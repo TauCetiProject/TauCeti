@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.AuslanderReiten.Transpose
+public import TauCeti.Algebra.Module.AuslanderReiten.Transpose.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.DualHom
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightExactness
 import TauCeti.LinearAlgebra.LinearMap.Range
@@ -76,12 +76,11 @@ noncomputable def tensorEquiv [Module.Finite A P₀] [Module.Projective A P₀]
 theorem tensorEquiv_tmul [Module.Finite A P₀] [Module.Projective A P₀]
     [Module.Finite A P₁] [Module.Projective A P₁] (φ : Module.Dual A P₁) (m : M) :
     tensorEquiv k p M (tmul k A (mk p φ) m) = Submodule.Quotient.mk (φ.smulRight m) := by
-  rw [tensorEquiv, LinearEquiv.trans_apply, ← rTensor_tmul (k := k) (mk p) φ m,
-    Function.Exact.linearEquivOfSurjective_symm_apply, Submodule.Quotient.equiv_apply,
-    Submodule.mapQ_apply]
-  congr 1
-  ext x
-  simp
+  have h : balancedDualTensorHom k A P₁ M (tmul k A φ m) = φ.smulRight m := by
+    ext x
+    simp
+  rw [← rTensor_tmul (k := k) (mk p) φ m]
+  simp [tensorEquiv, Function.Exact.linearEquivOfSurjective_symm_apply, h, -rTensor_tmul]
 
 end AuslanderReitenTranspose
 

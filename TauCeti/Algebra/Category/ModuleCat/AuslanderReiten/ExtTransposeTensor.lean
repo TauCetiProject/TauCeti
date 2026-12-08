@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Homology.Ext.Presentation
-public import TauCeti.Algebra.Module.AuslanderReiten.TransposeTensor
+public import TauCeti.Algebra.Module.AuslanderReiten.Transpose.Tensor
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 
 /-!
@@ -28,9 +28,10 @@ modules `X`. Both sides are computed by the cokernel of
 restriction `Hom_A(P₀, M) → Hom_A(P₁, M)`: the left by `TauCeti.homCokernelEquivExt`, the right by
 `TauCeti.AuslanderReitenTranspose.tensorEquiv`.
 
-Over a hereditary algebra every finitely generated module has such a resolution. For the dual
-`X = D A` of the regular module this gives the description `τ⁻ ≅ Ext¹_A(D A, A) ⊗_A -` of the
-inverse Auslander--Reiten translate.
+Over a hereditary Artin algebra every finitely generated module has such a resolution
+(`TauCeti.FiniteProjectivePresentation.exists_injective_p_of_hasProjectiveDimensionLE_one`). For
+the dual `X = D A` of the regular module this gives, for each finitely generated module `M`, an
+equivalence `τ⁻ M ≃ Tr (D A) ⊗_A M` with the inverse Auslander--Reiten translate of `M`.
 
 ## References
 

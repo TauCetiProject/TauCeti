@@ -131,26 +131,21 @@ exact sequence `M' ⊗_A N → M ⊗_A N → M'' ⊗_A N`. -/
 theorem rTensor_exact {f : M' →ₗ[Aᵐᵒᵖ] M} {g : M →ₗ[Aᵐᵒᵖ] M''} (hfg : Function.Exact f g)
     (hg : Function.Surjective g) : Function.Exact (rTensor k N f) (rTensor k N g) := by
   refine LinearMap.exact_iff.2 (le_antisymm (fun z hz ↦ ?_) ?_)
-  · -- Through the cokernel of `f`, which `g` identifies with `M''`, the map `g ⊗ N` becomes the
-    -- equivalence `rTensorCokernelEquiv`, so its kernel is the range of `f ⊗ N`.
+  · -- Through the cokernel of `f`, which `g` identifies with `M''` by an equivalence `e`, the
+    -- equivalence `rTensorCokernelEquiv` becomes `e⁻¹ ⊗ N` after `g ⊗ N`. So an element killed by
+    -- `g ⊗ N` has zero class in the cokernel of `f ⊗ N`.
     let e : (M ⧸ LinearMap.range f) ≃ₗ[Aᵐᵒᵖ] M'' :=
       (Submodule.quotEquivOfEq _ _ (LinearMap.exact_iff.1 hfg).symm).trans
         (LinearMap.quotKerEquivOfSurjective g hg)
-    have he (m : M) : e (Submodule.Quotient.mk m) = g m := (rfl)
-    have hcomp : rTensor k N g =
-        (rTensor k N e.toLinearMap).comp ((rTensorCokernelEquiv k N f).toLinearMap.comp
-          (LinearMap.range (rTensor k N f)).mkQ) :=
+    have he (m : M) : e.symm (g m) = Submodule.Quotient.mk m :=
+      e.symm_apply_eq.2 (by simp [e, LinearMap.quotKerEquivOfSurjective_apply_mk])
+    have hcomp : (rTensorCokernelEquiv k N f).toLinearMap ∘ₗ (LinearMap.range (rTensor k N f)).mkQ =
+        rTensor k N e.symm.toLinearMap ∘ₗ rTensor k N g :=
       hom_ext fun m n ↦ by simp [he]
-    have hinj : Function.Injective (rTensor k N e.toLinearMap) := by
-      have hleft : (rTensor k N e.symm.toLinearMap).comp (rTensor k N e.toLinearMap) =
-          LinearMap.id :=
-        hom_ext fun m n ↦ by simp
-      exact LinearMap.injective_of_comp_eq_id _ _ hleft
-    rw [LinearMap.mem_ker, hcomp, LinearMap.comp_apply, LinearMap.comp_apply,
-      ← map_zero (rTensor k N e.toLinearMap)] at hz
-    have hz := (rTensorCokernelEquiv k N f).injective
-      ((hinj hz).trans (map_zero _).symm)
-    rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hz
+    have h := LinearMap.congr_fun hcomp z
+    rwa [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mem_ker.1 hz, map_zero,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.map_eq_zero_iff, Submodule.mkQ_apply,
+      Submodule.Quotient.mk_eq_zero] at h
   · rw [LinearMap.range_le_ker_iff]
     refine hom_ext fun m' n ↦ ?_
     simp [hfg.apply_apply_eq_zero]

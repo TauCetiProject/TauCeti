@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.InverseTranslateTensor
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.InverseTranslate.Tensor
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.StandardResolution
+import TauCeti.CategoryTheory.Abelian.GlobalDimension
+import TauCeti.RingTheory.GlobalDimension.MulOpposite
 import TauCeti.RingTheory.MatlisDuality.Semilocal
 
 /-!
@@ -23,7 +25,8 @@ generated `kQ`-module `M` is
 
 where `Tr (D(kQ)) ≃ Ext¹_{kQ}(D(kQ), kQ)` is the Auslander–Reiten transpose of the resolution
 (`TauCeti.PathAlgebra.exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct`).
-This is the hereditary description `τ⁻ ≅ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} -` of the inverse translate
+These are `k`-linear equivalences constructed for each `M` separately. They are a step towards the
+hereditary description `τ⁻ ≅ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} -` of the inverse translate as a functor,
 through which the preprojective algebra of `Q` is the tensor algebra of the bimodule
 `Ext¹_{kQ}(D(kQ), kQ)`.
 
@@ -62,10 +65,16 @@ theorem exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProd
         [Module.Finite (pathAlgebra k Q) M],
         Nonempty (ModuleCat.arInverseTranslate.{u, max u v w, max u v w t} k k M ≃ₗ[k]
           BalancedTensorProduct k (pathAlgebra k Q) (AuslanderReitenTranspose P.p) M) := by
-  have (N : ModuleCat.{max u v w t} (pathAlgebra k Q)) : HasProjectiveDimensionLE N 1 :=
+  have hl (N : ModuleCat.{max u v w t} (pathAlgebra k Q)) : HasProjectiveDimensionLE N 1 :=
     hasProjectiveDimensionLT_two_pathAlgebra N
+  -- Right modules have projective dimension at most one too, by Auslander's equality of left and
+  -- right global dimension.
+  have hA : globalDimension.{max u v w t} (pathAlgebra k Q)ᵐᵒᵖ ≤ 1 := by
+    rw [globalDimension_mulOpposite_of_moduleFinite.{max u v w t} k (pathAlgebra k Q)]
+    exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).2 hl
+  have := (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).1 hA
   obtain ⟨P, hP⟩ :=
-    ModuleCat.exists_finiteProjectivePresentation_matlisDual_injective.{max u v w t, u}
+    ModuleCat.exists_finiteProjectivePresentation_matlisDualOpObj_injective_p.{max u v w t, u}
       k k (A := pathAlgebra k Q)
   exact ⟨P, hP, fun M _ ↦
     ModuleCat.nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct.{max u v w t, u}
