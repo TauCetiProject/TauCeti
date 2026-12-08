@@ -425,6 +425,15 @@ theorem formMatrix_mutation (hE : IsUnit (s.exchangeElement k)) :
   rw [formMatrix_def]
   exact toMatrix_comp_latticeMutation s k
 
+/-- An exponent in the left radical remains there after mutation if its coordinate in the
+mutated row is zero. -/
+theorem form_mutation_eq_zero_of_radical (hE : IsUnit (s.exchangeElement k)) {a : I →₀ ℤ}
+    (ha : a (row k) = 0) (h : ∀ b, s.form a b = 0) (b : I →₀ ℤ) :
+    (s.mutation k hE).form a b = 0 := by
+  rw [mutation, LinearMap.BilinForm.comp_apply, latticeMutation_apply s k a, ha, zero_smul,
+    add_zero]
+  exact h _
+
 /-- The monomials of the mutated seed: with `a° = a.erase (row k)`, the monomial at `a` is
 `u ^ (-(a (row k) * Λ (α_{k,0}, a°))) • X'_k ^ (a (row k)) * M a°`, where `X'_k` is the
 exchange element and `α_{k,0}` its exponent of index zero. -/

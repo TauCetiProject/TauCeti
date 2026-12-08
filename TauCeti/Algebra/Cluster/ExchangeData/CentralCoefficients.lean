@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeData.Numerator
-public import TauCeti.Algebra.MonoidAlgebra.LaurentEval
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.Order.Preorder.Finsupp
 
@@ -87,23 +86,26 @@ theorem dividedColumn_absorbFrozen (k : K) (i : I) :
     Matrix.submatrix_apply, degree_absorbFrozen_polynomial, dividedColumn_def, id_eq]
 
 /-- The coefficient of a retained exchange term includes exactly its frozen monomial. -/
-theorem coeff_absorbFrozen_polynomial (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) :
+theorem coeff_absorbFrozen_polynomial (k : K) (l : ℕ) :
     (d.absorbFrozen.polynomial k).coeff l =
       single (l • (d.frozenDividedColumn k)⁺ +
         ((d.polynomial k).degree - l) • (d.frozenDividedColumn k)⁻)
         ((d.polynomial k).coeff l) := by
-  rw [absorbFrozen_polynomial]
-  simp only [ExchangePolynomial.coeff_scale, ExchangePolynomial.coeff_dilate,
-    ExchangePolynomial.coeff_map, RingHom.coe_toMonoidWithZeroHom,
-    ← Units.val_pow_eq_pow_val, groupAlgebraUnit_pow, ← mul_assoc, ← Units.val_mul,
-    ← groupAlgebraUnit_add]
-  have hexp : (d.polynomial k).degree • (d.frozenDividedColumn k)⁻ + l • d.frozenDividedColumn k =
-      l • (d.frozenDividedColumn k)⁺ +
-        ((d.polynomial k).degree - l) • (d.frozenDividedColumn k)⁻ := by
-    conv_lhs =>
-      rw [← Nat.sub_add_cancel hl, add_nsmul, add_assoc, nsmul_negPart_add_nsmul, add_comm]
-  rw [hexp]
-  simp [coe_algebraMap]
+  by_cases hl : l ≤ (d.polynomial k).degree
+  · rw [absorbFrozen_polynomial]
+    simp only [ExchangePolynomial.coeff_scale, ExchangePolynomial.coeff_dilate,
+      ExchangePolynomial.coeff_map, RingHom.coe_toMonoidWithZeroHom,
+      ← Units.val_pow_eq_pow_val, groupAlgebraUnit_pow, ← mul_assoc, ← Units.val_mul,
+      ← groupAlgebraUnit_add]
+    have hexp : (d.polynomial k).degree • (d.frozenDividedColumn k)⁻ + l • d.frozenDividedColumn k =
+        l • (d.frozenDividedColumn k)⁺ +
+          ((d.polynomial k).degree - l) • (d.frozenDividedColumn k)⁻ := by
+      conv_lhs =>
+        rw [← Nat.sub_add_cancel hl, add_nsmul, add_assoc, nsmul_negPart_add_nsmul, add_comm]
+    rw [hexp]
+    simp [coe_algebraMap]
+  · have hlt := Nat.lt_of_not_ge hl
+    simp [ExchangePolynomial.coeff_eq_zero, hlt]
 
 local notation "φ" => RingHom.toMonoidWithZeroHom (algebraMap R (LaurentRing R J))
 
@@ -172,19 +174,18 @@ section Mutation
 
 variable [DecidableEq I] [DecidableEq J] [DecidableEq K]
 
-local notation "c" => CoefficientSystem.trivial R
-local notation "cL" => CoefficientSystem.trivial (LaurentRing R J)
+variable {S T : Type*} [CommSemiring S] [CommSemiring T]
 
 /-- Mutating a frozen column in its own direction negates the whole column. -/
 @[simp]
-theorem frozenDividedColumn_mutation_self (k : K) :
+theorem frozenDividedColumn_mutation_self (c : CoefficientSystem R S) (k : K) :
     (d.mutation c k).frozenDividedColumn k = -d.frozenDividedColumn k := by
   ext i
   simp
 
 /-- The extra frozen exponent in direction `j` is the difference of the two propagation
 terms from the frozen part of column `k`. -/
-theorem frozenDividedColumn_mutation_of_ne {k j : K} (hj : j ≠ k) :
+theorem frozenDividedColumn_mutation_of_ne (c : CoefficientSystem R S) {k j : K} (hj : j ≠ k) :
     (d.mutation c k).frozenDividedColumn j =
       d.frozenDividedColumn j +
         (d.dividedColumn j (Sum.inl (row k)))⁺ •
@@ -195,14 +196,15 @@ theorem frozenDividedColumn_mutation_of_ne {k j : K} (hj : j ≠ k) :
   simp [dividedColumn_mutation, hj, posPart_def, negPart_def, Finsupp.sup_apply, mul_comm]
 
 /-- Deleting the absorbed rows commutes with mutation of the exchange matrix. -/
-theorem absorbFrozen_mutation_exchange (k : K) :
+theorem absorbFrozen_mutation_exchange (c : CoefficientSystem R S)
+    (cL : CoefficientSystem (LaurentRing R J) T) (k : K) :
     (d.mutation c k).absorbFrozen.exchange = (d.absorbFrozen.mutation cL k).exchange := by
   simpa only [absorbFrozen_exchange, mutation_exchange, id_eq] using
     d.exchange.submatrix_mutation (row' := row) (g := id) Sum.inl_injective (fun _ ↦ by simp) k
 
 /-- The selected polynomial reverses after absorption just as it does before absorption. -/
 @[simp]
-theorem absorbFrozen_mutation_polynomial_self (k : K) :
+theorem absorbFrozen_mutation_polynomial_self (c : CoefficientSystem R S) (k : K) :
     (d.mutation c k).absorbFrozen.polynomial k = (d.absorbFrozen.polynomial k).reverse := by
   simp only [absorbFrozen_polynomial, mutation_polynomial, mutatedPolynomial_self,
     ExchangePolynomial.degree_reverse, frozenDividedColumn_mutation_self, negPart_neg,
@@ -212,18 +214,21 @@ theorem absorbFrozen_mutation_polynomial_self (k : K) :
     ← groupAlgebraUnit_add, nsmul_negPart_add_nsmul]
 
 /-- The dilation in the smaller matrix includes exactly the shift of the frozen column. -/
-theorem dilationFactor_absorbFrozen_polynomial {k j : K} (hj : j ≠ k) :
+theorem dilationFactor_absorbFrozen_polynomial (c : CoefficientSystem R S) {k j : K} (hj : j ≠ k) :
     (d.absorbFrozen.polynomial k).dilationFactor (d.absorbFrozen.dividedColumn j (row k)) =
       zMon ((d.mutation c k).frozenDividedColumn j - d.frozenDividedColumn j) *
         Units.map (MonoidWithZeroHom.toMonoidHom φ)
           ((d.polynomial k).dilationFactor (d.dividedColumn j (Sum.inl (row k)))) := by
-  rw [frozenDividedColumn_mutation_of_ne d hj, add_sub_assoc, add_sub_cancel_left,
+  rw [d.frozenDividedColumn_mutation_of_ne c hj, add_sub_assoc, add_sub_cancel_left,
     sub_eq_add_neg, groupAlgebraUnit_add]
   simp only [dividedColumn_absorbFrozen, ExchangePolynomial.dilationFactor_def,
     leadingUnit_absorbFrozen_polynomial, constantUnit_absorbFrozen_polynomial,
     mul_zpow, mul_inv_rev, map_mul, map_inv, map_zpow, groupAlgebraUnit_zpow,
     ← groupAlgebraUnit_neg]
   ac_rfl
+
+local notation "c" => CoefficientSystem.trivial R
+local notation "cL" => CoefficientSystem.trivial (LaurentRing R J)
 
 /-- In a direction other than the selected one, absorption after mutation differs from scalar
 mutation after absorption by the monomial measuring the change in the negative frozen exponent. -/
@@ -233,7 +238,7 @@ theorem absorbFrozen_mutation_polynomial_of_ne {k j : K} (hj : j ≠ k) :
         (zMon ((d.polynomial j).degree •
           (((d.mutation c k).frozenDividedColumn j)⁻ - (d.frozenDividedColumn j)⁻))) := by
   rw [mutation_polynomial, mutatedPolynomial_of_ne _ _ hj, CoefficientSystem.trivial_normalize,
-    dilationFactor_absorbFrozen_polynomial d hj]
+    dilationFactor_absorbFrozen_polynomial d c hj]
   simp only [absorbFrozen_polynomial, mutation_polynomial, mutatedPolynomial_of_ne _ _ hj,
     CoefficientSystem.trivial_normalize, ExchangePolynomial.map_dilate,
     ExchangePolynomial.degree_dilate, ExchangePolynomial.dilate_scale,

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeData.CentralCoefficients
 public import TauCeti.Algebra.Cluster.BasedChart.CentralCoefficients
 public import TauCeti.Algebra.Cluster.Seed.Exchange
-public import Mathlib.Data.Fintype.Sum
 
 /-!
 # Absorbing central frozen coordinates into a seed
@@ -36,6 +35,33 @@ namespace Seed
 
 variable {K : Type*} [Fintype I] [Fintype J] [DecidableEq I] [DecidableEq J]
   {row : K ↪ I} {u : Rˣ}
+
+section Mutation
+
+variable {C : Type*} [CommMonoidWithZero C] {c : CoefficientSystem C R} [DecidableEq K]
+  (s : Seed c (row.trans (Function.Embedding.inl : I ↪ I ⊕ J)) u B)
+
+omit [Algebra Rz B] [IsScalarTower R Rz B] in
+/-- Mutation preserves the frozen summand of the radical of the seed form. -/
+theorem mutation_form_sumElim_zero
+    (hΛ : ∀ a b, s.form (Finsupp.sumElim 0 b) a = 0)
+    (k : K) (hE : IsUnit (s.exchangeElement k)) (a : I ⊕ J →₀ ℤ) (b : J →₀ ℤ) :
+    (s.mutation k hE).form (Finsupp.sumElim 0 b) a = 0 :=
+  s.form_mutation_eq_zero_of_radical k hE (by simp) (fun x ↦ hΛ x b) a
+
+omit [IsScalarTower R Rz B] in
+/-- The same Laurent scalar action realizes the frozen monomials after mutation. -/
+theorem algebraMap_single_eq_mutation_chart_monomial
+    (hscalar : ∀ b : J →₀ ℤ, algebraMap Rz B (single b (1 : R)) =
+      (s.chart.monomial (Finsupp.sumElim 0 b) : B))
+    (k : K) (hE : IsUnit (s.exchangeElement k)) (b : J →₀ ℤ) :
+    algebraMap Rz B (single b (1 : R)) =
+      ((s.mutation k hE).chart.monomial (Finsupp.sumElim 0 b) : B) := by
+  rw [s.mutation_chart_monomial_of_apply_eq_zero k hE (by simp), hscalar]
+
+end Mutation
+
+variable
   (s : Seed (CoefficientSystem.trivial R) (row.trans (Function.Embedding.inl : I ↪ I ⊕ J)) u B)
   (hΛ : ∀ a b, s.form (Finsupp.sumElim 0 b) a = 0)
   (hscalar : ∀ b : J →₀ ℤ,
@@ -97,8 +123,8 @@ theorem exchangeElement_absorbFrozen (k : K) :
   simp only [exchangeElement_def, absorbFrozen_state, absorbFrozen_chart_monomial,
     ExchangeData.degree_absorbFrozen_polynomial, CoefficientSystem.trivial_toScalar,
     MonoidWithZeroHom.id_apply]
-  refine Finset.sum_congr rfl fun l hl ↦ ?_
-  rw [s.state.coeff_absorbFrozen_polynomial k (by simpa using hl),
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [s.state.coeff_absorbFrozen_polynomial k l,
     s.state.exchangeExponent_eq_sumElim_absorbFrozen k l]
   exact s.chart.single_smul_monomial_sumElim_zero hΛ hscalar _ _ _
 

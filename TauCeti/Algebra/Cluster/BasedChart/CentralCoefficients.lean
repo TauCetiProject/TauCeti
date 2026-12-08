@@ -83,9 +83,7 @@ noncomputable def absorbFrozen :
   linearIndependent := by
     let e := Finsupp.sumFinsuppAddEquivProdFinsupp (α := I) (β := J) (M := ℤ)
     have hcomp := M.linearIndependent.comp e.symm e.symm.injective
-    have he (p : (I →₀ ℤ) × (J →₀ ℤ)) : e.symm p = p.1.sumElim p.2 := by
-      ext (_ | _) <;> simp [e, Finsupp.sumElim_inl, Finsupp.sumElim_inr]
-    simp only [Function.comp_def, he] at hcomp
+    simp only [Function.comp_def, e, Finsupp.sumFinsuppAddEquivProdFinsupp_symm_apply] at hcomp
     rw [linearIndependent_iff_injective_finsuppLinearCombination] at hcomp ⊢
     intro f g h
     rw [linearCombination_absorbFrozen M hΛ hscalar,
