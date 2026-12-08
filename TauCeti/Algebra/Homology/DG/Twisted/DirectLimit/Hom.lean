@@ -309,19 +309,27 @@ def homOfEquivSymm : S' ⟶ S :=
     (fun i x y ↦ by rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply])
     fun i j hij x y ↦ by rw [← hν, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
+@[simp]
+theorem homOfEquivSymm_σ (i : ι) :
+    (homOfEquivSymm e hind hm hν).σ i =
+      ContinuationCocycle.ofEquiv h.map_one_eq_zero (e i).symm
+        (fun y ↦ by rw [← hind, Equiv.apply_symm_apply])
+        (fun x y ↦ by rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply]) :=
+  (rfl)
+
 /-- The morphisms of bijections of the generators and of their inverses compose to the identity
 of `S`: the permutation matrices are mutually inverse. -/
 @[reassoc (attr := simp)]
 theorem homOfEquiv_comp_homOfEquivSymm :
     homOfEquiv e hind hm hν ≫ homOfEquivSymm e hind hm hν = 𝟙 S :=
-  hom_ext fun i ↦ by simp [homOfEquivSymm, comp_σ, id_σ]
+  hom_ext fun i ↦ by simp [comp_σ, id_σ]
 
 /-- The morphisms of the inverses of bijections of the generators and of the bijections compose
 to the identity of `S'`: the permutation matrices are mutually inverse. -/
 @[reassoc (attr := simp)]
 theorem homOfEquivSymm_comp_homOfEquiv :
     homOfEquivSymm e hind hm hν ≫ homOfEquiv e hind hm hν = 𝟙 S' :=
-  hom_ext fun i ↦ by simp [homOfEquivSymm, comp_σ, id_σ]
+  hom_ext fun i ↦ by simp [comp_σ, id_σ]
 
 /-- The **isomorphism of cohomology functors of a bijection of the generators** preserving the
 gradings, the twisting cocycles and the continuation cocycles: the maps induced by the morphisms
