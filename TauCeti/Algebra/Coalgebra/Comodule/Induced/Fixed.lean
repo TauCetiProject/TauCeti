@@ -20,11 +20,11 @@ trivial group. A coalgebra morphism `f : R →ₗc[R] D` is determined by the gr
 `m` lies in it exactly when `ρ(m) = m ⊗ f 1`, so that `Ind_f M` is the weight space of `f 1`.
 
 The case of interest is a bialgebra `K` and its unit `R → K`, which for `K = O(G)` is the
-comorphism of the map from `G` to the trivial group. This is not a surjection of coordinate
-rings, and the induced comodule is the submodule of invariants
-`TauCeti.Comodule.fixedSubcomodule R K M`: induction from `G` to the trivial group is the functor
-of `G`-invariants. The identification is evaluation at the identity
-(`TauCeti.Comodule.inducedEval`), and it is natural in `M`.
+comorphism of the map from `G` to the trivial group. The unit need not be surjective (it is not
+for the Laurent polynomial ring `R[ℤ]` over a nonzero ring `R`), and no surjectivity is used: the
+induced comodule is the submodule of invariants `TauCeti.Comodule.fixedSubcomodule R K M`, so
+that induction from `G` to the trivial group is the functor of `G`-invariants. The identification
+is evaluation at the identity (`TauCeti.Comodule.inducedEval`), and it is natural in `M`.
 
 Two computations follow. For the trivial comodule the induced comodule is everything. For a
 comodule over a monoid algebra `R[G]` all of whose vectors have one weight `g ≠ 1`, such as the
@@ -94,31 +94,26 @@ theorem inducedEval_eq_rid (t : induced f M) :
 `f : R →ₗc[R] D` with `f 1` the group-like element `c`, the induced comodule `Ind_f M` is the
 weight space of `c` in `M`, through the canonical identification of `M ⊗[R] R` with `M`. -/
 noncomputable def inducedEquivWeightSpace (c : GroupLike R D) (hc : f 1 = c) :
-    induced f M ≃ₗ[R] _root_.GroupLike.weightSpace (M := M) c where
-  toFun t := ⟨TensorProduct.rid R M (t : M ⊗[R] R), _root_.GroupLike.mem_weightSpace.mpr
-    (hc ▸ (mem_induced_iff_coact_rid f).mp t.property)⟩
-  map_add' t t' := Subtype.ext (map_add (TensorProduct.rid R M) _ _)
-  map_smul' r t := Subtype.ext (map_smul (TensorProduct.rid R M) _ _)
-  invFun m := ⟨(m : M) ⊗ₜ[R] (1 : R), (tmul_one_mem_induced_iff f).mpr
-    (hc ▸ _root_.GroupLike.mem_weightSpace.mp m.property)⟩
-  left_inv t := Subtype.ext <|
-    (TensorProduct.rid_symm_apply (R := R) _).symm.trans
-      ((TensorProduct.rid R M).symm_apply_apply _)
-  right_inv m := Subtype.ext <| by simp
+    induced f M ≃ₗ[R] _root_.GroupLike.weightSpace (M := M) c :=
+  (induced f M).toSubmoduleEquiv ≪≫ₗ
+    (TensorProduct.rid R M).ofSubmodules _ _ (Submodule.ext fun m ↦ by
+      rw [Submodule.mem_map_equiv, Subcomodule.mem_toSubmodule, mem_induced_iff_coact_rid,
+        LinearEquiv.apply_symm_apply, _root_.GroupLike.mem_weightSpace, hc])
 
 /-- The identification of `Ind_f M` with a weight space sends a tensor to the corresponding vector
 of `M`. -/
 @[simp]
 theorem coe_inducedEquivWeightSpace_apply (c : GroupLike R D) (hc : f 1 = c) (t : induced f M) :
-    (inducedEquivWeightSpace f c hc t : M) = TensorProduct.rid R M (t : M ⊗[R] R) :=
-  (rfl)
+    (inducedEquivWeightSpace f c hc t : M) = TensorProduct.rid R M (t : M ⊗[R] R) := by
+  simp [inducedEquivWeightSpace]
 
 /-- The inverse identification sends a weight vector `m` to `m ⊗ 1`. -/
 @[simp]
 theorem coe_inducedEquivWeightSpace_symm_apply (c : GroupLike R D) (hc : f 1 = c)
     (m : _root_.GroupLike.weightSpace (M := M) c) :
-    (((inducedEquivWeightSpace f c hc).symm m : induced f M) : M ⊗[R] R) = (m : M) ⊗ₜ[R] (1 : R) :=
-  (rfl)
+    (((inducedEquivWeightSpace f c hc).symm m : induced f M) : M ⊗[R] R) =
+      (m : M) ⊗ₜ[R] (1 : R) := by
+  simp [inducedEquivWeightSpace]
 
 /-- The identification of `Ind_f M` with a weight space is natural in the coefficient
 comodule. -/
@@ -126,8 +121,7 @@ theorem inducedEquivWeightSpace_inducedMap (c : GroupLike R D) (hc : f 1 = c)
     (h : Hom R D M M') (t : induced f M) :
     (inducedEquivWeightSpace f c hc (inducedMap f h t) : M') =
       h (inducedEquivWeightSpace f c hc t) := by
-  rw [coe_inducedEquivWeightSpace_apply, coe_inducedMap_apply, LinearMap.rid_rTensor_apply,
-    coe_inducedEquivWeightSpace_apply, Hom.coe_toLinearMap]
+  simp
 
 end WeightSpace
 
@@ -178,9 +172,7 @@ theorem inducedUnitEquiv_inducedMap (h : Hom R K M M')
     (t : induced (Bialgebra.unitBialgHom R K).toCoalgHom M) :
     inducedUnitEquiv R K M' (inducedMap (Bialgebra.unitBialgHom R K).toCoalgHom h t) =
       h.fixedMap (inducedUnitEquiv R K M t) :=
-  Subtype.ext <| by
-    rw [coe_inducedUnitEquiv_apply, coe_inducedMap_apply, LinearMap.rid_rTensor_apply,
-      Hom.fixedMap_apply, coe_inducedUnitEquiv_apply, Hom.coe_toLinearMap]
+  Subtype.ext <| by simp
 
 end Unit
 
