@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialHomotopy
+public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Homotopy
 
 /-!
 # Edge restrictions and the diagonal of the polynomial square
@@ -13,8 +13,7 @@ public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialHomotopy
 The diagonal pullback sends both coordinate functions to the interval coordinate, and both
 coordinate differentials to its differential. The two coordinate evaluations agree at their
 common corner, and any pair of forms with this compatibility extends to a square form. These
-are prerequisites for the square construction used for transitivity of polynomial homotopy;
-the restriction quasi-isomorphism onto two edges remains to be established.
+are prerequisites for the square construction used for transitivity of polynomial homotopy.
 
 ## References
 
@@ -44,14 +43,28 @@ theorem diagonal_tmul (x y : PolynomialInterval K) :
     diagonal (x ᵍ⊗ₜ[K] y) = x * y := by
   simp [diagonal]
 
+/-- Diagonal pullback restricts to the identity on the first tensor factor. -/
+@[simp]
+theorem diagonal_comp_dgTensorIncludeLeft :
+    diagonal.comp (dgTensorIncludeLeft (isDGAlgebra K) (isDGAlgebra K)) =
+      DGAlgHom.id (isDGAlgebra K) :=
+  DGAlgHom.ext fun _ ↦ by simp
+
+/-- Diagonal pullback restricts to the identity on the second tensor factor. -/
+@[simp]
+theorem diagonal_comp_dgTensorIncludeRight :
+    diagonal.comp (dgTensorIncludeRight (isDGAlgebra K) (isDGAlgebra K)) =
+      DGAlgHom.id (isDGAlgebra K) :=
+  DGAlgHom.ext fun _ ↦ by simp
+
 /-- Evaluation after diagonal pullback evaluates both coordinates at the same point. -/
 theorem eval_comp_diagonal (a : K) :
     (eval a).comp diagonal = (eval a).comp (tensorEval (isDGAlgebra K) a) := by
   refine dgTensorAlgHom_ext (hA := isDGAlgebra K) (hB := isDGAlgebra K) ?_ ?_
   · ext x
-    simp [DGAlgHom.comp_apply]
+    simp
   · ext x
-    simp [DGAlgHom.comp_apply, AlgHomClass.commutes]
+    simp [AlgHomClass.commutes]
 
 /-- Evaluation of the first square coordinate, leaving the second interval coordinate. -/
 noncomputable def firstEval (a : K) :
@@ -69,6 +82,20 @@ theorem firstEval_tmul (a : K) (x y : PolynomialInterval K) :
     firstEval a (x ᵍ⊗ₜ[K] y) = eval a x • y := by
   simp [firstEval, Algebra.algebraMap_eq_smul_one]
 
+/-- First-coordinate evaluation restricts to scalar evaluation on the first tensor factor. -/
+@[simp]
+theorem firstEval_comp_dgTensorIncludeLeft (a : K) :
+    (firstEval a).comp (dgTensorIncludeLeft (isDGAlgebra K) (isDGAlgebra K)) =
+      (isDGAlgebra K).unitHom.comp (eval a) :=
+  DGAlgHom.ext fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one]
+
+/-- First-coordinate evaluation restricts to the identity on the second tensor factor. -/
+@[simp]
+theorem firstEval_comp_dgTensorIncludeRight (a : K) :
+    (firstEval a).comp (dgTensorIncludeRight (isDGAlgebra K) (isDGAlgebra K)) =
+      DGAlgHom.id (isDGAlgebra K) :=
+  DGAlgHom.ext fun _ ↦ by simp
+
 /-- The two edge restrictions have the same value at their common corner. -/
 theorem eval_comp_tensorEval_eq_eval_comp_firstEval (a b : K) :
     (eval a).comp (tensorEval (isDGAlgebra K) b) = (eval b).comp (firstEval a) := by
@@ -78,12 +105,26 @@ theorem eval_comp_tensorEval_eq_eval_comp_firstEval (a b : K) :
   · ext x
     simp [DGAlgHom.comp_apply, AlgHomClass.commutes]
 
+/-- Extend edge forms by the sum of their constant extensions, subtracting the corner value. -/
+noncomputable def edgeExtend (b : K) (p q : PolynomialInterval K) :
+    (trivSqZeroExtGrading K K[X] K[X]) ᵍ⊗[K] (trivSqZeroExtGrading K K[X] K[X]) :=
+  p ᵍ⊗ₜ[K] 1 + 1 ᵍ⊗ₜ[K] q - eval b q • (1 ᵍ⊗ₜ[K] 1)
+
+/-- The constant-extension formula restricts to the first prescribed edge form. -/
+@[simp]
+theorem tensorEval_edgeExtend (b : K) (p q : PolynomialInterval K) :
+    tensorEval (isDGAlgebra K) b (edgeExtend b p q) = p := by
+  simp [edgeExtend]
+
+/-- Compatible prescribed edge forms extend to the second edge as well. -/
+theorem firstEval_edgeExtend (a b : K) (p q : PolynomialInterval K)
+    (hpq : eval a p = eval b q) : firstEval a (edgeExtend b p q) = q := by
+  simp [edgeExtend, hpq]
+
 /-- Any two polynomial interval forms agreeing at the corner extend to a square form. -/
 theorem exists_tensorEval_eq_and_firstEval_eq (a b : K) (p q : PolynomialInterval K)
     (hpq : eval a p = eval b q) :
     ∃ z, tensorEval (isDGAlgebra K) b z = p ∧ firstEval a z = q := by
-  refine ⟨p ᵍ⊗ₜ[K] 1 + 1 ᵍ⊗ₜ[K] q - eval b q • (1 ᵍ⊗ₜ[K] 1), ?_, ?_⟩
-  · simp
-  · simp [hpq]
+  exact ⟨edgeExtend b p q, tensorEval_edgeExtend b p q, firstEval_edgeExtend a b p q hpq⟩
 
 end TauCeti.PolynomialInterval
