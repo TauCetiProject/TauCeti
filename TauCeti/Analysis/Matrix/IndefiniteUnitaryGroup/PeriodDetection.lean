@@ -17,7 +17,8 @@ The real estimate has to absorb both the mass of the reproducing-kernel majorant
 from the lower bounds for the local coefficient pairings. These comparisons are uniform in the
 number of infinite places.
 
-The constants are from `New.Exchange.HasDeepLevelSizes.pow_places_le_div` and
+The estimates are adapted from `New.Exchange.HasDeepLevelSizes.pow_places_le_div`,
+`New.Exchange.integral_typeKernelMajorant_le`, and
 `New.Exchange.HasDeepLevelSizes.sq_le_pow_mul_firstMinimum` in
 [`New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean`][deep-level].
 
@@ -33,7 +34,7 @@ namespace TauCeti
 /-- The scale `ρ` in deep-level period detection pays for the product of the local kernel masses,
 including the pairing loss `β ^ γ` and the translation cost `(2 * β) ^ (3 * A)` at each place.
 Here `n` is the rank, `f` the number of places and `A` the decay exponent. -/
-theorem deepLevel_majorant_pow_le {n f A γ : ℕ} {β ρ : ℝ} (hβ : 2 ≤ β)
+theorem pow_mul_mul_pow_le_of_pow_le {n f A γ : ℕ} {β ρ : ℝ} (hβ : 2 ≤ β)
     (hn : 2 * n ^ 2 + 1 ≤ A) (hγ : γ ≤ A) (hρ : β ^ (20 * A * (f + 1)) ≤ ρ) :
     (8 * β ^ (2 * n ^ 2) * 2 ^ (2 * A)) ^ f * (16 * β) *
       (β ^ γ * (2 * β) ^ (3 * A)) ^ f ≤ ρ := by
@@ -58,20 +59,17 @@ theorem deepLevel_majorant_pow_le {n f A γ : ℕ} {β ρ : ℝ} (hβ : 2 ≤ β
         nlinarith
     _ ≤ ρ := hρ
 
-/-- A product of integrable majorants with nonnegative local masses has the mass required
-for deep-level period detection. The local bounds are uniform, but the measured spaces and
-kernels may depend on the place. -/
-theorem integral_deepLevel_majorant_le {ι : Type*} [Fintype ι] {X : ι → Type*}
+/-- The integral of the product of local kernels is bounded by the mass budget for deep-level
+period detection if the local integrals are nonnegative and satisfy the uniform upper bound.
+The measured spaces and kernels may depend on the place. -/
+theorem integral_fintype_prod_le_of_integral_mem_Icc {ι : Type*} [Fintype ι] {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)]
     {n A γ : ℕ} {β ρ : ℝ} (hβ : 2 ≤ β) (hn : 2 * n ^ 2 + 1 ≤ A) (hγ : γ ≤ A)
     (hρ : β ^ (20 * A * (Fintype.card ι + 1)) ≤ ρ) (K : ∀ i, X i → ℝ)
-    (hK : ∀ i, Integrable (K i) (μ i))
     (hlocal : ∀ i, (∫ x, K i x ∂μ i) ∈ Set.Icc 0 (8 * β ^ (2 * n ^ 2) * 2 ^ (2 * A))) :
-    Integrable (fun x : ∀ i, X i ↦ ∏ i, K i (x i)) (Measure.pi μ) ∧
-      (∫ x : ∀ i, X i, ∏ i, K i (x i) ∂Measure.pi μ) ≤
-        ρ / (16 * β) / (β ^ γ * (2 * β) ^ (3 * A)) ^ Fintype.card ι := by
+    (∫ x : ∀ i, X i, ∏ i, K i (x i) ∂Measure.pi μ) ≤
+      ρ / (16 * β) / (β ^ γ * (2 * β) ^ (3 * A)) ^ Fintype.card ι := by
   have hβ₀ : 0 < β := by linarith
-  refine ⟨Integrable.fintype_prod_dep hK, ?_⟩
   have hcost : 0 < (β ^ γ * (2 * β) ^ (3 * A)) ^ Fintype.card ι :=
     pow_pos (mul_pos (pow_pos hβ₀ _) (pow_pos (mul_pos two_pos hβ₀) _)) _
   rw [le_div_iff₀ hcost, le_div_iff₀ (mul_pos (by norm_num) hβ₀)]
@@ -86,12 +84,12 @@ theorem integral_deepLevel_majorant_le {ι : Type*} [Fintype ι] {X : ι → Typ
         _ = _ := by rw [Finset.prod_const, Finset.card_univ]
     _ ≤ ρ := by
       rw [mul_right_comm]
-      exact deepLevel_majorant_pow_le hβ hn hγ hρ
+      exact pow_mul_mul_pow_le_of_pow_le hβ hn hγ hρ
 
 /-- Outside the short-vector region, the level depth needed to separate nonidentity columns
 follows from `ρ ^ (3 * n + 2) ≤ depth`. The threshold uses a translation radius `ρ⁻²` and a
 positive cusp constant `C`; it is enough that `C ≤ ρ`. -/
-theorem sq_le_depth_mul_firstMinimum {n : ℕ} {C ρ depth firstMin : ℝ}
+theorem sq_le_mul_of_pow_le_of_inv_pow_le {n : ℕ} {C ρ depth firstMin : ℝ}
     (hC : 0 < C) (hCρ : C ≤ ρ) (hdepth : ρ ^ (3 * n + 2) ≤ depth)
     (hmin : ((ρ ^ 2 * C)⁻¹) ^ n ≤ firstMin) : ρ ^ 2 ≤ depth * firstMin := by
   have hρ : 0 < ρ := hC.trans_le hCρ
