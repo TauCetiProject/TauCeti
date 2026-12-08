@@ -309,10 +309,8 @@ private theorem sq_add_sq_fderiv_realChart_cylindricalEndLift (p : PSSPlane) (ζ
   constructor
   · have hab : (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det =
         (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 ^ 2 +
-          (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 := by
-      rw [ContinuousLinearMap.det,
-        (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).det_eq_sq_add_sq,
-        ContinuousLinearMap.coe_coe]
+          (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 :=
+      (TauCeti.Complex.sq_add_sq_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).symm
     rw [← hab, det_fderiv_realChart_cylindricalEndLift]
   · have hne : Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ) ≠ 0 := by
       rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
