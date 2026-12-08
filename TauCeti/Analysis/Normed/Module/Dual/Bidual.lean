@@ -29,7 +29,8 @@ closed-range theorem gives `range T* = (ker T)ᗮ`, so `ker T** = (range T*)ᗮ 
 with the submodule identification, `(ker T).subtypeL**` identifies `(ker T)**` isometrically with
 `ker T**`. This pulls bidual-valued maps landing in `ker T**` (such as derivations into `ker Δ**`
 in the characterization of amenable Banach algebras) back to `(ker T)**` without requiring `ker T`
-to be complemented.
+to be complemented. Over a real or complex normed field, the bidual map of an open
+continuous linear map is surjective.
 
 ## Main definitions
 
@@ -38,6 +39,9 @@ to be complemented.
   `(ker T)** ≃ₗᵢ[𝕜] ker T**` for a closed-range operator `T` between Banach spaces.
 
 ## Main results
+
+* `ContinuousLinearMap.surjective_precomp_precomp_of_isOpenMap`: surjectivity of the bidual
+  map induced by an open continuous linear map.
 
 * `Submodule.coe_bidualEquivDoubleAnnihilator`, `Submodule.norm_comp_precomp_subtypeL`,
   `Submodule.range_precomp_precomp_subtypeL`: `S.subtypeL**` is an isometry onto `Sᗮᗮ`.

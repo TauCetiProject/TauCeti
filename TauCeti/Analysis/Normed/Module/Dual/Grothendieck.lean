@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.Bidual
 import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -105,8 +106,8 @@ Adapted from `GM.IsGrothendieck.of_retract` in van den Bosch's formalization. -/
 theorem IsGrothendieck.of_retract (hE : IsGrothendieck 𝕜 E) (P : E →L[𝕜] F) (J : F →L[𝕜] E)
     (hPJ : Function.LeftInverse P J) : IsGrothendieck 𝕜 F := by
   exact hE.of_surjective_bidual P
-    (ContinuousLinearMap.leftInverse_precomp_of_leftInverse
-      (ContinuousLinearMap.leftInverse_precomp_of_leftInverse hPJ)).surjective
+    (ContinuousLinearMap.leftInverse_precomp_of_leftInverse (G := 𝕜)
+      (ContinuousLinearMap.leftInverse_precomp_of_leftInverse (G := 𝕜) hPJ)).surjective
 
 /-- The Grothendieck property passes to topologically complemented submodules, i.e. those
 admitting a continuous linear projection. -/
@@ -118,12 +119,12 @@ theorem IsGrothendieck.of_closedComplemented (hE : IsGrothendieck 𝕜 E) {p : S
 
 /-- The Grothendieck property passes to open continuous linear quotients over `ℝ` or `ℂ`.
 Adapted from `GM.IsGrothendieck.of_surjective` in van den Bosch's formalization. -/
-theorem IsGrothendieck.of_isOpenQuotientMap {𝕂 X Y : Type*}
+theorem IsGrothendieck.of_isOpenMap {𝕂 X Y : Type*}
     [NontriviallyNormedField 𝕂] [IsRCLikeNormedField 𝕂]
     [SeminormedAddCommGroup X] [NormedSpace 𝕂 X] [NormedAddCommGroup Y] [NormedSpace 𝕂 Y]
-    (hX : IsGrothendieck 𝕂 X) (T : X →L[𝕂] Y) (hT : IsOpenQuotientMap T) :
+    (hX : IsGrothendieck 𝕂 X) (T : X →L[𝕂] Y) (hT : IsOpenMap T) :
     IsGrothendieck 𝕂 Y :=
-  hX.of_surjective_bidual T (T.surjective_precomp_precomp_of_isOpenMap hT.isOpenMap)
+  hX.of_surjective_bidual T (T.surjective_precomp_precomp_of_isOpenMap hT)
 
 /-- The Grothendieck property passes to surjective bounded linear images between Banach spaces. -/
 theorem IsGrothendieck.of_surjective {𝕂 X Y : Type*}
@@ -132,6 +133,6 @@ theorem IsGrothendieck.of_surjective {𝕂 X Y : Type*}
     [NormedAddCommGroup Y] [NormedSpace 𝕂 Y] [CompleteSpace Y]
     (hX : IsGrothendieck 𝕂 X) (T : X →L[𝕂] Y) (hT : Function.Surjective T) :
     IsGrothendieck 𝕂 Y :=
-  hX.of_isOpenQuotientMap T ⟨hT, T.continuous, T.toLinearMap.isOpenMap_of_isTate T.continuous hT⟩
+  hX.of_isOpenMap T (T.toLinearMap.isOpenMap_of_isTate T.continuous hT)
 
 end TauCeti

@@ -55,8 +55,8 @@ into `ℓ²` has dense proper range, while its adjoint is surjective.
 * `ContinuousLinearMap.injective_precomp_iff_denseRange`: `T*` is injective iff `T` has dense
   range.
 * `ContinuousLinearMap.ker_eq_orthogonalBilin_range_precomp`: `ker T = (range T*)_⊥`.
-* `ContinuousLinearMap.surjective_precomp_precomp_of_isOpenQuotientMap`: the bidual
-  map of an open quotient is surjective over a real or complex normed field.
+* `ContinuousLinearMap.exists_norm_le_mul_norm_precomp_of_isOpenMap`: the adjoint of an open
+  continuous linear map is bounded below.
 * `ContinuousLinearMap.surjective_of_norm_le_norm_comp`: a map whose adjoint is bounded below
   is surjective.
 * `ContinuousLinearMap.isClosed_range_precomp_iff`: the closed-range theorem.
@@ -142,18 +142,6 @@ theorem exists_norm_le_mul_norm_precomp_of_isOpenMap
     _ ≤ C * ‖A v‖ * ‖T x‖ := by
       rw [mul_comm C, mul_assoc]
       exact mul_le_mul_of_nonneg_left hx (norm_nonneg _)
-
-/-- Precomposition reverses a continuous linear splitting. -/
-theorem leftInverse_precomp_of_leftInverse
-    [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-    {P : E →L[𝕜] F} {J : F →L[𝕜] E} (hPJ : Function.LeftInverse P J) :
-    Function.LeftInverse (J.precomp 𝕜 : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 F)
-      (P.precomp 𝕜) := by
-  intro v
-  ext x
-  simp only [precomp_apply, comp_apply, hPJ x]
 
 section HahnBanach
 
