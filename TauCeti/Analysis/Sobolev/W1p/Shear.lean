@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 
 /-!
@@ -282,7 +282,7 @@ theorem W1p.gradient_compGraphFlatteningEquivL_ae (hγ : LipschitzWith K γ)
   filter_upwards [W1p.gradient_compShearAlongEquivL_ae μ norm_toLp_one_zero
     (lipschitzWith_neg_comp_snd hγ) neg_comp_snd_add_smul
     (eq_preimage_shearAlong_of_eq_preimage_graphFlattening hγ.continuous hUV) u] with x hx
-  have hgrad := gradient_comp_withLp_snd (F := ℝ) (-γ) x
+  have hgrad := gradient_comp_snd (𝕜 := ℝ) (E := ℝ) (-γ) x
   simp only [Pi.neg_apply] at hgrad
   rw [W1p.compGraphFlatteningEquivL, hx, hgrad, ← coe_graphFlattening_eq_shearAlong γ hγ.continuous]
   apply (WithLp.ext_iff 2).2

@@ -23,7 +23,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 # The character of the principal series of `GL₂(𝔽_q)` on the four families of conjugacy classes
 
 The conjugacy classes of `GL₂(𝔽_q)` fall into four families
-(`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/ConjugacyClasses.lean`), with representatives
+(`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/Conjugacy/Classes.lean`), with representatives
 the **central** scalar `diag(a, a)`, the **split semisimple** `diag(a, b)` with `a ≠ b`, the
 **non-semisimple** Jordan block `!![a, b; 0, a]` with `b ≠ 0`, and the **elliptic** image of an
 element of `E ∖ F` under the non-split torus of a quadratic extension `E/F`. This file evaluates

@@ -65,7 +65,8 @@ The proof reads `F(w_R)` in the positive end chart `φ'_q`, which covers `S` up 
   `λ` preserves the `L²` norm (`TauCeti.ConformalBandChart.eLpNorm_inv_smul_comp_bandCoord`,
   `TauCeti.Floer.memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator`).
 * **The cylindrical metric.** On the neck `s ≥ 0`, so the cylindrical weight compares with the
-  conformal scale: `2π ≤ λ √ρ` (`TauCeti.Floer.two_mul_pi_le_positiveEndChartScale_mul_sqrt`) and
+  conformal scale: `2π ≤ λ √ρ`
+  (`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`) and
   `ρ λ² ≤ 20π²`
   (`TauCeti.Floer.cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le`). Hence
   `ρ^(-1/2) F(w_R)` is at most `(1 + M) C e^{-κ R} / (2π)` on the part of `S` over the neck, which
@@ -500,9 +501,7 @@ theorem exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueE
     (positiveEndBandChart q) measurable_cylindricalWeight.aemeasurable hN
     (by rw [hN2]; exact ENNReal.ofReal_ne_top)
     (a := 2 * Real.pi) (b := 20 * Real.pi ^ 2) (by positivity)
-    (fun ζ _ ↦ by
-      simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-        two_mul_pi_le_positiveEndChartScale_mul_sqrt q ζ)
+    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
     (fun ζ hζ ↦ by
       simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
         cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q

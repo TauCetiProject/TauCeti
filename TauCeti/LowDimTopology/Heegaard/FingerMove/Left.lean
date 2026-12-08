@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.FingerMove
-public import TauCeti.LowDimTopology.Heegaard.ReverseBeta
+public import TauCeti.LowDimTopology.Heegaard.Reverse.Beta
 
 /-!
 # Finger moves across a `β`-arc having the finger on its left

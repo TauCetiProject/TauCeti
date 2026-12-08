@@ -93,6 +93,10 @@ orbit at that end.
   null-homotopic.
 * `TauCeti.orbitLoop`: the based loop traced by a contractible `1`-periodic solution over one
   period, null-homotopic relative to its base point (`TauCeti.orbitLoop_homotopic_refl`).
+* `TauCeti.reflectOrbit`: a contractible `1`-periodic solution run backwards, `t ↦ x (1 - t)`, as a
+  contractible `1`-periodic solution of the reflected field `t ↦ -X (1 - t)`; its loop is the
+  reversed loop (`TauCeti.orbitLoop_reflectOrbit_apply`), and reflecting twice gives back the orbit
+  (`TauCeti.reflectOrbit_reflectOrbit`).
 
 ## Main results
 
@@ -106,6 +110,10 @@ orbit at that end.
 * `TauCeti.comp_add_right_mem_periodicSolutions_iff`,
   `TauCeti.comp_add_right_mem_contractiblePeriodicSolutions_iff`: shifting time identifies the
   (contractible) periodic solutions of `X` and of the shifted field `t ↦ X (t + θ)`.
+* `TauCeti.comp_const_sub_mem_periodicSolutions`,
+  `TauCeti.comp_const_sub_mem_contractiblePeriodicSolutions`: reflecting time, `t ↦ γ (θ - t)`,
+  turns a (contractible) periodic solution of `X` into one of the reflected field
+  `(t, x) ↦ -X (θ - t) x`.
 * `TauCeti.mem_contractiblePeriodicSolutions_of_tendstoUniformly`,
   `TauCeti.mem_contractiblePeriodicSolutions_of_tendstoUniformly_Ioi`: a `T`-periodic solution that
   is a uniform limit (through an inducing map) of contractible `T`-periodic loops, in particular
@@ -196,19 +204,21 @@ theorem curveVelocity_eq_of_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈
   exact Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ.1 t).hasMFDerivWithinAt
     uniqueDiffWithinAt_univ
 
+/-- **Reflecting time.** If `γ` is a `T`-periodic solution of `X`, then `t ↦ γ (θ - t)` is a
+`T`-periodic solution of the reflected field `(t, x) ↦ -X (θ - t) x`. -/
+theorem comp_const_sub_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈ periodicSolutions X T)
+    (θ : ℝ) : (fun t ↦ γ (θ - t)) ∈ periodicSolutions (fun t x ↦ -X (θ - t) x) T := by
+  refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
+  · -- Both derivatives send `1` to `-X (θ - t)` at the current point.
+    exact (hγ.1 (θ - t)).comp_const_sub.congr_mfderiv (by ext; exact (smul_neg (1 : ℝ) _).symm)
+  · simp only [← sub_sub]
+    exact Periodic.sub_eq hγ.2 _
+
 /-- **Reversing time.** If `γ` is a `T`-periodic solution of `X`, then `t ↦ γ (-t)` is a
 `T`-periodic solution of the reversed field `(t, x) ↦ -X (-t) x`. -/
 theorem comp_neg_mem_periodicSolutions {γ : ℝ → M} (hγ : γ ∈ periodicSolutions X T) :
     (fun t ↦ γ (-t)) ∈ periodicSolutions (fun t x ↦ -X (-t) x) T := by
-  refine ⟨fun t ↦ ?_, Periodic.comp_neg hγ.2⟩
-  have hneg : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun t : ℝ ↦ -t) t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (-1 : ℝ)) :=
-    (hasDerivAt_neg t).hasFDerivAt.hasMFDerivAt
-  have h : (1 : ℝ →L[ℝ] ℝ).smulRight (-X (-t) (γ (-t))) =
-      (1 : ℝ →L[ℝ] ℝ).smulRight (X (-t) (γ (-t))) ∘SL (1 : ℝ →L[ℝ] ℝ).smulRight (-1 : ℝ) := by
-    simp [ContinuousLinearMap.smulRight_comp_smulRight]
-  rw [h]
-  exact (hγ.1 (-t)).comp t hneg
+  simpa only [zero_sub] using comp_const_sub_mem_periodicSolutions hγ 0
 
 /-- **Reversing time**, as a characterization: `t ↦ γ (-t)` is a `T`-periodic solution of `X`
 exactly when `γ` is a `T`-periodic solution of the reversed field `(t, x) ↦ -X (-t) x`. -/
@@ -333,6 +343,7 @@ theorem orbitLoop_homotopic_refl (γ : contractiblePeriodicSolutions X 1) :
   exact ((periodic_of_mem_periodicSolutions hγ).exists_nullhomotopic_iff_loop_homotopic_refl
     (continuous_of_mem_periodicSolutions hγ) 0).1 (mem_contractiblePeriodicSolutions.1 γ.property).2
 
+
 /-- **Shifting time preserves contractibility.** If `γ` is a contractible `T`-periodic solution of
 `X`, then `t ↦ γ (t + θ)` is a contractible `T`-periodic solution of the shifted field
 `t ↦ X (t + θ)`: its loop is the loop of `γ` precomposed with a rotation of the circle. -/
@@ -354,6 +365,64 @@ theorem comp_add_right_mem_contractiblePeriodicSolutions_iff {γ : ℝ → M} (�
   refine ⟨fun h ↦ ?_, fun h ↦ comp_add_right_mem_contractiblePeriodicSolutions h θ⟩
   -- Shifting back by `-θ` recovers `γ` and `X`.
   simpa only [neg_add_cancel_right] using comp_add_right_mem_contractiblePeriodicSolutions h (-θ)
+
+/-- **Reflecting time preserves contractibility.** If `γ` is a contractible `T`-periodic solution
+of `X`, then `t ↦ γ (θ - t)` is a contractible `T`-periodic solution of the reflected field
+`(t, x) ↦ -X (θ - t) x`: its loop is the loop of `γ` precomposed with the reflection `z ↦ θ - z` of
+the circle. -/
+theorem comp_const_sub_mem_contractiblePeriodicSolutions {γ : ℝ → M}
+    (hγ : γ ∈ contractiblePeriodicSolutions X T) (θ : ℝ) :
+    (fun t ↦ γ (θ - t)) ∈ contractiblePeriodicSolutions (fun t x ↦ -X (θ - t) x) T := by
+  obtain ⟨hγ, g, hg, hgγ⟩ := hγ
+  exact ⟨comp_const_sub_mem_periodicSolutions hγ θ,
+    g.comp ⟨fun z ↦ (θ : AddCircle T) - z, by fun_prop⟩, hg.comp_left _,
+    fun t ↦ (congrArg g (AddCircle.coe_sub T θ t).symm).trans (hgγ (θ - t))⟩
+
+section Reflect
+
+variable {X' : ℝ → (x : M) → TangentSpace I x} (hX'X : ∀ t y, X' t y = -X (1 - t) y)
+
+/-- The **reflected orbit** of a contractible `1`-periodic solution `x` of `X`: the orbit run
+backwards, `t ↦ x (1 - t)`, as a contractible `1`-periodic solution of the reflected field `X'`,
+`X' t = -X (1 - t)` (`TauCeti.comp_const_sub_mem_contractiblePeriodicSolutions`). For the
+Hamiltonian vector fields of `H`, the reflected field is that of the reflected Hamiltonian
+`H∨ t = -H (1 - t)`. -/
+def reflectOrbit (x : contractiblePeriodicSolutions X 1) : contractiblePeriodicSolutions X' 1 :=
+  ⟨fun t ↦ x.val (1 - t), by
+    rw [show X' = fun t y ↦ -X (1 - t) y from funext fun t ↦ funext (hX'X t)]
+    exact comp_const_sub_mem_contractiblePeriodicSolutions x.property 1⟩
+
+/-- The reflected orbit is the orbit run backwards. -/
+@[simp]
+theorem reflectOrbit_apply (x : contractiblePeriodicSolutions X 1) (t : ℝ) :
+    (reflectOrbit hX'X x).val t = x.val (1 - t) :=
+  (rfl)
+
+/-- The reflected orbit starts where the orbit starts. -/
+theorem reflectOrbit_apply_zero (x : contractiblePeriodicSolutions X 1) :
+    (reflectOrbit hX'X x).val 0 = x.val 0 := by
+  have h := (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
+  rw [zero_add] at h
+  rw [reflectOrbit_apply, sub_zero, h]
+
+/-- **The loop of the reflected orbit is the reversed loop.** At every time `t ∈ [0, 1]`, the loop
+of the reflected orbit is the loop of the orbit reversed, `(TauCeti.orbitLoop x).symm`; the two
+loops are based at the same point (`TauCeti.reflectOrbit_apply_zero`), which is not definitionally
+`x 0`. -/
+theorem orbitLoop_reflectOrbit_apply (x : contractiblePeriodicSolutions X 1) (t : unitInterval) :
+    orbitLoop (reflectOrbit hX'X x) t = (orbitLoop x).symm t := by
+  rw [orbitLoop_apply, Path.symm_apply, Function.comp_apply, orbitLoop_apply, reflectOrbit_apply,
+    unitInterval.coe_symm_eq]
+
+/-- **Reflecting an orbit is an involution.** Reflecting the reflected orbit, a solution of `X'`,
+gives back the orbit; the field reflected from `X'` is `X` again. -/
+@[simp]
+theorem reflectOrbit_reflectOrbit (x : contractiblePeriodicSolutions X 1) :
+    reflectOrbit (X' := X) (fun t y ↦ by rw [hX'X, sub_sub_cancel, neg_neg])
+      (reflectOrbit hX'X x) = x :=
+  Subtype.ext (funext fun t ↦ congrArg x.val (sub_sub_cancel 1 t))
+
+end Reflect
 
 /-- Negating the period does not change the set of contractible periodic solutions. -/
 theorem contractiblePeriodicSolutions_neg (X : ℝ → (x : M) → TangentSpace I x) (T : ℝ) :

@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Groupoid.Action
+public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Basic
+
+/-!
+# Action groupoids act on equivariant maps
+
+Let a monoid `M` act on types `X` and `Y`, and let `f : X →[M] Y` be an equivariant map. The
+action category `M ⋉ Y` (`CategoryTheory.ActionCategory M Y`), whose arrows `y ⟶ m • y` are
+labelled by `m ∈ M`, acts on the map `x ↦ f x` from `X` to its objects
+(`TauCeti.GroupoidAction.instActionCategory`): the arrow labelled `m` with source `f x` sends `x`
+to `m • x`. Equivariance `f (m • x) = m • f x` says exactly that `m • x` lies over the target of
+the arrow.
+
+This is how a group action appears as a groupoid action along a moment map: for a Hamiltonian
+action of a Lie group `G` with equivariant moment map `μ : P → 𝔤*`, the action groupoid
+`G ⋉ 𝔤*` of the coadjoint action is the cotangent groupoid `T*G ⇉ 𝔤*`, and it acts on `P` along
+`μ` by this construction.
+
+The isotropy group at the object of `y` consists of the arrows `y ⟶ y`, whose labels are the
+elements of the stabilizer of `y`, and it acts on the fibre `f⁻¹(y)` through these labels
+(`TauCeti.GroupoidAction.coe_smul_actionCategory`).
+
+Its action domain, the pairs of an arrow and a point over its source, is `M × X`
+(`TauCeti.GroupoidAction.actionDomainEquiv`), and read there the action map is
+`(m, x) ↦ m • x` (`TauCeti.GroupoidAction.act_actionDomainEquiv`).
+
+## Main definitions
+
+* `TauCeti.GroupoidAction.instActionCategory`: the action of `M ⋉ Y` on an equivariant map
+  `f : X →[M] Y`.
+* `TauCeti.GroupoidAction.actionDomainEquiv`: the identification of its action domain with
+  `M × X`.
+
+## References
+
+* M. Crainic, R. L. Fernandes and I. Mărcut, *Lectures on Poisson Geometry*, Graduate Studies in
+  Mathematics 217, American Mathematical Society, 2021, Example 14.40.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti.GroupoidAction
+
+variable {M : Type*} [Monoid M] {X Y : Type*} [MulAction M X] [MulAction M Y]
+
+/-- **The action groupoid acts on equivariant maps.** For an equivariant map `f : X →[M] Y`, the
+action category `M ⋉ Y` acts on the map `x ↦ f x` from `X` to its objects: the arrow labelled `m`
+with source `f x` sends `x` to `m • x`, which lies over its target `m • f x`. -/
+instance instActionCategory (f : X →[M] Y) :
+    GroupoidAction (ActionCategory M Y) (fun x ↦ ActionCategory.objEquiv M Y (f x)) where
+  act a x _ := a.hom.hom • x
+  p_act a x h := by
+    -- The target of `a` is the translate of its source `f x` by its label.
+    obtain ⟨a₁, a₂, g⟩ := a
+    obtain rfl : a₁ = ActionCategory.objEquiv M Y (f x) := h
+    rw [map_smul]
+    exact (congrArg (ActionCategory.objEquiv M Y) g.map_val).trans (ActionCategory.back_coe a₂)
+  act_unit x := one_smul M x
+  act_comp a b x _ hab := by
+    -- The label of a composite is the product of the labels, in the order of the action.
+    have hcomp : (a.comp b hab).hom.hom = b.hom.hom * a.hom.hom := by
+      rw [Quiver.Total.comp_def]
+      simp
+    rw [hcomp, mul_smul]
+
+variable (f : X →[M] Y)
+
+/-- The arrow labelled `m` acts by `m • ·`. -/
+@[simp]
+theorem act_actionCategory (a : Quiver.Total (ActionCategory M Y)) (x : X)
+    (h : a.left = ActionCategory.objEquiv M Y (f x)) :
+    act (p := fun x ↦ ActionCategory.objEquiv M Y (f x)) a x h = a.hom.hom • x :=
+  (rfl)
+
+/-- **The isotropy action is the stabilizer action.** The isotropy group of `M ⋉ Y` at the object
+of `y` acts on the fibre of `f` over `y` through the labels of its arrows, which fix `y`. -/
+theorem coe_smul_actionCategory {y : Y}
+    (g : Isotropy (ActionCategory M Y) (ActionCategory.objEquiv M Y y))
+    (z : {z : X // ActionCategory.objEquiv M Y (f z) = ActionCategory.objEquiv M Y y}) :
+    ((g • z : {z : X // ActionCategory.objEquiv M Y (f z) = ActionCategory.objEquiv M Y y}) : X) =
+      g.arrow.hom.hom • (z : X) :=
+  (rfl)
+
+/-- **The action domain is `M × X`.** For the action of `M ⋉ Y` on an equivariant map `f`, a pair
+of an arrow and a point over its source is determined by the label of the arrow and the point: the
+pair `(m, x)` corresponds to the arrow labelled `m` with source `f x`, together with `x`. -/
+def actionDomainEquiv :
+    M × X ≃ {q : Quiver.Total (ActionCategory M Y) × X //
+      q.1.left = ActionCategory.objEquiv M Y (f q.2)} where
+  toFun q := ⟨((ActionCategory.totalEquiv M Y).symm (q.1, f q.2), q.2),
+    ActionCategory.totalEquiv_symm_apply_left _⟩
+  invFun q := (q.val.1.hom.hom, q.val.2)
+  left_inv q := Prod.ext (ActionCategory.totalEquiv_symm_apply_hom_hom _) rfl
+  right_inv q := by
+    -- The arrow `q.1` has label `q.1.hom.hom` and source `f q.2`.
+    have hq : q.val.1.left.back = f q.val.2 :=
+      (congrArg ActionCategory.back q.property).trans (ActionCategory.coe_back _)
+    refine Subtype.ext (Prod.ext ((ActionCategory.totalEquiv M Y).symm_apply_eq.2 ?_) rfl)
+    rw [ActionCategory.totalEquiv_apply, hq]
+
+@[simp]
+theorem coe_actionDomainEquiv_apply (q : M × X) :
+    (actionDomainEquiv f q : Quiver.Total (ActionCategory M Y) × X) =
+      ((ActionCategory.totalEquiv M Y).symm (q.1, f q.2), q.2) := by
+  simp [actionDomainEquiv]
+
+@[simp]
+theorem actionDomainEquiv_symm_apply
+    (q : {q : Quiver.Total (ActionCategory M Y) × X //
+      q.1.left = ActionCategory.objEquiv M Y (f q.2)}) :
+    (actionDomainEquiv f).symm q = (q.val.1.hom.hom, q.val.2) := by
+  simp [actionDomainEquiv]
+
+/-- Read on `M × X`, the action map is `(m, x) ↦ m • x`. -/
+theorem act_actionDomainEquiv (q : M × X) :
+    act (p := fun x ↦ ActionCategory.objEquiv M Y (f x)) (actionDomainEquiv f q).val.1
+      (actionDomainEquiv f q).val.2 (actionDomainEquiv f q).property = q.1 • q.2 := by
+  simp [actionDomainEquiv]
+
+end TauCeti.GroupoidAction

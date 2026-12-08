@@ -16,6 +16,7 @@ import TauCeti.Probability.Kernel.Composition.Power
 # Invariant measures and detailed balance for kernels
 
 Every measure is invariant under `Kernel.id`, the zero measure is invariant under every kernel,
+a probability measure is invariant under the constant kernel all of whose rows are that measure,
 and the `κ`-invariant measures are closed under scalar multiplication and binary addition. Holding
 with a fixed weight below one does not change the finite invariant measures: a kernel that stays
 put with weight `a` and otherwise moves by `κ` with weight `1 - a` has the same ones as `κ`.
@@ -57,6 +58,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `ProbabilityTheory.Kernel.Invariant.smul`, `ProbabilityTheory.Kernel.Invariant.add`:
   invariance under `Kernel.id` and closure of `κ`-invariant measures under `0`, scalar
   multiples, and binary sums.
+* `ProbabilityTheory.Kernel.invariant_const`: a probability measure is invariant under the
+  constant kernel with that measure as its rows.
 * `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   stays put with weight `a` and otherwise moves by `κ` has the same finite invariant measures
   as `κ`.
@@ -118,6 +121,13 @@ theorem Invariant.id (μ : Measure α) : Kernel.id.Invariant μ :=
 @[simp]
 theorem Invariant.zero (κ : Kernel α α) : κ.Invariant 0 :=
   Measure.bind_zero_left κ
+
+/-- A probability measure `μ` is invariant under the constant kernel all of whose rows are `μ`,
+the kernel of independent draws from `μ`. -/
+@[simp]
+theorem invariant_const (μ : Measure α) [IsProbabilityMeasure μ] :
+    (Kernel.const α μ).Invariant μ := by
+  rw [Invariant, Measure.const_comp, measure_univ, one_smul]
 
 /-- Scalar multiples of a `κ`-invariant measure remain `κ`-invariant. -/
 theorem Invariant.smul {κ : Kernel α α} {μ : Measure α} (h : κ.Invariant μ) (c : ℝ≥0∞) :

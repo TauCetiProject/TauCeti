@@ -16,7 +16,7 @@ Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianT
 over a compact base, with period lattice `Λ_b ⊆ T*_b B`, and let `[t] ∈ H¹(B; Z¹/Λ)` be its
 Lagrangian class (`IsLagrangianTorusFibration.lagrangianClass`), the class of the torsor cocycle
 `s_j = s_i + t_ij` of local Lagrangian sections. The short exact sequence of sheaves
-`0 → Λ → Z¹ → Z¹/Λ → 0` (`TauCeti.closedFormModSequence_shortExact`) has a connecting map
+`0 → Λ → Z¹ → Z¹/Λ → 0` (`TauCeti.formModSequence_shortExact`) has a connecting map
 `δ : H¹(B; Z¹/Λ) → H²(B; Λ)`, and `δ[t]` is the class with coefficients in the period lattice
 attached to `π` through this sequence.
 
@@ -82,7 +82,7 @@ Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanish
 is the class of the closed two-form `s₀^* σ`. -/
 theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) :
-    (closedFormModSequence_shortExact J (h.periodLatticeFamily hσc)).cechCohomologyδ 1
+    (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
       (h.lagrangianClass hσc) = 0 :=
   (h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m).symm ▸
     cechCohomologyδ_primitiveCechClass J _ (hσc.mpullback s₀ hs₀m)
@@ -95,12 +95,13 @@ connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanishes. By exactness of the lon
 smooth section pulling `σ` back to `η`. -/
 theorem exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero :
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
-      (closedFormModSequence_shortExact J (h.periodLatticeFamily hσc)).cechCohomologyδ 1
-        (h.lagrangianClass hσc) = 0 := by
+      (formModSequence_shortExact J (closedAtForms J 1)
+        (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc) = 0 := by
   have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    ((closedFormModSequence_shortExact J (h.periodLatticeFamily hσc)).cechCohomology_exact₃ 1)
+    ((formModSequence_shortExact J (closedAtForms J 1)
+      (h.periodLatticeFamily hσc)).cechCohomology_exact₃ 1)
     (h.lagrangianClass hσc)
-  simp only [ShortComplex.kernelSequence_g, closedFormModSheafMap_hom] at hex
+  simp only [ShortComplex.kernelSequence_g, formModSheafMap_hom] at hex
   rw [h.exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass hσc, hex]
   exact Set.mem_range.symm
 

@@ -47,6 +47,10 @@ almost complex manifold `(X, J)` modelled on a real normed space.
   compact and connected, and closed when `X` is Hausdorff. Its class
   `TauCeti.embeddedCurveClass J S` is the class of any of its parametrizations
   (`TauCeti.embeddedCurveClass_range`).
+* **Classes are carried by images.** Since `u` factors through its image, `u_*[Σ]` is the image
+  of a class of `H₂(u(Σ); ℤ)` (`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_mem_range`),
+  so the class of every subset `S` is the image of a class of `H₂(S; ℤ)`
+  (`TauCeti.embeddedCurveClass_mem_range`).
 * The **configurations** in class `A` (`TauCeti.embeddedCurveConfigurations J A`) are the
   multiplicity functions `l : Set X →₀ ℕ` whose support consists of pairwise disjoint embedded
   pseudoholomorphic images with `∑ l S • [S] = A`
@@ -74,7 +78,7 @@ public section
 
 noncomputable section
 
-open Set Topology
+open Set Topology CategoryTheory AlgebraicTopology
 open scoped Manifold ContDiff TauCeti.ComplexManifold
 
 namespace TauCeti
@@ -155,6 +159,22 @@ theorem uliftIntHomologyIso_homologyClass :
   -- `ContinuousMap.singularHomologyMap` by definition.
   exact (complexHomologicalOrientation C.carrier).map_uliftIntIso_mapFundamentalClass _
     C.toContinuousMap
+
+/-- **The class of an embedded pseudoholomorphic curve is carried by its image**: `u_*[Σ]` is the
+image of a class of `H₂(u(Σ); ℤ)` under the inclusion, since `u` factors through its image. -/
+theorem homologyClass_mem_range :
+    C.homologyClass ∈ range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
+          TopCat.of (range C.toFun) ⟶ TopCat.of X)).hom := by
+  let g : C(C.carrier, range C.toFun) := ⟨rangeFactorization C.toFun,
+    C.continuous.subtype_mk _⟩
+  have hg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(range C.toFun, X)).comp g =
+      C.toContinuousMap :=
+    ContinuousMap.ext fun x ↦ (congrFun C.coe_toContinuousMap x).symm
+  refine ⟨(complexHomologicalOrientation C.carrier).mapFundamentalClass
+    Complex.finrank_real_complex g, ?_⟩
+  rw [← HomologicalOrientation.mapFundamentalClass_comp, hg, homologyClass_def]
 
 /-- A map `e` between the parametrizing surfaces of two embedded pseudoholomorphic curves with
 `u' ∘ e = u` is holomorphic, as soon as it is continuous: the immersion `u'` makes `e` a `C¹` map,
@@ -352,6 +372,22 @@ theorem single_mem_embeddedCurveConfigurations_iff {S : Set X} {m : ℕ} (hm : m
     Finsupp.single S m ∈ embeddedCurveConfigurations J A ↔
       IsEmbeddedPseudoholomorphicImage J S ∧ m • embeddedCurveClass J S = A := by
   simp [mem_embeddedCurveConfigurations, Finsupp.support_single _ hm]
+
+/-- **The class of a subset is carried by it**: `TauCeti.embeddedCurveClass J S` is the image of a
+class of `H₂(S; ℤ)` under the inclusion. For an embedded pseudoholomorphic image this is
+`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_mem_range`; otherwise the class is `0`. -/
+theorem embeddedCurveClass_mem_range (S : Set X) :
+    embeddedCurveClass J S ∈ range
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
+        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of S ⟶ TopCat.of X)).hom := by
+  by_cases hS : IsEmbeddedPseudoholomorphicImage J S
+  · have hCS := hS.choose_spec
+    rw [embeddedCurveClass, dite_eq_left hS]
+    generalize hS.choose = C at hCS ⊢
+    subst hCS
+    exact C.homologyClass_mem_range
+  · rw [embeddedCurveClass_of_not hS]
+    exact ⟨0, map_zero _⟩
 
 variable [T2Space X]
 

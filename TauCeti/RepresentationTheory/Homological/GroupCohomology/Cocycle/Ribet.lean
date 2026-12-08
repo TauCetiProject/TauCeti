@@ -68,6 +68,8 @@ Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, 
 * `TauCeti.ribetCocycles_anti`: fewer vanishing conditions give a larger module.
 * `TauCeti.comp_mem_ribetCocycles`, `TauCeti.comp_mem_ribetCocycles_iff`: a linear map of
   coefficients preserves Ribet cocycles, and an injective one reflects them.
+* `TauCeti.ribetCocycles_comp_of_injective`: the Ribet cocycles relative to `z` depend only on the
+  scalar relations of `z`, which an injective linear map does not change.
 * `TauCeti.mem_cocycleSelmerModule_iff_isLocallyConstant_and_mem_ribetCocycles`: on a topological
   group, the locally constant Ribet cocycles form a Selmer module of cocycles.
 * `TauCeti.functionModule_le_ribetCocycles`: a module of relations containing the cocycle rows,
@@ -218,6 +220,14 @@ theorem comp_mem_ribetCocycles_iff (hf : Function.Injective f) :
     rw [h, hrel θ hθ, map_zero]
 
 end Map
+
+/-- **Ribet cocycles depend only on the scalar relations of `z`**: composing `z` with an injective
+linear map does not change them. -/
+theorem ribetCocycles_comp_of_injective {M' : Type*} [AddCommMonoid M'] [Module O M']
+    {f : M →ₗ[O] M'} (hf : Function.Injective f) :
+    ribetCocycles O V (f ∘ z) ρ T = ribetCocycles O V z ρ T := by
+  ext c
+  simp only [mem_ribetCocycles_iff, ← Finsupp.apply_linearCombination, map_eq_zero_iff f hf]
 
 /-- **Locally constant Ribet cocycles are a Selmer module.** On a topological `G`, the Selmer module
 of cocycles vanishing on `T` whose relations are the scalar relations of `z`, read in `A` through

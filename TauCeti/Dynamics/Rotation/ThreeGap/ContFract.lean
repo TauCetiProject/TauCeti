@@ -47,6 +47,8 @@ At `N = qₖ₊₂` the third length does not occur: the `qₖ₊₂` points cut
 * `returnPos_eq_convDen_succ_of_odd`, `returnNeg_eq_convDen_add_mul_of_odd`,
   `returnNeg_eq_convDen_succ_of_even`, `returnPos_eq_convDen_add_mul_of_even`: the two return
   indices are `qₖ₊₁` and `qₖ + m qₖ₊₁`.
+* `gaps_eq_replicate_of_convDen_lt`: for `qₖ₊₁ < N ≤ qₖ₊₂` there are `N - qₖ₊₁` gaps `|eₖ₊₁|`,
+  `N - (qₖ + m qₖ₊₁)` gaps `|eₖ| - m |eₖ₊₁|` and `qₖ + (m + 1) qₖ₊₁ - N` gaps of their sum.
 * `gaps_toFinset_subset_of_convDen_lt`: for `qₖ₊₁ < N ≤ qₖ₊₂` the gap lengths are among
   `|eₖ₊₁|`, `|eₖ| - m |eₖ₊₁|` and their sum.
 * `gaps_toFinset_subset_of_le_convDen_one`: for `N ≤ q₁` the gap lengths are among `{α}`,
@@ -331,6 +333,40 @@ theorem returnPos_eq_convDen_add_mul_of_even (heven : Even k) :
     ((fract_convDen_add_mul_mul_of_even hk hN heven).trans
       (etaPos_eq_abs_convErr_sub_mul_of_even hk hN heven).symm)).symm
 
+/-- **The gaps through the continued fraction.** For `qₖ₊₁ < N ≤ qₖ₊₂` and
+`m = (N - 1 - qₖ) / qₖ₊₁`, the points `Int.fract (n * α)`, `n < N`, cut the circle into
+`N - qₖ₊₁` gaps `|eₖ₊₁|`, `N - (qₖ + m qₖ₊₁)` gaps `|eₖ| - m |eₖ₊₁|` and
+`qₖ + (m + 1) qₖ₊₁ - N` gaps `|eₖ| - m |eₖ₊₁| + |eₖ₊₁|`. -/
+theorem gaps_eq_replicate_of_convDen_lt :
+    gaps α N = Multiset.replicate (N - α.convDen (k + 1)) |α.convErr (k + 1)| +
+      Multiset.replicate
+        (N - (α.convDen k + (N - 1 - α.convDen k) / α.convDen (k + 1) * α.convDen (k + 1)))
+        (|α.convErr k| -
+          ((N - 1 - α.convDen k) / α.convDen (k + 1) : ℕ) * |α.convErr (k + 1)|) +
+      Multiset.replicate
+        (α.convDen k + ((N - 1 - α.convDen k) / α.convDen (k + 1) + 1) * α.convDen (k + 1) - N)
+        (|α.convErr k| -
+          ((N - 1 - α.convDen k) / α.convDen (k + 1) : ℕ) * |α.convErr (k + 1)| +
+            |α.convErr (k + 1)|) := by
+  have h2 : 2 ≤ #(orbitFract α N) := by
+    rw [card_orbitFract_of_le_convDen hN]
+    have := Real.convDen_pos α (k + 1)
+    omega
+  rw [gaps_eq_replicate_add h2, card_orbitFract_of_le_convDen hN, add_one_mul]
+  rcases k.even_or_odd with heven | hodd
+  · rw [etaPos_eq_abs_convErr_sub_mul_of_even hk hN heven,
+      etaNeg_eq_abs_convErr_succ_of_even hk hN heven,
+      returnPos_eq_convDen_add_mul_of_even hk hN heven,
+      returnNeg_eq_convDen_succ_of_even hk hN heven, add_comm (Multiset.replicate _ _)]
+    congr 2
+    omega
+  · rw [etaPos_eq_abs_convErr_succ_of_odd hk hN hodd,
+      etaNeg_eq_abs_convErr_sub_mul_of_odd hk hN hodd,
+      returnPos_eq_convDen_succ_of_odd hk hN hodd,
+      returnNeg_eq_convDen_add_mul_of_odd hk hN hodd, add_comm |α.convErr (k + 1)|]
+    congr 2
+    omega
+
 /-- **The gap lengths through the continued fraction.** For `qₖ₊₁ < N ≤ qₖ₊₂`, every gap
 between the points `Int.fract (n * α)`, `n < N`, is `|eₖ₊₁|`, `|eₖ| - m |eₖ₊₁|` or their sum,
 where `m = (N - 1 - qₖ) / qₖ₊₁`. -/
@@ -340,13 +376,11 @@ theorem gaps_toFinset_subset_of_convDen_lt :
         |α.convErr k| - ((N - 1 - α.convDen k) / α.convDen (k + 1) : ℕ) * |α.convErr (k + 1)|,
         |α.convErr k| - ((N - 1 - α.convDen k) / α.convDen (k + 1) : ℕ) * |α.convErr (k + 1)| +
           |α.convErr (k + 1)|} := by
-  refine (gaps_toFinset_subset α N).trans_eq ?_
-  rcases k.even_or_odd with heven | hodd
-  · rw [etaPos_eq_abs_convErr_sub_mul_of_even hk hN heven,
-      etaNeg_eq_abs_convErr_succ_of_even hk hN heven, Finset.insert_comm]
-  · rw [etaPos_eq_abs_convErr_succ_of_odd hk hN hodd,
-      etaNeg_eq_abs_convErr_sub_mul_of_odd hk hN hodd,
-      add_comm |α.convErr (k + 1)|]
+  intro x hx
+  rw [gaps_eq_replicate_of_convDen_lt hk hN] at hx
+  simp only [Multiset.mem_toFinset, Multiset.mem_add, Multiset.mem_replicate] at hx
+  simp only [Finset.mem_insert, Finset.mem_singleton]
+  tauto
 
 end Range
 
@@ -362,41 +396,26 @@ theorem gaps_convDen_add_two (h : α.convDen (k + 1) < α.convDen (k + 2)) :
   obtain ⟨c, hq, hE, -⟩ := Real.exists_convDen_add_two_eq_and_neg_one_pow_mul_sub_eq
     (Real.not_terminatedAt_of_convDen_lt h) 0 0
   obtain ⟨hm1, hm2⟩ := convDen_add_mul_lt h
-  have h2 : 2 ≤ #(orbitFract α (α.convDen (k + 2))) := by
-    rw [card_orbitFract_of_le_convDen le_rfl]
-    have := Real.convDen_pos α (k + 1)
+  rw [gaps_eq_replicate_of_convDen_lt h le_rfl]
+  generalize (α.convDen (k + 2) - 1 - α.convDen k) / α.convDen (k + 1) = m at *
+  -- At `N = qₖ₊₂ = c qₖ₊₁ + qₖ`, the integer `m` is `c - 1`.
+  obtain rfl : c = m + 1 := by
+    have h₁ : c * α.convDen (k + 1) ≤ (m + 1) * α.convDen (k + 1) := by omega
+    have h₂ : m * α.convDen (k + 1) < c * α.convDen (k + 1) := by omega
+    exact le_antisymm (Nat.le_of_mul_le_mul_right h₁ (Real.convDen_pos α (k + 1)))
+      (Nat.lt_of_mul_lt_mul_right h₂)
+  rw [add_one_mul] at hq
+  have hX : |α.convErr k| - m * |α.convErr (k + 1)| =
+      |α.convErr (k + 1)| + |α.convErr (k + 2)| := by
+    rw [hE]
+    push_cast
+    ring
+  have h₁ : α.convDen (k + 2) - (α.convDen k + m * α.convDen (k + 1)) = α.convDen (k + 1) := by
     omega
-  rw [gaps_eq_replicate_add h2, card_orbitFract_of_le_convDen le_rfl]
-  rcases k.even_or_odd with heven | hodd
-  on_goal 1 =>
-    rw [etaPos_eq_abs_convErr_sub_mul_of_even h le_rfl heven,
-      etaNeg_eq_abs_convErr_succ_of_even h le_rfl heven,
-      returnPos_eq_convDen_add_mul_of_even h le_rfl heven,
-      returnNeg_eq_convDen_succ_of_even h le_rfl heven]
-  on_goal 2 =>
-    rw [etaPos_eq_abs_convErr_succ_of_odd h le_rfl hodd,
-      etaNeg_eq_abs_convErr_sub_mul_of_odd h le_rfl hodd,
-      returnPos_eq_convDen_succ_of_odd h le_rfl hodd,
-      returnNeg_eq_convDen_add_mul_of_odd h le_rfl hodd]
-  all_goals
-    generalize (α.convDen (k + 2) - 1 - α.convDen k) / α.convDen (k + 1) = m at *
-    -- At `N = qₖ₊₂ = c qₖ₊₁ + qₖ`, the integer `m` is `c - 1`.
-    obtain rfl : c = m + 1 := by
-      have h₁ : c * α.convDen (k + 1) ≤ (m + 1) * α.convDen (k + 1) := by omega
-      have h₂ : m * α.convDen (k + 1) < c * α.convDen (k + 1) := by omega
-      exact le_antisymm (Nat.le_of_mul_le_mul_right h₁ (Real.convDen_pos α (k + 1)))
-        (Nat.lt_of_mul_lt_mul_right h₂)
-    rw [add_one_mul] at hq
-    have hX : |α.convErr k| - m * |α.convErr (k + 1)| =
-        |α.convErr (k + 1)| + |α.convErr (k + 2)| := by
-      rw [hE]
-      push_cast
-      ring
-    have h₁ : α.convDen (k + 2) - (α.convDen k + m * α.convDen (k + 1)) = α.convDen (k + 1) := by
-      omega
-    have h₀ : α.convDen (k + 1) + (α.convDen k + m * α.convDen (k + 1)) - α.convDen (k + 2) = 0 :=
-      by omega
-    simp only [hX, h₁, h₀, Multiset.replicate_zero, zero_add, add_comm]
+  have h₀ : α.convDen k + (m + 1) * α.convDen (k + 1) - α.convDen (k + 2) = 0 := by
+    rw [add_one_mul]
+    omega
+  rw [hX, h₁, h₀, Multiset.replicate_zero, add_zero]
 
 /-! ### The first range `N ≤ q₁` -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
+public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: the counting argument passes through the quotient by the kernel.
@@ -48,6 +49,8 @@ When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preser
   `TauCeti.BlockTriangularGroup.blockUnipotentGL`.
 * `TauCeti.sumIsRightLeviEquiv`: for the two blocks of `m ⊕ n` ranked by `Sum.isRight`, the Levi
   factor is `GL m R × GL n R`.
+* `TauCeti.blockUpperGL`: the invertible two-block upper-triangular matrix `fromBlocks a M 0 b` in
+  `GL (m ⊕ n) S`.
 * `TauCeti.natCard_blockTriangularGroup`: the order of the group.
 * `TauCeti.BlockTriangularGroup.ker_diagBlocks`: the kernel is the block upper unitriangular
   subgroup viewed inside the block triangular group.
@@ -257,6 +260,18 @@ def sumIsRightLeviEquiv :
   right_inv _ := Prod.ext (MulEquiv.apply_symm_apply _ _) (MulEquiv.apply_symm_apply _ _)
   map_mul' _ _ := Prod.ext (map_mul _ _ _) (map_mul _ _ _)
 
+/-- The first component of `sumIsRightLeviEquiv` reindexes the `false` block along `Sum.inl`. -/
+theorem sumIsRightLeviEquiv_apply_fst (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S) :
+    (sumIsRightLeviEquiv m n S h).1 =
+      GeneralLinearGroup.reindex S
+        ((Equiv.subtypeEquivRight fun _ ↦ Sum.isRight_eq_false).trans Equiv.sumIsLeft) (h false) :=
+  (rfl)
+
+/-- The second component of `sumIsRightLeviEquiv` reindexes the `true` block along `Sum.inr`. -/
+theorem sumIsRightLeviEquiv_apply_snd (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S) :
+    (sumIsRightLeviEquiv m n S h).2 = GeneralLinearGroup.reindex S Equiv.sumIsRight (h true) :=
+  (rfl)
+
 /-- The first component of `sumIsRightLeviEquiv` is the block of `false`, indexed by `m`. -/
 @[simp]
 theorem coe_sumIsRightLeviEquiv_apply_fst (h : (a : Bool) → GL {i : m ⊕ n // i.isRight = a} S)
@@ -294,6 +309,19 @@ theorem coe_sumIsRightLeviEquiv_symm_apply_true (p : GL m S × GL n S) (i j : n)
         ⟨Sum.inr i, rfl⟩ ⟨Sum.inr j, rfl⟩ =
       (p.2 : Matrix n n S) i j :=
   (rfl)
+
+/-- The invertible block upper-triangular matrix `fromBlocks a M 0 b` as an element of
+`GL (m ⊕ n) S`. -/
+noncomputable def blockUpperGL (a : GL m S) (M : Matrix m n S) (b : GL n S) : GL (m ⊕ n) S :=
+  (isUnit_fromBlocks_zero₂₁ (A := (a : Matrix m m S)) (B := M)
+    (D := (b : Matrix n n S)).mpr ⟨a.isUnit, b.isUnit⟩).unit
+
+/-- The underlying matrix of `blockUpperGL a M b` is `fromBlocks a M 0 b`. -/
+@[simp]
+theorem coe_blockUpperGL (a : GL m S) (M : Matrix m n S) (b : GL n S) :
+    (blockUpperGL a M b : Matrix (m ⊕ n) (m ⊕ n) S) =
+      fromBlocks (a : Matrix m m S) M 0 (b : Matrix n n S) :=
+  IsUnit.unit_spec _
 
 end SumIsRight
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
+public import TauCeti.Geometry.Symplectic.Floer.CylinderAction.WeaklyExact
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 
@@ -50,6 +52,12 @@ over each of the infinitely many disjoint period rectangles of the strip, so its
 nonstationary finite-energy solution is fixed by no nontrivial translation
 (`SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`).
 
+For a weakly exact form, the energy of a Floer cylinder over a rectangle `[a, b] × [0, 1]` is the
+drop of the action of its loops
+(`IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub` in
+`SmoothTwoForm`). So a Floer cylinder along which the action is constant has zero energy, and it
+is stationary (`SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`).
+
 Apart from that totalized equivalence, these are statements about classical solutions; no Sobolev
 completion, compactness or transversality is asserted.
 
@@ -68,6 +76,8 @@ completion, compactness or transversality is asserted.
   under a nontrivial translation has zero energy.
 * `SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`:
   translations act freely on nonstationary finite-energy solutions.
+* `SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`: for a
+  weakly exact form, a Floer cylinder along which the action is constant is stationary.
 
 ## References
 
@@ -385,5 +395,53 @@ theorem IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_period
       hper) s t ht)
 
 end Energy
+
+/-! ### Floer cylinders of constant action -/
+
+section Action
+
+variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
+
+/-- **A Floer cylinder along which the action is constant is stationary.** Let `ω` be a
+nondegenerate weakly exact two-form on a manifold `M`, `H` a jointly `C¹` Hamiltonian, and `u` a
+`C²` cylinder of period one in `t`, one loop of which has a cap, solving the Floer equation
+`∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the strip `ℝ × [0, 1]` for almost complex structures `J z`
+along `u` tamed by `ω` there. If all the loops `u(s, ·)` have the same action, then `u` does not
+depend on `s`: its energy over each rectangle `[a, b] × [0, 1]` is the drop of the action, which
+vanishes. -/
+theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u) (hper : ∀ s t, u (s, t + 1) = u (s, t))
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t))
+    (hA : ∀ s, contractibleLoopAction ω.val H (fun t ↦ u (s, t)) =
+      contractibleLoopAction ω.val H (fun t ↦ u (0, t))) :
+    ∀ s t, u (s, t) = u (0, t) := by
+  have hper₂ (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
+  have hperₛ (s : ℝ) : Periodic (fun t ↦ u (s, t)) 1 := fun t ↦ hper s t
+  -- The energy over each rectangle `[-n, n] × [0, 1]` is the drop of the action, which vanishes.
+  have hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
+    rw [← iUnion_Icc_neg_prod]
+    refine le_antisymm ((lintegral_iUnion_le _ _).trans_eq (tsum_eq_zero_iff.2 fun n ↦ ?_))
+      zero_le
+    rw [hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper₂
+      (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper₂ hcap _).choose_spec J
+      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩), hA (-n),
+      hA n, sub_self, ENNReal.ofReal_zero]
+  have hst₀ := (hω.lintegral_floerEnergyDensity_eq_zero_iff hH (hu.of_le one_le_two) hJ
+    hfloer).1 hE
+  -- Every loop of `u` is periodic and agrees with `u(0, ·)` on `[0, 1)`, so everywhere.
+  intro s t
+  refine congrFun ((hperₛ s).eq_of_eqOn_Ico (hperₛ 0) one_pos 0 fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  exact hst₀ s t (Ico_subset_Icc_self ht)
+
+end Action
 
 end TauCeti.SmoothTwoForm

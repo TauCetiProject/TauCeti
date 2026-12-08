@@ -136,6 +136,12 @@ theorem isOpen_baseSet (i : M) : IsOpen (baseSet (H := H) F V i) :=
 theorem mem_baseSet_self (i : M) : i ∈ baseSet (H := H) F V i :=
   ⟨mem_baseSet_trivializationAt F V i, mem_chart_source H i⟩
 
+/-- The first-jet chart domain at `i` lies in the base set of the preferred trivialization of `V`
+at `i`. -/
+theorem baseSet_subset_trivializationAt_baseSet (i : M) :
+    baseSet (H := H) F V i ⊆ (trivializationAt F V i).baseSet :=
+  inter_subset_left
+
 /-- In the total space of any fibre bundle over `M`, the points near `p₀` lie over the first-jet
 chart domain at the base point of `p₀`. -/
 theorem eventually_proj_mem_baseSet {F' : Type*} [TopologicalSpace F'] {V' : M → Type*}

@@ -132,7 +132,7 @@ private theorem twiceTowerDeg_le :
   have hL := D.sixty_four_le_log_b
   have hC : (64 : ℝ) ≤ P.constantBound C := (le_max_left _ _).trans (P.max_le_constantBound C)
   have hdeep : (10 : ℝ) ^ 7 ≤ log (log (D.b : ℝ)) := by linarith only [D.constant_le, hC]
-  have hxx₁ : x ≤ D.x₁ := (Nat.le_self_pow (by decide) x).trans D.pow_x_le_x₁
+  have hxx₁ : x ≤ D.x₁ := D.x_le_x₁_and_x₁_le_b.1
   have hscale : log (x : ℝ) ^ 6 ≤ log (D.b : ℝ) :=
     (pow_le_pow_left₀ (log_natCast_nonneg x)
       (log_le_log (Nat.cast_pos.mpr D.x_pos) (Nat.cast_le.mpr hxx₁)) 6).trans D.log_x₁_pow_le

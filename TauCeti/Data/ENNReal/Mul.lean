@@ -37,6 +37,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   `ENNReal.le_coe_mul_add_add_of_le_mul_add_mul_add_mul`,
   `ENNReal.coe_mul_le_coe_add_mul_add_mul`, `ENNReal.sum_natCast_mul_le_coe_mul`:
   bookkeeping for linear bounds `x ≤ c A` with coefficients in `ℝ≥0`.
+* `ENNReal.sum_le_ofReal_card_mul`: a sum of `#s` terms, each at most `ofReal c`, is at most
+  `ofReal (#s * c)`.
 * `ENNReal.le_mul_add_mul_of_le`: combines a chain of `ℝ≥0∞` bounds `X ≤ L Y`,
   `Y ≤ C₀ (g' + W w')`, `g' ≤ L g`, `W ≤ c V`, and `w' ≤ L w` (with `1 ≤ c`) into
   `X ≤ L² C₀ c (g + V w)`.
@@ -46,6 +48,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   multiple of such a linear combination, read in `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
+* `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
+  `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
 
 ## References
 
@@ -237,6 +241,12 @@ theorem sum_natCast_mul_le_coe_mul {ι : Type*} {s : Finset ι} (C : ι → ℕ)
         push_cast
         ring
 
+/-- A sum of terms each at most `ofReal c` is at most `ofReal (#s * c)`. -/
+theorem sum_le_ofReal_card_mul {ι : Type*} {s : Finset ι} {f : ι → ℝ≥0∞} {c : ℝ}
+    (h : ∀ i ∈ s, f i ≤ ENNReal.ofReal c) : ∑ i ∈ s, f i ≤ ENNReal.ofReal (s.card * c) := by
+  refine (Finset.sum_le_card_nsmul _ _ _ h).trans_eq ?_
+  rw [nsmul_eq_mul, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
+
 /-- The real value of `ofReal c₁ * A + ofReal c₂ * B`, for finite `A`, `B` and `c₁, c₂ ≥ 0`. -/
 theorem toReal_ofReal_mul_add_ofReal_mul {A B : ℝ≥0∞} {c₁ c₂ : ℝ} (hA : A ≠ ∞) (hB : B ≠ ∞)
     (hc₁ : 0 ≤ c₁) (hc₂ : 0 ≤ c₂) :
@@ -272,5 +282,12 @@ theorem ofReal_mul_add_mul {c x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0
   · have hle : c * (x + y * z) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hc)
       (add_nonneg hx (mul_nonneg hy hz))
     rw [ENNReal.ofReal_of_nonpos hle, ENNReal.ofReal_of_nonpos (le_of_not_ge hc), zero_mul]
+
+/-- A Leibniz-type bound `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` is finite when `c` and every `s_i`
+and `t_i` are. -/
+theorem mul_sum_choose_mul_mul_ne_top {c : ℝ≥0∞} {s t : ℕ → ℝ≥0∞} (hc : c ≠ ∞)
+    (hs : ∀ i, s i ≠ ∞) (ht : ∀ i, t i ≠ ∞) (k : ℕ) :
+    c * ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ≥0∞) * s i * t (k - i) ≠ ∞ :=
+  mul_ne_top hc (sum_ne_top.2 fun i _ ↦ mul_ne_top (mul_ne_top (natCast_ne_top _) (hs i)) (ht _))
 
 end ENNReal

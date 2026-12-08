@@ -100,7 +100,9 @@ Marcinkiewicz interpolation at the height `t / 2` produces the constant
 `2 * p * 2 ^ (p - 1) / (p - 1)` times that constant.
 
 For a base in `ℝ≥0` greater than one, power comparisons also express rational bounds and
-closed intervals for a reciprocal radius parameter `α / r`.
+closed intervals for a reciprocal radius parameter `α / r`. For two distinct real exponents
+`x₀ ≠ x₁`, the two-parameter family `K * a ^ x` with `0 < a` takes any two prescribed nonzero
+values at `x₀` and `x₁`; this fits rank-one operators to two endpoint constants.
 
 For a nonzero real `y` and every real exponent `s`, the extended norm of `|y| ^ s` is
 `‖y‖ₑ ^ s`. This complements Mathlib's `Real.eNorm_rpow_of_nonneg`, which needs a nonnegative
@@ -124,6 +126,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 ## Main declarations
 
 * `ENNReal.pow_rpow_comm`: natural and real powers commute in `ℝ≥0∞`.
+* `ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow`: `x ^ ρ ≤ c * y ^ ρ` gives `x ≤ c ^ ρ⁻¹ * y` for
+  `ρ > 0`.
 * `ENNReal.le_of_rpow_le_mul_rpow_sub_one`: `X ^ r ≤ C * X ^ (r - 1)` gives `X ≤ C` for a finite
   `X`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
@@ -148,6 +152,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.inv_mul_rpow_mul_inv_mul_rpow`:
   `(F⁻¹ * a) ^ p * (G⁻¹ * b) ^ q = (F ^ p * G ^ q)⁻¹ * (a ^ p * b ^ q)` for finite `F`, `G`.
 * `ENNReal.sq_rpow_one_half`: `(x ^ 2) ^ (1 / 2) = x`, with no hypothesis on `x`.
+* `ENNReal.coe_mul_rpow_inv_two`: `(c x) ^ (1 / 2) = √c x ^ (1 / 2)` for `c : ℝ≥0`.
 * `ENNReal.ofReal_sum_range_div_rpow`: the `p`-th power of an average of nonnegative reals,
   computed in `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_rpow`: `ofReal (a * r) ^ d = ofReal a ^ d * ofReal r ^ d` for `0 ≤ a`.
@@ -211,6 +216,12 @@ theorem pow_rpow_comm (x : ℝ≥0∞) (n : ℕ) (y : ℝ) : (x ^ n) ^ y = (x ^ 
 theorem rpow_rpow_div_cancel (x : ℝ≥0∞) {y : ℝ} (z : ℝ) (hy : y ≠ 0) :
     (x ^ y) ^ (z / y) = x ^ z := by
   rw [← rpow_mul, mul_div_cancel₀ z hy]
+
+/-- Taking `ρ`-th roots, `ρ > 0`: if `x ^ ρ ≤ c * y ^ ρ`, then `x ≤ c ^ ρ⁻¹ * y`. -/
+theorem le_rpow_inv_mul_of_rpow_le_mul_rpow {x y c : ℝ≥0∞} {ρ : ℝ} (hρ : 0 < ρ)
+    (h : x ^ ρ ≤ c * y ^ ρ) : x ≤ c ^ ρ⁻¹ * y := by
+  calc x ≤ (c * y ^ ρ) ^ ρ⁻¹ := (le_rpow_inv_iff hρ).2 h
+    _ = c ^ ρ⁻¹ * y := by rw [mul_rpow_of_nonneg _ _ (inv_nonneg.2 hρ.le), rpow_rpow_inv hρ.ne']
 
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
@@ -427,6 +438,12 @@ theorem inv_mul_rpow_mul_inv_mul_rpow {p q : ℝ} (hp : 0 ≤ p) (hq : 0 ≤ q)
 theorem sq_rpow_one_half (x : ℝ≥0∞) : (x ^ 2) ^ (1 / 2 : ℝ) = x := by
   rw [← rpow_two, ← rpow_mul]
   norm_num
+
+/-- The square root of `c x`, for `c : ℝ≥0`, is `√c` times the square root of `x`. -/
+theorem coe_mul_rpow_inv_two (c : ℝ≥0) (x : ℝ≥0∞) :
+    ((c : ℝ≥0∞) * x) ^ (2⁻¹ : ℝ) = NNReal.sqrt c * x ^ (2⁻¹ : ℝ) := by
+  rw [mul_rpow_of_nonneg _ _ (by norm_num), ← coe_rpow_of_nonneg _ (by norm_num),
+    ← one_div, ← NNReal.sqrt_eq_rpow]
 
 /-- In `ℝ≥0∞`, `a ^ 2 ≤ b * c` if and only if `a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹`. -/
 theorem sq_le_mul_iff {a b c : ℝ≥0∞} :
@@ -833,6 +850,20 @@ lemma max_two_mul_le_toNNReal {α C M ρ : ℝ≥0} {C₀ D N R : ℝ} (hα1 : (
         rw [show (2 : ℝ) * 2 * D = 4 * D by ring]
         gcongr
         exact le_max_right _ _
+
+/-- For distinct exponents `x₀ ≠ x₁`, the family `K * a ^ x` with `0 < a` takes any two nonzero
+values `M₀` and `M₁` at `x₀` and `x₁`. -/
+theorem exists_mul_rpow_eq {x₀ x₁ : ℝ} (hx : x₀ ≠ x₁) {M₀ M₁ : ℝ≥0} (h₀ : M₀ ≠ 0)
+    (h₁ : M₁ ≠ 0) : ∃ a K : ℝ≥0, 0 < a ∧ K * a ^ x₀ = M₀ ∧ K * a ^ x₁ = M₁ := by
+  set a := (M₀ / M₁) ^ (x₀ - x₁)⁻¹
+  have ha : 0 < a := by positivity
+  refine ⟨a, M₀ * a ^ (-x₀), ha, ?_, ?_⟩
+  · rw [mul_assoc, ← rpow_add ha.ne', neg_add_cancel, rpow_zero, mul_one]
+  · have hx' : (x₀ - x₁)⁻¹ * (-x₀ + x₁) = -1 := by
+      field_simp [sub_ne_zero.2 hx]
+      ring
+    rw [mul_assoc, ← rpow_add ha.ne', ← rpow_mul, hx', rpow_neg_one, inv_div,
+      mul_div_cancel₀ _ h₀]
 
 end NNReal
 

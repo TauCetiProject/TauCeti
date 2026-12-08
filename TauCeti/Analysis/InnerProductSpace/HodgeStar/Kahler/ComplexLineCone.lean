@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.PositiveCone
+public import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Analysis.InnerProductSpace.InfDist
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
@@ -82,11 +83,12 @@ converges to the normal linearization `J_N` at rate `O(a)`
 nor `J_N` is in general orthogonal for the fixed rescaled metric. These estimates need a
 two-vector `Ω ∈ ⋀² V` taming `J_N`. The normal linearization `J_N` is tamed by a *bilinear form*
 `b`, not necessarily antisymmetric
-(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`). Its antisymmetrisation
-`(b(u, w) - b(w, u)) / 2` still tames `J_N` with half the constant, since
-`b(J v, v) ≤ -c₀ ‖J v‖²`, and through the inner product an antisymmetric bilinear form on `V` is
-the pairing with a two-vector `Ω ∈ ⋀² V`. A two-vector `Ω` taming `J_N` also tames `J_a` once `a` is
-small, since `Ω(v, J_a v) ≥ Ω(v, J_N v) - ‖Ω‖ ‖v‖ ‖J_a v - J_N v‖`
+(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`). Its alternatization
+`b(u, w) - b(w, u)` still tames `J_N` with the same constant, since `b(J v, v) ≤ -c₀ ‖J v‖²`, and
+through the inner product it is the pairing with a two-vector `Ω ∈ ⋀² V`
+(`mul_add_le_inner_alternatizeBilinCLM`, `mul_norm_sq_le_inner_alternatizeBilinCLM`). A
+two-vector `Ω` taming `J_N` also tames `J_a` once `a` is small, since
+`Ω(v, J_a v) ≥ Ω(v, J_N v) - ‖Ω‖ ‖v‖ ‖J_a v - J_N v‖`
 (`sub_mul_mul_norm_sq_le_inner_ιMulti`). With `J = J_a` and `J' = J_N`, these estimates then bound
 the cone defect for `J_N` by `1 + O(a)` times the cone defect for `J_a` plus `O(a)` times the mass.
 The cone defect for `J_N` and the pairing with a taming form of `J_N` then bound the mass
@@ -120,6 +122,8 @@ In the namespace `TauCeti.AlmostComplexStructure`:
   `mul_inner_kahlerForm_le_inner_of_mem_positiveCone`, `mul_norm_le_inner_of_mem_positiveCone`,
   `mul_norm_le_inner_add_mul_infDist_positiveCone`: norm control of positive `(1,1)`-forms, and of
   every two-form by its distance to the positive cone, for an orthogonal `J`.
+* `mul_add_le_inner_alternatizeBilinCLM`, `mul_norm_sq_le_inner_alternatizeBilinCLM`: the
+  two-vector of the alternatization of a bilinear taming form tames.
 * `sub_mul_mul_norm_sq_le_inner_ιMulti`: a taming form of `J'` tames every nearby `J`.
 * `mul_infDist_complexLineCone_le_of_mem_complexLineCone`, `mul_infDist_complexLineCone_le`:
   Lipschitz dependence of the cone on a tamed almost complex structure.
@@ -262,6 +266,32 @@ theorem neg_mul_infDist_complexLineCone_le_inner {Ω : ⋀[ℝ]^2 V}
     -(‖Ω‖ * infDist η (J.complexLineCone : Set (⋀[ℝ]^2 V))) ≤ ⟪Ω, η⟫ := by
   simpa using sub_mul_infDist_le_inner ⟨0, zero_mem J.complexLineCone⟩
     (fun _ hκ ↦ inner_nonneg_of_mem_complexLineCone hΩ hκ) η
+
+/-- **The alternatization of a bilinear taming form tames.** If a continuous bilinear form `b`
+tames `J`, `b(v, J v) ≥ c ‖v‖²` for every `v`, then the two-vector `Ω` of its alternatization,
+`⟪Ω, u ∧ w⟫ = b(u, w) - b(w, u)`, satisfies `Ω(v, J v) ≥ c (‖v‖² + ‖J v‖²)`. Neither `b` nor `J`
+need be compatible with the inner product: the second term `-b(J v, v) = b(J v, J (J v))` is
+controlled by the taming at `J v`. -/
+theorem mul_add_le_inner_alternatizeBilinCLM {b : V →L[ℝ] V →L[ℝ] ℝ} {c : ℝ}
+    (hb : ∀ v, c * ‖v‖ ^ 2 ≤ b v (J v)) (v : V) :
+    c * (‖v‖ ^ 2 + ‖J v‖ ^ 2) ≤ ⟪(alternatingFormEquiv V 2).symm
+      (ContinuousAlternatingMap.alternatizeBilinCLM ℝ V ℝ b), ιMulti ℝ 2 ![v, J v]⟫ := by
+  have hJv := hb (J v)
+  rw [apply_apply, map_neg] at hJv
+  simp only [inner_alternatingFormEquiv_symm_ιMulti,
+    ContinuousAlternatingMap.alternatizeBilinCLM_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
+  linarith [hb v]
+
+/-- **A bilinear taming form gives a taming two-vector.** If a continuous bilinear form `b` tames
+`J` with constant `c ≥ 0`, `b(v, J v) ≥ c ‖v‖²`, then so does the two-vector `Ω` of its
+alternatization, `⟪Ω, u ∧ w⟫ = b(u, w) - b(w, u)`, with the same constant. -/
+theorem mul_norm_sq_le_inner_alternatizeBilinCLM {b : V →L[ℝ] V →L[ℝ] ℝ} {c : ℝ} (hc : 0 ≤ c)
+    (hb : ∀ v, c * ‖v‖ ^ 2 ≤ b v (J v)) (v : V) :
+    c * ‖v‖ ^ 2 ≤ ⟪(alternatingFormEquiv V 2).symm
+      (ContinuousAlternatingMap.alternatizeBilinCLM ℝ V ℝ b), ιMulti ℝ 2 ![v, J v]⟫ :=
+  (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (by positivity)) hc).trans
+    (mul_add_le_inner_alternatizeBilinCLM hb v)
 
 /-- **A taming form controls sums of wedges against sums of complex lines**: if
 `Ω(v, J v) ≥ c₀ ‖v‖²` with `c₀ ≥ 0` and `‖g v‖ ≤ K ‖v‖` for every `v`, then

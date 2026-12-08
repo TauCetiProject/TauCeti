@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Torus
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 import TauCeti.GroupTheory.Subgroup.NormalizingClosure
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LiftedWord
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
 # The Weyl subgroup of Steinberg's presented group
@@ -51,6 +52,7 @@ All declarations are in the namespace `TauCeti.DynkinType`.
 
 * `steinbergWeylElement_simpleIndex_conj_steinbergTorus`: the action of `W_{αᵢ}(1)` on the torus.
 * `steinbergWeylSubgroup_le_normalizer_range_steinbergTorus`: `N̂` normalizes the torus.
+* `steinbergWeylElement_mem_steinbergWeylSubgroup`: every Weyl element `W_γ(s)` lies in `N̂`.
 * `mem_steinbergWeylSubgroup_iff_exists_list_prod_mul_steinbergTorus`: the normal form of `N̂`.
 * `list_prod_mem_range_steinbergTorus_of_simplyConnectedWeylWordProd_eq_one`: a word spelling `1`
   lies in the torus.
@@ -96,7 +98,7 @@ theorem steinbergWeylElement_simpleIndex_conj_steinbergTorus (i : Fin t.rank)
 
 /-- The inverse of a simple Weyl element is `W_{αᵢ}(1)⁻¹ = T(s) W_{αᵢ}(1)` for the torus point
 `s` with `-1` in the `i`-th coordinate. -/
-private theorem steinbergWeylElement_simpleIndex_one_inv (i : Fin t.rank) :
+theorem steinbergWeylElement_simpleIndex_one_inv (i : Fin t.rank) :
     (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ =
       t.steinbergTorus ht A (Pi.mulSingle i (-1)) *
         t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 := by
@@ -199,6 +201,34 @@ theorem list_prod_mem_steinbergWeylSubgroup (l : List (Fin t.rank)) :
   list_prod_mem fun _ hx => by
     obtain ⟨i, -, rfl⟩ := List.mem_map.mp hx
     exact steinbergWeylElement_simpleIndex_mem_steinbergWeylSubgroup i 1
+
+/-- **Every Weyl element `W_γ(s)` lies in the Weyl subgroup `N̂`**, for every root `γ` and unit
+`s`, over every commutative ring. -/
+@[simp]
+theorem steinbergWeylElement_mem_steinbergWeylSubgroup (γ : Fin t.numRoots) (s : Aˣ) :
+    t.steinbergWeylElement ht A γ s ∈ t.steinbergWeylSubgroup ht A := by
+  revert s
+  refine (t.rationalBase ht).induction_simple_reflect γ
+    (p := fun k => ∀ s : Aˣ, t.steinbergWeylElement ht A k s ∈ t.steinbergWeylSubgroup ht A)
+    (fun k hk s => ?_) (fun k j hk hj s => ?_)
+  · obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hk
+    exact steinbergWeylElement_simpleIndex_mem_steinbergWeylSubgroup i s
+  · obtain ⟨i, rfl⟩ := exists_simpleIndex_eq_of_mem_support hj
+    rw [t.reflectionPerm_rationalRootSystem ht]
+    -- Conjugating `W_{sᵢk}(s)` by `W_{αᵢ}(1)` gives a Weyl element at `sᵢ sᵢ k = k`.
+    obtain ⟨s', hs'⟩ := exists_steinbergWeylElement_simpleIndex_conj_steinbergWeylElement (A := A)
+      i ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) k) s
+    rw [RootPairing.reflectionPerm_self] at hs'
+    have h : t.steinbergWeylElement ht A
+        ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) k) s =
+          (t.steinbergWeylElement ht A (t.simpleIndex ht i) 1)⁻¹ *
+            t.steinbergWeylElement ht A k s' *
+              t.steinbergWeylElement ht A (t.simpleIndex ht i) 1 := by
+      rw [← hs']
+      group
+    rw [h]
+    have hi := steinbergWeylElement_simpleIndex_mem_steinbergWeylSubgroup (ht := ht) (A := A) i 1
+    exact mul_mem (mul_mem (inv_mem hi) (hk s')) hi
 
 /-- **A simple Weyl element normalizes the torus** of the presented group. -/
 theorem steinbergWeylElement_simpleIndex_mem_normalizer_range_steinbergTorus (i : Fin t.rank) :

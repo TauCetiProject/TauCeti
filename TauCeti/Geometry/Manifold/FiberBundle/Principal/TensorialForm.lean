@@ -214,6 +214,14 @@ theorem apply_eq_zero_of_mfderiv_proj_eq_zero [PrincipalBundle G P] (hη : IsAdT
   rw [rightFundamentalLinearMap_apply] at hξ
   simpa only [hξ, update_eq_self] using hη.apply_update_rightFundamentalVectorField x v j ξ
 
+/-- **Equivariance of a tensorial zero-form**: an `Ad`-tensorial zero-form, a map `ξ : P → 𝔤`,
+satisfies `ξ(x · g) = Ad(g⁻¹) ξ(x)`. -/
+theorem apply_op_smul_zero {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
+    (hξ : IsAdTensorialForm ξ) (g : G) (x : ManifoldTotalSpace G P) :
+    ξ.val (op g • x) 0 = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (ξ.val x 0) := by
+  rw [← hξ.apply_mfderiv_op_smul g x 0]
+  exact congrArg _ (Subsingleton.elim _ _)
+
 end IsAdTensorialForm
 
 variable (G P IB IG k) in

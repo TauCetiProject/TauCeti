@@ -1374,7 +1374,7 @@ theorem exists_mem_nhds_abs_dirichletForm_le_of_wkp_ae_eq {w : SobolevH1 I M} {p
   let e := (coordEquiv E).symm.trans L
   let Ω' : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))) := ⟨e ⁻¹' Ω, Ω.isOpen.preimage e.continuous⟩
   obtain ⟨u', hu', -, -⟩ :=
-    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (U := Ω') ENNReal.ofNat_ne_top e rfl u
+    Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (U := Ω') e rfl u
   have hu'' : (Wkp.value 2 u' : _ → ℝ) =ᵐ[volume.restrict (Ω' : Set _)]
       fun y ↦ toLp w (chartInvMap (I := I) p y) := by
     filter_upwards [hu', (e.quasiMeasurePreserving_restrict volume

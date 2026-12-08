@@ -56,11 +56,6 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 
 ## Main declarations
 
-* `MeasureTheory.Measure.exists_measurable_ge_decreasingRearrangement_eq`: a measurable
-  majorant with the same rearrangement.
-* `MeasureTheory.Measure.lintegral_decreasingRearrangement_add_le_of_arbitrary`:
-  integrated subadditivity for arbitrary functions.
-
 * `MeasureTheory.Measure.decreasingRearrangement`: the decreasing rearrangement `f*`.
 * `MeasureTheory.Measure.lt_decreasingRearrangement_iff`,
   `MeasureTheory.Measure.decreasingRearrangement_le_iff`: the generalized-inverse relation with
@@ -74,11 +69,15 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 * `MeasureTheory.Measure.decreasingRearrangement_mono_ae`,
   `MeasureTheory.Measure.decreasingRearrangement_congr_ae`: monotonicity in `f` and independence
   of the representative.
+* `MeasureTheory.Measure.exists_measurable_ge_decreasingRearrangement_eq`: a measurable
+  majorant with the same rearrangement.
 * `MeasureTheory.Measure.decreasingRearrangement_iSup`: preservation of countable directed
   pointwise suprema, and
   `MeasureTheory.Measure.tendsto_decreasingRearrangement_of_monotone`,
   `MeasureTheory.Measure.tendsto_lintegral_decreasingRearrangement_of_monotone`: monotone
   convergence, for the rearrangement and for its integrals.
+* `MeasureTheory.Measure.decreasingRearrangement_comp_measurePreserving`: invariance under pullback
+  by a measure-preserving map.
 * `MeasureTheory.Measure.decreasingRearrangement_indicator`,
   `MeasureTheory.Measure.decreasingRearrangement_const_mul`,
   `MeasureTheory.Measure.decreasingRearrangement_sub_const`,
@@ -110,13 +109,13 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
 * `MeasureTheory.Measure.lintegral_decreasingRearrangement_eq_iInf_lintegral_sub`: the formula
   `∫₀ᵗ f* = inf_c (∫ (f - c) + t c)`, and
   `MeasureTheory.Measure.lintegral_decreasingRearrangement_add_le`, the subadditivity
-  `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
+  `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*` for arbitrary functions.
 * `MeasureTheory.Measure.lintegral_decreasingRearrangement_enorm_eq_iInf_eLpNorm`: the
   `K`-functional formula for `(L¹, L∞)`.
 
 ## References
 
-* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup` and
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup`, `GM.rearr_comp` and
   `GM.thesis_lemma_3_17` (Apache-2.0).
   <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 * T. Fack and H. Kosaki, *Generalized s-numbers of τ-measurable operators*, Pacific J. Math.
@@ -303,6 +302,18 @@ theorem exists_measurable_ge_decreasingRearrangement_eq (f : α → ℝ≥0∞) 
   exact (not_lt_of_ge (μ.measure_setOf_decreasingRearrangement_lt_le f s))
     ((hd.trans_le (measure_mono fun x hx ↦ hqd.trans hx)).trans_le
       ((hlevel q).trans (measure_mono fun x hx ↦ hcq.trans hx)))
+
+/-- The decreasing rearrangement is unchanged by pullback along a measure-preserving map.
+Adapted from `GM.rearr_comp` in P. van den Bosch's formalization. -/
+theorem decreasingRearrangement_comp_measurePreserving {β : Type*} [MeasurableSpace β]
+    {ν : Measure β} {T : α → β} {F : β → ℝ≥0∞} (hT : MeasurePreserving T μ ν)
+    (hF : AEMeasurable F ν) :
+    μ.decreasingRearrangement (F ∘ T) = ν.decreasingRearrangement F := by
+  ext s
+  refine eq_of_forall_lt_iff fun c ↦ ?_
+  rw [lt_decreasingRearrangement_iff, lt_decreasingRearrangement_iff,
+    ← hT.measure_preimage (nullMeasurableSet_lt aemeasurable_const hF)]
+  rfl
 
 /-- The decreasing rearrangement preserves the pointwise supremum of a countable directed
 family. In particular, it commutes with the limit of an increasing sequence.
@@ -692,7 +703,8 @@ theorem lintegral_decreasingRearrangement_eq_iInf_lintegral_sub (hf : AEMeasurab
 
 /-- **Subadditivity of the integrated rearrangement**: `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`, the
 triangle inequality for the `K`-functional of `(L¹, L∞)`. -/
-theorem lintegral_decreasingRearrangement_add_le (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
+private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (t : ℝ) :
     ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f + g) s ≤
       (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) +
@@ -715,7 +727,7 @@ theorem lintegral_decreasingRearrangement_add_le (hf : AEMeasurable f μ) (hg : 
 
 /-- The integrated decreasing rearrangement is subadditive for arbitrary functions.
 Adapted from `GM.thesis_lemma_3_17` in P. van den Bosch's formalization. -/
-theorem lintegral_decreasingRearrangement_add_le_of_arbitrary (f g : α → ℝ≥0∞) (t : ℝ) :
+theorem lintegral_decreasingRearrangement_add_le (f g : α → ℝ≥0∞) (t : ℝ) :
     ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (f + g) s ≤
       (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) +
         ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s := by
@@ -723,7 +735,7 @@ theorem lintegral_decreasingRearrangement_add_le_of_arbitrary (f g : α → ℝ�
   obtain ⟨G, hG, hgG, hrg⟩ := μ.exists_measurable_ge_decreasingRearrangement_eq g
   rw [← hrf, ← hrg]
   exact (lintegral_mono fun s ↦ μ.decreasingRearrangement_mono (add_le_add hfF hgG) s).trans
-    (μ.lintegral_decreasingRearrangement_add_le hF.aemeasurable hG.aemeasurable t)
+    (μ.lintegral_decreasingRearrangement_add_le_of_aemeasurable hF.aemeasurable hG.aemeasurable t)
 
 /-- For any splitting `f ≤ g + h`, `∫₀ᵗ f* ≤ ∫ g + t ess sup h`: this is the lower bound for the
 `K`-functional of `(L¹, L∞)`. -/
