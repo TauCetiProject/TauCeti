@@ -71,21 +71,19 @@ theorem mem_cyclotomicIdeal_iff_matrix_entries (a : NilHeckeAlgebra R n) :
     AlgEquiv.coe_toRingEquiv, AlgEquiv.symm_apply_apply, cyclotomicCoefficientIdeal,
     TwoSidedIdeal.mem_asIdeal] using ha.symm
 
-/-- Containment of the coefficient ideal is tested on the matrices of the defining dot
-powers. This includes the empty family on zero strands. -/
-theorem cyclotomicCoefficientIdeal_le_iff
+/-- Containment of the coefficient ideal corresponds to containment in the pullback of
+an entrywise matrix ideal. -/
+theorem cyclotomicCoefficientIdeal_le_iff_le_comap
     (J : Ideal (symmetricSubalgebra (Fin n) R)) :
     cyclotomicCoefficientIdeal R n ℓ ≤ J ↔
-      ∀ r : Fin n, ∀ i j, matrixAlgEquiv R n (x r ^ ℓ) i j ∈ J := by
-  constructor
-  · intro h r i j
-    exact h ((mem_cyclotomicIdeal_iff_matrix_entries _).mp (x_pow_mem_cyclotomicIdeal ℓ r) i j)
-  · intro h
-    have hle : cyclotomicIdeal R n ℓ ≤
+      cyclotomicIdeal R n ℓ ≤
         (J.toTwoSided.matrix (ArtinExponent n)).comap (matrixAlgEquiv R n) := by
-      rw [cyclotomicIdeal_le_iff]
-      intro r
-      exact (TwoSidedIdeal.mem_comap _).mpr (by simpa using h r)
+  constructor
+  · intro h a ha
+    rw [TwoSidedIdeal.mem_comap, TwoSidedIdeal.mem_matrix]
+    exact fun i j => Ideal.mem_toTwoSided.mpr
+      (h ((mem_cyclotomicIdeal_iff_matrix_entries a).mp ha i j))
+  · intro hle
     let K := (matrixAlgEquiv R n).toRingEquiv.mapTwoSidedIdeal (cyclotomicIdeal R n ℓ)
     have hK : K ≤ J.toTwoSided.matrix (ArtinExponent n) := by
       intro a ha
@@ -96,7 +94,16 @@ theorem cyclotomicCoefficientIdeal_le_iff
     have hi : (TwoSidedIdeal.equivMatrix (n := ArtinExponent n)).symm K ≤ J.toTwoSided :=
       (TwoSidedIdeal.orderIsoMatrix (n := ArtinExponent n)).symm_apply_le.mpr hK
     intro a ha
-    exact Ideal.mem_toTwoSided.mp (hi ha)
+    exact Ideal.mem_toTwoSided.mp (hi (TwoSidedIdeal.mem_asIdeal.mp ha))
+
+/-- Containment of the coefficient ideal is tested on the matrices of the defining dot
+powers. This includes the empty family on zero strands. -/
+theorem cyclotomicCoefficientIdeal_le_iff
+    (J : Ideal (symmetricSubalgebra (Fin n) R)) :
+    cyclotomicCoefficientIdeal R n ℓ ≤ J ↔
+      ∀ r : Fin n, ∀ i j, matrixAlgEquiv R n (x r ^ ℓ) i j ∈ J := by
+  simp only [cyclotomicCoefficientIdeal_le_iff_le_comap, cyclotomicIdeal_le_iff,
+    TwoSidedIdeal.mem_comap, TwoSidedIdeal.mem_matrix, Ideal.mem_toTwoSided]
 
 /-- The cyclotomic coefficient ideal has finitely many explicit generators: the entries
 of the dot-power matrices in the Artin basis. -/
@@ -117,21 +124,11 @@ theorem cyclotomicCoefficientIdeal_eq_span_single_strand (r : Fin n) :
       (Set.range fun q : ArtinExponent n × ArtinExponent n =>
         matrixAlgEquiv R n (x r ^ ℓ) q.1 q.2) := by
   apply le_antisymm
-  · let J := Ideal.span (Set.range fun q : ArtinExponent n × ArtinExponent n =>
-      matrixAlgEquiv R n (x r ^ ℓ) q.1 q.2)
-    have hle : cyclotomicIdeal R n ℓ ≤
-        (J.toTwoSided.matrix (ArtinExponent n)).comap (matrixAlgEquiv R n) := by
-      rw [cyclotomicIdeal_le_iff_x_pow_mem ℓ r]
-      rw [TwoSidedIdeal.mem_comap, TwoSidedIdeal.mem_matrix]
-      intro i j
-      have hm : matrixAlgEquiv R n (x r ^ ℓ) i j ∈ J :=
-        Ideal.subset_span (Set.mem_range_self (i, j))
-      exact Ideal.mem_toTwoSided.mpr hm
-    exact (cyclotomicCoefficientIdeal_le_iff J).mpr fun s i j => by
-      have hmem := (TwoSidedIdeal.mem_comap _).mp (hle (x_pow_mem_cyclotomicIdeal ℓ s))
-      have hentry := (TwoSidedIdeal.mem_matrix _ _ _).mp hmem i j
-      simpa only [Ideal.mem_toTwoSided, RingEquiv.coe_toRingHom,
-        AlgEquiv.coe_toRingEquiv] using hentry
+  · rw [cyclotomicCoefficientIdeal_le_iff_le_comap,
+      cyclotomicIdeal_le_iff_x_pow_mem ℓ r, TwoSidedIdeal.mem_comap,
+      TwoSidedIdeal.mem_matrix]
+    exact fun i j => Ideal.mem_toTwoSided.mpr
+      (Ideal.subset_span (Set.mem_range_self (i, j)))
   · rw [Ideal.span_le, Set.range_subset_iff]
     rintro ⟨i, j⟩
     exact (mem_cyclotomicIdeal_iff_matrix_entries _).mp (x_pow_mem_cyclotomicIdeal ℓ r) i j
@@ -189,23 +186,16 @@ def matrixReduction : NilHeckeAlgebra R n →ₐ[R]
     Matrix (ArtinExponent n) (ArtinExponent n)
       (symmetricSubalgebra (Fin n) R ⧸ cyclotomicCoefficientIdeal R n ℓ) :=
   (Ideal.Quotient.mkₐ R (cyclotomicCoefficientIdeal R n ℓ)).mapMatrix.comp
-    { toFun a := NilHeckeAlgebra.matrixAlgEquiv R n a
-      map_one' := map_one _
-      map_mul' := map_mul _
-      map_add' := map_add _
-      map_zero' := map_zero _
-      commutes' r := by
-        rw [NilHeckeAlgebra.matrixAlgEquiv_apply, (polynomialRepresentation R n).commutes,
-          IsScalarTower.algebraMap_apply R (symmetricSubalgebra (Fin n) R)
-            (Module.End (symmetricSubalgebra (Fin n) R) (MvPolynomial (Fin n) R)),
-          LinearMap.toMatrix_algebraMap]
-        rfl }
+    (((LinearMap.toMatrixAlgEquiv (artinMonomialBasis R n)).restrictScalars R).toAlgHom.comp
+      (polynomialRepresentation R n))
 
 /-- Matrix reduction acts entrywise on the Artin matrix. -/
 @[simp]
 theorem matrixReduction_apply (a : NilHeckeAlgebra R n) (i j : ArtinExponent n) :
     matrixReduction R n ℓ a i j =
-      Ideal.Quotient.mk (cyclotomicCoefficientIdeal R n ℓ) (matrixAlgEquiv R n a i j) := (rfl)
+      Ideal.Quotient.mk (cyclotomicCoefficientIdeal R n ℓ) (matrixAlgEquiv R n a i j) := by
+  simp [matrixReduction, NilHeckeAlgebra.matrixAlgEquiv_apply,
+    LinearMap.toMatrixAlgEquiv_apply, LinearMap.toMatrix_apply]
 
 /-- Matrix reduction kills precisely the cyclotomic ideal. -/
 @[simp]
@@ -223,38 +213,53 @@ theorem ker_matrixReduction :
     exact Ideal.Quotient.eq_zero_iff_mem.mpr (h i j)
 
 /-- Every matrix over the coefficient quotient lifts to a nilHecke element. -/
-theorem matrixReduction_surjective : Function.Surjective (matrixReduction R n ℓ) :=
-  (Matrix.map_surjective Ideal.Quotient.mk_surjective).comp
-    (NilHeckeAlgebra.matrixAlgEquiv R n).surjective
+theorem matrixReduction_surjective : Function.Surjective (matrixReduction R n ℓ) := by
+  intro M
+  obtain ⟨N, hN⟩ := Matrix.map_surjective Ideal.Quotient.mk_surjective M
+  obtain ⟨a, rfl⟩ := (NilHeckeAlgebra.matrixAlgEquiv R n).surjective N
+  refine ⟨a, ?_⟩
+  ext i j
+  rw [matrixReduction_apply]
+  exact congrArg (fun N => N i j) hN
+
+/-- The map induced by matrix reduction on the cyclotomic quotient. -/
+private def matrixLift : CyclotomicNilHeckeAlgebra R n ℓ →ₐ[R]
+    Matrix (ArtinExponent n) (ArtinExponent n)
+      (symmetricSubalgebra (Fin n) R ⧸ cyclotomicCoefficientIdeal R n ℓ) :=
+  lift (ℓ := ℓ) (matrixReduction R n ℓ) fun i => by
+    rw [← map_pow]
+    apply (TwoSidedIdeal.mem_ker _).mp
+    rw [ker_matrixReduction]
+    exact x_pow_mem_cyclotomicIdeal ℓ i
+
+@[simp]
+private theorem matrixLift_mkAlgHom (a : NilHeckeAlgebra R n) :
+    matrixLift R n ℓ (mkAlgHom a) = matrixReduction R n ℓ a :=
+  lift_mkAlgHom _ _ _
 
 /-- The cyclotomic nilHecke algebra is a matrix algebra over an explicit quotient of the
 symmetric polynomials. The coefficient ideal is generated by Artin coordinates of the
 cyclotomic variable powers, without assumptions on the original coefficient ring. -/
 def matrixAlgEquiv : CyclotomicNilHeckeAlgebra R n ℓ ≃ₐ[R]
     Matrix (ArtinExponent n) (ArtinExponent n)
-      (symmetricSubalgebra (Fin n) R ⧸ cyclotomicCoefficientIdeal R n ℓ) := by
-  let f := lift (ℓ := ℓ) (matrixReduction R n ℓ) fun i => by
-    rw [← map_pow]
-    apply (TwoSidedIdeal.mem_ker _).mp
-    rw [ker_matrixReduction]
-    exact x_pow_mem_cyclotomicIdeal ℓ i
-  refine AlgEquiv.ofBijective f ⟨?_, ?_⟩
-  · rw [injective_iff_map_eq_zero]
-    intro a ha
-    obtain ⟨a, rfl⟩ := mkAlgHom_surjective a
-    rw [mkAlgHom_eq_zero_iff]
-    have hm : a ∈ TwoSidedIdeal.ker (matrixReduction R n ℓ) :=
-      (TwoSidedIdeal.mem_ker _).mpr (by simpa only [f, lift_mkAlgHom] using ha)
-    rwa [ker_matrixReduction] at hm
-  · intro M
-    obtain ⟨a, ha⟩ := matrixReduction_surjective R n ℓ M
-    exact ⟨mkAlgHom a, by simpa only [f, lift_mkAlgHom] using ha⟩
+      (symmetricSubalgebra (Fin n) R ⧸ cyclotomicCoefficientIdeal R n ℓ) :=
+  AlgEquiv.ofBijective (matrixLift R n ℓ) <| by
+    constructor
+    · rw [injective_iff_map_eq_zero]
+      intro a ha
+      obtain ⟨a, rfl⟩ := mkAlgHom_surjective a
+      rw [mkAlgHom_eq_zero_iff]
+      have hm : a ∈ TwoSidedIdeal.ker (matrixReduction R n ℓ) :=
+        (TwoSidedIdeal.mem_ker _).mpr (by simpa only [matrixLift_mkAlgHom] using ha)
+      rwa [ker_matrixReduction] at hm
+    · intro M
+      obtain ⟨a, ha⟩ := matrixReduction_surjective R n ℓ M
+      exact ⟨mkAlgHom a, by simpa only [matrixLift_mkAlgHom] using ha⟩
 
 /-- The cyclotomic matrix is obtained by entrywise reduction of the original Artin matrix. -/
 @[simp]
 theorem matrixAlgEquiv_mkAlgHom (a : NilHeckeAlgebra R n) :
     matrixAlgEquiv R n ℓ (mkAlgHom a) = matrixReduction R n ℓ a := by
-  unfold matrixAlgEquiv
-  exact (AlgEquiv.ofBijective_apply _ _ _).trans (lift_mkAlgHom _ _ _)
+  exact (AlgEquiv.ofBijective_apply _ _ _).trans (matrixLift_mkAlgHom R n ℓ a)
 
 end TauCeti.CyclotomicNilHeckeAlgebra
