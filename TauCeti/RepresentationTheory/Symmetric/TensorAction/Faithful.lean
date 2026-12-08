@@ -62,7 +62,7 @@ private theorem comp_perm_symm_injective {ι κ : Type*} {f : ι → κ} (hf : F
 
 /-- An injective index function makes the monomial basis read the coefficients of a group-algebra
 element off the image of its basis vector: this is the mechanism behind faithfulness. -/
-private theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
+theorem repr_permTensorActionAlgHom_apply_tensorPowerBasis
     (a : MonoidAlgebra R (Equiv.Perm (Fin d))) {f : Fin d → Fin n} (hf : Function.Injective f)
     (ρ : Equiv.Perm (Fin d)) :
     (tensorPowerBasis R n d).repr
