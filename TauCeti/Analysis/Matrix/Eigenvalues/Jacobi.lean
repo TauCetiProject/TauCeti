@@ -30,7 +30,7 @@ equation) are shown to have real simple eigenvalues.
 
 * `TauCeti.finrank_eigenspace_jacobiMatrix_le_one`: the eigenspaces of such a Jacobi matrix have
   dimension at most one (by `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`).
-* `Matrix.IsHermitian.strictAnti_eigenvalues₀_jacobiMatrix`: a Hermitian such Jacobi matrix has
+* `Matrix.IsHermitian.eigenvalues₀_strictAnti_of_jacobiMatrix`: a Hermitian such Jacobi matrix has
   strictly decreasing sorted eigenvalues, so its eigenvalues are simple.
 * `Polynomial.exists_strictMono_monicThreeTerm_eq_prod`: for real `α_k` and `β_k > 0`
   (`1 ≤ k < n`), the recurrence polynomial `p_n` is `∏ (X - e_i)` with real `e₀ < ⋯ < e_{n-1}`.
@@ -76,7 +76,7 @@ open TauCeti
 its diagonal do not vanish: its sorted eigenvalues `hJ.eigenvalues₀` are strictly decreasing.
 The multiplicity of an eigenvalue of a Hermitian matrix is the dimension of its eigenspace, which
 is at most one by `TauCeti.finrank_eigenspace_jacobiMatrix_le_one`. -/
-theorem strictAnti_eigenvalues₀_jacobiMatrix {𝕜 : Type*} [RCLike 𝕜] {a b c : ℕ → 𝕜} {n : ℕ}
+theorem eigenvalues₀_strictAnti_of_jacobiMatrix {𝕜 : Type*} [RCLike 𝕜] {a b c : ℕ → 𝕜} {n : ℕ}
     (hJ : (jacobiMatrix a b c (n + 1)).IsHermitian) (ha : ∀ i < n, a i ≠ 0) :
     StrictAnti hJ.eigenvalues₀ := by
   refine hJ.eigenvalues₀_antitone.strictAnti_of_injective fun i j hij ↦ ?_
@@ -114,7 +114,7 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
     refine monicThreeTerm_congr (fun _ _ ↦ rfl) fun k hk hkn ↦ ?_
     simp only [hs, ht, Nat.sub_add_cancel hk]
     exact (Real.mul_self_sqrt (hβ k hk hkn).le).symm
-  have hanti := hJ.strictAnti_eigenvalues₀_jacobiMatrix fun i hi ↦
+  have hanti := hJ.eigenvalues₀_strictAnti_of_jacobiMatrix fun i hi ↦
     (Real.sqrt_pos.2 (hβ (i + 1) (by omega) (by omega))).ne'
   -- Reverse the decreasing enumeration `eigenvalues₀`, indexed by `Fin (card (Fin (n + 1)))`.
   let σ : Fin (n + 1) ≃ Fin (Fintype.card (Fin (n + 1))) :=

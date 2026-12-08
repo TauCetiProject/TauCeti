@@ -317,31 +317,12 @@ private theorem heunPolyOp_comp_one_sub (p : ℂ[X]) :
 private theorem heunPolyMatrix_mulVec_coeff {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n)
     (i : Fin (n + 1)) :
     (heunPolyMatrix a α β γ δ n *ᵥ fun j ↦ p.coeff j) i = (heunPolyOp a α β γ δ p).coeff i := by
-  have hc (k : ℕ) (hk : n < k) : p.coeff k = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
-  simp only [Matrix.mulVec, dotProduct, heunPolyMatrix_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ (if j = i then -heunQ a α β γ δ i else
-    if j = i + 1 then heunR a γ i else if (i : ℕ) = j + 1 then heunP α β i else 0) * p.coeff j)]
-  obtain ⟨i, hi⟩ := i
-  dsimp only
-  -- Only the entries in the columns `i - 1`, `i`, `i + 1` of row `i` survive.
-  rcases i with _ | m
-  · have h (j : ℕ) : (if j = 0 then -heunQ a α β γ δ 0 else if j = 0 + 1 then heunR a γ 0 else
-        if 0 = j + 1 then heunP α β 0 else 0) * p.coeff j =
-        (if j = 0 then -heunQ a α β γ δ 0 * p.coeff j else 0) +
-          (if j = 1 then heunR a γ 0 * p.coeff j else 0) := by
-      split_ifs <;> first | omega | simp_all
-    simp only [h, sum_add_distrib, sum_ite_eq', mem_range, coeff_heunPolyOp_zero]
-    split_ifs with h₁
-    · simp [heunQ_def]
-    · simp [heunQ_def, hc 1 (by omega)]
-  · have h (j : ℕ) : (if j = m + 1 then -heunQ a α β γ δ (m + 1) else if j = m + 1 + 1 then
-        heunR a γ (m + 1) else if m + 1 = j + 1 then heunP α β (m + 1) else 0) * p.coeff j =
-        (if j = m + 1 then -heunQ a α β γ δ (m + 1) * p.coeff j else 0) +
-          (if j = m + 2 then heunR a γ (m + 1) * p.coeff j else 0) +
-          (if j = m then heunP α β (m + 1) * p.coeff j else 0) := by
-      split_ifs <;> first | omega | simp_all
-    simp only [h, sum_add_distrib, sum_ite_eq', mem_range, coeff_heunPolyOp_succ]
-    split_ifs <;> first | omega | (simp [hc (m + 2) (by omega)]; ring) | ring
+  have hc : p.coeff (n + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  obtain ⟨_ | m, hi⟩ := i
+  · rw [heunPolyMatrix_def, jacobiMatrix_mulVec_apply_zero _ _ _ hc, coeff_heunPolyOp_zero]
+    simp [heunQ_def]
+  · rw [heunPolyMatrix_def, jacobiMatrix_mulVec_apply_succ _ _ _ hc, coeff_heunPolyOp_succ]
+    ring
 
 /-- When `Pₙ₊₁ = 0`, Heun's operator maps polynomials of degree at most `n` to polynomials of
 degree at most `n`. -/
@@ -391,6 +372,19 @@ private theorem eval_charpoly_heunPolyMatrix_eq_zero_iff_exists {n : ℕ}
     · rw [Matrix.sub_mulVec, Pi.sub_apply, heunPolyMatrix_mulVec_coeff hdeg, hL]
       simp [coeff_C_mul]
 
+/-- The reflection `z ↦ 1 - z` carries a polynomial solution `p` of degree at most `n` of
+`D_z(1 - a; δ, γ) p = (αβ - q) p` to the polynomial solution `p(1 - z)` of
+`D_z(a; γ, δ) p = q p`. -/
+private theorem exists_heunPolyOp_eq_of_one_sub {n : ℕ}
+    (h : ∃ p : ℂ[X], p ≠ 0 ∧ p.natDegree ≤ n ∧ heunPolyOp (1 - a) α β δ γ p = C (α * β - q) * p) :
+    ∃ p : ℂ[X], p ≠ 0 ∧ p.natDegree ≤ n ∧ heunPolyOp a α β γ δ p = C q * p := by
+  obtain ⟨p, hp0, hpn, hL⟩ := h
+  refine ⟨p.comp (1 - X), fun h ↦ hp0 ?_, ?_, ?_⟩
+  · rw [← (show (p.comp (1 - X)).comp (1 - X) = p by
+      rw [comp_assoc, sub_comp, one_comp, X_comp, sub_sub_cancel, comp_X]), h, zero_comp]
+  · rwa [natDegree_comp, natDegree_sub_eq_right_of_natDegree_lt (by simp), natDegree_X, mul_one]
+  · rw [heunPolyOp_comp_one_sub, hL, ← sub_mul, ← map_sub, sub_sub_cancel, mul_comp, C_comp]
+
 /-- **The reflection `z ↦ 1 - z` on the polynomial eigenvalues**: for `α = -n` or `β = -n`,
 `αβ - q` is an eigenvalue of `Mₙ(1 - a; δ, γ)` if and only if `q` is an eigenvalue of
 `Mₙ(a; γ, δ)`. A polynomial solution `p` of degree at most `n` of Heun's equation
@@ -402,22 +396,12 @@ theorem eval_charpoly_heunPolyMatrix_one_sub_eq_zero_iff {n : ℕ} (hαβ : α =
   have hP : heunP α β (n + 1) = 0 := by
     rw [heunP_add_one]
     rcases hαβ with rfl | rfl <;> simp
-  -- The reflection is an involution of the polynomials of degree at most `n`.
-  have hinv (p : ℂ[X]) : (p.comp (1 - X)).comp (1 - X) = p := by
-    rw [comp_assoc, sub_comp, one_comp, X_comp, sub_sub_cancel, comp_X]
-  have hdeg (p : ℂ[X]) : (p.comp (1 - X)).natDegree = p.natDegree := by
-    rw [natDegree_comp, natDegree_sub_eq_right_of_natDegree_lt (by simp), natDegree_X, mul_one]
   rw [eval_charpoly_heunPolyMatrix_eq_zero_iff_exists hP,
     eval_charpoly_heunPolyMatrix_eq_zero_iff_exists hP]
-  constructor
-  · rintro ⟨p, hp0, hpn, hL⟩
-    refine ⟨p.comp (1 - X), fun h ↦ hp0 ?_, (hdeg p).le.trans hpn, ?_⟩
-    · rw [← hinv p, h, zero_comp]
-    · rw [heunPolyOp_comp_one_sub, hL, ← sub_mul, ← map_sub, sub_sub_cancel, mul_comp, C_comp]
-  · rintro ⟨p, hp0, hpn, hL⟩
-    refine ⟨p.comp (1 - X), fun h ↦ hp0 ?_, (hdeg p).le.trans hpn, ?_⟩
-    · rw [← hinv p, h, zero_comp]
-    · rw [heunPolyOp_comp_one_sub, sub_sub_cancel, hL, ← sub_mul, ← map_sub, mul_comp, C_comp]
+  refine ⟨exists_heunPolyOp_eq_of_one_sub, fun h ↦ ?_⟩
+  -- The converse is the same statement for `(1 - a, αβ - q; α, β, δ, γ)`.
+  exact exists_heunPolyOp_eq_of_one_sub (a := 1 - a) (γ := δ) (δ := γ) (q := α * β - q)
+    (by simpa only [sub_sub_cancel] using h)
 
 /-! ### Reality and simplicity of the eigenvalues -/
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.RingTheory.Polynomial.Hermite.Derivative
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
 /-!
@@ -57,6 +56,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
 * `TauCeti.charpoly_jacobiMatrix`: the characteristic polynomial of `J_n` is the recurrence
   polynomial `p_n` with `α_k = b_k` and `β_k = a_{k-1} c_k`.
 * `TauCeti.isSymm_jacobiMatrix_iff`: `J_n` is symmetric iff `c_k = a_{k-1}` for `1 ≤ k < n`.
+* `TauCeti.jacobiMatrix_mulVec_apply_zero`, `TauCeti.jacobiMatrix_mulVec_apply_succ`: the rows
+  of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
 * `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
   `J_{n+1}` with vanishing first coordinate is zero when `a₀, …, a_{n-1}` do not vanish, so an
   eigenvector of `J_{n+1}` is determined by its first coordinate.
@@ -471,29 +472,72 @@ theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
   · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
     simp [h, h']
 
+/-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
+`(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/
+theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → R} (hw : w n = 0) (h : 0 < n) :
+    (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨0, h⟩ = b 0 * w 0 + a 0 * w 1 := by
+  simp only [Matrix.mulVec, dotProduct, jacobiMatrix_apply]
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ (if j = 0 then b 0 else if j = 0 + 1 then a 0 else
+    if 0 = j + 1 then c 0 else 0) * w j)]
+  have (j : ℕ) : (if j = 0 then b 0 else if j = 0 + 1 then a 0 else
+      if 0 = j + 1 then c 0 else 0) * w j =
+      (if j = 0 then b 0 * w j else 0) + (if j = 1 then a 0 * w j else 0) := by
+    split_ifs <;> first | omega | simp_all
+  simp only [this, sum_add_distrib, sum_ite_eq', mem_range, ite_eq_left h]
+  rcases (show 1 < n ∨ n = 1 by omega) with h₁ | rfl
+  · rw [ite_eq_left h₁]
+  · simp [hw]
+
+/-- **Row `i + 1` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with
+`w n = 0`: `(J_n v)ᵢ₊₁ = cᵢ₊₁ wᵢ + bᵢ₊₁ wᵢ₊₁ + aᵢ₊₁ wᵢ₊₂`. -/
+theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0) (h : i + 1 < n) :
+    (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨i + 1, h⟩ =
+      c (i + 1) * w i + b (i + 1) * w (i + 1) + a (i + 1) * w (i + 2) := by
+  simp only [Matrix.mulVec, dotProduct, jacobiMatrix_apply]
+  rw [Fin.sum_univ_eq_sum_range (fun j ↦ (if j = i + 1 then b (i + 1) else
+    if j = i + 1 + 1 then a (i + 1) else if i + 1 = j + 1 then c (i + 1) else 0) * w j)]
+  have (j : ℕ) : (if j = i + 1 then b (i + 1) else if j = i + 1 + 1 then a (i + 1) else
+      if i + 1 = j + 1 then c (i + 1) else 0) * w j =
+      (if j = i then c (i + 1) * w j else 0) + (if j = i + 1 then b (i + 1) * w j else 0) +
+        (if j = i + 2 then a (i + 1) * w j else 0) := by
+    split_ifs <;> first | omega | simp_all
+  simp only [this, sum_add_distrib, sum_ite_eq', mem_range, ite_eq_left h,
+    ite_eq_left (by omega : i < n)]
+  rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
+  · rw [ite_eq_left h₁]
+  · simp [hw]
+
 variable [IsDomain R]
 
 /-- **An eigenvector of a Jacobi matrix is determined by its first coordinate.** If the entries
 `a₀, …, a_{n-1}` above the diagonal of `J_{n+1}` do not vanish, a vector `v` with
-`J_{n+1} v = 0` and `v₀ = 0` is zero: the rows `0, …, n - 1` of `J_{n+1}`, restricted to the
-coordinates `1, …, n`, form a lower triangular matrix with diagonal `a₀, …, a_{n-1}`. -/
+`J_{n+1} v = 0` and `v₀ = 0` is zero: for `k < n`, row `k` of `J_{n+1} v = 0` expresses
+`a_k v_{k+1}` through `v_k` and `v_{k-1}`. -/
 theorem eq_zero_of_jacobiMatrix_mulVec_eq_zero {n : ℕ} (ha : ∀ i < n, a i ≠ 0)
     {v : Fin (n + 1) → R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = 0) (h₀ : v 0 = 0) : v = 0 := by
-  set S : Matrix (Fin n) (Fin n) R :=
-    (jacobiMatrix a b c (n + 1)).submatrix Fin.castSucc Fin.succ with hS
-  have hlow : S.IsLowerTriangular := fun i j hij ↦ by
-    have hij : i < j := OrderDual.toDual_lt_toDual.1 hij
-    rw [hS, Matrix.submatrix_apply, jacobiMatrix_apply_eq_zero _ _ _
-      (Or.inl (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))]
-  have hdet : S.det ≠ 0 := by
-    rw [Matrix.det_of_isLowerTriangular S hlow, prod_ne_zero_iff]
-    intro i _
-    rw [hS, Matrix.submatrix_apply, jacobiMatrix_apply_superdiag _ _ _ (by simp)]
-    exact ha i i.isLt
-  have hSv : S *ᵥ (v ∘ Fin.succ) = 0 := funext fun i ↦ by
-    simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, h₀, hS] using congrFun hv i.castSucc
-  have h := Matrix.eq_zero_of_mulVec_eq_zero hdet hSv
-  exact funext fun i ↦ Fin.cases h₀ (fun j ↦ congrFun h j) i
+  -- Extend `v` by zero to `w : ℕ → R`, so that the rows of `J_{n+1} v` are given by the
+  -- `jacobiMatrix_mulVec_apply` lemmas.
+  set w : ℕ → R := fun k ↦ if h : k < n + 1 then v ⟨k, h⟩ else 0 with hw
+  have hvw : v = fun j : Fin (n + 1) ↦ w j :=
+    funext fun j ↦ by simp only [hw, dite_eq_left j.isLt]
+  have hw₀ : w 0 = 0 := by simp [hw, h₀]
+  have hwn : w (n + 1) = 0 := by simp [hw]
+  rw [hvw] at hv ⊢
+  -- Row `k < n` of `J_{n+1} v = 0` determines `w (k + 1)` from `w k` and `w (k - 1)`.
+  have key (k : ℕ) (hk : k ≤ n) : w k = 0 := by
+    induction k using Nat.twoStepInduction with
+    | zero => exact hw₀
+    | one =>
+      have := congrFun hv ⟨0, by omega⟩
+      rw [jacobiMatrix_mulVec_apply_zero _ _ _ hwn, hw₀, mul_zero, zero_add,
+        Pi.zero_apply] at this
+      exact (mul_eq_zero.1 this).resolve_left (ha 0 (by omega))
+    | more k ih₀ ih₁ =>
+      have := congrFun hv ⟨k + 1, by omega⟩
+      rw [jacobiMatrix_mulVec_apply_succ _ _ _ hwn, ih₀ (by omega), ih₁ (by omega), mul_zero,
+        mul_zero, zero_add, zero_add, Pi.zero_apply] at this
+      exact (mul_eq_zero.1 this).resolve_left (ha (k + 1) (by omega))
+  exact funext fun j ↦ key j (by omega)
 
 end Eigenvector
 
