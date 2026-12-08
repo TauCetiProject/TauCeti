@@ -53,6 +53,8 @@ commutes with `T_{w,j}`.
 
 * `TauCeti.finiteAdelicUnitaryGroup.sphericalSubgroup_eq`: `K_w` is `K₀` intersected with the
   elements supported on `{w, conj w}`.
+* `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_sphericalSubgroup_iff`: the dual
+  embedding `j_w = ι_w ∘ θ` also carries exactly `GL_n(𝒪_w)` into `K_w`.
 * `Representation.splitHeckeOperator_eq`: `T_{w,j}` for any uniformizer.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
@@ -105,6 +107,15 @@ theorem ofSplitPlace_mem_sphericalSubgroup_iff {k : GL ι (w.adicCompletion E)} 
     ofSplitPlace E ι w hw k ∈ sphericalSubgroup E ι w hw ↔
       k ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι :=
   Subgroup.mem_map_iff_mem (ofSplitPlace_injective hw)
+
+/-- `j_w(h)` lies in `K_w` exactly when `h ∈ GL_n(𝒪_w)`, for the dual embedding
+`j_w = ι_w ∘ θ` (`dualOfSplitPlace`). -/
+@[simp]
+theorem dualOfSplitPlace_mem_sphericalSubgroup_iff {h : GL ι (w.adicCompletion E)} :
+    dualOfSplitPlace E ι w hw h ∈ sphericalSubgroup E ι w hw ↔
+      h ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
+  rw [dualOfSplitPlace_apply, ofSplitPlace_mem_sphericalSubgroup_iff,
+    inverseTranspose_mem_integralGL_iff]
 
 /-- **`K_w` is `K₀` intersected with the elements supported on `{w, conj w}`.** -/
 theorem sphericalSubgroup_eq :
