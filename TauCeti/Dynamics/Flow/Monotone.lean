@@ -14,10 +14,11 @@ import Mathlib.Topology.Compactness.Compact
 
 Let `φ` be a flow on a topological space `X`, mapped into an additive group `G` by `e : X → G`,
 and let `C ⊆ G`. Two points `x y : X` are *related* when `e x - e y ∈ C`. For a closed convex cone
-`K`, taking `C = K ∪ -K` recovers the classical notion of a flow that preserves the order defined
-by `K`; the sets `C` of interest here are more general closed sets invariant under multiplication
-by real numbers, the cones of rank `k` of Sánchez and of Feng, Wang and Wu, for which the relation
-is reflexive and symmetric but not transitive.
+`K`, taking `C = K ∪ -K` (a cone of rank `1`) makes monotonicity the preservation of
+comparability with respect to `K`, which is implied by, but weaker than, the classical
+preservation of the order defined by `K`; the sets `C` of interest here are more general closed
+sets invariant under multiplication by real numbers, the cones of rank `k` of Sánchez and of Feng,
+Wang and Wu, for which the relation is reflexive and symmetric but not transitive.
 
 * `Flow.IsMonotoneWrt φ e C`: the flow preserves the relation, at every time.
 * `Flow.IsStronglyMonotoneWrt φ e C`: the flow carries two distinct related points, after any
@@ -39,8 +40,8 @@ positive and a later time is an earlier one plus a nonnegative time.
 * `Flow.IsStronglyMonotoneWrt.closure_interior`: strong monotonicity with respect to a closed set
   `C` passes to `closure (interior C)`.
 * `Flow.IsStronglyMonotoneWrt.exists_isOpen_forall_sub_mem`: two disjoint compact sets whose
-  points are pairwise related have open neighbourhoods whose points stay related from any
-  positive time on (Feng–Wang–Wu, Lemma 4.1);
+  points are pairwise related have, for every positive time `T`, open neighbourhoods whose points
+  are related at all times `t ≥ T` (Feng–Wang–Wu, Lemma 4.1);
   `Flow.IsStronglyMonotoneWrt.exists_mem_nhds_forall_sub_mem` is the case of two points
   (Feng–Wang–Wu, Remark 3.2).
 * `Flow.IsStronglyMonotoneWrt.pairwise_sub_mem_interior`: a set of pairwise related points that
@@ -174,6 +175,12 @@ section AddGroup
 
 variable [AddGroup G]
 
+/-- A map on `G` that commutes with subtraction fixes `0`; this is shared by the two `_id_iff`
+characterisations below. -/
+private theorem map_zero_of_map_sub [TopologicalSpace G] {φ : Flow τ G}
+    (hφ : ∀ t x y, φ t (x - y) = φ t x - φ t y) (t : τ) : φ t 0 = 0 := by
+  simpa using hφ t 0 0
+
 /-- A flow is strongly monotone with respect to `{0}` through any injective map, vacuously: two
 distinct points are never related. -/
 theorem isStronglyMonotoneWrt_singleton_zero [LT τ] [TopologicalSpace G] (he : Injective e) :
@@ -186,9 +193,8 @@ linear vector field, is monotone with respect to `C` exactly when every time map
 theorem isMonotoneWrt_id_iff [TopologicalSpace G] {φ : Flow τ G}
     (hφ : ∀ t x y, φ t (x - y) = φ t x - φ t y) :
     IsMonotoneWrt φ id C ↔ ∀ t, ∀ v ∈ C, φ t v ∈ C := by
-  have h0 (t : τ) : φ t 0 = 0 := by simpa using hφ t 0 0
   refine ⟨fun h t v hv ↦ ?_, fun h x y hxy t ↦ ?_⟩
-  · simpa [h0] using h (x := v) (y := 0) (by simpa using hv) t
+  · simpa [map_zero_of_map_sub hφ] using h (x := v) (y := 0) (by simpa using hv) t
   · simpa [hφ] using h t _ hxy
 
 /-- A flow on `G` whose time maps commute with subtraction, such as the flow `t ↦ exp (t A)` of a
@@ -197,9 +203,8 @@ sends the nonzero points of `C` into `interior C`. -/
 theorem isStronglyMonotoneWrt_id_iff [LT τ] [TopologicalSpace G] {φ : Flow τ G}
     (hφ : ∀ t x y, φ t (x - y) = φ t x - φ t y) :
     IsStronglyMonotoneWrt φ id C ↔ ∀ ⦃t : τ⦄, 0 < t → ∀ v ∈ C, v ≠ 0 → φ t v ∈ interior C := by
-  have h0 (t : τ) : φ t 0 = 0 := by simpa using hφ t 0 0
   refine ⟨fun h t ht v hv hv0 ↦ ?_, fun h x y hxy hC t ht ↦ ?_⟩
-  · simpa [h0] using h (x := v) (y := 0) hv0 (by simpa using hv) ht
+  · simpa [map_zero_of_map_sub hφ] using h (x := v) (y := 0) hv0 (by simpa using hv) ht
   · simpa [hφ] using h ht _ hC (sub_ne_zero.2 hxy)
 
 end AddGroup
@@ -220,7 +225,8 @@ theorem IsMonotoneWrt.sub_mem_of_le [Sub G] (hφ : IsMonotoneWrt φ e C) {x y : 
     {s t : AddSubmonoid.nonneg ℝ} (hst : s ≤ t) (h : e (φ s x) - e (φ s y) ∈ C) :
     e (φ t x) - e (φ t y) ∈ C := by
   obtain ⟨r, rfl⟩ : ∃ r : AddSubmonoid.nonneg ℝ, r + s = t :=
-    ⟨⟨t - s, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 hst)⟩, Subtype.ext (sub_add_cancel _ _)⟩
+    ⟨⟨t - s, AddSubmonoid.mem_nonneg.2 (sub_nonneg.2 (Subtype.coe_le_coe.2 hst))⟩,
+      Subtype.ext (by rw [AddSubmonoid.coe_add, sub_add_cancel])⟩
   simpa only [map_add] using hφ h r
 
 /-- Under a monotone semiflow, two orbits that are unrelated at some time are unrelated at every
@@ -238,9 +244,9 @@ theorem IsStronglyMonotoneWrt.isMonotoneWrt [AddGroup G] [TopologicalSpace G]
   obtain rfl | hxy := eq_or_ne x y
   · simpa only [sub_self] using h
   obtain ht | ht := (AddSubmonoid.mem_nonneg.1 t.property).eq_or_lt
-  · obtain rfl : t = 0 := Subtype.ext ht.symm
+  · obtain rfl : t = 0 := Subtype.ext (by simpa using ht.symm)
     simpa only [map_zero_apply] using h
-  exact interior_subset (hφ hxy h (Subtype.mk_lt_mk.2 ht))
+  exact interior_subset (hφ hxy h (Subtype.coe_lt_coe.1 (by simpa using ht)))
 
 /-- (Feng–Wang–Wu, Lemma 4.1.) Let `φ` be a strongly monotone semiflow and `K₁`, `K₂` disjoint
 compact sets with `e a - e b ∈ C` for all `a ∈ K₁`, `b ∈ K₂`. For every positive time `T` there
