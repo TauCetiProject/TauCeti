@@ -9,7 +9,6 @@ public import TauCeti.Data.Sum.Iterated
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.Logic.Equiv.Fin.Basic
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Adding several basepoints: `\widetilde{HF}(D_k) ≅ \widetilde{HF}(D) ⊗ W^{⊗ k}`
@@ -465,15 +464,12 @@ theorem periodicMaslovIndices_iterateAddBasepoint (x : H.Generator) :
     ∀ k (ε : Fin k → Fin 2),
       (H.iterateAddBasepoint r₀ k).periodicMaslovIndices (iterateAddBasepointEuler χ r₀ k)
           (H.iterateAddBasepointGenerator r₀ x k ε) =
-        H.periodicMaslovIndices χ x
-  | 0, ε => by
-    rw [iterateAddBasepointGenerator_zero]
-    -- With no added basepoint, the diagram and its Euler characteristics unfold to `H` and `χ`.
-    rfl
-  | k + 1, ε => by
-    rw [iterateAddBasepointGenerator_succ,
-      ← periodicMaslovIndices_iterateAddBasepoint x k (Fin.init ε)]
-    exact periodicMaslovIndices_addBasepoint _ _ _ _ _
+        H.periodicMaslovIndices χ x :=
+  periodicMaslovIndices_iterateProd (D := H.iterateAddBasepoint r₀)
+    (g := fun k c =>
+      (H.iterateAddBasepoint r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k) c.1 c.2)
+    (χ := iterateAddBasepointEuler χ r₀)
+    (fun _ x i => periodicMaslovIndices_addBasepoint _ _ _ x i) x
 
 /-- The grading normalization of the original diagram passes to the diagram with `k` added
 basepoints (`maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_addBasepoint`). -/
@@ -499,14 +495,11 @@ to `(y, δ)`, for all `ε` and `δ`. -/
 theorem IsDomainBetween.exists_isDomainBetween_iterateAddBasepoint {x y : H.Generator}
     {D : Region → ℤ} (hD : H.IsDomainBetween x y D) :
     ∀ k (ε δ : Fin k → Fin 2), ∃ E, (H.iterateAddBasepoint r₀ k).IsDomainBetween
-      (H.iterateAddBasepointGenerator r₀ x k ε) (H.iterateAddBasepointGenerator r₀ y k δ) E
-  | 0, ε, δ => by
-    rw [iterateAddBasepointGenerator_zero, iterateAddBasepointGenerator_zero]
-    exact ⟨D, hD⟩
-  | k + 1, ε, δ => by
-    obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateAddBasepoint k (Fin.init ε) (Fin.init δ)
-    rw [iterateAddBasepointGenerator_succ, iterateAddBasepointGenerator_succ]
-    exact ⟨_, hE.addBasepoint _ _⟩
+      (H.iterateAddBasepointGenerator r₀ x k ε) (H.iterateAddBasepointGenerator r₀ y k δ) E :=
+  hD.exists_isDomainBetween_iterateProd (D := H.iterateAddBasepoint r₀)
+    (g := fun k c =>
+      (H.iterateAddBasepoint r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k) c.1 c.2)
+    (fun _ _ _ _ hE i j => ⟨_, hE.addBasepoint i j⟩)
 
 variable [Fintype Basepoint]
 variable (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
@@ -524,22 +517,17 @@ theorem IsDomainBetween.coe_relativeGrading_iterateAddBasepoint {x y : H.Generat
       ((H.iterateAddBasepoint r₀ k).relativeGrading (iterateAddBasepointEuler χ r₀ k)
           (H.iterateAddBasepointGenerator r₀ x k ε)
           (H.iterateAddBasepointGenerator r₀ y k δ) : ℚ ⧸ H.periodicMaslovIndices χ x) =
-        ((H.relativeGrading χ x y + ∑ i, ((δ i : ℚ) - ε i) : ℚ) : ℚ ⧸ H.periodicMaslovIndices χ x)
-  | 0, ε, δ => by
-    rw [iterateAddBasepointGenerator_zero, iterateAddBasepointGenerator_zero, Fin.sum_univ_zero]
-    exact congrArg _ (add_zero _).symm
-  | k + 1, ε, δ => by
-    obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateAddBasepoint (r₀ := r₀) k (Fin.init ε)
-      (Fin.init δ)
-    rw [iterateAddBasepointGenerator_succ, iterateAddBasepointGenerator_succ]
-    have h := hE.coe_relativeGrading_addBasepoint (IteratedSum.inl r₀ k)
+        ((H.relativeGrading χ x y + ∑ i, ((δ i : ℚ) - ε i) : ℚ) :
+          ℚ ⧸ H.periodicMaslovIndices χ x) :=
+  hD.coe_relativeGrading_iterateProd (D := H.iterateAddBasepoint r₀)
+    (g := fun k c =>
+      (H.iterateAddBasepoint r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k) c.1 c.2)
+    (χ := iterateAddBasepointEuler χ r₀)
+    (fun _ _ _ _ hE i j => ⟨_, hE.addBasepoint i j⟩)
+    (fun _ x i => periodicMaslovIndices_addBasepoint _ _ _ x i)
+    (fun k _ _ _ hE i j => hE.coe_relativeGrading_addBasepoint (IteratedSum.inl r₀ k)
       (H.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_iterateAddBasepoint r₀ χ hself k)
-      (ε (Fin.last k)) (δ (Fin.last k))
-    rw [periodicMaslovIndices_iterateAddBasepoint] at h
-    refine h.trans ?_
-    rw [QuotientAddGroup.mk_add, hD.coe_relativeGrading_iterateAddBasepoint k,
-      ← QuotientAddGroup.mk_add, Fin.sum_univ_castSucc, add_assoc]
-    simp only [Fin.init_def]
+      i j)
 
 /-- **The relative grading of the diagram with `k` added basepoints**: when the original diagram
 satisfies the relative-grading normalization `hself`, its periodic domains have Maslov index zero

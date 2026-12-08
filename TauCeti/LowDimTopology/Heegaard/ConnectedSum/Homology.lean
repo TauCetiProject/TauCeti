@@ -9,7 +9,6 @@ public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Basic
 public import TauCeti.Data.Sum.Iterated
 public import TauCeti.Logic.Equiv.Fin.Basic
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
-import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Hat homology and relative gradings of connected sums with `S¹ × S²`
@@ -480,15 +479,12 @@ theorem periodicMaslovIndices_iterateSumCircleTimesSphere (x : H.Generator) :
       (H.iterateSumCircleTimesSphere r₀ k).periodicMaslovIndices
           (iterateSumCircleTimesSphereEuler χ r₀ k)
           (H.iterateSumCircleTimesSphereGenerator r₀ x k ε) =
-        H.periodicMaslovIndices χ x
-  | 0, ε => by
-    rw [iterateSumCircleTimesSphereGenerator_zero]
-    -- With no connected summand, the diagram and its Euler characteristics unfold to `H` and `χ`.
-    rfl
-  | k + 1, ε => by
-    rw [iterateSumCircleTimesSphereGenerator_succ,
-      ← periodicMaslovIndices_iterateSumCircleTimesSphere x k (Fin.init ε)]
-    exact periodicMaslovIndices_sumCircleTimesSphere _ _ _ _ _
+        H.periodicMaslovIndices χ x :=
+  periodicMaslovIndices_iterateProd (D := H.iterateSumCircleTimesSphere r₀)
+    (g := fun k c =>
+      (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k) c.1 c.2)
+    (χ := iterateSumCircleTimesSphereEuler χ r₀)
+    (fun _ x i => periodicMaslovIndices_sumCircleTimesSphere _ _ _ x i) x
 
 /-- The grading normalization of the original diagram passes to its `k`-fold connected sum with
 `S¹ × S²`
@@ -518,15 +514,11 @@ theorem IsDomainBetween.exists_isDomainBetween_iterateSumCircleTimesSphere {x y 
     {D : Region → ℤ} (hD : H.IsDomainBetween x y D) :
     ∀ k (ε δ : Fin k → Fin 2), ∃ E, (H.iterateSumCircleTimesSphere r₀ k).IsDomainBetween
       (H.iterateSumCircleTimesSphereGenerator r₀ x k ε)
-      (H.iterateSumCircleTimesSphereGenerator r₀ y k δ) E
-  | 0, ε, δ => by
-    rw [iterateSumCircleTimesSphereGenerator_zero, iterateSumCircleTimesSphereGenerator_zero]
-    exact ⟨D, hD⟩
-  | k + 1, ε, δ => by
-    obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateSumCircleTimesSphere k (Fin.init ε)
-      (Fin.init δ)
-    rw [iterateSumCircleTimesSphereGenerator_succ, iterateSumCircleTimesSphereGenerator_succ]
-    exact ⟨_, hE.sumCircleTimesSphere _ _⟩
+      (H.iterateSumCircleTimesSphereGenerator r₀ y k δ) E :=
+  hD.exists_isDomainBetween_iterateProd (D := H.iterateSumCircleTimesSphere r₀)
+    (g := fun k c =>
+      (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k) c.1 c.2)
+    (fun _ _ _ _ hE i j => ⟨_, hE.sumCircleTimesSphere i j⟩)
 
 variable [Fintype Basepoint]
 variable (hself : ∀ (x : H.Generator) (E : Region → ℤ), H.IsDomainBetween x x E →
@@ -545,24 +537,17 @@ theorem IsDomainBetween.coe_relativeGrading_iterateSumCircleTimesSphere {x y : H
           (iterateSumCircleTimesSphereEuler χ r₀ k)
           (H.iterateSumCircleTimesSphereGenerator r₀ x k ε)
           (H.iterateSumCircleTimesSphereGenerator r₀ y k δ) : ℚ ⧸ H.periodicMaslovIndices χ x) =
-        ((H.relativeGrading χ x y + ∑ i, ((δ i : ℚ) - ε i) : ℚ) : ℚ ⧸ H.periodicMaslovIndices χ x)
-  | 0, ε, δ => by
-    rw [iterateSumCircleTimesSphereGenerator_zero, iterateSumCircleTimesSphereGenerator_zero,
-      Fin.sum_univ_zero]
-    exact congrArg _ (add_zero _).symm
-  | k + 1, ε, δ => by
-    obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateSumCircleTimesSphere (r₀ := r₀) k
-      (Fin.init ε) (Fin.init δ)
-    rw [iterateSumCircleTimesSphereGenerator_succ, iterateSumCircleTimesSphereGenerator_succ]
-    have h := hE.coe_relativeGrading_sumCircleTimesSphere
-      (r₀ := IteratedSum.inl r₀ k)
+        ((H.relativeGrading χ x y + ∑ i, ((δ i : ℚ) - ε i) : ℚ) :
+          ℚ ⧸ H.periodicMaslovIndices χ x) :=
+  hD.coe_relativeGrading_iterateProd (D := H.iterateSumCircleTimesSphere r₀)
+    (g := fun k c =>
+      (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k) c.1 c.2)
+    (χ := iterateSumCircleTimesSphereEuler χ r₀)
+    (fun _ _ _ _ hE i j => ⟨_, hE.sumCircleTimesSphere i j⟩)
+    (fun _ x i => periodicMaslovIndices_sumCircleTimesSphere _ _ _ x i)
+    (fun k _ _ _ hE i j => hE.coe_relativeGrading_sumCircleTimesSphere (r₀ := IteratedSum.inl r₀ k)
       (H.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_iterateSumCircleTimesSphere r₀ χ
-        hself k) (ε (Fin.last k)) (δ (Fin.last k))
-    rw [periodicMaslovIndices_iterateSumCircleTimesSphere] at h
-    refine h.trans ?_
-    rw [QuotientAddGroup.mk_add, hD.coe_relativeGrading_iterateSumCircleTimesSphere k,
-      ← QuotientAddGroup.mk_add, Fin.sum_univ_castSucc, add_assoc]
-    simp only [Fin.init_def]
+        hself k) i j)
 
 /-- **The relative grading of the `k`-fold connected sum with `S¹ × S²`**: when the original
 diagram satisfies the relative-grading normalization `hself`, its periodic domains have Maslov
