@@ -26,15 +26,15 @@ integer multiple of `s` plus a remainder `r ∈ [0, s)` gives `ϕ t y = ϕ r y`,
 while `ϕ t y` tends to `ϕ t p`; so `p` would be fixed.
 
 Every point of a real flow on a `T₁` space has exactly one of three **orbit types**
-(`Flow.forall_apply_eq_or_minimalPeriod_pos_or_injective`): it is fixed; or it is periodic, with
-positive minimal period `T`, in which case `t ↦ ϕ t x` is injective on `[0, T)`
+(`Flow.forall_apply_eq_or_minimalPeriod_pos_or_orbit_injective`): it is fixed; or it is periodic,
+with positive minimal period `T`, in which case `t ↦ ϕ t x` is injective on `[0, T)`
 (`Flow.injOn_Ico_minimalPeriod`) and traces its orbit on `[0, T]`
 (`Flow.image_Icc_minimalPeriod`); or `t ↦ ϕ t x` is injective on all of `ℝ`. The types exclude
 each other: the orbit map is injective exactly when the periods are trivial
-(`Flow.injective_iff_periods_eq_bot`), which for a point that is not fixed means that the minimal
-period vanishes (`Flow.injective_iff_minimalPeriod_eq_zero`). On a Hausdorff space the orbit of a
-periodic point is a Jordan curve (`Flow.isJordanCurve_orbit`); in the Poincaré–Bendixson theory
-the sides of such curves trap orbits.
+(`Flow.orbit_injective_iff_periods_eq_bot`), which for a point that is not fixed means that the
+minimal period vanishes (`Flow.orbit_injective_iff_minimalPeriod_eq_zero`). On a Hausdorff space
+the orbit of a periodic point is a Jordan curve (`Flow.isJordanCurve_orbit`); in the
+Poincaré–Bendixson theory the sides of such curves trap orbits.
 
 ## Main results
 
@@ -45,8 +45,8 @@ the sides of such curves trap orbits.
   returns near a point that is not fixed.
 * `Flow.injOn_Ico_minimalPeriod`, `Flow.image_Icc_minimalPeriod`: a periodic orbit is traced
   exactly once by the times `[0, T)`.
-* `Flow.injective_iff_periods_eq_bot`, `Flow.injective_iff_minimalPeriod_eq_zero`,
-  `Flow.forall_apply_eq_or_minimalPeriod_pos_or_injective`: the three orbit types.
+* `Flow.orbit_injective_iff_periods_eq_bot`, `Flow.orbit_injective_iff_minimalPeriod_eq_zero`,
+  `Flow.forall_apply_eq_or_minimalPeriod_pos_or_orbit_injective`: the three orbit types.
 * `Flow.isJordanCurve_orbit`: periodic orbits are Jordan curves.
 
 ## References
@@ -77,11 +77,12 @@ theorem isClosed_setOf_forall_apply_eq [T2Space α] [AddZero τ] (ϕ : Flow τ �
   exact isClosed_iInter fun t ↦ isClosed_eq (ϕ.continuous_toFun t) continuous_id
 
 /-- For a connected group of times, a point is fixed if and only if it is fixed at all times near
-`0`: its periods form a subgroup which is then a neighbourhood of `0`, hence open and closed. -/
+`0`. -/
 theorem forall_apply_eq_self_iff_eventually_nhds_zero [AddGroup τ] [SeparatelyContinuousAdd τ]
     [ConnectedSpace τ] (ϕ : Flow τ α) {x : α} :
     (∀ t, ϕ t x = x) ↔ ∀ᶠ t in 𝓝 0, ϕ t x = x := by
   refine ⟨Eventually.of_forall, fun h t ↦ ?_⟩
+  -- The periods form a subgroup which is a neighbourhood of `0`, hence open and closed.
   have hmem : (ϕ.periods x : Set τ) ∈ 𝓝 0 := mem_of_superset h fun t ht ↦ ϕ.mem_periods.2 ht
   have hopen := (ϕ.periods x).isOpen_of_mem_nhds hmem
   have huniv := (IsClopen.eq_univ ⟨(ϕ.periods x).isClosed_of_isOpen hopen, hopen⟩
@@ -143,7 +144,7 @@ theorem exists_forall_apply_ne_of_not_fixed [T2Space α] {p : α} (hp : ∃ t, �
 
 /-- The orbit map `t ↦ ϕ t x` of a flow by a group is injective exactly when `x` has no period
 other than `0`. -/
-theorem injective_iff_periods_eq_bot {τ : Type*} [TopologicalSpace τ] [AddGroup τ]
+theorem orbit_injective_iff_periods_eq_bot {τ : Type*} [TopologicalSpace τ] [AddGroup τ]
     (ψ : Flow τ α) {x : α} : Function.Injective (fun t ↦ ψ t x) ↔ ψ.periods x = ⊥ := by
   refine ⟨fun h ↦ (AddSubgroup.eq_bot_iff_forall _).2 fun t ht ↦ h ?_, fun h s t hst ↦ ?_⟩
   · simpa [ψ.map_zero_apply] using ψ.mem_periods.1 ht
@@ -182,23 +183,23 @@ theorem image_Icc_minimalPeriod (hx : 0 < ϕ.minimalPeriod x) :
 
 /-- For a point that is not fixed, the orbit map `t ↦ ϕ t x` is injective exactly when the minimal
 period vanishes, that is, when the point is not periodic. -/
-theorem injective_iff_minimalPeriod_eq_zero [T1Space α] (hx : ∃ t, ϕ t x ≠ x) :
+theorem orbit_injective_iff_minimalPeriod_eq_zero [T1Space α] (hx : ∃ t, ϕ t x ≠ x) :
     Function.Injective (fun t ↦ ϕ t x) ↔ ϕ.minimalPeriod x = 0 := by
-  rw [injective_iff_periods_eq_bot, ϕ.periods_eq_zmultiples_minimalPeriod hx,
+  rw [orbit_injective_iff_periods_eq_bot, ϕ.periods_eq_zmultiples_minimalPeriod hx,
     AddSubgroup.zmultiples_eq_bot]
 
 /-- **The three orbit types.** Every point of a real flow on a `T₁` space is fixed, or periodic
 with positive minimal period, or has an injective trajectory. The three cases exclude each other
-(`Flow.minimalPeriod_eq_zero_of_forall_apply_eq`, `Flow.injective_iff_periods_eq_bot`,
-`Flow.injective_iff_minimalPeriod_eq_zero`). -/
-theorem forall_apply_eq_or_minimalPeriod_pos_or_injective [T1Space α] (x : α) :
+(`Flow.minimalPeriod_eq_zero_of_forall_apply_eq`, `Flow.orbit_injective_iff_periods_eq_bot`,
+`Flow.orbit_injective_iff_minimalPeriod_eq_zero`). -/
+theorem forall_apply_eq_or_minimalPeriod_pos_or_orbit_injective [T1Space α] (x : α) :
     (∀ t, ϕ t x = x) ∨ 0 < ϕ.minimalPeriod x ∨ Function.Injective (fun t ↦ ϕ t x) := by
   by_cases hx : ∀ t, ϕ t x = x
   · exact Or.inl hx
   simp only [not_forall] at hx
   rcases (ϕ.minimalPeriod_nonneg x).lt_or_eq with h | h
   · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr ((ϕ.injective_iff_minimalPeriod_eq_zero hx).2 h.symm))
+  · exact Or.inr (Or.inr ((ϕ.orbit_injective_iff_minimalPeriod_eq_zero hx).2 h.symm))
 
 /-- **Periodic orbits are Jordan curves.** The orbit of a point of positive minimal period under a
 real flow on a Hausdorff space is homeomorphic to a circle. -/

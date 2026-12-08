@@ -54,6 +54,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `Real.hasDerivAt_log_one_add_exp`, `Real.iteratedDeriv_succ_log_one_add_exp` — the derivatives
   of `x ↦ log (1 + exp x)` of positive order are those of the sigmoid.
 * `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
+* `unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq` — every point of the unit interval is an
+  end of it or a value of the sigmoid.
 -/
 
 public section
@@ -210,5 +212,11 @@ namespace unitInterval
 @[simp]
 theorem coe_sigmoid (x : ℝ) : (sigmoid x : ℝ) = Real.sigmoid x :=
   rfl
+
+/-- Every point of the unit interval is one of its two ends or a value of the sigmoid. -/
+theorem eq_zero_or_eq_one_or_exists_sigmoid_eq (s : unitInterval) :
+    s = 0 ∨ s = 1 ∨ ∃ t, sigmoid t = s := by
+  rw [← Set.mem_range, range_sigmoid]
+  exact Set.eq_endpoints_or_mem_Ioo_of_mem_Icc ⟨nonneg', le_one'⟩
 
 end unitInterval

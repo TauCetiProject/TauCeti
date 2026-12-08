@@ -16,7 +16,7 @@ as time tends to `+∞`. Then `q` is fixed (`Flow.fixed_of_mem_stableSet`), `x` 
 (`Flow.eq_of_mem_stableSet_of_periodic`) and `t ↦ φ t x` is injective
 (`Flow.orbit_injective_of_mem_stableSet_of_ne`). The forward half orbit of `x`, closed up by `q`,
 is therefore an arc: it is the range of an injective path from `x` to `q`
-(`Flow.exists_injective_path_range_eq_of_mem_stableSet`). The path runs along `t ↦ φ (exp s) x`
+(`Flow.exists_injective_path_range_eq_of_mem_stableSet`). The path runs along `s ↦ φ (exp s) x`
 for `s ∈ ℝ`, completed by its two limits `x` and `q` (`Path.ofTendstoAtBotAtTop`). Time reversal
 gives the same for the backward half orbit of a point converging to `q` as time tends to `-∞`
 (`Flow.exists_injective_path_range_eq_of_mem_unstableSet`).
@@ -56,7 +56,7 @@ theorem exists_injective_path_range_eq_of_mem_stableSet (hx : x ∈ stableSet φ
     rw [← Real.range_exp, ← range_comp]
     rfl
   refine ⟨Path.ofTendstoAtBotAtTop hcont hbot htop,
-    Path.injective_ofTendstoAtBotAtTop hcont hbot htop (hinj.comp Real.exp_injective) ?_ ?_ hxq,
+    Path.ofTendstoAtBotAtTop_injective hcont hbot htop (hinj.comp Real.exp_injective) ?_ ?_ hxq,
     ?_⟩
   · -- The trajectory returns to `x` only at time `0`, which is not an exponential.
     rintro ⟨s, hs⟩
@@ -79,13 +79,7 @@ theorem exists_injective_path_range_eq_of_mem_unstableSet (hx : x ∈ unstableSe
     exists_injective_path_range_eq_of_mem_stableSet (φ := φ.reverse) (stableSet_reverse φ q ▸ hx)
       hxq
   refine ⟨γ, hγ, ?_⟩
-  rw [hrange, coe_reverse]
-  congr 1
-  ext y
-  constructor
-  · rintro ⟨t, ht, rfl⟩
-    exact ⟨-t, neg_nonpos.2 ht, rfl⟩
-  · rintro ⟨t, ht, rfl⟩
-    exact ⟨-t, neg_nonneg.2 ht, by simp only [neg_neg]⟩
+  rw [hrange, coe_reverse, show (fun t ↦ φ (-t) x) = (fun t ↦ φ t x) ∘ Neg.neg from rfl,
+    image_comp, image_neg_Ici, neg_zero]
 
 end Flow
