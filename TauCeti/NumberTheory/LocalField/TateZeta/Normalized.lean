@@ -392,6 +392,15 @@ theorem normalizedZetaFunctional_of_ramified (hω : ¬ unitFiltration K 0 ≤ ω
     normalizedZetaFunctional ν ω s = regularizedZetaFunctional ν ω s := by
   simp only [normalizedZetaFunctional, hω, ↓reduceIte]
 
+/-- The unramified branch of `z₀(s, ω)`, unfolded at the chosen uniformizer `ϖ₀`:
+`z₀(s, ω) f = R_s (f - f(ϖ₀⁻¹ ·))`. -/
+private theorem normalizedZetaFunctional_apply_of_unramified_choose
+    (hω : unitFiltration K 0 ≤ ω.ker) (f : compactlySupported ℂ K ℂ) :
+    normalizedZetaFunctional ν ω s f = regularizedZetaFunctional ν ω s
+      (f - compactlySupportedRep ℂ Kˣ K ℂ (exists_isUniformizer K).choose f) := by
+  simp only [normalizedZetaFunctional, hω, ↓reduceIte, LinearMap.comp_apply, LinearMap.sub_apply,
+    LinearMap.id_apply]
+
 /-- **Unramified `z₀`.** For unramified `ω` and any uniformizer `ϖ`,
 `z₀(s, ω) = (1 - ω(ϖ) q ^ (-s)) R_s + ν(𝒪[K]ˣ) δ₀`. -/
 theorem normalizedZetaFunctional_of_unramified (hω : unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ}
@@ -407,8 +416,7 @@ theorem normalizedZetaFunctional_of_unramified (hω : unitFiltration K 0 ≤ ω.
       (fun u hu ↦ hω ((mem_unitFiltration_zero u).2 hu)) hϖ ϖ₀).trans
       (unramifiedCharacter_apply_of_isUniformizer _ hϖ₀)
   ext f
-  simp only [normalizedZetaFunctional, hω, ↓reduceIte]
-  rw [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply, map_sub,
+  rw [normalizedZetaFunctional_apply_of_unramified_choose ν s hω, map_sub,
     regularizedZetaFunctional_compactlySupportedRep_of_isUniformizer ν s hω hϖ₀, hωϖ]
   simp only [LinearMap.add_apply, LinearMap.smul_apply, compactlySupported.evalₗ_apply,
     smul_eq_mul]
@@ -446,10 +454,9 @@ theorem normalizedZetaFunctional_mem_eigendistributions (ω : Kˣ →ₜ* ℂˣ)
         compactlySupportedRep ℂ Kˣ K ℂ a (compactlySupportedRep ℂ Kˣ K ℂ ϖ₀ f) :=
       compactlySupported.ext fun x ↦ by
         simp only [compactlySupportedRep_apply_coe, smul_smul, mul_comm a⁻¹]
-    simp only [normalizedZetaFunctional, hω, ↓reduceIte]
-    rw [LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.id_apply, hcomm,
-      ← map_sub, regularizedZetaFunctional_compactlySupportedRep_of_apply_zero ν ω s a
+    rw [normalizedZetaFunctional_apply_of_unramified_choose ν s hω,
+      normalizedZetaFunctional_apply_of_unramified_choose ν s hω, hcomm, ← map_sub,
+      regularizedZetaFunctional_compactlySupportedRep_of_apply_zero ν ω s a
         (sub_compactlySupportedRep_apply_zero ϖ₀ f), MonoidHom.coe_ofClass]
   · rw [normalizedZetaFunctional_of_ramified ν s hω]
     exact regularizedZetaFunctional_mem_eigendistributions_of_ramified ν s hω
@@ -536,11 +543,10 @@ theorem normalizedZetaFunctional_eq_smul_evalₗ_zero
   have hωx (x : Kˣ) : (ω x : ℂ) * (normalizedAbsCpowCharacter K s x : ℂ) = 1 := by
     rw [← Units.val_mul, ← ContinuousMonoidHom.mul_apply, h, ContinuousMonoidHom.coe_one,
       Pi.one_apply, Units.val_one]
-  have hω : unitFiltration K 0 ≤ ω.ker := fun u hu ↦ by
-    have h1 := hωx u
-    rw [coe_normalizedAbsCpowCharacter_apply, normalizedAbsoluteValue_of_mem_unitFiltration_zero hu,
-      NNRat.cast_one, ofReal_one, one_cpow, mul_one] at h1
-    exact Units.ext h1
+  have hω : unitFiltration K 0 ≤ ω.ker := fun u hu ↦ Units.ext <| by
+    simpa [coe_normalizedAbsCpowCharacter_apply,
+      normalizedAbsoluteValue_of_mem_unitFiltration_zero hu]
+      using hωx u
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer K
   have h1 := hωx ϖ
   rw [coe_normalizedAbsCpowCharacter_apply_of_isUniformizer s hϖ] at h1
