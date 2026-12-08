@@ -23,6 +23,9 @@ public import Mathlib.GroupTheory.Perm.Fin
   inversion in a cyclic group of order `n` is the `(n - 1)`-st power.
 * `ZMod.sum_eq_zero_of_forall_neg_mem`: for odd `n`, a finite set of residues modulo `n` that is
   stable under negation sums to zero, since its sum is its own negative and `2` is invertible.
+* `ZMod.val_add_cases`: the representative of `a + b` in `[0, n)` is `a.val + b.val`, reduced once
+  by `n` when that sum reaches `n`. It packages `ZMod.val_add_of_lt` and `ZMod.val_add_val_of_le`
+  as one disjunction of linear facts, the form `omega` uses for residues with a variable modulus.
 -/
 
 public section
@@ -54,5 +57,14 @@ theorem sum_eq_zero_of_forall_neg_mem {n : ℕ} (hn : Odd n) {s : Finset (ZMod n
     Finset.sum_nbij' (fun x ↦ -x) (fun x ↦ -x) hs hs (by simp) (by simp) (by simp)
   rw [Finset.sum_neg_distrib, eq_neg_iff_add_eq_zero] at h
   exact (add_self_eq_zero_iff_eq_zero hn).1 h
+
+/-- The representative of `a + b` is `a.val + b.val`, reduced once by `n` when that sum reaches
+`n`. -/
+theorem val_add_cases {n : ℕ} [NeZero n] (a b : ZMod n) :
+    ((a + b).val = a.val + b.val ∧ a.val + b.val < n) ∨
+      ((a + b).val + n = a.val + b.val ∧ n ≤ a.val + b.val) := by
+  rcases lt_or_ge (a.val + b.val) n with h | h
+  · exact .inl ⟨val_add_of_lt h, h⟩
+  · exact .inr ⟨(val_add_val_of_le h).symm, h⟩
 
 end ZMod
