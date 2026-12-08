@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Coefficients
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Hom
-public import TauCeti.Topology.Homotopy.Cube.Basic
 
 /-!
 # Twisting the chain algebra of a monoid by a path-constant character
