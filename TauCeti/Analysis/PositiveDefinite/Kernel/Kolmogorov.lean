@@ -140,7 +140,6 @@ noncomputable def kolmogorovFeature (hK : Matrix.PosSemidef K) (a : α) :
 
 /-- **Kolmogorov identity.** Inner products of the canonical feature vectors recover the
 original kernel. -/
-@[simp]
 theorem inner_kolmogorovFeature (hK : Matrix.PosSemidef K) (a b : α) :
     ⟪kolmogorovFeature hK a, kolmogorovFeature hK b⟫_𝕜 = K a b := by
   have hsymm (x y : α) : conj (K x y) = K y x := by
@@ -154,6 +153,7 @@ theorem inner_kolmogorovFeature (hK : Matrix.PosSemidef K) (a b : α) :
 
 /-- **Reproducing property.** Pairing a canonical feature vector with a vector `f` of the
 Kolmogorov space evaluates `f`, regarded as a function, at the corresponding point. -/
+@[simp]
 theorem inner_kolmogorovFeature_left (hK : Matrix.PosSemidef K) (a : α)
     (f : KolmogorovSpace hK) : ⟪kolmogorovFeature hK a, f⟫_𝕜 = f a := by
   let : Fact (positiveDefiniteKernelOperator K).PosSemidef :=
