@@ -13,16 +13,20 @@ public import TauCeti.Probability.Process.StoppedValue
 /-!
 # Norm bounds for stopped and started martingales
 
-For an integer-indexed Banach-valued martingale on a σ-finite filtration, stopping before a
-terminal time contracts every `Lᵖ` seminorm, `1 ≤ p ≤ ∞`. Subtracting a stopped process costs
-at most twice the terminal seminorm. The same factor applies when a stopped process is
-started at a second stopping time; the two times need not be ordered.
+For a Banach-valued martingale on a σ-finite filtration indexed by a first-countable linear
+order, optional sampling at a countable-range stopping time between two constants contracts
+every `Lᵖ` seminorm, `1 ≤ p ≤ ∞`.
+
+For an integer-indexed martingale, stopping before a terminal time contracts every `Lᵖ`
+seminorm. The difference of two stopped processes costs at most twice the terminal seminorm;
+this covers starting a martingale, or a stopped martingale, at a stopping time, and the two
+times need not be ordered.
 
 The measure may be infinite and the stopping time need not have a deterministic lower bound.
 In particular, its stopping σ-algebra need not be σ-finite. Lower truncation of the stopping
 time gives bounded optional sampling, and Fatou removes the truncation, including at `p = ∞`.
-The stopping times here take values in `WithTop ℤ`, so no value at a backward endpoint is needed.
-These estimates also apply to the lower truncations used when a backward endpoint is supplied.
+The stopping times take values in `WithTop ℤ`, so they may be unbounded below and no value at
+`−∞` is needed.
 
 ## References
 
@@ -48,8 +52,9 @@ variable {ι : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [FirstCountableTopology ι] [Nonempty ι] {ℱ : Filtration ι m}
   [SigmaFiniteFiltration μ ℱ] {f : ι → Ω → E} {τ : Ω → WithTop ι}
 
-/-- Bounded optional sampling contracts every `Lᵖ` seminorm, including the essential supremum.
-A deterministic lower bound ensures σ-finiteness of the stopping σ-algebra. -/
+/-- For a stopping time with countable range between constants `a ≤ τ ≤ b` on a linearly ordered
+time set, the stopped value has `Lᵖ` seminorm at most that of `f b`, for `1 ≤ p ≤ ∞`.
+The deterministic lower bound ensures σ-finiteness of the stopping σ-algebra. -/
 theorem Martingale.eLpNorm_stoppedValue_le_of_bounds (hf : Martingale f ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) {a b : ι}
     (ha : ∀ ω, (a : WithTop ι) ≤ τ ω) (hb : ∀ ω, τ ω ≤ b)
@@ -100,7 +105,8 @@ terminal time, even if the stopping time has no deterministic lower bound. -/
 theorem Martingale.memLp_stoppedValue_of_le_const_int (hf : Martingale f ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (ht : ∀ ω, τ ω ≤ t) (hp : 1 ≤ p)
     (hft : MemLp (f t) p μ) : MemLp (stoppedValue f τ) p μ := by
-  exact (hf.eLpNorm_stoppedValue_le_of_le_const_int hτ ht hp).trans_lt hft.eLpNorm_lt_top
+  exact memLp_iff.mpr
+    ((hf.eLpNorm_stoppedValue_le_of_le_const_int hτ ht hp).trans_lt hft.eLpNorm_lt_top)
 
 /-- Stopping an integer-indexed martingale at time `s ≤ t` has `Lᵖ` seminorm at most that
 of its terminal value at `t`. Both infinite measure and `p = ∞` are allowed. -/
@@ -120,37 +126,43 @@ theorem Martingale.memLp_stoppedProcess_int (hf : Martingale f ℱ μ)
   exact hf.memLp_stoppedValue_of_le_const_int ((isStoppingTime_const ℱ s).min hτ)
     (fun ω ↦ (min_le_left _ _).trans (WithTop.coe_le_coe.mpr hst)) hp hft
 
+/-- The difference of two stopped processes of an integer-indexed martingale at time `s ≤ t` has
+`Lᵖ` seminorm at most twice the terminal seminorm, for `1 ≤ p ≤ ∞`. The two stopping times
+need not be ordered. -/
+theorem Martingale.eLpNorm_stoppedProcess_sub_stoppedProcess_le_int
+    (hf : Martingale f ℱ μ) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+    (hst : s ≤ t) (hp : 1 ≤ p) :
+    eLpNorm (stoppedProcess f τ s - stoppedProcess f σ s) p μ ≤ 2 * eLpNorm (f t) p μ :=
+  calc
+    eLpNorm (stoppedProcess f τ s - stoppedProcess f σ s) p μ
+        ≤ eLpNorm (stoppedProcess f τ s) p μ + eLpNorm (stoppedProcess f σ s) p μ :=
+      eLpNorm_sub_le hp
+    _ ≤ eLpNorm (f t) p μ + eLpNorm (f t) p μ :=
+      add_le_add (hf.eLpNorm_stoppedProcess_le_int hτ hst hp)
+        (hf.eLpNorm_stoppedProcess_le_int hσ hst hp)
+    _ = 2 * eLpNorm (f t) p μ := (two_mul _).symm
+
 /-- Starting an integer-indexed martingale at a stopping time costs at most twice its terminal
 `Lᵖ` seminorm, for `1 ≤ p ≤ ∞`. -/
 theorem Martingale.eLpNorm_sub_stoppedProcess_le_int (hf : Martingale f ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hst : s ≤ t) (hp : 1 ≤ p) :
     eLpNorm (f s - stoppedProcess f τ s) p μ ≤ 2 * eLpNorm (f t) p μ := by
-  have hs : eLpNorm (f s) p μ ≤ eLpNorm (f t) p μ := by
-    rw [← eLpNorm_congr_ae (hf.condExp_ae_eq hst)]
-    exact eLpNorm_condExp_le_eLpNorm _ hp
-  calc
-    eLpNorm (f s - stoppedProcess f τ s) p μ
-        ≤ eLpNorm (f s) p μ + eLpNorm (stoppedProcess f τ s) p μ := eLpNorm_sub_le hp
-    _ ≤ eLpNorm (f t) p μ + eLpNorm (f t) p μ :=
-      add_le_add hs (hf.eLpNorm_stoppedProcess_le_int hτ hst hp)
-    _ = 2 * eLpNorm (f t) p μ := (two_mul _).symm
+  -- Stopping at the constant time `s` leaves the value at time `s` unchanged.
+  have hs : stoppedProcess f (fun _ ↦ (s : WithTop ℤ)) s = f s := by
+    ext ω
+    simp [stoppedProcess]
+  simpa only [hs] using
+    hf.eLpNorm_stoppedProcess_sub_stoppedProcess_le_int (isStoppingTime_const ℱ s) hτ hst hp
 
 /-- Starting a stopped martingale has `Lᵖ` seminorm at most twice the original terminal
 seminorm. There is no ordering assumption between the stopping and starting times. -/
-theorem Martingale.eLpNorm_stoppedProcess_sub_stoppedProcess_le_int
+theorem Martingale.eLpNorm_stoppedProcess_sub_stoppedProcess_stoppedProcess_le_int
     (hf : Martingale f ℱ μ) (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
     (hst : s ≤ t) (hp : 1 ≤ p) :
     eLpNorm (stoppedProcess f τ s - stoppedProcess (stoppedProcess f τ) σ s) p μ ≤
       2 * eLpNorm (f t) p μ := by
   rw [stoppedProcess_stoppedProcess]
-  calc
-    eLpNorm (stoppedProcess f τ s - stoppedProcess f (σ ⊓ τ) s) p μ
-        ≤ eLpNorm (stoppedProcess f τ s) p μ +
-          eLpNorm (stoppedProcess f (σ ⊓ τ) s) p μ := eLpNorm_sub_le hp
-    _ ≤ eLpNorm (f t) p μ + eLpNorm (f t) p μ :=
-      add_le_add (hf.eLpNorm_stoppedProcess_le_int hτ hst hp)
-        (hf.eLpNorm_stoppedProcess_le_int (hσ.min hτ) hst hp)
-    _ = 2 * eLpNorm (f t) p μ := (two_mul _).symm
+  exact hf.eLpNorm_stoppedProcess_sub_stoppedProcess_le_int hτ (hσ.min hτ) hst hp
 
 end Int
 
