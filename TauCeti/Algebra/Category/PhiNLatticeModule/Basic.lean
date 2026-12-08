@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # `(φ, N)`-modules with a lattice
