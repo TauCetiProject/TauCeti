@@ -106,6 +106,9 @@ Neumann series.
   `TauCeti.smul_id_mem_sectionHomogeneousCotangentSymbols`: a smooth homogeneous scalar function
   `a` of degree `m` times a smooth homogeneous symbol of degree `m'` is one of degree `m + m'`; in
   particular `a • 1_E` is a smooth homogeneous `Hom(E, E)`-valued symbol of degree `m`.
+* `TauCeti.mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt`: a homogeneous family of
+  linear maps vanishing at the zero covector is a smooth homogeneous symbol once its cut-off chart
+  readings are smooth over the support of the cutoff.
 * `OpenPartialHomeomorph.chartHomogeneousSymbol_add`,
   `OpenPartialHomeomorph.chartHomogeneousSymbol_smul`: the readings of a smooth homogeneous symbol
   in a chart and trivializations are linear in the symbol.
@@ -212,6 +215,51 @@ theorem smul_mem_sectionHomogeneousCotangentSymbols {m' : ℝ}
     ext x ξ
     simp only [LinearMap.smul_apply, map_smul, smul_eq_mul]
     ring
+
+omit [NormedSpace ℂ V] [VectorBundle ℂ V E] in
+/-- **Smooth homogeneous symbols from smoothness over the cutoff support.** A family `s` of linear
+maps `s(x, ξ) : E_x → F_x` is a smooth positively homogeneous `Hom(E, F)`-valued symbol of degree
+`m` once it vanishes at the zero covector, satisfies `s(x, c ξ) = c ^ m s(x, ξ)` for `c > 0`, and,
+for every smooth real `g` supported in the common base set of trivializations `t` of `E` and `t'`
+of `F`, its reading `(y, η) ↦ g(x) ℓ(t'ₓ (s(x, ξ) (tₓ⁻¹ v)))`, with `x = e⁻¹ y` and
+`ξ = ⟪η, ·⟫ ∘ de_x`, is smooth at every point of `e.target × {η ≠ 0}` lying over the support of
+`g`. Off that support the reading vanishes near the point, so it is smooth there as well. -/
+theorem mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt
+    {s : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x}
+    (h0 : ∀ x, s x 0 = 0)
+    (hhom : ∀ x ξ (c : ℝ), 0 < c → s x (c • ξ) = ((c ^ m : ℝ) : ℂ) • s x ξ)
+    (hsmooth : ∀ (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+      (t' : Trivialization W (π W F)) [MemTrivializationAtlas t'] {g : M → ℝ},
+      ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ) ∞ g → tsupport g ⊆ t'.baseSet ∩ t.baseSet →
+      ∀ (v : V) (ℓ : W →L[ℂ] ℂ) {e : OpenPartialHomeomorph M (CoordinateSpace n)},
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+      ∀ p ∈ e.target ×ˢ {η | η ≠ 0}, e.symm p.1 ∈ tsupport g →
+      ContDiffWithinAt ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦
+        (g (e.symm q.1) : ℂ) * ℓ (t'.continuousLinearMapAt ℂ (e.symm q.1)
+          (s (e.symm q.1) ((innerSL ℝ q.2).comp
+            (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1))) (t.symm (e.symm q.1) v))))
+        (e.target ×ˢ {η | η ≠ 0}) p) :
+    s ∈ sectionHomogeneousCotangentSymbols n V E W F m := by
+  refine mem_sectionHomogeneousCotangentSymbols_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
+  refine mem_homogeneousCotangentSymbols_iff.2 ⟨fun x ↦ ?_, fun x ξ c hc ↦ ?_, fun e he p hp ↦ ?_⟩
+  · simp [h0]
+  · rw [hhom x ξ c hc, LinearMap.smul_apply, map_smul, map_smul, smul_eq_mul]
+    ring
+  have hgt : tsupport (fun y ↦ χ y * ψ y) ⊆ t'.baseSet ∩ t.baseSet := fun y hy ↦
+    ⟨hχ (tsupport_mul_subset_left hy), hψ (tsupport_mul_subset_right hy)⟩
+  by_cases hpg : e.symm p.1 ∈ tsupport (fun y ↦ χ y * ψ y)
+  · exact (hsmooth t t' (χ.contMDiff.mul ψ.contMDiff) hgt v ℓ he p hp hpg).congr
+      (fun q _ ↦ chartCotangentSymbol_apply _ e q) (chartCotangentSymbol_apply _ e p)
+  · -- Off the support of `χ ψ`, the reading vanishes near `p`.
+    have hc : ∀ᶠ q in 𝓝 p, χ (e.symm (q : CoordinateSpace n × CoordinateSpace n).1) *
+        ψ (e.symm q.1) = 0 := by
+      filter_upwards [((e.continuousAt_symm hp.1).comp continuousAt_fst).preimage_mem_nhds
+        ((isClosed_tsupport _).isOpen_compl.mem_nhds hpg)] with q hq
+      exact image_eq_zero_of_notMem_tsupport (f := fun y ↦ χ y * ψ y) hq
+    exact (contDiffWithinAt_const (c := (0 : ℂ))).congr_of_eventuallyEq
+      (eventually_nhdsWithin_of_eventually_nhds
+        (hc.mono fun q hq ↦ by rw [chartCotangentSymbol_apply]; simp [hq]))
+      (by rw [chartCotangentSymbol_apply]; simp [image_eq_zero_of_notMem_tsupport hpg])
 
 /-! ### Chart readings of symbols -/
 
@@ -494,33 +542,14 @@ private theorem contDiffWithinAt_inverseSymbol_reading
 private theorem inverseSymbol_mem_sectionHomogeneousCotangentSymbols
     (hs : s ∈ sectionHomogeneousCotangentSymbols n V E W F m)
     (hb : ∀ x ξ, ξ ≠ 0 → Function.Bijective (s x ξ)) :
-    inverseSymbol s ∈ sectionHomogeneousCotangentSymbols n W F V E (-m) := by
-  refine mem_sectionHomogeneousCotangentSymbols_iff.2 fun t _ ψ hψ w t' _ χ hχ ℓ ↦ ?_
-  refine mem_homogeneousCotangentSymbols_iff.2 ⟨fun x ↦ ?_, fun x ξ c hc ↦ ?_, fun e he p hp ↦ ?_⟩
-  · simp [inverseSymbol]
-  · by_cases hx : χ x * ψ x = 0
-    · simp [hx]
-    rw [inverseSymbol_smul_covector ξ hc
-        (apply_smul_covector_of_mul_ne_zero hs hχ hψ (by rwa [mul_comm]) ξ hc),
-      LinearMap.smul_apply, map_smul, map_smul, smul_eq_mul, Real.rpow_neg hc.le,
-      Complex.ofReal_inv]
-    ring
-  have hgt : tsupport (fun y ↦ χ y * ψ y) ⊆ t'.baseSet ∩ t.baseSet := fun y hy ↦
-    ⟨hχ (tsupport_mul_subset_left hy), hψ (tsupport_mul_subset_right hy)⟩
-  by_cases hpg : e.symm p.1 ∈ tsupport (fun y ↦ χ y * ψ y)
-  · exact (contDiffWithinAt_inverseSymbol_reading hs hb he (χ.contMDiff.mul ψ.contMDiff)
-      hgt w ℓ hp hpg).congr (fun q _ ↦ chartCotangentSymbol_apply _ e q)
-        (chartCotangentSymbol_apply _ e p)
-  · -- Off the support of `χ ψ`, the reading vanishes near `p`.
-    have hc : ∀ᶠ q in 𝓝 p, χ (e.symm (q : CoordinateSpace n × CoordinateSpace n).1) *
-        ψ (e.symm q.1) = 0 := by
-      filter_upwards [((e.continuousAt_symm hp.1).comp continuousAt_fst).preimage_mem_nhds
-        ((isClosed_tsupport _).isOpen_compl.mem_nhds hpg)] with q hq
-      exact image_eq_zero_of_notMem_tsupport (f := fun y ↦ χ y * ψ y) hq
-    exact (contDiffWithinAt_const (c := (0 : ℂ))).congr_of_eventuallyEq
-      (eventually_nhdsWithin_of_eventually_nhds
-        (hc.mono fun q hq ↦ by rw [chartCotangentSymbol_apply]; simp [hq]))
-      (by rw [chartCotangentSymbol_apply]; simp [image_eq_zero_of_notMem_tsupport hpg])
+    inverseSymbol s ∈ sectionHomogeneousCotangentSymbols n W F V E (-m) :=
+  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ by simp [inverseSymbol])
+    (fun x ξ c hc ↦ by
+      rw [inverseSymbol_smul_covector ξ hc
+          (apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc),
+        Real.rpow_neg hc.le, Complex.ofReal_inv])
+    fun _ _ _ _ _ hg hgt w ℓ _ he _ hp hpg ↦
+      contDiffWithinAt_inverseSymbol_reading hs hb he hg hgt w ℓ hp hpg
 
 /-- **The inverse of a bijective symbol.** If a smooth positively homogeneous `Hom(E, F)`-valued
 symbol `s` of degree `m` is bijective at every nonzero covector, its fibrewise inverses

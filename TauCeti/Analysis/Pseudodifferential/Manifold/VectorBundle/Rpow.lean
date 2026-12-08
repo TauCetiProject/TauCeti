@@ -453,29 +453,11 @@ theorem sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
     (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ))
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) (z : ℝ) :
-    sectionSymbolRpow V s z ∈ sectionHomogeneousCotangentSymbols n V E V E (m * z) := by
-  refine mem_sectionHomogeneousCotangentSymbols_iff.2 fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_
-  refine mem_homogeneousCotangentSymbols_iff.2 ⟨fun x ↦ ?_, fun x ξ c hc ↦ ?_, fun e he p hp ↦ ?_⟩
-  · simp
-  · rw [sectionSymbolRpow_smul_covector hs hpos z x ξ hc, LinearMap.smul_apply, map_smul,
-      map_smul, smul_eq_mul]
-    ring
-  have hgt : tsupport (fun y ↦ χ y * ψ y) ⊆ t'.baseSet ∩ t.baseSet := fun y hy ↦
-    ⟨hχ (tsupport_mul_subset_left hy), hψ (tsupport_mul_subset_right hy)⟩
-  by_cases hpg : e.symm p.1 ∈ tsupport (fun y ↦ χ y * ψ y)
-  · exact (contDiffWithinAt_sectionSymbolRpow_reading hs hpos hE z he
-      (χ.contMDiff.mul ψ.contMDiff) hgt v ℓ hp hpg).congr
-        (fun q _ ↦ chartCotangentSymbol_apply _ e q) (chartCotangentSymbol_apply _ e p)
-  · -- Off the support of `χ ψ`, the reading vanishes near `p`.
-    have hc : ∀ᶠ q in 𝓝 p, χ (e.symm (q : CoordinateSpace n × CoordinateSpace n).1) *
-        ψ (e.symm q.1) = 0 := by
-      filter_upwards [((e.continuousAt_symm hp.1).comp continuousAt_fst).preimage_mem_nhds
-        ((isClosed_tsupport _).isOpen_compl.mem_nhds hpg)] with q hq
-      exact image_eq_zero_of_notMem_tsupport (f := fun y ↦ χ y * ψ y) hq
-    exact (contDiffWithinAt_const (c := (0 : ℂ))).congr_of_eventuallyEq
-      (eventually_nhdsWithin_of_eventually_nhds
-        (hc.mono fun q hq ↦ by rw [chartCotangentSymbol_apply]; simp [hq]))
-      (by rw [chartCotangentSymbol_apply]; simp [image_eq_zero_of_notMem_tsupport hpg])
+    sectionSymbolRpow V s z ∈ sectionHomogeneousCotangentSymbols n V E V E (m * z) :=
+  mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ by simp)
+    (fun x ξ _ hc ↦ sectionSymbolRpow_smul_covector hs hpos z x ξ hc)
+    fun _ _ _ _ _ hg hgt v ℓ _ he _ hp hpg ↦
+      contDiffWithinAt_sectionSymbolRpow_reading hs hpos hE z he hg hgt v ℓ hp hpg
 
 end Smooth
 
