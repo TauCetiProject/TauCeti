@@ -17,7 +17,8 @@ import TauCeti.RingTheory.AdicCompletion.Pi
 Let `S` be a perfect ring of characteristic `p`, `ε : S`, and suppose that `ξ = xi p ε` is regular
 modulo `p` in `W(S)`. Then `A_max / p` is the polynomial ring over `W(S) / (p, ξ)` in the
 variable `ξ / p`: the map `AMax.reductionModP : A_max →+* (W(S) ⧸ (p, ξ))[X]` sends `P(ξ / p)` to
-the reduction of `P` and has kernel `p A_max`. Since monic polynomials are regular in a
+the reduction of `P`, is surjective and has kernel `p A_max`, so it induces a ring isomorphism
+`A_max / p ≃+* (W(S) ⧸ (p, ξ))[X]`. Since monic polynomials are regular in a
 polynomial ring, `p ^ m ∣ F(ξ / p) y` implies `p ^ m ∣ y` for monic `F`, and `F(ξ / p)` is a
 nonzerodivisor of the `p`-torsion-free, `p`-adically separated ring `A_max`. In particular `ξ / p`
 and `ξ` are nonzerodivisors of `A_max`, and `ξ` is a nonzerodivisor of `B⁺_max = A_max[1/p]`.
@@ -28,8 +29,14 @@ is `(ξ - p a)`-adically separated for every `a ∈ W(S)`.
 ## Main results
 
 * `TauCeti.Perfectoid.AMax.reductionModP`, `TauCeti.Perfectoid.AMax.reductionModP_aeval`,
-  `TauCeti.Perfectoid.AMax.natCast_dvd_iff_reductionModP_eq_zero`: the reduction of `A_max`
-  modulo `p` onto `(W(S) ⧸ (p, ξ))[X]`.
+  `TauCeti.Perfectoid.AMax.reductionModP_surjective`,
+  `TauCeti.Perfectoid.AMax.ker_reductionModP`: the reduction of `A_max` modulo `p` onto
+  `(W(S) ⧸ (p, ξ))[X]`, with kernel `p A_max`.
+* `TauCeti.Perfectoid.AMax.quotientSpanNatCastEquiv`: the induced ring isomorphism
+  `A_max / p ≃+* (W(S) ⧸ (p, ξ))[X]`.
+* `TauCeti.Perfectoid.AMax.natCast_mul_left_cancel`,
+  `TauCeti.Perfectoid.AMax.natCast_pow_mul_left_cancel`: cancelling `p` and its powers in
+  `A_max`.
 * `TauCeti.Perfectoid.AMax.natCast_pow_dvd_of_dvd_aeval_mul`: for monic `F`,
   `p ^ m ∣ F(ξ / p) y` implies `p ^ m ∣ y` in `A_max`.
 * `TauCeti.Perfectoid.AMax.natCast_mem_nonZeroDivisors`,
@@ -86,14 +93,14 @@ instance isAdicComplete_polynomial_quotient :
   infer_instance
 
 /-- In `(W(S) ⧸ (p, ξ))[X]` both `ξ` and `p` vanish, so `ξ = p X` there. -/
-theorem C_mk_xi_eq_natCast_mul_X :
+private theorem C_mk_xi_eq_natCast_mul_X :
     (Polynomial.C.comp (Ideal.Quotient.mk Ipξ)) (xi p ε) = (p : (W ⧸ Ipξ)[X]) * X := by
   rw [natCast_eq_zero_quotient, zero_mul, RingHom.comp_apply,
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp)), map_zero]
 
 /-- Reduction of `A_max` modulo `p`: the ring homomorphism `A_max →+* (W(S) ⧸ (p, ξ))[X]` that
-reduces `W(S)` and sends `ξ / p` to `X`. Its kernel is `p A_max`
-(`AMax.natCast_dvd_iff_reductionModP_eq_zero`). -/
+reduces `W(S)` and sends `ξ / p` to `X`. It is surjective (`AMax.reductionModP_surjective`) with
+kernel `p A_max` (`AMax.ker_reductionModP`). -/
 noncomputable def reductionModP : AMax p ε →+* (W ⧸ Ipξ)[X] :=
   lift p ε hξ (Polynomial.C.comp (Ideal.Quotient.mk Ipξ)) X (C_mk_xi_eq_natCast_mul_X p ε)
 
@@ -157,6 +164,46 @@ theorem natCast_dvd_iff_reductionModP_eq_zero (y : AMax p ε) :
     RingHom.ext (aeval_C _)] at h
   exact Ideal.mem_span_singleton.mp (hle h)
 
+/-- The kernel of `AMax.reductionModP` is the ideal `p A_max`. -/
+theorem ker_reductionModP :
+    RingHom.ker (reductionModP p ε hξ) = Ideal.span {(p : AMax p ε)} := by
+  ext y
+  rw [RingHom.mem_ker, Ideal.mem_span_singleton, natCast_dvd_iff_reductionModP_eq_zero]
+
+/-- `AMax.reductionModP` is surjective: every polynomial over `W(S) ⧸ (p, ξ)` lifts to one over
+`W(S)`, which `AMax.reductionModP_aeval` hits. -/
+theorem reductionModP_surjective : Function.Surjective (reductionModP p ε hξ) := fun f ↦ by
+  obtain ⟨P, rfl⟩ := Polynomial.map_surjective _ Ideal.Quotient.mk_surjective f
+  exact ⟨_, reductionModP_aeval p ε hξ P⟩
+
+/-- `A_max / p` is the polynomial ring over `W(S) ⧸ (p, ξ)` in `ξ / p`: the ring isomorphism
+induced by `AMax.reductionModP`. -/
+noncomputable def quotientSpanNatCastEquiv :
+    AMax p ε ⧸ Ideal.span {(p : AMax p ε)} ≃+* (W ⧸ Ipξ)[X] :=
+  (Ideal.quotEquivOfEq (ker_reductionModP p ε hξ).symm).trans
+    (RingHom.quotientKerEquivOfSurjective (reductionModP_surjective p ε hξ))
+
+/-- `AMax.quotientSpanNatCastEquiv` sends the class of `y` to `AMax.reductionModP y`. -/
+@[simp]
+theorem quotientSpanNatCastEquiv_mk (y : AMax p ε) :
+    quotientSpanNatCastEquiv p ε hξ (Ideal.Quotient.mk _ y) = reductionModP p ε hξ y := by
+  rw [quotientSpanNatCastEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
+    RingHom.quotientKerEquivOfSurjective_apply_mk]
+
+/-- A factor of `p` cancels in `A_max`. -/
+theorem natCast_mul_left_cancel {x y : AMax p ε} (h : (p : AMax p ε) * x = p * y) : x = y :=
+  isSMulRegular_natCast p ε (by simpa only [smul_eq_mul] using h)
+
+/-- `p` is a nonzerodivisor of `A_max`. -/
+theorem natCast_mem_nonZeroDivisors : (p : AMax p ε) ∈ nonZeroDivisors (AMax p ε) :=
+  mem_nonZeroDivisors_iff_left.mpr fun y hy ↦
+    natCast_mul_left_cancel p ε (by rw [hy, mul_zero])
+
+/-- A factor of `p ^ n` cancels in `A_max`. -/
+theorem natCast_pow_mul_left_cancel {n : ℕ} {x y : AMax p ε}
+    (h : (p : AMax p ε) ^ n * x = p ^ n * y) : x = y :=
+  (isRegular_iff_mem_nonZeroDivisors.mpr (pow_mem (natCast_mem_nonZeroDivisors p ε) n)).left h
+
 include hξ in
 /-- For a monic polynomial `F` over `W(S)`, `p ^ m ∣ F(ξ / p) y` implies `p ^ m ∣ y` in
 `A_max`. -/
@@ -172,7 +219,7 @@ theorem natCast_pow_dvd_of_dvd_aeval_mul {F : W[X]} (hF : F.Monic) {m : ℕ} {y 
     obtain ⟨z, rfl⟩ := hy
     obtain ⟨c, hc⟩ := h
     have hz : aeval (xiDivP p ε) F * z = (p : AMax p ε) ^ m * c :=
-      isSMulRegular_natCast p ε (by simp only [smul_eq_mul]; linear_combination hc)
+      natCast_mul_left_cancel p ε (by linear_combination hc)
     rw [pow_succ']
     exact mul_dvd_mul_left _ (ih ⟨c, hz⟩)
 
@@ -187,12 +234,6 @@ include hξ in
 /-- `ξ / p` is a nonzerodivisor of `A_max`. -/
 theorem xiDivP_mem_nonZeroDivisors : xiDivP p ε ∈ nonZeroDivisors (AMax p ε) := by
   simpa using aeval_xiDivP_mem_nonZeroDivisors p ε hξ monic_X
-
-/-- `p` is a nonzerodivisor of `A_max`. -/
-theorem natCast_mem_nonZeroDivisors : (p : AMax p ε) ∈ nonZeroDivisors (AMax p ε) :=
-  mem_nonZeroDivisors_iff_left.mpr fun y hy ↦
-    isSMulRegular_natCast p ε (show (p : AMax p ε) • y = (p : AMax p ε) • 0 by
-      rw [smul_eq_mul, hy, smul_zero])
 
 include hξ in
 /-- `ξ` is a nonzerodivisor of `A_max`. -/
@@ -258,8 +299,7 @@ theorem eq_zero_of_forall_pow_dvd (a : W) {y : BMaxPlus p ε}
         ring)
     obtain ⟨e', rfl⟩ := AMax.natCast_pow_dvd_of_dvd_aeval_mul p ε hξ ((monic_X_sub_C a).pow m)
       ⟨c, hxe⟩
-    refine ⟨e', (isRegular_iff_mem_nonZeroDivisors.mpr
-      (pow_mem (AMax.natCast_mem_nonZeroDivisors p ε) n)).left ?_⟩
+    refine ⟨e', AMax.natCast_pow_mul_left_cancel p ε (n := n) ?_⟩
     simp only [← hxe, map_pow]
     ring
   refine (algebraMap (AMax p ε) (BMaxPlus p ε)).eq_zero_of_forall_pow_dvd_of_isHausdorff hp hclear

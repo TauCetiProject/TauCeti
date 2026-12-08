@@ -23,6 +23,9 @@ the crystalline period `t = log[ε]` under `toAMax` is congruent to `μ = [ε] -
 
 ## Main results
 
+* `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_partialSum`: the partial sums of the series
+  for `t` are `μ + (ξ / p)² ∑ n! a n` in `A_max`, with
+  `a = TauCeti.Perfectoid.AMax.cyclotomicLogarithmTailCoeff`.
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq`: `t = μ + (ξ / p)² w` in `A_max`.
 * `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_ne_zero`,
   `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_ne_zero`: `t ≠ 0` in `A_max` and `B⁺_max`.
@@ -49,6 +52,49 @@ variable (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectR
 
 local notation "W" => WittVector p S
 
+/-- The coefficients `a n` of the tail of the crystalline period in `A_max`: the image under
+`toAMax` of the term of index `n + 1` of the series for `t = log[ε]` is `n! (ξ / p)² a n`
+(`toAMax_cyclotomicLogarithm_partialSum`). -/
+noncomputable def AMax.cyclotomicLogarithmTailCoeff (ε : S) (n : ℕ) : AMax p ε :=
+  ((n + 1 : ℕ) : AMax p ε) * (-1) ^ (n + 1) *
+    algebraMap W (AMax p ε) ((frobeniusEquiv p S).symm (mu p ε)) ^ (n + 2) *
+    algebraMap ℤ_[p] (AMax p ε) ((PadicInt.dividedPowers p).dpow (n + 2) (p : ℤ_[p])) *
+    AMax.xiDivP p ε ^ n
+
+/-- The image in `A_max` of the partial sum up to index `N` of the series for `t = log[ε]` is
+`μ = [ε] - 1` plus `(ξ / p)²` times `∑ n < N, n! a n`, where
+`a = AMax.cyclotomicLogarithmTailCoeff p ε`. -/
+theorem toAMax_cyclotomicLogarithm_partialSum (ε : S) (N : ℕ) :
+    toAMax p ε (algebraMap (periodPDEnvelope p W (xi p ε))
+      (periodPDEnvelopeCompletion p W (xi p ε)) (∑ n ∈ Finset.range (N + 1),
+        (-1) ^ n * (n.factorial : periodPDEnvelope p W (xi p ε)) *
+          (algebraMap W _ ((frobeniusEquiv p S).symm (mu p ε)) ^ (n + 1) *
+            periodPDEnvelope.dp p W (xi p ε) (n + 1)))) =
+      algebraMap W (AMax p ε) (mu p ε) + AMax.xiDivP p ε ^ 2 * ∑ n ∈ Finset.range N,
+        (n.factorial : AMax p ε) * AMax.cyclotomicLogarithmTailCoeff p ε n := by
+  set τ := (frobeniusEquiv p S).symm (mu p ε)
+  set X := AMax.xiDivP p ε
+  have hterm (n : ℕ) : toAMax p ε (algebraMap (periodPDEnvelope p W (xi p ε))
+      (periodPDEnvelopeCompletion p W (xi p ε)) ((-1) ^ n *
+        (n.factorial : periodPDEnvelope p W (xi p ε)) *
+        (algebraMap W _ τ ^ (n + 1) * periodPDEnvelope.dp p W (xi p ε) (n + 1)))) =
+      (-1) ^ n * n.factorial * (algebraMap W (AMax p ε) τ ^ (n + 1) *
+        (algebraMap ℤ_[p] (AMax p ε) ((PadicInt.dividedPowers p).dpow (n + 1) (p : ℤ_[p])) *
+          X ^ (n + 1))) := by
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, toAMax_dp,
+      ← IsScalarTower.algebraMap_apply, AlgHom.commutes, X]
+  rw [map_sum, map_sum, Finset.sum_range_succ', Finset.mul_sum, hterm, add_comm]
+  congr 1
+  -- the term of index `0` is `p τ (ξ / p) = ξ τ = μ`
+  · rw [DividedPowers.dpow_one _ (Ideal.mem_span_singleton_self _), map_natCast,
+      mu_eq_xi_mul_frobeniusEquiv_symm, map_mul, ← AMax.natCast_mul_xiDivP]
+    ring
+  -- the term of index `n + 1` is `n! (ξ / p)² a n`
+  · refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [hterm, Nat.factorial_succ]
+    push_cast [AMax.cyclotomicLogarithmTailCoeff]
+    ring
+
 /-- The image in `A_max` of the crystalline period `t = log[ε]` is `μ = [ε] - 1` plus a multiple
 of `(ξ / p)²`. -/
 theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
@@ -60,14 +106,9 @@ theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
   have : CompleteSpace (AMax p ε) := (hI.isAdicComplete_iff.mp inferInstance).1
   have : T2Space (AMax p ε) := (hI.isAdicComplete_iff.mp inferInstance).2
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
-  set τ := (frobeniusEquiv p S).symm (mu p ε)
-  set X := AMax.xiDivP p ε
-  -- the image of the term of index `n + 1`, divided by `n! (ξ / p)²`
-  set a : ℕ → AMax p ε := fun n ↦ ((n + 1 : ℕ) : AMax p ε) * (-1) ^ (n + 1) *
-    algebraMap W (AMax p ε) τ ^ (n + 2) *
-    algebraMap ℤ_[p] (AMax p ε) ((PadicInt.dividedPowers p).dpow (n + 2) (p : ℤ_[p])) * X ^ n
-  have hs := hI.summable_natCast_factorial_mul hp0 (Ideal.mem_span_singleton_self _) a
-  refine ⟨∑' n, (n.factorial : AMax p ε) * a n, ?_⟩
+  have hs := hI.summable_natCast_factorial_mul hp0 (Ideal.mem_span_singleton_self _)
+    (AMax.cyclotomicLogarithmTailCoeff p ε)
+  refine ⟨∑' n, (n.factorial : AMax p ε) * AMax.cyclotomicLogarithmTailCoeff p ε n, ?_⟩
   rw [← sub_eq_zero]
   refine IsHausdorff.eq_zero_of_forall_pow_dvd (p : AMax p ε) fun k ↦ ?_
   have hpow (x : AMax p ε) (hx : x ∈ Ideal.span {(p : AMax p ε)} ^ k) : (p : AMax p ε) ^ k ∣ x := by
@@ -80,34 +121,10 @@ theorem exists_toAMax_cyclotomicLogarithm_eq (ε : S) :
     simpa only [map_sub, Ideal.map_pow, Ideal.map_span, Set.image_singleton, map_natCast] using
       Ideal.mem_map_of_mem (toAMax p ε) ht)
   have hw := hpow _ (hI.tsum_natCast_factorial_mul_sub_sum_mem hp0
-    (Ideal.mem_span_singleton_self _) a hs (N := p ^ k) le_rfl)
-  -- the partial sum of `t` is `μ` plus `(ξ / p)²` times the partial sum of `w`
-  have hsum : toAMax p ε (algebraMap (periodPDEnvelope p W (xi p ε))
-      (periodPDEnvelopeCompletion p W (xi p ε)) (∑ n ∈ Finset.range (p ^ k + 1),
-        (-1) ^ n * (n.factorial : periodPDEnvelope p W (xi p ε)) *
-          (algebraMap W _ τ ^ (n + 1) * periodPDEnvelope.dp p W (xi p ε) (n + 1)))) =
-      algebraMap W (AMax p ε) (mu p ε) +
-        X ^ 2 * ∑ n ∈ Finset.range (p ^ k), (n.factorial : AMax p ε) * a n := by
-    have hterm (n : ℕ) : toAMax p ε (algebraMap (periodPDEnvelope p W (xi p ε))
-        (periodPDEnvelopeCompletion p W (xi p ε)) ((-1) ^ n *
-          (n.factorial : periodPDEnvelope p W (xi p ε)) *
-          (algebraMap W _ τ ^ (n + 1) * periodPDEnvelope.dp p W (xi p ε) (n + 1)))) =
-        (-1) ^ n * n.factorial * (algebraMap W (AMax p ε) τ ^ (n + 1) *
-          (algebraMap ℤ_[p] (AMax p ε) ((PadicInt.dividedPowers p).dpow (n + 1) (p : ℤ_[p])) *
-            X ^ (n + 1))) := by
-      simp only [map_mul, map_pow, map_neg, map_one, map_natCast, toAMax_dp,
-        ← IsScalarTower.algebraMap_apply, AlgHom.commutes, X]
-    rw [map_sum, map_sum, Finset.sum_range_succ', Finset.mul_sum, hterm, add_comm]
-    congr 1
-    · rw [DividedPowers.dpow_one _ (Ideal.mem_span_singleton_self _), map_natCast,
-        mu_eq_xi_mul_frobeniusEquiv_symm, map_mul, ← AMax.natCast_mul_xiDivP]
-      ring
-    · refine Finset.sum_congr rfl fun n _ ↦ ?_
-      rw [hterm, Nat.factorial_succ]
-      push_cast [a]
-      ring
-  rw [hsum] at ht'
-  have := dvd_sub ht' (dvd_mul_of_dvd_right hw (X ^ 2))
+    (Ideal.mem_span_singleton_self _) _ hs (N := p ^ k) le_rfl)
+  -- the partial sums agree by `toAMax_cyclotomicLogarithm_partialSum`
+  rw [toAMax_cyclotomicLogarithm_partialSum] at ht'
+  have := dvd_sub ht' (dvd_mul_of_dvd_right hw (AMax.xiDivP p ε ^ 2))
   convert this using 1
   ring
 
@@ -142,9 +159,7 @@ theorem toAMax_cyclotomicLogarithm_ne_zero (ε : PreTilt A p)
       zero_add, AMax.reductionModP_xiDivP, map_zero, monic_X.mul_right_eq_zero_iff] at h₂
   -- then `τ + (ξ / p) w' = 0`, which `θ` contradicts
   have h₃ : τ + X * w' = 0 :=
-    AMax.isSMulRegular_natCast p ε (by
-      simp only [smul_eq_mul, mul_zero]
-      linear_combination h₁)
+    AMax.natCast_mul_left_cancel p ε (by linear_combination h₁)
   have h₄ := congrArg (AMax.theta p ε hξ hθ) h₃
   rw [map_add, map_mul, AMax.theta_xiDivP, zero_mul, add_zero, map_zero, AMax.theta_algebraMap]
     at h₄
