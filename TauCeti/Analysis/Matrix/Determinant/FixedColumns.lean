@@ -25,8 +25,6 @@ rows, `(0; X)`, the restricted matrix `A` has Gram determinant of real part at m
 
 ## Main results
 
-* `Matrix.exists_mul_conjTranspose_eq_one_and_toRows₁_mul_eq_zero`: given one nonsingular
-  completion `(X₀ | Z)`, some `U` with `U * Uᴴ = 1` has a first row block annihilating `Z`.
 * `Matrix.exists_det_fromCols_submatrix_eq_mul_det_and_norm_sq_le`: the factorisation
   `det (X | Z) = d * det (A * X)` with `A * Aᴴ = 1` and `‖d‖ ^ 2 ≤ ∏ j, ∑ i, ‖Z i j‖ ^ 2`.
 * `Matrix.exists_det_fromCols_fromRows_zero_submatrix_eq_mul_det_and_norm_sq_le`: the same for
@@ -53,10 +51,11 @@ variable {𝕜 L a c : Type*} [RCLike 𝕜] [Fintype L] [DecidableEq L] [Fintype
   [Fintype c]
 
 omit [Fintype a] [DecidableEq a] [Fintype c] in
-/-- Over `ℝ` or `ℂ`, if some completion `(X₀ | Z)` of the fixed columns `Z`, columns ordered by `e`,
-is nonsingular, then some `U` with `U * Uᴴ = 1` has its first row block, with rows reordered by
-`e`, annihilating `Z`. -/
-theorem exists_mul_conjTranspose_eq_one_and_toRows₁_mul_eq_zero (e : L ≃ a ⊕ c)
+/-- The unitary step of `exists_det_fromCols_submatrix_eq_mul_det_and_norm_sq_le`: if some
+completion `(X₀ | Z)` of the fixed columns `Z`, columns ordered by `e`, is nonsingular, then
+Gram–Schmidt with the columns of `Z` first gives `U` with `U * Uᴴ = 1` whose first row block, with
+rows reordered by `e`, annihilates `Z`. -/
+private theorem exists_mul_conjTranspose_eq_one_and_toRows₁_mul_eq_zero (e : L ≃ a ⊕ c)
     {X₀ : Matrix L a 𝕜} {Z : Matrix L c 𝕜} (hX₀ : ((fromCols X₀ Z).submatrix id e).det ≠ 0) :
     ∃ U : Matrix L L 𝕜, U * Uᴴ = 1 ∧ (U.submatrix e.symm id).toRows₁ * Z = 0 := by
   let M₀ := (fromCols X₀ Z).submatrix id e
