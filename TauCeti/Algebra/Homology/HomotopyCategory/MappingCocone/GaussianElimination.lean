@@ -50,8 +50,10 @@ fibre of `(1 - p^(-r) φ) ∘ e⁻¹ ∘ sp_r`, with `sp_r` retained as a map (B
 
 ## Main results
 
-* `CochainComplex.mappingCocone.gaussianEliminationHomotopyEquiv_inv_hom`: the homotopy inverse
-  is a section of the equivalence on the nose.
+* `CochainComplex.mappingCone.δ_gaussianEliminationHomotopy`: the differential of the contracting
+  homotopy is the identity minus the projection onto `mappingCone g` followed by the inclusion.
+* `CochainComplex.mappingCocone.gaussianEliminationHomotopyEquiv_inv_hom_id`: the homotopy
+  inverse is a section of the equivalence on the nose.
 * `CochainComplex.mappingCocone.gaussianEliminationHomotopyEquiv_hom_comp_fst`,
   `CochainComplex.mappingCocone.gaussianEliminationHomotopyEquiv_inv_comp_fst`: compatibility
   with the projections to `K₁ ⊞ K₂` and to `K₂`.
@@ -141,6 +143,61 @@ noncomputable def gaussianEliminationHomotopy : Cochain (mappingCone f) (mapping
   descCochain f (0 : Cochain _ _ (-2))
     ((Cochain.ofHom (biprod.snd ≫ e.inv ≫ biprod.inl)).comp (inl f) (zero_add _)) (by lia)
 
+/-- `gaussianEliminationHomotopy` vanishes on the `K₁ ⊞ K₂`-summand of `mappingCone f`. -/
+@[simp]
+lemma inl_gaussianEliminationHomotopy :
+    (inl f).comp (gaussianEliminationHomotopy f e) (show (-1 : ℤ) + -1 = -2 by lia) = 0 :=
+  inl_descCochain ..
+
+/-- `gaussianEliminationHomotopy` sends the `L₁ ⊞ L₂`-summand of `mappingCone f` to its
+`K₁ ⊞ K₂`-summand by `(x, y) ↦ (e⁻¹ y, 0)`. -/
+@[simp]
+lemma inr_gaussianEliminationHomotopy :
+    (Cochain.ofHom (inr f)).comp (gaussianEliminationHomotopy f e) (zero_add _) =
+      (Cochain.ofHom (biprod.snd ≫ e.inv ≫ biprod.inl)).comp (inl f) (zero_add _) :=
+  inr_descCochain ..
+
+/-- The componentwise form of `inl_gaussianEliminationHomotopy`. -/
+@[reassoc (attr := simp)]
+lemma inl_v_gaussianEliminationHomotopy_v (p₁ p₂ p₃ : ℤ) (h₁₂ : p₁ + (-1) = p₂)
+    (h₂₃ : p₂ + (-1) = p₃) :
+    (inl f).v p₁ p₂ h₁₂ ≫ (gaussianEliminationHomotopy f e).v p₂ p₃ h₂₃ = 0 := by
+  rw [gaussianEliminationHomotopy, inl_v_descCochain_v, Cochain.zero_v]
+
+/-- The componentwise form of `inr_gaussianEliminationHomotopy`. -/
+@[reassoc (attr := simp)]
+lemma inr_f_gaussianEliminationHomotopy_v (p₁ p₂ : ℤ) (h₁₂ : p₁ + (-1) = p₂) :
+    (inr f).f p₁ ≫ (gaussianEliminationHomotopy f e).v p₁ p₂ h₁₂ =
+      (biprod.snd ≫ e.inv ≫ biprod.inl : L₁ ⊞ L₂ ⟶ K₁ ⊞ K₂).f p₁ ≫ (inl f).v p₁ p₂ h₁₂ := by
+  rw [gaussianEliminationHomotopy, inr_f_descCochain_v, Cochain.zero_cochain_comp_v,
+    Cochain.ofHom_v]
+
+/-- `gaussianEliminationHomotopy` is a contracting homotopy: its differential is the identity of
+`mappingCone f` minus the projection onto `mappingCone g` followed by the inclusion back. -/
+lemma δ_gaussianEliminationHomotopy :
+    δ (-1) 0 (gaussianEliminationHomotopy f e) = Cochain.ofHom (𝟙 _ -
+      map f g biprod.snd (biprod.desc (𝟙 L₁) (-(e.inv ≫ biprod.inl ≫ f ≫ biprod.fst)))
+        (gaussianElimination_comm_hom f e he g hg) ≫
+      map g f (biprod.lift (-(biprod.inr ≫ f ≫ biprod.snd ≫ e.inv)) (𝟙 K₂)) biprod.inl
+        (gaussianElimination_comm_inv f e he g hg)) := by
+  rw [ext_cochain_from_iff f (-1) 0 (neg_add_cancel 1), ← map_comp, gaussianEliminationHomotopy,
+    δ_descCochain _ _ _ _ _ (neg_add_cancel 1)]
+  constructor
+  · simp only [δ_zero, Int.negOnePow_zero, Cochain.ofHom_comp,
+      Cochain.comp_assoc_of_first_is_zero_cochain, one_smul, zero_add, δ_ofHom_comp, δ_inl,
+      Cochain.comp_add, inl_fst_assoc, inl_snd_assoc, add_zero, Cochain.ofHom_sub,
+      Cochain.comp_sub, Cochain.comp_id]
+    rw [eq_sub_iff_add_eq]
+    simp only [map, inl_desc, ← Cochain.comp_assoc_of_first_is_zero_cochain, ← Cochain.ofHom_comp,
+      ← Cochain.add_comp, ← Cochain.ofHom_add, Category.assoc,
+      gaussianElimination_id_source f e he, Cochain.id_comp]
+  · simp only [δ_zero, Int.negOnePow_zero, one_smul, zero_add, δ_ofHom_comp, δ_inl,
+      Cochain.comp_add, inr_fst_assoc, inr_snd_assoc, ← Cochain.ofHom_comp]
+    congr 1
+    rw [Preadditive.comp_sub, Category.comp_id, map, inr_desc, eq_sub_iff_add_eq]
+    conv_rhs => rw [← Category.id_comp (inr f), ← gaussianElimination_id_target f e he]
+    simp only [Preadditive.add_comp, Category.assoc]
+
 /-- **Gaussian elimination for mapping cones.** If the component `K₁ ⟶ L₂` of
 `f : K₁ ⊞ K₂ ⟶ L₁ ⊞ L₂` is an isomorphism `e`, then `mappingCone f` contracts onto the mapping
 cone of the Schur complement `g = f₂₁ - f₂₂ ≫ e⁻¹ ≫ f₁₁ : K₂ ⟶ L₁`, by a special contraction
@@ -155,49 +212,26 @@ noncomputable def gaussianEliminationContraction :
     (gaussianElimination_comm_hom f e he g hg)
   homotopy := gaussianEliminationHomotopy f e
   incl_comp_proj := by rw [← map_comp]; simp [map_id]
-  -- `descHomotopy` turns the two components of the contracting equation into the decompositions
-  -- of the identity in `gaussianElimination_id_source` and `gaussianElimination_id_target`.
-  δ_homotopy := by
-    have H := ((Cochain.equivHomotopy _ _) (descHomotopy f (𝟙 _)
-      (map f g biprod.snd (biprod.desc (𝟙 L₁) (-(e.inv ≫ biprod.inl ≫ f ≫ biprod.fst)))
-        (gaussianElimination_comm_hom f e he g hg) ≫
-      map g f (biprod.lift (-(biprod.inr ≫ f ≫ biprod.snd ≫ e.inv)) (𝟙 K₂)) biprod.inl
-        (gaussianElimination_comm_inv f e he g hg)) 0
-      ((Cochain.ofHom (biprod.snd ≫ e.inv ≫ biprod.inl)).comp (inl f) (zero_add _))
-      (by
-        rw [← map_comp]
-        simp only [map, inl_desc, Cochain.comp_id, δ_zero, zero_add,
-          ← Cochain.comp_assoc_of_first_is_zero_cochain, ← Cochain.ofHom_comp,
-          ← Cochain.add_comp, ← Cochain.ofHom_add, Category.assoc,
-          gaussianElimination_id_source f e he, Cochain.id_comp])
-      (by
-        rw [← map_comp, δ_ofHom_comp, δ_inl, ← Cochain.ofHom_comp, ← Cochain.ofHom_add]
-        congr 1
-        simp only [map, inr_desc, Category.comp_id]
-        conv_lhs => rw [← Category.id_comp (inr f), ← gaussianElimination_id_target f e he]
-        simp only [Preadditive.add_comp, Category.assoc]))).property
-    simp only [descHomotopy, Equiv.apply_symm_apply] at H
-    rw [Cochain.ofHom_sub, H, add_sub_cancel_right, gaussianEliminationHomotopy]
+  δ_homotopy := δ_gaussianEliminationHomotopy f e he g hg
   incl_comp_homotopy := by
     ext p q hpq
     simp only [Cochain.zero_cochain_comp_v, Cochain.ofHom_v, Cochain.zero_v]
     apply ext_from g (p + 1) p rfl
-    · simp [gaussianEliminationHomotopy]
-    · simp [gaussianEliminationHomotopy]
+    · simp
+    · simp
   homotopy_comp_proj := by
     ext p q hpq
     simp only [Cochain.comp_zero_cochain_v, Cochain.ofHom_v, Cochain.zero_v]
     apply ext_from f (p + 1) p rfl
-    · simp [gaussianEliminationHomotopy]
-    · simp [gaussianEliminationHomotopy]
+    · simp
+    · simp
   homotopy_comp_homotopy := by
     ext p q hpq
     simp only [Cochain.comp_v _ _ (show (-1 : ℤ) + -1 = -2 by lia) p (p + -1) q rfl (by lia),
       Cochain.zero_v]
     apply ext_from f (p + 1) p rfl
-    · simp [gaussianEliminationHomotopy]
-    · simp [gaussianEliminationHomotopy]
-
+    · simp
+    · simp
 @[simp]
 lemma gaussianEliminationContraction_incl :
     (gaussianEliminationContraction f e he g hg).incl =
@@ -253,7 +287,7 @@ lemma gaussianEliminationHomotopyEquiv_inv :
 
 /-- The homotopy inverse of `gaussianEliminationHomotopyEquiv` is a section of it on the nose. -/
 @[reassoc (attr := simp)]
-lemma gaussianEliminationHomotopyEquiv_inv_hom :
+lemma gaussianEliminationHomotopyEquiv_inv_hom_id :
     (gaussianEliminationHomotopyEquiv f e he g hg).inv ≫
       (gaussianEliminationHomotopyEquiv f e he g hg).hom = 𝟙 _ := by
   have h := congrArg (fun φ ↦ φ⟦(-1 : ℤ)⟧')
@@ -320,9 +354,9 @@ noncomputable def biprodLiftHomotopyEquiv :
 
 /-- The homotopy inverse of `biprodLiftHomotopyEquiv` is a section of it on the nose. -/
 @[reassoc (attr := simp)]
-lemma biprodLiftHomotopyEquiv_inv_hom :
+lemma biprodLiftHomotopyEquiv_inv_hom_id :
     (biprodLiftHomotopyEquiv u e s).inv ≫ (biprodLiftHomotopyEquiv u e s).hom = 𝟙 _ :=
-  gaussianEliminationHomotopyEquiv_inv_hom ..
+  gaussianEliminationHomotopyEquiv_inv_hom_id ..
 
 /-- On the first component, the equivalence `biprodLiftHomotopyEquiv` is the projection
 `A ⊞ F ⟶ F`. -/
