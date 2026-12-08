@@ -310,9 +310,22 @@ private noncomputable def ofSigmaFamily (F : ∀ k, Σ s, Path (a s) (b k))
     (hF : Function.Bijective fun k ↦ (F k).1) : Σ σ : Perm ι, ∀ k, Path (a (σ k)) (b k) :=
   ⟨Equiv.ofBijective _ hF, fun k ↦ (F k).2⟩
 
+@[simp]
+private theorem toSigmaFamily_apply (x : Σ σ : Perm ι, ∀ k, Path (a (σ k)) (b k)) (k : ι) :
+    toSigmaFamily x k = ⟨x.1 k, x.2 k⟩ :=
+  rfl
+
+@[simp]
+private theorem ofSigmaFamily_fst_apply (F : ∀ k, Σ s, Path (a s) (b k))
+    (hF : Function.Bijective fun k ↦ (F k).1) (k : ι) : (ofSigmaFamily F hF).1 k = (F k).1 :=
+  rfl
+
 private theorem ofSigmaFamily_toSigmaFamily (x : Σ σ : Perm ι, ∀ k, Path (a (σ k)) (b k))
     (hx : Function.Bijective fun k ↦ (toSigmaFamily x k).1) :
     ofSigmaFamily (toSigmaFamily x) hx = x :=
+  -- Both components hold by `rfl`: `Equiv.ofBijective_apply` and `toSigmaFamily_apply` are
+  -- definitional, so the permutations agree pointwise and the two path families have the same
+  -- type and the same value.
   Sigma.ext (Equiv.ext fun _ ↦ rfl) HEq.rfl
 
 open Classical in
@@ -340,17 +353,17 @@ private theorem sum_sign_smul_prod_weight_eq_zero [CommRing R] [Fintype ι] [Lin
     have hE := isExchange_exchange (toSigmaFamily x) ((hmem x).1 hx)
     obtain ⟨i, j, hij, hsrc⟩ := hE.exists_swap
     have hσ : (ofSigmaFamily _ (hbij x ((hmem x).1 hx))).1 = x.1 * swap i j :=
-      Equiv.ext fun k ↦ congrFun hsrc k
+      Equiv.ext fun k ↦ by simpa [Perm.mul_apply] using congrFun hsrc k
     have hw := hE.prod_weight w
     simp only [ofSigmaFamily] at hσ hw ⊢
     rw [hw, hσ]
-    simp [Perm.sign_mul, Perm.sign_swap hij, toSigmaFamily]
+    simp [Perm.sign_mul, Perm.sign_swap hij]
   · intro x hx _ hfix
     obtain ⟨i, j, hij, hsrc⟩ := (isExchange_exchange (toSigmaFamily x) ((hmem x).1 hx)).exists_swap
     have h1 := congrArg (fun y : Σ σ : Perm ι, ∀ k, Path (a (σ k)) (b k) ↦ y.1 i) hfix
     have h2 := congrFun hsrc i
-    simp only [ofSigmaFamily, Equiv.ofBijective_apply, Function.comp_apply,
-      swap_apply_left, toSigmaFamily] at h1 h2
+    simp only [ofSigmaFamily_fst_apply, Function.comp_apply, swap_apply_left,
+      toSigmaFamily_apply] at h1 h2
     exact hij (x.1.injective (h2.symm.trans h1)).symm
   · intro x hx
     rw [hmem]
