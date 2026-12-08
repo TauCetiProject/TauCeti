@@ -104,6 +104,7 @@ namespace TauCeti
 /-- **The Betti numbers of a torus of additive circles.** Over a nontrivial commutative ring, the
 torus `Tⁿ = ∀ i, AddCircle (p i)` of `n` circles with nonzero periods has Betti number
 `(n choose m)` in degree `m`. -/
+@[simp]
 theorem bettiNumber_pi_addCircle {k : Type w} [CommRing k] [Nontrivial k] {ι : Type w} [Finite ι]
     (p : ι → ℝ) [∀ i, NeZero (p i)] (m : ℕ) :
     bettiNumber k (∀ i, AddCircle (p i)) m = (Nat.card ι).choose m := by
