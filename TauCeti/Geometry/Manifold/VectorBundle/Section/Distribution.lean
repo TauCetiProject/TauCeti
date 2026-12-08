@@ -633,29 +633,28 @@ test functions on the chart target through the chart and the frame
 (`Bundle.Trivialization.chartTestCLM`) is an isomorphism of topological vector spaces onto the
 bundle tests. Its inverse reads a bundle test `s` in the chart and the frame: the test function
 `y ↦ t (s (c⁻¹ y))` (`Bundle.Trivialization.chartTestCLE_symm_apply`). -/
-def chartTestCLE : 𝓓(⟨c.target, c.open_target⟩, F) ≃L[ℝ] BundleTest I F V where
-  toLinearEquiv := LinearEquiv.ofBijective (t.chartTestCLM c hc hct).toLinearMap
+def chartTestCLE : 𝓓(⟨c.target, c.open_target⟩, F) ≃L[ℝ] BundleTest I F V :=
+  let e := LinearEquiv.ofBijective (t.chartTestCLM c hc hct).toLinearMap
     ⟨t.chartTestCLM_injective c hc hct, t.chartTestCLM_surjective hc hcs hct hsrc⟩
-  continuous_toFun := (t.chartTestCLM c hc hct).continuous
-  continuous_invFun := by
-    let g := (LinearEquiv.ofBijective (t.chartTestCLM c hc hct).toLinearMap
-      ⟨t.chartTestCLM_injective c hc hct, t.chartTestCLM_surjective hc hcs hct hsrc⟩).symm
-    let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
-      (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
-    refine (BundleTest.continuous_iff_continuous_comp g.toLinearMap).2 fun K ↦ ?_
-    -- On the tests supported in `K`, the inverse is the chart localization along a cutoff equal
-    -- to `1` near `K`, which is continuous.
-    obtain ⟨N, -, hKN, L, hL, -, Ψ, hΨ⟩ := t.exists_chartTestCLM_chartLocalizationCLM_eq hc hcs
-      hct isOpen_univ K.isCompact (by simp [hsrc])
-    have heq : g.toLinearMap ∘ BundleTest.ofCompactlySupported I F V ∘ ofSupportedIn K =
-        TestFunction.ofSupportedIn hL ∘ Ψ ∘ BundleTest.ofCompactlySupported I F V ∘
-          ofSupportedIn K := by
-      funext s
-      refine g.symm_apply_eq.1 ?_ |>.symm
-      exact hΨ _ (by simpa [tsupport_def] using (mem_supportedIn.1 s.property).trans hKN)
-    rw [heq]
-    exact (TestFunction.continuous_ofSupportedIn hL).comp
-      (Ψ.continuous.comp (BundleTest.continuous_ofSupportedIn K))
+  { toLinearEquiv := e
+    continuous_toFun := (t.chartTestCLM c hc hct).continuous
+    continuous_invFun := by
+      let := frameTopology (I := I) (n := ∞) (fun x : M ↦ trivializationAt F V x)
+        (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
+      refine (BundleTest.continuous_iff_continuous_comp e.symm.toLinearMap).2 fun K ↦ ?_
+      -- On the tests supported in `K`, the inverse is the chart localization along a cutoff equal
+      -- to `1` near `K`, which is continuous.
+      obtain ⟨N, -, hKN, L, hL, -, Ψ, hΨ⟩ := t.exists_chartTestCLM_chartLocalizationCLM_eq hc hcs
+        hct isOpen_univ K.isCompact (by simp [hsrc])
+      have heq : e.symm.toLinearMap ∘ BundleTest.ofCompactlySupported I F V ∘ ofSupportedIn K =
+          TestFunction.ofSupportedIn hL ∘ Ψ ∘ BundleTest.ofCompactlySupported I F V ∘
+            ofSupportedIn K := by
+        funext s
+        refine e.symm.symm_apply_eq.1 ?_ |>.symm
+        exact hΨ _ (by simpa [tsupport_def] using (mem_supportedIn.1 s.property).trans hKN)
+      rw [heq]
+      exact (TestFunction.continuous_ofSupportedIn hL).comp
+        (Ψ.continuous.comp (BundleTest.continuous_ofSupportedIn K)) }
 
 @[simp]
 theorem coe_chartTestCLE :

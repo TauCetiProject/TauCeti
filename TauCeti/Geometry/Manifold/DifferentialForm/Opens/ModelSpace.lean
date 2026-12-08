@@ -20,9 +20,11 @@ boundary is required. In every degree the flat field is already the underlying f
 `RoughForm`; in degree one `RoughForm.flatOneFormEquiv` additionally identifies alternating
 maps with continuous linear maps using Mathlib's `ContinuousAlternatingMap.ofSubsingletonLIE`.
 
-The preferred trivializations of the bundle of alternating forms read a form as itself
-(`TauCeti.trivializationAt_opens_model_space_continuousAlternatingMap_apply_snd`), since those of
-the tangent bundle are the identity (`TauCeti.Manifold.trivializationAt_opens_model_space_symmL`).
+The preferred trivializations of the bundle of alternating forms are defined on the whole open
+subset (`TauCeti.mem_trivializationAt_opens_model_space_continuousAlternatingMap_baseSet`) and read
+a form as itself (`TauCeti.trivializationAt_opens_model_space_continuousAlternatingMap_apply_snd`),
+since those of the tangent bundle are the identity
+(`TauCeti.Manifold.trivializationAt_opens_model_space_symmL`).
 
 The main comparisons are `isSmoothForm_opens_iff`,
 `mextDerivWithin_opens_eq_extDerivWithin`, and `mextDeriv_opens_eq_extDeriv`. The last two
@@ -41,6 +43,14 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {U : Opens E} {k : ℕ}
+
+/-- On an open subset of a normed space, every preferred trivialization of the bundle of
+alternating forms is defined on the whole open subset. -/
+theorem mem_trivializationAt_opens_model_space_continuousAlternatingMap_baseSet (x₀ x : U) :
+    x ∈ (trivializationAt (E [⋀^Fin k]→L[ℝ] F)
+      (fun y : U ↦ TangentSpace 𝓘(ℝ, E) y [⋀^Fin k]→L[ℝ] F) x₀).baseSet := by
+  rw [FiberBundle.trivializationAt_continuousAlternatingMap_baseSet]
+  exact ⟨Manifold.mem_trivializationAt_opens_model_space_baseSet _ x, by simp⟩
 
 /-- On an open subset of a normed space, every preferred trivialization of the bundle of
 alternating forms reads a form as itself. -/
