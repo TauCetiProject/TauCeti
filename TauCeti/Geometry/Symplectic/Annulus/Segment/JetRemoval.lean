@@ -221,32 +221,16 @@ theorem contDiff_stripSegmentJetCorrection {n : WithTop ℕ∞} (hα : ContDiff 
 /-- The segment shear is differentiable at `p` when `α` is differentiable at `p.2` and the weight
 at `p.1`. -/
 theorem differentiableAt_stripSegmentShear {p : ℝ × ℝ} (hα : DifferentiableAt ℝ α p.2)
-    (hP : DifferentiableAt ℝ P p.1) : DifferentiableAt ℝ (stripSegmentShear α P t) p := by
-  rw [show stripSegmentShear α P t = _ from funext (stripSegmentShear_apply α P t)]
-  exact differentiableAt_fst.prodMk (differentiableAt_snd.add
-    (((hα.comp p differentiableAt_snd).const_mul t).mul (hP.comp p differentiableAt_fst)))
+    (hP : DifferentiableAt ℝ P p.1) : DifferentiableAt ℝ (stripSegmentShear α P t) p :=
+  stripSegmentShear_eq_stripEdgeScaling α P t ▸
+    differentiableAt_stripEdgeScaling (hP.add_const 1) (by simpa using hα)
 
 /-- The segment rescaling is differentiable at `p` when `β` is differentiable at `p.2` and the
 weight at `p.1`. -/
 theorem differentiableAt_stripSegmentScaling {p : ℝ × ℝ} (hβ : DifferentiableAt ℝ β p.2)
-    (hP : DifferentiableAt ℝ P p.1) : DifferentiableAt ℝ (stripSegmentScaling β P t) p := by
-  rw [show stripSegmentScaling β P t = _ from funext (stripSegmentScaling_apply β P t)]
-  exact (differentiableAt_fst.add ((((hβ.comp p differentiableAt_snd).sub_const 1).const_mul
-    t).mul (hP.comp p differentiableAt_fst))).prodMk differentiableAt_snd
-
-/-- The derivative of the segment shear along a vertical line is `1 + t P(x) α'(y)`. -/
-theorem hasDerivAt_stripSegmentShear_snd {y : ℝ} (hα : DifferentiableAt ℝ α y) (t x : ℝ) :
-    HasDerivAt (fun y ↦ (stripSegmentShear α P t (x, y)).2) (1 + t * P x * deriv α y) y := by
-  have h : HasDerivAt (fun y ↦ y + t * α y * P x) (1 + t * deriv α y * P x) y :=
-    (hasDerivAt_id' y).add ((hα.hasDerivAt.const_mul t).mul_const (P x))
-  simpa only [stripSegmentShear_apply, mul_right_comm t] using h
-
-/-- Where its derivative `1 + t P(x) α'(y)` is positive, the segment shear is strictly increasing
-along the vertical line through `x`. -/
-theorem strictMono_stripSegmentShear_snd (hα : Differentiable ℝ α) {x : ℝ}
-    (hpos : ∀ y, 0 < 1 + t * P x * deriv α y) :
-    StrictMono fun y ↦ (stripSegmentShear α P t (x, y)).2 :=
-  strictMono_of_deriv_pos fun y ↦ (hasDerivAt_stripSegmentShear_snd (hα y) t x).deriv ▸ hpos y
+    (hP : DifferentiableAt ℝ P p.1) : DifferentiableAt ℝ (stripSegmentScaling β P t) p :=
+  stripSegmentScaling_eq_stripEdgeShear β P t ▸
+    differentiableAt_stripEdgeShear hP (by simpa using hβ.sub_const 1)
 
 /-- For a compactly supported slope function and a positive derivative `1 + t P(x) α'(y)`, the
 segment shear is a bijection of the plane: along each vertical line it is strictly increasing and
@@ -273,7 +257,9 @@ theorem preimage_stripSegmentJetCorrection_univ_prod_Icc (hα : Differentiable �
     (hpos : ∀ x y, 0 < 1 + t * P x * deriv α y) (hα0 : α 0 = 0) (hα1 : α 1 = 0) :
     stripSegmentJetCorrection α β P t ⁻¹' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1 := by
   ext ⟨x, y⟩
-  have hmono := strictMono_stripSegmentShear_snd hα (hpos x)
+  have hmono : StrictMono fun y ↦ (stripSegmentShear α P t (x, y)).2 := by
+    rw [stripSegmentShear_eq_stripEdgeScaling]
+    exact strictMono_stripEdgeScaling_snd hα one_ne_zero fun y ↦ by simpa using hpos x y
   have e₀ := hmono.le_iff_le (a := 0) (b := y)
   have e₁ := hmono.le_iff_le (a := y) (b := 1)
   simp only [stripSegmentShear_apply, hα0, hα1, mul_zero, zero_mul, add_zero] at e₀ e₁
