@@ -16,7 +16,7 @@ import TauCeti.Topology.ContinuousMap.Bounded.EvalCLM
 # Convergence of a sequence of quadrature rules
 
 A quadrature rule on `[a, b]` with weights `w i` and nodes `x i` replaces `∫_a^b f` by
-`∑ i, w i * f (x i)`. This file proves the criterion of Pólya and Steklov for a sequence of rules
+`∑ i, w i * f (x i)`. This file proves the Pólya–Steklov criterion for a sequence of rules
 `(w n, x n)`: when the nodes of each rule lie in `[a, b]` and are distinct, the rules converge to
 `∫_a^b f` for every function `f` continuous on `[a, b]` if and only if they converge for every
 polynomial and the sums `∑ i, |w n i|` are bounded in `n`.
@@ -42,7 +42,8 @@ The two directions use different hypotheses, and each has its own statement.
 
 ## References
 
-The criterion is due to Pólya and to Steklov.
+* G. Pólya, *Über die Konvergenz von Quadraturverfahren*, Mathematische Zeitschrift 37 (1933),
+  264–286.
 -/
 
 public section
