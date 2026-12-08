@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Triangulated.Functor
+public import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.CategoryTheory.Idempotents.Karoubi
 public import TauCeti.CategoryTheory.Idempotents.Shift
 public import TauCeti.CategoryTheory.Triangulated.Idempotent
@@ -26,6 +26,13 @@ distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` of `C`, and `(p, q)` extends
 endomorphism `(p, q, r)` of this triangle (`Pretriangulated.Triangle.exists_idempotent_hom₃`).
 The triangle `(X, p) ⟶ (Y, q) ⟶ (Z, r) ⟶ (X, p)⟦1⟧` it cuts out is then a retract of the image of
 the triangle of `C`.
+
+Triangulated functors extend to idempotent completions. If `F : C ⥤ D` is a triangulated functor
+between pretriangulated categories, its extension `Karoubi C ⥤ Karoubi D` is triangulated: it
+carries a retract of the image of a distinguished triangle `T` of `C` to a retract of the image of
+the distinguished triangle `F.mapTriangle.obj T`. If `D` is moreover idempotent complete, then
+`toKaroubi D` is a triangulated equivalence, so the extension `Karoubi C ⥤ D` of `F` is
+triangulated as well.
 
 ## Main definitions
 
@@ -48,6 +55,9 @@ the triangle of `C`.
 * The instance `(toKaroubi C).IsTriangulated`. As `toKaroubi C` is fully faithful, Mathlib's
   `CategoryTheory.Functor.map_distinguished_iff` then shows that a triangle of `C` is
   distinguished exactly when its image in `Karoubi C` is.
+* The instance `((functorExtension₂ C D).obj F).IsTriangulated` for a triangulated functor `F`.
+* For an idempotent-complete pretriangulated `D`, the instances
+  `(toKaroubiEquivalence D).IsTriangulated` and `((functorExtension C D).obj F).IsTriangulated`.
 
 ## References
 
@@ -235,6 +245,43 @@ theorem triangleOfIdempotent_distinguished {T : Triangle C} (hT : T ∈ distTria
 /-- The embedding of a pretriangulated category in its idempotent completion is triangulated. -/
 instance : (toKaroubi C).IsTriangulated where
   map_distinguished T hT := ⟨T, hT, ⟨Retract.refl _⟩⟩
+
+section FunctorExtension
+
+variable {D : Type*} [Category* D] [Preadditive D] [HasZeroObject D] [HasShift D ℤ]
+  [∀ n : ℤ, (CategoryTheory.shiftFunctor D n).Additive] [Pretriangulated D]
+
+/-- The extension to the idempotent completions of a triangulated functor is triangulated. -/
+instance (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated] :
+    ((functorExtension₂ C D).obj F).IsTriangulated where
+  map_distinguished T hT := by
+    -- `T` is a retract of the image of a distinguished triangle `T₀` of `C`, and the image of
+    -- `T₀` under the extension is isomorphic to the image of the distinguished triangle
+    -- `F.mapTriangle.obj T₀`.
+    obtain ⟨T₀, hT₀, ⟨r⟩⟩ := hT
+    obtain ⟨T₁, hT₁, ⟨r'⟩⟩ := Pretriangulated.isomorphic_distinguished _
+      ((toKaroubi D).map_distinguished _ (F.map_distinguished _ hT₀)) _
+      ((Functor.mapTriangleCompIso (toKaroubi C) _).symm.app T₀ ≪≫
+        (Functor.mapTriangleIso (F₁ := toKaroubi C ⋙ (functorExtension₂ C D).obj F)
+          (F₂ := F ⋙ toKaroubi D)
+          ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F)).app T₀ ≪≫
+        (Functor.mapTriangleCompIso F (toKaroubi D)).app T₀)
+    exact ⟨T₁, hT₁, ⟨(r.map ((functorExtension₂ C D).obj F).mapTriangle).trans r'⟩⟩
+
+variable [IsIdempotentComplete D]
+
+/-- When `D` is idempotent complete, the embedding `toKaroubi D` is a triangulated equivalence:
+both `toKaroubiEquivalence D` and its inverse are triangulated. -/
+instance : (toKaroubiEquivalence D).IsTriangulated :=
+  Equivalence.IsTriangulated.mk' _ (inferInstanceAs (toKaroubi D).IsTriangulated)
+
+/-- The extension `Karoubi C ⥤ D` of a triangulated functor to an idempotent-complete
+pretriangulated category is triangulated. -/
+instance (F : C ⥤ D) [F.CommShift ℤ] [F.IsTriangulated] :
+    ((functorExtension C D).obj F).IsTriangulated :=
+  inferInstanceAs ((functorExtension₂ C D).obj F ⋙ (toKaroubiEquivalence D).inverse).IsTriangulated
+
+end FunctorExtension
 
 end Idempotents.Karoubi
 
