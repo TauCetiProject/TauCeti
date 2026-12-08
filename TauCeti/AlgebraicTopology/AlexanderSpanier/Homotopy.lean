@@ -505,13 +505,15 @@ theorem subsingleton_cohomology_of_contractibleSpace [CompactSpace X] [Contracti
   obtain ⟨x₀, h⟩ := id_nullhomotopic X
   have := subsingleton_cohomology (R := R) (M := M) (X := PUnit.{u + 1}) hn
   refine subsingleton_of_forall_eq 0 fun c ↦ ?_
-  have hid : (cohomologyMap R M (ContinuousMap.id X) n).hom c = c := by
-    rw [cohomologyMap_id, ConcreteCategory.id_apply]
-  -- The identity is homotopic to the constant map at `x₀`, which factors through a point.
-  rw [← hid, cohomologyMap_eq_of_homotopic R M h, ← ContinuousMap.const_comp x₀
-      (ContinuousMap.const X PUnit.unit), cohomologyMap_comp_apply,
-    Subsingleton.elim ((cohomologyMap R M (ContinuousMap.const PUnit.{u + 1} x₀) n).hom c) 0,
-    map_zero]
+  -- The identity is homotopic to the constant map at `x₀`, which factors through a point, whose
+  -- cohomology of degree `n` is trivial.
+  have h0 : (cohomologyMap R M (ContinuousMap.const PUnit x₀) n).hom c = 0 :=
+    Subsingleton.elim _ _
+  calc c = (cohomologyMap R M (ContinuousMap.id X) n).hom c := by
+        rw [cohomologyMap_id, ConcreteCategory.id_apply]
+    _ = 0 := by
+        rw [cohomologyMap_eq_of_homotopic R M h, ← ContinuousMap.const_comp x₀
+          (ContinuousMap.const X PUnit.unit), cohomologyMap_comp_apply, h0, map_zero]
 
 end Homotopy
 

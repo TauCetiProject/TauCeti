@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Length
 import Mathlib.Topology.Covering.FundamentalGroupCircle
 import TauCeti.Topology.Circle.AddCircle
+import TauCeti.Topology.Instances.AddCircle.Arc
 
 /-!
 # The angle class of a map to the circle
@@ -357,31 +358,16 @@ theorem one_le_cupLength_addCircle (R : Type w) [CommRing R] [Algebra R ℝ] :
     1 ≤ cupLength R (AddCircle p) ℝ :=
   one_le_cupLength_of_ne_zero one_ne_zero (angleClass_id_ne_zero R)
 
-/-- The image in `ℝ / pℤ` of an interval `[a, b]` shorter than the period is a compact arc
-homeomorphic to `[a, b]`, hence contractible. -/
-private lemma isCompact_range_coe_Icc_and_contractibleSpace {a b : ℝ} (hab : a ≤ b)
-    (hbp : b < a + p) :
-    IsCompact (range fun x : Icc a b ↦ ((x : ℝ) : AddCircle p)) ∧
-      ContractibleSpace (range fun x : Icc a b ↦ ((x : ℝ) : AddCircle p)) := by
-  have hc : Continuous fun x : Icc a b ↦ ((x : ℝ) : AddCircle p) :=
-    (AddCircle.continuous_mk' p).comp continuous_subtypeVal
-  have hi : Function.Injective fun x : Icc a b ↦ ((x : ℝ) : AddCircle p) := fun x y hxy ↦
-    Subtype.ext <| (AddCircle.coe_eq_coe_iff_of_mem_Ico ⟨x.property.1, x.property.2.trans_lt hbp⟩
-      ⟨y.property.1, y.property.2.trans_lt hbp⟩).1 hxy
-  have := (convex_Icc a b).contractibleSpace (nonempty_Icc.2 hab)
-  exact ⟨isCompact_range hc,
-    (hc.isClosedEmbedding hi).isEmbedding.toHomeomorph.symm.contractibleSpace⟩
-
 /-- **The circle has cup length at most one**, with coefficients in any algebra `Λ`: it is the
 union of the two compact contractible arcs `[0, p/2]` and `[p/2, p]`, so every product of two
 classes of positive degree vanishes. -/
 theorem cupLength_addCircle_le_one (R : Type w) [CommRing R] (Λ : Type v) [Ring Λ] [Algebra R Λ] :
     cupLength R (AddCircle p) Λ ≤ 1 := by
   have hp0 := hp.out
-  obtain ⟨hK₀, hc₀⟩ := isCompact_range_coe_Icc_and_contractibleSpace (p := p) (a := 0)
-    (b := p / 2) (by positivity) (by linarith)
-  obtain ⟨hK₁, hc₁⟩ := isCompact_range_coe_Icc_and_contractibleSpace (p := p) (a := p / 2)
-    (b := p) (by linarith) (by linarith)
+  have hc₀ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := 0) (b := p / 2)
+    (by positivity) (by linarith)
+  have hc₁ := TauCeti.AddCircle.contractibleSpace_range_coe_Icc (p := p) (a := p / 2) (b := p)
+    (by linarith) (by linarith)
   let K : Fin 2 → Set (AddCircle p) :=
     ![range fun x : Icc 0 (p / 2) ↦ ((x : ℝ) : AddCircle p),
       range fun x : Icc (p / 2) p ↦ ((x : ℝ) : AddCircle p)]
@@ -394,8 +380,9 @@ theorem cupLength_addCircle_le_one (R : Type w) [CommRing R] (Λ : Type v) [Ring
     · exact ⟨0, ⟨t, ht.1, h⟩, rfl⟩
     · exact ⟨1, ⟨t, h, ht.2.le⟩, rfl⟩
   have h := cupLength_add_one_le_of_contractibleSpace (R := R) (Λ := Λ) two_ne_zero
-    (K := K) (Fin.forall_fin_two.2 ⟨hK₀, hK₁⟩) (Fin.forall_fin_two.2 ⟨hc₀, hc₁⟩) hKX
-  rw [show ((2 : ℕ) : ℕ∞) = 1 + 1 from rfl] at h
+    (K := K) (Fin.forall_fin_two.2 ⟨TauCeti.AddCircle.isCompact_range_coe_Icc _ _ _,
+      TauCeti.AddCircle.isCompact_range_coe_Icc _ _ _⟩) (Fin.forall_fin_two.2 ⟨hc₀, hc₁⟩) hKX
+  rw [Nat.cast_ofNat, ← one_add_one_eq_two] at h
   exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 h
 
 /-- **The circle has cup length one** in real Alexander–Spanier cohomology. -/

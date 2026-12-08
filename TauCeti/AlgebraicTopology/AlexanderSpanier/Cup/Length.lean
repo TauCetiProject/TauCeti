@@ -36,9 +36,10 @@ input of the cup-length bound for flows with a Lyapunov function on compact spac
 The same vanishing statement bounds the cup length from above by covers. If `X` is the union of
 `n ≠ 0` open sets on each of which every class of positive degree restricts to zero, a product of
 `n` classes of positive degree vanishes on all of `X`, so `cl(X) + 1 ≤ n`
-(`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isOpen`): the cup length is less than the
-Lusternik–Schnirelmann category. On a uniform space, compact pieces will do, since a class vanishing
-on a compact set vanishes on a neighbourhood of it
+(`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isOpen`). This is an analogue of the bound of the
+cup length by the Lusternik–Schnirelmann category; the vanishing of the restrictions is assumed
+here, not derived from contractibility of the pieces in `X`. On a uniform space, compact pieces
+will do, since a class vanishing on a compact set vanishes on a neighbourhood of it
 (`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isCompact`), and so do compact contractible
 pieces (`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_contractibleSpace`). For the circle, the
 union of two compact arcs, this gives cup length at most one
@@ -64,7 +65,8 @@ union of two compact arcs, this gives cup length at most one
 * `TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isOpen`,
   `TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isCompact`,
   `TauCeti.AlexanderSpanier.cupLength_add_one_le_of_contractibleSpace`: a cover by `n ≠ 0` open, or
-  compact, sets without cohomology of positive degree gives `cl(X) + 1 ≤ n`.
+  compact, sets on which every positive-degree class of `X` restricts to zero (for instance compact
+  contractible sets) gives `cl(X) + 1 ≤ n`.
 
 ## References
 
@@ -251,8 +253,8 @@ private theorem cupLength_add_one_le_of_forall_exists_isOpen [TopologicalSpace X
 
 /-- **Open covers bound the cup length.** If `X` is covered by `n ≠ 0` open sets on each of which
 every class of positive degree restricts to zero, then every product of `n` classes of positive
-degree vanishes, so `cl(X) + 1 ≤ n`: the cup length is less than the Lusternik–Schnirelmann
-category. -/
+degree vanishes, so `cl(X) + 1 ≤ n`. This is an analogue of the Lusternik–Schnirelmann bound; the
+vanishing of the restrictions is a hypothesis, not derived from contractibility in `X`. -/
 theorem cupLength_add_one_le_of_isOpen [TopologicalSpace X] {n : ℕ} (hn : n ≠ 0)
     {U : Fin n → Set X} (hU : ∀ i, IsOpen (U i)) (hUX : ⋃ i, U i = univ)
     (h : ∀ i p, p ≠ 0 → ∀ a : cohomology R X Λ p,
