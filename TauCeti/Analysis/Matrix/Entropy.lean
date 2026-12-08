@@ -37,10 +37,11 @@ The basic inequality is **Klein's inequality** `Tr ρ - Tr σ ≤ D(ρ ‖ σ)` 
 semidefinite `ρ` and `σ`, which gives the positivity of relative entropy between density matrices.
 The trace formula `Matrix.IsHermitian.trace_cfc_mul_cfc` reduces it to the scalar inequality
 `a - b ≤ a log a - a log b` between the eigenvalues `a` of `ρ` and `b` of `σ`, weighted by the
-doubly stochastic overlaps `‖⟪uᵢ, vⱼ⟫‖²` of their eigenvectors; the support condition removes the
-pairs with `b = 0 < a`, for which the scalar inequality fails. Equality holds only for `ρ = σ`:
-every term of the double sum then vanishes, so eigenvectors `uᵢ` and `vⱼ` with a nonzero overlap
-have equal eigenvalues, and two Hermitian matrices with this property are equal.
+doubly stochastic overlaps `‖⟪uᵢ, vⱼ⟫‖²` of their chosen eigenbasis vectors. The support condition
+forces zero overlap for pairs with `b = 0 < a`, where the scalar inequality is not guaranteed.
+Equality holds only for `ρ = σ`: every nonnegative weighted gap summand must vanish, so nonzero
+overlaps between the chosen eigenbasis vectors force equal eigenvalues, and two Hermitian matrices
+with this property are equal.
 
 Klein's inequality against a product state gives the **subadditivity** of the von Neumann entropy:
 for a density matrix `ρ` of a bipartite system, indexed by `m × n`, with reduced density matrices
