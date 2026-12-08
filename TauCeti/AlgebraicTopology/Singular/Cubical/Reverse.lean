@@ -1,0 +1,233 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Chains
+import TauCeti.Data.Fin.Rev
+import TauCeti.Data.Nat.Choose.Basic
+
+/-!
+# Reversing the coordinates of singular cubes
+
+The **reversal** of a singular `n`-cube `c : Iⁿ → X` is the cube `x ↦ c (x ∘ Fin.rev)`, which reads
+the coordinates of `Iⁿ` in the opposite order (`TauCeti.SingularCube.reverse`). It is an involution,
+natural in `X`, it carries the faces in the coordinate `i` to the faces in the coordinate
+`Fin.rev i`, and it preserves degenerate cubes.
+
+On the cubical boundary `∂ c = Σᵢ (-1) ^ i (face i 0 c - face i 1 c)` the reindexing `i ↦ Fin.rev i`
+of the coordinates of an `(n + 1)`-cube changes the sign `(-1) ^ i` into `(-1) ^ (n - i)`, so the
+reversal commutes with the boundary up to the sign `(-1) ^ n`. The sign `(-1) ^ (n choose 2)` of the
+reversal permutation of `n` letters absorbs it, since `(n + 1 choose 2) = (n choose 2) + n`. So the
+**signed reversal** `c ↦ (-1) ^ (n choose 2) • reverse c` descends to a chain map of normalized
+cubical chains (`TauCeti.NormalizedCubicalChain.reverse`,
+`TauCeti.NormalizedCubicalChain.boundary_reverse`), which is an involution and natural in `X`.
+
+Reversing the coordinates of a cross product `c × d` of a `p`-cube and a `q`-cube gives the cross
+product `reverse d × reverse c`, read in `X × Y` through the exchange of the factors
+(`TauCeti.SingularCube.reverse_crossProduct`): the last `q` coordinates of `I^(p + q)` reversed
+are the first `q` coordinates of the reversed cube. Since
+`(p + q choose 2) = (p choose 2) + (q choose 2) + p * q`, the signed reversal turns the cross
+product of chains into the reversed cross product with the Koszul sign `(-1) ^ (p * q)`
+(`TauCeti.NormalizedCubicalChain.reverse_crossProduct`). This is the strict, sign-exact form of the
+anti-multiplicativity used for the chains on a topological monoid with an anti-homomorphism, such
+as the reversal of Moore loops
+(`TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse`). Without reversing the
+coordinates, `c × d` and `d × c` differ by a permutation of the coordinates of the cube, which is
+not a sign times the identity on cubical chains.
+
+## Main definitions
+
+* `TauCeti.SingularCube.reverse`: the cube with its coordinates read in the opposite order.
+* `TauCeti.NormalizedCubicalChain.reverse`: the signed reversal of normalized cubical chains.
+
+## Main results
+
+* `TauCeti.SingularCube.face_reverse`: the faces of a reversed cube are the reversed faces in the
+  reversed coordinate.
+* `TauCeti.SingularCube.reverse_crossProduct`: the reversal of `c × d` is `reverse d × reverse c`
+  with the factors exchanged.
+* `TauCeti.NormalizedCubicalChain.boundary_reverse`: the signed reversal is a chain map.
+* `TauCeti.NormalizedCubicalChain.reverse_reverse`: it is an involution.
+* `TauCeti.NormalizedCubicalChain.map_reverse`: it is natural in the space.
+* `TauCeti.NormalizedCubicalChain.reverse_crossProduct`: it reverses cross products with the
+  Koszul sign.
+
+## References
+
+* W. S. Massey, *Singular Homology Theory*, GTM 70, Springer, 1980, Chapters II and VII.
+-/
+
+public section
+
+noncomputable section
+
+open unitInterval
+
+namespace TauCeti
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+namespace SingularCube
+
+/-- The **reversal** of a singular `n`-cube: the cube `x ↦ c (x ∘ Fin.rev)`, reading the
+coordinates of `Iⁿ` in the opposite order. -/
+def reverse {n : ℕ} (c : SingularCube X n) : SingularCube X n :=
+  c.comp ⟨fun x ↦ x ∘ Fin.rev, by fun_prop⟩
+
+@[simp]
+theorem reverse_apply {n : ℕ} (c : SingularCube X n) (x : Fin n → I) :
+    reverse c x = c (x ∘ Fin.rev) :=
+  (rfl)
+
+/-- Reversing the coordinates twice gives the original cube. -/
+@[simp]
+theorem reverse_reverse {n : ℕ} (c : SingularCube X n) : reverse (reverse c) = c := by
+  ext x
+  simp [Function.comp_assoc, Fin.rev_involutive.comp_self]
+
+/-- The reversal commutes with composition by a continuous map. -/
+@[simp]
+theorem reverse_comp {n : ℕ} (f : C(X, Y)) (c : SingularCube X n) :
+    reverse (f.comp c) = f.comp (reverse c) :=
+  (rfl)
+
+/-- A `0`-cube is its own reversal. -/
+@[simp]
+theorem reverse_zero (c : SingularCube X 0) : reverse c = c := by
+  ext x
+  exact congrArg c (Subsingleton.elim _ _)
+
+/-- **The faces of a reversed cube** in the coordinate `i` are the reversed faces of the cube in
+the coordinate `Fin.rev i`. -/
+theorem face_reverse {n : ℕ} (i : Fin (n + 1)) (t : I) (c : SingularCube X (n + 1)) :
+    face i t (reverse c) = reverse (face i.rev t c) := by
+  ext x
+  simp [Fin.insertNth_comp_rev]
+
+/-- A reversed cube does not depend on its coordinate `i` exactly when the cube does not depend on
+its coordinate `Fin.rev i`. -/
+@[simp]
+theorem isDegenerateAt_reverse_iff {n : ℕ} (c : SingularCube X n) (i : Fin n) :
+    IsDegenerateAt (reverse c) i ↔ IsDegenerateAt c i.rev := by
+  have hupd (x : Fin n → I) (j : Fin n) (t : I) :
+      Function.update x j t ∘ Fin.rev = Function.update (x ∘ Fin.rev) j.rev t := by
+    rw [← Function.update_comp_eq_of_injective _ Fin.rev_injective, Fin.rev_rev]
+  simp only [isDegenerateAt_iff, reverse_apply]
+  refine ⟨fun h x t ↦ ?_, fun h x t ↦ ?_⟩
+  · simpa [hupd, Function.comp_assoc, Fin.rev_involutive.comp_self] using h (x ∘ Fin.rev) t
+  · rw [hupd, h]
+
+/-- The reversal of a cube is degenerate exactly when the cube is. -/
+@[simp]
+theorem isDegenerate_reverse_iff {n : ℕ} (c : SingularCube X n) :
+    IsDegenerate (reverse c) ↔ IsDegenerate c := by
+  simp only [isDegenerate_iff, isDegenerateAt_reverse_iff]
+  exact Fin.revPerm.exists_congr_left.trans (by simp)
+
+/-- **The reversal of a cross product** `c × d` of a `p`-cube and a `q`-cube is the cross product
+`reverse d × reverse c`, read in `X × Y` through the exchange of the factors and in `I^(p + q)`
+through the reindexing `q + p = p + q`. -/
+theorem reverse_crossProduct {p q : ℕ} (c : SingularCube X p) (d : SingularCube Y q) :
+    reverse (crossProduct c d) =
+      (Homeomorph.prodComm Y X).toContinuousMap.comp
+        (cast (Nat.add_comm q p) (crossProduct (reverse d) (reverse c))) := by
+  ext x <;>
+  simp only [reverse_apply, crossProduct_apply, ContinuousMap.comp_apply, cast_apply,
+    Homeomorph.coe_toContinuousMap, Homeomorph.coe_prodComm, Prod.fst_swap, Prod.snd_swap,
+    Function.comp_def, Fin.rev_castAdd_eq_cast_natAdd, Fin.rev_natAdd_eq_cast_castAdd]
+
+end SingularCube
+
+namespace NormalizedCubicalChain
+
+open SingularCube
+
+variable (R : Type*) [Ring R]
+
+variable (X) in
+/-- The **signed reversal** of normalized cubical `n`-chains: a cube `c` goes to
+`(-1) ^ (n choose 2) • reverse c`, the sign of the reversal of the `n` coordinates. -/
+def reverse (n : ℕ) : NormalizedCubicalChain X R n →ₗ[R] NormalizedCubicalChain X R n :=
+  desc (fun c ↦ (-1 : R) ^ n.choose 2 • ofCube X R (SingularCube.reverse c)) fun c hc ↦ by
+    rw [ofCube_eq_zero R ((isDegenerate_reverse_iff c).2 hc), smul_zero]
+
+/-- The signed reversal of the class of a cube. -/
+@[simp]
+theorem reverse_ofCube {n : ℕ} (c : SingularCube X n) :
+    reverse X R n (ofCube X R c) = (-1 : R) ^ n.choose 2 • ofCube X R (SingularCube.reverse c) :=
+  desc_ofCube _ _ c
+
+/-- The signed reversal is the identity on `0`-chains. -/
+@[simp]
+theorem reverse_zero : reverse X R 0 = LinearMap.id :=
+  linearMap_ext fun c ↦ by simp
+
+/-- **The signed reversal is an involution.** -/
+@[simp]
+theorem reverse_reverse {n : ℕ} (a : NormalizedCubicalChain X R n) :
+    reverse X R n (reverse X R n a) = a := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => rw [map_add, map_add, ha, hb]
+  | smul r a ha => rw [map_smul, map_smul, ha]
+  | ofCube c =>
+    rw [reverse_ofCube, map_smul, reverse_ofCube, SingularCube.reverse_reverse, smul_smul,
+      ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul]
+
+/-- **The signed reversal is natural** in the space. -/
+theorem map_reverse (f : C(X, Y)) {n : ℕ} (a : NormalizedCubicalChain X R n) :
+    map R f n (reverse X R n a) = reverse Y R n (map R f n a) := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
+  | smul r a ha => rw [map_smul, map_smul, map_smul, map_smul, ha]
+  | ofCube c => simp
+
+/-- **The signed reversal is a chain map**: it commutes with the boundary. -/
+theorem boundary_reverse {n : ℕ} (a : NormalizedCubicalChain X R (n + 1)) :
+    boundary X R n (reverse X R (n + 1) a) = reverse X R n (boundary X R n a) := by
+  induction a using induction_on with
+  | zero => simp
+  | add a b ha hb => rw [map_add, map_add, map_add, map_add, ha, hb]
+  | smul r a ha => rw [map_smul, map_smul, map_smul, map_smul, ha]
+  | ofCube c =>
+    -- Reindex the reversed faces of `c` along `i ↦ Fin.rev i` and compare the signs.
+    rw [reverse_ofCube, map_smul, boundary_ofCube, boundary_ofCube, map_sum, Finset.smul_sum]
+    conv_rhs => rw [← Equiv.sum_comp Fin.revPerm]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [Fin.revPerm_apply, face_reverse, face_reverse, map_smul, map_sub, reverse_ofCube,
+      reverse_ofCube, ← smul_sub, smul_smul, smul_smul, Fin.neg_one_pow_val_rev_mul]
+
+/-- **The signed reversal reverses cross products** with the Koszul sign: for a `p`-chain `a` and a
+`q`-chain `b`, the reversal of `a × b` is `(-1) ^ (p * q)` times the cross product
+`reverse b × reverse a`, read in `X × Y` through the exchange of the factors. -/
+theorem reverse_crossProduct {R : Type*} [CommRing R] {p q : ℕ}
+    (a : NormalizedCubicalChain X R p) (b : NormalizedCubicalChain Y R q) :
+    reverse (X × Y) R (p + q) (crossProduct X Y R p q a b) =
+      (-1 : R) ^ (p * q) • map R (Homeomorph.prodComm Y X).toContinuousMap (p + q)
+        (cast R (Nat.add_comm q p)
+          (crossProduct Y X R q p (reverse Y R q b) (reverse X R p a))) := by
+  have hsign : (-1 : R) ^ (p + q).choose 2 =
+      (-1 : R) ^ (p * q) * ((-1) ^ p.choose 2 * (-1) ^ q.choose 2) := by
+    rw [Nat.add_choose_two, add_comm, pow_add, pow_add]
+  induction a using induction_on with
+  | zero => simp
+  | add a a' ha ha' => simp only [map_add, LinearMap.add_apply, ha, ha', smul_add]
+  | smul r a ha => simp only [map_smul, LinearMap.smul_apply, ha, smul_comm r]
+  | ofCube c =>
+    induction b using induction_on with
+    | zero => simp
+    | add b b' hb hb' => simp only [map_add, LinearMap.add_apply, hb, hb', smul_add]
+    | smul r b hb => simp only [map_smul, LinearMap.smul_apply, hb, smul_comm r]
+    | ofCube d =>
+      simp only [crossProduct_ofCube, reverse_ofCube, map_smul, LinearMap.smul_apply,
+        cast_ofCube, map_ofCube, SingularCube.reverse_crossProduct, smul_smul, hsign]
+
+end NormalizedCubicalChain
+
+end TauCeti
+
+end
