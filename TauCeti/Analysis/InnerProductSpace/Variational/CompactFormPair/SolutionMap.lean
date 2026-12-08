@@ -20,8 +20,9 @@ every `v ∈ L`: it solves the variational problem with right-hand side `f`, pos
 (Galerkin) one, and `j ∘ S` is the solution operator `T`, respectively `T_h`, on `H`.
 
 When `a` is coercive on a closed subspace `L` of the Hilbert space `V`, the solution map on `L`
-exists and is unique (`TauCeti.CompactFormPair.existsUnique_isSolutionMap`). The solution maps
-on `V` and on `L` satisfy **Galerkin orthogonality** `a(S₀ f - S f, v) = 0` for `v ∈ L`
+exists and is unique (`TauCeti.CompactFormPair.existsUnique_isSolutionMap`). If solution maps
+`S₀` on `V` and `S` on `L` are given, they satisfy **Galerkin orthogonality**
+`a(S₀ f - S f, v) = 0` for `v ∈ L`
 (`TauCeti.CompactFormPair.form_solutionMap_sub_eq_zero`): the error `S₀ f - S f` is
 `a`-orthogonal to `L`.
 
