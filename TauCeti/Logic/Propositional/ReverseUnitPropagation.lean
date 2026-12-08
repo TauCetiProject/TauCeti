@@ -25,9 +25,14 @@ variable {V : Type*} [DecidableEq V]
 
 /-- The reverse unit propagation property: the empty clause is unit derivable after adding
 the unit clauses negating the literals of `C` to `S`. -/
-@[expose]
 def IsRUP (S : Set (Clause V)) (C : Clause V) : Prop :=
   UnitDerivable (S ∪ (fun l ↦ ({l.negate} : Clause V)) '' (C : Set (Literal V))) ∅
+
+/-- Reverse unit propagation is unit refutation after adjoining the negated literals. -/
+theorem isRUP_def (S : Set (Clause V)) (C : Clause V) :
+    IsRUP S C ↔
+      UnitDerivable (S ∪ (fun l ↦ ({l.negate} : Clause V)) '' (C : Set (Literal V))) ∅ :=
+  (rfl)
 
 variable {S T : Set (Clause V)} {C D : Clause V}
 
