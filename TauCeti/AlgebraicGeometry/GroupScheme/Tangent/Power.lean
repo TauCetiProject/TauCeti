@@ -12,8 +12,8 @@ public import TauCeti.AlgebraicGeometry.TangentSpace.SplitSquareZero
 
 For a group scheme over a commutative ring `K`, a point over the split square-zero extension `K ⊕ M`
 reducing to the identity is a first-order point. Rescaling its square-zero coordinates by
-scalars gives an additive family for the group law. In particular, raising it to the
-`n`th power rescales its square-zero coordinates by `(n : K)`.
+scalars gives an additive family for the multiplication, already for monoid schemes. In
+particular, raising it to the `n`th power rescales its square-zero coordinates by `(n : K)`.
 
 The argument uses the two unit axes of the group multiplication, as in
 [Stacks Project, Tag 0BF5](https://stacks.math.columbia.edu/tag/0BF5).
@@ -34,12 +34,13 @@ noncomputable section
 variable {K M : Type u} [CommRing K]
   [AddCommGroup M] [Module K M] [Module Kᵐᵒᵖ M] [IsCentralScalar K M]
 
-variable {G : Over (Spec (.of K))} [GrpObj G]
+variable {G : Over (Spec (.of K))}
 
 /-- Adding two linear maps on square-zero coordinates corresponds to multiplying the induced
-first-order points at the identity. -/
-lemma tangentTestMap_comp_mul {N : Type u} [AddCommGroup N] [Module K N] [Module Kᵐᵒᵖ N]
-    [IsCentralScalar K N] (x : tangentTest K M ⟶ G)
+first-order points at the identity. This only uses the unit axioms, so it holds for monoid
+schemes. -/
+lemma tangentTestMap_comp_mul [MonObj G] {N : Type u} [AddCommGroup N] [Module K N]
+    [Module Kᵐᵒᵖ N] [IsCentralScalar K N] (x : tangentTest K M ⟶ G)
     (hx : tangentTestReduction K M ≫ x = 1) (a b : M →ₗ[K] N) :
     (tangentTestMap a ≫ x) * (tangentTestMap b ≫ x) = tangentTestMap (a + b) ≫ x := by
   have hdiag :
@@ -57,6 +58,8 @@ lemma tangentTestMap_comp_mul {N : Type u} [AddCommGroup N] [Module K N] [Module
   have hinl : p ∘ₗ LinearMap.inl K M M = a := LinearMap.coprod_inl _ _
   have hinr : p ∘ₗ LinearMap.inr K M M = b := LinearMap.coprod_inr _ _
   simpa [MonObj.comp_mul, hp, hinl, hinr] using h
+
+variable [GrpObj G]
 
 /-- Raising a first-order point of a group scheme to an integer power rescales its square-zero
 coordinates by the image of that integer in the base ring. -/
