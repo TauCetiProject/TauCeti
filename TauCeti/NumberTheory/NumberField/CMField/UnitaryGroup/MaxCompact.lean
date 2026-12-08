@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.Topology.Algebra.Star.Unitary
@@ -155,6 +156,23 @@ theorem adelicUnitaryGroup.mem_maxCompact_iff {s : ι → ℤˣ} (g : adelicUnit
       adelicUnitaryGroup.infinitePart E s g ∈ infiniteAdelicUnitaryGroup.maxCompact E s ∧
       adelicUnitaryGroup.finitePart E s g ∈ integralAdelicUnitaryGroup E ι :=
   Iff.rfl
+
+/-- The infinite component of `g` lies in `K_∞(s)` exactly when the matrix of `g` at every
+infinite place is unitary for the identity form. -/
+theorem adelicUnitaryGroup.infinitePart_mem_maxCompact_iff {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.infinitePart E s g ∈ infiniteAdelicUnitaryGroup.maxCompact E s ↔
+      ∀ w : InfinitePlace E, adelicUnitaryGroup.archMatrixAt w g ∈ unitary (Matrix ι ι ℂ) := by
+  rw [infiniteAdelicUnitaryGroup.mem_maxCompact_iff_forall_place]
+  refine forall_congr' fun w ↦ ?_
+  -- `archMatrixAt w g` is the infinite component of `g` read in `ℂ` at `w`
+  have hmat : adelicUnitaryGroup.archMatrixAt w g =
+      ((adelicUnitaryGroup.infinitePart E s g : GL ι (InfiniteAdeleRing E)) :
+        Matrix ι ι (InfiniteAdeleRing E)).map
+          (fun x ↦ InfinitePlace.Completion.extensionEmbedding w (x w)) := by
+    ext i j
+    rw [adelicUnitaryGroup.archMatrixAt_apply, map_apply, adelicUnitaryGroup.coe_infinitePart]
+  rw [hmat]
 
 /-- The standard compact subgroup is closed. -/
 theorem adelicUnitaryGroup.isClosed_maxCompact (s : ι → ℤˣ) :

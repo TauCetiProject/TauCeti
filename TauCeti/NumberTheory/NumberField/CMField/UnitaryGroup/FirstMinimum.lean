@@ -158,6 +158,13 @@ def vectorLength (y : ι → E) : ℝ := ‖V.archCoords y‖
 theorem vectorLength_def (y : ι → E) : V.vectorLength y = ‖V.archCoords y‖ :=
   (rfl)
 
+/-- The squared length of a rational vector is the sum over the infinite places of the squared
+norms of its local archimedean coordinates. -/
+theorem vectorLength_sq_eq_sum_norm_archCoordsAt_sq (y : ι → E) :
+    V.vectorLength y ^ 2 = ∑ w : InfinitePlace E, ‖V.archCoordsAt w y‖ ^ 2 := by
+  simp only [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type_right,
+    archCoordsAt_apply]
+
 /-- The zero vector has length zero. -/
 @[simp]
 theorem vectorLength_zero : V.vectorLength 0 = 0 := by
