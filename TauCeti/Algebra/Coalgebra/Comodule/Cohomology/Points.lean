@@ -231,6 +231,12 @@ variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H]
   (V : Type v) [AddCommGroup V] [Module R V] [Comodule R H V]
   {A : Type w} [CommRing A] [Algebra R A]
 
+/-- Evaluation of the degree-zero differential is the inhomogeneous coboundary `g • v - v`. -/
+theorem pointCochain_d_zero (g : H →ₐ[R] A) (v : V) :
+    pointCochain V g (Cohomology.d R H V 0 v) = endOfPoint V g (1 ⊗ₜ[R] v) - 1 ⊗ₜ[R] v := by
+  rw [Cohomology.d_zero_apply, map_sub, pointCochain_tmul, map_one, endOfPoint_tmul, one_smul,
+    pointCochain_apply]
+
 /-- Evaluation of the degree-one differential is the inhomogeneous coboundary
 `g • b(h) - b(gh) + b(g)`. -/
 theorem pointTwoCochain_hochschildDifferential_one (g h : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) :
