@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
 import TauCeti.Analysis.Distribution.OfFun
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 
@@ -210,21 +211,13 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
   [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] in
-/-- **The chain rule** for smooth maps: `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`. -/
-theorem mfderiv_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯) (x : X) :
-    mfderiv I K (g.comp f) x = (mfderiv J K g (f x)).comp (mfderiv I J f x) :=
-  _root_.mfderiv_comp x (g.contMDiff.mdifferentiableAt (by simp))
-    (f.contMDiff.mdifferentiableAt (by simp))
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X]
-  [FiniteDimensional ℝ E'] [J.Boundaryless] [T2Space Y] [IsManifold J ∞ Y] in
 /-- **Pulling covectors back is functorial**: pulling back along `g ∘ f` is pulling back along `g`
 and then along `f`, since `η ∘ D (g ∘ f)(x) = (η ∘ D g(f x)) ∘ D f(x)`. -/
 theorem covectorPullback_comp (g : C^∞⟮J, Y; K, Z⟯) (f : C^∞⟮I, X; J, Y⟯)
     (Γ : Set (CotangentBundle K Z)) :
     (g.comp f).covectorPullback Γ = f.covectorPullback (g.covectorPullback Γ) := by
   ext ⟨x, ξ⟩
-  simp only [mem_covectorPullback, g.mfderiv_comp f x]
+  simp only [mem_covectorPullback, g.mfderiv_comp (by simp) f x]
   constructor
   · exact fun ⟨η, hη, hηξ⟩ ↦ ⟨η ∘L mfderiv J K g (f x), ⟨η, hη, rfl⟩, hηξ⟩
   · rintro ⟨ζ, ⟨η, hη, hηζ⟩, hζξ⟩
@@ -1219,7 +1212,7 @@ theorem comp_mfderiv_comp_ne_zero_of_surjective (g : C^∞⟮J, Y; K, Z⟯) (f :
   refine fun p hp x hx h0 ↦ hg p hp (f x) hx (ContinuousLinearMap.ext fun v ↦ ?_)
   obtain ⟨u, rfl⟩ := hfsurj x v
   -- `D (g ∘ f)(x) = D g(f x) ∘ D f(x)`, so `p ∘ D g(f x)` vanishes on the range of `D f(x)`.
-  rw [g.mfderiv_comp f x] at h0
+  rw [g.mfderiv_comp (by simp) f x] at h0
   exact congr($h0 u)
 
 /-- **Composition with a submersion in the source.** If `f : X → Y` is a submersion, the pullback
