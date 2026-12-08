@@ -174,9 +174,9 @@ theorem truncatedLieAction_quotientEquiv (k : ℕ) (x : d.truncatedLie ℒ k) :
   rw [truncatedLieAction_eq_conjAlgEquiv]
   let f := d.truncatedLieAction ℒ (F.toSubmodule R) (F.toSubmodule_antitone R)
     (F.toSubmodule_zero R) k x
-  -- Keep the equivalence typed using the filtered-module quotient for rewriting.
-  suffices e (f m) = (e.conjAlgEquiv R f) (e m) from this
-  rw [LinearEquiv.conjAlgEquiv_apply_apply, LinearEquiv.symm_apply_apply]
+  have he := (LinearEquiv.conjAlgEquiv_apply_apply R e f (e m)).symm
+  rw [e.symm_apply_apply] at he
+  exact he
 
 /-- The truncated representation agrees with the quotient action on Lie representatives. -/
 @[simp]

@@ -20,12 +20,12 @@ These are the finite-order representations needed for exponentiating actions on 
 coefficient modules.
 
 The quotient representation uses Mathlib's `LieSubmodule.Quotient.actionAsEndoMap`.
-Nilpotence uses Mathlib's `Submodule.mapQ_pow` and the existing
-`Module.End.pow_apply_mem_of_map_le`. The coefficient filtration is an arbitrary
-decreasing family of submodules, as used by `ModuleTower.quotients`. The adjoint
-action is filtration-raising for its
-own degree filtration. No freeness, separatedness, finite-dimensionality,
-or characteristic-zero assumption is needed.
+Products of acting endomorphisms raise the coefficient order by at least their length.
+The coefficient filtration is an arbitrary decreasing family of submodules, as used by
+`ModuleTower.quotients`. The adjoint action is filtration-raising for its own degree filtration.
+The detection predicate `IsFiltrationDetected` records when coefficients at some order witness
+the action of each Lie element surviving a degree cutoff. No freeness, separatedness,
+finite-dimensionality, or characteristic-zero assumption is needed.
 
 Adapted from `Mei/Algebra/Lie/Filtered/Action.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -51,6 +51,14 @@ class IsFiltrationRaising (d : PositiveDegrees N) (ℒ : N → Submodule R L)
   lie_mem : ∀ {a b : ℕ} {x : L} {m : M},
     x ∈ d.degreeSubmodule ℒ a → m ∈ F b →
       ⁅x, m⁆ ∈ F (a + b + 1)
+
+/-- The filtration detects the Lie action when each element surviving order `k` acts
+nontrivially on some term of order `b` modulo order `b + k + 2`. -/
+class IsFiltrationDetected (d : PositiveDegrees N) (ℒ : N → Submodule R L)
+    (F : ℕ → Submodule R M) : Prop where
+  /-- A coefficient at some order detects a Lie element surviving the specified degree cutoff. -/
+  exists_lie_not_mem {k : ℕ} {x : L} (hx : x ∉ d.degreeSubmodule ℒ k) :
+    ∃ (b : ℕ) (m : M), m ∈ F b ∧ ⁅x, m⁆ ∉ F (b + k + 2)
 
 /-- Restricting a filtration-raising action to a Lie subalgebra preserves the
 filtration bound for the inverse-image homogeneous pieces. -/
@@ -147,27 +155,6 @@ theorem quotientLieAction_mk (k : ℕ) (x : L) (m : M) :
     d.quotientLieAction ℒ F hF k x (Submodule.Quotient.mk m) =
       Submodule.Quotient.mk ⁅x, m⁆ := (rfl)
 
-/-- At order `k`, the `(k + 1)`st power of every acting endomorphism vanishes. -/
-@[simp]
-theorem quotientLieAction_pow_eq_zero (hF0 : F 0 = ⊤) (k : ℕ) (x : L) :
-    d.quotientLieAction ℒ F hF k x ^ (k + 1) = 0 := by
-  let f := LieModule.toEnd R L M x
-  have hf : ∀ b, F b ≤ (F (b + 1)).comap f := fun b _ hm => d.lie_mem_succ ℒ F x hm
-  have hp : F (k + 1) ≤ (F (k + 1)).comap f :=
-    fun _ hm => hF (Nat.le_succ (k + 1)) (hf (k + 1) hm)
-  have he : d.quotientLieAction ℒ F hF k x = (F (k + 1)).mapQ (F (k + 1)) f hp := by
-    ext m
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply,
-      quotientLieAction_mk, Submodule.mapQ_apply, f, LieModule.toEnd_apply_apply]
-  rw [he, ← Submodule.mapQ_pow]
-  ext m
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-    Submodule.mapQ_apply, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
-  simpa only [Nat.zero_add] using
-    Module.End.pow_apply_mem_of_map_le
-      (fun b => Submodule.map_le_iff_le_comap.mpr (hf b))
-      (by simp [hF0] : m ∈ F 0) (k + 1)
-
 open scoped Pointwise in
 /-- At order `k`, every product of `k + 1` acting endomorphisms vanishes. -/
 theorem pow_range_quotientLieAction_subset_zero (hF0 : F 0 = ⊤) (k : ℕ) :
@@ -194,6 +181,14 @@ theorem pow_range_quotientLieAction_subset_zero (hF0 : F 0 = ⊤) (k : ℕ) :
   obtain ⟨m', hm', he⟩ := step (k + 1) 0 u hu (by simp [hF0] : m ∈ F 0)
   rw [Submodule.mkQ_apply, he, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero]
   simpa using hm'
+
+open scoped Pointwise in
+/-- At order `k`, the `(k + 1)`st power of every acting endomorphism vanishes. -/
+@[simp]
+theorem quotientLieAction_pow_eq_zero (hF0 : F 0 = ⊤) (k : ℕ) (x : L) :
+    d.quotientLieAction ℒ F hF k x ^ (k + 1) = 0 :=
+  Set.mem_singleton_iff.mp (d.pow_range_quotientLieAction_subset_zero ℒ F hF hF0 k
+    (Set.pow_mem_pow (Set.mem_range_self x)))
 
 /-- Every finite-order acting endomorphism is nilpotent, over any commutative ring. -/
 theorem isNilpotent_quotientLieAction (hF0 : F 0 = ⊤) (k : ℕ) (x : L) :

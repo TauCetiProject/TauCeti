@@ -43,15 +43,6 @@ attribute [local instance] LieRing.ofAssociativeRing
 
 namespace TauCeti
 
-/-- The filtration detects the Lie action when each element surviving order `k` acts
-nontrivially on some term of order `b` modulo order `b + k + 2`. -/
-class IsFiltrationDetected {N R L M : Type*} [AddCommMonoid N] [CommRing R]
-    [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
-    (d : PositiveDegrees N) (ℒ : N → Submodule R L) (F : ℕ → Submodule R M) : Prop where
-  /-- A coefficient at some order detects a Lie element outside the specified degree ideal. -/
-  exists_lie_not_mem {k : ℕ} {x : L} (hx : x ∉ d.degreeSubmodule ℒ k) :
-    ∃ (b : ℕ) (m : M), m ∈ F b ∧ ⁅x, m⁆ ∉ F (b + k + 2)
-
 variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [Algebra ℚ R]
   [LieRing L] [LieAlgebra R L] [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   (d : PositiveDegrees N) (ℒ : N → Submodule R L)
@@ -365,36 +356,27 @@ section RestrictScalars
 
 variable {S : Type*} [CommRing S] [Algebra ℚ S] [Algebra S R] [Algebra S A]
   [IsScalarTower S R A] [LieAlgebra S L] [IsScalarTower S R L] [IsScalarTower ℚ S L]
+  [LieModule S L A]
 
 local notation "ℒₛ" => (fun n => Submodule.restrictScalars S (ℒ n))
+local notation "restrictGrading" => GradedLieHom.ofLE (d := d)
+  (ℒ := ℒℚ) (ℳ := fun n => Submodule.restrictScalars ℚ (ℒₛ n)) (fun n =>
+    ge_of_eq (Submodule.restrictScalars_restrictScalars ℚ S (ℒ n)))
 
-/-- At each finite order, restricting the scalars of the Lie action restricts the scalars
-of the integrated algebra automorphism. Restricting the grading to `ℚ` directly or
-via `S` gives definitionally the same degree ideals and hence the same BCH group. -/
+/-- The finite derivation action commutes with scalar restriction via the identity map
+on the rational grading. -/
 theorem truncatedBCHAction_restrictScalars (k : ℕ) (g : BCHGroup (d.truncatedLie ℒℚ k)) :
-    let _ : LieModule S L A := LieModule.restrictScalars S R L A
-    F.truncatedBCHAction d ℒₛ k g = (F.truncatedBCHAction d ℒ k g).restrictScalars S := by
-  let _ : LieModule S L A := LieModule.restrictScalars S R L A
+    F.truncatedBCHAction d ℒₛ k
+      (BCHGroup.map ((restrictGrading).truncatedMap k
+        (le_of_eq (PositiveDegreeMap.id_modulus (d := d) k))) g) =
+      (F.truncatedBCHAction d ℒ k g).restrictScalars S := by
+  obtain ⟨x, hx⟩ := (d.degreeIdeal ℒℚ k).surjective_mkQ (BCHGroup.log g)
   apply AlgEquiv.ext
   intro a
-  -- Submodule.restrictScalars keeps the carrier, and the degree ideals and BCH types
-  -- agree definitionally for the direct and iterated restrictions to ℚ.
-  let ℒₛℚ := fun n => Submodule.restrictScalars ℚ (ℒₛ n)
-  let g' : BCHGroup (d.truncatedLie ℒₛℚ k) := g
-  obtain ⟨x, hx⟩ := (d.degreeIdeal ℒℚ k).surjective_mkQ (BCHGroup.log g)
-  have hx' : LieIdeal.mkQ (d.degreeIdeal ℒₛℚ k) x = BCHGroup.log g' := hx
-  have hr := congrArg (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k) hx
-  have hs := congrArg (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒₛ k) hx'
-  simp only [LieIdeal.mkQ_apply, PositiveDegrees.truncatedRestrictScalarsEquiv_mk] at hr hs
-  rw [AlgEquiv.restrictScalars_apply]
-  refine (F.truncatedBCHAction_apply d ℒₛ k g' a).trans
-    (?_ : F.truncatedExpLieAction d ℒₛ k
-      (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒₛ k (BCHGroup.log g')) a =
-        F.truncatedBCHAction d ℒ k g a)
-  refine Eq.trans ?_ (F.truncatedBCHAction_apply d ℒ k g a).symm
-  dsimp only
-  rw [← hs, ← hr, truncatedExpLieAction_mk, truncatedExpLieAction_mk,
-    quotientExpLieAction_apply, quotientExpLieAction_apply]
+  simp only [AlgEquiv.restrictScalars_apply, truncatedBCHAction_apply, BCHGroup.log_map, ← hx,
+    LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk, GradedLieHom.ofLE_apply,
+    PositiveDegrees.truncatedRestrictScalarsEquiv_mk, truncatedExpLieAction_mk,
+    quotientExpLieAction_apply]
   have h : Function.Semiconj (AddMonoidHom.id (A ⧸ F.ideal (k + 1)))
       (F.quotientLieAction d ℒₛ k x) (F.quotientLieAction d ℒ k x) := by
     intro m
@@ -403,26 +385,20 @@ theorem truncatedBCHAction_restrictScalars (k : ℕ) (g : BCHGroup (d.truncatedL
   exact Module.End.map_exp _ (F.isNilpotent_quotientLieAction d ℒₛ k x)
     (F.isNilpotent_quotientLieAction d ℒ k x) (AddMonoidHom.id _) h a
 
-/-- Restricting scalars in the completed derivation action commutes with integration.
-The two completed BCH groups are definitionally identified through their rational
-degree truncations. -/
+/-- The completed derivation action commutes with scalar restriction via the map of
+completed BCH groups induced by the identity on the rational grading. -/
 theorem completedBCHAction_restrictScalars (g : d.completedBCHGroup ℒℚ) :
-    let _ : LieModule S L A := LieModule.restrictScalars S R L A
-    F.completedBCHAction d ℒₛ g = (F.completedBCHAction d ℒ g).restrictScalars S := by
-  let _ : LieModule S L A := LieModule.restrictScalars S R L A
+    F.completedBCHAction d ℒₛ ((restrictGrading).completedMap g) =
+      (F.completedBCHAction d ℒ g).restrictScalars S := by
   apply AlgEquiv.ext
   intro a
   apply F.completion_ext
   intro k
-  rw [AlgEquiv.restrictScalars_apply]
-  -- The rational truncation towers agree definitionally, as in the finite-order comparison.
-  let g' : d.completedBCHGroup (fun n => Submodule.restrictScalars ℚ (ℒₛ n)) := g
-  have hS := F.projection_completedBCHAction d ℒₛ g' a k
-  have hR := F.projection_completedBCHAction d ℒ g a k
-  let gk : BCHGroup (d.truncatedLie ℒℚ k) := CompletedGroup.projection k g
-  have h := congrArg (fun e : (A ⧸ F.ideal (k + 1)) ≃ₐ[S] (A ⧸ F.ideal (k + 1)) =>
-    e (F.projection k a)) (F.truncatedBCHAction_restrictScalars d ℒ k gk)
-  exact hS.trans (h.trans hR.symm)
+  rw [AlgEquiv.restrictScalars_apply, projection_completedBCHAction, projection_completedBCHAction,
+    (restrictGrading).projection_completedMap_of_le
+      (le_of_eq (PositiveDegreeMap.id_modulus (d := d) k))]
+  exact DFunLike.congr_fun (F.truncatedBCHAction_restrictScalars (S := S) d ℒ k
+    (CompletedGroup.projection k g)) (F.projection k a)
 
 end RestrictScalars
 
