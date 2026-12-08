@@ -18,9 +18,10 @@ import TauCeti.Topology.Algebra.Order.Round
 For a cut-off profile `χ : ℝ → ℝ` vanishing outside `(-R, R)` and a width `ε > 0`, the weight
 `x ↦ χ((x - round x) / ε)` is `1`-periodic, since `x - round x` is the signed distance from `x` to
 the nearest integer. It vanishes near every point at distance more than `R ε` from the integers
-(`TauCeti.eventually_comp_sub_round_div_eq_zero`). When `R ε < 1 / 2` it therefore vanishes near
-the half-integers, where rounding jumps, and elsewhere rounding is locally constant, so the weight
-is as smooth as `χ` (`TauCeti.contDiff_comp_sub_round_div`).
+(`TauCeti.eventually_comp_sub_round_div_eq_zero`), and is nonzero only within `R ε` of the nearest
+integer (`TauCeti.abs_sub_round_lt_of_comp_sub_round_div_ne_zero`). When `R ε < 1 / 2` the weight
+therefore vanishes near the half-integers, where rounding jumps, and elsewhere rounding is locally
+constant, so the weight is as smooth as `χ` (`TauCeti.contDiff_comp_sub_round_div`).
 -/
 
 public section
@@ -44,6 +45,13 @@ theorem eventually_comp_sub_round_div_eq_zero {a x : ℝ} (hχR : ∀ u, R ≤ |
   have h₂ : |x - round y| ≤ |x - y| + |y - round y| := abs_sub_le _ _ _
   rw [abs_sub_comm x y] at h₂
   linarith
+
+/-- Where the weight `χ((x - round x) / ε)` is nonzero, `x` lies within `R ε` of its nearest
+integer, for a profile `χ` vanishing outside `(-R, R)`. -/
+theorem abs_sub_round_lt_of_comp_sub_round_div_ne_zero {x : ℝ} (hχR : ∀ u, R ≤ |u| → χ u = 0)
+    (hε : 0 < ε) (hx : χ ((x - round x) / ε) ≠ 0) : |x - round x| < R * ε := by
+  by_contra hle
+  exact hx (comp_div_eq_zero_of_mul_le_abs hχR hε (not_lt.1 hle))
 
 /-- The `1`-periodic weight `x ↦ χ((x - round x) / ε)` is as smooth as `χ` once `χ` vanishes
 outside `(-R, R)` with `R ε < 1 / 2`: near a half-integer it vanishes, elsewhere rounding is

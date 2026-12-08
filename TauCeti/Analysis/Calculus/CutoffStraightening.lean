@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -62,13 +63,6 @@ public section
 open Set Filter
 
 namespace TauCeti
-
-/-- The weight `1 - t u` has absolute value at most `1` for `t, u ∈ [0, 1]`. -/
-theorem abs_one_sub_mul_le_one {α : Type*} [Ring α] [LinearOrder α] [IsStrictOrderedRing α]
-    {t u : α} (ht : t ∈ Icc (0 : α) 1) (hu : u ∈ Icc (0 : α) 1) : |1 - t * u| ≤ 1 := by
-  have h₁ : t * u ≤ 1 := (mul_le_of_le_one_left hu.1 ht.2).trans hu.2
-  exact abs_le.2 ⟨(neg_nonpos.2 zero_le_one).trans (sub_nonneg.2 h₁),
-    sub_le_self _ (mul_nonneg ht.1 hu.1)⟩
 
 /-- A `C¹` profile with compact support has `|u| |χ'(u)|` bounded and vanishes outside an
 interval `(-R, R)`. -/

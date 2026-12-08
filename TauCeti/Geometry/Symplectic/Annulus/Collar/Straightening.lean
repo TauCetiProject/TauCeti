@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.UnitInterval
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.CutoffStraightening
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Topology.MetricSpace.Thickening

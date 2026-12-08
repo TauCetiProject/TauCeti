@@ -17,6 +17,7 @@ import Mathlib.Topology.Instances.Int
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UnitInterval
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Calculus.ContDiff.Round
 import TauCeti.Analysis.Calculus.CutoffStraightening
 import TauCeti.Analysis.Calculus.PeriodicDeriv
@@ -404,20 +405,13 @@ end Band
 
 /-! ### Away from the segments -/
 
-/-- Where the weight is nonzero, the point lies within `R ε` of its nearest integer, for a profile
-vanishing outside `(-R, R)`. -/
-private theorem abs_sub_round_lt_of_ne_zero {R x : ℝ} (hχR : ∀ u, R ≤ |u| → χ u = 0)
-    (hε : 0 < ε) (hx : χ ((x - round x) / ε) ≠ 0) : |x - round x| < R * ε := by
-  by_contra hle
-  exact hx (comp_div_eq_zero_of_mul_le_abs hχR hε (not_lt.1 hle))
-
 /-- At the points at distance at least `η ≥ R ε` from the nearest integer, the segment
 straightening is the map itself, for a profile vanishing outside `(-R, R)`. -/
 private theorem stripSegmentStraightening_of_le_abs_sub_round {R η : ℝ}
     (hχR : ∀ u, R ≤ |u| → χ u = 0) (hε : 0 < ε) (hRη : R * ε ≤ η) {p : ℝ × ℝ}
     (hp : η ≤ |p.1 - round p.1|) : stripSegmentStraightening h χ ε t p = h p :=
   stripSegmentStraightening_of_eq_zero (by_contra fun hne ↦ by
-    linarith [abs_sub_round_lt_of_ne_zero hχR hε hne])
+    linarith [abs_sub_round_lt_of_comp_sub_round_div_ne_zero hχR hε hne])
 
 /-- At a point at distance at least `η > R ε` from the nearest integer, the segment straightening
 agrees with the map near the point, so its differential is invertible where that of the map is. -/
@@ -508,7 +502,7 @@ private theorem eq_of_stripSegmentStraightening_eq_of_far {R η m : ℝ}
   · rw [stripSegmentStraightening_of_eq_zero hw] at hpq
     exact hinj hp hq hpq
   · have h₁ := hdisp p hp hpη
-    have h₂ := abs_sub_round_lt_of_ne_zero hχR hε hw
+    have h₂ := abs_sub_round_lt_of_comp_sub_round_div_ne_zero hχR hε hw
     have h₃ := hmh q hq hqη (round p.1)
     rw [← hpq] at h₃
     linarith
