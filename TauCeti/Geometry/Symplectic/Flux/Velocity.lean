@@ -51,6 +51,8 @@ Hamiltonians on `t`.
   composites modulo Hamiltonian vector fields.
 * `TauCeti.Diffeotopy.isHamiltonianVectorField_velocity_trans_symm`: the velocity field of
   `ψ_t⁻¹ ∘ φ_t` is Hamiltonian when `X_φ - X_ψ` is.
+* `TauCeti.Diffeotopy.isHamiltonianVectorField_velocity_trans_symm_of_sub`: the same, when `X_φ`
+  and `X_ψ` differ from a common vector field by Hamiltonian vector fields.
 
 ## References
 
@@ -188,6 +190,26 @@ theorem isHamiltonianVectorField_velocity_trans_symm (Φ Ψ : Diffeotopy I ∞ M
   have h' := h.mpullback (Ψ.timeSlice t).contMDiff (fun _ ↦ hf _)
     (Φ.mfderiv_timeSlice_velocity_trans_symm (by simp) Ψ t)
   rwa [SmoothForm.mem_diffeomorphStabilizer.1 hΨ] at h'
+
+/-- **The velocity field of a corrected isotopy, given a common reference field.** If `ψ_t`
+preserves `σ` and, at time `t`, the velocity fields `X_φ` and `X_ψ` of two diffeotopies differ
+from the same vector field `V` by the Hamiltonian vector fields of differentiable functions `f` and
+`h`, then the velocity field of the corrected diffeotopy `ψ_t⁻¹ ∘ φ_t` at time `t` is the
+Hamiltonian vector field of `(f - h) ∘ ψ_t`. -/
+theorem isHamiltonianVectorField_velocity_trans_symm_of_sub (Φ Ψ : Diffeotopy I ∞ M)
+    {t : unitInterval} (hΨ : Ψ.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ)
+    {V : (x : M) → TangentSpace I x} {f h : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
+    (hh : MDifferentiable I 𝓘(ℝ) h)
+    (hΦV : σ.IsHamiltonianVectorField f fun x ↦ Φ.velocity t x - V x)
+    (hΨV : σ.IsHamiltonianVectorField h fun x ↦ Ψ.velocity t x - V x) :
+    σ.IsHamiltonianVectorField ((f - h) ∘ Ψ.timeSlice t) ((Φ.trans Ψ.symm).velocity t) := by
+  -- The two velocity fields differ by the Hamiltonian vector field of `f - h`.
+  have hdiff := hΦV.sub hΨV hf hh
+  have hfield : ((fun x ↦ Φ.velocity t x - V x) - fun x ↦ Ψ.velocity t x - V x) =
+      fun x ↦ Φ.velocity t x - Ψ.velocity t x :=
+    funext fun x ↦ sub_sub_sub_cancel_right _ _ _
+  rw [hfield] at hdiff
+  exact isHamiltonianVectorField_velocity_trans_symm Φ Ψ hΨ (hf.sub hh) hdiff
 
 end Diffeotopy
 

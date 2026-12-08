@@ -128,51 +128,15 @@ theorem
     (hA : ∀ i, ContDiff ℝ ∞ (A i)) (hA₀ : ∀ i, A i 0 = 0) (t : unitInterval) :
     ∃ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f ∧ HasCompactSupport f ∧ σ.IsHamiltonianVectorField f
       fun x ↦ (orderedGlobalFlowDiffeotopy le_top (fun i ↦ Y i) (fun i ↦ (Y i).contMDiff) hc A hA
-        hA₀).velocity t x - ∑ i, deriv (A i) t • Y i x := by
-  induction k with
-  | zero =>
-    simp_rw [orderedGlobalFlowDiffeotopy_of_fin_zero, velocity_refl, Fin.sum_univ_zero,
-      Pi.zero_apply, sub_zero]
-    exact ⟨fun _ ↦ 0, contMDiff_const, HasCompactSupport.zero,
-      SmoothTwoForm.isHamiltonianVectorField_const 0⟩
-  | succ k ih =>
-    -- The ordered flow of the last `k` fields satisfies the claim for the times `A i.succ`.
-    obtain ⟨f, hf, hfc, hfX⟩ := ih (Y := fun i ↦ Y i.succ) (fun i ↦ hY i.succ)
-      (fun i ↦ hc i.succ) (fun i ↦ hYL i.succ) (fun i ↦ A i.succ) (fun i ↦ hA i.succ)
-      (fun i ↦ hA₀ i.succ)
-    set F := globalFlowDiffeotopyAlong le_top (Y 0).contMDiff (hc 0) (A 0) (hA 0) (hA₀ 0)
-    have hF := timeSlice_globalFlowDiffeotopyAlong_mem_diffeomorphStabilizer hσ (hY 0) (hc 0)
-      (A 0) (hA 0) (hA₀ 0) t
-    -- The remaining fields, weighted by the derivatives of their time functions.
-    set Z : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯ := ∑ i : Fin k, deriv (A i.succ) t • Y i.succ
-    have hZ : Z ∈ σ.symplecticVectorFields :=
-      Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hY i.succ)
-    have hZx : ∀ x, Z x = ∑ i : Fin k, deriv (A i.succ) t • Y i.succ x := fun x ↦ by simp [Z]
-    have hZL : ∀ x ∉ L, Z x = 0 := fun x hx ↦ by simp [hZx, hYL _ x hx]
-    -- The time-`t` map `ψ^(Y 0)_(A 0 t)` is the final map of the flow of `Y 0` for that duration,
-    -- which is the identity outside `L`, so it changes `Z` by a compactly supported Hamiltonian
-    -- vector field.
-    have hGF : (globalFlowDiffeotopy le_top (Y 0).contMDiff (hc 0) (A 0 t)).final =
-        F.timeSlice t := Diffeomorph.ext fun x ↦ by
-      rw [final_apply, globalFlowDiffeotopy_apply, timeSlice_apply, globalFlowDiffeotopyAlong_apply]
-      simp
-    obtain ⟨g, hg, hgc, hgZ⟩ :=
-      exists_hasCompactSupport_eval₂_mfderiv_final_eq_add
-        (Φ := globalFlowDiffeotopy le_top (Y 0).contMDiff (hc 0) (A 0 t)) hL
-        (fun s x hx ↦ globalFlowDiffeotopy_apply_of_eq_zero le_top (Y 0).contMDiff (hc 0) _
-          (hYL 0 x hx) s)
-        (hGF ▸ hF) (SmoothTwoForm.interiorₗ_mem_compactlySupportedClosedForms hZ hL hZL)
-    rw [hGF] at hgZ
-    have key := isHamiltonianVectorField_velocity_trans_sub_sub _ F hF
-      (hf.mdifferentiable (by simp)) (hg.mdifferentiable (by simp)) (by simpa only [hZx] using hfX)
-      hgZ
-    refine ⟨fun x ↦ f ((F.timeSlice t).symm x) + g x,
-      (hf.comp (F.timeSlice t).symm.contMDiff).add hg,
-      (hfc.comp_homeomorph (F.timeSlice t).symm.toHomeomorph).add hgc, ?_⟩
-    rw [orderedGlobalFlowDiffeotopy_succ]
-    convert key using 2 with x
-    rw [velocity_globalFlowDiffeotopyAlong, Fin.sum_univ_succ, hZx]
-    abel
+        hA₀).velocity t x - ∑ i, deriv (A i) t • Y i x :=
+  exists_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub_of_eval₂ hσ hY hc A hA
+    hA₀ t HasCompactSupport.zero HasCompactSupport.add
+    (fun φ hf ↦ hf.comp_homeomorph φ.toHomeomorph) fun i _ hΦ _ hZ hZ0 ↦
+      exists_hasCompactSupport_eval₂_mfderiv_final_eq_add hL
+        (fun r x hx ↦ globalFlowDiffeotopy_apply_of_eq_zero le_top (Y i).contMDiff (hc i) _
+          (hYL i x hx) r)
+        hΦ (SmoothTwoForm.interiorₗ_mem_compactlySupportedClosedForms hZ hL fun x hx ↦
+          hZ0 x fun j ↦ hYL j x hx)
 
 /-- **Correcting an isotopy by an ordered flow of compactly supported symplectic vector fields.**
 Let `σ` be a closed two-form, `Y i` complete smooth symplectic vector fields vanishing outside a
@@ -195,18 +159,11 @@ theorem exists_hasCompactSupport_isHamiltonianVectorField_velocity_trans_symm
   obtain ⟨h, hh, hhc, hΨ⟩ :=
     exists_hasCompactSupport_isHamiltonianVectorField_velocity_orderedGlobalFlowDiffeotopy_sub
       hσ hY hc hL hYL A hA hA₀ t
-  -- The two velocity fields differ by the Hamiltonian vector field of `f - h`.
-  have hdiff := hΦ.sub hΨ (hf.mdifferentiable (by simp)) (hh.mdifferentiable (by simp))
-  have hfield : ((fun x ↦ Φ.velocity t x - ∑ i, deriv (A i) t • Y i x) -
-      fun x ↦ Ψ.velocity t x - ∑ i, deriv (A i) t • Y i x) =
-      fun x ↦ Φ.velocity t x - Ψ.velocity t x :=
-    funext fun x ↦ sub_sub_sub_cancel_right _ _ _
-  rw [hfield] at hdiff
   exact ⟨(f - h) ∘ Ψ.timeSlice t, (hf.sub hh).comp (Ψ.timeSlice t).contMDiff,
     (hfc.sub hhc).comp_homeomorph (Ψ.timeSlice t).toHomeomorph,
-    isHamiltonianVectorField_velocity_trans_symm Φ Ψ
+    isHamiltonianVectorField_velocity_trans_symm_of_sub Φ Ψ
       (timeSlice_orderedGlobalFlowDiffeotopy_mem_diffeomorphStabilizer hσ hY hc A hA hA₀ t)
-      ((hf.sub hh).mdifferentiable (by simp)) hdiff⟩
+      (hf.mdifferentiable (by simp)) (hh.mdifferentiable (by simp)) hΦ hΨ⟩
 
 /-- **The compactly supported flux of an ordered symplectic flow.** For a closed two-form `σ`,
 complete smooth symplectic vector fields `Y i` vanishing outside a compact set, with contractions
