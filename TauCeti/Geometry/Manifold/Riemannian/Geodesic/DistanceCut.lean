@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Segment.Basic
 public import TauCeti.Topology.MetricSpace.CyclicDistanceCut
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Geometry.Manifold.MFDeriv.Pi
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 import TauCeti.Geometry.Manifold.Sard.Basic

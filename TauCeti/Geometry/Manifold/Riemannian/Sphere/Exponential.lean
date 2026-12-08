@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Polar.ConstantCurvature
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Compact
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 
 /-!
 # The differential of the exponential map of the round sphere

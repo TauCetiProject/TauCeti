@@ -13,7 +13,7 @@ import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.InnerProductSpace.Coercive
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Calculus.Deriv.ContinuousLinearMap
 
 /-!
 # The Ritz and pivot projections onto a trial space
@@ -33,7 +36,8 @@ the sources, both projections are predicates rather than chosen maps.
 * `TauCeti.existsUnique_isRitzProjection`: if `a` is nondegenerate on `S` (`a(r, χ) = 0` for all
   `χ ∈ S` forces `r = 0` for `r ∈ S`), every `w` has a unique Ritz projection;
   `TauCeti.existsUnique_isRitzProjection_of_pos` for a form positive on `S \ {0}`. Symmetry of `a`
-  is not needed.
+  is not needed. The map in `TauCeti.IsRitzProjection.exists_continuousLinearMap` also
+  gives the derivative rule `TauCeti.IsRitzProjection.hasDerivWithinAt`.
 * `TauCeti.IsPivotProjection ι S g p`: `p` is a pivot projection of `g` onto `S`.
 * `TauCeti.isPivotProjection_iff_mem_and_starProjection_eq`: `p` is a pivot projection of `g`
   iff `p ∈ S` and `ι p` is the orthogonal projection of `g` onto `ι(S)`.
@@ -106,29 +110,75 @@ theorem IsRitzProjection.unique (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) �
     simpa using (h.sub h').apply_sub_eq_zero hχ
 
 variable (a S) in
+/-- On a finite-dimensional trial space `S` where `a` is nondegenerate, the Ritz projections
+are given by a single continuous linear map. -/
+theorem IsRitzProjection.exists_continuousLinearMap [FiniteDimensional ℝ S]
+    (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) :
+    ∃ R : V →L[ℝ] V, ∀ w, IsRitzProjection a S w (R w) := by
+  let D := (ContinuousLinearMap.precomp ℝ S.subtypeL).comp a
+  let B : S →ₗ[ℝ] Module.Dual ℝ S :=
+    (ContinuousLinearMap.coeLM ℝ).comp (D.comp S.subtypeL).toLinearMap
+  have hD (w : V) (χ : S) : D w χ = a w χ := by
+    simp only [D, ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
+      Submodule.subtypeL_apply]
+  have hBeval (v χ : S) : B v χ = a v χ := by
+    simpa only [B, LinearMap.comp_apply, ContinuousLinearMap.coeLM_apply,
+      ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+      using hD (v : V) χ
+  have hB : Function.Injective B := (injective_iff_map_eq_zero B).2 fun v hv ↦
+    Subtype.ext <| hnd v v.property fun χ hχ ↦ by
+      rw [← hBeval v ⟨χ, hχ⟩, hv, LinearMap.zero_apply]
+  let e := B.linearEquivOfInjective hB Subspace.dual_finrank_eq.symm
+  let L : StrongDual ℝ S →L[ℝ] S :=
+    LinearMap.toContinuousLinearMap (e.symm.toLinearMap.comp (ContinuousLinearMap.coeLM ℝ))
+  refine ⟨S.subtypeL.comp (L.comp D), fun w ↦ ?_⟩
+  have htest : B (L (D w)) = (D w).toLinearMap := by
+    rw [← LinearMap.linearEquivOfInjective_apply hB Subspace.dual_finrank_eq.symm]
+    exact e.apply_symm_apply ((D w).toLinearMap)
+  refine ⟨(L (D w)).property, fun χ hχ ↦ ?_⟩
+  simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, hBeval, hD,
+    ContinuousLinearMap.coe_coe] using DFunLike.congr_fun htest ⟨χ, hχ⟩
+
+variable (a S) in
 /-- **Existence and uniqueness of the Ritz projection.** If `a` is nondegenerate on the
 finite-dimensional trial space `S`, every `w` has a unique Ritz projection onto `S`. -/
 theorem existsUnique_isRitzProjection [FiniteDimensional ℝ S]
     (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) (w : V) :
     ∃! r, IsRitzProjection a S w r := by
-  -- `a` restricted to `S` is an injective map `S → Dual S`; by dimension count it is onto.
-  let B : S →ₗ[ℝ] Module.Dual ℝ S := (ContinuousLinearMap.toLinearMap₁₂ a).domRestrict₁₂ S S
-  have hB : Function.Injective B := by
-    refine (injective_iff_map_eq_zero B).2 fun r hr =>
-      Subtype.ext <| hnd r r.property fun χ hχ => ?_
-    simpa [B, LinearMap.domRestrict₁₂_apply] using congr($hr ⟨χ, hχ⟩)
-  obtain ⟨r, hr⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    Subspace.dual_finrank_eq.symm).1 hB ((a w : V →ₗ[ℝ] ℝ).domRestrict S)
-  have hr' : IsRitzProjection a S w r := ⟨r.property, fun χ hχ => by
-    simpa [B, LinearMap.domRestrict₁₂_apply] using congr($hr ⟨χ, hχ⟩)⟩
-  exact ⟨r, hr', fun r' h' => h'.unique hnd hr'⟩
+  obtain ⟨R, hR⟩ := IsRitzProjection.exists_continuousLinearMap a S hnd
+  exact ⟨R w, hR w, fun _ hr ↦ hr.unique hnd (hR w)⟩
+
+/-- A form positive on the nonzero vectors of `S` is left-nondegenerate on `S`. -/
+theorem IsRitzProjection.eq_zero_of_pos_of_forall_apply_eq_zero
+    (hpos : ∀ v ∈ S, v ≠ 0 → 0 < a v v) {r : V} (hr : r ∈ S)
+    (h : ∀ χ ∈ S, a r χ = 0) : r = 0 := by
+  by_contra hn
+  exact (hpos r hr hn).ne' (h r hr)
 
 variable (a S) in
 /-- **Existence and uniqueness of the Ritz projection** for a form positive on `S \ {0}`. -/
 theorem existsUnique_isRitzProjection_of_pos [FiniteDimensional ℝ S]
     (hpos : ∀ χ ∈ S, χ ≠ 0 → 0 < a χ χ) (w : V) : ∃! r, IsRitzProjection a S w r :=
   existsUnique_isRitzProjection a S
-    (fun r hr h => by_contra fun hne => (hpos r hr hne).ne' (h r hr)) w
+    (fun _ hr ↦ IsRitzProjection.eq_zero_of_pos_of_forall_apply_eq_zero hpos hr) w
+
+/-- On a finite-dimensional trial space with nondegenerate form, a trajectory of Ritz
+projections has derivative given by the Ritz projection of the original derivative. -/
+theorem IsRitzProjection.hasDerivWithinAt [FiniteDimensional ℝ S]
+    {u Ru : ℝ → V} {I : Set ℝ} {t : ℝ} {du Rdu : V}
+    (hRdu : IsRitzProjection a S du Rdu)
+    (hu : HasDerivWithinAt u du I t) (ht : t ∈ I)
+    (hR : ∀ s ∈ I, IsRitzProjection a S (u s) (Ru s))
+    (hnd : ∀ v ∈ S, (∀ χ ∈ S, a v χ = 0) → v = 0) :
+    HasDerivWithinAt Ru Rdu I t := by
+  obtain ⟨R, hproj⟩ := IsRitzProjection.exists_continuousLinearMap a S hnd
+  have heq {w r : V} (hr : IsRitzProjection a S w r) : r = R w :=
+    hr.unique hnd (hproj w)
+  rw [heq hRdu]
+  -- `HasDerivWithinAt.congr` requires `NormedAddCommGroup V`, so use the Fréchet form here.
+  exact hasDerivWithinAt_iff_hasFDerivWithinAt.2 <|
+    (hasDerivWithinAt_iff_hasFDerivWithinAt.1 (R.comp_hasDerivWithinAt hu)).congr
+      (fun s hs ↦ heq (hR s hs)) (heq (hR t ht))
 
 end Ritz
 

@@ -12,7 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.InnerProductSpace.StrictCauchySchwarz
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 

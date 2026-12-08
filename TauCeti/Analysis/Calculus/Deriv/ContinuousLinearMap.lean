@@ -22,8 +22,8 @@ linear equivalence is the image of its derivative, with no differentiability hyp
   linear map of such a curve agrees with its value at the left endpoint.
 * `ContinuousLinearEquiv.comp_deriv`: `deriv (L ∘ f) x = L (deriv f x)` for a continuous linear
   equivalence `L`, whether or not `f` is differentiable at `x`.
-* `ContinuousLinearMap.comp_hasDerivAt`: the `HasDerivAt` chain rule for a continuous linear map
-  applied to a curve, valid for seminormed groups.
+* `ContinuousLinearMap.comp_hasDerivAt` and `ContinuousLinearMap.comp_hasDerivWithinAt`:
+  the chain rules for a continuous linear map applied to a curve in seminormed groups.
 * `HasDerivWithinAt.clm_apply_derivWithin_eq`: derivatives within a set agree after applying a
   continuous linear map into a Hausdorff space.
 -/
@@ -56,16 +56,24 @@ theorem ContinuousLinearEquiv.comp_deriv {𝕜 G G' : Type*} [NontriviallyNormed
   rw [← fderiv_apply_one_eq_deriv, ← fderiv_apply_one_eq_deriv, L.comp_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
+/-- A continuous linear map carries a derivative within a set to the derivative of the
+composite curve, even for seminormed spaces. -/
+theorem ContinuousLinearMap.comp_hasDerivWithinAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
+    {g : 𝕜 → G} {c : G} {s : Set 𝕜} {t : 𝕜} (L : G →L[𝕜] G')
+    (hg : HasDerivWithinAt g c s t) : HasDerivWithinAt (L ∘ g) (L c) s t := by
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one]
+    using (L.comp_hasFDerivWithinAt hg.hasFDerivWithinAt).hasDerivWithinAt
+
 /-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between seminormed
 spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
 theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
     [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
     {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
     HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
-  have h : HasFDerivAt (φ ∘ g) (φ ∘L ContinuousLinearMap.toSpanSingleton 𝕜 c) t :=
-    .of_isLittleOTVS <| by
-      simpa [Function.comp_def] using φ.isBigOTVS_comp.trans_isLittleOTVS hg.isLittleOTVS
-  simpa [Function.comp_def] using h.hasDerivAt
+  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.toSpanSingleton_apply_one] using
+    (φ.comp_hasFDerivAt hg.hasFDerivAt).hasDerivAt
 
 /-- The source `G` need not be Hausdorff, so its derivatives may not be unique. Their images
 under `L` in the Hausdorff target `G'` agree if `s` has unique directions at `x`. -/
@@ -76,7 +84,5 @@ theorem HasDerivWithinAt.clm_apply_derivWithin_eq {𝕜 G G' : Type*} [Nontrivia
   have hchosen : HasDerivWithinAt (L ∘ f) (L (_root_.derivWithin f s x)) s x :=
     (L.comp_hasFDerivWithinAt
       h.hasFDerivWithinAt.differentiableWithinAt.hasFDerivWithinAt).hasDerivWithinAt
-  have hgiven : HasDerivWithinAt (L ∘ f) (L y) s x := by
-    simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one]
-      using (L.comp_hasFDerivWithinAt h.hasFDerivWithinAt).hasDerivWithinAt
+  have hgiven : HasDerivWithinAt (L ∘ f) (L y) s x := L.comp_hasDerivWithinAt h
   exact hs.eq_deriv s hchosen hgiven

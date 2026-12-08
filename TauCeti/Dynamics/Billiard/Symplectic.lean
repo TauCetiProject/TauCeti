@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.DifferentialForm.Exact
 public import TauCeti.Dynamics.Billiard.Smooth
 public import TauCeti.Geometry.Symplectic.Liouville.Plane
-import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 
 /-!
 # The billiard map is exact symplectic
