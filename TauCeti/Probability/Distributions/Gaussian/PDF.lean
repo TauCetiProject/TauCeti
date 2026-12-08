@@ -13,7 +13,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 This file connects nondegenerate real Gaussian laws to `HasPDF` and identifies `pdf` at every
 variance, including the singular zero-variance boundary. It also computes the logarithm of the
 density and, for a nonzero variance, writes the real mass of a set as the integral of the density
-over it (`measureReal_gaussianReal_eq_setIntegral`).
+over it (`measureReal_gaussianReal_eq_setIntegral`). The geometric mean of two Gaussian densities
+of a common variance is a multiple of the density centred at the midpoint
+(`sqrt_gaussianPDFReal_mul_gaussianPDFReal`).
 -/
 public section
 noncomputable section
@@ -50,4 +52,16 @@ theorem measureReal_gaussianReal_eq_setIntegral (m : ℝ) {v : ℝ≥0} (hv : v 
     (gaussianReal m v).real s = ∫ t in s, gaussianPDFReal m v t := by
   rw [measureReal_def, gaussianReal_apply_eq_integral m hv,
     ENNReal.toReal_ofReal (integral_nonneg fun t => gaussianPDFReal_nonneg m v t)]
+/-- The geometric mean of two Gaussian densities of a common variance `v` is a multiple of the
+Gaussian density centred at the midpoint:
+`√(φ_a φ_b) = exp (-(a - b)² / (8v)) φ_{(a + b)/2}`. At `v = 0` both sides are `0`. -/
+theorem sqrt_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v : ℝ≥0) (x : ℝ) :
+    √(gaussianPDFReal a v x * gaussianPDFReal b v x) =
+      Real.exp (-(a - b) ^ 2 / (8 * v)) * gaussianPDFReal ((a + b) / 2) v x := by
+  have hc : 0 ≤ (√(2 * π * v))⁻¹ := by positivity
+  simp only [gaussianPDFReal_def]
+  rw [mul_mul_mul_comm, ← Real.exp_add, Real.sqrt_mul (mul_self_nonneg _), Real.sqrt_mul_self hc,
+    ← Real.exp_half, mul_left_comm, ← Real.exp_add]
+  congr 2
+  ring
 end TauCeti.Probability
