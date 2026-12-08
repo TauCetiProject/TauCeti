@@ -125,17 +125,6 @@ theorem
     (ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
       (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
       u).rangeᗮ = ⊥ := by
-  -- The plane minus the centers is connected.
-  have hS : {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} =
-      (range fun i ↦ Complex.equivRealProdCLM (c i))ᶜ := by
-    ext z
-    simp only [mem_ofPred_eq, mem_compl_iff, mem_range, not_exists]
-    exact forall_congr' fun i ↦ not_congr (by rw [ContinuousLinearEquiv.symm_apply_eq, eq_comm])
-  have hconn : IsConnected {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
-    rw [hS]
-    refine (finite_range _).countable.isConnected_compl_of_one_lt_rank ?_
-    rw [rank_prod', Module.rank_self, one_add_one_eq_two]
-    exact Cardinal.one_lt_two
   -- The cutoffs of the plane minus the distinct centers.
   obtain ⟨M, hcut⟩ := TauCeti.exists_cutoff_puncturedPlaneHeight
     (fun i j h ↦ by_contra fun hij ↦ by
@@ -153,7 +142,8 @@ theorem
   have hWT : W ⊆ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T :=
     preimage_mono interior_subset
   refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_le
-    hconn.isPreconnected (isWeight_movingEndsWeight c) hJ hKs hKt hu hM
+    (isConnected_setOf_forall_equivRealProdCLM_symm_ne c).isPreconnected
+    (isWeight_movingEndsWeight c) hJ hKs hKt hu hM
     (TauCeti.measurable_puncturedPlaneHeight c)
     (hcut.mono fun _ ⟨χ, hχ, h⟩ ↦ ⟨χ, hχ.of_le (by simp), h⟩) hW hWne
     (hWT.trans (preimage_puncturedSphereTruncation_subset ha T)) (le_max_right C 0)

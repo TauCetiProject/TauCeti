@@ -270,8 +270,8 @@ theorem nonempty_interior_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i
       exact mul_lt_mul_of_pos_left hr₁ hai₀
     · have h := hsep hj.symm
       have htri : ‖c i₀ - c j‖ ≤ ‖c i₀ + a i₀ * r - c j‖ + ‖a i₀ * r‖ := by
-        simpa [sub_eq_add_neg, add_comm, add_left_comm, add_assoc] using
-          norm_sub_le (c i₀ + a i₀ * r - c j) (a i₀ * r)
+        have := norm_sub_le (c i₀ + a i₀ * r - c j) (a i₀ * r)
+        rwa [sub_right_comm, add_sub_cancel_right] at this
       have : ‖a j‖ * e ≤ ‖a j‖ := mul_le_of_le_one_right (norm_nonneg _) he.le
       have hpos := mul_pos hai₀ (sub_pos.2 hr₂)
       rw [hnorm] at htri
