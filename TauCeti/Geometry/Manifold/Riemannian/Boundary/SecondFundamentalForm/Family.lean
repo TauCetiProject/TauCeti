@@ -5,8 +5,7 @@ Authors: jcguu95
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
-public import TauCeti.Geometry.Manifold.Riemannian.Section
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Riemannian
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.SecondFundamentalForm.Smooth
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Topology.VectorBundle.Bilinear
@@ -25,8 +24,22 @@ A positive native smooth family of nondegenerate metrics determines a family of 
 metrics with the same coefficients. The second fundamental form uses the native boundary
 carrier and the Hessian of a fixed normal-coordinate function on each chart neighbourhood.
 
-The local constructions use the joint Hessian and gradient-norm suppliers and evaluate
-bilinear sections on fields along the boundary inclusion.
+The joint-continuity and stability results require the parameter space to be a C¹ manifold.
+They express stability of strictly convex boundaries under positive smooth metric deformation.
+
+## Main results
+
+* `ContMDiffNondegenerateMetricFamily.boundarySecondFundamentalForm`: the canonical slice form.
+* `ContMDiffNondegenerateMetricFamily.continuous_boundarySecondFundamentalForm`: joint continuity
+  in the metric parameter and boundary point.
+* `ContMDiffNondegenerateMetricFamily.isOpen_setOf_isStrictlyConvexAt`: joint openness of strict
+  convexity.
+* `IsCompact.isOpen_setOf_metricFamily_isStrictlyConvexOn`: uniform openness on a compact subset.
+* `ContMDiffNondegenerateMetricFamily.eventually_isStrictlyConvexBoundary`: stability of a compact
+  strictly convex boundary for nearby parameters.
+
+The generic positive Riemannian slices and their coefficient equations are supplied by
+`VectorBundle.NondegenerateMetric.Riemannian`.
 
 ## References
 
@@ -37,81 +50,6 @@ public noncomputable section
 
 open Bundle Set
 open scoped ContDiff Manifold Topology
-
-namespace TauCeti.Manifold
-
-private theorem contMDiffOn_bilinearAlong_of_localFrame
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {B : Type*} [TopologicalSpace B] [ChartedSpace H B]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F]
-    {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 0 F V I]
-    {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
-    {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN}
-    {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
-    {ι : Type*} {e : Trivialization F (π F V)} [MemTrivializationAtlas e]
-    (b : Module.Basis ι ℝ F) {f : N → B} {u : Set N}
-    (hf : ContMDiffOn J I 0 f u) (hu : MapsTo f u e.baseSet)
-    {A : ∀ y : N, V (f y) →L[ℝ] V (f y) →L[ℝ] ℝ}
-    (hA : ∀ i j, ContMDiffOn J 𝓘(ℝ) 0
-      (fun y ↦ A y (e.localFrame b i (f y)) (e.localFrame b j (f y))) u) :
-    ContMDiffOn J (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) 0
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-        (E := fun x ↦ V x →L[ℝ] V x →L[ℝ] ℝ) (f y) (A y)) u := by
-  let eℝ := Trivial.trivialization B ℝ
-  have : MemTrivializationAtlas eℝ := ⟨rfl⟩
-  apply contMDiffOn_hom_of_localFrame (V' := fun x ↦ V x →L[ℝ] ℝ)
-    (e' := e.continuousLinearMap (RingHom.id ℝ) eℝ) b hf
-    (fun y hy ↦ ⟨hu hy, hu hy, mem_univ _⟩)
-  intro i
-  apply contMDiffOn_hom_of_localFrame (V' := Trivial B ℝ) (e' := eℝ) b hf
-    (fun y hy ↦ ⟨hu hy, mem_univ _⟩)
-  intro j y hy
-  rw [Bundle.contMDiffWithinAt_totalSpace_iff]
-  refine ⟨hf y hy, ?_⟩
-  simpa [Trivial.fiberBundle_trivializationAt'] using hA i j y hy
-
-private theorem contMDiffOn_hessianForm_family
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
-    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
-    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP 1 P]
-    (r : P → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
-    {U : Set M} (hU : IsOpen U)
-    (hr : ContMDiffOn (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 1
-      (fun z : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-        z.2 ((r z.1).inner z.2)) (univ ×ˢ U))
-    {f : M → ℝ} (hf : ContMDiffOn I 𝓘(ℝ) 2 f U) :
-    ContMDiffOn (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) 0
-      (fun z : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) z.2
-        (let : RiemannianBundle (TangentSpace I : M → Type _) :=
-          ⟨(r z.1).toRiemannianMetric⟩
-         I.hessianForm f z.2)) (univ ×ˢ U) := by
-  intro z hz
-  let e := trivializationAt E (TangentSpace I) z.2
-  let b := Module.Basis.ofVectorSpace ℝ E
-  let W := U ∩ e.baseSet
-  have hW : IsOpen W := hU.inter e.open_baseSet
-  have hlocal := contMDiffOn_bilinearAlong_of_localFrame (e := e) b
-    (f := Prod.snd) (u := univ ×ˢ W) contMDiffOn_snd (fun _ hy ↦ hy.2.2)
-    (A := fun y ↦ let : RiemannianBundle (TangentSpace I : M → Type _) :=
-      ⟨(r y.1).toRiemannianMetric⟩; I.hessianForm f y.2) (fun i j ↦ by
-      simpa only [ModelWithCorners.hessianForm_apply] using
-        contMDiffOn_hessian_family r (hr.mono (prod_mono subset_rfl inter_subset_left))
-          hW (hf.mono inter_subset_left)
-          ((e.contMDiffOn_localFrame_baseSet 1 b i).mono inter_subset_right)
-          ((e.contMDiffOn_localFrame_baseSet 1 b j).mono inter_subset_right))
-  exact (hlocal.contMDiffAt ((isOpen_univ.prod hW).mem_nhds
-    ⟨mem_univ _, hz.2, FiberBundle.mem_baseSet_trivializationAt' z.2⟩)).contMDiffWithinAt
-
-end TauCeti.Manifold
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
 
@@ -127,48 +65,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 /-- The boundary carries its native smooth manifold structure. -/
 local instance : IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) ∞
     ((𝓡∂ (n + 1)).boundary M) := isManifold_boundary M
-
-/-- A positive slice of the native metric family, as a native smooth Riemannian metric.
-The model tangent space is finite-dimensional, supplying the bounded-unit-set condition. -/
-def riemannianMetric (p : P) :
-    ContMDiffRiemannianMetric (𝓡∂ (n + 1)) ∞ (EuclideanSpace ℝ (Fin (n + 1)))
-      (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
-  ContMDiffRiemannianMetric.ofPositiveDefiniteSection (g.metric p).toContMDiffSection
-    ((mem_positiveDefiniteBilinearSections _).2
-    ⟨(mem_symmetricBilinearSections _).2 (by
-      intro x v w
-      change (g.metric p) x v w = (g.metric p) x w v
-      rw [metric_apply]
-      exact g.apply_comm (p, x) v w), by
-      intro x v hv
-      change 0 < (g.metric p) x v v
-      simpa only [metric_apply] using hpos (p, x) v hv⟩)
-
-/-- The Riemannian metric uses precisely the original family coefficients. -/
-@[simp]
-theorem riemannianMetric_inner (p : P) (x : M)
-    (v w : TangentSpace (𝓡∂ (n + 1)) x) :
-    (g.riemannianMetric hpos p).inner x v w = g (p, x) v w := by
-  change (ContMDiffRiemannianMetric.ofPositiveDefiniteSection
-    (g.metric p).toContMDiffSection _).inner x v w = _
-  rw [ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner]
-  change (g.metric p) x v w = g (p, x) v w
-  rw [metric_apply]
-
-/-- The native Riemannian coefficients retain the family's joint smoothness. -/
-theorem contMDiff_riemannianMetric_inner :
-    ContMDiff (IP.prod (𝓡∂ (n + 1)))
-      ((𝓡∂ (n + 1)).prod 𝓘(ℝ,
-        EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ)) ∞
-      (fun q : P × M ↦ TotalSpace.mk'
-        (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x →L[ℝ]
-          TangentSpace (𝓡∂ (n + 1)) x →L[ℝ] ℝ) q.2
-        ((g.riemannianMetric hpos q.1).inner q.2)) := by
-  have hinner (p : P) (x : M) : (g.riemannianMetric hpos p).inner x = g (p, x) := by
-    ext v w
-    exact g.riemannianMetric_inner hpos p x v w
-  simpa only [hinner] using g.contMDiff
 
 /-- The canonical second fundamental form of the boundary for a slice of the family.
 It is a bilinear form on the native tangent space of the boundary manifold. -/
@@ -190,6 +86,13 @@ private def gradientNorm (p : P) (f : M → ℝ) (x : M) : ℝ :=
   let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
     ⟨(g.riemannianMetric hpos p).toRiemannianMetric⟩
   ‖Manifold.mgradient (𝓡∂ (n + 1)) f x‖
+
+private theorem gradientNorm_def (p : P) (f : M → ℝ) (x : M) :
+    g.gradientNorm hpos p f x =
+      (let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
+        ⟨(g.riemannianMetric hpos p).toRiemannianMetric⟩
+       ‖Manifold.mgradient (𝓡∂ (n + 1)) f x‖) := by
+  rfl
 
 private theorem continuousAt_inv_gradientNorm_normal
     (p₀ : P) {α : M} {q₀ : (𝓡∂ (n + 1)).boundary M}
@@ -215,8 +118,7 @@ private theorem continuousAt_inv_gradientNorm_normal
       (Filter.Eventually.of_forall fun z ↦ ?_)
     let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
       ⟨(g.riemannianMetric hpos z.1).toRiemannianMetric⟩
-    change ‖Manifold.mgradient (𝓡∂ (n + 1)) f (z.2 : M)‖ =
-      Real.sqrt (‖Manifold.mgradient (𝓡∂ (n + 1)) f (z.2 : M)‖ ^ 2)
+    simp only [Function.comp_apply, gradientNorm_def]
     exact (Real.sqrt_sq (norm_nonneg (Manifold.mgradient (𝓡∂ (n + 1)) f (z.2 : M)))).symm
   apply hn.inv₀
   let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
@@ -264,8 +166,8 @@ private theorem continuousAt_boundarySecondFundamentalForm_apply
     (c.open_source.mem_nhds (mem_chart_source _ (q₀ : M)))] with z hz
   let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
     ⟨(g.riemannianMetric hpos z.1).toRiemannianMetric⟩
-  simpa only [boundarySecondFundamentalForm_def, gradientNorm, ModelWithCorners.hessianForm_apply,
-    Pi.mul_apply, f]
+  simpa only [boundarySecondFundamentalForm_def, gradientNorm_def,
+    ModelWithCorners.hessianForm_apply, Pi.mul_apply, f]
     using (TauCeti.boundarySecondFundamentalForm_apply_of_mem_chart_source hz (U z.2) (W z.2))
 
 /-- The canonical boundary second fundamental form is jointly continuous in the parameter
