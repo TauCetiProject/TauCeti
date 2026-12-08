@@ -39,7 +39,11 @@ operator `T` may act on the `L²` space of a continuous metric `G` presented dif
 for instance the Gram metric of forms; the statements transport along `G = g`
 (`TauCeti.WithFiberMetric.lpSectionCongr`).
 
-The argument is uniqueness of self-adjoint extensions of an elliptic operator:
+The argument is uniqueness of self-adjoint extensions of an elliptic operator. It follows the
+comparison of the rough Laplacian with its pseudodifferential realization
+(`SobolevH1.mem_graph_roughLaplacian_iff_mem_graph_sectionChartSobolevRealization`, in the
+namespace `CovariantDerivative`, in
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.H2`):
 
 * if `(u, w)` lies on the graph of `T`, then `1 ⊗ u` is a weak solution of `P_ℂ (1 ⊗ u) = 1 ⊗ w`:
   testing against `1 ⊗ s` this is the symmetry of `T` with the graph point `(s, P s)`, and
@@ -219,6 +223,60 @@ private theorem mem_graph_sectionChartSobolevRealization_of_mem_graph
     at hsymm
   exact hsymm.trans (hweak s)
 
+/-- **Symmetry against the domain of `T`.** If `1 ⊗ u` lies in `H^m(M; ℂ ⊗ V)`, then for every `z`
+in the domain of `T`, `⟪u, T z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫`, where `A` is the realization of `P_ℂ`:
+`(1 ⊗ z, 1 ⊗ T z)` lies on the graph of the symmetric operator `A`. -/
+private theorem inner_apply_eq_inner_sectionChartSobolevRealization
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {T : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ →ₗ.[ℝ]
+      LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ}
+    (hT : IsSelfAdjoint T)
+    (hTP : ∀ s, (WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric s,
+      WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric (P s)) ∈ T.graph)
+    {u : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ} :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+    letI (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+      (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+    haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+      instVectorBundleRealComplexification F V
+    haveI : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+      instContMDiffVectorBundleComplexification
+    ∀ (hu : g.oneTmulLp μ 2 u ∈ (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+      hρ b hψ hρψ (complexifyLinearMap P) hm).domain) (z : T.domain),
+      ((⟪u, T z⟫_ℝ : ℝ) : ℂ) = ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
+        b hψ hρψ (complexifyLinearMap P) hm ⟨_, hu⟩, g.oneTmulLp μ 2 z⟫_ℂ := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+  let (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+    instVectorBundleRealComplexification F V
+  have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+    instContMDiffVectorBundleComplexification
+  -- Formal self-adjointness of `P` is the Hermitian symmetry of `P_ℂ`.
+  have hPPℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP
+  intro hu z
+  have hz := mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP
+    hPe hPP hT hTP (T.mem_graph z)
+  have hzd := LinearPMap.mem_domain_of_mem_graph hz
+  rw [← g.inner_oneTmulLp, (LinearPMap.image_iff hzd).2 hz]
+  exact (isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ
+    hρψ hm hP hP hPPℂ ⟨_, hu⟩ ⟨_, hzd⟩).symm
+
 variable (P) in
 /-- **The realization of the complexification of a real operator.** For a real operator
 `P : Γ(V) → Γ(V)` on a real bundle `V` with a smooth Riemannian metric `g`, the realization
@@ -339,20 +397,13 @@ theorem mem_graph_iff_mem_graph_complexifiedRealization
     instVectorBundleRealComplexification F V
   have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
     instContMDiffVectorBundleComplexification
-  -- Formal self-adjointness of `P` is the Hermitian symmetry of `P_ℂ`.
-  have hPPℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP
   refine ⟨mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP
     hPe hPP hT hTP, fun h ↦ (IsSelfAdjoint.mem_graph_iff_forall_inner_eq hT).2 fun z ↦ ?_⟩
-  -- Test against `z` in the domain of `T`: `(1 ⊗ z, 1 ⊗ T z)` lies on the graph of the
-  -- realization, which is symmetric, so `⟪w, z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫ = ⟪u, T z⟫`.
-  have hz := mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP
-    hPe hPP hT hTP (T.mem_graph z)
-  have hsymm := isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
-    b hψ hρψ hm hP hP hPPℂ ⟨_, LinearPMap.mem_domain_of_mem_graph h⟩
-    ⟨_, LinearPMap.mem_domain_of_mem_graph hz⟩
-  rw [← (LinearPMap.image_iff _).2 h, ← (LinearPMap.image_iff _).2 hz, g.inner_oneTmulLp,
-    g.inner_oneTmulLp] at hsymm
-  exact_mod_cast hsymm
+  -- Test against `z` in the domain of `T`: `⟪u, T z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫ = ⟪w, z⟫`.
+  have hz := inner_apply_eq_inner_sectionChartSobolevRealization hμ g he ψ t ρ hρ b hψ hρψ hm hP
+    hPe hPP hT hTP (LinearPMap.mem_domain_of_mem_graph h) z
+  rw [← (LinearPMap.image_iff _).2 h, g.inner_oneTmulLp] at hz
+  exact_mod_cast hz.symm
 
 /-- **The domain of `T` is the real part of `H^m(M; ℂ ⊗ V)`.** Under the hypotheses of
 `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`, a real section
@@ -390,26 +441,18 @@ theorem mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization
     instVectorBundleRealComplexification F V
   have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
     instContMDiffVectorBundleComplexification
-  -- Formal self-adjointness of `P` is the Hermitian symmetry of `P_ℂ`.
-  have hPPℂ := LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP
   refine ⟨fun hu ↦ LinearPMap.mem_domain_of_mem_graph
     (mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP hPe hPP
       hT hTP (T.mem_graph ⟨u, hu⟩)), fun hu ↦ ?_⟩
   -- `u` lies in the domain of `T† = T`: `z ↦ ⟪u, T z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫` is bounded, `A` being
   -- the symmetric realization of `P_ℂ`.
   rw [← LinearPMap.isSelfAdjoint_def.1 hT, LinearPMap.mem_adjoint_domain_iff]
-  set A := sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-    (complexifyLinearMap P) hm
-  have hsymm : A.IsFormalAdjoint A := isFormalAdjoint_sectionChartSobolevRealization hμ he ψ t ρ
-    hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ hm hP hP hPPℂ
-  refine AddMonoidHomClass.continuous_of_bound _ ‖A ⟨_, hu⟩‖ fun z ↦ ?_
-  have hz := mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP
-    hPe hPP hT hTP (T.mem_graph z)
-  have hzd := LinearPMap.mem_domain_of_mem_graph hz
-  have h : ((⟪u, T z⟫_ℝ : ℝ) : ℂ) = ⟪A ⟨_, hu⟩, g.oneTmulLp μ 2 z⟫_ℂ := by
-    rw [← g.inner_oneTmulLp, (LinearPMap.image_iff hzd).2 hz]
-    exact (hsymm ⟨_, hu⟩ ⟨_, hzd⟩).symm
-  rw [LinearMap.comp_apply, LinearPMap.toFun_eq_coe, innerₛₗ_apply_apply, ← Complex.norm_real, h]
+  refine AddMonoidHomClass.continuous_of_bound _
+    ‖sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (complexifyLinearMap P) hm ⟨_, hu⟩‖ fun z ↦ ?_
+  rw [LinearMap.comp_apply, LinearPMap.toFun_eq_coe, innerₛₗ_apply_apply, ← Complex.norm_real,
+    inner_apply_eq_inner_sectionChartSobolevRealization hμ g he ψ t ρ hρ b hψ hρψ hm hP hPe hPP hT
+      hTP hu z]
   refine (norm_inner_le_norm _ _).trans_eq ?_
   rw [LinearIsometry.norm_map, Submodule.norm_coe]
 
@@ -437,22 +480,8 @@ theorem oneTmulLp_apply_eq_complexifiedRealization
     ∀ hu : g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u) ∈
       (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain,
       g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG (T u)) =
-        g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm ⟨_, hu⟩ := by
-  subst hG
-  simp only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq,
-    Bundle.ContMDiffRiemannianMetric.complexifiedRealization]
-  let := fun x ↦ g.complexificationNormedAddCommGroup x
-  let := fun x ↦ g.complexificationInnerProductSpace x
-  let := g.continuousFiberNorm_complexification
-  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
-  let (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
-    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
-  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-    instVectorBundleRealComplexification F V
-  have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
-    instContMDiffVectorBundleComplexification
-  exact fun hu ↦ (LinearPMap.image_iff hu).2
-    (mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP hPe hPP
-      hT hTP (T.mem_graph u))
+        g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm ⟨_, hu⟩ :=
+  fun hu ↦ (LinearPMap.image_iff hu).2 ((mem_graph_iff_mem_graph_complexifiedRealization hμ g he ψ
+    t ρ hρ b hψ hρψ hm hG hP hPe hPP hT hTP).1 (T.mem_graph u))
 
 end TauCeti

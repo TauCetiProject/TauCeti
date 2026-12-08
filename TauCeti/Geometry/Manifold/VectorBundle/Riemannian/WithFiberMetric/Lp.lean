@@ -25,7 +25,8 @@ of `E` whose fibres carry the inner product `G`; for `p = 2` its inner product i
   elements. Transport along an equality `G = G'` is a linear isometric equivalence
   (`TauCeti.WithFiberMetric.lpSectionCongr`) that does not change representatives
   (`TauCeti.WithFiberMetric.coeFn_lpSectionCongr`) and sends the class of a smooth section to its
-  class (`TauCeti.WithFiberMetric.lpSectionCongr_toLp`).
+  class (`TauCeti.WithFiberMetric.lpSectionCongr_toLp`); its inverse is the transport along
+  `G' = G` (`TauCeti.WithFiberMetric.lpSectionCongr_symm`).
 
 ## Main definitions
 
@@ -63,6 +64,13 @@ def lpSectionCongr [Fact (1 ≤ p)] {G G' : ContinuousRiemannianMetric F E} (h :
 theorem lpSectionCongr_refl [Fact (1 ≤ p)] {G : ContinuousRiemannianMetric F E} (h : G = G) :
     lpSectionCongr μ p h = LinearIsometryEquiv.refl ℝ _ :=
   (rfl)
+
+/-- The inverse of the transport along `G = G'` is the transport along `G' = G`. -/
+@[simp]
+theorem lpSectionCongr_symm [Fact (1 ≤ p)] {G G' : ContinuousRiemannianMetric F E} (h : G = G') :
+    (lpSectionCongr μ p h).symm = lpSectionCongr μ p h.symm := by
+  subst h
+  rfl
 
 /-- Transport along equal metrics does not change representatives. -/
 theorem coeFn_lpSectionCongr [Fact (1 ≤ p)] {G G' : ContinuousRiemannianMetric F E} (h : G = G')

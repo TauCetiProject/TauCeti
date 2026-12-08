@@ -186,8 +186,8 @@ theorem inner_oneTmulLp
   refine integral_congr_ae ?_
   filter_upwards [g.coeFn_oneTmulLp u, g.coeFn_oneTmulLp v] with x hu hv
   rw [hu, hv, complexificationInnerProductSpace_inner_tmul_tmul, WithFiberMetric.inner_eq]
-  simp only [map_one, one_mul, WithFiberMetric.toWithFiberMetric_symm_apply]
-  rfl
+  simp only [map_one, one_mul, WithFiberMetric.toWithFiberMetric_symm_apply,
+    ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner]
 
 /-- **Smooth sections.** On a compact manifold, the inclusion sends the class of a smooth section
 `s` of `E` to the class of the smooth section `1 ⊗ s` of the complexification. -/
