@@ -277,19 +277,7 @@ theorem HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_lie_apply_of_f
             ((b.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient (y, η))) -
           (((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient (y, η)).comp
             ((b.principal.frequencyDeriv (EuclideanSpace.single j 1)).coefficient (y, η))))) v := by
-  -- The homogeneous terms of `a` and the spatial derivatives of its principal symbol are central.
-  have hterm (k : ℕ) (T : V →L[ℂ] V) :
-      ((a.term k).coefficient (y, η)).comp T = T.comp ((a.term k).coefficient (y, η)) :=
-    (ClassicalSymbol.commute_coefficient_term (fun q ↦ hc q T) k (y, η)).eq
-  have hx (j : Fin n) (T : V →L[ℂ] V) :
-      ((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient (y, η)).comp T =
-        T.comp ((a.principal.spatialDeriv (EuclideanSpace.single j 1)).coefficient (y, η)) := by
-    rw [← ClassicalSymbol.principal_spatialDeriv, ClassicalSymbol.coefficient_principal]
-    exact (ClassicalSymbol.commute_coefficient_term (fun q ↦ by
-      simpa using Symbol.commute_coefficient_spatialDeriv (fun q' ↦ hc q' T) j q) 0 (y, η)).eq
   rw [ha.sectionClassicalPrincipalSymbol_lie_apply hP hQ hb hPQ hy η v,
-    ClassicalSymbol.coefficient_principal, hterm 0, hterm 1, sub_self, sub_self, add_zero,
-    add_zero]
-  simp only [← hx]
+    ClassicalSymbol.smul_sum_add_add_eq_smul_sum_of_forall_commute a b hc (y, η)]
 
 end TauCeti

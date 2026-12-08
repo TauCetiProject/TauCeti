@@ -525,7 +525,8 @@ theorem innerSL_toDual_symm_comp_inverse_mvfderiv {e : OpenPartialHomeomorph M E
   simp [InnerProductSpace.toDual_symm_apply, (isInvertible_mvfderiv_chart he hx).inverse_apply_self]
 
 /-- The frequency dual to `ξ ∘ (de_x)⁻¹` for the covector `ξ = ⟪η, ·⟫ ∘ de_x` is `η`: the converse
-of `TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`. -/
+of `TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`, and the one-chart case of
+`TauCeti.toDual_symm_comp_inverse_mvfderiv`. -/
 theorem toDual_symm_innerSL_comp_mvfderiv_comp_inverse {e : OpenPartialHomeomorph M E}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {x : M} (hx : x ∈ e.source) (η : E) :
     (InnerProductSpace.toDual ℝ E).symm
