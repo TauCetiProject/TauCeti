@@ -42,7 +42,8 @@ So the temporal seminorm of exponent `(1 + α) / 2` distinguishes `t ^ ((1 + α)
 definition of the order-one space without it would admit `√t`. For `α > 0` the two temporal
 exponents are not interchangeable, and `√t` is what shows it: both maps have finite temporal
 `α / 2`-seminorm (`√t` because it lies in `C_b^{α,α/2}`), but only `t ^ ((1 + α) / 2)` has finite
-temporal `(1 + α) / 2`-seminorm. At `α = 0` the two exponents coincide, and so do the two maps.
+temporal `(1 + α) / 2`-seminorm. At `α = 0` the two maps coincide (`t ^ (1 / 2) = √t`), so `√t`
+no longer separates the exponents `0` and `1 / 2`.
 
 ## References
 
