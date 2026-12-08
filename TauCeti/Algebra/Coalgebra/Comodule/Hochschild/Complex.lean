@@ -194,6 +194,16 @@ theorem hochschildComplex_d (n : ℕ) :
   exact Finset.sum_congr rfl fun i _ ↦ (ModuleCat.hom_zsmul _ _).trans
     (congrArg _ (congrArg ModuleCat.Hom.hom (hochschildCosimplicial_δ R H M i)))
 
+/-- The alternating sum of the cofaces of the cosimplicial module of Hochschild cochains is the
+Hochschild differential. -/
+theorem objD_hochschildCosimplicial_apply (n : ℕ) (x : hochschildCochains R H M n) :
+    AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildCosimplicial R H M) n x =
+      hochschildDifferential R H M n x := by
+  have h := (CochainComplex.of_d (fun n ↦ (hochschildCosimplicial R H M).obj (.mk n))
+    (AlgebraicTopology.AlternatingCofaceMapComplex.objD _) n).symm.trans
+    (hochschildComplex_d R H M n)
+  exact ConcreteCategory.congr_hom h x
+
 /-- The Hochschild differential squares to zero. -/
 @[simp]
 theorem hochschildDifferential_comp_hochschildDifferential (n : ℕ) :
