@@ -48,6 +48,10 @@ theorem sectL_mapComp_eqToIso (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 
   · rw [CategoryTheory.eqToHom_fst]
     rfl
   · rw [CategoryTheory.eqToHom_snd]
+    -- The generated compositor formula normalizes the fixed left unitor to the
+    -- right unitor. Specify the fixed hom-category before using their equality.
+    change (ρ_ (𝟙 c)).inv = eqToHom p.symm
+    rw [← unitors_inv_equal]
     have unitor : (λ_ (𝟙 c)) = eqToIso p := Iso.ext h
     rw [unitor, eqToIso.inv]
 
@@ -65,6 +69,8 @@ theorem sectR_mapComp_eqToIso (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 
   rw [sectR_mapComp_hom, eqToIso.hom]
   apply CategoryTheory.Prod.hom_ext
   · rw [CategoryTheory.eqToHom_fst]
+    -- Normalize the projected canonical section endpoints to the fixed hom-category.
+    change (ρ_ (𝟙 a)).inv = eqToHom p.symm
     have unitor : (ρ_ (𝟙 a)) = eqToIso p := Iso.ext h
     rw [unitor, eqToIso.inv]
   · rw [CategoryTheory.eqToHom_snd]
