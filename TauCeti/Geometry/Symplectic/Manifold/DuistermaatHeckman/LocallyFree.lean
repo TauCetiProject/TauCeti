@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Transport
-
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree.Connection
+public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicForm
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.LevelTransport
 
 /-!
 # The Duistermaat–Heckman variation for locally free reduction

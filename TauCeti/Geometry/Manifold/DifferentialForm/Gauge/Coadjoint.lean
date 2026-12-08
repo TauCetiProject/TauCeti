@@ -94,7 +94,11 @@ theorem mpullback_mapCoeff_eq_coadjointRepresentation {f : M → M} {hf : ContMD
       (adjointContinuousLinearMap (I := I) g) =
         LinearMap.toContinuousLinearMap (coadjointRepresentation ℝ I G g⁻¹ ν) := by
     ext X
-    -- On the model space, `toContinuousLinearMap` of a covector evaluates as the covector.
+    -- On the model space, `toContinuousLinearMap` of a covector evaluates as the covector. The
+    -- goal applies `toContinuousLinearMap`, which expects `E →ₗ[ℝ] ℝ`, to the covector
+    -- `ν : Module.Dual ℝ (GroupLieAlgebra I G)`, so it is not type-correct at the transparency of
+    -- `rw` and `simp`: neither `ContinuousLinearMap.comp_apply` nor
+    -- `toContinuousLinearMap_dual_apply` rewrites it, and `change` reads it through the synonym.
     change ν (adjointContinuousLinearMap (I := I) g X) = coadjointRepresentation ℝ I G g⁻¹ ν X
     rw [coadjointRepresentation_apply, inv_inv]
   rw [SmoothForm.mpullback_mapCoeff, hA, ← LinearMap.comp_apply,

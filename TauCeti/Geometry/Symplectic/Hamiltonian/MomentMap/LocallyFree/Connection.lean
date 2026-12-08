@@ -82,13 +82,7 @@ theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_ne
       ∀ (z : {x : M // μ x = c}) (ξ : GroupLieAlgebra I G),
         A.val z ![fundamentalVectorField I' ξ z] = -ξ := by
   -- The level is closed, hence σ-compact.
-  have hclosed : IsClosed {x : M | μ x = c} := by
-    have hset : {x : M | μ x = c} = {x | (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) =
-        LinearMap.toContinuousLinearMap c} := Set.ext fun x ↦
-      (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
-    rw [hset]
-    exact isClosed_eq h.contMDiff_toContinuousLinearMap.continuous continuous_const
-  have : SigmaCompactSpace {x : M // μ x = c} := hclosed.sigmaCompactSpace
+  have : SigmaCompactSpace {x : M // μ x = c} := (h.isClosed_preimage_singleton c).sigmaCompactSpace
   -- The isotropy algebras of the level lie in those of `M`, which vanish at regular points.
   refine TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg
     fun z ↦ eq_bot_iff.2 ?_
