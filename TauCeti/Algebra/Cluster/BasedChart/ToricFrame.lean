@@ -35,6 +35,28 @@ open nonZeroDivisors OreLocalization
 
 namespace TauCeti.BasedChart
 
+section
+
+variable {R L L' B D : Type*} [CommSemiring R] [AddCommGroup L] [AddCommGroup L']
+  [Semiring B] [Algebra R B] [Semiring D] [Algebra R D] {u : Rˣ}
+  {Λ : LinearMap.BilinForm ℤ L} {Λ' : LinearMap.BilinForm ℤ L'}
+
+/-- At an infinite-order parameter, an algebra map transporting the monomials of one based
+chart to another along an additive map forces the bilinear forms to agree on transported
+exponents. -/
+theorem form_eq_of_map_monomial (M : BasedChart u Λ D) (N : BasedChart u Λ' B)
+    (hu : ¬ IsOfFinOrder u) (e : L →+ L') (f : B →ₐ[R] D)
+    (hf : ∀ a, f (N.monomial (e a) : B) = M.monomial a) (a b : L) :
+    Λ' (e a) (e b) = Λ a b := by
+  apply injective_zpow_iff_not_isOfFinOrder.mpr hu
+  apply Units.ext
+  apply M.algebraMap_injective
+  have h := congrArg f (N.val_monomial_mul (e a) (e b))
+  simp only [map_mul, f.commutes, ← e.map_add, hf, M.val_monomial_mul, Algebra.smul_def] at h
+  exact ((M.monomial (a + b)).mul_left_inj.mp h).symm
+
+end
+
 variable {R L L' D : Type*} [CommRing R] [IsDomain R]
   [AddCommGroup L] [Module.IsTorsionFree ℤ L] [AddCommGroup L'] [Module.IsTorsionFree ℤ L']
   [DivisionRing D] [Algebra R D] {u : Rˣ}
@@ -64,12 +86,25 @@ theorem IsGenerating.algEquiv_toAlgHom {M : BasedChart u Λ D} (h : M.IsGenerati
     h.algEquiv.toAlgHom = M.liftOreLocalization :=
   (rfl)
 
+/-- The fraction equivalence of a generating chart acts as its canonical fraction map. -/
+@[simp]
+theorem IsGenerating.algEquiv_apply {M : BasedChart u Λ D} (h : M.IsGenerating) (x : F) :
+    h.algEquiv x = M.liftOreLocalization x :=
+  (rfl)
+
 /-- On a normalized monomial the fraction equivalence evaluates the chart. -/
 @[simp↓]
 theorem IsGenerating.algEquiv_monomial {M : BasedChart u Λ D} (h : M.IsGenerating) (a : L) :
     h.algEquiv ((oreLocalization u Λ).monomial a : F) = M.monomial a := by
-  rw [← AlgEquiv.toAlgHom_apply, h.algEquiv_toAlgHom]
   simp
+
+/-- A chart whose monomials are the images of the canonical monomials under an algebra
+equivalence from the skew field of fractions is generating. -/
+theorem isGenerating_of_algEquiv (M : BasedChart u Λ D) (f : F ≃ₐ[R] D)
+    (hf : ∀ a, f ((oreLocalization u Λ).monomial a : F) = M.monomial a) :
+    M.IsGenerating := by
+  rw [isGenerating_iff, ← M.eq_liftOreLocalization (φ := f.toAlgHom) hf]
+  exact f.surjective
 
 /-- Generating charts are precisely those extending the canonical monomials through an
 algebra equivalence from the skew field of fractions. The equivalence is unique. -/
@@ -83,17 +118,13 @@ theorem isGenerating_iff_existsUnique_algEquiv (M : BasedChart u Λ D) :
     rw [h.algEquiv_toAlgHom]
     exact M.eq_liftOreLocalization (φ := f.toAlgHom) hf
   · rintro ⟨f, hf, _⟩
-    apply (isGenerating_iff M).mpr
-    rw [← M.eq_liftOreLocalization (φ := f.toAlgHom) hf]
-    exact f.surjective
+    exact M.isGenerating_of_algEquiv f hf
 
 /-- The canonical based chart generates its skew field of fractions. -/
 @[simp]
 theorem isGenerating_oreLocalization :
-    (oreLocalization u Λ).IsGenerating := by
-  apply (isGenerating_iff _).mpr
-  rw [← (oreLocalization u Λ).eq_liftOreLocalization (φ := AlgHom.id R F) (fun _ ↦ rfl)]
-  exact Function.surjective_id
+    (oreLocalization u Λ).IsGenerating :=
+  (oreLocalization u Λ).isGenerating_of_algEquiv AlgEquiv.refl fun _ ↦ rfl
 
 variable (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b)
 
@@ -162,21 +193,10 @@ theorem exists_toricFrame_iff (M : BasedChart u Λ F') (hu : ¬ IsOfFinOrder u) 
       M.IsGenerating ∧ ∃ e : L ≃ₗ[ℤ] L', ∀ a b, Λ' (e a) (e b) = Λ a b := by
   constructor
   · rintro ⟨e, f, hf⟩
-    have he (a b : L) : Λ' (e a) (e b) = Λ a b := by
-      apply injective_zpow_iff_not_isOfFinOrder.mpr hu
-      apply Units.ext
-      apply M.algebraMap_injective
-      have h := congrArg f ((oreLocalization u Λ').val_monomial_mul (e a) (e b))
-      simp only [map_mul, map_smul, ← e.map_add, hf] at h
-      rw [M.val_monomial_mul] at h
-      simp only [Algebra.smul_def] at h
-      exact (mul_right_cancel₀ (M.monomial (a + b)).ne_zero h).symm
-    have hf' (a : L') : f ((oreLocalization u Λ').monomial a : F') =
-        (M.reindex e he).monomial a := by
-      simpa using hf (e.symm a)
-    refine ⟨(isGenerating_reindex e he M).mp ?_, e, he⟩
-    rw [isGenerating_iff, ← (M.reindex e he).eq_liftOreLocalization (φ := f.toAlgHom) hf']
-    exact f.surjective
+    have he : ∀ a b, Λ' (e a) (e b) = Λ a b :=
+      M.form_eq_of_map_monomial (oreLocalization u Λ') hu e.toAddMonoidHom f.toAlgHom hf
+    refine ⟨(isGenerating_reindex e he M).mp
+      ((M.reindex e he).isGenerating_of_algEquiv f fun a ↦ by simpa using hf (e.symm a)), e, he⟩
   · rintro ⟨hM, e, he⟩
     obtain ⟨f, hf, _⟩ := (M.isGenerating_iff_existsUnique_toricFrame e he).mp hM
     exact ⟨e, f, hf⟩
