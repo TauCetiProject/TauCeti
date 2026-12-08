@@ -30,11 +30,10 @@ open Set Function Filter Topology TopologicalSpace PiNat
 
 namespace TauCeti
 
-section Metric
+section Topology
 
-variable {X : Type*} [MetricSpace X] [SeparableSpace X]
+variable {X : Type*} [TopologicalSpace X]
 
-omit [SeparableSpace X] in
 /-- Disjointifying sets that are both Gδ and Fσ preserves the Fσ property. -/
 private theorem isGδ_compl_disjointed {B : ℕ → Set X}
     (hB : ∀ i, IsGδ (B i)) (hBc : ∀ i, IsGδ (B i)ᶜ) (i : ℕ) :
@@ -46,13 +45,18 @@ private theorem isGδ_compl_disjointed {B : ℕ → Set X}
   rw [heq]
   exact (hBc i).union (IsGδ.biUnion (Finset.range i).finite_toSet fun j _ ↦ hB j)
 
-omit [SeparableSpace X] in
 /-- The complement of a Gδ set is a countable union of closed sets. -/
 private theorem exists_closed_cover {F : Set X} (hF : IsGδ Fᶜ) :
     ∃ K : ℕ → Set X, (∀ i, IsClosed (K i)) ∧ ⋃ i, K i = F := by
   obtain ⟨U, hU, hFU⟩ := hF.eq_iInter_nat
   refine ⟨fun i ↦ (U i)ᶜ, fun i ↦ (hU i).isClosed_compl, ?_⟩
   rw [← compl_iInter, ← hFU, compl_compl]
+
+end Topology
+
+section Metric
+
+variable {X : Type*} [MetricSpace X] [SeparableSpace X]
 
 /-- A separable nonempty metric space has a countable cover by small open balls. -/
 private theorem exists_ball_cover [Nonempty X] {ε : ℝ} (hε : 0 < ε) :
