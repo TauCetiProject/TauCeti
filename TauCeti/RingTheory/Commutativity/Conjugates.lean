@@ -22,7 +22,7 @@ conjugates `u * a * u⁻¹`, where `u` runs over the units of `D`.
 
 ## Main statements
 
-* `TauCeti.infinite_conjugates`: an element outside the center of a division
+* `TauCeti.infinite_conjugates_of_notMem_center`: an element outside the center of a division
   ring has infinitely many conjugates.
 
 ## Implementation notes
@@ -124,7 +124,7 @@ private theorem mem_center_of_map_eq {β : Type*} [Finite β] (F : Dˣ → β)
 
 /-- **Herstein's theorem.** In a division ring, an element outside the center has infinitely
 many conjugates `u * a * u⁻¹`. -/
-theorem infinite_conjugates (ha : a ∉ Subring.center D) :
+theorem infinite_conjugates_of_notMem_center (ha : a ∉ Subring.center D) :
     {b : D | ∃ u : Dˣ, b = (u : D) * a * (u⁻¹ : Dˣ)}.Infinite := by
   -- The conjugates of `a` form the orbit `O` of `a` under conjugation by units.
   have hS : {b : D | ∃ u : Dˣ, b = (u : D) * a * (u⁻¹ : Dˣ)} = orbit (ConjAct Dˣ) a := by
