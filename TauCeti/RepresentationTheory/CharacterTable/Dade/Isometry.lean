@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.Dade.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 
 /-!
 # The Dade map and its isometry
@@ -34,6 +35,9 @@ Applied to `g ↦ (τ f)(g) ψ(g)*`, this gives Dade reciprocity and the isometr
 
 * `TauCeti.dadeMap k L A H`: the Dade map `CF(L, A) → CF(G)`, a `k`-linear map defined for any
   `L`, `A` and `H`; it has the properties below under Dade data.
+* `TauCeti.IsDadeExtension L A H T`: `T` is the Dade isometry of the data, that is, a linear map
+  `CF(L, A) → CF(G)` preserving the Hermitian pairing, taking the value `f a` at each `a * u`, and
+  carrying virtual characters to virtual characters (Peterfalvi (2.5), (2.6)).
 
 ## Main results
 
@@ -47,9 +51,13 @@ Applied to `g ↦ (τ f)(g) ψ(g)*`, this gives Dade reciprocity and the isometr
 * `TauCeti.DadeDatum.eq_dadeMap`: over `ℝ` or `ℂ`, a class function of `G` with the values of
   `τ f` at the points `a * u` and the norm of `f` is `τ f`; so these two properties determine the
   Dade map.
+* `TauCeti.IsDadeExtension.eq_dadeMap`, `TauCeti.DadeDatum.isDadeExtension_iff`: a Dade isometry
+  is the Dade map, and the Dade map is one exactly when it carries virtual characters to virtual
+  characters.
 
 That `τ` carries virtual characters of `L` to virtual characters of `G` (Peterfalvi (2.6)(b)) is
-not proved here.
+not proved here in general; for trivial complements it is
+`TauCeti.DadeDatum.isDadeExtension_indClassFunction`.
 
 ## Implementation notes
 
@@ -375,5 +383,56 @@ theorem eq_dadeMap {K : Type*} [RCLike K] (hD : DadeDatum L A H) [Fintype L]
   simpa [D, sub_eq_zero] using hx
 
 end DadeDatum
+
+/-! ### The Dade isometry -/
+
+section Extension
+
+variable {K : Type*} [RCLike K] [Fintype G]
+
+/-- `T` is **the Dade isometry** of the data `(L, A, H)` (Peterfalvi, Definition (2.5) and (2.6)):
+a linear map `CF(L, A) → CF(G)` that preserves the normalized Hermitian pairing, takes the value
+`f a` at each `a * u` with `a ∈ A` and `u ∈ H a`, and carries virtual characters of `L` to virtual
+characters of `G`. Under Dade data the first two clauses force `T` to be the Dade map
+(`TauCeti.IsDadeExtension.eq_dadeMap`), so the third is a property of the Dade map rather than a
+choice. -/
+structure IsDadeExtension (L : Subgroup G) [Fintype L] (A : Set G) (H : G → Subgroup G)
+    (T : supportedClassFunctions K L A →ₗ[K] ClassFunction K G) : Prop where
+  /-- `T` preserves the normalized Hermitian pairing. -/
+  sum_mul_star (f h : supportedClassFunctions K L A) :
+    (Nat.card G : K)⁻¹ * ∑ g, (T f).val g * star ((T h).val g) =
+      (Nat.card L : K)⁻¹ * ∑ l : L, f.val.val l * star (h.val.val l)
+  /-- `T f` takes the value `f a` at `a * u`, for `a ∈ A` and `u ∈ H a`. -/
+  apply_mul (f : supportedClassFunctions K L A) {a : L} (ha : (a : G) ∈ A) {u : G}
+    (hu : u ∈ H a) : (T f).val (a * u) = f.val.val a
+  /-- `T` carries virtual characters of `L` to virtual characters of `G`. -/
+  mem_virtualCharacters {f : supportedClassFunctions K L A}
+    (hf : f.val.val ∈ virtualCharacters K L) : (T f).val ∈ virtualCharacters K G
+
+variable {L : Subgroup G} [Fintype L] {A : Set G} {H : G → Subgroup G}
+  {T : supportedClassFunctions K L A →ₗ[K] ClassFunction K G}
+
+/-- **The Dade isometry is unique** (Peterfalvi (2.6)): under Dade data, a Dade isometry is the
+Dade map. -/
+theorem IsDadeExtension.eq_dadeMap (hT : IsDadeExtension L A H T) (hD : DadeDatum L A H) :
+    T = dadeMap K L A H :=
+  LinearMap.ext fun f =>
+    hD.eq_dadeMap (fun _ ha _ hu => hT.apply_mul f ha hu) (hT.sum_mul_star f f)
+
+/-- **Characterization of the Dade isometry**: under Dade data, `T` is the Dade isometry exactly
+when it is the Dade map and the Dade map carries virtual characters of `L` to virtual characters of
+`G`. So a Dade isometry exists exactly when the Dade map has this integrality property (Peterfalvi
+(2.6)(b)). -/
+theorem DadeDatum.isDadeExtension_iff (hD : DadeDatum L A H) :
+    IsDadeExtension L A H T ↔ T = dadeMap K L A H ∧
+      ∀ f : supportedClassFunctions K L A, f.val.val ∈ virtualCharacters K L →
+        (dadeMap K L A H f).val ∈ virtualCharacters K G := by
+  refine ⟨fun hT => ⟨hT.eq_dadeMap hD, fun f hf => ?_⟩, ?_⟩
+  · rw [← hT.eq_dadeMap hD]
+    exact hT.mem_virtualCharacters hf
+  · rintro ⟨rfl, hint⟩
+    exact ⟨hD.sum_dadeMap_mul_star_dadeMap, hD.dadeMap_apply_mul, hint _⟩
+
+end Extension
 
 end TauCeti

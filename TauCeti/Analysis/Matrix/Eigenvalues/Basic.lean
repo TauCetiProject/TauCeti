@@ -345,6 +345,22 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
   rw [hA.charpoly_eq]
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
 
+/-- Every Hermitian matrix on `Fin N` is unitarily conjugate to the diagonal matrix of its
+sorted eigenvalues `hA.eigenvalues₀`. -/
+theorem IsHermitian.exists_unitary_conj_diagonal_eigenvalues₀ {N : ℕ}
+    {A : Matrix (Fin N) (Fin N) 𝕜} (hA : A.IsHermitian) :
+    ∃ U ∈ unitaryGroup (Fin N) 𝕜,
+      A = U * diagonal (fun i ↦ (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜)) *
+        star U := by
+  let D := diagonal fun i : Fin N ↦ (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜)
+  have hD : D.IsHermitian := by simp [D, Matrix.IsHermitian]
+  have hc : D.charpoly = A.charpoly := by
+    rw [Matrix.charpoly_diagonal, hA.charpoly_eq_prod_eigenvalues₀]
+    exact (finCongr (Fintype.card_fin N).symm).prod_comp
+      (fun i ↦ Polynomial.X - Polynomial.C (hA.eigenvalues₀ i : 𝕜))
+  exact hD.exists_unitary_conj_of_eigenvalues₀_eq hA
+    ((hD.eigenvalues₀_eq_eigenvalues₀_iff hA).2 hc)
+
 /-- The sorted eigenvalues of `-A` are the negatives of those of `A` in reverse order. -/
 theorem IsHermitian.eigenvalues₀_neg (hA : A.IsHermitian) (i : Fin (Fintype.card ι)) :
     hA.neg.eigenvalues₀ i = -hA.eigenvalues₀ i.rev := by

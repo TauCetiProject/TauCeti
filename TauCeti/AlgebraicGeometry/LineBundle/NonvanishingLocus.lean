@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
@@ -97,6 +98,9 @@ a global section of `L` therefore vanishes either everywhere or nowhere.
   of a pulled-back or restricted section is the preimage;
 * `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isDominant`: on a reduced scheme,
   pullback of sections along a dominant morphism is injective;
+* `AlgebraicGeometry.Scheme.Hom.pullbackSections_injective_of_isSchemeTheoreticallyDominant`:
+  pulling back sections of an invertible sheaf along a quasi-compact scheme-theoretically dominant
+  morphism is injective;
 * `AlgebraicGeometry.Scheme.Hom.preimage_nonvanishingLocus_eq_of_iso`: two morphisms along which
   the pullbacks of `M` are identified, compatibly with the pullbacks of a global section `s`, have
   the same preimage of `X_s`;
@@ -771,6 +775,40 @@ theorem exists_mapsTo_nonvanishingLocus_of_surjective_pullbackSectionsLE
   rw [← Scheme.Modules.nonvanishingLocus_hom_app c, ← hs,
     g.nonvanishingLocus_pullbackSectionsLE, top_inf_eq] at hy
   exact hy
+
+/-- **Pullback of sections of a line bundle along a quasi-compact scheme-theoretically dominant
+morphism is injective.** Along a quasi-compact scheme-theoretically dominant morphism
+`g : Y ⟶ X`, pulling back sections of an invertible sheaf `M` over an open `U` of `X` to sections
+of `g^* M` over `g⁻¹ U` is injective. -/
+theorem pullbackSections_injective_of_isSchemeTheoreticallyDominant (g : Y ⟶ X) [QuasiCompact g]
+    [IsSchemeTheoreticallyDominant g] (M : X.Modules) [SheafOfModules.isInvertible X M]
+    (U : X.Opens) : Function.Injective (g.pullbackSections M U) := by
+  rw [injective_iff_map_eq_zero]
+  intro s hs
+  refine TopCat.Presheaf.IsSheaf.section_ext M.isSheaf fun x hx ↦ ?_
+  obtain ⟨V, t, hxV⟩ := Scheme.Modules.exists_mem_trivialization M x
+  refine ⟨V ⊓ U, inf_le_right, ⟨hxV, hx⟩, ?_⟩
+  -- The basis section `e` of `M` over `V`, restricted to `V ⊓ U`, vanishes nowhere there, and
+  -- `s = a • e` on `V ⊓ U` for a function `a`.
+  let e := M.presheaf.map (homOfLE (inf_le_left : V ⊓ U ≤ V)).op
+    (Scheme.Modules.trivializationGenerator M t)
+  have he : V ⊓ U ≤ M.nonvanishingLocus e := by
+    simp [e]
+  obtain ⟨a, ha⟩ := Scheme.Modules.surjective_smul_of_le_nonvanishingLocus (M := M) he
+    (M.presheaf.map (homOfLE inf_le_right).op s)
+  dsimp only at ha
+  rw [map_zero, ← ha]
+  -- The pullback of `a` kills the pullback of `e`, which vanishes nowhere on `g⁻¹ (V ⊓ U)`; so
+  -- it is zero, and `a = 0` because `g` is scheme-theoretically dominant.
+  suffices a = 0 by simp [this]
+  apply g.app_injective
+  rw [map_zero]
+  apply Scheme.Modules.injective_smul_of_le_nonvanishingLocus
+    (M := (Scheme.Modules.pullback g).obj M) (s := g.pullbackSections M _ e)
+    (by simpa using Scheme.Hom.preimage_mono g he)
+  simp only [zero_smul]
+  rw [← map_smulₛₗ (g.pullbackSections M _), ha, ← Scheme.Hom.pullbackSections_restrict, hs,
+    map_zero]
 
 end AlgebraicGeometry.Scheme.Hom
 

@@ -20,6 +20,8 @@ a complete space.
 
 ## Main results
 
+* `ContinuousLinearMap.isSymmetricProjection_of_apply`: an idempotent self-adjoint continuous
+  linear map is a symmetric projection.
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
 * `LinearMap.IsSymmetricProjection.norm_apply_le`: `‖p y‖ ≤ ‖y‖`.
 * `LinearMap.IsSymmetricProjection.norm_sub_apply_le`: `‖y - p y‖ ≤ ‖y‖`.
@@ -57,3 +59,14 @@ theorem norm_sub_apply_le {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) 
   exact le_add_of_nonneg_left (sq_nonneg _)
 
 end LinearMap.IsSymmetricProjection
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- A continuous linear map which is idempotent and self-adjoint is a symmetric projection. -/
+theorem isSymmetricProjection_of_apply {T : E →L[𝕜] E} (hTT : ∀ y, T (T y) = T y)
+    (hT : ∀ a b, ⟪T a, b⟫_𝕜 = ⟪a, T b⟫_𝕜) : (T : E →ₗ[𝕜] E).IsSymmetricProjection :=
+  ⟨LinearMap.ext hTT, hT⟩
+
+end ContinuousLinearMap

@@ -121,6 +121,8 @@ Neumann series.
   symbol of a classical pseudodifferential operator between the bundles.
 * `TauCeti.sectionClassicalPrincipalSymbolLinearMap_surjective`: on a σ-compact manifold the
   principal symbol map is surjective.
+* `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic`: on a
+  σ-compact manifold every bundle carries elliptic operators of every real order.
 
 ## References
 
@@ -842,5 +844,29 @@ theorem sectionClassicalPrincipalSymbolLinearMap_surjective [SigmaCompactSpace M
   rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply,
     sectionClassicalPrincipalSymbol_locallyFiniteSum hS hsupp' hP hQ, finsum_congr (hPs · y ξ),
     ← finsum_smul' hfin, h1, one_smul]
+
+omit [FiniteDimensional ℂ W] [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+open scoped ComplexOrder in
+/-- **Elliptic operators of every order.** On a σ-compact manifold, every bundle `E` carries, for
+every real `m`, an elliptic classical pseudodifferential operator `Λ : Γ(E) → Γ(E)` of order `m`.
+Composing with such an operator changes the order of an operator without changing its
+characteristic set. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic
+    [SigmaCompactSpace M] (m : ℝ) :
+    ∃ Λ ∈ sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := V) (F := E)
+      m, IsSectionClassicalElliptic m Λ := by
+  obtain ⟨A, -, hA⟩ :=
+    exists_mem_classicalPseudodifferentialOperators_classicalPrincipalSymbol_pos (n := n) (M := M)
+      m
+  obtain ⟨⟨Λ, hΛ⟩, hΛs⟩ := sectionClassicalPrincipalSymbolLinearMap_surjective
+    (n := n) (V := V) (E := E) (W := V) (F := E) (m := m)
+    ⟨_, smul_id_mem_sectionHomogeneousCotangentSymbols
+      (classicalPrincipalSymbol_mem_homogeneousCotangentSymbols (P := A))⟩
+  refine ⟨Λ, hΛ, isSectionClassicalElliptic_of_sectionClassicalPrincipalSymbol_eq_smul_id
+    (fun x ξ ↦ ?_) fun x ξ hξ ↦ (hA x ξ hξ).ne'⟩
+  have hσ := congrArg Subtype.val hΛs
+  rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply] at hσ
+  exact congrFun (congrFun hσ x) ξ
 
 end TauCeti

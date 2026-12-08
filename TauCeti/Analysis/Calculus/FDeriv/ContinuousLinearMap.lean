@@ -44,7 +44,8 @@ derivative of the corresponding affine expression vanish.
 * `HasFDerivWithinAt.clm_apply_of_eq_zero`: the derivative of `y ↦ c y (u y)` at a zero of
   `u`, assuming only continuity of `c`.
 * `TauCeti.fderiv_clm_apply_const_apply`: the derivative of `y ↦ c y v` in the direction `w` is
-  `Dc(w) v`; `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
+  `Dc(w) v`, so its norm is at most `‖Dc‖ ‖v‖` (`TauCeti.norm_fderiv_clm_apply_const_le`);
+  `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
   and `TauCeti.fderiv_fderiv_clm_apply_const_apply₂` is its second-derivative analogue.
 * `TauCeti.hasFDerivAt_pairing`: the derivative of the evaluation pairing `(x, φ) ↦ φ x` of a
   space with its continuous linear maps, in particular with its continuous dual.
@@ -133,6 +134,14 @@ theorem fderiv_clm_apply_const_apply {c : E → F →L[𝕜] F'} {x : E} (hc : D
     fderiv 𝕜 (fun y ↦ c y v) x w = fderiv 𝕜 c x w v := by
   rw [fderiv_clm_apply hc (differentiableAt_const v)]
   simp
+
+/-- The derivative of `y ↦ c y v` for a fixed vector `v` has norm at most `‖D c(x)‖ ‖v‖`. -/
+theorem norm_fderiv_clm_apply_const_le {c : E → F →L[𝕜] F'} {x : E}
+    (hc : DifferentiableAt 𝕜 c x) (v : F) :
+    ‖fderiv 𝕜 (fun y ↦ c y v) x‖ ≤ ‖fderiv 𝕜 c x‖ * ‖v‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+  rw [fderiv_clm_apply_const_apply hc v w, mul_right_comm]
+  exact ((fderiv 𝕜 c x w).le_opNorm v).trans (by gcongr; exact (fderiv 𝕜 c x).le_opNorm w)
 
 /-- Differentiating `y ↦ c y v w` for a field `c` of bilinear maps and fixed vectors `v` and `w`
 in the direction `u` gives the derivative of `c` in the direction `u`, applied to `v` and `w`. -/

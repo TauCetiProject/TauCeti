@@ -180,4 +180,22 @@ lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
 
+/-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
+theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
+    (g : X ⟶ A) :
+    (coyoneda.map φ.op).app A ((Functor.CorepresentableBy.coyoneda (Opposite.op X)).homEquiv g) =
+      (Functor.CorepresentableBy.coyoneda (Opposite.op B)).homEquiv (φ ≫ g) := by
+  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- Compatibility of `uliftCoyoneda.map φ.op` with the canonical corepresentations of
+`uliftCoyoneda`. -/
+theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)
+    (g : X ⟶ A) :
+    (uliftCoyoneda.{w}.map φ.op).app A
+        ((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+          (Functor.CorepresentableBy.coyoneda (Opposite.op X))).homEquiv g) =
+      (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+        (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
+  simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
 end CategoryTheory.Functor.CorepresentableBy

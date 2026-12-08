@@ -517,8 +517,8 @@ theorem IsSectionClassicalElliptic.index_evenToOddPart_gradedTensorSum_hermitian
       (TensorProduct.mapLCompletion_mul_self_eq_one
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self
         ContinuousLinearMap.withLpProdMap_id_neg_mul_self))
-    hD (hD.isClosed_range (hPe.hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP
-      hP' hP'e hPP' hm₀ hE₂ hQ hQe hQ' hQ'e hQQ' hm₂₀))]
+    hD (hPe.hasCompactResolvent_gradedTensorSum_hermitianDilation hv hw hE hP
+      hP' hP'e hPP' hm₀ hE₂ hQ hQe hQ' hQ'e hQQ' hm₂₀).isClosed_range]
   exact hPe.finrank_ker_gradedTensorSum_inf_eigenspace_sub hv hw hE hF hP hP' hP'e hPP' hm₀ hE₂
     hF₂ hQ hQe hQ' hQ'e hQQ' hm₂₀ s s₂
 

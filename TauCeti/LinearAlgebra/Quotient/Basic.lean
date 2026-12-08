@@ -14,21 +14,26 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 /-!
 # Basic facts about quotient modules
 
-A surjective linear map `f : M → M₂` sending `p` into `q` induces a surjective map
-`M ⧸ p → M₂ ⧸ q`, and the induced map is injective exactly when `f⁻¹(q) ≤ p`. The quotient by a
-submodule is torsion-free exactly when the submodule is saturated, that is, contains every element
-of which it contains a multiple by a regular scalar. A linear map that vanishes at every `v` with
-`Φ v ∈ N` vanishes on the inverse image `Φ⁻¹(N)`, and so descends through the quotient by that
-inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻¹(N)` as soon as `Φ` sends every
-multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and `W` has the
-dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the only vector
-of `W` sent into `S`.
+A surjective linear map `f : M → M₂` sending `p` into `q` induces a surjective map `M ⧸ p → M₂ ⧸ q`,
+and the induced map is injective exactly when `f⁻¹(q) ≤ p`. A linear map `f` inducing a map `c` on
+quotients sends `p` into `q`, its quotient map is `c`, and `p = f⁻¹(q)` when `c` is injective. The
+quotient by a submodule is torsion-free exactly when the submodule is saturated, that is, contains
+every element of which it contains a multiple by a regular scalar. A linear map that vanishes at
+every `v` with `Φ v ∈ N` vanishes on the inverse image `Φ⁻¹(N)`, and so descends through the
+quotient by that inverse image. A scalar `p` kills the quotient of `V` by `Φ⁻¹(N)` as soon as `Φ`
+sends every multiple `p • v` into `N`. When the image of `W` under `d` and `S` span the target and
+`W` has the dimension of the quotient by `S`, the onto map `W → N ⧸ S` is injective, so `0` is the
+only vector of `W` sent into `S`.
 
 ## Main results
 
 * `Submodule.mapQ_surjective`: induced maps on quotients preserve surjectivity.
 * `Submodule.mapQ_injective_iff`: the map `M ⧸ p → M₂ ⧸ q` induced by `f` is injective exactly
   when `f⁻¹(q) ≤ p`.
+* `Submodule.le_comap_of_mkQ_apply_eq`, `Submodule.mapQ_eq_of_mkQ_apply_eq`,
+  `Submodule.eq_comap_of_mkQ_apply_eq_of_injective`: a linear map `f` inducing
+  `c : M ⧸ p → M₂ ⧸ q` sends `p` into `q` with quotient map `c`, and `p = f⁻¹(q)` when `c` is
+  injective.
 * `Submodule.isTorsionFree_quotient_iff`: a submodule has torsion-free quotient if and only if
   it is saturated.
 * `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
@@ -64,6 +69,32 @@ under `f` lies in `p`. -/
 theorem mapQ_injective_iff (f : M →ₛₗ[τ₁₂] M₂) (h : p ≤ comap f q) :
     Function.Injective (p.mapQ q f h) ↔ comap f q ≤ p := by
   rw [← LinearMap.ker_eq_bot, ker_mapQ, ← le_bot_iff, map_le_iff_le_comap, comap_bot, ker_mkQ]
+
+variable {p q} in
+/-- A linear map `f` inducing a map `c : M ⧸ p → M₂ ⧸ q` on quotients, in the sense that
+`q.mkQ (f v) = c (p.mkQ v)` for all `v`, sends `p` into `q`. -/
+theorem le_comap_of_mkQ_apply_eq {f : M →ₛₗ[τ₁₂] M₂} {c : (M ⧸ p) →ₛₗ[τ₁₂] M₂ ⧸ q}
+    (h : ∀ v, q.mkQ (f v) = c (p.mkQ v)) : p ≤ comap f q := fun v hv ↦ by
+  rw [mem_comap, ← Quotient.mk_eq_zero, ← mkQ_apply, h, mkQ_apply, (Quotient.mk_eq_zero p).2 hv,
+    map_zero]
+
+variable {p q} in
+/-- A linear map `f` inducing a map `c : M ⧸ p → M₂ ⧸ q` on quotients, in the sense that
+`q.mkQ (f v) = c (p.mkQ v)` for all `v`, has `c` as its quotient map. -/
+theorem mapQ_eq_of_mkQ_apply_eq {f : M →ₛₗ[τ₁₂] M₂} {c : (M ⧸ p) →ₛₗ[τ₁₂] M₂ ⧸ q}
+    (h : ∀ v, q.mkQ (f v) = c (p.mkQ v)) (hle : p ≤ comap f q) : p.mapQ q f hle = c :=
+  linearMap_qext _ (LinearMap.ext h)
+
+variable {p q} in
+/-- If moreover the map `c` induced on quotients is injective, then `p` is exactly the inverse
+image of `q` under `f`. -/
+theorem eq_comap_of_mkQ_apply_eq_of_injective {f : M →ₛₗ[τ₁₂] M₂}
+    {c : (M ⧸ p) →ₛₗ[τ₁₂] M₂ ⧸ q} (h : ∀ v, q.mkQ (f v) = c (p.mkQ v))
+    (hc : Function.Injective c) : p = comap f q :=
+  (le_comap_of_mkQ_apply_eq h).antisymm fun v hv ↦ by
+    rw [← Quotient.mk_eq_zero, ← mkQ_apply]
+    refine hc ?_
+    rw [← h, map_zero, mkQ_apply, (Quotient.mk_eq_zero q).2 hv]
 
 /-- The quotient by a submodule is torsion-free if and only if the submodule contains every
 element of which it contains a multiple by a regular scalar. Over a domain the regular scalars

@@ -53,7 +53,10 @@ that is `dom d₀† ∩ dom d₁` with its graph norm embeds compactly into `F`
 resolvent `(1 + Δ)⁻¹` maps the unit ball into the graph-norm unit ball. Over `ℂ`, the Green
 operator `LinearPMap.greenOperator` of the Laplacian then inverts it on the orthogonal complement
 of the finite-dimensional harmonic space, and `Δ u = f` is solvable exactly when `f` is orthogonal
-to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`).
+to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`). Indeed, whenever the
+Laplacian has closed range, its range is the orthogonal complement of the harmonic space
+(`LinearPMap.range_hodgeLaplacian_of_isClosed_range`), since it is self-adjoint with kernel the
+harmonic space.
 
 ## Main results
 
@@ -68,6 +71,8 @@ to the harmonic space (`LinearPMap.CompactProperty.range_hodgeLaplacian`).
   `LinearPMap.neg_one_mem_resolventSet_hodgeLaplacian`: so `-1` lies in its resolvent set.
 * `LinearPMap.norm_le_one_of_norm_add_hodgeLaplacian_apply_le_one`: `‖u + Δ u‖ ≤ 1` bounds the
   graph norm of `u`, so `(1 + Δ)⁻¹` maps the unit ball into the graph-norm unit ball.
+* `LinearPMap.range_hodgeLaplacian_of_isClosed_range`: if the Laplacian has closed range, its
+  range is the orthogonal complement of the harmonic space.
 * `LinearPMap.CompactProperty.hasCompactResolvent_hodgeLaplacian`: the compactness property gives a
   compact resolvent.
 * `LinearPMap.CompactProperty.range_hodgeLaplacian`: then its range is the orthogonal complement of
@@ -328,6 +333,19 @@ theorem isSelfAdjoint_hodgeLaplacian [CompleteSpace G] (hd₀ : Dense (d₀.doma
   exact isSelfAdjoint_adjointComp _ (IsClosed.withLpProd (adjoint_isClosed hd₀) hc₁)
     (dense_withLpProd_adjoint_domain hd₀ hc₀ hc₁ hd₁ hcomplex)
 
+/-- **A Laplacian with closed range maps onto the complement of the harmonic space.** For `d₀`
+densely defined and closable, `d₁` closed and densely defined and `range d₀ ≤ ker d₁`, if the
+Laplacian `d₀†† d₀† + d₁† d₁` has closed range, then its range is the orthogonal complement of the
+harmonic space: `Δ u = f` has a solution exactly when `f` is orthogonal to every harmonic
+vector. -/
+theorem range_hodgeLaplacian_of_isClosed_range [CompleteSpace G] (hd₀ : Dense (d₀.domain : Set E))
+    (hc₀ : d₀.IsClosable) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
+    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker)
+    (hR : _root_.IsClosed (LinearMap.range (hodgeLaplacian d₀ d₁).toFun : Set F)) :
+    LinearMap.range (hodgeLaplacian d₀ d₁).toFun = (harmonicSpace d₀ d₁)ᗮ := by
+  rw [← ker_hodgeLaplacian hc₀ hd₁]
+  exact (isSelfAdjoint_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex).range_eq_orthogonal_ker hR
+
 /-- **`1 + Δ` is invertible**: the Laplacian is self-adjoint and nonnegative, so `-1` lies in its
 resolvent set. -/
 theorem neg_one_mem_resolventSet_hodgeLaplacian [CompleteSpace G]
@@ -405,10 +423,9 @@ theorem CompactProperty.range_hodgeLaplacian
     (h : CompactProperty d₀ d₁ (ContinuousLinearMap.id ℂ F)) (hd₀ : Dense (d₀.domain : Set E))
     (hc₀ : d₀.IsClosable) (hc₁ : d₁.IsClosed) (hd₁ : Dense (d₁.domain : Set F))
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
-    LinearMap.range (hodgeLaplacian d₀ d₁).toFun = (harmonicSpace d₀ d₁)ᗮ := by
-  rw [← ker_hodgeLaplacian hc₀ hd₁]
-  exact (isSelfAdjoint_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex).range_eq_orthogonal_ker
-    (h.hasCompactResolvent_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex)
+    LinearMap.range (hodgeLaplacian d₀ d₁).toFun = (harmonicSpace d₀ d₁)ᗮ :=
+  range_hodgeLaplacian_of_isClosed_range hd₀ hc₀ hc₁ hd₁ hcomplex
+    (h.hasCompactResolvent_hodgeLaplacian hd₀ hc₀ hc₁ hd₁ hcomplex).isClosed_range
 
 end Complex
 
