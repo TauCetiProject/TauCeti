@@ -49,6 +49,18 @@ namespace TauCeti.PointMeasure
 
 variable [TopologicalSpace S]
 
+/-- Equality of underlying-measure laws gives equality of point-measure laws. -/
+private theorem map_eq_of_map_toMeasure_eq {P : Measure Ω} {P' : Measure Ω'}
+    {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
+    (hN : AEMeasurable N P) (hN' : AEMeasurable N' P')
+    (h : P.map (fun ω ↦ (N ω : Measure S)) = P'.map (fun ω ↦ (N' ω : Measure S))) :
+    P.map N = P'.map N' := by
+  -- The measurable space of point measures is induced by `toMeasure`.
+  apply Measure.map_injective_of_comap (f := toMeasure) rfl
+  simpa only [AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN,
+    AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN',
+    Function.comp_def] using h
+
 /-- Equality of joint count laws gives equality of the corresponding joint mass laws. -/
 private theorem map_eval_eq_of_map_count_eq {P : Measure Ω} {P' : Measure Ω'}
     {N : Ω → PointMeasure S} {N' : Ω' → PointMeasure S}
@@ -84,11 +96,7 @@ theorem map_eq_of_forall_map_count_eq_of_exhaustion {K : ℕ → Set S}
     measurable_toMeasure.comp_aemeasurable hN'
   have hlaw := Measure.map_eq_of_forall_map_eval_eq_of_exhaustion hK hmono hKU hT hT'
     fun n A hA hsub hd ↦ map_eval_eq_of_map_count_eq hN hN' hA (h n A hA hsub hd)
-  -- The measurable space of point measures is induced by `toMeasure`.
-  apply Measure.map_injective_of_comap (f := toMeasure) rfl
-  simpa only [AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN,
-    AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN',
-    Function.comp_def] using hlaw
+  exact map_eq_of_map_toMeasure_eq hN hN' hlaw
 
 variable [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
 
@@ -108,10 +116,6 @@ theorem map_eq_of_forall_map_count_eq {P : Measure Ω} {P' : Measure Ω'} [IsFin
     measurable_toMeasure.comp_aemeasurable hN'
   have hlaw := Measure.map_eq_of_forall_map_eval_eq_of_isCompact_closure hT hT'
     fun n A hA hd ↦ map_eval_eq_of_map_count_eq hN hN' (fun i ↦ (hA i).1) (h n A hA hd)
-  -- The measurable space of point measures is induced by `toMeasure`.
-  apply Measure.map_injective_of_comap (f := toMeasure) rfl
-  simpa only [AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN,
-    AEMeasurable.map_map_of_aemeasurable measurable_toMeasure.aemeasurable hN',
-    Function.comp_def] using hlaw
+  exact map_eq_of_map_toMeasure_eq hN hN' hlaw
 
 end TauCeti.PointMeasure
