@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Ring.PosPart.Int
 
 /-!
 # Column divisibility under matrix mutation
@@ -37,18 +38,6 @@ public section
 namespace TauCeti
 
 open Matrix
-
-/-- If integer division is exact, taking the positive part commutes with reconstructing
-the dividend from a nonnegative divisor and its quotient. -/
-theorem posPart_eq_mul_ediv {x r : ℤ} (hr : 0 ≤ r) (hx : r ∣ x) :
-    x⁺ = r * (x / r)⁺ := by
-  simp only [posPart_def, mul_max_of_nonneg _ _ hr, mul_zero, Int.mul_ediv_cancel' hx]
-
-/-- If integer division is exact, taking the negative part commutes with reconstructing
-the dividend from a nonnegative divisor and its quotient. -/
-theorem negPart_eq_mul_ediv {x r : ℤ} (hr : 0 ≤ r) (hx : r ∣ x) :
-    x⁻ = r * (x / r)⁻ := by
-  simpa only [posPart_neg, Int.neg_ediv_of_dvd hx] using posPart_eq_mul_ediv hr hx.neg_right
 
 variable {I K : Type*} [DecidableEq I] [DecidableEq K]
   {row : K ↪ I} {B : Matrix I K ℤ} {d : ℤ} {j : K}

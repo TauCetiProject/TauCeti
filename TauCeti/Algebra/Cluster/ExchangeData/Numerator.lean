@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Order.Ring.PosPart.Int
 
 /-!
 # Formal exchange exponents and numerators

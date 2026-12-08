@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
+import TauCeti.Algebra.Order.Ring.PosPart.Int
 
 /-!
 # Mutation of cluster degrees
@@ -47,21 +48,14 @@ theorem matrixMutationLeft_mulVec_dividedColumn (A : ExchangeMatrix row) (r : K 
       else (fun i ↦ A.matrix i j / r j) +
         (r k * (A.matrix (row k) j / r j)⁺) • (fun i ↦ A.matrix i k / r k) := by
   ext i
-  let D : Matrix I K ℤ := Matrix.of fun i j ↦ (A.mutation k).matrix i j / r j
-  have hcol : D.col j = (fun i ↦ (A.mutation k).matrix i j / r j) := by
-    funext a
-    simp only [Matrix.col_apply, D, Matrix.of_apply]
-  have he := congrFun (Matrix.col_mul_eq_mulVec_col
-    (M := matrixMutationLeft row A.matrix k 1) (N := D) (i := j)) i
-  rw [Matrix.col_apply, hcol] at he
-  rw [← he, matrixMutationLeft_mul_apply]
-  have hD (a : I) :
-      D a j = if a = row k ∨ j = k then -(A.matrix a j / r j)
+  rw [matrixMutationLeft_mulVec_apply]
+  have hdiv (a : I) :
+      (A.mutation k).matrix a j / r j = if a = row k ∨ j = k then -(A.matrix a j / r j)
         else A.matrix a j / r j + r k * (A.matrix a k / r k)⁺ * (A.matrix (row k) j / r j)⁺ -
           r k * (A.matrix a k / r k)⁻ * (A.matrix (row k) j / r j)⁻ :=
-    by simpa only [D, Matrix.of_apply, mutation_matrix] using
+    by simpa only [mutation_matrix] using
       (matrixMutation_ediv_apply (row := row) r hr hdvd k a j)
-  rw [hD i]
+  rw [hdiv i]
   by_cases hi : i = row k
   · subst i
     by_cases hj : j = k
@@ -70,9 +64,9 @@ theorem matrixMutationLeft_mulVec_dividedColumn (A : ExchangeMatrix row) (r : K 
     · simp [hj]
   by_cases hj : j = k
   · subst j
-    rw [hD (row k)]
+    rw [hdiv (row k)]
     simp [hi]
-  rw [hD (row k)]
+  rw [hdiv (row k)]
   simp only [hi, hj, false_or, true_or, ite_false, ite_true, Pi.add_apply, Pi.smul_apply,
     smul_eq_mul, neg_one_mul, posPart_neg]
   have hn : (A.matrix i k)⁻ = r k * (A.matrix i k / r k)⁻ :=
@@ -196,10 +190,7 @@ theorem degreeMutation_mutation_degreeMutation (A : ExchangeMatrix row) (k : K)
     have hv : v (row k) = 0 := by simp [v]
     have hfix : matrixMutationLeft row A.matrix k 1 *ᵥ v = v := by
       funext i
-      have h := congrArg (fun M : Matrix I Unit ℤ ↦ M i ())
-        (Matrix.replicateCol_mulVec (ι := Unit) (matrixMutationLeft row A.matrix k 1) v)
-      rw [Matrix.replicateCol_apply, matrixMutationLeft_mul_apply] at h
-      by_cases hi : i = row k <;> simpa [hi, hv, Matrix.replicateCol_apply] using h
+      by_cases hi : i = row k <;> simp [matrixMutationLeft_mulVec_apply, hi, hv]
     rw [degreeMutation_single_self]
     simp only [mutation_matrix, matrixMutation_apply_col, negPart_neg]
     rw [A.degreeMutation_apply k g (Finsupp.equivFunOnFinite.symm v),
