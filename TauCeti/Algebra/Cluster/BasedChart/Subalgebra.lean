@@ -241,6 +241,20 @@ theorem mul_monomial_mul_mul_inv_mem_subalgebra_iff (M : BasedChart u Λ B) {N :
     simpa [mul_assoc] using
       M.mul_mul_inv_mem_subalgebra_of_forall_exists hy (M.monomial_mul_mul_inv_mem_subalgebra b hc)
 
+/-- The powers of the monomial at `e` have unique left coefficients in the subalgebra of
+`N` when each exponent has at most one decomposition as an exponent in `N` plus a multiple
+of `e`. The coefficient exponents may form an additive submonoid. -/
+theorem linearIndependent_zpow_monomial_of_injective (M : BasedChart u Λ B) {N : S}
+    {e : L} (hinj : Function.Injective fun p : N × ℤ ↦ (p.1 : L) + p.2 • e) :
+    LinearIndependent (M.subalgebra N) fun n : ℤ ↦ ((M.monomial e ^ n : Bˣ) : B) := by
+  refine LinearIndependent.of_smul_of_span_eq_top ?_ (M.span_range_monomial_subalgebra N)
+  choose r hr using M.exists_val_monomial_zpow e
+  convert (M.linearIndependent.comp _ hinj).units_smul
+    (fun p : N × ℤ ↦ r p.2 * u ^ (Λ p.1 (p.2 • e))) using 1
+  funext p
+  rw [Subalgebra.smul_def, hr, smul_eq_mul, mul_smul_comm, val_monomial_mul, smul_smul]
+  simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Units.val_mul]
+
 omit [AddSubmonoidClass S L] in
 /-- If no nonzero multiple of `e` lies in `N`, the integer powers of the monomial at `e` have
 unique left coefficients in the subalgebra of `N`. Here `N` is closed under subtraction, as a
@@ -249,7 +263,6 @@ theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u
     {e : L}
     (he : ∀ n : ℤ, n • e ∈ N → n = 0) :
     LinearIndependent (M.subalgebra N) fun n : ℤ ↦ ((M.monomial e ^ n : Bˣ) : B) := by
-  refine LinearIndependent.of_smul_of_span_eq_top ?_ (M.span_range_monomial_subalgebra N)
   have hinj : Function.Injective fun p : N × ℤ ↦ (p.1 : L) + p.2 • e := by
     rintro ⟨a, n⟩ ⟨b, m⟩ h
     have hnm : n = m := by
@@ -260,12 +273,7 @@ theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u
       exact sub_eq_zero.mp (he _ (h' ▸ sub_mem b.property a.property))
     subst hnm
     exact Prod.ext (Subtype.ext (add_right_cancel h)) rfl
-  choose r hr using M.exists_val_monomial_zpow e
-  convert (M.linearIndependent.comp _ hinj).units_smul
-    (fun p : N × ℤ ↦ r p.2 * u ^ (Λ p.1 (p.2 • e))) using 1
-  funext p
-  rw [Subalgebra.smul_def, hr, smul_eq_mul, mul_smul_comm, val_monomial_mul, smul_smul]
-  simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Units.val_mul]
+  exact M.linearIndependent_zpow_monomial_of_injective hinj
 
 end BasedChart
 
