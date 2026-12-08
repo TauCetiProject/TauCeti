@@ -146,11 +146,8 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
   obtain ⟨Φ, hΦ, hΦS, hΦκ⟩ :=
     hσ.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow hκσ hG hGc (hGW.trans hW't) hX 1
   set ψ : V → V := ω₀.hamiltonianFlow G hX 1
-  have hSW : κ.symm '' tsupport G ⊆ W := by
-    rintro _ ⟨z, hz, rfl⟩
-    obtain ⟨y, hy, rfl⟩ := hGW hz
-    convert hy using 1
-    exact κ.left_inv (hWκ hy)
+  have hSW : κ.symm '' tsupport G ⊆ W :=
+    (image_mono hGW).trans (κ.toPartialEquiv.symm_image_image_of_subset_source hWκ).subset
   refine ⟨Φ, hΦ, ψ, ⟨_, κ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport
     hGc (hGW.trans hW't), hSW, hΦS⟩, hΦκ, hψε, hψd, fun x hxK hfix ↦ ?_⟩
   -- On `W` the return map of `φ ∘ Φ` is `κ⁻¹ ∘ (F ∘ ψ) ∘ κ`, and `κ x` is a fixed point of `F ∘ ψ`.

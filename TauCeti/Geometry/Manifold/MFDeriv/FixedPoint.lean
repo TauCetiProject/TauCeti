@@ -323,18 +323,16 @@ theorem _root_.PartialDiffeomorph.isNondegenerateFixedPt_of_eventuallyEq_symm_co
   have hD : HasMFDerivAt I I (κ.symm ∘ G ∘ κ) x
       ((mfderiv J I κ.symm (κ x)).comp ((mfderiv J J G (κ x)).comp (mfderiv I J κ x))) :=
     hs.comp x (hG.mdifferentiableAt.hasMFDerivAt.comp x (κ.mdifferentiableAt hn hx).hasMFDerivAt)
-  have hg : HasMFDerivAt I I g x
-      ((mfderiv J I κ.symm (κ x)).comp ((mfderiv J J G (κ x)).comp (mfderiv I J κ x))) :=
-    hD.congr_of_eventuallyEq hgG
-  have hgx : g x = x := by
-    rw [hgG.eq_of_nhds, comp_apply, comp_apply, hGx]
+  have hfix : IsFixedPt (κ.symm ∘ G ∘ κ) x := by
+    rw [IsFixedPt, comp_apply, comp_apply, hGx]
     exact κ.left_inv hx
   -- The differential of `κ⁻¹` at `κ x` is injective, with left inverse the differential of `κ`.
   have hinj : Injective (mfderiv J I κ.symm (κ x)) := fun a b hab ↦ by
     rw [← κ.mfderiv_apply_mfderiv_symm_apply hn hκx a, hab,
       κ.mfderiv_apply_mfderiv_symm_apply hn hκx b]
-  refine ⟨hgx, hg.mdifferentiableAt, fun v hv ↦ ?_⟩
-  rw [hg.mfderiv] at hv
+  refine IsNondegenerateFixedPt.congr_of_eventuallyEq ⟨hfix, hD.mdifferentiableAt, fun v hv ↦ ?_⟩
+    hgG
+  rw [hD.mfderiv] at hv
   -- `dκ v` is fixed by `dG`, so it vanishes, and so does `v = dκ⁻¹ (dκ v)`. The composite in `hv`
   -- is applied to `v` without unfolding: `ContinuousLinearMap.comp_apply` does not match through
   -- the tangent-space synonyms, but the two forms agree by definition.
