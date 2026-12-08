@@ -85,7 +85,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieAlgebra.IsKilling _root_.LieModule Module
+open _root_.LieAlgebra _root_.LieAlgebra.IsKilling _root_.LieModule Module
 
 variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
   (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
