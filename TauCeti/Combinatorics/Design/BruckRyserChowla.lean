@@ -130,7 +130,9 @@ private theorem add_eq_add_of_mod_four_eq_three {M : Type*} [AddCommMonoid M]
     rw [← succ_nsmul, ← succ_nsmul, show v + 1 = 4 * ((v + 1) / 4) by omega, mul_nsmul,
       mul_nsmul, h4]
   apply add_left_cancel (a := v • a)
-  rw [← add_assoc, ← add_assoc, add_right_comm, h, add_right_comm, hb, add_assoc]
+  calc v • a + (b + c) = (v • a + c) + b := by abel
+    _ = (v • b + b) + d := by rw [h]; abel
+    _ = v • a + (a + d) := by rw [hb]; abel
 
 /-- The last step of the odd case: if `X² - m Y² = ε v`, then `x² = m y² + ε ℓ z²` has a rational
 solution with `z = 1`. Here `m = k - ℓ` and `k² - m = ℓ v`, so this is the product of two values
@@ -170,6 +172,13 @@ private theorem exists_brc_solution_of_add_eq_sub {k ℓ v a b : ℚ} (hv : v �
     field_simp
     linear_combination hab
 
+/-- The weights of `⟨a, …, a, b⟩`, with `v` copies of `a`, as an `if` on the index. -/
+private theorem coe_snoc_const (a b : ℚˣ) :
+    (fun i : Fin (v + 1) ↦ (Fin.snoc (α := fun _ ↦ ℚˣ) (fun _ : Fin v ↦ a) b i : ℚ)) =
+      fun i : Fin (v + 1) ↦ if (i : ℕ) < v then (a : ℚ) else b := by
+  funext i
+  induction i using Fin.lastCases <;> simp
+
 /-- The rational congruence of a symmetric design as an equation of isometry classes:
 `v • ⟨1⟩ + ⟨m v⟩ = v • ⟨m⟩ + ⟨v⟩`, for units `m = k - ℓ` and `v`. -/
 private theorem IsSymmetricDesign.nsmul_add_eq (h : IsSymmetricDesign inc v k ℓ) {m w : ℚˣ}
@@ -180,9 +189,8 @@ private theorem IsSymmetricDesign.nsmul_add_eq (h : IsSymmetricDesign inc v k �
         Quotient.mk (regularFormSetoid ℚ) ⟨1, fun _ ↦ w⟩ := by
   rw [← RegularFormClass.mk_snoc_const, ← RegularFormClass.mk_snoc_const,
     RegularFormClass.mk_eq_mk_iff, presentedForm_eq_weightedSumSquares_coe,
-    presentedForm_eq_weightedSumSquares_coe]
-  convert h.equivalent_weightedSumSquares using 3 <;> rename_i i <;>
-    induction i using Fin.lastCases <;> simp [hm, hw]
+    presentedForm_eq_weightedSumSquares_coe, coe_snoc_const, coe_snoc_const]
+  simpa only [Units.val_one, Units.val_mul, hm, hw] using h.equivalent_weightedSumSquares
 
 /-- **The Bruck–Ryser–Chowla theorem, odd case.** If a symmetric `2`-`(v, k, ℓ)` design exists
 and `v` is odd, then `x² = (k - ℓ) y² + (-1) ^ ((v - 1) / 2) ℓ z²` has an integer solution with
