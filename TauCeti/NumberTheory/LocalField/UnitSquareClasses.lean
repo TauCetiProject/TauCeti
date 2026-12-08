@@ -154,6 +154,14 @@ theorem card_unitSquareClasses (h2 : (2 : K) ≠ 0) :
   rw [unitSquareClasses_index, card_squareClass h2] at h
   omega
 
+/-- When two is nonzero, some unit of the ring of integers is not a square. -/
+theorem unitSquareClasses_ne_bot (h2 : (2 : K) ≠ 0) : unitSquareClasses K ≠ ⊥ := by
+  have hcard := card_unitSquareClasses K h2
+  have hpos : 0 < Nat.card 𝓀[K] ^ natCastValuation K 2 h2 := pow_pos Nat.card_pos _
+  have : Finite (unitSquareClasses K) := Nat.finite_of_card_ne_zero (by omega)
+  rw [← Subgroup.one_lt_card_iff_ne_bot]
+  omega
+
 /-- Away from residue characteristic two, there are two unit square classes. -/
 theorem card_unitSquareClasses_of_isUnit_two (h2 : IsUnit (2 : 𝒪[K])) :
     Nat.card (unitSquareClasses K) = 2 := by
