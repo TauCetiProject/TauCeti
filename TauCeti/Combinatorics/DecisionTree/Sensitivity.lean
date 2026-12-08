@@ -9,6 +9,8 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Order.Lattice.Nat
+public import TauCeti.Combinatorics.DecisionTree.Basic
+public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Finset.Pairwise
 
@@ -22,9 +24,11 @@ of a certificate. The sensitivity `s(f)` is the largest, over all inputs `x`, of
 variables whose flip changes the value of `f` at `x`; the block sensitivity `bs(f)` is the same
 with pairwise disjoint blocks of variables in place of single variables.
 
-This file defines these measures and proves the chain `s(f) ≤ bs(f) ≤ C(f)`. The sensitive single
-variables at `x` form disjoint sensitive blocks, and a certificate at `x` meets every sensitive
-block at `x`, in distinct variables for disjoint blocks.
+This file defines these measures and proves the chain `s(f) ≤ bs(f) ≤ C(f) ≤ D(f)`, where `D(f)`
+is the decision-tree complexity. The sensitive single variables at `x` form disjoint sensitive
+blocks, and a certificate at `x` meets every sensitive block at `x`, in distinct variables for
+disjoint blocks. For a decision tree computing `f`, the variables queried on the path of `x` form
+a certificate at `x` with at most as many elements as the depth of the tree.
 
 ## Main definitions
 
@@ -47,12 +51,15 @@ block at `x`, in distinct variables for disjoint blocks.
 * `TauCeti.certComplexity_eq_zero_iff`: `C(f) = 0` exactly when `f` is constant.
 * `TauCeti.sensitivity_le_blockSensitivity`: `s(f) ≤ bs(f)`.
 * `TauCeti.blockSensitivity_le_certComplexity`: `bs(f) ≤ C(f)`.
+* `TauCeti.DecisionTree.isCertificate_queriedVars`: the variables that a decision tree queries on
+  the path of `x` form a certificate at `x` for the function it computes.
+* `TauCeti.certComplexity_le_decisionTreeDepth`: `C(f) ≤ D(f)`.
 
 ## References
 
 * Harry Buhrman and Ronald de Wolf, *Complexity measures and decision tree complexity: a
   survey*, Theoretical Computer Science 288 (2002), 21–43, Definitions 1 and 2 and
-  Proposition 1.
+  Proposition 1; their Theorem 9 states the weaker bound `bs(f) ≤ D(f)`.
 -/
 
 public section
@@ -98,6 +105,12 @@ theorem flipBlock_apply_of_notMem {x : Fin n → Bool} {B : Finset (Fin n)} {i :
 theorem flipBlock_empty (x : Fin n → Bool) : flipBlock x ∅ = x :=
   piecewise_empty _ _
 
+/-- Flipping the singleton block `{i}` is the bit flip `bitFlip i`. -/
+@[simp]
+theorem flipBlock_singleton (x : Fin n → Bool) (i : Fin n) : flipBlock x {i} = bitFlip i x := by
+  ext j
+  by_cases h : j = i <;> simp [h]
+
 /-- Flipping the block `B` and then the block `C` flips the symmetric difference `B ∆ C`. -/
 @[simp]
 theorem flipBlock_flipBlock_symmDiff (x : Fin n → Bool) (B C : Finset (Fin n)) :
@@ -109,6 +122,11 @@ theorem flipBlock_flipBlock_symmDiff (x : Fin n → Bool) (B C : Finset (Fin n))
 theorem flipBlock_flipBlock (x : Fin n → Bool) (B : Finset (Fin n)) :
     flipBlock (flipBlock x B) B = x := by
   simp
+
+/-- Every input `y` is obtained from `x` by flipping the block of variables where they differ. -/
+theorem flipBlock_filter_ne (x y : Fin n → Bool) : flipBlock x {i | x i ≠ y i} = y := by
+  ext i
+  cases hx : x i <;> cases hy : y i <;> simp [hx, hy]
 
 /-! ### Certificates and certificate complexity -/
 
@@ -336,6 +354,27 @@ theorem card_le_blockSensitivityAt {𝓑 : Finset (Finset (Fin n))}
   simp only [mem_filter, mem_univ, true_and]
   exact ⟨h𝓑, hf⟩
 
+/-- A block whose flip changes the value of `f` at `x` is nonempty. -/
+theorem nonempty_of_flipBlock_ne {B : Finset (Fin n)} (hB : f (flipBlock x B) ≠ f x) :
+    B.Nonempty :=
+  ne_empty_iff_nonempty.1 fun h => hB (by rw [h, flipBlock_empty])
+
+/-- A family of pairwise disjoint blocks whose flips change the value of `f` at `x` has fewer
+than `blockSensitivityAt f x` members when one more such block is disjoint from all of them. -/
+theorem card_lt_blockSensitivityAt {𝓑 : Finset (Finset (Fin n))}
+    (h𝓑 : (𝓑 : Set (Finset (Fin n))).PairwiseDisjoint id)
+    (hf : ∀ B ∈ 𝓑, f (flipBlock x B) ≠ f x) {D : Finset (Fin n)} (hD : f (flipBlock x D) ≠ f x)
+    (hD𝓑 : ∀ B ∈ 𝓑, Disjoint D B) : #𝓑 < blockSensitivityAt f x := by
+  classical
+  have hD𝓑' : D ∉ 𝓑 := fun h => (nonempty_of_flipBlock_ne hD).ne_empty
+    (disjoint_self.1 (hD𝓑 D h))
+  rw [Nat.lt_iff_add_one_le, ← card_insert_of_notMem hD𝓑']
+  refine card_le_blockSensitivityAt ?_ ?_
+  · rw [coe_insert]
+    exact h𝓑.insert fun B hB _ => hD𝓑 B hB
+  · simp only [mem_insert, forall_eq_or_imp]
+    exact ⟨hD, hf⟩
+
 /-- The block sensitivity at `x` is at most `k` exactly when every family of pairwise disjoint
 blocks whose flips change the value of `f` at `x` has at most `k` members. -/
 theorem blockSensitivityAt_le_iff {k : ℕ} :
@@ -390,7 +429,7 @@ theorem blockSensitivityAt_const (b : Bool) :
     rw [Nat.le_zero, card_eq_zero, eq_empty_iff_forall_notMem]
     exact fun B hB => hf B hB rfl
 
-/-! ### The chain `s(f) ≤ bs(f) ≤ C(f)` -/
+/-! ### The chain `s(f) ≤ bs(f) ≤ C(f) ≤ D(f)` -/
 
 variable (f x) in
 /-- The sensitivity at `x` is at most the block sensitivity at `x`. -/
@@ -433,6 +472,24 @@ variable (f) in
 /-- The sensitivity of a Boolean function on `n` variables is at most `n`. -/
 theorem sensitivity_le : sensitivity f ≤ n :=
   (sensitivity_le_blockSensitivity f).trans (blockSensitivity_le f)
+
+/-- The variables that a decision tree queries on the path of `x` form a certificate at `x` for
+the function that the tree computes. -/
+theorem DecisionTree.isCertificate_queriedVars (T : DecisionTree n) (x : Fin n → Bool) :
+    IsCertificate T.eval x (T.queriedVars x) :=
+  isCertificate_iff.2 fun _ => T.eval_eq_of_forall_mem_queriedVars
+
+variable (f x) in
+/-- The certificate complexity at an input is at most the decision-tree complexity. -/
+theorem certComplexityAt_le_decisionTreeDepth : certComplexityAt f x ≤ decisionTreeDepth f := by
+  obtain ⟨T, rfl, hT⟩ := DecisionTree.exists_eval_eq_and_depth_eq_decisionTreeDepth f
+  exact (T.isCertificate_queriedVars x).certComplexityAt_le.trans
+    ((T.card_queriedVars_le_depth x).trans_eq hT)
+
+variable (f) in
+/-- Certificate complexity is at most decision-tree complexity: `C(f) ≤ D(f)`. -/
+theorem certComplexity_le_decisionTreeDepth : certComplexity f ≤ decisionTreeDepth f :=
+  certComplexity_le_iff.2 (certComplexityAt_le_decisionTreeDepth f)
 
 /-- A constant Boolean function has block sensitivity `0`. -/
 @[simp]

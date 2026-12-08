@@ -21,7 +21,9 @@ on the fibres), together with `MeasureTheory.Lp.piLpSingleLI`,
 `MeasureTheory.Lp.eq_sum_piLpSingleLI`, `MeasureTheory.Lp.piLpEquiv_apply_eq_compLpL`,
 `MeasureTheory.Lp.piLpSingleLI_apply_eq_compLpL`, and `MeasureTheory.Lp.piLpEquiv_lpSMul`.
 It also bounds the norm of an `L∞` class of `PiLp 2`-valued functions by `√(card ι)` times a bound
-on its coordinates (`MeasureTheory.Lp.norm_le_sqrt_card_mul_of_ae_norm_apply_le`).
+on its coordinates (`MeasureTheory.Lp.norm_le_sqrt_card_mul_of_ae_norm_apply_le`), and shows that a
+`PiLp`-valued function whose coordinates are essentially bounded is in `L∞`
+(`MeasureTheory.memLp_top_of_exists_ae_norm_apply_le`).
 -/
 
 public noncomputable section
@@ -190,3 +192,16 @@ theorem norm_le_sqrt_card_mul_of_ae_norm_apply_le {E : ι → Type*}
   exact h.trans (by gcongr; exact (pi_norm_le_iff_of_nonneg hM).2 hx)
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory
+
+/-- A `PiLp`-valued function on a finite index type whose coordinates are essentially bounded is
+in `L∞`. -/
+theorem memLp_top_of_exists_ae_norm_apply_le {α ι : Type*} [MeasurableSpace α] [Fintype ι]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)] {μ : Measure α}
+    {f : α → PiLp p E} (hf : AEStronglyMeasurable f μ)
+    (hbound : ∀ i, ∃ C, ∀ᵐ x ∂μ, ‖f x i‖ ≤ C) : MemLp f ∞ μ :=
+  memLp_piLp_iff.2 fun i ↦ (hbound i).elim fun C hC ↦
+    memLp_top_of_bound ((PiLp.continuous_apply p E i).comp_aestronglyMeasurable hf) C hC
+
+end MeasureTheory

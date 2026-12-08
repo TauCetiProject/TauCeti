@@ -95,7 +95,7 @@ theorem Ideal.ResidueField.exists_algHom_tensorProduct_eq_lmul' (A : Type*) {W :
   let φW : W →ₐ[A] P.ResidueField := IsScalarTower.toAlgHom A W P.ResidueField
   let φS : W ⧸ I →ₐ[A] P.ResidueField := Ideal.Quotient.liftₐ I φW fun _ hw ↦
     Ideal.algebraMap_residueField_eq_zero.mpr (hIP hw)
-  refine ⟨{ productMap φS φW with
+  refine ⟨{ (productMap φS φW).toRingHom with
     commutes' w := (productMap_apply_tmul φS φW 1 w).trans (by rw [map_one, one_mul]; rfl) },
     fun z ↦ ?_⟩
   induction z using TensorProduct.inductionOn with

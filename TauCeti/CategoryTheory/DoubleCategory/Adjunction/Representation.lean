@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
 
 /-!
@@ -50,7 +50,9 @@ variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B]
 namespace leftAdjointDoubleCategory
 
 /-- Represent horizontal paths by their composites and vertical paths by their full
-specified composite adjunctions, including units and counits. -/
+specified composite adjunctions, including units and counits. The body is exposed so the
+horizontal and vertical generator bicategories compute in dependent cell types. -/
+@[expose]
 def representation : (leftAdjointDoubleCategory B).Representation where
   horizontal := horizontalRepresentation B
   vertical := verticalRepresentation B
@@ -91,7 +93,9 @@ def verticalRepresentation : (rightAdjointDoubleCategory B).transpose.Horizontal
   mulIso {a _ c} f g := ((matesDoubleIso B).hom.verticalGlobularFunctor a c).mapIso
     ((leftAdjointDoubleCategory.verticalRepresentation B).mulIso f g)
 
-/-- Right-adjoint path squares carry both horizontal and vertical representations. -/
+/-- Right-adjoint path squares carry both horizontal and vertical representations. The body
+is exposed so the generator bicategories compute in dependent cell types. -/
+@[expose]
 def representation : (rightAdjointDoubleCategory B).Representation where
   horizontal := horizontalRepresentation B
   vertical := verticalRepresentation B
@@ -236,6 +240,14 @@ theorem representedMatesDoubleIso_toStrictDoubleIso :
     (representedMatesDoubleIso B).toStrictDoubleIso = matesDoubleIso B := by
   apply StrictDoubleIso.ext
   rfl
+
+/-- The represented mates cell map is the original mates map on every path boundary. -/
+-- Not `@[simp]`: it would rewrite the left-hand side of `toNatTrans_mates_map` in `Cat`.
+theorem representedMatesDoubleIso_hom_map {a b c d : B} {p : Quiver.Path a b}
+    {q : Quiver.Path c d} {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).hom.map α = (matesDoubleIso B).hom.map α := rfl
 
 /-- The forward functor is the existing generator-preserving mates functor. -/
 @[simp]

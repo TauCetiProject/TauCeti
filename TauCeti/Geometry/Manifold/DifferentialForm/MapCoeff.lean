@@ -36,6 +36,9 @@ the wedge of complex-valued forms given by complex multiplication.
 
 * `TauCeti.RoughForm.mapCoeff`, `TauCeti.SmoothForm.mapCoeff`: coefficient maps of forms.
 * `TauCeti.IsSmoothForm.mapCoeff`: coefficient maps preserve regularity.
+* `TauCeti.SmoothForm.mapCoeff_add_left`, `TauCeti.SmoothForm.mapCoeff_smul_left`,
+  `TauCeti.SmoothForm.mapCoeff_sum_left`: the coefficient map is linear in the map of
+  coefficient spaces.
 * `TauCeti.SmoothForm.exists_mapCoeff_flip_ne_zero`: a nonzero form has a nonzero real component
   under a nondegenerate real-valued pairing.
 * `TauCeti.mextDerivWithin_mapCoeff`, `TauCeti.mextDeriv_mapCoeff`: naturality of the exterior
@@ -217,6 +220,35 @@ theorem mapCoeff_id : mapCoeff (I := I) (M := M) (k := k) (ContinuousLinearMap.i
 
 theorem mapCoeff_comp (L' : G →L[ℝ] G') (L : F →L[ℝ] G) :
     mapCoeff (I := I) (M := M) (k := k) (L'.comp L) = (mapCoeff L').comp (mapCoeff L) :=
+  (rfl)
+
+/-- The coefficient map of smooth forms is additive in the map of coefficient spaces. -/
+@[simp]
+theorem mapCoeff_add_left (L₁ L₂ : F →L[ℝ] G) :
+    mapCoeff (I := I) (M := M) (k := k) (L₁ + L₂) = mapCoeff L₁ + mapCoeff L₂ :=
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
+
+/-- The coefficient map of smooth forms is homogeneous in the map of coefficient spaces. -/
+@[simp]
+theorem mapCoeff_smul_left (c : ℝ) (L : F →L[ℝ] G) :
+    mapCoeff (I := I) (M := M) (k := k) (c • L) = c • mapCoeff L :=
+  LinearMap.ext fun φ ↦ Subtype.ext (by ext x v; simp)
+
+/-- The coefficient map of smooth forms sends a finite sum of maps of coefficient spaces to the
+sum of their coefficient maps. -/
+@[simp]
+theorem mapCoeff_sum_left {ι : Type*} (s : Finset ι) (L : ι → F →L[ℝ] G) :
+    mapCoeff (I := I) (M := M) (k := k) (∑ i ∈ s, L i) = ∑ i ∈ s, mapCoeff (L i) :=
+  map_sum (AddMonoidHom.mk' (M := F →L[ℝ] G)
+    (G := SmoothForm I M F k →ₗ[ℝ] SmoothForm I M G k) mapCoeff mapCoeff_add_left) L s
+
+/-- Applying two coefficient maps in turn is applying their composite. Unlike
+`TauCeti.RoughForm.mapCoeff_mapCoeff` this is not a simp lemma: simp keeps the real and imaginary
+parts `mapCoeff Complex.reCLM ω` and `mapCoeff Complex.imCLM ω` of a complex-valued smooth form
+intact under the inclusion `mapCoeff Complex.ofRealCLM`
+(`TauCeti.SmoothForm.ofReal_realPart_add_I_smul_ofReal_imaginaryPart`). -/
+theorem mapCoeff_mapCoeff (L' : G →L[ℝ] G') (L : F →L[ℝ] G) (φ : SmoothForm I M F k) :
+    mapCoeff L' (mapCoeff L φ) = mapCoeff (L'.comp L) φ :=
   (rfl)
 
 /-- Coefficient maps of smooth forms commute with transport of the degree. -/

@@ -10,6 +10,9 @@ public import Mathlib.Topology.Order.ProjIcc
 /-!
 # Continuous extension from a closed interval
 
+A closed interval `[a, b]` with `a ≤ b` is a retract of the whole space: clamp each point to it
+with `Set.projIcc`.
+
 A function continuous on a closed interval `[a, b]` of a linear order with the order
 topology agrees on `[a, b]` with a continuous function on the whole space: extend it by its
 endpoint values with `Set.IccExtend`. This extension also preserves right continuity within
@@ -19,6 +22,8 @@ coordinate to `[a, b]` with `Set.projIcc`.
 
 ## Main results
 
+* `TauCeti.exists_continuous_retraction_Icc`, `TauCeti.exists_continuous_retraction_uIcc`: there is
+  a continuous retraction of the whole space onto `[a, b]`, if `a ≤ b`, and onto `[[a, b]]`.
 * `ContinuousOn.exists_continuous_eqOn_Icc`: a function continuous on `[a, b]`
   agrees on `[a, b]` with a continuous function.
 * `ContinuousOn.exists_continuous_eqOn_univ_prod_Icc`: a function continuous on
@@ -35,6 +40,26 @@ public section
 
 open Set Filter
 open scoped Topology
+
+namespace TauCeti
+
+variable {X : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
+
+/-- If `a ≤ b`, there is a continuous retraction of the whole space onto the closed interval
+`[a, b]`. -/
+theorem exists_continuous_retraction_Icc {a b : X} (hab : a ≤ b) :
+    ∃ r : X → X, Continuous r ∧ (∀ x, r x ∈ Icc a b) ∧ ∀ ⦃x⦄, x ∈ Icc a b → r x = x :=
+  ⟨fun x ↦ projIcc a b hab x, by simp only [coe_projIcc]; fun_prop,
+    fun x ↦ (projIcc a b hab x).property, fun _ hx ↦ by simp only [projIcc_of_mem hab hx]⟩
+
+/-- There is a continuous retraction of the whole space onto the closed interval between `a` and
+`b`, in either order. -/
+theorem exists_continuous_retraction_uIcc (a b : X) :
+    ∃ r : X → X, Continuous r ∧ (∀ x, r x ∈ uIcc a b) ∧ ∀ ⦃x⦄, x ∈ uIcc a b → r x = x := by
+  rw [← Icc_min_max]
+  exact exists_continuous_retraction_Icc min_le_max
+
+end TauCeti
 
 variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [TopologicalSpace β] {a b : α} {f : α → β}

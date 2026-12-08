@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.Conductor
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.NumberTheory.MulChar.Basic
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Data.ZMod.Count
@@ -171,24 +172,20 @@ theorem map_gaussSumOfPrimitiveRoot (χ : DirichletCharacter ℤ N) {ζ : L}
     σ (gaussSumOfPrimitiveRoot χ hζ) =
       (χ.ringHomComp (Int.castRingHom L))⁻¹ (hζ.autToPow ℚ σ) *
         gaussSumOfPrimitiveRoot χ hζ := by
-  simp only [gaussSumOfPrimitiveRoot]
-  rw [gaussSum, map_sum]
-  have hmap (a : ZMod N) :
-      σ ((χ.ringHomComp (Int.castRingHom L)) a * AddChar.zmodChar N hζ.pow_eq_one a) =
-        (χ.ringHomComp (Int.castRingHom L)) a *
-          (AddChar.zmodChar N hζ.pow_eq_one).mulShift (hζ.autToPow ℚ σ) a := by
-    rw [map_mul]
-    simp only [MulChar.ringHomComp_apply]
-    have hcast : σ ((Int.castRingHom L) (χ a)) = (Int.castRingHom L) (χ a) := by
-      simp
-    rw [hcast, mulShift_apply, AddChar.zmodChar_apply, AddChar.zmodChar_apply,
-      map_pow, ← hζ.autToPow_spec ℚ σ, ← pow_mul]
-    congr 1
-    apply pow_eq_pow_of_modEq _ hζ.pow_eq_one
-    rw [← ZMod.natCast_eq_natCast_iff]
+  -- `σ` fixes the integer values of `χ` and sends `ζ` to `ζ ^ c` for the cyclotomic character `c`.
+  have hχ : (χ.ringHomComp (Int.castRingHom L)).ringHomComp (σ : L →+* L) =
+      χ.ringHomComp (Int.castRingHom L) := by
+    ext u
     simp
-  simp_rw [hmap]
-  exact gaussSum_mulShift_eq _ _ _
+  have hψ : AddChar.zmodChar N hζ.pow_eq_one ^ N = 1 := by
+    ext x
+    simp
+  have h := TauCeti.map_gaussSum_of_compAddChar_eq_pow hχ
+    (MonoidHom.compAddChar_eq_pow hψ hζ (σ := ((σ : L →+* L) : L →* L))
+      (hζ.autToPow_spec ℚ σ).symm)
+    (by rw [ZMod.natCast_zmod_val]; exact Units.isUnit _)
+  rw [gaussSumOfPrimitiveRoot_def]
+  simpa [ZMod.natCast_zmod_val] using h
 
 /-- The Gauss sum attached to a primitive integer-valued Dirichlet character does not vanish in a
 characteristic-zero field. -/

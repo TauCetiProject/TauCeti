@@ -161,6 +161,16 @@ theorem prodTmul_smul_right (c : 𝕜) (F : Lp V 2 μ) (G : Lp W 2 ν) :
       (Lp.coeFn_smul c G)] with p h h₁ hsmul hG
   simp only [h, hsmul, Pi.smul_apply, h₁, hG, TensorProduct.tmul_smul]
 
+/-- The pointwise tensor vanishes when its first argument does. -/
+@[simp]
+theorem prodTmul_zero_left (G : Lp W 2 ν) : prodTmul 𝕜 (0 : Lp V 2 μ) G = 0 := by
+  rw [← zero_smul 𝕜 (0 : Lp V 2 μ), prodTmul_smul_left, zero_smul]
+
+/-- The pointwise tensor vanishes when its second argument does. -/
+@[simp]
+theorem prodTmul_zero_right (F : Lp V 2 μ) : prodTmul 𝕜 F (0 : Lp W 2 ν) = 0 := by
+  rw [← zero_smul 𝕜 (0 : Lp W 2 ν), prodTmul_smul_right, zero_smul]
+
 /-- **The pointwise tensor as a bounded bilinear map.** `prodTmulL F G = prodTmul 𝕜 F G`, packaged
 so that either factor can be fixed. Its operator norm is at most `1`; neither measure needs to be
 s-finite. -/

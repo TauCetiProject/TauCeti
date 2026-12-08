@@ -60,6 +60,8 @@ seminorms `LinearMap.endSobolevSeminorm` along the operators `dπ(X_i)` (in
   `P_k(dπ(Y) v) ≤ (∑ i, |b.repr Y i|) P_{k+1}(v)`.
 * `ContRepresentation.wordSeminorm_trivial`, `ContRepresentation.sobolevSeminorm_trivial`: for
   the trivial representation, every nonempty word acts by zero, so `P_k = Q_k = ‖·‖`.
+* `ContIntertwiningMap.mapLieSmoothVectors_wordAction`: a continuous intertwiner commutes with
+  the operator of every word.
 
 ## References
 
@@ -133,6 +135,19 @@ theorem wordAction_trivial_of_ne_nil (X : ι → LeftInvariantDerivation I G) {w
     (hw : w ≠ []) : wordAction I (trivial R G V) X w = 0 := by
   obtain ⟨i, w, rfl⟩ := List.exists_cons_of_ne_nil hw
   simp
+
+/-- A continuous intertwiner commutes with the operator of every word on smooth vectors. -/
+theorem _root_.ContIntertwiningMap.mapLieSmoothVectors_wordAction {W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] [Module R W] [SMulCommClass ℝ R W]
+    [ContinuousConstSMul R W] {ρ : ContRepresentation R G W} (f : ContIntertwiningMap π ρ)
+    (X : ι → LeftInvariantDerivation I G) (w : List ι) (v : lieSmoothVectors I π) :
+    f.mapLieSmoothVectors (wordAction I π X w v) =
+      wordAction I ρ X w (f.mapLieSmoothVectors v) := by
+  induction w with
+  | nil => simp only [wordAction_nil, one_apply_eq_self]
+  | cons j w ih =>
+    rw [wordAction_cons, wordAction_cons, mul_apply_eq_comp, mul_apply_eq_comp, ← ih,
+      ContIntertwiningMap.mapLieSmoothVectors_lieSmoothVectorsDerivative]
 
 end WordAction
 
@@ -208,6 +223,18 @@ theorem wordSeminorm_le_succ (X : ι → LeftInvariantDerivation I G) (k : ℕ)
 theorem wordSeminorm_mono (X : ι → LeftInvariantDerivation I G) {k l : ℕ} (hkl : k ≤ l)
     (v : lieSmoothVectors I π) : wordSeminorm I π X k v ≤ wordSeminorm I π X l v :=
   Seminorm.endWordSeminorm_mono _ _ hkl v
+
+/-- A family obtained by selecting elements of another family has its word seminorm bounded
+by the larger family's word seminorm times the number of words in the selected family. -/
+theorem wordSeminorm_subfamily_le {κ : Type*} [Fintype κ]
+    (X : ι → LeftInvariantDerivation I G) (Y : κ → LeftInvariantDerivation I G)
+    (a : κ → ι) (ha : ∀ j, Y j = X (a j)) (m : ℕ) (v : lieSmoothVectors I π) :
+    wordSeminorm I π Y m v ≤
+      (Fintype.card (BoundedWord κ m) : ℝ) * wordSeminorm I π X m v := by
+  obtain rfl : Y = fun j ↦ X (a j) := funext ha
+  rw [wordSeminorm_eq_endWordSeminorm, wordSeminorm_eq_endWordSeminorm]
+  exact Seminorm.endWordSeminorm_subfamily_le _
+    (fun i ↦ lieSmoothVectorsDerivative I π (X i)) a m v
 
 /-- **The derivative estimate along a family element.** `P_k(dπ(X_i) v) ≤ P_{k+1}(v)` for the
 word seminorms along any family `X`. -/

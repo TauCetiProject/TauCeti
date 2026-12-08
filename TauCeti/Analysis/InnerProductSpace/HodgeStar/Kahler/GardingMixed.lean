@@ -12,7 +12,6 @@ import TauCeti.Analysis.Convex.SpectralFunction
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.TopPower
 import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone
 import TauCeti.Analysis.PDE.FullyNonlinear.HessianCone.Concave
-import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 
 /-!
 # Gårding's mixed inequality for (1,1)-forms
@@ -93,7 +92,7 @@ private theorem chord_le_rpow_esymm {n m : ℕ} (hn : finrank ℂ E = n) {α β 
     (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul β)).isSymmetric_toSesqForm_symm
     (isSymm_hermitianSesqForm (realOneOneForms_apply_I_smul α)).isSymmetric_toSesqForm_symm hn
     (fun σ μ hμ ↦ comp_perm_mem_hessianCone σ hμ)
-    (fun σ μ _ ↦ by rw [(esymm_isSymmetric (Fin n) ℝ (m + 1)).eval_comp_perm])
+    (fun σ μ _ ↦ by rw [eval_comp_perm_esymm])
     (concaveOn_esymm_rpow n (m + 1)) hβ hα (sub_nonneg.2 ht1) ht0 (by ring)
   have hline : β + t • (α - β) = (1 - t) • β + t • α := by module
   rw [hline, relEigenvalues_smul_add_smul hn β α (1 - t) t, LinearMap.IsSymm.relEigenvalues_def,

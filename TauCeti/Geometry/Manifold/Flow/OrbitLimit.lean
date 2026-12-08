@@ -37,7 +37,10 @@ converge uniformly to `e ∘ γ₀`, and the loops `γ n` converge pointwise in 
 boundaryless manifold such a map exists by Whitney's embedding theorem, and the contractible
 `1`-periodic solutions of `X (a n)` have a subsequence converging pointwise to a contractible
 `1`-periodic solution of `X a₀`
-(`TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendsto`).
+(`TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendsto`). Since the velocities of
+the solutions are the values of the converging fields along them, the convergence is in fact `C¹`:
+the points with their velocities converge jointly in the time in the tangent bundle
+(`TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendsto_tangentBundle`).
 
 This is the compactness step in the spectrality of Floer-theoretic spectral invariants for
 degenerate Hamiltonians: approximating a Hamiltonian `H` by nondegenerate Hamiltonians `Hₙ`, the
@@ -71,9 +74,10 @@ the contractible loops `γ n` for large `n`.
   set have a subsequence converging to a periodic orbit of the limit field.
 * `TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendstoUniformly`: the same for
   contractible periodic orbits, on a locally equiconnected manifold.
-* `TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendsto`: on a compact
-  boundaryless manifold, contractible periodic orbits have a subsequence converging pointwise to
-  a contractible periodic orbit of the limit field.
+* `TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendsto_tangentBundle`: on a
+  compact boundaryless manifold, contractible periodic orbits have a subsequence converging in
+  `C¹` to a contractible periodic orbit of the limit field.
+* `TauCeti.exists_strictMono_mem_contractiblePeriodicSolutions_tendsto`: its pointwise form.
 
 ## References
 
@@ -208,6 +212,41 @@ theorem exists_strictMono_mem_contractiblePeriodicSolutions_tendstoUniformly
 
 end Embedded
 
+/-- **Contractible periodic orbits of converging vector fields converge in `C¹`.** Let `M` be a
+compact boundaryless smooth manifold modelled on a finite-dimensional space, and `X a` a family of
+time-dependent vector fields on `M`, continuous in `(a, t, x)` as a map to the tangent bundle. If
+`a n → a₀` and `γ n` are contractible `1`-periodic solutions of `X (a n)`, then a subsequence
+`γ (ψ n)` converges in `C¹` to a contractible `1`-periodic solution `γ₀` of `X a₀`: for every
+`t₀`, the point `γ (ψ n) t` with its velocity tends to `γ₀ t₀` with its velocity in the tangent
+bundle as `n → ∞` and `t → t₀`. -/
+theorem exists_strictMono_mem_contractiblePeriodicSolutions_tendsto_tangentBundle
+    [IsManifold I ∞ M] [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M]
+    (hX : Continuous fun q : P × ℝ × M ↦ (⟨q.2.2, X q.1 q.2.1 q.2.2⟩ : TangentBundle I M))
+    (ha : Tendsto a atTop (𝓝 a₀)) (hγ : ∀ n, γ n ∈ contractiblePeriodicSolutions (X (a n)) 1) :
+    ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ γ₀ ∈ contractiblePeriodicSolutions (X a₀) 1, ∀ t₀,
+      Tendsto (fun p : ℕ × ℝ ↦
+        (⟨γ (ψ p.1) p.2, Manifold.curveVelocity I (γ (ψ p.1)) p.2⟩ : TangentBundle I M))
+        (atTop ×ˢ 𝓝 t₀) (𝓝 ⟨γ₀ t₀, Manifold.curveVelocity I γ₀ t₀⟩) := by
+  have := Manifold.locallyEquiconnectedSpace I M
+  obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
+  obtain ⟨ψ, hψ, γ₀, hγ₀, -, hunif, -⟩ :=
+    exists_strictMono_mem_contractiblePeriodicSolutions_tendstoUniformly hX
+      (he.of_le (by simp)) isCompact_univ hemb.injective.injOn
+      (fun p _ ↦ injective_mvfderiv_iff.2 (hde p)) ha hγ fun _ _ ↦ mem_univ _
+  have hper₀ := (mem_contractiblePeriodicSolutions.1 hγ₀).1
+  refine ⟨ψ, hψ, γ₀, hγ₀, fun t₀ ↦ ?_⟩
+  -- Read through the closed embedding `e`, the loops converge jointly in the time.
+  have hjoint : Tendsto (fun p : ℕ × ℝ ↦ γ (ψ p.1) p.2) (atTop ×ˢ 𝓝 t₀) (𝓝 (γ₀ t₀)) := by
+    rw [hemb.isEmbedding.tendsto_nhds_iff]
+    exact (((hemb.continuous.comp (continuous_of_mem_periodicSolutions hper₀)).tendsto t₀).comp
+      tendsto_snd).congr_uniformity
+      (tendstoLocallyUniformly_iff_forall_tendsto.1 hunif.tendstoLocallyUniformly t₀)
+  -- The velocities are the values of the converging fields along the loops.
+  simp only [curveVelocity_eq_of_mem_periodicSolutions hper₀,
+    curveVelocity_eq_of_mem_periodicSolutions (mem_contractiblePeriodicSolutions.1 (hγ _)).1]
+  exact (hX.tendsto (a₀, t₀, γ₀ t₀)).comp
+    ((ha.comp (hψ.tendsto_atTop.comp tendsto_fst)).prodMk_nhds (tendsto_snd.prodMk_nhds hjoint))
+
 /-- **Contractible periodic orbits of converging vector fields on a closed manifold.** Let `M` be
 a compact boundaryless smooth manifold modelled on a finite-dimensional space, and `X a` a family
 of time-dependent vector fields on `M`, continuous in `(a, t, x)` as a map to the tangent bundle.
@@ -219,12 +258,9 @@ theorem exists_strictMono_mem_contractiblePeriodicSolutions_tendsto [IsManifold 
     (ha : Tendsto a atTop (𝓝 a₀)) (hγ : ∀ n, γ n ∈ contractiblePeriodicSolutions (X (a n)) 1) :
     ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ ∃ γ₀ ∈ contractiblePeriodicSolutions (X a₀) 1,
       ∀ t, Tendsto (fun n ↦ γ (ψ n) t) atTop (𝓝 (γ₀ t)) := by
-  have := Manifold.locallyEquiconnectedSpace I M
-  obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
-  obtain ⟨ψ, hψ, γ₀, hγ₀, -, -, hlim⟩ :=
-    exists_strictMono_mem_contractiblePeriodicSolutions_tendstoUniformly hX
-      (he.of_le (by simp)) isCompact_univ hemb.injective.injOn
-      (fun p _ ↦ injective_mvfderiv_iff.2 (hde p)) ha hγ fun _ _ ↦ mem_univ _
-  exact ⟨ψ, hψ, γ₀, hγ₀, hlim⟩
+  obtain ⟨ψ, hψ, γ₀, hγ₀, hlim⟩ :=
+    exists_strictMono_mem_contractiblePeriodicSolutions_tendsto_tangentBundle hX ha hγ
+  exact ⟨ψ, hψ, γ₀, hγ₀, fun t ↦ ((FiberBundle.continuous_proj E (TangentSpace I)).tendsto _).comp
+    ((hlim t).comp (tendsto_id.prodMk tendsto_const_nhds))⟩
 
 end TauCeti

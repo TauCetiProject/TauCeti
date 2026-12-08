@@ -144,6 +144,27 @@ theorem cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
   rw [cauchyRiemannLinearization_comp j J K u ξ Φ x hu hξ hΦ hJ hK hJK, hhol, comp_zero,
     add_zero]
 
+/-- Let `dΦ` intertwine `J` and `K` near `u x`. At a vanishing defect, the normalized
+linearization of the transformed map `Φ ∘ u` in the transformed direction `y ↦ dΦ(u y)(ξ y)` is
+`dΦ(u x)` composed with the normalized linearization of `u` in the direction `ξ`. -/
+theorem normalizedCauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero
+    (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (K : W → W →L[ℝ] W)
+    (u ξ : U → V) (Φ : V → W) (x : U)
+    (hu : DifferentiableAt ℝ u x) (hξ : DifferentiableAt ℝ ξ x)
+    (hΦ : ContDiffAt ℝ 2 Φ (u x)) (hJ : DifferentiableAt ℝ J (u x))
+    (hK : DifferentiableAt ℝ K (Φ (u x)))
+    (hJK : ∀ᶠ y in 𝓝 (u x), (fderiv ℝ Φ y).comp (J y) =
+      (K (Φ y)).comp (fderiv ℝ Φ y))
+    (hhol : cauchyRiemannOperator j J u x = 0) :
+    normalizedCauchyRiemannLinearization j K (Φ ∘ u)
+        (fun y ↦ fderiv ℝ Φ (u y) (ξ y)) x =
+      (fderiv ℝ Φ (u x)).comp (normalizedCauchyRiemannLinearization j J u ξ x) := by
+  have h := hJK.self_of_nhds
+  rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
+    cauchyRiemannLinearization_comp_of_cauchyRiemannOperator_eq_zero j J K u ξ Φ x
+      hu hξ hΦ hJ hK hJK hhol, comp_smulₛₗ, RingHom.id_apply, ← comp_assoc]
+  simp only [Function.comp_apply, ← h, comp_assoc]
+
 /-! ### Source maps -/
 
 section Source
@@ -193,6 +214,18 @@ theorem cauchyRiemannLinearization_comp_right
   simp only [comp_apply] at h
   simp only [cauchyRiemannLinearization_apply, fderiv_comp y hu hψ, fderiv_comp y hξ hψ,
     comp_apply, Function.comp_apply, h]
+
+/-- The normalized linearization transforms by precomposition with the differential
+of a source change intertwining the source complex structures. -/
+theorem normalizedCauchyRiemannLinearization_comp_right
+    (j' : U' →L[ℝ] U') (j : U →L[ℝ] U) (J : V → V →L[ℝ] V) (u ξ : U → V) (ψ : U' → U)
+    (y : U') (hu : DifferentiableAt ℝ u (ψ y)) (hξ : DifferentiableAt ℝ ξ (ψ y))
+    (hψ : DifferentiableAt ℝ ψ y) (hj : (fderiv ℝ ψ y).comp j' = j.comp (fderiv ℝ ψ y)) :
+    normalizedCauchyRiemannLinearization j' J (u ∘ ψ) (ξ ∘ ψ) y =
+      (normalizedCauchyRiemannLinearization j J u ξ (ψ y)).comp (fderiv ℝ ψ y) := by
+  rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
+    cauchyRiemannLinearization_comp_right j' j J u ξ ψ y hu hξ hψ hj, smul_comp, comp_assoc,
+    Function.comp_apply]
 
 end Source
 

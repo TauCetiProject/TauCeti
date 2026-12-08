@@ -51,6 +51,22 @@ theorem inner_complexToRealEuclidean (z w : ι → ℂ) :
   simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Fintype.sum_sum_type,
     Complex.mul_re, Finset.sum_add_distrib, mul_comm]
 
+/-- Splitting a complex vector into its real and imaginary coordinates preserves its Euclidean
+norm. -/
+@[simp]
+theorem norm_complexToRealEuclidean (z : ι → ℂ) :
+    ‖complexToRealEuclidean ι z‖ = ‖(WithLp.toLp 2 z : EuclideanSpace ℂ ι)‖ := by
+  apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
+  calc
+    _ = inner ℝ (complexToRealEuclidean ι z) (complexToRealEuclidean ι z) :=
+      (real_inner_self_eq_norm_sq _).symm
+    _ = (inner ℂ (WithLp.toLp 2 z : EuclideanSpace ℂ ι) (WithLp.toLp 2 z)).re := by
+      rw [inner_complexToRealEuclidean, EuclideanSpace.inner_eq_star_dotProduct]
+      simp [dotProduct_comm]
+    _ = _ := by
+      rw [inner_self_eq_norm_sq_to_K]
+      norm_cast
+
 /-- Recombine the two real coordinate blocks into a complex vector. -/
 theorem complexToRealEuclidean_symm_apply (x : EuclideanSpace ℝ (ι ⊕ ι)) (i : ι) :
     (complexToRealEuclidean ι).symm x i =

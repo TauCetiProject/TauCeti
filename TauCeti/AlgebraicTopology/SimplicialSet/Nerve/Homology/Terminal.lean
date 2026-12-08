@@ -107,7 +107,7 @@ private def contractingHomotopyStep (M : C ⥤ A) {t : C} (ht : IsTerminal t) (n
 @[reassoc] private lemma ι₀_contractingHomotopyStep (M : C ⥤ A) {t : C} (ht : IsTerminal t)
     (X : C) : ιCategoryChainComplex₀ M X ≫ contractingHomotopyStep M ht 0 =
       -ιCategoryChainComplex₁ M (ht.from X) :=
-  (ι_contractingHomotopyStep M ht (.mk₀ X)).trans (by simp [ιPostcompTerminal_mk₀]; abel)
+  (ι_contractingHomotopyStep M ht (.mk₀ X)).trans (by simp [ιPostcompTerminal_mk₀])
 
 private lemma ιCategoryChainComplex_d_contractingHomotopyStep (M : C ⥤ A) {t : C}
     (ht : IsTerminal t) {m : ℕ} (σ : ComposableArrows C (m + 1)) :
@@ -185,7 +185,7 @@ private lemma contractingHomotopyStep_comm_zero (M : C ⥤ A) {t : C} (ht : IsTe
         (categoryChainComplexToSingle₀OfIsTerminal M ht ≫
           categoryChainComplexFromSingle₀ M t).f 0 = 𝟙 ((categoryChainComplex M).X 0) := by
   rw [HomologicalComplex.comp_f]; refine categoryChainComplex₀_hom_ext fun X ↦ ?_
-  dsimp; simp [ι₀_contractingHomotopyStep_assoc]
+  dsimp; simp [ιPostcompTerminal_mk₀]
 
 /-- Contracting homotopy from `𝟙 (categoryChainComplex M)` to the projection through `M.obj t`. -/
 def categoryChainComplexContractingHomotopy (M : C ⥤ A) {t : C} (ht : IsTerminal t) :

@@ -513,7 +513,8 @@ theorem trace_heckeTLevelOne {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k) (n : ℕ) [
     ext f z
     obtain ⟨g, rfl⟩ := e.surjective f
     rw [LinearMap.restrict_apply, LinearEquiv.conj_apply, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe, e.symm_apply_apply]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
+          e.symm_apply_apply]
     exact DFunLike.congr_fun (heckeTLevelOne_coe_cuspForm k n g) z
   rw [hconj, LinearMap.trace_conj']
 

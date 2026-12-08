@@ -11,7 +11,9 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Tautological
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Centralizer.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
+public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -34,7 +36,8 @@ This file computes the Mumford–Tate group in the basic examples.
 * For the Tate comodule `ℝ(m)` with `m ≠ 0`, on which a real point `z ∈ ℂˣ` acts by `|z| ^ (2m)`,
   the Mumford–Tate ideal is zero: `MT = 𝔾ₘ = GL₁`. For `m = 1` this is `ℚ(1)`.
 * An endomorphism of the representation whose matrix in the basis is rational puts the
-  Mumford–Tate group inside the centralizer of that matrix.
+  Mumford–Tate group inside the centralizer of that matrix; likewise a fixed vector whose
+  coordinates in the basis are rational puts it inside the stabilizer of that vector.
 * For the tautological representation of `S` on `ℂ`, in the basis `(1, i)`, a real point
   `a + b i` acts by the matrix `[[a, -b], [b, a]]`. This is `H₁(ℂ/ℤ[i], ℚ)`. The
   multiplication by `i` is an endomorphism of the representation, so the Mumford–Tate group lies
@@ -46,11 +49,15 @@ This file computes the Mumford–Tate group in the basic examples.
 
 * `TauCeti.DeligneTorus.comoduleDeligneHom`: the homomorphism `S → GL_{d,ℝ}` of an `S`-comodule
   with a basis.
+* `TauCeti.DeligneTorus.rationalCoordinateMap_comoduleDeligneHom_genericMatrix`: its rational
+  coordinate map sends the generic matrix to the coefficient matrix of the basis.
 * `mumfordTateHopfIdeal_comoduleDeligneHom_eq_augmentation_of_coact_eq_tmul_one`
   and `TauCeti.DeligneTorus.mumfordTateHopfIdeal_tateComodule_zero_eq_augmentation`: trivial
   representations, such as `ℝ(0)`, have trivial Mumford–Tate group.
 * `TauCeti.DeligneTorus.centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom`: the
   Mumford–Tate group lies in the centralizer of the matrix of an endomorphism defined over `ℚ`.
+* `TauCeti.DeligneTorus.stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom`: the
+  Mumford–Tate group lies in the stabilizer of a fixed vector defined over `ℚ`.
 * `TauCeti.DeligneTorus.mumfordTateHopfIdeal_eq_augmentation_of_zero`: the Mumford–Tate group of
   any homomorphism into `GL₀` is trivial.
 * `TauCeti.DeligneTorus.mumfordTateHopfIdeal_tateComodule_eq_bot`: `MT(ℚ(m)) = GL₁` for `m ≠ 0`.
@@ -116,6 +123,14 @@ theorem comoduleDeligneHom_one_tmul_X (b : Module.Basis (Fin d) ℝ M) (i j : Fi
   rw [comoduleDeligneHom_hom, BialgHom.comp_apply,
     coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X, Comodule.coordinateBialgHom_X]
 
+/-- The rational coordinate map of `comoduleDeligneHom b` sends the generic matrix to the
+coefficient matrix of the basis. -/
+theorem rationalCoordinateMap_comoduleDeligneHom_genericMatrix (b : Module.Basis (Fin d) ℝ M)
+    (i j : Fin d) :
+    rationalCoordinateMap (comoduleDeligneHom b) (genericMatrix ℚ d i j) =
+      Comodule.coefficientMatrix (C := S) b i j := by
+  rw [rationalCoordinateMap_apply, genericMatrix_apply, comoduleDeligneHom_one_tmul_X]
+
 /-- **Trivial representations have trivial Mumford–Tate group**: if `S` acts trivially on `M`,
 the Mumford–Tate ideal of `comoduleDeligneHom b` is the augmentation ideal. -/
 theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_augmentation_of_coact_eq_tmul_one
@@ -155,12 +170,48 @@ theorem centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
     ext i j
     simp only [g, Matrix.map_apply, Matrix.mvPolynomialX_apply, RingHom.toRatAlgHom_apply,
       RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AlgHom.comp_apply,
-      AlgEquiv.coe_toAlgHom, rationalCoordinateMap_apply]
-    exact comoduleDeligneHom_one_tmul_X b i j
+      AlgEquiv.coe_toAlgHom, ← genericMatrix_apply]
+    exact rationalCoordinateMap_comoduleDeligneHom_genericMatrix b i j
   have hA' : A.map (algebraMap ℚ S) = (LinearMap.toMatrix b b f).map (algebraMap ℝ S) := by
     rw [← hA, Matrix.map_map, IsScalarTower.algebraMap_eq ℚ ℝ S, RingHom.coe_comp]
   rw [hX, hA', commute_iff_eq]
   exact (Module.Basis.map_coact_iff_coefficientMatrix _ _ _).mp hf
+
+/-- **Fixed vectors defined over `ℚ` bound the Mumford–Tate group**: if the coaction fixes the
+vector of `M` whose coordinates in the basis `b` are a rational vector `v`, then the Mumford–Tate
+group of `comoduleDeligneHom b` lies in the stabilizer of `v` in the standard representation of
+`GL_d`. -/
+theorem stabilizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom
+    (b : Module.Basis (Fin d) ℝ M) (v : Fin d → ℚ)
+    (hv : (‹Comodule ℝ S M›).coact (b.equivFun.symm (algebraMap ℚ ℝ ∘ v)) =
+      b.equivFun.symm (algebraMap ℚ ℝ ∘ v) ⊗ₜ[ℝ] (1 : S)) :
+    letI := standardComodule ℚ d
+    Comodule.stabilizerHopfIdeal ℚ (coordinateHopfAlgebra ℚ d) v ≤
+      mumfordTateHopfIdeal (comoduleDeligneHom b) := by
+  let := standardComodule ℚ d
+  -- the rational coordinate map of `comoduleDeligneHom b`, as a point of `GL_d` in `O(S)`
+  let g : WithConv (coordinateHopfAlgebra ℚ d →ₐ[ℚ] S) :=
+    toConv (rationalCoordinateMap (comoduleDeligneHom b)).toRatAlgHom
+  have hg : (pointToGeneralLinear d g : Matrix (Fin d) (Fin d) S) =
+      Comodule.coefficientMatrix (C := S) b := by
+    ext i j
+    rw [pointToGeneralLinear_apply, ← genericMatrix_apply, ofConv_toConv,
+      RingHom.toRatAlgHom_apply, rationalCoordinateMap_comoduleDeligneHom_genericMatrix]
+  -- the coaction fixes `v` exactly when the coefficient matrix does
+  have hfix : (Comodule.coefficientMatrix (C := S) b).mulVec (algebraMap ℚ S ∘ v) =
+      algebraMap ℚ S ∘ v := by
+    rw [IsScalarTower.algebraMap_eq ℚ ℝ S, RingHom.coe_comp, Function.comp_assoc]
+    exact (b.coact_equivFun_symm_eq_tmul_one_iff _).mp hv
+  have hker : rationalCoordinateKernel (comoduleDeligneHom b) = RingHom.ker g.ofConv := by
+    ext x
+    simp [mem_rationalCoordinateKernel, g]
+  rw [le_mumfordTateHopfIdeal_iff_toIdeal_le_rationalCoordinateKernel, hker,
+    Comodule.stabilizerHopfIdeal_le_ker_iff]
+  apply (TensorProduct.piScalarRight ℚ S S (Fin d)).injective
+  have := LinearMap.congr_fun (piScalarRight_comp_endOfPoint ℚ d g) ((1 : S) ⊗ₜ[ℚ] v)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at this
+  rw [this, Matrix.GeneralLinearGroup.toLin_apply, Matrix.mulVecLin_apply, hg,
+    TensorProduct.piScalarRight_one_tmul ℚ S (Fin d) v, hfix]
 
 end Instance
 
@@ -258,12 +309,8 @@ theorem commutator_entry_mem_mumfordTateHopfIdeal_tautologicalComodule (i j : Fi
         Matrix (Fin 2) (Fin 2) (coordinateHopfAlgebra ℚ 2)) i j ∈
       mumfordTateHopfIdeal (comoduleDeligneHom Complex.basisOneI) := by
   let := tautologicalComodule
-  refine centralizerHopfIdeal_le_mumfordTateHopfIdeal_tautologicalComodule ?_
-  rw [← HopfIdeal.mem_toIdeal, centralizerHopfIdeal_toIdeal_eq_map_centralizerIdeal,
-    LinearEquiv.apply_symm_apply]
-  convert Ideal.mem_map_of_mem _ (Matrix.commutator_entry_mem_centralizerIdeal
-    (!![0, -1; 1, 0] : Matrix (Fin 2) (Fin 2) ℚ) i j) using 1
-  simp [Matrix.mul_apply, genericMatrix_apply]
+  exact centralizerHopfIdeal_le_mumfordTateHopfIdeal_tautologicalComodule
+    (commutator_entry_mem_centralizerHopfIdeal _ i j)
 
 /-- **`X₁₁ - X₂₂` lies in the Mumford–Tate ideal of `H₁(ℂ/ℤ[i], ℚ)`.** -/
 theorem genericMatrix_sub_mem_mumfordTateHopfIdeal_tautologicalComodule :

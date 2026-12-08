@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import TauCeti.CategoryTheory.EquivalenceRelation
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -41,6 +42,8 @@ construct.
 ## Main definitions
 
 * `TauCeti.DescentDatum p X`: a descent datum on `X : Over S'` relative to `p : S' ⟶ S`.
+* `TauCeti.DescentDatum.isEquivalenceRelation`: the action and the second projection
+  `S' ×_S X ⟶ X` form an internal equivalence relation on `X`.
 * `TauCeti.DescentDatum.Hom`: a morphism over `S'` intertwining the actions, with `Hom.id`,
   `Hom.comp`, and the inverse `Hom.inv` of a morphism which is an isomorphism over `S'`.
 * `TauCeti.DescentDatum.transport e E`: the descent datum transported from `E` along an
@@ -87,9 +90,9 @@ to it.
 
 public section
 
-namespace TauCeti
-
 open CategoryTheory Limits
+
+namespace TauCeti
 
 universe v u
 
@@ -148,6 +151,42 @@ theorem lift_act_comp_act {X : Over S'} (D : DescentDatum p X) :
           congr 1
           exact pullback.hom_ext (by simp) (by simp)
       _ = _ := by simp
+
+section EquivalenceRelation
+
+variable {X : Over S'} (D : DescentDatum p X)
+
+local notation "a" => D.act
+local notation "pr₂" => pullback.snd p (X.hom ≫ p)
+local notation "pr₁" => pullback.fst p (X.hom ≫ p)
+
+/-- The action and the second projection `S' ×_S X ⟶ X` form an internal equivalence relation on
+`X`, in which `(s, x)` relates `s · x` to `x`. Reflexivity is the normalisation `π x · x = x`,
+symmetry sends `(s, x)` to `(π x, s · x)` (`lift_act_comp_act`), and transitivity sends a pair of
+arrows `(s₁, s₂ · x)`, `(s₂, x)` to `(s₁, x)` by the cocycle condition. -/
+theorem isEquivalenceRelation : IsEquivalenceRelation a pr₂ := by
+  have hc : pullback.fst pr₂ a ≫ pr₁ ≫ p = pullback.snd pr₂ a ≫ pr₁ ≫ p := by
+    simp only [pullback.condition, pullback.condition_assoc, act_hom_assoc]
+  let t : pullback pr₂ a ⟶ pullback p (X.hom ≫ p) :=
+    pullback.lift (pullback.fst pr₂ a ≫ pr₁) (pullback.snd pr₂ a ≫ pr₂)
+      (by simpa only [Category.assoc, pullback.condition] using hc)
+  have ht : t ≫ a = pullback.fst pr₂ a ≫ a := by
+    -- Evaluate the cocycle condition at the final base point together with the first arrow.
+    have h := pullback.lift (f := p) (g := pr₁ ≫ p) (pullback.fst pr₂ a ≫ pr₁)
+      (pullback.snd pr₂ a) (by simpa only [Category.assoc] using hc) ≫= D.act_assoc
+    simp only [← Category.assoc] at h
+    convert h.symm using 2 <;> apply pullback.hom_ext <;> simp [t, pullback.condition]
+  exact ⟨⟨{ right_cancellation := fun _ f g h₁ h₂ ↦
+              pullback.hom_ext (by simpa using h₁ =≫ X.hom) h₂
+            r := pullback.lift X.hom (𝟙 _) (by simp)
+            s := pullback.lift (pr₂ ≫ X.hom) a (by rw [Category.assoc, D.act_comp_hom_comp])
+            symmetry₁ := D.lift_act_comp_act
+            c := PullbackCone.mk _ _ pullback.condition
+            isLimit := pullbackIsPullback pr₂ a
+            t := t
+            transitivity₁ := ht }⟩⟩
+
+end EquivalenceRelation
 
 section Hom
 

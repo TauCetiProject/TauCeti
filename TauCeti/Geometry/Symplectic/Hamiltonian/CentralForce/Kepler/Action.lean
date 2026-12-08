@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Euclidean.Circle
 import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce.Rotation
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The Kepler actions generate `2π`-periodic flows
@@ -240,14 +241,11 @@ private theorem energy_angularMomentum_eq_of_hasDerivAt {γ : ℝ → V × V} {a
     rw [((hL s).hasFDerivAt.comp_hasDerivAt s (hγ s)).deriv]
     simp [hLH s]
 
-section Rotation
-
-variable [Fact (finrank ℝ V = 2)] (o : Orientation ℝ V (Fin 2))
-
 /-- **Rotating and rescaling a Kepler-type motion.** If `γ` moves along `a X_H + s (J q, J p)` off
 the collision set, for constants `a` and `s`, then rotating `γ (k t)` by the angle `θ' t` gives a
 curve moving along `k a X_H + (k s + θ') (J q, J p)`. -/
-private theorem hasDerivAt_rotation_comp_kepler {γ : ℝ → V × V} {a s k θ' : ℝ}
+private theorem hasDerivAt_rotation_comp_kepler [Fact (finrank ℝ V = 2)]
+    (o : Orientation ℝ V (Fin 2)) {γ : ℝ → V × V} {a s k θ' : ℝ}
     (hv : ∀ t, HasDerivAt γ
       (a • (stdSymplecticForm (V := V)).hamiltonianVectorField
           (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t) +
@@ -273,8 +271,6 @@ private theorem hasDerivAt_rotation_comp_kepler {γ : ℝ → V × V} {a s k θ'
   ext <;> simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, Function.comp_apply,
     map_add, map_smul, o.linearIsometryEquiv_comp_rightAngleRotation, o.det_rotation,
     zero_lt_one] <;> module
-
-end Rotation
 
 /-- The inverse radial frequency `κ √(m / (-2E)) / (-2E)` at a negative energy `E` is
 `√(m / κ) a^(3/2)` for `a = κ / (-2E)`, so that `2π` times it is the Kepler period. -/

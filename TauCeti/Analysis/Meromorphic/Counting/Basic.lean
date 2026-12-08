@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Analysis.Analytic.IsolatedZeros
 
 /-!
 # Counting zeros and poles in a region
@@ -14,6 +15,7 @@ public import TauCeti.Analysis.Meromorphic.Divisor
 `TauCeti.zeroCount` sums its positive multiplicities. The signed count is appropriate for
 argument principles; the natural count records zeros without subtracting poles.
 
+`TauCeti.zeroCount_eq_finsum_posPart` expresses the cast zero count using the positive divisor.
 The sums use `finsum`, which returns zero on infinite support. The finite-support results
 below justify their use on bounded regions whose closures lie in a meromorphic domain.
 Infinite order contributes zero, following Mathlib's divisor convention, so these counts
@@ -49,6 +51,22 @@ theorem divisorCount_def (f : 𝕜 → E) (U R : Set 𝕜) :
 theorem zeroCount_def (f : 𝕜 → E) (U R : Set 𝕜) :
     zeroCount f U R = ∑ᶠ z ∈ R, (MeromorphicOn.divisor f U z).toNat := (rfl)
 
+/-- After casting to a characteristic-zero additive group with one, the zero count is the
+`finsum` of the positive part of the meromorphic divisor. Injectivity of the cast preserves the
+infinite-support convention. -/
+theorem zeroCount_eq_finsum_posPart {M : Type*} [AddCommGroupWithOne M] [CharZero M] :
+    (zeroCount f U R : M) = ∑ᶠ z ∈ R, ((MeromorphicOn.divisor f U)⁺ z : M) := by
+  have hcast := (Nat.castAddMonoidHom M).map_finsum_of_injective Nat.cast_injective
+    (fun z ↦ ∑ᶠ _ : z ∈ R, (MeromorphicOn.divisor f U z).toNat)
+  simp only [AddMonoidHom.map_finsum_Prop, Nat.coe_castAddMonoidHom] at hcast
+  rw [zeroCount_def, hcast]
+  refine finsum_congr fun z ↦ finsum_congr fun _ ↦ ?_
+  simp only [Function.locallyFinsuppWithin.posPart_apply]
+  have hpos : ((MeromorphicOn.divisor f U z).toNat : ℤ) =
+      (MeromorphicOn.divisor f U z)⁺ := by
+    simpa only [posPart_def] using Int.toNat_eq_max (MeromorphicOn.divisor f U z)
+  simpa only [Int.cast_natCast] using congrArg (fun n : ℤ ↦ (n : M)) hpos
+
 /-- Finite signed divisor support also gives finite support for the positive multiplicities. -/
 theorem zeroCount_support_finite
     (hR : (R ∩ Function.support (MeromorphicOn.divisor f U)).Finite) :
@@ -75,11 +93,10 @@ theorem zeroCount_support_finite
 theorem divisorCount_eq_zeroCount
     (hnonneg : ∀ z ∈ R, 0 ≤ MeromorphicOn.divisor f U z) :
     divisorCount f U R = (zeroCount f U R : ℤ) := by
-  have hcast := (Nat.castAddMonoidHom ℤ).map_finsum_of_injective
-    Nat.cast_injective (fun z ↦ ∑ᶠ _ : z ∈ R, (MeromorphicOn.divisor f U z).toNat)
-  simp only [AddMonoidHom.map_finsum_Prop, Nat.coe_castAddMonoidHom] at hcast
-  rw [divisorCount_def, zeroCount_def, hcast]
-  exact finsum_congr fun z ↦ finsum_congr fun hz ↦ (Int.toNat_of_nonneg (hnonneg z hz)).symm
+  rw [divisorCount_def, zeroCount_eq_finsum_posPart (M := ℤ)]
+  exact finsum_congr fun z ↦ finsum_congr fun hz ↦ by
+    simp only [Int.cast_id, Function.locallyFinsuppWithin.posPart_apply,
+      posPart_of_nonneg (hnonneg z hz)]
 
 /-- Counting over the whole domain of the divisor sums every divisor value, since the divisor is
 supported in its domain. -/
@@ -114,6 +131,28 @@ theorem zeroCount_mono (hRS : R ⊆ S)
     zeroCount f U R ≤ zeroCount f U S := by
   rw [← zeroCount_add_sdiff hRS hS]
   exact Nat.le_add_right _ _
+
+/-- If `f` is analytic and nonzero somewhere on a preconnected set `U`, its distinct zeros
+in a compact subset `S` of `U` are finite and number at most `TauCeti.zeroCount f U S`. -/
+theorem _root_.AnalyticOnNhd.ncard_zeros_le_zeroCount (hf : AnalyticOnNhd 𝕜 f U)
+    (hU : IsPreconnected U) (hne : ∃ z ∈ U, f z ≠ 0) (hS : IsCompact S) (hSU : S ⊆ U) :
+    {z ∈ S | f z = 0}.Finite ∧ {z ∈ S | f z = 0}.ncard ≤ zeroCount f U S := by
+  obtain ⟨w, hw, hw0⟩ := hne
+  have hfin := hf.finite_setOf_mem_and_eq_zero_of_isCompact hU hw hw0 hS hSU
+  have hsupp := zeroCount_support_finite <|
+    MeromorphicOn.divisor_finite_inter_support_of_isCompact (f := f) hS hSU subset_rfl
+  have hsub : {z ∈ S | f z = 0} ⊆ S := fun _ hz ↦ hz.1
+  refine ⟨hfin, le_trans ?_ (zeroCount_mono hsub hsupp)⟩
+  classical
+  rw [Set.ncard_eq_toFinset_card _ hfin, zeroCount_def,
+    finsum_mem_eq_sum_of_subset _ (t := hfin.toFinset)
+      (fun z hz ↦ hfin.mem_toFinset.mpr hz.1) (fun z hz ↦ hfin.mem_toFinset.mp hz)]
+  calc
+    hfin.toFinset.card = ∑ _ ∈ hfin.toFinset, (1 : ℕ) := by simp
+    _ ≤ _ := Finset.sum_le_sum fun z hz ↦ by
+      obtain ⟨hzS, hz0'⟩ := hfin.mem_toFinset.mp hz
+      have h := hf.one_le_divisor_of_eq_zero hU ⟨w, hw, hw0⟩ (hSU hzS) hz0'
+      omega
 
 /-- The zero count over `S`, with respect to any domain `U`, is at most the count over a larger
 region `T` with respect to a domain `V ⊇ T` of meromorphy. The divisors on `U` and `V` agree on
