@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedC
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.Analysis.Calculus.LogDeriv.TaylorSeries
+import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.LogDeriv
@@ -152,9 +153,9 @@ theorem derivative_derivative_neg_logOf_taylorSeries_translatedTheta {t : ℂ}
     (L.differentiable_translatedTheta t).analyticAt 0
   rw [map_neg, map_neg, ← PowerSeries.logDeriv_def,
     ← hθ.taylorSeries_logDeriv (L.translatedTheta_zero ht),
-    L.derivative_taylorSeries_logDeriv_translatedTheta ht, neg_sub, ← neg_add', map_neg,
-    sub_neg_eq_add]
-  exact add_comm _ _
+    L.derivative_taylorSeries_logDeriv_translatedTheta ht]
+  simp only [map_add, map_sub, map_neg]
+  ring
 
 /-- The identity `g'' = C (℘(t) + s₂) + taylorSeries (L.translatedX t) 0` for `g = -logOf Θ`,
 with the coefficients of `Θ` read through a ring homomorphism `ι` from `ℂ` to a `ℚ`-algebra. -/
@@ -164,13 +165,10 @@ theorem derivative_derivative_neg_logOf_map_taylorSeries_translatedTheta {B : Ty
         (-PowerSeries.logOf ((TauCeti.taylorSeries (L.translatedTheta t) 0).map ι))) =
       PowerSeries.C (ι (℘[L] t + L.sigmaCorrection)) +
         (TauCeti.taylorSeries (L.translatedX t) 0).map ι := by
-  have hd (f : PowerSeries ℂ) :
-      (PowerSeries.derivative f).map ι = PowerSeries.derivative (f.map ι) := by
-    ext n
-    simp [PowerSeries.coeff_derivative]
   have h₁ : PowerSeries.constantCoeff (TauCeti.taylorSeries (L.translatedTheta t) 0) = 1 := by
     rw [TauCeti.constantCoeff_taylorSeries, L.translatedTheta_zero ht]
-  rw [← PowerSeries.map_logOf ι h₁, ← map_neg, ← hd, ← hd,
-    L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht, map_add, PowerSeries.map_C]
+  rw [← PowerSeries.map_logOf ι h₁, ← map_neg, PowerSeries.derivative_map,
+    PowerSeries.derivative_map, L.derivative_derivative_neg_logOf_taylorSeries_translatedTheta ht,
+    map_add, PowerSeries.map_C]
 
 end PeriodPair
