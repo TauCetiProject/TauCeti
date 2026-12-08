@@ -95,6 +95,14 @@ open Polynomial
 
 namespace Matrix
 
+/-- The roots of a product of characteristic polynomials over a domain are the sum of the roots
+of the factors. -/
+theorem roots_prod_charpoly {ι R : Type*} [CommRing R] [IsDomain R] (s : Finset ι)
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
+    (A : ∀ i, Matrix (n i) (n i) R) :
+    (∏ i ∈ s, (A i).charpoly).roots = ∑ i ∈ s, (A i).charpoly.roots :=
+  roots_prod _ _ (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ (charpoly_monic _).ne_zero)
+
 section RectangularProducts
 
 variable {m n K : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]

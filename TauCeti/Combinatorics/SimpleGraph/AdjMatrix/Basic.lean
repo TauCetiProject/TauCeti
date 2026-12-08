@@ -12,6 +12,9 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
+import TauCeti.Combinatorics.SimpleGraph.Degree
+public import TauCeti.Combinatorics.SimpleGraph.Sum
+
 /-!
 # The adjacency, degree and Laplacian matrices
 
@@ -33,6 +36,9 @@ The adjacency, degree and Laplacian matrices are additive over the union `G ⊔ 
 edge-disjoint graphs on one vertex type. Consequently, for `G ≤ H` the Laplacian of the graph
 `H \ G` of the edges of `H` not in `G` is the difference `L(H) - L(G)`; comparisons of Laplacian
 spectra under adding edges rest on this decomposition.
+
+The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT), `ASGT/GraphSpectra/SpectralTheory.lean`.
 
 ## Main results
 
@@ -77,6 +83,57 @@ public section
 open Matrix
 
 namespace SimpleGraph
+
+section Decomposition
+
+variable {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W)
+
+variable [DecidableRel G.Adj] [DecidableRel H.Adj] [DecidableRel (G ⊕g H).Adj]
+
+/-- The adjacency matrix of a disjoint union is block diagonal. -/
+theorem adjMatrix_sum (R : Type*) [Zero R] [One R] :
+    (G ⊕g H).adjMatrix R = fromBlocks (G.adjMatrix R) 0 0 (H.adjMatrix R) := by
+  ext (i | i) (j | j) <;> simp [adjMatrix_apply]
+
+variable [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
+
+/-- The degree matrix of a disjoint union is block diagonal. -/
+theorem degMatrix_sum (R : Type*) [AddMonoidWithOne R] :
+    (G ⊕g H).degMatrix R = fromBlocks (G.degMatrix R) 0 0 (H.degMatrix R) := by
+  ext (i | i) (j | j) <;> simp [degMatrix, diagonal_apply]
+
+/-- The Laplacian of a disjoint union is block diagonal. -/
+theorem lapMatrix_sum (R : Type*) [AddGroupWithOne R] :
+    (G ⊕g H).lapMatrix R = fromBlocks (G.lapMatrix R) 0 0 (H.lapMatrix R) := by
+  rw [lapMatrix, adjMatrix_sum, degMatrix_sum, lapMatrix, lapMatrix]
+  ext (i | i) (j | j) <;> simp
+
+end Decomposition
+
+section ConnectedComponent
+
+variable {V : Type*} (G : SimpleGraph V)
+
+/-- The adjacency matrix has no entries between different connected components. -/
+theorem adjMatrix_apply_eq_zero_of_connectedComponentMk_ne [DecidableRel G.Adj] (R : Type*)
+    [Zero R] [One R] {v w : V} (h : G.connectedComponentMk v ≠ G.connectedComponentMk w) :
+    G.adjMatrix R v w = 0 := by
+  rw [adjMatrix_apply, ite_eq_right]
+  exact fun hvw ↦ (h (ConnectedComponent.connectedComponentMk_eq_of_adj hvw)).elim
+
+variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
+  [∀ c : G.ConnectedComponent, Fintype c.supp]
+  [∀ c : G.ConnectedComponent, DecidableRel (G.induce c.supp).Adj]
+
+/-- The principal submatrix of the degree matrix on a connected component is the degree matrix of
+the induced subgraph. -/
+theorem ConnectedComponent.submatrix_degMatrix_induce_supp (R : Type*) [AddMonoidWithOne R]
+    (c : G.ConnectedComponent) :
+    (G.degMatrix R).submatrix ((↑) : c.supp → V) (↑) = (G.induce c.supp).degMatrix R := by
+  ext v w
+  simp [degMatrix, diagonal_apply, Subtype.ext_iff, c.degree_induce_supp]
+
+end ConnectedComponent
 
 variable {V R S F : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] [FunLike F R S]
 
