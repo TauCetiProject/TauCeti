@@ -7,6 +7,7 @@ module
 
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Plane
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
@@ -34,7 +35,12 @@ exact form. Where `χ = 1` near `s` and `α ≠ 0`, `χ(s) τ` is the phase form
 `α / |α|`, whose exterior derivative is `f`, so `Θ` vanishes there
 (`CovariantDerivative.IsHermitianLine.cutoffCurrent_eq_zero`). For a smooth section `α`, if
 `χ = 1` on `(c, ∞)` with `c ≥ 0`, `Θ` is therefore supported in `{s ≤ c}`
-(`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`).
+(`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`). A cutoff vanishing near `0`
+and equal to `1` on `(c, ∞)` already forces `c ≥ 0`, so for such a cutoff `Θ` is supported in
+`{s ≤ c}` with no separate assumption on `c`
+(`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset_of_eventuallyEq_zero`), and
+for a continuous map `Φ` with compact preimage `Φ⁻¹{s ≤ c}` the preimage of the support of `Θ` is
+compact (`CovariantDerivative.IsHermitianLine.isCompact_preimage_tsupport_cutoffCurrent`).
 
 At every point, including the zeros of `α`, the cutoff current is
 `Θ(v, w) = -(1 - χ(s)) f(v, w) + 2 χ'(s) ⟪J ∇_v α, ∇_w α⟫`
@@ -320,6 +326,28 @@ theorem tsupport_cutoffCurrent_subset (hL : cov.IsHermitianLine J) {α : Π x : 
   have hlt : c < ‖α x‖ ^ 2 := not_le.1 hlt
   have h₀ : α x ≠ 0 := norm_ne_zero_iff.mp (sq_pos_iff.mp (hc.trans_lt hlt))
   exact hx (hL.cutoffCurrent_eq_zero hα h₀ (eventuallyEq_of_mem (Ioi_mem_nhds hlt) hχ))
+
+/-- **Support of the cutoff current, for a cutoff vanishing near `0`.** If `χ` vanishes near `0`
+and `χ = 1` on `(c, ∞)`, the cutoff current is supported in `{|α|² ≤ c}`. This is
+`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`, since such a cutoff forces
+`c ≥ 0` (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`). -/
+theorem tsupport_cutoffCurrent_subset_of_eventuallyEq_zero (hL : cov.IsHermitianLine J)
+    {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} {c : ℝ} (hχ₀ : χ =ᶠ[𝓝 0] 0)
+    (hχ₁ : EqOn χ 1 (Ioi c)) :
+    tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) (cov.cutoffCurrent J χ α) ⊆ {x | ‖α x‖ ^ 2 ≤ c} :=
+  hL.tsupport_cutoffCurrent_subset hα
+    (TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hχ₁
+
+/-- If `χ` vanishes near `0` and `χ = 1` on `(c, ∞)`, and `Φ : N → M` is a continuous map such
+that the preimage `Φ⁻¹{|α|² ≤ c}` is compact, then the preimage under `Φ` of the support of the
+cutoff current is compact. -/
+theorem isCompact_preimage_tsupport_cutoffCurrent {N : Type*} [TopologicalSpace N]
+    (hL : cov.IsHermitianLine J) {α : Π x : M, V x} (hα : CMDiff ∞ (T% α)) {χ : ℝ → ℝ} {c : ℝ}
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : EqOn χ 1 (Ioi c)) {Φ : N → M} (hΦ : Continuous Φ)
+    (hK : IsCompact (Φ ⁻¹' {x | ‖α x‖ ^ 2 ≤ c})) :
+    IsCompact (Φ ⁻¹' tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) (cov.cutoffCurrent J χ α)) :=
+  hK.of_isClosed_subset ((isClosed_tsupport _).preimage hΦ)
+    (preimage_mono (hL.tsupport_cutoffCurrent_subset_of_eventuallyEq_zero hα hχ₀ hχ₁))
 
 end IsHermitianLine
 
