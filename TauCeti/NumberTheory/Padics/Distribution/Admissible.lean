@@ -127,12 +127,10 @@ exactly when `‖μ‖_{LA_h} = O(p ^ (r h))` as `h → ∞`. -/
 theorem mem_admissible_iff_isBigO :
     μ ∈ admissible p K r ↔
       (fun h : ℕ ↦ stageSeminorm h μ) =O[atTop] fun h : ℕ ↦ (p : ℝ) ^ (r * h) := by
-  have hp0 : (0 : ℝ) < p := zero_lt_one.trans one_lt_natCast_p
-  rw [← Nat.cofinite_eq_atTop, Asymptotics.isBigO_cofinite_iff fun h hh ↦
-    absurd hh (Real.rpow_pos_of_pos hp0 _).ne']
+  rw [mem_admissible_iff, ← Nat.cofinite_eq_atTop, Asymptotics.isBigO_cofinite_iff fun h hh ↦
+    absurd hh (Real.rpow_pos_of_pos natCast_p_pos _).ne']
   simp only [Real.norm_eq_abs, abs_of_nonneg (apply_nonneg _ _),
-    abs_of_pos (Real.rpow_pos_of_pos hp0 _)]
-  rfl
+    abs_of_pos (Real.rpow_pos_of_pos natCast_p_pos _)]
 
 /-- The constant in a bound `‖μ‖_{LA_h} ≤ C p ^ (r h)` is nonnegative. -/
 private theorem nonneg_of_forall_stageSeminorm_le {C : ℝ}
@@ -167,13 +165,12 @@ theorem mul_mem_admissible (hμ : μ ∈ admissible p K r) (hν : ν ∈ admissi
   obtain ⟨C, hC⟩ := hμ
   obtain ⟨D, hD⟩ := hν
   have hC0 := nonneg_of_forall_stageSeminorm_le hC
-  have hp0 : (0 : ℝ) < p := zero_lt_one.trans one_lt_natCast_p
   refine ⟨C * D, fun h ↦ (stageSeminorm_mul_le h μ ν).trans ?_⟩
   calc stageSeminorm h μ * stageSeminorm h ν
       ≤ (C * (p : ℝ) ^ (r * h)) * (D * (p : ℝ) ^ (s * h)) :=
         mul_le_mul (hC h) (hD h) (apply_nonneg _ _) (mul_nonneg hC0 (by positivity))
     _ = C * D * (p : ℝ) ^ ((r + s) * h) := by
-        rw [add_mul, Real.rpow_add hp0]
+        rw [add_mul, Real.rpow_add natCast_p_pos]
         ring
 
 /-- Every point mass is `0`-admissible: its stage seminorms all equal `1`. -/
@@ -196,9 +193,8 @@ at levels shifted by a constant `c`, is again `r`-admissible. -/
 theorem mem_admissible_of_stageSeminorm_le (hμ : μ ∈ admissible p K r) (c : ℕ)
     (hν : ∀ h, stageSeminorm h ν ≤ stageSeminorm (h + c) μ) : ν ∈ admissible p K r := by
   obtain ⟨C, hC⟩ := hμ
-  have hp0 : (0 : ℝ) < p := zero_lt_one.trans one_lt_natCast_p
   refine ⟨C * (p : ℝ) ^ (r * c), fun h ↦ (hν h).trans ((hC (h + c)).trans_eq ?_)⟩
-  rw [Nat.cast_add, mul_add, Real.rpow_add hp0]
+  rw [Nat.cast_add, mul_add, Real.rpow_add natCast_p_pos]
   ring
 
 /-- Multiplication by the coordinate `x` preserves `r`-admissibility. -/
@@ -245,17 +241,13 @@ theorem mem_admissible_of_norm_coeff_amiceTransform_le (hr : 0 ≤ r) {C : ℝ}
     μ ∈ admissible p K r := by
   obtain ⟨B, hB⟩ := exists_rpow_length_digits_mul_norm_factorial_le p hr
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
-  -- The factorials in `K` are no larger than in `ℚ_p`, since the `ℤ_p`-action is contractive.
-  have hfac (m : ℕ) : ‖(m : K)‖ ≤ ‖(m : ℚ_[p])‖ := by
-    rw [← map_natCast (algebraMap ℤ_[p] K), Algebra.algebraMap_eq_smul_one]
-    refine (norm_smul_le _ _).trans ?_
-    rw [norm_one, mul_one, PadicInt.norm_def, PadicInt.coe_natCast]
   refine ⟨C * B, fun h ↦ ?_⟩
   rw [stageSeminorm_eq_iSup]
   refine ciSup_le fun n ↦ ?_
   calc ‖(amiceTransform μ).coeff n‖ * ‖((n / p ^ h)! : K)‖
       ≤ (C * (p : ℝ) ^ (r * (p.digits n).length)) * ‖((n / p ^ h)! : ℚ_[p])‖ :=
-        mul_le_mul (hC n) (hfac _) (norm_nonneg _) (mul_nonneg hC0 (by positivity))
+        mul_le_mul (hC n) (norm_natCast_le_norm_natCast_padic _) (norm_nonneg _)
+          (mul_nonneg hC0 (by positivity))
     _ = C * ((p : ℝ) ^ (r * (p.digits n).length) * ‖((n / p ^ h)! : ℚ_[p])‖) := by ring
     _ ≤ C * (B * (p : ℝ) ^ (r * h)) := mul_le_mul_of_nonneg_left (hB n h) hC0
     _ = C * B * (p : ℝ) ^ (r * h) := by ring
@@ -305,13 +297,12 @@ theorem mem_admissible_iff_gaussNorm_amiceTransform_le :
         (amiceTransform μ).gaussNorm norm (amiceRadius p h) ≤ C * (p : ℝ) ^ (r * h) := by
   refine ⟨fun ⟨C, hC⟩ ↦ ⟨C, fun h ↦ (gaussNorm_amiceRadius_le_stageSeminorm μ h).trans (hC h)⟩,
     fun ⟨C, hC⟩ ↦ ⟨p * C * (p : ℝ) ^ r, fun h ↦ ?_⟩⟩
-  have hp0 : (0 : ℝ) < p := zero_lt_one.trans one_lt_natCast_p
   calc stageSeminorm h μ
       ≤ p * (amiceTransform μ).gaussNorm norm (amiceRadius p (h + 1)) :=
         stageSeminorm_le_mul_gaussNorm_amiceRadius_succ μ h
-    _ ≤ p * (C * (p : ℝ) ^ (r * (h + 1 : ℕ))) := mul_le_mul_of_nonneg_left (hC _) hp0.le
+    _ ≤ p * (C * (p : ℝ) ^ (r * (h + 1 : ℕ))) := mul_le_mul_of_nonneg_left (hC _) natCast_p_pos.le
     _ = p * C * (p : ℝ) ^ r * (p : ℝ) ^ (r * h) := by
-        rw [Nat.cast_add_one, mul_add, mul_one, Real.rpow_add hp0]
+        rw [Nat.cast_add_one, mul_add, mul_one, Real.rpow_add natCast_p_pos]
         ring
 
 variable [CharZero K]
@@ -321,11 +312,10 @@ is `r`-admissible, since `d` multiplies the stage seminorm of level `h` by at mo
 theorem derivative_mem_admissible (hμ : μ ∈ admissible p K r) :
     derivative μ ∈ admissible p K (r + 1) := by
   obtain ⟨C, hC⟩ := hμ
-  have hp0 : (0 : ℝ) < p := zero_lt_one.trans one_lt_natCast_p
   refine ⟨C, fun h ↦ (stageSeminorm_derivative_le h μ).trans ?_⟩
   have hnorm : ‖((p : K) ^ h)⁻¹‖ = (p : ℝ) ^ (h : ℝ) := by
     rw [norm_inv, norm_pow, norm_natCast_p (p := p), inv_pow, inv_inv, Real.rpow_natCast]
-  rw [hnorm, add_mul, one_mul, Real.rpow_add hp0]
+  rw [hnorm, add_mul, one_mul, Real.rpow_add natCast_p_pos]
   calc (p : ℝ) ^ (h : ℝ) * stageSeminorm h μ ≤ (p : ℝ) ^ (h : ℝ) * (C * (p : ℝ) ^ (r * h)) :=
         mul_le_mul_of_nonneg_left (hC h) (by positivity)
     _ = C * ((p : ℝ) ^ (r * h) * (p : ℝ) ^ (h : ℝ)) := by ring
@@ -340,7 +330,6 @@ theorem derivative_one_mem_admissible_iff :
   by_contra! hr1
   obtain ⟨C, hC⟩ := exists_norm_coeff_amiceTransform_le hr
   have hp1 := one_lt_natCast_p (p := p)
-  have hp0 : (0 : ℝ) < p := zero_lt_one.trans hp1
   -- Along `n = pᵏ` the bound reads `pᵏ ≤ C p ^ (r (k + 1))`, that is,
   -- `(p ^ (1 - r)) ^ k ≤ C p ^ r`, which fails for large `k`.
   have hk (k : ℕ) : ((p : ℝ) ^ (1 - r)) ^ k ≤ C * (p : ℝ) ^ r := by
@@ -350,16 +339,16 @@ theorem derivative_one_mem_admissible_iff :
         pow_ne_zero k hp.out.ne_zero, ↓reduceIte]
       rw [eq_ratCast, ← map_ratCast (algebraMap ℚ_[p] K), norm_algebraMap']
       push_cast
-      rw [norm_div, norm_pow, norm_pow, norm_neg, norm_one, one_pow, Padic.norm_p, inv_pow,
-        one_div, inv_inv]
+      simp
     have hlen : (p.digits (p ^ k)).length = k + 1 := by
       rw [Nat.length_digits p _ hp.out.one_lt (pow_ne_zero k hp.out.ne_zero),
         Nat.log_pow hp.out.one_lt]
     have := hC (p ^ k)
     rw [hcoeff, hlen] at this
-    rw [← Real.rpow_mul_natCast hp0.le, ← div_le_iff₀ (by positivity : (0 : ℝ) < (p : ℝ) ^ r)]
+    rw [← Real.rpow_mul_natCast natCast_p_pos.le,
+      ← div_le_iff₀ (by positivity : (0 : ℝ) < (p : ℝ) ^ r)]
     calc (p : ℝ) ^ ((1 - r) * k) / (p : ℝ) ^ r = (p : ℝ) ^ k / (p : ℝ) ^ (r * (k + 1 : ℕ)) := by
-          rw [← Real.rpow_natCast, ← Real.rpow_sub hp0, ← Real.rpow_sub hp0]
+          rw [← Real.rpow_natCast, ← Real.rpow_sub natCast_p_pos, ← Real.rpow_sub natCast_p_pos]
           push_cast
           ring_nf
       _ ≤ C := by rwa [div_le_iff₀ (by positivity)]

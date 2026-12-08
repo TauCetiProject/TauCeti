@@ -90,7 +90,8 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
 ## References
 
 * Y. Amice, *Interpolation p-adique*, Bull. Soc. Math. France 92 (1964), 117–180.
-* P. Colmez, *Fonctions d'une variable p-adique*, Astérisque 330 (2010), §I.4 and §II.2.
+* P. Colmez, *Fonctions d'une variable p-adique*, Astérisque 330 (2010), §I.4, §II.1 (Lemma II.1.1)
+  and §II.2.
 * J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions*, §3,
   Theorem 3.43.
 -/
@@ -119,19 +120,17 @@ theorem amiceRadius_def (h : ℕ) :
 
 variable {p}
 
-private theorem natCast_pos : (0 : ℝ) < p := zero_lt_one.trans (one_lt_natCast_p (p := p))
-
 private theorem sub_one_pos : (0 : ℝ) < (p : ℝ) - 1 := sub_pos.mpr (one_lt_natCast_p (p := p))
 
 /-- The radii `r_h` are positive. -/
 theorem amiceRadius_pos (h : ℕ) : 0 < amiceRadius p h :=
-  Real.rpow_pos_of_pos natCast_pos _
+  Real.rpow_pos_of_pos natCast_p_pos _
 
 /-- The radii `r_h` are smaller than `1`. -/
 theorem amiceRadius_lt_one (h : ℕ) : amiceRadius p h < 1 := by
   refine Real.rpow_lt_one_of_one_lt_of_neg one_lt_natCast_p (neg_neg_of_pos ?_)
   have := sub_one_pos (p := p)
-  have := natCast_pos (p := p)
+  have := natCast_p_pos (p := p)
   positivity
 
 omit hp in
@@ -174,7 +173,7 @@ theorem zpow_neg_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
 
 /-- `r_{h+1} ^ p = r_h`: each radius is the `p`-th root of the previous one. -/
 theorem amiceRadius_succ_pow (h : ℕ) : amiceRadius p (h + 1) ^ p = amiceRadius p h := by
-  have := natCast_pos (p := p)
+  have := natCast_p_pos (p := p)
   have := sub_one_pos (p := p)
   rw [amiceRadius_pow, amiceRadius_def, pow_succ]
   congr 1
@@ -184,7 +183,7 @@ theorem amiceRadius_succ_pow (h : ℕ) : amiceRadius p (h + 1) ^ p = amiceRadius
 theorem strictMono_amiceRadius : StrictMono (amiceRadius p) := by
   refine strictMono_nat_of_lt_succ fun h ↦ Real.rpow_lt_rpow_of_exponent_lt one_lt_natCast_p ?_
   have := sub_one_pos (p := p)
-  have := natCast_pos (p := p)
+  have := natCast_p_pos (p := p)
   rw [neg_lt_neg_iff, pow_succ]
   gcongr
   exact lt_mul_of_one_lt_right (by positivity) one_lt_natCast_p
@@ -219,7 +218,7 @@ theorem amiceRadius_pow_le_norm_factorial (h n : ℕ) :
   refine le_trans (Real.rpow_le_rpow_of_exponent_le one_lt_natCast_p.le (neg_le_neg ?_))
     (Padic.rpow_neg_div_le_norm_factorial (n / p ^ h))
   have hdiv : ((n / p ^ h : ℕ) : ℝ) ≤ (n : ℝ) / (p : ℝ) ^ h := by
-    rw [le_div_iff₀ (pow_pos natCast_pos _)]
+    rw [le_div_iff₀ (pow_pos natCast_p_pos _)]
     exact_mod_cast Nat.div_mul_le_self n (p ^ h)
   simpa only [div_div, mul_comm] using
     div_le_div_of_nonneg_right hdiv (sub_one_pos (p := p)).le
@@ -259,7 +258,7 @@ level `h` is at most `p` times the weight `r_{h+1}ⁿ` of the Gauss norm at the 
 theorem norm_factorial_le_mul_amiceRadius_succ_pow (h n : ℕ) :
     ‖((n / p ^ h)! : ℚ_[p])‖ ≤ p * amiceRadius p (h + 1) ^ n := by
   rw [amiceRadius_pow, Padic.norm_natCast_eq_rpow (factorial_ne_zero _)]
-  have hp0 := natCast_pos (p := p)
+  have hp0 := natCast_p_pos (p := p)
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
   -- Compare both sides through `k = ⌊n / p^(h+1)⌋`.
   set k := n / p ^ (h + 1)
@@ -290,7 +289,7 @@ tend to zero, and no bound `ρⁿ ≤ ‖⌊n / pʰ⌋!‖` holds for all `n` wi
 theorem norm_factorial_pow_eq_mul_amiceRadius_pow (h k : ℕ) :
     ‖((p ^ k)! : ℚ_[p])‖ = (p : ℝ) ^ (1 / ((p : ℝ) - 1)) * amiceRadius p h ^ p ^ (h + k) := by
   have hsub := sub_one_pos (p := p)
-  have hp0 := natCast_pos (p := p)
+  have hp0 := natCast_p_pos (p := p)
   rw [Padic.norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def,
     cast_multiplicity_factorial_pow, amiceRadius_pow, ← Real.rpow_add hp0]
   congr 1
@@ -299,62 +298,69 @@ theorem norm_factorial_pow_eq_mul_amiceRadius_pow (h k : ℕ) :
   field_simp
   ring
 
-variable (p) in
-/-- **Digit weights against factorial weights.** Write `ℓ(n)` for the number of base-`p` digits
-of `n`. For `r ≥ 0` there is a constant `B` with `p ^ (r ℓ(n)) ‖⌊n / pʰ⌋!‖ ≤ B p ^ (r h)` for all
-`n` and `h`. This is the weight comparison behind the description of the distributions of order
-`r` by their moments: a polynomial weight in `n` loses against the factorial weight, which decays
-geometrically. -/
-theorem exists_rpow_length_digits_mul_norm_factorial_le {r : ℝ} (hr : 0 ≤ r) :
-    ∃ B, ∀ n h : ℕ, (p : ℝ) ^ (r * (p.digits n).length) * ‖((n / p ^ h)! : ℚ_[p])‖ ≤
-      B * (p : ℝ) ^ (r * h) := by
+/-- The level-zero case of `TauCeti.exists_rpow_length_digits_mul_norm_factorial_le`:
+`p ^ (r ℓ(m)) ‖m!‖` is bounded, since `p ^ (r ℓ(m)) ≤ (p m) ^ ⌈r⌉₊` grows polynomially while
+`‖m!‖ ≤ p r_1 ^ m` decays geometrically. -/
+private theorem exists_rpow_length_digits_mul_norm_factorial_le_of_zero (r : ℝ) :
+    ∃ B, ∀ m : ℕ, (p : ℝ) ^ (r * (p.digits m).length) * ‖(m ! : ℚ_[p])‖ ≤ B := by
   have hp1 := one_lt_natCast_p (p := p)
-  have hp0 := natCast_pos (p := p)
-  -- First the case `h = 0`: `p ^ (r ℓ(m)) ≤ (p m) ^ N` with `N = ⌈r⌉₊`, and `‖m!‖ ≤ p r_1 ^ m`.
   set N := ⌈r⌉₊
   have hr₁ : |amiceRadius p 1| < 1 :=
     abs_lt.mpr ⟨by linarith [amiceRadius_pos (p := p) 1], amiceRadius_lt_one (p := p) 1⟩
   obtain ⟨B₀, hB₀⟩ := (tendsto_pow_const_mul_const_pow_of_abs_lt_one N hr₁).bddAbove_range
-  have hm (m : ℕ) : (p : ℝ) ^ (r * (p.digits m).length) * ‖(m ! : ℚ_[p])‖ ≤
-      max 1 ((p : ℝ) ^ (N + 1) * B₀) := by
-    rcases eq_or_ne m 0 with rfl | hm0
-    · simp
-    have hdig : (p : ℝ) ^ (r * (p.digits m).length) ≤ (p : ℝ) ^ N * (m : ℝ) ^ N := by
-      calc (p : ℝ) ^ (r * (p.digits m).length)
-          ≤ (p : ℝ) ^ ((N : ℝ) * (p.digits m).length) :=
-            Real.rpow_le_rpow_of_exponent_le hp1.le
-              (mul_le_mul_of_nonneg_right (Nat.le_ceil r) (Nat.cast_nonneg _))
-        _ = (((p ^ (p.digits m).length : ℕ) : ℝ)) ^ N := by
-            rw [mul_comm, Real.rpow_mul_natCast hp0.le, Real.rpow_natCast]
-            push_cast
-            ring
-        _ ≤ ((p * m : ℕ) : ℝ) ^ N := by
-            gcongr
-            exact Nat.base_pow_length_digits_le p m hp.out.one_lt hm0
-        _ = (p : ℝ) ^ N * (m : ℝ) ^ N := by push_cast; ring
-    have hfac : ‖(m ! : ℚ_[p])‖ ≤ p * amiceRadius p 1 ^ m := by
-      simpa using norm_factorial_le_mul_amiceRadius_succ_pow (p := p) 0 m
-    refine le_max_of_le_right ?_
-    calc (p : ℝ) ^ (r * (p.digits m).length) * ‖(m ! : ℚ_[p])‖
-        ≤ ((p : ℝ) ^ N * (m : ℝ) ^ N) * (p * amiceRadius p 1 ^ m) :=
-          mul_le_mul hdig hfac (norm_nonneg _) (by positivity)
-      _ = (p : ℝ) ^ (N + 1) * ((m : ℝ) ^ N * amiceRadius p 1 ^ m) := by ring
-      _ ≤ (p : ℝ) ^ (N + 1) * B₀ := by gcongr; exact hB₀ ⟨m, rfl⟩
-  -- In general `ℓ(n) ≤ h + ℓ(⌊n / pʰ⌋)`.
-  refine ⟨max 1 ((p : ℝ) ^ (N + 1) * B₀), fun n h ↦ ?_⟩
-  have hlen : (p.digits n).length ≤ h + (p.digits (n / p ^ h)).length := by
-    rw [Nat.digits_length_le_iff hp.out.one_lt, pow_add]
-    calc n < p ^ h * (n / p ^ h + 1) := Nat.lt_mul_div_succ n (pow_pos hp.out.pos h)
-      _ ≤ p ^ h * p ^ (p.digits (n / p ^ h)).length :=
-        Nat.mul_le_mul_left _ (Nat.lt_base_pow_length_digits hp.out.one_lt)
+  refine ⟨max 1 ((p : ℝ) ^ (N + 1) * B₀), fun m ↦ ?_⟩
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp
+  have hdig : (p : ℝ) ^ (r * (p.digits m).length) ≤ (p : ℝ) ^ N * (m : ℝ) ^ N := by
+    calc (p : ℝ) ^ (r * (p.digits m).length)
+        ≤ (p : ℝ) ^ ((N : ℝ) * (p.digits m).length) :=
+          Real.rpow_le_rpow_of_exponent_le hp1.le
+            (mul_le_mul_of_nonneg_right (Nat.le_ceil r) (Nat.cast_nonneg _))
+      _ = (((p ^ (p.digits m).length : ℕ) : ℝ)) ^ N := by
+          rw [mul_comm, Real.rpow_mul_natCast natCast_p_pos.le, Real.rpow_natCast]
+          push_cast
+          ring
+      _ ≤ ((p * m : ℕ) : ℝ) ^ N := by
+          gcongr
+          exact Nat.base_pow_length_digits_le p m hp.out.one_lt hm0
+      _ = (p : ℝ) ^ N * (m : ℝ) ^ N := by push_cast; ring
+  have hfac : ‖(m ! : ℚ_[p])‖ ≤ p * amiceRadius p 1 ^ m := by
+    simpa using norm_factorial_le_mul_amiceRadius_succ_pow (p := p) 0 m
+  refine le_max_of_le_right ?_
+  calc (p : ℝ) ^ (r * (p.digits m).length) * ‖(m ! : ℚ_[p])‖
+      ≤ ((p : ℝ) ^ N * (m : ℝ) ^ N) * (p * amiceRadius p 1 ^ m) :=
+        mul_le_mul hdig hfac (norm_nonneg _) (by positivity)
+    _ = (p : ℝ) ^ (N + 1) * ((m : ℝ) ^ N * amiceRadius p 1 ^ m) := by ring
+    _ ≤ (p : ℝ) ^ (N + 1) * B₀ := by gcongr; exact hB₀ ⟨m, rfl⟩
+
+/-- Dividing by `pʰ` removes at most `h` base-`p` digits: `ℓ(n) ≤ h + ℓ(⌊n / pʰ⌋)`. -/
+private theorem length_digits_le_add_length_digits_div_pow (n h : ℕ) :
+    (p.digits n).length ≤ h + (p.digits (n / p ^ h)).length := by
+  rw [Nat.digits_length_le_iff hp.out.one_lt, pow_add]
+  calc n < p ^ h * (n / p ^ h + 1) := Nat.lt_mul_div_succ n (pow_pos hp.out.pos h)
+    _ ≤ p ^ h * p ^ (p.digits (n / p ^ h)).length :=
+      Nat.mul_le_mul_left _ (Nat.lt_base_pow_length_digits hp.out.one_lt)
+
+variable (p) in
+/-- **Digit weights against factorial weights.** Write `ℓ(n)` for the number of base-`p` digits
+of `n`. For `r ≥ 0` there is a constant `B` with `p ^ (r ℓ(n)) ‖⌊n / pʰ⌋!‖ ≤ B p ^ (r h)` for all
+`n` and `h`. This is the weight comparison behind the description of the distributions of order
+`r` by their moments (Colmez, Lemma II.1.1): a polynomial weight in `n` loses against the
+factorial weight, which decays geometrically. -/
+theorem exists_rpow_length_digits_mul_norm_factorial_le {r : ℝ} (hr : 0 ≤ r) :
+    ∃ B, ∀ n h : ℕ, (p : ℝ) ^ (r * (p.digits n).length) * ‖((n / p ^ h)! : ℚ_[p])‖ ≤
+      B * (p : ℝ) ^ (r * h) := by
+  obtain ⟨B, hB⟩ := exists_rpow_length_digits_mul_norm_factorial_le_of_zero (p := p) r
+  refine ⟨B, fun n h ↦ ?_⟩
+  -- Split off the `h` digits removed by dividing by `pʰ` and apply the level-zero bound.
   calc (p : ℝ) ^ (r * (p.digits n).length) * ‖((n / p ^ h)! : ℚ_[p])‖
       ≤ (p : ℝ) ^ (r * h) * ((p : ℝ) ^ (r * (p.digits (n / p ^ h)).length) *
           ‖((n / p ^ h)! : ℚ_[p])‖) := by
-        rw [← mul_assoc, ← Real.rpow_add hp0, ← mul_add]
+        rw [← mul_assoc, ← Real.rpow_add natCast_p_pos, ← mul_add]
         gcongr
-        · exact hp1.le
-        · exact_mod_cast hlen
-    _ ≤ (p : ℝ) ^ (r * h) * max 1 ((p : ℝ) ^ (N + 1) * B₀) := by gcongr; exact hm _
+        · exact one_lt_natCast_p.le
+        · exact_mod_cast length_digits_le_add_length_digits_div_pow n h
+    _ ≤ (p : ℝ) ^ (r * h) * B := by gcongr; exact hB _
     _ = _ := mul_comm _ _
 
 /-! ### The dual stage norm and its comparison with the disc norms -/
@@ -418,7 +424,7 @@ theorem bddAbove_norm_coeff_mul_norm_factorial_of_hasGaussNorm {h : ℕ}
     (hF : F.HasGaussNorm norm (amiceRadius p (h + 1))) :
     BddAbove (Set.range fun n ↦ ‖F.coeff n‖ * ‖((n / p ^ h)! : ℚ_[p])‖) := by
   obtain ⟨B, hB⟩ := hF
-  have := natCast_pos (p := p)
+  have := natCast_p_pos (p := p)
   exact ⟨p * B, Set.forall_mem_range.mpr fun n ↦ (norm_coeff_mul_norm_factorial_le F h n).trans
     (mul_le_mul_of_nonneg_left (hB ⟨n, rfl⟩) (by positivity))⟩
 
@@ -436,7 +442,7 @@ theorem amiceDualNorm_le_mul_gaussNorm_amiceRadius_succ {h : ℕ}
     (hF : F.HasGaussNorm norm (amiceRadius p (h + 1))) :
     amiceDualNorm p h F ≤ p * F.gaussNorm norm (amiceRadius p (h + 1)) :=
   amiceDualNorm_le fun n ↦ (norm_coeff_mul_norm_factorial_le F h n).trans
-    (mul_le_mul_of_nonneg_left (PowerSeries.le_gaussNorm _ _ _ hF n) natCast_pos.le)
+    (mul_le_mul_of_nonneg_left (PowerSeries.le_gaussNorm _ _ _ hF n) natCast_p_pos.le)
 
 /-! ### Finiteness at every level -/
 

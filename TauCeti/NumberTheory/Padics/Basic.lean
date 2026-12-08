@@ -73,6 +73,10 @@ instance instInvertibleTwoPadic (p : ℕ) [Fact (Nat.Prime p)] : Invertible (2 :
 theorem one_lt_natCast_p {p : ℕ} [Fact (Nat.Prime p)] : (1 : ℝ) < p :=
   Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt
 
+/-- For a prime `p`, `(0 : ℝ) < (p : ℝ)`. -/
+theorem natCast_p_pos {p : ℕ} [Fact (Nat.Prime p)] : (0 : ℝ) < p :=
+  zero_lt_one.trans one_lt_natCast_p
+
 /-- The scalar action of `ℤ_[p]` on `ℚ_[p]` is multiplication by the inclusion, so it multiplies
 norms. This also provides the contractive action `IsBoundedSMul ℤ_[p] ℚ_[p]`. -/
 instance normSMulClass_padicInt_padic (p : ℕ) [Fact (Nat.Prime p)] :
@@ -250,6 +254,15 @@ theorem norm_inv_natCast_le (p : ℕ) [Fact (Nat.Prime p)] {K : Type*} [NormedDi
   exact inv_le_of_inv_le₀ (by positivity) (Padic.inv_natCast_le_norm_natCast n)
 
 end NormedAlgebra
+
+/-- In a seminormed ring with `‖1‖ = 1` and a contractive `ℤ_p`-action, a natural number has norm
+at most its `p`-adic norm. -/
+theorem norm_natCast_le_norm_natCast_padic {p : ℕ} [Fact (Nat.Prime p)] {K : Type*}
+    [SeminormedRing K] [NormOneClass K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K] (m : ℕ) :
+    ‖(m : K)‖ ≤ ‖(m : ℚ_[p])‖ := by
+  rw [← map_natCast (algebraMap ℤ_[p] K), Algebra.algebraMap_eq_smul_one]
+  refine (norm_smul_le _ _).trans ?_
+  rw [norm_one, mul_one, PadicInt.norm_def, PadicInt.coe_natCast]
 
 end TauCeti
 
