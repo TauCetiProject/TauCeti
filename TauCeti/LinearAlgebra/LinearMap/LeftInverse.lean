@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.Projection
@@ -26,7 +25,9 @@ For a linear endomorphism `φ` with a left inverse `ψ`, the map `1 - φ` sends 
 into the kernel of `ψ`, since `ψ (x - φ x) = ψ x - x = 0` when `ψ x = x`. Its kernel is the
 submodule of vectors fixed by both `φ` and `ψ`. It need not be surjective: on polynomials with
 `φ = expand 3` and `ψ = contract 3`, the variable `X` lies in the kernel of `ψ`, but no
-`ψ`-fixed polynomial `x` has `x - φ x = X`.
+`ψ`-fixed polynomial `x` has `x - φ x = X`
+(`LinearMap.exists_not_surjective_fixedSubmoduleToKer` in
+`TauCeti.Examples.LinearAlgebra.LinearMap.LeftInverse`).
 
 The motivating case is a `(φ, Γ)`-module `M` with its Frobenius `φ` and the left inverse `ψ` of
 `φ`. Then `P = 1 - φ ∘ ψ` is the projection of `M` onto `M^{ψ = 0}` along `φ(M)`, and the map
@@ -47,8 +48,6 @@ surjectivity is an arithmetic input, not a formal consequence of `ψ ∘ φ = id
 * `LinearMap.isIdempotentElem_id_sub_comp_of_leftInverse`: `id - f ∘ g` is idempotent.
 * `LinearMap.map_ker_fixedSubmoduleToKer`: the kernel of `1 - φ` on the `ψ`-fixed vectors is the
   submodule of vectors fixed by both `φ` and `ψ`.
-* `LinearMap.exists_not_surjective_fixedSubmoduleToKer`: `1 - φ` from the `ψ`-fixed vectors to
-  the kernel of `ψ` need not be surjective.
 
 ## References
 
@@ -58,7 +57,7 @@ surjectivity is an arithmetic input, not a formal consequence of `ψ ∘ φ = id
 
 public section
 
-open Function Polynomial
+open Function
 
 namespace LinearMap
 
@@ -109,8 +108,7 @@ theorem coe_fixedSubmoduleToKer_apply (h : LeftInverse ψ φ) (x : ψ.fixedSubmo
 theorem ker_fixedSubmoduleToKer (h : LeftInverse ψ φ) :
     ker (fixedSubmoduleToKer h) = φ.fixedSubmodule.comap ψ.fixedSubmodule.subtype := by
   ext x
-  rw [mem_ker, ← Submodule.coe_eq_zero, coe_fixedSubmoduleToKer_apply, sub_eq_zero, eq_comm,
-    Submodule.mem_comap, Submodule.subtype_apply, mem_fixedSubmodule_iff]
+  simp [Subtype.ext_iff, sub_eq_zero, eq_comm (a := (x : M))]
 
 /-- The kernel of `1 - φ` on the `ψ`-fixed vectors is the submodule of vectors fixed by both `φ`
 and `ψ`. -/
@@ -118,39 +116,6 @@ theorem map_ker_fixedSubmoduleToKer (h : LeftInverse ψ φ) :
     (ker (fixedSubmoduleToKer h)).map ψ.fixedSubmodule.subtype =
       φ.fixedSubmodule ⊓ ψ.fixedSubmodule := by
   rw [ker_fixedSubmoduleToKer, Submodule.map_comap_subtype, inf_comm]
-
-/-- The map `1 - φ` from the `ψ`-fixed vectors to the kernel of `ψ` need not be surjective, even
-though `ψ ∘ φ = id`. For instance, on `R[X]` take `φ = expand 3` and its left inverse
-`ψ = contract 3`: the variable `X` lies in the kernel of `ψ` but is not `x - φ x` for any
-`ψ`-fixed `x`. -/
-theorem exists_not_surjective_fixedSubmoduleToKer (R : Type*) [CommRing R] [Nontrivial R] :
-    ∃ (φ ψ : R[X] →ₗ[R] R[X]) (h : LeftInverse ψ φ), ¬ Surjective (fixedSubmoduleToKer h) := by
-  have h3 : (3 : ℕ) ≠ 0 := by norm_num
-  let ψ : R[X] →ₗ[R] R[X] :=
-    { toFun := contract 3
-      map_add' := contract_add h3
-      map_smul' c x := by ext n; simp [coeff_contract h3] }
-  have hψ (x : R[X]) (n : ℕ) : (ψ x).coeff n = x.coeff (n * 3) := coeff_contract h3 x n
-  refine ⟨(expand R 3).toLinearMap, ψ, fun x ↦ contract_expand _ h3, fun hs ↦ ?_⟩
-  have hX : X ∈ ker ψ := by
-    rw [mem_ker]
-    ext n
-    simp only [hψ, coeff_X, coeff_zero, ite_eq_right_iff]
-    omega
-  obtain ⟨⟨x, hx⟩, hxX⟩ := hs ⟨X, hX⟩
-  rw [mem_fixedSubmodule_iff] at hx
-  have hx1 : x.coeff 1 = 1 := by
-    have hsub : x - expand R 3 x = X :=
-      (coe_fixedSubmoduleToKer_apply _ _).symm.trans (congrArg Subtype.val hxX)
-    have := congrArg (fun p : R[X] ↦ p.coeff 1) hsub
-    simpa [coeff_expand (by norm_num : 0 < 3)] using this
-  -- A `ψ`-fixed polynomial has `x.coeff n = x.coeff (n * 3)`, so `x.coeff 1 = x.coeff (3 ^ k)`.
-  have hpow (k : ℕ) : x.coeff (3 ^ k) = 1 := by
-    induction k with
-    | zero => simpa using hx1
-    | succ k ih => rw [pow_succ, ← hψ, hx, ih]
-  have hlt : x.natDegree < 3 ^ x.natDegree := Nat.lt_pow_self (by norm_num)
-  exact one_ne_zero ((hpow _).symm.trans (coeff_eq_zero_of_natDegree_lt hlt))
 
 end FixedSubmodule
 

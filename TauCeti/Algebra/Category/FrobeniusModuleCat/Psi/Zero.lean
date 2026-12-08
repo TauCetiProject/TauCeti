@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.Psi
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.Psi.Basic
 public import TauCeti.LinearAlgebra.LinearMap.LeftInverse
 
 /-!
