@@ -118,14 +118,14 @@ theorem mem_partiallyLaurent_of_eq_subtractionFreeCoordinate (s : YSeed K (Trop 
       QsfZero.toLaurentFractionRing (s.subtractionFreeCoordinate w k : QsfZero (K ⊕ J))) :
     p ∈ LaurentRing.partiallyLaurent ℤ (Set.range Sum.inl) := by
   rw [LaurentRing.mem_partiallyLaurent_iff_variableOrder_nonneg
-    (F := FractionRing (LaurentRing ℤ (K ⊕ J)))]
+    (FractionRing (LaurentRing ℤ (K ⊕ J)))]
   intro i hi
   cases i with
   | inl i => exact (hi ⟨i, rfl⟩).elim
   | inr j => rw [hp, variableOrder_subtractionFreeCoordinate]
 
 /-- The support of a Laurent representative attains exponent zero in each frozen variable. -/
-theorem exists_mem_support_subtractionFreeCoordinate_frozen_eq_zero (s : YSeed K (Trop J))
+theorem exists_mem_support_apply_inr_eq_zero_of_eq_subtractionFreeCoordinate (s : YSeed K (Trop J))
     (w : List K) (k : K) (f : J) {p : LaurentRing ℤ (K ⊕ J)}
     (hp : algebraMap (LaurentRing ℤ (K ⊕ J)) _ p =
       QsfZero.toLaurentFractionRing (s.subtractionFreeCoordinate w k : QsfZero (K ⊕ J))) :

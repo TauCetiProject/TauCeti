@@ -46,6 +46,12 @@ theorem variableOrder_algebraMap_single (i : K) (m : K →₀ ℤ) {r : R} (hr :
   rw [variableOrder, AddMonoidAlgebra.fractionWeightValuation_algebraMap,
     AddMonoidAlgebra.weightValuation_single _ _ hr, Finsupp.applyAddHom_apply]
 
+/-- The order of a Laurent generator is its exponent in the selected variable. -/
+@[simp]
+theorem variableOrder_algebraMap_X (i j : K) :
+    variableOrder R i (algebraMap (LaurentRing R K) F (X j)) = Finsupp.single j (1 : ℤ) i := by
+  rw [X_def, variableOrder_algebraMap_single _ _ one_ne_zero]
+
 /-- The order of a polynomial in a variable is the least exponent of that variable in its
 support. -/
 theorem variableOrder_algebraMap_toLaurent (i : K) (p : MvPolynomial K R) :
@@ -55,6 +61,7 @@ theorem variableOrder_algebraMap_toLaurent (i : K) (p : MvPolynomial K R) :
   rw [variableOrder_algebraMap, MvPolynomial.support_toLaurent, Finset.inf_image]
   simp [Function.comp_def]
 
+variable (F) in
 /-- A Laurent polynomial is partially Laurent precisely when its orders in the uninverted
 variables are nonnegative. -/
 theorem mem_partiallyLaurent_iff_variableOrder_nonneg (p : LaurentRing R K) (S : Set K) :
