@@ -149,6 +149,14 @@ theorem pullbackId_inv_app (M : DGLocalSystem.{uM} B b R) :
   rw [pullbackId, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsId_app]
 
+/-- The inverse of `pullbackId` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackId_inv_app_apply (M : DGLocalSystem.{uM} B b R) (x : M) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B) (ContinuousMap.id_apply b)) M
+      ((pullbackId R).inv.app M x) = x := by
+  rw [pullbackId_inv_app, DGRightModuleCat.comp_apply,
+    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_id R).symm,
+    DGRightModuleCat.restrictScalarsIdApp_inv_apply]
+
 /-- The pullback along a composite is isomorphic to the composite of the pullbacks. -/
 def pullbackComp (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b') :
     pullback.{uM} R (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) ≅
