@@ -205,20 +205,17 @@ theorem isUnreducedHessenberg_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fi
     M.IsUnreducedHessenberg ↔
       (∀ i j : Fin n, (j : ℕ) + 1 < i → M i j = 0) ∧
         ∀ i j : Fin n, (i : ℕ) = j + 1 → M i j ≠ 0 := by
-  rw [isUnreducedHessenberg_iff, isUpperHessenberg_fin_iff]
-  refine and_congr_right fun _ ↦ ?_
   cases n with
-  | zero => simp [IsEmpty.forall_iff]
+  | zero =>
+    rw [isUnreducedHessenberg_iff, isUpperHessenberg_fin_iff]
+    simp [IsEmpty.forall_iff]
   | succ n =>
-    constructor
-    · intro h i j hij
-      obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last (x := j)
-        (Fin.ne_last_of_lt (b := i) (Fin.lt_def.2 (by omega)))
-      obtain rfl : i = j.succ := Fin.ext (by simpa using hij)
-      simpa using h (not_isMax_of_lt j.castSucc_lt_last)
-    · intro h j hj
-      obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last (x := j) (by rintro rfl; exact hj isMax_top)
-      simpa using h j.succ j.castSucc (by simp)
+    rw [isUnreducedHessenberg_fin_succ_iff, isUpperHessenberg_fin_iff]
+    refine and_congr_right fun _ ↦ ⟨fun h i j hij ↦ ?_, fun h j ↦ h _ _ (by simp)⟩
+    obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last (x := j)
+      (Fin.ne_last_of_lt (b := i) (Fin.lt_def.2 (by omega)))
+    obtain rfl : i = j.succ := Fin.ext (by simpa using hij)
+    exact h j
 
 /-! ### The rank of an unreduced Hessenberg matrix -/
 
