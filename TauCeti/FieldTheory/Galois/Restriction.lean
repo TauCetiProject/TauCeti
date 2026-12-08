@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.FieldTheory.Galois.Infinite
 public import TauCeti.Algebra.GroupAction.AlgHom
-import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Inclusion
@@ -62,7 +62,8 @@ restriction, and conjugation transport properties.
 * `TauCeti.embeddingSubgroup`: the subgroup `Gal(M/L) ≤ Gal(M/K)` fixing the image of `L` in `M`,
   with `TauCeti.stabilizer_toAlgHom_eq_embeddingSubgroup`,
   `TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup`,
-  `TauCeti.embeddingSubgroup_normal`, `TauCeti.algEquivEquivEmbeddingSubgroup`,
+  `TauCeti.embeddingSubgroup_normal`, `TauCeti.isClosed_embeddingSubgroup`,
+  `TauCeti.algEquivEquivEmbeddingSubgroup`,
   `TauCeti.equivFixedFieldEmbeddingSubgroup`, `TauCeti.coe_equivFixedFieldEmbeddingSubgroup_apply`,
   `TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom`,
   `TauCeti.embeddingSubgroup_intermediateField`, `TauCeti.fixedField_embeddingSubgroup`,
@@ -270,6 +271,18 @@ theorem AlgHom.restrictNormalHomOfLE_surjective (f : M →ₐ[F] K) [Normal F M]
 
 end RestrictAlong
 
+section RestrictNormalApply
+
+variable (K L M : Type*) [Field K] [Field L] [Field M]
+  [Algebra K L] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [Normal K L]
+
+/-- Restriction as a group homomorphism agrees with restriction of an automorphism. -/
+theorem AlgEquiv.restrictNormalHom_apply_eq_restrictNormal (σ : M ≃ₐ[K] M) :
+    (AlgEquiv.restrictNormalHom L) σ = σ.restrictNormal L :=
+  rfl
+
+end RestrictNormalApply
+
 /-! ### The fixing subgroup of an intermediate extension -/
 
 namespace TauCeti
@@ -334,12 +347,8 @@ theorem fixedField_embeddingSubgroup [IsGalois L M] :
     IntermediateField.fixedField (embeddingSubgroup K L M) =
       (IsScalarTower.toAlgHom K L M).fieldRange := by
   ext x
-  rw [IntermediateField.mem_fixedField_iff, AlgHom.mem_fieldRange,
-    IsScalarTower.coe_toAlgHom', ← Set.mem_range,
-    InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) x]
-  simp only [← range_restrictScalarsHom_eq_embeddingSubgroup, MonoidHom.mem_range,
-    forall_exists_index, forall_apply_eq_imp_iff, AlgEquiv.restrictScalarsHom_apply,
-    AlgEquiv.coe_restrictScalars]
+  simpa [← range_restrictScalarsHom_eq_embeddingSubgroup] using
+    (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) x).symm
 
 /-- In a tower `M / L / E / K`, the fixing subgroup of `L` is contained in that of `E`. -/
 theorem embeddingSubgroup_antitone (E : Type*) [Field E] [Algebra K E] [Algebra E L]
@@ -362,6 +371,9 @@ in `Gal(M/K)` equals `[L : K]`. When `L/K` is infinite, both sides are `0`. -/
 @[simp]
 theorem index_embeddingSubgroup [Normal K M] [Algebra.IsSeparable K L] :
     (embeddingSubgroup K L M).index = Module.finrank K L := by
+  -- Pass to the normal closure `E` of `L₀` in `M`: since `M/K` is only normal (not necessarily
+  -- separable), `E/K` is Galois, so we can apply Mathlib's Galois index formula on `E` and
+  -- transfer the fixing-subgroup index back to `M` via `map_fixingSubgroup_index`.
   let L₀ := (IsScalarTower.toAlgHom K L M).fieldRange
   have : Algebra.IsSeparable K L₀ :=
     AlgEquiv.Algebra.isSeparable (IsScalarTower.toAlgHom K L M).equivFieldRange
@@ -405,6 +417,16 @@ theorem map_autCongr_embeddingSubgroup {M' : Type*} [Field M'] [Algebra K M'] [A
 instance embeddingSubgroup_normal [Normal K L] : (embeddingSubgroup K L M).Normal :=
   (IsScalarTower.toAlgHom K L M).fieldRange.fixingSubgroup_normal
 
+/-- For an algebraic subextension `L / K` inside `M / K`, `embeddingSubgroup K L M` is closed in
+the Krull topology on `Gal(M/K)`. -/
+theorem isClosed_embeddingSubgroup [Algebra.IsAlgebraic K L] :
+    IsClosed (embeddingSubgroup K L M : Set (M ≃ₐ[K] M)) :=
+  have : Algebra.IsAlgebraic K (IsScalarTower.toAlgHom K L M).fieldRange :=
+    Algebra.IsAlgebraic.of_injective
+      (IsScalarTower.toAlgHom K L M).equivFieldRange.symm.toAlgHom
+      (IsScalarTower.toAlgHom K L M).equivFieldRange.symm.injective
+  IntermediateField.fixingSubgroup_isClosed_of_isAlgebraic _
+
 /-- Restriction of scalars identifies `Gal(M/L)` with `embeddingSubgroup K L M`. -/
 noncomputable def algEquivEquivEmbeddingSubgroup : (M ≃ₐ[L] M) ≃* embeddingSubgroup K L M :=
   (MonoidHom.ofInjective (AlgEquiv.restrictScalarsHom_injective K)).trans
@@ -440,23 +462,23 @@ theorem algebraMap_equivFixedFieldEmbeddingSubgroup_symm_apply [IsGalois L M]
 
 /-- Restricting `Gal(M/K)` to a normal intermediate field `L` and conjugating along
 `equivFixedFieldEmbeddingSubgroup K L M` equals quotienting by `embeddingSubgroup K L M` followed
-by `IsGalois.normalAutEquivQuotient`. -/
+by `InfiniteGalois.normalAutEquivQuotient`. -/
 theorem autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom
-    [Normal K L] [IsGalois K M] [FiniteDimensional K M] :
-    MonoidHom.comp (MonoidHom.ofClass
-          (@equivFixedFieldEmbeddingSubgroup K L M _ _ _ _ _ _ _
-            (IsGalois.tower_top_of_isGalois K L M)).autCongr)
+    [Normal K L] [IsGalois K M] :
+    have := IsGalois.tower_top_of_isGalois K L M
+    MonoidHom.comp (MonoidHom.ofClass (equivFixedFieldEmbeddingSubgroup K L M).autCongr)
         (AlgEquiv.restrictNormalHom L) =
-      MonoidHom.comp (MonoidHom.ofClass (IsGalois.normalAutEquivQuotient
-          (embeddingSubgroup K L M)))
+      MonoidHom.comp (MonoidHom.ofClass (InfiniteGalois.normalAutEquivQuotient
+          ⟨embeddingSubgroup K L M, isClosed_embeddingSubgroup K L M⟩))
         (QuotientGroup.mk' (embeddingSubgroup K L M)) := by
-  have := IsGalois.tower_top_of_isGalois K L M
   refine MonoidHom.ext fun σ ↦ AlgEquiv.ext fun y ↦ Subtype.ext ?_
   simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgEquiv.autCongr_apply,
     AlgEquiv.trans_apply, coe_equivFixedFieldEmbeddingSubgroup_apply,
-    AlgEquiv.restrictNormalHom, MonoidHom.mk'_apply, AlgEquiv.restrictNormal_commutes,
-    algebraMap_equivFixedFieldEmbeddingSubgroup_symm_apply, QuotientGroup.coe_mk',
-    IsGalois.normalAutEquivQuotient_apply]
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes,
+    algebraMap_equivFixedFieldEmbeddingSubgroup_symm_apply, QuotientGroup.coe_mk']
+  rw [InfiniteGalois.normalAutEquivQuotient_apply
+    ⟨embeddingSubgroup K L M, isClosed_embeddingSubgroup K L M⟩ σ,
+    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
   exact (σ.restrictNormal_commutes (IntermediateField.fixedField (embeddingSubgroup K L M)) y).symm
 
 end EmbeddingSubgroup
@@ -465,19 +487,20 @@ end TauCeti
 
 /-! ### Restriction along compatible normal subextensions -/
 
-/-- Along a compatible pair of maps `(pi, iota)` between normal subextensions `E` and `M` of
-`Ω/K`, with `iota` compatible with the algebra maps into `Ω`, `pi` carries restriction to `M` to
-restriction to `E`. Only the underlying functions are used: a monoid hom `pi` and an algebra hom
-`iota` apply through their coercions. -/
+/-- Along a pair of maps `(pi, iota)` between normal subextensions `E` and `M` of `Ω/K`, where
+`iota` is compatible with the algebra maps into `Ω` and intertwined with `pi` at the restriction
+of `g` to `M`, `pi` carries restriction to `M` to restriction to `E`. Only the underlying functions
+are used: a monoid hom `pi` and an algebra hom `iota` apply through their coercions. -/
 theorem AlgEquiv.restrictNormalHom_of_compatible {K Ω E M : Type*} [Field K] [Field Ω] [Field E]
     [Field M] [Algebra K Ω] [Algebra K E] [Algebra E Ω] [IsScalarTower K E Ω]
     [Algebra K M] [Algebra M Ω] [IsScalarTower K M Ω] [Normal K E] [Normal K M]
-    (pi : (M ≃ₐ[K] M) → (E ≃ₐ[K] E)) (iota : E → M)
-    (hpiiota : ∀ g x, iota (pi g x) = g (iota x))
-    (hiota : ∀ x, algebraMap M Ω (iota x) = algebraMap E Ω x) (g : Ω ≃ₐ[K] Ω) :
+    (pi : (M ≃ₐ[K] M) → (E ≃ₐ[K] E)) (iota : E → M) (g : Ω ≃ₐ[K] Ω)
+    (hpiiota : ∀ x, iota (pi (AlgEquiv.restrictNormalHom M g) x) =
+      AlgEquiv.restrictNormalHom M g (iota x))
+    (hiota : ∀ x, algebraMap M Ω (iota x) = algebraMap E Ω x) :
     pi (AlgEquiv.restrictNormalHom M g) = AlgEquiv.restrictNormalHom E g :=
   AlgEquiv.ext fun x ↦ (algebraMap E Ω).injective <| (hiota _).symm.trans <|
-    (congrArg (algebraMap M Ω) (hpiiota _ x)).trans <|
+    (congrArg (algebraMap M Ω) (hpiiota x)).trans <|
       (AlgEquiv.restrictNormal_commutes g M (iota x)).trans <|
         (congrArg g (hiota x)).trans (AlgEquiv.restrictNormal_commutes g E x).symm
 
@@ -498,11 +521,6 @@ theorem AlgEquiv.index_range_restrictScalarsHom [Normal K M] [Algebra.IsSeparabl
   rw [TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup, TauCeti.index_embeddingSubgroup]
 
 variable [Normal K L]
-
-/-- Restriction as a group homomorphism agrees with restriction of an automorphism. -/
-theorem AlgEquiv.restrictNormalHom_apply_eq_restrictNormal (σ : M ≃ₐ[K] M) :
-    (AlgEquiv.restrictNormalHom L) σ = σ.restrictNormal L :=
-  rfl
 
 /-- **`σ` restricts to the identity on `L` exactly when it fixes `L` pointwise.** Mathlib's
 `AlgEquiv.restrictNormal_eq_one_iff` says this for an `IntermediateField`, while
