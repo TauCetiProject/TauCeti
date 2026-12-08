@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Measure.PhiPsi
+public import TauCeti.NumberTheory.Padics.Measure.Mirabolic
 
 /-!
 # Translating measures on `ℤ_p`
@@ -15,16 +15,15 @@ transforms it is multiplication by the binomial series `(1 + T) ^ b`: this is th
 form of `(1 + T) ^ (x + b) = (1 + T) ^ b (1 + T) ^ x`, that is, of the Chu–Vandermonde identity
 `(x + b choose n) = ∑_{i + j = n} (b choose i) (x choose j)` for the Mahler basis.
 
-The operator `ψ` intertwines translation by `p b` with translation by `b`, because
-`x + p b ∈ pℤ_p` exactly when `x ∈ pℤ_p`, and then `(x + p b) / p = x / p + b`. On Amice
-transforms this is the semilinearity of `ψ` with respect to the binomial series:
+The operator `ψ` intertwines translation by `p b` with translation by `b` (the case `a = 1` of
+`AbstractMeasure.psiMeasure_comp_affineRep`). On Amice transforms this is the semilinearity of
+`ψ` with respect to the binomial series:
 
 `ψ ((1 + T) ^ (p b) F) = (1 + T) ^ b ψ F`.
 
 ## Main results
 
 * `AbstractMeasure.amiceTransform_map_addRight`: `A_(τ_b μ) = (1 + T) ^ b A_μ`.
-* `AbstractMeasure.psiMeasure_map_addRight_mul`: `ψ (τ_(p b) μ) = τ_b (ψ μ)`.
 * `TauCeti.psiSeries_binomialSeries_mul_mul`: `ψ ((1 + T) ^ (p b) F) = (1 + T) ^ b ψ F`.
 * `TauCeti.psiSeries_one_add_X_pow_mul_mul`: the same for natural exponents.
 
@@ -65,25 +64,6 @@ theorem amiceTransform_map_addRight {R : Type*} [CommRing R] [TopologicalSpace R
   rw [map_smul, coeff_amiceTransform, binomialSeries_coeff, smul_eq_mul,
     Algebra.smul_def (Ring.choose b ij.1) (1 : R), mul_one]
 
-variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R]
-
-/-- `ψ` intertwines translation by `p b` with translation by `b`:
-`ψ (τ_(p b) μ) = τ_b (ψ μ)`. -/
-theorem psiMeasure_map_addRight_mul (b : ℤ_[p]) (μ : D(ℤ_[p], R)) :
-    psiMeasure (map (ContinuousMap.addRight ((p : ℤ_[p]) * b)) μ) =
-      map (ContinuousMap.addRight b) (psiMeasure μ) := by
-  ext f
-  simp only [psiMeasure_apply, map_apply]
-  congr 1
-  ext x
-  by_cases hx : (p : ℤ_[p]) ∣ x
-  · obtain ⟨y, rfl⟩ := hx
-    simp [← mul_add, PadicInt.divideByP_mul,
-      pMultiplesIndicator_eq_one (dvd_mul_right (p : ℤ_[p]) _)]
-  · have hxb : ¬(p : ℤ_[p]) ∣ x + p * b := fun h ↦
-      hx (by simpa using dvd_sub h (dvd_mul_right (p : ℤ_[p]) b))
-    simp [pMultiplesIndicator_eq_zero hx, pMultiplesIndicator_eq_zero hxb]
-
 end AbstractMeasure
 
 namespace TauCeti
@@ -96,8 +76,18 @@ theorem psiSeries_binomialSeries_mul_mul (b : ℤ_[p]) (F : ℤ_[p]⟦X⟧) :
     psiSeries p (binomialSeries ℤ_[p] ((p : ℤ_[p]) * b) * F) =
       binomialSeries ℤ_[p] b * psiSeries p F := by
   obtain ⟨μ, rfl⟩ := amiceTransformEquiv.surjective F
-  rw [amiceTransformEquiv_apply, ← amiceTransform_map_addRight, psiSeries_amiceTransform,
-    psiMeasure_map_addRight_mul, amiceTransform_map_addRight, psiSeries_amiceTransform]
+  -- translation by `c` is the action of `(c, 1) ∈ P(ℤ_p)`
+  have htrans (c : ℤ_[p]) (ν : D(ℤ_[p], ℤ_[p])) :
+      map (ContinuousMap.addRight c) ν = affineRep p ℤ_[p] ⟨.ofAdd c, 1⟩ ν := by
+    rw [affineRep_apply]
+    congr 2
+    ext x
+    simp [AffineGroup.smul_def, add_comm]
+  -- `ψ ∘ (p b, 1) = (b, 1) ∘ ψ`
+  have hψ := LinearMap.congr_fun (psiMeasure_comp_affineRep (R := ℤ_[p]) b 1) μ
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, ← htrans, ← htrans] at hψ
+  rw [amiceTransformEquiv_apply, ← amiceTransform_map_addRight, psiSeries_amiceTransform, hψ,
+    amiceTransform_map_addRight, psiSeries_amiceTransform]
 
 /-- **Semilinearity of `ψ`** for natural exponents: `ψ ((1 + T) ^ (p n) F) = (1 + T) ^ n ψ F`. -/
 theorem psiSeries_one_add_X_pow_mul_mul (n : ℕ) (F : ℤ_[p]⟦X⟧) :

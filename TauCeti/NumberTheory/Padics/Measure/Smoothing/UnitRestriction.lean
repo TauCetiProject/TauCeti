@@ -49,9 +49,10 @@ By uniqueness of the smoothing series, `ψ F_a = F_a`. No inverse of `T` is used
 * `AbstractMeasure.unitRestriction_eq_sub_phiMeasure_of_smoothing`: `ρ_a = μ_a - φ μ_a`.
 * `AbstractMeasure.amiceTransform_unitRestriction_of_smoothing`: the Amice transform of `ρ_a` is
   `F_a - F_a ((1 + T) ^ p - 1)`.
-* `AbstractMeasure.ordinaryMoment_unitRestriction_eq_smoothingMoment`: the moments of `ρ_a`.
-* `AbstractMeasure.ordinaryMoment_inverseWeight_eq_smoothingMoment`: the positive moments of
-  `ν_a`.
+* `AbstractMeasure.ordinaryMoment_unitRestriction_eq_one_sub_pow_mul_smoothingMoment`: the
+  moments of `ρ_a`.
+* `AbstractMeasure.ordinaryMoment_inverseWeight_eq_one_sub_pow_mul_smoothingMoment`: the positive
+  moments of `ν_a`.
 
 ## References
 
@@ -161,7 +162,7 @@ theorem unitRestriction_apply_one_of_smoothing : unitRestriction μ 1 = 0 := by
 /-- **Moments of the smoothed Bernoulli measure on the units**: if the Amice transform `A` of an
 integral measure `μ` on `ℤ_p` satisfies `T f_a A = f_a - a`, then its unit restriction has
 moments `(1 - p ^ k) (1 - a ^ (k + 1)) B_(k+1) / (k + 1)`, compared in `ℚ_p`. -/
-theorem ordinaryMoment_unitRestriction_eq_smoothingMoment (k : ℕ) :
+theorem ordinaryMoment_unitRestriction_eq_one_sub_pow_mul_smoothingMoment (k : ℕ) :
     (unitRestriction μ (ContinuousMap.id ℤ_[p] ^ k) : ℚ_[p]) =
       (1 - (p : ℚ_[p]) ^ k) * smoothingMoment a k := by
   rw [unitRestriction_apply_of_smoothing μ ha hμ, phiMeasure_apply_id_pow,
@@ -173,13 +174,13 @@ theorem ordinaryMoment_unitRestriction_eq_smoothingMoment (k : ℕ) :
 `μ` on `ℤ_p` satisfies `T f_a A = f_a - a`, then `J μ`, its unit restriction weighted by `x⁻¹`, has
 moments `(J μ) (x ^ (k + 1)) = (1 - p ^ k) (1 - a ^ (k + 1)) B_(k+1) / (k + 1)`, compared in
 `ℚ_p`. -/
-theorem ordinaryMoment_inverseWeight_eq_smoothingMoment (k : ℕ) :
+theorem ordinaryMoment_inverseWeight_eq_one_sub_pow_mul_smoothingMoment (k : ℕ) :
     (inverseWeight μ (ContinuousMap.id ℤ_[p] ^ (k + 1)) : ℚ_[p]) =
       (1 - (p : ℚ_[p]) ^ k) * smoothingMoment a k := by
   have hid : (ContinuousMap.id ℤ_[p] • 1 : C(ℤ_[p], ℤ_[p])) = ContinuousMap.id ℤ_[p] := by
     ext x
     simp
-  rw [← ordinaryMoment_unitRestriction_eq_smoothingMoment μ ha hμ,
+  rw [← ordinaryMoment_unitRestriction_eq_one_sub_pow_mul_smoothingMoment μ ha hμ,
     ← weight_id_smul_one_inverseWeight, weight_apply, hid, pow_succ']
 
 end AbstractMeasure
@@ -193,8 +194,8 @@ although the smoothed measure itself has first moment `-1/4`. -/
 example (μ : D(ℤ_[3], ℤ_[3])) (ha : IsUnit ((2 : ℕ) : ℤ_[3]))
     (hμ : X * cyclotomicSeries 2 * μ.amiceTransform = cyclotomicSeries 2 - C ((2 : ℕ) : ℤ_[3])) :
     (unitRestriction μ (ContinuousMap.id ℤ_[3] ^ 1) : ℚ_[3]) = 1 / 2 := by
-  rw [ordinaryMoment_unitRestriction_eq_smoothingMoment μ ha hμ, smoothingMoment_def,
-    bernoulli_two]
+  rw [ordinaryMoment_unitRestriction_eq_one_sub_pow_mul_smoothingMoment μ ha hμ,
+    smoothingMoment_def, bernoulli_two]
   norm_num
 
 /-- At `p = 2` and `a = 3` the inverse-weight numerator has second moment `2/3`; omitting the Euler
@@ -202,8 +203,8 @@ factor `1 - 2` would give `-2/3`. -/
 example (μ : D(ℤ_[2], ℤ_[2])) (ha : IsUnit ((3 : ℕ) : ℤ_[2]))
     (hμ : X * cyclotomicSeries 3 * μ.amiceTransform = cyclotomicSeries 3 - C ((3 : ℕ) : ℤ_[2])) :
     (inverseWeight μ (ContinuousMap.id ℤ_[2] ^ (1 + 1)) : ℚ_[2]) = 2 / 3 := by
-  rw [ordinaryMoment_inverseWeight_eq_smoothingMoment μ ha hμ, smoothingMoment_def,
-    bernoulli_two]
+  rw [ordinaryMoment_inverseWeight_eq_one_sub_pow_mul_smoothingMoment μ ha hμ,
+    smoothingMoment_def, bernoulli_two]
   norm_num
 
 end Examples
