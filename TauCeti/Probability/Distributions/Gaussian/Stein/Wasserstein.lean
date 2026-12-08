@@ -110,8 +110,15 @@ theorem abs_sub_sub_mul_deriv_le_of_mem_steinClass {f : ℝ → ℝ} (hf : f ∈
         ← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton,
         ← dist_eq_norm]
       simpa using hL.dist_le_mul (x + w) x
-  rw [intervalIntegral.integral_const_mul, integral_id] at h
-  simpa [← toSpanSingleton_deriv, mul_comm, sq_abs, mul_div_cancel₀] using h
+  -- the remainder in terms of `deriv`, and the integral of the bound `2 t` up to `|y - x|`
+  have hrem : f (x + (y - x)) - f x - fderiv ℝ f x (y - x) = f y - f x - (y - x) * deriv f x := by
+    rw [add_sub_cancel, ← toSpanSingleton_deriv, ContinuousLinearMap.toSpanSingleton_apply,
+      smul_eq_mul]
+  have hint : ∫ t in (0 : ℝ)..‖y - x‖, 2 * t = (y - x) ^ 2 := by
+    rw [intervalIntegral.integral_const_mul, integral_id, Real.norm_eq_abs, sq_abs]
+    ring
+  rw [hrem, hint, Real.norm_eq_abs] at h
+  exact h
 
 /-- **The integrated Stein equation.** For a continuous `h` integrable against both the standard
 normal law and a probability measure `μ`, the Stein operator applied to the Stein solution `f_h`

@@ -8,8 +8,10 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
-import Mathlib.Probability.Independence.Integration
+import TauCeti.Algebra.BigOperators.Group.Finset.Subtype
 import TauCeti.Data.ENNReal.Holder
+import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Normal approximation of sums with dependency neighbourhoods
@@ -54,12 +56,10 @@ namespace TauCeti.Probability
 variable {ι Ω : Type*} [Fintype ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {X : ι → Ω → ℝ} {N : ι → Finset ι}
 
-/-- A sum over `ι` splits into the sums over `s` and over the subtype of its complement, which
-indexes the family that each `X i` is independent of. -/
-private theorem sum_eq_sum_add_sum_subtype [DecidableEq ι] (s : Finset ι) (x : ι → ℝ) :
-    ∑ j, x j = ∑ j ∈ s, x j + ∑ j : {j // j ∉ s}, x j := by
-  rw [Finset.sum_subtype s (p := (· ∈ s)) (fun _ => Iff.rfl)]
-  exact (Fintype.sum_subtype_add_sum_subtype (· ∈ s) x).symm
+/-- With finite fourth moments, `T = ∑ᵢ Xᵢ ∑_{j ∈ N i} Xⱼ` is square integrable. -/
+private theorem memLp_two_sum_mul_sum (hX : ∀ i, MemLp (X i) 4 P) :
+    MemLp (fun ω => ∑ i, X i ω * ∑ j ∈ N i, X j ω) 2 P :=
+  memLp_finsetSum _ fun i _ => (hX i).mul (memLp_finsetSum _ fun j _ => hX j) (r := 2)
 
 /-- If each `X i` is centred, square integrable and independent of the family `(X j)_{j ∉ N i}`,
 then `E[∑ᵢ Xᵢ ∑_{j ∈ N i} Xⱼ] = Var(∑ᵢ Xᵢ)`: the covariances `E[Xᵢ Xⱼ]` with `j ∉ N i` vanish. -/
@@ -80,16 +80,16 @@ private theorem integral_sum_mul_sum_eq_variance [IsProbabilityMeasure P]
       ∑ i, (X i ω * ∑ j ∈ N i, X j ω + X i ω * ∑ j : {j // j ∉ N i}, X j ω) := by
     rw [sq, Finset.sum_mul]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← mul_add, ← sum_eq_sum_add_sum_subtype]
+    rw [← mul_add, Finset.sum_add_sum_subtype_notMem]
   simp_rw [hsq]
   rw [integral_finsetSum _ (f := fun i ω => X i ω * ∑ j ∈ N i, X j ω +
       X i ω * ∑ j : {j // j ∉ N i}, X j ω) fun i _ => (hint i _).add (hint' i),
     integral_finsetSum _ fun i _ => hint i _]
   refine Finset.sum_congr rfl fun i _ => ?_
   -- independence and centring make `E[X i ∑_{j ∉ N i} X j]` vanish
-  have h0 := (hind i).integral_fun_comp_mul_comp (f := id) (g := fun u => ∑ j, u j) (hm i)
-    (AEMeasurable.of_eval fun j => hm j) aestronglyMeasurable_id (by fun_prop)
-  simp only [id, hc i, zero_mul] at h0
+  have h0 : ∫ ω, X i ω * ∑ j : {j // j ∉ N i}, X j ω ∂P = 0 :=
+    (hind i).integral_mul_comp_eq_zero (g := fun u => ∑ j, u j) (hm i)
+      (AEMeasurable.of_eval fun j => hm j) (hc i) (by fun_prop)
   rw [integral_add (hint i _) (hint' i), h0, add_zero]
 
 /-- For `f` in the Stein class, `|E[f′(W) (E Y - Y)]| ≤ √(2/π) √(Var Y)`. -/
@@ -97,28 +97,20 @@ private theorem abs_integral_deriv_mul_sub_le [IsProbabilityMeasure P] {f : ℝ 
     (hf : f ∈ steinClass) (W : Ω → ℝ) {Y : Ω → ℝ} (hY : MemLp Y 2 P) :
     |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P| ≤ √(2 / π) * √(variance Y P) := by
   obtain ⟨-, -, hd, -⟩ := mem_steinClass.1 hf
-  have hZ : MemLp (fun ω => P[Y] - Y ω) 2 P := (memLp_const _).sub hY
-  have hA : Integrable (fun ω => |P[Y] - Y ω|) P := (hZ.integrable one_le_two).abs
-  -- `(E |Y - E Y|)² ≤ E (Y - E Y)² = Var Y`, since the variance of `|Y - E Y|` is nonnegative
-  have hsq : (∫ ω, |P[Y] - Y ω| ∂P) ^ 2 ≤ variance Y P := by
-    have hZa : MemLp (fun ω => |P[Y] - Y ω|) 2 P := hZ.abs
-    have h := variance_nonneg (fun ω => |P[Y] - Y ω|) P
-    rw [variance_eq_sub hZa] at h
-    rw [variance_eq_integral hY.aestronglyMeasurable.aemeasurable]
-    simp only [Pi.pow_apply, sq_abs] at h
-    simp only [sub_sq_comm (Y _)]
-    linarith
+  have hA : Integrable (fun ω => |Y ω - P[Y]|) P :=
+    ((hY.integrable one_le_two).sub (integrable_const _)).abs
   calc |∫ ω, deriv f (W ω) * (P[Y] - Y ω) ∂P|
       ≤ ∫ ω, |deriv f (W ω) * (P[Y] - Y ω)| ∂P := abs_integral_le_integral_abs
-    _ ≤ ∫ ω, √(2 / π) * |P[Y] - Y ω| ∂P := by
+    _ ≤ ∫ ω, √(2 / π) * |Y ω - P[Y]| ∂P := by
       refine integral_mono_of_nonneg (.of_forall fun ω => abs_nonneg _) (hA.const_mul _)
         (.of_forall fun ω => ?_)
       simp only [abs_mul]
+      rw [abs_sub_comm]
       exact mul_le_mul_of_nonneg_right (hd _) (abs_nonneg _)
-    _ = √(2 / π) * ∫ ω, |P[Y] - Y ω| ∂P := integral_const_mul _ _
+    _ = √(2 / π) * ∫ ω, |Y ω - P[Y]| ∂P := integral_const_mul _ _
     _ ≤ √(2 / π) * √(variance Y P) := by
       gcongr
-      exact (le_abs_self _).trans (Real.abs_le_sqrt hsq)
+      exact integral_abs_sub_integral_le_sqrt_variance hY
 
 /-- The Taylor remainder `x (f(s/σ) - f(u/σ) - (d/σ) f′(s/σ))` of a function `f` of the Stein
 class, for `s = d + u`, is integrable, and its integral is at most `E[|x| d²] / σ²` in absolute
@@ -152,6 +144,21 @@ private theorem abs_integral_mul_sub_sub_div_mul_deriv_le {f : ℝ → ℝ}
   refine ⟨hI, ?_⟩
   rw [← integral_div, ← Real.norm_eq_abs]
   exact norm_integral_le_of_norm_le hB (.of_forall hpt)
+
+/-- The Taylor remainder `Xᵢ (f(W) - f(Wᵢ) - σ⁻¹ (∑_{j ∈ N i} Xⱼ) f′(W))` between
+`W = σ⁻¹ ∑ⱼ Xⱼ` and `Wᵢ = σ⁻¹ ∑_{j ∉ N i} Xⱼ` is integrable, and its integral is at most
+`E[|Xᵢ| (∑_{j ∈ N i} Xⱼ)²] / σ²` in absolute value. -/
+private theorem integrable_and_abs_integral_remainder_le [DecidableEq ι] [IsFiniteMeasure P]
+    {f : ℝ → ℝ} (hf : f ∈ steinClass) (σ : ℝ) (hX : ∀ i, MemLp (X i) 4 P) (i : ι) :
+    Integrable (fun ω => X i ω * (f ((∑ j, X j ω) / σ) - f ((∑ j : {j // j ∉ N i}, X j ω) / σ) -
+      (∑ j ∈ N i, X j ω) / σ * deriv f ((∑ j, X j ω) / σ))) P ∧
+      |∫ ω, X i ω * (f ((∑ j, X j ω) / σ) - f ((∑ j : {j // j ∉ N i}, X j ω) / σ) -
+        (∑ j ∈ N i, X j ω) / σ * deriv f ((∑ j, X j ω) / σ)) ∂P| ≤
+        (∫ ω, |X i ω| * (∑ j ∈ N i, X j ω) ^ 2 ∂P) / σ ^ 2 :=
+  abs_integral_mul_sub_sub_div_mul_deriv_le hf σ ((hX i).mono_exponent (by norm_num))
+    (memLp_finsetSum _ fun j _ => hX j) (memLp_finsetSum _ fun j _ => hX j).aestronglyMeasurable
+    (memLp_finsetSum _ fun (j : {j // j ∉ N i}) _ => hX j).aestronglyMeasurable
+    fun ω => (Finset.sum_add_sum_subtype_notMem _ _).symm
 
 /-- The pointwise identity behind the Stein operator at `w = σ⁻¹ ∑ᵢ xᵢ`: with `t = ∑ᵢ xᵢ dᵢ`,
 `dᵢ = ∑_{j ∈ N i} xⱼ` and `wᵢ = σ⁻¹ ∑_{j ∉ N i} xⱼ`, the Stein operator `f′(w) - w f(w)` equals
@@ -189,25 +196,18 @@ private theorem integral_stein_sum_eq [DecidableEq ι] [IsProbabilityMeasure P]
   obtain ⟨hfd, hf1, hf'1, hL⟩ := mem_steinClass.1 hf
   have hfc : Continuous f := hfd.continuous
   have hf'c : Continuous (deriv f) := hL.continuous
-  have hX2 (i : ι) : MemLp (X i) 2 P := (hX i).mono_exponent (by norm_num)
   have hXm (i : ι) : AEMeasurable (X i) P := (hX i).aestronglyMeasurable.aemeasurable
-  have hD4 (i : ι) : MemLp (fun ω => ∑ j ∈ N i, X j ω) 4 P := memLp_finsetSum _ fun j _ => hX j
-  have hT : MemLp (fun ω => ∑ i, X i ω * ∑ j ∈ N i, X j ω) 2 P :=
-    memLp_finsetSum _ fun i _ => (hX i).mul (hD4 i) (r := 2)
-  have hIa (i : ι) := (abs_integral_mul_sub_sub_div_mul_deriv_le hf σ (hX2 i) (hD4 i)
-    (s := fun ω => ∑ j, X j ω) (u := fun ω => ∑ j : {j // j ∉ N i}, X j ω) (by fun_prop)
-    (by fun_prop) fun ω => sum_eq_sum_add_sum_subtype _ _).1
+  have hIa (i : ι) := (integrable_and_abs_integral_remainder_le hf σ hX (N := N) i).1
   have hIb (i : ι) : Integrable (fun ω => X i ω * f ((∑ j : {j // j ∉ N i}, X j ω) / σ)) P :=
-    ((hX2 i).integrable one_le_two).mul_bdd (by fun_prop) (.of_forall fun ω => hf1 _)
+    ((hX i).integrable (by norm_num)).mul_bdd (by fun_prop) (.of_forall fun ω => hf1 _)
   have hId : Integrable (fun ω => deriv f ((∑ i, X i ω) / σ) *
       (σ ^ 2 - ∑ i, X i ω * ∑ j ∈ N i, X j ω)) P :=
-    ((integrable_const _).sub (hT.integrable one_le_two)).bdd_mul (by fun_prop)
-      (.of_forall fun ω => hf'1 _)
+    ((integrable_const _).sub ((memLp_two_sum_mul_sum (N := N) hX).integrable one_le_two)).bdd_mul
+      (by fun_prop) (.of_forall fun ω => hf'1 _)
   -- independence and centring make the terms `E[X i f(σ⁻¹ ∑_{j ∉ N i} X j)]` vanish
-  have hb0 (i : ι) : ∫ ω, X i ω * f ((∑ j : {j // j ∉ N i}, X j ω) / σ) ∂P = 0 := by
-    have h := (hind i).integral_fun_comp_mul_comp (f := id) (g := fun u => f ((∑ j, u j) / σ))
-      (hXm i) (AEMeasurable.of_eval fun j => hXm j) aestronglyMeasurable_id (by fun_prop)
-    simpa [hc i] using h
+  have hb0 (i : ι) : ∫ ω, X i ω * f ((∑ j : {j // j ∉ N i}, X j ω) / σ) ∂P = 0 :=
+    (hind i).integral_mul_comp_eq_zero (g := fun u => f ((∑ j, u j) / σ)) (hXm i)
+      (AEMeasurable.of_eval fun j => hXm j) (hc i) (by fun_prop)
   set A : Ω → ℝ := fun ω => deriv f ((∑ i, X i ω) / σ) *
     (σ ^ 2 - ∑ i, X i ω * ∑ j ∈ N i, X j ω) / σ ^ 2
   set B : Ω → ℝ := fun ω => (∑ i, X i ω * (f ((∑ j, X j ω) / σ) -
@@ -234,17 +234,11 @@ private theorem abs_integral_stein_sum_le [IsProbabilityMeasure P] (hX : ∀ i, 
       (∑ i, ∫ ω, |X i ω| * (∑ j ∈ N i, X j ω) ^ 2 ∂P) / σ ^ 3 +
         √(2 / π) * √(variance (fun ω => ∑ i, X i ω * ∑ j ∈ N i, X j ω) P) / σ ^ 2 := by
   classical
-  have hX2 (i : ι) : MemLp (X i) 2 P := (hX i).mono_exponent (by norm_num)
-  have hD4 (i : ι) : MemLp (fun ω => ∑ j ∈ N i, X j ω) 4 P := memLp_finsetSum _ fun j _ => hX j
-  have hT : MemLp (fun ω => ∑ i, X i ω * ∑ j ∈ N i, X j ω) 2 P :=
-    memLp_finsetSum _ fun i _ => (hX i).mul (hD4 i) (r := 2)
-  have hR (i : ι) := (abs_integral_mul_sub_sub_div_mul_deriv_le hf σ (hX2 i) (hD4 i)
-    (s := fun ω => ∑ j, X j ω) (u := fun ω => ∑ j : {j // j ∉ N i}, X j ω)
-    (memLp_finsetSum _ fun j _ => hX j).aestronglyMeasurable
-    (memLp_finsetSum _ fun (j : {j // j ∉ N i}) _ => hX j).aestronglyMeasurable
-    fun ω => sum_eq_sum_add_sum_subtype _ _).2
-  have hderiv := abs_integral_deriv_mul_sub_le hf (fun ω => (∑ i, X i ω) / σ) hT
-  rw [integral_sum_mul_sum_eq_variance hX2 hc hind, hvar] at hderiv
+  have hR (i : ι) := (integrable_and_abs_integral_remainder_le hf σ hX (N := N) i).2
+  have hderiv := abs_integral_deriv_mul_sub_le hf (fun ω => (∑ i, X i ω) / σ)
+    (memLp_two_sum_mul_sum (N := N) hX)
+  rw [integral_sum_mul_sum_eq_variance (fun i => (hX i).mono_exponent (by norm_num)) hc hind,
+    hvar] at hderiv
   rw [integral_stein_sum_eq hX hc hind hσ.ne' hf]
   calc _ ≤ |(∫ ω, deriv f ((∑ i, X i ω) / σ) * (σ ^ 2 - ∑ i, X i ω * ∑ j ∈ N i, X j ω) ∂P) /
           σ ^ 2| + |(∑ i, ∫ ω, X i ω * (f ((∑ j, X j ω) / σ) -
