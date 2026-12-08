@@ -121,4 +121,33 @@ theorem IsClosed.hasCore_iff_graph_subset_closure {A : E →ₗ.[R] F} (hA : A.I
   refine le_antisymm (Submodule.topologicalClosure_minimal _ (le_graph_of_le domRestrict_le) hA) ?_
   rwa [← SetLike.coe_subset_coe, Submodule.topologicalClosure_coe]
 
+/-- Any intermediate submodule between a core and the original domain is a core.
+This also respects Mathlib's fallback closure for nonclosable partial maps. -/
+theorem HasCore.mono {A : E →ₗ.[R] F} {S₀ S : Submodule R E}
+    (h₀ : A.HasCore S₀) (h₀S : S₀ ≤ S) (hS : S ≤ A.domain) : A.HasCore S := by
+  have hrest : A.domRestrict S₀ ≤ A.domRestrict S := by
+    refine ⟨inf_le_inf h₀S le_rfl, fun x y hxy => ?_⟩
+    exact (domRestrict_apply (y := ⟨x, x.property.2⟩) rfl).trans
+      (domRestrict_apply (x := y) hxy.symm).symm
+  refine ⟨hS, ?_⟩
+  by_cases hA : A.IsClosable
+  · have hclosed : A.IsClosed := by
+      rw [← h₀.closure_eq]
+      exact (hA.leIsClosable domRestrict_le).closure_isClosed
+    refine le_antisymm ?_ ?_
+    · simpa only [hclosed.closure_eq] using hA.closure_mono domRestrict_le
+    · rw [← h₀.closure_eq]
+      exact (hA.leIsClosable domRestrict_le).closure_mono hrest
+  · have h₀not : ¬ (A.domRestrict S₀).IsClosable := by
+      intro h
+      have hclosed : A.IsClosed := by
+        rw [← h₀.closure_eq]
+        exact h.closure_isClosed
+      exact hA hclosed.isClosable
+    have h₀eq : A.domRestrict S₀ = A := (closure_def' h₀not).symm.trans h₀.closure_eq
+    have hSeq : A.domRestrict S = A := le_antisymm domRestrict_le (by
+      rw [← h₀eq]
+      exact hrest)
+    rw [hSeq, closure_def' hA]
+
 end LinearPMap

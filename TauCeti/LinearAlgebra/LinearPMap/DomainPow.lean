@@ -88,6 +88,47 @@ theorem apply_mem_domainPow {A : E →ₗ.[R] E} {n : ℕ} {x : E} (hx : x ∈ d
     A ⟨x, domainPow_succ_le_domain A n hx⟩ ∈ domainPow A n :=
   (mem_domainPow_succ.mp hx).choose_spec
 
+/-- The original `n` successive actions on the existing natural domain `D(Aⁿ)`. -/
+def domainPowAction (A : E →ₗ.[R] E) : (n : ℕ) → A.domainPow n →ₗ[R] E
+  | 0 => (A.domainPow 0).subtype
+  | n + 1 => (A.domainPowAction n).comp <|
+      (A.toFun.comp (Submodule.inclusion (A.domainPow_succ_le_domain n))).codRestrict
+        (A.domainPow n) (fun x => apply_mem_domainPow x.property)
+
+@[simp]
+theorem domainPowAction_zero (A : E →ₗ.[R] E) (x : A.domainPow 0) :
+    A.domainPowAction 0 x = (x : E) := rfl
+
+/-- Admit the first original action before the recursive call on its image. -/
+theorem domainPowAction_succ (A : E →ₗ.[R] E) (n : ℕ) (x : A.domainPow (n + 1)) :
+    A.domainPowAction (n + 1) x = A.domainPowAction n
+      ⟨A ⟨x, A.domainPow_succ_le_domain n x.property⟩,
+        apply_mem_domainPow x.property⟩ := rfl
+
+/-- A natural iterate can be extended exactly when its last value is in the original domain. -/
+theorem domainPowAction_mem_domain_iff (A : E →ₗ.[R] E) (n : ℕ) (x : A.domainPow n) :
+    A.domainPowAction n x ∈ A.domain ↔ (x : E) ∈ A.domainPow (n + 1) := by
+  induction n generalizing x with
+  | zero => simp only [domainPowAction_zero, domainPow_one]
+  | succ n ih =>
+    rw [domainPowAction_succ, ih]
+    exact ⟨fun h => mem_domainPow_succ.mpr
+      ⟨A.domainPow_succ_le_domain n x.property, h⟩,
+      fun h => apply_mem_domainPow h⟩
+
+/-- The original action on the last iterate agrees with the right-recursive definition. -/
+theorem domainPowAction_succ_eq_apply (A : E →ₗ.[R] E) (n : ℕ)
+    (x : A.domainPow (n + 1)) :
+    A.domainPowAction (n + 1) x = A
+      ⟨A.domainPowAction n ⟨x, A.domainPow_succ_le n x.property⟩,
+        (A.domainPowAction_mem_domain_iff n _).mpr x.property⟩ := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    simpa only [domainPowAction_succ] using ih
+      ⟨A ⟨x, A.domainPow_succ_le_domain (n + 1) x.property⟩,
+        apply_mem_domainPow x.property⟩
+
 end LinearPMap
 
 end

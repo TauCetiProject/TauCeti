@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
+import Mathlib.Analysis.Normed.Algebra.Exponential
+import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # Natural iterated domains of a spectral integral
 
-Every bounded-symbol spectral cutoff lies in every natural iterated domain.
+Every spectral cutoff for an arbitrary measurable symbol lies in every natural iterated domain.
 The finite domains and their intersection are dense, and the intersection is
 a graph core of the original closed spectral integral. The original partial
 map, `LinearPMap.domainPow` and `LinearPMap.HasCore` are retained.
@@ -30,7 +32,7 @@ namespace TauCeti.ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- Every bounded-symbol cutoff belongs to every natural iterated domain. -/
+/-- Every spectral cutoff belongs to every natural iterated domain. -/
 theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
     P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x ∈
@@ -53,14 +55,6 @@ theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
     rw [hfix] at h
     exact h
 
-/-- Every finite natural iterated domain of a spectral integral is dense. -/
-theorem dense_spectralIntegral_domainPow (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (n : ℕ) :
-    Dense ((P.spectralIntegral f hf).domainPow n : Set H) := fun x =>
-  mem_closure_of_tendsto (P.tendsto_proj_norm_le_apply hf x)
-    (Eventually.of_forall fun M : ℝ =>
-      P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x)
-
 /-- The intersection of all natural iterated domains is dense. -/
 theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
@@ -69,38 +63,109 @@ theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
     (Eventually.of_forall fun M : ℝ => (Submodule.mem_iInf _).mpr fun n =>
       P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x)
 
-/-- The intersection of all natural iterated domains is a graph core. -/
+/-- Every finite natural iterated domain is dense, by inclusion of their dense intersection. -/
+theorem dense_spectralIntegral_domainPow (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (n : ℕ) :
+    Dense ((P.spectralIntegral f hf).domainPow n : Set H) :=
+  (P.dense_iInf_spectralIntegral_domainPow hf).mono fun _ hx =>
+    (Submodule.mem_iInf.mp hx) n
+
+/-- The common power domain contains the existing spectral cutoff-range graph core. -/
 theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     (P.spectralIntegral f hf).HasCore (⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) := by
-  let S : Submodule ℂ H := ⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n
-  have hS : S ≤ (P.spectralIntegral f hf).domain := by
-    calc
-      S ≤ (P.spectralIntegral f hf).domainPow 1 := iInf_le _ 1
+  apply (P.spectralIntegral_hasCore_iSup_range_proj_norm_le hf).mono
+  · refine iSup_le fun n => ?_
+    rintro _ ⟨x, rfl⟩
+    exact Submodule.mem_iInf.mpr fun k =>
+      P.proj_norm_le_mem_spectralIntegral_domainPow hf n k x
+  · calc
+      (⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) ≤
+          (P.spectralIntegral f hf).domainPow 1 := iInf_le _ 1
       _ = (P.spectralIntegral f hf).domain := LinearPMap.domainPow_one _
-  rw [(P.isClosed_spectralIntegral hf).hasCore_iff_graph_subset_closure hS]
-  rintro ⟨x, y⟩ hxy
-  have hx : x ∈ (P.spectralIntegral f hf).domain := LinearPMap.mem_domain_of_mem_graph hxy
-  have hy : y = P.spectralIntegral f hf ⟨x, hx⟩ := (LinearPMap.image_iff hx).2 hxy
-  rw [hy]
-  let B (M : ℝ) : Set X := {t | ‖f t‖ ≤ M}
-  have hB (M : ℝ) : MeasurableSet (B M) := measurableSet_le hf.norm measurable_const
-  have hmem (M : ℝ) : P.proj (B M) (hB M) x ∈ S :=
-    (Submodule.mem_iInf _).mpr fun n => P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
-  have hdom (M : ℝ) : P.proj (B M) (hB M) x ∈
-      ((P.spectralIntegral f hf).domRestrict S).domain := ⟨hmem M, hS (hmem M)⟩
-  have hact (M : ℝ) : (P.spectralIntegral f hf).domRestrict S ⟨_, hdom M⟩ =
-      P.proj (B M) (hB M) (P.spectralIntegral f hf ⟨x, hx⟩) := by
-    have hr : (P.spectralIntegral f hf).domRestrict S ⟨_, hdom M⟩ =
-        P.spectralIntegral f hf ⟨_, hS (hmem M)⟩ := LinearPMap.domRestrict_apply rfl
-    exact hr.trans (P.spectralIntegral_proj_apply hf (B M) (hB M) ⟨x, hx⟩)
-  have htend : Tendsto
-      (fun M : ℝ => (P.spectralIntegral f hf).domRestrict S ⟨_, hdom M⟩)
-      atTop (𝓝 (P.spectralIntegral f hf ⟨x, hx⟩)) :=
-    (P.tendsto_proj_norm_le_apply hf (P.spectralIntegral f hf ⟨x, hx⟩)).congr
-      (fun M => (hact M).symm)
-  exact mem_closure_of_tendsto ((P.tendsto_proj_norm_le_apply hf x).prodMk_nhds htend)
-    (Eventually.of_forall fun M => ((P.spectralIntegral f hf).domRestrict S).mem_graph
-      ⟨_, hdom M⟩)
+
+/-- Actual original iterates on a cutoff agree with powers of the bounded cutoff integral. -/
+theorem domainPowAction_proj_norm_le_eq_pow_integral_truncate (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (M : ℝ) (n : ℕ) (x : H) :
+    (P.spectralIntegral f hf).domainPowAction n
+      ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
+        P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩ =
+      (P.integral (BoundedBorelFunction.truncate f hf M) ^ n)
+        (P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x) := by
+  let A := P.spectralIntegral f hf
+  let B := P.integral (BoundedBorelFunction.truncate f hf M)
+  let C : Set X := {t | ‖f t‖ ≤ M}
+  have hC : MeasurableSet C := measurableSet_le hf.norm measurable_const
+  induction n generalizing x with
+  | zero => simp only [LinearPMap.domainPowAction_zero, pow_zero, one_apply]
+  | succ n ih =>
+    let y := A ⟨P.proj C hC x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩
+    have hfix : P.proj C hC y = y := by
+      simpa only [P.proj_apply_proj] using
+        (P.spectralIntegral_proj_apply hf C hC
+          ⟨P.proj C hC x, P.proj_norm_le_mem_spectralIntegral_domain hf M x⟩).symm
+    have hBproj : B (P.proj C hC x) = B x := by
+      simpa only [BoundedBorelFunction.indicator_norm_le_truncate] using
+        P.integral_proj_apply (BoundedBorelFunction.truncate f hf M) hC x
+    have hact : y = B (P.proj C hC x) :=
+      (P.spectralIntegral_proj_norm_le_eq_integral_truncate hf M x).trans hBproj.symm
+    rw [LinearPMap.domainPowAction_succ]
+    calc
+      A.domainPowAction n ⟨y, LinearPMap.apply_mem_domainPow
+          (P.proj_norm_le_mem_spectralIntegral_domainPow hf M (n + 1) x)⟩ =
+          A.domainPowAction n ⟨P.proj C hC y,
+            P.proj_norm_le_mem_spectralIntegral_domainPow hf M n y⟩ :=
+        congrArg (A.domainPowAction n) (Subtype.ext hfix.symm)
+      _ = (B ^ n) (P.proj C hC y) := ih y
+      _ = (B ^ n) y := congrArg (fun z => (B ^ n) z) hfix
+      _ = (B ^ (n + 1)) (P.proj C hC x) := by
+        rw [hact, pow_succ, mul_apply_eq_comp]
+
+/-- The norm of the original nth cutoff iterate is bounded by the nth cutoff power. -/
+theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) {M : ℝ} (hM : 0 ≤ M) (n : ℕ) (x : H) :
+    ‖(P.spectralIntegral f hf).domainPowAction n
+      ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
+        P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ ≤
+      M ^ n * ‖P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x‖ := by
+  let B := P.integral (BoundedBorelFunction.truncate f hf M)
+  have hB : ‖B‖ ≤ M := P.norm_integral_le hM
+    ((BoundedBorelFunction.norm_le hM).mp (BoundedBorelFunction.norm_truncate_le hf hM))
+  have hpow (k : ℕ) : ∀ z : H, ‖(B ^ k) z‖ ≤ M ^ k * ‖z‖ := by
+    induction k with
+    | zero => intro z; simp only [pow_zero, one_apply, one_mul, le_refl]
+    | succ k ih =>
+      intro z
+      calc
+        ‖(B ^ (k + 1)) z‖ = ‖(B ^ k) (B z)‖ := by rw [pow_succ, mul_apply_eq_comp]
+        _ ≤ M ^ k * ‖B z‖ := ih (B z)
+        _ ≤ M ^ k * (M * ‖z‖) := mul_le_mul_of_nonneg_left
+          ((B.le_opNorm z).trans (mul_le_mul_of_nonneg_right hB (norm_nonneg z)))
+          (pow_nonneg hM k)
+        _ = M ^ (k + 1) * ‖z‖ := by rw [pow_succ, mul_assoc]
+  rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
+  exact hpow n _
+
+/-- Every nonnegative-radius norm series of original cutoff iterates is summable. -/
+theorem summable_norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) {M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (x : H) :
+    Summable fun n : ℕ => (r ^ n / (n.factorial : ℝ)) *
+      ‖(P.spectralIntegral f hf).domainPowAction n
+        ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
+          P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x⟩‖ := by
+  let z := P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x
+  have hs : Summable fun n : ℕ =>
+      ((n.factorial : ℝ)⁻¹ * (r * M) ^ n) * ‖z‖ := by
+    simpa only [smul_eq_mul] using
+      ((NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) (r * M)).summable.mul_right ‖z‖)
+  apply hs.of_norm_bounded
+  intro n
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg
+    (div_nonneg (pow_nonneg hr n) (Nat.cast_nonneg _)) (norm_nonneg _))]
+  calc
+    _ ≤ (r ^ n / (n.factorial : ℝ)) * (M ^ n * ‖z‖) :=
+      mul_le_mul_of_nonneg_left (P.norm_domainPowAction_proj_norm_le hf hM n x)
+        (div_nonneg (pow_nonneg hr n) (Nat.cast_nonneg _))
+    _ = ((n.factorial : ℝ)⁻¹ * (r * M) ^ n) * ‖z‖ := by rw [div_eq_mul_inv, mul_pow]; ring
 
 end TauCeti.ProjValMeasure
