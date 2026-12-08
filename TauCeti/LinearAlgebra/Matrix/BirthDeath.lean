@@ -328,10 +328,15 @@ variable [Field R] {b d : ℕ → R}
 def productWeight (b d : ℕ → R) (n : ℕ) : R :=
   ∏ k ∈ range n, b k / d (k + 1)
 
+/-- The product weight of `n` is the product `∏_(k < n) b k / d (k + 1)`. -/
+theorem productWeight_def (b d : ℕ → R) (n : ℕ) :
+    productWeight b d n = ∏ k ∈ range n, b k / d (k + 1) :=
+  (rfl)
+
 /-- The state `0` has product weight `1`. -/
 @[simp]
 theorem productWeight_zero : productWeight b d 0 = 1 := by
-  simp [productWeight]
+  simp [productWeight_def]
 
 /-- The product weight of `n + 1` is that of `n` times the ratio `b n / d (n + 1)`. -/
 theorem productWeight_succ (n : ℕ) :
@@ -479,7 +484,7 @@ example : (birthDeathGenerator 2 (fun _ ↦ (1 : ℚ)) (fun _ ↦ 2)).IsIrreduci
 
 example : birthDeathLaw 2 (fun _ ↦ (1 : ℚ)) (fun _ ↦ 2) = ![4 / 7, 2 / 7, 1 / 7] := by
   ext i
-  fin_cases i <;> simp [birthDeathLaw_apply, productWeight, Fin.sum_univ_three] <;> norm_num
+  fin_cases i <;> simp [birthDeathLaw_apply, productWeight_def, Fin.sum_univ_three] <;> norm_num
 
 example : ¬ (birthDeathGenerator 2 (fun n ↦ if n = 0 then (1 : ℚ) else 0)
     (fun _ ↦ 1)).IsIrreducibleGenerator := by
@@ -493,7 +498,7 @@ example (π : Fin 3 → ℚ) :
   rw [stationary_iff_eq_birthDeathLaw (fun n _ ↦ by positivity) fun _ _ _ ↦ one_pos]
   convert Iff.rfl using 2
   ext i
-  fin_cases i <;> simp [birthDeathLaw_apply, productWeight, Fin.sum_univ_three,
+  fin_cases i <;> simp [birthDeathLaw_apply, productWeight_def, Fin.sum_univ_three,
     prod_range_succ] <;> norm_num
 
 end Examples
