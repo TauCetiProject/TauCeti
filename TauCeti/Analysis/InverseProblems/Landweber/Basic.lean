@@ -260,9 +260,8 @@ theorem landweberFilter_apply_map (a : ℝ) (m : ℕ) (x : X) :
   | zero => simp only [landweberFilter_zero, smul_apply, zero_add, pow_one, landweberStep_apply,
       sub_sub_cancel]
   | succ m ih =>
-    rw [landweberFilter_succ, add_apply, ContinuousLinearMap.comp_apply, ih, smul_apply,
-      pow_succ' _ (m + 1), mul_apply_eq_comp, map_sub,
-      landweberStep_apply K a x]
+    simp only [landweberFilter_succ, add_apply, ContinuousLinearMap.comp_apply, ih, smul_apply,
+      pow_succ', mul_apply_eq_comp, map_sub, landweberStep_apply]
     abel
 
 /-- The residual of the Landweber operator: `K R_m y - y = -(I - a K K*)^(m+1) y`. -/
@@ -272,9 +271,9 @@ theorem map_landweberFilter_apply_sub (a : ℝ) (m : ℕ) (y : Y) :
   | zero => simp only [landweberFilter_zero, smul_apply, map_smul, zero_add, pow_one,
       landweberStep_apply, ContinuousLinearMap.adjoint_adjoint, neg_sub]
   | succ m ih =>
-    rw [pow_succ' _ (m + 1), mul_apply_eq_comp, ← map_neg, ← ih,
-      landweberFilter_succ, add_apply, ContinuousLinearMap.comp_apply, smul_apply, map_add,
-      map_landweberStep_apply, map_sub, map_smul, landweberStep_apply (adjoint K) a y,
+    rw [pow_succ', mul_apply_eq_comp, ← map_neg, ← ih]
+    simp only [landweberFilter_succ, add_apply, ContinuousLinearMap.comp_apply, smul_apply,
+      map_add, map_sub, map_smul, landweberStep_apply,
       ContinuousLinearMap.adjoint_adjoint]
     abel
 
@@ -304,9 +303,9 @@ theorem antitone_norm_landweberStep_pow_apply {a : ℝ} (ha : 0 ≤ a) (haK : a 
 theorem antitone_norm_map_landweberStep_pow_apply {a : ℝ} (ha : 0 ≤ a)
     (haK : a * ‖K‖ ^ 2 ≤ 1) (x : X) :
     Antitone fun n : ℕ ↦ ‖K ((landweberStep K a ^ n) x)‖ := by
-  have haK' : a * ‖adjoint K‖ ^ 2 ≤ 1 := by rwa [LinearIsometryEquiv.norm_map]
   simpa only [map_landweberStep_pow_apply] using
-    antitone_norm_landweberStep_pow_apply (adjoint K) ha haK' (K x)
+    antitone_norm_landweberStep_pow_apply (adjoint K) ha
+      (by simpa only [LinearIsometryEquiv.norm_map] using haK) (K x)
 
 /-- **Tail form of the energy estimate.** For `0 ≤ a` and `a ‖K‖² ≤ 1`, the step
 `T = I - a K* K` satisfies `‖T^(j+N) x‖² + a j ‖K T^(j+N) x‖² ≤ ‖T^N x‖²`. -/
@@ -347,11 +346,11 @@ theorem tendsto_landweberStep_pow_apply {a : ℝ} (ha : 0 < a) (haK : a * ‖K�
   have hcl : x ∈ closure (Set.range (adjoint K)) := by
     rw [K.orthogonal_ker] at hx
     exact hx
-  have haK' : a * ‖adjoint K‖ ^ 2 ≤ 1 := by rwa [LinearIsometryEquiv.norm_map]
   refine Metric.tendsto_atTop.mpr fun ε hε ↦ ?_
   obtain ⟨_, ⟨y, rfl⟩, hy⟩ := Metric.mem_closure_iff.mp hcl (ε / 2) (by positivity)
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp
-    (tendsto_map_landweberStep_pow_apply (adjoint K) ha haK' y) (ε / 2) (by positivity)
+    (tendsto_map_landweberStep_pow_apply (adjoint K) ha
+      (by simpa only [LinearIsometryEquiv.norm_map] using haK) y) (ε / 2) (by positivity)
   refine ⟨N, fun n hn ↦ ?_⟩
   have h1 := norm_landweberStep_pow_apply_le K ha.le haK n (x - adjoint K y)
   have h2 := hN n hn
@@ -411,8 +410,8 @@ data, for `0 ≤ a` and `a ‖K‖² ≤ 1`: `‖K R_m y - y‖ ≤ ‖K R_m z -
 theorem norm_map_landweberFilter_apply_sub_le_add {a : ℝ} (ha : 0 ≤ a)
     (haK : a * ‖K‖ ^ 2 ≤ 1) (m : ℕ) (y z : Y) :
     ‖K (landweberFilter K a m y) - y‖ ≤ ‖K (landweberFilter K a m z) - z‖ + ‖y - z‖ := by
-  have haK' : a * ‖adjoint K‖ ^ 2 ≤ 1 := by rwa [LinearIsometryEquiv.norm_map]
-  have h := norm_landweberStep_pow_apply_le (adjoint K) ha haK' (m + 1) (y - z)
+  have h := norm_landweberStep_pow_apply_le (adjoint K) ha
+    (by simpa only [LinearIsometryEquiv.norm_map] using haK) (m + 1) (y - z)
   rw [map_sub] at h
   simp only [map_landweberFilter_apply_sub, norm_neg]
   exact (norm_le_insert' _ _).trans (by gcongr)

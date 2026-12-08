@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InverseProblems.Landweber
+public import TauCeti.Analysis.InverseProblems.Landweber.Basic
 
 /-!
 # Discrepancy stopping of the Landweber iteration
