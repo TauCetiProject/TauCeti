@@ -10,15 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 
 /-!
-# The adjoint Hodge condition for the Deligne torus
+# Adjoint Hodge components for the Deligne torus
 
 A homomorphism from the Deligne torus to a real affine algebraic group acts on the group's
-Lie algebra through the adjoint representation. We form the Hodge components of this action
-and express the Shimura axiom SV1 as the vanishing of the components outside
-`{(-1, 1), (0, 0), (1, -1)}`. Conjugating the homomorphism transports each component by
-the adjoint action of the conjugating point.
-
-See J. S. Milne, *Introduction to Shimura varieties*, Definition 5.5.
+Lie algebra through the adjoint representation. We form the Hodge components of this action.
+Conjugating the homomorphism transports each component by the adjoint action of the
+conjugating point.
 -/
 
 public section
@@ -150,27 +147,6 @@ theorem map_adjointHodgeComponent_innerConjugationIso (h : H ⟶ CommHopfAlgCat.
   rw [← (Derivation.adjointActionHom A t).val.map_smul]
   exact (Derivation.adjointActionHom A t).toLinearEquiv.injective.eq_iff.symm
 
-/-- Shimura axiom SV1 for a homomorphism from the Deligne torus. The only permitted adjoint
-Hodge types are `(-1,1)`, `(0,0)` and `(1,-1)`. -/
-def HasShimuraAdjointHodgeTypes (h : H ⟶ CommHopfAlgCat.of ℝ S) : Prop :=
-  ∀ p q, p + q ≠ 0 ∨ p < -1 ∨ 1 < p → adjointHodgeComponent h p q = ⊥
-
-/-- The adjoint Hodge condition is the vanishing of the components outside weight zero and
-first index between `-1` and `1`. -/
-theorem hasShimuraAdjointHodgeTypes_iff (h : H ⟶ CommHopfAlgCat.of ℝ S) :
-    HasShimuraAdjointHodgeTypes h ↔
-      ∀ p q, p + q ≠ 0 ∨ p < -1 ∨ 1 < p → adjointHodgeComponent h p q = ⊥ :=
-  (Iff.rfl)
-
-/-- Shimura axiom SV1 is invariant under real conjugation of the Deligne torus homomorphism. -/
-@[simp]
-theorem HasShimuraAdjointHodgeTypes.innerConjugationIso_iff
-    {h : H ⟶ CommHopfAlgCat.of ℝ S} (g : HopfAlgebra.points (H := H) (CommAlgCat.of ℝ ℝ)) :
-    HasShimuraAdjointHodgeTypes ((H.innerConjugationIso g).hom ≫ h) ↔
-      HasShimuraAdjointHodgeTypes h := by
-  simp only [hasShimuraAdjointHodgeTypes_iff, ← map_adjointHodgeComponent_innerConjugationIso,
-    Submodule.map_eq_bot_iff]
-
 /-- The complexified Lie algebra is the internal direct sum of its adjoint Hodge components. -/
 theorem isInternal_adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) :
     DirectSum.IsInternal (fun pq : ℤ × ℤ ↦ adjointHodgeComponent h pq.1 pq.2) := by
@@ -178,18 +154,6 @@ theorem isInternal_adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) :
   let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
   unfold adjointHodgeComponent
   exact isInternal_hodgeComponent 𝔤
-
-/-- Under SV1 the adjoint Hodge components give a real Hodge decomposition of weight zero. -/
-theorem HasShimuraAdjointHodgeTypes.isHodgeDecomposition
-    {h : H ⟶ CommHopfAlgCat.of ℝ S} (hh : HasShimuraAdjointHodgeTypes h) :
-    Hodge.IsHodgeDecomposition (Hodge.complexificationConjugation 𝔤) 0
-      (fun p ↦ adjointHodgeComponent h p (-p)) := by
-  let := Derivation.adjointComodule (R := ℝ) (H := H)
-  let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
-  rw [hasShimuraAdjointHodgeTypes_iff] at hh
-  unfold adjointHodgeComponent
-  simpa only [zero_sub] using
-    isHodgeDecomposition_hodgeComponent (V := 𝔤) (n := 0) (fun p q hpq ↦ hh p q (Or.inl hpq))
 
 /-- For a commutative target group, the entire complexified Lie algebra has type `(0,0)`. -/
 @[simp]
@@ -209,21 +173,5 @@ theorem adjointHodgeComponent_zero_zero_eq_top_of_isCocomm
     exact MonoidAlgebra.one_def.symm
   simpa only [hχ, one_smul] using
     (Derivation.tangentScalarExtensionEquiv (R := ℝ) (A := H)).injective ha
-
-/-- Every Deligne torus homomorphism into a commutative group satisfies SV1. -/
-theorem hasShimuraAdjointHodgeTypes_of_isCocomm [_root_.Coalgebra.IsCocomm ℝ H]
-    (h : H ⟶ CommHopfAlgCat.of ℝ S) : HasShimuraAdjointHodgeTypes h := by
-  rw [hasShimuraAdjointHodgeTypes_iff]
-  intro p q hpq
-  have hne : (p, q) ≠ (0, 0) := by
-    rintro he
-    have hp : p = 0 := congrArg Prod.fst he
-    have hq : q = 0 := congrArg Prod.snd he
-    omega
-  have hi := (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mp
-    (isInternal_adjointHodgeComponent h)
-  have hd := hi.1.pairwiseDisjoint hne
-  simpa only [Function.onFun, adjointHodgeComponent_zero_zero_eq_top_of_isCocomm,
-    disjoint_top] using hd
 
 end TauCeti.DeligneTorus
