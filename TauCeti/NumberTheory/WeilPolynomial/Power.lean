@@ -250,21 +250,6 @@ theorem weilPowerSum_eq_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).
     AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits _ hP hs, aroots_def]
   simp
 
-/-- The roots-of-unity product formula for a split monic polynomial, root by root: for a
-primitive `r`-th root of unity `ζ` with `0 < r` and a multiset `s`,
-`∏_{μ ^ r = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((r - 1) |s|) ∏_{α ∈ s} (X ^ r - α ^ r)`. Each
-root contributes one factor `prod_nthRootsFinset_C_mul_X_sub_C`. -/
-private theorem prod_nthRootsFinset_multiset_prod_comp {L : Type*} [CommRing L] [IsDomain L]
-    {r : ℕ} (hr : 0 < r) {ζ : L} (hζ : IsPrimitiveRoot ζ r) (s : Multiset L) :
-    ∏ μ ∈ nthRootsFinset r (1 : L), (s.map fun α ↦ X - C α).prod.comp (C μ * X) =
-      (-1) ^ ((r - 1) * Multiset.card s) * (s.map fun α ↦ X - C (α ^ r)).prod.comp (X ^ r) := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons α s ih =>
-    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
-      Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hr, ih, Multiset.card_cons]
-    ring
-
 /-- **The Weil power and roots of unity.** If a field `K` contains a primitive `r`-th root of
 unity, with `0 < r`, then `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over `K`, where
 `n` is the degree of `P` and `P⁽ʳ⁾` its `r`-th Weil power. Over `ℂ`, take
@@ -282,7 +267,7 @@ theorem prod_nthRootsFinset_comp_weilPower (hP : P.Monic) {r : ℕ} (hr : 0 < r)
     have hcard : Multiset.card (P.aroots L) = P.natDegree := by
       rw [aroots_def, ← hs.natDegree_eq_card_roots, hP.natDegree_map]
     rw [map_weilPower_of_splits hP hs, hs.eq_prod_roots_of_monic (hP.map _), ← aroots_def, ← hcard]
-    exact prod_nthRootsFinset_multiset_prod_comp hr hη _
+    exact hη.prod_nthRootsFinset_multiset_prod_comp hr _
   -- Then descend to `K`, comparing both products as products over `μ = ζ ^ j`.
   have hi : (algebraMap K L).comp (algebraMap R K) = algebraMap R L :=
     (IsScalarTower.algebraMap_eq _ _ _).symm

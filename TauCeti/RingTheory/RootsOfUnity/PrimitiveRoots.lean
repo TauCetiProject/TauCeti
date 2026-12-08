@@ -55,7 +55,9 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
 A product over the `n`-th roots of unity is a product over the powers of a primitive one, and
 `∏_{μ ^ n = 1} (μ X - a) = (-1) ^ (n - 1) (X ^ n - a ^ n)` for `0 < n`, the homogeneous form of
-the factorization of `X ^ n - a ^ n`.
+the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the product over the
+`n`-th roots of unity of `∏_{α ∈ s} (X - α)` evaluated at `μ X` into
+`∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
 
 ## Main results
 
@@ -105,6 +107,8 @@ the factorization of `X ^ n - a ^ n`.
   is the product over `ζ ^ i` for `i < n`.
 * `IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C`: for `0 < n`,
   `∏_{μ ^ n = 1} (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n))` in `R[X]`.
+* `IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp`: for `0 < n` and a multiset `s`,
+  `∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`.
 
 ## References
 
@@ -403,5 +407,21 @@ theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C {n : ℕ} {ζ :
     simp_rw [← neg_sub (C a), Finset.prod_neg, Finset.card_range]
   rw [hneg, ← key, map_pow, Nat.add_sub_cancel]
   ring
+
+open Polynomial in
+/-- **The homogeneous factorization, root by root.** If `ζ` is a primitive `n`-th root of unity
+in an integral domain `R` and `0 < n`, then for every multiset `s` of elements of `R`,
+`∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`. Each
+`α ∈ s` contributes one factor `IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C`. -/
+theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp {n : ℕ} {ζ : R}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (s : Multiset R) :
+    ∏ μ ∈ nthRootsFinset n (1 : R), (s.map fun α ↦ X - C α).prod.comp (C μ * X) =
+      (-1) ^ ((n - 1) * Multiset.card s) * (s.map fun α ↦ X - C (α ^ n)).prod.comp (X ^ n) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons α s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
+      Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hn, ih, Multiset.card_cons]
+    ring
 
 end TauCeti
