@@ -71,8 +71,10 @@ of `u` sends the fundamental class of `X` to some fundamental class of `B`
 `i_!(1)` is Poincaré dual to its image by the cap formula, and for `n + n = m` its cup square on
 `[X]` is the Euler number of `u` on that class
 (`TauCeti.singularKronecker_singularCup_tubeExtension_self` above). Which fundamental class occurs
-depends on the orientations, and the independence of the Gysin map from the tube is not proved
-here.
+depends on the orientations. The invariance of the Gysin map under homotopies and rescalings of
+the tube, and its base change along commuting squares of tubes, are in
+`TauCeti.Topology.VectorBundle.Thom.Tube.Naturality`; its independence of an arbitrary choice of
+tube is not proved.
 
 ## References
 
