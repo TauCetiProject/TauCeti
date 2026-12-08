@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Data.SignType.Finite
 
 /-!
 # Cardinalities of fibers of sign-valued functions
@@ -39,6 +40,6 @@ theorem ncard_fiber_zero_add_ncard_fiber_neg_add_ncard_fiber_pos
   have hsigma : Nat.card ι = ∑ s : SignType, Nat.card ↥{i | u i = s} := by
     rw [← Nat.card_sigma]
     exact Nat.card_congr (Equiv.sigmaFiberEquiv u).symm
-  simpa [SignType.univ_eq, add_assoc] using hsigma.symm
+  simpa [SignType.sum_univ, add_comm, add_left_comm, add_assoc] using hsigma.symm
 
 end SignType

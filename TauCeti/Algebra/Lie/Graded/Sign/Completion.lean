@@ -90,6 +90,8 @@ noncomputable def completedSignFactorizationEquiv :
           (a .neg : d.completedBCHGroup ℒ))) = c := by
       apply (d.signFactorizationEquiv ℒ θ k).symm_apply_eq.mpr
       simp only [signFactorizationEquiv_apply, c, map_mul]
+      -- The coercions of the projected factors are the projections themselves, and the
+      -- tower object at order k has the truncated BCH multiplication.
       rfl
     exact congrArg (fun f => (f s : BCHGroup (d.truncatedLie ℒ k))) hc
   right_inv a := by
@@ -115,11 +117,23 @@ theorem projection_completedSignFactorizationEquiv_symm (a : d.completedBCHGroup
         BCHGroup (d.truncatedLie ℒ k)) :=
   d.projection_completedSignFactor ℒ θ a s k
 
+/-- An element in the completed sign-`s` subgroup has itself as its `s`-factor and identity
+factors at the other signs. -/
+theorem completedSignFactorizationEquiv_symm_of_mem {s : SignType} {a : d.completedBCHGroup ℒ}
+    (ha : a ∈ d.completedSignSubgroup ℒ θ s) (t : SignType) :
+    ((d.completedSignFactorizationEquiv ℒ θ).symm a t : d.completedBCHGroup ℒ) =
+      if t = s then a else 1 := by
+  refine CompletedGroup.ext fun k => ?_
+  rw [apply_ite (projection k), map_one, d.projection_completedSignFactorizationEquiv_symm ℒ θ]
+  exact d.signFactorizationEquiv_symm_of_mem ℒ θ ((d.mem_completedSignSubgroup ℒ θ).mp ha k) t
+
 /-- The three factors of the identity in the completion are identities. -/
 @[simp]
 theorem completedSignFactorizationEquiv_symm_one :
     (d.completedSignFactorizationEquiv ℒ θ).symm 1 = 1 := by
-  apply (d.completedSignFactorizationEquiv ℒ θ).symm_apply_eq.mpr
-  simp
+  funext s
+  apply Subtype.ext
+  simpa using d.completedSignFactorizationEquiv_symm_of_mem ℒ θ
+    ((d.completedSignSubgroup ℒ θ s).one_mem) s
 
 end TauCeti.PositiveDegrees

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Graded.BCHGroup
 public import TauCeti.Algebra.Lie.Graded.RestrictScalars
 public import TauCeti.Algebra.Lie.Graded.Sign
+import TauCeti.Data.SignType.Finite
 import TauCeti.GroupTheory.GroupExtension.Factorization
 
 /-!
@@ -68,19 +69,6 @@ theorem map_truncatedSignSubgroup {k l : ℕ} (h : k ≤ l) (s : SignType) :
     exact ⟨exp b, (d.mem_truncatedSignSubgroup ℒ θ).mpr (by simpa using hb),
       by rw [truncationMap_exp, he, exp_log]⟩
 
--- The central-kernel criterion takes its factors as a triple.
-private def signSubgroupPiEquivProd {G : Type*} [Group G] (S : SignType → Subgroup G) :
-    (∀ s, S s) ≃ S .pos × S .zero × S .neg where
-  toFun a := (a .pos, a .zero, a .neg)
-  invFun a
-    | .pos => a.1
-    | .zero => a.2.1
-    | .neg => a.2.2
-  left_inv a := by
-    funext s
-    cases s <;> rfl
-  right_inv _ := rfl
-
 private theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
     {a : BCHGroup (d.truncatedLie ℒ (k + 1))}
     (ha : a ∈ (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) :
@@ -137,11 +125,8 @@ private theorem bijective_mul_kernelSigns (k : ℕ) :
     rw [Subgroup.coe_mul, Subgroup.coe_mul,
       d.log_mul_of_right_mem_truncationMap_ker_succ ℒ k _ (f .neg : p.ker),
       d.log_mul_of_right_mem_truncationMap_ker_succ ℒ k _ (f .zero : p.ker)]
-    simp only [SignType.univ_eq, Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton,
-      show (0 : SignType) ≠ -1 by decide, show (0 : SignType) ≠ 1 by decide,
-      show (-1 : SignType) ≠ 1 by decide, or_self, not_false_eq_true, Finset.sum_singleton]
-    rw [← SignType.zero_eq_zero, ← SignType.neg_eq_neg_one, ← SignType.pos_eq_one]
-    abel
+    simp only [SignType.sum_univ, SignType.pos_eq_one, SignType.zero_eq_zero,
+      SignType.neg_eq_neg_one]
   refine ⟨?_, ?_⟩
   · intro f g h
     have he (f : ∀ s, (S s).subgroupOf p.ker) (s : SignType) :
@@ -188,15 +173,17 @@ private theorem bijective_mul_truncatedSigns (k : ℕ) :
       have hcoe (s) (x : (S s).map p) :
           (equiv s x : BCHGroup (d.truncatedLie ℒ k)) = x :=
         MulEquiv.subgroupCongr_apply _ _
-      let e := (signSubgroupPiEquivProd (fun s => (S s).map p)).symm.trans
+      let e := (SignType.piEquivProd (fun s => (S s).map p)).symm.trans
         (Equiv.piCongrRight equiv)
       simpa only [Function.comp_def, e, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
-        signSubgroupPiEquivProd, Equiv.coe_fn_symm_mk, hcoe] using ih.comp e.bijective
+        SignType.pos_eq_one, SignType.zero_eq_zero, SignType.neg_eq_neg_one,
+        SignType.piEquivProd_symm_apply_pos, SignType.piEquivProd_symm_apply_zero,
+        SignType.piEquivProd_symm_apply_neg, hcoe] using ih.comp e.bijective
     have htop := (p.bijective_mul_mul_iff_of_ker_le_center
-      (S .pos) (S .zero) (S .neg) hc hbottom).mpr
-      ((d.bijective_mul_kernelSigns ℒ θ k).comp
-        (signSubgroupPiEquivProd (fun s => (S s).subgroupOf p.ker)).symm.bijective)
-    exact htop.comp (signSubgroupPiEquivProd S).bijective
+      (S .pos) (S .zero) (S .neg) hc hbottom).mpr (by
+        simpa [Function.comp_def] using (d.bijective_mul_kernelSigns ℒ θ k).comp
+          (SignType.piEquivProd (fun s => (S s).subgroupOf p.ker)).symm.bijective)
+    simpa [Function.comp_def] using htop.comp (SignType.piEquivProd fun s => S s).bijective
 
 /-- Multiplication identifies the three sign subgroups with the truncated BCH group as sets.
 Its inverse extracts the positive, zero and negative factors of a group element. -/
@@ -210,12 +197,31 @@ theorem signFactorizationEquiv_apply (k : ℕ) (a : ∀ s, d.truncatedSignSubgro
     d.signFactorizationEquiv ℒ θ k a =
       (a .pos : BCHGroup (d.truncatedLie ℒ k)) * a .zero * a .neg := (rfl)
 
+/-- An element in the sign-`s` subgroup has itself as its `s`-factor and identity factors at
+the other signs. -/
+theorem signFactorizationEquiv_symm_of_mem {k : ℕ} {s : SignType}
+    {a : BCHGroup (d.truncatedLie ℒ k)} (ha : a ∈ d.truncatedSignSubgroup ℒ θ k s)
+    (t : SignType) :
+    ((d.signFactorizationEquiv ℒ θ k).symm a t : BCHGroup (d.truncatedLie ℒ k)) =
+      if t = s then a else 1 := by
+  have hsingle : (d.signFactorizationEquiv ℒ θ k).symm a = Pi.mulSingle s ⟨a, ha⟩ := by
+    apply (d.signFactorizationEquiv ℒ θ k).symm_apply_eq.mpr
+    rw [signFactorizationEquiv_apply]
+    cases s <;> simp [Pi.mulSingle_eq_of_ne]
+  rw [hsingle]
+  by_cases h : t = s
+  · subst t
+    simp
+  · simp [h]
+
 /-- The three factors of the identity at finite order are identities. -/
 @[simp]
 theorem signFactorizationEquiv_symm_one (k : ℕ) :
     (d.signFactorizationEquiv ℒ θ k).symm 1 = 1 := by
-  apply (d.signFactorizationEquiv ℒ θ k).symm_apply_eq.mpr
-  simp
+  funext s
+  apply Subtype.ext
+  simpa using d.signFactorizationEquiv_symm_of_mem ℒ θ
+    ((d.truncatedSignSubgroup ℒ θ k s).one_mem) s
 
 /-- Taking a sign factor commutes with lowering the degree cutoff. -/
 @[simp]
