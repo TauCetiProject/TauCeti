@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.ContinuousRepresentative.Evaluation
 public import TauCeti.Analysis.Sobolev.Wkp.Polynomial
 public import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Lagrange interpolation error on shape-regular cells
@@ -33,8 +34,8 @@ The estimate is proved on the cell itself. The open cell is star-shaped with res
 inscribed ball, of radius `ρ_K / 2`, so its chunkiness is at most `2σ`, and the Bramble–Hilbert
 lemma `TauCeti.Wkp.exists_bramble_hilbert` gives a polynomial `q_b` of degree `r - 1 ≤ k` with
 `|u - q_b|_{j,p} ≤ C h_K ^ (r - j) |u|_{r,p}`. Interpolation reproduces `q_b`, so the error is
-`(u - q_b) - (q - q_b)`. The pointwise bound for continuous representatives
-(`TauCeti.Wkp.exists_abs_preciseRepresentative_le_sum_seminorm`) bounds the nodal values of
+`(u - q_b) - (q - q_b)`. The pointwise bound for continuous representatives on the closure
+(`TauCeti.Wkp.exists_abs_le_sum_seminorm_of_mem_closure`) bounds the nodal values of
 `q - q_b` by `C h_K ^ (r - d/p) |u|_{r,p}`, and a polynomial with nodal values at most `B` has
 `|v|_{m,p} ≤ C h_K ^ (d/p - m) B` (`TauCeti.exists_seminorm_le_of_forall_abs_node_le`), by the
 bound `k ^ k` on the Lagrange basis functions (`Affine.Simplex.abs_lagrangeBasis_le`) and the
@@ -149,28 +150,16 @@ theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r : ℕ)
         ⇑(Wkp.value r w) =ᵐ[volume.restrict (K.cellOpen : Set (EuclideanSpace ℝ (Fin d)))] g →
         ∀ x ∈ K.closedInterior, |g x| ≤ C * ∑ j : Fin (r + 1),
           K.cellDiam ^ ((j : ℝ) - d / p.toReal) * Wkp.seminorm r j j.is_le w := by
-  obtain ⟨C, hC⟩ := Wkp.exists_abs_preciseRepresentative_le_sum_seminorm
+  obtain ⟨C, hC₀, hC⟩ := Wkp.exists_abs_le_sum_seminorm_of_mem_closure
     (volume : Measure (EuclideanSpace ℝ (Fin d))) r p (2 * σ)
     (by simpa only [Fintype.card_fin] using hsob)
-  refine ⟨|C|, abs_nonneg C, fun K hK w g hg hw x hx ↦ ?_⟩
+  refine ⟨C, hC₀, fun K hK w g hg hw x hx ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  set S := ∑ j : Fin (r + 1), K.cellDiam ^ ((j : ℝ) - d / p.toReal) * Wkp.seminorm r j j.is_le w
-  have hS : 0 ≤ S := Finset.sum_nonneg fun j _ ↦
-    mul_nonneg (Real.rpow_nonneg K.cellDiam_nonneg _) (apply_nonneg _ _)
-  have hopen : K.cellOpen.carrier ⊆ g ⁻¹' {t | |t| ≤ |C| * S} := by
-    intro y hy
-    have h := hC K.cellOpen K.incenter K.inradius
-      K.isBounded_cellOpen K.inradius_pos
-      (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
-      (diam_cellOpen_le hK) w y hy
-    rw [MeasureTheory.eqOn_preciseRepresentative_of_continuousOn K.cellOpen.isOpen
-      (Lp.locallyIntegrableOn _ Fact.out) hw (hg.mono K.cellOpen_subset_closedInterior) hy,
-      K.diam_cellOpen hspan, Fintype.card_fin] at h
-    exact h.trans (mul_le_mul_of_nonneg_right (le_abs_self C) hS)
-  -- The bound passes from the open cell to its closure, the closed cell.
   rw [← K.closure_cellOpen hspan] at hx hg
-  exact closure_minimal (image_subset_iff.2 hopen)
-    (isClosed_le continuous_abs continuous_const) (hg.image_closure ⟨x, hx, rfl⟩)
+  have h := hC K.cellOpen K.incenter K.inradius K.isBounded_cellOpen K.inradius_pos
+    (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
+    (diam_cellOpen_le hK) w hg hw x hx
+  rwa [K.diam_cellOpen hspan, Fintype.card_fin] at h
 
 /-- **The Bramble–Hilbert lemma on shape-regular cells**, for every order up to the top one. Let
 `1 ≤ p ≤ ∞`. For every real `σ` and every `s` there is `C ≥ 0` such that for every `d`-simplex
@@ -185,33 +174,13 @@ theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
             (fun x ↦ Wkp.value (s + 1) u x - qb x) ∧
           ∀ (j : ℕ) (hj : j ≤ s + 1), Wkp.seminorm (s + 1) j hj w ≤
             C * K.cellDiam ^ (s + 1 - j) * Wkp.seminorm (s + 1) (s + 1) le_rfl u := by
-  obtain ⟨C, hC⟩ := Wkp.exists_bramble_hilbert (μ := volume) (p := p) (ι := Fin d) s (2 * σ)
-  refine ⟨max C 1, zero_le_one.trans (le_max_right _ _), fun K hK u ↦ ?_⟩
+  obtain ⟨C, hC₀, hC⟩ := Wkp.exists_bramble_hilbert (μ := volume) (p := p) (ι := Fin d) s (2 * σ)
+  refine ⟨C, hC₀, fun K hK u ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  have hb := K.isBounded_cellOpen
-  obtain ⟨qb, hqb, w, hw, hwj⟩ := hC K.cellOpen K.incenter K.inradius hb K.inradius_pos
+  rw [← K.diam_cellOpen hspan]
+  exact hC K.cellOpen K.incenter K.inradius K.isBounded_cellOpen K.inradius_pos
     (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
     (diam_cellOpen_le hK) u
-  refine ⟨qb, hqb, w, hw, fun j hj ↦ ?_⟩
-  rcases hj.lt_or_eq with hj | rfl
-  · rw [← K.diam_cellOpen hspan]
-    exact (hwj j (by omega)).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (le_max_left _ _) (pow_nonneg diam_nonneg _)) (apply_nonneg _ _))
-  -- At the top order, subtracting a polynomial of degree `s` leaves the seminorm unchanged.
-  have hwP : w = u - Wkp.polynomialL hb (s + 1) s ⟨qb, hqb⟩ :=
-    Wkp.ext (s + 1) <| Lp.ext <| hw.trans <| by
-      filter_upwards [Wkp.value_sub_ae (s + 1) u (Wkp.polynomialL hb (s + 1) s ⟨qb, hqb⟩),
-        Wkp.value_polynomialL_ae (mu := volume) (p := p) hb (s + 1) s ⟨qb, hqb⟩] with x h₁ h₂
-      rw [h₁, Pi.sub_apply, h₂]
-  rw [hwP, Wkp.seminorm_sub_polynomialL hb s.lt_succ_self le_rfl, Nat.sub_self, pow_zero, mul_one]
-  exact le_mul_of_one_le_left (apply_nonneg _ _) (le_max_right _ _)
-
-/-- Exponents of a positive real add along a chain: `h ^ (b - a) * h ^ (c - b) = h ^ (c - a)`. -/
-private theorem rpow_sub_mul_rpow_sub {h : ℝ} (hh : 0 < h) (a b c : ℝ) :
-    h ^ (b - a) * h ^ (c - b) = h ^ (c - a) := by
-  rw [← Real.rpow_add hh]
-  congr 1
-  ring
 
 /-- Summing the diameter-weighted bounds `h ^ (j - a) c_j` with `c_j ≤ C h ^ (s + 1 - j) t` over
 `j ≤ s + 1` gives `(s + 2) C h ^ (s + 1 - a) t`. -/
@@ -222,9 +191,7 @@ private theorem sum_rpow_mul_le {h C t a : ℝ} (hh : 0 < h) {s : ℕ} {c : Fin 
         Finset.sum_le_sum fun j _ ↦ by
           refine (mul_le_mul_of_nonneg_left (hc j) (Real.rpow_nonneg hh.le _)).trans_eq ?_
           have hpow : h ^ ((j : ℝ) - a) * h ^ (s + 1 - (j : ℕ)) = h ^ ((s + 1 : ℝ) - a) := by
-            rw [← Real.rpow_natCast, Nat.cast_sub j.is_le]
-            push_cast
-            exact rpow_sub_mul_rpow_sub hh _ _ _
+            rw [Real.pow_sub_eq_rpow_sub _ j.is_le, Nat.cast_add_one, Real.rpow_sub_mul_rpow_sub hh]
           rw [← hpow]
           ring
     _ = _ := by
@@ -288,9 +255,7 @@ theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 �
     simp
   have hpow :
       h ^ ((d : ℝ) / p.toReal - m) * h ^ ((s + 1 : ℝ) - d / p.toReal) = h ^ (s + 1 - m) := by
-    rw [← Real.rpow_natCast, Nat.cast_sub hm]
-    push_cast
-    exact rpow_sub_mul_rpow_sub hh _ _ _
+    rw [Real.pow_sub_eq_rpow_sub _ hm, Nat.cast_add_one, Real.rpow_sub_mul_rpow_sub hh]
   calc _ ≤ Wkp.seminorm (s + 1) m hm w + Wkp.seminorm (s + 1) m hm (P (⟨q, hqk⟩ - ⟨qb, hqbk⟩)) :=
         map_sub_le_add _ _ _
     _ ≤ C₁ * h ^ (s + 1 - m) * t +
