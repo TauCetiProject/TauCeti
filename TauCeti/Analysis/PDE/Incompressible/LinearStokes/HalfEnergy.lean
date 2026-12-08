@@ -230,7 +230,7 @@ theorem IsLinearStokesSolution.dyadicHeatEnergy_add_integral_eq
 /-- The dyadic heat difference `A_N v` of `v ∈ H¹_σ(E)` has finite `\dot H^{1/2}` seminorm. -/
 theorem SolenoidalW1p.eHomogeneousSobolevNorm_dyadicHeatDiff_ne_top (N : ℕ)
     (v : SolenoidalW1p E 2 (volume : Measure E)) :
-    Lp.eHomogeneousSobolevNorm (complexifyLp E E (toLpL E 2 volume
+    Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E (toLpL E 2 volume
       (SolenoidalW1p.dyadicHeatDiff E N v) : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ := by
   have h := eHomogeneousSobolevNorm_dyadicHeatDiff_sq_le (stdOrthonormalBasis ℝ E) N
     (hasWeakFDerivOn v)
@@ -257,10 +257,11 @@ private theorem two_mul_abs_mul_le_of_sq_le (hν : 0 < ν) {G x c : ℝ} (hx : x
 private theorem two_mul_divergenceL_dyadicHeatDiff_le (hν : 0 < ν)
     {F₀ : Lp (E →L[ℝ] E) 2 (volume : Measure E)} {G : ℝ} (N : ℕ)
     (hFG : ∀ y : SolenoidalW1p E 2 (volume : Measure E), Lp.eHomogeneousSobolevNorm
-      (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
+      (complexificationOfRealLpₗᵢ E E
+        (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
       |divergenceL volume F₀ y| ≤ G * (‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖ +
-        (Lp.eHomogeneousSobolevNorm
-          (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
+        (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+          (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
     (v : SolenoidalW1p E 2 (volume : Measure E)) :
     2 * divergenceL volume F₀ (SolenoidalW1p.dyadicHeatDiff E N v) ≤
       ν * gradientForm volume v (SolenoidalW1p.dyadicHeatDiff E N v) +
@@ -276,7 +277,7 @@ private theorem two_mul_divergenceL_dyadicHeatDiff_le (hν : 0 < ν)
       ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity),
       ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
     exact h
-  have hβ : (Lp.eHomogeneousSobolevNorm (complexifyLp E E
+  have hβ : (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
       (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal ^ 2 ≤
         2 / π * gradientForm volume v y := by
     have h := eHomogeneousSobolevNorm_dyadicHeatDiff_sq_le bE N (hasWeakFDerivOn v)
@@ -285,11 +286,10 @@ private theorem two_mul_divergenceL_dyadicHeatDiff_le (hν : 0 < ν)
     rw [← ENNReal.toReal_pow]
     exact ENNReal.toReal_le_of_le_ofReal (mul_nonneg (by positivity) hR0) h
   set α := ‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖
-  set β := (Lp.eHomogeneousSobolevNorm (complexifyLp E E
+  set β := (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
     (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal
   have h₁ := two_mul_abs_mul_le_of_sq_le (G := G) hν hα
   have h₂ := two_mul_abs_mul_le_of_sq_le (G := G) hν hβ
-  have hπ : π ≠ 0 := pi_ne_zero
   have e₁ : π * ν / 2 * (4 / π ^ 2 * gradientForm volume v v) =
       2 / π * (ν * gradientForm volume v v) := by
     field_simp
@@ -317,11 +317,11 @@ theorem IsLinearStokesSolution.dyadicHeatEnergy_add_integral_le
     (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {G : ℝ → ℝ}
     (hG : MemLp G 2 (volume.restrict (Ioo a b)))
     (hFG : ∀ᵐ r ∂volume.restrict (Ioo a b), ∀ y : SolenoidalW1p E 2 (volume : Measure E),
-      Lp.eHomogeneousSobolevNorm
-        (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
+      Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+        (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
       |divergenceL volume (F r) y| ≤ G r * (‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖ +
-        (Lp.eHomogeneousSobolevNorm
-          (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
+        (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+          (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
     (N : ℕ) {t : ℝ} (ht : t ∈ Icc a b) :
     dyadicHeatEnergy N (w t : Lp E 2 (volume : Measure E)) +
         ν * ∫ r in a..t, gradientForm volume (u r) (SolenoidalW1p.dyadicHeatDiff E N (u r)) ≤
@@ -380,17 +380,18 @@ private theorem IsLinearStokesSolution.iSup_add_iSup_le
     (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {G : ℝ → ℝ}
     (hG : MemLp G 2 (volume.restrict (Ioo a b)))
     (hFG : ∀ᵐ r ∂volume.restrict (Ioo a b), ∀ y : SolenoidalW1p E 2 (volume : Measure E),
-      Lp.eHomogeneousSobolevNorm
-        (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
+      Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+        (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
       |divergenceL volume (F r) y| ≤ G r * (‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖ +
-        (Lp.eHomogeneousSobolevNorm
-          (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
+        (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+          (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
     {t : ℝ} (ht : t ∈ Icc a b) :
     (⨆ N : ℕ, ENNReal.ofReal (dyadicHeatEnergy N (w t : Lp E 2 (volume : Measure E)))) +
         (⨆ N : ℕ, ENNReal.ofReal ν * ∫⁻ r in Ioo a t, ENNReal.ofReal
           (gradientForm volume (u r) (SolenoidalW1p.dyadicHeatDiff E N (u r)))) ≤
       ENNReal.ofReal (2 / π) *
-        (Lp.eHomogeneousSobolevNorm (complexifyLp E E (w a : Lp E 2 (volume : Measure E)))
+        (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+          (w a : Lp E 2 (volume : Measure E)))
           (1 / 2) ^ 2 + ENNReal.ofReal ((ν * ∫ r in a..t, gradientForm volume (u r) (u r)) +
             2 / ν * ∫ r in a..t, G r ^ 2)) := by
   set X := (ν * ∫ r in a..t, gradientForm volume (u r) (u r)) + 2 / ν * ∫ r in a..t, G r ^ 2
@@ -404,7 +405,8 @@ private theorem IsLinearStokesSolution.iSup_add_iSup_le
     integrableOn_gradientForm_dyadicHeatDiff hu N ht.2
   -- For each `N`, the dyadic energy inequality in extended reals.
   have hN (N : ℕ) : A N + B N ≤ ENNReal.ofReal (2 / π) *
-      (Lp.eHomogeneousSobolevNorm (complexifyLp E E (w a : Lp E 2 (volume : Measure E)))
+      (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+        (w a : Lp E 2 (volume : Measure E)))
         (1 / 2) ^ 2 + ENNReal.ofReal X) := by
     have hle := h.dyadicHeatEnergy_add_integral_le hν hF hw hae hG hFG N ht
     have hR0 : 0 ≤ ∫ r in a..t, R N r :=
@@ -443,8 +445,8 @@ private theorem IsLinearStokesSolution.iSup_add_iSup_le
 private theorem ofReal_mul_lintegral_eHomogeneousSobolevNorm_le_iSup
     (hu : MemLp u 2 (volume.restrict (Ioo a b))) {t : ℝ} (ht : t ∈ Icc a b) :
     ENNReal.ofReal ((1 - exp (-1)) / (4 * π)) * (ENNReal.ofReal ν *
-      ∫⁻ r in Ioo a t, Lp.eHomogeneousSobolevNorm
-        (complexifyLp E E (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2) ≤
+      ∫⁻ r in Ioo a t, Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+        (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2) ≤
       ⨆ N : ℕ, ENNReal.ofReal ν * ∫⁻ r in Ioo a t, ENNReal.ofReal
         (gradientForm volume (u r) (SolenoidalW1p.dyadicHeatDiff E N (u r))) := by
   set bE := stdOrthonormalBasis ℝ E
@@ -453,12 +455,13 @@ private theorem ofReal_mul_lintegral_eHomogeneousSobolevNorm_le_iSup
   have hRi (N : ℕ) : IntegrableOn (R N) (Ioo a t) :=
     integrableOn_gradientForm_dyadicHeatDiff hu N ht.2
   have hpt (r : ℝ) : ENNReal.ofReal ((1 - exp (-1)) / (4 * π)) * Lp.eHomogeneousSobolevNorm
-      (complexifyLp E E (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 ≤
+      (complexificationOfRealLpₗᵢ E E
+        (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 ≤
         ⨆ N, ENNReal.ofReal (R N r) := by
     simp only [R, gradientForm_dyadicHeatDiff bE]
     exact le_iSup_ofReal_sum_dyadicHeatEnergy bE (hasWeakFDerivOn (u r))
   calc _ = ENNReal.ofReal ν * ∫⁻ r in Ioo a t, ENNReal.ofReal ((1 - exp (-1)) / (4 * π)) *
-        Lp.eHomogeneousSobolevNorm (complexifyLp E E (toLpL E 2 volume (u r) :
+        Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E (toLpL E 2 volume (u r) :
           Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, mul_left_comm]
     _ ≤ ENNReal.ofReal ν * ∫⁻ r in Ioo a t, ⨆ N, ENNReal.ofReal (R N r) := by
@@ -485,17 +488,20 @@ theorem IsLinearStokesSolution.eHomogeneousSobolevNorm_sq_add_le
     (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w) {G : ℝ → ℝ}
     (hG : MemLp G 2 (volume.restrict (Ioo a b)))
     (hFG : ∀ᵐ r ∂volume.restrict (Ioo a b), ∀ y : SolenoidalW1p E 2 (volume : Measure E),
-      Lp.eHomogeneousSobolevNorm
-        (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
+      Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+        (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
       |divergenceL volume (F r) y| ≤ G r * (‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖ +
-        (Lp.eHomogeneousSobolevNorm
-          (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
+        (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+          (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal))
     {t : ℝ} (ht : t ∈ Icc a b) :
-    Lp.eHomogeneousSobolevNorm (complexifyLp E E (w t : Lp E 2 (volume : Measure E))) (1 / 2) ^ 2 +
+    Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+      (w t : Lp E 2 (volume : Measure E))) (1 / 2) ^ 2 +
         ENNReal.ofReal ν * ∫⁻ r in Ioo a t, Lp.eHomogeneousSobolevNorm
-          (complexifyLp E E (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 ≤
+          (complexificationOfRealLpₗᵢ E E
+            (toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 ≤
       ENNReal.ofReal (8 / (1 - exp (-1))) *
-        (Lp.eHomogeneousSobolevNorm (complexifyLp E E (w a : Lp E 2 (volume : Measure E)))
+        (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+          (w a : Lp E 2 (volume : Measure E)))
           (1 / 2) ^ 2 + ENNReal.ofReal ((ν * ∫ r in a..t, gradientForm volume (u r) (u r)) +
             2 / ν * ∫ r in a..t, G r ^ 2)) := by
   have he : 0 < 1 - exp (-1) := by
@@ -503,7 +509,7 @@ theorem IsLinearStokesSolution.eHomogeneousSobolevNorm_sq_add_le
     linarith
   -- The suprema over `N` control the homogeneous seminorms.
   have hA : ENNReal.ofReal ((1 - exp (-1)) / (4 * π)) * Lp.eHomogeneousSobolevNorm
-      (complexifyLp E E (w t : Lp E 2 (volume : Measure E))) (1 / 2) ^ 2 ≤
+      (complexificationOfRealLpₗᵢ E E (w t : Lp E 2 (volume : Measure E))) (1 / 2) ^ 2 ≤
         ⨆ N : ℕ, ENNReal.ofReal (dyadicHeatEnergy N (w t : Lp E 2 (volume : Measure E))) := by
     refine (le_iSup_ofReal_dyadicHeatEnergy _).trans_eq ?_
     simp only [dyadicHeatEnergy_compLpₗᵢ]

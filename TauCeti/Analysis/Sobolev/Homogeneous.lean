@@ -77,7 +77,7 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   function `f ∈ L²` with values in a real Hilbert space and a weak derivative `D ∈ L²`, the
   seminorm `|f|_{\dot H^1}` of its complexification is the `L²` norm of `x ↦ ‖D x‖_HS`.
 * `TauCeti.ofReal_sum_norm_apply_sq`: for such `f` the squared `L²` norm of the gradient is
-  `∫ (2π‖ξ‖)² ‖𝓕 (f + 0 i)(ξ)‖²`, where `TauCeti.complexifyLp` is the complexification
+  `∫ (2π‖ξ‖)² ‖𝓕 (f + 0 i)(ξ)‖²`, where `TauCeti.complexificationOfRealLpₗᵢ` is the complexification
   `f ↦ f + 0 i`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_le_rpow_mul_rpow`: the interpolation inequality
   `|f|_{\dot H^{(1-θ)s₀ + θs₁}} ≤ |f|_{\dot H^{s₀}}^{1-θ} |f|_{\dot H^{s₁}}^θ` for `s₀, s₁ ≥ 0`
@@ -457,20 +457,20 @@ theorem HasWeakFDerivOn.eHomogeneousSobolevNorm_one_eq_eLpNorm_hilbertSchmidtNor
 variable (E F) in
 /-- The complexification `f ↦ f + 0 i` of real `L²` fields. The homogeneous seminorms of a real
 field are those of its complexification. -/
-abbrev complexifyLp : Lp F 2 (volume : Measure E) →ₗᵢ[ℝ]
+abbrev complexificationOfRealLpₗᵢ : Lp F 2 (volume : Measure E) →ₗᵢ[ℝ]
     Lp (WithLp 2 (Complexification F)) 2 (volume : Measure E) :=
   (WithLp.complexificationOfRealₗᵢ F).compLpₗᵢ 2 volume
 
 /-- The distributional derivatives of the complexification of a real field `f ∈ L²` with weak
 derivative `D ∈ L²` are the complexified partial derivatives: `∂ₘ (f + 0 i) = D m + 0 i`. -/
-theorem HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_complexifyLp
+theorem HasWeakFDerivOn.lineDerivOp_toTemperedDistribution_complexificationOfRealLpₗᵢ
     {f : Lp F 2 (volume : Measure E)} {D : Lp (E →L[ℝ] F) 2 (volume : Measure E)}
     (hD : HasWeakFDerivOn volume ⊤ f D) (m : E) :
-    ∂_{m} (Lp.toTemperedDistribution (complexifyLp E F f)) =
+    ∂_{m} (Lp.toTemperedDistribution (complexificationOfRealLpₗᵢ E F f)) =
       Lp.toTemperedDistribution
-        (complexifyLp E F ((ContinuousLinearMap.apply ℝ F m).compLp D)) := by
+        (complexificationOfRealLpₗᵢ E F ((ContinuousLinearMap.apply ℝ F m).compLp D)) := by
   set L := (WithLp.complexificationOfRealₗᵢ F).toContinuousLinearMap
-  have hc (g : Lp F 2 (volume : Measure E)) : complexifyLp E F g = L.compLp g :=
+  have hc (g : Lp F 2 (volume : Measure E)) : complexificationOfRealLpₗᵢ E F g = L.compLp g :=
     congr($(LinearIsometry.toContinuousLinearMap_compLpₗᵢ 2 volume
       (WithLp.complexificationOfRealₗᵢ F)) g)
   rw [hc, hc, hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) L m, Lp.toLp_coeFn,
@@ -484,12 +484,12 @@ theorem ofReal_sum_norm_apply_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis
     (hD : HasWeakFDerivOn volume ⊤ f D) :
     ENNReal.ofReal (∑ i, ‖(ContinuousLinearMap.apply ℝ F (b i)).compLp D‖ ^ 2) =
       ∫⁻ ξ, ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) *
-        ‖(𝓕 (complexifyLp E F f) : Lp (WithLp 2 (Complexification F)) 2
+        ‖(𝓕 (complexificationOfRealLpₗᵢ E F f) : Lp (WithLp 2 (Complexification F)) 2
           (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  have h := Lp.eHomogeneousSobolevNorm_sq_eq_lintegral 1 (complexifyLp E F f)
+  have h := Lp.eHomogeneousSobolevNorm_sq_eq_lintegral 1 (complexificationOfRealLpₗᵢ E F f)
   simp only [Real.rpow_one] at h
   rw [← h, Lp.eHomogeneousSobolevNorm_one_sq b _ fun i ↦
-      hD.lineDerivOp_toTemperedDistribution_complexifyLp (b i),
+      hD.lineDerivOp_toTemperedDistribution_complexificationOfRealLpₗᵢ (b i),
     ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm, LinearIsometry.eNorm_map]

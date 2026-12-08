@@ -70,11 +70,11 @@ There is `C` such that for all `v, y ∈ H¹_σ(E)` with `|y|_{\dot H^{1/2}}` fi
 theorem exists_abs_convectiveFormL_le (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
     (hexp : r⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ v y : SolenoidalW1p E 2 (volume : Measure E),
-      Lp.eHomogeneousSobolevNorm
-        (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
+      Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+        (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
       |convectiveFormL (finrank_mem_Icc_of_finrank_eq_three hE) v v y| ≤
         C * ‖v‖ ^ 2 * (‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖ +
-          (Lp.eHomogeneousSobolevNorm (complexifyLp E E
+          (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
             (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal) := by
   have : Fact (1 ≤ ((3 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
   have : ENNReal.HolderTriple 3 r 2 := ⟨by rw [add_comm]; simpa [hE] using hexp⟩
@@ -84,11 +84,11 @@ theorem exists_abs_convectiveFormL_le (hE : finrank ℝ E = 3) (hr : r ≠ ∞)
   set S := sobolevEmbeddingTopL (F := E) hr hexp
   refine ⟨K * ‖S‖, by positivity, fun v y hy ↦ ?_⟩
   set Y := (toLpL E 2 volume y : Lp E 2 (volume : Measure E))
-  set β := Lp.eHomogeneousSobolevNorm (complexifyLp E E Y) (1 / 2)
+  set β := Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E Y) (1 / 2)
   -- `‖y‖₃ ≤ K (‖y‖₂ + |y|_{\dot H^{1/2}})`, through the complexification.
   have hY : eLpNorm Y 3 volume ≤ K * (ENNReal.ofReal ‖Y‖ + β) := by
-    have h := hK (complexifyLp E E Y)
-    have e₁ : eLpNorm (complexifyLp E E Y) ((3 : ℝ≥0) : ℝ≥0∞) volume = eLpNorm Y 3 volume := by
+    have h := hK (complexificationOfRealLpₗᵢ E E Y)
+    have e₁ : eLpNorm (complexificationOfRealLpₗᵢ E E Y) (3 : ℝ≥0) volume = eLpNorm Y 3 volume := by
       rw [ENNReal.coe_ofNat]
       refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (Lp.aestronglyMeasurable _) ?_
       filter_upwards [LinearIsometry.coeFn_compLpₗᵢ (WithLp.complexificationOfRealₗᵢ E) Y]
@@ -139,13 +139,13 @@ theorem exists_memLp_abs_divergenceL_tensorLpL_le (hE : finrank ℝ E = 3) (hr :
     (hvu : ∀ᵐ t ∂volume.restrict (Ioo 0 T), subtypeₗᵢ E 2 volume (v t) = u t) :
     ∃ G : ℝ → ℝ, MemLp G 2 (volume.restrict (Ioo 0 T)) ∧
       ∀ᵐ s ∂volume.restrict (Ioo 0 T), ∀ y : SolenoidalW1p E 2 (volume : Measure E),
-        Lp.eHomogeneousSobolevNorm
-          (complexifyLp E E (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
+        Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+          (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2) ≠ ∞ →
         |divergenceL volume (-tensorLpL 2
           (WeakDerivStep.toLpFourL (finrank_mem_Icc_of_finrank_eq_three hE) (u s))
           (WeakDerivStep.toLpFourL (finrank_mem_Icc_of_finrank_eq_three hE) (u s))) y| ≤
           G s * (‖(toLpL E 2 volume y : Lp E 2 (volume : Measure E))‖ +
-            (Lp.eHomogeneousSobolevNorm (complexifyLp E E
+            (Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
               (toLpL E 2 volume y : Lp E 2 (volume : Measure E))) (1 / 2)).toReal) := by
   obtain ⟨K, -, hK⟩ := exists_abs_convectiveFormL_le hE hr hexp
   refine ⟨fun t ↦ K * ‖u t‖ ^ 2, ?_, ?_⟩
@@ -185,17 +185,18 @@ theorem IsNavierStokesMildSolutionAE.exists_eHomogeneousSobolevNorm_le {hr : r �
       (u₀ : Lp E 2 (volume : Measure E)) (fun t ↦ sobolevEmbeddingTopL hr hexp (u t)))
     (hu' : MemLp u 4 (volume.restrict (Ioo 0 T)))
     (hu₀ : TemperedDistribution.MemSobolev (1 / 2) 2 (Lp.toTemperedDistribution
-      (complexifyLp E E (u₀ : Lp E 2 (volume : Measure E))))) :
+      (complexificationOfRealLpₗᵢ E E (u₀ : Lp E 2 (volume : Measure E))))) :
     ∃ v : ℝ → SolenoidalW1p E 2 (volume : Measure E),
       (∀ᵐ t ∂volume.restrict (Ioo 0 T), subtypeₗᵢ E 2 volume (v t) = u t) ∧
       IsLerayHopfSolution ν 0 u₀ 0 T v ∧
       ∃ w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule, ContinuousOn w (Icc 0 T) ∧
         (fun t ↦ toLpL E 2 volume (v t)) =ᵐ[volume.restrict (Ioo 0 T)] w ∧ w 0 = u₀ ∧
         ∃ C : ℝ≥0, ∀ t ∈ Icc 0 T,
-          Lp.eHomogeneousSobolevNorm (complexifyLp E E (w t : Lp E 2 (volume : Measure E)))
-              (1 / 2) ^ 2 +
-            ENNReal.ofReal ν * ∫⁻ s in Ioo 0 t, Lp.eHomogeneousSobolevNorm (complexifyLp E E
-              (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 ≤ C := by
+          Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E E
+            (w t : Lp E 2 (volume : Measure E))) (1 / 2) ^ 2 +
+            ENNReal.ofReal ν * ∫⁻ s in Ioo 0 t, Lp.eHomogeneousSobolevNorm
+              (complexificationOfRealLpₗᵢ E E
+                (toLpL E 2 volume (v s) : Lp E 2 (volume : Measure E))) (3 / 2) ^ 2 ≤ C := by
   have hd := finrank_mem_Icc_of_finrank_eq_three hE
   obtain ⟨v, hvu, hv, w, hw, hvw, hw₀, -⟩ := hu.exists_isLerayHopfSolution hE hν hT hu'
   refine ⟨v, hvu, hv, w, hw, hvw, hw₀, ?_⟩
@@ -222,7 +223,8 @@ theorem IsNavierStokesMildSolutionAE.exists_eHomogeneousSobolevNorm_le {hr : r �
   set X := (ν * ∫ s in (0 : ℝ)..T, gradientForm volume (v s) (v s)) +
     2 / ν * ∫ s in (0 : ℝ)..T, G s ^ 2
   set C₀ := ENNReal.ofReal (8 / (1 - exp (-1))) * (Lp.eHomogeneousSobolevNorm
-    (complexifyLp E E (u₀ : Lp E 2 (volume : Measure E))) (1 / 2) ^ 2 + ENNReal.ofReal X) with hC₀d
+    (complexificationOfRealLpₗᵢ E E (u₀ : Lp E 2 (volume : Measure E))) (1 / 2) ^ 2 +
+      ENNReal.ofReal X) with hC₀d
   have hC₀ : C₀ ≠ ∞ := by
     refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top
       (ENNReal.add_ne_top.2 ⟨ENNReal.pow_ne_top ?_, ENNReal.ofReal_ne_top⟩)

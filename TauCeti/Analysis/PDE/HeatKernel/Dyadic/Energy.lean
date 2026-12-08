@@ -40,9 +40,9 @@ constant times `2^N ‖f‖²`. This is what makes the dyadic energies useful fo
 they can be computed from `L²` energy equalities, and the supremum over `N` is taken only at the
 end (see `TauCeti.Analysis.PDE.Incompressible.LinearStokes.HalfEnergy`).
 
-Real fields are treated through their complexification `TauCeti.complexifyLp`, which commutes
-with the heat semigroup (`TauCeti.compLpₗᵢ_heatSemigroup`). This is the convention of `TauCeti` for
-the homogeneous seminorms of real fields.
+Real fields are treated through their complexification `TauCeti.complexificationOfRealLpₗᵢ`,
+which commutes with the heat semigroup (`TauCeti.compLpₗᵢ_heatSemigroup`). This is the convention
+of `TauCeti` for the homogeneous seminorms of real fields.
 -/
 
 public section
@@ -289,12 +289,12 @@ theorem ofReal_sum_dyadicHeatEnergy_apply {ι : Type*} [Fintype ι]
     {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)} (hD : HasWeakFDerivOn volume ⊤ f D) :
     ENNReal.ofReal (∑ i, dyadicHeatEnergy N ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) =
       ∫⁻ ξ, ENNReal.ofReal (dyadicHeatWeight N ‖ξ‖ * (2 * π * ‖ξ‖) ^ 2) *
-        ‖(𝓕 (complexifyLp E X f) : Lp (WithLp 2 (Complexification X)) 2
+        ‖(𝓕 (complexificationOfRealLpₗᵢ E X f) : Lp (WithLp 2 (Complexification X)) 2
           (volume : Measure E)) ξ‖ₑ ^ 2 := by
   have h (i : ι) : ENNReal.ofReal (dyadicHeatEnergy N
       ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) =
         ∫⁻ ξ, ENNReal.ofReal (dyadicHeatWeight N ‖ξ‖) *
-          ‖(𝓕 (complexifyLp E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
+          ‖(𝓕 (complexificationOfRealLpₗᵢ E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
             Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
     rw [← dyadicHeatEnergy_compLpₗᵢ (WithLp.complexificationOfRealₗᵢ X) N,
       ofReal_dyadicHeatEnergy]
@@ -302,16 +302,16 @@ theorem ofReal_sum_dyadicHeatEnergy_apply {ι : Type*} [Fintype ι]
   simp_rw [h]
   rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop]
   calc ∫⁻ ξ, ∑ i, ENNReal.ofReal (dyadicHeatWeight N ‖ξ‖) *
-        ‖(𝓕 (complexifyLp E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
+        ‖(𝓕 (complexificationOfRealLpₗᵢ E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
           Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2
       = ∫⁻ ξ, ENNReal.ofReal (dyadicHeatWeight N ‖ξ‖) * ∑ i,
-          ‖(𝓕 (complexifyLp E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
+          ‖(𝓕 (complexificationOfRealLpₗᵢ E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
             Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
         simp_rw [Finset.mul_sum]
     _ = _ := by
         refine lintegral_congr_ae ?_
         filter_upwards [Lp.sum_enorm_fourier_apply_sq_ae_eq b _ fun i ↦
-          hD.lineDerivOp_toTemperedDistribution_complexifyLp (b i)] with ξ hξ
+          hD.lineDerivOp_toTemperedDistribution_complexificationOfRealLpₗᵢ (b i)] with ξ hξ
         rw [hξ, ← mul_assoc, ← ENNReal.ofReal_mul (dyadicHeatWeight_nonneg _ _)]
 
 /-- **The `L²` norm of a dyadic heat difference is controlled by the gradient**:
@@ -321,7 +321,7 @@ theorem enorm_dyadicHeatDiff_sq_le {ι : Type*} [Fintype ι] (b : OrthonormalBas
     (hD : HasWeakFDerivOn volume ⊤ f D) :
     ‖dyadicHeatDiff N f‖ₑ ^ 2 ≤ ENNReal.ofReal (4 / π ^ 2) *
       ENNReal.ofReal (∑ i, ‖(ContinuousLinearMap.apply ℝ X (b i)).compLp D‖ ^ 2) := by
-  rw [← LinearIsometry.eNorm_map (complexifyLp E X), compLpₗᵢ_dyadicHeatDiff,
+  rw [← LinearIsometry.eNorm_map (complexificationOfRealLpₗᵢ E X), compLpₗᵢ_dyadicHeatDiff,
     ← Lp.eHomogeneousSobolevNorm_zero, eHomogeneousSobolevNorm_dyadicHeatDiff_sq,
     ofReal_sum_norm_apply_sq b hD, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun ξ ↦ ?_
@@ -338,7 +338,7 @@ energies of the gradient**: `|A_N f|²_{\dot H^{1/2}} ≤ (2 / π) ∑ᵢ Q_N(�
 theorem eHomogeneousSobolevNorm_dyadicHeatDiff_sq_le {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (N : ℕ) {f : Lp X 2 (volume : Measure E)}
     {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)} (hD : HasWeakFDerivOn volume ⊤ f D) :
-    Lp.eHomogeneousSobolevNorm (complexifyLp E X (dyadicHeatDiff N f)) (1 / 2) ^ 2 ≤
+    Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E X (dyadicHeatDiff N f)) (1 / 2) ^ 2 ≤
       ENNReal.ofReal (2 / π) * ENNReal.ofReal
         (∑ i, dyadicHeatEnergy N ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) := by
   rw [compLpₗᵢ_dyadicHeatDiff, eHomogeneousSobolevNorm_dyadicHeatDiff_sq,
@@ -363,11 +363,11 @@ theorem le_iSup_ofReal_sum_dyadicHeatEnergy {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) {f : Lp X 2 (volume : Measure E)}
     {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)} (hD : HasWeakFDerivOn volume ⊤ f D) :
     ENNReal.ofReal ((1 - exp (-1)) / (4 * π)) *
-        Lp.eHomogeneousSobolevNorm (complexifyLp E X f) (3 / 2) ^ 2 ≤
+        Lp.eHomogeneousSobolevNorm (complexificationOfRealLpₗᵢ E X f) (3 / 2) ^ 2 ≤
       ⨆ N, ENNReal.ofReal
         (∑ i, dyadicHeatEnergy N ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) := by
   calc _ = ENNReal.ofReal ((1 - exp (-1)) / (4 * π)) * ∫⁻ ξ, ENNReal.ofReal (2 * π * ‖ξ‖) *
-        (ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) * ‖(𝓕 (complexifyLp E X f) :
+        (ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) * ‖(𝓕 (complexificationOfRealLpₗᵢ E X f) :
           Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2) := by
         rw [Lp.eHomogeneousSobolevNorm_sq_eq_lintegral]
         congr 1
@@ -377,7 +377,7 @@ theorem le_iSup_ofReal_sum_dyadicHeatEnergy {ι : Type*} [Fintype ι]
         congr 2
         ring
     _ ≤ ⨆ N, ∫⁻ ξ, ENNReal.ofReal (dyadicHeatWeight N ‖ξ‖) *
-        (ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) * ‖(𝓕 (complexifyLp E X f) :
+        (ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) * ‖(𝓕 (complexificationOfRealLpₗᵢ E X f) :
           Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2) :=
         ofReal_mul_lintegral_le_iSup_lintegral_dyadicHeatWeight (by fun_prop)
     _ = _ := by
