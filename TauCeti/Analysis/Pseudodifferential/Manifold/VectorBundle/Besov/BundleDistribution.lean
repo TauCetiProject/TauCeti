@@ -56,8 +56,9 @@ same notion for the transpose by a classical pseudodifferential operator `Q : Γ
 (`TauCeti.BundleTest.exists_isLocallyAt_extendBundleDistributionCLM_iff`). The Hölder statements
 follow from the identification of `C^{k,α}` with `B^{k+α}_{∞,∞}`, locally
 (`TauCeti.BundleTest.isLocallyCkHolderAt_iff_isLocallyMemBesovAt`) and for sections of a compact
-manifold (`TauCeti.FiniteBundleAtlas.memBesov_iff_exists_memHolderSection_ofSection_eq`). The global
-Besov spaces are local Besov regularity at every point
+manifold
+(`TauCeti.FiniteBundleAtlas.exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt`).
+The global Besov spaces are local Besov regularity at every point
 (`TauCeti.SquareChartPartition.memBesov_iff_forall_isLocallyMemBesovAt`).
 
 ## References
@@ -281,25 +282,6 @@ variable {A : FiniteBundleAtlas (CoordinateSpace n) M V E}
   (A' : FiniteBundleAtlas (CoordinateSpace n) M W F) {k j : ℕ} {α : ℝ≥0}
 
 namespace FiniteBundleAtlas
-
-omit [NeZero n] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)] [VectorBundle ℂ V E]
-  [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-/-- On the compact manifold of a finite bundle atlas `B` of `E`, a distributional section `T` of
-`E` is the distributional section of a `C^{k,α}` section, read in the charts of `B`, exactly when
-it is `B^{k+α}_{∞,∞}` near every point. -/
-private theorem exists_memHolderSection_ofSection_eq_iff_forall_isLocallyMemBesovAt
-    (B : FiniteBundleAtlas (CoordinateSpace n) M V E) (φ : ContDiffBump (0 : CoordinateSpace n))
-    (hα0 : 0 < α) (hα1 : α < 1) {T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} :
-    (∃ w : ∀ x, E x, B.MemHolderSection k α w ∧
-        BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V w = T) ↔
-      ∀ x, IsLocallyMemBesovAt φ (k + α) ∞ ∞ T x := by
-  have := B.compactSpace
-  -- A square chart partition of the dual-density bundle, on which the Besov spaces are read.
-  obtain ⟨_, ⟨C⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, CoordinateSpace n)) (M := M)
-    (F := V →L[ℝ] ℝ) (V := fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x)
-  rw [← memBesov_iff_exists_memHolderSection_ofSection_eq C φ hα0 hα1,
-    C.memBesov_iff_forall_isLocallyMemBesovAt φ]
 
 omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
 /-- **Pseudodifferential operators on Hölder sections.** Let `A` and `A'` be finite bundle atlases
