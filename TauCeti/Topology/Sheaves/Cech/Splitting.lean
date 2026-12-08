@@ -34,7 +34,9 @@ splitting; the maps are glued over the point-neighborhood covers of `X` by
 Pullback along a closed map with finite fibres, for sheaves, is an isomorphism by this criterion,
 with `W` splitting each `f⁻¹ U` into disjoint pieces (`TauCeti.Topology.Sheaves.Cech.FiniteFibers`);
 so is pullback along an open embedding, for coefficients supported in a closed subset of its range,
-with `W` discarding the members outside the range (`TauCeti.Topology.Sheaves.Cech.Excision`).
+with `W` discarding the members outside the range (`TauCeti.Topology.Sheaves.Cech.Excision`), and
+pullback along an inducing map with closed range, for an isomorphism of coefficients, with `W`
+the inverse image `f⁻¹ U` itself (`TauCeti.Topology.Sheaves.Cech.ClosedEmbedding`).
 
 ## Main definitions
 

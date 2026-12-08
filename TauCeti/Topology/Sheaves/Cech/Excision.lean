@@ -93,26 +93,14 @@ private theorem isIso_cechComplexPullback_comp_cechComplexMap
   set φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i) :=
     ⟨id, fun i ↦ homOfLE (hle i)⟩
   have (n : ℕ) : IsIso ((cechComplexPullback f U α ≫ cechComplexMap Q φ).f n) := by
-    -- in degree `n` the comparison is the product of its maps on the tuples of members
-    have e : (cechComplexPullback f U α ≫ cechComplexMap Q φ).f n =
-        Limits.Pi.map fun a : Fin (n + 1) → ι ↦ α.app (op (∏ᶜ fun j ↦ U (a j))) ≫
-          Q.map (inv (piComparison (Opens.map f) fun j ↦ U (a j))).op ≫
-            Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op := by
-      refine Pi.hom_ext _ _ fun a ↦ ?_
-      -- compose the factor equations as terms, as the projections of the two complexes are
-      -- only definitionally equal
-      have h₁ := (cechComplexPullback f U α).f n ≫= cechComplexMap_f_π Q φ n a
-      have h₂ := cechComplexPullback_f_π_assoc f U α n (φ.f ∘ a)
-        (Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op)
-      exact (Category.assoc _ _ _).trans (h₁.trans ((Category.assoc _ _ _).symm.trans
-        (h₂.trans (by
-          refine (Category.assoc _ _ _).trans ((_ ≫= Category.assoc _ _ _).trans ?_)
-          exact (Pi.map_π (fun b : Fin (n + 1) → ι ↦ α.app (op (∏ᶜ fun j ↦ U (b j))) ≫
-            Q.map (inv (piComparison (Opens.map f) fun j ↦ U (b j))).op ≫
-              Q.map (Limits.Pi.map fun j ↦ φ.φ (b j)).op) a).symm))))
-    have (a : Fin (n + 1) → ι) : IsIso (α.app (op (∏ᶜ fun j ↦ U (a j))) ≫
-        Q.map (inv (piComparison (Opens.map f) fun j ↦ U (a j))).op ≫
-          Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op) := by
+    -- in degree `n` the comparison is the product of its maps `c a` on the tuples of members
+    let c (a : Fin (n + 1) → ι) := α.app (op (∏ᶜ fun j ↦ U (a j))) ≫
+      Q.map (inv (piComparison (Opens.map f) fun j ↦ U (a j))).op ≫
+        Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op
+    have e : (cechComplexPullback f U α ≫ cechComplexMap Q φ).f n = Limits.Pi.map c :=
+      Pi.hom_ext _ _ fun a ↦ (cechComplexPullback_comp_cechComplexMap_f_π f U α φ n a).trans
+        (Pi.map_π c a).symm
+    have (a : Fin (n + 1) → ι) : IsIso (c a) := by
       by_cases h : ∃ j, Disjoint (U (a j) : Set Y) S
       · -- a member misses `S`, so both factors vanish
         obtain ⟨j, hj⟩ := h
