@@ -75,7 +75,8 @@ theorem not_anisotropic_weightedSumSquares_residue_of_isUnit [IsLocalRing R] (w 
     ¬(weightedSumSquares (ResidueField R) fun i ↦ residue R (w i)).Anisotropic := by
   rw [map_weightedSumSquares] at h
   exact (not_anisotropic_iff_exists _).mpr
-    ⟨_, Function.ne_iff.mpr ⟨i, (residue_ne_zero_iff_isUnit _).mpr hx⟩, h⟩
+    ⟨_, Function.ne_iff.mpr ⟨i, by rw [Pi.zero_apply]; exact (residue_ne_zero_iff_isUnit _).mpr hx⟩,
+      h⟩
 
 namespace HenselianLocalRing
 
@@ -88,6 +89,7 @@ theorem exists_isUnit_and_weightedSumSquares_eq_zero [HenselianLocalRing R] (h2 
   classical
   obtain ⟨x', hx', hq⟩ := (not_anisotropic_iff_exists _).mp h
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx'
+  rw [Pi.zero_apply] at hi₀
   choose x hx using fun i ↦ residue_surjective (x' i)
   obtain rfl : x' = fun i ↦ residue R (x i) := funext fun i ↦ (hx i).symm
   -- Split off the coordinate `i₀`, which is solved for; the other coordinates keep their lifts.
@@ -158,7 +160,7 @@ theorem anisotropic_weightedSumSquares_sumElim_of_anisotropic (hπ : Irreducible
   by_contra hx0
   -- Rescale `x` to an integral zero `z` with the coordinate `z j = 1`.
   obtain ⟨j, hj, hint⟩ := ValuationRing.exists_ne_zero_forall_isInteger_div (R := R) hx0
-  choose z hz using hint
+  choose z hz using fun i ↦ RingHom.mem_rangeS.mp (hint i)
   have hzj : z j = 1 :=
     IsFractionRing.injective R K (by rw [hz, div_self hj, map_one])
   have hzx : (fun i ↦ algebraMap R K (z i)) = (x j)⁻¹ • x :=
@@ -195,7 +197,8 @@ theorem not_anisotropic_weightedSumSquares_sumElim_of_not_anisotropic_left (h2 :
   obtain ⟨x, ⟨i, hi⟩, hx⟩ := HenselianLocalRing.exists_isUnit_and_weightedSumSquares_eq_zero h2 u h
   refine (not_anisotropic_iff_exists _).mpr
     ⟨Sum.elim (fun i ↦ algebraMap R K (x i)) 0, Function.ne_iff.mpr ⟨.inl i, ?_⟩, ?_⟩
-  · exact (hi.map (algebraMap R K)).ne_zero
+  · rw [Sum.elim_inl, Pi.zero_apply]
+    exact (hi.map (algebraMap R K)).ne_zero
   · rw [weightedSumSquares_sumElim_apply]
     simp only [Sum.elim_inl, Sum.elim_inr, ← map_weightedSumSquares, hx, map_zero, add_zero]
 
@@ -211,7 +214,8 @@ theorem not_anisotropic_weightedSumSquares_sumElim_of_not_anisotropic_right (h2 
   obtain ⟨y, ⟨j, hj⟩, hy⟩ := HenselianLocalRing.exists_isUnit_and_weightedSumSquares_eq_zero h2 v h
   refine (not_anisotropic_iff_exists _).mpr
     ⟨Sum.elim 0 (fun j ↦ algebraMap R K (y j)), Function.ne_iff.mpr ⟨.inr j, ?_⟩, ?_⟩
-  · exact (hj.map (algebraMap R K)).ne_zero
+  · rw [Sum.elim_inr, Pi.zero_apply]
+    exact (hj.map (algebraMap R K)).ne_zero
   · rw [weightedSumSquares_sumElim_apply]
     simp only [Sum.elim_inl, Sum.elim_inr, map_zero, zero_add, ← map_weightedSumSquares]
     rw [weightedSumSquares_mul_left_apply, hy, mul_zero, map_zero]
