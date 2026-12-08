@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid.Exponent
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The rescaled action of the positive parahoric monoid on the Schur lattice
@@ -91,13 +92,6 @@ variable {O L β : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] 
   {π : O} {ϖ : Lˣ} (μ : YoungDiagram) (d : ℤ) [DecidableEq (BoundedSSYT N μ)]
   (hK : K ≤ Ring.jacobson O) (hπ : Irreducible π) (hϖ : algebraMap O L π = ϖ)
 
-include hϖ in
-omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O L] [LinearOrder β] in
-/-- The image in `L` of the natural power `π ^ k.toNat`, for `0 ≤ k`, is `ϖ ^ k`. -/
-private theorem algebraMap_pow_toNat {k : ℤ} (hk : 0 ≤ k) :
-    algebraMap O L (π ^ k.toNat) = ((ϖ ^ k : Lˣ) : L) := by
-  rw [map_pow, hϖ, ← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg hk]
-
 /-- The rescaled action `g ↦ α(g)⁻¹ • ρ(g)` over `L`, before its integrality is known. -/
 private noncomputable def rescaledSchurMatrixAux :
     positiveParahoricMonoid b K ϖ →* Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) L where
@@ -148,10 +142,11 @@ private theorem rescaledSchurMatrixAux_blockCocharacter (hb : Monotone b) {a : �
   split_ifs with hUV
   · subst hUV
     have hle : (a ∘ b) ⬝ᵥ (fun i ↦ (μ.rowLen (Fin.rev i) : ℤ)) ≤
-        (a ∘ b) ⬝ᵥ fun i ↦ (U.weight i : ℤ) :=
-      U.sum_mul_rowLen_rev_le_sum_mul_weight (ha.comp_monotone hb)
+        (a ∘ b) ⬝ᵥ fun i ↦ (U.weight i : ℤ) := by
+      simpa only [dotProduct, Function.comp_apply] using
+        U.sum_mul_rowLen_rev_le_sum_mul_weight (ha.comp_monotone hb)
     -- both sides are powers of `ϖ`, whose exponents agree
-    rw [algebraMap_pow_toNat hϖ (sub_nonneg.mpr hle)]
+    rw [map_pow_toNat_eq_val_zpow (algebraMap O L) hϖ (sub_nonneg.mpr hle)]
     simp only [← Units.val_mul, ← _root_.zpow_mul, ← _root_.zpow_neg, ← _root_.zpow_add]
     refine congrArg (fun k : ℤ ↦ ((ϖ ^ k : Lˣ) : L)) ?_
     simp only [dotProduct, Function.comp_apply, mul_add, Finset.sum_add_distrib, mul_one,
