@@ -8,7 +8,9 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 /-!
-# Pulling back bicategorical operations through a locally fully faithful pseudofunctor
+# Composition and pullback of bicategorical operations
+
+Composition is associative on the full pseudofunctor data.
 
 Local preimages preserve whiskering and coherence after inserting the pseudofunctor's
 comparison maps. These formulas supply the coherence laws for inverse constructions,
@@ -22,6 +24,26 @@ universe w₁ w₂ v₁ v₂ u₁ u₂
 namespace CategoryTheory.Pseudofunctor
 
 open Bicategory
+
+/-- Composition of pseudofunctors is associative, including the comparison isomorphisms. -/
+theorem comp_assoc
+    {C₁ : Type*} [Bicategory C₁] {C₂ : Type*} [Bicategory C₂]
+    {C₃ : Type*} [Bicategory C₃] {C₄ : Type*} [Bicategory C₄]
+    (F : C₁ ⥤ᵖ C₂) (G : C₂ ⥤ᵖ C₃) (H : C₃ ⥤ᵖ C₄) :
+    (F.comp G).comp H = F.comp (G.comp H) := by
+  -- Reduce the composition constructors; their underlying prelax maps associate definitionally.
+  dsimp only [Pseudofunctor.comp]
+  congr 1
+  · funext a
+    apply Iso.ext
+    exact (congrArg (· ≫ (H.mapId (G.obj (F.obj a))).hom)
+      (H.map₂_comp (G.map₂ (F.mapId a).hom) (G.mapId (F.obj a)).hom)).trans
+      (Category.assoc _ _ _)
+  · funext a b c f g
+    apply Iso.ext
+    exact (congrArg (· ≫ (H.mapComp (G.map (F.map f)) (G.map (F.map g))).hom)
+      (H.map₂_comp (G.map₂ (F.mapComp f g).hom) (G.mapComp (F.map f) (F.map g)).hom)).trans
+      (Category.assoc _ _ _)
 
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]

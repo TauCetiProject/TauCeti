@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Map
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Path.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.TwoCategory.Represented
 
 /-!
@@ -313,5 +313,62 @@ theorem representedImplicitTwoIso_inv (F : StrictPseudofunctor B C) (G : StrictP
     (hFG : F.comp G = StrictPseudofunctor.id B)
     (hGF : G.comp F = StrictPseudofunctor.id C) :
     (representedImplicitTwoIso F G hFG hGF).inv = G.representedImplicitTwoFunctor := (rfl)
+
+/-- Path evaluation intertwines `F.representedImplicitTwoFunctor` with `F.mapPaths`. -/
+theorem representedImplicitTwoFunctor_comp_pathEvaluation (F : StrictPseudofunctor B C) :
+    F.representedImplicitTwoFunctor.toStrictPseudofunctor.comp (Paths.pathEvaluation C) =
+      (Paths.pathEvaluation B).comp F.mapPaths := by
+  apply StrictPseudofunctor.hext
+  · intro a; rfl
+  · intro a b p; rfl
+  · intro a b p q α
+    exact heq_of_eq (pathCellEquiv_representedImplicitTwoFunctor_map₂ F α)
+
+/-- Path inclusion intertwines `F.mapPaths` with `F.representedImplicitTwoFunctor`. -/
+theorem pathInclusion_comp_representedImplicitTwoFunctor (F : StrictPseudofunctor B C) :
+    (Paths.pathInclusion B).comp F.representedImplicitTwoFunctor.toStrictPseudofunctor =
+      F.mapPaths.comp (Paths.pathInclusion C) := by
+  apply StrictPseudofunctor.hext
+  · intro a; rfl
+  · intro a b p; rfl
+  · intro a b p q α
+    apply heq_of_eq
+    apply HorizontalGlobular.hom_ext
+    apply (Paths.pathCellEquiv _ _).injective
+    rw [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.comp_map₂]
+    exact ((pathCellEquiv_representedImplicitTwoFunctor_map₂ F
+      ((Paths.pathInclusion B).map₂ α)).trans
+      (congrArg (fun k ↦ F.mapPaths.map₂ (a := ⟨a.as⟩) (b := ⟨b.as⟩) (f := p) (g := q) k)
+        (Paths.pathInclusion_map₂ α))).trans
+      (Paths.pathInclusion_map₂ (F.mapPaths.map₂ α)).symm
+
+/-- Generator inclusion intertwines `F` with
+`F.representedImplicitTwoFunctor.generatorPseudofunctor`. -/
+theorem generatorInclusion_comp_representedImplicitTwoFunctor_generatorPseudofunctor
+    (F : StrictPseudofunctor B C) :
+    (Paths.generatorInclusion B).comp F.representedImplicitTwoFunctor.generatorPseudofunctor =
+      F.comp (Paths.generatorInclusion C) := by
+  apply StrictPseudofunctor.hext
+  · intro a; rfl
+  · intro a b f; rfl
+  · intro a b f g α
+    apply heq_of_eq
+    apply InducedCategory.hom_ext
+    apply HorizontalGlobular.hom_ext
+    apply (Paths.pathCellEquiv _ _).injective
+    have h := representedImplicitTwoFunctor_generatorPseudofunctor_comp_generatorEvaluation F
+    have h₂ := congr_arg_heq
+      (fun K : StrictPseudofunctor (Paths.horizontalRepresentation B).GeneratorBicategory C ↦
+        K.map₂ ((Paths.generatorInclusion B).map₂ α)) h
+    rw [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.comp_map₂,
+      Paths.generatorEvaluation_generatorInclusion_map₂] at h₂
+    have hL : (Paths.generatorEvaluation C).map₂
+        (F.representedImplicitTwoFunctor.generatorPseudofunctor.map₂
+          ((Paths.generatorInclusion B).map₂ α)) = F.map₂ α :=
+      eq_of_heq h₂
+    have hR : (Paths.generatorEvaluation C).map₂ ((Paths.generatorInclusion C).map₂ (F.map₂ α)) =
+        F.map₂ α :=
+      Paths.generatorEvaluation_generatorInclusion_map₂ (F.map₂ α)
+    exact hL.trans hR.symm
 
 end CategoryTheory.StrictPseudofunctor
