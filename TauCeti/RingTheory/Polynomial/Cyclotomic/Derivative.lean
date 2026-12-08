@@ -28,6 +28,8 @@ or different-ideal hypotheses. For a prime-power order `p ^ (k + 1)` the cofacto
 
 ## Main results
 
+* `Polynomial.aeval_derivative_cyclotomic`: `aeval z Φₙ′` over `ℤ` is `Φₙ′(z)` over the ring of
+  `z`.
 * `IsPrimitiveRoot.eval_derivative_cyclotomic_inv_mul_pow`: relation between `Φₙ′(ζ⁻¹)` and
   `Φₙ′(ζ)` for a primitive `n`-th root of unity (`n > 2`).
 * `Polynomial.IsRoot.eval_derivative_cyclotomic_mul_prod`: at a root `ζ` of `Φₙ`,
@@ -51,6 +53,16 @@ using Mathlib's `Polynomial.eq_cyclotomic_iff` for the explicit cofactor.
 public section
 
 open Polynomial
+
+namespace Polynomial
+
+/-- Evaluating the derivative of the integer cyclotomic polynomial `Φₙ` at `z` through
+`aeval` agrees with evaluating the derivative of `Φₙ` over the ring of `z`. -/
+theorem aeval_derivative_cyclotomic {R : Type*} [CommRing R] (n : ℕ) (z : R) :
+    aeval z (cyclotomic n ℤ).derivative = (cyclotomic n R).derivative.eval z := by
+  rw [← eval_map_algebraMap, ← derivative_map, map_cyclotomic]
+
+end Polynomial
 
 namespace IsPrimitiveRoot
 

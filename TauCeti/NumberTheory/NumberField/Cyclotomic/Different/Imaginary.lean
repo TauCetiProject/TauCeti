@@ -8,8 +8,9 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Different.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RealDerivative
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Derivative
 
 /-!
 # Purely imaginary generators of the different of a cyclotomic CM field
@@ -23,8 +24,9 @@ satisfies `u · conj u = 1`.
 For `K = ℚ(√-d)` and `b = √-d` this is the generator `New.Parameters.deltaE` of
 `src/New/Derivatives/Field/PrimeDecomposition.lean` in leanprover-community/riemann-hypothesis
 at `bc0e48a9c6` (descended from lsernau/grh-lean). Here the real associate of `Φₙ′(ζ)` comes from
-`IsPrimitiveRoot.exists_unit_mul_cyclotomic_derivative_real`, a power of `ζ` times a fourth root
-of unity, in place of the source's product over the other primitive roots.
+`IsPrimitiveRoot.exists_unit_mul_cyclotomic_derivative_real`: the multiplier is a power of `ζ`
+times a fourth root of unity, and multiplying `Φₙ′(ζ)` by it gives the real associate. This
+replaces the source's product over the other primitive roots.
 -/
 
 public section
@@ -50,13 +52,11 @@ theorem exists_differentIdeal_eq_span_complexConj_eq_neg (hζ : IsPrimitiveRoot 
         (δ : E) = u * (cyclotomic n E).derivative.eval ζ * b := by
   obtain ⟨c, hcn, hreal⟩ :=
     hζ.toInteger_isPrimitiveRoot.exists_unit_mul_cyclotomic_derivative_real h4
-  -- The derivative value at `ζ`, computed in `𝓞 E` or in `E`.
-  have heval : aeval ζ (cyclotomic n ℤ).derivative = (cyclotomic n E).derivative.eval ζ := by
-    rw [← eval_map_algebraMap, ← derivative_map, map_cyclotomic]
   have hcoe : algebraMap (𝓞 E) E (aeval hζ.toInteger (cyclotomic n ℤ).derivative) =
       (cyclotomic n E).derivative.eval ζ := by
-    rw [← aeval_algebraMap_apply, ← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger, heval]
-  rw [hζ.coe_toInteger, heval] at hreal
+    rw [← aeval_algebraMap_apply, ← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger,
+      aeval_derivative_cyclotomic]
+  rw [hζ.coe_toInteger, aeval_derivative_cyclotomic] at hreal
   rw [RingOfIntegers.coe_eq_algebraMap] at hbconj
   refine ⟨c * aeval hζ.toInteger (cyclotomic n ℤ).derivative * b, ?_, ?_, c, ?_, ?_⟩
   · rw [differentIdeal_eq_differentIdeal_mul_differentIdeal ℤ (𝓞 K) (𝓞 E),

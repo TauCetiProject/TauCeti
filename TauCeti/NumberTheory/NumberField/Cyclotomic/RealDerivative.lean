@@ -67,16 +67,14 @@ theorem exists_unit_mul_cyclotomic_derivative_real {K : Type*} [Field K] [CharZe
   have hiConj : complexConj K i = -i := by
     rw [map_pow, hconj, inv_pow]
     exact (eq_inv_of_mul_eq_one_left (by linear_combination -hi)).symm
-  have heval (z : K) : aeval z (cyclotomic n ℤ).derivative =
-      (cyclotomic n K).derivative.eval z := by
-    rw [← eval_map_algebraMap, ← derivative_map, map_cyclotomic]
   have hpConj : complexConj K (aeval (ζ : K) (cyclotomic n ℤ).derivative) =
       (cyclotomic n K).derivative.eval (ζ : K)⁻¹ := by
-    rw [← heval, ← hconj]
+    rw [← aeval_derivative_cyclotomic, ← hconj]
     exact (aeval_algHom_apply ((complexConj K).restrictScalars ℤ) _ _).symm
   have hv : ((u ^ (n / 4) * u⁻¹ ^ k : (𝓞 K)ˣ) : K) = i * ((ζ : K)⁻¹ ^ k) := by
     simp [i, hu]
-  rw [hv, map_mul, map_mul, hiConj, map_pow, map_inv₀, hconj, inv_inv, hpConj, heval]
+  rw [hv, map_mul, map_mul, hiConj, map_pow, map_inv₀, hconj, inv_inv, hpConj,
+    aeval_derivative_cyclotomic]
   apply mul_right_cancel₀ (pow_ne_zero k hζ0)
   rw [inv_pow]
   field_simp

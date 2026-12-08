@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.SkewCMLine
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Different.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 
 /-!

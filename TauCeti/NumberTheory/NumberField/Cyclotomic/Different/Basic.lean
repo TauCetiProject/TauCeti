@@ -165,7 +165,7 @@ theorem dual_one_eq_spanSingleton_sub_inv_div {p k : ℕ} [Fact p.Prime]
   have h1 : η * (η - η⁻¹) = η ^ 2 - 1 := by rw [mul_sub, mul_inv_cancel₀ hη0, sq]
   have key : (aeval ζ (cyclotomic (p ^ (k + 1)) ℤ).derivative)⁻¹ =
       u • ((η - η⁻¹) / p ^ (k + 1)) := by
-    rw [Algebra.smul_def, hu_coe, ← eval_map_algebraMap, ← derivative_map, map_cyclotomic]
+    rw [Algebra.smul_def, hu_coe, aeval_derivative_cyclotomic]
     refine inv_eq_of_mul_eq_one_right ?_
     calc _ = (cyclotomic (p ^ (k + 1)) K).derivative.eval ζ * (η * (η - η⁻¹) * ζ) /
           (p : K) ^ (k + 1) := by ring

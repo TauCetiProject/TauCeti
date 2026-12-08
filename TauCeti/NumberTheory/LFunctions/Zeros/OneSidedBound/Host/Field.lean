@@ -65,10 +65,6 @@ def baseRoot : P.baseField := ⟨_, mem_adjoin_simple_self ℚ _⟩
   apply (algebraMap P.baseField ℂ).injective
   simp [sq]
 
-/-- The chosen square root of `-d` squares to `-d` as an integer. -/
-theorem baseRoot_sq_eq_algebraMap : P.baseRoot ^ 2 = algebraMap ℤ P.baseField (-(P.d : ℤ)) := by
-  simp
-
 /-- The square of the complex image of `P.baseRoot` is `-P.d`. -/
 theorem coe_baseRoot_sq : (P.baseRoot : ℂ) ^ 2 = -(P.d : ℂ) := by
   rw [P.coe_baseRoot, sq, QuadraticAlgebra.sqrtRadicand_mul_self]
