@@ -14,7 +14,7 @@ import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Inv
 
 /-!
-# Root symmetry and root chains for spherical Hecke eigenvectors of `GL_N`
+# Root symmetry for spherical Hecke eigenvectors of `GL_N`
 
 Let `O : ValuationSubring F` be a valuation subring of a field `F`, `K₀ = integralGL O F (Fin N)`,
 and `ϖ ∈ Fˣ`. For a complex representation `ρ` of `GL_N(F)` carrying a `ρ`-invariant sesquilinear
@@ -27,9 +27,6 @@ double coset operators `T_d = [K₀ η_d K₀]` with eigenvalues `t_d`:
   inversion gives `star t_d * B x x = t_{N - d} * B (ρ η_N x) x`.
 * `HeckeRing.GLn.isRoot_glnHeckePolynomial_of_doubleCosetOperator`: when `B x x ≠ 0` and `q ≠ 0`,
   the roots of `P = glnHeckePolynomial N (q : ℂ) t` are symmetric under `y ↦ q ^ (N - 1) / star y`.
-* `HeckeRing.GLn.isRoot_glnHeckePolynomial_mul_pow_of_doubleCosetOperator`: combining root
-  symmetry with any top-root lower bound `q ^ N / q ^ 2 ≤ ‖r‖ ^ 2`, any root `c` of `P` with
-  `‖c‖ ^ 2 * q ^ k = q ^ N` generates the root chain `c, c * q, …, c * q ^ (k - 1)`.
 
 ## References
 
@@ -43,8 +40,8 @@ double coset operators `T_d = [K₀ η_d K₀]` with eigenvalues `t_d`:
 Adapted from `grh-lean` (<https://github.com/lsernau/grh-lean> at commit `72fead1`, Apache 2.0,
 Copyright 2026 Anthropic, PBC), `src/Lib/Weil/Unramified/HeckeGL.lean` (`New.heckeGL_dual`) and
 `src/Lib/LocalGL/SphericalChainLemma.lean` (`New.Patching.star_heckeEigenvalue_mul_eq`,
-`New.Patching.isRoot_of_star_mul_mul_eq`, `New.Patching.isRoot_chain_of_norm`), generalized to
-arbitrary valuation subrings and arbitrary sesquilinear forms with `B x x ≠ 0`.
+`New.Patching.isRoot_of_star_mul_mul_eq`), generalized to arbitrary valuation subrings and
+arbitrary sesquilinear forms with `B x x ≠ 0`.
 -/
 
 public section
@@ -90,7 +87,7 @@ theorem doubleCosetOperator_inv_minusculeDiag
 
 end InversionOperator
 
-section SphericalRootChain
+section SphericalRootSymmetry
 
 variable {F W : Type*} [Field F] [AddCommMonoid W] [Module ℂ W] {N : ℕ}
   (O : ValuationSubring F) {ρ : Representation ℂ (GL (Fin N) F) W}
@@ -155,26 +152,5 @@ theorem isRoot_glnHeckePolynomial_of_doubleCosetOperator
     (fun d ↦ star_eigenvalue_mul_eq_of_doubleCosetOperator O B hB ϖ hx (hf d) (ht d) (ht d.rev))
     hy hy'
 
-include hB hx in
-/-- **Root-chain propagation for spherical Hecke eigenvectors of `GL_N(F)`.** Under the hypotheses
-of `HeckeRing.GLn.isRoot_glnHeckePolynomial_of_doubleCosetOperator` with `1 < q`, if every top
-root `r` satisfies `q ^ N / q ^ 2 ≤ ‖r‖ ^ 2`, then any root `c` of `P` with
-`‖c‖ ^ 2 * q ^ k = q ^ N` generates the root chain `c, c * q, …, c * q ^ (k - 1)`. -/
-theorem isRoot_glnHeckePolynomial_mul_pow_of_doubleCosetOperator
-    (hxB : B x x ≠ 0) {q : ℝ} (hq : 1 < q) {t : Fin (N + 1) → ℂ}
-    (hf : ∀ d : Fin (N + 1), (integralGL O F (Fin N)).IsHeckeFunction
-      ((doubleCoset (minusculeDiag ϖ N d) (integralGL O F (Fin N))
-        (integralGL O F (Fin N))).indicator (1 : GL (Fin N) F → ℂ)))
-    (ht : ∀ d : Fin (N + 1),
-      ρ.doubleCosetOperator (integralGL O F (Fin N)) (minusculeDiag ϖ N d) x = t d • x)
-    (h_top : ∀ r : ℂ, (glnHeckePolynomial N (q : ℂ) t).IsRoot r →
-      ¬ (glnHeckePolynomial N (q : ℂ) t).IsRoot ((q : ℂ) * r) → q ^ N / q ^ 2 ≤ ‖r‖ ^ 2)
-    {c : ℂ} {k : ℕ} (hc : (glnHeckePolynomial N (q : ℂ) t).IsRoot c)
-    (h_norm : ‖c‖ ^ 2 * q ^ k = q ^ N) {i : ℕ} (hi : i < k) :
-    (glnHeckePolynomial N (q : ℂ) t).IsRoot (c * (q : ℂ) ^ i) :=
-  TauCeti.isRoot_glnHeckePolynomial_mul_pow_of_norm_sq_mul_pow_eq hq hxB
-    (fun d ↦ star_eigenvalue_mul_eq_of_doubleCosetOperator O B hB ϖ hx (hf d) (ht d) (ht d.rev))
-    h_top hc h_norm hi
-
-end SphericalRootChain
+end SphericalRootSymmetry
 end HeckeRing.GLn
