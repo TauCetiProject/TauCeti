@@ -126,7 +126,7 @@ spaces or of the scalar field is required.
   and `ContinuousLinearMap.parameterToCoker_bijective_iff`: for exact stabilizers, injective with
   range meeting `range D₁` only in `0`, the projection vanishes and `ker D₁` is the kernel of the
   total linearization; if the range of `D₂` also complements `range D₁`, then `Λ` is the cokernel
-  of `D₁`.
+  of `D₁`, through `ContinuousLinearMap.parameterToCokerEquiv`.
 * `ContinuousLinearMap.quotientRangeParameterProjEquiv`: for a surjective total linearization, the
   cokernel of the projection is the cokernel of `D₁`.
 * `ContinuousLinearMap.parameterProj_surjective_iff`: for a surjective total linearization, the
@@ -462,6 +462,28 @@ theorem parameterToCoker_bijective_iff :
   rw [Function.Bijective, hi, parameterToCoker_surjective_iff_coprod_surjective, hs, isCompl_iff,
     codisjoint_iff]
   tauto
+
+/-- **The stabilizers of a complement of the range as the cokernel.** If `D₂` is injective with
+range a complement of the range of `D₁`, the map `Λ → F ⧸ range D₁` induced by `D₂` is a linear
+isomorphism (`ContinuousLinearMap.parameterToCoker_bijective_iff`). -/
+noncomputable def parameterToCokerEquiv (h : IsCompl D₁.range D₂.range)
+    (hi : Function.Injective D₂) : Λ ≃ₗ[𝕜] F ⧸ D₁.range :=
+  LinearEquiv.ofBijective _ ((parameterToCoker_bijective_iff D₁ D₂).2 ⟨h, hi⟩)
+
+/-- The isomorphism `Λ ≃ F ⧸ range D₁` sends a parameter direction to the class of its
+infinitesimal effect. -/
+@[simp]
+theorem parameterToCokerEquiv_apply (h : IsCompl D₁.range D₂.range)
+    (hi : Function.Injective D₂) (l : Λ) :
+    parameterToCokerEquiv D₁ D₂ h hi l = Submodule.Quotient.mk (D₂ l) :=
+  (rfl)
+
+/-- The inverse of the isomorphism `Λ ≃ F ⧸ range D₁` sends the class of `D₂ l` to `l`. -/
+@[simp]
+theorem parameterToCokerEquiv_symm_mk (h : IsCompl D₁.range D₂.range)
+    (hi : Function.Injective D₂) (l : Λ) :
+    (parameterToCokerEquiv D₁ D₂ h hi).symm (Submodule.Quotient.mk (D₂ l)) = l :=
+  (LinearEquiv.symm_apply_eq _).2 (parameterToCokerEquiv_apply D₁ D₂ h hi l).symm
 
 /-! ### Exactness at the original cokernel -/
 
@@ -862,12 +884,9 @@ theorem surjective_of_surjective_coprod_of_finrank_eq_zero [FiniteDimensional �
 theorem finrank_ker_coprod_of_finrank_eq_zero [FiniteDimensional 𝕜 Λ] (hΛ : finrank 𝕜 Λ = 0) :
     finrank 𝕜 (D₁.coprod D₂).ker = finrank 𝕜 D₁.ker := by
   have : Subsingleton Λ := Module.finrank_zero_iff.mp hΛ
-  refine (LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
-    ⟨kerCoprodHom_injective D₁ D₂, fun v ↦ ?_⟩).finrank_eq.symm
-  have hv : v ∈ LinearMap.range (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker) := by
-    rw [range_kerCoprodHom]
-    exact LinearMap.mem_ker.mpr (Subsingleton.elim _ _)
-  exact LinearMap.mem_range.mp hv
+  exact (LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
+    ((kerCoprodHom_bijective_iff D₁ D₂).2 ⟨by simp [Subsingleton.elim D₂ 0],
+      Function.injective_of_subsingleton _⟩)).finrank_eq.symm
 
 /-- The cokernel of the parameter projection is finite dimensional as soon as that of `D₁` is;
 surjectivity of the total linearization is not needed. -/

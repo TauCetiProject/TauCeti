@@ -293,8 +293,7 @@ noncomputable def gluingCokerEquiv (h : Function.Surjective (gluingPieceKerMap h
       Lp W p stripMeasure ⧸ ((jetOperator p stripMeasure
         (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
           (jetClosure p S).subtypeL).range :=
-  ((LinearEquiv.ofBijective _ ((parameterToCoker_bijective_iff _ ι₁).2 ⟨hc₁, hι₁⟩)).prodCongr
-    (LinearEquiv.ofBijective _ ((parameterToCoker_bijective_iff _ ι₂).2 ⟨hc₂, hι₂⟩))).symm.trans
+  ((parameterToCokerEquiv _ ι₁ hc₁ hι₁).prodCongr (parameterToCokerEquiv _ ι₂ hc₂ hι₂)).symm.trans
     (LinearEquiv.ofBijective _
       ⟨(parameterToCoker_injective_iff_gluingPieceObstruction_eq_zero hQ h).2 hb,
         (parameterToCoker_surjective_iff_coprod_surjective _ _).2 hQ.surjective⟩)
@@ -310,15 +309,8 @@ theorem gluingCokerEquiv_mk (h : Function.Surjective (gluingPieceKerMap hQ))
     gluingCokerEquiv hQ h hb hc₁ hι₁ hc₂ hι₂
         (Submodule.Quotient.mk (ι₁ σ₁), Submodule.Quotient.mk (ι₂ σ₂)) =
       Submodule.Quotient.mk (gluedStabilizer ι₁ ι₂ R (σ₁, σ₂)) := by
-  have he : ((LinearEquiv.ofBijective _
-      ((parameterToCoker_bijective_iff _ ι₁).2 ⟨hc₁, hι₁⟩)).prodCongr
-        (LinearEquiv.ofBijective _ ((parameterToCoker_bijective_iff _ ι₂).2 ⟨hc₂, hι₂⟩))).symm
-        (Submodule.Quotient.mk (ι₁ σ₁), Submodule.Quotient.mk (ι₂ σ₂)) = (σ₁, σ₂) :=
-    (LinearEquiv.symm_apply_eq _).2 (by
-      rw [LinearEquiv.prodCongr_apply, LinearEquiv.ofBijective_apply,
-        LinearEquiv.ofBijective_apply, parameterToCoker_apply, parameterToCoker_apply,
-        Submodule.mkQ_apply, Submodule.mkQ_apply])
-  rw [gluingCokerEquiv, LinearEquiv.trans_apply, he]
+  rw [gluingCokerEquiv, LinearEquiv.trans_apply, LinearEquiv.prodCongr_symm,
+    LinearEquiv.prodCongr_apply, parameterToCokerEquiv_symm_mk, parameterToCokerEquiv_symm_mk]
   exact (LinearEquiv.ofBijective_apply _ _).trans
     ((parameterToCoker_apply _ _ _).trans (Submodule.mkQ_apply _ _))
 
@@ -465,10 +457,12 @@ theorem exists_forall_ge_surjective_and_nonempty_linearEquiv_ker_jetOperator_glu
   refine ⟨R₀, fun R hR ↦ ?_⟩
   obtain ⟨Q, hQ, hQn⟩ := (hR₀ R hR).1
   have h := (hR₀ R hR).2 Q hQ hQn
-  refine ⟨fun y ↦ ?_, ⟨(LinearEquiv.ofBijective _ ⟨gluingPieceKerInclusion_injective hQ h,
-    (gluingPieceKerInclusion_surjective_iff hQ h).2 (Subsingleton.elim _ _)⟩)⟩⟩
-  obtain ⟨⟨ξ, σ⟩, hξ⟩ := hQ.surjective y
-  exact ⟨ξ, by simpa using hξ⟩
+  -- Surjectivity is that of the stabilized glued operator, with the zero stabilizers dropped.
+  obtain ⟨Q', hQ', -⟩ :=
+    exists_rightInverse_of_coprod_gluedStabilizer_zero ⟨Q, ContinuousLinearMap.ext hQ, hQn⟩
+  exact ⟨fun y ↦ ⟨Q' y, DFunLike.congr_fun hQ' y⟩, ⟨(LinearEquiv.ofBijective _
+    ⟨gluingPieceKerInclusion_injective hQ h,
+      (gluingPieceKerInclusion_surjective_iff hQ h).2 (Subsingleton.elim _ _)⟩)⟩⟩
 
 end LongNeck
 
