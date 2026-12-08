@@ -11,9 +11,10 @@ public import TauCeti.Logic.Propositional.Clause.Basic
 # Satisfiability-preserving clause addition
 
 A clause can preserve satisfiability without being entailed. Suppose a literal `l` belongs to a
-clause `C`, and the original clause set entails `C ∪ D.erase l.negate` whenever `D` contains
-`l.negate`. A model either already satisfies `C`, or can be repaired by setting the variable
-of `l` to its polarity. The repaired assignment still satisfies every original clause.
+clause `C`, and the original clause set entails `C ∪ D.erase l.negate` for every clause `D`
+in the original set that contains `l.negate`. A model either already satisfies `C`, or can be
+repaired by setting the variable of `l` to its polarity. The repaired assignment still
+satisfies every original clause.
 
 This semantic principle underlies blocked-clause elimination and resolution asymmetric
 tautologies. It requires entailment of the clauses formed using the whole `C`, including `l`.
@@ -65,8 +66,9 @@ theorem models_insert_or_models_update (hl : l ∈ C)
     exact hkne (Prod.ext hkv hkb)
   exact satisfies_of_mem hk (by simpa [Function.update_apply, hkv] using hτk)
 
-/-- Adding a clause whose pivot extensions are entailed preserves satisfiability. This need
-not preserve the original models: a model may need its pivot variable reassigned. -/
+/-- If `l ∈ C` and `S` entails `C ∪ D.erase l.negate` for each `D ∈ S` containing `l.negate`,
+adding `C` preserves satisfiability. This need not preserve the original models: a model may
+need its pivot variable reassigned. -/
 theorem satisfiable_insert_iff_of_entails_union_erase (hl : l ∈ C)
     (hR : ∀ D ∈ S, l.negate ∈ D → Entails S (C ∪ D.erase l.negate)) :
     Satisfiable (insert C S) ↔ Satisfiable S := by
