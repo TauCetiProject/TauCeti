@@ -38,6 +38,8 @@ construction of the Levi-Civita connection for an indefinite metric.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric`: a symmetric nondegenerate tangent bilinear
   form of class `C^k`.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffSection_apply`: evaluation of the
+  underlying smooth section agrees with evaluation of the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofLE`: the same metric read at a lower
   regularity, with `ofLE_refl` and `ofLE_ofLE`.
 * `TauCeti.Manifold.tangentBilinFormInCoordinates`: a tangent bilinear form read in a
@@ -101,6 +103,12 @@ namespace ContMDiffNondegenerateMetric
 instance : CoeFun (ContMDiffNondegenerateMetric (I := I) (M := M) k) fun _ ↦
     (x : M) → TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ where
   coe g := g.toContMDiffSection
+
+/-- Evaluating the underlying smooth section gives the metric's bilinear field. -/
+@[simp]
+theorem toContMDiffSection_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (x : M) : g.toContMDiffSection x = g x := by
+  rfl
 
 /-- The underlying field of bilinear forms is of class `C^k`. -/
 theorem contMDiff (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) :

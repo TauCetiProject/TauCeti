@@ -126,7 +126,7 @@ theorem contMDiffOn_hessianForm_family
   let b := Module.Basis.ofVectorSpace ℝ E
   let W := U ∩ e.baseSet
   have hW : IsOpen W := hU.inter e.open_baseSet
-  have hlocal := contMDiffOn_bilinearAlong_of_localFrame (e := e) b
+  have hlocal := contMDiffOn_bilinear_of_localFrame (e := e) b
     (f := Prod.snd) (u := univ ×ˢ W) contMDiffOn_snd (fun _ hy ↦ hy.2.2)
     (A := fun y ↦ let : RiemannianBundle (TangentSpace I : M → Type _) :=
       ⟨(r y.1).toRiemannianMetric⟩; I.hessianForm f y.2) (fun i j ↦ by

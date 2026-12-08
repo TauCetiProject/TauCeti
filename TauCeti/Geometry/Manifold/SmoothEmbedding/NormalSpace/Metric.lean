@@ -128,7 +128,8 @@ def normalContMDiffRiemannianMetric (f : SmoothEmbedding I J n M N)
   let b := Module.Basis.ofVectorSpace ℝ P
   -- Test the bilinear field on two copies of a local normal frame.
   have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I) (n := m) b
-    (e := e) subset_rfl (A := (f.normalRiemannianMetric hn).inner) fun i j ↦ by
+    (e := e) (f := id) contMDiffOn_id subset_rfl
+    (A := (f.normalRiemannianMetric hn).inner) fun i j ↦ by
     -- Orthogonal representatives of the frame sections are smooth ambient tangent fields.
     have hi := (f.contMDiff_normalRepresentative hn hm hdim).comp_contMDiffOn
       (e.contMDiffOn_localFrame_baseSet m b i)

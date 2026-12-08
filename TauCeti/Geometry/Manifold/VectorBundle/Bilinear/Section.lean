@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
-public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
@@ -32,12 +31,9 @@ The construction uses Mathlib's `ContMDiffSection` of the iterated hom bundle. I
 coordinates transposition is the fixed continuous linear isometry
 `ContinuousLinearMap.flipₗᵢ`; in particular preservation of regularity is valid in boundary
 charts as well.
-No compactness or finite-dimensionality is needed. The fibres are topological vector spaces
-isomorphic to the normed model fibre and need not carry chosen norms.
-
-`TauCeti.Manifold.contMDiffOn_bilinearAlong_of_localFrame` supplies a local frame criterion for
-real scalar bilinear fields along a continuous base map. The criterion uses
-finite-dimensional model fibres and tests both inputs on the frame at the image of the base map.
+The pairing, flip and composition results need no compactness or finite-dimensionality.
+The fibres are topological vector spaces isomorphic to the normed model fibre and need not carry
+chosen norms.
 -/
 
 public section
@@ -375,43 +371,3 @@ theorem ContMDiff.bilinearComp_bundle
 end BilinearComp
 
 end SingleBundle
-
-namespace TauCeti.Manifold
-
-/-- A real bilinear field along a base map is continuous on a set if its continuous
-evaluations on pairs of local-frame vectors at the image of that map. -/
-theorem contMDiffOn_bilinearAlong_of_localFrame
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {B : Type*} [TopologicalSpace B] [ChartedSpace H B]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [FiniteDimensional ℝ F]
-    {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-    [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 0 F V I]
-    {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
-    {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN}
-    {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
-    {ι : Type*} {e : Trivialization F (π F V)} [MemTrivializationAtlas e]
-    (b : Module.Basis ι ℝ F) {f : N → B} {u : Set N}
-    (hf : ContMDiffOn J I 0 f u) (hu : Set.MapsTo f u e.baseSet)
-    {A : ∀ y : N, V (f y) →L[ℝ] V (f y) →L[ℝ] ℝ}
-    (hA : ∀ i j, ContMDiffOn J 𝓘(ℝ) 0
-      (fun y ↦ A y (e.localFrame b i (f y)) (e.localFrame b j (f y))) u) :
-    ContMDiffOn J (I.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) 0
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-        (E := fun x ↦ V x →L[ℝ] V x →L[ℝ] ℝ) (f y) (A y)) u := by
-  let eℝ := Trivial.trivialization B ℝ
-  have : MemTrivializationAtlas eℝ := ⟨rfl⟩
-  apply contMDiffOn_hom_of_localFrame (V' := fun x ↦ V x →L[ℝ] ℝ)
-    (e' := e.continuousLinearMap (RingHom.id ℝ) eℝ) b hf
-    (fun y hy ↦ ⟨hu hy, hu hy, Set.mem_univ _⟩)
-  intro i
-  apply contMDiffOn_hom_of_localFrame (V' := Trivial B ℝ) (e' := eℝ) b hf
-    (fun y hy ↦ ⟨hu hy, Set.mem_univ _⟩)
-  intro j y hy
-  rw [Bundle.contMDiffWithinAt_totalSpace_iff]
-  refine ⟨hf y hy, ?_⟩
-  simpa [Trivial.fiberBundle_trivializationAt'] using hA i j y hy
-
-end TauCeti.Manifold

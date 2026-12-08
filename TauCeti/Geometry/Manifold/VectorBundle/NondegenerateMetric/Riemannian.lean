@@ -47,14 +47,10 @@ def riemannianMetric (p : P) :
     ((mem_positiveDefiniteBilinearSections _).2
     ⟨(mem_symmetricBilinearSections _).2 (by
       intro x v w
-      -- The single-metric coercion evaluates its underlying smooth section.
-      rw [show (g.metric p).toContMDiffSection x v w = (g.metric p) x v w from rfl,
-        show (g.metric p).toContMDiffSection x w v = (g.metric p) x w v from rfl,
-        metric_apply]
+      rw [ContMDiffNondegenerateMetric.toContMDiffSection_apply, metric_apply]
       exact g.apply_comm (p, x) v w), by
       intro x v hv
-      rw [show (g.metric p).toContMDiffSection x v v = (g.metric p) x v v from rfl,
-        metric_apply]
+      rw [ContMDiffNondegenerateMetric.toContMDiffSection_apply, metric_apply]
       exact hpos (p, x) v hv⟩)
 
 /-- The Riemannian slice uses precisely the original family coefficients. -/
@@ -62,8 +58,7 @@ def riemannianMetric (p : P) :
 theorem riemannianMetric_inner (p : P) (x : M) (v w : TangentSpace I x) :
     (g.riemannianMetric hpos p).inner x v w = g (p, x) v w := by
   rw [riemannianMetric, ContMDiffRiemannianMetric.ofPositiveDefiniteSection_inner,
-    show (g.metric p).toContMDiffSection x v w = (g.metric p) x v w from rfl,
-    metric_apply]
+    ContMDiffNondegenerateMetric.toContMDiffSection_apply, metric_apply]
 
 /-- The native Riemannian coefficients retain the family's joint smoothness. -/
 theorem contMDiff_riemannianMetric_inner :

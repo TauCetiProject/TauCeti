@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Riemannian
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.SecondFundamentalForm.Smooth
-public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
-public import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Family
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Family
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
@@ -24,19 +22,14 @@ A positive native smooth family of nondegenerate metrics determines a family of 
 metrics with the same coefficients. The second fundamental form uses the native boundary
 carrier and the Hessian of a fixed normal-coordinate function on each chart neighbourhood.
 
-The joint-continuity and stability results require the parameter space to be a C¹ manifold.
-They express stability of strictly convex boundaries under positive smooth metric deformation.
+Joint continuity requires the parameter space to be a C¹ manifold. Strict-convexity openness
+and compact stability are supplied by `Boundary.Convexity.Family`.
 
 ## Main results
 
 * `ContMDiffNondegenerateMetricFamily.boundarySecondFundamentalForm`: the canonical slice form.
 * `ContMDiffNondegenerateMetricFamily.continuous_boundarySecondFundamentalForm`: joint continuity
   in the metric parameter and boundary point.
-* `ContMDiffNondegenerateMetricFamily.isOpen_setOf_isStrictlyConvexAt`: joint openness of strict
-  convexity.
-* `IsCompact.isOpen_setOf_metricFamily_isStrictlyConvexOn`: uniform openness on a compact subset.
-* `ContMDiffNondegenerateMetricFamily.eventually_isStrictlyConvexBoundary`: stability of a compact
-  strictly convex boundary for nearby parameters.
 
 The generic positive Riemannian slices and their coefficient equations are supplied by
 `VectorBundle.NondegenerateMetric.Riemannian`.
@@ -193,7 +186,7 @@ theorem continuous_boundarySecondFundamentalForm :
         (e.localFrame b i z.2) (e.localFrame b j z.2)) (univ ×ˢ e.baseSet) :=
     fun z hz ↦ (g.continuousAt_boundarySecondFundamentalForm_apply hpos z.1
       (hframe i hz.2) (hframe j hz.2)).continuousWithinAt
-  have hsection := contMDiffOn_bilinearAlong_of_localFrame (e := e) b
+  have hsection := contMDiffOn_bilinear_of_localFrame (e := e) b
     (J := IP.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n)))
     (f := Prod.snd) (u := univ ×ˢ e.baseSet) contMDiffOn_snd (fun _ hz ↦ hz.2)
     (A := fun z ↦ (g.boundarySecondFundamentalForm hpos z.1 z.2).toContinuousBilinearMap)
@@ -201,56 +194,5 @@ theorem continuous_boundarySecondFundamentalForm :
       contMDiffOn_zero_iff.2 (hpair i j))
   exact (hsection.contMDiffAt ((isOpen_univ.prod e.open_baseSet).mem_nhds
     ⟨mem_univ _, FiberBundle.mem_baseSet_trivializationAt' z₀.2⟩)).continuousAt
-
-/-- Strict convexity is an open condition jointly in the smooth metric parameter and the
-boundary point. The predicate is the existing strict-convexity predicate of the slice metric. -/
-theorem isOpen_setOf_isStrictlyConvexAt :
-    IsOpen {z : P × (𝓡∂ (n + 1)).boundary M |
-      let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
-        ⟨(g.riemannianMetric hpos z.1).toRiemannianMetric⟩
-      TauCeti.IsStrictlyConvexAt z.2} := by
-  have h := TauCeti.isOpen_setOf_forall_bilinear_bundle_apply_self_pos.preimage
-    (g.continuous_boundarySecondFundamentalForm hpos)
-  convert h using 1
-  ext z
-  let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
-    ⟨(g.riemannianMetric hpos z.1).toRiemannianMetric⟩
-  simp only [mem_preimage, mem_ofPred_eq, TauCeti.isStrictlyConvexAt_iff,
-    LinearMap.toContinuousBilinearMap_apply, boundarySecondFundamentalForm_def]
-
-/-- Strict convexity on a compact subset of the boundary is an open condition on the
-smooth metric parameter. No compactness or separation assumption is needed on the parameter. -/
-theorem _root_.IsCompact.isOpen_setOf_metricFamily_isStrictlyConvexOn
-    {K : Set ((𝓡∂ (n + 1)).boundary M)} (hK : IsCompact K) :
-    IsOpen {p : P |
-      let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
-        ⟨(g.riemannianMetric hpos p).toRiemannianMetric⟩
-      TauCeti.IsStrictlyConvexOn K} := by
-  have h := hK.isOpen_setOf_forall_mem_forall_bilinear_apply_self_pos
-    (fun p q ↦ (g.boundarySecondFundamentalForm hpos p q).toContinuousBilinearMap)
-    (g.continuous_boundarySecondFundamentalForm hpos)
-  convert h using 1
-  ext p
-  let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
-    ⟨(g.riemannianMetric hpos p).toRiemannianMetric⟩
-  simp only [mem_ofPred_eq, TauCeti.isStrictlyConvexOn_iff, TauCeti.isStrictlyConvexAt_iff,
-    LinearMap.toContinuousBilinearMap_apply, boundarySecondFundamentalForm_def]
-
-/-- A compact boundary that is strictly convex for one metric slice stays strictly convex
-for all nearby parameters of a positive smooth native metric family. -/
-theorem eventually_isStrictlyConvexBoundary
-    [CompactSpace ((𝓡∂ (n + 1)).boundary M)] {p₀ : P}
-    (hp₀ : let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
-        ⟨(g.riemannianMetric hpos p₀).toRiemannianMetric⟩
-      TauCeti.IsStrictlyConvexBoundary n M) :
-    ∀ᶠ p in nhds p₀,
-      let : RiemannianBundle (TangentSpace (𝓡∂ (n + 1)) : M → Type _) :=
-        ⟨(g.riemannianMetric hpos p).toRiemannianMetric⟩
-      TauCeti.IsStrictlyConvexBoundary n M := by
-  have hopen := IsCompact.isOpen_setOf_metricFamily_isStrictlyConvexOn g hpos
-    (isCompact_univ : IsCompact (univ : Set ((𝓡∂ (n + 1)).boundary M)))
-  rw [Filter.eventually_iff]
-  simpa only [mem_ofPred_eq, TauCeti.isStrictlyConvexOn_univ_iff] using hopen.mem_nhds
-    (by simpa only [mem_ofPred_eq, TauCeti.isStrictlyConvexOn_univ_iff] using hp₀)
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily

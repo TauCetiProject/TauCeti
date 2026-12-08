@@ -63,8 +63,8 @@ trivialization.
 * `TauCeti.Manifold.contMDiffOn_hom_of_localFrame`: a section of the bundle of continuous linear
   maps, possibly along a base map, is `C^n` once its evaluations on a local frame of the source
   bundle are.
-* `TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame`: a section of the bundle of bilinear forms
-  is `C^n` once its evaluations on pairs of local-frame vectors are.
+* `TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame`: a bilinear field, possibly along a base
+  map, is `C^n` once its evaluations on pairs of local-frame vectors are.
 * `Bundle.Trivialization.span_range_localFrame_map`: the image of a local frame under a linear
   map spans the range of that map at every point of the base set.
 * `Bundle.Trivialization.exists_contMDiff_eventuallyEq_localFrame`: near a point of its base set,
@@ -291,29 +291,30 @@ theorem contMDiffOn_hom_of_localFrame {f : N → M} {u : Set N} (hf : ContMDiffO
   refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
   simp [Basis.coord_apply, Finsupp.single_apply]
 
-/-- **A bilinear-form section is tested on pairs of local-frame vectors.** A family of continuous
-bilinear forms `A y` on the fibres of `V` is a `C^n` section of the bundle of bilinear forms on a
-subset `u` of `e.baseSet` as soon as each evaluation `A y (e.localFrame b i y) (e.localFrame b j y)`
-on two local-frame vectors is `C^n` on `u`. -/
-theorem contMDiffOn_bilinear_of_localFrame {u : Set M} (hu : u ⊆ e.baseSet)
-    {A : Π y : M, V y →L[𝕜] V y →L[𝕜] 𝕜}
-    (hA : ∀ i j : ι, ContMDiffOn I 𝓘(𝕜) n
-      (fun y ↦ A y (e.localFrame b i y) (e.localFrame b j y)) u) :
-    ContMDiffOn I (I.prod 𝓘(𝕜, F →L[𝕜] F →L[𝕜] 𝕜)) n
+/-- **A bilinear field along a base map is tested on pairs of local-frame vectors.**
+Let `f : N → M` be `C^n` on `u` and send `u` into `e.baseSet`. A bilinear field `A y` on
+the fibre over `f y` is `C^n` on `u` if its evaluations on pairs of local-frame vectors
+at `f y` are `C^n` there. Taking `f = id` gives the criterion for a bilinear-form section. -/
+theorem contMDiffOn_bilinear_of_localFrame {f : N → M} {u : Set N}
+    (hf : ContMDiffOn J I n f u) (hu : MapsTo f u e.baseSet)
+    {A : Π y : N, V (f y) →L[𝕜] V (f y) →L[𝕜] 𝕜}
+    (hA : ∀ i j : ι, ContMDiffOn J 𝓘(𝕜) n
+      (fun y ↦ A y (e.localFrame b i (f y)) (e.localFrame b j (f y))) u) :
+    ContMDiffOn J (I.prod 𝓘(𝕜, F →L[𝕜] F →L[𝕜] 𝕜)) n
       (fun y ↦ TotalSpace.mk' (F →L[𝕜] F →L[𝕜] 𝕜)
-        (E := fun y ↦ V y →L[𝕜] V y →L[𝕜] 𝕜) y (A y)) u := by
+        (E := fun x ↦ V x →L[𝕜] V x →L[𝕜] 𝕜) (f y) (A y)) u := by
   let e𝕜 := Trivial.trivialization M 𝕜
   have : MemTrivializationAtlas e𝕜 := ⟨rfl⟩
   -- Test the outer and then the inner linear maps on the local frame.
   apply contMDiffOn_hom_of_localFrame (V' := fun y ↦ V y →L[𝕜] 𝕜)
-    (e' := e.continuousLinearMap (RingHom.id 𝕜) e𝕜) b (f := id) contMDiffOn_id
+    (e' := e.continuousLinearMap (RingHom.id 𝕜) e𝕜) b hf
     (fun y hy ↦ ⟨hu hy, hu hy, mem_univ _⟩)
   intro i
-  apply contMDiffOn_hom_of_localFrame (V' := Trivial M 𝕜) (e' := e𝕜) b (f := id) contMDiffOn_id
+  apply contMDiffOn_hom_of_localFrame (V' := Trivial M 𝕜) (e' := e𝕜) b hf
     (fun y hy ↦ ⟨hu hy, mem_univ _⟩)
   intro j y hy
   rw [Bundle.contMDiffWithinAt_totalSpace_iff]
-  refine ⟨contMDiffWithinAt_id, ?_⟩
+  refine ⟨hf y hy, ?_⟩
   simpa [Trivial.fiberBundle_trivializationAt'] using hA i j y hy
 
 end Hom
