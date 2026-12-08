@@ -739,8 +739,8 @@ theorem isIso_twistedMorseCochainNegHom {i j : ℤ} (hij : i + -(Module.finrank 
 coboundary of `f` with values in `L` up to the sign `(-1) ^ ind_f p`, then for `i + k = n` the
 cohomology in degree `i` of the Morse cochain complex of `f` with values in `L` is isomorphic to the
 Morse homology of `-f` with coefficients in `N` in degree `k`, the cohomology of its Morse complex
-in degree `-k`. Both complexes need their differentials to square to zero, which they do together
-(`twistedMorseCoboundary_comp_twistedMorseCoboundary_eq_zero_iff`). -/
+in degree `-k`. The cochain complex of `f` takes the hypothesis `hδ : δ² = 0`; the Morse complex of
+`-f` is the Morse–Smale complex of `-X`, whose boundary squares to zero unconditionally. -/
 noncomputable def twistedMorseCochainCohomologyEquivNegHomology {i k : ℤ}
     (hik : i + k = Module.finrank ℝ E) :
     (hX.twistedMorseCochainComplex 𝔬 L hf hδ).homology i ≃ₗ[S]
