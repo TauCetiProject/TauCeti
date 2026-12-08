@@ -25,8 +25,11 @@ import all TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 The unitary group `U(n)` acts on its cotangent bundle `T*U(n)` by the cotangent lift of left
 multiplication, and so does its normal subgroup `SU(n)`, the kernel of the determinant
 `det : U(n) → U(1)`. This file computes the reduced spaces at zero that appear when this example
-is reduced in stages, and identifies the residual symmetry of the first stage with the cotangent
-lift of left multiplication of `U(1)` on `T*U(1)`.
+is reduced in stages. For `U(2)`, it also shows that a lift of the reduction map along the
+determinant intertwines the residual action of `U(2) ⧸ SU(2)` on the first stage with the
+cotangent lift of left multiplication of `U(1)` on `T*U(1)`, and matches the moment maps. The file
+does not feed these residual data into the reduction by stages theorem, so it does not verify that
+theorem itself: each stage is computed separately.
 
 * **First stage, by `SU(n)` at zero.** The cotangent moment map of `SU(n)` is coadjoint
   equivariant and every value is regular, since `SU(n)` acts freely on `U(n)`
@@ -74,17 +77,21 @@ with `T*U(1)` as well.
   covector `p'` at `det U` with `p = p' ∘ d(det)_U` is a diffeomorphism `Φ : Q₁ ≅ T*U(1)` carrying
   the canonical symplectic form of `T*U(1)` to the first-stage reduced form
   (`exists_diffeomorph_comp_quotientMk_firstStage`).
-* **The residual symmetry is that of `T*U(1)`.** `Φ` intertwines the residual action
+* **The residual data along `Φ`.** Every lift `Φ : Q₁ → T*U(1)` of the reduction map along the
+  determinant, such as the diffeomorphism above, intertwines the residual action
   `[g] • [z] = [g • z]` of `U(2) ⧸ SU(2)` on `Q₁` with the cotangent lift of left multiplication
   of `U(1)` on `T*U(1)`, through the determinant: `Φ ([g] • x) = det g • Φ x`
   (`apply_smul_firstStage`). The cotangent moment map of `U(1)` pulls back along `Φ` and `d det`
   to the moment map of `U(2)` on the level, `μ_U(1) (Φ [z]) ∘ d det = μ_U(2) z`
   (`momentMap_apply_quotientMk_firstStage_comp`): this is the equation that characterizes the
-  residual moment map of reduction in stages. So the second stage is the reduction of `T*U(1)` by
-  `U(1)` at zero, a point, as is the direct reduction. Both statements come from the equivariance
-  of the reduction map along the determinant for all `n`
-  (`reductionMap_detCircle_smul`, `momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap`, in
-  the namespace `TauCeti.Examples.UnitaryCotangentStages`).
+  residual moment map of reduction in stages. These are the residual data that the
+  normal-subgroup stages theorem `exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range`
+  (in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) needs. The file does not yet
+  feed them into that theorem, nor compare the two-stage and direct reductions through it. Both
+  statements come from the equivariance of the reduction map along the determinant, proved for
+  all `n` (`reductionMap_detCircle_smul`,
+  `momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap`, in the namespace
+  `TauCeti.Examples.UnitaryCotangentStages`).
 * **The tautological forms descend compatibly.** The reduction map `p ↦ p'` pulls the Liouville
   form and the canonical symplectic form of `T*U(1)` back to the restrictions of those of `T*U(2)`
   to the level (`mpullback_reductionMap_comp_firstStage_liouvilleForm`,
@@ -318,7 +325,8 @@ theorem mpullback_quotientMk_mpullback_firstStageDiffeomorph_liouvilleForm :
 
 /-- **The second stage `T*U(1) //₀ U(1)` is a point**: the reduced space at zero of the cotangent
 lift of left multiplication of the circle `U(1)` on itself is nonempty and has at most one point.
-For `U(2)`, the residual action of `U(2) ⧸ SU(2)` on the first stage is this action of `U(1)`
+For `U(2)`, a lift `Φ` of the reduction map intertwines the residual action of `U(2) ⧸ SU(2)` on
+the first stage with this action of `U(1)`, through the determinant
 (`TauCeti.Examples.UnitaryCotangentStages.UnitaryTwo.apply_smul_firstStage`). -/
 example {h₁ : (symplecticForm (𝓡 1) Circle).IsEquivariantMomentMap (momentMap (𝓡 1) Circle)} :
     Nonempty (MulAction.orbitRel.Quotient
@@ -644,9 +652,8 @@ theorem apply_smul_firstStage {Φ : Q₁ → CotangentBundle (𝓡 1) Circle}
     (hΦ : Φ ∘ Quotient.mk _ = reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂))
     (g : U₂) (x : Q₁) : Φ ((g : U₂ ⧸ SU₂) • x) = detCircle g • Φ x := by
   induction x using Quotient.inductionOn with | h z => ?_
-  -- `[g] • [z] = [g • z]` holds by definition of the residual action
-  -- (`MulAction.orbitRel.Quotient.mk_smul_mk`).
-  calc Φ ((g : U₂ ⧸ SU₂) • Quotient.mk _ z) = Φ (Quotient.mk _ (g • z)) := rfl
+  calc Φ ((g : U₂ ⧸ SU₂) • Quotient.mk _ z) = Φ (Quotient.mk _ (g • z)) :=
+      congrArg Φ (MulAction.orbitRel.Quotient.mk_smul_mk _ g z)
     _ = reductionMap 𝓤 (𝓡 1) detCircle ((g • z : Z₁) : T*U₂) := congrFun hΦ (g • z)
     _ = detCircle g • reductionMap 𝓤 (𝓡 1) detCircle (z : T*U₂) :=
       (congrArg (reductionMap 𝓤 (𝓡 1) detCircle)
@@ -665,7 +672,8 @@ theorem momentMap_apply_quotientMk_firstStage_comp {Φ : Q₁ → CotangentBundl
     (momentMap (𝓡 1) Circle (Φ (Quotient.mk _ z))).comp
         ((detCircle : U₂ →* Circle).groupLieAlgebraMap 𝓤 (𝓡 1)).toLinearMap =
       momentMap 𝓤 U₂ (z : T*U₂) := by
-  rw [← Function.comp_apply (f := Φ), hΦ, Function.comp_apply]
+  have hΦz : Φ (Quotient.mk _ z) = reductionMap 𝓤 (𝓡 1) detCircle (z : T*U₂) := congrFun hΦ z
+  rw [hΦz]
   exact momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap
     (snd_eq_zero_of_mfderiv_detCircle_eq_zero z)
 

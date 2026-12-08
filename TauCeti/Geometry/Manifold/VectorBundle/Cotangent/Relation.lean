@@ -194,6 +194,22 @@ theorem cotangentRel_diffeomorph_iff (h : M ≃ₘ⟮I, J⟯ N)
 
 end Diffeomorph
 
+variable {I J} in
+/-- **Differentiability transports along equivariance.** If `f (g • y) = r • f y` for every `y`,
+where `g` and `r` act by `C^n` maps with `n ≠ 0`, and `f` is differentiable at `x`, then `f` is
+differentiable at `g • x`, since `f = (r • ·) ∘ f ∘ (g⁻¹ • ·)`. -/
+theorem _root_.MDifferentiableAt.smul_of_apply_smul {Γ R : Type*} [Group Γ] [MulAction Γ M]
+    [SMul R N] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M] [ContMDiffConstSMul J n R N] {f : M → N}
+    {x : M} (hfx : MDifferentiableAt I J f x) (hn : n ≠ 0) {g : Γ} {r : R}
+    (hf : ∀ y, f (g • y) = r • f y) : MDifferentiableAt I J f (g • x) := by
+  have hcomp : f = (fun y : N ↦ r • y) ∘ f ∘ fun y : M ↦ g⁻¹ • y := funext fun y ↦ by
+    rw [Function.comp_apply, Function.comp_apply, ← hf, smul_inv_smul]
+  rw [hcomp]
+  exact ((contMDiff_const_smul (I := J) (n := n) r).mdifferentiableAt hn).comp _
+    (MDifferentiableAt.comp_of_eq (hg := hfx)
+      (hf := (contMDiff_const_smul (I := I) (n := n) g⁻¹).mdifferentiableAt hn)
+      (hy := inv_smul_smul g x))
+
 section Action
 
 variable {G : Type*} [Group G] [MulAction G M] [ContMDiffConstSMul I ∞ G M] [IsManifold I 2 M]
@@ -217,13 +233,12 @@ theorem cotangentRel_smul_iff {f : M → N} (g : G) (hinv : ∀ x, f (g • x) =
   simp only [Relation.Comp, cotangentRel_diffeomorph_iff, ← smul_def, exists_eq_left']
 
 /-- **Equivariant maps intertwine the cotangent-lifted actions.** Let `R` act on `N` and let
-`f (g • x) = r • f x` for every `x`. If `f` is differentiable at `x` and at `g • x`, then
-`g • (x, p)` is related to `r • (y, q)` exactly when `(x, p)` is related to `(y, q)`. -/
+`f (g • x) = r • f x` for every `x`. If `f` is differentiable at `x`, then `g • (x, p)` is related
+to `r • (y, q)` exactly when `(x, p)` is related to `(y, q)`. -/
 theorem cotangentRel_smul_smul_iff {R : Type*} [Group R] [MulAction R N]
     [ContMDiffConstSMul J ∞ R N] [IsManifold J 2 N] {f : M → N} (g : G) (r : R)
     (hf : ∀ x, f (g • x) = r • f x) (z : CotangentBundle I M)
-    (hfz : MDifferentiableAt I J f z.proj) (hfgz : MDifferentiableAt I J f (g • z.proj))
-    (w : CotangentBundle J N) :
+    (hfz : MDifferentiableAt I J f z.proj) (w : CotangentBundle J N) :
     cotangentRel I J f (g • z) (r • w) ↔ cotangentRel I J f z w := by
   have hcomp : f ∘ (Diffeomorph.constSmul I ∞ g : M ≃ₘ⟮I, I⟯ M) =
       (Diffeomorph.constSmul J ∞ r : N ≃ₘ⟮J, J⟯ N) ∘ f := by
@@ -232,7 +247,7 @@ theorem cotangentRel_smul_smul_iff {R : Type*} [Group R] [MulAction R N]
   -- Both sides of `f ∘ g = r ∘ f` have the composite of the cotangent relations as relation.
   have hleft := cotangentRel_comp_iff I I J z (r • w) (g := f)
     ((Diffeomorph.constSmul I ∞ g).mdifferentiable (by simp) _)
-    (by rwa [Diffeomorph.coe_constSmul])
+    (by rw [Diffeomorph.coe_constSmul]; exact hfz.smul_of_apply_smul (n := ∞) (by simp) hf)
   have hright := cotangentRel_comp_iff I J J z (r • w) (f := f) hfz
     ((Diffeomorph.constSmul J ∞ r).mdifferentiable (by simp) _)
   rw [hcomp, hright] at hleft

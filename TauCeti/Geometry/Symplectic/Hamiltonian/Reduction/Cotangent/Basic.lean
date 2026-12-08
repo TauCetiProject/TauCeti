@@ -449,15 +449,7 @@ theorem reductionMap_smul_of_apply_smul {G : Type*} [Group G] [MulAction G Q]
     (contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)
   have hrd : MDifferentiableAt IB IB (fun y : B ↦ r • y) (ρ z.proj) :=
     (contMDiff_const_smul (I := IB) (n := ∞) r).mdifferentiableAt (by simp)
-  -- Since `ρ = r • ρ (g⁻¹ • ·)`, `ρ` is differentiable at `g • q`.
-  have hρgd : MDifferentiableAt I IB ρ (g • z.proj) := by
-    have hcomp : ρ = (fun y : B ↦ r • y) ∘ ρ ∘ fun x : Q ↦ g⁻¹ • x := funext fun x ↦ by
-      rw [Function.comp_apply, Function.comp_apply, ← hρg, smul_inv_smul]
-    rw [hcomp]
-    exact ((contMDiff_const_smul (I := IB) (n := ∞) r).mdifferentiableAt (by simp)).comp _
-      (MDifferentiableAt.comp_of_eq (hg := hρd)
-        (hf := (contMDiff_const_smul (I := I) (n := ∞) g⁻¹).mdifferentiableAt (by simp))
-        (hy := inv_smul_smul g _))
+  have hρgd : MDifferentiableAt I IB ρ (g • z.proj) := hρd.smul_of_apply_smul (n := ∞) (by simp) hρg
   -- The chain rule for `ρ ∘ (g • ·) = (r • ·) ∘ ρ`, with `d(r • ·)` invertible, gives a right
   -- inverse of `dρ` at `g • q`.
   have hchain : (mfderiv I IB ρ (g • z.proj)).comp (mfderiv I I (fun x : Q ↦ g • x) z.proj) =
@@ -472,8 +464,8 @@ theorem reductionMap_smul_of_apply_smul {G : Type*} [Group G] [MulAction G Q]
     rw [proj_smul]
     exact (hchain ▸ (ContinuousLinearMap.HasRightInverse.of_isInvertible hr).comp hρ).of_comp
   -- `g • z` is the pullback of `r` applied to the reduced covector of `z`.
-  exact (eq_reductionMap_of_cotangentRel hρgz ((cotangentRel_smul_smul_iff g r hρg z hρd hρgd
-    _).2 (cotangentRel_reductionMap hρ hz))).symm
+  exact (eq_reductionMap_of_cotangentRel hρgz
+    ((cotangentRel_smul_smul_iff g r hρg z hρd _).2 (cotangentRel_reductionMap hρ hz))).symm
 
 /-- **The reduction map intertwines the cotangent moment maps.** Let a group `R` act smoothly on
 `B`, let `φ : G →* R` be a homomorphism differentiable at the identity, and let
