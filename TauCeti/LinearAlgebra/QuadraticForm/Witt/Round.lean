@@ -7,13 +7,24 @@ module
 
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import Mathlib.Algebra.QuadraticAlgebra.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.Dual
 
 /-!
-# Round one- and two-fold Pfister forms
+# Round quadratic forms
 
-This file proves that the one- and two-fold Pfister forms are round: their represented units
-are exactly their unit similarity factors. The results hold over any commutative ring, and
-the parameters of the forms need not be units.
+A quadratic form is *round* when its represented units are exactly its unit similarity factors,
+the units `c` with `c • Q ≅ Q`. This file proves that the diagonal one- and two-fold Pfister forms
+are round, over any commutative ring and with parameters that need not be units.
+
+It also develops roundness in every characteristic, as needed for quadratic Pfister forms
+`⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]`. The binary form `[1, a₀] = x² + x y + a₀ y²` is the norm form of a
+quadratic algebra, and multiplication in that algebra shows that it is round. Tensoring with the
+binary bilinear Pfister form `⟨⟨a⟩⟩_b = ⟨1, -a⟩_b`, which sends `ρ` to `ρ ⊥ -a ρ`, preserves the
+property that every represented unit is a similarity factor. For such a `ρ` that is moreover
+nonsingular, `ρ ⊥ -a ρ` is isotropic exactly when it is hyperbolic, exactly when `ρ` represents `a`.
+These are the base case and the inductive step of the proof that quadratic Pfister forms of every
+fold are round.
 
 ## Main results
 
@@ -21,10 +32,20 @@ the parameters of the forms need not be units.
   one-fold Pfister forms.
 * `TauCeti.twoFoldPfister_smul_equivalent_iff` characterizes similarity factors for
   two-fold Pfister forms.
+* `TauCeti.binaryQuadraticForm_one_smul_equivalent_iff`: the binary form `[1, a₀]` is round.
+* `QuadraticMap.one_sub_smul_prod_neg_smul_equivalent`: `Q ⊥ -b Q` is similar to itself with
+  factor `1 - b` whenever `1 - b` is a unit.
+* `TauCeti.smul_prod_neg_smul_equivalent_of_represents`: the roundness step, from `ρ` to
+  `ρ ⊥ -a ρ`.
+* `TauCeti.prod_neg_smul_tfae`: for a nonsingular `ρ` whose represented units are similarity
+  factors, `ρ ⊥ -a ρ` is isotropic, exactly when it is hyperbolic, exactly when `ρ` represents `a`.
 
 ## References
 
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields* (2005), Chapter X, §1.
+* R. Elman, N. Karpenko, and A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
+  American Mathematical Society Colloquium Publications 56 (2008), Chapter II, §9
+  (Example 9.3 and Proposition 9.8).
 -/
 
 public section
@@ -91,5 +112,183 @@ theorem twoFoldPfister_smul_equivalent_iff (a b : R) (c : Rˣ) :
       (e ((u : ℍ[R,a,b]) * e.symm x)) =
     (c : R) * weightedSumSquares R ![1, -a, -b, a * b] x
   rw [e.map_app, QuaternionAlgebra.normForm_mul, hu, e.symm.map_app]
+
+/-! ### The norm form of a quadratic algebra -/
+
+/-- The binary form `[1, a₀] = x² + x y + a₀ y²` is the norm form of the quadratic algebra
+`R[ω] / (ω² - ω + a₀)`, read in the basis `1, ω`. -/
+theorem binaryQuadraticForm_one_linearEquivTuple (a₀ : R) (z : QuadraticAlgebra R (-a₀) 1) :
+    binaryQuadraticForm R 1 a₀ (QuadraticAlgebra.linearEquivTuple (-a₀) 1 z) = z.norm := by
+  simp [QuadraticAlgebra.linearEquivTuple_apply, QuadraticAlgebra.norm_def]
+  ring
+
+/-- **The binary form `[1, a₀]` is round** (Elman–Karpenko–Merkurjev, Example 9.3): a unit is a
+similarity factor of `[1, a₀] = x² + x y + a₀ y²` exactly when the form represents it. Left
+multiplication by an element of norm `c` in the quadratic algebra `R[ω] / (ω² - ω + a₀)` is a
+similarity with factor `c`. No hypothesis on `a₀` or on the characteristic is needed: the algebra
+may be split or nonreduced. -/
+@[simp]
+theorem binaryQuadraticForm_one_smul_equivalent_iff (a₀ : R) (c : Rˣ) :
+    ((c : R) • binaryQuadraticForm R 1 a₀).Equivalent (binaryQuadraticForm R 1 a₀) ↔
+      c ∈ unitValueSet (binaryQuadraticForm R 1 a₀) := by
+  refine ⟨fun h => mem_unitValueSet.mpr (represents_of_smul_equivalent
+    ((represents_iff (binaryQuadraticForm R 1 a₀) 1).mpr ⟨![1, 0], by simp⟩) h), fun hc => ?_⟩
+  obtain ⟨v, hv⟩ := (represents_iff _ _).mp (mem_unitValueSet.mp hc)
+  let e := QuadraticAlgebra.linearEquivTuple (R := R) (-a₀) 1
+  have hnorm (x : Fin 2 → R) : (e.symm x).norm = binaryQuadraticForm R 1 a₀ x := by
+    rw [← binaryQuadraticForm_one_linearEquivTuple, e.apply_symm_apply]
+  have hz : IsUnit (e.symm v) :=
+    QuadraticAlgebra.isUnit_iff_norm_isUnit.mpr (by rw [hnorm, hv]; exact c.isUnit)
+  -- The similarity is `x ↦ e (e.symm v * e.symm x)`: left multiplication by `e.symm v`.
+  refine ⟨⟨e.symm ≪≫ₗ Units.mulLeftLinearEquiv R _ hz.unit ≪≫ₗ e, fun x =>
+    (?_ : binaryQuadraticForm R 1 a₀ (e (hz.unit * e.symm x)) = _)⟩⟩
+  rw [binaryQuadraticForm_one_linearEquivTuple, map_mul, hz.unit_spec, hnorm, hnorm, hv,
+    smul_apply, smul_eq_mul]
+
+/-! ### The roundness step -/
+
+/-- **The binary bilinear Pfister form `⟨1, -b⟩` represents `1 - b`**, tensored with a quadratic
+map: if `1 - b` is a unit, then `Q ⊥ -b Q` is similar to itself with factor `1 - b`, through
+`(u, v) ↦ (u + b v, u + v)`. -/
+theorem _root_.QuadraticMap.one_sub_smul_prod_neg_smul_equivalent {M N : Type*}
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (Q : QuadraticMap R M N) {b : R}
+    (hb : IsUnit (1 - b)) :
+    ((1 - b) • Q.prod ((-b) • Q)).Equivalent (Q.prod ((-b) • Q)) := by
+  obtain ⟨w, hw⟩ := hb.exists_left_inv
+  let f : M × M →ₗ[R] M × M :=
+    (LinearMap.fst R M M + b • LinearMap.snd R M M).prod
+      (LinearMap.fst R M M + LinearMap.snd R M M)
+  let g : M × M →ₗ[R] M × M :=
+    w • (LinearMap.fst R M M - b • LinearMap.snd R M M).prod
+      (LinearMap.snd R M M - LinearMap.fst R M M)
+  have hf (x : M × M) : f x = (x.1 + b • x.2, x.1 + x.2) := rfl
+  have hg (x : M × M) : g x = (w • (x.1 - b • x.2), w • (x.2 - x.1)) := rfl
+  refine ⟨⟨LinearEquiv.ofLinearMap f g ?_ ?_, fun x =>
+    (?_ : Q.prod ((-b) • Q) (f x) = _)⟩⟩
+  · refine LinearMap.ext fun x => ?_
+    rw [LinearMap.comp_apply, hg, hf, LinearMap.id_apply]
+    refine Prod.ext ?_ ?_ <;> dsimp only
+    · linear_combination (norm := module) hw • x.1
+    · linear_combination (norm := module) hw • x.2
+  · refine LinearMap.ext fun x => ?_
+    rw [LinearMap.comp_apply, hf, hg, LinearMap.id_apply]
+    refine Prod.ext ?_ ?_ <;> dsimp only
+    · linear_combination (norm := module) hw • x.1
+    · linear_combination (norm := module) hw • x.2
+  · have h₁ : Q (x.1 + b • x.2) = Q x.1 + (b * b) • Q x.2 + b • polar Q x.1 x.2 := by
+      rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_smul_right]
+    have h₂ : Q (x.1 + x.2) = Q x.1 + Q x.2 + polar Q x.1 x.2 := QuadraticMap.map_add Q _ _
+    simp only [hf, QuadraticMap.prod_apply, smul_apply, h₁, h₂]
+    module
+
+section Field
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+
+/-- If every unit represented by `ρ` is a similarity factor of `ρ`, then every unit represented by
+`ρ` is a similarity factor of `ρ ⊥ -b ρ`. -/
+private theorem smul_prod_neg_smul_equivalent_of_represents_self {ρ : QuadraticForm K V}
+    (hρ : ∀ c : Kˣ, ρ.Represents (c : K) → ((c : K) • ρ).Equivalent ρ) (b : K) {d : Kˣ}
+    (hd : ρ.Represents (d : K)) :
+    ((d : K) • ρ.prod ((-b) • ρ)).Equivalent (ρ.prod ((-b) • ρ)) := by
+  rw [smul_prod, smul_comm (d : K) (-b) ρ]
+  exact (hρ d hd).prod ((hρ d hd).smul (-b))
+
+/-- If every unit represented by `ρ` is a similarity factor of `ρ`, then so is the inverse of
+every nonzero value of `ρ`. -/
+private theorem inv_smul_equivalent_of_represents {ρ : QuadraticForm K V}
+    (hρ : ∀ c : Kˣ, ρ.Represents (c : K) → ((c : K) • ρ).Equivalent ρ) {x : K} (hx : x ≠ 0)
+    (h : ρ.Represents x) : ((x⁻¹ : K) • ρ).Equivalent ρ := by
+  simpa [smul_smul, inv_mul_cancel₀ hx] using ((hρ (Units.mk0 x hx) h).smul x⁻¹).symm
+
+/-- **The roundness step** (Elman–Karpenko–Merkurjev, Proposition 9.8): if every unit represented
+by a quadratic form `ρ` is a similarity factor of `ρ`, then the same holds for
+`⟨⟨a⟩⟩_b ⊗ ρ = ρ ⊥ -a ρ`, for every scalar `a`. Applied to a round `ρ`, which represents `1`, this
+says that `⟨⟨a⟩⟩_b ⊗ ρ` is again round: it represents `1` too, so it represents each of its
+similarity factors (`QuadraticMap.represents_of_smul_equivalent`). -/
+theorem smul_prod_neg_smul_equivalent_of_represents {ρ : QuadraticForm K V}
+    (hρ : ∀ c : Kˣ, ρ.Represents (c : K) → ((c : K) • ρ).Equivalent ρ) (a : K) (c : Kˣ)
+    (hc : (ρ.prod ((-a) • ρ)).Represents (c : K)) :
+    ((c : K) • ρ.prod ((-a) • ρ)).Equivalent (ρ.prod ((-a) • ρ)) := by
+  obtain ⟨⟨u, v⟩, huv⟩ := (represents_iff _ _).mp hc
+  simp only [QuadraticMap.prod_apply, smul_apply, smul_eq_mul] at huv
+  have hrep (w : V) : ρ.Represents (ρ w) := (represents_iff _ _).mpr ⟨w, rfl⟩
+  -- Write `c = x - a y` with `x = ρ u` and `y = ρ v`.
+  by_cases hy : ρ v = 0
+  · exact smul_prod_neg_smul_equivalent_of_represents_self hρ a (by simpa [hy, ← huv] using hrep u)
+  have hyρ := hρ (Units.mk0 _ hy) (hrep v)
+  by_cases hx : ρ u = 0
+  · -- `c = -a y`: scaling by `c` swaps the two summands up to similarity.
+    rw [hx, zero_add] at huv
+    have h₁ : ((c : K) • ρ).Equivalent ((-a) • ρ) := by
+      rw [← huv, ← smul_smul]
+      exact hyρ.smul (-a)
+    have h₂ : ((c : K) • (-a) • ρ).Equivalent ρ := by
+      have ha : a ≠ 0 := neg_ne_zero.mp (left_ne_zero_of_mul (huv ▸ c.ne_zero))
+      have hay := hρ (Units.mk0 (ρ (a • v)) (by simp [QuadraticMap.map_smul, ha, hy])) (hrep _)
+      rw [smul_smul, ← huv, show -a * ρ v * -a = ρ (a • v) by
+        rw [QuadraticMap.map_smul, smul_eq_mul]; ring]
+      exact hay
+    rw [smul_prod]
+    exact (h₁.prod h₂).trans ⟨IsometryEquiv.prodComm _ _⟩
+  -- `c = x (1 - b)` with `b = a y / x`, and `ρ ⊥ -a ρ ≅ ρ ⊥ -b ρ` because `y / x` is a similarity
+  -- factor of `ρ`.
+  set b := a * (ρ v / ρ u) with hb
+  have hcb : (c : K) = ρ u * (1 - b) := by
+    rw [← huv, hb]
+    field_simp
+    ring
+  have hinv := inv_smul_equivalent_of_represents hρ hx (hrep u)
+  have hE : (ρ.prod ((-a) • ρ)).Equivalent (ρ.prod ((-b) • ρ)) := by
+    refine (Equivalent.refl ρ).prod ?_
+    rw [show (-b) • ρ = (-a) • (ρ v • ((ρ u)⁻¹ • ρ)) by rw [smul_smul, smul_smul, hb]; ring_nf]
+    exact ((hinv.smul (ρ v)).trans hyρ).smul (-a) |>.symm
+  refine (hE.smul (c : K)).trans (Equivalent.trans ?_ hE.symm)
+  rw [hcb, ← smul_smul]
+  exact ((QuadraticMap.one_sub_smul_prod_neg_smul_equivalent ρ
+    (isUnit_iff_ne_zero.mpr (right_ne_zero_of_mul (hcb ▸ c.ne_zero)))).smul (ρ u)).trans
+    (smul_prod_neg_smul_equivalent_of_represents_self hρ b (d := Units.mk0 _ hx) (hrep u))
+
+/-- **Isotropy of `⟨⟨a⟩⟩_b ⊗ ρ`** (Elman–Karpenko–Merkurjev, Proposition 9.8): let `ρ` be a nonzero
+finite-dimensional quadratic form with nondegenerate polar form, every represented unit of which
+is a similarity factor (for instance a round form). For a unit `a`, the following are equivalent:
+* `ρ ⊥ -a ρ` is isotropic;
+* `ρ ⊥ -a ρ` is hyperbolic, isometric to the hyperbolic form on `Module.Dual K V × V`;
+* `ρ` represents `a`.
+
+No assumption on the characteristic of `K` is needed. -/
+theorem prod_neg_smul_tfae [FiniteDimensional K V] [Nontrivial V] {ρ : QuadraticForm K V}
+    (hρ : ∀ c : Kˣ, ρ.Represents (c : K) → ((c : K) • ρ).Equivalent ρ)
+    (hρn : ρ.polarBilin.Nondegenerate) (a : Kˣ) :
+    [¬(ρ.prod ((-(a : K)) • ρ)).Anisotropic,
+      (ρ.prod ((-(a : K)) • ρ)).Equivalent (QuadraticForm.dualProd K V),
+      ρ.Represents (a : K)].TFAE := by
+  tfae_have 3 → 2 := fun h => by
+    have hneg := (hρ a h).smul (-1 : K)
+    rw [smul_smul, neg_one_mul, neg_smul (1 : K) ρ, one_smul] at hneg
+    exact ((Equivalent.refl ρ).prod hneg).trans
+      (QuadraticForm.prod_neg_equivalent_dualProd_of_nondegenerate hρn)
+  tfae_have 2 → 1 := fun h => by
+    rw [h.anisotropic_iff]
+    obtain ⟨v, hv⟩ := exists_ne (0 : V)
+    exact fun h' => hv (congrArg Prod.snd (h' (0, v) (by simp)))
+  tfae_have 1 → 3 := fun h => by
+    by_cases hani : ρ.Anisotropic
+    · obtain ⟨⟨u, v⟩, hne, h0⟩ := (not_anisotropic_iff_exists _).mp h
+      simp only [QuadraticMap.prod_apply, smul_apply, smul_eq_mul] at h0
+      -- `ρ u = a ρ v` with `ρ v ≠ 0`, so `a = ρ u / ρ v` is represented by `(ρ v)⁻¹ ρ ≅ ρ`.
+      have hv : ρ v ≠ 0 := by
+        intro hv
+        refine hne (Prod.ext (hani u (by simpa [hv] using h0)) (hani v hv))
+      obtain ⟨e⟩ := inv_smul_equivalent_of_represents hρ hv ((represents_iff _ _).mpr ⟨v, rfl⟩)
+      refine (e.represents_iff _).mp ((represents_iff _ _).mpr ⟨u, ?_⟩)
+      rw [smul_apply, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ hv]
+      linear_combination h0
+    · have hrad : ρ.radical = ⊥ := eq_bot_mono ρ.radical_le_ker_polarBilin
+        (LinearMap.BilinForm.Nondegenerate.ker_eq_bot hρn)
+      exact represents_of_radical_eq_bot_of_not_anisotropic ρ hrad hani a
+  tfae_finish
+
+end Field
 
 end TauCeti
