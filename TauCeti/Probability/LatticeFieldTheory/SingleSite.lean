@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LatticeFieldTheory.Admissible
 public import TauCeti.Probability.Distributions.GeneralizedNormal.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.GeneralizedNormal.Moments
@@ -38,6 +39,7 @@ exponential moments. That limit is what carries statements about φ⁴ systems o
 * `isAdmissible_phi4Measure_iff`: `ρ_{λ,b}` is admissible unless it is a Gaussian, `λ = 0 < -b`.
 * `phi4Measure_map_const_mul`: scaling, the image of `ρ_{λ,b}` under `φ ↦ s φ` is
   `ρ_{λ / s⁴, b / s²}`.
+* `integral_phi4Measure`: integration against `ρ_{λ,b}` as a Lebesgue integral with its density.
 * `phi4Measure_zero_left`: `γ_b = ρ_{0,b}` is the centred Gaussian of variance `1 / (2 |b|)`.
 * `phi4Measure_zero_right` and `integral_pow_two_mul_phi4Measure_zero_right`: `ρ_{λ,0}` is the
   generalized normal law of shape `4` and scale `λ^{-1/4}`, so its even moments are
@@ -45,7 +47,8 @@ exponential moments. That limit is what carries statements about φ⁴ systems o
 * `integral_pow_four_phi4Measure_zero_right`: `∫ φ⁴ dρ_{λ,0} = 1 / (4 λ)`.
 * `isAdmissible_rademacherMeasure`: the Ising single-site measure is admissible.
 * `tendsto_integral_phi4Measure_two_mul`: the hard limit, `ρ_{λ,2λ}`, proportional to
-  `exp (-λ (φ² - 1)²) dφ`, converges weakly to `½ (δ₋₁ + δ₁)` as `λ → ∞`, and
+  `exp (-λ (φ² - 1)²) dφ`, converges weakly to `½ (δ₋₁ + δ₁)` as `λ → ∞`, integral by integral
+  and, in `MeasureTheory.ProbabilityMeasure ℝ`, as `tendsto_phi4Measure_two_mul`, and
   `bddAbove_integral_exp_mul_sq_phi4Measure_two_mul`: along it the quadratic exponential moments
   `∫ exp (c φ²) dρ_{λ,2λ}`, `λ ≥ 1`, stay bounded for every real `c`.
 
@@ -85,6 +88,14 @@ theorem phi4Measure_eq_withDensity (lam b : ℝ) :
     phi4Measure lam b = volume.withDensity fun φ ↦ ENNReal.ofReal
       (Real.exp (-lam * φ ^ 4 + b * φ ^ 2) / ∫ ψ, Real.exp (-lam * ψ ^ 4 + b * ψ ^ 2)) := by
   rw [phi4Measure, Measure.tilted]
+
+/-- Integration against the φ⁴ measure:
+`∫ f dρ_{λ,b} = ∫ (exp (-λ φ⁴ + b φ²) / ∫ exp (-λ ψ⁴ + b ψ²) dψ) • f φ dφ`. -/
+theorem integral_phi4Measure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (lam b : ℝ)
+    (f : ℝ → E) :
+    ∫ φ, f φ ∂phi4Measure lam b = ∫ φ, (Real.exp (-lam * φ ^ 4 + b * φ ^ 2) /
+      ∫ ψ, Real.exp (-lam * ψ ^ 4 + b * ψ ^ 2)) • f φ := by
+  rw [phi4Measure, integral_tilted]
 
 /-! ### Integrability of the weight -/
 
@@ -495,6 +506,16 @@ theorem tendsto_integral_phi4Measure_two_mul (f : ℝ →ᵇ ℝ) :
     by rw [hg, smul_eq_mul, smul_eq_mul]; ring]
   exact (tendsto_integral_phi4Measure_two_mul_of_abs g hg_abs).congr' hsymm
 
+/-- **The hard limit, as weak convergence of probability measures.** As `λ → ∞` through
+`λ > 0`, the double-well φ⁴ probability measures `ρ_{λ,2λ}` converge in
+`MeasureTheory.ProbabilityMeasure ℝ` to the Ising single-site measure `½ (δ₋₁ + δ₁)`. -/
+theorem tendsto_phi4Measure_two_mul :
+    Tendsto (β := ProbabilityMeasure ℝ) (fun lam : Ioi (0 : ℝ) ↦
+      ⟨phi4Measure lam (2 * lam), isProbabilityMeasure_phi4Measure lam.property _⟩) atTop
+      (𝓝 ⟨Probability.rademacherMeasure, inferInstance⟩) :=
+  ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mpr fun f ↦
+    tendsto_comp_val_Ioi_atTop.mpr (tendsto_integral_phi4Measure_two_mul f)
+
 /-- For `λ ≥ 4 a ≥ 0`, the double-well weight times `exp (a φ²)` is dominated by `e^{λ + 2a}`
 times two Gaussian weights of variance `1 / λ` centred at `±1`: with `u = |φ| - 1`,
 `-λ φ⁴ + 2 λ φ² + a φ² ≤ λ - λ u² + 2 a + 2 a u² ≤ λ + 2 a - λ u² / 2`. -/
@@ -570,7 +591,7 @@ theorem bddAbove_integral_exp_mul_sq_phi4Measure_two_mul (c : ℝ) :
           integral_mono (hadm.integrable_exp_mul_sq c) (hadm.integrable_exp_mul_sq a) fun φ ↦
             Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (le_abs_self c) (sq_nonneg φ))
       _ = _ := by
-          rw [phi4Measure, integral_tilted, ← integral_div]
+          rw [integral_phi4Measure, ← integral_div]
           congr 1
           funext φ
           rw [smul_eq_mul, div_mul_eq_mul_div]
