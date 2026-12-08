@@ -380,8 +380,8 @@ theorem cupLength_addCircle_le_one (R : Type w) [CommRing R] (Λ : Type v) [Ring
     · exact ⟨0, ⟨t, ht.1, h⟩, rfl⟩
     · exact ⟨1, ⟨t, h, ht.2.le⟩, rfl⟩
   have h := cupLength_add_one_le_of_contractibleSpace (R := R) (Λ := Λ) two_ne_zero
-    (K := K) (Fin.forall_fin_two.2 ⟨TauCeti.AddCircle.isCompact_range_coe_Icc _ _ _,
-      TauCeti.AddCircle.isCompact_range_coe_Icc _ _ _⟩) (Fin.forall_fin_two.2 ⟨hc₀, hc₁⟩) hKX
+    (K := K) (Fin.forall_fin_two.2 ⟨isCompact_range (by fun_prop), isCompact_range (by fun_prop)⟩)
+    (Fin.forall_fin_two.2 ⟨hc₀, hc₁⟩) hKX
   rw [Nat.cast_ofNat, ← one_add_one_eq_two] at h
   exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 h
 
