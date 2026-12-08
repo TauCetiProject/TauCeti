@@ -274,15 +274,8 @@ theorem mapRingHom_orbitZeta_symm_congrDiffeotopy_sub_fixedPointIndexZeta_mem_pe
   have := (finite_setOf_le_of_finite_ptsOfPeriod
     (fun n hn hnC ↦ hnd.finite_ptsOfPeriod ψ.continuous hn hnC) (injective_of_existsUnique_iterate
       (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd).to_subtype
-  have hmap := mapRingHom_orbitZeta (RingHom.id k)
-    (ContinuousMap.singularHomologyMap ℤ 1
-      (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap).toAddMonoidHom
-    (exists_period_rescale_singularHomologyMap_symm_congrDiffeotopy Φ hΦ)
-    (fun i : {i // d i ≤ C} ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
-    (by simp [Filter.cofinite_eq_bot]) (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
-      fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))
-  simp only [Function.comp_def, LinearMap.toAddMonoidHom_coe] at hmap
-  rw [← hmap, ← RingHom.comp_apply, mapRingHom_comp]
+  rw [← mapRingHom_orbitZeta_symm_congrDiffeotopy_of_finite Φ hΦ (fun i : {i // d i ≤ C} ↦ hxd i)
+    (fun i ↦ hd i) k, ← RingHom.comp_apply, mapRingHom_comp]
   simp only [intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy,
     RingHomCompTriple.comp_eq]
   exact mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFiltration hxd hd

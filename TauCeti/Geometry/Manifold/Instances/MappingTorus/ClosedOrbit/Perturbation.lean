@@ -52,6 +52,8 @@ functions of all perturbations of `φ` in one completed group ring.
   form, with the homology determinant formula of the homotopic map.
 * `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_symm_congrDiffeotopy`: the orbit zeta function
   of an isotopic perturbation `ψ` of `φ`, transported to `H₁(Y_φ; ℤ)`.
+* `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_symm_congrDiffeotopy_of_finite`: the same for
+  finitely many closed orbits of `ψ`.
 
 ## References
 
@@ -195,6 +197,24 @@ theorem mapRingHom_orbitZeta_symm_congrDiffeotopy (ε : ι → ℕ → ℤ) :
           (closedOrbitHomologyClass (hxd i))) ε :=
   mapRingHom_orbitZeta_singularHomologyMap_of_forall_proj_eq hfin hxd hd hrep K _
     (fun _ ↦ by simp) ε
+
+include hd in
+/-- **The orbit zeta function of finitely many closed orbits of an isotopic perturbation in the
+homology of the original mapping torus.** Let `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, so that `Φ`
+induces a diffeomorphism `F : Y_φ ≃ Y_ψ` over the circle, and let `x i` be finitely many points of
+positive periods `d i`. The pushforward along `F⁻¹` of the orbit zeta function of their closed
+orbits, with any signs `ε`, is the orbit zeta function of the transported classes
+`F⁻¹_* [γ_(x i)] ∈ H₁(Y_φ; ℤ)` in the Novikov completion along the time period of `φ`. -/
+theorem mapRingHom_orbitZeta_symm_congrDiffeotopy_of_finite [Finite ι] (ε : ι → ℕ → ℤ) :
+    mapRingHom (RingHom.id K) (ContinuousMap.singularHomologyMap ℤ 1
+        (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap).toAddMonoidHom
+        (exists_period_rescale_singularHomologyMap_symm_congrDiffeotopy Φ hΦ)
+        (orbitZeta K (timePeriodHom ψ) (fun i ↦ closedOrbitHomologyClass (hxd i)) ε) =
+      orbitZeta K (timePeriodHom φ) (fun i ↦ ContinuousMap.singularHomologyMap ℤ 1
+        (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
+          (closedOrbitHomologyClass (hxd i))) ε :=
+  mapRingHom_orbitZeta _ _ _ (fun i ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
+    (by simp [Filter.cofinite_eq_bot]) ε
 
 end Isotopy
 
