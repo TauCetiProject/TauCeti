@@ -87,12 +87,13 @@ private def bisetProductSetoid : Setoid (U × W) :=
 variable {G U W} in
 private theorem bisetProductSetoid_iff {p q : U × W} :
     bisetProductSetoid G U W p q ↔ ∃ g : G, op g • q.1 = p.1 ∧ q.2 = g • p.2 := by
-  refine ⟨fun ⟨k, hk⟩ ↦ ⟨k⁻¹, congrArg Prod.fst hk, eq_inv_smul_iff.mpr (congrArg Prod.snd hk)⟩,
-    fun ⟨g, h₁, h₂⟩ ↦ ⟨g⁻¹, Prod.ext ?_ ?_⟩⟩
-  · change op g⁻¹⁻¹ • q.1 = p.1
-    rw [inv_inv, h₁]
-  · change g⁻¹ • q.2 = p.2
-    rw [h₂, inv_smul_smul]
+  -- Unfold the orbit relation of the action transported through `MulEquiv.inv'`.
+  unfold bisetProductSetoid
+  simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Prod.ext_iff, Prod.smul_fst,
+    Prod.smul_snd, MulAction.compHom_smul_def, MulEquiv.coe_toMonoidHom, MulEquiv.inv'_apply,
+    Function.comp_apply]
+  refine ⟨fun ⟨k, h₁, h₂⟩ ↦ ⟨k⁻¹, h₁, eq_inv_smul_iff.mpr h₂⟩,
+    fun ⟨g, h₁, h₂⟩ ↦ ⟨g⁻¹, by rwa [inv_inv], by rw [h₂, inv_smul_smul]⟩⟩
 
 /-- The **balanced product** `U ×_G W` of a right `G`-set `U`, whose right action is written as a
 left action of `Gᵐᵒᵖ`, and a left `G`-set `W`: the quotient of `U × W` by the relation
