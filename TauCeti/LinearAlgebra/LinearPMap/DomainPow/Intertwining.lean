@@ -31,7 +31,7 @@ variable {R E F : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
 /-- A domain-preserving intertwiner maps every natural iterated domain into the target domain. -/
 theorem map_mem_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ.[R] F) (T : E → F)
-    (hD : ∀ x (hx : x ∈ A.domain), T x ∈ B.domain)
+    (hD : ∀ x (_hx : x ∈ A.domain), T x ∈ B.domain)
     (hT : ∀ x (hx : x ∈ A.domain), B ⟨T x, hD x hx⟩ = T (A ⟨x, hx⟩))
     {n : ℕ} {x : E} (hx : x ∈ A.domainPow n) : T x ∈ B.domainPow n := by
   induction n generalizing x with
@@ -44,11 +44,11 @@ theorem map_mem_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ.[R] 
 
 /-- A domain-preserving intertwiner maps the intersection of all natural iterated domains. -/
 theorem map_mem_iInf_domainPow_of_intertwines (A : E →ₗ.[R] E) (B : F →ₗ.[R] F) (T : E → F)
-    (hD : ∀ x (hx : x ∈ A.domain), T x ∈ B.domain)
+    (hD : ∀ x (_hx : x ∈ A.domain), T x ∈ B.domain)
     (hT : ∀ x (hx : x ∈ A.domain), B ⟨T x, hD x hx⟩ = T (A ⟨x, hx⟩))
     {x : E} (hx : x ∈ ⨅ n : ℕ, A.domainPow n) : T x ∈ ⨅ n : ℕ, B.domainPow n :=
   (Submodule.mem_iInf _).mpr fun n =>
-    map_mem_domainPow_of_intertwines A B T hD hT ((iInf_le _ n) hx)
+    map_mem_domainPow_of_intertwines A B T hD hT ((Submodule.mem_iInf _).mp hx n)
 
 /-- The original action preserves the intersection of all natural iterated domains. -/
 theorem apply_mem_iInf_domainPow (A : E →ₗ.[R] E) {x : E}
@@ -56,7 +56,7 @@ theorem apply_mem_iInf_domainPow (A : E →ₗ.[R] E) {x : E}
     A ⟨x, by simpa only [domainPow_one] using (iInf_le (fun n : ℕ => A.domainPow n) 1 hx)⟩ ∈
       ⨅ n : ℕ, A.domainPow n := by
   refine (Submodule.mem_iInf _).mpr fun n => ?_
-  exact (mem_domainPow_succ.mp ((iInf_le _ (n + 1)) hx)).choose_spec
+  exact (mem_domainPow_succ.mp ((Submodule.mem_iInf _).mp hx (n + 1))).choose_spec
 
 /-- Linear conjugation transports each finite natural iterated domain exactly. -/
 theorem domainPow_conj (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) (n : ℕ) :
