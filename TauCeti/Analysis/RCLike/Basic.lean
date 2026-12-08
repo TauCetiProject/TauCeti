@@ -46,6 +46,8 @@ public import Mathlib.Analysis.RCLike.Basic
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
   homomorphisms from real-part equalities at `v` and `RCLike.I • v`.
+* `RCLike.sum_norm_le_of_forall_norm_sum_mul_le`: if `‖∑ᵢ cᵢ aᵢ‖ ≤ M` for all coefficients `cᵢ`
+  from a set whose closure contains the closed unit ball, then `∑ᵢ ‖aᵢ‖ ≤ M`.
 * `RCLike.eNorm_ofReal`: a real number cast to `K` keeps its extended norm.
 * `RCLike.eNorm_ofReal_inv_toReal`: for a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has
   extended norm `a⁻¹`, the factor rescaling an element of finite nonzero extended norm `a` to
@@ -239,6 +241,33 @@ theorem reCLM_comp_ofRealCLM : (reCLM (K := K)).comp ofRealCLM = ContinuousLinea
 theorem imCLM_comp_ofRealCLM : (imCLM (K := K)).comp ofRealCLM = 0 := by
   ext
   simp
+
+/-- **The `ℓ¹` norm from phases in a dense set.** If `‖∑ᵢ cᵢ aᵢ‖ ≤ M` for all finite families of
+coefficients `cᵢ` from a set `D` whose closure contains the closed unit ball, then
+`∑ᵢ ‖aᵢ‖ ≤ M`. -/
+theorem sum_norm_le_of_forall_norm_sum_mul_le {ι : Type*} [Fintype ι] {D : Set K}
+    (hD : Metric.closedBall (0 : K) 1 ⊆ closure D) {a : ι → K} {M : ℝ}
+    (h : ∀ c : ι → K, (∀ i, c i ∈ D) → ‖∑ i, c i * a i‖ ≤ M) : ∑ i, ‖a i‖ ≤ M := by
+  -- The phases `conj aᵢ / |aᵢ|` lie in the closure of the families with coefficients in `D`.
+  set b : ι → K := fun i => conj (a i) / (‖a i‖ : K)
+  have hP : IsClosed {c : ι → K | ‖∑ i, c i * a i‖ ≤ M} :=
+    isClosed_le (by fun_prop) continuous_const
+  have hb : b ∈ closure (Set.pi Set.univ fun _ : ι => D) := by
+    rw [closure_pi_set]
+    refine fun i _ => hD (mem_closedBall_zero_iff.2 ?_)
+    rcases eq_or_ne (a i) 0 with h | h
+    · simp [b, h]
+    · rw [norm_div, norm_conj, norm_ofReal, abs_norm, div_self (norm_ne_zero_iff.2 h)]
+  have hbP := closure_minimal (fun c (hc : c ∈ Set.pi Set.univ fun _ : ι => D) =>
+    h c fun i => hc i (Set.mem_univ _)) hP hb
+  have hba (i : ι) : b i * a i = (‖a i‖ : K) := by
+    rcases eq_or_ne (a i) 0 with h | h
+    · simp [b, h]
+    · have : (‖a i‖ : K) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 h)
+      simp only [b, div_mul_eq_mul_div, conj_mul]
+      field_simp
+  simp only [Set.mem_ofPred_eq, hba, ← ofReal_sum, norm_ofReal] at hbP
+  rwa [abs_of_nonneg (Finset.sum_nonneg fun i _ => norm_nonneg _)] at hbP
 
 end RCLike
 
