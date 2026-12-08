@@ -84,6 +84,7 @@ theorem cappedBandChart_bandCoord : cappedBandChart.bandCoord = endBandCoord one
 
 @[simp]
 theorem cappedBandChart_center : cappedBandChart.center = Complex.equivRealProdCLM 1 := by
+  -- The center is inherited from `positiveEndBandChart one` through the structure update.
   rw [show cappedBandChart.center = (positiveEndBandChart one).center from rfl,
     positiveEndBandChart_center, endCenter_one]
 
@@ -95,19 +96,14 @@ theorem ne_cappedBandChart_center_iff {z : ℝ × ℝ} :
   exact Complex.equivRealProdCLM.symm_apply_eq.not.symm
 
 /-- **The chart of the capped surface leaves every compact subset.** For a compact subset `K` of
-the capped surface there is an `N` such that `φ'_1` misses `K` wherever `|s| ≥ N`, because the
-longitudinal coordinate of the end at `1` is continuous, hence bounded, on `K`. -/
+the capped surface there is an `N` such that `φ'_1` misses `K` wherever `|s| ≥ N`: `K` avoids the
+center `1` of the end, so this is
+`TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`. -/
 theorem exists_forall_le_abs_cappedBandChart_chart_notMem {K : Set (ℝ × ℝ)}
     (hKU : K ⊆ cappedDomain) (hK : IsCompact K) :
-    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → cappedBandChart.chart ζ ∉ K := by
-  obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn fun z hz ↦
-    (continuousAt_fst_positiveEndCoord one (by
-      rw [endCenter_one]
-      exact mem_cappedDomain.1 (hKU hz))).continuousWithinAt
-  refine ⟨N + 1, fun ζ hζ hmem ↦ ?_⟩
-  have h := hN _ hmem
-  rw [cappedBandChart_chart, fst_positiveEndCoord_positiveEndChart, Real.norm_eq_abs] at h
-  linarith
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → cappedBandChart.chart ζ ∉ K :=
+  exists_forall_le_abs_positiveEndBandChart_chart_notMem one
+    (fun _ hz ↦ by rw [endCenter_one]; exact mem_cappedDomain.1 (hKU hz)) hK
 
 /-- Read along the chart of the capped surface, the cylindrical weight `ρ` satisfies
 `2π ≤ r √ρ`, for the conformal scale `r = 2π |w - 1|`: the weight is at least `|w - 1|⁻²`. -/
@@ -199,6 +195,25 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   (hF : ∀ z ∈ cappedDomain,
     ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
 
+include hJ hJB hu hF in
+/-- Read along the chart of the capped surface, the structures along `u` are almost everywhere
+strongly measurable and bounded, and `u` is differentiable and solves the Floer equation: the
+hypotheses on the data of
+`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart`. -/
+private theorem cappedBandChart_data :
+    AEStronglyMeasurable (fun ζ ↦ (J (cappedBandChart.chart ζ)
+        (u (cappedBandChart.chart ζ))).toLinearMap.toContinuousLinearMap)
+      StripSobolev.stripMeasure ∧
+    (∀ ζ, ‖(J (cappedBandChart.chart ζ)
+      (u (cappedBandChart.chart ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B) ∧
+    (∀ ζ, DifferentiableAt ℝ u (cappedBandChart.chart ζ)) ∧
+    ∀ ζ, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+      (cappedBandChart.chart ζ) = 0 :=
+  ⟨(hJ.comp_continuous cappedBandChart.continuous_chart
+      cappedBandChart_chart_mem).aestronglyMeasurable,
+    fun ζ ↦ hJB _ (cappedBandChart_chart_mem ζ), fun ζ ↦ hu _ (cappedBandChart_chart_mem ζ),
+    fun ζ ↦ hF _ (cappedBandChart_chart_mem ζ)⟩
+
 include hM hJ hJB hKs hKt hu hF in
 /-- **The linearized Floer operator on the capped surface is Fredholm exactly when the operator of
 the data read on the cylinder is.** Let `u` solve the Floer equation on the whole capped surface
@@ -216,16 +231,13 @@ theorem isFredholm_floerConformalSobolevOperator_cappedCylindricalWeight_iff :
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineReal)
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineImag)
         (u ∘ positiveEndChart one)).IsFredholm := by
+  obtain ⟨hJm, hJB', hu', hF'⟩ := cappedBandChart_data ω hJ hJB hu hF
   have h := ω.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart cappedBandChart
-    contDiffAt_comp_cappedBandChart_bandCoord (fun _ hz ↦ ne_cappedBandChart_center_iff.1 hz)
+    contDiffAt_comp_cappedBandChart_bandCoord (fun _ ↦ ne_cappedBandChart_center_iff.1)
     memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-    (by rw [cappedBandChart_chart]; exact contDiff_positiveEndChart one 2)
-    (fun _ hK hKc ↦ exists_forall_le_abs_cappedBandChart_chart_notMem hK hKc)
-    (by positivity) two_pi_le_cappedBandChart_scale_mul_sqrt hM
-    (hJ.comp_continuous cappedBandChart.continuous_chart
-      cappedBandChart_chart_mem).aestronglyMeasurable
-    (fun ζ ↦ hJB _ (cappedBandChart_chart_mem ζ)) hKs hKt
-    (fun ζ ↦ hu _ (cappedBandChart_chart_mem ζ)) (fun ζ ↦ hF _ (cappedBandChart_chart_mem ζ))
+    (contDiff_positiveEndBandChart_chart one)
+    (fun _ ↦ exists_forall_le_abs_cappedBandChart_chart_notMem)
+    two_pi_pos two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF'
   rwa [cappedBandChart_chart] at h
 
 include hM hJ hJB hKs hKt hu hF in
@@ -243,16 +255,13 @@ theorem index_floerConformalSobolevOperator_cappedCylindricalWeight_eq :
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineReal)
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineImag)
         (u ∘ positiveEndChart one)).index := by
+  obtain ⟨hJm, hJB', hu', hF'⟩ := cappedBandChart_data ω hJ hJB hu hF
   have h := ω.index_floerConformalSobolevOperator_eq_of_conformalBandChart cappedBandChart
-    contDiffAt_comp_cappedBandChart_bandCoord (fun _ hz ↦ ne_cappedBandChart_center_iff.1 hz)
+    contDiffAt_comp_cappedBandChart_bandCoord (fun _ ↦ ne_cappedBandChart_center_iff.1)
     memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-    (by rw [cappedBandChart_chart]; exact contDiff_positiveEndChart one 2)
-    (fun _ hK hKc ↦ exists_forall_le_abs_cappedBandChart_chart_notMem hK hKc)
-    (by positivity) two_pi_le_cappedBandChart_scale_mul_sqrt hM
-    (hJ.comp_continuous cappedBandChart.continuous_chart
-      cappedBandChart_chart_mem).aestronglyMeasurable
-    (fun ζ ↦ hJB _ (cappedBandChart_chart_mem ζ)) hKs hKt
-    (fun ζ ↦ hu _ (cappedBandChart_chart_mem ζ)) (fun ζ ↦ hF _ (cappedBandChart_chart_mem ζ))
+    (contDiff_positiveEndBandChart_chart one)
+    (fun _ ↦ exists_forall_le_abs_cappedBandChart_chart_notMem)
+    two_pi_pos two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF'
   rwa [cappedBandChart_chart] at h
 
 end SymplecticForm

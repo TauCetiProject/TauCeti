@@ -144,8 +144,9 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (q : Pun
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
-      (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
-        fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _)))
+      (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q
+        (fun _ hz ↦ ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q) hK).imp
+          fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _)))
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
       (fun ζ _ ↦ by linarith [two_le_pi,

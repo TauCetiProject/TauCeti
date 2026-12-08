@@ -39,8 +39,9 @@ map `u ∘ φ`.
   `(a - b J)` times the operator on `U` at `φ(ζ)`
   (`TauCeti.SymplecticForm.floerLinearizationCoeff_perturbationPullback`), and
   `(a + b J)(a - b J) = r²`.
-* **Fredholm property and index.** Multiplication by `r⁻¹ (a + b J)` is invertible, with inverse
-  multiplication by `r⁻¹ (a - b J)`, both bounded when `J` is bounded along `u`. So if `u` solves
+* **Fredholm property and index.** Multiplication by the rotation `r⁻¹ (a + b J)` of the chart
+  (`TauCeti.ConformalBandChart.rotation`) is invertible, with inverse multiplication by the rotation
+  `r⁻¹ (a - b J)` of `-J`, both bounded when `J` is bounded along `u`. So if `u` solves
   the Floer equation on all of `U`, the realization
   `D_u : W^{1,2}_0(U, V) → L²(U, V)` (`TauCeti.SymplecticForm.floerConformalSobolevOperator`) is
   Fredholm exactly when the realization `W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of the read data
@@ -80,8 +81,89 @@ theorem isComplexLinearMap_fderiv_chart (ζ : ℝ × ℝ) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
       (fderiv ℝ Φ.chart ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
   rw [isComplexLinearMap_stdComplexLine_iff, ContinuousLinearMap.coe_coe, stdComplexLineImag_eq,
-    stdComplexLineReal_eq, Φ.fderiv_chart_zero_one ζ]
-  rfl
+    stdComplexLineReal_eq, Φ.fderiv_chart_zero_one ζ, AlmostComplexStructure.product_apply]
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The **rotation of a conformal band chart** along a field `L` of almost complex structures on
+the cylinder: at `ζ`, the map `r⁻¹ (a + b L(ζ))`, where `(a, b) = dφ(ζ)(1, 0)` and `r` is the
+conformal scale of the chart. Since `a² + b² = r²`, it has norm at most `1 + ‖L(ζ)‖`
+(`TauCeti.ConformalBandChart.norm_rotation_le`) and is invertible with inverse the rotation of `-L`
+(`TauCeti.ConformalBandChart.rotation_comp_rotation_neg`,
+`TauCeti.ConformalBandChart.rotation_neg_comp_rotation`). -/
+def rotation (L : ℝ × ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) : V →L[ℝ] V :=
+  (Φ.scale ζ)⁻¹ • ((fderiv ℝ Φ.chart ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
+    (fderiv ℝ Φ.chart ζ (1, 0)).2 • (L ζ).toLinearMap.toContinuousLinearMap)
+
+theorem rotation_def (L : ℝ × ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+    Φ.rotation L ζ = (Φ.scale ζ)⁻¹ • ((fderiv ℝ Φ.chart ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
+      (fderiv ℝ Φ.chart ζ (1, 0)).2 • (L ζ).toLinearMap.toContinuousLinearMap) :=
+  (rfl)
+
+theorem rotation_apply (L : ℝ × ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) (v : V) :
+    Φ.rotation L ζ v =
+      (Φ.scale ζ)⁻¹ •
+        ((fderiv ℝ Φ.chart ζ (1, 0)).1 • v + (fderiv ℝ Φ.chart ζ (1, 0)).2 • L ζ v) := by
+  simp [rotation_def]
+
+/-- The rotation of a conformal band chart along `L` has norm at most `1 + ‖L(ζ)‖`, since
+`|a|, |b| ≤ r`. -/
+theorem norm_rotation_le (L : ℝ × ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+    ‖Φ.rotation L ζ‖ ≤ 1 + ‖(L ζ).toLinearMap.toContinuousLinearMap‖ := by
+  have hr := Φ.scale_pos ζ
+  rw [rotation_def, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr, inv_mul_le_iff₀ hr]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+  have ha := mul_le_mul (Φ.abs_fst_fderiv_chart_le ζ) ContinuousLinearMap.norm_id_le
+    (norm_nonneg (ContinuousLinearMap.id ℝ V)) hr.le
+  have hb := mul_le_mul_of_nonneg_right (Φ.abs_snd_fderiv_chart_le ζ)
+    (norm_nonneg (L ζ).toLinearMap.toContinuousLinearMap)
+  linarith
+
+/-- The rotation `r⁻¹ (a + b L)` of a conformal band chart has the right inverse `r⁻¹ (a - b L)`,
+the rotation of `-L`, since `a² + b² = r²` and `L² = -1`. -/
+@[simp]
+theorem rotation_comp_rotation_neg (L : ℝ × ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+    (Φ.rotation L ζ).comp (Φ.rotation (fun ζ ↦ -L ζ) ζ) = ContinuousLinearMap.id ℝ V := by
+  have hr := (Φ.scale_pos ζ).ne'
+  have hdet := Φ.sq_scale ζ
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, rotation_apply, AlmostComplexStructure.neg_apply,
+    ContinuousLinearMap.id_apply, map_add, map_smul, map_neg, (L ζ).apply_apply]
+  match_scalars
+  · field_simp
+    linear_combination -hdet
+  · ring
+
+/-- The rotation `r⁻¹ (a + b L)` of a conformal band chart has the left inverse `r⁻¹ (a - b L)`,
+the rotation of `-L`, since `a² + b² = r²` and `L² = -1`. -/
+@[simp]
+theorem rotation_neg_comp_rotation (L : ℝ × ℝ → AlmostComplexStructure V) (ζ : ℝ × ℝ) :
+    (Φ.rotation (fun ζ ↦ -L ζ) ζ).comp (Φ.rotation L ζ) = ContinuousLinearMap.id ℝ V := by
+  have hr := (Φ.scale_pos ζ).ne'
+  have hdet := Φ.sq_scale ζ
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, rotation_apply, AlmostComplexStructure.neg_apply,
+    ContinuousLinearMap.id_apply, map_add, map_smul, (L ζ).apply_apply]
+  match_scalars
+  · field_simp
+    linear_combination -hdet
+  · ring
+
+/-- If the field `L` is almost everywhere strongly measurable and bounded, the rotation of a
+conformal band chart along `L` is essentially bounded. -/
+theorem memLp_rotation {μ : Measure (ℝ × ℝ)} {L : ℝ × ℝ → AlmostComplexStructure V}
+    (hL : AEStronglyMeasurable (fun ζ ↦ (L ζ).toLinearMap.toContinuousLinearMap) μ) {B : ℝ}
+    (hB : ∀ ζ, ‖(L ζ).toLinearMap.toContinuousLinearMap‖ ≤ B) :
+    MemLp (Φ.rotation L) ∞ μ := by
+  have hdφ : Continuous fun ζ ↦ fderiv ℝ Φ.chart ζ (1, 0) :=
+    (Φ.contDiff_chart.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hr : Continuous fun ζ ↦ (Φ.scale ζ)⁻¹ :=
+    Φ.continuous_scale.inv₀ fun ζ ↦ (Φ.scale_pos ζ).ne'
+  exact memLp_top_of_bound (hr.aestronglyMeasurable.smul
+    ((hdφ.fst.aestronglyMeasurable.smul aestronglyMeasurable_const).add
+      (hdφ.snd.aestronglyMeasurable.smul hL))) (1 + B)
+    (ae_of_all _ fun ζ ↦ (Φ.norm_rotation_le L ζ).trans (by linarith [hB ζ]))
 
 end ConformalBandChart
 
@@ -97,7 +179,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 solve the Floer equation at the point `w = φ(ζ)` of the chart, with Hamiltonians differentiable
 near `u(w)` and Hamiltonian vector fields differentiable at `u(w)`, and let `ρ(w) > 0`. Then the
 coefficient field on conformal jets at `w`, composed with the jet coefficient of the transfer with
-the cutoff `1`, is `r⁻¹ (a + b J)` composed with the coefficient field on jets at `ζ` of the
+the cutoff `1`, is the rotation `r⁻¹ (a + b J)` of the chart
+(`TauCeti.ConformalBandChart.rotation`) composed with the coefficient field on jets at `ζ` of the
 linearized operator along `u ∘ φ` of the data read through the chart: the structures
 `J(φ(·), ·)` and the pulled-back perturbation `φ^*K`. Here `J = J(w, u(w))`,
 `(a, b) = dφ(ζ)(1, 0)` and `r` is the conformal scale of the chart. -/
@@ -111,13 +194,11 @@ theorem floerConformalJetCoeff_comp_transferCoeff {ζ : ℝ × ℝ}
       (Φ.chart ζ) = 0) :
     (ω.floerConformalJetCoeff ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
         (Φ.chart ζ)).comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ) =
-      ((Φ.scale ζ)⁻¹ •
-          ((fderiv ℝ Φ.chart ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
-            (fderiv ℝ Φ.chart ζ (1, 0)).2 •
-              (J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap)).comp
+      (Φ.rotation (fun ζ' ↦ J (Φ.chart ζ') (u (Φ.chart ζ'))) ζ).comp
         (ω.floerJetCoeff (fun ζ' y ↦ (J (Φ.chart ζ') y).toLinearMap.toContinuousLinearMap)
           (perturbationPullback Φ.chart Ks Kt stdComplexLineReal)
           (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart) ζ) := by
+  rw [rotation_def]
   have hr := Φ.scale_pos ζ
   have hs : 0 < √(ρ (Φ.chart ζ)) := Real.sqrt_pos.2 hρ
   -- The Jacobian of the chart is `a² + b² = r²`.
@@ -149,61 +230,6 @@ theorem floerConformalJetCoeff_comp_transferCoeff {ζ : ℝ × ℝ}
 
 variable {c : ℝ}
 
-/-- **The rotation of a conformal band chart along a map**: the field
-`r⁻¹ (a + σ b J(φ(ζ), u(φ(ζ))))` on the cylinder, for `|σ| ≤ 1`, with `(a, b) = dφ(ζ)(1, 0)` and
-conformal scale `r`. If `J` is bounded along `u ∘ φ` and the structures read along the chart are
-almost everywhere strongly measurable, it is essentially bounded. -/
-private theorem memLp_rotation (hJm : AEStronglyMeasurable
-      (fun ζ ↦ (J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap)
-      StripSobolev.stripMeasure)
-    {B : ℝ} (hJB : ∀ ζ, ‖(J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B)
-    (σ : ℝ) (hσ : |σ| ≤ 1) :
-    MemLp (fun ζ ↦ (Φ.scale ζ)⁻¹ • ((fderiv ℝ Φ.chart ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
-        (σ * (fderiv ℝ Φ.chart ζ (1, 0)).2) •
-          (J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap)) ∞
-      StripSobolev.stripMeasure := by
-  have hdφ : Continuous fun ζ ↦ fderiv ℝ Φ.chart ζ (1, 0) :=
-    (Φ.contDiff_chart.continuous_fderiv one_ne_zero).clm_apply continuous_const
-  have hr : Continuous fun ζ ↦ (Φ.scale ζ)⁻¹ :=
-    Φ.continuous_scale.inv₀ fun ζ ↦ (Φ.scale_pos ζ).ne'
-  refine memLp_top_of_bound (hr.aestronglyMeasurable.smul
-    ((hdφ.fst.aestronglyMeasurable.smul aestronglyMeasurable_const).add
-      ((continuous_const.mul hdφ.snd).aestronglyMeasurable.smul hJm))) (1 + B)
-    (ae_of_all _ fun ζ ↦ ?_)
-  have hr0 := Φ.scale_pos ζ
-  have ha := Φ.abs_fst_fderiv_chart_le ζ
-  have hb := Φ.abs_snd_fderiv_chart_le ζ
-  have hσb : |σ * (fderiv ℝ Φ.chart ζ (1, 0)).2| ≤ Φ.scale ζ := by
-    rw [abs_mul]
-    nlinarith [abs_nonneg σ, abs_nonneg (fderiv ℝ Φ.chart ζ (1, 0)).2]
-  rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hr0, inv_mul_le_iff₀ hr0]
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-  have hid : ‖ContinuousLinearMap.id ℝ V‖ ≤ 1 := ContinuousLinearMap.norm_id_le
-  nlinarith [abs_nonneg (fderiv ℝ Φ.chart ζ (1, 0)).1, norm_nonneg (ContinuousLinearMap.id ℝ V),
-    abs_nonneg (σ * (fderiv ℝ Φ.chart ζ (1, 0)).2), hJB ζ,
-    norm_nonneg (J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap]
-
-/-- The rotations `r⁻¹ (a + σ b J)` and `r⁻¹ (a - σ b J)` of a conformal band chart, for `σ² = 1`,
-are inverse to each other, since `a² + b² = r²` and `J² = -1`. -/
-private theorem rotation_comp_rotation (ζ : ℝ × ℝ) (L : AlmostComplexStructure V) {σ τ : ℝ}
-    (hσ : σ ^ 2 = 1) (hτ : τ = -σ) :
-    ((Φ.scale ζ)⁻¹ • ((fderiv ℝ Φ.chart ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
-        (σ * (fderiv ℝ Φ.chart ζ (1, 0)).2) • L.toLinearMap.toContinuousLinearMap)).comp
-      ((Φ.scale ζ)⁻¹ • ((fderiv ℝ Φ.chart ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
-        (τ * (fderiv ℝ Φ.chart ζ (1, 0)).2) • L.toLinearMap.toContinuousLinearMap)) =
-      ContinuousLinearMap.id ℝ V := by
-  subst hτ
-  have hr := (Φ.scale_pos ζ).ne'
-  have hdet := Φ.sq_scale ζ
-  refine ContinuousLinearMap.ext fun w ↦ ?_
-  simp only [ContinuousLinearMap.comp_apply, smul_apply, add_apply, ContinuousLinearMap.id_apply,
-    LinearMap.coe_toContinuousLinearMap', map_add, map_smul, L.apply_apply]
-  match_scalars
-  · field_simp
-    linear_combination -hdet + (fderiv ℝ Φ.chart ζ (1, 0)).2 ^ 2 * hσ
-  · ring
-
 variable
     (hψ : ∀ ξ : ℝ × ℝ → V, ContDiff ℝ 2 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) →
       ∀ z, z ≠ Φ.center → ContDiffAt ℝ 2 (ξ ∘ Φ.bandCoord) z)
@@ -225,26 +251,32 @@ variable
 
 include hc hrc hKs hKt hu hF in
 /-- Along a solution of the Floer equation, the coefficient field of the conformal realization
-read along the chart is the rotation `r⁻¹ (a + b J)` applied after the coefficient field of the
-read data, at every point of the cylinder. -/
+read along the chart is the rotation `r⁻¹ (a + b J)` of the chart applied after the coefficient
+field of the read data, at every point of the cylinder. -/
 private theorem floerConformalJetCoeff_comp_transferCoeff_eq :
     (fun ζ ↦ (ω.floerConformalJetCoeff ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks
         Kt u (Φ.chart ζ)).comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)) =
-      fun ζ ↦ ((Φ.scale ζ)⁻¹ • ((fderiv ℝ Φ.chart ζ (1, 0)).1 • ContinuousLinearMap.id ℝ V +
-          (1 * (fderiv ℝ Φ.chart ζ (1, 0)).2) •
-            (J (Φ.chart ζ) (u (Φ.chart ζ))).toLinearMap.toContinuousLinearMap)).comp
+      fun ζ ↦ (Φ.rotation (fun ζ' ↦ J (Φ.chart ζ') (u (Φ.chart ζ'))) ζ).comp
         (ω.floerJetCoeff (fun ζ' y ↦ (J (Φ.chart ζ') y).toLinearMap.toContinuousLinearMap)
           (perturbationPullback Φ.chart Ks Kt stdComplexLineReal)
           (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart) ζ) := by
   refine funext fun ζ ↦ ?_
   have hs : 0 < √(ρ (Φ.chart ζ)) :=
     pos_of_mul_pos_right (hc.trans_le (hrc ζ)) (Φ.scale_pos ζ).le
-  rw [one_mul]
   exact ω.floerConformalJetCoeff_comp_transferCoeff Φ (Real.sqrt_pos.1 hs) (hu ζ)
     (.of_forall fun y ↦ ((hKs _).differentiable two_ne_zero) y)
     (.of_forall fun y ↦ ((hKt _).differentiable two_ne_zero) y)
     ((ω.contDiff_hamiltonianVectorField (n := 1) (hKs _)).differentiable one_ne_zero _)
     ((ω.contDiff_hamiltonianVectorField (n := 1) (hKt _)).differentiable one_ne_zero _) (hF ζ)
+
+include hJm hJB in
+/-- If `J` is bounded along `u ∘ φ`, the inverse rotation `r⁻¹ (a - b J)` of the chart is
+essentially bounded on the cylinder. -/
+private theorem memLp_rotation_neg :
+    MemLp (Φ.rotation fun ζ ↦ -J (Φ.chart ζ) (u (Φ.chart ζ))) ∞ StripSobolev.stripMeasure :=
+  Φ.memLp_rotation (B := B)
+    (by simp only [AlmostComplexStructure.neg_toLinearMap, map_neg]; exact hJm.neg)
+    fun ζ ↦ by simpa only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg] using hJB ζ
 
 include hN hc hrc hM hJm hJB hKs hKt hu hF in
 /-- Along a solution of the Floer equation, the coefficient field of the linearized operator of
@@ -255,15 +287,48 @@ private theorem memLp_floerJetCoeff_comp_chart :
         (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart)) ∞
       StripSobolev.stripMeasure := by
   -- The read coefficient field is the inverse rotation applied after the read conformal one.
-  have h := (memLp_rotation Φ hJm hJB (-1) (by norm_num)).clm_comp ∞
+  have h := (memLp_rotation_neg Φ hJm hJB).clm_comp ∞
     ((hM.comp_quasiMeasurePreserving_top Φ.quasiMeasurePreserving_chart).clm_comp ∞ hN)
   convert h using 1
   refine funext fun ζ ↦ ?_
   have hMN := congrFun (floerConformalJetCoeff_comp_transferCoeff_eq ω Φ hc hrc hKs hKt hu hF) ζ
   simp only [Function.comp_apply] at hMN ⊢
-  rw [hMN, ← ContinuousLinearMap.comp_assoc,
-    rotation_comp_rotation Φ ζ _ (σ := -1) (τ := 1) (by norm_num) (by norm_num),
+  rw [hMN, ← ContinuousLinearMap.comp_assoc, rotation_neg_comp_rotation,
     ContinuousLinearMap.id_comp]
+
+include hψ hU hN hρ hφ hend hc hrc hM hJm hJB hKs hKt hu hF in
+/-- The Fredholm property and the index of the linearized Floer operator on a punctured plane are
+those of the operator of the data read on the cylinder: the conformal realization is conjugate,
+through the isomorphism of the chart, to the cylinder realization of the read data followed by the
+invertible rotation `r⁻¹ (a + b J)` of the chart. -/
+private theorem isFredholm_iff_and_index_eq :
+    ((ω.floerConformalSobolevOperator U ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks
+        Kt u).IsFredholm ↔
+      (ω.floerSobolevOperator 2 (fun ζ y ↦ (J (Φ.chart ζ) y).toLinearMap.toContinuousLinearMap)
+        (perturbationPullback Φ.chart Ks Kt stdComplexLineReal)
+        (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart)).IsFredholm) ∧
+      (ω.floerConformalSobolevOperator U ρ (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks
+          Kt u).index =
+        (ω.floerSobolevOperator 2 (fun ζ y ↦ (J (Φ.chart ζ) y).toLinearMap.toContinuousLinearMap)
+          (perturbationPullback Φ.chart Ks Kt stdComplexLineReal)
+          (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart)).index := by
+  have hG := Φ.memLp_rotation (L := fun ζ ↦ J (Φ.chart ζ) (u (Φ.chart ζ))) hJm hJB
+  have hG' := memLp_rotation_neg Φ hJm hJB
+  have hNr := memLp_floerJetCoeff_comp_chart ω Φ hN hc hrc hM hJm hJB hKs hKt hu hF
+  have hGG' := ae_of_all StripSobolev.stripMeasure
+    (Φ.rotation_comp_rotation_neg fun ζ ↦ J (Φ.chart ζ) (u (Φ.chart ζ)))
+  have hG'G := ae_of_all StripSobolev.stripMeasure
+    (Φ.rotation_neg_comp_rotation fun ζ ↦ J (Φ.chart ζ) (u (Φ.chart ζ)))
+  rw [floerConformalSobolevOperator_def,
+    ConformalBandChart.isFredholm_jetOperator_comp_subtypeL_iff hψ hU hN hρ hφ hend hc hrc hM,
+    ConformalBandChart.index_jetOperator_comp_subtypeL_eq hψ hU hN hρ hφ hend hc hrc hM,
+    floerConformalJetCoeff_comp_transferCoeff_eq ω Φ hc hrc hKs hKt hu hF,
+    floerSobolevOperator_def, index_jetOperator_comp_comp hG hG' hNr hGG' hG'G]
+  refine ⟨⟨fun h ↦ ?_, isFredholm_jetOperator_comp_comp hG hG' hNr hGG' hG'G⟩, rfl⟩
+  -- The inverse rotation undoes the rotation.
+  convert isFredholm_jetOperator_comp_comp hG' hG (hG.clm_comp ∞ hNr) hG'G hGG' h using 3
+  refine funext fun ζ ↦ ?_
+  rw [← ContinuousLinearMap.comp_assoc, rotation_neg_comp_rotation, ContinuousLinearMap.id_comp]
 
 include hψ hU hN hρ hφ hend hc hrc hM hJm hJB hKs hKt hu hF in
 /-- **The linearized Floer operator on a punctured plane is Fredholm exactly when the operator of
@@ -280,27 +345,8 @@ theorem isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart :
         Kt u).IsFredholm ↔
       (ω.floerSobolevOperator 2 (fun ζ y ↦ (J (Φ.chart ζ) y).toLinearMap.toContinuousLinearMap)
         (perturbationPullback Φ.chart Ks Kt stdComplexLineReal)
-        (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart)).IsFredholm := by
-  have hG := memLp_rotation Φ hJm hJB 1 (by norm_num)
-  have hG' := memLp_rotation Φ hJm hJB (-1) (by norm_num)
-  have hNr := memLp_floerJetCoeff_comp_chart ω Φ hN hc hrc hM hJm hJB hKs hKt hu hF
-  have hGG' := ae_of_all StripSobolev.stripMeasure fun ζ ↦
-    rotation_comp_rotation Φ ζ (J (Φ.chart ζ) (u (Φ.chart ζ))) (σ := 1) (τ := -1) (by norm_num)
-      (by norm_num)
-  have hG'G := ae_of_all StripSobolev.stripMeasure fun ζ ↦
-    rotation_comp_rotation Φ ζ (J (Φ.chart ζ) (u (Φ.chart ζ))) (σ := -1) (τ := 1) (by norm_num)
-      (by norm_num)
-  rw [floerConformalSobolevOperator_def,
-    ConformalBandChart.isFredholm_jetOperator_comp_subtypeL_iff hψ hU hN hρ hφ hend hc hrc hM,
-    floerConformalJetCoeff_comp_transferCoeff_eq ω Φ hc hrc hKs hKt hu hF,
-    floerSobolevOperator_def]
-  refine ⟨fun h ↦ ?_, isFredholm_jetOperator_comp_comp hG hG' hNr hGG' hG'G⟩
-  -- The inverse rotation undoes the rotation.
-  convert isFredholm_jetOperator_comp_comp hG' hG (hG.clm_comp ∞ hNr) hG'G hGG' h using 3
-  refine funext fun ζ ↦ ?_
-  rw [← ContinuousLinearMap.comp_assoc,
-    rotation_comp_rotation Φ ζ _ (σ := -1) (τ := 1) (by norm_num) (by norm_num),
-    ContinuousLinearMap.id_comp]
+        (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart)).IsFredholm :=
+  (isFredholm_iff_and_index_eq ω Φ hψ hU hN hρ hφ hend hc hrc hM hJm hJB hKs hKt hu hF).1
 
 include hψ hU hN hρ hφ hend hc hrc hM hJm hJB hKs hKt hu hF in
 /-- **The index of the linearized Floer operator on a punctured plane is the index of the operator
@@ -314,18 +360,8 @@ theorem index_floerConformalSobolevOperator_eq_of_conformalBandChart :
         Kt u).index =
       (ω.floerSobolevOperator 2 (fun ζ y ↦ (J (Φ.chart ζ) y).toLinearMap.toContinuousLinearMap)
         (perturbationPullback Φ.chart Ks Kt stdComplexLineReal)
-        (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart)).index := by
-  rw [floerConformalSobolevOperator_def,
-    ConformalBandChart.index_jetOperator_comp_subtypeL_eq hψ hU hN hρ hφ hend hc hrc hM,
-    floerConformalJetCoeff_comp_transferCoeff_eq ω Φ hc hrc hKs hKt hu hF,
-    index_jetOperator_comp_comp (memLp_rotation Φ hJm hJB 1 (by norm_num))
-      (memLp_rotation Φ hJm hJB (-1) (by norm_num))
-      (memLp_floerJetCoeff_comp_chart ω Φ hN hc hrc hM hJm hJB hKs hKt hu hF)
-      (ae_of_all _ fun ζ ↦
-        rotation_comp_rotation Φ ζ _ (σ := 1) (τ := -1) (by norm_num) (by norm_num))
-      (ae_of_all _ fun ζ ↦
-        rotation_comp_rotation Φ ζ _ (σ := -1) (τ := 1) (by norm_num) (by norm_num)),
-    floerSobolevOperator_def]
+        (perturbationPullback Φ.chart Ks Kt stdComplexLineImag) (u ∘ Φ.chart)).index :=
+  (isFredholm_iff_and_index_eq ω Φ hψ hU hN hρ hφ hend hc hrc hM hJm hJB hKs hKt hu hF).2
 
 end SymplecticForm
 
