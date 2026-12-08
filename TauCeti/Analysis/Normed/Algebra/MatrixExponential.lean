@@ -92,6 +92,8 @@ exponential.
   `Matrix.StrictBlockTriangular.det_normedSpace_exp_eq_one`: the exponential of a strictly
   block-triangular matrix agrees with the identity wherever `b j ≤ b i` and has determinant one.
 * `Matrix.det_exp`: `det (exp A) = exp (trace A)`.
+* `Matrix.hasDerivWithinAt_mul_apply`: the product rule for an entry of a product of matrix
+  functions.
 * `Matrix.hasDerivAt_exp_smul_apply_of_mem_ball` gives the entrywise derivative at `t` when
   `t • X` lies in the convergence ball.
 * `Matrix.hasDerivAt_exp_smul_apply_zero` gives the entry of `X` as the derivative at zero
@@ -348,6 +350,24 @@ theorem det_exp (A : Matrix n n 𝕂) : det (exp A) = exp (trace A) := by
         rw [← NormedSpace.exp_add_of_commute ((Commute.refl _).neg_left), neg_add_cancel,
           exp_zero, mul_one]
     _ = exp (trace A) := by rw [← mul_assoc, hconst, one_mul]
+
+section EntryProduct
+
+variable {l m n 𝕜 R : Type*} [Fintype m] [NontriviallyNormedField 𝕜] [NormedRing R]
+  [NormedAlgebra 𝕜 R]
+
+/-- The product rule for an entry of a product of matrix functions: if the entries of row `i`
+of `A` and of column `j` of `B` have derivatives within `s` at `x` given by the entries of `A'`
+and `B'`, then entry `(i, j)` of `A * B` has derivative `(A' * B x + A x * B') i j`. -/
+theorem hasDerivWithinAt_mul_apply {A : 𝕜 → Matrix l m R} {B : 𝕜 → Matrix m n R}
+    {A' : Matrix l m R} {B' : Matrix m n R} {s : Set 𝕜} {x : 𝕜} {i : l} {j : n}
+    (hA : ∀ k, HasDerivWithinAt (fun y => A y i k) (A' i k) s x)
+    (hB : ∀ k, HasDerivWithinAt (fun y => B y k j) (B' k j) s x) :
+    HasDerivWithinAt (fun y => (A y * B y) i j) ((A' * B x + A x * B') i j) s x := by
+  simp only [Matrix.add_apply, Matrix.mul_apply, ← Finset.sum_add_distrib]
+  exact HasDerivWithinAt.fun_sum fun k _ => (hA k).fun_mul (hB k)
+
+end EntryProduct
 
 section EntryDerivative
 

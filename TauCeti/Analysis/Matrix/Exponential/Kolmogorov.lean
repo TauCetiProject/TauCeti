@@ -70,14 +70,11 @@ theorem eq_exp_smul_mul_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {P : ℝ → M
   -- Every entry of `exp (s • -Q) * P s` has right derivative `0` on `[0, ∞)`.
   have hR (u : ℝ) (hu : 0 ≤ u) (i j : S) :
       HasDerivWithinAt (fun s => (exp (s • -Q) * P s) i j) 0 (Ici 0) u := by
-    have h := HasDerivWithinAt.fun_sum (u := Finset.univ) fun k _ =>
-      (hasDerivAt_exp_smul_apply (-Q) i k u).hasDerivWithinAt.fun_mul (hP u hu k j)
     have key : exp (u • -Q) * -Q * P u + exp (u • -Q) * (Q * P u) = 0 := by
       rw [Matrix.mul_assoc, Matrix.neg_mul, Matrix.mul_neg, neg_add_cancel]
-    have hkey : (exp (u • -Q) * -Q * P u) i j + (exp (u • -Q) * (Q * P u)) i j = 0 := by
-      rw [← Matrix.add_apply, key, Matrix.zero_apply]
-    simp only [Matrix.mul_apply]
-    exact h.congr_deriv (by simpa only [Matrix.mul_apply, Finset.sum_add_distrib] using hkey)
+    exact (hasDerivWithinAt_mul_apply
+      (fun k => (hasDerivAt_exp_smul_apply (-Q) i k u).hasDerivWithinAt) (hP u hu · j)).congr_deriv
+      (by rw [key, Matrix.zero_apply])
   have h1 : exp (t • -Q) * P t = P 0 := by
     ext i j
     rw [isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun s => (exp (s • -Q) * P s) i j)
@@ -96,15 +93,12 @@ theorem eq_mul_exp_smul_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {P : ℝ → M
   -- Every entry of `P s * exp (s • -Q)` has right derivative `0` on `[0, ∞)`.
   have hR (u : ℝ) (hu : 0 ≤ u) (i j : S) :
       HasDerivWithinAt (fun s => (P s * exp (s • -Q)) i j) 0 (Ici 0) u := by
-    have h := HasDerivWithinAt.fun_sum (u := Finset.univ) fun k _ =>
-      (hP u hu i k).fun_mul (hasDerivAt_exp_smul_apply (-Q) k j u).hasDerivWithinAt
     have hc : Commute Q (exp (u • -Q)) := ((Commute.refl Q).neg_right.smul_right u).exp_right
     have key : P u * Q * exp (u • -Q) + P u * (exp (u • -Q) * -Q) = 0 := by
       rw [Matrix.mul_neg, Matrix.mul_neg, ← hc.eq, ← Matrix.mul_assoc, add_neg_cancel]
-    have hkey : (P u * Q * exp (u • -Q)) i j + (P u * (exp (u • -Q) * -Q)) i j = 0 := by
-      rw [← Matrix.add_apply, key, Matrix.zero_apply]
-    simp only [Matrix.mul_apply]
-    exact h.congr_deriv (by simpa only [Matrix.mul_apply, Finset.sum_add_distrib] using hkey)
+    exact (hasDerivWithinAt_mul_apply (hP u hu i)
+      (fun k => (hasDerivAt_exp_smul_apply (-Q) k j u).hasDerivWithinAt)).congr_deriv
+      (by rw [key, Matrix.zero_apply])
   have h1 : P t * exp (t • -Q) = P 0 := by
     ext i j
     rw [isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun s => (P s * exp (s • -Q)) i j)
