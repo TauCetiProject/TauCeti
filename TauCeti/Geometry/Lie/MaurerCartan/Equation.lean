@@ -69,23 +69,24 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
 /-- **The Maurer–Cartan equation on left-invariant vector fields.** The exterior derivative of the
-left Maurer–Cartan form on the left-invariant vector fields of `ξ` and `η` is `-[ξ, η]`. -/
+left Maurer–Cartan form on the left-invariant vector fields of `ξ` and `η` is `-[ξ, η]`. The
+negation is taken in the model space `E`, where the form takes its values, so the right-hand side
+combines with other `E`-valued expressions. -/
 @[simp]
 theorem mextDeriv_leftMaurerCartanForm_apply_mulInvariantVectorField (ξ η : GroupLieAlgebra I G)
     (g : G) :
     mextDeriv (leftMaurerCartanForm I G).val g
-        ![mulInvariantVectorField ξ g, mulInvariantVectorField η g] = -⁅ξ, η⁆ := by
+        ![mulInvariantVectorField ξ g, mulInvariantVectorField η g] =
+      Neg.neg (α := E) (⁅ξ, η⁆ : GroupLieAlgebra I G) := by
   have hX : ![mulInvariantVectorField ξ g, mulInvariantVectorField η g] =
       fun i ↦ mulInvariantVectorField (![ξ, η] i) g := by
     ext i
     fin_cases i <;> rfl
   rw [leftMaurerCartanForm_def, leftInvariantSmoothForm_val, mextDeriv_leftInvariantForm, hX,
     leftInvariantForm_apply_mulInvariantVectorField, LieModule.Cohomology.trivialD_succ_apply]
-  -- The Chevalley–Eilenberg sum has the single term `(-1) • id (![⁅ξ, η⁆])`.
-  simp [-lie_skew]
-  -- The identity of the Lie algebra, read as a one-form, returns its argument; as in
-  -- `TauCeti.leftMaurerCartanForm_apply`, `ofSubsingleton_apply_apply` does not fire syntactically.
-  rfl
+  -- The Chevalley–Eilenberg sum has the single term `(-1) • id (![⁅ξ, η⁆])`, and the identity of
+  -- the Lie algebra returns its argument (`TauCeti.ofSubsingleton_id_apply`).
+  simpa [-lie_skew] using congrArg Neg.neg (ofSubsingleton_id_apply I G ![⁅ξ, η⁆])
 
 variable {β : E →L[ℝ] E →L[ℝ] E}
 
@@ -100,9 +101,6 @@ theorem mextDeriv_leftMaurerCartanForm_apply (hβ : ∀ a b : GroupLieAlgebra I 
   rw [mextDeriv_leftMaurerCartanForm_apply_mulInvariantVectorField,
     leftMaurerCartanForm_apply_mulInvariantVectorField,
     leftMaurerCartanForm_apply_mulInvariantVectorField, hβ]
-  -- The two sides are `-⁅ξ, η⁆`, negated once in `GroupLieAlgebra I G` and once in `E`. The Lie
-  -- algebra is the model space `E` by definition, so the two negations agree up to unfolding.
-  rfl
 
 /-- **The Maurer–Cartan form is flat.** For the bracket `β` of the Lie algebra, the curvature
 `F_θ = dθ + ½ [θ ∧ θ]` of the left Maurer–Cartan form vanishes. -/
