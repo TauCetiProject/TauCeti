@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.Basic
 public import TauCeti.CategoryTheory.Subobject.Cokernel
+import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
+import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # Harder–Narasimhan filtrations for stability functions
@@ -109,7 +111,8 @@ lemma phase_factor_le (F : Z.HNFiltration E) {i j : ℕ} (hij : i ≤ j) (hj : j
 lemma chain_lt_chain_succ (F : Z.HNFiltration E) {i : ℕ} (hi : i < F.n) :
     F.chain i < F.chain (i + 1) :=
   lt_of_le_of_ne (F.monotone_chain i.le_succ) fun h =>
-    (F.isSemistable_factor i hi).not_isZero ((Subobject.isZero_cokernel_ofLE_iff _).2 h)
+    (F.isSemistable_factor i hi).not_isZero
+      ((SubquotientPresentation.quotient _ _ (F.monotone_chain i.le_succ)).isZero_iff_B_eq_Z.2 h)
 
 /-- Let `F` and `G` be Harder–Narasimhan filtrations of `E` and `E'`, and `f : E ⟶ E'`. If each
 of the first `k` factors of `F` has larger phase than each factor of `G` from the `l`-th on, then
@@ -142,11 +145,24 @@ theorem factors_chain_comp_of_phase_lt (F : Z.HNFiltration E) (G : Z.HNFiltratio
       · rw [G.chain_eq_top j hjn]
         exact Subobject.top_factors _
       rw [not_le] at hjn
-      exact Subobject.factors_arrow_comp_of_forall_eq_zero f (F.monotone_chain k.le_succ)
-        (G.monotone_chain j.le_succ) (Subobject.factors_of_le _ (G.monotone_chain hlj) hk)
-        (ihd (j + 1) (by omega) (by omega))
-        ((F.isSemistable_factor k hkn).hom_eq_zero_of_phase_lt (G.isSemistable_factor j hjn)
-          (h k (by omega) hkn j hlj hjn))
+      -- The morphism `F.factor k ⟶ G.factor j` induced by `f` vanishes, as the source has larger
+      -- phase, so `f` maps `F.chain (k + 1)` into the kernel `G.chain j` of the projection.
+      let P := SubquotientPresentation.quotient _ _ (F.monotone_chain k.le_succ)
+      let P' := SubquotientPresentation.quotient _ _ (G.monotone_chain j.le_succ)
+      have exists_le {S : Subobject E} {T : Subobject E'} (hST : T.Factors (S.arrow ≫ f)) :
+          (Subobject.exists f).obj S ≤ T :=
+        (Subobject.exists_eq_imageSubobject f S).trans_le
+          ((imageSubobject_le_iff_factors _ _).2 hST)
+      have hZ : (Subobject.exists f).obj P.Z ≤ P'.Z := exists_le (ihd (j + 1) (by omega) (by omega))
+      have hB : (Subobject.exists f).obj P.B ≤ P'.B :=
+        exists_le (Subobject.factors_of_le _ (G.monotone_chain hlj) hk)
+      have hπ : P.liftZ P' f hZ ≫ P'.π = 0 := by
+        rw [← P.π_mapInduced P' f hZ hB,
+          (F.isSemistable_factor k hkn).hom_eq_zero_of_phase_lt (G.isSemistable_factor j hjn)
+            (h k (by omega) hkn j hlj hjn) (P.mapInduced P' f hZ hB), comp_zero]
+      have hP := (P'.factors_B_iff _).2 hπ
+      rw [P.liftZ_arrow] at hP
+      exact hP
 
 /-- There is no nonzero morphism `E ⟶ E'` when every factor of a Harder–Narasimhan filtration of
 `E` has larger phase than every factor of one of `E'`. -/
@@ -246,7 +262,7 @@ noncomputable def single (hE : Z.IsSemistable E) : Z.HNFiltration E where
   isSemistable_factor i hi := by
     obtain rfl : i = 0 := by omega
     exact (Z.isSemistable_iff_of_iso (Subobject.cokernelOfLEIsoOfEq (by simp) (by simp) _ bot_le ≪≫
-      Subobject.cokernelOfLEBotTopIso)).2 hE
+      (SubquotientPresentation.refl E).iso)).2 hE
   phase_factor_lt _ _ _ hj := by omega
 
 /-- The filtration of a semistable object starts at `⊥`. -/
@@ -269,7 +285,7 @@ semistable. -/
 theorem n_eq_one_iff (F : Z.HNFiltration E) : F.n = 1 ↔ Z.IsSemistable E := by
   refine ⟨fun h => ?_, fun hE => by rw [Subsingleton.elim F (single hE), single_n]⟩
   exact (Z.isSemistable_iff_of_iso (Subobject.cokernelOfLEIsoOfEq F.chain_zero
-    (F.chain_eq_top 1 h.le) _ bot_le ≪≫ Subobject.cokernelOfLEBotTopIso)).1
+    (F.chain_eq_top 1 h.le) _ bot_le ≪≫ (SubquotientPresentation.refl E).iso)).1
     (F.isSemistable_factor 0 (by omega))
 
 end HNFiltration
