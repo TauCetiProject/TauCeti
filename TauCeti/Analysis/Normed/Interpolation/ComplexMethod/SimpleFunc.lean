@@ -17,8 +17,9 @@ pointwise constructions from the endpoint intersection determine bounded operato
 Bochner space of interpolated fibres. The measure is arbitrary, and no separability of the
 endpoints is required.
 
-The theorem uses `ComplexMethodSpace.denseRange_ofInter`, density of simple functions in
-Bochner `Lᵖ`, and preservation of dense range by postcomposition on `Lᵖ`.
+The theorem combines `ComplexMethodSpace.denseRange_ofInter` with
+`ContinuousLinearMap.dense_compLp_simpleFunc`: postcomposing finite-measure simple functions by a
+continuous linear map with dense range gives a dense subset of the target Bochner `Lᵖ` space.
 
 ## References
 
@@ -45,18 +46,7 @@ pointwise into the complex interpolation space, are dense in its Bochner `Lᵖ` 
 theorem dense_simpleFunc_ofInter (θ : ℝ) (hp : p ≠ ∞) :
     Dense {f : Lp (C.ComplexMethodSpace θ) p μ |
       ∃ (u : SimpleFunc α C.inter) (hu : MemLp u p μ),
-        μ (support u) < ∞ ∧ (ofInter θ).compLp (hu.toLp u) = f} := by
-  have hd := ((ofInter (C := C) θ).denseRange_compLpL (denseRange_ofInter θ) hp).comp
-    (Lp.simpleFunc.denseRange (E := C.inter) (μ := μ) hp)
-    ((ofInter (C := C) θ).compLpL p μ).continuous
-  refine hd.mono ?_
-  rintro _ ⟨g, rfl⟩
-  let u := Lp.simpleFunc.toSimpleFunc g
-  have hu : MemLp u p μ := Lp.simpleFunc.memLp g
-  refine ⟨u, hu, u.measure_support_lt_top_of_memLp hu
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp, ?_⟩
-  simp only [Function.comp_apply, ContinuousLinearMap.compLpL_apply]
-  congr 1
-  exact congrArg Subtype.val (Lp.simpleFunc.toLp_toSimpleFunc g)
+        μ (support u) < ∞ ∧ (ofInter θ).compLp (hu.toLp u) = f} :=
+  (ofInter (C := C) θ).dense_compLp_simpleFunc (denseRange_ofInter θ) hp
 
 end TauCeti.CompatibleCouple.ComplexMethodSpace
