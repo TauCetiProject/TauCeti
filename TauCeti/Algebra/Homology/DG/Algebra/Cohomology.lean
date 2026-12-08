@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.Algebra.Homology.DG.Module.Defs
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
@@ -286,6 +287,28 @@ theorem map_algEquivCohomologyOfZero_eq_cohomologyGrading (p : ℤ) :
   · rintro ⟨z, hz, rfl⟩
     refine ⟨(z : A), hz, ?_⟩
     rw [AlgEquiv.toLinearMap_apply, algEquivCohomologyOfZero_apply]
+
+/-- The canonical identification of a zero-differential algebra with its cohomology,
+as a morphism of differential graded algebras with zero differential. -/
+noncomputable def dgAlgHomCohomologyOfZero : DGAlgHom (isDGAlgebra_zero 𝒜)
+    (isDGAlgebra_zero (isDGAlgebra_zero 𝒜).cohomologyGrading) where
+  toAlgHom := (algEquivCohomologyOfZero 𝒜).toAlgHom
+  map_mem := by
+    intro p a ha
+    rw [← map_algEquivCohomologyOfZero_eq_cohomologyGrading 𝒜 p]
+    exact Submodule.mem_map.2 ⟨a, ha, rfl⟩
+  map_d' _ := (map_zero (algEquivCohomologyOfZero 𝒜).toAlgHom).symm
+
+/-- The canonical DG morphism evaluates by the canonical algebra equivalence. -/
+@[simp]
+theorem dgAlgHomCohomologyOfZero_apply (a : A) :
+    dgAlgHomCohomologyOfZero 𝒜 a = algEquivCohomologyOfZero 𝒜 a := by
+  simp [dgAlgHomCohomologyOfZero]
+
+/-- The underlying function of the canonical DG morphism is the algebra equivalence. -/
+theorem coe_dgAlgHomCohomologyOfZero :
+    ⇑(dgAlgHomCohomologyOfZero 𝒜) = ⇑(algEquivCohomologyOfZero 𝒜) :=
+  funext (dgAlgHomCohomologyOfZero_apply 𝒜)
 
 end ZeroDifferential
 

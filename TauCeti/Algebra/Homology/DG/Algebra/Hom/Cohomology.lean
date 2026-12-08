@@ -159,6 +159,50 @@ theorem cohomologyMap_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
   obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
   simp only [cohomologyMap_mk, GradedAlgHom.comp_apply, cyclesMap_comp]
 
+/-- A DG morphism induces a DG morphism between the cohomology algebras equipped with
+zero differentials. -/
+noncomputable def cohomologyDGAlgHom (f : DGAlgHom hA hB) :
+    DGAlgHom (isDGAlgebra_zero hA.cohomologyGrading)
+      (isDGAlgebra_zero hB.cohomologyGrading) where
+  toGradedAlgHom := f.cohomologyMap
+  map_d' _ := (map_zero f.cohomologyMap).symm
+
+/-- The underlying graded algebra map is the cohomology map. -/
+@[simp]
+theorem cohomologyDGAlgHom_toGradedAlgHom (f : DGAlgHom hA hB) :
+    f.cohomologyDGAlgHom.toGradedAlgHom = f.cohomologyMap := by
+  simp only [cohomologyDGAlgHom]
+
+/-- The induced DG morphism evaluates by the cohomology map. -/
+@[simp]
+theorem cohomologyDGAlgHom_apply (f : DGAlgHom hA hB) (a : hA.Cohomology) :
+    f.cohomologyDGAlgHom a = f.cohomologyMap a := by
+  simp [cohomologyDGAlgHom]
+
+/-- The underlying function of the induced DG morphism is the cohomology map. -/
+@[simp]
+theorem coe_cohomologyDGAlgHom (f : DGAlgHom hA hB) :
+    ⇑f.cohomologyDGAlgHom = ⇑f.cohomologyMap := funext (cohomologyDGAlgHom_apply f)
+
+/-- The cohomology DG morphism preserves identities. -/
+@[simp]
+theorem cohomologyDGAlgHom_id (hA : IsDGAlgebra 𝒜 dA) :
+    (DGAlgHom.id hA).cohomologyDGAlgHom = DGAlgHom.id
+      (isDGAlgebra_zero hA.cohomologyGrading) := by
+  apply DGAlgHom.ext
+  intro a
+  simp only [cohomologyDGAlgHom_apply, cohomologyMap_id,
+    GradedAlgHom.id_apply, DGAlgHom.id_apply]
+
+/-- The cohomology DG morphism preserves composition. -/
+@[simp]
+theorem cohomologyDGAlgHom_comp (g : DGAlgHom hB hC) (f : DGAlgHom hA hB) :
+    (g.comp f).cohomologyDGAlgHom = g.cohomologyDGAlgHom.comp f.cohomologyDGAlgHom := by
+  apply DGAlgHom.ext
+  intro a
+  simp only [cohomologyDGAlgHom_apply, cohomologyMap_comp,
+    GradedAlgHom.comp_apply, DGAlgHom.comp_apply]
+
 /-- A DG algebra morphism induces a bijection on cohomology algebras if and only if every target
 cycle agrees modulo target boundaries with the image of a source cycle, and every source cycle
 mapped to a target boundary is already a source boundary. -/
@@ -245,5 +289,12 @@ theorem cohomologyMap_eq_of_homotopy (f g : DGAlgHom hA hB) (s : A →ₗ[R] B)
     add_zero]⟩
 
 end DGAlgHom
+
+/-- The canonical zero-differential DG morphism induces a bijection on cohomology. -/
+theorem bijective_cohomologyMap_dgAlgHomCohomologyOfZero :
+    Function.Bijective (dgAlgHomCohomologyOfZero 𝒜).cohomologyMap := by
+  apply (dgAlgHomCohomologyOfZero 𝒜).bijective_cohomologyMap_of_bijective
+  rw [coe_dgAlgHomCohomologyOfZero]
+  exact (algEquivCohomologyOfZero 𝒜).bijective
 
 end TauCeti

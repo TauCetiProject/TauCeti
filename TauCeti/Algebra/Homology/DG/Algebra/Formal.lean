@@ -14,8 +14,13 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 A DG algebra is formal in the strict commutative span sense when a graded-commutative DG
 algebra maps by quasi-isomorphisms to it and to its cohomology with zero differential.
 This is distinct from the native A∞ formality interface. The definition and forward transport
-use commutative coefficient rings; equivalence with zigzags, reverse transport, tensor products
-and minimal-model criteria are not included here.
+use commutative coefficient rings.
+
+## References
+
+* P. Deligne, P. Griffiths, J. Morgan and D. Sullivan, *Real homotopy theory of Kähler manifolds*,
+  Section4, Definition.
+* K. Hess, *Rational homotopy theory: a brief introduction*, Definition2.1.
 -/
 
 public section
@@ -27,7 +32,8 @@ variable {R : Type r} [CommRing R] {A B : Type u} [Ring A] [Algebra R A]
   [Ring B] [Algebra R B] {𝒜 : ℤ → Submodule R A} {ℬ : ℤ → Submodule R B}
   [GradedAlgebra 𝒜] [GradedAlgebra ℬ] {dA : A →ₗ[R] A} {dB : B →ₗ[R] B}
 
-/-- Formality by a span of strict quasi-isomorphisms from a graded-commutative DG algebra. -/
+/-- Formality by a span of strict quasi-isomorphisms from a graded-commutative DG algebra,
+following Deligne–Griffiths–Morgan–Sullivan, Section4, and Hess, Definition2.1. -/
 def IsFormal (hA : IsDGAlgebra 𝒜 dA) : Prop :=
   ∃ M : DGAlgCat.{u} R,
     (∀ {p q : ℤ} {a b : M}, a ∈ M.grading p → b ∈ M.grading q →
@@ -52,36 +58,23 @@ theorem IsFormal.map {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
     hB.IsFormal := by
   rw [isFormal_def] at h ⊢
   obtain ⟨M, hM, a, b, ha, hb⟩ := h
-  let fH : DGAlgHom (isDGAlgebra_zero hA.cohomologyGrading)
-      (isDGAlgebra_zero hB.cohomologyGrading) :=
-    { toGradedAlgHom := f.cohomologyMap
-      map_d' _ := (map_zero f.cohomologyMap).symm }
+  let fH := f.cohomologyDGAlgHom
+  have hfH : Function.Bijective fH := by
+    simpa only [fH, DGAlgHom.coe_cohomologyDGAlgHom] using hf
   refine ⟨M, hM, f.comp a, fH.comp b, ?_, ?_⟩
   · rw [DGAlgHom.cohomologyMap_comp]
     exact hf.comp ha
   · rw [DGAlgHom.cohomologyMap_comp]
-    exact (fH.bijective_cohomologyMap_of_bijective hf).comp hb
+    exact (fH.bijective_cohomologyMap_of_bijective hfH).comp hb
 
 /-- A graded-commutative algebra with zero differential is formal. -/
 theorem isFormal_zero (hcomm : ∀ {p q : ℤ} {a b : A}, a ∈ 𝒜 p → b ∈ 𝒜 q →
     a * b = (p * q).negOnePow • (b * a)) : (isDGAlgebra_zero 𝒜).IsFormal := by
-  let e := algEquivCohomologyOfZero 𝒜
-  let g : DGAlgHom (isDGAlgebra_zero 𝒜)
-      (isDGAlgebra_zero (isDGAlgebra_zero 𝒜).cohomologyGrading) :=
-    { toAlgHom := e.toAlgHom
-      map_mem := by
-        intro p a ha
-        rw [← map_algEquivCohomologyOfZero_eq_cohomologyGrading 𝒜 p]
-        exact Submodule.mem_map.2 ⟨a, ha, rfl⟩
-      map_d' _ := (map_zero e.toAlgHom).symm }
+  let g := dgAlgHomCohomologyOfZero 𝒜
   rw [isFormal_def]
   refine ⟨DGAlgCat.of R (isDGAlgebra_zero 𝒜), hcomm, DGAlgHom.id _, g, ?_, ?_⟩
-  · apply (DGAlgHom.id _).bijective_cohomologyMap_of_bijective
-    constructor
-    · intro a b h
-      simpa only [DGAlgHom.id_apply] using h
-    · intro a
-      exact ⟨a, DGAlgHom.id_apply _ a⟩
-  · exact g.bijective_cohomologyMap_of_bijective e.bijective
+  · rw [DGAlgHom.cohomologyMap_id]
+    exact Function.bijective_id
+  · exact bijective_cohomologyMap_dgAlgHomCohomologyOfZero
 
 end TauCeti.IsDGAlgebra
