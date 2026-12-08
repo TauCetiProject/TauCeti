@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Cerf.Persistence
 -- Private: used only inside proofs.
-import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
@@ -68,34 +68,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {g : ℝ → F → ℝ} {h : E → F} {t : ℝ} {x : E}
 
-/-- The differentials of the members of the family `(s, y) ↦ g s (h y)` at `x` are those of `g s`
-at `h x`, composed with `Dh(x)`, for all parameters near `t`. -/
-private theorem eventually_fderiv_comp_eq {n : WithTop ℕ∞}
-    (hg : ContDiffAt ℝ n (uncurry g) (t, h x)) (hh : DifferentiableAt ℝ h x) (hn : 1 ≤ n) :
-    ∀ᶠ s in 𝓝 t, fderiv ℝ (fun y ↦ g s (h y)) x = (fderiv ℝ (g s) (h x)).comp (fderiv ℝ h x) := by
-  have hev := (hg.of_le hn).eventually (by simp)
-  have hcont : ContinuousAt (fun s : ℝ ↦ (s, h x)) t := by fun_prop
-  filter_upwards [hcont.eventually hev] with s hs
-  exact fderiv_comp x
-    ((hs.comp (h x) (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero) hh
-
-/-- **The parameter derivative of the differential under a change of coordinates.** The parameter
-derivative of `s ↦ d(g s ∘ h)_x` at `t` is that of `s ↦ d(g s)_{h x}`, composed with `Dh(x)`. -/
-private theorem deriv_fderiv_comp_eq (hg : ContDiffAt ℝ 2 (uncurry g) (t, h x))
-    (hh : DifferentiableAt ℝ h x) :
-    deriv (fun s ↦ fderiv ℝ (fun y ↦ g s (h y)) x) t =
-      (deriv (fun s ↦ fderiv ℝ (g s) (h x)) t).comp (fderiv ℝ h x) := by
-  have hD : DifferentiableAt ℝ (fun s ↦ fderiv ℝ (g s) (h x)) t := by
-    have h1 := hg.fderiv_slice (m := 1) (by norm_num)
-    have h2 : ContDiffAt ℝ 1 (fun s : ℝ ↦ fderiv ℝ (g s) (h x)) t :=
-      h1.comp (f := fun s : ℝ ↦ (s, h x)) t (by fun_prop)
-    exact h2.differentiableAt one_ne_zero
-  have hev : (fun s ↦ fderiv ℝ (fun y ↦ g s (h y)) x) =ᶠ[𝓝 t]
-      fun s ↦ (fderiv ℝ (g s) (h x)).comp (fderiv ℝ h x) :=
-    eventually_fderiv_comp_eq hg hh (by norm_num)
-  rw [hev.deriv_eq]
-  simpa using (hD.hasDerivAt.clm_comp (hasDerivAt_const t (fderiv ℝ h x))).deriv
-
 /-- **The birth–death condition at a point is invariant under a change of coordinates.** Let `g` be
 a family on `F` which is jointly `C³` at `(t, h x)`, and `h : E → F` a map which is `C³` at `x` with
 invertible derivative there. Then the family `(s, y) ↦ g s (h y)` has only birth–death
@@ -115,11 +87,11 @@ theorem hasBirthDeathCriticalPointsOn_singleton_comp_iff [FiniteDimensional ℝ 
       (contDiffAt_fst.prodMk (hh.comp _ contDiffAt_snd))).of_le (by norm_num)
   have hD : fderiv ℝ (fun y ↦ g t (h y)) x = (fderiv ℝ (g t) (h x)).comp (e : E →L[ℝ] F) := by
     rw [he]
-    exact (eventually_fderiv_comp_eq hg hdh (by norm_num)).self_of_nhds
+    exact (hg.eventually_fderiv_comp hdh (by norm_num)).self_of_nhds
   have hP : deriv (fun s ↦ fderiv ℝ (fun y ↦ g s (h y)) x) t =
       (deriv (fun s ↦ fderiv ℝ (g s) (h x)) t).comp (e : E →L[ℝ] F) := by
     rw [he]
-    exact deriv_fderiv_comp_eq hg2 hdh
+    exact hg2.deriv_fderiv_comp hdh
   simp only [hasBirthDeathCriticalPointsOn_iff, mem_singleton_iff, forall_eq]
   rw [hD, ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff]
   refine imp_congr_right fun hc ↦ ?_
