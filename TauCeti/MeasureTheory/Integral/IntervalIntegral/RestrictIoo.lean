@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -19,7 +20,9 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 * `TauCeti.setIntegral_Ioo_eq_intervalIntegral`: on a subinterval `(s, t)`, integrals for the
   restricted measure are interval integrals;
 * `TauCeti.intervalIntegrable_of_integrable_restrict_Ioo`: integrability on `(a, b)` gives
-  interval integrability on every `[a, t]` with `t ∈ [a, b]`;
+  interval integrability on every `[s, t]` with `s, t ∈ [a, b]`, and in particular
+  (`ContinuousLinearMap.intervalIntegrable_of_bilin`) for a pairing `B (f r) (g r)` of `f ∈ Lᵖ`
+  and `g ∈ L^q` with `1 / p + 1 / q = 1`;
 * `TauCeti.tendsto_intervalIntegral_of_tendsto_eLpNorm`: convergence in `L¹(a, b)` gives
   convergence of the primitives `∫ₐᵗ` at every `t ∈ [a, b]`;
 * `TauCeti.intervalIntegral_congr_of_ae_eq`: interval integrals over `[s, t]`, with
@@ -30,6 +33,7 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 public section
 
 open MeasureTheory Set Filter Topology
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -43,13 +47,13 @@ theorem setIntegral_Ioo_eq_intervalIntegral {F : Type*} [NormedAddCommGroup F]
   rw [Measure.restrict_restrict measurableSet_Ioo, inter_eq_left.2 (Ioo_subset_Ioo has htb),
     intervalIntegral.integral_of_le hst, integral_Ioc_eq_integral_Ioo]
 
-/-- A function integrable on `(a, b)` is interval integrable on `[a, t]` for every
-`t ∈ [a, b]`. -/
+/-- A function integrable on `(a, b)` is interval integrable on `[s, t]` for all
+`s, t ∈ [a, b]`. -/
 theorem intervalIntegrable_of_integrable_restrict_Ioo {F : Type*} [NormedAddCommGroup F]
-    {g : ℝ → F} (hg : Integrable g (volume.restrict (Ioo a b))) {t : ℝ} (ht : t ∈ Icc a b) :
-    IntervalIntegrable g volume a t :=
-  (intervalIntegrable_iff_integrableOn_Ioo_of_le ht.1).2
-    (IntegrableOn.mono_set hg (Ioo_subset_Ioo_right ht.2))
+    {g : ℝ → F} (hg : Integrable g (volume.restrict (Ioo a b))) {s t : ℝ} (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) : IntervalIntegrable g volume s t :=
+  ((intervalIntegrable_iff_integrableOn_Ioo_of_le (hs.1.trans hs.2)).2 hg).mono_set
+    (uIcc_subset_uIcc (Icc_subset_uIcc hs) (Icc_subset_uIcc ht))
 
 /-- If `gₙ → g₀` in `L¹(a, b)`, then `∫ₐᵗ gₙ → ∫ₐᵗ g₀` for every `t ∈ [a, b]`. -/
 theorem tendsto_intervalIntegral_of_tendsto_eLpNorm {F : Type*} [NormedAddCommGroup F]
@@ -77,3 +81,21 @@ theorem intervalIntegral_congr_of_ae_eq {X F : Type*} [NormedAddCommGroup F] [No
   rw [hr ⟨hs.trans_lt hr'.1, hr'.2.trans ht⟩]
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+variable {𝕜 X Y G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+  {p q : ℝ≥0∞} [p.HolderTriple q 1]
+
+/-- **Interval integrability of a pairing.** If `f ∈ Lᵖ(a, b)`, `g ∈ L^q(a, b)` with
+`1 / p + 1 / q = 1`, and `B` is a continuous bilinear map, then `r ↦ B (f r) (g r)` is interval
+integrable on `[s, t]` for all `s, t ∈ [a, b]`. -/
+theorem intervalIntegrable_of_bilin (B : X →L[𝕜] Y →L[𝕜] G) {a b : ℝ} {f : ℝ → X} {g : ℝ → Y}
+    (hf : MemLp f p (volume.restrict (Ioo a b))) (hg : MemLp g q (volume.restrict (Ioo a b)))
+    {s t : ℝ} (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
+    IntervalIntegrable (fun r ↦ B (f r) (g r)) volume s t :=
+  TauCeti.intervalIntegrable_of_integrable_restrict_Ioo
+    (memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 hf hg)) hs ht
+
+end ContinuousLinearMap
