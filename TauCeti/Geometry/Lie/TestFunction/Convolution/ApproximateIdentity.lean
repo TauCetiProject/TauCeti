@@ -40,6 +40,8 @@ No invariance of `μ` is needed.
   `u_U * a → a` in every fixed-support seminorm.
 * `TauCeti.LieTestFunction.tendsto_convolution_smoothApproximateIdentity`: `u_U * a → a` in the LF
   topology.
+* `exists_compacts_eventually_tsupport_convolution_smoothApproximateIdentity_subset`:
+  eventually the `u_U * a` are supported in one compact set containing the support of `a`.
 
 ## References
 
@@ -85,6 +87,24 @@ private theorem eventually_norm_convolution_smoothApproximateIdentity_sub_le
       rw [← dist_eq_norm]
       exact (hU hx g).le
 
+/-- Eventually the convolutions `u_U * a` are all supported in one compact set, which also
+contains the support of `a`. -/
+theorem exists_compacts_eventually_tsupport_convolution_smoothApproximateIdentity_subset
+    (a : LieTestFunction I G) :
+    ∃ C : Compacts G, tsupport a ⊆ C ∧ ∀ᶠ U in atBot,
+      tsupport (convolution μ (smoothApproximateIdentity I μ U) a) ⊆ C := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
+  -- Take `C = K₀ * supp a ∪ supp a` for a compact identity neighbourhood `K₀`.
+  obtain ⟨K₀, hK₀, hK₀1⟩ := exists_compact_mem_nhds (1 : G)
+  refine ⟨⟨K₀ * tsupport a ∪ tsupport a,
+      (hK₀.mul a.hasCompactSupport.isCompact).union a.hasCompactSupport.isCompact⟩,
+    subset_union_right, ?_⟩
+  filter_upwards [tendsto_smallSets_iff.1 (tendsto_tsupport_smoothApproximateIdentity I μ) _
+    hK₀1] with U hU
+  exact (tsupport_convolution_subset μ _ a).trans <|
+    (mul_subset_mul_right hU).trans subset_union_left
+
 variable [I.Boundaryless]
 
 /-- **Smooth approximate identities converge in every fixed-support seminorm.** For every test
@@ -95,8 +115,6 @@ theorem tendsto_fixedSupportSeminorm_convolution_smoothApproximateIdentity_sub
     Tendsto (fun U ↦
         fixedSupportSeminorm w (convolution μ (smoothApproximateIdentity I μ U) a - a))
       atBot (𝓝 0) := by
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
   induction w generalizing a with
   | nil =>
     refine tendsto_order.2 ⟨fun ε hε ↦ .of_forall fun U ↦ hε.trans_le (apply_nonneg _ _),
@@ -107,45 +125,31 @@ theorem tendsto_fixedSupportSeminorm_convolution_smoothApproximateIdentity_sub
       (half_lt_self hε)
     simpa only [leftDerivWord_nil, LinearMap.id_apply, sub_apply] using hU g
   | cons Y w ih =>
-    -- Eventually `u_U * a - a` is supported in the compact set `D = K₀ * supp a ∪ supp a`, on
-    -- which its seminorm along `Y :: w` is controlled by those along `w` of its right
-    -- derivatives `R(b i) (u_U * a - a) = u_U * R(b i) a - R(b i) a`.
+    -- Eventually `u_U * a - a` is supported in a fixed compact set `C`, on which its seminorm
+    -- along `Y :: w` is controlled by those along `w` of its right derivatives
+    -- `R(b i) (u_U * a - a) = u_U * R(b i) a - R(b i) a`.
     let b := Module.finBasis ℝ (GroupLieAlgebra I G)
-    obtain ⟨K₀, hK₀, hK₀1⟩ := exists_compact_mem_nhds (1 : G)
-    have hD : IsCompact (K₀ * tsupport a ∪ tsupport a) :=
-      (hK₀.mul a.hasCompactSupport.isCompact).union a.hasCompactSupport.isCompact
-    obtain ⟨K, -, hK⟩ := exists_fixedSupportSeminorm_cons_le_rightDeriv b hD Y
+    obtain ⟨C, ha, hev⟩ :=
+      exists_compacts_eventually_tsupport_convolution_smoothApproximateIdentity_subset μ a
+    obtain ⟨K, -, hK⟩ := exists_fixedSupportSeminorm_cons_le_rightDeriv b C.isCompact Y
     have hR : Tendsto (fun U ↦ K * ∑ i, fixedSupportSeminorm w
         (rightDeriv (b i) (convolution μ (smoothApproximateIdentity I μ U) a - a))) atBot
         (𝓝 0) := by
       simpa only [map_sub, rightDeriv_convolution, Finset.sum_const_zero, mul_zero] using
         (tendsto_finsetSum _ fun i _ ↦ ih (rightDeriv (b i) a)).const_mul K
     refine squeeze_zero' (.of_forall fun U ↦ apply_nonneg _ _) ?_ hR
-    filter_upwards [tendsto_smallSets_iff.1 (tendsto_tsupport_smoothApproximateIdentity I μ) _
-      hK₀1] with U hU
-    refine hK w _ <| (tsupport_sub _ _).trans <| union_subset_union_left _ <|
-      (tsupport_convolution_subset μ _ a).trans (mul_subset_mul_right hU)
+    filter_upwards [hev] with U hU
+    exact hK w _ ((tsupport_sub _ _).trans (union_subset hU ha))
 
 /-- **Smooth approximate identities converge in the LF topology.** For every test function `a`,
 `u_U * a → a` in the topology of test functions as the identity neighbourhood `U` shrinks. -/
 theorem tendsto_convolution_smoothApproximateIdentity (a : LieTestFunction I G) :
     Tendsto (fun U ↦ convolution μ (smoothApproximateIdentity I μ U) a) atBot (𝓝 a) := by
   classical
-  have := topologicalGroup_of_lieGroup I ∞ (G := G)
-  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
-  -- Eventually all the convolutions lie in the fixed-support space of the compact set
-  -- `C = K₀ * supp a ∪ supp a`, where they converge in every seminorm.
-  obtain ⟨K₀, hK₀, hK₀1⟩ := exists_compact_mem_nhds (1 : G)
-  let C : Compacts G :=
-    ⟨K₀ * tsupport a ∪ tsupport a,
-      (hK₀.mul a.hasCompactSupport.isCompact).union a.hasCompactSupport.isCompact⟩
-  have ha : tsupport a ⊆ C := subset_union_right
-  have hev : ∀ᶠ U in atBot,
-      tsupport (convolution μ (smoothApproximateIdentity I μ U) a) ⊆ (C : Set G) := by
-    filter_upwards [tendsto_smallSets_iff.1 (tendsto_tsupport_smoothApproximateIdentity I μ) _
-      hK₀1] with U hU
-    exact (tsupport_convolution_subset μ _ a).trans <|
-      (mul_subset_mul_right hU).trans subset_union_left
+  -- Eventually all the convolutions lie in the fixed-support space of a compact set `C`, where
+  -- they converge in every seminorm.
+  obtain ⟨C, ha, hev⟩ :=
+    exists_compacts_eventually_tsupport_convolution_smoothApproximateIdentity_subset μ a
   -- The convolutions as elements of the fixed-support space, replaced by `a` where they leave it.
   let F (U : OpenNhdsOf (1 : G)) : FixedSupport I G (C : Set G) :=
     if h : tsupport (convolution μ (smoothApproximateIdentity I μ U) a) ⊆ (C : Set G) then
