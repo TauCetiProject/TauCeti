@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Geometry.Toric.Algebraic.Boundary
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.Algebra.Group.Submonoid.Membership
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -257,7 +258,7 @@ theorem completedChartCoeff_injective :
     Function.Injective (completedChartCoeff (R := R) (ι := ι) (Q := Q)) := by
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ext_evalₐ fun h ↦ ?_
   obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (evalₐ _ h x)
-  rw [← hf, map_zero, Ideal.Quotient.eq_zero_iff_mem, mem_span_boundaryMonomial_pow_iff]
+  rw [← hf, _root_.map_zero, Ideal.Quotient.eq_zero_iff_mem, mem_span_boundaryMonomial_pow_iff]
   intro p i hp
   rw [← completedChartCoeff_eq_coeff hf.symm hp, hx, Pi.zero_apply]
 
@@ -366,28 +367,13 @@ theorem completedChartCoeff_completedBoundaryMonomial_pow_mul_eq_zero_of_lt {k :
   have hx : evalₐ _ k (completedBoundaryMonomial R ι Q ^ k * x) = Ideal.Quotient.mk _ 0 := by
     rw [map_mul, map_pow, evalₐ_completedBoundaryMonomial, ← map_pow,
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self _) k),
-      zero_mul, map_zero]
+      zero_mul, _root_.map_zero]
   rw [completedChartCoeff_eq_coeff hx hp, coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
 
 omit [Nonempty ι] in
 /-- The boundary monomial stays a nonzerodivisor in the completion of the regular chart. -/
-theorem isRegular_completedBoundaryMonomial : IsRegular (completedBoundaryMonomial R ι Q) := by
-  suffices IsLeftRegular (completedBoundaryMonomial R ι Q) from
-    ⟨this, this.right_of_commute <| Commute.all _⟩
-  intro x y hxy
-  cases isEmpty_or_nonempty ι
-  · -- With no rays, `t = 1` generates the unit ideal and the completion is zero.
-    refine ext_evalₐ fun h ↦ ?_
-    have : Subsingleton (AddMonoidAlgebra R ((ι →₀ ℕ) × Q) ⧸
-        Ideal.span {boundaryMonomial R ι Q} ^ h) :=
-      Ideal.Quotient.subsingleton_iff.mpr (by simp [boundaryMonomial_def])
-    exact Subsingleton.elim _ _
-  have hxy' : completedBoundaryMonomial R ι Q ^ 1 * x =
-      completedBoundaryMonomial R ι Q ^ 1 * y := by
-    simpa using hxy
-  refine completedChartCoeff_injective (funext fun p ↦ ?_)
-  rw [← completedChartCoeff_completedBoundaryMonomial_pow_mul 1 x p, hxy',
-    completedChartCoeff_completedBoundaryMonomial_pow_mul]
+theorem isRegular_completedBoundaryMonomial : IsRegular (completedBoundaryMonomial R ι Q) :=
+  isRegular_boundaryMonomial.adicCompletion
 
 /-! ### Inverting the boundary monomial -/
 
@@ -659,7 +645,8 @@ theorem completedChartLaurentCoeff_injective :
   refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
   obtain ⟨x, m, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z
   have hx : x = 0 := completedChartCoeff_injective <| funext fun q ↦ by
-    rw [← completedChartLaurentCoeff_mk' x m q.1 q.2, hz, map_zero, Pi.zero_apply, Pi.zero_apply]
+    rw [← completedChartLaurentCoeff_mk' x m q.1 q.2, hz, _root_.map_zero,
+      Pi.zero_apply, Pi.zero_apply]
   rw [hx, IsLocalization.mk'_zero]
 
 /-- Every admissible Laurent family is the coefficient family of an element of the localization:
