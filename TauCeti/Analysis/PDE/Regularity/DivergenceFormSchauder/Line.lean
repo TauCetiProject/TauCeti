@@ -330,21 +330,20 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_
   have hint : ∫ x in ball x₀ (2 * r), W1p.value (W1p.restrictL hB u) x ^ 2 =
       ∫ x in ball x₀ (2 * r), W1p.value u x ^ 2 :=
     integral_congr_ae (hval.mono fun x hx => by simp only [hx])
+  -- At `d = 1` and `f = 0` the data term of the reduced estimate is
+  -- `r^{-1/2} ‖u‖_{L²(B(x₀, 2r))} + r^{1+β} K_G'`.
+  simp only [Nat.cast_zero, zero_add, eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero,
+    hint] at hH hsup
   -- The data term of the reduced estimate is controlled by that of the original one.
-  have hQ : r ^ (-((((0 : ℕ) : ℝ) + 1) / 2)) *
-        √(∫ x in ball x₀ (2 * r), W1p.value (W1p.restrictL hB u) x ^ 2) +
-      r ^ (2 - (((0 : ℕ) : ℝ) + 1) / (⊤ : ℝ≥0∞).toReal) *
-        (eLpNorm (0 : EuclideanSpace ℝ (Fin 1) → ℝ) ⊤
-          (volume.restrict (ball x₀ (2 * r)))).toReal +
+  have hQ : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
       r ^ (1 + (β : ℝ)) * KG' ≤
       (1 + 4 ^ ((α : ℝ) - β) + 4 ^ (1 - 1 / q.toReal - β)) *
         (r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
           r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
           r ^ (1 + (α : ℝ)) * KG) := by
-    rw [hint, hKG']
-    simpa [neg_div] using add_mul_add_mul_le (by positivity) (by positivity) (by positivity)
-      (by positivity : (0 : ℝ) ≤ 4 ^ ((α : ℝ) - β))
-      (by positivity : (0 : ℝ) ≤ 4 ^ (1 - 1 / q.toReal - β))
+    rw [hKG']
+    exact add_mul_add_mul_le (by positivity) (by positivity) (by positivity) (by positivity)
+      (by positivity)
   refine ⟨(hH.congr hpr).mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => ?_⟩
   · calc _ ≤ C₀ * r ^ (-(1 + (β : ℝ))) * _ :=
           mul_le_mul_of_nonneg_left hQ (mul_nonneg hC₀ (by positivity))
@@ -402,25 +401,26 @@ theorem
   obtain ⟨C, hC, hmain⟩ :=
     exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_one_le hβ hβ1 hβα
       hq hβq (lam := lam) (Lam := Lam) (M := M)
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 2 ^ ((((0 : ℕ) : ℝ) + 1) / 2) *
-      √(volume.real (ball (0 : EuclideanSpace ℝ (Fin (0 + 1))) 1)) := ⟨_, rfl⟩
-  have hc0 : 0 ≤ c := hc ▸ by positivity
+  set c : ℝ := 2 ^ (1 / 2 : ℝ) * √(volume.real (ball (0 : EuclideanSpace ℝ (Fin 1)) 1))
+  have hc0 : 0 ≤ c := by positivity
   refine ⟨C * (c + 1), by positivity, ?_⟩
   intro Omega u a G f Ka KG x₀ r Mu h haK hGK hM hf hu hMu hr hball
   obtain ⟨hH, hsup⟩ := hmain h haK hGK hM hf hu hr hball
   obtain ⟨hMu0, hU⟩ := rpow_neg_mul_sqrt_setIntegral_le (n := 0) hr hball hMu
-  rw [← hc] at hU
-  have h₂ : 0 ≤ r ^ (2 - 1 / q.toReal) *
-      (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal := by positivity
-  have h₃ : 0 ≤ r ^ (1 + (α : ℝ)) * KG := by positivity
   -- The scaled `L²` term is at most `c M_u`.
-  have hQle : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
-      r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
-      r ^ (1 + (α : ℝ)) * KG ≤
-      (c + 1) * (Mu + r ^ (2 - 1 / q.toReal) *
-        (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal + r ^ (1 + (α : ℝ)) * KG) := by
-    norm_num at hU
-    nlinarith [mul_nonneg hc0 h₂, mul_nonneg hc0 h₃]
+  simp only [Nat.cast_zero, zero_add] at hU
+  have hU' : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) ≤ c * Mu :=
+    hU
+  set X := r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal
+  set Y := r ^ (1 + (α : ℝ)) * KG
+  have hX : 0 ≤ X := by positivity
+  have hY : 0 ≤ Y := by positivity
+  have hQle : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) + X + Y ≤
+      (c + 1) * (Mu + X + Y) :=
+    calc _ ≤ c * Mu + X + Y := add_le_add_left (add_le_add_left hU' X) Y
+      _ ≤ c * Mu + X + Y + (Mu + c * X + c * Y) := le_add_of_nonneg_right
+          (add_nonneg (add_nonneg hMu0 (mul_nonneg hc0 hX)) (mul_nonneg hc0 hY))
+      _ = (c + 1) * (Mu + X + Y) := by ring
   refine ⟨hH.mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => (hsup x hx).trans ?_⟩
   · exact (mul_le_mul_of_nonneg_left hQle (by positivity)).trans_eq (by ring)
   · exact (mul_le_mul_of_nonneg_left hQle hC).trans_eq (by ring)
