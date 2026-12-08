@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.Recurrence
-import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.L2Space
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
@@ -175,13 +175,13 @@ theorem cdKernel_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (
   rw [← mul_div_assoc, eq_div_iff (sub_ne_zero.2 hxy), mul_comm, sub_mul_cdKernel hμ hp]
 
 /-- The kernel `K_n(t, y)` as the value at `t` of a combination of `p_0, …, p_n`. -/
-private theorem sum_div_mul_eval (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) (t y : ℝ) :
+theorem sum_div_mul_eval (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) (t y : ℝ) :
     ∑ ℓ ∈ range (n + 1), (p ℓ).eval y / normSq μ p ℓ * (p ℓ).eval t = cdKernel μ p n t y := by
   rw [cdKernel_def]
   exact sum_congr rfl fun ℓ _ ↦ by ring
 
 /-- The Christoffel–Darboux identity as an identity of polynomials in the first variable. -/
-private theorem X_sub_C_mul_sum_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
+theorem X_sub_C_mul_sum_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
     (n : ℕ) (y : ℝ) :
     (X - C y) * ∑ ℓ ∈ range (n + 1), C ((p ℓ).eval y / normSq μ p ℓ) * p ℓ =
       C ((p n).leadingCoeff / (normSq μ p n * (p (n + 1)).leadingCoeff)) *
@@ -204,10 +204,11 @@ theorem cdKernel_self (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
     one_mul, mul_zero, zero_add, eval_finsetSum, sum_div_mul_eval] at hd
   exact hd
 
-/-- For an orthogonal system of an orthogonality measure, `K_n(x, x) > 0`: the term `ℓ = 0` is
+/-- For an orthogonal system of a nonzero finite measure, `K_n(x, x) > 0`: the term `ℓ = 0` is
 positive, since `p_0` is a nonzero constant. -/
-theorem cdKernel_self_pos (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (n : ℕ)
+theorem cdKernel_self_pos [IsFiniteMeasure μ] (hμ : μ ≠ 0) (hp : IsOrthogonal μ p) (n : ℕ)
     (x : ℝ) : 0 < cdKernel μ p n x x := by
+  let : NeZero μ := ⟨hμ⟩
   have hC := eq_C_of_natDegree_eq_zero (hp.natDegree_eq 0)
   have h0 : (p 0).eval x ≠ 0 := by
     rw [hC, eval_C]
@@ -215,7 +216,10 @@ theorem cdKernel_self_pos (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal �
   rw [cdKernel_def]
   refine sum_pos' (fun ℓ _ ↦ div_nonneg (mul_self_nonneg _) (normSq_nonneg μ p ℓ))
     ⟨0, mem_range.2 n.succ_pos, ?_⟩
-  exact div_pos (mul_self_pos.2 h0) (hμ.normSq_pos (hp.ne_zero 0))
+  refine div_pos (mul_self_pos.2 h0) ?_
+  rw [normSq_def, pairing_def, hC]
+  simp only [eval_C, integral_const, smul_eq_mul]
+  exact mul_pos measureReal_univ_pos (mul_self_pos.2 (by rwa [hC, eval_C] at h0))
 
 /-- **Positivity of the Christoffel–Darboux bracket** (Andrews–Askey–Roy, Corollary 5.2.6). For
 an orthogonal system `p` of an orthogonality measure with `k_n / k_{n+1} > 0`,
@@ -225,21 +229,15 @@ theorem IsOrthogonal.eval_derivative_mul_eval_sub_pos (hp : IsOrthogonal μ p)
     (hk : 0 < (p n).leadingCoeff / (p (n + 1)).leadingCoeff) (x : ℝ) :
     0 < (derivative (p (n + 1))).eval x * (p n).eval x -
       (derivative (p n)).eval x * (p (n + 1)).eval x := by
-  have hpos := cdKernel_self_pos hμ hp n x
+  let := hμ.isFiniteMeasure
+  have hne : μ ≠ 0 := by
+    intro h
+    simpa [h] using hμ.support_infinite
+  have hpos := cdKernel_self_pos hne hp n x
   rw [cdKernel_self hμ hp, mul_comm (normSq μ p n), ← div_div] at hpos
   exact (pos_iff_pos_of_mul_pos hpos).1 (div_pos hk (hμ.normSq_pos (hp.ne_zero n)))
 
 /-! ## The reproducing property -/
-
-/-- A polynomial with `⟨q, q⟩ ≠ 0` is square-integrable: otherwise the integral defining
-`⟨q, q⟩` is the junk value `0`. -/
-theorem memLp_eval_of_pairing_self_ne_zero {q : ℝ[X]} (h : pairing μ q q ≠ 0) :
-    MemLp (fun x ↦ q.eval x) 2 μ := by
-  rw [memLp_two_iff_integrable_sq q.continuous.aestronglyMeasurable]
-  by_contra hq
-  refine h ?_
-  rw [pairing_def]
-  exact integral_undef fun hi ↦ hq (by simpa only [sq] using hi)
 
 /-- **The integral against the Christoffel–Darboux kernel.** If `f p_ℓ` is integrable for every
 `ℓ ≤ n` with `h_ℓ ≠ 0`, then
@@ -284,8 +282,9 @@ square-integrable has `h_ℓ = 0` and does not enter the kernel. -/
 theorem integral_mul_cdKernel_of_orthogonal {n : ℕ} {f : ℝ → ℝ} (hf : MemLp f 2 μ)
     (horth : ∀ ℓ ≤ n, ∫ y, f y * (p ℓ).eval y ∂μ = 0) (x : ℝ) :
     ∫ y, f y * cdKernel μ p n x y ∂μ = 0 := by
-  rw [integral_mul_cdKernel fun ℓ _ h ↦ hf.integrable_mul 
-    (memLp_eval_of_pairing_self_ne_zero (by rwa [normSq_def] at h))]
+  rw [integral_mul_cdKernel fun ℓ _ h ↦ hf.integrable_mul
+    ((p ℓ).continuous.aestronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
+      (by simpa only [normSq_def, pairing_def, Real.norm_eq_abs, sq_abs, ← sq] using h))]
   exact sum_eq_zero fun ℓ hℓ ↦ by rw [horth ℓ (mem_range_succ_iff.1 hℓ), zero_div, zero_mul]
 
 end TauCeti.OrthogonalPolynomials
