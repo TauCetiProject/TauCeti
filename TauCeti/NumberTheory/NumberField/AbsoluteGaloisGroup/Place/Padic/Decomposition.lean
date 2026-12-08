@@ -28,34 +28,36 @@ Galois group of `ℚ_pᵃˡᵍ` over the closure of `e(K)`, which for a number f
 of `K` at the prime induced by `e`.
 
 An element `g ∈ U` maps `e(Ω)` to itself, because `Ω/K` is normal, and so restricts along `e` to
-`PadicAlgCl.restrictFixingSubgroup K e g ∈ Gal(Ω/K)`; it lies in `D_A` because `g` preserves the
-norm of `ℚ_pᵃˡᵍ`. Restriction is injective because `e(Ω)` is dense in `ℚ_pᵃˡᵍ`, and it is onto
-`D_A`: an element of `D_A` fixes every point of `Ω` whose image lies in the closure of `e(K)`, and
-the fixed field of the image of `U` consists of such points. As `U` is compact, restriction is an
-isomorphism of topological groups, and its inverse `j = PadicAlgCl.decompositionSubgroupEquiv K e`
-satisfies `j(g)(e x) = e(g x)`. For a number field `K`, `U` is open, so `j` is an open embedding of
-`D_A` in `Gal(ℚ_pᵃˡᵍ/ℚ_p)` with image the Galois group over the completion: `D_A` acts on `ℚ_pᵃˡᵍ`
-as the absolute Galois group of the completion, compatibly with `e`.
+`TauCeti.PadicAlgCl.restrictFixingSubgroup K e g ∈ Gal(Ω/K)`; it lies in `D_A` because `g`
+preserves the norm of `ℚ_pᵃˡᵍ`. Restriction is injective because `e(Ω)` is dense in `ℚ_pᵃˡᵍ`, and
+it is onto `D_A`: an element of `D_A` fixes every point of `Ω` whose image lies in the closure of
+`e(K)`, and the fixed field of the image of `U` consists of such points. As `U` is compact,
+restriction is an isomorphism of topological groups, and its inverse
+`j = TauCeti.PadicAlgCl.decompositionSubgroupEquiv K e` satisfies `j(g)(e x) = e(g x)`. For a
+number field `K`, `U` is open, so `j` is an open embedding of `D_A` in `Gal(ℚ_pᵃˡᵍ/ℚ_p)` with image
+the Galois group over the completion: `D_A` acts on `ℚ_pᵃˡᵍ` as the absolute Galois group of the
+completion, compatibly with `e`.
 
 ## Main definitions
 
-* `PadicAlgCl.restrictFixingSubgroup K e`: restriction along `e` from the subgroup of
+* `TauCeti.PadicAlgCl.restrictFixingSubgroup K e`: restriction along `e` from the subgroup of
   `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `e(K)` to `Gal(Ω/K)`.
-* `PadicAlgCl.decompositionSubgroupEquiv K e`: the decomposition group of the place induced by
-  `e` is isomorphic, as a topological group, to the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `e(K)`.
+* `TauCeti.PadicAlgCl.decompositionSubgroupEquiv K e`: the decomposition group of the place
+  induced by `e` is isomorphic, as a topological group, to the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)`
+  fixing `e(K)`.
 
 ## Main results
 
-* `PadicAlgCl.apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure`: an element of the
+* `RingHom.apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure`: an element of the
   decomposition group fixes every point whose image lies in the closure of `e(K)`.
-* `PadicAlgCl.range_restrictFixingSubgroup`: restriction is onto the decomposition group.
-* `PadicAlgCl.decompositionSubgroupEquiv_apply_apply`: `j(g)(e x) = e(g x)`.
-* `PadicAlgCl.isOpenEmbedding_decompositionSubgroupEquiv`: for a number field `K`, `j` is an open
-  embedding into `Gal(ℚ_pᵃˡᵍ/ℚ_p)`.
-* `PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff` and
-  `PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff_of_denseRange`: the image of `j` consists of the
-  automorphisms fixing `e(K)` pointwise, equivalently the image of any continuous map from a space
-  in which `K` is dense, such as the completion `K_v`, that extends `e` on `K`.
+* `TauCeti.PadicAlgCl.range_restrictFixingSubgroup`: restriction is onto the decomposition group.
+* `TauCeti.PadicAlgCl.decompositionSubgroupEquiv_apply_apply`: `j(g)(e x) = e(g x)`.
+* `TauCeti.PadicAlgCl.isOpenEmbedding_decompositionSubgroupEquiv`: for a number field `K`, `j` is
+  an open embedding into `Gal(ℚ_pᵃˡᵍ/ℚ_p)`.
+* `TauCeti.PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff` and
+  `TauCeti.PadicAlgCl.mem_fixingSubgroup_adjoin_range_iff_of_denseRange`: the image of `j` consists
+  of the automorphisms fixing `e(K)` pointwise, equivalently the image of any continuous map from a
+  space in which `K` is dense, such as the completion `K_v`, that extends `e` on `K`.
 
 ## Provenance
 
@@ -73,15 +75,13 @@ equivalence of valuations.
 
 public section
 
-open IntermediateField Topology
-
-namespace PadicAlgCl
+open IntermediateField PadicAlgCl Topology
 
 variable {p : ℕ} [Fact p.Prime] {Ω : Type*} [Field Ω]
 
 variable (K : Type*) [Field K] [Algebra K Ω]
 
-section Closure
+namespace RingHom
 
 variable {K}
 
@@ -115,7 +115,9 @@ theorem apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure (e : Ω →+* 
   rw [sub_sub_sub_cancel_right] at this
   linarith
 
-end Closure
+end RingHom
+
+namespace TauCeti.PadicAlgCl
 
 /-- An automorphism of `ℚ_pᵃˡᵍ` fixes `ℚ_p(e(K))` pointwise exactly when it fixes `e(K)`
 pointwise. -/
@@ -132,7 +134,7 @@ variable [Normal K Ω]
 /-- **Restriction along an embedding in `ℚ_pᵃˡᵍ`.** An automorphism `g` of `ℚ_pᵃˡᵍ` over `ℚ_p` that
 fixes `e(K)` pointwise maps `e(Ω)` to itself, because `Ω/K` is normal, and so restricts along `e`
 to an automorphism of `Ω` over `K`, with `e (restrictFixingSubgroup K e g x) = g (e x)`
-(`PadicAlgCl.restrictFixingSubgroup_apply`). -/
+(`TauCeti.PadicAlgCl.restrictFixingSubgroup_apply`). -/
 noncomputable def restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
     (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup →* Ω ≃ₐ[K] Ω :=
   letI : Algebra K (PadicAlgCl p) := (e.comp (algebraMap K Ω)).toAlgebra
@@ -212,7 +214,7 @@ theorem range_restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
     exact (isCompact_range (continuous_restrictFixingSubgroup K e)).isClosed
   refine (InfiniteGalois.fixingSubgroup_fixedField ⟨_, h_closed⟩).le <|
     (mem_fixingSubgroup_iff _ _).mpr fun x hx ↦
-    apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure e hσ ?_
+    e.apply_eq_self_of_mem_decompositionSubgroup_of_mem_closure hσ ?_
   -- `e x` is fixed by the automorphisms fixing `ℚ_p(e(K))`, so lies in it
   have hM : e x ∈ M := by
     rw [← InfiniteGalois.fixedField_fixingSubgroup M]
@@ -241,8 +243,8 @@ For an embedding `e : Ω →+* PadicAlgCl p` of an algebraic closure `Ω` of `K`
 algebraically closed extension), the decomposition group of the place `e⁻¹(𝒪_{ℚ_pᵃˡᵍ})` is
 isomorphic, as a topological group, to the subgroup of `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `e(K)`; the
 isomorphism `j` satisfies `j(g)(e x) = e(g x)`
-(`PadicAlgCl.decompositionSubgroupEquiv_apply_apply`). It is the inverse of
-`PadicAlgCl.restrictFixingSubgroup`. -/
+(`TauCeti.PadicAlgCl.decompositionSubgroupEquiv_apply_apply`). It is the inverse of
+`TauCeti.PadicAlgCl.restrictFixingSubgroup`. -/
 noncomputable def decompositionSubgroupEquiv (e : Ω →+* PadicAlgCl p) :
     ((integerValuationSubring p).comap e).decompositionSubgroup K ≃ₜ*
       (adjoin ℚ_[p] (Set.range (e ∘ algebraMap K Ω))).fixingSubgroup :=
@@ -315,4 +317,4 @@ theorem mem_fixingSubgroup_adjoin_range_iff_of_denseRange (e : Ω →+* PadicAlg
   exact congrFun (hi.equalizer ((AlgEquiv.continuous_padicAlgCl g).comp hφ) hφ
     (funext fun x ↦ by simp [hφi, h])) y
 
-end PadicAlgCl
+end TauCeti.PadicAlgCl
