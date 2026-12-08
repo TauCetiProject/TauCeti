@@ -309,7 +309,6 @@ projection is bijective. -/
 theorem bijective_referenceCylinderCoverProj_of_seamedPeriodGroup_eq_bot
     (h : seamedPeriodGroup γ₀ Iω Ic = ⊥) :
     Function.Bijective (referenceCylinderCoverProj γ₀ Iω Ic) :=
-  have := isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_pathComponent (x := γ₀))
   bijective_subgroupQuotientProj_of_eq_top _ ((referenceCylinderCoverSubgroup_eq_top_iff _).2 h)
 
 section Covering
@@ -330,7 +329,6 @@ vanishes: the projection of the cover is a homeomorphism. It is
 then the whole fundamental group. -/
 def referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot
     (h : seamedPeriodGroup γ₀ Iω Ic = ⊥) : ReferenceCylinderCover γ₀ Iω Ic ≃ₜ pathComponent γ₀ :=
-  have := isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_pathComponent (x := γ₀))
   subgroupQuotientHomeomorphOfEqTop _ ((referenceCylinderCoverSubgroup_eq_top_iff _).2 h)
 
 /-- The homeomorphism is the projection of the reference-cylinder cover. -/
@@ -339,7 +337,6 @@ theorem coe_referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot
     (h : seamedPeriodGroup γ₀ Iω Ic = ⊥) :
     ⇑(referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot γ₀ h) =
       referenceCylinderCoverProj γ₀ Iω Ic :=
-  have := isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_pathComponent (x := γ₀))
   coe_subgroupQuotientHomeomorphOfEqTop _ _
 
 /-- **A loop of seamed paths lifts to a loop of the reference-cylinder cover**, at its base point,
