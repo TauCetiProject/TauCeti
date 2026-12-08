@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Divergence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.CliffordCompatible
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 
 /-!
@@ -41,18 +42,19 @@ be parallel. Then the covariant derivative of `σ_ψ` for `∇ᵀ`
 terms in `∇ᵀu` and `∇ᵀw` cancel by Clifford compatibility.
 
 **The divergence.** If moreover `c` satisfies the Clifford relation at `x`, each `c(v)` and `J` are
-skew-adjoint there and `J` commutes with `c`, then for every orthonormal basis `eᵢ` of `T_x M`,
+skew-adjoint there and `J` commutes with `c`, then the divergence
+`(div σ_ψ)(a) = ∑ᵢ (∇_{eᵢ} σ_ψ)(eᵢ, a)` (`CovariantDerivative.divergenceBilinearTensor`) is
 
-`∑ᵢ (∇_{eᵢ} σ_ψ)(a, eᵢ) = 2 ⟪D ψ, c(a) J ψ⟫ - 2 ⟪∇_a ψ, J ψ⟫`
+`(div σ_ψ)(a) = -2 ⟪D ψ, c(a) J ψ⟫ + 2 ⟪∇_a ψ, J ψ⟫`
 
-(`CovariantDerivative.sum_derivBilinearTensor_cliffordTwoForm`), where `D` is the Dirac operator
+(`CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm`), where `D` is the Dirac operator
 of `(∇, c)` (`CovariantDerivative.diracOperator`). The first term collects the Clifford
 contraction `∑ᵢ c(eᵢ) ∇_{eᵢ} ψ` of the derivative; the second is what the Clifford relation
-`c(a) c(eᵢ) + c(eᵢ) c(a) = -2 ⟪a, eᵢ⟫` leaves over. At a solution of the Dirac equation the
-divergence of `σ_ψ` is therefore the current `-2 ⟪∇ ψ, J ψ⟫`
-(`CovariantDerivative.sum_derivBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero`), which
+`c(eᵢ) c(a) + c(a) c(eᵢ) = -2 ⟪eᵢ, a⟫` leaves over. At a solution of the Dirac equation the
+divergence of `σ_ψ` is therefore the current `2 ⟪∇ ψ, J ψ⟫`
+(`CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero`), which
 involves only the first derivative of `ψ`, and it is bounded by `2 ‖J‖ ‖∇_a ψ‖ ‖ψ‖`
-(`CovariantDerivative.abs_sum_derivBilinearTensor_cliffordTwoForm_le_of_diracOperator_eq_zero`).
+(`CovariantDerivative.abs_divergenceBilinearTensor_cliffordTwoForm_le_of_diracOperator_eq_zero`).
 
 This is the identity by which the Seiberg–Witten equations control the divergence of the
 curvature. Over a four-manifold the divergence of the curvature of a connection is twice that of
@@ -73,11 +75,11 @@ form are the divergence hypotheses of Taubes's gradient bound
 
 * `TauCeti.cliffordTwoForm_apply_swap`: `σ_ψ` is alternating.
 * `CovariantDerivative.derivBilinearTensor_cliffordTwoForm`: the covariant derivative of `σ_ψ`.
-* `CovariantDerivative.sum_derivBilinearTensor_cliffordTwoForm`: its divergence,
-  `2 ⟪D ψ, c(a) J ψ⟫ - 2 ⟪∇_a ψ, J ψ⟫`.
-* `CovariantDerivative.sum_derivBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero` and
-  `CovariantDerivative.abs_sum_derivBilinearTensor_cliffordTwoForm_le_of_diracOperator_eq_zero`:
-  at a solution of the Dirac equation the divergence is the current `-2 ⟪∇_a ψ, J ψ⟫`.
+* `CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm`: its divergence,
+  `-2 ⟪D ψ, c(a) J ψ⟫ + 2 ⟪∇_a ψ, J ψ⟫`.
+* `CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero` and
+  `CovariantDerivative.abs_divergenceBilinearTensor_cliffordTwoForm_le_of_diracOperator_eq_zero`:
+  at a solution of the Dirac equation the divergence is the current `2 ⟪∇_a ψ, J ψ⟫`.
 
 ## References
 
@@ -134,10 +136,7 @@ theorem cliffordTwoForm_apply_swap {y : M}
     (hcl : ∀ (v : TangentSpace I y) (s : V y), c y v (c y v s) = -⟪v, v⟫ • s)
     (hJskew : ∀ s t : V y, ⟪J y s, t⟫ = -⟪s, J y t⟫) (u w : TangentSpace I y) :
     cliffordTwoForm c J ψ y w u = -cliffordTwoForm c J ψ y u w := by
-  have hJ : ⟪ψ y, J y (ψ y)⟫ = 0 := by
-    have h := hJskew (ψ y) (ψ y)
-    rw [real_inner_comm] at h
-    linarith
+  have hJ : ⟪ψ y, J y (ψ y)⟫ = 0 := inner_self_apply_eq_zero_of_skew hJskew (ψ y)
   have h := (c y).apply_apply_add_swap_eq_neg_two_inner hcl w u (J y (ψ y))
   rw [cliffordTwoForm_apply, cliffordTwoForm_apply, eq_neg_iff_add_eq_zero, ← inner_add_right, h,
     inner_smul_right, hJ, mul_zero]
@@ -210,62 +209,68 @@ include hskew hcl hJskew hJc
 /-- **The divergence of the Clifford two-form.** Under the hypotheses of
 `CovariantDerivative.derivBilinearTensor_cliffordTwoForm`, let moreover `c` satisfy the Clifford
 relation `c(v)² = -⟪v, v⟫` at `x`, let each `c(v)` and `J` be skew-adjoint at `x`, and let `J`
-commute with `c` there. Then for every orthonormal basis `eᵢ` of `T_x M` and every `a`,
+commute with `c` there. Then the divergence of `σ_ψ`
+(`CovariantDerivative.divergenceBilinearTensor`) is
 
-`∑ᵢ (∇_{eᵢ} σ_ψ)(a, eᵢ) = 2 ⟪D ψ, c(a) J ψ⟫ - 2 ⟪∇_a ψ, J ψ⟫`,
+`(div σ_ψ)(a) = -2 ⟪D ψ, c(a) J ψ⟫ + 2 ⟪∇_a ψ, J ψ⟫`,
 
 where `D` is the Dirac operator of `(∇, c)`. -/
-theorem sum_derivBilinearTensor_cliffordTwoForm {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (a : TangentSpace I x) :
-    ∑ i, covT.derivBilinearTensor (cliffordTwoForm c J ψ) x a (b i) (b i) =
-      2 * ⟪cov.diracOperator c ψ x, c x a (J x (ψ x))⟫ - 2 * ⟪cov ψ x a, J x (ψ x)⟫ := by
-  simp only [derivBilinearTensor_cliffordTwoForm covT hcov hcomp hψ hcd hJs hJpar,
-    Finset.sum_add_distrib]
-  -- In the terms with `ψ` in the first slot, `J` and `c(a)` move onto the Dirac operator.
+theorem divergenceBilinearTensor_cliffordTwoForm (a : TangentSpace I x) :
+    covT.divergenceBilinearTensor (cliffordTwoForm c J ψ) x a =
+      -2 * ⟪cov.diracOperator c ψ x, c x a (J x (ψ x))⟫ + 2 * ⟪cov ψ x a, J x (ψ x)⟫ := by
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  simp only [divergenceBilinearTensor_apply_eq_sum covT _ b a,
+    derivBilinearTensor_cliffordTwoForm covT hcov hcomp hψ hcd hJs hJpar, Finset.sum_add_distrib]
+  -- In the terms with `∇ψ` in the first slot, `c(eᵢ)` moves onto `∇_{eᵢ} ψ`.
+  have hfirst : ∑ i, ⟪cov ψ x (b i), c x (b i) (c x a (J x (ψ x)))⟫ =
+      -⟪cov.diracOperator c ψ x, c x a (J x (ψ x))⟫ := by
+    rw [diracOperator_eq_sum cov c ψ x b, sum_inner, ← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [hskew, neg_neg]
+  -- In the terms with `ψ` in the first slot, the Clifford relation splits off `∇_a ψ`.
+  have hterm (i : Fin (Module.finrank ℝ (TangentSpace I x))) :
+      ⟪ψ x, c x (b i) (c x a (J x (cov ψ x (b i))))⟫ =
+        -⟪ψ x, c x a (c x (b i) (J x (cov ψ x (b i))))⟫ -
+          2 * (⟪b i, a⟫ * ⟪ψ x, J x (cov ψ x (b i))⟫) := by
+    rw [eq_sub_of_add_eq ((c x).apply_apply_add_swap_eq_neg_two_inner hcl (b i) a
+      (J x (cov ψ x (b i)))), inner_sub_right, real_inner_smul_right]
+    ring
+  -- Skew-adjointness moves `c(a)` and `J` across the inner product onto the Dirac operator.
+  have hadj (s t : V x) : ⟪s, c x a (J x t)⟫ = ⟪J x (c x a s), t⟫ := by
+    rw [hJskew, hskew, neg_neg]
+  have hsum : ∑ i, c x (b i) (J x (cov ψ x (b i))) = J x (cov.diracOperator c ψ x) := by
+    simp only [diracOperator_eq_sum cov c ψ x b, map_sum, hJc]
   have hD : ∑ i, ⟪ψ x, c x a (c x (b i) (J x (cov ψ x (b i))))⟫ =
       ⟪cov.diracOperator c ψ x, c x a (J x (ψ x))⟫ := by
-    have hsum : ∑ i, c x (b i) (J x (cov ψ x (b i))) = J x (cov.diracOperator c ψ x) := by
-      simp only [diracOperator_eq_sum cov c ψ x b, map_sum, hJc]
-    rw [← inner_sum, ← map_sum, hsum, ← neg_neg ⟪ψ x, _⟫, ← hskew, ← hJskew, hJc,
-      real_inner_comm]
-  -- In the terms with `∇ψ` in the first slot, the Clifford relation splits off `∇_a ψ`.
-  have hterm (i : ι) : ⟪cov ψ x (b i), c x a (c x (b i) (J x (ψ x)))⟫ =
-      ⟪c x (b i) (cov ψ x (b i)), c x a (J x (ψ x))⟫ -
-        2 * (⟪b i, a⟫ * ⟪cov ψ x (b i), J x (ψ x)⟫) := by
-    rw [eq_sub_of_add_eq ((c x).apply_apply_add_swap_eq_neg_two_inner hcl a (b i) (J x (ψ x))),
-      inner_sub_right, real_inner_smul_right, hskew, real_inner_comm a (b i)]
-    ring
-  have hcurrent : ∑ i, ⟪b i, a⟫ * ⟪cov ψ x (b i), J x (ψ x)⟫ = ⟪cov ψ x a, J x (ψ x)⟫ := by
+    rw [← inner_sum, ← map_sum, hsum, hadj, hJc, real_inner_comm]
+  have hcurrent : ∑ i, ⟪b i, a⟫ * ⟪ψ x, J x (cov ψ x (b i))⟫ = ⟪ψ x, J x (cov ψ x a)⟫ := by
     conv_rhs => rw [← b.sum_repr' a]
-    simp only [map_sum, map_smul, sum_inner, real_inner_smul_left]
-  rw [Finset.sum_congr rfl fun i _ ↦ hterm i, Finset.sum_sub_distrib, ← Finset.mul_sum, hcurrent,
-    ← sum_inner, ← diracOperator_eq_sum cov c ψ x b, hD]
+    simp only [map_sum, map_smul, inner_sum, real_inner_smul_right]
+  rw [hfirst, Finset.sum_congr rfl fun i _ ↦ hterm i, Finset.sum_sub_distrib,
+    Finset.sum_neg_distrib, ← Finset.mul_sum, hcurrent, hD, ← neg_neg ⟪ψ x, _⟫, ← hJskew,
+    real_inner_comm (cov ψ x a)]
   ring
 
 /-- **The divergence of the Clifford two-form at a solution of the Dirac equation** is the current
-`-2 ⟪∇_a ψ, J ψ⟫`: under the hypotheses of
-`CovariantDerivative.sum_derivBilinearTensor_cliffordTwoForm`, if `D ψ = 0` at `x`, then
-`∑ᵢ (∇_{eᵢ} σ_ψ)(a, eᵢ) = -2 ⟪∇_a ψ, J ψ⟫`. -/
-theorem sum_derivBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (a : TangentSpace I x)
+`2 ⟪∇_a ψ, J ψ⟫`: under the hypotheses of
+`CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm`, if `D ψ = 0` at `x`, then
+`(div σ_ψ)(a) = 2 ⟪∇_a ψ, J ψ⟫`. -/
+theorem divergenceBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero (a : TangentSpace I x)
     (hD : cov.diracOperator c ψ x = 0) :
-    ∑ i, covT.derivBilinearTensor (cliffordTwoForm c J ψ) x a (b i) (b i) =
-      -2 * ⟪cov ψ x a, J x (ψ x)⟫ := by
-  rw [sum_derivBilinearTensor_cliffordTwoForm covT hcov hcomp hψ hcd hJs hJpar hskew hcl hJskew hJc,
-    hD, inner_zero_left]
+    covT.divergenceBilinearTensor (cliffordTwoForm c J ψ) x a = 2 * ⟪cov ψ x a, J x (ψ x)⟫ := by
+  rw [divergenceBilinearTensor_cliffordTwoForm covT hcov hcomp hψ hcd hJs hJpar hskew hcl hJskew
+    hJc, hD, inner_zero_left]
   ring
 
 /-- **The divergence of the Clifford two-form at a solution of the Dirac equation is first
 order**: under the hypotheses of
-`CovariantDerivative.sum_derivBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero`,
-`|∑ᵢ (∇_{eᵢ} σ_ψ)(a, eᵢ)| ≤ 2 ‖J‖ ‖∇_a ψ‖ ‖ψ‖` at `x`. -/
-theorem abs_sum_derivBilinearTensor_cliffordTwoForm_le_of_diracOperator_eq_zero {ι : Type*}
-    [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) (a : TangentSpace I x)
-    (hD : cov.diracOperator c ψ x = 0) :
-    |∑ i, covT.derivBilinearTensor (cliffordTwoForm c J ψ) x a (b i) (b i)| ≤
+`CovariantDerivative.divergenceBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero`,
+`|(div σ_ψ)(a)| ≤ 2 ‖J‖ ‖∇_a ψ‖ ‖ψ‖` at `x`. -/
+theorem abs_divergenceBilinearTensor_cliffordTwoForm_le_of_diracOperator_eq_zero
+    (a : TangentSpace I x) (hD : cov.diracOperator c ψ x = 0) :
+    |covT.divergenceBilinearTensor (cliffordTwoForm c J ψ) x a| ≤
       2 * ‖J x‖ * ‖cov ψ x a‖ * ‖ψ x‖ := by
-  rw [sum_derivBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero covT hcov hcomp hψ hcd hJs
-    hJpar hskew hcl hJskew hJc b a hD, abs_mul, abs_neg, abs_two]
+  rw [divergenceBilinearTensor_cliffordTwoForm_of_diracOperator_eq_zero covT hcov hcomp hψ hcd hJs
+    hJpar hskew hcl hJskew hJc a hD, abs_mul, abs_two]
   calc 2 * |⟪cov ψ x a, J x (ψ x)⟫| ≤ 2 * (‖cov ψ x a‖ * (‖J x‖ * ‖ψ x‖)) := by
         gcongr
         exact (abs_real_inner_le_norm _ _).trans
