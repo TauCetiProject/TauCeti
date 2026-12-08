@@ -66,7 +66,7 @@ theorem isWeaklyIrreducible_iff {A : Matrix n n K} :
 /-- In a weakly irreducible matrix, every row has a nonzero entry off the diagonal. -/
 theorem IsWeaklyIrreducible.exists_ne_apply_ne_zero {A : Matrix n n K}
     (hA : A.IsWeaklyIrreducible) (i : n) : ∃ k, k ≠ i ∧ A i k ≠ 0 := by
-  obtain ⟨c, -, hi, hc⟩ := hA i
+  obtain ⟨c, -, hi, hc⟩ := isWeaklyIrreducible_iff.mp hA i
   exact ⟨c i, Perm.mem_support.mp hi, hc i hi⟩
 
 end Zero
@@ -90,9 +90,9 @@ theorem mem_brualdiSet {A : Matrix n n K} {z : K} :
       ∏ i ∈ c.support, ‖z - A i i‖ ≤ ∏ i ∈ c.support, ∑ k ∈ univ.erase i, ‖A i k‖ :=
   Iff.rfl
 
-/-- If `∏ d ≤ ∏ r` over the support of a cyclic permutation `c`, with `d` and `r` nonnegative,
+/-- If `∏ d ≤ ∏ r` over the nonempty support of a permutation `c`, with `d` and `r` nonnegative,
 then `d i * d (c i) ≤ r i * r (c i)` for some `i` in the support of `c`. -/
-private theorem exists_mul_le_mul_of_prod_le {c : Perm n} (hc : c.IsCycle) {d r : n → ℝ}
+private theorem exists_mul_le_mul_of_prod_le {c : Perm n} (hc : c.support.Nonempty) {d r : n → ℝ}
     (hd : ∀ i, 0 ≤ d i) (hr : ∀ i, 0 ≤ r i)
     (h : ∏ i ∈ c.support, d i ≤ ∏ i ∈ c.support, r i) :
     ∃ i ∈ c.support, d i * d (c i) ≤ r i * r (c i) := by
@@ -103,7 +103,7 @@ private theorem exists_mul_le_mul_of_prod_le {c : Perm n} (hc : c.IsCycle) {d r 
     exact mul_self_le_mul_self (prod_nonneg fun i _ ↦ hd i) h
   by_contra! hlt
   by_cases hpos : ∀ i ∈ c.support, 0 < r i * r (c i)
-  · exact (prod_lt_prod_of_nonempty₀ hpos hlt hc.nonempty_support).not_ge hle
+  · exact (prod_lt_prod_of_nonempty₀ hpos hlt hc).not_ge hle
   · push Not at hpos
     obtain ⟨i, hi, hri⟩ := hpos
     have h0 : ∏ i ∈ c.support, r i * r (c i) = 0 :=
@@ -115,8 +115,9 @@ private theorem exists_mul_le_mul_of_prod_le {c : Perm n} (hc : c.IsCycle) {d r 
 /-- **Brualdi's lemniscates lie in Brauer's ovals**: for every square matrix `A`, the Brualdi
 set of `A` lies in the union of its ovals of Cassini. -/
 theorem brualdiSet_subset_brauerSet (A : Matrix n n K) : A.brualdiSet ⊆ A.brauerSet := by
-  rintro z ⟨c, hc, -, hz⟩
-  obtain ⟨i, hi, hle⟩ := exists_mul_le_mul_of_prod_le hc (fun _ ↦ norm_nonneg _)
+  intro z hz
+  obtain ⟨c, hc, -, hz⟩ := mem_brualdiSet.mp hz
+  obtain ⟨i, hi, hle⟩ := exists_mul_le_mul_of_prod_le hc.nonempty_support (fun _ ↦ norm_nonneg _)
     (fun _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
   exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_support.mp hi).symm, hle⟩
 
@@ -125,19 +126,6 @@ end SeminormedAddCommGroup
 section NormedField
 
 variable [NormedField K]
-
-/-- Row-norm estimate for an eigenvector `A *ᵥ x = μ • x`: if `‖x k‖ ≤ M` for every `k ≠ p`
-with `A p k ≠ 0`, then `‖μ - A p p‖ * ‖x p‖ ≤ r p * M`, where `r p` is the deleted row sum of
-row `p`. -/
-private theorem norm_sub_diag_mul_le_mul_of_mulVec_eq_smul {A : Matrix n n K} {μ : K}
-    {x : n → K} (hx : A *ᵥ x = μ • x) (p : n) {M : ℝ}
-    (hM : ∀ k ≠ p, A p k ≠ 0 → ‖x k‖ ≤ M) :
-    ‖μ - A p p‖ * ‖x p‖ ≤ (∑ k ∈ univ.erase p, ‖A p k‖) * M := by
-  rw [sum_mul]
-  refine (norm_sub_diag_mul_le_of_mulVec_eq_smul hx p).trans (sum_le_sum fun k hk ↦ ?_)
-  by_cases hA : A p k = 0
-  · simp [hA]
-  · exact mul_le_mul_of_nonneg_left (hM k (ne_of_mem_erase hk) hA) (norm_nonneg _)
 
 /-- **Brualdi's theorem**: every eigenvalue of a weakly irreducible square matrix `A` over a
 normed field lies in the Brualdi set of `A`. -/
@@ -163,7 +151,7 @@ theorem spectrum_subset_brualdiSet {A : Matrix n n K} (hA : A.IsWeaklyIrreducibl
     have hcx : ∏ i ∈ c.support, ‖x (s i)‖ = ∏ i ∈ c.support, ‖x i‖ := by
       rw [← c.prod_comp _ (fun i ↦ ‖x i‖) fun _ ha ↦ Perm.mem_support.mpr ha]
       exact prod_congr rfl fun i hi ↦ by rw [(hcs i hi).2]
-    refine ⟨c, hc, fun i hi ↦ by rw [(hcs i hi).2]; exact (hsi i).2, ?_⟩
+    refine mem_brualdiSet.mpr ⟨c, hc, fun i hi ↦ by rw [(hcs i hi).2]; exact (hsi i).2, ?_⟩
     have hprod := prod_le_prod₀ (s := c.support) (fun i _ ↦ by positivity) fun i _ ↦ hrow i
     rw [prod_mul_distrib, prod_mul_distrib, hcx] at hprod
     exact le_of_mul_le_mul_right hprod
@@ -176,8 +164,8 @@ theorem spectrum_subset_brualdiSet {A : Matrix n n K} (hA : A.IsWeaklyIrreducibl
       rw [hxs, norm_zero, mul_zero] at this
       exact le_antisymm (nonpos_of_mul_nonpos_left this (norm_pos_iff.mpr hxi))
         (norm_nonneg _)
-    obtain ⟨c, hc, hic, hAc⟩ := hA i
-    refine ⟨c, hc, hAc, ?_⟩
+    obtain ⟨c, hc, hic, hAc⟩ := isWeaklyIrreducible_iff.mp hA i
+    refine mem_brualdiSet.mpr ⟨c, hc, hAc, ?_⟩
     rw [prod_eq_zero hic hdi]
     exact prod_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _
 
