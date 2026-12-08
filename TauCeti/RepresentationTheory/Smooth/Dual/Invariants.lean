@@ -23,6 +23,11 @@ Over a field, fixed smooth functionals lift along an injective map into a smooth
 at a prescribed compact open subgroup of invertible pro-order. For two smooth representations,
 injectivity only on that subgroup's fixed vectors suffices. Cofinality of these subgroups turns
 prescribed-subgroup lifting into surjectivity of the smooth transpose.
+
+## References
+
+* J. Bernstein, *Representations of p-adic groups*, Chapter I, §2.2, Proposition 6 and Lemma 5.
+* C. J. Bushnell and G. Henniart, *The local Langlands conjecture for GL(2)*, §§2.8–2.9.
 -/
 
 public section
