@@ -118,7 +118,7 @@ theorem eq_top_or_forall_mem_iff_det_eq_one {S : Subgroup (unitarySubgroup (GL �
 /-- **The centralizer of `SO(2)` in `O(2)` is `SO(2)`.** An element of `O(2)` commutes with every
 element of the identity component exactly when its determinant is `1`: rotations commute
 (`Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two`), and an element commuting with the quarter
-turn is a rotation (`Matrix.det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn`). So the
+turn is a rotation (`Matrix.det_eq_one_of_mem_orthogonalGroup_of_commute_JFin_one`). So the
 kernel `C(SO(2))` of the adjoint action of `O(2)` does not contain the reflections, although
 `𝔬(2)` is abelian. -/
 theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
@@ -127,10 +127,10 @@ theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
       ((g : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
   rw [Subgroup.mem_centralizer_iff]
   refine ⟨fun h ↦ ?_, fun hg k hk ↦ ?_⟩
-  · have hq : unitarySubgroupUnitsEquiv.symm ⟨_, quarterTurn_mem_orthogonalGroup⟩ ∈
+  · have hq : unitarySubgroupUnitsEquiv.symm ⟨_, TauCeti.JFin_mem_orthogonalGroup 1 ℝ⟩ ∈
         connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ)) :=
-      mem_connectedComponent_one_unitarySubgroup_iff.2 (by simp)
-    refine det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn
+      mem_connectedComponent_one_unitarySubgroup_iff.2 (TauCeti.det_JFin 1 ℝ)
+    refine det_eq_one_of_mem_orthogonalGroup_of_commute_JFin_one
       (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property) ?_
     simpa using Commute.units_val_iff.2 (Submonoid.commute_coe_coe.2 (h _ hq).symm)
   · let x : specialOrthogonalGroup (Fin 2) ℝ := ⟨_, mem_specialOrthogonalGroup_iff.2
