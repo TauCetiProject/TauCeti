@@ -137,6 +137,7 @@ theorem chebyshevCoeff_sub {f g : ℝ → E} (k : ℕ)
 
 /-- Chebyshev coefficients commute with scalar multiplication by a compatible normed division
 ring, without integrability assumptions. -/
+@[simp]
 theorem chebyshevCoeff_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
     [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (k : ℕ) :
     chebyshevCoeff (c • f) k = c • chebyshevCoeff f k := by
@@ -197,6 +198,7 @@ theorem chebyshevProj_sub {f g : ℝ → E} (n : ℕ)
 
 /-- Chebyshev projection commutes with scalar multiplication by a compatible normed division ring.
 -/
+@[simp]
 theorem chebyshevProj_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
     [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (f : ℝ → E) (n : ℕ) :
     chebyshevProj (c • f) n = c • chebyshevProj f n := by
@@ -259,9 +261,15 @@ theorem chebyshevProj_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree �
         Continuous.intervalIntegrable (by fun_prop) _ _)
       (show IntervalIntegrable (fun θ ↦ r.eval (Real.cos θ)) volume 0 π from
         Continuous.intervalIntegrable (by fun_prop) _ _)
-    simpa only [eval_add, ← Pi.add_def, hq, hr] using h
+    have heval : (fun x ↦ (q + r).eval x) =
+        (fun x ↦ q.eval x) + fun x ↦ r.eval x := by
+      funext x
+      simp
+    rw [heval, h, hq, hr]
   · intro c q _ hq
-    simpa only [eval_smul, ← Pi.smul_def, hq] using
-      chebyshevProj_smul c (fun x ↦ q.eval x) n
+    have heval : (fun x ↦ (c • q).eval x) = c • fun x ↦ q.eval x := by
+      funext x
+      simp
+    rw [heval, chebyshevProj_smul, hq]
 
 end TauCeti

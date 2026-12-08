@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Chebyshev interpolation at extrema and aliasing
@@ -61,6 +62,7 @@ theorem chebyshevInterp_zero {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : �
   simp [chebyshevInterp_def, Chebyshev.node, Lagrange.basis_singleton]
 
 /-- Chebyshev interpolation preserves addition in any real module. -/
+@[simp]
 theorem chebyshevInterp_add {M : Type*} [AddCommMonoid M] [Module ℝ M] (f g : ℝ → M)
     (n : ℕ) : chebyshevInterp (f + g) n = chebyshevInterp f n + chebyshevInterp g n := by
   funext x
@@ -68,11 +70,33 @@ theorem chebyshevInterp_add {M : Type*} [AddCommMonoid M] [Module ℝ M] (f g : 
 
 /-- Chebyshev interpolation commutes with scalar multiplication by any action commuting with the
 real weights. -/
+@[simp]
 theorem chebyshevInterp_smul {M R : Type*} [AddCommMonoid M] [Module ℝ M]
     [Monoid R] [DistribMulAction R M] [SMulCommClass ℝ R M] (c : R) (f : ℝ → M)
     (n : ℕ) : chebyshevInterp (c • f) n = c • chebyshevInterp f n := by
   funext x
   simp [chebyshevInterp_def, Finset.smul_sum, smul_comm _ c]
+
+/-- Chebyshev interpolation preserves negation in any real module with additive inverses. -/
+@[simp]
+theorem chebyshevInterp_neg {M : Type*} [AddCommGroup M] [Module ℝ M] (f : ℝ → M)
+    (n : ℕ) : chebyshevInterp (-f) n = -chebyshevInterp f n := by
+  funext x
+  simp [chebyshevInterp_def, Finset.sum_neg_distrib]
+
+/-- Chebyshev interpolation preserves subtraction in any real module with additive inverses. -/
+@[simp]
+theorem chebyshevInterp_sub {M : Type*} [AddCommGroup M] [Module ℝ M] (f g : ℝ → M)
+    (n : ℕ) : chebyshevInterp (f - g) n = chebyshevInterp f n - chebyshevInterp g n := by
+  simp only [sub_eq_add_neg, chebyshevInterp_add, chebyshevInterp_neg]
+
+/-- Every Chebyshev interpolant is continuous in a topological real module. -/
+@[fun_prop]
+theorem continuous_chebyshevInterp {M : Type*} [AddCommMonoid M] [Module ℝ M]
+    [TopologicalSpace M] [ContinuousAdd M] [ContinuousSMul ℝ M] (f : ℝ → M) (n : ℕ) :
+    Continuous (chebyshevInterp f n) := by
+  unfold chebyshevInterp
+  fun_prop
 
 /-- For real data the module-valued interpolant evaluates Mathlib’s `Lagrange.interpolate`. -/
 theorem chebyshevInterp_eq_eval_interpolate (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
@@ -80,7 +104,8 @@ theorem chebyshevInterp_eq_eval_interpolate (f : ℝ → ℝ) (n : ℕ) (x : ℝ
       (Lagrange.interpolate (Finset.range (n + 1)) (Chebyshev.node n)
         (fun j ↦ f (Chebyshev.node n j))).eval x := by
   simp only [chebyshevInterp_def, Lagrange.interpolate_apply, eval_finsetSum,
-    eval_mul, eval_C, smul_eq_mul, mul_comm]
+    eval_mul, eval_C, smul_eq_mul]
+  exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
 
 /-- Interpolation depends only on the values at the `n + 1` interpolation nodes. -/
 theorem chebyshevInterp_congr {M : Type*} [AddCommMonoid M] [Module ℝ M]
@@ -187,8 +212,7 @@ theorem node_chebyshevAlias (n j : ℕ) :
   exact (eval_T_node_eq_eval_T_chebyshevAlias_node n j 1).symm
 
 /-- The Chebyshev interpolant agrees with `f` at the Chebyshev points `cos(jπ/n)`; every `j : ℕ`
-is allowed. For positive degrees use the alias index, which is at most `n`; for degree zero
-all node values equal the sole interpolation point `1`, represented by index `0`. -/
+is allowed. -/
 @[simp]
 theorem chebyshevInterp_node {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : ℝ → M) (n j : ℕ) :
     chebyshevInterp f n (Chebyshev.node n j) = f (Chebyshev.node n j) := by
