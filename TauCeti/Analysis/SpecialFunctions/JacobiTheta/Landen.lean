@@ -41,12 +41,15 @@ For `τ.im ≤ 0` both sides of each of these identities are the junk value `0`.
 `θ₃(π/4|τ) = θ₄(0|4τ)`, so `θ₃(π/4|τ)`, like the other theta constants, does not vanish for
 `0 < τ.im`.
 
-At `z = 0` the first two lines give the **arithmetic–geometric mean step** of the theta constants,
+The theta constants satisfy the **arithmetic–geometric mean step**
 
-  `(θ₃²(0|τ) + θ₄²(0|τ))/2 = θ₃²(0|2τ)`,   `θ₃(0|τ) θ₄(0|τ) = θ₄²(0|2τ)`,
+  `(θ₃²(0|τ) + θ₄²(0|τ))/2 = θ₃²(0|2τ)`,   `θ₃(0|τ) θ₄(0|τ) = θ₄²(0|2τ)`.
 
-so that the AGM iteration on `(θ₃²(0|τ), θ₄²(0|τ))` is the doubling `τ ↦ 2τ`; this is the
-route from the theta constants to the complete elliptic integral `K = (π/2) θ₃²(0|τ)`.
+The geometric-mean half is the product form `θ₃(z|τ) θ₄(z|τ) = θ₄(0|2τ) θ₄(2z|2τ)` at `z = 0`;
+the arithmetic-mean half is Watson's identity for `θ₃(z|τ) θ₃(w|τ)` at `z = w = 0` and at
+`z = w = π/2`, added together. So the AGM iteration on `(θ₃²(0|τ), θ₄²(0|τ))` is the doubling
+`τ ↦ 2τ`; this is the route from the theta constants to the complete elliptic integral
+`K = (π/2) θ₃²(0|τ)`.
 
 At `τ + ½`, where the nome `e^{iπτ}` becomes `i e^{iπτ}`, the product forms give the **eta form**
 (a corrected form of DLMF 20.7.34): for `0 < τ.im`,
