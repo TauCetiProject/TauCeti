@@ -36,6 +36,12 @@ satisfy the hypothesis, then the Leray–Hirsch map of `ETₙ ×_T M` with their
 bijective in the same range
 (`TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_succ`).
 
+For a trivial action such classes always exist. The Borel construction is then the product
+`(CPⁿ)^ι × M`, and the pullbacks of a basis of `H^*(M; k)` along `[x, v] ↦ v` restrict to that
+basis on every fibre. So trivial torus spaces, such as the fixed locus of any torus space, are
+equivariantly formal at every finite stage
+(`TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_trivial`).
+
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective`: the Leray–Hirsch theorem for
@@ -43,6 +49,8 @@ bijective in the same range
 * `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_succ`: classes satisfying
   the Leray–Hirsch hypothesis on the next stage restrict to classes for which the Leray–Hirsch map
   is bijective.
+* `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_trivial`: for a trivial
+  action, the classes pulled back from `M` satisfy the Leray–Hirsch theorem.
 
 ## References
 
@@ -133,5 +141,31 @@ theorem lerayHirsch_torusBorel_bijective_of_succ (N : ℕ)
       singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined _ _)]
   simp only [hres]
   exact he d hd
+
+/-- **Trivial torus spaces are equivariantly formal at the finite stages.** Let the torus act
+trivially on a space `M` whose homology `H_d(M; k)` is projective, and finitely generated for
+`d ≤ N`, and let `b d : ι' d → Hᵈ(M; k)` be a basis for every `d ≤ N`. Pull these classes back
+along the projection `ETₙ ×_T M → M`, `[x, v] ↦ v`
+(`TauCeti.ComplexProjectiveSpace.torusBorelSndOfTrivial`). Then the Leray–Hirsch map
+`⨁_{d + q = m} ⨁_{i : ι' d} H^q((CPⁿ)^ι; k) ⟶ Hᵐ(ETₙ ×_T M; k)` of these classes is bijective in
+every degree `m ≤ N`. This applies to the fixed locus of a torus space. -/
+theorem lerayHirsch_torusBorel_bijective_of_trivial
+    (hT : ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), t • v = v) (N : ℕ)
+    (hM : ∀ d ≤ N, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor
+      (ModuleCat.{w} k) d).obj (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of M)))
+    (b : ∀ d, ι' d → (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) d)
+    (hb : ∀ d ≤ N, LinearIndependent k (b d) ∧ ⊤ ≤ Submodule.span k (Set.range (b d))) :
+    ∀ m ≤ N, Function.Bijective (TopCat.lerayHirsch
+      (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m
+      fun d i ↦ TopCat.singularCohomologyMap (TopCat.ofHom (torusBorelSndOfTrivial n hT)) d
+        (b d i)) := by
+  obtain ⟨x₀⟩ : Nonempty (ET ι n) :=
+    ⟨fun _ ↦ ⟨EuclideanSpace.single 0 1, by simp⟩⟩
+  refine lerayHirsch_torusBorel_bijective N hM _ x₀ fun d hd ↦ ?_
+  simp only [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp,
+    ← TopCat.ofHom_comp, torusBorelSndOfTrivial_comp_torusBorelFiberInclusion, TopCat.ofHom_id,
+    TopCat.singularCohomologyMap_id, ModuleCat.id_apply]
+  exact hb d hd
 
 end TauCeti.ComplexProjectiveSpace
