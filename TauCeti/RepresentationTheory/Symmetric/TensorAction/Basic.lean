@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
+import TauCeti.LinearAlgebra.PiTensorProduct.Basis.Basic
 
 /-!
 # Permuting tensor factors
@@ -269,13 +270,8 @@ theorem permTensorAction_repr (σ : Equiv.Perm (Fin d))
     (v : ⨂[R] _ : Fin d, Fin n → R) (I : Fin d → Fin n) :
     (tensorPowerBasis R n d).repr (permTensorAction R n d σ v) I =
       (tensorPowerBasis R n d).repr v (I ∘ σ) := by
-  classical
-  conv_lhs => rw [← (tensorPowerBasis R n d).sum_repr v]
-  simp only [map_sum, map_smul, permTensorAction_tensorPowerBasis, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, Module.Basis.repr_self, Finsupp.single_apply, smul_eq_mul,
-    mul_ite, mul_one, mul_zero]
-  simp only [← Function.comp_def, Equiv.comp_symm_eq]
-  simp
+  simpa only [tensorPowerBasis_def, permTensorAction_apply, LinearEquiv.coe_toLinearMap] using
+    Basis.piTensorProduct_repr_reindex (Pi.basisFun R (Fin n)) σ v I
 
 /-- A group-algebra basis element acts on a monomial basis vector by precomposition and
 scaling. -/

@@ -217,4 +217,74 @@ theorem finrank_homogeneousSubcoalgebra [StrongRankCondition R] (d : ℕ) :
 
 end Ring
 
+section WordMonomials
+
+variable (R : Type*) [CommRing R] {d n : ℕ}
+
+/-- The matrix coefficient `∏ t, x_(I t, J t)` of tensor space, in its homogeneous coalgebra. -/
+noncomputable def wordMonomial (I J : Fin n → Fin d) :
+    (homogeneousSubcoalgebra R (Fin d) n).toSubmodule :=
+  homogeneousSubcoalgebraBasis R (Fin d) n
+    ⟨∑ t, Finsupp.single (I t, J t) 1, by simp⟩
+
+/-- A word coefficient is the homogeneous basis vector indexed by its letter-pair counts. -/
+theorem wordMonomial_def (I J : Fin n → Fin d) :
+    wordMonomial R I J = homogeneousSubcoalgebraBasis R (Fin d) n
+      ⟨∑ t, Finsupp.single (I t, J t) 1, by simp⟩ := (rfl)
+
+/-- The word coefficient is the product of the indicated generic matrix entries. -/
+@[simp]
+theorem coe_wordMonomial (I J : Fin n → Fin d) :
+    (wordMonomial R I J : coordinateBialgebra R (Fin d)) =
+      ∏ t, coordinateBialgebraAlgEquiv R (Fin d) (X (I t, J t)) := by
+  simp [wordMonomial, monomial_sum_one, ← X_pow_eq_monomial]
+
+/-- Simultaneously permuting both words leaves their matrix coefficient unchanged. -/
+@[simp]
+theorem wordMonomial_comp_perm (I J : Fin n → Fin d) (σ : Equiv.Perm (Fin n)) :
+    wordMonomial R (I ∘ σ) (J ∘ σ) = wordMonomial R I J := by
+  apply Subtype.ext
+  simp only [coe_wordMonomial, Function.comp_apply]
+  exact Equiv.prod_comp σ (fun t => coordinateBialgebraAlgEquiv R (Fin d) (X (I t, J t)))
+
+/-- Word coefficients have matrix-coalgebra comultiplication, with intermediate words summed. -/
+theorem comul_wordMonomial (I J : Fin n → Fin d) :
+    Coalgebra.comul (R := R) (wordMonomial R I J) =
+      ∑ K : Fin n → Fin d, wordMonomial R I K ⊗ₜ[R] wordMonomial R K J := by
+  let : Module.Free R (coordinateBialgebra R (Fin d)) :=
+    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R (Fin d)).toLinearEquiv
+  apply TensorProduct.map_injective_of_flat_flat
+    (homogeneousSubcoalgebra R (Fin d) n).toSubmodule.subtype
+    (homogeneousSubcoalgebra R (Fin d) n).toSubmodule.subtype
+    Subtype.val_injective Subtype.val_injective
+  simp only [Subcoalgebra.comul_apply, Subcoalgebra.map_subtype_comulLinearMap,
+    map_sum, TensorProduct.map_tmul, Submodule.subtype_apply, coe_wordMonomial]
+  simp only [← Bialgebra.toLinearMap_comulAlgHom, AlgHom.toLinearMap_apply, map_prod]
+  simp only [← AlgHom.toLinearMap_apply, Bialgebra.toLinearMap_comulAlgHom,
+    coordinateBialgebra_comul_X]
+  rw [Fintype.prod_sum]
+  apply Finset.sum_congr rfl
+  intro K _
+  induction Finset.univ (α := Fin n) using Finset.induction_on with
+  | empty => simp [Algebra.TensorProduct.one_def]
+  | @insert t s ht ih => simp [Finset.prod_insert ht, ih, Algebra.TensorProduct.tmul_mul_tmul]
+
+-- Use this as an explicit rewrite: simp first applies the generic subcoalgebra counit rule.
+/-- The counit of a word coefficient is the Kronecker delta of the two words. -/
+theorem counit_wordMonomial (I J : Fin n → Fin d) :
+    Coalgebra.counit (R := R) (wordMonomial R I J) = if I = J then 1 else 0 := by
+  let : Module.Free R (coordinateBialgebra R (Fin d)) :=
+    Module.Free.of_equiv (coordinateBialgebraAlgEquiv R (Fin d)).toLinearEquiv
+  simp only [Subcoalgebra.counit_apply, coe_wordMonomial,
+    ← Bialgebra.toLinearMap_counitAlgHom, AlgHom.toLinearMap_apply, map_prod]
+  simp only [← AlgHom.toLinearMap_apply, Bialgebra.toLinearMap_counitAlgHom,
+    coordinateBialgebra_counit_X]
+  by_cases h : I = J
+  · simp [h]
+  · obtain ⟨t, ht⟩ := Function.ne_iff.mp h
+    rw [ite_eq_right h]
+    exact Finset.prod_eq_zero (Finset.mem_univ t) (ite_eq_right ht)
+
+end WordMonomials
+
 end TauCeti.MatrixMonoid
