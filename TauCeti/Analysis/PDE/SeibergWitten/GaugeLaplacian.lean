@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Inverse
+import TauCeti.Analysis.InnerProductSpace.ReInner
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -243,12 +244,6 @@ theorem re_inner_I_smul_gaugeDirection_snd (ψ : (x : M) → W x) (f : M → ℝ
   simp [norm_smul, mul_comm, ← Complex.ofReal_pow]
 
 /-! ### Rescaling the spinor: the rows at coupling `t` -/
-
-/-- A real scalar on the right of a Hermitian pairing comes out of its real part. -/
-private theorem re_inner_real_smul_right {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℂ F] (a b : F) (t : ℝ) :
-    Complex.re ⟪a, t • b⟫_ℂ = t * Complex.re ⟪a, b⟫_ℂ := by
-  rw [inner_smul_right_eq_smul, Complex.smul_re, smul_eq_mul]
 
 /-- **The formal adjoint at a rescaled spinor.** Rescaling the spinor of `d₀*` by a real `t` is
 the same as weighting its spinor input by `t`:
