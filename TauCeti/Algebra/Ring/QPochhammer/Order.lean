@@ -16,7 +16,8 @@ import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 
 For `0 ≤ x ≤ 1` and `0 ≤ q ≤ 1` in a linearly ordered commutative ring, every factor
 `1 - x q ^ i` of the finite q-Pochhammer product `(x; q)_n = ∏_{i < n} (1 - x q ^ i)` lies in
-`[0, 1]`. Hence `0 ≤ (x; q)_n ≤ 1`, and `0 < (x; q)_n` when `x < 1`. The Weierstrass product
+`[0, 1]`. Hence `0 ≤ (x; q)_n ≤ 1`, and `0 < (x; q)_n` when `x < 1`; nonnegativity and
+positivity also hold for negative `x`, where every factor is at least `1`. The Weierstrass product
 inequality gives `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`; in a field with `q < 1` the geometric series
 turns this into the lower bound `1 - x / (1 - q) ≤ (x; q)_n`, uniform in `n`.
 
@@ -39,18 +40,25 @@ private theorem mul_pow_le_one (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 �
     x * q ^ i ≤ 1 :=
   (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁)).trans hx₁
 
-/-- For `0 ≤ x ≤ 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is nonnegative. -/
-theorem qPochhammer_nonneg (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
+/-- For `x ≤ 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is nonnegative. No lower
+bound on `x` is needed: for `x ≤ 0` every factor `1 - x q ^ i` is at least `1`. -/
+theorem qPochhammer_nonneg (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
     0 ≤ qPochhammer x q n := by
   rw [qPochhammer_def]
-  exact prod_nonneg fun i _ ↦ sub_nonneg.2 (mul_pow_le_one hx₀ hx₁ hq₀ hq₁ i)
+  refine prod_nonneg fun i _ ↦ sub_nonneg.2 ?_
+  rcases le_total 0 x with hx₀ | hx₀
+  · exact mul_pow_le_one hx₀ hx₁ hq₀ hq₁ i
+  · exact (mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ i)).trans zero_le_one
 
-/-- For `0 ≤ x < 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is positive. -/
-theorem qPochhammer_pos (hx₀ : 0 ≤ x) (hx₁ : x < 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
+/-- For `x < 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is positive. No lower bound
+on `x` is needed: for `x ≤ 0` every factor `1 - x q ^ i` is at least `1`. -/
+theorem qPochhammer_pos (hx₁ : x < 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
     0 < qPochhammer x q n := by
   rw [qPochhammer_def]
-  exact prod_pos fun i _ ↦
-    sub_pos.2 ((mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁)).trans_lt hx₁)
+  refine prod_pos fun i _ ↦ sub_pos.2 ?_
+  rcases le_total 0 x with hx₀ | hx₀
+  · exact (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁)).trans_lt hx₁
+  · exact (mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ i)).trans_lt zero_lt_one
 
 /-- For `0 ≤ x ≤ 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is at most one. -/
 theorem qPochhammer_le_one (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
