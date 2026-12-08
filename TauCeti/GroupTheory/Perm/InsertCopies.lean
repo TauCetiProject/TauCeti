@@ -70,23 +70,23 @@ noncomputable def copySwap : Perm (α ⊕ {p // S p}) :=
 variable {S s}
 
 @[simp]
-theorem copySwap_inl_of_mem {p : α} (hS : S p) (hs : s p) :
+theorem copySwap_inl_of_and {p : α} (hS : S p) (hs : s p) :
     copySwap S s (.inl p) = .inr ⟨p, hS⟩ := by
   classical
   simp [copySwap, copySwapFun, hS, hs]
 
 @[simp]
-theorem copySwap_inl_of_not_mem {p : α} (h : ¬(S p ∧ s p)) : copySwap S s (.inl p) = .inl p := by
+theorem copySwap_inl_of_not_and {p : α} (h : ¬(S p ∧ s p)) : copySwap S s (.inl p) = .inl p := by
   classical
   simp [copySwap, copySwapFun, h]
 
 @[simp]
-theorem copySwap_inr_of_mem {q : {p // S p}} (hs : s q) : copySwap S s (.inr q) = .inl q.val := by
+theorem copySwap_inr_of_pos {q : {p // S p}} (hs : s q) : copySwap S s (.inr q) = .inl q.val := by
   classical
   simp [copySwap, copySwapFun, hs]
 
 @[simp]
-theorem copySwap_inr_of_not_mem {q : {p // S p}} (hs : ¬s q) :
+theorem copySwap_inr_of_neg {q : {p // S p}} (hs : ¬s q) :
     copySwap S s (.inr q) = .inr q := by
   classical
   simp [copySwap, copySwapFun, hs]
@@ -109,52 +109,52 @@ variable {τ : Perm α} {S before : α → Prop}
 @[simp]
 theorem insertCopies_inl_of_not_before {p : α} (hS : S p) (hb : ¬before p) :
     insertCopies τ S before (.inl p) = .inr ⟨p, hS⟩ := by
-  rw [insertCopies, mul_apply, mul_apply, copySwap_inl_of_mem hS hb, sumCongr_apply, Sum.map_inr,
+  rw [insertCopies, mul_apply, mul_apply, copySwap_inl_of_and hS hb, sumCongr_apply, Sum.map_inr,
     one_apply]
-  exact copySwap_inr_of_not_mem (q := ⟨p, hS⟩) hb
+  exact copySwap_inr_of_neg (q := ⟨p, hS⟩) hb
 
 /-- A copy inserted before its point is followed by it. -/
 @[simp]
 theorem insertCopies_inr_of_before {q : {p // S p}} (hb : before q) :
     insertCopies τ S before (.inr q) = .inl q.val := by
   rw [insertCopies, mul_apply, mul_apply,
-    copySwap_inr_of_not_mem (s := fun p => ¬before p) (not_not.mpr hb), sumCongr_apply,
+    copySwap_inr_of_neg (s := fun p => ¬before p) (not_not.mpr hb), sumCongr_apply,
     Sum.map_inr, one_apply]
-  exact copySwap_inr_of_mem hb
+  exact copySwap_inr_of_pos hb
 
 /-- A point without a copy after it is followed by the copy of its old successor when that copy
 is inserted before it. -/
 @[simp]
 theorem insertCopies_inl_eq_inr {p : α} (hp : ¬(S p ∧ ¬before p)) (hS : S (τ p))
     (hb : before (τ p)) : insertCopies τ S before (.inl p) = .inr ⟨τ p, hS⟩ := by
-  rw [insertCopies, mul_apply, mul_apply, copySwap_inl_of_not_mem hp, sumCongr_apply, Sum.map_inl]
-  exact copySwap_inl_of_mem hS hb
+  rw [insertCopies, mul_apply, mul_apply, copySwap_inl_of_not_and hp, sumCongr_apply, Sum.map_inl]
+  exact copySwap_inl_of_and hS hb
 
 /-- A point without a copy after it is followed by its old successor when that has no copy
 before it. -/
 @[simp]
 theorem insertCopies_inl_eq_inl {p : α} (hp : ¬(S p ∧ ¬before p))
     (hτ : ¬(S (τ p) ∧ before (τ p))) : insertCopies τ S before (.inl p) = .inl (τ p) := by
-  rw [insertCopies, mul_apply, mul_apply, copySwap_inl_of_not_mem hp, sumCongr_apply, Sum.map_inl]
-  exact copySwap_inl_of_not_mem hτ
+  rw [insertCopies, mul_apply, mul_apply, copySwap_inl_of_not_and hp, sumCongr_apply, Sum.map_inl]
+  exact copySwap_inl_of_not_and hτ
 
 /-- A copy inserted after its point is followed by the copy of the old successor when that copy
 is inserted before it. -/
 @[simp]
 theorem insertCopies_inr_eq_inr {q : {p // S p}} (hq : ¬before q) (hS : S (τ q))
     (hb : before (τ q)) : insertCopies τ S before (.inr q) = .inr ⟨τ q, hS⟩ := by
-  rw [insertCopies, mul_apply, mul_apply, copySwap_inr_of_mem (s := fun p => ¬before p) hq,
+  rw [insertCopies, mul_apply, mul_apply, copySwap_inr_of_pos (s := fun p => ¬before p) hq,
     sumCongr_apply, Sum.map_inl]
-  exact copySwap_inl_of_mem hS hb
+  exact copySwap_inl_of_and hS hb
 
 /-- A copy inserted after its point is followed by the old successor when that has no copy before
 it. -/
 @[simp]
 theorem insertCopies_inr_eq_inl {q : {p // S p}} (hq : ¬before q)
     (hτ : ¬(S (τ q) ∧ before (τ q))) : insertCopies τ S before (.inr q) = .inl (τ q) := by
-  rw [insertCopies, mul_apply, mul_apply, copySwap_inr_of_mem (s := fun p => ¬before p) hq,
+  rw [insertCopies, mul_apply, mul_apply, copySwap_inr_of_pos (s := fun p => ¬before p) hq,
     sumCongr_apply, Sum.map_inl]
-  exact copySwap_inl_of_not_mem hτ
+  exact copySwap_inl_of_not_and hτ
 
 /-- A copy inserted before its point precedes it. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.FingerMove
 import TauCeti.GroupTheory.Perm.InsertCopies
+import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
@@ -209,16 +210,6 @@ theorem handleSlideAlphaNext_symm_inr_of_ne {q : {q // H.alpha q = .inr C}} (hq 
   rw [Equiv.symm_apply_eq, handleSlideAlphaNext_inr_of_ne]
   · simp
   · simpa using hq
-
-/-- The predecessor along the new `α`-curves, on the nodes of the new diagram, where the copies
-of the points of `C` sit beside the old points. -/
-@[simp]
-theorem permCongr_handleSlideAlphaNext_symm_apply
-    (x : (Point ⊕ {q // H.alpha q = .inr C}) ⊕ Arc) :
-    ((Equiv.sumRightComm _ _ _).permCongr (H.handleSlideAlphaNext a c)).symm x =
-      Equiv.sumRightComm _ _ _
-        ((H.handleSlideAlphaNext a c).symm ((Equiv.sumRightComm _ _ _).symm x)) :=
-  (rfl)
 
 /-- The successor along the new `α`-curves stays on the curves: the copies lie on the slid curve
 through `a`. -/
@@ -861,10 +852,10 @@ noncomputable def handleSlide (h : H.IsHandleSlideArc a c) :
   alphaLeft_inr e := by simp [H.alphaLeft_inr]
   alphaRight_inr e := by simp [H.alphaRight_inr]
   alphaLeft_symm_inr e := by
-    rw [Function.comp_apply, permCongr_handleSlideAlphaNext_symm_apply, Equiv.symm_apply_apply]
+    rw [Function.comp_apply, Equiv.permCongr_apply_symm, Equiv.symm_apply_apply]
     simp [H.handleSlideAlphaNext_symm_inl_of_ne (h.inr_ne_alphaNext e), H.alphaLeft_symm_inr]
   alphaRight_symm_inr e := by
-    rw [Function.comp_apply, permCongr_handleSlideAlphaNext_symm_apply, Equiv.symm_apply_apply]
+    rw [Function.comp_apply, Equiv.permCongr_apply_symm, Equiv.symm_apply_apply]
     simp [H.handleSlideAlphaNext_symm_inl_of_ne (h.inr_ne_alphaNext e),
       H.handleSlideAlphaRight_inl_of_alphaCurve_ne (v := H.alphaNext.symm (.inr e)) (by simp),
       H.alphaRight_symm_inr]
