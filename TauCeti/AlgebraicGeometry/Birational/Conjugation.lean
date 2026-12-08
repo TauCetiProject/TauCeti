@@ -154,6 +154,7 @@ variable {X X' : Scheme.{u}} [IrreducibleSpace X] [IrreducibleSpace X'] (p : X' 
 
 /-- **The lift along a modification lies over the map**: for a modification `p : X' ⟶ X`, the lift
 `p⁻¹ ∘ f ∘ p` of a dominant rational self-map `f` of `X` satisfies `p ∘ (p⁻¹ ∘ f ∘ p) = f ∘ p`. -/
+@[simp]
 theorem compHom_symm_conj (f : X ⤏ X) [f.IsDominant] :
     ((partialIso p).symm.conj f).compHom p = p.toRationalMap.comp f := by
   have := PartialIso.conj_comp_symm (partialIso p).symm f

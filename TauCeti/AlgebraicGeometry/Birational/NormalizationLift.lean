@@ -88,6 +88,7 @@ instance isDominant_normalizationLift (f : X ⤏ X) [f.IsDominant] :
   infer_instance
 
 /-- **The lift lies over the map**: `ν ∘ f^ν = f ∘ ν`. -/
+@[simp]
 theorem normalizationLift_compHom (f : X ⤏ X) [f.IsDominant] :
     f.normalizationLift.compHom (X.fromSpecStalk (genericPoint X)).fromNormalization =
       (X.fromSpecStalk (genericPoint X)).fromNormalization.toRationalMap.comp f := by

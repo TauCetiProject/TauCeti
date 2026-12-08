@@ -25,7 +25,8 @@ target.
   with dense preimage.
 * `TauCeti.AlgebraicGeometry.IsModification.partialIso f`: the partial isomorphism given by `f`
   over such a dense open, with rational map that of `f`
-  (`TauCeti.AlgebraicGeometry.IsModification.toRationalMap_partialIso`).
+  (`TauCeti.AlgebraicGeometry.IsModification.toRationalMap_partialIso`) and source the full
+  preimage of its target (`TauCeti.AlgebraicGeometry.IsModification.partialIso_source`).
 
 ## Main results
 
@@ -86,6 +87,12 @@ noncomputable def partialIso (f : X ⟶ Y) [hf : IsModification f] : X.PartialIs
   have h := hf.exists_isIso_morphismRestrict.choose_spec
   have := h.2.2
   ⟨f ⁻¹ᵁ _, h.2.1, _, h.1, asIso (f ∣_ hf.exists_isIso_morphismRestrict.choose)⟩
+
+/-- The source of the partial isomorphism of a modification `f` is the full preimage under `f` of
+its target. -/
+theorem partialIso_source (f : X ⟶ Y) [IsModification f] :
+    (partialIso f).source = f ⁻¹ᵁ (partialIso f).target :=
+  (rfl)
 
 /-- The partial isomorphism of a modification `f` is `f` on its source. -/
 @[reassoc (attr := simp)]
