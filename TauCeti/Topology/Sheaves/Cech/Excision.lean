@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.Cech.Splitting
 public import TauCeti.Topology.Sheaves.Cech.Supports
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Excision for Čech cohomology with supports
@@ -181,10 +182,8 @@ private theorem exists_splitting_of_isOpenEmbedding [Nonempty X] {τ : Type u} (
       obtain ⟨x', hx', hxx'⟩ := hUf y hy hx
       exact hf.injective hxx' ▸ hx'
     · exact bot_le
-  have hWcov : IsOpenCover W := by
-    refine IsOpenCover.mk (top_unique fun x _ ↦ Opens.mem_iSup.2 ⟨f x, ?_⟩)
-    simp only [W, Set.mem_range_self, ↓reduceIte]
-    exact U.mem_opens (f x)
+  have hWcov : IsOpenCover W :=
+    IsOpenCover.of_forall_exists_mem fun x ↦ ⟨f x, by simpa [W] using U.mem_opens (f x)⟩
   refine ⟨⟨Y, U.opens, U.isOpenCover, Y, W, hWcov,
     (⟨Function.invFun f, fun y ↦ homOfLE (hWV y)⟩ :
       FormalCoproduct.mk _ W ⟶ V.toFormalCoproduct) ≫ ψ,

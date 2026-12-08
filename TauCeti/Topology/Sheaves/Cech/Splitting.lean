@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Sheaves.Cech.Functoriality
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Pullback isomorphisms of Čech cohomology from splittings
@@ -114,11 +115,6 @@ private abbrev comparison (D : CechPullbackSplitting α T) :
     (cechComplexFunctor D.U).obj P ⟶ (cechComplexFunctor D.W).obj Q :=
   cechComplexPullback f D.U α ≫ cechComplexMap Q D.split
 
-/-- The inverse image of the cover of `Y` of a splitting is a cover of `X`. -/
-theorem isOpenCover_comap (D : CechPullbackSplitting α T) :
-    IsOpenCover fun i ↦ (Opens.map f).obj (D.U i) :=
-  D.isOpenCover.comap f.hom
-
 /-- If splittings exist for all covers, then any two splittings refining `T` have a common
 refinement refining `T`: a splitting refining the pairwise intersections of their families, with
 cover refining the pairwise intersections of their covers. -/
@@ -133,17 +129,9 @@ private theorem exists_common_refinement
       Nonempty (FormalCoproduct.mk _ D.W ⟶ FormalCoproduct.mk _ D₂.W) := by
   -- the pairwise intersections of the two refinements, and of the two covers of `Y`
   let S : D₁.K × D₂.K → Opens X := fun k ↦ D₁.W k.1 ⊓ D₂.W k.2
-  have hS : IsOpenCover S := by
-    refine IsOpenCover.mk (top_unique fun x _ ↦ ?_)
-    obtain ⟨k₁, h₁⟩ := D₁.isOpenCover_W.exists_mem x
-    obtain ⟨k₂, h₂⟩ := D₂.isOpenCover_W.exists_mem x
-    exact Opens.mem_iSup.2 ⟨(k₁, k₂), h₁, h₂⟩
+  have hS : IsOpenCover S := D₁.isOpenCover_W.inf D₂.isOpenCover_W
   let R : D₁.I × D₂.I → Opens Y := fun i ↦ D₁.U i.1 ⊓ D₂.U i.2
-  have hR : IsOpenCover R := by
-    refine IsOpenCover.mk (top_unique fun y _ ↦ ?_)
-    obtain ⟨i₁, h₁⟩ := D₁.isOpenCover.exists_mem y
-    obtain ⟨i₂, h₂⟩ := D₂.isOpenCover.exists_mem y
-    exact Opens.mem_iSup.2 ⟨(i₁, i₂), h₁, h₂⟩
+  have hR : IsOpenCover R := D₁.isOpenCover.inf D₂.isOpenCover
   obtain ⟨U₀, ⟨ρ⟩⟩ := PointOpenCover.exists_refinement R hR
   obtain ⟨D, ⟨r⟩⟩ := h S hS U₀
   let s₁ : FormalCoproduct.mk _ S ⟶ FormalCoproduct.mk _ D₁.W :=
@@ -210,9 +198,9 @@ private theorem leg_comp_cechCohomologyPullback [HasColimitsOfShape (PointOpenCo
       (TauCeti.Topology.toCechCohomology A n T hT).app Q := by
   have := D.isIso_comparison
   rw [leg, Category.assoc, Category.assoc, toCechCohomology_app_comp_cechCohomologyPullback,
-    ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n D.split D.isOpenCover_comap
-      D.isOpenCover_W Q, ← HomologicalComplex.homologyMap_comp_assoc, ← comparison,
-    IsIso.inv_hom_id_assoc, homologyMap_cechComplexMap_comp_toCechCohomology_app]
+    ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n D.split
+      (D.isOpenCover.comap f.hom) D.isOpenCover_W Q, ← HomologicalComplex.homologyMap_comp_assoc,
+    ← comparison, IsIso.inv_hom_id_assoc, homologyMap_cechComplexMap_comp_toCechCohomology_app]
 
 /-- `leg` after pulling back a class of a cover `U'` of `Y` refined by the splitting, through a
 refinement of `f⁻¹ U'` by `T`, recovers the structure map of `U'`. -/

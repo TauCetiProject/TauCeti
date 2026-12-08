@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Limits.Shapes.Products.Fibers
 public import TauCeti.Topology.Sheaves.Cech.Splitting
 public import TauCeti.Topology.Sheaves.SheafCondition.EqualizerProducts
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Čech cohomology of a direct image along a closed map with finite fibres
@@ -181,10 +182,9 @@ private theorem exists_splitting_of_isClosedMap
     intro z hz
     obtain ⟨x, hx, hzx⟩ := Set.mem_iUnion₂.1 (hON hz.2)
     exact Opens.mem_iSup.2 ⟨⟨⟨y, x, hx⟩, rfl⟩, hz, hzx⟩
-  have hWcov : IsOpenCover W := by
-    refine IsOpenCover.mk (top_unique fun x _ ↦ ?_)
-    obtain ⟨k, hk⟩ := Opens.mem_iSup.1 (hcov (f x) (U.mem_opens (f x)))
-    exact Opens.mem_iSup.2 ⟨k.val, hk⟩
+  have hWcov : IsOpenCover W := IsOpenCover.of_forall_exists_mem fun x ↦
+    have ⟨k, hk⟩ := Opens.mem_iSup.1 (hcov (f x) (U.mem_opens (f x)))
+    ⟨k.val, hk⟩
   have := TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint ⟨Q, hQ⟩ split hdisj hcov
   exact ⟨⟨Y, U.opens, U.isOpenCover, _, W, hWcov,
     ⟨fun p ↦ p.2.val, fun p ↦ homOfLE (inf_le_right.trans inf_le_left)⟩ ≫ ψ, split,
