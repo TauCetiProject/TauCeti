@@ -19,7 +19,7 @@ When the maximum cycle mean of `A` is `0`, the critical closed walks are the clo
 weight `0`, the critical nodes are the indices `i` with `kleenePlus A i i = 0`, and the columns of
 the Kleene plus at the critical nodes are eigenvectors for the eigenvalue `0`. Each such column
 `l ↦ kleenePlus A l r` is a potential: `A u v + kleenePlus A v r ≤ kleenePlus A u r` for all `u`
-and `v`, with equality along every critical arc `u → v` at which the column is finite. Summing
+and `v`, with equality along every critical arc `u → v`. Summing
 these equalities shows that every closed walk of critical arcs is critical, and that two walks of
 critical arcs with the same ends have the same weight.
 
@@ -65,7 +65,7 @@ variable {n R : Type*}
 
 section Defs
 
-variable [AddCommMonoid R] [LinearOrder R]
+variable [AddCommMonoid R] [LE R]
 
 /-- A critical closed walk: its weight is finite and its mean is at least the mean of every
 closed walk. The means of closed walks of lengths `k + 1` and `k' + 1` are compared through
@@ -83,6 +83,22 @@ def IsCriticalNode (A : Matrix n n (WithBot R)) (i : n) : Prop :=
   ∃ j, A.IsCriticalArc i j
 
 variable {A : Matrix n n (WithBot R)}
+
+/-- Unfolds `Matrix.IsCriticalCycle`. -/
+theorem isCriticalCycle_iff {k : ℕ} {c : Fin (k + 1) → n} :
+    A.IsCriticalCycle c ↔ A.cycleWeight c ≠ ⊥ ∧
+      ∀ (k' : ℕ) (c' : Fin (k' + 1) → n), (k + 1) • A.cycleWeight c' ≤ (k' + 1) • A.cycleWeight c :=
+  (Iff.rfl)
+
+/-- Unfolds `Matrix.IsCriticalArc`. -/
+theorem isCriticalArc_iff {i j : n} :
+    A.IsCriticalArc i j ↔
+      ∃ (k : ℕ) (c : Fin (k + 1) → n), A.IsCriticalCycle c ∧ ∃ t, c t = i ∧ c (t + 1) = j :=
+  (Iff.rfl)
+
+/-- Unfolds `Matrix.IsCriticalNode`. -/
+theorem isCriticalNode_iff {i : n} : A.IsCriticalNode i ↔ ∃ j, A.IsCriticalArc i j :=
+  (Iff.rfl)
 
 /-- A critical arc has finite weight. -/
 theorem IsCriticalArc.apply_ne_bot {i j : n} (h : A.IsCriticalArc i j) : A i j ≠ ⊥ := by
@@ -108,7 +124,12 @@ theorem isCriticalNode_iff_exists_isCriticalArc {j : n} :
   · rintro ⟨-, k, c, hc, t, -, rfl⟩
     exact ⟨c (t + 1 + 1), k, c, hc, t + 1, rfl, rfl⟩
 
-variable [Fintype n] [DecidableEq n]
+end Defs
+
+section Projector
+
+variable [AddCommMonoid R] [LinearOrder R] [Fintype n] [DecidableEq n]
+variable {A : Matrix n n (WithBot R)}
 
 open Classical in
 /-- The spectral projector `Q j l = max_i (kleenePlus A j i + kleenePlus A i l)`, the maximum over
@@ -132,7 +153,7 @@ theorem spectralProjector_le_kleenePlus [IsOrderedAddMonoid R]
   rw [spectralProjector_apply]
   exact Finset.sup_le fun i _ ↦ A.kleenePlus_add_kleenePlus_le hA j i l
 
-end Defs
+end Projector
 
 section Translate
 
