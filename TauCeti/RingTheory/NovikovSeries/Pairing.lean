@@ -94,16 +94,10 @@ def pairing :
   LinearMap.mk₂ _ (fun v w => convolutionₗ p v w)
     (fun v v' w => by rw [map_add, LinearMap.add_apply])
     (fun c v w => by
-      -- the action of the Novikov ring on itself is convolution along the multiplication of `R`
-      rw [convolutionₗ_smul_left, smul_eq_convolution, smul_eq_mul, mul_eq_convolution,
-        show smulAddHom R R = AddMonoidHom.mul from
-          AddMonoidHom.ext fun x => AddMonoidHom.ext fun y => smul_eq_mul x y])
+      rw [convolutionₗ_smul_left, smul_eq_convolution, convolution_smulAddHom_eq_mul, smul_eq_mul])
     (fun v w w' => map_add _ w w')
     (fun c v w => by
-      -- the action of the Novikov ring on itself is convolution along the multiplication of `R`
-      rw [convolutionₗ_smul_right, smul_eq_convolution, smul_eq_mul, mul_eq_convolution,
-        show smulAddHom R R = AddMonoidHom.mul from
-          AddMonoidHom.ext fun x => AddMonoidHom.ext fun y => smul_eq_mul x y])
+      rw [convolutionₗ_smul_right, smul_eq_convolution, convolution_smulAddHom_eq_mul, smul_eq_mul])
 
 /-- The pairing over the Novikov ring is the convolution along `p`. -/
 @[simp]
