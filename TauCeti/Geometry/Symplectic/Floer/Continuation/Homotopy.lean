@@ -191,6 +191,16 @@ theorem setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod
     (prod_mono (subset_univ _) le_rfl) fun _ hz ↦
       fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc hG₀ hG₁ _ fun h ↦ hz.2 ⟨h, hz.1.2⟩
 
+/-- A reparametrization `β` with `β = 0` on `(-∞, a]` and `β = 1` on `[b, ∞)` forces `a ≤ b`, and
+the homotopy `K(β(s), t)` is then `K(0, ·)` for `s ≤ a` and `K(1, ·)` for `s ≥ b`. -/
+theorem le_and_reparam_eq {K : ℝ × ℝ → X} {β : ℝ → ℝ} (hβ₀ : ∀ s ≤ a, β s = 0)
+    (hβ₁ : ∀ s ≥ b, β s = 1) :
+    a ≤ b ∧ (∀ s ≤ a, ∀ t, K (β s, t) = K (0, t)) ∧ ∀ s ≥ b, ∀ t, K (β s, t) = K (1, t) := by
+  refine ⟨le_of_not_gt fun hba ↦ ?_, fun s hs t ↦ by rw [hβ₀ s hs],
+    fun s hs t ↦ by rw [hβ₁ s hs]⟩
+  have h := (hβ₀ b hba.le).symm.trans (hβ₁ b le_rfl)
+  norm_num at h
+
 end ConstantOutside
 
 /-- **The curvature of a homotopy constant outside `[a, b]` is integrable.** If `G` is a `C¹`

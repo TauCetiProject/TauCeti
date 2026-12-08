@@ -27,9 +27,9 @@ A homotopy from `H₀` to `H₁` is a `C¹` family `G_z`, `z = (s, t)`, with `G(
 `s ≤ a` and `G(s, ·) = H₁` for `s ≥ b`. A continuation cylinder for `G` is a map `u : ℝ × ℝ → M`,
 `1`-periodic in `t`, solving `∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0` for almost complex structures
 tamed by `ω`. If its loops converge in `C¹` to a loop `x₀` as `s → -∞` and to a loop `x₁` with a
-cap as `s → ∞`, then every loop of `u` has a cap, and so does `x₀`
-(`TauCeti.SmoothTwoForm.forall_exists_isCap_and_tendsto_contractibleLoopAction`). Exhausting the
-strip by the rectangles `[-n, n] × [0, 1]`, on which the energy identity is
+cap as `s → ∞`, then every loop of `u` has a cap, and the actions of its loops converge to those
+of `x₀` and `x₁` (`TauCeti.SmoothTwoForm.forall_exists_isCap_and_tendsto_contractibleLoopAction`).
+Exhausting the strip by the rectangles `[-n, n] × [0, 1]`, on which the energy identity is
 `IsNondegenerate.integral_floerEnergyDensity_eq_contractibleLoopAction_sub_sub_integral` in
 `TauCeti.SmoothTwoForm`, gives the **energy identity of continuation cylinders**
 
@@ -57,9 +57,9 @@ the whole cylinder they are in `TauCeti.Geometry.Symplectic.Floer.CylinderAction
 
 In the namespace `TauCeti.SmoothTwoForm`:
 
-* `IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_contractibleLoopAction_sub_integral`:
-  the energy of a continuation cylinder is the drop between the limits of the action at its two
-  ends, minus the integral of `∂_s G` along it.
+* The energy of a continuation cylinder is the drop between the limits of the action at its two
+  ends, minus the integral of `∂_s G` along it:
+`IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_sub_integral_of_tendsto_contractibleLoopAction`
 * `IsNondegenerate.le_sub_integral_of_tendsto_contractibleLoopAction`: the limit of the action at
   `s = ∞` is at most that at `s = -∞` minus the integral of `∂_s G`.
 * `IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub_sub_integral`: the
@@ -107,7 +107,7 @@ Hamiltonians, and `u` a `C²` map, `1`-periodic in its second coordinate, solvin
 that the actions `A_{G(s, ·)}(u(s, ·))` tend to `L₀` as `s → -∞` and to `L₁` as `s → ∞`. Then the
 energy of `u` is `L₀ - L₁` minus the integral of `∂_s G` along `u`. -/
 theorem
-    IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_contractibleLoopAction_sub_integral
+IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_sub_integral_of_tendsto_contractibleLoopAction
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hG : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1 (uncurry G)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
@@ -152,8 +152,8 @@ theorem
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The action estimate along a continuation cylinder, from the limits of the action.** Under
-the hypotheses of
-`IsNondegenerate.lintegral_floerEnergyDensity_eq_of_tendsto_contractibleLoopAction_sub_integral`,
+the hypotheses of the energy identity
+`IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_sub_integral_of_tendsto_contractibleLoopAction`
 the limit `L₁` of the actions `A_{G(s, ·)}(u(s, ·))` as `s → ∞` is at most their limit `L₀` as
 `s → -∞` minus the integral of `∂_s G` along `u`. -/
 theorem IsNondegenerate.le_sub_integral_of_tendsto_contractibleLoopAction
@@ -260,7 +260,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_s
   obtain ⟨hcap, hbot, htop⟩ := forall_exists_isCap_and_tendsto_contractibleLoopAction_of_eq hωe
     hG.continuous hG₀ hG₁ hu hper hx₀ hx₀p hv hlim₀ hlim₁
   rw [← setIntegral_univ_prod_fderiv_eq_setIntegral_Icc_prod hG₀ hG₁ u]
-  exact hω.lintegral_floerEnergyDensity_eq_of_tendsto_contractibleLoopAction_sub_integral hωe
+  exact hω.lintegral_floerEnergyDensity_eq_sub_sub_integral_of_tendsto_contractibleLoopAction hωe
     hG hu hper J hJ hfloer (integrableOn_univ_prod_fderiv hG (hu.of_le one_le_two) hG₀ hG₁)
     ⟨0, hcap 0⟩ hbot htop
 
@@ -386,12 +386,9 @@ theorem IsNondegenerate.contractibleLoopAction_le_add_of_reparam_of_tendsto
     (hKk : ∀ z ∈ Icc a b ×ˢ Icc 0 1, -deriv (fun θ ↦ K (θ, z.2) (u z)) (β z.1) ≤ k z.2) :
     contractibleLoopAction ω.val (fun t ↦ K (1, t)) x₁ ≤
       contractibleLoopAction ω.val (fun t ↦ K (0, t)) x₀ + ∫ t in Icc 0 1, k t := by
+  obtain ⟨hab, hG₀, hG₁⟩ := le_and_reparam_eq (K := K) hβ₀ hβ₁
   have h := hω.contractibleLoopAction_le_sub_integral_of_tendsto hωe
-    (contMDiff_uncurry_reparam hβ hK) (H₀ := fun t ↦ K (0, t))
-    (H₁ := fun t ↦ K (1, t)) (fun s hs t ↦ by rw [hβ₀ s hs]) (fun s hs t ↦ by rw [hβ₁ s hs]) hu
-    hper J hJ hfloer hx₀ hx₀p hv hlim₀ hlim₁
-  -- A profile that is `0` up to `a` and `1` from `b` on forces `a ≤ b`.
-  have hab : a ≤ b := le_of_not_gt fun hba ↦ zero_ne_one ((hβ₀ b hba.le).symm.trans (hβ₁ b le_rfl))
+    (contMDiff_uncurry_reparam hβ hK) hG₀ hG₁ hu hper J hJ hfloer hx₀ hx₀p hv hlim₀ hlim₁
   have hc := neg_setIntegral_fderiv_reparam_le hK hβ hβm (hu.of_le one_le_two) hab hk hKk
   rw [hβ₀ a le_rfl, hβ₁ b le_rfl, sub_zero, one_mul] at hc
   linarith
@@ -427,12 +424,9 @@ theorem IsNondegenerate.contractibleLoopAction_le_add_integral_add_of_reparam_of
     (hh : ∀ z ∈ Icc a b ×ˢ Icc 0 1, K (0, z.2) (u z) - K (1, z.2) (u z) ≤ h z.2) :
     contractibleLoopAction ω.val (fun t ↦ K (1, t)) x₁ ≤
       contractibleLoopAction ω.val (fun t ↦ K (0, t)) x₀ + (∫ t in Icc 0 1, h t) + ε := by
+  obtain ⟨hab, hG₀, hG₁⟩ := le_and_reparam_eq (K := K) hβ₀ hβ₁
   have h' := hω.contractibleLoopAction_le_sub_integral_of_tendsto hωe
-    (contMDiff_uncurry_reparam hβ hK) (H₀ := fun t ↦ K (0, t))
-    (H₁ := fun t ↦ K (1, t)) (fun s hs t ↦ by rw [hβ₀ s hs]) (fun s hs t ↦ by rw [hβ₁ s hs]) hu
-    hper J hJ hfloer hx₀ hx₀p hv hlim₀ hlim₁
-  -- A profile that is `0` up to `a` and `1` from `b` on forces `a ≤ b`.
-  have hab : a ≤ b := le_of_not_gt fun hba ↦ zero_ne_one ((hβ₀ b hba.le).symm.trans (hβ₁ b le_rfl))
+    (contMDiff_uncurry_reparam hβ hK) hG₀ hG₁ hu hper J hJ hfloer hx₀ hx₀p hv hlim₀ hlim₁
   linarith [neg_setIntegral_fderiv_reparam_le_integral_add hK hβ hβm (hβ₀ a le_rfl)
     (hβ₁ b le_rfl) (hu.of_le one_le_two) hab hε hhi hh]
 
