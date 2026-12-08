@@ -27,7 +27,9 @@ norm at most `1`, they also map convergent families to convergent families. Math
 * `Submodule.tendsto_starProjection_self_of_tendsto_infDist`: if the distance of `v` to `U i`
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
 
-The two lemmas are adapted from local steps of `tendsto_inner_galerkinCovariance` in
+The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
+`tendsto_starProjection_of_tendsto` are adapted from local steps of
+`tendsto_inner_galerkinCovariance` in
 `MSSS/Lattice/SPDE.lean` of https://github.com/bjbraams/lean-MSSS.
 -/
 
