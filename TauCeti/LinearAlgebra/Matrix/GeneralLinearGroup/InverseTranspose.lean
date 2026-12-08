@@ -35,6 +35,8 @@ part of the pinned type-`A` graph automorphism.
 * `Matrix.GeneralLinearGroup.map_inverseTranspose`: naturality under ring homomorphisms.
 * `Matrix.GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff`: inverse transpose
   preserves the invertible matrices that come from a subring.
+* `Subgroup.map_inverseTranspose_eq_self`: a subgroup stable under inverse transpose is its own
+  image.
 * `TauCeti.inverseTranspose_diagGL`: action on diagonal matrices.
 * `TauCeti.inverseTranspose_permutationGL`: permutation matrices are fixed.
 * `TauCeti.inverseTranspose_transvectionUnit`: action on elementary transvections.
@@ -112,6 +114,21 @@ theorem inverseTranspose_mem_range_map_subtype_iff {S : Type*} [CommRing S] (s :
     fun h ↦ ⟨fun i j ↦ h.2 j i, fun i j ↦ h.1 j i⟩⟩
 
 end Matrix.GeneralLinearGroup
+
+namespace Subgroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*} [CommSemiring A]
+
+open Matrix.GeneralLinearGroup in
+/-- A subgroup of `GL n A` stable under inverse transpose is its own image under it, since inverse
+transpose is an involution. -/
+theorem map_inverseTranspose_eq_self {G : Subgroup (GL n A)}
+    (hG : ∀ g ∈ G, inverseTranspose g ∈ G) : G.map inverseTranspose.toMonoidHom = G := by
+  ext g
+  rw [mem_map_equiv, inverseTranspose_symm]
+  exact ⟨fun h ↦ inverseTranspose_inverseTranspose g ▸ hG _ h, hG g⟩
+
+end Subgroup
 
 namespace TauCeti
 
