@@ -55,8 +55,6 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
   monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
-* `IsPrimitiveRoot.exists_pow_eq_of_isUnit`: a primitive `#Mˣ`-th root of unity generates the
-  units of `M`; in particular a primitive root modulo `n` generates `(ℤ/n)ˣ`.
 * `IsPrimitiveRoot.exists_pow_modEq_of_coprime`: every `c` prime to `n` is congruent to a power of
   a primitive root modulo `n`.
 * `IsPrimitiveRoot.pow_totient_div_two_eq_neg_one`: for `n ≠ 0`, a primitive root `b` modulo `n`
@@ -224,15 +222,13 @@ theorem pow_eq_pow_iff_natCast_eq {M : Type*} [CommMonoid M] {k : ℕ} {ζ : M}
     ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
   rw [(hζ.isOfFinOrder hk).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf, ZMod.natCast_eq_natCast_iff]
 
-/-- **A primitive root of order the number of units generates every unit.** If `b` is a primitive
-`#Mˣ`-th root of unity in a commutative monoid with finitely many units, every unit of `M` is a
-power of `b`. For `M = ZMod n` this says that a primitive root modulo `n`, a primitive `φ(n)`-th
-root of unity, generates `(ℤ/n)ˣ`. -/
-theorem exists_pow_eq_of_isUnit {M : Type*} [CommMonoid M] [Finite Mˣ] {b x : M}
-    (hb : IsPrimitiveRoot b (Nat.card Mˣ)) (hx : IsUnit x) : ∃ k : ℕ, b ^ k = x := by
-  have hu := hb.isUnit Nat.card_pos.ne'
-  have htop : Subgroup.zpowers hu.unit = ⊤ := Subgroup.eq_top_of_card_eq _ <| by
-    rw [Nat.card_zpowers, ← (coe_units_iff.1 (hu.unit_spec ▸ hb)).eq_orderOf]
+/-- A primitive root modulo `n ≠ 0` has every unit of `ZMod n` as a power. -/
+private theorem exists_pow_eq_of_isUnit {n : ℕ} [NeZero n] {b x : ZMod n}
+    (hb : IsPrimitiveRoot b n.totient) (hx : IsUnit x) : ∃ k : ℕ, b ^ k = x := by
+  have hu := hb.isUnit (Nat.totient_pos.2 (NeZero.pos n)).ne'
+  have htop : Subgroup.zpowers hu.unit = ⊤ :=
+    ZMod.zpowers_eq_top_of_orderOf_eq_totient <| by
+      rw [← orderOf_units, hu.unit_spec, ← hb.eq_orderOf]
   obtain ⟨k, hk⟩ := mem_powers_iff_mem_zpowers.2 (htop ▸ Subgroup.mem_top hx.unit)
   exact ⟨k, by simpa using congrArg Units.val hk⟩
 
@@ -244,15 +240,12 @@ theorem exists_pow_modEq_of_coprime {n b c : ℕ} (hb : IsPrimitiveRoot (b : ZMo
   rcases eq_or_ne n 0 with rfl | hn
   · exact ⟨0, by rw [(Nat.coprime_zero_right c).1 hc, pow_zero]⟩
   have : NeZero n := ⟨hn⟩
-  obtain ⟨k, hk⟩ := exists_pow_eq_of_isUnit (M := ZMod n)
-    (by rwa [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient])
-    ((ZMod.isUnit_iff_coprime c n).2 hc)
+  obtain ⟨k, hk⟩ := exists_pow_eq_of_isUnit hb ((ZMod.isUnit_iff_coprime c n).2 hc)
   exact ⟨k, (ZMod.natCast_eq_natCast_iff _ _ _).1 (by push_cast; exact hk)⟩
 
 /-- **Half the order of a primitive root modulo `n` gives `-1`.** If `n ≠ 0` and `b` is a
-primitive `φ(n)`-th root of unity in `ZMod n`, then `b ^ (φ(n) / 2) = -1`. For `n ≤ 2` both sides
-are `1`; for `2 < n` the unit `-1 ≠ 1` is a power `b ^ j` with `j < φ(n)`, and `b ^ (2 * j) = 1`
-forces `2 * j = φ(n)`. -/
+primitive `φ(n)`-th root of unity in `ZMod n`, then `b ^ (φ(n) / 2) = -1`. For `n ≤ 2` this is the
+identity `1 = 1`, since then `-1 = 1` in `ZMod n` and `φ(n) / 2 = 0`. -/
 theorem pow_totient_div_two_eq_neg_one {n : ℕ} [NeZero n] {b : ZMod n}
     (hb : IsPrimitiveRoot b n.totient) : b ^ (n.totient / 2) = -1 := by
   rcases le_or_gt n 2 with hn | hn
@@ -260,10 +253,11 @@ theorem pow_totient_div_two_eq_neg_one {n : ℕ} [NeZero n] {b : ZMod n}
     have h0 : n.totient / 2 = 0 := by interval_cases n <;> simp
     rw [h0, pow_zero]
     interval_cases n <;> decide
+  -- For `2 < n` the unit `-1 ≠ 1` is a power `b ^ i` with `i < φ(n)`, and `b ^ (2 * i) = 1`
+  -- forces `2 * i = φ(n)`.
   have : Fact (2 < n) := ⟨hn⟩
   have hφ : 0 < n.totient := Nat.totient_pos.2 (NeZero.pos n)
-  obtain ⟨j, hj⟩ := exists_pow_eq_of_isUnit (M := ZMod n)
-    (by rwa [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]) isUnit_one.neg
+  obtain ⟨j, hj⟩ := exists_pow_eq_of_isUnit hb isUnit_one.neg
   obtain ⟨i, hi, hbi⟩ : ∃ i < n.totient, b ^ i = -1 :=
     ⟨j % n.totient, Nat.mod_lt _ hφ, by rw [hb.eq_orderOf, pow_mod_orderOf, hj]⟩
   obtain ⟨m, hm⟩ := hb.dvd_of_pow_eq_one (2 * i) (by rw [pow_mul', hbi, neg_one_sq])

@@ -563,8 +563,9 @@ theorem smoothedCyclotomicUnit_mul {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) (hN : O
   ring
 
 /-- **The iterated cocycle law.** For odd `N`, `ζ ^ N = 1` and `ζ ≠ 1`, the smoothed unit at `b ^ k`
-is the product of the smoothed units at `b` for the roots `ζ ^ b ^ i` with `i < k`; that is,
-`γ(b ^ k) = ∏_{i < k} σ_b ^ i (γ(b))` for the automorphism `σ_b : ζ ↦ ζ ^ b`. -/
+is the product of the smoothed units at `b` for the roots `ζ ^ b ^ i` with `i < k`. When `b` is
+prime to `N` and `ζ ↦ ζ ^ b` defines an automorphism `σ_b`, this reads
+`γ(b ^ k) = ∏_{i < k} σ_b ^ i (γ(b))`. -/
 theorem smoothedCyclotomicUnit_pow {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) (hζ1 : ζ ≠ 1) (hN : Odd N)
     (b k : ℕ) :
     smoothedCyclotomicUnit ζ N (b ^ k) =
