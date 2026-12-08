@@ -17,8 +17,8 @@ A diagram assigns to each place `t` the numbers `a t h` of columns in the blocks
 `partner e t` pairs the place `t` with a place at each exponent `e`, and `mark` marks some places.
 
 * `TauCeti.directionBoxCount height (a t)`: the number of boxes at `t`.
-* `TauCeti.eraseMarkedColumns mark a`: the diagram without its height-one columns at the marked
-  places.
+* `TauCeti.eraseMarkedColumns mark a`: the diagram without its block `none` (its distinguished
+  height-one columns) at the marked places.
 * `TauCeti.directionDeduction p height a partner mark e`: the sum over the places `t` of the
   congruence cost `directionDeductionCost` of `t` and `partner e t`, divided by `p ^ e`.
 * `TauCeti.predictedDivisibility d p height a partner`: the predicted divisibility `D_p` at a prime
@@ -28,7 +28,8 @@ A diagram assigns to each place `t` the numbers `a t h` of columns in the blocks
 The main results are `TauCeti.mul_tsum_directionDeduction`, which says that `D_p` is `γ_p` per box
 less `v(π_p)` times the sum of the unmarked deductions over `e ∈ I_p°`, and
 `TauCeti.mul_sum_directionDeduction_le`, which bounds `v(π_p)` times a finite sum of marked
-deductions by the same expression for the diagram with the marked height-one columns erased.
+deductions by the same expression for the diagram with the block `none` erased at the marked
+places.
 
 ## References
 
@@ -76,11 +77,27 @@ theorem eraseMarkedColumns_def (mark : τ → Bool) (a : τ → Option ι → �
     eraseMarkedColumns mark a t h =
       h.elim (if mark t then 0 else a t none) (fun i ↦ a t (some i)) := (rfl)
 
+/-- Erasing empties the block `none` at marked places and keeps it elsewhere. -/
+@[simp] theorem eraseMarkedColumns_none (mark : τ → Bool) (a : τ → Option ι → ℕ) (t : τ) :
+    eraseMarkedColumns mark a t none = if mark t then 0 else a t none := (rfl)
+
+/-- Erasing keeps the ordinary blocks `some i`. -/
+@[simp] theorem eraseMarkedColumns_some (mark : τ → Bool) (a : τ → Option ι → ℕ) (t : τ) (i : ι) :
+    eraseMarkedColumns mark a t (some i) = a t (some i) := (rfl)
+
 /-- Without marked places nothing is erased. -/
 @[simp] theorem eraseMarkedColumns_false (a : τ → Option ι → ℕ) :
     eraseMarkedColumns (fun _ ↦ false) a = a := by
   ext t h
-  cases h <;> simp [eraseMarkedColumns_def]
+  cases h <;> simp
+
+/-- The box count of the erased diagram at `t`: the block `none` counts only when `t` is
+unmarked, and the ordinary blocks are unchanged. -/
+theorem directionBoxCount_eraseMarkedColumns [Fintype ι] (height : ι → ℕ) (mark : τ → Bool)
+    (a : τ → Option ι → ℕ) (t : τ) :
+    directionBoxCount height (eraseMarkedColumns mark a t) =
+      (if mark t then 0 else a t none) + ∑ i, a t (some i) * height i := by
+  simp [directionBoxCount_def]
 
 variable [Fintype ι] [Fintype τ]
 
@@ -106,7 +123,7 @@ theorem directionDeduction_nonneg (p : ℕ) (height : ι → ℕ) (a : τ → Op
   rw [directionDeduction_def]
   positivity
 
-/-- Marking places has the same effect on the deduction as erasing their height-one columns. -/
+/-- Marking places has the same effect on the deduction as erasing their block `none`. -/
 theorem directionDeduction_eraseMarkedColumns (p : ℕ) (height : ι → ℕ) (a : τ → Option ι → ℕ)
     (partner : ℕ → τ → τ) (mark : τ → Bool) (e : ℕ) :
     directionDeduction p height (eraseMarkedColumns mark a) partner (fun _ ↦ false) e =
@@ -116,8 +133,8 @@ theorem directionDeduction_eraseMarkedColumns (p : ℕ) (height : ι → ℕ) (a
   -- `directionDeductionCost_eq_unmarked`.
   rfl
 
-/-- The deduction at `e` is at most `p⁻ᵉ` times the number of boxes and of columns of height
-other than one. -/
+/-- The deduction at `e` is at most `p⁻ᵉ` times the number of boxes and of columns in the
+ordinary (`some`) blocks. -/
 theorem directionDeduction_le (p : ℕ) (height : ι → ℕ) (a : τ → Option ι → ℕ)
     (partner : ℕ → τ → τ) (mark : τ → Bool) (e : ℕ) :
     directionDeduction p height a partner mark e ≤
@@ -145,7 +162,8 @@ theorem summable_indicator_directionDeduction (p : ℕ) (height : ι → ℕ) (a
     exact Set.indicator_of_notMem (fun he ↦ hp (one_lt_of_mem_partnerExponents he)) _
 
 /-- The predicted divisibility `D_p` of a diagram at a prime `p` for `ℚ(√-d)`. With `a t none`
-columns of height one, `a' t = ∑ i, a t (some i)` other columns with `l t` boxes at the place `t`,
+columns of height one in the block `none`, and `a' t = ∑ i, a t (some i)` columns in the ordinary
+(`some`) blocks with `l t` boxes at the place `t`,
 and `t' = partner e t`, the number `D_p` is
 `v(π_p) ∑_{e ∈ I_p} ∑_t ((a t none / p^e - a' t' - a t' none)₊ + (l t / p^e - l t')₊ - a' t / p^e)`
 less half the unmarked deduction at `e = 0` when `p = d`. Here `v(π_p) = piPrimeValuation d p` and
@@ -173,7 +191,8 @@ theorem predictedDivisibility_def (p : ℕ) (height : ι → ℕ) (a : τ → Op
       if p = d then directionDeduction p height a partner (fun _ ↦ false) 0 / 2 else 0 := (rfl)
 
 /-- At one exponent, the box credit `B / p ^ e` less the unmarked deduction is the sum over the
-places of the two positive parts less the columns of height other than one, divided by `p ^ e`. -/
+places of the two positive parts less the columns in the ordinary (`some`) blocks, divided by
+`p ^ e`. -/
 theorem sum_directionBoxCount_div_sub_directionDeduction (p : ℕ) (height : ι → ℕ)
     (a : τ → Option ι → ℕ) (partner : ℕ → τ → τ) (e : ℕ) :
     (∑ t, (directionBoxCount height (a t) : ℝ)) / p ^ e -
@@ -241,8 +260,8 @@ theorem mul_tsum_directionDeduction (p : ℕ) (height : ι → ℕ) (a : τ → 
 
 /-- Let `s` be a finite set of exponents in `I_p° = partnerExponents d p`. Then `v(π_p)` times the
 sum over `s` of the deductions with the places marked by `mark` is at most `γ_p` per box less the
-predicted divisibility, both for the diagram without its height-one columns at the marked
-places. -/
+predicted divisibility, both for the diagram without its block `none` (its distinguished height-one
+columns) at the marked places. -/
 theorem mul_sum_directionDeduction_le (p : ℕ) (height : ι → ℕ) (a : τ → Option ι → ℕ)
     (partner : ℕ → τ → τ) (mark : τ → Bool) (s : Finset ℕ)
     (hs : ∀ e ∈ s, e ∈ partnerExponents d p) :
