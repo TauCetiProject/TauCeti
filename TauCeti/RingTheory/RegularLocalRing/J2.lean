@@ -7,6 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Perfect
 public import TauCeti.RingTheory.RegularLocalRing.Locus
+
+import TauCeti.RingTheory.RegularLocalRing.GenericRegularity
 import TauCeti.RingTheory.RegularLocalRing.Smooth
 
 /-!
@@ -34,6 +36,8 @@ for instance `ℚ[x, y] ⧸ (y ^ 2 - x ^ 3)`, has open regular locus.
 * `TauCeti.Excellence.IsJ2.of_essFiniteType`: an algebra essentially of finite type over a J-2
   ring is J-2. Quotients, localizations and polynomial rings in finitely many variables over J-2
   rings are J-2.
+* `TauCeti.Excellence.isJ2_iff_nonempty_open_regularLocus_of_finiteType_domains`: J-2 can be
+  tested by generic regularity of the finite-type domains.
 * `TauCeti.Excellence.IsJ2.of_perfectField`: a perfect field is J-2.
 
 ## Implementation notes
@@ -50,7 +54,7 @@ the openness of the smooth locus of a finitely presented algebra.
 
 ## References
 
-* The Stacks Project, Section 15.48 (*Japanese rings and J-rings*), Definition 15.48.1.
+* The Stacks Project, Section 15.48 (*The singular locus*), Definition 15.48.1 and Lemma 15.48.6.
 * The Stacks Project, Section 10.140 (*Smooth algebras over fields*).
 -/
 
@@ -79,6 +83,25 @@ theorem isJ2_iff {R : Type u} [CommRing R] :
     IsJ2 R ↔ IsNoetherianRing R ∧ ∀ (B : Type u) [CommRing B] [Algebra R B],
       Algebra.FiniteType R B → IsOpen (regularLocus B) :=
   ⟨fun h ↦ ⟨h.isNoetherianRing, h.forall_isOpen_regularLocus⟩, fun ⟨h₁, h₂⟩ ↦ ⟨h₁, h₂⟩⟩
+
+/-- A Noetherian ring is J-2 if and only if every domain of finite type over it has a nonempty
+open subset of regular points. -/
+@[stacks 07PC "(1) iff (2)"]
+theorem isJ2_iff_nonempty_open_regularLocus_of_finiteType_domains {R : Type u} [CommRing R]
+    [IsNoetherianRing R] :
+    IsJ2 R ↔ ∀ (B : Type u) [CommRing B] [Algebra R B] [IsDomain B] [Algebra.FiniteType R B],
+      ∃ U : Set (PrimeSpectrum B), IsOpen U ∧ U.Nonempty ∧ U ⊆ regularLocus B := by
+  refine ⟨fun h B _ _ _ _ ↦ ?_, fun h ↦ ⟨inferInstance, fun B _ _ hB ↦ ?_⟩⟩
+  · let η : PrimeSpectrum B := ⟨⊥, Ideal.isPrime_bot⟩
+    have hη : η.asIdeal.primeCompl = nonZeroDivisors B := Ideal.primeCompl_bot
+    have : IsLocalization.AtPrime (FractionRing B) η.asIdeal := by
+      rw [IsLocalization.AtPrime, hη]
+      infer_instance
+    exact ⟨regularLocus B, h.forall_isOpen_regularLocus B inferInstance,
+      ⟨η, (mem_regularLocus_iff_of_isLocalization (FractionRing B)).mpr inferInstance⟩,
+      Set.Subset.rfl⟩
+  · have : IsNoetherianRing B := Algebra.FiniteType.isNoetherianRing R B
+    exact isOpen_regularLocus_of_prime_quotients fun p _ ↦ h (B ⧸ p.asIdeal)
 
 namespace IsJ2
 

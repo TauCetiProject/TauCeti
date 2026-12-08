@@ -89,8 +89,7 @@ private lemma finite_compl_regularLocus_inter [IsNormalScheme M.total] [IsRegula
   have := M.isNagata_sections_quotient hU hπ
   have := M.krullDimLE_sections_quotient (d := 1) hU hπ
   -- On `Spec Γ(U)`, only finitely many primes containing `π` are not regular.
-  have hfin := Excellence.finite_zeroLocus_sdiff_regularLocus
-    (M.algebraMap_mem_nonZeroDivisors_sections hU hπ.ne_zero)
+  have hfin := Excellence.finite_zeroLocus_sdiff_regularLocus (π := algebraMap R Γ(M.total, U) π)
     hU.mem_regularLocus_of_mem_minimalPrimes_span_singleton
   refine (hfin.image hU.fromSpec).subset ?_
   rintro x ⟨hx, hxU⟩
