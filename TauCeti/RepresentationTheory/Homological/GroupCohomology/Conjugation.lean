@@ -255,7 +255,8 @@ public theorem conjRes_def (n : ℕ) :
 /-- In degree zero, conjugation and restriction sends a fixed vector to its translate by `g`.
 This formula also applies when `β` has a nontrivial kernel. -/
 @[simp]
-public theorem conjRes_H0Iso_hom_apply (x : groupCohomology (res A.subtype M) 0) :
+public theorem _root_.groupCohomology.conjRes_H0Iso_hom_apply
+    (x : groupCohomology (res A.subtype M) 0) :
     ((H0Iso (res β M)).hom (conjRes M A β g h 0 x) : M) =
       M.ρ g ((H0Iso (res A.subtype M)).hom x : M) := by
   have hx := map_H0Iso_hom_f_apply (conjResHom A β g h) (conjResCoeff M A β g h) x
