@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.MarkovChain.Product.LogSobolev
+public import TauCeti.Probability.MarkovChain.Product.CoordinateKernel
 import TauCeti.Probability.Concentration.EfronStein
 
 /-!
@@ -51,7 +51,8 @@ theorem mul_variance_le_dirichletForm_coordinateKernel (w : ι → ℝ≥0)
   · exact (mul_nonpos_of_nonpos_of_nonneg hc.le (variance_nonneg f _)).trans
       (dirichletForm_nonneg _ _ _)
   refine (mul_le_mul_of_nonneg_left
-    (TauCeti.Probability.variance_pi_le_sum_integral_variance π f) hc).trans ?_
+    (TauCeti.Probability.variance_pi_le_sum_integral_variance π (measurable_of_finite f)
+      MemLp.of_discrete) hc).trans ?_
   simp only [dirichletForm_coordinateKernel, integral_fintype Integrable.of_finite, smul_eq_mul,
     Finset.mul_sum]
   refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun x _ ↦ ?_
@@ -72,20 +73,11 @@ theorem spectralGap_coordinateKernel (w : ι → ℝ≥0)
     (coordinateKernel w κ).spectralGap (Measure.pi π) =
       ⨅ i, (w i : ℝ) * (κ i).spectralGap (π i) := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [Real.iInf_of_isEmpty]
-    refine spectralGap_eq_zero_of_forall_variance_eq_zero fun f ↦ ?_
-    have hf : f = fun _ ↦ f default := funext fun x ↦ congrArg f (Subsingleton.elim _ _)
-    rw [hf]
-    simp [variance_eq_sub (memLp_const _)]
+  · rw [Real.iInf_of_isEmpty, spectralGap_eq_zero_of_subsingleton]
   have hvar (i : ι) (g : T i → ℝ) : Var[fun x ↦ g (x i); Measure.pi π] = Var[g; π i] :=
     (measurePreserving_eval π i).variance_fun_comp (measurable_of_finite g).aemeasurable
-  -- The indicator of a state of mass strictly between `0` and `1` has nonzero variance.
-  have hex (i : ι) : ∃ g : T i → ℝ, Var[g; π i] ≠ 0 := by
-    obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero
-      (s := Finset.univ) (f := fun x ↦ (π i).real {x}) (by simp [sum_measureReal_singleton])
-    refine ⟨({x} : Set (T i)).indicator 1, ?_⟩
-    rw [TauCeti.variance_indicator_one (measurableSet_singleton x)]
-    exact mul_ne_zero hx (sub_ne_zero.mpr (hπ i x).ne')
+  have hex (i : ι) :=
+    TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one (π i) (hπ i)
   refine le_antisymm (le_ciInf fun i ↦ ?_) ?_
   · -- Functions of coordinate `i` alone bound the product gap by `w i * γ i`.
     rw [spectralGap_def (κ i), ← smul_eq_mul, ← Real.sInf_smul_of_nonneg (w i).coe_nonneg]
