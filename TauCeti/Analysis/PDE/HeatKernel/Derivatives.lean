@@ -32,9 +32,9 @@ whose constants do not depend on the time, as needed for the Hölder estimates o
 * for time differences, `∫ ‖D^m K_b(x) - D^m K_a(x)‖ ‖x‖^α dx ≤ C (b - a) a^((α - m - 2) / 2)`
   when `0 < a ≤ b ≤ 2a`, by the mean value theorem in time;
 * `∫ D^m K_t = 0` for `m ≥ 1`;
-* the weighted `L¹` norms scale exactly, `∫ ‖D^m K_t(x)‖ ‖x‖^α dx = c t^((α - m) / 2)` with
-  `c > 0` on a nontrivial space, so they are integrable in time near `t = 0` exactly when
-  `m < α + 2`. In particular `∫₀^T ‖D²K_t‖_{L¹} dt = ∞`: in the second derivatives of heat
+* the weighted `L¹` norms scale exactly, `∫ ‖D^m K_t(x)‖ ‖x‖^α dx = c t^((α - m) / 2)`; for
+  `α ≥ 0`, `c > 0` on a nontrivial space, so they are integrable in time near `t = 0` exactly
+  when `m < α + 2`. In particular `∫₀^T ‖D²K_t‖_{L¹} dt = ∞`: in the second derivatives of heat
   potentials the absolute values of the kernel are not enough, and the cancellation
   `∫ D²K_t = 0` has to be combined with the Hölder continuity of the datum.
 
@@ -659,14 +659,21 @@ theorem integral_heatKernel_smul_apply_eq_zero {F : Type*} [NormedAddCommGroup F
 
 /-- **Exact parabolic scaling of the weighted `L¹` norms of the derivatives of the heat kernel.**
 For `t > 0`, every order `m` and every real `α`,
-`∫ ‖D^m K_t(x)‖ ‖x‖^α dx = t^((α - m) / 2) ∫ ‖D^m K_1(x)‖ ‖x‖^α dx`. So the power of `t` in
+`∫ ‖D^m K_t(x)‖ ‖x‖^α dx = t^((α - m) / 2) ∫ ‖D^m K_1(x)‖ ‖x‖^α dx`. On a nontrivial space and
+for `α ≥ 0`, where the integral at `t = 1` is positive
+(`TauCeti.integral_norm_iteratedFDeriv_heatKernel_mul_rpow_pos`), the power of `t` in
 `TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le` cannot be improved. When the
 integrand is not integrable both sides are `0`, by the convention for the Bochner integral. -/
 theorem integral_norm_iteratedFDeriv_heatKernel_mul_rpow {t : ℝ} (ht : 0 < t) (m : ℕ) (α : ℝ) :
     ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ * ‖x‖ ^ α =
       t ^ ((α - m) / 2) * ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel 1) x‖ * ‖x‖ ^ α := by
-  set s : ℝ := t ^ (-1 / 2 : ℝ)
+  set s : ℝ := t ^ (-1 / 2 : ℝ) with hs_def
   have hs : 0 < s := rpow_pos_of_pos ht _
+  have hsα : s ^ α = t ^ (-1 / 2 * α) := by rw [hs_def, ← rpow_mul ht.le]
+  have hsn : s ^ finrank ℝ E = t ^ (-(finrank ℝ E : ℝ) / 2) := by
+    rw [hs_def, ← rpow_natCast, ← rpow_mul ht.le]
+    congr 1
+    ring
   have hpt : ∀ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ * ‖x‖ ^ α =
       t ^ ((α - finrank ℝ E - m) / 2) *
         (‖iteratedFDeriv ℝ m (heatKernel 1) (s • x)‖ * ‖s • x‖ ^ α) := by
@@ -675,27 +682,29 @@ theorem integral_norm_iteratedFDeriv_heatKernel_mul_rpow {t : ℝ} (ht : 0 < t) 
         t ^ (-(finrank ℝ E + m : ℝ) / 2) := by
       rw [← rpow_add ht]
       ring_nf
-    rw [iteratedFDeriv_heatKernel_eq_rpow_smul ht.le, norm_smul,
+    rw [iteratedFDeriv_heatKernel_eq_rpow_smul ht.le, ← hs_def, norm_smul,
       norm_of_nonneg (rpow_pos_of_pos ht _).le, norm_smul, norm_of_nonneg hs.le,
-      mul_rpow hs.le (norm_nonneg x), ← rpow_mul ht.le, ← hpow]
+      mul_rpow hs.le (norm_nonneg x), hsα, ← hpow]
     ring
   have hsub : ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel 1) (s • x)‖ * ‖s • x‖ ^ α =
       t ^ ((finrank ℝ E : ℝ) / 2) * ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel 1) x‖ * ‖x‖ ^ α := by
     rw [Measure.integral_comp_smul_of_nonneg volume
       (fun y : E => ‖iteratedFDeriv ℝ m (heatKernel 1) y‖ * ‖y‖ ^ α) s (hR := hs.le),
-      smul_eq_mul, ← rpow_natCast, ← rpow_mul ht.le, ← rpow_neg ht.le]
-    ring_nf
+      smul_eq_mul, hsn, ← rpow_neg ht.le]
+    congr 2
+    ring
   simp_rw [hpt]
   rw [integral_const_mul, hsub, ← mul_assoc, ← rpow_add ht]
   ring_nf
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The derivatives of the heat kernel do not vanish identically.** On a nontrivial space, for
-`t > 0` and every order `m`, `D^m K_t(x) ≠ 0` at some point `x`: a derivative that vanished
-identically would make the derivative of the order below a nonzero integrable constant. -/
+`t > 0` and every order `m`, `D^m K_t(x) ≠ 0` at some point `x`. -/
 theorem exists_iteratedFDeriv_heatKernel_ne_zero [Nontrivial E] {t : ℝ} (ht : 0 < t) (m : ℕ) :
     ∃ x : E, iteratedFDeriv ℝ m (heatKernel t) x ≠ 0 := by
   borelize E
+  -- A derivative that vanished identically would make the derivative of the order below a
+  -- nonzero integrable constant.
   induction m with
   | zero =>
     refine ⟨0, fun h => (heatKernel_pos ht (0 : E)).ne' ?_⟩
