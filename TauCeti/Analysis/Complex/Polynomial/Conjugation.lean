@@ -13,7 +13,9 @@ import Mathlib.Algebra.Polynomial.Lifts
 
 A complex polynomial fixed by conjugation of its coefficients comes from a real polynomial.
 In particular, a conjugation-invariant multiset of complex numbers gives the complex roots of
-a real monic polynomial.
+a real monic polynomial. Conversely, complex conjugation permutes the complex roots of a real
+polynomial (`Polynomial.map_conj_aroots`), so its roots in the open lower half-plane are the
+conjugates of those in the open upper half-plane (`Polynomial.filter_im_neg_aroots`).
 -/
 
 public section
@@ -50,5 +52,25 @@ theorem exists_monic_map_roots_of_map_conj_eq (s : Multiset ℂ)
   apply ((algebraMap ℝ ℂ).injective.monic_map_iff).2
   rw [hq]
   exact monic_multisetProd_X_sub_C s
+
+/-- Complex conjugation permutes the complex roots of a real polynomial, preserving
+multiplicities. -/
+theorem map_conj_aroots (P : ℝ[X]) : (P.aroots ℂ).map (starRingEnd ℂ) = P.aroots ℂ := by
+  have hmap : (P.map (algebraMap ℝ ℂ)).map (starRingEnd ℂ) = P.map (algebraMap ℝ ℂ) := by
+    rw [map_map]
+    congr 1
+    exact RingHom.ext Complex.conj_ofReal
+  rw [aroots_def, roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective
+    IsAlgClosed.card_roots_eq_natDegree, hmap]
+
+/-- The complex roots of a real polynomial in the open lower half-plane are the complex
+conjugates of those in the open upper half-plane, with multiplicity. -/
+theorem filter_im_neg_aroots (P : ℝ[X]) :
+    (P.aroots ℂ).filter (fun z ↦ z.im < 0) =
+      ((P.aroots ℂ).filter (fun z ↦ 0 < z.im)).map (starRingEnd ℂ) := by
+  conv_lhs => rw [← map_conj_aroots P]
+  rw [Multiset.filter_map]
+  congr 1
+  exact Multiset.filter_congr fun z _ ↦ by simp
 
 end Polynomial
