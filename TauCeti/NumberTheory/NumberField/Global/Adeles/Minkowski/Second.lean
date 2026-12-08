@@ -127,13 +127,23 @@ def mixedMulVec : (ι → mixedSpace K) ≃L[ℝ] (ι → mixedSpace K) :=
     (by rw [← coe_mul, mul_inv_cancel, coe_one])).restrictScalars ℝ).toContinuousLinearEquiv
 
 open scoped Classical in
+/-- The matrix of the infinite components of `y`, read in the mixed space, entry by entry. -/
+private theorem coe_map_ringEquiv_mixedSpace_comp_fst :
+    (↑(map ((ringEquiv_mixedSpace K).toRingHom.comp (RingHom.fst K∞ 𝔸ᶠ[K])) y) :
+      Matrix ι ι (mixedSpace K)) =
+      (↑y : Matrix ι ι 𝔸[K]).map (fun a ↦ ringEquiv_mixedSpace K a.1) :=
+  Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j _
+
+open scoped Classical in
 /-- `mixedMulVec y` multiplies by the matrix of the infinite components of `y`, read in the mixed
 space. -/
 @[simp]
 theorem mixedMulVec_apply (z : ι → mixedSpace K) :
     mixedMulVec y z = (↑y : Matrix ι ι 𝔸[K]).map (fun a ↦ ringEquiv_mixedSpace K a.1) *ᵥ z := by
-  rw [mixedMulVec]
-  rfl
+  funext i
+  simp only [mixedMulVec]
+  rw [LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.restrictScalars_apply,
+    toLin'OfInv_apply, coe_map_ringEquiv_mixedSpace_comp_fst]
 
 open scoped Classical in
 /-- The inverse of `mixedMulVec y` multiplies by the matrix of the infinite components of `y⁻¹`,
@@ -142,8 +152,10 @@ read in the mixed space. -/
 theorem mixedMulVec_symm_apply (z : ι → mixedSpace K) :
     (mixedMulVec y).symm z =
       (↑y⁻¹ : Matrix ι ι 𝔸[K]).map (fun a ↦ ringEquiv_mixedSpace K a.1) *ᵥ z := by
-  rw [mixedMulVec]
-  rfl
+  funext i
+  simp only [mixedMulVec]
+  rw [LinearEquiv.coe_toContinuousLinearEquiv_symm', LinearEquiv.restrictScalars_symm_apply,
+    toLin'OfInv_symm_apply, ← map_inv, coe_map_ringEquiv_mixedSpace_comp_fst]
 
 open scoped Classical in
 /-- The `ℚ`-linear map `ξ ↦ (y⁻¹ ξ)_∞` from `Kⁿ` to `(ℝ^{r₁} × ℂ^{r₂})ⁿ`: the components of `y⁻¹ ξ`
@@ -156,8 +168,11 @@ open scoped Classical in
 /-- `mixedCoord y ξ` is the inverse of the action of `y_∞` applied to the mixed embedding of `ξ`. -/
 theorem mixedCoord_eq (ξ : ι → K) :
     mixedCoord y ξ = (mixedMulVec y).symm fun i ↦ mixedEmbedding K (ξ i) := by
-  rw [mixedCoord]
-  rfl
+  rw [mixedCoord, LinearMap.comp_apply, LinearMap.coe_restrictScalars]
+  simp only [ContinuousLinearEquiv.coe_toLinearEquiv, LinearEquiv.coe_toLinearMap,
+    LinearMap.coe_piMap]
+  refine congrArg (mixedMulVec y).symm (funext fun i ↦ ?_)
+  simp only [Pi.map_apply, AlgHom.toLinearMap_apply, RingHom.toRatAlgHom_apply]
 
 open scoped Classical in
 /-- The action of `y_∞` carries `mixedCoord y ξ` to the mixed embedding of `ξ`. -/
@@ -273,18 +288,6 @@ private theorem encard_setOf_inv_mulVec_add_mem_fundamentalDomain_le_one {κ : T
   have h0 : mixedCoord y (ξ₁ - ξ₂) = 0 := congrArg Subtype.val (hw₁.trans hw₀.symm)
   exact sub_eq_zero.1 ((mixedCoord_injective y).eq_iff.1 (h0.trans (map_zero _).symm))
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- The vectors of `𝔸ⁿ` whose infinite components, read in the mixed space, lie in a measurable set
-`A` and whose finite components lie in a measurable set `B` form a measurable set. -/
-private theorem measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem [Finite ι]
-    {A : Set (ι → mixedSpace K)} (hA : MeasurableSet A) {B : Set 𝔸ᶠ[K]} (hB : MeasurableSet B) :
-    MeasurableSet {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧
-      ∀ i, (x i).2 ∈ B} := by
-  simp only [Set.ofPred_and, Set.ofPred_forall]
-  refine .inter (hA.preimage (f := fun x : ι → 𝔸[K] ↦ fun i ↦ ringEquiv_mixedSpace K (x i).1)
-    (by fun_prop)) ?_
-  exact .iInter fun i ↦ hB.preimage (f := fun x : ι → 𝔸[K] ↦ (x i).2) (by fun_prop)
-
 open scoped Classical in
 /-- **The covolume of the lattice of infinite components.** For `y ∈ GL_ι(𝔸_K)`,
 `|det y|_𝔸 · covol(mixedLattice y) ≤ (2^{-r₂} √|d_K|) ^ #ι`. -/
@@ -302,9 +305,6 @@ theorem ideleNorm_det_mul_covolume_mixedLattice_le :
   -- the measure on `𝔸ⁿ`: Lebesgue measure at infinity, a Haar measure on the finite adeles
   set μf : Measure 𝔸ᶠ[K] := Measure.addHaar
   set μi : Measure K∞ := volume.map (ringEquiv_mixedSpace K).symm
-  have : μi.IsAddHaarMeasure :=
-    (ringEquiv_mixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map _
-      (continuous_ringEquiv_mixedSpace_symm K) (continuous_ringEquiv_mixedSpace K)
   have : (Measure.pi fun _ : ι ↦ μi.prod μf).IsAddHaarMeasure := Measure.pi.isAddHaarMeasure _
   -- the set `S` of `x` with infinite components in `F` and integral finite components
   set S : Set (ι → 𝔸[K]) := {x | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ F ∧ ∀ i, (x i).2 ∈ Ô}
@@ -338,8 +338,7 @@ theorem ideleNorm_det_mul_covolume_mixedLattice_le :
   have h := ENNReal.toReal_mono (by finiteness) hv'
   rw [ENNReal.toReal_mul, ENNReal.coe_toReal, ← measureReal_def] at h
   refine h.trans_eq ?_
-  rw [ENNReal.toReal_pow, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_inv,
-    ENNReal.toReal_ofNat, ENNReal.coe_toReal, Real.coe_sqrt, coe_nnNorm, Int.norm_eq_abs]
+  simp [Int.norm_eq_abs]
 
 open scoped Classical in
 /-- **Product of the successive minima of the lattice of infinite components.** For

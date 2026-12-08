@@ -238,9 +238,6 @@ theorem ideleNorm_det_le_mul_encard (y : GL ι 𝔸[K]) :
     Set.univ.pi fun _ ↦ adeleBox K 1}.encard
   -- a Haar measure on `𝔸^ι`: Lebesgue measure at infinity, any Haar measure at the finite places
   set μf : Measure 𝔸ᶠ[K] := Measure.addHaar
-  have : (volume.map (ringEquiv_mixedSpace K).symm).IsAddHaarMeasure :=
-    (ringEquiv_mixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map _
-      (continuous_ringEquiv_mixedSpace_symm K) (continuous_ringEquiv_mixedSpace K)
   have : SigmaFinite ((volume.map (ringEquiv_mixedSpace K).symm).prod μf) := inferInstance
   have : (Measure.pi fun _ : ι ↦
       (volume.map (ringEquiv_mixedSpace K).symm).prod μf).IsAddHaarMeasure :=
