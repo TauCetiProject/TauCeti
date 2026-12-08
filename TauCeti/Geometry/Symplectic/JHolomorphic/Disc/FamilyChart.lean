@@ -55,17 +55,18 @@ shrink the chart freely. The structure `J` read in the chart is
   `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)`
   (`OpenPartialHomeomorph.pullbackEnd_apply_mk_of_cauchyRiemann`), and its normal block
   `J₄ w = (e.pullbackEnd J p (0, w)).2` is an almost complex structure on `N`
-  (`OpenPartialHomeomorph.snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk`).
+  (`snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk_of_cauchyRiemann` in the
+  `OpenPartialHomeomorph` namespace).
 * **The base point.** If `N` is a complex space and the derivative of the centre map is complex
   linear for `J(Φ p₀)`, the structure read in the chart at `p₀` is multiplication by `i`
   (`OpenPartialHomeomorph.pullbackEnd_eq_I_smul_of_cauchyRiemann`): `J₃(p₀) = 0` and `J₄(p₀) = i`.
 * **The normal component of a curve.** For a `J`-holomorphic map `v`, the normal component `b`
   of `Ψ ∘ v = (a, b)` solves the Cauchy–Riemann equation `∂ₛb + J₄(a, b) ∂ₜb = 0`, in which the
   horizontal component `a` enters only through the coefficient
-  (`OpenPartialHomeomorph.fderiv_snd_symm_comp_add_snd_pullbackEnd_eq_zero`). This decoupling is
-  what the block normalization is for: a second branch through the same point, written in these
-  coordinates, has a normal component that solves a Cauchy–Riemann equation of its own, with
-  coefficient `J₄(a, b)` and coupled to `a` only through that coefficient.
+  (`OpenPartialHomeomorph.fderiv_snd_symm_comp_add_snd_pullbackEnd_eq_zero_of_cauchyRiemann`).
+  This decoupling is what the block normalization is for: a second branch through the same point,
+  written in these coordinates, has a normal component that solves a Cauchy–Riemann equation of
+  its own, with coefficient `J₄(a, b)` and coupled to `a` only through that coefficient.
 
 ## References
 
@@ -158,8 +159,8 @@ theorem pullbackEnd_apply_mk_of_cauchyRiemann (hp : p ∈ e.source) (he : Differ
 /-- **The normal block is an almost complex structure.** Under the hypotheses of
 `OpenPartialHomeomorph.pullbackEnd_apply_mk_zero_of_cauchyRiemann`, the normal block
 `J₄ w = (e.pullbackEnd J p (0, w)).2` of the structure read in the chart squares to `-1`. -/
-theorem snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk (hp : p ∈ e.source)
-    (he : DifferentiableAt ℝ e p) (hs : DifferentiableAt ℝ e.symm (e p))
+theorem snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk_of_cauchyRiemann
+    (hp : p ∈ e.source) (he : DifferentiableAt ℝ e p) (hs : DifferentiableAt ℝ e.symm (e p))
     (hsq : ∀ v, J (e p) (J (e p) v) = -v)
     (hCR : fderiv ℝ (fun z ↦ e (z, p.2)) p.1 1 +
       J (e p) (fderiv ℝ (fun z ↦ e (z, p.2)) p.1 I) = 0) (w : N) :
@@ -198,7 +199,7 @@ chart `e`, and let the slice of `e` through `q = e.symm (v ζ)` solve it at `q.1
 `J(v ζ)² = -1`. Then the normal component `b = (e.symm ∘ v).2` of the curve read in the chart
 solves `∂ₛb + J₄(q) ∂ₜb = 0`, where `J₄(q) w = (e.pullbackEnd J q (0, w)).2` is the normal block
 of the structure read in the chart. -/
-theorem fderiv_snd_symm_comp_add_snd_pullbackEnd_eq_zero {v : ℂ → V} {ζ : ℂ}
+theorem fderiv_snd_symm_comp_add_snd_pullbackEnd_eq_zero_of_cauchyRiemann {v : ℂ → V} {ζ : ℂ}
     (ht : v ζ ∈ e.target) (hv : DifferentiableAt ℝ v ζ)
     (he : DifferentiableAt ℝ e (e.symm (v ζ))) (hs : DifferentiableAt ℝ e.symm (v ζ))
     (hsq : ∀ u, J (v ζ) (J (v ζ) u) = -u)
