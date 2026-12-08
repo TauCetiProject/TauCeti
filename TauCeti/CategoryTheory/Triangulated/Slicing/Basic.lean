@@ -177,7 +177,7 @@ def shift (F : HNFiltration P E) (a : ℤ) (hP : ∀ (φ : ℝ) (X : C), P φ X 
 `E → E'`, along a distinguished triangle `E → E' → A → E⟦1⟧` whose third vertex `A` is nonzero
 and lies in `P φ` for a phase `φ` smaller than every phase of the filtration: the filtration
 `0 = E₀ → ⋯ → Eₙ → E'` of `E'`, with the factors of `F` followed by `A`. -/
-@[simps n obj factor phase]
+@[simps n obj isoTop factor phase]
 def snoc (F : HNFiltration P E) {φ : ℝ} (f : E ⟶ E') (g : E' ⟶ A)
     (h : A ⟶ E⟦(1 : ℤ)⟧) (hT : Triangle.mk f g h ∈ distTriang C) (hA : P φ A)
     (hA' : ¬ IsZero A) (hφ : ∀ i, φ < F.phase i) : HNFiltration P E' where
@@ -240,6 +240,32 @@ def snoc (F : HNFiltration P E) {φ : ℝ} (f : E ⟶ E') (g : E' ⟶ A)
     rcases i.eq_castSucc_or_eq_last with ⟨i, rfl⟩ | rfl
     · simpa using F.mem_factor i
     · simpa using hA
+
+section snoc
+
+variable (F : HNFiltration P E) {φ : ℝ} (f : E ⟶ E') (g : E' ⟶ A) (h : A ⟶ E⟦(1 : ℤ)⟧)
+  (hT : Triangle.mk f g h ∈ distTriang C) (hA : P φ A) (hA' : ¬ IsZero A)
+  (hφ : ∀ i, φ < F.phase i)
+
+/-- The last map of `F.snoc f g h hT hA hA' hφ` is `f`, up to the identifications of its source
+with `F.obj (Fin.last F.n)` (through `F.isoTop`) and of its target with `E'`. -/
+@[simp]
+lemma snoc_mor_last :
+    (F.snoc f g h hT hA hA' hφ).mor (Fin.last F.n) =
+      eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) _ _ _) ≫ F.isoTop.hom ≫ f ≫
+        eqToHom (Fin.snoc_last (α := fun _ ↦ C) (p := F.obj) (x := E')).symm := by
+  simp only [snoc, Fin.lastCases_last]
+
+/-- The maps of `F.snoc f g h hT hA hA' hφ` before the last one are those of `F`, up to the
+identifications of the steps. -/
+@[simp]
+lemma snoc_mor_castSucc (i : Fin F.n) :
+    (F.snoc f g h hT hA hA' hφ).mor i.castSucc =
+      eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) _ _ _) ≫ F.mor i ≫
+        eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) (p := F.obj) (x := E') (i := i.succ)).symm := by
+  simp only [snoc, Fin.lastCases_castSucc]
+
+end snoc
 
 end HNFiltration
 
