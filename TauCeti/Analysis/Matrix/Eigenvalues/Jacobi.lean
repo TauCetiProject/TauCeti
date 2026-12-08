@@ -22,8 +22,8 @@ eigenvalues.
 Applied to the symmetric Jacobi matrix with off-diagonal entries `√β_k`, this gives the classical
 fact that the monic polynomials of a three-term recurrence
 `p_{k+2} = (X - α_{k+1}) p_{k+1} - β_{k+1} p_k` with real `α_k` and positive `β_k` have real and
-simple zeros. This is how the eigenvalue problems of tridiagonal matrices with off-diagonal
-products of one sign (as for orthogonal polynomials, or for the polynomial solutions of Heun's
+simple zeros. This is how the eigenvalue problems of tridiagonal matrices with positive off-diagonal
+products (as for orthogonal polynomials, or for the polynomial solutions of Heun's
 equation) are shown to have real simple eigenvalues.
 
 ## Main results

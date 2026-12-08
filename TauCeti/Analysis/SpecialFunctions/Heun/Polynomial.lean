@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.RingTheory.Polynomial.Vieta
 
 /-!
 # Heun polynomials: the polynomial criterion and the reality of the eigenvalues
@@ -465,10 +466,7 @@ theorem heunPolyMatrix_eigenvalues_real_of_one_lt {a β δ : ℝ} (γ : ℝ) (ha
   -- A monic polynomial of degree `n + 1` with the `n + 1` distinct roots `eᵢ` is `∏ (X - eᵢ)`.
   have hinj : Function.Injective fun i ↦ (e i : ℂ) := fun i j h ↦
     hmono.injective (Complex.ofReal_injective h)
-  refine eq_of_monic_of_dvd_of_natDegree_le (monic_prod_of_monic _ _ fun i _ ↦ monic_X_sub_C _)
-    (Matrix.charpoly_monic _) (Fintype.prod_dvd_of_coprime (pairwise_coprime_X_sub_C hinj)
-      fun i ↦ dvd_iff_isRoot.2 (hroot i)) ?_
-  rw [Matrix.charpoly_natDegree_eq_dim, natDegree_prod_of_monic _ _ fun i _ ↦ monic_X_sub_C _]
-  simp
+  exact eq_prod_X_sub_C_of_monic_of_isRoot (s := univ) (Matrix.charpoly_monic _)
+    (by simp [Matrix.charpoly_natDegree_eq_dim]) hinj.injOn fun i _ ↦ hroot i
 
 end TauCeti
