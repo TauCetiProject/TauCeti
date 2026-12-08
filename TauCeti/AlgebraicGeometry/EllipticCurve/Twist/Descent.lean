@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Twist.Cocycle
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Galois
-import TauCeti.FieldTheory.GaloisCohomology.AdditiveHilbert90
+import TauCeti.FieldTheory.GaloisCohomology.Additive.Hilbert90
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 
 /-!

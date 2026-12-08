@@ -56,6 +56,8 @@ is unbounded as `G` grows.
 * `TauCeti.ContCohomology.d0_traceHomotopy_apply_sub`: the defect identity.
 * `TauCeti.ContCohomology.d0_traceHomotopy_of_isCocycle₁`: a `1`-cocycle is `d⁰` of its trace
   homotopy.
+* `TauCeti.ContCohomology.exists_d1_eq_of_isCocycle₂_of_sum_smul_eq_one`: the trace-one
+  construction also makes every `2`-cocycle a coboundary.
 * `TauCeti.ContCohomology.traceHomotopy_d0`: the trace homotopy of `d⁰ m` is
   `m - ∑ τ, τ • (α • m)`.
 * `TauCeti.ContCohomology.norm_traceHomotopy_le` and
@@ -140,6 +142,26 @@ theorem traceHomotopy_d0 {α : A} (hα : ∑ τ : G, τ • α = 1) (m : M) :
   simp only [traceHomotopy_apply, d0_apply, smul_sub, Finset.sum_sub_distrib,
     ← smul_distrib_smul, ← Finset.sum_smul, hα, one_smul]
   abel
+
+/-- With a trace-one weight `α`, a two-cocycle `c` with semilinear coefficients has a
+primitive given by `g ↦ ∑ τ, ((g * τ) • α) • c (g, τ)`. -/
+theorem exists_d1_eq_of_isCocycle₂_of_sum_smul_eq_one {α : A}
+    (hα : ∑ τ : G, τ • α = 1) {c : G × G → M} (hc : IsCocycle₂ c) :
+    ∃ b : G → M, d1 G M b = c := by
+  refine ⟨fun g ↦ ∑ τ : G, ((g * τ) • α) • c (g, τ), funext fun ⟨g, h⟩ ↦ ?_⟩
+  have hshift : ∑ τ : G, ((g * (h * τ)) • α) • c (g, h * τ) =
+      ∑ τ : G, ((g * τ) • α) • c (g, τ) :=
+    Equiv.sum_comp (Equiv.mulLeft h) fun τ ↦ ((g * τ) • α) • c (g, τ)
+  have hone : ∑ τ : G, (((g * h) * τ) • α) • c (g, h) = c (g, h) := by
+    rw [← Finset.sum_smul, sum_mul_smul_eq_one hα (g * h), one_smul]
+  rw [d1_apply, Finset.smul_sum, ← hshift, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
+    ← hone]
+  apply Finset.sum_congr rfl
+  intro τ _
+  simp only [smul_distrib_smul, ← mul_smul, mul_assoc, ← smul_sub, ← smul_add]
+  congr 1
+  rw [sub_add_eq_add_sub, sub_eq_iff_eq_add, add_comm (c (g, h))]
+  exact (hc g h τ).symm
 
 end Algebraic
 
