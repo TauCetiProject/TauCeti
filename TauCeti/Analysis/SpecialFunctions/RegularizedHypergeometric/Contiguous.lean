@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # Gauss's contiguous relations on the unit disk
@@ -19,12 +21,12 @@ proves the relations DLMF 15.5.11–15.5.14 and 15.5.16–15.5.18 on the open un
 * for the regularized function `𝐅(a, b; c; z) = Complex.regularizedGaussHGFun a b c z`, for all
   complex parameters `a`, `b`, `c`;
 * for `F(a, b; c; z) = ₂F₁ a b c z`, when none of the third parameters occurring in the relation
-  is a nonpositive integer.
+  is a nonpositive integer, except that DLMF 15.5.12 holds for all parameters.
 
 The remaining relation of the family, DLMF 15.5.15, is
 `Complex.regularizedGaussHGFun_eq_sub_mul_add_mul`.
 
-Each relation is a linear combination of the two shifts
+Each regularized relation is a linear combination of the two shifts
 `Complex.regularizedGaussHGFun_eq_sub_mul_add_mul` (DLMF 15.5.15) and
 `Complex.regularizedGaussHGFun_eq_regularizedGaussHGFun_sub_mul_mul` (DLMF 15.5.16_5) and of the
 differential relations `Complex.mul_deriv_regularizedGaussHGFun_add_mul_eq` (DLMF 15.5.4) and
@@ -174,13 +176,20 @@ theorem ordinaryHypergeometric_contiguous_15_5_11 {a b c z : ℂ} (hc : ∀ j : 
   simp only [← Gamma_mul_regularizedGaussHGFun hc]
   linear_combination Gamma c * regularizedGaussHGFun_contiguous_15_5_11 a b c hz
 
-/-- **Gauss's contiguous relation DLMF 15.5.12** on the open unit disk, for `c` not a
-nonpositive integer. -/
-theorem ordinaryHypergeometric_contiguous_15_5_12 {a b c z : ℂ} (hc : ∀ j : ℕ, c ≠ -j)
-    (hz : ‖z‖ < 1) :
+/-- **Gauss's contiguous relation DLMF 15.5.12** on the open unit disk, for all complex
+parameters, including the terminating series at nonpositive integral `c`. -/
+theorem ordinaryHypergeometric_contiguous_15_5_12 {a b c z : ℂ} (hz : ‖z‖ < 1) :
     (b - a) * ₂F₁ a b c z + a * ₂F₁ (a + 1) b c z - b * ₂F₁ a (b + 1) c z = 0 := by
-  simp only [← Gamma_mul_regularizedGaussHGFun hc]
-  linear_combination Gamma c * regularizedGaussHGFun_contiguous_15_5_12 a b c hz
+  have hsum := (((TauCeti.hasSum_ordinaryHypergeometric a b c hz).mul_left (b - a)).add
+    ((TauCeti.hasSum_ordinaryHypergeometric (a + 1) b c hz).mul_left a)).sub
+    ((TauCeti.hasSum_ordinaryHypergeometric a (b + 1) c hz).mul_left b)
+  refine hsum.unique (HasSum.congr_fun hasSum_zero fun n => ?_)
+  simp only [smul_eq_mul, ordinaryHypergeometricCoefficient]
+  linear_combination
+    ((n.factorial : ℂ)⁻¹ * (ascPochhammer ℂ n).eval b *
+      ((ascPochhammer ℂ n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n a -
+    ((n.factorial : ℂ)⁻¹ * (ascPochhammer ℂ n).eval a *
+      ((ascPochhammer ℂ n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n b
 
 /-- **Gauss's contiguous relation DLMF 15.5.13** on the open unit disk, for `c` not a
 nonpositive integer. -/
@@ -198,7 +207,8 @@ theorem ordinaryHypergeometric_contiguous_15_5_14 {a b c z : ℂ} (hc : ∀ j : 
     c * (a + (b - c) * z) * ₂F₁ a b c z - a * c * (1 - z) * ₂F₁ (a + 1) b c z +
       (c - a) * (c - b) * z * ₂F₁ a b (c + 1) z = 0 := by
   have hc0 : c ≠ 0 := by simpa using hc 0
-  have hc1 : ∀ j : ℕ, c + 1 ≠ -j := fun j h ↦ hc (j + 1) (by push_cast; linear_combination h)
+  have hc1 : ∀ j : ℕ, c + 1 ≠ -j := by
+    simpa only [Nat.cast_one] using TauCeti.add_natCast_ne_neg_natCast hc 1
   simp only [← Gamma_mul_regularizedGaussHGFun hc, ← Gamma_mul_regularizedGaussHGFun hc1,
     Gamma_add_one c hc0]
   linear_combination c * Gamma c * regularizedGaussHGFun_contiguous_15_5_14 a b c hz
@@ -210,7 +220,8 @@ theorem ordinaryHypergeometric_contiguous_15_5_16 {a b c z : ℂ} (hc : ∀ j : 
     c * (1 - z) * ₂F₁ a b c z - c * ₂F₁ (a - 1) b c z +
       (c - b) * z * ₂F₁ a b (c + 1) z = 0 := by
   have hc0 : c ≠ 0 := by simpa using hc 0
-  have hc1 : ∀ j : ℕ, c + 1 ≠ -j := fun j h ↦ hc (j + 1) (by push_cast; linear_combination h)
+  have hc1 : ∀ j : ℕ, c + 1 ≠ -j := by
+    simpa only [Nat.cast_one] using TauCeti.add_natCast_ne_neg_natCast hc 1
   simp only [← Gamma_mul_regularizedGaussHGFun hc, ← Gamma_mul_regularizedGaussHGFun hc1,
     Gamma_add_one c hc0]
   linear_combination c * Gamma c * regularizedGaussHGFun_contiguous_15_5_16 a b c hz
@@ -224,7 +235,8 @@ theorem ordinaryHypergeometric_contiguous_15_5_17 {a b c z : ℂ} (hc : ∀ j : 
   have hc1 : c - 1 ≠ 0 := by simpa using hc 0
   have hΓ : Gamma c = (c - 1) * Gamma (c - 1) := by
     rw [← Gamma_add_one (c - 1) hc1, sub_add_cancel]
-  have hc' : ∀ j : ℕ, c ≠ -j := fun j h ↦ hc (j + 1) (by push_cast; linear_combination h)
+  have hc' : ∀ j : ℕ, c ≠ -j := by
+    simpa only [Nat.cast_one, sub_add_cancel] using TauCeti.add_natCast_ne_neg_natCast hc 1
   simp only [← Gamma_mul_regularizedGaussHGFun hc, ← Gamma_mul_regularizedGaussHGFun hc', hΓ]
   linear_combination (c - 1) * Gamma (c - 1) * regularizedGaussHGFun_contiguous_15_5_17 a b c hz
 
@@ -235,16 +247,9 @@ theorem ordinaryHypergeometric_contiguous_15_5_18 {a b c z : ℂ} (hc : ∀ j : 
     c * (c - 1) * (z - 1) * ₂F₁ a b (c - 1) z +
       c * (c - 1 - (2 * c - a - b - 1) * z) * ₂F₁ a b c z +
       (c - a) * (c - b) * z * ₂F₁ a b (c + 1) z = 0 := by
-  have hc1 : c - 1 ≠ 0 := by simpa using hc 0
-  have hc' : ∀ j : ℕ, c ≠ -j := fun j h ↦ hc (j + 1) (by push_cast; linear_combination h)
-  have hc'' : ∀ j : ℕ, c + 1 ≠ -j := fun j h ↦
-    hc (j + 2) (by push_cast; linear_combination h)
-  have hc0 : c ≠ 0 := by simpa using hc' 0
-  have hΓ : Gamma c = (c - 1) * Gamma (c - 1) := by
-    rw [← Gamma_add_one (c - 1) hc1, sub_add_cancel]
-  simp only [← Gamma_mul_regularizedGaussHGFun hc, ← Gamma_mul_regularizedGaussHGFun hc',
-    ← Gamma_mul_regularizedGaussHGFun hc'', Gamma_add_one c hc0, hΓ]
-  linear_combination c * (c - 1) * Gamma (c - 1) *
-    regularizedGaussHGFun_contiguous_15_5_18 a b c hz
+  have hc' : ∀ j : ℕ, c ≠ -j := by
+    simpa only [Nat.cast_one, sub_add_cancel] using TauCeti.add_natCast_ne_neg_natCast hc 1
+  linear_combination c * ordinaryHypergeometric_contiguous_15_5_17 (a := a) (b := b) hc hz +
+    (c - a) * ordinaryHypergeometric_contiguous_15_5_16 (a := a) (b := b) hc' hz
 
 end Complex
