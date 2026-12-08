@@ -40,7 +40,8 @@ Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
-most one.
+most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of such factors has
+constant term one.
 -/
 
 public section
@@ -144,6 +145,11 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_le {S : Type*} [Ring S] (a : S
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t : S) :
     (1 - C t * X).natDegree ≤ 1 :=
   (natDegree_one_sub_C_mul_le t X).trans natDegree_X_le
+
+/-- A finite product `∏ i ∈ s, (1 - a i X)` has constant term one. -/
+theorem _root_.Polynomial.coeff_zero_prod_one_sub_C_mul_X {ι S : Type*} [CommRing S]
+    (s : Finset ι) (a : ι → S) : (∏ i ∈ s, (1 - C (a i) * X)).coeff 0 = 1 := by
+  simp [coeff_zero_eq_eval_zero, eval_prod]
 
 /-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_add_C [Nontrivial R] (a b : R) {n : ℕ}
