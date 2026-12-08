@@ -28,8 +28,8 @@ the affine change of variable `Y = (X - b) / h`. Almost surely `Y` is an integer
 it would make `b + h c + h dℤ` carry the law of `X`, with `h d > h`
 (`MeasureTheory.Measure.hasMaximalSpanOne_map_floor_sub_div`). The local probabilities of the two
 partial sums agree, the mean and variance of `Y` are `(m - b) / h` and `σ² / h²`, and the normal
-densities rescale accordingly, so the errors of the two local approximations differ by the
-factor `h⁻¹` at every `n` and `k`
+densities rescale accordingly, so the absolute errors of the two local approximations differ by
+the factor `h⁻¹` at every `n` and `k`
 (`TauCeti.Probability.abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq`). This identity
 holds whatever the moments of `X 0` are: without a finite second moment both variances are `0`
 and both normal terms vanish.
@@ -41,7 +41,7 @@ and both normal terms vanish.
 * `MeasureTheory.Measure.hasMaximalSpanOne_map_floor_sub_div`: a law on `ℝ` with maximal span
   `h` on the coset `b + hℤ` is sent by `x ↦ ⌊(x - b) / h⌋` to an integer law of maximal span one.
 * `TauCeti.Probability.abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq`: if
-  `X i = b + h Y i` almost surely for integer variables `Y i`, the error of the local
+  `X i = b + h Y i` almost surely for integer variables `Y i`, the absolute error of the local
   approximation for `X` at `n b + h k` is `h⁻¹` times that for `Y` at `k`.
 * `TauCeti.Probability.localLimit_lattice_real_of_memLp`: the lattice local limit theorem for
   real lattice laws of maximal span `h` with a finite second moment.
@@ -119,9 +119,10 @@ private theorem measureReal_sum_eq_add_mul_eq {X : ℕ → Ω → ℝ} {Y : ℕ 
 
 /-- **The affine change of variable in the lattice local limit theorem.** Let `Y i` be integer
 random variables and `X i = b + h Y i` almost surely, with `h ≥ 0`. Then for every `n` and every
-integer `k`, the error `(√n / h) · P(Sₙ = n b + h k) - n_{σ²}((n b + h k - n m) / √n)` of the
-local approximation for the `X i`, with `m` and `σ²` the mean and variance of `X 0`, is `h⁻¹`
-times the error `√n · P(Tₙ = k) - n_{τ²}((k - n m') / √n)` for the `Y i`, with `Tₙ` the partial
+integer `k`, the absolute value of the error
+`(√n / h) · P(Sₙ = n b + h k) - n_{σ²}((n b + h k - n m) / √n)` of the local approximation for
+the `X i`, with `m` and `σ²` the mean and variance of `X 0`, is `h⁻¹` times the absolute value of
+the error `√n · P(Tₙ = k) - n_{τ²}((k - n m') / √n)` for the `Y i`, with `Tₙ` the partial
 sums of the `Y i` and `m'`, `τ²` the mean and variance of `Y 0`. No moment is assumed. -/
 theorem abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq [IsProbabilityMeasure P]
     {X : ℕ → Ω → ℝ} {Y : ℕ → Ω → ℤ} {b h : ℝ} (hh : 0 ≤ h) (hY : AEMeasurable (Y 0) P)
