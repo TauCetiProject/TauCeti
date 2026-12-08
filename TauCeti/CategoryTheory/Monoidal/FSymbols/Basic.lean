@@ -18,7 +18,8 @@ computes F- and R-symbols in the degenerate cases.
   square. Applied to `F^{abc}_d`, whose rows are indexed by `Σ e, Fin N_{ab}^e × Fin N_{ec}^d` and
   columns by `Σ f, Fin N_{bc}^f × Fin N_{af}^d`, this gives associativity of the fusion rules,
   `∑ e, N_{ab}^e N_{ec}^d = ∑ f, N_{bc}^f N_{af}^d` (`TauCeti.PreFSymbols.N_assoc`). Applied to
-  `R^{ab}_c`, it gives commutativity, `N_{ab}^c = N_{ba}^c` (`TauCeti.RSymbols.N_comm`).
+  `R^{ab}_c`, it gives commutativity, `N_{ab}^c = N_{ba}^c` (`TauCeti.RSymbols.N_comm`). Fusion
+  support is associative as well (`TauCeti.PreFSymbols.fuse_assoc`).
 * **Group fusion rules.** `TauCeti.FusionRules.ofMul M` has `N_{gh}^l = [g * h = l]`, for a type
   with a multiplication and a unit; for a group `G` these are the fusion rules of the category of
   `G`-graded modules. For a finite monoid, `TauCeti.FSymbols.ofMul R M` are the F-symbols with all
@@ -150,6 +151,12 @@ rows and the columns of the invertible matrix `F^{abc}_d`. -/
 theorem N_assoc [Nontrivial R] (P : PreFSymbols R N) (a b c d : ι) :
     ∑ e, N.N a b e * N.N e c d = ∑ f, N.N b c f * N.N a f d := by
   simpa using Matrix.square_of_invertible _ _ (P.F_mul_Finv a b c d) (P.Finv_mul_F a b c d)
+
+/-- Invertible F-matrices make fusion support associative. Nontriviality of the scalars is
+needed to recover equality of ranks from a matrix isomorphism. -/
+theorem fuse_assoc [Nontrivial R] (P : PreFSymbols R N) (A B C : Set ι) :
+    N.fuse (N.fuse A B) C = N.fuse A (N.fuse B C) :=
+  N.fuse_assoc_of_sum_eq P.N_assoc A B C
 
 end PreFSymbols
 
