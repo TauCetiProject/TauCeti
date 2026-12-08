@@ -34,11 +34,11 @@ continuous lifts on a preconnected space differ by an integer multiple of the pe
 degree `d` with `F (x + p) = F x + d * q` (`AddCircle.exists_int_forall_add_period_eq_of_lift`),
 unique when `q ≠ 0` (`AddCircle.eq_of_lift_add_period_eq`). For a homeomorphism `φ`, a continuous
 lift `F` of `φ` has a two-sided inverse `G` lifting `φ.symm`
-(`Homeomorph.exists_addCircle_lift_symm`). A continuous injective map of `ℝ` is strictly monotone
-or strictly antitone, so every continuous lift of a self-homeomorphism of `AddCircle T` is either
-strictly monotone with `F (x + T) = F x + T` or strictly antitone with `F (x + T) = F x - T`
-(`AddCircle.strictMono_or_strictAnti_of_lift`). Derivatives of lifts are treated in
-`TauCeti.Analysis.Calculus.Deriv.AddCircle`.
+(`Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse`). A continuous injective map of
+`ℝ` is strictly monotone or strictly antitone, so every continuous lift of a self-homeomorphism of
+`AddCircle T` is either strictly monotone with `F (x + T) = F x + T` or strictly antitone with
+`F (x + T) = F x - T` (`AddCircle.strictMono_or_strictAnti_of_lift`). Derivatives of lifts are
+treated in `TauCeti.Analysis.Calculus.Deriv.AddCircle`.
 
 ## Main declarations
 
@@ -60,8 +60,9 @@ strictly monotone with `F (x + T) = F x + T` or strictly antitone with `F (x + T
 * `AddCircle.exists_int_forall_add_period_eq_of_lift`,
   `AddCircle.exists_continuous_lift_add_period_eq`, `AddCircle.eq_of_lift_add_period_eq`:
   existence and uniqueness of the integer degree of a continuous lift.
-* `Homeomorph.exists_addCircle_lift_symm`: for a homeomorphism `φ : AddCircle p ≃ₜ AddCircle q`,
-  any continuous lift `F` of `φ` has a continuous two-sided inverse `G` lifting `φ.symm`.
+* `Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse`: for a homeomorphism
+  `φ : AddCircle p ≃ₜ AddCircle q`, any continuous lift `F` of `φ` has a continuous two-sided
+  inverse `G` lifting `φ.symm`.
 * `AddCircle.bijective_of_lift`, `AddCircle.homeomorphOfLift`: a map `AddCircle p → AddCircle q`
   (`q ≠ 0`) with a continuous injective lift of degree `±1` is bijective and a homeomorphism.
 * `AddCircle.strictMono_or_strictAnti_of_lift`: a continuous lift of a homeomorphism of
@@ -218,8 +219,8 @@ theorem eq_of_lift_add_period_eq (hq : q ≠ 0) {F₁ F₂ : ℝ → ℝ} {d₁ 
 /-- **Inverting the lift of a circle homeomorphism.** For a homeomorphism
 `φ : AddCircle p ≃ₜ AddCircle q` and a continuous lift `F` of `φ`, there is a continuous lift `G`
 of `φ.symm` which is a two-sided inverse of `F`. -/
-theorem _root_.Homeomorph.exists_addCircle_lift_symm (φ : AddCircle p ≃ₜ AddCircle q)
-    (hF : Continuous F) (hφ : ∀ x : ℝ, φ x = F x) :
+theorem _root_.Homeomorph.exists_addCircle_lift_symm_leftInverse_rightInverse
+    (φ : AddCircle p ≃ₜ AddCircle q) (hF : Continuous F) (hφ : ∀ x : ℝ, φ x = F x) :
     ∃ G : ℝ → ℝ, Continuous G ∧ (∀ y : ℝ, φ.symm y = G y) ∧
       Function.LeftInverse G F ∧ Function.RightInverse G F := by
   obtain ⟨G₀, hG₀, hψ₀⟩ := exists_continuous_lift φ.symm.continuous
@@ -252,14 +253,18 @@ section Homeomorph
 
 variable {p q : ℝ} {φ : AddCircle p → AddCircle q} {F : ℝ → ℝ}
 
+/-- A continuous lift `F` of nonzero degree `d` into `AddCircle q` (`q ≠ 0`) is surjective. -/
+private theorem surjective_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d ≠ 0) (hFc : Continuous F)
+    (hper : ∀ x, F (x + p) = F x + d * q) : Function.Surjective F :=
+  surjective_of_add_period_eq (mul_ne_zero (Int.cast_ne_zero.2 hd) hq) hFc hper
+
 /-- A circle map `φ : AddCircle p → AddCircle q` (`q ≠ 0`) with a continuous injective lift `F`
 of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`) is bijective. -/
 theorem bijective_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1) (hF : Function.Injective F)
     (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q) (hφ : ∀ x : ℝ, φ x = F x) :
     Function.Bijective φ := by
-  have hd0 : (d : ℝ) ≠ 0 := Int.cast_ne_zero.2 fun h ↦ by simp [h] at hd
   have hFs : Function.Surjective F :=
-    surjective_of_add_period_eq (mul_ne_zero hd0 hq) hFc hper
+    surjective_of_lift hq (left_ne_zero_of_mul_eq_one hd) hFc hper
   constructor
   · intro x y hxy
     obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective x
@@ -285,31 +290,27 @@ private theorem continuous_symm_of_lift (hq : q ≠ 0) {d : ℤ} (hd : d * d = 1
     (hF : Function.Injective F) (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + d * q)
     (hφ : ∀ x : ℝ, φ x = F x) :
     Continuous (Equiv.ofBijective φ (bijective_of_lift hq hd hF hFc hper hφ)).symm := by
-  have hd0 : (d : ℝ) ≠ 0 := Int.cast_ne_zero.2 fun h ↦ by simp [h] at hd
   have hFs : Function.Surjective F :=
-    surjective_of_add_period_eq (mul_ne_zero hd0 hq) hFc hper
+    surjective_of_lift hq (left_ne_zero_of_mul_eq_one hd) hFc hper
   let eF : ℝ ≃ ℝ := Equiv.ofBijective F ⟨hF, hFs⟩
+  have hFe (y : ℝ) : F (eF.symm y) = y := eF.apply_symm_apply y
   have heF_cont : Continuous eF.symm := by
     rcases hFc.strictMono_of_inj hF with hm | hanti
     · refine (hm.orderIsoOfSurjective F hFs).toHomeomorph.symm.continuous.congr fun y ↦ hF ?_
       have h1 := (hm.orderIsoOfSurjective F hFs).apply_symm_apply y
-      have h2 : F (eF.symm y) = y := eF.apply_symm_apply y
       simp only [OrderIso.coe_toHomeomorph_symm, StrictMono.coe_orderIsoOfSurjective] at h1 ⊢
-      exact h1.trans h2.symm
+      exact h1.trans (hFe y).symm
     · refine ((hanti.neg.orderIsoOfSurjective _
         (neg_surjective.comp hFs)).toHomeomorph.symm.continuous.comp continuous_neg).congr
         fun y ↦ hF ?_
       have h1 := (hanti.neg.orderIsoOfSurjective _
         (neg_surjective.comp hFs)).apply_symm_apply (-y)
-      have h2 : F (eF.symm y) = y := eF.apply_symm_apply y
       simp only [OrderIso.coe_toHomeomorph_symm, StrictMono.coe_orderIsoOfSurjective,
         Function.comp_apply] at h1 ⊢
-      linarith
+      linarith [hFe y]
   exact continuous_of_lift heF_cont fun y ↦
     (Equiv.ofBijective φ (bijective_of_lift hq hd hF hFc hper hφ)).symm_apply_eq.2
-      (by
-        have hy : F (eF.symm y) = y := eF.apply_symm_apply y
-        rw [Equiv.ofBijective_apply, hφ, hy])
+      (by rw [Equiv.ofBijective_apply, hφ, hFe])
 
 /-- The homeomorphism `AddCircle p ≃ₜ AddCircle q` (`q ≠ 0`) given by a continuous injective lift
 `F` of degree `±1` (`d * d = 1`, `F (x + p) = F x + d * q`). -/
@@ -363,7 +364,8 @@ theorem strictMono_or_strictAnti_of_lift {T : ℝ} {φ : AddCircle T ≃ₜ AddC
     (hF : Continuous F) (hφ : ∀ x : ℝ, φ x = F x) :
     (StrictMono F ∧ ∀ x, F (x + T) = F x + T) ∨ (StrictAnti F ∧ ∀ x, F (x + T) = F x - T) := by
   obtain ⟨d, hd⟩ := exists_int_forall_add_period_eq_of_lift hF hφ
-  obtain ⟨G, hG, hψ, hGF, -⟩ := φ.exists_addCircle_lift_symm hF hφ
+  obtain ⟨G, hG, hψ, hGF, -⟩ :=
+    φ.exists_addCircle_lift_symm_leftInverse_rightInverse hF hφ
   obtain ⟨e, he⟩ := exists_int_forall_add_period_eq_of_lift hG hψ
   rcases eq_or_ne T 0 with rfl | hT0
   · exact (hF.strictMono_of_inj hGF.injective).imp (⟨·, by simp⟩) (⟨·, by simp⟩)
