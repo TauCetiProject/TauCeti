@@ -177,6 +177,13 @@ instance (e : Trivialization F (π F E)) [e.IsLinear ℝ] : (e.withFiberMetric g
   ⟨fun _ hb ↦ e.linear ℝ hb⟩
 
 omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The trivialization of the copy lies in its atlas when the original trivialization lies in the
+atlas of `E`: both bundles have the same fibre bundle structure. -/
+instance (e : Trivialization F (π F E)) [MemTrivializationAtlas e] :
+    MemTrivializationAtlas (e.withFiberMetric g) :=
+  ⟨MemTrivializationAtlas.out (e := e)⟩
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
 /-- A map into the total space of `E` is continuous exactly when it is continuous into the total
 space of the copy: both total spaces carry the same topology. -/
 theorem continuous_totalSpaceMk_toWithFiberMetric_iff {X : Type*} [TopologicalSpace X]

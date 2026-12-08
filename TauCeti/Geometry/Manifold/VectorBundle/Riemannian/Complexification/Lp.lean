@@ -93,19 +93,23 @@ theorem aestronglyMeasurableSection_one_tmul
   let := fun x ↦ g.complexificationInnerProductSpace x
   refine .mk fun e' he' ↦ ?_
   obtain ⟨e, he, rfl⟩ := mem_trivializationAtlas_complexification_iff.1 he'
+  have : MemTrivializationAtlas e := he
   -- The bundle carrying `g` has the trivializations of `E`.
-  let e₀ : Trivialization F (π F (WithFiberMetric g.toContinuousRiemannianMetric)) := e
-  have : MemTrivializationAtlas e₀ := he
-  have hu' := hu.aestronglyMeasurable_continuousLinearMapAt e₀
+  have hu' := hu.aestronglyMeasurable_continuousLinearMapAt
+    (e.withFiberMetric g.toContinuousRiemannianMetric)
+  rw [Trivialization.baseSet_withFiberMetric] at hu'
   rw [Trivialization.baseSet_complexification]
   refine ((Complexification.ofRealLI F).continuous.comp_aestronglyMeasurable hu').congr ?_
   filter_upwards [ae_restrict_mem e.open_baseSet.measurableSet] with x hx
   rw [Complexification.ofRealLI_apply, e.continuousLinearMapAt_complexification ℂ hx]
   ext
   · rw [Complexification.ofReal_re, realPart_one_tmul,
-      WithFiberMetric.toWithFiberMetric_symm_apply]
-    exact (Trivialization.continuousLinearMapAt_apply_of_mem ℝ e₀ hx (u x)).trans
-      (Trivialization.continuousLinearMapAt_apply_of_mem ℝ e hx (u x)).symm
+      Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hx,
+      Trivialization.continuousLinearMapAt_apply_of_mem ℝ _
+        ((Trivialization.baseSet_withFiberMetric _ e).symm ▸ hx),
+      ← ContinuousLinearEquiv.apply_symm_apply
+        (WithFiberMetric.toWithFiberMetric g.toContinuousRiemannianMetric x) (u x),
+      Trivialization.withFiberMetric_apply, ContinuousLinearEquiv.symm_apply_apply]
   · simp
 
 variable [SecondCountableTopology B] {p : ℝ≥0∞}
