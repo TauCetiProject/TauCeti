@@ -34,7 +34,7 @@ of `f`; if either of them meets the support, the sample lies in the closed `h`-t
 support. So the error is counted by the points of `t + L` in that thickening. Apart from this
 count, the bound sees `L` only through the radius `h`. The count is finite because a translate
 of a discrete subgroup meets a bounded set in finitely many points
-(`AddSubgroup.finite_setOf_add_mem`), and the bound for one cell is
+(`Submodule.finite_setOf_add_mem`), and the bound for one cell is
 `LipschitzWith.abs_sub_setAverage_le`.
 
 A fundamental domain of small radius exists as soon as `L` contains `n = dim E` linearly
@@ -123,8 +123,7 @@ theorem abs_tsum_sub_integral_div_covolume_le (L : Submodule ℤ E) [DiscreteTop
   set S := {ℓ : L | t + (ℓ : E) ∈ C}
   have hC : IsBounded C := (hfs.isCompact.isBounded.subset (subset_tsupport f)).cthickening
   -- Only finitely many points of `t + L` lie near the support of `f`.
-  -- `↥L.toAddSubgroup` and `↥L` are the same subtype of `E`.
-  have hS : S.Finite := L.toAddSubgroup.finite_setOf_add_mem hC t
+  have hS : S.Finite := L.finite_setOf_add_mem hC t
   -- The action of `L` on `E` is that of the additive subgroup `L.toAddSubgroup`.
   have : MeasurableConstVAdd L E := (inferInstance : MeasurableConstVAdd L.toAddSubgroup E)
   have : VAddInvariantMeasure L E μ := (inferInstance : VAddInvariantMeasure L.toAddSubgroup E μ)
