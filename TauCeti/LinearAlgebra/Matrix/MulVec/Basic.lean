@@ -159,6 +159,14 @@ namespace Matrix
 
 variable {m n : Type*} [Fintype n]
 
+/-- The rank-one matrix `(eᵢ - eⱼ)(eᵢ - eⱼ)ᵀ` sends `z` to `(zᵢ - zⱼ)(eᵢ - eⱼ)`. -/
+theorem vecMulVec_single_sub_single_mulVec {R : Type*} [CommRing R] [DecidableEq n]
+    (i j : n) (z : n → R) :
+    vecMulVec (Pi.single i 1 - Pi.single j 1) (Pi.single i 1 - Pi.single j 1) *ᵥ z =
+      (z i - z j) • (Pi.single i 1 - Pi.single j 1 : n → R) := by
+  rw [vecMulVec_mulVec, sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
+  exact funext fun k ↦ mul_comm _ _
+
 /-- A square-zero matrix annihilates every vector in two multiplications. -/
 theorem mulVec_mulVec_eq_zero_of_sq_eq_zero [DecidableEq n] {R : Type*} [Semiring R]
     {M : Matrix n n R} (hM : M ^ 2 = 0) (v : n → R) : M *ᵥ M *ᵥ v = 0 := by
