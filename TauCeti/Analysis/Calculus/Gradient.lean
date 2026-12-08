@@ -71,6 +71,8 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.measurable_gradient`: the gradient of any function is measurable.
 * `TauCeti.gradient_apply_eq_fderiv_apply_single`: on `EuclideanSpace ℝ ι`, the `i`-th coordinate
   of the gradient `∇ f` is the partial derivative `∂ᵢ f`.
+* `TauCeti.gradient_comp_ofLp_apply`: for a function `f` on the sup-normed `ι → ℝ` read on
+  `EuclideanSpace ℝ ι` through `WithLp.ofLp`, the `i`-th coordinate of the gradient is `∂ᵢ f`.
 * `ContDiff.gradient_right`: over `ℝ`, where `toDual` is linear, the gradient of a `C^{m+1}`
   function is `Cᵐ`, and `ContDiff.continuous_gradient`: that of a `Cⁿ` function with `n ≠ 0` is
   continuous; `ContDiff.locallyLipschitz_neg_gradient`: the negative gradient field of a `C²`
@@ -533,6 +535,18 @@ theorem gradient_apply_eq_fderiv_apply_single {ι : Type*} [Fintype ι] [Decidab
     ∇ f x i = fderiv ℝ f x (EuclideanSpace.single i 1) := by
   rw [← inner_gradient_left, EuclideanSpace.inner_single_right]
   simp
+
+/-- **The gradient in the coordinates of `ι → ℝ`**: for a real function `f` on the sup-normed
+space `ι → ℝ`, read on Euclidean space through `WithLp.ofLp`, the `i`-th coordinate of the
+gradient is the partial derivative of `f` in the direction `Pi.single i 1`. No differentiability
+is needed. -/
+theorem gradient_comp_ofLp_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (f : (ι → ℝ) → ℝ)
+    (x : EuclideanSpace ℝ ι) (i : ι) :
+    ∇ (fun y : EuclideanSpace ℝ ι => f y.ofLp) x i = fderiv ℝ f x.ofLp (Pi.single i 1) := by
+  have h := (PiLp.continuousLinearEquiv 2 ℝ fun _ : ι => ℝ).comp_right_fderiv (f := f) (x := x)
+  rw [PiLp.coe_continuousLinearEquiv, Function.comp_def] at h
+  rw [gradient_apply_eq_fderiv_apply_single, h, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, PiLp.coe_continuousLinearEquiv, PiLp.ofLp_single]
 
 /-- The real coordinate of the gradient on the complex plane is the derivative in direction
 `1`. -/
