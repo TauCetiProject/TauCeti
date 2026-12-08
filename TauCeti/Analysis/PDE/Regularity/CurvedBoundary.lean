@@ -21,6 +21,7 @@ import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.ClosedGraph
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.Instances.Matrix
 
@@ -243,6 +244,38 @@ private theorem exists_value_compOfLipschitzFDerivL_ae {U U' : Opens (EuclideanS
     Wkp.value_compOfLipschitzFDerivL_ae hΨA (hM.mono hAK) ENNReal.ofNat_ne_top⟩
 
 omit [DecidableEq ι] in
+/-- **A straightening chart cut down to a ball.** Let `Φ` and `Ψ` be mutually inverse changes of
+variables of order one between open sets `U'` and `U`, with `Φ` continuous, such that `Φ` maps the
+part of `U'` in an open set `H` onto `Ω ∩ U`. Let `y₀ ∈ U'` lie in the closure of `H`, with
+`Φ y₀ ∈ W`. Then there is a closed ball `closedBall y₀ r ⊆ U' ∩ Φ⁻¹ W` whose open ball meets `H`,
+and on `O = U ∩ Ψ⁻¹ B(y₀, r) ⊆ W`, into which `Φ` maps `B(y₀, r)`, the maps `Φ` and `Ψ` restrict to
+mutually inverse changes of variables between `H ∩ B(y₀, r)` and `Ω ∩ O`. -/
+private theorem exists_ball_and_isChangeOfVariables_inf_ball
+    {U' U H : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {L : ℝ}
+    (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
+    (hΨΦ : ∀ x, Ψ (Φ x) = x) (hΦΨ : ∀ y, Φ (Ψ y) = y) (hΦc : Continuous Φ)
+    (himage : Φ '' ((H : Set (EuclideanSpace ℝ ι)) ∩ U') = (Omega : Set (EuclideanSpace ℝ ι)) ∩ U)
+    {y₀ : EuclideanSpace ℝ ι} (hy₀ : y₀ ∈ (U' : Set (EuclideanSpace ℝ ι)))
+    (hy₀H : y₀ ∈ closure (H : Set (EuclideanSpace ℝ ι))) (hy₀W : Φ y₀ ∈ W) :
+    ∃ r : ℝ, 0 < r ∧ closedBall y₀ r ⊆ (U' : Set (EuclideanSpace ℝ ι)) ∩ Φ ⁻¹' W ∧
+      ((H : Set (EuclideanSpace ℝ ι)) ∩ ball y₀ r).Nonempty ∧ ∃ O : Opens (EuclideanSpace ℝ ι),
+        (O : Set (EuclideanSpace ℝ ι)) = (U : Set (EuclideanSpace ℝ ι)) ∩ Ψ ⁻¹' ball y₀ r ∧
+        (O : Set (EuclideanSpace ℝ ι)) ⊆ W ∧ MapsTo Φ (ball y₀ r) O ∧
+        Wkp.IsChangeOfVariables 1 (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) (Omega ⊓ O) Φ L 1 ∧
+        Wkp.IsChangeOfVariables 1 (Omega ⊓ O) (H ⊓ ⟨ball y₀ r, isOpen_ball⟩) Ψ L 1 := by
+  -- A closed ball about `y₀` in `U'` on which `Φ` lands in `W`.
+  obtain ⟨r, hr, hrB⟩ := nhds_basis_closedBall.mem_iff.1
+    ((U'.isOpen.inter (W.isOpen.preimage hΦc)).mem_nhds ⟨hy₀, hy₀W⟩)
+  obtain ⟨O, hO, hΦB, hΦ', hΨk, -⟩ := exists_isChangeOfVariables_inf_of_image_eq
+    (B := ⟨ball y₀ r, isOpen_ball⟩) hΦ hΨ (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) himage
+    (ball_subset_closedBall.trans (hrB.trans inter_subset_left))
+  rw [Opens.coe_mk] at hO
+  obtain ⟨z, hzH, hz⟩ := Metric.mem_closure_iff.1 hy₀H r hr
+  refine ⟨r, hr, hrB, ⟨z, hzH, mem_ball_comm.1 hz⟩, O, hO, fun y hy => ?_, hΦB.mapsTo, hΦ', hΨk⟩
+  have h := (hrB (ball_subset_closedBall (hO.subset hy).2)).2
+  rwa [mem_preimage, hΦΨ] at h
+
+omit [DecidableEq ι] in
 /-- **Transferring local regularity across a straightened boundary portion.** Let `Φ` and `Ψ` be
 mutually inverse continuous maps which are changes of variables of order one between open sets
 `U'` and `U`, with Jacobian determinants at least one in absolute value, such that `Φ` maps the
@@ -291,34 +324,23 @@ private theorem exists_value_eq_value_restrictL_of_isChangeOfVariables_of_flat {
   have : Nonempty ι := not_isEmpty_iff.1 fun _ => hν (by ext i; exact isEmptyElim i)
   let H : Opens (EuclideanSpace ℝ ι) := ⟨{x | c₀ < ⟪x, ν⟫_ℝ}, isOpen_lt continuous_const
     (continuous_id.inner continuous_const)⟩
-  -- A closed ball about `y₀` in `U'` on which `Φ` lands in `W`.
-  obtain ⟨r, hr, hrB⟩ := nhds_basis_closedBall.mem_iff.1
-    ((U'.isOpen.inter (W.isOpen.preimage hΦc)).mem_nhds ⟨hy₀, hy₀W⟩)
-  -- The flat domain `Ω' = H ∩ B(y₀, r)` and the curved one `D = Ω ∩ O`, `O = U ∩ Ψ⁻¹ B(y₀, r)`.
-  let B'' : Opens (EuclideanSpace ℝ ι) := ⟨ball y₀ r, isOpen_ball⟩
-  let Ω' : Opens (EuclideanSpace ℝ ι) := H ⊓ B''
-  have hBU' : (B'' : Set (EuclideanSpace ℝ ι)) ⊆ U' :=
-    ball_subset_closedBall.trans (hrB.trans inter_subset_left)
-  obtain ⟨O, hO, hΦB, hΦ', hΨk, -⟩ := exists_isChangeOfVariables_inf_of_image_eq (H := H) hΦ hΨ
-    (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) himage hBU'
-  replace hO : (O : Set (EuclideanSpace ℝ ι)) = (U : Set (EuclideanSpace ℝ ι)) ∩ Ψ ⁻¹' ball y₀ r :=
-    hO
+  -- A ball `B(y₀, r)` meeting `H`, and the chart between the flat domain `Ω' = H ∩ B(y₀, r)` and
+  -- the curved one `D = Ω ∩ O`, `O = U ∩ Ψ⁻¹ B(y₀, r)`.
+  obtain ⟨r, hr, hrB, ⟨z, hz⟩, O, hO, hOW, hΦB, hΦ', hΨk⟩ :=
+    exists_ball_and_isChangeOfVariables_inf_ball (H := H) hΦ hΨ hΨΦ hΦΨ hΦc himage hy₀ hy₀H hy₀W
+  let Ω' : Opens (EuclideanSpace ℝ ι) := H ⊓ ⟨ball y₀ r, isOpen_ball⟩
   let D : Opens (EuclideanSpace ℝ ι) := Omega ⊓ O
-  have hOW : (O : Set (EuclideanSpace ℝ ι)) ⊆ W := fun y hy => by
-    have h := (hrB (ball_subset_closedBall (hO.subset hy).2)).2
-    rwa [mem_preimage, hΦΨ] at h
   have hΦmaps : MapsTo Φ Ω' D := hΦ'.mapsTo
   have hΨmaps : MapsTo Ψ D Ω' := hΨk.mapsTo
   -- `u ∘ Φ` vanishes on `∂Ω' ∩ B(y₀, r)`.
-  have hu0' := hΦ'.exists_w1p0_value_ae_eq_mul_value_w1pCompL ENNReal.ofNat_ne_top
-    hΦc.continuousOn hΨc.continuousOn hΨmaps (fun x _ => hΨΦ x) hΦB.mapsTo
+  have hu0' := hΦ'.exists_w1p0_value_ae_eq_mul_value_w1pCompL (U'' := ⟨ball y₀ r, isOpen_ball⟩)
+    ENNReal.ofNat_ne_top hΦc.continuousOn hΨc.continuousOn hΨmaps (fun x _ => hΨΦ x) hΦB
     (fun χ hχ hχc hχs => hu0 χ hχ hχc (hχs.trans hOW))
   -- Regularity near the flat boundary, on `Ω' ∩ B(y₀, r / 2)`.
   let V'' : Opens (EuclideanSpace ℝ ι) := ⟨ball y₀ (r / 2), isOpen_ball⟩
-  obtain ⟨z, hzH, hz⟩ := Metric.mem_closure_iff.1 hy₀H r hr
   obtain ⟨w'', hw''⟩ := hflat H (fun _ => Iff.rfl) r hrB Ω' D (fun _ hx => hx.2)
     (by rw [Opens.coe_inf, inter_assoc]; exact congrArg _ (inter_self _))
-    ⟨z, ⟨hzH, mem_ball_comm.1 hz⟩, mem_ball_comm.1 hz⟩ inf_le_left hΦ'
+    ⟨z, ⟨hz.1, hz.2⟩, hz.2⟩ inf_le_left hΦ'
     hΨk (fun x hx => ⟨(hΦmaps hx).1, hOW (hΦmaps hx).2⟩) hu0' V''
     ((isCompact_closedBall y₀ (r / 2)).of_isClosed_subset isClosed_closure
       closure_ball_subset_closedBall)
@@ -544,23 +566,14 @@ private theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_isChangeOfVariable
             ‖w‖ ≤ C * (‖f‖ + ‖u‖) := by
   let H : Opens (EuclideanSpace ℝ ι) := ⟨{x | c₀ < ⟪x, ν⟫_ℝ}, isOpen_lt continuous_const
     (continuous_id.inner continuous_const)⟩
-  -- A closed ball about `y₀` in `U'` on which `Φ` lands in `W`.
-  obtain ⟨r, hr, hrB⟩ := nhds_basis_closedBall.mem_iff.1
-    ((U'.isOpen.inter (W.isOpen.preimage hΦc)).mem_nhds ⟨hy₀, hy₀W⟩)
-  -- The flat domain `Ω' = H ∩ B(y₀, r)` and the curved one `Ω ∩ O`, `O = U ∩ Ψ⁻¹ B(y₀, r)`.
-  obtain ⟨O, hO, hΦB, hΦ', hΨk, -⟩ := exists_isChangeOfVariables_inf_of_image_eq (H := H)
-    (B := ⟨ball y₀ r, isOpen_ball⟩) hΦ hΨ (fun x _ => hΨΦ x) (fun y _ => hΦΨ y) himage
-    (ball_subset_closedBall.trans (hrB.trans inter_subset_left))
-  replace hO : (O : Set (EuclideanSpace ℝ ι)) = (U : Set (EuclideanSpace ℝ ι)) ∩ Ψ ⁻¹' ball y₀ r :=
-    hO
-  have hOW : (O : Set (EuclideanSpace ℝ ι)) ⊆ W := fun y hy => by
-    have h := (hrB (ball_subset_closedBall (hO.subset hy).2)).2
-    rwa [mem_preimage, hΦΨ] at h
-  obtain ⟨z, hzH, hz⟩ := Metric.mem_closure_iff.1 hy₀H r hr
+  -- A ball `B(y₀, r)` meeting `H`, and the chart between the flat domain `Ω' = H ∩ B(y₀, r)` and
+  -- the curved one `Ω ∩ O`, `O = U ∩ Ψ⁻¹ B(y₀, r)`.
+  obtain ⟨r, hr, hrB, hne, O, hO, hOW, hΦB, hΦ', hΨk⟩ :=
+    exists_ball_and_isChangeOfVariables_inf_ball (H := H) hΦ hΨ hΨΦ hΦΨ hΦc himage hy₀ hy₀H hy₀W
   -- On the flat side, `u ∘ Φ` is `H²` near `y₀` with a constant independent of `a`.
   obtain ⟨C₁, hC₁, hflat⟩ := exists_value_eq_and_norm_le_of_halfSpace_inter_ball (mu := mu)
     (W := W) hΦ hΨ hΨM hΨΦ hΦΨ hΦc hΨc hν (H := H) (fun _ => Iff.rfl) hr
-    (hrB.trans inter_subset_left) ⟨z, hzH, mem_ball_comm.1 hz⟩ hΦB.mapsTo hΦ' hΨk hOW lam Lam K
+    (hrB.trans inter_subset_left) hne hΦB hΦ' hΨk hOW lam Lam K
   -- Precomposition with `Ψ` is a bounded operator `P` from `W^{2,2}(Ω' ∩ B(y₀, r / 2))` to
   -- `W^{2,2}(Ω ∩ V)` for a neighbourhood `V` of `Φ y₀`, which does not depend on `a`.
   obtain ⟨V, hV, P, hP⟩ := exists_value_eq_value_restrictL_of_push (mu := mu) hΦ hΨ
@@ -637,6 +650,14 @@ private theorem le_mul_add_of_le_mul_add_of_le_div_mul {X U A B C lam κ : ℝ} 
         C * ((1 + 2 / lam) * B + 2 * κ / lam * A) := by ring
     _ ≤ C * (1 + 2 / lam + 2 * κ / lam) * (B + A) := sub_le_self _ (by positivity)
 
+/-- An almost everywhere bound `‖g‖ ≤ β` bounds the real `L^∞` norm of `g` by `max β 0`. -/
+private theorem toReal_eLpNorm_top_le_max_of_ae_bound {α F : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup F] {μ : Measure α} {g : α → F} (hg : AEStronglyMeasurable g μ) {β : ℝ}
+    (hgβ : ∀ᵐ x ∂μ, ‖g x‖ ≤ β) : (eLpNorm g ⊤ μ).toReal ≤ max β 0 := by
+  rw [eLpNorm_exponent_top hg]
+  exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
+    ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
+
 section Estimate
 
 variable {Omega : Opens (EuclideanSpace ℝ ι)} {E : Type*} [NormedAddCommGroup E]
@@ -684,17 +705,8 @@ private theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mem {x : Euclidean
   · rw [Wkp.lowerOrder_restrictL, hU, Wkp.restrictL_one]
     exact W1p.restrictL_restrictL _ _ u
   -- The `L²` norms on the thickening are at most those on `Ω`.
-  have hres : mu.restrict (Metric.thickening δ (B : Set (EuclideanSpace ℝ ι))) ≤
-      mu.restrict Omega := Measure.restrict_mono_set mu hthick
-  have hf : (eLpNorm f 2 (mu.restrict (Metric.thickening δ (B : Set (EuclideanSpace ℝ ι))))).toReal
-      ≤ ‖f‖ := by
-    rw [Lp.norm_def]
-    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) (eLpNorm_mono_measure _ hres)
-  have hu' : (eLpNorm (W1p.value u) 2
-      (mu.restrict (Metric.thickening δ (B : Set (EuclideanSpace ℝ ι))))).toReal ≤ ‖u‖ := by
-    refine le_trans ?_ (W1p.norm_value_le u)
-    rw [Lp.norm_def]
-    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top _) (eLpNorm_mono_measure _ hres)
+  have hf := Lp.toReal_eLpNorm_restrict_le_norm f hthick
+  have hu' := (W1p.toReal_eLpNorm_value_le_norm u hthick).trans (W1p.norm_value_le u)
   calc ‖Wkp.restrictL (inf_le_right : Omega ⊓ B ≤ B) 2 U‖ ≤ ‖U‖ := Wkp.norm_restrictL_le _ 2 U
     _ ≤ C₀ * (1 + δ⁻¹ ^ 2) * (δ ^ 2 / lam * ‖f‖ + 1 * ‖u‖) := by
       refine hUle.trans ?_
@@ -831,14 +843,8 @@ theorem exists_lowerOrder_eq_and_norm_le_of_locallyLipschitz_fderiv_graph
         Omega.isOpen.measurableSet) (fun _ hx => ha.upper_bound hx) MemLp.zero MemLp.zero)
     (memLp_top_of_bound hb beta hbβ) (memLp_top_of_bound hc gamma hcγ') hu
   -- The almost everywhere bounds `β`, `γ` bound the `L^∞` norms by `max β 0`, `max γ 0`.
-  have hbT : (eLpNorm b ⊤ (mu.restrict Omega)).toReal ≤ max beta 0 := by
-    rw [eLpNorm_exponent_top hb]
-    exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
-      ((eLpNormEssSup_le_of_ae_bound hbβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
-  have hcT : (eLpNorm c ⊤ (mu.restrict Omega)).toReal ≤ max gamma 0 := by
-    rw [eLpNorm_exponent_top hc]
-    exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
-      ((eLpNormEssSup_le_of_ae_bound hcγ').trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
+  have hbT := toReal_eLpNorm_top_le_max_of_ae_bound hb hbβ
+  have hcT := toReal_eLpNorm_top_le_max_of_ae_bound hc hcγ'
   obtain ⟨w, hw, hwle⟩ := hprin ha hK hu0 hg
   refine ⟨w, hw, hwle.trans ?_⟩
   have h₁ := mul_le_mul hbT (W1p.norm_gradient_le u) (norm_nonneg _) (le_max_right _ _)
