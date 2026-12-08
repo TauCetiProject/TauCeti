@@ -172,19 +172,11 @@ private theorem measure_thickening_eq_one [IsProbabilityMeasure μ] (hK : F.IsAt
 probability measure with `∑ i, p i • μ.map (F i) = μ`, then `μ K = 1`, for arbitrary weights `p`
 (Hutchinson 1981, 4.4(4)). -/
 theorem measure_eq_one [IsProbabilityMeasure μ] (hK : F.IsAttractor K)
-    (hμ : F.IsSelfSimilarMeasure p μ) : μ K = 1 := by
-  refine (prob_compl_eq_zero_iff hK.isCompact.isClosed.measurableSet).1 <|
-    measure_mono_null (t := ⋃ n : ℕ, (thickening (1 / (n + 1)) K)ᶜ) (fun x hx ↦ ?_) <|
-      measure_iUnion_null fun n ↦ (prob_compl_eq_zero_iff isOpen_thickening.measurableSet).2 <|
-        hK.measure_thickening_eq_one hμ Nat.one_div_pos_of_nat
-  -- A point lying in every thickening is in the closure of `K`, which is `K`.
-  by_contra h
-  have hmem (n : ℕ) : x ∈ thickening (1 / (n + 1)) K :=
-    not_not.1 fun hn ↦ h (mem_iUnion.2 ⟨n, hn⟩)
-  refine hx (hK.isCompact.isClosed.closure_subset (Metric.mem_closure_iff.2 fun ε hε ↦ ?_))
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-  obtain ⟨k, hk, hxk⟩ := mem_thickening_iff.1 (hmem n)
-  exact ⟨k, hk, hxk.trans hn⟩
+    (hμ : F.IsSelfSimilarMeasure p μ) : μ K = 1 :=
+  -- The thickening masses tend to `μ K`, and they are all `1`.
+  tendsto_nhds_unique (tendsto_measure_thickening_of_isClosed ⟨1, one_pos, measure_ne_top μ _⟩
+    hK.isCompact.isClosed) (tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono
+      fun _ hε ↦ (hK.measure_thickening_eq_one hμ hε).symm))
 
 end IsAttractor
 
@@ -345,9 +337,7 @@ theorem IsCodingMap.isSelfSimilarMeasure_map_infinitePi [TopologicalSpace ι] [M
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- Both sides are `ρ {i}` times the mass of `{η | F i (π η) ∈ A}`.
   rw [mul_comm, Measure.map_apply hπm ((F.continuous i).measurable hA), preimage_preimage]
-  rfl
-
-variable (F)
+  simp only [preimage, mem_ofPred_eq]
 
 /-- **Existence and uniqueness of the self-similar measure, given an attractor.** If `F` has an
 attractor and `p` is a family of weights summing to `1`, there is exactly one probability measure
@@ -368,6 +358,7 @@ theorem IsAttractor.existsUnique_isSelfSimilarMeasure {K : Set X} (hK : F.IsAttr
   rw [hρ'] at h
   exact ⟨_, ⟨inferInstance, h⟩, fun μ ⟨_, hμ⟩ ↦ hμ.unique h⟩
 
+variable (F) in
 /-- **Existence and uniqueness of the self-similar measure** (Hutchinson 1981, 4.4(1); Bishop and
 Peres, Theorem 2.1.1(ii)). For an iterated function system with finitely many maps on a nonempty
 complete metric space and a family of weights `p` summing to `1`, there is exactly one probability
@@ -378,7 +369,7 @@ theorem existsUnique_isSelfSimilarMeasure [CompleteSpace X] [Nonempty X] (hp : �
     by_contra h
     rw [not_nonempty_iff] at h
     simp at hp
-  exact F.isAttractor_attractor.existsUnique_isSelfSimilarMeasure F hp
+  exact F.isAttractor_attractor.existsUnique_isSelfSimilarMeasure hp
 
 end Existence
 
