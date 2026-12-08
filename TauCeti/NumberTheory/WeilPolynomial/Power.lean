@@ -89,6 +89,13 @@ theorem weilPower_def (hP : P.Monic) (r : ℕ) :
         (AdjoinRoot.root P ^ r)).charpoly := by
   rw [weilPower]
 
+/-- The defining formula of `weilPowerSum`. -/
+theorem weilPowerSum_def (hP : P.Monic) (r : ℕ) :
+    weilPowerSum hP r =
+      (Algebra.leftMulMatrix (AdjoinRoot.powerBasis' hP).basis
+        (AdjoinRoot.root P ^ r)).trace := by
+  rw [weilPowerSum]
+
 /-- The Weil power is the characteristic polynomial of the `r`-th power of the companion matrix
 of `P`. -/
 theorem weilPower_eq_charpoly_companion_pow (hP : P.Monic) (r : ℕ) :
@@ -193,6 +200,25 @@ theorem weilPowerSum_mul {Q : R[X]} (hP : P.Monic) (hQ : Q.Monic) (r : ℕ) :
   rw [weilPowerSum_eq_trace, weilPowerSum_eq_trace, weilPowerSum_eq_trace,
     AdjoinRoot.trace_root_pow_mul hP hQ]
 
+/-- **Base change of Weil powers.** Mapping the `r`-th Weil power of `P` along a ring
+homomorphism `f` gives the `r`-th Weil power of the image of `P`. -/
+@[simp]
+theorem map_weilPower {S : Type*} [CommRing S] (f : R →+* S) (hP : P.Monic) (r : ℕ) :
+    (weilPower hP r).map f = weilPower (hP.map f) r := by
+  nontriviality S
+  rw [weilPower_eq_charpoly_companion_pow, weilPower_eq_charpoly_companion_pow,
+    ← Matrix.charpoly_map, Matrix.map_pow, map_companion hP, ← Matrix.coe_reindexAlgEquiv S S,
+    ← map_pow, Matrix.coe_reindexAlgEquiv, Matrix.charpoly_reindex]
+
+/-- **Base change of power sums.** Mapping the `r`-th power sum of `P` along a ring homomorphism
+`f` gives the `r`-th power sum of the image of `P`. -/
+@[simp]
+theorem map_weilPowerSum {S : Type*} [CommRing S] (f : R →+* S) (hP : P.Monic) (r : ℕ) :
+    f (weilPowerSum hP r) = weilPowerSum (hP.map f) r := by
+  nontriviality S
+  rw [weilPowerSum_eq_neg_nextCoeff, weilPowerSum_eq_neg_nextCoeff, ← map_weilPower, map_neg,
+    nextCoeff_map_eq_of_isUnit_leadingCoeff f (by simp [monic_weilPower hP r])]
+
 section Roots
 
 variable {K : Type*} [Field K] [Algebra R K]
@@ -224,6 +250,21 @@ theorem weilPowerSum_eq_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).
     AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits _ hP hs, aroots_def]
   simp
 
+/-- The roots-of-unity product formula for a split monic polynomial, root by root: for a
+primitive `r`-th root of unity `ζ` with `0 < r` and a multiset `s`,
+`∏_{μ ^ r = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((r - 1) |s|) ∏_{α ∈ s} (X ^ r - α ^ r)`. Each
+root contributes one factor `prod_nthRootsFinset_C_mul_X_sub_C`. -/
+private theorem prod_nthRootsFinset_multiset_prod_comp {L : Type*} [CommRing L] [IsDomain L]
+    {r : ℕ} (hr : 0 < r) {ζ : L} (hζ : IsPrimitiveRoot ζ r) (s : Multiset L) :
+    ∏ μ ∈ nthRootsFinset r (1 : L), (s.map fun α ↦ X - C α).prod.comp (C μ * X) =
+      (-1) ^ ((r - 1) * Multiset.card s) * (s.map fun α ↦ X - C (α ^ r)).prod.comp (X ^ r) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons α s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
+      Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hr, ih, Multiset.card_cons]
+    ring
+
 /-- **The Weil power and roots of unity.** If a field `K` contains a primitive `r`-th root of
 unity, with `0 < r`, then `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over `K`, where
 `n` is the degree of `P` and `P⁽ʳ⁾` its `r`-th Weil power. Over `ℂ`, take
@@ -234,28 +275,24 @@ theorem prod_nthRootsFinset_comp_weilPower (hP : P.Monic) {r : ℕ} (hr : 0 < r)
       (-1) ^ ((r - 1) * P.natDegree) * ((weilPower hP r).map (algebraMap R K)).comp (X ^ r) := by
   -- First prove the identity over an algebraic closure `L` of `K`, where `P` splits, root by root.
   let L := AlgebraicClosure K
-  let i := algebraMap K L
   have hs : (P.map (algebraMap R L)).Splits := IsAlgClosed.splits _
-  have hη := hζ.map_of_injective i.injective
+  have hη := hζ.map_of_injective (algebraMap K L).injective
   have split : ∏ μ ∈ nthRootsFinset r (1 : L), (P.map (algebraMap R L)).comp (C μ * X) =
       (-1) ^ ((r - 1) * P.natDegree) * ((weilPower hP r).map (algebraMap R L)).comp (X ^ r) := by
     have hcard : Multiset.card (P.aroots L) = P.natDegree := by
       rw [aroots_def, ← hs.natDegree_eq_card_roots, hP.natDegree_map]
-    rw [map_weilPower_of_splits hP hs, hs.eq_prod_roots_of_monic (hP.map _), ← aroots_def,
-      pow_mul, ← hcard, ← Multiset.prod_replicate, ← Multiset.map_const', multiset_prod_comp,
-      Multiset.map_map, ← Multiset.prod_map_mul, Finset.prod_eq_multiset_prod]
-    simp_rw [multiset_prod_comp, Multiset.map_map]
-    rw [Multiset.prod_map_prod_map]
-    refine congrArg Multiset.prod (Multiset.map_congr rfl fun α _ ↦ ?_)
-    simp only [Function.comp_apply, sub_comp, X_comp, C_comp]
-    rw [← hη.prod_nthRootsFinset_C_mul_X_sub_C hr α, Finset.prod_eq_multiset_prod]
+    rw [map_weilPower_of_splits hP hs, hs.eq_prod_roots_of_monic (hP.map _), ← aroots_def, ← hcard]
+    exact prod_nthRootsFinset_multiset_prod_comp hr hη _
   -- Then descend to `K`, comparing both products as products over `μ = ζ ^ j`.
-  have hi : i.comp (algebraMap R K) = algebraMap R L := (IsScalarTower.algebraMap_eq _ _ _).symm
+  have hi : (algebraMap K L).comp (algebraMap R K) = algebraMap R L :=
+    (IsScalarTower.algebraMap_eq _ _ _).symm
   rw [hη.prod_nthRootsFinset_eq_prod_range] at split
-  apply map_injective i i.injective
-  rw [hζ.prod_nthRootsFinset_eq_prod_range, Polynomial.map_prod, Polynomial.map_mul,
-    Polynomial.map_comp]
-  simpa [Polynomial.map_comp, Polynomial.map_map, hi, i] using split
+  apply map_injective (algebraMap K L) (algebraMap K L).injective
+  rw [hζ.prod_nthRootsFinset_eq_prod_range]
+  simp only [Polynomial.map_prod, Polynomial.map_mul, Polynomial.map_comp, Polynomial.map_pow,
+    Polynomial.map_neg, Polynomial.map_one, Polynomial.map_map, hi, Polynomial.map_C,
+    Polynomial.map_X, map_pow] at split ⊢
+  exact split
 
 variable [IsAlgClosed K]
 
