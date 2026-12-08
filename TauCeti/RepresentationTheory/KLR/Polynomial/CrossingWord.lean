@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Factors
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.RingTheory.MvPolynomial.IndependentRenaming
 
+import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.Tactic.LinearCombination
 
@@ -231,29 +232,6 @@ private theorem crossingWord_common_expansion [LinearOrder I] {A : Symmetrizable
     rw [hD, mul_assoc, he w f, Finset.mul_sum]
     simp only [mul_assoc]
 
-private theorem crossingWord_triangular_eq_zero
-    (a : Equiv.Perm (Fin n) → Equiv.Perm (Fin n) → MvPolynomial (Fin n) k)
-    (ha : ∀ w, IsRegular (a w w))
-    (hs : ∀ w v, (permCoxeterSystem n).length w ≤ (permCoxeterSystem n).length v →
-      v ≠ w → a w v = 0)
-    (g : Equiv.Perm (Fin n) → MvPolynomial (Fin n) k)
-    (hc : ∀ v, ∑ w, g w * a w v = 0) : ∀ w, g w = 0 := by
-  classical
-  intro w
-  by_contra hw
-  obtain ⟨v, hv, hmax⟩ := (Finset.univ.filter (fun v => g v ≠ 0)).exists_max_image
-    (fun v => (permCoxeterSystem n).length v) ⟨w, by simp [hw]⟩
-  have hv' : g v ≠ 0 := (Finset.mem_filter.mp hv).2
-  have hz : ∑ w, g w * a w v = g v * a v v := by
-    apply Finset.sum_eq_single v
-    · intro w _ hwv
-      by_cases hgw : g w = 0
-      · simp [hgw]
-      · rw [hs w v (hmax w (by simp [hgw])) (Ne.symm hwv), mul_zero]
-    · simp
-  have hzero : g v * a v v = 0 := hz.symm.trans (hc v)
-  exact hv' ((ha v).right.mul_right_eq_zero_iff.mp hzero)
-
 private theorem crossingWord_coefficients_eq_zero [LinearOrder I] {A : SymmetrizableDatum I}
     (P : Parameters A k) (ω : Equiv.Perm (Fin n) → List (Fin (n - 1)))
     (hω : ∀ w, (permCoxeterSystem n).IsReduced (ω w))
@@ -264,17 +242,15 @@ private theorem crossingWord_coefficients_eq_zero [LinearOrder I] {A : Symmetriz
   classical
   obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P ω hω hprod c
   have hc : ∀ v, ∑ w, g w * a w v = 0 := by
-    apply (Fintype.linearIndependent_iff.mp (linearIndependent_renameEquiv k (Fin n)))
-    apply LinearMap.ext
+    apply (sum_mul_renameEquiv_eq_zero_iff k (Fin n) _).mp
     intro f
     have h := congrArg (D * ·) (hg f)
     simp only [Finset.mul_sum, mul_zero] at h
     simp_rw [mul_left_comm D, he, Finset.mul_sum] at h
     rw [Finset.sum_comm] at h
-    simpa only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom, renameEquiv_apply,
-      LinearMap.zero_apply, Finset.sum_mul, ← mul_assoc] using h
-  exact crossingWord_triangular_eq_zero a ha hs g hc
+    simpa only [Finset.sum_mul, ← mul_assoc] using h
+  exact Matrix.forall_eq_zero_of_sum_mul_eq_zero a (permCoxeterSystem n).length
+    (fun w => (ha w).right) hs g hc
 
 /-- For any choice of reduced expressions and any fixed source colour sequence, the
 corresponding polynomial crossing operators are linearly independent over the polynomial
@@ -310,20 +286,18 @@ theorem Parameters.sum_polynomialCrossingWord_mul_eq_zero_iff [LinearOrder I]
   refine ⟨fun hg => ?_, fun hg f => by simp [hg]⟩
   obtain ⟨D, a, ha, hs, he⟩ := crossingWord_common_expansion P ω hω hprod c
   have hc : ∀ v, ∑ w, a w v * rename v (g w) = 0 := by
-    apply Fintype.linearIndependent_iff.mp (linearIndependent_renameEquiv k (Fin n))
-    apply LinearMap.ext
+    apply (sum_mul_renameEquiv_eq_zero_iff k (Fin n) _).mp
     intro f
     have h := congrArg (D * ·) (hg f)
     simp only [Finset.mul_sum, he, map_mul, mul_zero] at h
     rw [Finset.sum_comm] at h
-    simpa only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-      AlgHom.toLinearMap_apply, AlgEquiv.coe_toAlgHom, renameEquiv_apply,
-      LinearMap.zero_apply, Finset.sum_mul, mul_assoc] using h
+    simpa only [Finset.sum_mul, mul_assoc] using h
   -- Undo each column's variable permutation. The diagonal remains regular, and the
   -- resulting triangular equations now have the unpermuted unknown coefficients.
-  apply crossingWord_triangular_eq_zero (fun w v => rename (v⁻¹ : Equiv.Perm (Fin n)) (a w v))
+  apply Matrix.forall_eq_zero_of_sum_mul_eq_zero
+    (fun w v => rename (v⁻¹ : Equiv.Perm (Fin n)) (a w v)) (permCoxeterSystem n).length
   · intro w
-    exact (ha w).rename_equiv w⁻¹
+    exact ((ha w).rename_equiv w⁻¹).right
   · intro w v hv hne
     simp [hs w v hv hne]
   · intro v
