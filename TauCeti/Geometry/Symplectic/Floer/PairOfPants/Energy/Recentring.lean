@@ -36,9 +36,10 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   identity for `c = 0` (`TauCeti.Floer.exchangeMap_zero`). For `|c| ≤ 1` the slope bound makes it
   bijective with nonnegative Jacobian (`TauCeti.Floer.injective_exchangeMap`,
   `TauCeti.Floer.surjective_exchangeMap`, `TauCeti.Floer.det_fderiv_exchangeMap_nonneg`), and it
-  preserves `S` (`TauCeti.Floer.exchangeMap_mem_thricePuncturedSphereReal_iff`). It then maps `S`
-  onto itself (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`) and the part
-  `‖w‖ > 2` of `S` beyond the height `0` of the output end onto itself
+  preserves `S` (`TauCeti.Floer.exchangeMap_mem_thricePuncturedSphereReal_iff`) and maps the
+  capped surface `ℂ ∖ {1}` to itself (`TauCeti.Floer.equivRealProdCLM_symm_exchangeMap_ne_one`).
+  It then maps `S` onto itself (`TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal`) and
+  the part `‖w‖ > 2` of `S` beyond the height `0` of the output end onto itself
   (`TauCeti.Floer.mem_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf_iff`,
   `TauCeti.Floer.image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf`),
   and for `0 ≤ c ≤ 1` the truncation `S_R` onto the truncation with recentred output end
@@ -443,6 +444,18 @@ theorem exchangeMap_mem_thricePuncturedSphereReal_iff (hc : |c| ≤ 1) (y : ℝ 
     have hne' {z : ℂ} (hz₀ : 1 < ‖z‖) (hz₁ : 0 < ‖z - 1‖) : z ≠ 0 ∧ z ≠ 1 :=
       ⟨(hne hz₀).1, fun h ↦ by rw [h, sub_self, norm_zero] at hz₁; linarith⟩
     exact iff_of_true (hne' (by linarith) (by linarith)) (hne (by linarith))
+
+/-- For `|c| ≤ 1`, the map `Φ_c` maps the capped surface `ℂ ∖ {1}` to itself: it is the identity
+on the disc `|w| ≤ 3`, and off it maps the thrice-punctured sphere to itself. -/
+theorem equivRealProdCLM_symm_exchangeMap_ne_one (hc : |c| ≤ 1)
+    (hy : Complex.equivRealProdCLM.symm y ≠ 1) :
+    Complex.equivRealProdCLM.symm (exchangeMap c y) ≠ 1 := by
+  rcases le_or_gt ‖Complex.equivRealProdCLM.symm y‖ 3 with h₃ | h₃
+  · rwa [exchangeMap_of_norm_le h₃]
+  · have hyS : y ∈ thricePuncturedSphereReal := mem_thricePuncturedSphereReal_iff.2
+      ⟨fun h ↦ by rw [h, norm_zero] at h₃; norm_num at h₃, hy⟩
+    exact (mem_thricePuncturedSphereReal_iff.1
+      ((exchangeMap_mem_thricePuncturedSphereReal_iff hc y).2 hyS)).2
 
 /-- For `|c| ≤ 1`, `Φ_c` maps the thrice-punctured sphere `S = ℂ ∖ {0, 1}` onto itself. -/
 theorem image_exchangeMap_thricePuncturedSphereReal (hc : |c| ≤ 1) :
