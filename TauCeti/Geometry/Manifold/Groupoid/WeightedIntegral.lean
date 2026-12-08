@@ -98,6 +98,13 @@ def weightedIntegral (o : Manifold.Orientation I C (Fin k)) (ω : RoughForm I C 
     integralTopForm o (fun x ↦ h.choose x • ω x)
   else 0
 
+omit [IsManifold I 1 C] in
+/-- The weighted integral is `0` when the groupoid has no continuous cutoff function. -/
+theorem weightedIntegral_of_not_exists (h : ¬∃ c : C → ℝ, IsCutoff c ∧ Continuous c)
+    (o : Manifold.Orientation I C (Fin k)) (ω : RoughForm I C ℝ k) :
+    weightedIntegral o ω = 0 := by
+  rw [weightedIntegral, dite_eq_right h]
+
 variable [T2Space C] [T2Space (Quiver.Total C)] {n : WithTop ℕ∞}
 
 /-- **The weighted integral does not depend on the cutoff function.** Let `C` be a groupoid whose
