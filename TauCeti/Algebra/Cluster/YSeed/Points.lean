@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.YSeed.Word
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
-import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 
 /-!
 # Mutation of semifield-valued cluster coordinates
@@ -402,10 +402,7 @@ private theorem prod_zpow_mutation (s : YSeed K P) (φ : P →* Q) (x : K → Q)
         ((∏ i, x i ^ (-s.exchangeMatrix.matrix i k)⁺) / s.pointExchange φ x k) ^
           s.exchangeMatrix.matrix k j := by
   let b := s.exchangeMatrix.matrix
-  have hexp (a d : ℤ) : a⁺ * d⁺ - a⁻ * d⁻ = a * d⁺ + a⁻ * d := by
-    calc
-      _ = (a⁺ - a⁻) * d⁺ + a⁻ * (d⁺ - d⁻) := by ring
-      _ = _ := by rw [posPart_sub_negPart, posPart_sub_negPart]
+  have hdiag : b k k = 0 := s.exchangeMatrix.matrix_row_self k
   -- Split off the pivot row, the only row where the coordinate changes.
   rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
   simp only [mutation_exchangeMatrix, ExchangeMatrix.mutation_matrix,
@@ -417,8 +414,13 @@ private theorem prod_zpow_mutation (s : YSeed K P) (φ : P →* Q) (x : K → Q)
         (x i ^ b i j * (x i ^ b i k) ^ (b k j)⁺) * (x i ^ (-b i k)⁺) ^ b k j := by
     refine Finset.prod_congr rfl fun i hi ↦ ?_
     have hik := (Finset.mem_erase.mp hi).1
-    rw [pointMutation_of_ne _ _ hik, matrixMutation_refl_apply_of_ne hik hj]
-    rw [add_sub_assoc, hexp, ← posPart_neg, zpow_add, zpow_add, zpow_mul, zpow_mul, ← mul_assoc]
+    have hexp : matrixMutation (Function.Embedding.refl K) b k i j =
+        b i j + b i k * (b k j)⁺ + (-b i k)⁺ * b k j := by
+      rw [matrixMutation_eq_mul (Function.Embedding.refl K) b k 1 hdiag (Or.inl rfl),
+        mul_matrixMutationRight_apply]
+      simp [matrixMutationLeft_mul_apply, hik, hj, hdiag, add_comm, add_left_comm]
+    rw [pointMutation_of_ne _ _ hik, hexp]
+    simp only [zpow_add, zpow_mul]
   rw [hprod]
   simp only [Finset.prod_mul_distrib, Finset.prod_zpow, b]
   rw [prod_zpow_col_erase s.exchangeMatrix x k (fun n ↦ n) rfl,
@@ -471,7 +473,7 @@ theorem pointMutationWordEquiv_append_singleton_mul (s : YSeed K P) (φ : P →*
 /-- Mutating the coordinatewise quotient from the seed hatted by the dividing point gives
 the quotient of the two point mutations from the reference seed. The dividing point and
 its mutated coordinates are realized by the multiplicative map `φ`. -/
-theorem hat_pointMutation_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q)
+theorem pointMutation_hat_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q)
     (d : K → P) (x : K → Q) (k : K) :
     (s.hat ψ d).pointMutation φ k (fun i ↦ x i / φ (d i)) =
       fun i ↦ s.pointMutation (φ.comp ψ) k x i / φ (s.pointMutation ψ k d i) := by
@@ -488,7 +490,7 @@ theorem hat_pointMutation_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q)
 /-- Transporting a quotient from the seed hatted by the dividing point gives the quotient of
 the two transports from the reference seed. The numerator uses `φ.comp ψ`, and the dividing
 point uses `ψ` before its coordinates are realized by `φ`. -/
-theorem hat_pointMutationWordEquiv_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q)
+theorem pointMutationWordEquiv_hat_div (s : YSeed K T) (ψ : T →* P) (φ : P →* Q)
     (d : K → P) (x : K → Q) (w : List K) :
     (s.hat ψ d).pointMutationWordEquiv φ w (fun i ↦ x i / φ (d i)) =
       fun i ↦ s.pointMutationWordEquiv (φ.comp ψ) w x i / φ (s.pointMutationWordEquiv ψ w d i) := by
@@ -496,6 +498,6 @@ theorem hat_pointMutationWordEquiv_div (s : YSeed K T) (ψ : T →* P) (φ : P �
   | nil => simp only [pointMutationWordEquiv_nil, Equiv.refl_apply]
   | cons k w ih =>
     simp only [pointMutationWordEquiv_cons, Equiv.trans_apply, pointMutationEquiv_apply,
-      ← hat_mutation, hat_pointMutation_div, ih]
+      ← hat_mutation, pointMutation_hat_div, ih]
 
 end TauCeti.YSeed
