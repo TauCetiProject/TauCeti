@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Basic
 public import TauCeti.Topology.Homotopy.LocallyEquiconnected.Basic
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UniformSpace.OfCompactT2
 
@@ -234,21 +235,6 @@ private theorem sigmoidMean_self_neg (a s : ℝ) : sigmoidMean a a (-s) = σ (si
   rw [coe_sigmoidMean, coe_symm_eq, coe_sigmoid, show -s + a = -(s - a) by ring, Real.sigmoid_neg]
   ring
 
-/-- A point of the unit interval is an end point or the point `1 - sigmoid s` for a height `s`,
-at which the free homotopy of a cylinder passes through its loop at height `s`. -/
-private theorem eq_zero_or_eq_one_or_exists_eq_symm_sigmoid (τ : I) :
-    τ = 0 ∨ τ = 1 ∨ ∃ s, τ = σ (sigmoid s) := by
-  rcases eq_or_ne τ 0 with rfl | h₀
-  · exact .inl rfl
-  rcases eq_or_ne τ 1 with rfl | h₁
-  · exact .inr (.inl rfl)
-  have hmem : σ τ ∈ range sigmoid := by
-    rw [range_sigmoid]
-    exact ⟨unitInterval.pos_iff_ne_zero.2 (mt symm_eq_zero.1 h₁),
-      unitInterval.lt_one_iff_ne_one.2 (mt symm_eq_one.1 h₀)⟩
-  obtain ⟨s, hs⟩ := hmem
-  exact .inr (.inr ⟨s, by rw [hs, symm_symm]⟩)
-
 end Reparam
 
 /-! ### Converging and breaking cylinders -/
@@ -304,14 +290,14 @@ private theorem trans_cylinderLoopHomotopy_apply_of_coe_eq_two_sub (s : ℝ) {y 
 /-- **The comparison at one member of a breaking sequence.** Let `u` be close, for a
 neighbourhood `V` of the diagonal, to `g₀(s - τ₀, t)` below the cut `m` and to `g₁(s - τ₁, t)`
 above it, and let `δ` be a modulus of continuity of the concatenation `T` of the free homotopies of
-`g₁` and `g₀` for `V`, with `sigmoid (τ₀ - m) < δ` and `sigmoid (m - τ₁) < δ`. Then the free
-homotopy of `u` is `V ○ V`-close to `T` read along the mean of the logit coordinates translated by
-`τ₁` and `τ₀`. -/
-private theorem mem_cylinderLoopHomotopy_trans_reparamTime {u : ℝ × ℝ → M} (hu : Continuous u)
+`g₁` and `g₀` for `V`, with `sigmoid (τ₀ - m) < δ` and `sigmoid (m - τ₁) < δ`. Then at every height
+the free homotopy of `u` is `V ○ V`-close to `T` read along the mean of the logit coordinates
+translated by `τ₁` and `τ₀`. -/
+private theorem mem_cylinderLoopHomotopy_trans_sigmoidMean {u : ℝ × ℝ → M} (hu : Continuous u)
     (hper : ∀ s, u (s, 0) = u (s, 1))
     (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
     (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap)) {τ₀ τ₁ m δ : ℝ}
-    {V W : Set (M × M)} (hVW : V ○ V ⊆ W) (hW : ∀ z, (z, z) ∈ W)
+    {V : Set (M × M)}
     (hδ : ∀ y z t : I, dist y z < δ →
       (((cylinderLoopHomotopy hg₁ hg₁per hg₁₀ hg₁₁).trans
           (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)) (y, t),
@@ -319,18 +305,11 @@ private theorem mem_cylinderLoopHomotopy_trans_reparamTime {u : ℝ × ℝ → M
           (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)) (z, t)) ∈ V)
     (hδ₀ : Real.sigmoid (τ₀ - m) < δ) (hδ₁ : Real.sigmoid (m - τ₁) < δ)
     (hu₀ : ∀ s ≤ m, ∀ t : I, (u (s, t), g₀ (s - τ₀, t)) ∈ V)
-    (hu₁ : ∀ s, m ≤ s → ∀ t : I, (u (s, t), g₁ (s - τ₁, t)) ∈ V) (p : I × I) :
-    (cylinderLoopHomotopy hu hper h₀ h₁ p,
+    (hu₁ : ∀ s, m ≤ s → ∀ t : I, (u (s, t), g₁ (s - τ₁, t)) ∈ V) (s : ℝ) (t : I) :
+    (cylinderLoopHomotopy hu hper h₀ h₁ (σ (sigmoid s), t),
       ((cylinderLoopHomotopy hg₁ hg₁per hg₁₀ hg₁₁).trans
-          (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)).reparamTime (sigmoidMeanPath τ₁ τ₀)
-        (sigmoidMeanPath τ₁ τ₀).continuous (sigmoidMeanPath τ₁ τ₀).source
-        (sigmoidMeanPath τ₁ τ₀).target p) ∈ W := by
-  obtain ⟨r, t⟩ := p
-  rcases eq_zero_or_eq_one_or_exists_eq_symm_sigmoid r with rfl | rfl | ⟨s, rfl⟩
-  · simpa using hW (γ₁ t)
-  · simpa using hW (γ₀ t)
-  rw [HomotopyWith.reparamTime_apply, sigmoidMeanPath_symm_sigmoid,
-    cylinderLoopHomotopy_apply_symm_sigmoid]
+          (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)) (sigmoidMean τ₁ τ₀ (-s), t)) ∈ V ○ V := by
+  rw [cylinderLoopHomotopy_apply_symm_sigmoid]
   -- the sigmoid at the reflected height: `sigmoid (-s + a) = 1 - sigmoid (s - a)`
   have hneg : ∀ a, Real.sigmoid (-s + a) = 1 - Real.sigmoid (s - a) := fun a => by
     rw [← Real.sigmoid_neg]
@@ -340,28 +319,24 @@ private theorem mem_cylinderLoopHomotopy_trans_reparamTime {u : ℝ × ℝ → M
     obtain ⟨y, hy⟩ : ∃ y : I, (y : ℝ) = (1 - Real.sigmoid (s - τ₁)) / 2 :=
       ⟨⟨_, by constructor <;> linarith [Real.sigmoid_pos (s - τ₁), Real.sigmoid_le_one (s - τ₁)]⟩,
         rfl⟩
-    refine hVW (SetRel.prodMk_mem_comp (hu₁ s hs t) ?_)
+    refine SetRel.prodMk_mem_comp (hu₁ s hs t) ?_
     rw [← trans_cylinderLoopHomotopy_apply_of_coe_eq_one_sub hg₀ hg₀per hg₀₀ hg₀₁ hg₁ hg₁per hg₁₀
       hg₁₁ _ hy t]
     refine hδ _ _ _ ?_
-    rw [Subtype.dist_eq, Real.dist_eq, hy, coe_sigmoidMean, hneg, hneg,
-      show (1 - Real.sigmoid (s - τ₁)) / 2 - (1 - Real.sigmoid (s - τ₁) +
-        (1 - Real.sigmoid (s - τ₀))) / 2 = -((1 - Real.sigmoid (s - τ₀)) / 2) by ring, abs_neg,
-      abs_of_pos (by linarith [Real.sigmoid_lt_one (s - τ₀)]), ← hneg]
-    linarith [Real.sigmoid_le (show -s + τ₀ ≤ τ₀ - m by linarith), Real.sigmoid_pos (-s + τ₀)]
+    rw [Subtype.dist_eq, Real.dist_eq, hy, coe_sigmoidMean, abs_lt]
+    constructor <;> linarith [hneg τ₀, hneg τ₁, Real.sigmoid_pos (-s + τ₀),
+      Real.sigmoid_le (show -s + τ₀ ≤ τ₀ - m by linarith)]
   · -- below the cut, `u` is close to `g₀` read at `(2 - sigmoid (s - τ₀)) / 2`
     obtain ⟨y, hy⟩ : ∃ y : I, (y : ℝ) = (2 - Real.sigmoid (s - τ₀)) / 2 :=
       ⟨⟨_, by constructor <;> linarith [Real.sigmoid_pos (s - τ₀), Real.sigmoid_le_one (s - τ₀)]⟩,
         rfl⟩
-    refine hVW (SetRel.prodMk_mem_comp (hu₀ s hs t) ?_)
+    refine SetRel.prodMk_mem_comp (hu₀ s hs t) ?_
     rw [← trans_cylinderLoopHomotopy_apply_of_coe_eq_two_sub hg₀ hg₀per hg₀₀ hg₀₁ hg₁ hg₁per hg₁₀
       hg₁₁ _ hy t]
     refine hδ _ _ _ ?_
-    rw [Subtype.dist_eq, Real.dist_eq, hy, coe_sigmoidMean, hneg, hneg,
-      show (2 - Real.sigmoid (s - τ₀)) / 2 - (1 - Real.sigmoid (s - τ₁) +
-        (1 - Real.sigmoid (s - τ₀))) / 2 = Real.sigmoid (s - τ₁) / 2 by ring,
-      abs_of_pos (by linarith [Real.sigmoid_pos (s - τ₁)])]
-    linarith [Real.sigmoid_le (show s - τ₁ ≤ m - τ₁ by linarith), Real.sigmoid_pos (s - τ₁)]
+    rw [Subtype.dist_eq, Real.dist_eq, hy, coe_sigmoidMean, abs_lt]
+    constructor <;> linarith [hneg τ₀, hneg τ₁, Real.sigmoid_pos (s - τ₁),
+      Real.sigmoid_le (show s - τ₁ ≤ m - τ₁ by linarith)]
 
 end Trans
 
@@ -371,6 +346,30 @@ variable {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.o
     (TopCat.of M) →+ ℤ}
 
 namespace SphericalCapClass
+
+/-- **Comparison along translated logit coordinates.** If, uniformly in the height `s`, the free
+homotopies of loops `F k` from `γ₁` to `γ₀` become close to the free homotopy `G` read along the
+mean of the logit coordinates translated by `a k` and `b k`, then eventually lifting cap classes
+along `F k` is lifting them along `G`. -/
+private theorem eventually_transportAlong_eq_of_sigmoidMean [LocallyEquiconnectedSpace M]
+    {F : ι → HomotopyWith γ₁.toContinuousMap γ₀.toContinuousMap fun g => g 0 = g 1}
+    {G : HomotopyWith γ₁.toContinuousMap γ₀.toContinuousMap fun g => g 0 = g 1} {a b : ι → ℝ}
+    (hFG : ∀ W ∈ 𝓝ˢ (diagonal M), ∀ᶠ k in l, ∀ s (t : I),
+      (F k (σ (sigmoid s), t), G (sigmoidMean (a k) (b k) (-s), t)) ∈ W) :
+    ∀ᶠ k in l, transportAlong (ω := ω) (c := c) (F k) = transportAlong G := by
+  have hclose : ∀ W ∈ 𝓝ˢ (diagonal M), ∀ᶠ k in l, ∀ p,
+      (F k p, G.reparamTime (sigmoidMeanPath (a k) (b k)) (sigmoidMeanPath _ _).continuous
+        (sigmoidMeanPath _ _).source (sigmoidMeanPath _ _).target p) ∈ W := by
+    intro W hW
+    filter_upwards [hFG W hW] with k hk ⟨r, t⟩
+    rcases eq_zero_or_eq_one_or_exists_eq_symm_sigmoid r with rfl | rfl | ⟨s, rfl⟩
+    · simpa using subset_of_mem_nhdsSet hW (mem_diagonal (γ₁ t))
+    · simpa using subset_of_mem_nhdsSet hW (mem_diagonal (γ₀ t))
+    · rw [HomotopyWith.reparamTime_apply, sigmoidMeanPath_symm_sigmoid]
+      exact hk s t
+  filter_upwards [eventually_transportAlong_eq hclose] with k hk
+  rw [hk]
+  exact funext fun q => transportAlong_reparamTime G _ _ _ q
 
 /-- **Cylinders converging to a cylinder transport cap classes as their limit.** Let `u k` be
 cylinders whose loops converge to `γ₀` at `-∞` and to `γ₁` at `∞`, and `g` a cylinder with the
@@ -390,24 +389,12 @@ theorem eventually_transportAlong_cylinderLoopHomotopy_eq [LocallyEquiconnectedS
     ∀ᶠ k in l, transportAlong (ω := ω) (c := c)
         (cylinderLoopHomotopy (hu k) (hper k) (h₀ k) (h₁ k)) =
       transportAlong (cylinderLoopHomotopy hg hgper hg₀ hg₁) := by
-  set G := cylinderLoopHomotopy hg hgper hg₀ hg₁
   -- compare with the free homotopy of `g` read along the logit coordinate translated by `τ k`
-  have hclose : ∀ W ∈ 𝓝ˢ (diagonal M), ∀ᶠ k in l, ∀ p,
-      (cylinderLoopHomotopy (hu k) (hper k) (h₀ k) (h₁ k) p,
-        G.reparamTime (sigmoidMeanPath (τ k) (τ k)) (sigmoidMeanPath _ _).continuous
-          (sigmoidMeanPath _ _).source (sigmoidMeanPath _ _).target p) ∈ W := by
-    intro W hW
-    filter_upwards [hconv W hW] with k hk ⟨r, t⟩
-    have hdiag : ∀ z : M, (z, z) ∈ W := fun z => subset_of_mem_nhdsSet hW (mem_diagonal z)
-    rcases eq_zero_or_eq_one_or_exists_eq_symm_sigmoid r with rfl | rfl | ⟨s, rfl⟩
-    · simpa using hdiag (γ₁ t)
-    · simpa using hdiag (γ₀ t)
-    · rw [HomotopyWith.reparamTime_apply, sigmoidMeanPath_symm_sigmoid, sigmoidMean_self_neg,
-        cylinderLoopHomotopy_apply_symm_sigmoid, cylinderLoopHomotopy_apply_symm_sigmoid]
-      exact hk s t
-  filter_upwards [eventually_transportAlong_eq hclose] with k hk
-  rw [hk]
-  exact funext fun q => transportAlong_reparamTime G _ _ _ q
+  refine eventually_transportAlong_eq_of_sigmoidMean (a := τ) (b := τ) fun W hW => ?_
+  filter_upwards [hconv W hW] with k hk s t
+  rw [sigmoidMean_self_neg, cylinderLoopHomotopy_apply_symm_sigmoid,
+    cylinderLoopHomotopy_apply_symm_sigmoid]
+  exact hk s t
 
 /-- **Cylinders breaking into two cylinders transport cap classes along the broken trajectory.** Let
 `u k` be cylinders whose loops converge to `γ₀` at `-∞` and to `γ₁` at `∞`, in a compact R₁ locally
@@ -443,42 +430,30 @@ theorem eventually_transportAlong_cylinderLoopHomotopy_eq_trans [CompactSpace M]
   set T := (cylinderLoopHomotopy hg₁ hg₁per hg₁₀ hg₁₁).trans
     (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)
   -- compare with `T` read along the mean of the logit coordinates translated by `τ₁ k`, `τ₀ k`
-  have hclose : ∀ W ∈ 𝓝ˢ (diagonal M), ∀ᶠ k in l, ∀ p,
-      (cylinderLoopHomotopy (hu k) (hper k) (h₀ k) (h₁ k) p,
-        T.reparamTime (sigmoidMeanPath (τ₁ k) (τ₀ k)) (sigmoidMeanPath _ _).continuous
-          (sigmoidMeanPath _ _).source (sigmoidMeanPath _ _).target p) ∈ W := by
-    intro W hW
-    -- on the compact R₁ space `M` the neighbourhoods of the diagonal are the entourages of
-    -- `uniformSpaceOfCompactR1`, so `W` contains the composite `V ○ V` of a smaller one
-    obtain ⟨V, hV, hVW⟩ : ∃ V ∈ 𝓝ˢ (diagonal M), V ○ V ⊆ W := by
-      let _ : UniformSpace M := uniformSpaceOfCompactR1
-      exact comp_mem_uniformity_sets hW
-    -- `T` is uniformly continuous in its first coordinate, uniformly in the second
-    obtain ⟨δ, hδ, hTδ⟩ : ∃ δ > 0, ∀ y z t : I, dist y z < δ → (T (y, t), T (z, t)) ∈ V := by
-      have h : Prod.map T T ⁻¹' V ∈ 𝓤 (I × I) := by
-        rw [← nhdsSet_diagonal_eq_uniformity]
-        refine (T.continuous.prodMap T.continuous).tendsto_nhdsSet (s := diagonal (I × I))
-          (t := diagonal M) ?_ hV
-        intro p hp
-        exact congrArg T hp
-      obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1 h
-      exact ⟨δ, hδ, fun y z t hyz => hδV (by simpa [Prod.dist_eq] using hyz)⟩
-    -- the sigmoids of the gaps between the cuts and the shifts tend to `0`
-    have hσ₀ : ∀ᶠ k in l, Real.sigmoid (τ₀ k - m k) < δ := by
-      have h : Tendsto (fun k => τ₀ k - m k) l atBot :=
-        (tendsto_neg_atTop_atBot.comp hτ₀).congr fun k => neg_sub (m k) (τ₀ k)
-      exact (Real.tendsto_sigmoid_atBot.comp h).eventually (gt_mem_nhds hδ)
-    have hσ₁ : ∀ᶠ k in l, Real.sigmoid (m k - τ₁ k) < δ := by
-      have h : Tendsto (fun k => m k - τ₁ k) l atBot :=
-        (tendsto_neg_atTop_atBot.comp hτ₁).congr fun k => neg_sub (τ₁ k) (m k)
-      exact (Real.tendsto_sigmoid_atBot.comp h).eventually (gt_mem_nhds hδ)
-    filter_upwards [hconv₀ V hV, hconv₁ V hV, hσ₀, hσ₁] with k hk₀ hk₁ hkσ₀ hkσ₁
-    exact mem_cylinderLoopHomotopy_trans_reparamTime hg₀ hg₀per hg₀₀ hg₀₁ hg₁ hg₁per hg₁₀ hg₁₁
-      (hu k) (hper k) (h₀ k) (h₁ k) hVW
-      (fun z => subset_of_mem_nhdsSet hW (mem_diagonal z)) hTδ hkσ₀ hkσ₁ hk₀ hk₁
-  filter_upwards [eventually_transportAlong_eq hclose] with k hk
-  rw [hk]
-  exact funext fun q => transportAlong_reparamTime T _ _ _ q
+  refine eventually_transportAlong_eq_of_sigmoidMean (a := τ₁) (b := τ₀) fun W hW => ?_
+  -- on the compact R₁ space `M` the neighbourhoods of the diagonal are the entourages of
+  -- `uniformSpaceOfCompactR1`, so `W` contains the composite `V ○ V` of a smaller one
+  obtain ⟨V, hV, hVW⟩ : ∃ V ∈ 𝓝ˢ (diagonal M), V ○ V ⊆ W := by
+    let _ : UniformSpace M := uniformSpaceOfCompactR1
+    exact comp_mem_uniformity_sets hW
+  -- `T` is uniformly continuous (Heine–Cantor): in its first coordinate, uniformly in the second
+  obtain ⟨δ, hδ, hTδ⟩ : ∃ δ > 0, ∀ y z t : I, dist y z < δ → (T (y, t), T (z, t)) ∈ V := by
+    let _ : UniformSpace M := uniformSpaceOfCompactR1
+    obtain ⟨δ, hδ, hδV⟩ := Metric.mem_uniformity_dist.1
+      (mem_map.1 (CompactSpace.uniformContinuous_of_continuous T.continuous hV))
+    exact ⟨δ, hδ, fun y z t hyz => hδV (by simpa [Prod.dist_eq] using hyz)⟩
+  -- the sigmoids of the gaps between the cuts and the shifts tend to `0`
+  have hσ₀ : ∀ᶠ k in l, Real.sigmoid (τ₀ k - m k) < δ := by
+    have h : Tendsto (fun k => τ₀ k - m k) l atBot :=
+      (tendsto_neg_atTop_atBot.comp hτ₀).congr fun k => neg_sub (m k) (τ₀ k)
+    exact (Real.tendsto_sigmoid_atBot.comp h).eventually (gt_mem_nhds hδ)
+  have hσ₁ : ∀ᶠ k in l, Real.sigmoid (m k - τ₁ k) < δ := by
+    have h : Tendsto (fun k => m k - τ₁ k) l atBot :=
+      (tendsto_neg_atTop_atBot.comp hτ₁).congr fun k => neg_sub (τ₁ k) (m k)
+    exact (Real.tendsto_sigmoid_atBot.comp h).eventually (gt_mem_nhds hδ)
+  filter_upwards [hconv₀ V hV, hconv₁ V hV, hσ₀, hσ₁] with k hk₀ hk₁ hkσ₀ hkσ₁ s t
+  exact hVW (mem_cylinderLoopHomotopy_trans_sigmoidMean hg₀ hg₀per hg₀₀ hg₀₁ hg₁ hg₁per hg₁₀ hg₁₁
+    (hu k) (hper k) (h₀ k) (h₁ k) hTδ hkσ₀ hkσ₁ hk₀ hk₁ s t)
 
 end SphericalCapClass
 
@@ -511,13 +486,7 @@ theorem eventually_cylinderClass_transportAlong_cylinderLoopHomotopy_eq [PathCon
         q₁ q₀ := by
   filter_upwards [SphericalCapClass.eventually_transportAlong_cylinderLoopHomotopy_eq (ω := ω)
     (c := c) hu hper h₀ h₁ hg hgper hg₀ hg₁ τ hconv] with k hk
-  have h : OrbitCapClass.transportAlong (ω := ω) (c := c)
-      (cylinderLoopHomotopy (hu k) (hper k) (h₀ k) (h₁ k)) =
-        OrbitCapClass.transportAlong (cylinderLoopHomotopy hg hgper hg₀ hg₁) :=
-    funext fun q => OrbitCapClass.toSphericalCapClass.injective (by
-      rw [OrbitCapClass.toSphericalCapClass_transportAlong,
-        OrbitCapClass.toSphericalCapClass_transportAlong, hk])
-  rw [h]
+  rw [OrbitCapClass.transportAlong_eq_of_sphericalCapClass_transportAlong_eq _ hk]
 
 /-- **Classes add when cylinders between orbits break into two cylinders.** Let `u k` be cylinders
 between the orbits `y₀` at `-∞` and `y₁` at `∞` in a closed manifold, or any compact R₁ locally
@@ -556,14 +525,8 @@ theorem eventually_cylinderClass_transportAlong_cylinderLoopHomotopy_eq_add
   filter_upwards [SphericalCapClass.eventually_transportAlong_cylinderLoopHomotopy_eq_trans
     (ω := ω) (c := c) hu hper h₀ h₁ hg₀ hg₀per hg₀₀ hg₀₁ hg₁ hg₁per hg₁₀ hg₁₁ hτ₀ hτ₁ hconv₀
     hconv₁] with k hk
-  have h : OrbitCapClass.transportAlong (ω := ω) (c := c)
-      (cylinderLoopHomotopy (hu k) (hper k) (h₀ k) (h₁ k)) =
-        OrbitCapClass.transportAlong ((cylinderLoopHomotopy hg₁ hg₁per hg₁₀ hg₁₁).trans
-          (cylinderLoopHomotopy hg₀ hg₀per hg₀₀ hg₀₁)) :=
-    funext fun q => OrbitCapClass.toSphericalCapClass.injective (by
-      rw [OrbitCapClass.toSphericalCapClass_transportAlong,
-        OrbitCapClass.toSphericalCapClass_transportAlong, hk])
-  rw [h, OrbitCapClass.cylinderClass_transportAlong_trans]
+  rw [OrbitCapClass.transportAlong_eq_of_sphericalCapClass_transportAlong_eq _ hk,
+    OrbitCapClass.cylinderClass_transportAlong_trans]
 
 end Orbit
 
