@@ -111,7 +111,7 @@ theorem exists_planeProj_eq_norm_mul_cos (x : EuclideanSpace ℝ (Fin 2)) :
 
 theorem planeProj_add_pi (θ : ℝ) : planeProj (θ + π) = -planeProj θ := by
   ext x
-  simp [Real.cos_add_pi, Real.sin_add_pi]
+  simp only [planeProj_apply, Real.cos_add_pi, Real.sin_add_pi, neg_apply]
   ring
 
 /-- The image in the direction `θ + π` is the reflection of the image in the direction `θ`. -/

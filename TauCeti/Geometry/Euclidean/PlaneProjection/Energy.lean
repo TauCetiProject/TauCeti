@@ -100,9 +100,22 @@ theorem setLIntegral_abs_cos_rpow_eq (α : ℝ) :
       ∫⁻ u in Ioo 0 (π / 2), ENNReal.ofReal (Real.sin u) ^ (-α) :=
     setLIntegral_congr_fun measurableSet_Ioo fun u hu => by
       rw [abs_of_pos (Real.sin_pos_of_pos_of_lt_pi hu.1 (by linarith [hu.2, Real.pi_pos]))]
-  rw [← h₁, ← Ico_union_Ico_eq_Ico (b := 0) (by linarith [Real.pi_pos])
-    (by linarith [Real.pi_pos]), lintegral_union measurableSet_Ico Ico_disjoint_Ico_same, ← h₂,
-    setLIntegral_congr Ioo_ae_eq_Ioc.symm, setLIntegral_congr Ioo_ae_eq_Ico.symm, h₃, two_mul]
+  -- split `[-π / 2, π / 2)` at `0`
+  have hsplit : ∫⁻ u in Ico (-(π / 2)) (π / 2), ENNReal.ofReal |Real.sin u| ^ (-α) =
+      (∫⁻ u in Ico (-(π / 2)) 0, ENNReal.ofReal |Real.sin u| ^ (-α)) +
+        ∫⁻ u in Ico 0 (π / 2), ENNReal.ofReal |Real.sin u| ^ (-α) := by
+    rw [← lintegral_union measurableSet_Ico Ico_disjoint_Ico_same,
+      Ico_union_Ico_eq_Ico (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+  -- both halves are the integral over `(0, π / 2)`
+  have hleft : ∫⁻ u in Ico (-(π / 2)) 0, ENNReal.ofReal |Real.sin u| ^ (-α) =
+      ∫⁻ u in Ioo 0 (π / 2), ENNReal.ofReal (Real.sin u) ^ (-α) := by
+    rw [← h₂, ← h₃]
+    exact setLIntegral_congr Ioo_ae_eq_Ioc.symm
+  have hright : ∫⁻ u in Ico 0 (π / 2), ENNReal.ofReal |Real.sin u| ^ (-α) =
+      ∫⁻ u in Ioo 0 (π / 2), ENNReal.ofReal (Real.sin u) ^ (-α) := by
+    rw [← h₃]
+    exact setLIntegral_congr Ioo_ae_eq_Ico.symm
+  rw [← h₁, hsplit, hleft, hright, two_mul]
 
 /-- The constant `∫⁻ θ in Ico 0 π, ENNReal.ofReal |cos θ| ^ (-α)` of the averaging identity is
 finite exactly when `α < 1`. -/
@@ -121,8 +134,8 @@ theorem setLIntegral_abs_cos_rpow_lt_top_iff (α : ℝ) :
   · -- for `α ≥ 1` compare with `u ^ (-α)` from below, using `sin u ≤ u`
     intro hlt
     by_contra hα1
-    refine hlt.ne (top_le_iff.1
-      (lintegral_ofReal_rpow_Ioo_eq_top (s := -α) (by linarith) hπ ▸ ?_))
+    refine hlt.ne (top_unique ?_)
+    rw [← lintegral_ofReal_rpow_Ioo_eq_top (s := -α) (by linarith) hπ]
     refine setLIntegral_mono (by fun_prop) fun u hu => ?_
     rw [← ENNReal.ofReal_rpow_of_pos hu.1]
     exact ENNReal.rpow_le_rpow_of_nonpos (ENNReal.ofReal_le_ofReal (Real.sin_le hu.1.le))
