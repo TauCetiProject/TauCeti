@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Group.Action.End
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 
 import Mathlib.Data.Set.PowersetCard
@@ -29,6 +30,8 @@ bound by the colourability defect. This file sets up the graphs and their basic 
 * `TauCeti.kneserGraphOf 𝓕`: the Kneser graph of a family `𝓕 : Set (Finset α)`.
 * `TauCeti.kneserGraph α k`: the Kneser graph of the `k`-element subsets of `α`.
 * `TauCeti.petersenGraph`: the Petersen graph `KG(5, 2)`.
+* `TauCeti.kneserGraphIsoOfEquiv k e`: the isomorphism `KG(α, k) ≃g KG(β, k)` induced by an
+  equivalence `e : α ≃ β`.
 * `TauCeti.kneserGraphOneIso α`: `KG(α, 1)` is isomorphic to the complete graph on `α`.
 * `Function.Embedding.kneserGraphOfEmbedding`: an injection `f : α ↪ β` that sends each member
   of `𝓕` into `𝓖` induces an embedding of `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`.
@@ -37,6 +40,12 @@ bound by the colourability defect. This file sets up the graphs and their basic 
 
 ## Main results
 
+* `TauCeti.kneserGraphIsoOfEquiv_refl`, `TauCeti.kneserGraphIsoOfEquiv_symm`,
+  `TauCeti.kneserGraphIsoOfEquiv_trans`: relabeling respects identities, inverses and composition.
+* `TauCeti.kneserGraphIsoOfEquiv_one`, `TauCeti.kneserGraphIsoOfEquiv_mul`: on permutations,
+  relabeling respects the identity and the product.
+* `TauCeti.kneserGraphIsoOfEquiv_toEmbedding`: relabeling agrees with the embedding induced by
+  the underlying injection.
 * `TauCeti.kneserGraph_eq_bot_iff`: for finite `α`, `KG(α, k)` has no edge exactly when `k = 0`
   or `|α| < 2k`.
 * `TauCeti.kneserGraph_degree`, `TauCeti.isRegularOfDegree_kneserGraph`: for finite `α` and
@@ -51,6 +60,12 @@ bound by the colourability defect. This file sets up the graphs and their basic 
 * J. Matoušek, *Using the Borsuk-Ulam theorem*, Springer, 2003, Section 3.3.
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Universitext, Springer, 2012,
   Section 1.4.5, p. 10 (the Petersen graph).
+* C. Godsil, G. Royle, *Algebraic Graph Theory*, Graduate Texts in Mathematics 207, Springer,
+  2001, Sections 1.6 and 3.1 (relabeling of Kneser graphs).
+
+The relabeling isomorphism and its compatibility lemmas are adapted from B. Braams, `lean-ASGT`
+(<https://github.com/bjbraams/lean-ASGT>), file
+`ASGT/GraphSymmetryAndCayleyGraphs/Automorphisms.lean`.
 
 The count of the edges of the Petersen graph by the handshake lemma follows B. Braams,
 `lean-ASGT` (<https://github.com/bjbraams/lean-ASGT>), file `ASGT/GraphSpectra/Families.lean`
@@ -276,3 +291,71 @@ theorem val_kneserGraphEmbedding_apply (f : α ↪ β) (k : ℕ) (A : {s : Finse
   (rfl)
 
 end Function.Embedding
+
+namespace TauCeti
+
+variable {α β γ : Type*}
+
+/-- The isomorphism of Kneser graphs `KG(α, k) ≃g KG(β, k)` induced by an equivalence
+`e : α ≃ β` of the ground types: it maps a `k`-subset of `α` to its image under `e`. -/
+def kneserGraphIsoOfEquiv (k : ℕ) (e : α ≃ β) : kneserGraph α k ≃g kneserGraph β k where
+  toEquiv := e.finsetCongr.subtypeEquiv fun s ↦ by
+    rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, Equiv.finsetCongr_apply, Finset.card_map]
+  -- Both constructions send a vertex A to A.map e.toEmbedding by definition.
+  map_rel_iff' := (e.toEmbedding.kneserGraphEmbedding k).map_rel_iff
+
+/-- The isomorphism `kneserGraphIsoOfEquiv k e` maps a `k`-subset to its image under `e`. -/
+@[simp]
+theorem val_kneserGraphIsoOfEquiv_apply (k : ℕ) (e : α ≃ β) (A : {s : Finset α | s.card = k}) :
+    (kneserGraphIsoOfEquiv k e A : Finset β) = (A : Finset α).map e.toEmbedding :=
+  (rfl)
+
+/-- The embedding underlying the relabeling isomorphism is the Kneser graph embedding induced
+by the underlying injection. -/
+@[simp]
+theorem kneserGraphIsoOfEquiv_toEmbedding (k : ℕ) (e : α ≃ β) :
+    (kneserGraphIsoOfEquiv k e).toEmbedding = e.toEmbedding.kneserGraphEmbedding k :=
+  (rfl)
+
+/-- The identity of the ground type induces the identity of the Kneser graph. -/
+@[simp]
+theorem kneserGraphIsoOfEquiv_refl (α : Type*) (k : ℕ) :
+    kneserGraphIsoOfEquiv k (Equiv.refl α) = Iso.refl :=
+  RelIso.ext fun A ↦ Subtype.ext <| by
+    rw [val_kneserGraphIsoOfEquiv_apply, Equiv.refl_toEmbedding, Finset.map_refl,
+      RelIso.refl_apply]
+
+/-- The inverse of an equivalence of ground types induces the inverse isomorphism of Kneser
+graphs. -/
+@[simp]
+theorem kneserGraphIsoOfEquiv_symm (k : ℕ) (e : α ≃ β) :
+    (kneserGraphIsoOfEquiv k e).symm = kneserGraphIsoOfEquiv k e.symm :=
+  RelIso.ext fun A ↦ (kneserGraphIsoOfEquiv k e).injective <| Subtype.ext <| by
+    rw [RelIso.apply_symm_apply, val_kneserGraphIsoOfEquiv_apply,
+      val_kneserGraphIsoOfEquiv_apply, Finset.map_map,
+      Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding, Finset.map_refl]
+
+/-- A composition of equivalences of ground types induces the composition of the isomorphisms of
+Kneser graphs. -/
+theorem kneserGraphIsoOfEquiv_trans (k : ℕ) (e : α ≃ β) (e' : β ≃ γ) :
+    kneserGraphIsoOfEquiv k (e.trans e') =
+      (kneserGraphIsoOfEquiv k e).trans (kneserGraphIsoOfEquiv k e') :=
+  RelIso.ext fun A ↦ Subtype.ext <| by
+    rw [RelIso.trans_apply, val_kneserGraphIsoOfEquiv_apply, val_kneserGraphIsoOfEquiv_apply,
+      val_kneserGraphIsoOfEquiv_apply, Finset.map_map, Equiv.trans_toEmbedding]
+
+/-- The identity permutation of the ground type induces the identity automorphism of the Kneser
+graph. -/
+@[simp]
+theorem kneserGraphIsoOfEquiv_one (α : Type*) (k : ℕ) :
+    kneserGraphIsoOfEquiv k (1 : Equiv.Perm α) = 1 :=
+  kneserGraphIsoOfEquiv_refl α k
+
+/-- A product of permutations of the ground type induces the product of the automorphisms of the
+Kneser graph. -/
+@[simp]
+theorem kneserGraphIsoOfEquiv_mul (k : ℕ) (σ τ : Equiv.Perm α) :
+    kneserGraphIsoOfEquiv k (σ * τ) = kneserGraphIsoOfEquiv k σ * kneserGraphIsoOfEquiv k τ :=
+  kneserGraphIsoOfEquiv_trans k τ σ
+
+end TauCeti
