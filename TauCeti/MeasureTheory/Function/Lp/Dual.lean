@@ -521,15 +521,13 @@ theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
   have hzero : Tendsto (fun n => ∫ x, c n x * (v n x - v₀ x) ∂μ) l (nhds 0) := by
     have hbound (n : ι) :
         ‖∫ x, c n x * (v n x - v₀ x) ∂μ‖ ≤ C * (eLpNorm (v n - v₀) q μ).toReal := by
-      have hw := (hv n).sub hv₀
       have hfin : eLpNorm (c n) p μ * eLpNorm (v n - v₀) q μ ≠ ∞ :=
-        ENNReal.mul_ne_top (hc' n).eLpNorm_ne_top hw.eLpNorm_ne_top
-      calc ‖∫ x, c n x * (v n x - v₀ x) ∂μ‖ = ‖∫ x, (c n • (v n - v₀)) x ∂μ‖ₑ.toReal := by
-            simp only [toReal_eNorm, Pi.mul_apply, Pi.sub_apply, smul_eq_mul]
-        _ ≤ (eLpNorm (c n) p μ * eLpNorm (v n - v₀) q μ).toReal := by
-            refine ENNReal.toReal_mono hfin ((eNorm_integral_le_lintegral_eNorm _).trans ?_)
-            rw [← eLpNorm_one_eq_lintegral_eNorm ((hc' n).smul hw (r := 1)).aestronglyMeasurable]
-            exact eLpNorm_smul_le_mul_eLpNorm (hc' n).aestronglyMeasurable hw.aestronglyMeasurable
+        ENNReal.mul_ne_top (hc' n).eLpNorm_ne_top ((hv n).sub hv₀).eLpNorm_ne_top
+      calc ‖∫ x, c n x * (v n x - v₀ x) ∂μ‖
+          ≤ (eLpNorm (c n) p μ * eLpNorm (v n - v₀) q μ).toReal := by
+            rw [← toReal_eNorm]
+            exact ENNReal.toReal_mono hfin
+              (TauCeti.enorm_integral_mul_le (μ := μ) (u := c n) (v := v n - v₀))
         _ ≤ C * (eLpNorm (v n - v₀) q μ).toReal := by
             rw [ENNReal.toReal_mul]
             gcongr
