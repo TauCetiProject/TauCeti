@@ -59,7 +59,8 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
 * `TauCeti.rieszFunctional_charPoly_mul_eq_zero`: the Riesz functional of a solution of a linear
   recurrence vanishes on the multiples of its characteristic polynomial.
 * `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`: a Hankel section of size `k + 1` with the
-  same rank as its leading section of size `k` satisfies a linear recurrence of order `k`.
+  same rank as its leading section of size `k` satisfies `m (a + k) = ∑_{i<k} φᵢ m (a + i)` for
+  `a ≤ k`, a recurrence of order `k` valid up to index `2 k`.
 
 ## References
 
