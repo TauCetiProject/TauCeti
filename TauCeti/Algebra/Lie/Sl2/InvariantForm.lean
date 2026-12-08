@@ -94,6 +94,7 @@ theorem apply_sl2StdBasis_eq_zero_of_lieInvariant_of_isRegular (i j : Fin (n + 1
   linear_combination h
 
 /-- In degree one the two diagonal entries vanish, including in characteristic two. -/
+omit hB in
 private theorem apply_sl2StdBasis_one_eq_zero_of_lieInvariant
     (B : LinearMap.BilinForm K (Sl2Std K 1))
     (hB : B.lieInvariant (SpecialLinear.sl (Fin 2) K))
