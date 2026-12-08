@@ -6,14 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Quotient
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Isotropy
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.FixedPoints
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 public import TauCeti.Geometry.Toric.Algebraic.Cone.RationalDuality
 public import TauCeti.Geometry.Toric.Delzant.VertexCone
-
-import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # The moment polytope of a torus action is rational
@@ -65,7 +63,7 @@ Hamiltonian space of a torus. The local cone at `x` is the annihilator of the is
   so its Lie algebra `𝔤_x` is spanned by the period vectors of `G` it contains
   (`TauCeti.Lie.EmbeddedLieSubgroupData.span_periodLattice_inf`), and as `i(N)` has finite index in
   the period lattice, `𝔤_x` is spanned by the lattice vectors `i n` it contains
-  (`TauCeti.isotropy_fundamental_le_span_image`).
+  (`TauCeti.Lie.isotropy_fundamental_le_span_image`).
 * **The weights are integral on `𝔤_x`.** For a lattice vector `i n ∈ 𝔤_x`, the characters of `G_x`
   take the value `1` at `exp (2π i n) = 1`, so `βₖ(i n) ∈ ℤ`.
 
@@ -79,10 +77,7 @@ Hilgert, Neeb and Plank.
 
 ## Main results
 
-* `TauCeti.isotropy_fundamental_le_span_image`: the isotropy algebras of a smooth action of a
-  compact commutative Lie group are spanned by the lattice vectors they contain.
-
-The following declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `exists_finset_localCone_eq`: at every point, the local cone of a torus moment map is cut out by
   finitely many lattice vectors of the isotropy algebra.
@@ -126,62 +121,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {N : Type*} [AddCommGroup N] {i : N →+ E}
 
-/-! ### Rational isotropy algebras and local cones -/
-
-/-- **The isotropy algebras of a torus action are rational.** Let a compact commutative Lie group
-`G` act smoothly on a manifold `M`, and let `i : N →+ 𝔤` be an integral lattice with
-`exp (2π ξ) = 1` for `ξ ∈ i(N)`. Then the isotropy algebra `𝔤_x` of every point `x` is spanned
-by the lattice vectors `i n` that it contains. -/
-theorem isotropy_fundamental_le_span_image [T2Space G] (hi : Toric.IsIntegralLattice i)
-    (hint : ∀ n, mulInvariantExp (I := I) (G := G) ((2 * π) • i n) = 1) (x : M) :
-    ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule ≤
-      Submodule.span ℝ
-        (i '' {n | i n ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x}) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  have hH : IsClosed (MulAction.stabilizer G x : Set G) :=
-    isClosed_stabilizer (continuous_id.smul continuous_const)
-  have : CompactSpace (MulAction.stabilizer G x) := isCompact_iff_compactSpace.mp hH.isCompact
-  set e := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint
-  -- The Lie algebra of the compact stabilizer `G_x`, read in `𝔤` through `e`, is `𝔤_x`, and it is
-  -- spanned by the period vectors of `G` it contains.
-  have hspan := (Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hH).span_periodLattice_inf
-  rw [Lie.lieSubalgebraOfSubgroup_stabilizer (I' := I') BoundarylessManifold.isInteriorPoint x]
-    at hspan
-  have hmem {Y : LeftInvariantDerivation I G} :
-      Y ∈ ((InfinitesimalAction.fundamental I G I' M).isotropy x).comap
-        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint).toLieHom ↔
-        e Y ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x := by
-    rw [LieSubalgebra.mem_comap, LieEquiv.coe_toLieHom,
-      leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
-  -- The lattice `i(N)` lies in the period lattice of `G`.
-  have hle : i.range ≤ (periodLatticeMap I G).range := by
-    rintro _ ⟨n, rfl⟩
-    exact (mulInvariantExp_two_pi_smul_eq_one_iff I G _).1 (hint n)
-  intro ξ hξ
-  have hX : e.symm ξ ∈ Submodule.span ℝ ((periodLattice I G ⊓
-      (((InfinitesimalAction.fundamental I G I' M).isotropy x).comap
-        (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-          BoundarylessManifold.isInteriorPoint).toLieHom).toSubmodule.toAddSubgroup :
-        AddSubgroup _) : Set (LeftInvariantDerivation I G)) := by
-    rw [hspan, LieSubalgebra.mem_toSubmodule, hmem, e.apply_symm_apply]
-    exact hξ
-  -- Pushing the span forward along `e`, it suffices that each `e Y` lies in the span.
-  rw [← e.apply_symm_apply ξ]
-  refine Submodule.span_induction (fun Y hY ↦ ?_) (map_zero e ▸ zero_mem _)
-    (fun _ _ _ _ h₁ h₂ ↦ ?_) (fun a _ _ h ↦ ?_) hX
-  · -- `e Y` is a period vector of `G` in `𝔤_x`, and `i(N)` has finite index in the period lattice.
-    have h := hi.mem_span_image_of_mem (isIntegralLattice_periodLatticeMap I G) hle
-      (n' := ⟨Y, hY.1⟩) (W := ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule)
-      (by rw [periodLatticeMap_apply]; exact hmem.1 hY.2)
-    rw [periodLatticeMap_apply] at h
-    exact h
-  · convert add_mem h₁ h₂ using 1
-    exact map_add e _ _
-  · exact (congrArg (· ∈ Submodule.span ℝ _) (map_smul e a _)).mpr (Submodule.smul_mem _ a h)
+/-! ### Rational local cones -/
 
 namespace SmoothTwoForm.IsMomentMap
 
@@ -195,7 +135,7 @@ finitely many lattice vectors of the isotropy algebra `𝔤_x`: there is a finit
 The local cone is the annihilator of `𝔤_x` plus the cone spanned by the negatives of the weights
 of the stabilizer `G_x`, and those weights take integer values on the lattice vectors of `𝔤_x`
 (`exists_localCone_eq_add_range_weightMomentMap`). As `𝔤_x` is spanned by its lattice vectors
-(`TauCeti.isotropy_fundamental_le_span_image`), rational Minkowski–Weyl on `𝔤_x`
+(`TauCeti.Lie.isotropy_fundamental_le_span_image`), rational Minkowski–Weyl on `𝔤_x`
 (`TauCeti.Toric.IsIntegralLattice.exists_finset_mem_annihilator_add_hull_iff`) gives the
 inequalities. Neither compactness of `M` nor a fixed point is needed. -/
 theorem exists_finset_localCone_eq [T2Space G]
@@ -222,7 +162,7 @@ theorem exists_finset_localCone_eq [T2Space G]
     rw [Pi.neg_apply, neg_apply, mul_left_cancel₀ two_pi_pos.ne' hz',
       Int.cast_neg]
   obtain ⟨t, ht, hiff⟩ := hi.exists_finset_mem_annihilator_add_hull_iff
-    (isotropy_fundamental_le_span_image hi hint x) hβ
+    (Lie.isotropy_fundamental_le_span_image hi hint x) hβ
   refine ⟨t, ht, ?_⟩
   rw [hC, range_weightMomentMap]
   exact Set.ext hiff
@@ -254,7 +194,8 @@ theorem exists_finset_map_nhds_eq_nhdsWithin [T2Space G]
   simp only [mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, ← sub_eq_neg_add, mem_ofPred_eq,
     sub_apply, sub_nonneg]
   -- The continuous linear map `LinearMap.toContinuousLinearMap (μ x)` has the values of `μ x`.
-  exact Iff.rfl
+  exact forall₂_congr fun n _ ↦ Iff.of_eq
+    (congrArg (· ≤ ν (i n)) (congrFun (LinearMap.coe_toContinuousLinearMap' (μ x)) (i n)))
 
 variable [CompactSpace M]
 

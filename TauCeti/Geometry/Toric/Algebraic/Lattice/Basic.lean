@@ -52,7 +52,7 @@ forcing the integral and real ranks to agree.
 * `TauCeti.Toric.IsIntegralLattice.finiteIndex_range`: a map of integral lattices in the same
   real vector space compatible with them has image of finite index.
 * `TauCeti.Toric.IsIntegralLattice.exists_nsmul_mem_range`: an integral lattice inside another
-  one contains a nonzero multiple of each of its vectors.
+  one contains a nonzero multiple of each vector of the larger one.
 * `TauCeti.Toric.IsIntegralLattice.mem_span_image_of_mem`: so a subspace spanned by the vectors
   of the larger lattice that it contains is spanned by those of the smaller one.
 * `TauCeti.Toric.linearIndependent_comp_iff_of_liftBaseChange_injective`: when the real-linear
@@ -208,9 +208,9 @@ theorem IsIntegralLattice.finiteIndex_range {N' : Type*} [AddCommGroup N'] {i' :
   have : Finite (N ⧸ f.range) := this
   exact AddSubgroup.finiteIndex_of_finite_quotient
 
-/-- **An integral lattice inside another has finite index.** If the integral lattice `i(N)` lies
-in the integral lattice `i'(N')` of the same real vector space, then every vector of `i'(N')` has
-a nonzero multiple in `i(N)`. -/
+/-- **A sublattice contains a nonzero multiple of each vector of the larger lattice.** If the
+integral lattice `i(N)` lies in the integral lattice `i'(N')` of the same real vector space, then
+every vector of `i'(N')` has a nonzero multiple in `i(N)`. -/
 theorem IsIntegralLattice.exists_nsmul_mem_range {N' : Type*} [AddCommGroup N'] {i' : N' →+ V}
     (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i') (hle : i.range ≤ i'.range)
     (n' : N') : ∃ m : ℕ, m ≠ 0 ∧ m • i' n' ∈ i.range := by

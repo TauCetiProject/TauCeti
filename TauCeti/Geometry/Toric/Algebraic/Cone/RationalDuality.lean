@@ -278,15 +278,14 @@ theorem mem_setOf_forall_eq_zero_add_hull_iff {W : Submodule ℝ V} {ι : Type*}
     refine ⟨b, ContinuousLinearMap.ext fun v ↦ ?_⟩
     simp only [sum_apply, ContinuousLinearMap.add_comp, add_apply,
       ContinuousLinearMap.comp_apply, Submodule.coe_subtypeL, Submodule.subtype_apply,
-      ha v v.property, zero_add]
-    exact Finset.sum_congr rfl fun _ _ ↦ rfl
+      ha v v.property, zero_add, ← Nonneg.coe_smul, smul_apply]
   · rintro ⟨b, hb⟩
     refine ⟨w - ∑ k, b k • β k, fun v hv ↦ ?_, _, ⟨b, rfl⟩, sub_add_cancel _ _⟩
     -- `w.comp W.subtypeL ⟨v, hv⟩` is `w v`.
     rw [sub_apply, sub_eq_zero]
     refine (congr($hb ⟨v, hv⟩)).symm.trans ?_
-    simp only [sum_apply]
-    exact Finset.sum_congr rfl fun _ _ ↦ rfl
+    simp only [sum_apply, ← Nonneg.coe_smul, smul_apply, ContinuousLinearMap.comp_apply,
+      Submodule.coe_subtypeL, Submodule.subtype_apply]
 
 /-- **Cones of weights over a rational subspace are cut out by lattice vectors.** Let `W` be a
 rational subspace of `V`: it is spanned by the lattice vectors `i n` it contains. Let finitely
@@ -304,14 +303,12 @@ theorem IsIntegralLattice.exists_finset_mem_annihilator_add_hull_iff (h : IsInte
   have := h.finiteDimensional
   have := h.discreteTopology
   -- The lattice vectors of `W` form a full lattice `L` in `W`.
-  let L : Submodule ℤ W := (LinearMap.range i.toIntLinearMap).comap (W.subtype.restrictScalars ℤ)
+  let L := ZLattice.comap ℝ (LinearMap.range i.toIntLinearMap) W.subtype
   have hmemL {w : W} : w ∈ L ↔ ∃ n, i n = w := by
-    simp only [L, Submodule.mem_comap, LinearMap.mem_range, AddMonoidHom.coe_toIntLinearMap,
-      LinearMap.coe_restrictScalars, Submodule.subtype_apply]
+    rw [← SetLike.mem_coe, ZLattice.coe_comap]
+    simp
   have : DiscreteTopology L :=
-    DiscreteTopology.of_continuous_injective
-      (f := fun l : L ↦ (⟨(l : W), l.property⟩ : LinearMap.range i.toIntLinearMap))
-      (by fun_prop) fun a b hab ↦ Subtype.ext (Subtype.ext congr(($hab : V)))
+    ZLattice.comap_discreteTopology ℝ _ continuous_subtypeVal W.injective_subtype
   have : IsZLattice ℝ L := by
     refine ⟨Submodule.map_injective_of_injective W.injective_subtype ?_⟩
     rw [Submodule.map_span, Submodule.map_top, Submodule.range_subtype]
