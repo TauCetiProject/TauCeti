@@ -21,18 +21,19 @@ its invariant torus, with the frequencies `a = ∇h(I)`, `a_j = ∂h/∂I_j`
 (`TauCeti.CotangentBundle.isMIntegralCurve_actionAngleCover_add_smul`). This file describes the
 periodic orbits of `X_H` completely, for `h` of class `C²`: which orbits close up, in which free
 homotopy class, and with which action. These orbits come in whole tori, so they are not yet the
-generators of a Floer complex: perturbing the Hamiltonian near each torus of orbits turns it into
-finitely many nondegenerate orbits, in the same free homotopy class and with nearly the same
-action, which are the generators. In this way the periodic orbits described here determine the
-Floer complexes of such Hamiltonians, for instance of the radial Hamiltonians of a flat metric,
-from which the symplectic homology of `T*Tⁿ` is computed.
+generators of a Floer complex: a Morse–Bott perturbation of the Hamiltonian near each torus of
+orbits turns it into finitely many nondegenerate orbits, in the same free homotopy class and with
+nearly the same action, which become the generators. The orbits described here therefore sort
+those generators by free homotopy class and fix the action filtration; the perturbation, the
+gradings and the differential are not treated here. The radial Hamiltonians of a flat metric, from
+which the symplectic homology of `T*Tⁿ` is computed, are of this kind.
 
 * Every orbit of `X_H` is a linear motion: the orbit through `κ(θ, I)` is
   `t ↦ κ(θ + t a, I)` (`TauCeti.CotangentBundle.eq_actionAngleCover_add_smul_of_isMIntegralCurve`,
   in `TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian`).
 * The linear motion with frequencies `a` is `T`-periodic exactly when `T a ∈ p ℤ^ι`
   (`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`, in
-  `TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian`). So an orbit of `X_H` is
+  `TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Basic`). So an orbit of `X_H` is
   `T`-periodic exactly when `T ∇h(I) ∈ p ℤ^ι` at its actions `I`
   (`TauCeti.CotangentBundle.periodic_iff_of_isMIntegralCurve`). This only depends on the actions,
   so the `T`-periodic orbits fill out the invariant tori `I⁻¹(I₀)` over the actions with

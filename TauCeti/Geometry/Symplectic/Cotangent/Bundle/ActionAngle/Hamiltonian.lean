@@ -38,7 +38,8 @@ class `C²` these are all the integral curves, by uniqueness of integral curves 
 `X_H` (`TauCeti.CotangentBundle.eq_actionAngleCover_add_smul_of_isMIntegralCurve`,
 `TauCeti.CotangentBundle.exists_eq_actionAngleCover_add_smul_of_isMIntegralCurve`). A linear
 motion with frequencies `a` has period `T` exactly when `T a ∈ p ℤ^ι`
-(`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`). Over a
+(`TauCeti.CotangentBundle.periodic_actionAngleCover_add_smul_iff`, in
+`TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Basic`). Over a
 period `T` of such a motion each angle `θ_j` turns `T ∂h/∂I_j / p` times around its circle, so for
 `h` of class `C²` a periodic orbit that is contractible in `T*Tⁿ` has zero frequencies and is
 constant
@@ -159,26 +160,6 @@ theorem exists_isMIntegralCurve_hamiltonianVectorField_comp_torusActions {h : (�
   obtain ⟨⟨θ, I⟩, rfl⟩ := surjective_actionAngleCover (ι := ι) p z
   rw [torusActions_actionAngleCover] at hh
   exact ⟨_, by simp, isMIntegralCurve_actionAngleCover_add_smul p θ I hh⟩
-
-omit [DecidableEq ι] in
-/-- **Periods of a linear motion on an invariant torus.** The motion `t ↦ κ(θ + t a, I)` with
-frequencies `a` has period `T` exactly when `T a ∈ p ℤ^ι`, that is, when over the time `T` every
-angle turns a whole number of times around its circle. -/
-theorem periodic_actionAngleCover_add_smul_iff (θ I a : ι → ℝ) (T : ℝ) :
-    Periodic (fun t ↦ actionAngleCover p (θ + t • a, I)) T ↔
-      ∃ m : ι → ℤ, ∀ j, T * a j = m j * p := by
-  refine ⟨fun h ↦ ?_, fun ⟨m, hm⟩ t ↦ ?_⟩
-  · have h0 : actionAngleCover p (θ + T • a, I) = actionAngleCover p (θ, I) := by
-      simpa using h 0
-    obtain ⟨-, m, hm⟩ := (actionAngleCover_eq_actionAngleCover_iff p).1 h0.symm
-    exact ⟨m, fun j ↦ by simpa using congrFun hm j⟩
-  · -- After the time `T` the angles have moved by `p m`, which the covering map does not see.
-    have : θ + (t + T) • a = (θ + t • a) + fun j ↦ m j * p := by
-      ext j
-      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ← hm j]
-      ring
-    simp only
-    rw [this, actionAngleCover_add_intCast_mul]
 
 /-- **The orbits of a function of the actions are linear motions.** For `H = h(I)` with `h` of
 class `C²`, an integral curve of `X_H` starting at `κ(θ, I)` is the linear motion
