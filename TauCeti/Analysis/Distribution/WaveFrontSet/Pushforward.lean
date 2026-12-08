@@ -487,7 +487,7 @@ theorem exists_isOpen_cone_forall_decay_fourierChar_of_isCompact {T : 𝓓'(Ω, 
     hΓt, hηΓt, hconet, fun φ hφ N ↦ ?_⟩
   -- Split `φ` into pieces supported in these neighbourhoods and one piece off the support of `T`.
   obtain ⟨φ₀, φs, hφ₀, hφs, hsum⟩ := φ.exists_add_sum_eq_of_tsupport_subset_biUnion_union
-    (fun _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hφ
+    (fun _ _ ↦ isOpen_interior) isClosed_dsupport.isOpen_compl hφ
   choose C hC using fun x : t ↦ hdecay x (φs x) ((hφs x).trans interior_subset) N
   exact ⟨∑ x, C x, fun η' hη' ψ hψ ↦ one_add_pow_mul_norm_complexPairing_le_sum hΦ hsum
     (disjoint_left.2 fun _ hz ↦ hφ₀ hz) (fun x ↦ hC x η' (mem_iInter₂.1 hη' x x.property)) hψ⟩
@@ -535,14 +535,13 @@ theorem IsMicrolocallySmoothAt.cutoffPushforwardCLM {T : 𝓓'(Ω, ℂ)} {y η :
     (hD.diff hW).image_of_continuousOn (hΦ.continuousOn.mono (sdiff_subset.trans hDΩ))
   have hyC : y ∉ Φ '' (D \ W) := fun ⟨x, ⟨hxD, hxW⟩, hxy⟩ ↦ hxW (hKW ⟨hxD, hxy⟩)
   obtain ⟨f, hf, hfy⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (hC.isClosed.isOpen_compl.mem_nhds hyC) (Ω'.isOpen.mem_nhds hy))
-    inter_subset_right (1 : ℂ)
+    (hC.isClosed.isOpen_compl.mem_nhds hyC) hy (1 : ℂ)
   set ψ₀ := cutoffCompCLM χ Φ hΦ f
   have hψ₀ : tsupport ψ₀ ⊆ W ∪ (dsupport T)ᶜ := fun z hz ↦ by
     by_contra hzW
     simp only [mem_union, mem_compl_iff, not_or, not_not] at hzW
     obtain ⟨hzχ, hzf⟩ := tsupport_cutoffCompCLM_subset f hz
-    exact (hf hzf).1 ⟨z, ⟨⟨hzχ, hzW.2⟩, hzW.1⟩, rfl⟩
+    exact hf hzf ⟨z, ⟨⟨hzχ, hzW.2⟩, hzW.1⟩, rfl⟩
   refine isMicrolocallySmoothAt_iff.2 ⟨f, by simp [hfy], Γ', hΓ', hηΓ', hcone', fun N ↦ ?_⟩
   obtain ⟨C, hC⟩ := hdecay ψ₀ hψ₀ N
   refine ⟨C, fun η' hη' ↦ ?_⟩

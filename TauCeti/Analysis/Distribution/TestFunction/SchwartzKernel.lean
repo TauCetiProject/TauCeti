@@ -348,8 +348,8 @@ theorem exists_schwartzKernel_supportedIn
       (∀ φ ψ, T (φ.tensor ψ) = B (monoCLM ℂ φ) (monoCLM ℂ ψ)) ∧
       ∀ T' : 𝓓_{K₁' ×ˢ K₂'}((a → ℝ) × (b → ℝ), ℂ) →L[ℂ] F,
         (∀ φ ψ, T' (φ.tensor ψ) = B φ ψ) → ∀ Φ, T' (monoCLM ℂ Φ) = T Φ := by
-  obtain ⟨χ₁, hχ₁⟩ := exists_eqOn_one_of_subset_interior hK₁
-  obtain ⟨χ₂, hχ₂⟩ := exists_eqOn_one_of_subset_interior hK₂
+  obtain ⟨χ₁, hχ₁⟩ := exists_eqOn_one_of_subset_interior (n := ⊤) (𝕜 := ℂ) hK₁
+  obtain ⟨χ₂, hχ₂⟩ := exists_eqOn_one_of_subset_interior (n := ⊤) (𝕜 := ℂ) hK₂
   have hKK₁ : K₁ ≤ K₁' := hK₁.trans interior_subset
   have hKK₂ : K₂ ≤ K₂' := hK₂.trans interior_subset
   have hKK : K₁ ×ˢ K₂ ≤ K₁' ×ˢ K₂' := prod_mono hKK₁ hKK₂

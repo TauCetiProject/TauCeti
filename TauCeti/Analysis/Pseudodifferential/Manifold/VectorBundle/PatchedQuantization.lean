@@ -442,11 +442,11 @@ theorem exists_sub_sectionPatchedQuantization_mem_sectionSmoothingPseudodifferen
     exists_locallyFinite_finsum_cutoffPullback_eq_one_of_mem_source e he hx
   -- Cutoffs `χᵢ = 1` near `supp ρᵢ` and `ψᵢ = 1` near `supp χᵢ`, all supported in `Uᵢ`.
   choose χ _ hχ hχU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
-    (hU i).2.1 (hU i).2.2
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact
+    ((hU i).1.mem_nhdsSet.2 (hU i).2.1) (ρ i).tsupport_subset
   choose ψ _ hψ hψU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (χ i).hasCompactSupport.isCompact (hU i).1
-    (hχU i) (hU i).2.2
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (χ i).hasCompactSupport.isCompact
+    ((hU i).1.mem_nhdsSet.2 (hχU i)) (χ i).tsupport_subset
   have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (χ i) ∪ tsupport (ψ i)) :=
     hUf.subset fun i ↦ image_mono (union_subset (hχU i) (hψU i))
   -- The pullbacks of the `ρᵢ`, read as complex functions, add up to `1`.

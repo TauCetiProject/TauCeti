@@ -391,13 +391,13 @@ theorem pullback_diagonal_transportCLM_tensorProduct_eq_product
     fun ψ hψ ↦ ?_⟩
   -- A real cutoff `χ`, one near the support of `ψ` and supported where `φ = 1` and in `B₁ ∩ B₂`.
   obtain ⟨χ, -, hχψ, hχU⟩ := exists_cutoff_tsupport_subset ψ.hasCompactSupport.isCompact
-    (hU'.inter Ω.isOpen) (subset_inter hψ ψ.tsupport_subset) inter_subset_right
+    (hU'.mem_nhdsSet.2 hψ) ψ.tsupport_subset
   have hχc : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ) ⊆ tsupport χ :=
     tsupport_postcompCLM_subset _ χ
   have hχB (x : E) (hx : x ∈ tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM χ)) : x ∈ B₁ ∩ B₂ :=
-    interior_subset (hχU (hχc hx)).1.2
+    interior_subset (hχU (hχc hx)).2
   obtain ⟨κ, hκ, -⟩ := hprod _ _ (fun x hx ↦ (hχB x hx).1) fun x hx ↦ (hχB x hx).2
-  have hφχ (x : E) (hx : x ∈ tsupport χ) : φ x = 1 := hφU₀ (hχU hx).1.1
+  have hφχ (x : E) (hx : x ∈ tsupport χ) : φ x = 1 := hφU₀ (hχU hx).1
   rw [pullback_diagonal_apply_eq_integral hV hW h hΔ (hφ.mono fun x hx ↦ subset_tsupport _
       (by simp [hφχ x (hχc hx)] : φ x ≠ 0)) hχψ hκ,
     cutoffProduct_apply_eq_integral hφ hφχ fun x hx ↦ hχψ.self_of_nhdsSet x hx]

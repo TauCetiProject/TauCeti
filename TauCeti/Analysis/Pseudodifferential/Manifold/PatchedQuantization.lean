@@ -419,11 +419,11 @@ theorem exists_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
     IsManifold.chart_mem_maximalAtlas (c i)
   -- Cutoffs `χᵢ = 1` near `supp ρᵢ` and `ψᵢ = 1` near `supp χᵢ`, all supported in `Wᵢ`.
   choose χ _ hχ hχW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
-    (hW i).2.1 (hW i).2.2
+    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact
+    ((hW i).1.mem_nhdsSet.2 (hW i).2.1) (ρ i).tsupport_subset
   choose ψ _ hψ hψW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (χ i).hasCompactSupport.isCompact (hW i).1
-    (hχW i) (hW i).2.2
+    (Ω := ⟨(e i).target, (e i).open_target⟩) (χ i).hasCompactSupport.isCompact
+    ((hW i).1.mem_nhdsSet.2 (hχW i)) (χ i).tsupport_subset
   have hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (χ i) ∪ tsupport (ψ i)) :=
     hWf.subset fun i ↦ image_mono (union_subset (hχW i) (hψW i))
   -- The pullbacks of the `ρᵢ`, read as complex functions, add up to `1`.

@@ -1039,11 +1039,12 @@ private theorem exists_testOperator [SigmaCompactSpace M]
   -- localized by `φ₁` and `ψ₁`, and its chart symbol `a` for the output cutoff `Θ` and the input
   -- cutoff `χ`.
   obtain ⟨φ₁, -, hφ₁1, hφ₁δ⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) r) Metric.isOpen_ball
-    (Metric.closedBall_subset_ball (by linarith)) fun y hy ↦ (hδO hy).1
-  obtain ⟨ψ₁, -, hψ₁1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) (2 * r)) Metric.isOpen_ball
-    (Metric.closedBall_subset_ball (by linarith)) fun y hy ↦ (hδO hy).1
+    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) r)
+    (Metric.isOpen_ball.mem_nhdsSet.2 (Metric.closedBall_subset_ball (by linarith : r < δ)))
+    fun y hy ↦ (hδO (Metric.closedBall_subset_ball (by linarith) hy)).1
+  obtain ⟨ψ₁, hψ₁1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) (2 * r))
+    fun y hy ↦ (hδO (Metric.closedBall_subset_ball (by linarith) hy)).1
   obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨c.target, c.open_target⟩) ψ₁.hasCompactSupport.isCompact ψ₁.tsupport_subset
   obtain ⟨B₀, hB₀, hψB₀, hB₀1⟩ := mem_nhdsSet_iff_exists.1 hχ1

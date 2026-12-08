@@ -183,9 +183,7 @@ theorem mem_waveFrontSet_cutoffPushforwardCLM_ofFun_one {Φ : E → E'}
   let Ω'' : Opens E' := ⟨θ.target ∩ Ω', θ.open_target.inter Ω'.isOpen⟩
   have hΩ'' : Ω'' ≤ Ω' := fun _ hz => hz.2
   have hyΩ'' : Φ x₀ ∈ Ω'' := ⟨hy, hx₀⟩
-  obtain ⟨κ, hκ, hκy⟩ := exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem hO (Ω''.isOpen.mem_nhds hyΩ''))
-    inter_subset_right (1 : ℝ)
+  obtain ⟨κ, hκ, hκy⟩ := exists_tsupport_subset_apply_eq (n := ⊤) hO hyΩ'' (1 : ℝ)
   have hθc' : ContDiffOn ℝ (⊤ : ℕ∞) θ.symm Ω'' := hθc.mono fun _ hz => hz.1
   -- Pushing the restriction of `Φ_* (χ dx)` forward along `θ⁻¹` with the cutoff `κ` gives the
   -- pushforward of `χ (κ ∘ Φ) dx` along `A`, since `θ⁻¹ ∘ Φ = A` on the support of the integrand.
@@ -195,7 +193,7 @@ theorem mem_waveFrontSet_cutoffPushforwardCLM_ofFun_one {Φ : E → E'}
         A.contDiff.contDiffOn (ofFun Ω (1 : E → ℂ) volume ⊤) := by
     rw [restrictCLM_cutoffPushforwardCLM hΩ'']
     refine cutoffPushforwardCLM_cutoffPushforwardCLM_of_eqOn (fun x hx => hθΦ x ?_) _
-    exact hON ⟨hx.1, (hκ hx.2).1⟩
+    exact hON ⟨hx.1, hκ hx.2⟩
   -- Microlocal smoothness of `Φ_* (χ dx)` at `(Φ x₀, η)` would carry over to `(A x₀, η)`.
   have hsmooth : (cutoffPushforwardCLM κ θ.symm hθc' (restrictCLM T : 𝓓'(Ω'', ℂ)) :
       𝓓'((⊤ : Opens E'), ℂ)).IsMicrolocallySmoothAt z₀ η := by

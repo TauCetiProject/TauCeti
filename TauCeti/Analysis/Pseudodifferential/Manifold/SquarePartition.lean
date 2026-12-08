@@ -383,8 +383,8 @@ theorem exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators
   obtain ⟨ι, c, ρ, U, hU, hUf, hρ⟩ :=
     exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source e he hmem
   choose φ _ hφ hφU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
-    (hU i).2.1 (hU i).2.2
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact
+    ((hU i).1.mem_nhdsSet.2 (hU i).2.1) (ρ i).tsupport_subset
   have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (φ i)) :=
     hUf.subset fun i ↦ image_mono (union_subset (hφU i) (hφU i))
   have hφρ (i : ι) : EqOn (φ i) 1 (tsupport (ρ i)) := fun y hy ↦ (hφ i).self_of_nhdsSet y hy

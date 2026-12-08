@@ -341,7 +341,7 @@ theorem isLocallyMemSobolevAt_two_iff :
     T.IsLocallyMemSobolevAt s 2 x ↔ T.IsLocallySobolevAt s x := by
   refine ⟨fun ⟨U, hU, hUΩ, hT⟩ ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨φ, hφU, hφx⟩ :=
-      TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU hUΩ (1 : ℂ)
+      TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU (hUΩ (mem_of_mem_nhds hU)) (1 : ℂ)
     exact isLocallySobolevAt_iff_exists_memSobolev_cutoffTempered.2
       ⟨φ, by simp [hφx], hT φ hφU⟩
   · obtain ⟨U, hU, hT⟩ := h.exists_nhds_forall_memSobolev_cutoffTempered
@@ -365,13 +365,15 @@ theorem isLocallyMemSobolevAt_iff_exists_memSobolev_cutoffTempered (hp : 1 < p) 
     T.IsLocallyMemSobolevAt s p x ↔
       ∃ φ : 𝓓(Ω, ℂ), φ x ≠ 0 ∧ TemperedDistribution.MemSobolev s p (T.cutoffTempered φ) := by
   refine ⟨fun ⟨U, hU, hUΩ, hT⟩ ↦ ?_, fun ⟨φ, hφx, hT⟩ ↦ ?_⟩
-  · obtain ⟨φ, hφU, hφx⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU hUΩ (1 : ℂ)
+  · obtain ⟨φ, hφU, hφx⟩ :=
+      TestFunction.exists_tsupport_subset_apply_eq (n := ⊤) hU (hUΩ (mem_of_mem_nhds hU)) (1 : ℂ)
     exact ⟨φ, by simp [hφx], hT φ hφU⟩
   -- A cutoff `χ` equal to one near `x`, supported where `φ ≠ 0`.
   have hWΩ : Function.support φ ⊆ Ω := (subset_tsupport φ).trans φ.tsupport_subset
-  obtain ⟨χ, hχ1, hχW⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    isCompact_singleton (isOpen_ne_fun φ.continuous continuous_const)
-    (singleton_subset_iff.2 hφx) hWΩ
+  obtain ⟨χ, hχ1, hχW⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    isCompact_singleton
+    ((isOpen_ne_fun φ.continuous continuous_const).mem_nhdsSet.2 (singleton_subset_iff.2 hφx))
+    (singleton_subset_iff.2 (hWΩ hφx))
   rw [nhdsSet_singleton] at hχ1
   have hχ0 {y : E} (hy : φ y = 0) : y ∉ tsupport χ := fun h ↦ hχW h hy
   -- The quotient `χ / φ` is a test function.
@@ -431,8 +433,7 @@ private theorem exists_cutoff_memSobolev_two (T : 𝓓'(Ω, ℂ)) {K : Set E} (h
     (hKΩ : K ⊆ Ω) : ∃ (V : Set E) (χ : 𝓓(Ω, ℂ)) (r : ℝ) (k : ℕ), IsOpen V ∧ K ⊆ V ∧
       (∀ y ∈ V, χ y = 1) ∧ (finrank ℝ E : ℝ) < 2 * (r + 2 * k) ∧
       TemperedDistribution.MemSobolev r 2 (T.cutoffTempered χ) := by
-  obtain ⟨χ, -, hχ1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤) hK Ω.isOpen hKΩ
-    subset_rfl
+  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hK hKΩ
   obtain ⟨V, hVo, hKV, hV1⟩ := mem_nhdsSet_iff_exists.1 hχ1
   set χ' : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) Complex.ofRealCLM χ
   obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered χ'

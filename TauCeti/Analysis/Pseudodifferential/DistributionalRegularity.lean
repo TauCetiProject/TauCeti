@@ -316,10 +316,11 @@ theorem exists_cutoffs_isEllipticAbove_ofDifferentialSymbol {V W : Type*} [Norme
   -- Nested cutoffs: `ψ = 1` near `closedBall x (ε/4)` with support in `B(x, ε/2)`, and `χ = 1`
   -- near `closedBall x (ε/2)`. The conclusion holds for every `φ` supported in `B(x, ε/4)`.
   obtain ⟨ψ, -, hψ1, hψs⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 4)) isOpen_ball (closedBall_subset_ball (by linarith))
-    ((ball_subset_ball (by linarith : ε / 2 ≤ ε)).trans hεΩ)
-  obtain ⟨χ, -, hχ1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 2)) isOpen_ball (closedBall_subset_ball (by linarith)) hεΩ
+    (isCompact_closedBall x (ε / 4))
+    (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball (by linarith : ε / 4 < ε / 2)))
+    ((closedBall_subset_ball (by linarith : ε / 4 < ε)).trans hεΩ)
+  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (isCompact_closedBall x (ε / 2)) ((closedBall_subset_ball (by linarith : ε / 2 < ε)).trans hεΩ)
   set ψ' : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ
   have hψ' : tsupport ψ' ⊆ ball x (ε / 2) := (tsupport_postcompCLM_subset _ _).trans hψs
   have hχ (K : Set (CoordinateSpace n)) (hK : K ⊆ closedBall x (ε / 2)) :
@@ -483,11 +484,13 @@ theorem IsMicrolocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
   obtain ⟨ε, hε, hεΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen x hPT.mem
   -- Nested cutoffs: `ψ = 1` near `closedBall x (ε / 4)` with support in `B(x, ε / 2)`, and
   -- `χ = 1` near `closedBall x (ε / 2)`.
-  obtain ⟨ψ, hψ1, hψs⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 4)) isOpen_ball (closedBall_subset_ball (by linarith))
-    ((ball_subset_ball (by linarith : ε / 2 ≤ ε)).trans hεΩ)
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 2)) isOpen_ball (closedBall_subset_ball (by linarith)) hεΩ
+  obtain ⟨ψ, hψ1, hψs⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    (isCompact_closedBall x (ε / 4))
+    (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball (by linarith : ε / 4 < ε / 2)))
+    ((closedBall_subset_ball (by linarith : ε / 4 < ε)).trans hεΩ)
+  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    (isCompact_closedBall x (ε / 2)) Filter.univ_mem
+    ((closedBall_subset_ball (by linarith : ε / 2 < ε)).trans hεΩ)
   have hψx (y : CoordinateSpace n) (hy : y ∈ ball x (ε / 4)) : ψ y = 1 :=
     hψ1.self_of_nhdsSet y (ball_subset_closedBall hy)
   have hχx (y : CoordinateSpace n) (hy : y ∈ ball x (ε / 4)) : χ y = 1 :=
