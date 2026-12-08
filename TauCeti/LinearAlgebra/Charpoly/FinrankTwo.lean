@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.LinearAlgebra.Trace
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
 
 /-!
 # Endomorphisms of a free module of rank two
@@ -88,26 +89,18 @@ theorem charpoly_eq_charpoly_iff_of_finrank_eq_two {N : Type*} [AddCommGroup N] 
 
 /-- **Involutions of determinant `-1` in rank two are the traceless ones.** For an involution `f`
 of a free module of rank two, Cayley–Hamilton reads `tr(f) f = (1 + det f) • 1`, so `det f = -1`
-exactly when `tr f = 0`. No hypothesis on `2` is needed; the basis-free form of
-`Matrix.trace_eq_zero_of_mul_self_eq_one_of_det_eq_neg_one_fin_two` and its converse. -/
+exactly when `tr f = 0`. No hypothesis on `2` is needed. This is the basis-free form of
+`Matrix.trace_smul_eq_one_add_det_smul_of_mul_self_eq_one_fin_two`, read through a basis. -/
 theorem det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one (h : finrank R M = 2)
     {f : M →ₗ[R] M} (hf : f * f = 1) : LinearMap.det f = -1 ↔ trace R M f = 0 := by
-  have hCH := aeval_self_charpoly f
-  rw [charpoly_of_finrank_eq_two h] at hCH
-  simp only [map_add, map_sub, map_mul, aeval_C, aeval_X, Algebra.algebraMap_eq_smul_one, sq, hf,
-    smul_mul_assoc, one_mul] at hCH
-  -- Cayley–Hamilton for the involution `f`: `tr(f) • f = (1 + det f) • 1`.
-  have key : trace R M f • f = (1 + LinearMap.det f) • (1 : M →ₗ[R] M) := by
-    rw [add_smul, one_smul]
-    linear_combination (norm := module) -hCH
-  -- A scalar operator `c • 1` vanishes only for `c = 0`, as seen on a basis vector.
-  have hinj (c : R) (hc : c • (1 : M →ₗ[R] M) = 0) : c = 0 := by
-    let b := Module.finBasisOfFinrankEq R M h
-    simpa using congrArg (fun g : M →ₗ[R] M ↦ b.repr (g (b 0)) 0) hc
-  refine ⟨fun hdet ↦ hinj _ ?_, fun htr ↦ ?_⟩
-  · have := congrArg (· * f) key
-    simpa [hdet, smul_mul_assoc, hf] using this
-  · rw [htr, zero_smul, eq_comm] at key
-    exact eq_neg_of_add_eq_zero_right (hinj _ key)
+  let b := Module.finBasisOfFinrankEq R M h
+  have hA : toMatrix b b f * toMatrix b b f = 1 := by
+    rw [← toMatrix_mul, hf, toMatrix_one]
+  rw [← det_toMatrix b, trace_eq_matrix_trace R b]
+  refine ⟨Matrix.trace_eq_zero_of_mul_self_eq_one_of_det_eq_neg_one_fin_two hA, fun htr ↦ ?_⟩
+  -- Cayley–Hamilton for the involution: `0 = (1 + det f) • 1`, read at the entry `(0, 0)`.
+  have key := Matrix.trace_smul_eq_one_add_det_smul_of_mul_self_eq_one_fin_two hA
+  rw [htr, zero_smul] at key
+  exact eq_neg_of_add_eq_zero_right (by simpa using (congrFun (congrFun key 0) 0).symm)
 
 end LinearMap

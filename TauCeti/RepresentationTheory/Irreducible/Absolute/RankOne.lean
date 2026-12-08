@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -112,21 +113,14 @@ theorem isAbsolutelyIrreducible_of_hasEigenvalue_of_finrank_eq_two (hρ : ρ.IsI
 
 /-- **An involution other than `± 1` in dimension two.** A two-dimensional irreducible
 representation over any field is absolutely irreducible as soon as some operator `ρ g` is an
-involution different from `1` and `-1`: it then has the eigenvalue `1`, since
-`(ρ g - 1)(ρ g + 1) = 0` with `ρ g + 1 ≠ 0`. -/
+involution different from `1` and `-1`: it then has the eigenvalue `1`, since an involution whose
+`1`-eigenspace is trivial is `-1` (`Module.End.eq_neg_smul_one_of_eigenspace_eq_bot`). -/
 theorem isAbsolutelyIrreducible_of_mul_self_eq_one_of_finrank_eq_two (hρ : ρ.IsIrreducible)
     (hdim : finrank k V = 2) {g : G} (hg : ρ g * ρ g = 1) (hg₁ : ρ g ≠ 1) (hg₂ : ρ g ≠ -1) :
     ρ.IsAbsolutelyIrreducible := by
-  refine isAbsolutelyIrreducible_of_hasEigenvalue_of_finrank_eq_two hρ hdim (a := 1) ?_
-    (by simpa using hg₁)
-  -- A vector `(ρ g + 1) x ≠ 0` is fixed by `ρ g`.
-  obtain ⟨x, hx⟩ : ∃ x, (ρ g + 1) x ≠ 0 := by
-    by_contra! h
-    exact hg₂ (eq_neg_of_add_eq_zero_left (LinearMap.ext h))
-  refine Module.End.hasEigenvalue_of_hasEigenvector (x := (ρ g + 1) x)
-    ⟨Module.End.mem_eigenspace_iff.mpr ?_, hx⟩
-  have := LinearMap.congr_fun hg x
-  simp only [mul_apply_eq_comp, one_apply_eq_self] at this
-  simp [this, add_comm]
+  have hinv : Function.Involutive (ρ g) := LinearMap.congr_fun hg
+  refine isAbsolutelyIrreducible_of_hasEigenvalue_of_finrank_eq_two hρ hdim (a := 1)
+    (Module.End.hasEigenvalue_iff.mpr fun hb ↦ hg₂ ?_) (by simpa using hg₁)
+  simpa using Module.End.eq_neg_smul_one_of_eigenspace_eq_bot hinv (one_mul 1) hb
 
 end Representation

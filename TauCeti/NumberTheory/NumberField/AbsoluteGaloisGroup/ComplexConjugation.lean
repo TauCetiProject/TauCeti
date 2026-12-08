@@ -37,6 +37,7 @@ These are the inputs to the oddness of two-dimensional Galois representations.
 * `TauCeti.GaloisRep.IsComplexConjugation.isReal`: complex conjugations live at real places.
 * `TauCeti.GaloisRep.exists_isComplexConjugation`: every real place has a complex conjugation.
 * `TauCeti.GaloisRep.IsComplexConjugation.mul_self`,
+  `TauCeti.GaloisRep.IsComplexConjugation.map_mul_self`,
   `TauCeti.GaloisRep.IsComplexConjugation.ne_one`,
   `TauCeti.GaloisRep.IsComplexConjugation.orderOf_eq_two`: a complex conjugation is an involution
   of order exactly two.
@@ -91,6 +92,13 @@ theorem not_isComplexConjugation_of_isComplex (hv : v.IsComplex) : ¬IsComplexCo
 theorem IsComplexConjugation.mul_self (h : IsComplexConjugation v c) : c * c = 1 := by
   obtain ⟨ι, -, hι⟩ := h
   exact AlgEquiv.ext (ComplexEmbedding.isConj_apply_apply hι)
+
+/-- A complex conjugation acts by an involution under every monoid homomorphism, for instance
+under a representation of `G_F`. -/
+theorem IsComplexConjugation.map_mul_self {N H : Type*} [MulOneClass N] [FunLike H
+    (Field.absoluteGaloisGroup F) N] [MonoidHomClass H (Field.absoluteGaloisGroup F) N] (f : H)
+    (h : IsComplexConjugation v c) : f c * f c = 1 := by
+  rw [← map_mul, h.mul_self, map_one]
 
 /-- A complex conjugation is its own inverse. -/
 theorem IsComplexConjugation.inv_eq (h : IsComplexConjugation v c) : c⁻¹ = c :=

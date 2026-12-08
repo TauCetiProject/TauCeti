@@ -93,6 +93,11 @@ def IsNontrivialAt (ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M) (v : I
     Prop :=
   ∀ c, IsComplexConjugation v c → ρ c ≠ 1
 
+/-- Unfolding lemma for `IsNontrivialAt`. -/
+theorem isNontrivialAt_iff {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M} :
+    ρ.IsNontrivialAt v ↔ ∀ c, IsComplexConjugation v c → ρ c ≠ 1 :=
+  Iff.rfl
+
 /-- Nontriviality at a place can be checked on one complex conjugation there: all of them are
 conjugate. -/
 theorem isNontrivialAt_iff_ne_one {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M}
@@ -105,9 +110,19 @@ theorem isNontrivialAt_iff_ne_one {ρ : ContinuousRep (Field.absoluteGaloisGroup
     group
   rw [this, hc'1, mul_one, ← map_mul, inv_mul_cancel, map_one]
 
+/-- Every representation is nontrivial at a complex place, which has no complex conjugation. -/
+theorem isNontrivialAt_of_isComplex {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M}
+    (hv : v.IsComplex) : ρ.IsNontrivialAt v :=
+  fun _ hc ↦ absurd hc (GaloisRep.not_isComplexConjugation_of_isComplex hv)
+
 end Nontrivial
 
 section Odd
+
+/-- `1 ≠ -1` in a ring where `2 ≠ 0`: this is what makes oddness a nontrivial condition. -/
+private theorem one_ne_neg_one_of_two_ne_zero {R : Type*} [Ring R] (h2 : (2 : R) ≠ 0) :
+    (1 : R) ≠ -1 :=
+  fun h ↦ h2 (by rwa [eq_neg_iff_add_eq_zero, one_add_one_eq_two] at h)
 
 variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSpace M]
   [Module.Finite A M] [Module.Projective A M]
@@ -124,11 +139,26 @@ def IsOdd (ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M) : Prop :=
 
 variable {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M}
 
+/-- Unfolding lemma for `IsOddAt`. -/
+theorem isOddAt_iff : ρ.IsOddAt v ↔ ∀ c, IsComplexConjugation v c → ρ.det c = -1 :=
+  Iff.rfl
+
+/-- Unfolding lemma for `IsOdd`. -/
+theorem isOdd_iff : ρ.IsOdd ↔ ∀ v : InfinitePlace F, v.IsReal → ρ.IsOddAt v :=
+  Iff.rfl
+
 /-- Oddness at a place can be checked on one complex conjugation there: all of them are
 conjugate, and the determinant is constant on conjugacy classes. -/
 theorem isOddAt_iff_det_eq_neg_one (hc : IsComplexConjugation v c) :
     ρ.IsOddAt v ↔ ρ.det c = -1 :=
   ⟨fun h ↦ h c hc, fun h _ hc' ↦ isConj_iff_eq.mp (ρ.det.map_isConj (hc.isConj hc')) ▸ h⟩
+
+/-- On a free carrier, oddness at a place is `det ρ(c) = -1` for the linear determinant of one
+complex conjugation `c` there. -/
+theorem isOddAt_iff_linearMap_det_eq_neg_one [Module.Free A M] (hc : IsComplexConjugation v c) :
+    ρ.IsOddAt v ↔ LinearMap.det (ρ c) = -1 := by
+  rw [isOddAt_iff_det_eq_neg_one hc, ← Units.val_inj, coe_det_apply_eq_linearMap_det,
+    Units.val_neg, Units.val_one]
 
 /-- Every representation is odd at a complex place, which has no complex conjugation. -/
 theorem isOddAt_of_isComplex (hv : v.IsComplex) : ρ.IsOddAt v :=
@@ -155,8 +185,8 @@ theorem IsOddAt.isNontrivialAt (h : ρ.IsOddAt v) (h2 : (2 : A) ≠ 0) : ρ.IsNo
   intro c hc hc1
   have hdet := congrArg Units.val (h c hc)
   rw [coe_det_apply, hc1, Module.End.one_eq_id, LinearMap.projectiveDet_id, Units.val_neg,
-    Units.val_one, eq_neg_iff_add_eq_zero, one_add_one_eq_two] at hdet
-  exact h2 hdet
+    Units.val_one] at hdet
+  exact one_ne_neg_one_of_two_ne_zero h2 hdet
 
 /-- **Oddness is unchanged by twisting** in even constant rank `d`: twisting multiplies
 `det ρ(c)` by `χ(c) ^ d`, and `χ(c) ^ 2 = χ(c ^ 2) = 1`. -/
@@ -182,20 +212,16 @@ theorem IsOddAt.baseChange [TopologicalSpace A] [IsModuleTopology A M] (B : Type
 theorem not_isOddAt_trivial (hv : v.IsReal) (h2 : (2 : A) ≠ 0) :
     ¬(trivial (Field.absoluteGaloisGroup F) A M).IsOddAt v := fun h ↦ by
   obtain ⟨c, hc⟩ := exists_isComplexConjugation hv
-  have hdet := congrArg Units.val (h c hc)
-  simp only [det_trivial, MonoidHom.one_apply, Units.val_one, Units.val_neg] at hdet
-  rw [eq_neg_iff_add_eq_zero, one_add_one_eq_two] at hdet
-  exact h2 hdet
+  exact h.isNontrivialAt h2 c hc (LinearMap.ext (trivial_apply c))
 
 /-- **In rank two, oddness is tracelessness of complex conjugation**: an involution of a free
 module of rank two has determinant `-1` exactly when it is traceless. -/
 theorem isOddAt_iff_trace_eq_zero [Nontrivial A] [Module.Free A M] (hdim : finrank A M = 2) :
     ρ.IsOddAt v ↔ ∀ c, IsComplexConjugation v c → LinearMap.trace A M (ρ c) = 0 := by
   refine forall₂_congr fun c hc ↦ ?_
-  have hc2 : ρ c * ρ c = 1 := by
-    rw [← coe_toRepresentation, ← map_mul, hc.mul_self, map_one]
-  rw [← LinearMap.det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one hdim hc2,
-    ← coe_det_apply_eq_linearMap_det, ← Units.val_inj, Units.val_neg, Units.val_one]
+  rw [← isOddAt_iff_det_eq_neg_one hc, isOddAt_iff_linearMap_det_eq_neg_one hc]
+  exact LinearMap.det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one hdim
+    (hc.map_mul_self ρ.toRepresentation)
 
 /-- **`ℤ_ℓ ⊕ ℤ_ℓ(1)` is odd**: complex conjugation acts on it with determinant `χ_ℓ(c) = -1`. -/
 theorem isOdd_trivial_prod_cyclotomicLine (ℓ : ℕ) [Fact ℓ.Prime] :
@@ -220,20 +246,16 @@ theorem isAbsolutelyIrreducible_of_isOddAt (hdim : finrank k V = 2) (h2 : (2 : k
     (hirr : ρ.toRepresentation.IsIrreducible) (hv : v.IsReal) (hodd : ρ.IsOddAt v) :
     ρ.IsAbsolutelyIrreducible := by
   obtain ⟨c, hc⟩ := exists_isComplexConjugation hv
-  have hc2 : ρ.toRepresentation c * ρ.toRepresentation c = 1 := by
-    rw [← map_mul, hc.mul_self, map_one]
-  have hdet : LinearMap.det (ρ.toRepresentation c) = -1 := by
-    rw [coe_toRepresentation, ← coe_det_apply_eq_linearMap_det, hodd c hc, Units.val_neg,
-      Units.val_one]
-  -- The operators `± 1` have determinant `1`, which differs from `-1`.
-  have hne : (1 : k) ≠ -1 := fun h ↦ h2 (by linear_combination h)
+  have hdet : LinearMap.det (ρ.toRepresentation c) = -1 :=
+    (isOddAt_iff_linearMap_det_eq_neg_one hc).mp hodd
+  -- `ρ(c) ≠ 1` is nontriviality; the operator `-1` has determinant `(-1) ^ 2 = 1 ≠ -1`.
   refine isAbsolutelyIrreducible_toRepresentation_iff.mp
-    (Representation.isAbsolutelyIrreducible_of_mul_self_eq_one_of_finrank_eq_two hirr hdim hc2
-      (fun h ↦ hne ?_) fun h ↦ hne ?_)
-  · rw [← hdet, h, Module.End.one_eq_id, LinearMap.det_id]
-  · rw [← hdet, h, ← neg_one_smul k (1 : Module.End k V), LinearMap.det_smul, hdim,
-      Module.End.one_eq_id, LinearMap.det_id]
-    norm_num
+    (Representation.isAbsolutelyIrreducible_of_mul_self_eq_one_of_finrank_eq_two hirr hdim
+      (hc.map_mul_self _) (hodd.isNontrivialAt h2 c hc)
+      fun h ↦ one_ne_neg_one_of_two_ne_zero h2 ?_)
+  rw [← hdet, h, ← neg_one_smul k (1 : Module.End k V), LinearMap.det_smul, hdim,
+    Module.End.one_eq_id, LinearMap.det_id]
+  norm_num
 
 /-- **Nontrivial irreducible planes in characteristic two are absolutely irreducible.** Over a
 field of characteristic `2`, an irreducible two-dimensional representation of `G_F` that is
@@ -243,8 +265,6 @@ theorem isAbsolutelyIrreducible_of_isNontrivialAt (hdim : finrank k V = 2) (h2 :
     (hirr : ρ.toRepresentation.IsIrreducible) (hv : v.IsReal) (hnt : ρ.IsNontrivialAt v) :
     ρ.IsAbsolutelyIrreducible := by
   obtain ⟨c, hc⟩ := exists_isComplexConjugation hv
-  have hc2 : ρ.toRepresentation c * ρ.toRepresentation c = 1 := by
-    rw [← map_mul, hc.mul_self, map_one]
   have hc1 : ρ.toRepresentation c ≠ 1 := by
     rw [coe_toRepresentation]
     exact hnt c hc
@@ -253,8 +273,8 @@ theorem isAbsolutelyIrreducible_of_isNontrivialAt (hdim : finrank k V = 2) (h2 :
     rw [neg_eq_iff_add_eq_zero, one_add_one_eq_two, ← map_ofNat (algebraMap k (Module.End k V)) 2,
       h2, map_zero]
   exact isAbsolutelyIrreducible_toRepresentation_iff.mp
-    (Representation.isAbsolutelyIrreducible_of_mul_self_eq_one_of_finrank_eq_two hirr hdim hc2 hc1
-      (by rwa [hneg]))
+    (Representation.isAbsolutelyIrreducible_of_mul_self_eq_one_of_finrank_eq_two hirr hdim
+      (hc.map_mul_self _) hc1 (by rwa [hneg]))
 
 end Field
 
