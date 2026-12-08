@@ -101,6 +101,8 @@ inequality of arithmetic and geometric means.
   `0 < θ < 1` and finite `a` and `b`.
 * `ENNReal.Lp_add_le_tsum`: Minkowski's inequality for unconditional sums in `ℝ≥0∞`.
 * `ENNReal.inner_le_Lp_mul_Lq_tsum`: Hölder's inequality for unconditional sums in `ℝ≥0∞`.
+* `ENNReal.sq_tsum_le_tsum_inv_mul_tsum_mul_sq`: the weighted Cauchy–Schwarz inequality
+  `(∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2` for weights `w i ≠ 0, ∞`.
 * `ENNReal.Lq_le_Lp_tsum`: the `ℓᵖ` norm of an `ℝ≥0∞`-valued family is antitone in `p`.
 * `ENNReal.sum_rpow_le_rpow_card_rpow_mul_sum`: conversely, for `0 < ρ ≤ 1`,
   `∑ i ∈ s, x i ^ ρ ≤ (#s ^ (1 / ρ - 1) * ∑ i ∈ s, x i) ^ ρ`.
@@ -481,6 +483,32 @@ theorem inner_le_Lp_mul_Lq_tsum {ι : Type*} (f g : ι → ℝ≥0∞) {p q : �
   · exact _root_.sum_le_tsum s
   · exact one_div_nonneg.2 hpq.symm.nonneg
   · exact _root_.sum_le_tsum s
+
+/-- **The weighted Cauchy–Schwarz inequality** for unconditional sums in `ℝ≥0∞`: for weights
+`w i` that are neither `0` nor `∞`,
+`(∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2`.
+So a family with a finite weighted sum of squares is summable when the reciprocal weights are.
+No summability hypotheses are needed; both sides may be infinite. -/
+theorem sq_tsum_le_tsum_inv_mul_tsum_mul_sq {ι : Type*} (a w : ι → ℝ≥0∞) (hw0 : ∀ i, w i ≠ 0)
+    (hw : ∀ i, w i ≠ ∞) :
+    (∑' i, a i) ^ 2 ≤ (∑' i, (w i)⁻¹) * ∑' i, w i * a i ^ 2 := by
+  -- Hölder's inequality for the factors `w i ^ (-1 / 2)` and `w i ^ (1 / 2) * a i`.
+  have h := inner_le_Lp_mul_Lq_tsum (fun i ↦ (w i) ^ (-(1 / 2 : ℝ)))
+    (fun i ↦ (w i) ^ (1 / 2 : ℝ) * a i) Real.HolderConjugate.two_two
+  have h1 (i : ι) : (w i) ^ (-(1 / 2 : ℝ)) * ((w i) ^ (1 / 2 : ℝ) * a i) = a i := by
+    rw [← mul_assoc, ← rpow_add _ _ (hw0 i) (hw i)]
+    simp
+  have h2 (i : ι) : ((w i) ^ (-(1 / 2 : ℝ))) ^ (2 : ℝ) = (w i)⁻¹ := by
+    rw [← rpow_mul, show -(1 / 2 : ℝ) * 2 = -1 by norm_num, rpow_neg_one]
+  have h3 (i : ι) : ((w i) ^ (1 / 2 : ℝ) * a i) ^ (2 : ℝ) = w i * a i ^ 2 := by
+    rw [mul_rpow_of_nonneg _ _ zero_le_two, ← rpow_mul, rpow_two]
+    norm_num
+  simp only [h1, h2, h3] at h
+  calc (∑' i, a i) ^ 2
+      ≤ ((∑' i, (w i)⁻¹) ^ (1 / 2 : ℝ) * (∑' i, w i * a i ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by gcongr
+    _ = _ := by
+      rw [mul_pow, ← rpow_two, ← rpow_two, ← rpow_mul, ← rpow_mul]
+      norm_num
 
 /-- The `ℓᵖ` norms of an `ℝ≥0∞`-valued family decrease as the exponent grows: for `0 < p ≤ q`,
 `(∑' i, f i ^ q) ^ (1 / q) ≤ (∑' i, f i ^ p) ^ (1 / p)`. No summability hypotheses are needed;
