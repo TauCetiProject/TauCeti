@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-public import TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor
+public import TauCeti.CategoryTheory.FiberedCategory.Cartesian.Functor
 
 /-!
 # The pseudofunctor of a cleavage

@@ -107,28 +107,12 @@ lemma IsCartesian.of_cleavage (F : 𝒳 ⥤ᵇ 𝒴) (L : 𝒳.p.Cleavage)
     rw [he]
     infer_instance
 
-/-- The functor between the fibres over `S` induced by a based functor. -/
-@[expose, implicit_reducible]
-def fiberFunctor (F : 𝒳 ⥤ᵇ 𝒴) (S : 𝒮) : Fiber 𝒳.p S ⥤ Fiber 𝒴.p S :=
-  Fiber.inducedFunctor (F := fiberInclusion ⋙ F.toFunctor)
-    (by rw [Functor.assoc, F.w, fiberInclusion_comp_eq_const])
+/-- The functor between the fibres over `S` induced by a based functor, as the special case of
+`Functor.Fiber.mapSquare` over `𝟭 𝒮`. -/
+abbrev fiberFunctor (F : 𝒳 ⥤ᵇ 𝒴) (S : 𝒮) : Fiber 𝒳.p S ⥤ Fiber 𝒴.p S :=
+  Fiber.mapSquare (f := 𝟭 𝒮) F.w S
 
 variable (F : 𝒳 ⥤ᵇ 𝒴)
-
-lemma fiberFunctor_id (S : 𝒮) : (𝟭 𝒳).fiberFunctor S = 𝟭 (Fiber 𝒳.p S) :=
-  rfl
-
-lemma fiberFunctor_comp {𝒵 : BasedCategory.{v₄, u₄} 𝒮} (G : 𝒴 ⥤ᵇ 𝒵) (S : 𝒮) :
-    (F ⋙ G).fiberFunctor S = F.fiberFunctor S ⋙ G.fiberFunctor S :=
-  rfl
-
-lemma fiberInclusion_obj_fiberFunctor_obj (S : 𝒮) (a : Fiber 𝒳.p S) :
-    fiberInclusion.obj ((F.fiberFunctor S).obj a) = F.obj (fiberInclusion.obj a) :=
-  rfl
-
-lemma fiberInclusion_map_fiberFunctor_map {S : 𝒮} {a b : Fiber 𝒳.p S} (φ : a ⟶ b) :
-    fiberInclusion.map ((F.fiberFunctor S).map φ) = F.map (fiberInclusion.map φ) :=
-  rfl
 
 /-- A cartesian based functor sends a cartesian morphism between objects of fibres to a cartesian
 morphism between the corresponding objects of the fibres of the target. -/
@@ -178,7 +162,8 @@ lemma fiberFunctor_map_pullback_map_mapCleavageHom {R S : 𝒮} (f : R ⟶ S) {a
   -- unfolding `fiberFunctor`, so the final step is `exact` rather than `simpa`.
   have := congrArg F.map (L.pullback_map_fac f φ)
   simp only [F.map_comp] at this
-  simp only [mapCleavageHom_eq, fiberInclusion_map_fiberFunctor_map]
+  rw [Functor.Fiber.fiberInclusion_map_mapSquare_map (f := 𝟭 𝒮) F.w]
+  simp only [mapCleavageHom_eq]
   exact this
 
 omit [F.IsCartesian] in
@@ -200,7 +185,8 @@ lemma fiberFunctor_map_pullbackComp'_hom_app_mapCleavageHom [𝒳.p.IsFibered] {
   -- unfolding `fiberFunctor`, so the final step is `exact` rather than `simpa`.
   have := congrArg F.map (L.pullbackComp'_hom_app_fac f g fg h a)
   simp only [F.map_comp] at this
-  simp only [mapCleavageHom_eq, fiberInclusion_map_fiberFunctor_map]
+  rw [Functor.Fiber.fiberInclusion_map_mapSquare_map (f := 𝟭 𝒮) F.w]
+  simp only [mapCleavageHom_eq]
   exact this
 
 instance isCartesian_mapCleavageHom {R S : 𝒮} (f : R ⟶ S) (a : Fiber 𝒳.p S) :
