@@ -197,7 +197,7 @@ theorem cycleMeans_map_add (A : Matrix n n (WithBot R)) (a : R) :
 
 section OrderedGroup
 
-variable [LinearOrder R] [IsOrderedAddMonoid R]
+variable [PartialOrder R] [IsOrderedAddMonoid R]
 
 /-- Subtracting the maximum cycle mean `μ` from every finite entry normalizes the maximum cycle
 mean to `0`. -/

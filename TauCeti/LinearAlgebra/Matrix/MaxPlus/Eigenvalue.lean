@@ -105,8 +105,7 @@ theorem exists_isEigenpair_of_isGreatest_cycleMeans (hμ : IsGreatest A.cycleMea
   -- Normalize: `B` has maximum cycle mean `0`.
   set B := A.map (· + ((-μ : R) : WithBot R))
   have hB : IsGreatest B.cycleMeans 0 := isGreatest_cycleMeans_map_add_neg hμ
-  have hBpow (k : ℕ) (i : n) : B.mpPow (k + 1) i i ≤ 0 := by
-    simpa using B.mpPow_apply_self_le_nsmul hB.2 k i
+  have hBpow := mpPow_succ_apply_self_nonpos hB.2
   -- A vertex `i` on a cycle of mean `0` has Kleene-plus diagonal entry `0`.
   obtain ⟨k, i, hk, hki⟩ := B.exists_mpPow_apply_self_eq_of_isGreatest_cycleMeans hB
   have hi : kleenePlus B i i = 0 := le_antisymm (B.kleenePlus_apply_self_nonpos hBpow i)

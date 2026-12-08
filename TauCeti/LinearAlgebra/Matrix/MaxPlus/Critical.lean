@@ -157,7 +157,7 @@ end Projector
 
 section Translate
 
-variable [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
+variable [AddCommMonoid R] [PartialOrder R] [IsOrderedCancelAddMonoid R]
 variable {A : Matrix n n (WithBot R)}
 
 /-- Adding a finite constant to every entry keeps the critical closed walks. -/
@@ -200,11 +200,6 @@ theorem IsCriticalCycle.exists_isGreatest_cycleMeans {k : ℕ} {c : Fin (k + 1) 
   · rw [← hv, nsmul_eq_mul, Nat.cast_succ, mul_div_cancel₀ _ hk.ne']
 
 section Normalized
-
-/-- If `0` bounds the cycle means, every closed walk has nonpositive weight. -/
-private theorem mpPow_succ_apply_self_nonpos [Fintype n] [DecidableEq n]
-    (h0 : 0 ∈ upperBounds A.cycleMeans) (k : ℕ) (i : n) : A.mpPow (k + 1) i i ≤ 0 := by
-  simpa using A.mpPow_apply_self_le_nsmul h0 k i
 
 /-- If the maximum cycle mean is `0`, a closed walk is critical if and only if its weight
 is `0`. -/
