@@ -40,10 +40,10 @@ namespace TauCeti.IntegralLattice
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
-/-- **The minimal vectors of a lattice form a spherical code.** The minimal vectors of a positive
-definite integral lattice `L` of rank `n`, realised isometrically in `ℝⁿ` and rescaled to unit
-length, form a spherical code with inner-product bound `1 / 2` whose size is the kissing number
-of `L`. -/
+/-- **The minimal vectors of a lattice form a spherical code.** For a positive definite integral
+lattice `L` of rank `n` there is a spherical code in `ℝⁿ` with inner-product bound `1 / 2` whose
+size is the kissing number of `L`: the nonzero minimal vectors of `L`, realised isometrically in
+`ℝⁿ` and rescaled to unit length. The statement asserts only the existence of such a code. -/
 theorem exists_isSphericalCode_card_eq_kissingNumber (L : IntegralLattice V) (hL : L.IsPosDef)
     {n : ℕ} (hn : finrank ℚ V = n) :
     ∃ C : Finset (EuclideanSpace ℝ (Fin n)), IsSphericalCode C (1 / 2) ∧
