@@ -118,9 +118,8 @@ theorem compactlySupportedRep_indicatorInteger_of_mem_unitFiltration_zero {u : K
     (hu : u ∈ unitFiltration K 0) :
     compactlySupportedRep ℂ Kˣ K ℂ u (indicatorInteger K) = indicatorInteger K := by
   refine compactlySupported.ext fun x ↦ ?_
-  simp only [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul, coe_indicatorInteger,
-    Set.indicator, SetLike.mem_coe, mem_integer_iff_normalizedAbsoluteValue_le_one, map_mul,
-    normalizedAbsoluteValue_of_mem_unitFiltration_zero (inv_mem hu), one_mul, Pi.one_apply]
+  rw [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul, coe_indicatorInteger,
+    indicator_integer_mul_of_mem_unitFiltration_zero (inv_mem hu)]
 
 omit [MeasurableSpace K] [BorelSpace K] in
 /-- `f - f(a⁻¹ ·)` vanishes at `0`. -/
@@ -322,9 +321,8 @@ private theorem regularizedZetaFunctional_compactlySupportedRep_indicatorInteger
   refine localZetaIntegral_eq_zero_of_ramified ν hω (fun v hv x ↦ ?_) s
   -- The integrand `1_𝒪(a⁻¹ x) - 1_𝒪(x)` is invariant under `𝒪[K]ˣ`.
   simp only [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul, smul_zero,
-    coe_indicatorInteger, Set.indicator, SetLike.mem_coe,
-    mem_integer_iff_normalizedAbsoluteValue_le_one, map_mul,
-    normalizedAbsoluteValue_of_mem_unitFiltration_zero hv, one_mul, Pi.one_apply]
+    coe_indicatorInteger, mul_left_comm _ (v : K),
+    indicator_integer_mul_of_mem_unitFiltration_zero hv]
 
 /-- **The ramified translation law.** For ramified `ω`, `R_s` is an `ω ω_s`-eigendistribution. -/
 theorem regularizedZetaFunctional_mem_eigendistributions_of_ramified
@@ -358,8 +356,7 @@ theorem exists_apply_extendByZeroUnits_ne_integral {T : Module.Dual ℂ (compact
     refine compactlySupported.ext fun x ↦ ?_
     rcases eq_or_ne x 0 with rfl | hx
     · rw [extendByZeroUnits_apply_of_not_isUnit _ not_isUnit_zero]
-      simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,
-        compactlySupportedRep_apply_coe, smul_zero, sub_self]
+      exact (sub_compactlySupportedRep_apply_zero ϖ (indicatorInteger K)).symm
     · lift x to Kˣ using isUnit_iff_ne_zero.2 hx
       rw [extendByZeroUnits_apply_val]
       simp only [Submodule.coe_sub, LocallyConstant.coe_sub, Pi.sub_apply,

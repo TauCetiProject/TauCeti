@@ -406,8 +406,7 @@ theorem localZetaIntegral_indicator_integer_of_ramified (ν : Measure Kˣ) [ν.I
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) (s : ℂ) :
     localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω
       ((𝒪[K] : Set K).indicator 1) s = 0 := by
-  refine localZetaIntegral_eq_zero_of_ramified ν hω (fun v hv x ↦ ?_) s
-  simp only [Set.indicator, SetLike.mem_coe, mem_integer_iff_normalizedAbsoluteValue_le_one,
-    map_mul, normalizedAbsoluteValue_of_mem_unitFiltration_zero hv, one_mul, Pi.one_apply]
+  exact localZetaIntegral_eq_zero_of_ramified ν hω
+    (fun _ hv x ↦ indicator_integer_mul_of_mem_unitFiltration_zero hv x) s
 
 end TauCeti.TateZeta
