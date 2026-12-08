@@ -177,8 +177,8 @@ variable {R G} [CommRing R] {ρ₁ ρ₂ : R}
 
 /-- If the Seidel matrix of a graph on `n` vertices is annihilated by `(S - ρ₁ I) (S - ρ₂ I)`, then
 `ρ₁ + ρ₂ = n - 2 - 2 a` for any two distinct vertices `u` and `v`, where `a` is the number of odd
-triples containing them. When `2` is cancellable in `R`, as over `ℝ`, it follows that the two-graph
-of odd triples is regular; see `exists_isRegularTwoGraph_oddTripleSet_iff`. -/
+triples containing them. When `R` has characteristic zero, as `ℝ` does, it follows that the
+two-graph of odd triples is regular; see `exists_isRegularTwoGraph_oddTripleSet_iff`. -/
 theorem add_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) {u v : V} (huv : u ≠ v) :
     ρ₁ + ρ₂ = (Fintype.card V : R) - 2 - 2 * {t ∈ G.oddTripleSet | u ∈ t ∧ v ∈ t}.ncard := by
@@ -203,13 +203,13 @@ multiple of the identity. -/
 theorem hasEigenvalue_toLin'_seidelMatrix_iff [IsDomain R] (hn : 1 < Fintype.card V)
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) {θ : R} :
     Module.End.HasEigenvalue (toLin' (G.seidelMatrix R)) θ ↔ θ = ρ₁ ∨ θ = ρ₂ := by
-  have hS : toLin' (G.seidelMatrix R) = toLinAlgEquiv' (G.seidelMatrix R) := rfl
+  -- `toLin'` agrees with the algebra equivalence `toLinAlgEquiv'`, which also respects products.
+  have hS (M : Matrix V V R) : toLin' M = toLinAlgEquiv' M :=
+    LinearMap.ext fun x ↦ by rw [toLin'_apply', mulVecLin_apply, toLinAlgEquiv'_apply]
   have hne (ρ : R) : toLin' (G.seidelMatrix R) ≠ ρ • 1 := by
-    rw [hS, ← map_one toLinAlgEquiv', ← map_smul, Ne, toLinAlgEquiv'.injective.eq_iff]
-    exact G.seidelMatrix_ne_smul_one hn ρ
+    simpa [hS] using toLinAlgEquiv'.injective.ne (G.seidelMatrix_ne_smul_one hn ρ)
   refine Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero ?_ (hne ρ₁) (hne ρ₂)
-  rw [hS, ← map_one toLinAlgEquiv', ← map_smul, ← map_smul, ← map_sub, ← map_sub, ← map_mul, h,
-    map_zero]
+  simpa [hS] using congr(toLinAlgEquiv' $h)
 
 /-- Over an ordered ring, a Seidel matrix on at least two vertices annihilated by
 `(S - ρ₁ I) (S - ρ₂ I)` has `ρ₁ ≠ ρ₂`, since `ρ₁ ρ₂ = 1 - n < 0`. Together with
