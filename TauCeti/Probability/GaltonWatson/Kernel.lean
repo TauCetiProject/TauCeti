@@ -47,8 +47,9 @@ the moments and the extinction of the process.
 * `MeasureTheory.Measure.pgf_gwKernel`: on `[-1, 1]`, the generating function of the offspring
   of `n` individuals is `f s ^ n`, where `f` is the generating function of `ν`.
 * `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
-  `TauCeti.Probability.iterate_pgf_zero_mem_Ico`: for an offspring law of nonzero mean, `f s < 1`
-  for `|s| < 1`, and the iterates `f^[n] 0` lie in `[0, 1)`.
+  `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
+  `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
+  `f s < 1` for `|s| < 1`, the iterates `f^[n] 0` lie in `[0, 1)`, and `1 - f^[n] 0` is positive.
 
 ## References
 
@@ -137,6 +138,11 @@ theorem _root_.TauCeti.Probability.iterate_pgf_zero_mem_Ico [IsProbabilityMeasur
     rw [Function.iterate_succ_apply']
     exact pgf_lt_one_of_offspringMean_ne_zero hm
       (abs_lt.mpr ⟨by linarith [(iterate_pgf_zero_mem_Icc ν n).1], ih⟩)
+
+/-- For an offspring law of nonzero mean, `1 - f^[n] 0` is positive. -/
+theorem _root_.TauCeti.Probability.one_sub_iterate_pgf_zero_pos [IsProbabilityMeasure ν]
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < 1 - (pgf id ν)^[n] 0 :=
+  sub_pos.2 (iterate_pgf_zero_mem_Ico hm n).2
 
 /-- The generation kernel of the Galton–Watson process with offspring law `ν`: from a generation
 of `n` individuals, each of whom has offspring independently with law `ν`, the next generation has

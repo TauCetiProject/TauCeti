@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Measure.Dirac
 Let `ν` be an offspring law, a probability measure on `ℕ`, with generating function
 `f = pgf id ν` and mean `m = ν.offspringMean` in `[0, ∞]`, and let `Z` be a Bienaymé–Galton–Watson
 (BGW) process with offspring law `ν` started from one individual. The probability that the
-process survives to generation `n` is `q n = P(Z n ≠ 0) = 1 - f^[n] 0`, and these satisfy
+process survives to generation `n` is `q n = P(Z n > 0) = 1 - f^[n] 0`, and these satisfy
 `q (n + 1) = 1 - f (1 - q n)`.
 
 When `m ≤ 1`, the successive ratios `q (n + 1) / q n` tend to `m`. Unless `ν` is the point mass at
@@ -34,10 +34,10 @@ The hypothesis `m ≤ 1` cannot be dropped: for `ν = ½ δ_1 + ½ δ_2` there i
   `(1 - f^[n + 1] 0) / (1 - f^[n] 0) → m`.
 * `TauCeti.Probability.tendsto_one_sub_iterate_pgf_zero_add_div`: if `0 < m ≤ 1`, then
   `(1 - f^[n + k] 0) / (1 - f^[n] 0) → m ^ k`.
-* `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_ne_zero_succ_div`,
-  `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_ne_zero_add_div`,
-  `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_ne_zero_div_add`: the same limits
-  for the survival probabilities `P(Z n ≠ 0)` of a BGW process.
+* `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_pos_succ_div`,
+  `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_pos_add_div`,
+  `MeasureTheory.Measure.IsGaltonWatson.tendsto_measureReal_pos_div_add`: the same limits
+  for the survival probabilities `P(Z n > 0)` of a BGW process.
 
 ## References
 
@@ -60,19 +60,6 @@ open scoped ENNReal Topology
 namespace TauCeti.Probability
 
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
-
-/-- If the offspring mean is not zero, the probability `1 - f^[n] 0` that a BGW process survives
-to generation `n` is positive. -/
-theorem one_sub_iterate_pgf_zero_pos (hm : ν.offspringMean ≠ 0) (n : ℕ) :
-    0 < 1 - (pgf id ν)^[n] 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    have hs := (mapsTo_pgf_Icc ν).iterate n ⟨le_rfl, zero_le_one⟩
-    have hs1 : (pgf id ν)^[n] 0 < 1 := sub_pos.mp ih
-    exact sub_pos.mpr (pgf_lt_one_of_offspringMean_ne_zero hm
-      (abs_lt.mpr ⟨by linarith [hs.1], hs1⟩))
 
 /-- If the offspring law is concentrated at `1`, the successive survival ratio tends to the
 offspring mean. -/
@@ -135,7 +122,7 @@ theorem tendsto_one_sub_iterate_pgf_zero_succ_div (hm : ν.offspringMean ≤ 1) 
       have ht := tendsto_iterate_pgf_zero ν
       rwa [← Measure.extinctionProb_eq_iSup, hext] at ht
     have hs_lt (n : ℕ) : (pgf id ν)^[n] 0 < 1 :=
-      sub_pos.mp (one_sub_iterate_pgf_zero_pos hm0 n)
+      (iterate_pgf_zero_mem_Ico hm0 n).2
     have hs_lim : Tendsto (fun n ↦ (pgf id ν)^[n] 0) atTop (𝓝[<] 1) :=
       tendsto_nhdsWithin_iff.2 ⟨hs_top, .of_forall hs_lt⟩
     have hsec := (tendsto_ofReal_pgf_secant_nhdsLT_one ν).comp hs_lim
@@ -143,15 +130,9 @@ theorem tendsto_one_sub_iterate_pgf_zero_succ_div (hm : ν.offspringMean ≤ 1) 
     have ht := (ENNReal.tendsto_toReal hm_top).comp hsec
     have hnonneg (n : ℕ) :
         0 ≤ (1 - pgf id ν ((pgf id ν)^[n] 0)) / (1 - (pgf id ν)^[n] 0) := by
-      apply div_nonneg
-      · rw [sub_nonneg]
-        calc
-          pgf id ν ((pgf id ν)^[n] 0) ≤ pgf id ν 1 :=
-            monotoneOn_pgf ν ((mapsTo_pgf_Icc ν).iterate n ⟨le_rfl, zero_le_one⟩)
-              ⟨zero_le_one, le_rfl⟩
-              (((mapsTo_pgf_Icc ν).iterate n ⟨le_rfl, zero_le_one⟩).2)
-          _ = 1 := by simp
-      · exact sub_nonneg.mpr (hs_lt n).le
+      exact div_nonneg
+        (sub_nonneg.2 (mapsTo_pgf_Icc ν (iterate_pgf_zero_mem_Icc ν n)).2)
+        (sub_nonneg.2 (iterate_pgf_zero_mem_Icc ν n).2)
     refine ht.congr' (.of_forall fun n ↦ ?_)
     simp only [Function.comp_def]
     rw [ENNReal.toReal_ofReal (hnonneg n), Function.iterate_succ_apply']
@@ -183,48 +164,32 @@ namespace MeasureTheory.Measure
 variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
   {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measure Ω}
 
-/-- A BGW process survives to generation `n` with probability `1 - f^[n] 0`. -/
-theorem IsGaltonWatson.measureReal_ne_zero_eq (h : IsGaltonWatson ν Z μ) (n : ℕ) :
-    μ.real {ω | Z n ω ≠ 0} = 1 - (pgf id ν)^[n] 0 := by
-  have := h.isProbabilityMeasure
-  have hnull : NullMeasurableSet {ω | Z n ω = 0} μ :=
-    (h.hasLaw n).aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0)
-  rw [show {ω | Z n ω ≠ 0} = {ω | Z n ω = 0}ᶜ by ext; simp,
-    measureReal_compl₀ hnull, probReal_univ, h.measureReal_eq_zero]
-
-/-- If the offspring mean is not zero, a BGW process survives to every generation with positive
-probability. -/
-theorem IsGaltonWatson.measureReal_ne_zero_pos (h : IsGaltonWatson ν Z μ)
-    (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < μ.real {ω | Z n ω ≠ 0} := by
-  rw [h.measureReal_ne_zero_eq]
-  exact one_sub_iterate_pgf_zero_pos hm n
-
 /-- **Ratio of successive survival probabilities** of a BGW process: if the offspring mean `m` is
-at most `1`, then `P(Z (n + 1) ≠ 0) / P(Z n ≠ 0)` tends to `m`. -/
-theorem IsGaltonWatson.tendsto_measureReal_ne_zero_succ_div (h : IsGaltonWatson ν Z μ)
+at most `1`, then `P(Z (n + 1) > 0) / P(Z n > 0)` tends to `m`. -/
+theorem IsGaltonWatson.tendsto_measureReal_pos_succ_div (h : IsGaltonWatson ν Z μ)
     (hm : ν.offspringMean ≤ 1) :
-    Tendsto (fun n ↦ μ.real {ω | Z (n + 1) ω ≠ 0} / μ.real {ω | Z n ω ≠ 0}) atTop
+    Tendsto (fun n ↦ μ.real {ω | 0 < Z (n + 1) ω} / μ.real {ω | 0 < Z n ω}) atTop
       (𝓝 ν.offspringMean.toReal) := by
-  simpa only [h.measureReal_ne_zero_eq] using tendsto_one_sub_iterate_pgf_zero_succ_div hm
+  simpa only [h.measureReal_pos] using tendsto_one_sub_iterate_pgf_zero_succ_div hm
 
 /-- **Ratio of survival probabilities `k` generations apart** of a BGW process: if the offspring
-mean `m` satisfies `0 < m ≤ 1`, then `P(Z (n + k) ≠ 0) / P(Z n ≠ 0)` tends to `m ^ k`. -/
-theorem IsGaltonWatson.tendsto_measureReal_ne_zero_add_div (h : IsGaltonWatson ν Z μ)
+mean `m` satisfies `0 < m ≤ 1`, then `P(Z (n + k) > 0) / P(Z n > 0)` tends to `m ^ k`. -/
+theorem IsGaltonWatson.tendsto_measureReal_pos_add_div (h : IsGaltonWatson ν Z μ)
     (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (k : ℕ) :
-    Tendsto (fun n ↦ μ.real {ω | Z (n + k) ω ≠ 0} / μ.real {ω | Z n ω ≠ 0}) atTop
+    Tendsto (fun n ↦ μ.real {ω | 0 < Z (n + k) ω} / μ.real {ω | 0 < Z n ω}) atTop
       (𝓝 (ν.offspringMean.toReal ^ k)) := by
-  simpa only [h.measureReal_ne_zero_eq] using
+  simpa only [h.measureReal_pos] using
     tendsto_one_sub_iterate_pgf_zero_add_div hm0 hm k
 
 /-- **The survival ratio in Kesten's theorem**: if the offspring mean `m` of a BGW process
-satisfies `0 < m ≤ 1`, then `P(Z n ≠ 0) / P(Z (n + k) ≠ 0)` tends to `m ^ (-k)`. -/
-theorem IsGaltonWatson.tendsto_measureReal_ne_zero_div_add (h : IsGaltonWatson ν Z μ)
+satisfies `0 < m ≤ 1`, then `P(Z n > 0) / P(Z (n + k) > 0)` tends to `m ^ (-k)`. -/
+theorem IsGaltonWatson.tendsto_measureReal_pos_div_add (h : IsGaltonWatson ν Z μ)
     (hm0 : ν.offspringMean ≠ 0) (hm : ν.offspringMean ≤ 1) (k : ℕ) :
-    Tendsto (fun n ↦ μ.real {ω | Z n ω ≠ 0} / μ.real {ω | Z (n + k) ω ≠ 0}) atTop
+    Tendsto (fun n ↦ μ.real {ω | 0 < Z n ω} / μ.real {ω | 0 < Z (n + k) ω}) atTop
       (𝓝 (ν.offspringMean.toReal ^ k)⁻¹) := by
   have hm_top : ν.offspringMean ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top hm
   have hm_toReal : 0 < ν.offspringMean.toReal := ENNReal.toReal_pos hm0 hm_top
-  have hlim := (h.tendsto_measureReal_ne_zero_add_div hm0 hm k).inv₀
+  have hlim := (h.tendsto_measureReal_pos_add_div hm0 hm k).inv₀
     (pow_ne_zero k hm_toReal.ne')
   simpa only [inv_div] using hlim
 
