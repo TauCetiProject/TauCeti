@@ -48,7 +48,7 @@ of `W^{1,p}(Ω)` thus depends on `Ω` only through the extension constant `‖T�
   `‖T‖` times that of `TauCeti.W1p.morreyEmbedding`.
 * `TauCeti.W1p0.morreyEmbedding`: Morrey's embedding of `W^{1,p}_0(Ω)`, through the extension by
   zero, with `TauCeti.W1p0.value_ae_eq_morreyEmbedding` (it represents `u` on `Ω`),
-  `TauCeti.W1p0.morreyEmbedding_injective` and `TauCeti.W1p0.norm_morreyEmbedding_le` (its norm
+  `TauCeti.W1p0.morreyEmbedding_injective` and `TauCeti.W1p0.opNorm_morreyEmbedding_le` (its norm
   is at most that of the whole-space embedding).
 * `TauCeti.W1p0.morreyEmbedding_apply_of_notMem`: it vanishes at every point outside `Ω`.
 * `TauCeti.W1p0.exists_holderWith_morreyEmbedding` and
@@ -316,7 +316,7 @@ theorem W1p0.morreyEmbedding_apply (hp : (finrank ℝ E : ℝ≥0) < p)
 /-- **The constant of Morrey's embedding for `W^{1,p}_0(Ω)`.** Its norm is at most that of the
 whole-space embedding `TauCeti.W1p.morreyEmbedding`, for every open set `Ω`: the constant depends
 only on the dimension, `p` and `mu`. -/
-theorem W1p0.norm_morreyEmbedding_le (hp : (finrank ℝ E : ℝ≥0) < p) :
+theorem W1p0.opNorm_morreyEmbedding_le (hp : (finrank ℝ E : ℝ≥0) < p) :
     ‖W1p0.morreyEmbedding (mu := mu) (Omega := Omega) hp‖ ≤
       ‖W1p.morreyEmbedding (mu := mu) hp‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun u => ?_
