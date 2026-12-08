@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
-import TauCeti.Combinatorics.Young.Kostka
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Weight
 
 /-!
 # Weight vectors of dual Weyl modules
@@ -153,38 +153,6 @@ theorem le_weight_add_rowLen_of_mulMatrix_mulVec_ne_zero [IsAddTorsionFree R]
   rw [← weight_add_eq_of_mulMatrix_mulVec_ne_zero h hζ hT a]
   exact Nat.add_le_add_left (BoundedSSYT.weight_le_rowLen_zero T' a) _
 
-/-- A tableau whose weight is the row-length function of its shape is the highest-weight
-tableau. -/
-theorem _root_.TauCeti.BoundedSSYT.eq_highestWeight_of_weight_eq (hN : μ.colLen 0 ≤ N)
-    {T : BoundedSSYT N μ} (hT : ∀ a, BoundedSSYT.weight T a = μ.rowLen a) :
-    T = BoundedSSYT.highestWeight μ hN := by
-  refine Subtype.ext ((SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen ?_).trans
-    (BoundedSSYT.val_highestWeight μ hN).symm)
-  ext i
-  by_cases hi : i < N
-  · simpa using hT ⟨i, hi⟩
-  · rw [YoungDiagram.rowLen_eq_zero_iff.mpr (hN.trans (not_lt.mp hi)),
-      ← BoundedSSYT.mapDomain_weight, Finsupp.mapDomain_of_notMem_range]
-    rintro ⟨a, rfl⟩
-    exact hi a.isLt
-
-/-- The highest-weight tableau has weight equal to the row lengths of its shape. -/
-theorem _root_.TauCeti.BoundedSSYT.weight_highestWeight (hN : μ.colLen 0 ≤ N) (a : Fin N) :
-    BoundedSSYT.weight (BoundedSSYT.highestWeight μ hN) a = μ.rowLen a := by
-  rw [BoundedSSYT.weight_apply, BoundedSSYT.val_highestWeight,
-    SemistandardYoungTableau.content_highestWeight]
-
-/-- The highest-weight basis vector is a weight vector of weight `μ.rowLen`. -/
-theorem schurMatrix_diagonal_mulVec_single_highestWeight [DecidableEq (BoundedSSYT N μ)]
-    (hN : μ.colLen 0 ≤ N) (x : Fin N → R) :
-    schurMatrix μ (diagonal x) *ᵥ Pi.single (BoundedSSYT.highestWeight μ hN) 1 =
-      (∏ a, x a ^ μ.rowLen a) • Pi.single (BoundedSSYT.highestWeight μ hN) 1 :=
-  schurMatrix_diagonal_mulVec_eq_smul_of_support (fun T hT a ↦ by
-    obtain rfl : T = BoundedSSYT.highestWeight μ hN := by
-      by_contra hne
-      exact hT (Pi.single_eq_of_ne hne _)
-    exact BoundedSSYT.weight_highestWeight hN a) x
-
 /-- Moving a weight vector of weight `w` by the Schur matrix of the permutation matrix of `σ`
 gives a weight vector of weight `w ∘ σ`. -/
 theorem schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
@@ -207,6 +175,19 @@ theorem schurMatrix_diagonal_mulVec_schurMatrix_permMatrix_mulVec
   congr 1
   exact Fintype.prod_equiv σ.symm _ _ fun a ↦ by simp
 
+/-- The Schur matrix of the permutation matrix of `σ⁻¹` undoes that of `σ`. -/
+theorem schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec (σ : Equiv.Perm (Fin N))
+    (v : BoundedSSYT N μ → R) :
+    schurMatrix μ ((σ⁻¹).permMatrix R) *ᵥ (schurMatrix μ (σ.permMatrix R) *ᵥ v) = v := by
+  classical
+  rw [mulVec_mulVec, ← schurMatrix_mul, ← Matrix.permMatrix_mul, mul_inv_cancel,
+    Matrix.permMatrix_one, schurMatrix_one, one_mulVec]
+
+/-- The Schur matrix of the permutation matrix of `σ` undoes that of `σ⁻¹`. -/
+theorem schurMatrix_permMatrix_mulVec_schurMatrix_permMatrix_inv_mulVec (σ : Equiv.Perm (Fin N))
+    (v : BoundedSSYT N μ → R) :
+    schurMatrix μ (σ.permMatrix R) *ᵥ (schurMatrix μ ((σ⁻¹).permMatrix R) *ᵥ v) = v := by
+  simpa only [inv_inv] using schurMatrix_permMatrix_inv_mulVec_schurMatrix_permMatrix_mulVec σ⁻¹ v
 
 /-- Over an additively torsion-free commutative ring, a vector supported on tableaux in which
 every letter `a` occurs at least `μ.rowLen (σ a)` times is a multiple of the image of the
@@ -244,9 +225,8 @@ theorem exists_eq_smul_schurMatrix_permMatrix_mulVec_single [IsAddTorsionFree R]
           weight_eq_of_schurMatrix_diagonal_mulVec_eq_smul hw hne a)
       simp [this, hT]
   refine ⟨v' (BoundedSSYT.highestWeight μ hN), ?_⟩
-  rw [← mulVec_smul, ← hsingle, hv', mulVec_mulVec, ← schurMatrix_mul,
-    ← Matrix.permMatrix_mul, inv_mul_cancel, Matrix.permMatrix_one, schurMatrix_one, one_mulVec]
-
+  rw [← mulVec_smul, ← hsingle, hv',
+    schurMatrix_permMatrix_mulVec_schurMatrix_permMatrix_inv_mulVec]
 
 /-- If a weight vector `ζ` for `ν` has weight `w` with `μ.rowLen (σ a) + μ'.rowLen 0 ≤ w a`
 whenever `μ.rowLen (σ a) ≠ 0`, the multiplication matrix sends `ζ` to a pure tensor whose `μ`-factor

@@ -180,6 +180,7 @@ theorem range_gramPoly {K : Type*} [Field K] [CharZero K] (hμ : μ.colLen 0 ≤
 
 /-- The Gram polynomial of the highest-weight basis vector is the highest-weight
 bideterminant. -/
+@[simp]
 theorem gramPoly_single_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N)
     (hμ : μ.colLen 0 ≤ n) :
     gramPoly R N μ hμ (Pi.single (BoundedSSYT.highestWeight μ hN) 1) =
