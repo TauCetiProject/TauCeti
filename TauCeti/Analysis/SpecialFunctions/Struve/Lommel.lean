@@ -126,12 +126,6 @@ private theorem lommelSmallS_eq_lommelAux (μ ν : ℂ) :
       Gamma ((μ + ν + 1) / 2) * lommelAux ((μ - ν + 1) / 2) ((μ + ν + 1) / 2) z :=
   funext (lommelSmallS_eq_mul_lommelAux rfl rfl)
 
-/-- `2^v = 2^w · 4` for `w + 2 = v`, the normalization of the powers of two in the Lommel
-constants. -/
-private theorem two_cpow_eq_mul_four {v w : ℂ} (h : w + 2 = v) : (2 : ℂ) ^ v = 2 ^ w * 4 := by
-  rw [← h, cpow_add _ _ two_ne_zero]
-  norm_num
-
 private theorem analyticAt_lommelAux (a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     AnalyticAt ℂ (lommelAux a b) z := by
   have hF : AnalyticAt ℂ (fun w => (𝐅 a + 1, b + 1) (-(w / 2) ^ 2)) z :=
@@ -235,7 +229,8 @@ theorem hasSum_lommelSmallS {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 *
       ∏ m ∈ Finset.range (k + 1), ((μ + 2 * m + 1) ^ 2 - ν ^ 2))) (lommelSmallS μ ν z) := by
   have ha : ∀ n : ℕ, (μ - ν + 1) / 2 ≠ -n := fun n h => h₁ n (by linear_combination 2 * h)
   have hb : ∀ n : ℕ, (μ + ν + 1) / 2 ≠ -n := fun n h => h₂ n (by linear_combination 2 * h)
-  have h2 : (2 : ℂ) ^ (μ + 1) = 2 ^ (μ - 1) * 4 := two_cpow_eq_mul_four (by ring)
+  have h2 : (2 : ℂ) ^ (μ + 1) = 2 ^ (μ - 1) * 4 := by
+    convert TauCeti.cpow_add_two_of_ne_zero two_ne_zero (μ - 1) using 2 <;> ring
   have hpow : (z / 2) ^ (μ + 1) = z ^ (μ + 1) / 2 ^ (μ + 1) := by
     simpa using TauCeti.div_ofReal_cpow (r := 2) zero_le_two z (μ + 1)
   have h2ne : (2 : ℂ) ^ (μ - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
@@ -373,8 +368,10 @@ theorem lommelSmallS_add_two {μ ν : ℂ} (h₁ : ∀ n : ℕ, μ - ν ≠ -(2 
   have hb0 : b ≠ 0 := by simpa using hb 0
   have hGa := Gamma_ne_zero ha
   have hGb := Gamma_ne_zero hb
-  have h2 : (2 : ℂ) ^ (μ + 1) = 2 ^ (μ - 1) * 4 := two_cpow_eq_mul_four (by ring)
-  have h2' : (2 : ℂ) ^ (μ + 2 - 1) = 2 ^ (μ - 1) * 4 := two_cpow_eq_mul_four (by ring)
+  have h2 : (2 : ℂ) ^ (μ + 1) = 2 ^ (μ - 1) * 4 := by
+    convert TauCeti.cpow_add_two_of_ne_zero two_ne_zero (μ - 1) using 2 <;> ring
+  have h2' : (2 : ℂ) ^ (μ + 2 - 1) = 2 ^ (μ - 1) * 4 := by
+    convert TauCeti.cpow_add_two_of_ne_zero two_ne_zero (μ - 1) using 2 <;> ring
   have h2ne : (2 : ℂ) ^ (μ - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
   have hpow : (z / 2) ^ (μ + 1) = z ^ (μ + 1) / (2 ^ (μ - 1) * 4) := by
     rw [← h2]
