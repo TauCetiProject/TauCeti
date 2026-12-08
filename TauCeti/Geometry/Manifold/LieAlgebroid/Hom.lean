@@ -84,6 +84,28 @@ structure Hom (A₁ : LieAlgebroid I F₁ V₁) (A₂ : LieAlgebroid I F₂ V₂
 
 attribute [simp] Hom.anchor_toBundleMap
 
+section AnchorCompatible
+
+variable {A₁ : LieAlgebroid I F₁ V₁} {A₂ : LieAlgebroid I F₂ V₂}
+  {f : Cₛ^∞⟮I; F₁ →L[ℝ] F₂, fun x ↦ V₁ x →L[ℝ] V₂ x⟯}
+
+/-- A bundle map over the identity that intertwines the anchors preserves the anchor vector fields
+of smooth sections. -/
+theorem anchorField_clmApply_of_anchor_eq (hf : ∀ x v, A₂.anchor x (f x v) = A₁.anchor x v)
+    (a : Cₛ^∞⟮I; F₁, V₁⟯) : A₂.anchorField (f.clmApply a) = A₁.anchorField a := by
+  ext x
+  simp [hf]
+
+/-- A bundle map over the identity that intertwines the anchors preserves the derivatives of
+functions along anchors. -/
+theorem anchorDeriv_clmApply_of_anchor_eq (hf : ∀ x v, A₂.anchor x (f x v) = A₁.anchor x v)
+    (a : Cₛ^∞⟮I; F₁, V₁⟯) (g : C^∞⟮I, M; ℝ⟯) :
+    A₂.anchorDeriv (f.clmApply a) g = A₁.anchorDeriv a g := by
+  ext x
+  simp [hf]
+
+end AnchorCompatible
+
 namespace Hom
 
 variable {A₁ : LieAlgebroid I F₁ V₁} {A₂ : LieAlgebroid I F₂ V₂} {A₃ : LieAlgebroid I F₃ V₃}
@@ -94,16 +116,14 @@ attribute [simp] clmApply_bracket
 /-- A morphism of Lie algebroids preserves the anchor vector fields of smooth sections. -/
 @[simp]
 theorem anchorField_clmApply (φ : A₁.Hom A₂) (a : Cₛ^∞⟮I; F₁, V₁⟯) :
-    A₂.anchorField (φ.toBundleMap.clmApply a) = A₁.anchorField a := by
-  ext x
-  simp
+    A₂.anchorField (φ.toBundleMap.clmApply a) = A₁.anchorField a :=
+  anchorField_clmApply_of_anchor_eq φ.anchor_toBundleMap a
 
 /-- A morphism of Lie algebroids preserves the derivatives of functions along anchors. -/
 @[simp]
 theorem anchorDeriv_clmApply (φ : A₁.Hom A₂) (a : Cₛ^∞⟮I; F₁, V₁⟯) (f : C^∞⟮I, M; ℝ⟯) :
-    A₂.anchorDeriv (φ.toBundleMap.clmApply a) f = A₁.anchorDeriv a f := by
-  ext x
-  simp
+    A₂.anchorDeriv (φ.toBundleMap.clmApply a) f = A₁.anchorDeriv a f :=
+  anchorDeriv_clmApply_of_anchor_eq φ.anchor_toBundleMap a f
 
 /-- The composite `ψ ∘ φ` of two morphisms of Lie algebroids. -/
 def comp (ψ : A₂.Hom A₃) (φ : A₁.Hom A₂) : A₁.Hom A₃ where
@@ -155,11 +175,9 @@ def toLieRinehartHom (φ : A₁.Hom A₂) :
   toFun s := A₂.sectionsEquiv.symm (φ.toBundleMap.clmApply (A₁.sectionsEquiv s))
   map_add' s t := A₂.sectionsEquiv.injective <| by ext x; simp
   map_smul' c s := A₂.sectionsEquiv.injective <| by
-    rw [RingHom.id_apply, LinearMapClass.map_smul_of_tower A₂.sectionsEquiv c,
-      LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply,
-      LinearMapClass.map_smul_of_tower A₁.sectionsEquiv c]
     ext x
-    simp
+    simp [LinearMapClass.map_smul_of_tower A₁.sectionsEquiv,
+      LinearMapClass.map_smul_of_tower A₂.sectionsEquiv]
   map_lie' {s t} := by simp
   map_smul_apply' f s := A₂.sectionsEquiv.injective <| by ext x; simp
   apply_lie' f s := by simp [Sections.lie_def]
@@ -168,6 +186,27 @@ def toLieRinehartHom (φ : A₁.Hom A₂) :
 theorem sectionsEquiv_toLieRinehartHom (φ : A₁.Hom A₂) (s : A₁.Sections) :
     A₂.sectionsEquiv (φ.toLieRinehartHom s) = φ.toBundleMap.clmApply (A₁.sectionsEquiv s) :=
   A₂.sectionsEquiv.apply_symm_apply _
+
+@[simp]
+theorem toLieRinehartHom_id [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)] :
+    (Hom.id A₁).toLieRinehartHom = LieRinehartAlgebra.Hom.id := by
+  have key {g g' : LieRinehartAlgebra.Hom (AlgHom.id ℝ C^∞⟮I, M; ℝ⟯) A₁.Sections A₁.Sections}
+      (h : g.toLieHom = g'.toLieHom) : g = g' := by
+    cases g
+    cases g'
+    cases h
+    rfl
+  exact key <| LieHom.ext fun s ↦ A₁.sectionsEquiv.injective <| by
+    ext x
+    simp [LieRinehartAlgebra.Hom.id]
+
+/-- On sections, the composite of two morphisms acts as the composite of their actions. The two
+sides are stated on coercions, since they lie over the algebra maps `AlgHom.id` and
+`(AlgHom.id).comp AlgHom.id`, which are not syntactically equal. -/
+theorem coe_toLieRinehartHom_comp [ContMDiffVectorBundle ∞ F₃ V₃ I] (ψ : A₂.Hom A₃)
+    (φ : A₁.Hom A₂) :
+    ⇑(ψ.comp φ).toLieRinehartHom = ⇑(φ.toLieRinehartHom.comp ψ.toLieRinehartHom) :=
+  funext fun s ↦ A₃.sectionsEquiv.injective <| by ext x; simp [LieRinehartAlgebra.Hom.comp]
 
 end LieRinehart
 
@@ -182,10 +221,8 @@ def anchorHom (A : LieAlgebroid I F₁ V₁) : A.Hom (tangent I M) where
   toBundleMap := A.anchor
   anchor_toBundleMap x v := by simp
   clmApply_bracket a b := by
-    have h (c : Cₛ^∞⟮I; F₁, V₁⟯) : ⇑(A.anchor.clmApply c) = ⇑(A.anchorField c) :=
-      funext fun x ↦ by simp
     ext x
-    simp [h, A.anchor_bracket]
+    simp [← anchorField_eq_clmApply, A.anchor_bracket]
 
 @[simp]
 theorem anchorHom_toBundleMap (A : LieAlgebroid I F₁ V₁) : A.anchorHom.toBundleMap = A.anchor :=
@@ -259,10 +296,6 @@ theorem exists_toBundleMap_eq_iff_forall_extDeriv
   refine ⟨⟨f, hanchor, fun a b ↦ ContMDiffSection.ext fun x ↦
     ContMDiffSection.eq_of_forall_oneForm_apply_eq (I := I) (F := F₂) (n := ∞) fun α ↦ ?_⟩, rfl⟩
   have hα := congr($(h 1 α).evalAlternating ![a, b] x)
-  have hderiv (c : Cₛ^∞⟮I; F₁, V₁⟯) (g : C^∞⟮I, M; ℝ⟯) :
-      A₂.anchorDeriv (f.clmApply c) g = A₁.anchorDeriv c g := by
-    ext y
-    simp [hanchor]
   have hcomp (c : Cₛ^∞⟮I; F₁, V₁⟯) : f.clmApply ∘ ![c] = ![f.clmApply c] := by
     funext r
     simp [Fin.eq_zero r]
@@ -271,7 +304,8 @@ theorem exists_toBundleMap_eq_iff_forall_extDeriv
     fin_cases r <;> simp
   rw [ContMDiffSection.evalAlternating_compContinuousLinearMap, hcomp₂,
     A₁.evalAlternating_extDeriv_one, A₂.evalAlternating_extDeriv_one] at hα
-  simp only [ContMDiffSection.evalAlternating_compContinuousLinearMap, hcomp, hderiv,
+  simp only [ContMDiffSection.evalAlternating_compContinuousLinearMap, hcomp,
+    anchorDeriv_clmApply_of_anchor_eq hanchor,
     ContMDiffMap.coe_sub, Pi.sub_apply, sub_right_inj] at hα
   have hvec (w : V₂ x) : (![w] : Fin 1 → V₂ x) = fun _ ↦ w := funext fun r ↦ by
     simp [Fin.eq_zero r]
@@ -368,8 +402,7 @@ theorem cohomologyMap_id [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, Continu
 
 theorem cohomologyMap_comp (ψ : A₂.Hom A₃) (φ : A₁.Hom A₂) (k : ℕ) :
     (ψ.comp φ).cohomologyMap k = ψ.cohomologyMap k ≫ φ.cohomologyMap k := by
-  rw [cohomologyMap, cochainMap_comp, HomologicalComplex.homologyMap_comp]
-  rfl
+  simp only [cohomologyMap, cochainMap_comp, HomologicalComplex.homologyMap_comp]
 
 end Hom
 

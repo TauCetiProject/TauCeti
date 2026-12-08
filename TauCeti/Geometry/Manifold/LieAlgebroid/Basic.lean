@@ -104,12 +104,12 @@ variable (A : LieAlgebroid I F V)
 
 /-- The anchor applied to smooth sections, a map to smooth vector fields which is linear over the
 smooth functions. -/
-def anchorField : Cₛ^∞⟮I; F, V⟯ →ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ where
-  toFun a :=
-    { toFun x := A.anchor x (a x)
-      contMDiff_toFun := A.anchor.contMDiff.clm_bundle_apply a.contMDiff }
-  map_add' a b := by ext x; simp
-  map_smul' f a := by ext x; simp
+def anchorField : Cₛ^∞⟮I; F, V⟯ →ₗ[C^∞⟮I, M; ℝ⟯] Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯ :=
+  A.anchor.clmApplyLinearMap
+
+/-- The anchor field of a section is the anchor bundle map applied to it. -/
+theorem anchorField_eq_clmApply (a : Cₛ^∞⟮I; F, V⟯) : A.anchorField a = A.anchor.clmApply a :=
+  (rfl)
 
 @[simp]
 theorem anchorField_apply (a : Cₛ^∞⟮I; F, V⟯) (x : M) :

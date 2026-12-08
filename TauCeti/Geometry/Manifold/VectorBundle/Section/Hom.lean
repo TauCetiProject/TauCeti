@@ -9,20 +9,18 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Alternating
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 
 /-!
-# Smooth bundle maps acting on sections and on alternating sections
+# Pulling back alternating sections along smooth bundle maps
 
 A `C^n` section `φ` of the hom bundle `fun x ↦ V₁ x →L[𝕜] V₂ x` is a `C^n` bundle map from `V₁` to
-`V₂` over the identity of the base. This file records the two ways such a map acts on sections:
-
-* covariantly on sections of `V₁`: `ContMDiffSection.clmApply φ s` is the section
-  `x ↦ φ x (s x)` of `V₂`, and `ContMDiffSection.clmApplyLinearMap φ` bundles this as a map that
-  is linear over the `C^n` functions;
-* contravariantly on alternating sections: `ContMDiffSection.compContinuousLinearMap α φ` pulls a
-  section `α` of `fun x ↦ V₂ x [⋀^ι]→L[𝕜] V₃ x` back to the section
-  `x ↦ (α x).compContinuousLinearMap (φ x)` of `fun x ↦ V₁ x [⋀^ι]→L[𝕜] V₃ x`.
+`V₂` over the identity of the base. It acts covariantly on sections of `V₁` by
+`ContMDiffSection.clmApply`. This file records its contravariant action on alternating sections:
+`ContMDiffSection.compContinuousLinearMap α φ` pulls a section `α` of
+`fun x ↦ V₂ x [⋀^ι]→L[𝕜] V₃ x` back to the section `x ↦ (α x).compContinuousLinearMap (φ x)` of
+`fun x ↦ V₁ x [⋀^ι]→L[𝕜] V₃ x`, and `ContMDiffSection.compContinuousLinearMapLinearMap` bundles
+this as a map that is linear over the `C^n` functions.
 
 The two actions are compatible: evaluating the pulled-back form on sections evaluates the original
-form on their images (`ContMDiffSection.evalAlternating_compContinuousLinearMap`). Both are
+form on their images (`ContMDiffSection.evalAlternating_compContinuousLinearMap`). The pullback is
 functorial for the composition `ContMDiffSection.clmComp` of bundle maps. Pulling back forms along
 bundle maps is how a morphism of vector bundles, for instance a morphism of Lie algebroids, acts
 on cochains.
@@ -54,80 +52,6 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
   [TopologicalSpace (TotalSpace F₂ V₂)] [FiberBundle F₂ V₂] [VectorBundle 𝕜 F₂ V₂]
   [TopologicalSpace (TotalSpace F₃ V₃)] [FiberBundle F₃ V₃] [VectorBundle 𝕜 F₃ V₃]
   [TopologicalSpace (TotalSpace F₄ V₄)] [FiberBundle F₄ V₄] [VectorBundle 𝕜 F₄ V₄]
-
-/-! ### Bundle maps acting on sections -/
-
-variable (I F₁ n V₁) in
-/-- The identity bundle map `x ↦ ContinuousLinearMap.id 𝕜 (V₁ x)`, as a `C^n` section of the
-endomorphism bundle of `V₁`. -/
-def clmId [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)] :
-    Cₛ^n⟮I; F₁ →L[𝕜] F₁, fun x ↦ V₁ x →L[𝕜] V₁ x⟯ :=
-  ⟨fun x ↦ ContinuousLinearMap.id 𝕜 (V₁ x), TauCeti.contMDiff_id_endomorphism⟩
-
-@[simp]
-theorem clmId_apply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)] (x : M) :
-    clmId I F₁ n V₁ x = ContinuousLinearMap.id 𝕜 (V₁ x) := (rfl)
-
-/-- Composing with the identity bundle map on the right does nothing. -/
-@[simp]
-theorem clmComp_clmId [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
-    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) : φ.clmComp (clmId I F₁ n V₁) = φ := by
-  ext x v
-  simp
-
-/-- Composing with the identity bundle map on the left does nothing. -/
-@[simp]
-theorem clmId_clmComp (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
-    (clmId I F₂ n V₂).clmComp φ = φ := by
-  ext x v
-  simp
-
-/-- Composition of bundle maps is associative. -/
-theorem clmComp_assoc (χ : Cₛ^n⟮I; F₃ →L[𝕜] F₄, fun x ↦ V₃ x →L[𝕜] V₄ x⟯)
-    (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
-    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
-    (χ.clmComp ψ).clmComp φ = χ.clmComp (ψ.clmComp φ) := by
-  ext x v
-  simp
-
-/-- The image `x ↦ φ x (s x)` of a `C^n` section `s` of `V₁` under a `C^n` bundle map
-`φ : V₁ → V₂` over the identity. -/
-def clmApply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) :
-    Cₛ^n⟮I; F₂, V₂⟯ :=
-  ⟨fun x ↦ φ x (s x), φ.contMDiff.clm_bundle_apply s.contMDiff⟩
-
-@[simp]
-theorem clmApply_apply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
-    (s : Cₛ^n⟮I; F₁, V₁⟯) (x : M) : φ.clmApply s x = φ x (s x) := (rfl)
-
-/-- The identity bundle map fixes every section. -/
-@[simp]
-theorem clmId_clmApply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)]
-    (s : Cₛ^n⟮I; F₁, V₁⟯) : (clmId I F₁ n V₁).clmApply s = s := by
-  ext x
-  simp
-
-/-- Applying a composite of bundle maps to a section applies the two maps in turn. -/
-@[simp]
-theorem clmComp_clmApply (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
-    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) :
-    (ψ.clmComp φ).clmApply s = ψ.clmApply (φ.clmApply s) := by
-  ext x
-  simp
-
-/-- A `C^n` bundle map `φ : V₁ → V₂` over the identity, acting on `C^n` sections linearly over the
-`C^n` functions. -/
-def clmApplyLinearMap (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
-    Cₛ^n⟮I; F₁, V₁⟯ →ₗ[C^n⟮I, M; 𝕜⟯] Cₛ^n⟮I; F₂, V₂⟯ where
-  toFun := φ.clmApply
-  map_add' s t := by ext x; simp
-  map_smul' f s := by ext x; simp
-
-@[simp]
-theorem clmApplyLinearMap_apply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
-    (s : Cₛ^n⟮I; F₁, V₁⟯) : φ.clmApplyLinearMap s = φ.clmApply s := (rfl)
-
-/-! ### Pulling back alternating sections along bundle maps -/
 
 variable [CharZero 𝕜]
 
@@ -161,6 +85,31 @@ theorem compContinuousLinearMap_apply {ι : Type*} [Fintype ι]
     (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (x : M) :
     α.compContinuousLinearMap φ x = (α x).compContinuousLinearMap (φ x) := (rfl)
 
+@[simp]
+theorem compContinuousLinearMap_add {ι : Type*} [Fintype ι]
+    (α β : Cₛ^n⟮I; F₂ [⋀^ι]→L[𝕜] F₃, fun x ↦ V₂ x [⋀^ι]→L[𝕜] V₃ x⟯)
+    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    (α + β).compContinuousLinearMap φ =
+      α.compContinuousLinearMap φ + β.compContinuousLinearMap φ := by
+  ext x v
+  simp
+
+@[simp]
+theorem compContinuousLinearMap_zero {ι : Type*} [Fintype ι]
+    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    (0 : Cₛ^n⟮I; F₂ [⋀^ι]→L[𝕜] F₃, fun x ↦ V₂ x [⋀^ι]→L[𝕜] V₃ x⟯).compContinuousLinearMap φ =
+      0 := by
+  ext x v
+  simp
+
+@[simp]
+theorem compContinuousLinearMap_smul {ι : Type*} [Fintype ι] (f : C^n⟮I, M; 𝕜⟯)
+    (α : Cₛ^n⟮I; F₂ [⋀^ι]→L[𝕜] F₃, fun x ↦ V₂ x [⋀^ι]→L[𝕜] V₃ x⟯)
+    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    (f • α).compContinuousLinearMap φ = f • α.compContinuousLinearMap φ := by
+  ext x v
+  simp
+
 /-- Pulling back along a composite of bundle maps pulls back along the two maps in turn. -/
 theorem compContinuousLinearMap_clmComp {ι : Type*} [Fintype ι]
     (α : Cₛ^n⟮I; F₃ [⋀^ι]→L[𝕜] F₄, fun x ↦ V₃ x [⋀^ι]→L[𝕜] V₄ x⟯)
@@ -187,8 +136,8 @@ def compContinuousLinearMapLinearMap (ι : Type*) [Fintype ι]
     Cₛ^n⟮I; F₂ [⋀^ι]→L[𝕜] F₃, fun x ↦ V₂ x [⋀^ι]→L[𝕜] V₃ x⟯ →ₗ[C^n⟮I, M; 𝕜⟯]
       Cₛ^n⟮I; F₁ [⋀^ι]→L[𝕜] F₃, fun x ↦ V₁ x [⋀^ι]→L[𝕜] V₃ x⟯ where
   toFun α := α.compContinuousLinearMap φ
-  map_add' α β := by ext x v; simp
-  map_smul' f α := by ext x v; simp
+  map_add' α β := compContinuousLinearMap_add α β φ
+  map_smul' f α := compContinuousLinearMap_smul f α φ
 
 @[simp]
 theorem compContinuousLinearMapLinearMap_apply {ι : Type*} [Fintype ι]
