@@ -26,7 +26,7 @@ stride `d`, with `s ⊆ Ioo 0 d`, this product is `TauCeti.formalQPochhammerResi
 * `TauCeti.coeff_invOfUnit_formalQPochhammerResidueProduct`: the same statement for each
   coefficient.
 
-## References
+## Implementation notes
 
 The proof multiplies the product formula `Nat.Partition.hasProd_powerSeriesMk_card_restricted`
 of `Mathlib.Combinatorics.Enumerative.Partition.Glaisher`, whose factors are geometric series,
@@ -97,6 +97,8 @@ theorem powerSeriesMk_card_restricted_mod_eq_invOfUnit {s : Finset ℕ} {d : ℕ
   have hprod := hasProd_ite_formalQPochhammerResidueProduct (R := R)
     fun r hr ↦ (mem_Ioo.mp (hs hr)).2
   rw [← (Function.Injective.hasProd_iff Nat.succ_injective fun k hk ↦ ?_)] at hprod
+  -- `hprod` is now a product over `f ∘ Nat.succ`; it matches the factor `1 - X ^ (i + 1)` of
+  -- the first argument by unfolding `Function.comp` and `Nat.succ i = i + 1`.
   · exact left_inv_eq_right_inv (powerSeriesMk_card_restricted_mul_eq_one_of_hasProd _ hprod)
       (mul_invOfUnit _ _ (by simp [constantCoeff_formalQPochhammerResidueProduct s d h0]))
   · obtain rfl : k = 0 := by
