@@ -143,7 +143,7 @@ theorem fixedPoints_eq_univ (htriv : ∀ (g : G) (x : ∀ i, AddCircle (p i)), g
 /-- **The fixed points of a trivial action are not isolated.** If `G` acts trivially on a torus of
 positive dimension, no fixed point is isolated among the fixed points: they form the whole torus,
 which has no isolated points. -/
-theorem not_forall_eventually_eq_of_mem_fixedPoints [Finite ι] [Nonempty ι] [∀ i, Fact (0 < p i)]
+theorem not_forall_eventually_eq_of_mem_fixedPoints [Nonempty ι] [∀ i, Fact (0 < p i)]
     (htriv : ∀ (g : G) (x : ∀ i, AddCircle (p i)), g • x = x) :
     ¬ ∀ x ∈ MulAction.fixedPoints G (∀ i, AddCircle (p i)),
       ∀ᶠ y in 𝓝 x, y ∈ MulAction.fixedPoints G (∀ i, AddCircle (p i)) → y = x := by
