@@ -337,10 +337,45 @@ theorem comp_homeomorphOfLiftOfDegree_symm (hq : q ≠ 0) {d : ℤ} (hd : d * d 
 /-- The homeomorphism `AddCircle p ≃ₜ AddCircle q` (`q ≠ 0`) given by a continuous injective lift
 `F` with `F (x + p) = F x + q` (the degree-one specialization of
 `AddCircle.homeomorphOfLiftOfDegree`). -/
-abbrev homeomorphOfLift (φ : AddCircle p → AddCircle q) (hq : q ≠ 0) (hF : Function.Injective F)
+def homeomorphOfLift (φ : AddCircle p → AddCircle q) (hq : q ≠ 0) (hF : Function.Injective F)
     (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) :
     AddCircle p ≃ₜ AddCircle q :=
   homeomorphOfLiftOfDegree φ hq (d := 1) rfl hF hFc (fun x ↦ by simpa using hper x) hφ
+
+@[simp]
+theorem coe_homeomorphOfLift (hq : q ≠ 0) (hF : Function.Injective F) (hFc : Continuous F)
+    (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) :
+    ⇑(homeomorphOfLift φ hq hF hFc hper hφ) = φ :=
+  (rfl)
+
+@[simp]
+theorem homeomorphOfLift_symm_apply_apply (hq : q ≠ 0) (hF : Function.Injective F)
+    (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
+    (x : AddCircle p) :
+    (homeomorphOfLift φ hq hF hFc hper hφ).symm (φ x) = x :=
+  (homeomorphOfLift φ hq hF hFc hper hφ).symm_apply_apply x
+
+theorem apply_homeomorphOfLift_symm_apply (hq : q ≠ 0) (hF : Function.Injective F)
+    (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
+    (x : AddCircle q) :
+    φ ((homeomorphOfLift φ hq hF hFc hper hφ).symm x) = x :=
+  (homeomorphOfLift φ hq hF hFc hper hφ).apply_symm_apply x
+
+/-- Every left inverse of a circle map `φ` with a continuous injective degree-one lift is the
+inverse of `homeomorphOfLift`. -/
+theorem eq_homeomorphOfLift_symm_of_leftInverse (hq : q ≠ 0) (hF : Function.Injective F)
+    (hFc : Continuous F) (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x)
+    {ψ : AddCircle q → AddCircle p} (hψφ : Function.LeftInverse ψ φ) :
+    ψ = (homeomorphOfLift φ hq hF hFc hper hφ).symm :=
+  hψφ.eq_rightInverse (apply_homeomorphOfLift_symm_apply hq hF hFc hper hφ)
+
+/-- The composition form of `apply_homeomorphOfLift_symm_apply`, usable by `simp`: the applied
+form cannot be a simp lemma, because its left-hand side has the variable `φ` as head symbol. -/
+@[simp]
+theorem comp_homeomorphOfLift_symm (hq : q ≠ 0) (hF : Function.Injective F) (hFc : Continuous F)
+    (hper : ∀ x, F (x + p) = F x + q) (hφ : ∀ x : ℝ, φ x = F x) :
+    φ ∘ (homeomorphOfLift φ hq hF hFc hper hφ).symm = id :=
+  (homeomorphOfLift φ hq hF hFc hper hφ).self_comp_symm
 
 /-- **Lifts of homeomorphisms of the circle.** A continuous lift `F` of a homeomorphism `φ` of
 `AddCircle T` is either strictly monotone with `F (x + T) = F x + T` (the orientation-preserving
