@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.RateReversal
 public import TauCeti.Probability.MarkovChain.Propagator
 public import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Algebra.Order.Interval.Set.Group
+import TauCeti.Algebra.Order.Interval.Set.Group
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
@@ -50,10 +50,6 @@ namespace TauCeti.Probability
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
 
-/-- Reflection `t ↦ T - t` maps `[0, T]` to itself. -/
-private theorem mapsTo_sub_Icc_zero (T : ℝ) : MapsTo (fun t : ℝ ↦ T - t) (Icc 0 T) (Icc 0 T) :=
-  fun _ ht ↦ sub_mem_Icc_zero_iff_right.mpr ht
-
 /-- The time-dependent reversed rates at horizon `T`, with the diagonal adjusted to give
 zero row sums. The marginal masses must be positive for the interpretation as jump rates. -/
 noncomputable def reversedRate (Q : ℝ → Matrix S S ℝ) (p : ℝ → S → ℝ) (T s : ℝ) :
@@ -71,7 +67,7 @@ theorem hasDerivWithinAt_timeReverse {Q : ℝ → Matrix S S ℝ} {p : ℝ → S
     (hd : HasDerivWithinAt p (p (T - s) ᵥ* Q (T - s)) (Icc 0 T) (T - s)) :
     HasDerivWithinAt (fun t ↦ p (T - t))
       (p (T - s) ᵥ* reversedRate Q p T s) (Icc 0 T) s := by
-  have hmaps := mapsTo_sub_Icc_zero T
+  have hmaps := mapsTo_const_sub_Icc_zero T
   have h := hd.scomp s ((hasDerivAt_const s T).sub (hasDerivAt_id s)).hasDerivWithinAt hmaps
   simpa only [reversedRate_def, vecMul_reversedRate _ hQ hp, sub_self, zero_sub,
     one_smul, neg_smul, Function.comp_def] using h
@@ -100,7 +96,7 @@ theorem continuousOn_reversedRate {Q : ℝ → Matrix S S ℝ} {p : ℝ → S �
     (hp : ∀ i, ContinuousOn (fun t ↦ p t i) (Icc 0 T))
     (hpnz : ∀ t ∈ Icc 0 T, ∀ i, p t i ≠ 0) :
     ContinuousOn (reversedRate Q p T) (Icc 0 T) := by
-  have hmaps := mapsTo_sub_Icc_zero T
+  have hmaps := mapsTo_const_sub_Icc_zero T
   have hc (i j : S) : ContinuousOn
       (fun t ↦ p (T - t) j * Q (T - t) j i / p (T - t) i) (Icc 0 T) :=
     (((hp j).comp (continuous_const.sub continuous_id).continuousOn hmaps).mul
@@ -151,7 +147,7 @@ theorem hasDerivWithinAt_reversedTransition_apply {Q : ℝ → Matrix S S ℝ} {
     (hpnz : ∀ k, p (T - v) k ≠ 0) (i j : S) :
     HasDerivWithinAt (fun w ↦ reversedTransition Q p T u w i j)
       ((reversedTransition Q p T u v * reversedRate Q p T v) i j) (Icc 0 T) v := by
-  have hmaps := mapsTo_sub_Icc_zero T
+  have hmaps := mapsTo_const_sub_Icc_zero T
   have hrefl : HasDerivWithinAt (fun w : ℝ ↦ T - w) (0 - 1) (Icc 0 T) v :=
     ((hasDerivAt_const v T).sub (hasDerivAt_id v)).hasDerivWithinAt
   have hmass := (hasDerivWithinAt_pi.1 hp j).scomp v hrefl hmaps
@@ -204,7 +200,7 @@ theorem reversedTransition_eq_propagator {Q : ℝ → Matrix S S ℝ} {p : ℝ �
     (hp : ∀ t ∈ Icc 0 T, HasDerivWithinAt p (p t ᵥ* Q t) (Icc 0 T) t)
     (hpnz : ∀ t ∈ Icc 0 T, ∀ i, p t i ≠ 0) (hu : 0 ≤ u) (hv : v ∈ Icc u T) :
     reversedTransition Q p T u v = propagator (reversedRate Q p T) u v := by
-  have hmaps := mapsTo_sub_Icc_zero T
+  have hmaps := mapsTo_const_sub_Icc_zero T
   have huT : u ∈ Icc 0 T := ⟨hu, hv.1.trans hv.2⟩
   have hsub : Icc u T ⊆ Icc 0 T := Icc_subset_Icc_left hu
   have hcont : ContinuousOn (reversedRate Q p T) (Icc 0 T) :=
@@ -232,7 +228,7 @@ theorem reversedTransition_forward_and_mem_rowStochastic {Q : ℝ → Matrix S S
         HasDerivWithinAt (fun w ↦ reversedTransition Q p T u w i j)
           ((reversedTransition Q p T u v * reversedRate Q p T v) i j) (Icc u T) v) ∧
       ∀ v ∈ Icc u T, reversedTransition Q p T u v ∈ rowStochastic ℝ S := by
-  have hmaps := mapsTo_sub_Icc_zero T
+  have hmaps := mapsTo_const_sub_Icc_zero T
   have hpnz (t : ℝ) (ht : t ∈ Icc 0 T) (i : S) : p t i ≠ 0 := (hpos t ht i).ne'
   refine ⟨reversedTransition_self Q (hpnz _ (hmaps hu)), fun v hv i j ↦ ?_, fun v hv ↦ ?_⟩
   · have hv' : v ∈ Icc 0 T := ⟨hu.1.trans hv.1, hv.2⟩
