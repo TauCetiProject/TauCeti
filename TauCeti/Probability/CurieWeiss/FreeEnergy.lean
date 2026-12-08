@@ -53,8 +53,8 @@ restrict `m` to `[-1, 1]`.
 * S. Friedli and Y. Velenik, *Statistical mechanics of lattice systems: a concrete mathematical
   introduction*, Cambridge University Press, 2017, Chapter 2: Definition 2.4 and (2.5) for the
   free energy, (2.8), (2.12), (2.14) and (2.19) for the rate function, the mean-field equation and
-  the pressure, Theorem 2.8 for the pressure at zero field. Their Hamiltonian is ours with the
-  dimension parameter `d = 1 / 2`.
+  the pressure, Theorem 2.8 for the pressure in a field and its value at zero field. Their
+  Hamiltonian is ours with the dimension parameter `d = 1 / 2`.
 -/
 
 noncomputable section
