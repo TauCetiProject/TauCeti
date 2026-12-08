@@ -341,15 +341,9 @@ theorem diam_wordMap_image_le (hK : F.IsAttractor K) (w : List ι) :
 theorem mem_of_isFixedPt (hK : F.IsAttractor K) {i : ι} {x : X} (hx : IsFixedPt (F i) x) :
     x ∈ K := by
   obtain ⟨y, hy⟩ := hK.nonempty
-  -- the iterates of `F i` from `y` stay in `K` and converge to `x`
-  have hlim : Tendsto (fun n ↦ (F i)^[n] y) atTop (𝓝 x) := by
-    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (F.ratio i).coe_nonneg
-      (F.ratio_lt_one i)).mul_const (dist y x)
-    rw [zero_mul] at h
-    refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) h)
-    simpa [(hx.iterate n).eq] using ((F.lipschitz i).iterate n).dist_le_mul y x
-  exact hK.isCompact.isClosed.mem_of_tendsto hlim
-    (Eventually.of_forall fun n ↦ (hK.mapsTo i).iterate n hy)
+  obtain ⟨z, hzK, hz, -⟩ := ContractingWith.exists_fixedPoint' hK.isCompact.isComplete
+    (hK.mapsTo i) ((F.contractingWith i).restrict _) hy (edist_ne_top _ _)
+  exact (F.contractingWith i).fixedPoint_unique' hx hz ▸ hzK
 
 /-- For finitely many maps, the images of any point of an attractor under all words are dense in
 the attractor (Hutchinson 1981, 3.1(3)(iii)). -/
