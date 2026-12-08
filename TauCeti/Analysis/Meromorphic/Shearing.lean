@@ -102,7 +102,8 @@ private theorem exists_constant_conj_column (A : GL ι 𝒪) {a : ℂ}
   obtain ⟨i, -⟩ := Function.ne_iff.mp hv₀
   obtain ⟨P, hP⟩ := exists_smul_eq_of_ne_zero hv₀
     (Pi.single_ne_zero_iff.mpr (one_ne_zero : (1 : ℂ) ≠ 0))
-  have hp : P.val *ᵥ v = Pi.single i 1 := hP
+  have hp : P.val *ᵥ v = Pi.single i 1 := by
+    simpa only [Units.smul_def, Matrix.smul_eq_mulVec] using hP
   have hinv : P⁻¹.val *ᵥ Pi.single i 1 = v := by
     rw [← hp, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
   have hcomp : (ev₀).comp c₀ = RingHom.id ℂ := by
