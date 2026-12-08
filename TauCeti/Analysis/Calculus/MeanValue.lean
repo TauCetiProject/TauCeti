@@ -135,7 +135,8 @@ vanish, so the map need not be constant near the segment. Consequently, if `π` 
 projection and the derivative of a map kills `ker π` on a ball about `0`, then near `0` the map
 only depends on the `π` component (`TauCeti.apply_proj_eq_of_fderiv_apply_eq_zero`), and a
 compactly supported differentiable map whose derivative kills a nonzero `v` everywhere is zero
-(`HasCompactSupport.eq_zero_of_fderiv_apply_eq_zero`).
+(`HasCompactSupport.eq_zero_of_fderiv_apply_eq_zero`). Conversely, the derivative of a map that is
+invariant under translation along `v` kills `v` (`TauCeti.fderiv_apply_eq_zero_of_forall_add_smul`).
 Over `ℝ`, if the derivative of a function in a direction `e` is a constant `c` along the
 segment from `x + a • e` to `x + b • e`, the function grows by `(b - a) • c` along it
 (`TauCeti.sub_eq_smul_of_fderiv_apply_eq`).
@@ -510,6 +511,19 @@ theorem apply_add_eq_of_fderiv_apply_eq_zero {g : F → G} {z v : F}
       simp [hv r hr])
     (left_mem_segment ℝ (0 : 𝕂) 1) (right_mem_segment ℝ (0 : 𝕂) 1)
   simpa [sub_eq_zero] using h
+
+/-- **The derivative of a map invariant along `v` kills `v`.** If `g (z + t • v) = g z` for all `z`
+and `t`, then `fderiv 𝕂 g z v = 0` at every point `z`. -/
+theorem fderiv_apply_eq_zero_of_forall_add_smul {g : F → G} {v : F}
+    (hg : ∀ z (t : 𝕂), g (z + t • v) = g z) (z : F) : fderiv 𝕂 g z v = 0 := by
+  by_cases hd : DifferentiableAt 𝕂 g z
+  · -- Along the line through `z` in direction `v` the map is constant.
+    have h1 : HasDerivAt (fun t : 𝕂 ↦ g (z + t • v)) (fderiv 𝕂 g z v) 0 :=
+      hd.hasFDerivAt.comp_hasDerivAt_of_eq 0
+        (by simpa using ((hasDerivAt_id (0 : 𝕂)).smul_const v).const_add z) (by simp)
+    exact h1.unique ((hasDerivAt_const (0 : 𝕂) (g z)).congr_of_eventuallyEq
+      (Filter.Eventually.of_forall fun t ↦ hg z t))
+  · rw [fderiv_zero_of_not_differentiableAt hd, zero_apply]
 
 /-- Let `π` be a continuous projection of `F`. If `g` is differentiable on the ball of radius `r`
 about `0` and its derivative there kills the kernel of `π`, then `g` only depends on the `π`
