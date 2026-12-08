@@ -13,10 +13,10 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Dynamics.Circle.RotationNumber.Displacement
 import TauCeti.Geometry.Symplectic.Annulus.Collar
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Normalization
-import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Reducing a diffeomorphism of the strip to one equal to the identity near the boundary
@@ -24,17 +24,17 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 Let `f` be a smooth map of the closed strip `S = ℝ × [0, 1]` into itself, injective with
 invertible differential, commuting with the deck translation `(x, y) ↦ (x + 1, y)` and preserving
 each boundary line: a lift of a diffeomorphism of the closed annulus `(ℝ / ℤ) × [0, 1]` which
-preserves each boundary circle. This file writes `f`, up to an isotopy, as a boundary interpolation
-followed by a map equal to the identity near both boundary lines.
+preserves each boundary circle. This file writes `f = B_1 ∘ H_0` for the boundary interpolation
+`B_1` and a map `H_0` isotopic to one equal to the identity near both boundary lines.
 
 * **Boundary lifts.** The restriction of `f` to the boundary line at height `c ∈ {0, 1}` is
   `x ↦ (b x, c)` for a lift `b` of a degree one circle map (`CircleDeg1Lift`)
   (`TauCeti.exists_circleDeg1Lift_forall_apply_mk_eq`). No orientation hypothesis is needed: a
   continuous injective map commuting with `x ↦ x + 1` is increasing. The lift `b` is as smooth as
   `f` (`TauCeti.contDiff_of_forall_apply_mk_eq`), and its derivative is positive
-  (`TauCeti.deriv_pos_of_forall_apply_mk_eq`): it is nonnegative since `b` is increasing, and
-  nonzero since the differential of `f` maps the horizontal vector `(1, 0)` to `(b' x, 0)` and is
-  injective.
+  (`TauCeti.deriv_pos_of_forall_apply_mk_eq`, for any monotone `b`): it is nonnegative since `b`
+  is increasing, and nonzero since the differential of `f` maps the horizontal vector `(1, 0)` to
+  `(b' x, 0)` and is injective.
 * **Interpolation and collar normalization.** Let `B_t` be the boundary interpolation
   (`TauCeti.stripBoundaryInterpolation`) between the identity and the maps `b₀`, `b₁` of the two
   boundary lines. Since `b₀' > 0` and `b₁' > 0`, the inverse of `B_1` is smooth near the strip, so
@@ -115,10 +115,10 @@ theorem contDiff_of_forall_apply_mk_eq {n : WithTop ℕ∞} {b : ℝ → ℝ} (h
 
 /-- **Boundary lifts have positive derivative.** If a map `f` of the strip `ℝ × [0, 1]` has
 invertible differential within the strip at `(x, c)` and restricts to the horizontal line at
-height `c` as `x ↦ (b x, c)` for a circle lift `b`, then `b' x > 0`. Neither differentiability of
-`f` at `(x, c)` nor `c ∈ [0, 1]` is assumed: both follow from the invertibility, since
-`fderivWithin` is `0` at a point where either fails. -/
-theorem deriv_pos_of_forall_apply_mk_eq {b : CircleDeg1Lift} {x : ℝ}
+height `c` as `x ↦ (b x, c)` for a monotone `b`, such as a circle lift, then `b' x > 0`. Neither
+differentiability of `f` at `(x, c)` nor `c ∈ [0, 1]` is assumed: both follow from the
+invertibility, since `fderivWithin` is `0` at a point where either fails. -/
+theorem deriv_pos_of_forall_apply_mk_eq {b : ℝ → ℝ} (hbm : Monotone b) {x : ℝ}
     (hinv : (fderivWithin ℝ f (univ ×ˢ Icc 0 1) (x, c)).IsInvertible)
     (hb : ∀ x, f (x, c) = (b x, c)) : 0 < deriv b x := by
   have hne : fderivWithin ℝ f (univ ×ˢ Icc 0 1) (x, c) ≠ 0 := fun h ↦ by
@@ -147,29 +147,13 @@ theorem deriv_pos_of_forall_apply_mk_eq {b : CircleDeg1Lift} {x : ℝ}
     have h : HasDerivAt (fun _ : ℝ ↦ c) v.2 x := by
       convert (ContinuousLinearMap.snd ℝ ℝ ℝ).hasFDerivAt.comp_hasDerivAt x hline using 1 <;> rfl
     exact h.unique (hasDerivAt_const x c)
-  refine b.monotone.deriv_nonneg.lt_of_ne fun h ↦ ?_
+  refine hbm.deriv_nonneg.lt_of_ne fun h ↦ ?_
   -- If `b' x = 0`, the injective differential would kill `(1, 0)`.
   have hv : v = 0 := Prod.ext (by rw [← hfst.deriv, ← h]; rfl) hsnd
   have := hinv.injective (hv.trans (map_zero _).symm)
   simp at this
 
 /-! ### The reduction -/
-
-/-- If `B ∘ G` agrees on the strip with `F`, all three differentiable at a point `p` of the strip
-where `F` has invertible differential, then `G` has invertible differential at `p`: the strip has
-unique derivatives, so `DB ∘ DG = DF` at `p`, and `DG` is injective. -/
-private theorem isInvertible_fderiv_of_eqOn_comp {B F G : ℝ × ℝ → ℝ × ℝ} {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) (hB : DifferentiableAt ℝ B (G p))
-    (hG : DifferentiableAt ℝ G p) (hF : DifferentiableAt ℝ F p)
-    (h : EqOn (B ∘ G) F (univ ×ˢ Icc 0 1)) (hFinv : (fderiv ℝ F p).IsInvertible) :
-    (fderiv ℝ G p).IsInvertible := by
-  have hcomp : fderiv ℝ B (G p) ∘L fderiv ℝ G p = fderiv ℝ F p :=
-    ((uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp).eq
-      (hB.hasFDerivAt.comp p hG.hasFDerivAt).hasFDerivWithinAt
-      (hF.hasFDerivAt.hasFDerivWithinAt.congr (fun _ hq ↦ h hq) (h hp))
-  refine (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq rfl).2 fun w w' hw ↦ ?_
-  apply hFinv.injective
-  rw [← hcomp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hw]
 
 /-- **Undoing the boundary interpolation.** For a map `f` of the strip as in
 `TauCeti.exists_isotopy_stripBoundaryInterpolation_comp_eq_self_on_strip_collars`, with boundary
@@ -265,8 +249,8 @@ theorem exists_isotopy_stripBoundaryInterpolation_comp_eq_self_on_strip_collars 
   have hb₁c := contDiff_of_forall_apply_mk_eq h1 hf hb₁
   obtain ⟨g, hgc, hBg, hgS, hginj, hgdeck, hg₀, hg₁⟩ :=
     exists_contDiffOn_stripBoundaryInterpolation_comp_eq hn1 hf hdeck hmaps hinj hb₀c hb₁c
-      (fun x ↦ deriv_pos_of_forall_apply_mk_eq (hinv _ ⟨mem_univ x, h0⟩) hb₀)
-      (fun x ↦ deriv_pos_of_forall_apply_mk_eq (hinv _ ⟨mem_univ x, h1⟩) hb₁) hb₀ hb₁
+      (fun x ↦ deriv_pos_of_forall_apply_mk_eq b₀.monotone (hinv _ ⟨mem_univ x, h0⟩) hb₀)
+      (fun x ↦ deriv_pos_of_forall_apply_mk_eq b₁.monotone (hinv _ ⟨mem_univ x, h1⟩) hb₁) hb₀ hb₁
   -- Extend `f` and `g` to smooth maps `F` and `G` of the plane commuting with the deck
   -- translations, and normalize `G` near both boundary lines.
   obtain ⟨u, hu, huf, -⟩ := exists_contDiff_add_eqOn_univ_prod_Icc (n := n + 1)
@@ -279,13 +263,15 @@ theorem exists_isotopy_stripBoundaryInterpolation_comp_eq_self_on_strip_collars 
     (contDiff_stripBoundaryInterpolation b₀ b₁ hb₀c hb₁c).comp (contDiff_const.prodMk contDiff_id)
   have hGinv : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (fun p ↦ p + v p) p).IsInvertible :=
     fun p hp ↦ by
-      have hFd := hFc.differentiable hn0 p
-      refine isInvertible_fderiv_of_eqOn_comp hp (hBc.differentiable hn0 _)
-        (hGc.differentiable hn0 p) hFd (fun q hq ↦ ?_) ?_
+      have hS := (uniqueDiffOn_univ (E := ℝ)).prod uniqueDiffOn_Icc_zero_one p hp
+      have hFd := (hFc.differentiable hn0 p).hasFDerivAt.hasFDerivWithinAt
+        (s := univ ×ˢ Icc (0 : ℝ) 1)
+      refine HasFDerivWithinAt.isInvertible_of_eqOn_comp
+        (hGc.differentiable hn0 p).hasFDerivAt.hasFDerivWithinAt
+        (hBc.differentiable hn0 _).hasFDerivAt.hasFDerivWithinAt hFd (mapsTo_univ _ _)
+        (fun q hq ↦ ?_) hS hp ?_ rfl
       · simp only [comp_apply, hvg hq, hBg q hq, huf hq]
-      · rw [← (hFd.hasFDerivAt.hasFDerivWithinAt.congr (fun _ hq ↦ (huf hq).symm)
-          (huf hp).symm).fderivWithin (((uniqueDiffOn_univ (E := ℝ)).prod
-            uniqueDiffOn_Icc_zero_one) p hp)]
+      · rw [← (hFd.congr (fun _ hq ↦ (huf hq).symm) (huf hp).symm).fderivWithin hS]
         exact hinv p hp
   obtain ⟨H, δ, hδ, hHc, hH0, hH, hH1⟩ := exists_isotopy_eq_self_on_strip_collars hn hGc
     (fun p k ↦ by simp only [hvper]; abel)
