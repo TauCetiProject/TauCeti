@@ -78,7 +78,8 @@ private theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
   -- `u = z + q / z` is a root of `h_P`, hence real in `[-2 √q, 2 √q]`
   have hzw : z * (q / z) = q := mul_div_cancel₀ _ hz0
   have hu : z + q / z ∈ (realWeilPolynomial q g P).aroots ℂ := by
-    refine mem_aroots.2 ⟨(monic_realWeilPolynomial hP.natDegree_eq hm).ne_zero, ?_⟩
+    have hm' : P.coeff (2 * g) = 1 := by rw [← hP.natDegree_eq]; exact hm.coeff_natDegree
+    refine mem_aroots.2 ⟨(monic_realWeilPolynomial hm').ne_zero, ?_⟩
     rw [hP.aeval_eq_pow_mul_aeval_add hq hzw] at hz
     exact (mul_eq_zero.1 hz).resolve_left (pow_ne_zero g hz0)
   obtain ⟨him, hre⟩ := H _ hu

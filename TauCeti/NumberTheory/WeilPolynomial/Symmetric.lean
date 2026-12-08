@@ -34,8 +34,9 @@ the first kind with parameter `q`, and proves that `P(T) = T ^ g * h_P(T + q / T
   in a commutative ring, `P(x) = x ^ g * h_P(x + y)`.
 * `TauCeti.realWeilPolynomial_spec`: for `0 < q` and symmetric `P`, the polynomial identity
   `P = ∑ i ∈ range (g + 1), C (h_P.coeff i) * (X ^ 2 + C q) ^ i * X ^ (g - i)`.
-* `TauCeti.monic_realWeilPolynomial`, `TauCeti.natDegree_realWeilPolynomial`: for monic `P` of
-  degree `2 g`, `h_P` is monic of degree `g`.
+* `TauCeti.monic_realWeilPolynomial`, `TauCeti.natDegree_realWeilPolynomial`: if the coefficient
+  of `X ^ (2 g)` in `P` is `1` (for instance, `P` is monic of degree `2 g`), then `h_P` is monic of
+  degree `g`.
 
 ## References
 
@@ -118,17 +119,19 @@ theorem coeff_realWeilPolynomial_self (q g : ℕ) (P : ℤ[X]) :
     rw [coeff_C_mul, coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le 1 _ i).trans_lt
       (lt_of_le_of_ne (mem_Icc.1 hi).2 hne)), mul_zero]
 
-/-- **The real Weil polynomial of a monic polynomial of degree `2 g` is monic.** -/
-theorem monic_realWeilPolynomial (hd : P.natDegree = 2 * g) (hm : P.Monic) :
+/-- **The real Weil polynomial is monic** when the coefficient of `X ^ (2 g)` in `P` is `1`, for
+instance when `P` is monic of degree `2 g`. -/
+theorem monic_realWeilPolynomial (hP : P.coeff (2 * g) = 1) :
     (realWeilPolynomial q g P).Monic :=
   monic_of_natDegree_le_of_coeff_eq_one g (natDegree_realWeilPolynomial_le q g P)
-    (by rw [coeff_realWeilPolynomial_self, ← hd]; exact hm)
+    (by rw [coeff_realWeilPolynomial_self, hP])
 
-/-- **The real Weil polynomial of a monic polynomial of degree `2 g` has degree `g`.** -/
-theorem natDegree_realWeilPolynomial (hd : P.natDegree = 2 * g) (hm : P.Monic) :
+/-- **The real Weil polynomial has degree `g`** when the coefficient of `X ^ (2 g)` in `P` is
+nonzero, for instance when `P` has degree `2 g`. -/
+theorem natDegree_realWeilPolynomial (hP : P.coeff (2 * g) ≠ 0) :
     (realWeilPolynomial q g P).natDegree = g :=
   natDegree_eq_of_le_of_coeff_ne_zero (natDegree_realWeilPolynomial_le q g P)
-    (by rw [coeff_realWeilPolynomial_self, ← hd, hm.coeff_natDegree]; exact one_ne_zero)
+    (by rwa [coeff_realWeilPolynomial_self])
 
 /-- **`P(x) = x ^ g * h_P(x + y)` when `x * y = q`**: for `0 < q` and a symmetric polynomial `P`,
 the value of `P` at `x` is `x ^ g` times the value of its real Weil polynomial at `x + y`, in any
