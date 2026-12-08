@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.FieldTheory.Minpoly.Basic
+import Mathlib.FieldTheory.Minpoly.Field
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -16,9 +18,12 @@ A polynomial evaluated at a block upper triangular matrix `fromBlocks A B 0 D` i
 upper triangular, with its values at `A` and `D` as diagonal blocks
 (`Matrix.exists_aeval_fromBlocks_zero₂₁`). At a block diagonal matrix, with two blocks or with
 any finite family of blocks, it is block diagonal with its values at the blocks on the diagonal
-(`Matrix.aeval_fromBlocks_zero₁₂_zero₂₁`, `Matrix.aeval_blockDiagonal'`). This lets functions of a
-matrix that are defined through polynomials, such as the primary matrix function, be computed block
-by block.
+(`Matrix.aeval_fromBlocks_zero₁₂_zero₂₁`, `Matrix.aeval_blockDiagonal'`). Hence the minimal
+polynomial of a diagonal block divides that of the whole matrix
+(`Matrix.minpoly_dvd_minpoly_fromBlocks_zero₂₁_left`,
+`Matrix.minpoly_dvd_minpoly_fromBlocks_zero₂₁_right`, `Matrix.minpoly_dvd_minpoly_blockDiagonal'`).
+This lets functions of a matrix that are defined through polynomials, such as the primary matrix
+function, be computed block by block.
 -/
 
 public section
@@ -64,5 +69,40 @@ theorem aeval_blockDiagonal' {o : Type*} {m : o → Type*} [Fintype o] [Decidabl
     aeval (blockDiagonal' M) p = blockDiagonal' fun i ↦ aeval (M i) p := by
   simpa only [blockDiagonal'AlgHom_apply, aeval_pi_apply] using
     aeval_algHom_apply (blockDiagonal'AlgHom m R α) M p
+
+section minpoly
+
+variable {K β : Type*} [Field K] [Ring β] [Algebra K β]
+
+/-- The minimal polynomial of the upper left diagonal block of a block upper triangular matrix
+divides that of the whole matrix. -/
+theorem minpoly_dvd_minpoly_fromBlocks_zero₂₁_left {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (A : Matrix m m β) (B : Matrix m n β) (D : Matrix n n β) :
+    minpoly K A ∣ minpoly K (fromBlocks A B 0 D) := by
+  obtain ⟨Y, hY⟩ := exists_aeval_fromBlocks_zero₂₁ A B D (minpoly K (fromBlocks A B 0 D))
+  rw [minpoly.aeval, ← fromBlocks_zero, fromBlocks_inj] at hY
+  obtain ⟨hA, -, -, -⟩ := hY
+  exact minpoly.dvd K _ hA.symm
+
+/-- The minimal polynomial of the lower right diagonal block of a block upper triangular matrix
+divides that of the whole matrix. -/
+theorem minpoly_dvd_minpoly_fromBlocks_zero₂₁_right {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] (A : Matrix m m β) (B : Matrix m n β) (D : Matrix n n β) :
+    minpoly K D ∣ minpoly K (fromBlocks A B 0 D) := by
+  obtain ⟨Y, hY⟩ := exists_aeval_fromBlocks_zero₂₁ A B D (minpoly K (fromBlocks A B 0 D))
+  rw [minpoly.aeval, ← fromBlocks_zero, fromBlocks_inj] at hY
+  obtain ⟨-, -, -, hD⟩ := hY
+  exact minpoly.dvd K _ hD.symm
+
+/-- The minimal polynomial of each block of a block diagonal matrix divides that of the whole
+matrix. -/
+theorem minpoly_dvd_minpoly_blockDiagonal' {o : Type*} {m : o → Type*} [Fintype o]
+    [DecidableEq o] [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)] (M : ∀ i, Matrix (m i) (m i) β)
+    (i : o) : minpoly K (M i) ∣ minpoly K (blockDiagonal' M) := by
+  have h := aeval_blockDiagonal' M (minpoly K (blockDiagonal' M))
+  rw [minpoly.aeval, ← blockDiagonal'_zero] at h
+  exact minpoly.dvd K _ (congrFun (blockDiagonal'_injective h) i).symm
+
+end minpoly
 
 end Matrix

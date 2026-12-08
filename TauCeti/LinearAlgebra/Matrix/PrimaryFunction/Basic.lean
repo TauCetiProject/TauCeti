@@ -183,11 +183,8 @@ theorem primaryFunction_reindex (e : n ≃ m) (A : Matrix n n K) (jet : K → �
 /-- **Transposition.** `f(Aᵀ) = f(A)ᵀ`. -/
 theorem primaryFunction_transpose (A : Matrix n n K) (jet : K → ℕ → K) :
     primaryFunction Aᵀ jet = (primaryFunction A jet)ᵀ := by
-  have hdvd {B : Matrix n n K} : minpoly K Bᵀ ∣ minpoly K B :=
-    minpoly.dvd K _ (by rw [aeval_transpose, minpoly.aeval, transpose_zero])
   obtain ⟨r, h₁, h₂⟩ := exists_primaryFunction_eq_aeval_and_eq_aeval
-    fun r ↦ ⟨fun hr ↦ hr.of_minpoly_dvd (by simpa using hdvd (B := Aᵀ)),
-      fun hr ↦ hr.of_minpoly_dvd hdvd⟩
+    (isHermiteInterpolant_congr_minpoly (minpoly_transpose A) jet)
   rw [h₁, h₂, aeval_transpose]
 
 /-- **Existence of Hermite interpolants.** Over a field of characteristic zero, every jet has a
