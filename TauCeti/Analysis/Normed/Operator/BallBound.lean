@@ -127,11 +127,12 @@ theorem opNorm_le_diam_div_of_mapsTo_ball {f : E →L[ℝ] F} {b : F} {s : Set F
   have hm : y - r • v ∈ Metric.closedBall y r := by simp [norm_smul, hv, abs_of_pos hr]
   have hd := Metric.dist_le_diam_of_mem hs.closure (hcl hp) (hcl hm)
   rw [Metric.diam_closure] at hd
+  have hsub : (f (y + r • v) + b) - (f (y - r • v) + b) = (2 * r) • f v := by
+    simp only [map_add, map_sub, map_smul]
+    module
   rw [le_div_iff₀ (by positivity)]
   calc ‖f v‖ * (2 * r) = dist (f (y + r • v) + b) (f (y - r • v) + b) := by
-        rw [dist_eq_norm, add_sub_add_right_eq_sub, ← map_sub, add_sub_sub_cancel, ← two_smul ℝ,
-          smul_smul, map_smul, norm_smul, Real.norm_of_nonneg (by positivity)]
-        ring
+        rw [dist_eq_norm, hsub, norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
     _ ≤ Metric.diam s := hd
 
 end ContinuousLinearMap
