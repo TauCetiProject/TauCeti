@@ -18,6 +18,7 @@ import TauCeti.Data.Matrix.Update
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
 import TauCeti.LinearAlgebra.Multilinear.Family
+import TauCeti.LinearAlgebra.Multilinear.Restrict
 import TauCeti.LinearAlgebra.Pi.Prod
 
 /-!
@@ -780,10 +781,7 @@ variable (P : Submodule R M) (hP : ∀ n (a : Fin n → A), ∀ m ∈ P, Mm.act 
 /-- **The restriction of an `A∞` module to a submodule** `P` preserved by every operation: the
 operations of `M`, restricted to `P`, satisfy the relations of `M` on the elements of `P`. -/
 noncomputable def restrict : UngradedAInfinityRightModule d P where
-  act n :=
-    { toFun a := (Mm.act n a).restrict (hP n a)
-      map_update_add' a l x y := LinearMap.ext fun m => Subtype.ext (by simp)
-      map_update_smul' a l c x := LinearMap.ext fun m => Subtype.ext (by simp) }
+  act n := (Mm.act n).restrictLinearMap (hP n)
   stasheff n a m := Subtype.ext <| by
     cases n with
     | zero => simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply]
@@ -795,7 +793,7 @@ noncomputable def restrict : UngradedAInfinityRightModule d P where
 @[simp]
 theorem coe_restrict_act_apply (n : ℕ) (a : Fin n → A) (m : P) :
     ((Mm.restrict P hP).act n a m : M) = Mm.act n a m :=
-  (rfl)
+  (Mm.act n).coe_restrictLinearMap_apply (hP n) a m
 
 end Restrict
 
