@@ -11,13 +11,13 @@ import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.Coercive
 
 /-!
-# A finite-dimensional witness for the compatibility condition
+# Examples for the compatibility condition: an ℝ² witness and the coercive case
 
 The compatibility condition for a Gårding form `B` on a Hilbert space `V`
 (`IsCompactOperator.exists_forall_apply_eq_iff_of_garding`) says that `B(u, ·) = ℓ` is solvable
 exactly when `ℓ` vanishes on the **adjoint kernel** `{w | ∀ v, B(v, w) = 0}`, not on the kernel
-`{u | ∀ v, B(u, v) = 0}`. For a non-symmetric form the two differ. This file works out the
-smallest example, on `V = H = ℝ²` with `J = id`, which is compact since `ℝ²` is finite
+`{u | ∀ v, B(u, v) = 0}`. For a non-symmetric form the two differ. This file first works out
+the smallest example, on `V = H = ℝ²` with `J = id`, which is compact since `ℝ²` is finite
 dimensional, and the form
 
 `B(u, v) = ⟪L u, v⟫ = (u₀ + u₁) v₀`,  `L = [[1, 1], [0, 0]]`
@@ -43,6 +43,16 @@ dimensional, and the form
   (`exists_forall_witnessForm_eq_inner_one_zero_and_inner_ne_zero`). The problem with
   `f = (0, 1)`, which spans the adjoint kernel, has no solution
   (`not_exists_forall_witnessForm_eq_inner_zero_one`).
+
+It then treats the coercive case for a general real inner product space `V`.
+
+* A coercive form satisfies Gårding's inequality with the compact map `J = 0`
+  (`exists_garding_zero_of_isCoercive`), and its adjoint kernel is zero
+  (`IsCoercive.ker_flip_eq_bot`), so the compatibility condition is vacuous. The compatibility
+  theorem then recovers Lax–Milgram's existence statement `IsCoercive.exists_forall_eq` as its
+  special case with trivial adjoint kernel, and, since the kernel is zero too, its uniqueness
+  statement. Conversely, the nonzero adjoint kernel of `witnessForm` shows
+  again that it is not coercive.
 
 ## References
 
