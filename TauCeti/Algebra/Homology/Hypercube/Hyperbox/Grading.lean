@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Hypercube.Grading
-public import TauCeti.Algebra.Homology.Hypercube.Hyperbox
+public import TauCeti.Algebra.Homology.Hypercube.Hyperbox.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 
 /-!
 # Gradings of hyperboxes of chain complexes and of their compression
@@ -104,17 +105,18 @@ theorem isGraded_iff_forall_isGraded_cube {H : ChainHyperbox R C d} :
     H.IsGraded Cg e ↔ ∀ v, (H.cube v).IsGraded (fun S ↦ Cg (cubeVertex v S)) e := by
   refine ⟨fun hH v ↦ ChainHypercube.isGraded_iff.2 fun S T ↦ ?_, fun hH v w ↦ ?_⟩
   · rw [arrow_cube]
-    have h := hH (cubeVertex v S) (cubeVertex v T)
-    rwa [sum_cubeVertex, sum_cubeVertex,
-      show ((∑ j, v j + #T : ℕ) : ℤ) - (∑ j, v j + #S : ℕ) - 1 = (#T : ℤ) - #S - 1 by
-        push_cast; ring] at h
+    convert hH (cubeVertex v S) (cubeVertex v T) using 2
+    rw [sum_cubeVertex, sum_cubeVertex]
+    push_cast
+    ring
   · by_cases hvw : v ≤ w ∧ w ≤ v + 1
     · obtain ⟨S, rfl⟩ := exists_cubeVertex_eq hvw.1 hvw.2
       have h := ChainHypercube.isGraded_iff.1 (hH v) ∅ S
       rw [arrow_cube, cubeVertex_empty, card_empty] at h
-      rwa [sum_cubeVertex,
-        show ((∑ j, v j + #S : ℕ) : ℤ) - (∑ j, v j : ℕ) - 1 = (#S : ℤ) - (0 : ℕ) - 1 by
-          push_cast; ring]
+      convert h using 2
+      rw [sum_cubeVertex]
+      push_cast
+      ring
     · rw [H.arrow_eq_zero fun h ↦ hvw ⟨h.1, h.2.1⟩]
       exact LinearMap.isHomogeneous_zero _ _ _
 
@@ -155,10 +157,11 @@ theorem isHomogeneous_compositeArrow (hH : H.IsGraded Cg e) (i : ι) (k : ℕ) (
     refine LinearMap.isHomogeneous_def.2 fun p x hx ↦ ?_
     rw [compositeArrow_succ, LinearMap.sum_apply]
     refine Submodule.sum_mem _ fun u _ ↦ ?_
-    have h := ((hH.isHomogeneous_crossingArrow i u w).comp (ih u)).map_mem hx
-    rwa [← add_smul, show ((∑ j, u j : ℕ) : ℤ) - (∑ j, v j : ℕ) - (k + 1) +
-      (((∑ j, w j : ℕ) : ℤ) - (∑ j, u j : ℕ) - 1) =
-        ((∑ j, w j : ℕ) : ℤ) - (∑ j, v j : ℕ) - ((k + 1 : ℕ) + 1) by push_cast; ring] at h
+    convert ((hH.isHomogeneous_crossingArrow i u w).comp (ih u)).map_mem hx using 3
+    rw [← add_smul]
+    congr 1
+    push_cast
+    ring
 
 end IsGraded
 
@@ -182,25 +185,19 @@ theorem compress (hH : H.IsGraded Cg e) {i : ι} (hi : 0 < d i) :
   by_cases hstep : v ≤ w ∧ w ≤ v + 1 ∧ w ≤ Function.update d i 1
   · have hvw : v i ≤ w i := hstep.1 i
     have hw₁ : w i ≤ 1 := by simpa using hstep.2.2 i
-    -- Replacing the coordinate `u i` of a lattice point by `a` changes its coordinate sum by
-    -- `a - u i`.
-    have key (u : ι → ℕ) (a : ℕ) : ∑ j, Function.update u i a j + u i = ∑ j, u j + a := by
-      rw [sum_update_of_mem (mem_univ i), ← add_sum_erase _ _ (mem_univ i),
-        sdiff_singleton_eq_erase]
-      omega
-    have hv := key v (v i * d i)
-    have hw := key w (w i * d i)
+    have hv := sum_update_add_apply_of_mem (mem_univ i) v (v i * d i)
+    have hw := sum_update_add_apply_of_mem (mem_univ i) w (w i * d i)
     rcases (show w i = 0 ∨ v i = 1 ∨ (v i = 0 ∧ w i = 1) by omega) with h | h | ⟨h₀, h₁⟩
     · -- Within the layer `0`, the arrows are those of `H`.
       rw [H.arrow_compress_of_eq_zero hi h]
-      have hv₀ : v i * d i = 0 := by simp [show v i = 0 by omega]
-      have hw₀ : w i * d i = 0 := by simp [h]
+      have hvd : v i * d i = 0 := by simp [show v i = 0 by omega]
+      have hwd : w i * d i = 0 := by simp [h]
       convert hH _ _ using 3
       omega
     · -- Within the layer `1`, the arrows are those of `H` with a sign.
       rw [H.arrow_compress_of_eq_one hi h]
-      have hv₁ : v i * d i = d i := by simp [h]
-      have hw₁ : w i * d i = d i := by simp [show w i = 1 by omega]
+      have hvd : v i * d i = d i := by simp [h]
+      have hwd : w i * d i = d i := by simp [show w i = 1 by omega]
       refine LinearMap.isHomogeneous_def.2 fun p x hx ↦ ?_
       rw [LinearMap.smul_apply]
       refine zsmul_mem ?_ _
@@ -208,8 +205,8 @@ theorem compress (hH : H.IsGraded Cg e) {i : ι} (hi : 0 < d i) :
       omega
     · -- From the layer `0` to the layer `1`, the arrows are composites across all layers of `H`.
       rw [H.arrow_compress_of_eq_zero_of_eq_one hi hstep.2.1 h₀ h₁]
-      have hv₀ : v i * d i = 0 := by simp [h₀]
-      have hw₁ : w i * d i = d i := by simp [h₁]
+      have hvd : v i * d i = 0 := by simp [h₀]
+      have hwd : w i * d i = d i := by simp [h₁]
       convert hH.isHomogeneous_compositeArrow i (d i - 1) _ _ using 2
       omega
   · rw [(H.compress i hi).arrow_eq_zero hstep]
