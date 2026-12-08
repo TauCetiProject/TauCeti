@@ -45,10 +45,10 @@ identification of the model fibre with `ℂʳ`, giving `T : E_x ≃ ℂʳ`. With
 
 `T s(x, ξ) ^ z T⁻¹ = G ^ (-1/2) (G ^ (1/2) (T s(x, ξ) T⁻¹) G ^ (-1/2)) ^ z G ^ (1/2)`
 
-(`ContinuousLinearEquiv.comp_rpow_comp_symm`, with `G = ContinuousLinearEquiv.gram T`), where the
-operator inside the power is strictly
-positive (`ContinuousLinearEquiv.isStrictlyPositive_rpow_mul_comp_mul_rpow`): it is `s(x, ξ)` read
-in the orthonormal frame `G ^ (1/2) T`. The real powers are smooth on the strictly positive
+(`ContinuousLinearEquiv.comp_rpow_comp_symm`, with `G = ContinuousLinearEquiv.gram T.symm`),
+where the operator inside the power is strictly positive
+(`ContinuousLinearEquiv.isStrictlyPositive_rpow_mul_comp_mul_rpow`): it is `s(x, ξ)` read in the
+orthonormal frame `G ^ (1/2) T`. The real powers are smooth on the strictly positive
 operators of `ℂʳ` (`ContinuousLinearMap.contDiffOn_rpow`), and every factor depends smoothly on
 `(x, ξ)`; the readings in other trivializations differ by the smooth transition maps of `E`.
 
@@ -282,14 +282,14 @@ private theorem exists_frame {t : Trivialization V (π V E)} [MemTrivializationA
     (hA : ∀ v, A v = t.continuousLinearMapAt ℂ x (a (t.symm x v))) :
     ∃ T : E x ≃L[ℂ] EuclideanSpace ℂ (Fin r),
       (∀ w, T.symm w = t.symm x (L.symm w)) ∧ (∀ v, T v = L (t.continuousLinearMapAt ℂ x v)) ∧
-      K = T.gram ∧ (L.arrowCongr L) A =
+      K = T.symm.gram ∧ (L.arrowCongr L) A =
         (T : E x →L[ℂ] _) ∘L LinearMap.toContinuousLinearMap a ∘L (T.symm : _ →L[ℂ] E x) := by
   set T := (t.continuousLinearEquivAt ℂ x hx).trans L
   have hTs : ∀ w, T.symm w = t.symm x (L.symm w) := fun w ↦ by simp [T]
   refine ⟨T, hTs, fun v ↦ by simp [T, Trivialization.coe_linearMapAt_of_mem t hx], ?_, ?_⟩
   · ext1 b
     refine ext_inner_left ℂ fun c ↦ ?_
-    rw [hK, T.inner_gram_apply, hTs, hTs]
+    rw [hK, T.symm.inner_gram_apply, hTs, hTs]
   · ext1 w
     simp [ContinuousLinearEquiv.arrowCongr_apply, hA, hTs, T,
       Trivialization.coe_linearMapAt_of_mem t hx]
@@ -330,7 +330,7 @@ private theorem exists_contDiffOn_rpow_frameMatrix
   have hT : ∀ q ∈ O, ∃ T : E (e.symm q.1) ≃L[ℂ] EuclideanSpace ℂ (Fin r),
       (∀ w, T.symm w = t.symm (e.symm q.1) (L.symm w)) ∧
       (∀ v, T v = L (t.continuousLinearMapAt ℂ (e.symm q.1) v)) ∧
-      K q.1 = T.gram ∧ (L.arrowCongr L) (A q) = (T : E (e.symm q.1) →L[ℂ] _) ∘L
+      K q.1 = T.symm.gram ∧ (L.arrowCongr L) (A q) = (T : E (e.symm q.1) →L[ℂ] _) ∘L
         LinearMap.toContinuousLinearMap (s (e.symm q.1) ((innerSL ℝ q.2).comp
           (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm q.1)))) ∘L
         (T.symm : _ →L[ℂ] E (e.symm q.1)) := fun q hq ↦ by
@@ -341,7 +341,7 @@ private theorem exists_contDiffOn_rpow_frameMatrix
       (IsManifold.maximalAtlas_subset_of_le (by simp) he) (e.map_target hq.1.1)).not.2 hq.2
   have hKpos : ∀ q ∈ O, IsStrictlyPositive (K q.1) := fun q hq ↦ by
     obtain ⟨T, -, -, hK, -⟩ := hT q hq
-    exact hK ▸ T.isStrictlyPositive_gram
+    exact hK ▸ T.symm.isStrictlyPositive_gram
   have hK' : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × CoordinateSpace n ↦ K q.1) O :=
     hK.comp contDiffOn_fst fun q hq ↦ hq.1.1
   have hpow : ∀ y : ℝ, ContDiffOn ℝ ∞

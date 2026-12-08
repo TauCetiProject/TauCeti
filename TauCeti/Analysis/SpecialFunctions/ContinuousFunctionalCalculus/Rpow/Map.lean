@@ -17,7 +17,7 @@ An injective unital `⋆`-homomorphism `φ : A → B` of unital `C⋆`-algebras 
 continuous functional calculus, so it commutes with real powers: `φ (a ^ y) = φ a ^ y` for every
 `a` (`StarAlgHomClass.map_rpow`). No hypothesis on `a` is needed: when `a` is not positive, or the
 power is not continuous on its spectrum, both sides are the junk value `0`, since `φ` preserves and
-reflects the order (`NonUnitalStarAlgHom.map_le_map_iff`) and preserves the spectrum of
+reflects nonnegativity (`StarAlgHomClass.map_nonneg_iff`) and preserves the spectrum of
 self-adjoint elements (`IsSelfAdjoint.map_spectrum_real`). Likewise `φ a` is strictly positive
 exactly when `a` is (`StarAlgHomClass.isStrictlyPositive_map_iff`).
 
@@ -37,9 +37,10 @@ variable {F A B : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [AlgHomClass F ℂ A B] [StarHomClass F A B] (φ : F) (hφ : Function.Injective φ)
 include hφ
 
-/-- An injective unital `⋆`-homomorphism of unital `C⋆`-algebras reflects nonnegativity. -/
-private theorem nonneg_of_map_nonneg {a : A} (h : 0 ≤ φ a) : 0 ≤ a :=
-  (NonUnitalStarAlgHom.map_le_map_iff φ hφ).mp (by rwa [map_zero])
+/-- An injective unital `⋆`-homomorphism of unital `C⋆`-algebras preserves and reflects
+nonnegativity. -/
+theorem map_nonneg_iff {a : A} : 0 ≤ φ a ↔ 0 ≤ a := by
+  rw [← NonUnitalStarAlgHom.map_le_map_iff φ hφ, map_zero]
 
 /-- An injective unital `⋆`-homomorphism of unital `C⋆`-algebras commutes with real powers. -/
 theorem map_rpow (a : A) (y : ℝ) : φ (a ^ y) = φ a ^ y := by
@@ -52,14 +53,14 @@ theorem map_rpow (a : A) (y : ℝ) : φ (a ^ y) = φ a ^ y := by
     · exact StarAlgHomClass.map_cfc (S := ℂ) φ _ a hf (map_continuous φ) ha (map_nonneg φ ha)
     · rw [cfc_apply_of_not_continuousOn _ hf, cfc_apply_of_not_continuousOn _ (hspec ▸ hf),
         map_zero]
-  · have hφa : ¬ 0 ≤ φ a := fun h ↦ ha (nonneg_of_map_nonneg φ hφ h)
+  · have hφa : ¬ 0 ≤ φ a := fun h ↦ ha ((map_nonneg_iff φ hφ).mp h)
     rw [cfc_apply_of_not_predicate a ha, cfc_apply_of_not_predicate _ hφa, map_zero]
 
 /-- An injective unital `⋆`-homomorphism of unital `C⋆`-algebras preserves and reflects strict
 positivity. -/
 theorem isStrictlyPositive_map_iff {a : A} : IsStrictlyPositive (φ a) ↔ IsStrictlyPositive a := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have ha := nonneg_of_map_nonneg φ hφ h.nonneg
+  · have ha := (map_nonneg_iff φ hφ).mp h.nonneg
     refine IsStrictlyPositive.iff_of_unital.mpr ⟨ha, ?_⟩
     rw [← spectrum.zero_notMem_iff ℝ, ← ha.isSelfAdjoint.map_spectrum_real φ hφ,
       spectrum.zero_notMem_iff]
