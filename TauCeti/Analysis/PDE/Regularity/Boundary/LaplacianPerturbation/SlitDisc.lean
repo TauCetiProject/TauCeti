@@ -38,7 +38,7 @@ a hypothesis on the boundary; the slit disc is not even a Lipschitz domain
 
 ## Main declarations
 
-* `TauCeti.PDE.exists_mem_w1p0Submodule_forall_energyFormH1_eq_and_not_memLp_gradient`: the
+* `TauCeti.PDE.exists_mem_w1p0Submodule_one_sub_norm_sq_mul_slitSolution`: the
   function `w = (1 - ‖x‖²) u ∈ H¹₀(Ω)` solves `-Δw = -div H` with `H ∈ L^∞(Ω)`, while `∇w ∉ L^q(Ω)`
   for every `q ≥ 4`.
 * `TauCeti.PDE.not_laplacianW1qRegular_comap_slitUnitDiscOpens`,
@@ -137,20 +137,21 @@ private theorem norm_gradient_neg_norm_sq_mul_slitSolution_comp_le {x : Euclidea
   have hv0 : 0 ≤ (slitSolution ∘ e) x := slitSolution_nonneg _
   have hv : (slitSolution ∘ e) x ≤ s :=
     (slitSolution_le_sqrt_norm (e x)).trans_eq (by rw [e.norm_map])
+  have hr : ‖x‖ ^ (-(2⁻¹ : ℝ)) = s⁻¹ := by
+    rw [Real.rpow_neg (norm_nonneg x), hs, Real.sqrt_eq_rpow, one_div]
+  -- `‖x‖² |∇u| = s⁴ s⁻¹ / 2 ≤ 1 / 2` and `|u| · 2 ‖x‖ ≤ 2`.
+  have h1 : ‖-‖x‖ ^ 2 • ∇ (slitSolution ∘ e) x‖ ≤ 1 / 2 := by
+    rw [norm_smul, norm_neg, norm_pow, norm_norm, norm_gradient_slitSolution_comp e hx, hr, ← hss]
+    calc (s ^ 2) ^ 2 * (s⁻¹ / 2) = s ^ 3 / 2 := by field_simp
+      _ ≤ 1 / 2 := by gcongr; exact pow_le_one₀ hs0.le hs1
+  have h2 : ‖(slitSolution ∘ e) x • (-2 : ℝ) • x‖ ≤ 2 := by
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg hv0, norm_neg, Real.norm_ofNat]
+    calc (slitSolution ∘ e) x * (2 * ‖x‖) ≤ 1 * (2 * 1) := by
+          gcongr
+          exact hv.trans hs1
+      _ = 2 := by norm_num
   rw [gradient_neg_norm_sq_mul_slitSolution_comp e hx]
-  refine (norm_add_le _ _).trans ?_
-  have hr : ‖x‖ ^ (2⁻¹ : ℝ) = s := by rw [hs, Real.sqrt_eq_rpow, one_div]
-  rw [norm_smul, norm_smul, norm_smul, norm_gradient_slitSolution_comp e hx, Real.norm_eq_abs,
-    abs_neg, abs_of_nonneg (by positivity), Real.norm_eq_abs, abs_of_nonneg hv0,
-    Real.rpow_neg (norm_nonneg x), hr, ← hss]
-  -- `s⁴ · s⁻¹ / 2 + 2 s · s² ≤ 1 / 2 + 2` for `0 < s ≤ 1`.
-  have h1 : (s ^ 2) ^ 2 * (s⁻¹ / 2) = s ^ 3 / 2 := by
-    field_simp
-  rw [h1]
-  simp only [Function.comp_apply] at hv ⊢
-  norm_num
-  nlinarith [pow_le_one₀ hs0.le hs1 (n := 3),
-    mul_le_mul (hv.trans hs1) (pow_le_one₀ hs0.le hs1 (n := 2)) (sq_nonneg s) zero_le_one]
+  linarith [norm_add_le (-‖x‖ ^ 2 • ∇ (slitSolution ∘ e) x) ((slitSolution ∘ e) x • (-2 : ℝ) • x)]
 
 /-- The correction term `-‖x‖² u` is `C¹` off the pulled-back ray. -/
 private theorem contDiffOn_neg_norm_sq_mul_slitSolution_comp :
@@ -265,7 +266,7 @@ disc `B(0, 1) ∖ [0, 1) × {0}`, pulled back to `ℝⁿ` along a linear isometr
 `u = r^{1/2} sin(θ/2)` (`TauCeti.PDE.slitSolution`). Then `w = (1 - ‖x‖²) u` lies in `H¹₀(Ω)` and
 solves `-Δw = -div H` against test functions on `Ω` for a bounded field `H`, namely
 `H = ∇(-‖x‖² u)`, while `∇w` is not `q`-integrable on `Ω` for any `q ≥ 4`, including `q = ∞`. -/
-theorem exists_mem_w1p0Submodule_forall_energyFormH1_eq_and_not_memLp_gradient :
+theorem exists_mem_w1p0Submodule_one_sub_norm_sq_mul_slitSolution :
     ∃ w : W1p volume (Opens.comap ⟨e, e.continuous⟩ slitUnitDiscOpens) 2,
       w ∈ w1p0Submodule volume (Opens.comap ⟨e, e.continuous⟩ slitUnitDiscOpens) 2 ∧
       W1p.value w =ᵐ[volume.restrict
@@ -326,7 +327,7 @@ theorem not_laplacianW1qRegular_comap_slitUnitDiscOpens {q : ℝ≥0∞} (hq : 4
     ¬ LaplacianW1qRegular volume (Opens.comap ⟨e, e.continuous⟩ slitUnitDiscOpens) q K := by
   have := isFiniteMeasure_restrict_comap_slitUnitDiscOpens e
   obtain ⟨w, hw, -, H, hH, hφ, hgrad⟩ :=
-    exists_mem_w1p0Submodule_forall_energyFormH1_eq_and_not_memLp_gradient e
+    exists_mem_w1p0Submodule_one_sub_norm_sq_mul_slitSolution e
   intro hreg
   have hHq := hH.mono_exponent (le_top : q ≤ ⊤)
   exact hgrad q hq (memLp_iff.2 ((laplacianW1qRegular_iff.1 hreg w hw H hφ hHq).trans_lt
