@@ -48,7 +48,10 @@ theorem eq_zero_of_ncard_le_finrank {I : Ideal (MvPolynomial σ k)} {S : Set (σ
   have : Module.Finite k (restrictSupport k S) := .of_basis b
   have h_disj : Disjoint (restrictSupport k S) (LinearMap.ker (mkₐ k I).toLinearMap) :=
     Submodule.disjoint_ker_of_finrank_le _ ((finrank_eq_nat_card_basis b).trans_le h_rank)
-  exact disjoint_def.mp h_disj s hs (eq_zero_iff_mem.mpr hsI)
+  have hs_ker : s ∈ LinearMap.ker (mkₐ k I).toLinearMap := by
+    rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, mkₐ_eq_mk, eq_zero_iff_mem]
+    exact hsI
+  exact disjoint_def.mp h_disj s hs hs_ker
 
 /-- Among the monomials in a set `S` there are as many independent ones modulo `I` as the
 dimension (`Module.finrank`) of the space they span modulo `I`. -/
