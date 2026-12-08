@@ -49,6 +49,7 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
+* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number.
 * `SimpleGraph.Copy.cliqueNum_le`: a copy of a graph in a finite graph does not lower the clique
   number.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
@@ -146,6 +147,11 @@ theorem Copy.cliqueNum_le [Finite W] (f : Copy G G') : G.cliqueNum ≤ G'.clique
 their complements, whose clique numbers are the independence numbers. -/
 theorem indepNum_congr (ψ : G ≃g G') : G.indepNum = G'.indepNum := by
   rw [← cliqueNum_compl, ← cliqueNum_compl, cliqueNum_congr ψ.compl]
+
+/-- A nonempty finite graph has positive independence number. -/
+theorem indepNum_pos [Finite V] [Nonempty V] (G : SimpleGraph V) : 0 < G.indepNum := by
+  rw [← cliqueNum_compl]
+  exact Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite
 
 /-- The extended cardinality of an independent set on a finite vertex type is at most
 `G.indepNum`. -/

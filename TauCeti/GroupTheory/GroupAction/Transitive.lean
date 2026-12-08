@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.GroupAction.Transitive
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Transitive actions
@@ -43,6 +44,8 @@ and to the copy `V.subgroupOf U` of a subgroup `V ≤ U` (`Subgroup.isPretransit
   by `g` is the number of points fixed by `g`.
 * `TauCeti.natCard_dvd_natCard_of_isPretransitive`: the number of points of a nonempty set acted
   on transitively divides the order of the group.
+* `Finset.card_mul_card_filter_smul_mem`: for a transitive action of a finite group,
+  `|X| · #{g | g • x ∈ t} = |G| · |t|`.
 * `TauCeti.stabilizer_eq_bot_of_natCard_eq`, `TauCeti.eq_one_of_natCard_eq_of_smul_eq_self`: a
   transitive action of a group with as many elements as the finite set acted on is regular, so
   only the identity fixes a point.
@@ -208,6 +211,39 @@ theorem eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul
     exact k.property
 
 end TauCeti
+
+namespace Finset
+
+open scoped Pointwise
+
+variable {G X : Type*} [Group G] [MulAction G X] [IsPretransitive G X] [Fintype G] [Fintype X]
+  [DecidableEq X]
+
+/-- **Double counting for a transitive action.** For a transitive action of a finite group `G` on
+a finite type `X`, a finite set `t ⊆ X` and a point `x`, `|X| · #{g | g • x ∈ t} = |G| · |t|`.
+The number of group elements sending `x` into `t` is independent of `x`. Equivalently, the
+group-indexed inverse translates `g⁻¹ • t` cover every point equally often, counting repeated
+translates with multiplicity.
+
+Generalizes B. Braams's `card_filter_iso_apply_mem` and `exists_card_filter_iso_apply_eq` in
+lean-ASGT, <https://github.com/bjbraams/lean-ASGT>, file
+`ASGT/CocliquesColouringsAndTheta/Colouring.lean`. -/
+theorem card_mul_card_filter_smul_mem (t : Finset X) (x : X) :
+    Fintype.card X * #{g : G | g • x ∈ t} = Fintype.card G * #t := by
+  have hcount := TauCeti.natCard_smul_mem_eq_natCard_mul_natCard_stabilizer
+    (G := G) x (S := (t : Set X)) (by simp [orbit_eq_univ])
+  have hc : #{g : G | g • x ∈ t} = #t * Nat.card (stabilizer G x) := by
+    simpa [Nat.card_eq_fintype_card, Fintype.card_subtype] using hcount
+  have hstab := (stabilizer G x).index_mul_card
+  rw [index_stabilizer_of_transitive G x, Nat.card_eq_fintype_card (α := X),
+    Nat.card_eq_fintype_card (α := G)] at hstab
+  calc
+    Fintype.card X * #{g : G | g • x ∈ t} =
+        Fintype.card X * (#t * Nat.card (stabilizer G x)) := by rw [hc]
+    _ = (Fintype.card X * Nat.card (stabilizer G x)) * #t := by ac_rfl
+    _ = Fintype.card G * #t := by rw [hstab]
+
+end Finset
 
 namespace MonoidHom
 
