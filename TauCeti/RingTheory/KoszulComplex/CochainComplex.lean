@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.RingTheory.KoszulComplex.Commuting
 
+import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
@@ -137,12 +138,6 @@ theorem koszulCochainContraction_mem_koszulCochainsInt (i : ι) {n : ℤ} {ω : 
 
 end Cochains
 
-/-- Multiplications by scalars commute with each other. -/
-theorem pairwise_commute_smul_one {R ι A : Type*} [MulOneClass A] [SMul R A]
-    [IsScalarTower R A A] [SMulCommClass R A A] (g : ι → R) :
-    Pairwise fun i j ↦ Commute (g i • (1 : A)) (g j • 1) :=
-  fun _ _ _ ↦ (Commute.one_left _).smul_left _
-
 section Complex
 
 variable {R : Type u} [Ring R] {ι : Type w} [LinearOrder ι] {M : Type v} [AddCommGroup M]
@@ -186,10 +181,8 @@ theorem koszulCochainComplex_X_smul_val (r : R) {n : ℤ} (ω : (koszulCochainCo
 
 /-- If `f` is a nonzerodivisor on `M`, it is a nonzerodivisor on every term of `K_M(D)`. -/
 theorem isSMulRegular_koszulCochainComplex_X {f : R} (hM : IsSMulRegular M f) (n : ℤ) :
-    IsSMulRegular ((koszulCochainComplex D hD).X n) f := fun ω ω' h ↦ by
-  have h' := congrArg Subtype.val h
-  rw [koszulCochainComplex_X_smul_val, koszulCochainComplex_X_smul_val] at h'
-  exact Subtype.ext <| funext fun J ↦ hM (congr_fun h' J)
+    IsSMulRegular ((koszulCochainComplex D hD).X n) f :=
+  IsSMulRegular.submodule _ f (IsSMulRegular.pi fun _ ↦ hM)
 
 end Complex
 

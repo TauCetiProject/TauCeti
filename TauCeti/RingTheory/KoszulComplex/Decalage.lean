@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
+public import TauCeti.Algebra.Ring.Commute
 public import TauCeti.RingTheory.KoszulComplex.CochainComplex
 
 /-!
@@ -158,5 +159,24 @@ noncomputable def principalDecalageKoszulCochainComplexSMulOneIso (h : ι → R)
         (isSMulRegular_koszulCochainComplex_X _ _ hM) ≅
       koszulCochainComplex (fun j ↦ h j • (1 : Module.End R M)) (pairwise_commute_smul_one h) :=
   principalDecalageKoszulCochainComplexIso hM _ _ (fun j ↦ by rw [mul_smul]) _
+
+/-- `principalDecalageKoszulCochainComplexSMulOneIso` does not change the underlying cochain. -/
+@[simp]
+theorem principalDecalageKoszulCochainComplexSMulOneIso_hom_f_apply (h : ι → R) (n : ℤ)
+    (ω : (koszulCochainComplex (fun j ↦ (f * h j) • (1 : Module.End R M))
+      (pairwise_commute_smul_one _)).decalageSubmodule f n) :
+    Subtype.val (((principalDecalageKoszulCochainComplexSMulOneIso hM h).hom.f n) ω) =
+      Subtype.val ω.val :=
+  (rfl)
+
+/-- The inverse of `principalDecalageKoszulCochainComplexSMulOneIso` does not change the
+underlying cochain. -/
+@[simp]
+theorem principalDecalageKoszulCochainComplexSMulOneIso_inv_f_apply (h : ι → R) (n : ℤ)
+    (ω : koszulCochainsInt R ι M n) :
+    Subtype.val (Subtype.val
+      (((principalDecalageKoszulCochainComplexSMulOneIso hM h).inv.f n) ω)) =
+      Subtype.val ω :=
+  (rfl)
 
 end TauCeti
