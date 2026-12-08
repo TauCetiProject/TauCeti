@@ -160,12 +160,12 @@ variable [CommRing R] [PartialOrder R] [StarRing R] [TrivialStar R]
 
 /-- **Positive semidefinite recursively generated sequences.** If `m` solves a linear recurrence
 `E` of order `r` and the Hankel section of size `r` is positive semidefinite, then the infinite
-Hankel matrix `(m (i + j))_{i,j ∈ ℕ}` is positive semidefinite: every polynomial is congruent,
-modulo the characteristic polynomial of `E`, to one of degree less than `r`, and `L_m` vanishes on
-the multiples of the characteristic polynomial. -/
+Hankel matrix `(m (i + j))_{i,j ∈ ℕ}` is positive semidefinite. -/
 theorem posSemidef_hankel_of_isSolution {E : LinearRecurrence R} {m : ℕ → R}
     (hE : E.IsSolution m) (hm : (hankelMatrix m E.order).PosSemidef) :
     (Matrix.of fun i j : ℕ => m (i + j)).PosSemidef := by
+  -- Every polynomial is congruent, modulo the characteristic polynomial of `E`, to one of degree
+  -- less than `r`, and `L_m` vanishes on the multiples of the characteristic polynomial.
   refine (posSemidef_hankel_iff m).mpr fun p => ?_
   nontriviality R
   set r := p %ₘ E.charPoly
@@ -178,9 +178,10 @@ theorem posSemidef_hankel_of_isSolution {E : LinearRecurrence R} {m : ℕ → R}
     ((degree_modByMonic_lt p E.charPoly_monic).trans_eq E.charPoly_degree_eq_order)
 
 /-- If `m` solves a linear recurrence `E` of order `r`, the Hankel section of size `r + 1` is not
-positive definite: the coefficient vector of the characteristic polynomial of `E` is isotropic. -/
+positive definite. -/
 theorem not_posDef_hankelMatrix_of_isSolution [Nontrivial R] {E : LinearRecurrence R}
     {m : ℕ → R} (hE : E.IsSolution m) : ¬ (hankelMatrix m (E.order + 1)).PosDef := by
+  -- The coefficient vector of the characteristic polynomial of `E` is isotropic.
   rw [posDef_hankelMatrix_iff]
   intro h
   have := h E.charPoly E.charPoly_monic.ne_zero (by
