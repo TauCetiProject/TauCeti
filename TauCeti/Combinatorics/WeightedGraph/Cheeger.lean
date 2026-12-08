@@ -295,20 +295,16 @@ private theorem sum_sum_mul_abs_sub_eq_add (W : Matrix V V ℝ) (a : V → ℝ) 
   rw [mul_left_comm, ← mul_add]
   congr 1
   by_cases hi : 0 < a i <;> by_cases hj : 0 < a j
-  · rw [ite_eq_left ((hmem i).2 hi), ite_eq_left ((hmem j).2 hj), ite_eq_left hi, ite_eq_left hj,
-      sub_sub_sub_cancel_right, sub_self, abs_zero, mul_zero, add_zero]
-  · rw [ite_eq_left ((hmem i).2 hi), ite_eq_right (mt (hmem j).1 hj), ite_eq_left hi,
-      ite_eq_right hj, sub_zero, abs_one, mul_one,
-      abs_of_nonneg (by linarith [hma i hi] : 0 ≤ a i - a j),
+  · simp [hmem, hi, hj]
+  · simp only [hmem, hi, hj, ite_true, ite_false, sub_zero, abs_one, mul_one]
+    rw [abs_of_nonneg (by linarith [hma i hi] : 0 ≤ a i - a j),
       abs_of_nonneg (by linarith [hma i hi] : 0 ≤ a i - m - a j)]
     ring
-  · rw [ite_eq_right (mt (hmem i).1 hi), ite_eq_left ((hmem j).2 hj), ite_eq_right hi,
-      ite_eq_left hj, zero_sub, abs_neg, abs_one, mul_one,
-      abs_of_nonpos (by linarith [hma j hj] : a i - a j ≤ 0),
+  · simp only [hmem, hi, hj, ite_true, ite_false, zero_sub, abs_neg, abs_one, mul_one]
+    rw [abs_of_nonpos (by linarith [hma j hj] : a i - a j ≤ 0),
       abs_of_nonpos (by linarith [hma j hj] : a i - (a j - m) ≤ 0)]
     ring
-  · rw [ite_eq_right (mt (hmem i).1 hi), ite_eq_right (mt (hmem j).1 hj), ite_eq_right hi,
-      ite_eq_right hj, sub_zero, abs_zero, mul_zero, add_zero]
+  · simp [hmem, hi, hj]
 
 omit [DecidableEq V] in
 /-- Peeling a level `m` off the positive values of a function `a`: the degree-weighted sum of
@@ -394,7 +390,7 @@ private theorem cheegerConstant_sq_mul_sq_le {W : Matrix V V ℝ} (hW : IsWeight
     rw [hE, mul_div_cancel₀ _ two_ne_zero]
   rw [sum_sum_mul_add_sq hW.symm, henergy] at hCS
   have hD : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
-    sum_nonneg fun i _ ↦ mul_nonneg (degree_nonneg (hW.nonneg i)) (sq_nonneg _)
+    sum_degree_mul_sq_nonneg (fun i ↦ degree_nonneg (hW.nonneg i)) u
   have hsq := pow_le_pow_left₀ (mul_nonneg zero_le_two
     (mul_nonneg (cheegerConstant_nonneg hW.nonneg) hD)) hco 2
   linarith [hsq.trans hCS]
@@ -459,7 +455,7 @@ private theorem exists_mul_le_and_cheegerConstant_sq_le {W : Matrix V V ℝ}
   have hnn (u : V → ℝ) : 0 ≤ u ⬝ᵥ (laplacian W *ᵥ u) := by
     simpa using (posSemidef_laplacian hW).dotProduct_mulVec_nonneg u
   have hDnn (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
-    sum_nonneg fun i _ ↦ mul_nonneg (degree_nonneg (hW.nonneg i)) (sq_nonneg _)
+    sum_degree_mul_sq_nonneg (fun i ↦ degree_nonneg (hW.nonneg i)) u
   rcases (hDnn g).eq_or_lt with hD | hD
   · have h1 : cheegerConstant W ^ 2 ≤ 1 :=
       pow_le_one₀ (cheegerConstant_nonneg hW.nonneg) (cheegerConstant_le_one hW.nonneg)

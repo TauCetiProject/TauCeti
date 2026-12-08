@@ -130,6 +130,11 @@ to every vertex of a weighted graph. -/
 theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 ≤ degree W i :=
   sum_nonneg fun j _ ↦ h j
 
+/-- For nonnegative degrees, the degree-weighted sum of squares is nonnegative. -/
+theorem sum_degree_mul_sq_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
+    (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
+  sum_nonneg fun i _ ↦ mul_nonneg (hdeg i) (sq_nonneg _)
+
 variable [DecidableEq V]
 
 /-- The combinatorial Laplacian `L = D - W` of a weight matrix, where `D` is the diagonal matrix
@@ -240,19 +245,8 @@ theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ}
   refine sum_le_sum fun j _ ↦ ?_
   rw [← mul_add]
   refine mul_le_mul_of_nonneg_left ?_ (hW.nonneg i j)
-  rcases le_total c (f i) with hi | hi <;> rcases le_total c (f j) with hj | hj
-  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_left (sub_nonneg.2 hj),
-      max_eq_right (sub_nonpos.2 hi), max_eq_right (sub_nonpos.2 hj)]
-    nlinarith
-  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hj),
-      max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hj)]
-    nlinarith
-  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hj),
-      max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hj)]
-    nlinarith
-  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_right (sub_nonpos.2 hj),
-      max_eq_left (sub_nonneg.2 hi), max_eq_left (sub_nonneg.2 hj)]
-    nlinarith
+  simp only [max_def]
+  split_ifs <;> nlinarith
 
 omit [DecidableEq V] in
 /-- The degree-weighted square sums of the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f`
@@ -262,11 +256,11 @@ theorem sum_degree_mul_max_sq_add (W : Matrix V V ℝ) (f : V → ℝ) (c : ℝ)
       ∑ i, degree W i * f i ^ 2 - 2 * c * ∑ i, degree W i * f i + c ^ 2 * ∑ i, degree W i := by
   rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_add_distrib]
   refine sum_congr rfl fun i _ ↦ ?_
-  rcases le_total c (f i) with hi | hi
-  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hi)]
-    ring
-  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hi)]
-    ring
+  have hsplit : max (f i - c) 0 ^ 2 + max (c - f i) 0 ^ 2 = (f i - c) ^ 2 := by
+    simp only [max_def]
+    split_ifs <;> nlinarith
+  rw [← mul_add, hsplit]
+  ring
 
 /-- Symmetric weights with nonnegative off-diagonal entries give a positive
 semidefinite Laplacian. -/
