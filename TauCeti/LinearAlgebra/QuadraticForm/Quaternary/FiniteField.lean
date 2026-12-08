@@ -191,21 +191,6 @@ theorem equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff {Q₁ : Quad
   · have := invertibleOfNonzero h2
     exact equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff_of_invertible h₁ h₂ hV hW
 
-/-- Over a finite field, of any characteristic, two forms on spaces of the same dimension whose
-radicals have the same dimension and whose regular parts have odd rank are similar. In
-characteristic two they are even isometric. -/
-private theorem exists_units_smul_equivalent_of_finrank_radical_eq_of_finite
-    (Q₁ : QuadraticForm K V) (Q₂ : QuadraticForm K W) (hdim : finrank K V = finrank K W)
-    (hrad : finrank K Q₁.radical = finrank K Q₂.radical)
-    (hodd : Odd (finrank K V - finrank K Q₁.radical)) :
-    ∃ c : Kˣ, ((c : K) • Q₁).Equivalent Q₂ := by
-  by_cases h2 : (2 : K) = 0
-  · have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-    exact (equivalent_of_finrank_radical_eq_of_finite Q₁ Q₂ hdim hrad
-      hodd).exists_units_smul_equivalent
-  · have := invertibleOfNonzero h2
-    exact exists_units_smul_equivalent_of_finrank_radical_eq Q₁ Q₂ hdim hrad hodd
-
 /-- **The orbits of quadric surfaces over a finite field.** Let `Q₁` and `Q₂` be quaternary forms
 over a finite field, of any characteristic, and let the radical of `Q₁` have dimension at most
 one. Then `c • Q₁` is isometric to `Q₂` for some unit `c` exactly when the radicals have the same
@@ -231,8 +216,8 @@ theorem exists_units_smul_equivalent_iff_of_finrank_eq_four {Q₁ : QuadraticFor
     exact ((equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff hQ₁ hQ₂ hV hW).mpr
       hiso).exists_units_smul_equivalent
   · -- Both forms have a radical line, and their regular parts are ternary.
-    exact exists_units_smul_equivalent_of_finrank_radical_eq_of_finite Q₁ Q₂ (hV.trans hW.symm)
-      hrad (by rw [hV, h1]; decide)
+    exact exists_units_smul_equivalent_of_finrank_radical_eq Q₁ Q₂ (hV.trans hW.symm) hrad
+      (by rw [hV, h1]; decide)
 
 /-- **The cone.** A quaternary form over a finite field, of any characteristic, is similar to the
 sum of the zero form on a line and a regular ternary form `N` exactly when its radical is a
@@ -252,7 +237,7 @@ theorem exists_units_smul_equivalent_zero_prod_iff {U : Type*} [AddCommGroup U] 
   · rintro ⟨c, h⟩
     rw [h.finrank_radical_eq_of_smul, hrad]
   · intro h
-    exact exists_units_smul_equivalent_of_finrank_radical_eq_of_finite Q _ (hV.trans hdim.symm)
+    exact exists_units_smul_equivalent_of_finrank_radical_eq Q _ (hV.trans hdim.symm)
       (h.trans hrad.symm) (by rw [hV, h]; decide)
 
 section Invertible

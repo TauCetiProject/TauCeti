@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.LowRank
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.TensorProduct
 import TauCeti.FieldTheory.Finite.Nonsquare
+import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
+import TauCeti.LinearAlgebra.QuadraticForm.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Henselian
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
@@ -48,7 +50,8 @@ the radical extends this to degenerate forms of the same dimension and the same 
 * `QuadraticForm.exists_units_smul_equivalent_of_odd_finrank`: regular forms of the same odd
   dimension are similar.
 * `QuadraticForm.exists_units_smul_equivalent_of_finrank_radical_eq`: more generally, forms of
-  the same dimension and the same odd rank are similar.
+  the same dimension and the same odd rank are similar; this holds over every finite field,
+  including in characteristic two.
 
 ## References
 
@@ -148,9 +151,13 @@ open TauCeti
 
 universe u
 
-variable {K : Type u} [Field K] [Finite K] [Invertible (2 : K)]
+variable {K : Type u} [Field K] [Finite K]
   {V W : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+
+section Invertible
+
+variable [Invertible (2 : K)]
 
 /-- **Classification of regular forms over a finite field** (Lam II.3.5): two regular quadratic
 forms on spaces of the same finite dimension over a finite field in which two is invertible are
@@ -183,12 +190,11 @@ theorem exists_units_smul_equivalent_of_odd_finrank (Q : QuadraticForm K V) (hQ 
     RegularFormClass.discr_mk_rankOne_mul_of_odd _ (by rwa [rank_formClass]), hu, hv,
     squareClass_mul, add_right_comm, ZModModule.add_self, zero_add]
 
-/-- **Forms of odd rank over a finite field are similar**: if `Q` and `R` are quadratic forms on
-spaces of the same finite dimension over a finite field in which two is invertible, whose radicals
-have the same dimension and whose rank `dim V - dim (radical Q)` is odd, then `c • Q` is isometric
-to `R` for some unit `c`. Each form is the zero form on its radical plus a regular form of that
-rank, and the regular summands are similar. -/
-theorem exists_units_smul_equivalent_of_finrank_radical_eq (Q : QuadraticForm K V)
+/-- The case of `QuadraticForm.exists_units_smul_equivalent_of_finrank_radical_eq` in which two is
+invertible. Each form is the zero form on its radical plus a regular form of the odd rank
+`dim V - dim (radical Q)`, and the regular summands are similar. -/
+private theorem exists_units_smul_equivalent_of_finrank_radical_eq_of_invertible
+    (Q : QuadraticForm K V)
     (R : QuadraticForm K W) (hdim : Module.finrank K V = Module.finrank K W)
     (hrad : Module.finrank K Q.radical = Module.finrank K R.radical)
     (hodd : Odd (Module.finrank K V - Module.finrank K Q.radical)) :
@@ -205,5 +211,25 @@ theorem exists_units_smul_equivalent_of_finrank_radical_eq (Q : QuadraticForm K 
   -- Scaling by a unit keeps the radical, so `C₁` is still a radical complement for `c • Q`.
   have hrad' := radical_smul c.isUnit Q
   exact ⟨c, equivalent_of_isCompl_radical (hrad' ▸ hC₁) hC₂ (by rw [hrad']; exact hrad) hc⟩
+
+end Invertible
+
+/-- **Forms of odd rank over a finite field are similar**: if `Q` and `R` are quadratic forms on
+spaces of the same finite dimension over a finite field, of any characteristic, whose radicals
+have the same dimension and whose rank `dim V - dim (radical Q)` is odd, then `c • Q` is isometric
+to `R` for some unit `c`. When two is invertible the regular parts are similar by the
+discriminant; in characteristic two the forms are even isometric
+(`QuadraticForm.equivalent_of_finrank_radical_eq_of_finite`). -/
+theorem exists_units_smul_equivalent_of_finrank_radical_eq (Q : QuadraticForm K V)
+    (R : QuadraticForm K W) (hdim : Module.finrank K V = Module.finrank K W)
+    (hrad : Module.finrank K Q.radical = Module.finrank K R.radical)
+    (hodd : Odd (Module.finrank K V - Module.finrank K Q.radical)) :
+    ∃ c : Kˣ, ((c : K) • Q).Equivalent R := by
+  by_cases h2 : (2 : K) = 0
+  · have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
+    exact (equivalent_of_finrank_radical_eq_of_finite Q R hdim hrad
+      hodd).exists_units_smul_equivalent
+  · have := invertibleOfNonzero h2
+    exact exists_units_smul_equivalent_of_finrank_radical_eq_of_invertible Q R hdim hrad hodd
 
 end QuadraticForm
