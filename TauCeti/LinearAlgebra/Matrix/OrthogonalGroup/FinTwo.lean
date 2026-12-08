@@ -37,6 +37,12 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 * `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_one`,
   `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one`: the normal forms of rotations and
   reflections.
+* `Matrix.det_eq_one_of_mem_orthogonalGroup_fin_two_of_commute` and
+  `Matrix.eq_one_or_eq_neg_one_of_mem_orthogonalGroup_fin_two_of_commute`: a matrix of `O(2)`
+  commuting with the quarter turn `!![0, -1; 1, 0]` is a rotation, and one commuting moreover with
+  the reflection `!![1, 0; 0, -1]` is `±1`. As rotations commute
+  (`Matrix.SpecialOrthogonalGroup.mul_comm_of_le_two`), the rotations form their own
+  centralizer in `O(2)`, and the centre of `O(2)` is `{1, -1}`.
 * `TauCeti.orthogonalRotation_zero`, `TauCeti.orthogonalRotation_add`,
   `TauCeti.orthogonalRotation_inv`: the rotations form a one-parameter subgroup of `O(2)`.
 * `TauCeti.orthogonalPhase_mul`: `z(gh) = z(g) z(h) ^ (det g)`.
@@ -106,6 +112,40 @@ theorem eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one (hA : A ∈ orthogon
   (eta_fin_two A).trans (by
     rw [apply_one_one_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one hA hdet,
       apply_zero_one_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one hA hdet])
+
+/-- **An orthogonal `2 × 2` matrix commuting with the quarter turn is a rotation**: if `A` commutes
+with `!![0, -1; 1, 0]`, then `A = !![a, -b; b, a]`, whose determinant `a ^ 2 + b ^ 2` is the squared
+length of its first column, `1`. -/
+theorem det_eq_one_of_mem_orthogonalGroup_fin_two_of_commute (hA : A ∈ orthogonalGroup (Fin 2) R)
+    (h : Commute A !![0, -1; 1, 0]) : A.det = 1 := by
+  have h₀₀ := congrFun₂ h.eq 0 0
+  have h₀₁ := congrFun₂ h.eq 0 1
+  simp only [Fin.isValue, Matrix.mul_apply, of_apply, cons_val', cons_val_zero,
+    cons_val_fin_one, Fin.sum_univ_two, mul_zero, cons_val_one, mul_one, zero_add, zero_mul,
+    neg_mul, one_mul, mul_neg, add_zero, neg_inj] at h₀₀ h₀₁
+  rw [det_fin_two]
+  linear_combination sq_add_sq_of_mem_orthogonalGroup_fin_two hA - A 0 0 * h₀₁ - A 1 0 * h₀₀
+
+/-- **Only `±1` commute with the quarter turn and a reflection.** Over a commutative ring without
+zero divisors in which `2 ≠ 0`, an orthogonal `2 × 2` matrix commuting with the quarter turn
+`!![0, -1; 1, 0]` and with the reflection `!![1, 0; 0, -1]` is `1` or `-1`: the first makes it a
+rotation `!![a, -b; b, a]`, the second forces `2 b = 0`, and then `a ^ 2 = 1`. -/
+theorem eq_one_or_eq_neg_one_of_mem_orthogonalGroup_fin_two_of_commute [NoZeroDivisors R]
+    [NeZero (2 : R)] (hA : A ∈ orthogonalGroup (Fin 2) R) (hJ : Commute A !![0, -1; 1, 0])
+    (hD : Commute A !![1, 0; 0, -1]) : A = 1 ∨ A = -1 := by
+  have h₀₀ := congrFun₂ hJ.eq 0 0
+  have h₀₁ := congrFun₂ hJ.eq 0 1
+  have k₁₀ := congrFun₂ hD.eq 1 0
+  simp only [Fin.isValue, Matrix.mul_apply, of_apply, cons_val', cons_val_zero,
+    cons_val_fin_one, Fin.sum_univ_two, mul_zero, cons_val_one, mul_one, zero_add, zero_mul,
+    neg_mul, one_mul, mul_neg, add_zero, neg_inj] at h₀₀ h₀₁ k₁₀
+  have hb : A 1 0 = 0 := by
+    have h2 : (2 : R) * A 1 0 = 0 := by linear_combination k₁₀
+    exact (mul_eq_zero.1 h2).resolve_left two_ne_zero
+  have hc : A 0 1 = 0 := by rw [h₀₀, hb, neg_zero]
+  have hsq : A 0 0 ^ 2 = 1 := by simpa [hb] using sq_add_sq_of_mem_orthogonalGroup_fin_two hA
+  refine (sq_eq_one_iff.1 hsq).imp (fun ha ↦ ?_) fun ha ↦ ?_ <;>
+    ext i j <;> fin_cases i <;> fin_cases j <;> simp [ha, hb, hc, ← h₀₁]
 
 end Matrix
 
