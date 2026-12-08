@@ -149,6 +149,11 @@ theorem flat_toAlmost_obj_iff (M : ModuleCat.{u} V) :
   have key {X Y : ModuleCat.{u} V} (f : X ⟶ Y) : Mono ((tensorLeft M ⋙ toAlmost S).map f) ↔
       S.IsAlmostZero (LinearMap.ker (f.hom.lTensor M)) := by
     rw [Functor.comp_map, curriedTensor_obj_map, mono_toAlmost_map_iff, ModuleCat.hom_whiskerLeft]
+    -- The two sides differ only in the carrier and module instance of the kernel's ambient
+    -- module: the left uses `M ⊗ X`, which the `MonoidalCategoryStruct (ModuleCat V)`
+    -- instance defines as `ModuleCat.of V (M ⊗[V] X)`, and the right uses `M ⊗[V] X` itself.
+    -- Unfolding that instance identifies them, so `Iff.rfl` closes the goal at default
+    -- transparency where the reducible `rfl` of `rw` does not.
     exact Iff.rfl
   refine ⟨fun _ X Y f hf ↦ ?_, fun h ↦ ?_⟩
   · have : Mono f := (ModuleCat.mono_iff_injective f).mpr hf
@@ -182,10 +187,7 @@ theorem isAlmostZero_torsionBy_of_flat {M : ModuleCat.{u} V} [Flat ((toAlmost S)
       f y ∈ LinearMap.ker ((x • LinearMap.id : V →ₗ[V] V).lTensor M) := by
     obtain ⟨y, hy⟩ := y
     rw [Submodule.mem_torsionBy_iff] at hy
-    simp only [f, LinearMap.mem_ker, LinearMap.lTensor_smul, LinearMap.lTensor_id,
-      LinearMap.smul_apply, LinearMap.id_apply, LinearMap.coe_comp, Function.comp_apply,
-      Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, TensorProduct.rid_symm_apply,
-      smul_tmul', hy, zero_tmul]
+    simp [f, LinearMap.lTensor_smul, smul_tmul', hy]
   exact h.of_injective (f := f.codRestrict _ hf) <| (LinearMap.injective_codRestrict_iff hf).mpr <|
     (TensorProduct.rid V M).symm.injective.comp Subtype.val_injective
 
