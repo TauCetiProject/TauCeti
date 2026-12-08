@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Holder.Little.Cusp
 public import TauCeti.Analysis.Holder.Zygmund.Basic
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
 # Smooth functions are not dense in the Hölder–Zygmund space `𝒞^α`
@@ -83,12 +82,6 @@ theorem exists_pos_forall_le_norm_sub_of_eqOn_norm_rpow [Nontrivial E] (hα0 : 0
         c ≤ ‖u - v‖ := by
   set T := toHolderSpace F φ hα0 hα1
   refine ⟨(‖T‖ + 1)⁻¹, by positivity, fun v g hg hlim ↦ ?_⟩
-  -- The Hölder representatives of `u` and `v` are `f` and `g`.
-  have hrepr : ∀ {w : BesovSpace F φ α ∞ ∞} {h : E →ᵇ F},
-      (toLpTop volume ℂ h : 𝓢'(E, F)) = w.toDistr → ⇑(T w) = h := fun {w h} hh ↦ by
-    rw [← HolderSpace.coe_toBoundedContinuousFunction]
-    exact congrArg (⇑) (toTemperedDistribution_toLpTop_injective (μ := volume)
-      ((toLpTop_toHolderSpace φ hα0 hα1 w).trans hh.symm))
   -- The cusp has `α`-Hölder difference quotient `1` at `0`.
   have hf0 : f 0 = 0 := norm_eq_zero.1 <| by
     simpa [Real.zero_rpow (NNReal.coe_pos.2 hα0).ne'] using hfr (mem_ball_self hr)
@@ -99,7 +92,8 @@ theorem exists_pos_forall_le_norm_sub_of_eqOn_norm_rpow [Nontrivial E] (hα0 : 0
   -- So the Hölder norm of `T (u - v)`, which represents `f - g`, is at least `1`.
   have hT : ⇑(T (u - v)) = fun x ↦ f x - g x := by
     ext x
-    rw [map_sub, HolderSpace.sub_apply, hrepr hf, hrepr hg]
+    rw [map_sub, HolderSpace.sub_apply, coe_toHolderSpace_eq_of_toDistr_eq φ hα0 hα1 hf,
+      coe_toHolderSpace_eq_of_toDistr_eq φ hα0 hα1 hg]
   have hone : 1 ≤ ‖T (u - v)‖ := by
     have h := (T (u - v)).holderWith_nnnorm.holderOnWith univ
     rw [hT] at h
