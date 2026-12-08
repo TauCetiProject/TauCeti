@@ -250,14 +250,24 @@ theorem sectionChartSobolevEquiv_symm {s : ℝ} :
     sectionChartSobolevEquiv_toSectionChartSobolevSpace, ContinuousLinearEquiv.symm_apply_eq,
     sectionChartSobolevEquiv_toSectionChartSobolevSpace, apply_symm_apply]
 
-/-- **The identity acts as the identity.** The identity of the smooth sections of `E`, which covers
-the identity of `M`, acts on the Sobolev spaces of `E` as the identity. -/
+/-- **The identity acts as the change of chart and frame data.** The identity of the smooth
+sections of `E`, which covers the identity of `M`, acts from the Sobolev space of one choice of
+chart and frame data for `E` to that of another as the isomorphism
+`TauCeti.sectionChartSobolevSpaceCongr`. For the same data on both sides this is the identity
+(`LinearMap.rangeClosureCongr_self`). -/
 @[simp]
-theorem sectionChartSobolevEquiv_refl {s : ℝ} :
+theorem sectionChartSobolevEquiv_refl {ι₂ κ₂ : Type*} [Fintype ι₂] [Fintype κ₂]
+    {c : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    {hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
+    {θ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ)} {r : ι₂ → Trivialization V (π V E)}
+    [∀ i, MemTrivializationAtlas (r i)] {σ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    {hσ : ∀ i, tsupport (σ i) ⊆ (r i).baseSet} {d : Module.Basis κ₂ ℂ V}
+    (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
+    (hσθ : ∀ i, ∀ y ∈ tsupport (θ i), σ i ((c i).symm y) = 1) {s : ℝ} :
     (LinearEquiv.refl ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯).sectionChartSobolevEquiv
-        he ψ t ρ hρ b he ψ t ρ hρ b (Φ := Diffeomorph.refl _ M ∞) (fun _ _ ↦ by simp)
-        hψ hρψ hψ hρψ s =
-      ContinuousLinearEquiv.refl ℂ _ :=
+        he ψ t ρ hρ b hc θ r σ hσ d (Φ := Diffeomorph.refl _ M ∞) (fun _ _ ↦ by simp)
+        hψ hρψ hθ hσθ s =
+      sectionChartSobolevSpaceCongr hc θ r σ hσ d he ψ t ρ hρ b hθ hσθ hψ hρψ s :=
   ContinuousLinearEquiv.coe_injective (LinearMap.rangeClosure_ext _ fun u ↦ by simp)
 
 /-- **The action commutes with the inclusions** `H^s ⊆ H^r` for `r ≤ s`. -/
