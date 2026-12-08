@@ -71,7 +71,7 @@ theorem card_mul_card_le_indepNum_mul_card_of_hom (hH : H.IsVertexTransitive) (f
     {t : Finset W} (ht : H.IsIndepSet (t : Set W)) :
     Fintype.card V * #t ≤ G.indepNum * Fintype.card W := by
   classical
-  have : Fintype (H ≃g H) := @Fintype.ofFinite _ (Finite.of_injective _ RelIso.toEquiv_injective)
+  have := Fintype.ofFinite (H ≃g H)
   have := isVertexTransitive_iff_isPretransitive.mp hH
   -- For each automorphism `φ`, the vertices `x` with `φ (f x) ∈ t` form a coclique of `G`.
   have hle (φ : H ≃g H) : #{x : V | φ • f x ∈ t} ≤ G.indepNum :=
@@ -126,7 +126,7 @@ theorem IsCore.card_mul_card_fiber_eq [Fintype U] [Fintype V] [DecidableEq U] (h
     (hG : G.IsVertexTransitive) (ι : K →g G) (r : G →g K) (z : U) :
     Fintype.card U * #{x : V | r x = z} = Fintype.card V := by
   classical
-  have : Fintype (G ≃g G) := @Fintype.ofFinite _ (Finite.of_injective _ RelIso.toEquiv_injective)
+  have := Fintype.ofFinite (G ≃g G)
   have := isVertexTransitive_iff_isPretransitive.mp hG
   -- For each automorphism `φ`, exactly one vertex `u` of `K` has `r (φ (ι u)) = z`.
   have hone (φ : G ≃g G) : #{u : U | φ • ι u ∈ ({x : V | r x = z} : Finset V)} = 1 := by
