@@ -36,8 +36,9 @@ the order hierarchy:
   (`Finpartition.eq_of_le_of_card_parts_le`).
 * **Distributive lattices and generalized Boolean algebras:** cardinality bounds for common
   refinements, `Finpartition.sup_filter_le_eq`, interaction of `Finpartition.restrict` with parts,
-  `Finpartition.extend`, `Finpartition.bind`, and complementary parts
-  (`Finpartition.parts_restrict_of_disjoint_sup`), the two-piece cut `Finpartition.splitPartition`
+  `Finpartition.extend`, `Finpartition.bind`, and complementary or union-of-parts cuts
+  (`Finpartition.parts_restrict_of_forall_le_or_disjoint`,
+  `Finpartition.parts_restrict_of_disjoint_sup`), the two-piece cut `Finpartition.splitPartition`
   of an element along another, and the common refinement of finitely many elements relative to any
   ambient element (`Finpartition.exists_forall_le_or_disjoint`).
 * **Set partitions:** the partition `Finpartition.ofFibers` into fibres of a map to a finite type,
@@ -264,14 +265,32 @@ theorem card_parts_inf_le_mul (P Q : Finpartition a) :
   exact Finset.card_erase_le.trans
     (Finset.card_image_le.trans_eq (Finset.card_product _ _))
 
+/-- If every part of `P` lies below `c` or is disjoint from `c`, then restricting `P` to `c` keeps
+exactly the parts below `c`. -/
+theorem parts_restrict_of_forall_le_or_disjoint {P : Finpartition a} {c : α}
+    [DecidablePred (· ≤ c)] (hc : c ≤ a) (hP : ∀ d ∈ P.parts, d ≤ c ∨ Disjoint d c) :
+    (P.restrict hc).parts = {d ∈ P.parts | d ≤ c} := by
+  ext x
+  simp only [parts_restrict, mem_erase, mem_image, mem_filter]
+  constructor
+  · rintro ⟨hx, d, hd, rfl⟩
+    rcases hP d hd with hdc | hdc
+    · rw [inf_eq_left.2 hdc]
+      exact ⟨hd, hdc⟩
+    · exact absurd hdc.eq_bot hx
+  · rintro ⟨hx, hxc⟩
+    exact ⟨P.ne_bot hx, x, hx, inf_eq_left.2 hxc⟩
+
 /-- Restricting a finite partition to one of its parts gives the partition of that part into one
 part. -/
 @[simp]
 theorem restrict_of_mem_parts {P : Finpartition a} {b : α} (hb : b ∈ P.parts) :
     P.restrict (P.le hb) = ⊤ := by
+  classical
   refine eq_top_of_mem_parts ?_
-  rw [parts_restrict]
-  exact mem_erase.2 ⟨P.ne_bot hb, mem_image.2 ⟨b, hb, inf_idem b⟩⟩
+  rw [parts_restrict_of_forall_le_or_disjoint (P.le hb) fun d hd =>
+    (eq_or_ne d b).imp le_of_eq (P.disjoint hd hb)]
+  exact mem_filter.2 ⟨hb, le_rfl⟩
 
 /-- Restricting `P.extend`, the partition `P` of `a` with the extra part `b`, back to `a` recovers
 `P`. -/
@@ -287,47 +306,51 @@ theorem restrict_extend {b c : α} (P : Finpartition a) (hb : b ≠ ⊥) (hab : 
 @[simp]
 theorem restrict_bind {P : Finpartition a} {Q : ∀ i ∈ P.parts, Finpartition i} {b : α}
     (hb : b ∈ P.parts) : (P.bind Q).restrict (P.le hb) = Q b hb := by
+  classical
   ext x
-  simp only [parts_restrict, mem_erase, mem_image, mem_bind]
-  constructor
-  · rintro ⟨hx, c, ⟨d, hd, hc⟩, rfl⟩
-    obtain rfl | hdb := eq_or_ne d b
-    · rwa [inf_eq_left.2 ((Q d hd).le hc)]
-    · exact absurd ((P.disjoint hd hb hdb).mono_left ((Q d hd).le hc)).eq_bot hx
-  · intro hx
-    exact ⟨(Q b hb).ne_bot hx, x, ⟨b, hb, hx⟩, inf_eq_left.2 ((Q b hb).le hx)⟩
+  rw [parts_restrict_of_forall_le_or_disjoint (P.le hb) fun d hd =>
+    le_or_disjoint_of_le (bind_le P Q) hd hb, mem_filter, mem_bind]
+  refine ⟨?_, fun hx => ⟨⟨b, hb, hx⟩, (Q b hb).le hx⟩⟩
+  rintro ⟨⟨d, hd, hxd⟩, hxb⟩
+  obtain rfl : d = b := by
+    by_contra hdb
+    exact (Q d hd).ne_bot hxd <| disjoint_self.1 <|
+      (P.disjoint hd hb hdb).mono ((Q d hd).le hxd) hxb
+  exact hxd
 
 /-- Juxtaposing the restrictions of a refinement `Q ≤ P` to the parts of `P` recovers `Q`. -/
 @[simp]
 theorem bind_restrict {P Q : Finpartition a} (h : Q ≤ P) :
     (P.bind fun _ hb => Q.restrict (P.le hb)) = Q := by
+  classical
   ext x
-  simp only [mem_bind, parts_restrict, mem_erase, mem_image]
-  constructor
-  · rintro ⟨b, hb, hx, c, hc, rfl⟩
-    rcases le_or_disjoint_of_le h hc hb with hcb | hcb
-    · rwa [inf_eq_left.2 hcb]
-    · exact absurd hcb.eq_bot hx
-  · intro hx
-    obtain ⟨b, hb, hxb⟩ := le_def.1 h x hx
-    exact ⟨b, hb, Q.ne_bot hx, x, hx, inf_eq_left.2 hxb⟩
+  rw [mem_bind]
+  refine ⟨?_, fun hx => ?_⟩
+  · rintro ⟨b, hb, hx⟩
+    rw [parts_restrict_of_forall_le_or_disjoint (P.le hb)
+      (fun d hd => le_or_disjoint_of_le h hd hb), mem_filter] at hx
+    exact hx.1
+  · obtain ⟨b, hb, hxb⟩ := le_def.1 h x hx
+    refine ⟨b, hb, ?_⟩
+    rw [parts_restrict_of_forall_le_or_disjoint (P.le hb)
+      (fun d hd => le_or_disjoint_of_le h hd hb), mem_filter]
+    exact ⟨hx, hxb⟩
 
 /-- Restricting a finite partition with part `b` to a complement `c` of `b` in `a` deletes `b`. -/
 theorem parts_restrict_of_disjoint_sup {P : Finpartition a} {b c : α} (hb : b ∈ P.parts)
     (hbc : Disjoint b c) (hsup : b ⊔ c = a) :
     (P.restrict (hsup ▸ le_sup_right)).parts = P.parts.erase b := by
-  have hd {d : α} (hd : d ∈ P.parts) (hdb : d ≠ b) : d ⊓ c = d :=
-    inf_eq_left.2 ((P.disjoint hd hb hdb).left_le_of_le_sup_left (hsup.symm ▸ P.le hd))
-  ext x
-  simp only [parts_restrict, mem_erase, mem_image]
-  constructor
-  · rintro ⟨hx, d, hdp, rfl⟩
-    obtain rfl | hdb := eq_or_ne d b
-    · exact absurd hbc.eq_bot hx
-    · rw [hd hdp hdb]
-      exact ⟨hdb, hdp⟩
-  · rintro ⟨hxb, hx⟩
-    exact ⟨P.ne_bot hx, x, hx, hd hx hxb⟩
+  classical
+  have hle {d : α} (hd : d ∈ P.parts) (hdb : d ≠ b) : d ≤ c :=
+    (P.disjoint hd hb hdb).left_le_of_le_sup_left (hsup.symm ▸ P.le hd)
+  rw [parts_restrict_of_forall_le_or_disjoint (hsup ▸ le_sup_right) fun d hd => by
+    rcases eq_or_ne d b with rfl | hdb
+    · exact Or.inr hbc
+    · exact Or.inl (hle hd hdb)]
+  ext d
+  simp only [mem_filter, mem_erase, and_comm]
+  refine and_congr_left fun hd =>
+    ⟨fun hdc hdb => P.ne_bot hb (disjoint_self.1 (hbc.mono_right (hdb ▸ hdc))), hle hd⟩
 
 end DistribLattice
 
@@ -348,6 +371,13 @@ def splitPartition [DecidableEq α] (a b : α) : Finpartition a :=
 theorem parts_splitPartition [DecidableEq α] (a b : α) :
     (splitPartition a b).parts = ({a ⊓ b, a \ b} : Finset α).erase ⊥ := by
   simp only [splitPartition, ofErase_parts]
+
+/-- When `b ≤ a` and both `b` and `a \ b` are non-bottom, the parts of `splitPartition a b` are `b`
+and `a \ b`. -/
+theorem parts_splitPartition_of_le [DecidableEq α] {a b : α} (hba : b ≤ a) (hb : b ≠ ⊥)
+    (hab : a \ b ≠ ⊥) : (splitPartition a b).parts = {b, a \ b} := by
+  rw [parts_splitPartition, inf_eq_right.2 hba, erase_eq_of_notMem]
+  simp [hb.symm, hab.symm]
 
 /-- A split partition has at most two parts. -/
 theorem card_parts_splitPartition_le [DecidableEq α] (a b : α) :
@@ -969,6 +999,11 @@ theorem part_splitPartition_of_mem {z : α} (hzs : z ∈ s) (hzC : z ∈ C) :
   refine part_eq_of_mem _ ?_ hz
   rw [parts_splitPartition]
   exact mem_erase.2 ⟨ne_empty_of_mem hz, mem_insert_self _ _⟩
+
+/-- For `C ⊆ s`, the part of `splitPartition s C` through a point of `C` is `C`. -/
+theorem part_splitPartition_of_mem_of_subset (hCs : C ⊆ s) {z : α} (hz : z ∈ C) :
+    (splitPartition s C).part z = C := by
+  rw [part_splitPartition_of_mem (hCs hz) hz, inter_eq_right.2 hCs]
 
 /-- The part of `splitPartition s C` through a point of `s` outside `C` is `s \ C`. -/
 @[simp]
