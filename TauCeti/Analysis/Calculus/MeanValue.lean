@@ -298,30 +298,20 @@ theorem ContinuousOn.exists_deriv_comp_mul_sub_eq {g f f' : ℝ → ℝ} {l u : 
     (hfc : ContinuousOn f (g '' Icc l u))
     (hf : ∀ x ∈ interior (g '' Icc l u), HasDerivAt f (f' x) x) :
     ∃ t ∈ Icc l u, f' (g t) * (g u - g l) = f (g u) - f (g l) := by
-  have hmean {p q : ℝ} (hfc : ContinuousOn f (uIcc p q))
-      (hf : ∀ x ∈ interior (uIcc p q), HasDerivAt f (f' x) x) :
-      ∃ x ∈ uIcc p q, f' x * (q - p) = f q - f p := by
-    wlog hpq : p ≤ q generalizing p q
-    · obtain ⟨x, hx, he⟩ := this (by simpa only [uIcc_comm] using hfc)
-        (by simpa only [uIcc_comm] using hf) (le_of_not_ge hpq)
-      refine ⟨x, by simpa only [uIcc_comm] using hx, ?_⟩
-      rw [← neg_sub p q, mul_neg, he, neg_sub]
-    rcases hpq.eq_or_lt with rfl | hpq
-    · exact ⟨p, by simp, by simp⟩
-    obtain ⟨x, hx, he⟩ := exists_hasDerivAt_eq_slope f f' hpq
-      (by simpa only [uIcc_of_le hpq.le] using hfc)
-      (by simpa only [uIcc_of_le hpq.le, interior_Icc] using hf)
-    refine ⟨x, by simpa only [uIcc_of_le hpq.le] using Ioo_subset_Icc_self hx, ?_⟩
-    rw [he, div_mul_cancel₀ _ (sub_ne_zero.mpr hpq.ne')]
   -- The intermediate value theorem turns the state-space mean value into a time tag.
   have himage : uIcc (g l) (g u) ⊆ g '' Icc l u := by
     simpa only [uIcc_of_le hlu] using
       (intermediate_value_uIcc (a := l) (b := u) (f := g)
         (by simpa only [uIcc_of_le hlu] using hgc))
-  obtain ⟨x, hx, he⟩ := hmean (hfc.mono himage)
-    (fun x hx ↦ hf x (interior_mono himage hx))
+  -- Unfold `uIcc` by its equation lemma, `uIcc a b = Icc (a ⊓ b) (a ⊔ b)`.
+  rw [uIcc] at himage
+  obtain ⟨_, ⟨x, hx, rfl⟩, he⟩ := TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt
+    ((nonempty_Icc.2 inf_le_sup).image f') (hfc.mono himage)
+    (fun y hy ↦ ⟨f' y, mem_image_of_mem f' (Ioo_subset_Icc_self hy),
+      hf y (interior_mono himage (by rwa [interior_Icc]))⟩)
+    (mem_Icc.2 ⟨inf_le_left, le_sup_left⟩) (mem_Icc.2 ⟨inf_le_right, le_sup_right⟩)
   obtain ⟨t, ht, rfl⟩ := himage hx
-  exact ⟨t, ht, he⟩
+  exact ⟨t, ht, he.symm⟩
 
 namespace Convex
 
