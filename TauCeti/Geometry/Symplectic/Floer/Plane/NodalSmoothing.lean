@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Geometry.Manifold.Algebra.SMul
+import TauCeti.Analysis.SpecialFunctions.Log.DivLeIff
 
 /-!
 # Smoothing the nodal pair of PSS planes
@@ -265,20 +266,6 @@ theorem contDiff_nodalSmoothingCoeff {n : ℕ∞} :
 
 /-! ### The perturbation datum of the smoothed cylinder -/
 
-/-- **The neck parameter is at most `c` exactly below the threshold `exp (2π c)`.** For a gluing
-parameter `τ > 0`, the neck parameter `log τ / (2π)` is at most `c` exactly when
-`τ ≤ exp (2π c)`. -/
-private theorem log_div_two_pi_le_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
-    Real.log τ / (2 * π) ≤ c ↔ τ ≤ Real.exp (2 * π * c) := by
-  rw [div_le_iff₀ Real.two_pi_pos, mul_comm c, Real.log_le_iff_le_exp hτ]
-
-/-- **The neck parameter is at least `c` exactly above the threshold `exp (2π c)`.** For a
-gluing parameter `τ > 0`, the neck parameter `log τ / (2π)` is at least `c` exactly when
-`exp (2π c) ≤ τ`. -/
-private theorem le_log_div_two_pi_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
-    c ≤ Real.log τ / (2 * π) ↔ Real.exp (2 * π * c) ≤ τ := by
-  rw [le_div_iff₀ Real.two_pi_pos, mul_comm c, Real.le_log_iff_exp_le hτ]
-
 variable {M : Type*}
 
 /-- **The perturbation datum of the cylinder smoothing the nodal pair of PSS planes.** For the
@@ -317,7 +304,8 @@ theorem nodalSmoothingPerturbation_apply_eq_add (hH : Function.Periodic H 1) {τ
     (hτ : 0 < τ) (hτ₁ : τ ≤ Real.exp (4 * π)) {w : ℂ} (hw : w ≠ 0) (x : M) (v : ℂ) :
     nodalSmoothingPerturbation τ H w x v =
       positive.perturbation H w x v + negative.perturbation H (τ / w) x (-(τ / w ^ 2) * v) := by
-  have hc : Real.log τ / (2 * π) ≤ 2 := (log_div_two_pi_le_iff hτ).2 (hτ₁.trans_eq (by ring_nf))
+  have hc : Real.log τ / (2 * π) ≤ 2 := (Real.log_div_le_iff hτ Real.two_pi_pos).2
+    (hτ₁.trans_eq (by ring_nf))
   rw [perturbation_negative_div_apply hH hτ hw, nodalSmoothingPerturbation_def, smul_apply,
     nodalSmoothingCoeff_of_le_two hc, perturbation_def, smul_apply, endSign_positive, one_mul,
     smul_eq_mul, smul_eq_mul]
@@ -389,8 +377,9 @@ theorem nodalSmoothingPerturbation_of_exp_le {τ : ℝ} (hτ : Real.exp (8 * π)
     (x : M) :
     nodalSmoothingPerturbation τ H w x =
       H (positive.endCoord w).im x • positive.endAngularForm w := by
-  have hc : 4 ≤ Real.log τ / (2 * π) := (le_log_div_two_pi_iff ((Real.exp_pos _).trans_le hτ)).2
-    ((by ring_nf : Real.exp (2 * π * 4) = Real.exp (8 * π)).trans_le hτ)
+  have hc : 4 ≤ Real.log τ / (2 * π) :=
+    (Real.le_log_div_iff ((Real.exp_pos _).trans_le hτ) Real.two_pi_pos).2
+      ((by ring_nf : Real.exp (2 * π * 4) = Real.exp (8 * π)).trans_le hτ)
   rw [nodalSmoothingPerturbation_def, nodalSmoothingCoeff_of_four_le hc, one_mul]
 
 /-- **The smoothed datum is `H(t) dt` on the input end.** On the part `s ≥ 2` of the cylinder, the
