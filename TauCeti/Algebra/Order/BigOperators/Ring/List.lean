@@ -21,14 +21,9 @@ public section
 
 namespace List
 
-variable {α R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+variable {α R : Type*}
 
-private theorem sum_sq_le_length_mul_sum_sq (v : List R) :
-    v.sum ^ 2 ≤ (v.length : R) * (v.map (fun x => x ^ 2)).sum := by
-  simpa using Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin v.length))
-    (fun _ => (1 : R)) (fun i => v[i.val])
-
-private theorem map_consecutivePairs_closed (f : α → R) (a b : α) (m : List α) :
+private theorem map_consecutivePairs_closed [Sub R] (f : α → R) (a b : α) (m : List α) :
     ((a :: (m ++ [b])).consecutivePairs.map (fun e => f e.2 - f e.1)) =
       zipWith (· - ·) (m.map f ++ [f b]) (f a :: m.map f) := by
   induction m generalizing a with
@@ -39,10 +34,15 @@ private theorem map_consecutivePairs_closed (f : α → R) (a b : α) (m : List 
     rw [ih]
 
 /-- An endpoint difference is bounded by the squared increments along any list joining them. -/
-theorem sub_sq_le_length_consecutivePairs_mul_sum (f : α → R) {l : List α} {a b : α}
+theorem sub_sq_le_length_consecutivePairs_mul_sum
+    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] (f : α → R) {l : List α} {a b : α}
     (ha : l.head? = some a) (hb : l.getLast? = some b) :
     (f b - f a) ^ 2 ≤ (l.consecutivePairs.length : R) *
       (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum := by
+  have hCS (v : List R) : v.sum ^ 2 ≤ (v.length : R) * (v.map (fun x => x ^ 2)).sum := by
+    rw [← Fin.sum_univ_fun_getElem v (fun x => x ^ 2)]
+    simpa using Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin v.length))
+      (fun _ => (1 : R)) (fun i => v[i.val])
   obtain ⟨t, rfl⟩ := head?_eq_some_iff.mp ha
   obtain ⟨s, hs⟩ := getLast?_eq_some_iff.mp hb
   cases s with
@@ -58,7 +58,7 @@ theorem sub_sq_le_length_consecutivePairs_mul_sum (f : α → R) {l : List α} {
       rw [map_consecutivePairs_closed]
       exact sum_zipWith_sub_append_singleton_cons (f a) (f b) (m.map f)
     simpa only [hsum, length_map, map_map, Function.comp_def] using
-      sum_sq_le_length_mul_sum_sq
+      hCS
         ((a :: (m ++ [b])).consecutivePairs.map (fun e => f e.2 - f e.1))
 
 end List
