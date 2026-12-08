@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.Padics.UnitsCharacter
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Subrepresentation
 import Mathlib.NumberTheory.Padics.ProperSpace
+import TauCeti.NumberTheory.Padics.PadicNumbers
 
 /-!
 # Kirillov function spaces of the mirabolic group
@@ -364,6 +365,12 @@ theorem kirillovAction_apply_apply {F : Type*} [CommRing F]
     kirillovAction τ g φ x = τ (ofAdd (g.left.toAdd * x)) (φ (g.right * x)) :=
   (rfl)
 
+/-- `u(b) = (1 b; 0 1)` acts on the value at `x` by `τ(b x)`. -/
+theorem kirillovAction_inl_apply {F : Type*} [CommRing F]
+    (τ : Representation L (Multiplicative F) X) (b : F) (φ : Fˣ → X) (x : Fˣ) :
+    kirillovAction τ (inl (ofAdd b)) φ x = τ (ofAdd (b * x)) (φ x) := by
+  rw [kirillovAction_apply_apply, left_inl, right_inl, toAdd_ofAdd, one_mul]
+
 variable (σ : Representation L ℤ_[p]ˣ X) {τ : Representation L (Multiplicative ℚ_[p]) X}
   (h : ∀ (a : ℤ_[p]ˣ) (y : ℚ_[p]) (v : X),
     σ a (τ (ofAdd y) v) = τ (ofAdd (((a : ℤ_[p]) : ℚ_[p]) * y)) (σ a v))
@@ -648,7 +655,9 @@ action `ε(y) e^{t y}` the hypothesis holds as soon as `ε(y) - 1` is a unit
 theorem eq_zero_of_forall_kirillovAction_inl_eq_self {F : Type*} [CommRing F]
     {τ : Representation L (Multiplicative F) X} {y : F} (hτ : ∀ v, τ (ofAdd y) v = v → v = 0)
     {φ : Fˣ → X} (hφ : ∀ b : F, kirillovAction τ (inl (ofAdd b)) φ = φ) : φ = 0 := funext fun x ↦
-  hτ _ <| by simpa [mul_assoc] using congr_fun (hφ (y * ↑x⁻¹)) x
+  hτ _ <| by
+    simpa only [kirillovAction_inl_apply, Units.inv_mul_cancel_right] using
+      congr_fun (hφ (y * ↑x⁻¹)) x
 
 end General
 
@@ -657,12 +666,6 @@ section Padic
 variable {p : ℕ} [Fact p.Prime] {K X : Type*} [CommSemiring K] [Algebra ℚ_[p] K]
   [AddCommGroup X] [Module K X] [Module ℚ X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
   (ε : AddChar ℚ_[p] K)
-
-/-- `p^N x` lies in `ℤ_p` exactly when `‖x‖ ≤ p^N`. -/
-private theorem norm_p_zpow_mul_le_one_iff {N : ℤ} {x : ℚ_[p]} :
-    ‖(p : ℚ_[p]) ^ N * x‖ ≤ 1 ↔ ‖x‖ ≤ (p : ℝ) ^ N := by
-  rw [norm_mul, Padic.norm_p_zpow, zpow_neg,
-    inv_mul_le_iff₀ (zpow_pos (Nat.cast_pos.2 (Fact.out : p.Prime).pos) N), mul_one]
 
 /-- If `ε` is trivial on `ℤ_p`, a function `ℚ_pˣ → X` fixed by `u(p^N ℤ_p)` under the Kirillov
 action of `ε(y) e^{t y}` takes values killed by `t`. -/
@@ -677,11 +680,12 @@ theorem smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt ‖(p : ℚ_[p]) ^ N * x‖ hp
   have hy : ‖(p : ℚ_[p]) ^ N * (p : ℚ_[p]) ^ m * x‖ ≤ 1 := by
     rw [mul_right_comm, mul_comm, ← zpow_natCast]
-    exact norm_p_zpow_mul_le_one_iff.2 (by simpa using hm.le)
+    exact Padic.norm_p_zpow_mul_le_one_iff.2 (by simpa using hm.le)
   have hy0 : (p : ℚ_[p]) ^ N * (p : ℚ_[p]) ^ m * x ≠ 0 := by simp [hp0, zpow_ne_zero]
   refine (ε.kirillovTwist_apply_eq_self_iff_smul_eq_zero ht (Ne.isUnit hy0)
     (hε ⟨_, hy⟩)).1 ?_
-  simpa [mul_assoc] using congr_fun (hφ ((p : ℤ_[p]) ^ m)) x
+  simpa only [kirillovAction_inl_apply, PadicInt.coe_pow, PadicInt.coe_natCast] using
+    congr_fun (hφ ((p : ℤ_[p]) ^ m)) x
 
 /-- If `ε` is trivial on `ℤ_p`, a function `ℚ_pˣ → X` whose values are killed by `t` and vanish
 for `‖x‖ > p^N` is fixed by `u(p^N ℤ_p)` under the Kirillov action of `ε(y) e^{t y}`. -/
@@ -690,14 +694,14 @@ theorem kirillovAction_kirillovTwist_inl_pow_mul_eq_self (hε : ∀ c : ℤ_[p],
     (hφ : ∀ x : ℚ_[p]ˣ, φ x ≠ 0 → ‖(x : ℚ_[p])‖ ≤ (p : ℝ) ^ N) (c : ℤ_[p]) :
     kirillovAction (ε.kirillovTwist t ht) (inl (ofAdd ((p : ℚ_[p]) ^ N * c))) φ = φ := by
   ext x
-  simp only [kirillovAction_apply_apply, left_inl, right_inl, toAdd_ofAdd, one_mul]
+  rw [kirillovAction_inl_apply]
   by_cases hx : φ x = 0
   · rw [hx, map_zero]
   -- `u(p^N c)` multiplies the value at `x` by `ε(p^N c x)`, and `p^N c x ∈ ℤ_p`.
   have hy : ‖(p : ℚ_[p]) ^ N * c * x‖ ≤ 1 := by
     rw [mul_right_comm, norm_mul]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (norm_p_zpow_mul_le_one_iff.2 (hφ x hx))).trans
-      c.norm_le_one
+    exact (mul_le_of_le_one_left (norm_nonneg _)
+      (Padic.norm_p_zpow_mul_le_one_iff.2 (hφ x hx))).trans c.norm_le_one
   rw [ε.kirillovTwist_apply_of_smul_eq_zero ht (htφ x), hε ⟨_, hy⟩, one_smul]
 
 /-- **The `u`-smooth functions with bounded support.** If `ε` is trivial on `ℤ_p`, a function
@@ -744,16 +748,21 @@ theorem apply_eq_zero_of_forall_kirillovAction_inl_eq_self
     calc (p : ℝ)⁻¹ = (p : ℝ) ^ (-(N + 1)) * (p : ℝ) ^ N := by
           rw [← zpow_add₀ hp.ne', show -(N + 1) + N = -1 by ring, zpow_neg_one]
       _ < (p : ℝ) ^ (-(N + 1)) * ‖(x : ℚ_[p])‖ := by gcongr
+  have hcp : ‖c‖ < p := by
+    rw [norm_inv]
+    exact inv_lt_of_inv_lt₀ hp hpx
   have hc : ‖c‖ ≤ 1 := by
-    simpa using (Padic.norm_le_pow_iff_norm_lt_pow_add_one c 0).2
-      (by simpa [c] using inv_lt_of_inv_lt₀ hp hpx)
+    have h := (Padic.norm_le_pow_iff_norm_lt_pow_add_one c 0).2 (by rwa [zero_add, zpow_one])
+    rwa [zpow_zero] at h
   refine ε.eq_zero_of_kirillovTwist_apply_eq_self ht (y := (p : ℚ_[p])⁻¹) hε ?_
   have h := congr_fun (hφ ⟨c, hc⟩) x
+  rw [kirillovAction_inl_apply] at h
   have hyx : (p : ℚ_[p]) ^ N * c * x = (p : ℚ_[p])⁻¹ := by
     simp only [c]
     rw [zpow_add_one₀ hp0]
     field_simp
-  simpa [hyx] using h
+  rw [← hyx]
+  exact h
 
 /-- **The functions fixed by `u(p^N ℤ_p)`.** Let `ε` be trivial on `ℤ_p` with `ε(p⁻¹) - 1` a unit,
 as for the additive character attached to a compatible system of `p`-power roots of unity. A
