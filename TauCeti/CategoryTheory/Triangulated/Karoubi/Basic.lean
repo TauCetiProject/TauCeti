@@ -43,8 +43,6 @@ the triangle of `C`.
 
 * `CategoryTheory.Idempotents.Karoubi.mem_distTriang_iff`: the distinguished triangles of
   `Karoubi C` are the retracts of images of distinguished triangles of `C`.
-* `CategoryTheory.Idempotents.Karoubi.distinguished_of_retract`: distinguished triangles of
-  `Karoubi C` are closed under retracts.
 * `CategoryTheory.Idempotents.Karoubi.triangleOfIdempotent_distinguished`: the triangle cut out of
   a distinguished triangle of `C` by an idempotent endomorphism is distinguished.
 * The instance `(toKaroubi C).IsTriangulated`. As `toKaroubi C` is fully faithful, Mathlib's
@@ -227,12 +225,6 @@ theorem mem_distTriang_iff (T : Triangle (Karoubi C)) :
     T ∈ distTriang (Karoubi C) ↔
       ∃ D ∈ distTriang C, Nonempty (Retract T ((toKaroubi C).mapTriangle.obj D)) :=
   Iff.rfl
-
-/-- Distinguished triangles of `Karoubi C` are closed under retracts. -/
-theorem distinguished_of_retract {T T' : Triangle (Karoubi C)} (r : Retract T T')
-    (h : T' ∈ distTriang (Karoubi C)) : T ∈ distTriang (Karoubi C) := by
-  obtain ⟨D, hD, ⟨r'⟩⟩ := h
-  exact ⟨D, hD, ⟨r.trans r'⟩⟩
 
 /-- The triangle cut out of a distinguished triangle of `C` by an idempotent endomorphism is
 distinguished. -/
