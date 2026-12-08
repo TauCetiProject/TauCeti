@@ -23,10 +23,11 @@ the root to a leaf, also when no input follows that path. The output is the labe
 reached, so both players know it and the last bit sent counts.
 
 The communication complexity `D(f)` of `f : X → Y → Bool` is the infimum of the depths of the
-protocols that compute `f`. When `X` or `Y` is finite, some protocol computes `f` and `D(f)` is
-the least depth of such a protocol. When no protocol computes `f`, the convention `sInf ∅ = 0`
-gives the value `D(f) = 0`, so the statements about `D(f)` assume that some protocol computes
-`f` or that `X` or `Y` is finite.
+protocols that compute `f`. When `X` is finite, the protocol in which Alice sends her input and
+Bob sends the answer computes `f`, and then `D(f)` is the least depth of a protocol that computes
+`f`. When no protocol computes `f`, the convention `sInf ∅ = 0` gives the value `D(f) = 0`, so
+the statements about `D(f)` assume that some protocol computes `f` or that `X` or `Y` is
+finite.
 
 ## Main definitions
 
@@ -272,7 +273,8 @@ theorem Protocol.exists_eval_eq_and_depth_le_clog [Fintype X] (f : X → Y → B
     (Function.extend e f fun _ _ => false)
   exact ⟨p, fun x y => by rw [hp, e.injective.extend_apply], hd⟩
 
-/-- For finite `X`, `D(f) ≤ ⌈log₂ |X|⌉ + 1`. In particular some protocol computes `f`. -/
+/-- For finite `X`, `D(f) ≤ ⌈log₂ |X|⌉ + 1`. The protocol that gives this bound is
+`Protocol.exists_eval_eq_and_depth_le_clog`. -/
 theorem commComplexity_le [Fintype X] (f : X → Y → Bool) :
     commComplexity f ≤ Nat.clog 2 (Fintype.card X) + 1 :=
   let ⟨p, hp, hd⟩ := exists_eval_eq_and_depth_le_clog f

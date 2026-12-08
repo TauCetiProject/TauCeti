@@ -82,6 +82,7 @@ theorem Protocol.exists_finpartition_isMonoRectangle [Fintype X] [Fintype Y] [De
     [DecidableEq Y] (p : Protocol X Y Bool) :
     ∃ P : Finpartition (univ : Finset (X × Y)),
       P.parts.card ≤ 2 ^ p.depth ∧ ∀ R ∈ P.parts, IsMonoRectangle (fun x y => p.eval x y) R := by
+  -- `t q` is `p.transcript q.1 q.2` by definition; the proof below unfolds `t` by this
   let t : X × Y → List Bool := fun q => p.transcript q.1 q.2
   -- the relation `Setoid.ker t` is the equality of transcripts
   let _ : DecidableRel (Setoid.ker t) := fun a b => decEq (t a) (t b)
