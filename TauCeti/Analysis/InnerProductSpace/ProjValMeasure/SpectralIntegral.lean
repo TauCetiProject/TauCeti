@@ -1006,8 +1006,8 @@ theorem ker_spectralIntegral (P : ProjValMeasure X H) {f : X → ℂ}
       LinearMap.range (P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) : H →ₗ[ℂ] H) := by
   ext x
   rw [P.mem_ker_spectralIntegral_iff_proj_apply_eq_self hf]
-  exact ((ContinuousLinearMap.isIdempotentElem_toLinearMap_iff.2
-    (P.proj_idem _ _)).mem_range_iff).symm
+  exact (LinearMap.IsIdempotentElem.mem_range_iff
+    (ContinuousLinearMap.isIdempotentElem_toLinearMap_iff.2 (P.proj_idem _ _))).symm
 
 /-- The spectral integral is injective on its actual domain precisely when its
 zero-set projection vanishes. No pointwise nonvanishing hypothesis is required. -/
