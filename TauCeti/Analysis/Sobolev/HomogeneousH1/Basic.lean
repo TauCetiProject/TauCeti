@@ -206,9 +206,9 @@ theorem gradient_ofTestFunctionₗ_ae (φ : 𝓓((⊤ : Opens E), ℂ)) :
   apply ofLp_injective 2
   ext
   · rw [ofLp_gradient_re, ofLp_ofTestFunctionₗ_re, D1p0.coe_ofTestFunctionₗ, hre]
-    rfl
+    simp only [TestFunction.postcompCLM_apply, Function.comp_def, Complex.reCLM_apply]
   · rw [ofLp_gradient_im, ofLp_ofTestFunctionₗ_im, D1p0.coe_ofTestFunctionₗ, him]
-    rfl
+    simp only [TestFunction.postcompCLM_apply, Function.comp_def, Complex.imCLM_apply]
 
 /-- **The complex test functions are dense in `\dot H^1(E)`.** -/
 theorem denseRange_ofTestFunctionₗ : DenseRange (ofTestFunctionₗ E) := by
