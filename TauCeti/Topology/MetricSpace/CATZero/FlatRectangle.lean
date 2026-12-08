@@ -16,10 +16,10 @@ CAT(0) pseudometric space. Opposite sides of the quadrilateral `x u v y` are equ
 relation, `d(x, v)² = d(y, u)² = δ² + h²`. Then the two segments span a flat Euclidean rectangle:
 `d(γ s, η t)² = δ² + (s - t)² h²` for all `s, t ∈ [0, 1]`.
 
-The proof uses Reshetnyak's quadruple inequality `TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le`
-and the comparison inequality `TauCeti.IsGeodesicSegment.dist_sq_le`, and no angles. Reshetnyak's
-inequality is an equality for `(x, u, v, y)` by the hypotheses, and this equality passes to the
-quadrilateral `(x, γ a, η c, y)` for all `a, c ∈ [0, 1]`.
+Under these hypotheses Reshetnyak's quadruple inequality
+`TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le` is an equality for `(x, u, v, y)`. In a CAT(0)
+space such an equality passes to the quadrilateral `(x, γ a, η c, y)` for all `a, c ∈ [0, 1]`;
+this holds without the rectangle hypotheses and is stated separately.
 
 ## Main statements
 
@@ -80,9 +80,9 @@ private theorem dist_sq_add_dist_sq_eq_of_dist_eq_of_dist_sq_eq (hxy : dist x y 
   rw [hxv, hyu, ← hxy, ← hxu]
   ring
 
-/-- In a flat rectangle configuration, the points of `γ` keep their Euclidean distance to `y`, and
-the points of `η` keep their Euclidean distance to `x`:
-`d(γ a, y)² = d(x, η a)² = d(x, y)² + a² d(x, u)²` for `a ∈ [0, 1]`. -/
+/-- Let `γ` be a geodesic segment from `x` to `u` and `η` one from `y` to `v` in a CAT(0) space,
+with `d(x, y) = d(u, v)`, `d(x, u) = d(y, v)` and `d(x, v)² = d(y, u)² = d(x, y)² + d(x, u)²`.
+Then `d(γ a, y)² = d(x, η a)² = d(x, y)² + a² d(x, u)²` for `a ∈ [0, 1]`. -/
 private theorem IsGeodesicSegment.dist_sq_apply_eq_and_dist_sq_apply_eq_of_isCATZeroSpace
     (hγ : IsGeodesicSegment γ x u) (hη : IsGeodesicSegment η y v)
     (hxy : dist x y = dist u v) (hxu : dist x u = dist y v)
