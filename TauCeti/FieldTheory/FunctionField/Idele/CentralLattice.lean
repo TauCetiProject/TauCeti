@@ -57,10 +57,10 @@ classes modulo the unit ideles.
   central lattices.
 * `TauCeti.IdeleClassGroup.IsCentralLattice.index_sup`: the index formula above.
 * `TauCeti.IdeleClassGroup.IsCentralLattice.finiteIndex_map_sup`: when `Cl⁰(F)` is finite,
-  `C_F / (U Ξ)` is finite for every finite-index subgroup `U` of the unit ideles.
+  `C_F / (U Ξ)` is finite for every `U` meeting the unit ideles in a subgroup of finite index.
 * `TauCeti.IdeleClassGroup.exists_isCentralLattice`: central lattices exist.
-* `TauCeti.IdeleClassGroup.index_unitIdeleClasses_sup_zpowers`: `h_F · |deg a|` classes when the
-  degree is onto `ℤ`.
+* `TauCeti.IdeleClassGroup.index_unitIdeleClasses_sup_zpowers`: `h_F · |deg a|` classes modulo
+  `U_F ⟨a⟩` when the degree is onto `ℤ`.
 
 ## References
 
@@ -225,24 +225,25 @@ theorem index_unitIdeleClasses_sup (h : IsCentralLattice hF Ξ) :
 
 /-- **Finiteness modulo a central lattice**: if `Cl⁰(F)` is finite, as it is over a finite
 constant field (`TauCeti.Divisor.finite_ker_degreeClass`), then `V Ξ` has finite index in `C_F` for
-every subgroup `V` of finite index in the unit idele classes. -/
+every subgroup `V` meeting the unit idele classes in a subgroup of finite index. -/
 theorem finiteIndex_sup (h : IsCentralLattice hF Ξ) (hker : Finite (Divisor.degreeClass hF).ker)
-    {V : Subgroup (IdeleClassGroup hF)} (hV : V ≤ unitIdeleClasses hF)
-    (hfin : V.relIndex (unitIdeleClasses hF) ≠ 0) : (V ⊔ Ξ).FiniteIndex :=
-  ⟨by
-    rw [h.index_sup hV, Divisor.classNumber_def]
+    {V : Subgroup (IdeleClassGroup hF)} (hfin : V.relIndex (unitIdeleClasses hF) ≠ 0) :
+    (V ⊔ Ξ).FiniteIndex := by
+  -- Apply the index formula to `V ⊓ U_F`, which has the same relative index in `U_F`.
+  have : (V ⊓ unitIdeleClasses hF ⊔ Ξ).FiniteIndex := ⟨by
+    rw [h.index_sup inf_le_right, inf_relIndex_right, Divisor.classNumber_def]
     exact mul_ne_zero (mul_ne_zero hfin Nat.card_pos.ne') h.relIndex_map_ne_zero⟩
+  exact finiteIndex_of_le (sup_le_sup_right (inf_le_left : V ⊓ unitIdeleClasses hF ≤ V) Ξ)
 
 /-- **Finiteness of `Z(F) \ Z(𝔸) / ((Z(𝔸) ∩ U) Ξ)` for the multiplicative group**: if `Cl⁰(F)` is
-finite, as it is over a finite constant field, then for every subgroup `U` of finite index in the
-unit ideles `U_F`, the image of `U` and a central lattice generate a subgroup of finite index in the
-idele class group. For the restricted-product topology on `J_F`, every compact open subgroup is
-such a `U`. -/
+finite, as it is over a finite constant field, then for every subgroup `U` of the ideles meeting
+the unit ideles `U_F` in a subgroup of finite index, the image of `U` and a central lattice
+generate a subgroup of finite index in the idele class group. For the restricted-product topology
+on `J_F`, every compact open subgroup is such a `U`. -/
 theorem finiteIndex_map_sup (h : IsCentralLattice hF Ξ) (hker : Finite (Divisor.degreeClass hF).ker)
-    {U : Subgroup (IdeleGroup k F)} (hU : U ≤ unitIdeles k F)
-    (hfin : U.relIndex (unitIdeles k F) ≠ 0) :
+    {U : Subgroup (IdeleGroup k F)} (hfin : U.relIndex (unitIdeles k F) ≠ 0) :
     (U.map (QuotientGroup.mk' (unitEmbedding hF).range) ⊔ Ξ).FiniteIndex :=
-  h.finiteIndex_sup hker (map_mono hU) fun h0 ↦ hfin (Nat.eq_zero_of_zero_dvd
+  h.finiteIndex_sup hker fun h0 ↦ hfin (Nat.eq_zero_of_zero_dvd
     (h0 ▸ relIndex_map_map_dvd (QuotientGroup.mk' (unitEmbedding hF).range) U (unitIdeles k F)))
 
 end IsCentralLattice
@@ -284,15 +285,26 @@ theorem exists_isCentralLattice : ∃ Ξ : Subgroup (IdeleClassGroup hF), IsCent
   let ⟨a, ha⟩ := exists_degreeClass_ne_one hF
   ⟨zpowers a, (isCentralLattice_zpowers_iff hF).2 ha⟩
 
-/-- **Counting classes modulo a cyclic central lattice**: if the degree map of `C_F` is onto `ℤ`
-and `a` has nonzero degree, then `C_F / (U_F ⟨a⟩)` has exactly `h_F · |deg a|` elements. -/
+/-- **Counting classes modulo a cyclic subgroup**: if the degree map of `C_F` is onto `ℤ`, then
+`C_F / (U_F ⟨a⟩)` has exactly `h_F · |deg a|` elements. For `deg a ≠ 0` this is the count modulo
+the central lattice `⟨a⟩`; for `deg a = 0` both sides are `0`, the junk value of an infinite
+index. -/
 theorem index_unitIdeleClasses_sup_zpowers (hdeg : Function.Surjective (degreeClass hF))
-    {a : IdeleClassGroup hF} (ha : degreeClass hF a ≠ 1) :
+    (a : IdeleClassGroup hF) :
     (unitIdeleClasses hF ⊔ zpowers a).index =
       Divisor.classNumber hF * (degreeClass hF a).toAdd.natAbs := by
-  rw [((isCentralLattice_zpowers_iff hF).2 ha).index_unitIdeleClasses_sup,
-    MonoidHom.range_eq_top_of_surjective _ hdeg, relIndex_top_right, MonoidHom.map_zpowers,
-    ← index_zpowers_ofAdd, ofAdd_toAdd]
+  by_cases ha : degreeClass hF a = 1
+  · -- Everything lies in the degree-zero classes, which have infinite index.
+    have hle : unitIdeleClasses hF ⊔ zpowers a ≤ (degreeClass hF).ker :=
+      sup_le (unitIdeleClasses_le_ker_degreeClass hF) (zpowers_le.2 ha)
+    have := infinite_range_degreeClass hF
+    have hker : (degreeClass hF).ker.index = 0 := by
+      rw [index_ker, Nat.card_eq_zero_of_infinite]
+    rw [ha, toAdd_one, Int.natAbs_zero, mul_zero]
+    exact Nat.eq_zero_of_zero_dvd (hker ▸ index_dvd_of_le hle)
+  · rw [((isCentralLattice_zpowers_iff hF).2 ha).index_unitIdeleClasses_sup,
+      MonoidHom.range_eq_top_of_surjective _ hdeg, relIndex_top_right, MonoidHom.map_zpowers,
+      ← index_zpowers_ofAdd, ofAdd_toAdd]
 
 end IdeleClassGroup
 
