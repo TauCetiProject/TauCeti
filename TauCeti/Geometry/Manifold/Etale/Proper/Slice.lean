@@ -35,9 +35,10 @@ total arrows carry the charts of `X` pulled back along the source
   from `x` to `y` labelled `g`, the arrow out of `x'` is labelled `g'` with
   `(g'⁻¹, y') = Φ⁻¹ (σ x')` for the local inverse of `Φ` at `(g⁻¹, y)`, so its target `y'` is a
   smooth function of its source;
-* inversion of arrows is then smooth, being continuous with smooth composite with the source, and
-  the target, the composite of the source with inversion, is a local diffeomorphism
-  (`CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`);
+* the target is then a local diffeomorphism
+  (`CategoryTheory.InducedCategory.isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul`), as in
+  any topological groupoid with these charts whose target is smooth
+  (`TauCeti.IsTopologicalGroupoid.isLocalDiffeomorph_target_of_contMDiff_target`);
 * if the action is proper and the spaces are Hausdorff and second countable, the pullback is a
   proper étale Lie groupoid
   (`CategoryTheory.InducedCategory.isProperEtaleGroupoid_of_isLocalDiffeomorph_smul`): its
@@ -136,30 +137,12 @@ theorem isLocalDiffeomorph_target_of_isLocalDiffeomorph_smul [IsTopologicalGroup
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
     IsLocalDiffeomorph J J n (Quiver.Total.right : Quiver.Total (InducedCategory
       (ActionCategory G M) fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
-  set hs := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΦ.isLocalHomeomorph
-  let := hs.chartedSpaceComap (H := K)
   have := isTopologicalGroupoid (D := ActionCategory G M)
     (f := fun x : X ↦ ActionCategory.objEquiv G M (σ x))
     (ActionGroupoid.continuous_objEquiv_comp G M
       (MulAction.continuous_of_continuous_smul_slice hΦ.isLocalHomeomorph.continuous))
-  -- Inversion of arrows is continuous, and its composite with the source is the target, which is
-  -- `C^n`; so inversion is a `C^n` involution, and the target is the source composed with it.
-  have hι : ContMDiff J J n fun a : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦
-        (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total _) :=
-    hs.contMDiff_chartedSpaceComap_iff.2
-      ⟨IsTopologicalGroupoid.continuous_inverse, contMDiff_target_of_isLocalDiffeomorph_smul hΦ⟩
-  -- Inversion is a `C^n` involution of the total arrows.
-  let ι : Quiver.Total (InducedCategory (ActionCategory G M)
-      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ≃ₘ^n⟮J, J⟯ Quiver.Total _ :=
-    { toFun a := ⟨a.right, a.left, inv a.hom⟩
-      invFun a := ⟨a.right, a.left, inv a.hom⟩
-      left_inv a := by cases a; simp
-      right_inv a := by cases a; simp
-      contMDiff_toFun := hι
-      contMDiff_invFun := hι }
-  exact fun a ↦ IsLocalDiffeomorphAt.comp (hf := ι.isLocalDiffeomorph a)
-    (hg := hs.isLocalDiffeomorph_chartedSpaceComap (ι a))
+  exact IsTopologicalGroupoid.isLocalDiffeomorph_target_of_contMDiff_target _
+    (contMDiff_target_of_isLocalDiffeomorph_smul hΦ)
 
 variable [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ X] [T2Space X]
   [SecondCountableTopology X] [T2Space G] [SecondCountableTopology G] [T2Space M]
