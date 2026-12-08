@@ -28,9 +28,11 @@ the counts of capped Floer theory rest on.
   to `γ₀`. Lifting a cap class along `u` is lifting it along the upper half and then along the
   lower half
   (`TauCeti.Floer.SphericalCapClass.transportAlong_cylinderLoopHomotopy_min_transportAlong_max`),
-  so the class of `u` relative to caps of two orbits is the sum of the classes of its two halves,
-  for any cap class of the loop `γ` at the cut
-  (`TauCeti.Floer.cylinderClass_transportAlong_cylinderLoopHomotopy_eq_neg_add`). This is the
+  so the class of `u` relative to caps of two orbits is minus the sum of the classes of its two
+  halves relative to any cap class of the loop `γ` at the cut, read on the cap classes of the loops
+  (`TauCeti.Floer.cylinderClass_transportAlong_cylinderLoopHomotopy_eq_neg_add`); the sign is the
+  one relating classes of orbit cap classes to classes of cap classes of loops
+  (`TauCeti.Floer.OrbitCapClass.cylinderClass_transportAlong`). This is the
   splitting of the class of a cylinder along a long neck, where it is close to a broken trajectory.
 
 Both come from the same fact: the free homotopy swept out by `(s, t) ↦ u(φ s, t)` is the one swept
@@ -77,16 +79,14 @@ theorem transportAlong_cylinderLoopHomotopy_comp_add (hu : Continuous u)
     (hper : ∀ s, u (s, 0) = u (s, 1))
     (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
     (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap)) (s₀ : ℝ)
-    (hu' : Continuous fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2))
-    (hper' : ∀ s, u (s + s₀, 0) = u (s + s₀, 1))
-    (h₀' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2)) hu') atBot
-      (𝓝 γ₀.toContinuousMap))
-    (h₁' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2)) hu') atTop
-      (𝓝 γ₁.toContinuousMap)) (q : SphericalCapClass ω c γ₁) :
-    transportAlong (cylinderLoopHomotopy hu' hper' h₀' h₁') q =
+    (q : SphericalCapClass ω c γ₁) :
+    transportAlong (cylinderLoopHomotopy (u := fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2))
+        (by fun_prop) (fun s ↦ hper (s + s₀))
+        (tendsto_cylinderLoops_comp hu _ (tendsto_atBot_add_const_right _ s₀ tendsto_id) h₀)
+        (tendsto_cylinderLoops_comp hu _ (tendsto_atTop_add_const_right _ s₀ tendsto_id) h₁)) q =
       transportAlong (cylinderLoopHomotopy hu hper h₀ h₁) q := by
   obtain ⟨r, hr, hr₀, hr₁, h⟩ :=
-    exists_cylinderLoopHomotopy_comp_add_eq_reparamTime hu hper h₀ h₁ s₀ hu' hper' h₀' h₁'
+    exists_cylinderLoopHomotopy_comp_add_eq_reparamTime hu hper h₀ h₁ s₀
   rw [h, transportAlong_reparamTime]
 
 /-- **Cutting a cylinder splits transport of cap classes.** Cut the cylinder `u` at the height `L`,
@@ -96,24 +96,21 @@ theorem transportAlong_cylinderLoopHomotopy_min_transportAlong_max
     (hu : Continuous u) (hper : ∀ s, u (s, 0) = u (s, 1))
     (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
     (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap)) (L : ℝ) {z : M}
-    {γ : Path z z} (hγ : ∀ t : unitInterval, γ t = u (L, t))
-    (huMax : Continuous fun w : ℝ × ℝ ↦ u (max w.1 L, w.2))
-    (hperMax : ∀ s, u (max s L, 0) = u (max s L, 1))
-    (h₀Max : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (max w.1 L, w.2)) huMax) atBot
-      (𝓝 γ.toContinuousMap))
-    (h₁Max : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (max w.1 L, w.2)) huMax) atTop
-      (𝓝 γ₁.toContinuousMap))
-    (huMin : Continuous fun w : ℝ × ℝ ↦ u (min w.1 L, w.2))
-    (hperMin : ∀ s, u (min s L, 0) = u (min s L, 1))
-    (h₀Min : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (min w.1 L, w.2)) huMin) atBot
-      (𝓝 γ₀.toContinuousMap))
-    (h₁Min : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (min w.1 L, w.2)) huMin) atTop
-      (𝓝 γ.toContinuousMap)) (q : SphericalCapClass ω c γ₁) :
-    transportAlong (cylinderLoopHomotopy huMin hperMin h₀Min h₁Min)
-        (transportAlong (cylinderLoopHomotopy huMax hperMax h₀Max h₁Max) q) =
+    {γ : Path z z} (hγ : ∀ t : unitInterval, γ t = u (L, t)) (q : SphericalCapClass ω c γ₁) :
+    transportAlong (cylinderLoopHomotopy (u := fun w : ℝ × ℝ ↦ u (min w.1 L, w.2))
+          (by fun_prop) (fun s ↦ hper (min s L))
+          (tendsto_cylinderLoops_comp hu _
+            (tendsto_atBot_mono (fun s ↦ min_le_left s L) tendsto_id) h₀)
+          (tendsto_cylinderLoops_comp_of_eventually_eq _
+            ((eventually_ge_atTop L).mono fun _ ↦ min_eq_right) hγ))
+        (transportAlong (cylinderLoopHomotopy (u := fun w : ℝ × ℝ ↦ u (max w.1 L, w.2))
+            (by fun_prop) (fun s ↦ hper (max s L))
+            (tendsto_cylinderLoops_comp_of_eventually_eq _
+              ((eventually_le_atBot L).mono fun _ ↦ max_eq_right) hγ)
+            (tendsto_cylinderLoops_comp hu _
+              (tendsto_atTop_mono (fun s ↦ le_max_left s L) tendsto_id) h₁)) q) =
       transportAlong (cylinderLoopHomotopy hu hper h₀ h₁) q := by
-  obtain ⟨r, hr, hr₀, hr₁, h⟩ := exists_cylinderLoopHomotopy_trans_eq_reparamTime hu hper h₀ h₁ L
-    hγ huMax hperMax h₀Max h₁Max huMin hperMin h₀Min h₁Min
+  obtain ⟨r, hr, hr₀, hr₁, h⟩ := exists_cylinderLoopHomotopy_trans_eq_reparamTime hu hper h₀ h₁ L hγ
   rw [← transportAlong_trans, h, transportAlong_reparamTime]
 
 end SphericalCapClass
@@ -131,13 +128,11 @@ theorem OrbitCapClass.transportAlong_cylinderLoopHomotopy_comp_add (hu : Continu
     (hper : ∀ s, u (s, 0) = u (s, 1))
     (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (orbitLoop x₀).toContinuousMap))
     (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (orbitLoop x₁).toContinuousMap)) (s₀ : ℝ)
-    (hu' : Continuous fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2))
-    (hper' : ∀ s, u (s + s₀, 0) = u (s + s₀, 1))
-    (h₀' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2)) hu') atBot
-      (𝓝 (orbitLoop x₀).toContinuousMap))
-    (h₁' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2)) hu') atTop
-      (𝓝 (orbitLoop x₁).toContinuousMap)) (q : OrbitCapClass ω c x₁) :
-    OrbitCapClass.transportAlong (cylinderLoopHomotopy hu' hper' h₀' h₁') q =
+    (q : OrbitCapClass ω c x₁) :
+    OrbitCapClass.transportAlong (cylinderLoopHomotopy (u := fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2))
+        (by fun_prop) (fun s ↦ hper (s + s₀))
+        (tendsto_cylinderLoops_comp hu _ (tendsto_atBot_add_const_right _ s₀ tendsto_id) h₀)
+        (tendsto_cylinderLoops_comp hu _ (tendsto_atTop_add_const_right _ s₀ tendsto_id) h₁)) q =
       OrbitCapClass.transportAlong (cylinderLoopHomotopy hu hper h₀ h₁) q :=
   OrbitCapClass.toSphericalCapClass.injective (by
     rw [OrbitCapClass.toSphericalCapClass_transportAlong,
@@ -153,22 +148,21 @@ theorem cylinderClass_transportAlong_cylinderLoopHomotopy_comp_add (hu : Continu
     (hper : ∀ s, u (s, 0) = u (s, 1))
     (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (orbitLoop x₀).toContinuousMap))
     (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (orbitLoop x₁).toContinuousMap)) (s₀ : ℝ)
-    (hu' : Continuous fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2))
-    (hper' : ∀ s, u (s + s₀, 0) = u (s + s₀, 1))
-    (h₀' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2)) hu') atBot
-      (𝓝 (orbitLoop x₀).toContinuousMap))
-    (h₁' : Tendsto (cylinderLoops (fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2)) hu') atTop
-      (𝓝 (orbitLoop x₁).toContinuousMap)) (q₁ : OrbitCapClass ω c x₁)
-    (q₀ : OrbitCapClass ω c x₀) :
-    cylinderClass (OrbitCapClass.transportAlong (cylinderLoopHomotopy hu' hper' h₀' h₁')) q₁ q₀ =
+    (q₁ : OrbitCapClass ω c x₁) (q₀ : OrbitCapClass ω c x₀) :
+    cylinderClass (OrbitCapClass.transportAlong
+        (cylinderLoopHomotopy (u := fun z : ℝ × ℝ ↦ u (z.1 + s₀, z.2))
+          (by fun_prop) (fun s ↦ hper (s + s₀))
+          (tendsto_cylinderLoops_comp hu _ (tendsto_atBot_add_const_right _ s₀ tendsto_id) h₀)
+          (tendsto_cylinderLoops_comp hu _ (tendsto_atTop_add_const_right _ s₀ tendsto_id) h₁)))
+        q₁ q₀ =
       cylinderClass (OrbitCapClass.transportAlong (cylinderLoopHomotopy hu hper h₀ h₁)) q₁ q₀ := by
   rw [cylinderClass_def, cylinderClass_def,
-    OrbitCapClass.transportAlong_cylinderLoopHomotopy_comp_add hu hper h₀ h₁ s₀ hu' hper' h₀' h₁']
+    OrbitCapClass.transportAlong_cylinderLoopHomotopy_comp_add hu hper h₀ h₁ s₀]
 
-/-- **The class of a cylinder is the sum of the classes of its halves.** Cut a cylinder `u` from
-the orbit `x₁` to the orbit `x₀` at the height `L`, whose loop is `γ`, and pick any cap class `q`
-of `γ`. The class of `u` relative to cap classes `q₁` of `x₁` and `q₀` of `x₀` is minus the sum of
-the class `q -ᵥ T₊ q₁` of its upper half `T₊ : (s, t) ↦ u(max s L, t)` and the class
+/-- **The class of a cylinder is minus the sum of the classes of its halves.** Cut a cylinder `u`
+from the orbit `x₁` to the orbit `x₀` at the height `L`, whose loop is `γ`, and pick any cap class
+`q` of `γ`. The class of `u` relative to cap classes `q₁` of `x₁` and `q₀` of `x₀` is minus the
+sum of the class `q -ᵥ T₊ q₁` of its upper half `T₊ : (s, t) ↦ u(max s L, t)` and the class
 `q₀ -ᵥ T₋ q` of its lower half `T₋ : (s, t) ↦ u(min s L, t)`, read on the cap classes of the
 loops; the sign is the one relating classes of orbit cap classes to classes of cap classes of loops
 (`TauCeti.Floer.OrbitCapClass.cylinderClass_transportAlong`). -/
@@ -176,30 +170,34 @@ theorem cylinderClass_transportAlong_cylinderLoopHomotopy_eq_neg_add (hu : Conti
     (hper : ∀ s, u (s, 0) = u (s, 1))
     (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 (orbitLoop x₀).toContinuousMap))
     (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 (orbitLoop x₁).toContinuousMap)) (L : ℝ)
-    {z : M} {γ : Path z z} (hγ : ∀ t : unitInterval, γ t = u (L, t))
-    (huMax : Continuous fun w : ℝ × ℝ ↦ u (max w.1 L, w.2))
-    (hperMax : ∀ s, u (max s L, 0) = u (max s L, 1))
-    (h₀Max : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (max w.1 L, w.2)) huMax) atBot
-      (𝓝 γ.toContinuousMap))
-    (h₁Max : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (max w.1 L, w.2)) huMax) atTop
-      (𝓝 (orbitLoop x₁).toContinuousMap))
-    (huMin : Continuous fun w : ℝ × ℝ ↦ u (min w.1 L, w.2))
-    (hperMin : ∀ s, u (min s L, 0) = u (min s L, 1))
-    (h₀Min : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (min w.1 L, w.2)) huMin) atBot
-      (𝓝 (orbitLoop x₀).toContinuousMap))
-    (h₁Min : Tendsto (cylinderLoops (fun w : ℝ × ℝ ↦ u (min w.1 L, w.2)) huMin) atTop
-      (𝓝 γ.toContinuousMap)) (q₁ : OrbitCapClass ω c x₁) (q : SphericalCapClass ω c γ)
-    (q₀ : OrbitCapClass ω c x₀) :
+    {z : M} {γ : Path z z} (hγ : ∀ t : unitInterval, γ t = u (L, t)) (q₁ : OrbitCapClass ω c x₁)
+    (q : SphericalCapClass ω c γ) (q₀ : OrbitCapClass ω c x₀) :
     cylinderClass (OrbitCapClass.transportAlong (cylinderLoopHomotopy hu hper h₀ h₁)) q₁ q₀ =
-      -((q -ᵥ SphericalCapClass.transportAlong (cylinderLoopHomotopy huMax hperMax h₀Max h₁Max)
+      -((q -ᵥ SphericalCapClass.transportAlong
+          (cylinderLoopHomotopy (u := fun w : ℝ × ℝ ↦ u (max w.1 L, w.2))
+              (by fun_prop) (fun s ↦ hper (max s L))
+              (tendsto_cylinderLoops_comp_of_eventually_eq _
+                ((eventually_le_atBot L).mono fun _ ↦ max_eq_right) hγ)
+              (tendsto_cylinderLoops_comp hu _
+                (tendsto_atTop_mono (fun s ↦ le_max_left s L) tendsto_id) h₁))
           (OrbitCapClass.toSphericalCapClass q₁)) +
         (OrbitCapClass.toSphericalCapClass q₀ -ᵥ SphericalCapClass.transportAlong
-          (cylinderLoopHomotopy huMin hperMin h₀Min h₁Min) q)) := by
+          (cylinderLoopHomotopy (u := fun w : ℝ × ℝ ↦ u (min w.1 L, w.2))
+              (by fun_prop) (fun s ↦ hper (min s L))
+              (tendsto_cylinderLoops_comp hu _
+                (tendsto_atBot_mono (fun s ↦ min_le_left s L) tendsto_id) h₀)
+              (tendsto_cylinderLoops_comp_of_eventually_eq _
+                ((eventually_ge_atTop L).mono fun _ ↦ min_eq_right) hγ)) q)) := by
   rw [OrbitCapClass.cylinderClass_transportAlong, cylinderClass_def,
     ← SphericalCapClass.transportAlong_cylinderLoopHomotopy_min_transportAlong_max
-      hu hper h₀ h₁ L hγ huMax hperMax h₀Max h₁Max huMin hperMin h₀Min h₁Min,
+      hu hper h₀ h₁ L hγ,
     ← vsub_add_vsub_cancel _ (SphericalCapClass.transportAlong
-      (cylinderLoopHomotopy huMin hperMin h₀Min h₁Min) q),
+      (cylinderLoopHomotopy (u := fun w : ℝ × ℝ ↦ u (min w.1 L, w.2))
+          (by fun_prop) (fun s ↦ hper (min s L))
+          (tendsto_cylinderLoops_comp hu _
+            (tendsto_atBot_mono (fun s ↦ min_le_left s L) tendsto_id) h₀)
+          (tendsto_cylinderLoops_comp_of_eventually_eq _
+            ((eventually_ge_atTop L).mono fun _ ↦ min_eq_right) hγ)) q),
     SphericalCapClass.transportAlong_vsub_transportAlong]
   exact congrArg Neg.neg (add_comm _ _)
 
