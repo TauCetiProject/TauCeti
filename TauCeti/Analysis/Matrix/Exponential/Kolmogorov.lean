@@ -56,13 +56,10 @@ namespace Matrix
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-variable {S 𝔸 : Type*} [Fintype S] [DecidableEq S]
-  [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
-
-omit [Fintype S] [CompleteSpace 𝔸] in
 /-- A matrix function equal to `1` at `0`, whose entries have derivative `0` within `[0, ∞)` at
 every time `t ≥ 0`, is `1` at every time `t ≥ 0`. -/
-private theorem eq_one_of_hasDerivWithinAt_zero {R : ℝ → Matrix S S 𝔸} (h0 : R 0 = 1)
+private theorem eq_one_of_hasDerivWithinAt_zero {S E : Type*} [DecidableEq S]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [One E] {R : ℝ → Matrix S S E} (h0 : R 0 = 1)
     (hR : ∀ t, 0 ≤ t → ∀ i j, HasDerivWithinAt (fun s => R s i j) 0 (Ici 0) t) {t : ℝ}
     (ht : 0 ≤ t) : R t = 1 := by
   ext i j
@@ -70,6 +67,9 @@ private theorem eq_one_of_hasDerivWithinAt_zero {R : ℝ → Matrix S S 𝔸} (h
     (fun s hs => (hR s hs.1 i j).continuousWithinAt.mono Icc_subset_Ici_self)
     (fun s hs => (hR s hs.1 i j).mono (Ici_subset_Ici.2 hs.1)) t ⟨ht, le_rfl⟩
   rw [hconst, h0]
+
+variable {S 𝔸 : Type*} [Fintype S] [DecidableEq S]
+  [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
 
 /-- **Uniqueness for the Kolmogorov backward equation.** A matrix function with `P 0 = 1`
 whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of
