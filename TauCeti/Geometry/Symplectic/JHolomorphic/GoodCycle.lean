@@ -387,13 +387,11 @@ theorem apply_sum_self_sub_apply_canonical_sum_eq (hB : B.IsSymm)
     B (∑ i, a i • C i) (∑ i, a i • C i) - B κ (∑ i, a i • C i) =
       2 * ∑ i, (a i : ℤ) * (pts i).card := by
   classical
-  have hl (x : H) : B (∑ i, a i • C i) x = ∑ i, (a i : ℤ) * B (C i) x := by
-    simp [map_sum, LinearMap.sum_apply, map_nsmul]
   have hr (x : H) : B x (∑ i, a i • C i) = ∑ i, (a i : ℤ) * B x (C i) := by
     simp [map_sum, map_nsmul]
   -- Distinct images are homologically disjoint, so only the squares of the images survive.
   have hsq : B (∑ i, a i • C i) (∑ i, a i • C i) = ∑ i, (a i : ℤ) * (a i * B (C i) (C i)) := by
-    rw [hl]
+    rw [apply_eq_sum (m := a) rfl]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hr, Finset.sum_eq_single i (fun j _ hji ↦ by rw [h.apply_eq_zero hB hji.symm, mul_zero])
       (by simp)]
@@ -444,24 +442,24 @@ theorem isGoodCycle_of_isRegularSimpleCurve (hm : ∀ i, 0 < m i)
 
 namespace IsGoodCycle
 
-/-- **The points cut the moduli space of each curve to dimension zero.** In a good cycle of
-regular simple curves, the index `2 g i - 2 - 2 κ · C i` of the moduli space of simple curves of
-genus `g i` in the class of `C i` is twice the number of points on `C i`. In particular a curve
-through none of the points has index zero. -/
-theorem index_eq_two_mul_card (h : IsGoodCycle B κ e C m δ pts)
-    (hreg : ∀ i, IsRegularSimpleCurve B κ (C i) (g i) (δ i)) (i : ι) :
-    2 * (g i : ℤ) - 2 - 2 * B κ (C i) = 2 * (pts i).card := by
-  rw [(hreg i).index_eq, h.singularity_eq_zero i, h.apply_self_sub_apply_canonical_eq i]
+/-- **The points cut the moduli space of each curve to dimension zero.** If a curve `C i` of a
+good cycle is a regular simple curve of genus `g`, the index `2 g - 2 - 2 κ · C i` of the moduli
+space of simple curves of genus `g` in the class of `C i` is twice the number of points on `C i`.
+In particular a curve through none of the points has index zero. -/
+theorem index_eq_two_mul_card (h : IsGoodCycle B κ e C m δ pts) {i : ι} {g : ℕ}
+    (hreg : IsRegularSimpleCurve B κ (C i) g (δ i)) :
+    2 * (g : ℤ) - 2 - 2 * B κ (C i) = 2 * (pts i).card := by
+  rw [hreg.index_eq, h.singularity_eq_zero i, h.apply_self_sub_apply_canonical_eq i]
   simp
 
-/-- A curve occurring with multiplicity at least two in a good cycle of regular simple curves is
-a torus. With `IsGoodCycle.singularity_eq_zero`, `IsGoodCycle.apply_self_eq_zero_of_one_lt_mult`,
+/-- A regular simple curve occurring with multiplicity at least two in a good cycle is a
+torus. With `IsGoodCycle.singularity_eq_zero`, `IsGoodCycle.apply_self_eq_zero_of_one_lt_mult`,
 `IsGoodCycle.apply_canonical_eq_zero_of_one_lt_mult` and `IsGoodCycle.eq_empty_of_one_lt_mult`,
 it is an embedded square-zero torus orthogonal to the canonical class, through none of the
 points. -/
 theorem genus_eq_one_of_one_lt_mult (hB : B.IsSymm) (h : IsGoodCycle B κ e C m δ pts)
-    (hreg : ∀ i, IsRegularSimpleCurve B κ (C i) (g i) (δ i)) {i : ι} (hi : 1 < m i) : g i = 1 :=
-  (hreg i).genus_eq_one_of_apply_self_eq_zero (h.apply_self_eq_zero_of_one_lt_mult hB hi)
+    {i : ι} {g : ℕ} (hreg : IsRegularSimpleCurve B κ (C i) g (δ i)) (hi : 1 < m i) : g = 1 :=
+  hreg.genus_eq_one_of_apply_self_eq_zero (h.apply_self_eq_zero_of_one_lt_mult hB hi)
     (h.apply_canonical_eq_zero_of_one_lt_mult hB hi)
 
 end IsGoodCycle
