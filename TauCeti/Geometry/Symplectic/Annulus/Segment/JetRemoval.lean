@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
+import TauCeti.Analysis.Calculus.Deriv.CompMul
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 
@@ -49,8 +50,10 @@ to the horizontal unit vector, that is `β = 1 / b` and `α = -c / b`, the map `
 to the identity along the segment
 (`TauCeti.hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk`).
 
-Transposing coordinates, the shear `S_t` is an edge rescaling `TauCeti.stripEdgeScaling` and the
-rescaling `V_t` is an edge shear `TauCeti.stripEdgeShear`, both with width `1`, so the
+Exchanging the roles of the weight and the coefficient functions, the shear `S_t` is an edge
+rescaling `TauCeti.stripEdgeScaling` and the rescaling `V_t` is an edge shear
+`TauCeti.stripEdgeShear`, both with width `1` (these are equalities of maps, with no change of
+coordinates), so the
 bijectivity and invertibility statements of the boundary-line jet removal of
 `TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval` apply to them. As there, the rescaling
 `V_t` moves each horizontal line by a map of derivative `1 + t (β(y) - 1) P'(x)`, which does not
@@ -73,7 +76,7 @@ with `h ∘ K_1` tangent to the identity along the segment.
 ## Main results
 
 * `TauCeti.hasFDerivAt_stripSegmentJetCorrection_mk`: the differential of `K_t` along a vertical
-  line through a zero of `P`.
+  line `x = x₀` with `P(x₀) = 0` and `P'(x₀) = 1`.
 * `TauCeti.hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk`: `h ∘ K_1` is tangent to the
   identity along the segment when `Dh` sends `(β, α)` to `(1, 0)` there.
 * `TauCeti.exists_fderiv_zero_mk_apply_eq`: such `α`, `β > 0` exist, equal to `0` and `1` near
@@ -114,8 +117,9 @@ def stripSegmentScaling (β P : ℝ → ℝ) (t : ℝ) (p : ℝ × ℝ) : ℝ ×
   (p.1 + t * (β p.2 - 1) * P p.1, p.2)
 
 /-- The **segment jet correction** `K_t = V_t ∘ S_t` of the strip along the vertical lines through
-the zeros of `P`: the segment shear followed by the segment rescaling. Along such a line its
-differential is `[[1 + t (β(y) - 1), 0], [t α(y), 1]]`
+the zeros of `P`: the segment shear followed by the segment rescaling. Along a vertical line
+`x = x₀` with `P(x₀) = 0` and `P'(x₀) = 1`, such as the lines `x = k` for the weights used here,
+its differential is `[[1 + t (β(y) - 1), 0], [t α(y), 1]]`
 (`TauCeti.hasFDerivAt_stripSegmentJetCorrection_mk`). -/
 def stripSegmentJetCorrection (α β P : ℝ → ℝ) (t : ℝ) : ℝ × ℝ → ℝ × ℝ :=
   stripSegmentScaling β P t ∘ stripSegmentShear α P t
@@ -156,7 +160,8 @@ theorem stripSegmentScaling_snd (β P : ℝ → ℝ) (t : ℝ) (p : ℝ × ℝ) 
     (stripSegmentScaling β P t p).2 = p.2 :=
   (rfl)
 
-/-- Transposing coordinates, the segment shear is an edge rescaling of width `1`. -/
+/-- The segment shear is the edge rescaling of width `1` with scale function `P + 1` and
+profile `α`: the roles of the weight and the slope function are exchanged. -/
 theorem stripSegmentShear_eq_stripEdgeScaling (α P : ℝ → ℝ) (t : ℝ) :
     stripSegmentShear α P t = stripEdgeScaling (fun x ↦ P x + 1) α 1 t := by
   funext p
@@ -164,7 +169,8 @@ theorem stripSegmentShear_eq_stripEdgeScaling (α P : ℝ → ℝ) (t : ℝ) :
     one_mul]
   ring_nf
 
-/-- Transposing coordinates, the segment rescaling is an edge shear of width `1`. -/
+/-- The segment rescaling is the edge shear of width `1` with coefficient function `P` and
+profile `β - 1`: the roles of the weight and the scale function are exchanged. -/
 theorem stripSegmentScaling_eq_stripEdgeShear (β P : ℝ → ℝ) (t : ℝ) :
     stripSegmentScaling β P t = stripEdgeShear P (fun y ↦ β y - 1) 1 t := by
   funext p
@@ -516,9 +522,8 @@ theorem exists_stripSegmentJetCorrection_weight {w : ℝ → ℝ} (hw : ContDiff
     mul_eq_zero_of_right _ (hwR _ (by rwa [Real.norm_eq_abs, abs_div, abs_of_pos hε0,
       le_div_iff₀ hε0]))
   have hg' (u : ℝ) : HasDerivAt g (deriv w (u / ε)) u := by
-    have := ((hw.differentiable (by simp) (u / ε)).hasDerivAt.comp u
-      ((hasDerivAt_id u).div_const ε)).const_mul ε
-    rwa [show ε * (deriv w (u / ε) * (1 / ε)) = deriv w (u / ε) by field_simp] at this
+    simpa [hg, smul_eq_mul] using
+      (hw.differentiable (by simp) (u / ε)).hasDerivAt.const_smul_comp_div_const hε0.ne'
   refine ⟨fun x ↦ g (x - round x),
     contDiff_comp_sub_round (contDiff_const.mul (hw.comp (contDiff_id.div_const ε))) hr hgR,
     periodic_comp_sub_round g, by simp [hg, hw0],
