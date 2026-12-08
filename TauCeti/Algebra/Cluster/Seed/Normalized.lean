@@ -59,11 +59,8 @@ variable [CommSemiring A] [Algebra R A]
 
 /-- At unit parameter, the product of the exchange element and the coordinate at `row k` is the
 usual two-monomial exchange numerator (so it equals the product of the old and new coordinates
-whenever a mutation target exists). The proof specializes `Seed.exchangeElement_mul_coordinate`,
-where `BasedChart.untwistedEquiv` and `LaurentRing.aeval_unique` identify the chart map with
-Laurent evaluation at the seed coordinates, to
-`ExchangeData.exchangeNumerator_ofNormalizedBinomials`. The auxiliary sum in the denominator is
-formed in the coefficient semifield before its inverse is realized in the scalar semiring. -/
+whenever a mutation target exists). The auxiliary sum in the denominator is formed in the
+coefficient semifield before its inverse is realized in the scalar semiring. -/
 theorem exchangeElement_mul_coordinate_ofNormalizedBinomials
     (s : Seed (ofCoefficientSemifield φ) row 1 A)
     (hs : s.state = ofNormalizedBinomials B y) (k : K) :

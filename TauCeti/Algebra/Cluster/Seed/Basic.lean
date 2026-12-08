@@ -314,28 +314,26 @@ variable {𝕂 R I K A : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
 
 /-- At unit parameter in a commutative ambient algebra, multiplying the exchange element in
 direction `k` by the coordinate at `row k` equals the Laurent evaluation of the formal exchange
-numerator at the remaining coordinates. `BasedChart.untwistedEquiv` and
-`LaurentRing.aeval_unique` identify the chart map with Laurent evaluation at the seed
-coordinates. -/
+numerator at the remaining coordinates. -/
 theorem exchangeElement_mul_coordinate (s : Seed c row 1 A) (k : K) :
     s.exchangeElement k * (s.chart.monomial (Finsupp.single (row k) 1) : A) =
       LaurentRing.aeval
         (fun i : {i : I // i ≠ row k} ↦ s.chart.monomial (Finsupp.single i.val 1))
         (s.state.exchangeNumerator c k) := by
-  let x : I → Aˣ := fun i ↦ s.chart.monomial (Finsupp.single i 1)
+  -- Identify the chart map with Laurent evaluation at the seed coordinates via
+  -- `BasedChart.untwistedEquiv` and `LaurentRing.aeval_unique`.
   let f := (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
-  have hf : f = LaurentRing.aeval x :=
-    LaurentRing.aeval_unique _ _ fun i ↦ by simp [f, x, LaurentRing.X_def]
+  have hf : f = LaurentRing.aeval (fun i ↦ s.chart.monomial (Finsupp.single i 1)) :=
+    LaurentRing.aeval_unique _ _ fun i ↦ by simp [f, LaurentRing.X_def]
   have hex : s.exchangeElement k =
       f (LaurentRing.rename Subtype.val (s.state.exchangeNumerator c k) *
         ((LaurentRing.unitX (R := R) (row k))⁻¹).val) := by
     rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, s.exchangeElement_def]
     simp [f]
-  have hx : f (LaurentRing.X (row k)) = x (row k) := by rw [hf, LaurentRing.aeval_X]
-  change s.exchangeElement k * (x (row k) : A) =
-    LaurentRing.aeval (x ∘ Subtype.val) (s.state.exchangeNumerator c k)
+  have hx : f (LaurentRing.X (row k)) = (s.chart.monomial (Finsupp.single (row k) 1) : A) := by
+    rw [hf, LaurentRing.aeval_X]
   rw [hex, ← hx, ← map_mul, mul_assoc, ← LaurentRing.val_unitX, Units.inv_mul, mul_one,
-    hf, LaurentRing.aeval_rename]
+    hf, LaurentRing.aeval_rename, Function.comp_def]
 
 end CommSemiring
 
