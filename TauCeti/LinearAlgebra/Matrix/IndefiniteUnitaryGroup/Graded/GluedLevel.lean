@@ -13,10 +13,11 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.OddGlue
 Let `H` be a matrix on `X ⊕ Unit` whose last column, last row and last diagonal defect are
 divisible by `star p`, `p` and `p * star p`: `H (inl i) (inr ()) = star p * c i`,
 `H (inr ()) (inl j) = p * t j` and `H (inr ()) (inr ()) - 1 = p * star p * w`. Its extension by
-the identity on the string then has the integral matrix `oddGluedExtension H p c t w` in the odd
-glued basis, whenever `p` maps to the level factor `π`
-(`TauCeti.oddGluedBasis_mul_map_oddGluedExtension`). In any reduction where `p * star p` becomes
-a unit, this matrix is congruent to the identity whenever `H` is
+the identity on the string then has an integral matrix in the odd glued basis, whenever `f` sends
+`p` to the level factor `π` and `star p` to `star π`
+(`TauCeti.oddGluedBasis_mul_map_oddGluedExtension`). That matrix has the middle block
+`oddGluedExtension H p c t w` and an identity block on each side of it. In any reduction where
+`p * star p` becomes a unit, the middle block is congruent to the identity whenever `H` is
 (`TauCeti.oddGluedExtension_map_eq_one`).
 
 The construction follows the divided-entry argument behind `New.Grading.inclXFin_mem_stdLevel` in
@@ -86,8 +87,9 @@ private theorem oddGluedExtension_intertwine (f : O →+* R) (u : unitary R) (π
     · ring
 
 /-- In the odd glued basis, the extension of `H` by the identity on the string has matrix the
-image under `f` of the integral matrix built from `oddGluedExtension`, when `f` sends `p` to the
-level factor `π` and the last column, row and diagonal defect of `H` are divided as above. -/
+image under `f` of the integral matrix with middle block `oddGluedExtension` and an identity block
+on each side, when `f` sends `p` to the level factor `π` and `star p` to `star π`, and the last
+column, row and diagonal defect of `H` are divided as above. -/
 theorem oddGluedBasis_mul_map_oddGluedExtension (f : O →+* R) (r : ℕ) (u : unitary R) (π : Rˣ)
     {p : O} (hp : f p = π) (hs : f (star p) = star (π : R))
     (H : Matrix (X ⊕ Unit) (X ⊕ Unit) O) {c t : X → O} {w : O}
