@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.PiLp
+import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
 # Coordinatewise Lipschitz maps of finite `ℓ^p` products
@@ -30,12 +31,13 @@ on the finite `ℓ^p` products, for `1 ≤ p`. -/
 theorem LipschitzWith.withLpPiMap {K : ℝ≥0} {f : ∀ i, α i → β i}
     (hf : ∀ i, LipschitzWith K (f i)) :
     LipschitzWith K (WithLp.map p (Pi.map f) : PiLp p α → PiLp p β) := by
-  intro x y
   rcases p.trichotomy with rfl | rfl | hp
   · exact absurd (Fact.out : (1 : ℝ≥0∞) ≤ 0) (by simp)
-  · simp only [PiLp.edist_eq_iSup, ENNReal.mul_iSup]
-    exact iSup_mono fun i ↦ by simpa using hf i (x i) (y i)
-  · calc edist (WithLp.map p (Pi.map f) x) (WithLp.map p (Pi.map f) y)
+  · rw [← (PiLp.isometry_ofLp_infty β).lipschitzWith_iff]
+    have := (LipschitzWith.piMap hf).comp (PiLp.isometry_ofLp_infty α).lipschitzWith
+    rwa [mul_one] at this
+  · intro x y
+    calc edist (WithLp.map p (Pi.map f) x) (WithLp.map p (Pi.map f) y)
         _ = (∑ i, edist (f i (x i)) (f i (y i)) ^ p.toReal) ^ (1 / p.toReal) := by
           simp [PiLp.edist_eq_sum hp]
         _ ≤ (∑ i, ((K : ℝ≥0∞) * edist (x i) (y i)) ^ p.toReal) ^ (1 / p.toReal) := by

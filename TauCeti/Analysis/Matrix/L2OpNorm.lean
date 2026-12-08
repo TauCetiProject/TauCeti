@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The `ℓ²` operator norm as a normed real algebra
@@ -433,8 +434,9 @@ theorem l2_opNNNorm_le_iff_lipschitzWith_mulVec_add {m : Type*} [Fintype m] (A :
       (· + WithLp.toLp 2 b) ∘ A.toEuclideanLin.toContinuousLinearMap := by
     ext x : 1
     simp [toLpLin_apply]
-  rw [h, (isometry_add_right _).lipschitzWith_iff, ← NNReal.coe_le_coe, coe_nnNorm, l2_opNorm_def,
-    LinearEquiv.trans_apply, ContinuousLinearMap.opNorm_le_iff_lipschitzWith]
+  rw [h, (isometry_add_right _).lipschitzWith_iff,
+    ← ContinuousLinearMap.opNorm_le_iff_lipschitzWith, l2_opNNNorm_def]
+  exact NNReal.coe_le_coe.symm
 
 /-- The affine map `x ↦ A x + b` between Euclidean spaces is `‖A‖`-Lipschitz, for the `ℓ²`
 operator norm `‖A‖`. -/
@@ -446,8 +448,9 @@ theorem lipschitzWith_l2_opNNNorm_mulVec_add {m : Type*} [Fintype m] (A : Matrix
 open scoped ComplexOrder in
 /-- **A semidefinite certificate for the `ℓ²` operator norm.** For `C ≥ 0`, the square of the
 `ℓ²` operator norm of `A` is at most `C` if and only if `C • 1 - Aᴴ * A` is positive semidefinite.
-For a real matrix `Aᴴ = Aᵀ`, so an explicit factorization of `C • 1 - Aᵀ * A` bounds `‖A‖` by
-`√C`. The hypothesis `0 ≤ C` is needed when `n` is empty, where the matrix is always positive
+For a real matrix `Aᴴ = Aᵀ`, so a Gram factorization `C • 1 - Aᵀ * A = Bᵀ * B` by a real matrix
+`B` (positive semidefinite by `Matrix.posSemidef_conjTranspose_mul_self`) bounds `‖A‖` by `√C`.
+The hypothesis `0 ≤ C` is needed when `n` is empty, where the matrix is always positive
 semidefinite. -/
 theorem l2_opNorm_sq_le_iff_posSemidef {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : ℝ}
     (hC : 0 ≤ C) : ‖A‖ ^ 2 ≤ C ↔ (C • 1 - Aᴴ * A).PosSemidef := by
@@ -458,8 +461,8 @@ theorem l2_opNorm_sq_le_iff_posSemidef {m : Type*} [Fintype m] {A : Matrix m n �
   -- The quadratic form of `C • 1 - Aᴴ * A` at `a` is `C ‖a‖² - ‖A a‖²`, a real number.
   have q : star a ⬝ᵥ ((C • 1 - Aᴴ * A) *ᵥ a) =
       ((C * ∑ j, ‖a j‖ ^ 2 - ∑ i, ‖(A *ᵥ a) i‖ ^ 2 : ℝ) : 𝕜) := by
-    rw [sub_mulVec, dotProduct_sub, ← mulVec_mulVec, dotProduct_mulVec (star a) Aᴴ, ← star_mulVec,
-      smul_mulVec, one_mulVec, dotProduct_smul]
+    rw [sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mulVec, smul_mulVec,
+      one_mulVec, dotProduct_smul]
     simp only [dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul,
       RCLike.real_smul_eq_coe_mul]
     push_cast

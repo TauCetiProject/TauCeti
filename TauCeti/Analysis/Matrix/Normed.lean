@@ -71,7 +71,7 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.lipschitzWith_linfty_opNNNorm_mulVec_add` and
   `Matrix.linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add`: the `L∞` operator norm `‖A‖` is a
   Lipschitz constant of the affine map `x ↦ A x + b` in the maximum norm, and over a nontrivially
-  normed field it is the least one.
+  normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, it is the least one.
 * `Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le`: entries of norm at most `c ≥ 0` give `L∞`
   operator norm at most `card n * c`.
 * `Matrix.isBoundedUnder_le_mul_tendsto_zero`, `Matrix.tendsto_zero_mul_isBoundedUnder_le`: an
@@ -330,16 +330,20 @@ theorem lipschitzWith_linfty_opNNNorm_mulVec_add {α m n : Type*} [NonUnitalSemi
     simpa [dist_eq_norm, mulVec_sub] using linfty_opNorm_mulVec A (x - y)
 
 /-- **The `L∞` operator norm is the least Lipschitz constant of an affine map.** Over a
-nontrivially normed field, for a constant `K ≥ 0`, the affine map `x ↦ A x + b` is `K`-Lipschitz
-for the maximum norm on vectors if and only if `‖A‖ ≤ K`. -/
+nontrivially normed field that is a normed `ℝ`-algebra, such as `ℝ` or `ℂ`, for a constant
+`K ≥ 0`, the affine map `x ↦ A x + b` is `K`-Lipschitz for the maximum norm on vectors if and only
+if `‖A‖ ≤ K`. The `ℝ`-algebra structure is needed: over `ℚ_[p]` the row `[1, 1]` has norm `2`, but
+`x ↦ x 0 + x 1` is `1`-Lipschitz by the ultrametric inequality. -/
 theorem linfty_opNNNorm_le_iff_lipschitzWith_mulVec_add {α m n : Type*}
     [NontriviallyNormedField α] [NormedAlgebra ℝ α] [Fintype m] [Fintype n] (A : Matrix m n α)
     (b : m → α) {K : NNReal} :
     ‖A‖₊ ≤ K ↔ LipschitzWith K fun x : n → α ↦ A *ᵥ x + b := by
-  rw [← NNReal.coe_le_coe, coe_nnNorm, linfty_opNorm_eq_opNorm,
-    ContinuousLinearMap.opNorm_le_iff_lipschitzWith, ContinuousLinearMap.coe_mk',
-    ← (isometry_add_right b).lipschitzWith_iff]
-  simp only [Function.comp_def, mulVecLin_apply]
+  have h : (fun x : n → α ↦ A *ᵥ x + b) =
+      (· + b) ∘ ContinuousLinearMap.mk A.mulVecLin (continuous_const.matrix_mulVec continuous_id) :=
+    rfl
+  rw [h, (isometry_add_right b).lipschitzWith_iff,
+    ← ContinuousLinearMap.opNorm_le_iff_lipschitzWith, linfty_opNNNorm_eq_opNNNorm]
+  exact NNReal.coe_le_coe.symm
 
 end MulVec
 
