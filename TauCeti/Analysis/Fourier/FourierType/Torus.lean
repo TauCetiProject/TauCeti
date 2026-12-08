@@ -8,17 +8,21 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Fourier.PeriodicSinc
+import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierType.Duality
 import TauCeti.Analysis.Fourier.HausdorffYoung.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.LatticeCube
+import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Euclidean
 
 /-!
 # Fourier type on the torus and on the lattice
@@ -35,7 +39,7 @@ lattice bound when `1 ≤ p ≤ 2`, by the Hausdorff–Young inequality on the t
 (`TauCeti.torusBound_complex`, `TauCeti.latticeBound_complex`).
 
 This file compares these bounds with the Fourier bounds `TauCeti.FourierBound X (ℝᵈ) p q A` of the
-Euclidean Fourier transform.
+Euclidean Fourier transform, in both directions.
 
 * `TauCeti.latticeBound_strongDual_iff_torusBound`: for conjugate exponents `p` and `q`, the
   lattice bounds of the dual `X⋆` are exactly the torus bounds of `X`. Pairing the Fourier
@@ -59,6 +63,19 @@ Euclidean Fourier transform.
 * `TauCeti.FourierBound.torusBound`: under the same hypotheses, `A` gives the torus bound
   `C_q^(-d/q) A`. The Fourier bound passes to the dual `X⋆` (`TauCeti.FourierBound.strongDual`),
   gives a lattice bound for `X⋆`, and hence a torus bound for `X`.
+* `TauCeti.TorusBound.fourierBound`: conversely, for conjugate exponents `p < ∞` and `q`, a torus
+  bound `A` is a Fourier bound on `ℝᵈ` with the same constant, so `F_d(X) ≤ F_{𝕋ᵈ}(X)`. For `f` in
+  `L¹ ∩ Lᵖ(ℝᵈ; X)` and `R > 0`, rescale the restriction of `f` to the cube `[-R/2, R/2]ᵈ` to a
+  function on the unit torus. Its `n`-th Fourier coefficient is `R⁻ᵈ` times the sample
+  `𝓕 f_R (n / R)` of the Fourier transform of the cut-off function `f_R`, multiplied by the
+  unimodular phase `𝐞 (-⟪(1/2, …, 1/2), n⟫)`, so its norm is `R⁻ᵈ ‖𝓕 f_R (n / R)‖`; its `Lᵖ`
+  norm is at most `R^(-d/p) ‖f‖_p`.
+  For conjugate exponents the powers of `R` cancel, so the torus bound bounds the `L^q` norm of the
+  step function equal to `𝓕 f_R (n / R)` on the cell `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` by `A ‖f‖_p`.
+  As `R → ∞` these step functions converge pointwise to `𝓕 f`, and Fatou's lemma gives
+  `‖𝓕 f‖_q ≤ A ‖f‖_p`.
+* `TauCeti.exists_fourierBound_iff_exists_torusBound`: for conjugate exponents `1 < p < ∞` and
+  `q`, a complex Banach space has a Fourier bound on `ℝᵈ` exactly when it has a torus bound.
 
 ## References
 
@@ -363,5 +380,171 @@ theorem FourierBound.torusBound [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConju
     TorusBound X d p q
       (A * (sincLower q.toReal ^ (-(Fintype.card d : ℝ) / q.toReal)).toNNReal) :=
   .of_latticeBound_strongDual ((h.strongDual hp_top).latticeBound hp hp_top)
+
+/-! ### From the torus to Euclidean space -/
+
+section TorusToEuclidean
+
+open Filter Topology
+open scoped RealInnerProductSpace
+
+omit [Fintype d] in
+/-- The centred representative of a point of the torus in `(-1/2, 1/2]ᵈ`, scaled by `R`. -/
+private def cubeRep (R : ℝ) (t : UnitAddTorus d) : EuclideanSpace ℝ d :=
+  R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))
+
+omit [Fintype d] in
+/-- The cube `[-R/2, R/2]ᵈ`. -/
+private def cubeSet (R : ℝ) : Set (EuclideanSpace ℝ d) :=
+  {y | ∀ i, y i ∈ Icc (-(R / 2)) (R / 2)}
+
+omit [Fintype d] in
+/-- The lattice point indexing the cell `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` containing `ξ`. -/
+private def floorIdx (R : ℝ) (ξ : EuclideanSpace ℝ d) : d → ℤ :=
+  fun i ↦ ⌊R * ξ i⌋
+
+omit [Fintype d] in
+private theorem measurableSet_cubeSet [Finite d] (R : ℝ) :
+    MeasurableSet (cubeSet (d := d) R) := by
+  unfold cubeSet
+  exact PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Icc
+
+omit [Fintype d] in
+private theorem measurable_floorIdx [Finite d] (R : ℝ) : Measurable (floorIdx (d := d) R) := by
+  unfold floorIdx
+  exact .of_eval fun i ↦ Int.measurable_floor.comp
+    (measurable_const.mul (PiLp.continuous_apply 2 _ i).measurable)
+
+omit [CompleteSpace X] in
+/-- The Fourier coefficients of `f` read on the scaled torus are samples of the Fourier transform of
+`f` cut off to the cube `[-R/2, R/2]ᵈ`, at the points `R⁻¹ n` of the dilated lattice. -/
+private theorem norm_mFourierCoeff_comp_cubeRep
+    {f : EuclideanSpace ℝ d → X} (hf : AEStronglyMeasurable f volume) {R : ℝ} (hR : 0 < R)
+    (n : d → ℤ) :
+    ‖mFourierCoeff (f ∘ cubeRep R) n‖ =
+      (R ^ Fintype.card d)⁻¹ * ‖𝓕 ((cubeSet R).indicator f) (R⁻¹ • latticePoint n)‖ := by
+  simp only [cubeRep, cubeSet, Function.comp_def]
+  rw [TauCeti.UnitAddTorus.mFourierCoeff_comp_smul_toEuclideanSpaceIoc_sub hf hR, norm_smul,
+    norm_smul, Circle.norm_coe, one_mul, Real.norm_of_nonneg (by positivity)]
+
+omit [NormedSpace ℂ X] [CompleteSpace X] in
+/-- Read on the torus through the scaled representatives, `f` has `Lᵖ` norm `R^(-d/p)` times the
+`Lᵖ` norm of `f` on the cube `[-R/2, R/2]ᵈ`. -/
+private theorem eLpNorm_comp_cubeRep {f : EuclideanSpace ℝ d → X}
+    (hf : AEStronglyMeasurable f volume) {R : ℝ} (hR : 0 < R) (p : ℝ≥0∞) :
+    eLpNorm (f ∘ cubeRep R) p volume =
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) ^ (1 / p).toReal *
+        eLpNorm f p (volume.restrict (cubeSet R)) := by
+  simp only [cubeRep, cubeSet, Function.comp_def]
+  exact TauCeti.UnitAddTorus.eLpNorm_comp_smul_toEuclideanSpaceIoc_sub hf hR p
+
+/-- The cells `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` all have volume `R⁻ᵈ`. -/
+private theorem map_floorIdx_volume {R : ℝ} (hR : 0 < R) :
+    (volume : Measure (EuclideanSpace ℝ d)).map (floorIdx R) =
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • Measure.count := by
+  have hfl : floorIdx (d := d) R = fun ξ i ↦ ⌊ξ i / R⁻¹⌋ := by
+    ext ξ i
+    simp [floorIdx, mul_comm]
+  rw [hfl, EuclideanSpace.map_volume_floor_div (inv_pos.2 hR), inv_pow]
+
+omit [CompleteSpace X] in
+/-- As the cube `[-R/2, R/2]ᵈ` exhausts `ℝᵈ` and the frequencies converge, the Fourier transforms
+of the cut-off functions converge, since they converge to `𝓕 f` uniformly. -/
+private theorem tendsto_fourier_indicator_cubeSet
+    {f : EuclideanSpace ℝ d → X} (hf : Integrable f) {R : ℕ → ℝ} (hR : Tendsto R atTop atTop)
+    {ξ : ℕ → EuclideanSpace ℝ d} {ξ₀ : EuclideanSpace ℝ d} (hξ : Tendsto ξ atTop (𝓝 ξ₀)) :
+    Tendsto (fun k ↦ 𝓕 ((cubeSet (R k)).indicator f) (ξ k)) atTop (𝓝 (𝓕 f ξ₀)) := by
+  refine (hf.tendstoUniformly_fourier_indicator (fun _ ↦ measurableSet_cubeSet _)
+    (ae_of_all _ fun y ↦ ?_)).tendsto_comp hf.continuous_fourier.continuousAt hξ
+  filter_upwards [hR.eventually_ge_atTop (2 * ‖y‖)] with k hk
+  simp only [cubeSet, Set.mem_ofPred_eq, Set.mem_Icc]
+  intro i
+  refine abs_le.1 ?_
+  rw [← Real.norm_eq_abs]
+  linarith [PiLp.norm_apply_le y i]
+
+omit [CompleteSpace X] in
+/-- **The Riemann sum step.** For `R > 0`, a torus bound `A` bounds the `L^q` norm of the step
+function sampling the Fourier transform of `f` cut off to `[-R/2, R/2]ᵈ` at the corners of the
+cells of side `R⁻¹`. -/
+private theorem eLpNorm_fourier_indicator_cubeSet_floorIdx_le
+    [p.HolderConjugate q] (h : TorusBound X d p q A) {f : EuclideanSpace ℝ d → X}
+    (hf : MemLp f p) {R : ℝ} (hR : 0 < R) :
+    eLpNorm (fun ξ ↦ 𝓕 ((cubeSet R).indicator f) (R⁻¹ • latticePoint (floorIdx R ξ))) q
+      volume ≤ A * eLpNorm f p volume := by
+  set c := ENNReal.ofReal ((R ^ Fintype.card d)⁻¹)
+  have hc0 : c ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have hct : c ≠ ∞ := ENNReal.ofReal_ne_top
+  set G : (d → ℤ) → X := fun n ↦ 𝓕 ((cubeSet R).indicator f) (R⁻¹ • latticePoint n)
+  -- The step function has the `ℓ^q` norm of the samples `G`, scaled by the cell volume.
+  have h₁ : eLpNorm (G ∘ floorIdx R) q volume = c ^ (1 / q).toReal * eLpNorm G q Measure.count := by
+    rw [← eLpNorm_map_measure StronglyMeasurable.of_discrete.aestronglyMeasurable
+      (measurable_floorIdx R).aemeasurable, map_floorIdx_volume hR,
+      eLpNorm_smul_measure_of_ne_zero hc0, smul_eq_mul]
+  -- The samples are the Fourier coefficients of the rescaled function on the torus.
+  have h₂ : eLpNorm (mFourierCoeff (f ∘ cubeRep R)) q Measure.count =
+      c * eLpNorm G q Measure.count := by
+    have hc : c = ‖((R ^ Fintype.card d)⁻¹ : ℝ)‖ₑ := (Real.eNorm_of_nonneg (by positivity)).symm
+    rw [hc, ← eLpNorm_const_smul]
+    exact eLpNorm_congr_norm_ae StronglyMeasurable.of_discrete.aestronglyMeasurable
+      StronglyMeasurable.of_discrete.aestronglyMeasurable (ae_of_all _ fun n ↦ by
+      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (by positivity),
+        norm_mFourierCoeff_comp_cubeRep hf.aestronglyMeasurable hR])
+  have h₃ : eLpNorm (f ∘ cubeRep R) p volume ≤ c ^ (1 / p).toReal * eLpNorm f p volume := by
+    rw [eLpNorm_comp_cubeRep hf.aestronglyMeasurable hR]
+    gcongr
+    exact Measure.restrict_le_self
+  have hmem : MemLp (f ∘ cubeRep R) p volume := h₃.trans_lt
+    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg hct) hf.eLpNorm_lt_top)
+  have hexp : (1 / q).toReal + (1 / p).toReal = 1 := by
+    rw [one_div, one_div, ← ENNReal.toReal_add
+      (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le q p)).ne')
+      (ENNReal.inv_ne_top.2 (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le p q)).ne'),
+      add_comm, ENNReal.HolderConjugate.inv_add_inv_eq_one p q, ENNReal.toReal_one]
+  calc eLpNorm (G ∘ floorIdx R) q volume
+      = c ^ (1 / q).toReal * c⁻¹ * (c * eLpNorm G q Measure.count) := by
+        rw [h₁, mul_assoc, ← mul_assoc c⁻¹, ENNReal.inv_mul_cancel hc0 hct, one_mul]
+    _ ≤ c ^ (1 / q).toReal * c⁻¹ * (A * (c ^ (1 / p).toReal * eLpNorm f p volume)) := by
+        rw [← h₂]
+        gcongr
+        exact (h.eLpNorm_mFourierCoeff_le hmem).trans (by gcongr)
+    _ = A * eLpNorm f p volume * (c ^ (1 / q).toReal * c ^ (1 / p).toReal * c⁻¹) := by ring
+    _ = A * eLpNorm f p volume := by
+        rw [← ENNReal.rpow_add _ _ hc0 hct, hexp, ENNReal.rpow_one,
+          ENNReal.mul_inv_cancel hc0 hct, mul_one]
+
+/-- **Torus bounds give Euclidean Fourier bounds.** For conjugate exponents `p < ∞` and `q`, a torus
+bound `A` for the complex Banach space `X` at `(p, q)` is a Fourier bound for `X` on `ℝᵈ`: the
+transference inequality `F_d(X) ≤ F_{𝕋ᵈ}(X)`. -/
+theorem TorusBound.fourierBound [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (hp : p ≠ ∞) (h : TorusBound X d p q A) :
+    FourierBound X (EuclideanSpace ℝ d) p q A := by
+  refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp ↦ ?_
+  have hR : Tendsto (fun k : ℕ ↦ (k : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop
+  set H : ℕ → EuclideanSpace ℝ d → X := fun k ξ ↦ 𝓕 ((cubeSet ((k : ℝ) + 1)).indicator f)
+    (((k : ℝ) + 1)⁻¹ • latticePoint (floorIdx ((k : ℝ) + 1) ξ))
+  have hlim (ξ : EuclideanSpace ℝ d) : Tendsto (fun k ↦ H k ξ) atTop (𝓝 (𝓕 f ξ)) :=
+    tendsto_fourier_indicator_cubeSet hf hR (by
+      unfold floorIdx
+      exact tendsto_inv_smul_latticePoint_floor hR ξ)
+  have hH (k : ℕ) : AEStronglyMeasurable (H k) volume :=
+    ((StronglyMeasurable.of_discrete (f := fun n : d → ℤ ↦ 𝓕 ((cubeSet ((k : ℝ) + 1)).indicator f)
+      (((k : ℝ) + 1)⁻¹ • latticePoint n))).comp_measurable
+        (measurable_floorIdx _)).aestronglyMeasurable
+  calc eLpNorm (𝓕 f) q volume ≤ atTop.liminf fun k ↦ eLpNorm (H k) q volume :=
+        Lp.eLpNorm_lim_le_liminf_eLpNorm hH _
+          (aestronglyMeasurable_of_tendsto_ae _ hH (ae_of_all _ hlim)) (ae_of_all _ hlim)
+    _ ≤ A * eLpNorm f p volume := liminf_le_of_frequently_le' (Frequently.of_forall fun k ↦
+        eLpNorm_fourier_indicator_cubeSet_floorIdx_le h hfp (by positivity))
+
+/-- For conjugate exponents `1 < p < ∞` and `q`, a complex Banach space has a Fourier bound on
+`ℝᵈ` at `(p, q)` exactly when it has a torus bound at `(p, q)`. -/
+theorem exists_fourierBound_iff_exists_torusBound [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (hp : 1 < p) (hp_top : p ≠ ∞) :
+    (∃ A, FourierBound X (EuclideanSpace ℝ d) p q A) ↔ ∃ A, TorusBound X d p q A :=
+  ⟨fun ⟨_, h⟩ ↦ ⟨_, h.torusBound hp hp_top⟩, fun ⟨A, h⟩ ↦ ⟨A, h.fourierBound hp_top⟩⟩
+
+end TorusToEuclidean
 
 end TauCeti
