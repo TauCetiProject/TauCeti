@@ -31,6 +31,9 @@ every `V` is a Haar space of dimension `N`, vacuously.
   vanishes at `N` distinct points.
 * `TauCeti.isHaarSpace_iff_det_ne_zero`, the **collocation determinant**: for any basis
   `b₁, …, b_N` of `V`, `V` is a Haar space iff `det (b_j (x_i)) ≠ 0` at all `N` distinct points.
+* `TauCeti.IsHaarSpace.eq_zero_of_card_le`, `TauCeti.IsHaarSpace.exists_mem_forall_eq`: an element
+  of a Haar space of dimension `N` vanishing on at least `N` points is zero, and on an infinite
+  space data on at most `N` points are interpolated.
 * `TauCeti.isHaarSpace_polyRestrict`: on a set `s ⊆ ℝ` with at least `N` points (or infinite),
   the restrictions to `s` of the polynomials of degree less than `N` (`TauCeti.polyRestrict s N`)
   form a Haar space of dimension `N`. They interpolate uniquely on every `s`
@@ -147,6 +150,31 @@ theorem isHaarSpace_iff_det_ne_zero (V : Submodule ℝ C(K, ℝ)) {N : ℕ}
       (congrArg (fun f : (Fin N → ℝ) →ₗ[ℝ] (Fin N → ℝ) ↦ Function.Bijective f)
         (collocationMap_comp_symm_equivFun b x)).to_iff
   rw [e, hM, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+
+/-- An element of a Haar space of dimension `N` that vanishes on a finite set of at least `N`
+points is zero. -/
+theorem IsHaarSpace.eq_zero_of_card_le {V : Submodule ℝ C(K, ℝ)} {N : ℕ} (h : IsHaarSpace V N)
+    {s : Finset K} (hs : N ≤ s.card) {v : C(K, ℝ)} (hv : v ∈ V) (h0 : ∀ x ∈ s, v x = 0) :
+    v = 0 := by
+  obtain ⟨t, hts, ht⟩ := Finset.exists_subset_card_eq hs
+  let x : Fin N → K := fun i ↦ (Finset.equivFinOfCardEq ht).symm i
+  have hx : Function.Injective x :=
+    Subtype.val_injective.comp (Finset.equivFinOfCardEq ht).symm.injective
+  have hpt (i : Fin N) : x i ∈ s := hts ((Finset.equivFinOfCardEq ht).symm i).property
+  exact congrArg Subtype.val ((h x 0 hx).unique (y₁ := ⟨v, hv⟩) (y₂ := 0)
+    (fun i ↦ h0 _ (hpt i)) fun _ ↦ rfl)
+
+/-- On an infinite space, a Haar space of dimension `N` interpolates arbitrary data on any finite
+set of at most `N` points. -/
+theorem IsHaarSpace.exists_mem_forall_eq [Infinite K] {V : Submodule ℝ C(K, ℝ)} {N : ℕ}
+    (h : IsHaarSpace V N) {s : Finset K} (hs : s.card ≤ N) (y : K → ℝ) :
+    ∃ v ∈ V, ∀ x ∈ s, v x = y x := by
+  obtain ⟨t, hst, ht⟩ := Infinite.exists_superset_card_eq s N hs
+  let e := Finset.equivFinOfCardEq ht
+  obtain ⟨⟨v, hv⟩, hvy, -⟩ := h (fun i ↦ e.symm i) (fun i ↦ y (e.symm i))
+    (Subtype.val_injective.comp e.symm.injective)
+  refine ⟨v, hv, fun x hx ↦ ?_⟩
+  simpa using hvy (e ⟨x, hst hx⟩)
 
 end HaarSpace
 

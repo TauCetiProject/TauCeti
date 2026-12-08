@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Approximation.BestUniformApproximation
 import TauCeti.FieldTheory.RealClosure.IVT
 import TauCeti.Topology.ContinuousMap.Compact
 
@@ -444,36 +445,9 @@ private theorem exists_poly_pos_on_extremal [Nonempty (Icc a b)] {e : C(Icc a b,
       not_lt.mp fun h ↦ (Finset.mem_compl.mp hj) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
     exact sub_pos.mpr (hle.lt_of_ne (hxne x hx j))
 
-/-- On `{x | e x * qC x ≤ c / 2}`, `|e x|` stays strictly below `‖e‖`, where `c > 0` is the
-minimum of `e * qC` on `{x | |e x| = ‖e‖}`. -/
-private theorem exists_pos_sublevel_bound [Nonempty (Icc a b)] {e qC : C(Icc a b, ℝ)}
-    (he : 0 < ‖e‖) (hpos : ∀ x : Icc a b, |e x| = ‖e‖ → 0 < e x * qC x) :
-    ∃ c > 0, ∃ M < ‖e‖, ∀ x : Icc a b, e x * qC x ≤ c / 2 → |e x| ≤ M := by
-  let S : Set (Icc a b) := {x | |e x| = ‖e‖}
-  have hS_closed : IsClosed S := isClosed_eq (continuous_abs.comp e.continuous) continuous_const
-  obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
-  obtain ⟨x₀, hx₀_mem, hx₀_min⟩ := hS_closed.isCompact.exists_isMinOn
-    ⟨x, (Real.norm_eq_abs (e x)).symm.trans hx⟩ (e.continuous.mul qC.continuous).continuousOn
-  let c : ℝ := e x₀ * qC x₀
-  have hc : 0 < c := hpos x₀ hx₀_mem
-  let K : Set (Icc a b) := {x | e x * qC x ≤ c / 2}
-  have hK_closed : IsClosed K := isClosed_le (e.continuous.mul qC.continuous) continuous_const
-  have hK_lt : ∀ x ∈ K, |e x| < ‖e‖ := fun x hxK ↦
-    (e.norm_coe_le_norm x).lt_of_ne fun hxS ↦ by
-      have : c ≤ e x * qC x := hx₀_min hxS
-      have hle : e x * qC x ≤ c / 2 := mem_ofPred_eq.mp hxK
-      linarith
-  refine ⟨c, hc, ?_⟩
-  rcases K.eq_empty_or_nonempty with hK_empty | hK_ne
-  · exact ⟨0, he, fun x hx ↦
-      False.elim (hK_empty.subset ((mem_ofPred_eq (p := fun y ↦ e y * qC y ≤ c / 2)).mpr hx))⟩
-  · obtain ⟨x₁, hx₁_mem, hx₁_max⟩ :=
-      hK_closed.isCompact.exists_isMaxOn hK_ne (continuous_abs.comp e.continuous).continuousOn
-    exact ⟨|e x₁|, hK_lt x₁ hx₁_mem, fun x hx ↦ hx₁_max hx⟩
-
 /-- Perturbing `p` by a small positive multiple of `q` strictly lowers `‖f - p‖` whenever
 `0 < (f - p) * q` on all extremal points of `f - p`. -/
-private theorem bestApproxError_lt_of_pos_on_extremal [Nonempty (Icc a b)] {f : C(Icc a b, ℝ)}
+private theorem bestApproxError_lt_of_pos_on_extremal {f : C(Icc a b, ℝ)}
     {p q : ℝ[X]} (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n)
     (he : 0 < ‖f - p.toContinuousMapOn (Icc a b)‖)
     (hpos : ∀ x : Icc a b, |f x - p.eval (x : ℝ)| = ‖f - p.toContinuousMapOn (Icc a b)‖ →
@@ -481,39 +455,8 @@ private theorem bestApproxError_lt_of_pos_on_extremal [Nonempty (Icc a b)] {f : 
     bestApproxError a b n f < ‖f - p.toContinuousMapOn (Icc a b)‖ := by
   let e : C(Icc a b, ℝ) := f - p.toContinuousMapOn (Icc a b)
   let qC : C(Icc a b, ℝ) := q.toContinuousMapOn (Icc a b)
-  obtain ⟨c, hc, M, hM_lt, hM_bound⟩ :=
-    exists_pos_sublevel_bound he (qC := qC) fun x hx ↦ by simpa [e, qC] using hpos x hx
-  let Q : ℝ := ‖qC‖ + 1
-  have hQ_pos : 0 < Q := by positivity
-  have hQ_bound : ∀ x : Icc a b, |qC x| ≤ Q := fun x ↦ (qC.norm_coe_le_norm x).trans (by linarith)
-  let ε : ℝ := min ((‖e‖ - M) / (2 * Q)) (c / (2 * Q ^ 2))
-  have hε_pos : 0 < ε := lt_min (div_pos (sub_pos.mpr hM_lt) (by positivity))
-    (div_pos hc (by positivity))
-  have hnorm_lt : ‖e - ε • qC‖ < ‖e‖ := ((e - ε • qC).norm_lt_iff he).mpr fun x ↦ by
-    by_cases hcx : e x * qC x ≤ c / 2
-    · have h1 : ε * Q ≤ (‖e‖ - M) / 2 :=
-        (mul_le_mul_of_nonneg_right (min_le_left _ _) hQ_pos.le).trans_eq (by field_simp)
-      have h2 : |e x - ε * qC x| ≤ |e x| + ε * |qC x| := by
-        simpa [abs_mul, abs_of_pos hε_pos] using abs_sub (e x) (ε * qC x)
-      have h3 : |e x| + ε * |qC x| ≤ M + ε * Q :=
-        add_le_add (hM_bound x hcx) (mul_le_mul_of_nonneg_left (hQ_bound x) hε_pos.le)
-      have h4 : M + (‖e‖ - M) / 2 < ‖e‖ := by linarith
-      simpa [Real.norm_eq_abs] using h2.trans_lt (h3.trans_lt ((add_le_add_right h1 M).trans_lt h4))
-    · have hcx' : c / 2 < e x * qC x := not_le.mp hcx
-      have hεQ : ε * Q ^ 2 ≤ c / 2 :=
-        (mul_le_mul_of_nonneg_right (min_le_right _ _) (sq_nonneg Q)).trans_eq (by field_simp)
-      have he2 : (e x) ^ 2 ≤ ‖e‖ ^ 2 := sq_le_sq.mpr (by
-        rw [abs_of_pos he]; exact e.norm_coe_le_norm x)
-      have hq2 : (qC x) ^ 2 ≤ Q ^ 2 := sq_le_sq.mpr (by
-        rw [abs_of_pos hQ_pos]; exact hQ_bound x)
-      have hsq : (e x - ε * qC x) ^ 2 < ‖e‖ ^ 2 := by
-        have hmul : ε ^ 2 * (qC x) ^ 2 ≤ ε * (c / 2) := by
-          calc ε ^ 2 * (qC x) ^ 2 = ε * (ε * (qC x) ^ 2) := by ring
-            _ ≤ ε * (ε * Q ^ 2) :=
-              mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hq2 hε_pos.le) hε_pos.le
-            _ ≤ ε * (c / 2) := mul_le_mul_of_nonneg_left hεQ hε_pos.le
-        nlinarith [mul_lt_mul_of_pos_left hcx' hε_pos]
-      simpa [Real.norm_eq_abs, abs_of_pos he] using sq_lt_sq.mp hsq
+  obtain ⟨ε, -, hε⟩ := exists_pos_norm_sub_smul_lt_norm (e := e) (w := qC) (norm_pos_iff.1 he)
+    fun x hx ↦ by simpa [e, qC] using hpos x (by simpa [e] using hx)
   have hdeg : (p + C ε * q).natDegree ≤ n := (natDegree_add_le _ _).trans
     (max_le hp ((natDegree_C_mul_le ε q).trans hq))
   have heq : f - (p + C ε * q).toContinuousMapOn (Icc a b) = e - ε • qC := by
