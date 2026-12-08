@@ -128,8 +128,7 @@ theorem quadraticPfister_cons_equivalent_prod (b : Kˣ) (a : Fin m → Kˣ) (a�
       (LinearEquiv.curry K K _ _)).trans (LinearEquiv.piFinTwo K fun _ ↦ _)
             map_app' x := ?_ }⟩
   rw [quadraticPfister_apply, ← (finProdFinTwoEquiv m).sum_comp, Fintype.sum_prod_type]
-  simp [σ, pfisterForm_finProdFinTwoEquiv, Fin.sum_univ_two, Finset.sum_add_distrib,
-    Finset.mul_sum, mul_assoc, mul_left_comm]
+  simp [σ, Fin.sum_univ_two, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc, mul_left_comm]
 
 /-- The quadratic Pfister form is nonsingular, that is its polar form is nondegenerate, if and
 only if `1 - 4 a₀ ≠ 0`. -/
@@ -173,8 +172,7 @@ theorem quadraticPfister_equivalent_presentedForm [Invertible (2 : K)] (a : Fin 
           (LinearEquiv.funCongrLeft K K (finProdFinTwoEquiv m).symm)
        map_app' y := by
         rw [presentedForm_apply, ← (finProdFinTwoEquiv m).sum_comp, Fintype.sum_prod_type]
-        simp [pfisterForm_finProdFinTwoEquiv, weightedSumSquares_apply, pi_apply,
-          Fin.sum_univ_two, mul_add, mul_assoc] }⟩
+        simp [weightedSumSquares_apply, pi_apply, Fin.sum_univ_two, mul_add, mul_assoc] }⟩
   have hsnoc : (presentedForm ⟨2 ^ (m + 1), pfisterForm (Fin.cons b a)⟩).Equivalent
       (presentedForm ⟨2 ^ (m + 1), pfisterForm (Fin.snoc a b)⟩) := by
     rw [← RegularFormClass.mk_eq_mk_iff, ← pfisterFormClass_eq_mk, ← pfisterFormClass_eq_mk,

@@ -74,6 +74,7 @@ theorem pfisterForm_zero (a : Fin 0 → Kˣ) : pfisterForm a = fun _ => 1 := by
 
 /-- Splitting off the first slot: the weight at the index `2 k + j` of the pair `(k, j)` is the
 weight of the remaining slots at `k` times the weight `![1, -(a 0)] j` of the first slot. -/
+@[simp]
 theorem pfisterForm_finProdFinTwoEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : Fin (2 ^ n))
     (j : Fin 2) :
     pfisterForm a (finProdFinTwoEquiv n (k, j)) = pfisterForm (Fin.tail a) k * ![1, -(a 0)] j := by
