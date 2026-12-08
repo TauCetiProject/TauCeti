@@ -91,6 +91,11 @@ private theorem contMDiff_metricDual (σ : SmoothForm I M ℝ 1) :
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
   exact σ.isSmoothForm.contMDiff_metricDual
 
+/-- The metric dual of a smooth one-form is differentiable at every point. -/
+private theorem mdifferentiableAt_metricDual (σ : SmoothForm I M ℝ 1) (x : M) :
+    MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
+  (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+
 /-- **The Levi-Civita derivative of a metric dual**: for a smooth one-form `σ` with metric dual
 `σ♯`, `⟪∇_u σ♯, w⟫ = (∇_u σ)(w)`, where `∇σ` is the covariant derivative of `σ` as a section of
 the cotangent bundle, for the connection induced by the Levi-Civita connection. -/
@@ -98,8 +103,7 @@ theorem inner_leviCivitaConnection_metricDual (σ : SmoothForm I M ℝ 1) (x : M
     (u w : TangentSpace I x) :
     ⟪leviCivitaConnection I M (RoughForm.metricDual σ.val) x u, w⟫ =
       (leviCivitaConnection I M).hom (trivial ℝ) (degreeOneEquiv σ) x u w := by
-  have hY : MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
-    (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+  have hY := σ.mdifferentiableAt_metricDual x
   have hσ : ⇑(degreeOneEquiv σ) = fun y ↦ innerSL ℝ (RoughForm.metricDual σ.val y) := by
     funext y
     ext a
@@ -124,7 +128,7 @@ private theorem covariantDerivative_interiorMetricDual (F : SmoothForm I M ℝ 2
   set Y := RoughForm.metricDual σ.val
   set W := FiberBundle.extend E w
   have hWx : W x = w := FiberBundle.extend_apply_self _ _
-  have hY : MDiffAt (T% Y) x := (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+  have hY : MDiffAt (T% Y) x := σ.mdifferentiableAt_metricDual x
   have hWd : MDiffAt (T% W) x := mdifferentiableAt_extend I E w
   have hβ := ((degreeOneEquiv (interiorMetricDual F σ)).contMDiff x).mdifferentiableAt (by simp)
   have hF : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 2]→L[ℝ] ℝ))
@@ -138,10 +142,7 @@ private theorem covariantDerivative_interiorMetricDual (F : SmoothForm I M ℝ 2
     funext i; fin_cases i <;> rfl
   have hβy (y : M) (a : TangentSpace I y) :
       degreeOneEquiv (interiorMetricDual F σ) y a = F.val y ![Y y, a] := by
-    rw [degreeOneEquiv_apply_apply_vec]
-    simp only [interiorMetricDual, RoughForm.interior_apply_eq_curryLeft]
-    -- `curryLeft` inserts `Y y` with `Fin.cons`, which is how `![Y y, a]` is defined.
-    rfl
+    rw [degreeOneEquiv_apply_apply_vec, interiorMetricDual, RoughForm.interior_apply]
   have h₀ (c : TangentSpace I x) : Function.update ![Y x, w] 0 c = ![c, w] := by
     funext i; fin_cases i <;> rfl
   have h₁ (c : TangentSpace I x) : Function.update ![Y x, w] 1 c = ![Y x, c] := by
@@ -164,10 +165,9 @@ private theorem wedge_hodgeStar_eq_neg_hodgeStar_interiorMetricDual {l : ℕ}
   ext v
   have hval : ContinuousAlternatingMap.curryLeftFlipL (RoughForm.metricDual σ.val y)
       (F.val y) = (interiorMetricDual F σ).val y := by
-    simp only [interiorMetricDual, RoughForm.interior_apply_eq_curryLeft,
-      ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
-    -- The two currying operations differ only in the name `TangentSpace I y = E` of the fibre.
-    rfl
+    ext a
+    rw [ContinuousAlternatingMap.curryLeftFlipL_apply_apply,
+      ContinuousAlternatingMap.curryLeft_apply_apply, interiorMetricDual, RoughForm.interior_apply]
   -- `σ ∧ ⋆F` is the wedge `⟪σ♯, ·⟫ ∧ ⋆F`, that is `ε_{σ♯} ⋆F`.
   rw [RoughForm.wedge_def, RoughForm.wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def,
     RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := σ.val),
@@ -193,7 +193,7 @@ private theorem alternatingFormInner_mextDeriv_eq_sum (σ : SmoothForm I M ℝ 1
   have hσ : σ.val = fun y ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I y) ℝ
       (0 : Fin 1) (innerSL ℝ (Y y)) :=
     funext fun y ↦ RoughForm.apply_eq_ofSubsingleton_innerSL_metricDual (α := σ.val)
-  have hY : MDiffAt (T% Y) x := (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+  have hY : MDiffAt (T% Y) x := σ.mdifferentiableAt_metricDual x
   -- `dσ` is the alternation of `∇σ`, and metric compatibility makes `∇σ` be `u ↦ ⟪∇_u Y, ·⟫`.
   have hd : (mextDerivₗ I 1 σ).val x = ContinuousAlternatingMap.alternatizeUncurryFin f := by
     ext v
@@ -216,9 +216,8 @@ private theorem alternatingFormInner_mextDeriv_eq_sum (σ : SmoothForm I M ℝ 1
   have hf : f (b i) = ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
       (innerSL ℝ (leviCivitaConnection I M Y x (b i))) := rfl
   rw [hf, alternatingFormInner_ofSubsingleton_innerSL,
-    ContinuousAlternatingMap.curryLeftFlipL_apply_apply]
-  -- `curryLeft` inserts `b i` with `Fin.cons`, which is how `![b i, ·]` is defined.
-  rfl
+    ContinuousAlternatingMap.curryLeftFlipL_apply_apply,
+    ContinuousAlternatingMap.curryLeft_apply_apply]
 
 /-- The codifferential of a two-form evaluated on the metric dual of a smooth one-form. -/
 private theorem codifferential_apply_metricDual {l : ℕ}
@@ -230,8 +229,7 @@ private theorem codifferential_apply_metricDual {l : ℕ}
         ![b i, RoughForm.metricDual σ.val x] := by
   set Y := RoughForm.metricDual σ.val
   set Z := RoughForm.metricDual (interiorMetricDual F σ).val
-  have hZ : MDiffAt (T% Z) x :=
-    ((interiorMetricDual F σ).contMDiff_metricDual x).mdifferentiableAt (by simp)
+  have hZ : MDiffAt (T% Z) x := (interiorMetricDual F σ).mdifferentiableAt_metricDual x
   -- Green's formula `d (σ ∧ ⋆F) = ⟨dσ, F⟩ vol - ⟨σ, d*F⟩ vol`, with `σ ∧ ⋆F = -ι_Z vol`.
   have hG := congrFun (mextDeriv_wedge_hodgeStar o σ F) x
   rw [wedge_hodgeStar_eq_neg_hodgeStar_interiorMetricDual,

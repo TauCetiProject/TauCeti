@@ -247,8 +247,10 @@ theorem hodgeStar_eq_interior_metricDual (o : Manifold.Orientation I M (Fin (l +
     Orientation.formHodgeStar_alternatingFormEquiv_ιMulti_apply, interior_apply,
     riemannianVolumeForm_apply, Fin.append_left_eq_cons]
   simp only [Function.comp_def, Fin.cast_cast, Fin.cast_eq_self, Matrix.cons_val_zero]
-  -- `Matrix.vecCons`, used by the interior product, is by definition `Fin.cons`.
-  rfl
+  -- The interior product inserts `α♯` with `Matrix.vecCons`, the volume form with `Fin.cons`.
+  refine congrArg _ (funext fun i ↦ ?_)
+  cases i using Fin.cases <;> simp only [Fin.cons_zero, Fin.cons_succ, Matrix.cons_val_zero,
+    Matrix.cons_val_succ]
 
 /-- **The Hodge star of a differential**: on an oriented Riemannian manifold of dimension
 `l + 1`, the star of the differential of a function is the contraction of the volume form with the

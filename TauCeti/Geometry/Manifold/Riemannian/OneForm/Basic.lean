@@ -79,8 +79,7 @@ theorem apply_eq_ofSubsingleton_innerSL_metricDual :
   rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, innerSL_apply_apply, inner_metricDual]
   congr 1
   funext i
-  fin_cases i
-  rfl
+  rw [Fin.fin_one_eq_zero i, Matrix.cons_val_zero]
 
 /-- The metric dual vanishes precisely at the zeros of the form. -/
 @[simp]
