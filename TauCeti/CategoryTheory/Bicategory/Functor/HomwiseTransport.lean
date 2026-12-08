@@ -109,30 +109,30 @@ private lemma homwiseTransportCoherence :
     have hn := (e a c).inv.naturality (η ▷ g)
     have he := (e a b).hom.naturality η
     simp only [← Category.assoc, hn]
-    simp only [Category.assoc, F.map₂_whisker_right, Iso.inv_hom_id_assoc] <;>
-      simp only [← comp_whiskerRight_assoc, he] <;>
-      simpa only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc] using
-        congrArg (fun δ => (e a c).inv.app (f ≫ g) ≫
-          (F.mapComp f g).hom ≫ (e a b).hom.app f ▷ F.map g ≫ δ)
-          (whisker_exchange ((M a b).map η) ((e b c).hom.app g)).symm
+    simp only [Category.assoc, F.map₂_whisker_right, Iso.inv_hom_id_assoc]
+    simp only [← comp_whiskerRight_assoc, he]
+    simpa only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc] using
+      congrArg (fun δ => (e a c).inv.app (f ≫ g) ≫
+        (F.mapComp f g).hom ≫ (e a b).hom.app f ▷ F.map g ≫ δ)
+        (whisker_exchange ((M a b).map η) ((e b c).hom.app g)).symm
   · intro a b c f g g' η
     have hn := (e a c).inv.naturality (f ◁ η)
     have he := (e b c).hom.naturality η
     simp only [← Category.assoc, hn]
-    simp only [Category.assoc, F.map₂_whisker_left, Iso.inv_hom_id_assoc] <;>
-      simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he]
+    simp only [Category.assoc, F.map₂_whisker_left, Iso.inv_hom_id_assoc]
+    simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he]
   · intro a b f
     have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
     simp only [hn, F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
     simp only [← whisker_exchange_assoc]
-    simp only [← comp_whiskerRight_assoc, Iso.hom_inv_id_app_assoc] <;>
-      simp only [whisker_exchange_assoc, leftUnitor_naturality]
+    simp only [← comp_whiskerRight_assoc, Iso.hom_inv_id_app_assoc]
+    simp only [whisker_exchange_assoc, leftUnitor_naturality]
   · intro a b f
     have hn := (NatIso.naturality_1 (e a b) (ρ_ f).hom).symm
     simp only [hn, F.map₂_right_unitor, Category.assoc]
     simp only [← whisker_exchange_assoc]
-    simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc] <;>
-      simp only [rightUnitor_naturality]
+    simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
+    simp only [rightUnitor_naturality]
   · intro a b c d f g h
     have hn := (e a d).inv.naturality (α_ f g h).hom
     simp only [← Category.assoc, hn]
