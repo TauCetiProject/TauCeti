@@ -666,26 +666,11 @@ private theorem norm_floerConformalJetCoeff_comp_sub_le (ω : SymplecticForm V)
     · rw [le_sub_iff_add_le, ← le_sub_iff_add_le', inv_le_comm₀ hq0 (by norm_num)]
       norm_num; linarith
     · linarith [inv_pos.2 hq0]
-  set M := ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u
-  set Mc := ω.floerConformalJetCoeff cylindricalWeight (fun z ↦ J (z - (c, 0)))
-    (fun z ↦ Ks (z - (c, 0))) (fun z ↦ Kt (z - (c, 0))) (fun z ↦ u (z - (c, 0)))
-  have h : ‖M (positiveEndChart inf ζ') - Mc (positiveEndChart inf ζ)‖ ≤
-      |1 - √(cylindricalWeight (positiveEndChart inf ζ')) /
-        √(cylindricalWeight (positiveEndChart inf ζ))| * ‖M (positiveEndChart inf ζ')‖ := by
-    have h := norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_comp_add_le ω
-      cylindricalWeight J Ks Kt u (v := -(c, 0)) (w := positiveEndChart inf ζ)
-      (z := positiveEndChart inf ζ') (by rw [hζζ', add_neg_cancel_right]) hρw
-    simp only [← sub_eq_add_neg] at h
-    exact h
-  have h3 : ‖M (positiveEndChart inf ζ') - Mc (positiveEndChart inf ζ)‖ ≤
-      ‖M (positiveEndChart inf ζ')‖ :=
-    h.trans (mul_le_of_le_one_left (norm_nonneg _) hinv)
-  calc ‖Mc (positiveEndChart inf ζ)‖ =
-        ‖M (positiveEndChart inf ζ') - (M (positiveEndChart inf ζ') -
-          Mc (positiveEndChart inf ζ))‖ := by rw [sub_sub_cancel]
-    _ ≤ ‖M (positiveEndChart inf ζ')‖ +
-        ‖M (positiveEndChart inf ζ') - Mc (positiveEndChart inf ζ)‖ := norm_sub_le _ _
-    _ ≤ 2 * ‖M (positiveEndChart inf ζ')‖ := by linarith
+  have h := norm_floerConformalJetCoeff_comp_add_le_two_mul ω cylindricalWeight J Ks Kt u
+    (v := -(c, 0)) (w := positiveEndChart inf ζ) (z := positiveEndChart inf ζ')
+    (by rw [hζζ', add_neg_cancel_right]) hρw hinv
+  simp only [← sub_eq_add_neg] at h
+  exact h
 
 /-- Far out on the output end the coefficient field of pair-of-pants data, read in the standard
 chart over a period, is bounded: it converges to the end model, which is bounded, and the jet
