@@ -21,16 +21,15 @@ For a number field `K` with finite adeles `𝔸_f` and integral finite adeles `�
 index* `[a]` of a finite adele `a` is the absolute norm of its fractional ideal when `a` is a unit,
 and `0` otherwise (`NumberField.FiniteAdeleRing.genIndex`). It is multiplicative, it is
 `|N_{K/ℚ} x|` on the diagonal image of `x ∈ K`, on a finite idele `t` it is the inverse
-`(∏ᶠ v, ‖t_v‖)⁻¹` of the product of the norms of the components, and for an integral adele `g`
-that is a unit of `𝔸_f` it is the index `[Ô : gÔ]`. It is invariant under ring automorphisms of
-`𝔸_f` that preserve `Ô`, and the determinant of a square matrix over `Ô` that is invertible over
-`Ô` has index `1`.
+`‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹` of its norm, the product of the norms of the components, and for an
+integral adele `g` that is a unit of `𝔸_f` it is the index `[Ô : gÔ]`. It is invariant under ring
+automorphisms of `𝔸_f` that preserve `Ô`, and the determinant of a square matrix over `Ô` that is
+invertible over `Ô` has index `1`.
 
 ## Main declarations
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
-* `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_finprod_norm`: `[t] = (∏ᶠ v, ‖t_v‖)⁻¹` for
-  a finite idele `t`.
+* `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
 * `NumberField.FiniteAdeleRing.genIndex_algebraMap`: `[x] = |N_{K/ℚ} x|` for `x ∈ K`.
 * `NumberField.FiniteAdeleRing.genIndex_eq_cardQuot`: `[g] = [Ô : gÔ]`.
 * `NumberField.FiniteAdeleRing.cardQuot_span_singleton_ne_zero`: `[Ô : gÔ] ≠ 0` for `g` a unit
@@ -48,7 +47,7 @@ it is defined as the inverse of the factor by which multiplication scales a Haar
 properties `genIndex_eq_cardQuot`, `genIndex_det_map_eq_one` and `genIndex_map` are adapted from
 `New.genIndex_eq_card`, `New.genIndex_det_eq_one` and `New.genIndex_star` in the same file; here
 they come from the fractional ideal of a finite idele instead.
-`genIndex_units_eq_inv_finprod_norm` is adapted from
+`genIndex_units_eq_inv_norm` is adapted from
 https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
 -/
 
@@ -89,15 +88,16 @@ theorem genIndex_units (t : 𝔸ᶠ[K]ˣ) :
   simp only [genIndex, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk, dite_eq_left t.isUnit,
     IsUnit.unit_of_val_units]
 
-/-- The generalised index of a finite idele `t` is the inverse of the product of the norms of its
-components, `[t] = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
-theorem genIndex_units_eq_inv_finprod_norm (t : 𝔸ᶠ[K]ˣ) :
-    (genIndex K t : ℝ) = (∏ᶠ v : HeightOneSpectrum (𝓞 K), ‖(t : 𝔸ᶠ[K]) v‖)⁻¹ := by
+/-- The generalised index of a finite idele `t` is the inverse of its norm,
+`[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
+theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
+    (genIndex K t : ℝ) = ‖(t : 𝔸ᶠ[K])‖⁻¹ := by
   have hnorm (v : HeightOneSpectrum (𝓞 K)) :
       ‖(t : 𝔸ᶠ[K]) v‖ = ((Nat.card (𝓞 K ⧸ v.asIdeal) : ℝ) ^ adicOrd t v)⁻¹ := by
     rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow v (coe_units_apply_ne_zero t v),
       adicOrd_def, zpow_neg, inv_inv, Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  rw [genIndex_units, ← FractionalIdeal.finprod_zpow_count_units_eq_absNorm (toFractionalIdeal t),
+  rw [FiniteAdeleRing.norm_eq_finprod_of_unit, genIndex_units,
+    ← FractionalIdeal.finprod_zpow_count_units_eq_absNorm (toFractionalIdeal t),
     ← Rat.coe_castHom,
     map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
     finprod_congr hnorm, finprod_inv_distrib, inv_inv]
