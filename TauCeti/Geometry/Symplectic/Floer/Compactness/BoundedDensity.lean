@@ -40,7 +40,11 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   `|w - w₀| = t` of the complex coordinate `w` of `ℝ × ℝ` (`Complex.equivRealProdCLM`), any two of
   its points have images within `2π (√(η / c) + B t)` through `e`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle`). This
-  bounds the images of the circles of the necks in bubbling.
+  bounds the images of the circles of the necks in bubbling. For solutions with structures tamed
+  by `ω`, the same bound on an annulus `t₁ ≤ |w - w₀| ≤ t₂` gives images within
+  `2 (√(η / c) / t₁ + B) (π t₂ + (t₂ - t₁))`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_annulus`),
+  which is small on the collars of bounded modulus of a neck.
 * **Compactness where the energy density is bounded.** A sequence of solutions on an open set
   `Ω` of the domain with values in a compact set `K ⊆ M`, on which `e` is injective, and with
   energy densities bounded on every compact subset of `Ω`, has a subsequence converging locally
@@ -232,6 +236,64 @@ theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle (hω : ω
     Real.sqrt_sq ht.le]
   field_simp
   ring
+
+open Complex in
+open scoped Real in
+/-- **An annulus of small scaled energy density has small image.** Let `u` be `C¹` and solve the
+Floer equation `(du - X_K)^{0,1} = 0` for structures `J(z, u)` tamed by `ω` on an open set
+`U ⊆ ℝ × ℝ` containing the annulus `t₁ ≤ |w - w₀| ≤ t₂`, `t₁ > 0`, read in the complex coordinate.
+Under the hypotheses on `e`, `c` and `B` of
+`TauCeti.SmoothTwoForm.IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_circle`, if
+`|w - w₀|² ρ(w) ≤ η` on the annulus, for the Floer energy density `ρ`, then any two of its points
+have images within `2 (√(η / c) / t₁ + B) (π t₂ + (t₂ - t₁))` of each other through `e`. On an
+annulus of bounded modulus `t₂ / t₁` this is a multiple of `√(η / c) + B t₁`. -/
+theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_annulus (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+      (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
+    (hJt : ∀ z ∈ U, (hω.symplecticFormAt (u z)).Tames (J z (u z)))
+    (he : ∀ z ∈ U, MDifferentiableAt I 𝓘(ℝ, F) e (u z)) {c B : ℝ} (hc : 0 < c)
+    (hJc : ∀ z ∈ U, ∀ v,
+      c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z (u z) v))
+    (hBs : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Ks z) (u z))‖ ≤ B)
+    (hBt : ∀ z ∈ U, ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Kt z) (u z))‖ ≤ B)
+    {w₀ : ℂ} {t₁ t₂ η : ℝ} (ht₁ : 0 < t₁)
+    (hAU : ∀ w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}, equivRealProdCLM w ∈ U)
+    (hη : ∀ w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂},
+      ‖w - w₀‖ ^ 2 * ω.floerEnergyDensity Ks Kt u (equivRealProdCLM w) ≤ η)
+    {z z' : ℂ} (hz : z ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂})
+    (hz' : z' ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}) :
+    dist (e (u (equivRealProdCLM z))) (e (u (equivRealProdCLM z'))) ≤
+      2 * (√(η / c) / t₁ + B) * (π * t₂ + (t₂ - t₁)) := by
+  set L' : ℂ ≃L[ℝ] ℝ × ℝ := equivRealProdCLM
+  have hL'1 : ‖(L' : ℂ →L[ℝ] ℝ × ℝ)‖ ≤ 1 :=
+    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w ↦ by
+      have h := norm_le_norm_equivRealProdCLM_symm (L' w)
+      rw [L'.symm_apply_apply] at h
+      rwa [one_mul, ContinuousLinearEquiv.coe_coe]
+  have hud {w : ℂ} (hw : w ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}) :=
+    (hu.mdifferentiableOn one_ne_zero).mdifferentiableAt (hU.mem_nhds (hAU w hw))
+  -- On the annulus `ρ ≤ η / t₁²` bounds the derivative of `e ∘ u ∘ L'`.
+  have hfd (w : ℂ) (hw₁ : t₁ ≤ ‖w - w₀‖) (hw₂ : ‖w - w₀‖ ≤ t₂) :
+      ‖fderiv ℝ ((e ∘ u) ∘ L') w‖ ≤ 2 * (√(η / t₁ ^ 2 / c) + B) := by
+    have hwU := hAU w ⟨hw₁, hw₂⟩
+    have hρη : ω.floerEnergyDensity Ks Kt u (L' w) ≤ η / t₁ ^ 2 := by
+      rw [le_div_iff₀ (by positivity), mul_comm]
+      exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ht₁.le hw₁ 2)
+        (floerEnergyDensity_nonneg hω (hJt _ hwU) (hfl _ hwU))).trans (hη w ⟨hw₁, hw₂⟩)
+    rw [L'.comp_right_fderiv]
+    refine ((ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) hL'1)).trans ?_
+    exact hω.norm_fderiv_comp_le_of_floerEnergyDensity_le hc (he _ hwU) (hud ⟨hw₁, hw₂⟩)
+      (hJc _ hwU) (hBs _ hwU) (hBt _ hwU) (hfl _ hwU) hρη
+  rw [dist_eq_norm]
+  refine (norm_sub_le_of_norm_fderiv_le_annulus (u := (e ∘ u) ∘ L')
+    (fun w hw₁ hw₂ ↦ (mdifferentiableAt_iff_differentiableAt.1
+      ((he _ (hAU w ⟨hw₁, hw₂⟩)).comp _ (hud ⟨hw₁, hw₂⟩))).comp w L'.differentiableAt)
+    hfd hz hz').trans_eq ?_
+  rw [show η / t₁ ^ 2 / c = η / c / t₁ ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg t₁),
+    Real.sqrt_sq ht₁.le]
 
 /-- **Floer solutions in a manifold converge where their energy density is bounded.** Let `uₙ`
 solve the Floer equation `(du - X_{Kₙ})^{0,1} = 0` on an open set `Ω ⊆ ℝ × ℝ`, for perturbations
