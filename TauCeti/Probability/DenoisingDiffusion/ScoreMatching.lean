@@ -96,35 +96,6 @@ private theorem integral_norm_sub_smul_noise_sq (hX : HasLaw X μ₀ P)
   · rw [hω, neg_smul, sub_neg_eq_add]
   · rw [hω, neg_smul, ← norm_neg, neg_sub, sub_neg_eq_add, add_comm]
 
-omit [DecidableEq ι] in
-/-- A functional of `g` that differs by a constant from the mean squared distance between `g(Y)`
-and a square integrable `k(Y)` is minimized exactly at the functions equal to `k` almost
-everywhere for the law of `Y`. -/
-private theorem isMinOn_iff_ae_eq_of_eq_integral_add {Y : Ω → EuclideanSpace ℝ ι}
-    (hY : Measurable Y) {J : (EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) → ℝ} {C : ℝ}
-    {f k : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hk : Measurable k)
-    (hkY : MemLp (fun ω ↦ k (Y ω)) 2 P) (hf : Measurable f) (hfY : MemLp (fun ω ↦ f (Y ω)) 2 P)
-    (hJ : ∀ g, Measurable g → MemLp (fun ω ↦ g (Y ω)) 2 P →
-      J g = ∫ ω, ‖g (Y ω) - k (Y ω)‖ ^ 2 ∂P + C) :
-    IsMinOn J {g | Measurable g ∧ MemLp (fun ω ↦ g (Y ω)) 2 P} f ↔ f =ᵐ[P.map Y] k := by
-  have hint : Integrable (fun ω ↦ ‖f (Y ω) - k (Y ω)‖ ^ 2) P :=
-    (hfY.sub hkY).integrable_norm_pow two_ne_zero
-  have hzero : ∫ ω, ‖f (Y ω) - k (Y ω)‖ ^ 2 ∂P = 0 ↔ f =ᵐ[P.map Y] k := by
-    rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint]
-    refine Iff.trans ?_ (ae_map_iff hY.aemeasurable (measurableSet_eq_fun hf hk)).symm
-    simp [Filter.EventuallyEq, sub_eq_zero]
-  rw [isMinOn_iff, ← hzero]
-  constructor
-  · intro h
-    have hle := h k ⟨hk, hkY⟩
-    rw [hJ f hf hfY, hJ k hk hkY] at hle
-    simp only [sub_self, norm_zero, zero_pow two_ne_zero, integral_zero, zero_add,
-      add_le_iff_nonpos_left] at hle
-    exact le_antisymm hle (integral_nonneg fun _ ↦ by positivity)
-  · intro h g ⟨hg, hgY⟩
-    rw [hJ f hf hfY, hJ g hg hgY, h, zero_add, le_add_iff_nonneg_left]
-    exact integral_nonneg fun _ ↦ by positivity
-
 /-- **The denoising error of the score.** The denoising objective at the score is the constant
 `d / s² - E ‖∇ log p(Y)‖²`, with `Y = c • X + s • Z`. -/
 private theorem integral_norm_noisyScore_add_sq (hX : HasLaw X μ₀ P)

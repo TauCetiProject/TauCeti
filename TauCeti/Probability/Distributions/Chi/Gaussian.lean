@@ -94,6 +94,7 @@ theorem stdGaussian_map_norm_sq (E : Type*) [NormedAddCommGroup E] [InnerProduct
   simpa only [one_pow, one_mul, Measure.map_id', Function.comp_def] using h
 
 /-- The second moment of a standard Gaussian vector is the dimension. -/
+@[simp]
 theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
