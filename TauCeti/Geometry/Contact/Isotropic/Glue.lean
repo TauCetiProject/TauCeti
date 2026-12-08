@@ -31,8 +31,9 @@ neighbourhood of all of `i(Q)` whose differential carries `ξ` onto `ξ'`. The d
 *admissible* when `A q ∘ d i_q = d g_q`, `A q` induces `c q` on contact lines, and `A q` carries
 the Levi form of `ξ` to that of `ξ'` through `c q`. Such data force `i` to be isotropic, since
 `A q` carries `d i_q (T_q Q)` onto `d g_q (T_q Q) ⊆ ξ' (g q)` and `c q` is injective. Neither `Q`
-nor the neighbourhoods need be compact. Over open sets where the contact lines are trivial, such
-data come from contact forms; the theorem assembles them where no global contact form exists.
+nor the neighbourhoods need be compact. The intended source of such data is local contact forms
+over open sets where the contact lines are trivial; constructing them there, compatibly with a
+common `B`, is not done here.
 
 **Admissible data agreeing on the Levi orthogonal form a convex set.** By the neighbourhood
 theorem with prescribed first-order data
@@ -46,7 +47,8 @@ Levi-orthogonal to `L_q`, hence lies in the tangent image of `i`
 (`TauCeti.IsContactDistribution.mem_range_mfderiv_of_forall_mem_leviOrthogonal`), and
 `A₁ w - A₀ w` lies in the tangent image of `g`, on which the Levi form of `ξ'` vanishes because `g`
 is isotropic. Expanding the Levi form of `ξ'` on `A₀ + t (A₁ - A₀)`, the quadratic term in `t`
-therefore vanishes, and the linear term vanishes because it does at `t = 1`. Without the agreement
+therefore vanishes, and the linear term vanishes because it does at `t = 1`
+(`TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`). Without the agreement
 on `L_q` the quadratic term need not vanish when `i` is not Legendrian. The local data are glued by
 a smooth partition of unity on `Q`
 (`TauCeti.exists_forall_contMDiffAt_inTangentCoordinates_forall_mem_of_local`). For a Legendrian
@@ -202,46 +204,21 @@ private theorem convex_isotropicDataSet (hξ : IsContactDistribution I ∞ ξ)
   refine ⟨?_, fun v ↦ ?_, fun u v hu hv ↦ ?_, fun v hv ↦ ?_⟩
   · simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp, hA₀.1, hA₁.1]
     module
-  · simp only [add_apply, smul_apply, map_add, map_smul,
-      hA₀.2.1, hA₁.2.1]
+  · simp only [add_apply, smul_apply, map_add, map_smul, hA₀.2.1, hA₁.2.1]
     module
   swap
-  · simp only [add_apply, smul_apply, hA₀.2.2.2 v hv,
-      hA₁.2.2.2 v hv]
+  · simp only [add_apply, smul_apply, hA₀.2.2.2 v hv, hA₁.2.2.2 v hv]
     module
-  -- Write `A u = A₀ u + b (A₁ u - A₀ u)`, with `A₁ u - A₀ u` in the tangent image of `g`.
-  have hm₀ (w : ξ (i q)) : A₀ w ∈ ξ' (g q) := apply_mem_of_mem_isotropicDataSet hA₀ w.property
-  have hm₁ (w : ξ (i q)) : A₁ w ∈ ξ' (g q) := apply_mem_of_mem_isotropicDataSet hA₁ w.property
-  obtain ⟨k, hk⟩ := sub_apply_mem_range_mfderiv hξ hdim (hc q) hA₀ hA₁ u
-  obtain ⟨k', hk'⟩ := sub_apply_mem_range_mfderiv hξ hdim (hc q) hA₀ hA₁ v
+  -- `A₁ - A₀` takes values in the tangent image of `g`, on which the Levi form of `ξ'` vanishes.
+  refine distributionLeviForm_one_sub_smul_add_smul_apply (A₀ := A₀.toLinearMap)
+    (A₁ := A₁.toLinearMap) (fun w ↦ apply_mem_of_mem_isotropicDataSet hA₀ w.property)
+    (fun w ↦ apply_mem_of_mem_isotropicDataSet hA₁ w.property) hA₀.2.2.1 hA₁.2.2.1
+    (fun w w' _ _ ↦ ?_) b u v hu hv
+  obtain ⟨k, hk⟩ := sub_apply_mem_range_mfderiv hξ hdim (hc q) hA₀ hA₁ w
+  obtain ⟨k', hk'⟩ := sub_apply_mem_range_mfderiv hξ hdim (hc q) hA₀ hA₁ w'
   rw [ContinuousLinearMap.coe_coe] at hk hk'
-  set x : ξ' (g q) := ⟨A₀ u, hm₀ u⟩
-  set x' : ξ' (g q) := ⟨A₀ v, hm₀ v⟩
-  set y : ξ' (g q) := ⟨_, hgh.mfderiv_mem q k⟩
-  set y' : ξ' (g q) := ⟨_, hgh.mfderiv_mem q k'⟩
-  have hA₁u : (⟨A₁ u, hm₁ u⟩ : ξ' (g q)) = x + y :=
-    Subtype.ext (by simp only [Submodule.coe_add, x, y]; rw [hk]; abel)
-  have hA₁v : (⟨A₁ v, hm₁ v⟩ : ξ' (g q)) = x' + y' :=
-    Subtype.ext (by simp only [Submodule.coe_add, x', y']; rw [hk']; abel)
-  have hcomb (w : TangentSpace I (i q)) :
-      ((1 - b) • A₀ + b • A₁) w = A₀ w + b • (A₁ w - A₀ w) := by
-    rw [add_apply, smul_apply,
-      smul_apply]
-    module
-  have hAu : (⟨((1 - b) • A₀ + b • A₁) u, hu⟩ : ξ' (g q)) = x + b • y :=
-    Subtype.ext (by simp only [Submodule.coe_add, Submodule.coe_smul, x, y]; rw [hcomb, hk])
-  have hAv : (⟨((1 - b) • A₀ + b • A₁) v, hv⟩ : ξ' (g q)) = x' + b • y' :=
-    Subtype.ext (by simp only [Submodule.coe_add, Submodule.coe_smul, x', y']; rw [hcomb, hk'])
-  -- The Levi condition for `A₁` makes the linear term vanish; the quadratic term vanishes.
-  have hyy : distributionLeviForm ξ' (g q) y y' = 0 :=
+  simpa only [ContinuousLinearMap.coe_coe, hk, hk'] using
     hgh.distributionLeviForm_eq_zero (hξ'.of_le (by simp)) hF le_rfl (hg q) k k'
-  have h₁ := hA₁.2.2.1 u v (hm₁ u) (hm₁ v)
-  rw [hA₁u, hA₁v, ← hA₀.2.2.1 u v (hm₀ u) (hm₀ v)] at h₁
-  simp only [map_add, LinearMap.add_apply, hyy, add_zero, add_assoc] at h₁
-  rw [hAu, hAv, ← hA₀.2.2.1 u v (hm₀ u) (hm₀ v)]
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hyy, smul_zero,
-    add_zero]
-  rw [add_assoc, ← smul_add, add_eq_left.1 h₁, smul_zero, add_zero]
 
 omit [IsManifold J ∞ Q] in
 /-- An admissible `A` at `q` carries the Levi form of `ξ` to that of `ξ'` through the map of contact

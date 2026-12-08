@@ -57,6 +57,12 @@ characterize the maps `g` that extend to such a `φ`
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_iff`). The map `φ` is
 not claimed to have differential `A` along `i(Q)`.
 
+**The Levi condition along a segment.** If `A₀` and `A₁` both map `ξ x` into `ξ' y` and carry the
+Levi form of `ξ` at `x` to that of `ξ'` at `y` through the same map of contact lines, and the Levi
+form of `ξ'` vanishes on the values of `A₁ - A₀` on `ξ x`, then so does every combination
+`(1 - b) A₀ + b A₁` (`TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`). This is the
+convexity step for gluing first-order data along isotropic submanifolds by partitions of unity.
+
 ## Main results
 
 * `PartialDiffeomorph.exists_eqOn_map_mfderiv_eq`: a partial diffeomorphism whose differential
@@ -68,6 +74,8 @@ not claimed to have differential `A` along `i(Q)`.
   the other.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_iff`: the maps `g`
   admitting such an extension are characterized by these first-order data.
+* `TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`: the Levi condition on first-order
+  data holds along a segment whose direction takes isotropic values.
 
 ## References
 
@@ -356,3 +364,48 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_iff (i : SmoothEmbeddin
       (by simp) hφ (hiS q) rfl _ u v⟩
 
 end TauCeti.SmoothEmbedding
+
+/-! ### The Levi condition on first-order data along a segment -/
+
+namespace TauCeti
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [SecondCountableTopology M] in
+/-- **The Levi condition is affine when the difference is isotropic.** Let `A₀` and `A₁` be linear
+maps `T_x M → T_y N` mapping `ξ x` into `ξ' y` and carrying the Levi form of `ξ` at `x` to that of
+`ξ'` at `y` through a linear map `c` of contact lines. If the Levi form of `ξ'` vanishes on the
+values of `A₁ - A₀` on `ξ x`, then every combination `(1 - b) A₀ + b A₁` carries the Levi form in
+the same way: writing it as `A₀ + b (A₁ - A₀)`, the quadratic term in `b` vanishes by assumption,
+and the linear term vanishes because it does at `b = 1`. -/
+theorem distributionLeviForm_one_sub_smul_add_smul_apply [CompleteSpace E] [CompleteSpace F]
+    {x : M} {y : N} {c : (TangentSpace I x ⧸ ξ x) →ₗ[ℝ] TangentSpace K y ⧸ ξ' y}
+    {A₀ A₁ : TangentSpace I x →ₗ[ℝ] TangentSpace K y}
+    (h₀ : ∀ w : ξ x, A₀ w ∈ ξ' y) (h₁ : ∀ w : ξ x, A₁ w ∈ ξ' y)
+    (hL₀ : ∀ (u v : ξ x) (hu : A₀ u ∈ ξ' y) (hv : A₀ v ∈ ξ' y),
+      distributionLeviForm ξ' y ⟨A₀ u, hu⟩ ⟨A₀ v, hv⟩ = c (distributionLeviForm ξ x u v))
+    (hL₁ : ∀ (u v : ξ x) (hu : A₁ u ∈ ξ' y) (hv : A₁ v ∈ ξ' y),
+      distributionLeviForm ξ' y ⟨A₁ u, hu⟩ ⟨A₁ v, hv⟩ = c (distributionLeviForm ξ x u v))
+    (hd : ∀ (u v : ξ x) (hu : A₁ u - A₀ u ∈ ξ' y) (hv : A₁ v - A₀ v ∈ ξ' y),
+      distributionLeviForm ξ' y ⟨A₁ u - A₀ u, hu⟩ ⟨A₁ v - A₀ v, hv⟩ = 0)
+    (b : ℝ) (u v : ξ x) (hu : ((1 - b) • A₀ + b • A₁) u ∈ ξ' y)
+    (hv : ((1 - b) • A₀ + b • A₁) v ∈ ξ' y) :
+    distributionLeviForm ξ' y ⟨((1 - b) • A₀ + b • A₁) u, hu⟩ ⟨((1 - b) • A₀ + b • A₁) v, hv⟩ =
+      c (distributionLeviForm ξ x u v) := by
+  have hm (w : ξ x) : A₁ w - A₀ w ∈ ξ' y := sub_mem (h₁ w) (h₀ w)
+  -- Write `A₁ w = A₀ w + (A₁ w - A₀ w)` and `A w = A₀ w + b (A₁ w - A₀ w)`.
+  have e₁ (w : ξ x) : (⟨A₁ w, h₁ w⟩ : ξ' y) = ⟨A₀ w, h₀ w⟩ + ⟨A₁ w - A₀ w, hm w⟩ :=
+    Subtype.ext (by simp)
+  have e (w : ξ x) (hw : ((1 - b) • A₀ + b • A₁) w ∈ ξ' y) :
+      (⟨((1 - b) • A₀ + b • A₁) w, hw⟩ : ξ' y) = ⟨A₀ w, h₀ w⟩ + b • ⟨A₁ w - A₀ w, hm w⟩ :=
+    Subtype.ext (by
+      simp only [Submodule.coe_add, Submodule.coe_smul, LinearMap.add_apply, LinearMap.smul_apply]
+      module)
+  -- The Levi condition for `A₁` makes the linear term vanish.
+  have h := hL₁ u v (h₁ u) (h₁ v)
+  rw [e₁ u, e₁ v, ← hL₀ u v (h₀ u) (h₀ v)] at h
+  simp only [map_add, LinearMap.add_apply, hd, add_zero, add_assoc] at h
+  rw [e u hu, e v hv, ← hL₀ u v (h₀ u) (h₀ v)]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hd, smul_zero,
+    add_zero]
+  rw [add_assoc, ← smul_add, add_eq_left.1 h, smul_zero, add_zero]
+
+end TauCeti

@@ -723,10 +723,11 @@ theorem IsContactDistribution.injective_conformalSymplecticNormalForm
   isAlt_distributionLeviForm.isRefl.injective_symplecticNormalForm
     (hD.bijective_distributionLeviForm (f y)).injective (hD.finrank_quotient (f y))
 
-/-- **The Levi orthogonal of the Levi orthogonal is the tangent image.** For a contact structure
-`D` and any map `f`, a vector of `D_(f y)` which the Levi form pairs to zero with every vector of
-the Levi orthogonal of the tangent image lies in the tangent image `df_y(T_y N)`. The Levi form is a
-nondegenerate form with values in a line, so taking orthogonals twice gives back every subspace. -/
+/-- **Vectors Levi-orthogonal to the Levi orthogonal lie in the tangent image.** For a contact
+structure `D` and any map `f`, a vector of `D_(f y)` which the Levi form pairs to zero with every
+vector of the Levi orthogonal of the tangent image lies in the tangent image `df_y(T_y N)`. The Levi
+form is a nondegenerate form with values in a line, so taking orthogonals twice gives back every
+subspace of `D_(f y)`, here the part of the tangent image lying in `D_(f y)`. -/
 theorem IsContactDistribution.mem_range_mfderiv_of_forall_mem_leviOrthogonal
     (hD : IsContactDistribution I n D) {a : D (f y)}
     (ha : ∀ l : D (f y), (l : TangentSpace I (f y)) ∈ leviOrthogonal J D f y →
