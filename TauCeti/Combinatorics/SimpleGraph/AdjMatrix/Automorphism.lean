@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.RepresentationTheory.FunLeft
+public import TauCeti.RepresentationTheory.Subrepresentation.GenEigenspace
 import TauCeti.Algebra.Order.Group.End
 import TauCeti.Analysis.Matrix.Eigenvalues.SimpleSpectrum
 import TauCeti.Combinatorics.SimpleGraph.Covering
@@ -27,7 +28,9 @@ An isomorphism is a covering (`SimpleGraph.Iso.isCovering_toHom`), so eigenvecto
 it. In particular every automorphism `φ` maps each eigenspace of the adjacency matrix to itself by
 `f ↦ f ∘ φ⁻¹` (`SimpleGraph.adjMatrix_mulVec_comp_symm`), so the automorphism group acts linearly
 on each eigenspace: `SimpleGraph.adjEigenspaceSubrepresentation` is the eigenspace as a
-subrepresentation of the representation of `G ≃g G` on functions on the vertices.
+subrepresentation of the representation of `G ≃g G` on functions on the vertices, built with
+`Representation.genEigenspaceSubrepresentation` since the adjacency matrix commutes with that
+action.
 
 If every real adjacency eigenvalue is simple, the permutation matrices of the automorphisms lie in
 the commutant of the adjacency matrix, which is then commutative and consists of symmetric
@@ -116,12 +119,11 @@ variable (R) [CommRing R]
 the eigenspace of `θ` is a subrepresentation of the representation of `G ≃g G` on functions
 `f : V → R` in which `φ` acts by `f ↦ f ∘ φ⁻¹`. -/
 def adjEigenspaceSubrepresentation (θ : R) :
-    Subrepresentation ((Representation.trivial R (G ≃g G) R).funLeft V) where
-  toSubmodule := Module.End.eigenspace (G.adjMatrix R).mulVecLin θ
-  apply_mem_toSubmodule φ f hf := by
-    simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply,
-      funLeft_trivial_apply_eq_comp_symm] at hf ⊢
-    exact G.adjMatrix_mulVec_comp_symm φ hf
+    Subrepresentation ((Representation.trivial R (G ≃g G) R).funLeft V) :=
+  ((Representation.trivial R (G ≃g G) R).funLeft V).genEigenspaceSubrepresentation
+    (S := (G.adjMatrix R).mulVecLin) (fun φ ↦ LinearMap.ext fun f ↦ by
+      simp only [mul_apply_eq_comp, mulVecLin_apply, funLeft_trivial_apply_eq_comp_symm]
+      exact φ.symm.isCovering_toHom.adjMatrix_mulVec_comp_eq f) θ 1
 
 variable {G R}
 
@@ -131,17 +133,18 @@ the adjacency matrix. -/
 theorem adjEigenspaceSubrepresentation_toSubmodule (θ : R) :
     (G.adjEigenspaceSubrepresentation R θ).toSubmodule =
       Module.End.eigenspace (G.adjMatrix R).mulVecLin θ :=
-  (rfl)
+  Representation.toSubmodule_genEigenspaceSubrepresentation _ _ θ 1
 
 /-- A function lies in `SimpleGraph.adjEigenspaceSubrepresentation` exactly when it is an
 eigenvector of the adjacency matrix for `θ`, or zero. -/
 @[simp]
 theorem mem_adjEigenspaceSubrepresentation {θ : R} {f : V → R} :
     f ∈ G.adjEigenspaceSubrepresentation R θ ↔ G.adjMatrix R *ᵥ f = θ • f :=
-  Module.End.mem_eigenspace_iff
+  Representation.mem_genEigenspaceSubrepresentation.trans Module.End.mem_eigenspace_iff
 
-/-- An automorphism `φ` acts on the eigenspace by `f ↦ f ∘ φ⁻¹`. -/
-@[simp]
+/-- An automorphism `φ` acts on the eigenspace by `f ↦ f ∘ φ⁻¹`. Not `@[simp]`:
+`Subrepresentation.coe_toRepresentation_apply` already rewrites the left-hand side to the action
+on all functions. -/
 theorem coe_adjEigenspaceSubrepresentation_toRepresentation_apply {θ : R} (φ : G ≃g G)
     (f : (G.adjEigenspaceSubrepresentation R θ).toSubmodule) :
     ((G.adjEigenspaceSubrepresentation R θ).toRepresentation φ f : V → R) = f ∘ φ.symm :=
