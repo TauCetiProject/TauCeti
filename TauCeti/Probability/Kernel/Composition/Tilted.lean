@@ -23,6 +23,9 @@ sufficient statistic gives an exponential family.
 
 ## Main statements
 
+* `MeasureTheory.Measure.ae_integral_exp_pos_compProd`: an integrable joint exponential weight
+  gives positive fibre normalizers almost everywhere under the composition-product.
+
 * `MeasureTheory.Measure.ae_integral_exp_pos_fst_tilted_compProd`: the fibre normalizer is positive
   almost everywhere under the tilted first marginal.
 
@@ -46,7 +49,7 @@ namespace MeasureTheory.Measure
 
 /-- An integrable joint exponential weight has positive fibre normalizers almost everywhere
 under the composition-product. -/
-private theorem ae_integral_exp_pos_compProd (μ : Measure α) [SFinite μ]
+theorem ae_integral_exp_pos_compProd (μ : Measure α) [SFinite μ]
     (κ : Kernel α β) [IsSFiniteKernel κ] {a : β → ℝ} {b : α → ℝ}
     (ha : Measurable a)
     (hint : Integrable (fun p : α × β ↦ exp (a p.2 + b p.1)) (μ ⊗ₘ κ)) :
@@ -97,9 +100,8 @@ private theorem tilted_compProd_eq_fst_compProd_of_measurable (μ : Measure α) 
   have hP : (μ ⊗ₘ κ).tilted (fun p ↦ a p.2 + b p.1) = μ.withDensity m ⊗ₘ
       κ.expTilt a := by
     have : IsSFiniteKernel (κ.withDensity fun s t ↦
-        ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) := by
-      rw [← Kernel.expTilt_def]
-      infer_instance
+        ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) :=
+      Kernel.IsSFiniteKernel.withDensity κ fun _ _ ↦ ENNReal.ofReal_ne_top
     rw [Kernel.expTilt_def, withDensity_compProd_withDensity hmm
       (κ.measurable_uncurry_ofReal_exp_sub_log_integral ha), Measure.tilted]
     exact withDensity_congr_ae <| (ae_compProd_ofReal_exp_div_eq_mul μ κ ha hint).mono
