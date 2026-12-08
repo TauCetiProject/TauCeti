@@ -35,7 +35,8 @@ the smaller one.
 A family of bijections `e i : S.P i ≃ S'.P i` of the generators carrying the gradings, the
 twisting cocycles and the continuation cocycles of `S` to those of `S'` is a morphism by its
 permutation matrices (`TauCeti.ContinuationSystem.homOfEquiv`), with the morphism of the inverse
-bijections as its inverse, so it induces isomorphisms of cohomology functors
+bijections (`TauCeti.ContinuationSystem.homOfEquivSymm`) as its inverse, so it induces
+isomorphisms of cohomology functors
 (`TauCeti.ContinuationSystem.homologyIsoOfEquiv`).
 
 A continuation system over `ι'` restricts along a monotone map `f : ι →o ι'`
@@ -58,6 +59,7 @@ computed along any cofinal sequence of slopes.
   induced by a morphism.
 * `TauCeti.ContinuationSystem.homOfEquiv`: the morphism of a family of bijections of the
   generators preserving all the data.
+* `TauCeti.ContinuationSystem.homOfEquivSymm`: the morphism of the inverse bijections.
 * `TauCeti.ContinuationSystem.homologyIsoOfEquiv`: the isomorphism of cohomology functors it
   induces.
 * `TauCeti.ContinuationSystem.comap`: the restriction of a continuation system along a monotone
@@ -300,29 +302,38 @@ theorem homOfEquiv_σ (i : ι) :
       ContinuationCocycle.ofEquiv h.map_one_eq_zero (e i) (hind i) (hm i) :=
   (rfl)
 
+/-- The morphism `S' ⟶ S` of the inverse bijections `(e i).symm`, which also preserve the
+gradings, the twisting cocycles and the continuation cocycles. -/
+def homOfEquivSymm : S' ⟶ S :=
+  homOfEquiv (fun i ↦ (e i).symm) (fun i y ↦ by rw [← hind, Equiv.apply_symm_apply])
+    (fun i x y ↦ by rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply])
+    fun i j hij x y ↦ by rw [← hν, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+/-- The morphisms of bijections of the generators and of their inverses compose to the identity
+of `S`: the permutation matrices are mutually inverse. -/
+@[reassoc (attr := simp)]
+theorem homOfEquiv_comp_homOfEquivSymm :
+    homOfEquiv e hind hm hν ≫ homOfEquivSymm e hind hm hν = 𝟙 S :=
+  hom_ext fun i ↦ by simp [homOfEquivSymm, comp_σ, id_σ]
+
+/-- The morphisms of the inverses of bijections of the generators and of the bijections compose
+to the identity of `S'`: the permutation matrices are mutually inverse. -/
+@[reassoc (attr := simp)]
+theorem homOfEquivSymm_comp_homOfEquiv :
+    homOfEquivSymm e hind hm hν ≫ homOfEquiv e hind hm hν = 𝟙 S' :=
+  hom_ext fun i ↦ by simp [homOfEquivSymm, comp_σ, id_σ]
+
 /-- The **isomorphism of cohomology functors of a bijection of the generators** preserving the
 gradings, the twisting cocycles and the continuation cocycles: the maps induced by the morphisms
 of the bijections `e i` and of their inverses. -/
 noncomputable def homologyIsoOfEquiv (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
     S.homologyFunctor hM n ≅ S'.homologyFunctor hM n where
   hom := homologyMap (homOfEquiv e hind hm hν) hM n
-  inv := homologyMap (homOfEquiv (fun i ↦ (e i).symm)
-    (fun i y ↦ by rw [← hind, Equiv.apply_symm_apply])
-    (fun i x y ↦ by rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply])
-    fun i j hij x y ↦ by rw [← hν, Equiv.apply_symm_apply, Equiv.apply_symm_apply]) hM n
-  -- The permutation matrices of `e i` and of its inverse are mutually inverse, so the morphisms
-  -- compose to the identities on the nose.
+  inv := homologyMap (homOfEquivSymm e hind hm hν) hM n
   hom_inv_id := by
-    rw [← homologyMap_comp, ← homologyMap_id]
-    congr 1
-    exact hom_ext fun i ↦ by simp [comp_σ, id_σ]
+    rw [← homologyMap_comp, homOfEquiv_comp_homOfEquivSymm, homologyMap_id]
   inv_hom_id := by
-    rw [← homologyMap_comp, ← homologyMap_id]
-    congr 1
-    exact hom_ext fun i ↦ by
-      simpa [comp_σ, id_σ] using ContinuationCocycle.ofEquiv_comp_ofEquiv_symm (h := h) (e i).symm
-        (fun y ↦ by rw [← hind, Equiv.apply_symm_apply]) (fun x y ↦ by
-          rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply]) (hind i) (hm i)
+    rw [← homologyMap_comp, homOfEquivSymm_comp_homOfEquiv, homologyMap_id]
 
 @[simp]
 theorem homologyIsoOfEquiv_hom (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
@@ -331,11 +342,7 @@ theorem homologyIsoOfEquiv_hom (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
 
 @[simp]
 theorem homologyIsoOfEquiv_inv (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
-    (homologyIsoOfEquiv e hind hm hν hM n).inv =
-      homologyMap (homOfEquiv (fun i ↦ (e i).symm)
-        (fun i y ↦ by rw [← hind, Equiv.apply_symm_apply])
-        (fun i x y ↦ by rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply])
-        fun i j hij x y ↦ by rw [← hν, Equiv.apply_symm_apply, Equiv.apply_symm_apply]) hM n :=
+    (homologyIsoOfEquiv e hind hm hν hM n).inv = homologyMap (homOfEquivSymm e hind hm hν) hM n :=
   (rfl)
 
 /-- A bijection of the generators preserving all the data induces isomorphisms of cohomology

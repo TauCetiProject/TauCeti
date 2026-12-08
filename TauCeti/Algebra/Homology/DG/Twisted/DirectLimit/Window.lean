@@ -21,9 +21,13 @@ action `< a` and of action `≥ a`, again do not raise the restricted actions
 `[a, b)`, the generators of action at least `a` and below `b`
 (`TauCeti.ContinuationSystem.IsActionNonincreasing.windowEquiv`), is a continuation system
 (`TauCeti.ContinuationSystem.IsActionNonincreasing.window`): the sublevel `b` of the quotient
-system of the sublevel `a`. In symplectic homology, the windows `(−ε, ε)` and `(ε, ∞)` for `ε`
-below every Reeb period define the zero-energy part and the positive part, which
-Barraud–Damian–Humilière–Oancea compare in their Propositions 3.44 and 3.45.
+system of the sublevel `a`. In symplectic homology, for `ε` below every Reeb period, the window
+`[−ε, ε)` defines the zero-energy part. The generators of action `≥ ε` define the positive part:
+they form the quotient system of the sublevel `ε`, which does not raise the actions by
+`TauCeti.ContinuationSystem.IsActionNonincreasing.sublevel_toQuotient`, and which is a window
+`[ε, ⊤)` only when `Γ` has a top element. Barraud–Damian–Humilière–Oancea identify the zero-energy
+part in their Proposition 3.44 and relate the two parts by the long exact sequence of their
+Proposition 3.45.
 
 For `a ≤ b ≤ c` the window `[a, b)` is a subsystem of the window `[a, c)`, with quotient the window
 `[b, c)`. The generators of these systems are subtypes of subtypes, so the identification goes
@@ -37,9 +41,12 @@ the triple** `a ≤ b ≤ c`,
 when colimits of shape `ι` are exact (`exact_map_colim_windowι_windowπ` and its two companions).
 When colimits of shape `ι` are exact, the connecting morphism of a subsystem is an isomorphism in
 the direct limit as soon as the direct limit of the whole system vanishes in two consecutive degrees
-(`TauCeti.ContinuationSystem.Subsystem.isIso_colimMap_homologyδ`). This is how the vanishing of the
-symplectic homology of the ball identifies its positive part with the zero-energy part shifted by
-one degree.
+(`TauCeti.ContinuationSystem.Subsystem.isIso_colimMap_homologyδ`). This criterion concerns a
+subsystem and its quotient, not windows: applied to the sublevel `ε`, it identifies the direct limit
+of the generators of action `≥ ε` with that of the generators of action `< ε` shifted by one degree
+once the direct limit of the whole system vanishes, as the symplectic homology of the ball does.
+The generators of action `< ε` are those of the zero-energy part `[−ε, ε)` when all actions are at
+least `−ε`.
 
 ## Main definitions
 
@@ -69,7 +76,8 @@ one degree.
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §3, Propositions 3.44 and 3.45.
+  Applications to cotangent bundles*, arXiv:2404.07953, §3, Proposition 3.44 (the zero-energy
+  part) and Proposition 3.45 (the long exact sequence).
 * P. Seidel, *A biased view of symplectic cohomology*, Current Developments in Mathematics 2006,
   §3.
 -/
@@ -254,8 +262,8 @@ private noncomputable def windowSubIso (hbc : b ≤ c) (n : ℤ) :
       (hS.window a b).homologyFunctor hM n :=
   -- Both sides have the entries of `S` at the same underlying generators.
   homologyIsoOfEquiv (hS.windowSubEquiv hbc) (fun _ _ ↦ rfl)
-    (fun _ _ _ ↦ by rw [Subsystem.toSub_m_apply]; simp)
-    (fun _ _ _ _ _ ↦ by rw [Subsystem.toSub_ν_apply]; simp) hM n
+    (fun _ _ _ ↦ by simp)
+    (fun _ _ _ _ _ ↦ by simp) hM n
 
 /-- The cohomology of the generators of action `≥ b` of the window `[a, c)` is that of the window
 `[b, c)`. -/
@@ -264,8 +272,8 @@ private noncomputable def windowQuotientIso (hab : a ≤ b) (n : ℤ) :
       (hS.window b c).homologyFunctor hM n :=
   -- Both sides have the entries of `S` at the same underlying generators.
   homologyIsoOfEquiv (hS.windowQuotientEquiv hab) (fun _ _ ↦ rfl)
-    (fun _ _ _ ↦ by rw [Subsystem.toQuotient_m_apply]; simp)
-    (fun _ _ _ _ _ ↦ by rw [Subsystem.toQuotient_ν_apply]; simp) hM n
+    (fun _ _ _ ↦ by simp)
+    (fun _ _ _ _ _ ↦ by simp) hM n
 
 /-- The map `H^n[a, b) ⟶ H^n[a, c)`, for `b ≤ c`, induced by the inclusion of the window `[a, b)`
 into the window `[a, c)` as its generators of action `< b`, natural in the index. -/
