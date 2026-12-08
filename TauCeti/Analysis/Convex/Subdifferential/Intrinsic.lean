@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Subdifferential.MaxFormula
 public import Mathlib.Analysis.Convex.Intrinsic
 public import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 
@@ -18,33 +17,27 @@ import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 # Subgradients on the relative interior of the domain
 
 Let `E` be a finite-dimensional real normed space and `f : E → EReal` a function with convex real
-epigraph and effective domain `D = {x | f x ≠ ⊤}`. A convex function is bounded above by a real
-number near every interior point of `D` (`Convex.exists_eventually_le_real_of_mem_interior`, in
-`TauCeti.Analysis.Convex.LocalUpperBound`). So at an interior point where `f` is not `⊥` the max
-formula applies: the subdifferential is nonempty and the directional derivative in each direction
-is the largest value of a subgradient in that direction.
+epigraph and effective domain `D = {x | f x ≠ ⊤}`. At an interior point of `D` where `f` is not `⊥`
+the max formula applies (`TauCeti.isGreatest_dirDeriv_of_mem_interior`, in
+`TauCeti.Analysis.Convex.Subdifferential.MaxFormula`), so the subdifferential is nonempty there.
 
-When `D` has empty interior this says nothing, but the same holds at every point of the *relative*
-interior `intrinsicInterior ℝ D`: restricted to the direction `V` of the affine span of `D`, the
-function `v ↦ f (x + v)` has `0` as an interior point of its domain, hence a continuous linear
-subgradient on `V`, and any Hahn–Banach extension of it to `E` is a subgradient of `f` at `x`,
-since `f` is `⊤` off `x + V`. This is the finite-dimensional existence theorem for subgradients,
-the input of the subdifferential calculus under relative-interior qualifications.
+When `D` has empty interior this says nothing, but the subdifferential is still nonempty at every
+point of the *relative* interior `intrinsicInterior ℝ D`: restricted to the direction `V` of the
+affine span of `D`, the function `v ↦ f (x + v)` has `0` as an interior point of its domain, hence
+a continuous linear subgradient on `V`, and any Hahn–Banach extension of it to `E` is a subgradient
+of `f` at `x`, since `f` is `⊤` off `x + V`. This is the finite-dimensional existence theorem for
+subgradients, the input of the subdifferential calculus under relative-interior qualifications.
 
-On a finite-dimensional inner product space the two results are restated for the inner product,
-through the correspondence of `TauCeti.Analysis.Convex.Subdifferential.InnerProduct` between the
-subgradients for the evaluation pairing and those for `innerₗ E`.
+On a finite-dimensional inner product space the existence theorem is restated for the inner
+product, through the correspondence of `TauCeti.Analysis.Convex.Subdifferential.InnerProduct`
+between the subgradients for the evaluation pairing and those for `innerₗ E`.
 
 ## Main results
 
-* `TauCeti.isGreatest_dirDeriv_of_mem_interior`: the max formula at an interior point of the
-  domain, for the evaluation pairing.
 * `TauCeti.nonempty_subdifferential_topDualPairing_of_mem_intrinsicInterior`: a continuous linear
   subgradient exists at every point of the relative interior of the domain.
 * `TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior`: the same existence for the inner
   product.
-* `TauCeti.isGreatest_dirDeriv_innerₗ_of_mem_interior`: the max formula at an interior point of
-  the domain, for the inner product.
 
 ## References
 
@@ -66,18 +59,6 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {f : E → EReal} {x : E}
-
-/-- **The max formula at an interior point of the domain.** Let `f : E → EReal` have convex real
-epigraph on a finite-dimensional real normed space, and let `x` be an interior point of its
-effective domain with `f x ≠ ⊥`. Then for every direction `d`, the directional derivative
-`dirDeriv f x d` is the greatest value of `u d` over the continuous linear subgradients `u` of `f`
-at `x`; in particular the subdifferential is nonempty. -/
-theorem isGreatest_dirDeriv_of_mem_interior (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hxb : f x ≠ ⊥) (hx : x ∈ interior {x | f x ≠ ⊤}) (d : E) :
-    IsGreatest ((fun u : StrongDual ℝ E => (u d : EReal)) ''
-      subdifferential (topDualPairing ℝ E).flip f x) (dirDeriv f x d) :=
-  let ⟨_, hM⟩ := hf.exists_eventually_le_real_of_mem_interior hx
-  isGreatest_dirDeriv_of_eventually_le hf hxb hM d
 
 /-- **Subgradients on the relative interior.** A function `f : E → EReal` with convex real epigraph
 on a finite-dimensional real normed space has a continuous linear subgradient at every point `x` of
@@ -131,19 +112,6 @@ theorem nonempty_subdifferential_of_mem_intrinsicInterior
   have h := nonempty_subdifferential_topDualPairing_of_mem_intrinsicInterior hf hxb hx
   rw [subdifferential_topDualPairing_flip_eq_image_toDual] at h
   exact h.of_image
-
-/-- **The max formula at an interior point of the domain, for the inner product.** Let
-`f : E → EReal` have convex real epigraph on a finite-dimensional real inner product space, and let
-`x` be an interior point of its effective domain with `f x ≠ ⊥`. Then for every direction `d`, the
-directional derivative `dirDeriv f x d` is the greatest value of `⟪d, y⟫` over the subgradients `y`
-of `f` at `x` for the inner product. -/
-theorem isGreatest_dirDeriv_innerₗ_of_mem_interior (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
-    (hxb : f x ≠ ⊥) (hx : x ∈ interior {x | f x ≠ ⊤}) (d : E) :
-    IsGreatest ((fun y : E => (⟪d, y⟫ : EReal)) '' subdifferential (innerₗ E) f x)
-      (dirDeriv f x d) := by
-  have h := isGreatest_dirDeriv_of_mem_interior hf hxb hx d
-  rw [subdifferential_topDualPairing_flip_eq_image_toDual, image_image] at h
-  simpa only [toDual_apply_apply, real_inner_comm] using h
 
 end InnerProduct
 
