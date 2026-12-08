@@ -616,18 +616,31 @@ theorem range_lift (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
 noncomputable def generatorProjection (hx : IsFreeGradedCommutative 𝒜 x deg) (S : Set ι) :
     A →ₐ[K] A := by
   classical
-  refine hx.lift (fun i ↦ if i ∈ S then x i else 0) ?_
+  refine hx.lift (S.piecewise x 0) ?_
   intro i j
-  simp only [ite_mul, mul_ite, smul_ite, mul_zero, zero_mul, smul_zero, ← ite_and,
-    and_comm, hx.mul_comm i j]
+  simp only [Set.piecewise, Pi.zero_apply, ite_mul, mul_ite, smul_ite, mul_zero, zero_mul,
+    smul_zero, ← ite_and, and_comm, hx.mul_comm i j]
 
 /-- The projection sends `x i` to itself for `i ∈ S` and to zero otherwise. -/
 @[simp]
 theorem generatorProjection_apply_x (hx : IsFreeGradedCommutative 𝒜 x deg) (S : Set ι) (i : ι)
     [Decidable (i ∈ S)] : hx.generatorProjection S (x i) = if i ∈ S then x i else 0 := by
   classical
-  simp only [generatorProjection, lift_x]
-  split_ifs <;> rfl
+  simp only [generatorProjection, lift_x, Set.piecewise, Pi.zero_apply]
+
+/-- The projection fixes each selected generator. -/
+@[simp]
+theorem generatorProjection_apply_x_of_mem (hx : IsFreeGradedCommutative 𝒜 x deg)
+    {S : Set ι} {i : ι} (h : i ∈ S) : hx.generatorProjection S (x i) = x i := by
+  classical
+  simpa only [ite_eq_left h] using hx.generatorProjection_apply_x S i
+
+/-- The projection sends each unselected generator to zero. -/
+@[simp]
+theorem generatorProjection_apply_x_of_notMem (hx : IsFreeGradedCommutative 𝒜 x deg)
+    {S : Set ι} {i : ι} (h : i ∉ S) : hx.generatorProjection S (x i) = 0 := by
+  classical
+  simpa only [ite_eq_right h] using hx.generatorProjection_apply_x S i
 
 /-- Composing two generator projections retains the intersection of their subsets. -/
 @[simp]
@@ -637,11 +650,8 @@ theorem generatorProjection_comp (hx : IsFreeGradedCommutative 𝒜 x deg) (S T 
   classical
   apply hx.algHom_ext
   intro i
-  simp only [AlgHom.comp_apply]
-  rw [generatorProjection_apply_x, apply_ite (hx.generatorProjection S),
-    generatorProjection_apply_x, map_zero,
-    generatorProjection_apply_x]
-  simp only [← ite_and, Set.mem_inter_iff, and_comm]
+  by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;>
+    simp [AlgHom.comp_apply, hS, hT]
 
 /-- Successive projections retain precisely the intersection, pointwise. -/
 @[simp]
@@ -669,10 +679,7 @@ theorem generatorProjection_univ (hx : IsFreeGradedCommutative 𝒜 x deg) :
 theorem range_generatorProjection (hx : IsFreeGradedCommutative 𝒜 x deg) (S : Set ι) :
     (hx.generatorProjection S).range = Algebra.adjoin K (x '' S) := by
   classical
-  unfold generatorProjection
-  rw [range_lift]
-  change Algebra.adjoin K (Set.range (S.piecewise x (fun _ ↦ 0))) = _
-  rw [Set.range_piecewise, Algebra.adjoin_union]
+  rw [generatorProjection, range_lift, Set.range_piecewise, Algebra.adjoin_union]
   apply sup_eq_left.mpr
   apply Algebra.adjoin_le
   rintro _ ⟨i, _, rfl⟩
