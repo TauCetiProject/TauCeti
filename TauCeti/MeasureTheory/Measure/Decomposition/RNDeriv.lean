@@ -90,7 +90,7 @@ theorem integrable_sqrt_toReal_rnDeriv_mul (μ ν κ : Measure α) [IsFiniteMeas
   · exact ((μ.measurable_rnDeriv κ).ennreal_toReal.mul
       (ν.measurable_rnDeriv κ).ennreal_toReal).sqrt.aestronglyMeasurable
   · rw [Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_of_nonneg (by positivity)]
-    exact Real.sqrt_mul_le_half_add ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+    exact Real.sqrt_mul_le_half_add (by positivity)
 
 /-- The squared difference `(√(dμ/dκ) - √(dν/dκ))²` of the square roots of the densities of
 finite measures `μ` and `ν` is integrable, whatever the reference measure `κ`. -/
