@@ -9,13 +9,18 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Algebra.Group.CrossedModule.Equivariant
 
 /-!
-# The continuous boundary of a crossed module
+# Continuous homomorphisms attached to crossed modules with discrete source
 
 For a crossed module `∂ : T → H` whose source `T` is discrete, the boundary is continuous for any
 topology on `H`. This file bundles it as a continuous homomorphism `T →ₜ* H`, together with its
 equivariance for a compatible action of a topological group `G`, in the form taken by the maps
 induced on continuous nonabelian cohomology (`TauCeti.NonabelianH1.map`). It is shared by the
 continuous cohomology of crossed modules in each degree.
+
+In the same way, the source component `f.left : T →* T'` of a morphism of crossed modules `f`
+with discrete source is bundled as a continuous homomorphism `T →ₜ* T'`, together with its
+equivariance along a continuous homomorphism `ψ : G' →ₜ* G`, for the maps induced on the
+cohomology of crossed modules.
 
 ## Main definitions
 
