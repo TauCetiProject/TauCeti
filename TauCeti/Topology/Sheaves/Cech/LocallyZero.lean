@@ -121,7 +121,7 @@ theorem exists_cechComplexMap_f_eq_zero_of_locally_eq_zero (h₀ : IsZero (P.obj
       leOfHom (Pi.π (fun j ↦ W.opens (b j)) j) hy
     -- the first point `b 0` lies in every member `U (r (b j))`
     have hb : b 0 ∈ (∏ᶜ fun j ↦ U (r (b j)) : Opens X) := by
-      rw [CompleteLattice.finite_product_eq_finset_image_inf, ← SetLike.mem_coe,
+      rw [CompleteLattice.finite_product_eq_finset_univ_inf, ← SetLike.mem_coe,
         Opens.coe_finset_inf]
       simpa using fun j ↦ hWW (b 0) y (b j) (hyb 0) (hyb j)
     -- so the component restricts to zero on `W (b 0)`, which contains the intersection
