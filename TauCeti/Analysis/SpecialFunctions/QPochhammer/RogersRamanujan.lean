@@ -14,6 +14,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Taylor
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.RingTheory.QCalculus.RogersRamanujan
 
 /-!
@@ -64,30 +65,13 @@ private theorem norm_rrTerm_le {z : ℂ} {ρ : ℝ} (hz : ‖z‖ ≤ ρ) (hρ :
   have hden : (1 - ρ) ^ n ≤ ‖qPochhammer z z n‖ := by
     rw [qPochhammer_def, norm_prod, pow_eq_prod_const]
     refine Finset.prod_le_prod₀ (fun _ _ ↦ by linarith) fun i _ ↦ ?_
-    have hzi : ‖z * z ^ i‖ ≤ ρ := by
-      rw [norm_mul, norm_pow]
-      exact (mul_le_of_le_one_right (norm_nonneg z) (pow_le_one₀ (norm_nonneg z) hz₁)).trans hz
-    have := norm_sub_norm_le (1 : ℂ) (z * z ^ i)
-    rw [norm_one] at this
-    linarith
+    rw [← pow_succ']
+    linarith [one_sub_norm_le_norm_one_sub_pow hz₁ i.succ_ne_zero]
   rw [norm_div, norm_pow]
   refine div_le_div₀ (pow_nonneg ((norm_nonneg z).trans hz) _) ?_
     (pow_pos (by linarith) n) hden
   exact (pow_le_pow_of_le_one (norm_nonneg z) hz₁ (Nat.le_add_right _ _)).trans
     (pow_le_pow_left₀ (norm_nonneg z) hz _)
-
-/-- The majorants `ρ^(n²) / (1 - ρ)^n` are summable for `0 ≤ ρ < 1`. -/
-private theorem summable_pow_sq_div_one_sub_pow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ : ρ < 1) :
-    Summable fun n : ℕ ↦ ρ ^ (n ^ 2) / (1 - ρ) ^ n := by
-  have hlim : Tendsto (fun n : ℕ ↦ ρ ^ n / (1 - ρ)) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hρ₀ hρ).div_const (1 - ρ)
-  refine Summable.of_norm_bounded_eventually_nat
-    (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)) ?_
-  filter_upwards [(tendsto_order.1 hlim).2 (1 / 2) (by norm_num)] with n hn
-  have h₁ : 0 < 1 - ρ := by linarith
-  rw [Real.norm_of_nonneg (div_nonneg (pow_nonneg hρ₀ _) (pow_nonneg h₁.le _)), sq,
-    pow_mul, ← div_pow]
-  exact pow_le_pow_left₀ (div_nonneg (pow_nonneg hρ₀ _) h₁.le) hn.le n
 
 private theorem summable_norm_rrTerm (l : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
     Summable fun n ↦ ‖rrTerm l n q‖ :=
@@ -175,9 +159,7 @@ private theorem prod_pair_tprod_one_sub_pow_mul_pow {a b : ℕ} (hab : a ≠ b) 
     (hq : q ∈ ball (0 : ℂ) 1) :
     ∏ r ∈ {a, b}, ∏' n : ℕ, (1 - q ^ r * (q ^ ((5 : ℕ+) : ℕ)) ^ n) =
       ∏' j : ℕ, (1 - q ^ (5 * j + a)) * (1 - q ^ (5 * j + b)) := by
-  have hq₅ : ‖q ^ 5‖ < 1 := by
-    rw [norm_pow]
-    exact pow_lt_one₀ (norm_nonneg q) (mem_ball_zero_iff.mp hq) (by norm_num)
+  have hq₅ : ‖q ^ 5‖ < 1 := norm_pow_lt_one (mem_ball_zero_iff.mp hq) (by norm_num)
   rw [prod_pair hab, PNat.val_ofNat, ← (multipliable_one_sub_mul_pow hq₅ _).tprod_mul
     (multipliable_one_sub_mul_pow hq₅ _)]
   exact tprod_congr fun j ↦ by ring

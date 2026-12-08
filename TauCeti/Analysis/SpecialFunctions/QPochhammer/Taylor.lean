@@ -73,23 +73,18 @@ end Analytic
 
 section Disc
 
-/-- On the open unit disc every positive power has norm less than one. -/
-private theorem norm_pow_lt_one_of_mem_ball {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) {d : ℕ}
-    (hd : d ≠ 0) : ‖z ^ d‖ < 1 := by
-  rw [norm_pow]
-  exact pow_lt_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz) hd
-
 /-- The single-progression product `(z^r; z^d)_∞` is holomorphic on the unit disc. -/
 private theorem differentiableOn_tprod_one_sub_pow_mul_pow (r : ℕ) (d : ℕ+) :
     DifferentiableOn ℂ (fun z : ℂ ↦ ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n)) (ball 0 1) :=
   differentiableOn_tprod_one_sub_mul_pow isOpen_ball (by fun_prop) (by fun_prop)
-    fun _ hz ↦ norm_pow_lt_one_of_mem_ball hz d.ne_zero
+    fun _ hz ↦ norm_pow_lt_one (mem_ball_zero_iff.mp hz) d.ne_zero
 
 private theorem taylorSeries_tprod_one_sub_pow_mul_pow (r : ℕ) (d : ℕ+) :
     taylorSeries (fun z : ℂ ↦ ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n)) 0 =
       formalQPochhammerResidueProduct ℂ {r} d := by
   refine (tendstoLocallyUniformlyOn_qPochhammer isOpen_ball (by fun_prop) (by fun_prop)
-    fun _ hz ↦ norm_pow_lt_one_of_mem_ball hz d.ne_zero).taylorSeries_eq_of_eventually_coeff_eq
+    fun _ hz ↦ norm_pow_lt_one (mem_ball_zero_iff.mp hz) d.ne_zero)
+    |>.taylorSeries_eq_of_eventually_coeff_eq
     (.of_forall fun N ↦ fun z _ ↦ ((analyticAt_id.pow r).qPochhammer (analyticAt_id.pow _)
       N).differentiableAt.differentiableWithinAt) isOpen_ball (mem_ball_self one_pos) fun k ↦ ?_
   filter_upwards [eventually_gt_atTop k] with N hN
