@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Cyclotomic.IntegralClosure
 public import TauCeti.RingTheory.Iwasawa.RootMultiplicity
 
+import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.PowerSeries.Weierstrass.AevalRoot
 
@@ -96,7 +97,9 @@ theorem finrank_baseChange_le_rootMultiplicity_sub_one [CharZero O] [Algebra O�
     simp [φ, hX, hζ]
   rw [← charDivisor_apply_eq_rootMultiplicity_sub_one (K := FractionRing O) (φ := φ)
     (𝔭 := ⟨_, RingHom.ker_isPrime φ⟩) hp hpO hζ hX rfl hM]
-  exact finrank_baseChange_le_charDivisor hM (H.height_ker_eq_one hroot) L rfl
+  have hF : RingHom.ker (algebraMap O⟦X⟧ L) = RingHom.ker φ := by
+    ext; simp [φ, RingHom.mem_ker]
+  exact finrank_baseChange_le_charDivisor hM (H.height_ker_eq_one hroot) L hF
 
 section Unramified
 
@@ -147,14 +150,7 @@ theorem rootMultiplicity_charPoly_sub_one_eq_of_isPrimitiveRoot (hpO : Prime (p 
   -- Both multiplicities are the multiplicity of the common prime in the characteristic divisor
   -- of the torsion submodule. That comparison is made over the fraction field of `O`, which has
   -- characteristic zero: in characteristic `q > 0` the cast of `p` would be zero or a unit.
-  have : CharZero O := by
-    obtain ⟨q, _⟩ := CharP.exists O
-    rcases CharP.char_is_prime_or_zero O q with hq | rfl
-    · have hqp : q ∣ p := not_not.mp ((CharP.isUnit_natCast_iff (R := O) hq).not.mp
-        hpO.not_isUnit)
-      obtain rfl := (Nat.prime_dvd_prime_iff_eq hq Fact.out).mp hqp
-      exact absurd (CharP.cast_eq_zero O q) hpO.ne_zero
-    · exact CharP.charP_to_charZero O
+  have : CharZero O := charZero_of_natCast_ne_zero_of_not_isUnit hpO.ne_zero hpO.not_isUnit
   have : CharZero (FractionRing O) :=
     charZero_of_injective_algebraMap (IsFractionRing.injective O (FractionRing O))
   let := FractionRing.liftAlgebra O L
