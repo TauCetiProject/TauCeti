@@ -287,76 +287,6 @@ private theorem norm_comp_sub_le_of_le {E F G : Type*} [NormedAddCommGroup E] [N
   have hηε' : η * B * 38 + η ≤ ε / 4 := by nlinarith only [hηε, hηB]
   linarith only [hc1, hc2, h', hg, hsum, hηε', hε]
 
-/-- On the output end the weight `|Z|² ρ(Z) = 1 + |Z|² / |Z - 1|²` is at least `1`. -/
-private theorem one_le_weightNormSq {Z : ℂ} (hZ : Z ≠ 0) : 1 ≤ weightNormSq Z := by
-  rw [weightNormSq, mul_add, mul_inv_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hZ))]
-  exact le_add_of_nonneg_right (by positivity)
-
-/-- At every point of the output end, a linear map on jets is controlled by its composition with
-the jet coefficient of the transfer along the end chart with the cutoff `1`: that coefficient
-scales the value slot by `r √ρ = 2π √(|Z|² ρ(Z)) ≥ 1` and rotates the two derivative slots, so it
-has a right inverse of norm at most `2`. -/
-private theorem norm_le_two_mul_norm_comp_transferCoeff_inf_one {V W : Type*}
-    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (A : V × V × V →L[ℝ] W) (ζ : ℝ × ℝ) :
-    ‖A‖ ≤
-      2 * ‖A.comp ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ)‖ := by
-  set r := positiveEndChartScale inf ζ
-  set a := (fderiv ℝ (positiveEndChart inf) ζ (1, 0)).1
-  set b := (fderiv ℝ (positiveEndChart inf) ζ (1, 0)).2
-  set k := r * √(cylindricalWeight (positiveEndChart inf ζ))
-  have hr : 0 < r := positiveEndChartScale_pos inf ζ
-  have hab : (a / r) * (a / r) + (b / r) * (b / r) = 1 := by
-    have h := sq_positiveEndChartScale_eq_sq_add_sq inf ζ
-    field_simp
-    linear_combination -h
-  have har : |a / r| ≤ 1 := by
-    rw [abs_div, abs_of_pos hr, div_le_one hr]; exact abs_fst_fderiv_positiveEndChart_le inf ζ
-  have hbr : |b / r| ≤ 1 := by
-    rw [abs_div, abs_of_pos hr, div_le_one hr]; exact abs_snd_fderiv_positiveEndChart_le inf ζ
-  have hk : 1 ≤ k := by
-    have hZ := equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ
-    rw [endCenter_inf] at hZ
-    have h1 := Real.one_le_sqrt.2 (one_le_weightNormSq hZ)
-    simp only [k, r, positiveEndChartScale_inf_mul_sqrt_cylindricalWeight]
-    nlinarith [Real.two_le_pi]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  -- The preimage of `v`: undo the scaling of the value slot and the rotation of the derivatives.
-  set v' : V × V × V := (k⁻¹ • v.1, (a / r) • v.2.1 + (b / r) • v.2.2,
-    (-(b / r)) • v.2.1 + (a / r) • v.2.2)
-  have hv' : (positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ v' = v := by
-    rw [ConformalBandChart.transferCoeff_apply, positiveEndBandChart_chart,
-      positiveEndBandChart_scale]
-    refine Prod.ext ?_ (Prod.ext ?_ ?_)
-    · simp only [v', mul_one, smul_smul]
-      rw [show r * √(cylindricalWeight (positiveEndChart inf ζ)) = k from rfl,
-        mul_inv_cancel₀ (by positivity), one_smul]
-    · simp only [v', fderiv_const_apply, zero_apply, mul_zero, one_mul, smul_add,
-        smul_smul]
-      linear_combination (norm := module) hab • v.2.1
-    · simp only [v', fderiv_const_apply, zero_apply, mul_zero, one_mul, smul_add,
-        smul_smul]
-      linear_combination (norm := module) hab • v.2.2
-  have h1 : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
-  have h21 : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
-  have h22 : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
-  have hrot (p q : ℝ) (hp : |p| ≤ 1) (hq : |q| ≤ 1) : ‖p • v.2.1 + q • v.2.2‖ ≤ 2 * ‖v‖ := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-    nlinarith [abs_nonneg p, abs_nonneg q, norm_nonneg v.2.1, norm_nonneg v.2.2]
-  have hv'n : ‖v'‖ ≤ 2 * ‖v‖ := by
-    refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨hrot _ _ har hbr,
-      hrot _ _ (by rwa [abs_neg]) har⟩⟩
-    rw [norm_smul, norm_inv, Real.norm_of_nonneg (by positivity)]
-    calc k⁻¹ * ‖v.1‖ ≤ 1 * ‖v.1‖ := by gcongr; exact inv_le_one_of_one_le₀ hk
-      _ ≤ 2 * ‖v‖ := by linarith [norm_nonneg v]
-  set C := A.comp ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) with hC
-  calc ‖A v‖ = ‖C v'‖ := by
-        rw [hC, ContinuousLinearMap.comp_apply, hv']
-    _ ≤ ‖C‖ * ‖v'‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖C‖ * (2 * ‖v‖) := by gcongr
-    _ = 2 * ‖C‖ * ‖v‖ := by ring
-
 end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
@@ -739,7 +669,8 @@ private theorem exists_forall_norm_floerConformalJetCoeff_positiveEndChart_inf_l
   refine ⟨2 * (BG + 1), T, by positivity, fun ζ h1 h2 ↦ ?_⟩
   have h := hT ζ.1 h1 ζ.2 h2
   rw [Prod.mk.eta] at h
-  refine (norm_le_two_mul_norm_comp_transferCoeff_inf_one _ ζ).trans ?_
+  refine ((positiveEndBandChart inf).norm_le_two_mul_norm_comp_transferCoeff_one
+    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ) _).trans ?_
   linarith [norm_le_insert' ((ω.floerConformalJetCoeff cylindricalWeight
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (positiveEndChart inf ζ)).comp
       ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ)) (G ζ), hG h2]
@@ -783,7 +714,8 @@ private theorem norm_floerConformalJetCoeff_comp_sub_sub_le_of_eq_add (ω : Symp
     ((norm_floerConformalJetCoeff_comp_sub_le ω J Ks Kt u hζζ' hη2 hZ h2).trans hMB) hZ h1 h2 h4 he
     (by rw [norm_sub_rev]; exact hg) (by simp only [add_sub_cancel_right]; exact hζ'M.le)
   -- Both fields are within `ε / 4` of the end model in the chart, hence within `ε` of each other.
-  refine (norm_le_two_mul_norm_comp_transferCoeff_inf_one _ ζ).trans ?_
+  refine ((positiveEndBandChart inf).norm_le_two_mul_norm_comp_transferCoeff_one
+    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ) _).trans ?_
   rw [ContinuousLinearMap.sub_comp]
   have := norm_sub_le_norm_sub_add_norm_sub ((Mc (positiveEndChart inf ζ)).comp (T ζ)) (G ζ)
     ((M (positiveEndChart inf ζ)).comp (T ζ))

@@ -38,11 +38,12 @@ into its end.
   transfer differs from the rotation of `J_e(t, u)` composed with the coefficient field of the
   linearized operator of the end datum along `u ∘ φ` by at most `(1 + ‖J_e‖)² ‖dJ_e‖` times the
   Floer operator of the end datum
-  (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_comp_transferCoeff_sub_le`); where `u` solves
-  the Floer equation the two agree. Since `φ` is holomorphic, the zeroth-order parts satisfy
-  `C_end = a C - b J C - b (dJ(·)) F` off solutions (in the namespace `TauCeti.SymplecticForm`,
-  `floerLinearizationCoeff_comp_realChart_cylindricalEndLift_eq_sub`), and `(a - b J)⁻¹` is
-  `(a + b J) / r²`; the factor `r` of the transfer leaves `(a + b J) / r`, the rotation.
+  (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le`);
+  where `u` solves the Floer equation the two agree. Since `φ` is holomorphic, the zeroth-order
+  parts satisfy `C_end = a C - b J C - b (dJ(·)) F` off solutions (in the namespace
+  `TauCeti.SymplecticForm`, `floerLinearizationCoeff_comp_realChart_cylindricalEndLift_eq_sub`), and
+  `(a - b J)⁻¹` is `(a + b J) / r²`; the factor `r` of the transfer leaves `(a + b J) / r`, the
+  rotation.
 
 The end lift is that of the positive plane. For the negative plane given by a Hamiltonian `H`,
 whose datum read in this end lift is the datum of the positive plane for `-H(-t)`
@@ -54,9 +55,9 @@ whose datum read in this end lift is the datum of the positive plane for `-H(-t)
 
 ## Main results
 
-* `TauCeti.SymplecticForm.norm_floerConformalJetCoeff_comp_transferCoeff_sub_le`: the linearized
-  operator of the plane read in the end lift is the rotated operator of the end datum, up to the
-  Floer operator.
+* `TauCeti.SymplecticForm.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le`: the
+  linearized operator of the plane read in the end lift is the rotated operator of the end datum,
+  up to the Floer operator.
 
 ## References
 
@@ -184,8 +185,8 @@ open Floer Floer.PSSPlane ContinuousLinearMap
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- **The coefficient field of the plane in the end lift, pointwise.** Under the hypotheses of
-`norm_floerConformalJetCoeff_comp_transferCoeff_sub_le`, the coefficient field on conformal jets
-of the plane along `f` at `φ(ζ)`, composed with the jet coefficient of the transfer, minus
+`norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le`, the coefficient field on conformal
+jets of the plane along `f` at `φ(ζ)`, composed with the jet coefficient of the transfer, minus
 `r⁻¹ (a + b J_e)` composed with the coefficient field on jets of the end datum along `f ∘ φ` at
 `ζ`, maps a jet `v` to `r⁻¹ b (a + b J_e) (dJ_e(v₀) F)`, where `F` is the Floer operator of the
 plane at `φ(ζ)`, `(a, b) = dφ (1, 0)` and `r` is the conformal scale of `φ`: the two agree up to
@@ -259,8 +260,8 @@ private theorem floerConformalJetCoeff_comp_transferCoeff_sub_apply (ω : Symple
   module
 
 /-- **The Floer operator of the plane in the end lift.** Under the hypotheses of
-`norm_floerConformalJetCoeff_comp_transferCoeff_sub_le`, the conformal scale `r` of the end lift
-at `ζ` times the Floer operator of the plane at `φ(ζ)` is at most `1 + ‖J_e‖` times the Floer
+`norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le`, the conformal scale `r` of the end
+lift at `ζ` times the Floer operator of the plane at `φ(ζ)` is at most `1 + ‖J_e‖` times the Floer
 operator of the end datum along `f ∘ φ` at `ζ`. -/
 private theorem endLiftScale_mul_norm_floerOperator_le (ω : SymplecticForm V) {H : ℝ → V → ℝ}
     (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
@@ -293,7 +294,7 @@ the coefficient field on conformal jets of the linearized operator of the plane 
 jets of the linearized operator of the end datum `H(t) dt` along `f ∘ φ` at `ζ` by at most
 `(1 + ‖J_e‖)² ‖dJ_e‖` times the Floer operator of the end datum along `f ∘ φ` at `ζ`. Where `f`
 solves the Floer equation the two agree. -/
-theorem norm_floerConformalJetCoeff_comp_transferCoeff_sub_le (ω : SymplecticForm V)
+theorem norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le (ω : SymplecticForm V)
     {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ContDiff ℝ 2 (uncurry H))
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
     {f : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)

@@ -45,7 +45,9 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   `(1 + ‖J‖)² ‖dJ‖` times the Floer operator of the end datum along `u ∘ φ'_q`
   (`SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le`).
   The jet coefficient of the transfer with the cutoff `1` is invertible, with an inverse of norm at
-  most `2` (`TauCeti.Floer.norm_le_two_mul_norm_comp_transferCoeff_one`).
+  most `2` (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`), since
+  `r √ρ ≥ 1` on the end
+  (`TauCeti.Floer.one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`).
 * **The end model.** For loops `J_t` and `S_t`, the end model `TauCeti.Floer.endModelCoeff` is the
   coefficient field `r⁻¹ (a + b J_t) ∘ M(t)` of the stationary cylinder operator
   `∂s + J_t (∂t - S_t)` followed by the rotation `TauCeti.Floer.endModelRotation`. If the loops of
@@ -221,75 +223,26 @@ theorem norm_transferCoeff_one_sub_le (q : Puncture) (ζ ζ' : ℝ × ℝ) :
     simp only [one_mul] at this
     simpa only [Prod.fst_sub, Prod.snd_sub, add_comm] using this
 
-omit [FiniteDimensional ℝ V] in
-/-- The jet coefficient of the transfer along an end chart with the cutoff `1` is invertible, with
-an inverse of norm at most `2`: an operator on jets has at most twice the norm of its composite with
-the transfer. The value component is scaled by `r √ρ ≥ 2π`, and the two derivative components are
-rotated by the unit tangent of the chart. -/
-theorem norm_le_two_mul_norm_comp_transferCoeff_one {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] (q : Puncture) (ζ : ℝ × ℝ) (A : V × V × V →L[ℝ] W) :
-    ‖A‖ ≤
-      2 * ‖A.comp ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ)‖ := by
-  set r := positiveEndChartScale q ζ
-  set ρ := √(cylindricalWeight (positiveEndChart q ζ))
-  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1
-  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2
+/-- On an end chart `r √ρ ≥ 1`: the conformal scale `r = 2π |w - c_q|` of the positive end chart
+`φ'_q` at `ζ`, times the square root of the cylindrical weight `ρ` at `w = φ'_q(ζ)`, is at least
+`2π ≥ 1`, since `√ρ(w) ≥ 1 / |w - c_q|`. So the jet coefficient of the transfer along the chart
+with the cutoff `1` loses at most a factor `2`
+(`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`). -/
+theorem one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q : Puncture)
+    (ζ : ℝ × ℝ) :
+    1 ≤ (positiveEndBandChart q).scale ζ *
+      √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) := by
+  rw [positiveEndBandChart_scale, positiveEndBandChart_chart]
   set d := ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖
-  have hr : 0 < r := positiveEndChartScale_pos q ζ
-  have hdet : r ^ 2 = a ^ 2 + b ^ 2 := sq_positiveEndChartScale_eq_sq_add_sq q ζ
-  have ha : |a| ≤ r := abs_fst_fderiv_positiveEndChart_le q ζ
-  have hb : |b| ≤ r := abs_snd_fderiv_positiveEndChart_le q ζ
   have hd : 0 < d := norm_pos_iff.2 (sub_ne_zero.2
     (equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ))
-  -- `r √ρ ≥ 2π ≥ 1`, since `√ρ ≥ 1 / |w - c_q|` and `r = 2π |w - c_q|`.
-  have hρd : d⁻¹ ≤ ρ := by
+  have hρd : d⁻¹ ≤ √(cylindricalWeight (positiveEndChart q ζ)) := by
     rw [← Real.sqrt_sq (inv_nonneg.2 hd.le), inv_pow]
     exact Real.sqrt_le_sqrt (inv_norm_sub_endCenter_sq_le_cylindricalWeight q _)
-  have hrρ : 1 ≤ r * ρ := by
-    have hrd : r = 2 * π * d := positiveEndChartScale_apply q ζ
-    calc (1 : ℝ) ≤ 2 * π * d * d⁻¹ := by
-          rw [mul_assoc, mul_inv_cancel₀ hd.ne', mul_one]; linarith [Real.two_le_pi]
-      _ ≤ r * ρ := by rw [hrd]; gcongr
-  have hab : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
-    rw [div_pow, div_pow, ← add_div, ← hdet, div_self (pow_ne_zero 2 hr.ne')]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  set v' : V × V × V := ((r * ρ)⁻¹ • v.1, (a / r) • v.2.1 + (b / r) • v.2.2,
-    (a / r) • v.2.2 - (b / r) • v.2.1)
-  have hT : (positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ v' = v := by
-    simp only [ConformalBandChart.transferCoeff_apply, positiveEndBandChart_chart,
-      positiveEndBandChart_scale, fderiv_const_apply, zero_apply, mul_zero, zero_smul, zero_add,
-      mul_one, one_mul, v']
-    refine Prod.ext ?_ (Prod.ext ?_ ?_)
-    · rw [smul_smul, mul_inv_cancel₀ (by positivity), one_smul]
-    · linear_combination (norm := module) hab • v.2.1
-    · linear_combination (norm := module) hab • v.2.2
-  have hv' : ‖v'‖ ≤ 2 * ‖v‖ := by
-    have hv1 : ‖v.1‖ ≤ ‖v‖ := norm_fst_le v
-    have hv2 : ‖v.2.1‖ ≤ ‖v‖ := (norm_fst_le v.2).trans (norm_snd_le v)
-    have hv3 : ‖v.2.2‖ ≤ ‖v‖ := (norm_snd_le v.2).trans (norm_snd_le v)
-    have har : |a / r| ≤ 1 := by rw [abs_div, abs_of_pos hr]; exact (div_le_one hr).2 ha
-    have hbr : |b / r| ≤ 1 := by rw [abs_div, abs_of_pos hr]; exact (div_le_one hr).2 hb
-    have key (x y : V) (c c' : ℝ) (hc : |c| ≤ 1) (hc' : |c'| ≤ 1) (hx : ‖x‖ ≤ ‖v‖)
-        (hy : ‖y‖ ≤ ‖v‖) : ‖c • x + c' • y‖ ≤ 2 * ‖v‖ := by
-      refine (norm_add_le _ _).trans ?_
-      rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
-      nlinarith [abs_nonneg c, abs_nonneg c', norm_nonneg x, norm_nonneg y]
-    refine norm_prod_le_iff.2 ⟨?_, norm_prod_le_iff.2 ⟨key _ _ _ _ har hbr hv2 hv3, ?_⟩⟩
-    · rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos (by positivity)]
-      calc (r * ρ)⁻¹ * ‖v.1‖ ≤ 1 * ‖v‖ := by
-            gcongr
-            exact inv_le_one_of_one_le₀ hrρ
-        _ ≤ 2 * ‖v‖ := by linarith [norm_nonneg v]
-    · have h3 : v'.2.2 = (a / r) • v.2.2 + (-(b / r)) • v.2.1 := by
-        simp only [v', neg_smul, sub_eq_add_neg]
-      rw [h3]
-      exact key _ _ _ _ har (by rwa [abs_neg]) hv3 hv2
-  set C := A.comp ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) with hC
-  calc ‖A v‖ = ‖C v'‖ := by
-        rw [hC, ContinuousLinearMap.comp_apply, hT]
-    _ ≤ ‖C‖ * ‖v'‖ := ContinuousLinearMap.le_opNorm _ _
-    _ ≤ ‖C‖ * (2 * ‖v‖) := by gcongr
-    _ = 2 * ‖C‖ * ‖v‖ := by ring
+  calc (1 : ℝ) ≤ 2 * π * d * d⁻¹ := by
+        rw [mul_assoc, mul_inv_cancel₀ hd.ne', mul_one]; linarith [Real.two_le_pi]
+    _ ≤ positiveEndChartScale q ζ * √(cylindricalWeight (positiveEndChart q ζ)) := by
+        rw [positiveEndChartScale_apply q ζ]; gcongr
 
 /-- The **rotation of the end model** of the end `q` at `ζ = (s, t)`, for a loop `J_t` of almost
 complex structures: `r⁻¹ (a + b J_t)`, where `(a, b) = dφ'_q (1, 0)` is the image of the unit

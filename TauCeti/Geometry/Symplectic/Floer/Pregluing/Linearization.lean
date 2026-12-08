@@ -127,6 +127,37 @@ public section
 
 open Filter Set Function ContinuousLinearMap
 
+namespace TauCeti
+
+/-- **Comparing two rotated first-order coefficient fields.** Let `F`, `F'` be first-order
+coefficient fields with leading coefficients `J`, `J'`, within `η ≤ 1` of each other, with
+`‖F'‖ ≤ B`, and let `P`, `P'` be maps, such as the rotations `a + b J` and `a + b J'` with
+`|a|, |b| ≤ 1` at the end of a plane or of a pair of pants, whose composites with `F` and `F'`
+differ by at most `(1 + ‖J‖) ‖F - F'‖ + ‖J - J'‖ ‖F'‖`. If `X` is within `e` of `P ∘ F` and
+`P' ∘ F'` is within `e'` of `Y`, then `X` is within `e + e' + (2 B + 2) η` of `Y`. -/
+theorem norm_sub_le_of_comp_firstOrderJetCoeff {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {J J' C C' P P' : V →L[ℝ] V} {X Y F F' : V × V × V →L[ℝ] V}
+    {e e' η B : ℝ} (hF : F = firstOrderJetCoeff J C) (hF' : F' = firstOrderJetCoeff J' C')
+    (hP : ‖P.comp F - P'.comp F'‖ ≤ (1 + ‖J‖) * ‖F - F'‖ + ‖J - J'‖ * ‖F'‖)
+    (hX : ‖X - P.comp F‖ ≤ e) (hY : ‖P'.comp F' - Y‖ ≤ e') (hδ : ‖F - F'‖ ≤ η) (hη : η ≤ 1)
+    (hB : ‖F'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η := by
+  have hJJ' : ‖J - J'‖ ≤ ‖F - F'‖ := by
+    subst hF hF'
+    exact norm_sub_le_norm_firstOrderJetCoeff_sub _ _ C C'
+  have hJ' : ‖J'‖ ≤ ‖F'‖ := by
+    subst hF'
+    exact norm_le_norm_firstOrderJetCoeff_left _ C'
+  have hJ := norm_le_norm_add_norm_sub' J J'
+  have h₀ := norm_nonneg (F - F')
+  have h₁ : (1 + ‖J‖) * ‖F - F'‖ ≤ (B + 2) * η :=
+    mul_le_mul (by linarith) hδ h₀ (by linarith [norm_nonneg F'])
+  have h₂ : ‖J - J'‖ * ‖F'‖ ≤ η * B := mul_le_mul (hJJ'.trans hδ) hB (norm_nonneg _) (by linarith)
+  have h₃ := norm_sub_le_norm_sub_add_norm_sub X (P.comp F) Y
+  have h₄ := norm_sub_le_norm_sub_add_norm_sub (P.comp F) (P'.comp F') Y
+  linarith
+
+end TauCeti
+
 namespace TauCeti.SymplecticForm
 
 open Floer

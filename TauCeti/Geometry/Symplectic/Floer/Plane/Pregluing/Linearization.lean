@@ -10,12 +10,11 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.Calculus.PeriodicDeriv.UniformConvergence
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The linearized operator along the pre-glued PSS plane
@@ -44,7 +43,7 @@ coefficient fields of these operators; its hypotheses are checked here
   field of the linearized operator of the plane along a map `f` is the rotation of `J_e(t, f)`
   (`TauCeti.Floer.PSSPlane.endRotation`) composed with the coefficient field of the linearized
   operator of the end datum along `f ∘ φ`, up to the Floer operator of the end datum
-  (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_comp_transferCoeff_sub_le`, in
+  (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le`, in
   `TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift`). Beyond the height `0` the jet
   coefficient of the transfer is invertible with an inverse of norm at most `2`
   (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`), which turns
@@ -68,6 +67,12 @@ The end lift `φ` is that of the positive plane. For the negative plane given by
 
 The target is a symplectic vector space. The index and the kernel of `D_{w_R}` and the right
 inverses on `W^{1,p}` for `p > 2` are not treated here.
+
+This is the plane counterpart of the pre-gluing estimates along a pair of pants pre-glued at an end,
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization` (in the namespace
+`TauCeti.SymplecticForm`,
+`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`), adapted to the
+end lift of the plane.
 
 ## Main results
 
@@ -104,41 +109,11 @@ open StripSobolev (stripMeasure)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- **Comparing two rotated coefficient fields.** Let `F`, `F'` be first-order coefficient fields
-with leading coefficients `J`, `J'`, within `η ≤ 1` of each other, with `‖F'‖ ≤ B`. If `X` is
-within `e` of the rotation of `J` composed with `F`, and the rotation of `J'` composed with `F'` is
-within `e'` of `Y`, then `X` is within `e + e' + (2 B + 2) η` of `Y`. -/
-private theorem norm_sub_le_of_firstOrderJetCoeff (J J' : AlmostComplexStructure V) (t : ℝ)
-    {X Y F F' : V × V × V →L[ℝ] V} {C C' : V →L[ℝ] V} {e e' η B : ℝ}
-    (hF : F = firstOrderJetCoeff J.toLinearMap.toContinuousLinearMap C)
-    (hF' : F' = firstOrderJetCoeff J'.toLinearMap.toContinuousLinearMap C')
-    (hX : ‖X - (endRotation J t).comp F‖ ≤ e)
-    (hY : ‖(endRotation J' t).comp F' - Y‖ ≤ e') (hδ : ‖F - F'‖ ≤ η) (hη : η ≤ 1)
-    (hB : ‖F'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η := by
-  have hJJ' : ‖J.toLinearMap.toContinuousLinearMap - J'.toLinearMap.toContinuousLinearMap‖ ≤
-      ‖F - F'‖ := by
-    subst hF hF'
-    exact norm_sub_le_norm_firstOrderJetCoeff_sub _ _ C C'
-  have hJ' : ‖J'.toLinearMap.toContinuousLinearMap‖ ≤ ‖F'‖ := by
-    subst hF'
-    exact norm_le_norm_firstOrderJetCoeff_left _ C'
-  have hJ := norm_le_norm_add_norm_sub' J.toLinearMap.toContinuousLinearMap
-    J'.toLinearMap.toContinuousLinearMap
-  have h₀ := norm_nonneg (F - F')
-  have h₁ : (1 + ‖J.toLinearMap.toContinuousLinearMap‖) * ‖F - F'‖ ≤ (B + 2) * η :=
-    mul_le_mul (by linarith) hδ h₀ (by linarith [norm_nonneg F'])
-  have h₂ : ‖J.toLinearMap.toContinuousLinearMap - J'.toLinearMap.toContinuousLinearMap‖ *
-      ‖F'‖ ≤ η * B :=
-    mul_le_mul (hJJ'.trans hδ) hB (norm_nonneg _) (by linarith)
-  have hmid := norm_endRotation_comp_sub_comp_le J J' t F F'
-  have h₃ := norm_sub_le_norm_sub_add_norm_sub X ((endRotation J t).comp F) Y
-  have h₄ := norm_sub_le_norm_sub_add_norm_sub ((endRotation J t).comp F)
-    ((endRotation J' t).comp F') Y
-  linarith
-
 /-- **Comparing two rotated coefficient fields of the end datum.** The form of
-`norm_sub_le_of_firstOrderJetCoeff` for the coefficient fields on jets of the end datum `H(t) dt`
-along two maps `f` and `g`, at points `z` and `z'` with the same angular coordinate `t`. -/
+`TauCeti.norm_sub_le_of_comp_firstOrderJetCoeff` for the rotations of the end lift
+(`TauCeti.Floer.PSSPlane.norm_endRotation_comp_sub_comp_le`) and the coefficient fields on jets of
+the end datum `H(t) dt` along two maps `f` and `g`, at points `z` and `z'` with the same angular
+coordinate `t`. -/
 private theorem norm_sub_le_of_floerJetCoeff (ω : SymplecticForm V) {H : ℝ → V → ℝ}
     {Je : ℝ → V → AlmostComplexStructure V} {f g : ℝ × ℝ → V} {z z' : ℝ × ℝ} (hz : z'.2 = z.2)
     {X Y : V × V × V →L[ℝ] V} {e e' η B : ℝ}
@@ -154,8 +129,35 @@ private theorem norm_sub_le_of_floerJetCoeff (ω : SymplecticForm V) {H : ℝ �
         (fun p ↦ H p.2) g z'‖ ≤ η) (hη : η ≤ 1)
     (hB : ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) g z'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η :=
-  norm_sub_le_of_firstOrderJetCoeff (Je z.2 (f z)) (Je z.2 (g z')) z.2
-    (ω.floerJetCoeff_def _ _ _ _ _) (by rw [floerJetCoeff_def, hz]) hX hY hδ hη hB
+  norm_sub_le_of_comp_firstOrderJetCoeff (J := (Je z.2 (f z)).toLinearMap.toContinuousLinearMap)
+    (J' := (Je z.2 (g z')).toLinearMap.toContinuousLinearMap) (ω.floerJetCoeff_def _ _ _ _ _)
+    (by rw [floerJetCoeff_def, hz]) (norm_endRotation_comp_sub_comp_le _ _ z.2 _ _) hX hY hδ hη hB
+
+/-- The stationary cylinder operator of a continuous loop `x`, for a jointly `C²` Hamiltonian `H`
+and a `C¹` family `J_e(t)` of structures, is bounded on `[0, 1]`. -/
+private theorem exists_forall_mem_Icc_norm_stationaryJetCoeff_le (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hHs : ContDiff ℝ 2 (uncurry H)) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {x : ℝ → V} (hxc : Continuous x) :
+    ∃ Bst, ∀ t ∈ Icc (0 : ℝ) 1, ‖stationaryJetCoeff (fun t ↦ Je t (x t))
+      (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t)‖ ≤ Bst := by
+  have hS : Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
+    (continuous_fderiv_slice_right (f := fun t ↦ ω.hamiltonianVectorField (H t))
+      (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hHs)).comp (continuous_id.prodMk hxc)
+  obtain ⟨Bst, hBst⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    ((continuous_stationaryJetCoeff (hJe.continuous.comp (continuous_id.prodMk hxc)) hS).comp
+      (continuous_const.prodMk continuous_id) (f := fun t : ℝ ↦ ((0 : ℝ), t))).continuousOn
+  exact ⟨Bst, fun t ht ↦ by simpa only [Function.comp_apply, id_eq] using hBst t ht⟩
+
+/-- Along a map `v` along which the coefficient field on jets of the end datum `H(t) dt` is
+bounded by `B_v`, the structures `J_e(t, v)` are bounded by `B_v`: they are its leading
+coefficient. -/
+private theorem norm_le_of_forall_norm_floerJetCoeff_le (ω : SymplecticForm V) {H : ℝ → V → ℝ}
+    {Je : ℝ → V → AlmostComplexStructure V} {v : ℝ × ℝ → V} {Bv : ℝ}
+    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :
+    ‖(Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
+  (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
 
 /-- **Bounded coefficients along a map converging to an orbit.** If `f(s, ·)` converges in `C¹` to
 an orbit `x` of `H` along `l`, uniformly in `t`, then the coefficient field on jets of the end datum
@@ -171,12 +173,7 @@ private theorem exists_eventually_forall_norm_floerJetCoeff_le (ω : SymplecticF
     ∃ B, ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun p ↦ H p.2) f (s, t)‖ ≤ B := by
-  have hS : Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
-    (continuous_fderiv_slice_right (f := fun t ↦ ω.hamiltonianVectorField (H t))
-      (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hHs)).comp (continuous_id.prodMk hxc)
-  obtain ⟨Bst, hBst⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    ((continuous_stationaryJetCoeff (hJe.continuous.comp (continuous_id.prodMk hxc)) hS).comp
-      (continuous_const.prodMk continuous_id) (f := fun t : ℝ ↦ ((0 : ℝ), t))).continuousOn
+  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hHs hJe hxc
   refine ⟨Bst + 1, ?_⟩
   filter_upwards [Metric.tendstoUniformly_iff.1
     (tendstoUniformly_floerJetCoeff_stationaryJetCoeff ω hJe hJep hHs hH hxc hxp hfx hdfx) 1
@@ -184,7 +181,6 @@ private theorem exists_eventually_forall_norm_floerJetCoeff_le (ω : SymplecticF
   have h := hs t
   rw [dist_comm, dist_eq_norm] at h
   have hb := hBst t ht
-  simp only [Function.comp_apply, id_eq] at hb
   linarith [norm_le_norm_add_norm_sub' (ω.floerJetCoeff
     (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) f
       (s, t)) (stationaryJetCoeff (fun t ↦ Je t (x t))
@@ -231,12 +227,7 @@ private theorem tendstoUniformlyOn_endRotation_comp_floerJetCoeff (ω : Symplect
       (fun t ↦ (endRotation (Je t (x t)) t).comp (stationaryJetCoeff (fun t ↦ Je t (x t))
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) (0, t))) l (Icc 0 1) := by
   have hst := tendstoUniformly_floerJetCoeff_stationaryJetCoeff ω hJe hJep hHs hH hxc hxp hfx hdfx
-  have hS : Continuous fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) :=
-    (continuous_fderiv_slice_right (f := fun t ↦ ω.hamiltonianVectorField (H t))
-      (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hHs)).comp (continuous_id.prodMk hxc)
-  obtain ⟨Bst, hBst⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-    ((continuous_stationaryJetCoeff (hJe.continuous.comp (continuous_id.prodMk hxc)) hS).comp
-      (continuous_const.prodMk continuous_id) (f := fun t : ℝ ↦ ((0 : ℝ), t))).continuousOn
+  obtain ⟨Bst, hBst⟩ := exists_forall_mem_Icc_norm_stationaryJetCoeff_le ω hHs hJe hxc
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
   set η := min 1 (ε / (2 * (|Bst| + 2)))
   have hη : 0 < η := lt_min one_pos (by positivity)
@@ -251,7 +242,6 @@ private theorem tendstoUniformlyOn_endRotation_comp_floerJetCoeff (ω : Symplect
   have hδ := hs t
   rw [dist_comm, dist_eq_norm] at hδ
   have hb := hBst t ht
-  simp only [Function.comp_apply, id_eq] at hb
   rw [dist_comm, dist_eq_norm]
   have hF : ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun p ↦ H p.2) f (s, t) =
@@ -265,7 +255,8 @@ private theorem tendstoUniformlyOn_endRotation_comp_floerJetCoeff (ω : Symplect
         (-(Je t (x t)).toLinearMap.toContinuousLinearMap.comp
           (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t))) :=
     stationaryJetCoeff_eq_firstOrderJetCoeff _ _ _
-  have h := norm_sub_le_of_firstOrderJetCoeff (Je t (f (s, t))) (Je t (x t)) t hF hSt
+  have h := norm_sub_le_of_comp_firstOrderJetCoeff hF hSt
+    (norm_endRotation_comp_sub_comp_le (Je t (f (s, t))) (Je t (x t)) t _ _)
     (by rw [sub_self, norm_zero]) (by rw [sub_self, norm_zero]) hδ.le hη₁
     (hb.trans (le_abs_self Bst))
   linarith
@@ -546,10 +537,10 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_su
     refine ⟨?_, ?_, ?_⟩ <;> linarith [le_max_left (T₀ + 2) (s₀ + 1), le_max_right (T₀ + 2) (s₀ + 1)]
   -- The coefficient fields along `w_R` and along `u`, read in the end lift, are their rotated end
   -- coefficient fields, up to the Floer operator, which vanishes along `u`.
-  have hEw := (ω.norm_floerConformalJetCoeff_comp_transferCoeff_sub_le hH hHs (hT₀.trans hsT)
-    (hJeq (s, t) hsT) ((contDiff_preglueEnd (n := 1) hx1 hxp hu hv hvp hR1).differentiable
-      one_ne_zero _)).trans (hRE s t hs ht)
-  have hEu := ω.norm_floerConformalJetCoeff_comp_transferCoeff_sub_le hH hHs (hT₀.trans hsT)
+  have hEw := (ω.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le hH hHs
+    (hT₀.trans hsT) (hJeq (s, t) hsT) ((contDiff_preglueEnd (n := 1) hx1 hxp hu hv hvp hR1)
+      |>.differentiable one_ne_zero _)).trans (hRE s t hs ht)
+  have hEu := ω.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le hH hHs (hT₀.trans hsT)
     (hJeq (s, t) hsT) (hu.differentiable one_ne_zero _)
   rw [hUF (s, t) hsT, norm_zero, mul_zero, norm_sub_rev] at hEu
   have hcl := hRcl s t
@@ -595,8 +586,7 @@ theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {H : ℝ →
   have hJv' : Continuous fun ζ : ℝ × ℝ ↦ (-Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap := by
     simp only [AlmostComplexStructure.neg_toLinearMap, map_neg]
     exact hJv.neg
-  have hJb (ζ : ℝ × ℝ) : ‖(Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-    (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
+  have hJb := norm_le_of_forall_norm_floerJetCoeff_le ω hvB
   refine ⟨memLp_top_of_bound (continuous_endRotation hJv continuous_snd).aestronglyMeasurable
       (1 + Bv) (.of_forall fun ζ ↦ (norm_endRotation_le _ _).trans (by linarith [hJb ζ])),
     memLp_top_of_bound (continuous_endRotation hJv' continuous_snd).aestronglyMeasurable
@@ -604,43 +594,6 @@ theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {H : ℝ →
     memLp_top_of_bound hFc.aestronglyMeasurable Bv (.of_forall hvB)⟩
   simp only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
   linarith [hJb ζ]
-
-/-- **Exponential bounds on `[0, 1]` give uniform convergence.** If `U = u ∘ φ` and `v`, of period
-one in `t`, converge to the orbit `x` in `C¹` at the exponential rate `κ > 0` on `t ∈ [0, 1]`, as
-`s → ∞` and `s → -∞` respectively, then they and their derivatives converge uniformly in `t ∈ ℝ`. -/
-private theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    (hH : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
-    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {C κ : ℝ} (hκ : 0 < κ)
-    (hux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ realChart positive.cylindricalEndLift) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t) -
-        (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-          C * Real.exp (-(κ * s)))
-    (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
-    (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
-        C * Real.exp (κ * s)) :
-    TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x atTop ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ realChart positive.cylindricalEndLift) (s, t))
-        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop ∧
-      TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
-      TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
-        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot := by
-  have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
-  have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight
-      (ω.hamiltonianVectorField (H t) (x t))) 1 := fun t ↦ by
-    simp only [hH t, hxp t]
-  have hdper {f : ℝ × ℝ → V} (hf : ∀ s, Periodic (fun t ↦ f (s, t)) 1) (s : ℝ) :
-      Periodic (fun t ↦ fderiv ℝ f (s, t)) 1 :=
-    fun t ↦ fderiv_add_snd_of_periodic_snd (fun s t ↦ hf s t) s t
-  have hUp : ∀ s, Periodic (fun t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) 1 :=
-    fun s t ↦ by simp only [Function.comp_apply, realChart_positive_add_one]
-  exact ⟨Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hux',
-    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos (hdper hUp) hgp hctop hdux',
-    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx',
-    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos (hdper hvp) hgp hcbot hdvx'⟩
 
 /-- **Closeness on the plane from closeness in the end lift.** Let `R > 1` and `ε ≥ 0`, and suppose
 that at every point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the coefficient field on
@@ -752,8 +705,7 @@ private theorem norm_endRotation_comp_floerJetCoeff_le (ω : SymplecticForm V) {
       (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
   have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-  have hJb : ‖(Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
-    (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB ζ)
+  have hJb := norm_le_of_forall_norm_floerJetCoeff_le ω hvB ζ
   exact (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endRotation_le _ _).trans (by linarith))
     (hvB ζ) (norm_nonneg _) (by positivity))
 
@@ -792,7 +744,7 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff
     hdUx).congr ?_
   filter_upwards [eventually_ge_atTop T₀] with s hs t _
   -- Where `u` solves the Floer equation, `D_u` read in the end lift is the rotated end operator.
-  have h := ω.norm_floerConformalJetCoeff_comp_transferCoeff_sub_le hH hHs (hT₀.trans hs)
+  have h := ω.norm_floerConformalJetCoeff_endLift_comp_transferCoeff_sub_le hH hHs (hT₀.trans hs)
     (hJeq (s, t) hs) (hu.differentiable one_ne_zero _)
   rw [floerOperator_comp_realChart_eq_zero ω hH hHs hT₀ hJeq hu hF hs, norm_zero, mul_zero] at h
   exact (sub_eq_zero.1 (norm_le_zero_iff.1 h)).symm
@@ -908,8 +860,13 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
   -- The end structures have period one, as the end lift has.
   have hJep : Periodic Je 1 :=
     periodic_of_forall_comp_eq (realChart_positive_add_one T₀) fun t ↦ hJeq (T₀, t) le_rfl
-  obtain ⟨hUx, hdUx, hvx, hdvx⟩ :=
-    tendstoUniformly_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx' hdvx'
+  have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
+    fun t ↦ by simp only [hH t, hxp t]
+  obtain ⟨hUx, hdUx⟩ := tendstoUniformly_and_tendstoUniformly_fderiv_of_forall_mem_Icc_norm_sub_le
+    one_pos (fun s t ↦ by simp only [Function.comp_apply, realChart_positive_add_one]) hxp hgp
+    (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) hux' hdux'
+  obtain ⟨hvx, hdvx⟩ := tendstoUniformly_and_tendstoUniformly_fderiv_of_forall_mem_Icc_norm_sub_le
+    one_pos hvp hxp hgp (Real.tendsto_const_mul_exp_mul_atBot C hκ) hvx' hdvx'
   -- Far out on the end, `D_u` read in the end lift is the rotated operator of the end datum.
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJe hJep hT₀
     hJeq hx1.continuous hxp hu hF hUx hdUx

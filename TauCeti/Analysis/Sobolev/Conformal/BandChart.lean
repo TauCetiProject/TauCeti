@@ -793,7 +793,7 @@ theorem norm_le_two_mul_norm_transferCoeff_one {ρ : ℝ × ℝ → ℝ} {ζ : �
 `w = φ(ζ)`, with conformal scale `r`: the value component is multiplied by `r √ρ(w)`, and the two
 derivative components are rotated by the unit tangent `(a, b) / r` of the chart, which the inverse
 rotation undoes. -/
-theorem surjective_transferCoeff_one {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ}
+theorem transferCoeff_one_surjective {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ}
     (hρ : Φ.scale ζ * √(ρ (Φ.chart ζ)) ≠ 0) :
     Surjective (Φ.transferCoeff (V := V) ρ (fun _ ↦ 1) ζ) := by
   set r := Φ.scale ζ with hr_def
@@ -821,7 +821,7 @@ theorem norm_le_two_mul_norm_comp_transferCoeff_one {W : Type*} [NormedAddCommGr
     (A : V × V × V →L[ℝ] W) :
     ‖A‖ ≤ 2 * ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  obtain ⟨v', rfl⟩ := Φ.surjective_transferCoeff_one (zero_lt_one.trans_le hρ).ne' v
+  obtain ⟨v', rfl⟩ := Φ.transferCoeff_one_surjective (zero_lt_one.trans_le hρ).ne' v
   calc ‖A (Φ.transferCoeff ρ (fun _ ↦ 1) ζ v')‖
       ≤ ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ * ‖v'‖ :=
         (A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)).le_opNorm v'
