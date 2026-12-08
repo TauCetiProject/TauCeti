@@ -20,7 +20,7 @@ import TauCeti.Topology.Algebra.Module.Determinant
 /-!
 # The first variation of the Boltzmann entropy
 
-Let `E` be a finite-dimensional real inner product space with an additive Haar measure `volume`,
+Let `E` be a finite-dimensional real normed space with an additive Haar measure `volume`,
 such as Lebesgue measure on `ℝⁿ`, let `μ` be a measure on `E` finite on compact sets, for
 instance a probability measure, and let `ξ : E → E` be a compactly supported `C¹` vector field.
 For a small real `h`, the map `T_h x = x + h ξ(x)` is a differentiable bijection of `E` with
@@ -37,8 +37,9 @@ entropy along the perturbation has derivative
 whenever `Ent μ` is finite (`TauCeti.hasDerivAt_toReal_boltzmannEntropy_map_add_smul`). This is
 the first variation of the entropy in the direction `ξ`: the Wasserstein gradient of the entropy
 at a smooth positive density `ρ` is `∇ log ρ`, and `∫ ⟪∇ log ρ, ξ⟫ ρ dx = -∫ div ξ ρ dx` after an
-integration by parts. The formula needs no regularity of `μ` at all. For a gradient field
-`ξ = ∇ψ` of a compactly supported `C²` function, `tr D∇ψ = Δψ` and the derivative is `-∫ Δψ dμ`
+integration by parts. The formula needs no regularity of `μ` at all. When `E` is an inner product
+space and `ξ = ∇ψ` is the gradient field of a compactly supported `C²` function, `tr D∇ψ = Δψ`
+and the derivative is `-∫ Δψ dμ`
 (`TauCeti.hasDerivAt_toReal_boltzmannEntropy_map_add_smul_gradient`).
 
 Fed into the Euler–Lagrange equation of a step of the Jordan–Kinderlehrer–Otto scheme
@@ -98,8 +99,8 @@ namespace TauCeti
 
 section Perturbation
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {ξ : E → E} {ψ : E → ℝ}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {ξ : E → E}
 
 variable [MeasureSpace E] [BorelSpace E]
 
@@ -188,29 +189,14 @@ theorem hasDerivAt_toReal_boltzmannEntropy_map_add_smul (hξ : ContDiff ℝ 1 ξ
   rw [hh, hr, ← EReal.coe_sub, EReal.toReal_coe, setIntegral_eq_integral_of_forall_compl_eq_zero
     fun x hx ↦ by simp [hK x hx, ContinuousLinearMap.one_def, ContinuousLinearMap.det_id]]
 
-/-- **The first variation of the Boltzmann entropy along a gradient field.** For a measure `μ`,
-finite on compact sets and of finite entropy relative to `volume`, and a compactly supported `C²`
-function `ψ`, the entropy of the image of `μ` under `x ↦ x + h ∇ψ(x)` has derivative `-∫ Δψ dμ` at
-`h = 0`: the case `ξ = ∇ψ` of `TauCeti.hasDerivAt_toReal_boltzmannEntropy_map_add_smul`, since the
-trace of the Hessian endomorphism `D∇ψ` is the Laplacian. -/
-theorem hasDerivAt_toReal_boltzmannEntropy_map_add_smul_gradient (hψ : ContDiff ℝ 2 ψ)
-    (hψc : HasCompactSupport ψ) (μ : Measure E) [IsFiniteMeasureOnCompacts μ]
-    (hent : boltzmannEntropy volume μ ≠ ⊤) (hent' : boltzmannEntropy volume μ ≠ ⊥) :
-    HasDerivAt (fun h : ℝ ↦ (boltzmannEntropy volume (μ.map fun x ↦ x + h • ∇ ψ x)).toReal)
-      (-∫ x, Δ ψ x ∂μ) 0 := by
-  simpa only [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
-    iteratedGradientChain_zero] using hasDerivAt_toReal_boltzmannEntropy_map_add_smul
-      (hψ.gradient_right (m := 1) (by norm_num)) hψc.gradient μ hent hent'
-
-/-- **A JKO step has finite entropy.** Let `V` be a differentiable potential whose gradient grows
-at most linearly, `‖∇V x‖ ≤ C (1 + ‖x‖)`, so that `V` is integrable against every law of finite
-second moment. Every step `ν` of time step `τ > 0` of the Jordan–Kinderlehrer–Otto scheme for the
-energy `ρ ↦ Ent ρ + ∫ V dρ`, with the Boltzmann entropy relative to `volume`, has
+/-- **A JKO step has finite entropy.** Let `V` be a potential that is integrable against every law
+of finite second moment. Every step `ν` of time step `τ > 0` of the Jordan–Kinderlehrer–Otto scheme
+for the energy `ρ ↦ Ent ρ + ∫ V dρ`, with the Boltzmann entropy relative to `volume`, has
 `Ent ν ≠ ⊤`: the normalised restriction of `volume` to a ball has finite energy, so the penalized
 energy of the step is finite. -/
-theorem boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent {V : E → ℝ} {C : ℝ}
-    (hV : Differentiable ℝ V) (hV' : ∀ x, ‖∇ V x‖ ≤ C * (1 + ‖x‖)) {τ : ℝ≥0} (hτ : 0 < τ)
-    {μ ν : WassersteinSpace 2 E}
+theorem boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent {V : E → ℝ}
+    (hV : ∀ ρ : WassersteinSpace 2 E, Integrable V ((ρ : ProbabilityMeasure E) : Measure E))
+    {τ : ℝ≥0} (hτ : 0 < τ) {μ ν : WassersteinSpace 2 E}
     (hν : ν ∈ moreauYosidaResolvent (fun ρ : WassersteinSpace 2 E ↦
       boltzmannEntropy volume ((ρ : ProbabilityMeasure E) : Measure E) +
         potentialEnergy V ((ρ : ProbabilityMeasure E) : Measure E)) τ μ) :
@@ -218,8 +204,7 @@ theorem boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent {V : E → ℝ} {C 
   have hpot : ∀ ρ : WassersteinSpace 2 E,
       potentialEnergy V ((ρ : ProbabilityMeasure E) : Measure E) =
         ((∫ x, V x ∂((ρ : ProbabilityMeasure E) : Measure E) : ℝ) : EReal) := fun ρ ↦
-    potentialEnergy_of_integrable
-      (integrable_comp_of_norm_gradient_le (V := V) hV hV' ρ.hasFiniteMoment.memLp_id)
+    potentialEnergy_of_integrable (hV ρ)
   obtain ⟨ρ₀, h₀, -, -⟩ := exists_boltzmannEntropy_ne_top_and_ne_bot_and_wassersteinEDist_dirac_le
     (m := volume) (p := 2) (x := (0 : E)) (by simp [Measure.support_eq_univ]) one_pos
   have hmy := moreauYosida_le (fun ρ : WassersteinSpace 2 E ↦
@@ -233,6 +218,31 @@ theorem boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent {V : E → ℝ} {C 
   intro h
   rw [h, hpot, EReal.top_add_coe] at hν'
   exact hν' rfl
+
+end Perturbation
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {ξ : E → E} {ψ : E → ℝ}
+
+variable [MeasureSpace E] [BorelSpace E]
+
+variable [(volume : Measure E).IsAddHaarMeasure]
+
+/-- **The first variation of the Boltzmann entropy along a gradient field.** For a measure `μ`,
+finite on compact sets and of finite entropy relative to `volume`, and a compactly supported `C²`
+function `ψ`, the entropy of the image of `μ` under `x ↦ x + h ∇ψ(x)` has derivative `-∫ Δψ dμ` at
+`h = 0`: the case `ξ = ∇ψ` of `TauCeti.hasDerivAt_toReal_boltzmannEntropy_map_add_smul`, since the
+trace of the Hessian endomorphism `D∇ψ` is the Laplacian. -/
+theorem hasDerivAt_toReal_boltzmannEntropy_map_add_smul_gradient (hψ : ContDiff ℝ 2 ψ)
+    (hψc : HasCompactSupport ψ) (μ : Measure E) [IsFiniteMeasureOnCompacts μ]
+    (hent : boltzmannEntropy volume μ ≠ ⊤) (hent' : boltzmannEntropy volume μ ≠ ⊥) :
+    HasDerivAt (fun h : ℝ ↦ (boltzmannEntropy volume (μ.map fun x ↦ x + h • ∇ ψ x)).toReal)
+      (-∫ x, Δ ψ x ∂μ) 0 := by
+  simpa only [laplacian_eq_trace_fderiv_gradient] using
+    hasDerivAt_toReal_boltzmannEntropy_map_add_smul
+      (hψ.gradient_right (m := 1) (by norm_num)) hψc.gradient μ hent hent'
 
 /-- **The Euler–Lagrange equation of the JKO step for the Fokker–Planck energy.** Let `V` be a
 differentiable potential whose gradient grows at most linearly, `‖∇V x‖ ≤ C (1 + ‖x‖)`. Let `ν` be
@@ -260,7 +270,8 @@ theorem integral_inner_eq_mul_integral_trace_fderiv_sub_of_mem_moreauYosidaResol
   set ρ := ((ν : ProbabilityMeasure E) : Measure E)
   have hρ : MemLp id 2 ρ := ν.hasFiniteMoment.memLp_id
   have hent : boltzmannEntropy volume ρ ≠ ⊤ :=
-    boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent hV hV' hτ hν
+    boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent
+      (fun ρ' ↦ integrable_comp_of_norm_gradient_le hV hV' ρ'.hasFiniteMoment.memLp_id) hτ hν
   have hent' : boltzmannEntropy volume ρ ≠ ⊥ :=
     WassersteinSpace.boltzmannEntropy_volume_ne_bot (by simp) ν
   have hξ2 : MemLp ξ 2 ρ := hξ.continuous.memLp_of_hasCompactSupport hξc
@@ -303,8 +314,7 @@ theorem integral_inner_eq_mul_integral_laplacian_sub_of_mem_moreauYosidaResolven
     ∫ z, ⟪z.1 - z.2, ∇ ψ z.1⟫ ∂γ =
       τ * (∫ x, Δ ψ x ∂((ν : ProbabilityMeasure E) : Measure E) -
         ∫ x, ⟪∇ V x, ∇ ψ x⟫ ∂((ν : ProbabilityMeasure E) : Measure E)) := by
-  simpa only [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
-    iteratedGradientChain_zero] using
+  simpa only [laplacian_eq_trace_fderiv_gradient] using
     integral_inner_eq_mul_integral_trace_fderiv_sub_of_mem_moreauYosidaResolvent
       (hψ.gradient_right (m := 1) (by norm_num)) hψc.gradient hV hV' hτ hν hγ
 
@@ -348,11 +358,10 @@ theorem integral_inner_eq_mul_integral_laplacian_of_mem_moreauYosidaResolvent
       ((ν : ProbabilityMeasure E) : Measure E) ((μ : ProbabilityMeasure E) : Measure E)) :
     ∫ z, ⟪z.1 - z.2, ∇ ψ z.1⟫ ∂γ =
       τ * ∫ x, Δ ψ x ∂((ν : ProbabilityMeasure E) : Measure E) := by
-  simpa only [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
-    iteratedGradientChain_zero] using
+  simpa only [laplacian_eq_trace_fderiv_gradient] using
     integral_inner_eq_mul_integral_trace_fderiv_of_mem_moreauYosidaResolvent
       (hψ.gradient_right (m := 1) (by norm_num)) hψc.gradient hτ hν hγ
 
-end Perturbation
+end InnerProductSpace
 
 end TauCeti
