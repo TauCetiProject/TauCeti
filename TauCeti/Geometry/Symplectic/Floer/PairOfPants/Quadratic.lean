@@ -46,7 +46,10 @@ operators at its ends.
   `(±c_q / 2) ‖y‖²` (`TauCeti.SymplecticForm.positiveEndHamiltonian_div_two_mul_norm_sq`), with
   the constant orbit `0`, nondegenerate for `c_q ∉ 2πℤ`
   (`TauCeti.SymplecticForm.isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq`),
-  and a map vanishing near a point solves there the Floer equation of the model
+  of Conley–Zehnder index `-n (⌊±c_q / 2π⌋ + ⌈±c_q / 2π⌉)`
+  (`orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq` in the namespace
+  `TauCeti.SymplecticForm`), which is `±n` for `-2π < c_q < 0`; and a map vanishing near a point
+  solves there the Floer equation of the model
   (`isComplexLinearMap_perturbedFDeriv_pairOfPants_div_two_mul_norm_sq_of_eventuallyEq_zero` in
   the namespace `TauCeti.SymplecticForm`). These are the end hypotheses of the invariance of the
   index under the data over the core, for data that agree with the model on the ends.
@@ -350,6 +353,48 @@ theorem isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq
       · exact hc' q (-k) (by push_cast; linarith)
   convert h using 3
   rw [positiveEndHamiltonian_div_two_mul_norm_sq]
+
+/-- **The Conley–Zehnder index of the model end orbits.** In the positive end chart of the end `q`,
+the constant orbit `0` of the end Hamiltonian `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians has
+Conley–Zehnder index `-n (⌊±c_q / 2π⌋ + ⌈±c_q / 2π⌉)`, where `n` is the complex dimension of `F`
+and `±` the sign of the end. -/
+theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq
+    (c : Puncture → ℝ) (q : Puncture)
+    (hH : ContDiff ℝ 2 (uncurry (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q))) :
+    (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
+        (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) =
+      -(Module.finrank ℂ F : ℝ) *
+        (⌊q.endSign * c q / (2 * π)⌋ + ⌈q.endSign * c q / (2 * π)⌉ : ℤ) := by
+  rw [orbitConleyZehnderIndex_congr _ hH continuous_const
+    (contDiff_div_two_mul_norm_sq (fun q ↦ q.endSign * c q) q) continuous_const
+    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl, orbitConleyZehnderIndex_mul_norm_sq,
+    div_div]
+
+/-- **The model end orbits in the bijective range.** For `-2π < c_q < 0`, the range in which the
+model operator is bijective, the constant orbit `0` of the end Hamiltonian `(±c_q / 2) ‖y‖²` in
+the positive end chart of the end `q` has Conley–Zehnder index `±n`: `n` on the input ends and
+`-n` on the output end. -/
+theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_of_mem_Ioo
+    {c : Puncture → ℝ} {q : Puncture} (hc : c q ∈ Set.Ioo (-(2 * π)) 0)
+    (hH : ContDiff ℝ 2 (uncurry (positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q))) :
+    (imInnerSymplecticForm F).orbitConleyZehnderIndex hH
+        (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = q.endSign * Module.finrank ℂ F := by
+  rw [orbitConleyZehnderIndex_congr _ hH continuous_const
+    (contDiff_div_two_mul_norm_sq (fun q ↦ q.endSign * c q) q) continuous_const
+    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl]
+  -- The model is `a ‖y‖²` with `a = ±c_q / 2`, in `(-π, 0)` on the input ends and in `(0, π)` on
+  -- the output end.
+  rcases q.endSign_eq_one_or_eq_neg_one with hq | hq
+  · rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1) ?_, hq]
+    · push_cast
+      ring
+    · simp only [hq, Set.mem_Ioo]
+      constructor <;> push_cast <;> linarith [hc.1, hc.2]
+  · rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0) ?_, hq]
+    · push_cast
+      ring
+    · simp only [hq, Set.mem_Ioo]
+      constructor <;> push_cast <;> linarith [hc.1, hc.2]
 
 /-- A map of the end cylinder that vanishes near a point has vanishing slice defect there for the
 end Hamiltonian `(±c_q / 2) ‖y‖²` of the quadratic Hamiltonians. -/
