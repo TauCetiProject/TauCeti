@@ -28,14 +28,14 @@ namespace TauCeti
 variable (G : Type*) [Group G]
 
 /-- The commutator of two cosets modulo the centre, as an element of the derived subgroup. -/
-def commutatorMap (x y : G ⧸ Subgroup.center G) : commutator G :=
+@[expose] def commutatorMap (x y : G ⧸ Subgroup.center G) : commutator G :=
   Quotient.liftOn₂ x y
     (fun a b => ⟨⁅a, b⁆, Subgroup.commutator_mem_commutator
       (Subgroup.mem_top a) (Subgroup.mem_top b)⟩)
     (fun _ _ _ _ hx hy => Subtype.ext <|
       MonoidHom.commutatorElement_eq_of_ker_le_center
         (p := QuotientGroup.mk' (Subgroup.center G))
-        (by rw [QuotientGroup.ker_mk']; exact le_rfl)
+        (by rw [QuotientGroup.ker_mk'])
         (Quotient.sound hx) (Quotient.sound hy))
 
 /-- On quotient constructors, the commutator map is the original commutator. -/
@@ -72,7 +72,7 @@ theorem commutatorMap_eq_one [IsMulCommutative G] (x y : G ⧸ Subgroup.center G
     commutatorMap G x y = 1 := by
   apply Subtype.ext
   exact Subgroup.mem_bot.mp <|
-    (commutator_eq_bot_iff.mpr inferInstance) ▸ (commutatorMap G x y).property
+    (commutator_eq_bot G) ▸ (commutatorMap G x y).property
 
 end TauCeti
 
