@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The `Lᵖ` translation estimate
@@ -65,6 +66,12 @@ for a `C¹` function, and needs no integrability of the function itself.
   by vanishing translations converge to the same limit.
 * `MeasureTheory.Measure.enorm_translateLp_sub`: identifies the norm of an `Lᵖ` translation
   increment with its pointwise `eLpNorm`.
+* `MeasureTheory.Measure.setLIntegral_eNorm_translateLp_sub_ne_top`,
+  `MeasureTheory.Measure.lintegral_eNorm_mul_eLpNorm_sub_le`,
+  `MeasureTheory.Measure.toReal_setLIntegral_eNorm_translateLp_sub`: integrals of the translation
+  increments over a set: they are finite over a set of finite measure, they bound the increments
+  integrated against a bounded kernel supported in the set, and over a ball they are a multiple of
+  the average increment.
 * `MeasureTheory.MemLp.comp_add_right_restrict_of_mapsTo`: translation preserves `Lᵖ` on a smaller
   domain whose translate stays in the original domain.
 * `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere
@@ -239,6 +246,31 @@ theorem enorm_translateLp_sub (h : E) (f : Lp F p mu) :
     rfl
   rw [Lp.eNorm_def, eLpNorm_congr_ae hae]
 
+/-- The integral of the translation increments `‖f(· + h) - f‖ₚ` of `f ∈ Lᵖ` over a set of finite
+measure is finite. -/
+theorem setLIntegral_eNorm_translateLp_sub_ne_top {s : Set E} (hs : mu s ≠ ∞) (f : Lp F p mu) :
+    ∫⁻ h in s, ‖translateLp mu p h f - f‖ₑ ∂mu ≠ ∞ := by
+  refine (setLIntegral_lt_top_of_le_nnreal hs ⟨2 * ‖f‖₊, fun h _ ↦ ?_⟩).ne
+  refine eNorm_sub_le.trans_eq ?_
+  rw [LinearIsometryEquiv.eNorm_map, ENNReal.coe_mul, ENNReal.coe_ofNat, two_mul, eNorm_eq_nnNorm]
+
+/-- A kernel `k` supported in a measurable set `s` and bounded by `c` integrates the translation
+increments of `f ∈ Lᵖ` to at most `c ∫_s ‖f(· + h) - f‖ₚ dh`. -/
+theorem lintegral_eNorm_mul_eLpNorm_sub_le {G : Type*} [NormedAddCommGroup G] {k : E → G}
+    {s : Set E} (hs : MeasurableSet s) (hks : Function.support k ⊆ s) {c : ℝ}
+    (hkc : ∀ y, ‖k y‖ ≤ c) (f : Lp F p mu) :
+    ∫⁻ y, ‖k y‖ₑ * eLpNorm (fun x ↦ f (x + y) - f x) p mu ∂mu ≤
+      ENNReal.ofReal c * ∫⁻ h in s, ‖translateLp mu p h f - f‖ₑ ∂mu := by
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator hs]
+  refine lintegral_mono fun y ↦ ?_
+  rw [← enorm_translateLp_sub]
+  by_cases hy : y ∈ s
+  · rw [indicator_of_mem hy, ← ofReal_norm]
+    gcongr
+    exact hkc y
+  · rw [indicator_of_notMem hy, Function.notMem_support.1 fun h ↦ hy (hks h), eNorm_zero,
+      zero_mul]
+
 /-- **Change of variables for a translated `Lᵖ` class**: pairing the translate of `f` by `h` with
 a weight `g` is pairing `f` with the weight translated by `-h`,
 `∫ g x (f (x + h)) = ∫ g (x - h) (f x)`. -/
@@ -253,6 +285,21 @@ theorem integral_translateLp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ
         integral_add_right_eq_self (μ := mu) (fun y ↦ g (y - h) (f y)) h
 
 end LpTranslation
+
+/-- The integral of the translation increments `‖f(· + h) - f‖ₚ` of `f ∈ Lᵖ` over the ball
+`B(0, t)` is `μ(B(0, t)) = t ^ d μ(B(0, 1))` times their average, where `d` is the dimension. -/
+theorem toReal_setLIntegral_eNorm_translateLp_sub {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hp : p ≠ ∞) (f : Lp F p mu) {t : ℝ} (ht : 0 < t) :
+    (∫⁻ h in Metric.ball (0 : E) t, ‖translateLp mu p h f - f‖ₑ ∂mu).toReal =
+      t ^ Module.finrank ℝ E * mu.real (Metric.ball (0 : E) 1) *
+        ⨍ h in Metric.ball (0 : E) t, ‖translateLp mu p h f - f‖ ∂mu := by
+  have hτ : Continuous fun h : E ↦ translateLp mu p h f - f :=
+    (continuous_translateLp hp f).sub continuous_const
+  rw [← mu.addHaar_real_ball_of_pos 0 ht, ← smul_eq_mul,
+    measure_smul_setAverage _ measure_ball_lt_top.ne,
+    integral_norm_eq_lintegral_eNorm hτ.aestronglyMeasurable]
 
 end Measure
 
