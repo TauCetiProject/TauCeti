@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.IntegerGrading
 public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
+public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -410,6 +411,15 @@ theorem isDGAlgebra : TauCeti.IsDGAlgebra (grading R S) (extDeriv R S) where
   map_mem := extDeriv_mem_grading
   sq_zero := extDeriv_extDeriv
   leibniz := extDeriv_mul_of_mem_grading
+
+variable (R S) in
+/-- The algebraic exterior derivative is an exterior derivative extending the universal derivation
+`KaehlerDifferential.D R S`. -/
+theorem isExtDeriv_extDeriv : (KaehlerDifferential.D R S).IsExtDeriv (extDeriv R S) where
+  map_algebraMap := extDeriv_algebraMap
+  map_mul := extDeriv_mul
+  map_mem_exteriorPower := extDeriv_mem_exteriorPower
+  map_map := extDeriv_extDeriv
 
 /-- **Uniqueness of the algebraic exterior derivative**: any `R`-linear map on
 `ExteriorAlgebra S Ω[S⁄R]` that extends `ι ∘ D R S` on `S`, satisfies `d (d s) = 0` on `S`, and

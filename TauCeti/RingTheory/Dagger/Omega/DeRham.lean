@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Dagger.Omega.Basic
 public import TauCeti.RingTheory.Dagger.Noetherian
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+public import TauCeti.RingTheory.Derivation.ExtDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
@@ -302,6 +303,15 @@ theorem extDeriv_extDeriv (x : ExteriorAlgebra A (Omega K A)) :
 @[simp]
 theorem extDeriv_comp_extDeriv : (extDeriv K A).comp (extDeriv K A) = 0 :=
   LinearMap.ext extDeriv_extDeriv
+
+variable (K A) in
+/-- The exterior derivative on universally finite differential forms is an exterior derivative
+extending the universal derivation `d K A`. -/
+theorem isExtDeriv_extDeriv : (d K A).IsExtDeriv (extDeriv K A) where
+  map_algebraMap := extDeriv_algebraMap
+  map_mul := extDeriv_mul
+  map_mem_exteriorPower := extDeriv_mem_exteriorPower
+  map_map := extDeriv_extDeriv
 
 /-- **Uniqueness of the exterior derivative**: a `K`-linear endomorphism of `⋀_A Ω¹_A` that is
 the universal derivation in degree zero, kills `d (d a)`, and satisfies the graded Leibniz rule is
