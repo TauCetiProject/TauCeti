@@ -451,15 +451,28 @@ theorem valueAtOne_map {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem �
     (d.map f.toMonoidWithZeroHom).valueAtOne c' k = d.valueAtOne c k :=
   d.valueAtOne_map_of_toScalar_comp f.toScalar_comp k
 
+/-- A coefficient map commuting with normalization intertwines state mutation, even when
+the two coefficient systems take their scalars in different rings. -/
+theorem map_mutation_of_normalize [DecidableEq I] [DecidableEq K]
+    {S : Type*} [CommSemiring S] {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' S}
+    (f : 𝕂 →*₀ 𝕂') (hf : ∀ H, (c.normalize H).map f = c'.normalize (H.map f))
+    (d : ExchangeData 𝕂 row) (k : K) :
+    (d.mutation c k).map f = (d.map f).mutation c' k := by
+  ext : 1
+  · simp only [map_exchange, mutation_exchange]
+  funext j
+  obtain rfl | hj := eq_or_ne j k
+  · simp [mutatedPolynomial_self]
+  · simp [mutatedPolynomial_of_ne _ _ hj, hf]
+
 /-- Homomorphisms of coefficient systems commute with state mutation. -/
 @[simp]
 theorem map_mutation [DecidableEq I] [DecidableEq K]
     {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R}
     (f : c.Hom c') (d : ExchangeData 𝕂 row) (k : K) :
     (d.mutation c k).map f.toMonoidWithZeroHom =
-      (d.map f.toMonoidWithZeroHom).mutation c' k := by
-  ext : 1; · rfl
-  funext j; by_cases hj : j = k <;> simp [mutatedPolynomial, hj]
+      (d.map f.toMonoidWithZeroHom).mutation c' k :=
+  map_mutation_of_normalize _ f.map_normalize d k
 
 @[simp]
 theorem map_mutationWord [DecidableEq I] [DecidableEq K]
