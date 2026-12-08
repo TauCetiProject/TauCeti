@@ -42,8 +42,9 @@ sets.
   (`TauCeti.energy_eq_top_of_measure_singleton_ne_zero`).
 * `TauCeti.energy_cond_le`: the energy of the conditional measure `μ[|K]` is at most the energy
   of `μ` divided by `μ K ^ 2`.
-* `TauCeti.capacity_eq_iSup_isCompact`: in a complete second-countable space with its Borel
-  σ-algebra, the capacity of any set is the supremum of the capacities of its compact subsets;
+* `TauCeti.capacity_eq_iSup_isCompact`: in a second-countable space with a completely
+  metrizable topology and its Borel σ-algebra (the metric itself need not be complete), the
+  capacity of any set is the supremum of the capacities of its compact subsets;
   in particular a set of nonzero capacity contains a compact set of nonzero capacity
   (`TauCeti.exists_isCompact_subset_capacity_ne_zero`).
 
@@ -72,6 +73,27 @@ noncomputable def energy (s : ℝ) (μ : Measure X) : ℝ≥0∞ :=
 theorem energy_def (s : ℝ) (μ : Measure X) :
     energy s μ = ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ := by
   rw [energy]
+
+/-- The zero measure has `s`-energy `0`. -/
+@[simp]
+theorem energy_zero_measure (s : ℝ) : energy s (0 : Measure X) = 0 := by
+  simp [energy]
+
+/-- Scaling a measure by a finite constant `c` scales its `s`-energy by `c ^ 2`. -/
+theorem energy_smul_measure (s : ℝ) (μ : Measure X) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    energy s (c • μ) = c ^ 2 * energy s μ := by
+  simp only [energy, lintegral_smul_measure, smul_eq_mul, lintegral_const_mul' _ _ hc]
+  ring
+
+/-- The `s`-energy is monotone in the measure. -/
+@[gcongr]
+theorem energy_mono {μ ν : Measure X} (h : μ ≤ ν) (s : ℝ) : energy s μ ≤ energy s ν :=
+  lintegral_mono' h fun _ ↦ lintegral_mono' h le_rfl
+
+/-- The `0`-energy of a measure is the square of its total mass: the kernel is `1`. -/
+@[simp]
+theorem energy_zero_left (μ : Measure X) : energy 0 μ = μ univ ^ 2 := by
+  simp [energy, pow_two]
 
 /-- The **Riesz `s`-capacity** of a set `A`: the supremum, over the probability measures `μ` with
 `μ Aᶜ = 0`, of the inverse `s`-energy `(energy s μ)⁻¹`. Measures of infinite energy contribute
@@ -119,12 +141,10 @@ theorem capacity_empty : capacity s (∅ : Set X) = 0 :=
 /-- With measurable singletons, a nonempty set has `0`-capacity `1`: every probability measure has
 `0`-energy `1`, and the unit mass at a point of the set is carried by it. -/
 theorem capacity_zero_left [MeasurableSingletonClass X] (hA : A.Nonempty) : capacity 0 A = 1 := by
-  have h (μ : Measure X) [IsProbabilityMeasure μ] : energy 0 μ = 1 := by
-    simp [energy]
   obtain ⟨a, ha⟩ := hA
-  refine le_antisymm (capacity_le_iff.2 fun μ _ _ ↦ by rw [h]; simp) ?_
+  refine le_antisymm (capacity_le_iff.2 fun μ _ _ ↦ by simp) ?_
   have hδ : Measure.dirac a Aᶜ = 0 := by simp [Measure.dirac_apply, ha]
-  simpa [h] using inv_energy_le_capacity (s := 0) (Measure.dirac a) hδ
+  simpa using inv_energy_le_capacity (s := 0) (Measure.dirac a) hδ
 
 /-- For `s > 0`, a measure with an atom has infinite `s`-energy: the kernel is `∞` on the
 diagonal. -/
@@ -156,27 +176,21 @@ theorem capacity_eq_zero_of_countable [MeasurableSingletonClass X] (hs : 0 < s)
 theorem energy_cond_le (μ : Measure X) (K : Set X) (s : ℝ) :
     energy s μ[|K] ≤ energy s μ / μ K ^ 2 := by
   rcases eq_or_ne (μ K) 0 with hK | hK
-  · simp [energy, ProbabilityTheory.cond, Measure.restrict_eq_zero.2 hK]
-  have hc : (μ K)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hK
-  calc energy s μ[|K]
-      = (μ K)⁻¹ * ((μ K)⁻¹ * ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ.restrict K ∂μ.restrict K) := by
-        simp only [energy, ProbabilityTheory.cond, lintegral_smul_measure, smul_eq_mul,
-          lintegral_const_mul' _ _ hc]
-    _ ≤ (μ K)⁻¹ * ((μ K)⁻¹ * energy s μ) := by
-        gcongr _ * (_ * ?_)
-        exact lintegral_mono' Measure.restrict_le_self fun x ↦
-          lintegral_mono' Measure.restrict_le_self le_rfl
-    _ = energy s μ / μ K ^ 2 := by
-        rw [div_eq_mul_inv, ENNReal.inv_pow, pow_two]
-        ring
+  · simp [ProbabilityTheory.cond, Measure.restrict_eq_zero.2 hK]
+  calc energy s μ[|K] = (μ K)⁻¹ ^ 2 * energy s (μ.restrict K) :=
+        energy_smul_measure s _ (ENNReal.inv_ne_top.2 hK)
+    _ ≤ (μ K)⁻¹ ^ 2 * energy s μ := by gcongr; exact Measure.restrict_le_self
+    _ = energy s μ / μ K ^ 2 := by rw [← ENNReal.inv_pow, div_eq_mul_inv, mul_comm]
 
 section Regularity
 
-variable [CompleteSpace X] [SecondCountableTopology X] [BorelSpace X]
+variable [TopologicalSpace.IsCompletelyPseudoMetrizableSpace X] [SecondCountableTopology X]
+  [BorelSpace X]
 
-/-- **Inner regularity of capacity.** In a complete second-countable space with its Borel
-σ-algebra, the capacity of any set `A` is the supremum of the capacities of the compact sets it
-contains. No measurability of `A` is assumed. -/
+/-- **Inner regularity of capacity.** In a second-countable space with a completely metrizable
+topology and its Borel σ-algebra, the capacity of any set `A` is the supremum of the capacities
+of the compact sets it contains. Neither completeness of the metric nor measurability of `A` is
+assumed. -/
 theorem capacity_eq_iSup_isCompact (s : ℝ) (A : Set X) :
     capacity s A = ⨆ (K : Set X) (_ : K ⊆ A) (_ : IsCompact K), capacity s K := by
   refine le_antisymm (capacity_le_iff.2 fun μ _ hμ ↦ ?_)
@@ -213,8 +227,8 @@ theorem capacity_eq_iSup_isCompact (s : ℝ) (A : Set X) :
         le_iSup₂_of_le K ((hK₀.closure_subset_measurableSet hT.compl hK₀B).trans hBA) <|
           le_iSup_of_le hK₀.closure le_rfl
 
-/-- In a complete second-countable space with its Borel σ-algebra, a set of nonzero capacity
-contains a compact set of nonzero capacity. -/
+/-- In a second-countable space with a completely metrizable topology and its Borel σ-algebra, a
+set of nonzero capacity contains a compact set of nonzero capacity. -/
 theorem exists_isCompact_subset_capacity_ne_zero (h : capacity s A ≠ 0) :
     ∃ K ⊆ A, IsCompact K ∧ capacity s K ≠ 0 := by
   simpa [capacity_eq_iSup_isCompact s A, ENNReal.iSup_eq_zero] using h
