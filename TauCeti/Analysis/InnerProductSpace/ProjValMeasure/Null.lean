@@ -116,6 +116,17 @@ theorem proj_apply_eq_self_iff (P : ProjValMeasure X H) {B : Set X} (hB : Measur
   rw [P.diag_apply_eq_zero_iff hB.compl, P.proj_compl, sub_apply, ContinuousLinearMap.id_apply,
     sub_eq_zero, eq_comm]
 
+/-- If the spectral projection of a measurable set `B` is nonzero, then `B` is charged by the
+diagonal measure of a vector carried by `B`. -/
+theorem exists_diag_compl_eq_zero_and_ne_zero (P : ProjValMeasure X H) {B : Set X}
+    (hB : MeasurableSet B) (h : P.proj B hB ≠ 0) :
+    ∃ ξ : H, P.diag ξ Bᶜ = 0 ∧ P.diag ξ B ≠ 0 := by
+  obtain ⟨η, hη⟩ : ∃ η : H, P.diag η B ≠ 0 := by
+    simpa using (P.proj_eq_zero_iff_forall_diag_apply_eq_zero B hB).not.1 h
+  refine ⟨P.proj B hB η, ?_, ?_⟩
+  · rw [diag_proj, Measure.restrict_apply' hB, Set.compl_inter_self, measure_empty]
+  · rwa [diag_proj, Measure.restrict_apply' hB, Set.inter_self]
+
 /-- If the diagonal measures of `ξ` and `η` are mutually singular, then `ξ` is orthogonal to
 `P(B) η` for every measurable `B`. -/
 theorem inner_proj_eq_zero_of_mutuallySingular (P : ProjValMeasure X H) {ξ η : H}
