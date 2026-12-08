@@ -87,6 +87,14 @@ theorem quadraticPfister_def (a : Fin m → Kˣ) (a₀ : K) :
         (LinearEquiv.curry K K (Fin (2 ^ m)) (Fin 2)).toLinearMap :=
   (rfl)
 
+/-- `TauCeti.quadraticPfister a a₀` is isometric to the orthogonal sum `QuadraticMap.pi` of the
+scaled blocks `w k • [1, a₀]` on `Fin (2 ^ m) → Fin 2 → K`, by currying. -/
+theorem quadraticPfister_equivalent_pi (a : Fin m → Kˣ) (a₀ : K) :
+    (quadraticPfister a a₀).Equivalent
+      (QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • binaryQuadraticForm K 1 a₀) := by
+  rw [quadraticPfister_def]
+  exact ⟨((QuadraticMap.pi _).isometryEquivOfCompLinearEquiv _).symm⟩
+
 /-- Evaluation of the quadratic Pfister form in coordinates. -/
 @[simp]
 theorem quadraticPfister_apply (a : Fin m → Kˣ) (a₀ : K) (x : Fin (2 ^ m) × Fin 2 → K) :
@@ -104,7 +112,7 @@ theorem represents_quadraticPfister_one (a : Fin m → Kˣ) (a₀ : K) :
 /-- The one-fold quadratic Pfister form, with no slots, is the binary block `[1, a₀]`. -/
 theorem quadraticPfister_zero_equivalent_binaryQuadraticForm (a : Fin 0 → Kˣ) (a₀ : K) :
     (quadraticPfister a a₀).Equivalent (binaryQuadraticForm K 1 a₀) := by
-  have : Unique (Fin (2 ^ 0)) := inferInstanceAs (Unique (Fin 1))
+  have : Unique (Fin (2 ^ 0)) := (finCongr (pow_zero 2)).unique
   exact ⟨{ toLinearEquiv := LinearEquiv.funCongrLeft K K (Equiv.uniqueProd (Fin 2) _).symm
            map_app' x := by rw [quadraticPfister_apply]; simp }⟩
 
@@ -127,10 +135,7 @@ theorem quadraticPfister_cons_equivalent_prod (b : Kˣ) (a : Fin m → Kˣ) (a�
 only if `1 - 4 a₀ ≠ 0`. -/
 theorem nondegenerate_polarBilin_quadraticPfister_iff (a : Fin m → Kˣ) (a₀ : K) :
     (quadraticPfister a a₀).polarBilin.Nondegenerate ↔ (1 : K) - 4 * a₀ ≠ 0 := by
-  rw [quadraticPfister_def,
-    ((QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • binaryQuadraticForm K 1 a₀)
-      |>.isometryEquivOfCompLinearEquiv (LinearEquiv.curry K K (Fin (2 ^ m)) (Fin 2))
-      |>.symm.nondegenerate_polarBilin_iff),
+  rw [(quadraticPfister_equivalent_pi a a₀).some.nondegenerate_polarBilin_iff,
     nondegenerate_polarBilin_pi_iff]
   simp_rw [polarBilin_smul, BilinForm.nondegenerate_smul_iff (Units.isRegular _),
     nondegenerate_polarBilin_binaryQuadraticForm_iff, mul_one]
@@ -177,8 +182,7 @@ theorem quadraticPfister_equivalent_presentedForm [Invertible (2 : K)] (a : Fin 
     exact (pfisterFormClass_comp_equiv _ (finRotate _)).symm
   have hblock := equivalent_binaryQuadraticForm_one_weightedSumSquares a₀
   rw [hb] at hblock
-  rw [quadraticPfister_def]
-  exact QuadraticMap.Equivalent.trans ⟨((QuadraticMap.pi _).isometryEquivOfCompLinearEquiv _).symm⟩
+  exact (quadraticPfister_equivalent_pi a a₀).trans
     ((QuadraticMap.Equivalent.pi fun _ ↦ hblock.smul _).trans (hdiag.trans hsnoc))
 
 /-- With `2` invertible, every diagonal Pfister form `⟨⟨a₁, …, aₘ, b⟩⟩` of positive fold is the
