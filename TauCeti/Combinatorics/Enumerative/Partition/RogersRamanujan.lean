@@ -395,21 +395,24 @@ end TauCeti
 
 namespace Nat.Partition
 
+/-- If the coefficient of `Xⁿ` in the inverse of the residue product of the starts
+`s ⊆ (0, 5)` with stride `5` is the natural number `c`, then `c` counts the partitions of `n`
+into parts with remainder in `s` modulo `5`. -/
+private theorem eq_card_mod_five_mem {n c : ℕ} {s : Finset ℕ} (hs : s ⊆ Ioo 0 5) {F : ℤ⟦X⟧}
+    (hF : F = (TauCeti.formalQPochhammerResidueProduct ℤ s 5).invOfUnit 1) (hc : coeff n F = c) :
+    c = #{p : n.Partition | ∀ i ∈ p.parts, i % 5 ∈ s} := by
+  rw [hF, TauCeti.coeff_invOfUnit_formalQPochhammerResidueProduct hs] at hc
+  exact_mod_cast hc.symm
+
 /-- **The first Rogers–Ramanujan identity, counting form**: for every `n`, including `0`, the
 partitions of `n` with gaps at least two are as many as the partitions of `n` into parts
 congruent to `±1` modulo `5`. -/
 theorem card_isGapTwo_eq_card_isPlusMinusOneMod5 (n : ℕ) :
     #{p : n.Partition | p.IsGapTwo} = #{p : n.Partition | p.IsPlusMinusOneMod5} := by
-  have h := TauCeti.coeff_rogersRamanujanSeries_eq_card_isGapTwo ℤ n
-  rw [TauCeti.rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct,
-    TauCeti.coeff_invOfUnit_formalQPochhammerResidueProduct (by decide)] at h
-  have hset : restricted n (· % ((5 : ℕ+) : ℕ) ∈ ({1, 4} : Finset ℕ)) =
-      ({p : n.Partition | p.IsPlusMinusOneMod5} : Finset n.Partition) := by
-    ext p
-    rw [mem_filter_univ, isPlusMinusOneMod5_iff_mem_restricted]
-    simp [restricted]
-  rw [hset] at h
-  exact_mod_cast h.symm
+  rw [eq_card_mod_five_mem (s := {1, 4}) (by decide)
+    (TauCeti.rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct ℤ)
+    (TauCeti.coeff_rogersRamanujanSeries_eq_card_isGapTwo ℤ n)]
+  simp only [isPlusMinusOneMod5_def, mem_insert, mem_singleton]
 
 /-- **The second Rogers–Ramanujan identity, counting form**: for every `n`, including `0`, the
 partitions of `n` with gaps at least two and all parts at least `2` are as many as the
@@ -417,14 +420,9 @@ partitions of `n` into parts congruent to `±2` modulo `5`. -/
 theorem card_isGapTwo_and_two_le_eq_card_mod_five_eq_two_or_three (n : ℕ) :
     #{p : n.Partition | p.IsGapTwo ∧ ∀ i ∈ p.parts, 2 ≤ i} =
       #{p : n.Partition | ∀ i ∈ p.parts, i % 5 = 2 ∨ i % 5 = 3} := by
-  have h := TauCeti.coeff_rogersRamanujanSeriesTwo_eq_card_isGapTwo ℤ n
-  rw [TauCeti.rogersRamanujanSeriesTwo_eq_invOfUnit_formalQPochhammerResidueProduct,
-    TauCeti.coeff_invOfUnit_formalQPochhammerResidueProduct (by decide)] at h
-  have hset : restricted n (· % ((5 : ℕ+) : ℕ) ∈ ({2, 3} : Finset ℕ)) =
-      ({p : n.Partition | ∀ i ∈ p.parts, i % 5 = 2 ∨ i % 5 = 3} : Finset n.Partition) := by
-    ext p
-    simp [restricted]
-  rw [hset] at h
-  exact_mod_cast h.symm
+  rw [eq_card_mod_five_mem (s := {2, 3}) (by decide)
+    (TauCeti.rogersRamanujanSeriesTwo_eq_invOfUnit_formalQPochhammerResidueProduct ℤ)
+    (TauCeti.coeff_rogersRamanujanSeriesTwo_eq_card_isGapTwo ℤ n)]
+  simp only [mem_insert, mem_singleton]
 
 end Nat.Partition
