@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Invarian
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.MapInvariance
-import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 
 /-!
 # The index is constant along the capped exchange family
