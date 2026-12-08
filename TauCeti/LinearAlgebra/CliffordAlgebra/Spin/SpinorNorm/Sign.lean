@@ -30,6 +30,8 @@ reflections, which by the Cartan–Dieudonné theorem determine it.
 ## Main definitions and results
 
 * `CliffordAlgebra.realSpinorNorm`: the real spinor norm `O(Q) →* ℤˣ`.
+* `CliffordAlgebra.realSpinorNorm_reflectionOrthogonal`: the real spinor norm of a reflection `τ_v`
+  is the sign of the square class `[-Q v]`.
 * `CliffordAlgebra.realSpinorNorm_reflectionOrthogonal_eq_one_iff` and
   `CliffordAlgebra.realSpinorNorm_reflectionOrthogonal_eq_neg_one_iff`: a reflection `τ_v` has real
   spinor norm `1` exactly when `Q v < 0`, and `-1` exactly when `0 < Q v`.
@@ -68,22 +70,26 @@ theorem realSpinorNorm_apply (Q : QuadraticForm K V) (hQ : Q.Nondegenerate)
       Units.squareClassSign K (orthogonalSpinorNorm Q hQ g * orthogonalDetSquareClass Q g) :=
   (rfl)
 
+/-- The real spinor norm of the reflection `τ_v` is the sign of the square class `[-Q v]`. -/
+theorem realSpinorNorm_reflectionOrthogonal (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) (v : V)
+    [Invertible (Q v)] :
+    realSpinorNorm Q hQ (QuadraticMap.reflectionOrthogonal Q v) =
+      Units.squareClassSign K (squareClassHom (-unitOfInvertible (Q v))) :=
+  congrArg (Units.squareClassSign K)
+    (orthogonalSpinorNorm_mul_orthogonalDetSquareClass_reflectionOrthogonal Q hQ v)
+
 /-- The real spinor norm of the reflection `τ_v` is `1` exactly when `v` has negative norm. -/
 @[simp]
 theorem realSpinorNorm_reflectionOrthogonal_eq_one_iff (Q : QuadraticForm K V)
     (hQ : Q.Nondegenerate) (v : V) [Invertible (Q v)] :
     realSpinorNorm Q hQ (QuadraticMap.reflectionOrthogonal Q v) = 1 ↔ Q v < 0 := by
-  rw [realSpinorNorm_apply, ← MonoidHom.mul_apply,
-    orthogonalSpinorNorm_mul_orthogonalDetSquareClass_reflectionOrthogonal, squareClassHom_apply,
-    Units.squareClassSign_mk_eq_one_iff, Units.val_neg, val_unitOfInvertible, neg_pos]
+  simp [realSpinorNorm_reflectionOrthogonal, squareClassHom_apply]
 
 /-- The real spinor norm of the reflection `τ_v` is `-1` exactly when `v` has positive norm. -/
 @[simp]
 theorem realSpinorNorm_reflectionOrthogonal_eq_neg_one_iff (Q : QuadraticForm K V)
     (hQ : Q.Nondegenerate) (v : V) [Invertible (Q v)] :
     realSpinorNorm Q hQ (QuadraticMap.reflectionOrthogonal Q v) = -1 ↔ 0 < Q v := by
-  rw [realSpinorNorm_apply, ← MonoidHom.mul_apply,
-    orthogonalSpinorNorm_mul_orthogonalDetSquareClass_reflectionOrthogonal, squareClassHom_apply,
-    Units.squareClassSign_mk_eq_neg_one_iff, Units.val_neg, val_unitOfInvertible, neg_lt_zero]
+  simp [realSpinorNorm_reflectionOrthogonal, squareClassHom_apply]
 
 end CliffordAlgebra

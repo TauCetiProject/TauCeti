@@ -126,17 +126,21 @@ noncomputable def squareClassSign : Rˣ ⧸ Subgroup.square Rˣ →* ℤˣ :=
 
 variable {R}
 
+/-- The sign of the square class of a unit is its sign, the image under `Units.signEquiv` of its
+class modulo positive units. -/
+theorem squareClassSign_mk (u : Rˣ) :
+    squareClassSign R (QuotientGroup.mk u) = signEquiv R (QuotientGroup.mk u) := by
+  simp [squareClassSign]
+
 /-- The sign of the square class of a unit is `1` exactly when the unit is positive. -/
 @[simp] theorem squareClassSign_mk_eq_one_iff (u : Rˣ) :
     squareClassSign R (QuotientGroup.mk u) = 1 ↔ (0 : R) < u := by
-  rw [squareClassSign, QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    MulEquiv.coe_toMonoidHom, signEquiv_mk_eq_one_iff]
+  rw [squareClassSign_mk, signEquiv_mk_eq_one_iff]
 
 /-- The sign of the square class of a unit is `-1` exactly when the unit is negative. -/
 @[simp] theorem squareClassSign_mk_eq_neg_one_iff (u : Rˣ) :
     squareClassSign R (QuotientGroup.mk u) = -1 ↔ (u : R) < 0 := by
-  rw [squareClassSign, QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    MulEquiv.coe_toMonoidHom, signEquiv_mk_eq_neg_one_iff]
+  rw [squareClassSign_mk, signEquiv_mk_eq_neg_one_iff]
 
 end SquareClass
 

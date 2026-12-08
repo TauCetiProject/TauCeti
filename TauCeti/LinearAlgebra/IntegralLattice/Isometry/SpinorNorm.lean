@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinorNorm.Sign
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Reflection
-public import TauCeti.LinearAlgebra.IntegralLattice.OrthogonalGroup
 
 /-!
 # The real spinor norm of a lattice isometry
@@ -27,11 +26,6 @@ a vector of norm `-2` has real spinor norm `1`.
 
 ## Main definitions and results
 
-* `TauCeti.IntegralLattice.Isometry.toOrthogonalGroup`: a self-isometry as an element of the
-  orthogonal group of the rational norm form.
-* `TauCeti.IntegralLattice.Isometry.toOrthogonalGroup_rootReflection` and
-  `TauCeti.IntegralLattice.Isometry.toOrthogonalGroup_negRootReflection`: root reflections are
-  orthogonal reflections of the rational norm form.
 * `TauCeti.IntegralLattice.Isometry.realSpinorNorm`: the real spinor norm `O(L) →* ℤˣ`.
 * `TauCeti.IntegralLattice.Isometry.realSpinorNorm_rootReflection` and
   `TauCeti.IntegralLattice.Isometry.realSpinorNorm_negRootReflection`: its values `-1` and `1` on
@@ -52,54 +46,6 @@ namespace TauCeti.IntegralLattice
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] {L : IntegralLattice V}
 
 namespace Isometry
-
-/-- A self-isometry of `L`, as an element of the orthogonal group of the rational norm form
-`L.norm`: the isometry group of the rational form, identified with that orthogonal group by
-`TauCeti.IntegralLattice.orthogonalGroup_norm`. -/
-noncomputable def toOrthogonalGroup (L : IntegralLattice V) :
-    Isometry L L →* QuadraticMap.orthogonalGroup L.norm :=
-  (MulEquiv.subgroupCongr (orthogonalGroup_norm L).symm).toMonoidHom.comp (toIsometryGroup L)
-
-@[simp]
-theorem toOrthogonalGroup_apply (g : Isometry L L) (x : V) :
-    (toOrthogonalGroup L g : V ≃ₗ[ℚ] V) x = g x := by
-  simp [toOrthogonalGroup]
-
-theorem toOrthogonalGroup_injective (L : IntegralLattice V) :
-    Function.Injective (toOrthogonalGroup L) := fun g h hgh ↦
-  Isometry.ext fun x ↦ by
-    simpa using LinearEquiv.congr_fun (congrArg Subtype.val hgh) x
-
-/-- The reflection in a vector `x` of `L` of nonzero norm is `y ↦ y - (2 B(x, y) / B(x, x)) x`. -/
-private theorem reflection_norm_apply (x : V) [Invertible (L.norm x)] (y : V) :
-    QuadraticMap.reflection L.norm x y = y - (2 * L.form x y / L.form x x) • x := by
-  rw [QuadraticMap.reflection_apply_eq_sub_div, norm_def,
-    LinearMap.BilinMap.polar_toQuadraticMap, LinearMap.BilinMap.toQuadraticMap_apply,
-    L.isSymm.eq y x, two_mul]
-
-/-- A root reflection is the orthogonal reflection of the rational norm form in the root. -/
-theorem toOrthogonalGroup_rootReflection (x : L) (hx : L.integralNorm x = 2)
-    [Invertible (L.norm x)] :
-    toOrthogonalGroup L (rootReflection x hx) =
-      QuadraticMap.reflectionOrthogonal L.norm (x : V) := by
-  have hxx : L.form x x = 2 := by
-    rw [← L.norm_apply, ← L.integralNorm_cast, hx, Int.cast_ofNat]
-  ext y
-  rw [toOrthogonalGroup_apply, QuadraticMap.coe_reflectionOrthogonal, reflection_norm_apply,
-    rootReflection_apply, hxx, mul_div_cancel_left₀ _ two_ne_zero]
-
-/-- The reflection in a vector of norm `-2` is the orthogonal reflection of the rational norm form
-in that vector. -/
-theorem toOrthogonalGroup_negRootReflection (x : L) (hx : L.integralNorm x = -2)
-    [Invertible (L.norm x)] :
-    toOrthogonalGroup L (negRootReflection x hx) =
-      QuadraticMap.reflectionOrthogonal L.norm (x : V) := by
-  have hxx : L.form x x = -2 := by
-    rw [← L.norm_apply, ← L.integralNorm_cast, hx, Int.cast_neg, Int.cast_ofNat]
-  ext y
-  rw [toOrthogonalGroup_apply, QuadraticMap.coe_reflectionOrthogonal, reflection_norm_apply,
-    negRootReflection_apply, hxx, div_neg, mul_div_cancel_left₀ _ two_ne_zero, neg_smul,
-    sub_neg_eq_add]
 
 /-- **The real spinor norm** `O(L) →* ℤˣ` of a nondegenerate integral lattice: the real spinor
 norm `CliffordAlgebra.realSpinorNorm` of the rational norm form, applied to a self-isometry. The

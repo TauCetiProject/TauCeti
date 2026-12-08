@@ -220,9 +220,7 @@ theorem map_realSpinorKernel_eq_top_of_isometry_hyperbolicPlane_orthogonalSum_sc
     (discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogonalSum_scale_two
       T hT e) (e.symm.carrierEquiv (orthogonalSumInl _ _
       ((1 : ℤ) • hyperbolicPlaneBasis 0 + (1 : ℤ) • hyperbolicPlaneBasis 1))) ?_
-  rw [Isometry.integralNorm_carrierEquiv, integralNorm_orthogonalSum, orthogonalSumFst_inl,
-    orthogonalSumSnd_inl, QuadraticMap.map_zero, add_zero, integralNorm_apply,
-    integralForm_hyperbolicPlaneBasis]
-  norm_num
+  rw [Isometry.integralNorm_carrierEquiv]
+  simp [integralNorm_apply, ← gramMatrix_apply]
 
 end TauCeti.IntegralLattice
