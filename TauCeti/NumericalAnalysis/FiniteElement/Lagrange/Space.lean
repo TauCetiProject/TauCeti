@@ -16,6 +16,8 @@ The Lagrange space on a conforming simplicial mesh consists of functions that va
 the mesh region and are polynomial of degree at most `k` on each closed cell. Continuity on
 the mesh region follows from continuity on the finitely many closed cells. Each cell polynomial
 is uniquely determined, even at degree zero, since the cells have nonempty topological interior.
+For the same reason a Lagrange function is determined by its values almost everywhere on the open
+mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`).
 
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
@@ -150,6 +152,26 @@ theorem pi_cellPolynomial_injective : Function.Injective
 instance finiteDimensional_lagrangeSpace : FiniteDimensional ℝ (M.lagrangeSpace k) :=
   FiniteDimensional.of_injective (LinearMap.pi (M.cellPolynomial k))
     (M.pi_cellPolynomial_injective k)
+
+variable {k} in
+/-- Two Lagrange functions that agree almost everywhere on the open mesh domain, for a measure
+that charges every nonempty open set, are equal. -/
+theorem eq_of_ae_eq_of_mem_lagrangeSpace {μ : MeasureTheory.Measure (EuclideanSpace ℝ (Fin d))}
+    [μ.IsOpenPosMeasure] {f g : EuclideanSpace ℝ (Fin d) → ℝ} (hf : f ∈ M.lagrangeSpace k)
+    (hg : g ∈ M.lagrangeSpace k) (hfg : f =ᵐ[μ.restrict M.domainOpens] g) : f = g := by
+  refine congrArg Subtype.val (M.pi_cellPolynomial_injective k (a₁ := ⟨f, hf⟩) (a₂ := ⟨g, hg⟩) <|
+    funext fun i ↦ ?_)
+  simp only [LinearMap.pi_apply]
+  -- The two cell polynomials agree almost everywhere on the nonempty open interior of the cell.
+  refine Subtype.ext (eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen (mu := μ)
+    (M.cellPolynomial k i _).property (M.cellPolynomial k i _).property isOpen_interior
+    ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin) ?_)
+  filter_upwards [MeasureTheory.ae_restrict_of_ae_restrict_of_subset
+      (M.interior_closedInterior_subset_domainOpens i) hfg,
+    MeasureTheory.ae_restrict_mem measurableSet_interior] with y hy hyi
+  rw [← M.eqOn_cellPolynomial k _ i (interior_subset hyi),
+    ← M.eqOn_cellPolynomial k _ i (interior_subset hyi)]
+  exact hy
 
 /-- The global Lagrange nodes are the union of the individual cells' nodes. -/
 def globalNodes : Set (EuclideanSpace ℝ (Fin d)) :=
