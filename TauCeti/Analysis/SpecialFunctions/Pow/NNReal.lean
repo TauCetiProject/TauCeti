@@ -24,6 +24,10 @@ isoperimetric form `μ(A) ^ (1 - 1/n) ≤ K`. Two variants of this cancellation,
 factor `x` or an outer power `s`, turn the inequalities of Maz'ya's truncation method into
 Sobolev–Poincaré inequalities.
 
+For `1 ≤ r`, the tangent-line inequality `v ^ r ≤ u ^ r + r v ^ (r - 1) (v - u)` holds for all
+`u, v` in `ℝ≥0∞`, with truncated subtraction; summed along partial sums it bounds the `r`-th power
+of a sum by its increments weighted with the slope at each partial sum.
+
 The product `x ^ y * x ^ z` is at most `x ^ (y + z)` for all real exponents `y` and `z`, with no
 hypothesis on `x`; this combines the powers of a function at two exponents when one of them may be
 negative.
@@ -242,6 +246,33 @@ theorem rpow_le_rpow_sub_one_mul {a b : ℝ≥0∞} (hab : a ≤ b) {r : ℝ} (h
         conv_lhs => rw [← sub_add_cancel r 1]
         rw [rpow_add_of_nonneg _ _ (by linarith) zero_le_one, rpow_one]
     _ ≤ b ^ (r - 1) * a := by gcongr
+
+/-- **The tangent-line inequality for powers in `ℝ≥0∞`.** For `1 ≤ r`, the increment of `x ↦ x ^ r`
+from `u` to `v` is at most its slope `r * v ^ (r - 1)` at the right endpoint times `v - u`. If
+`v ≤ u`, the truncated difference vanishes and the inequality is monotonicity. -/
+theorem rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub {r : ℝ} (hr : 1 ≤ r) (u v : ℝ≥0∞) :
+    v ^ r ≤ u ^ r + ENNReal.ofReal r * v ^ (r - 1) * (v - u) := by
+  rcases le_total v u with hvu | huv
+  · exact (rpow_le_rpow hvu (by linarith)).trans le_self_add
+  rcases eq_or_ne v ∞ with rfl | hv
+  · rcases eq_or_ne u ∞ with rfl | hu
+    · exact le_self_add
+    have hslope : ENNReal.ofReal r * ∞ ^ (r - 1) ≠ 0 :=
+      mul_ne_zero (by simp; linarith) (by simp [rpow_eq_zero_iff]; linarith)
+    rw [top_sub hu, mul_top hslope, add_top]
+    exact le_top
+  lift v to ℝ≥0 using hv
+  lift u to ℝ≥0 using ne_top_of_le_ne_top coe_ne_top huv
+  have huv' : (u : ℝ) ≤ v := mod_cast coe_le_coe.1 huv
+  have h := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow hr u.coe_nonneg v.coe_nonneg
+  have hslope : 0 ≤ r * (v : ℝ) ^ (r - 1) := by positivity
+  simp only [← ofReal_coe_nnreal]
+  rw [ofReal_rpow_of_nonneg v.coe_nonneg (by linarith),
+    ofReal_rpow_of_nonneg u.coe_nonneg (by linarith),
+    ofReal_rpow_of_nonneg v.coe_nonneg (by linarith), ← ofReal_sub _ u.coe_nonneg,
+    ← ofReal_mul (by linarith), ← ofReal_mul hslope,
+    ← ofReal_add (by positivity) (mul_nonneg hslope (by linarith))]
+  exact ofReal_le_ofReal (by nlinarith)
 
 /-- If `m ≤ K * m ^ p` for a finite `m` and an exponent `p < 1`, then `m ^ (1 - p) ≤ K`: the
 factor `m ^ p` cancels. -/
