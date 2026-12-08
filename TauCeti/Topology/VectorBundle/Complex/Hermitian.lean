@@ -194,17 +194,6 @@ variable [FiniteDimensional ℝ F]
   (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ F = 2 * finrank ℂ G)]
 
-omit [FiniteDimensional ℝ F] in
-/-- On the base set of the trivialization of `V` at `b₀`, `J b` is read through that
-trivialization as `J.coord b₀ b`. -/
-private theorem apply_symm_trivializationAt {b₀ b : B}
-    (hb : b ∈ (trivializationAt F V b₀).baseSet) (x : F) :
-    J b ((trivializationAt F V b₀).symm b x) =
-      (trivializationAt F V b₀).symm b (J.coord b₀ b x) := by
-  simp only [coord_eq_inCoordinates, ContinuousLinearMap.inCoordinates,
-    ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hb,
-    Trivialization.continuousLinearMapAt_apply, Trivialization.symm_linearMapAt _ hb]
-
 /-- **The metric of `J.Fiber` in its trivialization at `b₀`.** Over `J.unitSet b₀`, the fibre
 metric of `J.Fiber` read in its trivialization at `b₀` is the pullback, along
 `A b ∘ M = J.complexLinearPart b₀ b ∘ J.modelEquiv G b₀`, of the average
