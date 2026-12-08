@@ -32,14 +32,15 @@ with `W_L = W (Fin.last L)` the output weight matrix. Its quadratic form at `z` 
 `ρ ‖z₀‖₂² - ‖W_L z_L‖₂²` minus the weighted incremental quadratic term
 `∑ h, 2 * t h * (y h - α * u h) * (β * u h - y h)` at `u = P z` and `y = Q z`. Taking for `z` the
 increments of the prefixes of `A.realize θ` at two inputs, the slope restriction makes each term
-of the weighted sum nonnegative when `t ≥ 0`. So a positive semidefinite LipSDP matrix gives
+of the weighted sum nonnegative when `t ≥ 0`, and a positive semidefinite LipSDP matrix forces
+`t ≥ 0`. So a positive semidefinite LipSDP matrix gives
 `‖A.realize θ x - A.realize θ x'‖₂² ≤ ρ ‖x - x'‖₂²`, and `A.realize θ` is `√ρ`-Lipschitz in `ℓ²`.
 For one hidden layer, `A : MLPSpec ℝ 2`, the condition is that of
 `TauCeti.lipSDPMatrix`.
 
-The product of the squared `ℓ²` operator norms of the weight matrices is always a feasible `ρ`
-for slopes in `[0, β]`. The weights `t` of this point telescope layer by layer, by
-`2 ‖y‖² - 2 β y ⬝ᵥ W x ≥ ‖y‖² - β ^ 2 ‖W‖² ‖x‖²`.
+For slopes in `[0, β]`, `(β ^ 2) ^ L` times the product of the squared `ℓ²` operator norms of the
+weight matrices is always a feasible `ρ`. The weights `t` of this point telescope layer by layer,
+by `2 ‖y‖² - 2 β y ⬝ᵥ W x ≥ ‖y‖² - β ^ 2 ‖W‖² ‖x‖²` (`TauCeti.sum_two_mul_mul_mulVec_le`).
 
 ## Main declarations
 
@@ -49,8 +50,12 @@ for slopes in `[0, β]`. The weights `t` of this point telescope layer by layer,
   `TauCeti.Neuromanifold.MLPSpec.postactMatrix`: the projections `E_i`, `P` and `Q`, with their
   action on stacked vectors.
 * `TauCeti.Neuromanifold.MLPSpec.lipSDPMatrix`: the LipSDP matrix of a multilayer perceptron, which
-  is symmetric (`TauCeti.Neuromanifold.MLPSpec.isSymm_lipSDPMatrix`).
+  is symmetric (`TauCeti.Neuromanifold.MLPSpec.isSymm_lipSDPMatrix`,
+  `TauCeti.Neuromanifold.MLPSpec.transpose_lipSDPMatrix`) and vanishes at `ρ = 0`, `t = 0` when
+  the output weight matrix does (`TauCeti.Neuromanifold.MLPSpec.lipSDPMatrix_of_last_eq_zero`).
 * `TauCeti.Neuromanifold.MLPSpec.dotProduct_mulVec_lipSDPMatrix`: its quadratic form.
+* `TauCeti.Neuromanifold.MLPSpec.weights_nonneg_of_posSemidef_lipSDPMatrix`: the weights of a
+  feasible point are nonnegative.
 * `TauCeti.Neuromanifold.MLPSpec.sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix`: soundness,
   `‖A.realize θ x - A.realize θ x'‖₂² ≤ ρ ‖x - x'‖₂²`.
 * `TauCeti.Neuromanifold.MLPSpec.lipschitzWith_realize_of_posSemidef_lipSDPMatrix`: the
@@ -156,6 +161,17 @@ theorem isSymm_lipSDPMatrix : (A.lipSDPMatrix W α β ρ t).IsSymm := by
     (IsSymm.smul ?_ _)
   rw [IsSymm, transpose_mul, transpose_mul, hC.eq, transpose_transpose, Matrix.mul_assoc]
 
+/-- The LipSDP matrix of a multilayer perceptron is its own transpose. -/
+@[simp]
+theorem transpose_lipSDPMatrix : (A.lipSDPMatrix W α β ρ t)ᵀ = A.lipSDPMatrix W α β ρ t :=
+  isSymm_lipSDPMatrix.eq
+
+/-- When the output weight matrix vanishes, the LipSDP matrix at `ρ = 0` and `t = 0` is `0`. -/
+@[simp]
+theorem lipSDPMatrix_of_last_eq_zero (hW : W (Fin.last L) = 0) :
+    A.lipSDPMatrix W α β 0 0 = 0 := by
+  simp [lipSDPMatrix, hW]
+
 /-- The quadratic form of the LipSDP matrix at a stacked vector `z` is `ρ ‖z₀‖₂²` minus
 `‖W_L z_L‖₂²` minus the weighted incremental quadratic term
 `∑ h, 2 * t h * (y h - α * u h) * (β * u h - y h)`, where `z₀` and `z_L` are the blocks of `z` at
@@ -168,9 +184,10 @@ theorem dotProduct_mulVec_lipSDPMatrix (z : A.StackedIndex → ℝ) :
           (W (Fin.last L) *ᵥ fun k ↦ z ⟨Fin.last L, k⟩) -
         ∑ h, 2 * t h * ((A.postactMatrix *ᵥ z) h - α * (A.preactMatrix W *ᵥ z) h) *
           (β * (A.preactMatrix W *ᵥ z) h - (A.postactMatrix *ᵥ z) h) := by
-  have hG : ∀ {κ : Type} [Fintype κ] (B : Matrix κ A.StackedIndex ℝ),
-      z ⬝ᵥ ((Bᵀ * B) *ᵥ z) = (B *ᵥ z) ⬝ᵥ (B *ᵥ z) := fun B ↦ by
-    rw [← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
+  have hG₀ := star_dotProduct_conjTranspose_mul_mulVec (A.layerProj 0) z z
+  have hG := star_dotProduct_conjTranspose_mul_mulVec
+    (W (Fin.last L) * A.layerProj (Fin.last L)) z z
+  simp only [star_trivial, conjTranspose_eq_transpose_of_trivial] at hG₀ hG
   set u := A.preactMatrix W *ᵥ z
   set y := A.postactMatrix *ᵥ z
   have hT : ∑ h, 2 * t h * (y h - α * u h) * (β * u h - y h) =
@@ -179,21 +196,81 @@ theorem dotProduct_mulVec_lipSDPMatrix (z : A.StackedIndex → ℝ) :
     simp only [dotProduct, mulVec_diagonal, Finset.mul_sum, ← Finset.sum_sub_distrib,
       ← Finset.sum_add_distrib, ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun p _ ↦ by ring
-  rw [hT, lipSDPMatrix, add_mulVec, sub_mulVec, smul_mulVec, smul_mulVec, dotProduct_add,
-    dotProduct_sub, dotProduct_smul, dotProduct_smul, hG, hG,
-    dotProduct_transpose_mul_mul_mulVec, fromRows_mulVec, fromBlocks_mulVec]
-  simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, sumElim_dotProduct_sumElim, smul_mulVec,
-    dotProduct_add, dotProduct_smul, smul_eq_mul, layerProj_mulVec, ← mulVec_mulVec, u, y]
+  rw [hT, lipSDPMatrix]
+  -- The Gram and weighted terms are rewritten first, before `← mulVec_mulVec` splits products.
+  simp only [add_mulVec, sub_mulVec, smul_mulVec, dotProduct_add, dotProduct_sub, dotProduct_smul,
+    hG₀, hG, dotProduct_transpose_mul_mul_mulVec, fromRows_mulVec, fromBlocks_mulVec]
+  simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, sumElim_dotProduct_sumElim, dotProduct_add,
+    dotProduct_smul, smul_eq_mul, layerProj_mulVec, ← mulVec_mulVec, u, y]
   ring
 
+/-- The weights of a positive semidefinite LipSDP matrix of a multilayer perceptron are
+nonnegative. For the hidden neuron `⟨j, a⟩`, test the quadratic form on the stacked vector that
+vanishes up to layer `j`, is the basis vector `e_a` on the hidden layer `j + 1`, and satisfies
+`z_{k + 1} = β • W k *ᵥ z_k` above it: the form is `2 * t ⟨j, a⟩ - ‖W_L z_L‖₂²`. -/
+theorem weights_nonneg_of_posSemidef_lipSDPMatrix (hM : (A.lipSDPMatrix W α β ρ t).PosSemidef) :
+    0 ≤ t := by
+  rintro ⟨j, a⟩
+  rw [Pi.zero_apply]
+  -- The test vector is the prefix evaluation at `0` of a network with the widths of `A`, whose
+  -- activation is `0` below the hidden layer `j + 1`, the identity there and `β • ·` above, and
+  -- whose only nonzero bias is `e_a` on the hidden layer `j + 1`.
+  let B : MLPSpec ℝ (L + 1) :=
+    ⟨A.width, fun k s ↦ if k < j then 0 else if k = j then s else β * s⟩
+  let θ : B.Parameters := fun k ↦
+    (W k, fun c ↦ if k = j.castSucc ∧ (c : ℕ) = a then 1 else 0)
+  let z : A.StackedIndex → ℝ := fun s ↦ B.evalPrefix θ 0 s.1.castSucc s.2
+  have hz : ∀ i : Fin (L + 1), i ≤ j.castSucc → ∀ c, z ⟨i, c⟩ = 0 := by
+    intro i hi c
+    cases i using Fin.cases with
+    -- The block at layer `(0 : Fin (L + 1)).castSucc`, definitionally `0`, is the input `0`.
+    | zero => exact congrFun (B.evalPrefix_zero θ 0) c
+    | succ i =>
+      have hij : i < j := by simpa [Fin.le_def] using hi
+      -- `i.succ.castSucc` and `i.castSucc.succ` are definitionally equal (`Fin.succ_castSucc`).
+      change B.evalPrefix θ 0 i.castSucc.succ c = 0
+      simp [B, hij]
+  have hy : ∀ (k : Fin L) (b : Fin (A.width k.castSucc.succ)), z ⟨k.succ, b⟩ =
+      if k < j then 0 else if k = j then
+        (W k.castSucc *ᵥ fun c ↦ z ⟨k.castSucc, c⟩) b + if (b : ℕ) = a then 1 else 0
+      else β * (W k.castSucc *ᵥ fun c ↦ z ⟨k.castSucc, c⟩) b := by
+    intro k b
+    change B.evalPrefix θ 0 k.castSucc.succ b = _
+    rw [evalPrefix_succ, layerActivation_castSucc]
+    by_cases hk : k = j
+    · subst hk
+      simp [B, θ, z]
+    · simp [B, θ, z, hk, Fin.castSucc_inj]
+  have hu : ∀ k : Fin L, k ≤ j → (W k.castSucc *ᵥ fun c ↦ z ⟨k.castSucc, c⟩) = 0 := fun k hk ↦ by
+    rw [funext (hz k.castSucc (Fin.castSucc_le_castSucc_iff.2 hk))]
+    exact mulVec_zero _
+  have hq := hM.dotProduct_mulVec_nonneg z
+  rw [star_trivial, dotProduct_mulVec_lipSDPMatrix, Fintype.sum_sigma] at hq
+  simp only [preactMatrix_mulVec, postactMatrix_mulVec] at hq
+  rw [Finset.sum_eq_single j ?_ (by simp), Finset.sum_eq_single a ?_ (by simp)] at hq
+  · have hv := dotProduct_self_nonneg
+      (W (Fin.last L) *ᵥ fun k ↦ z ⟨Fin.last L, k⟩)
+    have h₀ : (fun k ↦ z ⟨0, k⟩) = 0 := funext (hz 0 (Fin.zero_le _))
+    simp only [hy, hu j le_rfl, h₀, zero_dotProduct, lt_irrefl, ite_false, ite_true,
+      Pi.zero_apply, zero_add, mul_zero] at hq
+    linarith
+  · intro b _ hb
+    simp [hy, hu j le_rfl, Fin.val_ne_of_ne hb]
+  · intro k _ hk
+    refine Finset.sum_eq_zero fun b _ ↦ ?_
+    rcases lt_or_gt_of_ne hk with hk | hk
+    · simp [hy, hu k hk.le, hk]
+    · simp [hy, hk.not_gt, hk.ne']
+
 /-- **LipSDP soundness for multilayer perceptrons.** If every hidden activation of
-`A : MLPSpec ℝ (L + 1)` is slope-restricted in `[α, β]`, the weights `t` are nonnegative and the
-LipSDP matrix of the weight matrices of `θ` is positive semidefinite, then
+`A : MLPSpec ℝ (L + 1)` is slope-restricted in `[α, β]` and the LipSDP matrix of the weight
+matrices of `θ` is positive semidefinite, then
 `‖A.realize θ x - A.realize θ x'‖₂² ≤ ρ ‖x - x'‖₂²`, with `‖·‖₂` the Euclidean norm. -/
 theorem sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix {θ : A.Parameters}
-    (hσ : ∀ j, SlopeRestricted α β (A.activation j)) (ht : 0 ≤ t)
+    (hσ : ∀ j, SlopeRestricted α β (A.activation j))
     (hM : (A.lipSDPMatrix (fun i ↦ (θ i).1) α β ρ t).PosSemidef) (x x' : Fin (A.width 0) → ℝ) :
     ∑ p, (A.realize θ x p - A.realize θ x' p) ^ 2 ≤ ρ * ∑ q, (x q - x' q) ^ 2 := by
+  have ht := weights_nonneg_of_posSemidef_lipSDPMatrix hM
   -- The stacked vector of the increments at the input layer and the hidden layers.
   set z : A.StackedIndex → ℝ := fun s ↦
     A.evalPrefix θ x s.1.castSucc s.2 - A.evalPrefix θ x' s.1.castSucc s.2
@@ -210,26 +287,33 @@ theorem sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix {θ : A.Parameters}
     rw [realize_succ, realize_succ, add_sub_add_right_eq_sub, ← mulVec_sub]
     -- The block of `z` at the last hidden layer is the increment of that prefix, by definition.
     rfl
-  -- The incremental quadratic constraint, neuron by neuron.
+  -- The incremental quadratic constraint, layer by layer.
   have hc : 0 ≤ ∑ h, 2 * t h *
       ((A.postactMatrix *ᵥ z) h - α * (A.preactMatrix (fun i ↦ (θ i).1) *ᵥ z) h) *
       (β * (A.preactMatrix (fun i ↦ (θ i).1) *ᵥ z) h - (A.postactMatrix *ᵥ z) h) := by
-    refine Finset.sum_nonneg fun ⟨j, a⟩ _ ↦ ?_
-    set u : (Fin (A.width 0) → ℝ) → ℝ := fun x ↦
-      ((θ j.castSucc).1 *ᵥ A.evalPrefix θ x j.castSucc.castSucc) a + (θ j.castSucc).2 a
-    have hy : ∀ x, A.evalPrefix θ x j.succ.castSucc a = A.activation j (u x) := fun x ↦ by
+    rw [Fintype.sum_sigma]
+    refine Finset.sum_nonneg fun j _ ↦ ?_
+    -- The pre-activations of the hidden layer `j + 1` at an input.
+    set u : (Fin (A.width 0) → ℝ) → Fin (A.width j.castSucc.succ) → ℝ := fun x ↦
+      (θ j.castSucc).1 *ᵥ A.evalPrefix θ x j.castSucc.castSucc + (θ j.castSucc).2
+    have hy : ∀ x a, A.evalPrefix θ x j.succ.castSucc a = A.activation j (u x a) := fun x a ↦ by
       have h := congrFun (A.evalPrefix_succ θ x j.castSucc) a
       rw [layerActivation_castSucc] at h
+      -- `h` is stated at `j.castSucc.succ`, which is definitionally `j.succ.castSucc`
+      -- (`Fin.succ_castSucc`).
       exact h
-    have hu : ((θ j.castSucc).1 *ᵥ fun k ↦ z ⟨j.castSucc, k⟩) a = u x - u x' := by
-      rw [show (fun k ↦ z ⟨j.castSucc, k⟩) = A.evalPrefix θ x j.castSucc.castSucc -
-        A.evalPrefix θ x' j.castSucc.castSucc from rfl, mulVec_sub]
-      simp only [u, Pi.sub_apply]
-      ring
+    have hz : (fun k ↦ z ⟨j.castSucc, k⟩) =
+        A.evalPrefix θ x j.castSucc.castSucc - A.evalPrefix θ x' j.castSucc.castSucc := by
+      funext k
+      simp only [z, Pi.sub_apply]
+    have hu : ∀ a, ((θ j.castSucc).1 *ᵥ fun k ↦ z ⟨j.castSucc, k⟩) a = u x a - u x' a :=
+      fun a ↦ by
+        rw [hz, mulVec_sub]
+        simp only [u, Pi.add_apply, Pi.sub_apply]
+        ring
     simp only [preactMatrix_mulVec, postactMatrix_mulVec, hu]
     simp only [z, hy]
-    rw [mul_assoc]
-    exact mul_nonneg (mul_nonneg zero_le_two (ht _)) ((hσ j).mul_nonneg _ _)
+    exact (hσ j).sum_nonneg (fun a ↦ ht ⟨j, a⟩) (u x) (u x')
   have e₁ : ∑ p, (A.realize θ x p - A.realize θ x' p) ^ 2 =
       (A.realize θ x - A.realize θ x') ⬝ᵥ (A.realize θ x - A.realize θ x') := by
     simp [dotProduct, sq]
@@ -242,23 +326,16 @@ theorem sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix {θ : A.Parameters}
   exact key
 
 /-- **LipSDP Lipschitz bound for multilayer perceptrons.** If every hidden activation of
-`A : MLPSpec ℝ (L + 1)` is slope-restricted in `[α, β]`, the weights `t` are nonnegative and the
-LipSDP matrix of the weight matrices of `θ` is positive semidefinite, then `A.realize θ` is
+`A : MLPSpec ℝ (L + 1)` is slope-restricted in `[α, β]` and the LipSDP matrix of the weight
+matrices of `θ` is positive semidefinite, then `A.realize θ` is
 `√ρ`-Lipschitz between Euclidean spaces, with `√ρ = Real.sqrt ρ`, which is `0` for `ρ < 0`. -/
 theorem lipschitzWith_realize_of_posSemidef_lipSDPMatrix {θ : A.Parameters}
-    (hσ : ∀ j, SlopeRestricted α β (A.activation j)) (ht : 0 ≤ t)
+    (hσ : ∀ j, SlopeRestricted α β (A.activation j))
     (hM : (A.lipSDPMatrix (fun i ↦ (θ i).1) α β ρ t).PosSemidef) :
     LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ (Fin (A.width 0)) ↦
-      WithLp.toLp 2 (A.realize θ x) := by
-  refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
-  have h := sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix hσ ht hM x x'
-  have h' : ∑ p, (A.realize θ x p - A.realize θ x' p) ^ 2 ≤ max ρ 0 * ∑ q, (x q - x' q) ^ 2 :=
-    h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
-      (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-  simp only [EuclideanSpace.dist_eq]
-  rw [Real.coe_sqrt, Real.coe_toNNReal', ← Real.sqrt_mul (le_max_right _ _)]
-  refine Real.sqrt_le_sqrt ?_
-  simpa only [PiLp.toLp_apply, Real.dist_eq, sq_abs] using h'
+      WithLp.toLp 2 (A.realize θ x) :=
+  lipschitzWith_of_sum_sub_sq_le (f := A.realize θ)
+    (sum_sub_sq_realize_le_of_posSemidef_lipSDPMatrix hσ hM)
 
 /-- For one hidden layer, the quadratic form of the LipSDP matrix of `A : MLPSpec ℝ 2` at `z` is
 that of the one-hidden-layer LipSDP matrix `TauCeti.lipSDPMatrix (W 0) (W 1) α β ρ t'` at the
@@ -305,27 +382,6 @@ theorem posSemidef_lipSDPMatrix_depth_two_iff (A : MLPSpec ℝ 2) (W : A.Weights
 section L2Operator
 
 open scoped Matrix.Norms.L2Operator
-
-/-- One layer of the product point: for `c ≥ 0` and `u = W *ᵥ x`, the incremental quadratic
-term `∑ a, 2 * c * (y a - 0 * u a) * (β * u a - y a)` with slopes in `[0, β]` is at most
-`β ^ 2 * ‖W‖ ^ 2 * c * ‖x‖₂² - c * ‖y‖₂²`. -/
-private theorem sum_two_mul_mul_le {m n : Type*} [Fintype m] [Fintype n] [DecidableEq n]
-    {c : ℝ} (hc : 0 ≤ c) (β : ℝ) (W : Matrix m n ℝ) (x : n → ℝ) (y : m → ℝ) :
-    ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) ≤
-      β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y) := by
-  have hu : ∑ a, (W *ᵥ x) a ^ 2 ≤ ‖W‖ ^ 2 * (x ⬝ᵥ x) := by
-    simpa only [Real.norm_eq_abs, sq_abs, dotProduct, ← sq] using W.sum_norm_sq_mulVec_le x
-  have h₁ := mul_le_mul_of_nonneg_left hu (mul_nonneg hc (sq_nonneg β))
-  have h₂ := mul_nonneg hc
-    (Finset.sum_nonneg (s := Finset.univ) fun a _ ↦ sq_nonneg (β * (W *ᵥ x) a - y a))
-  have e : ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) =
-      c * β ^ 2 * ∑ a, (W *ᵥ x) a ^ 2 - c * ∑ a, (β * (W *ᵥ x) a - y a) ^ 2 -
-        c * (y ⬝ᵥ y) := by
-    rw [dotProduct, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
-      ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun a _ ↦ by ring
-  rw [e]
-  linarith [show c * β ^ 2 * (‖W‖ ^ 2 * (x ⬝ᵥ x)) = β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) by ring]
 
 /-- The weight `(β ^ 2) ^ (L - i) * ∏ m ≥ i, ‖W m‖ ^ 2` of layer `i` at the product point. -/
 private noncomputable def productWeight (W : A.Weights) (β : ℝ) (i : Fin (L + 1)) : ℝ :=
@@ -385,7 +441,7 @@ theorem posSemidef_lipSDPMatrix_product_bound (W : A.Weights) (β : ℝ) :
   -- `j + 1` are indexed by `Fin (A.width j.castSucc.succ)` in the sum and by the definitionally
   -- equal `Fin (A.width j.succ.castSucc)` in `X j.succ`.
   have hsum := Finset.sum_le_sum fun (j : Fin L) (_ : j ∈ Finset.univ) ↦
-    (sum_two_mul_mul_le (productWeight_nonneg W β j.succ) β (W j.castSucc)
+    (sum_two_mul_mul_mulVec_le (productWeight_nonneg W β j.succ) β (W j.castSucc)
       (fun k ↦ z ⟨j.castSucc, k⟩) fun a : Fin (A.width j.castSucc.succ) ↦ z ⟨j.succ, a⟩).trans
       (le_of_eq (by rw [productWeight_castSucc]; rfl :
         _ = productWeight W β j.castSucc * X j.castSucc -
@@ -421,8 +477,7 @@ example (θ : (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3).Parameter
     rw [funext hθ]
     convert posSemidef_lipSDPMatrix_product_bound (⟨fun _ ↦ 1, fun _ s ↦ max 0 s⟩ : MLPSpec ℝ 3)
       (fun _ ↦ 1) 1 using 2 <;> simp [Pi.one_def]
-  simpa using lipschitzWith_realize_of_posSemidef_lipSDPMatrix (fun _ ↦ slopeRestricted_relu)
-    zero_le_one hM
+  simpa using lipschitzWith_realize_of_posSemidef_lipSDPMatrix (fun _ ↦ slopeRestricted_relu) hM
 
 end L2Operator
 
@@ -430,7 +485,7 @@ end L2Operator
 matrix is then `0`. -/
 example (W : A.Weights) (hW : W (Fin.last L) = 0) (α β : ℝ) :
     (A.lipSDPMatrix W α β 0 0).PosSemidef := by
-  have h : A.lipSDPMatrix W α β 0 0 = 0 := by simp [lipSDPMatrix, hW]
-  exact h ▸ .zero
+  rw [lipSDPMatrix_of_last_eq_zero hW]
+  exact .zero
 
 end TauCeti.Neuromanifold.MLPSpec

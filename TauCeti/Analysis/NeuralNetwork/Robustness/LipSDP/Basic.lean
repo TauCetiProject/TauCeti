@@ -50,14 +50,16 @@ ReLU for `β = 1`, can use these parameters.
 * `TauCeti.sum_sub_sq_le_of_posSemidef_lipSDPMatrix`: soundness,
   `‖f x - f x'‖₂² ≤ ρ ‖x - x'‖₂²` when `M(ρ, t)` is positive semidefinite.
 * `TauCeti.lipschitzWith_of_posSemidef_lipSDPMatrix`: the network is then `√ρ`-Lipschitz
-  between Euclidean spaces (with `√ρ = 0` for `ρ < 0`).
+  between Euclidean spaces (with `√ρ = 0` for `ρ < 0`), by
+  `TauCeti.lipschitzWith_of_sum_sub_sq_le`.
 * `TauCeti.lipschitzWith_gap_of_posSemidef_lipSDPMatrix`: the per-pair form, a Lipschitz
   constant for the gap `x ↦ f x i - f x j` from the LipSDP matrix of the row `W₂ i - W₂ j`.
 * `TauCeti.posSemidef_lipSDPMatrix_iff`: the Schur form for the matrix parameters `α = 0` and
   `ρ > 0`.
 * `TauCeti.posSemidef_lipSDPMatrix_product_bound`: for the matrix parameters `α = 0` and
   `β`, the point `ρ = β ^ 2 * ‖W₁‖ ^ 2 * ‖W₂‖ ^ 2`, `t = fun _ ↦ ‖W₂‖ ^ 2` of the product of the
-  `ℓ²` operator norms is feasible.
+  `ℓ²` operator norms is feasible. Its per-layer inequality is
+  `TauCeti.sum_two_mul_mul_mulVec_le`.
 
 ## References
 
@@ -211,6 +213,22 @@ theorem sum_sub_sq_le_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : Slope
   simp only [Pi.sub_apply] at hq hc ⊢
   linarith
 
+omit [DecidableEq n] in
+/-- A map `f` with `∑ p, (f x p - f x' p) ^ 2 ≤ ρ * ∑ q, (x q - x' q) ^ 2` for all `x` and `x'` is
+`√ρ`-Lipschitz between the Euclidean spaces on `n` and `o`, with `√ρ = Real.sqrt ρ`, which is `0`
+for `ρ < 0`. -/
+theorem lipschitzWith_of_sum_sub_sq_le {f : (n → ℝ) → o → ℝ}
+    (h : ∀ x x', ∑ p, (f x p - f x' p) ^ 2 ≤ ρ * ∑ q, (x q - x' q) ^ 2) :
+    LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ n ↦ WithLp.toLp 2 (f x) := by
+  refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
+  have h' : ∑ p, (f x p - f x' p) ^ 2 ≤ max ρ 0 * ∑ q, (x q - x' q) ^ 2 :=
+    (h x x').trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+      (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
+  simp only [EuclideanSpace.dist_eq]
+  rw [Real.coe_sqrt, Real.coe_toNNReal', ← Real.sqrt_mul (le_max_right _ _)]
+  refine Real.sqrt_le_sqrt ?_
+  simpa only [PiLp.toLp_apply, Real.dist_eq, sq_abs] using h'
+
 /-- **LipSDP Lipschitz bound.** If `σ` is slope-restricted in `[α, β]` and `M(ρ, t)` is
 positive semidefinite, then the network `x ↦ W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` is `√ρ`-Lipschitz
 between the Euclidean spaces on `n` and `o`, with `√ρ = Real.sqrt ρ`, which is `0` for
@@ -218,18 +236,9 @@ between the Euclidean spaces on `n` and `o`, with `√ρ = Real.sqrt ρ`, which 
 theorem lipschitzWith_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : SlopeRestricted α β σ)
     (hM : (lipSDPMatrix W₁ W₂ α β ρ t).PosSemidef) (b₁ : m → ℝ) (b₂ : o → ℝ) :
     LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ n ↦
-      WithLp.toLp 2 (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) := by
-  refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
-  have h := sum_sub_sq_le_of_posSemidef_lipSDPMatrix hσ hM b₁ b₂ x x'
-  have h' : ∑ p, ((W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) p -
-      (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x' + b₁) q)) + b₂) p) ^ 2 ≤
-      max ρ 0 * ∑ q, (x q - x' q) ^ 2 :=
-    h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
-      (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-  simp only [EuclideanSpace.dist_eq]
-  rw [Real.coe_sqrt, Real.coe_toNNReal', ← Real.sqrt_mul (le_max_right _ _)]
-  refine Real.sqrt_le_sqrt ?_
-  simpa only [PiLp.toLp_apply, Real.dist_eq, sq_abs] using h'
+      WithLp.toLp 2 (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) :=
+  lipschitzWith_of_sum_sub_sq_le (f := fun x ↦ W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂)
+    (sum_sub_sq_le_of_posSemidef_lipSDPMatrix hσ hM b₁ b₂)
 
 omit [Fintype o] in
 /-- **Per-pair LipSDP.** If `σ` is slope-restricted in `[α, β]` and the LipSDP matrix
@@ -279,6 +288,28 @@ section L2Operator
 
 open scoped Matrix.Norms.L2Operator
 
+omit [DecidableEq m] in
+/-- One layer of the product point: for `c ≥ 0`, slopes in `[0, β]` and `u = W *ᵥ x`, the
+incremental quadratic term `∑ a, 2 * c * (y a - 0 * u a) * (β * u a - y a)` is at most
+`β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y)`, where `‖W‖` is the `ℓ²` operator norm. -/
+theorem sum_two_mul_mul_mulVec_le {c : ℝ} (hc : 0 ≤ c) (β : ℝ) (W : Matrix m n ℝ) (x : n → ℝ)
+    (y : m → ℝ) :
+    ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) ≤
+      β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) - c * (y ⬝ᵥ y) := by
+  have hu : ∑ a, (W *ᵥ x) a ^ 2 ≤ ‖W‖ ^ 2 * (x ⬝ᵥ x) := by
+    simpa only [Real.norm_eq_abs, sq_abs, dotProduct, ← sq] using W.sum_norm_sq_mulVec_le x
+  have h₁ := mul_le_mul_of_nonneg_left hu (mul_nonneg hc (sq_nonneg β))
+  have h₂ := mul_nonneg hc
+    (Finset.sum_nonneg (s := Finset.univ) fun a _ ↦ sq_nonneg (β * (W *ᵥ x) a - y a))
+  have e : ∑ a, 2 * c * (y a - 0 * (W *ᵥ x) a) * (β * (W *ᵥ x) a - y a) =
+      c * β ^ 2 * ∑ a, (W *ᵥ x) a ^ 2 - c * ∑ a, (β * (W *ᵥ x) a - y a) ^ 2 -
+        c * (y ⬝ᵥ y) := by
+    rw [dotProduct, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
+      ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun a _ ↦ by ring
+  rw [e]
+  linarith [show c * β ^ 2 * (‖W‖ ^ 2 * (x ⬝ᵥ x)) = β ^ 2 * ‖W‖ ^ 2 * c * (x ⬝ᵥ x) by ring]
+
 /-- **LipSDP is never worse than the product bound.** For the matrix parameters `α = 0` and
 `β`, the point `ρ = β ^ 2 * ‖W₁‖ ^ 2 * ‖W₂‖ ^ 2`, `t = fun _ ↦ ‖W₂‖ ^ 2` is feasible, where `‖·‖`
 is the `ℓ²` operator norm. -/
@@ -286,23 +317,12 @@ theorem posSemidef_lipSDPMatrix_product_bound (W₁ : Matrix m n ℝ) (W₂ : Ma
     (lipSDPMatrix W₁ W₂ 0 β (β ^ 2 * ‖W₁‖ ^ 2 * ‖W₂‖ ^ 2) fun _ ↦ ‖W₂‖ ^ 2).PosSemidef := by
   refine .of_dotProduct_mulVec_nonneg (isHermitian_iff_isSymm.2 isSymm_lipSDPMatrix) fun v ↦ ?_
   rw [star_trivial, ← Sum.elim_comp_inl_inr v, dotProduct_mulVec_lipSDPMatrix]
-  set x := v ∘ Sum.inl
-  set y := v ∘ Sum.inr
-  set u := W₁ *ᵥ x
-  have h₁ : ∑ p, (W₂ *ᵥ y) p ^ 2 ≤ ‖W₂‖ ^ 2 * ∑ p, y p ^ 2 := by
-    simpa only [Real.norm_eq_abs, sq_abs] using W₂.sum_norm_sq_mulVec_le y
-  have h₂ : ∑ p, u p ^ 2 ≤ ‖W₁‖ ^ 2 * ∑ q, x q ^ 2 := by
-    simpa only [Real.norm_eq_abs, sq_abs] using W₁.sum_norm_sq_mulVec_le x
-  have h₃ : 0 ≤ ∑ p, (β * u p - y p) ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have e : ∑ p, 2 * ‖W₂‖ ^ 2 * (y p - 0 * u p) * (β * u p - y p) =
-      ‖W₂‖ ^ 2 * β ^ 2 * ∑ p, u p ^ 2 - ‖W₂‖ ^ 2 * ∑ p, (β * u p - y p) ^ 2 -
-        ‖W₂‖ ^ 2 * ∑ p, y p ^ 2 := by
-    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun p _ ↦ by ring
-  rw [e]
-  simp only [dotProduct, ← sq]
-  nlinarith [mul_le_mul_of_nonneg_left h₂ (mul_nonneg (sq_nonneg ‖W₂‖) (sq_nonneg β)),
-    mul_nonneg (sq_nonneg ‖W₂‖) h₃]
+  have h₁ : (W₂ *ᵥ (v ∘ Sum.inr)) ⬝ᵥ (W₂ *ᵥ (v ∘ Sum.inr)) ≤
+      ‖W₂‖ ^ 2 * ((v ∘ Sum.inr) ⬝ᵥ (v ∘ Sum.inr)) := by
+    simpa only [Real.norm_eq_abs, sq_abs, dotProduct, ← sq] using
+      W₂.sum_norm_sq_mulVec_le (v ∘ Sum.inr)
+  have h₂ := sum_two_mul_mul_mulVec_le (sq_nonneg ‖W₂‖) β W₁ (v ∘ Sum.inl) (v ∘ Sum.inr)
+  linarith
 
 end L2Operator
 
