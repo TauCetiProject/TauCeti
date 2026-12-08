@@ -181,10 +181,10 @@ normal form and the `simpNF` linter rejects the attribute. -/
 theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 
-/-- Orthogonality for the rational Gram pairing is symmetric. -/
-theorem isRefl_gramForm : V.gramForm.IsRefl := by
-  intro x y h
-  rw [← V.star_gramForm, h, star_zero]
+/-- The rational Gram pairing is Hermitian, as a sesquilinear form; in particular orthogonality
+for it is symmetric (`V.isSymm_gramForm.isRefl`). -/
+theorem isSymm_gramForm : V.gramForm.IsSymm :=
+  ⟨fun x y ↦ by simpa [star_eq_complexConj] using V.star_gramForm x y⟩
 
 /-- The rational Gram pairing is nondegenerate. -/
 theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
