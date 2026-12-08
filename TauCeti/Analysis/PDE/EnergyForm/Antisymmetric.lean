@@ -860,7 +860,9 @@ theorem exists_energyFormH1_one_add_coord_smul_skew_ne
     ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule (∂_{e} ψ)⟩, fun h ↦ ?_⟩
   have hsub := energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq (mu := mu) hΩ ψ
   rw [h, sub_self] at hsub
-  linarith [setIntegral_sq_pos (μ := mu) hψ']
+  have hpos := setIntegral_norm_sq_pos (μ := mu) hψ'
+  simp only [Real.norm_eq_abs, sq_abs] at hpos
+  linarith
 
 /-- The function `exp x₁` is the plane wave `exp ⟪e₁, ·⟫`. -/
 private theorem exp_coord_one_eq :

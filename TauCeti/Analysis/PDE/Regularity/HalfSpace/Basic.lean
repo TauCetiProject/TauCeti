@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Basic
-import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
@@ -236,7 +235,16 @@ private theorem hasWeakLineDerivOn_sum_smul_inner_gradient
     (hG i j).integral_lineDeriv_smul_eq_neg_integral_smul φ
   have hIG : ∀ i j, Integrable (fun x => (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x) mu :=
     fun i j => φ.integrable_smul (hG i j).locallyIntegrableOn_deriv
-  have hR := TestFunction.neg_integral_smul_neg_add_eq φ hfloc hIG
+  have hR : -∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • -(f x + ∑ i, ∑ j, G i j x) ∂mu =
+      (∫ x in Omega, f x * φ x ∂mu) +
+        ∑ i, ∑ j, ∫ x, (φ : EuclideanSpace ℝ ι → ℝ) x • G i j x ∂mu := by
+    simp only [smul_neg, integral_neg, neg_neg, smul_add, Finset.smul_sum]
+    rw [integral_add (φ.integrable_smul hfloc)
+      (integrable_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hIG i j),
+      integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hIG i j,
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by simp [φ.zero_on_compl hx]]
+    exact congrArg₂ (· + ·) (by simp only [smul_eq_mul, mul_comm])
+      (Finset.sum_congr rfl fun i _ => integral_finsetSum _ fun j _ => hIG i j)
   rw [hR, ← heq]
   simp only [b, P] at htan ⊢
   simp only [htan, Finset.sum_neg_distrib]

@@ -131,7 +131,7 @@ private lemma hasLocallyFiniteMass_restrictTest : HasLocallyFiniteMass (restrict
   refine ⟨C, by simpa using hC 0 (by simp) (by simp), fun φ hφK => ?_⟩
   rw [Real.norm_eq_abs]
   exact CompactlySupportedContinuousMap.abs_le_mul_of_forall_le hC
-    ((TestFunction.tsupport_toCompactlySupportedContinuousMap_subset φ).trans (preimage_mono hφK))
+    ((TestFunction.tsupport_toCompactlySupportedContinuousMap φ).subset.trans (preimage_mono hφK))
     (norm_nonneg _) fun x => by
       rw [TestFunction.toCompactlySupportedContinuousMap_apply]
       exact φ.toBoundedContinuousFunction.norm_coe_le_norm x
@@ -173,7 +173,7 @@ private lemma apply_eq_integral_testCLM (f : C_c(Ω, F)) :
     have hgK : tsupport g ⊆ ((↑) : Ω → E) ⁻¹' K :=
       closure_minimal ((Function.support_sub _ _).trans (union_subset
         ((subset_tsupport _).trans (image_subset_iff.1 hfK)) ((subset_tsupport _).trans
-          ((TestFunction.tsupport_toCompactlySupportedContinuousMap_subset φ).trans
+          ((TestFunction.tsupport_toCompactlySupportedContinuousMap φ).subset.trans
             (preimage_mono hφK))))) hK₁.isClosed
     have hg (x : Ω) : ‖g x‖ ≤ ε := by
       simpa [g, dist_eq_norm, norm_sub_rev] using hφ x
@@ -217,7 +217,7 @@ private lemma massMeasure_testCLM_eq_iSup {U : Set Ω} (hU : IsOpen U) :
         ENNReal.ofReal (L f) ≤ ⨆ (f : C_c(Ω, F)) (_ : tsupport f ⊆ (↑) ⁻¹' U')
           (_ : ∀ x, ‖f x‖ ≤ 1), ENNReal.ofReal (L f) :=
       le_iSup₂_of_le f hfU (le_iSup_of_le hf le_rfl)
-    have hφU' := (TestFunction.tsupport_toCompactlySupportedContinuousMap_subset φ).trans
+    have hφU' := (TestFunction.tsupport_toCompactlySupportedContinuousMap φ).subset.trans
       (preimage_mono hφU)
     have hφ' (x : Ω) : ‖φ.toCompactlySupportedContinuousMap x‖ ≤ 1 := by
       rw [TestFunction.toCompactlySupportedContinuousMap_apply]

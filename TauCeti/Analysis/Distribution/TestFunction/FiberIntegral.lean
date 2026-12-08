@@ -227,6 +227,7 @@ section Submersion
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
   (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure E') [ν.IsAddHaarMeasure]
 
+omit [FiniteDimensional ℝ E'] in
 /-- `TestFunction.ext_of_forall_integral_smul_eq` for real-valued tests, with the integrands in
 the order `ψ y • g y` of the defining identity of fibre integration. -/
 private theorem ext_of_forall_integral_smul_contDiff_eq {ψ₁ ψ₂ : 𝓓(Ω', ℝ)}

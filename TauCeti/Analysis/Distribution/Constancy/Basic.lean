@@ -172,7 +172,7 @@ theorem lineDerivOp_ofFun_const (μ : Measure E) [μ.IsAddHaarMeasure] (c : F) (
   · -- In an incomplete space every Bochner integral is zero.
     simp [lineDerivOp_apply_apply, ofFun_apply (locallyIntegrableOn_const c),
       integral_of_not_completeSpace hF]
-  have hd : ∫ x, lineDeriv ℝ φ x v ∂μ = 0 := TestFunction.integral_lineDeriv_eq_zero φ v
+  have hd : ∫ x, lineDeriv ℝ φ x v ∂μ = 0 := TestFunction.integral_lineDeriv_eq_zero φ le_top v
   simp [lineDerivOp_apply_apply, ofFun_apply (locallyIntegrableOn_const c), integral_smul_const,
     integral_neg, hd]
 
