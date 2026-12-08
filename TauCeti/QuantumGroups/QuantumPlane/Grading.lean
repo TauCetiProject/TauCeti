@@ -117,7 +117,8 @@ private theorem homogeneousDecompose_rightInverse :
       LinearMap.id := by
   apply DirectSum.linearMap_ext
   intro n
-  ext x
+  apply LinearMap.ext
+  intro x
   simpa only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.id_apply] using
     DFunLike.congr_fun (homogeneousDecompose_comp_subtype q n) x
 
@@ -126,12 +127,8 @@ instance instGradedAlgebra : GradedAlgebra (homogeneousSubmodule q) where
   one_mem := by
     simpa only [zero_add, basis_zero_zero] using basis_mem_homogeneousSubmodule q 0 0
   mul_mem := mul_mem_homogeneousSubmodule q
-  decompose' := homogeneousDecompose q
-  left_inv x := by
-    simpa only [LinearMap.comp_apply, LinearMap.id_apply] using
-      DFunLike.congr_fun (homogeneousDecompose_leftInverse q) x
-  right_inv x := by
-    simpa only [LinearMap.comp_apply, LinearMap.id_apply] using
-      DFunLike.congr_fun (homogeneousDecompose_rightInverse q) x
+  toDecomposition := DirectSum.Decomposition.ofLinearMap (homogeneousSubmodule q)
+    (homogeneousDecompose q) (homogeneousDecompose_leftInverse q)
+    (homogeneousDecompose_rightInverse q)
 
 end TauCeti.QuantumPlane
