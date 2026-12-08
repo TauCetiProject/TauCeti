@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Random walks on groups: convolution powers, return probabilities and the spectral radius
@@ -36,7 +37,7 @@ convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
 (`TauCeti.sq_returnProb_le`). A symmetric step measure has symmetric step measures as convolution
 powers, and spectral radius in `[0, 1]`.
 
-For an element `x` of the monoid algebra `MonoidAlgebra ℝ G`, whose product is convolution of
+For an element `x` of the monoid algebra `MonoidAlgebra ℝ M`, whose product is convolution of
 finitely supported functions, the convolution powers of the coefficient function are the
 coefficient functions of the powers of `x` (`MonoidAlgebra.convPow_coeff`), so walks with finitely
 supported steps can be computed with ring powers.
@@ -121,15 +122,6 @@ theorem convPow_succ {μ : M → ℝ} (hμ : Summable μ) (n : ℕ) :
 theorem convPow_le_pow {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m) (n : ℕ)
     (g : M) : convPow μ n g ≤ m ^ n :=
   le_hasSum (hμ.convPow n) g fun b _ ↦ convPow_nonneg h0 n b
-
-/-- The squares of the convolution powers of a summable function are summable. -/
-theorem summable_convPow_sq {μ : M → ℝ} (hμ : Summable μ) (n : ℕ) :
-    Summable fun g ↦ convPow μ n g ^ 2 := by
-  -- `|μ^{*n}|` is summable, hence bounded by its sum `B`, and `(μ^{*n})² ≤ B |μ^{*n}|`
-  have habs := (hμ.convPow n).abs
-  refine .of_norm_bounded (habs.mul_left (∑' g, |convPow μ n g|)) fun g ↦ ?_
-  rw [Real.norm_eq_abs, abs_pow, sq]
-  exact mul_le_mul_of_nonneg_right (habs.le_tsum g fun _ _ ↦ abs_nonneg _) (abs_nonneg _)
 
 /-! ### Return probabilities -/
 
@@ -241,7 +233,7 @@ theorem returnProb_two_mul {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ 
 theorem sq_returnProb_le {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (n : ℕ) :
     returnProb μ n ^ 2 ≤ returnProb μ (2 * n) := by
   rw [returnProb_two_mul hμ hs]
-  exact (summable_convPow_sq hμ n).le_tsum 1 fun _ _ ↦ sq_nonneg _
+  exact (hμ.convPow n).sq.le_tsum 1 fun _ _ ↦ sq_nonneg _
 
 /-! ### Symmetric step measures -/
 
@@ -283,12 +275,12 @@ namespace MonoidAlgebra
 
 open TauCeti
 
-variable {G : Type*} [Group G]
+variable {M : Type*} [Monoid M]
 
 /-- The convolution powers of the coefficient function of `x` are the coefficient functions of
 the powers of `x`. -/
 @[simp]
-theorem convPow_coeff (x : MonoidAlgebra ℝ G) (n : ℕ) : convPow ⇑x.coeff n = ⇑(x ^ n).coeff := by
+theorem convPow_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) : convPow ⇑x.coeff n = ⇑(x ^ n).coeff := by
   induction n with
   | zero =>
     funext g
@@ -299,7 +291,7 @@ theorem convPow_coeff (x : MonoidAlgebra ℝ G) (n : ℕ) : convPow ⇑x.coeff n
 /-- The return probability of a finitely supported step distribution is the coefficient at `1`
 of a power in the monoid algebra. -/
 @[simp]
-theorem returnProb_coeff (x : MonoidAlgebra ℝ G) (n : ℕ) :
+theorem returnProb_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) :
     returnProb ⇑x.coeff n = (x ^ n).coeff 1 := by
   rw [returnProb_def, convPow_coeff]
 

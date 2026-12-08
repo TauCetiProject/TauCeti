@@ -34,11 +34,10 @@ groupings agree.
 For absolutely summable families in a complete normed ring, the convolution exists, sums to the
 product of the sums, and is associative: the fibres of multiplication partition `M × M`, and the
 triple family injects into `M × M × M`, where the product family is summable.
+The product of the monoid algebra is convolution of coefficient functions.
 
 On a group, the fibre of multiplication at `x` is parametrised by either coordinate, which turns
 convolution into the familiar sums `∑' y, L (f (x / y)) (g y)` and `∑' y, L (f y) (g (y⁻¹ * x))`.
-In particular, the product of the monoid algebra of a group is convolution of coefficient
-functions.
 
 ## Main results
 
@@ -58,6 +57,8 @@ functions.
   `(∑ f) (∑ g)`, and is associative.
 * `DiscreteConvolution.ringConvolution_nonneg` and its additive version: the convolution of
   nonnegative families is nonnegative.
+* `MonoidAlgebra.ringConvolution_coeff` and its additive version: the coefficient function of
+  `x * y` is the ring convolution of those of `x` and `y`.
 * `DiscreteConvolution.mulFiberEquivDiv` and its additive version
   `DiscreteConvolution.addFiberEquivSub`: on a group, `y ↦ (x / y, y)` identifies `M` with the
   fibre `mulFiber x` of multiplication at `x`.
@@ -79,8 +80,6 @@ functions.
 * `DiscreteConvolution.ringConvolution_apply_inv` and its additive version
   `DiscreteConvolution.addRingConvolution_apply_neg`: on a group, with commutative values,
   `(f ⋆ᵣ g) x⁻¹ = ((g ·⁻¹) ⋆ᵣ (f ·⁻¹)) x`.
-* `MonoidAlgebra.ringConvolution_coeff` and its additive version: on a group, the coefficient
-  function of `x * y` is the ring convolution of those of `x` and `y`.
 * `DiscreteConvolution.norm_ringConvolution_apply_le` and its additive version
   `DiscreteConvolution.norm_addRingConvolution_apply_le`: on a group, over an ultrametric ring, if
   the coefficient norms of `f` and `g` are bounded by `A` and `B`, those of `f ⋆ᵣ g` are bounded by
@@ -252,6 +251,31 @@ theorem ringConvolution_nonneg {f g : M → R} (hf : ∀ x, 0 ≤ f x) (hg : ∀
 
 end Order
 
+section MonoidAlgebra
+
+variable {M R : Type*} [Monoid M] [Semiring R] [TopologicalSpace R]
+
+/-- The coefficient function of a product in the monoid algebra is the ring convolution of the
+coefficient functions. -/
+@[to_additive (dont_translate := R) (attr := simp) _root_.AddMonoidAlgebra.addRingConvolution_coeff
+  /-- The coefficient function of a product in the additive monoid algebra is the additive ring
+  convolution of the coefficient functions. -/]
+theorem _root_.MonoidAlgebra.ringConvolution_coeff (x y : MonoidAlgebra R M) :
+    ⇑x.coeff ⋆ᵣ ⇑y.coeff = ⇑(x * y).coeff := by
+  classical
+  funext m
+  -- only the finitely many pairs in `x.coeff.support ×ˢ y.coeff.support` contribute
+  rw [ringConvolution_apply, tsum_subtype (mulFiber m) fun p : M × M ↦ x.coeff p.1 * y.coeff p.2,
+    tsum_eq_sum (s := x.coeff.support ×ˢ y.coeff.support), Finset.sum_product,
+    MonoidAlgebra.coeff_mul]
+  · simp [Finsupp.sum, Set.indicator_apply, mem_mulFiber]
+  · intro p hp
+    rw [Finset.mem_product, not_and_or, Finsupp.notMem_support_iff,
+      Finsupp.notMem_support_iff] at hp
+    rcases hp with h | h <;> simp [Set.indicator_apply, h]
+
+end MonoidAlgebra
+
 section Group
 
 variable {M S E E' F R : Type*} [Group M]
@@ -393,17 +417,6 @@ theorem ringConvolution_apply_inv [NonUnitalNonAssocCommSemiring R] [Topological
     ← (Equiv.mulLeft x).tsum_eq fun y ↦ g y⁻¹ * f (y⁻¹ * x)⁻¹]
   refine tsum_congr fun y ↦ ?_
   simp [mul_comm]
-
-/-- On a group, the coefficient function of a product in the monoid algebra is the ring
-convolution of the coefficient functions. -/
-@[to_additive (dont_translate := R) (attr := simp) _root_.AddMonoidAlgebra.addRingConvolution_coeff
-  /-- On an additive group, the coefficient function of a product in the additive monoid algebra
-  is the additive ring convolution of the coefficient functions. -/]
-theorem _root_.MonoidAlgebra.ringConvolution_coeff [Semiring R] [TopologicalSpace R]
-    (x y : MonoidAlgebra R M) : ⇑x.coeff ⋆ᵣ ⇑y.coeff = ⇑(x * y).coeff := by
-  funext g
-  rw [ringConvolution_eq_tsum_inv_mul, MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum,
-    tsum_eq_sum (s := x.coeff.support) fun a ha ↦ by simp [Finsupp.notMem_support_iff.1 ha]]
 
 end Group
 
