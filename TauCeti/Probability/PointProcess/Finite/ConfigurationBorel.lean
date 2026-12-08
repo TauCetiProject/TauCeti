@@ -37,7 +37,7 @@ namespace TauCeti
 variable {S : Type*} [MeasurableSpace S]
 
 /-- The increasing tuples for a real-valued ordering form a measurable set. -/
-private theorem measurableSet_increasingTuples {f : S → ℝ} (hf : Measurable f) :
+theorem measurableSet_increasingTuples {f : S → ℝ} (hf : Measurable f) :
     MeasurableSet {z : Σ n : ℕ, Fin n → S | StrictMono (f ∘ z.2)} := by
   refine measurableSet_sigma_iff.mpr fun n => ?_
   exact (measurableSet_setOf_strictMono (ι := Fin n) (α := ℝ)).preimage
@@ -153,6 +153,14 @@ noncomputable def increasingTuplesMeasurableEquiv (f : S → ℝ) (hf : Measurab
     (hinj : Injective f) (z : {z : Σ n : ℕ, Fin n → S | StrictMono (f ∘ z.2)}) :
     increasingTuplesMeasurableEquiv f hf hinj z = toConfig z.val.2 :=
   (rfl)
+
+/-- The inverse increasing-tuple equivalence enumerates exactly the points of the configuration. -/
+@[simp] theorem range_increasingTuplesMeasurableEquiv_symm_apply (f : S → ℝ)
+    (hf : Measurable f) (hinj : Injective f) (s : Finset S) :
+    Set.range ((increasingTuplesMeasurableEquiv f hf hinj).symm s).val.2 = (s : Set S) := by
+  simpa only [increasingTuplesMeasurableEquiv_apply, coe_toConfig] using
+    congrArg (fun t : Finset S => (t : Set S))
+      ((increasingTuplesMeasurableEquiv f hf hinj).apply_symm_apply s)
 
 /-- Finite configurations with the final σ-algebra of the tuple maps are standard Borel
 whenever the point space is standard Borel. -/
