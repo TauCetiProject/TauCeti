@@ -158,29 +158,31 @@ theorem _root_.MDifferentiable.thetaSlash {f : ℍ → ℂ} (hf : MDifferentiabl
       (by simp : (0 : ℝ) < (Matrix.SpecialLinearGroup.mapGL ℝ g).det.val))).div
     ((mdifferentiable_thetaAutomorphy g).pow _) fun z ↦ pow_ne_zero _ (thetaAutomorphy_ne_zero g z)
 
-/-- **Slashing by `g ∈ Γ₀(4)` preserves the cusp condition**: the cusp quotient of `f ∣ g` at
+/-- **Cusp quotients of a slash.** For `g ∈ Γ₀(4)`, the cusp quotient of `f ∣ g` at
 `A ∈ SL(2, ℤ)` is that of `f` at `g A`, because `|j(g, z)|² = |c z + d|` and `c z + d` is a
 cocycle. -/
+theorem norm_thetaSlash_smul_div {g : SL(2, ℤ)} (hg : g ∈ Gamma0 4) (f : ℍ → ℂ) (A : SL(2, ℤ))
+    (z : ℍ) :
+    ‖thetaSlash k g f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2) =
+      ‖f ((g * A) • z)‖ / ‖denom (g * A : SL(2, ℤ)) z‖ ^ ((2 * k + 1 : ℝ) / 2) := by
+  -- `|j(g, w)|^{2k+1} = |c w + d|^{(2k+1)/2}`, from `|j(g, w)|² = |c w + d|`
+  have hj : ‖thetaAutomorphy g (A • z)‖ ^ (2 * k + 1) =
+      ‖denom g (A • z : ℍ)‖ ^ ((2 * k + 1 : ℝ) / 2) := by
+    rw [ModularGroup.denom_apply, ← norm_thetaAutomorphy_sq_of_mem_Gamma0 hg,
+      ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
+    congr 1
+    push_cast
+    ring
+  have hcoc : denom (g * A : SL(2, ℤ)) z = denom g (A • z : ℍ) * denom A z :=
+    Matrix.SpecialLinearGroup.denom_mapGL_mul g A z
+  rw [thetaSlash_apply, norm_div, norm_pow, hj, hcoc, norm_mul,
+    Real.mul_rpow (norm_nonneg _) (norm_nonneg _), div_div, mul_smul]
+
+/-- **Slashing by `g ∈ Γ₀(4)` preserves the cusp condition**: the cusp quotient of `f ∣ g` at
+`A ∈ SL(2, ℤ)` is that of `f` at `g A` (`TauCeti.HalfIntegralForm.norm_thetaSlash_smul_div`). -/
 theorem BoundedAtCusps.thetaSlash {f : ℍ → ℂ} (hf : BoundedAtCusps k f) {g : SL(2, ℤ)}
     (hg : g ∈ Gamma0 4) : BoundedAtCusps k (thetaSlash k g f) := boundedAtCusps_iff.mpr fun A ↦ by
-  have key : (fun z : ℍ ↦
-      ‖HalfIntegralForm.thetaSlash k g f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2)) =
-      fun z : ℍ ↦ ‖f ((g * A) • z)‖ / ‖denom (g * A : SL(2, ℤ)) z‖ ^ ((2 * k + 1 : ℝ) / 2) := by
-    ext z
-    -- `|j(g, w)|^{2k+1} = |c w + d|^{(2k+1)/2}`, from `|j(g, w)|² = |c w + d|`
-    have hj : ‖thetaAutomorphy g (A • z)‖ ^ (2 * k + 1) =
-        ‖denom g (A • z : ℍ)‖ ^ ((2 * k + 1 : ℝ) / 2) := by
-      rw [ModularGroup.denom_apply, ← norm_thetaAutomorphy_sq_of_mem_Gamma0 hg,
-        ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
-      congr 1
-      push_cast
-      ring
-    have hcoc : denom (g * A : SL(2, ℤ)) z = denom g (A • z : ℍ) * denom A z :=
-      Matrix.SpecialLinearGroup.denom_mapGL_mul g A z
-    rw [thetaSlash_apply, norm_div, norm_pow, hj, hcoc, norm_mul,
-      Real.mul_rpow (norm_nonneg _) (norm_nonneg _), div_div, mul_smul]
-  rw [key]
-  exact boundedAtCusps_iff.mp hf (g * A)
+  simpa only [norm_thetaSlash_smul_div hg] using boundedAtCusps_iff.mp hf (g * A)
 
 /-! ### Translation of forms -/
 
