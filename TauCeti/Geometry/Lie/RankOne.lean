@@ -255,10 +255,10 @@ theorem exists_contMDiffMonoidMorphism_of_lie_eq_smul (B : LinearMap.BilinForm �
     B.exists_injective_lieHom_soThree_of_lie_eq_smul hBs hBp hB (neg_ne_zero.mpr hα) hy0 hy' hx'
       hyx
   -- Transport `f` to the native Lie algebra of `SU(2)` and integrate it.
-  let ψ := f.comp (suTwoLieEquivSoThree.toLieHom.comp SU2.nativeLieEquiv.toLieHom)
+  let ψ := f.comp SU2.nativeLieEquivSoThree.toLieHom
   have hψ (v : Fin 3 → ℝ) :
       ψ (SU2.nativeLieEquiv.symm (suTwoEquiv v)) = f (soThreeEquiv ℝ v) := by
-    simp [ψ]
+    simp [ψ, ← SU2.nativeLieEquivSoThree_symm_soThreeEquiv]
   have hcoroot : ψ SU2.torusGenerator = (-2 : ℝ) • f (soThreeEquiv ℝ (Pi.single 2 1)) := by
     simp [ψ]
   have hmem : ψ SU2.torusGenerator ∈ t := by
@@ -266,7 +266,7 @@ theorem exists_contMDiffMonoidMorphism_of_lie_eq_smul (B : LinearMap.BilinForm �
     exact t.smul_mem _ hf₂
   refine ⟨ψ.integrate, ?_, ?_, ?_, ?_, c, hc, ?_, ?_⟩
   · rw [LieHom.lieMap_integrate]
-    exact hf.comp ((suTwoLieEquivSoThree.injective).comp SU2.nativeLieEquiv.injective)
+    exact hf.comp SU2.nativeLieEquivSoThree.injective
   · rwa [LieHom.lieMap_integrate]
   · have hsmul : (⟨_, hmem⟩ : t) = (-2 : ℝ) • ⟨_, hf₂⟩ := Subtype.ext (by simp [hcoroot])
     simp only [LieHom.lieMap_integrate]

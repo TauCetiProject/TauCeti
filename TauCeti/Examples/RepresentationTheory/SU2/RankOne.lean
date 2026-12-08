@@ -88,38 +88,27 @@ local notation "𝔤" =>
 local notation "𝔱" => LieSubalgebra.toSubmodule
   (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, SU2.lieAlgebra.toSubmodule)) SU2.nativeTorus)
 
-/-- The isomorphism of the native Lie algebra of `SU(2)` with `so(3)`, sending the images of
-`-iσₐ/2` to the infinitesimal rotations `êₐ`. -/
-def lieEquivSoThree : 𝔤 ≃ₗ⁅ℝ⁆ so (Fin 3) ℝ :=
-  SU2.nativeLieEquiv.trans suTwoLieEquivSoThree
-
-/-- The inverse isomorphism sends `êₐ` to the image of `-iσₐ/2`, for every coordinate vector. -/
-@[simp]
-theorem lieEquivSoThree_symm_soThreeEquiv (x : Fin 3 → ℝ) :
-    lieEquivSoThree.symm (soThreeEquiv ℝ x) = SU2.nativeLieEquiv.symm (suTwoEquiv x) := by
-  rw [LieEquiv.symm_apply_eq]
-  simp [lieEquivSoThree]
-
-/-- The isomorphism sends `diag(i, -i) = -2 (-iσ₃/2)` to `-2 Z`, for the generator
-`Z = soThreeZ ℝ` of the rotations about the third axis. -/
-theorem lieEquivSoThree_torusGenerator :
-    lieEquivSoThree SU2.torusGenerator = (-2 : ℝ) • soThreeZ ℝ := by
-  rw [lieEquivSoThree, LieEquiv.trans_apply, nativeLieEquiv_torusGenerator, map_smul,
-    suTwoLieEquivSoThree_suTwoEquiv]
+/-- `TauCeti.SU2.nativeLieEquivSoThree` sends `diag(i, -i) = -2 (-iσ₃/2)` to `-2 Z`, for the
+generator `Z = soThreeZ ℝ` of the rotations about the third axis. -/
+theorem nativeLieEquivSoThree_torusGenerator_eq_smul_soThreeZ :
+    nativeLieEquivSoThree SU2.torusGenerator = (-2 : ℝ) • soThreeZ ℝ := by
+  rw [nativeLieEquivSoThree_torusGenerator]
   congr 2
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;> simp
 
 /-- The invariant form `B` on the native Lie algebra of `SU(2)`: the dot product of the vectors of
-`so(3)`, transported along `TauCeti.Examples.SpecialUnitaryTwo.lieEquivSoThree`
+`so(3)`, transported along `TauCeti.SU2.nativeLieEquivSoThree`
 (`TauCeti.Examples.SpecialUnitaryTwo.isSymm_form`,
 `TauCeti.Examples.SpecialUnitaryTwo.lieInvariant_form`). -/
 def form : LinearMap.BilinForm ℝ 𝔤 :=
-  (soThreeForm ℝ).compl₁₂ lieEquivSoThree.toLinearMap lieEquivSoThree.toLinearMap
+  (soThreeForm ℝ).compl₁₂ nativeLieEquivSoThree.toLinearMap
+    nativeLieEquivSoThree.toLinearMap
 
 /-- `B(X, Y)` is the dot product of the vectors of `X` and `Y` in `so(3)`. -/
 @[simp]
-theorem form_apply (X Y : 𝔤) : form X Y = soThreeForm ℝ (lieEquivSoThree X) (lieEquivSoThree Y) :=
+theorem form_apply (X Y : 𝔤) :
+    form X Y = soThreeForm ℝ (nativeLieEquivSoThree X) (nativeLieEquivSoThree Y) :=
   (rfl)
 
 /-- `B` is symmetric. -/
@@ -139,38 +128,41 @@ abbrev torusGenerator' : 𝔱 :=
 
 /-- The line `ℝ Z` of `so(3)` is carried onto `𝔱`. -/
 theorem map_span_soThreeZ :
-    (ℝ ∙ soThreeZ ℝ).map lieEquivSoThree.symm.toLinearEquiv.toLinearMap = 𝔱 := by
-  have h : lieEquivSoThree.symm (soThreeZ ℝ) = (-(1 / 2) : ℝ) • SU2.torusGenerator := by
-    rw [LieEquiv.symm_apply_eq, map_smul, lieEquivSoThree_torusGenerator, smul_smul]
+    (ℝ ∙ soThreeZ ℝ).map nativeLieEquivSoThree.symm.toLinearEquiv.toLinearMap = 𝔱 := by
+  have h : nativeLieEquivSoThree.symm (soThreeZ ℝ) = (-(1 / 2) : ℝ) • SU2.torusGenerator := by
+    rw [LieEquiv.symm_apply_eq, map_smul, nativeLieEquivSoThree_torusGenerator_eq_smul_soThreeZ,
+      smul_smul]
     norm_num
   rw [Submodule.map_span, Set.image_singleton, LinearEquiv.coe_toLinearMap,
     LieEquiv.coe_toLinearEquiv, h, Submodule.span_singleton_smul_eq (by norm_num),
     toSubmodule_lieSubalgebraOfSubgroup_nativeTorus]
 
-/-- The restriction `ℝ Z ≃ 𝔱` of `TauCeti.Examples.SpecialUnitaryTwo.lieEquivSoThree`. -/
+/-- The restriction `ℝ Z ≃ 𝔱` of `TauCeti.SU2.nativeLieEquivSoThree`. -/
 def torusEquiv : (ℝ ∙ soThreeZ ℝ) ≃ₗ[ℝ] 𝔱 :=
-  (lieEquivSoThree.symm.toLinearEquiv.submoduleMap _).trans (LinearEquiv.ofEq _ _ map_span_soThreeZ)
+  (nativeLieEquivSoThree.symm.toLinearEquiv.submoduleMap _).trans
+    (LinearEquiv.ofEq _ _ map_span_soThreeZ)
 
 /-- `TauCeti.Examples.SpecialUnitaryTwo.torusEquiv` is the restriction of the inverse of
-`TauCeti.Examples.SpecialUnitaryTwo.lieEquivSoThree`. -/
+`TauCeti.SU2.nativeLieEquivSoThree`. -/
 @[simp]
 theorem coe_torusEquiv_apply (H : ℝ ∙ soThreeZ ℝ) :
-    (torusEquiv H : 𝔤) = lieEquivSoThree.symm H :=
+    (torusEquiv H : 𝔤) = nativeLieEquivSoThree.symm H :=
   (rfl)
 
 /-- The root plane `V = span(e₀, e₁)` of `𝔱`: the image of the plane `Z^⊥` of `so(3)`. -/
 def rootPlane : Submodule ℝ 𝔤 :=
-  (LinearMap.ker (soThreeForm ℝ (soThreeZ ℝ))).map lieEquivSoThree.symm.toLinearEquiv.toLinearMap
+  (LinearMap.ker (soThreeForm ℝ (soThreeZ ℝ))).map
+    nativeLieEquivSoThree.symm.toLinearEquiv.toLinearMap
 
-/-- The restriction `Z^⊥ ≃ V` of `TauCeti.Examples.SpecialUnitaryTwo.lieEquivSoThree`. -/
+/-- The restriction `Z^⊥ ≃ V` of `TauCeti.SU2.nativeLieEquivSoThree`. -/
 def planeEquiv : LinearMap.ker (soThreeForm ℝ (soThreeZ ℝ)) ≃ₗ[ℝ] rootPlane :=
-  lieEquivSoThree.symm.toLinearEquiv.submoduleMap _
+  nativeLieEquivSoThree.symm.toLinearEquiv.submoduleMap _
 
 /-- `TauCeti.Examples.SpecialUnitaryTwo.planeEquiv` is the restriction of the inverse of
-`TauCeti.Examples.SpecialUnitaryTwo.lieEquivSoThree`. -/
+`TauCeti.SU2.nativeLieEquivSoThree`. -/
 @[simp]
 theorem coe_planeEquiv_apply (v : LinearMap.ker (soThreeForm ℝ (soThreeZ ℝ))) :
-    (planeEquiv v : 𝔤) = lieEquivSoThree.symm v :=
+    (planeEquiv v : 𝔤) = nativeLieEquivSoThree.symm v :=
   (rfl)
 
 /-- The root `α` of `𝔱` on the root plane `V`, with `α(diag(i, -i)) = 2`
@@ -187,7 +179,7 @@ def rotation : Module.End ℝ rootPlane :=
 `𝔱` of the diagonal torus, for the invariant form `B`: every `X ∈ 𝔱` acts on `V` by
 `ad X = α(X) J`. -/
 theorem isRootPlane : IsRootPlane form 𝔱 root rootPlane rotation :=
-  (isRootPlane_soThree.map lieEquivSoThree.symm (fun x y ↦ by simp) torusEquiv (fun _ ↦ rfl)
+  (isRootPlane_soThree.map nativeLieEquivSoThree.symm (fun x y ↦ by simp) torusEquiv (fun _ ↦ rfl)
     planeEquiv (fun _ ↦ rfl)).neg
 
 /-- **The root takes the value `2` on `diag(i, -i)`**, which is therefore the coroot `α∨`. -/
@@ -196,7 +188,8 @@ theorem root_torusGenerator : root torusGenerator' = 2 := by
       ⟨(-2 : ℝ) • soThreeZ ℝ, Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)⟩ := by
     rw [LinearEquiv.symm_apply_eq]
     refine Subtype.ext ?_
-    rw [coe_torusEquiv_apply, eq_comm, LieEquiv.symm_apply_eq, lieEquivSoThree_torusGenerator]
+    rw [coe_torusEquiv_apply, eq_comm, LieEquiv.symm_apply_eq,
+      nativeLieEquivSoThree_torusGenerator_eq_smul_soThreeZ]
   rw [root, LinearMap.neg_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     LinearMap.domRestrict_apply, map_smul, soThreeForm_apply_soThreeEquiv]
   norm_num [dotProduct, Fin.sum_univ_three]
@@ -222,10 +215,10 @@ theorem coe_rotation_apply :
       ⟨soThreeEquiv ℝ (Pi.single 1 1), by
         simp [dotProduct, Fin.sum_univ_three]⟩ := by
     rw [LinearEquiv.symm_apply_eq]
-    exact Subtype.ext (by rw [coe_planeEquiv_apply, lieEquivSoThree_symm_soThreeEquiv])
+    exact Subtype.ext (by rw [coe_planeEquiv_apply, nativeLieEquivSoThree_symm_soThreeEquiv])
   rw [rotation, LinearMap.neg_apply, LinearEquiv.conj_apply_apply, h, Submodule.coe_neg,
     coe_planeEquiv_apply, coe_soThreeRotation_apply, lie_soThreeEquiv, ← map_neg, ← map_neg,
-    lieEquivSoThree_symm_soThreeEquiv]
+    nativeLieEquivSoThree_symm_soThreeEquiv]
   congr 2
   ext i
   fin_cases i <;> simp [cross_apply]
@@ -322,8 +315,7 @@ theorem torusExp_mul_single_zero_one_mul_inv (t : ℝ) :
   rw [← SU2.torusExp_neg, SU2.coe_torusExp, SU2.coe_torusExp]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.single, ← Complex.exp_add]
-  ring_nf
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.single, ← Complex.exp_add, two_mul, add_mul]
 
 /-- **Conjugation by the torus multiplies `E₂₁` by `e^{-2it}`**. -/
 theorem torusExp_mul_single_one_zero_mul_inv (t : ℝ) :
@@ -333,8 +325,7 @@ theorem torusExp_mul_single_one_zero_mul_inv (t : ℝ) :
   rw [← SU2.torusExp_neg, SU2.coe_torusExp, SU2.coe_torusExp]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.single, ← Complex.exp_add]
-  ring_nf
+    simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.single, ← Complex.exp_add, two_mul, add_mul]
 
 /-- **`ad H` has eigenvalue `2i = i α(H)` on `E₁₂`**: `[diag(i, -i), E₁₂] = 2i E₁₂`, the derivative
 at `t = 0` of `torusExp_mul_single_zero_one_mul_inv`. -/
@@ -344,8 +335,7 @@ theorem lie_torusGenerator_single_zero_one :
       (2 * Complex.I) • (Matrix.single 0 1 1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [toMatrix_nativeLieEquiv_torusGenerator, Ring.lie_def]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.single]
-  ring
+  fin_cases i <;> fin_cases j <;> simp [Matrix.single, two_mul, sub_eq_add_neg]
 
 /-- **`ad H` has eigenvalue `-2i = -i α(H)` on `E₂₁`**: `[diag(i, -i), E₂₁] = -2i E₂₁`. -/
 theorem lie_torusGenerator_single_one_zero :
@@ -354,7 +344,6 @@ theorem lie_torusGenerator_single_one_zero :
       (-(2 * Complex.I)) • (Matrix.single 1 0 1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [toMatrix_nativeLieEquiv_torusGenerator, Ring.lie_def]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.single]
-  ring
+  fin_cases i <;> fin_cases j <;> simp [Matrix.single, two_mul, sub_eq_add_neg]
 
 end TauCeti.Examples.SpecialUnitaryTwo

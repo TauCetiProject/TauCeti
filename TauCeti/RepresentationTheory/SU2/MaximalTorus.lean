@@ -24,7 +24,8 @@ subgroup is continuous and has period `2π`, so `T` is compact and connected. A 
 subgroup of `G` containing `T` corresponds to a commutative subgroup of the matrix group containing
 `TauCeti.SU2.torus`, which is its own centralizer (`TauCeti.SU2.eq_torus_of_isMulCommutative`), so
 `T` is maximal. Finally `X` lies in the Lie algebra `𝔱` of `T`, and spans it: an element of `𝔱`
-commutes with `X`, and the cross product with `X` vanishes only on its multiples.
+commutes with `X`, and the cross product with `X` vanishes only on its multiples, the vectors
+linearly dependent with it.
 
 ## Main definitions
 
@@ -160,17 +161,15 @@ theorem toSubmodule_lieSubalgebraOfSubgroup_nativeTorus :
     torusGenerator_mem_lieSubalgebraOfSubgroup_nativeTorus)
   rw [LieEquiv.map_lie, nativeLieEquiv_torusGenerator, map_zero, lie_smul] at hlie
   obtain ⟨x, hx⟩ := suTwoEquiv.surjective (nativeLieEquiv X)
-  rw [← hx, lie_suTwoEquiv, ← map_smul, map_eq_zero_iff _ suTwoEquiv.injective] at hlie
-  -- The coordinates of `X` on `-iσ₁/2` and `-iσ₂/2` vanish.
-  have h₀ : x 0 = 0 := by simpa [cross_apply] using congrFun hlie 1
-  have h₁ : x 1 = 0 := by simpa [cross_apply] using congrFun hlie 0
-  have hx' : suTwoEquiv x = x 2 • suTwoEquiv (Pi.single 2 1) := by
-    rw [← map_smul]
-    congr 1
-    ext i
-    fin_cases i <;> simp [h₀, h₁]
-  refine Submodule.mem_span_singleton.2 ⟨-(x 2 / 2), nativeLieEquiv.injective ?_⟩
-  rw [map_smul, LieEquiv.coe_toLieHom, nativeLieEquiv_torusGenerator, ← hx, hx', smul_smul]
+  -- `x ⨯₃ e₂ = 0` exactly when `e₂, x` are linearly dependent, that is, `x` is a multiple of `e₂`.
+  rw [← hx, lie_suTwoEquiv, ← map_smul, map_eq_zero_iff _ suTwoEquiv.injective,
+    smul_eq_zero_iff_right (by norm_num), ← cross_anticomm, neg_eq_zero, ← not_ne_iff,
+    crossProduct_ne_zero_iff_linearIndependent,
+    LinearIndependent.pair_iff' (Pi.single_ne_zero_iff.2 one_ne_zero)] at hlie
+  push Not at hlie
+  obtain ⟨c, rfl⟩ := hlie
+  refine Submodule.mem_span_singleton.2 ⟨-(c / 2), nativeLieEquiv.injective ?_⟩
+  rw [map_smul, LieEquiv.coe_toLieHom, nativeLieEquiv_torusGenerator, ← hx, map_smul, smul_smul]
   congr 1
   ring
 
