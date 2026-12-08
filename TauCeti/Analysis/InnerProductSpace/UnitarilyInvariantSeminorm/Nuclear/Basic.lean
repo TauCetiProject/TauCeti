@@ -151,6 +151,13 @@ theorem _root_.LinearMap.traceInner_polarFactor (A : E →ₗ[𝕜] F) :
     LinearMap.traceInner A A.polarFactor = nuclear 𝕜 E F A := by
   rw [LinearMap.traceInner_def, A.trace_adjoint_comp_polarFactor, RCLike.ofReal_re]
 
+/-- The real trace pairing of the canonical polar factor with the map is the nuclear seminorm:
+`⟪U_A, A⟫ = ‖A‖₁`. -/
+@[simp]
+theorem _root_.LinearMap.traceInner_polarFactor_left (A : E →ₗ[𝕜] F) :
+    LinearMap.traceInner A.polarFactor A = nuclear 𝕜 E F A := by
+  rw [LinearMap.traceInner_comm, A.traceInner_polarFactor]
+
 /-- **Attainment of trace duality for the nuclear seminorm**: every map `B` admits a contraction
 `U` (`‖U‖ ≤ 1`) with `range U ≤ range B`, `range U† ≤ range B†`, and `tr (U† B) = ‖B‖₁`. -/
 theorem exists_opNorm_le_one_trace_adjoint_comp_eq_nuclear (B : E →ₗ[𝕜] F) :
