@@ -172,6 +172,42 @@ theorem dataHeisenbergRep_eq (s : n → ℤˣ) :
       (μ := W.vacuumMeasure n) (e := W.adelicVacuum n) := by
   rfl
 
+/-- The vacuum vector of the space of data is the vacuum of the reproducing model. -/
+theorem dataVacuum_eq (s : n → ℤˣ) : W.dataVacuum s = ReproducingModel.vacuum :=
+  ReproducingModel.ext fun x ↦ by rw [dataVacuum_apply, ReproducingModel.vacuum_apply]
+
+/-- The adelic Heisenberg datum on two finite vectors is the finite datum:
+`β_s(finVec x, finVec y) = β_f(x, y) = ψ₀(½ y* x)`. -/
+theorem adelicHeisenbergDatum_finVec_finVec (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E]) :
+    adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s (W.finVec x) (W.finVec y) =
+      W.finiteDatum n x y := by
+  classical
+  have h := (W.adelicOrthogonalSum s).apply_equiv_equiv (0, x) (0, y)
+  rw [adelicOrthogonalSum_equiv, HeisenbergDatum.zero_apply, one_mul] at h
+  rwa [W.finVec_eq_coordEquiv, W.finVec_eq_coordEquiv]
+
+/-- The adelic Heisenberg datum is trivial between a real vector and a finite vector. -/
+theorem adelicHeisenbergDatum_realVec_finVec (s : n → ℤˣ) (y : InfinitePlace E × n → ℂ)
+    (z : n → 𝔸ᶠ[E]) :
+    adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s (W.realVec y) (W.finVec z) =
+      1 := by
+  classical
+  have h := (W.adelicOrthogonalSum s).apply_equiv_equiv (y, 0) (0, z)
+  rw [adelicOrthogonalSum_equiv, HeisenbergDatum.apply_zero, HeisenbergDatum.zero_apply,
+    one_mul] at h
+  rwa [W.realVec_eq_coordEquiv, W.finVec_eq_coordEquiv]
+
+/-- The Heisenberg operators of a real vector and of a finite vector commute. -/
+theorem dataHeisenbergRep_realVec_finVec_comm (s : n → ℤˣ) (y : InfinitePlace E × n → ℂ)
+    (z : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.realVec y) (W.dataHeisenbergRep s (W.finVec z) f) =
+      W.dataHeisenbergRep s (W.finVec z) (W.dataHeisenbergRep s (W.realVec y) f) := by
+  have h := (adelicHeisenbergDatum n (W.j / 2) W.half_j_mem_skewAdjoint s).apply_mul_apply_swap
+    (W.realVec y) (W.finVec z)
+  rw [adelicHeisenbergDatum_realVec_finVec, one_mul] at h
+  rw [HeisenbergDatum.Representation.apply_apply, HeisenbergDatum.Representation.apply_apply,
+    adelicHeisenbergDatum_realVec_finVec, h, add_comm]
+
 /-! ### The finite operators and the finite part -/
 
 /-- The **finite Heisenberg operator** `ϱ_f(z) = semi(z) · ϱ(finVec z)` of a finite adelic

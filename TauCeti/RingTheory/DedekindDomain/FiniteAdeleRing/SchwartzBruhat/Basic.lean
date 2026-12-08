@@ -211,6 +211,16 @@ theorem isCompact_projectPlaces_piIntegralAdeles (T : Set (HeightOneSpectrum R))
   rw [← hrange]
   exact isCompact_range hφ
 
+omit [Finite ι] in
+/-- Projecting onto a set of places keeps the integral vectors integral. -/
+theorem projectPlaces_mem_piIntegralAdeles (T : Set (HeightOneSpectrum R))
+    {x : ι → FiniteAdeleRing R K} (hx : x ∈ piIntegralAdeles R K ι) :
+    projectPlaces T x ∈ piIntegralAdeles R K ι := by
+  rw [mem_piIntegralAdeles] at hx ⊢
+  intro i
+  rw [projectPlaces_eq_smul, Pi.smul_apply, smul_eq_mul]
+  exact mul_mem (indicatorOne_mem_integralAdeles T) (hx i)
+
 /-- The kernel of the projection is contained in the integral box. -/
 theorem mem_integralBox_of_projectPlaces_eq_zero {S : Set (HeightOneSpectrum R)}
     {x : ι → FiniteAdeleRing R K} (hx : projectPlaces S x = 0) : x ∈ integralBox S := by

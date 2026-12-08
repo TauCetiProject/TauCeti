@@ -29,13 +29,18 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n : Type*} [Fintype n] [DecidableEq n]
 
+omit [IsCMField E] [DecidableEq n] in
+/-- The lattice `Ôⁿ` has mass one for the finite vector measure. -/
+theorem finiteVectorMeasure_piIntegralAdeles :
+    finiteVectorMeasure (𝓞 E) E n (piIntegralAdeles (𝓞 E) E n) = 1 := by
+  rw [coe_piIntegralAdeles]
+  exact finiteVectorMeasure_integral _ _ _
+
 /-- The finite vacuum is a vacuum for the finite datum and the finite vector measure
 `finiteVectorMeasure (𝓞 E) E n`, the product of the Haar measures of the finite adeles
 normalized by `Ô`, which gives `Ôⁿ` mass one. -/
 instance isVacuum_finiteVectorMeasure :
     (W.finiteDatum n).IsVacuum (finiteVectorMeasure (𝓞 E) E n) (W.finiteVacuum n) :=
-  W.isVacuum_finiteVacuum (by
-    rw [coe_piIntegralAdeles]
-    exact finiteVectorMeasure_integral (𝓞 E) E n)
+  W.isVacuum_finiteVacuum finiteVectorMeasure_piIntegralAdeles
 
 end TauCeti.WeilData
