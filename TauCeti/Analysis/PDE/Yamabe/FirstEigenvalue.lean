@@ -31,9 +31,9 @@ properties of `λ₁(L_g)`:
 * **The Rayleigh inequality** `λ₁ ‖w‖²_{L²} ≤ E_g(w, w)` for every `w ∈ H¹(M)`
   (`firstEigenvalue_mul_le_energyForm`), and `λ₁` is the largest such constant on a nonempty `M`
   (`le_firstEigenvalue_iff`).
-* **Minimizers are weak eigenfunctions.** If `E_g(w, w) = λ₁ ‖w‖²_{L²}`, then
+* **Minimizers are exactly the weak eigenfunctions.** `E_g(w, w) = λ₁ ‖w‖²_{L²}` if and only if
   `E_g(w, v) = λ₁ ⟪w, v⟫_{L²}` for every `v ∈ H¹(M)`
-  (`energyForm_eq_firstEigenvalue_mul_inner`): the quadratic
+  (`energyForm_self_eq_firstEigenvalue_mul_iff`): for a minimizer, the quadratic
   `t ↦ E_g(w + t v, w + t v) - λ₁ ‖w + t v‖²_{L²}` is nonnegative and vanishes at `t = 0`.
 * **Positive eigenfunctions.** If a smooth positive `u` solves `L_g u = c u`, then `c = λ₁`
   (`firstEigenvalue_eq_of_conformalLaplacian_eq_mul`). Writing a smooth `φ` as
@@ -51,9 +51,7 @@ properties of `λ₁(L_g)`:
   `Y = inf {Q_g(w) | w ≠ 0}` has the sign of `λ₁(L_g)` (`sign_sInf_weakYamabeQuotient_eq`), by
   `TauCeti.Yamabe.sign_sInf_subcriticalYamabeQuotient_eq` at the exponents `pₙ` and `2`.
 * **The infimum is attained.** In dimension `n > 2` on a nonempty `M`, `λ₁` is the least Rayleigh
-  quotient (`isLeast_firstEigenvalue`), by the subcritical direct method at the exponent `2`, and
-  the minimizers are exactly the weak eigenfunctions
-  (`energyForm_self_eq_firstEigenvalue_mul_iff`).
+  quotient (`isLeast_firstEigenvalue`), by the subcritical direct method at the exponent `2`.
 * **The first eigenfunction.** On a connected `M` of dimension `n > 2`, `λ₁` has a smooth
   eigenfunction `φ` that is positive everywhere, and `λ₁` is simple: the smooth solutions of
   `L_g u = λ₁ u` and the weak eigenfunctions in `H¹(M)` are exactly the multiples of `φ`
@@ -153,13 +151,15 @@ theorem le_firstEigenvalue_iff [Nonempty M] {c : ℝ} :
   exact le_csInf ⟨_, _, SobolevH1.ofSmooth_one_ne_zero, rfl⟩ fun _ ⟨w, hw, hw'⟩ ↦ hw' ▸
     (le_div_iff₀ (pow_pos (SobolevH1.norm_toLp_pos_iff.2 hw) 2)).2 (h w)
 
-/-- **Rayleigh minimizers are weak eigenfunctions.** On a closed manifold, if `w ∈ H¹(M)` attains
-the first eigenvalue `λ₁` of the conformal Laplacian, in the sense that `E_g(w, w) = λ₁ ‖w‖²_{L²}`,
-then `E_g(w, v) = λ₁ ⟪w, v⟫_{L²}` for every `v ∈ H¹(M)`: `w` is a weak solution of
-`L_g w = λ₁ w`. -/
-theorem energyForm_eq_firstEigenvalue_mul_inner {w : SobolevH1 I M}
-    (hw : energyForm I w w = firstEigenvalue I M * ‖SobolevH1.toLp w‖ ^ 2) (v : SobolevH1 I M) :
-    energyForm I w v = firstEigenvalue I M * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp v) := by
+/-- **Rayleigh minimizers are exactly the weak eigenfunctions.** On a closed manifold,
+`w ∈ H¹(M)` attains the first eigenvalue `λ₁` of the conformal Laplacian,
+`E_g(w, w) = λ₁ ‖w‖²_{L²}`, if and only if it weakly solves `L_g w = λ₁ w`, that is
+`E_g(w, v) = λ₁ ⟪w, v⟫_{L²}` for every `v ∈ H¹(M)`. -/
+theorem energyForm_self_eq_firstEigenvalue_mul_iff {w : SobolevH1 I M} :
+    energyForm I w w = firstEigenvalue I M * ‖SobolevH1.toLp w‖ ^ 2 ↔
+      ∀ v : SobolevH1 I M,
+        energyForm I w v = firstEigenvalue I M * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp v) := by
+  refine ⟨fun hw v ↦ ?_, fun h ↦ by rw [h, real_inner_self_eq_norm_sq]⟩
   set l := firstEigenvalue I M
   set a := energyForm I v v - l * ‖SobolevH1.toLp v‖ ^ 2
   set b := 2 * (energyForm I w v - l * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp v))
@@ -303,8 +303,7 @@ theorem firstEigenvalue_eq_integral_scalarCurvature_div_iff [Nonempty M] :
       refine ae_eq_zero_of_integral_contMDiff_smul_eq_zero I hcont.locallyIntegrable
         fun φ hφ _ ↦ ?_
       let φ' : C^∞⟮I, M; ℝ⟯ := ⟨φ, hφ⟩
-      have he := energyForm_eq_firstEigenvalue_mul_inner h1
-        (SobolevH1.ofSmooth φ')
+      have he := energyForm_self_eq_firstEigenvalue_mul_iff.1 h1 (SobolevH1.ofSmooth φ')
       rw [energyForm_ofSmooth, SobolevH1.inner_toLp_ofSmooth] at he
       simp only [φ', ContMDiffMap.coe_one, Pi.one_def, mgradient_const, Pi.zero_apply,
         inner_zero_left, mul_zero, zero_add, one_mul, ContMDiffMap.coeFn_mk] at he
@@ -335,16 +334,6 @@ theorem sign_sInf_weakYamabeQuotient_eq (hn : 2 < finrank ℝ E) :
   exact sign_sInf_subcriticalYamabeQuotient_eq hp.le le_rfl le_rfl hp.le
 
 /-! ### The first eigenfunction -/
-
-/-- **Rayleigh minimizers are exactly the weak eigenfunctions.** On a closed manifold,
-`w ∈ H¹(M)` attains the first eigenvalue `λ₁` of the conformal Laplacian,
-`E_g(w, w) = λ₁ ‖w‖²_{L²}`, if and only if it weakly solves `L_g w = λ₁ w`, that is
-`E_g(w, v) = λ₁ ⟪w, v⟫_{L²}` for every `v ∈ H¹(M)`. -/
-theorem energyForm_self_eq_firstEigenvalue_mul_iff {w : SobolevH1 I M} :
-    energyForm I w w = firstEigenvalue I M * ‖SobolevH1.toLp w‖ ^ 2 ↔
-      ∀ v : SobolevH1 I M,
-        energyForm I w v = firstEigenvalue I M * inner ℝ (SobolevH1.toLp w) (SobolevH1.toLp v) :=
-  ⟨energyForm_eq_firstEigenvalue_mul_inner, fun h ↦ by rw [h, real_inner_self_eq_norm_sq]⟩
 
 /-- **The first eigenvalue is the least Rayleigh quotient.** On a nonempty closed manifold of
 dimension `n > 2`, the infimum `λ₁` of the Rayleigh quotient `E_g(w, w) / ‖w‖²_{L²}` of the
