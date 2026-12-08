@@ -189,21 +189,10 @@ the relation need not have all its classes nonempty. -/
 theorem valency_johnsonRel (hk : k ≤ Fintype.card α) (i : Fin (k + 1)) :
     valency (johnsonRel (α := α) (k := k)) i =
       (k.choose i.val * (Fintype.card α - k).choose i.val : ℕ) := by
-  have hpos : 0 < Fintype.card (Set.powersetCard α k) := by
-    rw [Set.powersetCard.fintypeCard]
+  have : Nonempty (Set.powersetCard α k) := by
+    rw [← Fintype.card_pos_iff, Set.powersetCard.fintypeCard]
     exact Nat.choose_pos hk
-  have hne : (Fintype.card (Set.powersetCard α k) : ℝ) ≠ 0 := by
-    exact_mod_cast hpos.ne'
-  apply (mul_left_cancel₀ hne)
-  rw [card_mul_valency]
-  have hcount : #{p : Set.powersetCard α k × Set.powersetCard α k | johnsonRel p.1 p.2 = i} =
-      Fintype.card (Set.powersetCard α k) *
-        (k.choose i.val * (Fintype.card α - k).choose i.val) := by
-    calc
-      _ = ∑ A : Set.powersetCard α k, #{B | johnsonRel A B = i} := by
-        simp only [card_filter, Fintype.sum_prod_type]
-      _ = _ := by simp [card_filter_johnsonRel]
-  exact_mod_cast hcount
+  exact valency_eq_of_forall_card_filter_eq _ fun A ↦ by simp [card_filter_johnsonRel]
 
 end Finite
 

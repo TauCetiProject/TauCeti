@@ -130,7 +130,7 @@ theorem isAssocScheme_hammingRel_iff :
           -- There is a single class, as the words have length `0`.
           have h0 : Fintype.card ι = 0 := Fintype.card_eq_zero
           have hi := i.isLt
-          exact ⟨isEmptyElim, isEmptyElim, Fin.ext (by simp; omega)⟩
+          exact ⟨isEmptyElim, isEmptyElim, Fin.ext (by rw [hammingRel_self, Fin.val_zero]; omega)⟩
         card_eq := card_filter_hammingRel_and_eq_of_hammingRel_eq }
     · exact isAssocScheme_hammingRel
 
@@ -138,17 +138,9 @@ theorem isAssocScheme_hammingRel_iff :
 `i` from a given word. -/
 theorem valency_hammingRel [Nonempty α] (i : Fin (Fintype.card ι + 1)) :
     valency (hammingRel (ι := ι) (α := α)) i =
-      ((Fintype.card ι).choose i * (Fintype.card α - 1) ^ (i : ℕ) : ℕ) := by
-  have hne : (Fintype.card (ι → α) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
-  apply mul_left_cancel₀ hne
-  rw [card_mul_valency]
-  have hcount : #{p : (ι → α) × (ι → α) | hammingRel p.1 p.2 = i} =
-      Fintype.card (ι → α) * ((Fintype.card ι).choose i * (Fintype.card α - 1) ^ (i : ℕ)) := by
-    calc
-      _ = ∑ x : ι → α, #{y | hammingRel x y = i} := by
-        simp only [card_filter, Fintype.sum_prod_type]
-      _ = _ := by simp [hammingRel_eq_iff, card_filter_hammingDist_eq]
-  exact_mod_cast hcount
+      ((Fintype.card ι).choose i * (Fintype.card α - 1) ^ (i : ℕ) : ℕ) :=
+  valency_eq_of_forall_card_filter_eq _ fun x ↦ by
+    simp [hammingRel_eq_iff, card_filter_hammingDist_eq]
 
 end Finite
 

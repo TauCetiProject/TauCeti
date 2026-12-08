@@ -139,8 +139,11 @@ theorem exists_equiv_hammingDist_eq {x y x' y' : ι → α}
   refine ⟨e.trans (φ.toEquiv.trans e.symm), fun u v ↦ ?_, ?_, ?_⟩
   · have hφ := φ.dist_eq (e u) (e v)
     rw [SimpleGraph.hammingGraph_dist, SimpleGraph.hammingGraph_dist, he] at hφ
-    rw [← he]
-    simpa using hφ
+    -- `e` preserves Hamming distances, so conjugating `φ` by `e` does too.
+    calc hammingDist (e.symm (φ (e u))) (e.symm (φ (e v)))
+        _ = hammingDist (e (e.symm (φ (e u)))) (e (e.symm (φ (e v)))) := (he _ _).symm
+        _ = hammingDist (φ (e u)) (φ (e v)) := by simp only [Equiv.apply_symm_apply]
+        _ = hammingDist u v := hφ
   · simp [hx]
   · simp [hy]
 
