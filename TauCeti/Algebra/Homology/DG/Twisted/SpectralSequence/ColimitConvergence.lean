@@ -178,9 +178,10 @@ theorem indexNextPageXNatTrans_app (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
 /-- The differentials of the pages `r` of the index spectral sequences from `pq₀` to `pq`, as a
 natural transformation on `ι`. -/
 noncomputable def indexPageDNatTrans (r : ℤ) (hr : 3 ≤ r) (pq₀ pq : ℤ × ℤ) :
-    S.indexPageXFunctor hM h𝒜 r hr pq₀ ⟶ S.indexPageXFunctor hM h𝒜 r hr pq where
-  app i := (((S.indexSpectralSequenceFunctor hM h𝒜).obj i).page r hr).d pq₀ pq
-  naturality _ _ g := (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom r hr).comm pq₀ pq
+    S.indexPageXFunctor hM h𝒜 r hr pq₀ ⟶ S.indexPageXFunctor hM h𝒜 r hr pq :=
+  Functor.whiskerLeft (S.indexSpectralSequenceFunctor hM h𝒜 ⋙
+    SpectralSequence.pageFunctor (ModuleCat.{max uP uM} R) _ 3 r hr)
+    (HomologicalComplex.dNatTrans (ModuleCat.{max uP uM} R) _ pq₀ pq)
 
 /-- The component of `indexPageDNatTrans` at `i` is the differential of the page `r`. -/
 @[simp]
