@@ -61,6 +61,9 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   its value one for the self-dual normalization of `Ô`.
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_pi_adeleFundamentalDomain`,
   `TauCeti.GlobalNumberFields.measure_pi_adeleFundamentalDomain`: the same for `K^ι ⊂ 𝔸_K^ι`.
+* `TauCeti.GlobalNumberFields.measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`: the measure
+  of the vectors in `𝔸_K^ι` with infinite components in `A` and finite components in `B` is
+  `vol(A) · μ_f(B) ^ #ι`.
 
 ## References
 
@@ -304,5 +307,39 @@ theorem measure_pi_adeleFundamentalDomain [Fintype ι] (μ : Measure 𝔸ᶠ[K])
       ((2 : ℝ≥0∞)⁻¹ ^ InfinitePlace.nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ *
         μ (FiniteAdeleRing.integralAdeles (𝓞 K) K)) ^ Fintype.card ι := by
   rw [Measure.pi_pi, measure_adeleFundamentalDomain, Finset.prod_const, Finset.card_univ]
+
+variable {K} in
+open Classical InfiniteAdeleRing mixedEmbedding in
+/-- **The measure of a product set in `𝔸_K^ι`.** For Lebesgue measure at the infinite places,
+transported from the mixed space, and a σ-finite measure `μf` on the finite adeles, the vectors
+`x ∈ 𝔸_K^ι` whose infinite components, read in the mixed space, lie in a set `A` and whose finite
+components lie in `B` form a set of measure `vol(A) · μf(B) ^ #ι`. -/
+theorem measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem [Fintype ι] (μf : Measure 𝔸ᶠ[K])
+    [SigmaFinite μf] (A : Set (ι → mixedSpace K)) (B : Set 𝔸ᶠ[K]) :
+    Measure.pi (fun _ : ι ↦ (volume.map (ringEquiv_mixedSpace K).symm).prod μf)
+        {x | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧ ∀ i, (x i).2 ∈ B} =
+      volume A * μf B ^ Fintype.card ι := by
+  set μi : Measure K∞ := volume.map (ringEquiv_mixedSpace K).symm
+  have : SigmaFinite μi :=
+    ((ringEquiv_mixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map volume
+      (continuous_ringEquiv_mixedSpace_symm K) (continuous_ringEquiv_mixedSpace K)).sigmaFinite
+  -- the coordinatewise measurable equivalence `K∞^ι ≃ (ℝ^{r₁} × ℂ^{r₂})^ι`
+  let e : (ι → K∞) ≃ᵐ (ι → mixedSpace K) := .piCongrRight fun _ ↦
+    ⟨(ringEquiv_mixedSpace K).toEquiv, (continuous_ringEquiv_mixedSpace K).measurable,
+      (continuous_ringEquiv_mixedSpace_symm K).measurable⟩
+  have hmix : MeasurePreserving e (Measure.pi fun _ ↦ μi) volume :=
+    measurePreserving_pi _ _ fun _ ↦ ⟨(continuous_ringEquiv_mixedSpace K).measurable, by
+      rw [Measure.map_map (continuous_ringEquiv_mixedSpace K).measurable
+        (continuous_ringEquiv_mixedSpace_symm K).measurable]
+      simp only [Function.comp_def, RingEquiv.apply_symm_apply, Measure.map_id']⟩
+  -- `arrowProdEquivProdArrow` splits a vector of adeles into its infinite and finite parts
+  have hS : {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧ ∀ i, (x i).2 ∈ B} =
+      MeasurableEquiv.arrowProdEquivProdArrow K∞ 𝔸ᶠ[K] ι ⁻¹'
+        ((e ⁻¹' A) ×ˢ Set.univ.pi fun _ ↦ B) :=
+    Set.ext fun _ ↦ and_congr_right fun _ ↦ ⟨fun h i _ ↦ h i, fun h i ↦ h i trivial⟩
+  refine (congrArg (Measure.pi fun _ : ι ↦ (μi.prod μf : Measure 𝔸[K])) hS).trans ?_
+  rw [(measurePreserving_arrowProdEquivProdArrow K∞ 𝔸ᶠ[K] ι (fun _ ↦ μi)
+    (fun _ ↦ μf)).measure_preimage_equiv, Measure.prod_prod, hmix.measure_preimage_equiv A,
+    Measure.pi_pi, Finset.prod_const, Finset.card_univ]
 
 end TauCeti.GlobalNumberFields
