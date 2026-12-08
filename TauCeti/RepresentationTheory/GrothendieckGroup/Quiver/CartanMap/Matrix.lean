@@ -166,8 +166,7 @@ theorem cartanMatrix_vertexProjective_apply (i j : Q) :
   classical
   have : ∀ a b : Q, Finite (a ⟶ b) :=
     finite_hom_of_module_finite_pathAlgebra k Q inferInstance
-  have : ∀ a b : Q, Finite (Quiver.Path a b) :=
-    finite_path_of_module_finite_pathAlgebra k Q inferInstance
+  have := (module_finite_pathAlgebra_iff k Q).mp inferInstance
   set M := 1 - (Matrix.of fun i j : Q ↦ (Nat.card (i ⟶ j) : ℤ))ᵀ
   set N := Matrix.of fun i j : Q ↦ (Nat.card (Quiver.Path j i) : ℤ)
   -- The last-arrow recursion for paths says that `N` also inverts `M`.

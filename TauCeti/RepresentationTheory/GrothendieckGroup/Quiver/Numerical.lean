@@ -67,7 +67,7 @@ instance isPerfPair_extEulerBilinear_pathAlgebra :
   let _ (a b : Q) : Fintype (a ⟶ b) :=
     have := finite_hom_of_module_finite_pathAlgebra k Q inferInstance a b
     Fintype.ofFinite _
-  have := finite_path_of_module_finite_pathAlgebra k Q inferInstance
+  have := (module_finite_pathAlgebra_iff k Q).mp inferInstance
   let F := finiteModulesExactK0Equiv (pathAlgebra k Q)
   let D := pathAlgebraDimensionVectorK0Equiv k Q
   let e : ExactK0 ((ExactStructure.abelian (ModuleCat (pathAlgebra k Q))).fullSubcategory _
