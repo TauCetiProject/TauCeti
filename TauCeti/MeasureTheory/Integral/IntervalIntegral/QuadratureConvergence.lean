@@ -34,9 +34,11 @@ The two directions use different hypotheses, and each has its own statement.
 
 ## Main statements
 
-* `TauCeti.tendsto_rule_of_tendsto_polynomial`: for nodes in `[a, b]`, convergence on polynomials
-  and bounded sums `∑ i, |w n i|` give convergence for every `f` continuous on `[a, b]`.
-* `TauCeti.tendsto_rule_iff`: the Pólya–Steklov criterion, for distinct nodes in `[a, b]`.
+* `TauCeti.tendsto_sum_mul_integral_of_tendsto_polynomial`: for nodes in `[a, b]`, convergence
+  on polynomials and bounded sums `∑ i, |w n i|` give convergence for every `f` continuous on
+  `[a, b]`.
+* `TauCeti.tendsto_sum_mul_integral_iff`: the Pólya–Steklov criterion, for distinct nodes in
+  `[a, b]`.
 
 ## References
 
@@ -53,7 +55,7 @@ variable {a b : ℝ}
 
 /-- For `a ≤ b`, nodes in `[a, b]` and `|g - f| ≤ ε` on `[a, b]`, the error of a rule on `f` is
 at most `(∑ i, |w i| + (b - a)) * ε` plus the absolute value of its error on `g`. -/
-private lemma abs_rule_error_le {ι : Type*} [Fintype ι] {w x : ι → ℝ} (hab : a ≤ b)
+private lemma abs_sum_mul_sub_integral_le {ι : Type*} [Fintype ι] {w x : ι → ℝ} (hab : a ≤ b)
     (hx : ∀ i, x i ∈ Icc a b) {f g : ℝ → ℝ} (hf : ContinuousOn f (Icc a b))
     (hg : ContinuousOn g (Icc a b)) {ε : ℝ} (hfg : ∀ y ∈ Icc a b, |g y - f y| ≤ ε) :
     |∑ i, w i * f (x i) - ∫ y in a..b, f y| ≤
@@ -85,7 +87,7 @@ variable {ι : ℕ → Type*} [∀ n, Fintype (ι n)] {w x : (n : ℕ) → ι n 
 /-- **Sufficiency in the Pólya–Steklov criterion.** A sequence of rules with nodes in `[a, b]` that
 converges to the integral for every polynomial, and whose sums `∑ i, |w n i|` are bounded,
 converges to `∫_a^b f` for every `f` continuous on `[a, b]`. -/
-theorem tendsto_rule_of_tendsto_polynomial (hx : ∀ n i, x n i ∈ Icc a b)
+theorem tendsto_sum_mul_integral_of_tendsto_polynomial (hx : ∀ n i, x n i ∈ Icc a b)
     (hp : ∀ p : ℝ[X], Tendsto (fun n ↦ ∑ i, w n i * p.eval (x n i)) atTop
       (𝓝 (∫ y in a..b, p.eval y)))
     {C : ℝ} (hC : ∀ n, ∑ i, |w n i| ≤ C) {f : ℝ → ℝ} (hf : ContinuousOn f (Icc a b)) :
@@ -106,7 +108,7 @@ theorem tendsto_rule_of_tendsto_polynomial (hx : ∀ n i, x n i ∈ Icc a b)
   obtain ⟨p, hpf⟩ := exists_polynomial_near_of_continuousOn a b f hf (ε / (2 * D)) (by positivity)
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (hp p) (ε / 2) (half_pos hε)
   refine ⟨N, fun n hn ↦ ?_⟩
-  have h1 := abs_rule_error_le (w := w n) hab (hx n) hf p.continuousOn
+  have h1 := abs_sum_mul_sub_integral_le (w := w n) hab (hx n) hf p.continuousOn
     (fun y hy ↦ (hpf y hy).le)
   have h2 := hN n hn
   have h3 : (∑ i, |w n i| + (b - a)) * (ε / (2 * D)) ≤ ε / 2 := by
@@ -119,7 +121,8 @@ theorem tendsto_rule_of_tendsto_polynomial (hx : ∀ n i, x n i ∈ Icc a b)
 /-- **The Pólya–Steklov criterion.** A sequence of rules on `[a, b]`, each with distinct nodes in
 `[a, b]`, converges to `∫_a^b f` for every `f` continuous on `[a, b]` if and only if it converges
 for every polynomial and the sums `∑ i, |w n i|` are bounded. -/
-theorem tendsto_rule_iff (hx : ∀ n i, x n i ∈ Icc a b) (hinj : ∀ n, Function.Injective (x n)) :
+theorem tendsto_sum_mul_integral_iff (hx : ∀ n i, x n i ∈ Icc a b)
+    (hinj : ∀ n, Function.Injective (x n)) :
     (∀ f : ℝ → ℝ, ContinuousOn f (Icc a b) →
       Tendsto (fun n ↦ ∑ i, w n i * f (x n i)) atTop (𝓝 (∫ y in a..b, f y))) ↔
     ((∀ p : ℝ[X], Tendsto (fun n ↦ ∑ i, w n i * p.eval (x n i)) atTop
@@ -127,7 +130,7 @@ theorem tendsto_rule_iff (hx : ∀ n i, x n i ∈ Icc a b) (hinj : ∀ n, Functi
       ∃ C, ∀ n, ∑ i, |w n i| ≤ C) := by
   refine ⟨fun h ↦ ⟨fun p ↦ h _ p.continuousOn,
     BoundedContinuousFunction.exists_sum_abs_le_of_forall_bounded hinj fun g ↦ ?_⟩,
-    fun ⟨hp, _, hC⟩ _ hf ↦ tendsto_rule_of_tendsto_polynomial hx hp hC hf⟩
+    fun ⟨hp, _, hC⟩ _ hf ↦ tendsto_sum_mul_integral_of_tendsto_polynomial hx hp hC hf⟩
   -- A convergent sequence is bounded.
   obtain ⟨C, hC⟩ := (h g g.continuous.continuousOn).abs.bddAbove_range
   exact ⟨C, fun n ↦ hC (mem_range_self n)⟩
