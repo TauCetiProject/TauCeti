@@ -16,9 +16,10 @@ import TauCeti.RepresentationTheory.Irreducible
 Let `ρ` be an irreducible finite-dimensional representation of a monoid over a field `k`. If the
 `k`-span of the operators `ρ g` contains an operator `T` of rank one, then `ρ` is absolutely
 irreducible: an operator `f` commuting with `ρ` commutes with `T`, so it preserves the line
-`range T` and acts on it by a scalar `a`; then `f - a` is an equivariant map with a nonzero
-kernel, which vanishes by Schur's lemma. The commutant of `ρ` is therefore `k`, and the density
-theorem gives that the operators `ρ g` span `End_k(V)`. No hypothesis on `k` is needed.
+`range T` and acts on it by a scalar `a`; this eigenvalue `a` of `f` makes `f = a` by
+Schur's lemma (`Representation.IsIrreducible.forall_apply_eq_smul_of_hasEigenvalue`). The
+commutant of `ρ` is therefore `k`, and the density theorem gives that the operators `ρ g` span
+`End_k(V)`. No hypothesis on `k` is needed.
 
 In dimension two this gives the criterion that irreducibility and absolute irreducibility agree
 as soon as some operator `ρ g` is not a scalar but has an eigenvalue in `k`: then `ρ g - a` has
@@ -71,16 +72,13 @@ theorem isAbsolutelyIrreducible_of_mem_span_of_finrank_range_eq_one [FiniteDimen
     exact ⟨f x, (LinearMap.congr_fun (hcomm T hT).eq x).symm⟩
   obtain ⟨a, ha⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨u, hu⟩ : LinearMap.range T)
     (by simpa using hu0)).mp hT1 ⟨f u, hfu⟩
-  refine ⟨a, ?_⟩
-  -- `f - a` is an equivariant map killing `u ≠ 0`, so it vanishes by Schur's lemma.
-  have := hρ
-  have hker : (f - algebraMap k (IntertwiningMap ρ ρ) a) u = 0 := by
-    have hau := congrArg Subtype.val ha
-    simp only [SetLike.val_smul] at hau
-    simp [hau]
-  rcases IsIrreducible.bijective_or_eq_zero (f - algebraMap k (IntertwiningMap ρ ρ) a) with h | h
-  · exact absurd (h.injective (hker.trans (map_zero _).symm)) hu0
-  · exact (sub_eq_zero.mp h).symm
+  -- So `a` is an eigenvalue of `f`, and `f = a` by Schur's lemma through an eigenvalue.
+  have hev : Module.End.HasEigenvalue f.toLinearMap a :=
+    Module.End.hasEigenvalue_of_hasEigenvector
+      ⟨Module.End.mem_eigenspace_iff.mpr (by simpa using (congrArg Subtype.val ha).symm), hu0⟩
+  refine ⟨a, IntertwiningMap.ext (LinearMap.ext fun x ↦ ?_)⟩
+  simpa [IntertwiningMap.algebraMap_apply] using
+    (hρ.forall_apply_eq_smul_of_hasEigenvalue f.toLinearMap f.isIntertwining hev x).symm
 
 /-- **A nonscalar operator with an eigenvalue in dimension two.** A two-dimensional irreducible
 representation over any field is absolutely irreducible as soon as some operator `ρ g` has an
