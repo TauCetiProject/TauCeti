@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.Algebra.Group.Semiconj
@@ -41,7 +43,9 @@ representatives `q` of `GL_n(𝒪_w) ⧸ (GL_n(𝒪_w) ∩ η_j GL_n(𝒪_w) η_
 (`Representation.splitHeckeOperator_apply_eq_finsum`), it maps spherical vectors to spherical
 vectors, and `T_{w,0}` is the identity on them. Linear maps intertwining the actions of `ι_w`
 intertwine the operators; in particular every element of `G_f` trivial at `w` and `conj w`
-commutes with `T_{w,j}`.
+commutes with `T_{w,j}`. On vectors spherical at `w`, so does every element of `G_f` whose
+component at `w` lies in `GL_n(𝒪_w)`, and hence `T_{w,j}` preserves the vectors spherical at `w` on
+which a subgroup integral at `w` and `conj w` acts through a character.
 
 ## Main definitions
 
@@ -59,6 +63,9 @@ commutes with `T_{w,j}`.
   `Representation.splitHeckeOperator_apply_eq_finsum`: `T_{w,j}` on spherical vectors.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
   `Representation.splitHeckeOperator_apply_comm`: intertwiners and commutation.
+* `Representation.splitHeckeOperator_apply_comm_of_proj_mem`,
+  `Representation.splitHeckeOperator_apply_mem_weightSpace`: commutation with elements integral at
+  `w` and preservation of level spaces, on vectors spherical at `w`.
 
 ## References
 
@@ -73,7 +80,12 @@ The subgroup `K_w`, spherical vectors and the operators `T_{w,j}` follow `New.ma
 `New.levelSpace_le_sphericalAt`, `New.map_heckeSplit` and `New.heckeSplit_comm_of_trivialOn`) in
 the files `src/Lib/Adelic/Unitary/Defs.lean` and `src/Lib/Weil/Unramified/SplitHecke.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
-[ShortProof]. There the double coset is described by valuations of entries and of the
+[ShortProof]. `Representation.splitHeckeOperator_apply_comm_of_proj_mem` and
+`Representation.splitHeckeOperator_apply_mem_weightSpace` are ported from
+`New.heckeSplit_comm_of_atPlace_mem` and `New.heckeSplit_mem_levelSpace` in
+`src/Lib/Weil/Unramified/SplitHecke.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended
+from grh-lean). There the double coset is described by valuations of entries and of the
 determinant; here it is the double coset of the diagonal matrix `η_j`, shown to be independent of
 the uniformizer.
 -/
@@ -137,8 +149,6 @@ theorem sphericalSubgroup_conjPlace (hw' : w.conjPlace.conjPlace ≠ w.conjPlace
 theorem isCompact_sphericalSubgroup :
     IsCompact (sphericalSubgroup E ι w hw : Set (finiteAdelicUnitaryGroup E ι)) := by
   rw [sphericalSubgroup, Subgroup.coe_map]
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
   exact (Valued.isCompact_range_generalLinearGroup_map_valuationSubring (K := w.adicCompletion E)
     ι).image (continuous_ofSplitPlace hw)
 
@@ -270,8 +280,6 @@ variable {ρ}
 theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitSphericalVectors w hw)
     (j : ℕ) : ρ.splitHeckeOperator w hw j v ∈ ρ.splitSphericalVectors w hw := by
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv ⊢
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
   exact doubleCosetOperator_apply_mem_weightSpace
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _ hv
@@ -322,8 +330,6 @@ theorem map_splitHeckeOperator_apply {W' : Type*} [AddCommMonoid W'] [Module A W
     (j : ℕ) (v : W) :
     L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) := by
   rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
   exact heckeOperator_apply_map (QuotientGroup.finite_support_indicator_doubleCoset
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _) L (fun x _ ↦ hL x) v
@@ -334,5 +340,44 @@ theorem splitHeckeOperator_apply_comm {g : finiteAdelicUnitaryGroup E (Fin n)}
     (j : ℕ) (v : W) :
     ρ g (ρ.splitHeckeOperator w hw j v) = ρ.splitHeckeOperator w hw j (ρ g v) :=
   map_splitHeckeOperator_apply hw (ρ g) (apply_ofSplitPlace_comm hw hg) j v
+
+/-- **`T_{w,j}` commutes with elements integral at `w`, on vectors spherical at `w`.** If `v` is
+spherical at `w` and the component of `g ∈ G_f` at `w` lies in `GL_n(𝒪_w)`, then
+`T_{w,j} (ρ g v) = ρ g (T_{w,j} v)`. -/
+theorem splitHeckeOperator_apply_comm_of_proj_mem (hv : v ∈ ρ.splitSphericalVectors w hw)
+    {g : finiteAdelicUnitaryGroup E (Fin n)}
+    (hg : proj E (Fin n) w g ∈
+      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)) (j : ℕ) :
+    ρ.splitHeckeOperator w hw j (ρ g v) = ρ g (ρ.splitHeckeOperator w hw j v) := by
+  -- `g = k * c` with `k = ι_w(g_w) ∈ K_w` and `c` trivial at `w` and `conj w`.
+  set k := ofSplitPlace E (Fin n) w hw (proj E (Fin n) w g)
+  set c := cut E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
+    (preimage_conjPlace_compl_pair w) g
+  have hgkc : k * c = g := ofSplitPlace_proj_mul_cut_compl hw g
+  have hc : c ∈ supportedOn E (Fin n) ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ :=
+    cut_mem_supportedOn _ g
+  have hk : k ∈ sphericalSubgroup E (Fin n) w hw :=
+    (ofSplitPlace_mem_sphericalSubgroup_iff hw).2 hg
+  have hfix {x : W} (hx : x ∈ ρ.splitSphericalVectors w hw) : ρ g x = ρ c x := by
+    rw [← hgkc, map_mul, mul_apply_eq_comp, ← apply_ofSplitPlace_comm hw hc,
+      (mem_splitSphericalVectors_iff hw).1 hx k hk]
+  rw [hfix hv, hfix (splitHeckeOperator_apply_mem_splitSphericalVectors hw hv j),
+    splitHeckeOperator_apply_comm hw hc]
+
+/-- **`T_{w,j}` preserves the spherical part of level spaces.** If a subgroup `K` of `G_f` is
+integral at `w` and `conj w`, `K` acts on `v` through a character `χ` and `v` is spherical at `w`,
+then `K` acts on `T_{w,j} v` through `χ`. -/
+theorem splitHeckeOperator_apply_mem_weightSpace (hv : v ∈ ρ.splitSphericalVectors w hw)
+    {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+    (hK : K ≤ integralOn E (Fin n) {w, w.conjPlace})
+    {χ : K →* A} (hvK : v ∈ weightSpace (ρ.comp K.subtype) χ) (j : ℕ) :
+    ρ.splitHeckeOperator w hw j v ∈ weightSpace (ρ.comp K.subtype) χ := by
+  rw [mem_weightSpace] at hvK ⊢
+  intro k
+  have hk : proj E (Fin n) w k ∈
+      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n) :=
+    mem_integralOn_iff.1 (hK k.property) w (Set.mem_insert _ _)
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hvK ⊢
+  rw [← splitHeckeOperator_apply_comm_of_proj_mem hw hv hk, hvK, map_smul]
 
 end Representation
