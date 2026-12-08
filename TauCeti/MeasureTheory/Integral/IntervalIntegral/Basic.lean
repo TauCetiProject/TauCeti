@@ -635,7 +635,8 @@ theorem MeasureTheory.IntegrableOn.setIntegral_Ioo_eq_sub {E : Type*} [NormedAdd
     intervalIntegral.integral_of_le hst, integral_Ioc_eq_integral_Ioo]
 
 /-- The integral over `(p, q)` of a function integrable there splits at any `β ∈ [p, q]`. -/
-theorem TauCeti.setIntegral_Ioo_add_setIntegral_Ioo {E : Type*} [NormedAddCommGroup E]
+theorem MeasureTheory.IntegrableOn.setIntegral_Ioo_add_setIntegral_Ioo {E : Type*}
+    [NormedAddCommGroup E]
     [NormedSpace ℝ E] {h : ℝ → E} {p q : ℝ}
     (hh : IntegrableOn h (Ioo p q)) {β : ℝ} (hpβ : p ≤ β) (hβq : β ≤ q) :
     (∫ v in Ioo p β, h v) + ∫ v in Ioo β q, h v = ∫ v in Ioo p q, h v := by

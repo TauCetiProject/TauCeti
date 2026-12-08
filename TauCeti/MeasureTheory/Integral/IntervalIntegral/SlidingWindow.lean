@@ -29,7 +29,8 @@ length `h > 0` by `h⁻¹ * ∫⁻ r in Ioc t (t + h), f r` into a bound of its 
   `∫⁻ t, ∫⁻ r in Ioc t (t + h), f r = ENNReal.ofReal h * ∫⁻ r, f r`.
 * `TauCeti.setLIntegral_setLIntegral_Ioc_add_le`: the windows starting in `Ioc a (b - h)` give at
   most `ENNReal.ofReal h * ∫⁻ r in Ioc a b, f r`.
-* `TauCeti.setIntegral_Ioo_lt_mul_of_monotoneOn`: a nonconstant monotone integrable function
+* `MeasureTheory.IntegrableOn.setIntegral_Ioo_lt_mul_of_monotoneOn`:
+  a nonconstant monotone integrable function
   on `(p, q)` has a strictly smaller average on `(p, β)` for `p < β < q`.
 * `TauCeti.exists_setIntegral_Ioo_eq_mul_of_monotoneOn`: for a monotone integrable function on
   a nonempty interval, an interior window carries any fraction `α ∈ [0, 1)` of length and integral.
@@ -84,10 +85,12 @@ theorem setLIntegral_setLIntegral_Ioc_add_le {f : ℝ → ℝ≥0∞} {a b : ℝ
       rw [lintegral_setLIntegral_Ioc_add ((aemeasurable_indicator_iff measurableSet_Ioc).2 hf),
         lintegral_indicator measurableSet_Ioc]
 
+end TauCeti
+
 /-- For `h` integrable and monotone on `(p, q)` and not almost everywhere constant there, its
 average over `(p, β)` is strictly below its average over `(p, q)` whenever `p < β < q`,
 stated without division. -/
-theorem setIntegral_Ioo_lt_mul_of_monotoneOn {h : ℝ → ℝ} {p q : ℝ}
+theorem MeasureTheory.IntegrableOn.setIntegral_Ioo_lt_mul_of_monotoneOn {h : ℝ → ℝ} {p q : ℝ}
     (hh : IntegrableOn h (Ioo p q))
     (hmono : MonotoneOn h (Ioo p q))
     (hnc : ¬ ∃ c, ∀ᵐ v ∂volume.restrict (Ioo p q), h v = c) {β : ℝ} (hβ : β ∈ Ioo p q) :
@@ -109,7 +112,7 @@ theorem setIntegral_Ioo_lt_mul_of_monotoneOn {h : ℝ → ℝ} {p q : ℝ}
   have hB : B = (∫ v in Ioo β q, h v) - (q - β) * c := by
     rw [hBdef, integral_sub h2 (integrableOn_const (by simp)), setIntegral_const]
     simp [Real.volume_real_Ioo_of_le hβ.2.le]
-  rw [← setIntegral_Ioo_add_setIntegral_Ioo hh hβ.1.le hβ.2.le]
+  rw [← hh.setIntegral_Ioo_add_setIntegral_Ioo hβ.1.le hβ.2.le]
   by_contra hle
   replace hle := not_lt.1 hle
   have hsum : (q - β) * A + (β - p) * B ≤ 0 := by rw [hA, hB]; nlinarith
@@ -134,6 +137,8 @@ theorem setIntegral_Ioo_lt_mul_of_monotoneOn {h : ℝ → ℝ} {p q : ℝ}
   refine ae_restrict_of_ae_restrict_of_subset hsub ?_
   rw [ae_restrict_union_iff, ae_restrict_union_iff]
   exact ⟨⟨hae1, hae2⟩, by simp [c]⟩
+
+namespace TauCeti
 
 /-- A monotone integrable function on a nonempty interval `(p, q)` has an interior window
 occupying any prescribed fraction `α ∈ [0, 1)` of both the interval length and the integral. -/
@@ -173,15 +178,15 @@ theorem exists_setIntegral_Ioo_eq_mul_of_monotoneOn {h : ℝ → ℝ} {p q : ℝ
     (hh.setIntegral_Ioo_eq_sub (left_mem_Icc.2 hpq.le) hu (by linarith) huq).symm
   have hH0 : H p < α * ∫ v in Ioo p q, h v := by
     rw [hHeq p le_rfl (by linarith)]
-    have he := setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc
+    have he := hh.setIntegral_Ioo_lt_mul_of_monotoneOn hmono hnc
       (β := p + l) ⟨by linarith, by linarith⟩
     rw [add_sub_cancel_left, hl] at he
     nlinarith [hpq]
   have hH1 : α * ∫ v in Ioo p q, h v < H (q - l) := by
     rw [hHeq (q - l) (by linarith) (by linarith), sub_add_cancel]
     have hβ : q - l ∈ Ioo p q := ⟨by linarith, by linarith⟩
-    have h1 := setIntegral_Ioo_lt_mul_of_monotoneOn hh hmono hnc hβ
-    have h2 := setIntegral_Ioo_add_setIntegral_Ioo hh hβ.1.le hβ.2.le
+    have h1 := hh.setIntegral_Ioo_lt_mul_of_monotoneOn hmono hnc hβ
+    have h2 := hh.setIntegral_Ioo_add_setIntegral_Ioo hβ.1.le hβ.2.le
     rw [hl] at h1
     nlinarith [hpq]
   obtain ⟨a, ha, hHa⟩ := intermediate_value_Ioo (by linarith : p ≤ q - l)
