@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import TauCeti.MeasureTheory.Function.Lp.BochnerDual
-import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 
 /-!
 # Finite dimension at the support-restricted infinity endpoint
@@ -21,7 +20,8 @@ finite-measure indicators can detect it.
 The argument uses the two norming directions of the integral pairing from
 `TauCeti.MeasureTheory.Function.Lp.BochnerDual`, specifically
 `TauCeti.isometry_bochnerDualMap_comp_subtypeL_linftySigma` and
-`TauCeti.norm_le_of_linftySigma_pairing_bound`. Neither a Radon–Nikodým property for the fibre
+`TauCeti.injective_flip_bochnerDualMap_comp_subtypeL_linftySigma` (a consequence of
+`TauCeti.norm_le_of_linftySigma_pairing_bound`). Neither a Radon–Nikodým property for the fibre
 nor σ-finiteness of the measure is needed.
 -/
 
@@ -40,53 +40,28 @@ when the primal `L¹` space is, on an arbitrary measure space. -/
 theorem finiteDimensional_linftySigma_strongDual_iff :
     FiniteDimensional 𝕜 (linftySigma 𝕜 (StrongDual 𝕜 X) μ) ↔
       FiniteDimensional 𝕜 (Lp X 1 μ) := by
-  let T : (linftySigma 𝕜 (StrongDual 𝕜 X) μ) →L[𝕜] StrongDual 𝕜 (Lp X 1 μ) :=
-    (bochnerDualMap 𝕜 X μ 1 ∞).comp (linftySigma 𝕜 (StrongDual 𝕜 X) μ).subtypeL
-  have hT : Function.Injective T :=
-    isometry_bochnerDualMap_comp_subtypeL_linftySigma.injective
-  have hflip : Function.Injective T.flip := by
-    apply (injective_iff_map_eq_zero _).2
-    intro f hf
-    apply norm_eq_zero.mp
-    apply le_antisymm _ (norm_nonneg f)
-    apply norm_le_of_linftySigma_pairing_bound (𝕜 := 𝕜) f (le_refl 0)
-    intro g
-    have h := DFunLike.congr_fun hf g
-    have hz : bochnerDualMap 𝕜 X μ 1 ∞ (g : Lp (StrongDual 𝕜 X) ∞ μ) f = 0 := by
-      simpa only [ContinuousLinearMap.flip_apply, T, ContinuousLinearMap.comp_apply,
-        Submodule.subtypeL_apply, zero_apply] using h
-    rw [hz, norm_zero, zero_mul]
+  let T := (bochnerDualMap 𝕜 X μ 1 ∞).domRestrict (linftySigma 𝕜 (StrongDual 𝕜 X) μ)
   constructor
   · intro h
-    have := h
     exact FiniteDimensional.of_injective
-      (V₂ := StrongDual 𝕜 (linftySigma 𝕜 (StrongDual 𝕜 X) μ)) T.flip.toLinearMap hflip
+      (V₂ := StrongDual 𝕜 (linftySigma 𝕜 (StrongDual 𝕜 X) μ)) T.flip.toLinearMap
+      injective_flip_bochnerDualMap_comp_subtypeL_linftySigma
   · intro h
-    let := h
-    exact FiniteDimensional.of_injective T.toLinearMap hT
+    exact FiniteDimensional.of_injective T.toLinearMap
+      isometry_bochnerDualMap_comp_subtypeL_linftySigma.injective
 
 /-- Scalar `L∞` with σ-finite support and scalar `L¹` are finite-dimensional simultaneously.
-The support restriction makes this valid even for measures with purely infinite parts. -/
+The support restriction makes this valid even for measures with purely infinite parts. The
+proof transports the dual-valued statement along Mathlib's identification
+`ContinuousLinearMap.toSpanSingletonLIE` of the scalar field with its dual, lifted to `L∞` by
+`ContinuousLinearEquiv.compLpL`; postcomposition with it carries the support-restricted spaces
+onto each other (`ContinuousLinearEquiv.map_compLpL_linftySigma`, which rests on
+`ContinuousLinearMap.compLp_mem_linftySigma`). -/
 theorem finiteDimensional_linftySigma_iff :
     FiniteDimensional 𝕜 (linftySigma 𝕜 𝕜 μ) ↔ FiniteDimensional 𝕜 (Lp 𝕜 1 μ) := by
-  let e₀ := (ContinuousLinearMap.toSpanSingletonLIE 𝕜 𝕜).toContinuousLinearEquiv
-  let e := e₀.compLpL ∞ μ
-  have he : (linftySigma 𝕜 𝕜 μ).map e.toLinearEquiv.toLinearMap =
-      linftySigma 𝕜 (StrongDual 𝕜 𝕜) μ := by
-    apply le_antisymm
-    · rintro _ ⟨f, hf, rfl⟩
-      simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, e,
-        ContinuousLinearEquiv.compLpL_apply, ContinuousLinearMap.compLpL_apply]
-      exact ContinuousLinearMap.compLp_mem_linftySigma e₀.toContinuousLinearMap hf
-    · intro g hg
-      refine ⟨e.symm g, ?_, e.apply_symm_apply g⟩
-      simp only [SetLike.mem_coe, e, ContinuousLinearEquiv.symm_compLpL,
-        ContinuousLinearEquiv.compLpL_apply, ContinuousLinearMap.compLpL_apply]
-      exact ContinuousLinearMap.compLp_mem_linftySigma e₀.symm.toContinuousLinearMap hg
-  let e' := e.toLinearEquiv.ofSubmodules (linftySigma 𝕜 𝕜 μ)
-    (linftySigma 𝕜 (StrongDual 𝕜 𝕜) μ) he
+  let e := (ContinuousLinearMap.toSpanSingletonLIE 𝕜 𝕜).toContinuousLinearEquiv
   rw [← finiteDimensional_linftySigma_strongDual_iff (X := 𝕜)]
-  exact ⟨fun h => by let := h; exact e'.finiteDimensional,
-    fun h => by let := h; exact e'.symm.finiteDimensional⟩
+  exact Module.Finite.equiv_iff ((e.compLpL ∞ μ).toLinearEquiv.ofSubmodules _ _
+    (e.map_compLpL_linftySigma μ))
 
 end TauCeti
