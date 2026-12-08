@@ -10,9 +10,10 @@ public import Mathlib.Computability.TuringMachine.Computable
 /-!
 # Structured stack Turing machine programs
 
-A program combines single TM2 statements with sequencing, branches, and loops. The evaluation
-relation counts instructions and control transfers. The compiler assigns a finite set of labels
-to each program and preserves the counted execution.
+A program combines Mathlib's `Turing.TM2.Stmt` instructions with sequencing, branches, and
+loops. Single instructions use `Turing.TM2.stepAux`. The evaluation relation counts instructions
+and control transfers. Compilation assigns finitely many labels and preserves that step count,
+yielding a `Turing.TM2ComputableInPolyTime` witness for a polynomially bounded execution.
 -/
 
 public section
@@ -38,10 +39,13 @@ abbrev Store (Γ : K → Type) (σ : Type) := σ × (∀ k, List (Γ k))
 variable [DecidableEq K]
 
 /-- The state and stacks after executing one instruction. Its terminal label is ignored. -/
-@[expose]
 def execute (q : Stmt Γ Unit σ) (s : Store Γ σ) : Store Γ σ :=
   let c := stepAux q s.1 s.2
   (c.var, c.stk)
+
+/-- Executing an instruction retains the control state and stacks returned by `stepAux`. -/
+theorem execute_def (q : Stmt Γ Unit σ) (s : Store Γ σ) :
+    execute q s = ((stepAux q s.1 s.2).var, (stepAux q s.1 s.2).stk) := (rfl)
 
 /-- Evaluation of a structured program in an exact number of TM2 steps. -/
 inductive Eval : Program Γ σ → Store Γ σ → ℕ → Store Γ σ → Prop
@@ -106,19 +110,19 @@ private theorem stepAux_retarget {Λ : Type} (next : Option Λ)
     stepAux (retarget next q) s.1 s.2 = config next (execute q s) := by
   induction q generalizing s with
   | push k f p ih =>
-    simpa only [retarget, stepAux, execute] using ih (s.1, update s.2 k (f s.1 :: s.2 k))
+    simpa only [retarget, stepAux, execute_def] using ih (s.1, update s.2 k (f s.1 :: s.2 k))
   | peek k f p ih =>
-    simpa only [retarget, stepAux, execute] using ih (f s.1 (s.2 k).head?, s.2)
+    simpa only [retarget, stepAux, execute_def] using ih (f s.1 (s.2 k).head?, s.2)
   | pop k f p ih =>
-    simpa only [retarget, stepAux, execute] using
+    simpa only [retarget, stepAux, execute_def] using
       ih (f s.1 (s.2 k).head?, update s.2 k (s.2 k).tail)
   | load f p ih =>
-    simpa only [retarget, stepAux, execute] using ih (f s.1, s.2)
+    simpa only [retarget, stepAux, execute_def] using ih (f s.1, s.2)
   | branch test p q hp hq =>
     cases h : test s.1
-    · simp only [retarget, execute, stepAux, h, Bool.cond_false]
+    · simp only [retarget, execute_def, stepAux, h, Bool.cond_false]
       exact hq s
-    · simp only [retarget, execute, stepAux, h, Bool.cond_true]
+    · simp only [retarget, execute_def, stepAux, h, Bool.cond_true]
       exact hp s
   | goto | halt =>
     exact stepAux_jump next s
@@ -187,6 +191,15 @@ private theorem Eval.compile {p : Program Γ σ} {s t : Store Γ σ} {n : ℕ}
       at hbody hrest ⊢
     rw [hstep, hbody, hrest]
 
+private theorem singleStack_eq_update (k₀ : K) (w : List (Γ k₀)) :
+    (fun k => if h : k = k₀ then (show List (Γ k) by rw [h]; exact w) else []) =
+      update (fun _ => []) k₀ w := by
+  funext k
+  by_cases h : k = k₀
+  · subst k
+    simp
+  · simp [h, update]
+
 /-- A structured program with polynomially bounded executions computes its output function in
 polynomial time, provided that it returns the initial control state and empties its work stacks. -/
 theorem computableInPolyTime {α β : Type} [Finite K] [Finite σ] (p : Program Γ σ)
@@ -213,21 +226,11 @@ theorem computableInPolyTime {α β : Type} [Finite K] [Finite σ] (p : Program 
     outputsFun := fun a => ?_ }⟩
   refine ⟨⟨n a, ?_⟩, ?_⟩
   · have hi : initList M (e₀ a) = config (some p.entry)
-        (init, update (fun _ => []) input (e₀ a)) := by
-      refine congrArg (fun S => Cfg.mk (some p.entry) init S) ?_
-      funext k
-      by_cases hk : k = input
-      · subst k
-        simp [M]
-      · simp [M, update, hk]
+        (init, update (fun _ => []) input (e₀ a)) :=
+      congrArg (Cfg.mk (some p.entry) init) (singleStack_eq_update input (e₀ a))
     have hf : haltList M (e₁ (f a)) = config none
-        (init, update (fun _ => []) output (e₁ (f a))) := by
-      refine congrArg (fun S => Cfg.mk none init S) ?_
-      funext k
-      by_cases hk : k = output
-      · subst k
-        simp [M]
-      · simp [M, update, hk]
+        (init, update (fun _ => []) output (e₁ (f a))) :=
+      congrArg (Cfg.mk none init) (singleStack_eq_update output (e₁ (f a)))
     simp only [FinTM2.step, Equiv.refl, List.map_id, Option.map_some, hi, hf]
     exact (hstep a).compile (M := M.m) id none (fun _ => rfl)
   · simpa [M] using hn a

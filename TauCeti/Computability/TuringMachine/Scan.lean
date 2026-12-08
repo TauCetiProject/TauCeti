@@ -50,7 +50,7 @@ theorem eval_scan_suffix {α : Type} (src : K) (set : σ → Option (Γ src) →
   let read : Stmt Γ Unit σ := .pop src set .halt
   have hread (s : Store Γ σ) (xs : List (Γ src)) (h : s.2 src = xs) :
       execute read s = (set s.1 xs.head?, update s.2 src xs.tail) := by
-    simp [read, execute, h]
+    simp [read, execute_def, h]
   have hloop (xs : List (Γ src)) (a : α) (s : Store Γ σ) (hs : R a xs s) :
       ∃ n ≤ (c + 2) * xs.length + 1, ∃ t,
         R (xs.foldlSuffix f a) [] t ∧
@@ -97,8 +97,8 @@ section Transfer
 variable {A : Type}
 
 /-- Pop the source onto the destination. The second component of the control state buffers
-a letter. A destination includes a default letter for the total push instruction.
-With no destination the scan simply empties the source. -/
+a letter. A supplied destination must differ from `src` and includes a default letter for
+the total push instruction. With no destination the scan simply empties the source. -/
 def drain (src : K) (dest : Option (K × A)) :
     Program (fun _ : K => A) (σ × Option A) :=
   scan src (fun s o => (s.1, o)) (fun s => s.2.isSome)
@@ -119,8 +119,9 @@ theorem eval_drain_some {src dst : K} (hne : dst ≠ src) (default : A) (v : σ)
         Eval (.instruction (.push dst (fun s : σ × Option A => s.2.getD default) .halt))
           ((s.1.1, some a), update s.2 src xs) n t := by
     refine ⟨1, le_rfl, _, ?_, Eval.instruction _ _⟩
+    rw [execute_def]
     refine ⟨hs.1, ?_⟩
-    simp only [execute, stepAux, Option.getD_some, hs.2, update_of_ne hne, update_self]
+    simp only [stepAux, Option.getD_some, hs.2, update_of_ne hne, update_self]
     rw [update_comm hne, update_idem, update_idem]
   have hstart : R (S dst) (S src) ((v, r), S) := by
     simp [R, update_eq_self]
@@ -131,23 +132,6 @@ theorem eval_drain_some {src dst : K} (hne : dst ≠ src) (default : A) (v : σ)
   have hfold : (S src).foldl (fun out a => a :: out) (S dst) = (S src).reverse ++ S dst :=
     List.foldl_flip_cons_eq_append'
   simpa only [drain, Option.elim_some, ht.1, ht.2, hfold] using h
-
-/-- Moving a reversed word between two initially empty stacks restores its order. -/
-theorem eval_drain_reversed (S : K → List A) {src dst : K} (hne : dst ≠ src)
-    (hs : S src = []) (hd : S dst = []) (v : σ) (r : Option A) (xs : List A) (default : A) :
-    ∃ n ≤ 3 * xs.length + 2,
-      Eval (drain src (some (dst, default))) ((v, r), update S src xs.reverse) n
-        ((v, none), update S dst xs) := by
-  let T := update S src xs.reverse
-  obtain ⟨n, hn, h⟩ := eval_drain_some hne default v r T
-  have he : update T src [] = S := by
-    dsimp only [T]
-    rw [update_idem, update_eq_self_iff]
-    exact hs.symm
-  rw [he] at h
-  exact ⟨n, by simpa only [T, update_self, List.length_reverse] using hn,
-    by simpa only [T, update_self, update_of_ne hne, hd, List.reverse_reverse,
-      List.append_nil] using h⟩
 
 /-- Draining a stack with no destination empties it and preserves the other stacks. -/
 theorem eval_drain_none (src : K) (v : σ) (r : Option A) (S : K → List A) :
@@ -161,8 +145,7 @@ theorem eval_drain_none (src : K) (v : σ) (r : Option A) (S : K → List A) :
       ∃ n ≤ 1, ∃ t, R a xs t ∧
         Eval (.instruction .halt) ((s.1.1, some x), update s.2 src xs) n t := by
     refine ⟨1, le_rfl, _, ?_, Eval.instruction _ _⟩
-    refine ⟨hs.1, ?_⟩
-    simp [execute, hs.2]
+    simp [R, execute_def, hs.1, hs.2]
   have hstart : R () (S src) ((v, r), S) := by
     simp [R, update_eq_self]
   obtain ⟨n, hn, t, ht, h⟩ := eval_scan (Γ := fun _ : K => A) (σ := σ × Option A) src
