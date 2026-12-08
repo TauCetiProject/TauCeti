@@ -130,7 +130,7 @@ theorem IsPathFlow.edgeLoad_eq_zero {κ κ' : Kernel S S} {π π' : Measure S}
       simp [List.count_eq_zero_of_not_mem hnot]
     rw [hsum, mul_zero]
 
-private theorem sum_consecutivePairs_eq (f : S → ℝ) (l : List S) :
+private theorem sum_consecutivePairs_eq [DecidableEq S] (f : S → ℝ) (l : List S) :
     (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum =
       ∑ z, ∑ w, (l.consecutivePairs.count (z, w) : ℝ) * (f w - f z) ^ 2 := by
   classical
