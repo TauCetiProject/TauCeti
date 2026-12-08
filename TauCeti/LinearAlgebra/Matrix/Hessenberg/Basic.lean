@@ -26,8 +26,8 @@ collects the algebra of upper Hessenberg matrices that the QR step uses.
   triangular matrix with the nonzero subdiagonal of `M` on its diagonal. Hence `M` has rank at
   least `n - 1`, and so has `M - μ • 1` for every `μ`: every eigenvalue of an unreduced Hessenberg
   matrix has geometric multiplicity one.
-* A matrix is tridiagonal when it and its transpose are upper Hessenberg. A Hermitian upper
-  Hessenberg matrix is tridiagonal.
+* A matrix is tridiagonal when it and its transpose are upper Hessenberg. A Hermitian or
+  symmetric upper Hessenberg matrix is tridiagonal.
 
 The predicates are stated, like Mathlib's `Matrix.IsUpperHessenberg`, for square matrices indexed
 by a linear order with a successor function, where the subdiagonal entries are those at
@@ -49,7 +49,11 @@ for `Fin n`.
 * `Matrix.IsUnreducedHessenberg.le_rank_add_one`: an unreduced Hessenberg matrix of order `n` has
   rank at least `n - 1`.
 * `Matrix.IsUnreducedHessenberg.le_rank_sub_smul`: so has `M - μ • 1` for every `μ`.
-* `Matrix.IsHermitian.isTridiagonal`: a Hermitian upper Hessenberg matrix is tridiagonal.
+* `Matrix.isTridiagonal_fin_iff`: the tridiagonal matrices indexed by `Fin n` are those with
+  `M i j = 0` whenever `j + 1 < i` or `i + 1 < j`.
+* `Matrix.IsHermitian.isTridiagonal_of_isUpperHessenberg`,
+  `Matrix.IsSymm.isTridiagonal_of_isUpperHessenberg`: a Hermitian or symmetric upper Hessenberg
+  matrix is tridiagonal.
 
 ## References
 
@@ -208,8 +212,8 @@ theorem isUnreducedHessenberg_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fi
   | succ n =>
     constructor
     · intro h i j hij
-      obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last (x := j) (by
-        rintro rfl; have := i.isLt; simp at hij; omega)
+      obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last (x := j)
+        (Fin.ne_last_of_lt (b := i) (Fin.lt_def.2 (by omega)))
       obtain rfl : i = j.succ := Fin.ext (by simpa using hij)
       simpa using h (not_isMax_of_lt j.castSucc_lt_last)
     · intro h j hj
@@ -229,8 +233,7 @@ theorem IsUnreducedHessenberg.det_submatrix_succ_castSucc_ne_zero
     (M.submatrix Fin.succ Fin.castSucc).det ≠ 0 := by
   have hT : (M.submatrix Fin.succ Fin.castSucc).IsUpperTriangular := fun i j hji ↦
     isUpperHessenberg_fin_iff.1 hM.isUpperHessenberg _ _ (by simpa using hji)
-  rw [det_of_isUpperTriangular hT]
-  exact Finset.prod_ne_zero_iff.2 fun j _ ↦ hM.apply_succ_castSucc_ne_zero j
+  exact hT.det_ne_zero_iff.2 fun j ↦ hM.apply_succ_castSucc_ne_zero j
 
 /-- An unreduced Hessenberg matrix of order `n` has rank at least `n - 1`. -/
 theorem IsUnreducedHessenberg.le_rank_add_one {n : ℕ} {M : Matrix (Fin n) (Fin n) K}
@@ -268,12 +271,43 @@ theorem isTridiagonal_iff [Zero R] {M : Matrix m m R} :
     M.IsTridiagonal ↔ M.IsUpperHessenberg ∧ Mᵀ.IsUpperHessenberg :=
   Iff.rfl
 
+namespace IsTridiagonal
+
+variable [Zero R] {M : Matrix m m R}
+
+theorem isUpperHessenberg (hM : M.IsTridiagonal) : M.IsUpperHessenberg :=
+  hM.1
+
+theorem isUpperHessenberg_transpose (hM : M.IsTridiagonal) : Mᵀ.IsUpperHessenberg :=
+  hM.2
+
+/-- The transpose of a tridiagonal matrix is tridiagonal. -/
+theorem transpose (hM : M.IsTridiagonal) : Mᵀ.IsTridiagonal :=
+  ⟨hM.2, by rw [transpose_transpose]; exact hM.1⟩
+
+end IsTridiagonal
+
 /-- A Hermitian upper Hessenberg matrix is tridiagonal. -/
-theorem IsHermitian.isTridiagonal [AddMonoid R] [StarAddMonoid R] {M : Matrix m m R}
-    (hM : M.IsHermitian) (h : M.IsUpperHessenberg) : M.IsTridiagonal := by
+theorem IsHermitian.isTridiagonal_of_isUpperHessenberg [AddMonoid R] [StarAddMonoid R]
+    {M : Matrix m m R} (hM : M.IsHermitian) (h : M.IsUpperHessenberg) : M.IsTridiagonal := by
   refine ⟨h, isUpperHessenberg_iff.2 fun i j hji ↦ ?_⟩
   rw [transpose_apply, ← hM.apply, isUpperHessenberg_iff.1 h hji, star_zero]
 
+/-- A symmetric upper Hessenberg matrix is tridiagonal. -/
+theorem IsSymm.isTridiagonal_of_isUpperHessenberg [Zero R] {M : Matrix m m R} (hM : M.IsSymm)
+    (h : M.IsUpperHessenberg) : M.IsTridiagonal :=
+  ⟨h, hM.eq.symm ▸ h⟩
+
 end Tridiagonal
+
+/-- The tridiagonal matrices indexed by `Fin n`: `M i j = 0` whenever `j + 1 < i` or
+`i + 1 < j`. -/
+theorem isTridiagonal_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fin n) R} :
+    M.IsTridiagonal ↔
+      (∀ i j : Fin n, (j : ℕ) + 1 < i → M i j = 0) ∧
+        ∀ i j : Fin n, (i : ℕ) + 1 < j → M i j = 0 := by
+  rw [isTridiagonal_iff, isUpperHessenberg_fin_iff, isUpperHessenberg_fin_iff]
+  simp only [transpose_apply]
+  exact and_congr_right fun _ ↦ forall_comm
 
 end Matrix
