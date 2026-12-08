@@ -148,6 +148,16 @@ theorem biadjMatrix_mulVec_one_vecMul_biadjMatrix {R : V × P → U × P}
 variable [DecidableEq V]
 
 open scoped Matrix.Norms.L2Operator in
+/-- The Schur test with equal bounds: a real matrix whose absolute row and column sums are all at
+most `D` stretches every vector by at most `D`. -/
+private theorem norm_toEuclideanLin_apply_le_of_row_col_sum_le {m n : Type*} [Fintype m]
+    [Fintype n] [DecidableEq n] (A : Matrix m n ℝ) {D : ℝ} (hD : 0 ≤ D)
+    (hrow : ∀ i, ∑ j, ‖A i j‖ ≤ D) (hcol : ∀ j, ∑ i, ‖A i j‖ ≤ D) (x : EuclideanSpace ℝ n) :
+    ‖toEuclideanLin A x‖ ≤ D * ‖x‖ := by
+  have hA := A.l2_opNorm_le_sqrt_mul_of_row_col_sum_le (r := D) (c := D) hrow hcol
+  rw [Real.sqrt_mul_self hD] at hA
+  exact (A.l2_opNorm_mulVec x).trans (by gcongr)
+
 /-- For bijective `R`, the biadjacency matrix stretches every vector by at most the number `D` of
 ports, by the Schur test: its rows and columns all sum to `D`. -/
 theorem norm_toEuclideanLin_biadjMatrix_apply_le {R : V × P → U × P}
@@ -155,14 +165,10 @@ theorem norm_toEuclideanLin_biadjMatrix_apply_le {R : V × P → U × P}
     ‖toEuclideanLin (biadjMatrix R) x‖ ≤ Fintype.card P * ‖x‖ := by
   have hn (u : U) (v : V) : ‖biadjMatrix R u v‖ = biadjMatrix R u v :=
     Real.norm_of_nonneg (by simp)
-  have hB := (biadjMatrix R).l2_opNorm_le_sqrt_mul_of_row_col_sum_le
-    (fun u ↦ (by simp only [hn, sum_row_biadjMatrix hR]; rfl))
-    (fun v ↦ (by simp only [hn, sum_col_biadjMatrix]; rfl))
-  rw [Real.sqrt_mul_self (Nat.cast_nonneg _), l2_opNorm_def] at hB
-  exact ((toEuclideanLin.trans LinearMap.toContinuousLinearMap (biadjMatrix R)).le_opNorm x).trans
-    (by gcongr)
+  exact norm_toEuclideanLin_apply_le_of_row_col_sum_le _ (Nat.cast_nonneg _)
+    (fun u ↦ (by simp only [hn, sum_row_biadjMatrix hR, le_refl]))
+    (fun v ↦ (by simp only [hn, sum_col_biadjMatrix, le_refl])) x
 
-open scoped Matrix.Norms.L2Operator in
 omit [DecidableEq V] in
 /-- For bijective `R`, the transposed biadjacency matrix stretches every vector by at most the
 number `D` of ports, by the Schur test: its rows and columns all sum to `D`. -/
@@ -171,12 +177,9 @@ theorem norm_toEuclideanLin_transpose_biadjMatrix_apply_le {R : V × P → U × 
     ‖toEuclideanLin (biadjMatrix R)ᵀ y‖ ≤ Fintype.card P * ‖y‖ := by
   have hn (v : V) (u : U) : ‖(biadjMatrix R)ᵀ v u‖ = biadjMatrix R u v :=
     Real.norm_of_nonneg (by simp)
-  have hB := (biadjMatrix R)ᵀ.l2_opNorm_le_sqrt_mul_of_row_col_sum_le
-    (fun v ↦ (by simp only [hn, sum_col_biadjMatrix]; rfl))
-    (fun u ↦ (by simp only [hn, sum_row_biadjMatrix hR]; rfl))
-  rw [Real.sqrt_mul_self (Nat.cast_nonneg _), l2_opNorm_def] at hB
-  exact ((toEuclideanLin.trans LinearMap.toContinuousLinearMap (biadjMatrix R)ᵀ).le_opNorm y).trans
-    (by gcongr)
+  exact norm_toEuclideanLin_apply_le_of_row_col_sum_le _ (Nat.cast_nonneg _)
+    (fun v ↦ (by simp only [hn, sum_col_biadjMatrix, le_refl]))
+    (fun u ↦ (by simp only [hn, sum_row_biadjMatrix hR, le_refl])) y
 
 /-- The **second singular value** `σ₂` of the bipartite multigraph `R`: the singular value at
 index `1` of its biadjacency matrix, Mathlib's singular values being indexed from `0` in
