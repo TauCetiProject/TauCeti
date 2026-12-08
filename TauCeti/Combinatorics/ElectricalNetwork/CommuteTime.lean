@@ -99,23 +99,12 @@ weight `c x`, and the current leaving `b` is `c b - c_G`. -/
 theorem laplacian_mulVec_toReal_meanHittingTime (hN : N.graph.Preconnected) (b : V) :
     N.laplacian *ᵥ (fun x => (N.walk.meanHittingTime (Measure.dirac x) {b}).toReal) =
       N.weight - N.totalWeight • Pi.single b 1 := by
-  set h : V → ℝ := fun x => (N.walk.meanHittingTime (Measure.dirac x) {b}).toReal
-  set w : V → ℝ := N.weight - N.totalWeight • Pi.single b 1
-  have hoff (x : V) (hx : x ≠ b) : (N.laplacian *ᵥ h) x = w x := by
-    rw [N.laplacian_mulVec_apply, N.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight hx
-      (N.meanHittingTime_walk_ne_top hN x b)]
-    simp [w, hx]
-  -- The entries of the Laplacian of a potential sum to `0`, as do those of `c - c_G δ_b`.
-  have hsum : ∑ x, (N.laplacian *ᵥ h) x = ∑ x, w x := by
-    rw [← one_dotProduct, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
-      N.isSymm_laplacian.eq, laplacian_mulVec_one, zero_dotProduct]
-    simp [w, sum_sub_distrib, ← totalWeight_def, ← mul_sum]
-  funext x
-  rcases eq_or_ne x b with rfl | hx
-  · rw [← add_sum_erase _ _ (mem_univ x), ← add_sum_erase _ _ (mem_univ x),
-      sum_congr rfl fun y hy => hoff y (ne_of_mem_erase hy)] at hsum
-    exact add_right_cancel hsum
-  · exact hoff x hx
+  -- The entries of `c - c_G δ_b` sum to `0`, so it suffices to compute away from `b`.
+  refine N.laplacian_mulVec_eq_of_forall_ne b (fun x hx => ?_)
+    (by simp [sum_sub_distrib, ← totalWeight_def, ← mul_sum])
+  rw [N.laplacian_mulVec_apply, N.sum_cond_mul_toReal_meanHittingTime_sub_eq_weight hx
+    (N.meanHittingTime_walk_ne_top hN x b)]
+  simp [hx]
 
 /-- **The commute time identity, in `ℝ`.** On a preconnected network, the mean hitting times read
 in `ℝ` satisfy `E_a τ_b + E_b τ_a = c_G R(a ↔ b)`. -/
@@ -148,12 +137,12 @@ theorem toReal_meanHittingTime_add_toReal_meanHittingTime (hN : N.graph.Preconne
   have hWab : W a - W b = m b a + m a b := by simp only [W, hm0]; ring
   -- The drop `E_a τ_b + E_b τ_a` is at least `1`, since `E_a τ_b ≥ 1` for `a ≠ b`.
   have hpos : 1 ≤ m b a + m a b := by
-    have h := Kernel.toReal_meanHittingTime_dirac_of_notMem (κ := N.walk)
-      (Set.mem_singleton_iff.not.2 hab) (N.meanHittingTime_walk_ne_top hN a b)
+    have h : m b a = 1 + ∑ y, (N.walk a).real {y} * m b y :=
+      Kernel.toReal_meanHittingTime_dirac_of_notMem (Set.mem_singleton_iff.not.2 hab)
+        (N.meanHittingTime_walk_ne_top hN a b)
     have : 0 ≤ ∑ y, (N.walk a).real {y} * m b y :=
       sum_nonneg fun y _ => mul_nonneg measureReal_nonneg ENNReal.toReal_nonneg
     have : 0 ≤ m a b := ENNReal.toReal_nonneg
-    simp only [m] at *
     linarith
   have hR := N.effResistance_eq_div hN hW (by linarith)
   rw [hcur a, Pi.single_eq_same, Pi.single_eq_of_ne hab, hWab] at hR
