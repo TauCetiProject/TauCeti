@@ -69,10 +69,10 @@ and the degree computes both the image of the fundamental class, `f_*[C]_o = d [
 the integral of the pulled-back area form, so the sign for `C` is the sign for `S²`. Applied to the
 torus `ℝ / ℤ × ℝ / ℤ`, oriented by the product of the positive orientations of the circles, this
 computes the sign for `S²`: that orientation has fundamental class minus the class of the parameter
-torus (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod`), on which periods
-are integrals. The minus sign is that of the local orientations of `ℝ`, inherited from the
-generator `[-1] - [1]` of the reduced homology of its zero-sphere, by which the positive orientation
-of a circle already has fundamental class minus its circuit class
+torus (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation`), on
+which periods are integrals. The minus sign is that of the local orientations of `ℝ`, inherited
+from the generator `[-1] - [1]` of the reduced homology of its zero-sphere, by which the positive
+orientation of a circle already has fundamental class minus its circuit class
 (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation`).
 
 ## Main results
@@ -337,8 +337,8 @@ private theorem closedFormHomologyPeriod_intFundamentalClass_mul_integralTopForm
 `[S²]` of the outward-normal orientation is `-∫_{S²} ω`. The sphere is compared with the torus
 `ℝ / ℤ × ℝ / ℤ`, oriented by the product of the positive orientations of the two circles. The
 fundamental class of that orientation is minus the class `[ℝ / ℤ] × [ℝ / ℤ]` of the parameter
-torus (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod`), on which periods
-are integrals (`TauCeti.closedFormHomologyPeriod_addCircleProdFundamentalClass`). -/
+torus (`AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation`), on
+which periods are integrals (`TauCeti.closedFormHomologyPeriod_addCircleProdFundamentalClass`). -/
 private theorem closedFormHomologyPeriod_sphereAreaForm_sphereIntFundamentalClass :
     closedFormHomologyPeriod sphereAreaForm sphereIntFundamentalClass =
       -integralTopForm sphereOrientation₂ sphereAreaForm.val.val := by
