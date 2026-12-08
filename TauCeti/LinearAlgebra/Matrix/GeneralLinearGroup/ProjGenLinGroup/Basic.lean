@@ -18,8 +18,8 @@ scalar multiples of matrices rather than products with scalar matrices.
 
 * `Matrix.ProjGenLinGroup.exists_mul_eq_smul_mul_of_commute`: matrices whose classes in `PGL`
   commute, commute up to a scalar.
-* `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: over a field, an invertible matrix that is a
-  scalar multiple of another has the same class.
+* `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: an invertible matrix that is a scalar
+  multiple of another has the same class.
 -/
 
 public section
@@ -43,18 +43,19 @@ theorem exists_mul_eq_smul_mul_of_commute {R : Type*} [CommRing R] {X Y : GL n R
   simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]
 
 /-- An invertible matrix that is a scalar multiple of another has the same class in
-`PGL(n, K)`. -/
-theorem mk_eq_mk_of_val_eq_smul {K : Type*} [Field K] {X Y : GL n K} {c : K}
-    (h : (X : Matrix n n K) = c • (Y : Matrix n n K)) : mk X = mk Y := by
-  -- Over the empty index type `GL n K` is trivial; otherwise `c ≠ 0` as `X` is invertible.
+`PGL(n, R)`. -/
+theorem mk_eq_mk_of_val_eq_smul {R : Type*} [CommRing R] {X Y : GL n R} {c : R}
+    (h : (X : Matrix n n R) = c • (Y : Matrix n n R)) : mk X = mk Y := by
+  -- Over the empty index type `GL n R` is trivial; otherwise `c` is a unit, since
+  -- `det X = c ^ card n * det Y` is one.
   rcases isEmpty_or_nonempty n with hn | hn
   · exact congrArg mk (Subsingleton.elim X Y)
-  have hc : c ≠ 0 := by
-    rintro rfl
-    rw [zero_smul] at h
-    exact not_isUnit_zero (h ▸ X.isUnit)
-  refine mk_eq_mk_iff.2 ⟨(Units.mk0 c hc)⁻¹, Units.ext ?_⟩
-  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, h, Units.val_inv_eq_inv_val, Units.val_mk0]
-  simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal, smul_smul, hc]
+  have hc : IsUnit c := by
+    have hdet : IsUnit (c ^ Fintype.card n * (Y : Matrix n n R).det) := by
+      rw [← Matrix.det_smul, ← h]; exact X.isUnit.map Matrix.detMonoidHom
+    exact (isUnit_pow_iff Fintype.card_ne_zero).1 (isUnit_of_mul_isUnit_left hdet)
+  refine mk_eq_mk_iff.2 ⟨hc.unit⁻¹, Units.ext ?_⟩
+  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, h]
+  simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal, smul_smul]
 
 end Matrix.ProjGenLinGroup
