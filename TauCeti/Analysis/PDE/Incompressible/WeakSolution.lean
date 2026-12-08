@@ -65,9 +65,13 @@ A Leray–Hopf solution (`TauCeti.IsLerayHopfSolution`) is a weak solution satis
 inequality `‖u(t)‖² + 2ν ∫ₐᵗ ‖∇u‖² ≤ ‖u₀‖² + 2 ∫ₐᵗ ⟪f, u⟫` for almost every `t`. For
 `f ∈ L¹(a, b; L²)` it then attains its initial value strongly in `L²`
 (`TauCeti.IsLerayHopfSolution.tendsto_norm_sub`). This is the energy inequality from the initial
-time only. Leray's own definition (Definition 4.5 of Ozanski and Pooley) asks for the strong energy
-inequality `‖u(t)‖² + 2ν ∫ₛᵗ ‖∇u‖² ≤ ‖u(s)‖²`, for almost every `s` and every `t ≥ s`, which is not
-known to follow from it; the class defined here is the weaker one.
+time only. Leray's own definition (Definition 4.5 of Ozanski and Pooley, there for `f = 0`) asks
+for the strong energy inequality `‖u(t)‖² + 2ν ∫ₛᵗ ‖∇u‖² ≤ ‖u(s)‖² + 2 ∫ₛᵗ ⟪f, u⟫` (with the force
+term, in the forced case), for almost every `s` and every later `t`. In dimension three it is not
+known to follow from the energy inequality from `a`, so the class defined here is the weaker one;
+the strong energy inequality is the predicate `TauCeti.SatisfiesStrongEnergyInequality` of
+`TauCeti.Analysis.PDE.Incompressible.StrongEnergyInequality`, and
+`TauCeti.SatisfiesStrongEnergyInequality.isLerayHopfSolution` shows that it implies this class.
 
 For Lebesgue measure and dimension `d ∈ {2, 3, 4}`, a weak solution has a weak time derivative in
 the dual of `H¹_σ(E)`: in the Gelfand triple `H¹_σ(E) ↪ L²_σ(E) ↪ (H¹_σ(E))*` the equation reads
@@ -230,7 +234,9 @@ For `f ∈ L¹(a, b; L²)` such a solution attains its initial value strongly in
 
 The inequality is required from the initial time `a` only. Leray's definition, as given by Ozanski
 and Pooley (Definition 4.5), asks for the strong energy inequality from almost every starting time
-`s` to every later time, which is not known to follow; this structure is the weaker class. -/
+`s` to every later time; in dimension three this is not known to follow, so this structure is the
+weaker class. The strong energy inequality is `TauCeti.SatisfiesStrongEnergyInequality`, and
+`TauCeti.SatisfiesStrongEnergyInequality.isLerayHopfSolution` is the bridge to this structure. -/
 structure IsLerayHopfSolution (ν : ℝ) (f : ℝ → Lp E 2 μ)
     (u₀ : (solenoidalLp E 2 μ).toSubmodule) (a b : ℝ) (u : ℝ → SolenoidalW1p E 2 μ) : Prop
     extends IsNavierStokesWeakSolution ν f u₀ a b u where
