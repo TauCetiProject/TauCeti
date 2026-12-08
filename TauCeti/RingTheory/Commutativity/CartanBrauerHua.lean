@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Subfield.Basic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # The Cartan–Brauer–Hua theorem
@@ -45,16 +47,14 @@ private theorem commute_of_mem_of_notMem
   have e₂ : a₂ + a₂ * b = a + b * a := by
     have : a₂ * (1 + b) = (1 + b) * a := by rw [ha₂, inv_mul_cancel_right₀ hb₁]
     simpa [mul_add, add_mul] using this
-  have key : (a₁ - a₂) * b = a₂ - a := by
-    rw [sub_mul, e₁, sub_eq_sub_iff_add_eq_add, add_comm, e₂]
+  have key : (a₁ - a₂) * b = a₂ - a := by linear_combination (norm := noncomm_ring) e₁ - e₂
   have h₁₂ : a₁ = a₂ := by
     by_contra hne
     apply hb
     rw [← inv_mul_cancel_left₀ (sub_ne_zero.2 hne) b, key]
     exact K.mul_mem (K.inv_mem (K.sub_mem h₁ h₂)) (K.sub_mem h₂ ha)
   -- With `a₁ = a₂`, the identity `key` reads `0 = a₂ - a`, so `a₁ = a`.
-  have ha₁a : a₁ = a := by
-    rw [h₁₂, ← sub_eq_zero, ← key, h₁₂, sub_self, zero_mul]
+  have ha₁a : a₁ = a := by simpa [h₁₂, sub_eq_zero] using key.symm
   rw [ha₁, mul_inv_eq_iff_eq_mul₀ hb₀] at ha₁a
   exact ha₁a.symm
 

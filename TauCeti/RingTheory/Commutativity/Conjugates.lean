@@ -11,6 +11,8 @@ public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Fintype.Pigeonhole
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.RingTheory.LittleWedderburn
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Noncentral elements of a division ring have infinitely many conjugates
@@ -20,7 +22,7 @@ conjugates `u * a * u⁻¹`, where `u` runs over the units of `D`.
 
 ## Main statements
 
-* `TauCeti.infinite_conjugates_of_notMem_center`: an element outside the center of a division
+* `TauCeti.infinite_conjugates`: an element outside the center of a division
   ring has infinitely many conjugates.
 
 ## Implementation notes
@@ -111,16 +113,18 @@ private theorem mem_center_of_map_eq {β : Type*} [Finite β] (F : Dˣ → β)
   · rw [hc₁, mul_one, add_right_inj] at h
     exact hlm (Subtype.ext h)
   -- From `x * (1 - c) = m * c - l` and `c ≠ 1`, the element `x` is a quotient of central ones.
-  have h' : x * (1 - c) = m * c - l := by
-    rw [mul_sub, mul_one, sub_eq_sub_iff_add_eq_add, h, add_mul, add_comm (x * c)]
+  have h' : x * (1 - c) = m * c - l := by linear_combination (norm := noncomm_ring) h
   rw [← eq_div_iff (sub_ne_zero.2 hc₁.symm)] at h'
-  -- Membership in `Subring.center D` is membership in `Set.center D` (`Subring.coe_center`).
-  exact hx (h' ▸ Set.div_mem_center (sub_mem (mul_mem m.property hc) l.property)
-    (sub_mem (one_mem _) hc))
+  have hZ : ∀ z ∈ Subring.center D, z ∈ Set.center D := fun z hz => by
+    rwa [← Subring.coe_center, SetLike.mem_coe]
+  apply hx
+  rw [h', ← SetLike.mem_coe, Subring.coe_center]
+  exact Set.div_mem_center (hZ _ (sub_mem (mul_mem m.property hc) l.property))
+    (hZ _ (sub_mem (one_mem _) hc))
 
 /-- **Herstein's theorem.** In a division ring, an element outside the center has infinitely
 many conjugates `u * a * u⁻¹`. -/
-theorem infinite_conjugates_of_notMem_center (ha : a ∉ Subring.center D) :
+theorem infinite_conjugates (ha : a ∉ Subring.center D) :
     {b : D | ∃ u : Dˣ, b = (u : D) * a * (u⁻¹ : Dˣ)}.Infinite := by
   -- The conjugates of `a` form the orbit `O` of `a` under conjugation by units.
   have hS : {b : D | ∃ u : Dˣ, b = (u : D) * a * (u⁻¹ : Dˣ)} = orbit (ConjAct Dˣ) a := by
