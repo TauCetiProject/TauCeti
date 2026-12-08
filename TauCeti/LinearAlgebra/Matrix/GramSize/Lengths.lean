@@ -70,8 +70,7 @@ The third holds for any invertible Gram matrix `J` and self-adjoint unit `ρ`:
 The third statement rests on the estimate that `J⁻¹ Mᴴ J` has size `i + 4` when `M` has size `i`
 (`TauCeti.GramSize.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize`), which also shows that the
 inverse of an isometry of size `i` has size `i + 4`
-(`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`); the product of isometries of
-sizes `i` and `k` has size `i + k + 1` (`TauCeti.GramSize.unitaryGroupOf_mul_mem_matsOfSize`).
+(`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
 
 The proof of the first statement splits a vector `ω` orthogonal below `a` as
 `ω = ω₀ + ⟨e_a, ω⟩ ζ` along the dual `ζ`, with `ω₀` orthogonal below `a + 1`. The component `ω₀`
@@ -279,7 +278,7 @@ theorem IsHead.star {j : ℕ} {p : ℕ → Aˣ} (h : S.IsHead j p) : S.IsHead j 
   rw [hprod, ← star_inv, Units.coe_star, S.star_mem_iff]
   exact h l hl
 
-/-! ### Products and inverses of isometries -/
+/-! ### Inverses of isometries -/
 
 section Unitary
 
@@ -298,13 +297,6 @@ theorem inv_mem_matsOfSize_of_mem_unitaryGroupOf (hJ : IsUnit J) {x : GL ι A}
     ((x⁻¹ : GL ι A) : Matrix ι ι A) ∈ S.matsOfSize (i + 4) := by
   rw [val_inv_of_mem_unitaryGroupOf hJ hx]
   exact S.gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize h
-
-/-- The product of two isometries of sizes `i` and `k` has size `i + k + 1`. -/
-theorem unitaryGroupOf_mul_mem_matsOfSize {x y : unitaryGroupOf J} {i k : ℕ}
-    (hx : ((x : GL ι A) : Matrix ι ι A) ∈ S.matsOfSize i)
-    (hy : ((y : GL ι A) : Matrix ι ι A) ∈ S.matsOfSize k) :
-    (((x * y : unitaryGroupOf J) : GL ι A) : Matrix ι ι A) ∈ S.matsOfSize (i + k + 1) :=
-  S.mul_mem_matsOfSize hx hy
 
 end Unitary
 

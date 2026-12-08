@@ -138,7 +138,8 @@ theorem prod_mul_apply_eStar_mem_ofSize_of_splitWeylElement (hT : IsUnit T) {j :
       rw [Subgroup.coe_inv]
       exact S.inv_mem_matsOfSize_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hT)
         (η * w⁻¹ * g).property hηg
-    have h := S.unitaryGroupOf_mul_mem_matsOfSize hsg hinv
+    have h : ⟪(s * g) * (η * w⁻¹ * g)⁻¹⟫ ∈ S.matsOfSize _ :=
+      S.mul_mem_matsOfSize hsg hinv
     rw [← hprod] at h
     exact S.mem_matsOfSize.mpr fun b d ↦ S.mem_matsOfSize.mp h (R b) (f d)
   -- Dropping `η⁻¹ ∈ Q_j`, which is unitriangular on the frame columns, keeps the minor.
@@ -371,8 +372,9 @@ theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : T.IsHermitian) (hT' : Is
       (unipotentBelow_le_partialUnitriangularSubgroup j j hs) hsg ha
   -- `g = s⁻¹ (s g)`, where the dual columns of `s` bound `s⁻¹`.
   have hg : ⟪g⟫ ∈ S.matsOfSize (60 * (ϱ + 1) ^ 2) := by
-    have h := S.unitaryGroupOf_mul_mem_matsOfSize (S.inv_mem_matsOfSize_of_mem_unipotentBelow hT
-      hT' hj hs fun a ha i ↦ (h_entries a ha).2.2 i) hsg
+    have h : ⟪s⁻¹ * (s * g)⟫ ∈ S.matsOfSize _ :=
+      S.mul_mem_matsOfSize (S.inv_mem_matsOfSize_of_mem_unipotentBelow hT hT' hj hs
+        fun a ha i ↦ (h_entries a ha).2.2 i) hsg
     rw [inv_mul_cancel_left] at h
     exact S.mem_matsOfSize_of_le h (by nlinarith)
   -- The entries of `p` and their inverses bound `w_p⁻¹ = w_{star p}`.
@@ -380,6 +382,8 @@ theorem IsHead.mem_matsOfSize_of_splitWeylElement (hT : T.IsHermitian) (hT' : Is
     rw [splitWeylElement_inv, coe_splitWeylElement]
     refine S.splitWeylMatrix_mem_matsOfSize fun a ha ↦ ?_
     simpa [Units.coe_star_inv] using And.intro (h_entries a ha).1 (h_entries a ha).2.1
-  exact ⟨hg, S.mem_matsOfSize_of_le (S.unitaryGroupOf_mul_mem_matsOfSize hw hg) (by nlinarith)⟩
+  have h : ⟪(splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * g⟫ ∈ S.matsOfSize _ :=
+    S.mul_mem_matsOfSize hw hg
+  exact ⟨hg, S.mem_matsOfSize_of_le h (by nlinarith)⟩
 
 end TauCeti.GramSize
