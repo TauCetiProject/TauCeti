@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # Unimodular frames over a product of semilocal rings
@@ -43,8 +42,8 @@ theorem exists_smul_eq_of_mul_eq_one_pi [∀ i, Finite (MaximalSpectrum (R i))]
     (h' : B' * A' = 1) : ∃ g : GL n (∀ i, R i), g • A = A' := by
   -- reduce to each factor
   have h_eval {C : Matrix k n (∀ i, R i)} {D : Matrix n k (∀ i, R i)} (hCD : C * D = 1) (i : ι) :
-      C.map (Pi.evalRingHom R i) * D.map (Pi.evalRingHom R i) = 1 :=
-    C.map_mul_map_eq_one (Pi.evalRingHom R i) hCD
+      C.map (Pi.evalRingHom R i) * D.map (Pi.evalRingHom R i) = 1 := by
+    rw [← Matrix.map_mul, hCD, Matrix.map_one _ (map_zero _) (map_one _)]
   choose g hg using fun i ↦ exists_smul_eq_of_mul_eq_one (h_eval h i) (h_eval h' i)
   -- and assemble the matrices of the factors
   set g' := (GeneralLinearGroup.piEquiv R).symm g

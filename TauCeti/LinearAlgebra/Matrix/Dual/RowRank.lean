@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
 /-!
@@ -101,8 +100,10 @@ theorem card_add_card_le_mul_finrank_of_left_inv {O k X I E : Type*} [Semiring O
   let R' : Matrix E (X × I) k := R.map φ
   let U' : Matrix (X × I) (X × I) k := U.val.map φ
   let Uinv' : Matrix (X × I) (X × I) k := U⁻¹.val.map φ
-  have hR' : R' * Q' = 1 := R.map_mul_map_eq_one φ hR
-  have hUinv' : Uinv' * U' = 1 := U⁻¹.val.map_mul_map_eq_one φ U.inv_mul
+  have hR' : R' * Q' = 1 := by
+    rw [← Matrix.map_mul, hR, Matrix.map_one φ (map_zero φ) (map_one φ)]
+  have hUinv' : Uinv' * U' = 1 := by
+    rw [← Matrix.map_mul, Units.inv_mul, Matrix.map_one φ (map_zero φ) (map_one φ)]
   have h_blocks : R'.fromRows (Uinv' - Uinv' * Q' * R') * Q'.fromCols U' =
       fromBlocks 1 (R' * U') 0 (1 - Uinv' * Q' * (R' * U')) := by
     simp [Matrix.sub_mul, Matrix.mul_assoc, hR', hUinv']

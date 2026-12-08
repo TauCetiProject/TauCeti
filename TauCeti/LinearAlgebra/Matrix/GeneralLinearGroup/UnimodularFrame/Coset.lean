@@ -48,18 +48,19 @@ theorem mem_range_map_of_unimodularFrames (hf : Function.Injective f)
     g ∈ (GeneralLinearGroup.map (n := k) f).range := by
   -- a change of basis `c` from `P` to `Q` is recovered by a left inverse `N` of `P`
   have recover {P Q : Matrix n k R} {N : Matrix k n R} (hN : N * P = 1) {c : Matrix k k S}
-      (hc : P.map f * c = Q.map f) : (N * Q).map f = c := by
-    rw [Matrix.map_mul, ← hc, ← Matrix.mul_assoc]
-    simp [N.map_mul_map_eq_one f hN]
-  obtain ⟨L, hL⟩ := hA
-  obtain ⟨M, hM⟩ := hB
+      (hc : P.map f * c = Q.map f) : ∀ i j, c i j ∈ f.range := by
+    have hNQ : (N * Q).map f = c := by
+      rw [Matrix.map_mul, ← hc, ← Matrix.mul_assoc]
+      simp [N.map_mul_map_eq_one f hN]
+    intro i j
+    rw [← hNQ, Matrix.map_apply]
+    exact f.mem_range_self _
+  obtain ⟨L, hL⟩ := mem_unimodularFrames_iff.mp hA
+  obtain ⟨M, hM⟩ := mem_unimodularFrames_iff.mp hB
   have hinv : B.map f * ((g⁻¹ : GL k S) : Matrix k k S) = A.map f := by
     rw [← h]
     simp [Matrix.mul_assoc]
-  have hg := recover hL h
-  have hg' := recover hM hinv
-  exact (GeneralLinearGroup.mem_range_map_iff_of_injective hf).2
-    ⟨fun i j ↦ ⟨(L * B) i j, congrFun₂ hg i j⟩, fun i j ↦ ⟨(M * A) i j, congrFun₂ hg' i j⟩⟩
+  exact (GeneralLinearGroup.mem_range_map_iff_of_injective hf).2 ⟨recover hL h, recover hM hinv⟩
 
 /-- Once one change of column basis `g` takes `X` to a unimodular frame over `R`, the changes of
 basis that do so are exactly the elements of the left coset `g GL_k(R)`. -/
@@ -74,7 +75,8 @@ theorem exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk (hf : Function.Injec
     refine mem_range_map_of_unimodularFrames hf hA hB (g := g⁻¹ * g') ?_
     rw [← hg]
     simpa [Matrix.mul_assoc] using hB'
-  · rintro ⟨u, hu⟩
+  · rw [MonoidHom.mem_range]
+    rintro ⟨u, hu⟩
     have hgu : g * GeneralLinearGroup.map f u = g' := by rw [hu, mul_inv_cancel_left]
     refine ⟨A * (u : Matrix k k R), mul_units_mem_unimodularFrames hA u, ?_⟩
     rw [← hgu]

@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 public import TauCeti.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # Split rank factorizations
@@ -258,8 +257,8 @@ lemma IsSplitFactorization.map {R S : Type*} [Semiring R] [Semiring S]
     IsSplitFactorization (A.map f) (L.map f) (M.map f) (L'.map f) (M'.map f) := by
   obtain ⟨h₁, h₂, h₃⟩ := h
   refine ⟨by rw [h₁, Matrix.map_mul], ?_, ?_⟩
-  · exact L'.map_mul_map_eq_one f h₂
-  · exact M.map_mul_map_eq_one f h₃
+  · rw [← Matrix.map_mul, h₂, Matrix.map_one _ (map_zero f) (map_one f)]
+  · rw [← Matrix.map_mul, h₃, Matrix.map_one _ (map_zero f) (map_one f)]
 
 section SemiringRank
 

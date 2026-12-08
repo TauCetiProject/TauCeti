@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
 public import TauCeti.RingTheory.LocalRing.Residue
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # The rank condition along ring homomorphisms and for local rings
@@ -42,7 +41,7 @@ over `R` maps to one over `S`. -/
 theorem RankCondition.of_ringHom {R S : Type*} [Semiring R] [Semiring S] [RankCondition S]
     (f : R →+* S) : RankCondition R :=
   rankCondition_iff_matrix.mpr fun n m A B h ↦ rankCondition_iff_matrix.mp ‹_› n m (A.map f)
-    (B.map f) (B.map_mul_map_eq_one f h)
+    (B.map f) (by rw [← Matrix.map_mul, h, Matrix.map_one _ f.map_zero f.map_one])
 
 /-- A possibly noncommutative local ring satisfies the rank condition, hence has invariant basis
 number: it maps onto the division ring `R ⧸ Ring.jacobson R`. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import Mathlib.CategoryTheory.EssentialImage
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import TauCeti.Data.Matrix.Mul
 
 /-!
 # The category of matrix difference systems
@@ -91,7 +90,8 @@ theorem isIso_iff_exists_inverse {A B : MatrixDifferenceSystem σ} (f : A ⟶ B)
     exact ⟨(inv f).val, congrArg Subtype.val (IsIso.hom_inv_id f),
       congrArg Subtype.val (IsIso.inv_hom_id f)⟩
   · rintro ⟨G, hGA, hAG⟩
-    have hσ : G.map σ * f.val.map σ = 1 := G.map_mul_map_eq_one σ hGA
+    have hσ : G.map σ * f.val.map σ = 1 := by
+      rw [← Matrix.map_mul, hGA, Matrix.map_one _ (map_zero σ) (map_one σ)]
     have hG : G.map σ * B.matrix.val = A.matrix.val * G := calc
       _ = G.map σ * (B.matrix.val * f.val) * G := by simp [Matrix.mul_assoc, hAG]
       _ = A.matrix.val * G := by rw [← f.property, ← Matrix.mul_assoc, hσ, Matrix.one_mul]

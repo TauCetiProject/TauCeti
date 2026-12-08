@@ -79,8 +79,8 @@ theorem submatrix_mem_unimodularFrames {A : Matrix n k R} (hA : A ∈ unimodular
 theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
     (hA : A ∈ unimodularFrames R n k) (u : GL k R) :
     A * (u : Matrix k k R) ∈ unimodularFrames R n k := by
-  obtain ⟨B, hB⟩ := hA
-  exact ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
+  obtain ⟨B, hB⟩ := mem_unimodularFrames_iff.mp hA
+  exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
     simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
 
 variable [DecidableEq n]

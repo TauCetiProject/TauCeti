@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -188,7 +187,8 @@ theorem det_transpose_map_complexConj_mul_ne_zero {x : Matrix κ (Fin r) E}
       rw [← h_map, ← RingHom.mapMatrix_apply, ← RingHom.map_det, h_zero, map_zero])
   rw [conjTranspose_mul_self_mulVec_eq_zero] at hv_zero
   refine hv ?_
-  have h_inv : l.map φ * x.map φ = 1 := l.map_mul_map_eq_one φ hl
+  have h_inv : l.map φ * x.map φ = 1 := by
+    rw [← Matrix.map_mul, hl, Matrix.map_one _ (map_zero φ) (map_one φ)]
   rw [← Matrix.one_mulVec v, ← h_inv, ← Matrix.mulVec_mulVec, hv_zero, Matrix.mulVec_zero]
 
 end NumberField.IsCMField

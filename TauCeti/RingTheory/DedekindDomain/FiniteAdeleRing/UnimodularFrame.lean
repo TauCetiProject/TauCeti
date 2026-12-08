@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Pi
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
@@ -60,7 +59,8 @@ theorem exists_submatrix_eq_of_mul_eq_one {f : β → ν} (hf : Function.Injecti
       (FaithfulSMul.algebraMap_injective (integralAdeles R K) (FiniteAdeleRing R K)) ?_
     dsimp only
     rw [Matrix.map_mul, h, Matrix.map_one _ (map_zero _) (map_one _)]
-  have h' : l'.map ψ.symm * n'.map ψ.symm = 1 := l'.map_mul_map_eq_one ψ.symm h₀
+  have h' : l'.map ψ.symm * n'.map ψ.symm = 1 := by
+    rw [← Matrix.map_mul, h₀, Matrix.map_one _ (map_zero _) (map_one _)]
   obtain ⟨g, hg⟩ := TauCeti.exists_smul_eq_of_mul_eq_one_pi
     (submatrix_one_mul_submatrix_one ⟨f, hf⟩) h'
   have hgf : (g : Matrix ν ν _).submatrix id f = n'.map ψ.symm := by

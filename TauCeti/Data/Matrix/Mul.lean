@@ -377,15 +377,16 @@ theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemir
 multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/
 theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [CommSemiring R]
     [Semiring S] (f : R →+* S) {U V : Matrix n n R} (h : U * V = 1) :
-    Vᵀ.map f * Uᵀ.map f = 1 :=
-  Vᵀ.map_mul_map_eq_one f (by rw [← transpose_mul, h, transpose_one])
+    Vᵀ.map f * Uᵀ.map f = 1 := by
+  rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
+    Matrix.map_one _ (map_zero f) (map_one f)]
 
 /-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
 cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/
 theorem map_mulVec_map_mulVec_of_mul_eq_one {R S F m : Type*} [NonAssocSemiring R]
     [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
     {B : Matrix n m R} (hBA : B * A = 1) (z : n → S) : B.map f *ᵥ (A.map f *ᵥ z) = z := by
-  rw [mulVec_mulVec, B.map_mul_map_eq_one f hBA, one_mulVec]
+  rw [mulVec_mulVec, ← Matrix.map_mul, hBA, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
 
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/
