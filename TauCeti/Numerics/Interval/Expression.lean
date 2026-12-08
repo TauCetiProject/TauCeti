@@ -104,7 +104,6 @@ def DefinedAt (x : ι → ℝ) : IntervalExpr ι → Prop
 
 /-- The natural interval extension, using exact set images at each operation.
 Different occurrences of a variable range independently over its interval. -/
-@[simp]
 def enclosure (X : ι → NonemptyInterval ℝ) : IntervalExpr ι → Set ℝ
   | .var i => X i
   | .const c => {c}
@@ -113,6 +112,38 @@ def enclosure (X : ι → NonemptyInterval ℝ) : IntervalExpr ι → Set ℝ
   | .mul a b => Set.image2 (· * ·) (a.enclosure X) (b.enclosure X)
   | .div a b => Set.image2 (· / ·) (a.enclosure X) (b.enclosure X)
   | .unary f _ a => f '' a.enclosure X
+
+section enclosure
+
+variable (X : ι → NonemptyInterval ℝ)
+
+@[simp]
+theorem enclosure_var (i : ι) : (var i).enclosure X = X i := (rfl)
+
+@[simp]
+theorem enclosure_const (c : ℝ) : (const c : IntervalExpr ι).enclosure X = {c} := (rfl)
+
+@[simp]
+theorem enclosure_add (a b : IntervalExpr ι) :
+    (a.add b).enclosure X = Set.image2 (· + ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+@[simp]
+theorem enclosure_sub (a b : IntervalExpr ι) :
+    (a.sub b).enclosure X = Set.image2 (· - ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+@[simp]
+theorem enclosure_mul (a b : IntervalExpr ι) :
+    (a.mul b).enclosure X = Set.image2 (· * ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+@[simp]
+theorem enclosure_div (a b : IntervalExpr ι) :
+    (a.div b).enclosure X = Set.image2 (· / ·) (a.enclosure X) (b.enclosure X) := (rfl)
+
+@[simp]
+theorem enclosure_unary (f : ℝ → ℝ) (dom : Set ℝ) (a : IntervalExpr ι) :
+    (unary f dom a).enclosure X = f '' a.enclosure X := (rfl)
+
+end enclosure
 
 /-- All denominator enclosures avoid zero, and every unary function is continuous on its
 specified domain, which contains its argument enclosure. -/
