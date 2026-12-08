@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.SimpleModule.Isotypic
+import Mathlib.LinearAlgebra.Finsupp.Pi
 import TauCeti.Algebra.Module.Submodule.LinearMap.Basic
 
 /-!
@@ -155,11 +156,7 @@ No semisimplicity or finiteness assumption on the summands is required. -/
 theorem finsupp {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     (h : IsIsotypicOfType R M N) (ι : Type*) :
     IsIsotypicOfType R (ι →₀ M) N :=
-  (pi fun _ : ι ↦ h).of_injective
-    { toFun := DFunLike.coe
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-    DFunLike.coe_injective
+  (pi fun _ : ι ↦ h).of_injective Finsupp.lcoeFun DFunLike.coe_injective
 
 /-- **Schur's lemma for multiples of simple modules.** If direct sums of copies of the simple
 modules `V` and `V'` are isomorphic, with at least one copy of `V`, then `V ≅ V'`. -/
@@ -369,15 +366,10 @@ theorem finite_setOf_nontrivial_linearMap [Finite (isotypicComponents R M)] {κ 
     obtain ⟨φ, hφ⟩ := exists_ne (0 : S j →ₗ[R] M)
     obtain ⟨s, hs⟩ : ∃ s, φ s ≠ 0 := not_forall.mp fun h ↦ hφ (LinearMap.ext h)
     exact hs (by simpa [hbot] using φ.apply_mem_isotypicComponent s)
-  refine Set.Finite.of_finite_image (f := fun j ↦ isotypicComponent R M (S j))
+  exact Set.Finite.of_finite_image (f := fun j ↦ isotypicComponent R M (S j))
     ((Set.finite_coe_iff.mp ‹Finite (isotypicComponents R M)›).subset fun _ ⟨j, hj, h⟩ ↦
-      h ▸ isotypicComponent_mem_isotypicComponents_iff.mpr (hne j hj)) ?_
-  intro i hi j _ hij
-  dsimp only at hij
-  refine hS i j (by_contra fun hne' ↦ hne i hi ?_)
-  have hdisj := disjoint_isotypicComponent R M (S i) (S j) hne'
-  rw [← hij] at hdisj
-  exact disjoint_self.mp hdisj
+      h ▸ isotypicComponent_mem_isotypicComponents_iff.mpr (hne j hj))
+    ((iSupIndep_isotypicComponent R M S hS).injOn.mono fun j hj ↦ hne j hj)
 
 end TauCeti
 
