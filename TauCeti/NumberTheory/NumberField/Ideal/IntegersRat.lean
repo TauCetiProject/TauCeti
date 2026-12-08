@@ -221,6 +221,11 @@ theorem natCast_mem_iff_absNorm_asIdeal_dvd (v : HeightOneSpectrum (𝓞 ℚ)) {
     ← Ideal.mem_comap,
     Ideal.comap_map_of_bijective _ (Rat.IsIntegralClosure.intEquiv (𝓞 ℚ)).bijective]
 
+/-- A rational prime ideal whose norm `ℓ` does not divide `n` does not contain `n`. -/
+theorem natCast_notMem_asIdeal_of_absNorm_eq (n : ℕ) {v : HeightOneSpectrum (𝓞 ℚ)} {ℓ : ℕ}
+    (hv : Ideal.absNorm v.asIdeal = ℓ) (h : ¬ ℓ ∣ n) : (n : 𝓞 ℚ) ∉ v.asIdeal := fun hm ↦
+  h (hv ▸ (natCast_mem_iff_absNorm_asIdeal_dvd v).mp hm)
+
 /-- An integer belongs to a rational prime ideal exactly when its norm divides it.
 
 Not `@[simp]`: simp normalizes the left-hand side with the general
