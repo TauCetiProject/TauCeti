@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Quasicategory.Final
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellation
-import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
+import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Slice
 import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.BaseChange
@@ -86,8 +86,8 @@ lemma RightFibration.isWeaklyContractible_fiber_of_isWeaklyContractible_comma (q
   obtain ⟨H₀⟩ := H''.nonempty_trans H
   exact .of_homotopy H₀
 
-/-- A right fibration into a quasicategory is final exactly when it is a trivial fibration. -/
-theorem RightFibration.isFinal_iff_rlp_monomorphisms [Quasicategory L] (q : X ⟶ L)
+/-- A right fibration is final exactly when it is a trivial fibration. -/
+theorem RightFibration.isFinal_iff_rlp_monomorphisms (q : X ⟶ L)
     [RightFibration q] : IsFinal q ↔ (monomorphisms SSet.{u}).rlp q := by
   refine ⟨fun hq ↦ ?_, fun hq ↦ ?_⟩
   · rw [RightFibration.rlp_monomorphisms_iff_isWeaklyContractible_fiber]
@@ -95,7 +95,11 @@ theorem RightFibration.isFinal_iff_rlp_monomorphisms [Quasicategory L] (q : X �
     have := (isFinal_iff q).1 hq y
     exact RightFibration.isWeaklyContractible_fiber_of_isWeaklyContractible_comma q y
   · rw [← Category.comp_id q, isFinal_precomp_iff_of_rlp_monomorphisms hq]
-    exact (rightAnodyneExtensions.id_mem L).isFinal
+    rw [isFinal_iff]
+    intro y
+    have := (comma.isPullback (𝟙 L) y).isIso_snd_of_isIso
+    exact (isWeaklyContractible_iff_of_isWeakHomotopyEquivalence
+      (comma.toCoslice (𝟙 L) y)).2 inferInstance
 
 /-- For a right anodyne map `i`, finality of `i ≫ q` into a quasicategory is finality of `q`. -/
 theorem rightAnodyneExtensions.isFinal_comp_iff [Quasicategory L] {i : K ⟶ X}

@@ -108,9 +108,8 @@ private lemma rightAnodyneExtensions_of_isPullback_horn {n : ℕ} {i : Fin (n + 
     obtain ⟨j, hj, hjx⟩ := (mem_horn_iff_notMem_range _ _).1 hx
     refine (mem_horn_iff_notMem_range _ _).2 ⟨j, hj, ?_⟩
     rintro ⟨k, hk⟩
-    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, maxHomotopy_app_apply] at hk
-    -- The components of `Λ[n, i].ι ▷ Δ[1]` at `(x, s)` are `x` and `s`.
-    have hk : (if s k = 0 then x k else max (x k) i) = j := hk
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, Monoidal.whiskerRight_app,
+      SSet.whiskerRight_app_apply, Subfunctor.ι_app, maxHomotopy_app_apply] at hk
     split_ifs at hk with h
     · exact hjx ⟨k, hk⟩
     · rcases max_choice (x k) i with h' | h'

@@ -236,14 +236,26 @@ theorem isEquivalence_iff_rlp_coslice_map [Quasicategory X] (f : Edge x y) :
       (by simp) = slice.map (opFunctor.map (stdSimplex.δ 1)) (𝟙 _) (by simp) ≫
         slice.map (stdSimplex.opIso ⦋0⦌).inv (𝟙 _) hg' := by
     simp [hδ]
+  let e₁ : CategoryTheory.Arrow.mk (slice.map (opFunctor.map (stdSimplex.δ 1)) (𝟙 X.op) (by simp) :
+      slice (opFunctor.map g) ⟶ slice (opFunctor.map (stdSimplex.δ 1 ≫ g))) ≅
+      CategoryTheory.Arrow.mk (slice.map (stdSimplex.δ 0) (𝟙 X.op) (by simp) :
+        slice (yonedaEquiv.symm (opEquiv f).edge) ⟶
+          slice (stdSimplex.δ 0 ≫ yonedaEquiv.symm (opEquiv f).edge)) :=
+    Arrow.isoMk (asIso (slice.map (stdSimplex.opIso ⦋1⦌).inv (𝟙 _) hg))
+    (asIso (slice.map (stdSimplex.opIso ⦋0⦌).inv (𝟙 _) hg')) sq
+  let e₂ : CategoryTheory.Arrow.mk (opFunctor.map
+      (slice.map (opFunctor.map (stdSimplex.δ 1)) (𝟙 X.op) (by simp) :
+        slice (opFunctor.map g) ⟶ slice (opFunctor.map (stdSimplex.δ 1 ≫ g)))) ≅
+      CategoryTheory.Arrow.mk (coslice.map (stdSimplex.δ 1) (𝟙 X) (by simp) :
+        coslice g ⟶ coslice (stdSimplex.δ 1 ≫ g)) :=
+    Arrow.isoMk (coslice.opSliceIso g).symm
+      (coslice.opSliceIso (stdSimplex.δ 1 ≫ g)).symm
+      (coslice.opSliceIso_inv_comp_map (stdSimplex.δ 1) (𝟙 X) (by simp) rfl
+        (CategoryTheory.Functor.map_id _ _))
   rw [← isEquivalence_opEquiv_iff, isEquivalence_iff_rlp_slice_map,
-    ← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp
-      (slice.map (stdSimplex.opIso ⦋1⦌).inv (𝟙 _) hg), sq,
-    cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp,
-    ← rlp_monomorphisms_opFunctor_map_iff,
-    ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ (coslice.opSliceIso _).inv,
-    ← coslice.opSliceIso_inv_comp_map (stdSimplex.δ 1) (𝟙 X) (by simp) rfl
-      (CategoryTheory.Functor.map_id _ _), cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp]
+    ← (monomorphisms SSet.{u}).rlp.arrow_mk_iso_iff e₁,
+    ← rlp_monomorphisms_opFunctor_map_iff]
+  exact (monomorphisms SSet.{u}).rlp.arrow_mk_iso_iff e₂
 
 /-- **An edge of a quasicategory is an equivalence exactly when it is Cartesian over a point**
 (HTT Proposition 2.4.1.5 over a point): for the map `p` to a terminal simplicial set, the

@@ -62,14 +62,26 @@ theorem isColimit_iff_isEquivalence_edge [Quasicategory C] {p : Δ[0] ⟶ C} (c 
   have h₁ : map (join.stdSimplexIso 0 0).inv (𝟙 C) he ≫ map (stdSimplex.δ 1) (𝟙 C) hp =
       map (join.inl Δ[0] Δ[0]) (𝟙 C) h₀ := by
     simp [map_comp, join.δ_one_comp_stdSimplexIso_inv]
-  rw [isColimit_iff, isInitialVertex_iff_rlp_monomorphisms_π, ← iteratedIso_hom_map_inl,
-    cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp, ← h₁,
-    cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
-    Edge.isEquivalence_iff_rlp_coslice_map,
-    ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _
-      (map (𝟙 _) (𝟙 C) (by simpa using hp) :
-        coslice (stdSimplex.δ 1 ≫ yonedaEquiv.symm (edge c k).edge) ⟶ coslice p), map_comp]
-  simp only [Category.id_comp, Category.comp_id]
+  let r := (map (𝟙 _) (𝟙 C) (by simpa using hp) :
+    coslice (stdSimplex.δ 1 ≫ yonedaEquiv.symm (edge c k).edge) ⟶ coslice p)
+  have hr : map (stdSimplex.δ 1) (𝟙 C) (by simp) ≫ r =
+      map (stdSimplex.δ 1) (𝟙 C) hp := by
+    simp [r, map_comp]
+  -- Package rebracketing and reindexing as a single comparison of arrows.
+  let e : CategoryTheory.Arrow.mk (π (yonedaEquiv.symm c)) ≅
+      CategoryTheory.Arrow.mk (map (stdSimplex.δ 1) (𝟙 C) (by simp) :
+        coslice (yonedaEquiv.symm (edge c k).edge) ⟶
+          coslice (stdSimplex.δ 1 ≫ yonedaEquiv.symm (edge c k).edge)) :=
+    Arrow.isoMk ((iteratedIso (yonedaEquiv.symm c)) ≪≫
+      asIso (map (join.stdSimplexIso 0 0).inv (𝟙 C) he)) (asIso r).symm (by
+        apply (cancel_mono r).1
+        simp only [CategoryTheory.Arrow.mk_hom, Iso.trans_hom, asIso_hom, Iso.symm_hom,
+          asIso_inv, Category.assoc,
+          IsIso.inv_hom_id, Category.comp_id]
+        rw [hr, h₁, iteratedIso_hom_map_inl])
+  rw [isColimit_iff, isInitialVertex_iff_rlp_monomorphisms_π]
+  exact ((monomorphisms SSet.{u}).rlp.arrow_mk_iso_iff e).trans
+    (Edge.isEquivalence_iff_rlp_coslice_map (edge c k)).symm
 
 /-- The cocone obtained by restricting a cocone `c` along a vertex `x` of `K` is a colimit cocone
 exactly when the edge of `c` at `x` is an equivalence. -/
@@ -92,11 +104,6 @@ lemma exists_isColimit_const [Quasicategory C] (x : C _⦋0⦌) :
   exact ⟨c, (isColimit_iff_isEquivalence_edge c _).2
     ((Edge.isEquivalence_iff_of_edge_eq hc).2 (Edge.isEquivalence_id x))⟩
 
-/-- The coslice of a quasicategory under a vertex is weakly contractible. -/
-instance isWeaklyContractible_const [Quasicategory C] (x : C _⦋0⦌) :
-    IsWeaklyContractible (coslice (const x : Δ[0] ⟶ C)) :=
-  let ⟨c, hc⟩ := exists_isColimit_const x
-  ((isColimit_iff c).1 hc).isWeaklyContractible
 
 end coslice
 
@@ -127,14 +134,26 @@ theorem isLimit_iff_isEquivalence_edge [Quasicategory C] {p : Δ[0] ⟶ C} (c : 
   have h₁ : map (join.stdSimplexIso 0 0).inv (𝟙 C) he ≫ map (stdSimplex.δ 0) (𝟙 C) hp =
       map (join.inr Δ[0] Δ[0]) (𝟙 C) h₀ := by
     simp [map_comp, join.δ_zero_comp_stdSimplexIso_inv]
-  rw [isLimit_iff, isTerminalVertex_iff_rlp_monomorphisms_π, ← iteratedIso_hom_map_inr,
-    cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp, ← h₁,
-    cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp,
-    Edge.isEquivalence_iff_rlp_slice_map,
-    ← cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _
-      (map (𝟙 _) (𝟙 C) (by simpa using hp) :
-        slice (stdSimplex.δ 0 ≫ yonedaEquiv.symm (edge c k).edge) ⟶ slice p), map_comp]
-  simp only [Category.id_comp, Category.comp_id]
+  let r := (map (𝟙 _) (𝟙 C) (by simpa using hp) :
+    slice (stdSimplex.δ 0 ≫ yonedaEquiv.symm (edge c k).edge) ⟶ slice p)
+  have hr : map (stdSimplex.δ 0) (𝟙 C) (by simp) ≫ r =
+      map (stdSimplex.δ 0) (𝟙 C) hp := by
+    simp [r, map_comp]
+  -- Package rebracketing and reindexing as a single comparison of arrows.
+  let e : CategoryTheory.Arrow.mk (π (yonedaEquiv.symm c)) ≅
+      CategoryTheory.Arrow.mk (map (stdSimplex.δ 0) (𝟙 C) (by simp) :
+        slice (yonedaEquiv.symm (edge c k).edge) ⟶
+          slice (stdSimplex.δ 0 ≫ yonedaEquiv.symm (edge c k).edge)) :=
+    Arrow.isoMk ((iteratedIso (yonedaEquiv.symm c)) ≪≫
+      asIso (map (join.stdSimplexIso 0 0).inv (𝟙 C) he)) (asIso r).symm (by
+        apply (cancel_mono r).1
+        simp only [CategoryTheory.Arrow.mk_hom, Iso.trans_hom, asIso_hom, Iso.symm_hom,
+          asIso_inv, Category.assoc,
+          IsIso.inv_hom_id, Category.comp_id]
+        rw [hr, h₁, iteratedIso_hom_map_inr])
+  rw [isLimit_iff, isTerminalVertex_iff_rlp_monomorphisms_π]
+  exact ((monomorphisms SSet.{u}).rlp.arrow_mk_iso_iff e).trans
+    (Edge.isEquivalence_iff_rlp_slice_map (edge c k)).symm
 
 /-- The cone obtained by restricting a cone `c` along a vertex `x` of `K` is a limit cone
 exactly when the edge of `c` at `x` is an equivalence. -/
@@ -157,11 +176,6 @@ lemma exists_isLimit_const [Quasicategory C] (x : C _⦋0⦌) :
   exact ⟨c, (isLimit_iff_isEquivalence_edge c _).2
     ((Edge.isEquivalence_iff_of_edge_eq hc).2 (Edge.isEquivalence_id x))⟩
 
-/-- The slice of a quasicategory over a vertex is weakly contractible. -/
-instance isWeaklyContractible_const [Quasicategory C] (x : C _⦋0⦌) :
-    IsWeaklyContractible (slice (const x : Δ[0] ⟶ C)) :=
-  let ⟨c, hc⟩ := exists_isLimit_const x
-  ((isLimit_iff c).1 hc).isWeaklyContractible
 
 end slice
 

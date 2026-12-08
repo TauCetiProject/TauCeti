@@ -38,6 +38,16 @@ noncomputable def cylinderToCone (Z : SSet.{u}) : Z ⊗ Δ[1] ⟶ join Δ[0] Z :
       left := stdSimplex.isTerminalObj₀.from _
       right := (joinFiber _ 1).ι ≫ fst _ _ }
 
+/-- The join data of the cylinder-to-cone map: its left fibre is collapsed to the cone point,
+and its right fibre is projected to `Z`. -/
+@[simp]
+lemma homEquiv_cylinderToCone (Z : SSet.{u}) :
+    homEquiv (cylinderToCone Z) =
+      { p := snd Z Δ[1]
+        left := stdSimplex.isTerminalObj₀.from _
+        right := (joinFiber _ 1).ι ≫ fst _ _ } :=
+  Equiv.apply_symm_apply _ _
+
 variable {Z W : SSet.{u}}
 
 /-- The map from the cylinder to the cone lies over `Δ[1]`. -/
