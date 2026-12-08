@@ -91,8 +91,9 @@ private theorem lie_eq_zero_of_mem_comap_subtype {𝔟 : Submodule R L}
     (hy : y ∈ 𝔟.comap (derivedSeries R L 1).toSubmodule.subtype) :
     ⁅x, y⁆ = 0 :=
   (derivedSeries R L 1).incl_injective <| by
-    rw [map_zero, LieHom.map_lie]
-    exact hab _ (mem_comap.mp hx) _ (mem_comap.mp hy)
+    have h := hab _ (mem_comap.mp hx) _ (mem_comap.mp hy)
+    rw [Submodule.subtype_apply, Submodule.subtype_apply] at h
+    rwa [map_zero, LieHom.map_lie, LieIdeal.incl_apply, LieIdeal.incl_apply]
 
 /-- The sum of a central subspace `S` and the image of an abelian subspace of `[𝔤₀, 𝔤₀]` is
 abelian. -/
@@ -108,7 +109,8 @@ private theorem lie_eq_zero_of_mem_sup_map {S : Submodule R L}
     rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L z).mp (hS hz) w, neg_zero]
   have hcz' : ∀ w : L, ⁅w, z'⁆ = 0 := (LieModule.mem_maxTrivSubmodule R L L z').mp (hS hz')
   simp only [add_lie, lie_add, hcz, hcz', zero_add]
-  exact ((derivedSeries R L 1).incl.map_lie b b').symm.trans (by rw [hab b hb b' hb', map_zero])
+  rw [Submodule.subtype_apply, Submodule.subtype_apply, ← LieIdeal.incl_apply _ b,
+    ← LieIdeal.incl_apply _ b', ← LieHom.map_lie, hab b hb b' hb', map_zero]
 
 namespace IsMaximalAbelianInP
 

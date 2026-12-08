@@ -71,8 +71,8 @@ theorem cartanP_derivedSeriesCongr (θ : L ≃ₗ⁅R⁆ L) (k : ℕ) :
     (θ.derivedSeriesCongr k).cartanP =
       θ.cartanP.comap (derivedSeries R L k).toSubmodule.subtype := by
   ext y
-  rw [mem_cartanP, Submodule.mem_comap, mem_cartanP, Subtype.ext_iff, coe_derivedSeriesCongr,
-    NegMemClass.coe_neg, Submodule.subtype_apply]
+  rw [Submodule.mem_comap, Submodule.subtype_apply]
+  simp [mem_cartanP, Subtype.ext_iff]
 
 /-- **`𝔭 = (𝔭 ∩ 𝔷(L)) + (𝔭 ∩ [L, L])`** when `L = 𝔷(L) ⊕ [L, L]`: the components of `x ∈ 𝔭` in
 the centre and in the derived algebra are again in `𝔭`, since `θ` preserves both. -/
