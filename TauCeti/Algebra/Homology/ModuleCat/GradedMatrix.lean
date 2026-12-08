@@ -71,6 +71,13 @@ modules. The matrix `Matrix.cancelPairInclusion D p q` sending each remaining ge
 and gives a chain map from that complex to the complex of `D`
 (`TauCeti.gradedMatrixComplexCancelPairHom`), which is how the two complexes are compared.
 
+A matrix raising degrees by `c` vanishes when an additive map that does not kill `c` takes one
+value on the degrees of all the generators (`TauCeti.gradedMatrix_eq_zero_of_map_eq`): for
+instance a differential on generators whose degrees all have one parity. The complex of the zero
+matrix has zero differentials (`TauCeti.gradedMatrixComplex_d_eq_zero`), so its homology is free on
+the generators of each degree (`TauCeti.finrank_homology_gradedMatrixComplex_of_eq_zero`,
+`TauCeti.sum_finrank_homology_gradedMatrixComplex_of_eq_zero`).
+
 Over a field, the total dimension of the homology of a complex homotopy equivalent to
 `gradedMatrixComplex e D`, summed over any finite set of degrees, is at most the number of
 generators (`TauCeti.sum_finrank_homology_le_card_of_homotopyEquiv`). This is the chain-rank
@@ -189,6 +196,21 @@ theorem gradedMatrix_degree_transpose {R : Type*} [Zero R] {ι : Type*} {e : ι 
   rw [transpose_apply] at h
   rw [hD k i h, CharTwo.add_cancel_right]
 
+/-- **A matrix changing a parity that all the generators share vanishes.** Let `D` raise degrees by
+`c`, from generators graded by `e` to generators graded by `e'`. If an additive map `χ` takes one
+value on all these degrees and does not kill `c`, then `D = 0`. For instance, when all the
+generators have degrees of one parity, every matrix of odd degree vanishes, `χ` being the
+reduction modulo `2`: such a differential, and such a homotopy of degree `-1`, are zero. -/
+theorem gradedMatrix_eq_zero_of_map_eq {R : Type*} [Zero R] {ι κ A B : Type*} [AddZeroClass A]
+    [AddLeftCancelMonoid B] {e : ι → A} {e' : κ → A} {c : A} {D : Matrix ι κ R}
+    (hD : ∀ i k, D i k ≠ 0 → e' k = e i + c) (χ : A →+ B) (hχ : χ c ≠ 0)
+    (he : ∀ i k, χ (e' k) = χ (e i)) : D = 0 := by
+  ext i k
+  by_contra h
+  have h' := congrArg χ (hD i k h)
+  rw [map_add, he i k] at h'
+  exact hχ (left_eq_add.1 h')
+
 end Degree
 
 section Complex
@@ -274,6 +296,30 @@ instance (a : A) : Module.Finite R ((gradedMatrixComplex e D hD hDD).X a) :=
 theorem finrank_gradedMatrixComplex_X [Nontrivial R] (a : A) :
     finrank R ((gradedMatrixComplex e D hD hDD).X a) = Fintype.card {i // e i = a} :=
   Module.finrank_eq_card_basis (gradedMatrixComplexBasis e D hD hDD a)
+
+/-- The complex of the zero matrix has zero differentials. -/
+theorem gradedMatrixComplex_d_eq_zero (hD0 : D = 0) (a b : A) :
+    (gradedMatrixComplex e D hD hDD).d a b = 0 := by
+  subst hD0
+  exact blockMap_eq_zero e e a b fun _ _ h ↦ (h rfl).elim
+
+/-- **The homology of the complex of the zero matrix.** Over a nontrivial ring, the homology of
+`gradedMatrixComplex e 0` in degree `a` is free of rank the number of generators of degree `a`. -/
+theorem finrank_homology_gradedMatrixComplex_of_eq_zero [Nontrivial R] (hD0 : D = 0) (a : A) :
+    finrank R ((gradedMatrixComplex e D hD hDD).homology a) = Fintype.card {i // e i = a} := by
+  rw [HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero _ a
+    (gradedMatrixComplex_d_eq_zero hD0 _ _) (gradedMatrixComplex_d_eq_zero hD0 _ _),
+    finrank_gradedMatrixComplex_X]
+
+/-- Summed over a finite set `S` of degrees, the homology of the complex of the zero matrix has
+total rank the number of generators with degree in `S`. -/
+theorem sum_finrank_homology_gradedMatrixComplex_of_eq_zero [Nontrivial R] (hD0 : D = 0)
+    (S : Finset A) :
+    ∑ a ∈ S, finrank R ((gradedMatrixComplex e D hD hDD).homology a) =
+      (Finset.univ.filter fun i ↦ e i ∈ S).card := by
+  classical
+  simp_rw [finrank_homology_gradedMatrixComplex_of_eq_zero hD0, Fintype.card_subtype]
+  exact Finset.sum_card_fiberwise_eq_card_filter _ _ _
 
 omit [Fintype κ] [Fintype ν] in
 /-- A term of `gradedMatrixComplex e D` in a degree containing no generator is zero. -/

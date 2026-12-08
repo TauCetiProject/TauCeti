@@ -96,6 +96,9 @@ homology.
 * `const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul` (in
   `TauCeti.SmoothTwoForm.IsNondegenerate`): for `s ≠ 0`, the constant loop at a critical point
   of `F` is a contractible `1`-periodic orbit of `s F`.
+* `exists_pos_forall_contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image` (in
+  `TauCeti.SmoothTwoForm.IsNondegenerate`): for small `ε > 0`, the contractible 1-periodic orbits
+  of `ε F` are the constant curves at the critical points of `F`.
 
 ## References
 
@@ -395,6 +398,24 @@ theorem const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul
   mem_contractiblePeriodicSolutions.2 ⟨mem_periodicSolutions_const_iff.2
     ⟨(h.isMIntegralCurve_const_hamiltonianVectorField_smul_iff hs).2 hx, fun _ ↦ rfl⟩,
     ContinuousMap.const _ x, ⟨x, ContinuousMap.Homotopic.refl _⟩, fun _ ↦ rfl⟩
+
+/-- **Small autonomous Hamiltonians have only constant contractible 1-periodic orbits.** Let `σ`
+be a nondegenerate two-form on a compact boundaryless manifold modelled on a finite-dimensional
+space, and `F` a `C²` function. There is `ε₀ > 0` such that for `0 < ε ≤ ε₀` the contractible
+1-periodic orbits of the autonomous Hamiltonian `ε F` are exactly the constant curves at the
+critical points of `F`; in particular they are as many as the critical points. -/
+theorem exists_pos_forall_contractiblePeriodicSolutions_hamiltonianVectorField_smul_eq_image
+    [CompactSpace M] (h : σ.IsNondegenerate) {F : M → ℝ} (hF : ContMDiff I 𝓘(ℝ) 2 F) :
+    ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ →
+      contractiblePeriodicSolutions (fun _ ↦ σ.hamiltonianVectorField (ε • F)) 1 =
+        (fun x _ ↦ x) '' criticalPoints I F := by
+  obtain ⟨ε₀, hε₀, hper⟩ :=
+    h.exists_pos_forall_periodicSolutions_hamiltonianVectorField_smul_eq_image_criticalPoints hF
+  refine ⟨ε₀, hε₀, fun ε hε hεε₀ ↦ ?_⟩
+  -- Every orbit is a constant loop at a critical point, and each of these is contractible.
+  refine (contractiblePeriodicSolutions_subset.trans (hper ε hε hεε₀).le).antisymm ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact h.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul hε.ne' hx
 
 end SmoothTwoForm.IsNondegenerate
 
