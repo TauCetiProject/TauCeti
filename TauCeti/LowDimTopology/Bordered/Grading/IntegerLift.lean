@@ -53,7 +53,9 @@ is, over a ring of characteristic two, and compares it with the twisted complexe
   cochain complex of `R`-modules (`TauCeti.TypeDStructure.boxCochainComplex`). Homomorphisms and
   homotopies of type `D` structures induce cochain maps and homotopies
   (`TauCeti.TypeDStructure.boxCochainComplexHom`,
-  `TauCeti.TypeDStructure.boxCochainComplexHomotopy`). Over a DG algebra and a DG right module
+  `TauCeti.TypeDStructure.boxCochainComplexHomotopy`), compatibly with products of matrices and
+  the Kronecker matrix (`TauCeti.TypeDStructure.boxCochainComplexHom_mul`,
+  `TauCeti.TypeDStructure.boxCochainComplexHom_one`). Over a DG algebra and a DG right module
   this complex is the twisted complex of the coefficient matrix
   (`TauCeti.TypeDStructure.boxCochainComplexIsoTwistedCochainComplex`), and the induced module
   `A ⊠ N` is a DG left module over the DG algebra
@@ -313,6 +315,45 @@ theorem boxCochainComplexXEquiv_boxCochainComplexHom_f {N' : TypeDStructure d ι
         X' → M) =
       continuationMap R M F (boxCochainComplexXEquiv n f) :=
   gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply _ _ _ n f
+
+/-- Two cochain maps between box complexes agree when they agree on row vectors, under
+`TauCeti.TypeDStructure.boxCochainComplexXEquiv`. -/
+theorem boxCochainComplex_hom_ext {N' : TypeDStructure d ι X'} {ind' : X' → ℤ}
+    {hN' : ∀ x y, N'.coeff x y ∈ 𝒜 (ind' y - ind' x + 1)}
+    {φ ψ : N.boxCochainComplex ℳ ind hN hdM hM ⟶ N'.boxCochainComplex ℳ ind' hN' hdM hM}
+    (h : ∀ n (f : (N.boxCochainComplex ℳ ind hN hdM hM).X n),
+      (boxCochainComplexXEquiv n ((φ.f n).hom f) : X' → M) =
+        boxCochainComplexXEquiv n ((ψ.f n).hom f)) :
+    φ = ψ :=
+  gradedCochainComplex_hom_ext h
+
+/-- The Kronecker matrix `1` induces the identity of `M ⊠ N`. (The identity morphism
+`TauCeti.TypeDStructure.idMorphism`, the diagonal of the idempotents, acts on row vectors by
+`φ x ↦ φ x · ι (idem x)`, which is not the identity on all row vectors.) -/
+@[simp]
+theorem boxCochainComplexHom_one [DecidableEq X]
+    (h1 : ∀ x y, (1 : Matrix X X A) x y ∈ 𝒜 (ind y - ind x))
+    (h1' : morphismDifferential N N 1 = 0) :
+    boxCochainComplexHom (hN := hN) (hdM := hdM) (hM := hM) (hN' := hN) h1 h1' = 𝟙 _ :=
+  boxCochainComplex_hom_ext fun n f ↦ by
+    simp only [boxCochainComplexXEquiv_boxCochainComplexHom_f, continuationMap_kronecker,
+      LinearMap.id_apply, HomologicalComplex.id_f, ModuleCat.hom_id]
+
+/-- The cochain map induced by a product `F * G` of homomorphisms is the composite of the cochain
+maps induced by `F` and `G`. -/
+theorem boxCochainComplexHom_mul {X'' : Type uX} [Fintype X''] {N' : TypeDStructure d ι X'}
+    {N'' : TypeDStructure d ι X''} {ind' : X' → ℤ} {ind'' : X'' → ℤ}
+    {hN' : ∀ x y, N'.coeff x y ∈ 𝒜 (ind' y - ind' x + 1)}
+    {hN'' : ∀ x y, N''.coeff x y ∈ 𝒜 (ind'' y - ind'' x + 1)} {F : Matrix X X' A}
+    {G : Matrix X' X'' A} (hF : ∀ x y, F x y ∈ 𝒜 (ind' y - ind x))
+    (hF' : morphismDifferential N N' F = 0) (hG : ∀ x y, G x y ∈ 𝒜 (ind'' y - ind' x))
+    (hG' : morphismDifferential N' N'' G = 0) (hFG : ∀ x y, (F * G) x y ∈ 𝒜 (ind'' y - ind x))
+    (hFG' : morphismDifferential N N'' (F * G) = 0) :
+    boxCochainComplexHom (hN := hN) (hdM := hdM) (hM := hM) (hN' := hN'') hFG hFG' =
+      boxCochainComplexHom (hN' := hN') hF hF' ≫ boxCochainComplexHom hG hG' :=
+  boxCochainComplex_hom_ext fun n f ↦ by
+    simp only [boxCochainComplexXEquiv_boxCochainComplexHom_f, continuationMap_matMul,
+      LinearMap.comp_apply, HomologicalComplex.comp_f, ModuleCat.hom_comp]
 
 /-- **Homotopies of type `D` structures induce homotopies of cochain maps.** Let `F` and `G` be
 homomorphisms from `N` to `N'` and `H` a morphism with entries of degree `ind' y - ind x - 1` and
