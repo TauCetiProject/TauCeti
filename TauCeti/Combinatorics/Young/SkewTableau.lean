@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.Diagram
 public import TauCeti.Combinatorics.Young.Kostka
+import TauCeti.Combinatorics.Young.Sublevel
 public import TauCeti.Data.List.Range
 
 /-!
@@ -695,6 +696,12 @@ theorem entry_lt (T : BoundedSkewSSYT n inner outer) {i j : ℕ}
     (h : (i, j) ∈ outer.cells \ inner.cells) : T.val i j < n :=
   T.property i j h
 
+/-- Every entry on a cell of the outer diagram outside the inner one belongs to the bounded
+alphabet. -/
+theorem entry_lt_of_mem (T : BoundedSkewSSYT n inner outer) {i j : ℕ} (h₁ : (i, j) ∈ outer)
+    (h₂ : (i, j) ∉ inner) : T.val i j < n :=
+  T.entry_lt (Finset.mem_sdiff.mpr ⟨h₁, h₂⟩)
+
 /-- A bounded skew tableau is determined by its entries on the skew cells. -/
 @[ext]
 theorem ext {T U : BoundedSkewSSYT n inner outer}
@@ -794,33 +801,34 @@ A skew tableau of shape `outer / inner` in the letters `{0, …, d + e - 1}` spl
 `ν` between `inner` and `outer`; the entries below `d` form a tableau of shape `ν / inner` in the
 first `d` letters, and the remaining entries, lowered by `d`, form a tableau of shape `outer / ν`
 in `e` letters. Conversely two such tableaux glue to a tableau of shape `outer / inner`, and the
-two constructions are inverse to each other. -/
+two constructions are inverse to each other.
+
+The construction follows the branching bijection of
+`TauCeti/Combinatorics/Young/Interlacing.lean`, which removes the largest letter of a tableau:
+`TauCeti.BoundedSSYT.restrictShape`, `TauCeti.BoundedSSYT.restrict`,
+`TauCeti.BoundedSSYT.fiberEquiv` and `TauCeti.BoundedSSYT.sum_eq_sum_interlacingShapes`. -/
 
 namespace SkewSemistandardYoungTableau
 
 variable {inner outer : YoungDiagram}
 
 /-- **The split shape at the letter `d`**: the cells of `outer` lying in `inner` or carrying an
-entry smaller than `d`. It is a Young diagram because the entries increase weakly to the right and
-downwards (`TauCeti.SkewSemistandardYoungTableau.entry_le_of_le`). -/
-def splitShape (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) : YoungDiagram where
-  cells := outer.cells.filter fun c => c ∈ inner ∨ T c.1 c.2 < d
-  isLowerSet := by
-    rintro ⟨i₂, j₂⟩ ⟨i₁, j₁⟩ ⟨hi, hj⟩ hc
-    simp only [Finset.coe_filter, YoungDiagram.mem_cells, Set.mem_ofPred_eq] at hc ⊢
-    refine ⟨outer.up_left_mem hi hj hc.1, ?_⟩
-    by_cases hin : (i₁, j₁) ∈ inner
-    · exact Or.inl hin
-    · exact Or.inr ((T.entry_le_of_le hi hj hc.1).trans_lt
-        (hc.2.resolve_left fun h => hin (inner.up_left_mem hi hj h)))
+entry smaller than `d`, that is `inner` joined with the strict sublevel diagram of the entries at
+`d`. The entries increase weakly to the right and downwards
+(`TauCeti.SkewSemistandardYoungTableau.entry_le_of_le`), so the sublevel diagram is defined. -/
+def splitShape (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) : YoungDiagram :=
+  inner ⊔ outer.strictSublevel (fun c => T c.val.1 c.val.2)
+    (fun _ c h => T.entry_le_of_le h.1 h.2 c.property) d
 
 /-- A cell lies in the split shape at `d` exactly when it is a cell of `outer` lying in `inner` or
 carrying an entry smaller than `d`. -/
 @[simp]
 theorem mem_splitShape {T : SkewSemistandardYoungTableau inner outer} {d i j : ℕ} :
     (i, j) ∈ T.splitShape d ↔ (i, j) ∈ outer ∧ ((i, j) ∈ inner ∨ T i j < d) := by
-  rw [← YoungDiagram.mem_cells]
-  exact Finset.mem_filter.trans (and_congr_left' (YoungDiagram.mem_cells _))
+  refine YoungDiagram.mem_sup.trans ((or_congr_right (YoungDiagram.mem_strictSublevel
+    (hf := _))).trans ?_)
+  exact ⟨fun h => h.elim (fun hin => ⟨T.le hin, Or.inl hin⟩) fun ⟨hc, hlt⟩ => ⟨hc, Or.inr hlt⟩,
+    fun ⟨hc, h⟩ => h.imp_right fun hlt => ⟨hc, hlt⟩⟩
 
 /-- The split shape contains the inner diagram. -/
 theorem le_splitShape (T : SkewSemistandardYoungTableau inner outer) (d : ℕ) :
@@ -842,11 +850,22 @@ variable {d e : ℕ} {inner ν outer : YoungDiagram}
 
 /-- Reading the defining property of `TauCeti.SkewSemistandardYoungTableau.splitShape` off an
 equation naming it. -/
-theorem mem_iff_of_splitShape_eq {T : BoundedSkewSSYT (d + e) inner outer}
+private theorem mem_iff_of_splitShape_eq {T : BoundedSkewSSYT (d + e) inner outer}
     (hν : T.val.splitShape d = ν) {i j : ℕ} :
     (i, j) ∈ ν ↔ (i, j) ∈ outer ∧ ((i, j) ∈ inner ∨ T.val i j < d) := by
   subst hν
   exact SkewSemistandardYoungTableau.mem_splitShape
+
+/-- A cell outside the split shape lies outside the inner diagram. -/
+private theorem notMem_inner_of_notMem {T : BoundedSkewSSYT (d + e) inner outer}
+    (hν : T.val.splitShape d = ν) {i j : ℕ} (h : (i, j) ∉ ν) : (i, j) ∉ inner :=
+  fun h' => h ((mem_iff_of_splitShape_eq hν).mpr ⟨T.val.le h', Or.inl h'⟩)
+
+/-- A cell of the outer diagram outside the split shape at `d` carries an entry at least `d`. -/
+private theorem le_of_notMem_of_mem_outer {T : BoundedSkewSSYT (d + e) inner outer}
+    (hν : T.val.splitShape d = ν) {i j : ℕ} (hout : (i, j) ∈ outer) (h : (i, j) ∉ ν) :
+    d ≤ T.val i j :=
+  Nat.le_of_not_lt fun hlt => h ((mem_iff_of_splitShape_eq hν).mpr ⟨hout, Or.inr hlt⟩)
 
 /-- The filling underlying `TauCeti.BoundedSkewSSYT.lowerPart`. -/
 private def lowerTableau (T : BoundedSkewSSYT (d + e) inner outer) (ν : YoungDiagram)
@@ -898,11 +917,8 @@ private def upperTableau (T : BoundedSkewSSYT (d + e) inner outer) (ν : YoungDi
     exact Nat.sub_le_sub_right (T.val.row_weak hj h₂) d
   col_strict' {i₁ i₂ j} hi h₁ h₂ := by
     rw [ite_eq_right h₁, ite_eq_right fun h => h₁ (ν.up_left_mem hi.le le_rfl h)]
-    have hin : (i₁, j) ∉ inner := fun h => h₁ ((mem_iff_of_splitShape_eq hν).mpr
-      ⟨T.val.le h, Or.inl h⟩)
-    have hd : ¬ T.val i₁ j < d := fun h => h₁ ((mem_iff_of_splitShape_eq hν).mpr
-      ⟨outer.up_left_mem hi.le le_rfl h₂, Or.inr h⟩)
-    have := T.val.col_strict hi hin h₂
+    have hd := le_of_notMem_of_mem_outer hν (outer.up_left_mem hi.le le_rfl h₂) h₁
+    have := T.val.col_strict hi (notMem_inner_of_notMem hν h₁) h₂
     omega
   zeros_inner' h := ite_eq_left h
   zeros' {i j} h := by
@@ -922,11 +938,8 @@ def upperPart (T : BoundedSkewSSYT (d + e) inner outer) (ν : YoungDiagram)
   ⟨upperTableau T ν hν, fun i j hc => by
     simp only [Finset.mem_sdiff, YoungDiagram.mem_cells] at hc
     rw [upperTableau_apply, ite_eq_right hc.2]
-    have hin : (i, j) ∉ inner := fun h => hc.2 ((mem_iff_of_splitShape_eq hν).mpr
-      ⟨T.val.le h, Or.inl h⟩)
-    have hd : ¬ T.val i j < d := fun h => hc.2 ((mem_iff_of_splitShape_eq hν).mpr
-      ⟨hc.1, Or.inr h⟩)
-    have := T.entry_lt (by simpa using And.intro hc.1 hin)
+    have hd := le_of_notMem_of_mem_outer hν hc.1 hc.2
+    have := T.entry_lt_of_mem hc.1 (notMem_inner_of_notMem hν hc.2)
     omega⟩
 
 /-- The entries of the upper part of a split tableau. -/
@@ -948,7 +961,7 @@ private def glueTableau (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e 
     rw [ite_eq_right hν₂, ite_eq_left h₂]
     by_cases hν₁ : (i, j₁) ∈ ν
     · rw [ite_eq_left hν₁]
-      have := U.entry_lt (by simpa using And.intro hν₁ h₁)
+      have := U.entry_lt_of_mem hν₁ h₁
       omega
     · rw [ite_eq_right hν₁, ite_eq_left (outer.up_left_mem le_rfl hj.le h₂)]
       have := V.val.row_weak hj h₂
@@ -960,7 +973,7 @@ private def glueTableau (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e 
     rw [ite_eq_right hν₂, ite_eq_left h₂]
     by_cases hν₁ : (i₁, j) ∈ ν
     · rw [ite_eq_left hν₁]
-      have := U.entry_lt (by simpa using And.intro hν₁ h₁)
+      have := U.entry_lt_of_mem hν₁ h₁
       omega
     · rw [ite_eq_right hν₁, ite_eq_left (outer.up_left_mem hi.le le_rfl h₂)]
       have := V.val.col_strict hi hν₁ h₂
@@ -987,10 +1000,10 @@ def glue (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e ν outer) :
     rw [glueTableau_apply]
     by_cases hν : (i, j) ∈ ν
     · rw [ite_eq_left hν]
-      have := U.entry_lt (by simpa using And.intro hν hc.2)
+      have := U.entry_lt_of_mem hν hc.2
       omega
     · rw [ite_eq_right hν, ite_eq_left hc.1]
-      have := V.entry_lt (by simpa using And.intro hc.1 hν)
+      have := V.entry_lt_of_mem hc.1 hν
       omega⟩
 
 /-- The entries of a glued tableau. -/
@@ -1017,7 +1030,7 @@ theorem splitShape_glue (U : BoundedSkewSSYT d inner ν) (V : BoundedSkewSSYT e 
     by_cases hin : (i, j) ∈ inner
     · exact Or.inl hin
     · rw [ite_eq_left hν]
-      exact Or.inr (U.entry_lt (by simpa using And.intro hν hin))
+      exact Or.inr (U.entry_lt_of_mem hν hin)
 
 /-- The lower part of a glued tableau is the first tableau glued. -/
 @[simp]
@@ -1046,8 +1059,7 @@ theorem glue_lowerPart_upperPart (T : BoundedSkewSSYT (d + e) inner outer)
   by_cases hν' : (i, j) ∈ ν
   · rw [ite_eq_left hν', ite_eq_left hν']
   · rw [ite_eq_right hν', ite_eq_left hc.1, ite_eq_right hν']
-    have hd : ¬ T.val i j < d := fun h => hν' ((mem_iff_of_splitShape_eq hν).mpr
-      ⟨hc.1, Or.inr h⟩)
+    have hd := le_of_notMem_of_mem_outer hν hc.1 hν'
     omega
 
 /-- **Splitting the alphabet, fibrewise.** The tableaux of shape `outer / inner` in `d + e`
@@ -1094,7 +1106,7 @@ theorem sum_eq_sum_Icc {M : Type*} [AddCommMonoid M] (d e : ℕ) (inner outer : 
     T.val.splitShape d = ν) _ (fun T => by simp), ← Fintype.sum_prod_type']
   refine Fintype.sum_equiv (splitEquiv ν) _ _ fun T => ?_
   obtain ⟨T, rfl⟩ := T
-  rfl
+  rw [splitEquiv_apply]
 
 /-- Splitting at `d` keeps the multiplicity of every letter below `d`. -/
 @[simp]
@@ -1125,12 +1137,11 @@ theorem content_upperPart (T : BoundedSkewSSYT (d + e) inner outer)
   ext ⟨i, j⟩
   simp only [Finset.mem_filter, Finset.mem_sdiff, YoungDiagram.mem_cells, upperPart_apply]
   have h := mem_iff_of_splitShape_eq hν (i := i) (j := j)
-  have hin : inner ≤ ν := hν ▸ T.val.le_splitShape d
   constructor
   · rintro ⟨⟨hout, hν'⟩, hk'⟩
     rw [ite_eq_right hν'] at hk'
-    have hd : ¬ T.val i j < d := fun hlt => hν' (h.mpr ⟨hout, Or.inr hlt⟩)
-    exact ⟨⟨hout, fun h' => hν' (hin h')⟩, by omega⟩
+    have hd := le_of_notMem_of_mem_outer hν hout hν'
+    exact ⟨⟨hout, notMem_inner_of_notMem hν hν'⟩, by omega⟩
   · rintro ⟨⟨hout, hin'⟩, hk'⟩
     have hν' : (i, j) ∉ ν := fun h' => by
       rcases (h.mp h').2 with h'' | h''
