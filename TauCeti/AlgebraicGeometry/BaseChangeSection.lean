@@ -66,6 +66,15 @@ lemma graphSection_snd {T : Over S} (x : T ⟶ Over.mk f) :
     graphSection x ≫ pullback.snd T.hom f = x.left :=
   pullback.lift_snd _ _ _
 
+/-- Every section of the first projection of a base change is the graph of a point over
+the base. -/
+theorem exists_graphSection_eq_of_comp_fst_eq_id {T : Over S}
+    (s : T.left ⟶ pullback T.hom f) (hs : s ≫ pullback.fst T.hom f = 𝟙 T.left) :
+    ∃ x : T ⟶ Over.mk f, graphSection x = s := by
+  refine ⟨Over.homMk (s ≫ pullback.snd T.hom f)
+    (by simp [← pullback.condition, reassoc_of% hs]), ?_⟩
+  apply pullback.hom_ext <;> simp [hs]
+
 /-- A graph followed by a change of parameter records the parameter map and the original point
 as the two components of the resulting morphism to the fibre product. -/
 @[reassoc]
