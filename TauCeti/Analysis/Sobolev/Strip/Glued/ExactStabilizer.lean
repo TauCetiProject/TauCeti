@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Strip.Glued.GluingMap
 import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
 import TauCeti.Analysis.Sobolev.Strip.Stabilizer
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -259,9 +260,8 @@ obstruction map vanishes. -/
 theorem gluingPieceKerInclusion_surjective_iff (h : Function.Bijective (gluingPieceKerMap hQ)) :
     Function.Surjective (gluingPieceKerInclusion hQ h) ↔ gluingPieceObstruction hQ = 0 :=
   (surjective_symm_comp_kerCoprodHom_iff _ _
-    (LinearEquiv.ofBijective (gluingPieceKerMap hQ).toLinearMap h)).trans <| by
-      rw [← toLinearMap_zero]
-      exact coe_inj (f := gluingPieceObstruction hQ)
+    (LinearEquiv.ofBijective (gluingPieceKerMap hQ).toLinearMap h)).trans
+      (toLinearMap_eq_zero (f := gluingPieceObstruction hQ))
 
 /-- **Splitting of the stabilizers.** When the gluing map on the kernels of the pieces is onto,
 `S₁ × S₂ → coker D_R` is injective, so that `S₁ × S₂ ≃ coker D_R`, exactly when the obstruction map
@@ -271,9 +271,8 @@ theorem parameterToCoker_injective_iff_gluingPieceObstruction_eq_zero
     Function.Injective (parameterToCoker ((jetOperator p stripMeasure
       (Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R))).comp
         (jetClosure p S).subtypeL) (gluedStabilizer ι₁ ι₂ R)) ↔ gluingPieceObstruction hQ = 0 :=
-  (parameterToCoker_injective_iff _ _ (g := (gluingPieceKerMap hQ).toLinearMap) h).trans <| by
-    rw [← toLinearMap_zero]
-    exact coe_inj (f := gluingPieceObstruction hQ)
+  (parameterToCoker_injective_iff _ _ (g := (gluingPieceKerMap hQ).toLinearMap) h).trans
+    (toLinearMap_eq_zero (f := gluingPieceObstruction hQ))
 
 /-- **Splitting of the cokernel.** Let the stabilizers `ιᵢ` be injective with ranges complementing
 the ranges of `Dᵢ`, so that `Sᵢ ≃ coker Dᵢ`, and let the gluing map on the kernels of the pieces be

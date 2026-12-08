@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Constructions.Basic
 
 /-!
@@ -420,7 +421,7 @@ of the total linearization has zero parameter component exactly when `D₂` is i
 range meets that of `D₁` only in `0`. -/
 theorem parameterProj_eq_zero_iff :
     parameterProj D₁ D₂ = 0 ↔ Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
-  rw [← coe_inj, toLinearMap_zero, ← LinearMap.range_eq_bot, range_parameterProj]
+  rw [← range_toLinearMap_eq_bot, range_parameterProj]
   constructor
   · intro h
     have hl0 : ∀ l, D₂ l ∈ D₁.range → l = 0 := fun l hl ↦ by
@@ -440,7 +441,7 @@ meets that of `D₁` only in `0`. -/
 theorem kerCoprodHom_bijective_iff :
     Function.Bijective (kerCoprodHom D₁ D₂) ↔
       Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
-  rw [← parameterProj_eq_zero_iff, ← coe_inj, toLinearMap_zero, ← LinearMap.ker_eq_top,
+  rw [← parameterProj_eq_zero_iff, ← toLinearMap_eq_zero, ← LinearMap.ker_eq_top,
     ← range_kerCoprodHom, LinearMap.range_eq_top]
   exact and_iff_right (kerCoprodHom_injective D₁ D₂)
 
@@ -456,8 +457,7 @@ theorem parameterToCoker_bijective_iff :
     exact (LinearMap.range_eq_top (f := (D₁.coprod D₂ : E × Λ →ₗ[𝕜] F))).symm
   have hi : Function.Injective (parameterToCoker D₁ D₂) ↔
       Disjoint D₁.range D₂.range ∧ Function.Injective D₂ := by
-    rw [← LinearMap.ker_eq_bot, ker_parameterToCoker, LinearMap.range_eq_bot, ← toLinearMap_zero,
-      coe_inj]
+    rw [← LinearMap.ker_eq_bot, ker_parameterToCoker, range_toLinearMap_eq_bot]
     exact parameterProj_eq_zero_iff D₁ D₂
   rw [Function.Bijective, hi, parameterToCoker_surjective_iff_coprod_surjective, hs, isCompl_iff,
     codisjoint_iff]
