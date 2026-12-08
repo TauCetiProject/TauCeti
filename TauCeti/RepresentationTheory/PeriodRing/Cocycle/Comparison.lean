@@ -123,13 +123,9 @@ theorem smul_mem_periodCocycles_iff_of_isUnit (ρ : Representation F G V) {a : F
   obtain ⟨y, hy⟩ := mem_periodCocycles_iff.mp hac
   refine mem_periodCocycles_iff.mpr ⟨(ha.unit⁻¹ : Bˣ) • y, fun g ↦ ?_⟩
   -- Multiplying by the unit `algebraMap F B a`, which `g` fixes, turns the claim into `hy g`.
-  apply MulAction.injective ha.unit
-  have key (x : B ⊗[F] V) : ha.unit • ρ.periodAction B g x = ρ.periodAction B g (ha.unit • x) := by
-    rw [Units.smul_def, Units.smul_def, IsUnit.unit_spec, map_smulₛₗ,
-      MulSemiringAction.toRingHom_apply, smul_algebraMap]
-  dsimp only
-  rw [smul_sub, key, smul_inv_smul, Units.smul_def, IsUnit.unit_spec, algebraMap_smul, ← tmul_smul,
-    ← Pi.smul_apply, hy]
+  rw [← ha.smul_left_cancel, smul_sub,
+    ← periodAction_smul_of_smul_eq ρ (smul_algebraMap g a)]
+  simp [Units.smul_def, smul_smul, ha.mul_val_inv, ← hy g, ← tmul_smul]
 
 /-- `ρ.periodCocycles B` is saturated along scalars that are nonzero in a field `K` over which `B`
 is an algebra: if `algebraMap F K a ≠ 0`, then `a • c` is `B`-trivialized exactly when `c` is. For
