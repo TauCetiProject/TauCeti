@@ -273,7 +273,7 @@ theorem isFaceMonotone_genusCubeWeight :
       exact hT.trans (by rw [Finset.erase_right_comm]; exact Finset.erase_subset v _)
 
 /-- In general the genus-corrected cube weight is at least the characteristic cube weight. -/
-theorem characteristicWeight_le_genusCubeWeight (C : PlumbingCube V) :
+theorem plumbingCube_characteristicWeight_le_genusCubeWeight (C : PlumbingCube V) :
     PlumbingCube.characteristicWeight P k C ≤ P.genusCubeWeight k g C := by
   rw [PlumbingCube.characteristicWeight_def]
   refine P.characteristicCubeWeight_le k fun y hy => ?_
@@ -287,7 +287,7 @@ theorem genusCubeWeight_zero :
     P.genusCubeWeight k 0 = PlumbingCube.characteristicWeight P k := by
   funext C
   refine le_antisymm ((P.genusCubeWeight_le_iff k 0).2 ⟨?_, fun v hv T hT => ?_⟩)
-    (P.characteristicWeight_le_genusCubeWeight k 0 C)
+    (P.plumbingCube_characteristicWeight_le_genusCubeWeight k 0 C)
   · rw [PlumbingCube.characteristicWeight_def]
     exact P.characteristicWeight_le_characteristicCubeWeight_base k _ _
   · have hvT : v ∉ T := fun h => Finset.notMem_erase v _ (hT h)
@@ -336,13 +336,6 @@ theorem genusLatticeDifferential_zero :
 end PlumbingGraph
 
 /-! ### A genus-one vertex -/
-
-/-- The covector `1` is characteristic on the `(-1)`-framed vertex. -/
-theorem isCharacteristicVector_oneVertexPlumbing_neg_one_one :
-    (oneVertexPlumbing (-1)).IsCharacteristicVector (fun _ => 1) :=
-  ((oneVertexPlumbing (-1)).isCharacteristicVector_iff _).2 fun _ => by
-    rw [oneVertexPlumbing_weight]
-    decide
 
 /-- For the covector `1` on the `(-1)`-framed vertex the weight of the generator `E` is
 `χ(E) = -(1 + E · E) / 2 = 0`. -/

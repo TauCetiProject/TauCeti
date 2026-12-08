@@ -123,11 +123,6 @@ theorem signedWeightedBoundary_single (w : PlumbingCube V → ℤ) (C : Plumbing
 
 /-! ### Cancellation around codimension-two faces -/
 
-/-- Along a path of two face steps the drops in a monotone weight add up to the total drop. -/
-private theorem toNat_sub_add_toNat_sub {a b c : ℤ} (hab : b ≤ a) (hbc : c ≤ b) :
-    (a - b).toNat + (b - c).toNat = (a - c).toNat := by
-  omega
-
 /-- Reindex the directions of a lower face by the ambient directions other than the removed
 one. -/
 private def lowerFaceDirectionEquiv (C : PlumbingCube V) (v : V)
@@ -168,18 +163,6 @@ private def directionPairEquiv (C : PlumbingCube V) :
     obtain ⟨⟨v, w⟩, hp⟩ := p
     rfl
 
-/-- A direction other than `v` is a direction of the lower face in direction `v`. -/
-private theorem mem_lowerFace_directions {C : PlumbingCube V} {v u : V} (hv : v ∈ C.directions)
-    (hu : u ∈ C.directions) (hvu : v ≠ u) : u ∈ (C.lowerFace v hv).directions := by
-  rw [lowerFace_directions]
-  exact Finset.mem_erase_of_ne_of_mem hvu.symm hu
-
-/-- A direction other than `v` is a direction of the upper face in direction `v`. -/
-private theorem mem_upperFace_directions {C : PlumbingCube V} {v u : V} (hv : v ∈ C.directions)
-    (hu : u ∈ C.directions) (hvu : v ≠ u) : u ∈ (C.upperFace v hv).directions := by
-  rw [upperFace_directions]
-  exact Finset.mem_erase_of_ne_of_mem hvu.symm hu
-
 /-- The four terms obtained by taking two faces in the ordered pair of distinct directions
 recorded by `p`, before the sign of the pair: lower-lower and upper-upper with sign `+`, the two
 mixed corners with sign `-`. Each corner carries the sum of the two drops in weight along the
@@ -217,6 +200,10 @@ private theorem twoDirectionFaces_eq {w : PlumbingCube V → ℤ} (hw : IsFaceMo
   have hp := Finset.mem_offDiag.mp p.property
   have hL := mem_lowerFace_directions hp.1 hp.2.1 hp.2.2
   have hU := mem_upperFace_directions hp.1 hp.2.1 hp.2.2
+  -- Along a path of two face steps the drops in a monotone weight add up to the total drop.
+  have toNat_sub_add_toNat_sub {a b c : ℤ} (hab : b ≤ a) (hbc : c ≤ b) :
+      (a - b).toNat + (b - c).toNat = (a - c).toNat := by
+    omega
   simp only [twoDirectionFaces,
     toNat_sub_add_toNat_sub (hw C _ hp.1).1 (hw _ _ hL).1,
     toNat_sub_add_toNat_sub (hw C _ hp.1).1 (hw _ _ hL).2,

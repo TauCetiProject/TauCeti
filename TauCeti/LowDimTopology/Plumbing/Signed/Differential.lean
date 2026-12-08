@@ -29,8 +29,8 @@ It is the oriented cubical boundary of
 `TauCeti.LowDimTopology.Plumbing.Signed.Weighted` for the characteristic cube weight
 (`PlumbingGraph.signedLatticeDifferential_eq_signedWeightedBoundary`). That weight is face
 monotone, since the vertices of a face are vertices of the cube
-(`PlumbingGraph.isFaceMonotone_characteristicWeight`), so the differential squares to zero over
-every coefficient ring (`PlumbingGraph.signedLatticeDifferential_comp_self`).
+(`PlumbingGraph.isFaceMonotone_plumbingCube_characteristicWeight`), so the differential squares to
+zero over every coefficient ring (`PlumbingGraph.signedLatticeDifferential_comp_self`).
 
 The construction is natural in the coefficient ring: a ring homomorphism `R →+* S`, applied to
 all coefficients, intertwines the two differentials
@@ -128,7 +128,8 @@ theorem signedLatticeDifferential_apply
 
 /-- The characteristic cube weight is face monotone: a face has at most the weight of the cube,
 since its vertices are vertices of the cube. -/
-theorem isFaceMonotone_characteristicWeight (P : PlumbingGraph V) (k : P.characteristicVectors) :
+theorem isFaceMonotone_plumbingCube_characteristicWeight (P : PlumbingGraph V)
+    (k : P.characteristicVectors) :
     PlumbingCube.IsFaceMonotone (PlumbingCube.characteristicWeight P k) :=
   (PlumbingCube.isFaceMonotone_iff _).2 fun C _ hv =>
     ⟨PlumbingCube.characteristicWeight_lowerFace_le P k C hv,
@@ -165,14 +166,15 @@ theorem signedLatticeDifferential_signedLatticeDifferentialOnGenerator_eq_zero
   rw [signedLatticeDifferential_eq_signedWeightedBoundary,
     signedLatticeDifferentialOnGenerator_eq_signedWeightedBoundaryOnGenerator,
     PlumbingCube.signedWeightedBoundary_signedWeightedBoundaryOnGenerator_eq_zero
-      (P.isFaceMonotone_characteristicWeight k)]
+      (P.isFaceMonotone_plumbingCube_characteristicWeight k)]
 
 /-- The oriented lattice differential squares to zero. -/
 theorem signedLatticeDifferential_comp_self
     (P : PlumbingGraph V) (k : P.characteristicVectors) :
     (P.signedLatticeDifferential R k).comp (P.signedLatticeDifferential R k) = 0 := by
   rw [signedLatticeDifferential_eq_signedWeightedBoundary]
-  exact PlumbingCube.signedWeightedBoundary_comp_self (P.isFaceMonotone_characteristicWeight k)
+  exact PlumbingCube.signedWeightedBoundary_comp_self
+    (P.isFaceMonotone_plumbingCube_characteristicWeight k)
 
 /-! ### Change of coefficients -/
 
