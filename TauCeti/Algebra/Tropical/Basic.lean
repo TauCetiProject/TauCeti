@@ -19,7 +19,8 @@ order dual of the exponent group gives supremum as auxiliary addition.
 
 `InfTropical.reindex` transports exponent vectors along an equivalence of index sets. For
 linearly ordered exponents, the comparisons `equivMinTropical` and `equivMaxTropical` identify
-this construction with Mathlib's min- and max-tropical types.
+this construction with Mathlib's min- and max-tropical types. The file also records the
+natural-number cast characterization in `MinTropical` and `MaxTropical`.
 -/
 
 public section
@@ -327,3 +328,21 @@ theorem toAdd_equivMinTropicalFun_symm [AddZeroClass A] [LinearOrder A] [Finite 
 end InfTropical
 
 end TauCeti
+
+namespace MinTropical
+
+variable {R : Type*} [LinearOrder R] [OrderTop R] [Zero R]
+
+/-- A natural number casts to `0` if it is zero and to `1` otherwise in `MinTropical R`. -/
+@[to_dual
+  /-- A natural number casts to `0` if it is zero and to `1` otherwise in `MaxTropical R`. -/]
+theorem natCast_def (n : ℕ) : (n : MinTropical R) = if n = 0 then 0 else 1 :=
+  (rfl)
+
+/-- Every nonzero natural number casts to `1` in `MinTropical R`. -/
+@[to_dual (attr := simp)
+  /-- Every nonzero natural number casts to `1` in `MaxTropical R`. -/]
+theorem natCast_eq_one {n : ℕ} (hn : n ≠ 0) : (n : MinTropical R) = 1 := by
+  simp [natCast_def, hn]
+
+end MinTropical

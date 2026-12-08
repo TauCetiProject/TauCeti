@@ -106,6 +106,16 @@ theorem coeff_toLaurent (p : MvPolynomial K R) (s : K →₀ ℕ) :
   exact Finsupp.mapDomain_apply_of_injective
     (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective) p.coeff s
 
+/-- The support of a polynomial viewed as a Laurent polynomial is the image of its support under
+casting natural exponents to integers. -/
+theorem support_toLaurent [DecidableEq K] (p : MvPolynomial K R) :
+    (toLaurent p).coeff.support =
+      p.support.image (Finsupp.mapRange Nat.cast Nat.cast_zero) := by
+  rw [toLaurent_apply, coeff_mapDomain,
+    Finsupp.mapDomain_support_of_injective
+      (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective),
+    finsupp_support_eq_support]
+
 /-- Distinct polynomials are distinct Laurent polynomials. -/
 theorem toLaurent_injective :
     Function.Injective (toLaurent : MvPolynomial K R → LaurentRing R K) := fun p q h ↦

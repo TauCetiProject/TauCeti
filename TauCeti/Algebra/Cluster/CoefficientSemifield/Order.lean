@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Cluster.CoefficientSemifield.Tropical
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Universal
 public import TauCeti.Algebra.MvPolynomial.Laurent.Order
 import Mathlib.Algebra.Tropical.BigOperators
-import TauCeti.Algebra.Tropical.WithZero
 
 /-!
 # Orders of subtraction-free rational functions
@@ -73,32 +72,14 @@ private theorem tropicalEvaluation_comp_algebraMap (f : K) :
 private theorem variableOrder_natPolynomial (f : K) (p : MvPolynomial K ℕ) :
     LaurentRing.variableOrder ℤ f (toLaurentFractionRing (algebraMap _ (QsfZero K) p)) =
       untrop (tropicalEvaluation f (algebraMap _ (QsfZero K) p)) := by
-  classical
-  have hsupport : ((MvPolynomial.map (Nat.castRingHom ℤ) p).coeff.support) = p.support :=
-    MvPolynomial.support_map_of_injective p Nat.cast_injective
-  rw [toLaurentFractionRing_algebraMap, LaurentRing.variableOrder_algebraMap,
-    MvPolynomial.toLaurent_apply, AddMonoidAlgebra.coeff_mapDomain,
-    Finsupp.mapDomain_support_of_injective
-      (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective), Finset.inf_image,
-    hsupport, ← RingHom.comp_apply,
+  rw [toLaurentFractionRing_algebraMap, LaurentRing.variableOrder_algebraMap_toLaurent,
+    MvPolynomial.support_map_of_injective p Nat.cast_injective, ← RingHom.comp_apply,
     tropicalEvaluation_comp_algebraMap]
   conv_rhs => rw [p.as_sum]
   rw [map_sum, Finset.untrop_sum']
-  apply Finset.inf_congr rfl
-  intro m hm
-  have hcast (n : ℕ) (hn : n ≠ 0) : (n : MinTropical (WithTop ℤ)) = 1 := by
-    induction n with
-    | zero => contradiction
-    | succ n ih =>
-      rw [Nat.cast_succ]
-      obtain rfl | hn := eq_or_ne n 0
-      · simp
-      · rw [ih hn]
-        apply untrop_injective
-        simp
+  refine Finset.inf_congr rfl fun m hm ↦ ?_
   simp only [Function.comp_apply, MvPolynomial.coe_eval₂Hom, MvPolynomial.eval₂_monomial,
-    Nat.coe_castRingHom, hcast _ (MvPolynomial.mem_support_iff.mp hm), one_mul,
-    Finsupp.mapRange_apply]
+    Nat.coe_castRingHom, MinTropical.natCast_eq_one (MvPolynomial.mem_support_iff.mp hm), one_mul]
   rw [Finsupp.prod_eq_single f]
   · simp [untrop_pow]
   · intro j _ hj

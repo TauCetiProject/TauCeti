@@ -15,8 +15,8 @@ A geometric coefficient pattern has a canonical subtraction-free coordinate in e
 mutable direction after each finite mutation word. Its order at any frozen variable is
 zero. Consequently any Laurent polynomial representing that coordinate has only
 nonnegative frozen exponents, and in each frozen direction its support meets exponent
-zero. The argument works before any Laurentness theorem and for arbitrary frozen
-index sets, since the tropical coefficients have finite support.
+zero. The results hold for arbitrary frozen index sets and do not assume Laurentness of
+the coordinates.
 
 ## References
 
@@ -55,19 +55,6 @@ theorem subtractionFreeCoordinate_nil (s : YSeed K (Trop J)) (k : K) :
     s.subtractionFreeCoordinate [] k = Qsf.X (Sum.inl k) := by
   simp [subtractionFreeCoordinate_def]
 
-/-- Evaluating a tropical coefficient by the exponent of one frozen generator just reads
-that exponent in the coefficient's support vector. -/
-private theorem untrop_eval_frozen (f : J) (a : Trop J) :
-    untrop (Trop.eval (fun j ↦ trop (Finsupp.single j (1 : ℤ) f)) a) = a.toAdd f := by
-  let read : Trop J →* MinTropical ℤ :=
-    { toFun := fun a ↦ trop (a.toAdd f)
-      map_one' := by simp
-      map_mul' := by simp [← trop_add] }
-  have hread (a : Trop J) : read a = trop (a.toAdd f) := rfl
-  have heval : Trop.eval (fun j ↦ trop (Finsupp.single j (1 : ℤ) f)) = read :=
-    (Trop.eval_unique read _ fun j ↦ by rw [hread, Trop.toAdd_generator]).symm
-  rw [heval, hread, untrop_trop]
-
 /-- If all mutable tropical coordinates are one, each exchange leaves them one when the
 coefficient map reads just one frozen exponent. -/
 private theorem pointMutation_one_frozen (s : YSeed K (Trop J)) (f : J) (k : K) :
@@ -76,7 +63,8 @@ private theorem pointMutation_one_frozen (s : YSeed K (Trop J)) (f : J) (k : K) 
   funext i
   obtain rfl | hi := eq_or_ne i k
   · apply untrop_injective
-    simp [pointExchange_def, untrop_eval_frozen, InfTropical.toAdd_add, min_def]
+    simp [pointExchange_def, -Trop.untrop_eval_trop, Trop.untrop_eval_single, InfTropical.toAdd_add,
+      min_def]
   · simp [pointMutation_of_ne _ _ hi]
 
 private theorem pointMutationWordEquiv_one_frozen (s : YSeed K (Trop J)) (f : J) (w : List K) :

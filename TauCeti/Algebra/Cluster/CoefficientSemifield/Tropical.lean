@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Hom
+public import TauCeti.Algebra.Cluster.CoefficientSemifield.WithZero
 public import TauCeti.Algebra.Group.FreeAbelianCharacter
 public import TauCeti.Algebra.Tropical.Basic
 public import Mathlib.Algebra.Order.Group.Int
+import Mathlib.Algebra.Tropical.BigOperators
 
 /-!
 # Tropical coefficient semifields
@@ -29,7 +31,9 @@ homomorphisms. In contrast, `InfTropical.reindex` preserves both operations.
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Definition 2.2.
 
 The group evaluation reuses `freeAbelianCharEquiv`; finite exponents and relabelling reuse
-Mathlib's `Finsupp.equivFunOnFinite` and `Equiv` reindexing.
+Mathlib's `Finsupp.equivFunOnFinite` and `Equiv` reindexing. Also included is the ring
+identification `MinTropical.withZeroEquiv` between `WithZero (MinTropical Γ)` and
+`MinTropical (WithTop Γ)`.
 -/
 
 public section
@@ -149,6 +153,28 @@ theorem comp_eval_apply {Q R : Type*} [CommGroup Q] [CommGroup R] (f : Q →* R)
     (a : Trop J) : f (eval q a) = eval (f ∘ q) a :=
   DFunLike.congr_fun (comp_eval f q) a
 
+/-- Evaluating a tropical exponent vector in `MinTropical A` takes the `ℤ`-linear
+combination of the generator values weighted by the exponents. -/
+@[simp]
+theorem untrop_eval_trop {A : Type*} [AddCommGroup A] (g : J → A) (a : Trop J) :
+    MinTropical.untrop (eval (fun j ↦ MinTropical.trop (g j)) a) =
+      a.toAdd.sum fun j n ↦ n • g j := by
+  conv_lhs => rw [← InfTropical.ofAdd_toAdd a]
+  rw [eval_ofAdd, Finsupp.prod, MinTropical.untrop_prod]
+  simp [Finsupp.sum]
+
+/-- Evaluating a tropical exponent vector at the indicator of one coordinate reads that
+coordinate's exponent scaled by the chosen value. -/
+theorem untrop_eval_single {A : Type*} [AddCommGroup A] (f : J) (x : A) (a : Trop J) :
+    MinTropical.untrop (eval (fun j ↦ MinTropical.trop (Finsupp.single j x f)) a) =
+      a.toAdd f • x := by
+  rw [untrop_eval_trop, Finsupp.sum, Finset.sum_eq_single f]
+  · simp
+  · intro j _ hj
+    simp [Finsupp.single_eq_of_ne' hj]
+  · intro hf
+    simp [Finsupp.notMem_support_iff.mp hf]
+
 /-- Minimum of two distinct tropical generators is the multiplicative identity. -/
 @[simp]
 theorem generator_add_generator {i j : J} (h : i ≠ j) : generator i + generator j = 1 := by
@@ -257,3 +283,37 @@ example : InfTropical.reindex (Equiv.swap (0 : Fin 2) 1)
 end Trop
 
 end TauCeti
+
+namespace MinTropical
+
+variable {Γ : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
+
+/-- Adjoining zero to min-tropical coefficients is the same as adding an infinite exponent. -/
+def withZeroEquiv : WithZero (MinTropical Γ) ≃+* MinTropical (WithTop Γ) :=
+  let e : WithZero (MinTropical Γ) ≃ MinTropical (WithTop Γ) :=
+    (Equiv.optionCongr tropEquiv.symm).trans tropEquiv
+  have hzero : e 0 = 0 := rfl
+  have hcoe (a : MinTropical Γ) : e a = trop (↑(untrop a) : WithTop Γ) := rfl
+  { e with
+    map_mul' := by
+      intro a b
+      induction a using WithZero.recZeroCoe <;> induction b using WithZero.recZeroCoe <;>
+        simp [hzero, hcoe, ← WithZero.coe_mul]
+    map_add' := by
+      intro a b
+      induction a using WithZero.recZeroCoe <;> induction b using WithZero.recZeroCoe <;>
+        simp [hzero, hcoe, ← WithZero.coe_add, ← trop_min] }
+
+/-- The comparison retains every finite exponent. -/
+@[simp]
+theorem withZeroEquiv_coe (a : MinTropical Γ) :
+    withZeroEquiv (a : WithZero (MinTropical Γ)) = trop (↑(untrop a) : WithTop Γ) :=
+  (rfl)
+
+/-- The inverse comparison sends a finite exponent to the corresponding tropical coefficient. -/
+@[simp]
+theorem withZeroEquiv_symm_trop (a : Γ) :
+    withZeroEquiv.symm (trop (a : WithTop Γ)) = (trop a : WithZero (MinTropical Γ)) :=
+  (rfl)
+
+end MinTropical

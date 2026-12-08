@@ -37,15 +37,23 @@ theorem variableOrder_algebraMap (i : K) (p : LaurentRing R K) :
       p.coeff.support.inf (fun m ↦ (m i : WithTop ℤ)) := by
   rw [variableOrder, AddMonoidAlgebra.fractionWeightValuation_algebraMap,
     AddMonoidAlgebra.weightValuation_apply]
-  rfl
+  simp [AddMonoidAlgebra.infDegree, Finsupp.applyAddHom_apply]
 
 /-- A nonzero Laurent monomial has order its exponent in the selected variable. -/
 @[simp]
 theorem variableOrder_algebraMap_single (i : K) (m : K →₀ ℤ) {r : R} (hr : r ≠ 0) :
     variableOrder R i (algebraMap (LaurentRing R K) F (AddMonoidAlgebra.single m r)) = m i := by
   rw [variableOrder, AddMonoidAlgebra.fractionWeightValuation_algebraMap,
-    AddMonoidAlgebra.weightValuation_single _ _ hr]
-  rfl
+    AddMonoidAlgebra.weightValuation_single _ _ hr, Finsupp.applyAddHom_apply]
+
+/-- The order of a polynomial in a variable is the least exponent of that variable in its
+support. -/
+theorem variableOrder_algebraMap_toLaurent (i : K) (p : MvPolynomial K R) :
+    variableOrder R i (algebraMap (LaurentRing R K) F (MvPolynomial.toLaurent p)) =
+      p.support.inf (fun m ↦ ((m i : ℤ) : WithTop ℤ)) := by
+  classical
+  rw [variableOrder_algebraMap, MvPolynomial.support_toLaurent, Finset.inf_image]
+  simp [Function.comp_def]
 
 /-- A Laurent polynomial is partially Laurent precisely when its orders in the uninverted
 variables are nonnegative. -/
