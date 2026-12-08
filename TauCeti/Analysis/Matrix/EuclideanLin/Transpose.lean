@@ -20,6 +20,9 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
 * `Matrix.inner_toEuclideanLin_eq_inner_transpose`: `⟪a, L u⟫ = ⟪Lᵀ a, u⟫` for a real matrix.
 * `Matrix.adjoint_toEuclideanLin_eq_toEuclideanLin_transpose`: the adjoint of the map of a real
   matrix `L` is the map of `Lᵀ`.
+* `Matrix.norm_toEuclideanLin_sq_eq_re_inner`: `‖L u‖² = re ⟪(Lᴴ * L) u, u⟫`, the quadratic form
+  of the Gram matrix.
+* `Matrix.norm_toEuclideanLin_sq_sub_norm_sq`: `‖L u‖² - ‖u‖² = re ⟪(Lᴴ * L - 1) u, u⟫`.
 -/
 
 public section
@@ -49,5 +52,21 @@ theorem inner_toEuclideanLin_eq_inner_transpose (L : Matrix m n ℝ)
 theorem adjoint_toEuclideanLin_eq_toEuclideanLin_transpose (L : Matrix m n ℝ) :
     LinearMap.adjoint L.toEuclideanLin = Lᵀ.toEuclideanLin := by
   rw [← toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
+omit [DecidableEq m] in
+/-- The squared Euclidean norm of `L u` is the quadratic form of the Gram matrix `Lᴴ * L` at
+`u`: `‖L u‖² = re ⟪(Lᴴ * L) u, u⟫`. -/
+theorem norm_toEuclideanLin_sq_eq_re_inner (L : Matrix m n 𝕜) (u : EuclideanSpace 𝕜 n) :
+    ‖L.toEuclideanLin u‖ ^ 2 = RCLike.re ⟪(Lᴴ * L).toEuclideanLin u, u⟫_𝕜 := by
+  classical
+  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), inner_toEuclideanLin_eq_inner_conjTranspose,
+    toLpLin_mul_same, LinearMap.comp_apply]
+
+omit [DecidableEq m] in
+/-- The defect `‖L u‖² - ‖u‖²` of a matrix from an isometry is the quadratic form of
+`Lᴴ * L - 1` at `u`. -/
+theorem norm_toEuclideanLin_sq_sub_norm_sq (L : Matrix m n 𝕜) (u : EuclideanSpace 𝕜 n) :
+    ‖L.toEuclideanLin u‖ ^ 2 - ‖u‖ ^ 2 = RCLike.re ⟪(Lᴴ * L - 1).toEuclideanLin u, u⟫_𝕜 := by
+  rw [map_sub, LinearMap.sub_apply, inner_sub_left, map_sub, ← norm_toEuclideanLin_sq_eq_re_inner,
+    toLpLin_one, LinearMap.id_apply, inner_self_eq_norm_sq]
 
 end Matrix

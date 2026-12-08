@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.EuclideanLin
+import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Group.Pi
 
@@ -29,6 +30,8 @@ norm, and the `2 * k`-th power of the operator norm is bounded by the real trace
 behind moment estimates for the operator norm of random matrices. For a positive-semidefinite
 matrix, every power of the operator norm, that is of the largest eigenvalue, is bounded by the
 real trace of the same matrix power, again provided the matrix is nonempty for the zeroth power.
+The operator norm of a Hermitian matrix is at most `C` as soon as its quadratic form is bounded
+by `C ‖x‖²` in absolute value (`Matrix.IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le`).
 
 All matrix norms here use `Matrix.Norms.L2Operator`, hence agree with the norms of the
 native maps on `EuclideanSpace`. The proof uses Mathlib's
@@ -176,5 +179,23 @@ theorem IsHermitian.l2_opNorm_pow_two_mul_le_re_trace_pow_two_mul {A : Matrix n 
     simpa using (Nat.one_le_cast.mpr Fintype.card_pos : (1 : ℝ) ≤ Fintype.card n)
   · simpa only [Real.norm_eq_abs, pow_abs_two_mul] using
       Pi.norm_pow_le_sum_norm_pow hA.eigenvalues (mul_ne_zero two_ne_zero hk)
+
+/-- A Hermitian matrix whose quadratic form satisfies `|re ⟪A x, x⟫| ≤ C ‖x‖²` for every `x`,
+with `C ≥ 0`, has Euclidean operator norm at most `C`: the operator norm of a symmetric operator
+is the supremum of its absolute Rayleigh quotients. -/
+theorem IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le {A : Matrix n n 𝕜}
+    (hA : A.IsHermitian) {C : ℝ} (hC : 0 ≤ C)
+    (h : ∀ x : EuclideanSpace 𝕜 n, |RCLike.re ⟪A.toEuclideanLin x, x⟫_𝕜| ≤ C * ‖x‖ ^ 2) :
+    ‖A‖ ≤ C := by
+  have hT : (LinearMap.toContinuousLinearMap A.toEuclideanLin :
+      EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n).IsSymmetric := by
+    rw [LinearMap.coe_toContinuousLinearMap]
+    exact isSymmetric_toEuclideanLin_iff.mpr hA
+  rw [l2_opNorm_def, LinearEquiv.trans_apply,
+    ContinuousLinearMap.norm_eq_iSup_rayleighQuotient _ hT]
+  refine ciSup_le fun x ↦ ?_
+  rw [ContinuousLinearMap.rayleighQuotient, ContinuousLinearMap.reApplyInnerSelf_apply, abs_div,
+    abs_sq]
+  exact div_le_of_le_mul₀ (sq_nonneg _) hC (h x)
 
 end Matrix
