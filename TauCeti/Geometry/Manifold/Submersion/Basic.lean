@@ -8,10 +8,12 @@ module
 public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
+public import Mathlib.Topology.Sets.OpenCover
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Topology.Maps.LocalSections
+import TauCeti.Topology.Sets.OpenCover
 
 -- Access the body of `Manifold.IsSubmersionOfComplement`, which Mathlib does not expose, to supply
 -- its missing pointwise characterization.
@@ -68,6 +70,8 @@ constant on the fibres factors through a unique `C^m` map
   `Manifold.IsSubmersionAt.exists_contMDiffOn_section`,
   `Manifold.IsSubmersion.exists_contMDiffOn_section`, and
   `Manifold.IsSubmersion.exists_contMDiffOn_section_of_surjective`: local sections of a submersion.
+* `Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_surjective`: an open cover of
+  the base by domains of `C^n` local sections of a surjective submersion.
 * `Manifold.IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section`,
   `Manifold.IsSubmersionAt.exists_contMDiffOn_uncurry_section`: local sections through every
   nearby point of the source, depending smoothly on that point.
@@ -574,6 +578,17 @@ theorem IsSubmersion.exists_contMDiffOn_section_of_surjective [I.Boundaryless]
   obtain ⟨x, rfl⟩ := hsurj y
   obtain ⟨U, hU, hxU, s, _, hs, hfs⟩ := h.exists_contMDiffOn_section x
   exact ⟨U, hU, hxU, s, hs, hfs⟩
+
+/-- **Local sections of a surjective submersion over an open cover.** A surjective `C^n`
+submersion `f : M → N` with boundaryless source has an open cover `(U y)` of `N`, indexed by its
+points, together with sections `s y` of `f` over the `U y` which are `C^n` there. -/
+theorem IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_surjective [I.Boundaryless]
+    (h : IsSubmersion I J n f) (hsurj : Surjective f) :
+    ∃ (U : N → TopologicalSpace.Opens N) (s : N → N → M), TopologicalSpace.IsOpenCover U ∧
+      (∀ i, ContMDiffOn J I n (s i) (U i)) ∧ ∀ i, ∀ y ∈ U i, f (s i y) = y := by
+  choose W hW hyW s hsm hs using h.exists_contMDiffOn_section_of_surjective hsurj
+  exact ⟨fun y ↦ ⟨W y, hW y⟩, s,
+    TopologicalSpace.IsOpenCover.of_forall_exists_mem fun y ↦ ⟨y, hyW y⟩, hsm, hs⟩
 
 omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
 /-- **A submersion from a boundaryless manifold is an open map.** Every point has a continuous
