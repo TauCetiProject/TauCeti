@@ -124,12 +124,8 @@ private theorem exists_eval_eq_principalChar_mul_of_eval_eq {κ : WeightSpace p 
     ∃ g : AnalyticStage p 0 K, ∀ s : ℤ_[p],
       AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ j * s) := by
   have : Fact (1 < p ^ m) := ⟨Nat.one_lt_pow hm0 hp.out.one_lt⟩
-  have hc : Tendsto (fun n ↦ f (1, n)) atTop (𝓝 0) := by
-    rw [← Nat.cofinite_eq_atTop]
-    exact AnalyticStage.tendsto_apply_mk f 1
-  have hτc : Tendsto (τ.substCoeff fun n ↦ f (1, n)) cofinite (𝓝 0) := by
-    rw [Nat.cofinite_eq_atTop]
-    exact PowerSeries.tendsto_substCoeff hτ hc
+  have hc := AnalyticStage.tendsto_apply_mk f 1
+  have hτc := PowerSeries.tendsto_substCoeff hτ hc
   refine ⟨AnalyticStage.ofDiscs (fun _ ↦ τ.substCoeff fun n ↦ f (1, n)) (fun _ ↦ hτc),
     fun s ↦ ?_⟩
   have hg := AnalyticStage.hasSum_eval_zero S
@@ -182,38 +178,36 @@ private theorem exists_eval_eq_of_eval_eq_principalChar_mul {κ : WeightSpace p 
     (hg : ∀ s : ℤ_[p], AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ j * s)) :
     ∃ f : AnalyticStage p m K, ∀ x : ℤ_[p]ˣ, AnalyticStage.eval S f x = κ x := by
   classical
-  have hc : Tendsto (fun n ↦ g (0, n)) atTop (𝓝 0) := by
-    rw [← Nat.cofinite_eq_atTop]
-    exact AnalyticStage.tendsto_apply_mk g 0
+  have hc := AnalyticStage.tendsto_apply_mk g 0
   have hres : ∀ u : ℤ_[p]ˣ, (PowerSeries.rescale (u⁻¹ : ℤ_[p]ˣ).val σ).IsRestricted 1 :=
     fun u ↦ hσ.rescale_of_le zero_le_one (by simp)
   -- On the disc of a unit `a`, the coefficients of `w ↦ κ(a) κ(exp (pᵐ σ(a⁻¹ w)))`; on the other
   -- discs, zero.
-  let d : ZMod (p ^ m) → ℕ → K := fun a ↦
+  set d : ZMod (p ^ m) → ℕ → K := fun a ↦
     if hu : IsUnit (a.val : ℤ_[p]) then fun n ↦ (κ hu.unit : K) *
       (PowerSeries.rescale (hu.unit⁻¹ : ℤ_[p]ˣ).val σ).substCoeff (fun n ↦ g (0, n)) n
-    else 0
+    else 0 with hd_def
+  have hdu : ∀ a (hu : IsUnit (a.val : ℤ_[p])), d a = fun n ↦ (κ hu.unit : K) *
+      (PowerSeries.rescale (hu.unit⁻¹ : ℤ_[p]ˣ).val σ).substCoeff (fun n ↦ g (0, n)) n :=
+    fun a hu ↦ by rw [hd_def]; exact dite_eq_left hu
   have hd : ∀ a, Tendsto (d a) cofinite (𝓝 0) := fun a ↦ by
-    rw [Nat.cofinite_eq_atTop]
     by_cases hu : IsUnit (a.val : ℤ_[p])
-    · have h := (PowerSeries.tendsto_substCoeff (hres hu.unit) hc).const_mul (κ hu.unit : K)
-      rw [mul_zero] at h
-      have hda : d a = _ := dite_eq_left hu
-      rwa [hda]
-    · have hda : d a = 0 := dite_eq_right hu
+    · rw [hdu a hu, ← mul_zero (κ hu.unit : K)]
+      exact (PowerSeries.tendsto_substCoeff (hres hu.unit) hc).const_mul _
+    · have hda : d a = 0 := by rw [hd_def]; exact dite_eq_right hu
       rw [hda]
       exact tendsto_const_nhds
   refine ⟨AnalyticStage.ofDiscs d hd, fun x ↦ ?_⟩
   have hm0 : m ≠ 0 := by rintro rfl; simp at hm
   set a := PadicInt.toZModPow m (x : ℤ_[p])
   have hu := PadicInt.isUnit_natCast_val_toZModPow hm0 x
-  obtain ⟨w, hw⟩ : ∃ w, ((PadicInt.discHomeomorph p m).symm (x : ℤ_[p])).2 = w := ⟨_, rfl⟩
+  generalize hw : ((PadicInt.discHomeomorph p m).symm (x : ℤ_[p])).2 = w
   have hx : (a.val : ℤ_[p]) + (p : ℤ_[p]) ^ m * w = x := by
     rw [← hw]
     exact PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm m (x : ℤ_[p])
-  obtain ⟨U, hU⟩ : ∃ U : ℤ_[p]ˣ, hu.unit = U := ⟨_, rfl⟩
+  generalize hU : hu.unit = U
   have hUa : (U : ℤ_[p]) = a.val := by rw [← hU, IsUnit.unit_spec]
-  obtain ⟨v, hv⟩ : ∃ v, (U⁻¹ : ℤ_[p]ˣ).val * w = v := ⟨_, rfl⟩
+  generalize hv : (U⁻¹ : ℤ_[p]ˣ).val * w = v
   have hxUY := eq_mul_unitsPrincipalLogEquiv_symm hm_def hm hσev (hUa ▸ hx)
   rw [hv] at hxUY
   -- Compare the two expansions of `κ` on the disc of `a`.
@@ -223,8 +217,7 @@ private theorem exists_eval_eq_of_eval_eq_principalChar_mul {κ : WeightSpace p 
   have hsum := AnalyticStage.hasSum_eval_apply S (AnalyticStage.ofDiscs d hd) x
   rw [hw] at hsum
   rw [hsum.unique (hev.congr_fun fun n ↦ ?_), hxUY, map_mul κ, Units.val_mul]
-  have hda : d a = _ := dite_eq_left hu
-  rw [AnalyticStage.ofDiscs_apply, hda, hU, mul_smul_comm]
+  rw [AnalyticStage.ofDiscs_apply, hdu a hu, hU, mul_smul_comm]
 
 /-- **Analyticity on the unit discs is analyticity in the logarithmic coordinate.** Let
 `q = p ^ k` with `k = padicUnitsDepth p`. A weight `κ` with values in a complete ultrametric
@@ -296,11 +289,22 @@ theorem exists_eval_eq_weight_iff (h : ℕ) (κ : WeightSpace p K) :
   have hψ1 : ψ 1 = κ (padicUnitsGenerator p ^ p ^ h) := by
     simpa only [ψ, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft] using
       principalChar_pow_mul_one κ h
-  rw [add_comm, exists_eval_eq_iff_exists_eval_eq_principalChar_mul,
-    ← norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff, ← hψ1,
-    ← AnalyticStage.exists_eval_eq_addChar_iff S hr,
-    ← PadicInt.eq_addChar_of_value_at_one hr hψ (by abel)]
-  simp [funext_iff, ψ]
+  -- `ψ` is the character of `ℤ_p` with value `1 + (ψ 1 - 1)` at `1`.
+  have hψeq : ψ = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr :=
+    PadicInt.eq_addChar_of_value_at_one hr hψ (add_sub_cancel _ _).symm
+  calc
+    -- Pass to the principal part at depth `h` by the change of variable on the unit discs.
+    _ ↔ ∃ g : AnalyticStage p 0 K, ∀ s : ℤ_[p],
+          AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ h * s) :=
+      Nat.add_comm h _ ▸ exists_eval_eq_iff_exists_eval_eq_principalChar_mul S κ h
+    _ ↔ ∃ g : AnalyticStage p 0 K,
+          ⇑(AnalyticStage.eval S g) = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr := by
+      rw [← hψeq]
+      simp [funext_iff, ψ]
+    -- Amice's criterion at level `0`.
+    _ ↔ ‖(κ (padicUnitsGenerator p ^ p ^ h) : K) - 1‖ < amiceRadius p 0 := by
+      rw [AnalyticStage.exists_eval_eq_addChar_iff S hr, hψ1]
+    _ ↔ ‖κ.coord‖ < amiceRadius p h := norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff κ h
 
 /-- **Every weight is analytic on the cosets of `1 + p ^ (h + k) ℤ_p` for all large `h`**, where
 `q = p ^ k`: its coordinate has norm less than one, and the radii `r_h` tend to one. -/

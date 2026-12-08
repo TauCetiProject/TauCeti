@@ -300,8 +300,8 @@ theorem hasSum_eval_natCast_val_add_mul (c : AnalyticStage p h E) (a : ZMod (p ^
 the sum `∑ₙ sⁿ • c(0, n)`. -/
 theorem hasSum_eval_zero (c : AnalyticStage p 0 E) (s : ℤ_[p]) :
     HasSum (fun n ↦ s ^ n • c (0, n)) (eval S c s) := by
-  convert hasSum_eval_natCast_val_add_mul S c 0 s using 2
-  rw [ZMod.val_zero, Nat.cast_zero, pow_zero, one_mul, zero_add]
+  simpa only [ZMod.val_zero, Nat.cast_zero, pow_zero, one_mul, zero_add] using
+    hasSum_eval_natCast_val_add_mul S c 0 s
 
 /-- On the disc of `a`, the evaluation of `c` at `a.val + pʰ w` is `∑' n, wⁿ • c(a, n)`. -/
 theorem eval_natCast_val_add_mul (c : AnalyticStage p h E) (a : ZMod (p ^ h)) (w : ℤ_[p]) :

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.RingTheory.PowerSeries.Convergence
 import TauCeti.RingTheory.PowerSeries.Restricted
 
 /-!
@@ -76,29 +77,27 @@ private theorem norm_coeff_pow_smul_le (G : ℤ_[p]⟦X⟧) (c : ℕ → E) (n k
     ‖coeff n (G ^ k) • c k‖ ≤ ‖c k‖ :=
   (norm_smul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (PadicInt.norm_le_one _))
 
-/-- The coefficients of a series over `ℤ_p` restricted at the unit radius tend to zero. -/
-private theorem tendsto_coeff_of_isRestricted {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted 1) :
-    Tendsto (fun n ↦ coeff n G) cofinite (𝓝 0) := by
-  rw [tendsto_zero_iff_norm_tendsto_zero]
-  simpa using (isRestricted_iff 1 G).mp hG
-
 /-- **Joint decay.** If `G` is restricted at the unit radius and `cₖ → 0`, then
 `[Xⁿ] (Gᵏ) • cₖ` tends to zero along the cofinite filter of `ℕ × ℕ`. -/
 private theorem tendsto_coeff_pow_smul {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted 1) {c : ℕ → E}
-    (hc : Tendsto c atTop (𝓝 0)) :
+    (hc : Tendsto c cofinite (𝓝 0)) :
     Tendsto (fun kn : ℕ × ℕ ↦ coeff kn.2 (G ^ kn.1) • c kn.1) cofinite (𝓝 0) := by
   rw [NormedAddGroup.tendsto_nhds_zero]
   intro ε hε
-  obtain ⟨K, hK⟩ := eventually_atTop.mp ((NormedAddGroup.tendsto_nhds_zero.mp hc) ε hε)
-  -- For each of the finitely many `k < K`, only finitely many `n` give a large term.
+  have hbig : {k | ¬‖c k‖ < ε}.Finite :=
+    eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp hc ε hε)
+  -- For each of the finitely many `k` with `‖cₖ‖ ≥ ε`, only finitely many `n` give a large term.
   have hfin : ∀ k, {n | ¬‖coeff n (G ^ k) • c k‖ < ε}.Finite := fun k ↦ by
     have hGk : (G ^ k).IsRestricted 1 := Subring.pow_mem (IsRestricted.subring 1) hG k
     have ht : Tendsto (fun n ↦ coeff n (G ^ k) • c k) cofinite (𝓝 0) := by
-      simpa using (tendsto_coeff_of_isRestricted hGk).smul_const (c k)
+      -- The coefficients of `Gᵏ` are its terms at `x = 1`.
+      have h1 := (tendsto_smul_pow_cofinite_iff_isRestricted (x := (1 : ℤ_[p]))).mpr
+        (by simpa using hGk)
+      simpa only [one_pow, smul_eq_mul, mul_one, zero_smul] using h1.smul_const (c k)
     exact eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp ht ε hε)
-  refine eventually_cofinite.mpr <| ((Set.finite_lt_nat K).biUnion fun k _ ↦
+  refine eventually_cofinite.mpr <| (hbig.biUnion fun k _ ↦
     (hfin k).image (Prod.mk k)).subset fun kn hkn ↦ ?_
-  have hk : kn.1 < K := not_le.mp fun hk ↦ hkn ((norm_coeff_pow_smul_le G c _ _).trans_lt (hK _ hk))
+  have hk : ¬‖c kn.1‖ < ε := fun hk ↦ hkn ((norm_coeff_pow_smul_le G c _ _).trans_lt hk)
   exact Set.mem_biUnion hk ⟨kn.2, hkn, rfl⟩
 
 variable [IsUltrametricDist E]
@@ -112,14 +111,13 @@ theorem norm_substCoeff_le (G : ℤ_[p]⟦X⟧) {c : ℕ → E} {C : ℝ}
 /-- **The substituted coefficients tend to zero.** If `G ∈ ℤ_p⟦X⟧` is restricted at the unit
 radius and `cₖ → 0`, then the coefficients `∑ₖ [Xⁿ] (Gᵏ) • cₖ` of `∑ₖ Gᵏ • cₖ` tend to zero. -/
 theorem tendsto_substCoeff {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted 1) {c : ℕ → E}
-    (hc : Tendsto c atTop (𝓝 0)) : Tendsto (G.substCoeff c) atTop (𝓝 0) := by
+    (hc : Tendsto c cofinite (𝓝 0)) : Tendsto (G.substCoeff c) cofinite (𝓝 0) := by
   rw [NormedAddGroup.tendsto_nhds_zero]
   intro ε hε
   -- Only finitely many terms of the double family have norm at least `ε / 2`; beyond the largest
   -- column index among them, every term of the column is smaller.
   have hbad := eventually_cofinite.mp
     (NormedAddGroup.tendsto_nhds_zero.mp (tendsto_coeff_pow_smul hG hc) (ε / 2) (half_pos hε))
-  rw [← Nat.cofinite_eq_atTop]
   filter_upwards [(hbad.image Prod.snd).eventually_cofinite_notMem] with n hn
   refine (IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (half_pos hε).le
     fun k ↦ ?_).trans_lt (half_lt_self hε)
@@ -132,7 +130,7 @@ variable [CompleteSpace E]
 and `cₖ → 0`, then at every `w ∈ ℤ_p` the series `∑ₙ wⁿ • (∑ₖ [Xⁿ] (Gᵏ) • cₖ)` converges to
 `∑ₖ G(w)ᵏ • cₖ`, the value of `∑ₖ yᵏ • cₖ` at `y = G(w)`. -/
 theorem hasSum_pow_smul_substCoeff {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted 1) {c : ℕ → E}
-    (hc : Tendsto c atTop (𝓝 0)) (w : ℤ_[p]) :
+    (hc : Tendsto c cofinite (𝓝 0)) (w : ℤ_[p]) :
     HasSum (fun n ↦ w ^ n • G.substCoeff c n) (∑' k, G.evalAt w ^ k • c k) := by
   set F : ℕ × ℕ → E := fun kn ↦ w ^ kn.2 • (coeff kn.2 (G ^ kn.1) • c kn.1) with hF
   have hFt : Tendsto F cofinite (𝓝 0) := by
@@ -153,10 +151,8 @@ theorem hasSum_pow_smul_substCoeff {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted 1) 
   -- Summing each column `n` gives `wⁿ` times the substituted coefficient.
   have hcol : ∀ n, HasSum (fun k ↦ F (k, n)) (w ^ n • G.substCoeff c n) := fun n ↦ by
     have hs : Summable fun k ↦ coeff n (G ^ k) • c k :=
-      NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <| by
-        rw [Nat.cofinite_eq_atTop]
-        exact squeeze_zero_norm (norm_coeff_pow_smul_le G c n)
-          (tendsto_zero_iff_norm_tendsto_zero.mp hc)
+      NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <|
+        squeeze_zero_norm (norm_coeff_pow_smul_le G c n) (tendsto_zero_iff_norm_tendsto_zero.mp hc)
     exact hs.hasSum.const_smul (w ^ n)
   have h₁ := hFs.prod_fiberwise hrow
   have h₂ := ((Equiv.prodComm ℕ ℕ).hasSum_iff.mpr hFs).prod_fiberwise hcol
