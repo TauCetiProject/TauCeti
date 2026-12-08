@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce
 public import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Analysis.Calculus.Deriv.Norm
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -208,18 +208,13 @@ theorem angularMomentum_newtonAccel (m : Fin n → ℝ) (x : Fin n → E) (a b :
     angularMomentum m x (newtonAccel m x) a b = 0 := by
   have h := two_smul_sum_smul_newtonAccel
     (fun j ↦ ⟪x j, a⟫ • innerₛₗ ℝ b - ⟪x j, b⟫ • innerₛₗ ℝ a) m x
-  have h' : ∑ i, ∑ j, (m i * m j / ‖x i - x j‖ ^ 3) •
-      ((⟪x j, a⟫ • innerₛₗ ℝ b - ⟪x j, b⟫ • innerₛₗ ℝ a) (x i - x j) -
-        (⟪x i, a⟫ • innerₛₗ ℝ b - ⟪x i, b⟫ • innerₛₗ ℝ a) (x i - x j)) = 0 := by
-    refine sum_eq_zero fun i _ ↦ sum_eq_zero fun j _ ↦ ?_
+  rw [sum_eq_zero fun i _ ↦ sum_eq_zero fun j _ ↦ ?_, smul_eq_zero] at h
+  · rw [angularMomentum_apply, ← h.resolve_left two_ne_zero]
     simp only [LinearMap.sub_apply, LinearMap.smul_apply, innerₛₗ_apply_apply, smul_eq_mul,
+      real_inner_comm a, real_inner_comm b]
+  · simp only [LinearMap.sub_apply, LinearMap.smul_apply, innerₛₗ_apply_apply, smul_eq_mul,
       inner_sub_right, real_inner_comm a, real_inner_comm b]
     ring
-  rw [h', smul_eq_zero] at h
-  rw [angularMomentum_apply, ← h.resolve_left two_ne_zero]
-  refine sum_congr rfl fun j _ ↦ ?_
-  simp only [LinearMap.sub_apply, LinearMap.smul_apply, innerₛₗ_apply_apply, smul_eq_mul]
-  rw [real_inner_comm b (newtonAccel m x j), real_inner_comm a (newtonAccel m x j)]
 
 /-! ### Solutions -/
 
@@ -274,13 +269,10 @@ theorem hasDerivWithinAt_forceFunction (m : Fin n → ℝ) {x : ℝ → Fin n �
       (-(m i * m j / ‖x t i - x t j‖ ^ 3 * ⟪x t i - x t j, x' i - x' j⟫)) s t := by
     rcases eq_or_ne i j with rfl | hij
     · simpa using hasDerivWithinAt_const t s (0 : ℝ)
-    have hd : HasDerivWithinAt (fun τ ↦ x τ i - x τ j) (x' i - x' j) s t := (hx' i).sub (hx' j)
     have h0 : x t i - x t j ≠ 0 := sub_ne_zero.2 (hinj.ne hij)
     have hr : ‖x t i - x t j‖ ≠ 0 := norm_ne_zero_iff.2 h0
-    have hsq : ‖x t i - x t j‖ ^ 2 ≠ 0 := pow_ne_zero 2 hr
-    have hsqrt := (hd.norm_sq.sqrt hsq).inv (by simpa [Real.sqrt_sq (norm_nonneg _)] using hr)
-    simp only [Real.sqrt_sq (norm_nonneg _)] at hsqrt
-    convert hsqrt.const_mul (m i * m j) using 1
+    have hinv := (((hx' i).fun_sub (hx' j)).norm h0).inv hr
+    convert hinv.const_mul (m i * m j) using 1
     · ext τ
       simp [div_eq_mul_inv]
     · field_simp
