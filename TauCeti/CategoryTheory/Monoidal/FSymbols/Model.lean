@@ -23,10 +23,11 @@ set `ι` of simple objects, the **model category** `TauCeti.FSymbols.Model P` is
 `X.basis a × Y.basis a → R`, one for each grade, composed grade-wise by matrix multiplication.
 The object `Model.simple a` has a single basis vector, in grade `a`.
 
-This file sets up the linear structure of the model. The monoidal structure, whose associator is
-read off from the F-matrices of `P`, is to be built on this category; that is why the category is
-indexed by `P` although its morphisms do not depend on `P`. The index is pentagon-free, so that the
-monoidal structure without the pentagon is available for any pre-F-symbols; F-symbols
+This file sets up the linear structure of the model. The tensor product, the associator (read off
+from the F-matrices of `P`) and the unitors are defined in
+`TauCeti.CategoryTheory.Monoidal.FSymbols.Tensor`; that is why the category is indexed by `P`
+although its morphisms do not depend on `P`. The index is pentagon-free, so that the monoidal
+structure without the pentagon is available for any pre-F-symbols; F-symbols
 `P : TauCeti.FSymbols R N` give the model `Model P.toPreFSymbols`.
 
 ## Main definitions and results
@@ -52,7 +53,7 @@ monoidal structure without the pentagon is available for any pre-F-symbols; F-sy
 ## Implementation notes
 
 The basis of each grade is a type in the universe of `ι`, carrying `Fintype` and `DecidableEq`
-instances, rather than an object of `FintypeCat`: the intended tensor product has basis
+instances, rather than an object of `FintypeCat`: the tensor product has basis
 `Σ a b, X.basis a × Y.basis b × Fin N_{ab}^c` in grade `c`, and with the instances as data,
 matrix products and identity matrices on such sums compute with their canonical instances.
 Mathlib's `CategoryTheory.Mat R` would give one grade, but its objects live in the universe of
@@ -86,7 +87,7 @@ variable [CommSemiring R] {N : FusionRules ι}
 /-- An object of the **model category** of pre-F-symbols `P`: an `ι`-graded free module of finite
 rank with a chosen basis, given by the finite basis set `basis a` of each grade `a`. Morphisms
 are grade-wise matrices with entries in `R`. The morphisms do not depend on `P`; the index
-records the F-symbols for the monoidal structure intended on this category. -/
+records the F-matrices from which the associator of the monoidal structure is read off. -/
 structure Model (P : PreFSymbols R N) : Type (u + 1) where
   /-- The basis of the grade-`a` component. -/
   basis : ι → Type u
@@ -157,9 +158,11 @@ theorem isoOfEquiv_refl (X : Model P) :
   ext a : 2
   simp
 
-/-- Composing bijections composes the isomorphisms they give. -/
+/-- The composite of the isomorphisms given by two families of bijections is the isomorphism
+given by their composite. -/
+@[simp]
 theorem isoOfEquiv_trans (e : ∀ a, X.basis a ≃ Y.basis a) (e' : ∀ a, Y.basis a ≃ Z.basis a) :
-    isoOfEquiv (fun a ↦ (e a).trans (e' a)) = isoOfEquiv e ≪≫ isoOfEquiv e' := by
+    isoOfEquiv e ≪≫ isoOfEquiv e' = isoOfEquiv fun a ↦ (e a).trans (e' a) := by
   ext a : 2
   simp [Equiv.toPEquiv_trans, PEquiv.toMatrix_trans]
 

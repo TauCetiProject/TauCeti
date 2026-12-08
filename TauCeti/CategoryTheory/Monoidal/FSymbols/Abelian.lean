@@ -14,9 +14,9 @@ public import TauCeti.LinearAlgebra.Matrix.Idempotent.Monoid
 /-!
 # The model category of F-symbols over a field is abelian
 
-The model category `TauCeti.FSymbols.Model P` of F-symbols `P` over a commutative ring `R` has as
-objects `ι`-graded finite bases and as morphisms grade-wise matrices. Over a field `k` it is an
-abelian category, and finite semisimple, whose simple classes are exactly the one-point objects
+The model category `TauCeti.FSymbols.Model P` of pre-F-symbols `P` over a commutative ring `R`
+has as objects `ι`-graded finite bases and as morphisms grade-wise matrices. Over a field `k` it is
+an abelian category, and finite semisimple, whose simple classes are exactly the one-point objects
 `TauCeti.FSymbols.Model.simple a`. This identifies the model with a finite semisimple category in
 the sense of `TauCeti.IsFiniteSemisimpleCategory`, whose simple classes are indexed by `ι`.
 

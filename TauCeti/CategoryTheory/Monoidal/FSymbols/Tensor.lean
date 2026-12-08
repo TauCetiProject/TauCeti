@@ -474,7 +474,7 @@ theorem triangle (X Y : Model P) :
   rw [associator_hom_tensorUnit, leftUnitor_eq, rightUnitor_eq, ← Iso.refl_hom X,
     ← Iso.refl_hom Y, ← isoOfEquiv_refl X, ← isoOfEquiv_refl Y,
     ← isoOfEquiv_tensorEquiv_hom, ← isoOfEquiv_tensorEquiv_hom,
-    ← Iso.trans_hom, ← isoOfEquiv_trans]
+    ← Iso.trans_hom, isoOfEquiv_trans]
   simp only [Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.trans_refl]
 
 end Model
