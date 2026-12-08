@@ -22,6 +22,11 @@ Compositions of all sizes together are the lists of natural numbers, through
 `Composition.sigmaEquivList`, which lowers every block by one. This identifies the words of a free
 monoid on `ℕ` with compositions.
 
+A composition also splits after any number `i` of its blocks, into the composition
+`Composition.take c i` of the first `i` blocks and the composition `Composition.drop c i` of
+the remaining ones. These are the two halves in the deconcatenation coproduct of the
+quasisymmetric functions.
+
 ## The composition of an exponent vector
 
 For a linearly ordered alphabet `σ`, an exponent vector `t : σ →₀ ℕ` of degree `n` has a
@@ -87,6 +92,45 @@ theorem sigmaEquivList_symm_apply_fst (l : List ℕ) :
 @[simp]
 theorem sigmaEquivList_symm_apply_snd_blocks (l : List ℕ) :
     (sigmaEquivList.symm l).2.blocks = l.map (· + 1) := (rfl)
+
+/-- The composition of `c.sizeUpTo i` formed by the first `i` blocks of `c`. -/
+def take (c : Composition n) (i : ℕ) : Composition (c.sizeUpTo i) where
+  blocks := c.blocks.take i
+  blocks_pos h := c.blocks_pos (List.mem_of_mem_take h)
+  blocks_sum := rfl
+
+/-- The composition of `n - c.sizeUpTo i` formed by the blocks of `c` after the first `i`. -/
+def drop (c : Composition n) (i : ℕ) : Composition (n - c.sizeUpTo i) where
+  blocks := c.blocks.drop i
+  blocks_pos h := c.blocks_pos (List.mem_of_mem_drop h)
+  blocks_sum := Nat.eq_sub_of_add_eq' <| by rw [sizeUpTo, List.sum_take_add_sum_drop, c.blocks_sum]
+
+@[simp]
+theorem take_blocks (c : Composition n) (i : ℕ) : (c.take i).blocks = c.blocks.take i := (rfl)
+
+@[simp]
+theorem drop_blocks (c : Composition n) (i : ℕ) : (c.drop i).blocks = c.blocks.drop i := (rfl)
+
+@[simp]
+theorem length_take (c : Composition n) (i : ℕ) : (c.take i).length = min i c.length := by
+  simp [Composition.length]
+
+@[simp]
+theorem length_drop (c : Composition n) (i : ℕ) : (c.drop i).length = c.length - i := by
+  simp [Composition.length]
+
+/-- The `j`-th block of `c.take i` is the `j`-th block of `c`. -/
+@[simp]
+theorem take_blocksFun (c : Composition n) (i : ℕ) (j : Fin (c.take i).length) :
+    (c.take i).blocksFun j = c.blocksFun ⟨j, j.isLt.trans_le (by simp)⟩ := by
+  simp [blocksFun]
+
+/-- The `j`-th block of `c.drop i` is the `(i + j)`-th block of `c`. -/
+@[simp]
+theorem drop_blocksFun (c : Composition n) (i : ℕ) (j : Fin (c.drop i).length) :
+    (c.drop i).blocksFun j =
+      c.blocksFun ⟨i + j, Nat.lt_sub_iff_add_lt'.mp (c.length_drop i ▸ j.isLt)⟩ := by
+  simp [blocksFun]
 
 /-! ### The composition of an exponent vector -/
 
