@@ -393,7 +393,7 @@ theorem trajectorySection_eq_zero_iff (hV : LipschitzWith K V) (hγ : AEStrongly
 
 omit [NormedSpace ℝ F] [CompleteSpace F] in
 /-- If `a` is uniformly `r`-close to `a₀`, then `γ t + a t` is `r`-close to `γ t + a₀ t`. -/
-private theorem add_apply_mem_ball_add_apply {a a₀ : C₀(ℝ, F)} {r : ℝ} (h : ‖a - a₀‖ < r)
+theorem add_apply_mem_ball_add_apply {a a₀ : C₀(ℝ, F)} {r : ℝ} (h : ‖a - a₀‖ < r)
     (t : ℝ) : γ t + a t ∈ ball (γ t + a₀ t) r := by
   rw [mem_ball, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_apply]
   exact ((a - a₀).norm_coe_le_norm t).trans_lt h
@@ -422,7 +422,7 @@ private theorem norm_sub_sub_le_of_norm_sub_lt {s : Set F} {V' : F → F →L[�
 
 /-- Paths close to `ξ₀` in `W^{1,p}` have continuous representatives uniformly close to that of
 `ξ₀`. -/
-private theorem norm_toZeroAtInfty_sub_lt (hp : p ≠ ∞)
+theorem norm_toZeroAtInfty_sub_lt (hp : p ≠ ∞)
     {ξ ξ₀ : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
     {r : ℝ} (h : ‖ξ - ξ₀‖ < r / 2) :
@@ -549,7 +549,7 @@ theorem hasStrictFDerivAt_trajectorySection_of_isBounded_range (hV : LipschitzWi
 
 /-- For a continuous reference path `γ` with bounded range, `ξ ↦ γ + ξ` is a smooth map from
 `W^{1,p}(ℝ, F)` into bounded continuous paths: the sum of a constant and the Sobolev embedding. -/
-private theorem exists_contDiff_add_toZeroAtInfty (hγ : Continuous γ)
+theorem exists_contDiff_add_toZeroAtInfty (hγ : Continuous γ)
     (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
     ∃ ι : WeakDerivStep volume ⊤ p
         (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) → ℝ →ᵇ F,
@@ -562,7 +562,7 @@ private theorem exists_contDiff_add_toZeroAtInfty (hγ : Continuous γ)
 
 /-- Around a path `δ / 4`-close to `ξ₀` in `W^{1,p}`, balls of radius `δ / 2` lie in the balls of
 radius `δ` around `γ + ξ₀`. -/
-private theorem ball_add_toZeroAtInfty_subset (hp : p ≠ ∞)
+theorem ball_add_toZeroAtInfty_subset (hp : p ≠ ∞)
     {ξ ξ₀ : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
     {δ : ℝ} (hξ : ξ ∈ ball ξ₀ (δ / 4)) (t : ℝ) :
