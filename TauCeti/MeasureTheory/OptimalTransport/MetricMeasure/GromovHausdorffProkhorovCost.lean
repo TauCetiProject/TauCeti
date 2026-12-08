@@ -116,6 +116,7 @@ theorem ghpCost_of_isometry_le [PseudoEMetricSpace X] [MeasurableSpace X] [Pseud
 
 /-- For the coupling of `X` with itself by its own distance, the Hausdorff term vanishes and the
 cost is the Lévy–Prokhorov edistance of the two measures. -/
+@[simp]
 theorem ghpCost_isMetricCoupling_edist [PseudoEMetricSpace X] [MeasurableSpace X]
     (μ ν : Measure X) :
     ghpCost (isMetricCoupling_edist (X := X)) μ ν = levyProkhorovEDist μ ν := by
