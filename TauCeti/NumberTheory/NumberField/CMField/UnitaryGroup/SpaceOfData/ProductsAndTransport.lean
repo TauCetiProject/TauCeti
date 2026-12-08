@@ -23,8 +23,8 @@ of data `(f₁ ⊠ f₂)(x) = f₁(x₁) f₂(x₂)` (`TauCeti.WeilData.boxProd`
 `𝒮(V₁) × 𝒮(V₂) → 𝒮(V)` with `vac ⊠ vac = vac`, `ϱ(x)(f₁ ⊠ f₂) = ϱ(x₁) f₁ ⊠ ϱ(x₂) f₂`,
 `‖f₁ ⊠ f₂‖ = ‖f₁‖ ‖f₂‖` and `⟨f₁ ⊠ f₂, f₁′ ⊠ f₂′⟩ = ⟨f₁, f₁′⟩ ⟨f₂, f₂′⟩`. It is compatible with the
 real insertion: `(v₁ ⊗ f₁) ⊠ (v₂ ⊗ f₂) = (v₁ ⊠ v₂) ⊗ (f₁ ⊠ f₂)`, where `v₁ ⊠ v₂` is the external
-product `TauCeti.Fock.boxProd` of Fock vectors along the induced splitting of the real
-coordinates.
+product `TauCeti.Fock.boxProd` of Fock vectors along the induced splitting
+`TauCeti.Fock.blockSplitEquiv` of the real coordinates.
 
 **Changes of coordinates.** Let `σ` be an isometric ring endomorphism of `ℂ` (in the uses, the
 identity or complex conjugation). A change of coordinates `TauCeti.WeilData.CoordChange` is a
@@ -39,8 +39,7 @@ and `D_φ vac = vac`, compatible with the real insertion.
 
 ## Main definitions
 
-* `TauCeti.adelicSplitEquiv`, `TauCeti.realSplitEquiv`: the splittings of the adelic vectors and
-  of the real coordinates along `e : n₁ ⊕ n₂ ≃ n`.
+* `TauCeti.adelicSplitEquiv`: the splitting of the adelic vectors along `e : n₁ ⊕ n₂ ≃ n`.
 * `TauCeti.WeilData.splitOrthogonalSum`: the adelic datum as an orthogonal sum along the
   splitting.
 * `TauCeti.WeilData.boxProd`: the product `f₁ ⊠ f₂` of data.
@@ -68,6 +67,8 @@ and `D_φ vac = vac`, compatible with the real insertion.
   `TauCeti.WeilData.CoordChange.map_dataHeisenbergRep`,
   `TauCeti.WeilData.CoordChange.innerSL_map`, `TauCeti.WeilData.CoordChange.map_bijective`,
   `TauCeti.WeilData.CoordChange.map_realIntegrated`: the transport of data.
+* `TauCeti.WeilData.CoordChange.norm_realMap`, `TauCeti.WeilData.CoordChange.innerSL_realMap`,
+  `TauCeti.WeilData.CoordChange.realMap_bijective`: the transport of Fock vectors.
 
 The Weil representations of block diagonal elements on products and of intertwined elements
 under transport are not treated here: they need the adelic multiplier, after which the abstract
@@ -111,53 +112,29 @@ variable {E : Type*} [Field E] {n n₁ n₂ : Type*} {s : n → ℤˣ} {s₁ : n
 
 section Split
 
-variable (E) (e : n₁ ⊕ n₂ ≃ n)
-
-/-- The splitting `Φ × n₁ ⊔ Φ × n₂ ≃ Φ × n` of the real coordinates induced by a splitting
-`e : n₁ ⊕ n₂ ≃ n` of the coordinates. -/
-def realSplitEquiv : (InfinitePlace E × n₁) ⊕ (InfinitePlace E × n₂) ≃ InfinitePlace E × n :=
-  (Equiv.prodSumDistrib (InfinitePlace E) n₁ n₂).symm.trans
-    ((Equiv.refl (InfinitePlace E)).prodCongr e)
-
-@[simp]
-theorem realSplitEquiv_inl (p : InfinitePlace E × n₁) :
-    realSplitEquiv E e (.inl p) = (p.1, e (.inl p.2)) :=
-  (rfl)
-
-@[simp]
-theorem realSplitEquiv_inr (p : InfinitePlace E × n₂) :
-    realSplitEquiv E e (.inr p) = (p.1, e (.inr p.2)) :=
-  (rfl)
-
-variable [NumberField E]
+variable (E) (e : n₁ ⊕ n₂ ≃ n) [NumberField E]
 
 /-- The splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` of adelic vectors along `e : n₁ ⊕ n₂ ≃ n`, in the
 infinite and finite components: the coordinate at `e (inl i)` is that of the first part at `i`,
 and the coordinate at `e (inr i)` is that of the second part at `i`. -/
 def adelicSplitEquiv :
     ((n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) × ((n₂ → InfiniteAdeleRing E) × (n₂ → 𝔸ᶠ[E])) ≃ₜ+
-      (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) where
-  toFun x := (Sum.elim x.1.1 x.2.1 ∘ e.symm, Sum.elim x.1.2 x.2.2 ∘ e.symm)
-  invFun x := ((x.1 ∘ e ∘ Sum.inl, x.2 ∘ e ∘ Sum.inl), (x.1 ∘ e ∘ Sum.inr, x.2 ∘ e ∘ Sum.inr))
-  left_inv x := by simp [Function.comp_def]
-  right_inv x := by
-    refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
-      obtain ⟨j | j, rfl⟩ := e.surjective i <;> simp
-  map_add' x y := by
-    refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
-      obtain ⟨j | j, rfl⟩ := e.surjective i <;> simp
-  continuous_toFun := by
-    refine .prodMk (continuous_pi fun i ↦ ?_) (continuous_pi fun i ↦ ?_) <;>
-      obtain ⟨j | j, rfl⟩ := e.surjective i <;> simp only [Function.comp_apply,
-        Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
-  continuous_invFun := by fun_prop
+      (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) :=
+  ((ContinuousLinearEquiv.prodProdProdComm ℤ _ _ _ _).trans
+    (((ContinuousLinearEquiv.sumPiEquivProdPi ℤ n₁ n₂ fun _ ↦ InfiniteAdeleRing E).symm.trans
+      (ContinuousLinearEquiv.piCongrLeft ℤ (fun _ ↦ InfiniteAdeleRing E) e)).prodCongr
+      ((ContinuousLinearEquiv.sumPiEquivProdPi ℤ n₁ n₂ fun _ ↦ 𝔸ᶠ[E]).symm.trans
+        (ContinuousLinearEquiv.piCongrLeft ℤ (fun _ ↦ 𝔸ᶠ[E]) e)))).toContinuousAddEquiv
 
 @[simp]
 theorem adelicSplitEquiv_apply
     (x : ((n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) ×
       ((n₂ → InfiniteAdeleRing E) × (n₂ → 𝔸ᶠ[E]))) :
-    adelicSplitEquiv E e x = (Sum.elim x.1.1 x.2.1 ∘ e.symm, Sum.elim x.1.2 x.2.2 ∘ e.symm) :=
-  (rfl)
+    adelicSplitEquiv E e x = (Sum.elim x.1.1 x.2.1 ∘ e.symm, Sum.elim x.1.2 x.2.2 ∘ e.symm) := by
+  refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
+    obtain ⟨j | j, rfl⟩ := e.surjective i <;>
+    simp only [Function.comp_apply, Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr] <;>
+    exact Equiv.piCongrLeft_apply_apply (P := fun _ ↦ _) e _ _
 
 @[simp]
 theorem adelicSplitEquiv_symm_apply (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
@@ -168,13 +145,6 @@ theorem adelicSplitEquiv_symm_apply (x : (n → InfiniteAdeleRing E) × (n → �
 end Split
 
 variable {e : n₁ ⊕ n₂ ≃ n}
-
-/-- The induced splitting of the real coordinates carries the signs `(w, i) ↦ s_i` to those of
-`s₁` followed by those of `s₂`. -/
-theorem blockSign_comp_realSplitEquiv (hs : s ∘ e = Sum.elim s₁ s₂) :
-    Fock.blockSign (InfinitePlace E) s ∘ realSplitEquiv E e =
-      Sum.elim (Fock.blockSign (InfinitePlace E) s₁) (Fock.blockSign (InfinitePlace E) s₂) :=
-  funext fun p ↦ by rcases p with p | p <;> exact congrFun hs _
 
 variable [NumberField E]
 
@@ -189,15 +159,17 @@ real coordinates times the splitting of the finite coordinates. -/
 theorem adelicSplitEquiv_coordEquiv (y₁ : InfinitePlace E × n₁ → ℂ) (z₁ : n₁ → 𝔸ᶠ[E])
     (y₂ : InfinitePlace E × n₂ → ℂ) (z₂ : n₂ → 𝔸ᶠ[E]) :
     adelicSplitEquiv E e (W.coordEquiv (y₁, z₁), W.coordEquiv (y₂, z₂)) =
-      W.coordEquiv (Fock.coordSumEquiv _ _ (realSplitEquiv E e) (y₁, y₂),
+      W.coordEquiv (Fock.coordSumEquiv _ _ (Fock.blockSplitEquiv (InfinitePlace E) e) (y₁, y₂),
         Sum.elim z₁ z₂ ∘ e.symm) := by
   refine Prod.ext (funext fun i ↦ funext fun w ↦ ?_) (funext fun i ↦ ?_)
   · obtain ⟨j | j, rfl⟩ := e.surjective i
-    · have h := Fock.coordSumEquiv_apply (realSplitEquiv E e) (y₁, y₂) (.inl (w, j))
-      simp only [realSplitEquiv_inl, Sum.elim_inl] at h
+    · have h :=
+        Fock.coordSumEquiv_apply (Fock.blockSplitEquiv (InfinitePlace E) e) (y₁, y₂) (.inl (w, j))
+      simp only [Fock.blockSplitEquiv_inl, Sum.elim_inl] at h
       simp [realCoord_apply, h]
-    · have h := Fock.coordSumEquiv_apply (realSplitEquiv E e) (y₁, y₂) (.inr (w, j))
-      simp only [realSplitEquiv_inr, Sum.elim_inr] at h
+    · have h :=
+        Fock.coordSumEquiv_apply (Fock.blockSplitEquiv (InfinitePlace E) e) (y₁, y₂) (.inr (w, j))
+      simp only [Fock.blockSplitEquiv_inr, Sum.elim_inr] at h
       simp [realCoord_apply, h]
   · obtain ⟨j | j, rfl⟩ := e.surjective i <;> simp
 
@@ -205,7 +177,7 @@ theorem adelicSplitEquiv_coordEquiv (y₁ : InfinitePlace E × n₁ → ℂ) (z�
 join along the induced splitting of the real coordinates. -/
 theorem adelicSplitEquiv_realVec (y₁ : InfinitePlace E × n₁ → ℂ) (y₂ : InfinitePlace E × n₂ → ℂ) :
     adelicSplitEquiv E e (W.realVec y₁, W.realVec y₂) =
-      W.realVec (Fock.coordSumEquiv _ _ (realSplitEquiv E e) (y₁, y₂)) := by
+      W.realVec (Fock.coordSumEquiv _ _ (Fock.blockSplitEquiv (InfinitePlace E) e) (y₁, y₂)) := by
   have h := W.adelicSplitEquiv_coordEquiv (e := e) y₁ 0 y₂ 0
   simp only [Sum.elim_zero_zero, Pi.zero_comp, coordEquiv_apply, map_zero] at h
   rwa [realVec_apply, realVec_apply, realVec_apply]
@@ -213,18 +185,6 @@ theorem adelicSplitEquiv_realVec (y₁ : InfinitePlace E × n₁ → ℂ) (y₂ 
 end WeilData
 
 variable [Fintype n] [Fintype n₁] [Fintype n₂]
-
-/-- The Gaussian of the real coordinates splits along the induced splitting of the real
-coordinates. -/
-theorem gaussian_coordSumEquiv_realSplitEquiv (y₁ : InfinitePlace E × n₁ → ℂ)
-    (y₂ : InfinitePlace E × n₂ → ℂ) :
-    Fock.gaussian (InfinitePlace E × n) (Fock.coordSumEquiv _ _ (realSplitEquiv E e) (y₁, y₂)) =
-      Fock.gaussian (InfinitePlace E × n₁) y₁ * Fock.gaussian (InfinitePlace E × n₂) y₂ := by
-  simp only [Fock.gaussian_apply, ← Complex.exp_add]
-  congr 1
-  rw [← (realSplitEquiv E e).sum_comp, Fintype.sum_sum_type]
-  simp only [Fock.coordSumEquiv_apply, Sum.elim_inl, Sum.elim_inr]
-  ring
 
 namespace WeilData
 
@@ -278,7 +238,7 @@ theorem adelicVacuum_adelicSplitEquiv
         (W.coordEquiv p.1, W.coordEquiv p.2) = x :=
     ⟨(W.coordEquiv.symm x.1, W.coordEquiv.symm x.2), by simp⟩
   rw [adelicSplitEquiv_coordEquiv, adelicVacuum_coordEquiv, adelicVacuum_coordEquiv,
-    adelicVacuum_coordEquiv, gaussian_coordSumEquiv_realSplitEquiv,
+    adelicVacuum_coordEquiv, Fock.gaussian_coordSumEquiv,
     finiteVacuum_sumElim_comp_symm]
   ring
 
@@ -333,6 +293,11 @@ signs: the bounded bilinear map `𝒮(V₁) × 𝒮(V₂) → 𝒮(V)` with `(f�
 `TauCeti.WeilData.splitOrthogonalSum`. -/
 def boxProd : W.spaceOfData s₁ →L[ℂ] W.spaceOfData s₂ →L[ℂ] W.spaceOfData s :=
   (W.splitOrthogonalSum hs).tmul (W.vacuumMeasure n)
+
+/-- The product of data is the tensor product of the orthogonal sum
+`TauCeti.WeilData.splitOrthogonalSum`. -/
+theorem boxProd_eq : W.boxProd hs = (W.splitOrthogonalSum hs).tmul (W.vacuumMeasure n) :=
+  (rfl)
 
 /-- The product of data is the product of functions: `(f₁ ⊠ f₂)(x) = f₁(x₁) f₂(x₂)`, where
 `x₁` and `x₂` are the two parts of `x`. -/
@@ -394,11 +359,12 @@ theorem boxProd_realIntegrated [DecidableEq (InfinitePlace E)]
     (v₂ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₂)) (f₁ : W.spaceOfData s₁)
     (f₂ : W.spaceOfData s₂) :
     W.boxProd hs (W.realIntegrated s₁ v₁ f₁) (W.realIntegrated s₂ v₂ f₂) =
-      W.realIntegrated s (Fock.boxProd (blockSign_comp_realSplitEquiv hs) v₁ v₂)
+      W.realIntegrated s (Fock.boxProd (Fock.blockSign_comp_blockSplitEquiv _ hs) v₁ v₂)
         (W.boxProd hs f₁ f₂) := by
   set F := W.boxProd hs f₁ f₂
   set G : (InfinitePlace E × n₁ → ℂ) × (InfinitePlace E × n₂ → ℂ) → W.spaceOfData s :=
-    fun p ↦ W.dataHeisenbergRep s (W.realVec (Fock.coordSumEquiv _ _ (realSplitEquiv E e) p)) F
+    fun p ↦ W.dataHeisenbergRep s
+      (W.realVec (Fock.coordSumEquiv _ _ (Fock.blockSplitEquiv (InfinitePlace E) e) p)) F
   -- Inserting `v₂` into the second factor of a product of a translate of `f₁` with `v₂ ⊗ f₂`.
   have h_inner (y₁ : InfinitePlace E × n₁ → ℂ) :
       W.boxProd hs (W.dataHeisenbergRep s₁ (W.realVec y₁) f₁) (W.realIntegrated s₂ v₂ f₂) =
@@ -420,7 +386,7 @@ theorem boxProd_realIntegrated [DecidableEq (InfinitePlace E)]
     (h₁.mul_prod h₂).smul_bdd ‖F‖ hG.aestronglyMeasurable
       (.of_forall fun p ↦ (HeisenbergDatum.Representation.norm_apply _ _ _).le)
   rw [h_lhs, W.realIntegrated_apply,
-    (Fock.coordSum (blockSign_comp_realSplitEquiv hs)).integral_eq_integral_prod
+    (Fock.coordSum (Fock.blockSign_comp_blockSplitEquiv _ hs)).integral_eq_integral_prod
       (μ₁ := Fock.measure (InfinitePlace E × n₁)) (μ₂ := Fock.measure (InfinitePlace E × n₂)),
     integral_prod _ ?_]
   · simp_rw [Fock.coordSum_equiv, Fock.boxProd_apply, mul_smul, integral_smul, G]
@@ -517,6 +483,12 @@ def map : W.spaceOfData s₁ →SL[σ] W.spaceOfData s :=
   ReproducingModel.transport (W.vacuumMeasure n₁) (W.vacuumMeasure n)
     D.map_adelicHeisenbergDatum_equiv D.adelicVacuum_equiv
 
+/-- The transport of data is the transport of reproducing models along `φ`. -/
+theorem map_eq :
+    D.map = ReproducingModel.transport (W.vacuumMeasure n₁) (W.vacuumMeasure n)
+      D.map_adelicHeisenbergDatum_equiv D.adelicVacuum_equiv :=
+  (rfl)
+
 /-- The transport of data is `D_φ f = σ ∘ f ∘ φ`. -/
 @[simp]
 theorem map_apply (f : W.spaceOfData s₁) (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
@@ -559,11 +531,33 @@ def realMap : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₁) →SL[σ]
   ReproducingModel.transport (Fock.measure (InfinitePlace E × n₁))
     (Fock.measure (InfinitePlace E × n)) D.map_heisenbergDatum_realEquiv D.gaussian_realEquiv
 
+/-- The transport of Fock vectors is the transport of reproducing models along `A`. -/
+theorem realMap_eq :
+    D.realMap = ReproducingModel.transport (Fock.measure (InfinitePlace E × n₁))
+      (Fock.measure (InfinitePlace E × n)) D.map_heisenbergDatum_realEquiv D.gaussian_realEquiv :=
+  (rfl)
+
 /-- The transport of Fock vectors is `v ↦ σ ∘ v ∘ A`. -/
 @[simp]
 theorem realMap_apply (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₁))
     (y : InfinitePlace E × n → ℂ) : D.realMap v y = σ (v (D.realEquiv y)) :=
   ReproducingModel.transport_apply _ _ v y
+
+/-- The transport of Fock vectors preserves the norm. -/
+@[simp]
+theorem norm_realMap (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₁)) :
+    ‖D.realMap v‖ = ‖v‖ :=
+  ReproducingModel.norm_transport _ _ v
+
+/-- The transport of Fock vectors transforms the inner product by `σ`. -/
+@[simp]
+theorem innerSL_realMap (v w : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₁)) :
+    ReproducingModel.innerSL (D.realMap v) (D.realMap w) = σ (ReproducingModel.innerSL v w) :=
+  ReproducingModel.innerSL_transport _ _ v w
+
+/-- The transport of Fock vectors is bijective. -/
+theorem realMap_bijective : Function.Bijective D.realMap :=
+  ReproducingModel.transport_bijective _ _
 
 /-- The transport of data respects the real insertion: `D_φ(v ⊗ f) = (σ ∘ v ∘ A) ⊗ D_φ f`. -/
 theorem map_realIntegrated (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₁))
