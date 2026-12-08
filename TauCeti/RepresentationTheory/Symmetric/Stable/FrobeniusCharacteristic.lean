@@ -305,10 +305,14 @@ theorem stableFrobeniusCharacteristic_eq_sum_stableMsymm (f : ClassFunction ℂ 
   -- the power-sum product over the cycle type of `π` has the fixed-tabloid counts of `π` as its
   -- monomial coordinates
   have hpsum (π : Perm (Fin n)) : psumPart (Fin d) ℂ π.partition = ∑ ν : n.Partition,
-      (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : ℂ) • msymm (Fin d) ℂ ν := by
+      (Nat.card (MulAction.fixedBy (Perm (Fin n) ⧸ youngSubgroup ν) π) : ℂ) •
+        msymm (Fin d) ℂ ν := by
     have hπ := ((partitionEquivConjClasses n).apply_symm_apply (ConjClasses.mk π)).symm
     rw [← psumPart_eq_psumPart_partition ℂ hπ, psumPart_eq_sum_card_fixedPoints_smul_msymm ℂ hπ]
-    -- the expansion is stated with a classical decidable equality on the alphabet
+    refine Finset.sum_congr rfl fun ν _ => ?_
+    -- `MulAction.fixedBy _ π`, coerced to a type, unfolds to the subtype of the expansion, which is
+    -- stated with a classical decidable equality on the alphabet
+    congr 1
     congr!
   -- and the pairing with `ψ^ν` averages `f` against the same counts
   have hpair (ν : n.Partition) :
@@ -316,12 +320,9 @@ theorem stableFrobeniusCharacteristic_eq_sum_stableMsymm (f : ClassFunction ℂ 
           (ClassFunction.ofCharacter
             (Representation.ofMulAction ℂ (Perm (Fin n)) (Perm (Fin n) ⧸ youngSubgroup ν))) f =
         (n.factorial : ℂ)⁻¹ * ∑ π : Perm (Fin n),
-          (Nat.card {q : Perm (Fin n) ⧸ youngSubgroup ν // π • q = q} : ℂ) * f.val π := by
-    rw [ClassFunction.characterPairing_symm, characterPairing_ofMulAction_eq_inv_card_mul_sum,
-      Nat.card_perm, Nat.card_fin]
-    refine congrArg _ (Finset.sum_congr rfl fun π _ => ?_)
-    rw [nsmul_eq_mul, Nat.card_congr (Equiv.subtypeEquivRight fun _ => MulAction.mem_fixedBy :
-      MulAction.fixedBy (Perm (Fin n) ⧸ youngSubgroup ν) π ≃ {q // π • q = q})]
+          (Nat.card (MulAction.fixedBy (Perm (Fin n) ⧸ youngSubgroup ν) π) : ℂ) * f.val π := by
+    simp only [ClassFunction.characterPairing_symm, Nat.card_perm, Nat.card_fin, nsmul_eq_mul,
+      characterPairing_ofMulAction_eq_inv_card_mul_sum]
   simp only [coe_stableSymmetricProj_stableFrobeniusCharacteristic_eq_sum_psumPart, hpsum, hpair,
     map_sum, map_smul, Submodule.coe_sum, Submodule.coe_smul, coe_stableSymmetricProj_stableMsymm,
     Finset.smul_sum, Finset.mul_sum, Finset.sum_smul, smul_smul]
