@@ -45,13 +45,12 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- The auxiliary-variable kernel: from `x`, draw `y` from `ρ`, move from `(x, y)` by `K`, and
 keep the first coordinate. -/
-noncomputable def auxiliaryVariable (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) [SFinite ρ] :
-    Kernel X X :=
+noncomputable def auxiliaryVariable (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) : Kernel X X :=
   K.map Prod.fst ∘ₖ (Kernel.id ×ₖ Kernel.const X ρ)
 
 /-- The auxiliary-variable kernel composes the first projection of `K` with the kernel that
 pairs the current state with an independent draw from `ρ`. -/
-theorem auxiliaryVariable_def (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) [SFinite ρ] :
+theorem auxiliaryVariable_def (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y) :
     K.auxiliaryVariable ρ = K.map Prod.fst ∘ₖ (Kernel.id ×ₖ Kernel.const X ρ) := (rfl)
 
 /-- The auxiliary-variable kernel gives a measurable set `B` the `ρ`-average over `y` of the mass
