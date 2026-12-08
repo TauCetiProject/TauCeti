@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 
-import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
-import TauCeti.Algebra.Order.Ring.PosPart.Int
 
 /-!
 # Mutation of cluster degrees
@@ -38,43 +36,6 @@ open Matrix
 
 variable {I K H : Type*} [DecidableEq I] [DecidableEq K] [AddCommGroup H] [Fintype I]
   {row : K ↪ I}
-
-/-- The left mutation factor sends a mutated divided column to an integral combination
-of the original divided columns. -/
-theorem matrixMutationLeft_mulVec_dividedColumn (A : ExchangeMatrix row) (r : K → ℤ)
-    (hr : ∀ j, 0 < r j) (hdvd : ∀ i j, r j ∣ A.matrix i j) (k j : K) :
-    matrixMutationLeft row A.matrix k 1 *ᵥ (fun i ↦ (A.mutation k).matrix i j / r j) =
-      if j = k then -(fun i ↦ A.matrix i j / r j)
-      else (fun i ↦ A.matrix i j / r j) +
-        (r k * (A.matrix (row k) j / r j)⁺) • (fun i ↦ A.matrix i k / r k) := by
-  ext i
-  rw [matrixMutationLeft_mulVec_apply]
-  have hdiv (a : I) :
-      (A.mutation k).matrix a j / r j = if a = row k ∨ j = k then -(A.matrix a j / r j)
-        else A.matrix a j / r j + r k * (A.matrix a k / r k)⁺ * (A.matrix (row k) j / r j)⁺ -
-          r k * (A.matrix a k / r k)⁻ * (A.matrix (row k) j / r j)⁻ :=
-    by simpa only [mutation_matrix] using
-      (matrixMutation_ediv_apply (row := row) r hr hdvd k a j)
-  rw [hdiv i]
-  by_cases hi : i = row k
-  · subst i
-    by_cases hj : j = k
-    · subst j
-      simp
-    · simp [hj]
-  by_cases hj : j = k
-  · subst j
-    rw [hdiv (row k)]
-    simp [hi]
-  rw [hdiv (row k)]
-  simp only [hi, hj, false_or, true_or, ite_false, ite_true, Pi.add_apply, Pi.smul_apply,
-    smul_eq_mul, neg_one_mul, posPart_neg]
-  have hn : (A.matrix i k)⁻ = r k * (A.matrix i k / r k)⁻ :=
-    negPart_eq_mul_ediv (hr k).le (hdvd i k)
-  rw [hn]
-  linear_combination
-    r k * (A.matrix (row k) j / r j)⁺ * posPart_sub_negPart (A.matrix i k / r k) +
-    r k * (A.matrix i k / r k)⁻ * posPart_sub_negPart (A.matrix (row k) j / r j)
 
 /-- Transport a degree map through mutation by assigning the selected coordinate the degree
 of the negative-endpoint exchange monomial. The other coordinates retain their degrees. -/
