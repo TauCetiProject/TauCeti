@@ -108,9 +108,13 @@ noncomputable def elementaryComparison : D.elementarySubgroup K →* E.points K 
     (Function.rightInverse_surjInv D.steinbergLiftElementary_surjective)
     ⟨E.steinbergLift K, ker_steinbergLiftElementary_le E h⟩
 
-private theorem elementaryComparison_steinbergLiftElementary
-    (g : PresentedGroup (t.steinbergRelators ht K)) :
-    elementaryComparison K E h (D.steinbergLiftElementary K g) = E.steinbergLift K g :=
+/-- The comparison sends the image of an element of `St` in `D` to its image in `E`. -/
+@[simp]
+theorem elementaryComparison_steinbergLift (g : PresentedGroup (t.steinbergRelators ht K)) :
+    elementaryComparison K E h ⟨D.steinbergLift K g, D.steinbergLift_mem_elementarySubgroup K g⟩ =
+      E.steinbergLift K g :=
+  -- `MonoidHom.codRestrict` leaves the underlying element unchanged, so the argument is
+  -- `D.steinbergLiftElementary K g` by definition.
   MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ g
 
 /-- The image of an element of `St` lies in the kernel of the comparison exactly when the element
@@ -119,16 +123,9 @@ private theorem steinbergLiftElementary_mem_ker_elementaryComparison
     (g : PresentedGroup (t.steinbergRelators ht K)) :
     D.steinbergLiftElementary K g ∈ (elementaryComparison K E h).ker ↔
       g ∈ (E.steinbergLift K).ker := by
-  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, elementaryComparison_steinbergLiftElementary]
-
-/-- The comparison sends the image of an element of `St` in `D` to its image in `E`. -/
-@[simp]
-theorem elementaryComparison_steinbergLift (g : PresentedGroup (t.steinbergRelators ht K)) :
-    elementaryComparison K E h ⟨D.steinbergLift K g, D.steinbergLift_mem_elementarySubgroup K g⟩ =
-      E.steinbergLift K g :=
-  -- `MonoidHom.codRestrict` leaves the underlying element unchanged, so the argument is
-  -- `D.steinbergLiftElementary K g` by definition.
-  elementaryComparison_steinbergLiftElementary E h g
+  -- `D.steinbergLiftElementary K g` is `⟨D.steinbergLift K g, _⟩` by definition.
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← elementaryComparison_steinbergLift E h g]
+  rfl
 
 /-- **The comparison matches root subgroups**: it sends the root element `x_γ(u)` of `D` to the
 root element `x_γ(u)` of `E`. -/
@@ -175,9 +172,9 @@ theorem range_elementaryComparison :
   rw [← E.range_steinbergLift K]
   ext x
   refine ⟨fun ⟨y, hy⟩ => ?_, fun ⟨g, hg⟩ =>
-    ⟨_, (elementaryComparison_steinbergLiftElementary E h g).trans hg⟩⟩
+    ⟨_, (elementaryComparison_steinbergLift E h g).trans hg⟩⟩
   obtain ⟨g, rfl⟩ := D.steinbergLiftElementary_surjective y
-  exact ⟨g, (elementaryComparison_steinbergLiftElementary E h g).symm.trans hy⟩
+  exact ⟨g, (elementaryComparison_steinbergLift E h g).symm.trans hy⟩
 
 /-- **The kernel of the comparison is central** in `E'_D(K)`. -/
 theorem ker_elementaryComparison_le_center :
