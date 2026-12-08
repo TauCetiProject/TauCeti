@@ -106,6 +106,7 @@ theorem map_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 
 /-- Tilting is insensitive to rescaling the reference measure by a finite nonzero constant: the
 normalization absorbs the constant. -/
+@[simp]
 theorem tilted_smul_measure {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ)
     {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) : (c • μ).tilted f = μ.tilted f := by
   rw [Measure.tilted, Measure.tilted, integral_smul_measure, withDensity_smul_measure,

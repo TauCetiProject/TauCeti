@@ -274,6 +274,7 @@ theorem integral_pow_four_phi4Measure_zero_right (hlam : 0 < lam) :
 /-- The φ⁴ measure is admissible unless it is a Gaussian single-site measure, `λ = 0` and
 `b < 0`. For `λ > 0` this is the integrability of `exp (-λ φ⁴ + (b + c) φ²)`; in the remaining
 cases the measure is zero. -/
+@[simp]
 theorem isAdmissible_phi4Measure_iff : IsAdmissible (phi4Measure lam b) ↔ lam ≠ 0 ∨ 0 ≤ b := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · by_contra! hcon
@@ -297,6 +298,7 @@ theorem isAdmissible_phi4Measure_iff : IsAdmissible (phi4Measure lam b) ↔ lam 
 /-! ### The Ising single-site measure -/
 
 /-- The Ising single-site measure `½ (δ₋₁ + δ₁)`, the Rademacher law, is admissible. -/
+@[simp]
 theorem isAdmissible_rademacherMeasure : IsAdmissible Probability.rademacherMeasure := by
   rw [Probability.rademacherMeasure_eq]
   exact ((isAdmissible_dirac _).smul ENNReal.coe_ne_top).add
@@ -307,6 +309,23 @@ theorem isAdmissible_rademacherMeasure : IsAdmissible Probability.rademacherMeas
 Since `-λ φ⁴ + 2 λ φ² = λ - λ (φ² - 1)²`, the measure `ρ_{λ,2λ}` is proportional to
 `exp (-λ (φ² - 1)²) dφ`. Its normalizer is at least `e^{λ - 9} / √λ`, while its weight away from
 `±1` is at most `e^{λ - λ δ²}` times a Gaussian, so it concentrates on `±1` as `λ → ∞`. -/
+
+/-- The double-well form of the φ⁴ exponent at `b = 2 λ`. -/
+private theorem neg_mul_pow_four_add_two_mul_mul_sq (lam φ : ℝ) :
+    -lam * φ ^ 4 + 2 * lam * φ ^ 2 = lam - lam * (φ ^ 2 - 1) ^ 2 := by
+  ring
+
+/-- The factorization `(φ² - 1)² = (|φ| - 1)² (|φ| + 1)²`. -/
+private theorem sq_sub_one_sq_eq_abs (φ : ℝ) :
+    (φ ^ 2 - 1) ^ 2 = (|φ| - 1) ^ 2 * (|φ| + 1) ^ 2 := by
+  rw [← sq_abs φ]
+  ring
+
+/-- For `λ > 0`, the double-well weight times `exp (a φ²)` is integrable. -/
+private theorem integrable_exp_double_well_mul_exp (hlam0 : 0 < lam) (a : ℝ) :
+    Integrable fun φ : ℝ ↦ Real.exp (-lam * φ ^ 4 + 2 * lam * φ ^ 2) * Real.exp (a * φ ^ 2) :=
+  (integrable_exp_neg_mul_pow_four_add_mul_sq hlam0 (2 * lam + a)).congr
+    (ae_of_all _ fun φ ↦ by dsimp only; rw [← Real.exp_add]; ring_nf)
 
 /-- Comparing a φ⁴ integral with the double-well normalizer: if `N ≤ e^λ B` and `λ ≥ 1`, then
 `N / ∫ exp (-λ φ⁴ + 2 λ φ²) dφ ≤ B e⁹ √λ`, because the normalizer is at least `e^{λ - 9} / √λ`
@@ -356,7 +375,7 @@ private theorem neg_mul_pow_four_add_le_of_le_abs (hlam : 1 ≤ lam) {δ φ : �
     exact pow_le_pow_left₀ hδ hφ 2
   have h2 : 1 + φ ^ 2 ≤ (|φ| + 1) ^ 2 := by nlinarith [abs_nonneg φ, sq_abs φ]
   have h3 : δ ^ 2 * (1 + φ ^ 2) ≤ (φ ^ 2 - 1) ^ 2 := by
-    rw [show (φ ^ 2 - 1) ^ 2 = (|φ| - 1) ^ 2 * (|φ| + 1) ^ 2 by rw [← sq_abs φ]; ring]
+    rw [sq_sub_one_sq_eq_abs]
     exact mul_le_mul h1 h2 (by positivity) (sq_nonneg _)
   have h4 : δ ^ 2 * φ ^ 2 ≤ lam * (δ ^ 2 * φ ^ 2) := le_mul_of_one_le_left (by positivity) hlam
   nlinarith [mul_le_mul_of_nonneg_left h3 (zero_le_one.trans hlam)]
@@ -455,7 +474,8 @@ theorem tendsto_integral_phi4Measure_two_mul (f : ℝ →ᵇ ℝ) :
   -- Replace `f` by its even part `g`, which agrees with `f` against every even measure.
   set g : ℝ →ᵇ ℝ := (2⁻¹ : ℝ) • (f + f.compContinuous ⟨Neg.neg, continuous_neg⟩)
   have hg (φ : ℝ) : g φ = (f φ + f (-φ)) / 2 := by
-    simp [g]
+    simp only [g, smul_add, add_apply, smul_apply, smul_eq_mul,
+      BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mk]
     ring
   have hg_abs (φ : ℝ) : g |φ| = g φ := by
     rcases abs_choice φ with h | h
@@ -471,7 +491,7 @@ theorem tendsto_integral_phi4Measure_two_mul (f : ℝ →ᵇ ℝ) :
     rw [integral_div, integral_add (f.integrable _) hneg, integral_neg_eq_self (fun φ ↦ f φ)]
     ring
   rw [Probability.integral_rademacherMeasure, show (1 / 2 : ℝ) • f (-1) + (1 / 2 : ℝ) • f 1 = g 1
-    by rw [hg]; simp; ring]
+    by rw [hg, smul_eq_mul, smul_eq_mul]; ring]
   exact (tendsto_integral_phi4Measure_two_mul_of_abs g hg_abs).congr' hsymm
 
 /-- For `λ ≥ 4 a ≥ 0`, the double-well weight times `exp (a φ²)` is dominated by `e^{λ + 2a}`
@@ -482,14 +502,13 @@ private theorem exp_double_well_mul_exp_le {a : ℝ} (ha : 0 ≤ a) (hbig : 4 * 
       Real.exp lam * (Real.exp (2 * a) * (Real.exp (-(lam / 2) * (φ - 1) ^ 2) +
         Real.exp (-(lam / 2) * (φ + 1) ^ 2))) := by
   have hlam0 : 0 ≤ lam := (by positivity : 0 ≤ 4 * a).trans hbig
-  have hu : (φ ^ 2 - 1) ^ 2 = (|φ| - 1) ^ 2 * (|φ| + 1) ^ 2 := by rw [← sq_abs φ]; ring
   have h1 : (|φ| - 1) ^ 2 ≤ (φ ^ 2 - 1) ^ 2 := by
-    rw [hu]
+    rw [sq_sub_one_sq_eq_abs]
     exact le_mul_of_one_le_right (sq_nonneg _) (by nlinarith [abs_nonneg φ])
   have h2 : φ ^ 2 ≤ 2 + 2 * (|φ| - 1) ^ 2 := by nlinarith [sq_abs φ, sq_nonneg (|φ| - 2)]
   have h3 : -lam * φ ^ 4 + 2 * lam * φ ^ 2 + a * φ ^ 2 ≤
       lam + 2 * a + -(lam / 2) * (|φ| - 1) ^ 2 := by
-    rw [show -lam * φ ^ 4 + 2 * lam * φ ^ 2 = lam - lam * (φ ^ 2 - 1) ^ 2 by ring]
+    rw [neg_mul_pow_four_add_two_mul_mul_sq]
     nlinarith [mul_le_mul_of_nonneg_left h1 hlam0, mul_le_mul_of_nonneg_left h2 ha,
       mul_nonneg (show 0 ≤ lam / 2 - 2 * a by linarith) (sq_nonneg (|φ| - 1))]
   have h4 : Real.exp (-(lam / 2) * (|φ| - 1) ^ 2) ≤
@@ -512,10 +531,6 @@ private theorem integral_exp_double_well_mul_exp_le {a : ℝ} (ha : 0 ≤ a) (hb
     (hlam0 : 0 < lam) :
     ∫ φ, Real.exp (-lam * φ ^ 4 + 2 * lam * φ ^ 2) * Real.exp (a * φ ^ 2) ≤
       Real.exp lam * (Real.exp (2 * a) * (2 * (√(2 * Real.pi) / √lam))) := by
-  have hNint : Integrable fun φ : ℝ ↦
-      Real.exp (-lam * φ ^ 4 + 2 * lam * φ ^ 2) * Real.exp (a * φ ^ 2) :=
-    (integrable_exp_neg_mul_pow_four_add_mul_sq hlam0 (2 * lam + a)).congr
-      (ae_of_all _ fun φ ↦ by dsimp only; rw [← Real.exp_add]; ring_nf)
   have hg := integrable_exp_neg_mul_sq (b := lam / 2) (by positivity)
   have hg1 : Integrable fun φ : ℝ ↦ Real.exp (-(lam / 2) * (φ - 1) ^ 2) := hg.comp_sub_right 1
   have hg2 : Integrable fun φ : ℝ ↦ Real.exp (-(lam / 2) * (φ + 1) ^ 2) := hg.comp_add_right 1
@@ -524,8 +539,8 @@ private theorem integral_exp_double_well_mul_exp_le {a : ℝ} (ha : 0 ≤ a) (hb
   have hgauss : ∫ φ, Real.exp (-(lam / 2) * φ ^ 2) = √(2 * Real.pi) / √lam := by
     rw [integral_gaussian, show Real.pi / (lam / 2) = 2 * Real.pi / lam by field_simp,
       Real.sqrt_div (by positivity)]
-  refine (integral_mono hNint ((hg12.const_mul _).const_mul _)
-    (exp_double_well_mul_exp_le ha hbig)).trans_eq ?_
+  refine (integral_mono (integrable_exp_double_well_mul_exp hlam0 a)
+    ((hg12.const_mul _).const_mul _) (exp_double_well_mul_exp_le ha hbig)).trans_eq ?_
   rw [integral_const_mul, integral_const_mul, integral_add hg1 hg2,
     integral_sub_right_eq_self (fun φ ↦ Real.exp (-(lam / 2) * φ ^ 2)) 1,
     integral_add_right_eq_self (fun φ ↦ Real.exp (-(lam / 2) * φ ^ 2)) 1, hgauss]
@@ -542,7 +557,7 @@ theorem bddAbove_integral_exp_mul_sq_phi4Measure_two_mul (c : ℝ) :
   have hK1 : 0 ≤ K1 := integral_nonneg fun _ ↦ (Real.exp_pos _).le
   refine ⟨2 * √(2 * Real.pi) * Real.exp (2 * a) * Real.exp 9 + K1 * Real.exp 9 * √(4 * a), ?_⟩
   rintro _ ⟨lam, hlam, rfl⟩
-  have hlam : 1 ≤ lam := hlam
+  have hlam : 1 ≤ lam := Set.mem_Ici.mp hlam
   have hlam0 : 0 < lam := one_pos.trans_le hlam
   have hadm := isAdmissible_phi4Measure_iff (b := 2 * lam) |>.mpr (Or.inl hlam0.ne')
   -- Reduce to `c = |c|` and to a ratio of integrals against Lebesgue measure.
@@ -569,17 +584,13 @@ theorem bddAbove_integral_exp_mul_sq_phi4Measure_two_mul (c : ℝ) :
       field_simp
     linarith
   · -- For `1 ≤ λ < 4 |c|`, `λ (φ² - 1)² ≥ (φ² - 1)²` gives a bound independent of `λ`.
-    have hNint : Integrable fun φ : ℝ ↦
-        Real.exp (-lam * φ ^ 4 + 2 * lam * φ ^ 2) * Real.exp (a * φ ^ 2) :=
-      (integrable_exp_neg_mul_pow_four_add_mul_sq hlam0 (2 * lam + a)).congr
-        (ae_of_all _ fun φ ↦ by dsimp only; rw [← Real.exp_add]; ring_nf)
     have hpt (φ : ℝ) : Real.exp (-lam * φ ^ 4 + 2 * lam * φ ^ 2) * Real.exp (a * φ ^ 2) ≤
         Real.exp lam * Real.exp (-1 * φ ^ 4 + (2 + a) * φ ^ 2) := by
-      rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp,
-        show -lam * φ ^ 4 + 2 * lam * φ ^ 2 = lam - lam * (φ ^ 2 - 1) ^ 2 by ring]
+      rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp, neg_mul_pow_four_add_two_mul_mul_sq]
       nlinarith [le_mul_of_one_le_left (sq_nonneg (φ ^ 2 - 1)) hlam]
     refine (div_integral_exp_double_well_le hlam hK1
-      ((integral_mono hNint (hK1int.const_mul _) hpt).trans_eq (integral_const_mul _ _))).trans ?_
+      ((integral_mono (integrable_exp_double_well_mul_exp hlam0 a) (hK1int.const_mul _)
+        hpt).trans_eq (integral_const_mul _ _))).trans ?_
     have : K1 * Real.exp 9 * √lam ≤ K1 * Real.exp 9 * √(4 * a) := by
       gcongr
     have : 0 ≤ 2 * √(2 * Real.pi) * Real.exp (2 * a) * Real.exp 9 := by positivity
