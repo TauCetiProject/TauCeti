@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 
 /-!
 # Block triangular, unitriangular, Levi, and parahoric subgroups of `GL n R`
@@ -54,6 +56,9 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
+* `TauCeti.mem_parahoricSubgroup_twoBlockLabel_iff_mem_stabilizer`: for the two-block labelling
+  `τ_r`, the parahoric subgroup modulo `I` is the stabilizer of the module of vectors in `Rᵏ`
+  whose coordinates below `r` lie in `I`.
 
 ## References
 
@@ -250,5 +255,58 @@ theorem parahoricSubgroup_const [LinearOrder α] (c : α) (I : Ideal R) :
   eq_top_iff.mpr fun _ _ ↦ (mem_parahoricSubgroup _ I).2 fun _ _ h ↦ (lt_irrefl c h).elim
 
 end Parahoric
+
+/-! ### The two-block parahoric subgroup as a stabilizer -/
+
+section TwoBlock
+
+open scoped Pointwise
+open GeneralLinear
+
+variable (I : Ideal R) {k : ℕ} (r : ℕ)
+
+/-- An element of the parahoric subgroup of `τ_r` modulo `I` maps the module of vectors whose
+coordinates below `r` lie in `I` into itself. -/
+theorem smul_pi_le_of_mem_parahoricSubgroup_twoBlockLabel {g : GL (Fin k) R}
+    (hg : g ∈ parahoricSubgroup (twoBlockLabel r) I) :
+    g • Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R)) ≤
+      Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R)) := by
+  rintro _ ⟨v, hv, rfl⟩ a (ha : (a : ℕ) < r)
+  -- `(g v)_a = ∑_b g_{ab} v_b`: `v_b ∈ I` for `b < r`, and `g_{ab} ∈ I` for `a < r ≤ b`.
+  change ((g : Matrix (Fin k) (Fin k) R) *ᵥ v) a ∈ I -- `g • v = g *ᵥ v` by definition
+  simp only [mulVec, dotProduct]
+  refine Submodule.sum_mem I fun b _ ↦ ?_
+  by_cases hb : (b : ℕ) < r
+  · exact I.mul_mem_left _ (hv b hb)
+  · exact I.mul_mem_right _ ((mem_parahoricSubgroup _ I).mp hg a b
+      ((twoBlockLabel_lt_iff r a b).mpr ⟨ha, not_lt.mp hb⟩))
+
+/-- For the two-block labelling `τ_r`, the parahoric subgroup modulo `I` is the stabilizer in
+`GL_k(R)` of the module of vectors whose coordinates below `r` lie in `I`. For the maximal ideal
+of a local ring this is the lattice `{v : v_b ∈ 𝔪 for b < r}`. -/
+theorem mem_parahoricSubgroup_twoBlockLabel_iff_mem_stabilizer {g : GL (Fin k) R} :
+    g ∈ parahoricSubgroup (twoBlockLabel r) I ↔
+      g ∈ MulAction.stabilizer (GL (Fin k) R)
+        (Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R))) := by
+  set L := Submodule.pi {b : Fin k | (b : ℕ) < r} (fun _ ↦ (I : Submodule R R))
+  rw [MulAction.mem_stabilizer_iff]
+  constructor
+  · intro hg
+    refine le_antisymm (smul_pi_le_of_mem_parahoricSubgroup_twoBlockLabel I r hg) fun x hx ↦ ?_
+    have h := smul_pi_le_of_mem_parahoricSubgroup_twoBlockLabel I r
+      ((parahoricSubgroup _ I).inv_mem hg)
+    exact ⟨g⁻¹ • x, h (Submodule.smul_mem_pointwise_smul x g⁻¹ L hx), smul_inv_smul g x⟩
+  · intro hg
+    refine (mem_parahoricSubgroup _ I).mpr fun a b hab ↦ ?_
+    obtain ⟨ha, hb⟩ := (twoBlockLabel_lt_iff r a b).mp hab
+    -- The basis vector `e_b` lies in `L`, so `g e_b`, the column `b` of `g`, does too.
+    have hmem : (Pi.single b 1 : Fin k → R) ∈ L := fun c (hc : (c : ℕ) < r) ↦ by
+      have hcb : c ≠ b := by rintro rfl; exact hb.not_gt hc
+      simp [hcb]
+    have := (hg ▸ Submodule.smul_mem_pointwise_smul _ g _ hmem) a ha
+    rw [Units.smul_def, smul_eq_mulVec, mulVec_single_one, col_apply] at this
+    exact this
+
+end TwoBlock
 
 end TauCeti
