@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
-public import TauCeti.RingTheory.Subalgebra.LinearMap
+public import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 
 /-!
 # Differential graded subalgebras
