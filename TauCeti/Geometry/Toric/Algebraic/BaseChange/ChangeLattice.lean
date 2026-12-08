@@ -18,7 +18,7 @@ Let `i : N →+ V` and `i' : N' →+ V` be integral lattices in the same real ve
 lattice rational for `N'` exactly when it is for `N`, so a finite fan `Φ` for `N` has the same
 cones as a finite fan `Φ.changeLattice` for `N'`. Restricting characters along `f` gives, for
 every cone `σ` and every commutative ring `R`, the chart map `R[σ^∨ ∩ M] → R[σ^∨ ∩ M']`, finite
-by `TauCeti.Toric.finite_mapDomainRingHom_dualSemigroupMap`.
+when `σ` is lattice rational by `TauCeti.Toric.finite_mapDomainRingHom_dualSemigroupMap`.
 
 This file glues these chart maps to a morphism of toric schemes
 `X(Φ.changeLattice)_R ⟶ X(Φ)_R` and proves that it is finite over every commutative ring `R`.
@@ -48,6 +48,7 @@ fan, by contrast, gives a proper morphism that need not be finite; it is not of 
 * `TauCeti.Toric.Fan.changeLatticeMap_comp_finiteFanSchemeToSpec` and
   `TauCeti.Toric.Fan.finiteFanSchemeMap_comp_changeLatticeMap`: it lies over `Spec R` and
   commutes with coefficient change.
+* `TauCeti.Toric.Fan.isOver_changeLatticeMap`: the glued morphism as a morphism over `Spec R`.
 
 ## References
 
@@ -339,6 +340,10 @@ theorem changeLatticeMap_comp_finiteFanSchemeToSpec :
   rw [affineChartι_changeLatticeMap_assoc, affineChartι_finiteFanSchemeToSpec,
     affineChartι_finiteFanSchemeToSpec]
   exact changeLatticeChartMap_comp_specAlgebraMap R Φ.lattice hi' hf σ
+
+/-- The morphism of a change of lattice is a morphism over `Spec R`. -/
+instance isOver_changeLatticeMap : (Φ.changeLatticeMap hi' hf R).IsOver (Spec (.of R)) where
+  comp_over := Φ.changeLatticeMap_comp_finiteFanSchemeToSpec hi' hf R
 
 /-- The morphism of a change of lattice commutes with coefficient change along `R → S`. -/
 @[reassoc]
