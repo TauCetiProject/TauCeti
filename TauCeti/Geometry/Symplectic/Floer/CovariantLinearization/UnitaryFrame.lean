@@ -241,17 +241,13 @@ theorem exists_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenera
       ((mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt hX hper h hfix
         (Ψ (t + 1) v) t).symm.trans (hΨp t v))
   -- The return map of the zero equation is the identity, so the condition on the return map is
-  -- `det (1 - P) ≠ 0`, which is the nondegeneracy of `x`.
+  -- `det (1 - P) ≠ 0`, that is `fixedPointDet I φ_{s₀, s₀ + 1} x ≠ 0`, the nondegeneracy of `x`.
   have hdet : LinearMap.det ((1 - P ∘L dysonSeriesLeft (fun _ : ℝ ↦ (0 : E →L[ℝ] E)) 1 :
       E →L[ℝ] E) : E →ₗ[ℝ] E) ≠ 0 := by
     rw [dysonSeriesLeft_const, smul_zero, NormedSpace.exp_zero, one_def,
       ContinuousLinearMap.comp_id]
-    intro hdet
-    obtain ⟨v, hv, hv0⟩ :=
-      (Submodule.ne_bot_iff _).1 (LinearMap.det_eq_zero_iff_ker_ne_bot.1 hdet)
-    refine hv0 ((isNondegenerateFixedPt_iff.1 hnd).2.2 v ?_)
-    have hv' : v - P v = 0 := by simpa using hv
-    exact (sub_eq_zero.1 hv').symm
+    have h := hnd.fixedPointDet_ne_zero
+    rwa [fixedPointDet_def] at h
   obtain ⟨T, hT, hT₁, hTω, hTdet⟩ := σ.exists_loop_eq_trivializedCoeff_of_comp hΨ hΨP hΨi hΨσ
     contDiff_const (S := fun _ ↦ 0) (fun _ ↦ by rw [comp_zero, zero_comp])
     (fun _ _ _ ↦ by simp) hdet

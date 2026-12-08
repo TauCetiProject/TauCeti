@@ -675,6 +675,10 @@ theorem mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt (hT : Periodic
         (mfderiv I I (timeDependentFlowOf X s (s + T)) x v) := by
   rcases eq_or_ne T 0 with rfl | hT0
   · rw [add_zero, add_zero, mfderiv_timeDependentFlowOf_self]
+    -- The goal is `ContinuousLinearMap.id_apply`, except that the identity is coerced with the
+    -- codomain `TangentSpace I (φ_{s, s} x)` of the original derivative instead of
+    -- `TangentSpace I x`. Both unfold to `E`, so `rfl` closes it, whereas rewriting with
+    -- `id_apply` fails on the mismatched codomain.
     rfl
   have hall := mem_timeDependentFlowDomain_of_isFixedPt hX hT hT0 h hfix t
   have hRt : ((s, t), timeDependentFlowOf X s (s + T) x) ∈ timeDependentFlowDomain X := by

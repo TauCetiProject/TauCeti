@@ -29,8 +29,8 @@ particular continuous for `C¹` `Φ` and continuous `S`), inherits `T`-periodici
 `S_t - δ • K_t` to `S_Φ(t) - δ • K₀`. The propagator of `ζ' = S_Φ(t) ζ` is that of
 `ξ' = S_t ξ` read in the frame (`TauCeti.dysonSeriesLeft_trivializedCoeff_apply`), so for a frame
 with `Φ d = Φ 0` the two return maps at time `d` are conjugate and `1` minus either has the same
-determinant (`TauCeti.det_one_sub_dysonSeriesLeft_trivializedCoeff`). Adapts
-`TauCeti.frameConnection`
+determinant (the case `P = 1` of `TauCeti.det_one_sub_dysonSeriesLeft_trivializedCoeff_of_comp`
+below). Adapts `TauCeti.frameConnection`
 (`TauCeti/Geometry/Symplectic/JHolomorphic/OrbitTorus/Trivialization.lean`).
 
 A frame along a periodic orbit written relative to the linearized flow is periodic only up to the
@@ -145,13 +145,15 @@ theorem periodic_trivializedCoeff_of_comp {Φ : ℝ → F →L[ℝ] V} {S : ℝ 
     Periodic (trivializedCoeff Φ S) T := fun t ↦ by
   -- Differentiating `P ∘ Φ(· + T) = Φ` gives `P ∘ Φ'(t + T) = Φ'(t)`.
   have hd : P ∘L deriv Φ (t + T) = deriv Φ t := comp_deriv_add_eq (hΦd _) (hΦd t).hasDerivAt hΦ
+  have hΦ' (w : F) : P (Φ (t + T) w) = Φ t w := DFunLike.congr_fun (hΦ t) w
+  have hS' (w : V) : P (S (t + T) w) = S t (P w) := DFunLike.congr_fun (hS t) w
+  have hd' (w : F) : P (deriv Φ (t + T) w) = deriv Φ t w := DFunLike.congr_fun hd w
   -- Both sides are determined by their images under the injective map `Φ t = P ∘ Φ(t + T)`.
   ext v
   refine (hinv t).injective ?_
-  simp only [trivializedCoeff_apply, (hinv t).self_apply_inverse]
-  rw [← hΦ t, ContinuousLinearMap.comp_apply, (hinv (t + T)).self_apply_inverse, map_sub,
-    ← ContinuousLinearMap.comp_apply P (S (t + T)), hS, ← ContinuousLinearMap.comp_apply P,
-    hd, ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.comp_apply P (Φ (t + T)), hΦ t]
+  rw [trivializedCoeff_apply Φ S t, (hinv t).self_apply_inverse,
+    ← hΦ' (trivializedCoeff Φ S (t + T) v)]
+  simp only [trivializedCoeff_apply, (hinv (t + T)).self_apply_inverse, map_sub, hS', hΦ', hd']
 
 /-- Subtracting `δ • K_t` from `S_t`, where `K_t` intertwines `K₀` through invertible `Φ t`,
 subtracts `δ • K₀` from `trivializedCoeff Φ S t`. -/
@@ -210,18 +212,6 @@ theorem det_one_sub_dysonSeriesLeft_trivializedCoeff_of_comp {Φ : ℝ → F →
     refine LinearMap.ext fun v ↦ ?_
     simp [dysonSeriesLeft_trivializedCoeff_apply hΦ hinv hS, hinv', ← he]
   rw [h, LinearMap.det_conj]
-
-/-- **The return map in a frame.** For a `C¹` frame `Φ` with invertible values and `Φ d = Φ 0`,
-and a continuous coefficient `S`, the return map at time `d` of the trivialized equation
-`ζ' = S_Φ(t) ζ` is conjugate by `Φ 0` to that of `ξ' = S_t ξ`, so `1` minus either has the same
-determinant. -/
-theorem det_one_sub_dysonSeriesLeft_trivializedCoeff {Φ : ℝ → F →L[ℝ] V} {S : ℝ → V →L[ℝ] V}
-    (hΦ : ContDiff ℝ 1 Φ) (hinv : ∀ t, (Φ t).IsInvertible) (hS : Continuous S) {d : ℝ}
-    (hd : Φ d = Φ 0) :
-    LinearMap.det ((1 - dysonSeriesLeft (trivializedCoeff Φ S) d : F →L[ℝ] F) : F →ₗ[ℝ] F) =
-      LinearMap.det ((1 - dysonSeriesLeft S d : V →L[ℝ] V) : V →ₗ[ℝ] V) := by
-  rw [det_one_sub_dysonSeriesLeft_trivializedCoeff_of_comp hΦ hinv hS (P := 1)
-    (by rw [hd, one_def, ContinuousLinearMap.id_comp]), one_def, ContinuousLinearMap.id_comp]
 
 end Propagator
 
