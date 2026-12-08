@@ -45,16 +45,14 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_span`: the spans of two mutually orthogonal sets of
   vectors are orthogonal.
 * `LinearMap.BilinForm.mem_orthogonal_span_pair_iff`: orthogonality to the span of two vectors.
-* `LinearMap.eq_sum_apply_smul`: vectors expand in a pair of dual families of cardinality equal
-  to the ambient dimension.
 * `LinearMap.BilinForm.apply_eq_zero_of_mem_biSup`: in a pairwise orthogonal family, the sums over
   disjoint sets of indices are orthogonal.
 * `LinearMap.BilinForm.apply_decompose_left_eq_apply_decompose_right`: the projections of a
   pairwise orthogonal decomposition are self-adjoint for the form.
 * `LinearMap.BilinForm.Nondegenerate.restrict_of_orthogonal`: a nondegenerate form restricts to a
   nondegenerate form on each summand of a pairwise orthogonal decomposition.
-* `LinearMap.BilinForm.iIsOrtho.apply_sum_sum`: the self-pairing of the sum of a finite
-  orthogonal family is the sum of the self-pairings.
+* `LinearMap.BilinForm.apply_sum_sum`: the self-pairing of the sum of a finite family of pairwise
+  orthogonal vectors is the sum of their self-pairings.
 * `LinearMap.BilinForm.iIsOrtho.isSymm`: a form with an orthogonal basis is symmetric.
 * `LinearMap.BilinForm.iIsOrtho.apply_eq_zero_of_mem_span_image_fiber`: the spans of the members
   of an orthogonal family in distinct fibers of a map are orthogonal.
@@ -107,10 +105,11 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
 * `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_dvd`: a pair `e, f` whose value
   `B e f` is a non-zero-divisor dividing every `B e u` and `B f u` spans an orthogonal direct
   summand.
-* `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal` and
-  `LinearMap.BilinForm.IsAlt.finrank_orthogonal_span_pair_add_two`: a pair of vectors pairing
-  nontrivially under an alternating form spans a complement of its orthogonal complement, which has
-  codimension two over a field.
+* `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal`: a hyperbolic pair of an alternating
+  form spans a complement of its orthogonal complement over a commutative ring.
+* `LinearMap.BilinForm.IsAlt.finrank_orthogonal_span_pair_add_two`: over a field, two vectors
+  with `B e f ≠ 0` under an alternating form span a subspace whose orthogonal complement has
+  codimension two.
 * `LinearMap.BilinForm.restrict_nondegenerate_iff_disjoint_orthogonal`: for a reflexive form, a
   restriction is nondegenerate exactly when the submodule meets its orthogonal complement in zero,
   in any dimension.
@@ -277,14 +276,15 @@ theorem apply_eq_zero_update_sup {B : LinearMap.BilinForm K V} (hB : B.IsRefl) {
     rw [Function.update_of_ne hj] at hy
     exact hO i j hij x hx y hy
 
-/-- The self-pairing of the sum of a finite orthogonal family is the sum of the self-pairings. -/
-theorem iIsOrtho.apply_sum_sum {B : LinearMap.BilinForm K V} {ι : Type*} {s : Finset ι}
-    {v : ι → V} (hv : B.iIsOrtho v) :
+/-- The self-pairing of the sum of a finite family of pairwise orthogonal vectors is the sum of
+their self-pairings. -/
+theorem apply_sum_sum (B : LinearMap.BilinForm K V) {ι : Type*} {s : Finset ι} {v : ι → V}
+    (hv : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → B (v i) (v j) = 0) :
     B (∑ i ∈ s, v i) (∑ i ∈ s, v i) = ∑ i ∈ s, B (v i) (v i) := by
   classical
   simp only [map_sum, LinearMap.sum_apply]
-  refine Finset.sum_congr rfl fun i hi ↦ Finset.sum_eq_single_of_mem i hi fun j _ hji ↦ ?_
-  exact (iIsOrtho_def.mp hv) j i hji
+  exact Finset.sum_congr rfl fun i hi ↦
+    Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ hv j hj i hi hji
 
 /-- A form admitting an orthogonal basis is symmetric. -/
 theorem iIsOrtho.isSymm {B : LinearMap.BilinForm K V} {ι : Type*} {b : Module.Basis ι K V}
@@ -582,6 +582,20 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm R M) [B.IsP
     toPerfPair_apply, mem_orthogonal_iff]
   exact forall₂_congr fun y _ ↦ hB.eq_iff
 
+/-- For a perfect pairing `B` and complementary submodules `P, Q`, every linear functional on `P`
+extends by `0` on `Q` to `B (p + q)` for some `p ∈ P` and `q ∈ Q`. -/
+private theorem exists_add_apply_eq_of_isCompl (B : LinearMap.BilinForm R M) [B.IsPerfPair]
+    {P Q : Submodule R M} (hPQ : IsCompl P Q) (f : Module.Dual R P) :
+    ∃ p ∈ P, ∃ q ∈ Q, (∀ u : P, B (p + q) u = f u) ∧ (∀ v : Q, B (p + q) v = 0) := by
+  let g : Module.Dual R M := f ∘ₗ P.projectionOnto Q hPQ
+  obtain ⟨p, hp, q, hq, hsum⟩ :=
+    Submodule.mem_sup.mp (hPQ.sup_eq_top ▸ Submodule.mem_top (x := B.toPerfPair.symm g))
+  have hB (x : M) : B (p + q) x = g x := by
+    rw [hsum, ← B.toPerfPair_apply, B.toPerfPair.apply_symm_apply]
+  refine ⟨p, hp, q, hq, fun u ↦ ?_, fun v ↦ ?_⟩
+  · rw [hB, LinearMap.comp_apply, Submodule.projectionOnto_apply_left hPQ u]
+  · rw [hB, LinearMap.comp_apply, Submodule.projectionOnto_apply_right hPQ v, map_zero]
+
 /-- A perfect pairing restricts to a perfect pairing on any submodule complementary to its
 orthogonal complement. No symmetry, reflexivity, field, or finite generation hypothesis is
 needed. -/
@@ -591,47 +605,44 @@ theorem isPerfPair_restrict_of_isCompl_orthogonal
     (B.restrict S).IsPerfPair := by
   have : (LinearMap.flip B).IsPerfPair := LinearMap.IsPerfPair.flip inferInstance
   let T := B.orthogonal S
-  let pS : M →ₗ[R] S := S.projectionOnto T hS
-  let pT : M →ₗ[R] T := T.projectionOnto S hS.symm
-  have hmem (m : M) : ∃ s ∈ S, ∃ t ∈ T, s + t = m :=
-    Submodule.mem_sup.mp (hS.sup_eq_top ▸ Submodule.mem_top (x := m))
-  -- First show `(B.restrict T).flip` is surjective by extending a dual functional on `T` by `0`
-  -- on `S` and lifting through `B.flip`.
+  -- First show `(B.restrict T).flip` is surjective: lifting `φ` along `T ⊕ S` kills `S`,
+  -- forcing the `S`-component to lie in `S ∩ T = ⊥`.
   have hflip_T : Function.Surjective (B.restrict T).flip := fun φ ↦ by
-    let m := (LinearMap.flip B).toPerfPair.symm (φ ∘ₗ pT)
-    obtain ⟨s, hs, t, ht, hm⟩ := hmem m
-    have hBm (u : M) : B u (s + t) = φ (pT u) := by
-      simpa [m, ← hm] using
-        LinearMap.congr_fun ((LinearMap.flip B).toPerfPair.apply_symm_apply (φ ∘ₗ pT)) u
+    obtain ⟨t, ht, s, hs, hT, hS0⟩ := exists_add_apply_eq_of_isCompl (LinearMap.flip B) hS.symm φ
     have hs0 : s = 0 := Submodule.disjoint_def.mp hS.disjoint s hs fun u hu ↦ by
-      have hpTu : pT u = 0 := Submodule.projectionOnto_apply_of_mem_right hS.symm hu
-      simpa [ht u hu, hpTu] using hBm u
+      have h := hS0 ⟨u, hu⟩
+      rw [LinearMap.flip_apply, map_add, ht u hu, zero_add] at h
+      exact h
     refine ⟨⟨t, ht⟩, LinearMap.ext fun u ↦ ?_⟩
-    simpa [pT, hs0, Submodule.projectionOnto_apply_left hS.symm u] using hBm u
+    have h := hT u
+    rw [LinearMap.flip_apply, hs0, add_zero] at h
+    exact h
   refine ⟨⟨(injective_iff_map_eq_zero _).mpr fun s hs ↦ Subtype.ext <|
       B.toPerfPair.injective <| LinearMap.ext fun x ↦ ?_, fun f ↦ ?_⟩,
     ⟨(injective_iff_map_eq_zero _).mpr fun s hs ↦ Subtype.ext <|
       Submodule.disjoint_def.mp hS.disjoint s s.property fun u hu ↦ by
         simpa using LinearMap.congr_fun hs ⟨u, hu⟩, fun f ↦ ?_⟩⟩
-  · obtain ⟨u, hu, t, ht, rfl⟩ := hmem x
+  · obtain ⟨u, hu, t, ht, rfl⟩ :=
+      Submodule.mem_sup.mp (hS.sup_eq_top ▸ Submodule.mem_top (x := x))
     have hsu : B s u = 0 := by simpa using LinearMap.congr_fun hs ⟨u, hu⟩
     simp [hsu, ht s s.property]
-  · let m := B.toPerfPair.symm (f ∘ₗ pS)
-    obtain ⟨s, hs, t, ht, hm⟩ := hmem m
-    have hBm (x : M) : B (s + t) x = f (pS x) := by
-      simpa [m, ← hm] using LinearMap.congr_fun (B.toPerfPair.apply_symm_apply (f ∘ₗ pS)) x
+  · obtain ⟨s, hs, t, ht, hSf, hT0⟩ := exists_add_apply_eq_of_isCompl B hS f
     have htT (t' : T) : B t t' = 0 := by
-      simpa [pS, t'.property s hs, Submodule.projectionOnto_apply_right hS t'] using hBm t'
+      have h := hT0 t'
+      rw [map_add, LinearMap.add_apply, t'.property s hs, zero_add] at h
+      exact h
     have ht0 : t = 0 := B.toPerfPair.injective <| LinearMap.ext fun x ↦ by
       obtain ⟨t', ht'⟩ := hflip_T ((B.flip x).domRestrict T)
       simpa [htT t'] using (LinearMap.congr_fun ht' ⟨t, ht⟩).symm
     refine ⟨⟨s, hs⟩, LinearMap.ext fun u ↦ ?_⟩
-    simpa [pS, ht0, Submodule.projectionOnto_apply_left hS u] using hBm u
-  · let m := (LinearMap.flip B).toPerfPair.symm (f ∘ₗ pS)
-    obtain ⟨s, hs, t, ht, hm⟩ := hmem m
+    have h := hSf u
+    rw [ht0, add_zero] at h
+    exact h
+  · obtain ⟨s, hs, t, ht, hSf, -⟩ := exists_add_apply_eq_of_isCompl (LinearMap.flip B) hS f
     refine ⟨⟨s, hs⟩, LinearMap.ext fun u ↦ ?_⟩
-    have hBm := LinearMap.congr_fun ((LinearMap.flip B).toPerfPair.apply_symm_apply (f ∘ₗ pS)) u
-    simpa [m, pS, ← hm, ht u u.property, Submodule.projectionOnto_apply_left hS u] using hBm
+    have h := hSf u
+    rw [LinearMap.flip_apply, map_add, ht u u.property, add_zero] at h
+    exact h
 
 /-- Adjoining an orthogonal summand to an internal orthogonal decomposition of its complement
 gives an internal orthogonal decomposition of the ambient module. -/
@@ -1036,29 +1047,6 @@ end Isometry
 end Submodule
 
 namespace LinearMap
-
-/-- **Expansion in dual families.** For any bilinear pairing `B : V → W → K`, if `B (v i) (w j)`
-is `1` for `i = j` and `0` otherwise, and there are as many indices as the dimension of `V`, then
-every vector `u ∈ V` is `∑ i, B u (w i) • v i`. No nondegeneracy assumption on `B` is needed. -/
-theorem eq_sum_apply_smul {K V W ι : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] [AddCommGroup W] [Module K W] [Fintype ι] [DecidableEq ι]
-    {B : V →ₗ[K] W →ₗ[K] K} {v : ι → V} {w : ι → W}
-    (h : ∀ i j, B (v i) (w j) = if i = j then 1 else 0)
-    (hcard : Fintype.card ι = Module.finrank K V) (u : V) :
-    u = ∑ i, B u (w i) • v i := by
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · have hV : Subsingleton V :=
-      (Module.finrank_zero_iff (R := K) (M := V)).mp (hcard.symm.trans Fintype.card_eq_zero)
-    exact Subsingleton.elim _ _
-  have hv : LinearIndependent K v := by
-    refine Fintype.linearIndependent_iff.mpr fun g hg j ↦ ?_
-    simpa [h] using congrArg (B.flip (w j)) hg
-  let b := basisOfLinearIndependentOfCardEqFinrank hv hcard
-  have hb (i : ι) : b i = v i := by simp [b]
-  have hrepr (j : ι) : B u (w j) = b.repr u j := by
-    conv_lhs => rw [← b.sum_repr u]
-    simp [hb, h]
-  simpa [hb, hrepr] using (b.sum_repr u).symm
 
 /-- Composing a reflexive bilinear map with an injective map of its values keeps it reflexive. -/
 theorem IsRefl.compr₂_of_injective {R M Q Q' : Type*} [CommSemiring R]

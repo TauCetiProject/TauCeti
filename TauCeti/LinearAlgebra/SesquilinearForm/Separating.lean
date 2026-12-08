@@ -164,31 +164,15 @@ theorem SeparatingLeft.exists_forall_apply_eq {K V W : Type*}
     {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {ι : Type*} [Finite ι]
     {v : ι → V} (hv : LinearIndependent K v) (c : ι → K) :
     ∃ w : W, ∀ i, B (v i) w = c i := by
-  classical
-  have := Fintype.ofFinite ι
-  -- A linear form vanishing on the range of `φ` is `g ↦ ∑ i, a i * g i` with
-  -- `B (∑ i, a i • v i) = 0`, so every `a i` vanishes and the range is everything.
-  set φ : W →ₗ[K] (ι → K) := LinearMap.pi fun i ↦ B (v i)
-  have hφ : LinearMap.range φ = ⊤ := by
-    by_contra h
-    obtain ⟨f, hf₀, hf⟩ := (LinearMap.range φ).exists_le_ker_of_lt_top (lt_top_iff_ne_top.mpr h)
-    have hfv (w : W) : B (∑ i, f (Pi.single i 1) • v i) w = 0 := by
-      have hφw : φ w = ∑ i, B (v i) w • Pi.single i (1 : K) := by
-        ext j
-        simp [φ, Pi.single_apply]
-      have hfw := LinearMap.mem_ker.mp (hf ⟨w, rfl⟩)
-      rw [hφw, map_sum] at hfw
-      simpa [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
-        mul_comm] using hfw
-    have hcoeff : ∀ i, f (Pi.single i 1) = 0 :=
-      Fintype.linearIndependent_iff.mp hv _ (hB _ hfv)
-    refine hf₀ (LinearMap.ext fun g ↦ ?_)
-    have hg : g = ∑ i, g i • Pi.single i (1 : K) := by
-      ext j
-      simp [Pi.single_apply]
-    rw [hg, map_sum]
-    simp [hcoeff]
-  obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ c
+  have hli : LinearIndependent K (fun i ↦ ⇑(B (v i))) :=
+    (hv.map' B (separatingLeft_iff_ker_eq_bot.mp hB)).map'
+      (LinearMap.ltoFun K W K K) (LinearMap.ker_eq_bot.mpr DFunLike.coe_injective)
+  have htop : Submodule.span K (Set.range (_root_.flip fun i ↦ ⇑(B (v i)))) = ⊤ :=
+    span_flip_eq_top_iff_linearIndependent.mpr hli
+  have hle : Submodule.span K (Set.range (_root_.flip fun i ↦ ⇑(B (v i)))) ≤
+      LinearMap.range (LinearMap.pi fun i ↦ B (v i)) :=
+    Submodule.span_le.mpr (by rintro _ ⟨w, rfl⟩; exact ⟨w, rfl⟩)
+  obtain ⟨w, hw⟩ := hle (htop.symm ▸ Submodule.mem_top : c ∈ _)
   exact ⟨w, fun i ↦ congrFun hw i⟩
 
 /-- **Prescribing finitely many pairings through a right-separating pairing.** Over a field, let
