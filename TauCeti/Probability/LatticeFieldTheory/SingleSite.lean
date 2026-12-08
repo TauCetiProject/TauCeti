@@ -497,8 +497,10 @@ theorem tendsto_integral_phi4Measure_two_mul (f : ℝ →ᵇ ℝ) :
       fun lam ↦ ∫ φ, f φ ∂phi4Measure lam (2 * lam) := by
     filter_upwards [eventually_gt_atTop 0] with lam hlam
     have := isProbabilityMeasure_phi4Measure hlam (2 * lam)
-    have hneg : Integrable (fun φ ↦ f (-φ)) (phi4Measure lam (2 * lam)) :=
-      (f.compContinuous ⟨Neg.neg, continuous_neg⟩).integrable _
+    have hneg : Integrable (fun φ ↦ f (-φ)) (phi4Measure lam (2 * lam)) := by
+      simpa only [BoundedContinuousFunction.coe_compContinuous, ContinuousMap.coe_mk,
+        Function.comp_def] using
+        (f.compContinuous ⟨Neg.neg, continuous_neg⟩).integrable _
     simp_rw [hg]
     rw [integral_div, integral_add (f.integrable _) hneg, integral_neg_eq_self (fun φ ↦ f φ)]
     ring
