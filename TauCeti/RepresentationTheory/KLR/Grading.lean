@@ -79,30 +79,30 @@ variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
 
 /-- The coloured generator `g e(i)`: the presentation generator `g` followed on the right by the
 sequence idempotent `e(i)`. -/
-def colouredGenerator (s : Generator I n × (Fin n → I)) : QuiverHeckeAlgebra P n :=
+def coloredGenerator (s : Generator I n × (Fin n → I)) : QuiverHeckeAlgebra P n :=
   mkAlgHom (FreeAlgebra.ι k s.1) * e s.2
 
 @[simp]
-theorem colouredGenerator_idempotent (j i : Fin n → I) :
-    colouredGenerator P (.idempotent j, i) = e j * e i := by
-  simp [colouredGenerator]
+theorem coloredGenerator_idempotent (j i : Fin n → I) :
+    coloredGenerator P (.idempotent j, i) = e j * e i := by
+  simp [coloredGenerator]
 
 @[simp]
-theorem colouredGenerator_dot (r : Fin n) (i : Fin n → I) :
-    colouredGenerator P (.dot r, i) = y r * e i := by
-  simp [colouredGenerator]
+theorem coloredGenerator_dot (r : Fin n) (i : Fin n → I) :
+    coloredGenerator P (.dot r, i) = y r * e i := by
+  simp [coloredGenerator]
 
 @[simp]
-theorem colouredGenerator_crossing (r : Fin (n - 1)) (i : Fin n → I) :
-    colouredGenerator P (.crossing r, i) = psi r * e i := by
-  simp [colouredGenerator]
+theorem coloredGenerator_crossing (r : Fin (n - 1)) (i : Fin n → I) :
+    coloredGenerator P (.crossing r, i) = psi r * e i := by
+  simp [coloredGenerator]
 
 /-- The coloured generators generate the quiver Hecke algebra. -/
-theorem adjoin_range_colouredGenerator :
-    Algebra.adjoin k (Set.range (colouredGenerator P (n := n))) = ⊤ := by
+theorem adjoin_range_coloredGenerator :
+    Algebra.adjoin k (Set.range (coloredGenerator P (n := n))) = ⊤ := by
   rw [eq_top_iff, ← adjoin_range_e_union_range_y_union_range_psi (P := P)]
   have hsum (g : Generator I n) : mkAlgHom (P := P) (FreeAlgebra.ι k g) ∈
-      Algebra.adjoin k (Set.range (colouredGenerator P (n := n))) := by
+      Algebra.adjoin k (Set.range (coloredGenerator P (n := n))) := by
     rw [← mul_one (mkAlgHom _), ← sum_e (P := P), Finset.mul_sum]
     exact sum_mem fun i _ => Algebra.subset_adjoin ⟨(g, i), rfl⟩
   refine Algebra.adjoin_le ?_
@@ -115,22 +115,22 @@ variable (n) in
 /-- The span of words in coloured generators of total degree `d`. For homogeneous parameters
 these pieces grade the quiver Hecke algebra (`isInternal_gradedPiece`). -/
 def gradedPiece (d : ℤ) : Submodule k (QuiverHeckeAlgebra P n) :=
-  TauCeti.GradedAlgebra.wordSpan k (colouredGenerator P) (generatorDegree A n) d
+  TauCeti.GradedAlgebra.wordSpan k (coloredGenerator P) (generatorDegree A n) d
 
 /-- The word-span characterization of the homogeneous pieces. -/
 theorem gradedPiece_def (d : ℤ) :
     gradedPiece P n d =
-      TauCeti.GradedAlgebra.wordSpan k (colouredGenerator P) (generatorDegree A n) d := (rfl)
+      TauCeti.GradedAlgebra.wordSpan k (coloredGenerator P) (generatorDegree A n) d := (rfl)
 
 /-- Multiplication adds degrees, and the unit has degree zero. -/
 instance : SetLike.GradedMonoid (gradedPiece P n) :=
   inferInstanceAs (SetLike.GradedMonoid
-    (TauCeti.GradedAlgebra.wordSpan k (colouredGenerator P) (generatorDegree A n)))
+    (TauCeti.GradedAlgebra.wordSpan k (coloredGenerator P) (generatorDegree A n)))
 
 /-- A word in coloured generators lies in the piece indexed by its total degree. -/
 theorem word_mem_gradedPiece {d : ℤ} {l : List (Generator I n × (Fin n → I))}
     (hl : (l.map (generatorDegree A n)).sum = d) :
-    (l.map (colouredGenerator P)).prod ∈ gradedPiece P n d :=
+    (l.map (coloredGenerator P)).prod ∈ gradedPiece P n d :=
   TauCeti.GradedAlgebra.prod_mem_wordSpan_of_eq hl
 
 /-- A submodule contains the degree-`d` piece exactly when it contains every word of coloured
@@ -138,28 +138,28 @@ generators of degree `d`. -/
 theorem gradedPiece_le_iff (d : ℤ) (p : Submodule k (QuiverHeckeAlgebra P n)) :
     gradedPiece P n d ≤ p ↔
       ∀ l : List (Generator I n × (Fin n → I)), (l.map (generatorDegree A n)).sum = d →
-        (l.map (colouredGenerator P)).prod ∈ p :=
+        (l.map (coloredGenerator P)).prod ∈ p :=
   TauCeti.GradedAlgebra.wordSpan_le_iff d p
 
 /-- Every coloured generator is homogeneous of its assigned degree. -/
-theorem colouredGenerator_mem_gradedPiece (s : Generator I n × (Fin n → I)) :
-    colouredGenerator P s ∈ gradedPiece P n (generatorDegree A n s) :=
+theorem coloredGenerator_mem_gradedPiece (s : Generator I n × (Fin n → I)) :
+    coloredGenerator P s ∈ gradedPiece P n (generatorDegree A n s) :=
   TauCeti.GradedAlgebra.mem_wordSpan_self _ _ s
 
 /-- Sequence idempotents have degree `0`. -/
 theorem e_mem_gradedPiece (i : Fin n → I) : e (P := P) i ∈ gradedPiece P n 0 := by
-  simpa using colouredGenerator_mem_gradedPiece P (.idempotent i, i)
+  simpa using coloredGenerator_mem_gradedPiece P (.idempotent i, i)
 
 /-- The dot on strand `r` next to `e(i)` has degree `2d_(iᵣ)`. -/
 theorem y_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) :
     y r * e (P := P) i ∈ gradedPiece P n (2 * A.symmetrizer (i r)) := by
-  simpa using colouredGenerator_mem_gradedPiece P (.dot r, i)
+  simpa using coloredGenerator_mem_gradedPiece P (.dot r, i)
 
 /-- The crossing `ψᵣ` next to `e(i)` has degree `-(α_(iᵣ), α_(iᵣ₊₁))`. -/
 theorem psi_mul_e_mem_gradedPiece (r : Fin (n - 1)) (i : Fin n → I) :
     psi r * e (P := P) i ∈
       gradedPiece P n (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) := by
-  simpa using colouredGenerator_mem_gradedPiece P (.crossing r, i)
+  simpa using coloredGenerator_mem_gradedPiece P (.crossing r, i)
 
 /-! ### The decomposition into homogeneous pieces -/
 
@@ -172,12 +172,12 @@ variable (P n) in
 generators in their degrees. -/
 private def liftGen (g : Generator I n) : ⨁ d, gradedPiece P n d :=
   ∑ j, DirectSum.of (fun d => gradedPiece P n d) (generatorDegree A n (g, j))
-    ⟨colouredGenerator P (g, j), colouredGenerator_mem_gradedPiece P (g, j)⟩
+    ⟨coloredGenerator P (g, j), coloredGenerator_mem_gradedPiece P (g, j)⟩
 
 @[simp]
 private theorem coeAlgHom_liftGen (g : Generator I n) :
     DirectSum.coeAlgHom (gradedPiece P n) (liftGen P n g) = mkAlgHom (FreeAlgebra.ι k g) := by
-  simp [liftGen, colouredGenerator, ← Finset.mul_sum, sum_e]
+  simp [liftGen, coloredGenerator, ← Finset.mul_sum, sum_e]
 
 /-- Elements of one summand with the same image in the quiver Hecke algebra are equal. -/
 private theorem eq_of_mem_summand {d d' : ℤ} {a b : ⨁ c, gradedPiece P n c}
@@ -202,12 +202,12 @@ private theorem liftGen_mul_mem (g : Generator I n) (i : Fin n → I) :
   refine sum_mem fun j _ => ?_
   have hj := SetLike.mul_mem_graded (DirectSum.of_mem_summand (R := k)
     (M := fun c => gradedPiece P n c) (generatorDegree A n (g, j))
-    ⟨colouredGenerator P (g, j), colouredGenerator_mem_gradedPiece P (g, j)⟩) hE
+    ⟨coloredGenerator P (g, j), coloredGenerator_mem_gradedPiece P (g, j)⟩) hE
   rw [add_zero] at hj
   by_cases hji : j = i
   · exact hji ▸ hj
   · rw [eq_of_mem_summand hj (zero_mem (DirectSum.summand k _ (generatorDegree A n (g, j)))) rfl
-      (by simp [colouredGenerator, mul_assoc, hji])]
+      (by simp [coloredGenerator, mul_assoc, hji])]
     exact zero_mem _
 
 private theorem liftGen_idempotent_mul (i j : Fin n → I) :
@@ -254,18 +254,18 @@ private theorem liftGen_mul_eq (g : Generator I n) (i : Fin n → I) :
     simp
 
 /-- A homogeneous element of the direct sum whose left colour sequence is `j`. -/
-private structure IsColoured (c : ⨁ d, gradedPiece P n d) (d : ℤ) (j : Fin n → I) : Prop where
+private structure IsColored (c : ⨁ d, gradedPiece P n d) (d : ℤ) (j : Fin n → I) : Prop where
   mem : c ∈ DirectSum.summand k (fun c => gradedPiece P n c) d
   idempotent_mul : liftGen P n (.idempotent j) * c = c
 
-private theorem isColoured_idempotent (i : Fin n → I) :
-    IsColoured (liftGen P n (.idempotent i)) 0 i where
+private theorem isColored_idempotent (i : Fin n → I) :
+    IsColored (liftGen P n (.idempotent i)) 0 i where
   mem := liftGen_idempotent_mem i
   idempotent_mul := by simp [liftGen_idempotent_mul]
 
-private theorem IsColoured.liftGen_mul {c : ⨁ d, gradedPiece P n d} {d : ℤ} {j : Fin n → I}
-    (hc : IsColoured c d j) (g : Generator I n) :
-    IsColoured (liftGen P n g * c) (generatorDegree A n (g, j) + d) (target g j) where
+private theorem IsColored.liftGen_mul {c : ⨁ d, gradedPiece P n d} {d : ℤ} {j : Fin n → I}
+    (hc : IsColored c d j) (g : Generator I n) :
+    IsColored (liftGen P n g * c) (generatorDegree A n (g, j) + d) (target g j) where
   mem := by
     rw [← hc.idempotent_mul, ← mul_assoc]
     exact SetLike.mul_mem_graded (liftGen_mul_mem g j) hc.mem
@@ -336,8 +336,8 @@ private theorem liftGen_dot_mul_dot (r s : Fin n) :
     liftGen P n (.dot r) * liftGen P n (.dot s) =
       liftGen P n (.dot s) * liftGen P n (.dot r) := by
   refine ext_liftGen fun i => ?_
-  have h₁ := ((isColoured_idempotent (P := P) i).liftGen_mul (.dot s)).liftGen_mul (.dot r)
-  have h₂ := ((isColoured_idempotent (P := P) i).liftGen_mul (.dot r)).liftGen_mul (.dot s)
+  have h₁ := ((isColored_idempotent (P := P) i).liftGen_mul (.dot s)).liftGen_mul (.dot r)
+  have h₂ := ((isColored_idempotent (P := P) i).liftGen_mul (.dot r)).liftGen_mul (.dot s)
   rw [mul_assoc, mul_assoc]
   refine eq_of_mem_summand h₁.mem h₂.mem (by simp only [generatorDegree_dot, target]; ring) ?_
   simp only [map_mul, coeAlgHom_liftGen, mkAlgHom_dot, mkAlgHom_idempotent]
@@ -348,8 +348,8 @@ private theorem liftGen_crossing_mul_dot (r : Fin (n - 1)) (s : Fin n)
     liftGen P n (.crossing r) * liftGen P n (.dot s) =
       liftGen P n (.dot s) * liftGen P n (.crossing r) := by
   refine ext_liftGen fun i => ?_
-  have hL := ((isColoured_idempotent (P := P) i).liftGen_mul (.dot s)).liftGen_mul (.crossing r)
-  have hR := ((isColoured_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul (.dot s)
+  have hL := ((isColored_idempotent (P := P) i).liftGen_mul (.dot s)).liftGen_mul (.crossing r)
+  have hR := ((isColored_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul (.dot s)
   rw [mul_assoc, mul_assoc]
   refine eq_of_mem_summand hL.mem hR.mem ?_ ?_
   · simp [target, Equiv.swap_apply_of_ne_of_ne, Fin.ext_iff, h₀, h₁]
@@ -361,9 +361,9 @@ private theorem liftGen_crossing_mul_crossing {r s : Fin (n - 1)} (h : (r : ℕ)
     liftGen P n (.crossing r) * liftGen P n (.crossing s) =
       liftGen P n (.crossing s) * liftGen P n (.crossing r) := by
   refine ext_liftGen fun i => ?_
-  have hL := ((isColoured_idempotent (P := P) i).liftGen_mul (.crossing s)).liftGen_mul
+  have hL := ((isColored_idempotent (P := P) i).liftGen_mul (.crossing s)).liftGen_mul
     (.crossing r)
-  have hR := ((isColoured_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
+  have hR := ((isColored_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
     (.crossing s)
   rw [mul_assoc, mul_assoc]
   refine eq_of_mem_summand hL.mem hR.mem ?_ ?_
@@ -394,9 +394,9 @@ private theorem liftGen_crossing_mul_dot_succ_mul (r : Fin (n - 1)) (i : Fin n �
       (liftGen P n (.dot ⟨r, by omega⟩) * liftGen P n (.crossing r) +
         if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) *
           liftGen P n (.idempotent i) := by
-  have hL := ((isColoured_idempotent (P := P) i).liftGen_mul
+  have hL := ((isColored_idempotent (P := P) i).liftGen_mul
     (.dot ⟨r + 1, by omega⟩)).liftGen_mul (.crossing r)
-  have hR := ((isColoured_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
+  have hR := ((isColored_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
     (.dot ⟨r, by omega⟩)
   refine eq_of_mem_summand (by rw [mul_assoc]; exact hL.mem) ?_ rfl ?_
   · rw [add_mul, mul_assoc]
@@ -413,9 +413,9 @@ private theorem liftGen_dot_succ_mul_crossing_mul (r : Fin (n - 1)) (i : Fin n �
       (liftGen P n (.crossing r) * liftGen P n (.dot ⟨r, by omega⟩) +
         if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) *
           liftGen P n (.idempotent i) := by
-  have hL := ((isColoured_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
+  have hL := ((isColored_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
     (.dot ⟨r + 1, by omega⟩)
-  have hR := ((isColoured_idempotent (P := P) i).liftGen_mul (.dot ⟨r, by omega⟩)).liftGen_mul
+  have hR := ((isColored_idempotent (P := P) i).liftGen_mul (.dot ⟨r, by omega⟩)).liftGen_mul
     (.crossing r)
   refine eq_of_mem_summand (by rw [mul_assoc]; exact hL.mem) ?_ rfl ?_
   · rw [add_mul, mul_assoc]
@@ -476,10 +476,12 @@ private theorem liftGen_crossing_mul_crossing_mul (hP : P.IsHomogeneous) (r : Fi
     liftGen P n (.crossing r) * liftGen P n (.crossing r) * liftGen P n (.idempotent i) =
       orderedProdEval ![liftGen P n (.dot ⟨r, by omega⟩), liftGen P n (.dot ⟨r + 1, by omega⟩)]
           (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * liftGen P n (.idempotent i) := by
-  have hL := ((isColoured_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
+  have hL := ((isColored_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
     (.crossing r)
   refine eq_of_mem_summand (by rw [mul_assoc]; exact hL.mem) ?_ rfl ?_
-  · rw [show ![liftGen P n (.dot ⟨r, by omega⟩), liftGen P n (.dot ⟨r + 1, by omega⟩)] = _ from
+  · -- The left side of FinVec.map_eq is FinVec.map, which rw cannot match against this
+    -- vector literal. The typed equality makes the literal the rewrite pattern.
+    rw [show ![liftGen P n (.dot ⟨r, by omega⟩), liftGen P n (.dot ⟨r + 1, by omega⟩)] = _ from
       FinVec.map_eq (fun a => liftGen P n (.dot a)) ![_, _]]
     refine mem_summand_of_eq (orderedProdEval_Q_mul_mem hP _ i) ?_
     simp [target, A.crossingDegree_comm (i ⟨r + 1, by omega⟩)]
@@ -500,9 +502,9 @@ private theorem liftGen_braid_mul (hP : P.IsHomogeneous) {r s : Fin (n - 1)}
   obtain ⟨s, hs⟩ := s
   dsimp only at h
   subst h
-  have h₁ := (((isColoured_idempotent (P := P) i).liftGen_mul (.crossing ⟨r + 1, hs⟩)).liftGen_mul
+  have h₁ := (((isColored_idempotent (P := P) i).liftGen_mul (.crossing ⟨r + 1, hs⟩)).liftGen_mul
     (.crossing r)).liftGen_mul (.crossing ⟨r + 1, hs⟩)
-  have h₂ := (((isColoured_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
+  have h₂ := (((isColored_idempotent (P := P) i).liftGen_mul (.crossing r)).liftGen_mul
     (.crossing ⟨r + 1, hs⟩)).liftGen_mul (.crossing r)
   have hπ := psi_braid (P := P) (s := ⟨r + 1, hs⟩) rfl i
   simp only [sub_mul, mul_assoc] at hπ
@@ -525,7 +527,9 @@ private theorem liftGen_braid_mul (hP : P.IsHomogeneous) {r s : Fin (n - 1)}
       Equiv.swap_apply_left, Equiv.swap_apply_right, e₁, e₂]
     ring
   · split_ifs with hac
-    · rw [show ![liftGen P n (.dot ⟨r, by omega⟩), liftGen P n (.dot ⟨r + 1 + 1, by omega⟩),
+    · -- The left side of FinVec.map_eq is FinVec.map, which rw cannot match against this
+      -- vector literal. The typed equality makes the literal the rewrite pattern.
+      rw [show ![liftGen P n (.dot ⟨r, by omega⟩), liftGen P n (.dot ⟨r + 1 + 1, by omega⟩),
           liftGen P n (.dot ⟨r + 1, by omega⟩)] = _ from
         FinVec.map_eq (fun a => liftGen P n (.dot a)) ![_, _, _]]
       refine mem_summand_of_eq (orderedProdEval_braidPolynomial_mul_mem hP _ i hac.symm) ?_
@@ -574,12 +578,12 @@ unique finite homogeneous decompositions: they grade the quiver Hecke algebra. -
 theorem isInternal_gradedPiece (hP : P.IsHomogeneous) :
     DirectSum.IsInternal (gradedPiece P n) := by
   have hf (s : Generator I n × (Fin n → I)) :
-      decomposeAlgHom hP (colouredGenerator P s) ∈
+      decomposeAlgHom hP (coloredGenerator P s) ∈
         DirectSum.summand k (fun d => gradedPiece P n d) (generatorDegree A n s) := by
     obtain ⟨g, i⟩ := s
     have h := decomposeAlgHom_mkAlgHom hP (.idempotent i)
     rw [mkAlgHom_idempotent] at h
-    rw [colouredGenerator, map_mul, decomposeAlgHom_mkAlgHom, h]
+    rw [coloredGenerator, map_mul, decomposeAlgHom_mkAlgHom, h]
     exact liftGen_mul_mem g i
   exact TauCeti.GradedAlgebra.isInternal_wordSpan_of_algHom _ _ (decomposeAlgHom hP)
     (coeAlgHom_comp_decomposeAlgHom hP) hf
@@ -642,8 +646,8 @@ variable (h : Relations (P := P) E Y Ψ) (hE : ∀ i, E i ∈ ℬ 0)
 /-- The representation determined by generators whose coloured products are homogeneous of the
 coloured degrees is a graded algebra map. -/
 def liftGraded : gradedPiece P n →ₐᵍ[k] ℬ :=
-  GradedAlgHom.ofAdjoinRangeEqTop (lift E Y Ψ h) (adjoin_range_colouredGenerator P)
-    (colouredGenerator_mem_gradedPiece P) fun s => by
+  GradedAlgHom.ofAdjoinRangeEqTop (lift E Y Ψ h) (adjoin_range_coloredGenerator P)
+    (coloredGenerator_mem_gradedPiece P) fun s => by
       obtain ⟨g, i⟩ := s
       cases g with
       | idempotent j => by_cases hji : j = i <;> simp [hji, hE]
