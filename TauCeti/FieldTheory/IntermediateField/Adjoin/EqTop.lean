@@ -86,8 +86,8 @@ a ring `A`, then `L` is the fraction field of the `A`-algebra they generate.
 * `TauCeti.IntermediateField.algebra_adjoin_le_restrictScalars_adjoin`: the `A`-algebra `A[S]`
   lies in the intermediate field `K(S)` for a field `K` under `A`.
 * `TauCeti.IntermediateField.algebraAdjoinAdjoin`: scoped instances making `K(S)` an algebra over
-  `A[S]` for a field `K` under `A`, with fraction field `K(S)` when `K` is the fraction field of
-  `A`.
+  `A[S]` for a field `K` under `A`, compatible with the scalar towers through `A[S]` and `K(S)`,
+  with fraction field `K(S)` when `K` is the fraction field of `A`.
 * `TauCeti.IntermediateField.exists_multiple_mem_adjoin_of_adjoin_eq_top` and
   `TauCeti.IntermediateField.exists_multiple_mem_adjoin_of_adjoin_simple_eq_top`: if algebraic
   elements of an `A`-algebra `S` generate `E` over the fraction field of `A`, every element of `S`
@@ -374,8 +374,15 @@ theorem coe_algebraMap (x : Algebra.adjoin A S) :
     (algebraMap (Algebra.adjoin A S) (adjoin K S) x : L) = x :=
   (rfl)
 
-scoped instance : IsScalarTower (Algebra.adjoin A S) (adjoin K S) L :=
-  .of_algebraMap_eq fun _ ↦ (rfl)
+/-- Scalars acting compatibly on `A`, `K` and `L` form a tower with `A[S]` and `K(S)`; for
+instance `A` itself, linking the inclusion `A[S] → K(S)` to the `A`-algebra structures. -/
+scoped instance (X : Type*) [SMul X A] [SMul X K] [SMul X L] [IsScalarTower X A L]
+    [IsScalarTower X K L] : IsScalarTower X (Algebra.adjoin A S) (adjoin K S) :=
+  Subalgebra.inclusion.isScalarTower_left (algebra_adjoin_le_restrictScalars_adjoin A K S) _
+
+/-- The inclusion `A[S] → K(S)` is compatible with any action of `L`, for instance on `L`. -/
+scoped instance (X : Type*) [MulAction L X] : IsScalarTower (Algebra.adjoin A S) (adjoin K S) X :=
+  Subalgebra.inclusion.isScalarTower_right (algebra_adjoin_le_restrictScalars_adjoin A K S) _
 
 scoped instance : FaithfulSMul (Algebra.adjoin A S) (adjoin K S) :=
   Subalgebra.inclusion.faithfulSMul (algebra_adjoin_le_restrictScalars_adjoin A K S)
