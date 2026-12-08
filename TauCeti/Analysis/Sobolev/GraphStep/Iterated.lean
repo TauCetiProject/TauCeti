@@ -70,6 +70,8 @@ weak derivatives.
   in `W^{k,p}(Ω; X)`.
 * `TauCeti.sobolevGraphToOrderL`: the map from the graph of order `k` to the graph of order
   `n ≤ k`, with `TauCeti.norm_sq_eq_norm_sobolevGraphToOrderL_sq_add_norm_highest_sq`.
+* `TauCeti.norm_sobolevGraph_zero_highest`, `TauCeti.SobolevGraphStage.norm_next_highest_apply`:
+  the norm of the highest field at order zero and of the stage adjoining a weak derivative.
 * `TauCeti.sobolevGraphIteratedLineDerivL`, `TauCeti.sobolevGraphIteratedLineDerivL_apply_eq_iff`,
   `TauCeti.sobolevGraphIteratedLineDerivL_comp_perm`: the weak iterated line derivative maps, their
   characterization and their symmetry.
@@ -249,6 +251,15 @@ theorem SobolevGraphStage.next_highest_apply_ae (S : SobolevGraphStage μ Ω p X
   refine (congrArg (· v) hx).trans ?_
   rw [WeakDerivStep.weakFDerivL_apply]
   exact continuousMultilinearCurryLeftEquiv_symm_apply _ v
+
+/-- The highest field of the next stage has the norm of the adjoined weak derivative: uncurrying
+is an isometry. -/
+theorem SobolevGraphStage.norm_next_highest_apply (S : SobolevGraphStage μ Ω p X n)
+    (u : S.next.Carrier) :
+    ‖S.next.highest u‖ = ‖WeakDerivStep.weakFDeriv S.highest u‖ :=
+  (ContinuousLinearMap.norm_compLp_of_isometry
+    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm.isometry) _).trans
+    (congrArg norm (WeakDerivStep.weakFDerivL_apply _ u))
 
 end Graph
 
@@ -468,7 +479,8 @@ private theorem sobolevGraphToOrderL_le_succ_apply
       WeakDerivStep.prev (sobolevGraph μ Ω p X k).highest u := by
   rw [sobolevGraphToOrderL, Nat.leRec_succ']
   -- In this file `sobolevGraph μ Ω p X (k + 1)` unfolds to `(sobolevGraph μ Ω p X k).next`, whose
-  -- carrier is a `WeakDerivStep`; there `id ∘ prevL` is applied by definition.
+  -- carrier is a `WeakDerivStep`; there `id ∘ prevL` is applied by definition. The statement uses
+  -- the same unfolding, so it typechecks only where the body of `sobolevGraph` is visible.
   exact WeakDerivStep.prevL_apply _ u
 
 private theorem sobolevGraphToOrderL_succ_apply (h : n ≤ k)
@@ -516,15 +528,14 @@ theorem norm_sobolevGraphToOrderL_apply_le (h : n ≤ k) (u : (sobolevGraph μ �
 private theorem norm_sobolevGraph_succ_highest (u : (sobolevGraph μ Ω p X (k + 1)).Carrier) :
     ‖(sobolevGraph μ Ω p X (k + 1)).highest u‖ =
       ‖WeakDerivStep.weakFDeriv (sobolevGraph μ Ω p X k).highest u‖ :=
-  -- In this file `sobolevGraph μ Ω p X (k + 1)` unfolds to `(sobolevGraph μ Ω p X k).next`, whose
-  -- highest field is by definition the uncurried adjoined weak derivative; uncurrying is an
-  -- isometry. (`rw [sobolevGraph_succ]` is not possible here: `u` depends on the graph.)
-  (ContinuousLinearMap.norm_compLp_of_isometry
-    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) => E) X).symm.isometry) _).trans
-    (congrArg norm (WeakDerivStep.weakFDerivL_apply _ u))
+  -- In this file `sobolevGraph μ Ω p X (k + 1)` unfolds to `(sobolevGraph μ Ω p X k).next`, so the
+  -- stage lemma applies. (`rw [sobolevGraph_succ]` is not possible here: `u` depends on the graph,
+  -- and the statement typechecks only where the body of `sobolevGraph` is visible, so it is
+  -- private; `TauCeti.SobolevGraphStage.norm_next_highest_apply` is the public form.)
+  (sobolevGraph μ Ω p X k).norm_next_highest_apply u
 
 /-- At order zero the highest field is the function itself, with the same norm. -/
-private theorem norm_sobolevGraph_zero_highest (u : (sobolevGraph μ Ω p X 0).Carrier) :
+theorem norm_sobolevGraph_zero_highest (u : (sobolevGraph μ Ω p X 0).Carrier) :
     ‖(sobolevGraph μ Ω p X 0).highest u‖ = ‖u‖ :=
   -- In this file `sobolevGraph μ Ω p X 0` unfolds to `SobolevGraphStage.base`, whose highest field
   -- is by definition the function viewed as a field of `0`-linear maps, through an isometry.
