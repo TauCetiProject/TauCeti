@@ -726,7 +726,7 @@ theorem exists_notMem_characteristicSet_and_waveFrontSet_toDistribution_quantize
   · by_cases hξ : ξ ∈ F
     · exact hns (hsm x (hδφ (closedBall_subset_ball (half_lt_self hδ) hx)) ξ (hFΓ ξ hξ hξ0))
     · exact notMem_waveFrontSet_toDistribution_quantizeSobolev_of_eq_zero hc t v univ_mem
-        hF.isOpen_compl hξ (forall_smul_mem_compl hFcone) (R := 0)
+        hF.isOpen_compl hξ (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hFcone).compl) (R := 0)
         (fun _ _ _ hξ' _ ↦ hc0 _ fun hq ↦ hξ' (hΓ'F hq.2.1)) hp
   · exact notMem_waveFrontSet_toDistribution_quantizeSobolev_of_eq_zero hc t v
       (isClosed_closedBall.isOpen_compl.mem_nhds hx) isOpen_univ (mem_univ ξ)

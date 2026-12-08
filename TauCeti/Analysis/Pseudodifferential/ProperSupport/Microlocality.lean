@@ -903,7 +903,7 @@ theorem waveFrontSet_quantizeDistribution_subset_prod_of_isSmoothing_sub
       (hK.isOpen_compl.mem_nhds hx) isOpen_univ (mem_univ ξ) (fun _ _ _ _ ↦ mem_univ _) (R' := 0)
       (fun _ hy _ _ _ ↦ hb _ fun hq ↦ hy hq.1) hp
   · exact notMem_waveFrontSet_quantizeDistribution_of_isSmoothing_sub ha hab T Filter.univ_mem
-      hF.isOpen_compl hξ (forall_smul_mem_compl hFcone) (R' := 0)
+      hF.isOpen_compl hξ (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hFcone).compl) (R' := 0)
       (fun _ _ _ hη _ ↦ hb _ fun hq ↦ hη hq.2) hp
 
 /-- **The transpose of a smoothing operator is smooth.** Let `a` be a smoothing symbol whose

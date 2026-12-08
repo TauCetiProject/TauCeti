@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Convex.Cone.Pointed
-public import Mathlib.GroupTheory.GroupAction.Blocks
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+public import TauCeti.Algebra.Group.Pointwise.Set.Basic
+public import TauCeti.GroupTheory.GroupAction.Orbit.Invariant
 
 /-!
 # Conic sets
@@ -16,9 +17,9 @@ A set `s` in a module over an ordered semiring `𝕜` is *conic*, `TauCeti.IsCon
 closed under multiplication by positive scalars. In the literature such a set is often called a
 cone; microlocal analysis calls it conic. Unlike Mathlib's bundled `ConvexCone 𝕜 M` and
 `PointedCone 𝕜 M`, conicity is a predicate on sets and asks for no convexity: the union of the two
-coordinate axes of `ℝ²`, or the set where a quadratic form is nonpositive, is conic and not
-convex. Such sets are the cones of rank `k` with respect to which monotone flows are studied, and
-the frequency cones of microlocal analysis.
+coordinate axes of `ℝ²`, or the set `{p : ℝ × ℝ | p.1 ^ 2 - p.2 ^ 2 ≤ 0}`, is conic and
+not convex. Such sets are the cones of rank `k` with respect to which monotone flows are studied,
+and the frequency cones of microlocal analysis.
 
 A set is *symmetric* when `∀ x ∈ s, -x ∈ s`; this is written out as a hypothesis, as Mathlib
 does. Invariance under all scalars is Mathlib's `MulAction.IsInvariantBlock 𝕜 s`; over a linearly
@@ -29,8 +30,6 @@ ordered field it says exactly that `s` is conic, symmetric, and contains `0` unl
 
 * `TauCeti.IsConic 𝕜 s`: `c • x ∈ s` for every `c > 0` and every `x ∈ s`.
 * `TauCeti.IsConic.toConvexCone`: a convex conic set as a `ConvexCone`.
-* `MulAction.IsInvariantBlock.toSubMulAction`: a set invariant under all scalars as a
-  `SubMulAction`.
 * `MulAction.IsInvariantBlock.toSubmodule`: a nonempty convex set invariant under all scalars as a
   `Submodule`.
 
@@ -42,8 +41,6 @@ ordered field it says exactly that `s` is conic, symmetric, and contains `0` unl
   only if it is the carrier of a `ConvexCone`.
 * `TauCeti.isInvariantBlock_iff_isConic`: over a linearly ordered field, a set is invariant under
   all scalars if and only if it is conic, symmetric, and contains `0` when nonempty.
-* `TauCeti.isInvariantBlock_iff_exists_subMulAction`: a set is invariant under all scalars if and
-  only if it is the carrier of a `SubMulAction`.
 * `TauCeti.IsConic.smul_mem_iff`, `TauCeti.IsConic.smul_mem_iff_of_ne_zero`: membership of
   `c • x`.
 * Stability of conicity under unions, intersections, negation, sums, products, complements,
@@ -119,9 +116,8 @@ theorem isConic_sUnion {S : Set (Set M)} (hS : ∀ s ∈ S, IsConic 𝕜 s) : Is
   rw [sUnion_eq_iUnion]
   exact isConic_iUnion fun s ↦ hS s s.property
 
-theorem IsConic.union (hs : IsConic 𝕜 s) (ht : IsConic 𝕜 t) : IsConic 𝕜 (s ∪ t) := by
-  rw [union_eq_iUnion]
-  exact isConic_iUnion fun b ↦ by cases b <;> assumption
+theorem IsConic.union (hs : IsConic 𝕜 s) (ht : IsConic 𝕜 t) : IsConic 𝕜 (s ∪ t) :=
+  fun _ hc _ hx ↦ hx.imp (hs.smul_mem hc) (ht.smul_mem hc)
 
 theorem isConic_iInter {s : ι → Set M} (hs : ∀ i, IsConic 𝕜 (s i)) : IsConic 𝕜 (⋂ i, s i) :=
   fun _ hc _ hx ↦ mem_iInter.2 fun i ↦ (hs i).smul_mem hc (mem_iInter.1 hx i)
@@ -178,11 +174,6 @@ theorem IsConic.add [AddZeroClass M] [DistribSMul 𝕜 M] {s t : Set M} (hs : Is
   exact ⟨c • x, hs.smul_mem hc hx, c • y, ht.smul_mem hc hy, (smul_add c x y).symm⟩
 
 end SetOperations
-
-/-- In a symmetric set, `-x` lies in the set exactly when `x` does. -/
-theorem neg_mem_iff_of_forall_neg_mem [InvolutiveNeg M] {s : Set M} (hneg : ∀ x ∈ s, -x ∈ s)
-    {x : M} : -x ∈ s ↔ x ∈ s :=
-  ⟨fun h ↦ neg_neg x ▸ hneg _ h, hneg x⟩
 
 /-! ### Membership over a linearly ordered field -/
 
@@ -297,40 +288,9 @@ end TauCeti
 
 /-! ### Invariance under all scalars -/
 
-namespace SubMulAction
-
-variable {𝕜 M : Type*} [SMul 𝕜 M]
-
-/-- The carrier of a `SubMulAction` is invariant under all scalars. -/
-theorem isInvariantBlock (p : SubMulAction 𝕜 M) : MulAction.IsInvariantBlock 𝕜 (p : Set M) := by
-  rintro c _ ⟨x, hx, rfl⟩
-  exact p.smul_mem c hx
-
-end SubMulAction
-
 namespace MulAction.IsInvariantBlock
 
 variable {𝕜 M : Type*}
-
-section SMul
-
-variable [SMul 𝕜 M] {s : Set M}
-
-/-- A set invariant under all scalars, as a `SubMulAction`. -/
-def toSubMulAction (h : IsInvariantBlock 𝕜 s) : SubMulAction 𝕜 M where
-  carrier := s
-  smul_mem' c _ hx := h c (smul_mem_smul_set hx)
-
-@[simp]
-theorem coe_toSubMulAction (h : IsInvariantBlock 𝕜 s) : (h.toSubMulAction : Set M) = s :=
-  (rfl)
-
-@[simp]
-theorem mem_toSubMulAction (h : IsInvariantBlock 𝕜 s) {x : M} :
-    x ∈ h.toSubMulAction ↔ x ∈ s :=
-  Iff.rfl
-
-end SMul
 
 section Submodule
 
@@ -362,11 +322,6 @@ end MulAction.IsInvariantBlock
 namespace TauCeti
 
 variable {𝕜 M N : Type*}
-
-/-- A set is invariant under all scalars if and only if it is the carrier of a `SubMulAction`. -/
-theorem isInvariantBlock_iff_exists_subMulAction [SMul 𝕜 M] {s : Set M} :
-    MulAction.IsInvariantBlock 𝕜 s ↔ ∃ p : SubMulAction 𝕜 M, (p : Set M) = s :=
-  ⟨fun h ↦ ⟨h.toSubMulAction, rfl⟩, by rintro ⟨p, rfl⟩; exact p.isInvariantBlock⟩
 
 /-! ### Homogeneous maps and quadratic maps -/
 

@@ -626,7 +626,7 @@ theorem exists_continuous_seminorm_norm_tsum_le (B : F →L[ℝ] E) {χ : 𝓓(W
   obtain ⟨C, hC⟩ := exists_forall_one_add_norm_pow_mul_norm_fourier_le hQ 0
   -- The family of cutoffs is `Q`, all at the point `ξ = 0`, with weight order `0`.
   obtain ⟨p, hp, hpQ⟩ := exists_seminorm_tsum_le_of_isCompact B (mem_singleton 0)
-    forall_smul_mem_singleton_zero hε
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_singleton_zero ℝ _)) hε
     (disjoint_bigCone fun p hp η hη ↦ hχ p hp η (by simpa using hη)) L (X := Q)
     (φ := fun ψ : Q ↦ (ψ : 𝓓(U, ℂ)))
     (ξ := fun _ ↦ 0) (fun _ ↦ mem_singleton 0) (N := 0) (fun ψ ↦ hC ψ ψ.property) (by

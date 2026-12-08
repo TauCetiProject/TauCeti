@@ -254,9 +254,11 @@ private theorem exists_cone_data {Ω : Set E} {O : Set D} {Γ₁ : Set (E × E)}
   have hZ₁ : IsClosed Z₁ := hΓ₁.isClosed_insert_zero_setOf_mem hp₀.1
   have hZ₂ : IsClosed Z₂ := hΓ₂.isClosed_insert_zero_setOf_mem hp₀.2
   have hZ₁c : ∀ t : ℝ, 0 < t → ∀ z ∈ Z₁, t • z ∈ Z₁ :=
-    forall_smul_mem_insert_zero fun t ht _ hξ ↦ hcone₁ _ hξ t ht
+    TauCeti.isConic_iff.mp (TauCeti.IsConic.insert_zero (𝕜 := ℝ)
+      (TauCeti.isConic_iff.mpr fun t ht _ hξ ↦ hcone₁ _ hξ t ht))
   have hZ₂c : ∀ t : ℝ, 0 < t → ∀ z ∈ Z₂, t • z ∈ Z₂ :=
-    forall_smul_mem_insert_zero fun t ht _ hη ↦ hcone₂ _ hη t ht
+    TauCeti.isConic_iff.mp (TauCeti.IsConic.insert_zero (𝕜 := ℝ)
+      (TauCeti.isConic_iff.mpr fun t ht _ hη ↦ hcone₂ _ hη t ht))
   have hZ₁0 : (0 : E) ∈ Z₁ := mem_insert _ _
   have hZ₂0 : (0 : D) ∈ Z₂ := mem_insert _ _
   obtain ⟨β, hβ, hβ1, hβV⟩ := exists_mul_norm_le_dirDist hZ₁ hZ₂ hZ₁0 hZ₂0 hZ₁c hZ₂c hV hVcone

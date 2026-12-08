@@ -280,7 +280,7 @@ theorem exists_mem_nhds_noOppositeCovectorsOn {x : E} (hx : x ∈ Ω)
     · obtain ⟨φ, hφ, Γ, hΓ, hνΓ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1
         (isMicrolocallySmoothAt_neg_of_not_isMicrolocallySmoothAt hx hx hν0 (h ν) hS)
       exact ⟨{y | φ y ≠ 0}, (isOpen_ne_fun φ.continuous continuous_const).mem_nhds hφ, -Γ,
-        hΓ.neg, Set.mem_neg.2 hνΓ, TauCeti.forall_smul_mem_neg hcone,
+        hΓ.neg, Set.mem_neg.2 hνΓ, TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hcone).neg,
         Or.inr fun y hy ζ hζ ↦
           isMicrolocallySmoothAt_iff.2 ⟨φ, hy, Γ, hΓ, Set.mem_neg.1 hζ, hcone, hdecay⟩⟩
   choose! V hV G hG hνG hcone hVG using hloc
@@ -369,7 +369,8 @@ private theorem NoOppositeCovectorsOn.exists_isOpen_cone_forall_one_add_norm_pow
     obtain ⟨Γ, hΓ, hνΓ, hcone, hdecay⟩ :=
       exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_isCompact hK hTν
     obtain ⟨r, C, hC0, hC⟩ := hdecay (N + kS)
-    refine ⟨-Γ, hΓ.neg, Set.mem_neg.2 hνΓ, TauCeti.forall_smul_mem_neg hcone, r, CS * C,
+    refine ⟨-Γ, hΓ.neg, Set.mem_neg.2 hνΓ,
+      TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hcone).neg, r, CS * C,
       by positivity, fun φ' hφ' B hB η hη ↦ ?_⟩
     have hT' := hC φ' hφ' B hB (-η) (Set.mem_neg.1 hη)
     rw [norm_neg] at hT'
@@ -766,7 +767,8 @@ theorem waveFrontSet_cutoffProduct_subset_of_cones {φ : 𝓓(Ω, ℂ)}
   exact isMicrolocallySmoothAt_cutoffProduct_of_notMem_add h
     (insert_eq (0 : E) Γ₁ ▸ isClosed_singleton.union h₁)
     (insert_eq (0 : E) Γ₂ ▸ isClosed_singleton.union h₂) (mem_insert _ _) (mem_insert _ _)
-    (TauCeti.forall_smul_mem_insert_zero hc₁) (TauCeti.forall_smul_mem_insert_zero hc₂)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hc₁).insert_zero)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr hc₂).insert_zero)
     (TauCeti.forall_neg_mem_insert_zero_imp_eq_zero hopp)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ (hS x hx ξ hwf))
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ (hT x hx ξ hwf)) hx hζ
@@ -797,7 +799,8 @@ theorem waveFrontSet_cutoffProduct_subset {φ : 𝓓(Ω, ℂ)}
   have hsub := waveFrontSet_cutoffProduct_subset_of_cones h
     (isClosed_insert_zero_image_snd_waveFrontSet_inter hK φ.tsupport_subset S)
     (isClosed_insert_zero_image_snd_waveFrontSet_inter hK φ.tsupport_subset T)
-    (TauCeti.forall_smul_mem_insert_zero (hcone S)) (TauCeti.forall_smul_mem_insert_zero (hcone T))
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr (hcone S)).insert_zero)
+    (TauCeti.isConic_iff.mp (TauCeti.isConic_iff.mpr (hcone T)).insert_zero)
     (TauCeti.forall_neg_mem_insert_zero_imp_eq_zero hopp)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ ⟨(x, ξ), ⟨hwf, hx, mem_univ _⟩, rfl⟩)
     (fun x hx ξ hwf ↦ mem_insert_of_mem _ ⟨(x, ξ), ⟨hwf, hx, mem_univ _⟩, rfl⟩)
@@ -1246,7 +1249,8 @@ private theorem exists_mem_nhds_notMem_add {x ζ : E} (hx : x ∈ Ω)
       (singleton_subset_iff.2 hx) R
   have hcone (R : 𝓓'(Ω, ℂ)) : ∀ t : ℝ, 0 < t → ∀ ξ ∈ insert 0 {ξ | (x, ξ) ∈ R.waveFrontSet},
       t • ξ ∈ insert 0 {ξ | (x, ξ) ∈ R.waveFrontSet} :=
-    TauCeti.forall_smul_mem_insert_zero fun t ht ξ hξ ↦ (smul_mem_waveFrontSet_iff ht).2 hξ
+    TauCeti.isConic_iff.mp (TauCeti.IsConic.insert_zero (𝕜 := ℝ)
+      (TauCeti.isConic_iff.mpr fun t ht ξ hξ ↦ (smul_mem_waveFrontSet_iff ht).2 hξ))
   have hopp := TauCeti.forall_neg_mem_insert_zero_imp_eq_zero (Γ₁ := {ξ | (x, ξ) ∈ S.waveFrontSet})
     (Γ₂ := {ξ | (x, ξ) ∈ T.waveFrontSet})
     fun ξ hξ hξ' ↦ (noOppositeCovectorsOn_singleton_iff.1 h ξ hξ hξ').elim
