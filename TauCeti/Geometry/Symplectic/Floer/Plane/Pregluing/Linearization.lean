@@ -422,25 +422,9 @@ theorem memLp_endRotation_and_floerJetCoeff (ω : SymplecticForm V) {H : ℝ →
       MemLp (fun ζ ↦ endRotation (-Je ζ.2 (v ζ)) ζ.2) ∞ stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞ stripMeasure := by
-  have hFc : Continuous (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v) :=
-    ω.continuous_floerJetCoeff
-      (fun _ ↦ (hJe.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
-      (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt) hv
-  have hJv : Continuous fun ζ : ℝ × ℝ ↦ (Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap :=
-    hJe.continuous.comp (continuous_snd.prodMk hv.continuous)
-  have hJv' : Continuous fun ζ : ℝ × ℝ ↦ (-Je ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap := by
-    simp only [AlmostComplexStructure.neg_toLinearMap, map_neg]
-    exact hJv.neg
-  have hJb ζ := norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le ω (hvB ζ)
-  refine ⟨memLp_top_of_bound (continuous_endRotation hJv continuous_snd).aestronglyMeasurable
-      (1 + Bv) (.of_forall fun ζ ↦ (norm_endRotation_le _ _).trans (by linarith [hJb ζ])),
-    memLp_top_of_bound (continuous_endRotation hJv' continuous_snd).aestronglyMeasurable
-      (1 + Bv) (.of_forall fun ζ ↦ (norm_endRotation_le _ _).trans ?_),
-    memLp_top_of_bound hFc.aestronglyMeasurable Bv (.of_forall hvB)⟩
-  simp only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
-  linarith [hJb ζ]
+  simpa only [endRotation_def] using memLp_rotation_and_floerJetCoeff ω hHs hJe hv
+    (c := fun ζ ↦ (Real.cos (2 * π * ζ.2), Real.sin (2 * π * ζ.2))) (by fun_prop)
+    (fun _ ↦ Real.cos_sq_add_sin_sq _) hvB
 
 /-- **Closeness on the plane from closeness in the end lift.** Let `R > 1` and `ε ≥ 0`, and suppose
 that at every point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the coefficient field on
@@ -541,20 +525,6 @@ private theorem norm_floerConformalJetCoeff_preglueEnd_le_of_chart (ω : Symplec
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun p ↦ H p.2) v (ζ.1 - 2 * R, ζ.2)))
     linarith
-
-/-- The rotated coefficient field of the end lift along a map `v`, along which the coefficient
-field `D_v` on jets of the end datum is bounded by `B_v`, is bounded by `(1 + B_v) B_v`. -/
-private theorem norm_endRotation_comp_floerJetCoeff_le (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    {Je : ℝ → V → AlmostComplexStructure V} {v : ℝ × ℝ → V}
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :
-    ‖(endRotation (Je ζ.2 (v ζ)) ζ.2).comp
-      (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
-  have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-  have hJb := norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le ω (hvB ζ)
-  exact (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endRotation_le _ _).trans (by linarith))
-    (hvB ζ) (norm_nonneg _) (by positivity))
 
 /-- **The coefficient field of `D_u` along the end.** If beyond the height `T₀ ≥ 2` of the end lift
 `φ` a `C¹` map `u` of the plane solves the Floer equation for structures `J_e(t)` and the
@@ -736,7 +706,9 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
     (preglueEnd x u v R)
   -- Closeness below the height `R` and beyond it.
   have hpt (z : ℝ × ℝ) := norm_floerConformalJetCoeff_preglueEnd_le_of_chart ω hR1
-    (by positivity : 0 ≤ min δ 1 / 2) hRn (norm_endRotation_comp_floerJetCoeff_le ω hvB) z
+    (by positivity : 0 ≤ min δ 1 / 2) hRn
+    (fun ζ ↦ by simpa only [endRotation_def] using
+      ω.norm_rotation_comp_floerJetCoeff_le (Real.cos_sq_add_sin_sq _) (hvB ζ)) z
   -- The coefficient field along `w_R` is continuous, and bounded.
   have hM'B : ∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))),
       ‖Mw z‖ ≤ max (BM + 1) (2 * ((1 + Bv) * Bv + 1)) := by

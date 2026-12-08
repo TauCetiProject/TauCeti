@@ -477,32 +477,9 @@ theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
         StripSobolev.stripMeasure ∧
       MemLp (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) ∞ StripSobolev.stripMeasure := by
-  have hH'2 := contDiff_uncurry_positiveEndHamiltonian hHs
-  have hFc : Continuous (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v) :=
-    ω.continuous_floerJetCoeff
-      (fun _ ↦ (hJq.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
-      (fun _ ↦ contDiffAt_const)
-      (fun _ ↦ (hH'2.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt) hv
-  have hJv : Continuous fun ζ : ℝ × ℝ ↦
-      (Jq ζ.2 (v (ζ.1, ζ.2))).toLinearMap.toContinuousLinearMap :=
-    hJq.continuous.comp (continuous_snd.prodMk (hv.continuous.comp
-      (continuous_fst.prodMk continuous_snd)))
-  have hJb ζ := norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le ω (hvB ζ)
-  have hRc : Continuous fun ζ ↦ endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ := by
-    simp only [endModelRotation_eq, AlmostComplexStructure.rotation_def]
-    exact ((continuous_endUnitTangent q).fst.smul continuous_const).add
-      ((continuous_endUnitTangent q).snd.smul hJv)
-  refine ⟨memLp_top_of_bound hRc.aestronglyMeasurable (1 + Bv) (.of_forall fun ζ ↦
-      (norm_endModelRotation_le _ _ _).trans (by linarith [hJb ζ])), ?_,
-    memLp_top_of_bound hFc.aestronglyMeasurable Bv (.of_forall hvB)⟩
-  refine memLp_top_of_bound ?_ (1 + Bv)
-    (.of_forall fun ζ ↦ (norm_endModelRotation_le _ _ _).trans ?_) <;>
-    simp only [endModelRotation_eq, AlmostComplexStructure.rotation_def,
-      AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
-  · exact (((continuous_endUnitTangent q).fst.smul continuous_const).add
-      ((continuous_endUnitTangent q).snd.smul hJv.neg)).aestronglyMeasurable
-  · linarith [hJb ζ]
+  simpa only [endModelRotation_eq, Prod.mk.eta] using memLp_rotation_and_floerJetCoeff ω
+    (contDiff_uncurry_positiveEndHamiltonian hHs) hJq hv (continuous_endUnitTangent q)
+    (fst_endUnitTangent_sq_add_snd_sq q) hvB
 
 /-- **Exponential bounds on `[0, 1]` give uniform convergence.** If `U = u ∘ φ'_q` and `v`, of
 period one in `t`, converge to the orbit `x` in `C¹` at the exponential rate `κ > 0` on
@@ -673,24 +650,6 @@ private theorem tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff
     endModelCoeff_eq_of_snd_eq q _ _ (show (0, t).2 = (s, t).2 from rfl)]
   exact hs t ht
 
-/-- The rotated coefficient field `(a' + b' J_t(v)) ∘ D_v` of the end chart along a map `v`, along
-which the coefficient field `D_v` on jets of the end datum is bounded by `B_v`, is bounded by
-`(1 + B_v) B_v`. -/
-private theorem norm_endModelRotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
-    {H : Puncture → ℝ → V → ℝ} {q : Puncture} {Jq : ℝ → V → AlmostComplexStructure V}
-    {v : ℝ × ℝ → V}
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ‖ ≤ Bv) (ζ : ℝ × ℝ) :
-    ‖(endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-      (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
-  have hBv : 0 ≤ Bv := (norm_nonneg _).trans (hvB 0)
-  have hJb := norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le ω (hvB ζ)
-  refine (opNorm_comp_le _ _).trans (mul_le_mul ((norm_endModelRotation_le _ _ _).trans ?_)
-    (hvB ζ) (norm_nonneg _) (by positivity))
-  simp only [Prod.mk.eta]
-  linarith
-
 /-- **The linearized operator along the pre-glued pair of pants is glued.** Under the hypotheses of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`, without its
 right inverses, the coefficient fields of `D_u` and of the rotated operator `N` of `D_v` are
@@ -803,7 +762,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
   -- Closeness below the height `R` and beyond it.
   have hpt (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
     norm_floerConformalJetCoeff_preglueEnd_le_of_chart ω (by positivity : 0 ≤ min δ 1 / 2) hRn
-      (norm_endModelRotation_comp_floerJetCoeff_le ω hvB) hz
+      (fun ζ ↦ by simpa only [endModelRotation_eq, Prod.mk.eta] using
+        ω.norm_rotation_comp_floerJetCoeff_le (fst_endUnitTangent_sq_add_snd_sq q ζ) (hvB ζ)) hz
   -- The coefficient field along `w_R` is continuous on `S`, and bounded.
   have hM'B : ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
       ‖ω.floerConformalJetCoeff cylindricalWeight

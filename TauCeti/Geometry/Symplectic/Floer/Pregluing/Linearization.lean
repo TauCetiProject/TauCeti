@@ -398,6 +398,21 @@ theorem norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le (ω : SymplecticF
     ‖(Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap‖ ≤ Bv :=
   (norm_le_norm_firstOrderJetCoeff_left _ _).trans (ω.floerJetCoeff_def _ _ _ v ζ ▸ hvB)
 
+/-- At a point `ζ` where the coefficient field on jets of the datum `H_t dt` along a map `v` is
+bounded by `B_v`, its composite with the rotation of `J_t(v(ζ))` by a unit vector `c`
+(`TauCeti.AlmostComplexStructure.rotation`) is bounded by `(1 + B_v) B_v`. -/
+theorem norm_rotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
+    {Jq : ℝ → V → AlmostComplexStructure V} {Bv : ℝ} {ζ c : ℝ × ℝ} (hc : c.1 ^ 2 + c.2 ^ 2 = 1)
+    (hvB : ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+    ‖((Jq ζ.2 (v ζ)).rotation c).comp
+      (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ)‖ ≤ (1 + Bv) * Bv := by
+  have hBv : 0 ≤ Bv := (norm_nonneg _).trans hvB
+  have hJb := ω.norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le hvB
+  exact (opNorm_comp_le _ _).trans (mul_le_mul (((Jq ζ.2 (v ζ)).norm_rotation_le hc).trans
+    (by linarith)) hvB (norm_nonneg _) (by positivity))
+
 /-- **Bounded coefficients along a map converging to an orbit.** If `u(s, ·)` converges in `C¹` to
 an orbit `x` of `X_{H_t}` along `l`, uniformly in `t`, then the coefficient field on jets of the
 datum `H_t dt` along `u` is eventually bounded along `l`, uniformly in `t ∈ [0, 1]`. -/
@@ -819,6 +834,39 @@ private theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
     (fun _ ↦ (hJ.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt)
     (fun _ ↦ contDiff_const.contDiffAt)
     (fun _ ↦ (hH.comp (contDiff_fst.snd.prodMk contDiff_snd)).contDiffAt) hw
+
+/-- **The rotated coefficient field is essentially bounded.** Let `c` be a continuous field of unit
+vectors on the cylinder. Along a `C¹` map `v` along which the coefficient field `D_v` on jets of the
+datum `H_t dt` is bounded, the rotations of `J_t(v)` and of `-J_t(v)` by `c`
+(`TauCeti.AlmostComplexStructure.rotation`), inverse to each other, and the coefficient field of
+`D_v` are essentially bounded on the cylinder. -/
+theorem memLp_rotation_and_floerJetCoeff (ω : SymplecticForm V) (hHs : ContDiff ℝ 2 (uncurry H))
+    {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hv : ContDiff ℝ 1 v) {c : ℝ × ℝ → ℝ × ℝ} (hcc : Continuous c)
+    (hc : ∀ ζ, (c ζ).1 ^ 2 + (c ζ).2 ^ 2 = 1) {Bv : ℝ}
+    (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+    MemLp (fun ζ ↦ (Jq ζ.2 (v ζ)).rotation (c ζ)) ∞ stripMeasure ∧
+      MemLp (fun ζ ↦ (-Jq ζ.2 (v ζ)).rotation (c ζ)) ∞ stripMeasure ∧
+      MemLp (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun p ↦ H p.2) v) ∞ stripMeasure := by
+  have hJv : Continuous fun ζ : ℝ × ℝ ↦ (Jq ζ.2 (v ζ)).toLinearMap.toContinuousLinearMap :=
+    hJq.continuous.comp (continuous_snd.prodMk hv.continuous)
+  have hJb ζ := ω.norm_toContinuousLinearMap_le_of_norm_floerJetCoeff_le (hvB ζ)
+  have hR {K : ℝ × ℝ → AlmostComplexStructure V}
+      (hK : Continuous fun ζ ↦ (K ζ).toLinearMap.toContinuousLinearMap)
+      (hKb : ∀ ζ, ‖(K ζ).toLinearMap.toContinuousLinearMap‖ ≤ Bv) :
+      MemLp (fun ζ ↦ (K ζ).rotation (c ζ)) ∞ stripMeasure := by
+    refine memLp_top_of_bound ?_ (1 + Bv)
+      (.of_forall fun ζ ↦ ((K ζ).norm_rotation_le (hc ζ)).trans (by linarith [hKb ζ]))
+    simp only [AlmostComplexStructure.rotation_def]
+    exact ((hcc.fst.smul continuous_const).add (hcc.snd.smul hK)).aestronglyMeasurable
+  refine ⟨hR hJv hJb, hR ?_ ?_, memLp_top_of_bound
+    (continuous_floerJetCoeff_snd ω (J := fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)
+      hJq hHs hv).aestronglyMeasurable Bv (.of_forall hvB)⟩ <;>
+    simp only [AlmostComplexStructure.neg_toLinearMap, map_neg, norm_neg]
+  exacts [hJv.neg, hJb]
 
 /-- **The coefficients along the pre-glued map are bounded.** Let `J` be a `C¹` family and `H` a
 `C²` Hamiltonian, both of period one in `t`, and let `x` be an orbit of `X_{H_t}` of period one.
