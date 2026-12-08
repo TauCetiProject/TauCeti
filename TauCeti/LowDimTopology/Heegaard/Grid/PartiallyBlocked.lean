@@ -212,9 +212,8 @@ theorem ker_partiallyBlockedSpecialization :
     LinearMap.ker (G.partiallyBlockedSpecialization S) =
       (blockedChains F S).restrictScalars F := by
   have hκ (p : MvPolynomial (Fin n) F) :
-      (κ S) p = 0 ↔ p ∈ Ideal.span (MvPolynomial.X '' (S : Set (Fin n))) := by
-    rw [← RingHom.mem_ker, ker_killCompl, Subtype.range_coe_subtype, Set.compl_ofPred]
-    simp only [not_not, Finset.setOfPred_mem]
+      (κ S) p = 0 ↔ p ∈ Ideal.span (MvPolynomial.X '' (S : Set (Fin n))) :=
+    SetLike.ext_iff.1 (ker_killCompl_subtype (R := F) (S : Set (Fin n))) p
   ext c
   rw [LinearMap.mem_ker, Submodule.restrictScalars_mem, mem_blockedChains_iff]
   refine ⟨fun h x => (hκ _).1 ?_, fun h => Finsupp.ext fun g => ?_⟩
@@ -247,6 +246,7 @@ theorem aevalFullDifferential_partiallyBlockedValues_partiallyBlockedSpecializat
 
 /-- Specialization turns multiplication by the variable `V_t` of a column `t ∉ S` into
 multiplication by its variable in `𝔽₂[V_c | c ∉ S]`. -/
+@[simp]
 theorem partiallyBlockedSpecialization_X_smul (t : {c : Fin n // c ∉ S}) (c : GridChainMinus F n) :
     G.partiallyBlockedSpecialization S ((MvPolynomial.X t.val : MvPolynomial (Fin n) F) • c) =
       (MvPolynomial.X t : A) • G.partiallyBlockedSpecialization S c := by
@@ -275,13 +275,10 @@ theorem partiallyBlockedSpecialization_mem_ker {c : GridChainMinus F n}
 diagram of a grid diagram, by the unblocked grid complex: specialization is surjective and
 intertwines it with `∂⁻`. -/
 theorem aevalFullDifferential_partiallyBlockedValues_comp_self_eq_zero : D ∘ₗ D = 0 := by
-  refine LinearMap.restrictScalars_injective F ?_
-  refine (LinearMap.cancel_right (G.partiallyBlockedSpecialization_surjective S)).1 ?_
-  rw [LinearMap.restrictScalars_comp, LinearMap.comp_assoc,
-    ← G.partiallyBlockedSpecialization_comp_unblockedDifferential, ← LinearMap.comp_assoc,
-    ← G.partiallyBlockedSpecialization_comp_unblockedDifferential, LinearMap.comp_assoc,
-    G.restrictScalars_unblockedDifferential_comp_self_eq_zero F, LinearMap.comp_zero,
-    LinearMap.restrictScalars_zero, LinearMap.zero_comp]
+  refine LinearMap.ext fun w => ?_
+  obtain ⟨c, rfl⟩ := G.partiallyBlockedSpecialization_surjective S w
+  simpa using
+    congr(G.partiallyBlockedSpecialization S ($(G.unblockedDifferential_comp_self_eq_zero F) c))
 
 end Specialization
 
@@ -322,6 +319,18 @@ theorem partiallyBlockedHomologyEquivHomologyAevalFullDifferential_mk (c : GridC
       (G.ker_partiallyBlockedSpecialization S)
       (G.partiallyBlockedSpecialization_comp_unblockedDifferential S) c hc,
     LinearMap.homologyRestrictScalarsEquiv_mk]
+
+/-- The inverse identification sends the class of the specialization of a chain `c` to the class
+of `c`. -/
+@[simp]
+theorem partiallyBlockedHomologyEquivHomologyAevalFullDifferential_symm_mk
+    (c : GridChainMinus F n) (hc : G.partiallyBlockedSpecialization S c ∈ LinearMap.ker D) :
+    (G.partiallyBlockedHomologyEquivHomologyAevalFullDifferential S).symm
+        (Submodule.Quotient.mk ⟨G.partiallyBlockedSpecialization S c, hc⟩) =
+      Submodule.Quotient.mk ⟨Submodule.Quotient.mk c, (Submodule.mk_mem_ker_mapQ_iff c).mpr
+        ((G.partiallyBlockedSpecialization_mem_ker_iff S).1 hc)⟩ := by
+  rw [LinearEquiv.symm_apply_eq, partiallyBlockedHomologyEquivHomologyAevalFullDifferential_mk _ _ _
+    ((G.partiallyBlockedSpecialization_mem_ker_iff S).1 hc)]
 
 /-- **The variables act by zero on the homology at the partially blocked values.** If a column
 `t ∉ S` lies on the link component of a column of `S`, multiplication by its variable `V_t` is zero
