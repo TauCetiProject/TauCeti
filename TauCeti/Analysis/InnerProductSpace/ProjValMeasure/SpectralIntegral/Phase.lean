@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Phase
 public import TauCeti.Analysis.InnerProductSpace.PartialIsometry
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Phase factorization of spectral integrals
@@ -40,7 +41,7 @@ theorem spectralIntegral_norm_domain (P : ProjValMeasure X H)
       (Complex.measurable_ofReal.comp hf.norm)).domain =
       (P.spectralIntegral f hf).domain := by
   ext x
-  simp [P.mem_spectralIntegral_domain_iff, ← ofReal_norm, Complex.norm_real, norm_norm]
+  simp [P.mem_spectralIntegral_domain_iff, ← ofReal_norm, Complex.norm_real]
 
 private theorem spectralIntegral_phase_mul_norm (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
@@ -80,8 +81,14 @@ theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure 
   have hx : x ∈ (P.spectralIntegral u u.measurable).domain := by
     rw [P.spectralIntegral_coe_boundedBorelFunction u]
     trivial
+  have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
+    Complex.measurable_ofReal.comp hf.norm
   have h := P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
-    (Complex.measurable_ofReal.comp hf.norm) u.measurable ⟨x, hx⟩
+    hn u.measurable ⟨x, hx⟩
+  change P.spectralIntegral u u.measurable ⟨x, hx⟩ ∈
+    (P.spectralIntegral (fun t => (‖f t‖ : ℂ)) hn).domain ↔
+      x ∈ (P.spectralIntegral
+        ((fun t => (‖f t‖ : ℂ)) * (u : X → ℂ)) (hn.mul u.measurable)).domain at h
   have hb := P.spectralIntegral_coe_boundedBorelFunction u
   have hp := spectralIntegral_norm_mul_phase P hf
   rw [hp] at h
@@ -137,8 +144,12 @@ theorem star_integral_phase_mul_integral_phase (P : ProjValMeasure X H)
     star (P.integral (BoundedBorelFunction.phase hf)) *
       P.integral (BoundedBorelFunction.phase hf) =
       P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl := by
-  rw [← map_star, ← map_mul, BoundedBorelFunction.star_phase_mul_phase,
-    P.integral_indicator]
+  have hZ : MeasurableSet {t | f t = 0} := hf (measurableSet_singleton 0)
+  change star (P.integral (BoundedBorelFunction.phase hf)) *
+    P.integral (BoundedBorelFunction.phase hf) = P.proj {t | f t = 0}ᶜ hZ.compl
+  rw [← map_star, ← map_mul]
+  exact (congrArg P.integral (BoundedBorelFunction.star_phase_mul_phase hf)).trans
+    (P.integral_indicator hZ.compl)
 
 /-- The final phase projection equals the same spectral projection of the nonzero set. -/
 theorem integral_phase_mul_star_integral_phase (P : ProjValMeasure X H)
@@ -146,8 +157,14 @@ theorem integral_phase_mul_star_integral_phase (P : ProjValMeasure X H)
     P.integral (BoundedBorelFunction.phase hf) *
       star (P.integral (BoundedBorelFunction.phase hf)) =
       P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl := by
-  rw [← map_star, ← map_mul, mul_comm, BoundedBorelFunction.star_phase_mul_phase,
-    P.integral_indicator]
+  calc
+    _ = P.integral (BoundedBorelFunction.phase hf *
+        star (BoundedBorelFunction.phase hf)) := by rw [map_mul, map_star]
+    _ = P.integral (star (BoundedBorelFunction.phase hf) *
+        BoundedBorelFunction.phase hf) := congrArg P.integral (mul_comm _ _)
+    _ = star (P.integral (BoundedBorelFunction.phase hf)) *
+        P.integral (BoundedBorelFunction.phase hf) := by rw [map_mul, map_star]
+    _ = _ := P.star_integral_phase_mul_integral_phase hf
 
 /-- The bounded phase integral is a partial isometry. -/
 theorem isPartialIsometry_integral_phase (P : ProjValMeasure X H)
