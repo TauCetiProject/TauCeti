@@ -97,9 +97,11 @@ theorem exists_isUnit_and_weightedSumSquares_eq_zero [HenselianLocalRing R] (h2 
     exact (Finset.add_sum_erase _ _ (Finset.mem_univ i₀)).symm
   set s := ∑ i ∈ Finset.univ.erase i₀, (u i : R) * (x i * x i)
   rw [← map_weightedSumSquares, hsplit, map_add] at hq
+  have hinv : residue R ↑(u i₀)⁻¹ * residue R ↑(u i₀) = 1 := by
+    rw [← map_mul, Units.inv_mul, map_one]
   have hc : residue R (-↑(u i₀)⁻¹ * s) = residue R (x i₀) * residue R (x i₀) := by
-    rw [map_mul, map_neg, eq_neg_of_add_eq_zero_right hq, neg_mul_neg, ← map_mul,
-      Units.inv_mul_cancel_left, map_mul]
+    simp only [map_mul, map_neg] at hq ⊢
+    linear_combination (-residue R ↑(u i₀)⁻¹) * hq + (residue R (x i₀) * residue R (x i₀)) * hinv
   have hcu : IsUnit (-↑(u i₀)⁻¹ * s) :=
     (residue_ne_zero_iff_isUnit _).mp (hc ▸ mul_ne_zero hi₀ hi₀)
   obtain ⟨y, hy⟩ := (isSquare_iff_residue_isSquare h2 hcu).mpr ⟨_, hc⟩
@@ -107,8 +109,8 @@ theorem exists_isUnit_and_weightedSumSquares_eq_zero [HenselianLocalRing R] (h2 
   · rw [Function.update_self]
     exact isUnit_of_mul_isUnit_left (hy ▸ hcu)
   · rw [hsplit, Function.update_self, ← hy,
-      Finset.sum_congr rfl fun i hi ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)],
-      ← mul_assoc, mul_neg, Units.mul_inv, neg_mul, one_mul, neg_add_cancel]
+      Finset.sum_congr rfl fun i hi ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]]
+    linear_combination (-s) * Units.mul_inv (u i₀)
 
 end HenselianLocalRing
 
@@ -132,7 +134,7 @@ theorem not_anisotropic_or_not_anisotropic_of_weightedSumSquares_add_mul_eq_zero
     -- Every coordinate of `x` is divisible by `π`, so `h` reads `π * a = 0` with
     -- `a = π * ⟨u⟩(z) + ⟨v⟩(y)`; as `π ≠ 0`, the element `a` is not a unit.
     choose z hz using fun i ↦ Ideal.mem_span_singleton.mp (hm ▸ (mem_maximalIdeal (x i)).mpr (hx i))
-    obtain rfl : x = π • z := funext hz
+    obtain rfl : x = π • z := funext fun i ↦ by rw [Pi.smul_apply, smul_eq_mul, hz]
     rw [QuadraticMap.map_smul, smul_eq_mul, mul_assoc, ← mul_add] at h
     have ha : residue R (π * weightedSumSquares R u z + weightedSumSquares R v y) = 0 :=
       (residue_eq_zero_iff _).mpr fun hu ↦ hπ (hu.mul_left_eq_zero.mp h)
