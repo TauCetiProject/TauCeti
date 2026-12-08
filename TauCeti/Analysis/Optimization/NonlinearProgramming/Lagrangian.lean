@@ -80,6 +80,12 @@ theorem lagrangian_def :
     lagrangian f g h μ ν y = f y + ∑ i, μ i * g i y + ∑ j, ν j * h j y :=
   (rfl)
 
+/-- The Lagrangian as a sum of functions, `f + ∑ i, μ i • g i + ∑ j, ν j • h j`. -/
+theorem lagrangian_eq_add :
+    lagrangian f g h μ ν = f + ∑ i, μ i • g i + ∑ j, ν j • h j := by
+  ext y
+  simp [lagrangian_def]
+
 /-- With nonnegative multipliers of the inequality constraints, the Lagrangian is at most the
 objective on the feasible set. -/
 theorem lagrangian_le_of_mem_feasibleSet (hμ : ∀ i, 0 ≤ μ i) (hy : y ∈ feasibleSet g h) :
@@ -125,14 +131,14 @@ theorem hasFDerivAt_lagrangian (hf : DifferentiableAt ℝ f x)
     (hh : ∀ j, ν j ≠ 0 → DifferentiableAt ℝ (h j) x) :
     HasFDerivAt (lagrangian f g h μ ν)
       (fderiv ℝ f x + ∑ i, μ i • fderiv ℝ (g i) x + ∑ j, ν j • fderiv ℝ (h j) x) x := by
-  refine (hf.hasFDerivAt.add (HasFDerivAt.fun_sum fun i _ ↦ ?_)).add
-    (HasFDerivAt.fun_sum fun j _ ↦ ?_)
+  rw [lagrangian_eq_add]
+  refine (hf.hasFDerivAt.add (HasFDerivAt.sum fun i _ ↦ ?_)).add (HasFDerivAt.sum fun j _ ↦ ?_)
   · rcases eq_or_ne (μ i) 0 with hi | hi
-    · simpa [hi] using hasFDerivAt_const (0 : ℝ) x
-    · exact (hg i hi).hasFDerivAt.const_mul (μ i)
+    · simpa [hi] using hasFDerivAt_zero (𝕜 := ℝ) (F := ℝ) x
+    · exact (hg i hi).hasFDerivAt.const_smul (μ i)
   · rcases eq_or_ne (ν j) 0 with hj | hj
-    · simpa [hj] using hasFDerivAt_const (0 : ℝ) x
-    · exact (hh j hj).hasFDerivAt.const_mul (ν j)
+    · simpa [hj] using hasFDerivAt_zero (𝕜 := ℝ) (F := ℝ) x
+    · exact (hh j hj).hasFDerivAt.const_smul (ν j)
 
 /-- **The Lagrangian of a multiplier is stationary.** If `(μ, ν)` is a Karush–Kuhn–Tucker
 multiplier at `x`, and the objective and the constraints with a nonzero multiplier are
@@ -147,8 +153,9 @@ theorem IsKKTMultiplier.fderiv_lagrangian_eq_zero (hkkt : IsKKTMultiplier f g h 
 are. -/
 theorem contDiffAt_lagrangian {n : WithTop ℕ∞} (hf : ContDiffAt ℝ n f x)
     (hg : ∀ i, μ i ≠ 0 → ContDiffAt ℝ n (g i) x) (hh : ∀ j, ν j ≠ 0 → ContDiffAt ℝ n (h j) x) :
-    ContDiffAt ℝ n (lagrangian f g h μ ν) x :=
-  (hf.add (ContDiffAt.sum fun i _ ↦ contDiffAt_const_smul_of_imp (hg i))).add
+    ContDiffAt ℝ n (lagrangian f g h μ ν) x := by
+  rw [lagrangian_eq_add, Finset.sum_fn, Finset.sum_fn]
+  exact (hf.add (ContDiffAt.sum fun i _ ↦ contDiffAt_const_smul_of_imp (hg i))).add
     (ContDiffAt.sum fun j _ ↦ contDiffAt_const_smul_of_imp (hh j))
 
 /-- The second derivative of the Lagrangian at `x` is the sum of the second derivatives of its
@@ -165,10 +172,7 @@ theorem fderiv_fderiv_lagrangian (hf : ContDiffAt ℝ 2 f x)
   have hH : ContDiffAt ℝ 2 (∑ j, ν j • h j) x := by
     rw [Finset.sum_fn]
     exact ContDiffAt.sum fun j _ ↦ hhj j
-  have hL : lagrangian f g h μ ν = f + ∑ i, μ i • g i + ∑ j, ν j • h j := by
-    ext y
-    simp [lagrangian_def]
-  rw [hL, fderiv_fderiv_add (u := f + _) (hf.add hG) hH, fderiv_fderiv_add hf hG,
+  rw [lagrangian_eq_add, fderiv_fderiv_add (u := f + _) (hf.add hG) hH, fderiv_fderiv_add hf hG,
     fderiv_fderiv_sum fun i _ ↦ hgi i, fderiv_fderiv_sum fun j _ ↦ hhj j]
   simp only [fderiv_fderiv_const_smul]
 
