@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.RamificationInertia.Basic
-import Mathlib.Algebra.CharZero.Infinite
-import TauCeti.NumberTheory.NumberField.Ideal.Norm
 
 /-!
 # A single unramified prime above a prime
@@ -20,18 +17,11 @@ the fundamental identity `∑ e f = [S : R]` collapses to `f = [S : R]`, and the
 the opposite extreme to the complete splitting of
 `TauCeti.NumberTheory.RamificationInertia.Splitting`.
 
-For an extension `F / K` of number fields, a prime `P` of `𝓞 F` above an ideal `v` of `𝓞 K` with
-full residue degree `[F : K]` already has the absolute norm of `v 𝓞 F`, so `v 𝓞 F = P`: the
-ideal `v` stays prime in `F`.
-
 ## Main results
 
 * `TauCeti.RamificationInertia.inertiaDeg_eq_finrank_of_ncard_primesOver_eq_one`: the single
   unramified prime above `P` has inertia degree `[S : R]`.
 * `TauCeti.RamificationInertia.map_eq_of_ncard_primesOver_eq_one`: `P S` is that prime.
-* `Ideal.map_algebraMap_eq_of_inertiaDeg_eq_finrank`: for an extension `F / K` of number fields,
-  an ideal `v` of `𝓞 K` with a prime above it of full residue degree `[F : K]` generates that
-  prime.
 -/
 
 public section
@@ -72,26 +62,3 @@ theorem map_eq_of_ncard_primesOver_eq_one [IsDomain R] [IsDedekindDomain S]
   simp [map_algebraMap_eq_finsetProd_pow hP, hQ', he]
 
 end TauCeti.RamificationInertia
-
-namespace Ideal
-
-open NumberField
-
-/-- An ideal `v` of `𝓞 K` stays prime in an extension `F` of number fields as soon as some prime
-`P` of `𝓞 F` above it has residue degree `[F : K]` over `v`: then `v 𝓞 F = P`. -/
-theorem map_algebraMap_eq_of_inertiaDeg_eq_finrank {K F : Type*} [Field K] [NumberField K]
-    [Field F] [NumberField F] [Algebra K F] {v : Ideal (𝓞 K)} (P : Ideal (𝓞 F)) [P.IsPrime]
-    [P.LiesOver v] (hP : P.inertiaDeg (𝓞 K) = finrank K F) :
-    v.map (algebraMap (𝓞 K) (𝓞 F)) = P := by
-  obtain rfl | hv := eq_or_ne v ⊥
-  · rw [map_bot, eq_bot_of_liesOver_bot (𝓞 K) P]
-  obtain ⟨J, hJ⟩ := dvd_iff_le.mpr (map_le_iff_le_comap.mpr (P.over_def v).le)
-  have hN : absNorm (v.map (algebraMap (𝓞 K) (𝓞 F))) = absNorm P := by
-    rw [absNorm_algebraMap_ringOfIntegers, ← hP, absNorm_pow_inertiaDeg v P]
-  have hP₀ : absNorm P ≠ 0 := by
-    rw [← absNorm_pow_inertiaDeg v P]
-    exact pow_ne_zero _ (absNorm_eq_zero_iff.not.mpr hv)
-  rw [hJ, map_mul, Nat.mul_eq_left hP₀, absNorm_eq_one_iff] at hN
-  rw [hJ, hN, mul_top]
-
-end Ideal

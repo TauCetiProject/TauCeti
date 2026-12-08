@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import Mathlib.NumberTheory.RamificationInertia.Unramified
 import TauCeti.NumberTheory.NumberField.Ideal.Norm
-import TauCeti.NumberTheory.RamificationInertia.Inert
+import TauCeti.NumberTheory.RamificationInertia.NumberField
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
