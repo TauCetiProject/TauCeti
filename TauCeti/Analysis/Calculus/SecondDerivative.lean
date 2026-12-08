@@ -116,6 +116,8 @@ Morse-theoretic definitions that use them.
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
   second derivative is the same trace of the second derivative of the directional derivative.
+* `TauCeti.contDiffAt_const_smul_of_ne_zero`: a constant multiple `c • u` is `Cⁿ` at `x` when
+  `u` is, or when `c = 0`.
 * `TauCeti.fderiv_fderiv_const_smul`: the second derivative of a constant multiple.
 * `TauCeti.fderiv_fderiv_comp_add_right`: the second derivative of a translate is the translate
   of the second derivative.
@@ -607,6 +609,15 @@ theorem fderiv_sum_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {n : WithTop �
     fderiv_clm_apply (hD2.clm_apply (differentiableAt_const _)) (differentiableAt_const _),
     fderiv_clm_apply hD2 (differentiableAt_const _)]
   simp
+
+/-- A constant multiple `c • u` is `Cⁿ` at `x` when `u` is `Cⁿ` at `x` or `c = 0`. -/
+theorem contDiffAt_const_smul_of_ne_zero {R : Type*} [Semiring R] [Module R F]
+    [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {n : WithTop ℕ∞} {c : R} {u : E → F} {x : E}
+    (hu : c ≠ 0 → ContDiffAt 𝕜 n u x) : ContDiffAt 𝕜 n (c • u) x := by
+  rcases eq_or_ne c 0 with hc | hc
+  · rw [hc, zero_smul]
+    exact contDiffAt_const
+  · exact (hu hc).const_smul c
 
 /-- The second derivative of a constant multiple `c • g` is `c` times the second derivative of
 `g`. No regularity is needed. -/

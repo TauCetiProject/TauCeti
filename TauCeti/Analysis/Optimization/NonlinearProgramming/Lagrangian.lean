@@ -143,14 +143,6 @@ theorem IsKKTMultiplier.fderiv_lagrangian_eq_zero (hkkt : IsKKTMultiplier f g h 
     fderiv ℝ (lagrangian f g h μ ν) x = 0 :=
   (hasFDerivAt_lagrangian hf hg hh).fderiv.trans hkkt.fderiv_add_sum_add_sum_eq_zero
 
-/-- A constant multiple `c • u` is `Cⁿ` at `x` when `u` is `Cⁿ` at `x` or `c = 0`. -/
-private theorem contDiffAt_const_smul_of_ne_zero {n : WithTop ℕ∞} {c : ℝ} {u : E → ℝ}
-    (hu : c ≠ 0 → ContDiffAt ℝ n u x) : ContDiffAt ℝ n (c • u) x := by
-  rcases eq_or_ne c 0 with hc | hc
-  · rw [hc, zero_smul]
-    exact contDiffAt_const
-  · exact (hu hc).const_smul c
-
 /-- The Lagrangian is `Cⁿ` at `x` when the objective and the constraints with a nonzero multiplier
 are. -/
 theorem contDiffAt_lagrangian {n : WithTop ℕ∞} (hf : ContDiffAt ℝ n f x)
