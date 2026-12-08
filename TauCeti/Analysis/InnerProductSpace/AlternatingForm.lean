@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
@@ -58,6 +59,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   `k`-forms is `∑ᵢ eⁱ ∧ f(eᵢ)` in an orthonormal frame.
 * `TauCeti.alternatingFormEquiv_ιMulti_twoVectorContraction`: on two-forms, the interior product
   by `u` is the covector of the contraction `u ⌟ x`.
+* `ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv`: a two-form represented
+  through a linear map `e` by a two-vector `a` is the pullback along `e` of the form of `a`.
 * `LinearIsometry.alternatingFormEquiv_map`: musical identification commutes with isometries.
 * `ContinuousAlternatingMap.abs_alternatingFormInner_le_sqrt_mul_sqrt`: the Cauchy–Schwarz
   inequality `|⟨α, β⟩| ≤ √⟨α, α⟩ √⟨β, β⟩` for the inner product of forms.
@@ -217,11 +220,28 @@ theorem alternatingFormEquiv_ιMulti_pair (u w : V) :
   rw [ExteriorAlgebra.wedgeLeft_ιMulti] at h
   simpa using h
 
+/-- **A two-form represented in a frame.** A two-form `α` on a real normed space `T`, represented
+through the continuous linear map `e : T → V` by the two-vector `a`, in the sense that
+`α (u, v) = ⟪a, e u ∧ e v⟫`, is the pullback along `e` of the form of `a`: a two-form is determined
+by its values on pairs, and `e` carries a pair `v` to the pair `e ∘ v`. -/
+theorem _root_.ContinuousLinearMap.eq_compContinuousLinearMap_alternatingFormEquiv {T : Type*}
+    [NormedAddCommGroup T] [NormedSpace ℝ T] (e : T →L[ℝ] V) (a : ⋀[ℝ]^2 V)
+    (α : T [⋀^Fin 2]→L[ℝ] ℝ)
+    (ha : ∀ u v, ⟪a, ιMulti ℝ 2 ![e u, e v]⟫ = α ![u, v]) :
+    α = (alternatingFormEquiv V 2 a).compContinuousLinearMap e := by
+  ext v
+  have hv : v = ![v 0, v 1] := by
+    ext i
+    fin_cases i <;> rfl
+  rw [hv, ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two,
+    alternatingFormEquiv_apply]
+  exact (ha _ _).symm
+
 /-! ### Exterior multiplication and the interior product on forms -/
 
 section WedgeCovector
 
-open ContinuousAlternatingMap (curryLeftFlipL curryLeftFlipL_apply_apply)
+open _root_.ContinuousAlternatingMap (curryLeftFlipL curryLeftFlipL_apply_apply)
 
 /-- **Exterior multiplication by a covector**: the map `α ↦ ⟪u, ·⟫ ∧ α` from `k`-forms to
 `(k + 1)`-forms, read through the identification of forms with the exterior powers as exterior
@@ -257,7 +277,7 @@ def wedgeCovectorₗ (k : ℕ) :
 theorem wedgeCovectorₗ_apply (k : ℕ) (u : V) : wedgeCovectorₗ k u = wedgeCovector u k := by
   ext α : 1
   simp only [wedgeCovectorₗ, LinearMap.comp_apply, ExteriorAlgebra.wedgeLeftₗ_apply,
-    LinearEquiv.coe_coe, LinearMap.coe_toContinuousLinearMap', LinearEquiv.arrowCongr_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.coe_toContinuousLinearMap', LinearEquiv.arrowCongr_apply,
     wedgeCovector_apply]
 
 /-- Exterior multiplication by a covector is additive in the covector:
@@ -355,12 +375,12 @@ theorem alternatingFormEquiv_symm_alternatizeUncurryFin {ι : Type*} [Fintype ι
       innerₗ_apply_apply]
     ring
   rw [ContinuousAlternatingMap.alternatizeUncurryFin_apply, map_sum,
-    ContinuousAlternatingMap.sum_apply, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_comm]
+    sum_apply, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   -- Summing over the frame reassembles `vⱼ = ∑ᵢ ⟪eᵢ, vⱼ⟫ eᵢ`.
   conv_lhs => rw [← b.sum_repr' (v j)]
-  simp only [map_sum, map_smul, ContinuousAlternatingMap.sum_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
+  simp only [map_sum, map_smul, sum_apply,
+    smul_apply, smul_eq_mul, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
     Int.cast_one, Finset.mul_sum]
 
 /-- **Exterior multiplication as an alternation**: the alternation of `v ↦ ⟪u, v⟫ α` is the

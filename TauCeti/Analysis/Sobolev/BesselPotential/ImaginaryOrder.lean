@@ -9,6 +9,7 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 public import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Cpow
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 
@@ -96,7 +97,7 @@ theorem besselPotential_fourierMultiplierCLM_japaneseBracketCpow (s : ℝ) (z : 
       fourierMultiplierCLM F (TauCeti.japaneseBracketCpow (z.im * Complex.I))
         (besselPotential E F s u) := by
   have hr (r : ℝ) : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.hasTemperateGrowth_ofReal.comp (Function.hasTemperateGrowth_one_add_norm_sq_rpow E _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   -- `besselPotential E F r` is the Fourier multiplier with the real bracket power.
   have hb (r : ℝ) (v : 𝓢'(E, F)) : besselPotential E F r v =
       fourierMultiplierCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (r / 2) : ℝ) : ℂ)) v := by

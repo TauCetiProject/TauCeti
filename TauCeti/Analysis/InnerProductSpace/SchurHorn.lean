@@ -38,6 +38,11 @@ The case `φ = x²` says that the Euclidean norm of the diagonal is at most that
 The sum of the diagonal entries is the trace, so it equals the sum of the eigenvalues in every
 orthonormal basis.
 
+Applied in the eigenbasis of a convex combination `T = ∑ⱼ wⱼ Sⱼ` of symmetric operators, whose
+diagonal is the average of the diagonals of the `Sⱼ`, it gives Jensen's inequality for trace
+functions: `∑ᵢ φ(λᵢ(T)) ≤ ∑ⱼ wⱼ ∑ᵢ φ(λᵢ(Sⱼ))` for convex `φ`, that is, `A ↦ tr φ(A)` is convex,
+and the reverse inequality for concave `φ`.
+
 Conversely (Horn), every point of that convex hull is the diagonal of `T` in some orthonormal
 basis. Rotating two basis vectors `eᵢ, eⱼ` in the plane they span moves the diagonal entry at `i`
 continuously from `dᵢ` to `dⱼ` while keeping `dᵢ + dⱼ` and the other entries fixed, so the
@@ -67,6 +72,9 @@ exactly the tuples majorized by its spectrum.
   Schur–Horn inequality `∑ₖ φ(dₖ) ≤ ∑ᵢ φ(λᵢ)` for convex `φ`.
 * `LinearMap.IsSymmetric.sum_re_inner_apply_self_eq_sum_eigenvalues`: the diagonal entries sum to
   the sum of the eigenvalues in every orthonormal basis.
+* `LinearMap.IsSymmetric.sum_map_eigenvalues_le_sum_mul_sum_map_eigenvalues`,
+  `LinearMap.IsSymmetric.sum_mul_sum_map_eigenvalues_le_sum_map_eigenvalues`: Jensen's inequality
+  for convex and for concave trace functions.
 * `LinearMap.IsSymmetric.sum_sq_re_inner_apply_self_le_sum_sq_eigenvalues`:
   `∑ₖ dₖ² ≤ ∑ᵢ λᵢ²`.
 * `LinearMap.IsSymmetric.sum_mul_re_inner_apply_self_le_sum_mul_eigenvalues`: for a decreasing
@@ -89,6 +97,9 @@ exactly the tuples majorized by its spectrum.
 * A. W. Marshall, I. Olkin, B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer (2011), Theorems 9.B.1 and 9.B.2.
 * R. Bhatia, *Matrix Analysis*, Graduate Texts in Mathematics 169, Springer (1997), §II.1.
+* E. A. Carlen, *Trace inequalities and quantum entropy: an introductory course*, in *Entropy and
+  the Quantum*, Contemp. Math. **529** (2010), 73–140 (Peierls's inequality and the convexity of
+  trace functions).
 -/
 
 public section
@@ -232,6 +243,55 @@ theorem sum_mul_re_inner_apply_self_le_sum_mul_eigenvalues (hT : T.IsSymmetric)
   rw [hdiag]
   exact (hc.monovary (hT.eigenvalues_antitone hn)).dotProduct_mulVec_le_of_mem_doublyStochastic
     (e.schurWeight_mem_doublyStochastic _)
+
+/-- **Jensen's inequality for convex trace functions.** Let `T = ∑ⱼ wⱼ Sⱼ` be a convex
+combination of symmetric operators `Sⱼ`, and let `φ` be convex on a set `s` containing the
+eigenvalues of every `Sⱼ`. Then `∑ᵢ φ(λᵢ(T)) ≤ ∑ⱼ wⱼ ∑ᵢ φ(λᵢ(Sⱼ))`, that is
+`tr φ(∑ⱼ wⱼ Sⱼ) ≤ ∑ⱼ wⱼ tr φ(Sⱼ)`. -/
+theorem sum_map_eigenvalues_le_sum_mul_sum_map_eigenvalues (hT : T.IsSymmetric)
+    (hn : finrank 𝕜 E = n) {S : ι → E →ₗ[𝕜] E} (hS : ∀ j, (S j).IsSymmetric) {w : ι → ℝ}
+    (hw₀ : ∀ j, 0 ≤ w j) (hw₁ : ∑ j, w j = 1) (hTS : T = ∑ j, (w j : 𝕜) • S j) {s : Set ℝ}
+    {φ : ℝ → ℝ} (hφ : ConvexOn ℝ s φ) (hs : ∀ j i, (hS j).eigenvalues hn i ∈ s) :
+    ∑ i, φ (hT.eigenvalues hn i) ≤ ∑ j, w j * ∑ i, φ ((hS j).eigenvalues hn i) := by
+  -- In the eigenbasis of `T`, the diagonal of `T` is the average of the diagonals of the `Sⱼ`:
+  -- scalar Jensen applies to each diagonal entry, and the forward Schur–Horn inequality bounds
+  -- the diagonal of each `Sⱼ` by its spectrum.
+  set e := hT.eigenvectorBasis hn
+  -- The diagonal entries of each `Sⱼ` in the eigenbasis of `T` are averages of its eigenvalues.
+  have hd (j : ι) (k : Fin n) : RCLike.re ⟪S j (e k), e k⟫_𝕜 ∈ s := by
+    rw [(hS j).re_inner_apply_self_eq_sum_schurWeight_mul_eigenvalues hn e k]
+    exact hφ.1.sum_mem (fun i _ ↦ OrthonormalBasis.schurWeight_nonneg _ _ i k)
+      (OrthonormalBasis.sum_schurWeight_col _ _ k) fun i _ ↦ hs j i
+  -- The diagonal of `T` in its own eigenbasis is its spectrum.
+  have hTd (k : Fin n) : hT.eigenvalues hn k = ∑ j, w j * RCLike.re ⟪S j (e k), e k⟫_𝕜 := by
+    have h : RCLike.re ⟪T (e k), e k⟫_𝕜 = hT.eigenvalues hn k := by
+      simp [e, hT.apply_eigenvectorBasis, inner_smul_left]
+    rw [← h, hTS]
+    simp [LinearMap.sum_apply, sum_inner, inner_smul_left]
+  calc ∑ i, φ (hT.eigenvalues hn i)
+      = ∑ k, φ (∑ j, w j • RCLike.re ⟪S j (e k), e k⟫_𝕜) := by simp [hTd]
+    _ ≤ ∑ k, ∑ j, w j • φ (RCLike.re ⟪S j (e k), e k⟫_𝕜) :=
+        Finset.sum_le_sum fun k _ ↦
+          hφ.map_sum_le (fun j _ ↦ hw₀ j) hw₁ fun j _ ↦ hd j k
+    _ = ∑ j, w j * ∑ k, φ (RCLike.re ⟪S j (e k), e k⟫_𝕜) := by
+        rw [Finset.sum_comm]
+        simp [Finset.mul_sum]
+    _ ≤ ∑ j, w j * ∑ i, φ ((hS j).eigenvalues hn i) :=
+        Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left
+          ((hS j).sum_map_re_inner_apply_self_le_sum_map_eigenvalues hn e hφ (hs j)) (hw₀ j)
+
+/-- **Jensen's inequality for concave trace functions**: the reverse of
+`LinearMap.IsSymmetric.sum_map_eigenvalues_le_sum_mul_sum_map_eigenvalues`. If `T = ∑ⱼ wⱼ Sⱼ` is a
+convex combination of symmetric operators and `φ` is concave on a set containing the eigenvalues
+of every `Sⱼ`, then `∑ⱼ wⱼ tr φ(Sⱼ) ≤ tr φ(T)`. -/
+theorem sum_mul_sum_map_eigenvalues_le_sum_map_eigenvalues (hT : T.IsSymmetric)
+    (hn : finrank 𝕜 E = n) {S : ι → E →ₗ[𝕜] E} (hS : ∀ j, (S j).IsSymmetric) {w : ι → ℝ}
+    (hw₀ : ∀ j, 0 ≤ w j) (hw₁ : ∑ j, w j = 1) (hTS : T = ∑ j, (w j : 𝕜) • S j) {s : Set ℝ}
+    {φ : ℝ → ℝ} (hφ : ConcaveOn ℝ s φ) (hs : ∀ j i, (hS j).eigenvalues hn i ∈ s) :
+    ∑ j, w j * ∑ i, φ ((hS j).eigenvalues hn i) ≤ ∑ i, φ (hT.eigenvalues hn i) := by
+  have h := hT.sum_map_eigenvalues_le_sum_mul_sum_map_eigenvalues hn hS hw₀ hw₁ hTS hφ.neg hs
+  simp only [Pi.neg_apply, Finset.sum_neg_distrib, mul_neg] at h
+  exact neg_le_neg_iff.mp h
 
 end LinearMap.IsSymmetric
 

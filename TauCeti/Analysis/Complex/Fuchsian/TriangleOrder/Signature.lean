@@ -31,6 +31,9 @@ elliptic orders and the cusp count in the orbifold signature of a triangle group
 
 ## Main declarations
 
+* `ConvexPolygon.natCard_finiteVertexCycle_doubleTriangleSidePairing` and
+  `ConvexPolygon.natCard_idealVertexCycle_doubleTriangleSidePairing`: the finite and the ideal
+  vertex cycles of the double are as many as the finite and the ideal vertices of `P`.
 * `ConvexPolygon.doubleTriangleEllipticOrbitEquiv`: the finite vertices of `P` are in bijection
   with the elliptic orbits of `Γ`, each vertex going to its orbit.
 * `ConvexPolygon.doubleTriangleCuspOrbitEquiv`: the ideal vertices of `P` are in bijection with
@@ -107,6 +110,25 @@ private theorem isLeft_and_cycleMap_ne_one_iff (j : Fin 4) :
       (P.vertex ((![0, 2, 1, 2] : Fin 4 → Fin 3) j)).isLeft := by
   rw [← isLeft_doubleTriangle_vertex (h₀ := h₀) (h₁ := h₁)]
   exact ⟨And.left, fun hj ↦ ⟨hj, doubleTriangleSidePairing_cycleMap_ne_one hj⟩⟩
+
+/-! ### Vertex cycles -/
+
+/-- **The finite vertex cycles of the double of a triangle.** They correspond to the finite
+vertices of the triangle: of the three vertex cycles `{P 0}`, `{P 1}` and `{P 2, P 2'}` of the
+double, those at finite vertices of `P`. -/
+theorem natCard_finiteVertexCycle_doubleTriangleSidePairing :
+    Nat.card (P.doubleTriangleSidePairing h₀ h₁).FiniteVertexCycle =
+      Nat.card {i : Fin 3 // (P.vertex i).isLeft} :=
+  Nat.card_congr <| doubleTriangleCycleEquiv fun j ↦ by
+    rw [isLeft_doubleTriangle_vertex (h₀ := h₀) (h₁ := h₁)]
+
+/-- **The ideal vertex cycles of the double of a triangle.** They correspond to the ideal
+vertices of the triangle. -/
+theorem natCard_idealVertexCycle_doubleTriangleSidePairing :
+    Nat.card (P.doubleTriangleSidePairing h₀ h₁).IdealVertexCycle =
+      Nat.card {i : Fin 3 // (P.vertex i).isRight} :=
+  Nat.card_congr <| doubleTriangleCycleEquiv fun j ↦ by
+    rw [isRight_doubleTriangle_vertex (h₀ := h₀) (h₁ := h₁)]
 
 /-! ### Elliptic points -/
 

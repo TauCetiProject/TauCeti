@@ -8,8 +8,10 @@ module
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Extension
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.BaseChange
-public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Basic
+public import TauCeti.NumberTheory.NumberField.HermitianBundle.Degree.Line
 public import TauCeti.RingTheory.Ideal.Norm.TensorProduct
+
+import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
 # The Arakelov degree under base change
@@ -23,7 +25,8 @@ index of `𝓞 L (1 ⊗ s)` in `𝓞 L ⊗ E` is `#(E / 𝓞 K s) ^ [L : K]`
 (`TauCeti.cardQuot_span_one_tmul`, from Mathlib's `Ideal.absNorm_algebraMap`), so the index term
 is multiplied by `[L : K]` too, and the section degrees satisfy `deg(1 ⊗ s) = [L : K] deg(s)`
 for every `s` (`TauCeti.HermitianMetric.sectionDegree_baseChange`). For a nonzero section `s` of a
-hermitian line this is the Arakelov degree identity `deg(Ē_{𝓞 L}) = [L : K] deg(Ē)`.
+hermitian line this is the Arakelov degree identity `deg^(Ē_{𝓞 L}) = [L : K] deg^(Ē)`
+(`TauCeti.HermitianMetric.lineDegree_baseChange`).
 
 More generally, if the base change `Ē_{𝓞 L}` is a sublattice of finite index of a hermitian bundle
 `F` over `𝓞 L` with the same metrics, then for a nonzero section `s` of a hermitian line `Ē`,
@@ -35,6 +38,8 @@ More generally, if the base change `Ē_{𝓞 L}` is a sublattice of finite index
 * `TauCeti.HermitianMetric.sum_log_norm_baseChange_one_tmul`: the archimedean term of the degree
   is multiplied by `[L : K]` under base change.
 * `TauCeti.HermitianMetric.sectionDegree_baseChange`: `deg(1 ⊗ s) = [L : K] deg(s)`.
+* `TauCeti.HermitianMetric.lineDegree_baseChange`: `deg^(Ē_{𝓞 L}) = [L : K] deg^(Ē)` for a
+  hermitian line `Ē`.
 * `TauCeti.HermitianMetric.sectionDegree_map_baseChange`: for a norm-preserving embedding
   `f : 𝓞 L ⊗ E → F` of finite cokernel, `deg(f (1 ⊗ s)) = [L : K] deg(s) + log #(F / f(𝓞 L ⊗ E))`.
 
@@ -77,6 +82,17 @@ theorem sectionDegree_baseChange (s : E) :
     cardQuot_span_one_tmul (𝓞 L) s, IsFractionRing.finrank_eq (𝓞 K) K (𝓞 L) L, Nat.cast_pow,
     Real.log_pow]
   ring
+
+/-- **The Arakelov degree of a hermitian line under base change**:
+`deg^(Ē_{𝓞 L}) = [L : K] deg^(Ē)`. -/
+theorem lineDegree_baseChange [Module.Invertible (𝓞 K) E] :
+    (h.baseChange (L := L)).lineDegree = Module.finrank K L * h.lineDegree := by
+  have := Module.Invertible.nontrivial (𝓞 K) E
+  obtain ⟨s, hs⟩ := exists_ne (0 : E)
+  have hs' : (1 : 𝓞 L) ⊗ₜ[𝓞 K] s ≠ 0 := fun h0 ↦
+    hs (Module.Flat.tensorProduct_mk_injective (𝓞 K) E (𝓞 L) (by simpa using h0))
+  rw [h.baseChange.lineDegree_eq_sectionDegree_of_invertible hs', sectionDegree_baseChange,
+    h.lineDegree_eq_sectionDegree_of_invertible hs]
 
 /-- **The degree of a lattice containing a base change**. Let `f : 𝓞 L ⊗ E → F` be an injective
 `𝓞 L`-linear map preserving the norms, with `F / f(𝓞 L ⊗ E)` finite. For a section `s` with

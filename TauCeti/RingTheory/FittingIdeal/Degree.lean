@@ -58,8 +58,8 @@ torsion, such as `V` itself, has `Fitt₀ = 0` and degree `⊤`.
 * `AddValuation.fittingDegree_eq_add_of_exact`: over a valuation ring, for `v` nonnegative on `V`,
   `deg B = deg A + deg C` for a short exact sequence `0 → A → B → C → 0` of finitely presented
   modules.
-* `AddValuation.fittingDegree_eq_zero_iff`: over a Bézout ring, for `v` nonnegative on `V` and
-  vanishing only at units, a finitely presented module `M` has `deg M = 0` exactly when `M = 0`.
+* `AddValuation.fittingDegree_eq_zero_iff`: for `v` nonnegative on `V` and vanishing only at
+  units, a finite module `M` has `deg M = 0` exactly when `M = 0`.
 * `AddValuation.fittingDegree_ne_top_iff`: over a Bézout domain, for `v` infinite only at `0`, a
   finitely presented module `M` has finite degree exactly when `M` is torsion.
 * `AddValuation.fittingDegree_baseChange`: the degree of a finitely presented module is invariant
@@ -135,6 +135,22 @@ theorem fittingDegree_eq_zero_of_subsingleton (hv : ∀ x, 0 ≤ v x) [Subsingle
   rw [Ideal.span_singleton_one, fittingIdeal_zero_eq_top_iff]
   infer_instance
 
+/-- For an additive valuation `v` which is nonnegative and vanishes only at units, a finite module
+has degree zero exactly when it is zero. -/
+theorem fittingDegree_eq_zero_iff (hv : ∀ x, 0 ≤ v x) (hunit : ∀ x, v x = 0 → IsUnit x) :
+    v.fittingDegree M = 0 ↔ Subsingleton M := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ v.fittingDegree_eq_zero_of_subsingleton hv⟩
+  by_cases hp : (fittingIdeal V M 0).IsPrincipal
+  · rw [v.fittingDegree_eq_generator] at h
+    rw [← fittingIdeal_zero_eq_top_iff (R := V), ← (fittingIdeal V M 0).span_singleton_generator,
+      Ideal.span_singleton_eq_top]
+    exact hunit _ h
+  · -- A non-principal `Fitt₀ M` has degree `⊤`, and `⊤ = v 0 = 0` makes `0` a unit of `V`.
+    rw [v.fittingDegree_eq_top_of_not_isPrincipal hp] at h
+    have : Subsingleton V := subsingleton_of_zero_eq_one
+      (isUnit_zero_iff.1 (hunit 0 (v.map_zero.trans h)))
+    exact Module.subsingleton V M
+
 /-- The degree of a finite product of cyclic modules `∏ i, V ⧸ (x i)` is `∑ i, v (x i)`. -/
 theorem fittingDegree_pi_quotient_span_singleton (hv : ∀ x, 0 ≤ v x) {ι : Type*} [Fintype ι]
     (x : ι → V) : v.fittingDegree ((i : ι) → V ⧸ Ideal.span {x i}) = ∑ i, v (x i) := by
@@ -166,15 +182,6 @@ theorem exists_fittingIdeal_eq_span_and_fittingDegree_eq [Module.FinitePresentat
     ∃ x : V, fittingIdeal V M 0 = Ideal.span {x} ∧ v.fittingDegree M = v x := by
   have := isPrincipal_fittingIdeal (V := V) (M := M) 0
   exact ⟨_, (fittingIdeal V M 0).span_singleton_generator.symm, v.fittingDegree_eq_generator⟩
-
-/-- Over a Bézout ring, such as a valuation ring, with an additive valuation `v` which is
-nonnegative and vanishes only at units, a finitely presented module has degree zero exactly when it
-is zero. -/
-theorem fittingDegree_eq_zero_iff (hv : ∀ x, 0 ≤ v x) (hunit : ∀ x, v x = 0 → IsUnit x)
-    [Module.FinitePresentation V M] : v.fittingDegree M = 0 ↔ Subsingleton M := by
-  obtain ⟨x, hx, hd⟩ := v.exists_fittingIdeal_eq_span_and_fittingDegree_eq (M := M)
-  rw [hd, ← fittingIdeal_zero_eq_top_iff (R := V) (M := M), hx, Ideal.span_singleton_eq_top]
-  exact ⟨hunit x, map_eq_zero_of_isUnit hv⟩
 
 /-- **Fargues's degree is invariant under extension of scalars.** Let `W` be a `V`-algebra with an
 additive valuation `w` which is nonnegative on `W` and extends `v`. Then a finitely presented

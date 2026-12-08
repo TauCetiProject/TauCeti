@@ -10,6 +10,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import TauCeti.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
 
@@ -30,6 +31,9 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 * `TauCeti.hasSum_int_iff_natCast_sub`: reindex a family supported in `[-k, ∞)` by `n ↦ n - k`.
 * `TauCeti.hasSum_mul_zpow_natCast_sub_iff`: move an integer-power shift between the summands and
   their sum.
+* `TauCeti.hasSum_conditional_nat_iff`, `TauCeti.summable_conditional_nat_iff`: a sequence is
+  summable for `SummationFilter.conditional ℕ` exactly when its partial sums `∑_{n < N} f n`
+  converge, and its conditional sum is their limit.
 * `TauCeti.tsum_Ioi_eq_tsum_nat_add`: the tail `∑_{m > n} f m` is the sum of the family shifted
   by `n + 1`.
 * `Summable.tsum_Ioi_eq_add`: the tail `∑_{m > n} f m` splits off its first term `f (n + 1)`,
@@ -50,6 +54,11 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 * `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: if the partial sums `∑_{a < j ≤ 0} f j` and
   `∑_{0 < j ≤ b} f j` converge, then so do the two-sided partial sums `∑_{a < j ≤ b} f j`, as
   `a → -∞` and `b → ∞`, to the sum of the two limits.
+* `HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero`: if the paired terms
+  `f (2 n) + f (2 n + 1)` sum to `a` and `f n → 0`, then the partial sums `∑_{k < N} f k` tend
+  to `a`; this is how a conditionally convergent series such as an alternating one is summed from
+  its pairs. It is adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean`
+  of B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -112,6 +121,21 @@ theorem _root_.Summable.tsum_int_eq_sum_zmod_tsum {E : Type*} [AddCommGroup E] [
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hr : (ZMod.finEquiv M).toEquiv r = (r.val : ZMod M) := ZMod.finEquiv_apply r
   simp only [hr, ZMod.val_natCast_of_lt r.isLt]
+
+/-- A sequence has conditional sum `a` exactly when its partial sums `∑_{n < N} f n` tend to
+`a`. -/
+theorem hasSum_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} {a : α} : HasSum f a (SummationFilter.conditional ℕ) ↔
+      Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) := by
+  rw [HasSum, SummationFilter.conditional_filter_eq_map_range, Filter.tendsto_map'_iff,
+    Function.comp_def]
+
+/-- A sequence is conditionally summable exactly when its partial sums `∑_{n < N} f n`
+converge. -/
+theorem summable_conditional_nat_iff {α : Type*} [AddCommMonoid α] [TopologicalSpace α]
+    {f : ℕ → α} : Summable f (SummationFilter.conditional ℕ) ↔
+      ∃ a, Filter.Tendsto (fun N ↦ ∑ n ∈ Finset.range N, f n) Filter.atTop (nhds a) :=
+  exists_congr fun _ ↦ hasSum_conditional_nat_iff
 
 /-- A sum over the natural numbers greater than `n` is the sum of the family shifted by
 `n + 1`. -/
@@ -222,3 +246,38 @@ theorem Filter.Tendsto.sum_Ioc_prod_atBot_atTop [ContinuousAdd M] {v w : M}
     (Finset.Ioc_disjoint_Ioc_of_le le_rfl), Finset.Ioc_union_Ioc_eq_Ioc ha hb]
 
 end PartialSums
+
+section PairedPartialSums
+
+open Filter Topology
+
+variable {M : Type*} [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M] {f : ℕ → M}
+
+/-- **Partial sums from paired terms.** If the sums `f (2 n) + f (2 n + 1)` of consecutive pairs
+of terms have the sum `a` and the terms tend to `0`, then the partial sums `∑_{k < N} f k` tend
+to `a`. The family `f` itself need not be summable, as for an alternating series.
+
+Adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean` of B. Braams,
+`lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>. -/
+theorem HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero {a : M}
+    (h : HasSum (fun n ↦ f (2 * n) + f (2 * n + 1)) a) (hf : Tendsto f atTop (𝓝 0)) :
+    Tendsto (fun N ↦ ∑ k ∈ Finset.range N, f k) atTop (𝓝 a) := by
+  have heven (n : ℕ) : ∑ k ∈ Finset.range (2 * n), f k =
+      ∑ m ∈ Finset.range n, (f (2 * m) + f (2 * m + 1)) := by
+    rw [Finset.sum_range_two_mul, Finset.sum_add_distrib]
+  have h0 : Tendsto (fun n ↦ ∑ k ∈ Finset.range (2 * n), f k) atTop (𝓝 a) := by
+    simpa only [heven] using h.tendsto_sum_nat
+  have h1 : Tendsto (fun n ↦ ∑ k ∈ Finset.range (2 * n + 1), f k) atTop (𝓝 a) := by
+    have h2 : Tendsto (fun n : ℕ ↦ 2 * n) atTop atTop :=
+      tendsto_atTop_mono (fun n ↦ by simp only [id]; omega) tendsto_id
+    simpa only [Finset.sum_range_succ, Function.comp_apply, add_zero] using h0.add (hf.comp h2)
+  rw [tendsto_atTop'] at h0 h1 ⊢
+  intro s hs
+  obtain ⟨N₀, hN₀⟩ := h0 s hs
+  obtain ⟨N₁, hN₁⟩ := h1 s hs
+  refine ⟨2 * (N₀ + N₁), fun n hn ↦ ?_⟩
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+  · exact hN₀ k (by omega)
+  · exact hN₁ k (by omega)
+
+end PairedPartialSums

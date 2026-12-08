@@ -8,15 +8,21 @@ module
 public import TauCeti.Algebra.Jordan.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.Data.Fin.VecNotation
+public import TauCeti.Algebra.DirectSum.Component
+public import TauCeti.Algebra.Module.GradedModule.Internal
 
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.Tactic.LinearCombination
 
 /-!
 # Peirce decomposition at an idempotent
 
 The Jordan identity implies `2L³ - 3L² + L = 0` for multiplication by an idempotent.
-Its Lagrange projections give a unique decomposition into the `1`, `⅟2` and `0` spaces.
+Its Lagrange projections give a unique decomposition into the `1`, `⅟2` and `0` spaces,
+packaged as the internal grading `TauCeti.Jordan.peirceGrading` by `Fin 3`. The projections are
+its homogeneous components, so their idempotence and orthogonality are those of
+`TauCeti.homogeneousComponent`.
 The product rules show that the extreme spaces annihilate one another, their multiplication
 operators commute, and products of half-space elements have no half-component. Multiplication
 by an extreme-space element preserves every Peirce space. Together these laws reduce Jordan
@@ -91,6 +97,27 @@ theorem peirceOne_add_peirceHalf_add_peirceZero (c y : J) :
     peirceOne R c y + peirceHalf R c y + peirceZero R c y = y := by
   simp only [peirceOne_apply, peirceHalf_apply, peirceZero_apply]
   module
+
+variable (R) in
+/-- The three Peirce projections, indexed by `Fin 3` like `peirceSpaces`. -/
+def peirceProjections (c : J) : Fin 3 → Module.End R J :=
+  ![peirceOne R c, peirceHalf R c, peirceZero R c]
+
+/-- The Peirce projection of index `0` is the `one` projection. -/
+@[simp]
+theorem peirceProjections_zero (c : J) : peirceProjections R c 0 = peirceOne R c := (rfl)
+
+/-- The Peirce projection of index `1` is the `half` projection. -/
+@[simp]
+theorem peirceProjections_one (c : J) : peirceProjections R c 1 = peirceHalf R c := (rfl)
+
+/-- The Peirce projection of index `2` is the `zero` projection. -/
+@[simp]
+theorem peirceProjections_two (c : J) : peirceProjections R c 2 = peirceZero R c := (rfl)
+
+/-- The Peirce projections sum to the identity, even without idempotence. -/
+theorem sum_apply_peirceProjections (c y : J) : ∑ i, peirceProjections R c i y = y := by
+  simp [Fin.sum_univ_three]
 
 /-- The `one` projection fixes the `1`-Peirce space. -/
 @[simp]
@@ -187,43 +214,48 @@ theorem eq_zero_of_mem_peirceSpace_of_add_add_eq_zero {c x y z : J}
     x = 0 ∧ y = 0 ∧ z = 0 := by
   simpa using eq_projections_of_add_add_eq hx hy hz h
 
-/-- The `1`-space meets the sum of the other two spaces trivially. -/
-theorem peirceSpace_one_inf_sup_eq_bot (c : J) :
-    peirceSpace R c 1 ⊓ (peirceSpace R c ⅟(2 : R) ⊔ peirceSpace R c 0) = ⊥ := by
-  apply bot_unique
-  rintro x ⟨hx, hx'⟩
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx'
-  have he : peirceOne R c (y + z) = 0 := by simp [hy, hz]
-  simpa only [Submodule.mem_bot, he] using (peirceOne_of_mem_peirceSpace_one hx).symm
+variable (R) in
+/-- The three Peirce spaces at `c`, indexed by `Fin 3`: the pieces `0`, `1` and `2` are the
+spaces of eigenvalue `1`, `⅟2` and `0`. -/
+def peirceSpaces (c : J) : Fin 3 → Submodule R J :=
+  ![peirceSpace R c 1, peirceSpace R c ⅟(2 : R), peirceSpace R c 0]
 
-/-- The half- and zero-spaces meet trivially. -/
-theorem peirceSpace_invOf_two_inf_zero_eq_bot (c : J) :
-    peirceSpace R c ⅟(2 : R) ⊓ peirceSpace R c 0 = ⊥ := by
-  apply bot_unique
-  intro x hx
-  have h := peirceHalf_of_mem_peirceSpace_invOf_two hx.1
-  rw [peirceHalf_of_mem_peirceSpace_zero hx.2] at h
-  exact h.symm
+/-- The Peirce piece of index `0` is the `1`-space. -/
+@[simp]
+theorem peirceSpaces_zero (c : J) : peirceSpaces R c 0 = peirceSpace R c 1 := (rfl)
 
-/-- The three Peirce spaces form an independent family of submodules. -/
-theorem peirceSpace_iSupIndep (c : J) :
-    iSupIndep ![peirceSpace R c 1, peirceSpace R c ⅟(2 : R), peirceSpace R c 0] := by
-  simp only [iSupIndep_fin_three, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
-  refine ⟨disjoint_iff.mpr (peirceSpace_one_inf_sup_eq_bot c), ?_, ?_⟩
-  · apply disjoint_iff.mpr
-    apply bot_unique
-    rintro x ⟨hx, hx'⟩
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx'
-    have he : peirceHalf R c (y + z) = 0 := by simp [hy, hz]
-    simpa only [Submodule.mem_bot, he] using
-      (peirceHalf_of_mem_peirceSpace_invOf_two hx).symm
-  · apply disjoint_iff.mpr
-    apply bot_unique
-    rintro x ⟨hx, hx'⟩
-    obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx'
-    have he : peirceZero R c (y + z) = 0 := by simp [hy, hz]
-    simpa only [Submodule.mem_bot, he] using (peirceZero_of_mem_peirceSpace_zero hx).symm
+/-- The Peirce piece of index `1` is the half-space. -/
+@[simp]
+theorem peirceSpaces_one (c : J) : peirceSpaces R c 1 = peirceSpace R c ⅟(2 : R) := (rfl)
+
+/-- The Peirce piece of index `2` is the `0`-space. -/
+@[simp]
+theorem peirceSpaces_two (c : J) : peirceSpaces R c 2 = peirceSpace R c 0 := (rfl)
+
+/-- The three Peirce spaces form an independent family of submodules, even without idempotence. -/
+theorem peirceSpaces_iSupIndep (c : J) : iSupIndep (peirceSpaces R c) := by
+  classical
+  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
+  intro s v hv hsum
+  -- Extend `v` by zero to all of `Fin 3` and apply the three-term uniqueness.
+  let w : Fin 3 → J := fun i ↦ if i ∈ s then v i else 0
+  have hw (i : Fin 3) : w i ∈ peirceSpaces R c i := by
+    by_cases hi : i ∈ s
+    · simpa [w, hi] using hv i hi
+    · simp [w, hi]
+  have hw0 : w 0 + w 1 + w 2 = 0 := by
+    rw [← Fin.sum_univ_three, ← hsum]
+    simp [w, Finset.sum_ite_mem]
+  have h0 := hw 0
+  have h1 := hw 1
+  have h2 := hw 2
+  rw [peirceSpaces_zero] at h0
+  rw [peirceSpaces_one] at h1
+  rw [peirceSpaces_two] at h2
+  obtain ⟨h0, h1, h2⟩ := eq_zero_of_mem_peirceSpace_of_add_add_eq_zero h0 h1 h2 hw0
+  have hw' (i : Fin 3) : w i = 0 := by fin_cases i <;> assumption
+  intro i hi
+  simpa [w, hi] using hw' i
 
 variable [IsCommJordan J]
 
@@ -275,49 +307,6 @@ theorem peirceOne_add_peirceHalf_add_peirceZero_eq_id (c : J) :
   ext y
   exact peirceOne_add_peirceHalf_add_peirceZero c y
 
-/-- The `one` projection fixes its image. -/
-@[simp]
-theorem peirceOne_peirceOne {c : J} (hc : c * c = c) (y : J) :
-    peirceOne R c (peirceOne R c y) = peirceOne R c y :=
-  peirceOne_of_mem_peirceSpace_one (peirceOne_mem_peirceSpace hc y)
-
-/-- The `one` projection kills the half projection. -/
-@[simp]
-theorem peirceOne_peirceHalf {c : J} (hc : c * c = c) (y : J) :
-    peirceOne R c (peirceHalf R c y) = 0 :=
-  peirceOne_of_mem_peirceSpace_invOf_two (peirceHalf_mem_peirceSpace hc y)
-
-/-- The `one` projection kills the zero projection. -/
-@[simp]
-theorem peirceOne_peirceZero {c : J} (hc : c * c = c) (y : J) :
-    peirceOne R c (peirceZero R c y) = 0 :=
-  peirceOne_of_mem_peirceSpace_zero (peirceZero_mem_peirceSpace hc y)
-
-/-- Composition of the `one` and `one` projections. -/
-@[simp]
-theorem peirceOne_mul_peirceOne {c : J} (hc : c * c = c) :
-    peirceOne R c * peirceOne R c = peirceOne R c := by
-  ext y
-  exact peirceOne_peirceOne hc y
-
-/-- Composition of the `one` and `half` projections. -/
-@[simp]
-theorem peirceOne_mul_peirceHalf {c : J} (hc : c * c = c) :
-    peirceOne R c * peirceHalf R c = 0 := by
-  ext y
-  exact peirceOne_peirceHalf hc y
-
-/-- Composition of the `one` and `zero` projections. -/
-@[simp]
-theorem peirceOne_mul_peirceZero {c : J} (hc : c * c = c) :
-    peirceOne R c * peirceZero R c = 0 := by
-  ext y
-  exact peirceOne_peirceZero hc y
-
-/-- The `one` projection is an idempotent endomorphism. -/
-theorem isIdempotentElem_peirceOne {c : J} (hc : c * c = c) :
-    IsIdempotentElem (peirceOne R c) := peirceOne_mul_peirceOne hc
-
 /-- The range of the `one` projection is its Peirce space. -/
 @[simp]
 theorem range_peirceOne {c : J} (hc : c * c = c) :
@@ -328,49 +317,6 @@ theorem range_peirceOne {c : J} (hc : c * c = c) :
     exact peirceOne_mem_peirceSpace hc y
   · intro hx
     exact ⟨x, peirceOne_of_mem_peirceSpace_one hx⟩
-
-/-- The `half` projection kills the one projection. -/
-@[simp]
-theorem peirceHalf_peirceOne {c : J} (hc : c * c = c) (y : J) :
-    peirceHalf R c (peirceOne R c y) = 0 :=
-  peirceHalf_of_mem_peirceSpace_one (peirceOne_mem_peirceSpace hc y)
-
-/-- The `half` projection fixes its image. -/
-@[simp]
-theorem peirceHalf_peirceHalf {c : J} (hc : c * c = c) (y : J) :
-    peirceHalf R c (peirceHalf R c y) = peirceHalf R c y :=
-  peirceHalf_of_mem_peirceSpace_invOf_two (peirceHalf_mem_peirceSpace hc y)
-
-/-- The `half` projection kills the zero projection. -/
-@[simp]
-theorem peirceHalf_peirceZero {c : J} (hc : c * c = c) (y : J) :
-    peirceHalf R c (peirceZero R c y) = 0 :=
-  peirceHalf_of_mem_peirceSpace_zero (peirceZero_mem_peirceSpace hc y)
-
-/-- Composition of the `half` and `one` projections. -/
-@[simp]
-theorem peirceHalf_mul_peirceOne {c : J} (hc : c * c = c) :
-    peirceHalf R c * peirceOne R c = 0 := by
-  ext y
-  exact peirceHalf_peirceOne hc y
-
-/-- Composition of the `half` and `half` projections. -/
-@[simp]
-theorem peirceHalf_mul_peirceHalf {c : J} (hc : c * c = c) :
-    peirceHalf R c * peirceHalf R c = peirceHalf R c := by
-  ext y
-  exact peirceHalf_peirceHalf hc y
-
-/-- Composition of the `half` and `zero` projections. -/
-@[simp]
-theorem peirceHalf_mul_peirceZero {c : J} (hc : c * c = c) :
-    peirceHalf R c * peirceZero R c = 0 := by
-  ext y
-  exact peirceHalf_peirceZero hc y
-
-/-- The `half` projection is an idempotent endomorphism. -/
-theorem isIdempotentElem_peirceHalf {c : J} (hc : c * c = c) :
-    IsIdempotentElem (peirceHalf R c) := peirceHalf_mul_peirceHalf hc
 
 /-- The range of the `half` projection is its Peirce space. -/
 @[simp]
@@ -383,49 +329,6 @@ theorem range_peirceHalf {c : J} (hc : c * c = c) :
   · intro hx
     exact ⟨x, peirceHalf_of_mem_peirceSpace_invOf_two hx⟩
 
-/-- The `zero` projection kills the one projection. -/
-@[simp]
-theorem peirceZero_peirceOne {c : J} (hc : c * c = c) (y : J) :
-    peirceZero R c (peirceOne R c y) = 0 :=
-  peirceZero_of_mem_peirceSpace_one (peirceOne_mem_peirceSpace hc y)
-
-/-- The `zero` projection kills the half projection. -/
-@[simp]
-theorem peirceZero_peirceHalf {c : J} (hc : c * c = c) (y : J) :
-    peirceZero R c (peirceHalf R c y) = 0 :=
-  peirceZero_of_mem_peirceSpace_invOf_two (peirceHalf_mem_peirceSpace hc y)
-
-/-- The `zero` projection fixes its image. -/
-@[simp]
-theorem peirceZero_peirceZero {c : J} (hc : c * c = c) (y : J) :
-    peirceZero R c (peirceZero R c y) = peirceZero R c y :=
-  peirceZero_of_mem_peirceSpace_zero (peirceZero_mem_peirceSpace hc y)
-
-/-- Composition of the `zero` and `one` projections. -/
-@[simp]
-theorem peirceZero_mul_peirceOne {c : J} (hc : c * c = c) :
-    peirceZero R c * peirceOne R c = 0 := by
-  ext y
-  exact peirceZero_peirceOne hc y
-
-/-- Composition of the `zero` and `half` projections. -/
-@[simp]
-theorem peirceZero_mul_peirceHalf {c : J} (hc : c * c = c) :
-    peirceZero R c * peirceHalf R c = 0 := by
-  ext y
-  exact peirceZero_peirceHalf hc y
-
-/-- Composition of the `zero` and `zero` projections. -/
-@[simp]
-theorem peirceZero_mul_peirceZero {c : J} (hc : c * c = c) :
-    peirceZero R c * peirceZero R c = peirceZero R c := by
-  ext y
-  exact peirceZero_peirceZero hc y
-
-/-- The `zero` projection is an idempotent endomorphism. -/
-theorem isIdempotentElem_peirceZero {c : J} (hc : c * c = c) :
-    IsIdempotentElem (peirceZero R c) := peirceZero_mul_peirceZero hc
-
 /-- The range of the `zero` projection is its Peirce space. -/
 @[simp]
 theorem range_peirceZero {c : J} (hc : c * c = c) :
@@ -437,52 +340,50 @@ theorem range_peirceZero {c : J} (hc : c * c = c) :
   · intro hx
     exact ⟨x, peirceZero_of_mem_peirceSpace_zero hx⟩
 
-/-- The Peirce decomposition as a linear equivalence with its three component spaces. -/
-def peirceLinearEquiv {c : J} (hc : c * c = c) :
-    J ≃ₗ[R] peirceSpace R c 1 × peirceSpace R c ⅟(2 : R) × peirceSpace R c 0 where
-  toFun y := (⟨peirceOne R c y, peirceOne_mem_peirceSpace hc y⟩,
-    ⟨peirceHalf R c y, peirceHalf_mem_peirceSpace hc y⟩,
-    ⟨peirceZero R c y, peirceZero_mem_peirceSpace hc y⟩)
-  invFun p := p.1 + p.2.1 + p.2.2
-  left_inv := peirceOne_add_peirceHalf_add_peirceZero c
-  right_inv p := by
-    rcases p with ⟨⟨x, hx⟩, ⟨y, hy⟩, ⟨z, hz⟩⟩
-    simp [map_add, hx, hy, hz]
-  map_add' x y := by simp [map_add]
-  map_smul' r x := by simp
+/-- Each Peirce projection takes values in its Peirce space. -/
+theorem apply_mem_peirceSpaces {c : J} (hc : c * c = c) (y : J) (i : Fin 3) :
+    peirceProjections R c i y ∈ peirceSpaces R c i := by
+  fin_cases i
+  · simpa [-mem_peirceSpace] using peirceOne_mem_peirceSpace (R := R) hc y
+  · simpa [-mem_peirceSpace] using peirceHalf_mem_peirceSpace (R := R) hc y
+  · simpa [-mem_peirceSpace] using peirceZero_mem_peirceSpace (R := R) hc y
 
+/-- At an idempotent the three Peirce spaces form an internal direct sum. -/
+theorem isInternal_peirceSpaces {c : J} (hc : c * c = c) :
+    DirectSum.IsInternal (peirceSpaces R c) := by
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (peirceSpaces_iSupIndep c) ?_
+  refine top_unique fun y _ ↦ ?_
+  rw [← sum_apply_peirceProjections (R := R) c y]
+  exact Submodule.sum_mem_iSup (apply_mem_peirceSpaces hc y)
+
+/-- The Peirce decomposition at an idempotent `c`, as an internal grading by `Fin 3`. -/
+noncomputable def peirceGrading {c : J} (hc : c * c = c) : InternalGrading R J (Fin 3) :=
+  ⟨peirceSpaces R c, isInternal_peirceSpaces hc⟩
+
+/-- The pieces of the Peirce grading are the Peirce spaces. -/
 @[simp]
-theorem peirceLinearEquiv_apply {c : J} (hc : c * c = c) (y : J) :
-    peirceLinearEquiv hc y = (⟨peirceOne R c y, peirceOne_mem_peirceSpace hc y⟩,
-      ⟨peirceHalf R c y, peirceHalf_mem_peirceSpace hc y⟩,
-      ⟨peirceZero R c y, peirceZero_mem_peirceSpace hc y⟩) := (rfl)
+theorem peirceGrading_piece {c : J} (hc : c * c = c) :
+    (peirceGrading (R := R) hc).piece = peirceSpaces R c := (rfl)
 
+/-- The homogeneous components of the Peirce grading are the three projection polynomials. -/
 @[simp]
-theorem peirceLinearEquiv_symm_apply {c : J} (hc : c * c = c)
-    (p : peirceSpace R c 1 × peirceSpace R c ⅟(2 : R) × peirceSpace R c 0) :
-    (peirceLinearEquiv hc).symm p = p.1 + p.2.1 + p.2.2 := (rfl)
+theorem coe_decompose_peirceGrading {c : J} (hc : c * c = c) (y : J) (i : Fin 3) :
+    (DirectSum.decompose (peirceGrading (R := R) hc).piece y i : J) =
+      peirceProjections R c i y := by
+  have hmem (j : Fin 3) :
+      peirceProjections R c j y ∈ (peirceGrading (R := R) hc).piece j :=
+    (peirceGrading_piece (R := R) hc).symm ▸ apply_mem_peirceSpaces hc y j
+  conv_lhs => rw [← sum_apply_peirceProjections (R := R) c y]
+  rw [DirectSum.coe_decompose_sum,
+    Finset.sum_eq_single i (fun j _ hj ↦ DirectSum.decompose_of_mem_ne _ (hmem j) hj) (by simp),
+    DirectSum.decompose_of_mem_same _ (hmem i)]
 
-/-- The three Peirce submodules span the algebra. -/
-theorem peirceSpace_one_sup_invOf_two_sup_zero {c : J} (hc : c * c = c) :
-    peirceSpace R c 1 ⊔ peirceSpace R c ⅟(2 : R) ⊔ peirceSpace R c 0 = ⊤ := by
-  apply top_unique
-  intro y _
-  rw [← peirceOne_add_peirceHalf_add_peirceZero (R := R) c y]
-  exact Submodule.add_mem_sup (Submodule.add_mem_sup
-    (peirceOne_mem_peirceSpace hc y) (peirceHalf_mem_peirceSpace hc y))
-    (peirceZero_mem_peirceSpace hc y)
-
-/-- The independent family of three Peirce spaces spans the algebra at an idempotent. -/
-theorem iSup_peirceSpace_eq_top {c : J} (hc : c * c = c) :
-    ⨆ i : Fin 3, ![peirceSpace R c 1, peirceSpace R c ⅟(2 : R), peirceSpace R c 0] i = ⊤ := by
-  simpa using peirceSpace_one_sup_invOf_two_sup_zero (R := R) hc
-
-/-- Every element is a sum of elements of the three Peirce spaces. -/
-theorem exists_peirce_decomposition {c : J} (hc : c * c = c) (y : J) :
-    ∃ x ∈ peirceSpace R c 1, ∃ h ∈ peirceSpace R c ⅟(2 : R),
-      ∃ z ∈ peirceSpace R c 0, y = x + h + z :=
-  ⟨_, peirceOne_mem_peirceSpace hc y, _, peirceHalf_mem_peirceSpace hc y,
-    _, peirceZero_mem_peirceSpace hc y, (peirceOne_add_peirceHalf_add_peirceZero c y).symm⟩
+/-- The homogeneous components of the Peirce grading are the Peirce projections. -/
+theorem homogeneousComponent_peirceGrading {c : J} (hc : c * c = c) (i : Fin 3) :
+    homogeneousComponent (peirceGrading (R := R) hc).piece i =
+      peirceProjections R c i := by
+  ext y
+  simp
 
 /-- Multiplication by an element of either extreme Peirce space commutes with `L_c`. -/
 theorem mul_left_comm_of_mem_peirceSpace_one_or_zero {c x : J} (hc : c * c = c)

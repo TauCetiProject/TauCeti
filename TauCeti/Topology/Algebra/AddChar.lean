@@ -8,8 +8,10 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.LocallyConstant.Basic
 
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
@@ -25,7 +27,8 @@ the arc of angles less than `π / 2`, and the only subgroup of the circle inside
 trivial. The condition is also preserved by the shifts `x ↦ ψ (b * x)` of a character of a
 topological ring. Conversely, a character of an additive group with continuous translations that
 is trivial on a neighbourhood of `0` is constant on a neighbourhood of every point, so it is locally
-constant and continuous for every topology on its values.
+constant and continuous for every topology on its values. Finally, the inverse `ψ⁻¹ = ψ ∘ neg` of
+a continuous character is continuous.
 
 ## Main results
 
@@ -35,11 +38,19 @@ constant and continuous for every topology on its values.
   on a neighbourhood of `0` is again trivial on a neighbourhood of `0`.
 * `AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero`: a character of an additive group with
   continuous translations which is trivial on a neighbourhood of `0` is locally constant.
+* `AddChar.toContinuousMapCircle`: the complex-valued continuous lift of one character, with
+  evaluation and sup-norm simp lemmas.
+* `AddChar.addCharContinuousMap`: the bundled continuous lift of an additive character family.
+* `AddChar.continuous_inv`, `AddChar.continuous_inv_iff`: the inverse `x ↦ ψ (-x)` of a character is
+  continuous exactly when the character is.
+* `AddChar.isClosedEmbedding_pi_toAddMonoidHom_of_separates`: on a compact additive group, a
+  point-separating family of continuous additive characters into a Hausdorff topological monoid
+  induces a closed embedding via `AddMonoidHom.pi`.
 -/
 
 public section
 
-open Filter Topology
+open Filter Topology Complex
 
 namespace AddChar
 
@@ -76,5 +87,74 @@ theorem isLocallyConstant_of_setOf_eq_one_mem_nhds_zero {G M : Type*} [AddGroup 
     (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : G)) : IsLocallyConstant ψ :=
   (ψ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker
     (ψ.toAddMonoidHom.ker.isOpen_of_mem_nhds h0)).comp Additive.toMul
+
+/-- The inverse `x ↦ ψ (-x)` of a continuous additive character is continuous. -/
+theorem continuous_inv {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [ContinuousNeg G]
+    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} (hψ : Continuous ψ) :
+    Continuous ⇑ψ⁻¹ :=
+  (continuous_congr fun x ↦ (inv_apply ψ x).symm).1 (hψ.comp continuous_neg)
+
+/-- A character is continuous exactly when its inverse `x ↦ ψ (-x)` is. -/
+theorem continuous_inv_iff {G M : Type*} [AddCommGroup G] [TopologicalSpace G] [ContinuousNeg G]
+    [CommMonoid M] [TopologicalSpace M] {ψ : AddChar G M} :
+    Continuous ⇑ψ⁻¹ ↔ Continuous ψ :=
+  ⟨fun h ↦ by simpa only [inv_inv] using continuous_inv h, continuous_inv⟩
+
+/-- On a compact additive group `G`, a point-separating family of continuous additive characters
+into a Hausdorff topological monoid `M` induces a closed embedding via
+`AddMonoidHom.pi (fun i ↦ (χ i).toAddMonoidHom)`. -/
+theorem isClosedEmbedding_pi_toAddMonoidHom_of_separates {G I M : Type*} [AddGroup G]
+    [TopologicalSpace G] [CompactSpace G] [Monoid M] [TopologicalSpace M] [T2Space M]
+    {χ : I → AddChar G M} (hcont : ∀ i : I, Continuous (χ i))
+    (hsep : ∀ x : G, (∀ i : I, χ i x = 1) → x = 0) :
+    Topology.IsClosedEmbedding (AddMonoidHom.pi fun i ↦ (χ i).toAddMonoidHom) := by
+  have : T2Space (Additive M) :=
+    T2Space.of_injective_continuous Additive.toMul.injective continuous_toMul
+  exact (continuous_pi fun i ↦ continuous_ofMul.comp (hcont i)).isClosedEmbedding
+    (injective_pi_toAddMonoidHom_of_separates hsep)
+
+/-- A continuous circle-valued additive character, viewed as a complex-valued continuous map. -/
+def toContinuousMapCircle {G : Type*} [AddMonoid G] [TopologicalSpace G]
+    (ψ : AddChar G Circle) (hψ : Continuous ψ) : C(G, ℂ) :=
+  ⟨fun x ↦ (ψ x : ℂ), continuous_subtypeVal.comp hψ⟩
+
+/-- The continuous lift evaluates to the original circle-valued character coerced to `ℂ`. -/
+@[simp]
+theorem toContinuousMapCircle_apply {G : Type*} [AddMonoid G] [TopologicalSpace G]
+    (ψ : AddChar G Circle) (hψ : Continuous ψ) (x : G) :
+    ψ.toContinuousMapCircle hψ x = (ψ x : ℂ) := (rfl)
+
+/-- A continuous circle-valued character has sup-norm `1` on a compact additive monoid. -/
+@[simp]
+theorem norm_toContinuousMapCircle {G : Type*} [AddMonoid G] [TopologicalSpace G] [CompactSpace G]
+    (ψ : AddChar G Circle) (hψ : Continuous ψ) : ‖ψ.toContinuousMapCircle hψ‖ = 1 :=
+  le_antisymm ((ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ by simp)
+    (by simpa using (ψ.toContinuousMapCircle hψ).norm_coe_le_norm 0)
+
+section ContinuousMap
+
+variable {G I : Type*} [AddMonoid G] [TopologicalSpace G]
+
+/-- An additive family of continuous circle-valued characters, bundled as a character with
+values in the multiplicative monoid of complex-valued continuous maps. -/
+def addCharContinuousMap [AddMonoid I] (χ : AddChar I (AddChar G Circle))
+    (hcont : ∀ i : I, Continuous (χ i)) : AddChar I C(G, ℂ) where
+  toFun i := (χ i).toContinuousMapCircle (hcont i)
+  map_zero_eq_one' := by ext x; simp
+  map_add_eq_mul' i j := by ext x; simp [AddChar.map_add_eq_mul]
+
+/-- The bundled family at `i` is the continuous lift of its `i`-th character. -/
+@[simp]
+theorem addCharContinuousMap_apply [AddMonoid I] (χ : AddChar I (AddChar G Circle))
+    (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
+    addCharContinuousMap χ hcont i = (χ i).toContinuousMapCircle (hcont i) := (rfl)
+
+/-- The `star` of a continuous character in an additive family is the character at `-i`. -/
+theorem star_addCharContinuousMap [AddGroup I] (χ : AddChar I (AddChar G Circle))
+    (hcont : ∀ i : I, Continuous (χ i)) (i : I) :
+    star (addCharContinuousMap χ hcont i) = addCharContinuousMap χ hcont (-i) := by
+  ext x; simp [← Circle.coe_inv_eq_conj]
+
+end ContinuousMap
 
 end AddChar

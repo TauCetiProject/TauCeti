@@ -89,7 +89,7 @@ inverse is Mathlib's identification of zeroth homology of a discrete space with 
 @[simp] lemma cellularChainGroupZeroIso_inv_ι (i : cell C 0) :
     letI : DiscreteTopology (skeletonObj C 1) := zeroSkeletonDiscreteTopology C
     Sigma.ι (fun _ : cell C 0 ↦ R) i ≫ (cellularChainGroupZeroIso C R).inv =
-      Sigma.ι (fun _ : skeletonObj C 1 ↦ R) (zeroCellPoint C i) ≫
+      Sigma.ι (fun _ : skeletonObj C 1 ↦ R) (zeroCellCenter C i) ≫
         (AlgebraicTopology.singularHomologyFunctorZeroOfTotallyDisconnectedSpace A R
           (skeletonObj C 1)).inv ≫ (zeroSkeletonHomologyIso C R).hom := by
   refine (fun [inst : DiscreteTopology (skeletonObj C 1)] => ?_)

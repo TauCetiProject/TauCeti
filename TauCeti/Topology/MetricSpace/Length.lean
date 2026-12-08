@@ -393,6 +393,20 @@ class IsGeodesicSpace (X : Type*) [PseudoMetricSpace X] : Prop where
   /-- Any two points are joined by a geodesic segment. -/
   exists_isGeodesicSegment (x y : X) : ∃ γ : ℝ → X, IsGeodesicSegment γ x y
 
+/-- A geodesic space has an intermediate point at any prescribed distance between
+zero and the distance between the endpoints. -/
+theorem IsGeodesicSpace.exists_dist_eq_dist_sub [IsGeodesicSpace X] {r : ℝ}
+    (hr : 0 ≤ r) (hd : r ≤ dist x y) :
+    ∃ z : X, dist x z = r ∧ dist z y = dist x y - r := by
+  rcases hr.eq_or_lt with rfl | hr
+  · exact ⟨x, dist_self x, (sub_zero _).symm⟩
+  obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x y
+  have hpos : 0 < dist x y := hr.trans_le hd
+  let t := r / dist x y
+  have ht : t ∈ Icc (0 : ℝ) 1 := ⟨div_nonneg hr.le hpos.le, (div_le_one hpos).2 hd⟩
+  exact ⟨σ t, by rw [hσ.dist_source_apply ht, div_mul_cancel₀ _ hpos.ne'],
+    by rw [hσ.dist_apply_target ht, sub_mul, one_mul, div_mul_cancel₀ _ hpos.ne']⟩
+
 /-- In a geodesic space the infimum defining the length-space condition is attained. -/
 theorem IsGeodesicSpace.exists_eVariationOn_eq [IsGeodesicSpace X] (x y : X) :
     ∃ γ : ℝ → X, IsCurveJoining γ x y ∧ eVariationOn γ (Icc 0 1) = edist x y := by

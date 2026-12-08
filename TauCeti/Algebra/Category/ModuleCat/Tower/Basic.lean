@@ -9,9 +9,13 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.CategoryTheory.Limits.IsLimit
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.Order.SuccPred.Nat
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.CategoryTheory.Limits.Constructions.EventuallyConstant
 
 /-!
 # `lim` and `lim¹` of towers of modules
@@ -44,10 +48,10 @@ noncommutative ring are allowed.
   by step along the transitions, through elements with a given property, lifts to `lim A`.
 * `TauCeti.ModuleTower.limπ_surjective`: if the transitions are surjective, so are the
   projections `lim A → Aₙ`.
-* `TauCeti.ModuleTower.isSplitEpi_shift`: if the transitions are split epimorphisms, so is the
-  shift map.
 * `TauCeti.ModuleTower.limMap`, `TauCeti.ModuleTower.limOneMap`: the linear maps induced by a
-  morphism of towers, with their identity, composition, zero and addition laws.
+  morphism of towers, with their identity, composition, zero and addition laws, and, over a
+  commutative ring, their compatibility with scalar multiplication
+  (`TauCeti.ModuleTower.limMap_smul`, `TauCeti.ModuleTower.limOneMap_smul`).
 * `TauCeti.ModuleTower.limEquivOfIso`, `TauCeti.ModuleTower.limOneEquivOfIso`: the linear
   equivalences on `lim` and `lim¹` induced by an isomorphism of towers.
 * `TauCeti.ModuleTower.limMap_inj`: a morphism out of a tower with surjective transitions is
@@ -382,24 +386,16 @@ theorem limπ_surjective (h : ∀ n, Function.Surjective (F.transition n)) (n : 
   F.exists_limπ_eq_of_forall_exists_transition_eq (fun _ _ ↦ True)
     (fun k y _ ↦ (h k y).imp fun _ hy ↦ ⟨trivial, hy⟩) trivial
 
-/-- If every transition map of a tower is a split epimorphism, then so is its shift map. -/
-theorem isSplitEpi_shift (h : ∀ n, IsSplitEpi (F.map (homOfLE (Nat.le_succ n)).op)) :
-    IsSplitEpi (ModuleCat.ofHom F.shift) := by
-  -- With sections `sₙ` of the transitions, `δ(x) = c` is solved linearly in `c` by `x₀ = 0` and
-  -- `xₙ₊₁ = sₙ(xₙ - cₙ)`.
-  let s (n : ℕ) : F.obj (op n) →ₗ[R] F.obj (op (n + 1)) :=
-    (section_ (F.map (homOfLE (Nat.le_succ n)).op)).hom
-  have hs (n : ℕ) (y : F.obj (op n)) : F.transition n (s n y) = y :=
-    congr($(IsSplitEpi.id (F.map (homOfLE (Nat.le_succ n)).op)).hom y)
-  let t : ∀ n, F.Product →ₗ[R] F.obj (op n) := fun n ↦
-    Nat.rec (motive := fun n ↦ F.Product →ₗ[R] F.obj (op n)) 0
-      (fun n tn ↦ s n ∘ₗ (tn - LinearMap.proj n)) n
-  -- The recursion step defining `t` computes definitionally.
-  have ht (n : ℕ) (c : F.Product) : t (n + 1) c = s n (t n c - c n) := rfl
-  refine IsSplitEpi.mk' ⟨ModuleCat.ofHom (LinearMap.pi t), ?_⟩
-  ext c : 2
-  funext n
-  simp [ht, hs]
+/-- If every transition map of a tower from the index `N` on is bijective, then so is every
+projection `lim A → Aₙ` with `N ≤ n`: the tower is constant from `N` on. -/
+theorem limπ_bijective_of_le (N : ℕ) (h : ∀ k, N ≤ k → Function.Bijective (F.transition k))
+    {n : ℕ} (hn : N ≤ n) : Function.Bijective (F.limπ n) := by
+  have hF : F.IsEventuallyConstantTo (op N) :=
+    Functor.isEventuallyConstantTo_of_isIso_map_succ (F := F) (m := N) fun k hk ↦
+      (ConcreteCategory.isIso_iff_bijective _).2 (h k hk)
+  have := hF.isIso_π_of_isLimit' F.isLimitLimCone (op n) (homOfLE hn).op
+  rw [← F.limCone_π_app]
+  exact (ConcreteCategory.isIso_iff_bijective _).1 this
 
 end Basic
 
@@ -605,6 +601,29 @@ end Functoriality
 end ModuleTower
 
 namespace ModuleTower
+
+section SMul
+
+variable {R : Type u} [CommRing R] {F G : ModuleTower.{v} R}
+
+/-- The map on products induced by `r • f` is `r` times the map induced by `f`. -/
+@[simp]
+theorem productMap_smul (r : R) (f : F ⟶ G) : productMap (r • f) = r • productMap f := by
+  ext x n
+  simp
+
+/-- The map on limits induced by `r • f` is `r` times the map induced by `f`. -/
+@[simp]
+theorem limMap_smul (r : R) (f : F ⟶ G) : limMap (r • f) = r • limMap f :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by simp [coe_limMap_apply]
+
+/-- The map on first derived limits induced by `r • f` is `r` times the map induced by `f`. -/
+@[simp]
+theorem limOneMap_smul (r : R) (f : F ⟶ G) : limOneMap (r • f) = r • limOneMap f := by
+  ext x
+  simp [← Submodule.Quotient.mk_smul]
+
+end SMul
 
 section SMulTower
 

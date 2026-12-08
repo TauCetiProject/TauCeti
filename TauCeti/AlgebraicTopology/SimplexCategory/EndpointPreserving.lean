@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import Mathlib.CategoryTheory.Widesubcategory
+public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 
 /-!
 # Endpoint-preserving maps in the simplex category
@@ -86,25 +87,63 @@ instance : preservesTop.IsMultiplicative where
 instance : preservesEndpoints.IsMultiplicative :=
   inferInstanceAs (preservesBot ⊓ preservesTop).IsMultiplicative
 
+/-- If a composite preserves the least vertex, its second factor does too. -/
+instance : preservesBot.HasOfPrecompProperty ⊤ where
+  of_precomp f g _ h := by
+    rw [preservesBot_iff] at h ⊢
+    exact le_antisymm ((g.toOrderHom.monotone (Fin.zero_le _)).trans h.le) (Fin.zero_le _)
+
+/-- If a composite preserves the greatest vertex, its second factor does too. -/
+instance : preservesTop.HasOfPrecompProperty ⊤ where
+  of_precomp f g _ h := by
+    rw [preservesTop_iff] at h ⊢
+    exact le_antisymm (Fin.le_last _) (h.ge.trans (g.toOrderHom.monotone (Fin.le_last _)))
+
+/-- Least-vertex preservation can be cancelled along an injective second factor. -/
+instance : preservesBot.HasOfPostcompProperty (MorphismProperty.monomorphisms SimplexCategory) where
+  of_postcomp f g hg h := by
+    have : Mono g := hg
+    have hg₀ := preservesBot.of_precomp (W' := ⊤) f g (by trivial) h
+    rw [preservesBot_iff] at h hg₀ ⊢
+    exact (mono_iff_injective.mp ‹Mono g›) (h.trans hg₀.symm)
+
+/-- Greatest-vertex preservation can be cancelled along an injective second factor. -/
+instance : preservesTop.HasOfPostcompProperty (MorphismProperty.monomorphisms SimplexCategory) where
+  of_postcomp f g hg h := by
+    have : Mono g := hg
+    have hg₁ := preservesTop.of_precomp (W' := ⊤) f g (by trivial) h
+    rw [preservesTop_iff] at h hg₁ ⊢
+    exact (mono_iff_injective.mp ‹Mono g›) (h.trans hg₁.symm)
+
+/-- If a composite preserves both endpoints, its second factor does too. -/
+instance : preservesEndpoints.HasOfPrecompProperty ⊤ :=
+  inferInstanceAs ((preservesBot ⊓ preservesTop).HasOfPrecompProperty
+    (⊤ : MorphismProperty SimplexCategory))
+
+/-- Endpoint preservation can be cancelled along an injective second factor. -/
+instance : preservesEndpoints.HasOfPostcompProperty
+    (MorphismProperty.monomorphisms SimplexCategory) :=
+  inferInstanceAs ((preservesBot ⊓ preservesTop).HasOfPostcompProperty
+    (MorphismProperty.monomorphisms SimplexCategory))
+
 /-! ### Faces and degeneracies -/
 
-lemma toOrderHom_δ_apply {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) :
-    (δ i).toOrderHom j = i.succAbove j := rfl
-
-lemma toOrderHom_σ_apply {n : ℕ} (i : Fin (n + 1)) (j : Fin (n + 2)) :
-    (σ i).toOrderHom j = i.predAbove j := rfl
-
 lemma preservesBot_σ {n : ℕ} (i : Fin (n + 1)) : preservesBot (σ i) := by
-  simp [preservesBot_iff, toOrderHom_σ_apply]
+  simp [preservesBot_iff]
 
 lemma preservesTop_σ {n : ℕ} (i : Fin (n + 1)) : preservesTop (σ i) := by
-  simp [preservesTop_iff, toOrderHom_σ_apply]
+  rw [preservesTop_iff]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [σ_apply]
+  simp
 
 lemma preservesEndpoints_σ {n : ℕ} (i : Fin (n + 1)) : preservesEndpoints (σ i) :=
   ⟨preservesBot_σ i, preservesTop_σ i⟩
 
 lemma preservesBot_δ_iff {n : ℕ} (i : Fin (n + 2)) : preservesBot (δ i) ↔ i ≠ 0 := by
-  rw [preservesBot_iff, toOrderHom_δ_apply]
+  rw [preservesBot_iff]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [δ_apply]
   constructor
   · rintro h rfl
     simp at h
@@ -114,7 +153,8 @@ lemma preservesBot_δ_iff {n : ℕ} (i : Fin (n + 2)) : preservesBot (δ i) ↔ 
 lemma preservesTop_δ_iff {n : ℕ} (i : Fin (n + 2)) :
     preservesTop (δ i) ↔ i ≠ Fin.last _ := by
   rw [preservesTop_iff]
-  simp only [toOrderHom_δ_apply, len_mk]
+  -- Extended rewriting sees the concrete-category coercion through toOrderHom.
+  erw [δ_apply]
   constructor
   · rintro h rfl
     simp at h
@@ -170,6 +210,11 @@ def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
 @[simp]
 lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := (rfl)
 
+/-- Every restricted coface `BotPreserving.δ i` is a section of `BotPreserving.σ i`. -/
+@[reassoc (attr := simp)]
+lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
+  WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_succ
+
 end BotPreserving
 
 namespace TopPreserving
@@ -204,6 +249,11 @@ def σ {n : ℕ} (i : Fin (n + 1)) : mk (n + 1) ⟶ mk n :=
 
 @[simp]
 lemma σ_hom {n : ℕ} (i : Fin (n + 1)) : (σ i).hom = SimplexCategory.σ i := (rfl)
+
+/-- Every restricted coface `TopPreserving.δ i` is a section of `TopPreserving.σ i`. -/
+@[reassoc (attr := simp)]
+lemma δ_comp_σ {n : ℕ} (i : Fin (n + 1)) : δ i ≫ σ i = 𝟙 (mk n) :=
+  WideSubcategory.hom_ext _ SimplexCategory.δ_comp_σ_self
 
 end TopPreserving
 

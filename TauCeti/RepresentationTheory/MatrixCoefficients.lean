@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Matrix
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 -- `Representation.tensorPower` occurs in the statements below.
 public import TauCeti.RepresentationTheory.Tensor.Power
+-- `PiTensorProduct.toMatrix_map` computes the entries of a tensor power.
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
 # Matrix coefficients of a representation
@@ -121,10 +123,8 @@ theorem toMatrix_tensorPower {ι : Type w} [Fintype ι] [DecidableEq ι] (b : Mo
     LinearMap.toMatrix (Basis.piTensorProduct fun _ : Fin d => b)
         (Basis.piTensorProduct fun _ : Fin d => b) (ρ.tensorPower d g) i j
       = ∏ l : Fin d, LinearMap.toMatrix b b (ρ g) (i l) (j l) := by
-  rw [LinearMap.toMatrix_apply, Basis.piTensorProduct_apply,
-    _root_.Representation.tensorPower_apply, PiTensorProduct.map_tprod,
-    Basis.piTensorProduct_repr_tprod_apply]
-  simp [LinearMap.toMatrix_apply]
+  rw [_root_.Representation.tensorPower_apply, PiTensorProduct.toMatrix_map,
+    Matrix.kroneckerPi_apply]
 
 /-- **The matrix coefficients of a tensor power stay inside any subalgebra of functions**
 containing those of the representation. -/
