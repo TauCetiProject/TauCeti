@@ -74,8 +74,7 @@ theorem IsOrder.exists_le_map_of_isPrincipalIdealRing {Λ : Subalgebra R B} (hΛ
   have hg₀ : (g : B) ≠ 0 := by
     rintro hg₀
     obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.1 (hg ▸ hdI)
-    have : ((algebraMap R O d : O) : B) = algebraMap R B d := rfl
-    rw [← this, ← hy, Subalgebra.coe_mul, hg₀, mul_zero] at hd₀
+    rw [← Subalgebra.coe_algebraMap O d, ← hy, Subalgebra.coe_mul, hg₀, mul_zero] at hd₀
     exact hd₀ rfl
   refine ⟨(Units.mk0 _ hg₀)⁻¹, fun o ho => ?_⟩
   -- `g o ∈ I`, so `g o = y g` for some `y ∈ O`
