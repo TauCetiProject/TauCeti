@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Frame
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.FrameVec
 
 /-!
 # Heads keep a point of the split unitary group bounded
@@ -36,7 +36,7 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
 * If `T` is moreover Hermitian, an element `s` of `𝒩_{<j}` whose columns `s e*_a`, `a < j`, have
   size `d` has an inverse of size `(4(d + 1) + 12) j + 5`
   (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unipotentBelow`): the lengths at `1` and at `s⁻¹`
-  along the flag `TauCeti.GramSize.splitFrameVec` of the vectors `e_b` agree on `Y^(j)`
+  along the flag `TauCeti.splitFrameVec` of the vectors `e_b` agree on `Y^(j)`
   (`TauCeti.GramSize.lengthsDifferLe_splitFrameVec_one_inv_of_mem_unipotentBelow`), and the `e*_a`
   are short duals (`TauCeti.GramSize.hasShortDual_splitFrameVec_one_inv`).
 * Hence, for `T` Hermitian and invertible, over a head of length `j`, `g` has size `60n²` and
@@ -55,7 +55,7 @@ These statements follow `New.Floors.Size.head_prod_mul_dual_mem_ofSize`,
 Lean project https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0) at commit
 `bc0e48a9c6`, which descends from https://github.com/lsernau/grh-lean. Here the set of bounded
 isometries is replaced by size hypotheses on the two representatives, and the comparison of
-lengths is `TauCeti.GramSize.LengthsDifferLe` along `TauCeti.GramSize.splitFrameVec`.
+lengths is `TauCeti.GramSize.LengthsDifferLe` along `TauCeti.splitFrameVec`.
 -/
 
 public section
@@ -199,93 +199,7 @@ theorem splitWeylMatrix_mem_matsOfSize {l i : ℕ} {p : Fin ϱ → Aˣ}
     (try split_ifs) <;>
     simp_all [Units.coe_star_inv]
 
-/-! ### The isotropic frame as a flag -/
-
-variable (ϱ κ A) in
-/-- The isotropic frame vectors `e_b = Pi.single (.inl b) 1`, `b < ϱ`, of the split form, as a
-family indexed by `ℕ`: the flag along which `TauCeti.GramSize.LengthsDifferLe` compares lengths.
-For `b ≥ ϱ`, `e_b = 0`. -/
-def splitFrameVec (b : ℕ) : BesselIndex ϱ κ → A :=
-  if h : b < ϱ then Pi.single (.inl ⟨b, h⟩) 1 else 0
-
-omit [StarRing A] [Fintype κ] in
-/-- Below `ϱ`, the frame vector `e_b` is the basis vector at the index `.inl b`. -/
-@[simp]
-theorem splitFrameVec_of_lt {b : ℕ} (hb : b < ϱ) :
-    splitFrameVec A ϱ κ b = Pi.single (.inl ⟨b, hb⟩) 1 :=
-  by simp [splitFrameVec, hb]
-
-omit [StarRing A] [Fintype κ] in
-/-- From `ϱ` on, the frame vector `e_b` is `0`. -/
-@[simp]
-theorem splitFrameVec_of_le {b : ℕ} (hb : ϱ ≤ b) : splitFrameVec A ϱ κ b = 0 := by
-  simp [splitFrameVec, not_lt.mpr hb]
-
-/-- The pairing with the frame vector `e_b` reads off the coordinate at `e*_b`. -/
-theorem star_splitFrameVec_dotProduct_splitGram_mulVec {b : ℕ} (hb : b < ϱ)
-    (v : BesselIndex ϱ κ → A) :
-    star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ v = v (.inr (.inr ⟨b, hb⟩)) := by
-  rw [splitFrameVec_of_lt hb, star_single_inl_dotProduct_splitGram_mulVec]
-
-omit [StarRing A] [Fintype κ] in
-/-- A vector supported on the rows `e_c`, `c < l`, lies in the span of the frame vectors `e_c`,
-`c < l`. -/
-theorem mem_span_splitFrameVec_of_forall [Finite κ] {l : ℕ} {v : BesselIndex ϱ κ → A}
-    (hv : ∀ k, v k ≠ 0 → ∃ c : Fin ϱ, (c : ℕ) < l ∧ k = .inl c) :
-    v ∈ Submodule.span A (splitFrameVec A ϱ κ '' Set.Iio l) := by
-  have := Fintype.ofFinite κ
-  rw [pi_eq_sum_univ v]
-  refine Submodule.sum_mem _ fun k _ ↦ ?_
-  by_cases hk : v k = 0
-  · simp [hk]
-  obtain ⟨c, hc, rfl⟩ := hv k hk
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨c, hc, ?_⟩)
-  ext m
-  simp [Pi.single_apply, eq_comm]
-
-/-- An element `u` of `𝒩_{<j}` moves a vector `ω` orthogonal to the `e_b`, `b < j`,
-by an element of the span of these `e_b`. -/
-theorem mulVec_sub_mem_span_splitFrameVec_of_mem_unipotentBelow {j : ℕ}
-    {u : unitaryGroupOf (splitGram ϱ T)} (hu : u ∈ unipotentBelow ϱ T j)
-    {ω : BesselIndex ϱ κ → A} (hω : ∀ b : Fin ϱ, (b : ℕ) < j → ω (.inr (.inr b)) = 0) :
-    ⟪u⟫ *ᵥ ω - ω ∈ Submodule.span A (splitFrameVec A ϱ κ '' Set.Iio j) := by
-  refine mem_span_splitFrameVec_of_forall fun k hk ↦ by_contra fun hne ↦ hk ?_
-  simp only [not_exists, not_and] at hne
-  -- Outside the rows `e_c`, `c < j`, the rows of `u` agree with those of `1` on the support of `ω`:
-  -- the support lies at modified levels at most `ϱ`, and the row `k` at modified level `≥ ϱ`.
-  have hk_lvl : ϱ ≤ if besselFloor k < j then splitLevel k else ϱ := by
-    rcases k with c | (x | x) | c <;> simp only [besselFloor_inl, besselFloor_x, besselFloor_z,
-      besselFloor_eStar, splitLevel_inl, splitLevel_middle, splitLevel_eStar] <;> split_ifs <;>
-      first | omega | exact absurd rfl (hne c (by omega))
-  rw [Pi.sub_apply, sub_eq_zero, ← congrFun (one_mulVec ω) k]
-  refine Finset.sum_congr rfl fun m _ ↦ ?_
-  by_cases hm : ω m = 0
-  · rw [hm, mul_zero, mul_zero]
-  have hm_lvl : (if besselFloor m < j then splitLevel m else ϱ) ≤ ϱ := by
-    rcases m with c | (x | x) | c <;> simp only [besselFloor_inl, besselFloor_x, besselFloor_z,
-      besselFloor_eStar, splitLevel_inl, splitLevel_middle, splitLevel_eStar] <;> split_ifs <;>
-      first | omega | exact absurd (hω c (by omega)) hm
-  dsimp only
-  rw [mem_unipotentBelow.1 hu k m (hm_lvl.trans hk_lvl)]
-
-/-- For `v ∈ Q_l` and `a < l`, `v e_a - e_a` lies in the span of the `e_c`, `c < a`. -/
-theorem mulVec_splitFrameVec_sub_mem_span_of_mem_partialUnitriangularSubgroup {l : ℕ}
-    {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ partialUnitriangularSubgroup ϱ T l) {a : ℕ}
-    (hal : a < l) :
-    ⟪v⟫ *ᵥ splitFrameVec A ϱ κ a - splitFrameVec A ϱ κ a ∈
-      Submodule.span A (splitFrameVec A ϱ κ '' Set.Iio a) := by
-  obtain haϱ | haϱ := le_or_gt ϱ a
-  · simp [splitFrameVec_of_le haϱ]
-  refine mem_span_splitFrameVec_of_forall fun k hk ↦ ?_
-  -- At the rows of level at least `a`, the column `e_a` of `v` is that of `1`.
-  by_cases hka : a ≤ splitLevel k
-  · refine absurd ?_ hk
-    have h := apply_besselFrame_of_mem_partialUnitriangularSubgroup hv
-      (b := (⟨a, haϱ⟩ : Fin ϱ).castSucc) hal hka
-    rw [besselFrame_castSucc] at h
-    simp [splitFrameVec_of_lt haϱ, h, Matrix.one_apply, Pi.single_apply]
-  · obtain ⟨c, rfl⟩ := exists_eq_inl_of_splitLevel_lt (not_le.mp hka) haϱ.le
-    exact ⟨c, by simpa using not_le.mp hka, rfl⟩
+/-! ### Lengths along the isotropic frame -/
 
 /-- The lengths at `1` and at `s⁻¹`, for `s ∈ 𝒩_{<j}`, agree on `Y^(j)` along the frame vectors
 `e_b`. -/

@@ -284,13 +284,6 @@ section Unitary
 
 variable (S)
 
-/-- For a matrix `M` of size `i`, the matrix `J⁻¹ Mᴴ J` has size `i + 4`. -/
-theorem gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize {M : Matrix ι ι A} {i : ℕ}
-    (hM : M ∈ S.matsOfSize i) : J⁻¹ * Mᴴ * J ∈ S.matsOfSize (i + 4) := by
-  have h₁ := S.mul_mem_matsOfSize S.gram_inv_mem_matsOfSize
-    ((S.conjTranspose_mem_matsOfSize_iff).mpr hM)
-  exact S.mem_matsOfSize_of_le (S.mul_mem_matsOfSize h₁ S.gram_mem_matsOfSize) (by omega)
-
 /-- The inverse of an isometry of size `i` of an invertible Gram matrix has size `i + 4`. -/
 theorem inv_mem_matsOfSize_of_mem_unitaryGroupOf (hJ : IsUnit J) {x : GL ι A}
     (hx : x ∈ unitaryGroupOf J) {i : ℕ} (h : (x : Matrix ι ι A) ∈ S.matsOfSize i) :

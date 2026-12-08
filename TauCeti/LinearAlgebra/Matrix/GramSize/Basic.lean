@@ -300,6 +300,13 @@ theorem star_dotProduct_mulVec_mem {u v : ι → A} (hu : u ∈ S.vecsOfSize i)
     (S.mulVec_mem_vecsOfSize S.gram_mem_matsOfSize hv)
   exact S.mem_of_le h (by omega)
 
+/-- For a matrix `M` of size `i`, the matrix `J⁻¹ Mᴴ J` has size `i + 4`. -/
+theorem gram_inv_mul_conjTranspose_mul_gram_mem_matsOfSize {M : Matrix ι ι A} {i : ℕ}
+    (hM : M ∈ S.matsOfSize i) : J⁻¹ * Mᴴ * J ∈ S.matsOfSize (i + 4) := by
+  have h₁ := S.mul_mem_matsOfSize S.gram_inv_mem_matsOfSize
+    ((S.conjTranspose_mem_matsOfSize_iff).mpr hM)
+  exact S.mem_matsOfSize_of_le (S.mul_mem_matsOfSize h₁ S.gram_mem_matsOfSize) (by omega)
+
 /-! ### The sizes at a real place and at finite places -/
 
 section ofNorm
