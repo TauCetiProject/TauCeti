@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MarkedMonoidalEquivalence
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.Transport
 
 /-!
