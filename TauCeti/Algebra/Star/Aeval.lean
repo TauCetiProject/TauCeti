@@ -22,8 +22,6 @@ to the star operation and to conjugation by unitaries.
   `aeval x w`.
 * `Polynomial.aeval_eq_mul_mul_star_of_mul_eq_mul`: if `x * c = c * y` for a unitary `c`, then
   `aeval x z = c * aeval y z * star c`.
-* `IsSelfAdjoint.aeval`: a polynomial with coefficients fixed by the star, evaluated at a
-  self-adjoint element, is self-adjoint.
 -/
 
 public section
@@ -48,20 +46,3 @@ theorem aeval_eq_mul_mul_star_of_mul_eq_mul {x y : A} {c : unitary A} (hc : x * 
   rw [hx, aeval_algHom_apply (Unitary.conjStarAlgAut R A c), Unitary.conjStarAlgAut_apply]
 
 end Polynomial
-
-namespace IsSelfAdjoint
-
-variable {R A : Type*} [CommSemiring R] [StarRing R] [TrivialStar R] [Semiring A] [StarRing A]
-  [Algebra R A] [StarModule R A]
-
-/-- A polynomial with coefficients fixed by the star, such as a real polynomial, evaluated at a
-self-adjoint element is self-adjoint. -/
-protected theorem aeval {x : A} (hx : IsSelfAdjoint x) (p : Polynomial R) :
-    IsSelfAdjoint (Polynomial.aeval x p) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simpa only [map_add] using hp.add hq
-  | monomial n c =>
-    rw [Polynomial.aeval_monomial, ← Algebra.smul_def]
-    exact (IsSelfAdjoint.all c).smul (hx.pow n)
-
-end IsSelfAdjoint

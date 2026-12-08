@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Support
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
-import TauCeti.Algebra.Star.Aeval
+import TauCeti.Algebra.Polynomial.Star
 
 /-!
 # Polynomial moments of the scalar spectral measure of a Hermitian matrix
