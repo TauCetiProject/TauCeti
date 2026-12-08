@@ -10,11 +10,13 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
-# Pullbacks from ranges of monomorphisms
+# Pullbacks and kernel pairs of Type-valued functors
 
 For Type-valued functors, a commuting square with monomorphisms on two parallel sides is a
 pullback when one side's range is the inverse image of the other's. This criterion reduces
-pullback squares of inclusions to equalities of subfunctors.
+pullback squares of inclusions to equalities of subfunctors. This file also defines the explicit
+kernel pair functor `CategoryTheory.NatTrans.kernelPair` of a natural transformation between
+Type-valued functors.
 -/
 
 public section
@@ -46,5 +48,44 @@ lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
     apply (mono_iff_injective (i'.app n)).1 inferInstance
     exact (ConcreteCategory.congr_hom (NatTrans.congr_app hw n) z).trans
       ((congrArg (m.app n) hz).trans h.symm)
+
+/-- The kernel pair functor `E ×_Y E` of a natural transformation `u : E ⟶ Y` between
+set-valued functors. -/
+@[expose]
+def NatTrans.kernelPair {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
+    J ⥤ Type w where
+  obj c := {p : E.obj c × E.obj c // u.app c p.fst = u.app c p.snd}
+  map f := TypeCat.ofHom fun p ↦ ⟨(E.map f p.val.fst, E.map f p.val.snd), by
+    have h₁ := NatTrans.naturality_apply u f p.val.fst
+    have h₂ := NatTrans.naturality_apply u f p.val.snd
+    rw [h₁, h₂, p.property]⟩
+
+/-- The objects of the kernel pair `u.kernelPair` are pairs with the same image under `u`. -/
+@[simp]
+lemma NatTrans.kernelPair_obj {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
+    (c : J) :
+    u.kernelPair.obj c = {p : E.obj c × E.obj c // u.app c p.fst = u.app c p.snd} :=
+  rfl
+
+/-- The action of `u.kernelPair` on morphisms applies `E.map` componentwise. -/
+@[simp]
+lemma NatTrans.kernelPair_map_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
+    {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
+    (u.kernelPair.map f p).val = (E.map f p.val.fst, E.map f p.val.snd) :=
+  rfl
+
+/-- The first component of `u.kernelPair.map f p` is `E.map f p.val.fst`. -/
+@[simp]
+lemma NatTrans.kernelPair_map_fst {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
+    {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
+    (u.kernelPair.map f p).val.fst = E.map f p.val.fst :=
+  rfl
+
+/-- The second component of `u.kernelPair.map f p` is `E.map f p.val.snd`. -/
+@[simp]
+lemma NatTrans.kernelPair_map_snd {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
+    {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
+    (u.kernelPair.map f p).val.snd = E.map f p.val.snd :=
+  rfl
 
 end CategoryTheory

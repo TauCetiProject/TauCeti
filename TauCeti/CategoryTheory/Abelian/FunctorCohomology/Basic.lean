@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.CategoryTheory.Adjunction.Whiskering
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Subfunctor.Image
+public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Yoneda
@@ -73,6 +74,44 @@ lemma Subfunctor.shortExact_free {Y : C ⥤ Type w} (U : Subfunctor Y) :
       (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))
       (cokernel.condition _)).ShortExact :=
   ShortComplex.ShortExact.mk' (ShortComplex.exact_cokernel _) inferInstance inferInstance
+
+/-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, every generator from `U(c)` maps to
+zero. -/
+@[simp]
+lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subfunctor Y)
+    {c : C} {y : Y.obj c} (hy : y ∈ U.obj c) :
+    (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
+      (AddCommGrpCat.freeMk y) = 0 := by
+  have hcond := congrArg (fun g ↦ g.app c (AddCommGrpCat.freeMk ⟨y, hy⟩))
+    (cokernel.condition (Functor.whiskerRight U.ι AddCommGrpCat.free))
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
+    Subfunctor.ι_app, NatTrans.app_zero, AddCommGrpCat.zero_apply] at hcond
+  rw [AddCommGrpCat.free_map_apply] at hcond
+  simpa only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using hcond
+
+/-- The morphism of relative free abelian functors `ℤ[E] / ℤ[u⁻¹ U] ⟶ ℤ[Y] / ℤ[U]` induced by a
+morphism `u : E ⟶ Y` and a subfunctor `U : Subfunctor Y`. -/
+noncomputable def Subfunctor.relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
+    cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free) ⟶
+      cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
+  cokernel.desc _ (Functor.whiskerRight u AddCommGrpCat.free ≫
+    cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)) <| by
+    rw [← Category.assoc, ← Functor.whiskerRight_comp]
+    let u' : (U.preimage u).toFunctor ⟶ U.toFunctor :=
+      { app c := TypeCat.ofHom fun x ↦ ⟨u.app c x.val, x.property⟩ }
+    have hcomp : (U.preimage u).ι ≫ u = u' ≫ U.ι := by
+      ext c x
+      rfl
+    rw [hcomp, Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
+
+/-- Compatibility of `Subfunctor.relFreeMap` with the cokernel projections. -/
+@[reassoc]
+lemma Subfunctor.cokernel_π_relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
+    cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free) ≫
+        Subfunctor.relFreeMap u U =
+      Functor.whiskerRight u AddCommGrpCat.free ≫
+        cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
+  cokernel.π_desc _ _ _
 
 /-! ### The additive Yoneda lemma -/
 

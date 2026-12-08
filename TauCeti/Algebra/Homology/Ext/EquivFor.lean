@@ -126,15 +126,19 @@ lemma isExtEquivFor_iff_of_shortExact (hS : S.ShortExact) :
     IsExtEquivFor F S.f ↔ ∀ n, Subsingleton (Ext.{t} S.X₃ F n) :=
   ⟨subsingleton_ext_of_isExtEquivFor hS, isExtEquivFor_of_shortExact hS⟩
 
+/-- If `Ext*(S.X₁, F)` vanishes, the second map of the short exact sequence `S` is an equivalence
+for `F`, by the long exact sequence in the first variable. -/
+lemma isExtEquivFor_g_of_shortExact (hS : S.ShortExact)
+    (h : ∀ n, Subsingleton (Ext.{t} S.X₁ F n)) : IsExtEquivFor F S.g := fun n ↦
+  ⟨hS.precomp_mk₀_g_injective F fun m _ _ ↦ ⟨0, @Subsingleton.elim _ (h m) _ _⟩,
+    fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h n) _ _)⟩
+
 /-- The objects `X` with `Extⁿ(X, F) = 0` for every `n` form a closed class. -/
 instance isClosedClass_forall_subsingleton_ext :
     ObjectProperty.IsClosedClass fun X : 𝒜 ↦ ∀ n, Subsingleton (Ext.{t} X F n) where
   prop_of_isZero hX n := TauCeti.subsingleton_ext_of_isZero_left hX F n
   prop_X₂_iff_prop_X₃ {S} hS h₁ := by
-    -- The long exact sequence makes `Extⁿ(S.X₃, F) ⟶ Extⁿ(S.X₂, F)` bijective.
-    have hb (n : ℕ) : Function.Bijective ((Ext.mk₀ S.g).precomp F (zero_add n)) :=
-      ⟨hS.precomp_mk₀_g_injective F fun m _ y ↦ ⟨0, @Subsingleton.elim _ (h₁ m) _ _⟩,
-        fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h₁ n) _ _)⟩
+    have hb := isExtEquivFor_g_of_shortExact hS h₁
     exact forall_congr' fun n ↦ ⟨fun _ ↦ (hb n).1.subsingleton,
       fun _ ↦ (Equiv.ofBijective _ (hb n)).symm.subsingleton⟩
 
