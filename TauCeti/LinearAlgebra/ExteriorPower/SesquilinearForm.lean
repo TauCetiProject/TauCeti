@@ -185,6 +185,7 @@ theorem sesqExteriorPower_map_map {B : M →ₛₗ[σ] M →ₗ[R] R} {B' : M' �
 
 /-- Precomposing the first argument of `B` with an `R`-linear endomorphism `f` precomposes the first
 argument of the exterior Gram form with `exteriorPower.map n f`. -/
+@[simp]
 theorem sesqExteriorPower_comp_apply (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M) (n : ℕ)
     (x y : ⋀[R]^n M) :
     (B.comp f).sesqExteriorPower n x y = B.sesqExteriorPower n (exteriorPower.map n f x) y := by
@@ -197,6 +198,7 @@ theorem sesqExteriorPower_comp_apply (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M 
 
 /-- Precomposing the second argument of `B` with an `R`-linear endomorphism `f` precomposes the
 second argument of the exterior Gram form with `exteriorPower.map n f`. -/
+@[simp]
 theorem sesqExteriorPower_compl₂_apply (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M) (n : ℕ)
     (x y : ⋀[R]^n M) :
     (B.compl₂ f).sesqExteriorPower n x y = B.sesqExteriorPower n x (exteriorPower.map n f y) := by

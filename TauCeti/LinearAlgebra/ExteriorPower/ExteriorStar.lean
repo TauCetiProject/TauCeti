@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Volume
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 
 /-!
 # The exterior operator of a sesquilinear form
@@ -32,8 +33,8 @@ nor nondegeneracy of `H` is needed for its existence.
 
 For involutive `σ` and Hermitian `H`, the operators in the two complementary degrees compose to
 `(-1) ^ (k * l)` times the volume `LinearMap.sesqVolume` of `H` (Ichino–Prasanna,
-Proposition 5.3); nondegeneracy of `H` is not needed. On the middle exterior power over a field
-the involutivity of `σ` can be dropped.
+Proposition 5.3); nondegeneracy of `H` is not needed. Over an integral domain the involutivity of
+`σ` can be dropped, provided `finrank R M ≠ 0`.
 
 ## Main definitions
 
@@ -61,8 +62,10 @@ the involutivity of `σ` can be dropped.
   basis.
 * `LinearMap.IsSymm.exteriorStar_exteriorStar`: **the square of the exterior operator**, for an
   involutive `σ` and a Hermitian `H`.
-* `LinearMap.IsExteriorStar.comp_self`: over a field, `L ∘ L = (-1) ^ k • vol(H)` on the middle
-  exterior power for every Hermitian `H`, with no assumption on `σ`.
+* `LinearMap.IsSymm.exteriorStar_exteriorStar_of_isDomain`: the same over an integral domain,
+  with no assumption on `σ`.
+* `LinearMap.IsExteriorStar.comp_self`: over an integral domain, `L ∘ L = (-1) ^ k • vol(H)` on
+  the middle exterior power for every Hermitian `H`, with no assumption on `σ`.
 
 ## Implementation notes
 
@@ -336,39 +339,56 @@ theorem IsSymm.exteriorStar_exteriorStar {H : M →ₛₗ[σ] M →ₗ[R] R} (h�
   have hdet := LinearMap.congr_fun₂ (wedge_compr₂_compl₁₂_exteriorPower_map_eq_det_smul rfl hlk
     (vol : ⋀[R]^(finrank R M) M →ₗ[R] R) g) x w
   simp only [compl₁₂_apply, LinearMap.smul_apply, smul_eq_mul] at hdet
-  rw [toPerfPair_apply, toPerfPair_apply, wedgePairing_exteriorStar_apply, hvol, hstar,
-    comp_apply, h₁, sesqExteriorPower_compl₂_apply, ← wedgePairing_exteriorStar_apply S vol hlk,
-    hS.exteriorStar_exteriorStar hσ hSdiag vol hkl hlk, map_smul, LinearMap.smul_apply, hdet]
-  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
-  ring
+  simp only [toPerfPair_apply]
+  calc wedgePairing vol hlk (H.exteriorStar vol hlk (H.exteriorStar vol hkl x)) w
+      -- Pass from `H` to `S` on both sides of the pairing.
+      = wedgePairing vol hlk (S.exteriorStar vol hlk (S.exteriorStar vol hkl
+          (exteriorPower.map l g x))) (exteriorPower.map k g w) := by
+        rw [wedgePairing_exteriorStar_apply, hstar, comp_apply, h₁,
+          sesqExteriorPower_compl₂_apply, wedgePairing_exteriorStar_apply]
+    -- The orthonormal case.
+    _ = ((-1) ^ (k * l) * S.sesqVolume vol) *
+          wedgePairing vol hlk (exteriorPower.map l g x) (exteriorPower.map k g w) := by
+        rw [hS.exteriorStar_exteriorStar hσ hSdiag vol hkl hlk, map_smul, LinearMap.smul_apply,
+          smul_eq_mul]
+    -- `⋀ g` scales the pairing by `det g`, which turns the volume of `S` into that of `H`.
+    _ = wedgePairing vol hlk (((-1) ^ (k * l) * H.sesqVolume vol) • x) w := by
+        simp only [hdet, hvol, map_smul, LinearMap.smul_apply, smul_eq_mul]
+        ring
 
-/-- **The square of the exterior operator over a field** (Ichino–Prasanna, Proposition 5.3): if
-`H` is `σ`-Hermitian and `L` is its exterior operator on the middle exterior power `⋀[K]^k V` of
-a space of dimension `k + k` with `k ≠ 0`, then `L (L x) = (-1) ^ k • vol(H) • x`; for `k = 2`
-this is `L ∘ L = vol(H)`. No assumption on `σ` is needed. By `LinearMap.sesqVolume_eq_det_div`
-the volume is `det (H (b i) (b j)) / (σ c * c)` for any basis `b`, with `c = vol (b₀ ∧ ⋯)`. -/
-theorem IsExteriorStar.comp_self {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {σ : K →+* K} {H : V →ₛₗ[σ] V →ₗ[K] K}
-    {vol : ⋀[K]^(finrank K V) V ≃ₗ[K] K} {k : ℕ} [NeZero k] {hkk : k + k = finrank K V}
-    {L : ⋀[K]^k V →ₛₗ[σ] ⋀[K]^k V} (hL : IsExteriorStar H vol hkk L) (hH : H.IsSymm)
-    (x : ⋀[K]^k V) :
-    L (L x) = ((-1) ^ k * H.sesqVolume vol) • x := by
-  rw [isExteriorStar_iff_eq.1 hL]
+/-- **The square of the exterior operator over a domain** (Ichino–Prasanna, Proposition 5.3): over
+an integral domain, if `H` is `σ`-Hermitian and `finrank R M ≠ 0`, then the exterior operators of
+`H` in complementary degrees compose to `(-1) ^ (k * l)` times the volume of `H`, with no
+assumption on `σ`. A nonzero Hermitian form forces `σ` to be involutive
+(`LinearMap.IsSymm.involutive_of_ne_zero`), and for the zero form both sides vanish. -/
+theorem IsSymm.exteriorStar_exteriorStar_of_isDomain [IsDomain R] [NeZero (finrank R M)]
+    {H : M →ₛₗ[σ] M →ₗ[R] R} (hH : H.IsSymm) (vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R)
+    (hkl : k + l = finrank R M) (hlk : l + k = finrank R M) (x : ⋀[R]^l M) :
+    H.exteriorStar vol hlk (H.exteriorStar vol hkl x) =
+      ((-1) ^ (k * l) * H.sesqVolume vol) • x := by
   by_cases h0 : H = 0
   · subst h0
-    have : NeZero (finrank K V) := ⟨by have := NeZero.ne k; omega⟩
-    simp
-  -- A nonzero `σ`-Hermitian form forces `σ` to be involutive.
-  have hσ : Function.Involutive σ := by
-    obtain ⟨u, v, huv⟩ : ∃ u v, H u v ≠ 0 := by
-      by_contra! h
-      exact h0 (ext₂ h)
-    have h2 (y z : V) : σ (σ (H y z)) = H y z := by rw [hH.eq, hH.eq]
-    intro a
-    have h := h2 u (a • v)
-    rw [map_smul, smul_eq_mul, map_mul, map_mul, h2] at h
-    exact mul_right_cancel₀ huv h
-  rw [hH.exteriorStar_exteriorStar hσ, pow_mul]
-  rcases neg_one_pow_eq_or K k with h | h <;> simp [h]
+    -- One of the two degrees is positive, so one of the two operators vanishes.
+    rcases Nat.eq_zero_or_pos l with rfl | hl
+    · have : NeZero k := ⟨by have := NeZero.ne (finrank R M); omega⟩
+      simp
+    · have : NeZero l := ⟨hl.ne'⟩
+      simp
+  exact hH.exteriorStar_exteriorStar (hH.involutive_of_ne_zero h0) vol hkl hlk x
+
+/-- **The square of the exterior operator on the middle exterior power** (Ichino–Prasanna,
+Proposition 5.3): over an integral domain, if `H` is `σ`-Hermitian and `L` is its exterior
+operator on the middle exterior power `⋀[R]^k M` of a module of rank `k + k` with `k ≠ 0`, then
+`L (L x) = (-1) ^ k • vol(H) • x`; for `k = 2` this is `L ∘ L = vol(H)`. No assumption on `σ` is
+needed. Over a field, by `LinearMap.sesqVolume_eq_det_div` the volume is
+`det (H (b i) (b j)) / (σ c * c)` for any basis `b`, with `c = vol (b₀ ∧ ⋯)`. -/
+theorem IsExteriorStar.comp_self [IsDomain R] {H : M →ₛₗ[σ] M →ₗ[R] R}
+    {vol : ⋀[R]^(finrank R M) M ≃ₗ[R] R} [NeZero k] {hkk : k + k = finrank R M}
+    {L : ⋀[R]^k M →ₛₗ[σ] ⋀[R]^k M} (hL : IsExteriorStar H vol hkk L) (hH : H.IsSymm)
+    (x : ⋀[R]^k M) :
+    L (L x) = ((-1) ^ k * H.sesqVolume vol) • x := by
+  have : NeZero (finrank R M) := ⟨by have := NeZero.ne k; omega⟩
+  rw [isExteriorStar_iff_eq.1 hL, hH.exteriorStar_exteriorStar_of_isDomain, pow_mul]
+  rcases neg_one_pow_eq_or R k with h | h <;> simp [h]
 
 end LinearMap

@@ -167,6 +167,7 @@ theorem sesqVolume_ne_zero_iff (B : M →ₛₗ[σ] M →ₗ[R] R) (d : ⋀[R]^n
 
 /-- Precomposing the second argument of `B` with an endomorphism `f` of a finite free module
 multiplies the volume relative to a trivialisation of the top exterior power by `det f`. -/
+@[simp]
 theorem sesqVolume_compl₂ [Module.Free R M] (B : M →ₛₗ[σ] M →ₗ[R] R) (f : M →ₗ[R] M)
     (d : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R) :
     (B.compl₂ f).sesqVolume d = LinearMap.det f * B.sesqVolume d := by
