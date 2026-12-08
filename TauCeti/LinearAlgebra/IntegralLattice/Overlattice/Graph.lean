@@ -785,15 +785,19 @@ by an integral isometry of `L`, then every isometry `h` of `M` has a partner `g`
 theorem exists_discriminantGroupEquiv_intertwine_left
     (hsurj : Function.Surjective (discriminantOrthogonalHom L hL)) (h : Isometry M M) :
     ∃ g : Isometry L L, ∀ a, e (g.discriminantGroupEquiv a) = h.discriminantGroupEquiv (e a) := by
-  -- `h_A` preserves `q_M`, hence `-q_M`, whose values are by definition the negatives
-  -- (`FiniteQuadraticModule.neg_quadratic`); conjugating it by `e` gives an isometry of `q_L`.
+  -- `h_A` preserves `q_M`, hence `-q_M` (`orthogonalGroup_neg`); conjugating it by `e` gives an
+  -- isometry of `q_L`.
   have hh : h.discriminantGroupEquiv ∈
       QuadraticMap.orthogonalGroup (M.discriminantQuadraticModule hM).neg.quadratic := by
-    refine QuadraticMap.mem_orthogonalGroup_iff.mpr fun b ↦ ?_
-    have hq := QuadraticMap.map_app_of_mem_orthogonalGroup
-      (discriminantOrthogonalHom M hM h).prop b
-    rw [coe_discriminantOrthogonalHom, discriminantGroupHom_apply] at hq
-    exact congrArg Neg.neg hq
+    have hq : (discriminantOrthogonalHom M hM h).val ∈
+        QuadraticMap.orthogonalGroup (-(M.discriminantQuadraticModule hM).quadratic) := by
+      rw [orthogonalGroup_neg]
+      exact (discriminantOrthogonalHom M hM h).prop
+    rw [show -(M.discriminantQuadraticModule hM).quadratic =
+      (M.discriminantQuadraticModule hM).neg.quadratic from
+        QuadraticMap.ext fun b ↦ (FiniteQuadraticModule.neg_quadratic _ b).symm,
+      coe_discriminantOrthogonalHom, discriminantGroupHom_apply] at hq
+    exact hq
   obtain ⟨g, hg⟩ := hsurj (e.orthogonalGroupCongr.symm ⟨_, hh⟩)
   refine ⟨g, fun a ↦ ?_⟩
   have hga := LinearEquiv.congr_fun (congrArg Subtype.val hg) a
@@ -807,13 +811,14 @@ with `e ∘ g_A = h_A ∘ e`, so that `(g, h)` extends to the glued lattice. -/
 theorem exists_discriminantGroupEquiv_intertwine_right
     (hsurj : Function.Surjective (discriminantOrthogonalHom M hM)) (g : Isometry L L) :
     ∃ h : Isometry M M, ∀ a, e (g.discriminantGroupEquiv a) = h.discriminantGroupEquiv (e a) := by
-  -- Conjugating `g_A ∈ O(q_L)` by `e` gives an isometry of `-q_M`, whose values are by definition
-  -- the negatives of those of `q_M` (`FiniteQuadraticModule.neg_quadratic`).
+  -- Conjugating `g_A ∈ O(q_L)` by `e` gives an isometry of `-q_M`, hence of `q_M`
+  -- (`orthogonalGroup_neg`).
   have hσ : (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).val ∈
       QuadraticMap.orthogonalGroup (M.discriminantQuadraticModule hM).quadratic := by
-    refine QuadraticMap.mem_orthogonalGroup_iff.mpr fun b ↦ ?_
-    exact neg_injective (QuadraticMap.map_app_of_mem_orthogonalGroup
-      (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).prop b)
+    rw [← orthogonalGroup_neg, show -(M.discriminantQuadraticModule hM).quadratic =
+      (M.discriminantQuadraticModule hM).neg.quadratic from
+        QuadraticMap.ext fun b ↦ (FiniteQuadraticModule.neg_quadratic _ b).symm]
+    exact (e.orthogonalGroupCongr (discriminantOrthogonalHom L hL g)).prop
   obtain ⟨h, hh⟩ := hsurj ⟨_, hσ⟩
   refine ⟨h, fun a ↦ ?_⟩
   have hha := LinearEquiv.congr_fun (congrArg Subtype.val hh) (e a)
@@ -830,12 +835,11 @@ theorem discriminantGroupEquiv_intertwine_refl_left_iff (h : Isometry M M) :
     (∀ a, e ((refl L).discriminantGroupEquiv a) = h.discriminantGroupEquiv (e a)) ↔
       h ∈ discriminantKernel M := by
   rw [← ker_discriminantGroupHom, MonoidHom.mem_ker, discriminantGroupHom_apply,
-    discriminantGroupEquiv_refl]
-  refine ⟨fun hc ↦ LinearEquiv.ext fun b ↦ ?_, fun h1 a ↦ ?_⟩
-  · obtain ⟨a, rfl⟩ := e.surjective b
-    exact (hc a).symm
-  · rw [h1]
-    rfl
+    discriminantGroupEquiv_refl, LinearEquiv.one_eq_refl, LinearEquiv.ext_iff]
+  simp only [LinearEquiv.refl_apply]
+  refine ⟨fun hc b ↦ ?_, fun h1 a ↦ (h1 (e a)).symm⟩
+  obtain ⟨a, rfl⟩ := e.surjective b
+  exact (hc a).symm
 
 /-- An isometry `g` of `L` is compatible with the identity of `M` exactly when `g` acts trivially on
 the discriminant group of `L`. -/
@@ -843,10 +847,9 @@ theorem discriminantGroupEquiv_intertwine_refl_right_iff (g : Isometry L L) :
     (∀ a, e (g.discriminantGroupEquiv a) = (refl M).discriminantGroupEquiv (e a)) ↔
       g ∈ discriminantKernel L := by
   rw [← ker_discriminantGroupHom, MonoidHom.mem_ker, discriminantGroupHom_apply,
-    discriminantGroupEquiv_refl]
-  refine ⟨fun hc ↦ LinearEquiv.ext fun a ↦ e.injective (hc a), fun h1 a ↦ ?_⟩
-  rw [h1]
-  rfl
+    discriminantGroupEquiv_refl, LinearEquiv.one_eq_refl, LinearEquiv.ext_iff]
+  simp only [LinearEquiv.refl_apply]
+  exact forall_congr' fun a ↦ e.injective.eq_iff
 
 end Isometry
 

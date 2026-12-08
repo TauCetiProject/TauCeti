@@ -79,7 +79,8 @@ theorem forall_apply_k3EnriquesEigenEquiv_iff (F : Isometry k3Lattice k3Lattice)
   · rw [k3EnriquesEigenEquiv_eq_add, k3EnriquesEigenEquiv_eq_add, map_add, hF.1, hF.2]
 
 /-- The K3 lattice is isometric, through the inverse of the rational splitting, to the lattice
-glued from `S` and `T` along some discriminant anti-isometry. -/
+glued from `S` and `T` along some discriminant anti-isometry; the inverse isometry is then the
+rational splitting itself. -/
 private theorem exists_isometry_glueAlongDiscriminant_k3Lattice :
     ∃ (γ : FiniteQuadraticModule.Isometry
         (((2 : ℤ) • enriquesNumericalLattice).discriminantQuadraticModule
@@ -90,10 +91,13 @@ private theorem exists_isometry_glueAlongDiscriminant_k3Lattice :
             ⟨isEven_hyperbolicPlane, isEven_enriquesNumericalLattice.smul 2⟩)).neg)
       (Φ : Isometry k3Lattice (((2 : ℤ) • enriquesNumericalLattice).glueAlongDiscriminant
         (hyperbolicPlane.orthogonalSum ((2 : ℤ) • enriquesNumericalLattice)) _ _ γ)),
-      ∀ x, Φ x = k3EnriquesEigenEquiv.symm x := by
+      (∀ x, Φ x = k3EnriquesEigenEquiv.symm x) ∧ ∀ y, Φ.symm y = k3EnriquesEigenEquiv y := by
   obtain ⟨γ, hγ⟩ := exists_transport_k3Lattice_eq_glueAlongDiscriminant
-  exact ⟨γ, (k3Lattice.transportIsometry _).trans (Isometry.ofEq hγ), fun x ↦ by
-    rw [Isometry.trans_apply, Isometry.ofEq_apply, transportIsometry_apply]⟩
+  let Φ : Isometry k3Lattice _ := (k3Lattice.transportIsometry _).trans (Isometry.ofEq hγ)
+  have hΦ (x) : Φ x = k3EnriquesEigenEquiv.symm x := by
+    rw [Isometry.trans_apply, Isometry.ofEq_apply, transportIsometry_apply]
+  refine ⟨γ, Φ, hΦ, fun y ↦ ?_⟩
+  rw [← Φ.symm_apply_apply (k3EnriquesEigenEquiv y), hΦ, LinearEquiv.symm_apply_apply]
 
 /-- **Isometries commuting with the Enriques involution.** An isometry `F` of the K3 lattice
 commutes with `ι` exactly when it acts on the rational splitting `S_ℚ × T_ℚ` by
@@ -108,9 +112,7 @@ theorem commute_k3EnriquesInvolution_iff (F : Isometry k3Lattice k3Lattice) :
   refine ⟨fun hF ↦ ?_, fun ⟨g, h, hgh⟩ ↦ ?_⟩
   · -- Transport `F` to the glued lattice, where it preserves both coordinate spaces because it
     -- preserves the two eigenspaces of `ι`, and restrict it to the two summands.
-    obtain ⟨γ, Φ, hΦ⟩ := exists_isometry_glueAlongDiscriminant_k3Lattice
-    have hΦs (y) : Φ.symm y = k3EnriquesEigenEquiv y := by
-      rw [← Φ.symm_apply_apply (k3EnriquesEigenEquiv y), hΦ, LinearEquiv.symm_apply_apply]
+    obtain ⟨γ, Φ, hΦ, hΦs⟩ := exists_isometry_glueAlongDiscriminant_k3Lattice
     have hF' (p) : Φ.conjMulEquiv F p = k3EnriquesEigenEquiv.symm (F (k3EnriquesEigenEquiv p)) := by
       rw [Isometry.conjMulEquiv_apply, hΦs, hΦ]
     have hι (x) : k3EnriquesInvolution (F x) = F (k3EnriquesInvolution x) := by
@@ -155,9 +157,7 @@ theorem exists_forall_exists_isometry_k3Lattice_iff :
         (∃ F : Isometry k3Lattice k3Lattice,
             ∀ p, F (k3EnriquesEigenEquiv p) = k3EnriquesEigenEquiv (g p.1, h p.2)) ↔
           ∀ a, γ (g.discriminantGroupEquiv a) = h.discriminantGroupEquiv (γ a) := by
-  obtain ⟨γ, Φ, hΦ⟩ := exists_isometry_glueAlongDiscriminant_k3Lattice
-  have hΦs (y) : Φ.symm y = k3EnriquesEigenEquiv y := by
-    rw [← Φ.symm_apply_apply (k3EnriquesEigenEquiv y), hΦ, LinearEquiv.symm_apply_apply]
+  obtain ⟨γ, Φ, hΦ, hΦs⟩ := exists_isometry_glueAlongDiscriminant_k3Lattice
   refine ⟨γ, fun g h ↦ ⟨fun ⟨F, hF⟩ ↦ ?_, fun hc ↦ ?_⟩⟩
   · -- Transported to the glued lattice, `F` is `g × h`, so `g × h` preserves the gluing.
     refine (g.mapsTo_prodMap_glueAlongDiscriminant_iff h).mp fun p hp ↦ ?_
