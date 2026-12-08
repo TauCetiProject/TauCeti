@@ -16,10 +16,13 @@ Let `E` be a CM field with Weil data `(j, α, υ)`. This file treats two constru
 of data `𝒮(V)` (`TauCeti.WeilData.spaceOfData`).
 
 **Products.** A bijection `e : n₁ ⊕ n₂ ≃ n` with `s ∘ e = s₁ ⊔ s₂` splits `𝔸^n` as `𝔸^{n₁} × 𝔸^{n₂}`
-(`TauCeti.adelicSplitEquiv`), and along this splitting the adelic Heisenberg datum and the
-adelic vacuum of the signs `s` are the products of those of `s₁` and `s₂`
-(`TauCeti.WeilData.splitOrthogonalSum`). The tensor product of the orthogonal sum is the product
-of data `(f₁ ⊠ f₂)(x) = f₁(x₁) f₂(x₂)` (`TauCeti.WeilData.boxProd`), a bounded bilinear map
+(`TauCeti.adelicSplitEquiv`), along which the adelic Heisenberg datum of the signs `s` is the
+product of those of `s₁` and `s₂` (`TauCeti.adelicHeisenbergDatum_adelicSplitEquiv`); both are in
+`TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum`. The adelic vacuum splits in the same
+way (`TauCeti.WeilData.adelicVacuum_adelicSplitEquiv`), so the adelic datum and vacuum of `s` are
+the orthogonal sum of those of `s₁` and `s₂` (`TauCeti.WeilData.splitOrthogonalSum`). The tensor
+product of the orthogonal sum is the product of data `(f₁ ⊠ f₂)(x) = f₁(x₁) f₂(x₂)`
+(`TauCeti.WeilData.boxProd`), a bounded bilinear map
 `𝒮(V₁) × 𝒮(V₂) → 𝒮(V)` with `vac ⊠ vac = vac`, `ϱ(x)(f₁ ⊠ f₂) = ϱ(x₁) f₁ ⊠ ϱ(x₂) f₂`,
 `‖f₁ ⊠ f₂‖ = ‖f₁‖ ‖f₂‖` and `⟨f₁ ⊠ f₂, f₁′ ⊠ f₂′⟩ = ⟨f₁, f₁′⟩ ⟨f₂, f₂′⟩`. It is compatible with the
 real insertion: `(v₁ ⊗ f₁) ⊠ (v₂ ⊗ f₂) = (v₁ ⊠ v₂) ⊗ (f₁ ⊠ f₂)`, where `v₁ ⊠ v₂` is the external
@@ -39,7 +42,6 @@ and `D_φ vac = vac`, compatible with the real insertion.
 
 ## Main definitions
 
-* `TauCeti.adelicSplitEquiv`: the splitting of the adelic vectors along `e : n₁ ⊕ n₂ ≃ n`.
 * `TauCeti.WeilData.splitOrthogonalSum`: the adelic datum as an orthogonal sum along the
   splitting.
 * `TauCeti.WeilData.boxProd`: the product `f₁ ⊠ f₂` of data.
@@ -50,9 +52,7 @@ and `D_φ vac = vac`, compatible with the real insertion.
 
 ## Main results
 
-* `TauCeti.adelicHeisenbergDatum_adelicSplitEquiv`,
-  `TauCeti.WeilData.adelicVacuum_adelicSplitEquiv`: the adelic datum and the adelic vacuum along
-  a splitting.
+* `TauCeti.WeilData.adelicVacuum_adelicSplitEquiv`: the adelic vacuum along a splitting.
 * `TauCeti.WeilData.boxProd_apply`, `TauCeti.WeilData.boxProd_dataVacuum`,
   `TauCeti.WeilData.dataHeisenbergRep_boxProd`, `TauCeti.WeilData.norm_boxProd`,
   `TauCeti.WeilData.innerSL_boxProd`, `TauCeti.WeilData.boxProd_realIntegrated`: the product of
@@ -106,45 +106,7 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] {n n₁ n₂ : Type*} {s : n → ℤˣ} {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ}
 
-/-! ### Splitting the coordinates -/
-
-section Split
-
-variable (E) (e : n₁ ⊕ n₂ ≃ n) [NumberField E]
-
-/-- The splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` of adelic vectors along `e : n₁ ⊕ n₂ ≃ n`, in the
-infinite and finite components: the coordinate at `e (inl i)` is that of the first part at `i`,
-and the coordinate at `e (inr i)` is that of the second part at `i`. -/
-def adelicSplitEquiv :
-    ((n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) × ((n₂ → InfiniteAdeleRing E) × (n₂ → 𝔸ᶠ[E])) ≃ₜ+
-      (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E]) :=
-  ((ContinuousLinearEquiv.prodProdProdComm ℤ _ _ _ _).trans
-    (((ContinuousLinearEquiv.sumPiEquivProdPi ℤ n₁ n₂ fun _ ↦ InfiniteAdeleRing E).symm.trans
-      (ContinuousLinearEquiv.piCongrLeft ℤ (fun _ ↦ InfiniteAdeleRing E) e)).prodCongr
-      ((ContinuousLinearEquiv.sumPiEquivProdPi ℤ n₁ n₂ fun _ ↦ 𝔸ᶠ[E]).symm.trans
-        (ContinuousLinearEquiv.piCongrLeft ℤ (fun _ ↦ 𝔸ᶠ[E]) e)))).toContinuousAddEquiv
-
-@[simp]
-theorem adelicSplitEquiv_apply
-    (x : ((n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) ×
-      ((n₂ → InfiniteAdeleRing E) × (n₂ → 𝔸ᶠ[E]))) :
-    adelicSplitEquiv E e x = (Sum.elim x.1.1 x.2.1 ∘ e.symm, Sum.elim x.1.2 x.2.2 ∘ e.symm) := by
-  refine Prod.ext (funext fun i ↦ ?_) (funext fun i ↦ ?_) <;>
-    obtain ⟨j | j, rfl⟩ := e.surjective i <;>
-    simp only [Function.comp_apply, Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr] <;>
-    exact Equiv.piCongrLeft_apply_apply (P := fun _ ↦ _) e _ _
-
-@[simp]
-theorem adelicSplitEquiv_symm_apply (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
-    (adelicSplitEquiv E e).symm x =
-      ((x.1 ∘ e ∘ Sum.inl, x.2 ∘ e ∘ Sum.inl), (x.1 ∘ e ∘ Sum.inr, x.2 ∘ e ∘ Sum.inr)) :=
-  (rfl)
-
-end Split
-
-variable {e : n₁ ⊕ n₂ ≃ n}
-
-variable [NumberField E]
+variable {e : n₁ ⊕ n₂ ≃ n} [NumberField E]
 
 namespace WeilData
 
@@ -208,22 +170,6 @@ end WeilData
 
 variable [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂]
 
-/-- **The adelic Heisenberg datum along a splitting.** If `e : n₁ ⊕ n₂ ≃ n` carries the signs
-`s` to `s₁` followed by `s₂`, then along the splitting of adelic vectors the adelic datum of
-the signs `s` is the product of those of `s₁` and `s₂`. -/
-theorem adelicHeisenbergDatum_adelicSplitEquiv [IsCMField E] (t : E) (ht : t ∈ skewAdjoint E)
-    (hs : s ∘ e = Sum.elim s₁ s₂)
-    (x y : ((n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) ×
-      ((n₂ → InfiniteAdeleRing E) × (n₂ → 𝔸ᶠ[E]))) :
-    adelicHeisenbergDatum n t ht s (adelicSplitEquiv E e x) (adelicSplitEquiv E e y) =
-      adelicHeisenbergDatum n₁ t ht s₁ x.1 y.1 * adelicHeisenbergDatum n₂ t ht s₂ x.2 y.2 := by
-  have h₁ (i : n₁) : s (e (.inl i)) = s₁ i := congrFun hs (.inl i)
-  have h₂ (i : n₂) : s (e (.inr i)) = s₂ i := congrFun hs (.inr i)
-  simp only [adelicHeisenbergDatum_apply, dotProduct, mulVec_diagonal, ← e.sum_comp,
-    Fintype.sum_sum_type, adelicSplitEquiv_apply, Function.comp_apply, Equiv.symm_apply_apply,
-    Sum.elim_inl, Sum.elim_inr, Pi.star_apply, h₁, h₂, mul_add, AddChar.map_add_eq_mul]
-  exact mul_mul_mul_comm _ _ _ _
-
 namespace WeilData
 
 variable [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
@@ -263,6 +209,7 @@ theorem boxProd_eq : W.boxProd hs = (W.splitOrthogonalSum hs).tmul (W.vacuumMeas
 
 /-- The product of data is the product of functions: `(f₁ ⊠ f₂)(x) = f₁(x₁) f₂(x₂)`, where
 `x₁` and `x₂` are the two parts of `x`. -/
+@[simp]
 theorem boxProd_apply (f₁ : W.spaceOfData s₁) (f₂ : W.spaceOfData s₂)
     (x : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
     W.boxProd hs f₁ f₂ x =
