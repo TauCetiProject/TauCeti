@@ -334,10 +334,9 @@ variable {R : Type*} [CommRing R]
 private theorem coe_diagGL_one_inv (d : Rˣ) :
     (((diagGL ![1, d])⁻¹ : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
       diagonal ![1, ((d⁻¹ : Rˣ) : R)] := by
-  rw [← map_inv, ← Units.val_one (α := R), ← diagGL_coe_fin_two]
-  congr 3
-  ext i
-  fin_cases i <;> simp
+  rw [← map_inv, diagGL_coe]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- Conjugation `g ↦ diag(1, d) g diag(1, d)⁻¹` of `SL(2, R)` by the diagonal element
 `TauCeti.diagGL ![1, d]` of `GL(2, R)`, following the convention `x ↦ a x a⁻¹` of

@@ -40,7 +40,11 @@ theorem natCard_dvd_factorial_of_centralizer_le (A : Subgroup G) [A.Normal] [Fin
     (hA : centralizer (A : Set G) ≤ A) : Nat.card G ∣ (Nat.card A).factorial := by
   -- Conjugation on `A`, as a permutation of the underlying set.
   let φ : G →* Equiv.Perm A := (MulAut.toPerm A).comp MulAut.conjNormal
-  have hφ (g : G) (a : A) : (φ g a : G) = g * a * g⁻¹ := MulAut.conjNormal_apply g a
+  have hφ (g : G) (a : A) : (φ g a : G) = g * a * g⁻¹ := by
+    rw [MonoidHom.comp_apply]
+    -- `MulAut.toPerm` is `MulEquiv.toEquiv`, so the permutation applies as the automorphism
+    -- itself; Mathlib has no `MulAut.toPerm_apply` lemma for this definitional step.
+    exact MulAut.conjNormal_apply g a
   -- An element acting trivially centralizes `A`, hence lies in `A`.
   have hker : φ.ker ≤ A := fun g hg ↦ hA <| mem_centralizer_iff.2 fun a ha ↦ by
     have h := hφ g ⟨a, ha⟩

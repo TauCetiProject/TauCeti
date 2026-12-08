@@ -499,11 +499,11 @@ theorem exists_conj_mem_normalizer_diagonalTorus_of_not_orderOf_dvd [IsAlgClosed
     hρ).resolve_right fun h ↦ hg ?_
   exact (Subgroup.orderOf_dvd_natCard _ (ρ.mk_mem_projectiveImage g)).trans h
 
-/-- **A solvable projective image with an element of prime order at least `5` is monomial.** Let
-`K` be algebraically closed and let `ρ : G →* GL₂(K)` have no invariant line and solvable
-projective image. If the order of the class of some `ρ g` in `PGL₂(K)` has a prime factor
-`t ≥ 5`, then `ρ` takes values in the normalizer of the diagonal torus after a change of basis
-`B`. This is the special case of
+/-- **A solvable projective image with an element whose order has a prime factor at least `5` is
+monomial.** Let `K` be algebraically closed and let `ρ : G →* GL₂(K)` have no invariant line
+and solvable projective image. If the order of the class of some `ρ g` in `PGL₂(K)` has a prime
+factor `t ≥ 5`, then `ρ` takes values in the normalizer of the diagonal torus after a change of
+basis `B`. This is the special case of
 `MonoidHom.exists_conj_mem_normalizer_diagonalTorus_of_not_orderOf_dvd` used by Khare and
 Wintenberger. -/
 theorem exists_conj_mem_normalizer_diagonalTorus_of_prime_dvd_orderOf [IsAlgClosed K]
