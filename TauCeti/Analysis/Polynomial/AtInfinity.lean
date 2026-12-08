@@ -13,8 +13,8 @@ public import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.Polynomial.L1Norm
+import TauCeti.MeasureTheory.Integral.Asymptotics
 
 /-!
 # Complex polynomials at infinity
