@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Density
 public import TauCeti.Analysis.Distribution.TestFunction.DualEquiv
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
+import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Barrelled
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.ChartTopology
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -24,7 +25,11 @@ locally convex topology of their fixed-compact support stages
 `trivializationAt F V x`. Every covering family of smooth frames gives the same topology
 (`TauCeti.BundleTest.instTopologicalSpace_eq_compactlySupportedTopology`), so this choice is
 only a normalization. The topology is Hausdorff and makes the bundle tests a locally convex
-real topological vector space.
+real topological vector space. Over a Hausdorff Lindelöf manifold, for instance a σ-compact one,
+modelled on a locally compact space (e.g. a finite-dimensional one) and with Banach model fibre,
+the bundle tests form a barrelled space
+(`ContMDiffSection.barrelledSpace_compactlySupportedTopology`), so the Banach–Steinhaus theorem
+applies to continuous linear maps out of them.
 
 A continuous linear functional `T : BundleTest I F V →L_c[ℝ] ℝ` is a distribution paired with
 `V`-valued tests; the space of these functionals carries the topology of uniform convergence on
@@ -354,6 +359,17 @@ theorem continuous_ofSupportedIn (K : Compacts M) :
       (fun x ↦ ⟨_, (trivializationAt F V x).open_baseSet⟩) fun _ ↦ subset_rfl
     Continuous (ofCompactlySupported I F V ∘ ofSupportedIn (I := I) (F := F) (V := V) K) :=
   ContMDiffSection.continuous_ofSupportedIn _ _ _ K
+
+/-- **Bundle tests form a barrelled space**, over a Hausdorff Lindelöf manifold modelled on a
+locally compact space (for instance a σ-compact manifold of finite dimension) and for a Banach
+model fibre (`ContMDiffSection.barrelledSpace_compactlySupportedTopology`). So the Banach–Steinhaus
+theorem (`PolynormableSpace.banach_steinhaus`) applies to maps out of the bundle tests, and
+separately continuous bilinear maps on bundle tests are hypocontinuous
+(`LinearMap.continuous_of_barrelledSpace`). -/
+instance [LocallyCompactSpace E] [CompleteSpace F] [T2Space M] [LindelofSpace M] :
+    BarrelledSpace ℝ (BundleTest I F V) :=
+  barrelledSpace_compactlySupportedTopology (I := I) (n := ∞) _ _ _
+    fun x ↦ ⟨x, mem_baseSet_trivializationAt F V x⟩
 
 variable {G : Type*} [AddCommGroup G] [Module ℝ G] [TopologicalSpace G]
   [IsTopologicalAddGroup G] [ContinuousSMul ℝ G] [LocallyConvexSpace ℝ G]
