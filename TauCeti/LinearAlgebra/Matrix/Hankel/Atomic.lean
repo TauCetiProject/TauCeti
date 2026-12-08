@@ -47,6 +47,9 @@ Lagrange basis `ℓ_x`, and `L_m(ℓ_x) = L_m(ℓ_x ^ 2) > 0`. The ranks follow 
 
 * K. Schmüdgen, *Ten Lectures on the Moment Problem*, arXiv:2008.12698, Proposition 1.13, p. 15,
   and Theorem 9.5, p. 69.
+* R. E. Curto and L. A. Fialkow, *Recursiveness, positivity, and truncated moment problems*,
+  Houston J. Math. 17 (1991), 603–635, Theorems 2.4 and 3.9, for
+  `TauCeti.exists_atomic_of_isSolution`.
 -/
 
 public section

@@ -51,6 +51,9 @@ degree less than its size.
 
 * K. Schmüdgen, *Ten Lectures on the Moment Problem*, arXiv:2008.12698, Theorem 1.12,
   pp. 14–15, and Propositions 9.2 and 9.3, pp. 68–69.
+* R. E. Curto and L. A. Fialkow, *Recursiveness, positivity, and truncated moment problems*,
+  Houston J. Math. 17 (1991), 603–635, Theorem 2.4, for
+  `TauCeti.posSemidef_hankel_of_isSolution` and `TauCeti.not_posDef_hankelMatrix_of_isSolution`.
 -/
 
 public section

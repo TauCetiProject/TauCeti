@@ -68,6 +68,11 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   §3.
 * V. Dimitrov, *A proof of the Schinzel–Zassenhaus conjecture on polynomials*, §4, proof of
   Theorem 4.
+* R. E. Curto and L. A. Fialkow, *Recursiveness, positivity, and truncated moment problems*,
+  Houston J. Math. 17 (1991), 603–635, Theorem 2.4, for
+  `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`.
+* A. Zalar, *The strong truncated Hamburger moment problem with and without gaps*,
+  arXiv:2101.00486, Proposition 2.1, for `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`.
 -/
 
 public section
