@@ -73,13 +73,17 @@ theorem isEmbedding_orbitMap_coadjointRepresentation_iff [SigmaCompactSpace G]
     ModuleTopology.locallyCompactSpace (Module.finBasis ℝ _)
   have : T2Space (Module.Dual ℝ (GroupLieAlgebra I G)) :=
     ModuleTopology.t2Space (Module.finBasis ℝ _)
-  -- The coadjoint representation as a continuous action on `𝔤*`.
+  -- The coadjoint representation as a continuous action on `𝔤*`, with `g • μ = Ad*_g μ`
+  -- (`MulAction.compHom_smul_def` and `Module.End.smul_def`).
   let : MulAction G (Module.Dual ℝ (GroupLieAlgebra I G)) :=
     MulAction.compHom _ (coadjointRepresentation ℝ I G)
   have : ContinuousSMul G (Module.Dual ℝ (GroupLieAlgebra I G)) :=
-    ⟨continuous_coadjointRepresentation_apply⟩
+    ⟨by simpa only [MulAction.compHom_smul_def, Module.End.smul_def] using
+      continuous_coadjointRepresentation_apply⟩
   exact isEmbedding_iff_isLocallyClosed_range ((coadjointRepresentation ℝ I G).orbitMap_injective ν)
-    ((coadjointRepresentation ℝ I G).orbitMap_smul ν)
+    fun g q ↦ by
+      rw [MulAction.compHom_smul_def, Module.End.smul_def]
+      exact (coadjointRepresentation ℝ I G).orbitMap_smul ν g q
 
 /-- **A coadjoint orbit read through a homeomorphism is embedded exactly when it is locally
 closed.** For a σ-compact real Lie group `G`, the module topology on `𝔤*` and a homeomorphism

@@ -61,17 +61,20 @@ namespace TauCeti
 
 variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} {f : G ⧸ H → X}
 
+/-- A `G`-equivariant map `f : G ⧸ H → X` sends the coset of `g` to `g • f [1]`. -/
+theorem apply_mk_eq_smul (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q) (g : G) :
+    f g = g • f (1 : G) := by
+  rw [← hsmul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+
 /-- The range of a `G`-equivariant map `f : G ⧸ H → X` is the orbit of `f [1]`, since `f` sends
-the coset of `g` to `g • f [1]`. -/
+the coset of `g` to `g • f [1]` (`TauCeti.apply_mk_eq_smul`). -/
 theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q) :
     range f = orbit G (f (1 : G)) := by
-  have hmk (g : G) : f g = g • f (1 : G) := by
-    rw [← hsmul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
   ext y
-  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨g, (hmk g).trans hg⟩⟩
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨g, (apply_mk_eq_smul hsmul g).trans hg⟩⟩
   rintro ⟨q, rfl⟩
   induction q using QuotientGroup.induction_on with
-  | H g => exact ⟨g, (hmk g).symm⟩
+  | H g => exact ⟨g, (apply_mk_eq_smul hsmul g).symm⟩
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [ContinuousSMul G X]
 
@@ -86,10 +89,8 @@ theorem isEmbedding_of_isLocallyClosed_range [SigmaCompactSpace G] [LocallyCompa
     (h : IsLocallyClosed (range f)) : IsEmbedding f := by
   set x := f (1 : G)
   -- `f` sends the coset of `g` to `g • x`, so it is continuous; its range is the orbit of `x`.
-  have hmk (g : G) : f g = g • x := by
-    rw [← hsmul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
   have hcont : Continuous f := (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 <| by
-    rw [show f ∘ QuotientGroup.mk = fun g : G ↦ g • x from funext hmk]
+    rw [show f ∘ QuotientGroup.mk = fun g : G ↦ g • x from funext (apply_mk_eq_smul hsmul)]
     exact continuous_id.smul continuous_const
   have hrange : range f = orbit G x := range_eq_orbit hsmul
   rw [hrange] at h
@@ -100,7 +101,8 @@ theorem isEmbedding_of_isLocallyClosed_range [SigmaCompactSpace G] [LocallyCompa
   -- the transitive action on the orbit, which is open.
   have hmem (q : G ⧸ H) : f q ∈ orbit G x := hrange ▸ mem_range_self q
   let φ : G ⧸ H → orbit G x := fun q ↦ ⟨f q, hmem q⟩
-  have hφ (g : G) : φ g = g • (⟨x, mem_orbit_self x⟩ : orbit G x) := Subtype.ext (hmk g)
+  have hφ (g : G) : φ g = g • (⟨x, mem_orbit_self x⟩ : orbit G x) :=
+    Subtype.ext (apply_mk_eq_smul hsmul g)
   have hopen : IsOpenMap φ := QuotientGroup.isOpenQuotientMap_mk.isOpenMap_iff.2 <| by
     simpa only [comp_def, hφ] using
       isOpenMap_smul_of_sigmaCompact (G := G) (⟨x, mem_orbit_self x⟩ : orbit G x)
