@@ -146,11 +146,9 @@ theorem card_filter_johnsonRel_and_eq_of_johnsonRel_eq (i j : Fin (k + 1))
     #{C | johnsonRel A C = i ∧ johnsonRel C B = j} =
       #{C | johnsonRel A' C = i ∧ johnsonRel C B' = j} := by
   obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_of_johnsonRel_eq A B A' B' h
-  let e : Set.powersetCard α k ≃ Set.powersetCard α k :=
-    σ.finsetCongr.subtypeEquiv (by intro s; simp)
+  let e : Set.powersetCard α k ≃ Set.powersetCard α k := σ.finsetCardCongr k
   have he (C : Set.powersetCard α k) : e C = Set.powersetCard.map k σ.toEmbedding C :=
-    Subtype.ext (by simp only [e, Equiv.subtypeEquiv_apply, Equiv.finsetCongr_apply,
-      Set.powersetCard.val_map])
+    σ.finsetCardCongr_apply_eq_map k C
   apply card_equiv e
   intro C
   rw [mem_filter, mem_filter]
