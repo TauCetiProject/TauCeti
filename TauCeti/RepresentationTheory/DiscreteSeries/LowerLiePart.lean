@@ -102,6 +102,14 @@ theorem lowerLiePart_apply (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ) (Z :
           * TauCeti.Fock.signMatrix ε := by
   simp [lowerLiePart, starL'_apply, Matrix.star_eq_conjTranspose]
 
+/-- The diagonal entries of `X - lowerLiePart ε 1 o 2⁻¹ X` are the real parts of those of `X`. -/
+theorem sub_lowerLiePart_apply_self (ε : n → ℤˣ) (o : n → ℤ) (X : Matrix n n ℂ) (i : n) :
+    (X - lowerLiePart ε 1 o 2⁻¹ X) i i = (X i i).re := by
+  have h_sign : ((ε i : ℤ) : ℂ) * ((ε i : ℤ) : ℂ) = 1 := TauCeti.Fock.sign_mul_sign i
+  simp [lowerLiePart_apply, TauCeti.Fock.signMatrix_eq_diagonal,
+    mul_right_comm _ _ ((ε i : ℤ) : ℂ), h_sign, Complex.re_eq_add_conj]
+  ring
+
 /-- The values of `lowerLiePart` lie in the unitary Lie algebra of `U(diag ε)`. -/
 theorem lowerLiePart_mem_unitaryLieAlgebraOf (ε ε' : n → ℤˣ) (o : n → ℤ) (c : ℂ)
     (Z : Matrix n n ℂ) :
