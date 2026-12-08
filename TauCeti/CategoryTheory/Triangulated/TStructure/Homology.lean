@@ -35,6 +35,9 @@ general case to these two. Along the way, `H⁰` inverts the truncation morphism
 * `CategoryTheory.Triangulated.TStructure.mono_homologyZero_map_mor₁_of_isGE`: for a
   distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `Z` in `t.ge 0`, the morphism `H⁰ X ⟶ H⁰ Y` is
   a monomorphism.
+* `CategoryTheory.Triangulated.TStructure.epi_homologyZero_map_mor₂_of_isLE`: for a
+  distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `X` in `t.le 0`, the morphism `H⁰ Y ⟶ H⁰ Z` is
+  an epimorphism.
 * `CategoryTheory.Triangulated.TStructure.isIso_homologyZero_map_of_isIso_truncLE_map` and
   `CategoryTheory.Triangulated.TStructure.isIso_homologyZero_map_of_isIso_truncGE_map`:
   `t.homologyZero` inverts the morphisms which `t.truncLE 0` (resp., when `C` satisfies the
@@ -115,13 +118,18 @@ lemma isIso_homologyZero_map_of_isIso_truncLE_map {X Y : C} (f : X ⟶ Y)
   rw [isIso_homologyZero_map_iff, Functor.comp_map]
   infer_instance
 
+instance isIso_homologyZero_map_truncLEι_app (X : C) :
+    IsIso (t.homologyZero.map ((t.truncLEι 0).app X)) := by
+  -- Mathlib's instance for `IsIso ((t.truncLE 0).map ((t.truncLEι 0).app X))` assumes the
+  -- octahedral axiom; here `(t.truncLE 0).map ((t.truncLEι 0).app X)` is itself a `truncLEι`.
+  have e : (t.truncLE 0).map ((t.truncLEι 0).app X) = (t.truncLEι 0).app ((t.truncLE 0).obj X) :=
+    t.to_truncLE_obj_ext (by simp)
+  have : IsIso ((t.truncLE 0).map ((t.truncLEι 0).app X)) := by rw [e]; infer_instance
+  exact t.isIso_homologyZero_map_of_isIso_truncLE_map _
+
 section Homological
 
 variable [IsTriangulated C]
-
-instance isIso_homologyZero_map_truncLEι_app (X : C) :
-    IsIso (t.homologyZero.map ((t.truncLEι 0).app X)) :=
-  t.isIso_homologyZero_map_of_isIso_truncLE_map _
 
 /-- `t.homologyZero` inverts every morphism which `t.truncGE 0` inverts. -/
 lemma isIso_homologyZero_map_of_isIso_truncGE_map {X Y : C} (f : X ⟶ Y)
@@ -286,6 +294,18 @@ instance isHomological_homologyZero : t.homologyZero.IsHomological where
         comm₂₃ := by simp [← Functor.map_comp, o.comm₃] }
     exact (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1
       (t.exact_homologyZero_of_isLE _ h₁₃ (by dsimp; infer_instance))
+
+/-- If `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` is a distinguished triangle with `X` in `t.le 0`, then
+`H⁰ Y ⟶ H⁰ Z` is an epimorphism. -/
+lemma epi_homologyZero_map_mor₂_of_isLE (T : Triangle C) (hT : T ∈ distTriang C)
+    (h₁ : t.IsLE T.obj₁ 0) : Epi (t.homologyZero.map T.mor₂) := by
+  -- In the exact sequence `H⁰ Y ⟶ H⁰ Z ⟶ H⁰ (X⟦1⟧)` of the rotated triangle, the last object
+  -- is zero because `X⟦1⟧` is in `t.le (-1)`.
+  have : t.IsLE (T.obj₁⟦(1 : ℤ)⟧) (-1) := t.isLE_shift T.obj₁ 0 1 (-1)
+  have hZ : IsZero (t.homologyZero.obj (T.obj₁⟦(1 : ℤ)⟧)).obj :=
+    t.isZero_truncGE_obj_of_isLE (-1) 0 (by lia) ((t.truncLE 0).obj (T.obj₁⟦(1 : ℤ)⟧))
+  exact (t.homologyZero.map_distinguished_exact _ (rot_of_distTriang _ hT)).epi_f
+    (ObjectProperty.hom_ext _ (hZ.eq_of_tgt _ _))
 
 end Homological
 
