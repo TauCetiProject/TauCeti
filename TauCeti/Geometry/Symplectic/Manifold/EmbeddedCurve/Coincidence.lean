@@ -18,8 +18,7 @@ finite set. This is the global form, for closed embedded curves, of the local fa
 coincidences of two pseudoholomorphic curves accumulate only where one of them factors through the
 other (McDuff–Salamon, Lemma 2.4.3, in the form
 `TauCeti.germFactorsThrough_of_frequently_mem_image`). So two distinct embedded images meet in
-finitely many isolated points, at which local intersection numbers are defined, and the
-intersection number of their classes is a finite sum of these.
+finitely many points, as needed to define a sum of local intersection multiplicities.
 
 The argument is `TauCeti.finite_preimage_range_or_range_subset_range`: if infinitely many points of
 a compact connected curve `u₁` are mapped into the image of a closed immersed curve `u₀`, they

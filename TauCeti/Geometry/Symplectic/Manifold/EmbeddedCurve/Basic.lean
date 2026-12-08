@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # Embedded pseudoholomorphic curves, their classes and their configurations
@@ -131,11 +132,8 @@ theorem continuous : Continuous C.toFun :=
   C.isImmersion.contMDiff.continuous
 
 /-- The differential of an embedded pseudoholomorphic curve vanishes nowhere. -/
-theorem mfderiv_ne_zero (x : C.carrier) : mfderiv 𝓘(ℝ, ℂ) I C.toFun x ≠ 0 := fun h ↦ by
-  have h₁ := (C.isImmersion.mfderiv_injective one_ne_zero x).ne (one_ne_zero (α := ℂ))
-  rw [h] at h₁
-  -- Both sides are `0`; the tangent space of the surface is `ℂ` only up to unfolding.
-  exact h₁ rfl
+theorem mfderiv_ne_zero (x : C.carrier) : mfderiv 𝓘(ℝ, ℂ) I C.toFun x ≠ 0 :=
+  mfderiv_ne_zero_of_injective (C.isImmersion.mfderiv_injective one_ne_zero x)
 
 /-- The parametrization as a continuous map. -/
 def toContinuousMap : C(C.carrier, X) :=
