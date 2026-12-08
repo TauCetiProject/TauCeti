@@ -21,6 +21,9 @@ are bounded by `exp (C (1+R) log (2+R))` uniformly for `R ≥ 0`.
 These estimates suffice for order-one growth of split Mellin integrals.
 They require no sectorial asymptotic expansion.
 
+The Gamma integral also gives the two-sided bound
+`(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`, without the monotonicity argument.
+
 ## References
 
 * H. Iwaniec and E. Kowalski, *Analytic Number Theory*, §5.1.
@@ -134,5 +137,54 @@ theorem exists_rpow_mul_Gamma_div_le_exp_mul_log {α : ℝ} (c : ℝ) (hα : 0 <
     nlinarith [mul_le_mul_of_nonneg_left hL (show 0 ≤ 2 * |log c| * a * (1 + R) by positivity)]
   dsimp [C]
   nlinarith
+
+section Stirling
+
+open MeasureTheory
+
+/-- A Stirling-type lower bound: `(x / e) ^ x ≤ Γ(x + 1)` for `x ≥ 0`, written without the
+division. It bounds the integral of `e⁻ᵗ tˣ` over `t > x` from below. -/
+theorem rpow_mul_exp_neg_le_Gamma_add_one {x : ℝ} (hx : 0 ≤ x) :
+    x ^ x * exp (-x) ≤ Gamma (x + 1) := by
+  have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by
+    simpa using GammaIntegral_convergent (s := x + 1) (by linarith)
+  rw [Gamma_eq_integral (by linarith), add_sub_cancel_right, ← integral_exp_neg_Ioi x,
+    ← integral_const_mul]
+  refine (setIntegral_mono_on ((integrableOn_exp_neg_Ioi x).const_mul _)
+    (hint.mono_set (Ioi_subset_Ioi hx)) measurableSet_Ioi fun t ht ↦ ?_).trans
+    (setIntegral_mono_set hint ?_ (.of_forall fun _ ht ↦ Ioi_subset_Ioi hx ht))
+  · rw [mul_comm]
+    exact mul_le_mul_of_nonneg_left (rpow_le_rpow hx (mem_Ioi.1 ht).le hx) (exp_pos _).le
+  · exact (ae_restrict_iff' measurableSet_Ioi).2 <| .of_forall fun t ht ↦
+      mul_nonneg (exp_pos _).le (rpow_nonneg (mem_Ioi.1 ht).le _)
+
+/-- A Stirling-type upper bound: `Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`, written without the
+division. It uses `tˣ e^(-t/2) ≤ (2 x / e) ^ x` in the integral of `e⁻ᵗ tˣ`. -/
+theorem Gamma_add_one_le_two_mul_rpow_mul_exp_neg {x : ℝ} (hx : 0 ≤ x) :
+    Gamma (x + 1) ≤ 2 * ((2 * x) ^ x * exp (-x)) := by
+  have hint : IntegrableOn (fun t ↦ exp (-t) * t ^ x) (Ioi 0) := by
+    simpa using GammaIntegral_convergent (s := x + 1) (by linarith)
+  have h2 : ∫ t in Ioi (0 : ℝ), exp (-(1 / 2) * t) = 2 := by
+    rw [integral_exp_mul_Ioi (by norm_num)]; norm_num
+  rw [Gamma_eq_integral (by linarith), add_sub_cancel_right]
+  refine (setIntegral_mono_on hint ((integrableOn_exp_mul_Ioi (a := -(1 / 2)) (by norm_num)
+    0).const_mul ((2 * x) ^ x * exp (-x))) measurableSet_Ioi fun t ht ↦ ?_).trans_eq
+    (by rw [integral_const_mul, h2, mul_comm])
+  have ht : 0 < t := ht
+  rcases hx.eq_or_lt with rfl | hx
+  · simpa using by linarith
+  -- `t / (2 x) ≤ exp (t / (2 x) - 1)`, raised to the power `x`.
+  have h := rpow_le_rpow (by rw [sub_add_cancel]; positivity)
+    (add_one_le_exp (t / (2 * x) - 1)) hx.le
+  rw [sub_add_cancel, ← exp_mul, div_rpow ht.le (by positivity), div_le_iff₀ (by positivity)] at h
+  calc exp (-t) * t ^ x ≤ exp (-t) * (exp ((t / (2 * x) - 1) * x) * (2 * x) ^ x) := by gcongr
+    _ = (2 * x) ^ x * (exp (-t) * exp ((t / (2 * x) - 1) * x)) := by ring
+    _ = (2 * x) ^ x * exp (-x) * exp (-(1 / 2) * t) := by
+      rw [← exp_add, mul_assoc, ← exp_add]
+      congr 2
+      field_simp
+      ring
+
+end Stirling
 
 end Real
