@@ -210,9 +210,11 @@ theorem ofSplitPlace_proj_conjPlace_ofSplitPlace (g : GL ι (w.adicCompletion E)
     ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)
       (proj E ι w.conjPlace (ofSplitPlace E ι w hw g)) = ofSplitPlace E ι w hw g := by
   obtain ⟨k, hk⟩ : ofSplitPlace E ι w hw g ∈
-      Set.range (ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)) := by
-    rw [range_ofSplitPlace]
-    exact fun u hu hu' ↦ proj_ofSplitPlace_of_ne hw (by simpa using hu') hu g
+      (ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)).range := by
+    rw [range_ofSplitPlace_eq_supportedOn, mem_supportedOn_iff]
+    intro u hu
+    rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hu
+    exact proj_ofSplitPlace_of_ne hw (by simpa using hu.2) hu.1 g
   rw [← hk, proj_ofSplitPlace_self]
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/

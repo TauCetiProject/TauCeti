@@ -108,10 +108,10 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
   let π := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ)
     ((map_ne_zero_iff _ (IsFractionRing.injective _ _)).2 hϖ.ne_zero)
   rw [splitHeckeOperator_eq hw ρ hϖ (π := π) rfl, splitHeckeOperator_conjPlace_apply hw hϖ
-    (π := π) rfl j hv']
-  let O := (w.adicCompletionIntegers E : ValuationSubring (w.adicCompletion E))
-  let K := integralGL O (w.adicCompletion E) (Fin n)
-  let η := minusculeDiag π n j
+    (π := π) rfl j hv', doubleCosetOperator_def, doubleCosetOperator_def]
+  set O := w.adicCompletionIntegers E
+  set K := integralGL O (w.adicCompletion E) (Fin n)
+  set η := minusculeDiag π n j
   let : IsHeckeTriple (⊤ : Submonoid (GL (Fin n) (w.adicCompletion E))) K K :=
     IsHeckeTriple.top_of_isCompact_of_isOpen (w.isCompact_integralGL_adicCompletion (K := E) _)
       (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
@@ -128,11 +128,6 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
   have hfi : K.IsHeckeFunction
       ((DoubleCoset.doubleCoset η⁻¹ K K).indicator (1 : GL (Fin n) (w.adicCompletion E) → A)) :=
     hdual ▸ hf.dual_integralGL O σ
-  rw [doubleCosetOperator_def, doubleCosetOperator_def]
-  change B (heckeOperator (ρ.comp (ofSplitPlace E (Fin n) w hw)) K
-      ((DoubleCoset.doubleCoset η K K).indicator 1) v) v' =
-    B v (heckeOperator (ρ'.comp (ofSplitPlace E (Fin n) w hw)) K
-      ((DoubleCoset.doubleCoset η⁻¹ K K).indicator 1) v')
   rw [heckeOperator_apply_eq_heckeOp _ hf.finite_support,
     heckeOperator_apply_eq_heckeOp _ hfi.finite_support, ← hdual]
   exact hf.heckeOp_adjoint_integralGL O B
