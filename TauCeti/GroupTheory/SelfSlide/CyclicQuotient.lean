@@ -23,7 +23,11 @@ Two different cyclic quotients are useful in finite-cover arguments for dynamica
 * `f.castZMod (d * k)` sends `h` to `d`, for every `k`. Its kernel has the same
   intersection with the multiples of `h`, but its index is `d * k`, not `k`.
 
-Both maps kill torsion, since they factor through `ℤ`. For a nontorsion class in a
+Reducing a multiple does not give a new quotient: for `d ≠ 0`, `(d • f).castZMod m` has the
+kernel of `f.castZMod (m / gcd(m, d))` (`AddMonoidHom.ker_castZMod_nsmul`), of index
+`m / gcd(m, d)` when `f` is surjective (`AddMonoidHom.index_ker_castZMod_nsmul`).
+
+The two quotients above kill torsion, since they factor through `ℤ`. For a nontorsion class in a
 finitely generated abelian group, `TauCeti.exists_integral_coordinate_of_notMem_torsion`
 constructs such a coordinate with `d` equal to the divisibility of the class in the
 torsion-free quotient. The coprime cover cutoffs exhaust all finite potential drops.
@@ -147,6 +151,22 @@ theorem index_ker_castZMod (n : ℕ) (hf : Function.Surjective f) :
     (f.castZMod n).ker.index = n := by
   rw [AddSubgroup.index_ker, range_eq_top.2 (f.castZMod_surjective n hf)]
   simp
+
+/-- **A multiple of a coordinate, reduced modulo `m`, is the coordinate reduced modulo
+`m / gcd(m, d)`.** For `d ≠ 0`, the kernel of `d • f` modulo `m` is the kernel of `f` modulo
+`m / gcd(m, d)`, the additive order of `d` in `ZMod m`. -/
+theorem ker_castZMod_nsmul {d : ℕ} (hd : d ≠ 0) (m : ℕ) :
+    ((d • f).castZMod m).ker = (f.castZMod (m / m.gcd d)).ker := by
+  ext x
+  rw [mem_ker_castZMod_iff, mem_ker_castZMod_iff, ← ZMod.addOrderOf_coe' m hd,
+    addOrderOf_dvd_iff_zsmul_eq_zero, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  simp [mul_comm]
+
+/-- For a surjective coordinate `f` and `d ≠ 0`, the reduction of `d • f` modulo `m` has kernel of
+index `m / gcd(m, d)`, not `m`. -/
+theorem index_ker_castZMod_nsmul (hf : Function.Surjective f) {d : ℕ} (hd : d ≠ 0) (m : ℕ) :
+    ((d • f).castZMod m).ker.index = m / m.gcd d := by
+  rw [ker_castZMod_nsmul f hd, index_ker_castZMod f _ hf]
 
 /-- The stabilization cover has degree `k`. -/
 theorem index_ker_invMulCastZMod (hf : Function.Surjective f)

@@ -173,6 +173,11 @@ theorem coe_cyclicTorusClass
 theorem cyclicTorusClass_surjective : Function.Surjective (cyclicTorusClass γ₀ ν m) :=
   AddMonoidHom.rangeRestrict_surjective _
 
+/-- The cyclic torus class onto its image has the kernel of the cyclic torus class. -/
+@[simp]
+theorem ker_cyclicTorusClass : (cyclicTorusClass γ₀ ν m).ker = (cyclicTorusClassHom γ₀ ν m).ker :=
+  AddMonoidHom.ker_rangeRestrict _
+
 /-! ### The subgroup of the cyclic torus-class cover -/
 
 /-- **The subgroup of the cyclic torus-class cover**: the classes in the fundamental group of the
