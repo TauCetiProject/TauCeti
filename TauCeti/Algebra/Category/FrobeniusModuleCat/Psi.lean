@@ -120,13 +120,14 @@ theorem eq_psi_iff (g : (ModuleCat.restrictScalars σ).obj M.carrier ⟶ M.carri
 elements `s • F m`, since the linearization `s ⊗ m ↦ s • F m` is surjective. So a property that
 holds for every `s • F m` and is closed under addition holds everywhere. -/
 @[elab_as_elim]
-theorem induction_on_smul_frobenius {P : M.carrier → Prop}
-    (smul : ∀ (s : S) (m : M.carrier), P (s • M.frobenius m))
-    (add : ∀ x y, P x → P y → P (x + y)) (m : M.carrier) : P m := by
+theorem induction_on_smul_frobenius {motive : M.carrier → Prop} (m : M.carrier)
+    (smul : ∀ (s : S) (m : M.carrier), motive (s • M.frobenius m))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) : motive m := by
   obtain ⟨t, rfl⟩ : ∃ t, M.linearization.hom t = m := ⟨M.linearization.inv m, by simp⟩
   induction t using TensorProduct.inductionOn with
-  | tmul s m' => exact (congrArg P (M.linearization_hom_tmul s m')).mpr (smul s m')
-  | add x y hx hy => exact (congrArg P (map_add M.linearization.hom.hom x y)).mpr (add _ _ hx hy)
+  | tmul s m' => exact (congrArg motive (M.linearization_hom_tmul s m')).mpr (smul s m')
+  | add x y hx hy =>
+    exact (congrArg motive (map_add M.linearization.hom.hom x y)).mpr (add _ _ hx hy)
 
 /-- `ψ (σ a • x) = a • ψ x`. -/
 @[simp]
