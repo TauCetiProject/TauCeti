@@ -135,32 +135,8 @@ theorem relIndex_unitIdeleClasses_ker_degreeClass :
   -- Restricted to `ker deg`, the divisor class map has kernel `U_F Fˣ` and image `Cl⁰(F)`.
   rw [relIndex, ← MonoidHom.ker_domRestrict, index_ker, MonoidHom.domRestrict_range,
     map_ker_degree_divisorClassHom, Divisor.classNumber_def]
-  exact Nat.card_congr (Equiv.subtypeEquiv Multiplicative.toAdd fun _ ↦ Iff.rfl)
-
-/-- Some idele class has nonzero degree, for instance the class of an idele whose divisor is a
-single place. -/
-theorem exists_degreeClass_ne_one : ∃ c : IdeleClassGroup hF, degreeClass hF c ≠ 1 := by
-  obtain ⟨P⟩ := Place.nonempty hF
-  obtain ⟨x, hx⟩ := divisor_surjective (WeilDivisor.ofPoint P)
-  refine ⟨(x : IdeleClassGroup hF), ?_⟩
-  rw [degreeClass_mk, degree_apply, hx, Divisor.degree_ofPoint, Ne, ofAdd_eq_one]
-  exact_mod_cast Nat.one_le_iff_ne_zero.1 (P.one_le_degree_of_isFunctionField hF)
-
-/-- The group of degrees of idele classes is infinite. -/
-theorem infinite_range_degreeClass : Infinite (degreeClass hF).range := by
-  obtain ⟨c, hc⟩ := exists_degreeClass_ne_one hF
-  have hd : (degreeClass hF c).toAdd ≠ 0 := by rwa [Ne, toAdd_eq_zero]
-  -- The powers of the degree of `c` are pairwise distinct.
-  refine Infinite.of_injective (fun n : ℕ ↦ (⟨degreeClass hF (c ^ n), c ^ n, rfl⟩ :
-    (degreeClass hF).range)) fun m n hmn ↦ ?_
-  have h := congrArg (fun x : (degreeClass hF).range ↦ (x : Multiplicative ℤ).toAdd) hmn
-  simp only [map_pow, toAdd_pow, nsmul_eq_mul] at h
-  exact_mod_cast mul_right_cancel₀ hd h
-
-/-- The degree-zero idele classes have infinite index in `C_F`, so their index is `0`. -/
-theorem index_ker_degreeClass : (degreeClass hF).ker.index = 0 := by
-  have := infinite_range_degreeClass hF
-  rw [index_ker, Nat.card_eq_zero_of_infinite]
+  exact Nat.card_congr
+    (Equiv.subtypeEquiv Multiplicative.toAdd fun x ↦ Multiplicative.mem_toSubgroup _ x)
 
 /-! ### Central lattices -/
 
@@ -304,8 +280,10 @@ theorem index_unitIdeleClasses_sup_zpowers (hdeg : Function.Surjective (degreeCl
   · -- Everything lies in the degree-zero classes, which have infinite index.
     have hle : unitIdeleClasses hF ⊔ zpowers a ≤ (degreeClass hF).ker :=
       sup_le (unitIdeleClasses_le_ker_degreeClass hF) (zpowers_le.2 ha)
-    rw [ha, toAdd_one, Int.natAbs_zero, mul_zero, ← zero_dvd_iff, ← index_ker_degreeClass hF]
-    exact index_dvd_of_le hle
+    have hdvd : (degreeClass hF).ker.index ∣ (unitIdeleClasses hF ⊔ zpowers a).index :=
+      index_dvd_of_le hle
+    rw [index_ker_degreeClass, zero_dvd_iff] at hdvd
+    rw [hdvd, ha, toAdd_one, Int.natAbs_zero, mul_zero]
   · rw [((isCentralLattice_zpowers_iff hF).2 ha).index_unitIdeleClasses_sup,
       MonoidHom.range_eq_top_of_surjective _ hdeg, relIndex_top_right, MonoidHom.map_zpowers,
       ← index_zpowers_ofAdd, ofAdd_toAdd]

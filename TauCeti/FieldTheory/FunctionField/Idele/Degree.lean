@@ -19,6 +19,11 @@ Thus `TauCeti.IdeleGroup.degreeClass` is defined on the idele class group
 equation is `TauCeti.IdeleGroup.degreeClass_comp_mk'`, and `TauCeti.IdeleGroup.degreeClass_mk`
 evaluates the descended map on a representative.
 
+Every function field has an idele class of nonzero degree
+(`TauCeti.IdeleClassGroup.exists_degreeClass_ne_one`), so the group of degrees is infinite
+(`TauCeti.IdeleClassGroup.infinite_range_degreeClass`) and the degree-zero idele classes have
+infinite index (`TauCeti.IdeleClassGroup.index_ker_degreeClass`).
+
 See Neukirch–Schmidt–Wingberg, *Cohomology of Number Fields*,
 [VIII §1](https://www.mathi.uni-heidelberg.de/~schmidt/NSW2e/NSW2.3.pdf).
 -/
@@ -49,3 +54,36 @@ theorem degreeClass_mk (hF : IsFunctionField k F) (x : IdeleGroup k F) :
   rw [degreeClass, QuotientGroup.lift_mk]
 
 end TauCeti.IdeleGroup
+
+namespace TauCeti.IdeleClassGroup
+
+open AlgebraicGeometry IdeleGroup Subgroup
+
+variable {k F : Type*} [Field k] [Field F] [Algebra k F] (hF : IsFunctionField k F)
+
+/-- Some idele class has nonzero degree, for instance the class of an idele whose divisor is a
+single place. -/
+theorem exists_degreeClass_ne_one : ∃ c : IdeleClassGroup hF, degreeClass hF c ≠ 1 := by
+  obtain ⟨P⟩ := Place.nonempty hF
+  obtain ⟨x, hx⟩ := divisor_surjective (WeilDivisor.ofPoint P)
+  refine ⟨(x : IdeleClassGroup hF), ?_⟩
+  rw [degreeClass_mk, degree_apply, hx, Divisor.degree_ofPoint, Ne, ofAdd_eq_one]
+  exact_mod_cast Nat.one_le_iff_ne_zero.1 (P.one_le_degree_of_isFunctionField hF)
+
+/-- The group of degrees of idele classes is infinite. -/
+theorem infinite_range_degreeClass : Infinite (degreeClass hF).range := by
+  obtain ⟨c, hc⟩ := exists_degreeClass_ne_one hF
+  have hd : (degreeClass hF c).toAdd ≠ 0 := by rwa [Ne, toAdd_eq_zero]
+  -- The powers of the degree of `c` are pairwise distinct.
+  refine Infinite.of_injective (fun n : ℕ ↦ (⟨degreeClass hF (c ^ n), c ^ n, rfl⟩ :
+    (degreeClass hF).range)) fun m n hmn ↦ ?_
+  have h := congrArg (fun x : (degreeClass hF).range ↦ (x : Multiplicative ℤ).toAdd) hmn
+  simp only [map_pow, toAdd_pow, nsmul_eq_mul] at h
+  exact_mod_cast mul_right_cancel₀ hd h
+
+/-- The degree-zero idele classes have infinite index in `C_F`, so their index is `0`. -/
+theorem index_ker_degreeClass : (degreeClass hF).ker.index = 0 := by
+  have := infinite_range_degreeClass hF
+  rw [index_ker, Nat.card_eq_zero_of_infinite]
+
+end TauCeti.IdeleClassGroup
