@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.FrameScaling
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
-import TauCeti.LinearAlgebra.Matrix.PosDef.SignInertia
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Sign
 
 /-!
 # Adapted points of an isotropic splitting
@@ -16,7 +17,8 @@ signs `s` and `s₀`, and `D = (k, l, ι)` an isotropic splitting of `J` over `J
 adelic frames `(x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀)` (`TauCeti.IsotropicSplitting.adelicFrames`). For `g` in
 the adelic unitary group `G(s)` and `t = (t_∞, t_f)` in `GL_p(𝔸)`, the frames **seen from `g` and
 scaled by `t`** are `g⁻¹ (x⁻¹ l (t⁻¹)*, x⁻¹ k t, x⁻¹ ι x₀)`
-(`TauCeti.IsotropicSplitting.adelicFramesAt`): this is how the Levi element `m(t, 1)` moves the
+(`TauCeti.IsotropicSplitting.adelicFramesAt`, with the scaling matrix
+`TauCeti.IsotropicSplitting.frameScaling`): this is how the Levi element `m(t, 1)` moves the
 frames. The point `g` is **adapted** to `t` (`TauCeti.IsotropicSplitting.IsAdapted`) if these
 frames are orthonormal at the infinite places and integral at the finite places
 (`TauCeti.IsOrthoIntegral`); at `g = 1`, `t = 1` this is base-adaptedness
@@ -54,68 +56,40 @@ open scoped NumberField.AdeleRing
 
 namespace TauCeti.IsotropicSplitting
 
-/-! ### Frames scaled by an invertible matrix -/
+/-! ### Reordering columns -/
 
 section Ring
 
-variable {R : Type*} [CommRing R] [StarRing R]
-  {n n₀ p : Type*} [Fintype n] [Fintype n₀] [Fintype p] [DecidableEq n₀] [DecidableEq p]
-  {B : Matrix n n R} {B₀ : Matrix n₀ n₀ R}
+variable {R : Type*} [CommRing R] [StarRing R] {m k l : Type*} [Fintype m]
 
-/-- The Gram matrix of the columns `(l, k, ι)` of a splitting of `B` over `B₀` is
-`diag((0 1; 1 0), B₀)`. -/
-theorem conjTranspose_fromCols_mul_mul_fromCols (D : IsotropicSplitting B B₀ p) :
-    (fromCols (fromCols D.l D.k) D.ι)ᴴ * B * fromCols (fromCols D.l D.k) D.ι =
-      fromBlocks (JD p R) 0 0 B₀ := by
-  simp only [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, conjTranspose_l_mul,
-    conjTranspose_k_mul, conjTranspose_ι_mul, mul_fromCols, kCoord_mul_l, lCoord_mul_l,
-    Matrix.mul_assoc, ιCoord_mul_l, Matrix.mul_zero, kCoord_mul_k, lCoord_mul_k, ιCoord_mul_k,
-    fromCols_fromRows_eq_fromBlocks, kCoord_mul_ι, lCoord_mul_ι, fromRows_zero, ιCoord_mul_ι,
-    Matrix.mul_one]
-  ext ((i | i) | i) ((j | j) | j) <;> simp [JD]
+/-- Reordering the columns of `M` by `e` reorders the rows and columns of the Gram matrix `Mᴴ B M`
+by `e`. -/
+private theorem conjTranspose_submatrix_mul_mul_submatrix (M : Matrix m k R) (B : Matrix m m R)
+    (e : l → k) : (M.submatrix id e)ᴴ * B * M.submatrix id e = (Mᴴ * B * M).submatrix e e := by
+  rw [submatrix_mul _ _ e id e Function.bijective_id,
+    submatrix_mul _ _ e id id Function.bijective_id, submatrix_id_id, conjTranspose_submatrix]
 
-variable (n₀) in
-/-- The block-diagonal matrix `diag((t⁻¹)*, t, 1)`, which scales the columns `(l, k, ι)` of a
-splitting as the Levi element of `(t, 1)` does. -/
-def frameScaling (t : GL p R) : Matrix ((p ⊕ p) ⊕ n₀) ((p ⊕ p) ⊕ n₀) R :=
-  fromBlocks (fromBlocks (↑t⁻¹ : Matrix p p R)ᴴ 0 0 (t : Matrix p p R)) 0 0 1
-
-omit [Fintype n₀] in
-@[simp]
-theorem frameScaling_one : frameScaling n₀ (1 : GL p R) = 1 := by
-  simp [frameScaling]
-
-/-- Scaling the columns `(l, k, ι)` by `diag((t⁻¹)*, t, 1)` keeps the Gram matrix
-`diag((0 1; 1 0), B₀)`. -/
-theorem conjTranspose_frameScaling_mul_mul_frameScaling (t : GL p R) (B₀ : Matrix n₀ n₀ R) :
-    (frameScaling n₀ t)ᴴ * fromBlocks (JD p R) 0 0 B₀ * frameScaling n₀ t =
-      fromBlocks (JD p R) 0 0 B₀ := by
-  have h₁ : (t : Matrix p p R)ᴴ * (t : Matrix p p R)⁻¹ᴴ = 1 := by
-    rw [← conjTranspose_mul, ← Matrix.coe_units_inv, Units.inv_mul, conjTranspose_one]
-  simp [frameScaling, JD, fromBlocks_conjTranspose, fromBlocks_multiply, h₁]
-
-/-- If `g` preserves `B`, the columns `(l, k, ι)` of a splitting of `B` over `B₀`, moved by `g` and
-scaled by `diag((t⁻¹)*, t, 1)`, have the Gram matrix `diag((0 1; 1 0), B₀)`. -/
-theorem conjTranspose_mul_mul_frameScaling (D : IsotropicSplitting B B₀ p) {g : Matrix n n R}
-    (hg : gᴴ * B * g = B) (t : GL p R) :
-    (g * fromCols (fromCols D.l D.k) D.ι * frameScaling n₀ t)ᴴ * B *
-        (g * fromCols (fromCols D.l D.k) D.ι * frameScaling n₀ t) =
-      fromBlocks (JD p R) 0 0 B₀ := by
-  have h : (g * fromCols (fromCols D.l D.k) D.ι * frameScaling n₀ t)ᴴ * B *
-        (g * fromCols (fromCols D.l D.k) D.ι * frameScaling n₀ t) =
-      (frameScaling n₀ t)ᴴ * ((fromCols (fromCols D.l D.k) D.ι)ᴴ * (gᴴ * B * g) *
-        fromCols (fromCols D.l D.k) D.ι) * frameScaling n₀ t := by
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
-  rw [h, hg, conjTranspose_fromCols_mul_mul_fromCols,
-    conjTranspose_frameScaling_mul_mul_frameScaling]
+omit [StarRing R] in
+/-- If the columns of `g ∈ GL_m(R)`, reordered by `e`, are `F diag(x, 1)`, then `g⁻¹ F` is the
+permutation matrix of `e` followed by `diag(x⁻¹, 1)`. -/
+private theorem inv_mul_eq_submatrix_one_mul_fromBlocks [DecidableEq m] {q n₀ : Type*} [Fintype q]
+    [DecidableEq q] [Fintype n₀] [DecidableEq n₀] (g : GL m R) (x : GL q R)
+    {F : Matrix m (q ⊕ n₀) R} {e : q ⊕ n₀ → m}
+    (hg : (g : Matrix m m R).submatrix id e = F * fromBlocks (x : Matrix q q R) 0 0 1) :
+    (↑g⁻¹ : Matrix m m R) * F =
+      (1 : Matrix m m R).submatrix id e * fromBlocks (↑x⁻¹ : Matrix q q R) 0 0 1 := by
+  have hx : fromBlocks (x : Matrix q q R) 0 0 (1 : Matrix n₀ n₀ R) *
+      fromBlocks (↑x⁻¹ : Matrix q q R) 0 0 1 = 1 := by
+    simp [fromBlocks_multiply]
+  rw [← Matrix.mul_one F, ← hx, ← Matrix.mul_assoc F, ← hg, ← Matrix.mul_assoc,
+    ← submatrix_id_id (↑g⁻¹ : Matrix m m R), ← submatrix_mul _ _ id id e Function.bijective_id,
+    Units.inv_mul]
 
 end Ring
 
 /-! ### Adapted points -/
 
-universe u
-
-variable {E : Type u} [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀}
@@ -137,29 +111,45 @@ def IsAdapted (D : IsotropicSplitting V.gram V₀.gram p) (g : adelicUnitaryGrou
     (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) : Prop :=
   IsOrthoIntegral (D.adelicFramesAt g t)
 
+/-- The archimedean component of the frames of `D` seen from `g` and scaled by `t` is
+`g_∞⁻¹ (x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀) diag((t_∞⁻¹)*, t_∞, 1)`. -/
+@[simp]
+theorem adelicFramesAt_fst (D : IsotropicSplitting V.gram V₀.gram p) (g : adelicUnitaryGroup E s)
+    (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    (D.adelicFramesAt g t).1 =
+      (↑(g⁻¹ : adelicUnitaryGroup E s).val.1 : Matrix n n (InfiniteAdeleRing E)) *
+        (adelicFrames V V₀ D).1 * frameScaling n₀ t.1 :=
+  (rfl)
+
+/-- The finite component of the frames of `D` seen from `g` and scaled by `t` is
+`g_f⁻¹ (x⁻¹ l, x⁻¹ k, x⁻¹ ι x₀) diag((t_f⁻¹)*, t_f, 1)`. -/
+@[simp]
+theorem adelicFramesAt_snd (D : IsotropicSplitting V.gram V₀.gram p) (g : adelicUnitaryGroup E s)
+    (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    (D.adelicFramesAt g t).2 =
+      (↑(g⁻¹ : adelicUnitaryGroup E s).val.2 : Matrix n n 𝔸ᶠ[E]) *
+        (adelicFrames V V₀ D).2 * frameScaling n₀ t.2 :=
+  (rfl)
+
+/-- A point `g` is adapted to `t` if and only if the frames of `D` seen from `g` and scaled by `t`
+are orthonormal at the infinite places and integral at the finite places
+(`TauCeti.IsOrthoIntegral`). -/
+theorem isAdapted_iff {D : IsotropicSplitting V.gram V₀.gram p} {g : adelicUnitaryGroup E s}
+    {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]} :
+    D.IsAdapted g t ↔ IsOrthoIntegral (D.adelicFramesAt g t) :=
+  Iff.rfl
+
 variable (D : IsotropicSplitting V.gram V₀.gram p)
 
+/-- At `g = 1` and `t = 1`, the frames of `D` seen from `g` and scaled by `t` are its adelic
+frames. -/
 @[simp]
-theorem adelicFramesAt_one_one : D.adelicFramesAt 1 1 = adelicFrames V V₀ D := by
-  simp [adelicFramesAt, -adelicFrames_fst, -adelicFrames_snd]
+theorem adelicFramesAt_one_one : D.adelicFramesAt 1 1 = adelicFrames V V₀ D :=
+  Prod.ext (by simp [-adelicFrames_fst]) (by simp [-adelicFrames_snd])
 
 /-- The point `1` is adapted to `1` exactly when the splitting is base-adapted. -/
 theorem isAdapted_one_one_iff : D.IsAdapted 1 1 ↔ IsBaseAdapted V V₀ D := by
-  rw [IsAdapted, adelicFramesAt_one_one, isBaseAdapted_iff]
-
-/-- The archimedean adelic frames of `D` are the columns `(l, k, ι)` of `D.infiniteSplitting`. -/
-theorem adelicFrames_fst_eq :
-    (adelicFrames V V₀ D).1 =
-      fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι := by
-  simp only [adelicFrames_fst, infiniteSplitting_l, infiniteSplitting_k, infiniteSplitting_ι,
-    Matrix.coe_units_inv, Matrix.mul_assoc]
-
-/-- The finite adelic frames of `D` are the columns `(l, k, ι)` of `D.finiteSplitting`. -/
-theorem adelicFrames_snd_eq :
-    (adelicFrames V V₀ D).2 =
-      fromCols (fromCols D.finiteSplitting.l D.finiteSplitting.k) D.finiteSplitting.ι := by
-  simp only [adelicFrames_snd, finiteSplitting_l, finiteSplitting_k, finiteSplitting_ι,
-    Matrix.coe_units_inv, Matrix.mul_assoc]
+  rw [isAdapted_iff, adelicFramesAt_one_one, isBaseAdapted_iff]
 
 /-- At the infinite places, the frames of `D` seen from any `g` and scaled by any `t` have the Gram
 matrix `diag((0 1; 1 0), diag(s₀))` for the form `diag(s)`. -/
@@ -168,7 +158,7 @@ theorem conjTranspose_mul_mul_adelicFramesAt_fst (g : adelicUnitaryGroup E s)
     (D.adelicFramesAt g t).1ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
         (D.adelicFramesAt g t).1 =
       fromBlocks (JD p _) 0 0 (diagonal fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) := by
-  rw [adelicFramesAt, adelicFrames_fst_eq]
+  rw [adelicFramesAt_fst, adelicFrames_fst_eq_fromCols_infiniteSplitting]
   refine D.infiniteSplitting.conjTranspose_mul_mul_frameScaling ?_ t.1
   rw [← star_eq_conjTranspose]
   exact mem_unitaryGroupOf_iff.1 (g⁻¹).property.1
@@ -178,10 +168,55 @@ matrix `diag((0 1; 1 0), 1)`. -/
 theorem conjTranspose_mul_adelicFramesAt_snd (g : adelicUnitaryGroup E s)
     (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
     (D.adelicFramesAt g t).2ᴴ * (D.adelicFramesAt g t).2 = fromBlocks (JD p _) 0 0 1 := by
-  rw [← Matrix.mul_one (D.adelicFramesAt g t).2ᴴ, adelicFramesAt, adelicFrames_snd_eq]
+  rw [← Matrix.mul_one (D.adelicFramesAt g t).2ᴴ, adelicFramesAt_snd,
+    adelicFrames_snd_eq_fromCols_finiteSplitting]
   refine D.finiteSplitting.conjTranspose_mul_mul_frameScaling ?_ t.2
   rw [← star_eq_conjTranspose]
   exact mem_unitaryGroupOf_iff.1 (unitaryGroupOf_one.ge (g⁻¹).property.2)
+
+/-- **Sylvester's law of inertia over the infinite adeles.** If `Mᴴ diag(s) M = diag(σ)` for
+sign vectors `s` on `n` and `σ` on `m`, with `|n| = |m|`, then some bijection `e : m ≃ n` has
+`s (e j) = σ j` for every `j`. -/
+private theorem exists_equiv_of_conjTranspose_mul_diagonal_mul_eq_infiniteAdeleRing
+    {m : Type*} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} {M : Matrix n m (InfiniteAdeleRing E)}
+    (hcard : Fintype.card n = Fintype.card m)
+    (hM : Mᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M =
+      diagonal fun j ↦ ((σ j : ℤ) : InfiniteAdeleRing E)) :
+    ∃ e : m ≃ n, ∀ j, s (e j) = σ j := by
+  -- Evaluate at one infinite place `w`, where the adeles embed into `ℂ`.
+  let w : InfinitePlace E := Classical.ofNonempty
+  let ψ : InfiniteAdeleRing E →+* ℂ :=
+    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
+  have hψ (a : InfiniteAdeleRing E) : ψ (star a) = star (ψ a) :=
+    InfiniteAdeleRing.extensionEmbedding_star_apply a w
+  refine exists_equiv_of_conjTranspose_mul_diagonal_mul_eq (h := M.map ψ) hcard ?_
+  simpa [Matrix.map_mul, conjTranspose_map ψ hψ, diagonal_map] using congrArg (·.map ψ) hM
+
+/-- A pair of matrices whose columns have the Gram matrix `diag(σ)` at the infinite places and `1`
+at the finite places, for a sign vector `σ = s ∘ e`, is the matrix of a point of `G(s)` with
+columns reordered by `e`. -/
+private theorem exists_val_submatrix_eq {m : Type*} [DecidableEq m] (e : m ≃ n)
+    {M₁ : Matrix n m (InfiniteAdeleRing E)} {M₂ : Matrix n m 𝔸ᶠ[E]}
+    (hM₁ : M₁ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M₁ =
+      diagonal fun j ↦ ((s (e j) : ℤ) : InfiniteAdeleRing E))
+    (hM₂ : M₂ᴴ * M₂ = 1) :
+    ∃ γ : adelicUnitaryGroup E s,
+      (γ.val.1 : Matrix n n (InfiniteAdeleRing E)).submatrix id e = M₁ ∧
+        (γ.val.2 : Matrix n n 𝔸ᶠ[E]).submatrix id e = M₂ := by
+  have hγ₁ : star (M₁.submatrix id e.symm) *
+      diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * M₁.submatrix id e.symm =
+        diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
+    rw [star_eq_conjTranspose, conjTranspose_submatrix_mul_mul_submatrix, hM₁,
+      submatrix_diagonal_equiv]
+    simp [Function.comp_def]
+  have hγ₂ : star (M₂.submatrix id e.symm) * M₂.submatrix id e.symm = 1 := by
+    rw [star_eq_conjTranspose, ← Matrix.mul_one (M₂.submatrix id e.symm)ᴴ,
+      conjTranspose_submatrix_mul_mul_submatrix, Matrix.mul_one, hM₂, submatrix_one_equiv]
+  refine ⟨adelicUnitaryGroup.ofMatrix _ hγ₁ _ hγ₂, ?_, ?_⟩
+  · rw [adelicUnitaryGroup.val_fst_ofMatrix, submatrix_submatrix, Function.comp_id,
+      e.symm_comp_self, submatrix_id_id]
+  · rw [adelicUnitaryGroup.val_snd_ofMatrix, submatrix_submatrix, Function.comp_id,
+      e.symm_comp_self, submatrix_id_id]
 
 variable {c ε : 𝔸ᶠ[E]} (hc : star c * c = -1) (hε : ε + star ε = 1)
   (hcO : c ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
@@ -206,112 +241,49 @@ theorem exists_isAdapted (t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
           (γ.val.2 : Matrix n n 𝔸ᶠ[E]).submatrix id e := by
   set H := FramedHermitianSpace.hyperbolic (E := E) p hc hε
   set σ : (p ⊕ p) ⊕ n₀ → ℤˣ := Sum.elim (Sum.elim (1 : p → ℤˣ) (-1)) s₀
-  -- The columns `m = (frames scaled by t) · diag(x_H, 1)` have the Gram matrix `diag(σ)` at the
-  -- infinite places and `1` at the finite places.
   set m₁ := (D.adelicFramesAt 1 t).1 *
     fromBlocks (H.frame.1 : Matrix (p ⊕ p) (p ⊕ p) _) 0 0 (1 : Matrix n₀ n₀ (InfiniteAdeleRing E))
   set m₂ := (D.adelicFramesAt 1 t).2 *
     fromBlocks (H.frame.2 : Matrix (p ⊕ p) (p ⊕ p) _) 0 0 (1 : Matrix n₀ n₀ 𝔸ᶠ[E])
-  have hJD₁ :
-      (JD p E).map (algebraMap E (InfiniteAdeleRing E)) = JD p (InfiniteAdeleRing E) := by
-    simp [JD, fromBlocks_map]
-  have hJD₂ : (JD p E).map (algebraMap E 𝔸ᶠ[E]) = JD p 𝔸ᶠ[E] := by
-    simp [JD, fromBlocks_map]
+  -- The columns `m` have the Gram matrix `diag(σ)` at the infinite places and `1` at the finite
+  -- places.
+  have hH₁ := H.star_mul_gram_mul_fst
+  have hH₂ := H.star_mul_gram_mul_snd
+  rw [FramedHermitianSpace.gram_hyperbolic, JD_map, star_eq_conjTranspose] at hH₁ hH₂
   have hm₁ : m₁ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * m₁ =
-      diagonal fun j ↦ ((σ j : ℤ) : InfiniteAdeleRing E) := by
-    have hH := H.star_mul_gram_mul_fst
-    rw [FramedHermitianSpace.gram_hyperbolic, hJD₁, star_eq_conjTranspose] at hH
-    simp only [m₁, conjTranspose_mul, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (D.adelicFramesAt 1 t).1ᴴ,
-      ← Matrix.mul_assoc ((D.adelicFramesAt 1 t).1ᴴ * _),
-      conjTranspose_mul_mul_adelicFramesAt_fst, fromBlocks_conjTranspose]
-    simp [fromBlocks_multiply, ← Matrix.mul_assoc, hH, σ, fromBlocks_diagonal]
+      diagonal fun j ↦ ((σ j : ℤ) : InfiniteAdeleRing E) :=
+    (conjTranspose_mul_fromBlocks_mul_mul_fromBlocks
+      (D.conjTranspose_mul_mul_adelicFramesAt_fst 1 t) hH₁).trans (by simp [σ, fromBlocks_diagonal])
   have hm₂ : m₂ᴴ * m₂ = 1 := by
-    have hH := H.star_mul_gram_mul_snd
-    rw [FramedHermitianSpace.gram_hyperbolic, hJD₂, star_eq_conjTranspose] at hH
-    simp only [m₂, conjTranspose_mul, Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc (D.adelicFramesAt 1 t).2ᴴ, conjTranspose_mul_adelicFramesAt_snd,
-      fromBlocks_conjTranspose]
-    simp [fromBlocks_multiply, ← Matrix.mul_assoc, hH]
-  -- Sylvester's law of inertia at one infinite place reorders `σ` into `s`.
-  obtain ⟨e, he⟩ : ∃ e : (p ⊕ p) ⊕ n₀ ≃ n, ∀ j, s (e j) = σ j := by
-    let w : InfinitePlace E := Classical.ofNonempty
-    let ψ : InfiniteAdeleRing E →+* ℂ :=
-      (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-    have hψ (a : InfiniteAdeleRing E) : ψ (star a) = star (ψ a) :=
-      InfiniteAdeleRing.extensionEmbedding_star_apply a w
-    refine exists_equiv_of_conjTranspose_mul_diagonal_mul_eq (h := m₁.map ψ) ?_ ?_
-    · simp [D.card_eq, Fintype.card_sum]
-      ring
-    · have := congrArg (·.map ψ) hm₁
-      simpa [Matrix.map_mul, conjTranspose_map ψ hψ, diagonal_map] using this
-  have hse : s ∘ e = σ := funext he
-  have hσe : σ ∘ e.symm = s := by rw [← hse, Function.comp_assoc, e.self_comp_symm,
-    Function.comp_id]
-  -- Reordering the columns of `m` by `e` gives the matrix of `γ`.
-  have hγ₁ : star (m₁.submatrix id e.symm) * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
-      m₁.submatrix id e.symm = diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
-    have hsub : star (m₁.submatrix id e.symm) *
-        diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * m₁.submatrix id e.symm =
-        (m₁ᴴ * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * m₁).submatrix e.symm
-          e.symm := by
-      ext i j
-      simp [star_eq_conjTranspose, Matrix.mul_apply]
-    rw [hsub, hm₁, submatrix_diagonal_equiv]
-    simp [← hσe, Function.comp_def]
-  have hγ₂ : star (m₂.submatrix id e.symm) * m₂.submatrix id e.symm = 1 := by
-    have hsub : star (m₂.submatrix id e.symm) * m₂.submatrix id e.symm =
-        (m₂ᴴ * m₂).submatrix e.symm e.symm := by
-      ext i j
-      simp [star_eq_conjTranspose, Matrix.mul_apply]
-    rw [hsub, hm₂, submatrix_one_equiv]
-  set γ := adelicUnitaryGroup.ofMatrix _ hγ₁ _ hγ₂
-  have hγ₁e : (γ.val.1 : Matrix n n (InfiniteAdeleRing E)).submatrix id e = m₁ := by
-    rw [adelicUnitaryGroup.val_fst_ofMatrix, submatrix_submatrix, Function.comp_id,
-      e.symm_comp_self, submatrix_id_id]
-  have hγ₂e : (γ.val.2 : Matrix n n 𝔸ᶠ[E]).submatrix id e = m₂ := by
-    rw [adelicUnitaryGroup.val_snd_ofMatrix, submatrix_submatrix, Function.comp_id,
-      e.symm_comp_self, submatrix_id_id]
-  refine ⟨γ, ?_, e, hse, hγ₁e.symm, hγ₂e.symm⟩
+    have h := conjTranspose_mul_fromBlocks_mul_mul_fromBlocks (B := 1)
+      (F := (D.adelicFramesAt 1 t).2)
+      (by rw [Matrix.mul_one]; exact D.conjTranspose_mul_adelicFramesAt_snd 1 t) hH₂
+    rw [Matrix.mul_one, fromBlocks_one] at h
+    exact h
+  -- Sylvester's law of inertia reorders `σ` into `s`, and the columns of `m` reordered by `e` are
+  -- the matrix of some `γ ∈ G(s)`.
+  obtain ⟨e, he⟩ := exists_equiv_of_conjTranspose_mul_diagonal_mul_eq_infiniteAdeleRing
+    (by rw [D.card_eq, Fintype.card_sum, Fintype.card_sum]; ring) hm₁
+  obtain ⟨γ, hγ₁, hγ₂⟩ := exists_val_submatrix_eq (s := s) e (M₁ := m₁)
+    (by simpa only [he] using hm₁) hm₂
+  refine ⟨γ, ?_, e, funext he, hγ₁.symm, hγ₂.symm⟩
   -- The frames seen from `γ` are `diag(x_H⁻¹, 1)` with its rows reordered by `e`.
-  have hframe {R : Type u} [CommRing R] (g : GL n R) (x : GL (p ⊕ p) R)
-      (F : Matrix n ((p ⊕ p) ⊕ n₀) R)
-      (hg : (g : Matrix n n R).submatrix id e =
-        F * fromBlocks (x : Matrix (p ⊕ p) (p ⊕ p) R) 0 0 (1 : Matrix n₀ n₀ R)) :
-      ((g⁻¹ : GL n R) : Matrix n n R) * F = (1 : Matrix n n R).submatrix id e *
-        fromBlocks ((x⁻¹ : GL (p ⊕ p) R) : Matrix (p ⊕ p) (p ⊕ p) R) 0 0 (1 : Matrix n₀ n₀ R) := by
-    have hx : fromBlocks (x : Matrix (p ⊕ p) (p ⊕ p) R) 0 0 (1 : Matrix n₀ n₀ R) *
-        fromBlocks ((x⁻¹ : GL (p ⊕ p) R) : Matrix (p ⊕ p) (p ⊕ p) R) 0 0 1 = 1 := by
-      simp [fromBlocks_multiply]
-    have hF : F = (g : Matrix n n R).submatrix id e *
-        fromBlocks ((x⁻¹ : GL (p ⊕ p) R) : Matrix (p ⊕ p) (p ⊕ p) R) 0 0 (1 : Matrix n₀ n₀ R) := by
-      rw [hg, Matrix.mul_assoc, hx, Matrix.mul_one]
-    have hmul : ((g⁻¹ : GL n R) : Matrix n n R) * (g : Matrix n n R).submatrix id e =
-        (((g⁻¹ : GL n R) : Matrix n n R) * g).submatrix id e := by
-      ext i j
-      simp only [Matrix.mul_apply, submatrix_apply, id]
-    rw [hF, ← Matrix.mul_assoc, hmul, Units.inv_mul]
-  have h₁ := hframe γ.val.1 H.frame.1 (D.adelicFramesAt 1 t).1 hγ₁e
-  have h₂ := hframe γ.val.2 H.frame.2 (D.adelicFramesAt 1 t).2 hγ₂e
-  have hS₁ : (D.adelicFramesAt 1 t).1 = (adelicFrames V V₀ D).1 * frameScaling n₀ t.1 := by
-    simp [adelicFramesAt]
-  have hS₂ : (D.adelicFramesAt 1 t).2 = (adelicFrames V V₀ D).2 * frameScaling n₀ t.2 := by
-    simp [adelicFramesAt]
-  rw [hS₁] at h₁
-  rw [hS₂] at h₂
-  have hγ : D.adelicFramesAt γ t =
-      ((1 : Matrix n n (InfiniteAdeleRing E)).submatrix id e *
-          fromBlocks ((H.frame.1⁻¹ : GL (p ⊕ p) _) : Matrix (p ⊕ p) (p ⊕ p) _) 0 0
-            (1 : Matrix n₀ n₀ (InfiniteAdeleRing E)),
-        (1 : Matrix n n 𝔸ᶠ[E]).submatrix id e *
-          fromBlocks ((H.frame.2⁻¹ : GL (p ⊕ p) _) : Matrix (p ⊕ p) (p ⊕ p) _) 0 0
-            (1 : Matrix n₀ n₀ 𝔸ᶠ[E])) := by
-    rw [adelicFramesAt, InvMemClass.coe_inv, Prod.fst_inv, Prod.snd_inv, Matrix.mul_assoc,
-      Matrix.mul_assoc, ← h₁, ← h₂]
-  rw [IsAdapted, hγ]
-  have h := ((IsOrthoIntegral.one (E := E) (n := n)).submatrix (Equiv.refl n) e.injective).mul
-    ((FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic p hc hε hcO hεO).fromBlocks
-      (IsOrthoIntegral.one (n := n₀)))
-  simpa only [Equiv.coe_refl] using h
+  have h₁ : (D.adelicFramesAt γ t).1 = (1 : Matrix n n (InfiniteAdeleRing E)).submatrix id e *
+      fromBlocks (↑H.frame.1⁻¹ : Matrix (p ⊕ p) (p ⊕ p) _) 0 0 1 := by
+    rw [adelicFramesAt_fst, InvMemClass.coe_inv, Prod.fst_inv, Matrix.mul_assoc,
+      ← inv_mul_eq_submatrix_one_mul_fromBlocks γ.val.1 H.frame.1
+        (F := (D.adelicFramesAt 1 t).1) hγ₁]
+    simp [-adelicFrames_fst]
+  have h₂ : (D.adelicFramesAt γ t).2 = (1 : Matrix n n 𝔸ᶠ[E]).submatrix id e *
+      fromBlocks (↑H.frame.2⁻¹ : Matrix (p ⊕ p) (p ⊕ p) _) 0 0 1 := by
+    rw [adelicFramesAt_snd, InvMemClass.coe_inv, Prod.snd_inv, Matrix.mul_assoc,
+      ← inv_mul_eq_submatrix_one_mul_fromBlocks γ.val.2 H.frame.2
+        (F := (D.adelicFramesAt 1 t).2) hγ₂]
+    simp [-adelicFrames_snd]
+  rw [isAdapted_iff, ← Prod.mk.eta (p := D.adelicFramesAt γ t), h₁, h₂]
+  simpa only [Equiv.coe_refl] using
+    ((IsOrthoIntegral.one (E := E) (n := n)).submatrix (Equiv.refl n) e.injective).mul
+      ((FramedHermitianSpace.isOrthoIntegral_inv_frame_hyperbolic p hc hε hcO hεO).fromBlocks
+        (IsOrthoIntegral.one (n := n₀)))
 
 end TauCeti.IsotropicSplitting
