@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.Analysis.Matrix.LinftyOpMulVec
 import TauCeti.Analysis.Normed.Group.Pi
 
 /-!
@@ -286,21 +287,6 @@ private theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
     HeisenbergDatum.Representation.integrated_apply]
   simp only [HeisenbergDatum.Representation.twist_apply]
 
-omit [DecidableEq ι] in
-open scoped Matrix.Norms.Operator in
-/-- For the sup norms on vectors and the induced operator norm on matrices,
-`1 + ‖A y‖ ≤ (1 + ‖A‖) (1 + ‖y‖)`. -/
-theorem _root_.Matrix.one_add_enorm_mulVec_le {κ : Type*} [Fintype κ] (A : Matrix ι κ ℂ)
-    (y : κ → ℂ) : 1 + ‖A *ᵥ y‖ₑ ≤ (1 + ‖A‖ₑ) * (1 + ‖y‖ₑ) := by
-  have h_mulVec : ‖A *ᵥ y‖ₑ ≤ ‖A‖ₑ * ‖y‖ₑ := by
-    rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul]
-    exact_mod_cast Matrix.linfty_opNNNorm_mulVec A y
-  calc 1 + ‖A *ᵥ y‖ₑ ≤ 1 + ‖A‖ₑ * ‖y‖ₑ := by gcongr
-    _ ≤ (1 + ‖A‖ₑ) * (1 + ‖y‖ₑ) := by
-        rw [add_mul, one_mul, mul_add, mul_one, add_assoc]
-        gcongr
-        exact le_add_self.trans le_add_self
-
 open scoped Matrix.Norms.Operator in
 /-- The Weil representation and moments:
 `M_N(ω_ε(u) v) ≤ |Δ_∞(u)| (1 + ‖u‖) ^ N M_N(e) M_N(v)`, for the operator norm of `u` for the
@@ -316,7 +302,7 @@ theorem moment_weilRep_le (N : ℕ) (g : unitaryGroup ε) (v : FockSpace ε) :
     refine (moment_heisenbergRep_le N _ _).trans ?_
     rw [smul_def, mul_right_comm, ← mul_pow]
     gcongr
-    exact Matrix.one_add_enorm_mulVec_le _ y
+    exact Matrix.linfty_op_one_add_enorm_mulVec_le _ y
   rw [weilRep_eq_integral, moment_smul]
   gcongr
   exact (moment_integral_le N).trans (lintegral_moment_smul_le h_point v)

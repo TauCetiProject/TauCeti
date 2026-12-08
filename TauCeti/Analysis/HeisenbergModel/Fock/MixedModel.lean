@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
+import TauCeti.Analysis.Matrix.LinftyOpMulVec
 
 /-!
 # Mixed Schrödinger–Fock models
@@ -48,7 +49,7 @@ https://github.com/lsernau/grh-lean), at commit `bc0e48a9c6`, file
 public noncomputable section
 
 open MeasureTheory Complex Matrix
-open scoped ENNReal
+open scoped ENNReal ComplexOrder
 
 namespace TauCeti.Fock
 
@@ -106,21 +107,16 @@ theorem exists_moment_slice_le (N M : ℕ) :
     have h_tri : 1 + ‖a‖ ≤ (‖a + b‖ + 1) * (1 + ‖b‖) := by
       nlinarith only [norm_le_add_norm_add a b, norm_nonneg (a + b), norm_nonneg b]
     have h_half : ‖cexp (-(star (a + b) ⬝ᵥ (a + b)))‖ ≤ ‖gaussian p (a + b)‖ := by
-      have h_nonneg : 0 ≤ (star (a + b) ⬝ᵥ (a + b)).re := by
-        simp only [dotProduct, Pi.star_apply, RCLike.star_def, re_sum]
-        exact Finset.sum_nonneg fun i _ ↦ by
-          rw [conj_mul', ← ofReal_pow, ofReal_re]
-          positivity
+      have h_nonneg := (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg (a + b))).1
       rw [gaussian_eq_exp_star_dotProduct, norm_exp, norm_exp, Real.exp_le_exp, neg_re,
         div_ofNat_re, neg_re]
       linarith
-    have h_le := pow_mul_norm_gaussian_le M h_tri (by positivity)
-    rw [← ofReal_norm, ← ENNReal.ofReal_one, ← ofReal_norm, ← ofReal_norm,
-      ← ENNReal.ofReal_add zero_le_one (norm_nonneg _),
-      ← ENNReal.ofReal_add zero_le_one (norm_nonneg _), ← ENNReal.ofReal_pow (by positivity),
-      ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal ((mul_le_mul_of_nonneg_left h_half (by positivity)).trans h_le)
+    have h_le : (1 + ‖a‖) ^ M * ‖cexp (-(star (a + b) ⬝ᵥ (a + b)))‖ ≤
+        Real.exp (M ^ 2) * (1 + ‖b‖) ^ M :=
+      (mul_le_mul_of_nonneg_left h_half (by positivity)).trans
+        (pow_mul_norm_gaussian_le M h_tri (by positivity))
+    simpa (disch := positivity) [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.ofReal_add,
+      ofReal_norm] using ENNReal.ofReal_le_ofReal h_le
   set C : ℝ≥0∞ := ENNReal.ofReal (Real.exp (M ^ 2)) * (1 + ‖A‖ₑ) ^ M *
     ((1 + ‖W‖ₑ) ^ N * moment N (ReproducingModel.vacuum : FockSpace ε))
   have h_translate (a : p → ℂ) (y : ι' → ℂ) :
@@ -136,7 +132,8 @@ theorem exists_moment_slice_le (N M : ℕ) :
           (((1 + ‖W‖ₑ) * (1 + ‖y‖ₑ)) ^ N *
             moment N (ReproducingModel.vacuum : FockSpace ε)) := by
         grw [h_gauss, moment_heisenbergRep_le,
-          one_add_enorm_mulVec_le A y, one_add_enorm_mulVec_le W y]
+          linfty_op_one_add_enorm_mulVec_le A y,
+          linfty_op_one_add_enorm_mulVec_le W y]
       _ = _ := by simp only [C, mul_pow, pow_add, mul_assoc, mul_comm, mul_left_comm]
   refine ⟨C, by simp [C, hasFiniteMoments_vacuum.moment_ne_top N, ENNReal.mul_eq_top],
     fun a v ↦ ?_⟩
