@@ -7,16 +7,14 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Basic
-public import TauCeti.LinearAlgebra.Fin.Append
+public import TauCeti.LinearAlgebra.Pi
 
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.CategoryTheory.Preadditive.Biproducts
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Sympathetic Vector Spaces
@@ -25,11 +23,11 @@ Let `C` be a normed field which is a `ℚ_p`-algebra. A *sympathetic Vector Spac
 covariant functor from the category `TauCeti.SympatheticAlgebra p C` of sympathetic algebras to
 `ℚ_p`-vector spaces. These functors, with natural transformations as morphisms, form an abelian
 category in which a short complex is short exact exactly when it is short exact after evaluation
-at every sympathetic algebra. A Banach–Colmez space is the quotient, by a finite-dimensional
-constant Vector Space, of an extension of some `𝕍^d : Λ ↦ Λ^d`
-(`TauCeti.SympatheticVectorSpace.affine`) by a finite-dimensional constant Vector Space. The
-morphisms of Vector Spaces are only `ℚ_p`-linear: the `C`-structure of `Λ^d` is not part of the
-functor.
+at every sympathetic algebra (`CategoryTheory.ShortComplex.shortExact_iff_forall_evaluation`).
+A Banach–Colmez space is the quotient, by a finite-dimensional constant Vector Space, of an
+extension of some `𝕍^d : Λ ↦ Λ^d` (`TauCeti.SympatheticVectorSpace.affine`) by a
+finite-dimensional constant Vector Space. The morphisms of Vector Spaces are only `ℚ_p`-linear:
+the `C`-structure of `Λ^d` is not part of the functor.
 
 ## Main definitions
 
@@ -41,8 +39,6 @@ functor.
 
 ## Main results
 
-* `TauCeti.SympatheticVectorSpace.shortExact_iff`: a short complex of sympathetic Vector Spaces is
-  short exact if and only if it is short exact after evaluation at every sympathetic algebra.
 * `TauCeti.SympatheticVectorSpace.isZero_affine_zero`: `𝕍^0` is zero.
 * `TauCeti.SympatheticVectorSpace.affineAddIso`: `𝕍^(d + e) ≅ 𝕍^d ⊞ 𝕍^e`, coordinatewise; its
   components are described by `TauCeti.SympatheticVectorSpace.affineAddIso_hom_app_fst`,
@@ -78,15 +74,6 @@ every sympathetic algebra. -/
 abbrev SympatheticVectorSpace :=
   SympatheticAlgebra.{u, v} p C ⥤ ModuleCat.{v} ℚ_[p]
 
-/-- **Exactness of sympathetic Vector Spaces is pointwise**: a short complex is short exact if and
-only if it is short exact after evaluation at every sympathetic algebra. This is
-`CategoryTheory.ShortComplex.shortExact_iff_forall_evaluation` for this functor category. -/
-theorem SympatheticVectorSpace.shortExact_iff
-    (S : ShortComplex (SympatheticVectorSpace.{u, v} p C)) :
-    S.ShortExact ↔ ∀ Λ : SympatheticAlgebra.{u, v} p C,
-      (S.map ((evaluation _ (ModuleCat.{v} ℚ_[p])).obj Λ)).ShortExact :=
-  S.shortExact_iff_forall_evaluation
-
 end
 
 namespace SympatheticVectorSpace
@@ -107,11 +94,13 @@ private abbrev affineModuleBicone (d e : ℕ) :
   fst := { app Λ := ModuleCat.ofHom (LinearMap.funLeft C Λ (Fin.castAdd e)) }
   snd := { app Λ := ModuleCat.ofHom (LinearMap.funLeft C Λ (Fin.natAdd d)) }
   inl :=
-    { app Λ := ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inl C _ _)
+    { app Λ := ModuleCat.ofHom
+        ((LinearEquiv.piFinAppend C Λ d e).symm.toLinearMap ∘ₗ LinearMap.inl C _ _)
       naturality _ _ f := ModuleCat.hom_ext <| LinearMap.ext fun x => funext fun j => by
         refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp }
   inr :=
-    { app Λ := ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inr C _ _)
+    { app Λ := ModuleCat.ofHom
+        ((LinearEquiv.piFinAppend C Λ d e).symm.toLinearMap ∘ₗ LinearMap.inr C _ _)
       naturality _ _ f := ModuleCat.hom_ext <| LinearMap.ext fun x => funext fun j => by
         refine Fin.addCases (fun i => ?_) (fun i => ?_) j <;> simp }
   inl_fst := by ext; simp
@@ -187,7 +176,8 @@ theorem inl_app_affineAddIso_inv_app (d e : ℕ) (Λ : SympatheticAlgebra.{u, v}
     (biprod.inl : affine.{u, v} p C d ⟶ affine.{u, v} p C d ⊞ affine.{u, v} p C e).app Λ ≫
         (affineAddIso p C d e).inv.app Λ =
       (ModuleCat.restrictScalars (algebraMap ℚ_[p] C)).map
-        (ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inl C _ _)) := by
+        (ModuleCat.ofHom
+          ((LinearEquiv.piFinAppend C Λ d e).symm.toLinearMap ∘ₗ LinearMap.inl C _ _)) := by
   rw [← NatTrans.comp_app]
   simp [affineAddIso]
 
@@ -198,7 +188,8 @@ theorem inr_app_affineAddIso_inv_app (d e : ℕ) (Λ : SympatheticAlgebra.{u, v}
     (biprod.inr : affine.{u, v} p C e ⟶ affine.{u, v} p C d ⊞ affine.{u, v} p C e).app Λ ≫
         (affineAddIso p C d e).inv.app Λ =
       (ModuleCat.restrictScalars (algebraMap ℚ_[p] C)).map
-        (ModuleCat.ofHom ((Fin.appendLinearEquiv C Λ d e).toLinearMap ∘ₗ LinearMap.inr C _ _)) := by
+        (ModuleCat.ofHom
+          ((LinearEquiv.piFinAppend C Λ d e).symm.toLinearMap ∘ₗ LinearMap.inr C _ _)) := by
   rw [← NatTrans.comp_app]
   simp [affineAddIso]
 
