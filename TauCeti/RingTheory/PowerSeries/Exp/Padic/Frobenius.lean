@@ -19,9 +19,11 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 # From a low-degree congruence to a congruence in a formal parameter
 
 A polynomial in an integral coordinate of order `d` is controlled by its Taylor coefficients
-through `d` times its degree. Applied to the polynomial quotient of a rescaled theta series
-by a power of itself, this gives divisibility in the integral formal parameter, both for the
-quotient minus one and for its formal logarithm.
+through `d` times its degree. On the normalized cubic, if `exp(q g(z) - g(πz))` has the
+assumed polynomial formula and `g` satisfies the stated coefficient bounds, this gives
+divisibility in the formal parameter `y` for both `exp(q g(z) - g(πz)) - 1` and
+`q g(z) - g(πz)`. The intended application is `g = -log θ`, when the exponential is
+`θ(πz) / θ(z)^q`.
 
 The theta application follows `New.CMLattice.exists_rescale_theta_eq_pow_mul_one_add_smul`
 and `New.CMLattice.exists_negLogTheta_frobenius_congruence` in
@@ -37,8 +39,10 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [Algebra ℚ K] [N
 
 /-- Suppose `exp(G) = P(x(y))`, where `x` is an integral series of positive order `d`
 with unit leading coefficient and `y` has constant term zero and unit linear coefficient.
-If `d * P.natDegree < L`, integrality of `y` and divisibility of `G` by `π` in degrees below
-`L` suffice for `exp(G) - 1` and `G` to be `π` times integral series in `y`. -/
+Assume `G` has constant term zero and `‖π‖` is at most the p-adic exponential radius.
+If `d * P.natDegree < L` and, in degrees below `L`, the coefficients of `y` are integral
+and those of `G` are divisible by `π`, then `exp(G) - 1` and `G` are `π` times integral
+series in `y`. -/
 theorem exists_subst_exp_eq_one_add_smul_subst_of_eq_aeval_subst
     {π : K} (hπ : ‖π‖ ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
     {G x y : K⟦X⟧} {P : Polynomial K} {d L : ℕ}
@@ -51,9 +55,8 @@ theorem exists_subst_exp_eq_one_add_smul_subst_of_eq_aeval_subst
       (exp K).subst G = 1 + π • H.subst y ∧ G = π • H'.subst y := by
   have : IsUltrametricDist K := .of_normedAlgebra ℚ_[p]
   have hys : HasSubst y := .of_constantCoeff_zero' hy0
-  have hx0 : constantCoeff x = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply]
-    exact coeff_of_lt_order 0 ((Nat.cast_lt.mpr hd).trans_le hxo)
+  have hx0 : constantCoeff x = 0 :=
+    one_le_order_iff_constCoeff_eq_zero.mp ((Nat.one_le_cast.mpr hd).trans hxo)
   have hxs : HasSubst x := .of_constantCoeff_zero' hx0
   have hyo : (1 : ℕ∞) ≤ y.order := one_le_order_iff_constCoeff_eq_zero.mpr hy0
   let F : K⟦X⟧ := subst x (↑(P - 1) : K⟦X⟧)
@@ -97,10 +100,11 @@ theorem exists_subst_exp_eq_one_add_smul_subst_of_eq_aeval_subst
   exact ⟨H, H', hH, hH', hE, (smul_inv_smul₀ hπ0 G).symm.trans
     (congrArg (fun a : K⟦X⟧ ↦ π • a) heq)⟩
 
-/-- The formal part of the theta Frobenius congruence on the normalized cubic
-`y² + axy = x³ + x`. Given the polynomial formula for the exponential of the
-logarithmic difference, produce the congruence and its logarithm in the integral
-parameter `y`. Here `g` is the negative logarithm of the normalized theta series. -/
+/-- On the normalized cubic `y² + axy = x³ + x`, suppose `g` has zero constant and
+linear terms and satisfies the stated coefficient bounds. Given the polynomial formula
+for `exp(q g(z) - g(πz))`, its difference from `1` and its formal logarithm are both
+`π` times integral series in `y`. The intended application is `g = -log θ`, when the
+exponential is `θ(πz) / θ(z)^q`. -/
 theorem exists_subst_exp_frobenius_congruence_of_cubic
     {π a : K} (hπ : ‖π‖ ≤ (p : ℝ) ^ (-(p - 1 : ℝ)⁻¹))
     {q : ℕ} (hq : ‖(q : K)‖ ≤ ‖π‖ ^ 2)

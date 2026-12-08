@@ -30,9 +30,8 @@ theorem norm_coeff_le_of_norm_coeff_subst_le {R : Type*} [SeminormedCommRing R]
     (hd : 0 < d) (ho : (d : ℕ∞) ≤ g.order) (hu : ‖coeff d g‖ = 1)
     (hg : ∀ i ≤ d * n, ‖coeff i g‖ ≤ 1)
     (hf : ∀ i ≤ d * n, ‖coeff i (f.subst g)‖ ≤ r) : ‖coeff n f‖ ≤ r := by
-  have hg0 : constantCoeff g = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply]
-    exact coeff_of_lt_order 0 ((Nat.cast_lt.mpr hd).trans_le ho)
+  have hg0 : constantCoeff g = 0 :=
+    one_le_order_iff_constCoeff_eq_zero.mp ((Nat.one_le_cast.mpr hd).trans ho)
   have hn1 : ‖(1 : R)‖ = 1 := by
     simpa [hu] using (norm_mul (1 : R) (coeff d g)).symm
   have : NormOneClass R := ⟨hn1⟩
@@ -61,11 +60,12 @@ theorem norm_coeff_le_of_norm_coeff_subst_le {R : Type*} [SeminormedCommRing R]
           rw [pow_mul]
           exact pow_dvd_pow_of_dvd hdvd i
         rw [X_pow_dvd_iff.mp hpow _ (Nat.mul_lt_mul_of_pos_left hgt hd), smul_zero]
-    have key := norm_coeff_subst_le_of_le hg0 hg (f := t) (by simpa using ht)
-    rw [← mul_one ‖coeff n f‖, ← one_pow n, ← hu, ← norm_pow, ← norm_mul, ← htail,
-      subst_sub (.of_constantCoeff_zero' hg0), map_sub]
-    rw [sub_eq_add_neg]
+    have htSubst := norm_coeff_subst_le_of_le hg0 hg (f := t) (by simpa using ht)
+    have hkey : ‖coeff n f‖ = ‖coeff (d * n) (f.subst g) - coeff (d * n) (t.subst g)‖ := by
+      rw [← map_sub (coeff (d * n)), ← subst_sub (.of_constantCoeff_zero' hg0), htail]
+      simp [norm_mul, norm_pow, hu]
+    rw [hkey, sub_eq_add_neg]
     exact (IsUltrametricDist.norm_add_le_max _ _).trans
-      (max_le (hf _ le_rfl) (by rwa [norm_neg]))
+      (max_le (hf _ le_rfl) (by simpa only [norm_neg] using htSubst))
 
 end PowerSeries
