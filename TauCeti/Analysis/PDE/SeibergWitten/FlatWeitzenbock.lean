@@ -45,8 +45,10 @@ Without a basis, `D ψ` is the metric
 trace of the Clifford pairing `(v, w) ↦ c(v) ∇_w ψ` (`AlgHom.cliffordPairing`, `flatDirac_def`).
 This is the Dirac operator of the twisted spinors on a flat chart in which the background
 connection is trivial. For `ψ = α u₀` with `u₀` constant it is the operator of the flat limiting
-equations of `TauCeti.Analysis.PDE.SeibergWitten.FlatLimit` (`flatDirac_smul_const`). The operator
-is additive in fields differentiable at the point (`flatDirac_add`) and affine in the connection,
+equations of `TauCeti.Analysis.PDE.SeibergWitten.FlatLimit` (`flatDirac_smul_const`), and for
+`ψ = ∑ⱼ αⱼ uⱼ` with constant `uⱼ` it is `∑ₖ ∑ⱼ (∇_a αⱼ)(eₖ) c(eₖ) uⱼ`
+(`flatDirac_sum_smul_const`). The operator is additive in fields differentiable at the point
+(`flatDirac_add`) and affine in the connection,
 `D_{b + b'} ψ = D_b ψ + i c(b') ψ` (`flatDirac_add_connection`), where the Clifford multiplication
 `i c(b') φ` is the flat Dirac operator of the constant field `φ` for the connection `b'`
 (`flatDirac_const_eq_smul_ι`); it has norm `‖b'‖ ‖φ‖` (`norm_flatDirac_const`) and is
@@ -402,6 +404,19 @@ theorem flatDirac_smul_const {α : V → ℂ} (hα : DifferentiableAt ℝ α x) 
     [Fintype κ] (e : OrthonormalBasis κ ℝ V) :
     flatDirac ρ b (fun y ↦ α y • u₀) x = ∑ k, covariantDeriv b α x (e k) • ρ (ι Q (e k)) u₀ := by
   simp [flatDirac_eq_sum ρ e, covariantDeriv_smul_const hα]
+
+/-- The flat Dirac operator of `∑ⱼ αⱼ uⱼ` for constant spinors `uⱼ`:
+`D (∑ⱼ αⱼ uⱼ) = ∑ₖ ∑ⱼ (∇_a αⱼ)(eₖ) c(eₖ) uⱼ`. -/
+theorem flatDirac_sum_smul_const {τ : Type*} [Fintype τ] {α : τ → V → ℂ}
+    (hα : ∀ j, DifferentiableAt ℝ (α j) x) (u : τ → W) {κ : Type*} [Fintype κ]
+    (e : OrthonormalBasis κ ℝ V) :
+    flatDirac ρ b (fun y ↦ ∑ j, α j y • u j) x =
+      ∑ k, ∑ j, covariantDeriv b (α j) x (e k) • ρ (ι Q (e k)) (u j) := by
+  simp only [flatDirac_eq_sum ρ e, covariantDeriv_apply,
+    fderiv_fun_sum fun j _ ↦ (hα j).smul_const (u j)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  simp [fderiv_smul_const (hα _), Finset.smul_sum, ← Finset.sum_add_distrib, add_smul, mul_smul,
+    Complex.coe_smul]
 
 /-- **The flat Dirac operator is affine in the connection**: changing `b` by `b'` adds the
 Clifford multiplication `i c(b') ψ`, which is the flat Dirac operator of the constant field with
