@@ -21,8 +21,8 @@ For a prime `p`, an exponent `k` and `m, n ∈ ZMod (p ^ k)`, the untwisted Kloo
 Both proofs use the stationary phase of `TauCeti.NumberTheory.KloostermanSum.StationaryPhase`
 with `t = p ^ (k - ⌊k / 2⌋)`, so that `t * t = 0`.
 
-* **Non-square case.** For every `k ≥ 2` and every prime `p`: if `m n` is not a square modulo
-  `p`, then `S(m, n; p ^ k) = 0`. A unit `x` that contributes satisfies
+* **Non-square case.** For every `k ≥ 2` and every prime `p` (more generally every `p ≠ 0`): if
+  `m n` is not a square modulo `p`, then `S(m, n; p ^ k) = 0`. A unit `x` that contributes satisfies
   `m x ≡ n x⁻¹ (mod p)`, and then `m n ≡ (m x)² (mod p)`.
 * **Even exponent.** For an odd prime `p`, `k = 2 h` with `h ≥ 1`, `m n` a unit and
   `m n = ℓ²`: `S(m, n; p ^ (2 h)) = p ^ h (ψ(2 ℓ) + ψ(-2 ℓ)) = 2 p ^ h Re e(2 ℓ / p ^ (2 h))`.
@@ -34,8 +34,8 @@ The odd-exponent evaluation, with the quadratic Gauss sum, is not in this file.
 
 ## Main results
 
-* `TauCeti.kloostermanSum_zmod_primePow_eq_zero`: `S(m, n; p ^ k) = 0` for `k ≥ 2` when `m n` is
-  not a square modulo `p`, for every primitive additive character of `ZMod (p ^ k)`.
+* `TauCeti.kloostermanSum_zmod_pow_eq_zero`: `S(m, n; p ^ k) = 0` for `k ≥ 2` when `m n` is not
+  a square modulo `p`, for every primitive additive character of `ZMod (p ^ k)`.
 * `TauCeti.kloostermanSum_zmod_primePow_even`: the even-exponent evaluation
   `K(1, ψ; m, n) = p ^ h (ψ(2 ℓ) + ψ(-2 ℓ))` modulo `p ^ (2 h)`, for every primitive `ψ`.
 * `TauCeti.kloostermanSum_zmod_primePow_even_eq_re`: the same evaluation for
@@ -117,7 +117,6 @@ theorem kloostermanSum_zmod_primePow_even [IsDomain R'] {p h : ℕ} [Fact p.Prim
     {m n ℓ : ZMod (p ^ (2 * h))}
     (hmn : IsUnit (m * n)) (hℓ : ℓ ^ 2 = m * n) :
     kloostermanSum 1 ψ m n = p ^ h * (ψ (2 * ℓ) + ψ (-(2 * ℓ))) := by
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   have hrc : p ^ h ∣ p ^ (2 * h) := pow_dvd_pow p (by omega)
   have hc : p ^ h * p ^ h = p ^ (2 * h) := by rw [two_mul, pow_add]
   have hm : IsUnit m := isUnit_of_mul_isUnit_left hmn
@@ -158,18 +157,16 @@ theorem kloostermanSum_zmod_primePow_even_eq_re {p h : ℕ} [Fact p.Prime] (hp :
     (hh : h ≠ 0) {m n ℓ : ZMod (p ^ (2 * h))} (hmn : IsUnit (m * n)) (hℓ : ℓ ^ 2 = m * n) :
     kloostermanSum (1 : MulChar (ZMod (p ^ (2 * h))) ℂ) ZMod.stdAddChar m n =
       ((2 * p ^ h * (ZMod.stdAddChar (2 * ℓ)).re : ℝ) : ℂ) := by
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
   rw [kloostermanSum_zmod_primePow_even hp hh (ZMod.isPrimitive_stdAddChar _) hmn hℓ,
     AddChar.map_neg_eq_conj, Complex.add_conj]
   push_cast
   ring
 
-/-- **The non-square case.** For a prime `p`, `k ≥ 2`, a primitive additive character `ψ` of
-`ZMod (p ^ k)`, and `m, n ∈ ZMod (p ^ k)` with `m n` not a square modulo `p`:
+/-- **The non-square case.** For `p ≠ 0` (in particular a prime), `k ≥ 2`, a primitive additive
+character `ψ` of `ZMod (p ^ k)`, and `m, n ∈ ZMod (p ^ k)` with `m n` not a square modulo `p`:
 `K(1, ψ; m, n) = 0`. -/
-theorem kloostermanSum_zmod_primePow_eq_zero [IsDomain R'] {p k : ℕ}
-    [Fact p.Prime] (hk : 2 ≤ k) {ψ : AddChar (ZMod (p ^ k)) R'} (hψ : ψ.IsPrimitive)
-    {m n : ZMod (p ^ k)}
+theorem kloostermanSum_zmod_pow_eq_zero [IsDomain R'] {p k : ℕ} [NeZero p] (hk : 2 ≤ k)
+    {ψ : AddChar (ZMod (p ^ k)) R'} (hψ : ψ.IsPrimitive) {m n : ZMod (p ^ k)}
     (hmn : ¬ IsSquare ((m * n).cast : ZMod p)) :
     kloostermanSum 1 ψ m n = 0 := by
   have hpk : p ∣ p ^ k := dvd_pow_self p (by omega)
@@ -183,7 +180,7 @@ theorem kloostermanSum_zmod_primePow_eq_zero [IsDomain R'] {p k : ℕ}
   set φ := ZMod.castHom hpk (ZMod p)
   -- `p ^ (k - k / 2) w = 0` means that `w` vanishes modulo `p ^ (k / 2)`, so modulo `p`.
   have hw0 := (ZMod.natCast_mul_eq_zero_iff (p ^ (k / 2)) hsplit
-    (pow_ne_zero _ (Fact.out : p.Prime).ne_zero) _).1 (mem_filter.1 hx).2
+    (pow_ne_zero _ (NeZero.ne p)) _).1 (mem_filter.1 hx).2
   have hw := congrArg (ZMod.castHom (dvd_pow_self p (by omega : k / 2 ≠ 0)) (ZMod p)) hw0
   rw [← RingHom.comp_apply, ZMod.castHom_comp, map_zero, map_sub, map_mul, map_mul,
     sub_eq_zero] at hw
