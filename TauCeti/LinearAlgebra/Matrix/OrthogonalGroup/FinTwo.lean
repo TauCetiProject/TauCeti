@@ -40,7 +40,8 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 * `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_one`,
   `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one`: the normal forms of rotations and
   reflections.
-* `Matrix.quarterTurn_mem_orthogonalGroup`: the quarter turn is orthogonal.
+* `Matrix.quarterTurn_mem_orthogonalGroup`, `Matrix.det_quarterTurn`: the quarter turn is
+  orthogonal, of determinant `1`.
 * `Matrix.commute_quarterTurn_iff`: the matrices commuting with the quarter turn are those of the
   form `!![a, -b; b, a]`.
 * `Matrix.det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn` and
@@ -138,6 +139,12 @@ theorem quarterTurn_mem_orthogonalGroup : quarterTurn R ∈ orthogonalGroup (Fin
   rw [mem_orthogonalGroup_iff, quarterTurn_def]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+
+variable (R) in
+/-- The quarter turn has determinant `1`. -/
+@[simp]
+theorem det_quarterTurn : (quarterTurn R).det = 1 := by
+  simp [quarterTurn_def, det_fin_two]
 
 /-- **A `2 × 2` matrix commutes with the quarter turn exactly when it has the form
 `!![a, -b; b, a]`.** -/

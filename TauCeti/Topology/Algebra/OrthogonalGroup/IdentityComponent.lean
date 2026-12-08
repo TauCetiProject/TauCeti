@@ -129,7 +129,7 @@ theorem mem_centralizer_connectedComponent_one_unitarySubgroup_fin_two_iff
   refine ⟨fun h ↦ ?_, fun hg k hk ↦ ?_⟩
   · have hq : unitarySubgroupUnitsEquiv.symm ⟨_, quarterTurn_mem_orthogonalGroup⟩ ∈
         connectedComponent (1 : unitarySubgroup (GL (Fin 2) ℝ)) :=
-      mem_connectedComponent_one_unitarySubgroup_iff.2 (by simp [quarterTurn_def, det_fin_two])
+      mem_connectedComponent_one_unitarySubgroup_iff.2 (by simp)
     refine det_eq_one_of_mem_orthogonalGroup_of_commute_quarterTurn
       (mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property) ?_
     simpa using Commute.units_val_iff.2 (Submonoid.commute_coe_coe.2 (h _ hq).symm)
