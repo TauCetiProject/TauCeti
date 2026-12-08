@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Manifold
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.ForcedDisc
+import TauCeti.Analysis.Calculus.Gradient.EventuallyLinear
 import TauCeti.Analysis.Complex.Wirtinger.ConstantForcing
 
 /-!
@@ -25,7 +26,10 @@ in the coordinate `z = s + i t` of the disc, where `∇_w` is the gradient in `w
 inner product `Re ⟪·, ·⟫_ℂ`. Put `R = max_L ‖i‖`. The Hamiltonians are chosen with
 `H(0, z, w) = 0`, `H(1, z, w) = Re ⟪a, w⟫_ℂ` and `H(λ, z, w) = λ Re ⟪a, w⟫_ℂ` for `‖w‖ ≥ C`, for a
 radius `C ≥ R` and a vector `a` with `‖a‖ > 2 R`. This file proves the a priori bounds of this
-family, the input to its compactness and to the contradiction at its ends.
+family, the input to its compactness and to the contradiction at its ends. The first three
+ingredients below hold in general and are proved in `TauCeti.Topology.Compactness.Normed`,
+`TauCeti.Analysis.Calculus.Gradient.EventuallyLinear` and
+`TauCeti.Analysis.Complex.Wirtinger.ConstantForcing`; this file assembles them.
 
 * **The radius.** For a compact space `L` with two distinct points, such as a compact, nonempty
   manifold modelled on a nontrivial space (`ModelWithCorners.perfectSpace`,
@@ -64,9 +68,6 @@ about gradients use it as a local instance, as in
 
 ## Main results
 
-* `TauCeti.exists_pos_forall_norm_le_and_exists_norm_eq`: the radius `R = max_L ‖i‖` is positive.
-* `TauCeti.eq_smul_of_hasGradientAt_of_lt_norm`: the forcing far out is `λ a`.
-* `TauCeti.norm_le_of_fderiv_add_I_smul_eq_of_norm_le_sphere`: the image bound.
 * `TauCeti.mul_norm_le_two_mul_of_hasGradientAt`: the exclusion estimate.
 * `TauCeti.stdComplexLineEnergy_ball_le_of_fderiv_add_I_smul_eq`: the energy bound.
 * `TauCeti.exists_eqOn_const_of_fderiv_add_I_smul_eq_zero`: the discs without forcing are constant.
@@ -88,86 +89,12 @@ open scoped Real InnerProductSpace Manifold ContDiff Topology
 
 namespace TauCeti
 
-/-! ### The radius of a compact submanifold -/
-
-/-- **The radius of a compact submanifold is positive.** Let `L` be a compact space with at least
-two points, such as a compact, nonempty manifold modelled on a nontrivial real normed space
-(`ModelWithCorners.perfectSpace` and `PerfectSpace.nontrivial`), and `i : L → F` continuous and
-injective, such as a compact Lagrangian submanifold of `ℂⁿ`, `n ≥ 1`. Then `‖i‖` attains its
-maximum `R`, and `R > 0`. -/
-theorem exists_pos_forall_norm_le_and_exists_norm_eq {L F : Type*} [TopologicalSpace L]
-    [CompactSpace L] [Nontrivial L] [NormedAddCommGroup F] {i : L → F} (hi : Continuous i)
-    (hinj : Function.Injective i) :
-    ∃ R > 0, (∀ x, ‖i x‖ ≤ R) ∧ ∃ x, ‖i x‖ = R := by
-  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn univ_nonempty
-    (continuous_norm.comp hi).continuousOn
-  have hle : ∀ x, ‖i x‖ ≤ ‖i x₀‖ := fun x ↦ hx₀ (mem_univ x)
-  refine ⟨‖i x₀‖, ?_, hle, x₀, rfl⟩
-  by_contra hR
-  have h0 (x : L) : i x = 0 := norm_le_zero_iff.1 ((hle x).trans (not_lt.1 hR))
-  obtain ⟨x, y, hxy⟩ := exists_pair_ne L
-  exact hxy (hinj ((h0 x).trans (h0 y).symm))
-
-/-! ### The forcing far out -/
-
-section Gradient
-
-attribute [local instance] InnerProductSpace.complexToReal
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-
-/-- **The forcing far out.** If a real function `H` on a complex inner product space equals
-`t Re ⟪a, v⟫_ℂ` wherever `‖v‖ ≥ C`, then at every `w` with `‖w‖ > C` its gradient for the real inner
-product `Re ⟪·, ·⟫_ℂ` is `t a`. -/
-theorem eq_smul_of_hasGradientAt_of_lt_norm {H : E → ℝ} {a g w : E} {t C : ℝ}
-    (hH : ∀ v, C ≤ ‖v‖ → H v = t * re ⟪a, v⟫_ℂ) (hg : HasGradientAt H g w) (hw : C < ‖w‖) :
-    g = t • a := by
-  have hlin : HasGradientAt (fun v ↦ t * re ⟪a, v⟫_ℂ) (t • a) w := by
-    rw [hasGradientAt_iff_hasFDerivAt]
-    convert (InnerProductSpace.toDual ℝ E (t • a)).hasFDerivAt using 1
-    ext v
-    simp [real_inner_eq_re_inner]
-  have heq : H =ᶠ[𝓝 w] fun v ↦ t * re ⟪a, v⟫_ℂ :=
-    Filter.mem_of_superset ((isOpen_lt continuous_const continuous_norm).mem_nhds hw)
-      fun v hv ↦ hH v hv.le
-  exact hg.unique (hlin.congr_of_eventuallyEq heq)
-
-end Gradient
-
-/-! ### The image bound -/
+/-! ### The boundary circle -/
 
 section Estimates
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] {u : ℂ → E} {c : ℂ} {r : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] {u : ℂ → E} {c : ℂ} {r : ℝ}
 
-/-- The equation `u_s + i u_t = a` says that the conjugate Wirtinger derivative of `u` is
-`a / 2`. -/
-private theorem conjWirtingerDeriv_apply_one_eq_of_fderiv_add_I_smul_eq {z : ℂ} {a : E}
-    (h : fderiv ℝ u z 1 + I • fderiv ℝ u z I = a) :
-    conjWirtingerDeriv u z 1 = (2 : ℂ)⁻¹ • a := by
-  rw [← h, fderiv_apply_one_add_I_smul_fderiv_apply_I, smul_smul, inv_mul_cancel₀ two_ne_zero,
-    one_smul]
-
-/-- **The image bound for forced discs.** Let `u` be continuous on the closed disc
-`‖z - c‖ ≤ r`, `r > 0`, and solve `u_s + i u_t = G(z, u)` at the points of the open disc where
-`‖u‖ > C`, for a forcing `G` which is a constant `a` wherever `‖w‖ > C`. If `‖u‖ ≤ C` on the
-boundary circle, then `‖u‖ ≤ C` on the whole closed disc. Nothing is assumed where `‖u‖ ≤ C`. -/
-theorem norm_le_of_fderiv_add_I_smul_eq_of_norm_le_sphere [CompleteSpace E] {G : ℂ → E → E}
-    {a : E} {C : ℝ} (hr : 0 < r) (hc : ContinuousOn u (closedBall c r))
-    (hd : ∀ z ∈ ball c r, C < ‖u z‖ → DifferentiableAt ℝ u z)
-    (hu : ∀ z ∈ ball c r, C < ‖u z‖ → fderiv ℝ u z 1 + I • fderiv ℝ u z I = G z (u z))
-    (hG : ∀ z ∈ ball c r, ∀ w, C < ‖w‖ → G z w = a)
-    (hbd : ∀ z ∈ sphere c r, ‖u z‖ ≤ C) :
-    ∀ z ∈ closedBall c r, ‖u z‖ ≤ C := by
-  refine norm_le_of_conjWirtingerDeriv_apply_one_eq_of_norm_le_frontier (b := (2 : ℂ)⁻¹ • a)
-    (isCompact_closedBall c r) hc ?_ ?_ ?_
-  · rwa [interior_closedBall c hr.ne']
-  · rw [interior_closedBall c hr.ne']
-    exact fun z hz hlt ↦ conjWirtingerDeriv_apply_one_eq_of_fderiv_add_I_smul_eq
-      ((hu z hz hlt).trans (hG z hz _ hlt))
-  · rwa [frontier_closedBall c hr.ne']
-
-omit [InnerProductSpace ℂ E] in
 /-- The boundary circle of a disc whose boundary values on `[-π, π]` lie in the image of a map of
 norm at most `R` is mapped into the closed ball of radius `R`. -/
 private theorem norm_le_of_forall_circleMap_eq {L : Type*} {i : L → E} {γ : ℝ → L} {R : ℝ}
@@ -206,8 +133,9 @@ theorem mul_norm_le_two_mul_of_hasGradientAt {H : ℂ → E → ℝ} {G : ℂ �
   -- The forcing is `a` everywhere, so `\bar∂u = a / 2` and the mean identity bounds `r ‖a‖ / 2`.
   have hb (z : ℂ) (hz : z ∈ ball c r) : conjWirtingerDeriv u z 1 = (2 : ℂ)⁻¹ • a := by
     refine conjWirtingerDeriv_apply_one_eq_of_fderiv_add_I_smul_eq ?_
-    rw [hu z hz, eq_smul_of_hasGradientAt_of_lt_norm (t := 1) (C := -1)
-      (fun v _ ↦ by rw [hH z hz, one_mul]) (hgrad z hz (u z))
+    rw [hu z hz, eq_smul_of_hasGradientAt_of_lt_norm (a := a) (t := 1) (C := -1)
+      (fun v _ ↦ by rw [hH z hz, one_mul]; exact (real_inner_eq_re_inner ℂ a v).symm)
+      (hgrad z hz (u z))
       ((neg_one_lt_zero).trans_le (norm_nonneg _)), one_smul]
   have h := mul_norm_le_of_conjWirtingerDeriv_apply_one_eq hr hc hd hb hbd
   rw [norm_smul, norm_inv, Complex.norm_ofNat] at h
@@ -320,6 +248,7 @@ theorem exists_forall_norm_le_and_stdComplexLineEnergy_ball_le_of_hasGradientAt
     (isCompact_closedBall (0 : E) C))).exists_bound_of_continuousOn hGc
   refine ⟨π * r ^ 2 * M ^ 2 / 2, fun t ht u γ hu₂ hu₁ hu hγ hbd x ℓ hℓ h0 ↦ ?_⟩
   -- The image bound: far out the forcing is the constant `t a`, and the boundary lies on `i(L)`.
+  -- The local real inner product is `Re ⟪·, ·⟫_ℂ` by definition (`real_inner_eq_re_inner`).
   have himage : ∀ z ∈ closedBall c r, ‖u z‖ ≤ C :=
     norm_le_of_fderiv_add_I_smul_eq_of_norm_le_sphere hr hu₁.continuousOn
       (fun z hz _ ↦ (hu₂ z hz).differentiableAt (by norm_num)) (fun z hz _ ↦ hu z hz)
