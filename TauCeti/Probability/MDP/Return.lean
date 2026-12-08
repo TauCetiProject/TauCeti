@@ -10,6 +10,7 @@ public import TauCeti.Probability.MDP.Trajectory
 public import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Discounted returns of a Markov decision process
@@ -334,7 +335,9 @@ theorem trajLaw_ae_state_succ_of_trans_eq_pure {f : S → A → S}
   have hmeas : Measurable fun x : ℕ → S × A ↦ (x n, (x (n + 1)).1) := by fun_prop
   have hstep : ∀ᵐ p ∂((π.trajLaw M.transKernel s).map (fun x ↦ x n) ⊗ₘ M.transKernel),
       p.2 = f p.1.1 p.1.2 :=
-    Kernel.ae_compProd_ofPMF_of_eq_pure fun sa : S × A ↦ htrans sa.1 sa.2
+    Measure.ae_compProd_of_ae_eq_dirac (Set.countable_range _) <|
+      Eventually.of_forall fun sa : S × A ↦ by
+        rw [transKernel_apply, htrans, PMF.toMeasure_pure]
   rw [← π.trajLaw_map_eval_state_succ M.transKernel s n] at hstep
   exact ae_of_ae_map hmeas.aemeasurable hstep
 

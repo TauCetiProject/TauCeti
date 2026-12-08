@@ -26,7 +26,9 @@ The powers of a deterministic kernel are the deterministic kernels of the iterat
 that one step keeps fixed is kept fixed by every power. Restricting
 the Chapman–Kolmogorov integral to one intermediate state bounds `(κ ^ (m + n)) x s` below by
 `(κ ^ m) x {y} * (κ ^ n) y s`; this is how positivity of multi-step transition masses propagates
-along paths of states.
+along paths of states. On a countable space with measurable singletons, the discrete
+Chapman–Kolmogorov identities `pow_add_apply_eq_sum` and `pow_add_apply_eq_tsum` expand
+`(κ ^ (m + n)) a` as a weighted sum over the intermediate state.
 -/
 
 public section
@@ -216,6 +218,22 @@ theorem pow_add_apply_pos {κ : Kernel α α} {m n : ℕ} {x y : α} {s : Set α
     0 < (κ ^ (m + n)) x s :=
   (ENNReal.mul_pos hxy.ne' hy.ne').trans_le
     (pow_apply_singleton_mul_le_pow_add_apply κ m n x y)
+
+/-- **Discrete Chapman–Kolmogorov equation.** On a countable space with measurable singletons,
+the `(m + n)`-step transition measure is the sum of the `n`-step rows weighted by the `m`-step
+singleton masses. -/
+theorem pow_add_apply_eq_sum [Countable α] [MeasurableSingletonClass α]
+    (κ : Kernel α α) (m n : ℕ) (a : α) :
+    (κ ^ (m + n)) a = Measure.sum fun c => (κ ^ m) a {c} • (κ ^ n) c := by
+  rw [add_comm, pow_add, comp_apply, Measure.comp_eq_sum_of_countable]
+
+/-- **Discrete Chapman–Kolmogorov equation**, set evaluation form: sum over the intermediate
+state. -/
+theorem pow_add_apply_eq_tsum [Countable α] [MeasurableSingletonClass α]
+    (κ : Kernel α α) (m n : ℕ) (a : α) (s : Set α) :
+    (κ ^ (m + n)) a s = ∑' c, (κ ^ m) a {c} * (κ ^ n) c s := by
+  rw [pow_add_apply_eq_sum, Measure.sum_apply _ .of_discrete]
+  simp only [smul_apply, smul_eq_mul]
 
 end Kernel
 

@@ -49,6 +49,9 @@ kernel masses of the vertical sections.
   `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
 * `MeasureTheory.Measure.ae_compProd_measure_singleton_ne_zero` — on a countable space with
   measurable singletons, `μ ⊗ₘ κ`-almost every `(x, z)` has `κ x {z} ≠ 0`.
+* `MeasureTheory.Measure.ae_compProd_of_ae_eq_dirac` — if `κ a = Measure.dirac (f a)` for
+  `μ`-almost every `a` and `f` has countable range into a space with measurable singletons, then
+  `μ ⊗ₘ κ`-almost every pair lies on the graph of `f`.
 * `ProbabilityTheory.Kernel.fst_const` — the first marginal of a constant kernel is the constant
   kernel of the first marginal.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
@@ -231,6 +234,32 @@ theorem ae_compProd_measure_singleton_ne_zero [Countable Z] [MeasurableSingleton
   refine ae_compProd_of_ae_ae ?_ (ae_of_all _ fun _ ↦ ae_iff_of_countable.2 fun _ ↦ id)
   exact (measurableSet_eq_fun (measurable_from_prod_countable_left fun z ↦
     κ.measurable_coe (measurableSet_singleton z)) measurable_const).compl
+
+/-- If a kernel `κ` agrees `μ`-almost everywhere with `Measure.dirac (f a)` for a function `f`
+with countable range into a space with measurable singletons, then almost every pair drawn from
+`μ ⊗ₘ κ` lies on the graph of `f`. -/
+theorem ae_compProd_of_ae_eq_dirac [MeasurableSingletonClass Z]
+    {μ : Measure W} {κ : Kernel W Z} {f : W → Z} (hf : (Set.range f).Countable)
+    (hκ : ∀ᵐ a ∂μ, κ a = Measure.dirac (f a)) :
+    ∀ᵐ x ∂(μ ⊗ₘ κ), x.2 = f x.1 := by
+  let E : Set (W × Z) := ⋃ z ∈ Set.range f, {w | κ w {z} = 1} ×ˢ {z}
+  have hE : MeasurableSet E :=
+    MeasurableSet.biUnion hf fun z _ ↦
+      ((κ.measurable_coe (measurableSet_singleton z)) (measurableSet_singleton 1)).prod
+        (measurableSet_singleton z)
+  have hE_ae : ∀ᵐ x ∂(μ ⊗ₘ κ), x ∈ E := by
+    refine ae_compProd_of_ae_ae hE ?_
+    filter_upwards [hκ] with w hw
+    rw [hw, ae_dirac_iff (measurable_prodMk_left hE)]
+    refine Set.mem_biUnion (Set.mem_range_self w) ⟨?_, rfl⟩
+    simp [hw]
+  filter_upwards [hE_ae, (quasiMeasurePreserving_fst_compProd μ κ).ae hκ] with ⟨w, z⟩ hxE hw
+  rcases Set.mem_iUnion₂.1 hxE with ⟨y, _, hyw, hyz⟩
+  rw [Set.mem_singleton_iff] at hyz
+  subst hyz
+  have h1 : Measure.dirac (f w) {z} = 1 := hw ▸ hyw
+  by_contra hne
+  simp [Measure.dirac_apply' _ (measurableSet_singleton z), Ne.symm hne] at h1
 
 end MeasureTheory.Measure
 

@@ -8,21 +8,23 @@ module
 public import Mathlib.Probability.Kernel.Composition.Comp
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Probability.ProbabilityMassFunction.Constructions
-public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
-# Countable transition kernels and probability mass functions
+# Discrete transition kernels and probability mass functions
 
-`Kernel.ofPMF` turns a family of probability mass functions on a countable source into a
-Markov kernel. Conversely, `Kernel.toPMF` reads the singleton masses of a Markov kernel with
-countable target. These operations are inverse when both spaces are countable, so normalized
-transition weights determine a unique Markov kernel, without introducing a separate notion of
-probability vector.
+`Kernel.ofPMF` turns a family of probability mass functions on a discrete measurable source
+(in particular, any countable space with measurable singletons) into a Markov kernel. Conversely,
+`Kernel.toPMF` reads the singleton masses of a Markov kernel with countable target. These
+operations are inverse when the source is discrete and the target is countable with measurable
+singletons, so normalized transition weights determine a unique Markov kernel without introducing a
+separate notion of probability vector.
 
-Kernel composition and propagation of an initial law agree with `PMF.bind`; mapping the target
-agrees with `PMF.map`. The power formula gives the usual discrete Chapman–Kolmogorov sum.
+Propagating a PMF through an arbitrary kernel yields the weighted sum of its rows
+(`Kernel.comp_toMeasure_eq_sum`). Consequently, kernel composition and propagation of an initial
+law agree with `PMF.bind`, and mapping the target agrees with `PMF.map`.
 
-The constructions use Mathlib's `Kernel.ofFunOfCountable`, `PMF.toMeasure`, and `Measure.toPMF`.
+The constructions use Mathlib's `PMF.toMeasure` and `Measure.toPMF`.
 For the transition-weight interpretation, see J. R. Norris, *Markov Chains* (1997), §1.1.
 -/
 
@@ -39,11 +41,12 @@ variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [Measurabl
 
 section OfPMF
 
-variable [Countable α] [MeasurableSingletonClass α]
+variable [DiscreteMeasurableSpace α]
 
 /-- The Markov kernel whose row at `a` is the probability mass function `p a`. -/
-def ofPMF (p : α → PMF β) : Kernel α β :=
-  ofFunOfCountable fun a => (p a).toMeasure
+def ofPMF (p : α → PMF β) : Kernel α β where
+  toFun a := (p a).toMeasure
+  measurable' := .of_discrete
 
 /-- The row of `ofPMF p` at `a` is the measure of the PMF `p a`. -/
 theorem ofPMF_apply (p : α → PMF β) (a : α) : ofPMF p a = (p a).toMeasure := (rfl)
@@ -57,6 +60,19 @@ theorem ofPMF_apply_singleton [MeasurableSingletonClass β] (p : α → PMF β) 
     (b : β) : ofPMF p a {b} = p a b := by
   rw [ofPMF_apply, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
 
+/-- On a target with measurable singletons, `ofPMF` is injective. -/
+theorem ofPMF_injective [MeasurableSingletonClass β] :
+    Function.Injective (ofPMF : (α → PMF β) → Kernel α β) := by
+  intro p q h
+  funext a
+  exact PMF.toMeasure_injective (by simpa only [ofPMF_apply] using congr($h a))
+
+/-- Families of PMFs determine the same kernel iff they agree pointwise. -/
+@[simp]
+theorem ofPMF_inj [MeasurableSingletonClass β] {p q : α → PMF β} :
+    ofPMF p = ofPMF q ↔ p = q :=
+  ofPMF_injective.eq_iff
+
 /-- Mapping the states sampled by a kernel agrees with mapping each row PMF. -/
 @[simp]
 theorem map_ofPMF (p : α → PMF β) {f : β → γ} (hf : Measurable f) :
@@ -67,23 +83,20 @@ theorem map_ofPMF (p : α → PMF β) {f : β → γ} (hf : Measurable f) :
 /-- A family of point masses gives the corresponding deterministic kernel. -/
 @[simp]
 theorem ofPMF_pure (f : α → β) :
-    ofPMF (fun a => PMF.pure (f a)) = deterministic f (measurable_of_countable f) := by
+    ofPMF (fun a => PMF.pure (f a)) = deterministic f .of_discrete := by
   ext a : 1
   simp only [ofPMF_apply, PMF.toMeasure_pure, deterministic_apply]
 
-/-- If every row of `p` is a point mass `pure (f a)`, then almost every pair drawn from
-`μ ⊗ₘ ofPMF p` lies on the graph of `f`. -/
-theorem ae_compProd_ofPMF_of_eq_pure [MeasurableSingletonClass β] {μ : Measure α}
-    {p : α → PMF β} {f : α → β} (hp : ∀ a, p a = PMF.pure (f a)) :
-    ∀ᵐ x ∂(μ ⊗ₘ ofPMF p), x.2 = f x.1 := by
-  have hgraph : {x : α × β | x.2 = f x.1} = ⋃ a, {a} ×ˢ {f a} := by
-    ext ⟨a, b⟩
-    simp [eq_comm]
-  refine Measure.ae_compProd_of_ae_ae (hgraph ▸ MeasurableSet.iUnion fun a ↦
-      (measurableSet_singleton a).prod (measurableSet_singleton _))
-    (Filter.Eventually.of_forall fun a ↦ by
-      rw [ofPMF_apply, hp, PMF.toMeasure_pure, ae_dirac_eq]
-      exact Filter.eventually_pure.2 rfl)
+/-- Nonnegative transition weights with row sums one determine a unique Markov kernel. -/
+theorem existsUnique_isMarkovKernel_of_tsum_eq_one [MeasurableSingletonClass β]
+    (p : α → β → ℝ≥0∞) (hp : ∀ a, ∑' b, p a b = 1) :
+    ∃! κ : Kernel α β, IsMarkovKernel κ ∧ ∀ a b, κ a {b} = p a b := by
+  let q : α → PMF β := fun a => ⟨p a, CompleteLattice.summable.hasSum_iff.mpr (hp a)⟩
+  refine ⟨ofPMF q, ⟨inferInstance, fun a b => ofPMF_apply_singleton q a b⟩, ?_⟩
+  intro κ hκ
+  have := hκ.1
+  refine Kernel.ext fun a => ?_
+  exact Measure.ext_of_singleton_of_tsum_eq_one (hp a) (hκ.2 a) (ofPMF_apply_singleton q a)
 
 end OfPMF
 
@@ -102,34 +115,29 @@ theorem toPMF_apply (κ : Kernel α β) [IsMarkovKernel κ] (a : α) (b : β) :
 /-- The measure of the row PMF of a Markov kernel recovers the original row measure. -/
 @[simp]
 theorem toPMF_toMeasure (κ : Kernel α β) [IsMarkovKernel κ] (a : α) :
-    (κ.toPMF a).toMeasure = κ a := by
-  exact Measure.toPMF_toMeasure _
+    (κ.toPMF a).toMeasure = κ a :=
+  Measure.toPMF_toMeasure (κ a)
+
+/-- Markov kernels with countable target are determined by their row PMFs. -/
+@[simp]
+theorem toPMF_inj {κ η : Kernel α β} [IsMarkovKernel κ] [IsMarkovKernel η] :
+    κ.toPMF = η.toPMF ↔ κ = η := by
+  refine ⟨fun h => Kernel.ext fun a => ?_, fun h => by subst h; rfl⟩
+  rw [← toPMF_toMeasure κ a, ← toPMF_toMeasure η a, h]
 
 /-- Reading the row PMFs of `ofPMF p` recovers the original family `p`. -/
 @[simp]
-theorem toPMF_ofPMF [Countable α] [MeasurableSingletonClass α] (p : α → PMF β) :
+theorem toPMF_ofPMF [DiscreteMeasurableSpace α] (p : α → PMF β) :
     (ofPMF p).toPMF = p := by
   funext a
   exact PMF.ext fun b => ofPMF_apply_singleton p a b
 
-/-- A Markov kernel between countable spaces is recovered from its row PMFs. -/
+/-- A Markov kernel from a discrete source to a countable target is recovered from its row PMFs. -/
 @[simp]
-theorem ofPMF_toPMF [Countable α] [MeasurableSingletonClass α] (κ : Kernel α β)
+theorem ofPMF_toPMF [DiscreteMeasurableSpace α] (κ : Kernel α β)
     [IsMarkovKernel κ] : ofPMF κ.toPMF = κ := by
   ext a : 1
   rw [ofPMF_apply, toPMF_toMeasure]
-
-omit [Countable β] in
-/-- Nonnegative transition weights with row sums one determine a unique Markov kernel. -/
-theorem existsUnique_isMarkovKernel_of_tsum_eq_one [Countable α]
-    [MeasurableSingletonClass α] (p : α → β → ℝ≥0∞) (hp : ∀ a, ∑' b, p a b = 1) :
-    ∃! κ : Kernel α β, IsMarkovKernel κ ∧ ∀ a b, κ a {b} = p a b := by
-  let q : α → PMF β := fun a => ⟨p a, CompleteLattice.summable.hasSum_iff.mpr (hp a)⟩
-  refine ⟨ofPMF q, ⟨inferInstance, fun a b => ofPMF_apply_singleton q a b⟩, ?_⟩
-  intro κ hκ
-  have := hκ.1
-  refine Kernel.ext fun a => ?_
-  exact Measure.ext_of_singleton_of_tsum_eq_one (hp a) (hκ.2 a) (ofPMF_apply_singleton q a)
 
 end ToPMF
 
@@ -145,17 +153,32 @@ theorem toMeasure_bind_eq_sum {α β : Type*} [MeasurableSpace β] (p : PMF α) 
   rw [PMF.toMeasure_bind_apply _ _ _ hs, Measure.sum_apply _ hs]
   simp only [smul_apply, smul_eq_mul]
 
-variable {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-  [Countable α] [MeasurableSingletonClass α]
+end PMF
+
+namespace ProbabilityTheory.Kernel
+
+/-- Propagating a PMF through an arbitrary kernel gives the weighted sum of its rows. -/
+theorem comp_toMeasure_eq_sum {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (κ : Kernel α β) (p : PMF α) :
+    κ ∘ₘ p.toMeasure = Measure.sum fun a ↦ p a • κ a := by
+  have hp : p.toMeasure = Measure.sum fun a ↦ p a • Measure.dirac a := by
+    simpa only [PMF.bind_pure, PMF.toMeasure_pure] using p.toMeasure_bind_eq_sum PMF.pure
+  ext s hs
+  rw [Measure.bind_apply hs κ.aemeasurable, hp, lintegral_sum_measure, Measure.sum_apply _ hs]
+  refine tsum_congr fun a ↦ ?_
+  rw [lintegral_smul_measure, lintegral_dirac' _ (κ.measurable_coe hs),
+    smul_apply, smul_eq_mul]
+
+end ProbabilityTheory.Kernel
+
+namespace PMF
 
 /-- Propagating a discrete initial law through a kernel is PMF binding. -/
-theorem toMeasure_bind (p : PMF α) (q : α → PMF β) :
+theorem toMeasure_bind {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [DiscreteMeasurableSpace α] (p : PMF α) (q : α → PMF β) :
     (p.bind q).toMeasure = Kernel.ofPMF q ∘ₘ p.toMeasure := by
-  ext s hs
-  simp only [Measure.bind_apply hs (Kernel.ofPMF q).aemeasurable,
-    Kernel.ofPMF_apply, PMF.toMeasure_bind_apply _ _ _ hs, lintegral_countable',
-    PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _)]
-  exact tsum_congr fun a => mul_comm _ _
+  rw [toMeasure_bind_eq_sum, Kernel.comp_toMeasure_eq_sum]
+  simp_rw [Kernel.ofPMF_apply]
 
 end PMF
 
@@ -163,26 +186,13 @@ namespace ProbabilityTheory.Kernel
 
 variable {α β γ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
 
-section Composition
-
-variable [Countable α] [MeasurableSingletonClass α]
-
 /-- Composition of discrete transition kernels is row-wise PMF binding. -/
 @[simp]
-theorem ofPMF_comp_ofPMF [Countable β] [MeasurableSingletonClass β]
+theorem ofPMF_comp_ofPMF [DiscreteMeasurableSpace α] [DiscreteMeasurableSpace β]
     (p : α → PMF β) (q : β → PMF γ) :
     ofPMF q ∘ₖ ofPMF p = ofPMF (fun a => (p a).bind q) := by
   ext a : 1
   rw [comp_apply, ofPMF_apply, ofPMF_apply, PMF.toMeasure_bind]
-
-/-- Discrete Chapman–Kolmogorov: sum over the intermediate state. -/
-theorem pow_add_apply_singleton (κ : Kernel α α) (m n : ℕ) (a b : α) :
-    (κ ^ (m + n)) a {b} = ∑' c, (κ ^ m) a {c} * (κ ^ n) c {b} := by
-  rw [pow_add_apply_eq_lintegral _ _ _ _ (measurableSet_singleton _),
-    lintegral_countable']
-  exact tsum_congr fun c => mul_comm _ _
-
-end Composition
 
 /-- The row PMF of a composite kernel is the binding of its row PMFs. -/
 @[simp]
