@@ -56,11 +56,11 @@ statement holds only up to similarity.
 * `QuadraticForm.represents_weightedSumSquares_two_of_finite` and
   `QuadraticForm.unitValueSet_weightedSumSquares_two_of_finite`: every binary diagonal form with
   unit weights over a finite field represents every scalar.
-* `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite`: in characteristic two,
-  a form of dimension `2 * m + 1` with trivial radical is `m ℍ ⊥ ⟨1⟩`.
-* `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite`: in characteristic two, two forms of
-  the same dimension, with radicals of the same dimension and regular parts of odd rank, are
-  isometric.
+* `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo`: in
+  characteristic two, a form of dimension `2 * m + 1` with trivial radical is `m ℍ ⊥ ⟨1⟩`.
+* `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`: in characteristic two, two
+  forms of the same dimension, with radicals of the same dimension and regular parts of odd rank,
+  are isometric.
 
 ## References
 
@@ -236,7 +236,7 @@ variable {K V V₁ V₂ : Type*} [Field K] [Finite K] [CharP K 2]
 /-- **Odd-dimensional forms over a finite field of characteristic two.** A quadratic form of
 dimension `2 * m + 1` with trivial radical is isometric to the orthogonal sum of `m` hyperbolic
 planes `[0, 0]` and the square `t ↦ t ^ 2` on a line. -/
-theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite [FiniteDimensional K V]
+theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo [FiniteDimensional K V]
     {Q : QuadraticForm K V} (hQ : Q.radical = ⊥) {m : ℕ}
     (hdim : Module.finrank K V = 2 * m + 1) :
     Q.Equivalent
@@ -271,9 +271,10 @@ theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite [FiniteDimensio
 /-- **Forms of odd regular rank over a finite field of characteristic two.** Two quadratic forms on
 spaces of the same dimension, whose radicals have the same dimension and whose regular parts have
 odd rank, are isometric: each is the zero form on its radical plus the normal form of
-`QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite`. When two is invertible
-the forms are only similar (`QuadraticForm.exists_units_smul_equivalent_of_finrank_radical_eq`). -/
-theorem equivalent_of_finrank_radical_eq_of_finite [FiniteDimensional K V₁]
+`QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo`. When two is
+invertible the forms are only similar
+(`QuadraticForm.exists_units_smul_equivalent_of_finrank_radical_eq`). -/
+theorem equivalent_of_finrank_radical_eq_of_finite_of_charTwo [FiniteDimensional K V₁]
     [FiniteDimensional K V₂] (Q₁ : QuadraticForm K V₁) (Q₂ : QuadraticForm K V₂)
     (hdim : Module.finrank K V₁ = Module.finrank K V₂)
     (hrad : Module.finrank K Q₁.radical = Module.finrank K Q₂.radical)
@@ -283,9 +284,9 @@ theorem equivalent_of_finrank_radical_eq_of_finite [FiniteDimensional K V₁]
   obtain ⟨C₂, hC₂⟩ := Q₂.radical.exists_isCompl
   have h₁ := Submodule.finrank_add_eq_of_isCompl hC₁
   have h₂ := Submodule.finrank_add_eq_of_isCompl hC₂
-  have e₁ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite
+  have e₁ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo
     (Q₁.radical_restrict_eq_bot_of_isCompl_radical hC₁) (m := m) (by omega)
-  have e₂ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite
+  have e₂ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo
     (Q₂.radical_restrict_eq_bot_of_isCompl_radical hC₂) (m := m) (by omega)
   exact equivalent_of_isCompl_radical hC₁ hC₂ hrad (e₁.trans e₂.symm)
 

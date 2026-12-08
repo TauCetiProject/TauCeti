@@ -34,8 +34,8 @@ defined over `K`.
 
 * **The cone.** A form with a radical line is similar to every other such form, because its regular
   part is ternary and any two regular ternary forms over `K` are similar; in characteristic two
-  they are even isometric (`QuadraticForm.equivalent_of_finrank_radical_eq_of_finite`). Its surface
-  is the cone over a smooth conic.
+  they are even isometric (`QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`).
+  Its surface is the cone over a smooth conic.
 * **The split smooth quadric.** A regular form with a totally isotropic plane is isometric to the
   sum of two hyperbolic planes, the equation `x₀ x₁ - x₂ x₃` of `ℙ¹ × ℙ¹`.
 * **The non-split smooth quadric.** A regular form without a totally isotropic plane is isometric

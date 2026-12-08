@@ -33,7 +33,7 @@ Lagrangian.
 Forms with nondegenerate polar forms are classified by their dimension and Arf invariant (Arf's
 theorem): if `Q₁` and `Q₂` have the same invariant, then `Q₂ ⊥ Q₁` and `Q₂ ⊥ Q₂` are both sums of
 hyperbolic planes, and Witt cancellation removes `Q₂`. The odd-dimensional case, where there is no
-invariant, is `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite`.
+invariant, is `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`.
 
 ## Main results
 

@@ -218,7 +218,7 @@ spaces of the same finite dimension over a finite field, of any characteristic, 
 have the same dimension and whose rank `dim V - dim (radical Q)` is odd, then `c • Q` is isometric
 to `R` for some unit `c`. When two is invertible the regular parts are similar by the
 discriminant; in characteristic two the forms are even isometric
-(`QuadraticForm.equivalent_of_finrank_radical_eq_of_finite`). -/
+(`QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`). -/
 theorem exists_units_smul_equivalent_of_finrank_radical_eq (Q : QuadraticForm K V)
     (R : QuadraticForm K W) (hdim : Module.finrank K V = Module.finrank K W)
     (hrad : Module.finrank K Q.radical = Module.finrank K R.radical)
@@ -226,7 +226,7 @@ theorem exists_units_smul_equivalent_of_finrank_radical_eq (Q : QuadraticForm K 
     ∃ c : Kˣ, ((c : K) • Q).Equivalent R := by
   by_cases h2 : (2 : K) = 0
   · have : CharP K 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-    exact (equivalent_of_finrank_radical_eq_of_finite Q R hdim hrad
+    exact (equivalent_of_finrank_radical_eq_of_finite_of_charTwo Q R hdim hrad
       hodd).exists_units_smul_equivalent
   · have := invertibleOfNonzero h2
     exact exists_units_smul_equivalent_of_finrank_radical_eq_of_invertible Q R hdim hrad hodd
