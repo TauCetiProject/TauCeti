@@ -32,15 +32,6 @@ Riemannian metrics form an open set
 This is the bundle version of the density of smooth maps,
 `ContMDiffMap.dense_setOf_contMDiff`, to which the proof reduces.
 
-The approximation can be made relative to a closed set `S` near which the section is already
-smooth: such a section is a limit of smooth sections equal to it near `S`
-(`ContMDiffSection.mem_closure_setOf_contMDiff_and_eventually_eq`). For a smooth cutoff `χ` equal
-to one near `S` and supported where `s` is smooth, the map `t ↦ χ • s + (1 - χ) • t` is continuous,
-fixes `s`, sends smooth sections to smooth sections, and makes every section equal to `s` near `S`;
-it carries the smooth approximations of `s` to relative ones. Perturbation arguments that must keep
-a structure fixed near a prescribed region, such as the choice of almost complex structures with a
-prescribed germ, use this form.
-
 * **In one frame.** Let `t` be a smooth trivialization and `ψ` a `C^N` function with
   support in its base set. Choose a smooth cutoff `χ` equal to one on the support of `ψ`, with
   support in the base set. The operator sending a `C^N` map `g : M → F` to the section
@@ -54,6 +45,15 @@ prescribed germ, use this form.
 * **Density.** Along a compact exhaustion of `M`, smooth cutoffs `ψₙ` equal to one on larger and
   larger compact sets give sections `ψₙ • s` whose frame coefficients agree with those of `s` near
   any given compact set for large `n`, so they converge to `s`.
+
+The approximation can be made relative to a closed set `S` near which the section is already
+smooth: such a section is a limit of smooth sections equal to it near `S`
+(`ContMDiffSection.mem_closure_setOf_contMDiff_and_eventually_eq`). For a smooth cutoff `χ` equal
+to one near `S` and supported where `s` is smooth, the map `t ↦ χ • s + (1 - χ) • t` is continuous,
+fixes `s`, sends smooth sections to smooth sections, and makes every section equal to `s` near `S`;
+it carries the smooth approximations of `s` to relative ones. Perturbation arguments that must keep
+a structure fixed near a prescribed region, such as the choice of almost complex structures with a
+prescribed germ, use this form.
 
 ## Main results
 
