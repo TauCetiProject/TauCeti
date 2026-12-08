@@ -154,8 +154,7 @@ theorem wgm_ringInverse_ringInverse (t : ℝ) (a : A) {b : A} (hb : 0 ≤ b) :
   · by_cases hbu : IsUnit b
     · have hbp : IsStrictlyPositive b := ⟨hb, hbu⟩
       set c := conjSqrt a⁻¹ʳ b with hc_def
-      have hC : IsStrictlyPositive c :=
-        (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hbp
+      have hC : IsStrictlyPositive c := isStrictlyPositive_conjSqrt_ringInverse ha hbp
       have hc : c⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
         simpa only [← hc_def, inverse_inverse ha.isUnit] using
           ringInverse_conjSqrt a⁻¹ʳ b ha.ringInverse
@@ -222,14 +221,17 @@ private theorem continuousOn_inv_one_sub_add_mul_inv {t : ℝ} (ht₀ : 0 ≤ t)
     fun _ hx ↦ ((inv_pos.2 (Real.rpow_pos_of_pos hx t)).trans_le
       (inv_rpow_le_one_sub_add_mul_inv ht₀ ht₁ hx)).ne'
 
+/-- The spectrum of `√a⁻¹ * b * √a⁻¹` lies in `(0, ∞)` for strictly positive `a` and `b`. -/
+private theorem spectrum_conjSqrt_ringInverse_subset_Ioi {a b : A} (ha : IsStrictlyPositive a)
+    (hb : IsStrictlyPositive b) : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ Set.Ioi 0 :=
+  fun _ ↦ (isStrictlyPositive_conjSqrt_ringInverse ha hb).spectrum_pos
+
 /-- The **weighted harmonic mean is at most the weighted geometric mean**: for strictly positive
 `a`, `b` and `t ∈ [0, 1]`, `((1 - t) • a⁻¹ + t • b⁻¹)⁻¹ ≤ a #ₜ b`. -/
 theorem ringInverse_one_sub_smul_ringInverse_add_smul_ringInverse_le_wgm {t : ℝ} (ht₀ : 0 ≤ t)
     (ht₁ : t ≤ 1) {a b : A} (ha : IsStrictlyPositive a) (hb : IsStrictlyPositive b) :
     ((1 - t) • a⁻¹ʳ + t • b⁻¹ʳ)⁻¹ʳ ≤ wgm t a b := by
-  have hX : IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
-    (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hb
-  have hpos : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ Set.Ioi 0 := fun _ hx ↦ hX.spectrum_pos hx
+  have hpos := spectrum_conjSqrt_ringInverse_subset_Ioi ha hb
   rw [← opMean_inv_const_add_mul_inv (sub_nonneg.2 ht₁) ht₀ ha hb, wgm_def, opMean_def,
     opMean_def]
   exact conjSqrt_le_conjSqrt (cfc_mono (fun _ hx ↦ inv_le_of_inv_le₀
@@ -250,8 +252,7 @@ theorem wgm_eq_one_sub_smul_add_smul_iff {t : ℝ} (ht₀ : 0 < t) (ht₁ : t < 
     have hsub : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ {1} := fun x hx ↦
       ((Real.geom_mean_eq_arith_mean2_weighted_iff_of_pos (sub_pos.2 ht₁) ht₀ zero_le_one
         (spectrum_nonneg_of_nonneg hX hx) (by ring)).1 (by simpa using h hx)).symm
-    rw [← conjSqrt_conjSqrt_ringInverse a b ha,
-      CFC.eq_one_of_spectrum_subset_one _ hsub hX.isSelfAdjoint, conjSqrt_one a ha.nonneg]
+    exact eq_of_spectrum_conjSqrt_ringInverse_subset_one hsub ha hb.isSelfAdjoint
   · rw [← h, wgm_self t ha, ← add_smul, sub_add_cancel, one_smul]
 
 /-- **Equality in the harmonic–geometric mean inequality**: for `0 < t < 1` and strictly
@@ -260,9 +261,7 @@ theorem ringInverse_one_sub_smul_ringInverse_add_smul_ringInverse_eq_wgm_iff {t 
     (ht₀ : 0 < t) (ht₁ : t < 1) {a b : A} (ha : IsStrictlyPositive a)
     (hb : IsStrictlyPositive b) : ((1 - t) • a⁻¹ʳ + t • b⁻¹ʳ)⁻¹ʳ = wgm t a b ↔ a = b := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hX : IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
-      (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hb
-    have hpos : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ Set.Ioi 0 := fun _ hx ↦ hX.spectrum_pos hx
+  · have hpos := spectrum_conjSqrt_ringInverse_subset_Ioi ha hb
     rw [← opMean_inv_const_add_mul_inv (sub_nonneg.2 ht₁.le) ht₀.le ha hb, wgm_def,
       opMean_eq_opMean_iff ((continuousOn_inv_one_sub_add_mul_inv ht₀.le ht₁.le).mono hpos)
         (Real.continuous_rpow_const ht₀.le).continuousOn ha hb.isSelfAdjoint] at h
@@ -274,8 +273,7 @@ theorem ringInverse_one_sub_smul_ringInverse_add_smul_ringInverse_eq_wgm_iff {t 
         exact congrArg (·⁻¹) (h hx).symm
       exact (inv_eq_one.1 ((Real.geom_mean_eq_arith_mean2_weighted_iff_of_pos (sub_pos.2 ht₁) ht₀
         zero_le_one (inv_nonneg.2 hx₀.le) (by ring)).1 (by simpa using hx')).symm)
-    rw [← conjSqrt_conjSqrt_ringInverse a b ha,
-      CFC.eq_one_of_spectrum_subset_one _ hsub hX.isSelfAdjoint, conjSqrt_one a ha.nonneg]
+    exact eq_of_spectrum_conjSqrt_ringInverse_subset_one hsub ha hb.isSelfAdjoint
   · rw [← h, wgm_self t ha, ← add_smul, sub_add_cancel, one_smul, inverse_inverse ha.isUnit]
 
 end TauCeti
