@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.GroupTheory.NoncommCoprod
 import Mathlib.Data.ZMod.Basic
 import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
-import TauCeti.LinearAlgebra.Matrix.Similitude.Dual
 
 /-!
 # Contragredients and scalar twists in the symplectic similitude group
@@ -23,7 +22,8 @@ In particular, a cyclotomic twist by `ε⁻³` gives the multiplier `μ⁻¹ ε�
 
 The general inverse-form identity is in `TauCeti.LinearAlgebra.Matrix.Similitude.Dual`.
 For the standard alternating form, its inverse is its negative, so the contragredient remains
-in the same similitude group. The constructions here work in every characteristic.
+in the same similitude group. The constructions here work in every characteristic and in rank zero.
+The multiplier formulas require `l` to be nonempty.
 -/
 
 public section
@@ -37,12 +37,9 @@ variable {l R : Type*} [Fintype l] [DecidableEq l] [CommRing R]
 /-- Inverse transpose preserves the symplectic similitude group. -/
 theorem inverseTranspose_mem {M : GL (l ⊕ l) R} (hM : M ∈ GSp l R) :
     GeneralLinearGroup.inverseTranspose M ∈ GSp l R := by
-  obtain ⟨μ, hμ⟩ := mem_iff'.1 hM
-  refine mem_iff'.2 ⟨μ⁻¹, ?_⟩
-  have h := Matrix.inv_mul_inv_mul_transpose_eq_inv_smul hμ
-  simpa only [GeneralLinearGroup.coe_inverseTranspose, transpose_transpose,
-    GeneralLinearGroup.coe_inv, J_inv, Matrix.mul_neg, Matrix.neg_mul, smul_neg,
-    neg_inj] using h
+  exact mem_iff'.2 (by
+    simpa only [GeneralLinearGroup.coe_inverseTranspose, transpose_transpose] using
+      mem_iff.1 ((GSp l R).inv_mem hM))
 
 /-- The contragredient automorphism of the symplectic similitude group. -/
 def inverseTranspose : GSp l R ≃* GSp l R where
@@ -65,44 +62,29 @@ theorem inverseTranspose_inverseTranspose (M : GSp l R) :
   apply Subtype.ext
   simp
 
+/-- The contragredient automorphism is its own inverse. -/
+@[simp]
+theorem inverseTranspose_symm :
+    (inverseTranspose : GSp l R ≃* GSp l R).symm = inverseTranspose :=
+  MulEquiv.ext fun M ↦ by rw [MulEquiv.symm_apply_eq, inverseTranspose_inverseTranspose]
+
 /-- The contragredient inverts the full multiplier. -/
 @[simp]
 theorem multiplier_inverseTranspose [Nonempty l] (M : GSp l R) :
     multiplier l R (inverseTranspose M) = (multiplier l R M)⁻¹ := by
-  apply multiplier_eq_iff.2
-  rw [coe_inverseTranspose, GeneralLinearGroup.mul_J_mul_transpose_eq_smul_iff]
-  have h := Matrix.inv_mul_inv_mul_transpose_eq_inv_smul (transpose_mul_J_mul M)
-  simpa only [GeneralLinearGroup.coe_inverseTranspose, transpose_transpose,
-    GeneralLinearGroup.coe_inv, J_inv, Matrix.mul_neg, Matrix.neg_mul, smul_neg,
-    neg_inj] using h
+  rw [multiplier_eq_iff, coe_inverseTranspose,
+    GeneralLinearGroup.mul_J_mul_transpose_eq_smul_iff]
+  simpa only [GeneralLinearGroup.coe_inverseTranspose, transpose_transpose, map_inv,
+    Subgroup.coe_inv] using mul_J_mul_transpose M⁻¹
 
-/-- A scalar matrix is a symplectic similitude. -/
-theorem scalar_mem (θ : Rˣ) : GeneralLinearGroup.scalar (l ⊕ l) θ ∈ GSp l R := by
-  refine mem_iff.2 ⟨θ ^ 2, ?_⟩
-  simp [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal,
-    smul_smul, pow_two]
-
-/-- The central scalar homomorphism into the symplectic similitude group. -/
-def scalar : Rˣ →* GSp l R :=
-  (GeneralLinearGroup.scalar (l ⊕ l)).codRestrict (GSp l R) scalar_mem
-
-/-- The scalar homomorphism has the usual scalar matrix as its underlying value. -/
+/-- Inverse transpose inverts central scalar similitudes. -/
 @[simp]
-theorem coe_scalar (θ : Rˣ) :
-    ((scalar θ : GSp l R) : GL (l ⊕ l) R) = GeneralLinearGroup.scalar (l ⊕ l) θ :=
-  (rfl)
-
-/-- Scalar similitudes are central. -/
-theorem scalar_commute (θ : Rˣ) (M : GSp l R) : scalar θ * M = M * scalar θ :=
-  Subtype.ext (GeneralLinearGroup.scalar_commute θ M.val)
-
-/-- The multiplier of a scalar matrix is its scalar squared. -/
-@[simp]
-theorem multiplier_scalar [Nonempty l] (θ : Rˣ) :
-    multiplier l R (scalar θ : GSp l R) = θ ^ 2 := by
-  apply multiplier_eq_iff.2
-  simp [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, ← Matrix.smul_one_eq_diagonal,
-    smul_smul, pow_two]
+theorem inverseTranspose_scalar (θ : Rˣ) :
+    inverseTranspose (scalar θ : GSp l R) = scalar θ⁻¹ := by
+  apply Subtype.ext
+  apply Units.ext
+  simp [GeneralLinearGroup.coe_inverseTranspose, ← map_inv,
+    GeneralLinearGroup.coe_scalar, Matrix.scalar_apply]
 
 /-- The product homomorphism taking `(M, θ)` to the contragredient of `M` twisted by `θ`.
 For a representation `ρ` and a character `θ`, compose this with `ρ.prod θ`. -/
@@ -113,7 +95,7 @@ def dualTwist : GSp l R × Rˣ →* GSp l R :=
 /-- The twisted contragredient is the product of inverse transpose and the scalar matrix. -/
 theorem dualTwist_apply (M : GSp l R) (θ : Rˣ) :
     dualTwist (M, θ) = inverseTranspose M * scalar θ :=
-  (rfl)
+  MonoidHom.noncommCoprod_apply ..
 
 /-- The underlying matrix of the twisted contragredient is `θ` times inverse transpose. -/
 @[simp]

@@ -20,31 +20,34 @@ hold for singular forms.
 
 public section
 
-namespace Matrix
+open Matrix
+
+namespace TauCeti
 
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- The contragredient of a similitude scales the inverse Gram matrix by the inverse
 multiplier. This also holds for singular matrices with the totalized inverse. -/
-theorem inv_mul_inv_mul_transpose_eq_inv_smul {r J : Matrix n n R} {μ : Rˣ}
+theorem inv_mul_inv_mul_transpose_inv_eq_inv_smul_inv {r J : Matrix n n R} {μ : Rˣ}
     (h : rᵀ * J * r = (μ : R) • J) :
     r⁻¹ * J⁻¹ * r⁻¹ᵀ = ((μ⁻¹ : Rˣ) : R) • J⁻¹ := by
   by_cases hJ : IsUnit J.det
   · have hi := congrArg (fun M : Matrix n n R => M⁻¹) h
-    simp only [mul_inv_rev, ← transpose_nonsing_inv, ← Matrix.mul_assoc] at hi
+    simp only [Matrix.mul_inv_rev, ← transpose_nonsing_inv, ← Matrix.mul_assoc] at hi
     rw [← Units.smul_def, inv_smul' J μ hJ, Units.smul_def] at hi
     exact hi
   · simp [nonsing_inv_apply_not_isUnit J hJ]
 
 /-- Twisting a contragredient by `θ` multiplies its similitude factor by `θ²`. The scalar
 `θ` need not be a unit for this matrix identity. -/
-theorem smul_transpose_inv_mul_inv_mul_eq_smul {r J : Matrix n n R} {μ : Rˣ}
+theorem transpose_smul_transpose_inv_mul_inv_mul_smul_transpose_inv_eq_smul_inv
+    {r J : Matrix n n R} {μ : Rˣ}
     (h : rᵀ * J * r = (μ : R) • J) (θ : R) :
     (θ • r⁻¹ᵀ)ᵀ * J⁻¹ * (θ • r⁻¹ᵀ) =
       (((μ⁻¹ : Rˣ) : R) * θ ^ 2) • J⁻¹ := by
   simp only [transpose_smul, transpose_transpose, Matrix.smul_mul, Matrix.mul_smul,
-    inv_mul_inv_mul_transpose_eq_inv_smul h, smul_smul]
+    inv_mul_inv_mul_transpose_inv_eq_inv_smul_inv h, smul_smul]
   congr 1
   ring
 
-end Matrix
+end TauCeti
