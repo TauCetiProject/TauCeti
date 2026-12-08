@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Binomial.Basic
-import TauCeti.Probability.Distributions.Gaussian.PDF
+import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.LocalLimit.Lattice
 
 /-!
@@ -152,7 +152,7 @@ theorem binomial_localLimit_ratio {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : 
     field_simp
   rw [hscale, hratio, abs_div, abs_of_pos hg, div_le_iff₀ hg]
   have hgA : gaussianPDFReal 0 v A ≤ gaussianPDFReal 0 v x :=
-    gaussianPDFReal_le_gaussianPDFReal_of_abs_sub_le (by simpa using hx.trans (le_abs_self A))
+    gaussianPDFReal_le_of_sq_le (sq_le_sq.2 (by simpa using hx.trans (le_abs_self A)))
   exact (hn k).trans (by gcongr)
 
 /-- If `2 kₙ / √(2n) → x`, then eventually `kₙ` lies in the window `|kₙ| ≤ A √(2n)` with
