@@ -28,6 +28,9 @@ no zero of `φ` lies in the closed support of `χ`, the quotient `χ / φ` is as
 The cutoff perturbation `x ↦ x + χ x • (f x - x)` is `C^n` when `f` is `C^n` near
 `tsupport χ`. Its derivative error is controlled by the value and derivative errors of `f`.
 
+A profile `χ : ℝ → ℝ` vanishing outside `(-R, R)` vanishes at `x / ε` once `R ε ≤ |x|`
+(`TauCeti.comp_div_eq_zero_of_mul_le_abs`).
+
 ## References
 
 * [lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions).
@@ -163,5 +166,10 @@ theorem _root_.DifferentiableAt.norm_fderiv_cutoff_perturbation_sub_id_le_of_bou
     _ = _ := (add_mul _ _ _).symm
 
 end Perturbation
+
+/-- A profile vanishing outside `(-R, R)` vanishes at `x / ε`, `ε > 0`, once `R ε ≤ |x|`. -/
+theorem comp_div_eq_zero_of_mul_le_abs {χ : ℝ → ℝ} {R ε x : ℝ} (hχR : ∀ u, R ≤ |u| → χ u = 0)
+    (hε : 0 < ε) (hx : R * ε ≤ |x|) : χ (x / ε) = 0 :=
+  hχR _ (by rwa [abs_div, abs_of_pos hε, le_div_iff₀ hε])
 
 end TauCeti

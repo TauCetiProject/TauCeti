@@ -7,20 +7,16 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Topology.Algebra.Support
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Group.Bounded
 import TauCeti.Algebra.Order.Ring.Abs
-import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Cutoff
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
 # Straightening a map towards the identity with a cut-off in one coordinate
@@ -42,18 +38,14 @@ hyperplane `ℓ = 0` and has derivative within `κ` of the identity, this term i
 within `κ (1 + B)` of the identity, where `B` bounds `|u χ'(u)|`
 (`TauCeti.norm_fderiv_cutoff_perturbation_comp_div_sub_id_le`), and a map on a convex set with
 derivative uniformly within `c < 1` of the identity is injective there with invertible
-differential (`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`).
+differential (`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`, in
+`TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic`).
 
 ## Main results
 
 * `TauCeti.exists_bound_of_hasCompactSupport`: a `C¹` profile with compact support has
   `|u| |χ'(u)|` bounded and vanishes outside an interval `(-R, R)`.
-* `TauCeti.comp_div_eq_zero_of_mul_le_abs`: such a profile vanishes at `x / ε` once `R ε ≤ |x|`.
-* `Convex.norm_sub_le_of_norm_fderiv_sub_id_le`: on a convex set on which the derivative of `h` is
-  within `κ` of the identity, `h` moves a point `p` by at most `κ ‖p - p₀‖` for a fixed point `p₀`.
 * `TauCeti.norm_fderiv_cutoff_perturbation_comp_div_sub_id_le`: the derivative estimate above.
-* `Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`: injectivity and invertibility of the
-  differential for a map with derivative uniformly close to the identity on a convex set.
 * `TauCeti.abs_apply_add_smul_le_two_mul`: moving `p` by a vector of norm at most `|ℓ p|`, with a
   weight of absolute value at most `1`, at most doubles `|ℓ p|`.
 -/
@@ -79,26 +71,7 @@ theorem exists_bound_of_hasCompactSupport {χ : ℝ → ℝ} (hχ : ContDiff ℝ
   rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at this
   linarith [le_max_left R₀ 0]
 
-/-- A profile vanishing outside `(-R, R)` vanishes at `x / ε`, `ε > 0`, once `R ε ≤ |x|`. -/
-theorem comp_div_eq_zero_of_mul_le_abs {χ : ℝ → ℝ} {R ε x : ℝ} (hχR : ∀ u, R ≤ |u| → χ u = 0)
-    (hε : 0 < ε) (hx : R * ε ≤ |x|) : χ (x / ε) = 0 :=
-  hχR _ (by rwa [abs_div, abs_of_pos hε, le_div_iff₀ hε])
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- **Displacement near fixed points.** On a convex set on which the derivative of `h` is within
-`κ` of the identity, `h` moves each point `p` by at most `κ ‖p - p₀‖`, for a point `p₀` of the set
-fixed by `h`. -/
-theorem _root_.Convex.norm_sub_le_of_norm_fderiv_sub_id_le {S : Set E} (hS : Convex ℝ S)
-    {h : E → E} {κ : ℝ} (hd : ∀ q ∈ S, DifferentiableAt ℝ h q)
-    (hκ : ∀ q ∈ S, ‖fderiv ℝ h q - ContinuousLinearMap.id ℝ E‖ ≤ κ) {p₀ p : E} (hp₀ : p₀ ∈ S)
-    (hp : p ∈ S) (hfix : h p₀ = p₀) : ‖h p - p‖ ≤ κ * ‖p - p₀‖ := by
-  have hd' : ∀ q ∈ S, HasFDerivAt (fun q ↦ h q - q)
-      (fderiv ℝ h q - ContinuousLinearMap.id ℝ E) q :=
-    fun q hq ↦ (hd q hq).hasFDerivAt.sub (hasFDerivAt_id q)
-  have := hS.norm_image_sub_le_of_norm_fderiv_le (C := κ) (fun q hq ↦ (hd' q hq).differentiableAt)
-    (fun q hq ↦ by rw [(hd' q hq).fderiv]; exact hκ q hq) hp₀ hp
-  simpa [hfix] using this
 
 /-- **The derivative of a straightening with a cut-off in one coordinate.** Let `ℓ` be a linear
 coordinate of norm at most `1`, and at a point `p` let the derivative of `h` be within `κ` of the
@@ -139,29 +112,6 @@ theorem norm_fderiv_cutoff_perturbation_comp_div_sub_id_le {h : E → E} {χ : �
         exact abs_one_sub_mul_le_one ht hχ01
     _ = κ + κ * (‖-(t • deriv χ (ℓ p / ε) • ε⁻¹ • ℓ)‖ * |ℓ p|) := by ring
     _ ≤ κ * (1 + B) := by nlinarith
-
-/-- **Maps close to the identity on a convex set.** A map on a convex set whose derivative is
-everywhere within `c < 1` of the identity is injective there, with invertible differential at every
-point of the set. -/
-theorem _root_.Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le [CompleteSpace E]
-    {S : Set E} (hS : Convex ℝ S) {G : E → E} {c : ℝ} (hc : c < 1)
-    (hd : ∀ p ∈ S, DifferentiableAt ℝ G p)
-    (hb : ∀ p ∈ S, ‖fderiv ℝ G p - ContinuousLinearMap.id ℝ E‖ ≤ c) :
-    InjOn G S ∧ ∀ p ∈ S, (fderiv ℝ G p).IsInvertible := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ⟨fun p _ q _ _ ↦ Subsingleton.elim p q,
-      fun p _ ↦ ⟨ContinuousLinearEquiv.refl ℝ E, Subsingleton.elim _ _⟩⟩
-  have hc1 : c.toNNReal < 1 := by
-    rw [← NNReal.coe_lt_coe, NNReal.coe_one, Real.coe_toNNReal']
-    exact max_lt hc one_pos
-  have happ : ApproximatesLinearOn G (ContinuousLinearEquiv.refl ℝ E : E →L[ℝ] E) S c.toNNReal :=
-    hS.approximatesLinearOn_of_nnnorm_fderiv_sub_le hd fun p hp ↦ by
-      rw [← NNReal.coe_le_coe, coe_nnNorm]
-      exact (hb p hp).trans (Real.le_coe_toNNReal c)
-  refine ⟨happ.injOn (Or.inr (by simpa using hc1)), fun p hp ↦ ?_⟩
-  refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (ContinuousLinearEquiv.refl ℝ E) ?_
-  rw [← NNReal.coe_lt_coe]
-  simpa [ContinuousLinearMap.norm_id] using (hb p hp).trans_lt hc
 
 /-- **Coordinates of a small displacement.** For a linear coordinate `ℓ` of norm at most `1`,
 moving `p` by `w v` with `|w| ≤ 1` and `‖v‖ ≤ |ℓ p|` at most doubles `|ℓ p|`. -/

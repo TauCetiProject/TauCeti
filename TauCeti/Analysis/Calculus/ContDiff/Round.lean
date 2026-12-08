@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Round
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import TauCeti.Analysis.Calculus.CutoffStraightening
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Topology.Algebra.Order.Round
 
 /-!
