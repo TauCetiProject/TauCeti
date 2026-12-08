@@ -87,9 +87,9 @@ a leaf of the other produces the signs `(-1) ^ ind r₁` and `(-1) ^ ind q₂`, 
 `ind p₁ = ind q₁ + ind r₁` on the support of `Δ₁`. So if the diagonals of the factors are chain maps
 over a commutative ring, so is the diagonal of the product
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_prod`), and the
-integral Morse cup product of the product data satisfies the Leibniz rule; once the three integral
-Morse boundaries of the product also square to zero, it descends to Morse cohomology. On the
-two-torus this reduces the Leibniz rule to that of the circle.
+integral Morse cup product of the product data satisfies the Leibniz rule; for Morse–Smale product
+pseudo-gradients, it descends to Morse cohomology. On the two-torus this reduces the Leibniz rule to
+that of the circle.
 
 **Classes pulled back from the factors.** A linear form `a` on the Morse chains of a function on
 `M` pulls back to `M × N` as `a × ε`, with the augmentation `ε` of the other factor, and a linear
@@ -1210,8 +1210,8 @@ differentials, `Δ ∘ ∂₀ = (∂₁ ⊗ 1 + ε₁ ⊗ ∂₂) ∘ Δ`, then 
 product fields `((X₀, Y₀); (X₁, Y₁), (X₂, Y₂))` on `M × N`. By
 `signedMorseCupProduct_comp_signedMorseBoundary_eq_iff_signedMorseDiagonalMap_comp_eq`, the
 integral Morse cup product of the product data then satisfies the graded Leibniz rule. When the
-three integral Morse boundaries of the product also square to zero (the hypotheses `hsq₀`, `hsq₁`
-and `hsq₂` of `signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
+three product pseudo-gradients are Morse–Smale (the arguments `h₀`, `h₁` and `h₂` of
+`signedMorseCohomologyCupProduct`), it descends to Morse cohomology. -/
 theorem signedMorseDiagonalMap_comp_signedMorseBoundary_prod (R : Type*) [CommRing R]
     (hΔX : hX₀.signedMorseDiagonalMap hX₁ hX₂ 𝔬₀ 𝔬₁ 𝔬₂ hf₁ hf₂ R ∘ₗ
         hX₀.signedMorseBoundary 𝔬₀ hf₀ R =

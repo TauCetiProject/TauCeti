@@ -30,8 +30,6 @@ The vanishing of `∂ ∘ ∂` also holds without the Morse–Smale condition in
 at most one it holds for every pseudo-gradient and every choice of orientations, since there are no
 critical points of index `2`
 (`signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one`).
-Once it holds over `ℤ`, it holds with coefficients in every ring
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_int`).
 
 With coefficients in `ZMod 2`, the complex is the mod-two Morse complex
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseComplex`, whatever the orientations
@@ -52,8 +50,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `R`.
 * `IsMorseSmale.signedMorseComplex_X`, `IsMorseSmale.signedMorseComplex_d_apply`: its terms and
   differentials.
-* `signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_int`: `∂² = 0` over `ℤ` gives `∂² = 0`
-  with coefficients in every ring.
 * `IsMorseSmale.signedMorseComplex_zmod_two`: modulo two it is the mod-two Morse complex.
 * `signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one`: `∂² = 0` in dimension
   at most one.
@@ -111,22 +107,6 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_one
       have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := p.val)
       omega⟩
   exact LinearMap.ext fun c ↦ by simp [Subsingleton.elim c 0]
-
-/-- **`∂² = 0` over `ℤ` gives `∂² = 0` with any coefficients.** If the integral Morse boundary
-squares to zero, so does the Morse boundary with coefficients in any ring `R'`: the boundary with
-coefficients in `R'` is the integral boundary with its coefficients cast into `R'`
-(`TauCeti.IsAdaptedPseudoGradient.mapRange_signedMorseBoundary`). -/
-theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_int
-    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
-    (R' : Type*) [Ring R'] :
-    hX.signedMorseBoundary 𝔬 hf R' ∘ₗ hX.signedMorseBoundary 𝔬 hf R' = 0 := by
-  refine Finsupp.lhom_ext fun p a ↦ ?_
-  have hc : Finsupp.single p a =
-      a • Finsupp.mapRange (Int.castAddHom R') (map_zero _) (Finsupp.single p 1) := by
-    simp
-  rw [hc, map_smul, LinearMap.comp_apply, ← mapRange_signedMorseBoundary,
-    ← mapRange_signedMorseBoundary, ← LinearMap.comp_apply, hsq]
-  simp
 
 namespace IsMorseSmale
 

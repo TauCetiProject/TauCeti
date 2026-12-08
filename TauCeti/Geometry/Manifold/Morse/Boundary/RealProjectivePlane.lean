@@ -1076,8 +1076,7 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projective
         (TangentSpace 𝓘(ℝ, Fin 2 → ℝ) : ℙ ℝ (Fin 3 → ℝ) → Type) R
         (Fintype.card_fin (finrank ℝ (Fin 2 → ℝ)))) hf.neg
       ((hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
-        ).twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
-          (signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_real hX hf 𝔬 ℤ))
+        ).twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg 𝔬 hf o')
       ).homology (-2) ≃ₗ[R] R) := by
   obtain ⟨e⟩ :=
     nonempty_linearEquiv_homology_zero_signedMorseCochainComplex_projectiveMomentFunction_real hX hf
