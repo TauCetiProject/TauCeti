@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import TauCeti.Analysis.Sobolev.PolynomialApproximation.AveragedTaylor
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Convex.Star
+import TauCeti.Analysis.Sobolev.PolynomialApproximation.Remainder
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -31,9 +33,8 @@ The kernel `k_ψ(x, z)` vanishes unless `z` lies on a segment from `x` to a poin
 `ψ`, and if `|ψ| ≤ M` with the support of `ψ` in the closed ball of radius `R` about `x`, then
 `|k_ψ(x, z)| ≤ M R^n / (n ‖x - z‖^n)` for `z ≠ x`. So the integrand of the formula at `z` is at
 most `M R^n / n · ‖x - z‖^(m+1-n)` times the norm of the top derivative at `z`. For the
-normalized ball bump of radius `ρ` on a domain star-shaped with respect to that ball and of
-diameter at most `γ ρ`, the constant depends only on `n`, `γ` and the Haar measure of the unit
-ball.
+normalized ball bump of radius `ρ` on a domain containing that ball and of diameter at most
+`γ ρ`, the constant depends only on `n`, `γ` and the Haar measure of the unit ball.
 
 On Euclidean space, the averaged Taylor polynomial of an `Lᵖ` class with a `C^(m+1)`
 representative is the average of the Taylor polynomials, so the formula expresses its error.
@@ -192,23 +193,22 @@ theorem norm_representationKernel_smul_apply_le {F : Type*} [NormedAddCommGroup 
 
 variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
 
-/-- **The representation kernel of the normalized ball bump.** Let `Ω` be bounded and star-shaped
-with respect to every point of the ball of radius `ρ > 0` about `x₀`, with `diam Ω ≤ γ ρ`. For
-`x ∈ Ω` and `z ≠ x`, the kernel of `(ballBump x₀ hρ).normed μ` satisfies
+/-- **The representation kernel of the normalized ball bump.** Let `Ω` be bounded and contain the
+ball of radius `ρ > 0` about `x₀`, with `diam Ω ≤ γ ρ`. For `x ∈ Ω` and `z ≠ x`, the kernel of
+`(ballBump x₀ hρ).normed μ` satisfies
 `|k(x, z)| ≤ (4 γ)^n / (n μ(B(0, 1))) · ‖x - z‖^(-n)`, where `n ≥ 1` is the dimension. -/
 theorem abs_representationKernel_normed_ballBump_le {Ω : Set E} (hb : Bornology.IsBounded Ω)
-    {x₀ : E} {ρ γ : ℝ} (hρ : 0 < ρ) (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y Ω)
+    {x₀ : E} {ρ γ : ℝ} (hρ : 0 < ρ) (hball : ball x₀ ρ ⊆ Ω)
     (hdiam : diam Ω ≤ γ * ρ) {x z : E} (hx : x ∈ Ω) (hz : z ≠ x) :
     |representationKernel ((ballBump x₀ hρ).normed μ) x z| ≤
       (4 * γ) ^ finrank ℝ E / (finrank ℝ E * μ.real (ball (0 : E) 1)) /
         ‖x - z‖ ^ finrank ℝ E := by
   set n := finrank ℝ E
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 finrank_pos
-  have hball : 0 < μ.real (ball (0 : E) 1) := measureReal_ball_pos μ 0 one_pos
+  have hμ : 0 < μ.real (ball (0 : E) 1) := measureReal_ball_pos μ 0 one_pos
   have hr : 0 < ‖x - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hz.symm)
   have hsupp : support ((ballBump x₀ hρ).normed μ) ⊆ closedBall x (diam Ω) := fun y hy ↦ by
-    have hyΩ := (hstar y (tsupport_normed_ballBump_subset_ball μ x₀ hρ
-      (subset_tsupport _ hy))).mem ⟨x, hx⟩
+    have hyΩ := hball (tsupport_normed_ballBump_subset_ball μ x₀ hρ (subset_tsupport _ hy))
     exact mem_closedBall.2 (dist_le_diam_of_mem hb hyΩ hx)
   refine (abs_representationKernel_le (fun y ↦ (norm_normed_ballBump_le μ x₀ hρ y)) diam_nonneg
     hsupp hz).trans (div_le_div_of_nonneg_right ?_ (by positivity))
@@ -280,6 +280,14 @@ private theorem segmentIntegrand_eq_zero {y : E} (hy : y ∉ tsupport ψ) (t : �
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
+/-- The substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, for `t > 0`. -/
+private theorem integral_smul_comp_add_smul_sub {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] (g : E → G) (x : E) {t : ℝ} (ht : 0 < t) :
+    ∫ y, t ^ finrank ℝ E • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ := by
+  simp_rw [add_smul_sub_eq_homothety]
+  rw [integral_smul, Measure.integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
+    mul_inv_cancel₀ (by positivity), one_smul]
+
 private theorem integrable_segmentIntegrand (hD : ContinuousOn D Ω) (hψ : Continuous ψ)
     (hc : HasCompactSupport ψ)
     (hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω) :
@@ -304,10 +312,8 @@ private theorem setIntegral_segmentIntegrand_eq
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ segmentIntegrand_eq_zero hy t,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ kernelIntegrand_eq_zero ht0.ne'
       fun hw' ↦ hw (image_subset_of_segment_subset hseg ht hw'),
-    integral_congr_ae (Eventually.of_forall fun y ↦ segmentIntegrand_eq D ψ x y ht0.ne')]
-  simp_rw [add_smul_sub_eq_homothety]
-  rw [integral_smul, Measure.integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
-    mul_inv_cancel₀ (by positivity), one_smul]
+    ← integral_smul_comp_add_smul_sub (kernelIntegrand D ψ x t) x ht0]
+  exact integral_congr_ae (Eventually.of_forall fun y ↦ segmentIntegrand_eq D ψ x y ht0.ne')
 
 /-- The norm version of `setIntegral_segmentIntegrand_eq`. -/
 private theorem setIntegral_norm_segmentIntegrand_eq
@@ -321,14 +327,11 @@ private theorem setIntegral_norm_segmentIntegrand_eq
     setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ by
       rw [kernelIntegrand_eq_zero ht0.ne' fun hw' ↦ hw (image_subset_of_segment_subset hseg ht hw'),
         norm_zero],
-    integral_congr_ae (Eventually.of_forall fun y ↦ (by
-      rw [segmentIntegrand_eq D ψ x y ht0.ne', norm_smul, Real.norm_of_nonneg (by positivity),
-        ← smul_eq_mul] :
-      ‖segmentIntegrand D ψ x y t‖ =
-        t ^ finrank ℝ E • ‖kernelIntegrand D ψ x t (x + t • (y - x))‖))]
-  simp_rw [add_smul_sub_eq_homothety]
-  rw [integral_smul, Measure.integral_comp_homothety μ (fun w ↦ ‖kernelIntegrand D ψ x t w‖),
-    smul_smul, abs_of_pos (by positivity), mul_inv_cancel₀ (by positivity), one_smul]
+    ← integral_smul_comp_add_smul_sub (fun w ↦ ‖kernelIntegrand D ψ x t w‖) x ht0]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [segmentIntegrand_eq D ψ x y ht0.ne', norm_smul, Real.norm_of_nonneg (by positivity),
+    smul_eq_mul]
 
 private theorem integrable_kernelIntegrand (hΩ : IsOpen Ω) (hD : ContinuousOn D Ω)
     (hψ : Continuous ψ) (hc : HasCompactSupport ψ)
@@ -387,15 +390,11 @@ theorem sub_integral_smul_taylorPolynomial_eq_integral_representationKernel
   -- Since `∫ ψ = 1`, the error is the average of the Taylor remainders.
   have hLHS : u x - ∫ y, ψ y • taylorPolynomial m u y x ∂μ =
       ∫ y in S, ψ y • (u x - taylorPolynomial m u y x) ∂μ := by
-    have hT : IntegrableOn (fun y ↦ ψ y • taylorPolynomial m u y x) S μ :=
-      (hψ.continuousOn.smul ((continuousOn_taylorPolynomial_center hΩ
-        (hu.of_le (by exact_mod_cast m.le_succ)) x).mono hSΩ)).integrableOn_compact hc
-    have hconst : IntegrableOn (fun y ↦ ψ y • u x) S μ :=
-      (hψ.continuousOn.smul continuousOn_const).integrableOn_compact hc
     rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := S)
       fun y hy ↦ by simp [image_eq_zero_of_notMem_tsupport hy]]
-    simp_rw [smul_sub]
-    rw [integral_sub hconst hT, integral_smul_const, setIntegral_tsupport, hψ1, one_smul]
+    exact sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub hΩ
+      (hu.of_le (by exact_mod_cast m.le_succ)) hc hSΩ hψ.continuousOn
+      (setIntegral_tsupport.trans hψ1)
   -- Each Taylor remainder is an integral along the segment from `x` to its centre.
   have htaylor : ∀ y ∈ S, ψ y • (u x - taylorPolynomial m u y x) =
       (m ! : ℝ)⁻¹ • ∫ t in Ioc (0 : ℝ) 1, segmentIntegrand D ψ x y t := by
@@ -403,7 +402,7 @@ theorem sub_integral_smul_taylorPolynomial_eq_integral_representationKernel
     rw [sub_taylorPolynomial_eq_integral_rev
       (fun t ht ↦ hu.contDiffAt (hΩ.mem_nhds (hseg y hy t ht))),
       intervalIntegral.integral_of_le zero_le_one, smul_comm, ← integral_smul]
-    rfl
+    simp only [segmentIntegrand, D]
   -- Exchange the integrals, substitute `w = x + t • (y - x)`, and exchange back.
   calc
     _ = ∫ y in S, ψ y • (u x - taylorPolynomial m u y x) ∂μ := hLHS
@@ -422,7 +421,7 @@ theorem sub_integral_smul_taylorPolynomial_eq_integral_representationKernel
       congr 1
       refine setIntegral_congr_fun hΩ.measurableSet fun w _ ↦ ?_
       rw [representationKernel_def, ← integral_smul_const]
-      rfl
+      simp only [kernelIntegrand]
 
 end Formula
 
@@ -448,16 +447,10 @@ theorem sub_averagedTaylorPolynomialLp_eq_integral_representationKernel
       (m ! : ℝ)⁻¹ * ∫ z in Ω, representationKernel ψ x z *
         iteratedFDeriv ℝ (m + 1) u z (fun _ ↦ x - z) ∂μ := by
   have hsΩ : tsupport ψ ⊆ Ω := fun y hy ↦ (hstar y hy).mem ⟨x, hx⟩
-  rw [averagedTaylorPolynomialLp_restrict_eq_integral_taylorPolynomial p hψ hc hsΩ
-    (fun y hy ↦ (hu.of_le (by exact_mod_cast m.le_succ)).contDiffAt (hΩ.mem_nhds (hsΩ hy))) hf]
-  have hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω := by
-    intro y hy t ht
-    apply (hstar y hy).segment_subset hx
-    rw [segment_symm ℝ, segment_eq_image']
-    exact mem_image_of_mem _ ht
-  have hi : ∫ y, taylorPolynomial m u y x * ψ y ∂μ = ∫ y, ψ y • taylorPolynomial m u y x ∂μ := by
-    simp_rw [smul_eq_mul, mul_comm (ψ _)]
-  rw [hi]
+  rw [averagedTaylorPolynomialLp_restrict_eq_integral_smul_taylorPolynomial p hψ hc hΩ hsΩ
+    (hu.of_le (by exact_mod_cast m.le_succ)) hf]
+  have hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω := fun y hy t ht ↦
+    (hstar y hy).add_smul_center_sub_mem hx ht.1 ht.2
   simpa only [smul_eq_mul] using
     sub_integral_smul_taylorPolynomial_eq_integral_representationKernel (μ := μ) hΩ hu
       hψ.continuous hc hseg hψ1

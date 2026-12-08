@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
 public import TauCeti.Analysis.Sobolev.PolynomialApproximation.AveragedTaylor
+import TauCeti.Analysis.Convex.Star
 import TauCeti.Analysis.Sobolev.Poincare.Potential
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -27,6 +28,8 @@ that ball and `diam Ω ≤ γ ρ`, the coefficient is bounded by
 
 ## Main declarations
 
+* `TauCeti.sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub`: the error of averaging
+  Taylor polynomials against a weight of integral one is the average of the Taylor remainders.
 * `TauCeti.eNorm_sub_averagedTaylorPolynomialLp_le_rieszPotential`: pointwise domination of the
   averaged Taylor remainder by a Riesz potential.
 * `TauCeti.eLpNorm_sub_averagedTaylorPolynomialLp_le`: the `Lᵖ` error bound for a general cutoff.
@@ -113,6 +116,23 @@ theorem setLIntegral_eNorm_sub_taylorPolynomial_le [Nontrivial E] {m : ℕ}
       exact setLIntegral_closedBall_lintegral_segment_le hg x D
     _ = _ := by rw [hkernel, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
 
+omit [FiniteDimensional ℝ E] in
+/-- **The averaged Taylor error is the average of the Taylor remainders.** For a compact set `S`
+of centres inside an open domain where `u` is `C^m`, and a weight `ψ` continuous on `S` with
+`∫ y in S, ψ y ∂μ = 1`, the error at `x` of averaging the degree-`m` Taylor polynomials against
+`ψ` is the `ψ`-weighted average of the Taylor remainders. -/
+theorem sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub {m : ℕ} {ψ : E → ℝ}
+    (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ m u Ω) (hS : IsCompact S) (hSΩ : S ⊆ Ω)
+    (hψ : ContinuousOn ψ S) (hψ1 : ∫ y in S, ψ y ∂μ = 1) :
+    u x - ∫ y in S, ψ y • taylorPolynomial m u y x ∂μ =
+      ∫ y in S, ψ y • (u x - taylorPolynomial m u y x) ∂μ := by
+  have hi : IntegrableOn (fun y ↦ ψ y • taylorPolynomial m u y x) S μ :=
+    (hψ.smul ((continuousOn_taylorPolynomial_center hΩ hu x).mono hSΩ)).integrableOn_compact hS
+  have hc : IntegrableOn (fun y ↦ ψ y • u x) S μ :=
+    (hψ.smul (continuousOn_const (c := u x))).integrableOn_compact hS
+  simp_rw [smul_sub]
+  rw [integral_sub hc hi, integral_smul_const, hψ1, one_smul]
+
 /-- For a compact set of centres contained in an open domain, with every segment to the
 evaluation point `x` lying in the domain and of length at most `D`, averaging the degree-`m`
 Taylor polynomial of a `C^(m+1)` function against a continuous weight of integral one bounded
@@ -128,17 +148,8 @@ theorem eNorm_sub_integral_smul_taylorPolynomial_le [Nontrivial E] {m : ℕ} {ψ
       ENNReal.ofReal M * ENNReal.ofReal ((m ! : ℝ)⁻¹ * (D ^ finrank ℝ E / finrank ℝ E)) *
         rieszPotential (μ.restrict Ω) (m + 1) (iteratedFDeriv ℝ (m + 1) u) x := by
   have hSΩ : S ⊆ Ω := fun y hy ↦ by simpa using hseg y hy 1 (by simp)
-  have ht := (continuousOn_taylorPolynomial_center hΩ
-    (hu.of_le (by exact_mod_cast m.le_succ)) x).mono hSΩ
-  have hi : IntegrableOn (fun y ↦ ψ y • taylorPolynomial m u y x) S μ :=
-    (hψ.smul ht).integrableOn_compact hS
-  have hc : IntegrableOn (fun y ↦ ψ y • u x) S μ :=
-    (hψ.smul (continuousOn_const (c := u x))).integrableOn_compact hS
-  have heq : u x - (∫ y in S, ψ y • taylorPolynomial m u y x ∂μ) =
-      ∫ y in S, ψ y • (u x - taylorPolynomial m u y x) ∂μ := by
-    simp_rw [smul_sub]
-    rw [integral_sub hc hi, integral_smul_const, hψ1, one_smul]
-  rw [heq]
+  rw [sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub hΩ
+    (hu.of_le (by exact_mod_cast m.le_succ)) hS hSΩ hψ hψ1]
   calc
     _ ≤ ∫⁻ y in S, ‖ψ y • (u x - taylorPolynomial m u y x)‖ₑ ∂μ :=
       eNorm_integral_le_lintegral_eNorm _
@@ -182,20 +193,16 @@ theorem eNorm_sub_averagedTaylorPolynomialLp_le_rieszPotential
         rieszPotential (μ.restrict Ω) (m + 1) (iteratedFDeriv ℝ (m + 1) u) x := by
   have hne : Ω.Nonempty := ⟨x, hx⟩
   have hsΩ : tsupport ψ ⊆ Ω := fun y hy ↦ (hstar y hy).mem hne
-  rw [averagedTaylorPolynomialLp_restrict_eq_integral_taylorPolynomial p hψ hc hsΩ
-    (fun y hy ↦ (hu.of_le (by exact_mod_cast m.le_succ)).contDiffAt (hΩ.mem_nhds (hsΩ hy))) hf]
+  rw [averagedTaylorPolynomialLp_restrict_eq_integral_smul_taylorPolynomial p hψ hc hΩ hsΩ
+    (hu.of_le (by exact_mod_cast m.le_succ)) hf]
   have hψS : (∫ y in tsupport ψ, ψ y ∂μ) = 1 := setIntegral_tsupport.trans hψ1
-  have hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω := by
-    intro y hy t ht
-    apply (hstar y hy).segment_subset hx
-    rw [segment_symm ℝ, segment_eq_image']
-    exact mem_image_of_mem _ ht
+  have hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω := fun y hy t ht ↦
+    (hstar y hy).add_smul_center_sub_mem hx ht.1 ht.2
   have hD : tsupport ψ ⊆ closedBall x (diam Ω) := fun y hy ↦
     mem_closedBall.mpr (dist_le_diam_of_mem hb (hsΩ hy) hx)
   have hi : (∫ y in tsupport ψ, ψ y • taylorPolynomial m u y x ∂μ) =
-      ∫ y, taylorPolynomial m u y x * ψ y ∂μ := by
-    simp_rw [smul_eq_mul, mul_comm (ψ _)]
-    exact setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
+      ∫ y, ψ y • taylorPolynomial m u y x ∂μ :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
       simp [image_eq_zero_of_notMem_tsupport hy]
   simpa only [hi, finrank_euclideanSpace] using
     (eNorm_sub_integral_smul_taylorPolynomial_le (μ := μ) hΩ hu hc hseg hD
