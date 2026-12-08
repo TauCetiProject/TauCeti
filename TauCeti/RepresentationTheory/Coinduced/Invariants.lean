@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.RepresentationTheory.EquivariantExtension
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -54,8 +56,9 @@ This is what identifies the compactly supported ones when `G` is a topological g
   function `h * c q * k ↦ σ h (w q)`.
 * `Representation.coindSupport_eq_biUnion`: the support modulo `H` of a `K`-invariant coinduced
   function is the union of the `K`-orbits of `(c q)⁻¹ H` over the `q` with `f (c q) ≠ 0`.
-* `Representation.eq_of_mk_inv_eq_mk_mul_inv`: the `K`-orbits of `(c q)⁻¹ H` for distinct `q`
-  are disjoint.
+
+The `K`-orbits of `(c q)⁻¹ H` for distinct `q` are disjoint by
+`TauCeti.doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv`.
 
 ## References
 
@@ -68,6 +71,7 @@ This is what identifies the compactly supported ones when `G` is a topological g
 public section
 
 open TauCeti Set
+open scoped Pointwise
 
 namespace Representation
 
@@ -112,18 +116,6 @@ private theorem cosetCompatible_of_mem_invariants
     exact ⟨h.property, hk⟩
   exact (mem_invariants _ _).1 (w q₁).property ⟨h, hh⟩
 
-/-- Every point of `G` is `h * c q * k` for its double coset `q`, so it lies in the coset
-`h * c q * K`. -/
-private theorem exists_mk_mul_eq (hc : ∀ q, DoubleCoset.mk H K (c q) = q) (g : G) :
-    ∃ h : H, ((h * c (DoubleCoset.mk H K g) : G) : G ⧸ K) = g := by
-  obtain ⟨h, hh, k, hk, e⟩ := DoubleCoset.eq.1 (hc (DoubleCoset.mk H K g))
-  refine ⟨⟨h, hh⟩, QuotientGroup.eq.2 ?_⟩
-  have hg : (h * c (DoubleCoset.mk H K g))⁻¹ * g = k := by
-    conv_lhs => arg 2; rw [e]
-    group
-  rw [hg]
-  exact hk
-
 /-- The `K`-invariant coinduced function extending a family of values `w q` fixed by
 `H ∩ c q K (c q)⁻¹`. -/
 private noncomputable def invariantsCoindExtend (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
@@ -156,7 +148,7 @@ noncomputable def invariantsCoindEquiv (hc : ∀ q, DoubleCoset.mk H K (c q) = q
   invFun := σ.invariantsCoindExtend hc
   left_inv f := by
     refine Subtype.ext (Subtype.ext (funext fun g ↦ ?_))
-    obtain ⟨h, hg⟩ := exists_mk_mul_eq hc g
+    obtain ⟨h, hg⟩ := exists_mk_mul_eq_of_doubleCosetMk_eq (hc (DoubleCoset.mk H K g))
     rw [σ.invariantsCoindExtend_apply hc _ g hg]
     -- `g = h * c q * k` for some `k ∈ K`, and `f` is right `K`-invariant.
     have hk := σ.mem_invariants_coind_comp_subtype_iff.1 f.property (h * c (DoubleCoset.mk H K g))
@@ -182,13 +174,6 @@ theorem invariantsCoindEquiv_symm_apply (hc : ∀ q, DoubleCoset.mk H K (c q) = 
     ((σ.invariantsCoindEquiv K hc).symm w).val.val g = σ h (w q) :=
   σ.invariantsCoindExtend_apply hc w g hg
 
-/-- When `G = H K`, the constant family `1` represents the unique double coset `H \ G / K`. -/
-private theorem mk_one_eq (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k)
-    (q : DoubleCoset.Quotient (H : Set G) K) : DoubleCoset.mk H K 1 = q := by
-  obtain ⟨g, rfl⟩ := Quotient.mk''_surjective q
-  obtain ⟨h, hh, k, hk, rfl⟩ := hHK g
-  exact DoubleCoset.eq.2 ⟨h, hh, k, hk, by group⟩
-
 /-- For `x = 1`, the group `H ∩ x K x⁻¹` is `H ∩ K`. -/
 private theorem mackeySubgroup_one_subgroupOf :
     (mackeySubgroup 1 K H).subgroupOf H = K.subgroupOf H := by
@@ -196,21 +181,23 @@ private theorem mackeySubgroup_one_subgroupOf :
   simp [Subgroup.mem_subgroupOf]
 
 variable (K) in
-/-- **Invariants of coinduction when `G = H K`.** If every element of `G` is a product `h * k`
-with `h ∈ H` and `k ∈ K`, evaluation at `1` identifies the `K`-invariants of the coinduced
-representation `σ.coind H.subtype` with the vectors of `σ` fixed by `H ∩ K`. -/
-noncomputable def invariantsCoindEquivOfMulEq (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k) :
+/-- **Invariants of coinduction when `G = H K`.** If `H * K` is all of `G`, so that every element
+of `G` is a product `h * k` with `h ∈ H` and `k ∈ K`, evaluation at `1` identifies the
+`K`-invariants of the coinduced representation `σ.coind H.subtype` with the vectors of `σ` fixed
+by `H ∩ K`. -/
+noncomputable def invariantsCoindEquivOfMulEq (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     invariants ((σ.coind H.subtype).comp K.subtype) ≃ₗ[A]
       invariants (σ.comp (K.subgroupOf H).subtype) :=
+  haveI := (subsingleton_doubleCosetQuotient_iff H K).2 hHK
   letI : Unique (DoubleCoset.Quotient (H : Set G) K) :=
-    { default := DoubleCoset.mk H K 1, uniq q := (mk_one_eq hHK q).symm }
-  (σ.invariantsCoindEquiv K (c := fun _ ↦ 1) (mk_one_eq hHK)).trans <|
+    uniqueOfSubsingleton (DoubleCoset.mk H K 1)
+  (σ.invariantsCoindEquiv K (c := fun _ ↦ 1) fun _ ↦ Subsingleton.elim _ _).trans <|
     (LinearEquiv.piUnique A _).trans <|
       LinearEquiv.ofEq _ _ (by rw [mackeySubgroup_one_subgroupOf])
 
 /-- The isomorphism `invariantsCoindEquivOfMulEq` evaluates at `1`. -/
 @[simp]
-theorem coe_invariantsCoindEquivOfMulEq_apply (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k)
+theorem coe_invariantsCoindEquivOfMulEq_apply (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (f : invariants ((σ.coind H.subtype).comp K.subtype)) :
     (σ.invariantsCoindEquivOfMulEq K hHK f : V) = f.val.val 1 :=
   (rfl)
@@ -218,7 +205,7 @@ theorem coe_invariantsCoindEquivOfMulEq_apply (hHK : ∀ g : G, ∃ h ∈ H, ∃
 /-- The inverse of `invariantsCoindEquivOfMulEq` sends a vector `w` fixed by `H ∩ K` to the
 function with value `σ h w` at `h * k`. -/
 theorem invariantsCoindEquivOfMulEq_symm_apply_mul
-    (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k) (w : invariants (σ.comp (K.subgroupOf H).subtype))
+    (hHK : (H : Set G) * (K : Set G) = Set.univ) (w : invariants (σ.comp (K.subgroupOf H).subtype))
     (h : H) {k : G} (hk : k ∈ K) :
     ((σ.invariantsCoindEquivOfMulEq K hHK).symm w).val.val (h * k) = σ h w := by
   set f := (σ.invariantsCoindEquivOfMulEq K hHK).symm w
@@ -254,14 +241,5 @@ theorem coindSupport_eq_biUnion (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
   · rintro ⟨q, hq, k, hk, rfl⟩
     -- The point `(k * (c q)⁻¹) H` is `g⁻¹ H` for `g = c q * k⁻¹`, and `f g = f (c q)`.
     refine ⟨c q * k⁻¹, by rwa [hK _ _ (K.inv_mem hk)], by simp⟩
-
-/-- Distinct double cosets have disjoint `K`-orbits of the cosets `(c q)⁻¹ H`: if
-`(c q)⁻¹ H = (k * (c q')⁻¹) H` with `k ∈ K`, then `q = q'`. -/
-theorem eq_of_mk_inv_eq_mk_mul_inv (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
-    {q q' : DoubleCoset.Quotient (H : Set G) K} {k : G} (hk : k ∈ K)
-    (e : (((c q)⁻¹ : G) : G ⧸ H) = ((k * (c q')⁻¹ : G) : G ⧸ H)) : q = q' := by
-  rw [← hc q, ← hc q', DoubleCoset.eq]
-  have hh := QuotientGroup.eq.1 e
-  exact ⟨_, H.inv_mem hh, k, hk, by group⟩
 
 end Representation

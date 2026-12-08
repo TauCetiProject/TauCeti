@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.DFinsupp.Basic
 public import TauCeti.RepresentationTheory.Coinduced.Invariants
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # Invariants of smooth and compact induction
@@ -66,6 +67,7 @@ invariants level by level is how exactness of induction is proved.
 public section
 
 open TauCeti Set
+open scoped Pointwise
 
 namespace Representation
 
@@ -112,11 +114,12 @@ theorem invariantsSmoothVectorsCoindEquiv_symm_apply (hK : IsOpen (K : Set G))
   exact σ.invariantsCoindEquiv_symm_apply hc w hg
 
 variable (K) in
-/-- **Invariants of smooth induction when `G = H K`.** For an open subgroup `K` with every
-element of `G` a product `h * k` (`h ∈ H`, `k ∈ K`), evaluation at `1` identifies the
-`K`-invariants of the smooth induction `Ind_H^G σ` with the vectors of `σ` fixed by `H ∩ K`. -/
+/-- **Invariants of smooth induction when `G = H K`.** For an open subgroup `K` with `H * K` all of
+`G`, so that every element of `G` is a product `h * k` (`h ∈ H`, `k ∈ K`), evaluation at `1`
+identifies the `K`-invariants of the smooth induction `Ind_H^G σ` with the vectors of `σ` fixed by
+`H ∩ K`. -/
 noncomputable def invariantsSmoothVectorsCoindEquivOfMulEq (hK : IsOpen (K : Set G))
-    (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k) :
+    (hHK : (H : Set G) * (K : Set G) = Set.univ) :
     invariants (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
       ((σ.coind H.subtype).smoothVectors.toRepresentation.comp K.subtype) ≃ₗ[A]
       invariants (σ.comp (K.subgroupOf H).subtype) :=
@@ -126,7 +129,7 @@ noncomputable def invariantsSmoothVectorsCoindEquivOfMulEq (hK : IsOpen (K : Set
 /-- The isomorphism `invariantsSmoothVectorsCoindEquivOfMulEq` evaluates at `1`. -/
 @[simp]
 theorem coe_invariantsSmoothVectorsCoindEquivOfMulEq_apply (hK : IsOpen (K : Set G))
-    (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k)
+    (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (f : invariants (V := (σ.coind H.subtype).smoothVectors.toSubmodule)
       ((σ.coind H.subtype).smoothVectors.toRepresentation.comp K.subtype)) :
     (σ.invariantsSmoothVectorsCoindEquivOfMulEq K hK hHK f : V) = f.val.val.val 1 := by
@@ -136,7 +139,7 @@ theorem coe_invariantsSmoothVectorsCoindEquivOfMulEq_apply (hK : IsOpen (K : Set
 /-- The inverse of `invariantsSmoothVectorsCoindEquivOfMulEq` sends a vector `w` fixed by
 `H ∩ K` to the function with value `σ h w` at `h * k`. -/
 theorem invariantsSmoothVectorsCoindEquivOfMulEq_symm_apply_mul (hK : IsOpen (K : Set G))
-    (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k)
+    (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (w : invariants (σ.comp (K.subgroupOf H).subtype)) (h : H) {k : G} (hk : k ∈ K) :
     ((σ.invariantsSmoothVectorsCoindEquivOfMulEq K hK hHK).symm w).val.val.val (h * k) =
       σ h w := by
@@ -168,7 +171,9 @@ theorem finite_of_isCompact_coindSupport (hK : IsOpen (K : Set G))
   refine t.finite_toSet.subset fun q hq ↦ ?_
   -- The coset `(c q)⁻¹ H` lies in the support, so in the orbit of some `q' ∈ t`, and `q = q'`.
   obtain ⟨q', hq', k, hk, e⟩ := mem_iUnion₂.1 (ht (coindSupport_mk_inv_mem_iff.2 hq))
-  exact (eq_of_mk_inv_eq_mk_mul_inv hc hk e.symm) ▸ hq'
+  have hqq' := doubleCosetMk_eq_of_mk_inv_eq_mk_mul_inv hk e.symm
+  rw [hc, hc] at hqq'
+  exact hqq' ▸ hq'
 
 /-- For `K` compact, a `K`-invariant coinduced function nonzero at only finitely many
 representatives has compact support modulo `H`. -/
@@ -200,8 +205,14 @@ private def invariantsCompactInductionToCoind
     (f : invariants (V := σ.compactInduction.toSubmodule)
       (σ.compactInduction.toRepresentation.comp K.subtype)) :
     invariants ((σ.coind H.subtype).comp K.subtype) :=
-  ⟨f.val.val, fun k ↦ by
-    simpa using congrArg Subtype.val ((mem_invariants _ _).1 f.property k)⟩
+  ⟨f.val.val, Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 f.property⟩
+
+/-- `invariantsCompactInductionToCoind` does not change the underlying function. -/
+private theorem coe_invariantsCompactInductionToCoind
+    (f : invariants (V := σ.compactInduction.toSubmodule)
+      (σ.compactInduction.toRepresentation.comp K.subtype)) :
+    (σ.invariantsCompactInductionToCoind f).val = f.val.val :=
+  rfl
 
 variable (K) in
 /-- **Invariants of compact induction.** For a compact open subgroup `K` and representatives
@@ -236,14 +247,12 @@ noncomputable def invariantsCompactInductionEquiv (hKo : IsOpen (K : Set G))
     have hfin : {q | f.val.val (c q) ≠ 0}.Finite :=
       w.finite_support.subset fun q hq h0 ↦ hq (by simp [hw, h0])
     ⟨⟨f.val, mem_compactInduction_iff.2 ⟨invariants_le_toSubmodule_smoothVectors hKo f.property,
-      σ.isCompact_coindSupport_of_finite hKc hc f.property hfin⟩⟩, fun k ↦ Subtype.ext <|
-        (Subrepresentation.coe_toRepresentation_apply _ _ _).trans
-          ((mem_invariants _ _).1 f.property k)⟩
+      σ.isCompact_coindSupport_of_finite hKc hc f.property hfin⟩⟩,
+      Subrepresentation.mem_invariants_toRepresentation_comp_iff.2 f.property⟩
   left_inv f := Subtype.ext <| Subtype.ext <| by
     dsimp only
-    rw [DFinsupp.ofSupportFinite_coe, LinearEquiv.symm_apply_apply]
-    -- `invariantsCompactInductionToCoind` does not change the underlying function.
-    rfl
+    rw [DFinsupp.ofSupportFinite_coe, LinearEquiv.symm_apply_apply,
+      coe_invariantsCompactInductionToCoind]
   right_inv w := DFinsupp.ext fun q ↦ by
     dsimp only
     rw [DFinsupp.ofSupportFinite_apply]

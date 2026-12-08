@@ -73,6 +73,8 @@ equals `ρ.stabilizer v` for a single general-position vector `v ∈ U`, via sub
 ## Main results
 
 * `Subrepresentation.stabilizer_toRepresentation`
+* `Subrepresentation.mem_invariants_toRepresentation_comp_iff`: a vector of a subrepresentation is
+  invariant exactly when it is invariant in the ambient representation.
 * `Representation.IntertwiningMap.stabilizer_apply_of_injective`
 * `Representation.Equiv.stabilizer_apply`
 * `Representation.stabilizer_eq_top_iff_mem_invariants`: the vectors with stabilizer `⊤` are the
@@ -132,6 +134,16 @@ theorem stabilizer_toRepresentation {A G V : Type*} [Semiring A] [Group G]
   ext g
   rw [Representation.mem_stabilizer, Representation.mem_stabilizer,
     Subrepresentation.toRepresentation_apply_coe]
+
+/-- A vector of a subrepresentation is invariant under `S.toRepresentation.comp φ` exactly when it
+is invariant under `ρ.comp φ` in the ambient representation. -/
+theorem mem_invariants_toRepresentation_comp_iff {A G H V : Type*} [CommRing A] [Group G]
+    [Group H] [AddCommGroup V] [Module A V] {ρ : Representation A G V}
+    {S : Subrepresentation ρ} {φ : H →* G} {v : S.toSubmodule} :
+    v ∈ Representation.invariants (S.toRepresentation.comp φ) ↔
+      (v : V) ∈ Representation.invariants (ρ.comp φ) := by
+  rw [Representation.mem_invariants, Representation.mem_invariants]
+  exact forall_congr' fun _ ↦ Subtype.ext_iff
 
 /-- Taking the quotient by a subrepresentation can only enlarge the stabilizer of a vector. -/
 theorem le_stabilizer_quotient_mk {A G V : Type*} [Ring A] [Group G]

@@ -564,12 +564,11 @@ of `ρ`, since every `U`-invariant vector is smooth. -/
 noncomputable def invariantsSmoothVectorsEquiv {U : Subgroup G} (hU : IsOpen (U : Set G)) :
     invariants (ρ.smoothVectors.toRepresentation.comp U.subtype) ≃ₗ[A]
       invariants (ρ.comp U.subtype) where
-  toFun v := ⟨v.val.val, fun u ↦ by
-    simpa using congrArg Subtype.val ((mem_invariants _ _).1 v.property u)⟩
+  toFun v := ⟨v.val.val, Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 v.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun v := ⟨⟨v.val, invariants_le_toSubmodule_smoothVectors hU v.property⟩, fun u ↦
-    Subtype.ext (by simpa using (mem_invariants _ _).1 v.property u)⟩
+  invFun v := ⟨⟨v.val, invariants_le_toSubmodule_smoothVectors hU v.property⟩,
+    Subrepresentation.mem_invariants_toRepresentation_comp_iff.2 v.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
