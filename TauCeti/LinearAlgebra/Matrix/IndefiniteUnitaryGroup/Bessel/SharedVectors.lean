@@ -17,19 +17,25 @@ vector `z` of norm `-1`, with frame `f = (e₀, …, e_{r-1}, z)`, and let `V₋
 eigenspace of `J`. For `γ, y` in the unitary group of `J`, `besselFrameVolumeRatio γ y` is the
 ratio `ν_γ(y)` of the volumes of the projections of `γ f` and `f` to `y V₋`.
 
-If the flags of `f` and `γ f` share vectors from index `j` on, with leading coefficients of norm
-one (`TauCeti.BesselNormOnePairOccursFrom`), then `ν_γ(y)` can be computed on the subframe
-`e₀, …, e_{i-1}, z`, `i = min r j`, in any family `ω` of vectors of `y V₋ ∩ I^⊥`, `I = A ∩ γ A`,
-`A` the span of the `e_a`, that pairs perfectly with the subframe
-(`TauCeti.IsBesselNegativeBasis.besselFrameVolumeRatio_eq`).
+If the flags of `f` and `γ f` share vectors from index `j` on, with one common pair of leading
+coefficients `c` and `1`, `c * star c = 1` (`TauCeti.BesselNormOnePairOccursFrom`), then `ν_γ(y)`
+can be computed on the subframe `e₀, …, e_{i-1}, z` for any `i ≤ r` with `min r j ≤ i`, in any
+family `ω` of vectors of `y V₋ ∩ I^⊥`, `I = A ∩ γ A`, `A` the span of the `e_a`, that pairs
+perfectly with the subframe (`TauCeti.IsBesselNegativeFrame.besselFrameVolumeRatio_eq`).
 
 ## Main definitions and results
 
 * `TauCeti.BesselNormOnePairOccursFrom`: norm-one pairs occur for `γ` from index `j`.
+* `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq`: the shared vectors as combinations of the
+  frame and of its image under `γ`.
 * `TauCeti.besselSubframe`: the indices of the subframe `e₀, …, e_{i-1}, z` in the frame.
-* `TauCeti.IsBesselNegativeBasis`: the columns of `ω` lie in `y V₋`, are orthogonal to `A ∩ γ A`
+* `TauCeti.BesselNormOnePairOccursFrom.exists_mulVec_eq_of_notMem_range_besselSubframe`: the shared
+  vectors at the frame indices outside the subframe.
+* `TauCeti.IsBesselNegativeFrame`: the columns of `ω` lie in `y V₋`, are orthogonal to `A ∩ γ A`
   and pair perfectly with the subframe.
-* `TauCeti.IsBesselNegativeBasis.besselFrameVolumeRatio_eq`: the volume ratio modulo the shared
+* `TauCeti.conjTranspose_mul_splitGram_mul_submatrix_besselFrame`: the products of `ω` with a frame
+  `g f` factor through the matrix `fᴴ (1 - J) y⁻¹ g f`.
+* `TauCeti.IsBesselNegativeFrame.besselFrameVolumeRatio_eq`: the volume ratio modulo the shared
   vectors.
 
 Adapted from `New.PairOccursAt` and `New.NormOnePairOccursFrom`
@@ -59,6 +65,31 @@ def BesselNormOnePairOccursFrom (j : ℕ) (γ : Matrix (BesselIndex ϱ κ) (Bess
     PairOccursInColumnsAt ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id
       besselFrame)ᵀ (γ.submatrix id besselFrame)ᵀ b c 1
 
+/-- Unfolds `BesselNormOnePairOccursFrom`: there is one `c` with `c * star c = 1` such that, for
+every index `b ≥ j` of the frame, a pair with leading coefficients `c` and `1` occurs at `b` in the
+columns of the frame and of its image under `γ`. -/
+theorem besselNormOnePairOccursFrom_iff {j : ℕ}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} :
+    BesselNormOnePairOccursFrom j γ ↔ ∃ c : R, c * star c = 1 ∧ ∀ b : Fin (ϱ + 1), j ≤ b →
+      PairOccursInColumnsAt ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id
+        besselFrame)ᵀ (γ.submatrix id besselFrame)ᵀ b c 1 := .rfl
+
+/-- If norm-one pairs occur for `γ` from `j`, then for every index `b ≥ j` a combination `x` of the
+frame `f` equals a combination `x'` of `γ f`, where `x` and `x'` vanish above `b`,
+`x b * star (x b) = 1` and `x' b = 1`. -/
+theorem BesselNormOnePairOccursFrom.exists_mulVec_eq {j : ℕ}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R} (hγ : BesselNormOnePairOccursFrom j γ)
+    {b : Fin (ϱ + 1)} (hb : j ≤ b) :
+    ∃ x x' : Fin (ϱ + 1) → R,
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id besselFrame *ᵥ x =
+        γ.submatrix id besselFrame *ᵥ x' ∧
+      x b * star (x b) = 1 ∧ x' b = 1 ∧ ∀ a, b < a → x a = 0 ∧ x' a = 0 := by
+  obtain ⟨c, hc, hpair⟩ := besselNormOnePairOccursFrom_iff.1 hγ
+  obtain ⟨x, x', hsum, hxb, hx'b, habove⟩ :=
+    pairOccursInColumnsAt_iff_exists_sum_eq.1 (hpair b hb)
+  exact ⟨x, x', by simpa [mulVec_eq_sum] using hsum, hxb ▸ hc, hx'b,
+    fun a ha ↦ habove a (not_le.2 ha)⟩
+
 end Pairs
 
 section Subframe
@@ -87,6 +118,26 @@ lemma le_and_ne_last_of_notMem_range_besselSubframe {hi : i ≤ ϱ} {b : Fin (ϱ
       (besselSubframe_castSucc hi _).trans (by ext; simp)⟩,
     fun h ↦ hb ⟨Fin.last i, (besselSubframe_last hi).trans h.symm⟩⟩
 
+/-- If norm-one pairs occur for `γ` from `j` and `min ϱ j ≤ i`, then for every index `b` of the
+frame outside the subframe `e₀, …, e_{i-1}, z`, a combination `x` of the frame `f` with no `z`
+coefficient equals a combination `x'` of `γ f`, where `x` and `x'` vanish above `b` and have
+coefficients of the same nonzero norm at `b`. -/
+theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_of_notMem_range_besselSubframe
+    {𝕜 κ : Type*} [RCLike 𝕜] [DecidableEq κ] {j : ℕ}
+    {γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜} (hγ : BesselNormOnePairOccursFrom j γ)
+    {hi : i ≤ ϱ} (hij : min ϱ j ≤ i) {b : Fin (ϱ + 1)} (hb : b ∉ Set.range (besselSubframe hi)) :
+    ∃ x x' : Fin (ϱ + 1) → 𝕜,
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) 𝕜).submatrix id besselFrame *ᵥ x =
+        γ.submatrix id besselFrame *ᵥ x' ∧ x (Fin.last ϱ) = 0 ∧
+      ‖x b‖ = ‖x' b‖ ∧ x' b ≠ 0 ∧ ∀ a, b < a → x a = 0 ∧ x' a = 0 := by
+  obtain ⟨hle, hne⟩ := le_and_ne_last_of_notMem_range_besselSubframe hb
+  obtain ⟨x, x', hshare, hxb, hx'b, habove⟩ :=
+    hγ.exists_mulVec_eq (b := b) (by have := Fin.val_lt_last hne; omega)
+  refine ⟨x, x', hshare, (habove _ (Fin.lt_last_iff_ne_last.2 hne)).1, ?_, by simp [hx'b], habove⟩
+  rw [hx'b, norm_one]
+  exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
+    (by simpa [sq] using congrArg norm hxb)
+
 end Subframe
 
 variable {r i : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -99,10 +150,8 @@ where `V₋` is the `-1` eigenspace of `J`, `I = A ∩ γ A` and `A` is the span
 in `y V₋`, they are orthogonal for `J` to every vector of `A` that is the image under `γ` of a
 combination of the frame, and their products with the subframe form an invertible matrix. The last
 condition makes the columns linearly independent. The predicate does not require them to span
-`y V₋ ∩ I^⊥`: they are meant as a basis of it when norm-one pairs occur for `γ` from `j` and
-`i = min r j`, as in `IsBesselNegativeBasis.besselFrameVolumeRatio_eq`, but that theorem uses only
-the three conditions. -/
-structure IsBesselNegativeBasis (hi : i ≤ r) (γ y : G)
+`y V₋ ∩ I^⊥`; `IsBesselNegativeFrame.besselFrameVolumeRatio_eq` uses only the three conditions. -/
+structure IsBesselNegativeFrame (hi : i ≤ r) (γ y : G)
     (ω : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ) : Prop where
   /-- The columns of `y⁻¹ ω` lie in `V₋`. -/
   splitGram_mul : J * (y⁻¹.val.val * ω) = -(y⁻¹.val.val * ω)
@@ -126,24 +175,66 @@ lemma exists_eq_one_sub_splitGram_mul_submatrix {m : Type*} {W : Matrix (BesselI
   ext k l
   obtain b | (k | u) | b := k
   · simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.sum_univ_castSucc]
-  · have hk := h (.inr (.inl (.inl k))) l
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] at hk
+  · have hk : W (.inr (.inl (.inl k))) l = -W (.inr (.inl (.inl k))) l := by
+      simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using
+        h (.inr (.inl (.inl k))) l
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, self_eq_neg.1 hk]
   · cases u
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.sum_univ_castSucc,
       one_add_one_eq_two, mul_div_cancel₀]
-  · have hb := h (.inl b) l
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] at hb
+  · have hb : W (.inr (.inr b)) l = -W (.inl b) l := by
+      simpa [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply] using h (.inl b) l
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.sum_univ_castSucc, hb]
 
+/-- **The products of `ω` with a frame `g f`.** Let `y` be an isometry of `J` and let
+`y⁻¹ ω = (1 - J) f c`. Then the products `ωᴴ J g f` of the columns of `ω` with the frame `g f` are
+`-cᴴ` times the matrix `fᴴ (1 - J) y⁻¹ g f`. -/
+theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G}
+    {ω : Matrix (BesselIndex r κ) m ℂ} {c : Matrix (Fin (r + 1)) m ℂ}
+    (hc : y⁻¹.val.val * ω = (1 - J) * ((1 : Matrix (BesselIndex r κ)
+      (BesselIndex r κ) ℂ).submatrix id besselFrame * c))
+    (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
+    (ωᴴ * J * g).submatrix id besselFrame =
+      -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
+  have hJ : (splitGram r (middleGram (κ := κ) (1 : ℂ))).IsHermitian :=
+    isHermitian_splitGram (isHermitian_middleGram (star_one ℂ))
+  have hJJ : J * J = 1 := by
+    rw [splitGram_mul_splitGram]
+    ext (a | (k | u) | a) (b | (l | v) | b) <;>
+      simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+  have hyJ : (y.val.val)ᴴ * J = J * y⁻¹.val.val := by
+    rw [← star_eq_conjTranspose]
+    exact (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf y.property).symm
+  have hyY : y.val.val * y⁻¹.val.val = 1 := by
+    rw [← Units.val_mul, ← Subgroup.coe_mul, mul_inv_cancel, OneMemClass.coe_one, Units.val_one]
+  have hω : ω = y.val.val * (y⁻¹.val.val * ω) := by
+    rw [← Matrix.mul_assoc, hyY, Matrix.one_mul]
+  have h1J : (1 - J) * J = -(1 - J) := by rw [Matrix.sub_mul, Matrix.one_mul, hJJ, neg_sub]
+  set F : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
+    (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame with hF
+  have hFmul (M : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
+      Fᴴ * M = M.submatrix besselFrame id := by
+    rw [hF, conjTranspose_submatrix, conjTranspose_one]
+    exact one_submatrix_mul besselFrame (Equiv.refl _) M
+  calc (ωᴴ * J * g).submatrix id besselFrame
+      = (-cᴴ * (Fᴴ * ((1 - J) * y⁻¹.val.val * g))).submatrix id besselFrame := by
+        congr 1
+        rw [hω, conjTranspose_mul, Matrix.mul_assoc _ (y.val.val)ᴴ, hyJ, hc, conjTranspose_mul,
+          conjTranspose_mul, (isHermitian_one.sub hJ).eq]
+        simp only [Matrix.mul_assoc, Matrix.neg_mul]
+        rw [← Matrix.mul_assoc (1 - J) J, h1J, Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_neg]
+    _ = -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
+        rw [submatrix_mul _ _ id id besselFrame Function.bijective_id, submatrix_id_id, hFmul,
+          submatrix_submatrix, Function.comp_id, Function.id_comp]
+
 /-- **The volume ratio modulo the shared vectors.** Let `γ, y` be isometries of `J`, let norm-one
-pairs occur for `γ` from `j` and put `i = min r j`. Let the columns of `ω` be vectors of
-`y V₋ ∩ I^⊥` adapted to the subframe `e₀, …, e_{i-1}, z` (`IsBesselNegativeBasis`). Then the volume
+pairs occur for `γ` from `j` and let `min r j ≤ i`. Let the columns of `ω` be vectors of
+`y V₋ ∩ I^⊥` adapted to the subframe `e₀, …, e_{i-1}, z` (`IsBesselNegativeFrame`). Then the volume
 ratio `besselFrameVolumeRatio γ y` is the modulus of the determinant of the products of `ω` with
 `γ e₀, …, γ e_{i-1}, γ z`, divided by that of the products of `ω` with `e₀, …, e_{i-1}, z`. -/
-theorem IsBesselNegativeBasis.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ} {γ y : G}
-    {ω : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ} (hω : IsBesselNegativeBasis hi γ y ω)
-    (hγ : BesselNormOnePairOccursFrom j γ.val.val) (hij : i = min r j) :
+theorem IsBesselNegativeFrame.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ} {γ y : G}
+    {ω : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ} (hω : IsBesselNegativeFrame hi γ y ω)
+    (hγ : BesselNormOnePairOccursFrom j γ.val.val) (hij : min r j ≤ i) :
     besselFrameVolumeRatio γ y =
       ‖((ωᴴ * J * γ.val.val).submatrix id (besselFrame ∘ besselSubframe hi)).det‖ /
         ‖((ωᴴ * J).submatrix id (besselFrame ∘ besselSubframe hi)).det‖ := by
@@ -151,52 +242,23 @@ theorem IsBesselNegativeBasis.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ}
   -- `N = (Q 1)⁻¹ Q γ` writes the projection of `γ f` in the basis given by the projection of `f`.
   -- The products of `ω` with any `g f` factor through `Q g`, and the shared vectors reduce
   -- `det N` to a determinant on the subframe.
-  have hJ : (splitGram r (middleGram (κ := κ) (1 : ℂ))).IsHermitian :=
-    isHermitian_splitGram (isHermitian_middleGram (star_one ℂ))
-  have hyJ : (y.val.val)ᴴ * J = J * y⁻¹.val.val := by
-    rw [← star_eq_conjTranspose]
-    exact (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf y.property).symm
-  have hyY : y.val.val * y⁻¹.val.val = 1 := by
-    rw [← Units.val_mul, ← Subgroup.coe_mul, mul_inv_cancel, OneMemClass.coe_one, Units.val_one]
   have hvol := besselFrameVolume_pos y
   rw [besselFrameVolume_def, norm_pos_iff] at hvol
   rw [besselFrameVolumeRatio_eq_norm_det_div, besselFrameVolume_def]
   obtain ⟨hV, horth, hdet⟩ := hω
   obtain ⟨c, hc⟩ := exists_eq_one_sub_splitGram_mul_submatrix hV
-  obtain ⟨c₀, hc₀, hpair⟩ := hγ
+  have h_key := conjTranspose_mul_splitGram_mul_submatrix_besselFrame hc
   generalize y⁻¹.val.val = Y at *
-  generalize y.val.val = Y' at *
   generalize γ.val.val = Γ at *
   set F : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
     (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame with hF
-  have hFmul (A : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ) :
-      Fᴴ * A = A.submatrix besselFrame id := by
-    rw [hF, conjTranspose_submatrix, conjTranspose_one]
-    exact one_submatrix_mul besselFrame (Equiv.refl _) A
   set e := besselSubframe hi
   let Q (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ :=
     ((1 - J) * Y * g).submatrix besselFrame besselFrame
   have hQ1 : IsUnit (Q 1).det := by simpa [Q] using hvol.isUnit
-  -- The products of `ω` with `g f`.
-  have h_key (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
-      (ωᴴ * J * g).submatrix id besselFrame = -cᴴ * Q g := by
-    have hJu : (Y * ω)ᴴ * J = -(Y * ω)ᴴ := by
-      simpa [conjTranspose_mul, hJ.eq] using congrArg conjTranspose hV
-    have hω_eq : ω = Y' * (Y * ω) := by rw [← Matrix.mul_assoc, hyY, Matrix.one_mul]
-    calc (ωᴴ * J * g).submatrix id besselFrame
-        = (-(Y * ω)ᴴ * Y * g).submatrix id besselFrame := by
-          conv_lhs => rw [hω_eq, conjTranspose_mul, Matrix.mul_assoc _ Y'ᴴ, hyJ,
-            ← Matrix.mul_assoc, hJu]
-      _ = -cᴴ * (Fᴴ * ((1 - J) * Y * g).submatrix id besselFrame) := by
-          rw [hc, conjTranspose_mul, conjTranspose_mul, (isHermitian_one.sub hJ).eq,
-            show -(cᴴ * Fᴴ * (1 - J)) * Y * g = -cᴴ * Fᴴ * ((1 - J) * Y * g) by
-              simp only [Matrix.mul_assoc, Matrix.neg_mul],
-            submatrix_mul _ _ id id besselFrame Function.bijective_id, submatrix_id_id,
-            Matrix.mul_assoc]
-      _ = -cᴴ * Q g := by rw [hFmul, submatrix_submatrix, Function.comp_id, Function.id_comp]
   -- `A` holds the products of `ω` with the frame, `D` those with the subframe.
   set A := (ωᴴ * J).submatrix id besselFrame with hA_def
-  have hA : A = -cᴴ * Q 1 := by simpa using h_key 1
+  have hA : A = -cᴴ * Q 1 := by simpa [Q] using h_key 1
   have hsub {m k : Type} [Fintype k] (X : Matrix m k ℂ) (M : Matrix k (Fin (r + 1)) ℂ) :
       (X * M).submatrix id e = X * M.submatrix id e := by
     rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
@@ -210,27 +272,19 @@ theorem IsBesselNegativeBasis.besselFrameVolumeRatio_eq {hi : i ≤ r} {j : ℕ}
       mul_nonsing_inv_cancel_left _ _ hQ1]
   have hq : (D⁻¹ * A).submatrix id e = 1 := by
     rw [hsub D⁻¹ A, ← hD_def, nonsing_inv_mul _ hD]
+  -- `Q Γ x'` and `Q 1 x` are the products of `γ f x' = f x` with `y (1 - J) f`.
+  have hN {x x' : Fin (r + 1) → ℂ} (hshare : F *ᵥ x = Γ.submatrix id besselFrame *ᵥ x') :
+      N *ᵥ x' = x := by
+    have hQ (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
+        Q g = ((1 - J) * Y).submatrix besselFrame id * g.submatrix id besselFrame :=
+      submatrix_mul _ _ _ id _ Function.bijective_id
+    rw [← mulVec_mulVec, hQ Γ, ← mulVec_mulVec, ← hshare, mulVec_mulVec x, hF, ← hQ 1,
+      mulVec_mulVec, nonsing_inv_mul _ hQ1, one_mulVec]
   have h_det := norm_det_eq_norm_det_mul_submatrix (N := N) hq fun b hb ↦ by
-    obtain ⟨hle, hne⟩ := le_and_ne_last_of_notMem_range_besselSubframe hb
-    have hjb : j ≤ b := by have := Fin.val_lt_last hne; omega
-    obtain ⟨x, x', hsum, hxb, hx'b, habove⟩ :=
-      pairOccursInColumnsAt_iff_exists_sum_eq.1 (hpair b hjb)
-    have hshare : F *ᵥ x = Γ.submatrix id besselFrame *ᵥ x' := by
-      simpa [mulVec_eq_sum] using hsum
-    have hxlast : x (Fin.last r) = 0 := (habove _ (not_le.2 (Fin.lt_last_iff_ne_last.2 hne))).1
-    refine ⟨x, x', ?_, ?_, ?_, by simp [hx'b], fun a ha ↦ habove a (not_le.2 ha)⟩
-    · -- `Q Γ x'` and `Q 1 x` are the products of `γ f x' = f x` with `y (1 - J) f`.
-      have hQ (g : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
-          Q g = ((1 - J) * Y).submatrix besselFrame id * g.submatrix id besselFrame :=
-        submatrix_mul _ _ _ id _ Function.bijective_id
-      calc N *ᵥ x' = (Q 1)⁻¹ *ᵥ (((1 - J) * Y).submatrix besselFrame id *ᵥ (F *ᵥ x)) := by
-            rw [← mulVec_mulVec, hQ Γ, ← mulVec_mulVec, hshare]
-        _ = x := by
-            rw [mulVec_mulVec x, hF, ← hQ 1, mulVec_mulVec, nonsing_inv_mul _ hQ1, one_mulVec]
-    · rw [← mulVec_mulVec, horth x x' hxlast hshare, mulVec_zero]
-    · rw [hxb, hx'b, norm_one]
-      exact (pow_eq_one_iff_of_nonneg (norm_nonneg c₀) two_ne_zero).1
-        (by simpa [sq] using congrArg norm hc₀)
+    obtain ⟨x, x', hshare, hxlast, hnorm, hx'b, habove⟩ :=
+      hγ.exists_mulVec_eq_of_notMem_range_besselSubframe hij hb
+    exact ⟨x, x', hN hshare, by rw [← mulVec_mulVec, horth x x' hxlast hshare, mulVec_zero],
+      hnorm, hx'b, habove⟩
   have hD' : (ωᴴ * J).submatrix id (besselFrame ∘ e) = D := by
     rw [hD_def, hA_def, submatrix_submatrix, Function.comp_id]
   calc _ = ‖(Q Γ).det‖ / ‖(Q 1).det‖ := by simp [Q]
