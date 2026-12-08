@@ -89,13 +89,9 @@ variable [V.Normal]
 theorem abelianizationProPTransfer_apply_of_mem (v : V) :
     abelianizationProPTransfer p G V v =
       ∏ q : G ⧸ V, q • abelianizationProPMk p G V v := by
-  rw [abelianizationProPTransfer, MonoidHom.transfer_eq_prod_mul_out]
-  apply Finset.prod_congr rfl
-  intro q _
-  rw [← QuotientGroup.out_eq' q, abelianizationProPMk_conj]
-  congr 1
-  apply Subtype.ext
-  simp [MulAut.conjNormal_apply, (QuotientGroup.eq_one_iff (v : G)).mpr v.property]
+  rw [abelianizationProPTransfer, MonoidHom.transfer_apply_of_mem]
+  refine Finset.prod_congr rfl fun q _ ↦ ?_
+  rw [← abelianizationProPMk_conj, QuotientGroup.out_eq']
 
 /-- At a quotient representative, transfer is the sum of the factor set in its first variable.
 This is the additive form of the transfer formula used to evaluate the extension class. -/

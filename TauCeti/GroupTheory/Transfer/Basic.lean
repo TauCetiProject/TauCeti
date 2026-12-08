@@ -41,7 +41,9 @@ index to one of finite index, and in a tower `K ≤ H` the index of `H` divides 
 * `MonoidHom.transfer_apply_of_mulEquiv`: the transfer is invariant under an isomorphism of
   ambient groups carrying one subgroup onto the other.
 * `MonoidHom.apply_transfer_eq_self_of_conj`: for a normal subgroup, an endomorphism of the
-  target intertwining `ϕ` with a conjugation fixes the values of the transfer.
+  target intertwining `ϕ` with a conjugation fixes the values of the transfer, and
+  `MonoidHom.transfer_apply_of_mem`: on the subgroup, the transfer is the product of `ϕ` over the
+  conjugates by quotient representatives.
 * `MonoidHom.transfer_top`: the transfer to the improper subgroup `⊤` is `ϕ` itself.
 * `MonoidHom.transfer_transfer`: transitivity of the transfer along a tower `K ≤ H ≤ G`.
 * `TauCeti.transfer_eq_prod_lWord`: computation with the transversal words used by
@@ -166,6 +168,15 @@ theorem apply_transfer_eq_self_of_conj [H.Normal] [H.FiniteIndex] (a : G) (χ : 
       inv_mul_cancel_comm] using key
   · rw [comp_apply, hχ]
     exact congrArg ϕ (Subtype.ext (by simp [MulAut.conjNormal_apply, mul_assoc]))
+
+/-- **On a normal subgroup the transfer is the norm.** For a normal subgroup `H` and `h ∈ H`, the
+transfer of `ϕ` at `h` is the product of `ϕ` at the conjugates of `h` by the representatives
+`q.out` of the cosets `q ∈ G ⧸ H`. -/
+theorem transfer_apply_of_mem [H.Normal] [H.FiniteIndex] (h : H) :
+    transfer ϕ h = ∏ q : G ⧸ H, ϕ (MulAut.conjNormal q.out h) := by
+  rw [transfer_eq_prod_mul_out]
+  refine Finset.prod_congr rfl fun q _ ↦ congrArg ϕ (Subtype.ext ?_)
+  simp [MulAut.conjNormal_apply, (QuotientGroup.eq_one_iff (h : G)).mpr h.property]
 
 /-- The transfer to the improper subgroup `⊤ ≤ G` is `ϕ` itself, read on `G`. -/
 @[simp]

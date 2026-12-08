@@ -56,10 +56,11 @@ on the class of an element of `H` it is the norm of that action (`transfer_mk_of
   normal `H`, the image of the transfer lies in the invariants of `G ⧸ H` acting on `H^{ab}` by
   conjugation, and on `H` the transfer is the norm of this action.
 
-The proofs for normal `H` follow the pro-`p` transfer `TauCeti.abelianizationProPTransfer`:
-`transfer_mk_of_mem` adapts the proof of `TauCeti.abelianizationProPTransfer_apply_of_mem`, and
-`smul_transfer` the argument of `TauCeti.smul_abelianizationProPTransfer`, now shared by both as
-`MonoidHom.apply_transfer_eq_self_of_conj`.
+For normal `H`, invariance of the image comes from `MonoidHom.apply_transfer_eq_self_of_conj` and
+the norm formula from `MonoidHom.transfer_apply_of_mem`; compare the pro-`p` transfer
+`TauCeti.abelianizationProPTransfer` to the maximal pro-`p` quotient, whose
+`TauCeti.smul_abelianizationProPTransfer` and `TauCeti.abelianizationProPTransfer_apply_of_mem`
+are the analogous statements.
 
 ## References
 
@@ -187,12 +188,9 @@ of the class of `h` is the product of the conjugates `q • [h]` over `q ∈ G �
 theorem transfer_mk_of_mem [H.Normal] (h : H) :
     transfer H hH ((h : G) : TopologicalAbelianization G) =
       ∏ q : G ⧸ H, q • (h : TopologicalAbelianization H) := by
-  rw [transfer_mk, MonoidHom.transfer_eq_prod_mul_out]
+  rw [transfer_mk, MonoidHom.transfer_apply_of_mem]
   refine Finset.prod_congr rfl fun q _ ↦ ?_
-  rw [← QuotientGroup.out_eq' q, mk_smul_mk, QuotientGroup.mk'_apply]
-  congr 1
-  apply Subtype.ext
-  simp [MulAut.conjNormal_apply, (QuotientGroup.eq_one_iff (h : G)).mpr h.property]
+  rw [QuotientGroup.mk'_apply, ← mk_smul_mk, QuotientGroup.out_eq']
 
 end Transfer
 
