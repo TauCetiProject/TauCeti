@@ -105,13 +105,12 @@ act smoothly on a σ-compact boundaryless manifold `M`, preserving a closed two-
 `G`-invariant moment map `μ` for the fundamental vector fields which is proper when read in the
 continuous dual `𝔤*`. Let the segment `[c₀, c₁]` lie in an open set `U` of values over which every
 point is a regular point of `μ`, and let the levels `L_i = μ⁻¹(c_i)` carry manifold structures
-for which their inclusions `ι_i` are equivariant smooth embeddings. The action on the levels need
-not be free.
+for which their inclusions `ι_i` are equivariant smooth embeddings. Suppose `c₁ - c₀` is fixed by
+the coadjoint action, as for every value of a torus. The action on the levels need not be free.
 
 Then there is a `G`-equivariant diffeomorphism `e : L₀ ≃ L₁`, joined to the inclusion of `L₀` by a
 smooth equivariant homotopy `Φ : L₀ × [0, 1] → M` through the levels,
-`μ (Φ (z, t)) = c₀ + t (c₁ - c₀)`, with the following property. If `c₁ - c₀` is fixed by the
-coadjoint action, as for every value of a torus, then for every `𝔤`-valued one-form `A` on `L₀`
+`μ (Φ (z, t)) = c₀ + t (c₁ - c₀)`, such that for every `𝔤`-valued one-form `A` on `L₀`
 with `(g • ·)^* A = Ad(g) ∘ A` and `A(ξ_{L₀}) = -ξ`,
 
 `e^* (ι₁^* σ) = ι₀^* σ + ⟨c₁ - c₀, d A⟩ + d β`
