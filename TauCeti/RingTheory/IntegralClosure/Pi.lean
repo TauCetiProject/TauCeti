@@ -107,7 +107,7 @@ noncomputable def integralClosureEquivPi :
 maximal ideal. -/
 @[simp]
 theorem coe_integralClosureEquivPi_apply (x : integralClosure R E) (𝔪 : MaximalSpectrum E) :
-    (integralClosureEquivPi R E x 𝔪 : E ⧸ 𝔪.asIdeal) = Ideal.Quotient.mk 𝔪.asIdeal (x : E) :=
-  (rfl)
+    (integralClosureEquivPi R E x 𝔪 : E ⧸ 𝔪.asIdeal) = Ideal.Quotient.mk 𝔪.asIdeal (x : E) := by
+  simp [integralClosureEquivPi, AlgEquiv.restrictScalars_apply]
 
 end IsArtinianRing
