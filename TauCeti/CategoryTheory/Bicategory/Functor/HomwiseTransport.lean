@@ -47,15 +47,28 @@ def homwiseMapComp {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
     whiskerRightIso ((e a b).app f) (F.map g) ≪≫
       whiskerLeftIso ((M a b).obj f) ((e b c).app g)
 
+/-- The morphism of the transported unit, without unfolding local functor bundles. -/
+@[simp]
+theorem homwiseMapId_hom (a : B) :
+    (F.homwiseMapId M e a).hom = (e a a).inv.app (𝟙 a) ≫ (F.mapId a).hom := rfl
+
+/-- The morphism of the transported compositor, retaining both local components. -/
+@[simp]
+theorem homwiseMapComp_hom {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (F.homwiseMapComp M e f g).hom =
+      (e a c).inv.app (f ≫ g) ≫ (F.mapComp f g).hom ≫
+        (e a b).hom.app f ▷ F.map g ≫ (M a b).obj f ◁ (e b c).hom.app g := rfl
+
 /-- Left naturality of the transported compositor. -/
 @[reassoc]
 theorem homwiseMapComp_naturality_left {a b c : B} {f f' : a ⟶ b}
     (η : f ⟶ f') (g : b ⟶ c) :
     (M a c).map (η ▷ g) ≫ (F.homwiseMapComp M e f' g).hom =
       (F.homwiseMapComp M e f g).hom ≫ (M a b).map η ▷ (M b c).obj g := by
-  dsimp [homwiseMapComp]
+  simp only [homwiseMapComp_hom, Category.assoc]
   rw [(e a c).inv.naturality_assoc]
   erw [F.toOplax.mapComp_naturality_left_assoc]
+  dsimp only [toOplax]
   rw [← comp_whiskerRight_assoc]
   erw [(e a b).hom.naturality]
   rw [comp_whiskerRight_assoc, whisker_exchange_assoc]
@@ -66,9 +79,10 @@ theorem homwiseMapComp_naturality_right {a b c : B} (f : a ⟶ b)
     {g g' : b ⟶ c} (η : g ⟶ g') :
     (M a c).map (f ◁ η) ≫ (F.homwiseMapComp M e f g').hom =
       (F.homwiseMapComp M e f g).hom ≫ (M a b).obj f ◁ (M b c).map η := by
-  dsimp [homwiseMapComp]
+  simp only [homwiseMapComp_hom, Category.assoc]
   rw [(e a c).inv.naturality_assoc]
   erw [F.toOplax.mapComp_naturality_right_assoc]
+  dsimp only [toOplax]
   rw [← whisker_exchange_assoc, ← whiskerLeft_comp_assoc]
   erw [(e b c).hom.naturality]
   rw [whiskerLeft_comp_assoc]
@@ -80,7 +94,7 @@ theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
         (F.homwiseMapId M e a).hom ▷ (M a b).obj f ≫
           (λ_ ((M a b).obj f)).hom := by
   rw [← NatIso.naturality_1 (e a b) (λ_ f).hom]
-  dsimp [homwiseMapComp, homwiseMapId]
+  simp only [homwiseMapComp_hom, homwiseMapId_hom, PrelaxFunctor.mapFunctor_map]
   rw [F.map₂_left_unitor]
   simp only [Category.assoc, comp_whiskerRight, whiskerLeft_comp]
   rw [whisker_exchange_assoc, ← comp_whiskerRight_assoc]
@@ -94,7 +108,7 @@ theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
         (M a b).obj f ◁ (F.homwiseMapId M e b).hom ≫
           (ρ_ ((M a b).obj f)).hom := by
   rw [← NatIso.naturality_1 (e a b) (ρ_ f).hom]
-  dsimp [homwiseMapComp, homwiseMapId]
+  simp only [homwiseMapComp_hom, homwiseMapId_hom, PrelaxFunctor.mapFunctor_map]
   rw [F.map₂_right_unitor]
   simp only [Category.assoc, ← whiskerLeft_comp, Iso.hom_inv_id_app_assoc]
   rw [whisker_exchange_assoc, rightUnitor_naturality_assoc]
@@ -107,11 +121,12 @@ theorem homwiseMapComp_associator {a b c d : B}
       (F.homwiseMapComp M e (f ≫ g) h).hom ≫
         (F.homwiseMapComp M e f g).hom ▷ (M c d).obj h ≫
           (α_ ((M a b).obj f) ((M b c).obj g) ((M c d).obj h)).hom := by
-  dsimp [homwiseMapComp]
+  simp only [homwiseMapComp_hom, Category.assoc]
   rw [(e a d).inv.naturality_assoc]
   simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight]
-  rw [Iso.hom_inv_id_app_assoc]
+  simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
   erw [F.toOplax.map₂_associator_assoc]
+  dsimp only [toOplax]
   simp only [Category.assoc, whisker_exchange_assoc,
     ← comp_whiskerRight_assoc, ← whiskerLeft_comp_assoc,
     Iso.hom_inv_id_app_assoc, associator_naturality_left_assoc,
