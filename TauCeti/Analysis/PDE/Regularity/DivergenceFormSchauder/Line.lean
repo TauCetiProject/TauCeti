@@ -70,24 +70,6 @@ open scoped Distributions ENNReal Gradient InnerProductSpace NNReal
 
 namespace TauCeti.PDE
 
-/-- On the line, the bilinear form of a `1 × 1` matrix is the product of the two coordinates with
-its single entry. -/
-private theorem matrixBilinearForm_fin_one_apply (A : Matrix (Fin 1) (Fin 1) ℝ)
-    (η ξ : EuclideanSpace ℝ (Fin 1)) : matrixBilinearForm A η ξ = η 0 * A 0 0 * ξ 0 := by
-  simp [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, mul_assoc]
-
-/-- The weak derivative of the transfer to `(x₁, x₂)` of the restriction of `u` is the coordinate
-of the weak gradient of `u` along `TauCeti.PDE.lineEquiv`. -/
-private theorem gradient_intervalDomainEquivL_restrictL_ae
-    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {x₁ x₂ : ℝ} (hU : intervalDomain x₁ x₂ ≤ Omega)
-    (u : W1p volume Omega 2) :
-    W1p.gradient (intervalDomainEquivL x₁ x₂ 2 (W1p.restrictL hU u))
-      =ᵐ[volume.restrict (Ioo x₁ x₂)] fun t => W1p.gradient u (lineEquiv t) 0 := by
-  filter_upwards [gradient_intervalDomainEquivL_ae (W1p.restrictL hU u),
-    measurePreserving_lineEquiv_restrict.quasiMeasurePreserving.ae
-      (W1p.gradient_restrictL_ae hU u)] with t h1 h2
-  rw [h1, h2]
-
 /-- **The equation on the line as an equation on an interval.** If `u ∈ H¹(Ω)` solves
 `-(a u')' = f - G'` weakly in an open set `Ω` of the line containing the interval domain
 `(x₁, x₂)`, then the transfer of `u` to the real interval `(x₁, x₂)` solves
@@ -257,20 +239,6 @@ private theorem coe_intervalDomain_eq_ball_and_mapsTo {x₀ : EuclideanSpace ℝ
       show (x₀ 0 + r - (x₀ 0 - r)) / 2 = r by ring, hx₀]
   · rw [mem_ball, ← hx₀, LinearIsometryEquiv.dist_map, Real.dist_eq, abs_lt]
     constructor <;> linarith [ht.1, ht.2]
-
-/-- The `L^q` norm on `(x₁, x₂)` of the pullback of `f` along `TauCeti.PDE.lineEquiv` is at most
-that of `f` on any set containing the interval domain `(x₁, x₂)`. -/
-private theorem toReal_eLpNorm_comp_lineEquiv_le {x₁ x₂ : ℝ} {s : Set (EuclideanSpace ℝ (Fin 1))}
-    (hs : (intervalDomain x₁ x₂ : Set (EuclideanSpace ℝ (Fin 1))) ⊆ s)
-    {f : EuclideanSpace ℝ (Fin 1) → ℝ} {q : ℝ≥0∞} (hf : MemLp f q (volume.restrict s)) :
-    (eLpNorm (fun t => f (lineEquiv t)) q (volume.restrict (Ioo x₁ x₂))).toReal ≤
-      (eLpNorm f q (volume.restrict s)).toReal := by
-  have hle : volume.restrict (intervalDomain x₁ x₂ : Set (EuclideanSpace ℝ (Fin 1))) ≤
-      volume.restrict s := Measure.restrict_mono hs le_rfl
-  rw [← Function.comp_def,
-    eLpNorm_comp_measurePreserving (hf.mono_measure hle).aestronglyMeasurable
-      measurePreserving_lineEquiv_restrict]
-  exact ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure _ hle)
 
 /-- The data term of the estimate on the interval `(c - r, c + r)` of length `2 r`, with endpoint
 values `T`, a datum norm `N' ≤ N` and an exponent `e ≤ 2`, is at most `4 · 2^α` times the data term

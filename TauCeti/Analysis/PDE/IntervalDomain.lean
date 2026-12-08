@@ -43,12 +43,15 @@ endpoint values.
   domain.
 * `TauCeti.PDE.measurePreserving_lineEquiv_restrict`: `TauCeti.PDE.lineEquiv` carries Lebesgue
   measure on `(a, b)` to Lebesgue measure on the interval domain.
+* `TauCeti.PDE.toReal_eLpNorm_comp_lineEquiv_le`: the `L^q` norm on `(a, b)` of a pullback along
+  `TauCeti.PDE.lineEquiv` is at most the `L^q` norm on any set containing the interval domain.
 * `TauCeti.PDE.intervalDomainEquivL`: `W^{1,p}` of the interval domain is `W^{1,p}` of the real
   interval, with the value, derivative, integral, boundary part and Dirichlet form transferred by
   `TauCeti.PDE.value_intervalDomainEquivL_ae`, `TauCeti.PDE.gradient_intervalDomainEquivL_ae`,
   their inverse forms `TauCeti.PDE.value_intervalDomainEquivL_symm_ae` and
-  `TauCeti.PDE.gradient_intervalDomainEquivL_symm_ae`, the transfers of an a.e. formula for the
-  value `TauCeti.PDE.value_intervalDomainEquivL_ae_comp` and
+  `TauCeti.PDE.gradient_intervalDomainEquivL_symm_ae`, the derivative of the transfer of a
+  restriction `TauCeti.PDE.gradient_intervalDomainEquivL_restrictL_ae`, the transfers of an a.e.
+  formula for the value `TauCeti.PDE.value_intervalDomainEquivL_ae_comp` and
   `TauCeti.PDE.value_intervalDomainEquivL_symm_ae_comp`,
   `TauCeti.PDE.setIntegral_value_intervalDomainEquivL`,
   `TauCeti.PDE.intervalDomainEquivL_mem_w1p0Submodule_iff`,
@@ -157,6 +160,21 @@ theorem measurePreserving_lineEquiv_restrict :
       (volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))) := by
   have := measurePreserving_lineEquiv.restrict_preimage (intervalDomain a b).isOpen.measurableSet
   rwa [preimage_lineEquiv_intervalDomain] at this
+
+open scoped ENNReal in
+/-- The `L^q` norm on `(a, b)` of the pullback of `f` along `TauCeti.PDE.lineEquiv` is at most
+that of `f` on any set containing the interval domain `(a, b)`. -/
+theorem toReal_eLpNorm_comp_lineEquiv_le {s : Set (EuclideanSpace ℝ (Fin 1))}
+    (hs : (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) ⊆ s)
+    {f : EuclideanSpace ℝ (Fin 1) → ℝ} {q : ℝ≥0∞} (hf : MemLp f q (volume.restrict s)) :
+    (eLpNorm (fun t => f (lineEquiv t)) q (volume.restrict (Ioo a b))).toReal ≤
+      (eLpNorm f q (volume.restrict s)).toReal := by
+  have hle : volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) ≤
+      volume.restrict s := Measure.restrict_mono hs le_rfl
+  rw [← Function.comp_def,
+    eLpNorm_comp_measurePreserving (hf.mono_measure hle).aestronglyMeasurable
+      measurePreserving_lineEquiv_restrict]
+  exact ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure _ hle)
 
 /-- The inverse of `TauCeti.PDE.lineEquiv` carries Lebesgue measure on the interval domain to
 Lebesgue measure on the real interval `(a, b)`. -/
@@ -292,6 +310,17 @@ theorem gradient_intervalDomainEquivL_ae (u : W1p volume (intervalDomain a b) p)
   rw [intervalDomainEquivL_apply, ht,
     LinearIsometryEquiv.toAffineIsometryEquiv_linearIsometryEquiv,
     LinearIsometryEquiv.coe_toAffineIsometryEquiv, lineEquiv_symm_apply]
+
+/-- The weak derivative of the transfer to `(a, b)` of the restriction of `u` to the interval
+domain is the coordinate of the weak gradient of `u` along `TauCeti.PDE.lineEquiv`. -/
+theorem gradient_intervalDomainEquivL_restrictL_ae {Ω : Opens (EuclideanSpace ℝ (Fin 1))}
+    (hU : intervalDomain a b ≤ Ω) (u : W1p volume Ω p) :
+    W1p.gradient (intervalDomainEquivL a b p (W1p.restrictL hU u))
+      =ᵐ[volume.restrict (Ioo a b)] fun t => W1p.gradient u (lineEquiv t) 0 := by
+  filter_upwards [gradient_intervalDomainEquivL_ae (W1p.restrictL hU u),
+    measurePreserving_lineEquiv_restrict.quasiMeasurePreserving.ae
+      (W1p.gradient_restrictL_ae hU u)] with t h1 h2
+  rw [h1, h2]
 
 /-- The value of the transfer of `w` back to the interval domain is the value of `w` at the
 coordinate `x 0`. -/
