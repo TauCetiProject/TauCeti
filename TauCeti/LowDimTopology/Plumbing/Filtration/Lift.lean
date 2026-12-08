@@ -141,14 +141,6 @@ theorem liftCubicalMap_comp {κ κ' : ℤ}
   Finsupp.lhom_ext fun C p => by
     simp [liftCubicalMap_characteristicWeightEmbedding hg (hf C), add_assoc]
 
-/-- The cubical boundary sends every cube into the sublevel set of its own weight: the faces of a
-cube have no larger weight. -/
-theorem cubicalBoundary_single_mem_sublevelCubeChains (C : PlumbingCube V) :
-    PlumbingCube.cubicalBoundary V (Finsupp.single C 1) ∈
-      P.sublevelCubeChains k (C.characteristicWeight P k) := by
-  rw [PlumbingCube.cubicalBoundary_single, one_smul]
-  exact P.faceSum_mem_sublevelCubeChains k le_rfl
-
 /-- **The lattice differential is the lift of the cubical boundary**, without weight shift: the
 `U`-exponent of each face is the drop of the weight. -/
 theorem liftCubicalMap_cubicalBoundary :

@@ -193,6 +193,15 @@ theorem cubicalBoundary_mem_sublevelCubeChains {n : ℤ} {c : PlumbingCube V →
   | add c d _ _ hc hd => simpa using Submodule.add_mem _ hc hd
   | single C hC => simpa using P.faceSum_mem_sublevelCubeChains k hC
 
+variable {P k} in
+/-- The cubical boundary sends every cube into the sublevel set of its own weight: the faces of a
+cube have no larger weight. -/
+theorem cubicalBoundary_single_mem_sublevelCubeChains (C : PlumbingCube V) :
+    PlumbingCube.cubicalBoundary V (Finsupp.single C 1) ∈
+      P.sublevelCubeChains k (C.characteristicWeight P k) := by
+  rw [PlumbingCube.cubicalBoundary_single, one_smul]
+  exact P.faceSum_mem_sublevelCubeChains k le_rfl
+
 /-! ### The weight-`n` part of the lattice complex -/
 
 /-- The **weight-`n` embedding** of cubical chains into the lattice complex: the `𝔽₂`-linear map
