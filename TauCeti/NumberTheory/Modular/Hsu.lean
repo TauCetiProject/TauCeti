@@ -7,9 +7,12 @@ module
 
 public import TauCeti.NumberTheory.Modular.CongruenceAction
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.TraceZeroOne
+import TauCeti.Data.ZMod.Pow
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.NumberTheory.Modular.Relations
 
 /-!
 # Hsu's congruence test
@@ -65,8 +68,9 @@ the other half of Hsu's theorem and is not proved here.
 
 * T. Hsu, *Identifying congruence subgroups of the modular group*, Proc. Amer. Math. Soc. 124
   (1996), 1351–1359, Theorem 3.1.
-* C. A. Hamilton and D. Loeffler, *Computing with modular forms and noncongruence subgroups*,
-  arXiv:1307.0625, Proposition 3 and the relations following it.
+* T. Hamilton and D. Loeffler, *Congruence testing for odd subgroups of the modular group*,
+  LMS J. Comput. Math. 17 (2014), 206–208, arXiv:1307.0625, Proposition 3 and the relations
+  following it.
 -/
 
 open scoped MatrixGroups
@@ -218,44 +222,28 @@ section Mixed
 
 variable {G H : Type*} [Group G] [Group H] {e m : ℕ}
 
-/-- If `x ^ e = 1` and `d ≡ 1 (mod e)`, then `x ^ d = x`. -/
-private theorem pow_eq_self_of_natCast_eq_one {x : G} {d : ℕ} (hx : x ^ e = 1)
-    (hd : (d : ZMod e) = 1) : x ^ d = x := by
-  have hmod : d % e = 1 % e := by
-    simpa only [Nat.cast_one] using (ZMod.natCast_eq_natCast_iff' d 1 e).1 (by simpa using hd)
-  rw [pow_eq_pow_mod d hx, hmod, ← pow_eq_pow_mod 1 hx, pow_one]
-
-/-- `m * (m⁻¹ mod e) ≡ 1 (mod e)` for `m` coprime to `e`. -/
-private theorem natCast_mul_inv_val_eq_one (hcop : m.Coprime e) [NeZero e] :
-    ((m * ((m : ZMod e)⁻¹).val : ℕ) : ZMod e) = 1 := by
-  rw [Nat.cast_mul, ZMod.natCast_zmod_val, ZMod.coe_mul_inv_eq_one m hcop]
-
 /-- On elements of exponent dividing `e`, the mixed relations at `e * m` reduce to the
 power-of-two relations at `e`. -/
-private theorem hsuMixedRelations_of_pow_eq_one_left {L R : G} (hcop : e.Coprime m) (he : e ≠ 0)
+private theorem hsuMixedRelations_of_pow_eq_one_left {L R : G} (hcop : e.Coprime m)
     (hL : L ^ e = 1) (hR : R ^ e = 1) (h : hsuTwoPowerRelations L R e) :
     hsuMixedRelations L R e m := by
-  have : NeZero e := ⟨he⟩
-  have hd := natCast_mul_inv_val_eq_one (e := e) hcop.symm
   have hLc : L ^ (e * ((e : ZMod m)⁻¹).val) = 1 := by rw [pow_mul, hL, one_pow]
   have hRc : R ^ (e * ((e : ZMod m)⁻¹).val) = 1 := by rw [pow_mul, hR, one_pow]
   refine ⟨?_, ?_, ?_⟩ <;>
-    simp only [hLc, hRc, pow_eq_self_of_natCast_eq_one hL hd, pow_eq_self_of_natCast_eq_one hR hd]
+    simp only [hLc, hRc, pow_mul_val_inv hL hcop.symm, pow_mul_val_inv hR hcop.symm]
   · simp
   · simp [hsuSignedOddRelations]
   · exact h
 
 /-- On elements of exponent dividing `m`, the mixed relations at `e * m` reduce to the signed odd
 relations at `m`. -/
-private theorem hsuMixedRelations_of_pow_eq_one_right {L R : G} (hcop : e.Coprime m) (hm : m ≠ 0)
+private theorem hsuMixedRelations_of_pow_eq_one_right {L R : G} (hcop : e.Coprime m)
     (hL : L ^ m = 1) (hR : R ^ m = 1) (h : hsuSignedOddRelations L R m) :
     hsuMixedRelations L R e m := by
-  have : NeZero m := ⟨hm⟩
-  have hc := natCast_mul_inv_val_eq_one (e := m) hcop
   have hLd : L ^ (m * ((m : ZMod e)⁻¹).val) = 1 := by rw [pow_mul, hL, one_pow]
   have hRd : R ^ (m * ((m : ZMod e)⁻¹).val) = 1 := by rw [pow_mul, hR, one_pow]
   refine ⟨?_, ?_, ?_⟩ <;>
-    simp only [hLd, hRd, pow_eq_self_of_natCast_eq_one hL hc, pow_eq_self_of_natCast_eq_one hR hc]
+    simp only [hLd, hRd, pow_mul_val_inv hL hcop, pow_mul_val_inv hR hcop]
   · simp
   · exact h
   · simp [hsuTwoPowerRelations]
@@ -277,16 +265,6 @@ end Mixed
 section SL
 
 variable {A : Type*} [CommRing A]
-
-/-- The image of `T` in `SL(2, A)`. -/
-private theorem map_T_eq_transvection (f : ℤ →+* A) :
-    map f T = transvection (zero_ne_one : (0 : Fin 2) ≠ 1) 1 := by
-  rw [T_eq_transvection, map_transvection, map_one]
-
-/-- The image of `T′ = !![1, 0; 1, 1]` in `SL(2, A)`. -/
-private theorem map_tPrime_eq_transvection (f : ℤ →+* A) :
-    map f tPrime = transvection (one_ne_zero : (1 : Fin 2) ≠ 0) 1 := by
-  rw [tPrime_eq_transvection, map_transvection, map_one]
 
 /-- The word `T T′⁻¹ T` is `!![0, 1; -1, 0]`, of trace `0`. -/
 private theorem coe_X :
@@ -339,7 +317,10 @@ private theorem coe_S {u : ℕ} (hu : 5 * (u : A) = 1) :
   simp only [transvection_pow, transvection_inv, coe_mul, coe_transvection_one_zero,
     coe_transvection_zero_one, Matrix.mul_fin_two, nsmul_eq_mul, mul_one]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  -- the entries `(0, 0)`, `(0, 1)`, `(1, 0)` and `(1, 1)`, in this order
+  fin_cases i <;> fin_cases j <;>
+    simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
   · linear_combination 20 * hu
   · linear_combination -16 * hu
   · linear_combination hu
@@ -352,16 +333,35 @@ private theorem hsuTwoPowerRelations_transvection (hu : 5 * (((5 : ZMod N)⁻¹)
       (transvection (one_ne_zero : (1 : Fin 2) ≠ 0) 1) N := by
   refine ⟨?_, ?_, ?_⟩
   · refine Subtype.ext ?_
-    rw [coe_mul, coe_mul, coe_mul, coe_S hu, coe_inv, coe_X]
-    simp [Matrix.adjugate_fin_two, Matrix.one_fin_two, mul_comm, hu]
+    rw [coe_mul, coe_mul, coe_mul, coe_S hu, coe_inv, coe_X, Matrix.adjugate_fin_two_of, coe_one,
+      Matrix.one_fin_two]
+    simp only [Matrix.mul_fin_two]
+    ext i j
+    -- the entries `(0, 0)`, `(0, 1)`, `(1, 0)` and `(1, 1)`, in this order
+    fin_cases i <;> fin_cases j <;>
+      simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, Matrix.of_apply, Matrix.cons_val',
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    · linear_combination hu
+    · ring
+    · ring
+    · linear_combination hu
   · refine Subtype.ext ?_
-    rw [coe_mul, coe_mul, coe_inv, coe_S hu, transvection_pow]
-    simp [Matrix.adjugate_fin_two, mul_comm, hu]
-    norm_num
+    rw [coe_mul, coe_mul, coe_inv, coe_S hu, transvection_pow, Matrix.adjugate_fin_two_of,
+      coe_transvection_one_zero, coe_transvection_one_zero]
+    simp only [Matrix.mul_fin_two]
+    ext i j
+    -- the entries `(0, 0)`, `(0, 1)`, `(1, 0)` and `(1, 1)`, in this order
+    fin_cases i <;> fin_cases j <;>
+      simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, Matrix.of_apply, Matrix.cons_val',
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+    · linear_combination hu
+    · ring
+    · ring
+    · linear_combination hu
   · rw [X_sq]
     refine pow_three_eq_neg_one_of_trace_eq_one ?_
-    rw [coe_mul, coe_mul, coe_S hu, coe_X, transvection_pow]
-    simp
+    rw [coe_mul, coe_mul, coe_S hu, coe_X, transvection_pow, coe_transvection_one_zero,
+      Matrix.mul_fin_two, Matrix.mul_fin_two, Matrix.trace_fin_two_of]
     linear_combination hu
 
 end SL
@@ -402,20 +402,19 @@ theorem hsuTest_map_T_tPrime [NeZero N] (hN : Even N) :
   have hcop : (2 ^ k).Coprime m := Nat.Coprime.pow_left k (Nat.coprime_two_left.2 hm)
   -- reduction modulo `2 ^ k * m` is reduction modulo `2 ^ k` and modulo `m`, by the Chinese
   -- remainder theorem
-  let E := (mapEquiv (Fin 2) (ZMod.chineseRemainder hcop)).trans
-    (prodEquiv (Fin 2) (ZMod (2 ^ k)) (ZMod m))
   have hE (g : SL(2, ℤ)) : map (Int.castRingHom (ZMod (2 ^ k * m))) g =
-      E.symm (map (Int.castRingHom (ZMod (2 ^ k))) g, map (Int.castRingHom (ZMod m)) g) := by
-    rw [MulEquiv.eq_symm_apply]
-    ext i j <;> simp [E]
+      (chineseRemainder (Fin 2) hcop).symm
+        (map (Int.castRingHom (ZMod (2 ^ k))) g, map (Int.castRingHom (ZMod m)) g) := by
+    rw [MulEquiv.eq_symm_apply, chineseRemainder_map_intCast]
   rw [hE, hE]
-  refine hsuMixedRelations.map E.symm.toMonoidHom (hsuMixedRelations_prod_mk ?_ ?_)
+  refine hsuMixedRelations.map (chineseRemainder (Fin 2) hcop).symm.toMonoidHom
+    (hsuMixedRelations_prod_mk ?_ ?_)
   · rw [map_T_eq_transvection, map_tPrime_eq_transvection]
-    refine hsuMixedRelations_of_pow_eq_one_left hcop (by positivity) ?_ ?_
+    refine hsuMixedRelations_of_pow_eq_one_left hcop ?_ ?_
       (hsuTwoPowerRelations_transvection (five_mul_inv_val k)) <;>
       simp [transvection_pow]
   · rw [map_T_eq_transvection, map_tPrime_eq_transvection]
-    refine hsuMixedRelations_of_pow_eq_one_right hcop hm.pos.ne' ?_ ?_
+    refine hsuMixedRelations_of_pow_eq_one_right hcop ?_ ?_
       (hsuSignedOddRelations_transvection (two_mul_inv_val hm)) <;>
       simp [transvection_pow]
 
@@ -474,8 +473,7 @@ this modular triple have noncongruence full preimage. -/
 theorem not_hsuTest_indexEightTriple :
     ¬ hsuTest indexEightTriple.σinf (indexEightTriple.σ0 * indexEightTriple.σ1) 8 := by
   have hu : ((5 : ZMod (2 ^ 3))⁻¹).val = 5 := by
-    rw [ZMod.inv_eq_of_mul_eq_one _ _ 5 (by decide)]
-    rfl
+    rw [ZMod.inv_eq_of_mul_eq_one _ _ 5 (by decide), ZMod.val_ofNat_of_lt (by norm_num)]
   intro h
   have h' := (hsuTest_two_pow_iff (k := 3) (by decide)).1 h
   simp only [hsuTwoPowerRelations_def, hu] at h'
