@@ -91,6 +91,8 @@ span. This gives independence of integral toral constructions from a choice of l
   characteristic zero.
 * `TauCeti.Ring.multichoose_inv_two`: the multiset coefficients of one half are the normalized
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
+* `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
+  numbers.
 
 ## References
 
@@ -475,6 +477,8 @@ The identity combines them without division, which is the integral step needed i
 * `TauCeti.Ring.add_multichoose_eq`: the Chu--Vandermonde identity for multiset coefficients,
   `(r + s multichoose k) = ∑_{i + j = k} (r multichoose i) (s multichoose j)` for commuting `r`
   and `s`, obtained from `Ring.add_choose_eq` at `-r` and `-s` by upper negation.
+* `TauCeti.Ring.multichoose_natCast`: the multiset coefficients of a natural number are its
+  `Nat.multichoose` numbers.
 * `TauCeti.ringChooseSpan_neg`: negation leaves the integral span unchanged.
 * `TauCeti.Ring.mul_weighted_choose_add_mul_choose`: a scalar-weighted Pascal identity.
 * `TauCeti.Ring.choose_mul_add_one_eq`: the analogue `(r choose k) (r + 1) =
@@ -636,6 +640,20 @@ theorem multichoose_inv_two {R : Type*} [DivisionRing R] [CharZero R] (n : ℕ) 
       ring
   rw [show (2⁻¹ : R) = Rat.castHom R 2⁻¹ by simp, ← _root_.Ring.map_multichoose, hℚ, map_div₀,
     map_pow, map_natCast, map_ofNat]
+
+/-- The multiset coefficients of a natural number are those of `Nat.multichoose`, cast to `R`;
+the analogue of `Ring.choose_natCast`. -/
+theorem multichoose_natCast {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPowAssoc R]
+    [BinomialRing R] (n k : ℕ) :
+    _root_.Ring.multichoose (n : R) k = (n.multichoose k : R) := by
+  induction n generalizing k with
+  | zero => rcases k with _ | k <;> simp
+  | succ n ihn =>
+    induction k with
+    | zero => simp
+    | succ k ihk =>
+      rw [Nat.cast_succ, _root_.Ring.multichoose_succ_succ, ← Nat.cast_succ, ihn, ihk,
+        Nat.multichoose_succ_succ, Nat.cast_add]
 
 /-! ## The coefficients of one -/
 
@@ -874,3 +892,18 @@ theorem choose_mem_of_mem_span (S : G) {s : Set R}
   | smul z x _ ih => exact choose_zsmul_mem S (fun k _ ↦ ih k) z
 
 end TauCeti.Ring
+
+namespace Nat
+
+open Finset in
+/-- **The Chu--Vandermonde identity for multichoose numbers**:
+`(a + b) multichoose k = ∑_{i + j = k} (a multichoose i) (b multichoose j)`. This is
+`TauCeti.Ring.add_multichoose_eq` in `ℤ`. -/
+theorem add_multichoose_eq (a b k : ℕ) :
+    (a + b).multichoose k = ∑ ij ∈ antidiagonal k, a.multichoose ij.1 * b.multichoose ij.2 := by
+  have h := TauCeti.Ring.add_multichoose_eq (r := (a : ℤ)) (s := b) k (Commute.all _ _)
+  rw [← Nat.cast_add] at h
+  simp only [TauCeti.Ring.multichoose_natCast] at h
+  exact_mod_cast h
+
+end Nat
