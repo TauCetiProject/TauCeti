@@ -7,9 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 public import Mathlib.Analysis.Convex.Function
-import TauCeti.Analysis.Convex.Subgradient.Image
-import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import Mathlib.Order.Interval.Set.Disjoint
+import TauCeti.Analysis.Convex.Deriv
 
 /-!
 # Integrated rearrangements of disjoint sums

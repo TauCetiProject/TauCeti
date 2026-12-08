@@ -328,39 +328,6 @@ theorem _root_.ConvexOn.exists_forall_add_inner_le {Ω : Set E} {u : E → ℝ} 
 
 end OpenDomain
 
-/-- At each point of an open domain, a real concave function lies below a supporting line. -/
-theorem _root_.ConcaveOn.exists_supporting_slope {S : Set ℝ} {ψ : ℝ → ℝ}
-    (hψ : ConcaveOn ℝ S ψ) (hS : IsOpen S) {a : ℝ} (ha : a ∈ S) :
-    ∃ l : ℝ, ∀ s ∈ S, ψ s ≤ ψ a + l * (s - a) := by
-  obtain ⟨p, hp⟩ := hψ.neg.exists_forall_add_inner_le hS ha
-  refine ⟨-p, fun s hs ↦ ?_⟩
-  have h := hp s hs
-  simp only [Pi.neg_apply, Real.inner_apply] at h
-  nlinarith only [h]
-
-/-- A nonnegative concave function on the positive half-line has a supporting line
-with nonnegative slope and intercept at every point. -/
-theorem _root_.ConcaveOn.exists_nonneg_supporting_slope {ψ : ℝ → ℝ}
-    (hc : ConcaveOn ℝ (Ioi 0) ψ) (hψ : ∀ s > 0, 0 ≤ ψ s) {a : ℝ} (ha : 0 < a) :
-    ∃ l ≥ 0, 0 ≤ ψ a - l * a ∧ ∀ s > 0, ψ s ≤ ψ a + l * (s - a) := by
-  obtain ⟨l, hl⟩ := hc.exists_supporting_slope isOpen_Ioi ha
-  have hl₀ : 0 ≤ l := by
-    by_contra! hneg
-    -- A negative slope eventually makes the supporting line negative.
-    let t := (ψ a + 1) / (-l)
-    have ht : 0 < t := div_pos (by linarith [hψ a ha]) (neg_pos.mpr hneg)
-    have hmul : t * (-l) = ψ a + 1 := div_mul_cancel₀ _ (neg_pos.mpr hneg).ne'
-    nlinarith only [hmul, hψ (a + t) (add_pos ha ht), hl (a + t) (add_pos ha ht)]
-  refine ⟨l, hl₀, ?_, hl⟩
-  -- A negative intercept would make the supporting line negative near zero.
-  by_contra! hneg
-  let t := -(ψ a - l * a) / (2 * (l + 1))
-  have hden : 0 < 2 * (l + 1) := by positivity
-  have ht : 0 < t := div_pos (neg_pos.mpr hneg) hden
-  have hmul : t * (2 * (l + 1)) = -(ψ a - l * a) := div_mul_cancel₀ _ hden.ne'
-  nlinarith only [hmul, hψ t ht, hl t ht, ht, mul_nonneg hl₀ ht.le]
-
-
 section CompactClosure
 
 /-- A slope of an affine function through a graph point over the domain that lies below `u` on

@@ -32,15 +32,8 @@ open scoped ENNReal
 theorem MeasureTheory.setLIntegral_Ioi_eq_iSup_Ioc_nat (μ : MeasureTheory.Measure ℝ)
     (a : ℝ) (g : ℝ → ℝ≥0∞) :
     ∫⁻ r in Set.Ioi a, g r ∂μ = ⨆ n : ℕ, ∫⁻ r in Set.Ioc a (n : ℝ), g r ∂μ := by
-  have hu : Set.Ioi a = ⋃ n : ℕ, Set.Ioc a (n : ℝ) := by
-    ext r
-    simp only [Set.mem_Ioi, Set.mem_iUnion, Set.mem_Ioc]
-    constructor
-    · intro hr
-      obtain ⟨n, hn⟩ := exists_nat_ge r
-      exact ⟨n, hr, hn⟩
-    · rintro ⟨_, hr, _⟩
-      exact hr
+  have hu : Set.Ioi a = ⋃ n : ℕ, Set.Ioc a (n : ℝ) :=
+    (Set.iUnion_Ioc_eq_Ioi_self_iff.2 (fun r _ ↦ exists_nat_ge r)).symm
   rw [hu, MeasureTheory.setLIntegral_iUnion_of_directed _
     (Monotone.directed_le fun m n hmn ↦ Set.Ioc_subset_Ioc le_rfl (by exact_mod_cast hmn))]
 
