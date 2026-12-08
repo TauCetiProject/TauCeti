@@ -642,12 +642,9 @@ private theorem subtype_comp_homologyLinearEquivKerOfDEqZero_eq (hd : C.d 0 1 = 
       (LinearEquiv.ofBijective _ hp).symm.toLinearMap ∘ₗ (C.homologyι 1).hom := by
   refine LinearMap.ext fun h ↦ ?_
   obtain ⟨y, rfl⟩ := C.moduleCat_homologyπ_surjective 1 h
-  have hy : LinearEquiv.ofBijective _ hp (C.iCycles 1 y) = C.homologyι 1 (C.homologyπ 1 y) := by
-    rw [LinearEquiv.ofBijective_apply]
-    exact (C.moduleCat_homologyι_homologyπ_apply 1 y).symm
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  rw [homologyLinearEquivKerOfDEqZero_homologyπ, Submodule.subtype_apply, coe_moduleCatCyclesToKer]
-  exact ((LinearEquiv.symm_apply_eq _).2 hy.symm).symm
+  rw [homologyLinearEquivKerOfDEqZero_homologyπ, Submodule.subtype_apply, coe_moduleCatCyclesToKer,
+    C.moduleCat_homologyι_homologyπ_apply, LinearEquiv.ofBijective_symm_apply_apply]
 
 omit [FiniteDimensional K (C.X 0)] [FiniteDimensional K (C.X 1)] in
 /-- The differential `d₁` is compatible with the map `C₁ / B₁ → Z₀` it induces, through
@@ -658,21 +655,9 @@ private theorem d_comp_symm_eq_comp_opcyclesToCycles (hp : Function.Bijective (C
       (LinearEquiv.ofBijective _ hi).toLinearMap ∘ₗ (C.opcyclesToCycles 1 0).hom := by
   refine LinearMap.ext fun q ↦ ?_
   obtain ⟨x, rfl⟩ := C.moduleCat_pOpcycles_surjective 1 q
-  have hx : (LinearEquiv.ofBijective _ hp).symm ((C.pOpcycles 1).hom x) = x :=
-    (LinearEquiv.symm_apply_eq _).2 (LinearEquiv.ofBijective_apply _ x).symm
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
-  rw [hx, C.moduleCat_opcyclesToCycles_pOpcycles_apply]
+  rw [LinearEquiv.ofBijective_symm_apply_apply, C.moduleCat_opcyclesToCycles_pOpcycles_apply]
   exact (C.moduleCat_iCycles_toCycles_apply _ _ x).symm
-
-/-- Transporting along the inverses `e⁻¹` and `e'⁻¹` inverts the transport along `e` and `e'` of
-`det L ⊗ (det M)^*`. -/
-private theorem congr_symm_detLineCongr_symm_dualMap {L L' M M' : Type*} [AddCommGroup L]
-    [Module K L] [AddCommGroup L'] [Module K L'] [AddCommGroup M] [Module K M] [AddCommGroup M']
-    [Module K M'] (e : L ≃ₗ[K] L') (e' : M ≃ₗ[K] M') :
-    TensorProduct.congr e.symm.detLineCongr e'.symm.detLineCongr.symm.dualMap =
-      (TensorProduct.congr e.detLineCongr e'.detLineCongr.symm.dualMap).symm := by
-  rw [TensorProduct.congr_symm, LinearEquiv.dualMap_symm, LinearEquiv.symm_symm,
-    LinearEquiv.detLineCongr_symm, LinearEquiv.detLineCongr_symm, LinearEquiv.symm_symm]
 
 /-- **The determinant readout of a complex with `d₁ = 0`.** If `d₁ : C₁ → C₀` vanishes, then
 `H₀ = ker d₀` and `H₁ = coker d₀`, and the readout, read through these identifications, is the
@@ -720,15 +705,9 @@ theorem congr_parityDetLineEquiv_of_d_one_zero (hd : C.d 1 0 = 0)
   simp only [LinearEquiv.detLineCongr_refl, LinearEquiv.refl_symm, LinearEquiv.dualMap_refl,
     TensorProduct.congr_refl_refl, LinearEquiv.refl_apply] at hcongr
   -- Composing the identifications of the homology with `Z₀ ≃ H₀` and `C₁ / B₁ ≃ H₁`.
-  have key (s : detLine K (C.cycles 0) ⊗[K] Dual K (detLine K (C.opcycles 1))) :
-      TensorProduct.congr E₀.detLineCongr E₁.detLineCongr.symm.dualMap
-        (TensorProduct.congr eπ.detLineCongr eι.symm.detLineCongr.symm.dualMap s) =
-      TensorProduct.congr (eπ ≪≫ₗ E₀).detLineCongr (eι.symm ≪≫ₗ E₁).detLineCongr.symm.dualMap
-        s := by
-    rw [TensorProduct.congr_congr, LinearEquiv.detLineCongr_trans, LinearEquiv.detLineCongr_trans,
-      LinearEquiv.trans_symm, ← LinearEquiv.dualMap_trans]
-  rw [hcongr]
-  exact key _
+  rw [← LinearEquiv.trans_apply, LinearEquiv.tensorProductCongr_detLineCongr_trans]
+  -- `evenFourTermEquiv C` is by definition the four-term isomorphism of the even sequence.
+  exact hcongr.symm
 
 /-- **The determinant readout of a complex with `d₀ = 0`.** If `d₀ : C₀ → C₁` vanishes, then
 `H₀ = coker d₁` and `H₁ = ker d₁`, and the readout is the inverse transpose of the isomorphism
@@ -766,10 +745,10 @@ theorem dualFlipEquiv_parityDetLineEquiv_of_d_zero_one (hd : C.d 0 1 = 0)
   -- The odd sequence is isomorphic to `0 → ker d₁ → C₁ → C₀ → coker d₁ → 0`.
   -- The transports along `E₁⁻¹, E₀⁻¹` and along `eQ, eZ⁻¹` are inverse to those along `E₁, E₀`
   -- and along `eQ⁻¹, eZ`.
-  have hM := congr_symm_detLineCongr_symm_dualMap E₁ E₀
+  have hM := (LinearEquiv.tensorProductCongr_detLineCongr_symm E₁ E₀).symm
   have hN : TensorProduct.congr eQ.symm.detLineCongr eZ.detLineCongr.symm.dualMap =
       (TensorProduct.congr eQ.detLineCongr eZ.symm.detLineCongr.symm.dualMap).symm := by
-    rw [← congr_symm_detLineCongr_symm_dualMap, LinearEquiv.symm_symm]
+    rw [LinearEquiv.tensorProductCongr_detLineCongr_symm, LinearEquiv.symm_symm]
   -- So the odd four-term isomorphism carries the transport of `w` to the transport of `Φ w`.
   have key : TensorProduct.congr E₁.symm.detLineCongr E₀.symm.detLineCongr.symm.dualMap
       (detLineFourTermEquiv (LinearMap.ker (C.d 1 0).hom).injective_subtype
