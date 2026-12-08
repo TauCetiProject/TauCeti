@@ -60,8 +60,6 @@ and `D_φ vac = vac`, compatible with the real insertion.
 * `TauCeti.WeilData.CoordChange.map_adelicHeisenbergDatum_equiv`,
   `TauCeti.WeilData.CoordChange.adelicVacuum_equiv`: a change of coordinates keeps the adelic
   datum up to `σ` and the adelic vacuum.
-* `TauCeti.WeilData.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg`: a finite part `B` with
-  `B(Ô^n) = Ô^{n₁}` and `B(x)* B(x) = −x* x` keeps the finite vacuum.
 * `TauCeti.WeilData.CoordChange.map_apply`, `TauCeti.WeilData.CoordChange.norm_map`,
   `TauCeti.WeilData.CoordChange.map_dataVacuum`,
   `TauCeti.WeilData.CoordChange.map_dataHeisenbergRep`,
@@ -189,42 +187,6 @@ variable [Fintype n] [Fintype n₁] [Fintype n₂]
 namespace WeilData
 
 variable [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-
-/-- The finite vacuum splits along a splitting of the coordinates. -/
-theorem finiteVacuum_sumElim_comp_symm (z₁ : n₁ → 𝔸ᶠ[E]) (z₂ : n₂ → 𝔸ᶠ[E]) :
-    W.finiteVacuum n (Sum.elim z₁ z₂ ∘ e.symm) = W.finiteVacuum n₁ z₁ * W.finiteVacuum n₂ z₂ := by
-  have hiff : Sum.elim z₁ z₂ ∘ e.symm ∈ piIntegralAdeles (𝓞 E) E n ↔
-      z₁ ∈ piIntegralAdeles (𝓞 E) E n₁ ∧ z₂ ∈ piIntegralAdeles (𝓞 E) E n₂ := by
-    simp only [mem_piIntegralAdeles, ← e.forall_congr_right, Sum.forall, Function.comp_apply,
-      Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr]
-  by_cases h₁ : z₁ ∈ piIntegralAdeles (𝓞 E) E n₁
-  · by_cases h₂ : z₂ ∈ piIntegralAdeles (𝓞 E) E n₂
-    · rw [W.finiteVacuum_of_mem (hiff.2 ⟨h₁, h₂⟩), W.finiteVacuum_of_mem h₁,
-        W.finiteVacuum_of_mem h₂, semichar_apply, semichar_apply, semichar_apply,
-        ← e.sum_comp, Fintype.sum_sum_type]
-      simp only [Function.comp_apply, Equiv.symm_apply_apply, Sum.elim_inl, Sum.elim_inr,
-        mul_add, AddChar.map_add_eq_mul, Circle.coe_mul]
-    · rw [W.finiteVacuum_of_notMem (fun h ↦ h₂ (hiff.1 h).2), W.finiteVacuum_of_notMem h₂,
-        mul_zero]
-  · rw [W.finiteVacuum_of_notMem (fun h ↦ h₁ (hiff.1 h).1), W.finiteVacuum_of_notMem h₁,
-      zero_mul]
-
-/-- An additive map `B : 𝔸_f^n → 𝔸_f^{n₁}` with `B(x)* B(x) = −x* x` that carries exactly the
-vectors of `Ô^n` into `Ô^{n₁}` keeps the finite vacuum: on `Ô^n` the semicharacter of `B(z)` is
-the conjugate of that of `z`, and the finite vacuum is real. -/
-theorem finiteVacuum_apply_eq_of_star_dotProduct_eq_neg (B : (n → 𝔸ᶠ[E]) → n₁ → 𝔸ᶠ[E])
-    (hB : ∀ x, star (B x) ⬝ᵥ B x = -(star x ⬝ᵥ x))
-    (hmem : ∀ x, B x ∈ piIntegralAdeles (𝓞 E) E n₁ ↔ x ∈ piIntegralAdeles (𝓞 E) E n)
-    (z : n → 𝔸ᶠ[E]) : W.finiteVacuum n₁ (B z) = W.finiteVacuum n z := by
-  classical
-  by_cases hz : z ∈ piIntegralAdeles (𝓞 E) E n
-  · rw [W.finiteVacuum_of_mem ((hmem z).2 hz),
-      ← (W.isVacuum_finiteVectorMeasure (n := n)).conj_apply z, W.finiteVacuum_of_mem hz]
-    have h := hB z
-    simp only [dotProduct, Pi.star_apply] at h
-    rw [semichar_apply, semichar_apply, h, mul_neg, AddChar.map_neg_eq_inv,
-      Circle.coe_inv_eq_conj]
-  · rw [W.finiteVacuum_of_notMem (fun h ↦ hz ((hmem z).1 h)), W.finiteVacuum_of_notMem hz]
 
 /-- **The adelic vacuum along a splitting**: the adelic vacuum of `𝔸^n` at the vector with parts
 `x₁ ∈ 𝔸^{n₁}` and `x₂ ∈ 𝔸^{n₂}` is the product of the adelic vacua of `x₁` and `x₂`. -/

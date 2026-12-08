@@ -15,14 +15,17 @@ import TauCeti.NumberTheory.NumberField.Countable
 The product of the Haar measures on the finite adeles normalized by the integral adeles gives
 the lattice `Ôⁿ` mass one. Thus `TauCeti.WeilData.isVacuum_finiteVacuum` supplies the instance
 `TauCeti.WeilData.isVacuum_finiteVectorMeasure`, making the reproducing model of the finite
-datum and finite vacuum available for this measure.
+datum and finite vacuum available for this measure. Since the finite vacuum is real, a map
+`B : 𝔸_fⁿ → 𝔸_f^{n₁}` with `B(x)* B(x) = −x* x` carrying exactly `Ôⁿ` into `Ô^{n₁}` keeps it
+(`TauCeti.WeilData.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg`).
 -/
 
 public section
 
 noncomputable section
 
-open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField MeasureTheory
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField MeasureTheory Matrix
+open scoped NumberField.AdeleRing
 
 namespace TauCeti.WeilData
 
@@ -37,5 +40,24 @@ instance isVacuum_finiteVectorMeasure :
   W.isVacuum_finiteVacuum (by
     rw [coe_piIntegralAdeles]
     exact finiteVectorMeasure_integral (𝓞 E) E n)
+
+omit [DecidableEq n] in
+/-- An additive map `B : 𝔸_f^n → 𝔸_f^{n₁}` with `B(x)* B(x) = −x* x` that carries exactly the
+vectors of `Ô^n` into `Ô^{n₁}` keeps the finite vacuum: on `Ô^n` the semicharacter of `B(z)` is
+the conjugate of that of `z`, and the finite vacuum is real. -/
+theorem finiteVacuum_apply_eq_of_star_dotProduct_eq_neg {n₁ : Type*} [Fintype n₁]
+    (B : (n → 𝔸ᶠ[E]) → n₁ → 𝔸ᶠ[E])
+    (hB : ∀ x, star (B x) ⬝ᵥ B x = -(star x ⬝ᵥ x))
+    (hmem : ∀ x, B x ∈ piIntegralAdeles (𝓞 E) E n₁ ↔ x ∈ piIntegralAdeles (𝓞 E) E n)
+    (z : n → 𝔸ᶠ[E]) : W.finiteVacuum n₁ (B z) = W.finiteVacuum n z := by
+  classical
+  by_cases hz : z ∈ piIntegralAdeles (𝓞 E) E n
+  · rw [W.finiteVacuum_of_mem ((hmem z).2 hz),
+      ← (W.isVacuum_finiteVectorMeasure (n := n)).conj_apply z, W.finiteVacuum_of_mem hz]
+    have h := hB z
+    simp only [dotProduct, Pi.star_apply] at h
+    rw [semichar_apply, semichar_apply, h, mul_neg, AddChar.map_neg_eq_inv,
+      Circle.coe_inv_eq_conj]
+  · rw [W.finiteVacuum_of_notMem (fun h ↦ hz ((hmem z).1 h)), W.finiteVacuum_of_notMem hz]
 
 end TauCeti.WeilData
