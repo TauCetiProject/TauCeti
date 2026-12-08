@@ -94,7 +94,7 @@ variable [Fintype ι]
 /-- The Hicksian demand at prices `p` and utility level `ū`: the nonnegative bundles of utility at
 least `ū` whose cost is least among all such bundles. -/
 def hicksianDemand (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : ℝ) : Set (ι → ℝ) :=
-  {x | 0 ≤ x ∧ ū ≤ u x ∧ ∀ y, 0 ≤ y → ū ≤ u y → p ⬝ᵥ x ≤ p ⬝ᵥ y}
+  {x | x ∈ upperContourSet u ū ∧ IsMinOn (fun y => p ⬝ᵥ y) (upperContourSet u ū) x}
 
 /-- The expenditure function at prices `p` and utility level `ū`: `sInf` of the cost of the
 nonnegative bundles of utility at least `ū`. At nonnegative prices, when some bundle reaches `ū`,
@@ -102,47 +102,58 @@ this is the infimum of these costs. Otherwise it may be the junk value `0` of `R
 `0` when no bundle reaches `ū`, and when the costs are unbounded below, which can happen at prices
 with a negative coordinate. -/
 noncomputable def expenditure (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : ℝ) : ℝ :=
-  sInf ((fun x => p ⬝ᵥ x) '' {x | 0 ≤ x ∧ ū ≤ u x})
+  sInf ((fun x => p ⬝ᵥ x) '' upperContourSet u ū)
 
 variable {u : (ι → ℝ) → ℝ} {p q x : ι → ℝ} {ū : ℝ}
 
 /-- A bundle is in the Hicksian demand when it is nonnegative, reaches the level, and costs at most
 every nonnegative bundle reaching the level. -/
 @[simp] theorem mem_hicksianDemand_iff :
-    x ∈ hicksianDemand u p ū ↔ 0 ≤ x ∧ ū ≤ u x ∧ ∀ y, 0 ≤ y → ū ≤ u y → p ⬝ᵥ x ≤ p ⬝ᵥ y :=
-  Iff.rfl
+    x ∈ hicksianDemand u p ū ↔ 0 ≤ x ∧ ū ≤ u x ∧ ∀ y, 0 ≤ y → ū ≤ u y → p ⬝ᵥ x ≤ p ⬝ᵥ y := by
+  simp only [hicksianDemand, mem_ofPred_eq, mem_upperContourSet_iff, isMinOn_iff,
+    and_imp, and_assoc]
 
 /-- The expenditure is the infimum of the costs of the nonnegative bundles reaching the level. -/
 theorem expenditure_def (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : ℝ) :
-    expenditure u p ū = sInf ((fun x => p ⬝ᵥ x) '' {x | 0 ≤ x ∧ ū ≤ u x}) :=
+    expenditure u p ū = sInf ((fun x => p ⬝ᵥ x) '' upperContourSet u ū) :=
   (rfl)
 
 /-- At nonnegative prices the costs of the nonnegative bundles are bounded below by `0`. -/
 private theorem bddBelow_image_dotProduct (hp : 0 ≤ p) (u : (ι → ℝ) → ℝ) (ū : ℝ) :
-    BddBelow ((fun x => p ⬝ᵥ x) '' {x | 0 ≤ x ∧ ū ≤ u x}) :=
-  ⟨0, by rintro _ ⟨x, hx, rfl⟩; exact dotProduct_nonneg_of_nonneg hp hx.1⟩
+    BddBelow ((fun x => p ⬝ᵥ x) '' upperContourSet u ū) :=
+  ⟨0, by
+    rintro _ ⟨x, hx, rfl⟩
+    exact dotProduct_nonneg_of_nonneg hp (mem_upperContourSet_iff.1 hx).1⟩
 
 /-- At nonnegative prices the expenditure is at most the cost of any nonnegative bundle reaching
 the level. -/
 theorem expenditure_le_dotProduct (hp : 0 ≤ p) {y : ι → ℝ} (hy : 0 ≤ y) (hyu : ū ≤ u y) :
     expenditure u p ū ≤ p ⬝ᵥ y :=
-  csInf_le (bddBelow_image_dotProduct hp u ū) ⟨y, ⟨hy, hyu⟩, rfl⟩
+  csInf_le (bddBelow_image_dotProduct hp u ū) ⟨y, mem_upperContourSet_iff.2 ⟨hy, hyu⟩, rfl⟩
 
 /-- If some nonnegative bundle reaches the level, a lower bound for the cost of every nonnegative
 bundle reaching it is a lower bound for the expenditure. -/
 theorem le_expenditure (hū : ∃ y, 0 ≤ y ∧ ū ≤ u y) {c : ℝ}
     (h : ∀ y, 0 ≤ y → ū ≤ u y → c ≤ p ⬝ᵥ y) : c ≤ expenditure u p ū := by
   obtain ⟨y, hy⟩ := hū
-  exact le_csInf ⟨_, y, hy, rfl⟩ (by rintro _ ⟨z, hz, rfl⟩; exact h z hz.1 hz.2)
+  refine le_csInf ⟨_, y, mem_upperContourSet_iff.2 hy, rfl⟩ ?_
+  rintro _ ⟨z, hz, rfl⟩
+  obtain ⟨hz, hzu⟩ := mem_upperContourSet_iff.1 hz
+  exact h z hz hzu
 
 /-- At nonnegative prices the expenditure is nonnegative. -/
 theorem expenditure_nonneg (hp : 0 ≤ p) : 0 ≤ expenditure u p ū :=
-  Real.sInf_nonneg (by rintro _ ⟨x, hx, rfl⟩; exact dotProduct_nonneg_of_nonneg hp hx.1)
+  Real.sInf_nonneg (by
+    rintro _ ⟨x, hx, rfl⟩
+    exact dotProduct_nonneg_of_nonneg hp (mem_upperContourSet_iff.1 hx).1)
 
 /-- If no nonnegative bundle reaches the level, the expenditure is `0`. -/
 theorem expenditure_of_forall_lt (h : ∀ y, 0 ≤ y → u y < ū) : expenditure u p ū = 0 := by
-  have hS : {x | 0 ≤ x ∧ ū ≤ u x} = ∅ :=
-    eq_empty_iff_forall_notMem.2 fun y hy => (h y hy.1).not_ge hy.2
+  have hS : upperContourSet u ū = ∅ := by
+    apply eq_empty_iff_forall_notMem.2
+    intro y hy
+    obtain ⟨hy, hyu⟩ := mem_upperContourSet_iff.1 hy
+    exact (h y hy).not_ge hyu
   rw [expenditure_def, hS, image_empty, Real.sInf_empty]
 
 /-- At nonnegative prices, if the zero bundle reaches the level, the expenditure is `0`. -/
@@ -172,21 +183,29 @@ theorem expenditure_lt_dotProduct (hp : ∀ i, 0 < p i) {y : ι → ℝ} (hy : 0
     _ < p ⬝ᵥ y := mul_lt_of_lt_one_left hpy ht.2
 
 /-- If no nonnegative bundle reaches the level, the Hicksian demand is empty. -/
-theorem hicksianDemand_eq_empty (h : ∀ y, 0 ≤ y → u y < ū) : hicksianDemand u p ū = ∅ :=
-  eq_empty_iff_forall_notMem.2 fun y hy => (h y hy.1).not_ge hy.2.1
+theorem hicksianDemand_eq_empty (h : ∀ y, 0 ≤ y → u y < ū) : hicksianDemand u p ū = ∅ := by
+  apply eq_empty_iff_forall_notMem.2
+  intro y hy
+  obtain ⟨hy, hyu, -⟩ := mem_hicksianDemand_iff.1 hy
+  exact (h y hy).not_ge hyu
 
 /-- For every utility and all prices, the expenditure is the cost of any bundle in the Hicksian
 demand. -/
 theorem expenditure_eq_dotProduct_of_mem_hicksianDemand (hx : x ∈ hicksianDemand u p ū) :
-    expenditure u p ū = p ⬝ᵥ x :=
-  IsLeast.csInf_eq ⟨⟨x, ⟨hx.1, hx.2.1⟩, rfl⟩, by rintro _ ⟨y, hy, rfl⟩; exact hx.2.2 y hy.1 hy.2⟩
+    expenditure u p ū = p ⬝ᵥ x := by
+  obtain ⟨hx, hxu, hmin⟩ := mem_hicksianDemand_iff.1 hx
+  refine IsLeast.csInf_eq ⟨⟨x, mem_upperContourSet_iff.2 ⟨hx, hxu⟩, rfl⟩, ?_⟩
+  rintro _ ⟨y, hy, rfl⟩
+  obtain ⟨hy, hyu⟩ := mem_upperContourSet_iff.1 hy
+  exact hmin y hy hyu
 
 /-- At nonnegative prices the Hicksian demand consists of the nonnegative bundles reaching the
 level whose cost is the expenditure. -/
 theorem mem_hicksianDemand_iff_dotProduct_eq (hp : 0 ≤ p) :
     x ∈ hicksianDemand u p ū ↔ 0 ≤ x ∧ ū ≤ u x ∧ p ⬝ᵥ x = expenditure u p ū := by
-  refine ⟨fun hx => ⟨hx.1, hx.2.1, (expenditure_eq_dotProduct_of_mem_hicksianDemand hx).symm⟩,
-    fun ⟨hx, hxu, hcost⟩ => ⟨hx, hxu, fun y hy hyu => ?_⟩⟩
+  refine ⟨fun hx => ⟨(mem_hicksianDemand_iff.1 hx).1, (mem_hicksianDemand_iff.1 hx).2.1,
+    (expenditure_eq_dotProduct_of_mem_hicksianDemand hx).symm⟩,
+    fun ⟨hx, hxu, hcost⟩ => mem_hicksianDemand_iff.2 ⟨hx, hxu, fun y hy hyu => ?_⟩⟩
   rw [hcost]
   exact expenditure_le_dotProduct hp hy hyu
 
@@ -194,19 +213,13 @@ theorem mem_hicksianDemand_iff_dotProduct_eq (hp : 0 ≤ p) :
 nonnegative bundles of utility at least `ū` and cost at most `c` form a compact set. -/
 theorem isCompact_setOf_nonneg_and_le_and_dotProduct_le (hu : UpperSemicontinuousOn u (Ici 0))
     (hp : ∀ i, 0 < p i) (ū c : ℝ) : IsCompact {x | 0 ≤ x ∧ ū ≤ u x ∧ p ⬝ᵥ x ≤ c} := by
-  -- A nonnegative bundle of cost at most `c` lies in the box `Icc 0 b`.
-  let b : ι → ℝ := fun i => c / p i
   have hset : {x | 0 ≤ x ∧ ū ≤ u x ∧ p ⬝ᵥ x ≤ c} =
-      (Icc 0 b ∩ u ⁻¹' Ici ū) ∩ {x | p ⬝ᵥ x ≤ c} := by
+      budgetSet p c ∩ upperContourSet u ū := by
     ext x
-    refine ⟨fun ⟨hx, hxu, hxc⟩ => ⟨⟨⟨hx, fun i => ?_⟩, hxu⟩, hxc⟩,
-      fun ⟨⟨⟨hx, _⟩, hxu⟩, hxc⟩ => ⟨hx, hxu, hxc⟩⟩
-    rw [dotProduct] at hxc
-    exact (le_div_iff₀' (hp i)).2 <| (Finset.single_le_sum (f := fun j => p j * x j)
-      (fun j _ => mul_nonneg (hp j).le (hx j)) (Finset.mem_univ i)).trans hxc
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_budgetSet_iff, mem_upperContourSet_iff]
+    tauto
   rw [hset]
-  exact ((hu.mono Icc_subset_Ici_self).isCompact_inter_preimage_Ici isCompact_Icc ū).inter_right
-    (isClosed_le (continuous_const.dotProduct continuous_id) continuous_const)
+  exact (isCompact_budgetSet hp c).inter_right (isClosed_upperContourSet hu ū)
 
 /-- For a utility upper semicontinuous on the orthant, prices with positive coordinates and a level
 reached by some nonnegative bundle, the Hicksian demand is nonempty. -/
