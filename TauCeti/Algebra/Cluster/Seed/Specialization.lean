@@ -80,15 +80,20 @@ private theorem IsCentralFrozenExtension.exchangeNumerator_mem_range
       ((t.chart.monomial a : D), (s.chart.monomial (π a) : B)) := by
     simp [M, eval]
   let e := Finsupp.single (Sum.inl (row k) : I ⊕ J) (1 : ℤ)
+  have he : π e = Finsupp.single (row k) 1 := by
+    simp [e, Finsupp.lcomapDomain_apply]
   have hpair :
       (t.exchangeElement k * (t.chart.monomial e : D),
         s.exchangeElement k * (s.chart.monomial (Finsupp.single (row k) 1) : B)) =
         (∑ l ∈ Finset.range ((t.state.polynomial k).degree + 1),
           c.toScalar ((t.state.polynomial k).coeff l) •
             (M.monomial (t.state.exchangeExponent k l) : D × B)) * M.monomial e := by
-    apply Prod.ext <;>
-      simp [exchangeElement_def, hm, e, Prod.fst_sum, Prod.snd_sum, h.polynomial_eq,
-        h.lcomapDomain_exchangeExponent, Finsupp.lcomapDomain_apply]
+    apply Prod.ext
+    · simp only [Prod.fst_mul, Prod.fst_sum, Prod.smul_fst, hm]
+      rw [t.exchangeElement_def]
+    · simp only [Prod.snd_mul, Prod.snd_sum, Prod.smul_snd, hm]
+      rw [s.exchangeElement_def, h.polynomial_eq, he]
+      simp only [h.lcomapDomain_exchangeExponent]
   rw [hpair, Finset.sum_mul]
   refine (f.prod g).range.sum_mem fun l _ ↦ ?_
   rw [smul_mul_assoc, M.val_monomial_mul]

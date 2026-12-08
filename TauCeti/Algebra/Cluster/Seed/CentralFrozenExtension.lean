@@ -68,11 +68,9 @@ theorem IsCentralFrozenExtension.commute_frozen_monomial (h : t.IsCentralFrozenE
 exchange matrix. -/
 theorem IsCentralFrozenExtension.submatrix_matrix_inl (h : t.IsCentralFrozenExtension s) :
     t.state.exchange.matrix.submatrix Sum.inl id = s.state.exchange.matrix := by
+  rw [← h.restrictRows_state, ExchangeData.restrictRows_exchange, ExchangeMatrix.submatrix_matrix]
   ext i k
-  simpa [ExchangeData.restrictRows_exchange, ExchangeMatrix.submatrix_matrix,
-    Function.Embedding.inl_apply] using
-    congrFun (congrFun (congrArg (fun d : ExchangeData 𝕂 row ↦ d.exchange.matrix)
-      h.restrictRows_state) i) k
+  simp only [Matrix.submatrix_apply, Function.Embedding.inl_apply]
 
 /-- The original rows of the extended exchange matrix agree with the original matrix. -/
 theorem IsCentralFrozenExtension.matrix_inl (h : t.IsCentralFrozenExtension s)
@@ -111,9 +109,15 @@ theorem IsCentralFrozenExtension.mutation (h : t.IsCentralFrozenExtension s)
   refine ⟨?_, ?_⟩
   · rw [ht.state_eq, ExchangeData.restrictRows_mutation, h.restrictRows_state, hs.state_eq]
   · apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
-    rw [← formMatrix_def, LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl, ← formMatrix_def,
-      ht.formMatrix_eq, h.formMatrix_eq, formMutation_fromBlocks_zero, h.submatrix_matrix_inl,
-      hs.formMatrix_eq]
+    rw [← t'.formMatrix_def, LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl,
+      ← s'.formMatrix_def]
+    calc
+      t'.formMatrix =
+          formMutation (row.trans Function.Embedding.inl) t.state.exchange.matrix
+            (Matrix.fromBlocks s.formMatrix 0 0 0) k := by
+        rw [ht.formMatrix_eq, h.formMatrix_eq]
+      _ = Matrix.fromBlocks s'.formMatrix 0 0 0 := by
+        rw [formMutation_fromBlocks_zero, h.submatrix_matrix_inl, hs.formMatrix_eq]
 
 end Properties
 

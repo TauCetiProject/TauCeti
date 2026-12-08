@@ -47,6 +47,7 @@ theorem degreePrincipalExtension_polynomial (d : ExchangeData 𝕂 row) :
   (rfl)
 
 /-- The degree-principal extension keeps the original matrix above the new diagonal block. -/
+@[simp]
 theorem degreePrincipalExtension_matrix (d : ExchangeData 𝕂 row) :
     d.degreePrincipalExtension.exchange.matrix = Matrix.fromRows d.exchange.matrix
       (Matrix.diagonal fun k ↦ ((d.polynomial k).degree : ℤ)) :=

@@ -386,7 +386,7 @@ theorem formMutation_fromBlocks_zero {J : Type*} [DecidableEq J] [Fintype J]
     ext (i | j) (i' | j')
     · simp [E, matrixMutationLeft_apply, Matrix.one_apply]
     · simp [E]
-    · rfl
+    · simp [E]
     · simp [E, Matrix.one_apply]
   calc
     _ = Eᵀ * Matrix.fromBlocks Λ 0 0 0 * E := formMutation_def ..

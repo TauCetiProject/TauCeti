@@ -612,6 +612,28 @@ theorem restrictRows_polynomial (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans
     (d.restrictRows e).polynomial = d.polynomial :=
   (rfl)
 
+/-- Restricting along the identity embedding leaves the exchange data unchanged. -/
+@[simp]
+theorem restrictRows_refl (d : ExchangeData 𝕂 row) :
+    d.restrictRows (Function.Embedding.refl I) = d := by
+  ext : 1
+  · rw [restrictRows_exchange (row := row) (Function.Embedding.refl I) d]
+    exact ExchangeMatrix.submatrix_id _ _
+  · exact restrictRows_polynomial (row := row) (Function.Embedding.refl I) d
+
+/-- Restricting rows twice agrees with restricting along the composite embedding. -/
+@[simp]
+theorem restrictRows_restrictRows {I'' : Type*} (e : I ↪ I') (f : I' ↪ I'')
+    (d : ExchangeData 𝕂 ((row.trans e).trans f)) :
+    (d.restrictRows f).restrictRows e = d.restrictRows (e.trans f) := by
+  ext : 1
+  · rw [restrictRows_exchange, restrictRows_exchange, ExchangeMatrix.submatrix_submatrix,
+      restrictRows_exchange (row := row) (e.trans f) d]
+    simp only [Function.Embedding.coe_trans, Function.comp_id]
+    rfl
+  · rw [restrictRows_polynomial, restrictRows_polynomial,
+      restrictRows_polynomial (row := row) (e.trans f) d]
+
 /-- Dividing columns commutes with row restriction. -/
 @[simp]
 theorem restrictRows_dividedColumn (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))

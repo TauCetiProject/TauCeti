@@ -43,17 +43,12 @@ noncomputable def centralPrincipalExtension (s : Seed c row u B) :
   compatibility := by
     apply Matrix.isColumnCompatible_iff.mpr
     intro k i
+    rw [LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl, Fintype.sum_sum_type]
     cases i with
     | inl i =>
-      rw [LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl, Fintype.sum_sum_type]
-      simp only [ExchangeData.degreePrincipalExtension_matrix_inl,
-        Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₁, Matrix.zero_apply,
-        mul_zero, Finset.sum_const_zero, add_zero, Function.Embedding.trans_apply,
-        Function.Embedding.inl_apply, Sum.inl.injEq]
-      exact Matrix.isColumnCompatible_iff.mp s.compatibility k i
-    | inr j =>
-      rw [LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl, Fintype.sum_sum_type]
-      simp [Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂]
+      simpa [Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₂₁] using
+        Matrix.isColumnCompatible_iff.mp s.compatibility k i
+    | inr j => simp [Matrix.fromBlocks_apply₁₂, Matrix.fromBlocks_apply₂₂]
   chart := BasedChart.oreLocalization u _
 
 /-- The canonical extension has the prescribed enlarged exchange data. -/
