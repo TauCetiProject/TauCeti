@@ -1007,6 +1007,18 @@ theorem finsum_complexCutoffPullback_one_apply {ι : Type*} {e : ι → OpenPart
   exact (Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective _).symm
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
+/-- Powers of complex pullbacks of chart cutoffs add up to the sum of the powers of the real
+pullbacks, read as a complex number. The sums are `finsum`s, so no finiteness of the family is
+needed. -/
+theorem finsum_complexCutoffPullback_one_pow_apply {ι : Type*}
+    {e : ι → OpenPartialHomeomorph M E} (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (k : ℕ) (x : M) :
+    ∑ᶠ i, (e i).complexCutoffPullback (he i) (ψ i) 1 x ^ k =
+      ((∑ᶠ i, (e i).cutoffPullback (he i) (ψ i) 1 x ^ k : ℝ) : ℂ) := by
+  simp only [OpenPartialHomeomorph.complexCutoffPullback_one_apply, ← Complex.ofReal_pow]
+  exact (Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective _).symm
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] in
 /-- **Chart cutoffs adding up to one cover the manifold.** If the complex pullbacks of chart cutoffs
 `ψᵢ` add up to `1` at every point, then the chart sources cover `M`: at each point some `ψᵢ ∘ eᵢ` is
 nonzero, so the point lies in the source of `eᵢ`. -/
