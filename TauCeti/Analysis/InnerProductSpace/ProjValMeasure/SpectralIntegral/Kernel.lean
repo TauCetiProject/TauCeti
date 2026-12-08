@@ -42,7 +42,9 @@ theorem mem_ker_spectralIntegral_iff_ae_eq_zero (P : ProjValMeasure X H)
     exact (P.spectralIntegral_apply_eq_zero_iff hf y).1 hy
   · intro h
     have hx : x ∈ (P.spectralIntegral f hf).domain :=
-      (P.mem_spectralIntegral_domain_congr_ae hf measurable_const h).2 (by simp)
+      (P.mem_spectralIntegral_domain_congr_ae hf measurable_const h).2 (by
+        rw [P.spectralIntegral_zero]
+        trivial)
     exact ⟨⟨x, hx⟩, rfl, (P.spectralIntegral_apply_eq_zero_iff hf ⟨x, hx⟩).2 h⟩
 
 /-- Kernel membership is equivalent to being fixed by the zero-set projection. -/
@@ -50,10 +52,10 @@ theorem mem_ker_spectralIntegral_iff_proj_eq_self (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (x : H) :
     x ∈ (P.spectralIntegral f hf).ker ↔
       P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) x = x := by
-  rw [P.mem_ker_spectralIntegral_iff_ae_eq_zero hf,
-    P.proj_apply_eq_self_iff (hf (measurableSet_singleton 0))]
-  change (∀ᵐ t ∂P.diag x, f t = 0) ↔ (P.diag x) {t | f t = 0}ᶜ = 0
-  exact MeasureTheory.ae_iff
+  let hZ : MeasurableSet {t | f t = 0} := hf (measurableSet_singleton 0)
+  rw [P.mem_ker_spectralIntegral_iff_ae_eq_zero hf]
+  change (∀ᵐ t ∂P.diag x, f t = 0) ↔ P.proj {t | f t = 0} hZ x = x
+  exact MeasureTheory.ae_iff.trans (P.proj_apply_eq_self_iff hZ x).symm
 
 /-- The ambient kernel is the range of the zero-set spectral projection. -/
 theorem ker_spectralIntegral (P : ProjValMeasure X H) {f : X → ℂ}
@@ -74,7 +76,7 @@ theorem injective_spectralIntegral_iff_proj_eq_zero (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     Function.Injective (P.spectralIntegral f hf) ↔
       P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0 := by
-  rw [← LinearPMap.ker_eq_bot, P.ker_spectralIntegral hf,
-    ← P.proj_eq_zero_iff_range_eq_bot (hf (measurableSet_singleton 0))]
+  rw [← LinearPMap.ker_eq_bot, P.ker_spectralIntegral hf]
+  exact (P.proj_eq_zero_iff_range_eq_bot (hf (measurableSet_singleton 0))).symm
 
 end TauCeti.ProjValMeasure
