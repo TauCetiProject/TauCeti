@@ -405,6 +405,13 @@ theorem coe_toReferenceCylinderCover (hu : IsSmoothReferenceCylinder I ψ γ γ�
       Quotient.mk'' hu.toUniversalCover :=
   (rfl)
 
+/-- The point of the reference-cylinder cover of a reference cylinder is the image of the point of
+the fibre of the universal cover of that cylinder. -/
+theorem toReferenceCylinderCover_eq_fiberMk (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
+    hu.toReferenceCylinderCover Iω Ic =
+      ReferenceCylinderCover.fiberMk γ₀ Iω Ic ⟨hu.toUniversalCover, hu.proj_toUniversalCover⟩ :=
+  Subtype.ext <| by rw [coe_toReferenceCylinderCover, ReferenceCylinderCover.coe_fiberMk]
+
 section Fiber
 
 variable [LocallyPathConnectedSpace (pathComponent γ₀)]

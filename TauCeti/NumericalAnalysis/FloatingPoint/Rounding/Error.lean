@@ -42,6 +42,8 @@ junk value `0`).
   the pole; the product bound requires `max(k, j) u ≤ 1/2`.
 * `TauCeti.hasRelativeError_prod_of_mul_le`: `∏ (1 + δᵢ) = 1 + η` with `|η| ≤ 1.01 n u` when
   `n u ≤ 0.01`.
+* `TauCeti.abs_sum_sub_sum_one_add_mul_le`: a computed sum `∑ (1 + θᵢ) fᵢ` with `|θᵢ| ≤ g` has
+  forward error at most `g ∑ |fᵢ|`.
 
 ## References
 
@@ -121,6 +123,11 @@ theorem roundingGamma_def (u : ℝ) (n : ℕ) : roundingGamma u n = n * u / (1 -
 /-- `γ_0 = 0`. -/
 @[simp]
 theorem roundingGamma_zero (u : ℝ) : roundingGamma u 0 = 0 := by
+  simp [roundingGamma_def]
+
+/-- With zero unit roundoff, the accumulated rounding constant is zero. -/
+@[simp]
+theorem roundingGamma_zero_left (n : ℕ) : roundingGamma 0 n = 0 := by
   simp [roundingGamma_def]
 
 /-- `γ_n ≥ 0` for `0 ≤ u` and `n u < 1`. -/
@@ -405,5 +412,17 @@ theorem hasRelativeError_prod_of_mul_le {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u 
       have := Real.abs_exp_sub_one_sub_id_le (x := n * u) (by rw [abs_of_nonneg hnu]; linarith)
       linarith [le_abs_self (Real.exp (n * u) - 1 - n * u)]
     _ ≤ 1.01 * n * u := by nlinarith
+
+/-! ### Forward error from relative perturbations -/
+
+/-- **Forward error from a backward error**: a computed sum `∑ (1 + θᵢ) fᵢ` with `|θᵢ| ≤ g`
+differs from `∑ fᵢ` by at most `g ∑ |fᵢ|`. -/
+theorem abs_sum_sub_sum_one_add_mul_le {ι : Type*} (s : Finset ι) {f θ : ι → ℝ} {g : ℝ}
+    (hθ : ∀ i ∈ s, |θ i| ≤ g) :
+    |∑ i ∈ s, f i - ∑ i ∈ s, (1 + θ i) * f i| ≤ g * ∑ i ∈ s, |f i| := by
+  rw [← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+  simp only [add_mul, one_mul, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul]
+  exact mul_le_mul_of_nonneg_right (hθ i hi) (abs_nonneg _)
 
 end TauCeti
