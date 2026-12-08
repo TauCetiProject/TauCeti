@@ -50,7 +50,7 @@ exceptional primes. So `J / (ℚˣ J_U)` is a quotient of a subgroup of the fini
   `OrthogonalCompactOpens.mem_spinorIdeleSubgroup_iff_of_finrank_le_one` in dimension at most one,
   where `J_U` consists of the ideles with trivial square classes everywhere.
 * `OrthogonalCompactOpens.sq_mem_spinorIdeleSubgroup`: `J_U` contains the square ideles.
-* `OrthogonalCompactOpens.squareClass_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup`: in
+* `OrthogonalCompactOpens.mk_snd_apply_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup`: in
   dimension at most one, a unit idele with real coordinate `1` lying in `ℚˣ J_U` has trivial
   square class at every prime.
 * `OrthogonalCompactOpens.finiteIndex_range_diagonal_sup_spinorIdeleSubgroup`: if the local
@@ -117,7 +117,7 @@ theorem mem_spinorIdeleSubgroup_iff_of_finrank_le_one (hV : Module.finrank ℚ V
 real coordinate `1` which is a `p`-adic unit at every prime and lies in `ℚˣ J_U` has trivial square
 class at every prime. If it is `q j` with `j ∈ J_U`, then `q` is positive and has even valuation at
 every prime, so it is the square of a rational number. -/
-theorem squareClass_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup
+theorem mk_snd_apply_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup
     (hV : Module.finrank ℚ V ≤ 1) {e : RatIdeleGroup} (he₁ : e.1 = 1)
     (he : ∀ p : Nat.Primes, e.2 p ∈ unitFiltration ℚ_[p] 0)
     (hmem : e ∈ RatIdeleGroup.diagonal.range ⊔ U.spinorIdeleSubgroup hQ) (p : Nat.Primes) :

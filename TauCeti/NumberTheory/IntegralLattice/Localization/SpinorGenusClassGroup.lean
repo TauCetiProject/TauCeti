@@ -132,7 +132,7 @@ theorem infinite_properSpinorGenusClassGroup (hL : finrank ℤ L ≤ 1) :
   by_contra hne
   -- The idele `(e ℓ)⁻¹ · e ℓ'` lies in `ℚˣ J_L`, so its square class at `ℓ`, that of
   -- `(u ℓ)⁻¹`, is trivial.
-  have := OrthogonalCompactOpens.squareClass_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup
+  have := OrthogonalCompactOpens.mk_snd_apply_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup
     _ _ (L.finrank_carrier ▸ hL) (e := (e ℓ)⁻¹ * e ℓ') (by simp [e])
     (fun p ↦ mul_mem (inv_mem (he ℓ p)) (he ℓ' p)) (QuotientGroup.eq.mp h) ℓ
   refine hu1 ℓ (inv_eq_one.mp ?_)
