@@ -74,6 +74,23 @@ theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
         ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
+/-- Every coordinate other than the selected one has a nonnegative exchange exponent. -/
+theorem exchangeExponent_nonneg_of_ne [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) (l : ℕ) {i : I} (hi : i ≠ row k) : 0 ≤ d.exchangeExponent k l i := by
+  rw [d.exchangeExponent_apply_of_ne k l hi]
+  exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
+    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _))
+
+/-- Adding the selected coordinate's unit exponent makes every entry of an exchange exponent
+nonnegative. -/
+theorem exchangeExponent_add_single_nonneg [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) (l : ℕ) (i : I) :
+    0 ≤ (d.exchangeExponent k l + Finsupp.single (row k) (1 : ℤ)) i := by
+  obtain rfl | hi := eq_or_ne i (row k)
+  · simp
+  · simpa only [Finsupp.add_apply, Finsupp.single_eq_of_ne hi, add_zero] using
+      d.exchangeExponent_nonneg_of_ne k l hi
+
 /-- When column `k` has a nonzero entry, the formal Laurent exponents `d.exchangeExponent k l` for
 `0 ≤ l ≤ r_k` are pairwise distinct. -/
 theorem injOn_exchangeExponent_of_matrix_ne_zero [Finite I] (d : ExchangeData 𝕂 row)
@@ -147,6 +164,19 @@ theorem exchangeExponent_reindex {I' K' : Type*} {row' : K' ↪ I'} [Finite I] [
   classical
   ext i'
   simp [exchangeExponent_apply, Equiv.symm_apply_eq, h]
+
+/-- Restricting an exchange exponent to the retained rows gives the exponent of the restricted
+datum. -/
+@[simp]
+theorem comapDomain_exchangeExponent_restrictRows {I' : Type*} [Finite I] [Finite I']
+    (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) (k : K) (l : ℕ) :
+    Finsupp.comapDomain e (d.exchangeExponent k l) e.injective.injOn =
+      (d.restrictRows e).exchangeExponent k l := by
+  classical
+  ext i
+  simp only [Finsupp.comapDomain_apply, exchangeExponent_apply,
+    restrictRows_dividedColumn, restrictRows_polynomial, Function.Embedding.trans_apply,
+    e.injective.eq_iff]
 
 end Exponents
 
