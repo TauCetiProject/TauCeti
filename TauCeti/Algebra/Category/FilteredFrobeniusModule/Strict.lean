@@ -23,9 +23,9 @@ Frobenius modules.
 
 ## Main results
 
-* `TauCeti.FilteredFrobeniusModule.map_fil_eq_of_surjective_filColimitMapOfLE`: a linear map
-  preserving the filtrations whose induced map `M~ → Ñ` is surjective maps each `Fil^i M` onto
-  `Fil^i N`.
+* `TauCeti.FilteredFrobeniusModule.map_fil_eq_of_surjective_filColimitMapOfLE`: **graded
+  Nakayama**; with `N` Noetherian and `Fil^b N = 0` for some `b`, a linear map preserving the
+  filtrations whose induced map `M~ → Ñ` is surjective maps each `Fil^i M` onto `Fil^i N`.
 * `TauCeti.FilteredFrobeniusModule.map_fil_eq_range_inf_fil`: **strictness**; a morphism of
   generating filtered Frobenius modules, with target of finite length, maps `Fil^i M` onto
   `f(M) ∩ Fil^i N`.
@@ -116,7 +116,7 @@ private theorem gradedReduction_filColimitMapOfLE_mem {g : M →ₗ[W] N}
 
 private theorem map_fil_eq_of_fil_eq_bot {g : M →ₗ[W] N} (hg : ∀ i, M.fil i ≤ (N.fil i).comap g)
     {i : ℤ} (hi : N.fil i = ⊥) : (M.fil i).map g = N.fil i :=
-  hi ▸ le_bot_iff.1 (hi ▸ Submodule.map_le_iff_le_comap.2 (hg i))
+  (eq_bot_iff.2 ((Submodule.map_le_iff_le_comap.2 (hg i)).trans hi.le)).trans hi.symm
 
 /-- The inductive step of graded Nakayama: if `g` maps `Fil^(j+1) M` onto `Fil^(j+1) N`, then it
 maps `Fil^j M` onto `Fil^j N`. -/
@@ -164,7 +164,12 @@ variable {M N : FilteredFrobeniusModule.{v} σ ϖ}
 
 /-- A submodule `L` of `N` with the filtration `L ∩ Fil^i N` induced from `N`. Its module `L~`
 only depends on this filtration; its divided Frobenius maps are taken to be zero, since `L` need
-not be stable under those of `N`. -/
+not be stable under those of `N`.
+
+Its carrier is definitionally `L` and its `i`-th filtration is definitionally
+`(N.fil i).comap L.subtype`. The helpers `toImage`, `ofInduced`, `fil_le_comap_toImage` and
+`fil_le_comap_ofInduced`, and the `IsNoetherian` instance in `map_fil_eq_range_inf_fil`, rely on
+these definitional equalities. -/
 private def inducedFiltration (N : FilteredFrobeniusModule.{v} σ ϖ) (L : Submodule W N) :
     FilteredFrobeniusModule.{v} σ ϖ where
   toModuleCat := ModuleCat.of W L
