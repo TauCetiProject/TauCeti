@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
-public import TauCeti.Analysis.Normed.Module.InfDist
 public import TauCeti.Geometry.Symplectic.Lagrangian.NormalPrimitive.Basic
 
+import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -44,8 +44,8 @@ only near `L`:
 * **The distance bound.** `‖β_x‖ ≤ ‖G(P x)‖ ‖J(P x)‖ ‖P‖² ‖x - P x‖`
   (`Submodule.IsTopCompl.norm_normalPrimitive_le`), and `‖x - P x‖` is at most a constant times
   the distance from `x` to `L`, since the projection `x ↦ x - P x` vanishes on `L`
-  (`ContinuousLinearMap.norm_apply_le_mul_infDist_of_le_ker`, in
-  `TauCeti.Analysis.Normed.Module.InfDist`).
+  (`Submodule.norm_apply_le_norm_mul_norm_quotientMk` and `Submodule.norm_mkQL_apply`, in
+  `TauCeti.Analysis.Normed.Module.Quotient`).
   So if `J` and `G` are continuous on a compact set `K`, then `‖β_x‖ ≤ C dist(x, L)` whenever
   `P x ∈ K` (`Submodule.IsTopCompl.exists_forall_norm_normalPrimitive_le_mul_infDist`).
 * **The derivative along `L`.** At `y ∈ L` the normal component vanishes, so only its own
@@ -153,7 +153,8 @@ theorem exists_forall_norm_normalPrimitive_le_mul_infDist {K : Set V} (hK : IsCo
         mul_le_mul (hCG _ hx) (hCJ _ hx) (norm_nonneg _) hG0
       rw [hQ]
       exact mul_le_mul (mul_le_mul_of_nonneg_right hGJ (by positivity))
-        ((F.projectionL L h.symm).norm_apply_le_mul_infDist_of_le_ker (ker_projectionL h.symm).ge x)
+        ((L.norm_apply_le_norm_mul_norm_quotientMk _ (ker_projectionL h.symm).ge x).trans_eq
+          (by rw [← L.norm_mkQL_apply, Submodule.mkQL_apply, Submodule.mkQ_apply]))
         (norm_nonneg _)
         (mul_nonneg (mul_nonneg hG0 ((norm_nonneg _).trans (hCJ _ hx))) (by positivity))
     _ = _ := by ring

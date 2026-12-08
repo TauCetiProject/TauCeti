@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
-public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.FiniteSpan
 import TauCeti.Topology.Frontier
-import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Distance to the frontier of a set
@@ -36,11 +34,6 @@ For a bounded set `K` and a submodule `W`, the distances `infDist v W` with `v �
 since each is at most `‖v‖`, so each of them is at most their supremum over `K`
 (`Bornology.IsBounded.infDist_le_iSup_infDist`).
 
-A continuous linear map `f` vanishing on a submodule `L`, such as the projection onto a topological
-complement of `L` along `L`, is controlled by the distance to `L`: `‖f x‖ ≤ ‖f‖ infDist x L`
-(`ContinuousLinearMap.norm_apply_le_mul_infDist_of_le_ker`), since `f x = f (x - a)` for every
-`a ∈ L`.
-
 ## Main results
 
 * `TauCeti.infEDist_frontier_eq_infEDist_compl`: for `x ∈ closure s`,
@@ -53,8 +46,6 @@ complement of `L` along `L`, is controlled by the distance to `L`: `‖f x‖ �
   interior corkscrew condition from the frontier of a domain to all points of its closure.
 * `Bornology.IsBounded.infDist_le_iSup_infDist`: the distance of a point of a bounded set `K` to a
   submodule is at most the supremum of these distances over `K`.
-* `ContinuousLinearMap.norm_apply_le_mul_infDist_of_le_ker`: a continuous linear map vanishing on a
-  submodule `L` is bounded by the distance to `L`.
 -/
 
 public section
@@ -130,22 +121,3 @@ theorem _root_.Bornology.IsBounded.infDist_le_iSup_infDist {F 𝕜 : Type*}
   exact (W.infDist_le_norm _).trans (hC w w.prop)
 
 end TauCeti
-
-namespace ContinuousLinearMap
-
-variable {𝕜 𝕜₂ E E' : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
-  [SeminormedAddCommGroup E] [SeminormedAddCommGroup E'] [NormedSpace 𝕜 E] [NormedSpace 𝕜₂ E']
-  {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
-
-/-- A continuous linear map vanishing on a submodule `L` is bounded by the distance to `L`:
-`‖f x‖ ≤ ‖f‖ infDist x L`. For the projection onto a topological complement of `L` along `L`, this
-bounds the component of `x` off `L`. -/
-theorem norm_apply_le_mul_infDist_of_le_ker (f : E →SL[σ] E') {L : Submodule 𝕜 E}
-    (hf : L ≤ f.ker) (x : E) : ‖f x‖ ≤ ‖f‖ * Metric.infDist x (L : Set E) :=
-  -- `f x = f (x - a)` for every `a ∈ L`.
-  Metric.le_mul_infDist ⟨0, L.zero_mem⟩ fun a ha ↦ by
-    have hfa : f a = 0 := hf ha
-    rw [dist_eq_norm, ← sub_zero (f x), ← hfa, ← map_sub]
-    exact f.le_opNorm _
-
-end ContinuousLinearMap
