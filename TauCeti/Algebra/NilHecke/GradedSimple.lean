@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
-public import TauCeti.Algebra.NilHecke.Basis
 public import TauCeti.Algebra.NilHecke.Coinvariant
 public import TauCeti.Algebra.NilHecke.Polynomial.Grading
 public import TauCeti.Algebra.NilHecke.Scalars
-public import TauCeti.GroupTheory.Coxeter.LongestElement
-public import TauCeti.GroupTheory.Perm.LongestElement
 
 /-!
 # Graded simple modules of the nilHecke algebra
@@ -36,8 +33,6 @@ ring.
 
 ## Main results
 
-* `TauCeti.NilHeckeAlgebra.gradedPiece_eq_bot_of_lt`: the nilHecke algebra has no nonzero
-  elements of degree below `-n(n-1)`.
 * `TauCeti.NilHeckeAlgebra.coinvariantModule`: the graded coinvariant module.
 * `TauCeti.NilHeckeAlgebra.simple_coinvariantModule`: over a field it is a simple graded module.
 * `TauCeti.NilHeckeAlgebra.exists_iso_shiftObj_coinvariantModule`: **every graded simple
@@ -57,49 +52,11 @@ noncomputable section
 
 namespace TauCeti.NilHeckeAlgebra
 
-open MvPolynomial PolynomialCoinvariant CategoryTheory BraidGroup
+open MvPolynomial PolynomialCoinvariant CategoryTheory
 
 universe u
 
 variable {R : Type u} [CommRing R] {n : ℕ}
-
-/-! ### Degrees of basis vectors -/
-
-/-- A reduced crossing product has degree `-2ℓ(w)`. -/
-theorem dPerm_mem_gradedPiece (w : Equiv.Perm (Fin n)) :
-    dPerm (R := R) w ∈ gradedPiece R n (-2 * (permCoxeterSystem n).length w) := by
-  obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
-  have h := SetLike.list_prod_map_mem_graded ω (fun _ ↦ (-2 : ℤ)) (d (R := R))
-    fun r _ ↦ d_mem_gradedPiece r
-  rw [dPerm_wordProd ω hω, hω]
-  simpa [mul_comm] using h
-
-/-- The nilHecke basis vector `x^a ∂_w` is homogeneous of degree `2|a| - 2ℓ(w)`. -/
-theorem basis_mem_gradedPiece (a : Fin n →₀ ℕ) (w : Equiv.Perm (Fin n)) :
-    basis (R := R) (a, w) ∈ gradedPiece R n
-      (Finsupp.weight (fun _ : Fin n ↦ (2 : ℤ)) a + -2 * (permCoxeterSystem n).length w) := by
-  rw [basis_apply]
-  exact SetLike.mul_mem_graded (polynomialMap_monomial_mem_gradedPiece a 1)
-    (dPerm_mem_gradedPiece w)
-
-/-- **The nilHecke algebra is bounded below**: it has no nonzero homogeneous elements of degree
-less than `-n(n-1)`, the degree of the longest crossing product. -/
-theorem gradedPiece_eq_bot_of_lt {j : ℤ} (hj : j < -2 * n.choose 2) :
-    gradedPiece R n j = ⊥ := by
-  have hb : ∀ b, GradedAlgebra.proj (gradedPiece R n) j (basis (R := R) b) = 0 := by
-    rintro ⟨a, w⟩
-    rw [GradedAlgebra.proj_apply,
-      DirectSum.decompose_of_mem_ne _ (basis_mem_gradedPiece a w)]
-    have hℓ := (isLongest_permCoxeterSystem_revPerm n).length_le w
-    rw [permCoxeterSystem_length_revPerm] at hℓ
-    have ha : 0 ≤ Finsupp.weight (fun _ : Fin n ↦ (2 : ℤ)) a := by
-      rw [Finsupp.weight_apply]
-      exact Finsupp.sum_nonneg fun i _ ↦ nsmul_nonneg (by norm_num) _
-    omega
-  refine (Submodule.eq_bot_iff _).2 fun a ha ↦ ?_
-  rw [← DirectSum.decompose_of_mem_same _ ha, ← GradedAlgebra.proj_apply,
-    ← basis.linearCombination_repr a, Finsupp.apply_linearCombination]
-  simp [Function.comp_def, hb, Finsupp.linearCombination_apply]
 
 /-! ### The graded coinvariant module -/
 

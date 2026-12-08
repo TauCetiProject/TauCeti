@@ -122,29 +122,6 @@ theorem weightedHomogeneousComponent_smul {a : NilHeckeAlgebra R n} {d : ℤ}
   simpa only [add_sub_cancel, coe_decompose_weightedHomogeneousSubmodule,
     DistribSMul.toAddMonoidHom_apply] using h.symm
 
-/-- A dot monomial has degree twice its total exponent. -/
-theorem polynomialMap_monomial_mem_gradedPiece (a : Fin n →₀ ℕ) (c : R) :
-    polynomialMap R n (monomial a c) ∈
-      gradedPiece R n (Finsupp.weight (fun _ : Fin n ↦ (2 : ℤ)) a) := by
-  rw [← mul_one c, ← smul_eq_mul, ← smul_monomial, map_smul]
-  refine Submodule.smul_mem _ c ?_
-  induction a using Finsupp.induction with
-  | zero => simpa using SetLike.GradedOne.one_mem (A := gradedPiece R n)
-  | single_add i k a _ _ ih =>
-    rw [monomial_single_add, map_mul, map_pow, polynomialMap_X, map_add,
-      Finsupp.weight_single]
-    exact SetLike.mul_mem_graded (SetLike.pow_mem_graded k (x_mem_gradedPiece i)) ih
-
-/-- Evaluating at the dots a polynomial that is homogeneous of weight `e`, for variables of
-weight two, gives a nilHecke element of degree `e`. -/
-theorem polynomialMap_mem_gradedPiece {p : MvPolynomial (Fin n) R} {e : ℤ}
-    (hp : p.IsWeightedHomogeneous (fun _ ↦ (2 : ℤ)) e) :
-    polynomialMap R n p ∈ gradedPiece R n e := by
-  induction hp using IsWeightedHomogeneous.induction_on with
-  | zero => simp
-  | add p q _ _ hp hq => simpa using add_mem hp hq
-  | monomial a c ha => simpa [ha] using polynomialMap_monomial_mem_gradedPiece a c
-
 /-- The homogeneous components of the graded polynomial module are the weighted homogeneous
 components for variables of weight two. -/
 theorem coe_decompose_polynomialModule (p : MvPolynomial (Fin n) R) (e : ℤ) :
