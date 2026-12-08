@@ -26,7 +26,11 @@ symplectic (`TauCeti.BilinForm.IsIsometry.toMatrix_mem_symplecticGroup`), so the
   `t ^ (2 g) p (1 / t) = p (t)` (`TauCeti.BilinForm.IsIsometry.reflect_reverse_charpoly`);
 * `p' (1) = g det (1 - f)` (`TauCeti.BilinForm.IsIsometry.derivative_eval_one_reverse_charpoly`);
 * the coefficient of `t ^ a` in `p (t) / (1 - t) ^ 2` is `det (1 - f) (a + 1 - g)` for every
-  `a ≥ 2 g - 1` (`TauCeti.BilinForm.IsIsometry.coeff_coe_reverse_charpoly_mul_mk_one_sq`).
+  `a ≥ 2 g - 1` (`TauCeti.BilinForm.IsIsometry.coeff_coe_reverse_charpoly_mul_mk_one_sq`), and
+  in lower degrees the coefficients of `t ^ a` and `t ^ b` with `a + b = 2 g - 2` differ by
+  `det (1 - f) (a + 1 - g)`
+  (`coeff_coe_reverse_charpoly_mul_mk_one_sq_sub_coeff_coe_reverse_charpoly_mul_mk_one_sq`, in
+  the namespace `TauCeti.BilinForm.IsIsometry`).
 
 The action on the first cohomology of a closed oriented surface of a self-map of degree one is an
 isometry of the cup pairing, and `p (t) / (1 - t) ^ 2` is then its Lefschetz zeta function; these
@@ -96,5 +100,22 @@ theorem coeff_coe_reverse_charpoly_mul_mk_one_sq (hB : B.IsAlt) (hnd : B.Nondege
     Matrix.reverse_charpoly, ← LinearMap.det_toMatrix b, map_sub, LinearMap.toMatrix_one]
   rw [hm, ← Fintype.card_fin m] at ha
   simpa using SymplecticGroup.coeff_coe_charpolyRev_mul_mk_one_sq hA ha
+
+/-- **Reflected coefficients**: for an isometry `f` of a nondegenerate alternating form on a
+space of dimension `2 g` and degrees `a`, `b` with `a + b = 2 g - 2`, the coefficients of `t ^ a`
+and `t ^ b` in `det (1 - t f) / (1 - t) ^ 2` differ by `det (1 - f) (a + 1 - g)`. -/
+theorem coeff_coe_reverse_charpoly_mul_mk_one_sq_sub_coeff_coe_reverse_charpoly_mul_mk_one_sq
+    (hB : B.IsAlt) (hnd : B.Nondegenerate) (hf : IsIsometry B f) {a b : ℕ}
+    (hab : a + b + 2 = finrank K V) :
+    PowerSeries.coeff a ((f.charpoly.reverse : PowerSeries K) * PowerSeries.mk 1 ^ 2) -
+        PowerSeries.coeff b ((f.charpoly.reverse : PowerSeries K) * PowerSeries.mk 1 ^ 2) =
+      LinearMap.det (1 - f) * ((a : K) + 1 - ((finrank K V / 2 : ℕ) : K)) := by
+  obtain ⟨m, b', hm, hA⟩ := hf.exists_toMatrix_mem_symplecticGroup hB hnd
+  rw [hm, Nat.mul_div_cancel_left m two_pos, ← LinearMap.charpoly_toMatrix f b',
+    Matrix.reverse_charpoly, ← LinearMap.det_toMatrix b', map_sub, LinearMap.toMatrix_one]
+  rw [hm, ← Fintype.card_fin m] at hab
+  simpa using
+    SymplecticGroup.coeff_coe_charpolyRev_mul_mk_one_sq_sub_coeff_coe_charpolyRev_mul_mk_one_sq
+      hA hab
 
 end TauCeti.BilinForm.IsIsometry

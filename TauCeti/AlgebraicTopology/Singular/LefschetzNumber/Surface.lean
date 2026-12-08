@@ -57,13 +57,18 @@ symplectic matrices of `TauCeti.LinearAlgebra.BilinearForm.Isometry.Charpoly` gi
   (`TauCeti.HomologicalOrientation.derivative_eval_one_reverse_charpoly_singularHomologyMap_one`);
 * the coarse coefficients of the Lefschetz zeta function: the coefficient of `t ^ a` in `ζ_f` is
   `det (1 - P) (a + 1 - g)` for every `a ≥ 2 g - 1`
-  (`TauCeti.HomologicalOrientation.coeff_lefschetzZeta_of_degree_eq_one`).
+  (`TauCeti.HomologicalOrientation.coeff_lefschetzZeta_of_degree_eq_one`);
+* the reflected coefficients: the coefficients `c_a` and `c_b` of `ζ_f` with `a + b = 2 g - 2`
+  satisfy `c_a - c_b = det (1 - P) (a + 1 - g)`
+  (`TauCeti.HomologicalOrientation.coeff_lefschetzZeta_sub_coeff_lefschetzZeta_of_degree_eq_one`).
 
 For the orientation-preserving monodromy `φ` of a surface mapping torus, the coefficients of
-`ζ_φ` from degree `2 g - 1` on are thus `det (1 - P) (a + 1 - g)`. When every iterate of `φ` has
-only nondegenerate fixed points, the Lefschetz fixed point theorem, which is not proved here,
-identifies `ζ_φ` with the dynamical zeta function that counts the periodic points of `φ` weighted
-by their fixed-point indices `±1`, rather than the unweighted Artin–Mazur zeta function.
+`ζ_φ` from degree `2 g - 1` on are thus `det (1 - P) (a + 1 - g)`, and for `g ≤ a ≤ 2 g - 2` the
+coefficient of degree `a` is the one of degree `2 g - 2 - a` plus `det (1 - P) (a + 1 - g)`. When
+every iterate of `φ` has only nondegenerate fixed points, the Lefschetz fixed point theorem, which
+is not proved here, identifies `ζ_φ` with the dynamical zeta function that counts the periodic
+points of `φ` weighted by their fixed-point indices `±1`, rather than the unweighted Artin–Mazur
+zeta function.
 
 ## Main results
 
@@ -81,6 +86,9 @@ by their fixed-point indices `±1`, rather than the unweighted Artin–Mazur zet
   `1` is `g det (1 - f_*)` with `2 g = dim H₁(M; k)`.
 * `TauCeti.HomologicalOrientation.coeff_lefschetzZeta_of_degree_eq_one`: for a map of degree one,
   the coefficient of `t ^ a` in `ζ_f` is `det (1 - f_*) (a + 1 - g)` for `a ≥ 2 g - 1`.
+* `TauCeti.HomologicalOrientation.coeff_lefschetzZeta_sub_coeff_lefschetzZeta_of_degree_eq_one`:
+  for a map of degree one, the coefficients of `t ^ a` and `t ^ b` in `ζ_f` with
+  `a + b = 2 g - 2` differ by `det (1 - f_*) (a + 1 - g)`.
 
 ## References
 
@@ -265,6 +273,22 @@ theorem derivative_eval_one_reverse_charpoly_singularHomologyMap_one (h2 : (2 : 
   rw [hchar, hrank, hdet, ← Module.End.one_eq_id]
   exact hf'.derivative_eval_one_reverse_charpoly hB hnd
 
+/-- For a self-map `f` of degree one and a field `k` of characteristic zero, the Lefschetz zeta
+function is `det (1 - t f^* | H¹(M; k)) (∑ tⁿ) ^ 2`. -/
+private theorem lefschetzZeta_eq_reverse_charpoly_singularCohomologyMap_mul_mk_one_sq
+    [Algebra ℚ k] {f : C(M, M)} (hf : o.degree o hE f = 1) :
+    haveI := finite_singularCohomology_of_finiteCWType M k 1
+    f.lefschetzZeta k = ((TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat k)) (k := k)
+      (M := 𝟙_ (ModuleCat k)) (TopCat.ofHom f) 1).hom.charpoly.reverse : k⟦X⟧) *
+        PowerSeries.mk 1 ^ 2 := by
+  have := finite_singularCohomology_of_finiteCWType M k 1
+  -- Over a field, `((1 - t) ^ 2)⁻¹ = (∑ tⁿ) ^ 2`.
+  have hinv : ((1 - PowerSeries.X : k⟦X⟧) ^ 2)⁻¹ = PowerSeries.mk 1 ^ 2 :=
+    ((PowerSeries.eq_inv_iff_mul_eq_one (by simp)).2
+      (by rw [← mul_pow, PowerSeries.mk_one_mul_one_sub_eq_one, one_pow])).symm
+  rw [o.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one hE k hf,
+    (charpoly_and_finrank_and_det_singularHomologyMap_one k f).1, hinv]
+
 /-- **The coarse coefficients of the Lefschetz zeta function of a surface map of degree one.** For
 a self-map `f` of degree one of a compact connected homologically oriented surface of finite CW
 type, such as an orientation-preserving homeomorphism, and a field `k` of characteristic zero,
@@ -279,18 +303,38 @@ theorem coeff_lefschetzZeta_of_degree_eq_one [Algebra ℚ k] {f : C(M, M)}
         ((a : k) + 1 - ((finrank k (((singularChains k).obj (TopCat.of M)).homology 1) / 2 : ℕ) :
           k)) := by
   have : CharZero k := algebraRat.charZero k
-  have h2 : (2 : k) ≠ 0 := two_ne_zero
-  obtain ⟨hB, hnd, hf'⟩ := o.isAlt_and_nondegenerate_and_isIsometry_singularCupPairing hE k h2 hf
+  obtain ⟨hB, hnd, hf'⟩ :=
+    o.isAlt_and_nondegenerate_and_isIsometry_singularCupPairing hE k two_ne_zero hf
   have := finite_singularCohomology_of_finiteCWType M k 1
-  obtain ⟨hchar, hrank, hdet⟩ := charpoly_and_finrank_and_det_singularHomologyMap_one k f
+  obtain ⟨-, hrank, hdet⟩ := charpoly_and_finrank_and_det_singularHomologyMap_one k f
   rw [hrank] at ha ⊢
-  -- Over a field, `((1 - t) ^ 2)⁻¹ = (∑ tⁿ) ^ 2`.
-  have hinv : ((1 - PowerSeries.X : k⟦X⟧) ^ 2)⁻¹ = PowerSeries.mk 1 ^ 2 :=
-    ((PowerSeries.eq_inv_iff_mul_eq_one (by simp)).2
-      (by rw [← mul_pow, PowerSeries.mk_one_mul_one_sub_eq_one, one_pow])).symm
-  rw [o.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one hE k hf, hchar, hdet, hinv,
+  rw [o.lefschetzZeta_eq_reverse_charpoly_singularCohomologyMap_mul_mk_one_sq hE k hf, hdet,
     ← Module.End.one_eq_id]
   exact hf'.coeff_coe_reverse_charpoly_mul_mk_one_sq hB hnd ha
+
+/-- **The reflected coefficients of the Lefschetz zeta function of a surface map of degree one.**
+For a self-map `f` of degree one of a compact connected homologically oriented surface of finite
+CW type, such as an orientation-preserving homeomorphism, and a field `k` of characteristic zero,
+the coefficients of `t ^ a` and `t ^ b` in the Lefschetz zeta function
+`ζ_f = det (1 - t f_* | H₁(M; k)) / (1 - t)²`, for `a + b = 2 g - 2`, differ by
+`det (1 - f_*) (a + 1 - g)`, where `2 g = dim H₁(M; k)`. -/
+theorem coeff_lefschetzZeta_sub_coeff_lefschetzZeta_of_degree_eq_one [Algebra ℚ k]
+    {f : C(M, M)} (hf : o.degree o hE f = 1) {a b : ℕ}
+    (hab : a + b + 2 = finrank k (((singularChains k).obj (TopCat.of M)).homology 1)) :
+    PowerSeries.coeff a (f.lefschetzZeta k) - PowerSeries.coeff b (f.lefschetzZeta k) =
+      LinearMap.det (LinearMap.id - ContinuousMap.singularHomologyMap k 1 f) *
+        ((a : k) + 1 - ((finrank k (((singularChains k).obj (TopCat.of M)).homology 1) / 2 : ℕ) :
+          k)) := by
+  have : CharZero k := algebraRat.charZero k
+  obtain ⟨hB, hnd, hf'⟩ :=
+    o.isAlt_and_nondegenerate_and_isIsometry_singularCupPairing hE k two_ne_zero hf
+  have := finite_singularCohomology_of_finiteCWType M k 1
+  obtain ⟨-, hrank, hdet⟩ := charpoly_and_finrank_and_det_singularHomologyMap_one k f
+  rw [hrank] at hab ⊢
+  rw [o.lefschetzZeta_eq_reverse_charpoly_singularCohomologyMap_mul_mk_one_sq hE k hf, hdet,
+    ← Module.End.one_eq_id]
+  exact hf'.coeff_coe_reverse_charpoly_mul_mk_one_sq_sub_coeff_coe_reverse_charpoly_mul_mk_one_sq
+    hB hnd hab
 
 end Symplectic
 
