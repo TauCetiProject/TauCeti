@@ -93,12 +93,8 @@ theorem finrank_singularHomology_totalPair_le (n : ℕ)
         finrank k ((outerPair.obj T).singularHomology V n : ModuleCat k) := by
   set f := (TopPair.singularHomologyMap (innerToTotal.app T) V n).hom
   set g := (TopPair.singularHomologyMap (totalToOuter.app T) V n).hom
-  have : Module.Finite k (LinearMap.ker g) := by
-    rw [(T.exact_total V n).linearMap_ker_eq]
-    infer_instance
-  -- `rank Hₙ(X, B) = rank im g + rank ker g`, and `ker g = im f` by exactness.
-  rw [← g.finrank_range_add_finrank_ker_of_finite_ker, (T.exact_total V n).linearMap_ker_eq,
-    add_comm]
+  -- `rank Hₙ(X, B) = rank im f + rank im g` by exactness.
+  rw [(T.exact_total V n).finrank_eq_finrank_range_add_finrank_range]
   exact add_le_add (LinearMap.finrank_range_le f) (Submodule.finrank_le (LinearMap.range g))
 
 /-- The rank count along the long exact sequence of a triple, with the signs `(-1) ^ i` of

@@ -44,15 +44,16 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
   rw [← (f.domRestrict p).finrank_range_add_finrank_ker, range_domRestrict, ker_domRestrict,
     ← Submodule.finrank_map_subtype_eq p, Submodule.map_comap_subtype]
 
-/-- **Rank–nullity with finite kernel and codomain.** Mathlib's
-`LinearMap.finrank_range_add_finrank_ker` asks the source of `f` to be finitely generated. Over a
-ring with the rank–nullity property it suffices that the kernel and the codomain are: the range,
-a submodule of the codomain, then has finite rank, and so has the source, whose rank is the sum.
-Over a non-noetherian ring the source need not be finitely generated. -/
+/-- **Rank–nullity with finite kernel and codomain.** Over a ring with `StrongRankCondition` and
+`HasRankNullity`, if the kernel of `f : M →ₗ[K] N` and the codomain `N` are finitely generated,
+then `finrank (range f) + finrank (ker f) = finrank M`. The source `M` need not be finitely
+generated. -/
 theorem finrank_range_add_finrank_ker_of_finite_ker {K : Type*} {M : Type v} {N : Type*} [Ring K]
     [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup M] [Module K M] [AddCommGroup N]
     [Module K N] (f : M →ₗ[K] N) [Module.Finite K N] [Module.Finite K (ker f)] :
     Module.finrank K (range f) + Module.finrank K (ker f) = Module.finrank K M := by
+  -- The range, a submodule of the finitely generated codomain, has finite rank, and so has the
+  -- source, whose rank is the sum.
   have h := f.lift_rank_range_add_rank_ker
   have hr : Module.rank K (range f) < Cardinal.aleph0 :=
     (Submodule.rank_le _).trans_lt (Module.rank_lt_aleph0 K N)

@@ -64,9 +64,11 @@ theory,
 `Module.sum_neg_one_pow_finrank_eq_zero_of_exact` treats a finite exact sequence indexed by
 `Fin (n + 2)` with a single family of spaces; the long exact sequences of homology theories are
 instead indexed by `ℕ` with three families of spaces, which is the form taken here. The ring
-only needs the rank–nullity property (`HasRankNullity`), so this holds over a division ring and
-over a commutative domain such as `ℤ`, where the rank of a finitely generated abelian group is the
-rank of its free part.
+needs `StrongRankCondition` and the rank–nullity property (`HasRankNullity`), so this holds over a
+division ring and over a commutative domain such as `ℤ`, where the rank of a finitely generated
+abelian group is the rank of its free part. Its degreewise step is
+`Function.Exact.finrank_eq_finrank_range_add_finrank_range`: in an exact pair `A → B → C` with `A`
+and `C` finitely generated, the rank of `B` is the sum of the ranks of the two images.
 
 For four consecutive maps, `LinearMap.finrank_sub_finrank_sub_finrank_of_exact` gives the
 alternating dimension difference with endpoint kernel corrections.
@@ -328,6 +330,20 @@ theorem finrank_eq_add {k M N P : Type*} [DivisionRing k] [AddCommGroup M] [Modu
   rw [← g.finrank_range_add_finrank_ker, LinearMap.range_eq_top.2 hg, finrank_top,
     h.linearMap_ker_eq, LinearMap.finrank_range_of_inj hf, add_comm]
 
+universe v in
+/-- In an exact pair `A → B → C` of modules over a ring with `StrongRankCondition` and
+`HasRankNullity`, with `A` and `C` finitely generated, the rank of `B` is the sum of the ranks of
+the two images. Compare `LinearMap.finrank_eq_finrank_range_add_finrank_range_of_exact`, which
+assumes instead that `B` is finite-dimensional over a division ring. -/
+theorem finrank_eq_finrank_range_add_finrank_range {k A C : Type*} {B : Type v} [Ring k]
+    [StrongRankCondition k] [HasRankNullity.{v} k] [AddCommGroup A] [Module k A] [AddCommGroup B]
+    [Module k B] [AddCommGroup C] [Module k C] [Module.Finite k A] [Module.Finite k C]
+    {f : A →ₗ[k] B} {g : B →ₗ[k] C} (h : Exact f g) :
+    Module.finrank k B =
+      Module.finrank k (LinearMap.range f) + Module.finrank k (LinearMap.range g) := by
+  have : Module.Finite k (LinearMap.ker g) := h.linearMap_ker_eq ▸ inferInstance
+  rw [← g.finrank_range_add_finrank_ker_of_finite_ker, h.linearMap_ker_eq, add_comm]
+
 section Projective
 
 variable {R K X Y : Type*} [Semiring R] [AddCommGroup K] [Module R K] [AddCommGroup X]
@@ -530,8 +546,8 @@ variable {k : Type*} [Ring k] [StrongRankCondition k] [HasRankNullity.{u} k] {X 
 /-- The alternating rank sum of an exact augmented sequence through degree `n` equals
 `rank M` plus the signed rank of the image of the next differential. Only the terms through
 `n` need be finitely generated; neither the whole sequence nor its augmentation need be bounded.
-The ring `k` only needs to satisfy the rank–nullity theorem, as division rings and commutative
-domains such as `ℤ` do. -/
+The ring `k` needs `StrongRankCondition` and `HasRankNullity`, as division rings and commutative
+domains such as `ℤ` have. -/
 theorem sum_range_neg_one_pow_finrank_eq_add_of_exact
     (d : ∀ i, X (i + 1) →ₗ[k] X i) (π : X 0 →ₗ[k] M)
     (hπ : Function.Surjective π) (h₀ : Function.Exact (d 0) π)
@@ -572,7 +588,8 @@ variable {k : Type*} [Ring k] [StrongRankCondition k] [HasRankNullity.{u} k] {A 
 satisfy the truncated Euler relation: the alternating sum through degree `n` of
 `rank Aᵢ - rank Bᵢ + rank Cᵢ` is, up to the sign `(-1)ⁿ`, the rank of the image of the
 connecting map `Cₙ₊₁ ⟶ Aₙ` that the truncation cuts off. Only the terms `Aᵢ` and `Cᵢ` through
-degree `n` need be finitely generated, and `k` only needs to satisfy the rank–nullity theorem. -/
+degree `n` need be finitely generated, and `k` needs `StrongRankCondition` and
+`HasRankNullity`. -/
 theorem sum_range_neg_one_pow_finrank_eq_of_exact (hfg : ∀ n, Function.Exact (f n) (g n))
     (hgδ : ∀ n, Function.Exact (g (n + 1)) (δ n)) (hδf : ∀ n, Function.Exact (δ n) (f n))
     (hg : Function.Surjective (g 0)) (n : ℕ) (hA : ∀ i ≤ n, Module.Finite k (A i))
@@ -587,12 +604,9 @@ theorem sum_range_neg_one_pow_finrank_eq_of_exact (hfg : ∀ n, Function.Exact (
     rw [← (f i).finrank_range_add_finrank_ker, (hδf i).linearMap_ker_eq, add_comm]
   have hB (i : ℕ) (hi : i ≤ n) : finrank k (B i) =
       finrank k (LinearMap.range (f i)) + finrank k (LinearMap.range (g i)) := by
+    have := hA i hi
     have := hC i hi
-    have : Module.Finite k (LinearMap.ker (g i)) := by
-      have := hA i hi
-      rw [(hfg i).linearMap_ker_eq]
-      infer_instance
-    rw [← (g i).finrank_range_add_finrank_ker_of_finite_ker, (hfg i).linearMap_ker_eq, add_comm]
+    exact (hfg i).finrank_eq_finrank_range_add_finrank_range
   have hC' (i : ℕ) (hi : i + 1 ≤ n) : finrank k (C (i + 1)) =
       finrank k (LinearMap.range (g (i + 1))) + finrank k (LinearMap.range (δ i)) := by
     have := hC (i + 1) hi
