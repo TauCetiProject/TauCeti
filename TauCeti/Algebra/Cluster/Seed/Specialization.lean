@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.Mutation
 public import TauCeti.Algebra.QuantumTorus.Specialization
 
 /-!
