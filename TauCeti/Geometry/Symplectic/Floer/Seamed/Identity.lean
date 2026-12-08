@@ -39,7 +39,10 @@ loop of the sector lies in the subgroup of the cover
 cover is the sector itself: its projection is bijective
 (`TauCeti.Floer.bijective_referenceCylinderCoverProj_const_refl`), and a homeomorphism when the
 sector is locally path-connected and semilocally simply connected
-(`TauCeti.Floer.referenceCylinderCoverConstReflHomeomorph`). So on this component the reference
+(`TauCeti.Floer.referenceCylinderCoverConstReflHomeomorph`). These are the general vanishing
+results of `TauCeti.Floer.referenceCylinderCoverSubgroup_eq_top_iff` and
+`TauCeti.Floer.referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot`, the latter built on
+`TauCeti.UniversalCover.subgroupQuotientHomeomorphOfEqTop`. So on this component the reference
 cylinders carry no more data than the generators, as the caps of contractible loops carry none when
 `Γ = 0`. This uses that the base point is a constant loop: the transgressions need not vanish on
 the tori swept out in other components. For the torus `F = ℝ² / ℤ²` with `ω` its area, the loop
@@ -195,11 +198,9 @@ theorem referenceCylinderCoverSubgroup_const_refl_eq_top :
         (ω.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom)
         (c.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
-          (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom) = ⊤ := by
-  refine eq_top_iff.2 fun g _ ↦ (mem_referenceCylinderCoverSubgroup_iff _ g).2 ?_
-  have h := (seamedPeriodGroup_const_refl_eq_bot_iff x).2 hωc
-  rw [← AddSubgroup.mem_bot, ← h]
-  exact (mem_seamedPeriodGroup_iff _).2 ⟨_, rfl⟩
+          (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom) = ⊤ :=
+  (referenceCylinderCoverSubgroup_eq_top_iff _).2
+    ((seamedPeriodGroup_const_refl_eq_bot_iff x).2 hωc)
 
 /-- **The reference-cylinder cover of the constant-loop sector is the sector** when `ω` and `c`
 vanish on the Hurewicz classes of `π₂(F, x)`: its projection is bijective. -/
@@ -209,16 +210,9 @@ theorem bijective_referenceCylinderCoverProj_const_refl :
         (ω.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom)
         (c.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
-          (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom)) := by
-  have := isPathConnected_iff_pathConnectedSpace.1 (isPathConnected_pathComponent
-    (x := SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl))
-  -- The quotient of the universal cover by the whole fundamental group is the base.
-  have key (H : Subgroup (FundamentalGroup _ (pathComponentSelf
-      (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl)))) (hH : H = ⊤) :
-      Function.Bijective (subgroupQuotientProj _ H) := by
-    subst hH
-    exact ⟨subgroupQuotientProj_top_injective _, subgroupQuotientProj_surjective _ _⟩
-  exact key _ (referenceCylinderCoverSubgroup_const_refl_eq_top x hωc)
+          (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom)) :=
+  bijective_referenceCylinderCoverProj_of_seamedPeriodGroup_eq_bot _
+    ((seamedPeriodGroup_const_refl_eq_bot_iff x).2 hωc)
 
 variable [LocallyPathConnectedSpace
     (pathComponent (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl))]
@@ -227,7 +221,9 @@ variable [LocallyPathConnectedSpace
 
 /-- **The reference-cylinder cover of the constant-loop sector is the sector**, as a space, when
 `ω` and `c` vanish on the Hurewicz classes of `π₂(F, x)` and the sector is locally path-connected
-and semilocally simply connected: the projection of the cover is a homeomorphism. -/
+and semilocally simply connected: the projection of the cover is a homeomorphism. It is
+`TauCeti.Floer.referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot`, itself the trivial cover
+`TauCeti.UniversalCover.subgroupQuotientHomeomorphOfEqTop` of the whole fundamental group. -/
 def referenceCylinderCoverConstReflHomeomorph :
     ReferenceCylinderCover (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl)
         (ω.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
@@ -235,16 +231,14 @@ def referenceCylinderCoverConstReflHomeomorph :
         (c.comp (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
           (TopCat.ofHom MappingTorus.reflFiberProj)).hom.toAddMonoidHom) ≃ₜ
       pathComponent (SeamedPath.const (φ := ⇑(Homeomorph.refl F)) x rfl) :=
-  (Equiv.ofBijective _
-    (bijective_referenceCylinderCoverProj_const_refl x hωc)).toHomeomorphOfContinuousOpen
-    (isCoveringMap_referenceCylinderCoverProj _).continuous
-    (isCoveringMap_referenceCylinderCoverProj _).isLocalHomeomorph.isOpenMap
+  referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot _
+    ((seamedPeriodGroup_const_refl_eq_bot_iff x).2 hωc)
 
 /-- The homeomorphism is the projection of the reference-cylinder cover. -/
 @[simp]
 theorem coe_referenceCylinderCoverConstReflHomeomorph :
     ⇑(referenceCylinderCoverConstReflHomeomorph x hωc) = referenceCylinderCoverProj _ _ _ :=
-  (rfl)
+  coe_referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot _ _
 
 end Aspherical
 

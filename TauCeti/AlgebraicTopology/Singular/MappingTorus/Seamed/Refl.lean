@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.Seamed.TorusClass
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
-public import TauCeti.Topology.MappingSpace.FreeLoop
-public import TauCeti.Topology.MappingTorus.Refl
 
 /-!
 # Torus classes of loops of seamed paths of the identity
@@ -33,15 +31,8 @@ classes in `H₂(F × S¹; ℤ)` themselves are more: they also contain the clas
 constant sections, which project to zero in `H₂(F; ℤ)` (see
 `TauCeti.Floer.constSectionTorusClass`).
 
-## Main definitions
-
-* `TauCeti.SeamedPath.reflFreeLoopHomeomorph`: the seamed paths of the identity of `F` are the free
-  loops of `F`, through `t ↦ exp (2πit)`.
-
 ## Main results
 
-* `TauCeti.SeamedPath.reflFiberProj_comp_sectionLoop`: the free loop of the section of a seamed
-  path of the identity projects to the free loop of the path.
 * `TauCeti.SeamedPath.singularHomologyMap_reflFiberProj_torusClassHom`: the torus class of a loop
   of seamed paths of the identity projects to the torus class of the loop of free loops.
 * `TauCeti.SeamedPath.range_singularHomologyMap_reflFiberProj_comp_torusClassHom_const`: at the
@@ -63,47 +54,6 @@ open scoped unitInterval
 namespace TauCeti.SeamedPath
 
 variable {F : Type} [TopologicalSpace F]
-
-variable (F) in
-/-- **The seamed paths of the identity are the free loops**: a seamed path `γ` of the identity of
-`F`, a path with `γ 1 = γ 0`, is the circle map `exp (2πit) ↦ γ t`. -/
-def reflFreeLoopHomeomorph : SeamedPath ⇑(Homeomorph.refl F) ≃ₜ C(Circle, F) :=
-  Homeomorph.trans (X := SeamedPath ⇑(Homeomorph.refl F)) (idHomeomorph F)
-    circleMapHomeomorphClosedUnitPath.symm
-
-/-- The free loop of a seamed path `γ` of the identity passes through `γ t` at `exp (2πit)`. -/
-@[simp]
-theorem reflFreeLoopHomeomorph_unitToCircle (γ : SeamedPath ⇑(Homeomorph.refl F)) (t : I) :
-    reflFreeLoopHomeomorph F γ (unitToCircle t) = γ.val t := by
-  have h := circleMapHomeomorphClosedUnitPath_symm_unitToCircle (idHomeomorph F γ) t
-  exact h.trans (congrArg (fun p : C(I, F) ↦ p t) (coe_idHomeomorph γ))
-
-/-- The seamed path of a free loop `δ` of `F` passes through `δ (exp (2πit))` at `t`. -/
-@[simp]
-theorem coe_reflFreeLoopHomeomorph_symm_apply (δ : C(Circle, F)) (t : I) :
-    ((reflFreeLoopHomeomorph F).symm δ).val t = δ (unitToCircle t) := by
-  rw [← reflFreeLoopHomeomorph_unitToCircle, Homeomorph.apply_symm_apply]
-
-/-- The free loop of the constant path at `x` is the constant loop at `x`. -/
-@[simp]
-theorem reflFreeLoopHomeomorph_const (x : F) :
-    reflFreeLoopHomeomorph F (const (φ := ⇑(Homeomorph.refl F)) x rfl) =
-      ContinuousMap.const Circle x := by
-  ext z
-  obtain ⟨t, rfl⟩ := unitToCircle_surjective z
-  exact (reflFreeLoopHomeomorph_unitToCircle _ t).trans
-    (const_apply (φ := ⇑(Homeomorph.refl F)) x rfl t)
-
-/-- **The section of a seamed path of the identity projects to the path**: the free loop
-`exp (2πit) ↦ [γ t, t]` of the mapping torus `F × S¹`, projected to `F`, is the free loop
-`exp (2πit) ↦ γ t`. -/
-theorem reflFiberProj_comp_sectionLoop (γ : SeamedPath ⇑(Homeomorph.refl F)) :
-    MappingTorus.reflFiberProj.comp (sectionLoop (Homeomorph.refl F) γ) =
-      reflFreeLoopHomeomorph F γ := by
-  ext z
-  obtain ⟨t, rfl⟩ := unitToCircle_surjective z
-  rw [ContinuousMap.comp_apply, sectionLoop_unitToCircle, MappingTorus.reflFiberProj_mk,
-    reflFreeLoopHomeomorph_unitToCircle]
 
 /-- **The projected torus class of a loop of seamed paths of the identity.** The torus class in
 `H₂(F × S¹; ℤ)` of a loop `s ↦ γ_s` of seamed paths of the identity, pushed forward to `H₂(F; ℤ)`
