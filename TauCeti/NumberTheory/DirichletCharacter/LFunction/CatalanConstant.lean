@@ -117,22 +117,24 @@ theorem hasSum_quadraticChar_zmod_three_div_sq :
     have hcast : ((j + 3 * m : ℕ) : ZMod 3) = j := by
       rw [ZMod.natCast_eq_natCast_iff']
       simp
-    simp only [f, hcast]
-    push_cast
-    rfl
+    simp [f, hcast]
   have h0 : quadraticChar (ZMod 3) 0 = 0 := by decide
   have h1 : quadraticChar (ZMod 3) 1 = 1 := by decide
   have h2 : quadraticChar (ZMod 3) 2 = -1 := by decide
-  have huniv : (univ : Finset (ZMod 3)) = {0, 1, 2} := by decide
+  have hsum (g : ZMod 3 → ℝ) : ∑ j, g j = g 0 + g 1 + g 2 := by
+    rw [show (univ : Finset (ZMod 3)) = {0, 1, 2} by decide]
+    simp +decide [add_assoc]
   refine hf.hasSum_iff.mpr ?_
-  rw [Nat.sumByResidueClasses hf 3, huniv, sum_insert (by decide), sum_insert (by decide),
-    sum_singleton]
-  simp only [val_zero, val_one, val_two_eq_two_mod, Nat.reduceMod]
-  rw [← (hres 1).tsum_add (hres 2), ← hasSum_lchi3.tsum_eq]
-  simp only [hterm]
-  simp only [Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, h0, h1, h2, Int.cast_zero, zero_div,
-    tsum_zero, zero_add]
-  exact tsum_congr fun m ↦ by push_cast; ring
+  rw [Nat.sumByResidueClasses hf 3, hsum, val_zero, val_one, show (2 : ZMod 3).val = 2 by decide,
+    add_assoc, ← (hres 1).tsum_add (hres 2), ← hasSum_lchi3.tsum_eq]
+  have hzero : ∑' m : ℕ, f (0 + 3 * m) = 0 := by
+    simp only [hterm]
+    simp [h0]
+  rw [hzero, zero_add]
+  exact tsum_congr fun m ↦ by
+    simp only [hterm]
+    simp [h1, h2]
+    ring
 
 /-- The value at `s = 2` of the `L`-function of the nontrivial character modulo `4` is Catalan's
 constant: `L(2, χ₄) = G`. -/
