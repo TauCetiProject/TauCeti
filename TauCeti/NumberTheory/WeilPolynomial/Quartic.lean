@@ -10,6 +10,7 @@ import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Weil quartics and ordinary Weil quartics
@@ -134,7 +135,7 @@ private lemma exists_real_of_isWeilPolynomial {q : ℕ} {a b : ℤ}
       rw [Complex.ofReal_natCast] at hz
       rw [aeval_symmetricQuartic_eq_mul hz, ht, mul_zero]⟩
   exact ⟨t.re, Complex.ext (by simp) (by simp [him]),
-    (abs_le_two_mul_sqrt_iff (Nat.cast_nonneg q)).1 hre⟩
+    (Real.abs_le_two_mul_sqrt_iff (Nat.cast_nonneg q)).1 hre⟩
 
 /-- The coefficients of a Weil quartic satisfy the integer inequalities of
 `isWeilPolynomial_symmetricQuartic_iff`. -/

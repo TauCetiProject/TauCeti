@@ -312,11 +312,6 @@ theorem isWeilNumber_pow_iff {r : ℕ} (hr : r ≠ 0) (hq : 0 ≤ q) :
   · exact iff_of_false (fun h ↦ hα (IsIntegral.of_pow (Nat.pos_of_ne_zero hr) h.isIntegral))
       fun h ↦ hα h.isIntegral
 
-/-- For `0 ≤ q`, a real number `t` lies in `[-2 √q, 2 √q]` if and only if `t² ≤ 4 q`. -/
-theorem abs_le_two_mul_sqrt_iff {t : ℝ} (hq : 0 ≤ q) : |t| ≤ 2 * √q ↔ t ^ 2 ≤ 4 * q := by
-  rw [← sq_le_sq₀ (abs_nonneg t) (by positivity), sq_abs, mul_pow, Real.sq_sqrt hq]
-  norm_num
-
 /-- A complex root of `X² - t X + q` with `t` real and `t² ≤ 4 q` has absolute value `√q`. -/
 theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 ≤ 4 * q)
     (hz : z ^ 2 - t * z + q = 0) : ‖z‖ = √q := by

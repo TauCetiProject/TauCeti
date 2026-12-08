@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The real Weil polynomial criterion
@@ -69,7 +70,7 @@ theorem IsWeilSymmetric.norm_eq_sqrt_of_mem_aroots (hq : 0 < q)
   set t := (z + q / z).re
   have ht : ((t : ℂ)) = z + q / z := Complex.ext (Complex.ofReal_re _) (by simp [him])
   refine norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (t := t)
-    ((abs_le_two_mul_sqrt_iff (Nat.cast_nonneg q)).1 hre) ?_
+    ((Real.abs_le_two_mul_sqrt_iff (Nat.cast_nonneg q)).1 hre) ?_
   · rw [ht, Complex.ofReal_natCast]
     field_simp
     ring
