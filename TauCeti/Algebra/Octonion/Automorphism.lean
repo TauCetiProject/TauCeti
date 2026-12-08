@@ -366,6 +366,11 @@ Mathlib's identities. The triple products that remain are rotated by hand. -/
 attribute [local simp] LinearMap.map_add₂ LinearMap.map_sub₂ LinearMap.map_smul₂
   dotProduct_comm cross_dot_cross cross_cross_eq_smul_sub_smul cross_cross_eq_smul_sub_smul'
 
+/-- Rotating the triple product `x ⬝ᵥ (u ⨯₃ y)` to put `u` first changes its sign. -/
+private theorem dotProduct_cross_eq_neg (x u y : Fin 3 → R) :
+    x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y)) := by
+  rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+
 /-- The linear equivalence underlying `TauCeti.Octonion.upperAut u`. Its inverse is the same
 formula for `-u`. -/
 private def upperEquiv (u : Fin 3 → R) : Octonion R ≃ₗ[R] Octonion R where
@@ -387,12 +392,8 @@ private def upperEquiv (u : Fin 3 → R) : Octonion R ≃ₗ[R] Octonion R where
 private theorem upperEquiv_mem_automorphismGroup (u : Fin 3 → R) :
     upperEquiv u ∈ automorphismGroup R (Octonion R) := by
   refine mem_automorphismGroup_iff_map_mul.2 fun x y => ?_
-  have hcross : x.v ⨯₃ u = -(u ⨯₃ x.v) := (cross_anticomm u x.v).symm
-  have hdot : x.v ⬝ᵥ (u ⨯₃ y.v) = -(u ⬝ᵥ (x.v ⨯₃ y.v)) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
-  have hdot' : y.v ⬝ᵥ (u ⨯₃ x.v) = u ⬝ᵥ (x.v ⨯₃ y.v) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg,
-      ← triple_product_permutation, ← cross_anticomm, dotProduct_neg, neg_neg]
+  have hdot := dotProduct_cross_eq_neg x.v u y.v
+  have hdot' := triple_product_permutation y.v u x.v
   -- The rotations enter through `linear_combination`: as `simp` lemmas they would fight
   -- `dotProduct_comm` and `Matrix.cross_anticomm`.
   refine Octonion.ext ?_ ?_ ?_ ?_
@@ -403,7 +404,7 @@ private theorem upperEquiv_mem_automorphismGroup (u : Fin 3 → R) :
   · simp [upperEquiv]
     linear_combination (norm := module) -(hdot • u)
   · simp [upperEquiv]
-    linear_combination (norm := module) (y.b - y.a + u ⬝ᵥ y.w) • hcross
+    linear_combination (norm := module) (y.b - y.a + u ⬝ᵥ y.w) • cross_anticomm' u x.v
 
 /-- **The upper vector automorphism** attached to `u : Fin 3 → R`:
 `⟨a, b, v, w⟩ ↦ ⟨a - u ⬝ᵥ w, b + u ⬝ᵥ w, v + (a - b) • u - (u ⬝ᵥ w) • u, w + u ⨯₃ v⟩`, the
@@ -473,12 +474,8 @@ private def lowerEquiv (t : Fin 3 → R) : Octonion R ≃ₗ[R] Octonion R where
 private theorem lowerEquiv_mem_automorphismGroup (t : Fin 3 → R) :
     lowerEquiv t ∈ automorphismGroup R (Octonion R) := by
   refine mem_automorphismGroup_iff_map_mul.2 fun x y => ?_
-  have hcross : x.w ⨯₃ t = -(t ⨯₃ x.w) := (cross_anticomm t x.w).symm
-  have hdot : x.w ⬝ᵥ (t ⨯₃ y.w) = -(t ⬝ᵥ (x.w ⨯₃ y.w)) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
-  have hdot' : y.w ⬝ᵥ (t ⨯₃ x.w) = t ⬝ᵥ (x.w ⨯₃ y.w) := by
-    rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg,
-      ← triple_product_permutation, ← cross_anticomm, dotProduct_neg, neg_neg]
+  have hdot := dotProduct_cross_eq_neg x.w t y.w
+  have hdot' := triple_product_permutation y.w t x.w
   -- As for `upperEquiv`, the rotations enter through `linear_combination`.
   refine Octonion.ext ?_ ?_ ?_ ?_
   · simp [lowerEquiv]
@@ -486,7 +483,7 @@ private theorem lowerEquiv_mem_automorphismGroup (t : Fin 3 → R) :
   · simp [lowerEquiv]
     linear_combination -hdot
   · simp [lowerEquiv]
-    linear_combination (norm := module) (y.a - y.b - t ⬝ᵥ y.v) • hcross
+    linear_combination (norm := module) (y.a - y.b - t ⬝ᵥ y.v) • cross_anticomm' t x.w
   · simp [lowerEquiv]
     linear_combination (norm := module) hdot • t
 

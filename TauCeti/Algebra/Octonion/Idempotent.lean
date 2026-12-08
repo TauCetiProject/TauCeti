@@ -71,6 +71,17 @@ open Matrix
 
 variable {R : Type*} [CommRing R]
 
+/-- The stabilizer of the image of `x` under an automorphism `g` is the conjugate of the stabilizer
+of `x` by `g`. -/
+private theorem stabilizer_apply_eq_map_conj (g : automorphismGroup R (Octonion R))
+    (x : Octonion R) :
+    MulAction.stabilizer (automorphismGroup R (Octonion R))
+        ((g : Octonion R ≃ₗ[R] Octonion R) x) =
+      (MulAction.stabilizer (automorphismGroup R (Octonion R)) x).map
+        (MulAut.conj g).toMonoidHom := by
+  rw [← LinearEquiv.smul_def, ← Subgroup.smul_def,
+    MulAction.stabilizer_smul_eq_stabilizer_map_conj]
+
 /-! ### Idempotents of trace one -/
 
 /-- **An idempotent of trace one has norm zero**, by the rank-two equation
@@ -155,11 +166,7 @@ theorem exists_map_diagIdempotent_eq [IsLocalRing R] {e : Octonion R} (he : IsId
     rw [sub_a, one_a, ← hab, add_sub_cancel_left]
   obtain ⟨g, hg⟩ := exists_map_diagIdempotent_eq_of_isUnit he' ht' (hb' ▸ hb)
   refine ⟨g * graphAut, ?_⟩
-  have hgraph : ((graphAut : automorphismGroup R (Octonion R)) : Octonion R ≃ₗ[R] Octonion R)
-      ⟨1, 0, 0, 0⟩ = 1 - ⟨1, 0, 0, 0⟩ := by
-    ext <;> simp
-  rw [Subgroup.coe_mul, mul_apply_eq_comp, hgraph, map_sub, map_one_of_mem_automorphismGroup
-    g.property, hg, sub_sub_cancel]
+  simp [graphAut_apply_diagIdempotent, map_one_of_mem_automorphismGroup g.property, hg]
 
 /-- **The orbit of `⟨1, 0, 0, 0⟩` under `Aut(𝕆)` is the set of idempotents of trace one**, over a
 local ring. -/
@@ -171,8 +178,8 @@ theorem orbit_diagIdempotent [IsLocalRing R] :
   rw [MulAction.mem_orbit_iff]
   rintro ⟨g, rfl⟩
   rw [Subgroup.smul_def, LinearEquiv.smul_def, Set.mem_ofPred_eq, IsIdempotentElem,
-    ← map_mul_of_mem_automorphismGroup g.property, trace_map_of_mem_automorphismGroup g.property]
-  refine ⟨congrArg _ ?_, by simp⟩
+    ← map_mul_of_mem_automorphismGroup g.property]
+  refine ⟨congrArg _ ?_, by simp [trace_map_of_mem_automorphismGroup g.property]⟩
   ext <;> simp
 
 /-- **The stabilizer of an idempotent of trace one is a conjugate of the long-root `SL₃`**, over a
@@ -185,8 +192,7 @@ theorem exists_stabilizer_eq_map_range_specialLinearAut [IsLocalRing R] {e : Oct
         (specialLinearAut (R := R)).range.map (MulAut.conj g).toMonoidHom := by
   obtain ⟨g, rfl⟩ := exists_map_diagIdempotent_eq he ht
   refine ⟨g, ?_⟩
-  rw [← LinearEquiv.smul_def, ← Subgroup.smul_def, MulAction.stabilizer_smul_eq_stabilizer_map_conj,
-    range_specialLinearAut_eq_stabilizer_diagIdempotent]
+  rw [stabilizer_apply_eq_map_conj, range_specialLinearAut_eq_stabilizer_diagIdempotent]
 
 /-! ### Imaginary octonions of split norm -/
 
@@ -249,8 +255,7 @@ theorem exists_stabilizer_eq_map_range_specialLinearAut_of_norm_eq_neg_sq {x : O
   have hunit : IsUnit (s - -s) := by
     rw [sub_neg_eq_add, ← two_mul]
     exact (isUnit_of_invertible 2).mul hs
-  rw [← LinearEquiv.smul_def, ← Subgroup.smul_def, MulAction.stabilizer_smul_eq_stabilizer_map_conj,
-    range_specialLinearAut_eq_stabilizer_diag hunit]
+  rw [stabilizer_apply_eq_map_conj, range_specialLinearAut_eq_stabilizer_diag hunit]
 
 end Imaginary
 
