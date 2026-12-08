@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.RingTheory.Noetherian.Basic
 
@@ -54,9 +55,6 @@ the orthogonal components and the uniqueness of the decomposition.
   preserves orthogonal indecomposability.
 * `LinearMap.BilinForm.isOrthIndecomposable_top_of_connected`: a module spanned by irreducible
   vectors whose non-orthogonality graph is connected is indecomposable.
-* `LinearMap.BilinForm.IsometryEquiv.isRefl_iff` and
-  `LinearMap.BilinForm.IsometryEquiv.posDef_toQuadraticMap_iff`: reflexivity and positive
-  definiteness are invariant under isometric equivalence.
 * `LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents`: an isometry carries the orthogonal
   components onto the orthogonal components.
 
@@ -281,28 +279,6 @@ theorem isOrthIndecomposable_top_of_connected (hB : B.IsRefl)
     exact Or.inr <| eq_bot_of_le_orthogonal hani <| hQP.trans (orthogonal_le (hP ▸ le_top))
   · have hQ := key Q P hPQ (fun i ↦ (hmem i).symm) h₀
     exact Or.inl <| eq_bot_of_le_orthogonal hani <| hPQ.trans (orthogonal_le (hQ ▸ le_top))
-
-/-- Reflexivity is invariant under isometric equivalence. -/
-theorem IsometryEquiv.isRefl_iff {M' : Type*} [AddCommMonoid M'] [Module R M']
-    {B' : LinearMap.BilinForm R M'} (e : B.IsometryEquiv B') : B'.IsRefl ↔ B.IsRefl :=
-  ⟨fun h x y hxy ↦ by
-    rw [← e.map_app] at hxy ⊢
-    exact h _ _ hxy,
-  fun h x y hxy ↦ by
-    rw [← e.symm.map_app] at hxy ⊢
-    exact h _ _ hxy⟩
-
-/-- Positive definiteness of the associated quadratic map is invariant under isometric
-equivalence. -/
-theorem IsometryEquiv.posDef_toQuadraticMap_iff [PartialOrder R] {M' : Type*} [AddCommMonoid M']
-    [Module R M'] {B' : LinearMap.BilinForm R M'} (e : B.IsometryEquiv B') :
-    B'.toQuadraticMap.PosDef ↔ B.toQuadraticMap.PosDef :=
-  ⟨fun h x hx ↦ by
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, ← e.map_app]
-    exact h (e x) ((map_ne_zero_iff _ e.toLinearEquiv.injective).mpr hx),
-  fun h x hx ↦ by
-    rw [LinearMap.BilinMap.toQuadraticMap_apply, ← e.symm.map_app]
-    exact h (e.symm x) ((map_ne_zero_iff _ e.symm.toLinearEquiv.injective).mpr hx)⟩
 
 section Int
 
