@@ -37,7 +37,7 @@ The comparison of twisting sheaves is that of the base change of relative `Proj`
 `g^* (Sym F) ≅ Sym (g^* F)`. The compatibility with the tautological quotients is checked on
 pullbacks of sections `s` of `F` over affine opens `U` of `Y`, restricted to the preimages of the
 affine opens `V ≤ g⁻¹ U` of `X`, where both sides are the section `g^* s / 1`
-(`ProjectiveBundles.projectiveBundle.pullbackHomTwistingSheafHom_app_pullbackSectionsLE`).
+(`projectiveBundle.pullbackHomTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf`).
 
 ## Main declarations
 
@@ -334,7 +334,7 @@ affine opens `U` of `Y` and `V ≤ g⁻¹ U` of `X` and a section `s` of `F` ove
 `pullbackHomTwistingSheafHom g F 1` sends the pullback along `P(g^* F) ⟶ P(F)` of the section
 `s / 1` of `𝒪(1)` on `P(F)` to the section `g^* s / 1` of `𝒪(1)` on `P(g^* F)`, over the preimage
 of `V`. -/
-theorem pullbackHomTwistingSheafHom_app_pullbackSectionsLE {U : Y.Opens}
+theorem pullbackHomTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf {U : Y.Opens}
     (hU : IsAffineOpen U) {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
     (s : Γ(F.obj, U)) :
     (pullbackHomTwistingSheafHom g F 1).app _
@@ -375,8 +375,9 @@ theorem pullbackHomTwistingSheafHom_app_pullbackSectionsLE {U : Y.Opens}
     (relativeProjPullbackTwistingSheafHom ((gradedSymmetricAlgebra Y).obj F) g 1) hW
     ((((gradedSymmetricAlgebra Y).obj F).obj.relativeProjToTwistingSheaf Nat.cast_one).app U
       ((gradedSymmetricAlgebraXOneIso F).inv.app U s))).trans (congrArg _
-    (relativeProjPullbackTwistingSheafHom_app_relativeProjToTwistingSheaf _ g 1 Nat.cast_one
-      (V := ⟨V, hV⟩) (U := ⟨U, hU⟩) hVU ((gradedSymmetricAlgebraXOneIso F).inv.app U s)))
+    (relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf _ g
+      1 Nat.cast_one (V := ⟨V, hV⟩) (U := ⟨U, hU⟩) hVU
+      ((gradedSymmetricAlgebraXOneIso F).inv.app U s)))
   rw [pullbackHomTwistingSheafHom_def, hx]
   refine (congrArg (fun z ↦
     ((Scheme.Modules.pullbackCongr (relativeProjPullbackIso_hom g F)).hom.app
@@ -412,7 +413,8 @@ private theorem pullbackHom_pullback_universalQuotient_app {U : Y.Opens} (hU : I
   refine Eq.trans ?_ (universalQuotient_app_pullbackSectionsLE_comp g F hVU s).symm
   rw [← Category.assoc, ← Category.assoc, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
     Category.assoc, universalQuotient_app_pullbackSectionsLE_pullbackHom g F hVU s]
-  exact pullbackHomTwistingSheafHom_app_pullbackSectionsLE g F hU hV hVU s
+  exact pullbackHomTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf g F hU hV hVU
+    s
 
 /-- **The base change `P(g^* F) ⟶ P(F)` pulls the tautological quotient back to the tautological
 quotient.** Through the identifications of pullbacks along `P(g^* F) ⟶ P(F) ⟶ Y` and

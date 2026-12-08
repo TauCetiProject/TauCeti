@@ -42,9 +42,10 @@ the relative `Proj` of `g^* A`, so they glue by `TauCeti.ModulesGlueData.liftOfC
 * `GradedQuasicoherentAlgebra.relativeProjPullbackTwistingSheafHom_π`: over the chart of an
   affine open `V ≤ g⁻¹ U`, the comparison is adjoint to the map of twisting sheaves induced by
   pullback of sections from `U` to `V`.
-* `GradedQuasicoherentAlgebra.relativeProjPullbackTwistingSheafHom_app_relativeProjToTwistingSheaf`
-  sends the pullback of the section `b / 1` attached to `b ∈ Γ(Aⱼ, U)` to the section attached to
-  the pullback of `b`, over the preimage of every affine open `V ≤ g⁻¹ U`.
+* `relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf`
+  (in `GradedQuasicoherentAlgebra`): the comparison sends the pullback of the section `b / 1`
+  attached to `b ∈ Γ(Aⱼ, U)` to the section attached to the pullback of `b`, over the preimage of
+  every affine open `V ≤ g⁻¹ U`.
 
 ## References
 
@@ -307,7 +308,7 @@ theorem relativeProjPullbackTwistingSheafHom_π {V : X.AffineZariskiSite}
 `Y` and `V ≤ g⁻¹ U` of `X` and `b ∈ Γ(Aⱼ, U)`, the comparison `h^* 𝒪_A(n) ⟶ 𝒪_{g^* A}(n)` sends
 the pullback of the section of `𝒪_A(n)` attached to `b` by the graded map, restricted to the
 preimage of `V`, to the section of `𝒪_{g^* A}(n)` attached to the pullback of `b` to `V`. -/
-theorem relativeProjPullbackTwistingSheafHom_app_relativeProjToTwistingSheaf
+theorem relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf
     {j : ℕ} (h : (j : ℤ) = n) {V : X.AffineZariskiSite} {U : Y.AffineZariskiSite}
     (hV : V.toOpens ≤ g ⁻¹ᵁ U.toOpens) (b : Γ(A.obj.X j, U.toOpens)) :
     (relativeProjPullbackTwistingSheafHom A g n).app _
