@@ -104,11 +104,13 @@ sums of random variables. -/
 theorem abs_sub_sub_mul_deriv_le_of_mem_steinClass {f : ℝ → ℝ} (hf : f ∈ steinClass) (x y : ℝ) :
     |f y - f x - (y - x) * deriv f x| ≤ (y - x) ^ 2 := by
   obtain ⟨hd, -, -, hL⟩ := mem_steinClass.1 hf
+  -- on `ℝ`, `fderiv ℝ f a = toSpanSingleton ℝ (deriv f a)`, and `toSpanSingleton` is an isometry
+  have hfd (a b : ℝ) : ‖fderiv ℝ f a - fderiv ℝ f b‖ = |deriv f a - deriv f b| := by
+    simp only [← toSpanSingleton_deriv, ← ContinuousLinearMap.toSpanSingleton_sub,
+      ContinuousLinearMap.norm_toSpanSingleton, Real.norm_eq_abs]
   have h := TauCeti.norm_add_sub_sub_fderiv_le_integral (f := f) x (y - x) (φ := fun t => 2 * t)
     (fun w _ => hd _) (fun a _ b _ hab => by linarith) fun w _ => by
-      rw [← toSpanSingleton_deriv, ← toSpanSingleton_deriv,
-        ← ContinuousLinearMap.toSpanSingleton_sub, ContinuousLinearMap.norm_toSpanSingleton,
-        ← dist_eq_norm]
+      rw [hfd, ← Real.dist_eq]
       simpa using hL.dist_le_mul (x + w) x
   -- the remainder in terms of `deriv`, and the integral of the bound `2 t` up to `|y - x|`
   have hrem : f (x + (y - x)) - f x - fderiv ℝ f x (y - x) = f y - f x - (y - x) * deriv f x := by

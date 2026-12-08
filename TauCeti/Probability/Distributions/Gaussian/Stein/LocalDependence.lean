@@ -132,11 +132,19 @@ private theorem abs_integral_mul_sub_sub_div_mul_deriv_le {f : ℝ → ℝ}
   -- Taylor's formula on the Stein class, between `s / σ` and `u / σ = s / σ - d / σ`
   have hpt (ω : Ω) : ‖x ω * (f (s ω / σ) - f (u ω / σ) - d ω / σ * deriv f (s ω / σ))‖ ≤
       |x ω| * d ω ^ 2 / σ ^ 2 := by
-    have h := abs_sub_sub_mul_deriv_le_of_mem_steinClass hf (s ω / σ) (u ω / σ)
-    rw [hsdu ω, show u ω / σ - (d ω + u ω) / σ = -(d ω / σ) by ring, neg_sq, div_pow] at h
-    rw [Real.norm_eq_abs, abs_mul, mul_div_assoc, hsdu ω, ← abs_neg (_ - _)]
-    refine mul_le_mul_of_nonneg_left (le_of_eq_of_le ?_ h) (abs_nonneg _)
-    ring_nf
+    have hus : u ω / σ - s ω / σ = -(d ω / σ) := by rw [hsdu ω]; ring
+    -- the remainder is minus the Taylor remainder of `f` from `s / σ` to `u / σ`
+    calc ‖x ω * (f (s ω / σ) - f (u ω / σ) - d ω / σ * deriv f (s ω / σ))‖
+        = |x ω| * |f (u ω / σ) - f (s ω / σ) - (u ω / σ - s ω / σ) * deriv f (s ω / σ)| := by
+          rw [Real.norm_eq_abs, abs_mul, hus, ← abs_neg (f (s ω / σ) - _ - _)]
+          congr 2
+          ring
+      _ ≤ |x ω| * (u ω / σ - s ω / σ) ^ 2 := by
+          gcongr
+          exact abs_sub_sub_mul_deriv_le_of_mem_steinClass hf _ _
+      _ = |x ω| * d ω ^ 2 / σ ^ 2 := by
+          rw [hus]
+          ring
   have hI : Integrable
       (fun ω => x ω * (f (s ω / σ) - f (u ω / σ) - d ω / σ * deriv f (s ω / σ))) P :=
     hB.mono' (by have := hx.aestronglyMeasurable; have := hd.aestronglyMeasurable; fun_prop)
