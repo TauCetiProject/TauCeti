@@ -18,8 +18,9 @@ For the multiplicative group `𝔾ₘ`, with coordinate Hopf algebra `k[T, T⁻�
 form `1 + t ^ N f` with `f ∈ R⟦t⟧`. For `N ≥ 1` every such series is a unit, so
 `K_N(R) = 1 + t ^ N R⟦t⟧`, while `K_0(R) = R⟦t⟧ˣ`.
 
-Over a field `R` every loop has the form `a t ^ n u` with `a ∈ Rˣ`, `n ∈ ℤ` and `u ∈ K_1(R)`: this
-is the valuation of `R⸨t⸩`. Over a nonreduced ring the description fails. If `ε ≠ 0` is
+Over an integral domain `R` every loop has the form `a t ^ n u` with `a ∈ Rˣ`, `n ∈ ℤ` and
+`u ∈ K_1(R)`, since the leading coefficient of a unit of `R⸨t⸩` is a unit; over a field this is
+the valuation of `R⸨t⸩`. Over a nonreduced ring the description fails. If `ε ≠ 0` is
 nilpotent, `1 + ε t⁻¹` is a unit of `R⸨t⸩`, but it is not `t ^ n` times a unit of `R⟦t⟧` for any
 `n`, that is, not `t ^ n` times a positive loop; for `R = ℚ[ε] ⧸ (ε²)` its inverse is
 `1 - ε t⁻¹`. So the loop group of `𝔾ₘ` is not the
@@ -30,8 +31,8 @@ points.
 
 * `TauCeti.MultiplicativeGroup.mem_congruenceSubgroup_span_X_pow_iff`: a positive loop of `𝔾ₘ`
   lies in `K_N(R)` exactly when its unit is `1 + t ^ N f` for some `f ∈ R⟦t⟧`.
-* `TauCeti.MultiplicativeGroup.exists_eq_single_mul_ofPowerSeries`: over a field, every loop of
-  `𝔾ₘ` is `a t ^ n u` with `u ∈ K_1(R)`.
+* `TauCeti.MultiplicativeGroup.exists_eq_single_mul_ofPowerSeries`: over an integral domain,
+  every loop of `𝔾ₘ` is `a t ^ n u` with `u ∈ K_1(R)`.
 * `TauCeti.MultiplicativeGroup.exists_pointsMulEquiv_eq_one_add_single_neg_one` and
   `TauCeti.MultiplicativeGroup.not_exists_eq_single_mul_ofPowerSeries`: for a nonzero nilpotent
   `ε`, the unit `1 + ε t⁻¹` of `R⸨t⸩` is a loop of `𝔾ₘ` that is not `t ^ n` times a positive
@@ -80,21 +81,23 @@ theorem mem_congruenceSubgroup_span_X_pow_iff {N : ℕ} {x : WithConv (k[T;T⁻�
   exact ⟨fun ⟨f, hf⟩ ↦ ⟨f, by rw [← hf, add_sub_cancel]⟩,
     fun ⟨f, hf⟩ ↦ ⟨f, by rw [hf, add_sub_cancel_left]⟩⟩
 
-/-- **Loops of `𝔾ₘ` over a field.** Over a field `R`, every loop of `𝔾ₘ` is `a t ^ n u` for a
-unit `a` of `R`, an integer `n` and a positive loop `u ∈ K_1(R)`: the unit `x` of `R⸨t⸩` it
-represents is `a t ^ n u` with `n` the order of `x` and `a` its leading coefficient. -/
-theorem exists_eq_single_mul_ofPowerSeries {R : Type w} [Field R] [Algebra k R]
+/-- **Loops of `𝔾ₘ` over an integral domain.** Over an integral domain `R`, every loop of `𝔾ₘ` is
+`a t ^ n u` for a unit `a` of `R`, an integer `n` and a positive loop `u ∈ K_1(R)`: the unit `x`
+of `R⸨t⸩` it represents is `a t ^ n u` with `n` the order of `x` and `a` its leading
+coefficient, which is a unit. -/
+theorem exists_eq_single_mul_ofPowerSeries [IsDomain R]
     (g : WithConv (k[T;T⁻¹] →ₐ[k] LaurentSeries R)) :
     ∃ (a : Rˣ) (n : ℤ) (u : WithConv (k[T;T⁻¹] →ₐ[k] R⟦X⟧)),
       u ∈ HopfAlgebra.congruenceSubgroup k k[T;T⁻¹] (Ideal.span {(X : R⟦X⟧) ^ 1}) ∧
         ((pointsMulEquiv g : (LaurentSeries R)ˣ) : LaurentSeries R) =
           single n (a : R) * ofPowerSeries ℤ R (pointsMulEquiv u : R⟦X⟧ˣ) := by
   set x : LaurentSeries R := (pointsMulEquiv g).val
-  have hx : x ≠ 0 := (pointsMulEquiv g).ne_zero
   -- The leading coefficient `a` of `x` is the constant coefficient of its power series part.
-  have ha : x.coeff x.order ≠ 0 := coeff_order_eq_zero.not.2 hx
-  set a : Rˣ := Units.mk0 _ ha
-  set q : R⟦X⟧ := PowerSeries.C (a⁻¹ : R) * x.powerSeriesPart
+  have ha : IsUnit (x.coeff x.order) := by
+    rw [← leadingCoeff_eq, ← HahnSeries.isUnit_iff]
+    exact (pointsMulEquiv g).isUnit
+  set a : Rˣ := ha.unit
+  set q : R⟦X⟧ := PowerSeries.C ((a⁻¹ : Rˣ) : R) * x.powerSeriesPart
   have hq : constantCoeff q = 1 := by
     rw [map_mul, constantCoeff_C, ← coeff_zero_eq_constantCoeff_apply,
       LaurentSeries.powerSeriesPart_coeff, Nat.cast_zero, add_zero]
@@ -105,8 +108,8 @@ theorem exists_eq_single_mul_ofPowerSeries {R : Type w} [Field R] [Algebra k R]
     have hq₁ : constantCoeff (q - 1) = 0 := by rw [map_sub, hq, map_one, sub_self]
     obtain ⟨f, hf⟩ := X_dvd_iff.2 hq₁
     exact ⟨f, by rw [pow_one, ← hf, add_sub_cancel]⟩
-  · rw [MulEquiv.apply_symm_apply, IsUnit.unit_spec, map_mul, ofPowerSeries_C, HahnSeries.C_apply,
-      ← mul_assoc, single_mul_single, add_zero, mul_inv_cancel₀ a.ne_zero]
+  · rw [MulEquiv.apply_symm_apply, hqu.unit_spec, map_mul, ofPowerSeries_C, HahnSeries.C_apply,
+      ← mul_assoc, single_mul_single, add_zero, a.mul_inv]
     exact (LaurentSeries.single_order_mul_powerSeriesPart x).symm
 
 variable (k) in

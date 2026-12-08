@@ -30,8 +30,9 @@ consists of the Laurent series with no coefficients below `t⁻¹` and integral 
 equivalent, that is isomorphic in the gauge groupoid, exactly when `a` and `a'` have the same
 irregular part, the coefficients of `t⁻ⁿ` for `n ≥ 2`, and residues differing by an integer. Gauge
 by `t ^ n` shifts the residue by `-n`, and gauge by a unit power series `v` removes the power
-series part `v′ / v` of `a`. Over a nonreduced ring the gauge classes are finer: gauge by the
-loop `1 + ε t⁻¹` with `ε² = 0` changes the coefficient of `t⁻²`.
+series part `v′ / v` of `a`. Over a nonreduced ring the classification fails and the gauge
+classes are coarser: gauge by the loop `1 + ε t⁻¹` with `ε² = 0` changes the coefficient of
+`t⁻²`, so the irregular part is no longer a gauge invariant.
 
 ## Main results
 

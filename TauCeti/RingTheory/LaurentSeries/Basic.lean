@@ -34,7 +34,8 @@ valuations.
 It also packages the variable `X` as a unit of `R⸨X⸩` over any semiring `R`, whose integer
 powers are the monomials `Xⁿ`, and records as instances that the coefficientwise action of `R` and
 the action of `R⟦X⟧` on `R⸨X⸩` form a scalar tower `R → R⟦X⟧ → R⸨X⸩`, and that `R⟦X⟧` acts
-faithfully on `R⸨X⸩`.
+faithfully on `R⸨X⸩`. Over an integral domain every unit of `R⸨X⸩` is `Xⁿ v` with `n` its order
+and `v` a unit power series, since the leading coefficient of a unit is a unit.
 
 Over a domain, evaluating a polynomial `Q` at a Laurent series `x` of negative order is dominated
 by the leading term: `Q(x)` has order `deg Q` times that of `x`, and leading coefficient that of
@@ -65,6 +66,8 @@ derivative `f' / f` is the order of `f`.
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`: over an integral domain, every unit of `R⸨X⸩`
+  is `Xⁿ v` with `n` its order and `v` a unit power series.
 * `TauCeti.LaurentSeries.orderTop_eval₂_C` and `TauCeti.LaurentSeries.leadingCoeff_eval₂_C`: the
   order and leading coefficient of a polynomial evaluated at a series of negative order.
 * `TauCeti.laurentSeries_algebraMap_mul_eq_smul`: the algebra action agrees with the
@@ -244,6 +247,22 @@ end UnitX
 theorem algebraMap_isUnit_X_unit_eq_unitX {R : Type*} [CommRing R] :
     (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)).unit = unitX :=
   Units.ext (by simp)
+
+/-- **Units of Laurent series over an integral domain** are the products `Xⁿ v` of a power of `X`,
+the order `n` of the unit, and a unit power series `v`: the leading coefficient of a unit is a
+unit. -/
+theorem exists_eq_unitX_zpow_mul {R : Type*} [CommRing R] [IsDomain R] (u : R⸨X⸩ˣ) :
+    ∃ v : R⟦X⟧ˣ, u = unitX ^ (u : R⸨X⸩).order *
+      Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v := by
+  set x : R⸨X⸩ := ↑u
+  have hv : IsUnit x.powerSeriesPart := by
+    rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
+      _root_.LaurentSeries.powerSeriesPart_coeff, Nat.cast_zero, add_zero,
+      ← HahnSeries.leadingCoeff_eq, ← HahnSeries.isUnit_iff]
+    exact u.isUnit
+  refine ⟨hv.unit, Units.ext ?_⟩
+  rw [Units.val_mul, val_unitX_zpow, Units.coe_map, MonoidHom.coe_ofClass, IsUnit.unit_spec]
+  exact (_root_.LaurentSeries.single_order_mul_powerSeriesPart x).symm
 
 section Valuation
 
