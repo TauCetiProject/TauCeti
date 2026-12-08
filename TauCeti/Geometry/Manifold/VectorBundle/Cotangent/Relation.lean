@@ -194,22 +194,6 @@ theorem cotangentRel_diffeomorph_iff (h : M ≃ₘ⟮I, J⟯ N)
 
 end Diffeomorph
 
-variable {I J} in
-/-- **Differentiability transports along equivariance.** If `f (g • y) = r • f y` for every `y`,
-where `g` and `r` act by `C^n` maps with `n ≠ 0`, and `f` is differentiable at `x`, then `f` is
-differentiable at `g • x`, since `f = (r • ·) ∘ f ∘ (g⁻¹ • ·)`. -/
-theorem _root_.MDifferentiableAt.smul_of_apply_smul {Γ R : Type*} [Group Γ] [MulAction Γ M]
-    [SMul R N] {n : ℕ∞ω} [ContMDiffConstSMul I n Γ M] [ContMDiffConstSMul J n R N] {f : M → N}
-    {x : M} (hfx : MDifferentiableAt I J f x) (hn : n ≠ 0) {g : Γ} {r : R}
-    (hf : ∀ y, f (g • y) = r • f y) : MDifferentiableAt I J f (g • x) := by
-  have hcomp : f = (fun y : N ↦ r • y) ∘ f ∘ fun y : M ↦ g⁻¹ • y := funext fun y ↦ by
-    rw [Function.comp_apply, Function.comp_apply, ← hf, smul_inv_smul]
-  rw [hcomp]
-  exact ((contMDiff_const_smul (I := J) (n := n) r).mdifferentiableAt hn).comp _
-    (MDifferentiableAt.comp_of_eq (hg := hfx)
-      (hf := (contMDiff_const_smul (I := I) (n := n) g⁻¹).mdifferentiableAt hn)
-      (hy := inv_smul_smul g x))
-
 section Action
 
 variable {G : Type*} [Group G] [MulAction G M] [ContMDiffConstSMul I ∞ G M] [IsManifold I 2 M]
