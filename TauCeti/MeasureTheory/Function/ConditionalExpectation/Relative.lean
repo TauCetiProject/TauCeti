@@ -80,7 +80,8 @@ is integrable, `s.indicator g` is Mathlib's `μ[s.indicator f | m]`
 (`TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`). Every function in `Lᵖ(μ)`, `1 ≤ p ≤ ∞`, is
 σ-integrable (`MeasureTheory.MemLp.sigmaIntegrable`), and the relative conditional expectation
 contracts the `Lᵖ` seminorm (`TauCeti.IsRelativeCondExp.eLpNorm_le`), also on an infinite ambient
-measure.
+measure. Consequently a function that is a relative conditional expectation of every term of a
+sequence converging in `Lᵖ` is one of its limit (`TauCeti.IsRelativeCondExp.of_tendsto_eLpNorm`).
 
 Conversely, these indicator identities along a single cover characterize relative conditional
 expectations. Let `μ.trim hm` be σ-finite and let `A n` be `m`-measurable sets, whose union has
@@ -814,6 +815,24 @@ theorem ae_eq_of_forall_indicator_ae_eq_condExp (hm : m ≤ m0) [SigmaFinite (μ
     (sigmaIntegrable_of_measure_compl_iUnion_eq_zero hA hA0 hfA)
 
 end IndicatorIdentities
+
+/-- **Closedness under `Lᵖ` limits.** Let the trimmed measure `μ.trim hm` be σ-finite and
+`1 ≤ p ≤ ∞`. If `g` is a relative conditional expectation of every `u n`, and the functions
+`u n ∈ Lᵖ` converge in `Lᵖ` to `f ∈ Lᵖ`, then `g` is a relative conditional expectation of `f`. -/
+theorem IsRelativeCondExp.of_tendsto_eLpNorm [CompleteSpace E] [SigmaFinite (μ.trim hm)]
+    {p : ℝ≥0∞} (hp : 1 ≤ p) {u : ℕ → α → E} (h : ∀ n, IsRelativeCondExp hm μ (u n) g)
+    (hu : ∀ n, MemLp (u n) p μ) (hf : MemLp f p μ)
+    (hlim : Tendsto (fun n ↦ eLpNorm (u n - f) p μ) atTop (𝓝 0)) :
+    IsRelativeCondExp hm μ f g := by
+  obtain ⟨g', hg'⟩ := (hf.sigmaIntegrable hm hp).exists_isRelativeCondExp hm
+  refine hg'.congr_right ?_
+  -- `g - g'` is a relative conditional expectation of `u n - f`, so its `Lᵖ` seminorm is at most
+  -- that of `u n - f`, which tends to zero.
+  have hle (n : ℕ) : eLpNorm (g - g') p μ ≤ eLpNorm (u n - f) p μ :=
+    ((h n).sub hg' ((hu n).sigmaIntegrable hm hp) (hf.sigmaIntegrable hm hp)).eLpNorm_le hp
+  have h0 : eLpNorm (g - g') p μ = 0 := le_antisymm (ge_of_tendsto' hlim hle) bot_le
+  rw [eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne'] at h0
+  filter_upwards [h0] with x hx using (sub_eq_zero.1 hx).symm
 
 section Partition
 
