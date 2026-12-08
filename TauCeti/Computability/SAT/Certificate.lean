@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Logic.Propositional.CNFCertificateVerifier
+public import TauCeti.Computability.SAT.Language
+public import TauCeti.Computability.SAT.Verifier
 
 /-!
 # SAT certificates
@@ -39,7 +40,7 @@ private theorem length_encodeClause_certificate (F : List (List (Literal ℕ))) 
     (List.dedup_sublist _).trans (List.filter_sublist.map positive)
   refine (length_encodeClause_le_of_sublist hsub).trans ?_
   simpa only [length_encodeClause, List.map_map, Function.comp_def, positive] using
-    length_encodeClause_flatten F
+    length_encodeClause_flatten_le F
 
 /-- SAT has sound and complete certificates with a linear length bound on the encoded input. -/
 theorem mem_satLang_iff_exists_certificate (x : List Bool) :

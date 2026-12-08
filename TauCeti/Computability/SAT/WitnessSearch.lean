@@ -80,6 +80,43 @@ private def advance (c : Cursor) (b : Bool) : Cursor :=
   else
     { c with ctrl := afterRead c.ctrl b }
 
+section Transitions
+
+variable (key taken : List Bool) (positive eq found b : Bool)
+
+@[simp] private theorem advance_entry :
+    advance ⟨initial found, key, taken⟩ b =
+      ⟨⟨if b then .sign else .done, false, true, found⟩, key, taken⟩ := by
+  simp [advance, initial, closesEntry, inDigits, afterRead]
+
+@[simp] private theorem advance_sign :
+    advance ⟨⟨.sign, positive, eq, found⟩, key, taken⟩ b =
+      ⟨⟨.tag, b, eq, found⟩, key, taken⟩ := by
+  simp [advance, closesEntry, inDigits, afterRead]
+
+@[simp] private theorem advance_tag_true :
+    advance ⟨⟨.tag, positive, eq, found⟩, key, taken⟩ true =
+      ⟨⟨.digit, positive, eq, found⟩, key, taken⟩ := by
+  simp [advance, closesEntry, inDigits, afterRead]
+
+@[simp] private theorem advance_tag_false :
+    advance ⟨⟨.tag, positive, eq, found⟩, key, taken⟩ false =
+      ⟨initial (found || (positive && eq && key.isEmpty)), taken.reverse ++ key, []⟩ := by
+  simp [advance, closesEntry, afterEntry]
+
+@[simp] private theorem advance_digit :
+    advance ⟨⟨.digit, positive, eq, found⟩, key, taken⟩ b =
+      ⟨⟨.tag, positive, eq && (key.head? == some b), found⟩, key.tail,
+        key.head?.toList ++ taken⟩ := by
+  simp [advance, closesEntry, inDigits, afterCompare]
+
+@[simp] private theorem advance_done :
+    advance ⟨⟨.done, positive, eq, found⟩, key, taken⟩ b =
+      ⟨⟨.done, positive, eq, found⟩, key, taken⟩ := by
+  simp [advance, closesEntry, inDigits, afterRead]
+
+end Transitions
+
 private theorem advance_key (c : Cursor) (b : Bool) :
     (advance c b).read.reverse ++ (advance c b).left = c.read.reverse ++ c.left := by
   rw [advance]
@@ -101,13 +138,10 @@ private theorem advance_delim (key digits taken : List Bool) (positive eq found 
       ⟨initial (found || (positive && eq && (key == digits))), taken.reverse ++ key, []⟩ := by
   induction digits generalizing key taken eq with
   | nil =>
-    simp only [BitString.delim_nil, List.foldl_cons, List.foldl_nil, advance, closesEntry,
-      decide_true, Bool.not_false, Bool.and_self, ↓reduceIte, afterEntry]
+    simp only [BitString.delim_nil, List.foldl_cons, List.foldl_nil, advance_tag_false]
     cases key <;> rfl
   | cons b digits ih =>
-    simp only [BitString.delim_cons, List.foldl_cons, advance, closesEntry, inDigits, afterRead,
-      afterCompare, reduceCtorEq, decide_true, decide_false, Bool.not_true, Bool.and_false,
-      Bool.false_and, ↓reduceIte]
+    simp only [BitString.delim_cons, List.foldl_cons, advance_tag_true, advance_digit]
     cases key with
     | nil =>
       simp [ih, Bool.and_false]
@@ -156,41 +190,40 @@ private theorem foldl_done (bits key : List Bool) (found : Bool) :
     (bits.foldl advance ⟨⟨.done, false, true, found⟩, key, []⟩).ctrl.found = found := by
   induction bits with
   | nil => rfl
-  | cons _ _ ih => exact ih
+  | cons _ _ ih => simpa only [List.foldl_cons, advance_done] using ih
 
 private theorem foldl_incomplete (bits key taken : List Bool) (sign eq found : Bool)
     (h : ∀ ds tail, bits ≠ BitString.pair ds tail) :
     (bits.foldl advance ⟨⟨.tag, sign, eq, found⟩, key, taken⟩).ctrl.found = found := by
   match bits with
-  | [] | [true] => rfl
+  | [] | [true] => simp only [List.foldl_cons, List.foldl_nil, advance_tag_true]
   | false :: rest => exact (h [] rest (by simp [BitString.pair_def])).elim
   | true :: b :: rest =>
     have hrest (ds tail) : rest ≠ BitString.pair ds tail := by
       rintro rfl
       exact h (b :: ds) tail (by simp [BitString.pair_def])
-    exact foldl_incomplete rest key.tail (key.head?.toList ++ taken) sign
-      (eq && (key.head? == some b)) found hrest
+    simpa only [List.foldl_cons, advance_tag_true, advance_digit] using
+      foldl_incomplete rest key.tail (key.head?.toList ++ taken) sign
+        (eq && (key.head? == some b)) found hrest
 
 private theorem foldl_completedEntries (key bits : List Bool) (found : Bool) :
     (bits.foldl advance ⟨initial found, key, []⟩).ctrl.found =
       (found || (completedEntries bits).any fun e => e.1 && (key == e.2)) := by
   induction bits using completedEntries.induct generalizing found with
-  | case1 | case2 => simp; rfl
+  | case1 => simp [initial]
+  | case2 => simp
   | case3 rest =>
-    simp only [completedEntries_false_cons, List.any_nil, Bool.or_false]
-    exact foldl_done rest key found
+    simp [foldl_done]
   | case4 sign rest ds tail h ih =>
     rw [completedEntries_true_cons_cons, h]
     obtain rfl := BitString.unpair_eq_some_iff.mp h
-    rw [BitString.pair_def]
-    -- Reading the entry tag and sign leaves the cursor at the first numeral tag.
-    change ((BitString.delim ds ++ tail).foldl advance
-      ⟨⟨.tag, sign, true, found⟩, key, []⟩).ctrl.found = _
+    simp only [BitString.pair_def, List.foldl_cons, advance_entry, ↓reduceIte, advance_sign]
     rw [List.foldl_append, advance_delim]
     simp [ih, Bool.or_assoc]
   | case5 sign rest h =>
     rw [completedEntries_true_cons_cons, h]
-    simp only [List.any_nil, Bool.or_false]
+    simp only [List.foldl_cons, advance_entry, ↓reduceIte, advance_sign, List.any_nil,
+      Bool.or_false]
     apply foldl_incomplete
     rintro ds tail rfl
     simp at h

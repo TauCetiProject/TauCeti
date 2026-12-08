@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Computability.Language
 public import TauCeti.Computability.BinaryNumeral
 public import TauCeti.Computability.BitString.Pairing
 public import TauCeti.Computability.BitString.ListEncoding
@@ -67,15 +66,6 @@ theorem encodeCNF_eq_flatMap (F : List (List (Literal ℕ))) :
     encodeCNF F = (F.flatMap fun C => true :: encodeClause C) ++ [false] := by
   rw [encodeCNF, BitString.encodeList_eq_flatMap]
 
-/-- The codes of satisfiable CNF formulas. -/
-def satLang : Language Bool :=
-  {bits | ∃ F, encodeCNF F = bits ∧ Satisfiable (cnfOfLists F : Set (Clause ℕ))}
-
-/-- A string belongs to SAT exactly when it is the code of a satisfiable CNF. -/
-theorem mem_satLang_iff {bits : List Bool} :
-    bits ∈ satLang ↔ ∃ F, encodeCNF F = bits ∧ Satisfiable (cnfOfLists F : Set (Clause ℕ)) := by
-  rfl
-
 private def decodeLit : List Bool → Option (Literal ℕ × List Bool)
   | [] => none
   | b :: bits => (BitString.unpair bits).map fun (digits, tail) =>
@@ -129,7 +119,7 @@ theorem length_encodeCNF (F : List (List (Literal ℕ))) :
   simp only [encodeCNF, BitString.length_encodeList, length_encodeClause, ← Nat.add_assoc]
 
 /-- Combining all clauses into one removes their individual delimiters. -/
-theorem length_encodeClause_flatten (F : List (List (Literal ℕ))) :
+theorem length_encodeClause_flatten_le (F : List (List (Literal ℕ))) :
     (encodeClause F.flatten).length ≤ (encodeCNF F).length := by
   simp only [length_encodeCNF, length_encodeClause]
   induction F with

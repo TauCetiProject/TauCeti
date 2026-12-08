@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Logic.Propositional.CertificateSearch
+public import TauCeti.Computability.SAT.WitnessSearch
 public import TauCeti.Computability.PolyTime
 
 /-!
@@ -81,6 +81,51 @@ private def advance (w : List Bool) (s : Scan) (b : Bool) : Scan :=
   else if readingDigit s.ctrl.pos then ⟨nextControl s.ctrl b false, b :: s.digits⟩
   else ⟨nextControl s.ctrl b false, s.digits⟩
 
+section
+
+variable {w ds : List Bool} {sat all positive canonical b : Bool}
+
+attribute [local simp] advance closesLiteral readingDigit nextControl
+
+private theorem advance_clause_true :
+    advance w ⟨⟨.clause, sat, all⟩, ds⟩ true = ⟨⟨.literal, sat, all⟩, ds⟩ := by simp
+
+private theorem advance_clause_false :
+    advance w ⟨⟨.clause, sat, all⟩, ds⟩ false = ⟨⟨.done, sat, all⟩, ds⟩ := by simp
+
+private theorem advance_literal_true :
+    advance w ⟨⟨.literal, sat, all⟩, ds⟩ true = ⟨⟨.sign, sat, all⟩, ds⟩ := by simp
+
+private theorem advance_literal_false :
+    advance w ⟨⟨.literal, sat, all⟩, ds⟩ false = ⟨⟨.clause, false, all && sat⟩, ds⟩ := by simp
+
+private theorem advance_sign :
+    advance w ⟨⟨.sign, sat, all⟩, ds⟩ b = ⟨⟨.numeral b true, sat, all⟩, ds⟩ := by simp
+
+private theorem advance_numeral_true :
+    advance w ⟨⟨.numeral positive canonical, sat, all⟩, ds⟩ true =
+      ⟨⟨.digit positive, sat, all⟩, ds⟩ := by simp
+
+private theorem advance_numeral_close :
+    advance w ⟨⟨.numeral positive true, sat, all⟩, ds⟩ false =
+      ⟨⟨.literal, sat || (CertificateSearch.search ds.reverse w == positive), all⟩, []⟩ := by simp
+
+private theorem advance_numeral_invalid :
+    advance w ⟨⟨.numeral positive false, sat, all⟩, ds⟩ false =
+      ⟨⟨.invalid, sat, all⟩, ds⟩ := by simp
+
+private theorem advance_digit :
+    advance w ⟨⟨.digit positive, sat, all⟩, ds⟩ b = ⟨⟨.numeral positive b, sat, all⟩, b :: ds⟩ := by
+  simp
+
+private theorem advance_done :
+    advance w ⟨⟨.done, sat, all⟩, ds⟩ b = ⟨⟨.invalid, sat, all⟩, ds⟩ := by simp
+
+private theorem advance_invalid :
+    advance w ⟨⟨.invalid, sat, all⟩, ds⟩ b = ⟨⟨.invalid, sat, all⟩, ds⟩ := by simp
+
+end
+
 private def accepted (s : Control) : Bool := decide (s.pos = .done) && s.prefixSat
 
 /-- Check a formula field under the assignment obtained by searching an arbitrary witness. -/
@@ -102,11 +147,8 @@ private theorem foldl_num (w digits pending : List Bool) (positive canonical sat
   induction digits generalizing canonical pending with
   | nil => rfl
   | cons b digits ih =>
-    have heq :
-        advance w (advance w ⟨⟨.numeral positive canonical, sat, all⟩, pending⟩ true) b =
-          ⟨⟨.numeral positive b, sat, all⟩, b :: pending⟩ := by cases canonical <;> rfl
     simp only [taggedDigits, List.flatMap_cons, List.cons_append, List.nil_append,
-      List.foldl_cons, heq]
+      List.foldl_cons, advance_numeral_true, advance_digit]
     rw [ih (b :: pending) b]
     cases digits <;> simp [List.reverse_cons, List.append_assoc, List.getLast?_cons]
 
@@ -116,11 +158,9 @@ private theorem foldl_lit (w : List Bool) (v : ℕ) (b sat all : Bool) :
         all⟩, []⟩ := by
   have hcanon : (Computability.encodeNat v).getLast?.getD true = true := by
     obtain h | h := Computability.mem_range_encodeNat_iff.mp ⟨v, rfl⟩ <;> simp [h]
-  have heq : advance w (advance w ⟨⟨.literal, sat, all⟩, []⟩ true) b =
-      ⟨⟨.numeral b true, sat, all⟩, []⟩ := rfl
-  simp only [encodeLit_def, BitString.delim_eq_flatMap, List.foldl_cons, heq,
-    List.foldl_append, foldl_num, hcanon, List.append_nil]
-  simp [advance, closesLiteral, nextControl]
+  simp only [encodeLit_def, BitString.delim_eq_flatMap, List.foldl_cons, advance_literal_true,
+    advance_sign, List.foldl_append, foldl_num, hcanon, List.append_nil,
+    List.foldl_nil, advance_numeral_close, List.reverse_reverse]
 
 private def assignment (w : List Bool) (v : ℕ) : Bool :=
   CertificateSearch.search (Computability.encodeNat v) w
@@ -129,7 +169,7 @@ private theorem foldl_clause (w : List Bool) (C : List (Literal ℕ)) (sat all :
     (encodeClause C).foldl (advance w) ⟨⟨.literal, sat, all⟩, []⟩ =
       ⟨⟨.clause, false, all && (sat || (C.any fun l => assignment w l.1 == l.2))⟩, []⟩ := by
   induction C generalizing sat with
-  | nil => simp [advance, closesLiteral, readingDigit, nextControl]
+  | nil => simp [advance_literal_false]
   | cons l C ih =>
     rcases l with ⟨v, b⟩
     rw [encodeClause_cons, ← List.cons_append, List.foldl_append, foldl_lit, ih]
@@ -139,11 +179,10 @@ private theorem foldl_cnf (w : List Bool) (F : List (List (Literal ℕ))) (all :
     (encodeCNF F).foldl (advance w) ⟨⟨.clause, false, all⟩, []⟩ =
       ⟨⟨.done, false, all && (F.all fun C => C.any fun l => assignment w l.1 == l.2)⟩, []⟩ := by
   induction F generalizing all with
-  | nil => simp [advance, closesLiteral, readingDigit, nextControl]
+  | nil => simp [advance_clause_false]
   | cons C F ih =>
-    have heq : advance w ⟨⟨.clause, false, all⟩, []⟩ true =
-        ⟨⟨.literal, false, all⟩, []⟩ := rfl
-    simp only [encodeCNF_cons, List.foldl_cons, heq, List.foldl_append, foldl_clause, ih]
+    simp only [encodeCNF_cons, List.foldl_cons, advance_clause_true, List.foldl_append,
+      foldl_clause, ih]
     simp [Bool.and_assoc]
 
 /-- On a complete CNF code, the checker evaluates the formula under the certificate assignment. -/
@@ -181,40 +220,35 @@ private theorem prefix_advance (w : List Bool) (s : Scan) (xs : List Bool)
   cases h with
   | clause F =>
     cases b
-    · simpa [advance, closesLiteral, readingDigit, nextControl, encodeCNF_eq_flatMap, clausesCode]
-        using Prefix.done F
-    · simpa [advance, closesLiteral, readingDigit, nextControl, literalsCode] using
-        Prefix.literal F []
+    · simpa [advance_clause_false, encodeCNF_eq_flatMap, clausesCode] using Prefix.done F
+    · simpa [advance_clause_true, literalsCode] using Prefix.literal F []
   | literal F C =>
     cases b
-    · simpa [advance, closesLiteral, readingDigit, nextControl, literalsCode, clausesCode,
-        encodeClause_eq_flatMap, List.flatMap_append, List.append_assoc] using
-        Prefix.clause (F ++ [C])
-    · exact Prefix.sign F C
+    · simpa [advance_literal_false, literalsCode, clausesCode, encodeClause_eq_flatMap,
+        List.flatMap_append, List.append_assoc] using Prefix.clause (F ++ [C])
+    · simpa only [advance_literal_true] using Prefix.sign F C
   | sign F C =>
-    simpa [advance, closesLiteral, readingDigit, nextControl, List.append_assoc]
-      using Prefix.numeral F C b []
+    simpa [advance_sign, List.append_assoc] using Prefix.numeral F C b []
   | numeral F C positive ds =>
     cases b
     · cases hc : ds.head?.getD true with
       | false =>
-        simpa [advance, closesLiteral, readingDigit, nextControl, hc] using
+        simpa only [hc, advance_numeral_invalid] using
           Prefix.invalid ds (literalsCode F C ++ [true, positive] ++ taggedDigits ds.reverse ++
             [false])
       | true =>
         obtain ⟨v, hv⟩ := Computability.exists_encodeNat_eq_reverse ds hc
-        simpa [advance, closesLiteral, nextControl, hc, literalsCode, List.flatMap_append,
-          encodeLit_def, hv, BitString.delim_eq_flatMap, List.append_assoc] using
+        simpa [hc, advance_numeral_close, literalsCode, List.flatMap_append, encodeLit_def, hv,
+          BitString.delim_eq_flatMap, List.append_assoc] using
           Prefix.literal F (C ++ [(v, positive)])
-    · simpa [advance, closesLiteral_true, readingDigit, nextControl] using
-        Prefix.digit F C positive ds
+    · simpa only [advance_numeral_true] using Prefix.digit F C positive ds
   | digit F C positive ds =>
-    simpa [advance, closesLiteral, readingDigit, nextControl, List.reverse_cons,
-      List.flatMap_append, List.append_assoc] using Prefix.numeral F C positive (b :: ds)
+    simpa [advance_digit, List.reverse_cons, List.flatMap_append, List.append_assoc] using
+      Prefix.numeral F C positive (b :: ds)
   | done F =>
-    exact Prefix.invalid [] (encodeCNF F ++ [b])
+    simpa only [advance_done] using Prefix.invalid [] (encodeCNF F ++ [b])
   | invalid ds xs =>
-    exact Prefix.invalid ds (xs ++ [b])
+    simpa only [advance_invalid] using Prefix.invalid ds (xs ++ [b])
 
 private theorem prefix_foldl (w bits xs : List Bool) (s : Scan)
     (h : Prefix s.ctrl.pos s.digits xs) :
@@ -587,7 +621,6 @@ theorem isPolyTime_checkPair :
   let X : Polynomial ℕ := Polynomial.X
   let q := ((3 * X + 7) * X + 3 * X + 9 * X + 13 + 2) * X + 12 * X + 13
   refine Computability.isPolyTime_iff.mpr ?_
-  have : Finite Registers := inferInstance
   apply Exists.nonempty
   apply Program.exists_tm2ComputableInPolyTime (.seq split (.seq evalFormula finish))
     input input initial id id _ q
