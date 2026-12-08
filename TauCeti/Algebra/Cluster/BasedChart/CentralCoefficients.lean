@@ -72,16 +72,14 @@ noncomputable def absorbFrozen :
   monomial a := M.monomial (a.sumElim 0)
   monomial_zero := by simp
   monomial_mul a b := by
-    have hl (a : I →₀ ℤ) : inLeft a = a.sumElim 0 := by
-      simp [Finsupp.lmapDomain_apply, Finsupp.sumElim_eq_add]
-    rw [M.monomial_mul, LinearMap.BilinForm.comp_apply, hl, hl, ← map_zpow]
     have hab : (a + b).sumElim (0 : J →₀ ℤ) = a.sumElim 0 + b.sumElim 0 := by
-      rw [← hl, map_add, hl, hl]
-    rw [hab]
+      simpa only [add_zero] using Finsupp.sumElim_add a b (0 : J →₀ ℤ) 0
+    rw [M.monomial_mul, hab]
     congr 1
-    apply Units.ext
-    simp only [Units.coe_map]
-    exact IsScalarTower.algebraMap_apply R Rz B (↑(u ^ (Λ (a.sumElim 0) (b.sumElim 0))) : R)
+    refine Units.ext ?_
+    simp only [← map_zpow, Units.coe_map]
+    simpa [Finsupp.sumElim_eq_add, LinearMap.BilinForm.comp_apply] using
+      IsScalarTower.algebraMap_apply R Rz B (↑(u ^ (Λ (a.sumElim 0) (b.sumElim 0))) : R)
   linearIndependent := by
     let e := Finsupp.sumFinsuppAddEquivProdFinsupp (α := I) (β := J) (M := ℤ)
     have hcomp := M.linearIndependent.comp e.symm e.symm.injective

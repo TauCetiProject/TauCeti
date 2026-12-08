@@ -11,13 +11,13 @@ public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import Mathlib.Data.Fintype.Sum
 
 /-!
-# Realizing central frozen coordinates as coefficients
+# Absorbing central frozen coordinates into a seed
 
-A faithful chart with a frozen summand in the radical of its form can be read over the
-Laurent ring in those frozen coordinates whenever that ring acts centrally on the ambient
-algebra through the chart. The retained monomials remain independent over the enlarged
-coefficient ring. Absorbing the corresponding rows of the exchange data preserves the
-exchange element in the common ambient algebra.
+`Seed.absorbFrozen` combines the reduced exchange data, restricted form and absorbed
+chart from `BasedChart.absorbFrozen` into a seed over the Laurent ring of the frozen
+coordinates. The exchange element is unchanged in the common ambient algebra
+(`Seed.exchangeElement_absorbFrozen`). After one mutation the normalized chart monomials
+agree on the retained exponent lattice (`Seed.mutation_absorbFrozen_chart_monomial`).
 -/
 
 public section
@@ -57,10 +57,8 @@ private theorem isColumnCompatible_absorbFrozen :
     Function.Embedding.inl_apply, Sum.inl.injEq] at h
   rw [← h]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [ExchangeData.absorbFrozen_exchange, ExchangeMatrix.submatrix_matrix, Matrix.submatrix_apply,
-    id_eq, LinearMap.BilinForm.toMatrix_apply, Finsupp.coe_basisSingleOne,
-    LinearMap.BilinForm.comp_apply, Finsupp.lmapDomain_apply, Finsupp.lmapDomain_apply,
-    Finsupp.mapDomain_single, Finsupp.mapDomain_single, formMatrix_apply]
+  simp [formMatrix_apply, LinearMap.BilinForm.toMatrix_apply, Finsupp.coe_basisSingleOne,
+    LinearMap.BilinForm.comp_apply]
 
 include hΛ hscalar in
 /-- Absorb central frozen coordinates into the scalars of a polynomial seed. This retains the
@@ -89,8 +87,7 @@ theorem absorbFrozen_chart_monomial (a : I →₀ ℤ) :
 @[simp]
 theorem absorbFrozen_form (a b : I →₀ ℤ) :
     (s.absorbFrozen hΛ hscalar).form a b = s.form (a.sumElim 0) (b.sumElim 0) := by
-  simp [absorbFrozen, LinearMap.BilinForm.comp_apply, Finsupp.lmapDomain_apply,
-    Finsupp.sumElim_eq_add]
+  simp [absorbFrozen, LinearMap.BilinForm.comp_apply, Finsupp.sumElim_eq_add]
 
 /-- Reading a central frozen monomial as a coefficient leaves the ambient exchange element
 unchanged. In particular the same directions admit exchange. -/
@@ -107,7 +104,7 @@ theorem exchangeElement_absorbFrozen (k : K) :
 
 /-- Mutation after absorbing central coefficients has the same normalized monomials on the
 retained exponent lattice as the original mutation. -/
-theorem mutation_absorbFrozen_monomial [DecidableEq K] (k : K)
+theorem mutation_absorbFrozen_chart_monomial [DecidableEq K] (k : K)
     (hE : IsUnit (s.exchangeElement k)) (a : I →₀ ℤ) :
     ((s.absorbFrozen hΛ hscalar).mutation k
       (by simpa only [exchangeElement_absorbFrozen] using hE)).chart.monomial a =
@@ -126,12 +123,6 @@ theorem mutation_absorbFrozen_monomial [DecidableEq K] (k : K)
       simpa [Finsupp.sumElim_eq_add] using hΛ ((a.erase (row k)).sumElim 0) b
     rw [hz, add_zero]
     simp [Finsupp.sumElim_eq_add]
-  have hu (z : ℤ) :
-      Units.map (algebraMap Rz B).toMonoidHom ((Units.map (algebraMap R Rz).toMonoidHom u) ^ z) =
-        Units.map (algebraMap R B).toMonoidHom (u ^ z) := by
-    rw [← map_zpow]
-    apply Units.ext
-    exact (IsScalarTower.algebraMap_apply R Rz B (↑(u ^ z) : R)).symm
   have hex : ∀ h : IsUnit ((s.absorbFrozen hΛ hscalar).exchangeElement k), h.unit = hE.unit := by
     intro h
     apply Units.ext
@@ -139,8 +130,10 @@ theorem mutation_absorbFrozen_monomial [DecidableEq K] (k : K)
   rw [mutation_chart_monomial, mutation_chart_monomial, absorbFrozen_state,
     Function.Embedding.trans_apply, Function.Embedding.inl_apply, Finsupp.sumElim_inl,
     he, hform, absorbFrozen_chart_monomial, hex]
-  exact congrArg (fun w : Bˣ ↦
-    w * hE.unit ^ a (row k) * s.chart.monomial ((a.erase (row k)).sumElim 0)) (hu _)
+  congr 2
+  refine Units.ext ?_
+  simp only [← map_zpow, Units.coe_map]
+  exact (IsScalarTower.algebraMap_apply R Rz B _).symm
 
 end Seed
 
