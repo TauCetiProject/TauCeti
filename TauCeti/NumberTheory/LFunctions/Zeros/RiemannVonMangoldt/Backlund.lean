@@ -89,8 +89,7 @@ private theorem abs_sub_le_pi_of_riemannZetaSPath {T : ℝ} {θ : ℝ → ℝ}
     have h := congrArg re (hlift t ⟨ht.1.le, ht.2.le.trans one_le_two⟩)
     simp only [mul_comm I, re_ofReal_mul, exp_ofReal_mul_I_re, hcos, mul_zero,
       riemannZetaSPath_of_le_one ht.2.le] at h
-    have hpos := two_sub_pi_sq_div_six_le_riemannZeta_re (s := 2 + t * T * I) (by simp)
-    nlinarith [Real.pi_lt_d2, Real.pi_pos]
+    exact (riemannZeta_re_pos_of_two_le_re (s := 2 + t * T * I) (by simp)).ne' h
   have h := abs_sub_le_ncard_add_one_mul_pi zero_le_one
     (hθ.mono (Icc_subset_Icc le_rfl one_le_two)) (hempty ▸ finite_empty)
   rwa [hempty, ncard_empty, Nat.cast_zero, zero_add, one_mul] at h
@@ -102,8 +101,6 @@ theorem abs_riemannZetaS_le {T : ℝ} (hT : 2 ≤ T)
     |riemannZetaS T| ≤ 2 + Real.log (12 * T + 60) / Real.log (7 / 6) := by
   obtain ⟨θ, hθ, hlift, hθ0, hS⟩ := exists_riemannZetaS_eq_div_pi (by linarith) havoid
   have hvert := abs_sub_le_pi_of_riemannZetaSPath hθ hlift
-  have hc : (0 : ℝ) < 2 - π ^ 2 / 6 := by nlinarith [Real.pi_lt_d2, Real.pi_pos]
-  have hc3 : (1 : ℝ) / 3 ≤ 2 - π ^ 2 / 6 := by nlinarith [Real.pi_lt_d2, Real.pi_pos]
   -- On the horizontal segment, reparametrized by `σ ∈ [1/2, 2]`, apply Backlund's bound.
   set φ : ℝ → ℝ := fun x ↦ θ ((7 - 2 * x) / 3) with hφdef
   have hφ : ContinuousOn φ (Icc (1 / 2) 2) :=
@@ -119,25 +116,27 @@ theorem abs_riemannZetaS_le {T : ℝ} (hT : 2 ≤ T)
     rw [mul_comm (θ _ : ℂ) I]
     exact h.symm
   have hcen : ((2 : ℝ) : ℂ) + T * I = 2 + T * I := by norm_num
-  have hre := two_sub_pi_sq_div_six_le_riemannZeta_re (s := 2 + T * I) (by simp)
+  have hpos := riemannZeta_re_pos_of_two_le_re (s := 2 + T * I) (by simp)
+  have hre3 : 1 / 3 ≤ (riemannZeta (2 + T * I)).re := by
+    have := two_sub_pi_sq_div_six_le_riemannZeta_re (s := 2 + T * I) (by simp)
+    nlinarith [Real.pi_lt_d2, Real.pi_pos]
   have hback := abs_sub_continuousArgument_le_backlund (a := 2) (b := 1 / 2) (R := 7 / 4)
     (M := 4 * T + 20) (by norm_num) (by norm_num)
     (analyticOnNhd_riemannZeta_closedBall (by
       rw [show (((2 : ℝ) : ℂ) + T * I).im = T by simp, abs_of_nonneg (by linarith : (0 : ℝ) ≤ T)]
       linarith))
-    (by rw [hcen]; exact (hc.trans_le hre).ne')
+    (by rw [hcen]; exact hpos.ne')
     (fun z hz ↦ norm_riemannZeta_le_of_mem_sphere hT (by rwa [hcen] at hz)) hφ harg
   have hφ2 : φ 2 = θ 1 := by norm_num [hφdef]
   have hφ12 : φ (1 / 2) = θ 2 := by norm_num [hφdef]
-  rw [hcen, abs_of_pos (hc.trans_le hre), hφ2, hφ12,
+  rw [hcen, abs_of_pos hpos, hφ2, hφ12,
     show (7 / 4 : ℝ) / (2 - 1 / 2) = 7 / 6 by norm_num] at hback
   -- Compare the logarithm in Backlund's bound with `log (12 T + 60)`.
   have hlog : Real.log ((4 * T + 20) / (riemannZeta (2 + T * I)).re) ≤
       Real.log (12 * T + 60) := by
     gcongr
-    · exact div_pos (by linarith) (hc.trans_le hre)
-    · rw [div_le_iff₀ (hc.trans_le hre)]
-      nlinarith
+    rw [div_le_iff₀ hpos]
+    nlinarith [hre3]
   have hhor : |θ 1 - θ 2| ≤ (1 + Real.log (12 * T + 60) / Real.log (7 / 6)) * π :=
     hback.trans (by gcongr)
   rw [hS, abs_div, abs_of_pos Real.pi_pos, div_le_iff₀ Real.pi_pos]

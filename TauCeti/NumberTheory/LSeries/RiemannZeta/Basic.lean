@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 public import Mathlib.NumberTheory.LSeries.SumCoeff
 import Mathlib.Analysis.PSeriesComplex
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.LSeries.Linearity
@@ -55,8 +56,9 @@ Siegel's theorem on real zeros.
 * `TauCeti.norm_riemannZeta_le`, `TauCeti.norm_riemannZeta_le_two`, and
   `TauCeti.riemannZeta_re_le_two`: `‖ζ(s)‖ ≤ Re ζ(Re s)` for `Re s > 1`, and `‖ζ(s)‖ ≤ 2` and
   `Re ζ(s) ≤ 2` for `Re s ≥ 2`;
-* `TauCeti.norm_riemannZeta_sub_one_le` and `TauCeti.two_sub_pi_sq_div_six_le_riemannZeta_re`:
-  `‖ζ(s) - 1‖ ≤ Re ζ(Re s) - 1` for `Re s > 1`, so `Re ζ(s) ≥ 2 - π² / 6 > 0` for `Re s ≥ 2`;
+* `TauCeti.norm_riemannZeta_sub_one_le`, `TauCeti.two_sub_pi_sq_div_six_le_riemannZeta_re` and
+  `TauCeti.riemannZeta_re_pos_of_two_le_re`: `‖ζ(s) - 1‖ ≤ Re ζ(Re s) - 1` for `Re s > 1`, so
+  `Re ζ(s) ≥ 2 - π² / 6 > 0` for `Re s ≥ 2`;
 * `TauCeti.one_lt_riemannZeta_re` and `TauCeti.strictAntiOn_riemannZeta_re`: `1 < Re ζ(σ)` for
   real `σ > 1`, and `σ ↦ Re ζ(σ)` is strictly decreasing on `(1, ∞)`.
 * `TauCeti.tendsto_sub_one_mul_riemannZeta_nhdsGT`: `(x - 1) ζ(x) → 1` as real `x → 1⁺`.
@@ -211,6 +213,11 @@ theorem two_sub_pi_sq_div_six_le_riemannZeta_re {s : ℂ} (hs : 2 ≤ s.re) :
   have hre := (abs_le.mp (abs_re_le_norm (riemannZeta s - 1))).1
   rw [sub_re, one_re] at hre
   linarith [norm_riemannZeta_sub_one_le hs1]
+
+/-- On `Re s ≥ 2`, `Re ζ(s) > 0`. -/
+theorem riemannZeta_re_pos_of_two_le_re {s : ℂ} (hs : 2 ≤ s.re) : 0 < (riemannZeta s).re :=
+  lt_of_lt_of_le (by nlinarith [Real.pi_lt_d2, Real.pi_pos])
+    (two_sub_pi_sq_div_six_le_riemannZeta_re hs)
 
 /-- **The residue of `ζ` at `1` along the reals.** `(x - 1) ζ(x) → 1` as the real variable `x`
 tends to `1` from the right. -/
