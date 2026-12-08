@@ -76,7 +76,7 @@ the signed full complex depends on the coherent orientations only through the cl
 restriction, a character of the periodic domains with values in `ℤˣ`
 (`CoherentSigns.quotientRangeCoboundaryFamilySignEquiv`); the signs of the components `A z` are
 absorbed by the variables. For a balanced diagram this applies to the components of `Σ - α`
-(`exists_signedFullDifferential_mul_sign_signEquiv_mapRange_of_sameAlphaComponent`).
+(`exists_signedFullDifferential_mul_sign_signEquiv_mapRange_of_alphaComponent`).
 
 As for the other signed differentials, no sign `ε` for which the signed full differential squares to
 zero is constructed here: on a genuine diagram it comes from coherent orientations of the moduli
@@ -532,7 +532,7 @@ lie in distinct components of `Σ - α`, as in a balanced diagram, the family of
 applies in `exists_signedFullDifferential_mul_sign_signEquiv_mapRange`: coherent sign systems
 through the basepoints whose restrictions have the same characters give signed full differentials
 intertwined by a rescaling of the variables followed by a gauge transformation. -/
-theorem exists_signedFullDifferential_mul_sign_signEquiv_mapRange_of_sameAlphaComponent
+theorem exists_signedFullDifferential_mul_sign_signEquiv_mapRange_of_alphaComponent
     (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
     {s t : H.unpointed.CoherentSigns}
     (h : ∀ x, CoherentSigns.character x (CoherentSigns.restrict s) =
