@@ -300,14 +300,17 @@ theorem Summable.hasSum_int_sub_sub_one {G : Type*} [AddCommGroup G] [Topologica
   have hsum (N : ℕ) : ∑ n ∈ Finset.range N,
       ((g n - g (n - 1)) + (g (-(n + 1 : ℤ)) - g (-(n + 1 : ℤ) - 1))) =
         g (N - 1) - g (-N - 1) := by
-    induction N with
-    | zero => simp
-    | succ N ih =>
-      have e₁ : ((N + 1 : ℕ) : ℤ) - 1 = N := by omega
-      have e₂ : -((N + 1 : ℕ) : ℤ) - 1 = -((N : ℤ) + 1) - 1 := by omega
-      have e₃ : -((N : ℤ) + 1) = -N - 1 := by omega
-      rw [Finset.sum_range_succ, ih, e₁, e₂, e₃]
-      abel
+    calc
+      _ = ∑ n ∈ Finset.range N,
+          ((g ((n + 1 : ℕ) - 1) - g (-((n + 1 : ℕ) : ℤ) - 1)) -
+            (g ((n : ℤ) - 1) - g (-(n : ℤ) - 1))) := by
+        apply Finset.sum_congr rfl
+        intro n _
+        simp only [Nat.cast_add, Nat.cast_one, add_sub_cancel_right, neg_add_rev]
+        abel_nf
+      _ = _ := by
+        simpa using Finset.sum_range_sub
+          (fun n : ℕ ↦ g ((n : ℤ) - 1) - g (-(n : ℤ) - 1)) N
   have h₁ : Tendsto (fun N : ℕ ↦ g (N - 1) - g (-N - 1)) atTop (𝓝 (∑' j, (g j - g (j - 1)))) :=
     hg.hasSum.nat_add_neg_add_one.tendsto_sum_nat.congr hsum
   have hp : Tendsto (fun N : ℕ ↦ (N : ℤ) - 1) atTop atTop :=

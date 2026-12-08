@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Ring.Basic
-public import Mathlib.Topology.MetricSpace.Lipschitz
-import Mathlib.Topology.Instances.Int
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
@@ -36,7 +34,7 @@ replaces `v j` by `v j - μ (F_{j+1/2} - F_{j-1/2})`.
 * `TauCeti.isConsistentFlux_laxFriedrichsFlux`: the Lax–Friedrichs flux is consistent with `f`.
 * `TauCeti.conservativeUpdate_laxFriedrichsFlux`: for `μ ≠ 0` the Lax–Friedrichs update is
   `(v (j + 1) + v (j - 1)) / 2 - μ / 2 * (f (v (j + 1)) - f (v (j - 1)))`;
-  `TauCeti.conservativeUpdate_laxFriedrichsFlux_zero`: for `μ = 0` it is the identity.
+  `TauCeti.conservativeUpdate_zero`: for `μ = 0` it is the identity.
 * `TauCeti.summable_numericalFlux_sub`: for a real flux that is Lipschitz near the zero state
   and a summable grid function, the flux differences are summable.
 * `TauCeti.tsum_conservativeUpdate`: conservation. For a real flux that is Lipschitz near the
@@ -87,11 +85,11 @@ theorem numericalFlux_shift (p q : ℕ) (F : (Fin (p + q + 1) → α) → β) (v
 
 /-- A numerical flux `F` is consistent with the flux `f` if `F (u, …, u) = f u` for every
 state `u`. -/
-def IsConsistentFlux {p q : ℕ} (F : (Fin (p + q + 1) → α) → β) (f : α → β) : Prop :=
+def IsConsistentFlux {ι : Type*} (F : (ι → α) → β) (f : α → β) : Prop :=
   ∀ u, F (fun _ ↦ u) = f u
 
 /-- The defining condition of `IsConsistentFlux`. -/
-theorem isConsistentFlux_iff {F : (Fin (p + q + 1) → α) → β} {f : α → β} :
+theorem isConsistentFlux_iff {ι : Type*} {F : (ι → α) → β} {f : α → β} :
     IsConsistentFlux F f ↔ ∀ u, F (fun _ ↦ u) = f u :=
   Iff.rfl
 
@@ -124,16 +122,20 @@ theorem conservativeUpdate_def (p q : ℕ) (F : (Fin (p + q + 1) → R) → R) (
 theorem conservativeUpdate_shift (p q : ℕ) (F : (Fin (p + q + 1) → R) → R) (μ : R) (v : ℤ → R)
     (j : ℤ) :
     conservativeUpdate p q F μ (fun i ↦ v (i + 1)) j = conservativeUpdate p q F μ v (j + 1) := by
-  rw [conservativeUpdate_def, conservativeUpdate_def, numericalFlux_shift, numericalFlux_shift,
-    sub_add_cancel, add_sub_cancel_right]
+  simp [conservativeUpdate_def, numericalFlux_shift]
 
 /-- A constant grid function is a fixed point of every conservative update, since its flux
 differences vanish. -/
 @[simp]
 theorem conservativeUpdate_const (p q : ℕ) (F : (Fin (p + q + 1) → R) → R) (μ u : R) (j : ℤ) :
     conservativeUpdate p q F μ (fun _ ↦ u) j = u := by
-  rw [conservativeUpdate_def, numericalFlux_const, numericalFlux_const, sub_self, mul_zero,
-    sub_zero]
+  simp [conservativeUpdate_def]
+
+/-- With zero mesh ratio every conservative update is the identity. -/
+@[simp]
+theorem conservativeUpdate_zero (p q : ℕ) (F : (Fin (p + q + 1) → R) → R)
+    (v : ℤ → R) (j : ℤ) : conservativeUpdate p q F 0 v j = v j := by
+  simp [conservativeUpdate_def]
 
 end Update
 
@@ -153,20 +155,15 @@ theorem laxFriedrichsFlux_def (f : 𝕜 → 𝕜) (μ : 𝕜) (a : Fin (0 + 1 + 
 
 /-- The Lax–Friedrichs flux is consistent with `f`. -/
 theorem isConsistentFlux_laxFriedrichsFlux [NeZero (2 : 𝕜)] (f : 𝕜 → 𝕜) (μ : 𝕜) :
-    IsConsistentFlux (p := 0) (q := 1) (laxFriedrichsFlux f μ) f := by
+    IsConsistentFlux (laxFriedrichsFlux f μ) f := by
   refine isConsistentFlux_iff.2 fun u ↦ ?_
-  rw [laxFriedrichsFlux_def, sub_self, zero_div, sub_zero, add_self_div_two]
+  simp [laxFriedrichsFlux_def, add_self_div_two]
 
 /-- The numerical Lax–Friedrichs flux through the interface `j + 1/2`. -/
 theorem numericalFlux_laxFriedrichsFlux (f : 𝕜 → 𝕜) (μ : 𝕜) (v : ℤ → 𝕜) (j : ℤ) :
     numericalFlux 0 1 (laxFriedrichsFlux f μ) v j =
       (f (v j) + f (v (j + 1))) / 2 - (v (j + 1) - v j) / (2 * μ) := by
   simp [numericalFlux_def, laxFriedrichsFlux_def]
-
-/-- For `μ = 0` the Lax–Friedrichs update is the identity. -/
-theorem conservativeUpdate_laxFriedrichsFlux_zero (f : 𝕜 → 𝕜) (v : ℤ → 𝕜) (j : ℤ) :
-    conservativeUpdate 0 1 (laxFriedrichsFlux f 0) 0 v j = v j := by
-  rw [conservativeUpdate_def, zero_mul, sub_zero]
 
 /-- The Lax–Friedrichs update for `μ ≠ 0`, over a field:
 `(v (j + 1) + v (j - 1)) / 2 - (μ / 2) (f (v (j + 1)) - f (v (j - 1)))`. -/
@@ -186,13 +183,6 @@ section Conservation
 
 variable {p q : ℕ} {F : (Fin (p + q + 1) → ℝ) → ℝ} {v : ℤ → ℝ}
 
-/-- The stencil values `v (j - p), …, v (j + q)` of a summable grid function tend to the zero
-state as `j → ±∞`. -/
-private theorem tendsto_stencil_cofinite (p q : ℕ) (hv : Summable v) :
-    Tendsto (fun j : ℤ ↦ fun i : Fin (p + q + 1) ↦ v (j - p + i)) cofinite (𝓝 0) :=
-  tendsto_pi_nhds.2 fun i ↦ hv.tendsto_cofinite_zero.comp
-    (Function.Injective.tendsto_cofinite fun _ _ h ↦ by simpa using h)
-
 /-- For a flux that is Lipschitz near the zero state and a summable grid function, the flux
 differences `F_{j+1/2} - F_{j-1/2}` are summable. -/
 theorem summable_numericalFlux_sub
@@ -208,14 +198,17 @@ theorem summable_numericalFlux_sub
     (pi_norm_le_iff_of_nonneg (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).2 fun i ↦
       Finset.single_le_sum (f := fun i : Fin (p + q + 1) ↦ |v (j - p + i)|)
         (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
-  have hW := tendsto_stencil_cofinite p q hv
+  have hW : Tendsto (fun j : ℤ ↦ fun i : Fin (p + q + 1) ↦ v (j - p + i))
+      cofinite (𝓝 0) :=
+    tendsto_pi_nhds.2 fun _ ↦ hv.tendsto_cofinite_zero.comp
+      (Function.Injective.tendsto_cofinite fun _ _ h ↦ by simpa using h)
   have hW' := hW.comp (sub_left_injective (b := (1 : ℤ))).tendsto_cofinite
   refine Summable.of_norm_bounded_eventually ((hs.add hs').mul_left (K : ℝ)) ?_
   filter_upwards [hW hU, hW' hU] with j hj hj'
   calc ‖numericalFlux p q F v j - numericalFlux p q F v (j - 1)‖
     _ ≤ K * ‖(fun i : Fin (p + q + 1) ↦ v (j - p + i)) -
         fun i : Fin (p + q + 1) ↦ v (j - 1 - p + i)‖ :=
-      hK.norm_sub_le hj hj'
+      by simpa only [numericalFlux_def, Function.comp_def] using hK.norm_sub_le hj hj'
     _ ≤ K * (s j + s (j - 1)) := by
       gcongr
       exact (norm_sub_le _ _).trans (add_le_add (hnorm j) (hnorm (j - 1)))
@@ -230,8 +223,13 @@ theorem tsum_conservativeUpdate
       ∑' j, conservativeUpdate p q F μ v j = ∑' j, v j := by
   have hd := summable_numericalFlux_sub hF hv
   obtain ⟨K, U, hU, hK⟩ := hF
-  have hlim : Tendsto (numericalFlux p q F v) cofinite (𝓝 (F 0)) :=
-    (hK.continuousOn.continuousAt hU).tendsto.comp (tendsto_stencil_cofinite p q hv)
+  have hlim : Tendsto (numericalFlux p q F v) cofinite (𝓝 (F 0)) := by
+    -- Expose the argument so the pointwise defining lemma rewrites the flux map.
+    change Tendsto (fun j ↦ numericalFlux p q F v j) cofinite (𝓝 (F 0))
+    simpa only [numericalFlux_def, Function.comp_def] using
+      (hK.continuousOn.continuousAt hU).tendsto.comp
+        (tendsto_pi_nhds.2 fun _ ↦ hv.tendsto_cofinite_zero.comp
+          (Function.Injective.tendsto_cofinite fun _ _ h ↦ by simpa using h))
   rw [Int.cofinite_eq, tendsto_sup] at hlim
   have h := hv.hasSum.sub ((hd.hasSum_int_sub_sub_one hlim.2 hlim.1).mul_left μ)
   rw [sub_self, mul_zero, sub_zero] at h

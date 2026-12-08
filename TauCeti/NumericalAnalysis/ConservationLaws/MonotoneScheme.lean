@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.Analysis.Normed.Module.Basic
+public import TauCeti.Algebra.Order.Pi
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
-import Mathlib.Analysis.Normed.Field.Basic
+public import TauCeti.NumericalAnalysis.ConservationLaws.GridFunction
+import Mathlib.Tactic.Module
 
 /-!
 # Monotone schemes and Harten's lemma
@@ -24,17 +26,21 @@ The total variation of a grid function `v : ℤ → E` is `gridTV v = ∑ⱼ ‖
 ## Main results
 
 * `TauCeti.gridTV_incremental_le` (Harten's lemma): the incremental form
-  `u j - A (j - 1) (u j - u (j - 1)) + B j (u (j + 1) - u j)` does not increase the total
+  `u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j)` does not increase the total
   variation if `A j, B j ≥ 0` and `A j + B j ≤ 1`.
+* `TauCeti.incremental_mem_of_convex`: the incremental update preserves convex sets containing
+  its three input states when the off-centre coefficients are nonnegative with sum at most one.
 * `TauCeti.incremental_mem_Icc` (maximum principle): if `A (j - 1), B j ≥ 0` and
   `A (j - 1) + B j ≤ 1`, the value of the incremental form at `j` lies in every interval that
   contains `u (j - 1)`, `u j` and `u (j + 1)`.
 * `TauCeti.monotoneOn_conservativeUpdate_laxFriedrichsFlux`: the Lax–Friedrichs update is
   monotone on the data with values in `I` if `f` is `L`-Lipschitz on `I`, `μ ≥ 0` and `μ L ≤ 1`.
-* `TauCeti.abs_apply_sub_le_of_monotoneOn`: for a monotone operator `S` and a constant `k` fixed
-  by `S`, `|S v j - k| ≤ S (v ⊔ k) j - S (v ⊓ k) j`.
-* `TauCeti.monotoneUpdate_entropy_inequality` (Crandall–Majda): a monotone conservative update
-  satisfies the cell entropy inequality `|S v j - k| ≤ |v j - k| - μ (G_{j+1/2} - G_{j-1/2})`
+* `MonotoneOn.abs_apply_sub_le`: if `S` is monotone on families valued in `I`, every `v i`
+  and `k` belong to `I`, and `S (fun _ ↦ k) j = k`, then
+  `|S v j - k| ≤ S (v ⊔ k) j - S (v ⊓ k) j`.
+* `TauCeti.monotoneUpdate_entropy_inequality` (Crandall–Majda): for a conservative update
+  monotone on grid data valued in `I`, grid data valued in `I` and entropy levels `k ∈ I`
+  satisfy the cell entropy inequality `|S v j - k| ≤ |v j - k| - μ (G_{j+1/2} - G_{j-1/2})`
   for the Kruzhkov entropies, with the numerical entropy flux `G = F (v ⊔ k) - F (v ⊓ k)`.
 
 ## References
@@ -63,41 +69,30 @@ namespace TauCeti
 
 section GridVariation
 
-variable {E : Type*} [SeminormedAddCommGroup E]
-
-/-- The total variation `∑ⱼ ‖v (j + 1) - v j‖` of a grid function, in `ℝ≥0∞`. -/
-noncomputable def gridTV (v : ℤ → E) : ℝ≥0∞ := ∑' j, ‖v (j + 1) - v j‖ₑ
-
-/-- The defining formula of `gridTV`. -/
-theorem gridTV_def (v : ℤ → E) : gridTV v = ∑' j, ‖v (j + 1) - v j‖ₑ :=
-  (rfl)
-
-/-- A constant grid function has no variation. -/
-@[simp]
-theorem gridTV_const (c : E) : gridTV (fun _ : ℤ ↦ c) = 0 := by
-  simp [gridTV_def]
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Harten's lemma, variation.** With `A j` and `B j` the coefficients of the interface
-`j + 1/2`, the incremental form `u j - A (j - 1) (u j - u (j - 1)) + B j (u (j + 1) - u j)` does
+`j + 1/2`, the incremental form
+`u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j)` does
 not increase the total variation if `A j, B j ≥ 0` and `A j + B j ≤ 1` for all `j`. -/
-theorem gridTV_incremental_le (u A B : ℤ → ℝ) (hA : ∀ j, 0 ≤ A j) (hB : ∀ j, 0 ≤ B j)
+theorem gridTV_incremental_le (u : ℤ → E) (A B : ℤ → ℝ) (hA : ∀ j, 0 ≤ A j) (hB : ∀ j, 0 ≤ B j)
     (hAB : ∀ j, A j + B j ≤ 1) :
-    gridTV (fun j ↦ u j - A (j - 1) * (u j - u (j - 1)) + B j * (u (j + 1) - u j)) ≤
+    gridTV (fun j ↦ u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j)) ≤
       gridTV u := by
-  set d : ℤ → ℝ := fun j ↦ u (j + 1) - u j with hd
+  set d : ℤ → E := fun j ↦ u (j + 1) - u j with hd
   -- A jump of the update is a combination of three consecutive jumps of `u`.
   have hjump (j : ℤ) :
-      u (j + 1) - A (j + 1 - 1) * (u (j + 1) - u (j + 1 - 1)) +
-          B (j + 1) * (u (j + 1 + 1) - u (j + 1)) -
-        (u j - A (j - 1) * (u j - u (j - 1)) + B j * (u (j + 1) - u j)) =
-      (1 - A j - B j) * d j + A (j - 1) * d (j - 1) + B (j + 1) * d (j + 1) := by
+      u (j + 1) - A (j + 1 - 1) • (u (j + 1) - u (j + 1 - 1)) +
+          B (j + 1) • (u (j + 1 + 1) - u (j + 1)) -
+        (u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j)) =
+      (1 - A j - B j) • d j + A (j - 1) • d (j - 1) + B (j + 1) • d (j + 1) := by
     simp only [hd, add_sub_cancel_right, sub_add_cancel]
-    ring
+    module
   have hstep (j : ℤ) :
-      ‖u (j + 1) - A (j + 1 - 1) * (u (j + 1) - u (j + 1 - 1)) +
-          B (j + 1) * (u (j + 1 + 1) - u (j + 1)) -
-        (u j - A (j - 1) * (u j - u (j - 1)) + B j * (u (j + 1) - u j))‖ₑ ≤
-      ‖(1 - A j - B j) * d j‖ₑ + ‖A (j - 1) * d (j - 1)‖ₑ + ‖B (j + 1) * d (j + 1)‖ₑ :=
+      ‖u (j + 1) - A (j + 1 - 1) • (u (j + 1) - u (j + 1 - 1)) +
+          B (j + 1) • (u (j + 1 + 1) - u (j + 1)) -
+        (u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j))‖ₑ ≤
+      ‖(1 - A j - B j) • d j‖ₑ + ‖A (j - 1) • d (j - 1)‖ₑ + ‖B (j + 1) • d (j + 1)‖ₑ :=
     (hjump j).symm ▸ (eNorm_add_le _ _).trans (add_le_add_left (eNorm_add_le _ _) _)
   -- The three coefficients are nonnegative with sum `1`.
   have hcoef (j : ℤ) : ‖1 - A j - B j‖ₑ + ‖A j‖ₑ + ‖B j‖ₑ = 1 := by
@@ -106,22 +101,41 @@ theorem gridTV_incremental_le (u A B : ℤ → ℝ) (hA : ∀ j, 0 ≤ A j) (hB 
       ← ENNReal.ofReal_add (by linarith [hAB j]) (hA j),
       ← ENNReal.ofReal_add (by linarith [hA j, hAB j]) (hB j),
       show 1 - A j - B j + A j + B j = 1 by ring, ENNReal.ofReal_one]
-  have hsum (j : ℤ) : ‖(1 - A j - B j) * d j‖ₑ + ‖A j * d j‖ₑ + ‖B j * d j‖ₑ = ‖d j‖ₑ := by
-    rw [eNorm_mul, eNorm_mul, eNorm_mul, ← add_mul, ← add_mul, hcoef, one_mul]
-  calc gridTV (fun j ↦ u j - A (j - 1) * (u j - u (j - 1)) + B j * (u (j + 1) - u j))
-    _ ≤ ∑' j, (‖(1 - A j - B j) * d j‖ₑ + ‖A (j - 1) * d (j - 1)‖ₑ +
-          ‖B (j + 1) * d (j + 1)‖ₑ) := by
+  have hsum (j : ℤ) : ‖(1 - A j - B j) • d j‖ₑ + ‖A j • d j‖ₑ + ‖B j • d j‖ₑ = ‖d j‖ₑ := by
+    rw [eNorm_smul, eNorm_smul, eNorm_smul, ← add_mul, ← add_mul, hcoef, one_mul]
+  calc gridTV (fun j ↦ u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j))
+    _ ≤ ∑' j, (‖(1 - A j - B j) • d j‖ₑ + ‖A (j - 1) • d (j - 1)‖ₑ +
+          ‖B (j + 1) • d (j + 1)‖ₑ) := by
       rw [gridTV_def]
       exact tsum_le_tsum hstep
-    _ = ∑' j, ‖(1 - A j - B j) * d j‖ₑ + ∑' j, ‖A j * d j‖ₑ + ∑' j, ‖B j * d j‖ₑ := by
-      have hA' : ∑' j, ‖A (j - 1) * d (j - 1)‖ₑ = ∑' j, ‖A j * d j‖ₑ :=
-        (Equiv.subRight (1 : ℤ)).tsum_eq fun j ↦ ‖A j * d j‖ₑ
-      have hB' : ∑' j, ‖B (j + 1) * d (j + 1)‖ₑ = ∑' j, ‖B j * d j‖ₑ :=
-        (Equiv.addRight (1 : ℤ)).tsum_eq fun j ↦ ‖B j * d j‖ₑ
+    _ = ∑' j, ‖(1 - A j - B j) • d j‖ₑ + ∑' j, ‖A j • d j‖ₑ + ∑' j, ‖B j • d j‖ₑ := by
+      have hA' : ∑' j, ‖A (j - 1) • d (j - 1)‖ₑ = ∑' j, ‖A j • d j‖ₑ :=
+        (Equiv.subRight (1 : ℤ)).tsum_eq fun j ↦ ‖A j • d j‖ₑ
+      have hB' : ∑' j, ‖B (j + 1) • d (j + 1)‖ₑ = ∑' j, ‖B j • d j‖ₑ :=
+        (Equiv.addRight (1 : ℤ)).tsum_eq fun j ↦ ‖B j • d j‖ₑ
       rw [tsum_add, tsum_add, hA', hB']
     _ = gridTV u := by
       rw [← tsum_add, ← tsum_add, gridTV_def]
       exact tsum_congr hsum
+
+/-- The incremental update preserves every convex set containing its three input states
+when the two off-centre coefficients are nonnegative and have sum at most one. -/
+theorem incremental_mem_of_convex {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (u : ℤ → E) (A B : ℤ → ℝ) {s : Set E} (hs : Convex ℝ s) (j : ℤ)
+    (hA : 0 ≤ A (j - 1)) (hB : 0 ≤ B j) (hAB : A (j - 1) + B j ≤ 1)
+    (hu₁ : u (j - 1) ∈ s) (hu₂ : u j ∈ s) (hu₃ : u (j + 1) ∈ s) :
+    u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j) ∈ s := by
+  have hC : 0 ≤ 1 - A (j - 1) - B j := by linarith
+  have h := hs.sum_mem (t := Finset.univ)
+    (w := ![1 - A (j - 1) - B j, A (j - 1), B j])
+    (z := ![u j, u (j - 1), u (j + 1)])
+    (by intro i _; fin_cases i <;> simp [hC, hA, hB])
+    (by simp [Fin.sum_univ_succ])
+    (by intro i _; fin_cases i <;> assumption)
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero,
+    Matrix.cons_val_zero, Matrix.cons_val_succ] at h
+  convert h using 1
+  module
 
 /-- **Harten's lemma, maximum principle.** If `A (j - 1), B j ≥ 0` and `A (j - 1) + B j ≤ 1`,
 the value `u j - A (j - 1) (u j - u (j - 1)) + B j (u (j + 1) - u j)` of the incremental form
@@ -130,12 +144,8 @@ theorem incremental_mem_Icc (u A B : ℤ → ℝ) {m M : ℝ} (j : ℤ) (hA : 0 
     (hB : 0 ≤ B j) (hAB : A (j - 1) + B j ≤ 1) (hu₁ : u (j - 1) ∈ Icc m M)
     (hu₂ : u j ∈ Icc m M) (hu₃ : u (j + 1) ∈ Icc m M) :
     u j - A (j - 1) * (u j - u (j - 1)) + B j * (u (j + 1) - u j) ∈ Icc m M := by
-  have hC : 0 ≤ 1 - A (j - 1) - B j := by linarith
-  constructor
-  · linarith [mul_le_mul_of_nonneg_left hu₂.1 hC, mul_le_mul_of_nonneg_left hu₁.1 hA,
-      mul_le_mul_of_nonneg_left hu₃.1 hB]
-  · linarith [mul_le_mul_of_nonneg_left hu₂.2 hC, mul_le_mul_of_nonneg_left hu₁.2 hA,
-      mul_le_mul_of_nonneg_left hu₃.2 hB]
+  simpa only [smul_eq_mul] using
+    incremental_mem_of_convex u A B (convex_Icc m M) j hA hB hAB hu₁ hu₂ hu₃
 
 end GridVariation
 
@@ -151,7 +161,7 @@ theorem monotoneOn_conservativeUpdate_laxFriedrichsFlux {f : ℝ → ℝ} {L : �
     MonotoneOn (conservativeUpdate 0 1 (laxFriedrichsFlux f μ) μ) (Set.univ.pi fun _ ↦ I) := by
   intro v hv w hw hvw j
   rcases hμ.eq_or_lt with rfl | hμ
-  · rw [conservativeUpdate_laxFriedrichsFlux_zero, conservativeUpdate_laxFriedrichsFlux_zero]
+  · simp only [conservativeUpdate_zero]
     exact hvw j
   -- `μ |f b - f a| ≤ b - a` for `a ≤ b` in `I`, written without the absolute value.
   have key {a b : ℝ} (ha : a ∈ I) (hb : b ∈ I) (hab : a ≤ b) :
@@ -169,36 +179,6 @@ theorem monotoneOn_conservativeUpdate_laxFriedrichsFlux {f : ℝ → ℝ} {L : �
   rw [conservativeUpdate_laxFriedrichsFlux f hμ.ne', conservativeUpdate_laxFriedrichsFlux f hμ.ne']
   linarith [h₁.1, h₂.2]
 
-section Abstract
-
-variable {ι κ G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
-
-/-- **The Crandall–Majda inequality for a monotone operator.** Let `S` be monotone on the
-families with values in `I`, let `v` have values in `I` and let `k ∈ I` be a constant with
-`S k j = k`. Then `|S v j - k| ≤ S (v ⊔ k) j - S (v ⊓ k) j`. -/
-theorem abs_apply_sub_le_of_monotoneOn {S : (ι → G) → κ → G} {I : Set G}
-    (hmono : MonotoneOn S (Set.univ.pi fun _ ↦ I)) {v : ι → G} (hv : ∀ i, v i ∈ I) {k : G}
-    (hk : k ∈ I) {j : κ} (hfix : S (fun _ ↦ k) j = k) :
-    |S v j - k| ≤ S (v ⊔ fun _ ↦ k) j - S (v ⊓ fun _ ↦ k) j := by
-  have hv' : v ∈ Set.univ.pi fun _ : ι ↦ I := fun i _ ↦ hv i
-  have hk' : (fun _ ↦ k) ∈ Set.univ.pi fun _ : ι ↦ I := fun _ _ ↦ hk
-  have hsup : (v ⊔ fun _ ↦ k) ∈ Set.univ.pi fun _ : ι ↦ I := fun i _ ↦ by
-    rcases le_total (v i) k with h | h
-    · rwa [Pi.sup_apply, sup_eq_right.2 h]
-    · rw [Pi.sup_apply, sup_eq_left.2 h]; exact hv i
-  have hinf : (v ⊓ fun _ ↦ k) ∈ Set.univ.pi fun _ : ι ↦ I := fun i _ ↦ by
-    rcases le_total (v i) k with h | h
-    · rw [Pi.inf_apply, inf_eq_left.2 h]; exact hv i
-    · rwa [Pi.inf_apply, inf_eq_right.2 h]
-  have h₁ := hmono hv' hsup le_sup_left j
-  have h₂ := hmono hk' hsup le_sup_right j
-  have h₃ := hmono hinf hv' inf_le_left j
-  have h₄ := hmono hinf hk' inf_le_right j
-  rw [hfix] at h₂ h₄
-  exact abs_sub_le_iff.2 ⟨sub_le_sub h₁ h₄, sub_le_sub h₂ h₃⟩
-
-end Abstract
-
 variable {R : Type*} [NonUnitalNonAssocRing R] [LinearOrder R] [IsOrderedAddMonoid R]
 
 /-- **The cell entropy inequality of Crandall and Majda.** For a conservative update that is
@@ -213,7 +193,7 @@ theorem monotoneUpdate_entropy_inequality {F : (Fin (p + q + 1) → R) → R} {�
       μ * ((numericalFlux p q F (v ⊔ fun _ ↦ k) j - numericalFlux p q F (v ⊓ fun _ ↦ k) j) -
         (numericalFlux p q F (v ⊔ fun _ ↦ k) (j - 1) -
           numericalFlux p q F (v ⊓ fun _ ↦ k) (j - 1))) := by
-  refine (abs_apply_sub_le_of_monotoneOn hmono hv hk
+  refine (hmono.abs_apply_sub_le hv hk
     (conservativeUpdate_const p q F μ k j)).trans_eq ?_
   rw [conservativeUpdate_def, conservativeUpdate_def, Pi.sup_apply, Pi.inf_apply,
     ← max_sub_min_eq_abs' (v j) k, mul_sub, mul_sub, mul_sub, mul_sub, mul_sub]
