@@ -83,13 +83,14 @@ theorem apply_christoffelSecondKindWithin {s : Set E} (hinv : (g x).IsInvertible
         fderivWithin ℝ g s x w u v) / 2 :=
   apply_christoffelSecondKindOfJet (j := (g x, fderivWithin ℝ g s x)) hinv u v w
 
-/-- The Christoffel symbols within a set of a metric are symmetric, at a point of the set where it
-has unique derivatives. -/
-theorem christoffelSecondKindWithin_comm {s : Set E} (hs : UniqueDiffWithinAt ℝ s x) (hx : x ∈ s)
+/-- The Christoffel symbols within a set of a metric are symmetric at a point where the set has
+unique derivatives. -/
+theorem christoffelSecondKindWithin_comm {s : Set E} (hs : UniqueDiffWithinAt ℝ s x)
     (hsymm : ∀ᶠ y in 𝓝[s] x, (g y).toBilinForm.IsSymm) (u v : E) :
     christoffelSecondKindWithin g s x u v = christoffelSecondKindWithin g s x v u :=
   christoffelSecondKindOfJet_comm
-    (fderivWithin_apply_apply_comm hs hx (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v
+    (fun a b c ↦ fderivWithin_apply_apply_comm hs
+      (hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h b c) a) u v
 
 /-- **Metric compatibility within a set.** At a point of `s` where `s` has unique derivatives and
 the value of the metric is invertible as a map into the continuous dual, the derivative within `s`
@@ -104,6 +105,7 @@ theorem fderivWithin_apply_eq_christoffelSecondKindWithin_add {s : Set E}
         g x v (christoffelSecondKindWithin g s x u w) :=
   snd_apply_eq_apply_christoffelSecondKindOfJet_add (j := (g x, fderivWithin ℝ g s x)) hinv
     (isSymm_toBilinForm_iff.1 (hsymm.self_of_nhdsWithin hx))
-    (fderivWithin_apply_apply_comm hs hx (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v w
+    (fun a b c ↦ fderivWithin_apply_apply_comm hs
+      (hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h b c) a) u v w
 
 end TauCeti.Manifold

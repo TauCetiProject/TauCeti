@@ -120,7 +120,7 @@ theorem apply_chartChristoffel (hx : (g x).IsInvertible) (u v w : E) :
 /-- The Christoffel map of a metric in the chart at a point is symmetric. -/
 theorem chartChristoffel_comm (x : M) (u v : E) :
     g.chartChristoffel x u v = g.chartChristoffel x v u :=
-  christoffelSecondKindWithin_comm I.uniqueDiffWithinAt_image (mem_range_self _)
+  christoffelSecondKindWithin_comm I.uniqueDiffWithinAt_image
     (g.eventually_isSymm_chartMetric x) u v
 
 /-- **Metric compatibility of the Christoffel map in the chart at a point.** Where `g x` is
