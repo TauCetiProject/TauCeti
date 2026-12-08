@@ -9,6 +9,7 @@ public import TauCeti.Probability.Ruin.Basic
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.IdentDistribIndep
+import Mathlib.Probability.Independence.Integrable
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.StrongLaw
@@ -64,22 +65,24 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : ℕ → �
 
 /-- **Positive drift makes ruin certain.** For pairwise independent, identically distributed
 increments of positive mean, the walk exceeds every capital `u` almost surely. -/
-theorem ruinProb_eq_one [IsProbabilityMeasure P]
-    (hindep : Pairwise fun i j ↦ IndepFun (Y i) (Y j) P)
+theorem ruinProb_eq_one (hindep : Pairwise fun i j ↦ IndepFun (Y i) (Y j) P)
     (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hmean : 0 < ∫ ω, Y 0 ω ∂P) (u : ℝ) :
     ruinProb P Y u = 1 := by
+  have := (Integrable.of_integral_ne_zero hmean.ne').isProbabilityMeasure_of_indepFun (Y 0) (Y 1)
+    (fun h ↦ hmean.ne' (integral_eq_zero_of_ae h)) (hindep zero_ne_one)
   rw [ruinProb_def, ← measure_univ (μ := P)]
   refine measure_congr (Eventually.set_eq ?_)
   filter_upwards [ae_tendsto_sum_atTop_of_integral_pos hindep hident hmean] with ω hω
   simpa using (hω.eventually_gt_atTop u).exists
 
 /-- **Negative drift makes ruin from a large capital unlikely.** For pairwise independent,
-identically distributed increments of negative mean under a finite measure, the ruin probability
-tends to zero as the capital tends to infinity. -/
-theorem tendsto_ruinProb_atTop_nhds_zero [IsFiniteMeasure P]
-    (hindep : Pairwise fun i j ↦ IndepFun (Y i) (Y j) P)
+identically distributed increments of negative mean, the ruin probability tends to zero as the
+capital tends to infinity. -/
+theorem tendsto_ruinProb_atTop_nhds_zero (hindep : Pairwise fun i j ↦ IndepFun (Y i) (Y j) P)
     (hident : ∀ i, IdentDistrib (Y i) (Y 0) P P) (hmean : ∫ ω, Y 0 ω ∂P < 0) :
     Tendsto (ruinProb P Y) atTop (𝓝 0) := by
+  have := (Integrable.of_integral_ne_zero hmean.ne).isProbabilityMeasure_of_indepFun (Y 0) (Y 1)
+    (fun h ↦ hmean.ne (integral_eq_zero_of_ae h)) (hindep zero_ne_one)
   let s (u : ℝ) : Set Ω := {ω | ∃ n, u < ∑ i ∈ Finset.range n, Y i ω}
   have hs : ruinProb P Y = P ∘ s := funext fun u ↦ ruinProb_def P Y u
   have hlim := tendsto_measure_iInter_atTop
