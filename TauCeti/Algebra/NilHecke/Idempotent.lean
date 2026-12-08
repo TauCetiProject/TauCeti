@@ -125,12 +125,8 @@ theorem dividedPowerIdempotent_mul_mul_dividedPowerIdempotent (a : NilHeckeAlgeb
     rw [mul_assoc _ (dividedPowerIdempotent R n), (isIdempotentElem_dividedPowerIdempotent R n).eq]
   apply polynomialRepresentation_injective
   ext f : 1
-  rw [← smul_eq_polynomialRepresentation, smul_eq_demazurePerm_mul_smul_staircase hz,
-    ← smul_eq_polynomialRepresentation, mul_smul, mul_smul, mul_smul,
-    dividedPowerIdempotent_smul_staircase,
-    dividedPowerIdempotent_smul, dividedPowerIdempotent_smul,
-    smul_eq_polynomialRepresentation (a := polynomialMap R n _),
-    polynomialRepresentation_polynomialMap_apply]
+  rw [← smul_eq_polynomialRepresentation, smul_eq_demazurePerm_mul_smul_staircase hz]
+  simp [mul_smul]
   ring
 
 private theorem injective_smul_staircase :
@@ -200,24 +196,25 @@ def cornerRingEquiv :
       isSymmetric_demazurePerm_revPerm _⟩
     left_inv s := by
       apply Subtype.ext
-      simpa [Algebra.smul_def, mul_smul] using demazurePerm_revPerm_mul_staircase s.property
+      dsimp only
+      -- The corner subtype in the ring-hom record needs default transparency for rewriting.
+      erw [IsIdempotentElem.Corner.val_algebraMap, Algebra.smul_def,
+        algebraMap_symmetricSubalgebra_apply]
+      simpa [mul_smul] using demazurePerm_revPerm_mul_staircase s.property
     right_inv z := by
-      obtain ⟨_, a, rfl⟩ := z
-      refine Subtype.ext ((Algebra.smul_def (A := NilHeckeAlgebra R n) _ _).trans ?_)
-      simp only [IsIdempotentElem.Corner.val_one, algebraMap_symmetricSubalgebra_apply]
-      rw [dividedPowerIdempotent_mul_mul_dividedPowerIdempotent]
-      congr 2
-      rw [mul_smul, dividedPowerIdempotent_smul_staircase,
-        smul_eq_polynomialRepresentation (a := polynomialMap R n _),
-        polynomialRepresentation_polynomialMap_apply]
-      exact demazurePerm_revPerm_mul_staircase (isSymmetric_demazurePerm_revPerm _) }
+      apply Subtype.ext
+      -- The corner subtype in the ring-hom record needs default transparency for rewriting.
+      erw [IsIdempotentElem.Corner.val_algebraMap, Algebra.smul_def,
+        algebraMap_symmetricSubalgebra_apply]
+      simpa using (dividedPowerIdempotent_mul_mul_dividedPowerIdempotent z.val).symm }
 
 @[simp]
 theorem coe_cornerRingEquiv_apply (s : symmetricSubalgebra (Fin n) R) :
     (cornerRingEquiv R n s).val =
       algebraMap (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) s *
-        dividedPowerIdempotent R n :=
-  Algebra.smul_def _ _
+        dividedPowerIdempotent R n := by
+  let : Module (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) := Algebra.toModule
+  exact (IsIdempotentElem.Corner.val_algebraMap s).trans (Algebra.smul_def _ _)
 
 @[simp]
 theorem coe_cornerRingEquiv_symm_apply (z : (isIdempotentElem_dividedPowerIdempotent R n).Corner) :
