@@ -35,7 +35,8 @@ integrable: the bound is trivial when the integral is infinite.
 
 ## Proof route
 
-For `ε > 0`, `F = √(‖f‖² + ε²)` has right derivative `F' = ⟪f', f⟫ / F ≤ g`. The right derivative
+For `ε > 0`, `F = √(‖f‖² + ε²)` has right derivative `F' = ⟪f', f⟫ / F ≤ g`
+(`TauCeti.hasDerivWithinAt_sqrt_norm_sq_add_sq`). The right derivative
 `x ↦ derivWithin F (Ici x) x` is measurable (`measurable_derivWithin_Ici`), so its positive part
 is an integrable majorant of `F'` whose integral is at most `∫⁻ g`, and
 `sub_le_integral_of_hasDeriv_right_of_le` gives `F b - F a ≤ ∫⁻ g`. Then `‖f b‖ ≤ F b` and
@@ -56,9 +57,11 @@ namespace TauCeti
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
-/-- The regularized norm `√(‖f‖² + ε²)` has right derivative `⟪f', f⟫ / √(‖f‖² + ε²)`. -/
-private theorem hasDerivWithinAt_sqrt_norm_sq_add_sq {f : ℝ → H} {f' : H} {s : Set ℝ} {x ε : ℝ}
-    (hε : 0 < ε) (hf : HasDerivWithinAt f f' s x) :
+/-- For `ε ≠ 0`, the regularized norm `√(‖f‖² + ε²)` of a curve `f` with derivative `f'` within
+`s` at `x` has derivative `⟪f', f x⟫ / √(‖f x‖² + ε²)` there. Unlike `‖f‖`, it is differentiable
+also where `f` vanishes. -/
+theorem hasDerivWithinAt_sqrt_norm_sq_add_sq {f : ℝ → H} {f' : H} {s : Set ℝ} {x ε : ℝ}
+    (hε : ε ≠ 0) (hf : HasDerivWithinAt f f' s x) :
     HasDerivWithinAt (fun y ↦ √(‖f y‖ ^ 2 + ε ^ 2))
       (⟪f', f x⟫_ℝ / √(‖f x‖ ^ 2 + ε ^ 2)) s x := by
   have h := (hf.norm_sq.add_const (ε ^ 2)).sqrt (by positivity)
@@ -78,7 +81,7 @@ private theorem sqrt_norm_sq_add_sq_le {f f' : ℝ → H} {g : ℝ → ℝ≥0�
   have hFpos (y : ℝ) : 0 < F y := Real.sqrt_pos.2 (by positivity)
   have hF' (x : ℝ) (hx : x ∈ Ioo a b) :
       HasDerivWithinAt F (⟪f' x, f x⟫_ℝ / F x) (Ioi x) x :=
-    hasDerivWithinAt_sqrt_norm_sq_add_sq hε (hf' x hx)
+    hasDerivWithinAt_sqrt_norm_sq_add_sq hε.ne' (hf' x hx)
   -- The right derivative of `F`, a measurable function of `x`.
   set D : ℝ → ℝ := fun x ↦ derivWithin F (Ici x) x
   have hD (x : ℝ) (hx : x ∈ Ioo a b) : D x = ⟪f' x, f x⟫_ℝ / F x :=

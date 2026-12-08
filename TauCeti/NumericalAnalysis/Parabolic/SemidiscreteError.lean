@@ -27,8 +27,6 @@ reduce the error of the evolution problem to approximation properties of the Rit
 
 ## Main results
 
-* `TauCeti.hasDerivWithinAt_of_isRitzProjection`: Ritz projections of a differentiable curve form a
-  differentiable curve, with derivative the Ritz projection of the derivative.
 * `TauCeti.PDE.IsStrongSolution.isSemidiscreteSolution_of_isRitzProjection`: the Ritz projection of
   a strong solution solves the semidiscrete problem with forcing `f + ι (Rdu - u')`.
 * `TauCeti.semidiscrete_error_le_exp`, `TauCeti.semidiscrete_error_le`: the error bounds.
@@ -37,8 +35,9 @@ reduce the error of the evolution problem to approximation properties of the Rit
 
 The error is split as `uh - u = θ + (Ru - u)` with `θ = uh - Ru`. The Ritz projection is a
 continuous linear map (`TauCeti.exists_continuousLinearMap_isRitzProjection`), so `Ru` is
-differentiable with derivative `Rdu`, and Galerkin orthogonality `a(Ru - u, χ) = 0` makes `θ` a
-semidiscrete solution with forcing `-ι (Rdu - u')`. The stability bound of the semidiscrete problem,
+differentiable with derivative `Rdu` (`TauCeti.hasDerivWithinAt_of_isRitzProjection`), and
+Galerkin orthogonality `a(Ru - u, χ) = 0` makes `θ` a semidiscrete solution with forcing
+`-ι (Rdu - u')`. The stability bound of the semidiscrete problem,
 `TauCeti.PDE.IsSemidiscreteSolution.enorm_le_exp_mul_add_lintegral`, bounds `θ`.
 
 All bounds are in `ℝ≥0∞`, with lower Lebesgue integrals, so they need no integrability or
@@ -59,19 +58,6 @@ namespace TauCeti
 
 variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-
-/-- If `a` is nondegenerate on the finite-dimensional trial space `S`, the Ritz projections `Ru` of
-a curve `u` differentiable at `t` within `s` are differentiable at `t`, and their derivative is
-the Ritz projection of `u'(t)`. -/
-theorem hasDerivWithinAt_of_isRitzProjection {a : V →L[ℝ] V →L[ℝ] ℝ} {S : Submodule ℝ V}
-    [FiniteDimensional ℝ S] (hnd : ∀ r ∈ S, (∀ χ ∈ S, a r χ = 0) → r = 0) {u Ru : ℝ → V}
-    {u' r : V} {s : Set ℝ} {t : ℝ} (hR : ∀ τ ∈ s, IsRitzProjection a S (u τ) (Ru τ))
-    (hu : HasDerivWithinAt u u' s t) (hr : IsRitzProjection a S u' r) (ht : t ∈ s) :
-    HasDerivWithinAt Ru r s t := by
-  obtain ⟨R, hRw⟩ := exists_continuousLinearMap_isRitzProjection a S hnd
-  rw [hr.unique hnd (hRw u')]
-  exact (R.hasFDerivAt.comp_hasDerivWithinAt t hu).congr_of_mem
-    (fun τ hτ ↦ (hR τ hτ).unique hnd (hRw (u τ))) ht
 
 namespace PDE
 

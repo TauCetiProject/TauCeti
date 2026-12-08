@@ -33,7 +33,8 @@ For a normed trial space the problem is linear in the pair of forcing and soluti
 
 `TauCeti.PDE.IsStrongSolution` is the exact problem on a time set, tested against every vector;
 on nonnegative time it is the semidiscrete problem with the whole space as trial space
-(`TauCeti.PDE.isSemidiscreteSolution_top_iff`).
+(`TauCeti.PDE.isSemidiscreteSolution_top_iff`). For a normed space it is linear in the same way:
+`TauCeti.PDE.IsStrongSolution.add`, `neg`, `sub` and `const_smul`.
 
 If `λ ‖ι χ‖² ≤ A χ χ` on the trial space, a semidiscrete solution is stable in the pivot norm:
 `‖ι (u t)‖ ≤ e^{-λt} ‖ι (u 0)‖ + ∫₀ᵗ e^{-λ(t - s)} ‖f s‖`
@@ -114,6 +115,25 @@ theorem IsSemidiscreteSolution.congr (hu : IsSemidiscreteSolution ι A S f u)
     rw [derivWithin, derivWithin, fderivWithin_congr' hwu ht]
   rw [hd, hwu ht, hgf ht]
   exact hu.equation t ht v hv
+
+-- Not `@[simp]`: keep the solution predicate bundled rather than expanding the quantified equation.
+/-- The strong solution condition on `I` is equivalent to differentiability and the equation tested
+against every vector on `I`. -/
+theorem isStrongSolution_iff {I : Set ℝ} :
+    IsStrongSolution ι A f I u ↔ DifferentiableOn ℝ u I ∧
+      ∀ t ∈ I, ∀ v, ⟪ι (derivWithin u I t), ι v⟫_ℝ + A (u t) v = ⟪f t, ι v⟫_ℝ :=
+  ⟨fun h ↦ ⟨h.differentiableOn, h.equation⟩, fun ⟨hd, he⟩ ↦ ⟨hd, he⟩⟩
+
+/-- Replacing the curve and forcing by functions that agree on the time set preserves the strong
+solution condition. -/
+theorem IsStrongSolution.congr {I : Set ℝ} (hu : IsStrongSolution ι A f I u) (hwu : EqOn w u I)
+    (hgf : EqOn g f I) : IsStrongSolution ι A g I w := by
+  refine isStrongSolution_iff.2 ⟨hu.differentiableOn.congr hwu, fun t ht v ↦ ?_⟩
+  -- Mathlib’s `derivWithin_congr` requires a normed codomain.
+  have hd : derivWithin w I t = derivWithin u I t := by
+    rw [derivWithin, derivWithin, fderivWithin_congr' hwu ht]
+  rw [hd, hwu ht, hgf ht]
+  exact hu.equation t ht v
 
 /-- The nonnegative-time derivative of a semidiscrete solution lies in the trial space when
 that space is closed. -/
@@ -316,6 +336,55 @@ theorem const_smul (hu : IsSemidiscreteSolution ι A S f u) (c : ℝ) :
     ring
 
 end TauCeti.PDE.IsSemidiscreteSolution
+
+namespace TauCeti.PDE.IsStrongSolution
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {ι : V →L[ℝ] H} {A : V →L[ℝ] StrongDual ℝ V} {I : Set ℝ}
+  {f g : ℝ → H} {u w : ℝ → V}
+
+/-- The zero curve is a strong solution with zero forcing. -/
+theorem zero : IsStrongSolution ι A 0 I 0 where
+  differentiableOn := differentiableOn_const 0
+  equation _ _ _ := by simp
+
+/-- The sum of two strong solutions is a strong solution with the sum of the forcings. -/
+theorem add (hu : IsStrongSolution ι A f I u) (hw : IsStrongSolution ι A g I w) :
+    IsStrongSolution ι A (f + g) I (u + w) where
+  differentiableOn := hu.differentiableOn.add hw.differentiableOn
+  equation t ht v := by
+    rw [derivWithin_add (hu.differentiableOn t ht) (hw.differentiableOn t ht)]
+    simp only [Pi.add_apply, map_add, add_apply, inner_add_left,
+      ← hu.equation t ht v, ← hw.equation t ht v]
+    ring
+
+/-- The negation of a strong solution is a strong solution with the negated forcing. -/
+theorem neg (hu : IsStrongSolution ι A f I u) : IsStrongSolution ι A (-f) I (-u) where
+  differentiableOn := hu.differentiableOn.neg
+  equation t ht v := by
+    rw [derivWithin.neg]
+    simp only [Pi.neg_apply, map_neg, neg_apply, inner_neg_left, ← hu.equation t ht v]
+    ring
+
+/-- The difference of two strong solutions is a strong solution with the difference of the
+forcings. -/
+theorem sub (hu : IsStrongSolution ι A f I u) (hw : IsStrongSolution ι A g I w) :
+    IsStrongSolution ι A (f - g) I (u - w) := by
+  simpa only [sub_eq_add_neg] using hu.add hw.neg
+
+/-- A scalar multiple of a strong solution is a strong solution with the same multiple of the
+forcing. -/
+theorem const_smul (hu : IsStrongSolution ι A f I u) (c : ℝ) :
+    IsStrongSolution ι A (c • f) I (c • u) where
+  differentiableOn := hu.differentiableOn.const_smul c
+  equation t ht v := by
+    rw [derivWithin_const_smul c (hu.differentiableOn t ht)]
+    simp only [Pi.smul_apply, map_smul, smul_apply, inner_smul_left,
+      ← hu.equation t ht v, smul_eq_mul, RCLike.conj_to_real]
+    ring
+
+end TauCeti.PDE.IsStrongSolution
 
 /-! ### Stability
 
