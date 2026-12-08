@@ -143,7 +143,8 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
 * `TauCeti.hasCentralRadical_iff_isCompl_center_derivedSeries`: **the structure theorem**, `L` is
   reductive if and only if `L = Z(L) ⊕ ⁅L, L⁆` with `⁅L, L⁆` semisimple.
 * `TauCeti.centerDerivedEquiv`: the resulting splitting `L ≃ₗ⁅K⁆ z(L) × [L, L]`, natural for Lie
-  maps sending the centre into the centre (`TauCeti.centerDerivedEquiv_map`).
+  maps sending the centre into the centre (`TauCeti.centerDerivedEquiv_map`), and its second
+  component, the projection `TauCeti.derivedSeriesProj : L → [L, L]` along the centre.
 
 ## References
 
@@ -577,6 +578,26 @@ theorem centerDerivedEquiv_center (z : center K L) : centerDerivedEquiv K L z = 
 theorem centerDerivedEquiv_derivedSeries (d : derivedSeries K L 1) :
     centerDerivedEquiv K L d = (0, d) :=
   LieIdeal.prodEquivOfIsCompl_symm_apply_right _ _ _ d
+
+/-- The projection of a reductive Lie algebra onto its derived ideal along the centre: the second
+component of the central/derived splitting `TauCeti.centerDerivedEquiv`. -/
+noncomputable def derivedSeriesProj : L →ₗ⁅K⁆ derivedSeries K L 1 :=
+  (LieHom.snd K (center K L) (derivedSeries K L 1)).comp (centerDerivedEquiv K L).toLieHom
+
+theorem derivedSeriesProj_apply (x : L) :
+    derivedSeriesProj K L x = (centerDerivedEquiv K L x).2 :=
+  (rfl)
+
+/-- The projection onto the derived ideal kills the centre. -/
+@[simp]
+theorem derivedSeriesProj_center (z : center K L) : derivedSeriesProj K L z = 0 := by
+  rw [derivedSeriesProj_apply, centerDerivedEquiv_center]
+
+/-- The projection onto the derived ideal is the identity on the derived ideal. -/
+@[simp]
+theorem derivedSeriesProj_derivedSeries (d : derivedSeries K L 1) :
+    derivedSeriesProj K L d = d := by
+  rw [derivedSeriesProj_apply, centerDerivedEquiv_derivedSeries]
 
 variable {K L} {L' : Type w} [LieRing L'] [LieAlgebra K L'] [FiniteDimensional K L']
   [LieAlgebra.HasCentralRadical K L']
