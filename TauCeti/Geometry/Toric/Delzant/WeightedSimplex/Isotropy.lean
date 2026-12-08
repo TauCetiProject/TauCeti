@@ -92,23 +92,13 @@ weights `(1, w)`. -/
 theorem mem_ker_facetTorusHom_weightedSimplex_iff {θ : Option κ → AddCircle (2 * π)} :
     θ ∈ (facetTorusHom ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w) (2 * π)).ker ↔
       ∀ k, θ (some k) = w k • θ none := by
-  choose t ht using fun o ↦ QuotientAddGroup.mk_surjective (θ o)
-  obtain rfl : (fun o ↦ (t o : AddCircle (2 * π))) = θ := funext ht
-  rw [AddMonoidHom.mem_ker, facetTorusHom_coe, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range,
-    linearCombination_weightedSimplexNormal]
-  -- The class of `t` is in the kernel when `t_(some k) - w k t_none ∈ 2πℤ` for every `k`.
-  have hcoe (k : κ) : ((t (some k) : AddCircle (2 * π)) = w k • (t none : AddCircle (2 * π))) ↔
-      ∃ n : ℤ, (2 * π) * n = t (some k) - w k * t none := by
-    rw [← AddCircle.coe_nsmul, nsmul_eq_mul, ← sub_eq_zero, ← QuotientAddGroup.mk_sub,
-      AddCircle.coe_eq_zero_iff]
-    exact exists_congr fun n ↦ by rw [zsmul_eq_mul, mul_comm]
+  rw [mem_ker_facetTorusHom_iff_of_ker_eq_span_singleton ker_linearCombination_weightedSimplexNormal
+    surjective_linearCombination_int_weightedSimplexNormal]
   constructor
-  · rintro ⟨n, hn⟩ k
-    refine (hcoe k).2 ⟨n k, ?_⟩
-    simpa using congrFun hn k
+  · rintro ⟨φ, rfl⟩ k
+    simp
   · intro h
-    choose n hn using fun k ↦ (hcoe k).1 (h k)
-    exact ⟨n, funext fun k ↦ by simpa using hn k⟩
+    exact ⟨θ none, funext fun o ↦ by cases o <;> simp [h]⟩
 
 /-! ### Isotropy over the vertices -/
 

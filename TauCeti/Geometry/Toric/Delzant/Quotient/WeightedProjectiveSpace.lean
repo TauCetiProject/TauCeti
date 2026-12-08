@@ -55,8 +55,9 @@ any of these, whose relation is again single, with other weights.
 
 No coprimality of the weights is needed, and none is implied: the homeomorphism records only the
 topology of the quotient. In general the kernel torus does not act freely on the level: a point
-has nontrivial finite isotropy when the weights of its nonzero coordinates have a common factor
-greater than `1`. These finite stabilizers, which make the quotient an orbifold, are computed in
+has nontrivial finite isotropy when the weights of its nonzero coordinates, divided by the greatest
+common divisor of all the weights, have a common factor greater than `1`. These finite
+stabilizers, which make the quotient an orbifold, are computed in
 `TauCeti.Geometry.Toric.Delzant.Isotropy`.
 
 The convention is the one of `TauCeti.Toric.DelzantQuotient`: the torus acts by
