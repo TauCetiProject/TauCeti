@@ -27,9 +27,11 @@ jacksonWeight α φ m`. It is the zero measure when the sum of the weights is in
 
 * `TauCeti.Probability.tsum_jacksonWeight`: the sum of the product weights is the product of the
   station sums `∑_r nodeWeight α φ j r`.
-* `TauCeti.Probability.jacksonLaw_singleton`: the law gives `n` the mass
-  `∏_j nodeWeight α φ j (n j) / ∑_r nodeWeight α φ j r`: at a fixed time the stations are
-  independent, each with the law of an isolated station.
+* `TauCeti.Probability.jacksonLaw_singleton`: the mass of `n` factors as
+  `∏_j nodeWeight α φ j (n j) / ∑_r nodeWeight α φ j r`. If every station sum is finite, the law
+  is a probability measure and, under it, the station counts are independent, each with the law of
+  an isolated station. A network whose state has this law at a given time has independent station
+  counts at that time.
 * `TauCeti.Probability.isProbabilityMeasure_jacksonLaw`: if every station sum is finite, the law
   is a probability measure.
 * `TauCeti.Probability.isBalanced_jacksonLaw`: **Jackson's theorem**, part (b): under the
@@ -82,9 +84,11 @@ theorem one_le_tsum_nodeWeight (α : Fin J → ℝ≥0) (φ : Fin J → ℕ → 
     1 ≤ ∑' r, nodeWeight α φ j r := by
   simpa using le_tsum (nodeWeight α φ j) 0
 
-/-- **The stations are independent**: the product-form law gives `n` the mass
+/-- **The singleton masses factor over the stations**: the product-form law gives `n` the mass
 `∏_j nodeWeight α φ j (n j) / ∑_r nodeWeight α φ j r`. When a station sum is infinite, both
-sides are `0`. -/
+sides are `0`. When every station sum is finite, the law is a probability measure
+(`isProbabilityMeasure_jacksonLaw`) and this factorization makes the station counts independent
+under it. -/
 theorem jacksonLaw_singleton (α : Fin J → ℝ≥0) (φ : Fin J → ℕ → ℝ≥0) (n : Fin J → ℕ) :
     jacksonLaw α φ {n} = ∏ j, nodeWeight α φ j (n j) / ∑' r, nodeWeight α φ j r := by
   rw [jacksonLaw_singleton_eq_div, tsum_jacksonWeight, jacksonWeight_def, div_eq_mul_inv,

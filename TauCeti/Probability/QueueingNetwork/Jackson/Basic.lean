@@ -10,6 +10,8 @@ public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Basic.NNReal.Basic
 import Mathlib.Basic.ENNReal.BigOperators
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
+import TauCeti.Algebra.Ring.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Jackson's theorem for open migration processes
@@ -203,17 +205,10 @@ private theorem entry_iff {n m : Fin J → ℕ} {k : Fin J} :
     simp only [update_apply]
     split_ifs <;> grind
 
-/-- A sum over states of terms selected by `p ∧ n = x` has the one term at `x`, if `p` holds. -/
-private theorem tsum_ite_and_eq {α : Type*} {p : Prop} [Decidable p] {x : α}
-    {inst : ∀ n, Decidable (p ∧ n = x)} (f : α → ℝ≥0∞) :
-    (∑' n, @ite _ (p ∧ n = x) (inst n) (f n) 0) = if p then f x else 0 := by
-  by_cases hp : p
-  · rw [tsum_eq_single x fun n hn ↦ by simp [hn]]
-    simp [hp]
-  · simp [hp]
-
-/-- The total rate out of a state of an open migration process. -/
-private theorem outRate_jacksonRate (lam : Fin J → Fin J → ℝ≥0) (μ ν : Fin J → ℝ≥0)
+/-- The total rate out of a state `m` of an open migration process: each occupied station `j`
+contributes `φ j (m j) * (μ j + ∑_{k ≠ j} lam j k)`, and each station `k` contributes the entry
+rate `ν k`. -/
+theorem outRate_jacksonRate (lam : Fin J → Fin J → ℝ≥0) (μ ν : Fin J → ℝ≥0)
     (φ : Fin J → ℕ → ℝ≥0) (m : Fin J → ℕ) :
     outRate (jacksonRate lam μ ν φ) m =
       (∑ j, if 0 < m j then ((φ j (m j) * (μ j + ∑ k ∈ univ.erase j, lam j k) : ℝ≥0) : ℝ≥0∞)
@@ -337,15 +332,6 @@ theorem jacksonWeight_ne_zero {α : Fin J → ℝ≥0} {φ : Fin J → ℕ → �
   exact prod_ne_zero_iff.2 fun r hr ↦
     ENNReal.coe_ne_zero.2 (div_ne_zero (hα j) (hφ j r (mem_Icc.1 hr).1))
 
-/-- Two terms `a * (if p then b else 0)` and `c * (if p' then d else 0)` agree when `p ↔ p'` and
-`a * b = c * d` under `p`. -/
-private theorem mul_ite_eq_mul_ite {p p' : Prop} [Decidable p] [Decidable p']
-    {a b c d : ℝ≥0∞} (h : p ↔ p') (habcd : p → a * b = c * d) :
-    a * (if p then b else 0) = c * (if p' then d else 0) := by
-  by_cases hp : p
-  · simpa [hp, h.1 hp] using habcd hp
-  · simp [hp, mt h.2 hp]
-
 /-- The flow `w m * q m n` of the network equals the flow `w n * q' n m` of the reversed network
 with routing `α k lam k j / α j`, exit rates `ν j / α j` and entry rates `α k μ k`. -/
 private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0}
@@ -361,7 +347,7 @@ private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0
   conv_rhs => rw [add_right_comm, sum_comm]
   congr 1
   · congr 1
-    · refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ mul_ite_eq_mul_ite
+    · refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ mul_ite_zero_eq_mul_ite_zero
         (by rw [move_iff, ne_comm, and_assoc]) ?_
       rintro ⟨hjk, hm, rfl⟩
       have e1 := jacksonWeight_mul_of_pos (α := α) (fun j r hr _ ↦ hφ j r hr) hm
@@ -376,12 +362,12 @@ private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0
         _ = _ := by
             rw [mul_left_comm (jacksonWeight α φ (update (update m j (m j - 1)) k (m k + 1))), e2]
             ring
-    · refine sum_congr rfl fun j _ ↦ mul_ite_eq_mul_ite exit_iff ?_
+    · refine sum_congr rfl fun j _ ↦ mul_ite_zero_eq_mul_ite_zero exit_iff ?_
       rintro ⟨hm, rfl⟩
       rw [ENNReal.coe_mul, ENNReal.coe_mul, mul_left_comm,
         jacksonWeight_mul_of_pos (fun j r hr _ ↦ hφ j r hr) hm]
       ring
-  · refine sum_congr rfl fun k _ ↦ mul_ite_eq_mul_ite entry_iff ?_
+  · refine sum_congr rfl fun k _ ↦ mul_ite_zero_eq_mul_ite_zero entry_iff ?_
     rintro rfl
     simp only [update_self, ENNReal.coe_mul]
     rw [mul_left_comm, jacksonWeight_update_succ_mul (α := α) fun _ ↦ hφ k _ (by omega),
