@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Dickson
-import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Data.Rat.Cast.Lemmas
 
 /-!
 # Symmetric Weil polynomials and the real Weil polynomial
@@ -17,7 +15,8 @@ The Weil polynomial `P = ∑ a_j T^j` of a curve of genus `g` over `𝔽_q` has 
 satisfies the functional equation `q ^ j * a_j = q ^ g * a_{2g - j}` for all `j ≤ 2 g`. This file
 defines this symmetry condition and the real Weil polynomial
 `h_P = C a_g + ∑_{i=1}^{g} C a_{g+i} * dickson 1 q i`, built from Mathlib's Dickson polynomials of
-the first kind with parameter `q`, and proves that `P(T) = T ^ g * h_P(T + q / T)` for `0 < q`.
+the first kind with parameter `q`, and proves that `P(T) = T ^ g * h_P(T + q / T)` for `0 < q` and
+symmetric `P`.
 
 ## Main definitions
 
@@ -40,7 +39,8 @@ the first kind with parameter `q`, and proves that `P(T) = T ^ g * h_P(T + q / T
 
 ## References
 
-* The Tau Ceti roadmap `CurvesOverFiniteFields`, Layer 1, section 1.4 and conventions 7 and 8.
+* W. C. Waterhouse, *Abelian varieties over finite fields*, Ann. Sci. ÉNS (4) 2 (1969), 521–560,
+  Chapter 2, pp. 527–528.
 -/
 
 public section
@@ -67,8 +67,8 @@ variable {q g : ℕ} {P : ℤ[X]}
 
 /-- The defining condition of `IsWeilSymmetric`. -/
 theorem isWeilSymmetric_iff : IsWeilSymmetric q g P ↔ P.natDegree = 2 * g ∧
-    ∀ j ≤ 2 * g, (q : ℤ) ^ j * P.coeff j = (q : ℤ) ^ g * P.coeff (2 * g - j) :=
-  by rw [IsWeilSymmetric]
+    ∀ j ≤ 2 * g, (q : ℤ) ^ j * P.coeff j = (q : ℤ) ^ g * P.coeff (2 * g - j) := by
+  rw [IsWeilSymmetric]
 
 /-- The defining formula of `realWeilPolynomial`. -/
 theorem realWeilPolynomial_def (q g : ℕ) (P : ℤ[X]) : realWeilPolynomial q g P =
@@ -77,12 +77,18 @@ theorem realWeilPolynomial_def (q g : ℕ) (P : ℤ[X]) : realWeilPolynomial q g
 
 /-- A `q`-symmetric polynomial of genus `g` has degree `2 g`. -/
 theorem IsWeilSymmetric.natDegree_eq (hP : IsWeilSymmetric q g P) : P.natDegree = 2 * g :=
-  hP.1
+  (isWeilSymmetric_iff.1 hP).1
+
+/-- The functional equation `q ^ j * P.coeff j = q ^ g * P.coeff (2 g - j)` of a `q`-symmetric
+polynomial of genus `g`, for `j ≤ 2 g`. -/
+theorem IsWeilSymmetric.pow_mul_coeff (hP : IsWeilSymmetric q g P) {j : ℕ} (hj : j ≤ 2 * g) :
+    (q : ℤ) ^ j * P.coeff j = (q : ℤ) ^ g * P.coeff (2 * g - j) :=
+  (isWeilSymmetric_iff.1 hP).2 j hj
 
 /-- **The constant term of a symmetric polynomial** is `q ^ g` times its leading coefficient. -/
 theorem IsWeilSymmetric.coeff_zero_eq (hP : IsWeilSymmetric q g P) :
     P.coeff 0 = (q : ℤ) ^ g * P.leadingCoeff := by
-  simpa [leadingCoeff, hP.natDegree_eq] using hP.2 0 (Nat.zero_le _)
+  simpa [leadingCoeff, hP.natDegree_eq] using hP.pow_mul_coeff (Nat.zero_le _)
 
 /-- **A monic symmetric polynomial has constant term `q ^ g`.** -/
 theorem IsWeilSymmetric.coeff_zero_of_monic (hP : IsWeilSymmetric q g P) (hm : P.Monic) :
@@ -93,7 +99,7 @@ theorem IsWeilSymmetric.coeff_zero_of_monic (hP : IsWeilSymmetric q g P) (hm : P
 determined by those above it: `P.coeff (g - i) = q ^ i * P.coeff (g + i)` for `i ≤ g`. -/
 theorem IsWeilSymmetric.coeff_sub_eq (hq : 0 < q) (hP : IsWeilSymmetric q g P) {i : ℕ}
     (hi : i ≤ g) : P.coeff (g - i) = (q : ℤ) ^ i * P.coeff (g + i) := by
-  have h := hP.2 (g - i) (by omega)
+  have h := hP.pow_mul_coeff (j := g - i) (by omega)
   rw [show 2 * g - (g - i) = g + i by omega, ← Nat.sub_add_cancel hi, pow_add, mul_assoc,
     Nat.sub_add_cancel hi] at h
   exact mul_left_cancel₀ (pow_ne_zero _ (by exact_mod_cast hq.ne')) h
@@ -108,6 +114,7 @@ theorem natDegree_realWeilPolynomial_le (q g : ℕ) (P : ℤ[X]) :
 
 /-- **The coefficient of `X ^ g` in the real Weil polynomial** is `P.coeff (2 g)`, the leading
 coefficient of `P` when `P` has degree `2 g`. -/
+@[simp]
 theorem coeff_realWeilPolynomial_self (q g : ℕ) (P : ℤ[X]) :
     (realWeilPolynomial q g P).coeff g = P.coeff (2 * g) := by
   rcases Nat.eq_zero_or_pos g with rfl | hg

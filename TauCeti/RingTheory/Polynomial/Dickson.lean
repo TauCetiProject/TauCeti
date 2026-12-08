@@ -27,6 +27,8 @@ on homogeneous polynomials of degree `n`.
 
 * `Polynomial.dickson_one_eval_add`: if `x * y = a`, then
   `(dickson 1 a n).eval (x + y) = x ^ n + y ^ n`.
+* `Polynomial.natDegree_dickson_le`, `Polynomial.coeff_dickson_self`: `dickson k a n` has degree
+  at most `n`, and for `n ≠ 0` its coefficient of `X ^ n` is `1`.
 * `Polynomial.dickson_two_eval_add`: if `x * y = a`, then
   `(dickson 2 a n).eval (x + y) = ∑ i ∈ range (n + 1), x ^ i * y ^ (n - i)`.
 * `Polynomial.dickson_two_eval_add_mul_sub`: if `x * y = a`, then

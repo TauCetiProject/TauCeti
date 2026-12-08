@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
-import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -27,7 +26,8 @@ when every complex root of its real Weil polynomial `h_P` is a real number in
 
 ## References
 
-* The Tau Ceti roadmap `CurvesOverFiniteFields`, Layer 1, section 1.4.
+* W. C. Waterhouse, *Abelian varieties over finite fields*, Ann. Sci. ÉNS (4) 2 (1969), 521–560,
+  Chapter 2, pp. 527–528.
 -/
 
 public section
