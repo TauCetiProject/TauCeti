@@ -1,0 +1,193 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import Mathlib.CategoryTheory.Retract
+
+/-!
+# Composition of retracts of arrows via binary biproducts
+
+Let `F : C ⥤ D` be a fully faithful functor out of a preadditive category `C`.
+
+* `CategoryTheory.Retract.biprodSwapIso`: given retractions of an object `Q : D` onto `F.obj B`
+  and `F.obj B'`, the involution of `B ⊞ B'` exchanging the two copies of `Q`.
+* `CategoryTheory.RetractArrow.compBiprodPreimage`: if `i : P ⟶ Q` and `j : Q ⟶ R` are retracts
+  of `F.map a` and `F.map b`, then `i ≫ j` is a retract of the image under `F` of
+  `(a ⊞ 𝟙 B') ≫ θ ≫ (𝟙 B ⊞ b)`, where `θ` is `biprodSwapIso`.
+-/
+
+public section
+
+namespace CategoryTheory
+
+open Limits
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] {F : C ⥤ D}
+  [F.Full] [F.Faithful]
+
+namespace Retract
+
+variable {Q : D} {B B' : C} [HasBinaryBiproduct B B']
+  (r₁ : Retract Q (F.obj B)) (r₂ : Retract Q (F.obj B'))
+
+omit [Preadditive C] in
+private theorem preimage_comp_preimage {A₁ A₂ A₃ : C}
+    (s₁ : Retract Q (F.obj A₁)) (s₂ : Retract Q (F.obj A₂)) (s₃ : Retract Q (F.obj A₃)) :
+    F.preimage (s₁.r ≫ s₂.i) ≫ F.preimage (s₂.r ≫ s₃.i) = F.preimage (s₁.r ≫ s₃.i) :=
+  F.map_injective (by simp)
+
+private noncomputable def biprodSwap : B ⊞ B' ⟶ B ⊞ B' :=
+  biprod.desc
+    (biprod.lift (𝟙 B - F.preimage (r₁.r ≫ r₁.i)) (F.preimage (r₁.r ≫ r₂.i)))
+    (biprod.lift (F.preimage (r₂.r ≫ r₁.i)) (𝟙 B' - F.preimage (r₂.r ≫ r₂.i)))
+
+private theorem biprodSwap_comp_self :
+    biprodSwap r₁ r₂ ≫ biprodSwap r₁ r₂ = 𝟙 (B ⊞ B') := by
+  ext <;> simp [biprodSwap, Preadditive.comp_sub, Preadditive.sub_comp, preimage_comp_preimage]
+
+/-- Given retractions of `Q` onto `F.obj B` and `F.obj B'` for a fully faithful functor `F` out of
+a preadditive category, the involution of `B ⊞ B'` exchanging the two copies of `Q`. -/
+noncomputable def biprodSwapIso : B ⊞ B' ≅ B ⊞ B' where
+  hom := biprodSwap r₁ r₂
+  inv := biprodSwap r₁ r₂
+  hom_inv_id := biprodSwap_comp_self r₁ r₂
+  inv_hom_id := biprodSwap_comp_self r₁ r₂
+
+/-- `biprodSwapIso` is an involution. -/
+@[simp]
+theorem biprodSwapIso_inv : (r₁.biprodSwapIso r₂).inv = (r₁.biprodSwapIso r₂).hom :=
+  (rfl)
+
+/-- `biprodSwapIso` is self-inverse. -/
+@[reassoc (attr := simp)]
+theorem biprodSwapIso_hom_comp_self :
+    (r₁.biprodSwapIso r₂).hom ≫ (r₁.biprodSwapIso r₂).hom = 𝟙 (B ⊞ B') :=
+  biprodSwap_comp_self r₁ r₂
+
+/-- Action of `biprodSwapIso` on the first summand. -/
+@[reassoc (attr := simp)]
+theorem inl_biprodSwapIso_hom :
+    biprod.inl ≫ (r₁.biprodSwapIso r₂).hom =
+      biprod.lift (𝟙 B - F.preimage (r₁.r ≫ r₁.i)) (F.preimage (r₁.r ≫ r₂.i)) := by
+  simp [biprodSwapIso, biprodSwap]
+
+/-- Action of `biprodSwapIso` on the second summand. -/
+@[reassoc (attr := simp)]
+theorem inr_biprodSwapIso_hom :
+    biprod.inr ≫ (r₁.biprodSwapIso r₂).hom =
+      biprod.lift (F.preimage (r₂.r ≫ r₁.i)) (𝟙 B' - F.preimage (r₂.r ≫ r₂.i)) := by
+  simp [biprodSwapIso, biprodSwap]
+
+/-- First projection of `biprodSwapIso`. -/
+@[reassoc (attr := simp)]
+theorem biprodSwapIso_hom_fst :
+    (r₁.biprodSwapIso r₂).hom ≫ biprod.fst =
+      biprod.desc (𝟙 B - F.preimage (r₁.r ≫ r₁.i)) (F.preimage (r₂.r ≫ r₁.i)) := by
+  ext <;> simp
+
+/-- Second projection of `biprodSwapIso`. -/
+@[reassoc (attr := simp)]
+theorem biprodSwapIso_hom_snd :
+    (r₁.biprodSwapIso r₂).hom ≫ biprod.snd =
+      biprod.desc (F.preimage (r₁.r ≫ r₂.i)) (𝟙 B' - F.preimage (r₂.r ≫ r₂.i)) := by
+  ext <;> simp
+
+end Retract
+
+namespace RetractArrow
+
+variable {P Q R : D} {i : P ⟶ Q} {j : Q ⟶ R} {A B B' C' : C}
+  [HasBinaryBiproduct A B'] [HasBinaryBiproduct B B'] [HasBinaryBiproduct B C']
+  {a : A ⟶ B} {b : B' ⟶ C'} (ri : RetractArrow i (F.map a)) (rj : RetractArrow j (F.map b))
+
+private theorem compBiprodPreimage_i_w :
+    (ri.i.left ≫ F.map biprod.inl) ≫
+      F.map (biprod.map a (𝟙 B') ≫ (ri.right.biprodSwapIso rj.left).hom ≫ biprod.map (𝟙 B) b) =
+      (i ≫ j) ≫ rj.i.right ≫ F.map biprod.inr := by
+  let eP : A ⟶ A := F.preimage (ri.r.left ≫ ri.i.left)
+  have ha : eP ≫ a ≫ F.preimage (ri.r.right ≫ ri.i.right) = eP ≫ a :=
+    F.map_injective (by simp [eP, ri.i_w_assoc])
+  have hC : eP ≫ biprod.inl ≫ biprod.map a (𝟙 B') ≫ (ri.right.biprodSwapIso rj.left).hom ≫
+      biprod.map (𝟙 B) b = eP ≫ a ≫ F.preimage (ri.r.right ≫ rj.i.left) ≫ b ≫ biprod.inr := by
+    ext
+    · simp [Preadditive.comp_sub, ha]
+    · simp
+  calc (ri.i.left ≫ F.map biprod.inl) ≫
+        F.map (biprod.map a (𝟙 B') ≫ (ri.right.biprodSwapIso rj.left).hom ≫ biprod.map (𝟙 B) b)
+      = ri.i.left ≫ F.map (eP ≫ biprod.inl ≫ biprod.map a (𝟙 B') ≫
+          (ri.right.biprodSwapIso rj.left).hom ≫ biprod.map (𝟙 B) b) := by
+        simp only [F.map_comp, eP, F.map_preimage, Category.assoc]
+        simp
+    _ = ri.i.left ≫ F.map (eP ≫ a ≫ F.preimage (ri.r.right ≫ rj.i.left) ≫ b ≫ biprod.inr) := by
+        rw [hC]
+    _ = (i ≫ j) ≫ rj.i.right ≫ F.map biprod.inr := by
+        simp only [F.map_comp, eP, F.map_preimage, Category.assoc]
+        simp [ri.i_w_assoc, rj.i_w_assoc]
+
+private theorem compBiprodPreimage_r_w :
+    (F.map biprod.fst ≫ ri.r.left) ≫ i ≫ j =
+      F.map (biprod.map a (𝟙 B') ≫ (ri.right.biprodSwapIso rj.left).hom ≫ biprod.map (𝟙 B) b) ≫
+        F.map biprod.snd ≫ rj.r.right := by
+  let eR : C' ⟶ C' := F.preimage (rj.r.right ≫ rj.i.right)
+  have hb : F.preimage (rj.r.left ≫ rj.i.left) ≫ b ≫ eR = b ≫ eR := F.map_injective (by
+    simp only [F.map_comp, eR, F.map_preimage, Category.assoc]
+    rw [← rj.r_w_assoc]
+    simp)
+  have hC : biprod.map a (𝟙 B') ≫ (ri.right.biprodSwapIso rj.left).hom ≫ biprod.map (𝟙 B) b ≫
+      biprod.snd ≫ eR = biprod.fst ≫ a ≫ F.preimage (ri.r.right ≫ rj.i.left) ≫ b ≫ eR := by
+    ext
+    · simp
+    · simp [Preadditive.sub_comp, hb]
+  calc (F.map biprod.fst ≫ ri.r.left) ≫ i ≫ j
+      = F.map (biprod.fst ≫ a ≫ F.preimage (ri.r.right ≫ rj.i.left) ≫ b ≫ eR) ≫
+          rj.r.right := by
+        simp only [F.map_comp, eR, F.map_preimage, Category.assoc]
+        simp only [RetractArrow.retract_right, Arrow.mk_right, Category.comp_id]
+        rw [← rj.r_w]
+        simp [ri.r_w_assoc]
+    _ = F.map (biprod.map a (𝟙 B') ≫ (ri.right.biprodSwapIso rj.left).hom ≫
+          biprod.map (𝟙 B) b ≫ biprod.snd ≫ eR) ≫ rj.r.right := by
+        rw [hC]
+    _ = F.map (biprod.map a (𝟙 B') ≫ (ri.right.biprodSwapIso rj.left).hom ≫
+          biprod.map (𝟙 B) b) ≫ F.map biprod.snd ≫ rj.r.right := by
+        simp only [F.map_comp, eR, F.map_preimage, Category.assoc]
+        simp
+
+/-- Let `F : C ⥤ D` be a fully faithful functor out of a preadditive category. If `i : P ⟶ Q`
+and `j : Q ⟶ R` are retracts of `F.map a` and `F.map b`, then `i ≫ j` is a retract of the image
+under `F` of `(a ⊞ 𝟙 B') ≫ θ ≫ (𝟙 B ⊞ b)`, where `θ` is `Retract.biprodSwapIso`. -/
+noncomputable def compBiprodPreimage :
+    RetractArrow (i ≫ j) (F.map (biprod.map a (𝟙 B') ≫
+      (ri.right.biprodSwapIso rj.left).hom ≫ biprod.map (𝟙 B) b)) where
+  i := Arrow.homMk (ri.i.left ≫ F.map biprod.inl) (rj.i.right ≫ F.map biprod.inr)
+    (compBiprodPreimage_i_w ri rj)
+  r := Arrow.homMk (F.map biprod.fst ≫ ri.r.left) (F.map biprod.snd ≫ rj.r.right)
+    (compBiprodPreimage_r_w ri rj)
+  retract := by
+    ext
+    · simp [← F.map_comp_assoc]
+    · simp [← F.map_comp_assoc]
+
+@[simp]
+theorem compBiprodPreimage_i_left :
+    (ri.compBiprodPreimage rj).i.left = ri.i.left ≫ F.map biprod.inl := (rfl)
+
+@[simp]
+theorem compBiprodPreimage_i_right :
+    (ri.compBiprodPreimage rj).i.right = rj.i.right ≫ F.map biprod.inr := (rfl)
+
+@[simp]
+theorem compBiprodPreimage_r_left :
+    (ri.compBiprodPreimage rj).r.left = F.map biprod.fst ≫ ri.r.left := (rfl)
+
+@[simp]
+theorem compBiprodPreimage_r_right :
+    (ri.compBiprodPreimage rj).r.right = F.map biprod.snd ≫ rj.r.right := (rfl)
+
+end RetractArrow
+
+end CategoryTheory

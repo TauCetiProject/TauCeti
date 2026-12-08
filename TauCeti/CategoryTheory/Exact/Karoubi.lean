@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Exact.Biproduct
 public import TauCeti.CategoryTheory.Exact.Functor
 public import TauCeti.CategoryTheory.Idempotents.Karoubi
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Retract
+import TauCeti.CategoryTheory.Retract.Biproduct
 
 /-!
 # The idempotent completion of an exact category
@@ -35,7 +36,7 @@ short complexes, of the images of conflations of `E` under `toKaroubi`.
 
 A retract of the image of an inflation `a` is an inflation: its cokernel is the image of the
 idempotent induced on the cokernel of `a`. Composition uses
-`CategoryTheory.Idempotents.Karoubi.exists_retractArrow_comp_of_retracts`, and (co)base change
+`CategoryTheory.RetractArrow.compBiprodPreimage`, and (co)base change
 uses `CategoryTheory.IsPushout.retractArrowOfRetract` and
 `CategoryTheory.IsPushout.hasPushout_of_retract` with their pullback duals. No complements of
 short complexes are formed.
@@ -209,10 +210,10 @@ private theorem karoubiConflations_isInflation_comp {P Q R : Karoubi C} {i : P �
     E.karoubiConflations.IsInflation (i ≫ j) := by
   obtain ⟨_, B, _, ha, ⟨hi⟩⟩ := (E.karoubiConflations_isInflation_iff i).mp hi
   obtain ⟨_, _, _, hb, ⟨hj⟩⟩ := (E.karoubiConflations_isInflation_iff j).mp hj
-  obtain ⟨θ, _, ⟨h⟩⟩ := Karoubi.exists_retractArrow_comp_of_retracts hi hj
   exact E.karoubiConflations_isInflation_of_retract
     (E.isInflation_comp _ _ (E.isInflation_biprod_id ha _)
-      (E.isInflation_comp _ _ (E.inflations.of_isIso θ) (E.isInflation_id_biprod hb B))) h
+      (E.isInflation_comp _ _ (E.inflations.of_isIso _) (E.isInflation_id_biprod hb B)))
+    (hi.compBiprodPreimage hj)
 
 /-- Deflations of the idempotent completion are closed under composition. -/
 private theorem karoubiConflations_isDeflation_comp {P Q R : Karoubi C} {p : P ⟶ Q} {q : Q ⟶ R}
@@ -220,10 +221,10 @@ private theorem karoubiConflations_isDeflation_comp {P Q R : Karoubi C} {p : P �
     E.karoubiConflations.IsDeflation (p ≫ q) := by
   obtain ⟨_, B, _, hd, ⟨hp⟩⟩ := (E.karoubiConflations_isDeflation_iff p).mp hp
   obtain ⟨_, _, _, hd', ⟨hq⟩⟩ := (E.karoubiConflations_isDeflation_iff q).mp hq
-  obtain ⟨θ, _, ⟨h⟩⟩ := Karoubi.exists_retractArrow_comp_of_retracts hp hq
   exact E.karoubiConflations_isDeflation_of_retract
     (E.isDeflation_comp _ _ (E.isDeflation_biprod_id hd _)
-      (E.isDeflation_comp _ _ (E.deflations.of_isIso θ) (E.isDeflation_id_biprod hd' B))) h
+      (E.isDeflation_comp _ _ (E.deflations.of_isIso _) (E.isDeflation_id_biprod hd' B)))
+    (hp.compBiprodPreimage hq)
 
 /-- Pushouts of inflations of the idempotent completion exist. If `i` is a retract of the image of
 an inflation `a` of `E`, the span `(i, h)` is a retract of the image of a span `(a, k)`, whose
@@ -231,11 +232,10 @@ pushout in `C` exists by `E`. -/
 private theorem karoubiConflations_hasPushout {P Q P' : Karoubi C} {i : P ⟶ Q}
     (hi : E.karoubiConflations.IsInflation i) (h : P ⟶ P') : HasPushout i h := by
   obtain ⟨A, B, a, ha, ⟨r⟩⟩ := (E.karoubiConflations_isInflation_iff i).mp hi
-  obtain ⟨k, wk, wk'⟩ := Karoubi.exists_span_retract r h
+  let k : A ⟶ P'.X := (toKaroubi C).preimage (r.r.left ≫ h ≫ P'.retract.i)
   have : HasPushout a k := E.hasPushouts_inflations.hasPushout k ha
   exact ((toKaroubi C).map_isPushout (IsPushout.of_hasPushout a k)).hasPushout_of_retract
-    r.retract_right
-    (Karoubi.decompId P').symm r.i_w.symm r.r_w.symm wk wk'
+    r.retract_right P'.retract.retract r.i_w.symm r.r_w.symm (by simp [k]) (by simp [k])
 
 /-- Inflations of the idempotent completion are stable under cobase change. The cobase change of
 `i` along `h` is a retract of the image of the cobase change in `C` of the corresponding
@@ -244,24 +244,23 @@ private theorem karoubiConflations_isInflation_of_isPushout {P Q P' Z : Karoubi 
     {h : P ⟶ P'} {h' : Q ⟶ Z} {i' : P' ⟶ Z} (sq : IsPushout h i i' h')
     (hi : E.karoubiConflations.IsInflation i) : E.karoubiConflations.IsInflation i' := by
   obtain ⟨A, B, a, ha, ⟨r⟩⟩ := (E.karoubiConflations_isInflation_iff i).mp hi
-  obtain ⟨k, wk, wk'⟩ := Karoubi.exists_span_retract r h
+  let k : A ⟶ P'.X := (toKaroubi C).preimage (r.r.left ≫ h ≫ P'.retract.i)
   have : HasPushout a k := E.hasPushouts_inflations.hasPushout k ha
   have hpo := IsPushout.of_hasPushout a k
   exact E.karoubiConflations_isInflation_of_retract
     (E.isStableUnderCobaseChange_inflations.of_isPushout hpo.flip ha)
     (sq.flip.retractArrowOfRetract ((toKaroubi C).map_isPushout hpo) r.retract_right
-      (Karoubi.decompId P').symm r.i_w.symm r.r_w.symm wk wk')
+      P'.retract.retract r.i_w.symm r.r_w.symm (by simp [k]) (by simp [k]))
 
 /-- Pullbacks of deflations of the idempotent completion exist; dual to
 `karoubiConflations_hasPushout`. -/
 private theorem karoubiConflations_hasPullback {Q P P' : Karoubi C} {p : Q ⟶ P}
     (hp : E.karoubiConflations.IsDeflation p) (h : P' ⟶ P) : HasPullback p h := by
   obtain ⟨B, D, d, hd, ⟨r⟩⟩ := (E.karoubiConflations_isDeflation_iff p).mp hp
-  obtain ⟨k, wk, wk'⟩ := Karoubi.exists_cospan_retract r h
+  let k : P'.X ⟶ D := (toKaroubi C).preimage (P'.retract.r ≫ h ≫ r.i.right)
   have : HasPullback d k := E.hasPullbacks_deflations.hasPullback k hd
   exact ((toKaroubi C).map_isPullback (IsPullback.of_hasPullback d k)).hasPullback_of_retract
-    r.retract_left
-    (Karoubi.decompId P').symm r.i_w r.r_w wk wk'
+    r.retract_left P'.retract.retract r.i_w r.r_w (by simp [k]) (by simp [k])
 
 /-- Deflations of the idempotent completion are stable under base change; dual to
 `karoubiConflations_isInflation_of_isPushout`. -/
@@ -269,13 +268,13 @@ private theorem karoubiConflations_isDeflation_of_isPullback {Q P P' Z : Karoubi
     {h : P' ⟶ P} {h' : Z ⟶ Q} {p' : Z ⟶ P'} (sq : IsPullback h' p' p h)
     (hp : E.karoubiConflations.IsDeflation p) : E.karoubiConflations.IsDeflation p' := by
   obtain ⟨B, D, d, hd, ⟨r⟩⟩ := (E.karoubiConflations_isDeflation_iff p).mp hp
-  obtain ⟨k, wk, wk'⟩ := Karoubi.exists_cospan_retract r h
+  let k : P'.X ⟶ D := (toKaroubi C).preimage (P'.retract.r ≫ h ≫ r.i.right)
   have : HasPullback d k := E.hasPullbacks_deflations.hasPullback k hd
   have hpb := IsPullback.of_hasPullback d k
   exact E.karoubiConflations_isDeflation_of_retract
     (E.isStableUnderBaseChange_deflations.of_isPullback hpb hd)
     (sq.retractArrowOfRetract ((toKaroubi C).map_isPullback hpb) r.retract_left
-      (Karoubi.decompId P').symm r.i_w r.r_w wk wk')
+      P'.retract.retract r.i_w r.r_w (by simp [k]) (by simp [k]))
 
 /-- The exact structure on the idempotent completion (Bühler, Proposition 6.13). Its conflations
 are the retracts, in the category of short complexes, of images of conflations of `E`. -/
