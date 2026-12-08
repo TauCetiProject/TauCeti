@@ -502,6 +502,12 @@ lemma im_ω₁_div_ω₂_ne_zero : (L.ω₁ / L.ω₂).im ≠ 0 := by
       div_mul_cancel₀ _ L.ω₂_ne_zero, add_neg_cancel])
   exact one_ne_zero hs
 
+/-- The ratio of the two periods, taken the other way round, is not real. -/
+lemma im_ω₂_div_ω₁_ne_zero : (L.ω₂ / L.ω₁).im ≠ 0 := by
+  rw [← inv_div, Complex.inv_im, neg_div, neg_ne_zero]
+  exact div_ne_zero L.im_ω₁_div_ω₂_ne_zero
+    (Complex.normSq_pos.mpr (div_ne_zero L.ω₁_ne_zero L.ω₂_ne_zero)).ne'
+
 /-- **Every lattice is homothetic to `ℤ τ + ℤ`** for some `τ` in the upper half-plane: take
 `τ = ω₁ / ω₂` or `τ = ω₂ / ω₁`, whichever has positive imaginary part. -/
 lemma exists_lattice_eq_smul_periodPair :
