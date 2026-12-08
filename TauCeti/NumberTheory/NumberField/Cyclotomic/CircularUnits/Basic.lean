@@ -72,7 +72,9 @@ circular units.
 * `TauCeti.smoothedCyclotomicUnit_eq_zpow_mul`: the smoothed unit does not depend on the integer
   representative of `2⁻¹` modulo `N`.
 * `TauCeti.smoothedCyclotomicUnit_mul`: the cocycle law
-  `γ(b * c) = γ_{ζ ^ c}(b) * γ(c)`.
+  `γ(b * c) = γ_{ζ ^ c}(b) * γ(c)`, and `TauCeti.smoothedCyclotomicUnit_pow`, its iterate
+  `γ(b ^ k) = ∏_{i < k} γ_{ζ ^ b ^ i}(b)`.
+* `TauCeti.smoothedCyclotomicUnit_congr`: the smoothed unit depends only on `b` modulo `N`.
 * `TauCeti.exists_mem_realCyclotomicUnits_val_eq_smoothedCyclotomicUnit`: the smoothed unit is a
   real circular unit.
 * `IsPrimitiveRoot.one_sub_zpow_eq_one_of_val_eq`: for `ζ` a primitive `p ^ a`-th root of unity
@@ -560,6 +562,26 @@ theorem smoothedCyclotomicUnit_mul {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) (hN : O
   rw [hexp, zpow_add₀ hζ0]
   ring
 
+/-- **The iterated cocycle law.** For odd `N`, `ζ ^ N = 1` and `ζ ≠ 1`, the smoothed unit at `b ^ k`
+is the product of the smoothed units at `b` for the roots `ζ ^ b ^ i` with `i < k`. When `b` is
+prime to `N` and `ζ ↦ ζ ^ b` defines an automorphism `σ_b`, this reads
+`γ(b ^ k) = ∏_{i < k} σ_b ^ i (γ(b))`. -/
+theorem smoothedCyclotomicUnit_pow {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) (hζ1 : ζ ≠ 1) (hN : Odd N)
+    (b k : ℕ) :
+    smoothedCyclotomicUnit ζ N (b ^ k) =
+      ∏ i ∈ Finset.range k, smoothedCyclotomicUnit (ζ ^ b ^ i) N b := by
+  induction k with
+  | zero => simp [hζ1]
+  | succ k ih => rw [pow_succ', smoothedCyclotomicUnit_mul hζ hN, ih, Finset.prod_range_succ,
+      mul_comm]
+
+/-- The smoothed circular unit depends only on the residue of `b` modulo `N`, when
+`ζ ^ N = 1`. -/
+theorem smoothedCyclotomicUnit_congr {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) {b c : ℕ}
+    (h : b ≡ c [MOD N]) : smoothedCyclotomicUnit ζ N b = smoothedCyclotomicUnit ζ N c := by
+  rw [smoothedCyclotomicUnit_def, smoothedCyclotomicUnit_def, cyclotomicRatio_def,
+    cyclotomicRatio_def, (ZMod.natCast_eq_natCast_iff b c N).2 h, pow_eq_pow_of_modEq h hζ]
+
 /-- Inverting `ζ` does not change the smoothed circular unit, for odd `N` and `ζ ^ N = 1`. -/
 theorem smoothedCyclotomicUnit_inv {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) (hN : Odd N) (b : ℕ) :
     smoothedCyclotomicUnit ζ⁻¹ N b = smoothedCyclotomicUnit ζ N b := by
@@ -575,6 +597,14 @@ theorem smoothedCyclotomicUnit_inv {ζ : K} {N : ℕ} (hζ : ζ ^ N = 1) (hN : O
     _ ≡ h * (1 - b) + 0 * (1 - b) [ZMOD N] :=
       (Int.ModEq.refl _).add ((Int.ModEq.sub_right _ hh.symm |>.trans (by simp)).mul_right _)
     _ = h * (1 - b) := by ring
+
+/-- The smoothed circular unit of a primitive `N`-th root of unity, with `1 < N` and `b` prime
+to `N`, is nonzero. -/
+theorem smoothedCyclotomicUnit_ne_zero {ζ : K} {N : ℕ} (hζ : IsPrimitiveRoot ζ N) (hN1 : 1 < N)
+    {b : ℕ} (hb : b.Coprime N) : smoothedCyclotomicUnit ζ N b ≠ 0 := by
+  have hζ0 : ζ ≠ 0 := hζ.ne_zero (by omega)
+  have hζb : ζ ^ b ≠ 1 := (hζ.pow_of_coprime b hb).ne_one hN1
+  simp [smoothedCyclotomicUnit_def, cyclotomicRatio_def, hζ0, sub_ne_zero, hζb, hζ.ne_one hN1]
 
 /-- **The smoothed circular unit is real.** For odd `N` and `ζ ^ N = 1`, it lies in the maximal
 real subfield. -/
