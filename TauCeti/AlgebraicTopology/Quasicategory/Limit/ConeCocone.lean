@@ -37,7 +37,6 @@ has exactly one compatible `φ`.
 
 ## Main definitions
 
-* `SSet.HomotopyCategory.edgeClass q η`: the class of the image of an edge.
 * `SSet.slice.under.Compatible`, `SSet.coslice.over.Compatible`: compatible morphisms of cones and
   cocones.
 * `SSet.slice.under.colimitFunctor`: the functor given by colimit cocones.
@@ -63,70 +62,8 @@ universe u
 
 namespace SSet
 
-namespace HomotopyCategory
-
-variable {Q Q' T : SSet.{u}}
-
-/-- For a map `q : Q ⟶ T` and an edge `η` of `Q`, the class of `q η` in the homotopy category of
-`T`, as a morphism between any two vertices equal to the endpoints of `q η`. -/
-noncomputable def edgeClass (q : Q ⟶ T) {a b : Q _⦋0⦌} (η : Q.Edge a b) {z z' : T _⦋0⦌}
-    (h : q.app _ a = z) (h' : q.app _ b = z') : mk z ⟶ mk z' :=
-  homMk (Edge.mk (q.app _ η.edge) (by rw [← h, ← δ_naturality_apply, η.src_eq])
-    (by rw [← h', ← δ_naturality_apply, η.tgt_eq]))
-
-/-- `SSet.HomotopyCategory.edgeClass q η` depends only on the edge `q η`. -/
-lemma edgeClass_congr {q : Q ⟶ T} {q' : Q' ⟶ T} {a b : Q _⦋0⦌} {a' b' : Q' _⦋0⦌}
-    {η : Q.Edge a b} {η' : Q'.Edge a' b'} {z z' : T _⦋0⦌}
-    (h₀ : q.app _ a = z) (h₁ : q.app _ b = z') (h₀' : q'.app _ a' = z) (h₁' : q'.app _ b' = z')
-    (h : q.app _ η.edge = q'.app _ η'.edge) :
-    edgeClass q η h₀ h₁ = edgeClass q' η' h₀' h₁' := by
-  simp only [edgeClass, h]
-
-/-- If `q η` is degenerate, its class is an identity. -/
-lemma edgeClass_eq_id (q : Q ⟶ T) {a b : Q _⦋0⦌} {η : Q.Edge a b} {z : T _⦋0⦌}
-    (h : q.app _ a = z) (h' : q.app _ b = z) (e : q.app _ η.edge = T.σ 0 z) :
-    edgeClass q η h h' = 𝟙 _ := by
-  rw [← homMk_id, edgeClass]
-  exact congrArg homMk (Edge.ext e)
-
-/-- The class of a composite of edges is the composite of their classes. -/
-lemma edgeClass_comp (q : Q ⟶ T) {a b c : Q _⦋0⦌} {η : Q.Edge a b} {η' : Q.Edge b c}
-    {η'' : Q.Edge a c} (s : Edge.CompStruct η η' η'') {z z' z'' : T _⦋0⦌}
-    (h : q.app _ a = z) (h' : q.app _ b = z') (h'' : q.app _ c = z'') :
-    edgeClass q η h h' ≫ edgeClass q η' h' h'' = edgeClass q η'' h h'' := by
-  subst h h' h''
-  exact homMk_comp_homMk (s.map q)
-
-/-- Parallel edges out of an initial vertex have the same class. -/
-private lemma edgeClass_eq_of_isInitialVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
-    (ha : IsInitialVertex a) (η : Q.Edge a b) (η' : Q.Edge a b') (hb : b = b') {z z' : T _⦋0⦌}
-    (h h' h'') :
-    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h h'' := by
-  subst hb h h'
-  obtain ⟨s⟩ := ha.nonempty_compStruct (.id a) η η'
-  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
-    rw [Edge.id_edge, σ_naturality_apply]), Category.id_comp]
-
-/-- Parallel edges into a terminal vertex have the same class. -/
-private lemma edgeClass_eq_of_isTerminalVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
-    (ha : IsTerminalVertex a) (η : Q.Edge b a) (η' : Q.Edge b' a) (hb : b = b') {z z' : T _⦋0⦌}
-    (h h' h'') :
-    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h'' h' := by
-  subst hb h h'
-  obtain ⟨s⟩ := ha.nonempty_compStruct η (.id a) η'
-  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
-    rw [Edge.id_edge, σ_naturality_apply]), Category.comp_id]
-
-end HomotopyCategory
 
 open HomotopyCategory
-
-/-- Changing the endpoints of an edge by equalities does not change the underlying simplex. This
-is Mathlib's `SSet.Edge.ofEq_edge`, whose left side `rw` does not find when the vertices are given
-by maps of simplicial sets. -/
-private lemma ofEq_edge {Q : SSet.{u}} {a b a' b' : Q _⦋0⦌} (η : Q.Edge a b) (h : a = a')
-    (h' : b = b') : (η.ofEq h h').edge = η.edge :=
-  rfl
 
 variable {K C A A' B B' : SSet.{u}} {p : K ⟶ C}
 
@@ -186,7 +123,8 @@ lemma under.compatible_id {x : (slice p) _⦋0⦌} (e : (under (yonedaEquiv.symm
     exact congrArg (fun m ↦ m.app _ s) ((under.map_congr this _).trans (under.map_id _ _))
   refine ⟨.id x, (under.map _ h).app _ e, key _ _ _,
     (Edge.id e).ofEq rfl (key _ _ _).symm, homMk_id x, edgeClass_eq_id _ _ _ ?_⟩
-  rw [ofEq_edge, Edge.id_edge, σ_naturality_apply]
+  exact (congrArg ((under.π _).app (op ⦋1⦌)) (Edge.ofEq_edge (.id e) rfl
+    (key _ _ _).symm)).trans (by rw [Edge.id_edge, σ_naturality_apply])
 
 section
 
@@ -214,8 +152,9 @@ private lemma under.exists_edge_edgeClass_eq_id {f : (slice p).Edge x x'}
     ((Edge.id e').ofEq h.symm h'.symm)
   refine ⟨α, fun {z} hz hz' ↦ edgeClass_eq_id _ _ _ ?_⟩
   rw [← under.π_app_map_app (stdSimplex.δ 0) (f' := yonedaEquiv.symm x')
-    (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]), ← Edge.map_edge, hα, ofEq_edge,
-    Edge.id_edge, σ_naturality_apply, ← h, under.π_app_map_app, hz]
+    (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]), ← Edge.map_edge, hα]
+  exact (congrArg ((under.π _).app (op ⦋1⦌)) (Edge.ofEq_edge (.id e') h.symm h'.symm)).trans
+    (by rw [Edge.id_edge, σ_naturality_apply, ← h, under.π_app_map_app, hz])
 
 /-- Every cocone under the last vertex of a `2`-simplex of cones extends to the simplex. -/
 private lemma under.exists_δ_zero_δ_zero_eq {f : (slice p).Edge x x'} {f' : (slice p).Edge x' x''}
@@ -250,6 +189,9 @@ private lemma under.exists_edgeClass_eq_comp {f : (slice p).Edge x x'} {f' : (sl
         (z' := (under.π _).app _ e'') rfl h =
           edgeClass (under.π _) ε (z' := (under.π _).app _ e') rfl h' ≫
             edgeClass (under.π _) ε' rfl h'' := by
+  -- Extend the cocone over the last vertex to the triangle M. The comparison α from m'
+  -- to its restriction has identity class. Form γ = α ∘ ε', lift it to δ along the
+  -- trivial fibration, then form χ = δ ∘ ε. Thus [χ] = [ε] ≫ [ε'].
   obtain ⟨M, hM₀⟩ := under.exists_δ_zero_δ_zero_eq F e''
   have hM₂ : (under.δ 1 f'.edge f'.src_eq).app _ ((under.δ 0 F.simplex F.d₀).app _ M) =
       (under.δ 0 f.edge f.tgt_eq).app _ ((under.δ 2 F.simplex F.d₂).app _ M) :=
@@ -275,9 +217,11 @@ private lemma under.exists_edgeClass_eq_comp {f : (slice p).Edge x x'} {f' : (sl
   have hδγ : edgeClass (under.π _) δ z₁ zM₂ =
       edgeClass (under.π _) γ rfl ((under.π_app_map_app _ _ _).trans zM₀) :=
     edgeClass_congr _ _ _ _ (by
-      rw [← ofEq_edge γ hm.symm hM₂, ← hδ, Edge.map_edge, under.π_app_map_app])
-  rw [edgeClass_congr rfl h rfl ((under.π_app_map_app _ _ _).trans zM₂)
-      (congrArg _ (ofEq_edge χ rfl hM₃.symm)),
+      rw [← Edge.ofEq_edge γ hm.symm hM₂, ← hδ]
+      exact (under.π_app_map_app _ _ δ.edge).symm)
+  rw [edgeClass_congr (η := χ.ofEq rfl hM₃.symm) (η' := χ)
+      rfl h rfl ((under.π_app_map_app _ _ _).trans zM₂)
+      (congrArg _ (Edge.ofEq_edge χ rfl hM₃.symm)),
     ← edgeClass_comp _ sχ rfl h', under.edgeClass_map, hδγ, ← edgeClass_comp _ sγ rfl h'',
     under.edgeClass_map, hα, Category.comp_id]
 
@@ -374,7 +318,8 @@ lemma over.compatible_id {z : (coslice p) _⦋0⦌} (e : (over (yonedaEquiv.symm
     exact congrArg (fun m ↦ m.app _ s) ((over.map_congr this _).trans (over.map_id _ _))
   refine ⟨.id z, (over.map _ h).app _ e, key _ _ _,
     (Edge.id e).ofEq (key _ _ _).symm rfl, homMk_id z, edgeClass_eq_id _ _ _ ?_⟩
-  rw [ofEq_edge, Edge.id_edge, σ_naturality_apply]
+  exact (congrArg ((over.π _).app (op ⦋1⦌)) (Edge.ofEq_edge (.id e)
+    (key _ _ _).symm rfl)).trans (by rw [Edge.id_edge, σ_naturality_apply])
 
 section
 
@@ -402,8 +347,9 @@ private lemma over.exists_edge_edgeClass_eq_id {g : (coslice p).Edge z z'}
     ((Edge.id e).ofEq h.symm h'.symm)
   refine ⟨α, fun {x} hx hx' ↦ edgeClass_eq_id _ _ _ ?_⟩
   rw [← over.π_app_map_app (stdSimplex.δ 1) (g' := yonedaEquiv.symm z)
-    (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, g.src_eq]), ← Edge.map_edge, hα, ofEq_edge,
-    Edge.id_edge, σ_naturality_apply, ← h, over.π_app_map_app, hx]
+    (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, g.src_eq]), ← Edge.map_edge, hα]
+  exact (congrArg ((over.π _).app (op ⦋1⦌)) (Edge.ofEq_edge (.id e) h.symm h'.symm)).trans
+    (by rw [Edge.id_edge, σ_naturality_apply, ← h, over.π_app_map_app, hx])
 
 /-- Every cone over the first vertex of a `2`-simplex of cocones extends to the simplex. -/
 private lemma over.exists_δ_one_δ_two_eq {g : (coslice p).Edge z z'} {g' : (coslice p).Edge z' z''}
@@ -438,6 +384,9 @@ private lemma over.exists_edgeClass_eq_comp {g : (coslice p).Edge z z'}
         (z' := (over.π _).app _ e'') h rfl =
           edgeClass (over.π _) ε (z' := (over.π _).app _ e') h' rfl ≫
             edgeClass (over.π _) ε' h'' rfl := by
+  -- Dually, extend the cone over the first vertex to the triangle M. The comparison α
+  -- from its restriction to m has identity class. Form γ = ε ∘ α, lift it to δ along
+  -- the trivial fibration, then form χ = ε' ∘ δ. Thus [χ] = [ε] ≫ [ε'].
   obtain ⟨M, hM₂⟩ := over.exists_δ_one_δ_two_eq F e
   have hM₀ : (over.δ 0 g.edge g.tgt_eq).app _ ((over.δ 2 F.simplex F.d₂).app _ M) =
       (over.δ 1 g'.edge g'.src_eq).app _ ((over.δ 0 F.simplex F.d₀).app _ M) :=
@@ -463,9 +412,11 @@ private lemma over.exists_edgeClass_eq_comp {g : (coslice p).Edge z z'}
   have hδγ : edgeClass (over.π _) δ zM₀ z₂ =
       edgeClass (over.π _) γ ((over.π_app_map_app _ _ _).trans zM₂) rfl :=
     edgeClass_congr _ _ _ _ (by
-      rw [← ofEq_edge γ hM₀ hm'.symm, ← hδ, Edge.map_edge, over.π_app_map_app])
-  rw [edgeClass_congr h rfl ((over.π_app_map_app _ _ _).trans zM₀) rfl
-      (congrArg _ (ofEq_edge χ hM₃.symm rfl)),
+      rw [← Edge.ofEq_edge γ hM₀ hm'.symm, ← hδ]
+      exact (over.π_app_map_app _ _ δ.edge).symm)
+  rw [edgeClass_congr (η := χ.ofEq hM₃.symm rfl) (η' := χ)
+      h rfl ((over.π_app_map_app _ _ _).trans zM₀) rfl
+      (congrArg _ (Edge.ofEq_edge χ hM₃.symm rfl)),
     ← edgeClass_comp _ sχ _ h'', over.edgeClass_map, hδγ, ← edgeClass_comp _ sγ _ h',
     over.edgeClass_map, hα, Category.id_comp]
 
@@ -572,11 +523,14 @@ private lemma under.compatible_toOver {φ : mk x ⟶ mk x'}
     rw [under.yonedaEquiv_symm_toOver, under.exchange_eq_comp_iff _
       (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq])]
     exact (congrArg _ hm.symm).trans (yonedaEquiv_symm_comp _ _).symm
-  refine ⟨g, yonedaEquiv N.val, ?_, Edge.mk (yonedaEquiv M.val) ?_ ?_, rfl, ?_⟩
+  refine ⟨g, yonedaEquiv N.val, ?_, Edge.mk (yonedaEquiv M.val) ?_ ?_, ?_, ?_⟩
   · rw [← yonedaEquiv_comp, ← h₁, Equiv.apply_symm_apply]
   · rw [← yonedaEquiv_comp, ← h₂, h₃, stdSimplex.yonedaEquiv_δ_comp]
   · rw [← stdSimplex.yonedaEquiv_δ_comp, ← h₄, Equiv.apply_symm_apply]
-  · refine congrArg homMk (Edge.ext ?_)
+  · rw [edgeClass_eq_homMk]
+    rfl
+  · rw [edgeClass_eq_homMk]
+    refine congrArg homMk (Edge.ext ?_)
     exact (yonedaEquiv_comp _ _).symm.trans
       ((congrArg _ M.property).trans (Equiv.apply_symm_apply _ _))
 
@@ -626,11 +580,14 @@ private lemma under.compatible_of_toOver {φ : mk x ⟶ mk x'}
       (by rw [stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]) M
       ⟨yonedaEquiv.symm e', yonedaEquiv_symm_comp _ _⟩).1 ?_
     rw [← under.yonedaEquiv_symm_toOver, hM, stdSimplex.δ_comp_yonedaEquiv_symm, ν.tgt_eq]
-  refine ⟨f, yonedaEquiv M.val, ?_, Edge.mk (yonedaEquiv N.val) ?_ ?_, rfl, ?_⟩
+  refine ⟨f, yonedaEquiv M.val, ?_, Edge.mk (yonedaEquiv N.val) ?_ ?_, ?_, ?_⟩
   · rw [← yonedaEquiv_comp, ← h₄, Equiv.apply_symm_apply]
   · rw [← stdSimplex.yonedaEquiv_δ_comp, ← h₁, Equiv.apply_symm_apply]
   · rw [← yonedaEquiv_comp, ← h₃, h₂, stdSimplex.yonedaEquiv_δ_comp]
-  · refine congrArg homMk (Edge.ext ?_)
+  · rw [edgeClass_eq_homMk]
+    rfl
+  · rw [edgeClass_eq_homMk]
+    refine congrArg homMk (Edge.ext ?_)
     exact (yonedaEquiv_comp _ _).symm.trans
       ((congrArg _ N.property).trans (Equiv.apply_symm_apply _ _))
 

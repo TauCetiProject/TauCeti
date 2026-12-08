@@ -46,11 +46,11 @@ namespace slice
 a trivial fibration. -/
 lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsTerminalVertex y) :
     (monomorphisms SSet.{u}).rlp (slice.map (p := boundary.descOne x y) (q := yonedaEquiv.symm x)
-      (boundary.ι 1) (𝟙 C) (by rw [Category.comp_id, boundary.ι_one_comp_descOne])) := by
+      (boundary.ι 1) (𝟙 C) (by simp [yonedaEquiv_symm_zero])) := by
   have hx' : boundary.ι 1 ≫ boundary.descOne x y ≫ 𝟙 C = yonedaEquiv.symm x := by
-    rw [Category.comp_id, boundary.ι_one_comp_descOne]
+    simp [yonedaEquiv_symm_zero]
   have hy' : boundary.ι 0 ≫ boundary.descOne x y ≫ 𝟙 C = yonedaEquiv.symm y := by
-    rw [Category.comp_id, boundary.ι_zero_comp_descOne]
+    simp [yonedaEquiv_symm_zero]
   let q := (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι ≫ yonedaEquiv.symm x
   have sq := slice.isPullback_map_of_isPushout boundary.isPushout_ι_one_ι_zero
     hx' hy' (pA := q) (by simp [q]) (Subcomplex.isInitialBot.hom_ext _ _)
@@ -64,8 +64,8 @@ lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsTerminalVertex y) :
 cone points is a trivial fibration. -/
 lemma rlp_π_descOne (hx : C.IsTerminalVertex x) (hy : C.IsTerminalVertex y) :
     (monomorphisms SSet.{u}).rlp (slice.π (boundary.descOne x y)) := by
-  rw [← Category.comp_id (slice.π _), ← slice.map_π (boundary.ι 1) (𝟙 C)
-    (by rw [Category.comp_id, boundary.ι_one_comp_descOne])]
+  rw [← Category.comp_id (slice.π _), ← slice.map_π (q := yonedaEquiv.symm x) (boundary.ι 1) (𝟙 C)
+    (by simp [yonedaEquiv_symm_zero])]
   exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι_one_descOne x hy)
     ((isTerminalVertex_iff_rlp_monomorphisms_π x).1 hx)
 
@@ -79,7 +79,7 @@ lemma nonempty_iso_of_leg_edge_eq (hy : C.IsTerminalVertex y)
   have h₂ := map_id_comp_objEquiv b (yonedaEquiv (boundary.ι 1))
   rw [Equiv.symm_apply_apply] at h₁ h₂
   have w : boundary.ι 1 ≫ boundary.descOne x y ≫ 𝟙 C = yonedaEquiv.symm x := by
-    rw [Category.comp_id, boundary.ι_one_comp_descOne]
+    simp [yonedaEquiv_symm_zero]
   have key : (slice.map _ _ w).app _ a = (slice.map _ _ w).app _ b := by
     refine slice.objEquiv.injective (Subtype.ext ?_)
     rw [slice.objEquiv_map_app_coe, slice.objEquiv_map_app_coe, Category.comp_id, Category.comp_id]
@@ -94,11 +94,11 @@ namespace coslice
 `x` is a trivial fibration. -/
 lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsInitialVertex y) :
     (monomorphisms SSet.{u}).rlp (coslice.map (p := boundary.descOne x y) (q := yonedaEquiv.symm x)
-      (boundary.ι 1) (𝟙 C) (by rw [Category.comp_id, boundary.ι_one_comp_descOne])) := by
+      (boundary.ι 1) (𝟙 C) (by simp [yonedaEquiv_symm_zero])) := by
   have hx' : boundary.ι 1 ≫ boundary.descOne x y ≫ 𝟙 C = yonedaEquiv.symm x := by
-    rw [Category.comp_id, boundary.ι_one_comp_descOne]
+    simp [yonedaEquiv_symm_zero]
   have hy' : boundary.ι 0 ≫ boundary.descOne x y ≫ 𝟙 C = yonedaEquiv.symm y := by
-    rw [Category.comp_id, boundary.ι_zero_comp_descOne]
+    simp [yonedaEquiv_symm_zero]
   let q := (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι ≫ yonedaEquiv.symm x
   have sq := coslice.isPullback_map_of_isPushout boundary.isPushout_ι_one_ι_zero
     hx' hy' (pA := q) (by simp [q]) (Subcomplex.isInitialBot.hom_ext _ _)
@@ -112,8 +112,9 @@ lemma rlp_map_ι_one_descOne (x : C _⦋0⦌) (hy : C.IsInitialVertex y) :
 cone points is a trivial fibration. -/
 lemma rlp_π_descOne (hx : C.IsInitialVertex x) (hy : C.IsInitialVertex y) :
     (monomorphisms SSet.{u}).rlp (coslice.π (boundary.descOne x y)) := by
-  rw [← Category.comp_id (coslice.π _), ← coslice.map_π (boundary.ι 1) (𝟙 C)
-    (by rw [Category.comp_id, boundary.ι_one_comp_descOne])]
+  rw [← Category.comp_id (coslice.π _),
+    ← coslice.map_π (q := yonedaEquiv.symm x) (boundary.ι 1) (𝟙 C)
+    (by simp [yonedaEquiv_symm_zero])]
   exact (monomorphisms SSet.{u}).rlp.comp_mem _ _ (rlp_map_ι_one_descOne x hy)
     ((isInitialVertex_iff_rlp_monomorphisms_π x).1 hx)
 
@@ -127,7 +128,7 @@ lemma nonempty_iso_of_leg_edge_eq (hy : C.IsInitialVertex y)
   have h₂ := map_id_comp_objEquiv b (yonedaEquiv (boundary.ι 1))
   rw [Equiv.symm_apply_apply] at h₁ h₂
   have w : boundary.ι 1 ≫ boundary.descOne x y ≫ 𝟙 C = yonedaEquiv.symm x := by
-    rw [Category.comp_id, boundary.ι_one_comp_descOne]
+    simp [yonedaEquiv_symm_zero]
   have key : (coslice.map _ _ w).app _ a = (coslice.map _ _ w).app _ b := by
     refine coslice.objEquiv.injective (Subtype.ext ?_)
     rw [coslice.objEquiv_map_app_coe, coslice.objEquiv_map_app_coe, Category.comp_id,
@@ -136,5 +137,31 @@ lemma nonempty_iso_of_leg_edge_eq (hy : C.IsInitialVertex y)
   exact nonempty_iso_mk_of_rlp_monomorphisms (rlp_map_ι_one_descOne x hy) key
 
 end coslice
+
+namespace HomotopyCategory
+
+variable [Quasicategory C]
+
+/-- The homotopy category of cones over two terminal vertices of a quasicategory is equivalent to
+the homotopy category of the quasicategory. -/
+lemma isEquivalence_mapHomotopyCategory_slice_π {x y : C _⦋0⦌} (hx : C.IsTerminalVertex x)
+    (hy : C.IsTerminalVertex y) :
+    (mapHomotopyCategory (slice.π (boundary.descOne x y))).IsEquivalence :=
+  (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
+    (X := ⟨slice (boundary.descOne x y), slice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
+    (p := ObjectProperty.homMk (slice.π _))
+    (slice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
+
+/-- The homotopy category of cocones under two initial vertices of a quasicategory is equivalent
+to the homotopy category of the quasicategory. -/
+lemma isEquivalence_mapHomotopyCategory_coslice_π {x y : C _⦋0⦌} (hx : C.IsInitialVertex x)
+    (hy : C.IsInitialVertex y) :
+    (mapHomotopyCategory (coslice.π (boundary.descOne x y))).IsEquivalence :=
+  (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
+    (X := ⟨coslice (boundary.descOne x y), coslice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
+    (p := ObjectProperty.homMk (coslice.π _))
+    (coslice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
+
+end HomotopyCategory
 
 end SSet

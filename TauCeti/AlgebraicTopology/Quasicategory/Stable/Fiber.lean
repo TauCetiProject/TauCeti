@@ -175,19 +175,19 @@ lemma vertex_one_one (h : IsFiberSquare g τ) : square.vertex τ 1 1 = z := by
   rw [← (square.edgeSnd τ 1).tgt_eq, h.edgeSnd_one_edge, g.tgt_eq]
 
 /-- The edge from the fibre of `g : y ⟶ z` to `y` in a fibre square. -/
-noncomputable def ofFiber (h : IsFiberSquare g τ) : C.Edge (square.vertex τ 0 0) y :=
+noncomputable def fromFiber (h : IsFiberSquare g τ) : C.Edge (square.vertex τ 0 0) y :=
   (square.edgeFst τ 0).ofEq rfl h.vertex_one_zero
 
-/-- The simplex underlying `SSet.IsFiberSquare.ofFiber`. -/
+/-- The simplex underlying `SSet.IsFiberSquare.fromFiber`. -/
 @[simp]
-lemma ofFiber_edge (h : IsFiberSquare g τ) : h.ofFiber.edge = (square.edgeFst τ 0).edge :=
+lemma fromFiber_edge (h : IsFiberSquare g τ) : h.fromFiber.edge = (square.edgeFst τ 0).edge :=
   (rfl)
 
 /-- In a stable quasicategory, a fibre square of `g` is a cofibre square of the edge from the
 fibre. -/
 lemma isCofiberSquare [Quasicategory C] [IsStable C] (h : IsFiberSquare g τ) :
-    IsCofiberSquare h.ofFiber τ :=
-  ⟨h.ofFiber_edge.symm, h.isZeroVertex,
+    IsCofiberSquare h.fromFiber τ :=
+  ⟨h.fromFiber_edge.symm, h.isZeroVertex,
     (IsStable.isPullbackSquare_iff_isPushoutSquare τ).1 h.isPullbackSquare⟩
 
 /-- **Uniqueness of fibres**: two fibre squares of `g : y ⟶ z` with the same zero vertex have
@@ -195,7 +195,7 @@ isomorphic fibres in the homotopy category, compatibly with the edges to `y`. -/
 theorem exists_iso [Quasicategory C] (h : IsFiberSquare g τ)
     (h' : IsFiberSquare g τ') (ho : square.vertex τ 0 1 = square.vertex τ' 0 1) :
     ∃ i : HomotopyCategory.mk (square.vertex τ 0 0) ≅ HomotopyCategory.mk (square.vertex τ' 0 0),
-      i.hom ≫ homMk h'.ofFiber = homMk h.ofFiber := by
+      i.hom ≫ homMk h'.fromFiber = homMk h.fromFiber := by
   have hc' := square.corners_def τ'
   have hc : square.corners τ = boundary.descOne (square.vertex τ' 1 0) (square.vertex τ' 0 1) :=
     (square.corners_def τ).trans (by rw [ho, h.vertex_one_zero, ← h'.vertex_one_zero])
@@ -208,8 +208,8 @@ theorem exists_iso [Quasicategory C] (h : IsFiberSquare g τ)
     ((square.isTerminalVertex_toOver_toUnder_iff hc).2 h.isPullbackSquare)
     ((square.isTerminalVertex_toOver_toUnder_iff hc').2 h'.isPullbackSquare)
     (under.π_app_toOver _) (under.π_app_toOver _) ψ
-  exact exists_iso_comp_aux' ((square.leg_toSlice_ι_one hc).trans h.ofFiber_edge.symm)
-    ((square.leg_toSlice_ι_one hc').trans h'.ofFiber_edge.symm)
+  exact exists_iso_comp_aux' ((square.leg_toSlice_ι_one hc).trans h.fromFiber_edge.symm)
+    ((square.leg_toSlice_ι_one hc').trans h'.fromFiber_edge.symm)
     ((mapHomotopyCategory (slice.π _)).mapIso φ)
     (slice.mapHomotopyCategory_map_comp_homMk_leg φ.hom _)
 
@@ -264,6 +264,16 @@ lemma cofiber_def (f : C.Edge x y) (ho : C.IsZeroVertex o) :
     cofiber f ho = square.vertex (cofiberSquare f ho) 1 1 :=
   (rfl)
 
+/-- The edge from the target of `f` to its chosen cofibre. -/
+noncomputable def toCofiber (f : C.Edge x y) (ho : C.IsZeroVertex o) : C.Edge y (cofiber f ho) :=
+  (isCofiberSquare_cofiberSquare f ho).toCofiber
+
+/-- The simplex underlying the edge to the chosen cofibre is the right edge of its square. -/
+@[simp]
+lemma toCofiber_edge (f : C.Edge x y) (ho : C.IsZeroVertex o) :
+    (toCofiber f ho).edge = (square.edgeSnd (cofiberSquare f ho) 1).edge :=
+  (isCofiberSquare_cofiberSquare f ho).toCofiber_edge
+
 /-! ### Fibres -/
 
 /-- In a stable quasicategory every edge has a fibre square with a given zero vertex. -/
@@ -308,6 +318,16 @@ noncomputable def fiber (g : C.Edge y z) (ho : C.IsZeroVertex o) : C _⦋0⦌ :=
 lemma fiber_def (g : C.Edge y z) (ho : C.IsZeroVertex o) :
     fiber g ho = square.vertex (fiberSquare g ho) 0 0 :=
   (rfl)
+
+/-- The edge from the chosen fibre of `g` to its source. -/
+noncomputable def fromFiber (g : C.Edge y z) (ho : C.IsZeroVertex o) : C.Edge (fiber g ho) y :=
+  (isFiberSquare_fiberSquare g ho).fromFiber
+
+/-- The simplex underlying the edge from the chosen fibre is the top edge of its square. -/
+@[simp]
+lemma fromFiber_edge (g : C.Edge y z) (ho : C.IsZeroVertex o) :
+    (fromFiber g ho).edge = (square.edgeFst (fiberSquare g ho) 0).edge :=
+  (isFiberSquare_fiberSquare g ho).fromFiber_edge
 
 end IsStable
 

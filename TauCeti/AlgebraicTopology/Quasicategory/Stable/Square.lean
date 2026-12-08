@@ -72,10 +72,12 @@ noncomputable def edgeFst (τ : Δ[1] ⊗ Δ[1] ⟶ C) (b : Fin 2) :
     (by
       rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
         Category.comp_id, δ_rev_comp_const, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
       rfl)
     (by
       rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
         Category.comp_id, δ_rev_comp_const, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
       rfl)
 
 /-- The simplex underlying `SSet.square.edgeFst`. -/
@@ -91,10 +93,12 @@ noncomputable def edgeSnd (τ : Δ[1] ⊗ Δ[1] ⟶ C) (a : Fin 2) :
     (by
       rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
         Category.comp_id, δ_rev_comp_const, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
       rfl)
     (by
       rw [← stdSimplex.yonedaEquiv_δ_comp, CartesianMonoidalCategory.comp_lift_assoc,
         Category.comp_id, δ_rev_comp_const, vertex_def]
+      -- Fin.rev exchanges the two vertices of Δ[1] by definition.
       rfl)
 
 /-- The simplex underlying `SSet.square.edgeSnd`. -/

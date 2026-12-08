@@ -177,6 +177,7 @@ lemma ι_descOne (x y : X _⦋0⦌) (i : Fin 2) :
 lemma ι_one_comp_descOne (x y : X _⦋0⦌) :
     ι 1 ≫ descOne x y = yonedaEquiv.symm x := by
   rw [ι_descOne, yonedaEquiv_symm_zero]
+  -- Evaluate the two-entry vector of constant maps at the selected face.
   rfl
 
 /-- The face of `∂Δ[1]` opposite to `0` is sent to the second vertex by `SSet.boundary.descOne`.
@@ -184,6 +185,7 @@ lemma ι_one_comp_descOne (x y : X _⦋0⦌) :
 lemma ι_zero_comp_descOne (x y : X _⦋0⦌) :
     ι 0 ≫ descOne x y = yonedaEquiv.symm y := by
   rw [ι_descOne, yonedaEquiv_symm_zero]
+  -- Evaluate the two-entry vector of constant maps at the selected face.
   rfl
 
 /-- The boundary `∂Δ[1]` is the disjoint union of its two faces: it is their pushout over the empty

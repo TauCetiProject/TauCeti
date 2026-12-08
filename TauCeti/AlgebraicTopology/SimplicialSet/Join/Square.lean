@@ -685,10 +685,12 @@ lemma inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom :
   fin_cases j
   · simp only [Fin.zero_eta, Matrix.cons_val_zero, ← yonedaEquiv_symm_zero, Equiv.symm_apply_apply]
     rw [yonedaEquiv_lift_comp_toStdSimplex_apply, val_vertexMap]
+    -- Evaluate the face of Δ[1] and the two-entry vertex map.
     rfl
   · simp only [Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one, ← yonedaEquiv_symm_zero,
       Equiv.symm_apply_apply]
     rw [yonedaEquiv_lift_comp_toStdSimplex_apply, val_vertexMap]
+    -- Evaluate the face of Δ[1] and the two-entry vertex map.
     rfl
 
 end square

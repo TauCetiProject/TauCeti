@@ -30,6 +30,8 @@ both as functors on the homotopy category of `C`, and they are inverse equivalen
 * `SSet.HomotopyCategory.suspensionIsoOfIsCofiberSquare`,
   `SSet.HomotopyCategory.loopIsoOfIsFiberSquare`: the values of these functors on objects are
   given by any cofibre square of an edge `x ⟶ o` and any fibre square of an edge `o ⟶ z`.
+* `SSet.HomotopyCategory.suspension_map_comp_suspensionObjIso_hom`,
+  `SSet.HomotopyCategory.loop_map_comp_loopObjIso_hom`: the functors on compatible morphisms.
 
 ## Implementation notes
 
@@ -58,26 +60,6 @@ namespace HomotopyCategory
 open slice IsStable
 
 variable {C : SSet.{u}} [Quasicategory C]
-
-/-- The homotopy category of cones over two terminal vertices of a quasicategory is equivalent to
-the homotopy category of the quasicategory. -/
-lemma isEquivalence_mapHomotopyCategory_slice_π {x y : C _⦋0⦌} (hx : C.IsTerminalVertex x)
-    (hy : C.IsTerminalVertex y) :
-    (mapHomotopyCategory (slice.π (boundary.descOne x y))).IsEquivalence :=
-  (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
-    (X := ⟨slice (boundary.descOne x y), slice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
-    (p := ObjectProperty.homMk (slice.π _))
-    (slice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
-
-/-- The homotopy category of cocones under two initial vertices of a quasicategory is equivalent
-to the homotopy category of the quasicategory. -/
-lemma isEquivalence_mapHomotopyCategory_coslice_π {x y : C _⦋0⦌} (hx : C.IsInitialVertex x)
-    (hy : C.IsInitialVertex y) :
-    (mapHomotopyCategory (coslice.π (boundary.descOne x y))).IsEquivalence :=
-  (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms
-    (X := ⟨coslice (boundary.descOne x y), coslice.quasicategory _⟩) (Y := ⟨C, ‹_›⟩)
-    (p := ObjectProperty.homMk (coslice.π _))
-    (coslice.rlp_π_descOne hx hy)).isEquivalence_mapHomotopyCategory
 
 variable [IsStable C] {o : C _⦋0⦌} (ho : C.IsZeroVertex o)
 
@@ -118,7 +100,7 @@ instance : (loop ho).IsEquivalence :=
 
 /-- On the homotopy category of cones over the pair `o`, `o`, the suspension functor sends a cone
 to the cone point of its colimit cocone. -/
-noncomputable def sliceCompSuspensionIso :
+private noncomputable def sliceCompSuspensionIso :
     mapHomotopyCategory (slice.π (boundary.descOne o o)) ⋙ suspension ho ≅
       under.colimitFunctor (colimitCocone _) (isInitialVertex_colimitCocone _) ⋙
         mapHomotopyCategory (coslice.π (boundary.descOne o o)) :=
@@ -151,6 +133,95 @@ lemma suspension_map_comp_suspensionObjIso_hom {x x' : (slice (boundary.descOne 
   have h₂ := congrArg (mapHomotopyCategory (coslice.π (boundary.descOne o o))).map
     (under.colimitFunctor_map_comp_isoOfIsInitialVertex_hom _ (isInitialVertex_colimitCocone _)
       he he' h)
+  have h₃ := (Functor.map_comp _ _ _).symm.trans (h₂.trans (Functor.map_comp _ _ _))
+  exact ((reassoc_of% h₁) _).trans ((congrArg _ h₃).trans (Category.assoc _ _ _).symm)
+
+private noncomputable def cosliceCompLoopIso :
+    mapHomotopyCategory (coslice.π (boundary.descOne o o)) ⋙ loop ho ≅
+      (sliceCosliceEquivalence (boundary.descOne o o)).inverse ⋙
+        mapHomotopyCategory (slice.π (boundary.descOne o o)) :=
+  have := isEquivalence_mapHomotopyCategory_coslice_π ho.isInitialVertex ho.isInitialVertex
+  Functor.isoWhiskerLeft _ (Functor.associator _ _ _) ≪≫
+    (mapHomotopyCategory (coslice.π (boundary.descOne o o))).asEquivalence.funInvIdAssoc
+      ((sliceCosliceEquivalence (boundary.descOne o o)).inverse ⋙
+        mapHomotopyCategory (slice.π (boundary.descOne o o)))
+
+section
+
+variable {p : (∂Δ[1] : SSet.{u}) ⟶ C}
+
+-- The counit identifies the chosen colimit cocone over the inverse image of z with z.
+private noncomputable def inverseCoconeIso (z : (coslice p) _⦋0⦌) :
+    mk ((under.π _).app _ (colimitCocone p
+      (objEquiv ((sliceCosliceEquivalence p).inverse.obj (mk z))))) ≅ mk z :=
+  (Functor.isoWhiskerLeft (sliceCosliceEquivalence p).inverse
+    (eqToIso (sliceCosliceEquivalence_functor p).symm) ≪≫
+      (sliceCosliceEquivalence p).counitIso).app (mk z)
+
+private lemma inverseCoconeIso_naturality {z z' : (coslice p) _⦋0⦌} (ψ : mk z ⟶ mk z') :
+    (under.colimitFunctor (colimitCocone p) (isInitialVertex_colimitCocone p)).map
+        ((sliceCosliceEquivalence p).inverse.map ψ) ≫ (inverseCoconeIso z').hom =
+      (inverseCoconeIso z).hom ≫ ψ := by
+  exact (Functor.isoWhiskerLeft (sliceCosliceEquivalence p).inverse
+    (eqToIso (sliceCosliceEquivalence_functor p).symm) ≪≫
+      (sliceCosliceEquivalence p).counitIso).hom.naturality ψ
+
+-- Compare an arbitrary limit cone with the chosen bicartesian cone over the inverse image.
+private noncomputable def inverseConeIso {z : (coslice p) _⦋0⦌}
+    {e : (coslice.over (yonedaEquiv.symm z)) _⦋0⦌} (he : IsTerminalVertex e) :
+    (sliceCosliceEquivalence p).inverse.obj (mk z) ≅ mk ((coslice.over.π _).app _ e) :=
+  (coslice.over.exists_iso_compatible (isTerminalVertex_toOver_colimitCocone p _)
+    he (under.π_app_toOver _) rfl (inverseCoconeIso z)).choose
+
+private lemma compatible_inverseConeIso {z : (coslice p) _⦋0⦌}
+    {e : (coslice.over (yonedaEquiv.symm z)) _⦋0⦌} (he : IsTerminalVertex e) :
+    coslice.over.Compatible
+      (under.toOver (colimitCocone p
+        (objEquiv ((sliceCosliceEquivalence p).inverse.obj (mk z))))) e
+      (under.π_app_toOver _) rfl (inverseConeIso he).hom (inverseCoconeIso z).hom :=
+  (coslice.over.exists_iso_compatible (isTerminalVertex_toOver_colimitCocone p _)
+    he (under.π_app_toOver _) rfl (inverseCoconeIso z)).choose_spec
+
+private lemma inverseConeIso_naturality {z z' : (coslice p) _⦋0⦌}
+    {e : (coslice.over (yonedaEquiv.symm z)) _⦋0⦌}
+    {e' : (coslice.over (yonedaEquiv.symm z')) _⦋0⦌}
+    (he : IsTerminalVertex e) (he' : IsTerminalVertex e')
+    {φ : mk ((coslice.over.π _).app _ e) ⟶ mk ((coslice.over.π _).app _ e')}
+    {ψ : mk z ⟶ mk z'} (h : coslice.over.Compatible e e' rfl rfl φ ψ) :
+    (sliceCosliceEquivalence p).inverse.map ψ ≫ (inverseConeIso he').hom =
+      (inverseConeIso he).hom ≫ φ := by
+  -- Both composites are compatible with the counit followed by ψ; uniqueness of limits applies.
+  have hF := (under.compatible_toOver_iff).2
+    ((under.colimitFunctor_map_eq_iff (colimitCocone p) (isInitialVertex_colimitCocone p)
+      ((sliceCosliceEquivalence p).inverse.map ψ) _).1 rfl)
+  have hL := hF.comp (compatible_inverseConeIso he')
+  exact hL.unique_left he' ((inverseCoconeIso_naturality (p := p) ψ).symm ▸
+    (compatible_inverseConeIso he).comp h)
+
+end
+
+/-- The loop object of the cocone point of `z` under the pair `o`, `o` is the cone point of any
+limit cone over `z`. -/
+noncomputable def loopObjIso {z : (coslice (boundary.descOne o o)) _⦋0⦌}
+    {e : (coslice.over (yonedaEquiv.symm z)) _⦋0⦌} (he : IsTerminalVertex e) :
+    (loop ho).obj (mk ((coslice.π _).app _ z)) ≅
+      mk ((slice.π _).app _ ((coslice.over.π _).app _ e)) :=
+  (cosliceCompLoopIso ho).app (mk z) ≪≫
+    (mapHomotopyCategory (slice.π (boundary.descOne o o))).mapIso (inverseConeIso he)
+
+/-- The loop functor on morphisms: compatible morphisms `φ` of limit cones and `ψ` of their
+underlying cocones induce the corresponding morphisms between loop objects. -/
+lemma loop_map_comp_loopObjIso_hom {z z' : (coslice (boundary.descOne o o)) _⦋0⦌}
+    {e : (coslice.over (yonedaEquiv.symm z)) _⦋0⦌}
+    {e' : (coslice.over (yonedaEquiv.symm z')) _⦋0⦌}
+    (he : IsTerminalVertex e) (he' : IsTerminalVertex e')
+    {φ : mk ((coslice.over.π _).app _ e) ⟶ mk ((coslice.over.π _).app _ e')}
+    {ψ : mk z ⟶ mk z'} (h : coslice.over.Compatible e e' rfl rfl φ ψ) :
+    (loop ho).map ((mapHomotopyCategory (coslice.π _)).map ψ) ≫ (loopObjIso ho he').hom =
+      (loopObjIso ho he).hom ≫ (mapHomotopyCategory (slice.π _)).map φ := by
+  have h₁ := (cosliceCompLoopIso ho).hom.naturality ψ
+  have h₂ := congrArg (mapHomotopyCategory (slice.π (boundary.descOne o o))).map
+    (inverseConeIso_naturality he he' h)
   have h₃ := (Functor.map_comp _ _ _).symm.trans (h₂.trans (Functor.map_comp _ _ _))
   exact ((reassoc_of% h₁) _).trans ((congrArg _ h₃).trans (Category.assoc _ _ _).symm)
 
