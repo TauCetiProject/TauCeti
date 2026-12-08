@@ -18,7 +18,8 @@ column `(a,c)`. Its lower-left entry is `-j c²`. This calculation describes the
 translations fixing the rational cusp `γ ∞` and turns congruence-subgroup membership
 into a divisibility condition on the translation exponent. An element of `SL₂(ℤ)` with
 vanishing lower-left entry, that is one fixing `∞` itself, is a signed translation `±Tʲ`,
-and so commutes with every translation.
+and so commutes with every translation. Its class in `PSL(2, ℤ)` is then a power of `T`
+(`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`).
 
 In `PSL(2, ℤ)`, distinct integer powers of `T` are pairwise non-conjugate
 (`TauCeti.ModularGroup.eq_of_conj_coe_T_zpow_eq`), containment of a conjugate of `⟨T ^ a⟩` in
@@ -68,6 +69,15 @@ theorem ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero {g : SL(2, ℤ)}
   · right
     ext i j
     fin_cases i <;> fin_cases j <;> simp [ha, hc, hd, ModularGroup.coe_T_zpow]
+
+/-- An element of `SL(2, ℤ)` with vanishing lower-left entry is a power of `T` in `PSL(2, ℤ)`. -/
+theorem ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero {g : SL(2, ℤ)} (hc : g 1 0 = 0) :
+    ∃ n : ℤ, (g : PSL(2, ℤ)) = (_root_.ModularGroup.T : PSL(2, ℤ)) ^ n := by
+  rcases ModularGroup.eq_T_zpow_or_eq_neg_T_zpow_of_c_eq_zero hc with h | h
+  · exact ⟨g 0 1, by rw [← QuotientGroup.mk_zpow]; exact congrArg _ h⟩
+  · refine ⟨-g 0 1, ?_⟩
+    rw [← QuotientGroup.mk_zpow, Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff]
+    exact .inr (neg_eq_iff_eq_neg.mpr h).symm
 
 /-- An element of `SL₂(ℤ)` with vanishing lower-left entry, being `±Tᵇ`, commutes with every
 integral translation `Tʲ`. -/
