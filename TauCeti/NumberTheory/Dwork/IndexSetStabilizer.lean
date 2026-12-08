@@ -49,8 +49,8 @@ The hypotheses are stated as `∀ b ∈ B, f b ∈ B`, which `f(B) = B` implies;
 
 Membership in both index sets is read off the representative `b.val ∈ [0, N)`
 (`mem_selfDualIndexSet`, `mem_qianIndexSet`), and the representatives of sums and negatives are
-computed with or without a wrap-around by `N` (`ZMod.val_add_cases`, `ZMod.val_neg_of_ne_zero`),
-so that each argument ends in linear arithmetic on representatives.
+computed with or without a wrap-around by `N` (`ZMod.val_add_cases`,
+`ZMod.val_neg_of_val_ne_zero`), so that each argument ends in linear arithmetic on representatives.
 
 For the self-dual set the argument is that of an interval `I`: there is exactly one `y ∉ I` with
 `y + 1 ∈ I`, so if `αI = I` there is exactly one `x ∉ I` with `x + α ∈ I`, namely `α` times the
@@ -77,21 +77,6 @@ public section
 namespace TauCeti.Dwork
 
 variable {N n : ℕ}
-
-/-- The representative of `-x` is `N - x.val` when `x` is nonzero. -/
-private theorem val_neg_eq_sub [NeZero N] {x : ZMod N} (hx : x.val ≠ 0) : (-x).val = N - x.val :=
-  have : NeZero x := ⟨fun h ↦ hx (by rw [h, ZMod.val_zero])⟩
-  ZMod.val_neg_of_ne_zero x
-
-/-- The representative of `-1` is `N - 1`. -/
-private theorem val_neg_one_eq [Fact (1 < N)] : (-1 : ZMod N).val = N - 1 := by
-  rw [val_neg_eq_sub (by rw [ZMod.val_one]; exact one_ne_zero), ZMod.val_one]
-
-/-- An injective map sending a finite set into itself maps it onto itself. -/
-private theorem exists_mem_eq_of_forall_mem {α : Type*} {B : Finset α} {f : α → α}
-    (hf : Function.Injective f) (h : ∀ b ∈ B, f b ∈ B) {y : α} (hy : y ∈ B) :
-    ∃ b ∈ B, f b = y :=
-  ((B.finite_toSet.injOn_iff_bijOn_of_mapsTo h).1 hf.injOn).surjOn hy
 
 /-- If multiplication by a unit `α` preserves a predicate `p`, then the points `x` with `p x` and
 `¬ p (x + α * t)` are `α` times the points `y` with `p y` and `¬ p (y + t)`; so if there is at
@@ -122,7 +107,7 @@ private theorem false_of_mul_mem_selfDualIndexSet_iff_of_val_le (hnN : n + 2 ≤
   set B := selfDualIndexSet N n
   set lo := (N + 1 - n) / 2
   have hmem : ∀ x : ZMod N, x ∈ B ↔ lo ≤ x.val ∧ x.val < lo + n := fun x ↦ mem_selfDualIndexSet
-  have hm1 : (-1 : ZMod N).val = N - 1 := val_neg_one_eq
+  have hm1 : (-1 : ZMod N).val = N - 1 := ZMod.val_neg_one_eq_sub_one
   have hx₁ : ((lo - 1 : ℕ) : ZMod N).val = lo - 1 := ZMod.val_natCast_of_lt (by omega)
   have huniq : ∀ y z : ZMod N, y ∉ B → ¬ y + 1 ∉ B → z ∉ B → ¬ z + 1 ∉ B → y = z := by
     intro y z hy hy' hz hz'
@@ -165,8 +150,9 @@ private theorem false_of_mul_mem_selfDualIndexSet_iff_of_le_val (hn : 2 ≤ n) (
   set B := selfDualIndexSet N n
   set lo := (N + 1 - n) / 2
   have hmem : ∀ x : ZMod N, x ∈ B ↔ lo ≤ x.val ∧ x.val < lo + n := fun x ↦ mem_selfDualIndexSet
-  have hm1 : (-1 : ZMod N).val = N - 1 := val_neg_one_eq
-  have hneg := val_neg_eq_sub (x := α) (by rw [Ne, ZMod.val_eq_zero]; exact hα.ne_zero)
+  have hm1 : (-1 : ZMod N).val = N - 1 := ZMod.val_neg_one_eq_sub_one
+  have hneg := ZMod.val_neg_of_val_ne_zero (a := α)
+    (by rw [Ne, ZMod.val_eq_zero]; exact hα.ne_zero)
   have hx₁ : ((lo + n - 1 : ℕ) : ZMod N).val = lo + n - 1 := ZMod.val_natCast_of_lt (by omega)
   have huniq : ∀ y z : ZMod N, y ∈ B → y + -1 ∉ B → z ∈ B → z + -1 ∉ B → y = z := by
     intro y z hy hy' hz hz'
@@ -206,10 +192,11 @@ theorem eq_one_or_eq_neg_one_of_forall_mul_mem_selfDualIndexSet (hn : 2 ≤ n) (
   have : Fact (1 < N) := ⟨by omega⟩
   -- Multiplication by `α` permutes the index set, hence also its complement.
   have hp : ∀ x, α * x ∈ selfDualIndexSet N n ↔ x ∈ selfDualIndexSet N n := fun x ↦ ⟨fun hx ↦ by
-    obtain ⟨b, hb, hbx⟩ := exists_mem_eq_of_forall_mem hα.mul_right_injective h hx
+    obtain ⟨b, hb, hbx⟩ := Finset.surjOn_of_injOn_of_card_le _ h
+      hα.mul_right_injective.injOn le_rfl hx
     rwa [← hα.mul_left_cancel hbx], h x⟩
   have hd0 : α.val ≠ 0 := by rw [Ne, ZMod.val_eq_zero]; exact hα.ne_zero
-  have hm1 : (-1 : ZMod N).val = N - 1 := val_neg_one_eq
+  have hm1 : (-1 : ZMod N).val = N - 1 := ZMod.val_neg_one_eq_sub_one
   by_contra hne
   rw [not_or] at hne
   have hd1 : α.val ≠ 1 := fun hd ↦ hne.1 (ZMod.val_injective N (by rw [hd, ZMod.val_one]))
@@ -244,7 +231,8 @@ theorem eq_zero_of_forall_add_mem_selfDualIndexSet (hn : 0 < n) (hnN : n < N) {s
     omega
   -- `t + s` is in `B` and its successor is not, since translation by `s` maps `B` onto itself.
   have hts : t + s + 1 ∉ B := fun hts ↦ by
-    obtain ⟨b, hb, hbt⟩ := exists_mem_eq_of_forall_mem (add_left_injective s) h hts
+    obtain ⟨b, hb, hbt⟩ := Finset.surjOn_of_injOn_of_card_le _ h
+      (add_left_injective s).injOn le_rfl hts
     rw [add_right_comm, add_left_inj] at hbt
     exact ht1 (hbt ▸ hb)
   have := huniq _ (h t htB) hts
@@ -292,7 +280,7 @@ private theorem exists_isolated_qianIndexSet :
       ∀ x ∈ qianIndexSet N n, x + 1 ∉ qianIndexSet N n → x - 1 ∉ qianIndexSet N n → x = x₀ := by
   have : Fact (1 < N) := ⟨by omega⟩
   have hN2 := Nat.odd_iff.1 hN
-  have hm1 : (-1 : ZMod N).val = N - 1 := val_neg_one_eq
+  have hm1 : (-1 : ZMod N).val = N - 1 := ZMod.val_neg_one_eq_sub_one
   have h1 := ZMod.val_one N
   obtain ⟨k, m, hkm, hmem⟩ := exists_mem_qianIndexSet_iff (N := N) hn (by omega)
   obtain ⟨x₀, hx₀⟩ : ∃ x₀ : ZMod N, x₀.val = N - k :=
@@ -339,8 +327,8 @@ private theorem four_mul_ne_of_mem_qianIndexSet {β : ZMod N} (hβ : β ∈ qian
   have hN2 := Nat.odd_iff.1 hN
   obtain ⟨k, m, hkm, hmem⟩ := exists_mem_qianIndexSet_iff (N := N) hn (by omega)
   have h9 : (9 : ZMod N).val = 9 := ZMod.val_ofNat_of_lt (show 9 < N by omega)
-  have hm1 : (-1 : ZMod N).val = N - 1 := val_neg_one_eq
-  have hm9 : (-9 : ZMod N).val = N - 9 := by rw [val_neg_eq_sub (by omega), h9]
+  have hm1 : (-1 : ZMod N).val = N - 1 := ZMod.val_neg_one_eq_sub_one
+  have hm9 : (-9 : ZMod N).val = N - 9 := by rw [ZMod.val_neg_of_val_ne_zero (by omega), h9]
   rw [hmem] at hβ
   have e₁ := ZMod.val_add_cases β β
   have e₂ := ZMod.val_add_cases (β + β) (β + β)
@@ -376,14 +364,14 @@ theorem eq_one_of_forall_mul_mem_qianIndexSet {α : ZMod N}
     · rw [ZMod.val_injective N (show (α + α).val = (1 : ZMod N).val by rw [h', hone]), mul_one]
       exact .inl rfl
     · rw [ZMod.val_injective N (show (α + α).val = (-3 : ZMod N).val by
-        rw [h', val_neg_eq_sub (by omega), hthree])]
+        rw [h', ZMod.val_neg_of_val_ne_zero (by omega), hthree])]
       exact .inr (by norm_num)
     · rw [ZMod.val_injective N (show (α + α).val = (3 : ZMod N).val by rw [h', hthree])]
       exact .inr (by norm_num)
   have hα0 : α.val ≠ 0 := by omega
   -- The middle interval is stable under negation, so `α * -α` lies in `B`.
   have hβ := h (-α) (by
-    rw [hmem, val_neg_eq_sub hα0]
+    rw [hmem, ZMod.val_neg_of_val_ne_zero hα0]
     omega)
   -- But `4 · α(-α) = -(2α)²` is `-1` or `-9`, which is not four times an element of `B`.
   have key : (α * -α + α * -α) + (α * -α + α * -α) = -((α + α) * (α + α)) := by ring
@@ -399,7 +387,7 @@ theorem exists_neg_notMem_qianIndexSet : ∃ b ∈ qianIndexSet N n, -b ∉ qian
   by_contra! h
   have h1 := congrArg ZMod.val
     (eq_one_of_forall_mul_mem_qianIndexSet hN hn hNn (α := -1) fun b hb ↦ by simpa using h b hb)
-  rw [val_neg_one_eq, ZMod.val_one] at h1
+  rw [ZMod.val_neg_one_eq_sub_one, ZMod.val_one] at h1
   omega
 
 /-- **Translations of Qian's index set.** For odd `N > 3n + 30` and `n > 2`, a translation
@@ -410,7 +398,8 @@ theorem eq_zero_of_forall_add_mem_qianIndexSet {s : ZMod N}
   obtain ⟨x₀, hx₀, hx₁, hx₂, -, huniq⟩ := exists_isolated_qianIndexSet hN hn hNn
   -- Translation by `s` maps `B` onto itself, so it sends the isolated point to an isolated point.
   have hsurj : ∀ y ∈ qianIndexSet N n, y - s ∈ qianIndexSet N n := fun y hy ↦ by
-    obtain ⟨b, hb, rfl⟩ := exists_mem_eq_of_forall_mem (add_left_injective s) h hy
+    obtain ⟨b, hb, rfl⟩ := Finset.surjOn_of_injOn_of_card_le _ h
+      (add_left_injective s).injOn le_rfl hy
     simpa using hb
   have := huniq (x₀ + s) (h x₀ hx₀)
     (fun h' ↦ hx₁ (by simpa [add_sub_right_comm] using hsurj _ h'))
