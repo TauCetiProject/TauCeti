@@ -133,18 +133,6 @@ theorem mem_left (hH : H.IsResonantBifurcation U n p₀ p₁ q q') : p₀ ∈ U 
 theorem mem_right (hH : H.IsResonantBifurcation U n p₀ p₁ q q') : p₁ ∈ U :=
   ((Set.ext_iff.1 hH.setOf_right p₁).2 (mem_insert _ _)).1
 
-/-- The points of the orbit of `q` have least period `n`. -/
-theorem minimalPeriod_iterate_apply (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i : ℕ) :
-    minimalPeriod φ₁ (φ₁^[i] q) = n := by
-  rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1
-    (by have := hH.two_le; have := hH.minimalPeriod_eq; omega)), hH.minimalPeriod_eq]
-
-/-- The points of the orbit of `q'` have least period `n`. -/
-theorem minimalPeriod_iterate_apply' (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i : ℕ) :
-    minimalPeriod φ₁ (φ₁^[i] q') = n := by
-  rw [minimalPeriod_apply_iterate (minimalPeriod_pos_iff_mem_periodicPts.1
-    (by have := hH.two_le; have := hH.minimalPeriod_eq'; omega)), hH.minimalPeriod_eq']
-
 /-- The fixed point `p₁` does not lie on the orbit of `q`. -/
 theorem iterate_apply_ne (hH : H.IsResonantBifurcation U n p₀ p₁ q q') (i : ℕ) :
     φ₁^[i] q ≠ p₁ :=
@@ -179,14 +167,12 @@ theorem setOf_apply_right (hH : H.IsResonantBifurcation U n p₀ p₁ q q') :
   · -- A fixed point of `φ₁` is a fixed point of `φ₁^[n]`, so it is `p₁` or on an orbit.
     have hz' : z ∈ {z | z ∈ U ∧ φ₁^[n] z = z} := ⟨hzU, iterate_fixed hz n⟩
     rw [hH.setOf_right] at hz'
-    have h1 := minimalPeriod_eq_one_iff_isFixedPt.2 hz
-    have := hH.two_le
     rcases hz' with h | ⟨i, -, rfl⟩ | ⟨i, -, rfl⟩
     · exact h
-    · rw [hH.minimalPeriod_iterate_apply i] at h1
-      omega
-    · rw [hH.minimalPeriod_iterate_apply' i] at h1
-      omega
+    · exact (iterate_apply_ne_of_isFixedPt (by rw [hH.minimalPeriod_eq]; exact hH.two_le)
+        hz i rfl).elim
+    · exact (iterate_apply_ne_of_isFixedPt (by rw [hH.minimalPeriod_eq']; exact hH.two_le)
+        hz i rfl).elim
   · rw [Set.mem_singleton_iff] at hz
     exact hz ▸ ⟨hH.mem_right, hH.apply_right⟩
 
