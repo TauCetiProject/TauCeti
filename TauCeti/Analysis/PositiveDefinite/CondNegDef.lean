@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.LinearAlgebra.Matrix.CondNegSemidef
-import TauCeti.Analysis.Matrix.CondNegSemidef
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow
 import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
 
@@ -19,8 +18,9 @@ import TauCeti.Analysis.PositiveDefinite.Kernel.Schoenberg
 
 A real function `γ` on an additive commutative group is *conditionally negative definite* when
 `∑ᵢ ∑ⱼ cᵢ cⱼ γ(xᵢ - xⱼ) ≤ 0` for all points `xᵢ` and real coefficients `cᵢ` with `∑ᵢ cᵢ = 0`.
-These are the functions that occur as semivariograms `γ(h) = Var(Z(x + h) - Z(x)) / 2` of random
-fields with stationary increments. For an even function this is the statement that the
+Semivariograms `γ(h) = Var(Z(x + h) - Z(x)) / 2` of random fields with stationary increments
+are even conditionally negative definite functions with `γ 0 = 0`. The predicate alone does not
+require evenness or vanishing at zero. For an even function it states that the
 translation-invariant kernel `(s, t) ↦ γ (s - t)` is conditionally negative semidefinite
 (`Matrix.CondNegSemidef`), and by Schoenberg's theorem it holds if and only if every `exp (-t γ)`,
 `t > 0`, is positive definite.
@@ -39,7 +39,7 @@ translation-invariant kernel `(s, t) ↦ γ (s - t)` is conditionally negative s
 * `TauCeti.isCondNegDef_iff_forall_isPositiveDefiniteSub_exp`: an even `γ` is conditionally
   negative definite if and only if `exp (-t γ)` is positive definite for every `t > 0`.
 * `TauCeti.isCondNegDef_norm_rpow`: on a real inner product space, `‖h‖ ^ α` is conditionally
-  negative definite for `0 ≤ α ≤ 2` (the power variograms).
+  negative definite for `0 ≤ α ≤ 2`; the range `0 < α ≤ 2` gives the power variograms.
 
 ## References
 
@@ -123,8 +123,9 @@ theorem isCondNegDef_iff_forall_isPositiveDefiniteSub_exp (heven : Function.Even
   ext s u
   simp
 
-/-- **Power variograms.** On a real inner product space, `h ↦ ‖h‖ ^ α` is conditionally negative
-definite for `0 ≤ α ≤ 2`. -/
+/-- On a real inner product space, `h ↦ ‖h‖ ^ α` is conditionally negative definite for
+`0 ≤ α ≤ 2`. The range `0 < α ≤ 2` gives the power variograms; at `α = 0` the function is
+constant `1`. -/
 theorem isCondNegDef_norm_rpow {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {α : ℝ}
     (hα₀ : 0 ≤ α) (hα₂ : α ≤ 2) : IsCondNegDef fun h : E ↦ ‖h‖ ^ α :=
   .of_condNegSemidef (Matrix.condNegSemidef_norm_sub_rpow id hα₀ hα₂)
