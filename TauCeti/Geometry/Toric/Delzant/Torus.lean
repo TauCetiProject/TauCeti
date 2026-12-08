@@ -299,7 +299,8 @@ theorem eq_zero_of_mem_ker_facetTorusHom (hi : IsIntegralLattice i) {s : Set ι}
   funext j
   by_cases hj : j ∈ s
   · -- In the basis `b` of normals indexed by `s`, the `j`-th coordinate equation reads `θ j = 0`.
-    exact (b.sum_repr_smul_eq_of_forall_notMem hb hθs ⟨j, hj⟩).symm.trans (hθ ⟨j, hj⟩)
+    exact (b.sum_repr_smul_eq_of_forall_notMem Finset.univ hb (fun j _ ↦ hθs j)
+      (Finset.mem_univ _)).symm.trans (hθ ⟨j, hj⟩)
   · exact hθs j hj
 
 /-- If the only element of the kernel of `(ℝ / pℤ)^ι → V / p i(N)` supported on `s` is zero, then
@@ -944,8 +945,8 @@ extension by zero of `φ : (ℝ / pℤ)^A` back to `φ`. -/
 theorem vertexTorusHom_extend (φ : activeSet (facetPairing i u) c x → AddCircle p) :
     hx.vertexTorusHom p (Function.extend Subtype.val φ 0) = φ := by
   ext k
-  rw [vertexTorusHom_apply, hx.basis.sum_repr_smul_eq_of_forall_notMem hx.basis_apply
-    (fun j hj ↦ by rw [Function.extend_val_apply' hj, Pi.zero_apply]),
+  rw [vertexTorusHom_apply, hx.basis.sum_repr_smul_eq_of_forall_notMem Finset.univ hx.basis_apply
+    (fun j _ hj ↦ by rw [Function.extend_val_apply' hj, Pi.zero_apply]) (Finset.mem_univ _),
     Subtype.val_injective.extend_apply]
 
 variable (p) in

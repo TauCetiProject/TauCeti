@@ -80,7 +80,7 @@ theorem maslovIndex_eq_zero_of_mapsTo (hL : ω.IsLagrangian L) {A : V →L[ℝ] 
   ext i j
   simp only [matrixPath_apply, coe_toGLSymplectic, toBlocks₂₁, of_apply, LinearMap.toMatrix_apply,
     Matrix.zero_apply]
-  refine b.repr_inr_eq_zero_of_mem hbe (hgL t ?_) i
+  refine (b.mem_iff_forall_repr_inr_eq_zero hbe).mp (hgL t ?_) i
   rw [SetLike.mem_coe, hbe]
   exact (e j).property
 

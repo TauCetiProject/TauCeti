@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.StdBasis
 # Basic lemmas about bases
 
 A vector whose coordinates in a basis vanish outside a single index is that one coordinate times
-the corresponding basis vector.  This repackages `Module.Basis.repr_symm_single`, which it runs
+the corresponding basis vector. This repackages `Module.Basis.repr_symm_single`, which it runs
 through in the same direction, for the common situation where what one holds is a bound on the
 support rather than an explicit `Finsupp.single`.
 
@@ -32,48 +32,51 @@ vectors indexed by `ι`.
   that coordinate times the corresponding basis vector.
 * `Module.Basis.mem_span_image_iff_repr_eq_zero`: a vector lies in the span of the basis vectors
   indexed by `s` exactly when its coordinates outside `s` vanish.
+* `Module.Basis.repr_map_eq_of_map_basis`: a linear map carrying one basis to another preserves
+  coordinates.
+* `Module.Basis.repr_apply_eq_sum`: expanding a vector in a finite basis `c` and reading a
+  coordinate of its image under a linear map `g` in a basis `b`, in the multiplication order valid
+  over a noncommutative semiring.
 * `Module.Basis.sum_repr_mul_repr'`: expanding a vector in a finite basis `b'` and reading a
   coordinate in a basis `b`, in the multiplication order valid over a noncommutative semiring.
 * `Module.Basis.repr_finsetSum_smul_self_apply`: the coordinates of a combination of basis vectors
   over a `Finset` are its coefficients.
-* `Module.Basis.intertwines_of_apply`: a linear map that intertwines two endomorphisms on a basis
-  intertwines them everywhere.
+* `Module.Basis.sum_smul_eq_sum_repr`: expanding a `Finset` linear combination `∑ j ∈ s, c j • u j`
+  in a finite basis `b`.
+* `Module.Basis.comp_apply_eq_of_apply`: two compositions of linear maps agreeing on a basis agree
+  everywhere.
 * `Module.Basis.coord_map_apply`: the coordinates with respect to a basis transported along a
   linear equivalence are the coordinates of the vector transported back.
 * `Module.Basis.repr_equiv_apply`: the coordinates in a basis `b'` of the image of a vector under
-  the linear equivalence `b.equiv b'` that sends a basis `b` to `b'` are its coordinates in `b`.
+  `b.equiv b' e` are its coordinates in `b` reindexed along `e`.
+* `Module.Basis.coord_bijective_of_subsingleton`: for a basis indexed by a subsingleton type, the
+  coordinate along any basis vector is bijective.
 * `Module.Basis.reindex_reindex`: reindexing a basis twice is reindexing it along the composite
   bijection.
-* `Module.Basis.coord_injective_of_subsingleton`: for a basis indexed by a subsingleton type, the
-  coordinate along any basis vector is injective.
+* `Module.Basis.linearIndependent_of_repr_eq_single`: a family whose `k`-th member has the
+  Kronecker-delta coordinates at indices `j l` is linearly independent.
+* `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: for a basis `b` indexed by a set `s` of indices
+  of a family `u` with `b j = u j`, and `θ` vanishing outside `s`, the `k`-th coordinate sum
+  `∑ j ∈ t, b.repr (u j) k • θ j` is `θ k`.
 * `Module.Basis.linearIndependent_coe_basis`: the vectors of a basis of a submodule `U`, viewed in
   the ambient module, are linearly independent.
 * `Module.Basis.span_range_coe`: the vectors of a basis of a submodule `U`, viewed in the ambient
   module, span `U`.
 * `Module.Basis.span_range_map_coe`, `Module.Basis.linearIndependent_map_coe_basis`: their images
-  under a linear map `f` span the image of `U`, and are linearly independent when `f` is injective
-  on `U`.
-* `Module.Basis.range_eq_span_comp`: the range of a linear map is spanned by its values on a basis.
+  under a (semi)linear map `f` span the image of `U`, and are linearly independent when `f` is
+  injective on `U`.
+* `Module.Basis.range_eq_span_comp`: the range of a semilinear map with surjective ring
+  homomorphism is spanned by its values on a basis.
 * `Module.Basis.ofSpanEq`: a linearly independent family spanning a submodule `U` is a basis of `U`.
 * `Module.Basis.eq_sum_repr_smul_of_mem`: an ambient vector in a submodule `U` expands as the
   coordinate sum of any finite basis of `U`.
-* `Module.Basis.repr_eq_zero_of_mem_of_notMem`: a vector of a submodule spanned by basis vectors has
-  zero coordinate at every basis vector outside the submodule.
-* `Module.Basis.repr_inr_eq_zero_of_mem`: if the basis vectors at the indices `Sum.inl i` form a
-  basis of a submodule `U`, the vectors of `U` have zero coordinates at the indices `Sum.inr j`.
-* `Module.Basis.linearIndependent_of_repr_eq_single`: a family indexed by a finite set `S` of
-  indices, whose `s`-th member has the coordinates of `b s` at the indices in `S`, is linearly
-  independent.
-* `Module.Basis.sum_repr_smul_eq_of_forall_notMem`: for a basis `b` indexed by a set `s` of indices
-  of a family `u` with `b j = u j`, and `θ` vanishing outside `s`, the `k`-th coordinate sum
-  `Σ_j b.repr (u j) k • θ j` is `θ k`.
+* `Module.Basis.mem_iff_forall_repr_inr_eq_zero`: if the basis vectors at the indices `Sum.inl i`
+  form a basis of a submodule `U`, a vector lies in `U` exactly when its coordinates at the indices
+  `Sum.inr j` vanish.
 * `Module.Basis.apply_eq_sum_repr_zsmul`: an additive map evaluated at a vector is the sum of its
   values on a finite integer basis, weighted by the coordinates.
-* `Module.Basis.ringHom_comp_ne_zero`: the values of a ring homomorphism to a nontrivial ring on
-  an integer basis do not all vanish.
-* `Module.Basis.map_sum_mul_eq_map_mul_apply`: pushing a scaled finite-basis expansion of an
-  algebra element through a ring homomorphism `f` when scalar multiples of the coordinates and the
-  basis vectors lift through a ring homomorphism `g`.
+* `Module.Basis.ringHom_comp_ne_zero`: the values of a ring homomorphism to a nontrivial semiring
+  on an integer basis do not all vanish.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
   vector.
 * `Module.Basis.repr_eq_sub_mul_invOf_mul`: recovering the coordinates of a vector in a basis `e`
@@ -81,31 +84,37 @@ vectors indexed by `ι`.
   `b (j l)` up to a multiple of a vector `v` with an invertible coordinate at a pivot index `k₀`.
 * `Module.Basis.constrSumInrEquiv`: the linear maps with prescribed values on the basis vectors
   `b (inr j)` correspond to their values on the basis vectors `b (inl l)`.
-* `Module.Basis.algebraMap_sum_mul_eq_mul` and
-  `Module.Basis.algebraMap_mul_constr_eq_algebraMap_sum`: coordinate-clearing identities for a
-  finite basis over an algebra `F` of a commutative semiring `T`.
+* `Module.Basis.map_sum_mul_eq_map_mul_apply`: pushing a scaled finite-basis expansion of an
+  algebra element through a ring homomorphism `f` when scalar multiples of the coordinates and the
+  basis vectors lift through a ring homomorphism `g`.
+* `Module.Basis.algebraMap_mul_constr_eq_algebraMap_sum`: a coordinate-clearing identity for
+  evaluating `b.constr S (algebraMap T F ∘ g)` over an algebra `F` of a commutative semiring `T`.
 * `Module.Basis.repr_mul_algebraMap`: the coordinates of `x * algebraMap R A r` in a basis of an
   `R`-algebra `A` are `r` times those of `x`.
-* `Module.Basis.sum_coord_add_smul`: a vector whose coordinates in a basis `B` are those of `X`
-  plus the matrix of a linear map `Z` applied to `v` is `X + Z (∑ j, v j • b j)`.
-* `Module.Basis.map_sum_smul`: a linear map applied to `∑ i, c i • b i`, expanded in `b`.
 -/
 
 public section
 
 namespace Module.Basis
 
+section DivisionRing
+
 /-- Every nonzero vector in a vector space over a division ring is a member of some basis. -/
-theorem exists_apply_eq_of_ne_zero {K : Type*} {V : Type u} [DivisionRing K] [AddCommGroup V]
+theorem exists_apply_eq_of_ne_zero {K : Type*} {V : Type u} [DivisionRing K] [AddCommMonoid V]
     [Module K V] {v : V} (hv : v ≠ 0) : ∃ (ι : Type u) (b : Basis ι K V) (i : ι), b i = v := by
+  let : AddCommGroup V := Module.addCommMonoidToAddCommGroup K
   have hs : LinearIndepOn K id ({v} : Set V) := (linearIndepOn_singleton_iff K).mpr hv
   exact ⟨_, Basis.extend hs, ⟨v, hs.subset_extend _ rfl⟩, Basis.extend_apply_self hs _⟩
 
-variable {ι K V : Type*} [Semiring K] [AddCommMonoid V] [Module K V]
+end DivisionRing
+
+section Semiring
+
+variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- **A vector whose only possibly nonzero coordinate is the `i`-th one is that coordinate times
 the `i`-th basis vector.** -/
-theorem eq_smul_of_repr_support_subset_singleton (b : Module.Basis ι K V) {w : V} {i : ι}
+theorem eq_smul_of_repr_support_subset_singleton (b : Basis ι R M) {w : M} {i : ι}
     (h : (b.repr w).support ⊆ {i}) : w = b.repr w i • b i :=
   calc w = b.repr.symm (b.repr w) := (b.repr.symm_apply_apply w).symm
     _ = b.repr.symm (Finsupp.single i (b.repr w i)) :=
@@ -114,45 +123,39 @@ theorem eq_smul_of_repr_support_subset_singleton (b : Module.Basis ι K V) {w : 
 
 /-- A vector lies in the span of the basis vectors `b i`, `i ∈ s`, exactly when its coordinates
 outside `s` vanish. -/
-theorem mem_span_image_iff_repr_eq_zero (b : Module.Basis ι K V) {s : Set ι} {w : V} :
-    w ∈ Submodule.span K (b '' s) ↔ ∀ i ∉ s, b.repr w i = 0 :=
+theorem mem_span_image_iff_repr_eq_zero (b : Basis ι R M) {s : Set ι} {w : M} :
+    w ∈ Submodule.span R (b '' s) ↔ ∀ i ∉ s, b.repr w i = 0 :=
   b.mem_span_image.trans Finsupp.support_subset_iff
 
 /-- A linear map carrying one basis to another preserves the corresponding coordinates. -/
-theorem repr_map_eq_of_map_basis
-    {R M N ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N]
-    (b : Module.Basis ι R M) (c : Module.Basis ι R N) (f : M →ₗ[R] N)
-    (hf : ∀ i, f (b i) = c i) (x : M) : c.repr (f x) = b.repr x := by
-  have h : c.repr.toLinearMap ∘ₗ f = b.repr.toLinearMap := by
-    apply b.ext
-    intro i
-    exact (congrArg c.repr (hf i)).trans
-      ((c.repr_self i).trans (b.repr_self i).symm)
+theorem repr_map_eq_of_map_basis {N F : Type*} [AddCommMonoid N] [Module R N]
+    [FunLike F M N] [LinearMapClass F R M N]
+    (b : Basis ι R M) (c : Basis ι R N) (f : F) (hf : ∀ i, f (b i) = c i) (x : M) :
+    c.repr (f x) = b.repr x := by
+  have h : c.repr.toLinearMap ∘ₗ LinearMap.ofClass f = b.repr.toLinearMap :=
+    b.ext fun i ↦ (congrArg c.repr (hf i)).trans ((c.repr_self i).trans (b.repr_self i).symm)
   exact DFunLike.congr_fun h x
 
-/-- A coefficient of a composite is the sum of products of coefficients through a finite
-intermediate basis. The multiplication order also applies over noncommutative semirings. -/
-theorem repr_comp_apply_apply {κ W : Type*} [Fintype κ] [AddCommMonoid W] [Module K W]
-    (b : Basis ι K V) (c : Basis κ K W) (f : V →ₗ[K] W) (g : W →ₗ[K] V) (i k : ι) :
-    b.repr ((g ∘ₗ f) (b i)) k =
-      ∑ j, c.repr (f (b i)) j * b.repr (g (c j)) k := by
-  conv_lhs => rw [LinearMap.comp_apply, ← c.sum_repr (f (b i))]
-  simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
-    Finsupp.smul_apply, smul_eq_mul]
+/-- Reading a coordinate of `g y` in a basis `b` by expanding `y` in a finite basis `c`.
+The multiplication order also applies over noncommutative semirings. -/
+theorem repr_apply_eq_sum {κ N F : Type*} [Fintype κ] [AddCommMonoid N] [Module R N]
+    [FunLike F N M] [LinearMapClass F R N M]
+    (b : Basis ι R M) (c : Basis κ R N) (g : F) (y : N) (k : ι) :
+    b.repr (g y) k = ∑ j, c.repr y j * b.repr (g (c j)) k := by
+  conv_lhs => rw [← c.sum_repr y]
+  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
 
 /-- Expanding a vector `x` in a finite basis `b'` and reading its `i`-th coordinate in a basis `b`
 writes `b.repr x i` as `∑ j, b'.repr x j * b.repr (b' j) i`, in the multiplication order valid over
 a possibly noncommutative semiring (cf. `Module.Basis.sum_repr_mul_repr`). -/
-theorem sum_repr_mul_repr' {κ : Type*} [Fintype κ] (b : Basis ι K V) (b' : Basis κ K V)
-    (x : V) (i : ι) :
-    ∑ j, b'.repr x j * b.repr (b' j) i = b.repr x i := by
-  have h := congrArg (fun y ↦ b.repr y i) (b'.sum_repr x)
-  simpa only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul] using h
+theorem sum_repr_mul_repr' {κ : Type*} [Fintype κ] (b : Basis ι R M) (b' : Basis κ R M)
+    (x : M) (i : ι) :
+    ∑ j, b'.repr x j * b.repr (b' j) i = b.repr x i :=
+  (b.repr_apply_eq_sum b' LinearMap.id x i).symm
 
 /-- The `i`-th coordinate of a combination `∑ j ∈ S, f j • b j` of basis vectors is `f i`, when
 `f` vanishes at `i` outside `S`: a `Finset` counterpart of `Module.Basis.repr_sum_self`. -/
-theorem repr_finsetSum_smul_self_apply (b : Basis ι K V) (S : Finset ι) (f : ι → K) {i : ι}
+theorem repr_finsetSum_smul_self_apply (b : Basis ι R M) (S : Finset ι) (f : ι → R) {i : ι}
     (hf : i ∉ S → f i = 0) : b.repr (∑ j ∈ S, f j • b j) i = f i := by
   classical
   simp only [map_sum, map_smul, repr_self, Finsupp.finsetSum_apply, Finsupp.smul_apply,
@@ -161,150 +164,168 @@ theorem repr_finsetSum_smul_self_apply (b : Basis ι K V) (S : Finset ι) (f : �
   · rfl
   · exact (hf hi).symm
 
-/-- A linear map intertwines two endomorphisms if it does so on every vector of a basis. -/
-theorem intertwines_of_apply {W : Type*} [AddCommMonoid W] [Module K W]
-    (b : Module.Basis ι K V) (e : V →ₗ[K] W) (f : Module.End K V) (g : Module.End K W)
-    (h : ∀ i, e (f (b i)) = g (e (b i))) (x : V) : e (f x) = g (e x) := by
-  have hmap : e.comp f = g.comp e := by
-    apply b.ext
-    intro i
-    simpa only [LinearMap.comp_apply] using h i
-  exact LinearMap.congr_fun hmap x
+/-- Expanding a finite linear combination `∑ j ∈ s, c j • u j` in a finite basis `b`.
+The multiplication order holds over any (possibly noncommutative) semiring. -/
+theorem sum_smul_eq_sum_repr {κ : Type*} [Fintype κ] (b : Basis κ R M) (s : Finset ι)
+    (c : ι → R) (u : ι → M) :
+    ∑ j ∈ s, c j • u j = ∑ i, (∑ j ∈ s, c j * b.repr (u j) i) • b i := by
+  rw [← b.sum_repr (∑ j ∈ s, c j • u j)]
+  simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul]
+
+/-- Two compositions of linear maps agree everywhere if they agree on every vector of a basis. -/
+theorem comp_apply_eq_of_apply {M' N N' F₁ F₂ G₁ G₂ : Type*}
+    [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid N'] [Module R N']
+    [FunLike F₁ M M'] [LinearMapClass F₁ R M M']
+    [FunLike F₂ M' N'] [LinearMapClass F₂ R M' N']
+    [FunLike G₁ M N] [LinearMapClass G₁ R M N]
+    [FunLike G₂ N N'] [LinearMapClass G₂ R N N']
+    (b : Basis ι R M) (f₂ : F₂) (f₁ : F₁) (g₂ : G₂) (g₁ : G₁)
+    (h : ∀ i, f₂ (f₁ (b i)) = g₂ (g₁ (b i))) (x : M) : f₂ (f₁ x) = g₂ (g₁ x) :=
+  LinearMap.congr_fun
+    (b.ext (f₁ := (LinearMap.ofClass f₂).comp (LinearMap.ofClass f₁))
+      (f₂ := (LinearMap.ofClass g₂).comp (LinearMap.ofClass g₁)) h) x
 
 /-- The coordinates with respect to the basis `b.map f` transported along a linear equivalence
 `f` are the coordinates with respect to `b` of the vector transported back along `f`. Not a simp
 lemma: simp already unfolds the left side through `Module.Basis.coord_apply`. -/
-theorem coord_map_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid M'] [Module R M'] (b : Module.Basis ι R M) (f : M ≃ₗ[R] M') (i : ι) (x : M') :
+theorem coord_map_apply {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis ι R M)
+    (f : M ≃ₗ[R] N) (i : ι) (x : N) :
     (b.map f).coord i x = b.coord i (f.symm x) := by
   simp only [coord_apply, map_repr, LinearEquiv.trans_apply]
 
-/-- The coordinates in a basis `b'` of the image of `x` under the linear equivalence `b.equiv b'`,
-which sends the basis `b` to the basis `b'` with the same index type, are the coordinates of `x`
-in `b`. -/
+/-- The coordinates in a basis `b'` of the image of `x` under the linear equivalence
+`b.equiv b' e` are the coordinates of `x` in `b` reindexed along `e`. -/
 @[simp]
-theorem repr_equiv_apply {R M M' ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid M'] [Module R M'] (b : Module.Basis ι R M) (b' : Module.Basis ι R M') (x : M) :
-    b'.repr (b.equiv b' (Equiv.refl ι) x) = b.repr x := by
-  have h : b'.repr.toLinearMap ∘ₗ (b.equiv b' (Equiv.refl ι)).toLinearMap = b.repr.toLinearMap :=
+theorem repr_equiv_apply {ι' N : Type*} [AddCommMonoid N] [Module R N]
+    (b : Basis ι R M) (b' : Basis ι' R N) (e : ι ≃ ι') (x : M) :
+    b'.repr (b.equiv b' e x) = (b.repr x).equivMapDomain e := by
+  have h : b'.repr.toLinearMap ∘ₗ (b.equiv b' e).toLinearMap =
+      (Finsupp.domLCongr e : (ι →₀ R) ≃ₗ[R] (ι' →₀ R)).toLinearMap ∘ₗ b.repr.toLinearMap :=
     b.ext fun i ↦ by simp
   exact LinearMap.congr_fun h x
 
 /-- For a basis indexed by a subsingleton type, the coordinate along any basis vector is
-injective, since it is the only coordinate. -/
-theorem coord_injective_of_subsingleton [Subsingleton ι] (b : Module.Basis ι K V) (i : ι) :
-    Function.Injective (b.coord i) := fun w w' h ↦
-  b.ext_elem fun j ↦ by simpa [Subsingleton.elim j i] using h
+bijective, since it is the only coordinate. -/
+theorem coord_bijective_of_subsingleton [Subsingleton ι] (b : Basis ι R M) (i : ι) :
+    Function.Bijective (b.coord i) :=
+  ⟨fun _ _ h ↦ b.ext_elem fun j ↦ by simpa [Subsingleton.elim j i] using h,
+    fun r ↦ ⟨r • b i, by simp⟩⟩
 
 /-- Reindexing a basis along `e` and then along `e'` is reindexing it along `e.trans e'`. -/
-theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι K V) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
+@[simp]
+theorem reindex_reindex {ι' ι'' : Type*} (b : Basis ι R M) (e : ι ≃ ι') (e' : ι' ≃ ι'') :
     (b.reindex e).reindex e' = b.reindex (e.trans e') :=
   Basis.eq_of_apply_eq fun _ ↦ by simp
 
-/-- A family of vectors indexed by a finite set `S` of indices, whose `s`-th member has the
-coordinates of `b s` at the indices in `S`, is linearly independent. -/
-theorem linearIndependent_of_repr_eq_single {b : Module.Basis ι K V} {S : Finset ι} {v : S → V}
-    (hv : ∀ s : S, ∀ t ∈ S, b.repr (v s) t = Finsupp.single (s : ι) 1 t) :
-    LinearIndependent K v := by
+/-- A family `v : κ → M` whose `k`-th member has the Kronecker-delta coordinates
+`Finsupp.single k 1 l` at the indices `j l` is linearly independent. -/
+theorem linearIndependent_of_repr_eq_single {κ : Type*} (b : Basis ι R M) {j : κ → ι}
+    {v : κ → M} (hv : ∀ k l, b.repr (v k) (j l) = Finsupp.single k 1 l) :
+    LinearIndependent R v := by
   classical
-  let π : V →ₗ[K] (S → K) := LinearMap.pi fun t ↦ b.coord t
-  have hπ : π ∘ v = fun s ↦ Pi.single s 1 := by
-    funext s t
-    simp only [Function.comp_apply, π, LinearMap.pi_apply, coord_apply]
-    rw [hv s t t.property]
-    by_cases hst : t = s
-    · simp [hst]
-    · rw [Finsupp.single_eq_of_ne (fun h : (t : ι) = s ↦ hst (Subtype.ext h)),
-        Pi.single_eq_of_ne hst]
-  exact LinearIndependent.of_comp π (hπ ▸ Pi.linearIndependent_single_one S K)
+  let π : M →ₗ[R] (κ → R) := LinearMap.pi fun l ↦ b.coord (j l)
+  have hπ : π ∘ v = fun k ↦ Pi.single k 1 := by
+    funext k l
+    simp only [Function.comp_apply, π, LinearMap.pi_apply, coord_apply, hv k l,
+      Finsupp.single_apply, Pi.single_apply, eq_comm]
+  exact LinearIndependent.of_comp π (hπ ▸ Pi.linearIndependent_single_one κ R)
 
 /-- Let `b` be a basis indexed by a set `s` of indices of a family `u` with `b j = u j`. For `θ`
-vanishing outside `s`, the `k`-th coordinate `Σ_j b.repr (u j) k • θ j` of the combination of the
-`θ j` in the basis `b` is `θ k`. -/
-theorem sum_repr_smul_eq_of_forall_notMem {κ M : Type*} [Fintype κ] [AddCommMonoid M]
-    [Module K M] {s : Set κ} (b : Module.Basis s K V) {u : κ → V} (hb : ∀ j, b j = u j)
-    {θ : κ → M} (hθ : ∀ j ∉ s, θ j = 0) (k : s) : ∑ j, b.repr (u j) k • θ j = θ k := by
+vanishing outside `s` on a finset `t` containing `k`, the `k`-th coordinate sum
+`∑ j ∈ t, b.repr (u j) k • θ j` is `θ k`. -/
+theorem sum_repr_smul_eq_of_forall_notMem {κ N : Type*} [AddCommMonoid N] [Module R N]
+    {s : Set κ} (b : Basis s R M) (t : Finset κ) {u : κ → M} (hb : ∀ j, b j = u j)
+    {θ : κ → N} (hθ : ∀ j ∈ t, j ∉ s → θ j = 0) {k : s} (hk : (k : κ) ∈ t) :
+    ∑ j ∈ t, b.repr (u j) k • θ j = θ k := by
   rw [Finset.sum_eq_single (k : κ)]
   · rw [← hb k, b.repr_self, Finsupp.single_eq_same, one_smul]
-  · intro j _ hjk
+  · intro j hjt hjk
     by_cases hj : j ∈ s
     · -- Distinct members of `s` index distinct basis vectors.
       have hne : (⟨j, hj⟩ : s) ≠ k := fun h ↦ hjk (by rw [← h])
       rw [← hb ⟨j, hj⟩, b.repr_self, Finsupp.single_eq_of_ne' hne, zero_smul]
-    · rw [hθ j hj, smul_zero]
-  · simp
+    · rw [hθ j hjt hj, smul_zero]
+  · exact fun h ↦ (h hk).elim
+
+end Semiring
 
 section Submodule
 
-variable {R M n : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {U : Submodule R M}
+variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {U : Submodule R M}
 
 /-- The vectors of a basis of a submodule `U`, viewed in the ambient module, are linearly
 independent. -/
-theorem linearIndependent_coe_basis (b : Module.Basis n R U) :
+theorem linearIndependent_coe_basis (b : Basis ι R U) :
     LinearIndependent R fun i ↦ (b i : M) :=
   b.linearIndependent.map_injOn U.subtype U.injective_subtype.injOn
 
 /-- The vectors of a basis of a submodule `U`, viewed in the ambient module, span `U`. -/
 @[simp]
-theorem span_range_coe (b : Module.Basis n R U) :
+theorem span_range_coe (b : Basis ι R U) :
     Submodule.span R (Set.range fun i ↦ (b i : M)) = U := by
   have h := congrArg (Submodule.map U.subtype) b.span_eq
   rwa [Submodule.map_span, Submodule.map_subtype_top, ← Set.range_comp] at h
 
-/-- The images under a linear map `f` of the vectors of a basis of a submodule `U`, viewed in the
-ambient module, span the image of `U`. -/
+/-- The images under a semilinear map `f` (with surjective ring homomorphism) of the vectors of a
+basis of a submodule `U`, viewed in the ambient module, span the image of `U`. -/
 @[simp]
-theorem span_range_map_coe {N : Type*} [AddCommMonoid N] [Module R N] (b : Module.Basis n R U)
-    (f : M →ₗ[R] N) : Submodule.span R (Set.range fun i ↦ f (b i)) = U.map f := by
+theorem span_range_map_coe {S N : Type*} [Semiring S] {σ : R →+* S} [RingHomSurjective σ]
+    [AddCommMonoid N] [Module S N] (b : Basis ι R U) (f : M →ₛₗ[σ] N) :
+    Submodule.span S (Set.range fun i ↦ f (b i)) = U.map f := by
   have h := congrArg (Submodule.map f) b.span_range_coe
   rwa [Submodule.map_span, ← Set.range_comp] at h
 
 /-- The images under a linear map `f`, injective on a submodule `U`, of the vectors of a basis of
 `U`, viewed in the ambient module, are linearly independent. -/
 theorem linearIndependent_map_coe_basis {N : Type*} [AddCommMonoid N] [Module R N]
-    (b : Module.Basis n R U) {f : M →ₗ[R] N} (hf : Set.InjOn f U) :
+    (b : Basis ι R U) {f : M →ₗ[R] N} (hf : Set.InjOn f U) :
     LinearIndependent R fun i ↦ f (b i) :=
   b.linearIndependent_coe_basis.map_injOn f (by rwa [b.span_range_coe])
 
-/-- The range of a linear map is spanned by its values on a basis. -/
-theorem range_eq_span_comp {N : Type*} [AddCommMonoid N] [Module R N] (b : Module.Basis n R M)
-    (f : M →ₗ[R] N) : LinearMap.range f = Submodule.span R (Set.range (f ∘ b)) := by
+/-- The range of a semilinear map (with surjective ring homomorphism) is spanned by its values on a
+basis. -/
+theorem range_eq_span_comp {S N : Type*} [Semiring S] {σ : R →+* S} [RingHomSurjective σ]
+    [AddCommMonoid N] [Module S N] (b : Basis ι R M) (f : M →ₛₗ[σ] N) :
+    LinearMap.range f = Submodule.span S (Set.range (f ∘ b)) := by
   rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
 
 /-- A linearly independent family `v` spanning a submodule `U` is a basis of `U`. -/
-noncomputable def ofSpanEq {v : n → M} (hv : LinearIndependent R v)
-    (h : Submodule.span R (Set.range v) = U) : Module.Basis n R U :=
+noncomputable def ofSpanEq {v : ι → M} (hv : LinearIndependent R v)
+    (h : Submodule.span R (Set.range v) = U) : Basis ι R U :=
   (Basis.span hv).map (LinearEquiv.ofEq _ _ h)
 
 /-- The vectors of `Module.Basis.ofSpanEq hv h`, viewed in the ambient module, are those of `v`. -/
 @[simp]
-theorem coe_ofSpanEq {v : n → M} (hv : LinearIndependent R v)
-    (h : Submodule.span R (Set.range v) = U) (i : n) : (ofSpanEq hv h i : M) = v i := by
+theorem coe_ofSpanEq {v : ι → M} (hv : LinearIndependent R v)
+    (h : Submodule.span R (Set.range v) = U) (i : ι) : (ofSpanEq hv h i : M) = v i := by
   simp [ofSpanEq, Basis.span_apply]
 
 /-- An ambient vector belonging to a submodule `U` expands in any finite basis of `U`. -/
-theorem eq_sum_repr_smul_of_mem [Fintype n] (b : Module.Basis n R U) {x : M} (hx : x ∈ U) :
+theorem eq_sum_repr_smul_of_mem [Fintype ι] (b : Basis ι R U) {x : M} (hx : x ∈ U) :
     x = ∑ i, b.repr ⟨x, hx⟩ i • (b i : M) := by
   simpa only [map_sum, Submodule.coe_subtype, SetLike.val_smul] using
     congrArg U.subtype (b.sum_repr ⟨x, hx⟩).symm
 
-/-- A vector of a submodule spanned by basis vectors has zero coordinate at every basis vector
-outside the submodule. -/
-theorem repr_eq_zero_of_mem_of_notMem (cb : Basis ι R M) {S : Submodule R M}
-    (hS : S = Submodule.span R (cb '' {j | cb j ∈ S})) {j : ι} (hj : cb j ∉ S) {z : M}
-    (hz : z ∈ S) : cb.repr z j = 0 := by
-  by_contra hn
-  exact hj ((cb.mem_span_image.mp (hS ▸ hz)) (Finsupp.mem_support_iff.mpr hn))
-
-/-- If the basis vectors `b (Sum.inl i)` form a basis `e` of a submodule `U`, then the vectors of
-`U` have zero coordinate at every index `Sum.inr j`. -/
-theorem repr_inr_eq_zero_of_mem {κ : Type*} (b : Basis (ι ⊕ κ) R M) {e : Basis ι R U}
-    (hbe : ∀ i, b (Sum.inl i) = e i) {x : M} (hx : x ∈ U) (j : κ) :
-    b.repr x (Sum.inr j) = 0 := by
-  have h : b.coord (Sum.inr j) ∘ₗ U.subtype = 0 := e.ext fun i ↦ by simp [← hbe]
-  simpa using LinearMap.congr_fun h ⟨x, hx⟩
+/-- If the basis vectors `b (Sum.inl i)` form a basis `e` of a submodule `U`, then a vector lies in
+`U` exactly when its coordinates at all indices `Sum.inr j` vanish. -/
+theorem mem_iff_forall_repr_inr_eq_zero {κ : Type*} (b : Basis (ι ⊕ κ) R M) {e : Basis ι R U}
+    (hbe : ∀ i, b (Sum.inl i) = e i) {x : M} :
+    x ∈ U ↔ ∀ j : κ, b.repr x (Sum.inr j) = 0 := by
+  have hU : U = Submodule.span R (b '' Set.range Sum.inl) := by
+    rw [← e.span_range_coe, ← Set.range_comp]
+    congr 1; ext y; simp [Function.comp_def, hbe]
+  rw [hU, b.mem_span_image_iff_repr_eq_zero]
+  exact ⟨fun h j ↦ h (.inr j) (by simp), fun h k hk ↦ by
+    rcases k with i | j
+    · exact (hk ⟨i, rfl⟩).elim
+    · exact h j⟩
 
 end Submodule
+
+section Int
+
+variable {ι : Type*}
 
 /-- An additive map evaluated at a vector is the sum of its values on a finite integer basis,
 weighted by the coordinates. -/
@@ -314,74 +335,59 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
   conv_lhs => rw [← b.sum_repr y]
   simp only [map_sum, map_zsmul]
 
-section RingHom
-
-variable {R S : Type*} [NonAssocRing R] [NonAssocRing S] (b : Basis ι ℤ R)
-
-/-- The values of a ring homomorphism to a nontrivial ring on an integer basis do not all
+/-- The values of a ring homomorphism to a nontrivial semiring on an integer basis do not all
 vanish. The basis need not be finite. -/
-theorem ringHom_comp_ne_zero [Nontrivial S] (ψ : R →+* S) : ⇑ψ ∘ ⇑b ≠ 0 := fun h ↦ by
-  have : ψ.toAddMonoidHom.toIntLinearMap = 0 := b.ext fun l ↦ by simpa using congrFun h l
-  simpa using LinearMap.congr_fun this 1
+theorem ringHom_comp_ne_zero {R S F : Type*} [NonAssocRing R] [NonAssocSemiring S] [Nontrivial S]
+    [FunLike F R S] [RingHomClass F R S] (b : Basis ι ℤ R) (ψ : F) : ⇑ψ ∘ ⇑b ≠ 0 := by
+  intro h
+  have h1 : (1 : R) + ∑ i ∈ (b.repr 1).support, (-b.repr 1 i).toNat • b i =
+      ∑ i ∈ (b.repr 1).support, (b.repr 1 i).toNat • b i := by
+    have hrepr : ∑ i ∈ (b.repr 1).support, b.repr 1 i • b i = 1 := by
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using b.linearCombination_repr 1
+    conv_lhs => arg 1; rw [← hrepr]
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← natCast_zsmul, ← natCast_zsmul, ← add_zsmul]
+    congr 1
+    omega
+  have h0 : ∀ i, ψ (b i) = 0 := congrFun h
+  have hψ : (1 : S) = 0 := by simpa [map_sum, map_nsmul, h0] using congrArg ψ h1
+  exact one_ne_zero hψ
 
-end RingHom
-
-/-- Pushing a scaled finite-basis expansion of an `R`-algebra element `x : A` through a ring
-homomorphism `f : A →+* T`: if `r'`, `c j`, and `v j` in `S` lift `f (algebraMap R A r)`,
-`f (algebraMap R A (r * b.repr x j))`, and `f (b j)` along a ring homomorphism `g : S →+* T`,
-then `g (∑ j, c j * v j) = g r' * f x`. -/
-theorem map_sum_mul_eq_map_mul_apply {R A S T G H : Type*} [Fintype ι]
-    [CommSemiring R] [Semiring A] [Algebra R A] [Semiring S] [Semiring T]
-    [FunLike G S T] [RingHomClass G S T] [FunLike H A T] [RingHomClass H A T]
-    (b : Basis ι R A) (g : G) (f : H)
-    {x : A} {r : R} {r' : S} {c v : ι → S}
-    (hr : f (algebraMap R A r) = g r')
-    (hc : ∀ j, f (algebraMap R A (r * b.repr x j)) = g (c j))
-    (hv : ∀ j, f (b j) = g (v j)) :
-    g (∑ j, c j * v j) = g r' * f x := by
-  calc
-    g (∑ j, c j * v j)
-        = ∑ j, g (c j) * g (v j) := by simp only [map_sum, map_mul]
-      _ = ∑ j, f (algebraMap R A (r * b.repr x j)) * f (b j) := by simp only [hc, hv]
-      _ = ∑ j, f (algebraMap R A r * (b.repr x j • b j)) := by
-          refine Finset.sum_congr rfl fun j _ ↦ ?_
-          simp only [map_mul, Algebra.smul_def, mul_assoc]
-      _ = g r' * f x := by
-          rw [← map_sum, ← Finset.mul_sum, b.sum_repr, map_mul, hr]
+end Int
 
 section Ring
 
-variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+variable {ι R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- **No basis vector is the negative of a basis vector** over a ring in which `2 ≠ 0`. The
 hypothesis is needed: when `2 = 0`, every vector is its own negative. -/
 theorem ne_neg (b : Basis ι R M) (h2 : (2 : R) ≠ 0) (i j : ι) : b i ≠ -b j := by
   intro h
-  have h' := congrArg (fun x ↦ b.repr x i) h
+  have h' := congrArg (b.repr · i) h
   simp only [repr_self, map_neg, Finsupp.coe_neg, Pi.neg_apply, Finsupp.single_eq_same] at h'
   by_cases hji : j = i
   · subst hji
     rw [Finsupp.single_eq_same] at h'
-    refine h2 ?_
-    rw [← one_add_one_eq_two]
-    nth_rw 1 [h']
-    exact neg_add_cancel 1
+    exact h2 (by rw [← one_add_one_eq_two]; nth_rw 1 [h']; exact neg_add_cancel 1)
   · rw [Finsupp.single_eq_of_ne (Ne.symm hji), neg_zero] at h'
     exact h2 (by rw [← one_add_one_eq_two, h', add_zero])
 
-/-- **Coordinate recovery after eliminating a pivot vector.** If a linear map `f : M →ₗ[R] N` sends
+/-- **Coordinate recovery after eliminating a pivot vector.** If a linear map `f : M → N` sends
 each basis vector `e l` to `b (j l)` up to a scalar multiple of a vector `v` whose coordinate at a
 pivot index `k₀` (outside the range of an injection `j : ι → κ`) is invertible, then the `r`-th
 coordinate of `y : M` in `e` is recovered from the coordinates of `f y` in `b` as
 `b.repr (f y) (j r) - b.repr (f y) k₀ * ⅟(b.repr v k₀) * b.repr v (j r)`. This multiplication
 order holds over any (possibly noncommutative) ring `R`. -/
-theorem repr_eq_sub_mul_invOf_mul {κ N : Type*} [AddCommGroup N] [Module R N]
-    (e : Basis ι R M) (b : Basis κ R N) (f : M →ₗ[R] N) {j : ι → κ}
+theorem repr_eq_sub_mul_invOf_mul {κ N F : Type*} [AddCommGroup N] [Module R N]
+    [FunLike F M N] [LinearMapClass F R M N]
+    (e : Basis ι R M) (b : Basis κ R N) (f : F) {j : ι → κ}
     (hj : Function.Injective j) {k₀ : κ} (hk₀ : ∀ l, j l ≠ k₀) {v : N}
     [Invertible (b.repr v k₀)] (hf : ∀ l, f (e l) - b (j l) ∈ R ∙ v) (y : M) (r : ι) :
     e.repr y r = b.repr (f y) (j r) - b.repr (f y) k₀ * ⅟(b.repr v k₀) * b.repr v (j r) := by
-  let g : M →ₗ[R] R := b.coord (j r) ∘ₗ f -
-    LinearMap.mulRight R (⅟(b.repr v k₀) * b.repr v (j r)) ∘ₗ (b.coord k₀ ∘ₗ f)
+  let g : M →ₗ[R] R := b.coord (j r) ∘ₗ LinearMap.ofClass f -
+    LinearMap.mulRight R (⅟(b.repr v k₀) * b.repr v (j r)) ∘ₗ
+      (b.coord k₀ ∘ₗ LinearMap.ofClass f)
   have h : e.coord r = g := e.ext fun l ↦ by
     obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.1 (hf l)
     have hfe : f (e l) = b (j l) + s • v := by rw [hs, add_sub_cancel]
@@ -392,16 +398,16 @@ theorem repr_eq_sub_mul_invOf_mul {κ N : Type*} [AddCommGroup N] [Module R N]
       · subst hlr; simp
       · rw [b.repr_self, e.repr_self, Finsupp.single_eq_of_ne' (hj.ne hlr),
           Finsupp.single_eq_of_ne' hlr]
-    simp only [g, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.mulRight_apply,
-      Basis.coord_apply, hfe, map_add, map_smul, smul_eq_mul, h₀, h₁, zero_add, ← mul_assoc,
-      mul_invOf_cancel_right, add_sub_cancel_right]
+    simp only [g, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.coe_ofClass,
+      LinearMap.mulRight_apply, Basis.coord_apply, hfe, map_add, map_smul, smul_eq_mul, h₀, h₁,
+      zero_add, ← mul_assoc, mul_invOf_cancel_right, add_sub_cancel_right]
   simpa [g, mul_assoc] using LinearMap.congr_fun h y
 
 end Ring
 
 section SumInr
 
-variable {κ R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+variable {ι κ R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N] (b : Basis (ι ⊕ κ) R M) (v : κ → N)
 
 /-- A linear map `f : M → N` with prescribed values `f (b (inr j)) = v j` on part of a basis `b` is
@@ -429,33 +435,38 @@ end SumInr
 
 section Algebra
 
-/-- Clearing denominators of `b.repr y` by `s` expresses `algebraMap T' F' (ψ s) * φ y` as
-`algebraMap T' F' (∑ j, ψ (a j) * g j)`. -/
-theorem algebraMap_sum_mul_eq_mul
-    {T F M T' F' ι : Type*} [CommSemiring T] [CommSemiring F] [Algebra T F]
-    [Semiring M] [Algebra F M] [CommSemiring T'] [Semiring F'] [Algebra T' F']
-    [Fintype ι] (b : Module.Basis ι F M)
-    (ψ : T →+* T') (g : ι → T') (φ : M →+* F')
-    (hφ_alg : ∀ x, φ (algebraMap F M (algebraMap T F x)) = algebraMap T' F' (ψ x))
-    (hφ_b : ∀ j, φ (b j) = algebraMap T' F' (g j))
-    (y : M) (s : T) (a : ι → T)
-    (ha : ∀ j, algebraMap T F (a j) = s • b.repr y j) :
-    algebraMap T' F' (∑ j, ψ (a j) * g j) = algebraMap T' F' (ψ s) * φ y := by
-  rw [map_sum, ← b.sum_repr y, map_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have haj : algebraMap T F (a j) = algebraMap T F s * b.repr y j := by
-    simpa only [Algebra.smul_def] using ha j
-  rw [map_mul, ← hφ_alg (a j), haj, map_mul, map_mul, hφ_alg s, ← hφ_b j, mul_assoc,
-    ← map_mul φ, ← Algebra.smul_def (b.repr y j) (b j)]
+/-- Pushing a scaled finite-basis expansion of an `R`-algebra element `x : A` through a ring
+homomorphism `f : A →+* T`: if `r'`, `c j`, and `v j` in `S` lift `f (algebraMap R A r)`,
+`f (algebraMap R A (r * b.repr x j))`, and `f (b j)` along a ring homomorphism `g : S →+* T`,
+then `g (∑ j, c j * v j) = g r' * f x`. -/
+theorem map_sum_mul_eq_map_mul_apply {ι R A S T G H : Type*} [Fintype ι]
+    [CommSemiring R] [Semiring A] [Algebra R A] [NonAssocSemiring S] [NonAssocSemiring T]
+    [FunLike G S T] [RingHomClass G S T] [FunLike H A T] [RingHomClass H A T]
+    (b : Basis ι R A) (g : G) (f : H)
+    {x : A} {r : R} {r' : S} {c v : ι → S}
+    (hr : f (algebraMap R A r) = g r')
+    (hc : ∀ j, f (algebraMap R A (r * b.repr x j)) = g (c j))
+    (hv : ∀ j, f (b j) = g (v j)) :
+    g (∑ j, c j * v j) = g r' * f x := by
+  calc
+    g (∑ j, c j * v j)
+        = ∑ j, g (c j) * g (v j) := by simp only [map_sum, map_mul]
+      _ = ∑ j, f (algebraMap R A (r * b.repr x j)) * f (b j) := by simp only [hc, hv]
+      _ = ∑ j, f (algebraMap R A r * (b.repr x j • b j)) := by
+          refine Finset.sum_congr rfl fun j _ ↦ ?_
+          rw [← map_mul f, map_mul (algebraMap R A), Algebra.smul_def, mul_assoc]
+      _ = g r' * f x := by
+          rw [← map_sum, ← Finset.mul_sum, b.sum_repr, map_mul, hr]
 
-/-- Evaluating a linear form `b.constr F (algebraMap T F ∘ g)` after clearing denominators of
+/-- Evaluating a linear form `b.constr S (algebraMap T F ∘ g)` after clearing denominators of
 `b.repr y` by `s` yields `algebraMap T F (∑ j, a j * g j)`. -/
 theorem algebraMap_mul_constr_eq_algebraMap_sum
-    {T F M ι : Type*} [CommSemiring T] [CommSemiring F] [Algebra T F]
-    [AddCommMonoid M] [Module F M] [Fintype ι] (b : Module.Basis ι F M) (g : ι → T)
+    {T F M ι : Type*} [CommSemiring T] [Semiring F] [Algebra T F]
+    (S : Type*) [Semiring S] [Module S F] [SMulCommClass F S F]
+    [AddCommMonoid M] [Module F M] [Fintype ι] (b : Basis ι F M) (g : ι → T)
     (y : M) (s : T) (a : ι → T)
     (ha : ∀ j, algebraMap T F (a j) = s • b.repr y j) :
-    algebraMap T F s * b.constr F (fun j ↦ algebraMap T F (g j)) y =
+    algebraMap T F s * b.constr S (fun j ↦ algebraMap T F (g j)) y =
       algebraMap T F (∑ j, a j * g j) := by
   conv_lhs => rw [← b.sum_repr y]
   rw [map_sum, Finset.mul_sum, map_sum]
@@ -470,32 +481,5 @@ theorem repr_mul_algebraMap {R A ι : Type*} [CommSemiring R] [Semiring A] [Alge
   rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, Finsupp.smul_apply, smul_eq_mul]
 
 end Algebra
-
-section SumCoord
-
-/-- **Reassembling a vector from coordinates.** Expanding in bases `b` of `F` and `B` of `H`: if
-the `c`th coordinate of a vector is the `c`th coordinate of `X` plus the matrix of `Z` applied to
-`v`, the vector is `X + Z (∑ j, v j • b j)`. -/
-theorem sum_coord_add_smul {R F H : Type*} [CommSemiring R] [AddCommMonoid F] [Module R F]
-    [AddCommMonoid H] [Module R H] {ι κ : Type*} [Fintype ι] [Fintype κ] (b : Basis ι R F)
-    (B : Basis κ R H)
-    (X : H) (Z : F →ₗ[R] H) (v : ι → R) :
-    ∑ c, (B.coord c X + ∑ j, B.coord c (Z (b j)) * v j) • B c = X + Z (∑ j, v j • b j) := by
-  simp only [add_smul, Finset.sum_add_distrib, Finset.sum_smul, map_sum, map_smul,
-    Basis.coord_apply]
-  congr 1
-  · exact B.sum_repr X
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp_rw [mul_comm _ (v j), mul_smul, ← Finset.smul_sum, B.sum_repr]
-
-/-- A linear map applied to a combination of a finite basis, expanded in the same basis: the new
-coefficients are those of `c` transformed by the matrix of `f` in `b`. -/
-theorem map_sum_smul {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
-    {F : Type*} [FunLike F M M] [LinearMapClass F R M M] (b : Basis ι R M) (f : F) (c : ι → R) :
-    f (∑ i, c i • b i) = ∑ i, (∑ j, b.repr (f (b j)) i * c j) • b i := by
-  simpa using (b.sum_coord_add_smul b 0 (f : M →ₗ[R] M) c).symm
-
-end SumCoord
 
 end Module.Basis
