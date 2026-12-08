@@ -453,11 +453,12 @@ theorem exists_mem_maximalAtlas_mfderiv_eq {m : WithTop ℕ∞} (hm : 1 ≤ m) [
 end ChartLift
 
 /-- An open partial homeomorphism between model spaces which is `C^n` in both directions is a
-partial diffeomorphism. This is the model-space case of `PartialDiffeomorph.ofContMDiffOn`. -/
+partial diffeomorphism. This is the model-space case of
+`OpenPartialHomeomorph.toPartialDiffeomorphOfContMDiffOn`. -/
 def PartialDiffeomorph.ofOpenPartialHomeomorph {n : WithTop ℕ∞} (Θ : OpenPartialHomeomorph E F)
     (hΘ : ContDiffOn 𝕂 n Θ Θ.source) (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
     PartialDiffeomorph 𝓘(𝕂, E) 𝓘(𝕂, F) E F n :=
-  PartialDiffeomorph.ofContMDiffOn Θ (contMDiffOn_iff_contDiffOn.2 hΘ)
+  Θ.toPartialDiffeomorphOfContMDiffOn (contMDiffOn_iff_contDiffOn.2 hΘ)
     (contMDiffOn_iff_contDiffOn.2 hΘsymm)
 
 /-- The partial equivalence underlying `PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm` is
@@ -468,7 +469,7 @@ theorem PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv {n : WithTop �
     (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
     (PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm).toPartialEquiv =
       Θ.toPartialEquiv :=
-  PartialDiffeomorph.ofContMDiffOn_toPartialEquiv Θ _ _
+  Θ.toPartialDiffeomorphOfContMDiffOn_toPartialEquiv _ _
 
 section InverseLaws
 

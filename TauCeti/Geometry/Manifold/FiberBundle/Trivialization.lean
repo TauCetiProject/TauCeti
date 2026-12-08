@@ -29,7 +29,8 @@ point of the base, these local lifts glue by a smooth partition of unity on `Z` 
 lift of a smooth field `X`. At each point the condition `dπ v = X (π z)` on a tangent vector `v` is
 affine, and so is the further condition that `v` be the pullback of `(X, 0)` by `e_a` over a closed
 set `K_a`, the `K_a` being pairwise disjoint (`exists_contMDiffSection_forall_mem_convex_of_local`).
-This is the relative patching of the product connections of local trivializations.
+The glued field is a smooth lift of `X` that agrees, over each `K_a`, with the horizontal lift of
+`X` for the product connection of `e_a`.
 
 ## Main results
 
