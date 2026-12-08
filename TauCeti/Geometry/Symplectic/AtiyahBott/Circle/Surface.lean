@@ -22,9 +22,9 @@ moduli space of flat `U(1)`-connections over `M` is the torus
 
 `(ℝ / 2πℤ)^(2g)`
 
-(`TauCeti.flatCircleModuliGenusEquiv`), whose coordinates are the holonomies, the periods `∮ a`
+(`TauCeti.surfaceFlatCircleHolonomyEquiv`), whose coordinates are the holonomies, the periods `∮ a`
 modulo `2π`, around `2g` integral homology classes
-(`TauCeti.flatCircleModuliGenusEquiv_mk_apply`). For the torus `g = 1`
+(`TauCeti.surfaceFlatCircleHolonomyEquiv_mk_apply`). For the torus `g = 1`
 (`TauCeti.RiemannSurface.genus_torus`), and the moduli space is the two-torus of
 `TauCeti.Geometry.Symplectic.AtiyahBott.Circle.Torus`. The factor `2π` matters: the lattice
 `2π H¹(M; ℤ)` is the set of classes with holonomy one, and a lattice `H¹(M; ℤ)` would identify
@@ -44,7 +44,7 @@ constructed here.
 
 ## Main definitions
 
-* `TauCeti.flatCircleModuliGenusEquiv`: the flat circle connections over a closed connected
+* `TauCeti.surfaceFlatCircleHolonomyEquiv`: the flat circle connections over a closed connected
   oriented surface of genus `g`, modulo gauge, are the torus `(ℝ / 2πℤ)^(2g)`.
 
 ## References
@@ -72,7 +72,7 @@ variable {M E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
 orientation, the holonomies around `2g` integral homology classes identify the gauge orbits of flat
 connections on the trivial circle bundle with `(ℝ / 2πℤ)^(2g)`, for the topological genus `g` of
 `M`. The equivalence is one of additive groups. -/
-def flatCircleModuliGenusEquiv (o : TauCeti.Manifold.Orientation 𝓘(ℝ, E) M (Fin 2))
+def surfaceFlatCircleHolonomyEquiv (o : TauCeti.Manifold.Orientation 𝓘(ℝ, E) M (Fin 2))
     (hn : finrank ℝ E = 2) :
     haveI := FiniteCWType.of_isManifold M 𝓘(ℝ, E)
     closedForms 𝓘(ℝ, E) M 1 ⧸ circleLogDerivSubgroup 𝓘(ℝ, E) M ≃+
@@ -87,14 +87,14 @@ periods of `a` modulo `2π` on `2g` integral homology classes: the integral homo
 `TauCeti.deRhamCohomology.integralHomologyClass` of the moduli torus
 `TauCeti.flatCircleModuliTorusEquiv`, indexed through `dim H¹_dR(M) = 2g`. -/
 @[simp]
-theorem flatCircleModuliGenusEquiv_mk_apply
+theorem surfaceFlatCircleHolonomyEquiv_mk_apply
     (o : TauCeti.Manifold.Orientation 𝓘(ℝ, E) M (Fin 2)) (hn : finrank ℝ E = 2)
     (a : closedForms 𝓘(ℝ, E) M 1) :
     haveI := FiniteCWType.of_isManifold M 𝓘(ℝ, E)
     haveI : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
       addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, E) 1
     ∀ i : Fin (2 * RiemannSurface.genus M),
-      flatCircleModuliGenusEquiv o hn (QuotientAddGroup.mk a) i =
+      surfaceFlatCircleHolonomyEquiv o hn (QuotientAddGroup.mk a) i =
       ((homologyPeriodHom (a.val : RoughForm 𝓘(ℝ, E) M ℝ 1)
         (deRhamCohomology.integralHomologyClass 𝓘(ℝ, E) M
           (finCongr (o.finrank_deRhamCohomology_one_eq_two_mul_genus hn).symm i)) : ℝ) :
@@ -102,7 +102,7 @@ theorem flatCircleModuliGenusEquiv_mk_apply
   intro i
   have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
     addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, E) 1
-  simp only [flatCircleModuliGenusEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
+  simp only [surfaceFlatCircleHolonomyEquiv, AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv]
   -- The reindexing evaluates by precomposition with `finCongr` (`LinearEquiv.funCongrLeft_apply`,
   -- which is `rfl`). It cannot be rewritten here: the finite generation instance inside the
   -- definition is stated for the homology functor, which is `H₁(M; ℤ)` only up to unfolding.
