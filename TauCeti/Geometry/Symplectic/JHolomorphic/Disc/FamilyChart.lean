@@ -31,10 +31,11 @@ themselves, and the regularity of `Φ`, are inputs.
 
 * **The derivative at a centre.** If `J(Φ p)² = -1` and the slice through `p` solves the
   Cauchy–Riemann equation at `p`, the derivative of `Φ` at `p` is complex linear on the first
-  factor: `DΦ (i ζ, 0) = J(Φ p) DΦ (ζ, 0)` (`TauCeti.fderiv_apply_I_mul_mk_zero`). When `V` is a
-  complex space and `J(Φ p)` is multiplication by `i`, this is the formula
-  `DΦ (ζ, w) = ζ ξ₀ + DΦ (0, w)` with `ξ₀ = ∂ₛΦ(p)` (`TauCeti.fderiv_apply_eq_smul_add`); for
-  centres `Φ (0, x) = x` the second term is `x` itself.
+  factor: `DΦ (i ζ, 0) = J(Φ p) DΦ (ζ, 0)`
+  (`TauCeti.fderiv_apply_I_mul_mk_zero_of_cauchyRiemann`). When `V` is a complex space and
+  `J(Φ p)` is multiplication by `i`, this is the formula `DΦ (ζ, w) = ζ ξ₀ + DΦ (0, w)` with
+  `ξ₀ = ∂ₛΦ(p)` (`TauCeti.fderiv_apply_eq_smul_add_of_cauchyRiemann`); for centres
+  `Φ (0, x) = x` the second term is `x` itself.
 
 When the tangent line of the central disc and the derivative of the centre map are complementary,
 `Φ` restricts to a partial homeomorphism around the base point which is `C^ℓ` with `C^ℓ` inverse
@@ -50,13 +51,14 @@ shrink the chart freely. The structure `J` read in the chart is
 
 * **The block form.** At every point of the source whose slice is `J`-holomorphic, the structure
   read in the chart is multiplication by `i` on the horizontal vectors `(ζ, 0)`
-  (`OpenPartialHomeomorph.pullbackEnd_apply_mk_zero`), so it is
-  `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)` (`OpenPartialHomeomorph.pullbackEnd_apply_mk`), and its normal
-  block `J₄ w = (e.pullbackEnd J p (0, w)).2` is an almost complex structure on `N`
+  (`OpenPartialHomeomorph.pullbackEnd_apply_mk_zero_of_cauchyRiemann`), so it is
+  `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)`
+  (`OpenPartialHomeomorph.pullbackEnd_apply_mk_of_cauchyRiemann`), and its normal block
+  `J₄ w = (e.pullbackEnd J p (0, w)).2` is an almost complex structure on `N`
   (`OpenPartialHomeomorph.snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk`).
 * **The base point.** If `N` is a complex space and the derivative of the centre map is complex
   linear for `J(Φ p₀)`, the structure read in the chart at `p₀` is multiplication by `i`
-  (`OpenPartialHomeomorph.pullbackEnd_eq_I_smul`): `J₃(p₀) = 0` and `J₄(p₀) = i`.
+  (`OpenPartialHomeomorph.pullbackEnd_eq_I_smul_of_cauchyRiemann`): `J₃(p₀) = 0` and `J₄(p₀) = i`.
 * **The normal component of a curve.** For a `J`-holomorphic map `v`, the normal component `b`
   of `Ψ ∘ v = (a, b)` solves the Cauchy–Riemann equation `∂ₛb + J₄(a, b) ∂ₜb = 0`, in which the
   horizontal component `a` enters only through the coefficient
@@ -86,7 +88,7 @@ variable {V N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 slice `z ↦ Φ (z, p.2)` through `p` solve the Cauchy–Riemann equation `∂ₛu + J(u) ∂ₜu = 0` at
 `p.1`. Then the derivative of `Φ` at `p` intertwines multiplication by `i` on the first factor
 with `J(Φ p)`. -/
-theorem fderiv_apply_I_mul_mk_zero (hsq : ∀ v, J (Φ p) (J (Φ p) v) = -v)
+theorem fderiv_apply_I_mul_mk_zero_of_cauchyRiemann (hsq : ∀ v, J (Φ p) (J (Φ p) v) = -v)
     (hCR : fderiv ℝ (fun z ↦ Φ (z, p.2)) p.1 1 +
       J (Φ p) (fderiv ℝ (fun z ↦ Φ (z, p.2)) p.1 I) = 0) (ζ : ℂ) :
     fderiv ℝ Φ p (I * ζ, 0) = J (Φ p) (fderiv ℝ Φ p (ζ, 0)) := by
@@ -104,15 +106,16 @@ the slice of `Φ` through `p` solve the Cauchy–Riemann equation at `p.1` for a
 multiplication by `i` at `Φ p`. Then `DΦ (ζ, w) = ζ ξ₀ + DΦ (0, w)` with `ξ₀ = DΦ (1, 0)`, which
 is the first jet `∂ₛΦ(p)` of the slice when `Φ` is differentiable at `p`. For centres
 `Φ (p.1, x) = x` the second term is `x`, and the derivative is `(ζ, x) ↦ ζ ξ₀ + x`. -/
-theorem fderiv_apply_eq_smul_add {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {J : V → V →L[ℝ] V} {Φ : ℂ × N → V} (hJ : ∀ v, J (Φ p) v = I • v)
+theorem fderiv_apply_eq_smul_add_of_cauchyRiemann {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {J : V → V →L[ℝ] V} {Φ : ℂ × N → V} (hJ : ∀ v, J (Φ p) v = I • v)
     (hCR : fderiv ℝ (fun z ↦ Φ (z, p.2)) p.1 1 +
       J (Φ p) (fderiv ℝ (fun z ↦ Φ (z, p.2)) p.1 I) = 0) (ζ : ℂ) (w : N) :
     fderiv ℝ Φ p (ζ, w) = ζ • fderiv ℝ Φ p (1, 0) + fderiv ℝ Φ p (0, w) := by
   -- On the first factor the derivative commutes with `I`, so it is complex linear there.
   let L : ℂ →ₗ[ℝ] V := (fderiv ℝ Φ p).toLinearMap.comp (LinearMap.inl ℝ ℂ N)
   have hL (z : ℂ) : L (I • z) = I • L z := by
-    simpa [L, hJ] using fderiv_apply_I_mul_mk_zero (fun v ↦ by simp [hJ, smul_smul]) hCR z
+    simpa [L, hJ] using
+      fderiv_apply_I_mul_mk_zero_of_cauchyRiemann (fun v ↦ by simp [hJ, smul_smul]) hCR z
   have hζw : ((ζ, w) : ℂ × N) = (ζ, 0) + (0, w) := by simp
   rw [hζw, map_add]
   simpa [L] using congrArg (· + fderiv ℝ Φ p (0, w)) (L.map_smul_of_map_I_smul hL ζ 1)
@@ -130,29 +133,30 @@ variable {V N : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 `p` of the source of a chart `e` whose slice `z ↦ e (z, p.2)` solves the Cauchy–Riemann equation
 at `p.1`, with `J(e p)² = -1`, the structure `e.pullbackEnd J p` read in the chart sends `(ζ, 0)`
 to `(i ζ, 0)`. -/
-theorem pullbackEnd_apply_mk_zero (hp : p ∈ e.source) (he : DifferentiableAt ℝ e p)
+theorem pullbackEnd_apply_mk_zero_of_cauchyRiemann (hp : p ∈ e.source) (he : DifferentiableAt ℝ e p)
     (hs : DifferentiableAt ℝ e.symm (e p)) (hsq : ∀ v, J (e p) (J (e p) v) = -v)
     (hCR : fderiv ℝ (fun z ↦ e (z, p.2)) p.1 1 +
       J (e p) (fderiv ℝ (fun z ↦ e (z, p.2)) p.1 I) = 0) (ζ : ℂ) :
     e.pullbackEnd J p (ζ, 0) = (I * ζ, 0) := by
-  rw [pullbackEnd_apply, ← fderiv_apply_I_mul_mk_zero hsq hCR,
+  rw [pullbackEnd_apply, ← fderiv_apply_I_mul_mk_zero_of_cauchyRiemann hsq hCR,
     e.fderiv_symm_apply_fderiv_apply_of_mem_source hp he hs]
 
 /-- **The block form of the structure read in a disc-family chart.** Under the hypotheses of
-`OpenPartialHomeomorph.pullbackEnd_apply_mk_zero`, the structure read in the chart at `p` is
-block upper triangular, `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)` with `J₃ w = (e.pullbackEnd J p (0, w)).1`
-and `J₄ w = (e.pullbackEnd J p (0, w)).2`. -/
-theorem pullbackEnd_apply_mk (hp : p ∈ e.source) (he : DifferentiableAt ℝ e p)
+`OpenPartialHomeomorph.pullbackEnd_apply_mk_zero_of_cauchyRiemann`, the structure read in the
+chart at `p` is block upper triangular, `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)` with
+`J₃ w = (e.pullbackEnd J p (0, w)).1` and `J₄ w = (e.pullbackEnd J p (0, w)).2`. -/
+theorem pullbackEnd_apply_mk_of_cauchyRiemann (hp : p ∈ e.source) (he : DifferentiableAt ℝ e p)
     (hs : DifferentiableAt ℝ e.symm (e p)) (hsq : ∀ v, J (e p) (J (e p) v) = -v)
     (hCR : fderiv ℝ (fun z ↦ e (z, p.2)) p.1 1 +
       J (e p) (fderiv ℝ (fun z ↦ e (z, p.2)) p.1 I) = 0) (ζ : ℂ) (w : N) :
     e.pullbackEnd J p (ζ, w) =
       (I * ζ + (e.pullbackEnd J p (0, w)).1, (e.pullbackEnd J p (0, w)).2) := by
   have hζw : ((ζ, w) : ℂ × N) = (ζ, 0) + (0, w) := by simp
-  rw [hζw, map_add, pullbackEnd_apply_mk_zero hp he hs hsq hCR, Prod.mk_add_mk, zero_add]
+  rw [hζw, map_add, pullbackEnd_apply_mk_zero_of_cauchyRiemann hp he hs hsq hCR, Prod.mk_add_mk,
+    zero_add]
 
 /-- **The normal block is an almost complex structure.** Under the hypotheses of
-`OpenPartialHomeomorph.pullbackEnd_apply_mk_zero`, the normal block
+`OpenPartialHomeomorph.pullbackEnd_apply_mk_zero_of_cauchyRiemann`, the normal block
 `J₄ w = (e.pullbackEnd J p (0, w)).2` of the structure read in the chart squares to `-1`. -/
 theorem snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk (hp : p ∈ e.source)
     (he : DifferentiableAt ℝ e p) (hs : DifferentiableAt ℝ e.symm (e p))
@@ -161,7 +165,7 @@ theorem snd_pullbackEnd_apply_zero_mk_snd_pullbackEnd_apply_zero_mk (hp : p ∈ 
       J (e p) (fderiv ℝ (fun z ↦ e (z, p.2)) p.1 I) = 0) (w : N) :
     (e.pullbackEnd J p (0, (e.pullbackEnd J p (0, w)).2)).2 = -w := by
   have h := congrArg Prod.snd (e.pullbackEnd_apply_pullbackEnd_apply hp he hs hsq (0, w))
-  rwa [pullbackEnd_apply_mk hp he hs hsq hCR] at h
+  rwa [pullbackEnd_apply_mk_of_cauchyRiemann hp he hs hsq hCR] at h
 
 /-- **The structure read in a disc-family chart at its base point.** Let `N` be a complex space,
 let `p₀` lie in the source of a chart `e` whose slice `z ↦ e (z, p₀.2)` solves the Cauchy–Riemann
@@ -169,7 +173,7 @@ equation at `p₀.1`, with `J(e p₀)² = -1`, and let the centre map `w ↦ e (
 derivative `W` that is complex linear for `J(e p₀)`. Then the structure read in the chart at `p₀`
 is multiplication by `i`: in the block form `(ζ, w) ↦ (i ζ + J₃ w, J₄ w)`, `J₃(p₀) = 0` and
 `J₄(p₀) = i`. -/
-theorem pullbackEnd_eq_I_smul [NormedSpace ℂ N] [IsScalarTower ℝ ℂ N] {p₀ : ℂ × N}
+theorem pullbackEnd_eq_I_smul_of_cauchyRiemann [NormedSpace ℂ N] [IsScalarTower ℝ ℂ N] {p₀ : ℂ × N}
     (hp₀ : p₀ ∈ e.source) (he : DifferentiableAt ℝ e p₀) (hs : DifferentiableAt ℝ e.symm (e p₀))
     (hsq : ∀ v, J (e p₀) (J (e p₀) v) = -v)
     (hCR : fderiv ℝ (fun z ↦ e (z, p₀.2)) p₀.1 1 +
@@ -185,7 +189,7 @@ theorem pullbackEnd_eq_I_smul [NormedSpace ℂ N] [IsScalarTower ℝ ℂ N] {p�
     rw [pullbackEnd_apply, hW' w, hWJ, ← hW' (I • w),
       e.fderiv_symm_apply_fderiv_apply_of_mem_source hp₀ he hs]
   refine ContinuousLinearMap.ext fun q ↦ ?_
-  rw [pullbackEnd_apply_mk hp₀ he hs hsq hCR, hvert]
+  rw [pullbackEnd_apply_mk_of_cauchyRiemann hp₀ he hs hsq hCR, hvert]
   ext <;> simp
 
 /-- **The normal component of a curve solves its own Cauchy–Riemann equation.** Let `v : ℂ → V`
@@ -213,7 +217,8 @@ theorem fderiv_snd_symm_comp_add_snd_pullbackEnd_eq_zero {v : ℂ → V} {ζ : �
       (fderiv ℝ (fun z ↦ e.symm (v z)) ζ x).2 := by
     have hd : DifferentiableAt ℝ (fun z ↦ e.symm (v z)) ζ := hs.comp ζ hv
     simp [fderiv.snd hd]
-  rw [Prod.snd_add, pullbackEnd_apply_mk hq he hs' (by rwa [heq]) (by rwa [heq])] at h
+  rw [Prod.snd_add,
+    pullbackEnd_apply_mk_of_cauchyRiemann hq he hs' (by rwa [heq]) (by rwa [heq])] at h
   rwa [hsnd, hsnd]
 
 end OpenPartialHomeomorph
