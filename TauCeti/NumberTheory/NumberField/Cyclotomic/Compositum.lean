@@ -6,6 +6,7 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.GroupTheory.Commutator
@@ -228,8 +229,8 @@ automorphism of `M = L(μ_m)` over `K` restricts to `σ` on `L` and has the same
 as `ρ₀`.
 
 No hypothesis on `L ∩ K(μ_m)` is needed, which is the point: that intersection is abelian over `K`,
-so it is fixed by the commutator subgroup and does not distinguish `σ` from `ρ₀|_L`. When `L` and
-`K(μ_m)` are disjoint, every pair of coordinates is realised, by `galEquivProd`. -/
+so it is fixed by the commutator subgroup and does not distinguish `σ` from `ρ₀|_L`. When `m` is
+coprime to the discriminant of `L`, every pair of coordinates is realised, by `galEquivProd`. -/
 theorem exists_restrictNormal_eq_and_autToPow_eq {ζ : M} (hζ : IsPrimitiveRoot ζ m)
     {σ : Gal(L/K)} (ρ₀ : Gal(M/K)) (hσ : σ * (ρ₀.restrictNormal L)⁻¹ ∈ commutator Gal(L/K)) :
     ∃ ρ : Gal(M/K), ρ.restrictNormal L = σ ∧ hζ.autToPow K ρ = hζ.autToPow K ρ₀ := by
@@ -243,9 +244,8 @@ theorem exists_restrictNormal_eq_and_autToPow_eq {ζ : M} (hζ : IsPrimitiveRoot
   have hc := Subgroup.commutator_le_goursatFst hsurj hσ
   rw [Subgroup.mem_goursatFst] at hc
   obtain ⟨ρ, hρ⟩ := f.range.mul_mem hc ⟨ρ₀, rfl⟩
-  -- `restrictNormalHom` is `MonoidHom.mk'` around `restrictNormal`, in which the goal is stated.
   simp only [f, MonoidHom.prod_apply, Prod.mk_mul_mk, inv_mul_cancel_right, one_mul,
-    Prod.mk.injEq, AlgEquiv.restrictNormalHom, MonoidHom.mk'_apply] at hρ
+    Prod.mk.injEq, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal] at hρ
   exact ⟨ρ, hρ⟩
 
 /-! The remaining results are arithmetic: they need the discriminant of `L`, hence number
