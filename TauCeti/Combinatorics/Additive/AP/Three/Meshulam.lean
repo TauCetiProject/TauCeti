@@ -81,12 +81,11 @@ private theorem exists_threeAPFree_ker {p : ℕ} {V : Type*} [AddCommGroup V]
   classical
   have := Fintype.ofFinite (LinearMap.ker φ)
   refine ⟨univ.filter fun y : LinearMap.ker φ ↦ (y : V) + x₀ ∈ A, ?_, ?_⟩
-  · intro a ha b hb c hc habc
-    simp only [coe_filter, mem_univ, true_and] at ha hb hc
-    refine Subtype.ext (add_right_cancel (hA ha hb hc ?_))
-    have := congrArg Subtype.val habc
-    simp only [Submodule.coe_add] at this
-    rw [add_add_add_comm, this, add_add_add_comm]
+  · -- Pull the translate `-x₀ +ᵥ A` back along the inclusion `ker φ → V`.
+    refine (AddHomClass.isAddFreimanHom (LinearMap.ker φ).subtype ?_).threeAPFree
+      Subtype.val_injective.injOn (hA.vadd_set (a := -x₀))
+    intro y hy
+    simpa [Set.mem_vadd_set_iff_neg_vadd_mem, add_comm] using hy
   · refine card_bij' (fun y _ ↦ (y : V) + x₀)
       (fun a ha ↦ ⟨a - x₀, by simp_all [LinearMap.mem_ker]⟩) ?_ ?_ ?_ ?_
     · intro y hy
