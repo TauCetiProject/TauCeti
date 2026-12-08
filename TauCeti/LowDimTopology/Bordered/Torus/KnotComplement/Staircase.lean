@@ -87,6 +87,9 @@ the holomorphic theory and are not part of this file.
 * P. S. Ozsváth and Z. Szabó, *Knot Floer homology and integer surgeries*, Algebr. Geom. Topol.
   **8** (2008), [arXiv:math/0410300](https://arxiv.org/abs/math/0410300) (`HF̂` of the integer
   surgeries on a knot).
+* M. Hedden and L. Watson, *On the geography and botany of knot Floer homology*, Selecta Math.
+  (N.S.) **24** (2018), [arXiv:1404.6913](https://arxiv.org/abs/1404.6913) (the Alexander
+  polynomial of an L-space knot of genus `g` begins `t^g - t^{g-1}`, so `s₀ = 1`).
 * R. Lipshitz, P. S. Ozsváth and D. P. Thurston, *Bordered Heegaard Floer homology*, Mem. Amer.
   Math. Soc. **254** (2018), no. 1216, [arXiv:0810.0687](https://arxiv.org/abs/0810.0687),
   Chapter 11 and Appendix A, Theorem A.11 (the type `D` structures of knot complements).
@@ -106,12 +109,13 @@ section Staircase
 
 variable (R : Type*) [CommRing R] {m : ℕ} (s : Fin m → ℕ+)
 
-/-- **The staircase with step lengths `s`**: the arrow data of the knot Floer complex
-`CFK⁻(K)` of an L-space knot, with generators `x₀, …, x_{2m}`, `x_j = ξ j`, and differential
-`∂ x_{2i+1} = U^{sᵢ} x_{2i} + x_{2i+2}`. The basis is both vertically and horizontally simplified:
-the `i`-th vertical arrow `x_{2i+1} → x_{2i+2}` has length `s_{m-1-i}`, the `i`-th horizontal arrow
-`x_{2i+1} → x_{2i}` has length `sᵢ`, `ξ₀ = x₀`, `η₀ = x_{2m}`, and `τ = s₀ + ⋯ + s_{m-1}`, the
-genus of the knot. -/
+/-- **The staircase with step lengths `s`**: the staircase arrow data with generators
+`x₀, …, x_{2m}`, `x_j = ξ j`, and differential `∂ x_{2i+1} = U^{sᵢ} x_{2i} + x_{2i+2}`. The knot
+Floer complex `CFK⁻(K)` of every L-space knot has this form for some `s`, but not every `s` arises
+from a knot: an L-space knot forces `s₀ = 1` (Hedden–Watson). The basis is both vertically and
+horizontally simplified: the `i`-th vertical arrow `x_{2i+1} → x_{2i+2}` has length `s_{m-1-i}`,
+the `i`-th horizontal arrow `x_{2i+1} → x_{2i}` has length `sᵢ`, `ξ₀ = x₀`, `η₀ = x_{2m}`, and
+`τ = s₀ + ⋯ + s_{m-1}`, the genus of the knot when `s` comes from a knot. -/
 def staircase : SimplifiedKnotComplex R (Fin (2 * m + 1)) (Fin m) (Fin m) where
   basisChange := 1
   vertSource i := ⟨2 * i + 1, by omega⟩
