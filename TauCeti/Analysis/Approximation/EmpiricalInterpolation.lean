@@ -12,6 +12,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Span.NatIndexed
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -274,14 +275,8 @@ adjoining `g`. -/
 private theorem eimSpace_sup_smul_residual {c : ℝ} (hc : c ≠ 0) (g : C(X, ℝ)) :
     eimSpace ρ M ⊔ ℝ ∙ (c • (g - eimInterp ρ t M g)) = eimSpace ρ M ⊔ ℝ ∙ g := by
   rw [Submodule.span_singleton_smul_eq hc.isUnit]
-  have hI : eimInterp ρ t M g ∈ eimSpace ρ M := eimInterp_mem_eimSpace g
-  refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_) <;>
-    rw [Submodule.span_singleton_le_iff_mem]
-  · exact sub_mem (Submodule.mem_sup_right (Submodule.mem_span_singleton_self g))
-      (Submodule.mem_sup_left hI)
-  · simpa using add_mem
-      (Submodule.mem_sup_right (Submodule.mem_span_singleton_self (g - eimInterp ρ t M g)))
-      (Submodule.mem_sup_left hI)
+  exact Submodule.sup_span_singleton_eq_of_sub_mem
+    (by simpa using neg_mem (eimInterp_mem_eimSpace (ρ := ρ) (t := t) (M := M) g))
 
 variable [CompactSpace X]
 
