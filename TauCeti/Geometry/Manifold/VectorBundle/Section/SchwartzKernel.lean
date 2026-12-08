@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Tensor
 import TauCeti.Analysis.Distribution.SchwartzKernel.Basic
+import TauCeti.Analysis.LocallyConvex.Barrelled
 import TauCeti.Analysis.Distribution.TestFunction.TensorDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -105,6 +106,9 @@ how both the uniqueness and the existence arguments reduce to the scalar Euclide
 * `LinearMap.existsUnique_schwartzKernel_externalTensor_of_continuous`,
   `ContinuousLinearMap.existsUnique_schwartzKernel_externalTensor`: **the Schwartz kernel theorem
   with coefficients in vector bundles**.
+* `ContinuousLinearMap.continuous_comp_externalTensorRightCLM`: conversely, the operator
+  `t ↦ (s ↦ K (s ⊠ t))` of a kernel `K` is continuous, since the bundle tests form a barrelled
+  space, on which separately continuous bilinear maps are hypocontinuous.
 
 ## References
 
@@ -928,3 +932,39 @@ theorem ContinuousLinearMap.existsUnique_schwartzKernel_externalTensor
       (fun _ _ _ ↦ by simp) (fun _ _ _ ↦ by simp))
     (fun t ↦ map_continuous (A t))
     (fun s ↦ (ContinuousEvalConst.continuous_eval_const s).comp A.continuous)
+
+omit [I.Boundaryless] [T2Space M] [SigmaCompactSpace M] [J.Boundaryless] in
+/-- **The operator with a kernel on vector bundles is continuous.** Let `V → M` and `W → N` be
+finite-rank smooth real vector bundles, and let `K` be a continuous linear map on the bundle tests
+of `V ⊠ W` over `M × N`, with values in a locally convex real space `G'`. Its operator
+`t ↦ (s ↦ K (s ⊠ t))`, from the bundle tests of `W` to the `G'`-valued continuous linear functionals
+on the bundle tests of `V`, is continuous for the topology of uniform convergence on bounded sets
+of tests, and hence for the coarser topology of compact convergence
+(`ContinuousLinearMap.toUniformConvergenceCLM_continuous`). The operator form of the Schwartz
+kernel theorem (`ContinuousLinearMap.existsUnique_schwartzKernel_externalTensor`) gives every
+continuous operator a unique kernel; conversely, every kernel is the kernel of a continuous
+operator. -/
+theorem ContinuousLinearMap.continuous_comp_externalTensorRightCLM
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+    [TopologicalSpace (Bundle.TotalSpace F V)] [FiberBundle F V] [VectorBundle ℝ F V]
+    [ContMDiffVectorBundle ∞ F V I]
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+    {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
+    [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
+    [TopologicalSpace (Bundle.TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
+    [ContMDiffVectorBundle ∞ F' W J]
+    {G' : Type*} [AddCommGroup G'] [Module ℝ G'] [TopologicalSpace G'] [IsTopologicalAddGroup G']
+    [PolynormableSpace ℝ G']
+    (K : BundleTest (I.prod J) (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) →L[ℝ] G') :
+    Continuous fun t : BundleTest J F' W ↦
+      K.comp (externalTensorRightCLM t : BundleTest I F V →L[ℝ] _) := by
+  let B : BundleTest J F' W →ₗ[ℝ] BundleTest I F V →L[ℝ] G' :=
+    { toFun t := K.comp (externalTensorRightCLM t)
+      map_add' t t' := by ext s; simp [externalTensor_add]
+      map_smul' a t := by ext s; simp [externalTensor_smul] }
+  refine LinearMap.continuous_of_barrelledSpace B fun s ↦
+    (K.continuous.comp (externalTensorLeftCLM s : BundleTest J F' W →L[ℝ] _).continuous).congr
+      fun t ↦ ?_
+  simp [B, externalTensorLeftCLM_apply, externalTensorRightCLM_apply]
