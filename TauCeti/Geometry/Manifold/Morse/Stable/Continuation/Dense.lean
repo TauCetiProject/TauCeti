@@ -24,16 +24,15 @@ This file proves that the unbroken part is dense, in every dimension, when the c
 recorded on levels containing no critical point
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.dense_compl_morseContinuationSpaceBoundary`):
 every broken configuration is a limit of unbroken ones. So `N(p, r)` is the compactification of
-`W^u_{X₀}(p) ∩ W^s_{X₁}(r)` by the broken configurations. Each face of its boundary is the image of
-a product of a trajectory space and a continuation space of lower dimension, so with the density of
-the unbroken trajectories among the broken ones
-(`IsMorseSmale.closure_morseTrajectoryRecords`) this gives the density of the interiors of the
-faces in the boundary. That is the hypothesis `hU` of the existence theorem for representing
-continuation chain systems
+`W^u_{X₀}(p) ∩ W^s_{X₁}(r)` by the broken configurations. This density is one ingredient of the
+hypothesis `hU`, that the interiors of the faces are dense in the boundary, of the existence
+theorem for representing continuation chain systems
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`), through which
 the continuation maps of DG Morse complexes
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom`) are built from fundamental
-chains.
+chains. The description of the faces as images of products of trajectory spaces and continuation
+spaces of lower dimension, and its combination with the density of the unbroken trajectories
+(`IsMorseSmale.closure_morseTrajectoryRecords`) that would give `hU`, are not proved here.
 
 A broken configuration consists of a chain `p = x 0, …, x k` of critical points of `f₀` joined by
 trajectories of `X₀`, a point `y` of `W^u_{X₀}(x k) ∩ W^s_{X₁}(x' l)`, and a chain

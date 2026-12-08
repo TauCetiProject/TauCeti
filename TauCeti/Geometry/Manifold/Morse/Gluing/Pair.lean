@@ -256,12 +256,20 @@ section Chain
 
 open Filter
 
+/-- Points close enough to `w` lie in `U` and are carried into every `N j` by the flow at the
+time `s j`. -/
+private theorem inter_iInter_flow_preimage_mem_nhds {α ι : Type*} [TopologicalSpace α] [Finite ι]
+    (φ : Flow ℝ α) {s : ι → ℝ} {U : Set α} {N : ι → Set α} {w : α} (hU : U ∈ 𝓝 w)
+    (hN : ∀ j, N j ∈ 𝓝 (φ (s j) w)) : U ∩ ⋂ j, φ (s j) ⁻¹' N j ∈ 𝓝 w :=
+  inter_mem hU <| iInter_mem.2 fun j ↦
+    (φ.continuous_toFun (s j)).continuousAt.preimage_mem_nhds (hN j)
+
 /-- **Gluing a chain at the source.** Let `(X₀, X₁)` be a Morse–Smale pair with `X₀` Morse–Smale,
 `x 0, …, x k` a chain of critical points of `f₀`, consecutive ones distinct, with a point `z j` of a
 trajectory of `X₀` from `x j` to `x (j + 1)` for each `j`, and `y` a point of
 `W^u_{X₀}(x k) ∩ W^s_{X₁}(r)`, possibly `x k` itself. For all neighbourhoods `N j` of the points
 `z j` and `U` of `y`, some point of `W^u_{X₀}(x 0) ∩ W^s_{X₁}(r)` lies in `U` and its `X₀`-orbit
-passes through every `N j`. The breaks are glued one at a time, the last one first. -/
+passes through every `N j`. -/
 theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source
     (h : IsMorseSmalePair hX₀ hX₁) (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) {k : ℕ}
     {x : Fin (k + 1) → M} {z : Fin k → M} (hxne : ∀ j : Fin k, x j.castSucc ≠ x j.succ)
@@ -281,17 +289,16 @@ theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source
       (fun j ↦ interior_mem_nhds.2 (hN j.succ)) (interior_mem_nhds.2 hU)
     -- Points close enough to `w'` lie in `U` and pass through the same neighbourhoods at the same
     -- times.
-    have hO : interior U ∩ ⋂ j, hX₀.flow (s' j) ⁻¹' interior (N j.succ) ∈ 𝓝 w' :=
-      (isOpen_interior.inter (isOpen_iInter_of_finite fun j ↦ isOpen_interior.preimage
-        (hX₀.flow.continuous_toFun (s' j)))).mem_nhds ⟨hw'U, mem_iInter.2 hs'⟩
+    have hO := inter_iInter_flow_preimage_mem_nhds hX₀.flow (s := s') (N := fun j ↦ N j.succ)
+      (mem_interior_iff_mem_nhds.1 hw'U) fun j ↦ mem_interior_iff_mem_nhds.1 (hs' j)
     -- Glue the first component `z 0` to `w'` at `x 1`.
     obtain ⟨w, hw, hwO, σ, hσ⟩ :=
       h.exists_mem_unstableSet_inter_stableSet_flow_mem_of_source h₀ hf₀ (hxne 0) (hz 0) hw'
         (hN 0) hO
-    refine ⟨w, by simpa using hw, interior_subset hwO.1, Fin.cases σ s', fun j ↦ ?_⟩
+    refine ⟨w, by simpa using hw, hwO.1, Fin.cases σ s', fun j ↦ ?_⟩
     induction j using Fin.cases with
     | zero => simpa using hσ
-    | succ j => simpa using interior_subset (mem_iInter.1 hwO.2 j)
+    | succ j => simpa using mem_iInter.1 hwO.2 j
 
 /-- **Gluing a chain at the target.** Let `(X₀, X₁)` be a Morse–Smale pair with `X₁` Morse–Smale,
 and `x 0, …, x l` a chain of critical points of `f₁`, consecutive ones distinct, indexed from its
@@ -309,28 +316,15 @@ theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_target
     {N : Fin l → Set M} (hN : ∀ j, N j ∈ 𝓝 (z j)) {U : Set M} (hU : U ∈ 𝓝 y) :
     ∃ w ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet (x 0), w ∈ U ∧
       ∃ s : Fin l → ℝ, ∀ j, hX₁.flow (s j) w ∈ N j := by
-  induction l generalizing y U with
-  | zero => exact ⟨y, hy, mem_of_mem_nhds hU, Fin.elim0, fun j ↦ j.elim0⟩
-  | succ l ih =>
-    -- Glue `y` to the components `z 1, …, z (l + 1)`, which run to `x 1`, through the interiors of
-    -- the neighbourhoods.
-    obtain ⟨w', hw', hw'U, s', hs'⟩ := ih (x := fun j ↦ x j.succ) (z := fun j ↦ z j.succ)
-      (N := fun j ↦ interior (N j.succ)) (fun j ↦ by simpa using hxne j.succ)
-      (fun j ↦ by simpa using hz j.succ) (by simpa using hy)
-      (fun j ↦ interior_mem_nhds.2 (hN j.succ)) (interior_mem_nhds.2 hU)
-    -- Points close enough to `w'` lie in `U` and pass through the same neighbourhoods at the same
-    -- times.
-    have hO : interior U ∩ ⋂ j, hX₁.flow (s' j) ⁻¹' interior (N j.succ) ∈ 𝓝 w' :=
-      (isOpen_interior.inter (isOpen_iInter_of_finite fun j ↦ isOpen_interior.preimage
-        (hX₁.flow.continuous_toFun (s' j)))).mem_nhds ⟨hw'U, mem_iInter.2 hs'⟩
-    -- Glue `w'` to the last component `z 0`, from `x 1` to `x 0`.
-    obtain ⟨w, hw, hwO, σ, hσ⟩ :=
-      h.exists_mem_unstableSet_inter_stableSet_flow_mem_of_target h₁ hf₀ hf₁ (hxne 0) (hz 0) hw'
-        (hN 0) hO
-    refine ⟨w, by simpa using hw, interior_subset hwO.1, Fin.cases σ s', fun j ↦ ?_⟩
-    induction j using Fin.cases with
-    | zero => simpa using hσ
-    | succ j => simpa using interior_subset (mem_iInter.1 hwO.2 j)
+  -- Reversing both fields, the chain breaks at the source for the pair `(-X₁, -X₀)`.
+  obtain ⟨w, hw, hwU, s, hs⟩ :=
+    (h.neg hf₀ hf₁).exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source
+      (h₁.neg hf₁) hf₁.neg (fun j ↦ (hxne j).symm)
+      (fun j ↦ hX₁.unstableSet_inter_stableSet_eq_neg hX₁ hf₁ hf₁ _ _ ▸ hz j)
+      (hX₀.unstableSet_inter_stableSet_eq_neg hX₁ hf₀ hf₁ p _ ▸ hy) hN hU
+  rw [← hX₀.unstableSet_inter_stableSet_eq_neg hX₁ hf₀ hf₁] at hw
+  refine ⟨w, hw, hwU, fun j ↦ -s j, fun j ↦ ?_⟩
+  simpa only [hX₁.neg_flow hf₁, Flow.reverse_apply] using hs j
 
 /-- **Configurations broken at the source and at the target are limits.** Let `(X₀, X₁)` be a
 Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions. Let `x 0, …, x k` be
@@ -361,14 +355,12 @@ theorem exists_mem_unstableSet_inter_stableSet_forall_flow_mem (h : IsMorseSmale
       (fun j ↦ interior_mem_nhds.2 (hN' j)) (interior_mem_nhds.2 hU)
   -- Points close enough to `w'` lie in `U` and their `X₁`-orbits pass through the same
   -- neighbourhoods at the same times.
-  have hO : interior U ∩ ⋂ j, hX₁.flow (s' j) ⁻¹' interior (N' j) ∈ 𝓝 w' :=
-    (isOpen_interior.inter (isOpen_iInter_of_finite fun j ↦ isOpen_interior.preimage
-      (hX₁.flow.continuous_toFun (s' j)))).mem_nhds ⟨hw'U, mem_iInter.2 hs'⟩
+  have hO := inter_iInter_flow_preimage_mem_nhds hX₁.flow (s := s') (N := N')
+    (mem_interior_iff_mem_nhds.1 hw'U) fun j ↦ mem_interior_iff_mem_nhds.1 (hs' j)
   -- Then glue the chain at the source to `w'`.
   obtain ⟨w, hw, hwO, s, hs⟩ :=
     h.exists_mem_unstableSet_inter_stableSet_forall_flow_mem_of_source h₀ hf₀ hxne hz hw' hN hO
-  exact ⟨w, hw, interior_subset hwO.1, ⟨s, hs⟩, s',
-    fun j ↦ interior_subset (mem_iInter.1 hwO.2 j)⟩
+  exact ⟨w, hw, hwO.1, ⟨s, hs⟩, s', mem_iInter.1 hwO.2⟩
 
 /-- **Configurations broken at the source and at the target are limits of sequences.** Under the
 hypotheses of `IsMorseSmalePair.exists_mem_unstableSet_inter_stableSet_forall_flow_mem`, there are
