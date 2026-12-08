@@ -198,7 +198,7 @@ private noncomputable def alternatingCoindEquivProd
             (χ ⟨1, h⟩ : k) = 1 := by
           have h1 : (⟨1, h⟩ : alternatingGroup α) = 1 := Subtype.ext rfl
           simp only [h1, map_one, Units.val_one]
-        simp [s, hs, hone] }
+        simp [s, hone] }
 
 private theorem alternatingCoindEquivProd_apply
     (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j)
