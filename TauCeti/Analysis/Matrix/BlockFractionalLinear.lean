@@ -32,10 +32,10 @@ whose entries are analytic, so that it applies whatever norm the matrix space ca
   factor depend continuously on the block matrix and on the point.
 * `ContinuousAt.matrix_blockFractionalLinear`: the fractional linear map is continuous wherever the
   automorphy factor is invertible.
-* `AnalyticAt.matrix_blockNum`, `AnalyticAt.matrix_blockDenom`: the entries of the numerator and of
-  the automorphy factor of analytic families are analytic.
-* `AnalyticAt.matrix_blockFractionalLinear`: the entries of the fractional linear map of analytic
-  families are analytic wherever the automorphy factor is invertible.
+* `AnalyticAt.matrix_blockNum_apply`, `AnalyticAt.matrix_blockDenom_apply`: the entries of the
+  numerator and of the automorphy factor of analytic families are analytic.
+* `AnalyticAt.matrix_blockFractionalLinear_apply`: the entries of the fractional linear map of
+  analytic families are analytic wherever the automorphy factor is invertible.
 -/
 
 public section
@@ -105,19 +105,21 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
 
 /-- If the entries of a family of block matrices `G` and of a family of points `z` are analytic at
 `x`, then so are the entries of the numerator `A z + B`. -/
-theorem _root_.AnalyticAt.matrix_blockNum (hG : ∀ i j, AnalyticAt 𝕜 (fun y ↦ G y i j) x)
-    (hz : ∀ i j, AnalyticAt 𝕜 (fun y ↦ z y i j) x) (i j : n) :
+theorem _root_.AnalyticAt.matrix_blockNum_apply
+    (hG : ∀ i j, AnalyticAt 𝕜 (fun y ↦ G y i j) x) (hz : ∀ i j, AnalyticAt 𝕜 (fun y ↦ z y i j) x)
+    (i j : n) :
     AnalyticAt 𝕜 (fun y ↦ blockNum (G y) (z y) i j) x := by
   simp only [blockNum_def]
-  exact (AnalyticAt.matrix_mul (fun _ _ ↦ hG _ _) hz i j).add (hG _ _)
+  exact (AnalyticAt.matrix_mul_apply (fun _ _ ↦ hG _ _) hz i j).add (hG _ _)
 
 /-- If the entries of a family of block matrices `G` and of a family of points `z` are analytic at
 `x`, then so are the entries of the automorphy factor `C z + D`. -/
-theorem _root_.AnalyticAt.matrix_blockDenom (hG : ∀ i j, AnalyticAt 𝕜 (fun y ↦ G y i j) x)
-    (hz : ∀ i j, AnalyticAt 𝕜 (fun y ↦ z y i j) x) (i j : n) :
+theorem _root_.AnalyticAt.matrix_blockDenom_apply
+    (hG : ∀ i j, AnalyticAt 𝕜 (fun y ↦ G y i j) x) (hz : ∀ i j, AnalyticAt 𝕜 (fun y ↦ z y i j) x)
+    (i j : n) :
     AnalyticAt 𝕜 (fun y ↦ blockDenom (G y) (z y) i j) x := by
   simp only [blockDenom_def]
-  exact (AnalyticAt.matrix_mul (fun _ _ ↦ hG _ _) hz i j).add (hG _ _)
+  exact (AnalyticAt.matrix_mul_apply (fun _ _ ↦ hG _ _) hz i j).add (hG _ _)
 
 end NormedRing
 
@@ -127,13 +129,13 @@ variable [DecidableEq n] {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 �
 /-- If the entries of a family of block matrices `G` and of a family of points `z` are analytic at
 `x`, and the automorphy factor `C z + D` is invertible at `x`, then the entries of the fractional
 linear map `(A z + B) (C z + D)⁻¹` are analytic at `x`. -/
-theorem _root_.AnalyticAt.matrix_blockFractionalLinear
+theorem _root_.AnalyticAt.matrix_blockFractionalLinear_apply
     (hG : ∀ i j, AnalyticAt 𝕜 (fun y ↦ G y i j) x) (hz : ∀ i j, AnalyticAt 𝕜 (fun y ↦ z y i j) x)
     (hdet : (blockDenom (G x) (z x)).det ≠ 0) (i j : n) :
     AnalyticAt 𝕜 (fun y ↦ blockFractionalLinear (G y) (z y) i j) x := by
   simp only [blockFractionalLinear_def]
-  exact AnalyticAt.matrix_mul (AnalyticAt.matrix_blockNum hG hz)
-    (AnalyticAt.matrix_inv (AnalyticAt.matrix_blockDenom hG hz) hdet) i j
+  exact AnalyticAt.matrix_mul_apply (AnalyticAt.matrix_blockNum_apply hG hz)
+    (AnalyticAt.matrix_inv_apply (AnalyticAt.matrix_blockDenom_apply hG hz) hdet) i j
 
 end Analytic
 

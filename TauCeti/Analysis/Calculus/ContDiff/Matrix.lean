@@ -22,8 +22,8 @@ entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Math
 (`ContDiff.matrix_det`), on a set (`ContDiffOn.matrix_det`) and at a point
 (`ContDiffAt.matrix_det`); for analytic entries the determinant is analytic
 (`AnalyticAt.matrix_det`). Likewise analytic entries give analytic entries of products
-(`AnalyticAt.matrix_mul`), of adjugates (`AnalyticAt.matrix_adjugate`) and, where the determinant
-does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv`).
+(`AnalyticAt.matrix_mul_apply`), of adjugates (`AnalyticAt.matrix_adjugate`) and, where the
+determinant does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -119,7 +119,8 @@ theorem AnalyticAt.matrix_adjugate {M : E → Matrix ι ι 𝔸} {x : E}
 
 /-- The product of two matrix-valued maps whose entries are analytic at a point has entries that
 are analytic there. The entries may lie in a noncommutative normed algebra. -/
-theorem AnalyticAt.matrix_mul {R l m o : Type*} [NormedRing R] [NormedAlgebra 𝕜 R] [Fintype m]
+theorem AnalyticAt.matrix_mul_apply {R l m o : Type*} [NormedRing R] [NormedAlgebra 𝕜 R]
+    [Fintype m]
     {M : E → Matrix l m R} {N : E → Matrix m o R} {x : E}
     (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) (hN : ∀ i j, AnalyticAt 𝕜 (fun y ↦ N y i j) x)
     (i : l) (j : o) : AnalyticAt 𝕜 (fun y ↦ (M y * N y) i j) x := by
@@ -128,7 +129,7 @@ theorem AnalyticAt.matrix_mul {R l m o : Type*} [NormedRing R] [NormedAlgebra �
 
 /-- The inverse of a matrix-valued map whose entries are analytic at a point, and whose value
 there is invertible, has entries that are analytic there. -/
-theorem AnalyticAt.matrix_inv {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+theorem AnalyticAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
     {M : E → Matrix ι ι 𝕝} {x : E} (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x)
     (hdet : (M x).det ≠ 0) (i j : ι) : AnalyticAt 𝕜 (fun y ↦ (M y)⁻¹ i j) x := by
   simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
