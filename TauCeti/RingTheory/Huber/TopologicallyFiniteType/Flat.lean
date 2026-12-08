@@ -123,6 +123,6 @@ theorem IsTopologicallyFinitePresentation.faithfullyFlat_iff_forall_faithfullyFl
   have := h 1
   rw [pow_one] at this
   exact Module.FaithfullyFlat.of_faithfullyFlat_quotient_smul_top
-    (Ideal.jacobson_bot (R := A) ▸ IsAdicComplete.le_jacobson (Ideal.span {algebraMap O A ϖ}))
+    ((IsAdicComplete.le_jacobson (Ideal.span {algebraMap O A ϖ})).trans Ideal.jacobson_bot.ge)
 
 end TauCeti.Huber
