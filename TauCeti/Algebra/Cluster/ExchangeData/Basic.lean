@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.CoefficientSystem.Hom
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
+public import Mathlib.Data.Finsupp.Defs
 
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Order.Ring.NNRat
@@ -85,6 +86,15 @@ theorem dividedColumn_row_self (d : ExchangeData 𝕂 row) (k : K) :
 theorem dividedColumn_eq_zero_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumn k i = 0 ↔ d.exchange.matrix i k = 0 := by
   rw [← mul_right_inj' (d.degree_ne_zero_int k), mul_dividedColumn, mul_zero]
+
+/-- The divided exchange column as a finitely supported lattice vector. -/
+noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    I →₀ ℤ :=
+  Finsupp.equivFunOnFinite.symm (d.dividedColumn k)
+
+@[simp]
+theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
+    d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
 
 /-- All exchange polynomials of `d` have normalizer `1` with respect to `c`. -/
 def IsNormalized (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) : Prop :=
