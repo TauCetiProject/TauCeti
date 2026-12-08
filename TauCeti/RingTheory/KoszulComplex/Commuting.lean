@@ -142,6 +142,12 @@ theorem koszulCochainDifferential_add (D' : ι → Module.End R M) :
       koszulCochainDifferential D + koszulCochainDifferential D' :=
   LinearMap.ext fun ω ↦ funext fun J ↦ by simp [sum_add_distrib]
 
+/-- The Koszul differential is homogeneous in the family of endomorphisms. -/
+theorem koszulCochainDifferential_smul {S : Type*} [Monoid S] [DistribMulAction S M]
+    [SMulCommClass R S M] (r : S) :
+    koszulCochainDifferential (r • D) = r • koszulCochainDifferential D :=
+  LinearMap.ext fun ω ↦ funext fun J ↦ by simp [smul_sum, smul_comm r]
+
 /-- **The Koszul differential of a commuting family squares to zero.** Only distinct members of
 the family need to commute. -/
 theorem koszulCochainDifferential_koszulCochainDifferential
