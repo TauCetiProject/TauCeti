@@ -124,6 +124,20 @@ theorem IsMutation.map {B' : Type*} [Semiring B'] [Algebra R B']
   coordinate_eq := by simpa using congrArg f h.coordinate_eq
   coordinate_eq_of_ne i hi := by simp [h.coordinate_eq_of_ne i hi]
 
+/-- Injective ambient transport reflects mutation as well as preserving it. -/
+@[simp]
+theorem isMutation_map_iff {B' : Type*} [Semiring B'] [Algebra R B']
+    (f : B →ₐ[R] B') (hf : Function.Injective f) :
+    (s.map f hf).IsMutation k (t.map f hf) ↔ s.IsMutation k t := by
+  refine ⟨fun h ↦ ⟨?_, ?_, ?_, fun i hi ↦ ?_⟩, fun h ↦ h.map f hf⟩
+  · simpa using h.state_eq
+  · simpa only [Seed.formMatrix_def, Seed.map_form, Seed.map_state] using h.formMatrix_eq
+  · apply hf
+    simpa using h.coordinate_eq
+  · apply Units.ext
+    apply hf
+    simpa using congrArg (fun x : B'ˣ ↦ (x : B')) (h.coordinate_eq_of_ne i hi)
+
 /-- A morphism of coefficient systems preserves mutation in the same ambient algebra. -/
 theorem IsMutation.mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
     {c' : CoefficientSystem 𝕂' R} (h : s.IsMutation k t) (f : c.Hom c') :

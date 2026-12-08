@@ -219,6 +219,15 @@ theorem exchangeElement_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Funct
     (k : K) : (s.map f hf).exchangeElement k = f (s.exchangeElement k) := by
   simp [exchangeElement]
 
+/-- An injective ambient algebra map distinguishes seeds. -/
+theorem map_injective (f : B →ₐ[R] C) (hf : Function.Injective f) :
+    Function.Injective (fun s : Seed c row u B ↦ s.map f hf) := by
+  intro s t h
+  refine Seed.ext (by simpa using congrArg Seed.state h) (by simpa using congrArg Seed.form h)
+    fun a ↦ ?_
+  apply Units.map_injective (f := (f : B →* C)) hf
+  simpa only [map_monomial] using congrArg (fun v : Seed c row u C ↦ v.chart.monomial a) h
+
 @[simp]
 theorem map_id (s : Seed c row u B) : s.map (AlgHom.id R B) Function.injective_id = s := by
   apply ext (s := s.map (AlgHom.id R B) Function.injective_id) (t := s) rfl rfl
