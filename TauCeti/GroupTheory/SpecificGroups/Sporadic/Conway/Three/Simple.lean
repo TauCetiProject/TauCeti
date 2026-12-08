@@ -89,7 +89,9 @@ private def generators : Set Co3 :=
   {⟨u, u_mem⟩, ⟨a, a_mem⟩ * ⟨u, u_mem⟩, ⟨b, b_mem⟩ * ⟨u, u_mem⟩}
 
 private theorem pow_eq_one_of_mem_generators : ∀ x ∈ generators, x ^ 23 = 1 := by
-  rintro _ (rfl | rfl | rfl)
+  intro x hx
+  simp only [generators, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+  obtain rfl | rfl | rfl := hx
   · exact Subtype.ext u_pow
   · exact Subtype.ext a_mul_u_pow
   · exact Subtype.ext b_mul_u_pow

@@ -121,10 +121,10 @@ theorem IsSimpleGroup.normalizer_eq_self_of_isCoatom [IsSimpleGroup G] (hG : ¬ 
 
 namespace TauCeti
 
-/-- **Simplicity from normal generators of prime order.** Let `G` be a nontrivial group and `p`
-a prime whose square does not divide the order of `G`, and suppose that `p` divides the order of
-every nontrivial normal subgroup of `G`. If a set of elements whose `p`-th power is `1` generates
-`G` as a normal subgroup, then `G` is simple. -/
+/-- **Simplicity from a normally generating set whose elements satisfy `x ^ p = 1`.** Let `G` be a
+nontrivial group and `p` a prime whose square does not divide the order of `G`, and suppose that
+`p` divides the order of every nontrivial normal subgroup of `G`. If a set of elements whose
+`p`-th power is `1` generates `G` as a normal subgroup, then `G` is simple. -/
 theorem isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard_of_forall_pow_eq_one
     [Nontrivial G] {p : ℕ} (hp : p.Prime) (hcard : ¬ p ^ 2 ∣ Nat.card G)
     {s : Set G} (hgen : normalClosure s = ⊤)
