@@ -121,13 +121,6 @@ private theorem dpDerivationPoly_mul (f : M →ₗ[R] P) (p q : MvPolynomial (�
   haveI := polyModule_isScalarTower (R := R) (M := M) (P := P)
   (MvPolynomial.mkDerivation R (dpDerivationGen f)).leibniz p q
 
-/-- Pascal's rule in the form needed for the product relation
-`dp R (j + 1) a * dp R (k + 1) a = (j + k + 2).choose (j + 1) • dp R (j + k + 2) a`. -/
-private theorem choose_add_choose_eq_choose (j k : ℕ) :
-    (j + k + 1).choose (j + 1) + (j + k + 1).choose (k + 1) = (j + k + 1 + 1).choose (j + 1) := by
-  rw [Nat.choose_succ_succ' (j + k + 1) j, add_comm, show j + k + 1 = j + (k + 1) by omega,
-    Nat.choose_symm_add]
-
 private theorem dpDerivationPoly_rel_smul (f : M →ₗ[R] P) (r : R) (n : ℕ) (a : M) :
     dpDerivationPoly f (MvPolynomial.X (n, r • a)) =
       dpDerivationPoly f (r ^ n • MvPolynomial.X (n, a)) := by
@@ -148,10 +141,16 @@ private theorem dpDerivationPoly_rel_mul (f : M →ₗ[R] P) (j k : ℕ) (a : M)
     cases k with
     | zero => simp [dpDerivationPoly_X_zero, dpDerivationPoly_X_succ, dp_zero]
     | succ k =>
+      -- Pascal's rule, in the form needed for the product relation.
+      have choose_eq :
+          (j + k + 1).choose (j + 1) + (j + k + 1).choose (k + 1) =
+            (j + k + 1 + 1).choose (j + 1) := by
+        rw [Nat.choose_succ_succ' (j + k + 1) j, add_comm, show j + k + 1 = j + (k + 1) by omega,
+          Nat.choose_symm_add]
       simp only [dpDerivationPoly_X_succ, smul_smul, dp_mul, smul_assoc,
         show j + 1 + k = j + k + 1 by omega, show k + 1 + j = j + k + 1 by omega,
         show j + 1 + (k + 1) = j + k + 1 + 1 by omega, ← add_nsmul,
-        choose_add_choose_eq_choose]
+        choose_eq]
 
 private theorem dpDerivationPoly_rel_add (f : M →ₗ[R] P) (n : ℕ) (a b : M) :
     dpDerivationPoly f (MvPolynomial.X (n, a + b)) =
@@ -165,7 +164,7 @@ private theorem dpDerivationPoly_rel_add (f : M →ₗ[R] P) (n : ℕ) (a b : M)
     rw [Finset.Nat.sum_antidiagonal_succ', Finset.Nat.sum_antidiagonal_succ]
     simp only [dpDerivationPoly_X_zero, dpDerivationPoly_X_succ, smul_zero, zero_add, map_add,
       smul_add, dp_add, Finset.sum_smul, smul_smul, mul_comm (dp R _ b)]
-    exact add_comm _ _
+    abel
 
 /-- The derivation of the polynomial presentation respects each defining relation of the divided
 power algebra. -/
@@ -214,18 +213,17 @@ def dpDerivation (f : M →ₗ[R] P) : Derivation R (DividedPowerAlgebra R M) P 
   map_add' x y := by
     obtain ⟨p, rfl⟩ := exists_coe_eq x
     obtain ⟨q, rfl⟩ := exists_coe_eq y
-    rw [← RingCon.coe_add, dpDerivationFun_coe, dpDerivationFun_coe, dpDerivationFun_coe, map_add]
+    simp [← RingCon.coe_add, dpDerivationFun_coe]
   map_smul' r x := by
     obtain ⟨p, rfl⟩ := exists_coe_eq x
-    rw [← RingCon.coe_smul, dpDerivationFun_coe, dpDerivationFun_coe, map_smul, RingHom.id_apply]
+    simp [← RingCon.coe_smul, dpDerivationFun_coe]
   map_one_eq_zero' := by
-    rw [LinearMap.coe_mk, AddHom.coe_mk, ← RingCon.coe_one, ← MvPolynomial.C_1,
-      dpDerivationFun_coe, dpDerivationPoly_C]
+    have h₁ : dpDerivationPoly f 1 = 0 := by simpa using dpDerivationPoly_C f 1
+    simpa [h₁] using dpDerivationFun_coe f 1
   leibniz' x y := by
     obtain ⟨p, rfl⟩ := exists_coe_eq x
     obtain ⟨q, rfl⟩ := exists_coe_eq y
-    rw [LinearMap.coe_mk, AddHom.coe_mk, ← RingCon.coe_mul, dpDerivationFun_coe,
-      dpDerivationFun_coe, dpDerivationFun_coe, dpDerivationPoly_mul]
+    simp [← RingCon.coe_mul, dpDerivationFun_coe, dpDerivationPoly_mul]
 
 private theorem dpDerivation_coe (f : M →ₗ[R] P) (p : MvPolynomial (ℕ × M) R) :
     dpDerivation f (p : DividedPowerAlgebra R M) = dpDerivationPoly f p :=
@@ -371,8 +369,7 @@ theorem compDer_dpDifferential_injective :
       l.compDer (dpDifferential R M) := by
   intro l₁ l₂ h
   simp only [compDer_dpDifferential, dpDerivation_inj] at h
-  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
-  rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul]
-  simpa using congr(a • $h m)
+  refine (liftBaseChangeEquiv (DividedPowerAlgebra R M)).symm.injective (LinearMap.ext fun m ↦ ?_)
+  simpa [liftBaseChangeEquiv_symm_apply] using congr($h m)
 
 end LinearMap
