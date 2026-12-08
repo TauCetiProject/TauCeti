@@ -143,6 +143,15 @@ theorem exchangeElement_toScalarSeed (s : Seed c row u B) (k : K) :
     ExchangePolynomial.degree_map, CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply,
     ExchangePolynomial.coeff_map, ExchangeData.exchangeExponent_map, toScalarSeed_monomial]
 
+/-- Realizing a seed in the scalar system is invariant under coefficient transport. -/
+@[simp]
+theorem toScalarSeed_mapCoefficients (s : Seed c row u B) (f : c.Hom c') :
+    (s.mapCoefficients f).toScalarSeed = s.toScalarSeed := by
+  refine Seed.ext ?_ ?_ fun a ↦ ?_
+  · simp only [toScalarSeed_state, mapCoefficients_state, ExchangeData.map_map, f.toScalar_comp]
+  · simp only [toScalarSeed_form, mapCoefficients_form]
+  · simp only [toScalarSeed_monomial, mapCoefficients_monomial]
+
 /-- Realizing the coefficients in the scalar system uses the trivial gauge. -/
 theorem gaugeEquivalent_toScalarSeed (s : Seed c row u B) : GaugeEquivalent s s.toScalarSeed := by
   refine ⟨by simp, by simp, 1, fun _ ↦ 1, ?_, ?_⟩
@@ -246,6 +255,26 @@ theorem GaugeEquivalent.chartAlgebra_eq (h : GaugeEquivalent s t)
 section Mutation
 
 variable [DecidableEq K]
+
+/-- For two mutation steps with matching exchange matrices and the indicated gauge rescaling,
+the new coordinate at `row k` is scaled by `e` times the character of the constant-term
+exponent in direction `k`. -/
+theorem mutation_coordinate_eq_of_rescaling
+    (hm : t.state.exchange.matrix = s.state.exchange.matrix)
+    {χ : Multiplicative (I →₀ ℤ) →* Rˣ} {e : Rˣ}
+    (hM : ∀ a, t.chart.monomial a =
+      Units.map (algebraMap R B) (χ (ofAdd a)) * s.chart.monomial a)
+    (k : K)
+    (hH : ((t.state.polynomial k).map c'.toScalar) =
+      (((s.state.polynomial k).map c.toScalar).dilate
+        (χ (ofAdd (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k))))⁻¹).scale e)
+    {s' : Seed c row u B} {t' : Seed c' row u B}
+    (hs : s.IsMutation k s') (ht : t.IsMutation k t') :
+    (↑(t'.chart.monomial (Finsupp.single (row k) 1)) : B) =
+      ((e * χ (ofAdd (s.state.exchangeExponent k 0)) : Rˣ) : R) •
+        (↑(s'.chart.monomial (Finsupp.single (row k) 1)) : B) := by
+  rw [ht.coordinate_eq, hs.coordinate_eq]
+  exact exchangeElement_eq_smul_of_rescaling hm hM k hH
 
 /-- The character that keeps the old scalars off the changed coordinate and takes the
 value `d` on that coordinate. -/
