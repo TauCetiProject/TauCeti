@@ -52,12 +52,13 @@ on a symplectic four-manifold:
   (`quadraticTwoForm_twist_halfSpinorBundleTwistEquiv_symm_canonicalSpinor_tmul`);
 * for a unit model spinor, write `ψ = u₀ ⊗ α + β` with `α ∈ E_x` the `E`-component of `ψ` and
   `β = P_β ψ`, so that `P_α ψ = u₀ ⊗ α`
-  (`TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply`). The splitting
+  (`TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply`). The comparison
+  `W⁺(s ⊗ E)_x ≃ W⁺(s)_x ⊗ E_x` is isometric on pure tensors
+  (`TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`), so `‖P_α ψ‖ = ‖α‖`
+  (`TauCeti.OrthonormalFrameBundle.norm_cliffordProjection_twist_kahlerForm_apply`). The splitting
   is orthogonal, since `P_β` is self-adjoint and kills `u₀ ⊗ E`
   (`cliffordProjection_twist_neg_kahlerForm_halfSpinorBundleTwistEquiv_symm_canonicalSpinor_tmul`),
-  and the comparison `W⁺(s ⊗ E)_x ≃ W⁺(s)_x ⊗ E_x` is isometric on pure tensors
-  (`TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`), so
-  `‖ψ‖² = ‖α‖² + ‖β‖²`
+  so `‖ψ‖² = ‖α‖² + ‖β‖²`
   (`norm_sq_eq_norm_fst_canonicalHalfSpinorTwistEquivProd_sq_add_norm_sq`), and the
   `ω`-component of the quadratic two-form is `⟪q(ψ), ω⟫ = (‖α‖² - ‖β‖²) / 2`
   (`TauCeti.OrthonormalFrameBundle.inner_quadraticTwoForm_twist_kahlerForm`). So the projection
@@ -100,6 +101,8 @@ and is in `TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Twist`. The
 * `TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply_eq_self_iff`: a
   positive spinor of the twist lies on its canonical line exactly when its `K⁻¹ ⊗ E`-component
   vanishes.
+* `TauCeti.OrthonormalFrameBundle.norm_cliffordProjection_twist_kahlerForm_apply`:
+  `‖P_α ψ‖ = ‖α‖` for the twist.
 * `norm_sq_eq_norm_fst_canonicalHalfSpinorTwistEquivProd_sq_add_norm_sq`,
   `TauCeti.OrthonormalFrameBundle.inner_quadraticTwoForm_twist_kahlerForm`,
   `starProjection_quadraticTwoForm_twist_sqrt_smul_sub_smul`: the norm, the `ω`-component of `q`
@@ -569,6 +572,15 @@ theorem cliffordProjection_twist_kahlerForm_apply
     canonicalHalfSpinorTwistEquivProd_symm_mk_zero, hu₁]
   simp
 
+include hJV hu hu₁ hωV hJx in
+/-- **The norm of `P_α` of the twist**: `‖P_α ψ‖ = ‖α‖`, where `α ∈ E_x` is the `E`-component of
+`ψ`, since `P_α ψ = u₀ ⊗ α` for a unit model spinor. -/
+theorem norm_cliffordProjection_twist_kahlerForm_apply
+    (ψ : ((𝔰).twist L).halfSpinorBundle o hQ b ρ hρ 1 x) :
+    ‖((𝔰).twist L).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm ψ‖ = ‖((σ' x) ψ).1‖ := by
+  rw [cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx,
+    SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul, norm_canonicalSpinor, hu₁, one_mul]
+
 omit [FiniteDimensional ℝ F] in
 include hJV hu hJx in
 /-- **`P_β` of the twist kills the summand `u₀ ⊗ E`**: `P_β (u₀(x) ⊗ ε) = 0`. -/
@@ -593,10 +605,10 @@ theorem norm_sq_eq_norm_fst_canonicalHalfSpinorTwistEquivProd_sq_add_norm_sq
       ‖((𝔰).twist L).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2 := by
   have h := SpinCStructure.cliffordProjection_apply_add_cliffordProjection_neg_apply
     (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) ((𝔰).twist L) Jx.kahlerForm ψ
-  rw [cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx] at h
   -- The two summands are orthogonal, since `P_β` is self-adjoint and kills the first.
-  have horth : ⟪(τ x).symm ((u₀ x) ⊗ₜ[ℂ] ((σ' x) ψ).1),
+  have horth : ⟪((𝔰).twist L).cliffordProjection o hQ b ρ hρ x Jx.kahlerForm ψ,
       ((𝔰).twist L).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ⟫_ℂ = 0 := by
+    rw [cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx]
     have hs := (SpinCStructure.isSelfAdjoint_cliffordProjection (o := o) (hQ := hQ) (b := b)
       (ρ := ρ) (hρ := hρ) ((𝔰).twist L) (-Jx.kahlerForm)).isSymmetric
       ((τ x).symm ((u₀ x) ⊗ₜ[ℂ] ((σ' x) ψ).1)) ψ
@@ -606,7 +618,7 @@ theorem norm_sq_eq_norm_fst_canonicalHalfSpinorTwistEquivProd_sq_add_norm_sq
         L hJV hu hJx, inner_zero_left]
   conv_lhs => rw [← h]
   rw [@norm_add_sq ℂ, horth, map_zero, mul_zero, add_zero,
-    SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul, norm_canonicalSpinor, hu₁, one_mul]
+    norm_cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx]
 
 include hJV hu hu₁ hωV hJx in
 /-- **The `ω`-component of `q_x` on the twisted splitting**: `⟪q_x(ψ), ω⟫ = (‖α‖² - ‖β‖²) / 2`,
@@ -617,8 +629,7 @@ theorem inner_quadraticTwoForm_twist_kahlerForm
       (‖((σ' x) ψ).1‖ ^ 2 -
         ‖((𝔰).twist L).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2) / 2 := by
   rw [SpinCStructure.inner_quadraticTwoForm (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ),
-    cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx,
-    SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul, norm_canonicalSpinor, hu₁, one_mul]
+    norm_cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx]
 
 include hJV hu hu₁ hωV hJx in
 /-- **The projected curvature term of Taubes's equations for the label `E`**: for a positive
@@ -637,8 +648,7 @@ theorem starProjection_quadraticTwoForm_twist_sqrt_smul_sub_smul {r : ℝ} (hr :
           Jx.kahlerForm := by
   rw [SpinCStructure.starProjection_quadraticTwoForm_sqrt_smul_sub_smul _
       (norm_kahlerForm_sq_eq_two hF hJx) hr,
-    cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx,
-    SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul, norm_canonicalSpinor, hu₁, one_mul]
+    norm_cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx]
 
 end Projection
 
