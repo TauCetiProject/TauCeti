@@ -116,9 +116,7 @@ theorem smul_abelianizationProPTransfer (q : G ⧸ V) (g : G) :
 @[simp]
 theorem abelianizationProPTransfer_top (g : G) :
     abelianizationProPTransfer p G ⊤ g =
-      abelianizationProPMk p G ⊤ ⟨g, Subgroup.mem_top g⟩ := by
-  have : Subsingleton (G ⧸ (⊤ : Subgroup G)) := QuotientGroup.subsingleton_quotient_top
-  simpa only [Fintype.prod_subsingleton _ (1 : G ⧸ (⊤ : Subgroup G)), one_smul] using
-    abelianizationProPTransfer_apply_of_mem p G ⊤ ⟨g, Subgroup.mem_top g⟩
+      abelianizationProPMk p G ⊤ ⟨g, Subgroup.mem_top g⟩ :=
+  MonoidHom.transfer_top _ g
 
 end TauCeti
