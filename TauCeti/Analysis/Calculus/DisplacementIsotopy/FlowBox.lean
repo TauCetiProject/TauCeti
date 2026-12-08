@@ -26,7 +26,7 @@ Its suspension still advances the time coordinate at unit speed. It agrees with 
 slab `τ₀ < τ < τ₁` when `ρ` is constant on each side of it
 (`TauCeti.timeDependentFlowBoxPushforward_displacementIsotopyGenerator_of_notMem_Ioo`). Its integral
 curves are the images `t ↦ (t, φ(τ₀, t) (h_t w))` of the tracks of the isotopy
-(`TauCeti.isIntegralCurve_timeDependentSuspension_timeDependentFlowBoxPushforward`), and for a
+(`TauCeti.isIntegralCurve_timeDependentFlowBoxPushforward_displacementIsotopyGenerator`), and for a
 cutoff with `ρ τ₀ = 0` and `ρ τ₁ = 1` its transit map from the level `τ₀` to the level `τ₁` is
 `φ(τ₀, τ₁) ∘ h`, where that of `v` is `φ(τ₀, τ₁)`
 (`IsIntegralCurveOn.apply_add_sub_eq_timeDependentFlow_of_displacementIsotopyGenerator`).
@@ -41,7 +41,7 @@ map `h` and a `C^(n+1)` cutoff `ρ`, `1 ≤ n`.
 
 * `TauCeti.timeDependentFlowBoxPushforward_displacementIsotopyGenerator_of_notMem_Ioo`: the
   steered field is `v` outside the open slab.
-* `TauCeti.isIntegralCurve_timeDependentSuspension_timeDependentFlowBoxPushforward`: the curves
+* `TauCeti.isIntegralCurve_timeDependentFlowBoxPushforward_displacementIsotopyGenerator`: the curves
   `t ↦ (t, φ(τ₀, t) (h_t w))` are integral curves of the steered field.
 * `IsIntegralCurveOn.apply_add_sub_eq_timeDependentFlow_of_displacementIsotopyGenerator`: the
   transit map of the steered field across the slab is `φ(τ₀, τ₁) ∘ h`.
@@ -75,7 +75,7 @@ theorem TauCeti.timeDependentFlowBoxPushforward_displacementIsotopyGenerator_of_
 
 /-- **The tracks of the steered field**: for a jointly `C¹` field `v` and a differentiable `ρ`, the
 curve `t ↦ (t, φ(τ₀, t) (h_t w))` is an integral curve of the suspension of the steered field. -/
-theorem TauCeti.isIntegralCurve_timeDependentSuspension_timeDependentFlowBoxPushforward
+theorem TauCeti.isIntegralCurve_timeDependentFlowBoxPushforward_displacementIsotopyGenerator
     (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2) (hu : LipschitzWith c fun z ↦ h z - z)
     (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hρd : Differentiable ℝ ρ) (w : E) :
     IsIntegralCurve (fun t ↦ (t, timeDependentFlow v hv τ₀ t (displacementIsotopy h ρ t w)))

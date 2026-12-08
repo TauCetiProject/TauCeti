@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.Calculus.VectorField
 public import TauCeti.Dynamics.Flow.Variational
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
+public import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 
 /-!
 # The flow box of a time-dependent vector field
@@ -284,20 +285,12 @@ theorem isIntegralCurveOn_timeDependentFlowBox_comp_iff
         (fun _ ↦ timeDependentSuspension (timeDependentFlowBoxPushforward hv τ₀ w)) s ↔
       IsIntegralCurveOn γ (fun _ ↦ timeDependentSuspension w) s := by
   set D := timeDependentFlowBoxDiffeomorph hv τ₀ 0 (by simpa using hvs)
-  refine ⟨fun hγ t ht ↦ ?_, fun hγ t ht ↦ ?_⟩
-  · -- Pull back along the inverse: `γ = Ψ⁻¹ ∘ (Ψ ∘ γ)`.
-    have hinv := D.fderiv_symm_comp_fderiv one_ne_zero (γ t)
-    have h := (D.symm.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivWithinAt t (hγ t ht)
-    simp only [D, coe_timeDependentFlowBoxDiffeomorph,
-      coe_timeDependentFlowBoxDiffeomorph_symm] at hinv h
-    -- The inverse differential sends `(1, Ψ_* w)` at `Ψ (γ t)` back to `(1, w)` at `γ t`.
-    have hback := DFunLike.congr_fun hinv (timeDependentSuspension w (γ t))
-    rw [ContinuousLinearMap.comp_apply, fderiv_timeDependentFlowBox_timeDependentSuspension hvs,
-      ContinuousLinearMap.id_apply] at hback
-    simpa only [← comp_assoc, Homeomorph.symm_comp_self, id_comp, comp_apply, hback] using h
-  · have h := (D.differentiable one_ne_zero (γ t)).hasFDerivAt.comp_hasDerivWithinAt t (hγ t ht)
-    simp only [D, coe_timeDependentFlowBoxDiffeomorph] at h
-    rwa [fderiv_timeDependentFlowBox_timeDependentSuspension hvs] at h
+  have hXY (p : ℝ × E) : mfderiv 𝓘(ℝ, ℝ × E) 𝓘(ℝ, ℝ × E) D p (timeDependentSuspension w p) =
+      timeDependentSuspension (timeDependentFlowBoxPushforward hv τ₀ w) (D p) := by
+    rw [mfderiv_eq_fderiv]
+    exact fderiv_timeDependentFlowBox_timeDependentSuspension hvs w p
+  exact isMIntegralCurveOn_iff_isIntegralCurveOn.symm.trans <|
+    (D.isMIntegralCurveOn_comp_iff (by simp) hXY).trans isMIntegralCurveOn_iff_isIntegralCurveOn
 
 /-- The image under the flow box of an integral curve of the suspension of `w` is an integral
 curve of the suspension of its pushforward. -/
