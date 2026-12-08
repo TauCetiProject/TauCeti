@@ -73,6 +73,7 @@ identity from which the second derivative of an isometry between two metrics is 
 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
+* `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
   of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
@@ -132,6 +133,11 @@ theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAd
   exact funext fun _ ↦ (innerSL 𝕜 v).fderiv
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The derivative of the squared norm at `x` has norm `2 ‖x‖`. -/
+theorem TauCeti.norm_fderiv_norm_sq (x : E) : ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x‖ = 2 * ‖x‖ := by
+  rw [fderiv_norm_sq_apply, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, innerSL_apply_norm]
+  norm_num
 
 /-- The second derivative of the squared norm is twice the inner product:
 `D²(‖·‖²)(y) = 2 • innerSL ℝ` at every point `y`. -/

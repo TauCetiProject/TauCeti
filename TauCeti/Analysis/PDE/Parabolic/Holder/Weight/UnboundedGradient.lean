@@ -31,12 +31,18 @@ file shows that the bound on the gradient cannot be dropped. For uniformly ellip
 coefficients and a Hessian of `ℓ` with bounded entries, `c_w` is bounded above exactly when the
 gradient of `ℓ` is bounded, since the term `∑ᵢⱼ aⁱʲ ∂ᵢℓ ∂ⱼℓ` is at least `λ ‖∇ℓ‖²`.
 
-The weight `w = exp ‖x‖²` is the basic example. Its logarithm has the constant Hessian `2 I`
-and the gradient `2 x`, and its conjugated potential is `c + 2 tr a + 4 ∑ᵢⱼ aⁱʲ xᵢ xⱼ + 2 ⟪x, b⟫`,
-which contains `4 a x²` on the line. This potential is unbounded above at every time at which `a`
-is uniformly elliptic, and no bounded Hölder functions are the partial derivatives of `‖x‖²`, so
-the weighted Schauder estimate `TauCeti.ParabolicC2HolderSpace.exists_norm_le_of_eq_exp_mul`,
-whose constant depends on a bound for these partial derivatives, does not apply to this weight.
+The weight `w = exp ‖x‖²` is the basic example. `Weight/Linear.lean` already excludes it
+directly: no bounded Hölder functions are the partial derivatives `2 xᵢ` of `‖x‖²`
+(`TauCeti.ParabolicC2HolderSpace.not_exists_fderiv_norm_sq_eq`), and its conjugated potential is
+unbounded above on every nonempty slab
+(`TauCeti.ParabolicC2HolderSpace.not_bddAbove_range_add_sum_mul_fderiv_norm_sq`). This file adds
+the general criterion, of which that exclusion is the case of the constant Hessian `2 I` and the
+gradient `2 x`. As corollaries it records the conjugated potential
+`c + 2 tr a + 4 ∑ᵢⱼ aⁱʲ xᵢ xⱼ + 2 ⟪x, b⟫` at every point, which contains `4 a x²` on the line, and
+the sharper fact that this potential is unbounded above already at each single time at which `a`
+is uniformly elliptic. So the weighted Schauder estimate
+`TauCeti.ParabolicC2HolderSpace.exists_norm_le_of_eq_exp_mul`, whose constant depends on a bound
+for the partial derivatives of `ℓ`, applies to no weight whose logarithm has unbounded gradient.
 
 ## Main declarations
 
@@ -51,9 +57,8 @@ whose constant depends on a bound for these partial derivatives, does not apply 
 * `TauCeti.PDE.not_exists_holderSpace_forall_fderiv_eq`: if `∇ℓ` is unbounded, the partial
   derivatives of `ℓ` are not bounded Hölder functions.
 * `TauCeti.PDE.add_sum_sum_mul_add_fderiv_norm_sq`: the conjugated potential of `exp ‖x‖²`.
-* `TauCeti.ParabolicC2HolderSpace.not_bddAbove_range_add_sum_sum_mul_add_sum_mul_norm_sq` and
-  `TauCeti.PDE.not_exists_holderSpace_forall_fderiv_norm_sq_eq`: the weight `exp ‖x‖²` is
-  excluded.
+* `TauCeti.ParabolicC2HolderSpace.not_bddAbove_range_add_sum_sum_mul_add_sum_mul_norm_sq`: the
+  conjugated potential of `exp ‖x‖²` is unbounded above at each time.
 
 ## References
 
@@ -213,13 +218,6 @@ theorem not_exists_holderSpace_forall_fderiv_eq {α : ℝ≥0} {ℓ : EuclideanS
 /-! ### The weight `exp ‖x‖²` -/
 
 omit [DecidableEq ι] in
-/-- The gradient of `‖x‖²` has norm `2 ‖x‖`. -/
-private theorem norm_fderiv_norm_sq (x : EuclideanSpace ℝ ι) :
-    ‖fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) x‖ = 2 * ‖x‖ := by
-  rw [fderiv_norm_sq_apply, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, innerSL_apply_norm]
-  norm_num
-
-omit [DecidableEq ι] in
 /-- On `ℝⁿ` with `n ≥ 1`, the gradient `2 x` of `‖x‖²` is unbounded. -/
 private theorem not_bddAbove_range_norm_fderiv_norm_sq [Nonempty ι] :
     ¬BddAbove (range fun x : EuclideanSpace ℝ ι ↦
@@ -255,18 +253,11 @@ theorem add_sum_sum_mul_add_fderiv_norm_sq (A : Matrix ι ι ℝ) (b : Euclidean
       2 * x i := fun i ↦ by
     simp [fderiv_norm_sq_apply, EuclideanSpace.inner_single_right]
   have hq : ∑ i, ∑ j, A i j * (2 * x i * (2 * x j)) = 4 * A.toQuadraticForm' x := by
-    simp only [toQuadraticForm'_apply, dotProduct, mulVec, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    simp only [toQuadraticForm'_apply_eq_sum_sum, Finset.mul_sum, mul_mul_mul_comm (2 : ℝ),
+      mul_left_comm (4 : ℝ) (A _ _)]
+    norm_num
   simp only [mul_add, Finset.sum_add_distrib, hφ, hq]
   linarith
-
-/-- **The weight `exp ‖x‖²` is excluded: its partial derivatives are not bounded Hölder
-functions.** On `ℝⁿ` with `n ≥ 1`, no `dℓ i` in the bounded Hölder space equal the partial
-derivatives `2 xᵢ` of `‖x‖²`. -/
-theorem not_exists_holderSpace_forall_fderiv_norm_sq_eq [Nonempty ι] {α : ℝ≥0} :
-    ¬∃ dℓ : ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ, ∀ i x,
-      fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) x (EuclideanSpace.single i 1) = dℓ i x :=
-  not_exists_holderSpace_forall_fderiv_eq not_bddAbove_range_norm_fderiv_norm_sq
 
 end PDE
 
@@ -314,7 +305,9 @@ theorem bddAbove_range_add_sum_sum_mul_add_sum_mul_iff
 `n ≥ 1`, let the parabolic Hölder coefficients be uniformly elliptic with constant `λ > 0` at the
 time `t`. Then the zeroth-order coefficient
 `c_w = c + 2 tr a + 4 ∑ᵢⱼ aⁱʲ xᵢ xⱼ + 2 ∑ᵢ bⁱ xᵢ` of the operator conjugated by `exp ‖x‖²` is
-unbounded above at the time `t`. -/
+unbounded above at the time `t`. This sharpens
+`TauCeti.ParabolicC2HolderSpace.not_bddAbove_range_add_sum_mul_fderiv_norm_sq`, which assumes
+ellipticity on the whole slab and concludes that `c_w` is unbounded above on the slab. -/
 theorem not_bddAbove_range_add_sum_sum_mul_add_sum_mul_norm_sq [Nonempty ι]
     (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)
     (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) t₀ t₁) ℝ)

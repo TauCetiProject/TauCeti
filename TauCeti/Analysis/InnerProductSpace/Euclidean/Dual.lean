@@ -31,6 +31,7 @@ namespace EuclideanSpace
 
 /-- The coordinates of the Riesz representative of a linear functional `φ` on `ℝⁿ` are its values
 `φ(eᵢ)` on the standard basis. -/
+@[simp]
 theorem toDual_symm_apply (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) (i : ι) :
     (toDual ℝ (EuclideanSpace ℝ ι)).symm φ i = φ (EuclideanSpace.single i 1) := by
   rw [← InnerProductSpace.toDual_symm_apply, EuclideanSpace.inner_single_right]
@@ -51,6 +52,4 @@ theorem Matrix.toQuadraticForm'_toDual_symm (A : Matrix ι ι ℝ)
     (φ : StrongDual ℝ (EuclideanSpace ℝ ι)) :
     A.toQuadraticForm' ((toDual ℝ (EuclideanSpace ℝ ι)).symm φ) =
       ∑ i, ∑ j, A i j * (φ (EuclideanSpace.single i 1) * φ (EuclideanSpace.single j 1)) := by
-  simp only [toQuadraticForm'_apply, dotProduct, mulVec, Finset.mul_sum,
-    EuclideanSpace.toDual_symm_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  simp only [toQuadraticForm'_apply_eq_sum_sum, EuclideanSpace.toDual_symm_apply]
