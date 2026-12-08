@@ -139,7 +139,7 @@ theorem realCharacter_eq_zero_iff_subset_ker_of_mem_intrinsicInterior_arrangemen
     row_eq_zero_iff_forall_of_mem_intrinsicInterior hx ⟨n, hn⟩
 
 /-- Each arrangement wall lies in the hyperplane of a nonzero retained degree. -/
-theorem exists_degree_of_mem_arrangementComplex_walls {k : ℕ} {P : Set V}
+theorem exists_subset_ker_of_mem_arrangementComplex_walls {k : ℕ} {P : Set V}
     (hP : P ∈ (d.arrangementComplex h k).walls) :
     ∃ n ∈ d.cutoff k \ {0}, P ⊆ (h.realCharacter (AddMonoidHom.eval n)).ker := by
   obtain ⟨n, hn⟩ := exists_subset_zeroLocus_of_mem_ofArrangement_walls _ _ hP
@@ -171,7 +171,7 @@ theorem mem_iUnion_arrangementComplex_walls_iff (k : ℕ) (x : V) :
   simp only [mem_iUnion]
   constructor
   · rintro ⟨P, hP, hxP⟩
-    obtain ⟨n, hn, hsub⟩ := d.exists_degree_of_mem_arrangementComplex_walls h hP
+    obtain ⟨n, hn, hsub⟩ := d.exists_subset_ker_of_mem_arrangementComplex_walls h hP
     exact ⟨n, hn, hsub hxP⟩
   · rintro ⟨n, hn, hx⟩
     obtain ⟨P, hP, hxP, _⟩ := d.exists_mem_arrangementComplex_walls_subset_ker h hn hx
@@ -195,7 +195,7 @@ theorem mem_arrangementComplex_walls_iff_of_finrank_eq_one (hdim : Module.finran
     simpa [hdir] using hmem
   constructor
   · intro hP
-    obtain ⟨n, hn, _⟩ := d.exists_degree_of_mem_arrangementComplex_walls h hP
+    obtain ⟨n, hn, _⟩ := d.exists_subset_ker_of_mem_arrangementComplex_walls h hP
     exact ⟨hsingleton hP, ⟨n, hn⟩⟩
   · rintro ⟨rfl, n, hn⟩
     obtain ⟨Q, hQ, _, _⟩ := d.exists_mem_arrangementComplex_walls_subset_ker h hn
