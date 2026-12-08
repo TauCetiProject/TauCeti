@@ -45,6 +45,7 @@ theorem hasFormalDegree_haarProb_externalTensor
     (hiτ : Representation.IsIrreducible τ.toRepresentation) :
     HasFormalDegree (σ.externalTensor τ) (haarProb (G × H))
       (formalDegree σ (haarProb G) * formalDegree τ (haarProb H)) := by
+  letI : SMul ℝ (V ⊗[𝕜] W) := (Module.restrictScalars ℝ 𝕜 (V ⊗[𝕜] W)).toSMul
   letI : Module ℝ (V ⊗[𝕜] W) := Module.restrictScalars ℝ 𝕜 _
   letI : NormedSpace ℝ (V ⊗[𝕜] W) := NormedSpace.restrictScalars ℝ 𝕜 _
   let : IsScalarTower ℝ 𝕜 (V ⊗[𝕜] W) :=
