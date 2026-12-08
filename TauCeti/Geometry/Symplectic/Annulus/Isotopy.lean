@@ -65,15 +65,19 @@ three translates of the path covering `y ∈ [-1, 0]`, `[0, 1]` and `[1, 2]`). T
 square and deck invariance these contain a common collar `ℝ × (-δ, 1 + δ)`, on which every `N_j`
 therefore twists negatively.
 
-A second version, `TauCeti.exists_ne_fixedPoints_of_isotopy`, treats an isotopy from the identity
+A second version, `TauCeti.exists_ne_fixedPoints_of_isotopy`, treats a family from the identity
 (`φ_0` is the identity on the strip) whose maps are only homeomorphisms of the plane which are `C³`
 with `C³` inverses and commute with the deck translation on a collar `ℝ × J` of the strip, with
-derivatives jointly continuous over the closed strip. Its time-one map `φ_1` then has two fixed
-points in `[0, 1) × (0, 1)`. Here the twist signs of the factors `N_j` are first obtained on the
-closed strip (`TauCeti.exists_pos_forall_fderiv_stripTwistChain_two_mul_apply_fst_pos_and_neg`).
-Being `C³` and twisting negatively are open conditions invariant under the deck translation, so
-they hold on an open set containing the strip and invariant under the integer translations, and
-such a set contains a band `ℝ × J'` (`IsCompact.exists_univ_prod_thickening_subset_open`).
+derivatives jointly continuous over the closed strip. The lifts, starting at the identity on the
+strip, of an area-preserving isotopy of the annulus from the identity with this regularity are such
+a family; continuity of the maps themselves in the time variable is not assumed. If the time-one
+map `φ_1` moves the lower boundary line `ℝ × {0}` strictly to the left and the upper boundary line
+`ℝ × {1}` strictly to the right, it has two fixed points in `[0, 1) × (0, 1)`. Here the twist signs
+of the factors `N_j` are first obtained on the closed strip
+(`TauCeti.exists_pos_forall_fderiv_stripTwistChain_two_mul_apply_fst_pos_and_neg`). Being `C³` and
+twisting negatively are open conditions invariant under the deck translation, so they hold on an
+open set containing the strip and invariant under the integer translations, and such a set contains
+a band `ℝ × J'` (`IsCompact.exists_univ_prod_thickening_subset_open`).
 
 ## Main results
 
@@ -81,9 +85,11 @@ such a set contains a band `ℝ × J'` (`IsCompact.exists_univ_prod_thickening_s
   isotopy of the closed annulus which displaces the two boundary circles strictly in opposite
   directions has two fixed points in the interior of the annulus which are not deck translates of
   each other.
-* `TauCeti.exists_ne_fixedPoints_of_isotopy`: the time-one map of an area-preserving isotopy of the
+* `TauCeti.exists_ne_fixedPoints_of_isotopy`: the time-one map of an area-preserving family of the
   annulus from the identity, regular only near the strip, displacing the boundary circles strictly
-  in opposite directions, has two fixed points in `[0, 1) × (0, 1)`.
+  in opposite directions, has two fixed points in `[0, 1) × (0, 1)`. The hypotheses ask for joint
+  continuity of the derivatives only, not of the maps, in the time variable; regular isotopies
+  (their lifts, starting at the identity on the strip) are a special case.
 
 ## References
 
@@ -567,17 +573,19 @@ private theorem exists_periodic_stripTwistChain_of_band
   · rw [Pi.one_def, stripClosingDefect_stripTwistChain h0 hK hline (by simp) x, sub_pos]
     exact hlt₁ x
 
-/-! ### The theorem for an isotopy from the identity, regular near the strip -/
+/-! ### The theorem for a family from the identity, regular near the strip -/
 
-/-- **Two fixed points of the time-one map of an area-preserving isotopy of the annulus.** Let
+/-- **Two fixed points of the time-one map of an area-preserving family of the annulus.** Let
 `t ↦ φ_t`, `t ∈ [0, 1]`, be homeomorphisms of the plane, `C³` with `C³` inverses on a band `ℝ × J`
 over an open set `J ⊇ [0, 1]` and commuting with the deck translation `(x, y) ↦ (x + 1, y)` there,
 with derivatives jointly continuous in `(t, p)` over the closed strip, mapping the strip
 `ℝ × [0, 1]` and each of its boundary lines onto itself, preserving the area form `dx ∧ dy` on
-the strip, and with `φ_0` the identity on the strip. These are the lifts of an area-preserving
-isotopy of the closed annulus from the identity. If `φ_1` moves the lower boundary line strictly
-to the left and the upper one strictly to the right, then `φ_1` has two fixed points in
-`[0, 1) × (0, 1)`, distinct points of the annulus. -/
+the strip, and with `φ_0` the identity on the strip. The lifts, starting at the identity on the
+strip, of an area-preserving isotopy of the closed annulus from the identity with this regularity
+satisfy these hypotheses. They are weaker than an isotopy: only the derivatives are assumed
+continuous in `t`, not the maps themselves, so the family need not be continuous in time. If `φ_1`
+moves the lower boundary line strictly to the left and the upper one strictly to the right, then
+`φ_1` has two fixed points in `[0, 1) × (0, 1)`, distinct points of the annulus. -/
 theorem exists_ne_fixedPoints_of_isotopy (hJ : IsOpen J) (h01 : Icc (0 : ℝ) 1 ⊆ J)
     (hφ : ∀ t ∈ Icc (0 : ℝ) 1, ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 3 (φ t) q)
     (hφs : ∀ t ∈ Icc (0 : ℝ) 1, ∀ q ∈ Prod.snd ⁻¹' J, ContDiffAt ℝ 3 (φ t).symm q)
