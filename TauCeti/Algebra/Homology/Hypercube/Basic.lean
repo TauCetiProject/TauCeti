@@ -181,17 +181,16 @@ theorem arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert [DecidableEq 
       (H.arrow (insert a (insert b S)) (insert a (insert b S)) ∘ₗ
           H.arrow S (insert a (insert b S)) +
         H.arrow S (insert a (insert b S)) ∘ₗ H.arrow S S) = 0 := by
-  have h := H.sum_powerset_arrow_comp_arrow (S := S) (T := insert a (insert b S))
-    ((subset_insert _ _).trans (subset_insert _ _))
   -- The vertices `S ∪ V` for `V ⊆ {a, b}` are `S`, `S ∪ {b}`, `S ∪ {a}` and `S ∪ {a, b}`.
-  have hb' := sum_powerset_insert (β := C S →ₗ[R] C (insert a (insert b S)))
-    (s := ∅) (notMem_empty b)
-  rw [insert_sdiff_of_notMem _ ha, insert_sdiff_of_notMem _ hb, Finset.sdiff_self,
-    sum_powerset_insert (by simpa using hab), hb', hb'] at h
-  simp only [powerset_empty, sum_singleton, insert_empty] at h
-  rw [Finset.union_empty, Finset.union_insert, Finset.union_singleton, Finset.union_singleton] at h
-  rw [← h]
-  abel
+  have hV (F : Finset ι → (C S →ₗ[R] C (insert a (insert b S)))) :
+      ∑ V ∈ (insert a (insert b S) \ S).powerset, F (S ∪ V) =
+        F S + F (insert b S) + (F (insert a S) + F (insert a (insert b S))) := by
+    simp only [insert_sdiff_of_notMem _ ha, insert_sdiff_of_notMem _ hb, Finset.sdiff_self,
+      sum_powerset_insert, mem_insert, hab, notMem_empty, or_false, not_false_eq_true,
+      powerset_empty, sum_singleton, Finset.union_empty, Finset.union_insert]
+  rw [← (hV fun U ↦ H.arrow U _ ∘ₗ H.arrow S U).symm.trans
+    (H.sum_powerset_arrow_comp_arrow ((subset_insert _ _).trans (subset_insert _ _)))]
+  ac_rfl
 
 /-- **Edge maps around a square anticommute when the corner vertices have no differential**: from
 `S` to `T = S ∪ {a, b}`, for distinct `a, b ∉ S`, if `D_{S,S} = 0` and `D_{T,T} = 0` then the two
@@ -217,7 +216,8 @@ theorem arrow_comp_arrow_comm_of_insert_insert [DecidableEq ι] (h2 : (2 : R) = 
   have hx := LinearMap.congr_fun (H.arrow_comp_arrow_add_arrow_comp_arrow_of_insert_insert ha hb
     hab hS hT) x
   rw [LinearMap.add_apply, LinearMap.zero_apply] at hx
-  rw [← add_zero ((_ ∘ₗ _) x), ← hy, ← add_assoc, hx, zero_add]
+  -- `y` is its own additive inverse, and additive inverses in a monoid are unique.
+  exact left_neg_eq_right_neg hx hy
 
 /-! ### The total complex -/
 

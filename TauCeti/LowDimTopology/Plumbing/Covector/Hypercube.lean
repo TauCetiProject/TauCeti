@@ -343,8 +343,9 @@ private theorem completedCovectorVertexDifferential_single_apply (S T : Finset V
     · exact absurd (by simp [g, Pi.single_eq_of_ne hE]) hC
   have key : ∑ᶠ C, g C =
       ∑ᶠ K, (P.covectorDifferentialOnGenerator ⟨K, Sᶜ⟩ ⟨K', Tᶜ⟩ : PowerSeries (ZMod 2)) * f K := by
-    rw [← finsum_mem_univ g, ← finsum_mem_inter_support g, Set.univ_inter,
-      ← Set.inter_eq_right.2 hsupp, finsum_mem_inter_support, finsum_mem_range hinj]
+    rw [← finsum_mem_univ g,
+      finsum_mem_inter_support_eq' g _ _ fun _ hC ↦ iff_of_true trivial (hsupp hC),
+      finsum_mem_range hinj]
     simp [g]
   rw [← key]
   simp [completedCovectorVertexDifferential, completedCovectorDifferential_apply, g]
