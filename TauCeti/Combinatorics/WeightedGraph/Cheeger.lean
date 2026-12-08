@@ -87,8 +87,8 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-! ### Conductance -/
 
-/-- The conductance `cut(S) / min (vol S) (vol Sᶜ)` of a set of vertices. It is `0` when `S` or
-its complement has volume `0`. -/
+/-- The conductance `cut(S) / min (vol S) (vol Sᶜ)` of a set of vertices. For nonnegative weights,
+it is `0` when `S` or its complement has volume `0`. -/
 noncomputable def conductance (W : Matrix V V ℝ) (S : Finset V) : ℝ :=
   cutWeight W S / min (graphVolume W S) (graphVolume W Sᶜ)
 
@@ -371,23 +371,6 @@ private theorem two_mul_cheegerConstant_mul_sum_le {W : Matrix V V ℝ} (hW : �
 
 /-! ### The lower bounds -/
 
-/-- For symmetric weights, `∑ᵢⱼ Wᵢⱼ (gᵢ + gⱼ)² = 4 ∑ᵢ dᵢ gᵢ² - 2 gᵀ L g`. -/
-private theorem sum_sum_mul_add_sq {W : Matrix V V ℝ} (hW : W.IsSymm) (g : V → ℝ) :
-    ∑ i, ∑ j, W i j * (g i + g j) ^ 2 =
-      4 * ∑ i, degree W i * g i ^ 2 - 2 * (g ⬝ᵥ (laplacian W *ᵥ g)) := by
-  have h1 : ∑ i, ∑ j, W i j * g i ^ 2 = ∑ i, degree W i * g i ^ 2 :=
-    sum_congr rfl fun i _ ↦ by rw [← sum_mul, degree_def]
-  have h2 : ∑ i, ∑ j, W i j * g j ^ 2 = ∑ i, degree W i * g i ^ 2 := by
-    rw [sum_comm]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [← sum_mul, degree_def]
-    exact congrArg (· * g j ^ 2) (sum_congr rfl fun i _ ↦ hW.apply j i)
-  have h3 (i j : V) : W i j * (g i + g j) ^ 2 =
-      2 * (W i j * g i ^ 2) + 2 * (W i j * g j ^ 2) - W i j * (g i - g j) ^ 2 := by ring
-  simp only [h3, sum_sub_distrib, sum_add_distrib, ← mul_sum, h1, h2,
-    dotProduct_laplacian_mulVec_self hW]
-  ring
-
 /-- The sharp estimate behind the Cheeger inequality. In a weighted graph with Cheeger constant
 `h`, a function `u` whose support has at most half of the total volume, with `D = ∑ᵢ dᵢ uᵢ²`
 and `E = uᵀ L u`, satisfies `h² D² ≤ E (2 D - E)`. -/
@@ -406,8 +389,10 @@ private theorem cheegerConstant_sq_mul_sq_le {W : Matrix V V ℝ} (hW : IsWeight
       (fun p _ ↦ mul_nonneg (hW.nonneg _ _) (sq_nonneg _)) fun p _ ↦ le_of_eq ?_
     rw [mul_pow, sq_abs]
     ring
-  rw [sum_sum_mul_add_sq hW.symm, show ∑ i, ∑ j, W i j * (u i - u j) ^ 2 =
-    2 * (u ⬝ᵥ (laplacian W *ᵥ u)) by rw [hE, mul_div_cancel₀ _ two_ne_zero]] at hCS
+  have henergy : ∑ i, ∑ j, W i j * (u i - u j) ^ 2 =
+      2 * (u ⬝ᵥ (laplacian W *ᵥ u)) := by
+    rw [hE, mul_div_cancel₀ _ two_ne_zero]
+  rw [sum_sum_mul_add_sq hW.symm, henergy] at hCS
   have hD : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
     sum_nonneg fun i _ ↦ mul_nonneg (degree_nonneg (hW.nonneg i)) (sq_nonneg _)
   have hsq := pow_le_pow_left₀ (mul_nonneg zero_le_two
@@ -449,48 +434,6 @@ private theorem exists_two_mul_graphVolume_le {W : Matrix V V ℝ} (hW : ∀ i j
   have hmono : graphVolume W {i | f i < f k} ≤ graphVolume W {i | f i ≤ f j} :=
     graphVolume_mono hW fun i hi ↦ mem_filter.2 ⟨mem_univ i, hjmax i hi⟩
   linarith
-
-/-- In a weighted graph, the Laplacian quadratic forms of the two parts `(f - c)⁺` and
-`(f - c)⁻` of a function `f` about a level `c` sum to at most that of `f`. -/
-private theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ}
-    (hW : IsWeightedGraph W) (f : V → ℝ) (c : ℝ) :
-    (fun i ↦ max (f i - c) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (f i - c) 0) +
-      (fun i ↦ max (c - f i) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (c - f i) 0) ≤
-      f ⬝ᵥ (laplacian W *ᵥ f) := by
-  simp only [dotProduct_laplacian_mulVec_self hW.symm]
-  rw [← add_div, ← sum_add_distrib]
-  refine div_le_div_of_nonneg_right (sum_le_sum fun i _ ↦ ?_) zero_le_two
-  rw [← sum_add_distrib]
-  refine sum_le_sum fun j _ ↦ ?_
-  rw [← mul_add]
-  refine mul_le_mul_of_nonneg_left ?_ (hW.nonneg i j)
-  rcases le_total c (f i) with hi | hi <;> rcases le_total c (f j) with hj | hj
-  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_left (sub_nonneg.2 hj),
-      max_eq_right (sub_nonpos.2 hi), max_eq_right (sub_nonpos.2 hj)]
-    nlinarith
-  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hj),
-      max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hj)]
-    nlinarith
-  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hj),
-      max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hj)]
-    nlinarith
-  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_right (sub_nonpos.2 hj),
-      max_eq_left (sub_nonneg.2 hi), max_eq_left (sub_nonneg.2 hj)]
-    nlinarith
-
-omit [DecidableEq V] in
-/-- The degree-weighted square sums of the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f`
-about a level `c` add up to `∑ᵢ dᵢ (fᵢ - c)²`. -/
-private theorem sum_degree_mul_max_sq_add (W : Matrix V V ℝ) (f : V → ℝ) (c : ℝ) :
-    ∑ i, degree W i * max (f i - c) 0 ^ 2 + ∑ i, degree W i * max (c - f i) 0 ^ 2 =
-      ∑ i, degree W i * f i ^ 2 - 2 * c * ∑ i, degree W i * f i + c ^ 2 * ∑ i, degree W i := by
-  rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_add_distrib]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rcases le_total c (f i) with hi | hi
-  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hi)]
-    ring
-  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hi)]
-    ring
 
 /-- The estimate `h² ≤ ρ (2 - ρ)` for the Rayleigh quotient `ρ` of a function `u` whose support
 has at most half of the total volume of a weighted graph with Cheeger constant `h`. -/

@@ -66,7 +66,9 @@ graph, live in the namespace `SimpleGraph`.
 The definitions and original lemmas were written from scratch, with AI assistance (Claude).
 The degree-zero Laplacian lemmas and normalized-Laplacian symmetry and scaling lemmas are
 adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean` of lean-ASGT
-(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude).
+(<https://github.com/bjbraams/lean-ASGT>), with AI assistance (Claude). The quadratic-form
+splitting identities are adapted from `ASGT/StandIns/KernelsAndSpectralMethods/Cheeger.lean`
+of the same source.
 
 ## References
 
@@ -206,6 +208,65 @@ sum of squared differences. -/
 theorem dotProduct_laplacian_mulVec_self {W : Matrix V V ℝ} (hW : W.IsSymm) (f : V → ℝ) :
     f ⬝ᵥ (laplacian W *ᵥ f) = (∑ i, ∑ j, W i j * (f i - f j) ^ 2) / 2 := by
   simpa only [pow_two, mul_assoc] using dotProduct_laplacian_mulVec hW f f
+
+/-- For symmetric weights, `∑ᵢⱼ Wᵢⱼ (gᵢ + gⱼ)² = 4 ∑ᵢ dᵢ gᵢ² - 2 gᵀ L g`. -/
+theorem sum_sum_mul_add_sq {W : Matrix V V ℝ} (hW : W.IsSymm) (g : V → ℝ) :
+    ∑ i, ∑ j, W i j * (g i + g j) ^ 2 =
+      4 * ∑ i, degree W i * g i ^ 2 - 2 * (g ⬝ᵥ (laplacian W *ᵥ g)) := by
+  have h1 : ∑ i, ∑ j, W i j * g i ^ 2 = ∑ i, degree W i * g i ^ 2 :=
+    sum_congr rfl fun i _ ↦ by rw [← sum_mul, degree_def]
+  have h2 : ∑ i, ∑ j, W i j * g j ^ 2 = ∑ i, degree W i * g i ^ 2 := by
+    rw [sum_comm]
+    refine sum_congr rfl fun j _ ↦ ?_
+    rw [← sum_mul, degree_def]
+    exact congrArg (· * g j ^ 2) (sum_congr rfl fun i _ ↦ hW.apply j i)
+  have h3 (i j : V) : W i j * (g i + g j) ^ 2 =
+      2 * (W i j * g i ^ 2) + 2 * (W i j * g j ^ 2) - W i j * (g i - g j) ^ 2 := by ring
+  simp only [h3, sum_sub_distrib, sum_add_distrib, ← mul_sum, h1, h2,
+    dotProduct_laplacian_mulVec_self hW]
+  ring
+
+/-- In a weighted graph, the Laplacian quadratic forms of the two parts `(f - c)⁺` and
+`(f - c)⁻` of a function `f` about a level `c` sum to at most that of `f`. -/
+theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ}
+    (hW : IsWeightedGraph W) (f : V → ℝ) (c : ℝ) :
+    (fun i ↦ max (f i - c) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (f i - c) 0) +
+      (fun i ↦ max (c - f i) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (c - f i) 0) ≤
+      f ⬝ᵥ (laplacian W *ᵥ f) := by
+  simp only [dotProduct_laplacian_mulVec_self hW.symm]
+  rw [← add_div, ← sum_add_distrib]
+  refine div_le_div_of_nonneg_right (sum_le_sum fun i _ ↦ ?_) zero_le_two
+  rw [← sum_add_distrib]
+  refine sum_le_sum fun j _ ↦ ?_
+  rw [← mul_add]
+  refine mul_le_mul_of_nonneg_left ?_ (hW.nonneg i j)
+  rcases le_total c (f i) with hi | hi <;> rcases le_total c (f j) with hj | hj
+  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_left (sub_nonneg.2 hj),
+      max_eq_right (sub_nonpos.2 hi), max_eq_right (sub_nonpos.2 hj)]
+    nlinarith
+  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hj),
+      max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hj)]
+    nlinarith
+  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hj),
+      max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hj)]
+    nlinarith
+  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_right (sub_nonpos.2 hj),
+      max_eq_left (sub_nonneg.2 hi), max_eq_left (sub_nonneg.2 hj)]
+    nlinarith
+
+omit [DecidableEq V] in
+/-- The degree-weighted square sums of the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f`
+about a level `c` add up to `∑ᵢ dᵢ (fᵢ - c)²`. -/
+theorem sum_degree_mul_max_sq_add (W : Matrix V V ℝ) (f : V → ℝ) (c : ℝ) :
+    ∑ i, degree W i * max (f i - c) 0 ^ 2 + ∑ i, degree W i * max (c - f i) 0 ^ 2 =
+      ∑ i, degree W i * f i ^ 2 - 2 * c * ∑ i, degree W i * f i + c ^ 2 * ∑ i, degree W i := by
+  rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_sub_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rcases le_total c (f i) with hi | hi
+  · rw [max_eq_left (sub_nonneg.2 hi), max_eq_right (sub_nonpos.2 hi)]
+    ring
+  · rw [max_eq_right (sub_nonpos.2 hi), max_eq_left (sub_nonneg.2 hi)]
+    ring
 
 /-- Symmetric weights with nonnegative off-diagonal entries give a positive
 semidefinite Laplacian. -/
