@@ -31,7 +31,6 @@ universe u r
 namespace TauCeti.KaehlerDeRham
 
 /-- The algebraic de Rham DG algebra, functorially in a commutative algebra over `R`. -/
-@[expose]
 noncomputable def functor (R : Type r) [CommRing R] :
     CommAlgCat.{u} R ⥤ DGAlgCat.{u} R where
   obj A := DGAlgCat.of R (A := ExteriorAlgebra A Ω[A⁄R]) (isDGAlgebra R A)
@@ -44,9 +43,30 @@ noncomputable def functor (R : Type r) [CommRing R] :
     apply DGAlgCat.hom_ext
     simp
 
+/-- The functor assigns the native de Rham DG algebra to each commutative algebra. -/
+@[simp]
+theorem functor_obj {R : Type r} [CommRing R] (A : CommAlgCat.{u} R) :
+    (functor R).obj A = DGAlgCat.of R
+      (A := ExteriorAlgebra A Ω[A⁄R]) (isDGAlgebra R A) := by
+  simp only [functor]
+
 /-- The underlying DG algebra map of the functor is the native de Rham map. -/
 @[simp]
 theorem functor_map_hom {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
-    ((functor R).map f).hom = map f.hom := rfl
+    HEq ((functor R).map f).hom (map f.hom) := by
+  simp only [functor]
+  exact heq_of_eq (DGAlgCat.hom_ofHom (map f.hom))
+
+/-- The functor map is the native de Rham map transported along the object formulas. -/
+theorem functor_map_eq {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
+    (functor R).map f = eqToHom (functor_obj A) ≫ DGAlgCat.ofHom (map f.hom) ≫
+      eqToHom (functor_obj B).symm := by
+  -- Within this module the object formulas are definitionally reflexive, so the
+  -- transports are definitionally identity morphisms by the definition of eqToHom.
+  change DGAlgCat.ofHom (map f.hom) =
+    (𝟙 (DGAlgCat.of R (A := ExteriorAlgebra A Ω[A⁄R]) (isDGAlgebra R A))) ≫
+      DGAlgCat.ofHom (map f.hom) ≫
+        (𝟙 (DGAlgCat.of R (A := ExteriorAlgebra B Ω[B⁄R]) (isDGAlgebra R B)))
+  simp only [Category.id_comp, Category.comp_id]
 
 end TauCeti.KaehlerDeRham
