@@ -135,8 +135,8 @@ theorem continuous_of_finitePadicExtension (f : K →+* K') : Continuous f := by
     rw [map_div₀, map_pow]
     exact (div_le_one₀ (pow_pos (pos_iff_ne_zero.mpr hp) _)).mpr (le_of_lt (by simpa using hx))
   have hxy : f x = (p : K') ^ k * ((p : K') * f y) := by
-    rw [hy_def, ← map_natCast f, ← map_pow, ← map_mul, ← map_mul, ← mul_assoc, ← pow_succ,
-      mul_div_cancel₀ _ hpK]
+    have hx_eq : x = (p : K) ^ (k + 1) * y := by rw [hy_def, mul_div_cancel₀ _ hpK]
+    simp [hx_eq, pow_succ, mul_assoc]
   rw [Set.mem_ofPred_eq, hxy, map_mul, map_pow]
   exact (mul_le_of_le_one_right zero_le
     (f.valuation_residuePrime_mul_map_le_one (p := p) hy)).trans_lt hk

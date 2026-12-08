@@ -78,8 +78,7 @@ theorem span_units_eq_top (I : Subgroup 𝒪[K]ˣ) (hI : IsOpen (I : Set 𝒪[K]
       simpa [lt_mul_inv_iff₀ (pos_iff_ne_zero.mpr hvy)] using hk
     simpa using Submodule.sub_mem _ (Submodule.subset_span hsmall) (Submodule.subset_span h1)
   convert Submodule.smul_mem _ ((p : ℚ_[p]) ^ k)⁻¹ hmem using 1
-  rw [Algebra.smul_def, map_inv₀, map_pow, map_natCast, inv_mul_cancel_left₀]
-  exact pow_ne_zero _ (NeZero.ne (p : K))
+  simp [Algebra.smul_def, NeZero.ne (p : K)]
 
 /-- **Algebra homomorphisms are determined on an open subgroup of units.** Two `ℚ_[p]`-algebra
 homomorphisms out of a finite extension `K` of `ℚ_[p]` that agree on an open subgroup of
