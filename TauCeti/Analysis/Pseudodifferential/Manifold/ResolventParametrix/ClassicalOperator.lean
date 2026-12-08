@@ -299,10 +299,8 @@ private theorem mem_classicalPseudodifferentialOperators_of_toL2
   have hs : s ≤ ((s / 2).toNNReal : ℝ) * 2 := by
     rw [Real.coe_toNNReal']
     linarith [le_max_left (s / 2) 0]
-  obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_le_of_le hφ hs
-  obtain ⟨C₂, hC₂⟩ := exists_norm_toLp_le_norm_chartReading_zero he φ hμ hφ
-  obtain ⟨C₃, hC₃⟩ := exists_norm_chartReading_le_of_le hφ hs₀
-  refine ⟨|C₁| * (‖S‖ * (|C₂| * |C₃|)), fun u ↦ ?_⟩
+  obtain ⟨C, hC⟩ := exists_norm_toLp_le_norm_chartReading_zero he φ hμ hφ
+  refine ⟨‖S‖ * |C|, fun u ↦ ?_⟩
   -- The chart readings of `(T - Q) u` of order `2 s'` are `S u`.
   have hTQ : toChartSobolevSpace he φ _ ((T - Q) u) = S (ContMDiffMap.toL2 μ u) :=
     chartSobolevToLp_injective he φ hμ hφ (by positivity) <| by
@@ -311,18 +309,17 @@ private theorem mem_classicalPseudodifferentialOperators_of_toL2
       ‖S (ContMDiffMap.toL2 μ u)‖ := by
     rw [← hTQ, toChartSobolevSpace, LinearMap.norm_toRangeClosure]
   calc ‖chartReading he φ s ((T - Q) u)‖
-      ≤ |C₁| * ‖chartReading he φ (((s / 2).toNNReal : ℝ) * 2) ((T - Q) u)‖ :=
-        le_mul_of_le_mul_of_nonneg_right (hC₁ _) (le_abs_self C₁) (norm_nonneg _)
-    _ ≤ |C₁| * (‖S‖ * (|C₂| * (|C₃| * ‖chartReading he φ s₀ u‖))) := by
+      ≤ ‖chartReading he φ (((s / 2).toNNReal : ℝ) * 2) ((T - Q) u)‖ :=
+        norm_chartReading_le_of_le he φ hs _
+    _ ≤ ‖S‖ * (|C| * ‖chartReading he φ s₀ u‖) := by
         rw [hn]
-        gcongr
         refine (S.le_opNorm _).trans ?_
         gcongr
         rw [ContMDiffMap.toL2_apply]
-        refine (le_mul_of_le_mul_of_nonneg_right (hC₂ u) (le_abs_self C₂) (norm_nonneg _)).trans ?_
+        refine (le_mul_of_le_mul_of_nonneg_right (hC u) (le_abs_self C) (norm_nonneg _)).trans ?_
         gcongr
-        exact le_mul_of_le_mul_of_nonneg_right (hC₃ u) (le_abs_self C₃) (norm_nonneg _)
-    _ = |C₁| * (‖S‖ * (|C₂| * |C₃|)) * ‖chartReading he φ s₀ u‖ := by ring
+        exact norm_chartReading_le_of_le he φ hs₀ u
+    _ = ‖S‖ * |C| * ‖chartReading he φ s₀ u‖ := by ring
 
 include hpos hker in
 /-- **The positive powers of an operator of Laplace type are classical pseudodifferential

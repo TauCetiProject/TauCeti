@@ -51,7 +51,6 @@ space.
 
 ## Main results
 
-* `TauCeti.exists_norm_chartReading_le_of_le`: the chart-reading norms increase with the order.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_mem_of_forall_norm_chartReading_le`: a
   classical operator gaining every order from one Sobolev space has order `-∞`.
 * `TauCeti.sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq`,
@@ -79,16 +78,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
   {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-
-omit [CompactSpace M] in
-/-- **The chart-reading norms increase with the order.** For a chart partition `ψᵢ` and `r ≤ s`,
-there is a constant `C` with `‖u‖_{H^r(M)} ≤ C ‖u‖_{H^s(M)}` for every smooth `u`. -/
-theorem exists_norm_chartReading_le_of_le
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) {r s : ℝ} (hrs : r ≤ s) :
-    ∃ C, ∀ u, ‖chartReading he ψ r u‖ ≤ C * ‖chartReading he ψ s u‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_chartReading_apply_le (hc' := he) (φ := ψ) (t := r) (s := s)
-    (m := 0) id_mem_classicalPseudodifferentialOperators hψ (by linarith)
-  exact ⟨C, fun u ↦ by simpa using hC u⟩
 
 /-- **Classical operators gaining every order from one Sobolev space have order `-∞`.** On a
 compact manifold, with the Sobolev spaces of a chart partition `ψᵢ`, let `R` be a classical
@@ -246,13 +235,10 @@ theorem sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq
   obtain ⟨k, hk⟩ := exists_nat_ge ((s₀ + s) / d)
   rw [div_le_iff₀ hd] at hk
   obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_le_sub_mul hψ hE hG hR' hsplit_apply h k s
-  obtain ⟨C₂, hC₂⟩ := exists_norm_chartReading_le_of_le hψ (r := s₀ - k * d) (s := -s)
-    (by linarith)
-  refine ⟨|C₁| * |C₂|, fun u ↦
+  refine ⟨|C₁|, fun u ↦
     (le_mul_of_le_mul_of_nonneg_right (hC₁ u) (le_abs_self _) (norm_nonneg _)).trans ?_⟩
-  rw [mul_assoc]
   gcongr
-  exact le_mul_of_le_mul_of_nonneg_right (hC₂ u) (le_abs_self _) (norm_nonneg _)
+  exact norm_chartReading_le_of_le he ψ (by linarith) u
 
 /-- **Operators commuting with an elliptic operator are classical.** On a compact manifold, with
 the Sobolev spaces of a chart partition `ψᵢ`, let `T` be an operator on the smooth functions and
