@@ -38,6 +38,8 @@ regions `{z | ∏ i ∈ c.support, ‖z - A i i‖ ≤ ∏ i ∈ c.support, r i}
 
 * R. S. Varga, *Geršgorin-type eigenvalue inclusion theorems and their sharpness*,
   Electron. Trans. Numer. Anal. 12 (2001), 113–133, Theorem C, (2.7), and Theorem 1, (3.1).
+* R. A. Brualdi, *Matrices, eigenvalues, and directed graphs*, Linear Multilinear Algebra 11
+  (1982), 143–165.
 -/
 
 public section
@@ -97,7 +99,7 @@ theorem brualdiSet_subset_brauerSet (A : Matrix n n K) : A.brualdiSet ⊆ A.brau
   intro z hz
   obtain ⟨c, hc, -, hz⟩ := mem_brualdiSet.mp hz
   obtain ⟨i, hi, hle⟩ := Perm.exists_mul_le_mul_of_prod_le_prod
-    (fun _ ha ↦ Perm.mem_support.mpr ha) hc.nonempty_support (fun _ _ ↦ norm_nonneg _)
+    (fun _ ha ↦ Perm.apply_mem_support.mpr ha) hc.nonempty_support (fun _ _ ↦ norm_nonneg _)
     (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
   exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_support.mp hi).symm, hle⟩
 
@@ -108,7 +110,8 @@ section NormedField
 variable [NormedField K]
 
 /-- **Brualdi's theorem**: every eigenvalue of a weakly irreducible square matrix `A` over a
-normed field lies in the Brualdi set of `A`. -/
+normed field lies in the Brualdi set of `A`. The theorem is due to Brualdi (1982), as stated in
+Varga 2001, Theorem C. -/
 theorem spectrum_subset_brualdiSet {A : Matrix n n K} (hA : A.IsWeaklyIrreducible) :
     spectrum K A ⊆ A.brualdiSet := by
   classical
