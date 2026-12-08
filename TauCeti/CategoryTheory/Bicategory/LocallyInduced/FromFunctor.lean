@@ -99,7 +99,7 @@ and its locally faithful inclusion has equality comparisons into the strict bica
 instance instStrictInducedBicategory (F : C ⥤ B) :
     Bicategory.Strict F.toBicategoryInductionData.Obj := by
   let E := F.inducedBicategoryFunctor
-  letI (a b : F.toBicategoryInductionData.Obj) : (E.mapFunctor a b).Faithful := by
+  let (a b : F.toBicategoryInductionData.Obj) : (E.mapFunctor a b).Faithful := by
     -- Transport local faithfulness along the public equation for the underlying pseudofunctor.
     change (F.inducedBicategoryFunctor.toPseudofunctor.mapFunctor a b).Faithful
     rw [inducedBicategoryFunctor_toPseudofunctor]
