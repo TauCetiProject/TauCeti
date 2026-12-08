@@ -20,7 +20,7 @@ lattices (`Submodule.lengthIndex`) changes by `v(a) · n` when `L` is replaced b
 multiple `a L`, so its residue modulo `n` is a function of the class of `L`. This is the **type**
 `TauCeti.LatticeClass.type L₀` of a lattice class relative to a reference full lattice `L₀`. In a
 basis of `L₀`, the class of the lattice spanned by the columns of a matrix `g` has type
-`v(det g) mod n`.
+`v(det g) mod n` (`TauCeti.LatticeClass.type_smul_mk_self`).
 
 A linear automorphism `g` of `V` shifts all types by `v(det g)`, the valuation of its
 determinant (`TauCeti.LatticeClass.type_smul`), so the special linear group preserves types.
@@ -48,6 +48,7 @@ preserves them and acts without inversion with two orbits on vertices, while the
 * `TauCeti.LatticeClass.type_mk_add_type`: changing the reference lattice shifts types by a
   constant.
 * `TauCeti.LatticeClass.type_smul`: a linear automorphism `g` shifts types by `v(det g)`.
+* `TauCeti.LatticeClass.type_smul_mk_self`: the class of `g L₀` has type `v(det g)`.
 * `TauCeti.LatticeClass.type_ne_of_adj`: adjacent classes have different types.
 * `TauCeti.LatticeClass.not_adj_smul_of_det_eq_one`: an automorphism of determinant one moves no
   class to an adjacent class, so it acts without inversion.
@@ -115,6 +116,15 @@ theorem type_smul (L₀ : fullLattices O K V) (g : V ≃ₗ[K] V) (x : LatticeCl
     ← lengthIndex_add_lengthIndex K _ (L : Submodule O V),
     lengthIndex_map_right_self_eq_log_ordFrac_det K (L : Submodule O V) g.isUnit_det'.ne_zero,
     Int.cast_add]
+
+/-- **The determinant description of the type**: the class of the translate `g L₀` of the
+reference lattice has type `v(det g)`. In a basis of `L₀`, `g L₀` is the lattice spanned by the
+columns of the matrix of `g`. -/
+theorem type_smul_mk_self (L₀ : fullLattices O K V) (g : V ≃ₗ[K] V) :
+    type L₀ (g • mk L₀) =
+      ((WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) : ℤ) :
+        ZMod (finrank K V)) := by
+  rw [type_smul, type_mk_self, zero_add]
 
 /-- A linear automorphism preserves types exactly when the valuation of its determinant is
 divisible by the dimension. -/
