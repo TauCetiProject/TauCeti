@@ -277,6 +277,13 @@ theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Loose.cast_inj
   subst ha hb
   rfl
 
+/-- Transporting the loose arrow preserves `cellId` heterogeneously. -/
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.cellId_cast_heq
+    (m : Loose a b) (ha : a = a') (hb : b = b') :
+    cellId (m.cast ha hb) ≍ cellId m := by
+  subst ha hb
+  rfl
+
 end LooseCast
 
 /-! ### Endpoint transport for cells -/
@@ -425,6 +432,34 @@ theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : 
     vcomp α β hf₁ hg₁ ≍ vcomp α β hf₂ hg₂ := by
   subst hf₁ hg₁ hf₂ hg₂
   rfl
+
+/-- Tight composition preserves heterogeneous equality of cells and frames. -/
+theorem vcomp_heq_vcomp_of_heq {a b c d e e' a' b' c' d' e₁ e₁' : D}
+    {m : Loose a b} {n : Loose c d} {p : Loose e e'}
+    {m' : Loose a' b'} {n' : Loose c' d'} {p' : Loose e₁ e₁'}
+    {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'} {f'' : a ⟶ e} {g'' : b ⟶ e'}
+    {f₁ : a' ⟶ c'} {g₁ : b' ⟶ d'} {f₁' : c' ⟶ e₁} {g₁' : d' ⟶ e₁'}
+    {f₁'' : a' ⟶ e₁} {g₁'' : b' ⟶ e₁'}
+    {α : Cell m n f g} {β : Cell n p f' g'}
+    {α' : Cell m' n' f₁ g₁} {β' : Cell n' p' f₁' g₁'}
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (he : e = e₁) (he' : e' = e₁')
+    (hm : m ≍ m') (hn : n ≍ n') (hp : p ≍ p')
+    (hf : f ≍ f₁) (hg : g ≍ g₁) (hf' : f' ≍ f₁') (hg' : g' ≍ g₁')
+    (hα : α ≍ α') (hβ : β ≍ β')
+    (hcomp₁ : f ≫ f' = f'') (hcomp₂ : g ≫ g' = g'')
+    (hcomp₁' : f₁ ≫ f₁' = f₁'') (hcomp₂' : g₁ ≫ g₁' = g₁'') :
+    vcomp α β hcomp₁ hcomp₂ ≍ vcomp α' β' hcomp₁' hcomp₂' := by
+  subst ha hb hc hd he he'
+  obtain rfl := eq_of_heq hm
+  obtain rfl := eq_of_heq hn
+  obtain rfl := eq_of_heq hp
+  obtain rfl := eq_of_heq hf
+  obtain rfl := eq_of_heq hg
+  obtain rfl := eq_of_heq hf'
+  obtain rfl := eq_of_heq hg'
+  obtain rfl := eq_of_heq hα
+  obtain rfl := eq_of_heq hβ
+  exact vcomp_heq_vcomp α β hcomp₁ hcomp₂ hcomp₁' hcomp₂'
 
 @[simp]
 theorem hcomp_cast {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}

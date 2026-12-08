@@ -91,6 +91,12 @@ theorem ext {X Y : LooseArrow.{u, v, w, x} D} (hs : X.src = Y.src) (ht : X.tgt =
     (hm : X.loose.cast hs ht = Y.loose) : X = Y :=
   ext' hs ht ((Loose.cast_eq_iff_heq _ _ hs ht).mp hm)
 
+/-- Underlying loose arrows of equal objects in `LooseArrow D` are heterogeneously equal. -/
+theorem loose_heq_of_eq {X Y : LooseArrow.{u, v, w, x} D} (h : X = Y) :
+    X.loose ≍ Y.loose := by
+  subst h
+  rfl
+
 /-- A morphism in `LooseArrow D`: a pair of tight frames together with a cell between the
 underlying loose arrows. -/
 structure Hom (X Y : LooseArrow.{u, v, w, x} D) where
@@ -142,6 +148,22 @@ after frame transport. -/
 theorem hom_ext {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : X ⟶ Y} (hl : φ.left = ψ.left)
     (hr : φ.right = ψ.right) (hc : φ.cell.cast hl hr = ψ.cell) : φ = ψ :=
   Hom.ext hl hr hc
+
+/-- Morphisms in `LooseArrow D` are heterogeneously equal when their endpoints, tight frames,
+and cells agree. -/
+theorem hom_hext {X Y X' Y' : LooseArrow.{u, v, w, x} D} {φ : X ⟶ Y} {ψ : X' ⟶ Y'}
+    (hX : X = X') (hY : Y = Y') (hl : φ.left ≍ ψ.left) (hr : φ.right ≍ ψ.right)
+    (hc : φ.cell ≍ ψ.cell) : φ ≍ ψ := by
+  subst hX hY
+  exact heq_of_eq (Hom.ext' (eq_of_heq hl) (eq_of_heq hr) hc)
+
+/-- Underlying cells of heterogeneously equal morphisms in `LooseArrow D` are heterogeneously
+equal. -/
+theorem hom_cell_heq_of_heq {X Y X' Y' : LooseArrow.{u, v, w, x} D} {φ : X ⟶ Y} {ψ : X' ⟶ Y'}
+    (hX : X = X') (hY : Y = Y') (h : φ ≍ ψ) : φ.cell ≍ ψ.cell := by
+  subst hX hY
+  obtain rfl := eq_of_heq h
+  rfl
 
 @[simp]
 theorem id_left (X : LooseArrow.{u, v, w, x} D) : (𝟙 X : X ⟶ X).left = 𝟙 X.src := (rfl)
@@ -394,6 +416,13 @@ structure ComposablePair where
 
 variable {D}
 
+/-- Two objects of `ComposablePair D` are equal when their endpoints agree and their loose
+arrows are heterogeneously equal. -/
+theorem ComposablePair.ext' {X Y : ComposablePair.{u, v, w, x} D}
+    (hl : X.left = Y.left) (hm : X.mid = Y.mid) (hr : X.right = Y.right)
+    (hf : X.fstLoose ≍ Y.fstLoose) (hs : X.sndLoose ≍ Y.sndLoose) : X = Y := by
+  cases X; cases Y; cases hl; cases hm; cases hr; cases hf; cases hs; rfl
+
 /-- A morphism of composable pairs of loose arrows: three tight frames and two matching cells. -/
 structure ComposablePair.Hom (X Y : ComposablePair.{u, v, w, x} D) where
   /-- The left tight frame. -/
@@ -458,6 +487,15 @@ theorem ComposablePair.hom_ext {X Y : ComposablePair.{u, v, w, x} D} {φ ψ : X 
     (hf : φ.fstCell.cast hl hm = ψ.fstCell) (hs : φ.sndCell.cast hm hr = ψ.sndCell) :
     φ = ψ :=
   ComposablePair.Hom.ext hl hm hr hf hs
+
+/-- Morphisms in `ComposablePair D` are heterogeneously equal when their objects, tight frames,
+and cells agree. -/
+theorem ComposablePair.hom_hext {X Y X' Y' : ComposablePair.{u, v, w, x} D}
+    {φ : X ⟶ Y} {ψ : X' ⟶ Y'} (hX : X = X') (hY : Y = Y')
+    (hl : φ.left ≍ ψ.left) (hm : φ.mid ≍ ψ.mid) (hr : φ.right ≍ ψ.right)
+    (hf : φ.fstCell ≍ ψ.fstCell) (hs : φ.sndCell ≍ ψ.sndCell) : φ ≍ ψ := by
+  subst hX hY
+  exact heq_of_eq (ComposablePair.Hom.ext' (eq_of_heq hl) (eq_of_heq hm) (eq_of_heq hr) hf hs)
 
 @[simp]
 theorem ComposablePair.id_left (X : ComposablePair.{u, v, w, x} D) :
@@ -533,6 +571,17 @@ theorem ComposablePair.fst_comp_tgt_eq_snd_comp_src :
     ComposablePair.fst.{u, v, w, x} D ⋙ PseudoDoubleCategory.tgt D =
       ComposablePair.snd.{u, v, w, x} D ⋙ PseudoDoubleCategory.src D := rfl
 
+/-- Morphisms in `ComposablePair D` are equal when their `fst` and `snd` projections agree. -/
+theorem ComposablePair.hom_ext_of_fst_snd {X Y : ComposablePair.{u, v, w, x} D}
+    {φ ψ : X ⟶ Y}
+    (hfst : (ComposablePair.fst D).map φ = (ComposablePair.fst D).map ψ)
+    (hsnd : (ComposablePair.snd D).map φ = (ComposablePair.snd D).map ψ) :
+    φ = ψ :=
+  ComposablePair.hom_ext
+    (congrArg LooseArrow.Hom.left hfst) (congrArg LooseArrow.Hom.right hfst)
+    (congrArg LooseArrow.Hom.right hsnd)
+    (LooseArrow.cell_cast_eq_of_eq hfst) (LooseArrow.cell_cast_eq_of_eq hsnd)
+
 end ComposableCategory
 
 section Triple
@@ -557,6 +606,14 @@ structure ComposableTriple where
   thdLoose : Loose obj₂ obj₃
 
 variable {D}
+
+/-- Two objects of `ComposableTriple D` are equal when their endpoints agree and their loose
+arrows are heterogeneously equal. -/
+theorem ComposableTriple.ext' {X Y : ComposableTriple.{u, v, w, x} D}
+    (h₀ : X.obj₀ = Y.obj₀) (h₁ : X.obj₁ = Y.obj₁) (h₂ : X.obj₂ = Y.obj₂) (h₃ : X.obj₃ = Y.obj₃)
+    (hf : X.fstLoose ≍ Y.fstLoose) (hs : X.sndLoose ≍ Y.sndLoose)
+    (ht : X.thdLoose ≍ Y.thdLoose) : X = Y := by
+  cases X; cases Y; cases h₀; cases h₁; cases h₂; cases h₃; cases hf; cases hs; cases ht; rfl
 
 /-- A morphism of composable triples of loose arrows. -/
 structure ComposableTriple.Hom (X Y : ComposableTriple.{u, v, w, x} D) where
@@ -638,6 +695,17 @@ theorem ComposableTriple.hom_ext {X Y : ComposableTriple.{u, v, w, x} D}
     (hs : φ.sndCell.cast h₁ h₂ = ψ.sndCell) (ht : φ.thdCell.cast h₂ h₃ = ψ.thdCell) : φ = ψ :=
   ComposableTriple.Hom.ext h₀ h₁ h₂ h₃ hf hs ht
 
+/-- Morphisms in `ComposableTriple D` are heterogeneously equal when their objects, tight frames,
+and cells agree. -/
+theorem ComposableTriple.hom_hext {X Y X' Y' : ComposableTriple.{u, v, w, x} D}
+    {φ : X ⟶ Y} {ψ : X' ⟶ Y'} (hX : X = X') (hY : Y = Y')
+    (h₀ : φ.f₀ ≍ ψ.f₀) (h₁ : φ.f₁ ≍ ψ.f₁) (h₂ : φ.f₂ ≍ ψ.f₂) (h₃ : φ.f₃ ≍ ψ.f₃)
+    (hf : φ.fstCell ≍ ψ.fstCell) (hs : φ.sndCell ≍ ψ.sndCell)
+    (ht : φ.thdCell ≍ ψ.thdCell) : φ ≍ ψ := by
+  subst hX hY
+  exact heq_of_eq (ComposableTriple.Hom.ext' (eq_of_heq h₀) (eq_of_heq h₁)
+    (eq_of_heq h₂) (eq_of_heq h₃) hf hs ht)
+
 @[simp]
 theorem ComposableTriple.id_f₀ (X : ComposableTriple.{u, v, w, x} D) :
     (𝟙 X : X ⟶ X).f₀ = 𝟙 X.obj₀ := (rfl)
@@ -693,6 +761,169 @@ theorem ComposableTriple.comp_sndCell {X Y Z : ComposableTriple.{u, v, w, x} D} 
 @[simp]
 theorem ComposableTriple.comp_thdCell {X Y Z : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y)
     (ψ : Y ⟶ Z) : (φ ≫ ψ).thdCell = vcomp φ.thdCell ψ.thdCell rfl rfl := (rfl)
+
+variable (D)
+
+/-- First projection from composable triples of loose arrows to `LooseArrow D`. -/
+@[expose]
+def ComposableTriple.fst :
+    ComposableTriple.{u, v, w, x} D ⥤ LooseArrow.{u, v, w, x} D where
+  obj X := ⟨X.obj₀, X.obj₁, X.fstLoose⟩
+  map φ := ⟨φ.f₀, φ.f₁, φ.fstCell⟩
+
+/-- Second projection from composable triples of loose arrows to `LooseArrow D`. -/
+@[expose]
+def ComposableTriple.snd :
+    ComposableTriple.{u, v, w, x} D ⥤ LooseArrow.{u, v, w, x} D where
+  obj X := ⟨X.obj₁, X.obj₂, X.sndLoose⟩
+  map φ := ⟨φ.f₁, φ.f₂, φ.sndCell⟩
+
+/-- Third projection from composable triples of loose arrows to `LooseArrow D`. -/
+@[expose]
+def ComposableTriple.thd :
+    ComposableTriple.{u, v, w, x} D ⥤ LooseArrow.{u, v, w, x} D where
+  obj X := ⟨X.obj₂, X.obj₃, X.thdLoose⟩
+  map φ := ⟨φ.f₂, φ.f₃, φ.thdCell⟩
+
+/-- Projection from composable triples `(m, n, p)` to composable pairs `(m, n)`. -/
+@[expose]
+def ComposableTriple.fstSnd :
+    ComposableTriple.{u, v, w, x} D ⥤ ComposablePair.{u, v, w, x} D where
+  obj X := ⟨X.obj₀, X.obj₁, X.obj₂, X.fstLoose, X.sndLoose⟩
+  map φ := ⟨φ.f₀, φ.f₁, φ.f₂, φ.fstCell, φ.sndCell⟩
+
+/-- Projection from composable triples `(m, n, p)` to composable pairs `(n, p)`. -/
+@[expose]
+def ComposableTriple.sndThd :
+    ComposableTriple.{u, v, w, x} D ⥤ ComposablePair.{u, v, w, x} D where
+  obj X := ⟨X.obj₁, X.obj₂, X.obj₃, X.sndLoose, X.thdLoose⟩
+  map φ := ⟨φ.f₁, φ.f₂, φ.f₃, φ.sndCell, φ.thdCell⟩
+
+@[simp]
+theorem ComposableTriple.fst_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposableTriple.fst D).obj X = ⟨X.obj₀, X.obj₁, X.fstLoose⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.fst_map {X Y : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (ComposableTriple.fst D).map φ = ⟨φ.f₀, φ.f₁, φ.fstCell⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.snd_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposableTriple.snd D).obj X = ⟨X.obj₁, X.obj₂, X.sndLoose⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.snd_map {X Y : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (ComposableTriple.snd D).map φ = ⟨φ.f₁, φ.f₂, φ.sndCell⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.thd_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposableTriple.thd D).obj X = ⟨X.obj₂, X.obj₃, X.thdLoose⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.thd_map {X Y : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (ComposableTriple.thd D).map φ = ⟨φ.f₂, φ.f₃, φ.thdCell⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.fstSnd_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposableTriple.fstSnd D).obj X = ⟨X.obj₀, X.obj₁, X.obj₂, X.fstLoose, X.sndLoose⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.fstSnd_map {X Y : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (ComposableTriple.fstSnd D).map φ = ⟨φ.f₀, φ.f₁, φ.f₂, φ.fstCell, φ.sndCell⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.sndThd_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposableTriple.sndThd D).obj X = ⟨X.obj₁, X.obj₂, X.obj₃, X.sndLoose, X.thdLoose⟩ := (rfl)
+
+@[simp]
+theorem ComposableTriple.sndThd_map {X Y : ComposableTriple.{u, v, w, x} D} (φ : X ⟶ Y) :
+    (ComposableTriple.sndThd D).map φ = ⟨φ.f₁, φ.f₂, φ.f₃, φ.sndCell, φ.thdCell⟩ := (rfl)
+
+/-- The first projection of `ComposableTriple.fstSnd` is `ComposableTriple.fst`. -/
+theorem ComposableTriple.fstSnd_comp_fst :
+    ComposableTriple.fstSnd.{u, v, w, x} D ⋙ ComposablePair.fst D = ComposableTriple.fst D := rfl
+
+/-- The second projection of `ComposableTriple.fstSnd` is `ComposableTriple.snd`. -/
+theorem ComposableTriple.fstSnd_comp_snd :
+    ComposableTriple.fstSnd.{u, v, w, x} D ⋙ ComposablePair.snd D = ComposableTriple.snd D := rfl
+
+/-- The first projection of `ComposableTriple.sndThd` is `ComposableTriple.snd`. -/
+theorem ComposableTriple.sndThd_comp_fst :
+    ComposableTriple.sndThd.{u, v, w, x} D ⋙ ComposablePair.fst D = ComposableTriple.snd D := rfl
+
+/-- The second projection of `ComposableTriple.sndThd` is `ComposableTriple.thd`. -/
+theorem ComposableTriple.sndThd_comp_snd :
+    ComposableTriple.sndThd.{u, v, w, x} D ⋙ ComposablePair.snd D = ComposableTriple.thd D := rfl
+
+/-- Object form of `ComposableTriple.fstSnd_comp_fst`. -/
+theorem ComposableTriple.fstSnd_comp_fst_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposablePair.fst D).obj ((ComposableTriple.fstSnd D).obj X) =
+      (ComposableTriple.fst D).obj X := rfl
+
+/-- Morphism form of `ComposableTriple.fstSnd_comp_fst`. -/
+theorem ComposableTriple.fstSnd_comp_fst_map {X Y : ComposableTriple.{u, v, w, x} D}
+    (φ : X ⟶ Y) :
+    (ComposablePair.fst D).map ((ComposableTriple.fstSnd D).map φ) =
+      (ComposableTriple.fst D).map φ := rfl
+
+/-- Object form of `ComposableTriple.fstSnd_comp_snd`. -/
+theorem ComposableTriple.fstSnd_comp_snd_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposablePair.snd D).obj ((ComposableTriple.fstSnd D).obj X) =
+      (ComposableTriple.snd D).obj X := rfl
+
+/-- Morphism form of `ComposableTriple.fstSnd_comp_snd`. -/
+theorem ComposableTriple.fstSnd_comp_snd_map {X Y : ComposableTriple.{u, v, w, x} D}
+    (φ : X ⟶ Y) :
+    (ComposablePair.snd D).map ((ComposableTriple.fstSnd D).map φ) =
+      (ComposableTriple.snd D).map φ := rfl
+
+/-- Object form of `ComposableTriple.sndThd_comp_fst`. -/
+theorem ComposableTriple.sndThd_comp_fst_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposablePair.fst D).obj ((ComposableTriple.sndThd D).obj X) =
+      (ComposableTriple.snd D).obj X := rfl
+
+/-- Morphism form of `ComposableTriple.sndThd_comp_fst`. -/
+theorem ComposableTriple.sndThd_comp_fst_map {X Y : ComposableTriple.{u, v, w, x} D}
+    (φ : X ⟶ Y) :
+    (ComposablePair.fst D).map ((ComposableTriple.sndThd D).map φ) =
+      (ComposableTriple.snd D).map φ := rfl
+
+/-- Object form of `ComposableTriple.sndThd_comp_snd`. -/
+theorem ComposableTriple.sndThd_comp_snd_obj (X : ComposableTriple.{u, v, w, x} D) :
+    (ComposablePair.snd D).obj ((ComposableTriple.sndThd D).obj X) =
+      (ComposableTriple.thd D).obj X := rfl
+
+/-- Morphism form of `ComposableTriple.sndThd_comp_snd`. -/
+theorem ComposableTriple.sndThd_comp_snd_map {X Y : ComposableTriple.{u, v, w, x} D}
+    (φ : X ⟶ Y) :
+    (ComposablePair.snd D).map ((ComposableTriple.sndThd D).map φ) =
+      (ComposableTriple.thd D).map φ := rfl
+
+/-- Morphisms in `ComposableTriple D` are equal when their three projections agree. -/
+theorem ComposableTriple.hom_ext_of_proj {X Y : ComposableTriple.{u, v, w, x} D}
+    {φ ψ : X ⟶ Y}
+    (hfst : (ComposableTriple.fst D).map φ = (ComposableTriple.fst D).map ψ)
+    (hsnd : (ComposableTriple.snd D).map φ = (ComposableTriple.snd D).map ψ)
+    (hthd : (ComposableTriple.thd D).map φ = (ComposableTriple.thd D).map ψ) :
+    φ = ψ :=
+  ComposableTriple.hom_ext
+    (congrArg LooseArrow.Hom.left hfst) (congrArg LooseArrow.Hom.right hfst)
+    (congrArg LooseArrow.Hom.right hsnd) (congrArg LooseArrow.Hom.right hthd)
+    (LooseArrow.cell_cast_eq_of_eq hfst)
+    (LooseArrow.cell_cast_eq_of_eq hsnd)
+    (LooseArrow.cell_cast_eq_of_eq hthd)
+
+/-- Morphisms in `ComposableTriple D` are equal when their `fstSnd` and `sndThd` projections
+agree. -/
+theorem ComposableTriple.hom_ext_of_fstSnd_sndThd {X Y : ComposableTriple.{u, v, w, x} D}
+    {φ ψ : X ⟶ Y}
+    (hfstSnd : (ComposableTriple.fstSnd D).map φ = (ComposableTriple.fstSnd D).map ψ)
+    (hsndThd : (ComposableTriple.sndThd D).map φ = (ComposableTriple.sndThd D).map ψ) :
+    φ = ψ :=
+  ComposableTriple.hom_ext_of_proj D
+    (by rw [← ComposableTriple.fstSnd_comp_fst_map, hfstSnd, ComposableTriple.fstSnd_comp_fst_map])
+    (by rw [← ComposableTriple.fstSnd_comp_snd_map, hfstSnd, ComposableTriple.fstSnd_comp_snd_map])
+    (by rw [← ComposableTriple.sndThd_comp_snd_map, hsndThd, ComposableTriple.sndThd_comp_snd_map])
 
 end TripleCategory
 
