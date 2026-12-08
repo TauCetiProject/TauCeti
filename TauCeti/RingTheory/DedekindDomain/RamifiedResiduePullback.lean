@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 public import TauCeti.Algebra.DirectSum.Comap
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.Basic
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.Ramification
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -43,13 +42,14 @@ and the order of vanishing as boundary: for fraction fields `K` of `A` and `L` o
   summand at `v`: `e(w/v)` times residue restriction at the primes `w` over `v`, and zero at the
   others.
 * `TauCeti.ramifiedResiduePullback_unique`: these single-summand values determine the map.
-* `TauCeti.ramifiedResiduePullback_self`: for the identity extension every weight is one.
+* `TauCeti.ramifiedResiduePullback_support`: the support of the output lies over the support of
+  the input.
+* `TauCeti.ramifiedResiduePullback_id`: for the identity extension every weight is one.
 * `TauCeti.ramifiedResiduePullback_tower_apply`: in a tower the weights multiply and the residue
   restrictions compose.
-* `TauCeti.AlgebraicGeometry.WeilDivisor.adicOrd_unitsMap_algebraMap`: the order at `w` of an
-  element of `K` is `e(w/v)` times its order at `v`.
 * `TauCeti.ramifiedResiduePullback_principalDivisor`: in degree one with integer coefficients
-  the map carries principal divisors of `K` to principal divisors of `L`.
+  the map carries principal divisors of `K` to principal divisors of `L`, by
+  `TauCeti.AlgebraicGeometry.WeilDivisor.adicOrd_unitsMap_algebraMap`.
 
 ## References
 
@@ -114,23 +114,33 @@ theorem ramifiedResiduePullback_unique [DecidableEq (HeightOneSpectrum A)]
     G = ramifiedResiduePullback res :=
   comap_unique _ G hG hG'
 
+/-- The support of `TauCeti.ramifiedResiduePullback res x` consists of primes of `B` lying over
+the support of `x`. -/
+theorem ramifiedResiduePullback_support [DecidableEq (HeightOneSpectrum A)]
+    [DecidableEq (HeightOneSpectrum B)] [∀ v (b : M v), Decidable (b ≠ 0)]
+    [∀ w (c : N w), Decidable (c ≠ 0)]
+    (res : ∀ w : HeightOneSpectrum B, M (w.under A) →+ N w) (x : ⨁ v, M v) :
+    (DFinsupp.support (ramifiedResiduePullback res x) : Set (HeightOneSpectrum B)) ⊆
+      under A ⁻¹' ↑(DFinsupp.support x) :=
+  support_comap_subset _ _ _ x
+
 end Pullback
 
-section Self
+section Id
 
 variable {A : Type*} [CommRing A] [IsDedekindDomain A]
   {M N : HeightOneSpectrum A → Type*} [∀ v, AddCommMonoid (M v)] [∀ v, AddCommMonoid (N v)]
 
 /-- **Identity extensions.** For the identity extension of `A` every ramification index is one,
-so `TauCeti.ramifiedResiduePullback res` is the unweighted pullback of `res` along contraction
-`HeightOneSpectrum.under A`. -/
-theorem ramifiedResiduePullback_self
-    (res : ∀ w : HeightOneSpectrum A, M (w.under A) →+ N w) :
-    ramifiedResiduePullback res = comap (under A) (tendsto_under_cofinite A A) res := by
-  ext x w
-  rw [ramifiedResiduePullback_apply, Ideal.ramificationIdx_eq_one, one_smul, comap_apply]
+so the `w`-coordinate of `TauCeti.ramifiedResiduePullback res x` is the unweighted residue
+restriction `res w` of the coordinate of `x` at `under A w`. -/
+theorem ramifiedResiduePullback_id
+    (res : ∀ w : HeightOneSpectrum A, M (w.under A) →+ N w) (x : ⨁ v, M v)
+    (w : HeightOneSpectrum A) :
+    ramifiedResiduePullback res x w = res w (x (w.under A)) := by
+  simp [Ideal.ramificationIdx_eq_one]
 
-end Self
+end Id
 
 section Tower
 
@@ -149,9 +159,7 @@ theorem ramifiedResiduePullback_tower_apply
     (u : HeightOneSpectrum C) :
     ramifiedResiduePullback res₂ (ramifiedResiduePullback res₁ x) u =
       u.asIdeal.ramificationIdx A • res₂ u (res₁ (u.under B) (x ((u.under B).under A))) := by
-  rw [ramifiedResiduePullback_apply, ramifiedResiduePullback_apply, map_nsmul,
-    Ideal.ramificationIdx_tower (R := A) (u.under B).asIdeal u.asIdeal, mul_smul]
-  exact smul_comm _ _ _
+  simp [Ideal.ramificationIdx_tower (R := A) (u.under B).asIdeal u.asIdeal, smul_smul, mul_comm]
 
 end Tower
 
@@ -163,15 +171,6 @@ variable {A B : Type*} [CommRing A] [IsDedekindDomain A] [CommRing B] [IsDedekin
   [Algebra A B] [Algebra.IsIntegral A B] [Module.IsTorsionFree A B]
   (K L : Type*) [Field K] [Field L] [Algebra A K] [IsFractionRing A K] [Algebra B L]
   [IsFractionRing B L] [Algebra K L] [Algebra A L] [IsScalarTower A K L] [IsScalarTower A B L]
-
-/-- The order of vanishing at a prime `w` of `B` of a nonzero element of `K`, viewed in `L`, is
-the ramification index of `w` over `A` times its order at the prime `under A w`. -/
-theorem AlgebraicGeometry.WeilDivisor.adicOrd_unitsMap_algebraMap (x : Kˣ)
-    (w : HeightOneSpectrum B) :
-    adicOrd B L w (.ofMul (Units.map (algebraMap K L) x)) =
-      w.asIdeal.ramificationIdx A * adicOrd A K (w.under A) (.ofMul x) := by
-  rw [adicOrd_ofMul, adicOrd_ofMul, Units.coe_map, MonoidHom.coe_ofClass,
-    ← valuation_liesOver L (w.under A) w, WithZero.log_pow, nsmul_eq_mul, mul_neg]
 
 /-- **The degree-one boundary square.** With integer coefficients and identity residue maps,
 `TauCeti.ramifiedResiduePullback` carries the principal divisor of a nonzero element `x` of `K`
