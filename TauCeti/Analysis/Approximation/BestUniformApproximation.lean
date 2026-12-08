@@ -59,7 +59,7 @@ then for some `c > 0` and `M < ‖e‖`, `|e x| ≤ M` wherever `e x * w x ≤ c
 private theorem exists_pos_sublevel_bound [CompactSpace K] [Nonempty K] {e w : C(K, ℝ)}
     (he : 0 < ‖e‖) (hw : ∀ x, |e x| = ‖e‖ → 0 < e x * w x) :
     ∃ c > 0, ∃ M < ‖e‖, ∀ x, e x * w x ≤ c / 2 → |e x| ≤ M := by
-  have habs (x : K) : |e x| ≤ ‖e‖ := by simpa using e.norm_coe_le_norm x
+  have habs (x : K) : |e x| ≤ ‖e‖ := e.abs_apply_le_norm x
   have hS : IsClosed {x | |e x| = ‖e‖} := isClosed_eq (by fun_prop) continuous_const
   obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
   obtain ⟨x₀, hx₀, hmin⟩ := hS.isCompact.exists_isMinOn ⟨x, by simpa using hx⟩
@@ -88,10 +88,7 @@ theorem exists_pos_norm_sub_smul_lt_norm [CompactSpace K] {e w : C(K, ℝ)} (he 
   obtain ⟨c, hc, M, hM, hMb⟩ := exists_pos_sublevel_bound he' hw
   set Q : ℝ := ‖w‖ + 1
   have hQ : 1 ≤ Q := by simp [Q]
-  have hwQ (x : K) : |w x| ≤ Q := by
-    have := w.norm_coe_le_norm x
-    rw [Real.norm_eq_abs] at this
-    linarith
+  have hwQ (x : K) : |w x| ≤ Q := by linarith [w.abs_apply_le_norm x]
   set δ : ℝ := min (‖e‖ - M) c
   have hδ : 0 < δ := lt_min (sub_pos.2 hM) hc
   have hQ0 : 0 < Q := by linarith
@@ -110,7 +107,7 @@ theorem exists_pos_norm_sub_smul_lt_norm [CompactSpace K] {e w : C(K, ℝ)} (he 
       _ ≤ M + ε * Q := add_le_add (hMb x hx) (mul_le_mul_of_nonneg_left (hwQ x) hε.le)
       _ < ‖e‖ := by linarith
   · -- Near the extremal points, `e * w ≥ c / 2` and the step lowers `e ^ 2`.
-    have hex : |e x| ≤ ‖e‖ := by simpa using e.norm_coe_le_norm x
+    have hex : |e x| ≤ ‖e‖ := e.abs_apply_le_norm x
     have hwx : w x ^ 2 ≤ Q ^ 2 := sq_le_sq.2 (by rw [abs_of_pos hQ0]; exact hwQ x)
     have hsq : (e x - ε * w x) ^ 2 < ‖e‖ ^ 2 := by
       have h1 : ε * (ε * w x ^ 2) ≤ ε * (δ / 2) :=
@@ -143,8 +140,7 @@ theorem norm_sub_eq_infDist_iff_forall_exists_mul_nonpos [CompactSpace K] [Nonem
     rw [dist_eq_norm] at hfu
     obtain ⟨x, hx, hxw⟩ := h (u - v) (V.sub_mem hu hv)
     -- `u - v = (f - v) - (f - u)` with `|(f - u) x| < |(f - v) x|`, so `(f - v) * (u - v) > 0`.
-    have hfux : |(f - u) x| < ‖f - v‖ :=
-      (Real.norm_eq_abs ((f - u) x) ▸ (f - u).norm_coe_le_norm x).trans_lt hfu
+    have hfux : |(f - u) x| < ‖f - v‖ := ((f - u).abs_apply_le_norm x).trans_lt hfu
     have hux : (u - v) x = (f - v) x - (f - u) x := by simp
     rw [hux] at hxw
     exact (mul_sub_pos_of_abs_lt (hfux.trans_eq hx.symm)).not_ge hxw

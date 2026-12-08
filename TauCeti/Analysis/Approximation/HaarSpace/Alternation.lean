@@ -12,6 +12,7 @@ import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Approximation.BestUniformApproximation
 import TauCeti.Analysis.Normed.Module.FiniteDimension.InfDist
+import TauCeti.Topology.ContinuousMap.Compact
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -72,18 +73,23 @@ theorem equioscillates_iff {g : C(Icc a b, ℝ)} {k : ℕ} :
       ∀ i, g (x i) = σ * (-1) ^ (i : ℕ) * ‖g‖ :=
   Iff.rfl
 
+/-- A nondegenerate interval contains `k` increasing points, for every `k`. -/
+private theorem exists_strictMono_fin_Icc (hab : a < b) (k : ℕ) :
+    ∃ x : Fin k → Icc a b, StrictMono x := by
+  have := (Icc_infinite hab).to_subtype
+  obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq (Icc a b) k
+  exact ⟨s.orderEmbOfFin hs, (s.orderEmbOfFin hs).strictMono⟩
+
 /-- On a nondegenerate interval the zero function equioscillates between any number of extreme
 points. -/
 theorem equioscillates_zero (hab : a < b) (k : ℕ) : Equioscillates (0 : C(Icc a b, ℝ)) k := by
-  have := (Icc_infinite hab).to_subtype
-  obtain ⟨s, hs⟩ := Infinite.exists_subset_card_eq (Icc a b) k
-  exact ⟨s.orderEmbOfFin hs, (s.orderEmbOfFin hs).strictMono, 1, Or.inl rfl, fun _ ↦ by simp⟩
+  obtain ⟨x, hx⟩ := exists_strictMono_fin_Icc hab k
+  exact ⟨x, hx, 1, Or.inl rfl, fun _ ↦ by simp⟩
 
 /-- A signed value `σ (-1)ⁱ r` with `σ = ±1` has absolute value `|r|`. -/
 private theorem abs_sign_mul_neg_one_pow_mul {σ : ℝ} (hσ : σ = 1 ∨ σ = -1) (i : ℕ) (r : ℝ) :
     |σ * (-1) ^ i * r| = |r| := by
-  rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, mul_one]
-  rcases hσ with rfl | rfl <;> simp
+  rcases hσ with rfl | rfl <;> simp [abs_mul]
 
 /-- **de la Vallée Poussin's bound in a Haar space.** Let `V` be a Haar space of dimension `n + 1`
 on `[a, b]` and `v ∈ V`. If `f - v` alternates strictly in sign at `n + 2` increasing points
@@ -99,8 +105,7 @@ theorem inf'_abs_le_infDist_of_isHaarSpace {n : ℕ} (V : Submodule ℝ C(Icc a 
   -- `w - v = (f - v) - (f - w)` has the sign of `f - v` at every `xᵢ`, as `‖f - w‖` is smaller.
   have hpos (i : Fin (n + 2)) : 0 < (w - v) (x i) * (f - v) (x i) := by
     have h1 : |(f - w) (x i)| < |(f - v) (x i)| :=
-      (by simpa using (f - w).norm_coe_le_norm (x i) : |(f - w) (x i)| ≤ ‖f - w‖).trans_lt
-        (hfw.trans_le (inf'_le _ (mem_univ i)))
+      ((f - w).abs_apply_le_norm (x i)).trans_lt (hfw.trans_le (inf'_le _ (mem_univ i)))
     have h2 : (w - v) (x i) = (f - v) (x i) - (f - w) (x i) := by simp
     rw [h2, mul_comm]
     exact mul_sub_pos_of_abs_lt h1
@@ -135,13 +140,12 @@ theorem norm_sub_eq_infDist_of_equioscillates {n : ℕ} {V : Submodule ℝ C(Icc
   · exact h0 ▸ infDist_nonneg
   obtain ⟨x, hx, σ, hσ, hval⟩ := h
   have hsign (i : Fin (n + 1)) : (f - v) (x i.castSucc) * (f - v) (x i.succ) < 0 := by
+    -- The two values are `y` and `-y` for `y = σ (-1)ⁱ ‖f - v‖ ≠ 0`.
+    have hy : σ * (-1) ^ (i : ℕ) * ‖f - v‖ ≠ 0 := by
+      rw [← abs_pos, abs_sign_mul_neg_one_pow_mul hσ, abs_norm]
+      exact he
     rw [hval, hval, Fin.val_castSucc, Fin.val_succ, pow_succ]
-    have hσ2 : σ * σ = 1 := by rcases hσ with rfl | rfl <;> norm_num
-    have hpow : ((-1 : ℝ) ^ (i : ℕ)) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-    have hprod : σ * (-1) ^ (i : ℕ) * ‖f - v‖ * (σ * ((-1) ^ (i : ℕ) * -1) * ‖f - v‖) =
-        -((σ * σ) * ((-1) ^ (i : ℕ)) ^ 2 * ‖f - v‖ ^ 2) := by ring
-    rw [hprod, hσ2, hpow, one_mul, one_mul, neg_lt_zero]
-    positivity
+    nlinarith [sq_pos_of_ne_zero hy]
   have habs' (i : Fin (n + 2)) : |(f - v) (x i)| = ‖f - v‖ := by
     rw [hval, abs_sign_mul_neg_one_pow_mul hσ, abs_norm]
   calc ‖f - v‖ = univ.inf' univ_nonempty (fun i ↦ |(f - v) (x i)|) := by
@@ -158,11 +162,10 @@ private theorem mul_neg_of_forall_sum_mul_eq_zero (hab : a < b) {n : ℕ}
     (hpq : p < q) (hnb : ∀ x ∈ s, p < x → q ≤ x) (hep : e p ≠ 0) (heq : e q ≠ 0) :
     e p * e q < 0 := by
   classical
-  have := (Icc_infinite hab).to_subtype
+  obtain ⟨_, hy⟩ := exists_strictMono_fin_Icc hab (n + 1)
   have hp' : p ∈ s.erase q := mem_erase.2 ⟨hpq.ne, hp⟩
   -- Some `w ∈ V` is `1` at `p` and vanishes on `s \ {p, q}`.
-  obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq
-    (Fin.valEmbedding.trans (Infinite.natEmbedding _)).injective (s := s.erase q)
+  obtain ⟨w, hw, hwy⟩ := hV.exists_mem_forall_eq hy.injective (s := s.erase q)
     (by rw [card_erase_of_mem hq, hs]; rfl) fun x ↦ if x = p then 1 else 0
   have hwp : w p = 1 := by simpa using hwy p hp'
   have hw0 (x : Icc a b) (hx : x ∈ (s.erase q).erase p) : w x = 0 := by
@@ -207,8 +210,9 @@ theorem equioscillates_of_norm_sub_eq_infDist (hab : a < b) {n : ℕ}
     (hv : v ∈ V) (h : ‖f - v‖ = infDist f (V : Set C(Icc a b, ℝ))) :
     Equioscillates (f - v) (n + 2) := by
   classical
-  have := (Icc_infinite hab).to_subtype
-  have hx := (Fin.valEmbedding.trans (Infinite.natEmbedding (Icc a b)) : Fin (n + 1) ↪ _).injective
+  have := (Set.nonempty_Icc.2 hab.le).to_subtype
+  obtain ⟨_, hx⟩ := exists_strictMono_fin_Icc hab (n + 1)
+  replace hx := hx.injective
   have hdim := hV.finrank_eq hx
   have := hV.finiteDimensional hx
   rcases eq_or_ne (f - v) 0 with he | he
@@ -271,8 +275,8 @@ approximation from `V`. -/
 theorem existsUnique_norm_sub_eq_infDist_of_isHaarSpace (hab : a < b) {n : ℕ}
     (V : Submodule ℝ C(Icc a b, ℝ)) (hV : IsHaarSpace V (n + 1)) (f : C(Icc a b, ℝ)) :
     ∃! v : V, ‖f - (v : C(Icc a b, ℝ))‖ = infDist f (V : Set C(Icc a b, ℝ)) := by
-  have := (Icc_infinite hab).to_subtype
-  have := hV.finiteDimensional (Fin.valEmbedding.trans (Infinite.natEmbedding (Icc a b))).injective
+  obtain ⟨_, hx⟩ := exists_strictMono_fin_Icc hab (n + 1)
+  have := hV.finiteDimensional hx.injective
   obtain ⟨v, hv, hfv⟩ := V.exists_infDist_eq_dist_of_finiteDimensional f
   rw [dist_eq_norm] at hfv
   refine ⟨⟨v, hv⟩, hfv.symm, fun ⟨w, hw⟩ hfw ↦ Subtype.ext ?_⟩
@@ -294,8 +298,8 @@ theorem existsUnique_norm_sub_eq_infDist_of_isHaarSpace (hab : a < b) {n : ℕ}
   -- At its `n + 2` extreme points, `|f - v|, |f - w| ≤ E` while their mean has absolute value `E`.
   obtain ⟨x, hx, σ, hσ, hval⟩ := equioscillates_of_norm_sub_eq_infDist hab hV hu hfu
   have heq (i : Fin (n + 2)) : (w - v) (x i) = 0 := by
-    have h1 : |(f - v) (x i)| ≤ E := hfv ▸ by simpa using (f - v).norm_coe_le_norm (x i)
-    have h2 : |(f - w) (x i)| ≤ E := hfw ▸ by simpa using (f - w).norm_coe_le_norm (x i)
+    have h1 : |(f - v) (x i)| ≤ E := hfv ▸ (f - v).abs_apply_le_norm (x i)
+    have h2 : |(f - w) (x i)| ≤ E := hfw ▸ (f - w).abs_apply_le_norm (x i)
     have h3 : |(f - u) (x i)| = E := by rw [hval, abs_sign_mul_neg_one_pow_mul hσ, abs_norm, hfu]
     have h4 : (f - u) (x i) = ((f - v) (x i) + (f - w) (x i)) / 2 := by
       simp only [u, ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.add_apply,
