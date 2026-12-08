@@ -104,7 +104,8 @@ private lemma exists_finite_subring {D : Type*} [Ring D] (p : ℕ) [NeZero p] [C
     rw [← SetLike.coe_sort_coe, Subalgebra.coe_toSubring, ← Subalgebra.coe_toSubmodule,
       SetLike.coe_sort_coe]
     exact hfin
-  refine ⟨A.toSubring, hfin', Subalgebra.mem_toSubring.mpr (Algebra.subset_adjoin rfl),
+  refine ⟨A.toSubring, hfin',
+    Subalgebra.mem_toSubring.mpr (Algebra.subset_adjoin (Set.mem_singleton u)),
     fun k hk => (Algebra.commute_of_mem_adjoin_self (Subalgebra.mem_toSubring.mp hk)).symm, ?_⟩
   intro v c hc hvu k hk
   rw [Subalgebra.mem_toSubring] at hk
@@ -140,15 +141,17 @@ theorem mul_comm_of_commutator_pow_eq_self {D : Type*} [Ring D] [IsDomain D]
   have hq : u ^ Nat.card K = u := by
     have := Fintype.ofFinite K
     rw [Nat.card_eq_fintype_card]
-    -- The power in the field `K` is the power in the subring `K`.
-    exact congrArg Subtype.val (FiniteField.pow_card (⟨u, huK⟩ : K))
+    -- `K.subtype` maps the power in the field `K` to the power in `D`.
+    have h := congrArg K.subtype (FiniteField.pow_card (⟨u, huK⟩ : K))
+    rwa [map_pow, Subring.coe_subtype] at h
   -- `K.subtype` is a ring map for the ring structure of the subring `K`, which is also the ring
   -- structure underlying the field structure on `K`.
   obtain ⟨c, hc0, w, hw0, hw⟩ :=
     exists_ne_zero_mul_sub_mul_eq_mul K.subtype (fun k => hKu k k.property) hq ⟨z, hz⟩
   rw [Subring.coe_subtype] at hw
-  -- The zero of the field `K` is the zero of the subring `K`.
-  have hc : (c : D) ≠ 0 := fun h' => hc0 (Subtype.ext h')
+  have hc : (c : D) ≠ 0 := by
+    rw [← Subring.coe_subtype, Ne, map_eq_zero_iff K.subtype K.subtype_injective]
+    exact hc0
   obtain ⟨m, hm, hvm⟩ := h u w
   have hv0 : u * w - w * u ≠ 0 := by
     rw [hw]; exact mul_ne_zero hc hw0
