@@ -38,7 +38,7 @@ theorem specializeOne_eval_exchangeElement (k : K)
       (QuantumTorus.specializeOne s.form p) = t.exchangeElement k := by
   have hp' := s.chart.eval_injective (hp.trans (s.exchangeElement_eq_eval k))
   rw [hp', t.exchangeElement_def]
-  simp [QuantumTorus.specializeOne_smul, hstate]
+  simp [hstate]
 
 variable [DecidableEq K] {s' : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D}
   {t' : Seed (CoefficientSystem.trivial R) row 1 F} {k : K}

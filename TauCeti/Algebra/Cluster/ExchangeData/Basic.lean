@@ -25,6 +25,9 @@ dilates and normalizes every other `H_j` by `(H_k).dilationFactor (b_{kj} / r_j)
 exchange data, state mutation is involutive and commutes with coefficient-system homomorphisms and
 index equivalences, with no finiteness assumption on `I` or `K`.
 
+Coefficient maps between different scalar rings commute with mutation and mutation words when they
+preserve normalization. This holds for every coefficient map between trivial coefficient systems.
+
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, J. Amer. Math. Soc. 15 (2002),
@@ -474,14 +477,40 @@ theorem map_mutation [DecidableEq I] [DecidableEq K]
       (d.map f.toMonoidWithZeroHom).mutation c' k :=
   map_mutation_of_normalize _ f.map_normalize d k
 
+/-- A coefficient map commuting with normalization intertwines every mutation word,
+including between coefficient systems over different scalar rings. -/
+theorem map_mutationWord_of_normalize [DecidableEq I] [DecidableEq K]
+    {S : Type*} [CommSemiring S] {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' S}
+    (f : 𝕂 →*₀ 𝕂') (hf : ∀ H, (c.normalize H).map f = c'.normalize (H.map f))
+    (d : ExchangeData 𝕂 row) (w : List K) :
+    (d.mutationWord c w).map f = (d.map f).mutationWord c' w :=
+  (List.foldl_hom (fun s : ExchangeData 𝕂 row ↦ s.map f)
+    (fun s k ↦ (map_mutation_of_normalize f hf s k).symm)).symm
+
 @[simp]
 theorem map_mutationWord [DecidableEq I] [DecidableEq K]
     {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R}
     (f : c.Hom c') (d : ExchangeData 𝕂 row) (w : List K) :
     (d.mutationWord c w).map f.toMonoidWithZeroHom =
       (d.map f.toMonoidWithZeroHom).mutationWord c' w :=
-  (List.foldl_hom (fun s : ExchangeData 𝕂 row ↦ s.map f.toMonoidWithZeroHom)
-    (fun s k ↦ (s.map_mutation f k).symm)).symm
+  map_mutationWord_of_normalize _ f.map_normalize d w
+
+/-- Mutation in the trivial coefficient system commutes with applying a multiplicative
+coefficient map. -/
+@[simp]
+theorem map_mutation_trivial [DecidableEq I] [DecidableEq K] {S : Type*} [CommSemiring S]
+    (d : ExchangeData R row) (f : R →*₀ S) (k : K) :
+    (d.mutation (CoefficientSystem.trivial R) k).map f =
+      (d.map f).mutation (CoefficientSystem.trivial S) k :=
+  map_mutation_of_normalize f (fun _ ↦ by simp only [CoefficientSystem.trivial_normalize]) d k
+
+/-- A coefficient map intertwines every mutation word in the trivial coefficient system. -/
+@[simp]
+theorem map_mutationWord_trivial [DecidableEq I] [DecidableEq K] {S : Type*} [CommSemiring S]
+    (d : ExchangeData R row) (f : R →*₀ S) (w : List K) :
+    (d.mutationWord (CoefficientSystem.trivial R) w).map f =
+      (d.map f).mutationWord (CoefficientSystem.trivial S) w :=
+  map_mutationWord_of_normalize f (fun _ ↦ by simp only [CoefficientSystem.trivial_normalize]) d w
 
 end Map
 

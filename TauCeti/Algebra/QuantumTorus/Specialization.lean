@@ -41,14 +41,18 @@ noncomputable local instance specializeOneAlgebra :
     Algebra R[T;T⁻¹] (AddMonoidAlgebra R L) :=
   ((algebraMap R (AddMonoidAlgebra R L)).comp (laurentEval (1 : Rˣ)).toRingHom).toAlgebra
 
+private theorem algebraMap_specializeOneAlgebra (r : R[T;T⁻¹]) :
+    algebraMap R[T;T⁻¹] (AddMonoidAlgebra R L) r =
+      algebraMap R (AddMonoidAlgebra R L) (laurentEval (1 : Rˣ) r) := rfl
+
 /-- Evaluate the Laurent parameter of a based quantum torus at one, preserving the exponent
 of each normalized monomial. -/
 noncomputable def specializeOne :
     QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ →+* AddMonoidAlgebra R L :=
   (lift (genericUnit R) Λ (fun a ↦ AddMonoidAlgebra.single a 1)
     (by rw [AddMonoidAlgebra.one_def]) (fun a b ↦ by
-      rw [AddMonoidAlgebra.single_mul_single, one_mul, Algebra.smul_def, specializeOneAlgebra,
-        RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+      rw [AddMonoidAlgebra.single_mul_single, one_mul, Algebra.smul_def,
+        algebraMap_specializeOneAlgebra]
       simp [genericUnit_zpow_val])).toRingHom
 
 /-- Normalized monomials become the corresponding ordinary group-algebra monomials. -/
@@ -62,29 +66,37 @@ theorem specializeOne_monomial (a : L) :
 theorem specializeOne_algebraMap (r : R[T;T⁻¹]) :
     specializeOne Λ (algebraMap R[T;T⁻¹] (QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) r) =
       algebraMap R (AddMonoidAlgebra R L) (laurentEval (1 : Rˣ) r) := by
-  simp [specializeOne, specializeOneAlgebra, RingHom.algebraMap_toAlgebra]
+  simp [specializeOne, algebraMap_specializeOneAlgebra]
 
 end
 
 /-- Specialization is semilinear over evaluation of the Laurent parameter at one. -/
+@[simp]
 theorem specializeOne_smul (r : R[T;T⁻¹])
     (f : QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) :
     specializeOne Λ (r • f) = laurentEval (1 : Rˣ) r • specializeOne Λ f := by
   rw [Algebra.smul_def, map_mul, specializeOne_algebraMap, Algebra.smul_def]
+
+private theorem coeff_specializeOne_eq_mapRange
+    (f : QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) :
+    (specializeOne Λ f).coeff =
+      ((basis (genericUnit R) Λ).repr f).mapRange (laurentEval (1 : Rˣ)) (map_zero _) := by
+  obtain ⟨g, rfl⟩ := (basis (genericUnit R) Λ).repr.symm.surjective f
+  simp only [LinearEquiv.apply_symm_apply]
+  induction g using Finsupp.induction_linear with
+  | zero => simp
+  | add _ _ hg hh =>
+    simp only [map_add, AddMonoidAlgebra.coeff_add, hg, hh]
+    ext a
+    simp
+  | single a r => simp [AddMonoidAlgebra.smul_single]
 
 /-- Each scalar coefficient is evaluated at one. -/
 @[simp]
 theorem coeff_specializeOne (f : QuantumTorus R[T;T⁻¹] L (genericUnit R) Λ) (a : L) :
     (specializeOne Λ f).coeff a =
       laurentEval (1 : Rˣ) ((basis (genericUnit R) Λ).repr f a) := by
-  classical
-  conv_lhs => rw [← (basis (genericUnit R) Λ).linearCombination_repr f]
-  simp only [Finsupp.linearCombination_apply, map_finsuppSum, specializeOne_smul,
-    basis_apply, specializeOne_monomial, AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one,
-    AddMonoidAlgebra.coeff_finsuppSum, AddMonoidAlgebra.coeff_single]
-  rw [← Finsupp.sum_mapRange_index (f := laurentEval (R := R) (1 : Rˣ))
-    (hf := map_zero _) (h := Finsupp.single) (fun _ ↦ Finsupp.single_zero _),
-    Finsupp.sum_single, Finsupp.mapRange_apply]
+  rw [coeff_specializeOne_eq_mapRange, Finsupp.mapRange_apply]
 
 /-- Every ordinary group-algebra element lifts to the based quantum torus. -/
 theorem specializeOne_surjective :
@@ -92,6 +104,8 @@ theorem specializeOne_surjective :
   intro f
   refine ⟨(basis (genericUnit R) Λ).repr.symm
     (f.coeff.mapRange (algebraMap R R[T;T⁻¹]) (map_zero _)), ?_⟩
+  apply AddMonoidAlgebra.ext
+  rw [coeff_specializeOne_eq_mapRange]
   ext a
   simp
 
