@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.GroupTheory.DoubleCoset.Generation
-import TauCeti.RingTheory.Smooth.GeometricallyReduced
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
 # Parabolic subgroups of `SL₂`
@@ -39,7 +39,6 @@ subgroup of `SL₂` is conjugate to exactly one of `B` and `SL₂`.
 
 All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
 
-* `definingHopfIdeal_ne_bot`: `B` is a proper closed subgroup of `SL₂`.
 * `eq_definingHopfIdeal_or_eq_bot_of_le`: a reduced closed subgroup containing `B` is `B` or `SL₂`.
 * `isReduced_and_le_definingHopfIdeal_iff`: the reduced closed subgroups containing `B` are
   exactly `B` and `SL₂`.
@@ -59,25 +58,9 @@ All declarations below are in the `TauCeti.SpecialLinear.Borel` namespace.
 
 public section
 
-open scoped MatrixGroups
-
 namespace TauCeti.SpecialLinear.Borel
 
 universe u
-
-variable (R : Type u) [CommRing R] [Nontrivial R] in
-/-- **The standard Borel subgroup of `SL₂` is proper.** The Weyl element
-`!![0, -1; 1, 0]` is a rational point of `SL₂` outside the upper-triangular subgroup. -/
-theorem definingHopfIdeal_ne_bot : definingHopfIdeal R ≠ ⊥ := by
-  intro h
-  let e := SpecialLinear.pointsMulEquiv (R := R) (A := R) 2
-  have hS : e.symm ((ModularGroup.S : SL(2, ℤ)) : SL(2, R)) ∈
-      CommHopfAlgCat.quotientPointsSubgroup (SpecialLinear.coordinateHopfAlgebra R 2)
-        (definingHopfIdeal R) (CommAlgCat.of R R) := by
-    rw [h, CommHopfAlgCat.quotientPointsSubgroup_bot]
-    exact Subgroup.mem_top _
-  rw [mem_definingPointsSubgroup_iff, MulEquiv.apply_symm_apply, SL2Borel.mem_iff] at hS
-  simp [ModularGroup.coe_S] at hS
 
 section Field
 
@@ -86,12 +69,10 @@ variable {k : Type u} [Field k]
 /-- The quotient of `O(SL₂)` by the zero Hopf ideal is reduced: it is isomorphic to the smooth
 coordinate algebra of `SL₂`. -/
 private theorem isReduced_quotient_bot :
-    IsReduced (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2) ⊥) := by
-  have hsmooth := (smoothCommHopfAlgProperty k).prop_of_iso
+    IsReduced (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2) ⊥) :=
+  isReduced_of_smoothCommHopfAlgProperty <| (smoothCommHopfAlgProperty k).prop_of_iso
     (CommHopfAlgCat.quotientBotIso (SpecialLinear.coordinateHopfAlgebra k 2)).symm
     ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
-  let _ := (smoothCommHopfAlgProperty_iff _).mp hsmooth
-  exact isReduced_of_smooth k _
 
 /-- **Reduced closed overgroups of the standard Borel subgroup of `SL₂`.** Over a field, a
 reduced closed subgroup scheme of `SL₂` containing the upper-triangular subgroup `B` is either
@@ -132,9 +113,8 @@ theorem isReduced_and_le_definingHopfIdeal_iff
       I = definingHopfIdeal k ∨ I = ⊥ := by
   refine ⟨fun ⟨_, hIB⟩ ↦ eq_definingHopfIdeal_or_eq_bot_of_le hIB, ?_⟩
   rintro (rfl | rfl)
-  · let _ := (smoothCommHopfAlgProperty_iff _).mp
-      (SpecialLinear.UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra k 2)
-    exact ⟨isReduced_of_smooth k _, le_rfl⟩
+  · exact ⟨isReduced_of_smoothCommHopfAlgProperty
+      (SpecialLinear.UpperTriangular.smoothCommHopfAlgProperty_coordinateHopfAlgebra k 2), le_rfl⟩
   · exact ⟨isReduced_quotient_bot, bot_le⟩
 
 /-- **In characteristic zero, every closed overgroup of the standard Borel subgroup of `SL₂` is
@@ -143,10 +123,8 @@ no reducedness hypothesis is needed. -/
 theorem eq_definingHopfIdeal_or_eq_bot_of_le_of_charZero [CharZero k]
     {I : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2)} (hIB : I ≤ definingHopfIdeal k) :
     I = definingHopfIdeal k ∨ I = ⊥ := by
-  let _ := (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_of_charZero k
+  have := isReduced_of_smoothCommHopfAlgProperty (smoothCommHopfAlgProperty_of_charZero k
     (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2) I))
-  have := isReduced_of_smooth k
-    (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2) I)
   exact eq_definingHopfIdeal_or_eq_bot_of_le hIB
 
 end Field
@@ -163,12 +141,8 @@ theorem not_isBorelOverAlgClosed_bot :
   intro h
   obtain ⟨g, hg⟩ := (SpecialLinear.UpperTriangular.isBorelOverAlgClosed_iff_exists_eq_conjugate
     ⊥).mp h
-  -- Every rational point lies in the whole group, so conjugation fixes `⊥`.
-  have hbot := HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup
-    (⊥ : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2)) (g := g⁻¹)
-    (by rw [CommHopfAlgCat.quotientPointsSubgroup_bot]; exact Subgroup.mem_top _)
   apply definingHopfIdeal_ne_bot k
-  rw [← HopfIdeal.conjugate_inv_conjugate (definingHopfIdeal k) g, ← hg, hbot]
+  rw [← HopfIdeal.conjugate_inv_conjugate (definingHopfIdeal k) g, ← hg, HopfIdeal.conjugate_bot]
 
 /-- **The parabolic subgroups of `SL₂` are `SL₂` and its Borel subgroups.** Over an algebraically
 closed field, a closed subgroup scheme of `SL₂` is parabolic exactly when it is the whole group or
@@ -183,20 +157,12 @@ theorem isParabolicOverAlgClosed_iff_eq_bot_or_isBorelOverAlgClosed
   refine ⟨fun hI ↦ ?_, ?_⟩
   · -- Conjugate `I` over `B`; the conjugate is a smooth overgroup of `B`, hence `B` or `SL₂`.
     obtain ⟨g, hg⟩ := hI.exists_conjugate_le hB
-    let _ : Algebra.Smooth k (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2)
-        (I.conjugate g)) :=
-      (smoothCommHopfAlgProperty_iff _).mp (hI.conjugate g).smooth
-    have := isReduced_of_smooth k
-      (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2) (I.conjugate g))
+    have := isReduced_of_smoothCommHopfAlgProperty (hI.conjugate g).smooth
     rcases eq_definingHopfIdeal_or_eq_bot_of_le hg with h | h
     · refine Or.inr ?_
       simpa only [← h, HopfIdeal.conjugate_inv_conjugate] using hB.conjugate g⁻¹
-    · -- Every rational point lies in the whole group, so conjugation fixes `⊥`.
-      have hbot := HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup
-        (⊥ : HopfIdeal k (SpecialLinear.coordinateHopfAlgebra k 2)) (g := g⁻¹)
-        (by rw [CommHopfAlgCat.quotientPointsSubgroup_bot]; exact Subgroup.mem_top _)
-      refine Or.inl ?_
-      rw [← HopfIdeal.conjugate_inv_conjugate I g, h, hbot]
+    · refine Or.inl ?_
+      rw [← HopfIdeal.conjugate_inv_conjugate I g, h, HopfIdeal.conjugate_bot]
   · rintro (rfl | hI)
     · exact (HopfIdeal.isParabolicOverAlgClosed_bot_iff _).mpr
         ⟨inferInstance, (smoothCommHopfAlgProperty_iff _).mpr inferInstance⟩
