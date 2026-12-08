@@ -121,12 +121,7 @@ theorem integralTopForm_mpullback_pos {σ : SmoothTwoForm I X} (hσ : SmoothTwoF
   obtain ⟨c⟩ := (inferInstance : Nonempty C.carrier)
   have h0 := mfderiv_eq_zero_of_integralTopForm_mpullback_eq_zero C.contMDiff ho hhol
     (fun c v hv ↦ SmoothTwoForm.tames_iff.1 hσ _ v hv) h.symm c
-  have h1 : mfderiv 𝓘(ℝ, ℂ) I C.toFun c (1 : ℂ) = mfderiv 𝓘(ℝ, ℂ) I C.toFun c 0 := by
-    -- The zero map sends `1` to `0`; the tangent space is `ℂ` only by definition, so
-    -- `ContinuousLinearMap.zero_apply` does not match the application syntactically.
-    rw [h0, map_zero]
-    rfl
-  exact one_ne_zero (α := ℂ) (C.isImmersion.mfderiv_injective one_ne_zero c h1)
+  exact C.mfderiv_ne_zero c h0
 
 variable [T2Space X] [SigmaCompactSpace X]
 
