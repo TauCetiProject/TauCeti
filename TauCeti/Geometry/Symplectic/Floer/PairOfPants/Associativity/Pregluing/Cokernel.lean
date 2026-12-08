@@ -39,7 +39,7 @@ The configuration of the family at every `τ` has nonzero scales and pairwise di
 inside the disc of radius `2 e^{2π}`
 (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`), which
 is what the vanishing of the cokernel from the injectivity estimate on spheres with moving input
-ends asks (`orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot`, in the namespace
+ends asks (`orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot`, in the namespace
 `TauCeti.SymplecticForm`).
 
 ## Main results
@@ -208,7 +208,7 @@ theorem eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_
     have h := contDiffOn_preglueAffineEnd_inf (n := 3) (c := 0) one_ne_zero hx₃ hxp hv hvp hR1 hU
       hu
     rwa [preglueAffineEnd_zero_one] at h
-  exact ω.orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot ha hsep hout
+  exact ω.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot ha hsep hout
     (fun z hz ↦ hJ z hz _)
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz _ 1)
@@ -351,7 +351,7 @@ theorem
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
     contDiffOn_preglueAffineEnd (ha i) hx₃ hxp hv hvp hR1 hU
       (fun z hz ↦ by rw [endCenter_zero, mul_zero, add_zero]; exact hz i) hu
-  exact ω.orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot ha hsep hout
+  exact ω.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot ha hsep hout
     (fun z hz ↦ hJ z hz _)
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz _ 1)

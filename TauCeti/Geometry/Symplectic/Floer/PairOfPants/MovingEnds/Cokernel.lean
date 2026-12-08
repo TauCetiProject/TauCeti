@@ -34,7 +34,7 @@ the patching argument along a pre-glued member of the associativity family produ
 
 This file proves that the estimate forces the cokernel of `D_u` to vanish: the orthogonal complement
 of the range of `D_u` is zero
-(`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot`). It
+(`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot`). It
 is the counterpart for spheres with moving input ends of
 `TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot` on the
 pair of pants. When the range of `D_u` is closed, as it is when the ends of `u` converge to
@@ -43,7 +43,7 @@ nondegenerate orbits
 is then onto.
 
 Only the `L²` norm on the truncation enters
-(`orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot_of_setIntegral_norm_sq_le`,
+(`orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot_of_setIntegral_norm_sq_le`,
 in the namespace `TauCeti.SymplecticForm`), through the general criterion
 `orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_le` of the same
 namespace: an injectivity estimate on a nonempty open subset of a connected open set kills the
@@ -63,9 +63,9 @@ cokernel, by unique continuation for the formal adjoint. Its inputs on `U` are:
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot_of_setIntegral_norm_sq_le`:
+* `orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot_of_setIntegral_norm_sq_le`:
   a bound of the `L²` norm on the truncation `Σ_T` by `C ∫ ρ⁻¹ ‖D_u^* η‖²` kills the cokernel.
-* `orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot`: the injectivity estimate
+* `orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot`: the injectivity estimate
   of the formal adjoint kills the cokernel.
 
 ## References
@@ -101,7 +101,7 @@ weight `ρ = TauCeti.Floer.movingEndsWeight c` be essentially bounded there. Sup
 plane minus the centers. Then the orthogonal complement of the range of the realization
 `D_u : W^{1,2}_0(ℂ ∖ {c i}, V) → L²(ℂ ∖ {c i}, V)` is zero. -/
 theorem
-  orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot_of_setIntegral_norm_sq_le
+  orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot_of_setIntegral_norm_sq_le
     (ω : SymplecticForm V) (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
@@ -169,7 +169,7 @@ the energy `TauCeti.SymplecticForm.adjointEnergy` of `η` read beyond the height
 charts `TauCeti.Floer.movingEndChart c a`, plus its `W^{1,2}` energy on the truncation `Σ_T`. Then
 the orthogonal complement of the range of the realization
 `D_u : W^{1,2}_0(ℂ ∖ {c i}, V) → L²(ℂ ∖ {c i}, V)` is zero. -/
-theorem orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot (ω : SymplecticForm V)
+theorem orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot (ω : SymplecticForm V)
     (ha : ∀ i, a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
@@ -195,7 +195,7 @@ theorem orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot (ω 
     (ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
       (movingEndsWeight c) (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
       u).rangeᗮ = ⊥ :=
-  ω.orthogonal_range_floerConformalSobolevOperator_of_movingEnds_eq_bot_of_setIntegral_norm_sq_le
+  ω.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot_of_setIntegral_norm_sq_le
     ha hsep hout hJ hKs hKt hu hM hT fun _ hη hηc hηS ↦
       (setIntegral_norm_sq_le_adjointEnergy (movingEndChart c a) _ u T
         ((continuous_sobolevDensity (hη.of_le one_le_two)).continuousOn.integrableOn_compact
