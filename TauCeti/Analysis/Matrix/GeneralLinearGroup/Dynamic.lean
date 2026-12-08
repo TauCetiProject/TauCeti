@@ -383,25 +383,25 @@ in the dynamic parabolic subgroup of `X` in `G`. -/
 theorem inverseTranspose_mem_dynamicParabolic_iff :
     inverseTranspose g ∈ (G.map inverseTranspose.toMonoidHom).dynamicParabolic (-Xᵀ) ↔
       g ∈ G.dynamicParabolic X := by
-  rw [mem_dynamicParabolic_iff_bddFlow, mem_dynamicParabolic_iff_bddFlow, mem_map_equiv,
-    inverseTranspose_symm, inverseTranspose_inverseTranspose, coe_inverseTranspose,
-    bddFlow_neg_transpose_iff, bddFlow_inv_iff]
+  simp only [mem_dynamicParabolic_iff_bddFlow, mem_map_equiv, inverseTranspose_symm,
+    inverseTranspose_inverseTranspose, coe_inverseTranspose, bddFlow_neg_transpose_iff,
+    bddFlow_inv_iff]
 
 /-- `θ g = (g⁻¹)ᵀ` lies in the dynamic unipotent subgroup of `-Xᵀ` in `θ G` exactly when `g` lies
 in the dynamic unipotent subgroup of `X` in `G`. -/
 theorem inverseTranspose_mem_dynamicUnipotent_iff :
     inverseTranspose g ∈ (G.map inverseTranspose.toMonoidHom).dynamicUnipotent (-Xᵀ) ↔
       g ∈ G.dynamicUnipotent X := by
-  rw [mem_dynamicUnipotent_iff_tendsto_flow, mem_dynamicUnipotent_iff_tendsto_flow,
-    mem_map_equiv, inverseTranspose_symm, inverseTranspose_inverseTranspose, coe_inverseTranspose,
-    tendsto_flow_neg_transpose_iff, tendsto_flow_inv_iff]
+  simp only [mem_dynamicUnipotent_iff_tendsto_flow, mem_map_equiv, inverseTranspose_symm,
+    inverseTranspose_inverseTranspose, coe_inverseTranspose, tendsto_flow_neg_transpose_iff,
+    tendsto_flow_inv_iff]
 
 /-- `θ g = (g⁻¹)ᵀ` lies in the dynamic Levi subgroup of `Xᵀ` in `θ G` exactly when `g` lies in
 the dynamic Levi subgroup of `X` in `G`. -/
 theorem inverseTranspose_mem_dynamicLevi_iff :
     inverseTranspose g ∈ (G.map inverseTranspose.toMonoidHom).dynamicLevi Xᵀ ↔
       g ∈ G.dynamicLevi X := by
-  rw [mem_dynamicLevi, mem_dynamicLevi, mem_map_equiv, inverseTranspose_symm,
+  simp only [mem_dynamicLevi, mem_map_equiv, inverseTranspose_symm,
     inverseTranspose_inverseTranspose, coe_inverseTranspose, commute_transpose_iff,
     Commute.units_inv_left_iff]
 
