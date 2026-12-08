@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.BlockAverage.Basic
 public import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Dynamics.BirkhoffSum.Average
 
 /-!
 # Birkhoff averages as prefix averages
@@ -33,9 +34,10 @@ block-average API, which speaks of averages of a process over a selection of coo
 theorem birkhoffAverage_eq_prefixAverage {R β E : Type*} [DivisionSemiring R]
     [AddCommMonoid E] [Module R E] [Module ℚ≥0 E] (T : β → β) (F : β → E) (n : ℕ) :
     birkhoffAverage R T F n = prefixAverage (fun i (x : β) => F (T^[i] x)) n := by
-  funext x
-  rw [birkhoffAverage, birkhoffSum, prefixAverage_def, blockAverage_apply_eq_smul_sum R,
-    Finset.sum_range]
+  rw [TauCeti.birkhoffAverage_eq_smul_sum_comp_iterate, prefixAverage_def,
+    blockAverage_eq_smul_sum R]
+  congr 1
+  exact Finset.sum_range fun i => F ∘ T^[i]
 
 end Probability
 

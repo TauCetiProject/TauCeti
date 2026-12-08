@@ -110,7 +110,7 @@ theorem Contractable.integral_blockAverage (hX : Contractable μ X)
     (hint : ∀ i, Integrable (X (k i)) μ) :
     μ[blockAverage X k] = μ[X 0] := by
   have hne : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  simp_rw [blockAverage_apply_eq_inv_mul_sum]
+  simp_rw [blockAverage_apply_eq_smul_sum ℝ, smul_eq_mul]
   rw [integral_const_mul, integral_finsetSum _ (fun i _ => hint i)]
   simp_rw [fun i => hX.integral_coord_eq (hint i).aemeasurable hint0.aemeasurable]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,

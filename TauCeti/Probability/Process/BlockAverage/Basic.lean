@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.Algebra.BigOperators.Expect
+public import TauCeti.Algebra.Order.BigOperators.Expect
 import Mathlib.Algebra.Module.Basic
 
 /-!
@@ -17,16 +18,14 @@ algebra and preorder bounds. Nothing here involves a measure, the real numbers, 
 `blockAverage X k` is defined for any process `X : ι → Ω → E` valued in an additive commutative
 monoid with a `ℚ≥0`-module structure. Its canonical pointwise `@[simp]` form is the finite
 expectation `blockAverage_apply`, alongside `blockAverage_def`, the module-valued scaled-sum
-forms `blockAverage_eq_smul_sum` and `blockAverage_apply_eq_smul_sum`, the division-semiring
-formula `blockAverage_apply_eq_inv_mul_sum`, and the constant-block identity
-`blockAverage_apply_of_forall_eq`. The general finite-expectation lemmas (`TauCeti.expect_apply`,
-`Finset.prod_expect`, `TauCeti.prod_expect`, and the preorder bounds) live in
-`TauCeti.Algebra.BigOperators.Expect`; `prod_blockAverage_eq_expect` specializes
-`TauCeti.prod_expect` to products of block averages of arbitrary lengths.
+forms `blockAverage_eq_smul_sum` and `blockAverage_apply_eq_smul_sum`, the constant-block identity
+`blockAverage_apply_of_forall_eq`, and the function-level product expansion
+`prod_blockAverage_eq_smul_sum`. The general finite-expectation lemmas live in
+`TauCeti.Algebra.BigOperators.Expect` and `TauCeti.Algebra.Order.BigOperators.Expect`.
 
 For `ℕ`-indexed processes, `prefixAverage X n` averages the first `n` coordinates and
-`followingAverage X n` the `n` after them, with their defining, pointwise-expectation, and
-division-semiring formulas. The identification with Mathlib's Birkhoff averages lives in
+`followingAverage X n` the `n` after them, with their defining and pointwise-expectation formulas.
+The identification with Mathlib's Birkhoff averages lives in
 `TauCeti.Probability.Process.BlockAverage.Birkhoff`.
 
 `fixedStart r` is the fixed-start window in *moving-selection* form — a family
@@ -99,24 +98,20 @@ theorem blockAverage_apply_of_forall_eq {n : ℕ} (hn : 0 < n) {k : Fin n → ι
 
 end BlockAverage
 
-/-- **The division-semiring pointwise formula for a block average**: at each `ω` it is the
-normalised finite sum `n⁻¹ * ∑ i, X (k i) ω`. -/
-theorem blockAverage_apply_eq_inv_mul_sum {ι Ω K : Type*} [DivisionSemiring K] [Module ℚ≥0 K]
-    {X : ι → Ω → K} {n : ℕ} (k : Fin n → ι) (ω : Ω) :
-    blockAverage X k ω = (n : K)⁻¹ * ∑ i, X (k i) ω := by
-  rw [blockAverage_apply_eq_smul_sum K, smul_eq_mul]
-
-/-- **A product of block averages is an average of products.** At each `ω`, the product of the
-block averages `blockAverage (Y i) (k i) ω` equals the average of `∏ i, Y i (k i (js i)) ω` over
-all choices `js : ∀ i, Fin (n i)` selecting one position from each block; each factor may have its
-own block length, with no disjointness requirement. -/
-theorem prod_blockAverage_eq_expect {α ι Ω E : Type*} [Fintype α] [DecidableEq α]
-    [CommSemiring E] [Module ℚ≥0 E] {n : α → ℕ} (Y : α → ι → Ω → E)
-    (k : ∀ i, Fin (n i) → ι) (ω : Ω) :
-    (∏ i, blockAverage (Y i) (k i) ω)
-      = 𝔼 js : ∀ i, Fin (n i), ∏ i, Y i (k i (js i)) ω := by
-  simp_rw [blockAverage_apply]
-  exact TauCeti.prod_expect fun i j => Y i (k i j) ω
+/-- **A product of block averages as a scaled sum of products.** The pointwise product
+`ω ↦ ∏ i, blockAverage (Y i) (k i) ω` equals `(card (∀ i, Fin (n i)) : R)⁻¹` times the sum of
+`ω ↦ ∏ i, Y i (k i (js i)) ω` over all choices `js : ∀ i, Fin (n i)` selecting one position from
+each block; each factor may have its own block length, with no disjointness requirement. -/
+theorem prod_blockAverage_eq_smul_sum (R : Type*) {α ι Ω E : Type*} [Fintype α] [DecidableEq α]
+    [DivisionSemiring R] [CommSemiring E] [Module R E] [Module ℚ≥0 E] {n : α → ℕ}
+    (Y : α → ι → Ω → E) (k : ∀ i, Fin (n i) → ι) :
+    (fun ω => ∏ i, blockAverage (Y i) (k i) ω) =
+      (Fintype.card (∀ i, Fin (n i)) : R)⁻¹ •
+        ∑ js : ∀ i, Fin (n i), fun ω => ∏ i, Y i (k i (js i)) ω := by
+  funext ω
+  simp_rw [blockAverage_apply, TauCeti.prod_expect, Finset.expect, Finset.card_univ,
+    Pi.smul_apply, Finset.sum_apply]
+  exact inv_natCast_smul_eq ℚ≥0 R _ _
 
 /-! ### Prefix, following, and fixed-start selections -/
 
@@ -154,18 +149,6 @@ theorem followingAverage_apply (n : ℕ) (ω : Ω) :
 
 end Selections
 
-/-- **The division-semiring pointwise formula for a prefix average.** -/
-theorem prefixAverage_apply_eq_inv_mul_sum {Ω K : Type*} [DivisionSemiring K] [Module ℚ≥0 K]
-    {X : ℕ → Ω → K} (n : ℕ) (ω : Ω) :
-    prefixAverage X n ω = (n : K)⁻¹ * ∑ i : Fin n, X i ω := by
-  rw [prefixAverage_def, blockAverage_apply_eq_inv_mul_sum]
-
-/-- **The division-semiring pointwise formula for a following-block average.** -/
-theorem followingAverage_apply_eq_inv_mul_sum {Ω K : Type*} [DivisionSemiring K] [Module ℚ≥0 K]
-    {X : ℕ → Ω → K} (n : ℕ) (ω : Ω) :
-    followingAverage X n ω = (n : K)⁻¹ * ∑ i : Fin n, X (n + i) ω := by
-  rw [followingAverage_def, blockAverage_apply_eq_inv_mul_sum]
-
 /-- The **fixed-start selection**: the window of length `n + 1` beginning at `r`. -/
 def fixedStart (r : ℕ) : ∀ n : ℕ, Fin (n + 1) → ℕ := fun _ j => r + (j : ℕ)
 
@@ -184,10 +167,12 @@ theorem fixedStart_eventually_injective (r : ℕ) :
 
 /-! ### Order bounds
 
-Pointwise preorder bounds on the sampled coordinates pass to the block average for nonempty blocks.
-For an empty block the average is `0`, so nonnegativity holds unconditionally while an upper bound
-requires `0 ≤ c` to cover the empty case. This is pure order algebra — no measure and no norm is
-involved, so `‖·‖ ≤ C` forms are left to consumers with a normed structure in scope. -/
+In any preordered `ℚ≥0`-module whose addition and nonnegative rational scalar multiplication are
+monotone (`IsOrderedAddMonoid E` and `PosSMulMono ℚ≥0 E`), pointwise coordinate bounds pass to the
+block average for nonempty blocks. For an empty block the average is `0`, so nonnegativity holds
+unconditionally while an upper bound requires `0 ≤ c` to cover the empty case. This is pure order
+algebra — no measure and no norm is involved, so `‖·‖ ≤ C` forms are left to consumers with a
+normed structure in scope. -/
 
 section Order
 
