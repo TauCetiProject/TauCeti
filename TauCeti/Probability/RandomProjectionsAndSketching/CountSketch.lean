@@ -33,7 +33,8 @@ Under these hypotheses it is an unbiased estimator of the squared norm with an e
 * `integral_countSketch`: with pairwise independent signs, and no hypothesis on the law of the
   buckets, `‖Sx‖²` has mean `‖x‖²`;
 * `HasPairwiseUniformBuckets.measureReal_setOf_eq`: two distinct columns collide with
-  probability `1 / k`;
+  probability `1 / k`, so the collision indicator has mean `1 / k`
+  (`HasPairwiseUniformBuckets.integral_ite_eq`);
 * `variance_countSketch`: with `4`-wise independent signs and pairwise independent uniform
   buckets, `‖Sx‖²` has variance `(2 / k) (‖x‖⁴ - ∑ⱼ xⱼ⁴)`, so at most `2 ‖x‖⁴ / k`
   (`variance_countSketch_le`).
@@ -114,6 +115,13 @@ theorem HasPairwiseUniformBuckets.measure_setOf_eq_and_eq {Ω ι : Type*} [Measu
       (measurableSet_singleton b)
   rw [hjoint, hmass j a, hmass l b]
 
+/-- Under `HasPairwiseUniformBuckets`, the random bucket vector is almost everywhere
+measurable. -/
+theorem HasPairwiseUniformBuckets.aemeasurable {Ω ι : Type*} [MeasurableSpace Ω] [Countable ι]
+    {k : ℕ} {μ : Measure Ω} {h : Ω → ι → Fin k} (hh : HasPairwiseUniformBuckets μ h) :
+    AEMeasurable h μ :=
+  AEMeasurable.of_eval fun j ↦ (hh.hasLaw j).aemeasurable
+
 /-- The squared Euclidean norm of a CountSketch image is the sum, over the ordered pairs of
 inputs assigned to the same bucket, of the products of their signed coordinates. -/
 theorem countSketchMatrix_mulVec_dotProduct_self {ι κ R : Type*} [Fintype ι] [Fintype κ]
@@ -155,6 +163,22 @@ theorem HasPairwiseUniformBuckets.measureReal_setOf_eq {Ω ι : Type*} [Measurab
     · exact fun a _ ↦ (hnull j a).inter (hnull l a)
   rw [measureReal_def, hmeas, ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
+/-- Under `HasPairwiseUniformBuckets`, the indicator that two distinct columns collide has
+mean `1 / k`. -/
+theorem HasPairwiseUniformBuckets.integral_ite_eq {Ω ι : Type*} [MeasurableSpace Ω] [Countable ι]
+    {k : ℕ} {μ : Measure Ω} {h : Ω → ι → Fin k} (hh : HasPairwiseUniformBuckets μ h)
+    {j l : ι} (hjl : j ≠ l) :
+    ∫ ω, (if h ω j = h ω l then (1 : ℝ) else 0) ∂μ = (k : ℝ)⁻¹ := by
+  have hs : NullMeasurableSet {ω | h ω j = h ω l} μ :=
+    hh.aemeasurable.nullMeasurableSet_preimage
+      (measurableSet_eq_fun (measurable_pi_apply j) (measurable_pi_apply l))
+  have hindicator : (fun ω ↦ if h ω j = h ω l then (1 : ℝ) else 0) =
+      {ω | h ω j = h ω l}.indicator 1 := by
+    ext ω
+    simp [Set.indicator_apply]
+  rw [hindicator, integral_indicator₀ hs, Pi.one_def, setIntegral_const, smul_eq_mul, mul_one,
+    hh.measureReal_setOf_eq hjl]
+
 section Moments
 
 variable {Ω ι κ : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {h : Ω → ι → κ} {σ : Ω → ι → ℝ}
@@ -186,17 +210,17 @@ private lemma measurable_ite_eq [MeasurableSpace κ] [DecidableEq κ] [Measurabl
   Measurable.ite (measurableSet_eq_fun (measurable_pi_apply a) (measurable_pi_apply b))
     measurable_const measurable_const
 
-/-- A product of a bounded function of the buckets, a function of the signs bounded almost
-surely, and a constant is integrable. -/
-private lemma integrable_bucket_mul_sign [MeasurableSpace κ] [IsFiniteMeasure μ]
-    (hhm : AEMeasurable h μ) (hσm : AEMeasurable σ μ) {F : (ι → κ) → ℝ} {G : (ι → ℝ) → ℝ}
-    (hF : Measurable F) (hG : Measurable G) (hFb : ∀ g, |F g| ≤ 1)
-    (hGb : ∀ᵐ ω ∂μ, |G (σ ω)| ≤ 1) (c : ℝ) :
+/-- A product of a bounded function of the buckets, a function of the signs bounded on sign
+vectors, and a constant is integrable. -/
+private lemma integrable_bucket_mul_sign [MeasurableSpace κ] [Countable ι] [IsFiniteMeasure μ]
+    {m : ℕ} (hhm : AEMeasurable h μ) (hσ : HasKWiseIndepSigns μ σ m) {F : (ι → κ) → ℝ}
+    {G : (ι → ℝ) → ℝ} (hF : Measurable F) (hG : Measurable G) (hFb : ∀ g, |F g| ≤ 1)
+    (hGb : ∀ v : ι → ℝ, (∀ j, |v j| = 1) → |G v| ≤ 1) (c : ℝ) :
     Integrable (fun ω ↦ F (h ω) * G (σ ω) * c) μ := by
   refine Integrable.of_bound (C := |c|)
-    (((hF.comp_aemeasurable hhm).mul (hG.comp_aemeasurable hσm)).mul_const c).aestronglyMeasurable
-    ?_
-  filter_upwards [hGb] with ω hω
+    (((hF.comp_aemeasurable hhm).mul
+      (hG.comp_aemeasurable hσ.aemeasurable)).mul_const c).aestronglyMeasurable ?_
+  filter_upwards [hσ.ae_forall_abs_eq_one.mono fun ω ↦ hGb (σ ω)] with ω hω
   rw [Real.norm_eq_abs, abs_mul, abs_mul]
   calc |F (h ω)| * |G (σ ω)| * |c| ≤ 1 * 1 * |c| := by gcongr; exact hFb _
     _ = |c| := by ring
@@ -223,9 +247,8 @@ private lemma integrable_collision [Countable ι] [IsFiniteMeasure μ] {m : ℕ}
     (hhm : AEMeasurable h μ) (hσ : HasKWiseIndepSigns μ σ m) (x : ι → ℝ) (p : ι × ι) :
     Integrable (fun ω ↦ collision (h ω) (σ ω) x p) μ :=
   integrable_bucket_mul_sign (F := fun g ↦ if g p.1 = g p.2 then 1 else 0)
-    (G := fun v ↦ v p.1 * v p.2) hhm (AEMeasurable.of_eval fun j ↦ (hσ.hasLaw j).aemeasurable)
-    (measurable_ite_eq _ _) (by fun_prop) (fun g ↦ by split_ifs <;> simp)
-    (hσ.ae_forall_abs_eq_one.mono fun ω hω ↦ by simp only [abs_mul, hω, mul_one, le_refl]) _
+    (G := fun v ↦ v p.1 * v p.2) hhm hσ (measurable_ite_eq _ _) (by fun_prop)
+    (fun g ↦ by split_ifs <;> simp) (fun v hv ↦ by simp only [abs_mul, hv, mul_one, le_refl]) _
 
 /-- A collision of two distinct columns has mean zero. -/
 private lemma integral_collision [Countable ι] (hhm : AEMeasurable h μ) (hind : h ⟂ᵢ[μ] σ)
@@ -234,8 +257,7 @@ private lemma integral_collision [Countable ι] (hhm : AEMeasurable h μ) (hind 
   classical
   simp only [collision]
   rw [integral_bucket_mul_sign (F := fun g ↦ if g p.1 = g p.2 then (1 : ℝ) else 0)
-    (G := fun v ↦ v p.1 * v p.2) hind hhm
-    (AEMeasurable.of_eval fun j ↦ (hσ.hasLaw j).aemeasurable) (measurable_ite_eq _ _)
+    (G := fun v ↦ v p.1 * v p.2) hind hhm hσ.aemeasurable (measurable_ite_eq _ _)
     (by fun_prop), hσ.integral_mul le_rfl, ite_eq_right hp, mul_zero, zero_mul]
 
 /-- **Mean of CountSketch.** If the buckets are almost everywhere measurable and independent
@@ -263,11 +285,9 @@ private lemma integrable_collision_mul [Countable ι] [IsFiniteMeasure μ] {m : 
   simp only [collision_mul_collision]
   exact integrable_bucket_mul_sign
     (F := fun g ↦ (if g p.1 = g p.2 then 1 else 0) * (if g q.1 = g q.2 then 1 else 0))
-    (G := fun v ↦ v p.1 * v p.2 * (v q.1 * v q.2)) hhm
-    (AEMeasurable.of_eval fun j ↦ (hσ.hasLaw j).aemeasurable)
+    (G := fun v ↦ v p.1 * v p.2 * (v q.1 * v q.2)) hhm hσ
     ((measurable_ite_eq _ _).mul (measurable_ite_eq _ _)) (by fun_prop)
-    (fun g ↦ by split_ifs <;> simp)
-    (hσ.ae_forall_abs_eq_one.mono fun ω hω ↦ by simp only [abs_mul, hω, mul_one, le_refl]) _
+    (fun g ↦ by split_ifs <;> simp) (fun v hv ↦ by simp only [abs_mul, hv, mul_one, le_refl]) _
 
 /-- Two collisions of distinct columns, at the pairs `p` and `q`, are uncorrelated unless `q` is
 `p` or its transpose, in which case the mean of their product is the collision probability
@@ -278,12 +298,10 @@ private lemma integral_collision_mul [Countable ι] [DecidableEq ι] {k : ℕ} {
     ∫ ω, collision (h ω) (σ ω) x p * collision (h ω) (σ ω) x q ∂μ =
       if q = p ∨ q = p.swap then (k : ℝ)⁻¹ * (x p.1 ^ 2 * x p.2 ^ 2) else 0 := by
   classical
-  have hhm : AEMeasurable h μ := AEMeasurable.of_eval fun j ↦ (hh.hasLaw j).aemeasurable
   simp only [collision_mul_collision]
   rw [integral_bucket_mul_sign
     (F := fun g ↦ (if g p.1 = g p.2 then (1 : ℝ) else 0) * (if g q.1 = g q.2 then 1 else 0))
-    (G := fun v ↦ v p.1 * v p.2 * (v q.1 * v q.2)) hind hhm
-    (AEMeasurable.of_eval fun j ↦ (hσ.hasLaw j).aemeasurable)
+    (G := fun v ↦ v p.1 * v p.2 * (v q.1 * v q.2)) hind hh.aemeasurable hσ.aemeasurable
     ((measurable_ite_eq _ _).mul (measurable_ite_eq _ _)) (by fun_prop),
     hσ.integral_mul_mul_mul_of_ne le_rfl hp hq]
   by_cases hpq : q = p ∨ q = p.swap
@@ -294,15 +312,7 @@ private lemma integral_collision_mul [Countable ι] [DecidableEq ι] {k : ℕ} {
       rcases hpq with rfl | rfl <;> (try simp only [Prod.fst_swap, Prod.snd_swap]) <;>
         split_ifs <;> simp_all
     simp only [hF]
-    have hs : NullMeasurableSet {ω | h ω p.1 = h ω p.2} μ :=
-      hhm.nullMeasurableSet_preimage
-        (measurableSet_eq_fun (measurable_pi_apply p.1) (measurable_pi_apply p.2))
-    have hindicator : (fun ω ↦ if h ω p.1 = h ω p.2 then (1 : ℝ) else 0) =
-        {ω | h ω p.1 = h ω p.2}.indicator 1 := by
-      ext ω
-      simp [Set.indicator_apply]
-    rw [ite_eq_left hcond, ite_eq_left hpq, hindicator, integral_indicator₀ hs, Pi.one_def,
-      setIntegral_const, smul_eq_mul, mul_one, hh.measureReal_setOf_eq hp]
+    rw [ite_eq_left hcond, ite_eq_left hpq, hh.integral_ite_eq hp]
     rcases hpq with rfl | rfl <;> (try simp only [Prod.fst_swap, Prod.snd_swap]) <;> ring
   · rw [ite_eq_right hpq, ite_eq_right, mul_zero, zero_mul]
     rintro (⟨h₁, h₂⟩ | ⟨h₁, h₂⟩)
@@ -351,7 +361,7 @@ theorem variance_countSketch [Fintype ι] {k : ℕ} {h : Ω → ι → Fin k}
     rw [h0, variance_zero]
     simp
   have := (hσ.hasLaw j₀).isProbabilityMeasure
-  have hhm : AEMeasurable h μ := AEMeasurable.of_eval fun j ↦ (hh.hasLaw j).aemeasurable
+  have hhm : AEMeasurable h μ := hh.aemeasurable
   set s : Finset (ι × ι) := Finset.univ.offDiag
   have hY : (fun ω ↦ (countSketchMatrix (h ω) (σ ω) *ᵥ x) ⬝ᵥ (countSketchMatrix (h ω) (σ ω) *ᵥ x))
       =ᵐ[μ] fun ω ↦ x ⬝ᵥ x + ∑ p ∈ s, collision (h ω) (σ ω) x p :=

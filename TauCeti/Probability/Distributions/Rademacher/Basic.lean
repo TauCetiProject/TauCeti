@@ -425,6 +425,11 @@ theorem HasKWiseIndepSigns.mono {n : ℕ} (hε : HasKWiseIndepSigns μ ε n) (hm
     HasKWiseIndepSigns μ ε m :=
   ⟨hε.hasLaw, fun s hs ↦ hε.iIndepFun s (hs.trans hmn)⟩
 
+/-- Under `HasKWiseIndepSigns`, the random sign vector is almost everywhere measurable. -/
+theorem HasKWiseIndepSigns.aemeasurable [Countable ι] (hε : HasKWiseIndepSigns μ ε m) :
+    AEMeasurable ε μ :=
+  AEMeasurable.of_eval fun j ↦ (hε.hasLaw j).aemeasurable
+
 /-- Under `HasKWiseIndepSigns`, almost surely every sign has absolute value one. -/
 theorem HasKWiseIndepSigns.ae_forall_abs_eq_one [Countable ι] (hε : HasKWiseIndepSigns μ ε m) :
     ∀ᵐ ω ∂μ, ∀ j, |ε ω j| = 1 :=
