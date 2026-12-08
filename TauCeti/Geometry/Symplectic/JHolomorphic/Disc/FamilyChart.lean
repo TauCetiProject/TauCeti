@@ -43,7 +43,8 @@ When the tangent line of the central disc and the derivative of the centre map a
 inverse sends the tangent vectors of the central disc onto the horizontal line,
 `DΨ (D(Φ(·, p.2)) ζ) = (ζ, 0)` (`OpenPartialHomeomorph.fderiv_symm_apply_fderiv_slice_left_apply`);
 both are general facts about maps out of a product, proved in
-`TauCeti.Analysis.Calculus.InverseFunctionTheorem.Prod`.
+`TauCeti.Analysis.Calculus.InverseFunctionTheorem.Prod` and
+`TauCeti.Analysis.Calculus.FDeriv.Equiv.Prod` respectively.
 
 The remaining statements hold for every partial homeomorphism `e` with `⇑e = Φ`, so a consumer may
 shrink the chart freely. The structure `J` read in the chart is

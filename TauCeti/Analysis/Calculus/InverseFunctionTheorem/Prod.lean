@@ -22,15 +22,12 @@ theorem applies to `g` as soon as this split tangent map is bijective.
   `(x, y) ↦ D(g(·, p₀.2)) x + W y` is bijective, where `W` is the derivative of the slice
   `g(p₀.1, ·)`, restricts to a partial homeomorphism around `p₀` with source in `S`, which is `C^ℓ`
   with `C^ℓ` inverse.
-* `OpenPartialHomeomorph.fderiv_symm_apply_fderiv_slice_left_apply`: for an open partial
-  homeomorphism `e` out of a product, the derivative of the inverse at `e p` sends the derivative
-  of the slice `e(·, p.2)` at `p.1` back to horizontal vectors: `De⁻¹ (D(e(·, p.2)) x) = (x, 0)`.
 -/
 
 public noncomputable section
 
-open Function Filter
-open scoped ContDiff Topology
+open Function
+open scoped ContDiff
 
 section Chart
 
@@ -64,30 +61,3 @@ theorem ContDiffOn.exists_openPartialHomeomorph_of_bijective_coprod {g : E × F 
   exact ⟨e, he, hp, hsub, he ▸ hg.mono hsub, hsymm⟩
 
 end Chart
-
-namespace OpenPartialHomeomorph
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E F G : Type*} [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
-  [NormedSpace 𝕜 G] {e : OpenPartialHomeomorph (E × F) G} {p : E × F}
-
-/-- **The inverse chart undoes the derivative of a horizontal slice.** At a point `p` of the
-source of an open partial homeomorphism `e` out of a product, where the slice `x ↦ e (x, p.2)` is
-differentiable at `p.1` and the inverse is differentiable at `e p`, the derivative of the inverse
-sends the derivative of the slice back to the horizontal vector: `De⁻¹ (D(e(·, p.2)) x) = (x, 0)`.
--/
-theorem fderiv_symm_apply_fderiv_slice_left_apply (hp : p ∈ e.source)
-    (hu : DifferentiableAt 𝕜 (fun x ↦ e (x, p.2)) p.1) (hs : DifferentiableAt 𝕜 e.symm (e p))
-    (x : E) : fderiv 𝕜 e.symm (e p) (fderiv 𝕜 (fun x ↦ e (x, p.2)) p.1 x) = (x, 0) := by
-  have hs' : DifferentiableAt 𝕜 e.symm (e (p.1, p.2)) := hs
-  -- The inverse chart undoes the slice near `p.1`, so its derivative undoes the slice's.
-  have hloc : (fun x ↦ e.symm (e (x, p.2))) =ᶠ[𝓝 p.1] fun x ↦ (x, p.2) := by
-    have hmem : ∀ᶠ x in 𝓝 p.1, (x, p.2) ∈ e.source :=
-      (continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds
-        (e.open_source.mem_nhds hp)
-    exact hmem.mono fun x hx ↦ e.left_inv hx
-  have h := ((hs'.hasFDerivAt.comp p.1 hu.hasFDerivAt).congr_of_eventuallyEq hloc.symm).unique
-    (hasFDerivAt_prodMk_left p.1 p.2)
-  simpa using congrArg (· x) h
-
-end OpenPartialHomeomorph
