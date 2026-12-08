@@ -344,6 +344,11 @@ theorem IntertwiningMap.apply_mem_smoothVectors (f : ρ.IntertwiningMap σ) {v :
     (hv : v ∈ ρ.smoothVectors) : f v ∈ σ.smoothVectors :=
   Subgroup.isOpen_mono (f.stabilizer_le v) hv
 
+/-- An injective intertwining map reflects smoothness of each vector. -/
+theorem IntertwiningMap.mem_smoothVectors_apply_iff (f : ρ.IntertwiningMap σ)
+    (hf : Function.Injective f) {v : V} : f v ∈ σ.smoothVectors ↔ v ∈ ρ.smoothVectors := by
+  rw [mem_smoothVectors_iff, mem_smoothVectors_iff, f.stabilizer_apply_of_injective hf]
+
 /-- A representation is smooth exactly when every vector is smooth. -/
 theorem isSmooth_iff_forall_mem_smoothVectors : IsSmooth ρ ↔ ∀ v, v ∈ ρ.smoothVectors :=
   isSmooth_iff ρ
@@ -531,6 +536,36 @@ variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 theorem mem_smoothVectors_iff_exists_openSubgroup_mem_invariants {v : V} :
     v ∈ ρ.smoothVectors ↔ ∃ U : OpenSubgroup G, v ∈ invariants (ρ.comp U.toSubgroup.subtype) := by
   simp_rw [mem_smoothVectors_iff_exists_openSubgroup, mem_invariants_comp_subtype_iff]
+
+variable (ρ) in
+/-- Passing to smooth vectors does not change the fixed vectors of an open subgroup.
+No smoothness of the original representation or compactness of the subgroup is required. -/
+def smoothVectorsInvariantsEquiv (U : OpenSubgroup G) :
+    invariants (ρ.smoothVectors.toRepresentation.comp U.toSubgroup.subtype) ≃ₗ[A]
+      invariants (ρ.comp U.toSubgroup.subtype) where
+  toFun f := ⟨f.val.val, fun u ↦ by
+    simpa only [MonoidHom.comp_apply, Subrepresentation.coe_toRepresentation_apply] using
+      congrArg Subtype.val (f.property u)⟩
+  invFun f :=
+    ⟨⟨f.val, mem_smoothVectors_iff_exists_openSubgroup_mem_invariants.mpr ⟨U, f.property⟩⟩,
+      fun u ↦ Subtype.ext (by
+        simpa only [MonoidHom.comp_apply, Subrepresentation.coe_toRepresentation_apply] using
+          f.property u)⟩
+  -- The smooth fixed vectors have an extra subtype layer recording smoothness.
+  left_inv _ := Subtype.ext (Subtype.ext rfl)
+  right_inv _ := Subtype.ext rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem smoothVectorsInvariantsEquiv_apply (U : OpenSubgroup G)
+    (f : invariants (ρ.smoothVectors.toRepresentation.comp U.toSubgroup.subtype)) :
+    (ρ.smoothVectorsInvariantsEquiv U f).val = f.val.val := rfl
+
+@[simp]
+theorem smoothVectorsInvariantsEquiv_symm_apply (U : OpenSubgroup G)
+    (f : invariants (ρ.comp U.toSubgroup.subtype)) :
+    ((ρ.smoothVectorsInvariantsEquiv U).symm f).val.val = f.val := rfl
 
 /-- As a set, `ρ.smoothVectors` is the union of the `U`-invariants `V^U` over all open subgroups
 `U` of `G`. -/

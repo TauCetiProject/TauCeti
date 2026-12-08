@@ -135,13 +135,6 @@ theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
   ext v
   simp [smoothDualMap]
 
-/-- Pointwise evaluation of the smooth transpose. -/
-theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
-    (l : σ.dual.smoothVectors.toSubmodule) (v : V) :
-    (f.smoothDualMap l : Dual A V) v = (l : Dual A W) (f v) := by
-  rw [IntertwiningMap.coe_smoothDualMap_apply, LinearMap.dualMap_apply,
-    IntertwiningMap.coe_toLinearMap]
-
 /-- The smooth transpose of a surjective intertwining map is injective. -/
 theorem IntertwiningMap.smoothDualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
     (hf : Function.Surjective f) : Function.Injective f.smoothDualMap := by

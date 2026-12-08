@@ -9,16 +9,17 @@ public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
 public import TauCeti.RepresentationTheory.Smooth.Dual.LeftExact
 public import TauCeti.RepresentationTheory.Smooth.Exact
+public import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # Exactness of the smooth dual
 
 This file contains categorical short-exactness and `PreservesHomology` results for the smooth
 dual functor over a field, when compact open subgroups of invertible pro-order are cofinal.
-They combine `IntertwiningMap.smoothDualMap_exact_of_exact_of_surjective` from
-`Smooth.Dual.LeftExact` with `IntertwiningMap.smoothDualMap_surjective_of_injective` from
-`Smooth.Dual.Invariants`. The component theorems in those modules supply pair exactness and
-global smooth-transpose surjectivity, respectively.
+The smooth-dual adjunction supplies exactness and preservation of epimorphisms through its
+left-adjoint finite-colimit interface. Cofinal compact-open averaging supplies the remaining
+monomorphism condition in the opposite category. `Smooth.Dual.LeftExact` separately treats
+unbundled right exact pairs whose original representations need not be smooth.
 
 ## References
 
@@ -43,34 +44,31 @@ namespace TauCeti.SmoothRep
 variable {k : Type u} [Field k] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
 
-/-- The contravariant smooth dual functor carries short exact sequences to short exact
+/-- Over a field, the contravariant smooth dual functor carries short exact sequences to short exact
 sequences when compact open subgroups of invertible pro-order are cofinal. -/
 theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
     {S : ShortComplex (SmoothRep.{max u w} k G)} (hS : S.ShortExact) :
     (S.map (smoothDualFunctor k G)).ShortExact := by
+  letI := (smoothDualAdjunction.{w} k G).leftAdjoint_preservesColimits
+  obtain ⟨hExact, hEpi⟩ :=
+    (Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi
+      (smoothDualFunctor.{w} k G)).mp inferInstance S hS
+  letI := hEpi
   apply (ShortComplex.shortExact_iff_unop _).mpr
-  have hf : ((S.map (smoothDualFunctor k G)).unop.f).hom.hom =
-      S.g.hom.hom.smoothDualMap := by
-    rw [ShortComplex.unop_f, ShortComplex.map_g]
-    exact smoothDualFunctor_map_unop_hom_hom S.g
   have hg : ((S.map (smoothDualFunctor k G)).unop.g).hom.hom =
       S.f.hom.hom.smoothDualMap := by
     rw [ShortComplex.unop_g, ShortComplex.map_f]
     exact smoothDualFunctor_map_unop_hom_hom S.f
-  refine { exact := (exact_iff_function_exact _).mpr ?_,
-           mono_f := (mono_iff_injective _).mpr ?_,
+  refine { exact := hExact.unop,
+           mono_f := ?_,
            epi_g := (epi_iff_surjective _).mpr ?_ }
-  · rw [hf, hg]
-    exact S.f.hom.hom.smoothDualMap_exact_of_exact_of_surjective S.g.hom.hom
-      ((exact_iff_function_exact S).mp hS.exact) ((epi_iff_surjective S.g).mp hS.epi_g)
-  · rw [hf]
-    exact S.g.hom.hom.smoothDualMap_injective_of_surjective
-      ((epi_iff_surjective S.g).mp hS.epi_g)
+  · simpa only [ShortComplex.unop_f, ShortComplex.map_g] using
+      (inferInstance : Mono ((smoothDualFunctor k G).map S.g).unop)
   · rw [hg]
     exact S.f.hom.hom.smoothDualMap_surjective_of_injective
       ((mono_iff_injective S.f).mp hS.mono_f) hG
 
-/-- The smooth dual preserves homology when compact open subgroups of invertible pro-order
+/-- Over a field, the smooth dual preserves homology when compact open subgroups of invertible pro-order
 are cofinal. This supplies the standard exact-functor interface. -/
 theorem preservesHomology_smoothDualFunctor (hG : HasCofinalUnitProOrder k G) :
     (smoothDualFunctor.{w} k G).PreservesHomology :=

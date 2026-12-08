@@ -12,7 +12,8 @@ import TauCeti.LinearAlgebra.Dual.DoubleDual
 /-!
 # Smooth biduality
 
-The fixed-space comparison supplied by `Smooth.Dual.Invariants` identifies the `U`-fixed
+For a smooth representation, the fixed-space comparison supplied by `Smooth.Dual.Invariants`
+identifies the `U`-fixed
 smooth functionals with the algebraic dual of `Vᵁ`, for a compact open subgroup `U` of
 invertible pro-order. Applying that comparison twice turns smooth bidual evaluation on
 `U`-fixed vectors into ordinary bidual evaluation on `Vᵁ`.

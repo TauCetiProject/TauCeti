@@ -50,8 +50,9 @@ theorem IntertwiningMap.smoothDualMap_exact_of_exact_of_surjective (f : Intertwi
       rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_dualMap]
       exact LinearMap.dualMap_injective_of_surjective hg
     have hsm : m ∈ τ.dual.smoothVectors := by
-      rw [mem_smoothVectors_iff, ← g.dualMap.stabilizer_apply_of_injective hi, hm']
-      exact mem_smoothVectors_iff.mp (Subrepresentation.mem_toSubmodule.mp l.property)
+      apply (g.dualMap.mem_smoothVectors_apply_iff hi).mp
+      rw [hm']
+      exact Subrepresentation.mem_toSubmodule.mp l.property
     refine ⟨⟨m, hsm⟩, Subtype.ext ?_⟩
     simpa only [IntertwiningMap.coe_smoothDualMap_apply] using hm
   · rintro ⟨m, rfl⟩
