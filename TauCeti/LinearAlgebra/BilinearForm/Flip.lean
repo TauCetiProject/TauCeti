@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
 /-!
-# The skew part of an alternating bilinear form
+# Flips of bilinear forms
 
-Over any commutative ring, subtracting the flipped alternating form doubles its values.
+Over any commutative ring, subtracting the flipped alternating form doubles its values. The
+right map `w ↦ B(-, w)` of a bilinear form stays surjective when the form is transported along a
+linear equivalence.
 -/
 
 public section
@@ -26,3 +28,17 @@ theorem sub_flip_apply_eq_two_mul {S M : Type*} [CommRing S] [AddCommGroup M] [M
   rw [hf, ← hΛ.neg_eq a b, sub_neg_eq_add, two_mul]
 
 end LinearMap.BilinForm.IsAlt
+
+namespace LinearMap.BilinForm
+
+/-- Transporting a bilinear form along a linear equivalence preserves the surjectivity of its
+right map `w ↦ B(-, w)` onto the dual. -/
+theorem surjective_flip_congr {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid M'] [Module R M'] (e : M ≃ₗ[R] M') {B : LinearMap.BilinForm R M}
+    (hB : Function.Surjective B.flip) : Function.Surjective (congr e B).flip := by
+  intro φ
+  obtain ⟨v, hv⟩ := hB (φ ∘ₗ e.toLinearMap)
+  refine ⟨e v, LinearMap.ext fun w ↦ ?_⟩
+  simpa using congr($hv (e.symm w))
+
+end LinearMap.BilinForm
