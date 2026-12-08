@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Twist.Basic
 import TauCeti.NumberTheory.DirichletCharacter.GaussSum.Imprimitive
-import TauCeti.NumberTheory.GaussSum.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
@@ -25,19 +24,18 @@ exactly when `a` is a unit, with `d ≡ a⁻¹ (mod M)`, the vanishing of the tw
 expansion of `f ⊗ Φ` at the cusp `0`.
 
 For a primitive Dirichlet character `ψ ≠ 1` modulo `M` and `Φ = 1 - ψ`, the sum is
-`μ(M)² - τ(ψ)²`, which is nonzero because `|τ(ψ)|² = M > 1 ≥ μ(M)²`. Hence a level-one cusp form
-whose coefficients prime to `M` are unchanged by multiplication by `ψ` has `a₁ = 0`. In particular
-a normalised level-one eigenform is not its own twist by a nontrivial character.
+`μ(M)² - τ(ψ)²` (`DirichletCharacter.sum_units_dft_one_mul_stdAddChar_neg_inv`,
+`DirichletCharacter.IsPrimitive.sum_units_dft_mul_stdAddChar_neg_inv`), which is nonzero because
+`|τ(ψ)|² = M > 1 ≥ μ(M)²`. Hence a level-one cusp form whose coefficients prime to `M` are
+unchanged by multiplication by `ψ` has `a₁ = 0`. In particular a normalised level-one eigenform is
+not its own twist by a nontrivial primitive character.
 
 ## Main results
 
 * `CuspForm.qExpansion_coeff_one_mul_sum_units_dft_eq_zero`: if `Φ(n) aₙ(f) = 0` for all `n`,
   then `a₁(f) ∑_{u ∈ (ℤ/M)ˣ} 𝓕Φ(u) e(-u⁻¹ / M) = 0`.
-* `DirichletCharacter.IsPrimitive.sum_units_dft_mul_stdAddChar_neg_inv`,
-  `DirichletCharacter.sum_units_dft_one_mul_stdAddChar_neg_inv`: the sum for a primitive character
-  is `τ(ψ)²`, and for the trivial character it is `μ(M)²`.
-* `CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive`: if `ψ ≠ 1` is primitive modulo `M` and
-  `ψ(n) aₙ(f) = aₙ(f)` for all `n` prime to `M`, then `a₁(f) = 0`.
+* `CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive_of_mul_coeff_eq`: if `ψ ≠ 1` is
+  primitive modulo `M` and `ψ(n) aₙ(f) = aₙ(f)` for all `n` prime to `M`, then `a₁(f) = 0`.
 
 ## References
 
@@ -92,19 +90,24 @@ private lemma apply_vadd_S_smul (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) {u
     exact ⟨Subsingleton.elim _ _, Subsingleton.elim _ _, Subsingleton.elim _ _⟩
   have hD0 : (D : ℂ) ≠ 0 := by exact_mod_cast hD.ne'
   have hz : (z : ℂ) ≠ 0 := z.ne_zero
+  -- the denominator of `γ` at `(z - d D) / D²`
+  have hden : (D : ℂ) * (((z : ℂ) - d * D) / (D : ℂ) ^ 2) + d = z / D := by
+    field_simp
+    ring
   have key : γ • cuspZeroPoint D d hD z = ((u : ℝ) / D) +ᵥ ModularGroup.S • z := by
     ext
     rw [coe_specialLinearGroup_apply, coe_vadd, modular_S_smul]
-    simp [γ, coe_cuspZeroPoint]
+    simp only [algebraMap_int_eq, Fin.isValue, Matrix.of_apply, Matrix.cons_val',
+      Matrix.cons_val_zero, Matrix.cons_val_fin_one, eq_intCast, ofReal_intCast,
+      coe_cuspZeroPoint, Matrix.cons_val_one, ofReal_div, inv_neg, γ]
+    rw [hden]
     field_simp
     have hC : (u : ℂ) * d - b * D = 1 := by exact_mod_cast h
-    rw [sub_add_cancel, mul_div_cancel_left₀ _ hz]
     linear_combination (-(D : ℂ)) * hC
   rw [← key, SlashInvariantForm.slash_action_eqn_SL'' f hγ, ModularGroup.denom_apply]
-  congr 1
-  simp [γ, coe_cuspZeroPoint]
-  field_simp
-  rw [sub_add_cancel]
+  simp only [Fin.isValue, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+    Matrix.cons_val_fin_one, Matrix.cons_val_one, coe_cuspZeroPoint, γ]
+  rw [hden]
 
 private lemma qParam_cuspZeroPoint_div {D d : ℤ} (hD : 0 < D) (z : ℍ) {h : ℝ} (hh : h ≠ 0) :
     Function.Periodic.qParam 1 (cuspZeroPoint D d hD z) / Function.Periodic.qParam (h ^ 2) z =
@@ -206,8 +209,8 @@ private lemma exists_lowestTerms [NeZero M] (a : ZMod M) :
 
 /-- **A vanishing twist of a level-one cusp form, at the cusp `0`.** If `Φ : ZMod M → ℂ` satisfies
 `Φ(n) aₙ(f) = 0` for every `n`, so that the twist `f ⊗ Φ` vanishes, then
-`a₁(f) ∑_{u ∈ (ℤ/M)ˣ} 𝓕Φ(u) e(-u⁻¹ / M) = 0`. The left side is `Mᵏ` times the coefficient of
-`e(z / M²)` in `z⁻ᵏ (f ⊗ Φ)(-1 / z)`. -/
+`a₁(f) ∑_{u ∈ (ℤ/M)ˣ} 𝓕Φ(u) e(-u⁻¹ / M) = 0`. The left side is `M^(k + 1)` times the
+coefficient of `e(z / M²)` in `z⁻ᵏ (f ⊗ Φ)(-1 / z)`. -/
 theorem _root_.CuspForm.qExpansion_coeff_one_mul_sum_units_dft_eq_zero [NeZero M]
     (Φ : ZMod M → ℂ) (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k)
     (hΦ : ∀ n : ℕ, Φ n * (qExpansion 1 f).coeff n = 0) :
@@ -256,49 +259,11 @@ theorem _root_.CuspForm.qExpansion_coeff_one_mul_sum_units_dft_eq_zero [NeZero M
 
 /-! ### The coefficient at the cusp `0` of twists by Dirichlet characters -/
 
-/-- For a primitive Dirichlet character `ψ` modulo `M`,
-`∑_{u ∈ (ℤ/M)ˣ} 𝓕ψ(u) e(-u⁻¹ / M) = τ(ψ)²`. -/
-theorem _root_.DirichletCharacter.IsPrimitive.sum_units_dft_mul_stdAddChar_neg_inv [NeZero M]
-    {ψ : DirichletCharacter ℂ M} (hψ : ψ.IsPrimitive) :
-    ∑ u : (ZMod M)ˣ, 𝓕 ψ u * stdAddChar (-(u : ZMod M)⁻¹) = gaussSum ψ stdAddChar ^ 2 := by
-  -- `𝓕ψ = τ(ψ) ψ⁻¹(-·)`, and reindexing by `u ↦ -u⁻¹` leaves `τ(ψ) ∑_u ψ(u) e(u / M)`
-  simp_rw [hψ.fourierTransform_eq_inv_mul_gaussSum, ZMod.inv_coe_unit]
-  rw [sq, MulChar.gaussSum_eq_sum_units ψ stdAddChar, Finset.mul_sum,
-    ← MulChar.gaussSum_eq_sum_units]
-  refine Fintype.sum_equiv ((Equiv.inv (ZMod M)ˣ).trans (Equiv.neg (ZMod M)ˣ)) _ _ fun u ↦ ?_
-  simp only [Equiv.trans_apply, Equiv.inv_apply, Equiv.neg_apply, Units.val_neg]
-  rw [MulChar.inv_apply, ← Units.val_neg, Ring.inverse_unit, inv_neg, Units.val_neg]
-  ring
-
-/-- For the trivial character modulo `M`, `∑_{u ∈ (ℤ/M)ˣ} 𝓕1(u) e(-u⁻¹ / M) = μ(M)²`. -/
-theorem _root_.DirichletCharacter.sum_units_dft_one_mul_stdAddChar_neg_inv [NeZero M] :
-    ∑ u : (ZMod M)ˣ, 𝓕 ⇑(1 : DirichletCharacter ℂ M) u * stdAddChar (-(u : ZMod M)⁻¹) =
-      (ArithmeticFunction.moebius M : ℂ) ^ 2 := by
-  -- both `𝓕1(u)` and `∑_u e(-u⁻¹ / M)` are the Gauss sum `μ(M)` of the trivial character
-  set Φ : ZMod M → ℂ := ⇑(1 : DirichletCharacter ℂ M)
-  have hconst (u : (ZMod M)ˣ) : 𝓕 Φ u = 𝓕 Φ 1 := by
-    have hΦ : (fun j ↦ Φ ((u⁻¹ : (ZMod M)ˣ) * j)) = Φ := funext fun j ↦ by
-      simp only [Φ, map_mul, MulChar.one_apply_coe, one_mul]
-    have h := ZMod.dft_comp_unitMul Φ u⁻¹ 1
-    rwa [hΦ, inv_inv, mul_one, eq_comm] at h
-  have hF1 : 𝓕 Φ 1 = ArithmeticFunction.moebius M := by
-    have h := gaussSum_mulShift (1 : DirichletCharacter ℂ M) stdAddChar (-1)
-    rw [MulChar.one_apply_coe, one_mul, DirichletCharacter.gaussSum_one, Units.val_neg,
-      Units.val_one] at h
-    rw [DirichletCharacter.fourierTransform_eq_gaussSum_mulShift, h]
-  have hsum : ∑ u : (ZMod M)ˣ, stdAddChar (-(u : ZMod M)⁻¹) = 𝓕 Φ 1 := by
-    rw [ZMod.dft_apply]
-    simp_rw [mul_one, smul_eq_mul, mul_comm (stdAddChar _)]
-    rw [MulChar.sum_mul_eq_sum_units]
-    exact Fintype.sum_equiv (Equiv.inv (ZMod M)ˣ) _ _ fun u ↦ by
-      simp [ZMod.inv_coe_unit]
-  simp_rw [hconst, ← Finset.mul_sum, hsum, hF1, sq]
-
 /-- **A level-one cusp form is not its own twist by a nontrivial primitive character.** If
 `ψ ≠ 1` is a primitive Dirichlet character modulo `M` and `ψ(n) aₙ(f) = aₙ(f)` for every `n`
 prime to `M`, then `a₁(f) = 0`. -/
-theorem _root_.CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive [NeZero M]
-    (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) {ψ : DirichletCharacter ℂ M}
+theorem _root_.CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive_of_mul_coeff_eq
+    [NeZero M] (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) {ψ : DirichletCharacter ℂ M}
     (hψ : ψ.IsPrimitive) (hψ1 : ψ ≠ 1)
     (h : ∀ n : ℕ, n.Coprime M → ψ n * (qExpansion 1 f).coeff n = (qExpansion 1 f).coeff n) :
     (qExpansion 1 f).coeff 1 = 0 := by

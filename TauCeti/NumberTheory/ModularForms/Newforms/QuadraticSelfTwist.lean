@@ -22,7 +22,8 @@ extends to every index coprime to the level and the modulus.
 No newform of level one has a quadratic self-twist. The self-twist descends to the primitive
 character `ψ` of the witness, a primitive twist being unchanged by raising the modulus. The twist
 of `f` by `1 - ψ` then vanishes, and at the cusp `0` this forces `a₁(f) = 0`
-(`CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive`), which a newform does not satisfy.
+(`CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive_of_mul_coeff_eq`), which a newform does
+not satisfy.
 
 ## References
 
@@ -80,7 +81,7 @@ theorem changeLevel [NeZero L] (hML : M ∣ L) (hψ : f.IsQuadraticSelfTwist ψ)
 
 /-- **The self-twist condition at every good index.** If `ψ` is a quadratic self-twist of `f`,
 then `aₙ(f) ψ(n) = aₙ(f)` for every `n` coprime to `N M`, not only for the primes. -/
-theorem qExpansion_coeff_mul_eq (hψ : f.IsQuadraticSelfTwist ψ) {n : ℕ}
+theorem coeff_mul_eq_of_coprime (hψ : f.IsQuadraticSelfTwist ψ) {n : ℕ}
     (hn : n.Coprime (N * M)) :
     (qExpansion 1 f.toCuspForm).coeff n * ψ n = (qExpansion 1 f.toCuspForm).coeff n := by
   induction n using Nat.recOnPosPrimePosCoprime with
@@ -205,10 +206,10 @@ theorem not_hasQuadraticSelfTwist {k : ℤ} (f : Newform 1 k) : ¬f.HasQuadratic
     (isQuadraticSelfTwist_iff_coe_primitiveTwist_eq h1 h2).2 (by
       rw [← coe_primitiveTwist_changeLevel f _ ψ.conductor_dvd_level, hch]
       exact hψ.coe_primitiveTwist)
-  have ha₁ := CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive f.toCuspForm
-    ψ.primitiveCharacter_isPrimitive h1 fun n hn ↦ by
+  have ha₁ := CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive_of_mul_coeff_eq
+    f.toCuspForm ψ.primitiveCharacter_isPrimitive h1 fun n hn ↦ by
       rw [mul_comm]
-      exact hψ₀.qExpansion_coeff_mul_eq (by rwa [one_mul])
+      exact hψ₀.coeff_mul_eq_of_coprime (by rwa [one_mul])
   exact one_ne_zero (f.isNorm.symm.trans ha₁)
 
 end HeckeRing.GL2.Newform
