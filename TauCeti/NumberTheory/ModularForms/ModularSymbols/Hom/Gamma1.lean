@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.CoprimeCosets
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Diamond
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Hecke
-import TauCeti.Data.Nat.Factorization.DvdPow
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma1.Gamma0Conjugation
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Hecke operators on modular symbols of level `Γ₁(N)`
