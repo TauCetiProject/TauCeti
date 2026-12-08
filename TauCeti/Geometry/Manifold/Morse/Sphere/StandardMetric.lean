@@ -65,7 +65,7 @@ is the chart metric on the caps `|h| > 3/4`.
 * M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
   Section 2.2 (adapted pseudo-gradients and metrics Euclidean in Morse charts).
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
-  pseudoholomorphic curves)*, 2002, Section 6.2 (Morse–Bott functions on mapping tori).
+  pseudoholomorphic curves)*, 2002, Section 6.2 (Morse–Bott homology).
 -/
 
 public section
@@ -284,8 +284,8 @@ theorem exists_invariant_contMDiffRiemannianMetric_sphereHeight (u : sphere (0 :
 
 /-- **An adapted pseudo-gradient of the height commuting with the axial isometries.** The height
 `⟪·, u⟫` on the unit sphere has an adapted pseudo-gradient `X` which commutes with every linear
-isometry `σ` of `E` fixing `u`: `dσ (X x) = X (σ x)`. It is the negative gradient of the metric of
-`TauCeti.exists_invariant_contMDiffRiemannianMetric_sphereHeight`. -/
+isometry `σ` of `E` fixing `u`: `dσ (X x) = X (σ x)`. It can be taken to be the negative gradient
+of the metric of `TauCeti.exists_invariant_contMDiffRiemannianMetric_sphereHeight`. -/
 theorem exists_isAdaptedPseudoGradient_sphereHeight_mfderiv_unitSphereEquiv
     (u : sphere (0 : E) 1) :
     ∃ X : (x : sphere (0 : E) 1) → TangentSpace (𝓡 n) x,
