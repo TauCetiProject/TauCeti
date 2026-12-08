@@ -26,10 +26,9 @@ number of odd triples containing `u` and `v`.
 Consequently the two-graph of odd triples of `G` is regular of degree `a`, every pair of distinct
 vertices lying in exactly `a` odd triples, exactly when `S * S = (n - 1) I + (n - 2 - 2a) S`. The
 two-graph is regular of some degree exactly when the real Seidel matrix is annihilated by a
-quadratic `(S - ρ₁ I) (S - ρ₂ I)`, that is, when it has at most two distinct eigenvalues. For
-`n ≥ 2` the two numbers `ρ₁` and `ρ₂` are then exactly the eigenvalues of `S`, with
-`ρ₁ + ρ₂ = n - 2 - 2a` and `ρ₁ ρ₂ = 1 - n`. Since `1 - n < 0`, over `ℝ` (or any ordered ring) they
-are distinct, so `S` has exactly two eigenvalues.
+quadratic `(S - ρ₁ I) (S - ρ₂ I)`. For `n ≥ 2` the two numbers `ρ₁` and `ρ₂` are then exactly
+the eigenvalues of `S`, with `ρ₁ + ρ₂ = n - 2 - 2a` and `ρ₁ ρ₂ = 1 - n`. Since `1 - n < 0`, over
+`ℝ` (or any ordered ring) they are distinct, so `S` has exactly two eigenvalues.
 
 ## Main results
 
@@ -44,7 +43,7 @@ are distinct, so `S` has exactly two eigenvalues.
   `(S - ρ₁ I) (S - ρ₂ I) = 0`, then `ρ₁ + ρ₂ = n - 2 - 2 a(u, v)` for all distinct `u`, `v`, and
   `ρ₁ ρ₂ = 1 - n` when there is a vertex.
 * `SimpleGraph.seidelMatrix_ne_smul_one`: for `n ≥ 2`, `S` is not a multiple of the identity.
-* `SimpleGraph.hasEigenvalue_toLin'_seidelMatrix_iff`: for `n ≥ 2`, the eigenvalues of a Seidel
+* `SimpleGraph.hasEigenvalue_mulVecLin_seidelMatrix_iff`: for `n ≥ 2`, the eigenvalues of a Seidel
   matrix annihilated by `(S - ρ₁ I) (S - ρ₂ I)` are exactly `ρ₁` and `ρ₂`.
 * `SimpleGraph.ne_of_seidelMatrix_sub_smul_one_mul_eq_zero`: over an ordered ring, for `n ≥ 2`,
   `ρ₁ ≠ ρ₂`, so these are two distinct eigenvalues.
@@ -200,20 +199,22 @@ theorem mul_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero [Nonempty V]
 /-- On at least two vertices, the eigenvalues of a Seidel matrix annihilated by
 `(S - ρ₁ I) (S - ρ₂ I)` are exactly `ρ₁` and `ρ₂`: a Seidel matrix on two or more vertices is not a
 multiple of the identity. -/
-theorem hasEigenvalue_toLin'_seidelMatrix_iff [IsDomain R] (hn : 1 < Fintype.card V)
+theorem hasEigenvalue_mulVecLin_seidelMatrix_iff [IsDomain R] (hn : 1 < Fintype.card V)
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) {θ : R} :
-    Module.End.HasEigenvalue (toLin' (G.seidelMatrix R)) θ ↔ θ = ρ₁ ∨ θ = ρ₂ := by
-  -- `toLin'` agrees with the algebra equivalence `toLinAlgEquiv'`, which also respects products.
-  have hS (M : Matrix V V R) : toLin' M = toLinAlgEquiv' M :=
-    LinearMap.ext fun x ↦ by rw [toLin'_apply', mulVecLin_apply, toLinAlgEquiv'_apply]
-  have hne (ρ : R) : toLin' (G.seidelMatrix R) ≠ ρ • 1 := by
-    simpa [hS] using toLinAlgEquiv'.injective.ne (G.seidelMatrix_ne_smul_one hn ρ)
+    Module.End.HasEigenvalue (G.seidelMatrix R).mulVecLin θ ↔ θ = ρ₁ ∨ θ = ρ₂ := by
+  have hne (ρ : R) : (G.seidelMatrix R).mulVecLin ≠ ρ • 1 := fun h' ↦
+    G.seidelMatrix_ne_smul_one hn ρ <| mulVecLin_injective <| by ext; simp [h']
   refine Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero ?_ (hne ρ₁) (hne ρ₂)
-  simpa [hS] using congr(toLinAlgEquiv' $h)
+  refine LinearMap.ext fun x ↦ ?_
+  have hx := congr($h *ᵥ x)
+  simp only [← mulVec_mulVec, sub_mulVec, smul_mulVec, one_mulVec, zero_mulVec, mulVec_sub,
+    mulVec_smul, mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
+    mulVecLin_apply, LinearMap.zero_apply] at hx ⊢
+  linear_combination (norm := module) hx
 
 /-- Over an ordered ring, a Seidel matrix on at least two vertices annihilated by
 `(S - ρ₁ I) (S - ρ₂ I)` has `ρ₁ ≠ ρ₂`, since `ρ₁ ρ₂ = 1 - n < 0`. Together with
-`hasEigenvalue_toLin'_seidelMatrix_iff`, it then has exactly two distinct eigenvalues. -/
+`hasEigenvalue_mulVecLin_seidelMatrix_iff`, it then has exactly two distinct eigenvalues. -/
 theorem ne_of_seidelMatrix_sub_smul_one_mul_eq_zero [LinearOrder R] [IsStrictOrderedRing R]
     (hn : 1 < Fintype.card V)
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) : ρ₁ ≠ ρ₂ := by
@@ -226,8 +227,9 @@ theorem ne_of_seidelMatrix_sub_smul_one_mul_eq_zero [LinearOrder R] [IsStrictOrd
 end CommRing
 
 /-- The two-graph of odd triples of a graph is regular of some degree exactly when its real Seidel
-matrix `S` satisfies `(S - ρ₁ I) (S - ρ₂ I) = 0` for some real numbers `ρ₁` and `ρ₂`, that is,
-when `S` has at most two distinct eigenvalues. -/
+matrix `S` satisfies `(S - ρ₁ I) (S - ρ₂ I) = 0` for some real numbers `ρ₁` and `ρ₂`. For at
+least two vertices, `ρ₁` and `ρ₂` are then the two distinct eigenvalues of `S`; see
+`hasEigenvalue_mulVecLin_seidelMatrix_iff` and `ne_of_seidelMatrix_sub_smul_one_mul_eq_zero`. -/
 theorem exists_isRegularTwoGraph_oddTripleSet_iff :
     (∃ a, TauCeti.IsRegularTwoGraph G.oddTripleSet a) ↔
       ∃ ρ₁ ρ₂ : ℝ, (G.seidelMatrix ℝ - ρ₁ • 1) * (G.seidelMatrix ℝ - ρ₂ • 1) = 0 := by
