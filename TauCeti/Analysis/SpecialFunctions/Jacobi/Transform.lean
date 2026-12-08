@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Bounds
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-import TauCeti.Analysis.Calculus.Deriv.Parity
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
@@ -43,11 +43,13 @@ the identity `(Δ u')' = Δ L u`. For the symmetry `𝒥(L f)(λ) = -(λ² + ρ�
 
 * `TauCeti.integrableOn_jacobiWeight`: for `α > -1` the weight is integrable on `(0, R]`.
 * `TauCeti.jacobiTransform_neg`: `𝒥f(-λ) = 𝒥f(λ)`.
+* `TauCeti.jacobiTransform_smul`, `TauCeti.jacobiTransform_add`, `TauCeti.jacobiTransform_sub`:
+  `f ↦ 𝒥f(λ)` is linear (additivity for integrable integrands).
 * `TauCeti.differentiable_jacobiTransform`: for `α > -1` and `f` continuous with compact support,
   `𝒥f` is entire.
-* `TauCeti.norm_jacobiTransform_le`: the Paley–Wiener estimate `|𝒥f(λ)| ≤ C e^{R |Im λ|}` for `f`
-  continuous with support in `[-R, R]`, when `α ≥ -1/2` and `α + β + 1 ≥ 0` (in particular when
-  `α ≥ β ≥ -1/2`), from the exponential bound `|φ_λ(t)| ≤ e^{|Im λ| |t|}`.
+* `TauCeti.exists_norm_jacobiTransform_le`: the Paley–Wiener estimate `|𝒥f(λ)| ≤ C e^{R |Im λ|}`
+  for `f` continuous with support in `[-R, R]`, when `α ≥ -1/2` and `α + β + 1 ≥ 0` (in particular
+  when `α ≥ β ≥ -1/2`), from the exponential bound `|φ_λ(t)| ≤ e^{|Im λ| |t|}`.
 * `TauCeti.jacobiTransform_jacobiOperator`: for `α > -1` and `f` a compactly supported `C²`
   function with `f'(0) = 0`, `𝒥(L f)(λ) = -(λ² + ρ²) 𝒥f(λ)` with `ρ = α + β + 1`.
 
@@ -63,8 +65,9 @@ the identity `(Δ u')' = Δ L u`. For the symmetry `𝒥(L f)(λ) = -(λ² + ρ�
   Spaces*, Academic Press, 1994, Part I, §5.4, (5.4.2).
 * lean-SFVK (B. J. Braams, <https://github.com/bjbraams/lean-SFVK>), file
   `SFVK/RankOne/JacobiTransform.lean`, a prior formalization of `jacobiTransform_neg`,
-  `differentiable_jacobiTransform`, `norm_jacobiTransform_le` and `jacobiTransform_jacobiOperator`
-  under the same names.
+  `differentiable_jacobiTransform` and `jacobiTransform_jacobiOperator` under the same names, and
+  of the Paley–Wiener estimate `TauCeti.exists_norm_jacobiTransform_le` under the name
+  `norm_jacobiTransform_le`.
 -/
 
 public section
@@ -207,15 +210,6 @@ theorem integrableOn_mul_jacobiWeight {α : ℝ} (hα : -1 < α) (β : ℝ) {g :
   have hRt : R < t := not_le.mp fun h => ht.2 ⟨ht.1, h⟩
   simp [hR t hRt]
 
-/-- A compactly supported function vanishes to the right of some point. -/
-private theorem exists_forall_lt_eq_zero {f : ℝ → ℂ} (hfs : HasCompactSupport f) :
-    ∃ R, ∀ t, R < t → f t = 0 := by
-  obtain ⟨R, hR⟩ := hfs.isCompact.isBounded.subset_closedBall 0
-  refine ⟨R, fun t ht => image_eq_zero_of_notMem_tsupport fun h => ?_⟩
-  have := hR h
-  rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at this
-  linarith [le_abs_self t]
-
 /-- The **Jacobi transform** `𝒥f(λ) = ∫₀^∞ f(t) φ_λ(t) Δ(t) dt` of `f : ℝ → ℂ`, with the Jacobi
 function `φ_λ = φ_λ^{(α,β)}` and the Jacobi weight `Δ(t) = (2 sinh t)^{2α+1} (2 cosh t)^{2β+1}`
 (DLMF 15.9.12). It is the Bochner integral, so its value is `0` when the integrand is not
@@ -234,29 +228,58 @@ theorem jacobiTransform_neg (α β : ℝ) (f : ℝ → ℂ) (lam : ℂ) :
     jacobiTransform α β f (-lam) = jacobiTransform α β f lam := by
   simp only [jacobiTransform_def, jacobiFunction_neg_spectral]
 
+/-- The Jacobi transform of `0` is `0`. -/
+@[simp]
+theorem jacobiTransform_zero (α β : ℝ) (lam : ℂ) : jacobiTransform α β 0 lam = 0 := by
+  simp [jacobiTransform_def]
+
+/-- The Jacobi transform commutes with scalar multiplication: `𝒥(c f)(λ) = c 𝒥f(λ)`. -/
+@[simp]
+theorem jacobiTransform_smul (α β : ℝ) (c : ℂ) (f : ℝ → ℂ) (lam : ℂ) :
+    jacobiTransform α β (c • f) lam = c • jacobiTransform α β f lam := by
+  simp only [jacobiTransform_def, Pi.smul_apply, smul_eq_mul, mul_assoc, integral_const_mul]
+
+/-- The Jacobi transform is additive on functions whose transform integrands are integrable. -/
+theorem jacobiTransform_add (α β : ℝ) {f g : ℝ → ℂ} {lam : ℂ}
+    (hf : IntegrableOn (fun t => f t * jacobiFunction α β lam t * jacobiWeight α β t) (Ioi 0))
+    (hg : IntegrableOn (fun t => g t * jacobiFunction α β lam t * jacobiWeight α β t) (Ioi 0)) :
+    jacobiTransform α β (f + g) lam = jacobiTransform α β f lam + jacobiTransform α β g lam := by
+  simp only [jacobiTransform_def, Pi.add_apply, add_mul]
+  exact integral_add hf hg
+
+/-- The Jacobi transform is subtractive on functions whose transform integrands are integrable. -/
+theorem jacobiTransform_sub (α β : ℝ) {f g : ℝ → ℂ} {lam : ℂ}
+    (hf : IntegrableOn (fun t => f t * jacobiFunction α β lam t * jacobiWeight α β t) (Ioi 0))
+    (hg : IntegrableOn (fun t => g t * jacobiFunction α β lam t * jacobiWeight α β t) (Ioi 0)) :
+    jacobiTransform α β (f - g) lam = jacobiTransform α β f lam - jacobiTransform α β g lam := by
+  simp only [jacobiTransform_def, Pi.sub_apply, sub_mul]
+  exact integral_sub hf hg
+
 /-- For `α > -1`, the integrand `f φ_λ Δ` of the Jacobi transform of a continuous compactly
 supported `f` is integrable on `(0, ∞)`. -/
 theorem integrableOn_mul_jacobiFunction_mul_jacobiWeight {α : ℝ} (hα : -1 < α) (β : ℝ)
     {f : ℝ → ℂ} (hf : Continuous f) (hfs : HasCompactSupport f) (lam : ℂ) :
     IntegrableOn (fun t => f t * jacobiFunction α β lam t * jacobiWeight α β t) (Ioi 0) := by
-  obtain ⟨R, hR⟩ := exists_forall_lt_eq_zero hfs
+  obtain ⟨R, hR⟩ := ((hasCompactSupport_iff_eventuallyEq.mp hfs).filter_mono
+    (atTop_le_cocompact.trans_eq coclosedCompact_eq_cocompact.symm)).exists_forall_of_atTop
   have hg : Continuous fun t => f t * jacobiFunction α β lam t :=
     hf.mul ((continuous_jacobiFunction (α : ℂ) β).comp (continuous_const.prodMk continuous_id))
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn hg.continuousOn
   exact integrableOn_mul_jacobiWeight hα β hg.aestronglyMeasurable
-    (fun t ht => hB t (Ioc_subset_Icc_self ht)) fun t ht => by simp [hR t ht]
+    (fun t ht => hB t (Ioc_subset_Icc_self ht)) fun t ht => by simp [hR t ht.le]
 
 /-- **Holomorphy of the Jacobi transform**: for `α > -1` and `f` continuous with compact support,
 `λ ↦ 𝒥f(λ)` is entire. -/
 theorem differentiable_jacobiTransform {α : ℝ} (hα : -1 < α) (β : ℝ) {f : ℝ → ℂ}
     (hf : Continuous f) (hfs : HasCompactSupport f) :
     Differentiable ℂ (jacobiTransform α β f) := by
-  obtain ⟨R, hR⟩ := exists_forall_lt_eq_zero hfs
+  obtain ⟨R, hR⟩ := ((hasCompactSupport_iff_eventuallyEq.mp hfs).filter_mono
+    (atTop_le_cocompact.trans_eq coclosedCompact_eq_cocompact.symm)).exists_forall_of_atTop
   obtain ⟨A, hA⟩ := hf.bounded_above_of_compact_support hfs
   have hφ := continuous_jacobiFunction (α : ℂ) β
   have hfw : IntegrableOn (fun t => f t * jacobiWeight α β t) (Ioi 0) :=
     integrableOn_mul_jacobiWeight hα β hf.aestronglyMeasurable (fun t _ => hA t)
-      fun t ht => hR t ht
+      fun t ht => hR t ht.le
   rw [← differentiableOn_univ, funext (jacobiTransform_def α β f)]
   refine (analyticOnNhd_integral_of_dominated isOpen_univ (fun lam _ => ?_) (fun x _ => ?_)
     (ae_of_all _ fun t => (((differentiable_jacobiFunction (α : ℂ) β t).const_mul (f t)).mul_const
@@ -271,7 +294,7 @@ theorem differentiable_jacobiTransform {α : ℝ} (hα : -1 < α) (β : ℝ) {f 
     (ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun t ht y hy => ?_)⟩
   by_cases hft : f t = 0
   · simp [hft]
-  have htR : t ≤ R := not_lt.mp fun h => hft (hR t h)
+  have htR : t ≤ R := not_lt.mp fun h => hft (hR t h.le)
   rw [mul_right_comm, norm_mul (f t * (jacobiWeight α β t : ℂ)) (jacobiFunction (α : ℂ) β y t),
     mul_comm]
   exact mul_le_mul_of_nonneg_right
@@ -280,8 +303,8 @@ theorem differentiable_jacobiTransform {α : ℝ} (hα : -1 < α) (β : ℝ) {f 
 /-- **The Paley–Wiener estimate** for the Jacobi transform: for real `α ≥ -1/2` and real `β` with
 `α + β + 1 ≥ 0` (in particular for `α ≥ β ≥ -1/2`), and `f` continuous with support in
 `[-R, R]`, `|𝒥f(λ)| ≤ C e^{R |Im λ|}` for every complex `λ`. -/
-theorem norm_jacobiTransform_le {α β : ℝ} (hα : -1 / 2 ≤ α) (hρ : 0 ≤ α + β + 1) {f : ℝ → ℂ}
-    (hf : Continuous f) {R : ℝ} (hR : tsupport f ⊆ Icc (-R) R) :
+theorem exists_norm_jacobiTransform_le {α β : ℝ} (hα : -1 / 2 ≤ α) (hρ : 0 ≤ α + β + 1)
+    {f : ℝ → ℂ} (hf : Continuous f) {R : ℝ} (hR : tsupport f ⊆ Icc (-R) R) :
     ∃ C, ∀ lam : ℂ, ‖jacobiTransform α β f lam‖ ≤ C * Real.exp (R * |lam.im|) := by
   have hfs : HasCompactSupport f := isCompact_Icc.of_isClosed_subset (isClosed_tsupport f) hR
   obtain ⟨A, hA⟩ := hf.bounded_above_of_compact_support hfs
@@ -305,24 +328,6 @@ theorem norm_jacobiTransform_le {α β : ℝ} (hα : -1 / 2 ≤ α) (hρ : 0 ≤
         rw [abs_of_pos (mem_Ioi.mp ht), mul_comm R]
         gcongr
     _ = _ := mul_comm _ _
-
-/-- A function vanishing to the right of `R` has derivative vanishing there. -/
-private theorem deriv_eq_zero_of_forall_lt_eq_zero {f : ℝ → ℂ} {R : ℝ}
-    (hR : ∀ t, R < t → f t = 0) (t : ℝ) (ht : R < t) : deriv f t = 0 := by
-  have h : f =ᶠ[𝓝 t] fun _ => 0 := eventuallyEq_of_mem (Ioi_mem_nhds ht) fun s hs => hR s hs
-  rw [h.deriv_eq, deriv_const]
-
-/-- A `C²` function `g` with `g'(0) = 0` satisfies `|g'(t)| ≤ M t` on `[0, R]`. -/
-private theorem exists_norm_deriv_le_mul {g : ℝ → ℂ} (hg : ContDiff ℝ 2 g) (h0 : deriv g 0 = 0)
-    (R : ℝ) : ∃ M, ∀ t ∈ Icc 0 R, ‖deriv g t‖ ≤ M * t := by
-  have hg1 : ContDiff ℝ 1 (deriv g) := (contDiff_succ_iff_deriv.mp hg).2.2
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn
-    (hg1.continuous_deriv le_rfl).continuousOn
-  refine ⟨M, fun t ht => ?_⟩
-  have h := norm_image_sub_le_of_norm_deriv_le_segment'
-    (fun s _ => ((hg1.differentiable one_ne_zero) s).hasDerivAt.hasDerivWithinAt)
-    (fun s hs => hM s (Ico_subset_Icc_self hs)) t ht
-  rwa [h0, sub_zero, sub_zero] at h
 
 /-- The Jacobi operator at real parameters, with its first-order coefficient as a real function. -/
 private theorem jacobiOperator_ofReal (α β : ℝ) (u : ℝ → ℂ) (t : ℝ) :
@@ -375,7 +380,7 @@ private theorem exists_norm_jacobiOperator_le (α β : ℝ) {f : ℝ → ℂ} (h
   obtain ⟨M₂, hM₂⟩ := (hf1.continuous_deriv le_rfl).bounded_above_of_compact_support
     hfs.deriv.deriv
   obtain ⟨M₁, hM₁⟩ := (hf.continuous_deriv one_le_two).bounded_above_of_compact_support hfs.deriv
-  obtain ⟨M, hM⟩ := exists_norm_deriv_le_mul hf hf0 R
+  obtain ⟨M, hM⟩ := hf.exists_norm_deriv_le_mul hf0 R
   refine ⟨M₂ + (|2 * α + 1| * (M * Real.cosh R) + |2 * β + 1| * M₁), fun t ht => ?_⟩
   rw [jacobiOperator_ofReal]
   refine (norm_add_le _ _).trans (add_le_add (hM₂ t) ?_)
@@ -389,7 +394,10 @@ theorem integrableOn_jacobiOperator_mul_jacobiFunction_mul_jacobiWeight {α : �
     (lam : ℂ) :
     IntegrableOn (fun t => jacobiOperator α β f t * jacobiFunction α β lam t * jacobiWeight α β t)
       (Ioi 0) := by
-  obtain ⟨R, hR⟩ := exists_forall_lt_eq_zero hfs
+  -- `f'` and `f''` vanish to the right of some `R`.
+  obtain ⟨R, hR⟩ := (((hasCompactSupport_iff_eventuallyEq.mp hfs.deriv).and
+    (hasCompactSupport_iff_eventuallyEq.mp hfs.deriv.deriv)).filter_mono
+    (atTop_le_cocompact.trans_eq coclosedCompact_eq_cocompact.symm)).exists_forall_of_atTop
   have hφ := contDiff_jacobiFunction (n := 0) (α : ℂ) β lam
   obtain ⟨B, hB⟩ := exists_norm_jacobiOperator_le α β hf hfs hf0 R
   obtain ⟨N, hN⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn
@@ -402,8 +410,7 @@ theorem integrableOn_jacobiOperator_mul_jacobiFunction_mul_jacobiWeight {α : �
   · rw [norm_mul]
     exact mul_le_mul (hB t ht) (hN t (Ioc_subset_Icc_self ht)) (norm_nonneg _)
       ((norm_nonneg _).trans (hB t ht))
-  · have h1 := deriv_eq_zero_of_forall_lt_eq_zero hR
-    simp [jacobiOperator_ofReal, h1 t ht, deriv_eq_zero_of_forall_lt_eq_zero h1 t ht]
+  · simp [jacobiOperator_ofReal, (hR t ht.le).1, (hR t ht.le).2]
 
 /-- The boundary term `Δ (f' φ_λ - f φ_λ')` of the symmetry of `L` has derivative
 `Δ (L f · φ_λ - f · L φ_λ) = Δ (L f · φ_λ + (λ² + ρ²) f φ_λ)` on `t > 0`. -/
@@ -455,9 +462,8 @@ private theorem tendsto_jacobiWeight_mul_wronskian_nhdsGT_zero {α : ℝ} (hα :
       f s * deriv (jacobiFunction α β lam) s)) (𝓝[>] 0) (𝓝 0) := by
   set φ := jacobiFunction (α : ℂ) β lam
   have hφ : ContDiff ℝ 2 φ := contDiff_jacobiFunction _ _ _
-  have hφ0 : deriv φ 0 = 0 := Function.Even.deriv_zero fun s => jacobiFunction_neg (α : ℂ) β lam s
-  obtain ⟨Mf, hMf⟩ := exists_norm_deriv_le_mul hf hf0 1
-  obtain ⟨Mφ, hMφ⟩ := exists_norm_deriv_le_mul hφ hφ0 1
+  obtain ⟨Mf, hMf⟩ := hf.exists_norm_deriv_le_mul hf0 1
+  obtain ⟨Mφ, hMφ⟩ := hφ.exists_norm_deriv_le_mul (deriv_jacobiFunction_zero _ _ _) 1
   obtain ⟨F, hF⟩ := hf.continuous.bounded_above_of_compact_support hfs
   obtain ⟨N, hN⟩ := (isCompact_Icc (a := 0) (b := 1)).exists_bound_of_continuousOn
     hφ.continuous.continuousOn
@@ -480,21 +486,23 @@ theorem jacobiTransform_jacobiOperator {α : ℝ} (hα : -1 < α) (β : ℝ) {f 
     jacobiTransform α β (jacobiOperator α β f) lam =
       -(lam ^ 2 + (α + β + 1) ^ 2) * jacobiTransform α β f lam := by
   -- Integrate the derivative of the boundary term `W = Δ (f' φ - f φ')` over `(0, ∞)`;
-  -- `W` vanishes at `0` and to the right of the support of `f`.
+  -- `W` vanishes at `0` and eventually at `∞`, as `f` and `f'` have compact support.
   set W : ℝ → ℂ := fun s => (jacobiWeight α β s : ℂ) * (deriv f s * jacobiFunction α β lam s -
     f s * deriv (jacobiFunction α β lam) s)
-  obtain ⟨R, hR⟩ := exists_forall_lt_eq_zero hfs
   have hint₁ := integrableOn_jacobiOperator_mul_jacobiFunction_mul_jacobiWeight hα β hf hfs hf0 lam
   have hint₂ := (integrableOn_mul_jacobiFunction_mul_jacobiWeight hα β hf.continuous hfs
     lam).const_mul (lam ^ 2 + ((α : ℂ) + β + 1) ^ 2)
   have hW0 : W 0 = 0 := by
-    simp [W, hf0, Function.Even.deriv_zero fun s => jacobiFunction_neg (α : ℂ) β lam s]
+    simp [W, hf0]
   have hWc : ContinuousWithinAt W (Ici 0) 0 := by
     rw [← continuousWithinAt_Ioi_iff_Ici, ContinuousWithinAt, hW0]
     exact tendsto_jacobiWeight_mul_wronskian_nhdsGT_zero hα β hf hfs hf0 lam
   have hWtop : Tendsto W atTop (𝓝 0) := by
-    refine tendsto_const_nhds.congr' (eventuallyEq_of_mem (Ioi_mem_atTop R) fun t ht => ?_)
-    simp [W, hR t ht, deriv_eq_zero_of_forall_lt_eq_zero hR t ht]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [((hasCompactSupport_iff_eventuallyEq.mp hfs).and
+      (hasCompactSupport_iff_eventuallyEq.mp hfs.deriv)).filter_mono
+      (atTop_le_cocompact.trans_eq coclosedCompact_eq_cocompact.symm)] with t ht
+    simp [W, ht.1, ht.2]
   have h := integral_Ioi_of_hasDerivAt_of_tendsto hWc
     (fun t ht => hasDerivAt_jacobiWeight_mul_wronskian α β hf lam ht) (hint₁.add hint₂) hWtop
   rw [integral_add hint₁ hint₂, integral_const_mul, hW0, sub_zero] at h

@@ -237,6 +237,11 @@ derivatives of Taylor residuals.
 On a convex subset of `U × S`, a derivative bound `δ` bounds the increment between `x` and `y` by
 `δ (‖x.1 - y.1‖ + ‖x.2 - y.2‖)` (`Convex.norm_image_sub_le_of_norm_fderivWithin_le_prod`). This
 is the form of the nonlinear increment bounds in the Hadamard–Perron cone estimates.
+
+## Linear growth of the derivative from a critical point
+
+A `C²` function `g : ℝ → E` with `g'(0) = 0` satisfies `‖g'(t)‖ ≤ M t` on every interval `[0, R]`
+(`ContDiff.exists_norm_deriv_le_mul`), by the mean value inequality for `g'`.
 -/
 
 public section
@@ -769,6 +774,19 @@ theorem exists_norm_sub_le_mul_max_uncurry {Γ : ℝ → ℝ → E} (hΓ : ContD
   refine ⟨B, fun x₁ y₁ x₂ y₂ hx₁ hy₁ hx₂ hy₂ ↦ ?_⟩
   have := hB.dist_le_mul (x := (x₁, y₁)) (y := (x₂, y₂)) ⟨hx₁, hy₁⟩ ⟨hx₂, hy₂⟩
   simpa [dist_eq_norm, Prod.dist_eq, Real.dist_eq] using this
+
+/-- **Linear growth of the derivative from a critical point.** A `C²` function `g : ℝ → E` with
+`g'(0) = 0` satisfies `‖g'(t)‖ ≤ M t` on `[0, R]` for some constant `M`. -/
+theorem exists_norm_deriv_le_mul {g : ℝ → E} (hg : ContDiff ℝ 2 g) (h0 : deriv g 0 = 0)
+    (R : ℝ) : ∃ M, ∀ t ∈ Icc 0 R, ‖deriv g t‖ ≤ M * t := by
+  have hg1 : ContDiff ℝ 1 (deriv g) := (contDiff_succ_iff_deriv.mp hg).2.2
+  obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn
+    (hg1.continuous_deriv le_rfl).continuousOn
+  refine ⟨M, fun t ht => ?_⟩
+  have h := norm_image_sub_le_of_norm_deriv_le_segment'
+    (fun s _ => ((hg1.differentiable one_ne_zero) s).hasDerivAt.hasDerivWithinAt)
+    (fun s hs => hM s (Ico_subset_Icc_self hs)) t ht
+  rwa [h0, sub_zero, sub_zero] at h
 
 end ContDiff
 
