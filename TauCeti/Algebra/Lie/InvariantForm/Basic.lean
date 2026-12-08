@@ -303,14 +303,11 @@ theorem finrank_maxTrivSubmodule_bilinForm_le_one :
 closed field are proportional**: every invariant form is a scalar multiple of any nonzero one. -/
 theorem exists_eq_smul_of_lieInvariant {Φ Ψ : LinearMap.BilinForm K M} (hΦ : Φ.lieInvariant L)
     (hΨ : Ψ.lieInvariant L) (hΨ0 : Ψ ≠ 0) : ∃ c : K, Φ = c • Ψ := by
-  let W := _root_.LieModule.maxTrivSubmodule K L (LinearMap.BilinForm K M)
-  let Ψ' : W := ⟨Ψ, Ψ.lieInvariant_iff.mp hΨ⟩
-  have hΨ' : Ψ' ≠ 0 := fun h ↦ hΨ0 (congrArg Subtype.val h)
-  have _i : Nontrivial W := ⟨⟨Ψ', 0, hΨ'⟩⟩
-  have hpos : 0 < finrank K W := Module.finrank_pos (R := K) (M := W)
-  have hW : finrank K W = 1 := le_antisymm (finrank_maxTrivSubmodule_bilinForm_le_one K L M) hpos
-  obtain ⟨c, hc⟩ := exists_smul_eq_of_finrank_eq_one hW hΨ' ⟨Φ, Φ.lieInvariant_iff.mp hΦ⟩
-  exact ⟨c, (congrArg Subtype.val hc).symm⟩
+  apply LinearMap.BilinForm.exists_eq_smul_of_lieInvariant_of_isIrreducible
+    (hB := hΨ0) (hBL := hΨ) (hΨ := hΦ)
+  intro f
+  obtain ⟨c, hc⟩ := TauCeti.exists_forall_apply_eq_smul K L M f
+  exact ⟨c, by ext m; simpa using (hc m).symm⟩
 
 variable (K L M) in
 /-- The invariant symmetric bilinear forms on a finite-dimensional irreducible Lie module over an

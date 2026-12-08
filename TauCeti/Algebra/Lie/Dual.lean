@@ -8,16 +8,18 @@ module
 public import Mathlib.Algebra.Lie.InvariantForm
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Lie.Schur
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # The dual of a Lie module and invariant bilinear forms
 
 The dual `M* = Module.Dual R M` of a Lie module carries the contragredient action
-`⁅x, f⁆ m = - f ⁅x, m⁆` (Mathlib's `Module.Dual.instLieRingModule`). This file records three
-facts about it that self-duality statements need: irreducibility of the dual, the dictionary
+`⁅x, f⁆ m = - f ⁅x, m⁆` (Mathlib's `Module.Dual.instLieRingModule`). This file records the
+facts about it that invariant forms and self-duality statements need: irreducibility of the dual,
+the dictionary
 between invariant bilinear forms and morphisms `M → M*`, and the equivalence `M ≃ M*` induced by a
-nondegenerate invariant form. All three are stated for an arbitrary Lie algebra acting on an
+nondegenerate invariant form, proportionality and nondegeneracy of invariant forms. They are
+stated for an arbitrary Lie algebra acting on an
 arbitrary module. It also records that an integer eigenspace decomposition for one element passes
 to the dual, which is how polynomial functions on a module inherit a grading from such an
 element.
@@ -55,6 +57,14 @@ coadjoint modules.
   finite-dimensional Lie module `M` is an equivalence of Lie modules `M ≃ M*`.
 * `LinearMap.BilinForm.exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id`: when every Lie
   endomorphism is scalar, every invariant form is proportional to a given nondegenerate one.
+* `LinearMap.BilinForm.nondegenerate_of_lieInvariant_of_ne_zero`: a nonzero invariant form on
+  an irreducible Lie module is nondegenerate over any commutative ring,
+  without finite-dimensionality.
+* `LinearMap.BilinForm.exists_eq_smul_of_lieInvariant_of_isIrreducible`: scalar Lie endomorphisms
+  imply proportionality to any nonzero invariant form on a finite-dimensional irreducible module.
+* `LinearMap.BilinForm.flip_eq_smul_iff_restrict_of_lieInvariant_of_isIrreducible`: a nonzero
+  restriction detects the flip scalar of such a form.
+* `TauCeti.LieAlgebra.lieInvariant_flip`: the flip of an invariant bilinear form is invariant.
 * `TauCeti.LieModule.isIrreducible_dual`: **the dual of a finite-dimensional irreducible Lie module
   is irreducible.**
 * `TauCeti.LieModule.exists_ne_zero_lieInvariant_iff_nonempty_lieModuleEquiv_dual`: **a
@@ -139,6 +149,21 @@ theorem lieInvariant_coe (f : M →ₗ⁅R,L⁆ Dual R M) :
 
 end LieModuleHom
 
+namespace TauCeti.LieAlgebra
+
+variable {R L M : Type*} [CommRing R] [LieRing L]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] {B : LinearMap.BilinForm R M}
+
+/-- The flip of an invariant bilinear form is invariant: invariance is the equation
+`B ⁅x, y⁆ z = -B y ⁅x, z⁆`, and reading it with the roles of `y` and `z` exchanged is the same
+equation for the flip. -/
+theorem lieInvariant_flip (hB : B.lieInvariant L) :
+    LinearMap.BilinForm.lieInvariant L (LinearMap.flip B) := fun x y z => by
+  simp only [LinearMap.flip_apply]
+  rw [hB x z y, neg_neg]
+
+end TauCeti.LieAlgebra
+
 namespace LinearMap.BilinForm
 
 section CommRing
@@ -154,6 +179,32 @@ theorem map_lie_of_lieInvariant {B : LinearMap.BilinForm R M} (hB : B.lieInvaria
     (m : M) : B ⁅x, m⁆ = ⁅x, B m⁆ := by
   ext n
   rw [Dual.lie_apply, hB]
+
+/-- A nonzero invariant bilinear form on an irreducible Lie module is left-separating over
+any commutative ring. Its associated morphism to the dual has zero kernel by Schur's lemma. -/
+theorem separatingLeft_of_lieInvariant_of_ne_zero [LieModule.IsIrreducible R L M]
+    {B : LinearMap.BilinForm R M} (hBL : B.lieInvariant L) (hB : B ≠ 0) :
+    B.SeparatingLeft := by
+  let f : M →ₗ⁅R,L⁆ Dual R M := LieModule.maxTrivLinearMapEquivLieModuleHom
+    ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩
+  have hf : f ≠ 0 := by simpa [f, Submodule.mk_eq_zero] using hB
+  apply LinearMap.separatingLeft_iff_ker_eq_bot.mpr
+  rw [← LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom
+    ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩]
+  exact LinearMap.ker_eq_bot_of_injective (TauCeti.LieModule.injective_of_ne_zero hf)
+
+/-- A nonzero invariant bilinear form on an irreducible Lie module is nondegenerate over
+any commutative ring, without finite-dimensionality. Apply domain Schur injectivity to the form
+and its flip to obtain separation on both sides. -/
+theorem nondegenerate_of_lieInvariant_of_ne_zero [LieModule.IsIrreducible R L M]
+    {B : LinearMap.BilinForm R M} (hBL : B.lieInvariant L) (hB : B ≠ 0) :
+    B.Nondegenerate := by
+  refine ⟨separatingLeft_of_lieInvariant_of_ne_zero hBL hB, ?_⟩
+  apply LinearMap.flip_separatingLeft.mp
+  apply separatingLeft_of_lieInvariant_of_ne_zero (TauCeti.LieAlgebra.lieInvariant_flip hBL)
+  intro h
+  apply hB
+  simpa only [LinearMap.flip_flip] using congrArg LinearMap.flip h
 
 end CommRing
 
@@ -211,39 +262,36 @@ theorem exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id
       LieModuleHom.congr_fun hc x
   calc
     Ψ x y = (f x) y := by
-      change Ψ x y = f.toLinearMap x y
-      rw [_root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom]
+      exact (congrFun (congrFun (_root_.LieModule.coe_maxTrivLinearMapEquivLieModuleHom
+        ⟨Ψ, (LinearMap.BilinForm.lieInvariant_iff Ψ).mp hΨ⟩) x) y).symm
     _ = B (e.symm (f x)) y := by simp [e]
     _ = B (c • x) y := congrArg (fun z ↦ B z y) hx
     _ = (c • B) x y := by simp
 
-/-- A nonzero restriction detects the flip scalar of an invariant form on a module whose
-Lie endomorphisms are scalar. The subspace need not be stable under the whole Lie algebra. -/
-theorem flip_eq_smul_iff_restrict_of_lieInvariant_of_forall_eq_smul_id
+/-- Invariant forms on a finite-dimensional irreducible Lie module over a field are proportional
+to any nonzero invariant form when every Lie endomorphism is scalar. -/
+theorem exists_eq_smul_of_lieInvariant_of_isIrreducible [LieModule.IsIrreducible K L M]
     (hM : ∀ f : M →ₗ⁅K,L⁆ M, ∃ c : K, f = c • LieModuleHom.id)
-    {B : LinearMap.BilinForm K M} (hB : B.Nondegenerate) (hBL : B.lieInvariant L)
+    {B Ψ : LinearMap.BilinForm K M} (hB : B ≠ 0) (hBL : B.lieInvariant L)
+    (hΨ : Ψ.lieInvariant L) : ∃ c : K, Ψ = c • B :=
+  exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id hM
+    (nondegenerate_of_lieInvariant_of_ne_zero hBL hB) hBL hΨ
+
+/-- On a finite-dimensional irreducible Lie module over a field whose Lie endomorphisms are
+scalar, the flip scalar of an invariant form is detected on any subspace with nonzero
+restriction. No stability of the subspace or additional nondegeneracy hypothesis is required. -/
+theorem flip_eq_smul_iff_restrict_of_lieInvariant_of_isIrreducible
+    [LieModule.IsIrreducible K L M]
+    (hM : ∀ f : M →ₗ⁅K,L⁆ M, ∃ c : K, f = c • LieModuleHom.id)
+    {B : LinearMap.BilinForm K M} (hBL : B.lieInvariant L)
     (W : Submodule K M) (hW : B.restrict W ≠ 0) (s : K) :
     B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W := by
-  constructor
-  · intro h
+  have hB : B ≠ 0 := fun h0 ↦ hW (by
     ext x y
-    simpa using congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) h
-  · intro h
-    have hflip : B.flip.lieInvariant L := by
-      intro x y z
-      change B z ⁅x, y⁆ = -B ⁅x, z⁆ y
-      simpa only [neg_neg] using (congrArg Neg.neg (hBL x z y)).symm
-    obtain ⟨c, hc⟩ := exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id hM hB hBL hflip
-    have he : ∃ x y : W, B x y ≠ 0 := by
-      by_contra hn
-      push Not at hn
-      exact hW (by ext x y; exact hn x y)
-    obtain ⟨x, y, hxy⟩ := he
-    have hcs : c * B x y = s * B x y := by
-      have hcxy := congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) hc
-      have hsxy := congrArg (fun F : LinearMap.BilinForm K W ↦ F x y) h
-      simpa using hcxy.symm.trans hsxy
-    exact (mul_right_cancel₀ hxy hcs) ▸ hc
+    simp only [LinearMap.BilinForm.restrict_apply, h0, LinearMap.zero_apply])
+  exact flip_eq_smul_iff_restrict_of_exists_eq_smul
+    (exists_eq_smul_of_lieInvariant_of_isIrreducible hM hB hBL
+      (TauCeti.LieAlgebra.lieInvariant_flip hBL)) W hW s
 
 end Field
 
@@ -305,31 +353,6 @@ theorem isIrreducible_dual : _root_.LieModule.IsIrreducible K L (Dual K M) := by
     simpa [Subspace.dual_finrank_eq] using h
   rw [← LieSubmodule.toSubmodule_eq_top]
   exact Submodule.eq_top_of_finrank_eq hrank
-
-/-- A nonzero invariant bilinear form on a finite-dimensional irreducible Lie module is
-nondegenerate, over any field. Schur's lemma applies to the associated morphism into the dual. -/
-theorem _root_.LinearMap.BilinForm.nondegenerate_of_lieInvariant_of_ne_zero
-    {B : LinearMap.BilinForm K M} (hBL : B.lieInvariant L) (hB : B ≠ 0) :
-    B.Nondegenerate := by
-  have _i := isIrreducible_dual (K := K) (L := L) (M := M)
-  let f : M →ₗ⁅K,L⁆ Dual K M := _root_.LieModule.maxTrivLinearMapEquivLieModuleHom
-    ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩
-  have hf : f ≠ 0 := by
-    intro hf0
-    apply hB
-    ext x y
-    change B x y = 0
-    have hcoe : f.toLinearMap = B :=
-      _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom _
-    rw [← hcoe]
-    change (f x) y = 0
-    simp only [hf0, zero_apply, LinearMap.zero_apply]
-  apply LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft
-  intro x hx
-  have hfx : f x = f 0 := by
-    ext y
-    simpa [f, _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom] using hx y
-  exact (bijective_of_ne_zero hf).injective hfx
 
 /-! ### Self-duality -/
 

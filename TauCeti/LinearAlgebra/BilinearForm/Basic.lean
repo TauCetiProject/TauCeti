@@ -65,6 +65,8 @@ maps valued in an arbitrary module.
   by a regular element `a` is `a` times a form.
 * `LinearMap.BilinForm.eq_of_smul_eq`: rescaling by a left-regular element determines a bilinear
   form uniquely.
+* `LinearMap.BilinForm.flip_eq_smul_iff_restrict_of_exists_eq_smul`: a nonzero restriction
+  determines the scalar when the flip of a bilinear form over a field is proportional to it.
 * `LinearMap.BilinForm.IsRefl.compl₁₂`: pullback preserves reflexivity.
 * `LinearMap.BilinForm.IsSymm.compl₁₂`: pullback preserves symmetry.
 * `LinearMap.BilinForm.IsSymm.apply_add_self`: polarization of a symmetric bilinear form.
@@ -481,6 +483,27 @@ theorem nondegenerate_neg_iff {R M : Type*} [CommRing R] [AddCommMonoid M]
 end BilinForm
 
 end TauCeti
+
+namespace LinearMap.BilinForm
+
+/-- If the flip of a bilinear form over a field is proportional to the form, its scalar is
+detected on any subspace where the restriction is nonzero. No Lie action, finite-dimensionality
+or nondegeneracy is required. -/
+theorem flip_eq_smul_iff_restrict_of_exists_eq_smul {K M : Type*} [Field K]
+    [AddCommGroup M] [Module K M] {B : LinearMap.BilinForm K M}
+    (hflip : ∃ c : K, B.flip = c • B) (W : Submodule K M) (hW : B.restrict W ≠ 0)
+    (s : K) : B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W := by
+  have restrict (c : K) (h : B.flip = c • B) :
+      (B.restrict W).flip = c • B.restrict W := by
+    ext x y
+    simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.BilinForm.flip_apply,
+      LinearMap.smul_apply] using congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) h
+  refine ⟨restrict s, fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := hflip
+  have hcs : c = s := smul_left_injective K hW ((restrict c hc).symm.trans h)
+  exact hcs ▸ hc
+
+end LinearMap.BilinForm
 
 namespace Module.Basis
 

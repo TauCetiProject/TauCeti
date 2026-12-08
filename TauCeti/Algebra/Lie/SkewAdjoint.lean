@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.Algebra.Lie.Dual
 
 /-!
 # Skew-adjoint Lie algebras
@@ -242,15 +243,6 @@ variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 section Invariant
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule L M] {B C : BilinForm R M}
-
-omit [LieAlgebra R L] in
-/-- The flip of an invariant bilinear form is invariant: invariance is the equation
-`B ⁅x, y⁆ z = -B y ⁅x, z⁆`, and reading it with the roles of `y` and `z` exchanged is the same
-equation for the flip. -/
-theorem lieInvariant_flip (hB : B.lieInvariant L) :
-    LinearMap.BilinForm.lieInvariant L (LinearMap.flip B) := fun x y z => by
-  simp only [LinearMap.flip_apply]
-  rw [hB x z y, neg_neg]
 
 omit [LieAlgebra R L] in
 /-- Invariance is preserved by sums, the two invariance equations adding termwise. -/
