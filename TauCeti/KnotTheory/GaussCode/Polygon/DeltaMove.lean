@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Polygon.Subdivision
 public import TauCeti.KnotTheory.GaussCode.Polygon.Basic
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.LinearAlgebra.AffineSpace.Basis
-import TauCeti.Geometry.Polygon.TriangleProjection
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Triangle.Exit
 import TauCeti.Order.Monotone.Basic
 
@@ -645,8 +645,10 @@ private theorem exists_slide (hs : poly.IsSimple ℝ)
     Module.Basis.detLinearForm_apply b _ _ v
   have hLyx (y : P) (hy : projAlong ℝ p₀ d y = projAlong ℝ p₀ d (poly.edgePath ℝ j s₁)) :
       L (y -ᵥ lineMap (poly i) (poly (finRotate n i)) r) = 0 := by
-    apply detLinearForm_vsub_eq_zero_of_projAlong_lineMap_eq b
+    apply L.map_vsub_eq_zero_of_projAlong_lineMap_eq
       (s₀ := s₀) (s := s₁)
+    · exact b.detLinearForm_self_right _ d
+    · exact b.detLinearForm_self_left _ d
     · simpa only [edgePath] using hπx
     · simpa only [edgePath] using hy
   obtain ⟨y, τy, hyD, hyN, hπy, hτy, hbpy, hdiry⟩ := hside.elim

@@ -105,7 +105,7 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
 * `Module.Basis.detLinearForm`: the determinant, linear in the first direction with two
   directions fixed.
 * `Module.Basis.detLinearForm_apply`: evaluation of the linear form is the three-vector determinant.
-* `Module.Basis.detLinearForm_apply_left`, `Module.Basis.detLinearForm_apply_right`: repeated
+* `Module.Basis.detLinearForm_self_left`, `Module.Basis.detLinearForm_self_right`: repeated
   fixed directions vanish.
 * `Module.Basis.det_smul_smul_vecCons`: rescaling the first two of three vectors by `r` and `r'`
   multiplies their determinant by `r * r'`.
@@ -291,16 +291,14 @@ def detLinearForm (b : Basis (Fin 3) K V) (w d : V) : V →ₗ[K] K :=
 @[simp] theorem detLinearForm_apply (b : Basis (Fin 3) K V) (w d v : V) :
     b.detLinearForm w d v = b.det ![v, w, d] := by
   rw [detLinearForm, MultilinearMap.toLinearMap_apply, AlternatingMap.coe_multilinearMap]
-  congr 1
-  ext k
-  fin_cases k <;> simp [Function.update]
+  simp only [Matrix.vecCons, Fin.update_cons_zero]
 
-theorem detLinearForm_apply_left (b : Basis (Fin 3) K V) (w d : V) :
+@[simp high] theorem detLinearForm_self_left (b : Basis (Fin 3) K V) (w d : V) :
     b.detLinearForm w d w = 0 := by
   rw [detLinearForm_apply]
   exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) (by decide)
 
-theorem detLinearForm_apply_right (b : Basis (Fin 3) K V) (w d : V) :
+@[simp high] theorem detLinearForm_self_right (b : Basis (Fin 3) K V) (w d : V) :
     b.detLinearForm w d d = 0 := by
   rw [detLinearForm_apply]
   exact b.det.map_eq_zero_of_eq _ (i := 0) (j := 2) (by simp) (by decide)

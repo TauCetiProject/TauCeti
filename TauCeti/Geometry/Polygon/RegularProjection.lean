@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Polygon.Basic
-public import Mathlib.LinearAlgebra.Quotient.Defs
+public import TauCeti.LinearAlgebra.AffineSpace.Projection
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Geometry.Polygon.Basic
 import TauCeti.LinearAlgebra.CrossProduct
@@ -101,31 +101,6 @@ namespace Polygon
 
 variable {R V P Q Q' : Type*} {n : ℕ}
 
-section ProjAlong
-
-variable [Ring R] [AddCommGroup V] [Module R V] [AddTorsor V P]
-
-variable (R) in
-/-- The **projection along `d`** with origin `p₀`: the affine map `P →ᵃ[R] V ⧸ R ∙ d` sending
-`p` to the class of `p -ᵥ p₀`. Its fibres are the lines parallel to `d`
-(`projAlong_eq_projAlong_iff`). -/
-def projAlong (p₀ : P) (d : V) : P →ᵃ[R] V ⧸ R ∙ d :=
-  (R ∙ d).mkQ.toAffineMap.comp (AffineEquiv.vaddConst R p₀).symm.toAffineMap
-
-/-- The projection along `d` sends `p` to the class of `p -ᵥ p₀`. -/
-theorem projAlong_apply (p₀ : P) (d : V) (p : P) :
-    projAlong R p₀ d p = Submodule.Quotient.mk (p -ᵥ p₀) :=
-  (rfl)
-
-/-- Two points have the same projection along `d` exactly when they lie on a line parallel
-to `d`. -/
-@[simp]
-theorem projAlong_eq_projAlong_iff {p₀ : P} {d : V} {x y : P} :
-    projAlong R p₀ d x = projAlong R p₀ d y ↔ ∃ a : R, a • d = x -ᵥ y := by
-  rw [projAlong_apply, projAlong_apply, Submodule.Quotient.eq, vsub_sub_vsub_cancel_right,
-    Submodule.mem_span_singleton]
-
-end ProjAlong
 
 section Fibres
 
