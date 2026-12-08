@@ -134,7 +134,8 @@ theorem mem_map_M2O0_iff {K : Type*} [CommRing K] [Algebra A K] {x : Matrix (Fin
   rw [Subalgebra.mem_map]
   constructor
   · rintro ⟨y, hy, rfl⟩
-    exact ⟨fun i j => Algebra.mem_bot.2 ⟨y i j, rfl⟩, ⟨y 1 0, (mem_M2O0 I).1 hy, rfl⟩⟩
+    exact ⟨fun i j => Algebra.mem_bot.2 ⟨y i j, by simp [AlgHom.mapMatrix_apply]⟩,
+      ⟨y 1 0, (mem_M2O0 I).1 hy, by simp [AlgHom.mapMatrix_apply]⟩⟩
   · rintro ⟨hx, c, hc, hcx⟩
     choose z hz using fun i j => Algebra.mem_bot.1 (hx i j)
     refine ⟨!![z 0 0, z 0 1; c, z 1 1], by simpa using hc, ?_⟩

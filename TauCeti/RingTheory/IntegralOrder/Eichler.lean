@@ -224,16 +224,10 @@ private theorem apply_self_mem_bot_of_single_mem {Λ : Subalgebra A (Matrix n n 
     have : diagonalAlgHom A (Function.update 1 i (x i i)) =
         single i i 1 * x * single i i 1 + (1 - single i i 1) := by
       ext k l
-      rw [diagonalAlgHom_apply, single_mul_mul_single, one_mul, mul_one, Matrix.add_apply,
-        Matrix.sub_apply, diagonal_apply, Matrix.one_apply, single_apply, single_apply]
-      by_cases hk : k = l
-      · subst hk
-        by_cases hi : k = i
-        · subst hi
-          simp
-        · simp [hi, Ne.symm hi]
-      · simp only [hk, ite_false]
-        grind
+      simp only [diagonalAlgHom_apply, single_mul_mul_single, one_mul, mul_one, Matrix.add_apply,
+        Matrix.sub_apply, diagonal_apply, Matrix.one_apply, single_apply, Function.update_apply,
+        Pi.one_apply]
+      split_ifs <;> grind
     rw [this]
     exact Λ.add_mem (Λ.mul_mem (Λ.mul_mem (h i) hx) (h i)) (Λ.sub_mem Λ.one_mem (h i))
   have := ((isIntegral_algHom_iff _ diagonal_injective).1 (hΛ.isIntegral hd)).map
