@@ -10,7 +10,7 @@ public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import Mathlib.Geometry.Manifold.VectorBundle.Hom
-public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.CategoryTheory.Groupoid.Action
 public import Mathlib.Topology.VectorBundle.Constructions
 
@@ -156,8 +156,8 @@ arrows `x ⟶ x` acts on the fibre `V x`. Every arrow is kept, including those t
 the objects. -/
 def isotropyRepresentation (x : C) : Representation 𝕜 (End x) (V x) where
   toFun f := (ρ.act f.asHom : V x →ₗ[𝕜] V x)
-  map_one' := LinearMap.ext fun v ↦ ρ.act_id_apply x v
-  map_mul' f g := LinearMap.ext fun v ↦ ρ.act_comp_apply g.asHom f.asHom v
+  map_one' := by ext v; simp [End.one_asHom]
+  map_mul' f g := by ext v; simp [End.mul_asHom]
 
 @[simp]
 theorem isotropyRepresentation_apply (x : C) (f : End x) (v : V x) :
@@ -219,7 +219,7 @@ theorem isotropyRepresentation_apply_eq_of_mem_invariantSections {s : ContMDiffS
 /-- **An arrow acting by `-1` kills the invariant sections at its object.** If some arrow
 `a : x ⟶ x` acts on `V x` by `-1`, every invariant section vanishes at `x`, although `V` may be
 trivial on objects: the invariant sections need not contain a local frame. -/
-theorem eq_zero_of_mem_invariantSections_of_act_eq_neg [CharZero 𝕜]
+theorem eq_zero_of_mem_invariantSections_of_act_eq_neg [NeZero (2 : 𝕜)]
     {s : ContMDiffSection I F n V} (hs : s ∈ ρ.invariantSections I) {x : C} (a : x ⟶ x)
     (ha : ∀ v, ρ.act a v = -v) : s x = 0 := by
   have h := hs a
@@ -281,6 +281,7 @@ def toGroupoidAction : GroupoidAction C (TotalSpace.proj : TotalSpace F V → C)
       simp
     exact key _ (Quiver.Total.comp_def _ _ _) _
 
+@[simp]
 theorem toGroupoidAction_act (a : Quiver.Total C) (v : TotalSpace F V) (h : a.left = v.proj) :
     ρ.toGroupoidAction.act a v h = ⟨a.right, ρ.act (Quiver.homOfEq a.hom h rfl) v.snd⟩ :=
   (rfl)

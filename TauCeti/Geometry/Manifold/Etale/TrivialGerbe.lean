@@ -277,7 +277,7 @@ theorem orbibundle_act (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) (σ : K �
 by `-1`, for instance the generator of `ℤ/2` in its sign representation on `F = ℝ`, the only
 invariant section of the orbibundle of `σ` on `[N/K]` is zero, although the bundle on objects is
 trivial. So invariant sections of an orbibundle need not contain a local frame. -/
-theorem invariantSections_orbibundle_eq_bot [CharZero 𝕜] (I : ModelWithCorners 𝕜 E H)
+theorem invariantSections_orbibundle_eq_bot [NeZero (2 : 𝕜)] (I : ModelWithCorners 𝕜 E H)
     (n : ℕ∞ω) (σ : K →* F →L[𝕜] F) {k : K} (hk : σ k = -1) :
     letI := chartedSpaceObjects (H := H) K N
     letI := chartedSpaceArrows (H := H) K N
