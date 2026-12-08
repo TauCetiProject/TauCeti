@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
-import TauCeti.Analysis.Calculus.PeriodicDeriv.UniformConvergence
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The linearized operator along the pre-glued pair of pants
@@ -503,11 +504,16 @@ private theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V)
   have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight
       (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))) 1 := fun t ↦ by
     simp only [hH'p t, hxp t]
-  obtain ⟨hUx, hdUx⟩ := tendstoUniformly_and_tendstoUniformly_fderiv_of_forall_mem_Icc_norm_sub_le
-    one_pos (fun s t ↦ by simp only [Function.comp_apply, positiveEndChart_add_one]) hxp hgp
-    (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) hux' hdux'
-  exact ⟨hUx, hdUx, tendstoUniformly_and_tendstoUniformly_fderiv_of_forall_mem_Icc_norm_sub_le
-    one_pos hvp hxp hgp (Real.tendsto_const_mul_exp_mul_atBot C hκ) hvx' hdvx'⟩
+  have hUp : ∀ s, Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1 := fun s t ↦ by
+    simp only [Function.comp_apply, positiveEndChart_add_one]
+  have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
+  exact ⟨Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hux',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+      (fderiv_add_snd_of_periodic_snd hUp) hgp hctop hdux',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+      (fderiv_add_snd_of_periodic_snd hvp) hgp hcbot hdvx'⟩
 
 /-- **Closeness on `S` from closeness in the end chart.** Let `ε ≥ 0`, and suppose that at every
 point `ζ = (s, t)` with `s ≥ R - 1` and `t ∈ [0, 1]` the coefficient field on conformal jets along

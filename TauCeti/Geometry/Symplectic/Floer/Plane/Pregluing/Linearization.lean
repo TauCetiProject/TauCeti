@@ -10,12 +10,13 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.EndLift
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Algebra.Ring.Periodic
-import TauCeti.Analysis.Calculus.PeriodicDeriv.UniformConvergence
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The linearized operator along the pre-glued PSS plane
@@ -498,11 +499,6 @@ private theorem norm_floerConformalJetCoeff_preglueEnd_le_of_chart (ω : Symplec
     refine realChart_positive_endBandCoord fun h₀ ↦ ?_
     rw [endLiftCoord_apply, re_endCoord_positive, h₀, norm_zero, Real.log_zero, zero_div] at hzh
     linarith
-  -- Beyond the height `0` the weighted conformal scale of the end lift is at least `1`.
-  have hζ1 (h : 0 ≤ (endLiftCoord z).1) :
-      1 ≤ endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) := by
-    rw [endLiftBandChart_chart, endLiftBandChart_scale]
-    exact one_le_endLiftScale_mul_sqrt_cylindricalWeight (by rwa [hζ_def, endBandCoord_apply])
   refine ⟨fun hzR ↦ ?_, fun hzR ↦ ?_⟩
   · rcases lt_or_ge (endLiftCoord z).1 (R - 1) with h | h
     · -- Below the height `R - 1` the map `w_R` is `u` near `z`.
@@ -511,13 +507,15 @@ private theorem norm_floerConformalJetCoeff_preglueEnd_le_of_chart (ω : Symplec
       linarith
     · rw [← hz le_rfl h]
       refine (endLiftBandChart.norm_le_two_mul_norm_comp_transferCoeff_one
-        (hζ1 (by linarith)) _).trans ?_
+        (one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (ζ := ζ)
+          (by rw [hζ_def, endBandCoord_apply]; linarith)) _).trans ?_
       rw [sub_comp]
       linarith [(hRn ζ (by rwa [hζ_def, endBandCoord_apply]) hfract).1
         (by rwa [hζ_def, endBandCoord_apply])]
   · rw [← hz (by linarith) hzR]
     refine (endLiftBandChart.norm_le_two_mul_norm_comp_transferCoeff_one
-      (hζ1 (by linarith)) _).trans ?_
+      (one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (ζ := ζ)
+        (by rw [hζ_def, endBandCoord_apply]; linarith)) _).trans ?_
     have h := (hRn ζ (by rw [hζ_def, endBandCoord_apply]; linarith) hfract).2
       (by rwa [hζ_def, endBandCoord_apply])
     have hN' := hNb (ζ.1 - 2 * R, ζ.2)
@@ -685,21 +683,21 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
     periodic_of_forall_comp_eq (realChart_positive_add_one T₀) fun t ↦ hJeq (T₀, t) le_rfl
   have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
     fun t ↦ by simp only [hH t, hxp t]
-  obtain ⟨hUx, hdUx⟩ := tendstoUniformly_and_tendstoUniformly_fderiv_of_forall_mem_Icc_norm_sub_le
-    one_pos (fun s t ↦ by simp only [Function.comp_apply, realChart_positive_add_one]) hxp hgp
-    (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) hux' hdux'
-  obtain ⟨hvx, hdvx⟩ := tendstoUniformly_and_tendstoUniformly_fderiv_of_forall_mem_Icc_norm_sub_le
-    one_pos hvp hxp hgp (Real.tendsto_const_mul_exp_mul_atBot C hκ) hvx' hdvx'
+  have hUp := positive.periodic_comp_realChart_cylindricalEndLift u
+  have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
+  have hUx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hux'
+  have hdUx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+    (fderiv_add_snd_of_periodic_snd hUp) hgp hctop hdux'
+  have hvx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx'
+  have hdvx := Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+    (fderiv_add_snd_of_periodic_snd hvp) hgp hcbot hdvx'
   -- Far out on the end, `D_u` read in the end lift is the rotated operator of the end datum.
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJe hJep hT₀
     hJeq hx1.continuous hxp hu hF hUx hdUx
   obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
-  set Mu := ω.floerConformalJetCoeff cylindricalWeight
-    (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-  obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂(volume.restrict (univ : Set (ℝ × ℝ))), ‖Mu z‖ ≤ BM :=
-    ⟨_, ae_le_lpNorm_exponent_top hM⟩
+  have hMae := ae_le_lpNorm_exponent_top hM
+  generalize lpNorm (_ : ℝ × ℝ → V × V × V →L[ℝ] V) ∞ _ = BM at hMae
   refine ⟨hRot.clm_comp ∞ hFv, hMG, tendstoUniformlyOn_endRotation_comp_floerJetCoeff ω hH hHs hJe
     hJep hx1.continuous hxp hvx hdvx, max (BM + 1) (2 * ((1 + Bv) * Bv + 1)), fun δ hδ ↦ ?_⟩
   filter_upwards [eventually_forall_norm_floerConformalJetCoeff_preglueEnd_comp_sub_le ω hH hHs
@@ -720,7 +718,7 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued
       ‖Mw z‖ ≤ max (BM + 1) (2 * ((1 + Bv) * Bv + 1)) := by
     filter_upwards [hMae] with z hMz
     rcases lt_or_ge (endLiftCoord z).1 R with h | h
-    · exact le_max_of_le_left ((norm_le_norm_add_norm_sub' _ (Mu z)).trans
+    · exact le_max_of_le_left ((norm_le_norm_add_norm_sub' _ _).trans
         (add_le_add hMz (((hpt z).1 h).trans (by linarith [min_le_right δ 1]))))
     · exact le_max_of_le_right (((hpt z).2 h).trans (by linarith [min_le_right δ 1]))
   have hM'c : Continuous Mw := continuousOn_univ.1 (ω.continuousOn_floerConformalJetCoeff

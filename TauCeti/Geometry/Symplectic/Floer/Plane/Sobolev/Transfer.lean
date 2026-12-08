@@ -323,22 +323,13 @@ theorem exists_forall_le_fst_endLiftBandChart_chart_notMem (K : Set (ℝ × ℝ)
     nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
   linarith [le_abs_self M]
 
-/-- Beyond the height `0` of the end lift, its weighted conformal scale `r √ρ` is at least `1`:
-`r = 2π |w|` and `√ρ ≥ 1 / (1 + |w|)` with `|w| ≥ 1`. -/
+/-- Beyond the height `0` of the end lift, its weighted conformal scale `r √ρ` is at least `1`,
+read through the end lift as a band chart
+(`TauCeti.Floer.PSSPlane.one_le_endLiftScale_mul_sqrt_cylindricalWeight`). -/
 theorem one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
     1 ≤ endLiftBandChart.scale ζ * √(cylindricalWeight (endLiftBandChart.chart ζ)) := by
   rw [endLiftBandChart_scale, endLiftBandChart_chart]
-  have hd1 : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul]
-    exact Real.one_le_exp (by positivity)
-  have hρ : 0 < √(cylindricalWeight (realChart positive.cylindricalEndLift ζ)) :=
-    Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos _ (mem_univ _))
-  have h₁ := inv_sqrt_cylindricalWeight_le (realChart positive.cylindricalEndLift ζ)
-  rw [inv_le_iff_one_le_mul₀ hρ] at h₁
-  rw [endLiftScale_eq_mul_norm]
-  have hdq := mul_nonneg (sub_nonneg.2 hd1) hρ.le
-  have hπ := mul_le_mul_of_nonneg_right Real.two_le_pi (mul_nonneg (zero_le_one.trans hd1) hρ.le)
-  nlinarith
+  exact one_le_endLiftScale_mul_sqrt_cylindricalWeight hζ
 
 /-! ### The end cutoff -/
 
