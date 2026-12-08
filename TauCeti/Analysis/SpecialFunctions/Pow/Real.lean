@@ -204,6 +204,8 @@ with the corresponding integral of `q`-th powers.
   `a`, `C`, `I` and `0 < q`.
 * `Real.exists_le_mul_rpow_lt_of_neg`: for `0 < ε` and `p < 0`, arbitrarily large `R'` satisfy
   `M * R' ^ p < ε`.
+* `Real.exists_pos_mul_rpow_lt`: for `0 < ε` and a nonzero exponent `δ`, some `r > 0` satisfies
+  `K * r ^ δ < ε`.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
@@ -678,6 +680,18 @@ theorem exists_le_mul_rpow_lt_of_neg {M ε p : ℝ} (R : ℝ) (hε : 0 < ε) (hp
   rw [mul_zero] at h
   simp only [neg_neg] at h
   exact ((Filter.eventually_ge_atTop R).and (h.eventually_lt_const hε)).exists
+
+/-- For every `K`, every `ε > 0` and every nonzero exponent `δ`, some `r > 0` has
+`K * r ^ δ < ε`: small `r` when `δ > 0`, large `r` when `δ < 0`. -/
+theorem exists_pos_mul_rpow_lt (K : ℝ) {ε δ : ℝ} (hε : 0 < ε) (hδ : δ ≠ 0) :
+    ∃ r, 0 < r ∧ K * r ^ δ < ε := by
+  rcases le_or_gt K 0 with hK | hK
+  · exact ⟨1, one_pos, by rw [one_rpow, mul_one]; linarith⟩
+  -- For `K > 0`, the radius `r = (ε / (2 K)) ^ δ⁻¹` has `K * r ^ δ = ε / 2`.
+  refine ⟨(ε / (2 * K)) ^ δ⁻¹, by positivity, ?_⟩
+  rw [rpow_inv_rpow (by positivity) hδ]
+  field_simp
+  linarith
 
 /-- If `0 < R' ≤ T`, `x ≤ T` and `S + 1 ≤ 0`, then `T ^ S * x ≤ R' ^ (S + 1)`: the bound
 `T ^ S * x ≤ T ^ (S + 1)` followed by antitonicity of `r ↦ r ^ (S + 1)` for a nonpositive
