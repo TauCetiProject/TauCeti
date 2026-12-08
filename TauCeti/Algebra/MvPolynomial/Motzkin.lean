@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.NewtonPolytope
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.Semireal
@@ -35,10 +37,11 @@ in `∑ₖ qₖ²` is the sum of the squares of the coefficients of `xy` in the 
 `−3`. The argument works over every nontrivial formally real coefficient ring, such as `ℚ` or `ℝ`.
 
 The *Motzkin form* `M₃(x, y, z) = x⁴y² + x²y⁴ + z⁶ − 3x²y²z²` (`TauCeti.motzkinForm`) is the
-homogenization of `M`: a form of degree `6` in three variables, nonnegative over every ordered
-ring, and not a sum of squares, because setting `z = 1` maps it to `M` and ring homomorphisms map
-sums of squares to sums of squares. It is the base case in degree `6` of the negative half of
-Hilbert's 1888 theorem.
+homogenization of `M`: a form of degree `6` in three variables. It is nonnegative over every
+commutative ring with a compatible linear order, such as `ℝ`, and it is not a sum of squares over
+every nontrivial formally real commutative ring, because its dehomogenization at `z = 1`
+(`TauCeti.dehomogenize_motzkinForm`) is `M` and ring homomorphisms map sums of squares to sums of
+squares. It is the base case in degree `6` of the negative half of Hilbert's 1888 theorem.
 
 ## Main definitions
 
@@ -48,6 +51,8 @@ Hilbert's 1888 theorem.
 ## Main results
 
 * `TauCeti.not_isSumSq_motzkin`: the Motzkin polynomial is not a sum of squares.
+* `TauCeti.dehomogenize_motzkinForm`: setting `z = 1` in the Motzkin form gives the Motzkin
+  polynomial.
 * `TauCeti.eval_motzkinForm_nonneg`: the Motzkin form is nonnegative.
 * `TauCeti.not_isSumSq_motzkinForm`: the Motzkin form is not a sum of squares.
 
@@ -169,11 +174,17 @@ in the variables `x = X 0`, `y = X 1` and `z = X 2`. -/
 noncomputable def motzkinForm : MvPolynomial (Fin 3) R :=
   X 0 ^ 4 * X 1 ^ 2 + X 0 ^ 2 * X 1 ^ 4 + X 2 ^ 6 - 3 * X 0 ^ 2 * X 1 ^ 2 * X 2 ^ 2
 
+/-- The defining expression `x⁴y² + x²y⁴ + z⁶ − 3x²y²z²` of the Motzkin form. -/
+theorem motzkinForm_def :
+    motzkinForm R =
+      X 0 ^ 4 * X 1 ^ 2 + X 0 ^ 2 * X 1 ^ 4 + X 2 ^ 6 - 3 * X 0 ^ 2 * X 1 ^ 2 * X 2 ^ 2 := by
+  rw [motzkinForm]
+
 @[simp]
 theorem eval_motzkinForm (x : Fin 3 → R) :
     eval x (motzkinForm R) =
       x 0 ^ 4 * x 1 ^ 2 + x 0 ^ 2 * x 1 ^ 4 + x 2 ^ 6 - 3 * x 0 ^ 2 * x 1 ^ 2 * x 2 ^ 2 := by
-  simp [motzkinForm]
+  simp [motzkinForm_def]
 
 /-- The Motzkin form is a form of degree `6`. -/
 theorem isHomogeneous_motzkinForm : (motzkinForm R).IsHomogeneous 6 := by
@@ -181,32 +192,41 @@ theorem isHomogeneous_motzkinForm : (motzkinForm R).IsHomogeneous 6 := by
       (a + b + c) :=
     ((isHomogeneous_X_pow _ _).mul (isHomogeneous_X_pow _ _)).mul (isHomogeneous_X_pow _ _)
   convert (((h 4 2 0).add (h 2 4 0)).add (h 0 0 6)).sub ((h 2 2 2).C_mul 3) using 1
-  simp only [motzkinForm, pow_zero, one_mul, map_ofNat]
+  simp only [motzkinForm_def, pow_zero, one_mul, map_ofNat]
   ring
 
 /-- Setting `z = 1` in the Motzkin form gives the Motzkin polynomial. -/
-theorem aeval_motzkinForm : aeval ![X 0, X 1, 1] (motzkinForm R) = motzkin R := by
-  simp [motzkinForm, motzkin]
+@[simp]
+theorem dehomogenize_motzkinForm : dehomogenize 2 (motzkinForm R) = motzkin R := by
+  have h₀ : Fin.insertNth (α := fun _ ↦ MvPolynomial (Fin 2) R) (2 : Fin 3) 1 X 0 = X 0 := rfl
+  have h₁ : Fin.insertNth (α := fun _ ↦ MvPolynomial (Fin 2) R) (2 : Fin 3) 1 X 1 = X 1 := rfl
+  simp only [motzkinForm_def, motzkin, map_add, map_sub, map_mul, map_pow, map_ofNat,
+    dehomogenize_X, h₀, h₁, Fin.insertNth_apply_same]
   ring
 
 variable {R}
 
-/-- **The Motzkin form is nonnegative**, by the inequality of the arithmetic and geometric means
-for `x⁴y²`, `x²y⁴` and `z⁶`; with `t = |xy|`, it is `t² (|x| − |y|)² + (t − z²)² (2t + z²)`. -/
-theorem eval_motzkinForm_nonneg [LinearOrder R] [IsStrictOrderedRing R] (x : Fin 3 → R) :
+/-- **The Motzkin form is nonnegative**, over any commutative ring with a compatible linear order,
+such as `ℝ`. -/
+theorem eval_motzkinForm_nonneg [LinearOrder R] [IsOrderedRing R] (x : Fin 3 → R) :
     0 ≤ eval x (motzkinForm R) := by
-  rw [eval_motzkinForm]
-  have hxy : 2 * |x 0 * x 1| ≤ x 0 ^ 2 + x 1 ^ 2 := by
-    rw [abs_mul]
-    nlinarith [sq_nonneg (|x 0| - |x 1|), sq_abs (x 0), sq_abs (x 1)]
-  nlinarith [mul_nonneg (sq_nonneg (|x 0 * x 1| - x 2 ^ 2)) (by positivity :
-      0 ≤ 2 * |x 0 * x 1| + x 2 ^ 2), mul_le_mul_of_nonneg_left hxy (sq_nonneg (x 0 * x 1)),
-    sq_abs (x 0 * x 1), sq_nonneg (x 2)]
+  -- By the inequality of the arithmetic and geometric means for `x⁴y²`, `x²y⁴` and `z⁶`: with
+  -- `t = |x| |y|`, the form is `t² (|x| − |y|)² + (t − z²)² (2t + z²)`.
+  have key : eval x (motzkinForm R) = (|x 0| * |x 1|) ^ 2 * (|x 0| - |x 1|) ^ 2 +
+      (|x 0| * |x 1| - x 2 ^ 2) ^ 2 * (2 * (|x 0| * |x 1|) + x 2 ^ 2) := by
+    rw [eval_motzkinForm, show x 0 ^ 4 = (x 0 ^ 2) ^ 2 by ring,
+      show x 1 ^ 4 = (x 1 ^ 2) ^ 2 by ring, ← sq_abs (x 0), ← sq_abs (x 1)]
+    ring
+  have ht : 0 ≤ |x 0| * |x 1| := mul_nonneg (abs_nonneg _) (abs_nonneg _)
+  rw [key]
+  exact add_nonneg (mul_nonneg (sq_nonneg _) (sq_nonneg _))
+    (mul_nonneg (sq_nonneg _) (add_nonneg (mul_nonneg zero_le_two ht) (sq_nonneg _)))
 
 /-- **The Motzkin form is not a sum of squares**, over any nontrivial formally real coefficient
-ring, such as `ℝ`: setting `z = 1` would make the Motzkin polynomial a sum of squares. -/
+ring, such as `ℝ`. -/
 theorem not_isSumSq_motzkinForm [IsFormallyReal R] [Nontrivial R] :
     ¬ IsSumSq (motzkinForm R) := fun h ↦
-  not_isSumSq_motzkin (aeval_motzkinForm R ▸ h.map (aeval ![X 0, X 1, 1]))
+  -- Its dehomogenization, the Motzkin polynomial, would be a sum of squares.
+  not_isSumSq_motzkin (dehomogenize_motzkinForm R ▸ h.map (dehomogenize 2))
 
 end TauCeti

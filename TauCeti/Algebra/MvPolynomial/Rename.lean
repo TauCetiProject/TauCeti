@@ -112,10 +112,12 @@ theorem killCompl_monomial_of_apply_zero {n : ℕ} {α : Fin (n + 1) →₀ ℕ}
 variable {σ τ R : Type*} [CommSemiring R] {f : σ → τ} (hf : Function.Injective f) {a : τ}
 
 /-- Along an injective renaming of the variables, a polynomial is a sum of squares exactly when its
-renaming is: `killCompl` is a left inverse of the renaming, and ring homomorphisms map sums of
-squares to sums of squares. -/
+renaming is. -/
+@[simp]
 theorem isSumSq_rename_iff (hf : Function.Injective f) {p : MvPolynomial σ R} :
     IsSumSq (rename f p) ↔ IsSumSq p :=
+  -- `killCompl hf` is a left inverse of the renaming, and ring homomorphisms map sums of squares
+  -- to sums of squares.
   ⟨fun h ↦ by simpa using h.map (killCompl hf), fun h ↦ h.map (rename f)⟩
 
 /-- A variable outside the range of an injective renaming is killed by `killCompl`. -/
