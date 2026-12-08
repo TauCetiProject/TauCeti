@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -50,10 +51,16 @@ pulled back from `C` are those with `φ (g₀ + g₀) = 1`
 For a homomorphism `f : G' →+ G` with image of finite index and a finite target `B`, only finitely
 many homomorphisms `G →+ B` have a given pullback along `f`
 (`AddMonoidHom.finite_setOf_comp_eq`): for a finite cover of `C`, finitely many sign lines of `C`
-pull back to a given sign line of the cover. A subgroup whose finite index is divisible by a prime
+pull back to a given sign line of the cover. For a cover of a cover, a product over the sign lines
+of `C` pulling back to a sign line of the top cover splits over their pullbacks to the
+intermediate cover (`AddMonoidHom.finprod_mem_setOf_comp_eq_comp`). A subgroup whose finite index
+is divisible by a prime
 `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`
 (`AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`); for `p = 2`, a cover of even degree
-factors through a double cover.
+factors through a double cover. More precisely, a subgroup of relative index `p * n` lies in a
+subgroup of relative index `p` in which it has relative index `n`
+(`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul`): a cover of degree `2 * n`
+factors through a double cover over which it has degree `n`.
 
 ## Main results
 
@@ -66,6 +73,8 @@ factors through a double cover.
   is bijective when `[G : H]` is prime to `n`.
 * `AddMonoidHom.finite_setOf_comp_eq`: finitely many homomorphisms to a finite group have a given
   pullback along a homomorphism with image of finite index.
+* `AddMonoidHom.finprod_mem_setOf_comp_eq_comp`: a product over the homomorphisms with a given
+  pullback along a composite, grouped by their pullbacks along the first map.
 * `AddMonoidHom.exists_ne_zero_le_ker_zmod_of_dvd_index`: a subgroup of finite index divisible by
   a prime `p` lies in the kernel of a nonzero homomorphism to `ℤ/p`.
 * `AddMonoidHom.domRestrict_ker_add_self`: adding `ι` does not change restrictions to `ker ι`.
@@ -75,6 +84,13 @@ factors through a double cover.
 * `AddMonoidHom.eq_of_ker_eq_zmod_two`: homomorphisms to `ℤ/2` with equal kernels are equal.
 * `AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two`: the homomorphisms to `ℤ/2` vanishing on the
   kernel of a nonzero `ι` are `0` and `ι`.
+* `AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two`: the homomorphisms to `ℤ/2`
+  restricting to the kernel of a nonzero `ι` like `χ₀` are `χ₀` and `χ₀ + ι`.
+* `AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul`: for a prime `p`, a subgroup
+  of relative index `p * n`, `n ≠ 0`, lies in a subgroup of relative index `p`, in which it has
+  relative index `n`.
+* `AddMonoidHom.setOf_comp_inclusion_map_ker_eq_zmod_two`: the homomorphisms to `ℤ/2` restricting
+  to the image of the kernel of a nonzero `ι` like `χ₀` are `χ₀` and `χ₀ + ι`.
 * `AddMonoidHom.exists_domRestrict_ker_eq_iff_zmod_two`: a homomorphism `ker ι → ℤ/2` is a
   restriction exactly when it vanishes at `g₀ + g₀`, for `ι g₀ = 1`.
 * `AddMonoidHom.exists_eq_one_and_apply_add_self_eq_one_of_forall_domRestrict_ne`: a
@@ -247,6 +263,27 @@ theorem finite_setOf_comp_eq {G' B : Type*} [AddGroup G'] [AddMonoid B] [Finite 
   have hout : χ (g : G ⧸ f.range).out = χ' (g : G ⧸ f.range).out := congrFun h _
   rw [hg, map_add, map_add, hfx, hout]
 
+/-- **Pullbacks along a composite, fibre by fibre.** Let `f : G' →+ G` and `g : G'' →+ G'` have
+images of finite index and let `B` be finite. A product over the homomorphisms `χ : G →+ B` with
+`χ ∘ f ∘ g = φ` is the product, over the homomorphisms `ψ : G' →+ B` with `ψ ∘ g = φ`, of the
+products over the `χ` with `χ ∘ f = ψ`. For a tower of finite covers of a torus, this groups the
+sign characters of the torus restricting to a sign character `φ` of the top cover by their
+restrictions to the intermediate cover. -/
+theorem finprod_mem_setOf_comp_eq_comp {G' G'' B M : Type*} [AddGroup G'] [AddGroup G'']
+    [AddMonoid B] [Finite B] [CommMonoid M] (f : G' →+ G) [f.range.FiniteIndex] (g : G'' →+ G')
+    [g.range.FiniteIndex] (s : (G →+ B) → M) (φ : G'' →+ B) :
+    ∏ᶠ ψ ∈ {ψ : G' →+ B | ψ.comp g = φ}, ∏ᶠ χ ∈ {χ : G →+ B | χ.comp f = ψ}, s χ =
+      ∏ᶠ χ ∈ {χ : G →+ B | χ.comp (f.comp g) = φ}, s χ := by
+  -- The homomorphisms pulling back to `φ` along `f ∘ g` are the disjoint union of the fibres of
+  -- pullback along `f` over the `ψ` pulling back to `φ` along `g`.
+  have hU : {χ : G →+ B | χ.comp (f.comp g) = φ} =
+      ⋃ ψ ∈ {ψ : G' →+ B | ψ.comp g = φ}, {χ : G →+ B | χ.comp f = ψ} := by
+    ext χ
+    simp [← comp_assoc]
+  rw [hU, finprod_mem_biUnion (fun ψ _ ψ' _ hne ↦ Set.disjoint_left.2 fun χ h₁ h₂ ↦
+    hne ((h₁ : χ.comp f = ψ).symm.trans h₂)) (finite_setOf_comp_eq g φ)
+    fun ψ _ ↦ finite_setOf_comp_eq f ψ]
+
 /-- Adding a homomorphism `ι` does not change the restriction of a homomorphism to the kernel of
 `ι`. -/
 @[simp]
@@ -296,6 +333,70 @@ theorem domRestrict_ker_eq_zero_iff_zmod_two {ι χ : G →+ ZMod 2} (hι : ι �
     χ.domRestrict ι.ker = 0 ↔ χ = 0 ∨ χ = ι := by
   rw [domRestrict_eq_zero_iff_of_index_eq (index_ker_zmod hι)]
   exact or_congr_right ⟨eq_of_ker_eq_zmod_two, fun h ↦ h ▸ rfl⟩
+
+/-- The homomorphisms to `ℤ/2` with the same restriction as `χ₀` to the kernel of a nonzero
+`ι : G → ℤ/2` are `χ₀` and `χ₀ + ι`. -/
+theorem domRestrict_ker_eq_domRestrict_ker_iff_zmod_two {ι χ χ₀ : G →+ ZMod 2} (hι : ι ≠ 0) :
+    χ.domRestrict ι.ker = χ₀.domRestrict ι.ker ↔ χ = χ₀ ∨ χ = χ₀ + ι := by
+  rw [← sub_eq_zero, ← domRestrictHom_apply, ← domRestrictHom_apply, ← map_sub,
+    domRestrictHom_apply, domRestrict_ker_eq_zero_iff_zmod_two hι, sub_eq_zero,
+    sub_eq_iff_eq_add']
+
+/-- **A cover of degree `p * n` factors through a cover of degree `p`.** For a prime `p`, if
+`H ≤ L` has relative index `p * n` with `n ≠ 0`, then `H` lies in the image `K` in `A` of the
+kernel of a nonzero homomorphism `ι : L → ℤ/p`, with relative index `n` in `K`, and `K` has
+relative index `p` in `L`. For `p = 2`, a cover of even degree `2 * n` factors through a double
+cover. -/
+theorem exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul {A : Type*} [AddCommGroup A]
+    {p : ℕ} [Fact p.Prime] {H L : AddSubgroup A} (hHL : H ≤ L) {n : ℕ} (hn : n ≠ 0)
+    (hpn : H.relIndex L = p * n) :
+    ∃ ι : L →+ ZMod p, ι ≠ 0 ∧ H ≤ ι.ker.map L.subtype ∧
+      H.relIndex (ι.ker.map L.subtype) = n ∧ (ι.ker.map L.subtype).relIndex L = p := by
+  have hp := (Fact.out : p.Prime).pos
+  have hpn' := hpn
+  rw [AddSubgroup.relIndex] at hpn'
+  have : (H.addSubgroupOf L).FiniteIndex :=
+    AddSubgroup.finiteIndex_iff.2 (by rw [hpn']; positivity)
+  obtain ⟨ι, hι, hle⟩ := exists_ne_zero_le_ker_zmod_of_dvd_index (p := p)
+    (H := H.addSubgroupOf L) (by rw [hpn']; exact dvd_mul_right p n)
+  have hHK : H ≤ ι.ker.map L.subtype := fun z hz ↦
+    AddSubgroup.mem_map.2 ⟨⟨z, hHL hz⟩, hle (AddSubgroup.mem_addSubgroupOf.2 hz), rfl⟩
+  -- The kernel of `ι` has index `p` in `L`, and so has its image in `A`.
+  have hKL : (ι.ker.map L.subtype).relIndex L = p := by
+    have h := AddSubgroup.relIndex_map_map_of_injective ι.ker ⊤ L.subtype_injective
+    rw [← range_eq_map, AddSubgroup.range_subtype, AddSubgroup.relIndex_top_right] at h
+    rw [h]
+    exact index_ker_zmod hι
+  refine ⟨ι, hι, hHK, ?_, hKL⟩
+  have h := AddSubgroup.relIndex_mul_relIndex H _ L hHK (AddSubgroup.map_subtype_le _)
+  rw [hKL, hpn, mul_comm p] at h
+  exact Nat.eq_of_mul_eq_mul_right hp h
+
+/-- Restricting a homomorphism `χ` on `L` to the image `ι.ker.map L.subtype` of the kernel of `ι`,
+read through `ι.ker ≃ ι.ker.map L.subtype`, is restricting it to `ι.ker`. -/
+theorem comp_inclusion_map_ker_comp_equivMapOfInjective {A M B : Type*} [AddGroup A]
+    [AddMonoid M] [AddMonoid B] {L : AddSubgroup A} (ι : L →+ M) (χ : L →+ B) :
+    (χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))).comp
+        (ι.ker.equivMapOfInjective L.subtype L.subtype_injective).toAddMonoidHom =
+      χ.domRestrict ι.ker :=
+  AddMonoidHom.ext fun _ ↦ rfl
+
+/-- The homomorphisms `L → ℤ/2` with the same restriction as `χ₀` to the image
+`ι.ker.map L.subtype` of the kernel of a nonzero `ι : L → ℤ/2` are `χ₀` and `χ₀ + ι`: the form of
+`AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two` for the subgroups of `A` that
+`AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_mul` produces. -/
+theorem setOf_comp_inclusion_map_ker_eq_zmod_two {A : Type*} [AddGroup A]
+    {L : AddSubgroup A} {ι : L →+ ZMod 2} (hι : ι ≠ 0) (χ₀ : L →+ ZMod 2) :
+    {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker)) =
+      χ₀.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))} = {χ₀, χ₀ + ι} := by
+  ext χ
+  rw [Set.mem_ofPred_eq, ← AddMonoidHom.cancel_right
+      (f := (ι.ker.equivMapOfInjective L.subtype L.subtype_injective).toAddMonoidHom)
+      (ι.ker.equivMapOfInjective L.subtype L.subtype_injective).surjective,
+    comp_inclusion_map_ker_comp_equivMapOfInjective,
+    comp_inclusion_map_ker_comp_equivMapOfInjective,
+    domRestrict_ker_eq_domRestrict_ker_iff_zmod_two hι, Set.mem_insert_iff,
+    Set.mem_singleton_iff]
 
 end AddMonoidHom
 

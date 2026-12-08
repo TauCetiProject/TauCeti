@@ -74,9 +74,10 @@ compared in `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_
 the twists by the other characters have no negative sign
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`), and the
 untwisted operator of the cover `ℂ ⧸ 2Λ` of degree four is treated in
-`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`; for the other covers of
-higher degree they are not compared here. For double
-covers the kernels split exactly
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`. For every cover of degree a
+power of two the twisted determinant signs are the prescribed ones at the nondegenerate twists
+(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`); covers of other degrees are
+not compared here. For double covers the kernels split exactly
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`).
 
 As in the double cover file, the coefficients are given on each torus, with the relations between

@@ -139,7 +139,7 @@ theorem coverTwistSign_torusTwistSign_of_irrational {Λ' : AddSubgroup ℂ} [Dis
   have hidx' : Λ'.relIndex Λ ≠ 0 := by
     simpa using IsZLattice.relIndex_ne_zero_of_le (AddSubgroup.toIntSubmodule.monotone hle)
   rw [torusTwistSign_eq_one_of_irrational A' hω₀L hω₀
-    (AddSubgroup.relIndex_ne_zero_trans hidx' hidx) hj hp hp_top, coverTwistSign_def]
+    (AddSubgroup.relIndex_ne_zero_trans hidx' hidx) hj hp hp_top, coverTwistSign_addSubgroupOf hle]
   exact finprod_mem_of_eqOn_one fun χ _ ↦
     torusTwistSign_eq_one_of_irrational A hω₀L hω₀ hidx hj hp hp_top χ
 
