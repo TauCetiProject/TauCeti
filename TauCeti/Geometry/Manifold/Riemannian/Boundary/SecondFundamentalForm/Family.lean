@@ -48,7 +48,6 @@ private theorem contMDiffOn_bilinearAlong_of_localFrame
     [FiniteDimensional ℝ F]
     {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
     [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
     [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle 0 F V I]
     {EN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN]
     {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ EN HN}
