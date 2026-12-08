@@ -52,6 +52,6 @@ theorem linearCombination_toNat_eq_iff_mulVec_eq_zero {A : Matrix κ ι ℤ} {m 
   rw [← mulVec_natCast_eq_linearCombination, ← mulVec_natCast_eq_linearCombination, ← sub_eq_zero,
     ← mulVec_sub]
   refine Iff.of_eq (congrArg (fun v => A *ᵥ v = 0) (funext fun j => ?_))
-  simpa using Int.toNat_sub_toNat_neg (m j)
+  simpa only [Pi.sub_apply, Finsupp.coe_equivFunOnFinite_symm] using Int.toNat_sub_toNat_neg (m j)
 
 end Matrix

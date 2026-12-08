@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Mul
+public import TauCeti.Combinatorics.MoveStep
 
 /-!
 # Fibers of an integer matrix and Markov bases
@@ -13,7 +14,8 @@ public import Mathlib.Data.Matrix.Mul
 Let `A` be an integer matrix with rows indexed by a type `κ` and columns indexed by a finite type
 `ι`. The fibre `Matrix.Fiber A b` over `b : κ → ℤ` is the set of nonnegative integer solutions
 `c : ι → ℕ` of `A c = b`, as a subtype of `ι → ℕ`; it may be empty or infinite. A set `M` of
-integer vectors acts on `ℕ^ι` by steps `x ↦ x ± m`, and `M` is a *Markov basis* of `A`
+integer vectors acts on `ℕ^ι` by the steps `Set.IsMoveStep M` (`x ↦ x ± m`, in
+`TauCeti.Combinatorics.MoveStep`), and `M` is a *Markov basis* of `A`
 if these steps join any two points of each fibre inside that fibre. For moves in the kernel of
 `A`, a step never leaves a fibre, so a Markov basis is the same as a set of moves whose steps
 join any two points of `ℕ^ι` with the same image under `A`.
@@ -25,15 +27,12 @@ The fundamental theorem of Markov bases, which characterizes Markov bases by the
 
 * `Matrix.Fiber A b`: the nonnegative integer solutions `c` of `A c = b`.
 * `Matrix.Fiber.mk c h`: the point `c` of `Matrix.Fiber A b`, from a proof `h` of `A c = b`.
-* `Set.IsMoveStep M x y`: `y = x + m` or `x = y + m` coordinatewise for some `m ∈ M`, the
-  symmetric closure `Relation.SymmGen` of the steps `y = x + m`.
 * `Matrix.IsMarkovBasis A M`: any two points of a fibre of `A` are joined by steps of
   `Set.IsMoveStep M` inside the fibre.
 
 ## Main statements
 
 * `Matrix.Fiber.mulVec_eq`: each point `c` of `Matrix.Fiber A b` satisfies `A c = b`.
-* `Set.IsMoveStep.add_right`: adding `w` to both ends of a step of `M` gives a step of `M`.
 * `Set.IsMoveStep.mulVec_eq`: if every vector of `M` lies in the kernel of `A`, then a step of
   `M` does not change `A x`.
 * `Matrix.IsMarkovBasis.reflTransGen`: steps of a Markov basis of `A` join any two
@@ -54,32 +53,7 @@ variable {κ ι : Type*}
 
 namespace Set
 
-/-- `y` arises from `x` by adding or subtracting one vector of `M`: the symmetric closure of the
-relation "`y = x + m` coordinatewise for some `m ∈ M`". -/
-def IsMoveStep (M : Set (ι → ℤ)) (x y : ι → ℕ) : Prop :=
-  Relation.SymmGen (fun u v : ι → ℕ => ∃ m ∈ M, ∀ j, (v j : ℤ) = u j + m j) x y
-
 variable {M : Set (ι → ℤ)} {x y : ι → ℕ}
-
-/-- `y` arises from `x` by one step of `M` exactly when some `m ∈ M` has `y = x + m` or
-`x = y + m` coordinatewise. -/
-theorem isMoveStep_iff :
-    M.IsMoveStep x y ↔ ∃ m ∈ M, (∀ j, (y j : ℤ) = x j + m j) ∨ ∀ j, (x j : ℤ) = y j + m j := by
-  simp only [IsMoveStep, Relation.SymmGen, and_or_left, exists_or]
-
-/-- The relation `M.IsMoveStep` is symmetric. -/
-@[symm]
-theorem IsMoveStep.symm (h : M.IsMoveStep x y) : M.IsMoveStep y x :=
-  Relation.SymmGen.symm h
-
-/-- Adding the same vector `w` to both ends of a step of `M` gives a step of `M`. -/
-theorem IsMoveStep.add_right (h : M.IsMoveStep x y) (w : ι → ℕ) :
-    M.IsMoveStep (x + w) (y + w) := by
-  obtain ⟨m, hm, h | h⟩ := isMoveStep_iff.1 h
-  · exact isMoveStep_iff.2 ⟨m, hm, .inl fun j => by
-      rw [Pi.add_apply, Pi.add_apply, Nat.cast_add, Nat.cast_add, h j, add_right_comm]⟩
-  · exact isMoveStep_iff.2 ⟨m, hm, .inr fun j => by
-      rw [Pi.add_apply, Pi.add_apply, Nat.cast_add, Nat.cast_add, h j, add_right_comm]⟩
 
 /-- If every vector of `M` lies in the kernel of `A`, then a step of `M` does not change the
 value `A x`. -/
@@ -108,15 +82,15 @@ abbrev Fiber [Fintype ι] (A : Matrix κ ι ℤ) (b : κ → ℤ) :=
 variable [Fintype ι] {A : Matrix κ ι ℤ} {b : κ → ℤ}
 
 /-- The point `c` of the fibre of `A` over `b`, for a vector `c : ι → ℕ` with `A c = b`. -/
-@[expose] def Fiber.mk (c : ι → ℕ) (h : A *ᵥ (fun j => (c j : ℤ)) = b) : Fiber A b :=
+def Fiber.mk (c : ι → ℕ) (h : A *ᵥ (fun j => (c j : ℤ)) = b) : Fiber A b :=
   -- The `i`-th entry of `A *ᵥ c` is the row sum `∑ j, A i j * c j` by definition.
   ⟨c, congrFun h⟩
 
 /-- The point `Fiber.mk c h` of the fibre is the vector `c`. -/
 @[simp]
 theorem Fiber.val_mk (c : ι → ℕ) (h : A *ᵥ (fun j => (c j : ℤ)) = b) :
-    (Fiber.mk c h).val = c :=
-  rfl
+    (Fiber.mk c h).val = c := by
+  rw [Fiber.mk]
 
 /-- A point `c` of the fibre of `A` over `b` satisfies `A c = b`. -/
 @[simp]
@@ -157,13 +131,16 @@ private theorem reflTransGen_fiber (hM : ∀ m ∈ M, A *ᵥ m = 0) {x y : Fiber
   suffices ∀ z, Relation.ReflTransGen M.IsMoveStep x.val z →
       ∃ hz : A *ᵥ (fun j => (z j : ℤ)) = b,
         Relation.ReflTransGen (fun u v : Fiber A b => M.IsMoveStep u.val v.val) x (Fiber.mk z hz)
-    from (this y.val h).elim fun _ h => h
+    by
+      obtain ⟨hy, hxy⟩ := this y.val h
+      rwa [Subtype.ext (Fiber.val_mk y.val hy)] at hxy
   intro z hz
   induction hz with
-  | refl => exact ⟨x.mulVec_eq, .refl⟩
+  | refl => exact ⟨x.mulVec_eq, by rw [Subtype.ext (Fiber.val_mk x.val x.mulVec_eq)]⟩
   | tail _ hzw ih =>
     obtain ⟨hz, ih⟩ := ih
-    exact ⟨(Set.IsMoveStep.mulVec_eq hM hzw).symm.trans hz, ih.tail hzw⟩
+    exact ⟨(Set.IsMoveStep.mulVec_eq hM hzw).symm.trans hz,
+      ih.tail (by simpa only [Fiber.val_mk] using hzw)⟩
 
 /-- For moves in the kernel of `A`, `M` is a Markov basis of `A` exactly when any two vectors
 `x y : ι → ℕ` with `A x = A y` are joined by steps of `M` in `ℕ^ι`. -/
