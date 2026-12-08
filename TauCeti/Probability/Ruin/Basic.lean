@@ -127,6 +127,15 @@ theorem ruinProb_eq_measure_ruinTime_ne_top (P : Measure Ω) (Y : ℕ → Ω →
     ruinProb P Y u = P {ω | ruinTime Y u ω ≠ ⊤} := by
   simp only [ruinProb_def, ruinTime_ne_top_iff]
 
+/-- The ruin probability depends on the increments only up to null sets, with no measurability
+assumed. -/
+theorem ruinProb_congr_ae {P : Measure Ω} {Y Y' : ℕ → Ω → ℝ} (h : ∀ i, Y i =ᵐ[P] Y' i) :
+    ruinProb P Y = ruinProb P Y' := by
+  funext u
+  refine measure_congr (Filter.Eventually.set_eq ?_)
+  filter_upwards [ae_all_iff.2 h] with ω hω
+  simp only [hω]
+
 /-- Ruin probability is nonincreasing in the initial capital. -/
 theorem antitone_ruinProb (P : Measure Ω) (Y : ℕ → Ω → ℝ) : Antitone (ruinProb P Y) := by
   intro u v huv
