@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.SU2.CoadjointOrbit
 public import TauCeti.RepresentationTheory.SU2.InvariantAxis
 
 import Mathlib.Analysis.Convex.Segment
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
 # Kostant's convexity theorem for the coadjoint orbits of `SU(2)`
@@ -48,18 +47,18 @@ these orbits sit over `𝔱*`, the basic test case of the convexity theorems for
   (`TauCeti.SU2.range_coadjointRepresentation_suTwoDualEquiv_inter_image_Ici`): the coadjoint
   orbits are classified by their radius `r ≥ 0`.
 
-Kostant's theorem for an arbitrary compact connected Lie group, stated for the native Lie algebra
-of left-invariant derivations, is
-`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull`; here `SU(2)` is the
-matrix group, with the Lie algebra `SU2.lieAlgebra` of trace-free skew-Hermitian matrices, and the
-statements are computed directly in the coordinates above.
+Kostant's theorem for an arbitrary compact connected Lie group `G`, stated for the group Lie
+algebra of `G` and its coadjoint representation, is
+`TauCeti.Lie.range_domRestrict_coadjointRepresentation_eq_convexHull`. It is not applied here
+because `SU(2)` is the special unitary matrix subgroup, whose Lie algebra is the Lie subalgebra
+`SU2.lieAlgebra` of the Lie algebra of `GL(2, ℂ)` (its matrix image is the trace-free
+skew-Hermitian matrices), with the coadjoint representation `TauCeti.SU2.coadjointRepresentation`
+of that model; the statements are computed directly in the coordinates above.
 
 ## Main results
 
 * `TauCeti.SU2.range_coadjointRepresentation_suTwoDualEquiv_apply_suTwoEquiv_single_two`: the
   projection of a coadjoint orbit to `𝔱*` is the interval `[-r, r]`.
-* `TauCeti.SU2.forall_mem_torus_coadjointRepresentation_suTwoDualEquiv_eq_iff`: the `T`-fixed
-  covectors are the `ν_(c e₃)`.
 * `TauCeti.SU2.image_normalizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two_apply`:
   the Weyl orbit of `c ∈ 𝔱*` is `{c, -c}`.
 * `TauCeti.SU2.range_coadjointRepresentation_suTwoDualEquiv_smul_single_two_apply_eq_convexHull`:
@@ -107,54 +106,20 @@ theorem range_coadjointRepresentation_suTwoDualEquiv_apply_suTwoEquiv_single_two
     simp
   rw [hrange]
   ext t
-  simp only [mem_image, mem_ofPred_eq, mem_Icc]
+  rw [mem_Icc, ← Real.sq_le hm]
+  simp only [mem_image, mem_ofPred_eq]
   constructor
-  · -- The third coordinate of a vector of length `r` is at most `r` in absolute value.
+  · -- The square of the third coordinate of a vector of length `r` is at most `r²`.
     rintro ⟨p, hp, rfl⟩
-    refine abs_le_of_sq_le_sq' ?_ (Real.sqrt_nonneg _)
-    rw [Real.sq_sqrt hm, ← hp]
+    rw [← hp]
     simp only [dotProduct, Fin.sum_univ_three]
     nlinarith [mul_self_nonneg (p 0), mul_self_nonneg (p 1)]
   · -- The vector `(√(r² - t²), 0, t)` has length `r` and third coordinate `t`.
-    rintro ⟨h₁, h₂⟩
-    have ht : t ^ 2 ≤ m ⬝ᵥ m := by
-      rw [← Real.sq_sqrt hm]
-      exact sq_le_sq' h₁ h₂
+    intro ht
     refine ⟨![√(m ⬝ᵥ m - t ^ 2), 0, t], ?_, rfl⟩
     simp only [cons_dotProduct_cons, dotProduct_of_isEmpty,
       Real.mul_self_sqrt (sub_nonneg.2 ht)]
     ring
-
-/-! ### The torus-fixed covectors -/
-
-/-- **The torus-fixed covectors of `𝔰𝔲(2)*` are the multiples of `ν_(e₃)`**: `ν_p` is fixed by the
-coadjoint action of every element of the maximal torus `T` exactly when `p` lies on the axis
-`ℝ e₃`. This identifies `𝔱*` with the `T`-fixed covectors. -/
-theorem forall_mem_torus_coadjointRepresentation_suTwoDualEquiv_eq_iff {p : Fin 3 → ℝ} :
-    (∀ t ∈ torus, coadjointRepresentation t (suTwoDualEquiv p) = suTwoDualEquiv p) ↔
-      ∃ c : ℝ, p = c • Pi.single 2 1 := by
-  constructor
-  · intro h
-    -- The torus element `diag (z, z⁻¹)` with `z² = i` rotates by a quarter turn about `e₃`.
-    have hz : ((Circle.exp (Real.pi / 4) : ℂ) ^ 2) = Complex.I := by
-      rw [Circle.coe_exp, sq, ← Complex.exp_add]
-      convert Complex.exp_pi_div_two_mul_I using 2
-      push_cast
-      ring
-    have hp := h _ (torusHom_mem_torus (Circle.exp (Real.pi / 4)))
-    rw [coadjointRepresentation_suTwoDualEquiv, suTwoDualEquiv.injective.eq_iff,
-      coe_toSO3_torusHom, hz] at hp
-    have h0 := congrFun hp 0
-    have h1 := congrFun hp 1
-    simp only [mulVec, dotProduct, Fin.sum_univ_three, Complex.I_re, Complex.I_im] at h0 h1
-    simp at h0 h1
-    refine ⟨p 2, funext fun i ↦ ?_⟩
-    fin_cases i <;> simp <;> linarith
-  · rintro ⟨c, rfl⟩ t ht
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp
-    · rw [← stabilizer_coadjointRepresentation_suTwoDualEquiv_smul_single_two hc] at ht
-      exact ht
 
 /-! ### Kostant's theorem -/
 
@@ -196,14 +161,6 @@ theorem range_coadjointRepresentation_suTwoDualEquiv_smul_single_two_apply_eq_co
   · rw [abs_of_nonpos hc, neg_neg, uIcc_of_le (by linarith)]
 
 /-! ### The orbit and the chamber -/
-
-/-- **The coadjoint orbits of `SU(2)` are symmetric**: `-ν` lies on the coadjoint orbit through `ν`,
-since the antipode of a point of a sphere about the origin lies on the same sphere. -/
-theorem neg_mem_range_coadjointRepresentation (ν : Dual ℝ lieAlgebra) :
-    -ν ∈ range (fun g ↦ coadjointRepresentation g ν) := by
-  obtain ⟨m, rfl⟩ := suTwoDualEquiv.surjective ν
-  rw [← map_neg, suTwoDualEquiv_mem_range_coadjointRepresentation_iff, neg_dotProduct,
-    dotProduct_neg, neg_neg]
 
 /-- **A nonzero coadjoint orbit of `SU(2)` is not convex**: it contains `ν` and `-ν` but not their
 midpoint `0`. By contrast its projection to `𝔱*` is convex
