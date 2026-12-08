@@ -77,21 +77,24 @@ theorem map_eigenvalue_mul_eq_of_doubleCosetOperator
   set f : GL (Fin N) F → A := (doubleCoset (minusculeDiag ϖ N d) (K₀ : Set _) K₀).indicator 1
   have hxk : ∀ k ∈ K₀, ρ k x = x :=
     Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.mp hx
+  have hset :
+      doubleCoset (minusculeDiag ϖ N d)⁻¹ (K₀ : Set _) K₀ =
+        Inv.inv ⁻¹' doubleCoset (minusculeDiag ϖ N d) (K₀ : Set _) K₀ := by
+    ext g
+    rw [← DoubleCoset.doubleCoset_inv]
+    exact Set.mem_inv
   have hf_inv : (fun g ↦ σ (f g⁻¹)) =
       (doubleCoset (minusculeDiag ϖ N d)⁻¹ (K₀ : Set _) K₀).indicator 1 := by
     funext g
-    by_cases hg : g ∈ doubleCoset (minusculeDiag ϖ N d)⁻¹ (K₀ : Set _) K₀
-    · have hg' : g⁻¹ ∈ doubleCoset (minusculeDiag ϖ N d) (K₀ : Set _) K₀ := by
-        rwa [← DoubleCoset.doubleCoset_inv] at hg
-      simp [f, Set.indicator_of_mem hg, Set.indicator_of_mem hg']
-    · have hg' : g⁻¹ ∉ doubleCoset (minusculeDiag ϖ N d) (K₀ : Set _) K₀ := by
-        rwa [← DoubleCoset.doubleCoset_inv] at hg
-      simp [f, Set.indicator_of_notMem hg, Set.indicator_of_notMem hg']
+    rw [hset, ← Pi.one_comp Inv.inv, Set.indicator_comp_right Inv.inv]
+    simpa [f, Function.comp_def, Pi.one_def] using
+      (congrFun (Set.indicator_comp_of_zero (g := σ) (f := (1 : GL (Fin N) F → A))
+        (map_zero σ)) g⁻¹).symm
   have h_adj := hf.heckeOp_adjoint_integralGL O B hxk hxk hB
   rw [← ρ.heckeOperator_apply_eq_heckeOp hf.finite_support,
     ← ρ.heckeOperator_apply_eq_heckeOp (hf.dual_integralGL O σ).finite_support, hf_inv,
     ← Representation.doubleCosetOperator_def, ← Representation.doubleCosetOperator_def] at h_adj
-  have h_inv := ρ.doubleCosetOperator_inv_minusculeDiag (R := O) ϖ d hx
+  have h_inv := ρ.doubleCosetOperator_inv_minusculeDiag_apply (R := O) ϖ d hx
   have hrev_val : N - (d : ℕ) = (d.rev : ℕ) := by simp [Fin.val_rev]
   rw [hrev_val] at h_inv
   rw [hd, h_inv, hrev] at h_adj
