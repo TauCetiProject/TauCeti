@@ -39,7 +39,8 @@ coroots is decided by computation.
 ## Main declarations
 
 * `TauCeti.PGSp6.simpleCoroot`, `TauCeti.PGSp6.simpleRoot`: the simple coroots and roots.
-* `TauCeti.PGSp6.pairing`: the linear form on characters given by a cocharacter.
+* `TauCeti.PGSp6.pairing`: the linear form on characters given by a cocharacter, additive in
+  the cocharacter (`TauCeti.PGSp6.pairing_add`, `TauCeti.PGSp6.pairing_sum`).
 * `TauCeti.PGSp6.simpleReflection`: the simple reflections on characters, involutions
   (`TauCeti.PGSp6.simpleReflection_simpleReflection`) given by the explicit formulas
   `TauCeti.PGSp6.simpleReflection_zero_apply`, `TauCeti.PGSp6.simpleReflection_one_apply` and
@@ -116,8 +117,31 @@ theorem pairing_apply (c : Fin 3 → ℤ) (s : Fin 3 → R) :
   simp [pairing, dotProduct, Fin.sum_univ_three]
 
 @[simp]
+theorem pairing_zero : pairing (R := R) 0 = 0 := by
+  ext s; simp [pairing_apply]
+
+@[simp]
+theorem pairing_add (c d : Fin 3 → ℤ) : pairing (R := R) (c + d) = pairing c + pairing d := by
+  ext s; simp [pairing_apply]; ring
+
+@[simp]
 theorem pairing_neg (c : Fin 3 → ℤ) : pairing (R := R) (-c) = -pairing c := by
   ext s; simp [pairing_apply]; ring
+
+@[simp]
+theorem pairing_sub (c d : Fin 3 → ℤ) : pairing (R := R) (c - d) = pairing c - pairing d := by
+  ext s; simp [pairing_apply]; ring
+
+theorem pairing_zsmul (n : ℤ) (c : Fin 3 → ℤ) : pairing (R := R) (n • c) = n • pairing c := by
+  ext s; simp [pairing_apply, zsmul_eq_mul]; ring
+
+theorem pairing_nsmul (n : ℕ) (c : Fin 3 → ℤ) : pairing (R := R) (n • c) = n • pairing c := by
+  ext s; simp [pairing_apply, nsmul_eq_mul]; ring
+
+@[simp]
+theorem pairing_sum {ι : Type*} (t : Finset ι) (c : ι → Fin 3 → ℤ) :
+    pairing (R := R) (∑ i ∈ t, c i) = ∑ i ∈ t, pairing (c i) :=
+  map_sum (AddMonoidHom.mk' pairing pairing_add) c t
 
 @[simp]
 theorem pairing_vecCons (a b d : ℤ) (s : Fin 3 → R) :
