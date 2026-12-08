@@ -18,7 +18,7 @@ import TauCeti.Algebra.Module.Torsion.Basic
 Let `R` be a Dedekind domain with fraction field `K`, `w` a finite place of `K` and `π ∈ K` an
 element of `w`-adic valuation `exp (-1)`. Write `Ô` for the integral finite adeles and
 `T_n = (𝔸_f/Ô)ⁿ`. The class `t` of the finite adele supported at `w` with component `π⁻¹` is
-killed exactly by `w` (`IsDedekindDomain.FiniteAdeleRing.torsionOf_mk_single_inv`), so
+killed exactly by `w` (`IsDedekindDomain.FiniteAdeleRing.torsionOf_residueTorsionClass`), so
 `r ↦ r • t` induces, coordinatewise, an injective `R`-linear map `ρ : (R/w)ⁿ → T_n`
 (`IsDedekindDomain.FiniteAdeleRing.residueTorsionMap`). Its value at the class of `c ∈ Rⁿ` is the
 class of the vector of finite adeles supported at `w` with components `c j * π⁻¹`.
@@ -36,8 +36,6 @@ type `n`: in one coordinate both have `N(w)` elements
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.mem_completedIdeal_iff_valued_le`: an integral finite adele
-  lies in `wÔ` exactly when its `w`-component has valuation at most `exp (-1)`.
 * `IsDedekindDomain.FiniteAdeleRing.single_mul_inv_mem_integralAdeles_iff`: for `y ∈ Ô`, the
   finite adele supported at `w` with component `y_w π⁻¹` is integral exactly when `y ∈ wÔ`.
 * `IsDedekindDomain.FiniteAdeleRing.injective_residueTorsionMap`: `ρ` is injective.
@@ -69,15 +67,6 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
   [IsFractionRing R K] {w : HeightOneSpectrum R}
 
-/-- An integral finite adele lies in the completion `wÔ` of the prime `w` exactly when its
-`w`-component has valuation at most `exp (-1)`. -/
-theorem mem_completedIdeal_iff_valued_le {y : integralAdeles R K} :
-    y ∈ completedIdeal K w.asIdeal ↔
-      Valued.v ((y : FiniteAdeleRing R K) w) ≤ WithZero.exp (-1) := by
-  rw [← HeightOneSpectrum.residue_integralProj_eq_zero_iff, IsLocalRing.residue_eq_zero_iff,
-    ← pow_one (IsLocalRing.maximalIdeal _), HeightOneSpectrum.mem_maximalIdeal_pow_iff,
-    coe_integralProj_apply, Nat.cast_one]
-
 /-- Let `π ∈ K` have `w`-adic valuation `exp (-1)`. For an integral finite adele `y`, the finite
 adele supported at `w` with component `y_w π⁻¹` is integral exactly when `y ∈ wÔ`. -/
 theorem single_mul_inv_mem_integralAdeles_iff {π : K}
@@ -108,6 +97,7 @@ theorem smul_residueTorsionClass (π : K) (r : R) :
 
 /-- If `π ∈ K` has `w`-adic valuation `exp (-1)`, then the class of the finite adele supported at
 `w` with component `π⁻¹` is killed exactly by `w`. -/
+@[simp]
 theorem torsionOf_residueTorsionClass {π : K} (hπ : w.valuation K π = WithZero.exp (-1)) :
     torsionOf R (AdeleQuotient R K) (residueTorsionClass w π) = w.asIdeal := by
   ext r
@@ -141,6 +131,7 @@ theorem residueTorsionMap_apply {π : K} (hπ : w.valuation K π = WithZero.exp 
 
 /-- The value of `residueTorsionMap` at the class of `c ∈ Rⁿ` is the class of the vector of
 finite adeles supported at `w` with components `c j * π⁻¹`. -/
+@[simp]
 theorem residueTorsionMap_mk {π : K} (hπ : w.valuation K π = WithZero.exp (-1)) (c : n → R) :
     residueTorsionMap n hπ (Ideal.Quotient.mk w.asIdeal ∘ c) =
       Submodule.Quotient.mk ∘ fun j ↦ single K w
@@ -153,15 +144,8 @@ theorem residueTorsionMap_mk {π : K} (hπ : w.valuation K π = WithZero.exp (-1
 /-- `residueTorsionMap` is injective. -/
 theorem injective_residueTorsionMap {π : K} (hπ : w.valuation K π = WithZero.exp (-1)) :
     Function.Injective (residueTorsionMap n hπ) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro x hx
-  ext j
-  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (x j)
-  have hj := congrFun hx j
-  rw [residueTorsionMap_apply hπ hr, Pi.zero_apply, ← mem_torsionOf_iff,
-    torsionOf_residueTorsionClass hπ] at hj
-  rw [← hr, Pi.zero_apply, Ideal.Quotient.eq_zero_iff_mem]
-  exact hj
+  rw [← LinearMap.ker_eq_bot, residueTorsionMap, LinearMap.ker_compLeft,
+    ker_liftQ_eq_bot' _ _ (torsionOf_residueTorsionClass hπ).symm, pi_univ_bot]
 
 /-- Let `π ∈ K` have `w`-adic valuation `exp (-1)`. An integral matrix `g ∈ M_{m×n}(Ô)` kills the
 class of the vector of finite adeles supported at `w` with components `c j * π⁻¹`, the value of
@@ -211,32 +195,32 @@ theorem range_residueTorsionMap {E : Type*} [Field E] [NumberField E]
     {w : HeightOneSpectrum (𝓞 E)} {π : E} (hπ : w.valuation E π = WithZero.exp (-1)) :
     LinearMap.range (residueTorsionMap n hπ) =
       torsionBySet (𝓞 E) (n → AdeleQuotient (𝓞 E) E) w.asIdeal := by
+  -- Both sides are products over `n`, so it suffices to treat one coordinate. The instances are
+  -- given explicitly: instance search for `∀ i : n, Module (𝓞 E) (AdeleQuotient (𝓞 E) E)` does
+  -- not succeed.
+  rw [residueTorsionMap, LinearMap.range_compLeft, @torsionBySet_pi _ _ _
+    (fun _ : n ↦ AdeleQuotient (𝓞 E) E) (fun _ ↦ inferInstance) (fun _ ↦ inferInstance)]
+  congr 1
+  funext
   -- One coordinate: the image is contained in the `w`-torsion and both have `N(w)` elements.
-  have hunit : LinearMap.range (residueTorsionMap Unit hπ) =
-      torsionBySet (𝓞 E) (Unit → AdeleQuotient (𝓞 E) E) w.asIdeal := by
-    have hcard : Nat.card (torsionBySet (𝓞 E) (Unit → AdeleQuotient (𝓞 E) E) w.asIdeal) =
-        Nat.card (Unit → 𝓞 E ⧸ w.asIdeal) := by
-      rw [natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow, Nat.card_fun,
-        Nat.card_unique (α := Unit), Fintype.card_unit, Ideal.absNorm_apply, cardQuot_apply]
-    have : Finite (torsionBySet (𝓞 E) (Unit → AdeleQuotient (𝓞 E) E) w.asIdeal) :=
-      Nat.finite_of_card_ne_zero (by
-        rw [hcard, Nat.card_fun, ← cardQuot_apply, ← Ideal.absNorm_apply]
-        exact pow_ne_zero _ (absNorm_eq_zero_iff.not.mpr w.ne_bot))
-    refine SetLike.coe_injective (Set.Finite.eq_of_subset_of_card_le (Set.toFinite _)
-      (range_residueTorsionMap_le hπ) ?_)
-    rw [SetLike.coe_sort_coe, SetLike.coe_sort_coe, hcard]
-    exact (Nat.card_congr (LinearEquiv.ofInjective _ (injective_residueTorsionMap hπ)).toEquiv).le
-  -- In general, apply the case of one coordinate to each coordinate.
-  refine le_antisymm (range_residueTorsionMap_le hπ) fun y hy ↦ ?_
-  rw [mem_torsionBySet_iff] at hy
-  have hy' (j : n) : (fun _ : Unit ↦ y j) ∈ LinearMap.range (residueTorsionMap Unit hπ) := by
-    rw [hunit, mem_torsionBySet_iff]
-    exact fun a ↦ funext fun _ ↦ congrFun (hy a) j
-  choose x hx using hy'
-  refine ⟨fun j ↦ x j (), funext fun j ↦ ?_⟩
-  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (x j ())
-  have hxj := congrFun (hx j) ()
-  rw [residueTorsionMap_apply hπ hr] at hxj
-  rw [residueTorsionMap_apply (x := fun j ↦ x j ()) hπ hr, hxj]
+  have hcard : Nat.card (torsionBySet (𝓞 E) (AdeleQuotient (𝓞 E) E) w.asIdeal) =
+      Nat.card (𝓞 E ⧸ w.asIdeal) := by
+    have h := natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow (E := E) Unit w.asIdeal
+    rw [@torsionBySet_pi _ _ _ (fun _ : Unit ↦ AdeleQuotient (𝓞 E) E) (fun _ ↦ inferInstance)
+      (fun _ ↦ inferInstance), Fintype.card_unit, pow_one, Ideal.absNorm_apply,
+      cardQuot_apply] at h
+    rw [← h]
+    exact (Nat.card_congr ((Equiv.Set.univPi fun _ ↦ _).trans (Equiv.funUnique Unit _))).symm
+  have : Finite (torsionBySet (𝓞 E) (AdeleQuotient (𝓞 E) E) w.asIdeal) :=
+    Nat.finite_of_card_ne_zero (by
+      rw [hcard, ← cardQuot_apply, ← Ideal.absNorm_apply]
+      exact absNorm_eq_zero_iff.not.mpr w.ne_bot)
+  refine SetLike.coe_injective (Set.Finite.eq_of_subset_of_card_le (Set.toFinite _) ?_ ?_)
+  · rw [range_liftQ, LinearMap.range_toSpanSingleton, SetLike.coe_subset_coe, Submodule.span_le,
+      Set.singleton_subset_iff, SetLike.mem_coe, mem_torsionBySet_iff]
+    exact fun a ↦ (mem_torsionOf_iff _ _).mp ((torsionOf_residueTorsionClass hπ).ge a.property)
+  · rw [SetLike.coe_sort_coe, SetLike.coe_sort_coe, hcard]
+    exact (Nat.card_congr (LinearEquiv.ofInjective _ (LinearMap.ker_eq_bot.mp
+      (ker_liftQ_eq_bot' _ _ (torsionOf_residueTorsionClass hπ).symm))).toEquiv).le
 
 end IsDedekindDomain.FiniteAdeleRing
