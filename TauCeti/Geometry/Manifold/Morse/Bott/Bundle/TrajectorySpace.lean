@@ -195,8 +195,7 @@ theorem eq_of_apply_eq_of_unstableEndpoint_eq (ha : a ∈ e.baseSet) {z z' : Z}
           fun s hs ↦ hT s (hs.trans (min_le_left _ _)),
         ← hY.snd_trivialization_unstableEndpoint e hYe (hz'a.symm ▸ ha)
           fun s hs ↦ hT' s (hs.trans (min_le_right _ _)), hzz']
-    refine e.eq_of_apply_eq (hT S (min_le_left _ _)) (hT' S (min_le_right _ _)) (Prod.ext ?_ hsnd)
-    rw [e.coe_fst' (hT S (min_le_left _ _)), e.coe_fst' (hT' S (min_le_right _ _)), hπS]
+    exact e.eq_of_proj_eq_of_snd_eq (hT S (min_le_left _ _)) hπS hsnd
   exact (hY.flow.toHomeomorph S).injective hS
 
 /-- **Every projection and backward endpoint is attained.** If the fibre coordinate of a local
@@ -223,8 +222,7 @@ theorem exists_apply_eq_and_unstableEndpoint_eq (ha : a ∈ e.baseSet) {y : B}
         rw [hX.apply_flow hY hπ hYX, hπz]
         exact hT s hs,
       ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply, e.apply_symm_apply' hwT]
-  refine e.eq_of_apply_eq (hza.symm ▸ ha) (hε.symm ▸ ha) (Prod.ext ?_ hsnd)
-  rw [e.coe_fst' (hza.symm ▸ ha), e.coe_fst' (hε.symm ▸ ha), hza, hε]
+  exact e.eq_of_proj_eq_of_snd_eq (hza.symm ▸ ha) (hza.trans hε.symm) hsnd
 
 end Lift
 
