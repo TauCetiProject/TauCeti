@@ -238,20 +238,15 @@ theorem of_surjective {B : Type*} [Ring B] [Algebra R B] {ℬ : ℤ → Submodul
     [GradedAlgebra ℬ] {dB : B →ₗ[R] B} (h : IsDGAlgebra 𝒜 d) (φ : 𝒜 →ₐᵍ[R] ℬ)
     (hφ : Function.Surjective φ) (hd : ∀ a, dB (φ a) = φ (d a)) : IsDGAlgebra ℬ dB where
   map_mem {p} {b} hb := by
-    obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.1
-      ((φ.map_piece_eq_of_surjective hφ p).symm ▸ hb)
-    change dB (φ a) ∈ ℬ (p + 1)
+    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
     rw [hd]
     exact φ.map_mem (h.map_mem ha)
   sq_zero b := by
     obtain ⟨a, rfl⟩ := hφ b
     rw [hd, hd, h.sq_zero, map_zero]
   leibniz {p} {b} hb c := by
-    obtain ⟨a, ha, rfl⟩ := Submodule.mem_map.1
-      ((φ.map_piece_eq_of_surjective hφ p).symm ▸ hb)
+    obtain ⟨a, ha, rfl⟩ := φ.exists_mem_eq_of_surjective hφ hb
     obtain ⟨c, rfl⟩ := hφ c
-    change dB (φ a * φ c) =
-      dB (φ a) * φ c + p.negOnePow • (φ a * dB (φ c))
     rw [← map_mul, hd, h.leibniz ha]
     simp only [map_add, map_mul, Units.smul_def, map_zsmul, ← hd]
 
