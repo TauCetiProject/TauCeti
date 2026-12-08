@@ -73,6 +73,8 @@ the points with maximal support.
   `Spa (A, A°)`.
 * `TauCeti.ValuationSpectrum.maximalIdealPoint_vle_iff`: the classical point compares elements
   by the spectral norms of their residues.
+* `TauCeti.ValuationSpectrum.maximalIdealPoint_valuation_lt_one_iff`: an element has value less
+  than `1` there exactly when its residue has spectral norm less than `1`.
 * `TauCeti.ValuationSpectrum.maximalIdealPoint_vle_algebraMap_iff`: it compares scalars by their
   norms, so it extends the norm of `K`.
 * `TauCeti.ValuationSpectrum.maximalIdealPoint_vle_iff_of_ker_eq`: at the kernel of a `K`-algebra
@@ -166,6 +168,14 @@ theorem maximalIdealPoint_vle_iff (h𝔪 : IsClosed (𝔪 : Set A)) (a b : A) :
         spectralNorm K (A ⧸ 𝔪) (Ideal.Quotient.mk 𝔪 b) := by
   rw [maximalIdealPoint_val, vle_ofValuation, ← NNReal.coe_le_coe]
   simp
+
+/-- **An element has value less than `1` at the classical point at `𝔪` exactly when its residue
+has spectral norm less than `1`.** -/
+theorem maximalIdealPoint_valuation_lt_one_iff (h𝔪 : IsClosed (𝔪 : Set A)) (a : A) :
+    (maximalIdealPoint K 𝔪 h𝔪).val.valuation a < 1 ↔
+      spectralNorm K (A ⧸ 𝔪) (Ideal.Quotient.mk 𝔪 a) < 1 := by
+  simpa only [not_le, map_one, spectralNorm_one] using
+    ((valuation_le_iff _ 1 a).trans (maximalIdealPoint_vle_iff h𝔪 1 a)).not
 
 /-- **The classical point at `𝔪` compares scalars by their norms**: it extends the norm of `K`. -/
 theorem maximalIdealPoint_vle_algebraMap_iff (h𝔪 : IsClosed (𝔪 : Set A)) (c d : K) :
