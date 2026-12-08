@@ -8,10 +8,11 @@ module
 public import Mathlib.Data.List.Basic
 
 /-!
-# Self-delimiting lists of bit strings
+# Lists of tagged bit strings
 
-A list code has a `true` tag before each encoded entry and a final `false` tag. An entry
-decoder that returns the unread suffix lifts to a decoder for an entire list.
+A list code has a `true` tag before each encoded entry and a final `false` tag. For the list
+to be self-delimiting, the entry decoder must consume exactly one entry and return the untouched
+suffix. Under this contract, a list followed by any suffix decodes to that list and suffix.
 -/
 
 public section
@@ -50,8 +51,9 @@ private def decodeListAux {α : Type*} (decode : List Bool → Option (α × Lis
       (decodeListAux decode fuel a.2).map fun as => (a.1 :: as.1, as.2)
   | _, _ => none
 
-/-- Read a delimited list and return its unread suffix. The entry decoder itself reads one
-entry and returns the remaining bits. -/
+/-- Read entries up to the first closing list tag and return the untouched suffix after it.
+The round trip requires the supplied decoder to consume precisely one encoded entry and
+return every bit that follows it. -/
 def decodeList {α : Type*} (decode : List Bool → Option (α × List Bool)) (bits : List Bool) :
     Option (List α × List Bool) := decodeListAux decode bits.length bits
 
@@ -87,5 +89,31 @@ theorem decodeList_encodeList_append {α : Type*} {encode : α → List Bool}
   | cons a as ih =>
     simp only [encodeList_cons, List.length_cons, List.length_append]
     omega
+
+/-- If each successful entry decode identifies the exact prefix it consumed, a successful list
+decode identifies the whole list code and the untouched suffix. -/
+theorem eq_encodeList_append_of_decodeList_eq_some {α : Type*} {encode : α → List Bool}
+    {decode : List Bool → Option (α × List Bool)}
+    (h : ∀ {bits a rest}, decode bits = some (a, rest) → bits = encode a ++ rest)
+    {bits : List Bool} {as : List α} {tail : List Bool}
+    (hs : decodeList decode bits = some (as, tail)) : bits = encodeList encode as ++ tail := by
+  unfold decodeList at hs
+  generalize bits.length = fuel at hs
+  induction fuel generalizing bits as with
+  | zero => simp [decodeListAux] at hs
+  | succ fuel ih =>
+    cases bits with
+    | nil => simp [decodeListAux] at hs
+    | cons b bits =>
+      cases b with
+      | false =>
+        obtain ⟨rfl, rfl⟩ := Option.some.inj hs
+        rfl
+      | true =>
+        simp only [decodeListAux, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
+        obtain ⟨⟨a, rest⟩, hd, ⟨as', tail'⟩, ht, he⟩ := hs
+        obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+        have hrest : rest = encodeList encode as' ++ tail' := ih ht
+        simp [h hd, hrest, List.append_assoc]
 
 end TauCeti.BitString

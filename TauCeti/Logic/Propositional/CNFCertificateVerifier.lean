@@ -7,16 +7,18 @@ module
 
 public import TauCeti.Logic.Propositional.CertificateSearch
 public import TauCeti.Computability.PolyTime
-import Mathlib.Data.Sum.Basic
-import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Checking a CNF under a certificate assignment
 
-Scan the encoded clauses, testing each binary numeral against the certificate. The scan
-interprets the certificate string as an assignment through the search function. It recognizes
-the canonical CNF syntax and carries two Boolean flags for the present clause
-and the preceding clauses.
+The verifier scans the clauses using the assignment supplied by the witness. A variable is
+true when the witness search finds a completed positive entry for its binary numeral before
+the first list terminator. Any witness string defines an assignment, including an unfinished
+encoding.
+
+On paired input, the TM2 program separates the formula and witness into two stacks and
+checks the formula one literal at a time. `checkPair_eq_true_iff` characterizes all accepted
+strings. `isPolyTime_checkPair` gives the polynomial-time verifier for SAT certificates.
 -/
 
 public section
@@ -24,6 +26,7 @@ public section
 namespace TauCeti.Propositional.CNFCertificateVerifier
 
 open Std.Sat Function Turing.TM2
+open TauCeti.Computability (Program)
 
 private inductive Position
   | clause
@@ -39,12 +42,7 @@ private structure Control where
   pos : Position
   clauseSat : Bool
   prefixSat : Bool
-
-private instance : Finite Control :=
-  Finite.of_injective (fun s : Control => (s.pos, s.clauseSat, s.prefixSat)) (by
-    rintro ⟨a, b, c⟩ ⟨a', b', c'⟩ h
-    cases h
-    rfl)
+  deriving Fintype
 
 private structure Scan where
   ctrl : Control
@@ -85,7 +83,7 @@ private def advance (w : List Bool) (s : Scan) (b : Bool) : Scan :=
 
 private def accepted (s : Control) : Bool := decide (s.pos = .done) && s.prefixSat
 
-/-- Check the formula field using the assignment given by searching the certificate field. -/
+/-- Check a formula field under the assignment obtained by searching an arbitrary witness. -/
 def check (bits w : List Bool) : Bool := accepted (bits.foldl (advance w) start).ctrl
 
 private theorem advance_length_le (w : List Bool) (s : Scan) (b : Bool) :
@@ -241,7 +239,7 @@ private theorem exists_encodeCNF_of_check {bits w : List Bool} (h : check bits w
   | done F => exact ⟨F, rfl⟩
 
 /-- The formula field is accepted exactly when it is canonical and satisfied by the assignment
-obtained from the certificate field. -/
+obtained from the completed positive entries of the witness field. -/
 theorem check_eq_true_iff (x w : List Bool) :
     check x w = true ↔ ∃ F, x = encodeCNF F ∧
       Models (fun v => CertificateSearch.search (Computability.encodeNat v) w)
@@ -272,9 +270,9 @@ private abbrev Registers := CertificateSearch.Registers (Control × Phase)
 
 private abbrev Instruction := Stmt (fun _ : K => Bool) Unit Registers
 
-private abbrev VerifierProgram := Turing.TM2.Program (fun _ : K => Bool) Registers
+private abbrev VerifierProgram := Program (fun _ : K => Bool) Registers
 
-private abbrev Store := Turing.TM2.Program.Store (fun _ : K => Bool) Registers
+private abbrev Store := Program.Store (fun _ : K => Bool) Registers
 
 private abbrev input : K := .inr ()
 
@@ -285,6 +283,12 @@ private abbrev savedWitness : K := .inl .savedWitness
 private abbrev query : K := .inl .query
 
 private abbrev digitsStack : K := .inl .savedQuery
+
+private theorem update_input (w saved key taken x xs : List Bool) :
+    update (stackContents w saved key taken fun _ : Unit => x) input xs =
+      stackContents w saved key taken fun _ : Unit => xs := by
+  rw [update_stackContents_inr, update_eq_const_of_subsingleton]
+  rfl
 
 private def store (s : Scan) (phase : Phase) (search : CertificateSearch.Control)
     (b : Option Bool) (x w : List Bool) : Store :=
@@ -300,41 +304,37 @@ private def commitLiteral : Instruction :=
   .load (fun s => (((nextControl s.1.1.1 false s.1.2.found, s.1.1.2), s.1.2), s.2)) .halt
 
 private def finishLiteral : VerifierProgram :=
-  .seq (Turing.TM2.Program.drain digitsStack (some (query, false)))
+  .seq (Program.transfer digitsStack query false)
     (.seq CertificateSearch.program
-      (.seq (Turing.TM2.Program.drain query none) (.instruction commitLiteral)))
+      (.seq (Program.clear query) (.instruction commitLiteral)))
 
 private def formulaStep : VerifierProgram :=
   .branch (fun s => closesLiteral s.1.1.1.pos (s.2.getD false))
     finishLiteral (.instruction digitOrTag)
 
 private def evalFormula : VerifierProgram :=
-  Turing.TM2.Program.scan input (fun s b => (s.1, b)) (fun s => s.2.isSome) formulaStep
+  Program.scan input (fun s b => (s.1, b)) (fun s => s.2.isSome) formulaStep
 
 private def stepBound (d w : ℕ) := (3 * d + 7) * w + 3 * w + 9 * d + 13
 
 private theorem stepBound_mono {d d' w w' : ℕ} (hd : d ≤ d') (hw : w ≤ w') :
-    stepBound d w ≤ stepBound d' w' :=
-  Nat.add_le_add_right (Nat.add_le_add
-    (Nat.add_le_add (Nat.mul_le_mul (by omega) hw) (Nat.mul_le_mul_left 3 hw))
-    (Nat.mul_le_mul_left 9 hd)) 13
+    stepBound d w ≤ stepBound d' w' := by
+  unfold stepBound
+  gcongr
 
 private theorem eval_formulaStep (s : Scan) (phase : Phase) (z : CertificateSearch.Control)
     (b : Bool) (x w : List Bool) :
     ∃ n ≤ stepBound s.digits.length w.length, ∃ z' r,
-      Turing.TM2.Program.Eval formulaStep (store s phase z (some b) x w) n
+      Program.Eval formulaStep (store s phase z (some b) x w) n
         (store (advance w s b) phase z' r x w) := by
   cases h : closesLiteral s.ctrl.pos b with
   | false =>
-    have he : Turing.TM2.Program.execute digitOrTag (store s phase z (some b) x w) =
-        store (advance w s b) phase z (some b) x w := by
-      cases hm : readingDigit s.ctrl.pos <;>
-        simp [Turing.TM2.Program.execute_def, digitOrTag, advance, h, hm, store]
-    have hrun : Turing.TM2.Program.Eval (.instruction digitOrTag)
-        (store s phase z (some b) x w) 1 (store (advance w s b) phase z (some b) x w) := by
-      rw [← he]
-      exact .instruction _ _
-    exact ⟨2, by unfold stepBound; omega, z, some b, .branch_false h hrun⟩
+    refine ⟨2, by unfold stepBound; omega, z, some b, .branch_false h ?_⟩
+    apply Program.Eval.instruction_of_execute
+    cases hm : readingDigit s.ctrl.pos <;>
+      simp only [digitOrTag, store, Stmt.execute_def, stepAux, hm,
+        Option.getD_some, stackContents_inl, update_stackContents_inl, cond_eq_ite,
+        Bool.false_eq_true, ↓reduceIte, advance, h]
   | true =>
     have hb : b = false := by
       cases b
@@ -346,16 +346,16 @@ private theorem eval_formulaStep (s : Scan) (phase : Phase) (z : CertificateSear
     rw [List.append_nil] at hr
     obtain ⟨ns, hns, z', hz', hs⟩ := CertificateSearch.eval_program (s.ctrl, phase) z none w
       s.digits.reverse (fun (_ : Unit) => x)
-    obtain ⟨nc, hnc, hc⟩ := Turing.TM2.Program.eval_drain_none query
+    obtain ⟨nc, hnc, hc⟩ := Program.eval_clear query
       ((s.ctrl, phase), z') none (stackContents w [] s.digits.reverse [] fun _ => x)
     simp only [stackContents_inl, update_stackContents_inl,
       List.length_reverse] at hc hnc
-    have hfinish : Turing.TM2.Program.Eval (.instruction commitLiteral)
+    have hfinish : Program.Eval (.instruction commitLiteral)
         ((((s.ctrl, phase), z'), none), stackContents w [] [] [] fun _ => x) 1
         (store (advance w s false) phase z' none x w) := by
-      simpa [commitLiteral, Turing.TM2.Program.execute_def, store, advance, h, hz'] using
-        Turing.TM2.Program.Eval.instruction commitLiteral
-          ((((s.ctrl, phase), z'), none), stackContents w [] [] [] fun _ => x)
+      apply Program.Eval.instruction_of_execute
+      simp only [commitLiteral, Stmt.execute_def, stepAux, hz', store,
+        advance, h, ↓reduceIte]
     simp only [List.length_reverse] at hns
     refine ⟨(1 + nc + ns + nr) + 1, ?_, z', none, ?_⟩
     · unfold stepBound
@@ -366,7 +366,7 @@ private theorem eval_formula (x w : List Bool) (phase : Phase)
     (z : CertificateSearch.Control) :
     ∃ n ≤ (stepBound x.length w.length + 2) * x.length + 2, ∃ z',
       (x.foldl (advance w) start).digits.length ≤ x.length ∧
-        Turing.TM2.Program.Eval evalFormula (store start phase z none x w) n
+        Program.Eval evalFormula (store start phase z none x w) n
           (store (x.foldl (advance w) start) phase z' none [] w) := by
   let R : Scan → List Bool → Store → Prop := fun s xs t =>
     s.digits.length + xs.length ≤ x.length ∧ ∃ z r, t = store s phase z r xs w
@@ -376,7 +376,7 @@ private theorem eval_formula (x w : List Bool) (phase : Phase)
   have hbody (s : Scan) (b : Bool) (xs : List Bool) (t) (h : R s (b :: xs) t) :
       ∃ n ≤ stepBound x.length w.length, ∃ u,
         R (advance w s b) xs u ∧
-          Turing.TM2.Program.Eval formulaStep ((t.1.1, some b), update t.2 input xs) n u := by
+          Program.Eval formulaStep ((t.1.1, some b), update t.2 input xs) n u := by
     obtain ⟨z, r, rfl⟩ := h.2
     obtain ⟨n, hn, z', r', hr⟩ := eval_formulaStep s phase z b xs w
     have hd : s.digits.length ≤ x.length := by
@@ -388,10 +388,9 @@ private theorem eval_formula (x w : List Bool) (phase : Phase)
     · have hx := h.1
       simp only [List.length_cons] at hx
       omega
-    · simpa only [update_stackContents_inr, update_eq_const_of_subsingleton,
-      ← const_def, store] using hr
+    · simpa only [store, update_input] using hr
   have hstart : R start x (store start phase z none x w) := ⟨by simp [start], z, none, rfl⟩
-  obtain ⟨n, hn, t, ht, hr⟩ := Turing.TM2.Program.eval_scan
+  obtain ⟨n, hn, t, ht, hr⟩ := Program.eval_scan
     (Γ := fun _ : K => Bool) (σ := Registers) input (fun s b => (s.1, b)) (fun s => s.2.isSome)
     formulaStep (advance w) _ R (fun _ _ _ _ => rfl) hsrc hbody hstart
   obtain ⟨hd, z', r, rfl⟩ := ht
@@ -405,7 +404,7 @@ restore the order of the fields. The result is accepted only if the first field'
 was read.
 -/
 
-/-- Evaluate the certificate verifier on the self-delimiting pairing of its inputs. -/
+/-- Split the paired input and check the formula using its second field as an arbitrary witness. -/
 def checkPair (bits : List Bool) : Bool :=
   match BitString.unpair bits with
   | some (x, w) => check x w
@@ -416,7 +415,7 @@ theorem checkPair_pair (x w : List Bool) : checkPair (BitString.pair x w) = chec
   simp [checkPair]
 
 /-- A bit string is accepted exactly when it pairs a canonical formula code with a certificate
-whose induced assignment satisfies that formula. -/
+whose completed positive entries induce a satisfying assignment. -/
 theorem checkPair_eq_true_iff (bits : List Bool) :
     checkPair bits = true ↔ ∃ F w, bits = BitString.pair (encodeCNF F) w ∧
       Models (fun v => CertificateSearch.search (Computability.encodeNat v) w)
@@ -443,10 +442,10 @@ private def splitStep : Instruction :=
       (.push savedWitness (fun s => s.2.getD false) advanceField) advanceField)
 
 private def split : VerifierProgram :=
-  .seq (Turing.TM2.Program.scan input (fun s b => (s.1, b)) (fun s => s.2.isSome)
+  .seq (Program.scan input (fun s b => (s.1, b)) (fun s => s.2.isSome)
     (.instruction splitStep))
-    (.seq (Turing.TM2.Program.drain witness (some (input, false)))
-      (Turing.TM2.Program.drain savedWitness (some (witness, false))))
+    (.seq (Program.transfer witness input false)
+      (Program.transfer savedWitness witness false))
 
 private def initial : Registers :=
   (((start.ctrl, .tag), CertificateSearch.initial), none)
@@ -456,17 +455,22 @@ private def splitStore (f : PairDecoder) (b : Option Bool) (xs : List Bool) : St
     stackContents f.firstRev f.secondRev [] [] fun _ => xs)
 
 private theorem eval_splitStep (f : PairDecoder) (b : Bool) (xs : List Bool) :
-    Turing.TM2.Program.Eval (.instruction splitStep)
+    Program.Eval (.instruction splitStep)
       (splitStore f (some b) xs) 1 (splitStore (f.step b) (some b) xs) := by
-  have hstep := Turing.TM2.Program.Eval.instruction splitStep (splitStore f (some b) xs)
+  apply Program.Eval.instruction_of_execute
   rcases f with ⟨phase, form, cert⟩
   cases phase <;>
-    simpa [splitStore, Turing.TM2.Program.execute_def, splitStep, advanceField] using hstep
+    simp only [splitStep, advanceField, splitStore, Stmt.execute_def, stepAux,
+      reduceCtorEq, decide_false, decide_true, Option.getD_some, stackContents_inl,
+      update_stackContents_inl, Phase.next_tag, Phase.next_bit, Phase.next_suffix,
+      cond_eq_ite, Bool.false_eq_true, ↓reduceIte, PairDecoder.step_tag, PairDecoder.step_bit,
+      PairDecoder.step_suffix]
+
 
 private theorem eval_split (bits : List Bool) :
     let f := PairDecoder.read bits
     ∃ n ≤ 6 * bits.length + 6, f.firstRev.length + f.secondRev.length ≤ bits.length ∧
-      Turing.TM2.Program.Eval split (initial, update (fun _ => []) input bits) n
+      Program.Eval split (initial, update (fun _ => []) input bits) n
         (store start f.phase CertificateSearch.initial none
           f.firstRev.reverse f.secondRev.reverse) := by
   let R : PairDecoder → List Bool → Store → Prop := fun f xs s =>
@@ -476,15 +480,14 @@ private theorem eval_split (bits : List Bool) :
     exact stackContents_inr ..
   have hbody (f b xs s) (h : R f (b :: xs) s) :
       ∃ n ≤ 1, ∃ t, R (f.step b) xs t ∧
-        Turing.TM2.Program.Eval (.instruction splitStep) ((s.1.1, some b), update s.2 input xs)
+        Program.Eval (.instruction splitStep) ((s.1.1, some b), update s.2 input xs)
           n t := by
     obtain ⟨r, rfl⟩ := h
     refine ⟨1, le_rfl, _, ⟨some b, rfl⟩, ?_⟩
-    simpa only [update_stackContents_inr, update_eq_const_of_subsingleton,
-      ← const_def, splitStore] using eval_splitStep f b xs
+    simpa only [splitStore, update_input] using eval_splitStep f b xs
   have hstart : R (PairDecoder.read []) bits (splitStore (PairDecoder.read []) none bits) :=
     ⟨none, rfl⟩
-  obtain ⟨n, hn, t, ht, h⟩ := Turing.TM2.Program.eval_scan
+  obtain ⟨n, hn, t, ht, h⟩ := Program.eval_scan
     (Γ := fun _ : K => Bool) (σ := Registers) input (fun s b => (s.1, b)) (fun s => s.2.isSome)
     _ PairDecoder.step 1 R (fun _ _ _ _ => rfl) hsrc hbody hstart
   rw [PairDecoder.foldl_step_read, List.nil_append] at ht
@@ -492,13 +495,13 @@ private theorem eval_split (bits : List Bool) :
   obtain ⟨r, rfl⟩ := ht
   have hsize : f.firstRev.length + f.secondRev.length ≤ bits.length :=
     PairDecoder.length_fields_le bits
-  obtain ⟨nf, hnf, hf⟩ := Turing.TM2.Program.eval_drain_some
+  obtain ⟨nf, hnf, hf⟩ := Program.eval_transfer
     (src := witness) (dst := input) (by decide) false
     ((start.ctrl, f.phase), CertificateSearch.initial) none
     (stackContents f.firstRev f.secondRev [] [] fun _ => [])
   simp only [stackContents_inl, stackContents_inr, update_stackContents_inl,
-    update_stackContents_inr, update_eq_const_of_subsingleton, List.append_nil] at hf hnf
-  obtain ⟨nw, hnw, hw⟩ := Turing.TM2.Program.eval_drain_some
+    update_input, List.append_nil] at hf hnf
+  obtain ⟨nw, hnw, hw⟩ := Program.eval_transfer
     (src := savedWitness) (dst := witness) (by decide) false
     ((start.ctrl, f.phase), CertificateSearch.initial) none
     (stackContents [] f.secondRev [] [] fun _ => f.firstRev.reverse)
@@ -507,7 +510,7 @@ private theorem eval_split (bits : List Bool) :
       (initial, update (fun _ => []) input bits) := by
     simp only [splitStore, PairDecoder.read_nil, initial]
     congr 1
-    simpa only [input, update_stackContents_inr, update_eq_const_of_subsingleton, ← const_def]
+    simpa only [update_input]
       using congrArg (fun S => update S input bits) (stackContents_empty (K := Unit))
   refine ⟨nw + nf + n, by omega, hsize, ?_⟩
   rw [← heq]
@@ -525,32 +528,32 @@ private def writeOutput : Instruction :=
     (.load (fun _ => initial) .halt)
 
 private def finish : VerifierProgram :=
-  .seq (Turing.TM2.Program.drain digitsStack none)
-    (.seq (Turing.TM2.Program.drain witness none) (.instruction writeOutput))
+  .seq (Program.clear digitsStack)
+    (.seq (Program.clear witness) (.instruction writeOutput))
 
 private theorem eval_finish (s : Scan) (phase : Phase) (z : CertificateSearch.Control)
     (w : List Bool) :
     ∃ n ≤ 3 * s.digits.length + 3 * w.length + 5,
-      Turing.TM2.Program.Eval finish (store s phase z none [] w) n
+      Program.Eval finish (store s phase z none [] w) n
         (initial, update (fun _ => []) input (output phase s.ctrl)) := by
-  obtain ⟨nd, hnd, hd⟩ := Turing.TM2.Program.eval_drain_none digitsStack
+  obtain ⟨nd, hnd, hd⟩ := Program.eval_clear digitsStack
     ((s.ctrl, phase), z) none (stackContents w [] [] s.digits fun _ => [])
   simp only [stackContents_inl, update_stackContents_inl] at hd hnd
-  obtain ⟨nw, hnw, hw⟩ := Turing.TM2.Program.eval_drain_none witness
+  obtain ⟨nw, hnw, hw⟩ := Program.eval_clear witness
     ((s.ctrl, phase), z) none (stackContents w [] [] [] fun _ => [])
   simp only [stackContents_inl, update_stackContents_inl] at hw hnw
-  have hresult : Turing.TM2.Program.Eval (.instruction writeOutput)
+  have hresult : Program.Eval (.instruction writeOutput)
       ((((s.ctrl, phase), z), none), stackContents [] [] [] [] fun _ => []) 1
       (initial, update (fun _ => []) input (output phase s.ctrl)) := by
-    have hstep := Turing.TM2.Program.Eval.instruction writeOutput
-      ((((s.ctrl, phase), z), none), stackContents [] [] [] [] fun _ => [])
+    apply Program.Eval.instruction_of_execute
     cases h : acceptedPair phase s.ctrl <;>
-      simpa [writeOutput, Turing.TM2.Program.execute_def, output, h] using hstep
+      simp only [writeOutput, stackContents_empty, Stmt.execute_def, stepAux, h,
+        cond_eq_ite, Bool.false_eq_true, ↓reduceIte, output, update_eq_self]
   exact ⟨1 + nw + nd, by omega, .seq hd (.seq hw hresult)⟩
 
 private theorem eval_verifier (bits : List Bool) :
     ∃ n ≤ (stepBound bits.length bits.length + 2) * bits.length + 12 * bits.length + 13,
-      Turing.TM2.Program.Eval (.seq split (.seq evalFormula finish))
+      Program.Eval (.seq split (.seq evalFormula finish))
         (initial, update (fun _ => []) input bits) n
         (initial, update (fun _ => []) input (if checkPair bits then [true] else [])) := by
   obtain ⟨ns, hns, hfields, hs⟩ := eval_split bits
@@ -567,8 +570,10 @@ private theorem eval_verifier (bits : List Bool) :
   have hw : w.length ≤ bits.length := by
     have : f.secondRev.length ≤ bits.length := by omega
     simpa only [w, List.length_reverse] using this
-  have hc := stepBound_mono hx hw
-  have hvle := hnv.trans (Nat.add_le_add_right (Nat.mul_le_mul (Nat.add_le_add_right hc 2) hx) 2)
+  have hvle : nv ≤ (stepBound bits.length bits.length + 2) * bits.length + 2 := by
+    apply hnv.trans
+    gcongr
+    exact stepBound_mono hx hw
   have hfbound : s.digits.length ≤ bits.length := hdigits.trans hx
   have hcheck : checkPair bits = acceptedPair f.phase s.ctrl := by
     by_cases h : f.phase = .suffix
@@ -583,7 +588,8 @@ theorem isPolyTime_checkPair :
   let q := ((3 * X + 7) * X + 3 * X + 9 * X + 13 + 2) * X + 12 * X + 13
   refine Computability.isPolyTime_iff.mpr ?_
   have : Finite Registers := inferInstance
-  apply Turing.TM2.Program.computableInPolyTime (.seq split (.seq evalFormula finish))
+  apply Exists.nonempty
+  apply Program.exists_tm2ComputableInPolyTime (.seq split (.seq evalFormula finish))
     input input initial id id _ q
   intro bits
   simpa only [q, X, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X,

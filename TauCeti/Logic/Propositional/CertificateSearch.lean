@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Computability.TuringMachine.Scan
 public import TauCeti.Logic.Propositional.Encoding
-import Mathlib.Data.Sum.Basic
-import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Searching a SAT certificate by binary digits
@@ -22,7 +20,7 @@ public section
 
 namespace TauCeti.Propositional
 
-open Std.Sat Turing.TM2 Function
+open Std.Sat Turing.TM2 Function TauCeti.Computability
 
 namespace CertificateSearch
 
@@ -45,13 +43,7 @@ structure Control where
   equal : Bool
   /-- Whether a matching positive entry has already been seen. -/
   found : Bool
-
-instance : Finite Control :=
-  Finite.of_injective
-    (fun s : Control => (s.pos, s.positive, s.equal, s.found)) (by
-      rintro ⟨a, b, c, d⟩ ⟨a', b', c', d'⟩ h
-      cases h
-      rfl)
+  deriving Fintype
 
 /-- Initial control flags for a fresh certificate search. -/
 def initial (found : Bool := false) : Control := ⟨.entry, false, true, found⟩
@@ -97,7 +89,10 @@ private theorem advance_key (c : Cursor) (b : Bool) :
     · cases c.left <;> simp [List.append_assoc]
     · rfl
 
-/-- Scan a certificate code for a positive literal with the given binary digits. -/
+/-- Search an arbitrary witness for a completed positive entry whose digits match the query.
+The first closing list tag ends the search. An unfinished final entry contributes no match,
+and a match from an earlier entry still counts. Both the query and entry digits may be
+noncanonical. -/
 def search (digits bits : List Bool) : Bool :=
   (bits.foldl advance ⟨initial, digits, []⟩).ctrl.found
 
@@ -121,36 +116,118 @@ private theorem advance_delim (key digits taken : List Bool) (positive eq found 
         List.reverse_cons, List.append_assoc, List.cons_append, List.nil_append,
         Option.some_beq_some, List.cons_beq_cons, Bool.and_assoc]
 
-private theorem foldl_encodeClause (digits : List Bool) (C : List (Literal ℕ)) (found : Bool) :
-    ((encodeClause C).foldl advance ⟨initial found, digits, []⟩).ctrl.found =
-      (found || (C.any fun l => l.2 && (digits == Computability.encodeNat l.1))) := by
-  induction C generalizing found with
-  | nil => simp [encodeClause_nil, advance, closesEntry, inDigits, initial, afterRead]
-  | cons l C ih =>
-    simp only [encodeClause_cons, encodeLit_def, List.cons_append, List.foldl_cons,
-      List.foldl_append]
-    have hhead :
-        advance (advance ⟨initial found, digits, []⟩ true) l.2 =
-          ⟨⟨.tag, l.2, true, found⟩, digits, []⟩ := by
-      simp [advance, initial, afterRead, closesEntry, inDigits]
-    rw [hhead, advance_delim]
-    simp only [List.reverse_nil, List.nil_append, Bool.and_true, ih, List.any_cons,
-      Bool.or_assoc]
+/-- The completed entries of a witness, recording their signs and binary digits in order.
+Parsing stops at the first list terminator or unfinished entry. -/
+def completedEntries : List Bool → List (Bool × List Bool)
+  | [] | [true] | false :: _ => []
+  | true :: sign :: bits =>
+    match _h : BitString.unpair bits with
+    | some (digits, rest) => (sign, digits) :: completedEntries rest
+    | none => []
+termination_by bits => bits.length
+decreasing_by
+  have hbits := BitString.unpair_eq_some_iff.mp _h
+  simp [hbits]
+  omega
 
-/-- On a correctly encoded clause, the search tests membership of the positive literal. -/
-theorem search_encodeClause (v : ℕ) (C : List (Literal ℕ)) :
-    search (Computability.encodeNat v) (encodeClause C) = true ↔ (v, true) ∈ C := by
-  simp only [search, foldl_encodeClause, Bool.false_or, List.any_eq_true, Bool.and_eq_true,
+@[simp]
+theorem completedEntries_nil : completedEntries [] = [] := by
+  rw [completedEntries]
+
+@[simp]
+theorem completedEntries_singleton_true : completedEntries [true] = [] := by
+  rw [completedEntries]
+
+@[simp]
+theorem completedEntries_false_cons (bits : List Bool) : completedEntries (false :: bits) = [] := by
+  rw [completedEntries]
+
+/-- A signed entry contributes its digits exactly when the numeral has a closing tag.
+The suffix begins at the next list tag. -/
+theorem completedEntries_true_cons_cons (sign : Bool) (bits : List Bool) :
+    completedEntries (true :: sign :: bits) =
+      match BitString.unpair bits with
+      | some (digits, rest) => (sign, digits) :: completedEntries rest
+      | none => [] := by
+  rw [completedEntries]
+  cases BitString.unpair bits <;> rfl
+
+private theorem foldl_done (bits key : List Bool) (found : Bool) :
+    (bits.foldl advance ⟨⟨.done, false, true, found⟩, key, []⟩).ctrl.found = found := by
+  induction bits with
+  | nil => rfl
+  | cons _ _ ih => exact ih
+
+private theorem foldl_incomplete (bits key taken : List Bool) (sign eq found : Bool)
+    (h : ∀ ds tail, bits ≠ BitString.pair ds tail) :
+    (bits.foldl advance ⟨⟨.tag, sign, eq, found⟩, key, taken⟩).ctrl.found = found := by
+  match bits with
+  | [] | [true] => rfl
+  | false :: rest => exact (h [] rest (by simp [BitString.pair_def])).elim
+  | true :: b :: rest =>
+    have hrest (ds tail) : rest ≠ BitString.pair ds tail := by
+      rintro rfl
+      exact h (b :: ds) tail (by simp [BitString.pair_def])
+    exact foldl_incomplete rest key.tail (key.head?.toList ++ taken) sign
+      (eq && (key.head? == some b)) found hrest
+
+private theorem foldl_completedEntries (key bits : List Bool) (found : Bool) :
+    (bits.foldl advance ⟨initial found, key, []⟩).ctrl.found =
+      (found || (completedEntries bits).any fun e => e.1 && (key == e.2)) := by
+  induction bits using completedEntries.induct generalizing found with
+  | case1 | case2 => simp; rfl
+  | case3 rest =>
+    simp only [completedEntries_false_cons, List.any_nil, Bool.or_false]
+    exact foldl_done rest key found
+  | case4 sign rest ds tail h ih =>
+    rw [completedEntries_true_cons_cons, h]
+    obtain rfl := BitString.unpair_eq_some_iff.mp h
+    rw [BitString.pair_def]
+    -- Reading the entry tag and sign leaves the cursor at the first numeral tag.
+    change ((BitString.delim ds ++ tail).foldl advance
+      ⟨⟨.tag, sign, true, found⟩, key, []⟩).ctrl.found = _
+    rw [List.foldl_append, advance_delim]
+    simp [ih, Bool.or_assoc]
+  | case5 sign rest h =>
+    rw [completedEntries_true_cons_cons, h]
+    simp only [List.any_nil, Bool.or_false]
+    apply foldl_incomplete
+    rintro ds tail rfl
+    simp at h
+
+/-- A search succeeds exactly when one of the completed entries before the first closing
+list tag has positive sign and the given digits. -/
+theorem search_eq_true_iff {digits bits : List Bool} :
+    search digits bits = true ↔ (true, digits) ∈ completedEntries bits := by
+  simp only [search, foldl_completedEntries, Bool.false_or, List.any_eq_true, Bool.and_eq_true,
     beq_iff_eq]
   constructor
-  · rintro ⟨⟨w, b⟩, hw, hb, h⟩
-    have heq := congrArg Computability.decodeNat h
-    simp only [Computability.decode_encodeNat] at heq
-    subst w
-    have hs : b = true := hb
-    exact hs ▸ hw
+  · rintro ⟨⟨_, _⟩, h, rfl, rfl⟩
+    exact h
   · intro h
-    exact ⟨(v, true), h, rfl, rfl⟩
+    exact ⟨_, h, rfl, rfl⟩
+
+/-- Reading an encoded clause recovers the sign and numeral of each literal in order. -/
+@[simp] theorem completedEntries_encodeClause (C : List (Literal ℕ)) :
+    completedEntries (encodeClause C) = C.map fun l => (l.2, Computability.encodeNat l.1) := by
+  induction C with
+  | nil => simp
+  | cons l C ih =>
+    rw [encodeClause_cons, encodeLit_def, List.cons_append, completedEntries_true_cons_cons,
+      ← BitString.pair_def, BitString.unpair_pair]
+    simp [ih]
+
+/-- On a correctly encoded clause, the search tests membership of the positive literal. -/
+theorem search_encodeClause_eq_true_iff (v : ℕ) (C : List (Literal ℕ)) :
+    search (Computability.encodeNat v) (encodeClause C) = true ↔ (v, true) ∈ C := by
+  rw [search_eq_true_iff, completedEntries_encodeClause, List.mem_map]
+  constructor
+  · rintro ⟨⟨w, b⟩, hw, he⟩
+    obtain ⟨rfl, h⟩ := Prod.mk.inj he
+    have heq := Computability.encodingNatBool.encode_injective h
+    exact heq ▸ hw
+  · intro h
+    exact ⟨_, h, rfl⟩
 
 /-!
 ### Stack implementation
@@ -203,8 +280,9 @@ def stackContents : Stack ⊕ K → List Bool :=
       | .savedWitness => stackContents bits xs key taken S
       | .query => stackContents bits saved xs taken S
       | .savedQuery => stackContents bits saved key xs S := by
-  funext j
-  cases k <;> rcases j with (_ | _ | _ | _) | j <;> rfl
+  unfold stackContents
+  rw [Sum.update_elim_inl]
+  cases k <;> congr 1 <;> funext j <;> cases j <;> rfl
 
 /-- Writing a caller's stack preserves all four search stacks. -/
 @[simp] theorem update_stackContents_inr [DecidableEq K] (k : K) (xs : List Bool) :
@@ -226,7 +304,7 @@ variable {K ρ : Type} [DecidableEq K]
 
 private abbrev Statement := Stmt (fun _ : Stack ⊕ K => Bool) Unit (Registers ρ)
 
-private abbrev SearchProgram := Turing.TM2.Program (fun _ : Stack ⊕ K => Bool) (Registers ρ)
+private abbrev SearchProgram := Program (fun _ : Stack ⊕ K => Bool) (Registers ρ)
 
 private def compare : Statement (K := K) (ρ := ρ) :=
   .pop (.inl .query) (fun s r => ((s.1.1, afterCompare s.1.2 (s.2.getD false) r), r))
@@ -243,89 +321,91 @@ private def finishEntry : Statement (K := K) (ρ := ρ) :=
 private def step : SearchProgram (K := K) (ρ := ρ) :=
   .seq (.instruction (.push (.inl .savedWitness) (fun s => s.2.getD false) .halt))
     (.branch (fun s => closesEntry s.1.2 (s.2.getD false))
-      (.seq (.instruction finishEntry) (Turing.TM2.Program.drain (.inl .savedQuery)
-        (some ((.inl .query), false))))
+      (.seq (.instruction finishEntry) (Program.transfer (.inl .savedQuery) (.inl .query) false))
       (.instruction matchDigit))
 
 private def reset : Statement (K := K) (ρ := ρ) :=
   .load (fun s => ((s.1.1, initial), none)) .halt
 
 private def scanWitness : SearchProgram (K := K) (ρ := ρ) :=
-  Turing.TM2.Program.scan (.inl .witness) (fun s r => (s.1, r)) (fun s => s.2.isSome) step
+  Program.scan (.inl .witness) (fun s r => (s.1, r)) (fun s => s.2.isSome) step
 
-/-- Search the witness stack for the positive literal named by the query stack. -/
-def program : Turing.TM2.Program (fun _ : Stack ⊕ K => Bool) (Registers ρ) :=
+/-- Search an arbitrary witness for a completed positive entry with the query digits.
+With `savedWitness` and `savedQuery` initially empty, the program restores the witness, query,
+and both empty scratch stacks and preserves the caller's stacks and control state. -/
+def program : Program (fun _ : Stack ⊕ K => Bool) (Registers ρ) :=
   .seq (.instruction reset)
     (.seq scanWitness
-      (.seq (Turing.TM2.Program.drain (.inl .savedQuery) (some ((.inl .query), false)))
-        (Turing.TM2.Program.drain (.inl .savedWitness) (some ((.inl .witness), false)))))
+      (.seq (Program.transfer (.inl .savedQuery) (.inl .query) false)
+        (Program.transfer (.inl .savedWitness) (.inl .witness) false)))
 
 /-- Move the buffered query prefix back onto the query stack, restoring its order. -/
 theorem eval_restore_query (context : ρ) (ctrl : Control) (r : Option Bool)
     (bits saved key taken : List Bool) (S : K → List Bool) :
     ∃ n ≤ 3 * taken.length + 2,
-      Turing.TM2.Program.Eval (Turing.TM2.Program.drain (.inl .savedQuery)
-          (some (.inl .query, false)))
+      Program.Eval (Program.transfer (.inl .savedQuery) (.inl .query) false)
         (((context, ctrl), r), stackContents bits saved key taken S) n
         (((context, ctrl), none), stackContents bits saved (taken.reverse ++ key) [] S) := by
   simpa only [stackContents_inl, update_stackContents_inl]
-    using Turing.TM2.Program.eval_drain_some (src := .inl Stack.savedQuery)
+    using Program.eval_transfer (src := .inl Stack.savedQuery)
       (dst := .inl Stack.query) (by simp) false (context, ctrl) r
       (stackContents bits saved key taken S)
 
 private theorem eval_matchDigit (context : ρ) (c : Cursor) (b : Bool)
     (bits saved : List Bool) (S : K → List Bool) (h : closesEntry c.ctrl b = false) :
-    ∃ r, Turing.TM2.Program.Eval (.instruction matchDigit)
+    ∃ r, Program.Eval (.instruction matchDigit)
       (((context, c.ctrl), some b), stackContents bits saved c.left c.read S) 1
       (((context, (advance c b).ctrl), r),
         stackContents bits saved (advance c b).left (advance c b).read S) := by
   let s := (((context, c.ctrl), some b), stackContents bits saved c.left c.read S)
-  let out := Turing.TM2.Program.execute matchDigit s
+  let out := matchDigit.execute s
   refine ⟨out.1.2, ?_⟩
-  have hstep := Turing.TM2.Program.Eval.instruction matchDigit s
+  apply Program.Eval.instruction_of_execute
   cases hd : inDigits c.ctrl
-  · simpa [out, s, matchDigit, Turing.TM2.Program.execute_def, advance, h, hd] using hstep
+  · simp only [out, s, matchDigit, Stmt.execute_def, advance, h, hd, stepAux,
+      Bool.cond_false, Bool.false_eq_true, ↓reduceIte, Option.getD_some]
   · cases hs : c.left <;>
-      simpa [out, s, matchDigit, compare, Turing.TM2.Program.execute_def,
-        advance, h, hd, hs] using hstep
+      simp only [out, s, matchDigit, compare, Stmt.execute_def, advance, h, hd, hs, stepAux,
+        stackContents_inl, update_stackContents_inl, Bool.false_eq_true, ↓reduceIte,
+        Bool.cond_true, Bool.cond_false, Option.getD_some, List.head?_nil, List.tail_nil,
+        Option.isSome_none, Option.toList_none, List.nil_append, List.head?_cons, List.tail_cons,
+        Option.isSome_some, Option.toList_some, List.singleton_append]
 
 private theorem eval_step (context : ρ) (c : Cursor) (b : Bool)
     (bits saved : List Bool) (S : K → List Bool) :
-    ∃ n ≤ 3 * c.read.length + 5, ∃ r, Turing.TM2.Program.Eval step
+    ∃ n ≤ 3 * c.read.length + 5, ∃ r, Program.Eval step
       (((context, c.ctrl), some b), stackContents bits saved c.left c.read S) n
       (((context, (advance c b).ctrl), r),
         stackContents bits (b :: saved) (advance c b).left (advance c b).read S) := by
   let before := (((context, c.ctrl), some b), stackContents bits saved c.left c.read S)
-  have hp : Turing.TM2.Program.Eval
+  have hp : Program.Eval
       (.instruction (.push (.inl .savedWitness) (fun s : Registers ρ => s.2.getD false) .halt))
       before 1 (((context, c.ctrl), some b), stackContents bits (b :: saved) c.left c.read S) := by
-    simpa only [before, Turing.TM2.Program.execute_def, stepAux, Option.getD_some,
-      stackContents_inl, update_stackContents_inl] using
-      Turing.TM2.Program.Eval.instruction (.push (.inl .savedWitness)
-        (fun s : Registers ρ => s.2.getD false) .halt) before
+    apply Program.Eval.instruction_of_execute
+    simp only [before, Stmt.execute_def, stepAux, Option.getD_some, stackContents_inl,
+      update_stackContents_inl]
   cases h : closesEntry c.ctrl b with
   | false =>
     obtain ⟨r, hr⟩ := eval_matchDigit context c b bits (b :: saved) S h
     exact ⟨3, by omega, r, .seq hp (.branch_false h hr)⟩
   | true =>
     let ctrl := afterEntry c.ctrl c.left.isEmpty
-    have hpeek : Turing.TM2.Program.Eval (.instruction finishEntry)
+    have hpeek : Program.Eval (.instruction finishEntry)
         (((context, c.ctrl), some b), stackContents bits (b :: saved) c.left c.read S) 1
         (((context, ctrl), some b), stackContents bits (b :: saved) c.left c.read S) := by
       have htest : c.left.head?.isNone = c.left.isEmpty := by
         rw [Bool.eq_iff_iff]
         simp
-      simpa [finishEntry, Turing.TM2.Program.execute_def, ctrl, htest] using
-        Turing.TM2.Program.Eval.instruction finishEntry
-          (((context, c.ctrl), some b), stackContents bits (b :: saved) c.left c.read S)
+      apply Program.Eval.instruction_of_execute
+      simp only [finishEntry, Stmt.execute_def, stepAux, stackContents_inl, ctrl, htest]
     obtain ⟨n, hn, hnrun⟩ := eval_restore_query context ctrl (some b) bits (b :: saved)
       c.left c.read S
     refine ⟨n + 1 + 1 + 1, by omega, none, ?_⟩
-    · have hdone := Turing.TM2.Program.Eval.seq hp
-        (Turing.TM2.Program.Eval.branch_true
+    · have hdone := Program.Eval.seq hp
+        (Program.Eval.branch_true
           (test := fun s : Registers ρ => closesEntry s.1.2 (s.2.getD false))
           (p := .seq (.instruction finishEntry)
-            (Turing.TM2.Program.drain (.inl .savedQuery) (some ((.inl .query), false))))
+            (Program.transfer (.inl .savedQuery) (.inl .query) false))
           (q := .instruction matchDigit) h (.seq hpeek hnrun))
       simpa only [before, step, advance, h, ↓reduceIte, ctrl] using hdone
 
@@ -337,12 +417,12 @@ private theorem comparedLength_le (c : Cursor) {key : List Bool}
 private theorem eval_scanWitness (context : ρ) (bits key : List Bool) (S : K → List Bool) :
     let result := bits.foldl advance ⟨initial, key, []⟩
     ∃ n ≤ (3 * key.length + 7) * bits.length + 2, result.read.reverse ++ result.left = key ∧
-      Turing.TM2.Program.Eval scanWitness
+      Program.Eval scanWitness
         (((context, initial), none), stackContents bits [] key [] S) n
         (((context, result.ctrl), none),
           stackContents [] bits.reverse result.left result.read S) := by
   let R : Cursor × List Bool → List Bool →
-      Turing.TM2.Program.Store (fun _ : Stack ⊕ K => Bool) (Registers ρ) → Prop :=
+      Program.Store (fun _ : Stack ⊕ K => Bool) (Registers ρ) → Prop :=
     fun p xs s => p.1.read.reverse ++ p.1.left = key ∧
       ∃ r, s = (((context, p.1.ctrl), r), stackContents xs p.2 p.1.left p.1.read S)
   have hsrc (p : Cursor × List Bool) (xs : List Bool) (s) (hs : R p xs s) :
@@ -353,7 +433,7 @@ private theorem eval_scanWitness (context : ρ) (bits key : List Bool) (S : K �
       (hs : R p (b :: xs) s) :
       ∃ n ≤ 3 * key.length + 5, ∃ t,
         R (advance p.1 b, b :: p.2) xs t ∧
-          Turing.TM2.Program.Eval step ((s.1.1, some b), update s.2 (.inl .witness) xs) n t := by
+          Program.Eval step ((s.1.1, some b), update s.2 (.inl .witness) xs) n t := by
     obtain ⟨r, rfl⟩ := hs.2
     obtain ⟨n, hn, r', hrun⟩ := eval_step context p.1 b xs p.2 S
     have hsize := comparedLength_le p.1 hs.1
@@ -363,7 +443,7 @@ private theorem eval_scanWitness (context : ρ) (bits key : List Bool) (S : K �
   have hstart : R (c, []) bits (((context, initial), none), stackContents bits [] key [] S) :=
     ⟨rfl, none, rfl⟩
   let advancePair (p : Cursor × List Bool) (b : Bool) := (advance p.1 b, b :: p.2)
-  obtain ⟨n, hn, t, ht, hrun⟩ := Turing.TM2.Program.eval_scan
+  obtain ⟨n, hn, t, ht, hrun⟩ := Program.eval_scan
     (Γ := fun _ : Stack ⊕ K => Bool) (σ := Registers ρ) (.inl Stack.witness)
     (fun s r => (s.1, r)) (fun s => s.2.isSome)
     step advancePair (3 * key.length + 5) R (fun _ _ _ _ => rfl)
@@ -373,13 +453,14 @@ private theorem eval_scanWitness (context : ρ) (bits key : List Bool) (S : K �
   obtain ⟨htrace, r', rfl⟩ := ht
   exact ⟨n, hn, htrace, hrun⟩
 
-/-- Searching uses a polynomial number of TM2 steps and restores both the query and the witness.
-It preserves the caller's stacks and control state. -/
+/-- With `savedWitness` and `savedQuery` initially empty, the machine computes `search` on
+arbitrary witness bits in polynomial time. It restores both inputs, leaves both scratch stacks
+empty, and preserves the caller's stacks and control state. -/
 theorem eval_program (context : ρ) (start : Control) (r : Option Bool)
     (bits key : List Bool) (S : K → List Bool) :
     ∃ n ≤ (3 * key.length + 7) * bits.length + 3 * bits.length + 3 * key.length + 7,
       ∃ result : Control, result.found = search key bits ∧
-        Turing.TM2.Program.Eval program
+        Program.Eval program
           (((context, start), r), stackContents bits [] key [] S) n
           (((context, result), none), stackContents bits [] key [] S) := by
   let result := bits.foldl advance ⟨initial, key, []⟩
@@ -387,7 +468,7 @@ theorem eval_program (context : ρ) (start : Control) (r : Option Bool)
   obtain ⟨nq, hnq, hq⟩ := eval_restore_query context result.ctrl none [] bits.reverse
     result.left result.read S
   rw [hkey] at hq
-  obtain ⟨nw, hnw, hw⟩ := Turing.TM2.Program.eval_drain_some
+  obtain ⟨nw, hnw, hw⟩ := Program.eval_transfer
     (src := .inl Stack.savedWitness) (dst := .inl Stack.witness) (by simp) false
     (context, result.ctrl) none (stackContents [] bits.reverse key [] S)
   simp only [stackContents_inl, update_stackContents_inl,
@@ -395,11 +476,11 @@ theorem eval_program (context : ρ) (start : Control) (r : Option Bool)
   have hsize := comparedLength_le result hkey
   refine ⟨nw + nq + n + 1, ?_, result.ctrl, rfl, ?_⟩
   · omega
-  · have hreset := Turing.TM2.Program.Eval.instruction reset
+  · have hreset := Program.Eval.instruction reset
       (((context, start), r), stackContents bits [] key [] S)
-    simp only [Turing.TM2.Program.execute_def, reset, stepAux] at hreset
-    have hdone := Turing.TM2.Program.Eval.seq hreset
-      (Turing.TM2.Program.Eval.seq hrun (Turing.TM2.Program.Eval.seq hq hw))
+    simp only [Stmt.execute_def, reset, stepAux] at hreset
+    have hdone := Program.Eval.seq hreset
+      (Program.Eval.seq hrun (Program.Eval.seq hq hw))
     simpa only [program, reset, Nat.add_assoc] using hdone
 
 end Machine

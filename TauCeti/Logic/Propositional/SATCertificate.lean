@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Logic.Propositional.CNFCertificateVerifier
-import Mathlib.Algebra.Order.BigOperators.Group.List
-import Mathlib.Data.List.Dedup
 
 /-!
 # SAT certificates
@@ -27,27 +25,12 @@ private def certificate (F : List (List (Literal ℕ))) (τ : ℕ → Bool) : Li
   ((F.flatten.filter fun l => τ l.1).map fun l => (l.1, true)).dedup
 
 private theorem certificateAssignment_certificate {F : List (List (Literal ℕ))}
-    (τ : ℕ → Bool) {D : List (Literal ℕ)} (hD : D ∈ F) {l : Literal ℕ} (hl : l ∈ D) :
+    (τ : ℕ → Bool) {l : Literal ℕ} (hl : l ∈ F.flatten) :
     CertificateSearch.search (Computability.encodeNat l.1) (encodeClause (certificate F τ)) =
       τ l.1 := by
-  have hmem : l ∈ F.flatten := List.mem_flatten.mpr ⟨D, hD, hl⟩
-  rw [Bool.eq_iff_iff, CertificateSearch.search_encodeClause]
+  rw [Bool.eq_iff_iff, CertificateSearch.search_encodeClause_eq_true_iff]
   simp only [certificate, List.mem_dedup, List.mem_map, List.mem_filter, Prod.mk.injEq, and_true]
-  exact ⟨fun ⟨_, ⟨_, ht⟩, he⟩ => he ▸ ht, fun ht => ⟨l, ⟨hmem, ht⟩, rfl⟩⟩
-
-private theorem length_encodeClause_le_of_sublist {C D : List (Literal ℕ)} (h : C.Sublist D) :
-    (encodeClause C).length ≤ (encodeClause D).length := by
-  rw [length_encodeClause, length_encodeClause]
-  exact Nat.add_le_add_left ((h.map _).sum_le_sum (fun _ _ => Nat.zero_le _)) _
-
-private theorem length_encodeClause_flatten (F : List (List (Literal ℕ))) :
-    (encodeClause F.flatten).length ≤ (encodeCNF F).length := by
-  induction F with
-  | nil => simp
-  | cons C F ih =>
-    simp only [encodeCNF_cons, List.length_cons, List.length_append, length_encodeClause,
-      List.flatten_cons, List.map_append, List.sum_append] at ih ⊢
-    omega
+  exact ⟨fun ⟨_, ⟨_, ht⟩, he⟩ => he ▸ ht, fun ht => ⟨l, ⟨hl, ht⟩, rfl⟩⟩
 
 private theorem length_encodeClause_certificate (F : List (List (Literal ℕ))) (τ : ℕ → Bool) :
     (encodeClause (certificate F τ)).length ≤ (encodeCNF F).length := by
@@ -69,7 +52,8 @@ theorem mem_satLang_iff_exists_certificate (x : List Bool) :
       F, _, rfl, models_cnfOfLists_iff.mpr ?_⟩
     intro D hD
     obtain ⟨l, hl, hlτ⟩ := models_cnfOfLists_iff.mp hτ D hD
-    exact ⟨l, hl, (certificateAssignment_certificate τ hD hl).trans hlτ⟩
+    have hmem := List.mem_flatten.mpr ⟨D, hD, hl⟩
+    exact ⟨l, hl, (certificateAssignment_certificate τ hmem).trans hlτ⟩
   · rintro ⟨w, -, F, u, heq, hu⟩
     exact ⟨F, (BitString.pair_injective2 heq).1.symm, _, hu⟩
 
