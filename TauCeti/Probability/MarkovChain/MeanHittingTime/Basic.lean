@@ -60,6 +60,7 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
   a state outside `A`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_notMem`: first-step analysis,
   `E_x τ_A = 1 + ∫⁻ y, E_y τ_A ∂κ x` for `x ∉ A`;
+  `ProbabilityTheory.Kernel.one_le_meanHittingTime_dirac_of_notMem`: hence `1 ≤ E_x τ_A` there;
   `ProbabilityTheory.Kernel.meanHittingTime_dirac_eq_top_of_apply_eq_dirac`: `E_x τ_A = ⊤` at an
   absorbing state `x ∉ A`;
   `ProbabilityTheory.Kernel.meanReturnTime_eq_one_add_lintegral_meanHittingTime`: the mean return
@@ -234,6 +235,12 @@ theorem meanHittingTime_dirac_of_notMem (hA : MeasurableSet A) {x : S} (hx : x �
     fun t => ENat.toENNReal t
   beta_reduce at h
   rw [meanHittingTime_def, h, lintegral_lintegral_toENNReal_hittingAfter_add_one]
+
+/-- Started outside `A`, the chain needs at least one step to reach `A`: `1 ≤ E_x τ_A`. -/
+theorem one_le_meanHittingTime_dirac_of_notMem (hA : MeasurableSet A) {x : S} (hx : x ∉ A) :
+    1 ≤ κ.meanHittingTime (Measure.dirac x) A := by
+  rw [meanHittingTime_dirac_of_notMem hA hx]
+  exact le_self_add
 
 /-- At a state `x ∉ A` that the kernel `κ` never leaves, the first-step equation reads
 `E_x τ_A = 1 + E_x τ_A`, so `E_x τ_A = ⊤`. -/
