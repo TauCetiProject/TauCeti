@@ -208,6 +208,16 @@ theorem aeval_fullCoefficient {S : Type*} [CommSemiring S] [Algebra (ZMod 2) S]
   · rw [fullCoefficient_eq_zero_of_infinite hfin, map_zero, finsum_mem_eq_zero_of_infinite]
     rwa [Set.inter_eq_left.mpr fun D _ => Function.mem_support.mpr (hg _)]
 
+/-- For a counted domain, every multiplicity at a basepoint is nonnegative, so the
+natural-number truncation of the total multiplicity at the basepoints is the sum of the truncated
+multiplicities. -/
+theorem toNat_sum_basepoint_of_mem_minusDomains {D : Region → ℤ}
+    (hD : D ∈ H.minusDomains χ x y) :
+    (∑ b, D (H.basepoint b)).toNat = ∑ b, (D (H.basepoint b)).toNat := by
+  rw [← Int.toNat_natCast (∑ b, (D (H.basepoint b)).toNat), Nat.cast_sum]
+  exact congrArg Int.toNat <| Finset.sum_congr rfl fun b _ =>
+    (Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)).symm
+
 /-- **Setting every variable to `U` gives the minus coefficient.** Evaluating every variable at
 `X`, the full coefficient becomes the minus coefficient, which records the total multiplicity of a
 domain at the basepoints. -/
@@ -217,11 +227,7 @@ theorem aeval_X_fullCoefficient :
   by_cases hfin : (H.minusDomains χ x y).Finite
   · rw [aeval_fullCoefficient_of_finite _ hfin, minusCoefficient_def]
     refine finsum_mem_congr rfl fun D hD => ?_
-    have h : ∑ b, D (H.basepoint b) = ((∑ b, (D (H.basepoint b)).toNat : ℕ) : ℤ) := by
-      push_cast
-      exact Finset.sum_congr rfl fun b _ =>
-        (Int.toNat_of_nonneg (basepoint_nonneg_of_mem_minusDomains hD b)).symm
-    rw [h, Int.toNat_natCast, Finset.prod_pow_eq_pow_sum]
+    rw [toNat_sum_basepoint_of_mem_minusDomains hD, Finset.prod_pow_eq_pow_sum]
   · rw [fullCoefficient_eq_zero_of_infinite hfin, map_zero,
       minusCoefficient_eq_zero_of_infinite hfin]
 

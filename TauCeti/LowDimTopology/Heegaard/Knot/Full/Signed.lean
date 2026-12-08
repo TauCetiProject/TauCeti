@@ -226,12 +226,8 @@ theorem aeval_X_signedFullCoefficient :
   rcases (H.minusDomains χ x y).finite_or_infinite with hfin | hinf
   · rw [signedFullCoefficient_eq_sum hfin, signedMinusCoefficient_eq_sum hfin, map_sum]
     refine Finset.sum_congr rfl fun D hD => ?_
-    have hb := basepoint_nonneg_of_mem_minusDomains (hfin.mem_toFinset.mp hD)
-    have h : (∑ z, D (H.basepoint z)).toNat = ∑ z, (D (H.basepoint z)).toNat := by
-      rw [← Int.toNat_natCast (∑ z, (D (H.basepoint z)).toNat)]
-      push_cast
-      exact congrArg Int.toNat (Finset.sum_congr rfl fun z _ => (Int.toNat_of_nonneg (hb z)).symm)
-    simp [h, Finset.prod_pow_eq_pow_sum]
+    simp [toNat_sum_basepoint_of_mem_minusDomains (hfin.mem_toFinset.mp hD),
+      Finset.prod_pow_eq_pow_sum]
   · rw [signedFullCoefficient_eq_zero_of_infinite hinf,
       signedMinusCoefficient_eq_zero_of_infinite hinf, map_zero]
 
