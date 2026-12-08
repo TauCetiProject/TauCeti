@@ -294,8 +294,7 @@ theorem IsPrCompact.range_eq_range_of_split_of_isCoprime (hu : u.IsPrCompact)
   have hQS : u.charPowerSeries = (Q : K⟦X⟧) * (s.comp (u.comp j)).charPowerSeries :=
     TauCeti.charPowerSeries_eq_projectiveCharpolyRev_mul_of_split hu hF hN i r j s hsplit htri
   have hdeg := LinearMap.natDegree_projectiveCharpolyRev_eq_finrank_of_isUnit hunit
-  have hQ1 : Q.coeff 0 = 1 := LinearMap.coeff_projectiveCharpolyRev_zero _
-  have hQ0 : Q ≠ 0 := fun h ↦ by simp [h] at hQ1
+  have hQ0 : Q ≠ 0 := LinearMap.projectiveCharpolyRev_ne_zero _
   -- `i` intertwines `r u i` with `u`, and Cayley–Hamilton kills `Q*(r u i)`, so the image of `F`
   -- lies in `range E = ker Q*(u)`; the two have the same dimension `deg Q`.
   have hsemi := semiconj_of_split i r j s hsplit htri
@@ -360,9 +359,8 @@ theorem IsPrCompact.eq_comp_of_split_of_isCoprime [ContinuousConstSMul K N] (hu 
     (hE : IsRieszColemanProjection u (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev E) :
     E = i.comp r := by
   set Q := (r.comp (u.comp i) : F →ₗ[K] F).projectiveCharpolyRev
-  have hQ1 : Q.coeff 0 = 1 := LinearMap.coeff_projectiveCharpolyRev_zero _
   have hlc : IsUnit Q.leadingCoeff :=
-    (leadingCoeff_ne_zero.mpr fun h ↦ by simp [h] at hQ1).isUnit
+    (leadingCoeff_ne_zero.mpr (LinearMap.projectiveCharpolyRev_ne_zero _)).isUnit
   have hrange := hu.range_eq_range_of_split_of_isCoprime hF hN i r j s hsplit htri hunit hcop hE
   -- `E` fixes the image of `F`.
   have hEi (x : F) : E (i x) = i x := by

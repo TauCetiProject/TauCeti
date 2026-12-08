@@ -199,20 +199,14 @@ variable [IsUltrametricDist K] [CompleteSpace K] (v : AddValuation K (WithTop �
 
 include hb hv
 
-omit [CompleteSpace K] in
-/-- An entry has valuation at most `h` exactly when its norm is at least `b ^ (-h)`. -/
-private theorem le_coe_iff (x : K) (h : ℝ) : v x ≤ h ↔ b ^ (-h) ≤ ‖x‖ := by
-  rw [AddValuation.eq_ofNorm_of_norm_eq_rpow v hb hv]
-  exact AddValuation.ofNorm_le_coe_iff hb
-
-omit [DiscreteTopology ι] [CompleteSpace K] in
+omit [DiscreteTopology ι] [IsUltrametricDist K] [CompleteSpace K] in
 /-- Only finitely many entries of a null family have valuation at most `h`. -/
 private theorem finite_setOf_le (hd : Tendsto d cofinite (𝓝 0)) (h : ℝ) :
     {i | v (d i) ≤ h}.Finite := by
   have hpos : 0 < b ^ (-h) := Real.rpow_pos_of_pos (zero_lt_one.trans hb) _
   refine (eventually_cofinite.1 ((tendsto_zero_iff_norm_tendsto_zero.1 hd).eventually
     (gt_mem_nhds hpos))).subset fun i hi ↦ ?_
-  simpa [le_coe_iff v hb hv] using hi
+  simpa [v.le_coe_iff_rpow_neg_le_norm hb hv] using hi
 
 omit hb hv in
 /-- The Fredholm series of `diag (d i)` is the determinant of any finite block times the Fredholm
@@ -253,16 +247,15 @@ private theorem isEntirePreparation_block (hd : Tendsto d cofinite (𝓝 0)) (h 
     (hC.of_retract _ _ blockRestr_comp_blockIncl) hC _ _ _ _ blockIncl_comp_blockRestr_add
     (indicatorCLM_compl_comp_diagonalCLM_comp_blockIncl (T := T) d) (fun σ hσ ↦ ?_) fun σ hσ ↦ ?_
   · -- The slopes of the finite block are the valuations `v (d i) ≤ h`, `i ∈ T`.
-    rw [projectiveCharpolyRev_block,
-      newtonSlopes_prod_one_sub_C_mul_X v T fun i hi ↦ v.ne_top_iff.mpr (hT0 i hi)] at hσ
-    obtain ⟨i, hi, hσi⟩ := Multiset.mem_sum.1 hσ
-    rw [Multiset.mem_singleton.1 hσi, ← WithTop.coe_le_coe,
-      WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr (hT0 i hi))]
+    rw [projectiveCharpolyRev_block, mem_newtonSlopes_prod_one_sub_C_mul_X_iff v T
+      fun i hi ↦ v.ne_top_iff.mpr (hT0 i hi)] at hσ
+    obtain ⟨i, hi, rfl⟩ := hσ
+    rw [← WithTop.coe_le_coe, WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr (hT0 i hi))]
     exact (hT i).1 hi
   · -- Off `T` the operator norm is less than `b ^ (-h)`, which excludes slopes at most `h`.
     by_contra hne
     have hlt := norm_compl_lt (T := T) d hd hpos fun i hi ↦ not_le.1 fun hle ↦
-      hi ((hT i).2 ((le_coe_iff v hb hv _ h).2 hle))
+      hi ((hT i).2 ((v.le_coe_iff_rpow_neg_le_norm hb hv).2 hle))
     have := hcompl.rpow_neg_le_norm v hb hv hne
     linarith [Real.rpow_le_rpow_of_exponent_le hb.le (neg_le_neg hσ)]
 
@@ -369,10 +362,9 @@ private theorem forall_mem_newtonSlopes_prod_filter_eq (T : Finset ι) (hT0 : �
     (σ : ℝ) :
     ∀ s ∈ (∏ i ∈ T.filter (fun i ↦ v (d i) = σ), (1 - C (d i) * X)).newtonSlopes v, s = σ := by
   intro s hs
-  rw [newtonSlopes_prod_one_sub_C_mul_X v _ fun i hi ↦
-    v.ne_top_iff.mpr (hT0 i (Finset.mem_filter.1 hi).1)] at hs
-  obtain ⟨i, hi, hs⟩ := Multiset.mem_sum.1 hs
-  rw [Multiset.mem_singleton.1 hs, (Finset.mem_filter.1 hi).2, WithTop.untop₀_coe]
+  obtain ⟨i, hi, rfl⟩ := (mem_newtonSlopes_prod_one_sub_C_mul_X_iff v _ fun i hi ↦
+    v.ne_top_iff.mpr (hT0 i (Finset.mem_filter.1 hi).1)).1 hs
+  rw [(Finset.mem_filter.1 hi).2, WithTop.untop₀_coe]
 
 omit [DiscreteTopology ι] [IsUltrametricDist K] [CompleteSpace K] hb hv in
 /-- No slope of the factor of `∏ i ∈ T, (1 - d i X)` over the entries of valuation other than `σ`
@@ -383,11 +375,10 @@ private theorem forall_mem_newtonSlopes_prod_filter_ne (T : Finset ι) (hT0 : �
   intro s hs heq
   have hT0' : ∀ i ∈ T.filter (fun i ↦ ¬v (d i) = σ), d i ≠ 0 :=
     fun i hi ↦ hT0 i (Finset.mem_filter.1 hi).1
-  rw [newtonSlopes_prod_one_sub_C_mul_X v _ fun i hi ↦ v.ne_top_iff.mpr (hT0' i hi)] at hs
-  obtain ⟨i, hi, hs⟩ := Multiset.mem_sum.1 hs
+  obtain ⟨i, hi, rfl⟩ :=
+    (mem_newtonSlopes_prod_one_sub_C_mul_X_iff v _ fun i hi ↦ v.ne_top_iff.mpr (hT0' i hi)).1 hs
   refine (Finset.mem_filter.1 hi).2 ?_
-  rw [← heq, Multiset.mem_singleton.1 hs,
-    WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr (hT0' i hi))]
+  rw [← heq, WithTop.coe_untop₀_of_ne_top (v.ne_top_iff.mpr (hT0' i hi))]
 
 omit [DiscreteTopology ι] [IsUltrametricDist K] [CompleteSpace K] hb hv in
 /-- A nonzero polynomial `g` whose slopes all equal `σ` is coprime to the factor of
