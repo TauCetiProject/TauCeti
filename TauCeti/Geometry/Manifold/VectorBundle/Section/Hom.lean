@@ -111,6 +111,7 @@ theorem compContinuousLinearMap_smul {ι : Type*} [Fintype ι] (f : C^n⟮I, M; 
   simp
 
 /-- Pulling back along a composite of bundle maps pulls back along the two maps in turn. -/
+@[simp]
 theorem compContinuousLinearMap_clmComp {ι : Type*} [Fintype ι]
     (α : Cₛ^n⟮I; F₃ [⋀^ι]→L[𝕜] F₄, fun x ↦ V₃ x [⋀^ι]→L[𝕜] V₄ x⟯)
     (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
@@ -144,6 +145,25 @@ theorem compContinuousLinearMapLinearMap_apply {ι : Type*} [Fintype ι]
     (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯)
     (α : Cₛ^n⟮I; F₂ [⋀^ι]→L[𝕜] F₃, fun x ↦ V₂ x [⋀^ι]→L[𝕜] V₃ x⟯) :
     compContinuousLinearMapLinearMap ι φ α = α.compContinuousLinearMap φ := (rfl)
+
+/-- The `C^n`-linear pullback along the identity bundle map is the identity. -/
+@[simp]
+theorem compContinuousLinearMapLinearMap_clmId [∀ x, IsTopologicalAddGroup (V₁ x)]
+    [∀ x, ContinuousSMul 𝕜 (V₁ x)] (ι : Type*) [Fintype ι] :
+    compContinuousLinearMapLinearMap (F₃ := F₃) (V₃ := V₃) ι (clmId I F₁ n V₁) =
+      LinearMap.id := by
+  ext α : 1
+  simp
+
+/-- The `C^n`-linear pullback along a composite of bundle maps is the composite of the
+pullbacks, in the opposite order. -/
+theorem compContinuousLinearMapLinearMap_clmComp (ι : Type*) [Fintype ι]
+    (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ x →L[𝕜] V₃ x⟯)
+    (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) :
+    compContinuousLinearMapLinearMap (F₃ := F₄) (V₃ := V₄) ι (ψ.clmComp φ) =
+      (compContinuousLinearMapLinearMap ι φ).comp (compContinuousLinearMapLinearMap ι ψ) := by
+  ext α : 1
+  simp
 
 /-- Evaluating a pulled-back scalar alternating section on sections evaluates the original section
 on their images. -/

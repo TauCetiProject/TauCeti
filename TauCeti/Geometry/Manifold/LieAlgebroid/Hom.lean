@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.LieRinehartAlgebra.Hom
 public import TauCeti.Geometry.Manifold.LieAlgebroid.ChevalleyEilenberg
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Hom
@@ -190,15 +191,10 @@ theorem sectionsEquiv_toLieRinehartHom (φ : A₁.Hom A₂) (s : A₁.Sections) 
 @[simp]
 theorem toLieRinehartHom_id [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)] :
     (Hom.id A₁).toLieRinehartHom = LieRinehartAlgebra.Hom.id := by
-  have key {g g' : LieRinehartAlgebra.Hom (AlgHom.id ℝ C^∞⟮I, M; ℝ⟯) A₁.Sections A₁.Sections}
-      (h : g.toLieHom = g'.toLieHom) : g = g' := by
-    cases g
-    cases g'
-    cases h
-    rfl
-  exact key <| LieHom.ext fun s ↦ A₁.sectionsEquiv.injective <| by
-    ext x
-    simp [LieRinehartAlgebra.Hom.id]
+  ext s
+  refine A₁.sectionsEquiv.injective ?_
+  ext x
+  simp [LieRinehartAlgebra.Hom.id]
 
 /-- On sections, the composite of two morphisms acts as the composite of their actions. The two
 sides are stated on coercions, since they lie over the algebra maps `AlgHom.id` and
@@ -261,10 +257,10 @@ theorem extDeriv_compContinuousLinearMap (φ : A₁.Hom A₂) (k : ℕ) (α : Ω
         (A₁.bracket (s i.castSucc) (s j.succ)) (j.removeNth (i.castSucc.removeNth s)) =
         Matrix.vecCons (A₂.bracket ((φ.toBundleMap.clmApply ∘ s) i.castSucc)
           ((φ.toBundleMap.clmApply ∘ s) j.succ))
-          (j.removeNth (i.castSucc.removeNth (φ.toBundleMap.clmApply ∘ s))) := by
-      funext r
-      refine Fin.cases ?_ (fun _ ↦ rfl) r
-      simp
+          (j.removeNth (i.castSucc.removeNth (φ.toBundleMap.clmApply ∘ s))) :=
+      (Fin.comp_cons _ _ _).trans (congrArg (Fin.cons · _) (φ.clmApply_bracket _ _))
+    -- `Fin.removeNth i` is precomposition with `Fin.succAbove i`, so it commutes with
+    -- postcomposition by definition.
     have hrem (i : Fin (k + 2)) :
         φ.toBundleMap.clmApply ∘ i.removeNth s = i.removeNth (φ.toBundleMap.clmApply ∘ s) := (rfl)
     rw [ContMDiffSection.evalAlternating_compContinuousLinearMap,
@@ -296,20 +292,16 @@ theorem exists_toBundleMap_eq_iff_forall_extDeriv
   refine ⟨⟨f, hanchor, fun a b ↦ ContMDiffSection.ext fun x ↦
     ContMDiffSection.eq_of_forall_oneForm_apply_eq (I := I) (F := F₂) (n := ∞) fun α ↦ ?_⟩, rfl⟩
   have hα := congr($(h 1 α).evalAlternating ![a, b] x)
-  have hcomp (c : Cₛ^∞⟮I; F₁, V₁⟯) : f.clmApply ∘ ![c] = ![f.clmApply c] := by
-    funext r
-    simp [Fin.eq_zero r]
-  have hcomp₂ : f.clmApply ∘ ![a, b] = ![f.clmApply a, f.clmApply b] := by
-    funext r
-    fin_cases r <;> simp
+  have hcomp (c : Cₛ^∞⟮I; F₁, V₁⟯) : f.clmApply ∘ ![c] = ![f.clmApply c] :=
+    (FinVec.map_eq _ _).symm
+  have hcomp₂ : f.clmApply ∘ ![a, b] = ![f.clmApply a, f.clmApply b] :=
+    (FinVec.map_eq _ _).symm
   rw [ContMDiffSection.evalAlternating_compContinuousLinearMap, hcomp₂,
     A₁.evalAlternating_extDeriv_one, A₂.evalAlternating_extDeriv_one] at hα
   simp only [ContMDiffSection.evalAlternating_compContinuousLinearMap, hcomp,
     anchorDeriv_clmApply_of_anchor_eq hanchor,
     ContMDiffMap.coe_sub, Pi.sub_apply, sub_right_inj] at hα
-  have hvec (w : V₂ x) : (![w] : Fin 1 → V₂ x) = fun _ ↦ w := funext fun r ↦ by
-    simp [Fin.eq_zero r]
-  rw [hvec, hvec]
+  rw [Matrix.vec_single_eq_const, Matrix.vec_single_eq_const]
   simpa using hα
 
 end Cochains
@@ -371,24 +363,14 @@ theorem cochainComplexXIso_hom_cochainMap_f_apply (φ : A₁.Hom A₂) (k : ℕ)
 theorem cochainMap_id [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)] :
     (Hom.id A₁).cochainMap = 𝟙 A₁.cochainComplex := by
   ext k : 1
-  have h : ModuleCat.ofHom ((ContMDiffSection.compContinuousLinearMapLinearMap (F₃ := ℝ)
-      (V₃ := fun _ ↦ ℝ) (Fin k) (Hom.id A₁).toBundleMap).restrictScalars ℝ) = 𝟙 _ := by
-    ext α
-    simp
-  rw [cochainMap_f, h, Category.id_comp, Iso.hom_inv_id, HomologicalComplex.id_f]
+  simp [cochainMap_f, LinearMap.restrictScalars_id]
 
 theorem cochainMap_comp (ψ : A₂.Hom A₃) (φ : A₁.Hom A₂) :
     (ψ.comp φ).cochainMap = ψ.cochainMap ≫ φ.cochainMap := by
   ext k : 1
-  have h : ModuleCat.ofHom ((ContMDiffSection.compContinuousLinearMapLinearMap (F₃ := ℝ)
-      (V₃ := fun _ ↦ ℝ) (Fin k) (ψ.comp φ).toBundleMap).restrictScalars ℝ) =
-      ModuleCat.ofHom ((ContMDiffSection.compContinuousLinearMapLinearMap (F₃ := ℝ)
-        (V₃ := fun _ ↦ ℝ) (Fin k) ψ.toBundleMap).restrictScalars ℝ) ≫
-      ModuleCat.ofHom ((ContMDiffSection.compContinuousLinearMapLinearMap (F₃ := ℝ)
-        (V₃ := fun _ ↦ ℝ) (Fin k) φ.toBundleMap).restrictScalars ℝ) := by
-    ext α
-    simp [ContMDiffSection.compContinuousLinearMap_clmComp]
-  simp only [cochainMap_f, HomologicalComplex.comp_f, Category.assoc, Iso.inv_hom_id_assoc, h]
+  simp only [cochainMap_f, comp_toBundleMap,
+    ContMDiffSection.compContinuousLinearMapLinearMap_clmComp, LinearMap.restrictScalars_comp,
+    ModuleCat.ofHom_comp, HomologicalComplex.comp_f, Category.assoc, Iso.inv_hom_id_assoc]
 
 /-- The map `H^k(A₂) ⟶ H^k(A₁)` on Lie algebroid cohomology induced by a morphism of Lie
 algebroids `φ : A₁ → A₂`. -/

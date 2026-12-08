@@ -510,7 +510,7 @@ theorem clmComp_assoc (χ : Cₛ^n⟮I; F₃ →L[𝕜] F₄, fun x ↦ V₃ x �
 
 /-- The image `x ↦ φ x (s x)` of a `C^n` section `s` of `V₁` under a `C^n` bundle map
 `φ : V₁ → V₂` over the identity. -/
-@[expose] def clmApply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) :
+def clmApply (φ : Cₛ^n⟮I; F₁ →L[𝕜] F₂, fun x ↦ V₁ x →L[𝕜] V₂ x⟯) (s : Cₛ^n⟮I; F₁, V₁⟯) :
     Cₛ^n⟮I; F₂, V₂⟯ :=
   ⟨fun x ↦ φ x (s x), φ.contMDiff.clm_bundle_apply s.contMDiff⟩
 
