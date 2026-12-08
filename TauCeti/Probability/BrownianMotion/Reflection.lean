@@ -315,11 +315,11 @@ theorem measure_exists_le_ge_le_ofReal_exp (hB : IsBrownianReal B P) (t : ℝ≥
   have hr : 0 ≤ a / √(t : ℝ) := by positivity
   have hreal : (gaussianReal 0 t).real {x | a ≤ x} = 1 - cdf (gaussianReal 0 1) (a / √(t : ℝ)) := by
     rw [Ici_def, TauCeti.Probability.measureReal_Ici_gaussianReal_eq_one_sub_cdf 0 ht, sub_zero]
-  have hsq : (a / √(t : ℝ)) ^ 2 / 2 = a ^ 2 / (2 * t) := by
+  have hexp : exp (-(a / √(t : ℝ)) ^ 2 / 2) = exp (-a ^ 2 / (2 * t)) := by
     rw [div_pow, sq_sqrt t.coe_nonneg]
-    ring
+    ring_nf
   rw [← ofReal_measureReal (measure_ne_top _ _), hreal, ← ENNReal.ofReal_ofNat 2,
-    ← ENNReal.ofReal_mul zero_le_two, neg_div, ← hsq, ← neg_div]
+    ← ENNReal.ofReal_mul zero_le_two]
   refine ENNReal.ofReal_le_ofReal ?_
   linarith [TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two hr]
 

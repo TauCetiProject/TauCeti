@@ -541,7 +541,7 @@ theorem exp_div_sqrt_le_one_sub_cdf_gaussianReal {q r : ℝ} (hq0 : 0 < q) (hq :
     (hr1 : 1 ≤ r) (hr : 4 * q / (1 - q) ≤ r) :
     exp (-r ^ 2 / (2 * q)) / √(2 * π) ≤ 1 - cdf (gaussianReal 0 1) r := by
   have hM := mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf r
-  simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero] at hM
+  rw [gaussianPDFReal_zero_one] at hM
   set F := 1 - cdf (gaussianReal 0 1) r
   have hF : 0 ≤ F := sub_nonneg.2 (cdf_le_one _ _)
   set δ := (1 - q) / (2 * q)
@@ -564,8 +564,9 @@ theorem exp_div_sqrt_le_one_sub_cdf_gaussianReal {q r : ℝ} (hq0 : 0 < q) (hq :
   have hE := exp_pos (-r ^ 2 / (2 * q))
   have h1 : r * exp (-r ^ 2 / 2) ≤ √(2 * π) * ((1 + r ^ 2) * F) := by
     rw [← div_le_iff₀' hs]
-    calc r * exp (-r ^ 2 / 2) / √(2 * π) = r * ((√(2 * π))⁻¹ * exp (-r ^ 2 / 2)) := by ring
-      _ ≤ (1 + r ^ 2) * F := by simpa [mul_comm] using hM
+    calc r * exp (-r ^ 2 / 2) / √(2 * π) = r * ((√(2 * π))⁻¹ * exp (-(r ^ 2 / 2))) := by
+          rw [neg_div]; ring
+      _ ≤ (1 + r ^ 2) * F := hM
   have h2 : 2 * r * exp (-r ^ 2 / (2 * q)) ≤ exp (-r ^ 2 / 2) := by
     rw [hsplit]
     exact mul_le_mul_of_nonneg_right h2r hE.le

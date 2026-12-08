@@ -216,7 +216,8 @@ private theorem eventually_ofReal_le_measure_le_sub (hB : IsBrownianReal B P) {�
   refine le_trans (le_of_eq ?_) (TauCeti.Probability.exp_div_sqrt_le_one_sub_cdf_gaussianReal hq0 hq
     ((le_max_left _ _).trans hrR) ((le_max_right _ _).trans hrR))
   rw [hr2, show -(2 * q * L) / (2 * q) = -L by field_simp, exp_neg,
-    exp_log (mul_pos (by positivity) hlogθ), one_div, mul_inv, div_eq_mul_inv, mul_comm]
+    exp_log (mul_pos (by positivity) hlogθ)]
+  field_simp
 
 /-- **Increments at a geometric scale.** For `θ > 1` and `0 < a` with `a² < 1 - θ⁻¹`, almost
 surely the increment of a Brownian motion with measurable coordinates from `θ ^ n` to
