@@ -42,24 +42,24 @@ for the opposite order, retaining the two source unitor comparisons. -/
 @[simps! hom inv]
 def coordinateInterchanger (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} (f : a ⟶ b) (g : c ⟶ d) :
-    F.map ((Prod.sectR a D).map g) ≫ F.map ((Prod.sectL B d).map f) ≅
-      F.map ((Prod.sectL B c).map f) ≫ F.map ((Prod.sectR b D).map g) :=
-  (F.mapComp ((Prod.sectR a D).map g) ((Prod.sectL B d).map f)).symm ≪≫
+    F.map ((Bicategory.Prod.sectR a D).map g) ≫ F.map ((Bicategory.Prod.sectL B d).map f) ≅
+      F.map ((Bicategory.Prod.sectL B c).map f) ≫ F.map ((Bicategory.Prod.sectR b D).map g) :=
+  (F.mapComp ((Bicategory.Prod.sectR a D).map g) ((Bicategory.Prod.sectL B d).map f)).symm ≪≫
     F.map₂Iso (Iso.prod (λ_ f) (ρ_ g) ≪≫ (Iso.prod (ρ_ f) (λ_ g)).symm) ≪≫
-      F.mapComp ((Prod.sectL B c).map f) ((Prod.sectR b D).map g)
+      F.mapComp ((Bicategory.Prod.sectL B c).map f) ((Bicategory.Prod.sectR b D).map g)
 
 /-- Naturality of coordinate interchange in the first factor's 2-cell. -/
 @[reassoc]
 theorem coordinateInterchanger_naturality_left (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} {f f' : a ⟶ b} (η : f ⟶ f') (g : c ⟶ d) :
     (F.coordinateInterchanger f g).hom ≫
-        F.map₂ ((Prod.sectL B c).map₂ η) ▷ F.map ((Prod.sectR b D).map g) =
-      F.map ((Prod.sectR a D).map g) ◁ F.map₂ ((Prod.sectL B d).map₂ η) ≫
+        F.map₂ ((Bicategory.Prod.sectL B c).map₂ η) ▷ F.map ((Bicategory.Prod.sectR b D).map g) =
+      F.map ((Bicategory.Prod.sectR a D).map g) ◁ F.map₂ ((Bicategory.Prod.sectL B d).map₂ η) ≫
         (F.coordinateInterchanger f' g).hom := by
   unfold coordinateInterchanger
   simp only [Iso.trans_hom, Iso.symm_hom, PrelaxFunctor.map₂Iso_hom]
-  apply (cancel_epi (F.mapComp ((Prod.sectR a D).map g) ((Prod.sectL B d).map f)).hom).1
-  apply (cancel_mono (F.mapComp ((Prod.sectL B c).map f') ((Prod.sectR b D).map g)).inv).1
+  apply (cancel_epi (F.mapComp ((Bicategory.Prod.sectR a D).map g) ((Bicategory.Prod.sectL B d).map f)).hom).1
+  apply (cancel_mono (F.mapComp ((Bicategory.Prod.sectL B c).map f') ((Bicategory.Prod.sectR b D).map g)).inv).1
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
     Category.comp_id, Category.id_comp]
   rw [← F.map₂_whisker_right, ← F.map₂_whisker_left,
@@ -73,13 +73,13 @@ theorem coordinateInterchanger_naturality_left (F : Pseudofunctor (B × D) C)
 theorem coordinateInterchanger_naturality_right (F : Pseudofunctor (B × D) C)
     {a b : B} {c d : D} (f : a ⟶ b) {g g' : c ⟶ d} (η : g ⟶ g') :
     (F.coordinateInterchanger f g).hom ≫
-        F.map ((Prod.sectL B c).map f) ◁ F.map₂ ((Prod.sectR b D).map₂ η) =
-      F.map₂ ((Prod.sectR a D).map₂ η) ▷ F.map ((Prod.sectL B d).map f) ≫
+        F.map ((Bicategory.Prod.sectL B c).map f) ◁ F.map₂ ((Bicategory.Prod.sectR b D).map₂ η) =
+      F.map₂ ((Bicategory.Prod.sectR a D).map₂ η) ▷ F.map ((Bicategory.Prod.sectL B d).map f) ≫
         (F.coordinateInterchanger f g').hom := by
   unfold coordinateInterchanger
   simp only [Iso.trans_hom, Iso.symm_hom, PrelaxFunctor.map₂Iso_hom]
-  apply (cancel_epi (F.mapComp ((Prod.sectR a D).map g) ((Prod.sectL B d).map f)).hom).1
-  apply (cancel_mono (F.mapComp ((Prod.sectL B c).map f) ((Prod.sectR b D).map g')).inv).1
+  apply (cancel_epi (F.mapComp ((Bicategory.Prod.sectR a D).map g) ((Bicategory.Prod.sectL B d).map f)).hom).1
+  apply (cancel_mono (F.mapComp ((Bicategory.Prod.sectL B c).map f) ((Bicategory.Prod.sectR b D).map g')).inv).1
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id,
     Category.comp_id, Category.id_comp]
   rw [← F.map₂_whisker_left, ← F.map₂_whisker_right,
@@ -94,9 +94,9 @@ theorem comp_coordinateInterchanger {E : Type u₄} [Bicategory.{w₄, v₄} E]
     (F : Pseudofunctor (B × D) C) (H : Pseudofunctor C E)
     {a b : B} {c d : D} (f : a ⟶ b) (g : c ⟶ d) :
     (F.comp H).coordinateInterchanger f g =
-      (H.mapComp (F.map ((Prod.sectR a D).map g)) (F.map ((Prod.sectL B d).map f))).symm ≪≫
+      (H.mapComp (F.map ((Bicategory.Prod.sectR a D).map g)) (F.map ((Bicategory.Prod.sectL B d).map f))).symm ≪≫
         H.map₂Iso (F.coordinateInterchanger f g) ≪≫
-          H.mapComp (F.map ((Prod.sectL B c).map f)) (F.map ((Prod.sectR b D).map g)) := by
+          H.mapComp (F.map ((Bicategory.Prod.sectL B c).map f)) (F.map ((Bicategory.Prod.sectR b D).map g)) := by
   apply Iso.ext
   simp [coordinateInterchanger, Pseudofunctor.comp, Category.assoc]
 
