@@ -101,15 +101,11 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
   · interval_cases n
     · omega
     · have hr : raise K 1 (basis K 1 (Fin.last 1)) = basis K 1 0 := by
-        have hindex : (⟨(Fin.last 1 : ℕ) - 1, by decide⟩ : Fin 2) = 0 := by
-          apply Fin.ext; simp
-        rw [raise_basis, hindex]
-        simp
+        simpa [basisVector_eq_basis] using
+          (raise_basisVector (K := K) (n := 1) (i := 1) (by decide))
       have hl : lower K 1 (basis K 1 0) = basis K 1 (Fin.last 1) := by
-        have hindex : (⟨((0 : Fin 2) : ℕ) + 1, by decide⟩ : Fin 2) = Fin.last 1 := by
-          apply Fin.ext; simp
-        rw [lower_basis _ (by decide), hindex]
-        simp
+        simpa [basisVector_eq_basis] using
+          (lower_basisVector (K := K) (n := 1) (i := 0))
       have he := hB (slFinTwoBasis K 0) (basis K 1 (Fin.last 1)) (basis K 1 0)
       have hf := hB (slFinTwoBasis K 1) (basis K 1 0) (basis K 1 (Fin.last 1))
       have he0 : B (basis K 1 0) (basis K 1 0) = 0 := by
@@ -117,21 +113,32 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
       have hf1 : B (basis K 1 (Fin.last 1)) (basis K 1 (Fin.last 1)) = 0 := by
         simpa only [lie_slFinTwoBasis_one, hl, lower_basis_last, map_zero, neg_zero] using hf
       fin_cases i <;> fin_cases j
-      · exact he0
-      · exact False.elim (hij rfl)
-      · exact False.elim (hij rfl)
-      · have hindex : (⟨1, by decide⟩ : Fin 2) = Fin.last 1 := by apply Fin.ext; rfl
+      · have hindex : (⟨0, by decide⟩ : Fin 2) = 0 := by apply Fin.ext; simp
+        rw [hindex]
+        exact he0
+      · exfalso
+        apply hij
+        omega
+      · exfalso
+        apply hij
+        omega
+      · have hindex : (⟨1, by decide⟩ : Fin 2) = Fin.last 1 := by apply Fin.ext; simp
         rw [hindex]
         exact hf1
   · apply apply_basis_eq_zero_of_lieInvariant_of_isRegular B hB i j
     have htwo : IsRegular (2 : K) :=
       isRegular_natCast_of_dvd (Nat.dvd_factorial (by decide) hlarge) hreg
+    -- The sum of the two truncated differences is the natural absolute index gap.
+    let gap := n - ((i : ℕ) + (j : ℕ)) + ((i : ℕ) + (j : ℕ) - n)
+    have hd : IsRegular (gap : K) :=
+      isRegular_natCast_of_dvd (Nat.dvd_factorial (by dsimp [gap]; omega)
+        (by dsimp [gap]; omega)) hreg
     by_cases hsum : (i : ℕ) + (j : ℕ) ≤ n
-    · have hd : IsRegular (((n - ((i : ℕ) + (j : ℕ))) : ℕ) : K) :=
-        isRegular_natCast_of_dvd (Nat.dvd_factorial (by omega) (by omega)) hreg
+    · have hgap : gap = n - ((i : ℕ) + (j : ℕ)) := by dsimp [gap]; omega
+      rw [hgap] at hd
       simpa only [Nat.cast_sub hsum, Nat.cast_add, sub_add_eq_sub_sub] using htwo.mul hd
-    · have hd : IsRegular ((((i : ℕ) + (j : ℕ) - n) : ℕ) : K) :=
-        isRegular_natCast_of_dvd (Nat.dvd_factorial (by omega) (by omega)) hreg
+    · have hgap : gap = (i : ℕ) + (j : ℕ) - n := by dsimp [gap]; omega
+      rw [hgap] at hd
       have hneg : IsRegular (-((((i : ℕ) + (j : ℕ) - n) : ℕ) : K)) :=
         IsRegular.of_mul_right (a := (-1 : K)) (by simpa only [neg_one_mul, neg_neg] using hd)
       convert htwo.mul hneg using 1
