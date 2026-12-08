@@ -154,6 +154,7 @@ theorem transpose_map_transpose_map {n R : Type*} {σ : R → R} (hσ : Function
 
 /-- Over a commutative multiplication, two square matrices commute exactly when their transposes
 do, since transposition reverses products. -/
+@[simp]
 theorem commute_transpose_iff {n R : Type*} [Fintype n] [AddCommMonoid R] [CommMagma R]
     {A B : Matrix n n R} : Commute Aᵀ Bᵀ ↔ Commute A B := by
   rw [commute_iff_eq, commute_iff_eq, ← transpose_mul, ← transpose_mul, transpose_inj, eq_comm]
