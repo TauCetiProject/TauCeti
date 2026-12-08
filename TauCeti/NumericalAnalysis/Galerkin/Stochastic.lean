@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Dual
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-import TauCeti.Analysis.Normed.Operator.Coercive
+import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.NumericalAnalysis.Galerkin.QuasiOptimality
 import TauCeti.NumericalAnalysis.Galerkin.WellPosedness
-import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The stochastic Galerkin method
@@ -90,16 +90,9 @@ theorem stochasticForm_def (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (X Y : Lp U 
 theorem integrable_stochasticForm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
     {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (X Y : Lp U 2 P) :
     Integrable (fun θ ↦ A θ (X θ) (Y θ)) P := by
-  have hm₁ : AEStronglyMeasurable (fun θ ↦ A θ (X θ)) P :=
-    isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂ hA
-      (Lp.aestronglyMeasurable X)
-  have hm : AEStronglyMeasurable (fun θ ↦ A θ (X θ) (Y θ)) P :=
-    isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂ hm₁
-      (Lp.aestronglyMeasurable Y)
-  refine (((Lp.memLp X).norm.integrable_mul (Lp.memLp Y).norm).const_mul C).mono' hm ?_
-  filter_upwards [hbd] with θ hθ
-  rw [Pi.mul_apply, ← mul_assoc]
-  exact ((A θ).le_opNorm₂ _ _).trans (by gcongr)
+  exact MeasureTheory.MemLp.integrable_bilinear_apply (𝕜 := ℝ) (p := 2) (q := 2)
+    (B := A) (f := X) (g := Y) (memLp_top_of_bound (E := U →L[ℝ] U →L[ℝ] ℝ) hA C hbd)
+    (Lp.memLp X) (Lp.memLp Y)
 
 /-- The averaged form is additive in its first argument. -/
 theorem stochasticForm_add_left {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
@@ -122,7 +115,7 @@ theorem stochasticForm_add_right {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : 
   rw [hθ, Pi.add_apply, map_add]
 
 /-- The averaged form is homogeneous in its first argument. -/
-theorem stochasticForm_smul_left (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (a : ℝ) (X Y : Lp U 2 P) :
+@[simp] theorem stochasticForm_smul_left (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (a : ℝ) (X Y : Lp U 2 P) :
     stochasticForm A (a • X) Y = a * stochasticForm A X Y := by
   rw [stochasticForm_def, stochasticForm_def, ← integral_const_mul]
   refine integral_congr_ae ?_
@@ -130,12 +123,44 @@ theorem stochasticForm_smul_left (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (a : �
   rw [hθ, Pi.smul_apply, map_smul, smul_apply, smul_eq_mul]
 
 /-- The averaged form is homogeneous in its second argument. -/
-theorem stochasticForm_smul_right (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (a : ℝ) (X Y : Lp U 2 P) :
+@[simp] theorem stochasticForm_smul_right (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (a : ℝ) (X Y : Lp U 2 P) :
     stochasticForm A X (a • Y) = a * stochasticForm A X Y := by
   rw [stochasticForm_def, stochasticForm_def, ← integral_const_mul]
   refine integral_congr_ae ?_
   filter_upwards [Lp.coeFn_smul a Y] with θ hθ
   rw [hθ, Pi.smul_apply, map_smul, smul_eq_mul]
+
+/-- The averaged form vanishes when its first argument is zero. -/
+@[simp] theorem stochasticForm_zero_left (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (Y : Lp U 2 P) :
+    stochasticForm A 0 Y = 0 := by
+  simpa only [zero_smul, zero_mul] using stochasticForm_smul_left A 0 Y Y
+
+/-- The averaged form vanishes when its second argument is zero. -/
+@[simp] theorem stochasticForm_zero_right (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (X : Lp U 2 P) :
+    stochasticForm A X 0 = 0 := by
+  simpa only [zero_smul, zero_mul] using stochasticForm_smul_right A 0 X X
+
+/-- Negating the first argument negates the averaged form. -/
+@[simp] theorem stochasticForm_neg_left (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (X Y : Lp U 2 P) :
+    stochasticForm A (-X) Y = -stochasticForm A X Y := by
+  simpa only [neg_one_smul, neg_one_mul] using stochasticForm_smul_left A (-1) X Y
+
+/-- Negating the second argument negates the averaged form. -/
+@[simp] theorem stochasticForm_neg_right (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (X Y : Lp U 2 P) :
+    stochasticForm A X (-Y) = -stochasticForm A X Y := by
+  simpa only [neg_one_smul, neg_one_mul] using stochasticForm_smul_right A (-1) X Y
+
+/-- The averaged form preserves subtraction in its first argument. -/
+theorem stochasticForm_sub_left {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
+    {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (X X' Y : Lp U 2 P) :
+    stochasticForm A (X - X') Y = stochasticForm A X Y - stochasticForm A X' Y := by
+  simp only [sub_eq_add_neg, stochasticForm_add_left hA hbd, stochasticForm_neg_left]
+
+/-- The averaged form preserves subtraction in its second argument. -/
+theorem stochasticForm_sub_right {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} (hA : AEStronglyMeasurable A P)
+    {C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (X Y Y' : Lp U 2 P) :
+    stochasticForm A X (Y - Y') = stochasticForm A X Y - stochasticForm A X Y' := by
+  simp only [sub_eq_add_neg, stochasticForm_add_right hA hbd, stochasticForm_neg_right]
 
 /-- The averaged form of an almost everywhere symmetric family is symmetric. -/
 theorem stochasticForm_comm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ}
@@ -172,8 +197,9 @@ theorem abs_stochasticForm_le {A : Θ → U →L[ℝ] U →L[ℝ] ℝ} {C : ℝ}
     _ ≤ C * (‖X‖ * ‖Y‖) := by gcongr; exact Lp.integral_norm_mul_norm_le X Y
     _ = C * ‖X‖ * ‖Y‖ := (mul_assoc _ _ _).symm
 
-/-- **Coercivity of the averaged form.** If `A` is strongly measurable with `‖A(θ)‖ ≤ C` and
-`c ‖v‖² ≤ A(θ)(v, v)` almost everywhere, then `c ‖X‖² ≤ α(X, X)`. -/
+/-- **Diagonal lower bound for the averaged form.** If `A` is strongly measurable with
+`‖A(θ)‖ ≤ C` and `c ‖v‖² ≤ A(θ)(v, v)` almost everywhere, then `c ‖X‖² ≤ α(X, X)`.
+This gives coercivity when `0 < c`. -/
 theorem mul_norm_sq_le_stochasticForm {A : Θ → U →L[ℝ] U →L[ℝ] ℝ}
     (hA : AEStronglyMeasurable A P) {c C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C)
     (hco : ∀ᵐ θ ∂P, ∀ v, c * ‖v‖ ^ 2 ≤ A θ v v) (X : Lp U 2 P) :
@@ -204,58 +230,65 @@ def stochasticLoad (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) : ℝ :=
 theorem stochasticLoad_def (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
     stochasticLoad F Y = ∫ θ, F θ (Y θ) ∂P := (rfl)
 
+/-- The averaged load is the natural `L²` pairing with the dual space. -/
+theorem stochasticLoad_eq_lpPairing (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
+    stochasticLoad F Y = (ContinuousLinearMap.id ℝ (StrongDual ℝ U)).lpPairing P 2 2 F Y := by
+  rw [stochasticLoad_def, ContinuousLinearMap.lpPairing_eq_integral]
+  rfl
+
 /-- The integrand `F(θ)(Y(θ))` of the averaged load is integrable. -/
 theorem integrable_stochasticLoad (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
-    Integrable (fun θ ↦ F θ (Y θ)) P := by
-  have hm : AEStronglyMeasurable (fun θ ↦ F θ (Y θ)) P :=
-    isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂ (Lp.aestronglyMeasurable F)
-      (Lp.aestronglyMeasurable Y)
-  exact ((Lp.memLp F).norm.integrable_mul (Lp.memLp Y).norm).mono' hm
-    (.of_forall fun θ ↦ (F θ).le_opNorm _)
+    Integrable (fun θ ↦ F θ (Y θ)) P :=
+  (Lp.memLp F).integrable_apply (Lp.memLp Y)
 
 /-- The averaged load is additive. -/
-theorem stochasticLoad_add (F : Lp (StrongDual ℝ U) 2 P) (Y Y' : Lp U 2 P) :
+@[simp] theorem stochasticLoad_add (F : Lp (StrongDual ℝ U) 2 P) (Y Y' : Lp U 2 P) :
     stochasticLoad F (Y + Y') = stochasticLoad F Y + stochasticLoad F Y' := by
-  rw [stochasticLoad_def, stochasticLoad_def, stochasticLoad_def,
-    ← integral_add (integrable_stochasticLoad F Y) (integrable_stochasticLoad F Y')]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_add Y Y'] with θ hθ
-  rw [hθ, Pi.add_apply, map_add]
+  simp only [stochasticLoad_eq_lpPairing, map_add]
 
 /-- The averaged load is homogeneous. -/
-theorem stochasticLoad_smul (F : Lp (StrongDual ℝ U) 2 P) (a : ℝ) (Y : Lp U 2 P) :
+@[simp] theorem stochasticLoad_smul (F : Lp (StrongDual ℝ U) 2 P) (a : ℝ) (Y : Lp U 2 P) :
     stochasticLoad F (a • Y) = a * stochasticLoad F Y := by
-  rw [stochasticLoad_def, stochasticLoad_def, ← integral_const_mul]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_smul a Y] with θ hθ
-  rw [hθ, Pi.smul_apply, map_smul, smul_eq_mul]
+  simp only [stochasticLoad_eq_lpPairing, map_smul, smul_eq_mul]
+
+/-- The averaged load vanishes at zero. -/
+@[simp] theorem stochasticLoad_zero (F : Lp (StrongDual ℝ U) 2 P) :
+    stochasticLoad F 0 = 0 := by
+  simp only [stochasticLoad_eq_lpPairing, map_zero]
+
+/-- Negating the argument negates the averaged load. -/
+@[simp] theorem stochasticLoad_neg (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
+    stochasticLoad F (-Y) = -stochasticLoad F Y := by
+  simp only [stochasticLoad_eq_lpPairing, map_neg]
+
+/-- The averaged load preserves subtraction. -/
+@[simp] theorem stochasticLoad_sub (F : Lp (StrongDual ℝ U) 2 P) (Y Y' : Lp U 2 P) :
+    stochasticLoad F (Y - Y') = stochasticLoad F Y - stochasticLoad F Y' := by
+  simp only [stochasticLoad_eq_lpPairing, map_sub]
 
 /-- **Boundedness of the averaged load**: `|β(Y)| ≤ ‖F‖ ‖Y‖`, by the Cauchy–Schwarz inequality in
 `L²`. -/
 theorem abs_stochasticLoad_le (F : Lp (StrongDual ℝ U) 2 P) (Y : Lp U 2 P) :
     |stochasticLoad F Y| ≤ ‖F‖ * ‖Y‖ := by
-  have hi : Integrable (fun θ ↦ ‖F θ‖ * ‖Y θ‖) P :=
-    (Lp.memLp F).norm.integrable_mul (Lp.memLp Y).norm
-  rw [← Real.norm_eq_abs, stochasticLoad_def]
-  exact (norm_integral_le_of_norm_le hi (.of_forall fun θ ↦ (F θ).le_opNorm _)).trans
-    (Lp.integral_norm_mul_norm_le F Y)
+  rw [stochasticLoad_eq_lpPairing, ← Real.norm_eq_abs]
+  exact ((bochnerDualMap ℝ U P 2 2 F).le_opNorm Y).trans
+    (mul_le_mul_of_nonneg_right (norm_bochnerDualMap_apply_le F) (norm_nonneg Y))
 
 /-- The averaged load is a continuous functional on `L²(Θ, P; U)` of norm at most `‖F‖`. -/
 theorem exists_strongDual_eq_stochasticLoad (F : Lp (StrongDual ℝ U) 2 P) :
     ∃ ℓ : StrongDual ℝ (Lp U 2 P), (∀ Y, ℓ Y = stochasticLoad F Y) ∧ ‖ℓ‖ ≤ ‖F‖ :=
-  ⟨LinearMap.mkContinuous
-    { toFun := stochasticLoad F
-      map_add' := stochasticLoad_add F
-      map_smul' := stochasticLoad_smul F } ‖F‖ (abs_stochasticLoad_le F),
-    fun _ ↦ rfl, LinearMap.mkContinuous_norm_le _ (norm_nonneg F) _⟩
+  ⟨bochnerDualMap ℝ U P 2 2 F, fun Y ↦ (stochasticLoad_eq_lpPairing F Y).symm,
+    norm_bochnerDualMap_apply_le F⟩
 
 /-! ### The averaged problem -/
 
-/-- **The averaged problem is bounded and coercive** (Sullivan, Theorem 12.13). If `A` is
+/-- **Boundedness and a diagonal lower bound for the averaged problem**
+(Sullivan, Theorem 12.13). If `A` is
 strongly measurable with `‖A(θ)‖ ≤ C` and `c ‖v‖² ≤ A(θ)(v, v)` almost everywhere, then the
 integrands of the averaged form are integrable, the averaged form is a continuous bilinear form
 `𝔄` on `L²(Θ, P; U)` with `|𝔄(X, Y)| ≤ C ‖X‖ ‖Y‖` and `c ‖X‖² ≤ 𝔄(X, X)`, and the averaged load
-is a continuous functional of norm at most `‖F‖`. -/
+is a continuous functional of norm at most `‖F‖`. The diagonal lower bound gives coercivity
+when `0 < c`. -/
 theorem stochasticForm_spec (A : Θ → U →L[ℝ] U →L[ℝ] ℝ) (hA : AEStronglyMeasurable A P)
     {c C : ℝ} (hbd : ∀ᵐ θ ∂P, ‖A θ‖ ≤ C) (hco : ∀ᵐ θ ∂P, ∀ v, c * ‖v‖ ^ 2 ≤ A θ v v)
     (F : Lp (StrongDual ℝ U) 2 P) :
@@ -302,16 +335,20 @@ theorem norm_sub_stochasticGalerkin_le (A : Θ → U →L[ℝ] U →L[ℝ] ℝ)
     (hX : ∀ Y ∈ S, stochasticForm A X Y = stochasticLoad F Y) (hXN : XN ∈ S)
     (hXNS : ∀ Y ∈ S, stochasticForm A XN Y = stochasticLoad F Y) :
     ‖X - XN‖ ≤ C / c * infDist X (S : Set (Lp U 2 P)) := by
+  rcases lt_or_ge C 0 with hC | hC
+  · have hP : P = 0 := ae_eq_bot.1 (Filter.eventually_false_iff_eq_bot.1
+      (hbd.mono fun θ hθ ↦ (hθ.trans_lt hC).not_ge (norm_nonneg (A θ))))
+    subst hP
+    have hX0 : X = 0 := norm_eq_zero.1 (Lp.norm_measure_zero X)
+    rw [Lp.norm_measure_zero, hX0, infDist_zero_of_mem S.zero_mem, mul_zero]
   obtain ⟨-, ⟨𝔄, h𝔄, hbound, hcoer⟩, -⟩ := stochasticForm_spec A hA hbd hco F
-  refine le_mul_infDist ⟨0, S.zero_mem⟩ fun Z hZ ↦ ?_
-  rw [dist_eq_norm]
-  refine 𝔄.toLinearMap₁₂.norm_sub_le_div_mul_norm_sub hc (fun v ↦ ?_) (fun v w ↦ ?_) hXN hZ
-    fun Y hY ↦ ?_
-  · rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, mul_assoc, ← sq]
-    exact hcoer v
-  · exact (le_abs_self _).trans (hbound v w)
-  · rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, 𝔄.map_sub,
-      sub_apply, h𝔄, h𝔄, hX Y hY, hXNS Y hY, sub_self]
+  have hnorm : ‖𝔄‖ ≤ C := 𝔄.opNorm_le_bound₂ hC fun v w ↦ by
+    rw [Real.norm_eq_abs]
+    exact hbound v w
+  have horth (Y : S) : 𝔄 (X - XN) Y = 0 := by
+    rw [h𝔄, stochasticForm_sub_left hA hbd, hX _ Y.property, hXNS _ Y.property, sub_self]
+  exact (𝔄.norm_sub_le_of_coercive S hc hcoer (uh := ⟨XN, hXN⟩) horth).trans
+    (by gcongr; exact infDist_nonneg)
 
 /-- **Energy best approximation** (Lord–Powell–Shardlow, Theorem 9.46). If `A(θ)` is symmetric
 and nonnegative almost everywhere, the stochastic Galerkin solution `X_N` minimises the energy
@@ -324,18 +361,17 @@ theorem stochasticForm_sub_stochasticGalerkin_le (A : Θ → U →L[ℝ] U →L[
     (hXNS : ∀ Y ∈ S, stochasticForm A XN Y = stochasticLoad F Y) :
     ∀ Y ∈ S, stochasticForm A (X - XN) (X - XN) ≤ stochasticForm A (X - Y) (X - Y) := by
   intro Y hY
-  obtain ⟨𝔄, h𝔄⟩ := exists_continuousLinearMap_eq_stochasticForm hA hbd
   -- with `e = X − X_N` and `d = X_N − Y ∈ S`: `α(e + d, e + d) = α(e, e) + α(d, d)`
-  have hed : 𝔄 (X - XN) (XN - Y) = 0 := by
-    rw [𝔄.map_sub, sub_apply, h𝔄, h𝔄, hX _ (S.sub_mem hXN hY),
+  have hed : stochasticForm A (X - XN) (XN - Y) = 0 := by
+    rw [stochasticForm_sub_left hA hbd, hX _ (S.sub_mem hXN hY),
       hXNS _ (S.sub_mem hXN hY), sub_self]
-  have hde : 𝔄 (XN - Y) (X - XN) = 0 := by
-    rw [h𝔄, stochasticForm_comm hsymm, ← h𝔄, hed]
-  have hdd : 0 ≤ 𝔄 (XN - Y) (XN - Y) := by
-    rw [h𝔄]
-    exact stochasticForm_self_nonneg hpos _
+  have hde : stochasticForm A (XN - Y) (X - XN) = 0 := by
+    rw [stochasticForm_comm hsymm, hed]
+  have hdd : 0 ≤ stochasticForm A (XN - Y) (XN - Y) :=
+    stochasticForm_self_nonneg hpos _
   have hsplit : X - Y = X - XN + (XN - Y) := (sub_add_sub_cancel X XN Y).symm
-  rw [← h𝔄, ← h𝔄, hsplit, map_add, 𝔄.map_add, add_apply, add_apply, hed, hde]
+  rw [hsplit, stochasticForm_add_left hA hbd, stochasticForm_add_right hA hbd,
+    stochasticForm_add_right hA hbd, hed, hde]
   linarith
 
 end TauCeti
