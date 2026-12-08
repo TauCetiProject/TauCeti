@@ -363,10 +363,8 @@ theorem eq_of_forall_sum_apply_iteratedFDeriv_continuousLinearMapAt_eq {x : M} (
   have hloc (f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) :
       (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) ((f • σ) (e.symm y))) =ᶠ[𝓝 (e x)]
         fun y ↦ ((f : M → ℝ) ∘ e.symm) y • v := by
-    filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
-    rw [ContMDiffSection.smul_apply, map_smul,
-      sectionCutoffPullback_apply_of_mem he tV hV _ _ _ (e.map_target hz), e.right_inv hz, hθz,
-      tV.continuousLinearMapAt_symmL (hV (e.map_target hz))]
+    filter_upwards [e.sectionCutoffPullback_comp_symm_eventuallyEq he tV hV hy hθ v 1] with z hz
+    rw [ContMDiffSection.smul_apply, map_smul, hz]
     simp
   have hder (f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) (α : Fin n → ℕ) :
       iteratedFDeriv ℝ (∑ i, α i)
@@ -428,17 +426,13 @@ theorem continuousLinearMapAt_sectionPrincipalSymbol_comp_mfderiv_eq_sum [Finite
         ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
           ℓ (c α v) * multiIndexDeriv (fun i ↦ lineDerivation ℝ (b i))
             (fun i j ↦ commute_lineDerivation (b i) (b j)) α g (e x) := by
-    have hloc : (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y)
-        (e.sectionCutoffPullback he tV hV θ v g (e.symm y))) =ᶠ[𝓝 (e x)] fun y ↦ g y • v := by
-      filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
-      rw [sectionCutoffPullback_apply_of_mem he tV hV _ _ _ (e.map_target hz), e.right_inv hz,
-        hθz, one_mul, tV.continuousLinearMapAt_symmL (hV (e.map_target hz))]
     rw [sectionChartCompressionDifferentialOperators_apply, hθ.self_of_nhds, one_mul,
       e.left_inv hx, hc, map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [map_sum]
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [(hloc.iteratedFDeriv ℝ _).eq_of_nhds, iteratedFDeriv_smul_const_apply
+    rw [((e.sectionCutoffPullback_comp_symm_eventuallyEq he tV hV hy hθ v g).iteratedFDeriv ℝ
+        _).eq_of_nhds, iteratedFDeriv_smul_const_apply
       ((contMDiff_iff_contDiff.1 g.contMDiff).contDiffAt.of_le (by exact_mod_cast le_top)),
       multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord]
     simp [ContinuousLinearMap.compContinuousMultilinearMap_coe, mul_comm]
