@@ -104,39 +104,14 @@ variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L]
   (hBs : B.IsSymm) (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant L) (hE : ∀ i, E i ≠ ⊥)
   (hα : ∀ i, α i ≠ 0) (b : (hD.rootPairing hBs hBp hB hE hα).Base)
 
-/-- The real root `α_i`, as an index of the root pairing of the real roots. -/
-private def rootIndex (i : ι) : ↥(range α ∪ -range α) :=
-  ⟨α i, Or.inl (mem_range_self i)⟩
-
-omit [FiniteDimensional ℝ L] [Finite ι] in
-private theorem coe_rootIndex (i : ι) :
-    ((rootIndex i : ↥(range α ∪ -range α)) : Dual ℝ t) = α i :=
-  rfl
-
-omit [FiniteDimensional ℝ L] [Finite ι] in
-/-- Every real root is `α_i` or `-α_i`. -/
-private theorem exists_coe_eq_or_eq_neg (γ : ↥(range α ∪ -range α)) :
-    ∃ i, (γ : Dual ℝ t) = α i ∨ (γ : Dual ℝ t) = -α i := by
-  rcases γ.property with ⟨i, hi⟩ | ⟨i, hi⟩
-  · exact ⟨i, Or.inl hi.symm⟩
-  · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
-
-/-- On `𝔱`, the weight space of the coroot pairing, the coroot functional of a real root `γ` is
-evaluation of `γ`. -/
-private theorem flip_coroot'_apply (γ : ↥(range α ∪ -range α)) (X : t) :
-    (hD.rootPairing hBs hBp hB hE hα).flip.coroot' γ X = (γ : Dual ℝ t) X := by
-  simp only [coroot', LinearMap.flip_apply, flip_toLinearMap, flip_coroot, rootPairing_root,
-    rootPairing_toLinearMap_apply]
-
 /-- **A strictly dominant element is regular.** If every simple root of a base of the real roots is
 positive at `X₀ ∈ 𝔱`, then no root `α_i` vanishes at `X₀`. -/
 theorem apply_ne_zero_of_mem_openDominantChamber {X₀ : t}
     (hX₀ : X₀ ∈ openDominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip) (i : ι) :
     α i X₀ ≠ 0 := by
-  have : Finite ↥(range α ∪ -range α) := ((finite_range α).union (finite_range α).neg).to_subtype
   have := (isRegularWeight_iff _ _).1 (isRegularWeight_of_mem_openDominantChamber _ b.flip hX₀)
     (rootIndex i)
-  rwa [flip_coroot'_apply] at this
+  rwa [rootPairing_flip_coroot'_apply] at this
 
 /-- **The closed Weyl chamber of a strictly dominant element is the dominant chamber.** For a base
 `b` of the real roots `±α_i` and `X₀ ∈ 𝔱` at which every simple root is positive, an element of `𝔱`
@@ -145,14 +120,13 @@ nonnegative on it. -/
 theorem sameSideChamber_eq_dominantChamber {X₀ : t}
     (hX₀ : X₀ ∈ openDominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip) :
     sameSideChamber α X₀ = dominantChamber (hD.rootPairing hBs hBp hB hE hα).flip b.flip := by
-  have : Finite ↥(range α ∪ -range α) := ((finite_range α).union (finite_range α).neg).to_subtype
   ext X
   rw [mem_sameSideChamber, mem_dominantChamber]
   constructor
   · -- A simple root `γ = ± α_i` is positive at `X₀`, and `γ(X₀) γ(X) = α_i(X₀) α_i(X) ≥ 0`.
     intro h γ hγ
     have h0 := (mem_openDominantChamber _ _ _).1 hX₀ γ hγ
-    rw [flip_coroot'_apply] at h0 ⊢
+    rw [rootPairing_flip_coroot'_apply] at h0 ⊢
     obtain ⟨i, hi⟩ := exists_coe_eq_or_eq_neg γ
     have hmul : 0 ≤ (γ : Dual ℝ t) X₀ * (γ : Dual ℝ t) X := by
       rcases hi with hi | hi <;> simpa [hi] using h i
@@ -163,11 +137,11 @@ theorem sameSideChamber_eq_dominantChamber {X₀ : t}
     rcases mem_posRoots_or_mem_negRoots _ b.flip (rootIndex i) with hi | hi
     · have h0 := coroot'_pos_of_mem_posRoots _ b.flip hX₀ hi
       have h1 := coroot'_nonneg_of_mem_posRoots _ b.flip hX hi
-      rw [flip_coroot'_apply] at h0 h1
+      rw [rootPairing_flip_coroot'_apply] at h0 h1
       exact mul_nonneg h0.le h1
     · have h0 := coroot'_neg_of_mem_negRoots _ b.flip hX₀ hi
       have h1 := coroot'_nonpos_of_mem_negRoots _ b.flip hX hi
-      rw [flip_coroot'_apply] at h0 h1
+      rw [rootPairing_flip_coroot'_apply] at h0 h1
       exact mul_nonneg_of_nonpos_of_nonpos h0.le h1
 
 end Chamber
@@ -208,7 +182,6 @@ omit [CompactSpace G] [ConnectedSpace G] [IsMulCommutative T] hT in
 private theorem exists_sameSideChamber_eq_dominantChamber :
     ∃ X₀, (∀ i, α i X₀ ≠ 0) ∧
       sameSideChamber α X₀ = dominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip :=
-  have : Finite ↥(range α ∪ -range α) := ((finite_range α).union (finite_range α).neg).to_subtype
   have ⟨X₀, hX₀⟩ := openDominantChamber_nonempty _ b.flip
   ⟨X₀, hD.apply_ne_zero_of_mem_openDominantChamber hBs hBp hB hV hα b hX₀,
     hD.sameSideChamber_eq_dominantChamber hBs hBp hB hV hα b hX₀⟩
@@ -346,7 +319,7 @@ theorem stabilizer_continuousAdjointRepresentation_le_iff_wallIndices_subset {X 
   have hsep : B.SeparatingLeft := LinearMap.BilinForm.separatingLeft_of_anisotropic hBp.anisotropic
   rw [hD.stabilizer_continuousAdjointRepresentation_le_iff hB hsep hV,
     wallIndices_subset_wallIndices_iff hX]
-  simp only [flip_coroot'_apply]
+  simp only [rootPairing_flip_coroot'_apply]
   refine ⟨fun h γ hγ ↦ ?_, fun h i ↦ h (rootIndex i)⟩
   obtain ⟨i, hi | hi⟩ := exists_coe_eq_or_eq_neg γ
   · rw [hi] at hγ ⊢
@@ -382,7 +355,7 @@ theorem le_lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation_if
         Dual ℝ t)) '' (hD.rootPairing hBs hBp hB hV hα).flip.wallIndices b.flip X) := by
   rw [(hD.isRootPlane i).le_lieSubalgebraOfSubgroup_stabilizer_continuousAdjointRepresentation_iff
     X (hV i)]
-  simpa only [flip_coroot'_apply, coe_rootIndex, flip_coroot, rootPairing_root] using
+  simpa only [rootPairing_flip_coroot'_apply, coe_rootIndex, flip_coroot, rootPairing_root] using
     coroot'_eq_zero_iff_coroot_mem_span_wallIndices hX (rootIndex i)
 
 end IsRootPlaneDecomposition

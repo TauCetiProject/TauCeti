@@ -144,10 +144,7 @@ theorem IsMaximalTorus.exists_weylAdjointRepresentation_eq_coreflection
     (γ : ↥(range α ∪ -range α)) :
     ∃ w : T.normalizerQuotient, T.weylAdjointRepresentation (I := I) w =
       ((hD.rootPairing hBs hBp hB hV hα).coreflection γ).toLinearMap := by
-  obtain ⟨i, hi⟩ : ∃ i, (γ : Dual ℝ _) = α i ∨ (γ : Dual ℝ _) = -α i := by
-    rcases γ.property with ⟨i, hi⟩ | ⟨i, hi⟩
-    · exact ⟨i, Or.inl hi.symm⟩
-    · exact ⟨i, Or.inr (by rw [hi, neg_neg])⟩
+  obtain ⟨i, hi⟩ := IsRootPlaneDecomposition.exists_coe_eq_or_eq_neg γ
   obtain ⟨c, hc, hcB, -, n, hn, -⟩ :=
     hT.exists_weylAdjointRepresentation_eq_reflection hBs hBp hB (hD.isRootPlane i) (hα i) (hV i)
   exact ⟨n, hn.trans (hD.coreflection_rootPairing_eq_reflection hBs hBp hB hV hα hi hc hcB).symm⟩
