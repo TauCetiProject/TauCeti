@@ -31,6 +31,8 @@ composition) follows Mathlib's `LinearMap.BilinForm.IsometryEquiv` API in
 * `TauCeti.IntegralLattice.Isometry.ambientEquiv`: the ambient equivalence of an isometry, read
   over `ℤ`.
 * `TauCeti.IntegralLattice.Isometry.carrierEquiv`: restriction of an isometry to the carriers.
+* `TauCeti.IntegralLattice.Isometry.toIntegralFormIsometryEquiv`: the carrier equivalence, as an
+  isometric equivalence of the integral forms.
 * `TauCeti.IntegralLattice.Isometry.carrierBasisEquiv`: transport of carrier bases along an
   isometry.
 * `TauCeti.IntegralLattice.Isometry.ofCarrierEquiv`: rational extension of a form-preserving
@@ -348,6 +350,24 @@ theorem carrierEquiv_map_integralForm (e : Isometry L M) (x y : L) :
     M.integralForm (e.carrierEquiv x) (e.carrierEquiv y) = L.integralForm x y := by
   apply Int.cast_injective (α := ℚ)
   simp
+
+/-- The carrier equivalence of an isometry, as an isometric equivalence of the integral forms. -/
+def toIntegralFormIsometryEquiv (e : Isometry L M) :
+    L.integralForm.IsometryEquiv M.integralForm :=
+  { e.carrierEquiv with map_app' := e.carrierEquiv_map_integralForm }
+
+/-- The integral-form isometric equivalence of an isometry acts as its carrier equivalence. -/
+@[simp]
+theorem coe_toIntegralFormIsometryEquiv (e : Isometry L M) :
+    ⇑e.toIntegralFormIsometryEquiv = e.carrierEquiv :=
+  (rfl)
+
+/-- The linear equivalence underlying the integral-form isometric equivalence of an isometry is its
+carrier equivalence. -/
+@[simp]
+theorem toLinearEquiv_toIntegralFormIsometryEquiv (e : Isometry L M) :
+    e.toIntegralFormIsometryEquiv.toLinearEquiv = e.carrierEquiv :=
+  (rfl)
 
 /-- Isometric integral lattices have carriers of the same rank. -/
 theorem finrank_carrier_eq (e : Isometry L M) :

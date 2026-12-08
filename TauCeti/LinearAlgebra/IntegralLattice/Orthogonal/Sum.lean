@@ -584,7 +584,26 @@ theorem orthogonalSumComm_carrierEquiv_inr (L : IntegralLattice V) (M : Integral
   simp only [Isometry.coe_carrierEquiv_apply, orthogonalSumInr_apply,
     orthogonalSumInl_apply, orthogonalSumComm_apply]
 
+/-- The commutativity isometry maps the first summand of `L ⊕ M` onto the second summand of
+`M ⊕ L`. -/
+theorem map_range_orthogonalSumInl_orthogonalSumComm (L : IntegralLattice V)
+    (M : IntegralLattice W) :
+    (LinearMap.range (orthogonalSumInl L M)).map (orthogonalSumComm L M).carrierEquiv.toLinearMap =
+      LinearMap.range (orthogonalSumInr M L) := by
+  rw [← LinearMap.range_comp]
+  exact congrArg LinearMap.range (LinearMap.ext (orthogonalSumComm_carrierEquiv_inl L M))
+
+/-- The commutativity isometry maps the second summand of `L ⊕ M` onto the first summand of
+`M ⊕ L`. -/
+theorem map_range_orthogonalSumInr_orthogonalSumComm (L : IntegralLattice V)
+    (M : IntegralLattice W) :
+    (LinearMap.range (orthogonalSumInr L M)).map (orthogonalSumComm L M).carrierEquiv.toLinearMap =
+      LinearMap.range (orthogonalSumInl M L) := by
+  rw [← LinearMap.range_comp]
+  exact congrArg LinearMap.range (LinearMap.ext (orthogonalSumComm_carrierEquiv_inr L M))
+
 /-- The first projection after the commutativity isometry is the second projection. -/
+-- Not a `simp` lemma: the `simp` lemma `orthogonalSumFst_apply` unfolds its left-hand side.
 theorem orthogonalSumFst_orthogonalSumComm_carrierEquiv (L : IntegralLattice V)
     (M : IntegralLattice W) (p : L.orthogonalSum M) :
     orthogonalSumFst M L ((orthogonalSumComm L M).carrierEquiv p) = orthogonalSumSnd L M p := by
@@ -592,6 +611,7 @@ theorem orthogonalSumFst_orthogonalSumComm_carrierEquiv (L : IntegralLattice V)
   simp
 
 /-- The second projection after the commutativity isometry is the first projection. -/
+-- Not a `simp` lemma: the `simp` lemma `orthogonalSumSnd_apply` unfolds its left-hand side.
 theorem orthogonalSumSnd_orthogonalSumComm_carrierEquiv (L : IntegralLattice V)
     (M : IntegralLattice W) (p : L.orthogonalSum M) :
     orthogonalSumSnd M L ((orthogonalSumComm L M).carrierEquiv p) = orthogonalSumFst L M p := by
@@ -754,9 +774,8 @@ private theorem bijective_fstBlock
     ⟨_, φ.carrierEquiv.apply_symm_apply _⟩
   refine ⟨orthogonalSumFst L M p, ?_⟩
   have h := congrArg (orthogonalSumFst L' M') hp
-  rw [orthogonalSumFst_inl, ← orthogonalSumInl_fst_add_inr_snd_eq L M p, map_add, map_add,
-    h₂, add_zero] at h
-  exact h
+  rw [← orthogonalSumInl_fst_add_inr_snd_eq L M p] at h
+  simpa only [fstBlock_apply, map_add, orthogonalSumFst_inl, h₂, add_zero] using h
 
 /-- The first block of an isometry preserving both summands preserves the integral forms. -/
 private theorem integralForm_fstBlock
@@ -803,12 +822,10 @@ theorem exists_eq_orthogonalSum
     rw [hψ', orthogonalSumFst_orthogonalSumComm_carrierEquiv, h₁]
   refine ⟨fstIsometry φ h₁ h₂, fstIsometry ψ h₁' h₂',
     carrierEquiv_injective (LinearEquiv.ext fun p ↦ ?_)⟩
-  rw [← orthogonalSumInl_fst_add_inr_snd_eq L M p, map_add, map_add,
-    orthogonalSum_carrierEquiv_inl, orthogonalSum_carrierEquiv_inr, carrierEquiv_fstIsometry,
-    carrierEquiv_fstIsometry, fstBlock_apply, fstBlock_apply, hψ,
-    orthogonalSumFst_orthogonalSumComm_carrierEquiv]
-  exact congrArg₂ (· + ·) (carrierEquiv_orthogonalSumInl_eq φ h₁ _)
-    (carrierEquiv_orthogonalSumInr_eq φ h₂ _)
+  rw [← orthogonalSumInl_fst_add_inr_snd_eq L M p]
+  simp only [map_add, orthogonalSum_carrierEquiv_inl, orthogonalSum_carrierEquiv_inr,
+    carrierEquiv_fstIsometry, fstBlock_apply, hψ, orthogonalSumFst_orthogonalSumComm_carrierEquiv,
+    ← carrierEquiv_orthogonalSumInl_eq φ h₁, ← carrierEquiv_orthogonalSumInr_eq φ h₂]
 
 end Restrict
 

@@ -140,28 +140,6 @@ private theorem mem_range_orthogonalSumHom_of_map_eq
   obtain ⟨f, g, rfl⟩ := φ.exists_eq_orthogonalSum h₁ h₂
   exact ⟨(f, g), orthogonalSumHom_apply L L (f, g)⟩
 
-/-- The exchange of the two summands of `L ⊕ L` maps the first summand onto the second. -/
-private theorem map_range_orthogonalSumInl_orthogonalSumComm :
-    (LinearMap.range (orthogonalSumInl L L)).map (orthogonalSumComm L L).carrierEquiv.toLinearMap =
-      LinearMap.range (orthogonalSumInr L L) := by
-  ext x
-  constructor
-  · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
-    exact ⟨a, (orthogonalSumComm_carrierEquiv_inl L L a).symm⟩
-  · rintro ⟨a, rfl⟩
-    exact ⟨_, ⟨a, rfl⟩, orthogonalSumComm_carrierEquiv_inl L L a⟩
-
-/-- The exchange of the two summands of `L ⊕ L` maps the second summand onto the first. -/
-private theorem map_range_orthogonalSumInr_orthogonalSumComm :
-    (LinearMap.range (orthogonalSumInr L L)).map (orthogonalSumComm L L).carrierEquiv.toLinearMap =
-      LinearMap.range (orthogonalSumInl L L) := by
-  ext x
-  constructor
-  · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
-    exact ⟨a, (orthogonalSumComm_carrierEquiv_inr L L a).symm⟩
-  · rintro ⟨a, rfl⟩
-    exact ⟨_, ⟨a, rfl⟩, orthogonalSumComm_carrierEquiv_inr L L a⟩
-
 /-- **An isometry of `L ⊕ L` preserves or exchanges the two summands.** For a positive definite
 orthogonally indecomposable lattice `L`, every isometry `φ` of `L ⊕ L` is a product `f ⊕ g` of
 isometries of `L`, or `φ * σ` is such a product, where `σ` exchanges the two summands. -/
@@ -174,8 +152,9 @@ theorem mem_range_orthogonalSumHom_or_mul_orthogonalSumComm_mem (hL : L.IsPosDef
   -- `φ` permutes the orthogonal components of `L ⊕ L`, which are its two summands.
   have himage := LinearMap.BilinForm.IsometryEquiv.image_map_orthComponents
     (L.orthogonalSum L).isSymm_integralForm.isRefl hN.posDef_toQuadraticMap_integralForm
-    { φ.carrierEquiv with map_app' := φ.carrierEquiv_map_integralForm }
-  rw [orthComponents_integralForm_orthogonalSum hL hL hLi hLi, Set.image_pair,
+    φ.toIntegralFormIsometryEquiv
+  rw [toLinearEquiv_toIntegralFormIsometryEquiv,
+    orthComponents_integralForm_orthogonalSum hL hL hLi hLi, Set.image_pair,
     Set.pair_eq_pair_iff] at himage
   rcases himage with ⟨hA, hC⟩ | ⟨hA, hC⟩
   · exact Or.inl (mem_range_orthogonalSumHom_of_map_eq φ hA hC)
@@ -199,8 +178,8 @@ theorem index_range_orthogonalSumHom (hL : L.IsPosDef)
 
 end Isometry
 
-/-- **The isometry group of `L ⊕ L` is the wreath product `O(L) ≀ S₂`.** For a positive definite
-orthogonally indecomposable lattice `L`, `|O(L ⊕ L)| = 2 · |O(L)|²`. -/
+/-- **The isometry group of `L ⊕ L` has order `2 · |O(L)|²`**, the order of the wreath product
+`O(L) ≀ S₂`, for a positive definite orthogonally indecomposable lattice `L`. -/
 theorem natCard_isometry_orthogonalSum_self {L : IntegralLattice V} (hL : L.IsPosDef)
     (hLi : L.integralForm.IsOrthIndecomposable ⊤) :
     Nat.card (Isometry (L.orthogonalSum L) (L.orthogonalSum L)) =
