@@ -133,11 +133,25 @@ theorem coe_specialUnitaryReindexContinuousMulEquiv_apply (e : m ≃ n)
 
 variable {α} in
 @[simp]
-theorem coe_specialUnitaryReindexContinuousMulEquiv_symm_apply (e : m ≃ n)
-    (A : specialUnitaryGroup n α) :
-    ((specialUnitaryReindexContinuousMulEquiv α e).symm A : Matrix m m α) =
-      reindex e.symm e.symm A.val :=
-  (rfl)
+theorem symm_specialUnitaryReindexContinuousMulEquiv (e : m ≃ n) :
+    (specialUnitaryReindexContinuousMulEquiv α e).symm =
+      specialUnitaryReindexContinuousMulEquiv α e.symm :=
+  ContinuousMulEquiv.ext fun _ ↦ (rfl)
+
+variable {α} in
+@[simp]
+theorem specialUnitaryReindexContinuousMulEquiv_refl :
+    specialUnitaryReindexContinuousMulEquiv α (.refl m) = .refl _ :=
+  ContinuousMulEquiv.ext fun _ ↦ Subtype.ext (by simp)
+
+variable {α} in
+@[simp]
+theorem specialUnitaryReindexContinuousMulEquiv_trans_specialUnitaryReindexContinuousMulEquiv
+    {o : Type*} [Fintype o] [DecidableEq o] (e : m ≃ n) (e' : n ≃ o) :
+    (specialUnitaryReindexContinuousMulEquiv α e).trans
+        (specialUnitaryReindexContinuousMulEquiv α e') =
+      specialUnitaryReindexContinuousMulEquiv α (e.trans e') :=
+  ContinuousMulEquiv.ext fun _ ↦ Subtype.ext (by simp)
 
 end SpecialUnitaryReindex
 
