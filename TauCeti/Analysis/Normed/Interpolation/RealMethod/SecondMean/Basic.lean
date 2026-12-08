@@ -107,6 +107,26 @@ theorem meanENormSnd_def (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) :
     C.meanENormSnd θ p₁ u = eLpNorm (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ multHaar :=
   (rfl)
 
+/-- Express the first weighted norm using the extended norm in the first endpoint. -/
+theorem meanENormFst_eq_eLpNorm_eNorm (θ : ℝ) (p₀ : ℝ≥0∞) (u : ℝ → C.inter) :
+    C.meanENormFst θ p₀ u =
+      eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (-θ)) * ‖C.interFst (u t)‖ₑ) p₀ multHaar := by
+  symm
+  simp_rw [← ofReal_norm, ← ENNReal.ofReal_mul' (norm_nonneg _)]
+  rw [meanENormFst_def]
+  exact eLpNorm_ofReal (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖)
+    (ae_pos_multHaar.mono fun t ht ↦ by positivity)
+
+/-- Express the second weighted norm using the extended norm in the second endpoint. -/
+theorem meanENormSnd_eq_eLpNorm_eNorm (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ → C.inter) :
+    C.meanENormSnd θ p₁ u =
+      eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (1 - θ)) * ‖C.interSnd (u t)‖ₑ) p₁ multHaar := by
+  symm
+  simp_rw [← ofReal_norm, ← ENNReal.ofReal_mul' (norm_nonneg _)]
+  rw [meanENormSnd_def]
+  exact eLpNorm_ofReal (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖)
+    (ae_pos_multHaar.mono fun t ht ↦ by positivity)
+
 theorem aestronglyMeasurable_rpow_mul_norm_interFst (hu : AEStronglyMeasurable u multHaar)
     (a : ℝ) : AEStronglyMeasurable (fun t ↦ t ^ a * ‖C.interFst (u t)‖) multHaar :=
   (measurable_id.pow_const a).aestronglyMeasurable.mul
