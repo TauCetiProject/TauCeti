@@ -33,6 +33,9 @@ On a finite linear order:
 * `TauCeti.monotone_isotonicRegression`: the fit is monotone, for all weights.
 * `TauCeti.sum_mul_sub_isotonicRegression_mul_sub_nonpos`: for nonnegative weights, the
   variational inequality `∑ i, w i (y i - θ̂ i) (φ i - θ̂ i) ≤ 0` for every monotone `φ`.
+* `TauCeti.isotonicRegression_eq_of_monotone_of_forall_nonpos`: for nonnegative weights, a
+  monotone vector satisfying the variational inequality agrees with the fit at every index of
+  positive weight.
 * `TauCeti.sum_mul_sub_isotonicRegression_sq_lt`: for positive weights, every other monotone
   vector has a strictly larger weighted sum of squares.
 * `TauCeti.isotonicRegression_eq_iInf_iSup`: for nonnegative weights, the fit is also given by
@@ -380,9 +383,7 @@ section Characterization
 
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrder ι] {w y : ι → ℝ}
 
-/-- **The isotonic fit is monotone**, for all weights on a finite linear order: the max–min
-formula takes its supremum over more block starts and its infimum over fewer block ends as the
-index grows. -/
+/-- **The isotonic fit is monotone**, for all weights on a finite linear order. -/
 theorem monotone_isotonicRegression [Finite ι] (w y : ι → ℝ) :
     Monotone (isotonicRegression w y) := by
   intro i i' hii'
