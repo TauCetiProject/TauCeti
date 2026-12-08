@@ -118,8 +118,7 @@ theorem infinite_properSpinorGenusClassGroup (hL : finrank ℤ L ≤ 1) :
   have hu (ℓ : Nat.Primes) : ∃ u ∈ unitFiltration ℚ_[ℓ] 0,
       (u : ℚ_[ℓ]ˣ ⧸ Subgroup.square ℚ_[ℓ]ˣ) ≠ 1 := by
     obtain ⟨x, hx, hsq⟩ := exists_mem_unitFiltration_not_isSquare (K := ℚ_[ℓ]) two_ne_zero
-    exact ⟨x, unitFiltration_antitone (Nat.zero_le _) hx,
-      fun h ↦ hsq (Subgroup.mem_square.mp ((QuotientGroup.eq_one_iff _).mp h))⟩
+    exact ⟨x, unitFiltration_antitone (Nat.zero_le _) hx, fun h ↦ hsq (by simpa using h)⟩
   choose u hu hu1 using hu
   -- The idele `e ℓ` is `u ℓ` at `ℓ` and `1` at every other place.
   let e (ℓ : Nat.Primes) : RatIdeleGroup := (1, RestrictedProduct.mulSingle _ ℓ (u ℓ))

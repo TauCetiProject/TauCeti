@@ -141,27 +141,22 @@ theorem mk_snd_apply_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup
       RatIdeleGroup.coe_diagonal_snd_apply, Padic.valuation_ratCast] at hmem
   obtain ⟨r, hr⟩ : IsSquare (q : ℚ) := by
     refine Rat.isSquare_iff_even_factorization.mpr ⟨?_, fun p hp ↦ heven ⟨p, hp⟩⟩
-    have hpos := (Units.isSquare_iff_pos _).mp
-      (Subgroup.mem_square.mp ((QuotientGroup.eq_one_iff _).mp hreal))
-    rw [RatIdeleGroup.coe_diagonal_fst] at hpos
-    exact_mod_cast hpos.le
+    have hpos : (0 : ℚ) < q := by simpa using hreal
+    exact hpos.le
   have hr0 : r ≠ 0 := by
     rintro rfl
     simp at hr
   have hqr : q = Units.mk0 r hr0 ^ 2 := Units.ext (by simp [hr, _root_.sq])
-  rw [← hloc p, hqr, map_pow, Prod.pow_snd, RestrictedProduct.pow_apply]
-  exact (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_square.mpr (IsSquare.sq _))
+  rw [← hloc p, hqr, map_pow, Prod.pow_snd, RestrictedProduct.pow_apply, ← squareClassHom_apply,
+    squareClassHom_sq]
 
 /-- **Square ideles lie in `J_U`.** Spinor norms take values in square classes, so the square of
 every idele has trivial square class at every place. -/
 theorem sq_mem_spinorIdeleSubgroup (j : RatIdeleGroup) : j ^ 2 ∈ U.spinorIdeleSubgroup hQ := by
-  rw [mem_spinorIdeleSubgroup_iff, Prod.pow_fst, Prod.pow_snd]
-  refine ⟨?_, fun p ↦ ?_⟩
-  · rw [(QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_square.mpr (IsSquare.sq j.1))]
-    exact one_mem _
-  · rw [RestrictedProduct.pow_apply,
-      (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_square.mpr (IsSquare.sq (j.2 p)))]
-    exact one_mem _
+  rw [mem_spinorIdeleSubgroup_iff, Prod.pow_fst, ← squareClassHom_apply, squareClassHom_sq]
+  refine ⟨one_mem _, fun p ↦ ?_⟩
+  rw [Prod.pow_snd, RestrictedProduct.pow_apply, ← squareClassHom_apply, squareClassHom_sq]
+  exact one_mem _
 
 /-- A unit idele whose square classes are trivial at the real place and at every prime outside a
 set `T` lies in `J_U`, provided the local spinor-norm images contain the unit square classes at
@@ -206,9 +201,9 @@ theorem finiteIndex_range_diagonal_sup_spinorIdeleSubgroup
   -- A unit idele with trivial square classes at the real place and on `T` lies in `J_U`.
   have hker : (ρ.comp W.subtype).ker ≤ ((QuotientGroup.mk' H).comp W.subtype).ker := by
     intro w hw
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.prod_apply, Prod.mk_eq_one,
+    simp only [ρ, MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.prod_apply, Prod.mk_eq_one,
       funext_iff] at hw
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    simp only [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
       QuotientGroup.eq_one_iff]
     refine le_sup_right (a := RatIdeleGroup.diagonal.range) <|
       U.mem_spinorIdeleSubgroup_of_forall_mem hQ T (fun p hp ↦ not_not.mp hp)
@@ -221,10 +216,9 @@ theorem finiteIndex_range_diagonal_sup_spinorIdeleSubgroup
     obtain ⟨q, hq⟩ := RatIdeleGroup.exists_forall_inv_diagonal_mul_mem j
     refine ⟨⟨(RatIdeleGroup.diagonal q)⁻¹ * j,
       Subgroup.mem_comap.mpr ((mem_integralSubgroup _ _).mpr hq)⟩, ?_⟩
-    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, QuotientGroup.mk'_apply,
-      QuotientGroup.mk'_apply, QuotientGroup.eq_iff_div_mem]
-    simpa only [div_eq_mul_inv, mul_inv_rev, inv_inv, mul_inv_cancel_right, inv_mem_iff] using
-      le_sup_left (b := U.spinorIdeleSubgroup hQ) (MonoidHom.mem_range.mpr ⟨q, rfl⟩)
+    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, QuotientGroup.mk'_apply,
+      QuotientGroup.eq_iff_div_mem]
+    simpa using le_sup_left (b := U.spinorIdeleSubgroup hQ) (MonoidHom.mem_range.mpr ⟨q, rfl⟩)
   have : Finite (W ⧸ (ρ.comp W.subtype).ker) :=
     Finite.of_injective _ (QuotientGroup.kerLift_injective (ρ.comp W.subtype))
   have : Finite (RatIdeleGroup ⧸ H) :=
