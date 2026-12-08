@@ -21,6 +21,9 @@ Euclidean division `n / m`.
 
 ## Main results
 
+* `TauCeti.eventually_natCast_lt_two_mul`: a natural sequence asymptotic to its index is
+  eventually less than twice the index.
+
 * `TauCeti.tendsto_atTop_of_eventually_geom_le`: if `1 < c`, `c * v m ≤ v (m + 1)` eventually,
   and `0 < v m` frequently, then `v n → +∞`.
 * `TauCeti.eventually_div_pow_le_div_pow`: for `0 < d < r`, the geometric sequence `M / r ^ k`
@@ -44,6 +47,13 @@ public section
 open Filter
 
 namespace TauCeti
+
+/-- A sequence of natural numbers asymptotic to `l` is eventually less than `2 l`. -/
+theorem eventually_natCast_lt_two_mul {k : ℕ → ℕ}
+    (hk : Tendsto (fun l ↦ (k l : ℝ) / l) atTop (nhds 1)) :
+    ∀ᶠ l : ℕ in atTop, (k l : ℝ) < 2 * l := by
+  filter_upwards [(tendsto_order.1 hk).2 2 one_lt_two, eventually_gt_atTop 0] with l h hl
+  exact (div_lt_iff₀ (Nat.cast_pos.2 hl)).1 h
 
 /-- If `1 < c`, `c * v m ≤ v (m + 1)` eventually, and `0 < v m` frequently, then `v n → +∞` as
 `n → ∞`. -/
