@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.LargeDeviations.Varadhan
 import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Semicontinuity.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Topology.Instances.EReal
@@ -41,9 +40,12 @@ somewhere, so that `sup_y (F y - I y)` is a real number.
 
 ## Main results
 
-* `TauCeti.Probability.neg_coe_tiltedRate`, `TauCeti.Probability.lowerSemicontinuous_tiltedRate`,
-  `TauCeti.Probability.IsGoodRateFunction.tiltedRate`: the tilted rate is `I - F + sup (F - I)`
-  without truncation, it is lower semicontinuous, and it is good when `I` is.
+* `TauCeti.Probability.coe_tiltedRate`, `TauCeti.Probability.neg_coe_tiltedRate`,
+  `TauCeti.Probability.tiltedRate_eq_top_iff`: when `sup (F - I)` is a real number, the tilted
+  rate is `I - F + sup (F - I)` without truncation, and it is `⊤` exactly where `I` is.
+* `TauCeti.Probability.lowerSemicontinuous_tiltedRate`,
+  `TauCeti.Probability.IsGoodRateFunction.tiltedRate`: for an upper semicontinuous `F`, the tilted
+  rate is lower semicontinuous, and it is good when `I` is.
 * `TauCeti.Probability.coe_mul_log_tilted_apply`: the normalized logarithm of a tilted measure is
   a difference of normalized logarithms of exponential moments.
 * `TauCeti.Probability.HasLDP.tilted`: the tilted family satisfies the large deviation principle
@@ -51,9 +53,12 @@ somewhere, so that `sup_y (F y - I y)` is a real number.
 
 ## Implementation notes
 
-The tilted rate is formed in `EReal` and returned to `ℝ≥0∞` by `EReal.toENNReal`. It is
-nonnegative, because `F x - I x ≤ sup_y (F y - I y)` for every `x`, so the truncation is
-invisible, and it is `⊤` exactly where `I` is.
+The tilted rate is formed in `EReal` and returned to `ℝ≥0∞` by `EReal.toENNReal`. When
+`sup_y (F y - I y)` is a real number `c`, for example when `F` is bounded above and `I` is finite
+somewhere (`TauCeti.EReal.exists_iSup_coe_sub_coe_ennreal_eq_coe`), the value `I x - F x + c` is
+nonnegative, because `F x - I x ≤ c` for every `x`. Then the truncation changes nothing and the
+rate is `⊤` exactly where `I` is. Otherwise the rate is constant: `0` when the supremum is `⊥`
+(that is, when `I` is `⊤` everywhere) and `⊤` when the supremum is `⊤`.
 
 ## References
 
@@ -84,40 +89,43 @@ theorem tiltedRate_def (I : X → ℝ≥0∞) (F : X → ℝ) (x : X) :
     tiltedRate I F x = ((I x : EReal) - F x + ⨆ y, ((F y : EReal) - I y)).toENNReal := by
   rw [tiltedRate]
 
-/-- If `F` is bounded above and `I` is finite somewhere, then `sup_y (F y - I y)` is a real
-number. -/
-theorem exists_iSup_coe_sub_coe_ennreal_eq_coe {M : ℝ} (hF : ∀ x, F x ≤ M)
-    (hI : ∃ x, I x ≠ ⊤) : ∃ c : ℝ, ⨆ y, ((F y : EReal) - I y) = c := by
-  obtain ⟨x₀, hx₀⟩ := hI
-  have hbot : ⨆ y, ((F y : EReal) - I y) ≠ ⊥ :=
-    ne_bot_of_le_ne_bot
-      (by rw [TauCeti.EReal.coe_sub_coe_ennreal_of_ne_top hx₀]; exact EReal.coe_ne_bot _)
-      (le_iSup (fun y => (F y : EReal) - I y) x₀)
-  have htop : ⨆ y, ((F y : EReal) - I y) ≠ ⊤ :=
-    ne_top_of_le_ne_top (EReal.coe_ne_top M) <| iSup_le fun y =>
-      TauCeti.EReal.coe_sub_coe_ennreal_le_of_coe_sub_toReal_le fun _ => EReal.coe_le_coe_iff.2
-        ((sub_le_self _ ENNReal.toReal_nonneg).trans (hF y))
-  exact ⟨_, (EReal.coe_toReal htop hbot).symm⟩
-
 /-- When `sup_y (F y - I y)` is a real number `c`, the tilted rate is `I x - F x + c` without
-truncation; this is stated for its negative, `F x - I x - c`. -/
-theorem neg_coe_tiltedRate {c : ℝ} (hc : ⨆ y, ((F y : EReal) - I y) = c) (x : X) :
-    -(tiltedRate I F x : EReal) = (F x : EReal) - I x + -c := by
+truncation. -/
+theorem coe_tiltedRate {c : ℝ} (hc : ⨆ y, ((F y : EReal) - I y) = c) (x : X) :
+    (tiltedRate I F x : EReal) = (I x : EReal) - F x + c := by
   rw [tiltedRate_def, hc]
   by_cases hx : I x = ⊤
   · simp [hx]
   have hle : (F x : EReal) - I x ≤ c := hc ▸ le_iSup (fun y => (F y : EReal) - I y) x
   rw [← EReal.coe_ennreal_toReal hx] at hle ⊢
   norm_cast at hle ⊢
-  rw [EReal.coe_toENNReal (EReal.coe_nonneg.2 (by linarith)), ← EReal.coe_neg]
-  congr 1
+  exact EReal.coe_toENNReal (EReal.coe_nonneg.2 (by linarith))
+
+/-- When `sup_y (F y - I y)` is a real number `c`, the negated tilted rate is `F x - I x - c`. -/
+theorem neg_coe_tiltedRate {c : ℝ} (hc : ⨆ y, ((F y : EReal) - I y) = c) (x : X) :
+    -(tiltedRate I F x : EReal) = (F x : EReal) - I x + -c := by
+  rw [coe_tiltedRate hc]
+  by_cases hx : I x = ⊤
+  · simp [hx]
+  rw [← EReal.coe_ennreal_toReal hx]
+  norm_cast
   ring
+
+/-- When `sup_y (F y - I y)` is a real number, the tilted rate is `⊤` exactly where `I` is. -/
+theorem tiltedRate_eq_top_iff {c : ℝ} (hc : ⨆ y, ((F y : EReal) - I y) = c) {x : X} :
+    tiltedRate I F x = ⊤ ↔ I x = ⊤ := by
+  rw [← EReal.coe_ennreal_eq_top_iff, coe_tiltedRate hc]
+  by_cases hx : I x = ⊤
+  · simp [hx]
+  rw [← EReal.coe_ennreal_toReal hx, ← EReal.coe_sub, ← EReal.coe_add]
+  exact iff_of_false (EReal.coe_ne_top _) hx
 
 variable [TopologicalSpace X]
 
-/-- For a lower semicontinuous `I` and a continuous `F`, the tilted rate is lower
+/-- For a lower semicontinuous `I` and an upper semicontinuous `F`, the tilted rate is lower
 semicontinuous. -/
-theorem lowerSemicontinuous_tiltedRate (hI : LowerSemicontinuous I) (hF : Continuous F) :
+theorem lowerSemicontinuous_tiltedRate (hI : LowerSemicontinuous I)
+    (hF : UpperSemicontinuous F) :
     LowerSemicontinuous (tiltedRate I F) := by
   -- If `sup_y (F y - I y)` is `⊥` or `⊤`, the tilted rate is constant, `0` or `⊤`.
   by_cases hbot : ⨆ y, ((F y : EReal) - I y) = ⊥
@@ -132,7 +140,7 @@ theorem lowerSemicontinuous_tiltedRate (hI : LowerSemicontinuous I) (hF : Contin
     exact h0 ▸ lowerSemicontinuous_const
   set c := (⨆ y, ((F y : EReal) - I y)).toReal
   have hc : ⨆ y, ((F y : EReal) - I y) = c := (EReal.coe_toReal htop hbot).symm
-  -- `I x - F x + c = I x + (c - F x)`, the sum of a lower semicontinuous and a continuous term.
+  -- `I x - F x + c = I x + (c - F x)`, a sum of two lower semicontinuous terms, the second real.
   have hsum : tiltedRate I F = fun x => ((I x : EReal) + ((c - F x : ℝ) : EReal)).toENNReal := by
     ext x
     rw [tiltedRate_def, hc, EReal.coe_sub, sub_eq_add_neg, sub_eq_add_neg, add_assoc,
@@ -141,54 +149,49 @@ theorem lowerSemicontinuous_tiltedRate (hI : LowerSemicontinuous I) (hF : Contin
   exact EReal.continuous_toENNReal.comp_lowerSemicontinuous
     ((continuous_coe_ennreal_ereal.comp_lowerSemicontinuous hI
       fun _ _ => EReal.coe_ennreal_le_coe_ennreal_iff.2).add'
-      (continuous_coe_real_ereal.comp (continuous_const.sub hF)).lowerSemicontinuous
+      ((continuous_coe_real_ereal.comp (continuous_sub_left c)).comp_upperSemicontinuous_antitone
+        hF fun _ _ h => EReal.coe_le_coe_iff.2 (sub_le_sub_left h c))
       fun x => EReal.continuousAt_add (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _)))
     fun _ _ => EReal.toENNReal_le_toENNReal
 
-/-- For a good rate function `I` that is finite somewhere and a continuous `F` bounded above, the
-tilted rate is good: its sublevel sets are closed subsets of sublevel sets of `I`. -/
-theorem IsGoodRateFunction.tiltedRate (hI : IsGoodRateFunction I) (hF : Continuous F) {M : ℝ}
-    (hM : ∀ x, F x ≤ M) (hfin : ∃ x, I x ≠ ⊤) : IsGoodRateFunction (tiltedRate I F) := by
-  obtain ⟨c, hc⟩ := exists_iSup_coe_sub_coe_ennreal_eq_coe hM hfin
+/-- For a good rate function `I` that is finite somewhere and an upper semicontinuous `F` bounded
+above, the tilted rate is good: its sublevel sets are closed subsets of sublevel sets of `I`. -/
+theorem IsGoodRateFunction.tiltedRate (hI : IsGoodRateFunction I) (hF : UpperSemicontinuous F)
+    {M : ℝ} (hM : ∀ x, F x ≤ M) (hfin : ∃ x, I x ≠ ⊤) : IsGoodRateFunction (tiltedRate I F) := by
+  obtain ⟨c, hc⟩ := TauCeti.EReal.exists_iSup_coe_sub_coe_ennreal_eq_coe hM hfin
   have hlsc := lowerSemicontinuous_tiltedRate hI.lowerSemicontinuous hF
   refine ⟨hlsc, fun α hα => (hI.isCompact_sublevel (α + ENNReal.ofReal (M - c))
     (ENNReal.add_ne_top.2 ⟨hα, ENNReal.ofReal_ne_top⟩)).of_isClosed_subset
-      (hlsc.isClosed_preimage α) fun x (hx : Probability.tiltedRate I F x ≤ α) => ?_⟩
+      (hlsc.isClosed_preimage α) fun x hx => ?_⟩
+  rw [Set.mem_ofPred_eq] at hx ⊢
   -- `I x = tiltedRate I F x + F x - c ≤ α + (M - c)`.
   have hJ := neg_coe_tiltedRate hc x
   by_cases hIx : I x = ⊤
-  · have htop : Probability.tiltedRate I F x = ⊤ := by simp [tiltedRate_def, hc, hIx]
-    exact absurd (top_le_iff.1 (htop ▸ hx)) hα
+  · exact absurd (top_le_iff.1 ((tiltedRate_eq_top_iff hc).2 hIx ▸ hx)) hα
   rw [← EReal.coe_ennreal_toReal hIx, ← EReal.coe_ennreal_toReal (ne_top_of_le_ne_top hα hx)]
     at hJ
   norm_cast at hJ
-  change I x ≤ α + ENNReal.ofReal (M - c)
   rw [← ENNReal.ofReal_toReal hIx, ← ENNReal.ofReal_toReal hα]
   refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
   linarith [ENNReal.toReal_mono hα hx, hM x]
 
 end Rate
 
-variable [TopologicalSpace X] [MeasurableSpace X]
+variable [MeasurableSpace X]
 
-/-- The normalized logarithm of the measure of a set `A` under the law tilted by `F / e` is the
-normalized logarithm of the exponential moment of `F` over `A`, minus that of the full
+/-- The normalized logarithm of the measure of a set `A` under the law tilted by `f / e` is the
+normalized logarithm of the exponential moment of `f` over `A`, minus that of the full
 exponential moment. -/
-theorem coe_mul_log_tilted_apply [OpensMeasurableSpace X] (ν : Measure X) [IsFiniteMeasure ν]
-    (F : X →ᵇ ℝ) (e : ℝ≥0) (A : Set X) :
-    ((e : ℝ) : EReal) * ENNReal.log (ν.tilted (fun x => F x / e) A) =
-      ((e : ℝ) : EReal) * ENNReal.log (∫⁻ x in A, ENNReal.ofReal (Real.exp (F x / e)) ∂ν) +
-        -(((e : ℝ) : EReal) * ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F x / e)) ∂ν)) := by
-  have hint : Integrable (fun x => Real.exp (F x / e)) ν :=
-    .of_bound (F.continuous.div_const _).rexp.measurable.aestronglyMeasurable
-      (Real.exp (‖F‖ / e)) (ae_of_all _ fun x => by
-        rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        exact Real.exp_le_exp.2 (div_le_div_of_nonneg_right (F.apply_le_norm x) e.coe_nonneg))
-  rw [TauCeti.tilted_apply_eq_div hint, div_eq_mul_inv (G := ℝ≥0∞), ENNReal.log_mul_add,
+theorem coe_mul_log_tilted_apply {ν : Measure X} [SFinite ν] {f : X → ℝ} {e : ℝ≥0}
+    (hf : Integrable (fun x => Real.exp (f x / e)) ν) (A : Set X) :
+    ((e : ℝ) : EReal) * ENNReal.log (ν.tilted (fun x => f x / e) A) =
+      ((e : ℝ) : EReal) * ENNReal.log (∫⁻ x in A, ENNReal.ofReal (Real.exp (f x / e)) ∂ν) +
+        -(((e : ℝ) : EReal) * ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (f x / e)) ∂ν)) := by
+  rw [TauCeti.tilted_apply_eq_div hf, div_eq_mul_inv (G := ℝ≥0∞), ENNReal.log_mul_add,
     ENNReal.log_inv, EReal.left_distrib_of_nonneg_of_ne_top (by exact_mod_cast e.coe_nonneg)
       (EReal.coe_ne_top _), mul_neg]
 
-variable {l : Filter ι} {ε : ι → ℝ≥0} {μ : ι → Measure X} {I : X → ℝ≥0∞}
+variable [TopologicalSpace X] {l : Filter ι} {ε : ι → ℝ≥0} {μ : ι → Measure X} {I : X → ℝ≥0∞}
 
 /-- **Exponential tilting.** Let measures `μ i` satisfy a large deviation principle with rate
 function `I` at an inverse speed tending to `0`, and let `I` be finite somewhere. For a
@@ -201,7 +204,7 @@ For probability measures along a nontrivial filter, `I` is finite somewhere by
 theorem HasLDP.tilted [OpensMeasurableSpace X]
     (h : HasLDP l ε μ I) (hε : Tendsto ε l (𝓝 0)) (hI : ∃ x, I x ≠ ⊤) (F : X →ᵇ ℝ) :
     HasLDP l ε (fun i => (μ i).tilted fun x => F x / ε i) (tiltedRate I F) := by
-  obtain ⟨c, hc⟩ := exists_iSup_coe_sub_coe_ennreal_eq_coe F.apply_le_norm hI
+  obtain ⟨c, hc⟩ := TauCeti.EReal.exists_iSup_coe_sub_coe_ennreal_eq_coe F.apply_le_norm hI
   -- The normalized logarithm of a tilted measure splits into a restricted exponential moment and
   -- the negated normalized logarithm of the full one, which tends to `-c` by Varadhan's lemma.
   have hneg : Tendsto (fun i => -(((ε i : ℝ) : EReal) *
@@ -222,10 +225,15 @@ theorem HasLDP.tilted [OpensMeasurableSpace X]
           ENNReal.log (∫⁻ x, ENNReal.ofReal (Real.exp (F x / ε i)) ∂μ i)) :=
     hfin.mono fun i hi => by
       have : IsFiniteMeasure (μ i) := ⟨hi⟩
-      exact coe_mul_log_tilted_apply (μ i) F (ε i) A
+      -- `exp (F / ε i)` is bounded by `exp (‖F‖ / ε i)`, hence integrable for a finite measure.
+      refine coe_mul_log_tilted_apply (.of_bound
+        (F.continuous.div_const _).rexp.measurable.aestronglyMeasurable
+        (Real.exp (‖F‖ / ε i)) (ae_of_all _ fun x => ?_)) A
+      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+      exact Real.exp_le_exp.2 (div_le_div_of_nonneg_right (F.apply_le_norm x) (ε i).coe_nonneg)
   have hc₁ : (-(c : EReal)) ≠ ⊤ := by simp
   have hc₂ : (-(c : EReal)) ≠ ⊥ := by simp
-  refine ⟨lowerSemicontinuous_tiltedRate h.lowerSemicontinuous F.continuous,
+  refine ⟨lowerSemicontinuous_tiltedRate h.lowerSemicontinuous F.continuous.upperSemicontinuous,
     fun G hG => ?_, fun C hC => ?_⟩
   · rw [liminf_congr (hlog G), EReal.liminf_add_of_right_tendsto hneg (Or.inr hc₁) (Or.inr hc₂)]
     calc -((⨅ x ∈ G, tiltedRate I F x : ℝ≥0∞) : EReal)
