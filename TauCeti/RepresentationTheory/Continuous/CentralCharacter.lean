@@ -91,10 +91,12 @@ open Representation Topology
 
 namespace ContRepresentation
 
-variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
-  [TopologicalSpace V] [IsTopologicalAddGroup V]
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] [TopologicalSpace V]
+  [IsTopologicalAddGroup V]
 
-section WeightSpace
+section Monoid
+
+variable {G : Type*} [Monoid G]
 
 /-- The vectors on which a continuous representation acts through a character form a closed
 subspace. -/
@@ -107,13 +109,45 @@ theorem isClosed_weightSpace [T2Space V] [ContinuousConstSMul R V]
   rw [this]
   exact isClosed_iInter fun g ↦ isClosed_eq (π g).continuous (continuous_const_smul _)
 
--- Not `@[simp]`: `simp` rewrites the right-hand side to `π.toRepresentation.invariants` by
--- `Representation.weightSpace_one`, which is not syntactically `π.invariants`.
+-- Not `@[simp]`: for a group, `simp` rewrites the right-hand side to
+-- `π.toRepresentation.invariants` by `Representation.weightSpace_one`, which is not syntactically
+-- `π.invariants`.
 /-- The invariants of a continuous representation are the vectors on which it acts through the
 trivial character. -/
 theorem invariants_eq_weightSpace_one (π : ContRepresentation R G V) :
     π.invariants = π.toRepresentation.weightSpace 1 :=
   SetLike.ext fun _ ↦ by simp [mem_invariants]
+
+variable {W : Type*} [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
+  {ρ : ContRepresentation R G V} {σ : ContRepresentation R G W} {H : Type*} [Monoid H]
+
+/-- An equivalence of continuous representations carries the vectors on which `H` acts through a
+character, via `f : H →* G`, to the vectors on which it acts through the same character. -/
+theorem Equiv.apply_mem_weightSpace_restrict_iff (e : ρ.Equiv σ) (f : H →* G) (c : H →* R)
+    (v : V) :
+    e v ∈ (σ.restrict f).toRepresentation.weightSpace c ↔
+      v ∈ (ρ.restrict f).toRepresentation.weightSpace c :=
+  Representation.Equiv.apply_mem_weightSpace_iff <|
+    .mk (e.toContinuousLinearEquiv : V ≃ₗ[R] W) fun h ↦
+      LinearMap.ext fun w ↦ ContinuousLinearMap.ext_iff.mp (e.isIntertwining (f h)) w
+
+/-- An equivalence of continuous representations maps the weight space of `H`, acting via
+`f : H →* G`, onto the weight space for the same character. -/
+theorem Equiv.map_weightSpace_restrict (e : ρ.Equiv σ) (f : H →* G) (c : H →* R) :
+    ((ρ.restrict f).toRepresentation.weightSpace c).map
+        (e.toContinuousLinearEquiv : V →ₗ[R] W) =
+      (σ.restrict f).toRepresentation.weightSpace c := by
+  ext w
+  refine ⟨?_, fun hw ↦ ⟨e.symm w, ?_, e.apply_symm_apply w⟩⟩
+  · rintro ⟨v, hv, rfl⟩
+    exact (e.apply_mem_weightSpace_restrict_iff f c v).mpr hv
+  · exact (e.apply_mem_weightSpace_restrict_iff f c (e.symm w)).mp (by rwa [e.apply_symm_apply])
+
+end Monoid
+
+variable {G : Type*} [Group G]
+
+section WeightSpace
 
 variable {Z : Subgroup G}
 
@@ -158,31 +192,7 @@ end WeightSpace
 section Equiv
 
 variable {W : Type*} [AddCommGroup W] [Module R W] [TopologicalSpace W] [IsTopologicalAddGroup W]
-  {ρ : ContRepresentation R G V} {σ : ContRepresentation R G W} {H : Type*} [Monoid H]
-
-/-- An equivalence of continuous representations carries the vectors on which `H` acts through a
-character, via `f : H →* G`, to the vectors on which it acts through the same character. -/
-theorem Equiv.apply_mem_weightSpace_restrict_iff (e : ρ.Equiv σ) (f : H →* G) (c : H →* R)
-    (v : V) :
-    e v ∈ (σ.restrict f).toRepresentation.weightSpace c ↔
-      v ∈ (ρ.restrict f).toRepresentation.weightSpace c :=
-  Representation.Equiv.apply_mem_weightSpace_iff <|
-    .mk (e.toContinuousLinearEquiv : V ≃ₗ[R] W) fun h ↦
-      LinearMap.ext fun w ↦ ContinuousLinearMap.ext_iff.mp (e.isIntertwining (f h)) w
-
-/-- An equivalence of continuous representations maps the weight space of `H`, acting via
-`f : H →* G`, onto the weight space for the same character. -/
-theorem Equiv.map_weightSpace_restrict (e : ρ.Equiv σ) (f : H →* G) (c : H →* R) :
-    ((ρ.restrict f).toRepresentation.weightSpace c).map
-        (e.toContinuousLinearEquiv : V →ₗ[R] W) =
-      (σ.restrict f).toRepresentation.weightSpace c := by
-  ext w
-  refine ⟨?_, fun hw ↦ ⟨e.symm w, ?_, e.apply_symm_apply w⟩⟩
-  · rintro ⟨v, hv, rfl⟩
-    exact (e.apply_mem_weightSpace_restrict_iff f c v).mpr hv
-  · exact (e.apply_mem_weightSpace_restrict_iff f c (e.symm w)).mp (by rwa [e.apply_symm_apply])
-
-variable {Z : Subgroup G}
+  {ρ : ContRepresentation R G V} {σ : ContRepresentation R G W} {Z : Subgroup G}
 
 /-- An equivalence of continuous representations restricts to an equivalence of the
 subrepresentations on which a central subgroup acts through a given character. -/

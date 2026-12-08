@@ -215,18 +215,8 @@ scalars, these `Z`-invariants are the space `C_δ(G, V)` with the diagonal actio
 noncomputable def invariantsCoind₁EquivQuotient (hπ : Continuous fun gv : G × V ↦ π gv.1 gv.2)
     (hq : IsProperMap (QuotientGroup.mk : G → G ⧸ Z)) :
     (quotientToInvariants π.coind₁ Z).Equiv (trivial R (G ⧸ Z) V).coind₁ :=
-  .mk (((π.coind₁EquivTrivial hπ).toContinuousLinearEquiv.ofSubmodules _ _ (by
-      -- the untwisting intertwines the actions of `Z`, so it matches their fixed vectors
-      ext F
-      refine ⟨?_, fun hF ↦ ⟨(π.coind₁EquivTrivial hπ).symm F, ?_,
-        (π.coind₁EquivTrivial hπ).apply_symm_apply F⟩⟩
-      · rintro ⟨F, hF, rfl⟩
-        refine mem_invariants_restrict.mpr fun z hz ↦ ?_
-        simpa [mem_invariants_restrict.mp hF z hz] using
-          congr($((π.coind₁EquivTrivial hπ).isIntertwining z) F).symm
-      · refine mem_invariants_restrict.mpr fun z hz ↦ ?_
-        simpa [mem_invariants_restrict.mp hF z hz, Equiv.toContinuousLinearEquiv_apply] using
-          congr($((π.coind₁EquivTrivial hπ).symm.isIntertwining z) F).symm)).trans
+  .mk (((π.coind₁EquivTrivial hπ).toContinuousLinearEquiv.ofSubmodules _ _
+      ((π.coind₁EquivTrivial hπ).map_invariants_restrict Z.subtype)).trans
     (continuousMapQuotientEquiv R hq).symm.toContinuousLinearEquiv) fun g ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
     ext F y
