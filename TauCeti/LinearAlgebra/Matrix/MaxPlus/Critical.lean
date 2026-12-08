@@ -372,9 +372,7 @@ theorem eq_sup_kleenePlus_of_isEigenpair (h0 : IsGreatest A.cycleMeans 0)
     x = fun l ↦ (univ.filter A.IsCriticalNode).sup fun i ↦ kleenePlus A l i + x i := by
   funext l
   refine le_antisymm ?_ (Finset.sup_le fun i _ ↦ hx.kleenePlus_apply_add_le l i)
-  by_cases hl : x l = ⊥
-  · simp [hl]
-  obtain ⟨N, w, k, c, hw0, hwc, hw, hcx, hc⟩ := hx.exists_saturated_walk hl
+  obtain ⟨N, w, k, c, hw0, hwc, hw, hcx, hc⟩ := hx.exists_saturated_walk l
   simp only [WithBot.coe_zero, zero_add] at hw hc
   -- The closed walk `c` saturates the eigenvector inequalities, so it has weight `0`.
   have hcrit : A.IsCriticalNode (c 0) := by

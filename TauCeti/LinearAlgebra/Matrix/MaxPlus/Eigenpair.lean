@@ -73,7 +73,8 @@ theorem IsEigenpair.exists_saturating_entry (h : A.IsEigenpair μ x) {i : n} (hi
 positive length from `l` along which the eigenvector equations hold with equality, and which ends
 on a closed walk along which they hold with equality too, the eigenvector being finite on that
 closed walk. -/
-theorem IsEigenpair.exists_saturated_walk (h : A.IsEigenpair μ x) {l : n} (hl : x l ≠ ⊥) :
+private theorem IsEigenpair.exists_saturated_walk_of_ne_bot (h : A.IsEigenpair μ x) {l : n}
+    (hl : x l ≠ ⊥) :
     ∃ (N : ℕ) (w : Fin (N + 2) → n) (k : ℕ) (c : Fin (k + 1) → n),
       w 0 = l ∧ w (Fin.last (N + 1)) = c 0 ∧
       (∀ t : Fin (N + 1), A (w t.castSucc) (w t.succ) + x (w t.succ) = μ + x (w t.castSucc)) ∧
@@ -97,6 +98,32 @@ theorem IsEigenpair.exists_saturated_walk (h : A.IsEigenpair μ x) {l : n} (hl :
   · have hstep : f^[(t + 1).val] s = f (f^[t.val] s) := by
       simpa only [finRotate_apply] using (Function.iterate_finRotate f s hk t).symm
     simpa only [hstep] using hf (f^[t.val] s)
+
+
+/-- From every coordinate `l` of an eigenvector, a walk of positive length along which the
+eigenvector equations hold with equality leads to a closed walk along which they hold with
+equality too, the eigenvector being finite on that closed walk. When `x l = ⊥`, the walk first
+moves to a finite coordinate. -/
+theorem IsEigenpair.exists_saturated_walk (h : A.IsEigenpair μ x) (l : n) :
+    ∃ (N : ℕ) (w : Fin (N + 2) → n) (k : ℕ) (c : Fin (k + 1) → n),
+      w 0 = l ∧ w (Fin.last (N + 1)) = c 0 ∧
+      (∀ t : Fin (N + 1), A (w t.castSucc) (w t.succ) + x (w t.succ) = μ + x (w t.castSucc)) ∧
+      (∀ t, x (c t) ≠ ⊥) ∧ ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) = μ + x (c t) := by
+  by_cases hl : x l = ⊥
+  · obtain ⟨i, hi⟩ := h.exists_ne_bot
+    obtain ⟨N, w, k, c, hw0, hwc, hw, hcx, hc⟩ := h.exists_saturated_walk_of_ne_bot hi
+    -- Every arc from `l` to a finite coordinate is `⊥`, since `x l = ⊥`.
+    have hli : A l i + x i = μ + x l := by
+      have hrow := h.apply_eq l
+      rw [hl, WithBot.add_bot, mpMulVec_apply, Finset.sup_eq_bot_iff] at hrow
+      rw [hl, WithBot.add_bot]
+      exact hrow i (mem_univ i)
+    refine ⟨N + 1, Fin.cons l w, k, c, rfl, by rw [← Fin.succ_last, Fin.cons_succ, hwc],
+      fun t ↦ ?_, hcx, hc⟩
+    cases t using Fin.cases with
+    | zero => simpa [hw0] using hli
+    | succ t => simpa [← Fin.succ_castSucc] using hw t
+  · exact h.exists_saturated_walk_of_ne_bot hl
 
 end Eigenpair
 
@@ -150,8 +177,8 @@ variable {A : Matrix n n (WithBot R)} {μ : R} {x : n → WithBot R}
 /-- Every eigenvalue of a max-plus matrix over a finite index type is the mean of a closed
 walk of finite weight. The matrix need not be irreducible and may have entries `⊥`. -/
 theorem mem_cycleMeans_of_isEigenpair (h : A.IsEigenpair μ x) : μ ∈ A.cycleMeans := by
-  obtain ⟨i, hi⟩ := h.exists_ne_bot
-  obtain ⟨-, -, k, c, -, -, -, hcx, hc⟩ := h.exists_saturated_walk hi
+  obtain ⟨i, -⟩ := h.exists_ne_bot
+  obtain ⟨-, -, k, c, -, -, -, hcx, hc⟩ := h.exists_saturated_walk i
   exact (A.mem_cycleMeans_iff μ).mpr ⟨k, c, A.cycleWeight_eq_of_saturated c hcx hc⟩
 
 variable [IsOrderedAddMonoid R]
