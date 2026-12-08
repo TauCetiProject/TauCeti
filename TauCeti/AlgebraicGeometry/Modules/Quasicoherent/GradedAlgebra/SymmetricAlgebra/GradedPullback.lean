@@ -30,7 +30,9 @@ a morphism of graded quasicoherent algebras whose direct sum is an isomorphism i
 * `TauCeti.AlgebraicGeometry.pullbackGradedSymmetricAlgebraIso`: the isomorphism
   `g^* (Sym F) ≅ Sym (g^* F)` of graded quasicoherent algebras.
 * `TauCeti.AlgebraicGeometry.symmetricAlgebraPullbackToPullback_degreeOne`: in degree one, the
-  inverse `Sym (g^* F) ⟶ g^* (Sym F)` of this isomorphism is the pullback of `F ≅ Sym¹ F`.
+  inverse `Sym (g^* F) ⟶ g^* (Sym F)` of this isomorphism is the pullback of `F ≅ Sym¹ F`; as
+  morphisms of module sheaves, this is
+  `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback`.
 
 ## References
 
@@ -157,6 +159,38 @@ theorem symmetricAlgebraPullbackToPullback_degreeOne :
         degreeOne.map (symmetricAlgebraPullbackToPullback g F) =
       pullbackDegreeOneSymmetricAlgebra g F :=
   gradedSymmetricAlgebraDegreeOneIso_inv_app_comp_degreeOne_map_lift _
+
+/-- In degree one, `symmetricAlgebraPullbackToPullback : Sym (g^* F) ⟶ g^* (Sym F)` carries the
+identification `g^* F ≅ Sym¹ (g^* F)` to the pullback of the identification `F ≅ Sym¹ F`, as
+morphisms of module sheaves. -/
+@[reassoc]
+theorem gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback :
+    (gradedSymmetricAlgebraXOneIso ((QuasicoherentSheaf.pullback g).obj F)).inv ≫
+        (symmetricAlgebraPullbackToPullback g F).hom.hom.hom 1 =
+      eqToHom (QuasicoherentSheaf.pullback_obj_obj g F) ≫
+        (Scheme.Modules.pullback g).map (gradedSymmetricAlgebraXOneIso F).inv ≫
+          eqToHom (pullback_obj_obj_X g _ 1).symm := by
+  have h := congrArg InducedCategory.Hom.hom (symmetricAlgebraPullbackToPullback_degreeOne g F)
+  simp only [ObjectProperty.FullSubcategory.comp_hom, degree_map_hom,
+    gradedSymmetricAlgebraDegreeOneIso_inv_app_hom, QuasicoherentSheaf.pullback_map_hom,
+    pullbackDegreeIso_inv_app_hom] at h
+  rw [gradedSymmetricAlgebraXOneIso_inv, gradedSymmetricAlgebraXOneIso_inv]
+  -- `h` and the goal mix the categories `X.Modules` and `SheafOfModules X.ringCatSheaf`, and
+  -- describe `Sym¹` through different but equal objects, so the transports are cancelled for
+  -- abstract modules, as in `symmetricAlgebraι_comp_symmetricAlgebraPullbackToPullback`
+  have key {P Q Q' R R' T T' : X.Modules} {C C' D D' : Y.Modules} (a : P ⟶ Q) (e₁ : Q = Q')
+      (e₂ : Q' = R) (θ : R ⟶ R') (e₃ : R' = T') (e₄ : P = (Scheme.Modules.pullback g).obj C')
+      (b : C' ⟶ C) (eb : C = D) (eb' : C = D') (e₆ : (Scheme.Modules.pullback g).obj D = T)
+      (e₇ : T = T') (e₈ : Q = R) (e₉ : (Scheme.Modules.pullback g).obj D' = R')
+      (h : (a ≫ eqToHom e₁) ≫ eqToHom e₂ ≫ θ ≫ eqToHom e₃ =
+        (eqToHom e₄ ≫ (Scheme.Modules.pullback g).map (b ≫ eqToHom eb) ≫ eqToHom e₆) ≫
+          eqToHom e₇) :
+      (a ≫ eqToHom e₈) ≫ θ =
+        eqToHom e₄ ≫ (Scheme.Modules.pullback g).map (b ≫ eqToHom eb') ≫ eqToHom e₉ := by
+    subst e₁ e₂ eb eb' e₆ e₇ e₃ e₄
+    simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
+    exact h
+  exact key _ _ _ _ _ _ _ _ _ _ _ _ _ h
 
 /-- Taking the direct sum of `pullbackGradedSymmetricAlgebraIso` recovers the isomorphism
 `pullbackSymmetricAlgebraIso` of quasicoherent algebras, through the comparison
