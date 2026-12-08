@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 
 /-!
 # Contraction of a simple graph
@@ -18,6 +18,8 @@ loop that arises when `u` and `v` are adjacent is discarded and parallel edges a
 ## Main definitions
 
 * `SimpleGraph.contract`: the contraction of the pair `u`, `v`.
+* `SimpleGraph.collapse`: the vertex map sending `v` to `u` and fixing the other vertices.
+* `SimpleGraph.contractHom`: the canonical homomorphism from `G - uv` to `G / uv`.
 
 ## Main statements
 
@@ -81,5 +83,42 @@ adjacent in `G`, or one of them is `u` and the other is adjacent to `v` in `G`. 
   refine ⟨?_, fun h ↦ ⟨fun e ↦ h.ne (congrArg Subtype.val e), Or.inl h⟩⟩
   rintro ⟨-, h | ⟨h, -⟩ | ⟨h, -⟩⟩
   exacts [h, absurd h hx, absurd h hy]
+
+open Classical in
+/-- The map `V → {x // x ≠ v}` sending `v` to `u` and fixing the other vertices. -/
+noncomputable def collapse (huv : u ≠ v) (x : V) : {w // w ≠ v} :=
+  if h : x = v then ⟨u, huv⟩ else ⟨x, h⟩
+
+/-- The vertex removed by contraction is sent to the merged vertex. -/
+@[simp] theorem collapse_self (huv : u ≠ v) : collapse huv v = ⟨u, huv⟩ :=
+  dite_eq_left rfl
+
+/-- Contraction fixes every vertex other than the removed vertex. -/
+@[simp] theorem collapse_of_ne (huv : u ≠ v) {x : V} (hx : x ≠ v) : collapse huv x = ⟨x, hx⟩ :=
+  dite_eq_right hx
+
+variable (G) in
+/-- The canonical homomorphism from `G - uv` to `G / uv`, sending `v` to `u`. -/
+noncomputable def contractHom (huv : u ≠ v) : G.deleteEdges {s(u, v)} →g G.contract u v where
+  toFun := collapse huv
+  map_rel' := by
+    intro x y h
+    rw [deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff] at h
+    obtain ⟨hxy, hne⟩ := h
+    -- an edge `vy` of `G - uv` has `y ≠ u`, and gives the edge `uy` of the contraction
+    have key {y : V} (hy : G.Adj v y) (hyu : y ≠ u) :
+        (G.contract u v).Adj (collapse huv v) (collapse huv y) := by
+      rw [collapse_self, collapse_of_ne huv hy.ne', contract_adj_left]
+      exact ⟨hyu, Or.inr hy⟩
+    rcases eq_or_ne x v with rfl | hx
+    · exact key hxy fun e ↦ hne (Or.inr ⟨rfl, e⟩)
+    rcases eq_or_ne y v with rfl | hy
+    · exact (key hxy.symm fun e ↦ hne (Or.inl ⟨e, rfl⟩)).symm
+    rw [collapse_of_ne huv hx, collapse_of_ne huv hy, contract_adj]
+    exact ⟨fun e ↦ hxy.ne (congrArg Subtype.val e), Or.inl hxy⟩
+
+/-- The contraction homomorphism acts on vertices by collapsing `v` to `u`. -/
+@[simp] theorem contractHom_apply (huv : u ≠ v) (x : V) :
+    G.contractHom huv x = collapse huv x := (rfl)
 
 end SimpleGraph

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial
 public import TauCeti.Combinatorics.SimpleGraph.Contract
 
@@ -40,35 +39,6 @@ open Polynomial
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V} {u v : V}
-
-open Classical in
-/-- The map `V → {x // x ≠ v}` sending `v` to `u` and fixing the other vertices. -/
-private noncomputable def collapse (huv : u ≠ v) (x : V) : {w // w ≠ v} :=
-  if h : x = v then ⟨u, huv⟩ else ⟨x, h⟩
-
-private theorem collapse_self (huv : u ≠ v) : collapse huv v = ⟨u, huv⟩ :=
-  dite_eq_left rfl
-
-private theorem collapse_of_ne (huv : u ≠ v) {x : V} (hx : x ≠ v) : collapse huv x = ⟨x, hx⟩ :=
-  dite_eq_right hx
-
-/-- The collapsing map is a homomorphism from `G - uv` to the contraction `G / uv`. -/
-private theorem contract_adj_collapse (huv : u ≠ v) {x y : V}
-    (h : (G.deleteEdges {s(u, v)}).Adj x y) :
-    (G.contract u v).Adj (collapse huv x) (collapse huv y) := by
-  rw [deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff] at h
-  obtain ⟨hxy, hne⟩ := h
-  -- an edge `vy` of `G - uv` has `y ≠ u`, and gives the edge `uy` of the contraction
-  have key {y : V} (hy : G.Adj v y) (hyu : y ≠ u) :
-      (G.contract u v).Adj (collapse huv v) (collapse huv y) := by
-    rw [collapse_self, collapse_of_ne huv hy.ne', contract_adj_left]
-    exact ⟨hyu, Or.inr hy⟩
-  rcases eq_or_ne x v with rfl | hx
-  · exact key hxy fun e ↦ hne (Or.inr ⟨rfl, e⟩)
-  rcases eq_or_ne y v with rfl | hy
-  · exact (key hxy.symm fun e ↦ hne (Or.inl ⟨e, rfl⟩)).symm
-  rw [collapse_of_ne huv hx, collapse_of_ne huv hy, contract_adj]
-  exact ⟨fun e ↦ hxy.ne (congrArg Subtype.val e), Or.inl hxy⟩
 
 /-- A proper colouring of `G - uv` that gives `u` and `v` the same colour is proper for the
 contraction `G / uv`. -/
@@ -113,7 +83,7 @@ theorem natCard_coloring_deleteEdges_eq (huv : u ≠ v) (α : Type*) :
   refine Nat.card_congr
     { toFun c := Coloring.mk (fun x ↦ c.val x) fun h ↦ ne_of_contract_adj c.val c.property h
       invFun c := ⟨Coloring.mk (fun x ↦ c (collapse huv x)) fun h ↦
-        c.valid (contract_adj_collapse huv h),
+        c.valid (by simpa only [contractHom_apply] using (G.contractHom huv).map_adj h),
         (congrArg c (collapse_of_ne huv huv)).trans (congrArg c (collapse_self huv)).symm⟩
       left_inv c := Subtype.ext <| DFunLike.ext _ _ fun x ↦ ?_
       right_inv c := DFunLike.ext _ _ fun x ↦ congrArg c (collapse_of_ne huv x.property) }
