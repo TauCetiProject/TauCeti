@@ -370,7 +370,7 @@ theorem divSpanSingleton_mul (a : R) :
     Subtype.ext (mul_comm t a)
   rw [this, divSpanSingleton_apply, LinearEquiv.toSpanSingletonOfInjective_symm_mk_smul]
 
-/-- `σ.divSpanSingleton ht` is determined by `σ t * σ.divSpanSingleton ht x = σ x`. -/
+/-- `σ t * σ.divSpanSingleton ht x = σ x`, so `σ.divSpanSingleton ht` divides `σ x` by `σ t`. -/
 theorem mul_divSpanSingleton (x : R ∙ t) : σ t * σ.divSpanSingleton ht x = σ x := by
   rw [divSpanSingleton_apply, ← map_mul, mul_comm, ← smul_eq_mul,
     LinearEquiv.toSpanSingletonOfInjective_symm_apply_smul]
