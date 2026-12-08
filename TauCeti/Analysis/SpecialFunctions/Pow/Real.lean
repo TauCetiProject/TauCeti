@@ -67,6 +67,9 @@ factor `b ^ (|s| L)`. This compares dyadic weights `2 ^ (s j)` and `2 ^ (s k)` a
 For `1 ≤ b`, `s ≤ 0` and `y ≤ x`, `b ^ (s x) b ^ (-s y) = b ^ (s (x - y)) ≤ 1`: a weight of
 nonpositive regularity at a larger index absorbs the inverse weight at a smaller one.
 For `0 < b` the weights cancel exactly: `b ^ (-s x) b ^ (s x) = 1`.
+For `0 < x`, exponents add along a chain, `x ^ (b - a) x ^ (c - b) = x ^ (c - a)`, and a natural
+power `x ^ (n - j)` with `j ≤ n` enters such a chain as the real power `x ^ ((n : ℝ) - j)`. This
+is the bookkeeping of the diameter powers `h ^ (j - n/p)` in scaled Sobolev estimates.
 For `0 < x` and natural numbers `a ≤ b`, `(x ^ a / x ^ b) ^ M = x ^ (-(M |b - a|))`, the form of the
 off-diagonal decay `2 ^ (-M |j - k|)` between dyadic indices `j` and `k`.
 
@@ -212,6 +215,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.rpow_sub_mul_mul_rpow_mul`: `x ^ ((s - a) t) x ^ (a t) = x ^ (s t)` for `0 < x`.
 * `Real.rpow_sub_pow_mul_rpow_mul_natCast`: `(x ^ (s - a)) ^ n x ^ (a n) = x ^ (s n)` for
   `0 < x`.
+* `Real.rpow_sub_mul_rpow_sub`: `x ^ (b - a) x ^ (c - b) = x ^ (c - a)` for `0 < x`.
+* `Real.pow_sub_eq_rpow_sub`: `x ^ (n - j) = x ^ ((n : ℝ) - j)` for natural numbers `j ≤ n`.
 * `Real.rpow_neg_natCast_add`: `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`.
 * `Real.rpow_mul_le_rpow_add_one`: `T ^ S * x ≤ R' ^ (S + 1)` for `0 < R' ≤ T`, `x ≤ T` and
   `S + 1 ≤ 0`.
@@ -756,6 +761,17 @@ theorem rpow_sub_mul_mul_rpow_mul {x : ℝ} (hx : 0 < x) (s a t : ℝ) :
 theorem rpow_sub_pow_mul_rpow_mul_natCast {x : ℝ} (hx : 0 < x) (s a : ℝ) (n : ℕ) :
     (x ^ (s - a)) ^ n * x ^ (a * n) = x ^ (s * n) := by
   rw [← rpow_mul_natCast hx.le, rpow_sub_mul_mul_rpow_mul hx]
+
+/-- Exponents of a positive real add along a chain: `x ^ (b - a) x ^ (c - b) = x ^ (c - a)` for
+`0 < x`. -/
+theorem rpow_sub_mul_rpow_sub {x : ℝ} (hx : 0 < x) (a b c : ℝ) :
+    x ^ (b - a) * x ^ (c - b) = x ^ (c - a) := by
+  rw [← rpow_add hx, sub_add_sub_cancel']
+
+/-- A natural power whose exponent is a natural difference `n - j` with `j ≤ n` is the real power
+with exponent `(n : ℝ) - j`. -/
+theorem pow_sub_eq_rpow_sub (x : ℝ) {j n : ℕ} (hjn : j ≤ n) : x ^ (n - j) = x ^ ((n : ℝ) - j) := by
+  rw [← rpow_natCast, Nat.cast_sub hjn]
 
 /-- Splitting a negative exponent into a natural and a real part:
 `x ^ (-(n + a)) = x⁻¹ ^ n x ^ (-a)` for `0 < x`. -/
