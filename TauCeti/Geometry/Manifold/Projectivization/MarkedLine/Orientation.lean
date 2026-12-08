@@ -137,10 +137,8 @@ theorem map_complexOrientation_markedLineNormalEquiv {φ : Dual ℂ (Fin (n + 1)
           ((complexOrientation (Fin n → ℂ)).prod (complexOrientation (Fin n → ℂ))
             finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
           finrank_real_eq_two_mul_finrank_complex
-          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
-  rw [(markedLineNormalEquiv hvw hv hw).map_complexOrientation, prod_complexOrientation,
-    Orientation.prod_reindex_finCongr_right, prod_complexOrientation]
-  simp only [Orientation.reindex_finCongr_reindex_finCongr]
+          (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) :=
+  (markedLineNormalEquiv hvw hv hw).map_complexOrientation_eq_prod_prod
 
 /-! ### The normal derivative of the evaluation on projective space -/
 
@@ -161,33 +159,18 @@ noncomputable def markedLineEvalNormalEquiv (hvw : LinearIndependent 𝕜 ![v, w
         (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) ×
         (Fin n → 𝕜) × (Fin n → 𝕜) :=
   -- The tangent spaces of `ℙ²ⁿ⁺¹` and of `ℙⁿ × ℙⁿ × ℙⁿ` are their model spaces, so the derivative
-  -- of the evaluation is read as a linear map between the model spaces.
-  .ofBijective
-    ((((LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap).mkQ.prodMap
-      LinearMap.id) ∘ₗ ContinuousLinearMap.toLinearMap (R := 𝕜) (S := 𝕜)
-        (M := Fin (2 * n + 1) → 𝕜) (M₂ := (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜))
+  -- of the evaluation is read as a linear map between the model spaces. The kernel is elaborated
+  -- last (`by exact`), so that it is stated on the model spaces too.
+  (quotEquivOfEqBot _
+    (by exact comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀)).symm.trans <|
+    (LinearMap.quotientComapEquivOfSupEqTop
+      (ContinuousLinearMap.toLinearMap (R := 𝕜) (S := 𝕜) (M := Fin (2 * n + 1) → 𝕜)
+        (M₂ := (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜))
         (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
           (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
-          (mk 𝕜 v₀ hv₀))) <| by
-    refine ⟨?_, fun ⟨q, y⟩ ↦ ?_⟩
-    · rw [← LinearMap.ker_eq_bot, LinearMap.ker_comp, LinearMap.ker_prodMap, ker_mkQ,
-        LinearMap.ker_id]
-      exact comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀
-    · -- Lift `q` to `a`, and split `(a, y)` into a value of the derivative and a vector of
-      -- `T_h ℙ(ker φ) × 0 × 0`, by transversality.
-      obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-      have hT : LinearMap.range (ContinuousLinearMap.toLinearMap (R := 𝕜) (S := 𝕜)
-          (M := Fin (2 * n + 1) → 𝕜) (M₂ := (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜)) _) ⊔ _ = ⊤ :=
-        range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀
-      obtain ⟨_, ⟨x, rfl⟩, z, hz, hxz⟩ := mem_sup.1 (hT ▸ mem_top : (a, y) ∈ _)
-      rw [mem_prod, mem_bot] at hz
-      have h₁ := congrArg Prod.fst hxz
-      have h₂ := congrArg Prod.snd hxz
-      simp only [Prod.fst_add, Prod.snd_add, hz.2, add_zero] at h₁ h₂
-      refine ⟨x, ?_⟩
-      rw [LinearMap.comp_apply, LinearMap.prodMap_apply, mkQ_apply, LinearMap.id_apply, h₂,
-        ← h₁, Prod.mk.injEq, Submodule.Quotient.eq, sub_add_cancel_left]
-      exact ⟨neg_mem hz.1, rfl⟩
+          (mk 𝕜 v₀ hv₀))) _
+      (range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀)).trans <|
+      (quotientProdEquiv _ ⊥).trans <| .prodCongr (.refl 𝕜 _) (quotEquivOfEqBot ⊥ rfl)
 
 /-- The normal derivative of the evaluation sends a tangent vector `X` at `[v₀]` to the class of
 the first component of the derivative of the evaluation along `X`, and to its other two
@@ -202,8 +185,12 @@ theorem markedLineEvalNormalEquiv_apply (hvw : LinearIndependent 𝕜 ![v, w]) (
         (mk 𝕜 v₀ hv₀) X).1,
         (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
         (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
-        (mk 𝕜 v₀ hv₀) X).2) :=
-  (rfl)
+        (mk 𝕜 v₀ hv₀) X).2) := by
+  simp only [markedLineEvalNormalEquiv, LinearEquiv.trans_apply]
+  -- `erw`: the tangent spaces of the derivative are its model spaces only up to unfolding.
+  erw [quotEquivOfEqBot_symm_apply, LinearMap.quotientComapEquivOfSupEqTop_mk,
+    quotientProdEquiv_apply_mk]
+  rfl
 
 /-- **The two normal derivatives agree.** Along the derivative of the projection
 `𝕜²ⁿ⁺² ∖ 0 → ℙ²ⁿ⁺¹` at `v₀`, the normal derivative of the evaluation on `ℙ²ⁿ⁺¹` is the normal
@@ -241,9 +228,7 @@ theorem map_orientationAt_complexManifoldOrientation_markedLineEvalNormalEquiv
             finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
           finrank_real_eq_two_mul_finrank_complex
           (by rw [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
-  rw [orientationAt_complexManifoldOrientation_eq_complexOrientation,
-    (markedLineEvalNormalEquiv hvw hv hw hv₀ h₀).map_complexOrientation, prod_complexOrientation,
-    Orientation.prod_reindex_finCongr_right, prod_complexOrientation]
-  simp only [Orientation.reindex_finCongr_reindex_finCongr]
+  rw [orientationAt_complexManifoldOrientation_eq_complexOrientation]
+  exact (markedLineEvalNormalEquiv hvw hv hw hv₀ h₀).map_complexOrientation_eq_prod_prod
 
 end TauCeti
