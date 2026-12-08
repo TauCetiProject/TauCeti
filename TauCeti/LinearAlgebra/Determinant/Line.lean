@@ -235,6 +235,8 @@ theorem coe_detLineMap (f : V →ₗ[R] W) (h : finrank R V = finrank R W) (x : 
   rw [detLineMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply]
   exact exteriorPower.coe_map _ x
 
+/-- `LinearMap.detLineMap` sends `v₁ ∧ ⋯ ∧ vₙ` to `f v₁ ∧ ⋯ ∧ f vₙ`, with the family reindexed
+along `dim V = dim W` by `Fin.cast h.symm`. -/
 @[simp]
 theorem detLineMap_ιMulti (f : V →ₗ[R] W) (h : finrank R V = finrank R W)
     (v : Fin (finrank R V) → V) :
@@ -280,12 +282,8 @@ theorem detLineMap_eq_det_toMatrix_smul {n : ℕ} (f : V →ₗ[R] W) (h : finra
   refine Subtype.ext ?_
   have h' := congrArg Subtype.val (b'.exteriorPower_ιMulti_eq_det_smul (f ∘ b))
   simp only [Submodule.coe_smul, exteriorPower.ιMulti_apply_coe] at h'
-  rw [coe_detLineMap_of_coe_eq_ιMulti f h hx, Submodule.coe_smul, hy, h']
-  congr 1
-  rw [Basis.det_apply]
-  congr 1
-  ext i j
-  rw [Basis.toMatrix_apply, LinearMap.toMatrix_apply, Function.comp_apply]
+  rw [coe_detLineMap_of_coe_eq_ιMulti f h hx, Submodule.coe_smul, hy, h', Basis.det_apply,
+    LinearMap.toMatrix_eq_basisToMatrix]
 
 end LinearMap
 

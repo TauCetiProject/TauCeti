@@ -81,6 +81,8 @@ theorem coe_detLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti (s : S) {x : detLine R
     ExteriorAlgebra.baseChangeEquiv_symm_ιMulti_tmul R V S (fun _ => (1 : S)),
     Finset.prod_const_one, smul_tmul', smul_eq_mul, mul_one]
 
+/-- `TauCeti.detLineBaseChangeEquiv` sends `s ⊗ (v₁ ∧ ⋯ ∧ vₙ)` to `s • (1 ⊗ v₁) ∧ ⋯ ∧ (1 ⊗ vₙ)`,
+with the family reindexed along `dim_S (S ⊗ V) = dim_R V`. -/
 @[simp]
 theorem detLineBaseChangeEquiv_tmul_ιMulti (s : S) (v : Fin (finrank R V) → V) :
     detLineBaseChangeEquiv S V (s ⊗ₜ[R] exteriorPower.ιMulti R _ v) =

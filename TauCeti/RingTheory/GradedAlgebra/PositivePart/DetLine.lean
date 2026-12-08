@@ -30,7 +30,7 @@ indecomposables. This file provides that identification: for a commutative `R`-a
 `S ⊗[R] det Qᵖ(A) ≃ det Qᵖ(S ⊗[R] A)`
 (`TauCeti.Indecomposables.homogeneousDetLineBaseChangeEquiv`), sending
 `s ⊗ ([a₁] ∧ ⋯ ∧ [aₙ])` to `s • [1 ⊗ a₁] ∧ ⋯ ∧ [1 ⊗ aₙ]`. When `Qᵖ(A) = 0`, in particular in
-every degree `p ≤ 0` (`TauCeti.Indecomposables.finrank_homogeneousSubmodule_of_nonpos`), both lines
+every degree `p ≤ 0` (`TauCeti.Indecomposables.homogeneousSubmodule_eq_bot`), both lines
 are the scalars and the identification sends the empty generator `1 ⊗ 1` to the empty generator
 `1`.
 
