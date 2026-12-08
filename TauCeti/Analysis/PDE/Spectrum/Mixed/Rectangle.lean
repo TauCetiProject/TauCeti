@@ -24,7 +24,8 @@ when `R` has the Rellich property, which the unit square has
 
 * the min–max values are exactly the separated eigenvalues
   `((2k + 1) π / (2 L₀))² + (l π / L₁)²`, `k, l ≥ 0`;
-* `λ₀(Γ) = (π / (2 L₀))²`, which holds on every box with a Dirichlet face;
+* `λ₀(Γ) = (π / (2 L₀))²`, which holds on every box with a Dirichlet face
+  (`TauCeti.PDE.mixedEigenvalue_laplacian_boxDomain_zero`);
 * `λ₁(Γ) = min ((3 π / (2 L₀))²) ((π / (2 L₀))² + (π / L₁)²)`.
 
 On the unit square `λ₀(Γ) = π² / 4` and `λ₁(Γ) = 5 π² / 4`, not `9 π² / 4`: the second mode
@@ -44,8 +45,6 @@ orthonormal eigenfunctions for `λ₀(Γ)` cannot both be multiples of the same 
 
 * `TauCeti.PDE.range_mixedEigenvalue_laplacian_boxDomain_left`: the min–max values are the
   separated eigenvalues.
-* `TauCeti.PDE.mixedEigenvalue_laplacian_boxDomain_zero`: `λ₀(Γ) = (π / (2 L₀))²` on a box with a
-  Dirichlet face.
 * `TauCeti.PDE.mixedEigenvalue_laplacian_boxDomain_left_zero_lt_one`: `λ₀(Γ) < λ₁(Γ)`.
 * `TauCeti.PDE.mixedEigenvalue_laplacian_boxDomain_left_one`: the value of `λ₁(Γ)`.
 * `TauCeti.PDE.mixedEigenvalue_laplacian_boxDomain_zero_one_left_zero` and
@@ -68,24 +67,6 @@ open scoped InnerProductSpace Real
 
 attribute [local instance] W1pVanishingOn.instNormedAddCommGroup
   W1pVanishingOn.instInnerProductSpace
-
-/-- **The least mixed eigenvalue of `-Δ` on a box with a Dirichlet face.** Let `Γ` be a part of
-the hyperplane `xᵢ = aᵢ` whose closure contains the open face `xᵢ = aᵢ` of the box
-`Ω = ∏ⱼ (aⱼ, bⱼ)`. If `Ω` has the Rellich property, the least min–max mixed eigenvalue `λ₀(Γ)` of
-`-Δ` is `(π / (2 (bᵢ - aᵢ)))²`. -/
-theorem mixedEigenvalue_laplacian_boxDomain_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {a b : ι → ℝ} {i : ι}
-    {Γ : Set (EuclideanSpace ℝ ι)} (hab : ∀ j, a j < b j) (hΓ : ∀ x ∈ Γ, x i = a i)
-    (hface : ∀ x : EuclideanSpace ℝ ι, x i = a i → (∀ j ≠ i, x j ∈ Ioo (a j) (b j)) →
-      x ∈ closure Γ)
-    (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := boxDomain a b) (p := 2))) :
-    mixedEigenvalue mu (boxDomain a b) Γ (fun _ ↦ 1) 0 0 0 = (π / (2 * (b i - a i))) ^ 2 := by
-  have : Nonempty ι := ⟨i⟩
-  have hΓΩ := disjoint_boxDomain_of_forall_apply_eq_left (b := b) hΓ
-  have h := isLeast_spectrum_mixedOperator_laplacian_boxDomain hab hΓ hface hK
-  rw [spectrum_mixedOperator_laplacian_eq_range hΓΩ hK (nonempty_boxDomain hab)] at h
-  exact (isLeast_range_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓΩ
-    (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK (nonempty_boxDomain hab)).unique h
 
 variable {a b : Fin 2 → ℝ}
 
