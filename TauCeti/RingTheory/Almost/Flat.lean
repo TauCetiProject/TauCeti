@@ -8,7 +8,8 @@ module
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Almost.Monoidal
-public import TauCeti.RingTheory.Almost.ValuationRing
+
+import TauCeti.CategoryTheory.Abelian.Exact
 
 /-!
 # Flat and faithfully flat almost modules
@@ -54,8 +55,6 @@ nonunit `ϖ`, although `V^a` is.
   `M` is almost zero for every regular `x`.
 * `TauCeti.Almost.Module.flat_toAlmost_quotient_span_singleton_iff`: for regular `x`,
   `(V ⧸ (x))^a` is flat iff `V ⧸ (x)` is almost zero.
-* `TauCeti.Almost.Module.flat_toAlmost_quotient_span_singleton_ofValuationRing_iff`: for the
-  basic setup of a valuation domain and `x ≠ 0`, `(V ⧸ (x))^a` is flat iff `x` is a unit.
 * `TauCeti.Almost.Module.Flat.tensorObj` and `TauCeti.Almost.Module.FaithfullyFlat.tensorObj`:
   flatness and faithful flatness are stable under tensor products.
 * `TauCeti.Almost.Module.FaithfullyFlat.tensorUnit`: the tensor unit is faithfully flat, and
@@ -98,9 +97,7 @@ theorem flat_iff_preservesFiniteLimits_tensorLeft (M : Module S) :
 right exact. -/
 theorem flat_iff_preservesMonomorphisms (M : Module S) :
     Flat M ↔ (tensorLeft M).PreservesMonomorphisms := by
-  refine ⟨fun _ ↦ inferInstance, fun _ ↦ ⟨?_⟩⟩
-  have := Functor.preservesHomology_of_preservesMonos_and_cokernels (tensorLeft M)
-  exact (tensorLeft M).preservesFiniteLimits_of_preservesHomology
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦ ⟨Functor.preservesFiniteLimits_of_preservesMonomorphisms _⟩⟩
 
 /-- An almost module is flat iff tensoring with it on the right preserves finite limits. -/
 theorem flat_iff_preservesFiniteLimits_tensorRight (M : Module S) :
@@ -149,17 +146,16 @@ theorem flat_toAlmost_obj_iff (M : ModuleCat.{u} V) :
     Flat ((toAlmost S).obj M) ↔ ∀ ⦃X Y : ModuleCat.{u} V⦄ (f : X ⟶ Y),
       Function.Injective f.hom → S.IsAlmostZero (LinearMap.ker (f.hom.lTensor M)) := by
   rw [flat_toAlmost_obj_iff_preservesFiniteLimits]
+  have key {X Y : ModuleCat.{u} V} (f : X ⟶ Y) : Mono ((tensorLeft M ⋙ toAlmost S).map f) ↔
+      S.IsAlmostZero (LinearMap.ker (f.hom.lTensor M)) := by
+    rw [Functor.comp_map, curriedTensor_obj_map, mono_toAlmost_map_iff, ModuleCat.hom_whiskerLeft]
+    exact Iff.rfl
   refine ⟨fun _ X Y f hf ↦ ?_, fun h ↦ ?_⟩
   · have : Mono f := (ModuleCat.mono_iff_injective f).mpr hf
-    have := (tensorLeft M ⋙ toAlmost S).map_mono f
-    rwa [Functor.comp_map, curriedTensor_obj_map, mono_toAlmost_map_iff,
-      ModuleCat.hom_whiskerLeft] at this
-  · have : (tensorLeft M ⋙ toAlmost S).PreservesMonomorphisms := ⟨fun {X Y} f hf ↦ by
-      rw [Functor.comp_map, curriedTensor_obj_map, mono_toAlmost_map_iff,
-        ModuleCat.hom_whiskerLeft]
-      exact h f ((ModuleCat.mono_iff_injective f).mp hf)⟩
-    have := Functor.preservesHomology_of_preservesMonos_and_cokernels (tensorLeft M ⋙ toAlmost S)
-    exact (tensorLeft M ⋙ toAlmost S).preservesFiniteLimits_of_preservesHomology
+    exact (key f).mp inferInstance
+  · have : (tensorLeft M ⋙ toAlmost S).PreservesMonomorphisms :=
+      ⟨fun f hf ↦ (key f).mpr (h f ((ModuleCat.mono_iff_injective f).mp hf))⟩
+    exact Functor.preservesFiniteLimits_of_preservesMonomorphisms _
 
 /-- **Almostification preserves flatness** (Gabber–Ramero (2.4.8)). -/
 instance flat_toAlmost_obj (M : ModuleCat.{u} V) [_root_.Module.Flat V M] :
@@ -176,46 +172,34 @@ theorem flat_toAlmost_obj_classical_iff (M : ModuleCat.{u} V) :
   exact ⟨fun h X Y _ _ _ _ f hf ↦ h (ModuleCat.ofHom f) hf, fun h X Y f hf ↦ h f.hom hf⟩
 
 /-- **Flatness kills regular torsion, almost.** If `M^a` is flat, then for every regular element
-`x` of `V`, the `x`-torsion of `M` is almost zero: it is the kernel of `M ⊗[V] (x • -)`. -/
+`x` of `V`, the `x`-torsion of `M` is almost zero. -/
 theorem isAlmostZero_torsionBy_of_flat {M : ModuleCat.{u} V} [Flat ((toAlmost S).obj M)] {x : V}
     (hx : IsSMulRegular V x) : S.IsAlmostZero (Submodule.torsionBy V M x) := by
   have h := (flat_toAlmost_obj_iff (S := S) M).mp inferInstance
     (ModuleCat.ofHom (x • LinearMap.id : V →ₗ[V] V)) fun a b hab ↦ hx (by simpa using hab)
-  rw [BasicSetup.isAlmostZero_iff] at h ⊢
-  intro ε hε ⟨y, hy⟩
-  have hy' : (TensorProduct.rid V M).symm y ∈
-      LinearMap.ker ((x • LinearMap.id : V →ₗ[V] V).lTensor M) := by
+  let f := (TensorProduct.rid V M).symm.toLinearMap ∘ₗ (Submodule.torsionBy V M x).subtype
+  have hf (y : Submodule.torsionBy V M x) :
+      f y ∈ LinearMap.ker ((x • LinearMap.id : V →ₗ[V] V).lTensor M) := by
+    obtain ⟨y, hy⟩ := y
     rw [Submodule.mem_torsionBy_iff] at hy
-    simp only [LinearMap.mem_ker, LinearMap.lTensor_smul, LinearMap.lTensor_id,
-      LinearMap.smul_apply, LinearMap.id_apply, TensorProduct.rid_symm_apply, smul_tmul', hy,
-      zero_tmul]
-  have := congrArg (TensorProduct.rid V M) (congrArg Subtype.val (h ε hε ⟨_, hy'⟩))
-  ext
-  simpa using this
+    simp only [f, LinearMap.mem_ker, LinearMap.lTensor_smul, LinearMap.lTensor_id,
+      LinearMap.smul_apply, LinearMap.id_apply, LinearMap.coe_comp, Function.comp_apply,
+      Submodule.coe_subtype, LinearEquiv.coe_toLinearMap, TensorProduct.rid_symm_apply,
+      smul_tmul', hy, zero_tmul]
+  exact h.of_injective (f := f.codRestrict _ hf) <| (LinearMap.injective_codRestrict_iff hf).mpr <|
+    (TensorProduct.rid V M).symm.injective.comp Subtype.val_injective
 
 /-- For a regular element `x` of `V`, the almostification of `V ⧸ (x)` is flat iff `V ⧸ (x)` is
-almost zero: otherwise its own `x`-torsion witnesses non-flatness. -/
+almost zero. -/
 theorem flat_toAlmost_quotient_span_singleton_iff {x : V} (hx : IsSMulRegular V x) :
     Flat ((toAlmost S).obj (ModuleCat.of V (V ⧸ Ideal.span {x}))) ↔
       S.IsAlmostZero (V ⧸ Ideal.span {x}) := by
   refine ⟨fun _ ↦ ?_, fun h ↦ Flat.of_isZero ((isZero_toAlmost_obj_iff S _).mpr h)⟩
-  have h := isAlmostZero_torsionBy_of_flat (S := S) (M := ModuleCat.of V (V ⧸ Ideal.span {x})) hx
-  rw [BasicSetup.isAlmostZero_iff] at h ⊢
-  intro ε hε y
-  have hy : y ∈ Submodule.torsionBy V (V ⧸ Ideal.span {x}) x := by
-    induction y using Submodule.Quotient.induction_on with
-    | H v => simp [Submodule.mem_torsionBy_iff, Algebra.smul_def]
-  simpa using congrArg Subtype.val (h ε hε ⟨y, hy⟩)
-
-/-- For the basic setup of a valuation domain and a nonzero `x`, the almostification of `V ⧸ (x)`
-is flat exactly when `x` is a unit. For instance, for a nonzero `ϖ` in the maximal ideal, `V^a` is
-flat but `(V ⧸ (ϖ))^a` is not. -/
-theorem flat_toAlmost_quotient_span_singleton_ofValuationRing_iff [IsDomain V] [ValuationRing V]
-    (h : ¬ (IsLocalRing.maximalIdeal V).FG) {x : V} (hx : x ≠ 0) :
-    Flat ((toAlmost (BasicSetup.ofValuationRing h)).obj
-      (ModuleCat.of V (V ⧸ Ideal.span {x}))) ↔ IsUnit x := by
-  rw [flat_toAlmost_quotient_span_singleton_iff (IsSMulRegular.of_ne_zero hx),
-    BasicSetup.ofValuationRing_isAlmostZero_quotient_span_singleton_iff]
+  have htop : Submodule.torsionBy V (V ⧸ Ideal.span {x}) x = ⊤ :=
+    (Module.isTorsionBy_iff_torsionBy_eq_top x).mp <| (Module.isTorsionBy_quotient_iff _ x).mpr
+      fun v ↦ Ideal.mul_mem_right v _ (Ideal.mem_span_singleton_self x)
+  exact (isAlmostZero_torsionBy_of_flat (S := S) (M := ModuleCat.of V (V ⧸ Ideal.span {x})) hx)
+    |>.of_surjective (LinearEquiv.ofTop _ htop).surjective
 
 /-! ### Faithfully flat almost modules -/
 
@@ -228,6 +212,11 @@ class FaithfullyFlat (M : Module S) : Prop extends Flat M where
 theorem FaithfullyFlat.isZero_tensorObj_iff (M : Module S) [FaithfullyFlat M] (N : Module S) :
     IsZero (M ⊗ N) ↔ IsZero N :=
   ⟨fun h ↦ FaithfullyFlat.isZero_of_isZero_tensorObj h, fun h ↦ (tensorLeft M).map_isZero h⟩
+
+/-- Tensoring on the right with a faithfully flat almost module detects zero objects. -/
+theorem FaithfullyFlat.isZero_tensorObj_right_iff (M : Module S) [FaithfullyFlat M]
+    (N : Module S) : IsZero (N ⊗ M) ↔ IsZero N :=
+  (β_ N M).isZero_iff.trans (isZero_tensorObj_iff M N)
 
 /-- Faithful flatness is invariant under isomorphism. -/
 theorem FaithfullyFlat.of_iso {M N : Module S} (e : M ≅ N) [FaithfullyFlat M] :
@@ -270,9 +259,8 @@ theorem faithfullyFlat_toAlmost_obj_iff (M : ModuleCat.{u} V) :
     exact ((isZero_toAlmost_obj_iff S _).mpr
       (h _ ((key _).mp (hX.of_iso (whiskerLeftIso _ e))))).of_iso e.symm
 
-/-- **Almostification preserves faithful flatness** (Gabber–Ramero (2.4.8)): if `M` is faithfully
-flat and `M ⊗[V] N` is almost zero, then each `ε ∈ m` acts on `M ⊗[V] N`, as `M ⊗ (ε • -)`, by
-zero, so `ε` kills `N`. -/
+/-- **Almostification preserves faithful flatness** (Gabber–Ramero (2.4.8)): if `M` is a
+faithfully flat `V`-module, then `M^a` is faithfully flat. -/
 instance faithfullyFlat_toAlmost_obj (M : ModuleCat.{u} V) [_root_.Module.FaithfullyFlat V M] :
     FaithfullyFlat ((toAlmost S).obj M) := by
   refine (faithfullyFlat_toAlmost_obj_iff M).mpr ⟨inferInstance, fun N hMN ↦ ?_⟩
