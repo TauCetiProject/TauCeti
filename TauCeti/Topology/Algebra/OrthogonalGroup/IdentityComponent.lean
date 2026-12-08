@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Star.Unitary
 /-!
 # The identity component of the real orthogonal group
 
-The real orthogonal group `O(n)` has two path components, cut out by the sign of the determinant
+The path components of the real orthogonal group `O(n)` are the level sets of the determinant
 (`TauCeti.Matrix.joined_orthogonalGroup_iff_det_eq`). This file identifies the connected component
 of the identity: an orthogonal matrix lies in it exactly when its determinant is `1`, so the
 identity component of `O(n)` is the special orthogonal group `SO(n)`. The determinant is
@@ -29,6 +29,8 @@ Mathlib's `Matrix.orthogonalGroup n ℝ` (`TauCeti.unitarySubgroupUnitsContinuou
   the identity component of `O(n)` exactly when its determinant is `1`.
 * `Matrix.GeneralLinearGroup.mem_connectedComponent_one_unitarySubgroup_iff`: the same for the
   unitary subgroup of `GL n ℝ`.
+* `Matrix.GeneralLinearGroup.eq_top_or_forall_mem_iff_det_eq_one`: a subgroup of `O(n)` containing
+  the identity component is `SO(n)` or `O(n)`.
 -/
 
 public section
@@ -74,8 +76,8 @@ theorem mem_connectedComponent_one_unitarySubgroup_iff {g : unitarySubgroup (GL 
   have he : ((e g : unitary (Matrix ι ι ℝ)) : Matrix ι ι ℝ) = ((g : GL ι ℝ) : Matrix ι ι ℝ) := by
     simp [e, unitarySubgroupUnitsEquiv_apply_coe]
   refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
-  · have h := e.continuous.image_connectedComponent_subset 1 (Set.mem_image_of_mem e hg)
-    rw [show e.toHomeomorph 1 = 1 from map_one e] at h
+  · have h := (map_continuous e).image_connectedComponent_subset 1 (Set.mem_image_of_mem e hg)
+    rw [map_one] at h
     rw [← he]
     exact TauCeti.Matrix.mem_connectedComponent_one_orthogonalGroup_iff.1 h
   · have h : e g ∈ connectedComponent 1 :=
@@ -83,5 +85,30 @@ theorem mem_connectedComponent_one_unitarySubgroup_iff {g : unitarySubgroup (GL 
         (he ▸ hg)
     simpa using e.symm.continuous.image_connectedComponent_subset 1
       (Set.mem_image_of_mem e.symm h)
+
+/-- **A subgroup of `O(n)` containing the identity component is `SO(n)` or `O(n)`**: if it contains
+an element `g` of determinant `-1`, it contains every element `h`, as `h = g (g⁻¹ h)` and one of
+`h`, `g⁻¹ h` has determinant `1`. -/
+theorem eq_top_or_forall_mem_iff_det_eq_one {S : Subgroup (unitarySubgroup (GL ι ℝ))}
+    (hS : connectedComponent (1 : unitarySubgroup (GL ι ℝ)) ⊆ S) :
+    S = ⊤ ∨ ∀ g, g ∈ S ↔ ((g : GL ι ℝ) : Matrix ι ι ℝ).det = 1 := by
+  have horth (g : unitarySubgroup (GL ι ℝ)) : ((g : GL ι ℝ) : Matrix ι ι ℝ) ∈ orthogonalGroup ι ℝ :=
+    mem_unitarySubgroup_iff_mem_orthogonalGroup.1 g.property
+  have hdet (g : unitarySubgroup (GL ι ℝ)) : ((g : GL ι ℝ) : Matrix ι ι ℝ).det = 1 → g ∈ S :=
+    fun hg ↦ hS (mem_connectedComponent_one_unitarySubgroup_iff.2 hg)
+  by_cases h : ∃ g ∈ S, ((g : GL ι ℝ) : Matrix ι ι ℝ).det ≠ 1
+  · obtain ⟨g, hgS, hg⟩ := h
+    have hg' := (TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup (horth g)).resolve_left hg
+    refine Or.inl (eq_top_iff.2 fun k _ ↦ ?_)
+    -- The determinants multiply: `det k = det g · det (g⁻¹ k)`, and `det (g⁻¹ k) = ±1`.
+    have hmul : ((k : GL ι ℝ) : Matrix ι ι ℝ).det = ((g : GL ι ℝ) : Matrix ι ι ℝ).det *
+        (((g⁻¹ * k : unitarySubgroup (GL ι ℝ)) : GL ι ℝ) : Matrix ι ι ℝ).det := by
+      rw [← det_mul]
+      congr 1
+      simp
+    rcases TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup (horth (g⁻¹ * k)) with hk | hk
+    · simpa using mul_mem hgS (hdet _ hk)
+    · exact hdet k (by rw [hmul, hg', hk]; norm_num)
+  · exact Or.inr fun g ↦ ⟨fun hg ↦ by_contra fun hne ↦ h ⟨g, hg, hne⟩, hdet g⟩
 
 end Matrix.GeneralLinearGroup
