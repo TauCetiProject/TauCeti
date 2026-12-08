@@ -60,6 +60,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `MeasureTheory.Measure.lintegral_comp_homothety`: the same law for the homothety of ratio `r`
   about any centre.
 * `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
+* `MeasureTheory.Measure.integral_pow_finrank_smul_comp_add_smul_sub`: for `t > 0`, the
+  substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, preserves the Bochner integral.
 * `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the same law for the affine map
   `y ↦ c + r • y`, on the preimage of any set.
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
@@ -137,6 +139,19 @@ theorem integral_comp_homothety {F : Type*} [NormedAddCommGroup F] [NormedSpace 
   simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
   rw [integral_sub_right_eq_self (fun z => g (r • z + x)) x,
     integral_comp_smul μ (fun z => g (z + x)) r, integral_add_right_eq_self]
+
+/-- **Change of variables along segments from a centre.** For `t > 0`, the substitution
+`w = x + t • (y - x)`, of Jacobian `t ^ n` where `n` is the dimension of the ambient space,
+preserves the Bochner integral against an additive Haar measure:
+`∫ y, t ^ n • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ`. -/
+theorem integral_pow_finrank_smul_comp_add_smul_sub {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (g : E → F) (x : E) {t : ℝ} (ht : 0 < t) :
+    ∫ y, t ^ finrank ℝ E • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ := by
+  have h y : x + t • (y - x) = AffineMap.homothety x t y := by
+    rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
+  simp_rw [h]
+  rw [integral_smul, integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
+    mul_inv_cancel₀ (by positivity), one_smul]
 
 /-- **Affine scaling of a set lower Lebesgue integral.** Precomposing with `y ↦ c + r • y`,
 `r ≠ 0`, and integrating over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over

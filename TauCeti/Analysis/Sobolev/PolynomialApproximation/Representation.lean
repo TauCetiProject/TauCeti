@@ -47,9 +47,9 @@ representative is the average of the Taylor polynomials, so the formula expresse
   bounds on the kernel and on the integrand of the formula.
 * `TauCeti.abs_representationKernel_normed_ballBump_le`: the kernel bound for the normalized ball
   bump in terms of the chunkiness.
-* `TauCeti.sub_integral_smul_taylorPolynomial_eq_integral_representationKernel`: the
+* `TauCeti.sub_integral_smul_taylorPolynomial_eq_setIntegral_representationKernel`: the
   representation formula.
-* `TauCeti.sub_averagedTaylorPolynomialLp_eq_integral_representationKernel`: the formula for the
+* `TauCeti.sub_averagedTaylorPolynomialLp_eq_setIntegral_representationKernel`: the formula for the
   averaged Taylor polynomial on Euclidean space.
 
 ## References
@@ -240,10 +240,6 @@ private def kernelIntegrand (D : E → ContinuousMultilinearMap ℝ (fun _ : Fin
     (ψ : E → ℝ) (x : E) (t : ℝ) (w : E) : F :=
   ((t ^ (finrank ℝ E + 1))⁻¹ * ψ (x + t⁻¹ • (w - x))) • D w (fun _ ↦ x - w)
 
-private theorem add_smul_sub_eq_homothety (x y : E) (t : ℝ) :
-    x + t • (y - x) = AffineMap.homothety x t y := by
-  rw [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add, add_comm]
-
 /-- The substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, carries `segmentIntegrand` to
 `kernelIntegrand`. -/
 private theorem segmentIntegrand_eq (D : E → ContinuousMultilinearMap ℝ (fun _ : Fin (m + 1) ↦ E) F)
@@ -280,14 +276,6 @@ private theorem segmentIntegrand_eq_zero {y : E} (hy : y ∉ tsupport ψ) (t : �
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
   [μ.IsAddHaarMeasure]
 
-/-- The substitution `w = x + t • (y - x)`, of Jacobian `t ^ n`, for `t > 0`. -/
-private theorem integral_smul_comp_add_smul_sub {G : Type*} [NormedAddCommGroup G]
-    [NormedSpace ℝ G] (g : E → G) (x : E) {t : ℝ} (ht : 0 < t) :
-    ∫ y, t ^ finrank ℝ E • g (x + t • (y - x)) ∂μ = ∫ w, g w ∂μ := by
-  simp_rw [add_smul_sub_eq_homothety]
-  rw [integral_smul, Measure.integral_comp_homothety, smul_smul, abs_of_pos (by positivity),
-    mul_inv_cancel₀ (by positivity), one_smul]
-
 private theorem integrable_segmentIntegrand (hD : ContinuousOn D Ω) (hψ : Continuous ψ)
     (hc : HasCompactSupport ψ)
     (hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω) :
@@ -312,7 +300,7 @@ private theorem setIntegral_segmentIntegrand_eq
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ segmentIntegrand_eq_zero hy t,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ kernelIntegrand_eq_zero ht0.ne'
       fun hw' ↦ hw (image_subset_of_segment_subset hseg ht hw'),
-    ← integral_smul_comp_add_smul_sub (kernelIntegrand D ψ x t) x ht0]
+    ← Measure.integral_pow_finrank_smul_comp_add_smul_sub μ (kernelIntegrand D ψ x t) x ht0]
   exact integral_congr_ae (Eventually.of_forall fun y ↦ segmentIntegrand_eq D ψ x y ht0.ne')
 
 /-- The norm version of `setIntegral_segmentIntegrand_eq`. -/
@@ -327,7 +315,8 @@ private theorem setIntegral_norm_segmentIntegrand_eq
     setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ by
       rw [kernelIntegrand_eq_zero ht0.ne' fun hw' ↦ hw (image_subset_of_segment_subset hseg ht hw'),
         norm_zero],
-    ← integral_smul_comp_add_smul_sub (fun w ↦ ‖kernelIntegrand D ψ x t w‖) x ht0]
+    ← Measure.integral_pow_finrank_smul_comp_add_smul_sub μ (fun w ↦ ‖kernelIntegrand D ψ x t w‖) x
+      ht0]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
   rw [segmentIntegrand_eq D ψ x y ht0.ne', norm_smul, Real.norm_of_nonneg (by positivity),
@@ -375,7 +364,7 @@ of integral one, and let `u` be `C^(m+1)` on an open set `Ω` containing the seg
 every point of `tsupport ψ`. Then the error at `x` of averaging the Taylor polynomials of degree
 `m` of `u` against `ψ` is
 `(1/m!) ∫_Ω k_ψ(x, z) D^(m+1) u(z) (x - z, …, x - z) dz`. -/
-theorem sub_integral_smul_taylorPolynomial_eq_integral_representationKernel
+theorem sub_integral_smul_taylorPolynomial_eq_setIntegral_representationKernel
     (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ (m + 1) u Ω) (hψ : Continuous ψ)
     (hc : HasCompactSupport ψ)
     (hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω)
@@ -436,7 +425,7 @@ star-convex about each point in the topological support of a compactly supported
 of integral one, let the `Lᵖ` class `f` have a `C^(m+1)` representative `u`. Then at every
 `x ∈ Ω` the error of the degree-`m` averaged Taylor polynomial of `f` is
 `(1/m!) ∫_Ω k_ψ(x, z) D^(m+1) u(z) (x - z, …, x - z) dz`. -/
-theorem sub_averagedTaylorPolynomialLp_eq_integral_representationKernel
+theorem sub_averagedTaylorPolynomialLp_eq_setIntegral_representationKernel
     (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ (m + 1) u Ω) (hψ : ContDiff ℝ m ψ)
     (hc : HasCompactSupport ψ) (hstar : ∀ y ∈ tsupport ψ, StarConvex ℝ y Ω)
     (hψ1 : ∫ y, ψ y ∂μ = 1) {f : Lp ℝ p (μ.restrict Ω)}
@@ -453,7 +442,7 @@ theorem sub_averagedTaylorPolynomialLp_eq_integral_representationKernel
   have hseg : ∀ y ∈ tsupport ψ, ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ Ω := fun y hy t ht ↦
     (hstar y hy).add_smul_center_sub_mem hx ht.1 ht.2
   simpa only [smul_eq_mul] using
-    sub_integral_smul_taylorPolynomial_eq_integral_representationKernel (μ := μ) hΩ hu
+    sub_integral_smul_taylorPolynomial_eq_setIntegral_representationKernel (μ := μ) hΩ hu
       hψ.continuous hc hseg hψ1
 
 end Euclidean
