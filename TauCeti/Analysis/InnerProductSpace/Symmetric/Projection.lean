@@ -37,7 +37,7 @@ squared lengths `‖P_{K i} y‖²` of the projections onto pairwise orthogonal 
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
 * `LinearMap.IsSymmetricProjection.norm_apply_le`: `‖p y‖ ≤ ‖y‖`.
 * `LinearMap.IsSymmetricProjection.norm_sub_apply_le`: `‖y - p y‖ ≤ ‖y‖`.
-* `LinearMap.IsSymmetricProjection.inner_self_apply`: `⟪y, p y⟫ = ‖p y‖²`.
+* `LinearMap.IsSymmetricProjection.inner_self_apply_eq_norm_sq`: `⟪y, p y⟫ = ‖p y‖²`.
 * `LinearMap.IsSymmetric.isOrtho_range_of_mul_eq_zero`: if `A` is symmetric and `A * B = 0`, the
   ranges of `A` and `B` are orthogonal.
 * `LinearMap.IsSymmetric.pairwise_isOrtho_range`: symmetric endomorphisms whose pairwise
@@ -77,7 +77,7 @@ theorem norm_sub_apply_le {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) 
 
 /-- The quadratic form of a symmetric projection is the squared norm of the projection:
 `⟪y, p y⟫ = ‖p y‖²`. -/
-theorem inner_self_apply {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :
+theorem inner_self_apply_eq_norm_sq {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection) (y : E) :
     ⟪y, p y⟫_𝕜 = (‖p y‖ : 𝕜) ^ 2 := by
   have h : p (p y) = p y := by rw [← mul_apply_eq_comp, hp.isIdempotentElem.eq]
   rw [← h, ← hp.isSymmetric, h, inner_self_eq_norm_sq_to_K]
