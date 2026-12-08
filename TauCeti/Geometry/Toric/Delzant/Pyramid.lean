@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 public import TauCeti.Geometry.Toric.Delzant.Edge
 
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Convex.Join
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 
@@ -17,8 +18,8 @@ import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
 # Pyramid decompositions of polytopes
 
 Let `Δ = {x | c j ≤ ⟨x, u j⟩ for every j}` be a bounded polyhedron, for instance a Delzant
-polytope, and `x₀` a point lying on none of its facets, so that `d j = ⟨x₀, u j⟩ - c j > 0` for
-every `j`. The *pyramid* over the facet
+polytope, and `x₀` an interior point of `Δ`, lying strictly inside every constraint, so that
+`d j = ⟨x₀, u j⟩ - c j > 0` for every `j`. The *pyramid* over the facet
 `F j = {x ∈ Δ | ⟨x, u j⟩ = c j}` with apex `x₀` is the union of the segments from `x₀` to the points
 of `F j`, Mathlib's `convexJoin ℝ {x₀} (F j)`. This file cuts `Δ` into these pyramids and computes
 their volumes for polygons. This is the pyramid formula for the volume of a polytope, from which
@@ -46,7 +47,8 @@ the facet `m` (`TauCeti.Toric.IsDelzant.edgeEnd`), with lattice length
 `t = ⟨w, u m⟩ - c m > 0`. The pyramid over `F j` is then the triangle with vertices `x₀`, `v` and
 `w`. In the coordinates `(⟨·, u j⟩, ⟨·, u m⟩)`, which carry the lattice-normalized measure to
 Lebesgue measure since `u j` and `u m` form a basis of the lattice, it is the image of the standard
-triangle under an affine map with determinant `(c j - ⟨x₀, u j⟩) t`. So its area is
+triangle under an affine map with determinant `(c j - ⟨x₀, u j⟩) t`
+(`TauCeti.convexJoin_singleton_segment_eq_image`). So its area is
 `|⟨x₀, u j⟩ - c j| t / 2` (`TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`): half the
 lattice length of the edge times the lattice distance of the apex from its line.
 
@@ -57,8 +59,6 @@ lattice length of the edge times the lattice distance of the apex from its line.
 * `TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin`: the volume of a
   bounded polyhedron whose facets each have a point on no other facet is the sum of the volumes of
   the pyramids over its facets.
-* `TauCeti.Toric.IsSmoothVertex.activeSet_eq_pair`: in rank two, exactly two facets pass through a
-  smooth vertex.
 * `TauCeti.Toric.IsDelzant.dualMeasure_convexJoin_facetFace`: in rank two, the pyramid over an
   edge of lattice length `t`, with apex at lattice distance `d` from the line of the edge, has area
   `d t / 2`.
@@ -116,62 +116,13 @@ private theorem eq_of_forall_apply_sub_le_zero (hb : Bornology.IsBounded (facetP
   rw [norm_smul, Real.norm_of_nonneg ht, div_mul_cancel₀ _ hpos.ne'] at h2
   linarith
 
-/-- The pyramid with apex `x₀` over the segment `[v, w]` is the image of the standard triangle
-`{z ≥ 0, z 0 + z 1 ≤ 1}` under `z ↦ x₀ + z 0 (v - x₀) + z 1 (w - x₀)`. -/
-private theorem convexJoin_segment_eq_image (x₀ v w : StrongDual ℝ V) :
-    convexJoin ℝ {x₀} (segment ℝ v w) =
-      (fun z : Fin 2 → ℝ ↦ x₀ + z 0 • (v - x₀) + z 1 • (w - x₀)) ''
-        {z | (∀ k, 0 ≤ z k) ∧ ∑ k, 1 * z k ≤ 1} := by
-  ext y
-  rw [convexJoin_singleton_left, mem_iUnion₂]
-  constructor
-  · rintro ⟨p, ⟨a', b', ha', hb', hab', rfl⟩, ⟨a, b, ha, hb, hab, rfl⟩⟩
-    refine ⟨![b * a', b * b'], ⟨fun k ↦ ?_, ?_⟩, ?_⟩
-    · fin_cases k <;>
-        simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_fin_one] <;> positivity
-    · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, one_mul]
-      nlinarith
-    · obtain rfl : a = 1 - b := by linarith
-      obtain rfl : a' = 1 - b' := by linarith
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-      module
-  · rintro ⟨z, ⟨hz0, hz1⟩, rfl⟩
-    simp only [Fin.sum_univ_two, one_mul] at hz1
-    have h0 := hz0 0
-    have h1 := hz0 1
-    rcases (add_nonneg h0 h1).eq_or_lt with hs | hs
-    · -- The apex itself.
-      obtain ⟨hz0', hz1'⟩ : z 0 = 0 ∧ z 1 = 0 := ⟨by linarith, by linarith⟩
-      refine ⟨v, left_mem_segment ℝ v w, ?_⟩
-      simp only [hz0', hz1', zero_smul, add_zero]
-      exact left_mem_segment ℝ x₀ v
-    · -- The point `x₀ + s (p - x₀)` for `s = z 0 + z 1` and `p` on the segment `[v, w]`.
-      set s := z 0 + z 1
-      refine ⟨(z 0 / s) • v + (z 1 / s) • w,
-        ⟨z 0 / s, z 1 / s, div_nonneg h0 hs.le, div_nonneg h1 hs.le,
-          by rw [← add_div, div_self hs.ne'], rfl⟩,
-        ⟨1 - s, s, by linarith, hs.le, by ring, ?_⟩⟩
-      rw [smul_add, smul_smul, smul_smul, mul_div_cancel₀ _ hs.ne', mul_div_cancel₀ _ hs.ne']
-      simp only [s]
-      module
-
-/-- At a smooth vertex `y` in a lattice of rank two, the facets through `y` are exactly two: any
-two distinct facets `j` and `m` through `y`. -/
-theorem IsSmoothVertex.activeSet_eq_pair (hx : IsSmoothVertex i u c y)
-    (hn : finrank ℤ N = 2) {j m : ι} (hj : j ∈ activeSet (facetPairing i u) c y)
-    (hm : m ∈ activeSet (facetPairing i u) c y) (hjm : j ≠ m) :
-    activeSet (facetPairing i u) c y = {j, m} :=
-  (eq_of_subset_of_ncard_le (insert_subset hj (singleton_subset_iff.2 hm))
-    (by rw [hx.ncard_activeSet, hn, ncard_pair hjm])
-    (finite_of_ncard_ne_zero (by rw [hx.ncard_activeSet, hn]; norm_num))).symm
-
 /-! ### The pyramid decomposition -/
 
-/-- **The pyramid over a facet.** Let `x₀` lie on none of the facets of a bounded polyhedron `Δ`,
-and write `g k y = ⟨x₀ - y, u k⟩ / (⟨x₀, u k⟩ - c k)` for the gauge coordinates, so that `Δ` is the
-set where every `g k` is at most one. If the facet `j` is nonempty, the union of the segments from
-`x₀` to its points is the set of points of `Δ` at which `g j` is the largest gauge coordinate. -/
+/-- **The pyramid over a facet.** Let `x₀` be an interior point of a bounded polyhedron `Δ`, with
+`c k < ⟨x₀, u k⟩` for every `k`, and write `g k y = ⟨x₀ - y, u k⟩ / (⟨x₀, u k⟩ - c k)` for the
+gauge coordinates, so that `Δ` is the set where every `g k` is at most one. If the facet `j` is
+nonempty, the union of the segments from `x₀` to its points is the set of points of `Δ` at which
+`g j` is the largest gauge coordinate. -/
 theorem mem_convexJoin_facetFace_iff (hb : Bornology.IsBounded (facetPolyhedron i u c))
     (hx₀ : ∀ k, c k < x₀ (i (u k))) {j : ι} (hj : (facetFace i u c {j}).Nonempty) :
     y ∈ convexJoin ℝ {x₀} (facetFace i u c {j}) ↔ y ∈ facetPolyhedron i u c ∧
@@ -274,9 +225,10 @@ private theorem dualMeasure_convexJoin_inter_eq_zero (hi : IsIntegralLattice i)
   linarith
 
 /-- **The pyramid decomposition.** Let `Δ` be a bounded polyhedron in an integral lattice, each of
-whose facets has a point lying on no other facet, and let `x₀` lie on none of its facets. The volume
-of `Δ` is the sum over its facets `F j` of the volumes of the pyramids `convexJoin ℝ {x₀} (F j)`
-with apex `x₀`. This applies to every Delzant polytope (`TauCeti.Toric.IsDelzant`). -/
+whose facets has a point lying on no other facet, and let `x₀` be an interior point of `Δ`, with
+`c k < ⟨x₀, u k⟩` for every `k`. The volume of `Δ` is the sum over its facets `F j` of the volumes
+of the pyramids `convexJoin ℝ {x₀} (F j)` with apex `x₀`. This applies to every Delzant polytope
+(`TauCeti.Toric.IsDelzant`). -/
 theorem dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin [Fintype ι] [Nonempty ι]
     (hi : IsIntegralLattice i) (hb : Bornology.IsBounded (facetPolyhedron i u c))
     (hirr : ∀ j, ∃ x ∈ facetPolyhedron i u c, activeSet (facetPairing i u) c x = {j})
@@ -330,10 +282,9 @@ theorem dualMeasure_convexJoin_facetFace [Finite ι] (hi : IsIntegralLattice i)
   set w : StrongDual ℝ V := ↑(hΔ.edgeEnd hi v m)
   set t := w (i (u m)) - c m
   have ht : 0 < t := sub_pos.2 (hΔ.lt_apply_edgeEnd hi)
-  have hact := (hΔ.isSmoothVertex v v.property).activeSet_eq_pair hn hj m.property hjm
+  have hact := hv.activeSet_eq_pair hn hj m.property hjm
   -- The facet `j` is the edge `[v, w]`.
-  have hdiff : activeSet (facetPairing i u) c v \ {(m : ι)} = {j} :=
-    (congrArg (· \ {(m : ι)}) hact).trans (pair_sdiff_right hjm)
+  have hdiff := hv.activeSet_sdiff_singleton_eq hn hj m.property hjm
   have hF : facetFace i u c {j} = segment ℝ (v : StrongDual ℝ V) w := by
     rw [← hdiff, hΔ.facetFace_sdiff_singleton_eq_segment hi]
   have hvj : (v : StrongDual ℝ V) (i (u j)) = c j := mem_activeSet_facetPairing.1 hj
@@ -367,11 +318,13 @@ theorem dualMeasure_convexJoin_facetFace [Finite ι] (hi : IsIntegralLattice i)
       simp only [A, Matrix.det_fin_two_of, t]
       ring
     rw [Matrix.det_mulVecLin, hA, abs_neg, abs_mul, abs_of_pos ht]
-  have hvol : volume {z : Fin 2 → ℝ | (∀ k, 0 ≤ z k) ∧ ∑ k, 1 * z k ≤ 1} =
+  have hvol : volume {z : Fin 2 → ℝ | (∀ k, 0 ≤ z k) ∧ z 0 + z 1 ≤ 1} =
       ENNReal.ofReal (1 / 2) := by
-    rw [volume_setOf_forall_nonneg_and_sum_mul_le (fun _ ↦ one_pos) zero_le_one]
+    have h := volume_setOf_forall_nonneg_and_sum_mul_le (fun _ : Fin 2 ↦ one_pos) zero_le_one
+    simp only [Fin.sum_univ_two, one_mul] at h
+    rw [h]
     norm_num
-  rw [hF, convexJoin_segment_eq_image, ← preimage_image_eq (_ '' _) E.injective,
+  rw [hF, convexJoin_singleton_segment_eq_image, ← preimage_image_eq (_ '' _) E.injective,
     hi.dualMeasure_preimage_dualBasis_equivFun, image_image, hEF, image_comp, image_vadd,
     measure_vadd, Measure.addHaar_image_linearMap, hvol, hdet,
     ← ENNReal.ofReal_mul (by positivity)]
