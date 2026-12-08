@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 public import TauCeti.Topology.Algebra.Module.Determinant
 
+import TauCeti.Data.SignType.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 
@@ -17,8 +18,9 @@ import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 
 Let `E` be a finite-dimensional real normed space and `φ : E → E` a continuous map with a fixed
 point `p` and a periodic orbit `q, φ q, …, φ^[m - 1] q` of least period `m ≥ 2`. If these are the
-only points of an open set `U` fixed by `φ^[m]`, the fixed-point index of `φ^[m]` on `U` is the
-signed count
+only points of an open set `U` fixed by `φ^[m]`, `φ` is differentiable at `p` and along the orbit,
+and `1 - Pᵐ` and `1 - Q` are invertible, then the fixed-point index of `φ^[m]` on `U` is the signed
+count
 
 `i(φ^[m], U) = sign det (1 - Pᵐ) + m sign det (1 - Q)`
 
@@ -53,8 +55,10 @@ in a transcritical resonance, which
 
 ## Main definitions
 
-* `ContinuousMap.Homotopy.IsTranscritical`: a homotopy of `m`-th iterates along which a periodic
-  orbit of period `m` crosses a fixed point.
+* `ContinuousMap.Homotopy.IsTranscritical`: a homotopy of `m`-th iterates, with compact fixed set,
+  whose fixed points at both ends are one fixed point and one orbit of least period `m`. The
+  motivating example is a periodic orbit of period `m` crossing a fixed point, but the structure
+  does not require a crossing.
 
 ## Main results
 
@@ -134,18 +138,18 @@ theorem fixedPointIndex_iterate_eq_sign_det_add_mul (φ : C(E, E)) {m : ℕ} (hm
     rw [TauCeti.det_id_sub_fixedPointDerivative_modelSpace,
       TauCeti.det_id_sub_fixedPointDerivative_modelSpace, hQ.fderiv] at h
     simpa [ContinuousLinearMap.det, Module.End.one_eq_id] using h
-  rw [fixedPointIndex_eq_sum_localFixedPointIndex _ (hfix ▸ Finset.finite_toSet _)]
+  -- Every fixed point of `φ^[m]` in `U`, `p` or a point of the orbit, is nondegenerate.
+  have hfp (x : U) (hx : f x = x) :
+      HasFDerivAt φ^[m] (fderiv ℝ φ^[m] x) x ∧ (1 - fderiv ℝ φ^[m] x).det ≠ 0 := by
+    obtain hx | ⟨i, hi⟩ : (x : E) = p ∨ ∃ i : Fin m, φ^[i] q = x := by
+      simpa [eq_comm] using (Set.ext_iff.1 hU x).1 ⟨x.property, hx⟩
+    · exact hx ▸ ⟨(hP.iterate hp m).differentiableAt.hasFDerivAt, (hP.iterate hp m).fderiv ▸ hP'⟩
+    · exact hi ▸ ⟨(hdiff i).hasFDerivAt, (hdet i).symm ▸ hQ'⟩
+  rw [f.fixedPointIndex_eq_sum_sign_det (hfix ▸ Finset.finite_toSet _) (φ := φ^[m])
+    (f' := fderiv ℝ φ^[m]) (fun _ ↦ rfl) (fun x hx ↦ (hfp x hx).1) fun x hx ↦ (hfp x hx).2]
   simp only [hfix, Finset.finite_toSet_toFinset]
-  rw [Finset.sum_insert hpo, Finset.sum_image fun i _ j _ hij ↦ ho hij,
-    localFixedPointIndex_eq_sign_det (φ := φ^[m]) (x := ⟨p, hpU⟩) (iterate_fixed hp m)
-      (.of_forall fun _ ↦ rfl) (hP.iterate hp m) hP']
-  -- Every point of the orbit has local index `sign det (1 - Q)`.
-  have hloc (i : Fin m) : f.localFixedPointIndex (o i) = SignType.sign (1 - Q).det := by
-    rw [localFixedPointIndex_eq_sign_det (φ := φ^[m]) (hmem _ (mem_insert_of_mem _ ⟨i, rfl⟩)).2
-      (.of_forall fun _ ↦ rfl)
-      (hdiff i).hasFDerivAt
-      (by rw [hdet]; exact hQ'), hdet]
-  simp [hloc]
+  rw [Finset.sum_insert hpo, Finset.sum_image fun i _ j _ hij ↦ ho hij, (hP.iterate hp m).fderiv]
+  simp [o, hdet]
 
 end ContinuousMap
 
@@ -207,13 +211,6 @@ theorem sign_det_one_sub_pow_add_mul_eq (hH : H.IsTranscritical U p₀ p₁ q₀
       hH.minimalPeriod_right hH.setOf_right hP₁ hφ₁ hQ₁ hP₁' hQ₁']
   exact fixedPointIndex_eq_of_homotopy (H.compContinuousMap U.subtypeVal) hH.isCompact
 
-/-- The sign arithmetic of a transcritical resonance: if `a + m b = a' + m b'` for nonzero signs
-and `m ≥ 2`, then `b = b'` and `a = a'`. -/
-private theorem signType_aux {m : ℕ} (hm : 1 < m) : ∀ a a' b b' : SignType, b ≠ 0 → b' ≠ 0 →
-    (a : ℤ) + m * b = a' + m * b' → b = b' ∧ a = a' := by
-  intro a a' b b' hb hb' h
-  cases a <;> cases a' <;> cases b <;> cases b' <;> simp at hb hb' h ⊢ <;> omega
-
 /-- **The orbit keeps its sign at a transcritical resonance**: with the derivatives of
 `ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_pow_add_mul_eq`,
 `sign det (1 - Q₁) = sign det (1 - Q₀)`. -/
@@ -224,7 +221,7 @@ theorem sign_det_one_sub_eq (hH : H.IsTranscritical U p₀ p₁ q₀ q₁)
     (hP₀' : (1 - P₀ ^ m).det ≠ 0) (hP₁' : (1 - P₁ ^ m).det ≠ 0) (hQ₀' : (1 - Q₀).det ≠ 0)
     (hQ₁' : (1 - Q₁).det ≠ 0) :
     SignType.sign (1 - Q₁).det = SignType.sign (1 - Q₀).det :=
-  (signType_aux hH.one_lt _ _ _ _ (sign_ne_zero.2 hQ₀') (sign_ne_zero.2 hQ₁')
+  (SignType.eq_and_eq_of_coe_add_mul_eq hH.one_lt (sign_ne_zero.2 hQ₀') (sign_ne_zero.2 hQ₁')
     (hH.sign_det_one_sub_pow_add_mul_eq hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁')).1.symm
 
 /-- **The fixed point keeps the sign of its `m`-th iterate at a transcritical resonance**: with
@@ -237,7 +234,7 @@ theorem sign_det_one_sub_pow_eq (hH : H.IsTranscritical U p₀ p₁ q₀ q₁)
     (hP₀' : (1 - P₀ ^ m).det ≠ 0) (hP₁' : (1 - P₁ ^ m).det ≠ 0) (hQ₀' : (1 - Q₀).det ≠ 0)
     (hQ₁' : (1 - Q₁).det ≠ 0) :
     SignType.sign (1 - P₁ ^ m).det = SignType.sign (1 - P₀ ^ m).det :=
-  (signType_aux hH.one_lt _ _ _ _ (sign_ne_zero.2 hQ₀') (sign_ne_zero.2 hQ₁')
+  (SignType.eq_and_eq_of_coe_add_mul_eq hH.one_lt (sign_ne_zero.2 hQ₀') (sign_ne_zero.2 hQ₁')
     (hH.sign_det_one_sub_pow_add_mul_eq hP₀ hP₁ hφ₀ hφ₁ hQ₀ hQ₁ hP₀' hP₁' hQ₀' hQ₁')).2.symm
 
 end IsTranscritical

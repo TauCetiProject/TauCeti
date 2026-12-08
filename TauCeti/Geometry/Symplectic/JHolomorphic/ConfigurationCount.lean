@@ -387,31 +387,28 @@ theorem configurationCount_image_equiv (σ : ι ≃ ι)
     · rintro h _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩ hcd
       have hcd' : c ≠ d := fun h ↦ hcd (h ▸ rfl)
       exact ((hr c (hS hc) d (hS hd) hcd').2 ⟨h hc hd hcd', h hd hc hcd'.symm⟩).1
+  -- Relabeling a configuration relabels its support.
+  have hsupp' (τ : ι ≃ ι) (l : ι →₀ ℕ) :
+      (↑(Finsupp.equivMapDomain τ l).support : Set ι) = τ '' l.support :=
+    Finset.coe_map τ.toEmbedding l.support
   have himage : compatibleConfigurations r cls (σ '' s) A =
       Finsupp.equivMapDomain σ '' compatibleConfigurations r cls s A := by
     ext l
     refine ⟨fun hl ↦ ⟨Finsupp.equivMapDomain σ.symm l, ?_, by ext; simp⟩, ?_⟩
     · obtain ⟨hsupp, hl, hlA⟩ := hl
-      -- The support of the relabeled configuration is `σ⁻¹` of that of `l`.
-      have hsupp' :
-          (↑(Finsupp.equivMapDomain σ.symm l).support : Set ι) = σ.symm '' l.support := by
-        simp [Finsupp.equivMapDomain]
       have hsub : σ.symm '' ↑l.support ⊆ s := by
         rintro _ ⟨c, hc, rfl⟩
         obtain ⟨d, hd, rfl⟩ := hsupp hc
         simpa using hd
-      refine ⟨hsupp' ▸ hsub, hsupp' ▸ (hpair hsub).1 ?_, ?_⟩
-      · rwa [Set.image_image, show (fun c ↦ σ (σ.symm c)) = id from funext σ.apply_symm_apply,
-          Set.image_id]
+      refine ⟨hsupp' σ.symm l ▸ hsub, hsupp' σ.symm l ▸ (hpair hsub).1 ?_, ?_⟩
+      · rwa [σ.image_symm_image]
       · rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
           Finsupp.linearCombination_apply]
         exact Finsupp.sum_congr fun c hc ↦ by
           obtain ⟨d, hd, hdc⟩ := hsupp (Finset.mem_coe.2 hc)
           rw [Function.comp_apply, ← hdc, Equiv.symm_apply_apply, hcls d hd]
     · rintro ⟨l, ⟨hsupp, hl, hlA⟩, rfl⟩
-      have hsupp' : (↑(Finsupp.equivMapDomain σ l).support : Set ι) = σ '' l.support := by
-        simp [Finsupp.equivMapDomain]
-      refine ⟨hsupp' ▸ Set.image_mono hsupp, hsupp' ▸ (hpair hsupp).2 hl, ?_⟩
+      refine ⟨hsupp' σ l ▸ Set.image_mono hsupp, hsupp' σ l ▸ (hpair hsupp).2 hl, ?_⟩
       rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
         Finsupp.linearCombination_apply]
       exact Finsupp.sum_congr fun c hc ↦ by rw [Function.comp_apply, hcls c (hsupp hc)]

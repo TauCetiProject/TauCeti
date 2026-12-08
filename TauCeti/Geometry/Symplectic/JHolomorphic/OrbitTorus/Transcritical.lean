@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Dynamics.PeriodicPts.Transcritical
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
@@ -32,13 +31,13 @@ return maps `Q₀` and `Q₁` of the orbit before and after the crossing
 (`ContinuousMap.Homotopy.IsTranscritical.sign_det_one_sub_eq`). The index does not see the signs of
 `det (1 + Q)`. They are positive on both sides close to the bifurcation: there `Q` is close to
 `Pᵐ` for a return map `P` of the fixed point with eigenvalues primitive `m`-th roots of unity,
-so `Pᵐ = 1` and `det (1 + Pᵐ) = 4` (`TauCeti.eventually_det_one_add_pos_of_pow_eq_one`). The
-torus of the orbit therefore keeps all four of its labels, and the weighted count is unchanged when
-it is replaced by the torus of the orbit after the crossing
-(`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`). The fixed point stays
+so `Pᵐ = 1`, and `det (1 + Q) > 0` for every `Q` close to the identity
+(`Matrix.eventually_det_one_add_pos`). The torus of the orbit therefore keeps all four of its
+labels, and the weighted count is unchanged when it is replaced by the torus of the orbit after the
+crossing (`TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`). The fixed point stays
 elliptic, of label `(+, 0)` and local series `1 / (1 - t)`, throughout, so its torus is unchanged.
-For instance, at `m = 3` a positive hyperbolic orbit of series `1 - t³` passes through an elliptic
-fixed point and remains positive hyperbolic.
+For instance, at `m = 3` a positive hyperbolic orbit, of label `(-, 0)` and local series `1 - t`,
+passes through an elliptic fixed point and remains positive hyperbolic.
 
 As in `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight`, the labels here are those that
 the signs of `det (1 ∓ Q)` prescribe; that these are the determinant signs of the twisted normal
@@ -46,8 +45,6 @@ operators of the orbit tori is a separate comparison.
 
 ## Main results
 
-* `TauCeti.eventually_det_one_add_pos_of_pow_eq_one`: `det (1 + Q) > 0` for `Q` close to `Pᵐ`
-  when `Pᵐ = 1`.
 * `TauCeti.configurationCount_insert_eq_insert_of_isTranscritical`: invariance of the count under
   a transcritical resonance of an orbit torus.
 
@@ -63,19 +60,9 @@ operators of the orbit tori is a separate comparison.
 
 public section
 
-open Matrix Topology TopologicalSpace
+open TopologicalSpace
 
 namespace TauCeti
-
-/-- **The return map of an orbit near a resonance** has `det (1 + Q) > 0`: if `Pᵐ = 1`, as for a
-`2 × 2` return map `P` of determinant one with eigenvalues primitive `m`-th roots of unity,
-`m ≥ 3`, then `det (1 + Pᵐ) = det 2 > 0`, and `det (1 + Q) > 0` for every `Q` close to `Pᵐ`. -/
-theorem eventually_det_one_add_pos_of_pow_eq_one {n : Type*} [Fintype n] [DecidableEq n]
-    {P : Matrix n n ℝ} {m : ℕ} (hP : P ^ m = 1) : ∀ᶠ Q in 𝓝 (P ^ m), 0 < (1 + Q).det := by
-  have hpos : 0 < (1 + P ^ m).det := by
-    rw [hP, ← two_smul ℝ (1 : Matrix n n ℝ), det_smul, det_one, mul_one]
-    positivity
-  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually (lt_mem_nhds hpos)
 
 variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G} {w : ι → ℕ → ℤ}
   {s : Set ι} {A : G}

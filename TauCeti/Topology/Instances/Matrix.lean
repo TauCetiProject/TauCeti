@@ -85,9 +85,10 @@ A matrix-valued function converges exactly when each of its entries does
 (`Matrix.tendsto_iff_forall_tendsto_mulVec`). In particular, pointwise convergence of
 sesquilinear forms gives convergence of their Gram matrices in any pair of finite bases
 (`LinearMap.tendsto_toMatrix₂`). Square matrices tending to the identity are eventually invertible
-(`Matrix.eventually_det_ne_zero_of_tendsto_one`). The matrices with nonnegative diagonal form a
-closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁ space so do the matrices with
-prescribed entries at the positions satisfying a predicate
+(`Matrix.eventually_det_ne_zero_of_tendsto_one`), and over an ordered ring the matrices close to
+the identity have `det (1 + Q) > 0` (`Matrix.eventually_det_one_add_pos`). The matrices with
+nonnegative diagonal form a closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a T₁
+space so do the matrices with prescribed entries at the positions satisfying a predicate
 (`Matrix.isClosed_setOf_forall_apply_eq`).
 
 The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
@@ -478,6 +479,18 @@ theorem eventually_det_ne_zero_of_tendsto_one {α n R : Type*} [Fintype n] [Deci
     {l : Filter α} {M : α → Matrix n n R} (hM : Tendsto M l (𝓝 1)) :
     ∀ᶠ x in l, (M x).det ≠ 0 :=
   (((continuous_id.matrix_det).tendsto 1).comp hM).eventually_ne (by simp)
+
+open Filter Topology in
+/-- Over a linearly ordered ring, the matrices `Q` close to the identity have `det (1 + Q) > 0`,
+since `det (1 + 1) = 2 ^ n`. -/
+theorem eventually_det_one_add_pos {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [LinearOrder R] [IsStrictOrderedRing R] [TopologicalSpace R] [IsTopologicalRing R]
+    [ClosedIicTopology R] : ∀ᶠ Q in 𝓝 (1 : Matrix n n R), 0 < (1 + Q).det := by
+  have hpos : 0 < (1 + 1 : Matrix n n R).det := by
+    rw [← two_smul R (1 : Matrix n n R), det_smul, det_one, mul_one]
+    positivity
+  exact (continuous_const.add continuous_id).matrix_det.continuousAt.eventually
+    (eventually_gt_nhds hpos)
 
 /-- The matrices with nonnegative diagonal form a closed set. -/
 theorem isClosed_setOfPred_nonneg_diag {n R : Type*} [TopologicalSpace R] [Zero R] [Preorder R]
