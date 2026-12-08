@@ -20,7 +20,8 @@ over `𝒜`, its continuation map goes from the twisted complex `ℳ ⊗ ⟨P⟩
 top index (`TauCeti.TwistingCocycle.topComponentCohomology`) of the image of a class.
 
 Suppose that `ν` has no entries strictly increasing the index, as every continuation cocycle
-through a bimodule concentrated in cohomological degrees `≤ 0` does
+through a bimodule concentrated in cohomological degrees `≤ 0` between twisting cocycles on the
+same generators with the same index does
 (`TauCeti.BimoduleContinuationCocycle.ν_eq_zero_of_lt_of_nonpos`). Then the entries of `ν` between
 generators of equal index are cycles of `N`
 (`TauCeti.BimoduleContinuationCocycle.differential_ν_eq_zero_of_eq`), so that tensoring with such
