@@ -172,39 +172,6 @@ variable {R R' : Type*} [CommRing R] [Nontrivial R] [CommMonoid R']
 theorem IsPrimitive.ne_one {ψ : AddChar R R'} (hψ : ψ.IsPrimitive) : ψ ≠ 1 := by
   simpa only [mulShift_one] using hψ one_ne_zero
 
-/-- The level of a primitive additive character of `ZMod n` with values in a domain is nonzero in
-that domain. This is the level hypothesis needed to show that Gauss sums against primitive
-additive characters are nonzero. -/
-theorem IsPrimitive.natCast_ne_zero {S : Type*} [CommRing S] [IsDomain S] {n : ℕ} [NeZero n]
-    {e : AddChar (ZMod n) S} (he : e.IsPrimitive) : (n : S) ≠ 0 := by
-  have hroot : IsPrimitiveRoot (e 1) n :=
-    { pow_eq_one := by
-        rw [← map_nsmul_eq_pow, nsmul_eq_mul, mul_one, ZMod.natCast_self, map_zero_eq_one]
-      dvd_of_pow_eq_one := fun l hl ↦ by
-        rw [← map_nsmul_eq_pow, he.zmod_char_eq_one_iff n, nsmul_eq_mul, mul_one] at hl
-        exact (ZMod.natCast_eq_zero_iff l n).1 hl }
-  exact hroot.neZero'.out
-
-/-- The cardinality of a finite field `F` with a nontrivial additive character `ψ` with values in
-a reduced ring `S` is nonzero in `S`: if `p = 0` in `S`, `p` the characteristic of `F`, then the
-Frobenius of `S` is injective (`frobenius_inj`) and sends every value `ψ x` to `ψ x ^ p = 1`, so
-`ψ` is trivial. -/
-theorem natCast_card_ne_zero_of_ne_one {F S : Type*} [Field F] [Fintype F] [CommRing S]
-    [IsReduced S] {ψ : AddChar F S} (hψ : ψ ≠ 1) : (Fintype.card F : S) ≠ 0 := by
-  intro h
-  obtain ⟨n, hp, hn⟩ := FiniteField.card F (ringChar F)
-  have hp0 : (ringChar F : S) = 0 := by
-    rw [hn, Nat.cast_pow] at h
-    exact IsReduced.eq_zero _ ⟨n, h⟩
-  have : Nontrivial S := by
-    by_contra hS
-    rw [not_nontrivial_iff_subsingleton] at hS
-    exact hψ (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _)
-  have : CharP S (ringChar F) := (CharP.charP_iff_prime_eq_zero hp).2 hp0
-  have : Fact (ringChar F).Prime := ⟨hp⟩
-  refine hψ (DFunLike.ext _ _ fun x ↦ frobenius_inj S (ringChar F) ?_)
-  rw [_root_.one_apply, map_one, frobenius_def, ψ.pow_char_eq_one (ringChar F)]
-
 /-- The cardinality of a finite commutative ring with a primitive additive character with values
 in a domain is nonzero in that domain. If the characteristic `q` of the domain divided `#R`,
 Cauchy's theorem would give `r ≠ 0` of additive order `q`; every value `ψ (r y)` is then a `q`-th
@@ -227,6 +194,34 @@ theorem IsPrimitive.natCast_card_ne_zero {R S : Type*} [CommRing R] [Finite R] [
   -- `ψ (r y) ^ q = ψ (q • r * y) = ψ 0 = 1`, where `q = ringChar S` is the additive order of `r`.
   rw [mulShift_apply, _root_.one_apply, map_one, frobenius_def, ← map_nsmul_eq_pow,
     ← smul_mul_assoc, ← hr, addOrderOf_nsmul_eq_zero, zero_mul, map_zero_eq_one]
+
+/-- The level of a primitive additive character of `ZMod n` with values in a domain is nonzero in
+that domain. This is the level hypothesis needed to show that Gauss sums against primitive
+additive characters are nonzero. It is the case `R = ZMod n` of
+`AddChar.IsPrimitive.natCast_card_ne_zero`. -/
+theorem IsPrimitive.natCast_ne_zero {S : Type*} [CommRing S] [IsDomain S] {n : ℕ} [NeZero n]
+    {e : AddChar (ZMod n) S} (he : e.IsPrimitive) : (n : S) ≠ 0 := by
+  simpa only [Nat.card_zmod] using he.natCast_card_ne_zero
+
+/-- The cardinality of a finite field `F` with a nontrivial additive character `ψ` with values in
+a reduced ring `S` is nonzero in `S`: if `p = 0` in `S`, `p` the characteristic of `F`, then the
+Frobenius of `S` is injective (`frobenius_inj`) and sends every value `ψ x` to `ψ x ^ p = 1`, so
+`ψ` is trivial. -/
+theorem natCast_card_ne_zero_of_ne_one {F S : Type*} [Field F] [Fintype F] [CommRing S]
+    [IsReduced S] {ψ : AddChar F S} (hψ : ψ ≠ 1) : (Fintype.card F : S) ≠ 0 := by
+  intro h
+  obtain ⟨n, hp, hn⟩ := FiniteField.card F (ringChar F)
+  have hp0 : (ringChar F : S) = 0 := by
+    rw [hn, Nat.cast_pow] at h
+    exact IsReduced.eq_zero _ ⟨n, h⟩
+  have : Nontrivial S := by
+    by_contra hS
+    rw [not_nontrivial_iff_subsingleton] at hS
+    exact hψ (DFunLike.ext _ _ fun _ ↦ Subsingleton.elim _ _)
+  have : CharP S (ringChar F) := (CharP.charP_iff_prime_eq_zero hp).2 hp0
+  have : Fact (ringChar F).Prime := ⟨hp⟩
+  refine hψ (DFunLike.ext _ _ fun x ↦ frobenius_inj S (ringChar F) ?_)
+  rw [_root_.one_apply, map_one, frobenius_def, ψ.pow_char_eq_one (ringChar F)]
 
 /-- A nontrivial additive character of a finite field sums to `-1` over the units, even after
 multiplication by a fixed unit. This is the punctured form of `AddChar.sum_eq_zero_of_ne_one`. -/
