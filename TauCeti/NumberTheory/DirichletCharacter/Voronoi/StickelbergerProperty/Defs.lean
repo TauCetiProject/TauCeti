@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.DirichletCharacter.Basic
 
 For `N ≥ 1` and `e ≥ 1`, a natural number `X` has the *Stickelberger property* for `(N, e)` if
 
+* `X` is positive,
 * for every prime `l`, some `c ≡ 1 mod N` prime to `l` has `(cᵉ - 1)(cᵉ⁺¹ - 1) ∣ X`, and
 * for every `c ≡ 1 mod N` and every Dirichlet character `ψ` modulo `N` with values in a
   commutative ring `O` and `ψ(-1) = -(-1)ᵉ`, there is `w ∈ O` with
@@ -30,7 +31,7 @@ states the property, so results that assume it need not import that proof.
 
 ## Main results
 
-* `TauCeti.hasStickelbergerProperty_iff`: the property is the conjunction of its two conditions.
+* `TauCeti.hasStickelbergerProperty_iff`: the property is the conjunction of its three conditions.
 
 ## Provenance
 
@@ -49,11 +50,13 @@ namespace TauCeti
 
 universe u
 
-/-- **The Stickelberger property** of a natural number `X` for `(N, e)`: for every prime `l`, some
-`c ≡ 1 mod N` prime to `l` has `(cᵉ - 1)(cᵉ⁺¹ - 1) ∣ X`; and for every `c ≡ 1 mod N` and every
-Dirichlet character `ψ` modulo `N` with `ψ(-1) = -(-1)ᵉ`, some `w` has
+/-- **The Stickelberger property** of a natural number `X` for `(N, e)`: `X` is positive; for every
+prime `l`, some `c ≡ 1 mod N` prime to `l` has `(cᵉ - 1)(cᵉ⁺¹ - 1) ∣ X`; and for every
+`c ≡ 1 mod N` and every Dirichlet character `ψ` modulo `N` with `ψ(-1) = -(-1)ᵉ`, some `w` has
 `(cᵉ⁺¹ - 1) X ≡ 2 w ∑_{a < N m} ψ(a) aᵉ ⌊c a / (N m)⌋` modulo every `m` prime to `c`. -/
 structure HasStickelbergerProperty (N e X : ℕ) : Prop where
+  /-- `X` is positive. -/
+  pos : 0 < X
   /-- For every prime `l`, some `c ≡ 1 mod N` prime to `l` has `(cᵉ - 1)(cᵉ⁺¹ - 1) ∣ X`. -/
   exists_modEq_one_coprime_dvd {l : ℕ} (hl : l.Prime) :
     ∃ c : ℕ, c ≡ 1 [MOD N] ∧ c.Coprime l ∧ (c ^ e - 1) * (c ^ (e + 1) - 1) ∣ X
@@ -65,17 +68,18 @@ structure HasStickelbergerProperty (N e X : ℕ) : Prop where
       (m : O) ∣ ((c : O) ^ (e + 1) - 1) * X -
         2 * w * ∑ a ∈ range (N * m), ψ a * (a : O) ^ e * (c * a / (N * m) : ℕ)
 
-/-- `TauCeti.HasStickelbergerProperty N e X` holds exactly when both of its conditions do: the
-divisibility at every prime `l`, and the floor-sum congruence for every `c ≡ 1 mod N` and every
-character `ψ` modulo `N` with `ψ(-1) = -(-1)ᵉ`. -/
+/-- `TauCeti.HasStickelbergerProperty N e X` holds exactly when all three of its conditions do:
+`0 < X`, the divisibility at every prime `l`, and the floor-sum congruence for every
+`c ≡ 1 mod N` and every character `ψ` modulo `N` with `ψ(-1) = -(-1)ᵉ`. -/
 theorem hasStickelbergerProperty_iff {N e X : ℕ} :
     HasStickelbergerProperty.{u} N e X ↔
-      (∀ {l : ℕ}, l.Prime →
+      0 < X ∧ (∀ {l : ℕ}, l.Prime →
         ∃ c : ℕ, c ≡ 1 [MOD N] ∧ c.Coprime l ∧ (c ^ e - 1) * (c ^ (e + 1) - 1) ∣ X) ∧
       ∀ {c : ℕ}, c ≡ 1 [MOD N] → ∀ {O : Type u} [CommRing O] (ψ : DirichletCharacter O N),
         ψ (-1) = -(-1) ^ e → ∃ w : O, ∀ m : ℕ, m.Coprime c →
           (m : O) ∣ ((c : O) ^ (e + 1) - 1) * X -
             2 * w * ∑ a ∈ range (N * m), ψ a * (a : O) ^ e * (c * a / (N * m) : ℕ) :=
-  ⟨fun h ↦ ⟨h.exists_modEq_one_coprime_dvd, h.exists_dvd_sub_mul_floor_sum⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.pos, h.exists_modEq_one_coprime_dvd, h.exists_dvd_sub_mul_floor_sum⟩,
+    fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
 
 end TauCeti

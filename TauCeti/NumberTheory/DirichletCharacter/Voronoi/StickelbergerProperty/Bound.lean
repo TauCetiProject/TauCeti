@@ -26,13 +26,13 @@ group determinant `TauCeti.bernoulliGroupDet N (e + 1)` and `Pₑ₊₂ = primor
 `TauCeti.bernoulliGroupDet_ne_zero`. It is divisible by twice the Bernoulli sum of every
 character of the right parity, and the twisted Voronoi congruence
 `DirichletCharacter.dvd_mul_sum_primorialBernoulli_sub_floor_sum` turns this divisibility into the
-congruence of the second condition. The size bound comes from `TauCeti.abs_bernoulliGroupDet_le`.
+floor-sum congruence of the property. The size bound comes from `TauCeti.abs_bernoulliGroupDet_le`.
 The integer and its properties are private: later results use only the existence statement.
 
 ## Main results
 
 * `TauCeti.exists_hasStickelbergerProperty`: for `e ≥ 1` there is an integer
-  `0 < X ≤ 2 ^ (N + e + 3) ^ 6` with the Stickelberger property for `(N, e)`.
+  `X ≤ 2 ^ (N + e + 3) ^ 6` with the Stickelberger property for `(N, e)`, which includes `0 < X`.
 
 ## Provenance
 
@@ -74,9 +74,24 @@ private theorem stickelbergerExponent_le (N e : ℕ) :
 
 variable (N : ℕ) [NeZero N] {e : ℕ}
 
-/-- `stickelbergerWitness N e` has the Stickelberger property for `(N, e)`. -/
-private theorem hasStickelbergerProperty_stickelbergerWitness (e : ℕ) :
+/-- For `e ≥ 1`, `stickelbergerWitness N e` is positive. -/
+private theorem stickelbergerWitness_pos (he : e ≠ 0) : 0 < stickelbergerWitness N e := by
+  have hf {c : ℕ} (hc : 1 < c) : 0 < (c ^ e - 1) * (c ^ (e + 1) - 1) :=
+    Nat.mul_pos (Nat.sub_pos_of_lt (one_lt_pow₀ hc he))
+      (Nat.sub_pos_of_lt (one_lt_pow₀ hc (by omega)))
+  have hN := Nat.pos_of_ne_zero (NeZero.ne N)
+  have hd : 0 < (e + 2)! / primorial (e + 2) := Nat.div_pos
+    (Nat.le_of_dvd (factorial_pos _) ((primorial_dvd_lcmUpto _).trans (lcmUpto_dvd_factorial _)))
+    (primorial_pos _)
+  rw [stickelbergerWitness]
+  exact Nat.mul_pos (Nat.mul_pos (hf (by omega)) (hf (by omega)))
+    (Nat.mul_pos (Nat.mul_pos two_pos hd)
+      (Int.natAbs_pos.2 (bernoulliGroupDet_ne_zero N (by omega))))
+
+/-- For `e ≥ 1`, `stickelbergerWitness N e` has the Stickelberger property for `(N, e)`. -/
+private theorem hasStickelbergerProperty_stickelbergerWitness (he : e ≠ 0) :
     HasStickelbergerProperty.{u} N e (stickelbergerWitness N e) where
+  pos := stickelbergerWitness_pos N he
   exists_modEq_one_coprime_dvd {l} hl := by
     unfold stickelbergerWitness
     -- `l` cannot divide both `N + 1` and `2 N + 1 = N + (N + 1)`.
@@ -114,20 +129,6 @@ private theorem hasStickelbergerProperty_stickelbergerWitness (e : ℕ) :
     refine ⟨2 * y * z, ?_⟩
     rw [hy]
     linear_combination 2 * y * hz
-
-/-- For `e ≥ 1`, `stickelbergerWitness N e` is positive. -/
-private theorem stickelbergerWitness_pos (he : e ≠ 0) : 0 < stickelbergerWitness N e := by
-  have hf {c : ℕ} (hc : 1 < c) : 0 < (c ^ e - 1) * (c ^ (e + 1) - 1) :=
-    Nat.mul_pos (Nat.sub_pos_of_lt (one_lt_pow₀ hc he))
-      (Nat.sub_pos_of_lt (one_lt_pow₀ hc (by omega)))
-  have hN := Nat.pos_of_ne_zero (NeZero.ne N)
-  have hd : 0 < (e + 2)! / primorial (e + 2) := Nat.div_pos
-    (Nat.le_of_dvd (factorial_pos _) ((primorial_dvd_lcmUpto _).trans (lcmUpto_dvd_factorial _)))
-    (primorial_pos _)
-  rw [stickelbergerWitness]
-  exact Nat.mul_pos (Nat.mul_pos (hf (by omega)) (hf (by omega)))
-    (Nat.mul_pos (Nat.mul_pos two_pos hd)
-      (Int.natAbs_pos.2 (bernoulliGroupDet_ne_zero N (by omega))))
 
 /-- `stickelbergerWitness N e ≤ 2 ^ (N + e + 3) ^ 6`. -/
 private theorem stickelbergerWitness_le (e : ℕ) :
@@ -178,10 +179,11 @@ private theorem stickelbergerWitness_le (e : ℕ) :
     _ = 2 ^ y ^ 6 := by rw [← pow_mul, ← _root_.pow_succ']
 
 /-- **A bounded integer with the Stickelberger property.** For `N ≥ 1` and `e ≥ 1` there is an
-integer `0 < X ≤ 2 ^ (N + e + 3) ^ 6` with the Stickelberger property for `(N, e)`. -/
+integer `X ≤ 2 ^ (N + e + 3) ^ 6` with the Stickelberger property for `(N, e)`; the property
+includes `0 < X`. -/
 theorem exists_hasStickelbergerProperty (he : e ≠ 0) :
-    ∃ X : ℕ, 0 < X ∧ X ≤ 2 ^ (N + e + 3) ^ 6 ∧ HasStickelbergerProperty.{u} N e X :=
-  ⟨stickelbergerWitness N e, stickelbergerWitness_pos N he, stickelbergerWitness_le N e,
-    hasStickelbergerProperty_stickelbergerWitness N e⟩
+    ∃ X : ℕ, X ≤ 2 ^ (N + e + 3) ^ 6 ∧ HasStickelbergerProperty.{u} N e X :=
+  ⟨stickelbergerWitness N e, stickelbergerWitness_le N e,
+    hasStickelbergerProperty_stickelbergerWitness N he⟩
 
 end TauCeti
