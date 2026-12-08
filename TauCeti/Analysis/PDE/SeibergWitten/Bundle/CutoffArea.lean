@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffCurrent
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.Pairing
 public import TauCeti.Geometry.Manifold.DeRham.Integration.FiberFlux
-import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 
 /-!
 # Pairings of the cutoff current with closed forms
@@ -163,27 +162,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {cov : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
   {J : Π x : M, V x →L[ℝ] V x}
   {α : Π x : M, V x} {χ : ℝ → ℝ} {c : ℝ} {Θ : SmoothForm I M ℝ 2}
-
-/-- **Support of the cutoff current, for a cutoff vanishing near `0`.** If `χ` vanishes near `0`
-and `χ = 1` on `(c, ∞)`, the cutoff current is supported in `{|α|² ≤ c}`. This is
-`CovariantDerivative.IsHermitianLine.tsupport_cutoffCurrent_subset`, since such a cutoff forces
-`c ≥ 0` (`TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one`). -/
-theorem tsupport_cutoffCurrent_subset_of_eventuallyEq_zero (hL : cov.IsHermitianLine J)
-    (hα : CMDiff ∞ (T% α)) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hχ₁ : Set.EqOn χ 1 (Set.Ioi c)) :
-    tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) (cov.cutoffCurrent J χ α) ⊆ {x | ‖α x‖ ^ 2 ≤ c} :=
-  hL.tsupport_cutoffCurrent_subset hα
-    (TauCeti.nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁) hχ₁
-
-/-- If `χ` vanishes near `0` and `χ = 1` on `(c, ∞)`, and `Φ : N → M` is a continuous map such
-that the preimage `Φ⁻¹{|α|² ≤ c}` is compact, then the preimage under `Φ` of the support of the
-cutoff current is compact. -/
-theorem isCompact_preimage_tsupport_cutoffCurrent {N : Type*} [TopologicalSpace N]
-    (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α)) (hχ₀ : χ =ᶠ[𝓝 0] 0)
-    (hχ₁ : Set.EqOn χ 1 (Set.Ioi c)) {Φ : N → M} (hΦ : Continuous Φ)
-    (hK : IsCompact (Φ ⁻¹' {x | ‖α x‖ ^ 2 ≤ c})) :
-    IsCompact (Φ ⁻¹' tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) (cov.cutoffCurrent J χ α)) :=
-  hK.of_isClosed_subset ((isClosed_tsupport _).preimage hΦ)
-    (Set.preimage_mono (hL.tsupport_cutoffCurrent_subset_of_eventuallyEq_zero hα hχ₀ hχ₁))
 
 /-- **The pulled-back cutoff current is compactly supported and closed.** Let `Θ` be the cutoff
 current of a smooth section `α` of a Hermitian line over `M`, for a smooth cutoff `χ` vanishing
