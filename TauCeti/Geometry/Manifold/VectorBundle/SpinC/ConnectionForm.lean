@@ -36,10 +36,11 @@ smooth in this sense. For a `Spinᶜ` structure the frame map is equivariant alo
 (`TauCeti.PrincipalBundle.spinCToProdDetCircle`) is smooth exactly when the frame map is
 (`TauCeti.PrincipalBundle.contMDiff_fiberwiseMap_spinCToProdDetCircle_iff`), and it is
 equivariant along the smooth homomorphism `[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`
-(`TauCeti.SpinCStructure.spinCToProdDetCircle_frameFiber_op_smul`), whose
-differential at the identity is the isomorphism `e : spinᶜ(n) ≃ o(n) × u(1)`
+(`TauCeti.PrincipalBundle.fiberwiseMap_spinCToProdDetCircle_op_smul`, for a map equivariant along
+any homomorphism to the structure group), whose differential at the identity is the isomorphism
+`e : spinᶜ(n) ≃ o(n) × u(1)`
 (`CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv`); it sends the central
-circle `[1, z]` to `(1, z²)`.
+circle `[1, z]` to `(1, z²)` (`CliffordAlgebra.spinCGroup.realToOrthogonalProdDetSmooth_ofCircle`).
 
 **The `Spinᶜ` connection form.** A connection form `A` on `Fr(E)`, for instance the connection
 form of a metric connection on `E`, and a connection form `A'` on `Q`, a unitary connection on
@@ -69,8 +70,8 @@ apply through `TauCeti.SpinCStructure.connectionForm_def`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.spinCToProdDetCircle_frameFiber_op_smul`: equivariance of
-  `p ↦ (frame of p, [p, 1])` along `Spinᶜ(n) → O(n) × U(1)`.
+* `TauCeti.SpinCStructure.frameFiber_op_smul`: equivariance of the frame map along
+  `Spinᶜ(n) → SO(n) ⊆ O(n)`.
 * `TauCeti.SpinCStructure.isConnectionForm_connectionForm`: the `Spinᶜ` connection form is a
   connection form.
 * `TauCeti.SpinCStructure.connectionForm_add_mpullback_proj`: the `½` law for changing the
@@ -131,18 +132,6 @@ theorem frameFiber_op_smul (s : SpinCStructure F E n) (b : B) (p : s.P b)
   OrthonormalFrameLift.frameFiber_op_smul s
     (fun g _ ↦ coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply
       n hQ g _) b p g
-
-/-- **Equivariance of `p ↦ (frame of p, [p, 1])`** along the smooth homomorphism
-`[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)`. -/
-theorem spinCToProdDetCircle_frameFiber_op_smul (s : SpinCStructure F E n) (b : B) (p : s.P b)
-    (g : spinCGroup (realCliffordForm n 0) hQ) :
-    spinCToProdDetCircle n hQ s.frameFiber b (op g • p) =
-      op (realToOrthogonalProdDetSmooth n hQ g) • spinCToProdDetCircle n hQ s.frameFiber b p := by
-  rw [realToOrthogonalProdDetSmooth_apply]
-  simp only [spinCToProdDetCircle_def, s.frameFiber_op_smul, Extend.inl_smul,
-    FiberProd.op_smul_mk, ContinuousMonoidHom.coe_toMonoidHom]
-  exact congrArg (FiberProd.mk _) (congrArg (· • _) (congrArg op
-    (detContinuousMonoidHom_apply (realCliffordForm n 0) hQ g)))
 
 /-! ### The `Spinᶜ` connection form -/
 
@@ -218,9 +207,10 @@ orthonormal frame bundle and `A'` on the determinant circle bundle. -/
 theorem isConnectionForm_connectionForm (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
     IsConnectionForm (s.connectionForm hs A A') := by
   refine IsConnectionForm.spinCConnectionForm _ _ hA hA' _ fun g x ↦ ?_
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph _ s.P).surjective x
-  simp only [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.fiberwiseMap_homeomorph,
-    s.spinCToProdDetCircle_frameFiber_op_smul]
+  rw [realToOrthogonalProdDetSmooth_apply]
+  exact fiberwiseMap_spinCToProdDetCircle_op_smul n hQ
+    (ψ := ((realCliffordSpecialOrthogonalToOrthogonal n).comp
+      (realToSpecialOrthogonalRange n hQ)).toMonoidHom) s.frameFiber_op_smul g x
 
 /-- **Changing the connection on the determinant line changes the `Spinᶜ` connection by half.**
 Replacing the circle connection `A'` by `A' + π_Q^* a` adds to the `Spinᶜ` connection form half of
@@ -239,7 +229,8 @@ theorem connectionForm_add_mpullback_proj (a : SmoothForm IB B (EuclideanSpace �
           ((2 : ℝ)⁻¹ • (spinCGroup.ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1)
             IC(n))
           (SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ _ s.P IB _) a) :=
-  FiberProd.spinCConnectionForm_add_mpullback_proj _ _ _ A A' (fun z ↦ by simp [det_ofCircle])
+  FiberProd.spinCConnectionForm_add_mpullback_proj _ _ _ A A'
+    (realToOrthogonalProdDetSmooth_ofCircle n hQ)
     (fun x ↦ by
       simp only [ManifoldTotalSpace.proj, ManifoldTotalSpace.homeomorph_symm_fiberwiseMap]) a
 
