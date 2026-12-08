@@ -62,6 +62,6 @@ example (z : SmoothCenter A G) (V : SmoothRep A G) (v : V.obj) :
 example {G : Type} [Group G] [TopologicalSpace G] :
     SmoothCenter.extendScalars (ZMod 2) (2 : SmoothCenter.{0} ℤ G) = 0 := by
   rw [map_ofNat, ← map_ofNat (algebraMap (ZMod 2) (SmoothCenter.{0} (ZMod 2) G)) 2,
-    show (OfNat.ofNat 2 : ZMod 2) = 0 from rfl, map_zero]
+    show (OfNat.ofNat 2 : ZMod 2) = 0 by decide, map_zero]
 
 end TauCeti

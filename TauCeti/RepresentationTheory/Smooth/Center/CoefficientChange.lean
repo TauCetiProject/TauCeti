@@ -113,6 +113,12 @@ private def extendScalarsFun (z : SmoothCenter.{w} A G) : SmoothCenter.{w} B G :
         ext x
         exact congr($(z.naturality ((SmoothRep.restrictScalars A).map f)).hom.hom x) }
 
+private lemma extendScalarsFun_app_hom_hom_apply (z : SmoothCenter.{w} A G)
+    (W : SmoothRep.{w} B G) (x : W.obj) :
+    ((extendScalarsFun B z).app W).hom.hom x =
+      (z.app ((SmoothRep.restrictScalars A).obj W)).hom.hom x :=
+  (rfl)
+
 /-- **Coefficient change for the smooth centre** along `A → B`: an element `z` of `Z(G, A)` acts
 on every smooth representation `W` over `B` as it acts on `W` read over `A`, which is linear over
 `B` and commutes with every morphism over `B`. This is a ring homomorphism `Z(G, A) →+* Z(G, B)`. -/
@@ -129,10 +135,13 @@ def extendScalars : SmoothCenter.{w} A G →+* SmoothCenter.{w} B G where
     ext W x
     -- The full subcategory `SmoothRep B G` has no lemma for the `hom` of a sum, so the sum is
     -- moved through the additive inclusion functor `ι`, as in `SmoothCenter.scalar`.
-    simp only [← ObjectProperty.ι_map]
-    exact congr($(CatCenter.app_add z z' ((SmoothRep.restrictScalars A).obj W)).hom.hom x).trans
-      (by simp only [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom,
-        IntertwiningMap.coe_add]; rfl)
+    rw [CatCenter.app_add]
+    simp only [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom, IntertwiningMap.coe_add,
+      Pi.add_apply]
+    simp only [ObjectProperty.ι_map, extendScalarsFun_app_hom_hom_apply, CatCenter.app_add]
+    simp only [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom, IntertwiningMap.coe_add]
+    -- The two sums are taken in the carrier of `W` and of `W` read over `A`, which agree.
+    exact Pi.add_apply _ _ x
 
 variable {B}
 
@@ -152,6 +161,7 @@ theorem extendScalars_algebraMap (a : A) :
     extendScalars B (algebraMap A (SmoothCenter.{w} A G) a) =
       algebraMap B (SmoothCenter.{w} B G) (algebraMap A B a) := by
   ext W x
+  simp only [extendScalars_app_hom_hom_apply, algebraMap_app_hom_hom_apply]
   exact Rep.restrictScalars_obj_smul W.obj a x
 
 /-- **Coefficient changes compose**: changing coefficients along `A → B` and then `B → C` is
@@ -161,7 +171,18 @@ theorem extendScalars_extendScalars (C : Type*) [CommRing C] [Algebra A C] [Alge
     [IsScalarTower A B C] (z : SmoothCenter.{w} A G) :
     extendScalars C (extendScalars B z) = extendScalars C z := by
   ext W x
-  exact (congr($(z.naturality ((SmoothRep.restrictScalarsComp A B C).hom.app W)).hom.hom x)).symm
+  rw [extendScalars_app_hom_hom_apply, extendScalars_app_hom_hom_apply]
+  -- The inverse component of `restrictScalarsComp` at `W`, read over `A`, is the identity.
+  have h (y : ((SmoothRep.restrictScalars A).obj W).obj) :
+      (z.app ((SmoothRep.restrictScalars B ⋙ SmoothRep.restrictScalars A).obj W)).hom.hom y =
+        (z.app ((SmoothRep.restrictScalars A).obj W)).hom.hom y := by
+    have h := congr($(z.naturality ((SmoothRep.restrictScalarsComp A B C).inv.app W)).hom.hom y)
+    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+      Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+      SmoothRep.restrictScalarsComp_inv_app_hom, Rep.restrictScalarsComp_inv_app_hom_apply,
+      Rep.restrictScalarsComp_inv_app_hom_apply] at h
+    exact h
+  exact (extendScalars_app_hom_hom_apply z ((SmoothRep.restrictScalars B).obj W) x).trans (h x)
 
 /-- `extendScalars_extendScalars` as an equality of ring homomorphisms. -/
 theorem extendScalars_comp (C : Type*) [CommRing C] [Algebra A C] [Algebra B C]
@@ -174,7 +195,14 @@ theorem extendScalars_comp (C : Type*) [CommRing C] [Algebra A C] [Algebra B C]
 @[simp]
 theorem extendScalars_self_apply (z : SmoothCenter.{w} A G) : extendScalars A z = z := by
   ext W x
-  exact (congr($(z.naturality ((SmoothRep.restrictScalarsId A).hom.app W)).hom.hom x)).symm
+  -- The inverse component `W ⟶ W` of `restrictScalarsId` is the identity.
+  have h := congr($(z.naturality ((SmoothRep.restrictScalarsId A).inv.app W)).hom.hom x)
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+    SmoothRep.restrictScalarsId_inv_app_hom, Rep.restrictScalarsId_inv_app_hom_apply,
+    Rep.restrictScalarsId_inv_app_hom_apply] at h
+  rw [extendScalars_app_hom_hom_apply]
+  exact h
 
 variable (A) in
 /-- `extendScalars_self_apply` as an equality of ring homomorphisms. -/
@@ -193,8 +221,15 @@ theorem extendScalars_app_extendScalars_obj_tmul (z : SmoothCenter.{max v w} A G
     rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
   -- The unit `v ↦ 1 ⊗ v` of base change is a morphism `V → B ⊗_A V` over `A`.
   have hunit : ((extendScalars B z).app ((SmoothRep.extendScalars B).obj V)).hom.hom
-      ((1 : B) ⊗ₜ[A] x) = (1 : B) ⊗ₜ[A] (z.app V).hom.hom x :=
-    congr($(z.naturality ((SmoothRep.extendRestrictScalarsAdj A B).unit.app V)).hom.hom x)
+      ((1 : B) ⊗ₜ[A] x) = (1 : B) ⊗ₜ[A] (z.app V).hom.hom x := by
+    have h := congr($(z.naturality ((SmoothRep.extendRestrictScalarsAdj A B).unit.app V)).hom.hom x)
+    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+      Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
+      SmoothRep.extendRestrictScalarsAdj_unit_app_hom,
+      Rep.extendRestrictScalarsAdj_unit_app_hom_apply,
+      Rep.extendRestrictScalarsAdj_unit_app_hom_apply] at h
+    rw [extendScalars_app_hom_hom_apply]
+    exact h
   rw [hb, map_smul, hunit, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 end ExtendScalars
@@ -209,22 +244,6 @@ on `A[G ⧸ K]`: it is the coefficient change of the corresponding element of th
 variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
   {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
 
-/-- The identification `B ⊗_A A[S] ≅ B[S]` of `TauCeti.baseChangeOfMulActionEquiv`, as an
-isomorphism of smooth representations. -/
-private def extendScalarsOfMulActionIso (S : Type v) [MulAction G S]
-    [IsSmooth (ofMulAction A G S)] [IsSmooth (ofMulAction B G S)] :
-    (SmoothRep.extendScalars B).obj (SmoothRep.of (ofMulAction A G S)) ≅
-      SmoothRep.of (ofMulAction B G S) :=
-  SmoothRep.mkIso (baseChangeOfMulActionEquiv A B G S).toLinearEquiv
-    (baseChangeOfMulActionEquiv A B G S).isIntertwining'
-
-private theorem extendScalarsOfMulActionIso_hom_apply (S : Type v) [MulAction G S]
-    [IsSmooth (ofMulAction A G S)] [IsSmooth (ofMulAction B G S)]
-    (y : B ⊗[A] MonoidAlgebra A S) :
-    (extendScalarsOfMulActionIso (A := A) (B := B) (G := G) S).hom.hom.hom y =
-      baseChangeOfMulActionEquiv A B G S y :=
-  (rfl)
-
 /-- **The image of `z` on a permutation representation**: on `B[G ⧸ K]`, `extendScalars B z` sends
 `b` times the coset `x` to `b` times the coefficientwise image of `z(x) ∈ A[G ⧸ K]`. -/
 theorem extendScalars_app_ofMulAction_single (z : SmoothCenter.{max u v} A G) (K : OpenSubgroup G)
@@ -234,15 +253,17 @@ theorem extendScalars_app_ofMulAction_single (z : SmoothCenter.{max u v} A G) (K
       b • MonoidAlgebra.map (algebraMap A B).toAddMonoidHom
         ((z.app (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))).hom.hom
           (MonoidAlgebra.single x 1)) := by
-  set e := extendScalarsOfMulActionIso (A := A) (B := B) (G := G) (G ⧸ (K : Subgroup G))
+  set e :=
+    SmoothRep.extendScalarsOfMulActionIso (A := A) (B := B) (G := G) (G ⧸ (K : Subgroup G))
   have hx : (MonoidAlgebra.single x b : MonoidAlgebra B (G ⧸ (K : Subgroup G))) =
       b • e.hom.hom.hom ((1 : B) ⊗ₜ[A] MonoidAlgebra.single x 1) := by
-    rw [extendScalarsOfMulActionIso_hom_apply]
+    rw [SmoothRep.extendScalarsOfMulActionIso_hom_hom_hom_apply]
     simp
   have hmap (y : MonoidAlgebra A (G ⧸ (K : Subgroup G))) :
       e.hom.hom.hom ((1 : B) ⊗ₜ[A] y) = MonoidAlgebra.map (algebraMap A B).toAddMonoidHom y :=
     MonoidAlgebra.coeff_injective <| Finsupp.ext fun t ↦ by
-      rw [extendScalarsOfMulActionIso_hom_apply, coeff_baseChangeOfMulActionEquiv_one_tmul]
+      rw [SmoothRep.extendScalarsOfMulActionIso_hom_hom_hom_apply,
+        coeff_baseChangeOfMulActionEquiv_one_tmul]
       simp
   -- `extendScalars B z` commutes with the isomorphism `B ⊗_A A[G ⧸ K] ≅ B[G ⧸ K]` and acts on
   -- `B ⊗_A A[G ⧸ K]` as `id ⊗ z`.

@@ -25,7 +25,8 @@ naturally isomorphic to the identity along `A → A` (`TauCeti.SmoothRep.extendS
 compatible with composition along `A → B → C` (`TauCeti.SmoothRep.extendScalarsComp`). Restriction
 of scalars along `A → A` is the identity, and along `A → B → C` it is restriction along `A → C`,
 both by identity maps (`TauCeti.SmoothRep.restrictScalarsId`,
-`TauCeti.SmoothRep.restrictScalarsComp`).
+`TauCeti.SmoothRep.restrictScalarsComp`). Base change takes the permutation representation `A[S]`
+of a smooth action to `B[S]` (`TauCeti.SmoothRep.extendScalarsOfMulActionIso`).
 
 Every morphism, component and correspondence here has the morphism of representations underlying
 it in `Rep`, given by the `simp` lemmas below; the evaluation lemmas on `Rep` then apply.
@@ -43,11 +44,15 @@ it in `Rep`, given by the `simp` lemmas below; the evaluation lemmas on `Rep` th
   functor.
 * `TauCeti.SmoothRep.restrictScalarsComp`: restriction of scalars along `A → B → C` is restriction
   along `A → C`.
+* `TauCeti.SmoothRep.extendScalarsOfMulActionIso`: base change of the permutation representation
+  `A[S]` is `B[S]`.
 -/
 
 @[expose] public section
 
 open CategoryTheory Representation
+
+open scoped TensorProduct
 
 universe w u v
 
@@ -237,84 +242,86 @@ section RestrictScalarsIdComp
 
 variable (A : Type u) [CommRing A]
 
-/-- **Restriction of scalars along the identity is the identity**: a smooth representation over
-`A`, read over `A` through `A → A`, is itself, by the identity map. -/
+/-- **Restriction of scalars along the identity is the identity**: `Rep.restrictScalarsId`, by
+the identity maps, on smooth representations. -/
 noncomputable def restrictScalarsId :
     (restrictScalars A : SmoothRep.{w} A G ⥤ SmoothRep.{w} A G) ≅ 𝟭 _ :=
-  NatIso.ofComponents
-    (fun W ↦ mkIso
-      { toFun x := x
-        invFun x := x
-        map_add' _ _ := rfl
-        map_smul' a x := Rep.restrictScalars_obj_smul W.obj a x
-        left_inv _ := rfl
-        right_inv _ := rfl }
-      fun g ↦ LinearMap.ext fun x ↦ Rep.restrictScalars_obj_ρ_apply W.obj g x)
-    fun f ↦ ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext
-      fun x ↦ Rep.restrictScalars_map_hom_apply f.hom x
+  NatIso.ofComponents (fun W ↦ ObjectProperty.isoMk _ ((Rep.restrictScalarsId A).app W.obj))
+    fun f ↦ ObjectProperty.hom_ext _ <| (Rep.restrictScalarsId A).hom.naturality f.hom
 
 variable {A}
 
--- Not `@[simp]`: `simp` rewrites the objects in the implicit arguments of the left-hand side, so
--- that it would never apply. Rewrite with it instead.
-/-- The components of `restrictScalarsId` are the identity maps. -/
-lemma restrictScalarsId_hom_app_hom_hom_apply (W : SmoothRep.{w} A G) (x : W.obj) :
-    ((restrictScalarsId A).hom.app W).hom.hom x = x :=
+/-- The components of `restrictScalarsId` are those of `Rep.restrictScalarsId`. -/
+@[simp] lemma restrictScalarsId_hom_app_hom (W : SmoothRep.{w} A G) :
+    ((restrictScalarsId A).hom.app W).hom = (Rep.restrictScalarsId A).hom.app W.obj :=
   (rfl)
 
--- Not `@[simp]`: `simp` rewrites the objects in the implicit arguments of the left-hand side, so
--- that it would never apply. Rewrite with it instead.
-/-- The inverse components of `restrictScalarsId` are the identity maps. -/
-lemma restrictScalarsId_inv_app_hom_hom_apply (W : SmoothRep.{w} A G) (x : W.obj) :
-    ((restrictScalarsId A).inv.app W).hom.hom x = x :=
+/-- The inverse components of `restrictScalarsId` are those of `Rep.restrictScalarsId`. -/
+@[simp] lemma restrictScalarsId_inv_app_hom (W : SmoothRep.{w} A G) :
+    ((restrictScalarsId A).inv.app W).hom = (Rep.restrictScalarsId A).inv.app W.obj :=
   (rfl)
 
 variable (A) (B : Type v) [CommRing B] [Algebra A B] (C : Type*) [CommRing C] [Algebra A C]
   [Algebra B C] [IsScalarTower A B C]
 
-/-- **Restriction of scalars is compatible with composition**: a smooth representation over `C`,
-read over `B` and then over `A`, is the representation read over `A` through `A → C`, by the
-identity map. -/
+/-- **Restriction of scalars is compatible with composition**: `Rep.restrictScalarsComp`, by the
+identity maps, on smooth representations. -/
 noncomputable def restrictScalarsComp :
     (restrictScalars B ⋙ restrictScalars A : SmoothRep.{w} C G ⥤ SmoothRep.{w} A G) ≅
       restrictScalars A :=
   NatIso.ofComponents
-    (fun W ↦ mkIso
-      { toFun x := x
-        invFun x := x
-        map_add' _ _ := rfl
-        map_smul' a x := by
-          have h₁ := Rep.restrictScalars_obj_smul (A := A) ((Rep.restrictScalars B).obj W.obj) a x
-          have h₂ := Rep.restrictScalars_obj_smul (A := B) W.obj (algebraMap A B a) x
-          have h₃ := Rep.restrictScalars_obj_smul (A := A) W.obj a x
-          rw [IsScalarTower.algebraMap_apply A B C] at h₃
-          exact h₁.trans (h₂.trans h₃.symm)
-        left_inv _ := rfl
-        right_inv _ := rfl }
-      fun g ↦ LinearMap.ext fun x ↦
-        ((Rep.restrictScalars_obj_ρ_apply _ g x).trans
-          (Rep.restrictScalars_obj_ρ_apply (A := B) W.obj g x)).trans
-            (Rep.restrictScalars_obj_ρ_apply (A := A) W.obj g x).symm)
-    fun f ↦ ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <| LinearMap.ext
-      fun x ↦ (Rep.restrictScalars_map_hom_apply (A := A) f.hom x).symm
+    (fun W ↦ ObjectProperty.isoMk _ ((Rep.restrictScalarsComp A B C).app W.obj))
+    fun f ↦ ObjectProperty.hom_ext _ <| (Rep.restrictScalarsComp A B C).hom.naturality f.hom
 
 variable {A B C}
 
--- Not `@[simp]`: `simp` rewrites the objects in the implicit arguments of the left-hand side, so
--- that it would never apply. Rewrite with it instead.
-/-- The components of `restrictScalarsComp` are the identity maps. -/
-lemma restrictScalarsComp_hom_app_hom_hom_apply (W : SmoothRep.{w} C G) (x : W.obj) :
-    ((restrictScalarsComp A B C).hom.app W).hom.hom x = x :=
+/-- The components of `restrictScalarsComp` are those of `Rep.restrictScalarsComp`. -/
+@[simp] lemma restrictScalarsComp_hom_app_hom (W : SmoothRep.{w} C G) :
+    ((restrictScalarsComp A B C).hom.app W).hom = (Rep.restrictScalarsComp A B C).hom.app W.obj :=
   (rfl)
 
--- Not `@[simp]`: `simp` rewrites the objects in the implicit arguments of the left-hand side, so
--- that it would never apply. Rewrite with it instead.
-/-- The inverse components of `restrictScalarsComp` are the identity maps. -/
-lemma restrictScalarsComp_inv_app_hom_hom_apply (W : SmoothRep.{w} C G) (x : W.obj) :
-    ((restrictScalarsComp A B C).inv.app W).hom.hom x = x :=
+/-- The inverse components of `restrictScalarsComp` are those of `Rep.restrictScalarsComp`. -/
+@[simp] lemma restrictScalarsComp_inv_app_hom (W : SmoothRep.{w} C G) :
+    ((restrictScalarsComp A B C).inv.app W).hom = (Rep.restrictScalarsComp A B C).inv.app W.obj :=
   (rfl)
 
 end RestrictScalarsIdComp
+
+/-! ### Base change of permutation representations -/
+
+section OfMulAction
+
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] [SeparatelyContinuousMul G]
+
+/-- **Base change of a smooth permutation representation**: `B ⊗_A A[S] ≅ B[S]`, the
+identification `TauCeti.baseChangeOfMulActionEquiv` of the coefficient bases, as an isomorphism of
+smooth representations. -/
+noncomputable def extendScalarsOfMulActionIso (S : Type v) [MulAction G S]
+    [IsSmooth (ofMulAction A G S)] [IsSmooth (ofMulAction B G S)] :
+    (extendScalars B).obj (of (ofMulAction A G S)) ≅ of (ofMulAction B G S) :=
+  mkIso (baseChangeOfMulActionEquiv A B G S).toLinearEquiv
+    (baseChangeOfMulActionEquiv A B G S).isIntertwining'
+
+-- Not `@[simp]`, like the component lemmas of `Rep.extendScalarsId`: `simp` rewrites the objects
+-- `(extendScalars B).obj (of _)` in the implicit arguments of their left-hand sides, so that they
+-- would never apply. Rewrite with them instead.
+/-- `extendScalarsOfMulActionIso` is `TauCeti.baseChangeOfMulActionEquiv`. -/
+lemma extendScalarsOfMulActionIso_hom_hom_hom_apply (S : Type v) [MulAction G S]
+    [IsSmooth (ofMulAction A G S)] [IsSmooth (ofMulAction B G S)]
+    (y : B ⊗[A] MonoidAlgebra A S) :
+    (extendScalarsOfMulActionIso (A := A) (B := B) (G := G) S).hom.hom.hom y =
+      baseChangeOfMulActionEquiv A B G S y :=
+  (rfl)
+
+/-- The inverse of `extendScalarsOfMulActionIso` is the inverse of
+`TauCeti.baseChangeOfMulActionEquiv`. -/
+lemma extendScalarsOfMulActionIso_inv_hom_hom_apply (S : Type v) [MulAction G S]
+    [IsSmooth (ofMulAction A G S)] [IsSmooth (ofMulAction B G S)] (y : MonoidAlgebra B S) :
+    (extendScalarsOfMulActionIso (A := A) (B := B) (G := G) S).inv.hom.hom y =
+      (baseChangeOfMulActionEquiv A B G S).symm y :=
+  (rfl)
+
+end OfMulAction
 
 end SmoothRep
 
