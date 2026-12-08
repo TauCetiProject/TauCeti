@@ -26,8 +26,11 @@ probability distributions, or mixed strategies, over `ι`.
   a finite type.
 * `TauCeti.single_mem_simplex` and `TauCeti.const_inv_card_mem_simplex`: the pure strategies
   and the uniform strategy lie in the simplex.
+* `TauCeti.simplex_nonempty`, `TauCeti.nonempty_of_mem_simplex`: the simplex is nonempty exactly
+  when there is an action.
 * `TauCeti.normalizeWeights_mem_simplex`: dividing nonnegative weights by their nonzero
-  total puts them in the simplex.
+  total puts them in the simplex; `TauCeti.normalizeWeights_mem_simplex_of_pos` is the case of
+  positive weights on a nonempty type.
 * `TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero` handles zero totals,
   `TauCeti.normalizeWeights_const_mul` gives scaling invariance, and
   `TauCeti.continuousAt_normalizeWeights` gives continuity at nonzero totals.
@@ -114,6 +117,12 @@ theorem normalizeWeights_mem_simplex [Fintype ι] {x : ι → ℝ} (hx : ∀ i, 
     exact div_nonneg (hx i) htotal
   exact mem_simplex_iff.mpr ⟨hnonneg, sum_normalizeWeights hsum⟩
 
+/-- Normalizing positive weights on a nonempty finite type gives a point of the simplex. -/
+theorem normalizeWeights_mem_simplex_of_pos [Fintype ι] [Nonempty ι] {x : ι → ℝ}
+    (hx : ∀ i, 0 < x i) : normalizeWeights x ∈ simplex ι :=
+  normalizeWeights_mem_simplex (fun i ↦ (hx i).le)
+    (Finset.sum_pos (fun i _ ↦ hx i) Finset.univ_nonempty).ne'
+
 variable (ι) in
 /-- The probability simplex is convex. -/
 theorem convex_simplex : Convex ℝ (simplex ι) :=
@@ -132,5 +141,9 @@ variable (ι) in
 /-- There is a mixed strategy as soon as there is an action. -/
 theorem simplex_nonempty [Nonempty ι] : (simplex ι).Nonempty :=
   Set.range_nonempty _
+
+/-- There is an action as soon as there is a mixed strategy. -/
+theorem nonempty_of_mem_simplex {p : ι → ℝ} (hp : p ∈ simplex ι) : Nonempty ι :=
+  hp.choose.nonempty
 
 end TauCeti

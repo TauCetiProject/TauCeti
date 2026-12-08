@@ -100,12 +100,9 @@ theorem isMinOn_mul_add_bregmanDiv_sum_mul_log_iff {z : ι → ℝ} (hz : ∀ a,
   have hw a : 0 < w a := mul_pos (hz a) (exp_pos _)
   have hobj {q : ι → ℝ} (hq : q ∈ simplex ι) := mul_add_bregmanDiv_sum_mul_log_eq hz
     (w := w) (fun _ ↦ rfl) hq
-  have : Nonempty ι := by
-    by_contra hι
-    simp [not_nonempty_iff.1 hι] at hy
+  have := nonempty_of_mem_simplex hy
   -- The normalized weights lie in the simplex and attain the lower bound `-log ∑ a, w a`.
-  have hp : normalizeWeights w ∈ simplex ι :=
-    normalizeWeights_mem_simplex (fun a ↦ (hw a).le) (sum_pos (fun a _ ↦ hw a) univ_nonempty).ne'
+  have hp : normalizeWeights w ∈ simplex ι := normalizeWeights_mem_simplex_of_pos hw
   have hval := (sum_mul_log_div_eq_neg_log_sum_iff hw hp).2 rfl
   rw [← sum_mul_log_div_eq_neg_log_sum_iff hw hy]
   constructor
@@ -128,9 +125,7 @@ the negative entropy as mirror map exactly when each step is the multiplicative 
 theorem isMirrorDescent_sum_mul_log_iff (hx₀ : x 0 ∈ simplex ι) (hpos : ∀ a, 0 < x 0 a) :
     IsMirrorDescent (simplex ι) (fun q ↦ ∑ a, q a * log (q a)) η g x ↔
       ∀ t, x (t + 1) = normalizeWeights fun a ↦ x t a * exp (-(η * g t (Pi.single a 1))) := by
-  have : Nonempty ι := by
-    by_contra hι
-    simp [not_nonempty_iff.1 hι] at hx₀
+  have := nonempty_of_mem_simplex hx₀
   constructor
   · intro hx
     -- By induction the iterates have positive coordinates, so each step is the update.
@@ -153,8 +148,7 @@ theorem isMirrorDescent_sum_mul_log_iff (hx₀ : x 0 ∈ simplex ι) (hpos : ∀
       | succ t ih =>
         have hw a : 0 < x t a * exp (-(η * g t (Pi.single a 1))) := mul_pos (ih.2 a) (exp_pos _)
         rw [h t]
-        exact ⟨normalizeWeights_mem_simplex (fun a ↦ (hw a).le)
-          (sum_pos (fun a _ ↦ hw a) univ_nonempty).ne', normalizeWeights_pos hw⟩
+        exact ⟨normalizeWeights_mem_simplex_of_pos hw, normalizeWeights_pos hw⟩
     exact isMirrorDescent_iff.2 fun t ↦ ⟨(hmem t).1,
       (isMinOn_mul_add_bregmanDiv_sum_mul_log_iff (hmem t).2 η (g t) (hmem (t + 1)).1).2 (h t)⟩
 
