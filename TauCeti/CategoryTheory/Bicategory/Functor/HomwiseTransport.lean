@@ -72,7 +72,7 @@ theorem homwiseMapComp_naturality_left {a b c : B} {f f' : a ⟶ b}
   dsimp only [toOplax]
   erw [← comp_whiskerRight_assoc]
   erw [(e a b).hom.naturality]
-  erw [comp_whiskerRight_assoc, ← whisker_exchange_assoc]
+  erw [comp_whiskerRight_assoc, ← whisker_exchange]
   simp only [Category.assoc]
 
 /-- Right naturality of the transported compositor. -/
@@ -86,9 +86,9 @@ theorem homwiseMapComp_naturality_right {a b c : B} (f : a ⟶ b)
   erw [(e a c).inv.naturality_assoc]
   erw [F.toOplax.mapComp_naturality_right_assoc]
   dsimp only [toOplax]
-  erw [whisker_exchange_assoc, ← whiskerLeft_comp_assoc]
+  erw [whisker_exchange_assoc, ← whiskerLeft_comp]
   erw [(e b c).hom.naturality]
-  erw [whiskerLeft_comp_assoc]
+  erw [whiskerLeft_comp]
   simp only [Category.assoc]
 
 /-- Transport respects the weak left-unitor equation. -/
@@ -100,11 +100,12 @@ theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
   simp only [homwiseMapComp_hom, homwiseMapId_hom]
   dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
   erw [← NatIso.naturality_1 (e a b) (λ_ f).hom]
+  dsimp only
   erw [F.map₂_left_unitor]
   simp only [Category.assoc, comp_whiskerRight]
   erw [← whisker_exchange_assoc, ← comp_whiskerRight_assoc]
   simp only [Iso.hom_inv_id_app, id_whiskerRight, Category.id_comp]
-  erw [whisker_exchange_assoc, leftUnitor_naturality_assoc]
+  erw [whisker_exchange_assoc, leftUnitor_naturality]
 
 /-- Transport respects the weak right-unitor equation. -/
 theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
@@ -115,9 +116,10 @@ theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
   simp only [homwiseMapComp_hom, homwiseMapId_hom]
   dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
   erw [← NatIso.naturality_1 (e a b) (ρ_ f).hom]
+  dsimp only
   erw [F.map₂_right_unitor]
   simp only [Category.assoc, ← whiskerLeft_comp, Iso.hom_inv_id_app_assoc]
-  erw [← whisker_exchange_assoc, rightUnitor_naturality_assoc]
+  erw [← whisker_exchange_assoc, rightUnitor_naturality]
 
 /-- Transport respects the weak associator equation for three composable arrows. -/
 theorem homwiseMapComp_associator {a b c d : B}
@@ -132,6 +134,7 @@ theorem homwiseMapComp_associator {a b c d : B}
   erw [(e a d).inv.naturality_assoc]
   simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight]
   simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
+  simp only [whiskerLeft_comp]
   erw [← whisker_exchange_assoc ((e a b).hom.app f) (F.mapComp g h).hom]
   erw [F.toOplax.map₂_associator_assoc]
   dsimp only [toOplax]
@@ -140,7 +143,7 @@ theorem homwiseMapComp_associator {a b c d : B}
   simp only [Iso.hom_inv_id_app, id_whiskerRight, Category.id_comp]
   erw [whisker_exchange_assoc (F.mapComp f g).hom ((e c d).hom.app h)]
   simp only [Category.assoc, whisker_exchange_assoc, associator_naturality_left_assoc,
-    associator_naturality_middle_assoc, associator_naturality_right_assoc]
+    associator_naturality_middle_assoc, associator_naturality_right]
 
 /-- Replace all local functors by naturally isomorphic ones, retaining weak coherence. -/
 @[expose]
