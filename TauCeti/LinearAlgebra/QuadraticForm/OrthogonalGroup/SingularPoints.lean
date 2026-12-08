@@ -183,8 +183,8 @@ theorem exists_forall_apply_eq_smul_of_forall_mem_span (hQ : (polarBilin Q).Nond
   -- A vector `x` not orthogonal to `e` is a combination of `e` and a singular vector.
   have hne {x : V} (hx : polar Q x e ≠ 0) : g x = a • x := by
     have hs : Q (x + -(Q x / polar Q x e) • e) = 0 := by
-      rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, hQe, polar_smul_right, smul_zero,
-        add_zero, smul_eq_mul, neg_mul, div_mul_cancel₀ _ hx, add_neg_cancel]
+      rw [QuadraticMap.map_add Q]
+      simp [QuadraticMap.map_smul, hQe, polar_smul_right, div_mul_cancel₀ _ hx]
     have h := hsing hs
     rw [map_add, map_smul, ← ha] at h
     linear_combination (norm := module) h

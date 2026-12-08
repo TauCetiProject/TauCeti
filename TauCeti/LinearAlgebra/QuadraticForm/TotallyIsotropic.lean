@@ -360,8 +360,7 @@ theorem IsTotallyIsotropic.singular_induction (hW : Q.IsTotallyIsotropic W)
     rw [hx, LinearIndependent.pair_add_smul_right_iff]
     exact hee'
   have hxu : polar Q x u = 0 := by
-    rw [hx, polar_add_left, polar_smul_left, smul_eq_mul, neg_mul, div_mul_cancel₀ _ heu,
-      neg_add_cancel]
+    simp [hx, polar_add_left, polar_smul_left, div_mul_cancel₀ _ heu]
   refine step (hW.apply_eq_zero hxW) hu hxu
     ((LinearIndependent.pair_iff' (x := x) (hex.ne_zero 1)).mpr fun c hcu => ?_)
     (step hQe (hW.apply_eq_zero hxW) (hW.polar_eq_zero he hxW) hex base)

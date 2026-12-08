@@ -52,16 +52,6 @@ namespace QuadraticMap
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
   {u w : M}
 
-/-- **Rescaling the singular vector** of an Eichler transvection rescales its parameter:
-`E_{c • u, w} = E_{u, c • w}`. -/
-theorem transvection_smul_left (hu : Q u = 0) (huw : polar Q u w = 0) (c : R) :
-    transvection Q (u := c • u) (w := w) (by rw [QuadraticMap.map_smul, hu, smul_zero])
-        (by rw [polar_smul_left, huw, smul_zero]) =
-      transvection Q (w := c • w) hu (by rw [polar_smul_right, huw, smul_zero]) := by
-  ext x
-  simp only [transvection_apply, polar_smul_right, QuadraticMap.map_smul, smul_eq_mul]
-  module
-
 variable (Q) in
 /-- **The root subgroup of a singular vector** `u`: the subgroup of the Eichler transvections
 `E_{u,w}`, for all `w` orthogonal to `u`
