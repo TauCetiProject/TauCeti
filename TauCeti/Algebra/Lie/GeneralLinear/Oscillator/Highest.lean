@@ -59,6 +59,8 @@ members of the pair (`TauCeti.isKHighest_fockColHom_iff`) gives the same for the
   by the Laplacians.
 * `TauCeti.isRowTermwiseHarmonic_of_mem_supported`,
   `TauCeti.isColTermwiseHarmonic_of_mem_supported`: a criterion by the variables.
+* `TauCeti.IsRowTermwiseHarmonic.rename_swap`, `TauCeti.IsColTermwiseHarmonic.rename_swap`:
+  exchanging the members of the pair.
 * `TauCeti.fockRowHom_single_mul`, `TauCeti.fockColHom_single_mul`: the Leibniz rule for the
   compact matrix units.
 * `TauCeti.isKHighest_fockRowHom_one`, `TauCeti.isKHighest_fockColHom_one`: the vacuum is
@@ -150,6 +152,22 @@ theorem isColTermwiseHarmonic_of_mem_supported {ε' : I' → Bool} {V : Set (I �
   by_cases hd : (a, d) ∈ V
   · exact pderiv_eq_zero_of_mem_supported (pderiv_mem_supported hP _) fun hc ↦ hcd (hV a c d hc hd)
   · rw [pderiv_eq_zero_of_mem_supported hP hd, map_zero]
+
+/-- **Exchanging the two members of the pair.** Renaming `z a c` as `z c a` turns a polynomial
+termwise harmonic for the rows into one termwise harmonic for the columns. -/
+theorem IsRowTermwiseHarmonic.rename_swap {ε : I → Bool} {P : MvPolynomial (I × I') K}
+    (h : IsRowTermwiseHarmonic ε P) : IsColTermwiseHarmonic ε (rename Prod.swap P) :=
+  fun c d hcd a ↦ by
+    rw [← Prod.swap_prod_mk (a := c) (b := a), ← Prod.swap_prod_mk (a := d) (b := a),
+      pderiv_rename Prod.swap_injective, pderiv_rename Prod.swap_injective, h c d hcd a, map_zero]
+
+/-- **Exchanging the two members of the pair.** Renaming `z a c` as `z c a` turns a polynomial
+termwise harmonic for the columns into one termwise harmonic for the rows. -/
+theorem IsColTermwiseHarmonic.rename_swap {ε' : I' → Bool} {P : MvPolynomial (I × I') K}
+    (h : IsColTermwiseHarmonic ε' P) : IsRowTermwiseHarmonic ε' (rename Prod.swap P) :=
+  fun c d hcd a ↦ by
+    rw [← Prod.swap_prod_mk (a := a) (b := c), ← Prod.swap_prod_mk (a := a) (b := d),
+      pderiv_rename Prod.swap_injective, pderiv_rename Prod.swap_injective, h c d hcd a, map_zero]
 
 end Harmonic
 
