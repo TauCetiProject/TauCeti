@@ -111,8 +111,9 @@ theorem cone_lipschitzPushforward_coordinateCurrent_spec
     hQT ▸ cone_comp_extDerivCLM_eq_self_of_isCompact_dsupport (by simp) p hQK (subset_univ _)
   exact heq.symm ▸ ⟨hQR, hQK, hQS, hQT⟩
 
-/-- For an integer-rectifiable Lipschitz image of a positive-dimensional affine cycle of
-codimension one, the ordinary current cone from every vertex is a compact integral primitive. -/
+/-- The cone from any vertex of a Lipschitz image of a positive-dimensional affine cycle of
+codimension one is a compactly supported integral current if and only if the image current is
+integer rectifiable. -/
 theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinateCurrent_iff
     (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
     {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
@@ -126,9 +127,9 @@ theorem isCompactlySupportedIntegralCurrent_cone_lipschitzPushforward_coordinate
   exact (isLocallyIntegral_succ_iff.mpr ⟨hQR, hQT.symm ▸ hR⟩).isCompactlySupportedIntegralCurrent
     hQK (subset_univ _)
 
-/-- If an integer-rectifiable current agrees on an open set with a Lipschitz-parametrized affine
-cycle, it has a locally integral primitive there. Integer rectifiability is required only inside
-the open set. -/
+/-- The restriction to an open set of a codimension-one Lipschitz-parametrized affine cycle of
+positive dimension has a locally integral primitive on that open set if and only if it is
+integer rectifiable there. -/
 theorem exists_isLocallyIntegral_primitive_lipschitzPushforward_coordinateCurrent_comp_monoCLM_iff
     {Ω : Opens D[k + 2]} (c : C[k + 1, m]) (hc : boundary B[m] k c = 0)
     {g : D[m] → D[k + 2]} {L : ℝ≥0} (hg : LipschitzOnWith L g (fullSimplex m))
