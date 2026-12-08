@@ -86,20 +86,9 @@ theorem coeff_egf (a : ℕ → R) (n : ℕ) : coeff n (egf a) = algebraMap ℚ R
 theorem constantCoeff_egf (a : ℕ → R) : constantCoeff (egf a) = a 0 := by
   simp [← coeff_zero_eq_constantCoeff_apply]
 
-/-- In a `ℚ`-algebra, `n!` is inverse to `1 / n!`, which is the coefficient of `Xⁿ` in
-`PowerSeries.exp`. -/
-theorem natCast_factorial_mul_algebraMap_one_div (n : ℕ) :
-    (n ! : R) * algebraMap ℚ R (1 / n !) = 1 := by
-  rw [← map_natCast (algebraMap ℚ R), ← map_mul, mul_one_div_cancel (by positivity), map_one]
-
-/-- In a `ℚ`-algebra, `1 / n!` is inverse to `n!`. -/
-theorem algebraMap_one_div_mul_natCast_factorial (n : ℕ) :
-    algebraMap ℚ R (1 / n !) * n ! = 1 := by
-  rw [← (Nat.cast_commute _ _).eq, natCast_factorial_mul_algebraMap_one_div]
-
 /-- The sequence is recovered from its exponential generating function: `n! [Xⁿ] egf a = aₙ`. -/
 theorem factorial_mul_coeff_egf (a : ℕ → R) (n : ℕ) : (n ! : R) * coeff n (egf a) = a n := by
-  rw [coeff_egf, ← mul_assoc, natCast_factorial_mul_algebraMap_one_div, one_mul]
+  rw [coeff_egf, ← mul_assoc, Nat.natCast_factorial_mul_algebraMap_one_div, one_mul]
 
 /-- A sequence is determined by its exponential generating function. -/
 theorem egf_injective : Function.Injective (egf : (ℕ → R) → R⟦X⟧) := fun a b h =>
@@ -239,7 +228,7 @@ theorem egf_blockProductSum [CommRing R] [Algebra ℚ R] (c : ℕ → R) (hc : c
         simpa using P.card_parts_le_card))]
     refine sum_congr rfl fun k _ => ?_
     rw [mul_left_comm, factorial_mul_coeff_egf_pow c hc, ← mul_assoc,
-      algebraMap_one_div_mul_natCast_factorial, one_mul]
-  rw [key, ← mul_assoc, algebraMap_one_div_mul_natCast_factorial, one_mul]
+      Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
+  rw [key, ← mul_assoc, Nat.algebraMap_one_div_mul_natCast_factorial, one_mul]
 
 end TauCeti
