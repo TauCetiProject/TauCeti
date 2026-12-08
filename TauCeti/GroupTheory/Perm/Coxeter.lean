@@ -48,8 +48,6 @@ Iwahori–Hecke algebra is defined.
 * `TauCeti.permCoxeterSystem_simple`: its simple reflections are the adjacent transpositions.
 * `TauCeti.isRightDescent_permCoxeterSystem_iff` and `TauCeti.isLeftDescent_permCoxeterSystem_iff`:
   descents are the reversed adjacent pairs of `σ` and of `σ⁻¹`.
-* `TauCeti.inversions_univ_mul_transposition`: right multiplication by `s i` without a descent
-  adds the inversion `(i, i + 1)` and relabels the others by `s i`.
 * `TauCeti.permCoxeterSystem_length_eq_card_inversion`: the Coxeter length is the number of
   inversions.
 * `TauCeti.lengthPowHom_neg_one_permCoxeterSystem`: the length-parity character `w ↦ (-1) ^ ℓ(w)`
@@ -273,46 +271,6 @@ exactly when `σ⁻¹` reverses the order of the letters `i` and `i + 1`. -/
 theorem isLeftDescent_permCoxeterSystem_iff {σ : Equiv.Perm (Fin n)} {i : Fin (n - 1)} :
     (permCoxeterSystem n).IsLeftDescent σ i ↔ σ⁻¹ (strandSucc i) < σ⁻¹ (strand i) := by
   rw [← CoxeterSystem.isRightDescent_inv_iff, isRightDescent_permCoxeterSystem_iff]
-
-/-- Right multiplication by `s i` adds the inversion `(i, i + 1)` to a permutation that keeps the
-letters `i` and `i + 1` in order, and relabels its other inversions by `s i`. -/
-theorem inversions_univ_mul_transposition {σ : Equiv.Perm (Fin n)} {i : Fin (n - 1)}
-    (h : σ (strand i) < σ (strandSucc i)) :
-    Finset.univ.inversions ⇑(σ * transposition i) =
-      insert (strand i, strandSucc i) ((Finset.univ.inversions σ).map
-        (Equiv.prodCongr (transposition i) (transposition i)).toEmbedding) := by
-  set τ := transposition i
-  have hτ : τ.symm = τ := by simp [τ, transposition_eq_swap]
-  ext ⟨x, y⟩
-  rw [Finset.mem_insert, Finset.mem_map_equiv, Finset.mem_inversions, Finset.mem_inversions]
-  simp only [Finset.mem_univ, true_and, Prod.mk.injEq, Equiv.prodCongr_symm,
-    Equiv.prodCongr_apply, Prod.map_apply, hτ, Equiv.Perm.coe_mul, Function.comp_apply]
-  constructor
-  · rintro ⟨hxy, hσ⟩
-    rcases (τ.injective.ne hxy.ne).lt_or_gt with hτxy | hyx
-    · exact .inr ⟨hτxy, hσ⟩
-    · exact .inl (eq_strand_of_transposition_lt hxy hyx)
-  · rintro (⟨rfl, rfl⟩ | ⟨hτxy, hσ⟩)
-    · refine ⟨Fin.lt_def.mpr (by simp), ?_⟩
-      simpa [τ] using h
-    · refine ⟨?_, hσ⟩
-      by_contra hxy
-      have hyx : y < x := lt_of_le_of_ne (not_lt.mp hxy) fun hyx ↦ by
-        simp [hyx] at hτxy
-      obtain ⟨rfl, rfl⟩ := eq_strand_of_transposition_lt hyx hτxy
-      simp only [τ, transposition_apply_strand, transposition_apply_strandSucc] at hσ
-      exact lt_asymm hσ h
-
-/-- The pair `(i, i + 1)` is not the relabelling by `s i` of an inversion of a permutation: such a
-pair would come from the pair `(i + 1, i)`, which is not increasing. -/
-theorem strand_pair_notMem_map_inversions_univ (σ : Equiv.Perm (Fin n)) (i : Fin (n - 1)) :
-    (strand i, strandSucc i) ∉ (Finset.univ.inversions σ).map
-      (Equiv.prodCongr (transposition i) (transposition i)).toEmbedding := by
-  rw [Finset.mem_map_equiv, Finset.mem_inversions]
-  simp only [Equiv.prodCongr_symm, Equiv.prodCongr_apply, Prod.map_apply, symm_transposition,
-    transposition_apply_strand, transposition_apply_strandSucc]
-  rintro ⟨-, -, hlt, -⟩
-  exact lt_asymm hlt (Fin.lt_def.mpr (by simp))
 
 /-- **The Coxeter length of a permutation is its number of inversions**, the pairs of letters
 `x < y` with `σ y < σ x`. -/

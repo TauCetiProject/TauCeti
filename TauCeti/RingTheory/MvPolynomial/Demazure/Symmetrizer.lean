@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Perm
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
+import TauCeti.Data.Fin.Basic
 import TauCeti.RingTheory.MvPolynomial.DifferenceLocalization
 import Mathlib.Tactic.LinearCombination
 
@@ -63,9 +64,10 @@ private theorem invertedRootProduct_mul_transposition {w : Equiv.Perm (Fin n)} {
     (h : w (strand r) < w (strandSucc r)) :
     invertedRootProduct R (w * transposition r) =
       (X (w (strand r)) - X (w (strandSucc r))) * invertedRootProduct R w := by
-  rw [invertedRootProduct, inversions_univ_mul_transposition h,
-    prod_insert (strand_pair_notMem_map_inversions_univ w r), prod_map]
-  simp [invertedRootProduct, transposition_eq_swap, Equiv.swap_apply_self]
+  rw [invertedRootProduct, Equiv.Perm.coe_mul, transposition_eq_swap,
+    inversions_comp_swap (Fin.covBy_of_val_add_one_eq (by simp)) (mem_univ _) (mem_univ _) h,
+    prod_insert (mk_notMem_map_inversions_swap (Fin.lt_def.mpr (by simp))), prod_map]
+  simp [invertedRootProduct, Equiv.swap_apply_self]
 
 private theorem invertedRootProduct_one : invertedRootProduct R (1 : Equiv.Perm (Fin n)) = 1 := by
   rw [invertedRootProduct, Equiv.Perm.coe_one, inversions_id, prod_empty]
@@ -75,13 +77,10 @@ the Vandermonde product `∏_(i < j) (X i - X j)`. -/
 private theorem invertedRootProduct_revPerm :
     invertedRootProduct R (Fin.revPerm : Equiv.Perm (Fin n)) =
       alternant (Fin n) R (fun i => (Fin.rev i).val) := by
-  have hU : (univ.filter fun p : Fin n × Fin n => p.1 < p.2 ∧ p.2.rev < p.1.rev) =
-      univ.filter fun p : Fin n × Fin n => p.1 < p.2 :=
-    filter_congr fun p _ ↦ by simp
-  rw [invertedRootProduct, inversions_univ, alternant_rev_fin_val_eq_vandermonde]
-  simp only [Fin.revPerm_apply]
-  rw [hU, ← prod_finset_product' (univ.filter fun q : Fin n × Fin n => q.1 < q.2) univ Ioi
-    (by simp)]
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
+  rw [invertedRootProduct, hrev, inversions_univ_rev,
+    alternant_rev_fin_val_eq_vandermonde, ← prod_finset_product'
+      (univ.filter fun q : Fin n × Fin n => q.1 < q.2) univ Ioi (by simp)]
   refine prod_nbij' (fun p ↦ (p.2.rev, p.1.rev)) (fun p ↦ (p.2.rev, p.1.rev)) ?_ ?_ ?_ ?_ ?_ <;>
     simp
 
