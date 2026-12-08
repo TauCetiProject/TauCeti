@@ -290,8 +290,7 @@ private theorem vecMul_birthDeathGenerator_apply (π : Fin (N + 1) → R) (j : F
   have hd : 1 ≤ (j : ℕ) ↔ 0 < (j : ℕ) := by omega
   by_cases h₁ : (j : ℕ) < N <;> by_cases h₂ : 0 < (j : ℕ)
   · -- At an interior state both neighbours contribute.
-    simp [h₁, h₂, hN, hb, hd]
-    abel
+    grind
   all_goals simp [h₁, h₂, hN, hb, hd]
 
 /-- **Stationary vectors of a birth–death generator satisfy detailed balance.** For all rates
@@ -307,9 +306,7 @@ theorem vecMul_birthDeathGenerator_eq_zero_iff {π : Fin (N + 1) → R} :
       | zero => simp [edgeFlux]
       | succ m ih =>
         have := congrFun h ⟨m, by omega⟩
-        rw [vecMul_birthDeathGenerator_apply, Pi.zero_apply, ih (by omega), zero_sub,
-          neg_eq_zero] at this
-        exact this
+        simpa [vecMul_birthDeathGenerator_apply, ih (by omega)] using this
     refine hasDetailedBalance_birthDeathGenerator_iff.mpr fun k ↦ ?_
     have := hflux (k + 1) (by omega)
     simp only [edgeFlux, show 0 < (k : ℕ) + 1 ∧ (k : ℕ) + 1 ≤ N from ⟨by omega, k.isLt⟩,
@@ -346,8 +343,9 @@ rates. -/
 theorem hasDetailedBalance_productWeight (hd : ∀ n, 1 ≤ n → n ≤ N → d n ≠ 0) :
     (birthDeathGenerator N b d).HasDetailedBalance fun i ↦ productWeight b d i := by
   refine hasDetailedBalance_birthDeathGenerator_iff.mpr fun k ↦ ?_
-  rw [Fin.val_succ, productWeight_succ, Fin.val_castSucc, mul_assoc,
-    div_mul_cancel₀ _ (hd _ (by omega) (by omega))]
+  have hk : d (k + 1) ≠ 0 := hd (k + 1) (by omega) (by omega)
+  simp only [Fin.val_succ, Fin.val_castSucc, productWeight_succ]
+  field_simp
 
 /-- The product weights form a stationary row vector of a birth–death generator with nonzero
 death rates. -/
@@ -371,8 +369,10 @@ theorem vecMul_birthDeathGenerator_eq_zero_iff_eq_smul (hd : ∀ n, 1 ≤ n → 
       | succ n ih =>
         have hk := hdb ⟨n, by omega⟩
         simp only [Fin.castSucc_mk, Fin.succ_mk] at hk
-        rw [productWeight_succ, ← mul_assoc, ← ih (by omega), mul_div_assoc', hk,
-          mul_div_cancel_right₀ _ (hd _ (by omega) (by omega))]
+        have hdn : d (n + 1) ≠ 0 := hd (n + 1) (by omega) (by omega)
+        rw [productWeight_succ, ← mul_assoc, ← ih (by omega)]
+        field_simp
+        linear_combination -hk
     ext i
     simpa using key i i.isLt
   · rw [h, smul_vecMul, productWeight_vecMul_birthDeathGenerator_eq_zero hd, smul_zero]
@@ -438,8 +438,9 @@ theorem eq_birthDeathLaw_of_vecMul_eq_zero (hd : ∀ n, 1 ≤ n → n ≤ N → 
     rw [mul_sum, ← hπ]
     exact sum_congr rfl fun i _ ↦ by simpa using (congrFun h i).symm
   ext i
-  rw [birthDeathLaw_apply, eq_div_iff (right_ne_zero_of_mul_eq_one hS), congrFun h i,
-    Pi.smul_apply, smul_eq_mul, mul_right_comm, hS, one_mul]
+  rw [birthDeathLaw_apply, eq_div_iff (right_ne_zero_of_mul_eq_one hS), congrFun h i]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  linear_combination productWeight b d i * hS
 
 /-- **Product form of the stationary law.** If the birth rates `b n`, `n < N`, are nonnegative
 and the death rates `d n`, `1 ≤ n ≤ N`, are positive, the birth–death law is the unique
