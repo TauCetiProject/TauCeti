@@ -47,6 +47,10 @@ under the integral sign under the usual domination hypothesis.
   `𝐞 (φ ξ)` is integrable.
 * `TauCeti.enorm_fourier_apply_le_eLpNorm_one`, `TauCeti.eLpNorm_fourier_top_le`:
   `‖𝓕 f w‖ₑ ≤ ‖f‖₁` and `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
+* `ContinuousAt.enorm_sub_fourierInv_apply_le_eLpNorm_sub`: if `u` is continuous at `x` and
+  almost everywhere `𝓕⁻ v`, then `‖u x - 𝓕⁻ g x‖ₑ ≤ ‖v - g‖₁`.
+* `TauCeti.fourierInv_apply_eq_zero_of_tendsto_eLpNorm_sub`: vanishing at a point of functions
+  continuous there passes to the inverse transform of any `L¹` limit of their Fourier data.
 * `MeasureTheory.Integrable.integral_bilin_fourier_eq`,
   `MeasureTheory.Integrable.integral_bilin_fourierInv_eq`: the Fourier transform and its inverse
   are self-dual for a bounded bilinear pairing of two integrable functions.
@@ -243,6 +247,51 @@ theorem eLpNorm_fourier_top_le (f : V → E) : eLpNorm (𝓕 f) ∞ volume ≤ e
       exact hf (memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 h)))
     rw [h]
     exact le_top
+
+/-- **The value at a point is controlled by the Fourier data.** If `u` is continuous at `x` and
+almost everywhere the inverse Fourier transform of `v`, then for every `g`,
+`‖u x - 𝓕⁻ g x‖ₑ ≤ ‖v - g‖₁`. -/
+theorem _root_.ContinuousAt.enorm_sub_fourierInv_apply_le_eLpNorm_sub {u v : V → E} {x : V}
+    (hu : ContinuousAt u x) (huv : u =ᵐ[volume] 𝓕⁻ v) (g : V → E) :
+    ‖u x - 𝓕⁻ g x‖ₑ ≤ eLpNorm (v - g) 1 volume := by
+  by_cases hvg : eLpNorm (v - g) 1 volume = ∞
+  · simp [hvg]
+  have hvg' : Integrable (v - g) :=
+    memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 hvg))
+  -- `𝓕⁻ v` is continuous, so it agrees with `u` at the continuity point `x`: otherwise they
+  -- would differ on a neighbourhood of `x`, which has positive measure.
+  have hcont : Continuous (𝓕⁻ v) := by
+    by_cases hv : Integrable v
+    · exact hv.continuous_fourierInv
+    · simpa [Real.fourierInv_eq_zero_of_not_integrable hv] using continuous_zero
+  have hux : u x = 𝓕⁻ v x := by
+    by_contra hne
+    refine (volume.measure_pos_of_mem_nhds ((hu.sub hcont.continuousAt).eventually_ne
+      (sub_ne_zero.2 hne))).ne' (measure_eq_zero_iff_ae_notMem.2 ?_)
+    filter_upwards [huv] with y hy using by simp [hy]
+  rw [hux]
+  by_cases hv : Integrable v
+  · have hg : Integrable g := by simpa using hv.sub hvg'
+    rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, ← Pi.sub_apply,
+      ← hv.fourier_sub hg]
+    exact enorm_fourier_apply_le_eLpNorm_one _ _
+  · -- Otherwise `g` is not integrable either, and both inverse transforms vanish.
+    have hg : ¬Integrable g := fun hg => hv (by simpa using hvg'.add hg)
+    simp [Real.fourierInv_eq_zero_of_not_integrable hv,
+      Real.fourierInv_eq_zero_of_not_integrable hg]
+
+/-- **Vanishing at a point is preserved under convergence of the Fourier data.** Let `u i` be
+functions continuous at `x` and vanishing there, each almost everywhere the inverse Fourier
+transform of `v i`. If `v i → g` in `L¹`, then `𝓕⁻ g x = 0`. No convergence of `u i` is needed, so
+for a nonzero complex Banach target this obstructs joint approximation in `Lᵖ ∩ 𝓕⁻¹(L¹)` for every
+exponent `p`. At the origin the conclusion reads `∫ g = 0`. -/
+theorem fourierInv_apply_eq_zero_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} [l.NeBot]
+    {u v : ι → V → E} {g : V → E} {x : V} (hu : ∀ i, ContinuousAt (u i) x)
+    (hux : ∀ i, u i x = 0) (huv : ∀ i, u i =ᵐ[volume] 𝓕⁻ (v i))
+    (h : Tendsto (fun i => eLpNorm (v i - g) 1 volume) l (𝓝 0)) : 𝓕⁻ g x = 0 := by
+  have hle : ‖𝓕⁻ g x‖ₑ ≤ 0 := ge_of_tendsto' h fun i => by
+    simpa [hux i] using (hu i).enorm_sub_fourierInv_apply_le_eLpNorm_sub (huv i) g
+  simpa using hle
 
 end TauCeti
 

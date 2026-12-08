@@ -34,6 +34,10 @@ height, by a constant times the L1 norm of its derivative.
   transform is zero.
 * `MeasureTheory.Integrable.integral_fourierInv_eq`: if `f` and `𝓕⁻ f` are integrable and `f` is
   continuous at the origin, then `∫ 𝓕⁻ f = f 0`.
+* `ContinuousAt.integral_fourierInv_eq_zero`: if `f` is continuous at the origin and vanishes
+  there, then `∫ 𝓕⁻ f = 0`.
+* `TauCeti.integral_eq_zero_of_tendsto_eLpNorm_fourierInv_sub`: so does every `L¹` limit of such
+  inverse transforms.
 * `MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral_sinc`: the finite-height
   Dirichlet-kernel formula, for arbitrary real truncation height.
 * `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier`: pointwise norm
@@ -81,6 +85,50 @@ theorem MeasureTheory.Integrable.integral_fourierInv_eq (hf : Integrable f)
   rw [← Real.fourier_apply_zero, hf.fourier_fourierInv_eq h𝓕 h0]
 
 end Uniqueness
+
+section Origin
+
+variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- **Inverse Fourier transforms of data vanishing at the origin have integral zero.** If `f` is
+continuous at the origin and vanishes there, then `∫ 𝓕⁻ f = 0`. No integrability or completeness
+is assumed: if `f` is not integrable then `𝓕⁻ f = 0`, and if `𝓕⁻ f` is not integrable or `E` is
+not complete, the integral is zero by convention. -/
+theorem ContinuousAt.integral_fourierInv_eq_zero {f : V → E} (hc : ContinuousAt f 0)
+    (h0 : f 0 = 0) : ∫ x, 𝓕⁻ f x = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · exact integral_of_not_completeSpace hE
+  by_cases hf : Integrable f
+  · by_cases h'f : Integrable (𝓕⁻ f)
+    · rw [hf.integral_fourierInv_eq h'f hc, h0]
+    · exact integral_undef h'f
+  · simp [Real.fourierInv_eq_zero_of_not_integrable hf]
+
+open Filter Topology in
+/-- **`L¹` limits of inverse transforms of data vanishing at the origin have integral zero.** If
+`ψ i` is continuous at the origin and vanishes there for every `i`, and `𝓕⁻ (ψ i) → f` in `L¹`,
+then `∫ f = 0`. In particular such inverse transforms do not approximate, in `L¹`, any function
+whose integral is nonzero. -/
+theorem TauCeti.integral_eq_zero_of_tendsto_eLpNorm_fourierInv_sub {ι : Type*}
+    {l : Filter ι} [l.NeBot] {ψ : ι → V → E} {f : V → E} (hc : ∀ i, ContinuousAt (ψ i) 0)
+    (h0 : ∀ i, ψ i 0 = 0) (h : Tendsto (fun i => eLpNorm (𝓕⁻ (ψ i) - f) 1 volume) l (𝓝 0)) :
+    ∫ x, f x = 0 := by
+  by_cases hf : Integrable f
+  swap
+  · exact integral_undef hf
+  -- Eventually `𝓕⁻ (ψ i) - f` has finite `L¹` norm, so `𝓕⁻ (ψ i)` is integrable.
+  have hint : ∀ᶠ i in l, Integrable (𝓕⁻ (ψ i)) := by
+    filter_upwards [h.eventually (gt_mem_nhds zero_lt_one)] with i hi
+    have hsub : Integrable (𝓕⁻ (ψ i) - f) :=
+      memLp_one_iff_integrable.1 (memLp_iff.2 (hi.trans ENNReal.one_lt_top))
+    simpa using hsub.add hf
+  have hlim := tendsto_integral_of_L1' f hint h
+  simp only [(hc _).integral_fourierInv_eq_zero (h0 _)] at hlim
+  exact (tendsto_nhds_unique tendsto_const_nhds hlim).symm
+
+end Origin
 
 open Filter Topology Real Complex
 
