@@ -48,7 +48,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 theorem contDiff_comp_timeDependentFlow (hWs : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ W p.1 p.2)
     (hζ : ContDiff ℝ (⊤ : ℕ∞) ζ) :
     ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   refine contDiff_infty.2 fun n ↦ ?_
   have h := contDiff_timeDependentFlow hW n (hWs.of_le (by exact_mod_cast le_top))
   have h2 : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ timeDependentFlow W hW p.1 T p.2 :=
@@ -61,7 +60,6 @@ theorem fderiv_comp_timeDependentFlow_apply_eq_zero
     (hWs : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ W p.1 p.2) (hζ : ContDiff ℝ (⊤ : ℕ∞) ζ) (t : ℝ)
     (x : E) :
     fderiv ℝ (fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)) (t, x) (1, W t x) = 0 := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   set G := fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)
   have hG : Differentiable ℝ G :=
     (contDiff_comp_timeDependentFlow hW T hWs hζ).differentiable (by simp)
@@ -84,7 +82,6 @@ theorem norm_fderiv_comp_timeDependentFlow_apply_le
     (hL : ∀ s, LipschitzWith L (W s)) {t : ℝ} (htT : t ≤ T) (x h : E) :
     ‖fderiv ℝ (fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)) (t, x) (0, h)‖ ≤
       Lζ * Real.exp (L * (T - t)) * ‖h‖ := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   set G := fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)
   have hG : Differentiable ℝ G :=
     (contDiff_comp_timeDependentFlow hW T hWs hζ).differentiable (by simp)
@@ -118,7 +115,6 @@ theorem hasCompactSupport_mul_comp_timeDependentFlow {χ : ℝ → ℝ} (hχc : 
     HasCompactSupport (fun p : ℝ × E ↦ χ p.1 * ζ (timeDependentFlow W hW p.1 T p.2)) ∧
       tsupport (fun p : ℝ × E ↦ χ p.1 * ζ (timeDependentFlow W hW p.1 T p.2)) ⊆
         tsupport χ ×ˢ univ := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   set Φ : ℝ × E → ℝ × E := fun q ↦ (q.1, timeDependentFlow W hW T q.1 q.2)
   have hΦ : Continuous Φ := continuous_fst.prodMk ((continuous_timeDependentFlow W hW).comp
     (by fun_prop : Continuous fun q : ℝ × E ↦ ((T, q.1), q.2)))
@@ -136,7 +132,6 @@ theorem hasCompactSupport_mul_comp_timeDependentFlow {χ : ℝ → ℝ} (hχc : 
 /-- A flow of a field bounded by `V` moves points by at most `V |s - T|`. -/
 theorem dist_timeDependentFlow_le {V : ℝ} (hWV : ∀ s x, ‖W s x‖ ≤ V) (s : ℝ) (x : E) :
     dist (timeDependentFlow W hW T s x) x ≤ V * |s - T| := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have h := convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
     (f := fun u ↦ timeDependentFlow W hW T u x)
     (fun u _ ↦ (hasDerivAt_timeDependentFlow W hW T u x).hasDerivWithinAt)

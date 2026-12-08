@@ -83,7 +83,6 @@ theorem comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel (hac : a < c) {w : �
       LogLipschitzWith (7 * (A + M)).toNNReal (w s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) :=
     (o.logLipschitzWith_convolution_biotSavartKernel (hω s hs) (hM s hs)).weaken
       (Real.toNNReal_le_toNNReal (by gcongr; exact hA s hs))
-  have := FiniteDimensional.completeSpace ℝ E
   have he (t : ℝ) (ht : t ∈ Icc a c) : ∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e := by
     obtain ⟨e, he, -⟩ := hφ.exists_homeomorph_of_logLipschitzWith hcont hLL ht
     exact ⟨e, he, he ▸ o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM

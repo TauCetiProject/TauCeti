@@ -79,6 +79,11 @@ section SpaceTime
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
+/-- The measure `volume` on `ℝ × E` is an additive Haar measure. Instance search does not unfold
+`volume` to the product measure, so the instance is recorded once here. -/
+private instance : (volume : Measure (ℝ × E)).IsAddHaarMeasure :=
+  Measure.prod.instIsAddHaarMeasure _ _
+
 /-- The space-time mollifier `κ(s, y) = θ(s) η(y)`. -/
 def spaceTimeMollifier (θ : ContDiffBump (0 : ℝ)) (η : ContDiffBump (0 : E)) : ℝ × E → ℝ :=
   fun p ↦ θ.normed volume p.1 * η.normed volume p.2
@@ -135,14 +140,12 @@ theorem spaceTimeMollify_def (v : ℝ → E → E) :
 
 lemma contDiff_spaceTimeMollify (hv : Continuous fun p : ℝ × E ↦ v p.1 p.2) :
     ContDiff ℝ (⊤ : ℕ∞) (spaceTimeMollify θ η v) := by
-  have : (volume : Measure (ℝ × E)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
   rw [spaceTimeMollify_def]
   exact (hasCompactSupport_spaceTimeMollifier θ η).contDiff_convolution_left (lsmul ℝ ℝ)
     (contDiff_spaceTimeMollifier θ η) hv.locallyIntegrable
 
 lemma exists_lipschitzWith_spaceTimeMollify (hv : Continuous fun p : ℝ × E ↦ v p.1 p.2) {V : ℝ}
     (hV : ∀ t x, ‖v t x‖ ≤ V) : ∃ K, LipschitzWith K (spaceTimeMollify θ η v) := by
-  have : (volume : Measure (ℝ × E)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
   rw [spaceTimeMollify_def]
   exact ⟨_, (hasCompactSupport_spaceTimeMollifier θ η).lipschitzWith_convolution_left
     (contDiff_spaceTimeMollifier θ η) hv.locallyIntegrable fun p ↦ hV p.1 p.2⟩
@@ -150,7 +153,6 @@ lemma exists_lipschitzWith_spaceTimeMollify (hv : Continuous fun p : ℝ × E �
 lemma integrable_spaceTimeMollifier_smul (hv : Continuous fun p : ℝ × E ↦ v p.1 p.2)
     (z : ℝ × E) :
     Integrable fun q ↦ spaceTimeMollifier θ η q • v (z - q).1 (z - q).2 := by
-  have : (volume : Measure (ℝ × E)).IsAddHaarMeasure := Measure.prod.instIsAddHaarMeasure _ _
   simpa [convolution_def] using ((hasCompactSupport_spaceTimeMollifier θ η).convolutionExists_left
     (lsmul ℝ ℝ) (contDiff_spaceTimeMollifier θ η (n := 0)).continuous hv.locallyIntegrable
       (μ := volume) z).integrable
@@ -288,7 +290,6 @@ lemma integral_mul_eq_intervalIntegral_fderiv (hac : a < c) {A : ℝ}
     ∫ x, ρ T x * ζ x = ∫ t in a..T, ∫ x, ρ t x *
       fderiv ℝ (fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)) (t, x)
         (0, v t x - W t x) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   set G : ℝ × E → ℝ := fun p ↦ ζ (timeDependentFlow W hW p.1 T p.2)
   have hGs : ContDiff ℝ (⊤ : ℕ∞) G := contDiff_comp_timeDependentFlow hW T hWs hζ
   have hDG : Continuous (fderiv ℝ G) := hGs.continuous_fderiv (by simp)
@@ -440,8 +441,8 @@ private lemma exists_smooth_approx (hac : a < c) {V : ℝ} {C : ℝ≥0}
           rw [Prod.dist_eq, dist_self, Real.dist_eq, sub_sub_cancel_left, abs_neg,
             max_eq_left (abs_nonneg _)]
           exact hs.trans_le (min_le_left _ _)
-        have h := (hvC _ (projIcc a c hac.le t).prop).dist_le (hd ▸ hy1)
-        rw [hd, ← mul_one_add_posLog_inv_of_le_one (norm_nonneg _) hy1, dist_eq_norm] at h
+        have h := (hvC _ (projIcc a c hac.le t).prop).dist_le_mul_one_add_posLog_inv (hd ▸ hy1)
+        rw [hd, dist_eq_norm] at h
         have h3 : 3 * √‖y‖ ≤ 3 * √r := by gcongr
         refine h.trans <| (mul_le_mul_of_nonneg_left ((mul_one_add_posLog_inv_le_three_mul_sqrt
           (norm_nonneg _) hy1).trans h3) C.coe_nonneg).trans_eq (by ring)
