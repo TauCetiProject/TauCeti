@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
+public import TauCeti.Algebra.Ring.Parity
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.Descent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Legendre.TwoTorsion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
@@ -34,6 +35,8 @@ order two would be `4 • P` for a point `P` of order eight. Hence the number of
 * `TauCeti.exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff`: when `2` is a nonsquare, the
   only point of order two of `y² = x (x - 1) (x + 1)` that can be twice a point is `(0, 0)`, and
   it is one exactly when `-1` is a square.
+* `TauCeti.four_nsmul_eq_zero_of_eight_nsmul_eq_zero_legendre_neg_one`: when `2` is a nonsquare,
+  every point of `y² = x³ - x` killed by `8` is killed by `4`.
 * `TauCeti.addOrderOf_ne_eight_legendre_neg_one`: when `2` is a nonsquare, `y² = x³ - x` has no
   point of order eight.
 * `TauCeti.multiplicity_two_pointCount_legendre_neg_one`: over a finite field with `q ≡ 5 mod 8`
@@ -58,19 +61,12 @@ section Field
 
 variable {K : Type*} [Field K]
 
-/-- If `2` is not a square, then `2 ≠ 0`. -/
-private theorem two_ne_zero_of_not_isSquare_two (h2 : ¬IsSquare (2 : K)) : (2 : K) ≠ 0 :=
-  fun h ↦ h2 (h ▸ IsSquare.zero)
-
-/-- If `2` is not a square, then `-1 ≠ 1`. -/
-private theorem neg_one_ne_one_of_not_isSquare_two (h2 : ¬IsSquare (2 : K)) : (-1 : K) ≠ 1 :=
-  fun h ↦ two_ne_zero_of_not_isSquare_two h2 (by linear_combination -h)
-
 /-- The equation `y² = x (x - 1) (x + 1)` is elliptic when `2` is not a square. -/
 private theorem isElliptic_scaledLegendre_neg_one (h2 : ¬IsSquare (2 : K)) :
     (scaledLegendre (1 : K) (-1)).IsElliptic :=
-  (isElliptic_scaledLegendre_iff_ne_zero _ _ (two_ne_zero_of_not_isSquare_two h2)).mpr
-    ⟨one_ne_zero, neg_ne_zero.mpr one_ne_zero, neg_one_ne_one_of_not_isSquare_two h2⟩
+  (isElliptic_scaledLegendre_iff_ne_zero _ _ (ne_zero_of_not_isSquare h2)).mpr
+    ⟨one_ne_zero, neg_ne_zero.mpr one_ne_zero,
+      neg_one_ne_one_of_two_ne_zero (ne_zero_of_not_isSquare h2)⟩
 
 variable [DecidableEq K]
 
@@ -81,7 +77,8 @@ theorem exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff (h2 : ¬IsSquare
     (j : Fin 3) :
     (∃ Q : (scaledLegendre (1 : K) (-1)).toAffine.Point,
       2 • Q = scaledLegendreRootPoint one_ne_zero (neg_ne_zero.mpr one_ne_zero)
-        (fun h ↦ h2 ⟨0, by linear_combination -h⟩) j) ↔ j = 0 ∧ IsSquare (-1 : K) := by
+        (neg_one_ne_one_of_two_ne_zero (ne_zero_of_not_isSquare h2)) j) ↔
+      j = 0 ∧ IsSquare (-1 : K) := by
   have := isElliptic_scaledLegendre_neg_one h2
   rw [scaledLegendreRootPoint_eq_some, scaledLegendre_halving_iff_squares]
   fin_cases j
@@ -97,7 +94,7 @@ itself twice a point. -/
 private theorem not_exists_two_nsmul_eq_of_two_nsmul_eq_scaledLegendreRootPoint_zero
     (h2 : ¬IsSquare (2 : K)) {Q : (scaledLegendre (1 : K) (-1)).toAffine.Point}
     (hQ : 2 • Q = scaledLegendreRootPoint one_ne_zero (neg_ne_zero.mpr one_ne_zero)
-      (neg_one_ne_one_of_not_isSquare_two h2) 0) : ¬∃ P, 2 • P = Q := by
+      (neg_one_ne_one_of_two_ne_zero (ne_zero_of_not_isSquare h2)) 0) : ¬∃ P, 2 • P = Q := by
   have := isElliptic_scaledLegendre_neg_one h2
   rintro ⟨P, rfl⟩
   rcases h : 2 • P with _ | ⟨x, y, hxy⟩
@@ -108,16 +105,19 @@ private theorem not_exists_two_nsmul_eq_of_two_nsmul_eq_scaledLegendreRootPoint_
   obtain ⟨s, rfl⟩ := ((scaledLegendre_halving_iff_squares hxy).mp ⟨P, h⟩).1
   exact h2 ⟨s - s ^ 3, by linear_combination (-(s * s) + 2) * hQ⟩
 
-/-- Over a field in which `2` is not a square, every point of `y² = x (x - 1) (x + 1)` killed by
-`8` is killed by `4`. -/
-private theorem four_nsmul_eq_zero_of_eight_nsmul_eq_zero (h2 : ¬IsSquare (2 : K))
-    (P : (scaledLegendre (1 : K) (-1)).toAffine.Point) (h8 : 8 • P = 0) : 4 • P = 0 := by
+/-- Over a field in which `2` is not a square, every point of `y² = x³ - x` killed by `8` is killed
+by `4`. -/
+theorem four_nsmul_eq_zero_of_eight_nsmul_eq_zero_legendre_neg_one (h2 : ¬IsSquare (2 : K))
+    (P : (legendre (-1 : K)).toAffine.Point) (h8 : 8 • P = 0) : 4 • P = 0 := by
+  revert P
+  rw [← scaledLegendre_one]
+  intro P h8
   by_contra h4
   have h44 : 4 • P = 2 • 2 • P := by rw [smul_smul]; rfl
   -- `4 • P` is a point of order two that is a double, so it is `(0, 0)`; then `2 • P` is a half
   -- of `(0, 0)` that is itself a double.
   obtain ⟨j, hj⟩ := ((two_nsmul_eq_zero_iff_scaledLegendre one_ne_zero _
-    (neg_one_ne_one_of_not_isSquare_two h2) (two_ne_zero_of_not_isSquare_two h2) _).mp
+    (neg_one_ne_one_of_two_ne_zero (ne_zero_of_not_isSquare h2)) (ne_zero_of_not_isSquare h2) _).mp
       (by rwa [smul_smul])).resolve_left h4
   obtain ⟨rfl, -⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff h2 j).mp
     ⟨2 • P, h44.symm.trans hj.symm⟩
@@ -128,11 +128,10 @@ private theorem four_nsmul_eq_zero_of_eight_nsmul_eq_zero (h2 : ¬IsSquare (2 : 
 `y² = x³ - x` has no point of order eight. -/
 theorem addOrderOf_ne_eight_legendre_neg_one (h2 : ¬IsSquare (2 : K))
     (P : (legendre (-1 : K)).toAffine.Point) : addOrderOf P ≠ 8 := by
-  revert P
-  rw [← scaledLegendre_one]
-  intro P hP
+  intro hP
   have := addOrderOf_dvd_of_nsmul_eq_zero
-    (four_nsmul_eq_zero_of_eight_nsmul_eq_zero h2 P (hP ▸ addOrderOf_nsmul_eq_zero P))
+    (four_nsmul_eq_zero_of_eight_nsmul_eq_zero_legendre_neg_one h2 P
+      (hP ▸ addOrderOf_nsmul_eq_zero P))
   rw [hP] at this
   norm_num at this
 
@@ -142,7 +141,7 @@ private theorem card_range_two_nsmul_ker_four (h1 : IsSquare (-1 : K)) (h2 : ¬I
     Nat.card ((nsmulAddMonoidHom (α := (scaledLegendre (1 : K) (-1)).toAffine.Point) 2).comp
       (nsmulAddMonoidHom 4).ker.subtype).range = 2 := by
   set T₀ := scaledLegendreRootPoint one_ne_zero (neg_ne_zero.mpr one_ne_zero)
-    (neg_one_ne_one_of_not_isSquare_two h2) 0
+    (neg_one_ne_one_of_two_ne_zero (ne_zero_of_not_isSquare h2)) 0
   suffices h : (((nsmulAddMonoidHom (α := (scaledLegendre (1 : K) (-1)).toAffine.Point) 2).comp
       (nsmulAddMonoidHom 4).ker.subtype).range : Set _) = {0, T₀} by
     rw [← SetLike.coe_sort_coe, h, Nat.card_coe_set_eq,
@@ -154,7 +153,8 @@ private theorem card_range_two_nsmul_ker_four (h1 : IsSquare (-1 : K)) (h2 : ¬I
   constructor
   · rintro ⟨P, hP4, rfl⟩
     rcases (two_nsmul_eq_zero_iff_scaledLegendre one_ne_zero _
-      (neg_one_ne_one_of_not_isSquare_two h2) (two_ne_zero_of_not_isSquare_two h2) (2 • P)).mp
+      (neg_one_ne_one_of_two_ne_zero (ne_zero_of_not_isSquare h2)) (ne_zero_of_not_isSquare h2)
+        (2 • P)).mp
         (by rwa [smul_smul]) with h | ⟨j, hj⟩
     · exact .inl h
     obtain ⟨rfl, -⟩ := (exists_two_nsmul_eq_scaledLegendreRootPoint_neg_one_iff h2 j).mp
@@ -186,7 +186,7 @@ private theorem card_ker_nsmul_four (h1 : IsSquare (-1 : K)) (h2 : ¬IsSquare (2
   rw [← AddSubgroup.card_ker_mul_card_range ψ, card_range_two_nsmul_ker_four h1 h2,
     ← AddSubgroup.card_map_of_injective A.subtype_injective, hker,
     card_ker_nsmul_two_scaledLegendre one_ne_zero (neg_ne_zero.mpr one_ne_zero)
-      (neg_one_ne_one_of_not_isSquare_two h2) (two_ne_zero_of_not_isSquare_two h2)]
+      (neg_one_ne_one_of_two_ne_zero (ne_zero_of_not_isSquare h2)) (ne_zero_of_not_isSquare h2)]
 
 end Field
 
@@ -204,13 +204,10 @@ theorem multiplicity_two_pointCount_legendre_neg_one (hF : Nat.card F % 8 = 5) :
   rw [Nat.card_eq_fintype_card] at hF
   have h1 : IsSquare (-1 : F) := FiniteField.isSquare_neg_one_iff.mpr (by omega)
   have h2 : ¬IsSquare (2 : F) := fun h ↦ (FiniteField.isSquare_two_iff.mp h).2 hF
-  have := isElliptic_scaledLegendre_neg_one h2
-  rw [← scaledLegendre_one, pointCount_eq_card_point,
-    ← AddSubgroup.card_ker_mul_card_range (nsmulAddMonoidHom 4), card_ker_nsmul_four h1 h2]
   -- The points of the form `4 • P` are odd in number: one of order two would be `4 • P` for a
   -- point `P` of order eight.
   have hodd : ¬2 ∣ Nat.card
-      (nsmulAddMonoidHom (α := (scaledLegendre (1 : F) (-1)).toAffine.Point) 4).range := by
+      (nsmulAddMonoidHom (α := (legendre (-1 : F)).toAffine.Point) 4).range := by
     intro h
     obtain ⟨⟨T, P, hP⟩, hT⟩ := exists_prime_addOrderOf_dvd_card' 2 h
     replace hT : addOrderOf T = 2 := by rwa [← AddSubgroup.addOrderOf_coe] at hT
@@ -218,8 +215,14 @@ theorem multiplicity_two_pointCount_legendre_neg_one (hF : Nat.card F % 8 = 5) :
     subst hP
     have h8 : 8 • P = 0 := by
       rw [show 8 = 2 * 4 from rfl, mul_nsmul', ← hT, addOrderOf_nsmul_eq_zero]
-    rw [four_nsmul_eq_zero_of_eight_nsmul_eq_zero h2 P h8, addOrderOf_zero] at hT
+    rw [four_nsmul_eq_zero_of_eight_nsmul_eq_zero_legendre_neg_one h2 P h8, addOrderOf_zero] at hT
     exact absurd hT (by norm_num)
+  revert hodd
+  rw [← scaledLegendre_one]
+  intro hodd
+  have := isElliptic_scaledLegendre_neg_one h2
+  rw [pointCount_eq_card_point, ← AddSubgroup.card_ker_mul_card_range (nsmulAddMonoidHom 4),
+    card_ker_nsmul_four h1 h2]
   rw [Nat.multiplicity_mul (by norm_num) Nat.card_pos.ne', multiplicity_eq_zero_of_not_dvd hodd,
     show 8 = 2 ^ 3 from rfl, Nat.multiplicity_prime_pow]
 
