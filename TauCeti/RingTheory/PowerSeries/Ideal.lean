@@ -61,6 +61,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
   ideal `I`, the series in `I.map C` are those with all coefficients in `I`, and `I.map C` is prime
   when `I` is.
+* `PowerSeries.quotientSpanCEquiv`: reducing coefficients modulo `r` identifies `R⟦X⟧ ⧸ (C r)`
+  with `(R ⧸ (r))⟦X⟧`.
 * `PowerSeries.X_pow_mul_mem_map_C_iff`: for any ideal `I`, `X ^ k` is a nonzerodivisor modulo
   `I.map C`.
 * `PowerSeries.prime_C_iff`: `C r` is prime in `R⟦X⟧` if and only if `r` is prime in `R`.
@@ -211,6 +213,27 @@ theorem isPrime_map_C_of_fg {I : Ideal R} [I.IsPrime] (hI : I.FG) :
     (I.map (C : R →+* R⟦X⟧)).IsPrime := by
   rw [← Ideal.mk_ker (I := I), ← ker_map_of_fg _ (by rwa [Ideal.mk_ker])]
   exact RingHom.ker_isPrime _
+
+/-- Reduction of coefficients modulo `r` identifies `R⟦X⟧ ⧸ (C r)` with `(R ⧸ (r))⟦X⟧`, as the
+kernel of the coefficientwise reduction is `(r).map C = (C r)`. -/
+noncomputable def quotientSpanCEquiv (r : R) :
+    R⟦X⟧ ⧸ Ideal.span {C r} ≃+* (R ⧸ Ideal.span {r})⟦X⟧ :=
+  (Ideal.quotEquivOfEq (by
+    rw [ker_map_of_fg _ (by rw [Ideal.mk_ker]; exact ⟨{r}, by simp⟩), Ideal.mk_ker, Ideal.map_span,
+      Set.image_singleton])).trans
+    (RingHom.quotientKerEquivOfSurjective (map_surjective _ Ideal.Quotient.mk_surjective))
+
+/-- `quotientSpanCEquiv r` sends the class of a series to its reduction modulo `r`. -/
+@[simp]
+theorem quotientSpanCEquiv_mk (r : R) (f : R⟦X⟧) :
+    quotientSpanCEquiv r (Ideal.Quotient.mk _ f) = map (Ideal.Quotient.mk _) f := by
+  simp [quotientSpanCEquiv]
+
+/-- The inverse of `quotientSpanCEquiv r` sends `X` to the class of `X`. -/
+@[simp]
+theorem quotientSpanCEquiv_symm_X (r : R) :
+    (quotientSpanCEquiv r).symm X = Ideal.Quotient.mk _ X := by
+  rw [RingEquiv.symm_apply_eq, quotientSpanCEquiv_mk, map_X]
 
 /-- A constant power series `C r` is a prime element of `R⟦X⟧` if and only if `r` is a prime
 element of `R`. -/
