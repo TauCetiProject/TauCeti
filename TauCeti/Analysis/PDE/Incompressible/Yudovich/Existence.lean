@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.Yudovich
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.ODE.Gronwall.LogLipschitz
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Flow
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Lagrangian
@@ -14,6 +13,7 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
+import TauCeti.MeasureTheory.Constructions.Polish.Graph
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
@@ -52,7 +52,8 @@ identifies `u` with the velocity carried by `φ`.
 
 The vorticity `ω t x = ω₀ ((φ t)⁻¹ x)` is jointly measurable in `(t, x)`: the map
 `(t, x) ↦ (t, φ t x)` is a continuous bijection of `ℝ × E` (after clamping `t` to `[a, b]`), hence
-a measurable embedding by the Lusin–Souslin theorem (`Continuous.measurableEmbedding`). The
+a measurable embedding by the Lusin–Souslin theorem, so the fibrewise inverse `(t, x) ↦ (φ t)⁻¹ x`
+is measurable (`TauCeti.measurable_uncurry_invFun`). The
 weak form of the vorticity equation then comes from
 `Orientation.isYudovichSolution_of_isFlowOn`.
 
@@ -422,40 +423,23 @@ private lemma exists_isFlowOn_carriedVelocity (hg : Integrable g) (hM : ∀ᵐ x
   exact hφ.isIntegralCurveOn x t ht
 
 /-- **Joint measurability.** The vorticity `g ∘ (φ t)⁻¹` carried by an admissible flow is jointly
-measurable in time and space, after modification outside `[a, b]`. -/
+measurable in time and space, after modification outside `[a, b]`: clamping time to `[a, b]`
+gives a continuous family of bijections, whose fibrewise inverse is measurable
+(`TauCeti.measurable_uncurry_invFun`). -/
 private lemma exists_measurable_uncurry (hgm : Measurable g)
     (hab : a ≤ b) (hφ : IsAdmissibleFlow V a b φ)
     (hφc : ContinuousOn (uncurry φ) (Icc a b ×ˢ univ)) :
     ∃ ω : ℝ → E → ℝ, Measurable (uncurry ω) ∧ ∀ t ∈ Icc a b, ω t = g ∘ invFun (φ t) := by
   have := FiniteDimensional.completeSpace ℝ E
-  have hbij (t : ℝ) (ht : t ∈ Icc a b) : Bijective (φ t) := by
-    obtain ⟨e, he, -⟩ := hφ.homeomorph t ht
+  have hbij (t : ℝ) : Bijective (φ (projIcc a b hab t)) := by
+    obtain ⟨e, he, -⟩ := hφ.homeomorph _ (Subtype.prop _)
     exact he ▸ e.bijective
-  -- The map `(t, x) ↦ (t, φ t x)`, with `t` clamped to `[a, b]`.
-  set F : ℝ × E → ℝ × E := fun q ↦ (q.1, φ (projIcc a b hab q.1) q.2)
-  have hFc : Continuous F := continuous_fst.prodMk (hφc.comp_continuous
+  have hc : Continuous (uncurry fun t ↦ φ (projIcc a b hab t)) := hφc.comp_continuous
     ((continuous_subtypeVal.comp ((continuous_projIcc (h := hab)).comp continuous_fst)).prodMk
-      continuous_snd) fun q ↦ ⟨Subtype.prop _, mem_univ _⟩)
-  have hFi : Injective F := fun q q' h ↦ by
-    simp only [F, Prod.mk.injEq] at h
-    obtain ⟨h₁, h₂⟩ := h
-    rw [h₁] at h₂
-    exact Prod.ext h₁ ((hbij _ (Subtype.prop _)).1 h₂)
-  have hFs : Surjective F := fun q ↦ by
-    obtain ⟨y, hy⟩ := (hbij _ (projIcc a b hab q.1).property).2 q.2
-    exact ⟨(q.1, y), Prod.ext rfl hy⟩
-  set e := Equiv.ofBijective F ⟨hFi, hFs⟩
-  have hm : Measurable e.symm := fun s hs ↦ by
-    rw [← e.image_eq_preimage_symm]
-    exact (hFc.measurableEmbedding hFi).measurableSet_image.2 hs
-  refine ⟨fun t x ↦ g (e.symm (t, x)).2, hgm.comp (measurable_snd.comp hm),
-    fun t ht ↦ funext fun x ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := (hbij t ht).2 x
-  have hy : e.symm (t, φ t y) = (t, y) := by
-    have h := Equiv.ofBijective_symm_apply_apply F ⟨hFi, hFs⟩ (t, y)
-    simpa [F, projIcc_of_mem hab ht] using h
-  simp only [hy, Function.comp_apply]
-  rw [leftInverse_invFun (hbij t ht).1 y]
+      continuous_snd) fun q ↦ ⟨Subtype.prop _, mem_univ _⟩
+  refine ⟨fun t ↦ g ∘ invFun (φ (projIcc a b hab t)),
+    hgm.comp (measurable_uncurry_invFun hc.measurable hbij), fun t ht ↦ ?_⟩
+  simp only [projIcc_of_mem hab ht]
 
 variable {ω₀ : E → ℝ}
 

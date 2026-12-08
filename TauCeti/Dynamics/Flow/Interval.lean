@@ -190,14 +190,6 @@ theorem dist_le_integral_norm_sub {u w : ℝ → E → E} (hφ : IsFlowOn u φ a
   simpa only [hφ.initial, hψ.initial, dist_self, zero_mul, NNReal.coe_zero, Real.exp_zero,
     one_mul, zero_add] using h
 
-/-- A trajectory of a flow of a field bounded by `V` on `[a, b]` moves by at most `V (t - a)` by
-time `t ∈ [a, b]`. -/
-theorem norm_sub_le_mul {V : ℝ} (hφ : IsFlowOn v φ a b) (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V)
-    {t : ℝ} (ht : t ∈ Icc a b) (x : E) : ‖φ t x - x‖ ≤ V * (t - a) := by
-  have h := norm_image_sub_le_of_norm_deriv_le_segment' (hφ.isIntegralCurveOn x)
-    (fun s hs ↦ hV s (Ico_subset_Icc_self hs) _) t ht
-  rwa [hφ.initial] at h
-
 /-- A trajectory of a flow of a field bounded by `V` on `[a, b]` moves by at most `V |t - s|`
 between any two times `s, t ∈ [a, b]`. -/
 theorem dist_le_mul_abs_sub {V : ℝ} (hφ : IsFlowOn v φ a b)
@@ -209,6 +201,13 @@ theorem dist_le_mul_abs_sub {V : ℝ} (hφ : IsFlowOn v φ a b)
       rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ hV0]
       exact hV r hr _
   simpa [Real.coe_toNNReal _ hV0, Real.dist_eq] using h.dist_le_mul t ht s hs
+
+/-- A trajectory of a flow of a field bounded by `V` on `[a, b]` moves by at most `V (t - a)` by
+time `t ∈ [a, b]`. -/
+theorem norm_sub_le_mul {V : ℝ} (hφ : IsFlowOn v φ a b) (hV : ∀ s ∈ Icc a b, ∀ y, ‖v s y‖ ≤ V)
+    {t : ℝ} (ht : t ∈ Icc a b) (x : E) : ‖φ t x - x‖ ≤ V * (t - a) := by
+  have h := hφ.dist_le_mul_abs_sub hV (left_mem_Icc.2 (ht.1.trans ht.2)) ht x
+  rwa [hφ.initial, dist_eq_norm, abs_of_nonneg (sub_nonneg.2 ht.1)] at h
 
 section Measure
 
