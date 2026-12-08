@@ -66,11 +66,14 @@ part `z` of `y` satisfies `a · z · conj z = 1`. The norm index theorem is avai
 `Type`; the general statement follows by transport along `Shrink`.
 
 Conversely, the condition `∏_w ε_w = 1` is forced: if `a · z · conj z = 1` for a finite idele `z`,
-then `a` is fixed by conjugation and `∏_w Φ_w(a) > 0` for every CM type `Φ`
-(`prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one`). Here `a` lies in `L⁺ˣ`, and the idele
+then `∏_w Φ_w(a) > 0` for every CM type `Φ`
+(`prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one`). Here `a` is fixed by conjugation, so it
+lies in `L⁺ˣ`, and the idele
 `a · N_{L/L⁺}(y)` of `L⁺`, for `y` the idele with finite part `z` and infinite part `1`, has
-finite part `1`. It lies in the kernel of `φ_b` by Hilbert's product formula, so the real symbols
-`(a, b)_v` multiply to `1`, and `a` is negative at an even number of real places of `L⁺`.
+finite part `1`, as the extension map of finite adeles is injective
+(`TauCeti.GlobalNumberFields.finiteAdeleExtension_injective`). It lies in the kernel of `φ_b` by
+Hilbert's product formula, so the real symbols `(a, b)_v` multiply to `1`, and `a` is negative at
+an even number of real places of `L⁺`.
 
 At the level of fractional ideals the condition `∏_w ε_w = 1` can be dropped when a prime of `L⁺`
 ramifies in `L` suitably. Suppose that `L` contains an integer `x` with `conj x = -x` whose norm to
@@ -332,17 +335,57 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_of_injective
 
 /-! ### The sign of an element `a` with `a · z · conj z = 1` -/
 
+/-- The extension map of finite adeles is injective: it is the finite part of the extension map
+of adeles. -/
+theorem _root_.TauCeti.GlobalNumberFields.finiteAdeleExtension_injective (K L : Type*) [Field K]
+    [NumberField K] [Field L] [NumberField L] [Algebra K L] :
+    Function.Injective (finiteAdeleExtension (𝓞 K) K (𝓞 L) L) := fun f g h ↦
+  congrArg Prod.snd (adeleExtension_injective K L (Prod.ext (by simp) (by simpa) :
+    adeleExtension (𝓞 K) K (𝓞 L) L (0, f) = adeleExtension (𝓞 K) K (𝓞 L) L (0, g)))
+
 section Positivity
 
 variable {L : Type*} [Field L] [NumberField L] [IsCMField L]
 
 local notation "K" => maximalRealSubfield L
 
+omit [IsCMField L] in
+/-- Let `b ∈ L⁺ˣ` be negative at every real place. If the real Hilbert symbols `(a, b)_v` of
+`a ∈ L⁺ˣ` multiply to `1`, then `a` is negative at an even number of real places, so the product
+of its real embeddings is positive: `(a, b)_v = -1` exactly when `a < 0` at `v`. -/
+private theorem prod_embedding_of_isReal_pos {a b : Kˣ}
+    (hneg : ∀ v : {v : InfinitePlace K // v.IsReal}, embedding_of_isReal v.property (b : K) < 0)
+    (hsym : ∏ v : InfinitePlace K, hilbertSymbol
+      (Units.map (algebraMap K v.Completion).toMonoidHom a)
+      (Units.map (algebraMap K v.Completion).toMonoidHom b) = 1) :
+    0 < ∏ v : InfinitePlace K, embedding_of_isReal (IsTotallyReal.isReal v) (a : K) := by
+  set s : InfinitePlace K → ℝ := fun v ↦ embedding_of_isReal (IsTotallyReal.isReal v) (a : K)
+  have hsign : ∏ v : InfinitePlace K, (if s v < 0 then -1 else 1 : ℤˣ) = 1 := by
+    refine (Finset.prod_congr rfl fun v _ ↦ ?_).trans hsym
+    have hv : v.IsReal := IsTotallyReal.isReal v
+    rw [hilbertSymbol_completion_eq_unitAtRealPlace ⟨v, hv⟩]
+    split_ifs with h
+    · exact ((hilbertSymbol_unitAtRealPlace_eq_neg_one_iff ⟨v, hv⟩ a b).mpr ⟨h, hneg _⟩).symm
+    · rcases Int.units_eq_one_or (hilbertSymbol (unitAtRealPlace ⟨v, hv⟩ a)
+        (unitAtRealPlace ⟨v, hv⟩ b)) with h' | h'
+      · exact h'.symm
+      · exact absurd ((hilbertSymbol_unitAtRealPlace_eq_neg_one_iff ⟨v, hv⟩ a b).mp h').1 h
+  have h1 : ∏ v : InfinitePlace K, s v =
+      (∏ v : InfinitePlace K, ((if s v < 0 then -1 else 1 : ℤˣ) : ℝ)) * ∏ v, |s v| := by
+    rw [← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun v _ ↦ ?_
+    split_ifs with h
+    · simp [abs_of_neg h]
+    · simp [abs_of_nonneg (not_lt.mp h)]
+  have h2 : ∏ v : InfinitePlace K, ((if s v < 0 then -1 else 1 : ℤˣ) : ℝ) = 1 := by
+    simpa using congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) hsign
+  rw [h1, h2, one_mul]
+  exact Finset.prod_pos fun v _ ↦ abs_pos.mpr ((map_ne_zero _).mpr a.ne_zero)
+
 open scoped ComplexOrder in
 /-- **The sign constraint, converse to sign prescription.** Let `a ∈ Lˣ` and let `z` be a finite
-idele of the CM field `L` with `a · z · conj z = 1`. Then `a` is fixed by conjugation and the
-product `∏_w Φ_w(a)` over a CM type `Φ` of `L` is a positive real number: `a` is negative at an
-even number of the infinite places. -/
+idele of the CM field `L` with `a · z · conj z = 1`. Then the product `∏_w Φ_w(a)` over a CM type
+`Φ` of `L` is a positive real number: `a` is negative at an even number of the infinite places. -/
 theorem prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one (Φ : CMType L) {a : Lˣ}
     {z : (FiniteAdeleRing (𝓞 L) L)ˣ}
     (hz : algebraMap L (FiniteAdeleRing (𝓞 L) L) a * z * star (z : FiniteAdeleRing (𝓞 L) L) = 1) :
@@ -357,6 +400,8 @@ theorem prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one (Φ : CMType L) {a 
     linear_combination h - hz
   set a₀ : Kˣ := Units.mk0 ⟨a, (complexConj_eq_self_iff L (a : L)).mp ha⟩
     fun h ↦ a.ne_zero (congrArg Subtype.val h)
+  -- `a₀` is `a`, read in `L⁺`
+  have ha₀ : algebraMap K L a₀ = a := rfl
   obtain ⟨b, hbsq, hbneg⟩ : ∃ b : Kˣ, IsSquare (algebraMap K L b) ∧
       ∀ v : {v : InfinitePlace K // v.IsReal}, embedding_of_isReal v.property (b : K) < 0 :=
     exists_isSquare_algebraMap_and_neg
@@ -365,15 +410,11 @@ theorem prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one (Φ : CMType L) {a 
   -- The idele `x = a₀ · N_{L/L⁺}(y)` of `L⁺` has finite part `1`, as its extension to `L` is
   -- `a · z · conj z`.
   have hfin (v : HeightOneSpectrum (𝓞 K)) : v.ideleFiniteCoord x = 1 := by
-    have hinj : Function.Injective (finiteAdeleExtension (𝓞 K) K (𝓞 L) L) := fun f g h ↦
-      congrArg Prod.snd (adeleExtension_injective K L (Prod.ext (by simp) (by simpa) :
-        adeleExtension (𝓞 K) K (𝓞 L) L (0, f) = adeleExtension (𝓞 K) K (𝓞 L) L (0, g)))
-    -- `x` is `a₀ · N(y)` by definition, and `a₀` is `a`, read in `L⁺`
     have h := algebraMap_mul_mul_star_eq (a := a₀) (y := y) (x := x) rfl
-    rw [IdeleGroup.toFiniteIdele_ofFiniteIdele, show algebraMap K L a₀ = a from rfl, hz,
-      toFiniteIdele_ideleExtension, Units.coe_map] at h
+    rw [IdeleGroup.toFiniteIdele_ofFiniteIdele, ha₀, hz, toFiniteIdele_ideleExtension,
+      Units.coe_map] at h
     have hx : IdeleGroup.toFiniteIdele (𝓞 K) K x = 1 :=
-      Units.ext (hinj (by rw [Units.val_one, map_one]; exact h.symm))
+      Units.ext (finiteAdeleExtension_injective K L (by rw [Units.val_one, map_one]; exact h.symm))
     exact Units.ext (by simp [← IdeleGroup.coe_toFiniteIdele, hx])
   -- `φ_b(x) = 1`, by the product formula and as norms are local norms, so the product of the
   -- real symbols `(a₀, b)_v` is `1`.
@@ -387,41 +428,18 @@ theorem prod_embedding_pos_of_algebraMap_mul_mul_star_eq_one (Φ : CMType L) {a 
     simp only [hfin, TauCeti.hilbertSymbol_one_left, finprod_one, mul_one]
     exact Finset.prod_congr rfl fun v _ ↦
       (hilbertSymbol_ideleInfiniteCoord_unitEmbedding_mul_ideleNormMap hbsq a₀ y v).symm
-  -- As `b < 0` at every real place, `(a₀, b)_v = -1` exactly when `a₀ < 0` at `v`.
-  set s : InfinitePlace K → ℝ := fun v ↦ embedding_of_isReal (IsTotallyReal.isReal v) (a₀ : K)
-  have hsign : ∏ v : InfinitePlace K, (if s v < 0 then -1 else 1 : ℤˣ) = 1 := by
-    refine (Finset.prod_congr rfl fun v _ ↦ ?_).trans hsym
-    have hv : v.IsReal := IsTotallyReal.isReal v
-    rw [hilbertSymbol_completion_eq_unitAtRealPlace ⟨v, hv⟩]
-    split_ifs with h
-    · exact ((hilbertSymbol_unitAtRealPlace_eq_neg_one_iff ⟨v, hv⟩ a₀ b).mpr ⟨h, hbneg _⟩).symm
-    · rcases Int.units_eq_one_or (hilbertSymbol (unitAtRealPlace ⟨v, hv⟩ a₀)
-        (unitAtRealPlace ⟨v, hv⟩ b)) with h' | h'
-      · exact h'.symm
-      · exact absurd ((hilbertSymbol_unitAtRealPlace_eq_neg_one_iff ⟨v, hv⟩ a₀ b).mp h').1 h
-  have hpos : 0 < ∏ v : InfinitePlace K, s v := by
-    have h1 : ∏ v : InfinitePlace K, s v =
-        (∏ v : InfinitePlace K, ((if s v < 0 then -1 else 1 : ℤˣ) : ℝ)) * ∏ v, |s v| := by
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun v _ ↦ ?_
-      split_ifs with h
-      · simp [abs_of_neg h]
-      · simp [abs_of_nonneg (not_lt.mp h)]
-    have h2 : ∏ v : InfinitePlace K, ((if s v < 0 then -1 else 1 : ℤˣ) : ℝ) = 1 := by
-      simpa using congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) hsign
-    rw [h1, h2, one_mul]
-    exact Finset.prod_pos fun v _ ↦ abs_pos.mpr ((map_ne_zero _).mpr a₀.ne_zero)
   -- `Φ_w(a)` is the real embedding of `a₀` at the place of `L⁺` below `w`.
-  have hemb (w : InfinitePlace L) : Φ.embedding w a = s (equivInfinitePlace L w) := by
+  have hemb (w : InfinitePlace L) : Φ.embedding w a =
+      embedding_of_isReal (IsTotallyReal.isReal (equivInfinitePlace L w)) (a₀ : K) := by
     have h := embedding_of_isReal_comap_mk_apply (algebraMap K L) (φ := Φ.embedding w)
       (by rw [Φ.mk_embedding]; exact IsTotallyReal.isReal _) a₀
-    -- `a₀` is `a`, read in `L⁺`
-    rw [show algebraMap K L a₀ = a from rfl] at h
+    rw [ha₀] at h
     rw [← h]
-    simp only [s, equivInfinitePlace_apply, Φ.mk_embedding]
+    simp only [equivInfinitePlace_apply, Φ.mk_embedding]
   rw [Finset.prod_congr rfl fun w _ ↦ hemb w, ← Complex.ofReal_prod,
-    (equivInfinitePlace L).prod_comp (fun v ↦ s v)]
-  exact Complex.zero_lt_real.mpr hpos
+    (equivInfinitePlace L).prod_comp
+      (fun v ↦ embedding_of_isReal (IsTotallyReal.isReal v) (a₀ : K))]
+  exact Complex.zero_lt_real.mpr (prod_embedding_of_isReal_pos hbneg hsym)
 
 end Positivity
 
