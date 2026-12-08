@@ -38,7 +38,9 @@ theorem denseRange_gradedUnipotent_finiteAdele (hN : N ≠ 0) (hNstar : star N =
     DenseRange (gradedUnipotent.map (X := X) (s := s) (N := N)
       (algebraMap E 𝔸ᶠ[E]) algebraMap_star_comm) :=
   denseRange_gradedUnipotent_map _ (FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E)
-    algebraMap_star_comm (isUnit_iff_ne_zero.2 (by norm_num)) (isUnit_iff_ne_zero.2 hN) hNstar
+    algebraMap_star_comm
+    (by simpa only [map_ofNat] using (isUnit_iff_ne_zero.2 two_ne_zero).map (algebraMap E 𝔸ᶠ[E]))
+    (isUnit_iff_ne_zero.2 hN) hNstar
 
 /-- Match a finite adelic unipotent point by a rational one modulo a conjugated open level. -/
 theorem exists_gradedUnipotent_mem_conj_level (hN : N ≠ 0) (hNstar : star N = N)

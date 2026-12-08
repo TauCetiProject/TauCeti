@@ -203,8 +203,8 @@ theorem RaisesDegree.det_smul_one_add [CommRing A] [Fintype η] [DecidableEq η]
       refine Finset.prod_congr rfl fun _ _ ↦ congrArg det ?_
       ext ⟨i, hi⟩ ⟨j, hj⟩
       have hij := OrderDual.toDual_inj.mp (hi.trans hj.symm)
-      simp only [toSquareBlock_def, of_apply]
-      rw [Matrix.add_apply, hX.apply_eq_zero (r := i) (s := j) (by omega), add_zero]
+      simp only [toBlock_apply, Matrix.add_apply,
+        hX.apply_eq_zero (r := i) (s := j) (by omega), add_zero]
     _ = _ := by simp
 
 /-- A matrix raising the degree by a positive amount has trace zero: its diagonal entries
