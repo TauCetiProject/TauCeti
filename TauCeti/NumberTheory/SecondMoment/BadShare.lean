@@ -9,13 +9,19 @@ public import TauCeti.NumberTheory.SecondMoment.GoodTuple
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Idempotent
 
 /-!
-# The bad share of Green's tuple idempotents
+# The bad share of Green's tuple elements
 
 Let `k_w`, for `w` in a finite set `ι` with `f` elements, be finite fields with `q` elements, let
-`n` be a finite type with `r` elements, and let `e_(c) = ⊗_w e_{c_w}` be the tuple idempotent
+`n` be a finite type with `r` elements, and let `e_(c) = ⊗_w e_{c_w}` be the central element
 `TauCeti.HallAlgebra.tupleIdempotent T n c` in `ℂ[∏_w GL n (k_w)]` attached to Green's label
 characters. This file bounds the coefficient at the identity of `1 - Σ e_(c)`, the sum over the
 good tuples of degree `r` (`TauCeti.SecondMoment.IsGoodTuple`), by `f ε + exp(-L)`.
+
+The bound needs only that the polynomials of the good tuples split in the fields `K w`, so the
+`e_(c)` here need not be idempotent. When each `K w` is algebraically closed and each `T w` is
+injective on the relevant roots of unity, as in the roadmap, they are orthogonal idempotents
+(`TauCeti.HallAlgebra.orthogonalIdempotents_tupleIdempotent`), and `1 - Σ e_(c)` is then an
+idempotent too.
 
 Each good tuple contributes at least `((1 - r / q) / q ^ r) ^ f` to the coefficient at the
 identity (`TauCeti.HallAlgebra.one_sub_div_div_pow_le_labelIdempotent_coeff_one_re`), and the good
