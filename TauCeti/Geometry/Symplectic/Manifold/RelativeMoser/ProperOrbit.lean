@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.FiberScaling
 public import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
+import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 import TauCeti.Geometry.Manifold.DifferentialForm.Relative.Homotopy
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
@@ -245,10 +246,9 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     exact (nondegenerate_bilinFormAt_mpullback_subtype_val_iff x₀).2 hnd
   have hndG (g : G) (x : S₀) (s : ℝ) :
       ((θS + s • (σS - θS)).bilinFormAt (gS g x)).Nondegenerate ↔
-        ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate := by
-    have hinv := (gS g).isInvertible_mfderiv (x := x) (by simp)
-    rw [← nondegenerate_bilinFormAt_mpullback_iff (gS g).contMDiff _ ⟨hinv.injective,
-      hinv.surjective⟩, map_add, map_smul, map_sub, hθSG', hσSG']
+        ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate :=
+    nondegenerate_bilinFormAt_diffeomorph_iff (gS g)
+      (by rw [map_add, map_smul, map_sub, hθSG', hσSG']) x
   -- A neighbourhood of `y₀` in `Y` on which the path is nondegenerate, and inside it a smaller
   -- one `W₀` stable under the homotopy.
   obtain ⟨NS, hNS, hx₀NS, hndNS⟩ := exists_isOpen_forall_nondegenerate (σ₀ := θS) (σ₁ := σS)
@@ -259,13 +259,8 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
   set W : Set Y := (univ : Set G) • W₀
   have hWo : IsOpen W := hW₀.smul_left
-  have hW (y : Y) : y ∈ W ↔ ∃ g : G, g • y ∈ W₀ :=
-    ⟨fun ⟨g, _, w, hw, hgw⟩ ↦ ⟨g⁻¹, by rwa [← hgw, inv_smul_smul]⟩,
-      fun ⟨g, hg⟩ ↦ ⟨g⁻¹, mem_univ _, g • y, hg, inv_smul_smul g y⟩⟩
-  have hWG (g : G) (y : Y) : g • y ∈ W ↔ y ∈ W := by
-    rw [hW, hW]
-    exact ⟨fun ⟨h, hh⟩ ↦ ⟨h * g, by rwa [mul_smul]⟩,
-      fun ⟨h, hh⟩ ↦ ⟨h * g⁻¹, by rwa [smul_smul, inv_mul_cancel_right]⟩⟩
+  have hW (y : Y) : y ∈ W ↔ ∃ g : G, g • y ∈ W₀ := mem_univ_smul_iff
+  have hWG (g : G) (y : Y) : g • y ∈ W ↔ y ∈ W := smul_mem_univ_smul_iff g
   have hWS (y : Y) (hy : y ∈ W) : y ∈ S₀ := by
     obtain ⟨g, hg⟩ := (hW y).1 hy
     obtain ⟨x, -, hx⟩ := hW₀N hg
