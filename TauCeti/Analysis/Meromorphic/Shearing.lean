@@ -107,9 +107,9 @@ private theorem exists_constant_conj_column (A : GL ι 𝒪) {a : ℂ}
   have hinv : P⁻¹.val *ᵥ Pi.single i 1 = v := by
     rw [← hp, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
   have hcomp : (ev₀).comp c₀ = RingHom.id ℂ := by
-    apply RingHom.ext
-    intro c
-    exact (eval_germ 𝓘(ℂ) ℂ ⊤ 0 trivial _).trans (algebraMap_apply _ c _)
+    ext c
+    simp only [RingHom.comp_apply, eval_germ, holomorphicStructureSheaf.algebraMap_apply,
+      RingHom.id_apply]
   have hred : map ev₀ (map c₀ P) = P := by
     rw [← map_comp_apply, ← map_comp, hcomp, map_id, MonoidHom.id_apply]
   refine ⟨P, i, fun j ↦ ?_⟩
@@ -140,7 +140,9 @@ private theorem coordinateShearMatrix_entry (A : Matrix ι ι 𝒪) (q : ℂˣ) 
     (v : ∀ j, j ≠ i → 𝒪) (hv : ∀ j (hj : j ≠ i), A j i = z₀ * v j hj) (j k : ι) :
     (σ₀ q) (shearDiagonal i j : K) * ι₀ (A j k) =
       ι₀ (coordinateShearMatrix A q i v j k) * (shearDiagonal i k : K) := by
-  have hz : ι₀ z₀ = meromorphicGerms.coordinate 0 := by simp
+  have hz : ι₀ z₀ = meromorphicGerms.coordinate 0 := by
+    simp only [chartAt_self_eq]
+    exact toMeromorphicGerms_holomorphicCoordinateGerm_refl 0 _ _
   have hd : (σ₀ q) (meromorphicGerms.coordinate 0) = ι₀ (c₀ q) * meromorphicGerms.coordinate 0 := by
     rw [RingHom.comp_apply, toMeromorphicGerms_germ_algebraMap 0 ⊤ trivial]
     exact meromorphicGerms.rescale_coordinate q
@@ -168,9 +170,8 @@ private theorem exists_coordinate_shear (A : GL ι 𝒪) (q : ℂˣ) (i : ι) (a
   have hB (j : ι) : (B.map ev₀) i j = if j = i then (q : ℂ) * a else 0 := by
     have hii : ev₀ (A.val i i) = a := by simpa using hi i
     by_cases hj : j = i
-    · have hc := (eval_germ 𝓘(ℂ) ℂ ⊤ 0 trivial (algebraMap ℂ _ (q : ℂ))).trans
-        (algebraMap_apply _ _ _)
-      simp [B, coordinateShearMatrix, hj, hii, hc]
+    · simp only [B, Matrix.map_apply, coordinateShearMatrix, of_apply, hj, ↓reduceDIte, ↓reduceIte,
+        map_mul, hii, RingHom.comp_apply, eval_germ, holomorphicStructureSheaf.algebraMap_apply]
     · simp [B, coordinateShearMatrix, hj]
   let C := A.val.map ev₀
   let D := B.map ev₀
@@ -246,7 +247,8 @@ private theorem exists_scalar_shear (A : GL ι 𝒪) (q : ℂˣ) (m : ℤ) :
     rw [hg, mul_assoc, scalar_commute (z ^ m), ← mul_assoc, ← map_mul]
   · have hc : Units.map (ev₀ : 𝒪 →* ℂ) c = q := by
       apply Units.ext
-      simp [c]
+      simp only [c, Units.coe_map, MonoidHom.coe_ofClass, RingHom.comp_apply, eval_germ,
+        holomorphicStructureSheaf.algebraMap_apply]
     have hcm : map ev₀ (scalar ι (c ^ m)) = scalar ι (q ^ m) := by
       rw [map_scalar]
       exact congrArg (scalar ι) ((map_zpow (Units.map (ev₀ : 𝒪 →* ℂ)) c m).trans
