@@ -112,7 +112,11 @@ coefficients. It uses the multiplicative part of `Matrix.transposeRingEquiv`. -/
 def transposeStarMulEquiv (n R : Type*) [Fintype n] [AddCommMonoid R] [CommMagma R] [Star R] :
     Matrix n n R ≃⋆* (Matrix n n R)ᵐᵒᵖ where
   __ := (transposeRingEquiv n R).toMulEquiv
-  map_star' x := congrArg MulOpposite.op (conjTranspose_transpose_eq_transpose_conjTranspose x).symm
+  map_star' x := by
+    -- The inherited function takes the multiplicative opposite of the transpose.
+    change MulOpposite.op (star x)ᵀ = star (MulOpposite.op xᵀ)
+    simp only [← MulOpposite.op_star, star_eq_conjTranspose,
+      conjTranspose_transpose_eq_transpose_conjTranspose]
 
 /-- The star multiplicative equivalence acts by taking the opposite of the transpose. -/
 @[simp]

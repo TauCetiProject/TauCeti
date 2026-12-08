@@ -49,20 +49,26 @@ variable {A B C : Type*} [Mul A] [Star A] [Mul B] [Star B] [Mul C] [Star C]
 
 /-- Restricting the identity gives the identity on projections. -/
 @[simp]
-theorem starProjectionCongr_refl : starProjectionCongr (StarMulEquiv.refl A) = .refl _ := by
-  exact Equiv.subtypeEquiv_refl _
+theorem starProjectionCongr_refl : starProjectionCongr (StarMulEquiv.refl A) = .refl _ :=
+  Equiv.ext fun p ↦ Subtype.ext (by
+    simp only [starProjectionCongr_apply, StarMulEquiv.coe_refl, Equiv.refl_apply, id_eq])
 
 /-- Restriction commutes with composition of star multiplicative equivalences. -/
 @[simp]
 theorem starProjectionCongr_trans (e : A ≃⋆* B) (f : B ≃⋆* C) :
-    starProjectionCongr (e.trans f) = (starProjectionCongr e).trans (starProjectionCongr f) := by
-  exact (Equiv.subtypeEquiv_trans (e : A ≃ B) (f : B ≃ C) _ _).symm
+    starProjectionCongr (e.trans f) = (starProjectionCongr e).trans (starProjectionCongr f) :=
+  Equiv.ext fun p ↦ Subtype.ext (by
+    simp only [starProjectionCongr_apply, StarMulEquiv.trans_apply, Equiv.trans_apply])
 
 /-- Restriction commutes with taking the inverse. -/
 @[simp]
 theorem starProjectionCongr_symm (e : A ≃⋆* B) :
     (starProjectionCongr e).symm = starProjectionCongr e.symm := by
-  exact Equiv.subtypeEquiv_symm (e : A ≃ B) _
+  apply Equiv.ext
+  intro p
+  rw [Equiv.symm_apply_eq]
+  apply Subtype.ext
+  simp only [starProjectionCongr_apply, StarMulEquiv.apply_symm_apply]
 
 /-- A star multiplicative equivalence into the opposite induces a bijection of star projections
 in the underlying types. Multiplication reversal leaves the idempotent condition unchanged. -/
