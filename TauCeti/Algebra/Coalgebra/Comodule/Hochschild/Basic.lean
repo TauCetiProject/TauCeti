@@ -181,6 +181,7 @@ theorem hochschildCoface_last_apply (n : ℕ) (x : hochschildCochains R H M n) :
   rw [hochschildCoface_last, LinearMap.flip_apply, TensorProduct.mk_apply]
 
 /-- The coface out of degree zero other than the last is the coaction of `M`. -/
+@[simp]
 theorem hochschildCoface_zero_castSucc (i : Fin 1) :
     hochschildCoface R H M 0 i.castSucc = coact (R := R) (C := H) (M := M) :=
   Fin.lastCases_castSucc ..
@@ -192,8 +193,19 @@ theorem hochschildCoface_succ_castSucc_last (n : ℕ) :
       cofreeCoact R H (hochschildCochains R H M n) :=
   (Fin.lastCases_castSucc ..).trans Fin.lastCases_last
 
+/-- The second to last coface out of a positive degree sends `x ⊗ h` to `x ⊗ Δ h`, bracketed
+to the left. -/
+@[simp]
+theorem hochschildCoface_succ_castSucc_last_tmul (n : ℕ) (x : hochschildCochains R H M n)
+    (h : H) :
+    hochschildCoface R H M (n + 1) (Fin.last (n + 1)).castSucc (x ⊗ₜ[R] h) =
+      (TensorProduct.assoc R (hochschildCochains R H M n) H H).symm
+        (x ⊗ₜ[R] Coalgebra.comul h) := by
+  rw [hochschildCoface_succ_castSucc_last, cofreeCoact_tmul]
+
 /-- The cofaces out of a positive degree before the last two are the cofaces one degree
 lower, tensored with `H`. -/
+@[simp]
 theorem hochschildCoface_succ_castSucc_castSucc (n : ℕ) (j : Fin (n + 1)) :
     hochschildCoface R H M (n + 1) j.castSucc.castSucc =
       (hochschildCoface R H M n j.castSucc).rTensor H :=
