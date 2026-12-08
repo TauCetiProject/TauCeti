@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.LinearAlgebra.Matrix.BrauerOvals
+import TauCeti.Algebra.Order.BigOperators.Ring.Perm
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
@@ -90,35 +91,14 @@ theorem mem_brualdiSet {A : Matrix n n K} {z : K} :
       ∏ i ∈ c.support, ‖z - A i i‖ ≤ ∏ i ∈ c.support, ∑ k ∈ univ.erase i, ‖A i k‖ :=
   Iff.rfl
 
-/-- If `∏ d ≤ ∏ r` over the nonempty support of a permutation `c`, with `d` and `r` nonnegative,
-then `d i * d (c i) ≤ r i * r (c i)` for some `i` in the support of `c`. -/
-private theorem exists_mul_le_mul_of_prod_le {c : Perm n} (hc : c.support.Nonempty) {d r : n → ℝ}
-    (hd : ∀ i, 0 ≤ d i) (hr : ∀ i, 0 ≤ r i)
-    (h : ∏ i ∈ c.support, d i ≤ ∏ i ∈ c.support, r i) :
-    ∃ i ∈ c.support, d i * d (c i) ≤ r i * r (c i) := by
-  have hcomp (f : n → ℝ) : ∏ i ∈ c.support, f (c i) = ∏ i ∈ c.support, f i :=
-    c.prod_comp _ f fun _ ha ↦ Perm.mem_support.mpr ha
-  have hle : ∏ i ∈ c.support, d i * d (c i) ≤ ∏ i ∈ c.support, r i * r (c i) := by
-    rw [prod_mul_distrib, prod_mul_distrib, hcomp, hcomp]
-    exact mul_self_le_mul_self (prod_nonneg fun i _ ↦ hd i) h
-  by_contra! hlt
-  by_cases hpos : ∀ i ∈ c.support, 0 < r i * r (c i)
-  · exact (prod_lt_prod_of_nonempty₀ hpos hlt hc).not_ge hle
-  · push Not at hpos
-    obtain ⟨i, hi, hri⟩ := hpos
-    have h0 : ∏ i ∈ c.support, r i * r (c i) = 0 :=
-      prod_eq_zero hi (le_antisymm hri (mul_nonneg (hr _) (hr _)))
-    obtain ⟨j, hj, hdj⟩ := prod_eq_zero_iff.mp
-      (le_antisymm (h0 ▸ hle) (prod_nonneg fun i _ ↦ mul_nonneg (hd i) (hd _)))
-    exact (hlt j hj).not_ge (hdj ▸ mul_nonneg (hr _) (hr _))
-
 /-- **Brualdi's lemniscates lie in Brauer's ovals**: for every square matrix `A`, the Brualdi
 set of `A` lies in the union of its ovals of Cassini. -/
 theorem brualdiSet_subset_brauerSet (A : Matrix n n K) : A.brualdiSet ⊆ A.brauerSet := by
   intro z hz
   obtain ⟨c, hc, -, hz⟩ := mem_brualdiSet.mp hz
-  obtain ⟨i, hi, hle⟩ := exists_mul_le_mul_of_prod_le hc.nonempty_support (fun _ ↦ norm_nonneg _)
-    (fun _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
+  obtain ⟨i, hi, hle⟩ := Perm.exists_mul_le_mul_of_prod_le_prod
+    (fun _ ha ↦ Perm.mem_support.mpr ha) hc.nonempty_support (fun _ _ ↦ norm_nonneg _)
+    (fun _ _ ↦ sum_nonneg fun _ _ ↦ norm_nonneg _) hz
   exact mem_brauerSet.mpr ⟨i, c i, (Perm.mem_support.mp hi).symm, hle⟩
 
 end SeminormedAddCommGroup
