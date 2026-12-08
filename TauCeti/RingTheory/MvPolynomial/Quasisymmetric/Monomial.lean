@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Enumerative.Composition
+public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 import TauCeti.Data.Finsupp.Single
 
@@ -28,6 +28,13 @@ form compatible families, the monomial quasisymmetric functions.
 The `M_α` are the basic examples of quasisymmetric polynomials that are not symmetric: in the
 alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
 
+The product of two of them is a sum of `M_γ` with nonnegative integer coefficients
+(`TauCeti.monomialQuasisymmetric_mul`): the coefficient of `M_γ` in `M_α M_β` is the number of
+quasi-shuffles of `α` and `β` with weight `γ` (`Composition.quasiShuffles`). A monomial
+`x_(φ 0)^(a_0) ⋯ x_(ψ 0)^(b_0) ⋯` of `M_α M_β` arises from a pair of strictly increasing maps
+`φ`, `ψ`; it factors as `φ = χ ∘ f`, `ψ = χ ∘ g` through the increasing enumeration `χ` of the
+union of their images and a unique quasi-shuffle `(f, g)`, and is then a monomial of `M_γ`.
+
 ## Main definitions
 
 * `TauCeti.monomialQuasisymmetric σ R α`: the monomial quasisymmetric polynomial `M_α`.
@@ -41,13 +48,17 @@ alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
 * `TauCeti.aeval_snoc_zero_monomialQuasisymmetric`: setting the last variable to zero
   preserves `M_α`.
 * `TauCeti.isHomogeneous_monomialQuasisymmetric`: `M_α` is homogeneous of degree `n`.
+* `TauCeti.monomialQuasisymmetric_mul`: the product rule `M_α M_β = ∑_γ c_(αβ)^γ M_γ`, with
+  `c_(αβ)^γ` the number of quasi-shuffles of `α` and `β` with weight `γ`.
 
 ## References
 
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984).
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19.
-* D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, Definition 5.1.3.
+* D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, Definition 5.1.3, and §5.1 for the
+  product rule.
+* M. E. Hoffman, *Quasi-shuffle products*, J. Algebraic Combin. 11 (2000), 49–68.
 -/
 
 public section
@@ -182,5 +193,57 @@ theorem map_monomialQuasisymmetric {S : Type*} [CommSemiring S] (f : R →+* S)
     (α : Composition n) :
     map f (monomialQuasisymmetric σ R α) = monomialQuasisymmetric σ S α := by
   simp only [monomialQuasisymmetric, map_sum, map_monomial, map_one]
+
+variable (σ R) in
+/-- **The product rule for the `M_α`**: `M_α M_β` is the sum of the `M_γ` over the quasi-shuffles
+of `α` and `β`, counted with multiplicity. The coefficient of `M_γ` is the number of quasi-shuffles
+of `α` and `β` with weight `γ` (`Composition.quasiShuffles`): the pairs of strictly increasing maps
+`f : Fin α.length → Fin γ.length`, `g : Fin β.length → Fin γ.length` with
+`γ_t = ∑_(f i = t) α_i + ∑_(g j = t) β_j`. For example,
+`M_((1)) M_((1)) = M_((2)) + 2 M_((1,1))`. -/
+theorem monomialQuasisymmetric_mul {m : ℕ} (α : Composition n) (β : Composition m) :
+    monomialQuasisymmetric σ R α * monomialQuasisymmetric σ R β =
+      ∑ γ : Composition (n + m), (α.quasiShuffles β γ).card • monomialQuasisymmetric σ R γ := by
+  simp only [monomialQuasisymmetric, Finset.sum_mul_sum, monomial_mul_monomial, one_mul,
+    ← Finset.sum_product', Finset.smul_sum]
+  simp only [← Finset.sum_const, ← Finset.sum_product']
+  rw [Finset.sum_sigma']
+  -- The exponent vector of `x^(γ ∘ χ)` along a quasi-shuffle `(f, g)` with weight `γ` is that of
+  -- `x^(α ∘ (χ ∘ f)) x^(β ∘ (χ ∘ g))`.
+  have hexp {γ : Composition (n + m)} {p} (hp : p ∈ α.quasiShuffles β γ) (χ : Fin γ.length → σ) :
+      ∑ t, single (χ t) (γ.blocksFun t) =
+        ∑ i, single (χ (p.1 i)) (α.blocksFun i) + ∑ j, single (χ (p.2 j)) (β.blocksFun j) :=
+    Composition.sum_blocksFun_of_mem_quasiShuffles hp fun t => singleAddHom (χ t)
+  symm
+  refine Finset.sum_bij (fun x _ => (x.2.1 ∘ x.2.2.1, x.2.1 ∘ x.2.2.2)) ?_ ?_ ?_ ?_
+  · rintro ⟨γ, χ, f, g⟩ hx
+    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and,
+      Composition.mem_quasiShuffles] at hx ⊢
+    exact ⟨hx.1.comp hx.2.1, hx.1.comp hx.2.2.1⟩
+  · -- `(χ ∘ f, χ ∘ g)` determines the exponent vector of `x^(γ ∘ χ)`, hence `γ`, then `χ`, then
+    -- `f` and `g`, since `χ` is injective.
+    rintro ⟨γ, χ, f, g⟩ hx ⟨γ', χ', f', g'⟩ hx' h
+    simp only [Finset.mem_sigma, Finset.mem_product, Finset.mem_filter, Finset.mem_univ,
+      true_and] at hx hx'
+    obtain ⟨hf, hg⟩ := Prod.mk.inj h
+    have he : ∑ t, single (χ t) (γ.blocksFun t) = ∑ t, single (χ' t) (γ'.blocksFun t) := by
+      have hf' (i : Fin α.length) : χ (f i) = χ' (f' i) := congrFun hf i
+      have hg' (j : Fin β.length) : χ (g j) = χ' (g' j) := congrFun hg j
+      simp only [hexp hx.2, hexp hx'.2, hf', hg']
+    obtain rfl : γ = γ' := Composition.ext <|
+      (γ.blocks_eq_map_sort_support hx.1 he).trans (γ'.blocks_eq_map_sort_support hx'.1 rfl).symm
+    obtain rfl : χ = χ' := strictMono_eq_of_sum_single_eq γ hx.1 hx'.1 he
+    obtain rfl : f = f' := funext fun i => hx.1.injective (congrFun hf i)
+    obtain rfl : g = g' := funext fun j => hx.1.injective (congrFun hg j)
+    rfl
+  · rintro ⟨φ, ψ⟩ hφψ
+    simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and] at hφψ
+    obtain ⟨γ, χ, p, hχ, hp, hφ, hψ⟩ := Composition.exists_mem_quasiShuffles_comp_eq hφψ.1 hφψ.2
+    exact ⟨⟨γ, χ, p⟩, Finset.mem_sigma.mpr ⟨Finset.mem_univ γ, Finset.mem_product.mpr
+      ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ χ, hχ⟩, hp⟩⟩, Prod.ext hφ hψ⟩
+  · rintro ⟨γ, χ, f, g⟩ hx
+    simp only [Finset.mem_sigma, Finset.mem_product] at hx
+    rw [hexp hx.2.2]
+    simp only [Function.comp_apply]
 
 end TauCeti
