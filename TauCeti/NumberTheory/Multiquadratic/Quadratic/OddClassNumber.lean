@@ -95,7 +95,6 @@ theorem exists_prime_discr_eq_neg_of_classNumber_eq_three (hK : Module.finrank �
   · exact Or.inl hp8
   right
   -- Now `p ≡ 7 (mod 8)`, so `disc K ≡ 1 (mod 8)` and `2` splits in `K`.
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hsplit :=
     natAbs_discr_le_four_mul_pow_classNumber_of_fundamentalDiscriminantChar_discr_eq_one hK hD 2
       (by
@@ -113,14 +112,13 @@ end TauCeti.Multiquadratic
 
 /-! ### Both exceptional discriminants occur
 
-The discriminants `-23` and `-31` each have exactly three primitive reduced forms, so the fields
-`ℚ(√-23)` and `ℚ(√-31)` have class number three
-(`TauCeti.BinaryQuadraticForm.classNumber_eq_card_primitiveReducedForms`), and neither alternative
-`p = 23`, `p = 31` can be dropped from `exists_prime_discr_eq_neg_of_classNumber_eq_three`.
+The field `ℚ(√-31)` has class number three
+(`TauCeti.BinaryQuadraticForm.classNumber_neg_thirty_one_eq_three`). The discriminant `-23` also
+has exactly three primitive reduced forms, so `ℚ(√-23)` has class number three
+(`TauCeti.BinaryQuadraticForm.classNumber_eq_card_primitiveReducedForms`). Hence neither
+alternative `p = 23`, `p = 31` can be dropped from
+`exists_prime_discr_eq_neg_of_classNumber_eq_three`.
 -/
 
 open Finset in
 example : #(TauCeti.primitiveReducedForms 23) = 3 := by decide +kernel
-
-open Finset in
-example : #(TauCeti.primitiveReducedForms 31) = 3 := by decide +kernel
