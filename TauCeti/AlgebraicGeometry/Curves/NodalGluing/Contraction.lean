@@ -214,6 +214,39 @@ theorem gluedRel_deleteComponent_iff (x y : Σ i : {i // i ≠ v}, X i) :
   rw [gluedRel_def, gluedRel_def, flagRel_deleteComponent_iff,
     (sigmaMap_val_injective (X := X) v).eq_iff]
 
+/-- A flag pair has no branch on `X v` exactly when neither of its flag points lies on `X v`. -/
+theorem fst_ne_and_snd_ne_iff_forall_flagPoint (f : Flag) :
+    d.fst f ≠ v ∧ d.snd f ≠ v ↔ ∀ b, (flagPoint d (f, b)).1 ≠ v := by
+  simp [Bool.forall_bool, fstPoint_def, sndPoint_def]
+
+/-- A point of the normalization lies over the image of `X v` in the glued curve exactly when it
+lies on `X v` or is the other branch of a node with a branch on `X v`. -/
+theorem mk_mem_range_iff (x : Σ i, X i) :
+    Quotient.mk (gluedRelSetoid d) x ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) ↔
+      x.1 = v ∨ ∃ q, (flagPoint d q).1 = v ∧ x = flagPoint d (q.1, !q.2) := by
+  have hmem (z : Σ i, X i) (hz : z.1 = v) :
+      Quotient.mk (gluedRelSetoid d) z ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) := by
+    obtain ⟨i, z⟩ := z
+    subst hz
+    exact ⟨z, rfl⟩
+  constructor
+  · rintro ⟨y, hy⟩
+    rcases (gluedRel_def d _ _).mp ((gluedRelSetoid_r d _ _).mp (Quotient.exact hy)) with h | h
+    · exact .inl (congrArg Sigma.fst h).symm
+    · -- A point glued to a point of `X v` is the other branch of a node with a branch on `X v`.
+      have hv := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨x, h⟩
+      rw [flagPointSet_eq_range] at hv
+      obtain ⟨q, hq⟩ := hv
+      have hqv : (flagPoint d q).1 = v := by rw [hq]
+      rw [← hq] at h
+      have hx := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨_, flagRel_symm d h⟩
+      rw [flagPointSet_eq_range] at hx
+      obtain ⟨q', rfl⟩ := hx
+      exact .inr ⟨q, hqv, by rw [(flagRel_flagPoint_iff d _ _).mp h]⟩
+  · rintro (h | ⟨q, hq, rfl⟩)
+    · exact hmem x h
+    · simpa only [mk_flagPoint] using hmem (flagPoint d q) hq
+
 end Delete
 
 /-! ### Collapsing a component -/
@@ -254,6 +287,26 @@ private theorem continuous_collapse [∀ i, TopologicalSpace (X i)] : Continuous
     rw [this]
     exact continuous_sigmaMk
 
+/-- `collapse` sends a flag point of a node with no branch on `X v` to the same flag point of the
+data with `X v` deleted. -/
+private theorem collapse_flagPoint_of_ne {d : FlagPairData ι Flag X} {f : Flag}
+    (hf : d.fst f ≠ v ∧ d.snd f ≠ v) (b : Bool) :
+    collapse z (flagPoint d (f, b)) = flagPoint (d.deleteComponent v) (⟨f, hf⟩, b) := by
+  rw [← collapse_sigmaMap z (flagPoint _ _), sigmaMap_flagPoint_deleteComponent]
+
+/-- A continuous map from a glued curve to a glued curve on the components other than `X v`, which
+is the identity on the points off `X v`, is a quotient map. -/
+private theorem isQuotientMap_of_mk_sigmaMap [∀ i, TopologicalSpace (X i)] {Flag' : Type*}
+    {d : FlagPairData ι Flag X} {d' : FlagPairData {i // i ≠ v} Flag' (fun i ↦ X i)}
+    {φ : GluedCurve d → GluedCurve d'} (hφ : Continuous φ)
+    (h : ∀ y, φ (Quotient.mk _ (Sigma.map Subtype.val (fun _ ↦ id) y)) = Quotient.mk _ y) :
+    IsQuotientMap φ := by
+  refine .of_comp (f := Quotient.mk _ ∘ Sigma.map Subtype.val fun (i : {i // i ≠ v}) ↦
+      (id : X i → X i)) (continuous_quotient_mk'.comp (Continuous.sigma_map fun _ ↦ continuous_id))
+    hφ ?_
+  convert isQuotientMap_quotient_mk' (s := gluedRelSetoid d')
+  exact funext h
+
 end Collapse
 
 /-! ### Tails -/
@@ -273,16 +326,10 @@ theorem fst_flagPoint_ne_of_tail (htail : ∀ p, (flagPoint d p).1 = v ↔ p = p
 theorem fst_ne_and_snd_ne_iff_of_tail (htail : ∀ p, (flagPoint d p).1 = v ↔ p = p₀)
     (f : Flag) :
     d.fst f ≠ v ∧ d.snd f ≠ v ↔ f ≠ p₀.1 := by
-  have hp₀ := (htail p₀).mpr rfl
-  constructor
-  · rintro ⟨h₁, h₂⟩ rfl
-    obtain ⟨f, _ | _⟩ := p₀
-    · exact h₁ (by simpa [fstPoint_def] using hp₀)
-    · exact h₂ (by simpa [sndPoint_def] using hp₀)
-  · intro hf
-    refine ⟨fun h ↦ hf ?_, fun h ↦ hf ?_⟩
-    · exact congrArg Prod.fst ((htail (f, false)).mp (by simpa [fstPoint_def] using h))
-    · exact congrArg Prod.fst ((htail (f, true)).mp (by simpa [sndPoint_def] using h))
+  rw [fst_ne_and_snd_ne_iff_forall_flagPoint]
+  refine ⟨fun h hf ↦ ?_, fun hf b hb ↦ hf (congrArg Prod.fst ((htail _).mp hb))⟩
+  subst hf
+  exact h p₀.2 ((htail p₀).mpr rfl)
 
 /-- The attaching point of a tail, as a point of the normalization of the contracted curve. -/
 def attachPoint (d : FlagPairData ι Flag X) (htail : ∀ p, (flagPoint d p).1 = v ↔ p = p₀) :
@@ -339,15 +386,8 @@ private theorem mk_collapse_fstPoint_eq (f : Flag) :
       rw [hq, collapse_of_fst_eq _ (by simpa using hp₀)]
   · -- Any other node is a node of the contracted curve.
     have hf' := (fst_ne_and_snd_ne_iff_of_tail htail f).mpr hf
-    have h₁ : collapse (attachPoint d htail) (fstPoint d f) =
-        fstPoint (d.deleteComponent v) ⟨f, hf'⟩ := by
-      rw [← flagPoint_false, ← flagPoint_false, ← collapse_sigmaMap _ (flagPoint _ _),
-        sigmaMap_flagPoint_deleteComponent]
-    have h₂ : collapse (attachPoint d htail) (sndPoint d f) =
-        sndPoint (d.deleteComponent v) ⟨f, hf'⟩ := by
-      rw [← flagPoint_true, ← flagPoint_true, ← collapse_sigmaMap _ (flagPoint _ _),
-        sigmaMap_flagPoint_deleteComponent]
-    rw [h₁, h₂, mk_fstPoint, mk_sndPoint]
+    rw [← flagPoint_false, ← flagPoint_true, collapse_flagPoint_of_ne _ hf',
+      collapse_flagPoint_of_ne _ hf', mk_flagPoint, mk_flagPoint]
 
 variable (d) in
 /-- **Contracting a tail.** The map from the glued curve `d` to the glued curve with the tail `X v`
@@ -401,29 +441,10 @@ it lies on the tail or is the attaching point. -/
 theorem mk_mem_range_iff_of_tail (x : Σ i, X i) :
     Quotient.mk (gluedRelSetoid d) x ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) ↔
       x.1 = v ∨ x = flagPoint d (p₀.1, !p₀.2) := by
-  have hp₀ := (htail p₀).mpr rfl
-  have hmem (z : Σ i, X i) (hz : z.1 = v) :
-      Quotient.mk (gluedRelSetoid d) z ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) := by
-    obtain ⟨i, z⟩ := z
-    subst hz
-    exact ⟨z, rfl⟩
-  constructor
-  · rintro ⟨y, hy⟩
-    rcases (gluedRel_def d _ _).mp ((gluedRelSetoid_r d _ _).mp (Quotient.exact hy)) with h | h
-    · exact .inl (congrArg Sigma.fst h).symm
-    · -- A point glued to a point of the tail is the attaching point.
-      have hv := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨x, h⟩
-      rw [flagPointSet_eq_range] at hv
-      obtain ⟨p, hp⟩ := hv
-      obtain rfl := (htail p).mp (by rw [hp])
-      rw [← hp] at h
-      have hx := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨_, flagRel_symm d h⟩
-      rw [flagPointSet_eq_range] at hx
-      obtain ⟨q, rfl⟩ := hx
-      exact .inr (by rw [(flagRel_flagPoint_iff d _ _).mp h])
-  · rintro (h | rfl)
-    · exact hmem x h
-    · simpa only [mk_flagPoint] using hmem (flagPoint d p₀) hp₀
+  rw [mk_mem_range_iff]
+  refine or_congr_right ⟨?_, fun h ↦ ⟨p₀, (htail p₀).mpr rfl, h⟩⟩
+  rintro ⟨q, hq, rfl⟩
+  rw [(htail q).mp hq]
 
 /-- A point lies over the image of the tail exactly when `collapse` sends it to the attaching
 point. -/
@@ -468,12 +489,9 @@ theorem contractTailMap_eq_contractTailMap_iff (a b : GluedCurve d) :
 /-- **The contracted curve is the quotient collapsing the tail.** The contraction is a quotient
 map. -/
 theorem isQuotientMap_contractTailMap [∀ i, TopologicalSpace (X i)] :
-    IsQuotientMap (contractTailMap d htail) := by
-  refine .of_comp (f := Quotient.mk _ ∘ Sigma.map Subtype.val fun (i : {i // i ≠ v}) ↦
-      (id : X i → X i)) (continuous_quotient_mk'.comp (Continuous.sigma_map fun _ ↦ continuous_id))
-    (continuous_contractTailMap htail) ?_
-  convert isQuotientMap_quotient_mk' (s := gluedRelSetoid (d.deleteComponent v))
-  exact funext (contractTailMap_mk_sigmaMap htail)
+    IsQuotientMap (contractTailMap d htail) :=
+  isQuotientMap_of_mk_sigmaMap (continuous_contractTailMap htail)
+    (contractTailMap_mk_sigmaMap htail)
 
 /-! ### Moving the marks -/
 
@@ -580,24 +598,14 @@ include hbridge in
 bridge. -/
 theorem fst_ne_and_snd_ne_iff_of_bridge (f : Flag) :
     d.fst f ≠ v ∧ d.snd f ≠ v ↔ f ≠ (p 0).1 ∧ f ≠ (p 1).1 := by
-  have hp₀ := (hbridge (p 0)).mpr (.inl rfl)
-  have hp₁ := (hbridge (p 1)).mpr (.inr rfl)
-  have hfst : d.fst f = v ↔ (f, false) = p 0 ∨ (f, false) = p 1 := by
-    rw [← hbridge, flagPoint_false, fstPoint_def]
-  have hsnd : d.snd f = v ↔ (f, true) = p 0 ∨ (f, true) = p 1 := by
-    rw [← hbridge, flagPoint_true, sndPoint_def]
-  have hends (q : Flag × Bool) (hq : (flagPoint d q).1 = v) : d.fst q.1 = v ∨ d.snd q.1 = v := by
-    obtain ⟨f, _ | _⟩ := q
-    · exact .inl (by simpa [fstPoint_def] using hq)
-    · exact .inr (by simpa [sndPoint_def] using hq)
-  constructor
-  · rintro ⟨h₁, h₂⟩
-    refine ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩ <;> subst hf
-    · exact (hends _ hp₀).elim h₁ h₂
-    · exact (hends _ hp₁).elim h₁ h₂
-  · rintro ⟨h₀, h₁⟩
-    rw [Ne, hfst, Ne, hsnd]
-    constructor <;> rintro (h | h) <;> simp_all [Prod.ext_iff]
+  rw [fst_ne_and_snd_ne_iff_forall_flagPoint]
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₀, h₁⟩ b hb ↦ ?_⟩
+  · rintro rfl
+    exact h (p 0).2 ((hbridge _).mpr (.inl rfl))
+  · rintro rfl
+    exact h (p 1).2 ((hbridge _).mpr (.inr rfl))
+  · rcases (hbridge _).mp hb with h | h
+    exacts [h₀ (congrArg Prod.fst h), h₁ (congrArg Prod.fst h)]
 
 /-- **The nodes of a bridge disappear.** The attaching points are not flag points of the curve with
 the bridge deleted. -/
@@ -703,22 +711,15 @@ private theorem mk_collapse_fstPoint_eq_of_bridge (f : Flag) :
       Quotient.mk _ (collapse (bridgeBase hbridge hp) (sndPoint d f)) := by
   by_cases hf : d.fst f ≠ v ∧ d.snd f ≠ v
   · -- A node away from the bridge is a node of the contracted curve.
-    have h₁ : collapse (bridgeBase hbridge hp) (fstPoint d f) =
-        fstPoint (d.deleteComponent v) ⟨f, hf⟩ := by
-      rw [← flagPoint_false, ← flagPoint_false, ← collapse_sigmaMap _ (flagPoint _ _),
-        sigmaMap_flagPoint_deleteComponent]
-    have h₂ : collapse (bridgeBase hbridge hp) (sndPoint d f) =
-        sndPoint (d.deleteComponent v) ⟨f, hf⟩ := by
-      rw [← flagPoint_true, ← flagPoint_true, ← collapse_sigmaMap _ (flagPoint _ _),
-        sigmaMap_flagPoint_deleteComponent]
-    rw [h₁, h₂, ← fstPoint_selfClutch_some (m := bridgeAttachMarking d hbridge hp),
-      ← sndPoint_selfClutch_some (m := bridgeAttachMarking d hbridge hp), mk_fstPoint,
-      mk_sndPoint]
+    rw [← flagPoint_false, ← flagPoint_true, collapse_flagPoint_of_ne _ hf,
+      collapse_flagPoint_of_ne _ hf,
+      ← flagPoint_selfClutch_some (m := bridgeAttachMarking d hbridge hp),
+      ← flagPoint_selfClutch_some (m := bridgeAttachMarking d hbridge hp), mk_flagPoint,
+      mk_flagPoint]
   · -- A node of the bridge: one branch is on the bridge and the other is an attaching point.
     obtain ⟨b, hb⟩ : ∃ b, (flagPoint d (f, b)).1 = v := by
       by_contra h
-      exact hf ⟨fun h' ↦ h ⟨false, by simpa [fstPoint_def] using h'⟩,
-        fun h' ↦ h ⟨true, by simpa [sndPoint_def] using h'⟩⟩
+      exact hf ((fst_ne_and_snd_ne_iff_forall_flagPoint f).mpr fun b hb ↦ h ⟨b, hb⟩)
     obtain ⟨k, hk⟩ : ∃ k, (f, b) = p k := by
       rcases (hbridge _).mp hb with h | h
       exacts [⟨0, h⟩, ⟨1, h⟩]
@@ -778,31 +779,13 @@ it lies on the bridge or is one of its two attaching points. -/
 theorem mk_mem_range_iff_of_bridge (x : Σ i, X i) :
     Quotient.mk (gluedRelSetoid d) x ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) ↔
       x.1 = v ∨ ∃ k, x = flagPoint d ((p k).1, !(p k).2) := by
-  have hmem (z : Σ i, X i) (hz : z.1 = v) :
-      Quotient.mk (gluedRelSetoid d) z ∈ range (fun y : X v ↦ Quotient.mk _ ⟨v, y⟩) := by
-    obtain ⟨i, z⟩ := z
-    subst hz
-    exact ⟨z, rfl⟩
-  constructor
-  · rintro ⟨y, hy⟩
-    rcases (gluedRel_def d _ _).mp ((gluedRelSetoid_r d _ _).mp (Quotient.exact hy)) with h | h
-    · exact .inl (congrArg Sigma.fst h).symm
-    · -- A point glued to a point of the bridge is an attaching point.
-      have hv := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨x, h⟩
-      rw [flagPointSet_eq_range] at hv
-      obtain ⟨q, hq⟩ := hv
-      obtain ⟨k, rfl⟩ : ∃ k, q = p k := by
-        rcases (hbridge q).mp (by rw [hq]) with h | h
-        exacts [⟨0, h⟩, ⟨1, h⟩]
-      rw [← hq] at h
-      have hx := (mem_flagPointSet_iff_exists_flagRel d _).mpr ⟨_, flagRel_symm d h⟩
-      rw [flagPointSet_eq_range] at hx
-      obtain ⟨q', rfl⟩ := hx
-      exact .inr ⟨k, by rw [(flagRel_flagPoint_iff d _ _).mp h]⟩
-  · rintro (h | ⟨k, rfl⟩)
-    · exact hmem x h
-    · simpa only [mk_flagPoint] using hmem (flagPoint d (p k)) ((hbridge _).mpr (by
-        fin_cases k <;> simp))
+  rw [mk_mem_range_iff]
+  refine or_congr_right ⟨?_, ?_⟩
+  · rintro ⟨q, hq, rfl⟩
+    rcases (hbridge q).mp hq with rfl | rfl
+    exacts [⟨0, rfl⟩, ⟨1, rfl⟩]
+  · rintro ⟨k, rfl⟩
+    exact ⟨p k, (hbridge _).mpr (by fin_cases k <;> simp), rfl⟩
 
 /-- A point lies over the image of the bridge exactly when the contraction sends it to the new
 node. -/
@@ -861,12 +844,9 @@ theorem contractBridgeMap_eq_contractBridgeMap_iff (a b : GluedCurve d) :
 /-- **The contracted curve is the quotient collapsing the bridge.** The contraction is a quotient
 map. -/
 theorem isQuotientMap_contractBridgeMap [∀ i, TopologicalSpace (X i)] :
-    IsQuotientMap (contractBridgeMap d hbridge hp) := by
-  refine .of_comp (f := Quotient.mk _ ∘ Sigma.map Subtype.val fun (i : {i // i ≠ v}) ↦
-      (id : X i → X i)) (continuous_quotient_mk'.comp (Continuous.sigma_map fun _ ↦ continuous_id))
-    (continuous_contractBridgeMap hbridge hp) ?_
-  convert isQuotientMap_quotient_mk' (s := gluedRelSetoid (d.contractBridge hbridge hp))
-  exact funext (contractBridgeMap_mk_sigmaMap hbridge hp)
+    IsQuotientMap (contractBridgeMap d hbridge hp) :=
+  isQuotientMap_of_mk_sigmaMap (continuous_contractBridgeMap hbridge hp)
+    (contractBridgeMap_mk_sigmaMap hbridge hp)
 
 /-! ### Marks off a bridge -/
 
@@ -1049,18 +1029,12 @@ theorem forall_endpoint_one_ne_of_bridge :
   · exact hp (by rw [← h₀', ← h₁'])
   · exact hne (h₀'.trans h₁'.symm)
 
-/-- The endpoint of the dual graph selected by a branch of a node is the component carrying that
-branch. -/
-private theorem endpoint_dualGraph_cond (q : Flag × Bool) :
-    (dualGraph g m).endpoint q.1 (bif q.2 then 1 else 0) = (flagPoint d q).1 := by
-  obtain ⟨f, _ | _⟩ := q <;> simp [fstPoint_def, sndPoint_def]
-
 /-- The endpoint of the dual graph selected by the other branch of a node is the component
 carrying that other branch. -/
-private theorem endpoint_dualGraph_cond_rev (q : Flag × Bool) :
-    (dualGraph g m).endpoint q.1 (bif q.2 then (1 : Fin 2) else 0).rev =
-      (flagPoint d (q.1, !q.2)).1 := by
-  obtain ⟨f, _ | _⟩ := q <;> simp [fstPoint_def, sndPoint_def]
+private theorem endpoint_dualGraph_finTwoEquiv_symm_rev (q : Flag × Bool) :
+    (dualGraph g m).endpoint q.1 (finTwoEquiv.symm q.2).rev = (flagPoint d (q.1, !q.2)).1 := by
+  have : (finTwoEquiv.symm q.2).rev = finTwoEquiv.symm !q.2 := by cases q.2 <;> rfl
+  rw [this, ← fst_flagPoint_finTwoEquiv, Equiv.apply_symm_apply]
 
 /-- The two neighbours of a bridge in the dual graph are the components of its two attaching
 points. -/
@@ -1069,10 +1043,11 @@ theorem sym2_bridgeNeighbor_dualGraph :
         (dualGraph g m).bridgeNeighbor (valence_dualGraph_of_bridge g m hbridge hp) 1) =
       s((flagPoint d ((p 0).1, !(p 0).2)).1, (flagPoint d ((p 1).1, !(p 1).2)).1) := by
   rw [(dualGraph g m).sym2_bridgeNeighbor_eq (valence_dualGraph_of_bridge g m hbridge hp)
-    (h := ((p 0).1, bif (p 0).2 then 1 else 0)) (h' := ((p 1).1, bif (p 1).2 then 1 else 0))
-    (by rw [endpoint_dualGraph_cond]; exact (hbridge _).mpr (.inl rfl))
-    (by rw [endpoint_dualGraph_cond]; exact (hbridge _).mpr (.inr rfl))
-    (fun h ↦ hp (Prod.ext_iff.mp h).1), endpoint_dualGraph_cond_rev, endpoint_dualGraph_cond_rev]
+    (h := ((p 0).1, finTwoEquiv.symm (p 0).2)) (h' := ((p 1).1, finTwoEquiv.symm (p 1).2))
+    (by rw [← fst_flagPoint_finTwoEquiv, Equiv.apply_symm_apply]; exact (hbridge _).mpr (.inl rfl))
+    (by rw [← fst_flagPoint_finTwoEquiv, Equiv.apply_symm_apply]; exact (hbridge _).mpr (.inr rfl))
+    (fun h ↦ hp (Prod.ext_iff.mp h).1), endpoint_dualGraph_finTwoEquiv_symm_rev,
+    endpoint_dualGraph_finTwoEquiv_symm_rev]
 
 /-- **The dual graph of the contracted curve is the contracted dual graph.** The isomorphism is
 the identity on the remaining components and on the remaining flag pairs, and sends the new node
@@ -1108,7 +1083,7 @@ theorem dualGraphContractBridgeIso_edgeEquiv_none (hm : ∀ l, (m.point l).1 ≠
 
 /-- The comparison of dual graphs is the identity on the remaining flag pairs. -/
 @[simp]
-theorem coe_dualGraphContractBridgeIso_edgeEquiv_some (hm : ∀ l, (m.point l).1 ≠ v)
+theorem dualGraphContractBridgeIso_edgeEquiv_some (hm : ∀ l, (m.point l).1 ≠ v)
     (f : {f : Flag // d.fst f ≠ v ∧ d.snd f ≠ v}) :
     (dualGraphContractBridgeIso g m hbridge hp hm).edgeEquiv (some f) =
       some ⟨f, by simpa [Fin.forall_fin_two] using f.property⟩ :=
