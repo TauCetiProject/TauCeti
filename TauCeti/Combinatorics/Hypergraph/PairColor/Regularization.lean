@@ -13,7 +13,6 @@ import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Data.Finset.Basic
 import TauCeti.Order.Partition.Equipartition
-import TauCeti.Order.Partition.Finpartition
 
 /-!
 # A regularity lemma for pair-color systems

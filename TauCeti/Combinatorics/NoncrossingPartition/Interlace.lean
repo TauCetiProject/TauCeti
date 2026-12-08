@@ -411,10 +411,10 @@ private theorem toLex_mem_part_of_interlacePairs_le {ρ : NoncrossingPartition s
   rw [part_interlacePairs hx]
   cases c <;> simp
 
-/-- For positions `c < c'` of `s`, splitting the interlaced positions over `(c, c']` off the others
-is a noncrossing partition: two interlaced positions lie in a common part exactly when their first
+/-- For `c, c' : α`, splitting the interlaced positions over `(c, c']` off the others is a
+noncrossing partition: two interlaced positions lie in a common part exactly when their first
 coordinates both lie in `(c, c']` or both lie outside it. -/
-private theorem exists_forall_toLex_mem_part_iff {c c' : α} (hc' : c' ∈ s) (hcc' : c < c') :
+private theorem exists_forall_toLex_mem_part_iff (c c' : α) :
     ∃ ρ : NoncrossingPartition s.interlace, ∀ x ∈ s, ∀ y ∈ s, ∀ b b' : Bool,
       toLex (y, b') ∈ ρ.val.part (toLex (x, b)) ↔ (c < y ∧ y ≤ c' ↔ c < x ∧ x ≤ c') := by
   set T : Finset (α ×ₗ Bool) := {p ∈ s.interlace | c < (ofLex p).1 ∧ (ofLex p).1 ≤ c'}
@@ -425,11 +425,11 @@ private theorem exists_forall_toLex_mem_part_iff {c c' : α} (hc' : c' ∈ s) (h
       simp only [T, mem_filter] at hp hr ⊢
       exact ⟨hq, hp.2.1.trans_le (Prod.Lex.monotone_fst_ofLex hpq.le),
         (Prod.Lex.monotone_fst_ofLex hqr.le).trans hr.2.2⟩
-  have hTne : T.Nonempty := ⟨_, (hT hc' false).2 ⟨hcc', le_rfl⟩⟩
-  refine ⟨⟨splitPartition _ T hTne (filter_subset _ _), isNoncrossing_splitPartition hTconv⟩,
+  refine ⟨⟨splitPartition _ T, isNoncrossing_splitPartition hTconv⟩,
     fun x hx y hy b b' => ?_⟩
   by_cases hxT : c < x ∧ x ≤ c'
-  · rw [part_splitPartition_of_mem ((hT hx b).2 hxT), hT hy]
+  · rw [part_splitPartition_of_mem (toLex_mem_interlace.2 hx) ((hT hx b).2 hxT),
+      inter_eq_right.2 (filter_subset _ _), hT hy]
     exact ⟨fun h => iff_of_true h hxT, fun h => h.2 hxT⟩
   · rw [part_splitPartition_of_notMem (toLex_mem_interlace.2 hx) (mt (hT hx b).1 hxT),
       mem_sdiff, hT hy]
@@ -444,7 +444,7 @@ private theorem sup_interlacePairs_ne_top {P Q : Finpartition s}
     (hPc : ∀ a, ∀ b ∈ P.part a, c < a → a ≤ c' → c < b ∧ b ≤ c')
     (hQc : ∀ a, ∀ b ∈ Q.part a, c < a → a ≤ c' → c < b ∧ b ≤ c') :
     σ ⊔ interlacePairs s ≠ ⊤ := by
-  obtain ⟨ρ, hρ⟩ := exists_forall_toLex_mem_part_iff hc' hcc'
+  obtain ⟨ρ, hρ⟩ := exists_forall_toLex_mem_part_iff (s := s) c c'
   have hle : σ ⊔ interlacePairs s ≤ ρ := by
     refine sup_le (le_iff_forall_part_subset.2 fun p q hq => ?_)
       (le_iff_forall_part_subset.2 fun p q hq => ?_)

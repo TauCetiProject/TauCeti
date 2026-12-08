@@ -34,13 +34,12 @@ the order hierarchy:
   below it (`Finpartition.sup_filter_le_eq_of_le`, `Finpartition.sup_filter_refinementParent_eq`);
   and the fact that a refinement with no more parts than the coarser partition equals it
   (`Finpartition.eq_of_le_of_card_parts_le`).
-* **Distributive lattices, generalized Boolean algebras, and Boolean algebras:** cardinality bounds
-  for common refinements, `Finpartition.sup_filter_le_eq`, interaction of `Finpartition.restrict`
-  with parts, `Finpartition.extend`, `Finpartition.bind`, and complementary parts
-  (`Finpartition.parts_restrict_of_disjoint_sup`), the
-  common refinement of finitely many elements relative to any ambient element
-  (`Finpartition.exists_forall_le_or_disjoint`), and the bipartition `Finpartition.bipartition` of
-  `⊤` into an element and its complement.
+* **Distributive lattices and generalized Boolean algebras:** cardinality bounds for common
+  refinements, `Finpartition.sup_filter_le_eq`, interaction of `Finpartition.restrict` with parts,
+  `Finpartition.extend`, `Finpartition.bind`, and complementary parts
+  (`Finpartition.parts_restrict_of_disjoint_sup`), the two-piece cut `Finpartition.splitPartition`
+  of an element along another, and the common refinement of finitely many elements relative to any
+  ambient element (`Finpartition.exists_forall_le_or_disjoint`).
 * **Set partitions:** the partition `Finpartition.ofFibers` into fibres of a map to a finite type,
   the associated `Finpartition.indexedPartition`, covering and uniqueness of parts
   (`Finpartition.sUnion_parts`, `Finpartition.existsUnique_mem_set`), and refinement relations
@@ -51,13 +50,13 @@ the order hierarchy:
   the finest and coarsest partitions (`Finpartition.eq_bot_or_eq_top_of_card_le_two`), injective
   maps into complements (`Finpartition.exists_injOn_mem_notMem`), and exact half-traces for
   even-sized parts (`Finpartition.exists_two_mul_card_inter_eq`).
-* **Partial and linear orders:** describing a part via restriction below its greatest element
-  (using its least element as the base point in the insertion formula) and counting parts by their
-  least or greatest elements.
-* **Special finset partitions:** `Finpartition.pairPartition`, `Finpartition.splitPartition`,
-  `Finpartition.atomise` refinements, pullback `Finpartition.comap` and pushforward
-  `Finpartition.pushforward`, and the partition of `α × β` into fibres of `Prod.fst`
-  (`Finpartition.ofSetoid_ker_fst_parts`).
+* **Partial and linear orders:** in a partial order, describing a part via restriction below its
+  greatest element when the required extrema exist (using its least element as the base point in
+  the insertion formula); in a linear order, counting parts by their least or greatest elements.
+* **Special finset partitions:** `Finpartition.pairPartition`, pointwise parts of
+  `Finpartition.splitPartition`, `Finpartition.atomise` refinements, pullback `Finpartition.comap`
+  and pushforward `Finpartition.pushforward`, and the partition of `α × β` into fibres of
+  `Prod.fst` (`Finpartition.ofSetoid_ker_fst_parts`).
 -/
 
 public section
@@ -88,7 +87,7 @@ theorem parts_top [Decidable (a = ⊥)] (ha : a ≠ ⊥) : (⊤ : Finpartition a
 
 /-- A finite partition of `a` that has `a` itself as a part is the partition into one part. -/
 theorem eq_top_of_mem_parts [Decidable (a = ⊥)] (h : a ∈ P.parts) : P = ⊤ :=
-  top_le_iff.1 fun _ hb => ⟨a, h, (Finset.mem_singleton.1 (parts_top_subset a hb)).le⟩
+  top_le_iff.1 (le_def.2 fun _ hb => ⟨a, h, (Finset.mem_singleton.1 (parts_top_subset a hb)).le⟩)
 
 /-- A finite partition of a non-bottom element `a` has exactly one part if and only if it is the
 coarsest partition. -/
@@ -102,7 +101,7 @@ theorem card_parts_eq_one_iff [Decidable (a = ⊥)] (ha : a ≠ ⊥) : P.parts.c
 one or is disjoint from it. -/
 theorem le_or_disjoint_of_le (h : Q ≤ P) {q p : α} (hq : q ∈ Q.parts) (hp : p ∈ P.parts) :
     q ≤ p ∨ Disjoint q p := by
-  obtain ⟨p', hp', hqp'⟩ := h hq
+  obtain ⟨p', hp', hqp'⟩ := le_def.1 h q hq
   by_cases hp'p : p' = p
   · exact Or.inl (hp'p ▸ hqp')
   · exact Or.inr ((P.disjoint hp' hp hp'p).mono_left hqp')
@@ -117,11 +116,11 @@ theorem pairwiseDisjoint_subtype_val (P : Finpartition a) (t : Set P.parts) :
 uniquely determined, since parts are nonzero and pairwise disjoint; see
 `Finpartition.refinementParent_eq_iff`. -/
 noncomputable def refinementParent (h : Q ≤ P) (B : Q.parts) : P.parts :=
-  ⟨(h B.property).choose, (h B.property).choose_spec.1⟩
+  ⟨(le_def.1 h B.val B.property).choose, (le_def.1 h B.val B.property).choose_spec.1⟩
 
 /-- A part of a finer partition lies below its coarse parent. -/
 theorem le_refinementParent (h : Q ≤ P) (B : Q.parts) : B.val ≤ (refinementParent h B).val :=
-  (h B.property).choose_spec.2
+  (le_def.1 h B.val B.property).choose_spec.2
 
 /-- The coarse parent of `B` is the unique coarse part lying above `B`. -/
 @[simp]
@@ -151,16 +150,17 @@ section IsModularLattice
 variable {α : Type*} [Lattice α] [OrderBot α] [IsModularLattice α] {a : α}
 
 /-- If `Q` refines `P` in a modular lattice, then each part of `P` is the supremum of the parts of
-`Q` below it. Extends the erased-parts disjointness argument of Mathlib's
-`Finpartition.exists_le_of_le`, where modularity upgrades disjointness to a supremum equality. -/
+`Q` below it. -/
 theorem sup_filter_le_eq_of_le {P Q : Finpartition a} {b : α} [DecidablePred (· ≤ b)]
     (h : Q ≤ P) (hb : b ∈ P.parts) : {c ∈ Q.parts | c ≤ b}.sup id = b := by
+  -- Extends the erased-parts disjointness argument of Mathlib's `Finpartition.exists_le_of_le`:
+  -- using `Q ≤ P` and `Q.sup_parts`, modularity turns that disjointness into a supremum equality.
   classical
   refine le_antisymm (Finset.sup_le fun _ hc => (Finset.mem_filter.1 hc).2) ?_
   have hT : {c ∈ Q.parts | ¬c ≤ b}.sup id ≤ (P.parts.erase b).sup id := by
     refine Finset.sup_le fun c hc => ?_
     obtain ⟨hcQ, hcb⟩ := Finset.mem_filter.1 hc
-    obtain ⟨d, hd, hcd⟩ := h hcQ
+    obtain ⟨d, hd, hcd⟩ := le_def.1 h c hcQ
     exact hcd.trans (Finset.le_sup (f := id) (Finset.mem_erase.2 ⟨fun h' => hcb (h' ▸ hcd), hd⟩))
   have hdisj : Disjoint b ({c ∈ Q.parts | ¬c ≤ b}.sup id) :=
     (P.supIndep (Finset.erase_subset b P.parts) hb (Finset.notMem_erase b P.parts)).mono_right hT
@@ -201,23 +201,21 @@ theorem eq_of_le_of_card_parts_le {P Q : Finpartition a} (h : Q ≤ P)
     have hB : ({B' | refinementParent h B' = refinementParent h B} : Finset Q.parts) = {B} :=
       Finset.ext fun B' => by simp [hinj.eq_iff]
     rw [hB, Finset.sup_singleton]
-  refine le_antisymm h fun A hA => ?_
+  refine le_antisymm h (le_def.2 fun A hA => ?_)
   obtain ⟨B, hB⟩ := hsurj ⟨A, hA⟩
   exact ⟨B.val, B.property, by rw [key B, hB]⟩
 
 /-- Juxtaposing finite partitions of the parts of `P` refines `P`. -/
 theorem bind_le [DecidableEq α] (P : Finpartition a) (Q : ∀ i ∈ P.parts, Finpartition i) :
-    P.bind Q ≤ P := by
-  intro b hb
+    P.bind Q ≤ P := le_def.2 fun b hb => by
   obtain ⟨A, hA, hb⟩ := mem_bind.1 hb
   exact ⟨A, hA, (Q A hA).le hb⟩
 
 /-- Juxtaposition is monotone in the finite partitions of the parts. -/
 theorem bind_mono [DecidableEq α] {P : Finpartition a} {Q Q' : ∀ i ∈ P.parts, Finpartition i}
-    (h : ∀ i hi, Q i hi ≤ Q' i hi) : P.bind Q ≤ P.bind Q' := by
-  intro b hb
+    (h : ∀ i hi, Q i hi ≤ Q' i hi) : P.bind Q ≤ P.bind Q' := le_def.2 fun b hb => by
   obtain ⟨A, hA, hb⟩ := mem_bind.1 hb
-  obtain ⟨c, hc, hbc⟩ := h A hA hb
+  obtain ⟨c, hc, hbc⟩ := le_def.1 (h A hA) b hb
   exact ⟨c, mem_bind.2 ⟨A, hA, hc⟩, hbc⟩
 
 /-- A sum over the parts of the juxtaposition `P.bind Q` is the sum, over the parts `A` of `P`,
@@ -311,7 +309,7 @@ theorem bind_restrict {P Q : Finpartition a} (h : Q ≤ P) :
     · rwa [inf_eq_left.2 hcb]
     · exact absurd hcb.eq_bot hx
   · intro hx
-    obtain ⟨b, hb, hxb⟩ := h hx
+    obtain ⟨b, hb, hxb⟩ := le_def.1 h x hx
     exact ⟨b, hb, Q.ne_bot hx, x, hx, inf_eq_left.2 hxb⟩
 
 /-- Restricting a finite partition with part `b` to a complement `c` of `b` in `a` deletes `b`. -/
@@ -337,6 +335,31 @@ section GeneralizedBooleanAlgebra
 
 variable {α : Type*} [GeneralizedBooleanAlgebra α]
 
+/-- The finite partition of `a` cut along `b`, with parts `a ⊓ b` and `a \ b` (omitting either
+when it is `⊥`). -/
+def splitPartition [DecidableEq α] (a b : α) : Finpartition a :=
+  ofErase {a ⊓ b, a \ b}
+    (Set.PairwiseDisjoint.supIndep (by
+      simp [Set.pairwiseDisjoint_insert, disjoint_sdiff_self_right.mono_left inf_le_right]))
+    (by simp [sup_inf_sdiff])
+
+/-- The parts of `splitPartition a b` are `a ⊓ b` and `a \ b`, with `⊥` omitted. -/
+@[simp]
+theorem parts_splitPartition [DecidableEq α] (a b : α) :
+    (splitPartition a b).parts = ({a ⊓ b, a \ b} : Finset α).erase ⊥ := by
+  simp only [splitPartition, ofErase_parts]
+
+/-- A split partition has at most two parts. -/
+theorem card_parts_splitPartition_le [DecidableEq α] (a b : α) :
+    (splitPartition a b).parts.card ≤ 2 := by
+  rw [parts_splitPartition]
+  exact Finset.card_erase_le.trans (Finset.card_insert_le _ _ |>.trans_eq (by simp))
+
+/-- A non-bottom element below `a` is a part of `splitPartition a b`. -/
+theorem mem_parts_splitPartition_of_ne_bot [DecidableEq α] {a b : α} (hba : b ≤ a) (hb : b ≠ ⊥) :
+    b ∈ (splitPartition a b).parts := by
+  simp [parts_splitPartition, inf_eq_right.2 hba, hb]
+
 /-- **Common refinement of a finite family.** In a generalized Boolean algebra, any element `a` has
 a finite partition each of whose parts lies below `K i` or is disjoint from it, for every `i ∈ s`.
 In particular, taking `a = s.sup K`, each `K i` is by `Finpartition.sup_filter_le_eq` the supremum
@@ -346,40 +369,16 @@ theorem exists_forall_le_or_disjoint {ι : Type*} (a : α) (s : Finset ι) (K : 
     ∃ P : Finpartition a, ∀ i ∈ s, ∀ p ∈ P.parts, p ≤ K i ∨ Disjoint p (K i) := by
   classical
   -- Cut `a` along each `K i`, then take the common refinement of all these cuts.
-  let Q : ι → Finpartition a := fun i => (⊤ : Finpartition (K i ⊓ a)).extendOfLE inf_le_right
+  let Q : ι → Finpartition a := fun i => splitPartition a (K i)
   refine ⟨s.inf Q, fun i hi p hp => ?_⟩
   obtain ⟨q, hq, hpq⟩ := le_def.1 (Finset.inf_le (f := Q) hi) p hp
-  rcases mem_parts_or_eq_sdiff_of_mem_extendOfLE _ inf_le_right hq with hq' | rfl
-  · exact .inl (hpq.trans ((Finset.mem_singleton.1 (parts_top_subset _ hq')).le.trans inf_le_left))
-  · rw [sdiff_inf_self_right] at hpq
-    exact .inr (disjoint_sdiff_self_left.mono_left hpq)
+  simp only [Q, parts_splitPartition, Finset.mem_erase, Finset.mem_insert,
+    Finset.mem_singleton] at hq
+  rcases hq.2 with rfl | rfl
+  · exact .inl (hpq.trans inf_le_right)
+  · exact .inr (disjoint_sdiff_self_left.mono_left hpq)
 
 end GeneralizedBooleanAlgebra
-
-section BooleanAlgebra
-
-variable {α : Type*} [BooleanAlgebra α] [DecidableEq α]
-
-/-- The finite partition of the top element into an element and its complement, omitting either
-part when it is bottom. -/
-def bipartition (s : α) : Finpartition (⊤ : α) :=
-  Finpartition.ofErase {s, sᶜ} (Set.PairwiseDisjoint.supIndep (by
-    simp [Set.pairwiseDisjoint_insert, disjoint_compl_right])) (by simp)
-
-@[simp]
-theorem parts_bipartition (s : α) : (bipartition s).parts = ({s, sᶜ} : Finset α).erase ⊥ := by
-  simp only [bipartition, ofErase_parts]
-
-/-- A bipartition has at most two parts. -/
-theorem card_parts_bipartition_le (s : α) : (bipartition s).parts.card ≤ 2 := by
-  rw [parts_bipartition]
-  exact Finset.card_erase_le.trans (Finset.card_insert_le _ _ |>.trans_eq (by simp))
-
-/-- A non-bottom element is a part of its bipartition. -/
-theorem mem_bipartition_of_ne_bot {s : α} (hs : s ≠ ⊥) : s ∈ (bipartition s).parts := by
-  simp [parts_bipartition, hs]
-
-end BooleanAlgebra
 
 section SetPartition
 
@@ -742,8 +741,8 @@ theorem sum_apply_part_part (h : Q ≤ P) {M : Type*} [AddCommMonoid M]
 /-- A finite partition of a set with at most two elements is either the finest partition `⊥` (into
 singletons) or the coarsest partition `⊤` (which has a single part when `s` is nonempty). -/
 theorem eq_bot_or_eq_top_of_card_le_two (P : Finpartition s) (hs : #s ≤ 2) : P = ⊥ ∨ P = ⊤ := by
-  rcases eq_or_ne s ∅ with rfl | hne
-  · exact Or.inl (Finpartition.ext (by simp))
+  rcases eq_or_ne s ⊥ with rfl | hne
+  · exact Or.inl (Subsingleton.elim _ _)
   have : 0 < #P.parts := card_pos.2 (P.parts_nonempty hne)
   have : #P.parts ≤ #s := P.card_parts_le_card
   have hcases : #P.parts = 1 ∨ #s ≤ #P.parts := by omega
@@ -928,19 +927,27 @@ theorem eq_pair_of_mem_parts_pairPartition {hij : {i, j} ⊆ s} {B : Finset α}
   · rw [mem_singleton] at ha hc
     exact absurd (ha.trans hc.symm) hac
 
-/-- The part of `pairPartition s i j` through `i` is `{i, j}`. -/
+/-- The part of `pairPartition s i j` through a point of `{i, j}` is `{i, j}`. -/
 @[simp]
-theorem part_pairPartition (hij : {i, j} ⊆ s) : (pairPartition s i j hij).part i = {i, j} :=
-  part_eq_of_mem _ (mem_parts_pairPartition.2 (Or.inl rfl)) (mem_insert_self i _)
+theorem part_pairPartition_of_mem {hij : {i, j} ⊆ s} {z : α} (hz : z ∈ ({i, j} : Finset α)) :
+    (pairPartition s i j hij).part z = {i, j} :=
+  part_eq_of_mem _ (mem_parts_pairPartition.2 (Or.inl rfl)) hz
+
+/-- The part of `pairPartition s i j` through a point of `s` outside `{i, j}` is its singleton. -/
+@[simp]
+theorem part_pairPartition_of_notMem {hij : {i, j} ⊆ s} {z : α} (hz : z ∈ s)
+    (hzij : z ∉ ({i, j} : Finset α)) : (pairPartition s i j hij).part z = {z} :=
+  part_eq_of_mem _ (mem_parts_pairPartition.2 (Or.inr ⟨z, mem_sdiff.2 ⟨hz, hzij⟩, rfl⟩))
+    (mem_singleton_self z)
 
 /-- A partition is coarser than `pairPartition s i j` if and only if `i` and `j` share a part. -/
 @[simp]
 theorem pairPartition_le_iff {hij : {i, j} ⊆ s} {R : Finpartition s} :
     pairPartition s i j hij ≤ R ↔ j ∈ R.part i := by
   have hi : i ∈ s := hij (mem_insert_self i _)
-  refine ⟨fun h => part_mono h i
-    (by rw [part_pairPartition]; exact mem_insert_of_mem (mem_singleton_self j)),
-    fun hR B hB => ?_⟩
+  refine ⟨fun h => part_mono h i ?_, fun hR => le_def.2 fun B hB => ?_⟩
+  · rw [part_pairPartition_of_mem (mem_insert_self i _)]
+    exact mem_insert_of_mem (mem_singleton_self j)
   obtain rfl | ⟨k, hk, rfl⟩ := mem_parts_pairPartition.1 hB
   · refine ⟨R.part i, R.part_mem.2 hi, fun z hz => ?_⟩
     rcases mem_insert.1 hz with rfl | hz
@@ -951,44 +958,26 @@ theorem pairPartition_le_iff {hij : {i, j} ⊆ s} {R : Finpartition s} :
 /-- `pairPartition s i j` is the partition into singletons if and only if `i = j`. -/
 @[simp]
 theorem pairPartition_eq_bot_iff {hij : {i, j} ⊆ s} : pairPartition s i j hij = ⊥ ↔ i = j := by
-  refine ⟨fun h => ?_, ?_⟩
-  · have hj : j ∈ (⊥ : Finpartition s).part i := by
-      rw [← h, part_pairPartition]
-      exact mem_insert_of_mem (mem_singleton_self j)
-    exact (mem_singleton.1 (part_bot (hij (mem_insert_self i _)) ▸ hj)).symm
-  · rintro rfl
-    exact le_bot_iff.1
-      (pairPartition_le_iff.2 ((⊥ : Finpartition s).mem_part_self.2 (hij (mem_insert_self i _))))
+  rw [← le_bot_iff, pairPartition_le_iff, part_bot (hij (mem_insert_self i _)), mem_singleton,
+    eq_comm]
 
-/-- The partition of `s` into a nonempty part `C ⊆ s` and, when nonempty, the complement
-`s \ C`. -/
-def splitPartition (s C : Finset α) (hC : C.Nonempty) (hCs : C ⊆ s) : Finpartition s :=
-  (⊤ : Finpartition (s \ C)).extend hC.ne_empty sdiff_disjoint (sdiff_union_of_subset hCs)
-
-variable {hC : C.Nonempty} {hCs : C ⊆ s}
-
-/-- The parts of `splitPartition s C` are `C` and, when nonempty, `s \ C`. -/
+/-- The part of `splitPartition s C` through a point of `s ∩ C` is `s ∩ C`. -/
 @[simp]
-theorem parts_splitPartition :
-    (splitPartition s C hC hCs).parts = ({C, s \ C} : Finset (Finset α)).erase ∅ := by
-  rcases (s \ C).eq_empty_or_nonempty with h | h
-  · rw [splitPartition, extend_parts, h, parts_eq_empty_iff.2 bot_eq_empty.symm, insert_empty_eq,
-      pair_comm, erase_insert (by simp [hC.ne_empty.symm])]
-  · rw [splitPartition, extend_parts, parts_top h.ne_empty, erase_eq_of_notMem]
-    simp [hC.ne_empty.symm, h.ne_empty.symm]
-
-/-- The part of `splitPartition s C` through a point of `C` is `C`. -/
-@[simp]
-theorem part_splitPartition_of_mem {z : α} (hz : z ∈ C) :
-    (splitPartition s C hC hCs).part z = C :=
-  part_eq_of_mem _ (by simp [splitPartition]) hz
+theorem part_splitPartition_of_mem {z : α} (hzs : z ∈ s) (hzC : z ∈ C) :
+    (splitPartition s C).part z = s ∩ C := by
+  have hz : z ∈ s ∩ C := mem_inter.2 ⟨hzs, hzC⟩
+  refine part_eq_of_mem _ ?_ hz
+  rw [parts_splitPartition]
+  exact mem_erase.2 ⟨ne_empty_of_mem hz, mem_insert_self _ _⟩
 
 /-- The part of `splitPartition s C` through a point of `s` outside `C` is `s \ C`. -/
 @[simp]
 theorem part_splitPartition_of_notMem {z : α} (hz : z ∈ s) (hzC : z ∉ C) :
-    (splitPartition s C hC hCs).part z = s \ C := by
+    (splitPartition s C).part z = s \ C := by
   have hzsC : z ∈ s \ C := mem_sdiff.2 ⟨hz, hzC⟩
-  exact part_eq_of_mem _ (by simp [ne_empty_of_mem hzsC]) hzsC
+  refine part_eq_of_mem _ ?_ hzsC
+  rw [parts_splitPartition]
+  exact mem_erase.2 ⟨ne_empty_of_mem hzsC, mem_insert_of_mem (mem_singleton_self _)⟩
 
 end PairSplit
 
@@ -1152,9 +1141,8 @@ theorem comap_inj : P.comap f = Q.comap f ↔ P = Q :=
 /-- The pullback of the coarsest partition of `f '' s` is the coarsest partition of `s`. -/
 @[simp]
 theorem comap_top : (⊤ : Finpartition (s.image f)).comap f = ⊤ := by
-  rcases eq_or_ne s ∅ with rfl | hs
-  · exact Finpartition.ext <|
-      (parts_eq_empty_iff.2 bot_eq_empty.symm).trans (parts_eq_empty_iff.2 bot_eq_empty.symm).symm
+  rcases eq_or_ne s ⊥ with rfl | hs
+  · exact Subsingleton.elim _ _
   · exact (card_parts_eq_one_iff hs).1 <| by
       rw [card_parts_comap, parts_top (image_nonempty.2 (nonempty_of_ne_empty hs)).ne_empty,
         card_singleton]

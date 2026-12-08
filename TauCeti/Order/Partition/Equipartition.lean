@@ -103,10 +103,11 @@ theorem IsEquipartition.le_mul_card_part_of_sup_mul_le {R : Type*} [Semifield R]
   have hdiv : a / g t ≤ #C := (Nat.le_ceil _).trans (by exact_mod_cast hcard)
   exact (div_le_iff₀' hg).1 hdiv
 
-/-- A finite set has a partition into at most `k` parts, each with at most `#s / k + 1` elements:
-an equipartition into `k` parts when `k ≤ #s`, and the partition into singletons otherwise. -/
+/-- For `k ≠ 0`, a finite set `s` has a finite partition into at most `k` parts, each with at most
+`#s / k + 1` elements. -/
 theorem exists_card_parts_le_card_le (s : Finset α) {k : ℕ} (hk : k ≠ 0) :
     ∃ E : Finpartition s, #E.parts ≤ k ∧ ∀ A ∈ E.parts, #A ≤ #s / k + 1 := by
+  -- Use an equipartition into `k` parts when `k ≤ #s`, and the discrete partition `⊥` otherwise.
   obtain hks | hsk := le_or_gt k #s
   · obtain ⟨E, hE, hcard⟩ := exists_equipartition_card_eq s hk hks
     exact ⟨E, hcard.le, fun A hA ↦ hcard ▸ hE.card_part_le_average_add_one hA⟩
