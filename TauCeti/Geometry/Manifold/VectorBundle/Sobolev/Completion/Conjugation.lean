@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
+public import TauCeti.LinearAlgebra.Eigenspace.ContinuousLinearMap
 
 /-!
 # Conjugation on the Sobolev spaces of a complexified real vector bundle
@@ -40,7 +41,8 @@ and whose basis `(b_k)` of the model fibre is real, `conj (b_k) = b_k`.
   (`TauCeti.sectionChartSobolevExtension_comp_sectionChartSobolevConj`).
 * **Real Sobolev spaces.** The fixed points of the involution form the real Sobolev space
   `TauCeti.sectionChartRealSobolevSpace`, a closed real subspace of `H^s(M; ℂ ⊗ E)`
-  (`TauCeti.isClosed_sectionChartRealSobolevSpace`) containing the real smooth sections `1 ⊗ u`
+  (`ContinuousLinearMap.isClosed_eigenspace`), complete by
+  `ContinuousLinearMap.completeSpace_eigenspace`, containing the real smooth sections `1 ⊗ u`
   (`TauCeti.`
   `toSectionChartSobolevSpace_oneTmulLinearMap_mem_sectionChartRealSobolevSpace`). A real
   operator `D` acts on it by the restriction `TauCeti.sectionChartRealSobolevExtension` of the
@@ -292,24 +294,6 @@ theorem mem_sectionChartRealSobolevSpace_iff (hb : ∀ k, Complexification.conj 
     x ∈ sectionChartRealSobolevSpace he ψ t ρ hρ b hb s ↔
       sectionChartSobolevConj he ψ t ρ hρ b hb s x = x := by
   simp
-
-/-- The real Sobolev space is closed in `H^s(M; ℂ ⊗ E)`. -/
-theorem isClosed_sectionChartRealSobolevSpace (hb : ∀ k, Complexification.conj F (b k) = b k)
-    (s : ℝ) :
-    IsClosed (sectionChartRealSobolevSpace he ψ t ρ hρ b hb s :
-      Set (sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s)) := by
-  have h : (sectionChartRealSobolevSpace he ψ t ρ hρ b hb s :
-      Set (sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s)) =
-        {x | sectionChartSobolevConj he ψ t ρ hρ b hb s x = x} :=
-    Set.ext fun _ ↦ mem_sectionChartRealSobolevSpace_iff he ψ t ρ hρ b hb
-  rw [h]
-  exact isClosed_eq (sectionChartSobolevConj he ψ t ρ hρ b hb s).continuous continuous_id
-
-/-- The real Sobolev space is complete, a real Hilbert space. -/
-theorem completeSpace_sectionChartRealSobolevSpace
-    (hb : ∀ k, Complexification.conj F (b k) = b k) (s : ℝ) :
-    CompleteSpace (sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :=
-  (isClosed_sectionChartRealSobolevSpace he ψ t ρ hρ b hb s).completeSpace_coe
 
 /-- The real smooth sections `1 ⊗ u` of `ℂ ⊗ E` lie in the real Sobolev space. -/
 theorem toSectionChartSobolevSpace_oneTmulLinearMap_mem_sectionChartRealSobolevSpace
