@@ -352,10 +352,12 @@ theorem tensorHom_tensorHom_left (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (h : X�
         (leftEquiv X₁ X₂ X₃ d) (leftEquiv Y₁ Y₂ Y₃ d) := by
   ext ⟨e, c, ⟨a, b, x, y, i⟩, z, j⟩ ⟨e', c', ⟨a', b', x', y', i'⟩, z', j'⟩
   obtain rfl | he := eq_or_ne e e' <;> obtain rfl | hc := eq_or_ne c c' <;>
-    obtain rfl | ha := eq_or_ne a a' <;> obtain rfl | hb := eq_or_ne b b' <;>
-    simp [tensorHom_apply, leftEquiv, blockDiagonal'_apply_ne, kroneckerMap_apply, *]
-  simp only [Matrix.one_apply, Sigma.mk.inj_iff, Prod.mk.injEq, heq_eq_eq, true_and]
-  split_ifs <;> simp_all [mul_assoc]
+    obtain rfl | ha := eq_or_ne a a' <;> obtain rfl | hb := eq_or_ne b b'
+  -- The first goal is the diagonal block, where `e = e'`, `c = c'`, `a = a'` and `b = b'`.
+  · simp [tensorHom_apply, leftEquiv, kroneckerMap_apply, Matrix.one_apply, mul_assoc, ← ite_and,
+      and_comm]
+  -- In the other fifteen goals some pair of grades differs, and both sides vanish.
+  all_goals simp [tensorHom_apply, leftEquiv, blockDiagonal'_apply_ne, *]
 
 /-- After regrouping the bases by the grades of the three factors, `f ⊗ (g ⊗ h)` is block
 diagonal, with the Kronecker product of `f`, `g`, `h` and the identity of the column indices of
@@ -367,10 +369,11 @@ theorem tensorHom_tensorHom_right (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (h : X
         (rightEquiv X₁ X₂ X₃ d) (rightEquiv Y₁ Y₂ Y₃ d) := by
   ext ⟨a, f, x, ⟨b, c, y, z, k⟩, l⟩ ⟨a', f', x', ⟨b', c', y', z', k'⟩, l'⟩
   obtain rfl | ha := eq_or_ne a a' <;> obtain rfl | hf := eq_or_ne f f' <;>
-    obtain rfl | hb := eq_or_ne b b' <;> obtain rfl | hc := eq_or_ne c c' <;>
-    simp [tensorHom_apply, rightEquiv, blockDiagonal'_apply_ne, kroneckerMap_apply, *]
-  simp only [Matrix.one_apply, Sigma.mk.inj_iff, Prod.mk.injEq, heq_eq_eq, true_and]
-  split_ifs <;> simp_all
+    obtain rfl | hb := eq_or_ne b b' <;> obtain rfl | hc := eq_or_ne c c'
+  -- The first goal is the diagonal block, where `a = a'`, `f = f'`, `b = b'` and `c = c'`.
+  · simp [tensorHom_apply, rightEquiv, kroneckerMap_apply, Matrix.one_apply, ← ite_and, and_comm]
+  -- In the other fifteen goals some pair of grades differs, and both sides vanish.
+  all_goals simp [tensorHom_apply, rightEquiv, blockDiagonal'_apply_ne, *]
 
 /-- The associator is natural. -/
 theorem associator_naturality (f₁ : X₁ ⟶ Y₁) (f₂ : X₂ ⟶ Y₂) (f₃ : X₃ ⟶ Y₃) :
@@ -387,6 +390,8 @@ theorem leftUnitor_naturality (f : X₁ ⟶ Y₁) :
   obtain ⟨x, rfl⟩ := (leftUnitorEquiv X₁ c).symm.surjective p
   simp only [comp_apply, leftUnitor_hom_apply, PEquiv.toMatrix_toPEquiv_mul,
     PEquiv.mul_toMatrix_toPEquiv, submatrix_apply, id, Equiv.apply_symm_apply]
+  -- The two basis vectors are typed with the `Σ`-type of `tensorObj` and with `𝟙_ (Model P) ⊗ _`
+  -- respectively, which `simp` does not match against `leftUnitorEquiv_symm_apply`.
   rw [leftUnitorEquiv_symm_apply, leftUnitorEquiv_symm_apply]
   simp [tensorHom_apply, kroneckerMap_apply]
 
@@ -397,6 +402,8 @@ theorem rightUnitor_naturality (f : X₁ ⟶ Y₁) :
   obtain ⟨x, rfl⟩ := (rightUnitorEquiv X₁ c).symm.surjective p
   simp only [comp_apply, rightUnitor_hom_apply, PEquiv.toMatrix_toPEquiv_mul,
     PEquiv.mul_toMatrix_toPEquiv, submatrix_apply, id, Equiv.apply_symm_apply]
+  -- The two basis vectors are typed with the `Σ`-type of `tensorObj` and with `𝟙_ (Model P) ⊗ _`
+  -- respectively, which `simp` does not match against `rightUnitorEquiv_symm_apply`.
   rw [rightUnitorEquiv_symm_apply, rightUnitorEquiv_symm_apply]
   simp [tensorHom_apply, kroneckerMap_apply]
 
