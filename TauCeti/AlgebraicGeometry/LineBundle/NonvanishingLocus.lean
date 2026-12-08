@@ -860,6 +860,18 @@ theorem range_nonvanishingLocus_eq_range_basicOpen_of_mk_eq_one {L : InvertibleS
   rw [Scheme.Modules.range_nonvanishingLocus_eq_of_iso e U]
   exact congrArg Set.range (funext Scheme.Modules.nonvanishingLocus_unit)
 
+/-- A line bundle is trivial exactly when it admits a nowhere vanishing global section. -/
+theorem mk_eq_one_iff_exists_nonvanishingLocus_eq_top (L : InvertibleSheaf X) :
+    mk L = 1 ↔ ∃ s : Γ(L.obj, ⊤), L.obj.nonvanishingLocus s = ⊤ := by
+  constructor
+  · intro h
+    have htop : (⊤ : X.Opens) ∈ Set.range (X.basicOpen (U := ⊤)) :=
+      ⟨1, X.basicOpen_of_isUnit isUnit_one⟩
+    rw [← range_nonvanishingLocus_eq_range_basicOpen_of_mk_eq_one h ⊤] at htop
+    exact htop
+  · rintro ⟨s, hs⟩
+    exact mk_eq_one_of_top_le_nonvanishingLocus s hs.ge
+
 /-- When the global functions on `X` form a field, for instance on an integral scheme universally
 closed over a field, a global section of a line bundle of trivial class vanishes either everywhere
 or nowhere. -/
