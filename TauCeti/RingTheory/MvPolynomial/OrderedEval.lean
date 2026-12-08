@@ -8,10 +8,6 @@ module
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Fin
 public import TauCeti.RingTheory.MvPolynomial.Rescale
-public import Mathlib.Algebra.Algebra.Opposite
-
-import Mathlib.Algebra.Algebra.Subalgebra.Lattice
-import Mathlib.Algebra.MvPolynomial.Rename
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -205,7 +201,9 @@ theorem orderedProdEval_rename_of_pairwise_commute {m' : ℕ} {x : Fin m' → B}
     orderedProdEval x (rename σ p) = orderedProdEval (x ∘ σ) p := by
   have := Algebra.isMulCommutative_adjoin R hx.range_pairwise
   let z : Fin m' → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
-  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := rfl
+  have hz (i) : (Algebra.adjoin R (Set.range x)).val (z i) = x i :=
+    Subalgebra.val_apply _ _
+  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := funext fun i => (hz i).symm
   rw [hxz, Function.comp_assoc, ← AlgHom.map_orderedProdEval, ← AlgHom.map_orderedProdEval,
     orderedProdEval_eq_aeval, orderedProdEval_eq_aeval, aeval_rename]
 
@@ -219,8 +217,14 @@ theorem orderedProdEval_op_of_pairwise_commute {x : Fin m → B}
   let z : Fin m → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
   let f := (Algebra.adjoin R (Set.range x)).val.toOpposite fun a b =>
     congrArg Subtype.val (mul_comm a b)
-  have hop : (fun i => MulOpposite.op (x i)) = f ∘ z := rfl
-  rw [hop, ← AlgHom.map_orderedProdEval]
-  exact congrArg MulOpposite.op ((Algebra.adjoin R (Set.range x)).val.map_orderedProdEval z p)
+  have hf (a) : f a = MulOpposite.op ((Algebra.adjoin R (Set.range x)).val a) :=
+    congrFun (AlgHom.toOpposite_apply _ _) a
+  have hz (i) : (Algebra.adjoin R (Set.range x)).val (z i) = x i :=
+    Subalgebra.val_apply _ _
+  have hop : (fun i => MulOpposite.op (x i)) = f ∘ z :=
+    funext fun i => by rw [Function.comp_apply, hf, hz]
+  have hxz : (Algebra.adjoin R (Set.range x)).val ∘ z = x := funext hz
+  rw [hop, ← AlgHom.map_orderedProdEval, hf]
+  rw [AlgHom.map_orderedProdEval, hxz]
 
 end TauCeti

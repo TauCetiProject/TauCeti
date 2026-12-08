@@ -78,13 +78,13 @@ private theorem rev_mk (r : Fin (n - 1)) (h : (r : ℕ) < n) :
 
 /-- The mirror of the left strand of the mirror crossing is the right strand of crossing `r`. -/
 private theorem rev_mk_rev (r : Fin (n - 1)) (h : (r.rev : ℕ) < n) :
-    (⟨r.rev, h⟩ : Fin n).rev = ⟨r + 1, by omega⟩ :=
-  Fin.ext (by simp only [Fin.val_rev]; omega)
+    (⟨r.rev, h⟩ : Fin n).rev = ⟨r + 1, by omega⟩ := by
+  simpa only [Fin.rev_rev] using (congrArg Fin.rev (rev_mk_succ r (by omega))).symm
 
 /-- The mirror of the right strand of the mirror crossing is the left strand of crossing `r`. -/
 private theorem rev_mk_rev_succ (r : Fin (n - 1)) (h : (r.rev : ℕ) + 1 < n) :
-    (⟨r.rev + 1, h⟩ : Fin n).rev = ⟨r, by omega⟩ :=
-  Fin.ext (by simp only [Fin.val_rev]; omega)
+    (⟨r.rev + 1, h⟩ : Fin n).rev = ⟨r, by omega⟩ := by
+  simpa only [Fin.rev_rev] using (congrArg Fin.rev (rev_mk r (by omega))).symm
 
 /-- The three transpositions in either braid word compose to the transposition of the
 outer strands. -/
@@ -127,8 +127,8 @@ variable {B : Type*} [Ring B] [Algebra k B]
 private theorem Relations.e_mul_psi (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
     (i : Fin n → I) :
     E i * Ψ r = Ψ r * E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
-  rw [h.crossing_idempotent, Function.comp_assoc, ← Equiv.coe_trans, Equiv.swap_swap,
-    Equiv.coe_refl, Function.comp_id]
+  rw [h.crossing_idempotent]
+  simp only [Function.comp_def, Equiv.swap_apply_self]
 
 /-- A dot to the left of a crossing moves to the left of a sequence idempotent by exchanging two
 colours. -/
@@ -216,9 +216,10 @@ private theorem Relations.e_mul_psi_mul_psi (h : Relations (P := P) E Y Ψ) (r :
   have hY : (Y ∘ ![⟨r, by omega⟩, ⟨r + 1, by omega⟩] : Fin 2 → B) =
       ![Y ⟨r, by omega⟩, Y ⟨r + 1, by omega⟩] :=
     (FinVec.map_eq ..).symm
-  rw [h.e_mul_psi, mul_assoc, h.e_mul_psi, Function.comp_assoc, ← Equiv.coe_trans,
-    Equiv.swap_swap, Equiv.coe_refl, Function.comp_id, ← mul_assoc,
-    h.quadratic, ← hY, (h.commute_e_orderedProdEval i _ _).eq]
+  rw [h.e_mul_psi, mul_assoc, h.e_mul_psi]
+  simp only [Function.comp_assoc,
+    Function.Involutive.comp_self (Equiv.swap_apply_self (α := Fin n) _ _), Function.comp_id]
+  rw [← mul_assoc, h.quadratic, ← hY, (h.commute_e_orderedProdEval i _ _).eq]
 
 /-- The braid relation with the sequence idempotent on the left. -/
 private theorem Relations.e_mul_braid_eq (h : Relations (P := P) E Y Ψ) {r s : Fin (n - 1)}
@@ -252,8 +253,8 @@ theorem Relations.op (h : Relations (P := P) E Y Ψ) :
   sum_idempotents := by rw [← Finset.op_sum, h.sum_idempotents, op_one]
   dot_idempotent r i := by rw [← op_mul, ← op_mul, h.dot_idempotent]
   crossing_idempotent r i := by
-    rw [← op_mul, ← op_mul, h.crossing_idempotent, Function.comp_assoc,
-      ← Equiv.coe_trans, Equiv.swap_swap, Equiv.coe_refl, Function.comp_id]
+    rw [← op_mul, ← op_mul, h.crossing_idempotent]
+    simp only [Function.comp_def, Equiv.swap_apply_self]
   dots r s := by rw [← op_mul, ← op_mul, h.dots]
   distant_dot r s h₀ h₁ := by rw [← op_mul, ← op_mul, h.distant_dot r s h₀ h₁]
   distant_crossing hr := by rw [← op_mul, ← op_mul, h.distant_crossing hr]
@@ -322,9 +323,14 @@ private theorem Relations.strandRev_quadratic (h : Relations (P := P) E Y Ψ) (r
         (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * E (i ∘ Fin.rev) := by
   rw [neg_mul_neg, h.quadratic, rev_mk, rev_mk_succ]
   simp only [Function.comp_apply, rev_mk_rev, rev_mk_rev_succ]
-  rw [← P.rename_swap_Q, orderedProdEval_rename_of_pairwise_commute (fun a b _ => ?_),
-    Matrix.cons_cons_comp_swap_zero_one]
-  fin_cases a <;> fin_cases b <;> exact h.dots _ _
+  let a : Fin 2 → Fin n := ![⟨r.rev, by have := r.rev.isLt; omega⟩,
+    ⟨r.rev + 1, by have := r.rev.isLt; omega⟩]
+  have hY : Y ∘ a =
+      ![Y ⟨r.rev, by have := r.rev.isLt; omega⟩,
+        Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩] := (FinVec.map_eq ..).symm
+  rw [← P.rename_swap_Q, ← hY,
+    orderedProdEval_rename_of_pairwise_commute (x := Y ∘ a) (fun b c _ => h.dots _ _),
+    hY, Matrix.cons_cons_comp_swap_zero_one]
 
 /-- The braid relation for the strand-reversed generators. It uses the symmetry of the braid
 polynomial in its two outer variables. -/
@@ -340,18 +346,25 @@ private theorem Relations.strandRev_braid (h : Relations (P := P) E Y Ψ) {r s :
   have hw : -Ψ s.rev * -Ψ r.rev * -Ψ s.rev - -Ψ r.rev * -Ψ s.rev * -Ψ r.rev =
       Ψ r.rev * Ψ s.rev * Ψ r.rev - Ψ s.rev * Ψ r.rev * Ψ s.rev := by
     noncomm_ring
-  have h₁ : (⟨s, by omega⟩ : Fin n).rev = ⟨r.rev, by have := r.rev.isLt; omega⟩ :=
-    Fin.ext (by simp only [Fin.val_rev]; omega)
-  have h₂ : (⟨r.rev, by have := r.rev.isLt; omega⟩ : Fin n).rev = ⟨s, by omega⟩ :=
-    Fin.ext (by simp only [Fin.val_rev]; omega)
+  have h₁ : (⟨s, by omega⟩ : Fin n).rev = ⟨r.rev, by have := r.rev.isLt; omega⟩ := by
+    have hrs : (⟨r + 1, by omega⟩ : Fin n) = ⟨s, by omega⟩ := Fin.ext hr
+    simpa only [hrs] using rev_mk_succ r (by omega)
+  have h₂ : (⟨r.rev, by have := r.rev.isLt; omega⟩ : Fin n).rev = ⟨s, by omega⟩ := by
+    simpa only [Fin.rev_rev] using (congrArg Fin.rev h₁).symm
   rw [hw, h.braid hs (i ∘ Fin.rev), rev_mk, rev_mk_succ, h₁]
   simp only [Function.comp_apply, rev_mk_rev, rev_mk_rev_succ, h₂]
   by_cases hc : i ⟨r, by omega⟩ = i ⟨s + 1, by omega⟩
-  · rw [ite_eq_left hc.symm, ite_eq_left hc, ← hc,
+  · let a : Fin 3 → Fin n := ![⟨s.rev, by have := s.rev.isLt; omega⟩,
+      ⟨r.rev + 1, by have := r.rev.isLt; omega⟩, ⟨r.rev, by have := r.rev.isLt; omega⟩]
+    have hY : Y ∘ a =
+        ![Y ⟨s.rev, by have := s.rev.isLt; omega⟩,
+          Y ⟨r.rev + 1, by have := r.rev.isLt; omega⟩,
+          Y ⟨r.rev, by have := r.rev.isLt; omega⟩] := (FinVec.map_eq ..).symm
+    rw [ite_eq_left hc.symm, ite_eq_left hc, ← hc,
       ← Matrix.cons_cons_comp_swap_zero_one (Y ⟨s.rev, by have := s.rev.isLt; omega⟩),
-      ← orderedProdEval_rename_of_pairwise_commute (fun a b _ => ?_), P.braidPolynomial_def,
-      MvPolynomial.rename_swap_firstDividedDifference]
-    fin_cases a <;> fin_cases b <;> exact h.dots _ _
+      ← hY,
+      ← orderedProdEval_rename_of_pairwise_commute (x := Y ∘ a) (fun b c _ => h.dots _ _),
+      P.braidPolynomial_def, MvPolynomial.rename_swap_firstDividedDifference, hY]
   · rw [ite_eq_right (Ne.symm hc), ite_eq_right hc]
 
 /-- Reversing the strands, and negating crossings, preserves the quiver Hecke relations. -/

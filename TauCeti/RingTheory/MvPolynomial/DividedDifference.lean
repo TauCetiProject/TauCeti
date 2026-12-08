@@ -206,7 +206,8 @@ theorem rename_swap_firstDividedDifference (Q : MvPolynomial (Fin 2) R) :
     rw [← Finset.sum_range_reflect]
     refine Finset.sum_congr rfl fun a ha => ?_
     have ha' := Finset.mem_range.mp ha
-    rw [mul_comm, show m 0 - 1 - (m 0 - 1 - a) = a by omega]
+    have hreflect : m 0 - 1 - (m 0 - 1 - a) = a := by omega
+    rw [mul_comm, hreflect]
 
 /-- Rescaling the first variable multiplies its divided difference by the same scalar.
 Both copies of the first variable in the target must be rescaled together. -/
