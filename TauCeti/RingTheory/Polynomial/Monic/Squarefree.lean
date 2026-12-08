@@ -65,9 +65,13 @@ Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniquenes
   gives `s₁ = q`, and more generally `#R` over any domain `R`.
 * `Polynomial.ncard_setOf_squarefree_natDegree_eq`: over a finite field there are `(q - 1) s_n`
   squarefree polynomials of degree `n`, monic or not.
+* `Polynomial.ncard_monicSquarefree_eval_ne_zero_eq`: over a field, the number of monic
+  squarefree polynomials of degree `m` not vanishing at `r` does not depend on `r`.
 * `Polynomial.natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero`: over a finite
-  field, the number `s'_m` of monic squarefree polynomials of degree `m ≥ 1` not divisible by `X`
-  satisfies `(q + 1) s'_m = (q - 1) (q ^ m - (-1) ^ m)`.
+  field, the number `s'_(m+1)` of monic squarefree polynomials of degree `m + 1` not divisible by
+  `X` satisfies `(q + 1) s'_(m+1) = (q - 1) (q ^ (m + 1) - (-1) ^ (m + 1))`.
+* `Polynomial.injOn_X_sub_C_sq_mul`: over a field, `(X - r) ^ 2 g` with `g` squarefree and
+  `g(r) ≠ 0` determines `r` and `g`.
 * `Polynomial.ncard_X_sub_C_sq_mul_monicSquarefree`: over a finite field there are `q s'_m`
   polynomials `(X - r) ^ 2 g` with `g` monic squarefree of degree `m` and `g(r) ≠ 0`.
 -/
@@ -338,8 +342,8 @@ theorem ncard_setOf_squarefree_natDegree_eq (n : ℕ) :
 
 omit [Finite K] in
 /-- Translating by `r` matches the monic squarefree polynomials of degree `m` not vanishing at
-`r` with those not vanishing at `0`. -/
-private theorem ncard_monicSquarefree_eval_ne_zero (r : K) (m : ℕ) :
+`r` with those not vanishing at `0`, so their number does not depend on `r`. -/
+theorem ncard_monicSquarefree_eval_ne_zero_eq (r : K) (m : ℕ) :
     {g ∈ monicSquarefreePolysOfDegree K m | g.eval r ≠ 0}.ncard =
       {g ∈ monicSquarefreePolysOfDegree K m | g.eval 0 ≠ 0}.ncard := by
   rw [← Set.ncard_image_of_injective _ (taylor_injective r)]
@@ -392,9 +396,9 @@ private theorem ncard_monicSquarefree_eval_zero_ne_zero_add (m : ℕ) :
     Set.ncard_image_of_injective _ (mul_right_injective₀ X_ne_zero)]
 
 /-- **Monic squarefree polynomials not divisible by `X`.** Over a finite field with `q` elements,
-the number `s'_m` of monic squarefree polynomials of degree `m ≥ 1` with nonzero constant term
-satisfies `(q + 1) s'_m = (q - 1) (q ^ m - (-1) ^ m)`. In degree `0` there is the single
-polynomial `1`. -/
+the number `s'_(m+1)` of monic squarefree polynomials of degree `m + 1` with nonzero constant term
+satisfies `(q + 1) s'_(m+1) = (q - 1) (q ^ (m + 1) - (-1) ^ (m + 1))`. In degree `0` there is the
+single polynomial `1`. -/
 theorem natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero (m : ℕ) :
     ((Nat.card K : ℤ) + 1) * {g ∈ monicSquarefreePolysOfDegree K (m + 1) | g.eval 0 ≠ 0}.ncard =
       ((Nat.card K : ℤ) - 1) * ((Nat.card K : ℤ) ^ (m + 1) - (-1) ^ (m + 1)) := by
@@ -429,7 +433,7 @@ theorem natCast_card_add_one_mul_ncard_monicSquarefree_eval_zero_ne_zero (m : �
 omit [Finite K] in
 variable {K} in
 /-- A polynomial `(X - r) ^ 2 g` with `g` squarefree and `g(r) ≠ 0` determines `r` and `g`. -/
-private theorem X_sub_C_sq_mul_injOn :
+theorem injOn_X_sub_C_sq_mul :
     Set.InjOn (fun x : K × K[X] ↦ (X - C x.1) ^ 2 * x.2)
       {x | Squarefree x.2 ∧ x.2.eval x.1 ≠ 0} := by
   rintro ⟨r, g⟩ ⟨-, hgr⟩ ⟨s, h⟩ ⟨hs, -⟩ hrs
@@ -460,7 +464,7 @@ theorem ncard_X_sub_C_sq_mul_monicSquarefree (m : ℕ) :
     exact ⟨fun ⟨r, g, hg, hr, hF⟩ ↦ ⟨r, g, ⟨hg, hr⟩, hF.symm⟩,
       fun ⟨r, g, ⟨hg, hr⟩, hF⟩ ↦ ⟨r, g, hg, hr, hF.symm⟩⟩
   have hinj : Set.InjOn (fun x : K × K[X] ↦ (X - C x.1) ^ 2 * x.2) T :=
-    X_sub_C_sq_mul_injOn.mono fun x hx ↦
+    injOn_X_sub_C_sq_mul.mono fun x hx ↦
       (⟨hx.1.2.1, hx.2⟩ : Squarefree x.2 ∧ x.2.eval x.1 ≠ 0)
   -- Sort the pairs `(r, g)` by `r`; each fibre has `s'_m` elements, by translation.
   set A : K → Set K[X] := fun r ↦ {g ∈ monicSquarefreePolysOfDegree K m | g.eval r ≠ 0}
@@ -469,7 +473,7 @@ theorem ncard_X_sub_C_sq_mul_monicSquarefree (m : ℕ) :
   have hT : Nat.card T = Nat.card (Σ r, A r) :=
     Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun r g ↦ g ∈ A r)
   rw [himage, hinj.ncard_image, ← Nat.card_coe_set_eq, hT, Nat.card_sigma]
-  simp_rw [A, Nat.card_coe_set_eq, ncard_monicSquarefree_eval_ne_zero]
+  simp_rw [A, Nat.card_coe_set_eq, ncard_monicSquarefree_eval_ne_zero_eq]
   rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, Nat.card_eq_fintype_card]
 
 end FiniteField

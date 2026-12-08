@@ -11,7 +11,10 @@ import Mathlib.Algebra.Polynomial.Degree.Support
 import Mathlib.Algebra.Polynomial.Lifts
 import TauCeti.Algebra.Polynomial.Map.ZMod
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.Div
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
+import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 /-!
 # Resultants of polynomials with a common factor modulo an element
@@ -59,12 +62,6 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R]
 
-/-- A polynomial of degree less than `n` is the sum of its first `n` monomials. -/
-private theorem sum_fin_C_mul_X_pow_coeff {p : R[X]} {n : ℕ} (hp : p.degree < n) :
-    ∑ i : Fin n, C (p.coeff i) * X ^ (i : ℕ) = p := by
-  simp_rw [C_mul_X_pow_eq_monomial]
-  rw [sum_fin (fun i a ↦ monomial i a) (fun i ↦ by simp) hp, sum_monomial_eq]
-
 /-- The polynomials `X ^ a` for `a < k` followed by `Φ X ^ b`, a basis of the polynomials of
 degree less than `k + N` adapted to division by a monic `Φ` of degree `k`. -/
 private noncomputable def adaptedBasis {k N : ℕ} (Φ : R[X]) : Fin (k + N) → R[X] :=
@@ -78,21 +75,6 @@ private theorem monic_adaptedBasis [Nontrivial R] {k N : ℕ} {Φ : R[X]} (hΦ :
   | right b =>
     simp only [adaptedBasis, Fin.addCases_right, Fin.val_natAdd]
     exact ⟨hΦ.mul (monic_X_pow _), by rw [hΦ.natDegree_mul (monic_X_pow _), natDegree_X_pow, hk]⟩
-
-/-- Dividing a polynomial of degree less than `deg Φ + N` by the monic `Φ` leaves a quotient of
-degree less than `N`. -/
-private theorem degree_divByMonic_lt_of_degree_lt [Nontrivial R] {q Φ : R[X]} {N : ℕ} (hΦ : Φ.Monic)
-    (hq : q.degree < (Φ.natDegree + N : ℕ)) : (q /ₘ Φ).degree < N := by
-  by_cases h0 : q /ₘ Φ = 0
-  · simp [h0]
-  have hq0 : q ≠ 0 := fun h ↦ h0 (by simp [h])
-  have h1 := (natDegree_lt_iff_degree_lt hq0).mpr hq
-  have hle : Φ.natDegree ≤ q.natDegree := by
-    by_contra hlt
-    exact h0 ((divByMonic_eq_zero_iff hΦ).mpr (degree_lt_degree (by omega)))
-  refine (natDegree_lt_iff_degree_lt h0).mp ?_
-  rw [natDegree_divByMonic _ hΦ]
-  omega
 
 /-- **Determinants and remainders modulo a monic polynomial.** Let `Φ` be monic of degree
 `k ≤ N` and let `q₀, …, q_(N-1)` be polynomials of degree less than `N` whose remainders modulo
@@ -112,22 +94,25 @@ theorem pow_natDegree_dvd_det_of_dvd_modByMonic {N : ℕ} {Φ : R[X]} (hΦ : Φ.
   have hsum (j : Fin (k + N)) : ∑ l, C (D l j) * adaptedBasis Φ l = q j := by
     rw [Fin.sum_univ_add]
     simp only [D, adaptedBasis, Matrix.of_apply, Fin.addCases_left, Fin.addCases_right,
-      mul_left_comm _ Φ, ← mul_sum]
-    rw [sum_fin_C_mul_X_pow_coeff (degree_modByMonic_lt _ hΦ |>.trans_eq
-      (degree_eq_natDegree hΦ.ne_zero)),
-      sum_fin_C_mul_X_pow_coeff (degree_divByMonic_lt_of_degree_lt hΦ (hq j)),
-      modByMonic_add_div]
+      mul_left_comm _ Φ, ← mul_sum, C_mul_X_pow_eq_monomial]
+    rw [sum_fin (fun i a ↦ monomial i a) (fun i ↦ by simp)
+        (degree_modByMonic_lt _ hΦ |>.trans_eq (degree_eq_natDegree hΦ.ne_zero)),
+      sum_fin (fun i a ↦ monomial i a) (fun i ↦ by simp)
+        (degree_divByMonic_lt_of_degree_lt hΦ (hq j)),
+      sum_monomial_eq, sum_monomial_eq, modByMonic_add_div]
   have hBD : B * D = Matrix.of fun (i j : Fin (k + N)) ↦ (q j).coeff i := by
     ext i j
     rw [Matrix.mul_apply, Matrix.of_apply, ← hsum j, finsetSum_coeff]
-    exact sum_congr rfl fun l _ ↦ by rw [coeff_C_mul, mul_comm]; rfl
+    exact sum_congr rfl fun l _ ↦ by
+      rw [coeff_C_mul, mul_comm]
+      simp only [B, Matrix.of_apply]
   have hB : B.det = 1 := by
     rw [Matrix.det_of_isUpperTriangular]
     · refine prod_eq_one fun l _ ↦ ?_
       have h := monic_adaptedBasis hΦ rfl (N := N) l
       simp only [B, Matrix.of_apply]
       rw [← h.2]
-      exact h.1
+      exact h.1.coeff_natDegree
     · intro i l hli
       have h := monic_adaptedBasis hΦ rfl (N := N) l
       exact coeff_eq_zero_of_natDegree_lt (h.2.trans_lt hli)
@@ -142,46 +127,6 @@ theorem pow_natDegree_dvd_det_of_dvd_modByMonic {N : ℕ} {Φ : R[X]} (hΦ : Φ.
   rw [← hBD, Matrix.det_mul, hB, one_mul]
   simpa [Fin.prod_univ_add] using hD
 
-/-- The `j`-th column of the Sylvester matrix `sylvester f g m n` is the coefficient vector of
-`X ^ j g` for `j < m`, and of `X ^ (j - m) f` otherwise. -/
-private theorem sylvester_eq_of_coeff {f g : R[X]} {m n : ℕ} (hf : f.natDegree ≤ m)
-    (hg : g.natDegree ≤ n) :
-    sylvester f g m n = Matrix.of fun (i j : Fin (m + n)) ↦
-      (Fin.addCases (fun a ↦ X ^ (a : ℕ) * g) (fun b ↦ X ^ (b : ℕ) * f) j : R[X]).coeff i := by
-  ext i j
-  induction j using Fin.addCases with
-  | left a =>
-    simp only [sylvester, Matrix.of_apply, Fin.addCases_left, Set.mem_Icc, coeff_X_pow_mul']
-    by_cases h₁ : (a : ℕ) ≤ i
-    · by_cases h₂ : (i : ℕ) ≤ a + n
-      · simp [h₁, h₂]
-      · simp only [h₁, h₂, and_false, ite_false, ite_true]
-        exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
-    · simp [h₁]
-  | right b =>
-    simp only [sylvester, Matrix.of_apply, Fin.addCases_right, Set.mem_Icc, coeff_X_pow_mul']
-    by_cases h₁ : (b : ℕ) ≤ i
-    · by_cases h₂ : (i : ℕ) ≤ b + m
-      · simp [h₁, h₂]
-      · simp only [h₁, h₂, and_false, ite_false, ite_true]
-        exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
-    · simp [h₁]
-
-/-- A polynomial of degree at most `n` times `X ^ a` has degree less than any `N > a + n`. -/
-private theorem degree_X_pow_mul_lt {p : R[X]} {a n N : ℕ} (hp : p.natDegree ≤ n)
-    (h : a + n < N) : (X ^ a * p).degree < (N : WithBot ℕ) :=
-  (degree_le_of_natDegree_le <| natDegree_mul_le.trans <|
-    add_le_add (natDegree_X_pow_le a) hp).trans_lt (WithBot.coe_lt_coe.mpr h)
-
-/-- If `q ≡ Φ a` modulo `t`, the remainder of `q` modulo the monic `Φ` is divisible by `t`. -/
-private theorem C_dvd_modByMonic {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic) (h : C t ∣ q - Φ * a) :
-    C t ∣ q %ₘ Φ := by
-  obtain ⟨s, hs⟩ := h
-  have hq : q = t • s + Φ * a := by rw [smul_eq_C_mul, ← hs]; ring
-  rw [hq, add_modByMonic, smul_modByMonic, (modByMonic_eq_zero_iff_dvd hΦ).mpr (dvd_mul_right _ _),
-    add_zero, smul_eq_C_mul]
-  exact dvd_mul_right _ _
-
 /-- **Resultants of polynomials with a common factor modulo `t`.** Let `Φ` be monic of degree
 `k ≤ m + n`. If `f ≡ Φ a` and `g ≡ Φ b` modulo `t`, with `deg f ≤ m` and `deg g ≤ n`, then `t ^ k`
 divides the resultant `resultant f g m n`. -/
@@ -190,17 +135,23 @@ theorem pow_natDegree_dvd_resultant {f g Φ a b : R[X]} {m n : ℕ} {t : R} (hΦ
     (hfa : C t ∣ f - Φ * a) (hgb : C t ∣ g - Φ * b) :
     t ^ Φ.natDegree ∣ resultant f g m n := by
   nontriviality R
-  rw [resultant, sylvester_eq_of_coeff hf hg]
+  rw [resultant, sylvester_eq_of_coeff_X_pow_mul hf hg]
+  -- `X ^ a * p` with `deg p ≤ d` and `a + d < m + n` has degree less than `m + n`.
+  have hdeg {p : R[X]} {a d : ℕ} (hp : p.natDegree ≤ d) (h : a + d < m + n) :
+      (X ^ a * p).degree < ((m + n : ℕ) : WithBot ℕ) :=
+    (degree_mul_lt_of_degree_lt_of_natDegree_le (a := a + 1)
+      ((degree_X_pow_le a).trans_lt (by exact_mod_cast a.lt_succ_self)) hp).trans_le
+      (by exact_mod_cast (show a + 1 + d ≤ m + n by omega))
   refine pow_natDegree_dvd_det_of_dvd_modByMonic hΦ hk _ (fun j ↦ ?_) fun j ↦ ?_
   · induction j using Fin.addCases with
-    | left a => simpa using degree_X_pow_mul_lt hg (by omega : (a : ℕ) + n < m + n)
-    | right b => simpa using degree_X_pow_mul_lt hf (by omega : (b : ℕ) + m < m + n)
+    | left a => simpa using hdeg hg (by omega : (a : ℕ) + n < m + n)
+    | right b => simpa using hdeg hf (by omega : (b : ℕ) + m < m + n)
   · induction j using Fin.addCases with
     | left j =>
-      refine C_dvd_modByMonic (a := X ^ (j : ℕ) * b) hΦ ?_
+      refine C_dvd_modByMonic_of_dvd_sub_mul (a := X ^ (j : ℕ) * b) hΦ ?_
       simpa [mul_sub, mul_left_comm] using hgb.mul_left (X ^ (j : ℕ))
     | right j =>
-      refine C_dvd_modByMonic (a := X ^ (j : ℕ) * a) hΦ ?_
+      refine C_dvd_modByMonic_of_dvd_sub_mul (a := X ^ (j : ℕ) * a) hΦ ?_
       simpa [mul_sub, mul_left_comm] using hfa.mul_left (X ^ (j : ℕ))
 
 /-- If a monic `f` is a multiple of a monic `Φ` modulo `t`, then either `t` is a unit or `Φ` has
@@ -248,18 +199,12 @@ theorem Monic.pow_natDegree_dvd_discr_of_dvd_map {f : ℤ[X]} (hf : f.Monic) {p 
     (hf'Φ : Φ ∣ derivative (f.map (Int.castRingHom (ZMod p)))) :
     (p : ℤ) ^ Φ.natDegree ∣ f.discr := by
   set φ := Int.castRingHom (ZMod p)
-  have hsurj : Function.Surjective (Polynomial.map φ) := map_surjective φ ZMod.intCast_surjective
   obtain ⟨Ψ, hΨφ, hΨdeg, hΨ⟩ := lifts_and_natDegree_eq_and_monic
-    ((mem_lifts _).mpr (hsurj Φ)) hΦ
-  obtain ⟨a', ha'⟩ := hfΦ
-  obtain ⟨b', hb'⟩ := hf'Φ
-  obtain ⟨a, rfl⟩ := hsurj a'
-  obtain ⟨b, rfl⟩ := hsurj b'
-  obtain ⟨A, hA⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := f) (G' := Ψ * a) <| by
-    rw [Polynomial.map_mul, hΨφ, ha']
-  obtain ⟨B, hB⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := derivative f) (G' := Ψ * b) <| by
-    rw [Polynomial.map_mul, hΨφ, ← derivative_map, hb']
+    ((mem_lifts _).mpr (map_surjective φ ZMod.intCast_surjective Φ)) hΦ
+  obtain ⟨Q, A, hA⟩ := exists_eq_mul_add_C_mul_of_map_zmod_dvd (Φ := Ψ) (G := f) (by rwa [hΨφ])
+  obtain ⟨Q', B, hB⟩ := exists_eq_mul_add_C_mul_of_map_zmod_dvd (Φ := Ψ) (G := derivative f)
+    (by rwa [hΨφ, ← derivative_map])
   rw [← hΨdeg]
-  exact hf.pow_natDegree_dvd_discr hΨ ⟨A, hA.symm⟩ ⟨B, hB.symm⟩
+  exact hf.pow_natDegree_dvd_discr hΨ (a := Q) (b := Q') ⟨A, by rw [hA]; ring⟩ ⟨B, by rw [hB]; ring⟩
 
 end Polynomial

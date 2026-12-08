@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.Data.ZMod.AddMulEquiv
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.FieldTheory.Perfect
 import TauCeti.Data.ZMod.Count
@@ -58,6 +59,9 @@ valuation exactly `j`.
 * `TauCeti.monicProportion_one_eq_zero_of_eq_two`: `ν₁(n, 2) = 0` in every degree `n`.
 * `TauCeti.monicProportion_quadratic_eq_one_sub_one_div_div_pow`: for odd `p` and every `j`,
   `ν_j(2, p) = (1 - 1/p) / p ^ j`; in particular `ν₁(2, p) = p⁻¹ (1 - p⁻¹)`.
+* `TauCeti.monicOfCoeff_val_zmodSqPairEquiv`: writing a residue tuple modulo `p ^ 2` as a pair
+  `(a, b)` of residue tuples modulo `p` through `TauCeti.zmodSqPairEquiv`, its monic lift is
+  `F_a + p B_b`, the monic lift of `a` plus `p` times the lift of `b` of degree `< n`.
 
 ## Implementation notes
 
@@ -238,5 +242,27 @@ theorem monicProportion_quadratic_eq_one_sub_one_div_div_pow {p : ℕ+} (hp : Od
   push_cast [M]
   field_simp
   ring
+
+section PairEquiv
+
+variable {p : ℕ}
+
+/-- The polynomial with lower coefficients `(a i).val + p * (b i).val` is the polynomial with lower
+coefficients `(a i).val` plus `p` times the polynomial of degree `< n` with coefficients
+`(b i).val`. -/
+theorem monicOfCoeff_val_zmodSqPairEquiv [NeZero p] {n : ℕ}
+    (ab : (Fin n → ZMod p) × (Fin n → ZMod p)) :
+    Polynomial.monicOfCoeff (fun i ↦ ((zmodSqPairEquiv p n ab i).val : ℤ)) =
+      Polynomial.monicOfCoeff (fun i ↦ ((ab.1 i).val : ℤ)) +
+        C (p : ℤ) * ((degreeLTEquiv ℤ n).symm fun i ↦ ((ab.2 i).val : ℤ) : ℤ[X]) := by
+  have hc : (fun i ↦ ((zmodSqPairEquiv p n ab i).val : ℤ)) =
+      (fun i ↦ ((ab.1 i).val : ℤ)) + (p : ℤ) • fun i ↦ ((ab.2 i).val : ℤ) := by
+    ext i
+    simp
+  rw [hc, Polynomial.monicOfCoeff_eq_X_pow_add, Polynomial.monicOfCoeff_eq_X_pow_add, map_add,
+    map_smul, Submodule.coe_add, Submodule.coe_smul, smul_eq_C_mul]
+  ring
+
+end PairEquiv
 
 end TauCeti

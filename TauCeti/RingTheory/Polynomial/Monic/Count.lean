@@ -220,9 +220,9 @@ theorem ncard_monic_eval_ne {n : ℕ} (hn : 1 ≤ n) (x w : R) :
     ext g
     simp [and_assoc]
   rw [hset, Set.ncard_coe_finset, card_filter,
-    sum_comp_eval_monic_natDegree_eq_smul_sum hn x (fun s ↦ if s ≠ w then 1 else 0),
-    ← card_filter, filter_ne', card_erase_of_mem (mem_univ w), card_univ, smul_eq_mul,
-    Nat.mul_sub_one, ← pow_succ, Nat.sub_add_cancel hn]
+    sum_comp_eval_monic_natDegree_eq_smul_sum hn x (fun s ↦ if s ≠ w then 1 else 0)]
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp [sum_ite, filter_ne', card_univ, pow_succ, Nat.mul_sub_one]
 
 /-- **The values of a monic linear polynomial at two points.** A monic polynomial `g` of degree `1`
 satisfies `g(y) = g(x) + (y - x)`, and its value at `x` runs once through `R`. -/

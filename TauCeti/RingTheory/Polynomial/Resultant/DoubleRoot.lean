@@ -54,9 +54,12 @@ for every `h` for which the left-hand polynomial stays monic of degree `deg g + 
   integral polynomial congruent to `(X - r) ^ 2 * g` modulo `p`.
 * `Polynomial.sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`: for an odd prime `p` and `g` with
   `p ∤ g(r)` and `p ∤ disc g`, `p ^ 2` divides `disc f` exactly when it divides `f(r)`.
-* `Polynomial.Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr`: if a prime `p` divides `disc f`
-  exactly once, the reduction of `f` modulo `p` is `(X - r) ^ 2 g` with `g` monic squarefree and
-  `g(r) ≠ 0`.
+* `Polynomial.Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr`: if a prime
+  `p` divides `disc f` exactly once, the reduction of `f` modulo `p` is `(X - r) ^ 2 g` with `g`
+  monic squarefree and `g(r) ≠ 0`.
+* `Polynomial.exists_lift_of_map_eq_X_sub_C_sq_mul`: a reduction `(X - r) ^ 2 g` with `g` monic
+  squarefree and `g(r) ≠ 0` lifts to `f ≡ (X - r.val) ^ 2 G (mod p)` with `G` monic,
+  `p ∤ G(r.val)` and `p ∤ disc G`.
 * `Polynomial.dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`: for an odd prime `p`,
   on that stratum `disc f` has valuation exactly one exactly when `p ^ 2 ∤ f(r)`.
 * `Polynomial.Monic.dvd_discr_and_not_sq_dvd_discr_iff`: for an odd prime `p`, `disc f` has
@@ -235,8 +238,9 @@ integral polynomial and `p` a prime dividing its discriminant exactly once. Then
 `f` modulo `p` is `(X - r) ^ 2 g` with `g` monic and squarefree and `g(r) ≠ 0`: it has exactly one
 repeated root, which is rational and double. Otherwise the reduction and its derivative share a
 monic factor of degree at least two, and `p ^ 2` divides the discriminant. -/
-theorem Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
-    [Fact p.Prime] (hdvd : (p : ℤ) ∣ f.discr) (hsq : ¬ (p : ℤ) ^ 2 ∣ f.discr) :
+theorem Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr {f : ℤ[X]}
+    (hf : f.Monic) {p : ℕ} [Fact p.Prime] (hdvd : (p : ℤ) ∣ f.discr)
+    (hsq : ¬ (p : ℤ) ^ 2 ∣ f.discr) :
     ∃ (r : ZMod p) (g : (ZMod p)[X]), g.Monic ∧ Squarefree g ∧ g.eval r ≠ 0 ∧
       f.map (Int.castRingHom (ZMod p)) = (X - C r) ^ 2 * g := by
   set F := f.map (Int.castRingHom (ZMod p))
@@ -265,6 +269,29 @@ theorem Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr {f : ℤ[X]} (hf : f.Mon
     (pow_sub_one_dvd_derivative_of_pow_dvd h3)
   rw [(monic_X_sub_C r).natDegree_pow, natDegree_X_sub_C] at this
   omega
+
+/-- **Lifting a single-double-root reduction.** Let `p` be a prime and `f` an integral polynomial
+whose reduction modulo `p` is `(X - r) ^ 2 g` with `g` monic squarefree and `g(r) ≠ 0`. Then
+`f ≡ (X - r.val) ^ 2 G (mod p)` for a monic integral lift `G` of `g`, and `p` divides neither
+`G(r.val)` nor `disc G`. -/
+theorem exists_lift_of_map_eq_X_sub_C_sq_mul {f : ℤ[X]} {p : ℕ} [Fact p.Prime] {r : ZMod p}
+    {g : (ZMod p)[X]} (hg : g.Monic) (hgs : Squarefree g) (hgr : g.eval r ≠ 0)
+    (hfg : f.map (Int.castRingHom (ZMod p)) = (X - C r) ^ 2 * g) :
+    ∃ G : ℤ[X], G.Monic ∧ G.map (Int.castRingHom (ZMod p)) = g ∧
+      C (p : ℤ) ∣ f - (X - C (r.val : ℤ)) ^ 2 * G ∧ ¬ (p : ℤ) ∣ G.eval (r.val : ℤ) ∧
+        ¬ (p : ℤ) ∣ G.discr := by
+  set φ := Int.castRingHom (ZMod p)
+  obtain ⟨G, hGφ, -, hG⟩ := lifts_and_natDegree_eq_and_monic
+    ((mem_lifts _).mpr (map_surjective φ ZMod.intCast_surjective g)) hg
+  have hrφ : φ (r.val : ℤ) = r := by simp [φ]
+  refine ⟨G, hG, hGφ, ?_, ?_, ?_⟩
+  · obtain ⟨D, hD⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := f)
+      (G' := (X - C (r.val : ℤ)) ^ 2 * G) <| by
+      rw [hfg, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, hrφ, hGφ]
+    exact ⟨D, hD.symm⟩
+  · rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast φ, ← eval_map_apply, hGφ, hrφ]
+  · rw [← hG.separable_map_zmod_iff_not_dvd_discr, hGφ, PerfectField.separable_iff_squarefree]
+    exact hgs
 
 /-- **Valuation one along the single-double-root stratum, without a degree hypothesis.** Let `p`
 be an odd prime and `f`, `g` monic integral polynomials with `f ≡ (X - r) ^ 2 g (mod p)`, where
@@ -309,23 +336,11 @@ theorem Monic.dvd_discr_and_not_sq_dvd_discr_iff {f : ℤ[X]} (hf : f.Monic) {p 
       ∃ (r : ℤ) (g : ℤ[X]), g.Monic ∧ C (p : ℤ) ∣ f - (X - C r) ^ 2 * g ∧
         ¬ (p : ℤ) ∣ g.eval r ∧ ¬ (p : ℤ) ∣ g.discr ∧ ¬ (p : ℤ) ^ 2 ∣ f.eval r := by
   have := Fact.mk hp
-  set φ := Int.castRingHom (ZMod p)
   refine ⟨fun h ↦ ?_, fun ⟨r, g, hg, hfg, hgr, hgd, hfr⟩ ↦
     (dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hfg hgr hgd).mpr hfr⟩
-  obtain ⟨r, g', hg', hgsq, hgr, hfg⟩ := hf.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr h.1 h.2
-  obtain ⟨g, hgφ, -, hg⟩ := lifts_and_natDegree_eq_and_monic
-    ((mem_lifts _).mpr (map_surjective φ ZMod.intCast_surjective g')) hg'
-  have hrφ : φ (r.val : ℤ) = r := by simp [φ]
-  have hfg' : C (p : ℤ) ∣ f - (X - C (r.val : ℤ)) ^ 2 * g := by
-    obtain ⟨D, hD⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := f)
-      (G' := (X - C (r.val : ℤ)) ^ 2 * g) <| by
-      rw [hfg, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, hrφ, hgφ]
-    exact ⟨D, hD.symm⟩
-  have hgr' : ¬ (p : ℤ) ∣ g.eval (r.val : ℤ) := by
-    rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast φ, ← eval_map_apply, hgφ, hrφ]
-  have hgd : ¬ (p : ℤ) ∣ g.discr := by
-    rw [← hg.separable_map_zmod_iff_not_dvd_discr, hgφ, PerfectField.separable_iff_squarefree]
-    exact hgsq
+  obtain ⟨r, g', hg', hgsq, hgr, hfg⟩ :=
+    hf.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr h.1 h.2
+  obtain ⟨g, hg, -, hfg', hgr', hgd⟩ := exists_lift_of_map_eq_X_sub_C_sq_mul hg' hgsq hgr hfg
   exact ⟨r.val, g, hg, hfg', hgr', hgd,
     (dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hfg' hgr' hgd).mp h⟩
 

@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticStatistics.LocalDiscriminant.Monic
-import Mathlib.Algebra.Polynomial.Lifts
-import Mathlib.FieldTheory.Perfect
 import TauCeti.Algebra.Polynomial.Map.ZMod
-import TauCeti.Algebra.Squarefree
-import TauCeti.NumberTheory.ArithmeticStatistics.LocalDiscriminant.PMaximal
 import TauCeti.RingTheory.Polynomial.Monic.Count
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.DoubleRoot
@@ -30,8 +26,8 @@ The exponent `2 - n` is essential: in degree four at `p = 3` it gives `ν₁ = 8
 The count runs over the residues modulo `p ^ 2`, written as pairs `(a, b)` of residue tuples
 modulo `p` through `f = F_a + p B_b`. The discriminant of `f` has valuation one only if the
 reduction of `F_a` modulo `p` is `(X - r) ^ 2 g` with `g` squarefree and `g(r) ≠ 0`
-(`Polynomial.Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr`), and for such `a` exactly when
-`p ^ 2` does not divide `f(r) = F_a(r) + p B_b(r)`
+(`Polynomial.Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr`), and for such
+`a` exactly when `p ^ 2` does not divide `f(r) = F_a(r) + p B_b(r)`
 (`Polynomial.dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`). The value at `r` of
 the reduction of `B_b` is equidistributed, so `p ^ n - p ^ (n - 1)` of the `p ^ n` tuples `b`
 qualify (`TauCeti.Polynomial.ncard_monic_eval_ne`). The residue polynomials `(X - r) ^ 2 g` number
@@ -96,23 +92,13 @@ private theorem natCard_liftPair_of_eq (hp2 : p ≠ 2) {n : ℕ} (hn : 1 ≤ n) 
   have hp : p.Prime := Fact.out
   set φ := Int.castRingHom (ZMod p)
   set F₀ : ℤ[X] := Polynomial.monicOfCoeff fun i ↦ ((a i).val : ℤ)
-  -- Lift `g` and `r`, so that `F₀ ≡ (X - ρ) ^ 2 G (mod p)`.
-  obtain ⟨G, hGφ, -, hG⟩ := lifts_and_natDegree_eq_and_monic
-    ((mem_lifts _).mpr (map_surjective φ ZMod.intCast_surjective g)) hg
-  set ρ : ℤ := (r.val : ℤ)
-  have hρ : φ ρ = r := by simp [φ, ρ]
   have hF₀ : F₀.map φ = Polynomial.monicOfCoeff a := by
     simp [F₀, φ, Polynomial.map_monicOfCoeff]
-  have hFG : C (p : ℤ) ∣ F₀ - (X - C ρ) ^ 2 * G := by
-    obtain ⟨D, hD⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := F₀) (G' := (X - C ρ) ^ 2 * G) <| by
-      rw [hF₀, ha, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, hρ,
-        hGφ]
-    exact ⟨D, hD.symm⟩
-  have hGr : ¬ (p : ℤ) ∣ G.eval ρ := by
-    rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast φ, ← eval_map_apply, hGφ, hρ]
-  have hGd : ¬ (p : ℤ) ∣ G.discr := by
-    rw [← hG.separable_map_zmod_iff_not_dvd_discr, hGφ, PerfectField.separable_iff_squarefree]
-    exact hgs
+  -- Lift `g` and `r`, so that `F₀ ≡ (X - ρ) ^ 2 G (mod p)`.
+  obtain ⟨G, hG, -, hFG, hGr, hGd⟩ :=
+    Polynomial.exists_lift_of_map_eq_X_sub_C_sq_mul hg hgs hgr (hF₀.trans ha)
+  set ρ : ℤ := (r.val : ℤ)
+  have hρ : φ ρ = r := by simp [φ, ρ]
   obtain ⟨u, hu⟩ : (p : ℤ) ∣ F₀.eval ρ := by simpa using eval_dvd (x := ρ) hFG
   have hp0 : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
   -- On this stratum the condition is `p ^ 2 ∤ f(ρ) = p (u + B_b(ρ))`, a condition modulo `p`.
@@ -147,7 +133,7 @@ private theorem natCard_liftPair_eq_zero {n : ℕ} (a : Fin n → ZMod p)
         (p : ℤ) ∣ (liftPair p a b).discr ∧ ¬ (p : ℤ) ^ 2 ∣ (liftPair p a b).discr} = 0 := by
   refine Nat.card_eq_zero.mpr (.inl ⟨fun ⟨b, hb⟩ ↦ ha ?_⟩)
   obtain ⟨r, g, hg, hgs, hgr, hmap⟩ :=
-    (monic_liftPair a b).exists_map_eq_X_sub_C_sq_mul_of_dvd_discr hb.1 hb.2
+    (monic_liftPair a b).exists_map_eq_X_sub_C_sq_mul_of_dvd_discr_of_not_sq_dvd_discr hb.1 hb.2
   exact ⟨r, g, hg, hgs, hgr, by rw [← map_liftPair a b, hmap]⟩
 
 /-- **The count of residue tuples modulo `p ^ 2` with discriminant of valuation one.** For an odd
@@ -228,16 +214,18 @@ theorem monicProportion_one_eq_of_three_le {n : ℕ} (hn : 3 ≤ n) {p : ℕ+} (
     at hcount hs
   have hsR : ((p : ℝ) + 1) * s = ((p : ℝ) - 1) * ((p : ℝ) ^ (m + 1) - (-1) ^ (m + 1)) := by
     exact_mod_cast congrArg (Int.cast : ℤ → ℝ) hs
-  have hle : (p : ℕ) ^ (m + 1 + 2 - 1) ≤ (p : ℕ) ^ (m + 1 + 2) :=
-    Nat.pow_le_pow_right p.pos (by omega)
+  rw [show m + 1 + 2 - 1 = m + 2 by omega] at hcount
+  have hle : (p : ℕ) ^ (m + 2) ≤ (p : ℕ) ^ (m + 1 + 2) := Nat.pow_le_pow_right p.pos (by omega)
   -- Express `(-p) ^ (2 - n) = (-1) ^ (m + 1) * (p ^ (m + 1))⁻¹`, linear in the sign.
   have hzpow : (-(p : ℝ)) ^ (2 - ((m + 1 + 2 : ℕ) : ℤ)) =
       (-1) ^ (m + 1) * ((p : ℝ) ^ (m + 1))⁻¹ := by
     rw [show (2 : ℤ) - ((m + 1 + 2 : ℕ) : ℤ) = -((m + 1 : ℕ) : ℤ) by push_cast; ring, zpow_neg,
-      zpow_natCast, neg_pow, mul_inv, ← inv_pow (-1 : ℝ), inv_neg, inv_one]
-  rw [show m + 3 = m + 1 + 2 by ring, monicProportion_def, show (1 : ℕ) + 1 = 2 from rfl, pow_one,
-    hcount, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub hle, Nat.cast_pow, Nat.cast_pow, hzpow,
-    show m + 1 + 2 - 1 = m + 2 by omega]
+      zpow_natCast, neg_pow]
+    field_simp
+    rw [pow_right_comm, neg_one_sq, one_pow]
+  rw [show m + 3 = m + 1 + 2 by ring, monicProportion_def, hzpow, show (1 : ℕ) + 1 = 2 from rfl,
+    pow_one, hcount]
+  push_cast [Nat.cast_sub hle]
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   have hp1 : (p : ℝ) + 1 ≠ 0 := by positivity
   rw [show (s : ℝ) = ((p : ℝ) - 1) * ((p : ℝ) ^ (m + 1) - (-1) ^ (m + 1)) / ((p : ℝ) + 1) by
