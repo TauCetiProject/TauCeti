@@ -279,7 +279,8 @@ theorem isElliptic_extDeriv_iff [Nonempty X] (k : ℕ) :
     by_contra! hE
     have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < finrank ℝ E)
     obtain ⟨ξ, hξ⟩ := exists_ne (0 : E)
-    obtain ⟨v, hv⟩ := exists_linearIndependent_cons_of_ne_zero hξ (by omega : k < finrank ℝ E)
+    obtain ⟨v, hv⟩ :=
+      exists_linearIndependent_cons_of_ne_zero_of_lt_finrank hξ (by omega : k < finrank ℝ E)
     set ω := exteriorPower.ιMulti ℝ (k + 1) (Fin.cons ξ v)
     have hω : ω ≠ 0 := (exteriorPower.ιMulti_ne_zero_iff _).2 hv
     have hξω : ExteriorAlgebra.wedgeLeft ξ (k + 1) ω = 0 := by
@@ -287,9 +288,7 @@ theorem isElliptic_extDeriv_iff [Nonempty X] (k : ℕ) :
       exact AlternatingMap.map_eq_zero_of_eq _ _ (i := 0) (j := 1) (by simp) (by simp)
     have h₀ := (h (Classical.arbitrary X) ξ hξ).injective
       (a₁ := WithLp.toLp 2 (Complexification.ofReal ω)) (a₂ := 0) (by
-        rw [coefficient_extDeriv, smul_apply, ContinuousLinearMap.complexifyL2_toLp_ofReal,
-          LinearMap.coe_toContinuousLinearMap', hξω, map_zero]
-        simp)
+        simp [coefficient_extDeriv, ContinuousLinearMap.complexifyL2_toLp_ofReal, hξω])
     exact hω (by simpa using congrArg (fun z ↦ z.ofLp.re) h₀)
   · -- Above the dimension both complexified exterior powers are zero.
     have hsub (d : ℕ) (hd : finrank ℝ E < d) :

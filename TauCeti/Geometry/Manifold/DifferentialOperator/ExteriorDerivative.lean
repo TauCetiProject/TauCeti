@@ -278,7 +278,7 @@ theorem injective_sectionPrincipalSymbol_mextDerivSection_zero (hx : I.IsInterio
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro c hc
   have ha : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) ξ ≠ 0 :=
-    fun ha ↦ hξ <| ContinuousLinearMap.ext fun v ↦ by simpa using congrArg (· ![v]) ha
+    (ContinuousAlternatingMap.ofSubsingletonLIE (E := E) (F := ℝ) (0 : Fin 1)).map_ne_zero_iff.2 hξ
   exact (ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero ha).1
     ((sectionPrincipalSymbol_mextDerivSection_eq_zero_iff hx ξ c).1 hc)
 
@@ -336,7 +336,8 @@ theorem isSectionEllipticAt_mextDerivSection_iff (hx : I.IsInteriorPoint x) :
       SeparatingDual.exists_ne_zero (R := ℝ) (V := E) hu
     have hξ : ξ ≠ 0 := fun h ↦ hξu (by rw [h]; rfl)
     have ha : ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) ξ ≠ 0 :=
-      fun ha ↦ hξ <| ContinuousLinearMap.ext fun v ↦ by simpa using congrArg (· ![v]) ha
+      (ContinuousAlternatingMap.ofSubsingletonLIE (E := E) (F := ℝ) (0 : Fin 1)).map_ne_zero_iff.2
+        hξ
     have hk : k < finrank ℝ (TangentSpace I x) := by
       change k < finrank ℝ E
       omega
