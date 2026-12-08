@@ -163,6 +163,7 @@ local notation "D" => G.heegaardRegionSystem.aevalFullDifferential 1 (partiallyB
 grid diagram from `x` to `y`, set the variables of the `X`-markings and of the `O`-markings of the
 columns of `S` to `0`, keeping the variables of the other `O`-markings. The result is the
 coefficient of the unblocked grid differential `∂⁻` with the variables of `S` set to `0`. -/
+@[simp]
 theorem aeval_partiallyBlockedValues_fullCoefficient (x y : GridState n) :
     aeval (partiallyBlockedValues S)
         (G.heegaardRegionSystem.fullCoefficient 1 (G.gridStateEquivGenerator x)
@@ -231,13 +232,18 @@ theorem partiallyBlockedSpecialization_comp_unblockedDifferential :
       (D).restrictScalars F ∘ₗ G.partiallyBlockedSpecialization S := by
   refine LinearMap.ext fun c => Finsupp.ext fun g => ?_
   obtain ⟨y, rfl⟩ := G.gridStateEquivGenerator.surjective g
-  rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, partiallyBlockedSpecialization_apply,
-    unblockedDifferential_apply_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    HeegaardRegionSystem.aevalFullDifferential_apply,
-    partiallyBlockedSpecialization_eq_equivMapDomain, Finsupp.sum_equivMapDomain,
-    Finsupp.sum_mapRange_index fun _ => zero_mul _, map_finsuppSum]
-  exact Finsupp.sum_congr fun x _ => by
-    rw [map_mul, aeval_partiallyBlockedValues_fullCoefficient]
+  simp [partiallyBlockedSpecialization_eq_equivMapDomain, unblockedDifferential_apply_apply,
+    HeegaardRegionSystem.aevalFullDifferential_apply, Finsupp.sum_equivMapDomain,
+    Finsupp.sum_mapRange_index, map_finsuppSum, Finsupp.equivMapDomain_apply]
+
+/-- The full differential at the partially blocked values of the specialization of a chain `c` is
+the specialization of the unblocked grid differential of `c`. -/
+@[simp]
+theorem aevalFullDifferential_partiallyBlockedValues_partiallyBlockedSpecialization
+    (c : GridChainMinus F n) :
+    D (G.partiallyBlockedSpecialization S c) =
+      G.partiallyBlockedSpecialization S (G.unblockedDifferential F c) :=
+  (LinearMap.congr_fun (G.partiallyBlockedSpecialization_comp_unblockedDifferential S) c).symm
 
 /-- Specialization turns multiplication by the variable `V_t` of a column `t ∉ S` into
 multiplication by its variable in `𝔽₂[V_c | c ∉ S]`. -/
@@ -246,20 +252,17 @@ theorem partiallyBlockedSpecialization_X_smul (t : {c : Fin n // c ∉ S}) (c : 
       (MvPolynomial.X t : A) • G.partiallyBlockedSpecialization S c := by
   refine Finsupp.ext fun g => ?_
   obtain ⟨x, rfl⟩ := G.gridStateEquivGenerator.surjective g
-  rw [partiallyBlockedSpecialization_apply, Finsupp.smul_apply, Finsupp.smul_apply,
-    partiallyBlockedSpecialization_apply, smul_eq_mul, smul_eq_mul, map_mul,
-    ← rename_X (R := ZMod 2) Subtype.val t, killCompl_rename_app]
+  simp only [partiallyBlockedSpecialization_apply, Finsupp.smul_apply, smul_eq_mul, map_mul]
+  rw [← rename_X (R := ZMod 2) Subtype.val t, killCompl_rename_app]
 
 /-- The specialization of a chain is a cycle of the full differential at the partially blocked
 values exactly when the boundary of the chain is blocked at `S`. -/
 theorem partiallyBlockedSpecialization_mem_ker_iff {c : GridChainMinus F n} :
     G.partiallyBlockedSpecialization S c ∈ LinearMap.ker D ↔
       G.unblockedDifferential F c ∈ blockedChains F S := by
-  have h := congr($(G.partiallyBlockedSpecialization_comp_unblockedDifferential S) c)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearMap.restrictScalars_apply] at h
-  rw [LinearMap.mem_ker, ← h, ← LinearMap.mem_ker, ker_partiallyBlockedSpecialization,
-    Submodule.restrictScalars_mem]
+  rw [LinearMap.mem_ker,
+    aevalFullDifferential_partiallyBlockedValues_partiallyBlockedSpecialization,
+    ← LinearMap.mem_ker, ker_partiallyBlockedSpecialization, Submodule.restrictScalars_mem]
 
 /-- The specialization of a chain whose boundary is blocked at `S` is a cycle of the full
 differential at the partially blocked values. -/
