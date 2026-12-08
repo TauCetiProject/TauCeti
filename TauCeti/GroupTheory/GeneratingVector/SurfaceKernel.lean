@@ -31,8 +31,9 @@ post-composition with group isomorphisms.
 
 * `TauCeti.SurfaceKernelHom G σ`: the surjective homomorphisms `SignatureGroup σ →* G` with
   `orderOf (φ (C j)) = σ.m j` for every `j`.
-* `TauCeti.SurfaceKernelHom.map`: post-composition with a group isomorphism, giving the action of
-  `MulAut G` and the action of `G` by conjugation on `SurfaceKernelHom G σ`.
+* `TauCeti.SurfaceKernelHom.map`, `TauCeti.SurfaceKernelHom.mapEquiv`: post-composition with a
+  group isomorphism, giving the action of `MulAut G` and the action of `G` by conjugation on
+  `SurfaceKernelHom G σ`.
 * `TauCeti.GenVector.surfaceKernelHomEquiv`: the equivalence between generating vectors and
   surface-kernel epimorphisms, whose inverse is evaluation on `A i`, `B i` and `C j`.
 
@@ -105,6 +106,22 @@ theorem map_map (e : G ≃* H) (f : H ≃* K) (φ : SurfaceKernelHom G σ) :
     (φ.map e).map f = φ.map (e.trans f) := by
   ext <;> simp
 
+/-- Post-composition with a group isomorphism is an equivalence of the types of surface-kernel
+epimorphisms. -/
+def mapEquiv (e : G ≃* H) : SurfaceKernelHom G σ ≃ SurfaceKernelHom H σ where
+  toFun := map e
+  invFun := map e.symm
+  left_inv φ := by simp
+  right_inv φ := by simp
+
+@[simp]
+theorem mapEquiv_apply (e : G ≃* H) (φ : SurfaceKernelHom G σ) : mapEquiv e φ = φ.map e := (rfl)
+
+@[simp]
+theorem mapEquiv_symm (e : G ≃* H) :
+    (mapEquiv e).symm = (mapEquiv e.symm : SurfaceKernelHom H σ ≃ _) :=
+  (rfl)
+
 /-! ### The action of the automorphism group and simultaneous conjugation -/
 
 /-- `MulAut G` acts on the surface-kernel epimorphisms onto `G` by post-composition. -/
@@ -129,6 +146,12 @@ theorem mulAut_conj_smul (g : G) (φ : SurfaceKernelHom G σ) : MulAut.conj g �
 @[simp]
 theorem smul_apply (g : G) (φ : SurfaceKernelHom G σ) (x : SignatureGroup σ) :
     (g • φ).val x = g * φ.val x * g⁻¹ := (rfl)
+
+/-- Transport along an isomorphism `e` intertwines conjugation by `g` and by `e g`. -/
+@[simp]
+theorem map_smul (e : G ≃* H) (g : G) (φ : SurfaceKernelHom G σ) :
+    (g • φ).map e = e g • φ.map e := by
+  ext <;> simp
 
 end SurfaceKernelHom
 
@@ -157,8 +180,8 @@ def surfaceKernelHomEquiv : GenVector G σ ≃ SurfaceKernelHom G σ where
       b := fun i => φ.val (B i)
       c := fun j => φ.val (C j)
       rel := by
-        simpa only [map_mul, map_list_prod, List.map_ofFn, Function.comp_def,
-          map_commutatorElement, map_one] using congrArg φ.val (surface_relation (σ := σ))
+        simpa only [homEquiv_apply_a, homEquiv_apply_b, funext (homEquiv_apply_c φ.val)] using
+          (homEquiv φ.val).surface_relation
       orderOf_c := φ.orderOf_C
       closure_eq_top := by rw [← range_eq_closure, MonoidHom.range_eq_top]; exact φ.surjective }
   left_inv v := by
@@ -213,6 +236,13 @@ post-composition of epimorphisms. -/
 @[simp]
 theorem surfaceKernelHomEquiv_map (e : G ≃* H) (v : GenVector G σ) :
     surfaceKernelHomEquiv (v.map e) = (surfaceKernelHomEquiv v).map e := by
+  ext <;> simp
+
+/-- The inverse of the correspondence intertwines post-composition of epimorphisms with transport
+of generating vectors along an isomorphism. -/
+@[simp]
+theorem surfaceKernelHomEquiv_symm_map (e : G ≃* H) (φ : SurfaceKernelHom G σ) :
+    surfaceKernelHomEquiv.symm (φ.map e) = (surfaceKernelHomEquiv.symm φ).map e := by
   ext <;> simp
 
 /-- The correspondence is equivariant for the actions of `MulAut G`. -/
