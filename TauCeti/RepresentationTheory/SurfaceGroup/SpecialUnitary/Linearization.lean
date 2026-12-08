@@ -11,7 +11,9 @@ public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.Algebra.Star.Basic
+import TauCeti.GroupTheory.Commutator
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 
 /-!
 # The linearized commutator relation in `SU(r)`
@@ -75,6 +77,8 @@ infinitesimal stabilizer, is computed in
 * `TauCeti.forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_iff`: the
   orthogonal complement in `𝔰𝔲(r)` of the image of the linearized relation on `𝔰𝔲(r)^{2g}` is the
   trace-free commutant of the entries of `x`.
+* `TauCeti.commutatorProductLinearization_center_mul`: multiplying the entries of `x` by central
+  elements of `SU(r)` does not change `L_x`.
 
 ## References
 
@@ -601,5 +605,82 @@ theorem commutatorProductLinearizationSpecialUnitary_snoc_one
   intro j _
   simp [commutatorPrefix_snoc x (C, 1) (Nat.le_of_lt j.isLt),
     commutatorPrefix_snoc x (C, 1) (Nat.succ_le_of_lt j.isLt)]
+
+/-! ### Central twists -/
+
+/-- Multiplying the entries of a tuple by central elements of `SU(r)` does not change the prefix
+products of its commutators. -/
+@[simp]
+theorem commutatorPrefix_center_mul
+    (ε : Fin g → Subgroup.center (specialUnitaryGroup (Fin r) ℂ) ×
+      Subgroup.center (specialUnitaryGroup (Fin r) ℂ))
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) (j : ℕ) :
+    commutatorPrefix (fun i ↦ ((ε i).1.val * (x i).1, (ε i).2.val * (x i).2)) j =
+      commutatorPrefix x j := by
+  have hcomm (i : Fin g) :
+      ⁅(ε i).1.val * (x i).1, (ε i).2.val * (x i).2⁆ = ⁅(x i).1, (x i).2⁆ := by
+    rw [(Subgroup.mem_center_iff.mp (ε i).1.property (x i).1).symm,
+      (Subgroup.mem_center_iff.mp (ε i).2.property (x i).2).symm]
+    exact commutatorElement_mul_mul_of_mem_center (ε i).1.property (ε i).2.property
+  simp [commutatorPrefix_def, hcomm]
+
+/-- **Central twists do not change the linearized relation.** Multiplying the entries of a tuple
+by central elements of `SU(r)` leaves `L_x` unchanged: every term of `L_x` is a conjugation by a
+product of entries and prefixes, which changes by a central factor, and conjugation by a central
+element, a scalar of modulus one, is trivial. -/
+@[simp]
+theorem commutatorProductLinearization_center_mul
+    (ε : Fin g → Subgroup.center (specialUnitaryGroup (Fin r) ℂ) ×
+      Subgroup.center (specialUnitaryGroup (Fin r) ℂ))
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    commutatorProductLinearization (fun j ↦ ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) =
+      commutatorProductLinearization x := by
+  -- Conjugation of matrices by `z c` with `z` central is conjugation by `c`.
+  have hconj {z : specialUnitaryGroup (Fin r) ℂ}
+      (hz : z ∈ Subgroup.center (specialUnitaryGroup (Fin r) ℂ))
+      (c : specialUnitaryGroup (Fin r) ℂ) (M : Matrix (Fin r) (Fin r) ℂ) :
+      ((z * c : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) * M *
+          star ((z * c : specialUnitaryGroup (Fin r) ℂ) : Matrix (Fin r) (Fin r) ℂ) =
+        (c : Matrix (Fin r) (Fin r) ℂ) * M * star (c : Matrix (Fin r) (Fin r) ℂ) := by
+    obtain ⟨ω, -, hω⟩ := specialUnitaryGroup.mem_center_iff.mp hz
+    have hcomm (N : Matrix (Fin r) (Fin r) ℂ) :
+        (z : Matrix (Fin r) (Fin r) ℂ) * N = N * (z : Matrix (Fin r) (Fin r) ℂ) := by
+      rw [← hω]
+      exact (scalar_commute ω (fun _ ↦ Commute.all _ _) N).eq
+    calc _ = (z : Matrix (Fin r) (Fin r) ℂ) *
+            ((c : Matrix (Fin r) (Fin r) ℂ) * M * star (c : Matrix (Fin r) (Fin r) ℂ)) *
+            star (z : Matrix (Fin r) (Fin r) ℂ) := by
+          rw [Submonoid.coe_mul, star_mul]
+          simp only [Matrix.mul_assoc]
+      _ = _ := by
+          rw [hcomm, Matrix.mul_assoc, specialUnitaryGroup.mul_star_self, Matrix.mul_one]
+  have hmul {z : specialUnitaryGroup (Fin r) ℂ}
+      (hz : z ∈ Subgroup.center (specialUnitaryGroup (Fin r) ℂ))
+      (p a : specialUnitaryGroup (Fin r) ℂ) : p * (z * a) = z * (p * a) := by
+    rw [← mul_assoc, Subgroup.mem_center_iff.mp hz p, mul_assoc]
+  refine LinearMap.ext fun v ↦ ?_
+  rw [commutatorProductLinearization_apply, commutatorProductLinearization_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have h₁ := (ε j).1.property
+  have h₂ := (ε j).2.property
+  have e : (ε j).1.val * (commutatorPrefix x j * (x j).1) * ((ε j).2.val * (x j).2) =
+      (ε j).2.val * ((ε j).1.val * (commutatorPrefix x j * (x j).1 * (x j).2)) := by
+    rw [hmul h₂, mul_assoc]
+  simp only [commutatorPrefix_center_mul]
+  rw [hmul h₁, e, hmul h₂]
+  simp only [hconj h₁, hconj h₂]
+
+/-- Central twists do not change the linearized relation on `𝔰𝔲(r)^{2g}`. -/
+@[simp]
+theorem commutatorProductLinearizationSpecialUnitary_center_mul
+    (ε : Fin g → Subgroup.center (specialUnitaryGroup (Fin r) ℂ) ×
+      Subgroup.center (specialUnitaryGroup (Fin r) ℂ))
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) :
+    commutatorProductLinearizationSpecialUnitary
+        (fun j ↦ ((ε j).1.val * (x j).1, (ε j).2.val * (x j).2)) =
+      commutatorProductLinearizationSpecialUnitary x :=
+  LinearMap.ext fun w ↦ Subtype.ext <| by
+    simp only [coe_commutatorProductLinearizationSpecialUnitary_apply,
+      commutatorProductLinearization_center_mul]
 
 end TauCeti
