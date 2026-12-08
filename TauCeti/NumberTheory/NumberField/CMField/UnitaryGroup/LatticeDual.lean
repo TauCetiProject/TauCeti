@@ -15,10 +15,10 @@ import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 The diagonal image of the rational lattice `V.lattice` is dense in the finite point lattice
 `V.finiteLattice 1` at the identity. Thus finite Hermitian self-duality at the identity descends
-to the rational lattice: integral pairings with its rational vectors already test membership.
-Multiplying a vector of the rational trace dual by any element of the absolute different puts it
-in the original lattice. This is the denominator bound needed when applying Euclidean transference
-to these lattices.
+to the rational lattice: integral pairings with its rational vectors already test membership,
+so the rational lattice is its own Hermitian dual (`gramDual_lattice`). Multiplying a vector of
+the rational trace dual by any element of the absolute different puts it in the original lattice.
+This is the denominator bound needed when applying Euclidean transference to these lattices.
 
 For the short-basis application, see `New.Space.exists_norm_sub_archCoords_le` in
 `grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of [lsernau/grh-lean][short-proof].
@@ -85,6 +85,12 @@ theorem mem_lattice_iff_forall_isIntegral_gram {z : ι → E} :
       rw [V.star_finiteForm]
       exact closure_minimal hsub hclosed hu'
 
+/-- The rational lattice of an adelic frame is its own Hermitian dual. -/
+theorem gramDual_lattice : V.gramDual V.lattice = V.lattice := by
+  ext z
+  rw [V.mem_gramDual_iff, V.mem_lattice_iff_forall_isIntegral_gram]
+  simp only [gramForm_apply, RingHom.mem_range, IsIntegralClosure.isIntegral_iff (A := 𝓞 E)]
+
 /-- An element of the absolute different clears a trace-dual vector of the rational lattice
 of an adelic frame. No positivity hypothesis on the Hermitian form is needed. -/
 theorem smul_mem_lattice_of_forall_trace_gram_mem {z : ι → E} {a : 𝓞 E}
@@ -99,10 +105,6 @@ theorem smul_mem_lattice_of_forall_trace_gram_mem {z : ι → E} {a : 𝓞 E}
     rw [V.gramDual_def]
     exact V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem
       (by simpa only [V.gramForm_apply] using hz) ha'
-  rw [algebraMap_smul E a z] at h
-  refine V.mem_lattice_iff_forall_isIntegral_gram.2 fun y hy ↦ ?_
-  obtain ⟨r, hr⟩ := (V.mem_gramDual_iff _ _).mp h y hy
-  rw [← V.gramForm_apply, ← hr]
-  exact r.isIntegral_coe
+  rwa [algebraMap_smul E a z, V.gramDual_lattice] at h
 
 end TauCeti.FramedHermitianSpace
