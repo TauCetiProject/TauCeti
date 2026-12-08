@@ -78,35 +78,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.SeibergWitten
 
-/-! ### Operators on smooth forms and on sections -/
-
-section Section
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [FiniteDimensional ℝ E] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  (o : Manifold.Orientation I M (Fin (2 + 2)))
-
-attribute [local instance] selfDualFiberBundleTwo selfDualVectorBundleTwo
-  selfDualContMDiffVectorBundleTwo
-
-/-- An operator `L : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` read on smooth sections of `Λ¹ T*M` and
-`Λ⁰ T*M ⊕ Λ⁺` has the index of `L`: the two are identified by linear isomorphisms of their domains
-and targets. -/
-@[simp]
-theorem index_deformationOperatorSection
-    (L : SmoothForm I M ℝ 1 →ₗ[ℝ]
-      SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
-    (deformationOperatorSection o L).index = L.index := by
-  have h : deformationOperatorSection o L = (deformationTargetSectionEquiv o).toLinearMap ∘ₗ L ∘ₗ
-      (SmoothBundleForm.toContMDiffSectionEquiv I ℝ (Trivial M ℝ) 1).symm.toLinearMap :=
-    LinearMap.ext fun s ↦ by simp
-  rw [h, index_equiv_comp, index_comp_equiv]
-
-end Section
-
 /-! ### The index on a closed four-manifold -/
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
