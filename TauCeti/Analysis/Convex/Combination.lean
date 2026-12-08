@@ -18,11 +18,11 @@ import Mathlib.Topology.Instances.Sign
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
-# Convex combinations: sub-convex combinations and the centroid
+# Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
 
-This file collects facts on three topics about finite convex combinations in a vector space over a
-linearly ordered field: sub-convex combinations, the centroid, and the closed interiors of
-simplices given in an affine chart. The weighted-mean bounds
+This file collects facts on four topics about finite convex combinations in a vector space over a
+linearly ordered field: weighted-mean bounds for scalars, sub-convex combinations, the centroid,
+and the closed interiors of simplices given in an affine chart. The weighted-mean bounds
 `Finset.exists_le_sum_mul_of_sum_eq_one` and `Finset.exists_sum_mul_le_of_sum_eq_one` select a
 value on either side of a convex combination of scalars.
 
