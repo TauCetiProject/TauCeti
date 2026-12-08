@@ -74,15 +74,6 @@ theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
         ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
-/-- The divided exchange column as a finitely supported lattice vector. -/
-noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
-    I →₀ ℤ :=
-  Finsupp.equivFunOnFinite.symm (d.dividedColumn k)
-
-@[simp]
-theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
-    d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
-
 /-- Successive exchange exponents are spaced by the divided column. -/
 theorem exchangeExponent_eq_add_smul_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) :

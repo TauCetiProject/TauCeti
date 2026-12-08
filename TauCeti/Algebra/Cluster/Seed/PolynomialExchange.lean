@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.Basic
+public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
+public import TauCeti.Algebra.Cluster.OneExchange.Independence
 public import TauCeti.Algebra.Cluster.ExchangePolynomial.Polynomial
 import Mathlib.Algebra.Group.Submonoid.Units
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Algebra.Polynomial.Semiconj
 
 /-!
@@ -46,10 +49,6 @@ local notation "β" => s.state.dividedColumnVector k
 local notation "α" => s.state.exchangeExponent k 0
 local notation "H" => ExchangePolynomial.map (s.state.polynomial k) c.toScalar
 
-private theorem val_zpow_smul_zpow_smul (a b : ℤ) (x : B) :
-    (↑(u ^ a) : R) • (↑(u ^ b) : R) • x = (↑(u ^ (a + b)) : R) • x := by
-  rw [smul_smul, ← Units.val_mul, ← zpow_add]
-
 private theorem form_dividedColumnVector_exchangeExponent_zero :
     s.form β α = -s.dividedColumnWeight k := by
   have h := s.form_dividedColumnVector_eq_zero k
@@ -83,7 +82,7 @@ theorem exchangeElement_eq_aeval_mul_monomial :
   simp only [ExchangePolynomial.coeff_toPolynomial, ExchangePolynomial.coeff_map, _root_.smul_pow,
     smul_mul_assoc, s.chart.val_monomial_pow s.isAlt β l, ← natCast_zsmul,
     s.chart.val_monomial_mul, hform, hpow]
-  rw [val_zpow_smul_zpow_smul,
+  rw [Units.val_zpow_smul_val_zpow_smul,
     s.state.exchangeExponent_eq_add_smul_dividedColumnVector k
       (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)), add_comm]
   simp
@@ -110,9 +109,10 @@ theorem exchangePowerPolynomial_succ (n : ℕ) :
       ((H).dilate (u ^ ((2 * (n : ℤ) + 1) * s.dividedColumnWeight k))).toPolynomial := by
   rw [exchangePowerPolynomial_def, Finset.prod_range_succ, ← exchangePowerPolynomial_def]
 
-/-- The polynomial factor of the nth exchange power evaluated in the chart; it is central in
+/-- The polynomial factor of the `n`th exchange power evaluated in the chart; it commutes with
 coefficient subalgebras supported off the mutated row
-(see `exchangePowerFactor_mem_centralizer`). -/
+(see `exchangePowerFactor_mem_centralizer`), and is central in those whose exponent set also
+contains the divided column (see `exchangePowerFactor_mem_subalgebra`). -/
 noncomputable def exchangePowerFactor (n : ℕ) : B :=
   aeval (s.chart.monomial β : B) (s.exchangePowerPolynomial k n)
 
@@ -157,7 +157,7 @@ private theorem semiconjBy_monomial_exchangeExponent_zero_pow (n : ℕ) :
       simpa only [SemiconjBy, smul_mul_assoc] using
         s.val_monomial_exchangeExponent_zero_mul_dividedColumnVector k
     have hh := h.smul_right (↑(u ^ ((2 * (n : ℤ) + 1) * s.dividedColumnWeight k)) : R)
-    rw [val_zpow_smul_zpow_smul] at hh
+    rw [Units.val_zpow_smul_val_zpow_smul] at hh
     have hexp : (2 * (n : ℤ) + 1) * s.dividedColumnWeight k + 2 * s.dividedColumnWeight k =
         (2 * ((n + 1 : ℕ) : ℤ) + 1) * s.dividedColumnWeight k := by
       push_cast

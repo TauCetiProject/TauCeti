@@ -36,6 +36,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.val_inv_mul_mul_inv_mul_eq_one`: if `(a : M) = z` and `l ^ 2 * z = b`, then
   `(l * a)⁻¹ * l⁻¹ * b = 1`.
 * `Units.smul_mul_inv_smul`: `(c • a) * (c⁻¹ • b) = a * b` for a unit `c`.
+* `Units.val_zpow_smul_val_zpow_smul`: successive scalar actions by integer powers of a unit
+  combine by adding the exponents.
 * `Units.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
   `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
@@ -108,6 +110,12 @@ theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
     [IsScalarTower M α α] [SMulCommClass M α α] (c : Mˣ) (a b : α) :
     (c • a) * (c⁻¹ • b) = a * b := by
   rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
+
+/-- Successive scalar actions by integer powers of a unit `u` combine by adding the exponents. -/
+theorem val_zpow_smul_val_zpow_smul {M α : Type*} [Monoid M] [MulAction M α]
+    (u : Mˣ) (m n : ℤ) (x : α) :
+    ((u ^ m : Mˣ) : M) • ((u ^ n : Mˣ) : M) • x = ((u ^ (m + n) : Mˣ) : M) • x := by
+  rw [smul_smul, ← Units.val_mul, ← zpow_add]
 
 /-- In a Dedekind-finite monoid, `B * K * A = K` holds if and only if `A * K⁻¹ * B = K⁻¹`,
 for any unit `K : Mˣ`. -/
