@@ -57,8 +57,7 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   (`Set.realSupportFunction_eq_sSup`); it is invariant under convex hull and closure
   (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
   nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), is nonnegatively
-  homogeneous in the direction (`Set.realSupportFunction_smul_right`), shifts by `⟪a, u⟫` under
-  translation by `a` (`Set.realSupportFunction_vadd`), and satisfies the
+  homogeneous in the direction (`Set.realSupportFunction_smul_right`), and satisfies the
   closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
   continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
@@ -427,15 +426,6 @@ theorem realSupportFunction_smul_right (K : Set E) {c : ℝ} (hc : 0 ≤ c) (u :
 /-- The real support function vanishes in the zero direction. -/
 @[simp] theorem realSupportFunction_zero_right (K : Set E) : realSupportFunction K 0 = 0 := by
   simpa only [zero_smul, zero_mul] using realSupportFunction_smul_right K le_rfl (0 : E)
-
-/-- Translating a nonempty set by `a` adds `⟪a, u⟫` to its real support function in a direction
-`u` in which its inner product values are bounded above, in particular for a nonempty bounded
-set. -/
-theorem realSupportFunction_vadd (hK : K.Nonempty) (a : E) {u : E}
-    (hb : BddAbove ((fun x ↦ ⟪x, u⟫) '' K)) :
-    realSupportFunction (a +ᵥ K) u = ⟪a, u⟫ + realSupportFunction K u := by
-  rw [← singleton_vadd, vadd_eq_add, realSupportFunction_add_of_bddAbove (singleton_nonempty a)
-    hK u (by simp only [image_singleton, bddAbove_singleton]) hb, realSupportFunction_singleton]
 
 /-- A set contained in the closed ball of nonnegative radius `R` about zero has a real
 support function with Lipschitz bound `R`. This includes the empty set, whose support
