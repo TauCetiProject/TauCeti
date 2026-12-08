@@ -217,16 +217,12 @@ theorem floerConformalJetCoeff_comp_transferCoeff {ζ : ℝ × ℝ}
   set a := (fderiv ℝ Φ.chart ζ (1, 0)).1
   set b := (fderiv ℝ Φ.chart ζ (1, 0)).2
   set r := Φ.scale ζ
-  -- The zeroth-order term is `(a + b J) (a - b J) C = (a² + b²) C = r² C`.
-  rw [map_add L.toLinearMap _ (a • _ - b • L.toLinearMap _), smul_add a, smul_add b,
-    add_add_add_comm, L.smul_add_smul_apply_smul_sub_smul, ← hdet]
-  -- The weight factor cancels, and `r⁻¹ r² = r`.
-  rw [show (√(ρ (Φ.chart ζ)))⁻¹ * (r * √(ρ (Φ.chart ζ))) = r by
-      rw [mul_comm r, ← mul_assoc, inv_mul_cancel₀ hs.ne', one_mul], sq, mul_smul,
-    smul_add r⁻¹, inv_smul_smul₀ hr.ne']
-  congr 1
-  simp only [map_add, map_smul, L.apply_apply]
-  module
+  -- With `J² = -1`, the zeroth-order term is `(a + b J) (a - b J) C = (a² + b²) C = r² C`, the
+  -- weight factor cancels, and `r⁻¹ r² = r`.
+  simp only [map_add, map_sub, map_smul, L.apply_apply]
+  match_scalars <;> field_simp [hs.ne']
+  · linear_combination hdet
+  · ring
 
 variable {c : ℝ}
 

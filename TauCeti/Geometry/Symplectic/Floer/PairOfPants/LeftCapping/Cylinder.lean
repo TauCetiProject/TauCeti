@@ -195,24 +195,46 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   (hF : ∀ z ∈ cappedDomain,
     ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z = 0)
 
-include hJ hJB hu hF in
-/-- Read along the chart of the capped surface, the structures along `u` are almost everywhere
-strongly measurable and bounded, and `u` is differentiable and solves the Floer equation: the
-hypotheses on the data of
-`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart`. -/
-private theorem cappedBandChart_data :
-    AEStronglyMeasurable (fun ζ ↦ (J (cappedBandChart.chart ζ)
-        (u (cappedBandChart.chart ζ))).toLinearMap.toContinuousLinearMap)
-      StripSobolev.stripMeasure ∧
-    (∀ ζ, ‖(J (cappedBandChart.chart ζ)
-      (u (cappedBandChart.chart ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B) ∧
-    (∀ ζ, DifferentiableAt ℝ u (cappedBandChart.chart ζ)) ∧
-    ∀ ζ, ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
-      (cappedBandChart.chart ζ) = 0 :=
-  ⟨(hJ.comp_continuous cappedBandChart.continuous_chart
-      cappedBandChart_chart_mem).aestronglyMeasurable,
-    fun ζ ↦ hJB _ (cappedBandChart_chart_mem ζ), fun ζ ↦ hu _ (cappedBandChart_chart_mem ζ),
-    fun ζ ↦ hF _ (cappedBandChart_chart_mem ζ)⟩
+include hM hJ hJB hKs hKt hu hF in
+/-- The Fredholm property and the index of the linearized Floer operator on the capped surface are
+those of the operator of the data read on the cylinder through the chart `φ'_1` of the capped
+surface: read along the chart, the structures along `u` are almost everywhere strongly measurable
+and bounded, and `u` is differentiable and solves the Floer equation, which are the hypotheses on
+the data of
+`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart` and
+`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_conformalBandChart`. -/
+private theorem isFredholm_iff_and_index_eq_cappedCylindricalWeight :
+    ((ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ↔
+      (ω.floerSobolevOperator 2
+        (fun ζ y ↦ (J (positiveEndChart one ζ) y).toLinearMap.toContinuousLinearMap)
+        (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineReal)
+        (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineImag)
+        (u ∘ positiveEndChart one)).IsFredholm) ∧
+      (ω.floerConformalSobolevOperator cappedDomain cappedCylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
+        (ω.floerSobolevOperator 2
+          (fun ζ y ↦ (J (positiveEndChart one ζ) y).toLinearMap.toContinuousLinearMap)
+          (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineReal)
+          (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineImag)
+          (u ∘ positiveEndChart one)).index := by
+  have hψ := contDiffAt_comp_cappedBandChart_bandCoord (V := V)
+  have hU (z : ℝ × ℝ) := (ne_cappedBandChart_center_iff (z := z)).1
+  have hend (K : Set (ℝ × ℝ)) := exists_forall_le_abs_cappedBandChart_chart_notMem (K := K)
+  have hJm := (hJ.comp_continuous cappedBandChart.continuous_chart
+    cappedBandChart_chart_mem).aestronglyMeasurable (μ := StripSobolev.stripMeasure)
+  have hJB' (ζ : ℝ × ℝ) := hJB _ (cappedBandChart_chart_mem ζ)
+  have hu' (ζ : ℝ × ℝ) := hu _ (cappedBandChart_chart_mem ζ)
+  have hF' (ζ : ℝ × ℝ) := hF _ (cappedBandChart_chart_mem ζ)
+  rw [← cappedBandChart_chart]
+  exact ⟨ω.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart cappedBandChart hψ hU
+      memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
+      (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
+      two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF',
+    ω.index_floerConformalSobolevOperator_eq_of_conformalBandChart cappedBandChart hψ hU
+      memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
+      (contDiff_positiveEndBandChart_chart one) hend two_pi_pos
+      two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF'⟩
 
 include hM hJ hJB hKs hKt hu hF in
 /-- **The linearized Floer operator on the capped surface is Fredholm exactly when the operator of
@@ -230,15 +252,8 @@ theorem isFredholm_floerConformalSobolevOperator_cappedCylindricalWeight_iff :
         (fun ζ y ↦ (J (positiveEndChart one ζ) y).toLinearMap.toContinuousLinearMap)
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineReal)
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineImag)
-        (u ∘ positiveEndChart one)).IsFredholm := by
-  obtain ⟨hJm, hJB', hu', hF'⟩ := cappedBandChart_data ω hJ hJB hu hF
-  have h := ω.isFredholm_floerConformalSobolevOperator_iff_of_conformalBandChart cappedBandChart
-    contDiffAt_comp_cappedBandChart_bandCoord (fun _ ↦ ne_cappedBandChart_center_iff.1)
-    memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-    (contDiff_positiveEndBandChart_chart one)
-    (fun _ ↦ exists_forall_le_abs_cappedBandChart_chart_notMem)
-    two_pi_pos two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF'
-  rwa [cappedBandChart_chart] at h
+        (u ∘ positiveEndChart one)).IsFredholm :=
+  (isFredholm_iff_and_index_eq_cappedCylindricalWeight ω hM hJ hJB hKs hKt hu hF).1
 
 include hM hJ hJB hKs hKt hu hF in
 /-- **The index of the linearized Floer operator on the capped surface is the index of the
@@ -254,15 +269,8 @@ theorem index_floerConformalSobolevOperator_cappedCylindricalWeight_eq :
         (fun ζ y ↦ (J (positiveEndChart one ζ) y).toLinearMap.toContinuousLinearMap)
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineReal)
         (perturbationPullback (positiveEndChart one) Ks Kt stdComplexLineImag)
-        (u ∘ positiveEndChart one)).index := by
-  obtain ⟨hJm, hJB', hu', hF'⟩ := cappedBandChart_data ω hJ hJB hu hF
-  have h := ω.index_floerConformalSobolevOperator_eq_of_conformalBandChart cappedBandChart
-    contDiffAt_comp_cappedBandChart_bandCoord (fun _ ↦ ne_cappedBandChart_center_iff.1)
-    memLp_transferCoeff_cappedBandChart measurable_cappedCylindricalWeight
-    (contDiff_positiveEndBandChart_chart one)
-    (fun _ ↦ exists_forall_le_abs_cappedBandChart_chart_notMem)
-    two_pi_pos two_pi_le_cappedBandChart_scale_mul_sqrt hM hJm hJB' hKs hKt hu' hF'
-  rwa [cappedBandChart_chart] at h
+        (u ∘ positiveEndChart one)).index :=
+  (isFredholm_iff_and_index_eq_cappedCylindricalWeight ω hM hJ hJB hKs hKt hu hF).2
 
 end SymplecticForm
 
