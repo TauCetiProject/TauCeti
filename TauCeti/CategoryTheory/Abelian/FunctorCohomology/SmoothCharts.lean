@@ -7,43 +7,36 @@ module
 
 public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.Smooth.Basic
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
-public import TauCeti.Algebra.Category.CommAlgCat.Away.Points
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
-public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
-import Mathlib.CategoryTheory.Abelian.FunctorCategory
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 
 /-!
-# Smooth algebras and charted functors in Zariski-local closed classes
+# Smooth algebras and restricted functors in Zariski-local closed classes
 
 Let `A` be a commutative ring and `g : C ⥤ CommAlgCat.{u} A` a functor, with underlying ring
-functor `ι := g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u}`. Suppose `P` is a closed class of
-functors `C ⥤ AddCommGrpCat.{max u w}` (`CategoryTheory.ObjectProperty.IsClosedClass`) that is
-Zariski-local on free abelian functors and contains `ℤ[Spec S]` for every standard étale algebra
-`S` over a polynomial ring `MvPolynomial (Fin d) A`.
+functor `ι := g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u}`. Write `h_S` for the functor of
+`A`-algebra points of an `A`-algebra `S` (i.e., `uliftCoyoneda.obj (op (CommAlgCat.of A S))`).
+Suppose `P` is a closed class of functors `C ⥤ AddCommGrpCat.{max u w}`
+(`CategoryTheory.ObjectProperty.IsClosedClass`) that is Zariski-local on free abelian functors and
+contains `ℤ[g ⋙ h_S]` for every standard étale algebra `S` over a polynomial ring
+`MvPolynomial (Fin d) A`.
 
 Using the local structure of smooth algebras
 (`Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial`) and Mayer–Vietoris for closed classes
 (`ObjectProperty.IsClosedClass.prop_free_iSup`), we prove:
 
-* `TauCeti.CommAlgCat.isZariskiLocallyTop_iSup_basicOpen`: a finite cover of `Spec B` by basic
-  opens `PrimeSpectrum.basicOpen (a i)` yields a Zariski-locally everything supremum of
-  `TauCeti.CommAlgCat.basicOpen g (a i)`.
-* `TauCeti.CommAlgCat.coyonedaRestrictScalarsIsoBaseChange`: natural isomorphism identifying
-  `k`-algebra points of `B` along `g ⋙ restrictScalars` with `A`-algebra points of `A ⊗[k] B`.
-* `CategoryTheory.ObjectProperty.IsClosedClass.prop_free_coyoneda_of_smooth`: `P` contains
+* `ObjectProperty.IsClosedClass.prop_free_uliftCoyoneda_of_smooth`: `P` contains
   `ℤ[g ⋙ h_B]` for every smooth `A`-algebra `B`.
-* `CategoryTheory.ObjectProperty.IsClosedClass.prop_free_of_charting`: for a `k`-algebra `A` and
-  a functor `X : CommAlgCat.{u} k ⥤ Type (max u w)` admitting a Zariski-locally everything
-  subfunctor `V` whose free abelian functor lies in every closed class containing all smooth
-  affine charts, `P` contains `ℤ[(g ⋙ CommAlgCat.restrictScalars (algebraMap k A)) ⋙ X]`.
+* `ObjectProperty.IsClosedClass.prop_free_comp_restrictScalars_of_isZariskiLocallyTop`:
+  for a `k`-algebra `A` and a functor `X : CommAlgCat.{u} k ⥤ Type (max u w)` admitting a
+  Zariski-locally everything subfunctor `V` such that `ℤ[V]` lies in every closed class on
+  `CommAlgCat.{u} k ⥤ AddCommGrpCat.{max u w}` containing the free abelian point functors of all
+  smooth `k`-algebras, `P` contains `ℤ[(g ⋙ CommAlgCat.restrictScalars (algebraMap k A)) ⋙ X]`.
 
 ## Provenance
 
@@ -55,71 +48,17 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 
 public section
 
-open CategoryTheory Limits ZeroObject TensorProduct
+open CategoryTheory Limits TensorProduct
 
 universe w u' v' u
-
-namespace TauCeti.CommAlgCat
-
-/-- A finite cover of `Spec B` by basic opens `PrimeSpectrum.basicOpen (a i)` gives a
-Zariski-locally everything supremum of basic open subfunctors `basicOpen g (a i)`. -/
-theorem isZariskiLocallyTop_iSup_basicOpen {C : Type u'} [Category.{v'} C]
-    {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
-    (g : C ⥤ CommAlgCat.{u} A) {ι' : Type*} (s : Finset ι') (a : ι' → B)
-    (hs : ⋃ i ∈ s, (PrimeSpectrum.basicOpen (a i) : Set (PrimeSpectrum B)) = Set.univ) :
-    (⨆ i : s, basicOpen.{w} g (a i.val)).IsZariskiLocallyTop
-      (g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u}) := by
-  refine (Subfunctor.isZariskiLocallyTop_iff _ _).mpr fun c φ m hm ↦ ?_
-  have hmem : PrimeSpectrum.comap φ.down.hom.toRingHom ⟨m, hm.isPrime⟩ ∈
-      ⋃ i ∈ s, (PrimeSpectrum.basicOpen (a i) : Set (PrimeSpectrum B)) := by
-    rw [hs]; exact Set.mem_univ _
-  obtain ⟨i, hi, hai⟩ := Set.mem_iUnion₂.mp hmem
-  refine ⟨φ.down.hom (a i), hai, fun d f hf ↦ ?_⟩
-  rw [Subfunctor.iSup_obj]
-  refine Set.mem_iUnion.mpr ⟨⟨i, hi⟩, ?_⟩
-  rw [mem_basicOpen_iff]
-  exact hf
-
-/-- Natural isomorphism between `k`-algebra points of `B` restricted along `k → A` and `A`-algebra
-points of the base change `A ⊗[k] B`. -/
-noncomputable def coyonedaRestrictScalarsIsoBaseChange {C : Type u'} [Category.{v'} C]
-    {k A B : Type u} [CommRing k] [CommRing A] [CommRing B] [Algebra k A] [Algebra k B]
-    (g : C ⥤ CommAlgCat.{u} A) :
-    (g ⋙ CommAlgCat.restrictScalars.{u} (algebraMap k A) ⋙
-        uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of k B))) ≅
-      (g ⋙ uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of A (A ⊗[k] B)))) :=
-  NatIso.ofComponents (fun c ↦
-    letI : Algebra k (g.obj c) := Algebra.compHom (g.obj c) (algebraMap k A)
-    have : IsScalarTower k A (g.obj c) := IsScalarTower.of_algebraMap_eq' rfl
-    Equiv.toIso
-      { toFun φ := ⟨CommAlgCat.ofHom (Algebra.TensorProduct.lift
-          (Algebra.ofId A (g.obj c)) φ.down.hom (fun _ _ ↦ Commute.all _ _))⟩
-        invFun ψ := ⟨CommAlgCat.ofHom ((ψ.down.hom.restrictScalars k).comp
-          Algebra.TensorProduct.includeRight)⟩
-        left_inv φ := ULift.down_injective <| CommAlgCat.hom_ext <| AlgHom.ext fun b ↦ by simp
-        right_inv ψ := ULift.down_injective <| CommAlgCat.hom_ext <|
-          Algebra.TensorProduct.ext (AlgHom.ext fun a ↦ by
-            dsimp
-            rw [← Algebra.TensorProduct.one_def, map_one, mul_one]
-            exact (ψ.down.hom.commutes a).symm)
-            (AlgHom.ext fun b ↦ by simp) })
-    fun {c d} f ↦ by
-      let : Algebra k (g.obj c) := Algebra.compHom (g.obj c) (algebraMap k A)
-      have : IsScalarTower k A (g.obj c) := IsScalarTower.of_algebraMap_eq' rfl
-      let : Algebra k (g.obj d) := Algebra.compHom (g.obj d) (algebraMap k A)
-      have : IsScalarTower k A (g.obj d) := IsScalarTower.of_algebraMap_eq' rfl
-      ext φ
-      refine ULift.down_injective <| CommAlgCat.hom_ext <|
-        Algebra.TensorProduct.ext (AlgHom.ext fun a ↦ by simp) (AlgHom.ext fun b ↦ by simp)
-
-end TauCeti.CommAlgCat
 
 namespace CategoryTheory.ObjectProperty.IsClosedClass
 
 /-- If a closed class `P` on `C ⥤ AddCommGrpCat` is Zariski-local on free abelian functors and
-contains `ℤ[g ⋙ h_S]` for every standard étale algebra `S` over `MvPolynomial (Fin d) A`, then
-`P` contains `ℤ[g ⋙ h_B]` for every smooth `A`-algebra `B`. -/
-theorem prop_free_coyoneda_of_smooth {C : Type u'} [Category.{v'} C]
+contains `ℤ[g ⋙ h_S]` for every standard étale algebra `S` over `MvPolynomial (Fin d) A` (where
+`h_S` is the functor of `A`-algebra points of `S`), then `P` contains `ℤ[g ⋙ h_B]` for every
+smooth `A`-algebra `B`. -/
+theorem prop_free_uliftCoyoneda_of_smooth {C : Type u'} [Category.{v'} C]
     {A : Type u} [CommRing A] (g : C ⥤ CommAlgCat.{u} A)
     {P : ObjectProperty (C ⥤ AddCommGrpCat.{max u w})} [P.IsClosedClass]
     (hlocal : ∀ ⦃Y : C ⥤ Type (max u w)⦄ (U : Subfunctor Y),
@@ -132,14 +71,14 @@ theorem prop_free_coyoneda_of_smooth {C : Type u'} [Category.{v'} C]
     (B : Type u) [CommRing B] [Algebra A B] [Algebra.Smooth A B] :
     P ((g ⋙ uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of A B))) ⋙ AddCommGrpCat.free) := by
   classical
-  have : P.ContainsZero := ⟨0, isZero_zero _, IsClosedClass.prop_of_isZero (isZero_zero _)⟩
-  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   choose a ha d algebra_x tower_x h_etale using fun x : PrimeSpectrum B ↦
     Algebra.IsSmoothAt.exists_isStandardEtale_mvPolynomial (R := A) (p := x.asIdeal)
   obtain ⟨s, hs⟩ : ∃ s : Finset (PrimeSpectrum B),
       ⋃ x ∈ s, (PrimeSpectrum.basicOpen (a x) : Set (PrimeSpectrum B)) = Set.univ :=
     CompactSpace.elim_nhds_subcover _ fun x ↦
       PrimeSpectrum.isOpen_basicOpen.mem_nhds (ha x)
+  have hs' : (⋃ x : s, (PrimeSpectrum.basicOpen (a x.val) : Set (PrimeSpectrum B))) = Set.univ := by
+    simpa [Set.iUnion_subtype] using hs
   have hpiece (x : PrimeSpectrum B) (f : B) :
       P ((TauCeti.CommAlgCat.basicOpen.{w} g (a x * f)).toFunctor ⋙ AddCommGrpCat.free) := by
     let : Algebra (MvPolynomial (Fin (d x)) A) (Localization.Away (a x)) := algebra_x x
@@ -155,7 +94,7 @@ theorem prop_free_coyoneda_of_smooth {C : Type u'} [Category.{v'} C]
       AddCommGrpCat.free
     exact P.prop_of_iso e (hstd (d x) L)
   refine hlocal (⨆ x : s, TauCeti.CommAlgCat.basicOpen.{w} g (a x.val))
-    (TauCeti.CommAlgCat.isZariskiLocallyTop_iSup_basicOpen g s a hs) ?_
+    (TauCeti.CommAlgCat.isZariskiLocallyTop_iSup_basicOpen g (fun x : s ↦ a x.val) hs') ?_
   refine prop_free_iSup (S := Set.range fun p : PrimeSpectrum B × B ↦
       TauCeti.CommAlgCat.basicOpen.{w} g (a p.fst * p.snd)) ?_ ?_ (fun x ↦ ⟨(x.val, 1), by simp⟩)
   · rintro _ ⟨⟨x, f⟩, rfl⟩ _ ⟨⟨y, f'⟩, rfl⟩
@@ -163,12 +102,12 @@ theorem prop_free_coyoneda_of_smooth {C : Type u'} [Category.{v'} C]
       simp only [← TauCeti.CommAlgCat.basicOpen_mul, mul_assoc, mul_left_comm]⟩
   · exact Set.forall_mem_range.mpr fun p ↦ hpiece p.fst p.snd
 
-/-- **Descent to charted functors.** Under the hypotheses of `prop_free_coyoneda_of_smooth`, if
-`A` is a `k`-algebra and `X : CommAlgCat k ⥤ Type (max u w)` has a Zariski-locally everything
-subfunctor `V` whose free abelian functor belongs to every closed class containing all smooth
-affine charts over `k`, then `P` contains
+/-- Under the hypotheses of `prop_free_uliftCoyoneda_of_smooth`, if `A` is a `k`-algebra and
+`X : CommAlgCat.{u} k ⥤ Type (max u w)` has a Zariski-locally everything subfunctor `V` such that
+`ℤ[V]` lies in every closed class on `CommAlgCat.{u} k ⥤ AddCommGrpCat.{max u w}` containing the
+free abelian point functors of all smooth `k`-algebras, then `P` contains
 `ℤ[(g ⋙ CommAlgCat.restrictScalars (algebraMap k A)) ⋙ X]`. -/
-theorem prop_free_of_charting {C : Type u'} [Category.{v'} C]
+theorem prop_free_comp_restrictScalars_of_isZariskiLocallyTop {C : Type u'} [Category.{v'} C]
     {k A : Type u} [CommRing k] [CommRing A] [Algebra k A] (g : C ⥤ CommAlgCat.{u} A)
     {P : ObjectProperty (C ⥤ AddCommGrpCat.{max u w})} [P.IsClosedClass]
     (hlocal : ∀ ⦃Y : C ⥤ Type (max u w)⦄ (U : Subfunctor Y),
@@ -186,28 +125,26 @@ theorem prop_free_of_charting {C : Type u'} [Category.{v'} C]
         Q (uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of k B)) ⋙ AddCommGrpCat.free)) →
       Q (V.toFunctor ⋙ AddCommGrpCat.free)) :
     P (((g ⋙ CommAlgCat.restrictScalars.{u} (algebraMap k A)) ⋙ X) ⋙ AddCommGrpCat.free) := by
-  have : P.ContainsZero := ⟨0, isZero_zero _, IsClosedClass.prop_of_isZero (isZero_zero _)⟩
-  have := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
   let R := g ⋙ CommAlgCat.restrictScalars.{u} (algebraMap k A)
   let W := (Functor.whiskeringLeft C (CommAlgCat.{u} k) AddCommGrpCat.{max u w}).obj R
-  let Q : ObjectProperty (CommAlgCat.{u} k ⥤ AddCommGrpCat.{max u w}) := fun N ↦ P (W.obj N)
-  have : Q.IsClosedClass :=
-    { prop_of_isZero := fun {N} hN ↦ IsClosedClass.prop_of_isZero (P := P) (W.map_isZero hN)
-      prop_X₂_iff_prop_X₃ := fun {S} hS h₁ ↦
-        IsClosedClass.prop_X₂_iff_prop_X₃ (P := P) (hS.map_of_exact W) h₁ }
   have hQ_smooth (B : Type u) [CommRing B] [Algebra k B] [Algebra.Smooth k B] :
-      Q (uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of k B)) ⋙ AddCommGrpCat.free) := by
-    have e := Functor.isoWhiskerRight
-      (TauCeti.CommAlgCat.coyonedaRestrictScalarsIsoBaseChange.{w} g (k := k) (B := B))
-      AddCommGrpCat.free
-    exact P.prop_of_iso e.symm (prop_free_coyoneda_of_smooth g hlocal hstd (A ⊗[k] B))
-  have eV : (R ⋙ V.toFunctor) ≅ (V.whiskerLeft R).toFunctor :=
-    NatIso.ofComponents (fun c ↦ Equiv.toIso
-      { toFun x := ⟨x.val, (V.mem_whiskerLeft_obj_iff R x.val).mpr x.property⟩
-        invFun x := ⟨x.val, (V.mem_whiskerLeft_obj_iff R x.val).mp x.property⟩
-        left_inv _ := rfl
-        right_inv _ := rfl }) fun _ ↦ rfl
-  refine hlocal (V.whiskerLeft R) (hV_local.whiskerLeft R) ?_
-  exact P.prop_of_iso (Functor.isoWhiskerRight eV AddCommGrpCat.free) (hV_charts Q hQ_smooth)
+      (P.inverseImage W)
+        (uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of k B)) ⋙ AddCommGrpCat.free) := by
+    have eAdj : uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of A (A ⊗[k] B))) ≅
+        CommAlgCat.restrictScalars.{u} (algebraMap k A) ⋙
+          uliftCoyoneda.{w}.obj (Opposite.op (CommAlgCat.of k B)) :=
+      Functor.isoWhiskerRight
+        ((CommAlgCat.extendRestrictScalarsAdj.{u, u, u} k A).compCoyonedaIso.app
+          (Opposite.op (CommAlgCat.of k B)))
+        uliftFunctor.{w}
+    have e := Functor.isoWhiskerRight (Functor.isoWhiskerLeft g eAdj) AddCommGrpCat.free
+    exact P.prop_of_iso e (prop_free_uliftCoyoneda_of_smooth g hlocal hstd (A ⊗[k] B))
+  have hlocR : (V.whiskerLeft R).IsZariskiLocallyTop
+      (g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u}) := by
+    have h := hV_local.whiskerLeft R
+    rwa [Functor.assoc, CommAlgCat.restrictScalars_comp_forget₂] at h
+  refine hlocal (V.whiskerLeft R) hlocR ?_
+  exact P.prop_of_iso (Functor.isoWhiskerRight (V.whiskerLeftToFunctorIso R) AddCommGrpCat.free)
+    (hV_charts (P.inverseImage W) hQ_smooth)
 
 end CategoryTheory.ObjectProperty.IsClosedClass

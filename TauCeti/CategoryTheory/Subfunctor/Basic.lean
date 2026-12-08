@@ -51,4 +51,24 @@ lemma mem_whiskerLeft_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : S
     {A : C'} (x : F.obj (φ.obj A)) : x ∈ (U.whiskerLeft φ).obj A ↔ x ∈ U.obj (φ.obj A) :=
   Iff.rfl
 
+/-- Restricting `U.toFunctor` along `φ` is naturally isomorphic to `(U.whiskerLeft φ).toFunctor`.
+Inside this module the two functors are definitionally equal, so the isomorphism is `Iso.refl _`. -/
+def whiskerLeftToFunctorIso {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F) :
+    φ ⋙ U.toFunctor ≅ (U.whiskerLeft φ).toFunctor :=
+  Iso.refl _
+
+/-- The forward component of `whiskerLeftToFunctorIso` preserves the underlying element. -/
+@[simp]
+lemma whiskerLeftToFunctorIso_hom_app_val {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    (U : Subfunctor F) (A : C') (x : U.obj (φ.obj A)) :
+    ((U.whiskerLeftToFunctorIso φ).hom.app A x).val = x.val :=
+  (rfl)
+
+/-- The inverse component of `whiskerLeftToFunctorIso` preserves the underlying element. -/
+@[simp]
+lemma whiskerLeftToFunctorIso_inv_app_val {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    (U : Subfunctor F) (A : C') (x : (U.whiskerLeft φ).obj A) :
+    ((U.whiskerLeftToFunctorIso φ).inv.app A x).val = x.val :=
+  (rfl)
+
 end CategoryTheory.Subfunctor

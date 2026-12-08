@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Maximal
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Points
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 
@@ -160,3 +162,30 @@ lemma HasPartitions.subsingleton {F : C ⥤ AddCommGrpCat.{w}} (hF : HasPartitio
   exact ⟨fun a b ↦ (hzero a).trans (hzero b).symm⟩
 
 end CategoryTheory
+
+namespace TauCeti.CommAlgCat
+
+/-- A cover of `Spec B` by basic opens `PrimeSpectrum.basicOpen (a i)` gives a Zariski-locally
+everything supremum of basic open subfunctors `basicOpen g (a i)`. -/
+theorem isZariskiLocallyTop_iSup_basicOpen {C : Type u'} [Category.{v'} C]
+    {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+    (g : C ⥤ CommAlgCat.{u} A) {ι' : Sort*} (a : ι' → B)
+    (hs : (⋃ i, (PrimeSpectrum.basicOpen (a i) : Set (PrimeSpectrum B))) = Set.univ) :
+    (⨆ i, basicOpen.{w} g (a i)).IsZariskiLocallyTop
+      (g ⋙ forget₂ (CommAlgCat.{u} A) CommRingCat.{u}) := by
+  refine (Subfunctor.isZariskiLocallyTop_iff _ _).mpr fun c φ m hm ↦ ?_
+  have hmem : PrimeSpectrum.comap φ.down.hom.toRingHom ⟨m, hm.isPrime⟩ ∈
+      ⋃ i, (PrimeSpectrum.basicOpen (a i) : Set (PrimeSpectrum B)) := by
+    rw [hs]; exact Set.mem_univ _
+  obtain ⟨i, hai⟩ := Set.mem_iUnion.mp hmem
+  have hnotmem : φ.down.hom (a i) ∉ m := by
+    rw [SetLike.mem_coe, PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal,
+      Ideal.mem_comap] at hai
+    exact hai
+  refine ⟨φ.down.hom (a i), hnotmem, fun d f hf ↦ ?_⟩
+  rw [Subfunctor.iSup_obj]
+  refine Set.mem_iUnion.mpr ⟨i, ?_⟩
+  rw [mem_basicOpen_iff]
+  exact hf
+
+end TauCeti.CommAlgCat
