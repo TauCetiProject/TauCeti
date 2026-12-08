@@ -32,8 +32,9 @@ alongside the evenness `φ_λ(-t) = φ_λ(t)` in the radius (`Complex.jacobiFunc
 spherical functions `φ_{±iρ} ≡ 1` when `α + 1` is not a pole of `Γ`
 (`Complex.jacobiFunction_I_mul_rho`, `Complex.jacobiFunction_neg_I_mul_rho`), and holomorphy in `λ`
 (`Complex.differentiable_jacobiFunction`), and real analyticity in the radius
-(`Complex.analyticAt_jacobiFunction`). For fixed `α` and `β`, the function is jointly
-continuous in the spectral parameter and radius (`Complex.continuous_jacobiFunction`).
+(`Complex.analyticAt_jacobiFunction`), hence smoothness (`Complex.contDiff_jacobiFunction`). For
+fixed `α` and `β`, the function is jointly continuous in the spectral parameter and radius
+(`Complex.continuous_jacobiFunction`).
 -/
 
 public section
@@ -180,6 +181,11 @@ theorem analyticAt_jacobiFunction (α β lam : ℂ) (t : ℝ) :
   convert h using 1
   funext s
   rw [jacobiFunction_def, mul_left_comm, Pi.mul_apply, Function.comp_apply]
+
+/-- The Jacobi function is smooth in the radius. -/
+theorem contDiff_jacobiFunction {n : WithTop ℕ∞} (α β lam : ℂ) :
+    ContDiff ℝ n (jacobiFunction α β lam) :=
+  AnalyticOnNhd.contDiff fun t _ => analyticAt_jacobiFunction α β lam t
 
 /-- For fixed complex parameters `α` and `β`, the Jacobi function is jointly continuous in
 the complex spectral parameter and the real radius. -/
