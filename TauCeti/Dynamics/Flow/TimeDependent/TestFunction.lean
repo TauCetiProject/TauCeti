@@ -19,14 +19,14 @@ import TauCeti.Dynamics.Flow.Variational
 Let `Y t T` be the two-time flow of a globally Lipschitz field `W` (`TauCeti.timeDependentFlow`),
 which carries a point at time `t` to its position at time `T`. For a test function `ζ` on space,
 `G (t, x) = ζ (Y t T x)` is constant along the trajectories of `W`, so it solves the transport
-equation `∂ₜG + ⟪W, ∇G⟫ = 0` (`TauCeti.fderiv_comp_timeDependentFlow_apply`). This is the test
-function of the duality method for continuity equations. The file records its smoothness, its
+equation `∂ₜG + ⟪W, ∇G⟫ = 0` (`TauCeti.fderiv_comp_timeDependentFlow_apply_eq_zero`). This is the
+test function of the duality method for continuity equations. The file records its smoothness, its
 transport equation, a bound on its spatial derivative, and where it vanishes.
 
 ## Main declarations
 
 * `TauCeti.contDiff_comp_timeDependentFlow`: `G` is smooth when `W` and `ζ` are.
-* `TauCeti.fderiv_comp_timeDependentFlow_apply`: `G` solves the transport equation.
+* `TauCeti.fderiv_comp_timeDependentFlow_apply_eq_zero`: `G` solves the transport equation.
 * `TauCeti.norm_fderiv_comp_timeDependentFlow_apply_le`: the spatial derivative of `G` is at most
   `Lζ exp (L (T - t))` for `t ≤ T`.
 * `TauCeti.comp_timeDependentFlow_eq_zero_and_fderiv_eq_zero`: `G` and its derivative vanish off
@@ -57,8 +57,9 @@ theorem contDiff_comp_timeDependentFlow (hWs : ContDiff ℝ (⊤ : ℕ∞) fun p
 
 /-- **The transported test function solves the transport equation**: `∂ₜG + ⟪W, ∇G⟫ = 0` for
 `G (t, x) = ζ (Y t T x)`. -/
-theorem fderiv_comp_timeDependentFlow_apply (hWs : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ W p.1 p.2)
-    (hζ : ContDiff ℝ (⊤ : ℕ∞) ζ) (t : ℝ) (x : E) :
+theorem fderiv_comp_timeDependentFlow_apply_eq_zero
+    (hWs : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ W p.1 p.2) (hζ : ContDiff ℝ (⊤ : ℕ∞) ζ) (t : ℝ)
+    (x : E) :
     fderiv ℝ (fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)) (t, x) (1, W t x) = 0 := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   set G := fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)

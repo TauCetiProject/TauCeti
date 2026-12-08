@@ -46,6 +46,8 @@ which carries the initial value.
   equation in Lagrangian coordinates, for any flow and any s-finite measure.
 * `TauCeti.IsFlowOn.integral_integral_fderiv_smul_eq_neg_integral`: the weak transport equation
   for a density carried along by a measure-preserving flow.
+* `TauCeti.integrable_comp_invFun_and_integral_norm_comp_invFun_eq`: a density transported by
+  measure-preserving homeomorphic time maps is integrable and keeps its `L¹` norm.
 * `TauCeti.IsFlowOn.continuousOn_integral_comp_invFun_mul`: the transported density
   `ω₀ ∘ (φ t)⁻¹` is weakly continuous in time.
 * `TauCeti.IsFlowOn.integral_integral_sub_comp_invFun_mul_eq_zero`: subtracting the transported
@@ -91,6 +93,20 @@ namespace TauCeti
 
 variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ] {φ : ℝ → E → E}
   {ψ : ℝ × E → ℝ}
+
+omit [NormedSpace ℝ E] [SFinite μ] in
+/-- **Transported densities keep their `L¹` norm.** If the time maps `φ t`, `t ∈ [a, b]`, are
+homeomorphisms preserving `μ` and `ω₀` is integrable, then at every `t ∈ [a, b]` the transported
+density `ω₀ ∘ (φ t)⁻¹` is integrable, with the `L¹` norm of `ω₀`. -/
+theorem integrable_comp_invFun_and_integral_norm_comp_invFun_eq
+    (he : ∀ t ∈ Icc a b, ∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e μ μ) {ω₀ : E → ℝ}
+    (hω₀ : Integrable ω₀ μ) {t : ℝ} (ht : t ∈ Icc a b) :
+    Integrable (fun y ↦ ω₀ (invFun (φ t) y)) μ ∧
+      ∫ y, ‖ω₀ (invFun (φ t) y)‖ ∂μ = ∫ x, ‖ω₀ x‖ ∂μ := by
+  obtain ⟨e, he', hmp⟩ := he t ht
+  rw [← he']
+  exact ⟨MeasurePreserving.integrable_comp_invFun (e := e.toMeasurableEquiv) hmp hω₀,
+    MeasurePreserving.integral_comp_invFun (e := e.toMeasurableEquiv) hmp fun x ↦ ‖ω₀ x‖⟩
 
 namespace IsFlowOn
 
@@ -261,12 +277,8 @@ theorem integral_integral_sub_comp_invFun_mul_eq_zero (hφ : IsFlowOn v φ a b) 
       0 := by
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab.le
   -- The transported initial density is integrable, with the `L¹` norm of `w a`.
-  have hint (t : ℝ) (ht : t ∈ Icc a b) : Integrable (fun y ↦ w a (invFun (φ t) y)) μ ∧
-      ∫ y, ‖w a (invFun (φ t) y)‖ ∂μ = ∫ x, ‖w a x‖ ∂μ := by
-    obtain ⟨e, he', hmpe⟩ := he t ht
-    rw [← he']
-    exact ⟨MeasurePreserving.integrable_comp_invFun (e := e.toMeasurableEquiv) hmpe (hw a ha),
-      MeasurePreserving.integral_comp_invFun (e := e.toMeasurableEquiv) hmpe fun x ↦ ‖w a x‖⟩
+  have hint (t : ℝ) (ht : t ∈ Icc a b) :=
+    integrable_comp_invFun_and_integral_norm_comp_invFun_eq he (hw a ha) ht
   set D : ℝ → E → ℝ := fun t x ↦ fderiv ℝ ψ (t, x) (1, v t x)
   have hK : IsCompact (Prod.snd '' tsupport ψ) := hψc.image continuous_snd
   have hD : ContinuousOn (fun p : ℝ × E ↦ D p.1 p.2) (Icc a b ×ˢ univ) :=

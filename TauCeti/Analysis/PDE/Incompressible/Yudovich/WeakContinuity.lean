@@ -147,11 +147,11 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
   refine ae_eq_const_add_primitive hab hgi (h.integrableOn_integral_mul_fderiv hζ1 hζc)
     fun χ hχ hχc hχb ↦ ?_
   have hχ1 : Differentiable ℝ χ := hχ.differentiable (by simp)
-  obtain ⟨hψc, hψs⟩ := hasCompactSupport_mul_comp hχc hζc
+  obtain ⟨hψc, hψs⟩ := hasCompactSupport_fst_mul_snd hχc hζc
   have hw := h.integral_integral_mul_fderiv_add_integral_mul_eq_zero
     (ψ := fun p : ℝ × E ↦ χ p.1 * ζ p.2) ((hχ.comp contDiff_fst).mul (hζ.comp contDiff_snd)) hψc
     (hψs.trans (prod_mono hχb (subset_univ _)))
-  simp only [fderiv_mul_comp_apply hχ1 (hζ1.differentiable one_ne_zero)] at hw
+  simp only [fderiv_fst_mul_snd_apply hχ1 (hζ1.differentiable one_ne_zero)] at hw
   have hinner : ∀ᵐ t ∂volume.restrict (Ioo a b), ∫ x, ω t x * (deriv χ t * ζ x + χ t *
       fderiv ℝ ζ x ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) = deriv χ t * (∫ x, ω t x * ζ x) +
       χ t * ∫ x, ω t x * fderiv ℝ ζ x ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) := by
@@ -177,12 +177,8 @@ theorem exists_weaklyContinuous (h : o.IsYudovichSolution ω₀ ω a b) (hab : a
         ∫ x, ω' a x * ζ x = ∫ x, ω₀ x * ζ x := by
   classical
   obtain ⟨A, M, -, hM0, hb⟩ := h.exists_bounds
-  have : SecondCountableTopology E := inferInstance
-  have : MeasurableSpace.CountablyGenerated E := inferInstance
-  have : IsSeparable (volume : Measure E) := inferInstance
   have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by simp⟩
   have : SecondCountableTopology (Lp ℝ 2 (volume : Measure E)) := Lp.SecondCountableTopology
-  have : TopologicalSpace.SeparableSpace (Lp ℝ 2 (volume : Measure E)) := inferInstance
   set u : ℝ → Lp ℝ 2 (volume : Measure E) := fun t ↦
     if hm : MemLp (ω t) 2 then hm.toLp (ω t) else 0
   have hu : ∀ᵐ t ∂volume.restrict (Ioo a b), ∃ hm : MemLp (ω t) 2,
@@ -243,8 +239,8 @@ theorem exists_bounds_of_ae_eq (h : o.IsYudovichSolution ω₀ ω a b) (hab : a 
       |∫ x in s, f x| ≤ M * volume.real s := by
     have hind (g : E → ℝ) : ∫ x, g x * s.indicator (fun _ ↦ (1 : ℝ)) x = ∫ x in s, g x := by
       rw [← integral_indicator hs]; congr 1; ext x; by_cases hx : x ∈ s <;> simp [hx]
-    have key := abs_integral_mul_le_of_ae hab hω' hc (memLp_two_indicator hs hμs
-      (g := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const (C := 1) fun _ _ ↦ by simp)
+    have key := abs_integral_mul_le_of_ae hab hω' (hc _ (memLp_two_indicator hs hμs
+      (g := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const (C := 1) fun _ _ ↦ by simp))
       (C := M * volume.real s) (by
         filter_upwards [hb] with r ⟨_, _, hr⟩
         rw [hind, ← Real.norm_eq_abs]
@@ -263,7 +259,7 @@ theorem exists_bounds_of_ae_eq (h : o.IsYudovichSolution ω₀ ω a b) (hab : a 
     have hgm : MemLp g 2 := memLp_two_indicator hs hμs
       ((Measurable.ite hP measurable_const measurable_const).aestronglyMeasurable) (C := 1)
       fun y _ ↦ by split_ifs <;> simp
-    have key := abs_integral_mul_le_of_ae hab hω' hc hgm (C := A) (by
+    have key := abs_integral_mul_le_of_ae hab hω' (hc _ hgm) (C := A) (by
       filter_upwards [hb] with r ⟨hi, hA, _⟩
       rw [← Real.norm_eq_abs]
       refine (norm_integral_le_of_norm_le hi.norm (ae_of_all _ fun x ↦ ?_)).trans hA

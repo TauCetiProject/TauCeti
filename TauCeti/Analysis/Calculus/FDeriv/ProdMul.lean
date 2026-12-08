@@ -20,9 +20,9 @@ derivative in a space-time direction `(1, w)`.
 
 ## Main declarations
 
-* `TauCeti.hasCompactSupport_mul_comp`: `χ(t) ζ(x)` has compact support in
+* `TauCeti.hasCompactSupport_fst_mul_snd`: `χ(t) ζ(x)` has compact support in
   `tsupport χ ×ˢ tsupport ζ`.
-* `TauCeti.fderiv_mul_comp_apply`: the derivative of `χ(t) ζ(x)` in the direction `(1, w)`.
+* `TauCeti.fderiv_fst_mul_snd_apply`: the derivative of `χ(t) ζ(x)` in the direction `(1, w)`.
 * `TauCeti.fderiv_mul_fst_apply`: the derivative of `χ(t) G(t, x)` in the direction `(1, w)`.
 -/
 
@@ -37,7 +37,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 omit [NormedSpace ℝ E] in
 /-- The product `χ(t) ζ(x)` of compactly supported functions has compact support, inside
 `tsupport χ ×ˢ tsupport ζ`. -/
-theorem hasCompactSupport_mul_comp {χ : ℝ → ℝ} {ζ : E → ℝ} (hχc : HasCompactSupport χ)
+theorem hasCompactSupport_fst_mul_snd {χ : ℝ → ℝ} {ζ : E → ℝ} (hχc : HasCompactSupport χ)
     (hζc : HasCompactSupport ζ) :
     HasCompactSupport (fun p : ℝ × E ↦ χ p.1 * ζ p.2) ∧
       tsupport (fun p : ℝ × E ↦ χ p.1 * ζ p.2) ⊆ tsupport χ ×ˢ tsupport ζ := by
@@ -46,7 +46,7 @@ theorem hasCompactSupport_mul_comp {χ : ℝ → ℝ} {ζ : E → ℝ} (hχc : H
   exact ⟨(hχc.prod hζc).of_isClosed_subset (isClosed_tsupport _) hts, hts⟩
 
 /-- The space-time derivative of `χ(t) ζ(x)` in the direction `(1, w)`. -/
-theorem fderiv_mul_comp_apply {χ : ℝ → ℝ} {ζ : E → ℝ} (hχ : Differentiable ℝ χ)
+theorem fderiv_fst_mul_snd_apply {χ : ℝ → ℝ} {ζ : E → ℝ} (hχ : Differentiable ℝ χ)
     (hζ : Differentiable ℝ ζ) (t : ℝ) (x w : E) :
     fderiv ℝ (fun p : ℝ × E ↦ χ p.1 * ζ p.2) (t, x) (1, w) =
       deriv χ t * ζ x + χ t * fderiv ℝ ζ x w := by

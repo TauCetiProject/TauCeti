@@ -33,7 +33,8 @@ vorticity agree.
 
 ## Main declarations
 
-* `Orientation.comp_ae_eq_of_isFlowOn`: weakly continuous weak solutions are carried by their flow.
+* `Orientation.comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel`: weakly continuous weak
+  solutions are carried by their flow.
 * `Orientation.IsYudovichSolution.exists_lagrangian`: Yudovich solutions are Lagrangian.
 * `Orientation.IsYudovichSolution.ae_eq`: uniqueness of Yudovich solutions.
 
@@ -58,12 +59,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [Fact (Module.finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] {o : Orientation ℝ E (Fin 2)}
   {ω₀ : E → ℝ} {ω : ℝ → E → ℝ} {a b c : ℝ}
 
+variable (o) in
 /-- **Weak solutions are carried by their flow.** Let `w t` be bounded in `L¹ ∩ L^∞` for
 `t ∈ [a, c]` and weakly continuous against continuous compactly supported functions, with
 velocity `u t = w t ⋆ K` continuous in time at every point, and let it solve the vorticity equation
 `∂ₜw + u · ∇w = 0` weakly on `[a, c)` with initial value `w a`. Then `w` is carried by every flow
 `φ` of `u` on `[a, c]`: `w t ∘ φ t = w a` almost everywhere for every `t ∈ [a, c]`. -/
-theorem comp_ae_eq_of_isFlowOn (hac : a < c) {w : ℝ → E → ℝ} {A M : ℝ}
+theorem comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel (hac : a < c) {w : ℝ → E → ℝ} {A M : ℝ}
     (hω : ∀ t ∈ Icc a c, Integrable (w t)) (hA : ∀ t ∈ Icc a c, ∫ y, ‖w t y‖ ≤ A)
     (hM : ∀ t ∈ Icc a c, ∀ᵐ y, ‖w t y‖ ≤ M)
     (hc : ∀ g : E → ℝ, Continuous g → HasCompactSupport g →
@@ -86,12 +88,8 @@ theorem comp_ae_eq_of_isFlowOn (hac : a < c) {w : ℝ → E → ℝ} {A M : ℝ}
     obtain ⟨e, he, -⟩ := hφ.exists_homeomorph_of_logLipschitzWith hcont hLL ht
     exact ⟨e, he, he ▸ o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM
       hcont hφ ht⟩
-  have hint (t : ℝ) (ht : t ∈ Icc a c) : Integrable (fun y ↦ w a (invFun (φ t) y)) ∧
-      ∫ y, ‖w a (invFun (φ t) y)‖ = ∫ x, ‖w a x‖ := by
-    obtain ⟨e, he', hmp⟩ := he t ht
-    rw [← he']
-    exact ⟨MeasurePreserving.integrable_comp_invFun (e := e.toMeasurableEquiv) hmp (hω a ha),
-      MeasurePreserving.integral_comp_invFun (e := e.toMeasurableEquiv) hmp fun x ↦ ‖w a x‖⟩
+  have hint (t : ℝ) (ht : t ∈ Icc a c) :=
+    integrable_comp_invFun_and_integral_norm_comp_invFun_eq he (hω a ha) ht
   have hbd {g : E → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) {f : E → ℝ}
       (hf : Integrable f) : Integrable fun x ↦ f x * g x :=
     hf.mul_of_top_left (hg.memLp_top_of_hasCompactSupport hgc _)
@@ -147,8 +145,9 @@ theorem IsYudovichSolution.exists_lagrangian (h : o.IsYudovichSolution ω₀ ω 
   obtain ⟨φ, hφ, -⟩ := o.exists_isFlowOn_convolution_biotSavartKernel
     (fun t ht ↦ (hb t (hsub ht)).1) (fun t ht ↦ (hb t (hsub ht)).2.1)
     (fun t ht ↦ (hb t (hsub ht)).2.2) fun x ↦ (hcont x).mono hsub
-  refine ⟨φ, hφ, comp_ae_eq_of_isFlowOn hc'.1 (fun t ht ↦ (hb t (hsub ht)).1)
-    (fun t ht ↦ (hb t (hsub ht)).2.1) (fun t ht ↦ (hb t (hsub ht)).2.2)
+  refine ⟨φ, hφ, o.comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel hc'.1
+    (fun t ht ↦ (hb t (hsub ht)).1) (fun t ht ↦ (hb t (hsub ht)).2.1)
+    (fun t ht ↦ (hb t (hsub ht)).2.2)
     (fun g hg hgc ↦ (hc g (hg.memLp_of_hasCompactSupport hgc)).mono hsub)
     (fun x ↦ (hcont x).mono hsub) (fun ψ hψ hψc hψs ↦ ?_) hφ⟩
   exact (h.mono hc'.2.le).integral_integral_mul_fderiv_add_integral_mul_eq_zero_of_ae_eq

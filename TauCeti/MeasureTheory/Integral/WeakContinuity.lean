@@ -23,7 +23,7 @@ continuous on a set `S` of times when `t ↦ ∫ ρ t g` is continuous on `S` fo
   `G t` that moves continuously in time inside a fixed compact set
   (`TauCeti.continuousOn_integral_mul`).
 * A bound on `|∫ ρ t g|` at almost every time of `(a, b)` passes to every time of `[a, b]` for a
-  family weakly continuous on `[a, b]` and equal to `ρ` at almost every time
+  family equal to `ρ` at almost every time whose pairing with `g` is continuous on `[a, b]`
   (`TauCeti.abs_integral_mul_le_of_ae`).
 -/
 
@@ -91,15 +91,14 @@ theorem continuousOn_integral_mul {ρ : ℝ → E → ℝ} {G : ℝ → E → �
 
 omit [NormedAddCommGroup E] [BorelSpace E] in
 /-- A bound on `|∫ ρ t g|` valid at almost every time of `(a, b)` passes to every time of
-`[a, b]` for a family `ρ'` that is weakly continuous in `L²` on `[a, b]` and equal to `ρ` at almost
-every time. -/
+`[a, b]` for a family `ρ'` equal to `ρ` at almost every time whose pairing `t ↦ ∫ ρ' t g` with `g`
+is continuous on `[a, b]`. -/
 theorem abs_integral_mul_le_of_ae {ρ ρ' : ℝ → E → ℝ} {a b : ℝ} (hab : a < b)
     (hρ' : ∀ᵐ t ∂volume.restrict (Ioo a b), ρ' t =ᵐ[μ] ρ t)
-    (hc : ∀ g : E → ℝ, MemLp g 2 μ → ContinuousOn (fun t ↦ ∫ x, ρ' t x * g x ∂μ) (Icc a b))
-    {g : E → ℝ} (hg : MemLp g 2 μ) {C : ℝ}
+    {g : E → ℝ} (hc : ContinuousOn (fun t ↦ ∫ x, ρ' t x * g x ∂μ) (Icc a b)) {C : ℝ}
     (hC : ∀ᵐ t ∂volume.restrict (Ioo a b), |∫ x, ρ t x * g x ∂μ| ≤ C) {t : ℝ}
     (ht : t ∈ Icc a b) : |∫ x, ρ' t x * g x ∂μ| ≤ C :=
-  (hc g hg).abs.le_of_ae_restrict_Ioo hab (by
+  hc.abs.le_of_ae_restrict_Ioo hab (by
     filter_upwards [hρ', hC] with s hs hsC
     have : ∫ x, ρ' s x * g x ∂μ = ∫ x, ρ s x * g x ∂μ :=
       integral_congr_ae (hs.mono fun x hx ↦ by simp only [hx])

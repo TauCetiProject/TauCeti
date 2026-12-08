@@ -94,7 +94,7 @@ lemma contDiff_spaceTimeMollifier {n : ℕ∞} : ContDiff ℝ n (spaceTimeMollif
   (θ.contDiff_normed.comp contDiff_fst).mul (η.contDiff_normed.comp contDiff_snd)
 
 lemma hasCompactSupport_spaceTimeMollifier : HasCompactSupport (spaceTimeMollifier θ η) :=
-  (hasCompactSupport_mul_comp θ.hasCompactSupport_normed η.hasCompactSupport_normed).1
+  (hasCompactSupport_fst_mul_snd θ.hasCompactSupport_normed η.hasCompactSupport_normed).1
 
 lemma spaceTimeMollifier_nonneg (p : ℝ × E) : 0 ≤ spaceTimeMollifier θ η p :=
   mul_nonneg (θ.nonneg_normed _) (η.nonneg_normed _)
@@ -316,7 +316,7 @@ lemma integral_mul_eq_intervalIntegral_fderiv (hac : a < c) {A : ℝ}
     have ht' : t ∈ Icc a c := Ioo_subset_Icc_self ht
     exact (integral_mul_fderiv_mul_fst_apply (hρ t ht')
       (hv.comp_continuous (Continuous.prodMk_right t) fun x ↦ ⟨ht', mem_univ x⟩) hWs.continuous
-      hGs (fderiv_comp_timeDependentFlow_apply hW T hWs hζ t) hK (fun x hx ↦ hK0 t ht' x hx)
+      hGs (fderiv_comp_timeDependentFlow_apply_eq_zero hW T hWs hζ t) hK (fun x hx ↦ hK0 t ht' x hx)
       (hχ.differentiable (by simp))).symm
   have h := eq_const_add_primitive hac hH
     ((hk.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self) hprim T hT
@@ -420,7 +420,7 @@ private lemma exists_smooth_approx (hac : a < c) {V : ℝ} {C : ℝ≥0}
     contDiff_spaceTimeMollify θ η hv', fun s x ↦ norm_spaceTimeMollify_le θ η hV' (s, x),
     fun s ↦ ?_, fun t ht x hx ↦ ?_⟩
   · have h := lipschitzWith_spaceTimeMollify_apply θ η hv' (fun s ↦
-      lipschitzWith_normed_convolution_of_logLipschitz (hvC _ (projIcc a c hac.le s).prop) η
+      lipschitzWith_normed_convolution_of_logLipschitzWith (hvC _ (projIcc a c hac.le s).prop) η
         (by rw [hηin, hηout]; ring) (hηout ▸ hr1)) s
     rwa [hηin, hlog] at h
   rw [norm_sub_rev, ← hvv' t ht, show (1 + 3 * C) * √2 * e = √r + 3 * C * √r by rw [hsqrt]; ring]
