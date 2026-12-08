@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Partial derivatives of homogeneous components
@@ -27,8 +28,6 @@ to the finitely many variables of `P`.
 
 * `MvPolynomial.homogeneousComponent_pderiv`: partial differentiation lowers homogeneous
   components by one degree.
-* `MvPolynomial.pderiv_pderiv_pderiv_eq_zero`: a vanishing second derivative still vanishes after
-  any further partial derivative.
 * `MvPolynomial.pderiv_pderiv_eq_zero_induction_on`: the induction principle.
 
 ## Provenance
@@ -52,11 +51,6 @@ theorem homogeneousComponent_pderiv (d : ℕ) (i : σ) (φ : MvPolynomial σ K) 
   ext m
   simp only [coeff_homogeneousComponent, coeff_pderiv, map_add, Finsupp.degree_single,
     Nat.add_right_cancel_iff, ite_mul, zero_mul]
-
-/-- If `∂_i ∂_j P = 0`, then also `∂_i ∂_j (∂_k P) = 0`: partial derivatives commute. -/
-theorem pderiv_pderiv_pderiv_eq_zero {P : MvPolynomial σ K} {i j : σ}
-    (h : pderiv i (pderiv j P) = 0) (k : σ) : pderiv i (pderiv j (pderiv k P)) = 0 := by
-  rw [pderiv_comm j k, pderiv_comm i k, h, map_zero]
 
 variable [Algebra ℚ K]
 

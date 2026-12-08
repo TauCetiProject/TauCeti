@@ -63,13 +63,6 @@ theorem jetPairing_subst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Fintype 
     simp only [Matrix.transpose_apply, map_sum, map_smul, hp, mul_smul_comm, LinearMap.sum_apply,
       LinearMap.smul_apply, jetPairing_mul_X]
 
-/-- Substituting the rows of a square matrix `M` as linear forms is the linear change of
-variables `MvPolynomial.linearSubst M`. -/
-theorem aeval_toMvPolynomial_eq_linearSubst {σ R : Type*} [CommSemiring R] [Fintype σ]
-    (M : Matrix σ σ R) :
-    aeval M.toMvPolynomial = linearSubst M :=
-  algHom_ext fun i ↦ by simp [M.toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
-
 /-- The change of variables `Xᵢ ↦ ∑ⱼ Aᵢⱼ Xⱼ` is adjoint in the jet pairing to the change of
 variables with the transposed matrix. -/
 theorem jetPairing_linearSubst {σ R : Type*} [CommRing R] [Fintype σ]
