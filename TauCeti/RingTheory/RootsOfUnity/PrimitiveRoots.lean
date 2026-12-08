@@ -21,7 +21,9 @@ import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
 automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
-automorphism fixes the chosen primitive root.
+automorphism fixes the chosen primitive root, and it takes the value `-1` exactly when the
+automorphism inverts it. A multiplicative map inverting one primitive `n`-th root of unity inverts
+all `n`-th roots of unity.
 
 Over a normal extension of a field where `Φ_n` is irreducible, every coprime power of a
 primitive `n`-th root is attained by an automorphism. Indeed the two primitive roots have the
@@ -53,6 +55,10 @@ it factors `1 - ζ ^ (b * n)` into the `n` differences `1 - ζ ^ (b + j * m)`. F
 `p ^ a`, `n = p ^ r` with `r < a` and `b` prime to `p`, this writes a difference whose exponent is
 divisible by `p ^ r` as a product of differences with exponents prime to `p`.
 
+A polynomial over `K` vanishing at all the powers of a primitive `n`-th root of unity in an
+extension field is divisible by `X ^ n - 1`, so it vanishes at every element `σ` of a `K`-algebra
+with `σ ^ n = 1`.
+
 ## Main results
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
@@ -63,6 +69,10 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
   when it fixes the chosen primitive root.
+* `IsPrimitiveRoot.autToPow_eq_neg_one_iff`: it sends an automorphism to `-1` exactly when the
+  automorphism inverts the chosen primitive root.
+* `IsPrimitiveRoot.forall_apply_eq_inv_iff`: a multiplicative map inverts all `n`-th roots of unity
+  as soon as it inverts a primitive one.
 * `IsPrimitiveRoot.coe_autToPow_eq_natCast_iff`: an automorphism has cyclotomic character `k`
   exactly when it raises the primitive root to the `k`-th power.
 * `IsPrimitiveRoot.cast_autToPow_eq_natCast_iff`: modulo a divisor `d` of the level, the
@@ -97,6 +107,10 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   `∏ i ∈ range n, (1 - ζ ^ i * z) = 1 - z ^ n`.
 * `IsPrimitiveRoot.prod_one_sub_pow_add_mul`: for a primitive `m * n`-th root of unity `ζ`,
   `1 - ζ ^ (b * n)` is the product of the differences `1 - ζ ^ (b + j * m)` over `j < n`.
+* `IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero`: a polynomial vanishing at all
+  the powers of a primitive `n`-th root of unity is divisible by `X ^ n - 1`;
+  `IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero`: it then vanishes at every `σ` with
+  `σ ^ n = 1` in an algebra.
 
 ## References
 
@@ -232,6 +246,26 @@ theorem _root_.IsPrimitiveRoot.autToPow_eq_one_iff {K M : Type*} [CommRing K] [C
     (x : M ≃ₐ[K] M) : hζ.autToPow K x = 1 ↔ x ζ = ζ := by
   rw [← Units.val_eq_one, ← Nat.cast_one, hζ.coe_autToPow_eq_natCast_iff, pow_one]
 
+/-- **The cyclotomic character detects inverting `ζ`.** `autToPow` sends `x` to `-1` exactly when
+`x` inverts the chosen primitive root. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.autToPow_eq_neg_one_iff {K M : Type*} [CommRing K] [Field M]
+    [Algebra K M] {m : ℕ} [NeZero m] {ζ : M} (hζ : IsPrimitiveRoot ζ m) (x : M ≃ₐ[K] M) :
+    hζ.autToPow K x = -1 ↔ x ζ = ζ⁻¹ := by
+  have hinv : ζ ^ (m - 1) = ζ⁻¹ := eq_inv_of_mul_eq_one_left <| by
+    rw [← pow_succ, Nat.sub_add_cancel (NeZero.pos m), hζ.pow_eq_one]
+  rw [Units.ext_iff, Units.val_neg, Units.val_one, ← hinv, ← hζ.coe_autToPow_eq_natCast_iff,
+    Nat.cast_sub (NeZero.pos m), ZMod.natCast_self, Nat.cast_one, zero_sub]
+
+/-- A multiplicative map inverts every `n`-th root of unity as soon as it inverts a primitive
+one. -/
+theorem _root_.IsPrimitiveRoot.forall_apply_eq_inv_iff {n : ℕ} [NeZero n] {M G : Type*} [Field M]
+    [FunLike G M M] [MonoidHomClass G M M] {ζ : M} (hζ : IsPrimitiveRoot ζ n) (σ : G) :
+    (∀ x : M, x ^ n = 1 → σ x = x⁻¹) ↔ σ ζ = ζ⁻¹ := by
+  refine ⟨fun h ↦ h ζ hζ.pow_eq_one, fun h x hx ↦ ?_⟩
+  obtain ⟨k, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hx
+  rw [map_pow, h, inv_pow]
+
 /-- **The cyclotomic character modulo a divisor.** Let `d ∣ m`. An automorphism has cyclotomic
 character congruent to `k` modulo `d` exactly when it raises the primitive `d`-th root of unity
 `ζ ^ (m / d)` to the `k`-th power. -/
@@ -362,5 +396,34 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
   rw [← h]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   rw [← pow_mul, ← pow_add, add_comm, mul_comm m j]
+
+
+open Polynomial in
+/-- **Divisibility by `X ^ n - 1` from the roots of unity.** If `ζ` is a primitive `n`-th root of
+unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at every power
+`ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
+theorem _root_.IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*}
+    [Field K] [Field L] [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
+    {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
+  have : NeZero n := ⟨hn.ne'⟩
+  have hmon : (X ^ n - 1 : K[X]).Monic := by simpa using monic_X_pow_sub_C (1 : K) hn.ne'
+  rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hmon, Polynomial.map_sub,
+    Polynomial.map_pow, map_X, Polynomial.map_one, X_pow_sub_one_eq_prod hn hζ]
+  refine Finset.prod_dvd_of_coprime
+    (fun a _ b _ h ↦ pairwise_coprime_X_sub_C (s := id) Function.injective_id h) fun μ hμ ↦ ?_
+  obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hn 1).1 hμ)
+  rw [dvd_iff_isRoot, IsRoot.def, eval_map, ← aeval_def]
+  exact hp r hr
+
+open Polynomial in
+/-- **Vanishing at an element of finite order from the roots of unity.** If `ζ` is a primitive
+`n`-th root of unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at
+every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ` with `σ ^ n = 1` in a `K`-algebra. -/
+theorem _root_.IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero {K L A : Type*}
+    [Field K] [Field L] [Algebra K L] [Ring A] [Algebra K A] {ζ : L} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {σ : A} (hσ : σ ^ n = 1) {p : K[X]}
+    (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : aeval σ p = 0 := by
+  obtain ⟨q, rfl⟩ := hζ.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero hn hp
+  simp [hσ]
 
 end TauCeti
