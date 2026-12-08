@@ -276,11 +276,8 @@ def homotopyIndexEquiv (n : ℕ) :
     homotopyIndexEquiv n (.inr (.inr k)) = (k, k.succ) := (rfl)
 
 /-- Iterating maps `G k × α → G (k + 1)`: an element of `G 0` and a tuple `Fin k → α` give an
-element of `G k`, the step `f k` appending the last entry of the tuple.
-
-Its body is exposed so that `iterateProd f (k + 1)` unfolds to the step `f k`, as the types of
-iterated constructions require. -/
-@[expose] def iterateProd {G : ℕ → Type*} {α : Type*} (f : ∀ k, G k × α → G (k + 1)) :
+element of `G k`, the step `f k` appending the last entry of the tuple. -/
+def iterateProd {G : ℕ → Type*} {α : Type*} (f : ∀ k, G k × α → G (k + 1)) :
     ∀ k, G 0 × (Fin k → α) → G k
   | 0, c => c.1
   | k + 1, c => f k (iterateProd f k (c.1, Fin.init c.2), c.2 (Fin.last k))

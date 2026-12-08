@@ -212,8 +212,8 @@ theorem lTensorFinSnocEquiv_symm_tmul_tprod {V : Type*} [AddCommMonoid V] [Modul
     (lTensorFinSnocEquiv R V M).symm (v ⊗ₜ[R] tprod R m) =
       (v ⊗ₜ[R] tprod R (Fin.init m)) ⊗ₜ[R] m (Fin.last n) := by
   rw [lTensorFinSnocEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    LinearEquiv.symm_lTensor, LinearEquiv.lTensor_tmul, finSnocEquiv_symm_tprod]
-  rfl
+    LinearEquiv.symm_lTensor, LinearEquiv.lTensor_tmul, finSnocEquiv_symm_tprod,
+    TensorProduct.assoc_symm_tmul]
 
 /-- `lTensorFinSnocEquiv` is natural in `V`. -/
 theorem lTensorFinSnocEquiv_comp_rTensor_rTensor {V V' : Type*} [AddCommMonoid V] [Module R V]

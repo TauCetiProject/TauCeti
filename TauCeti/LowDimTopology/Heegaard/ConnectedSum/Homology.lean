@@ -355,7 +355,7 @@ noncomputable def iterateSumCircleTimesSphereGenerator (x : H.Generator) (k : �
 @[simp]
 theorem iterateSumCircleTimesSphereGenerator_zero (x : H.Generator) (ε : Fin 0 → Fin 2) :
     H.iterateSumCircleTimesSphereGenerator r₀ x 0 ε = x :=
-  (rfl)
+  iterateProd_zero _ _
 
 /-- The generator `(x, ε)` of the `(k + 1)`-fold connected sum is the generator
 `((x, Fin.init ε), ε (Fin.last k))` of the connected sum of the `k`-fold one with `S¹ × S²`. -/
@@ -365,7 +365,7 @@ theorem iterateSumCircleTimesSphereGenerator_succ (x : H.Generator) (k : ℕ)
       (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator
         (IteratedSum.inl r₀ k)
         (H.iterateSumCircleTimesSphereGenerator r₀ x k (Fin.init ε)) (ε (Fin.last k)) :=
-  (rfl)
+  iterateProd_succ _ _ _
 
 /-- The generators of the `k`-fold connected sum are the pairs `(x, ε)` of a generator `x` of the
 original diagram and a choice `ε : Fin k → Fin 2` of a new point on each new `α`-curve: iterate the
@@ -481,7 +481,10 @@ theorem periodicMaslovIndices_iterateSumCircleTimesSphere (x : H.Generator) :
           (iterateSumCircleTimesSphereEuler χ r₀ k)
           (H.iterateSumCircleTimesSphereGenerator r₀ x k ε) =
         H.periodicMaslovIndices χ x
-  | 0, _ => rfl
+  | 0, ε => by
+    rw [iterateSumCircleTimesSphereGenerator_zero]
+    -- With no connected summand, the diagram and its Euler characteristics unfold to `H` and `χ`.
+    rfl
   | k + 1, ε => by
     rw [iterateSumCircleTimesSphereGenerator_succ,
       ← periodicMaslovIndices_iterateSumCircleTimesSphere x k (Fin.init ε)]
@@ -516,10 +519,13 @@ theorem IsDomainBetween.exists_isDomainBetween_iterateSumCircleTimesSphere {x y 
     ∀ k (ε δ : Fin k → Fin 2), ∃ E, (H.iterateSumCircleTimesSphere r₀ k).IsDomainBetween
       (H.iterateSumCircleTimesSphereGenerator r₀ x k ε)
       (H.iterateSumCircleTimesSphereGenerator r₀ y k δ) E
-  | 0, _, _ => ⟨D, hD⟩
+  | 0, ε, δ => by
+    rw [iterateSumCircleTimesSphereGenerator_zero, iterateSumCircleTimesSphereGenerator_zero]
+    exact ⟨D, hD⟩
   | k + 1, ε, δ => by
     obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateSumCircleTimesSphere k (Fin.init ε)
       (Fin.init δ)
+    rw [iterateSumCircleTimesSphereGenerator_succ, iterateSumCircleTimesSphereGenerator_succ]
     exact ⟨_, hE.sumCircleTimesSphere _ _⟩
 
 variable [Fintype Basepoint]
@@ -540,10 +546,14 @@ theorem IsDomainBetween.coe_relativeGrading_iterateSumCircleTimesSphere {x y : H
           (H.iterateSumCircleTimesSphereGenerator r₀ x k ε)
           (H.iterateSumCircleTimesSphereGenerator r₀ y k δ) : ℚ ⧸ H.periodicMaslovIndices χ x) =
         ((H.relativeGrading χ x y + ∑ i, ((δ i : ℚ) - ε i) : ℚ) : ℚ ⧸ H.periodicMaslovIndices χ x)
-  | 0, _, _ => by rw [Fin.sum_univ_zero]; exact congrArg _ (add_zero _).symm
+  | 0, ε, δ => by
+    rw [iterateSumCircleTimesSphereGenerator_zero, iterateSumCircleTimesSphereGenerator_zero,
+      Fin.sum_univ_zero]
+    exact congrArg _ (add_zero _).symm
   | k + 1, ε, δ => by
     obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateSumCircleTimesSphere (r₀ := r₀) k
       (Fin.init ε) (Fin.init δ)
+    rw [iterateSumCircleTimesSphereGenerator_succ, iterateSumCircleTimesSphereGenerator_succ]
     have h := hE.coe_relativeGrading_sumCircleTimesSphere
       (r₀ := IteratedSum.inl r₀ k)
       (H.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_iterateSumCircleTimesSphere r₀ χ

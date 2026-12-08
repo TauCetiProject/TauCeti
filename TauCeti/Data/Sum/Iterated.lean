@@ -67,6 +67,7 @@ theorem inl_succ (x : X) (k : ℕ) :
   (rfl)
 
 /-- `X ⊕ Y ⊕ ⋯ ⊕ Y` with `k` summands `Y` has `card X + k * card Y` elements. -/
+@[simp]
 theorem card_iteratedSum [Fintype X] [Fintype Y] :
     ∀ k, Fintype.card (IteratedSum X Y k) = Fintype.card X + k * Fintype.card Y
   -- The `Fintype` instances are defined by the same recursion as `IteratedSum`, so the cardinality

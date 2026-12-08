@@ -159,7 +159,7 @@ noncomputable def iterateAddBasepointGenerator (x : H.Generator) (k : ℕ) (ε :
 @[simp]
 theorem iterateAddBasepointGenerator_zero (x : H.Generator) (ε : Fin 0 → Fin 2) :
     H.iterateAddBasepointGenerator r₀ x 0 ε = x :=
-  (rfl)
+  iterateProd_zero _ _
 
 /-- The generator `(x, ε)` of the diagram with `k + 1` added basepoints is the generator
 `((x, Fin.init ε), ε (Fin.last k))` of the diagram with one basepoint added to the one with `k`. -/
@@ -167,7 +167,7 @@ theorem iterateAddBasepointGenerator_succ (x : H.Generator) (k : ℕ) (ε : Fin 
     H.iterateAddBasepointGenerator r₀ x (k + 1) ε =
       (H.iterateAddBasepoint r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k)
         (H.iterateAddBasepointGenerator r₀ x k (Fin.init ε)) (ε (Fin.last k)) :=
-  (rfl)
+  iterateProd_succ _ _ _
 
 /-- The generators of the diagram with `k` added basepoints are the pairs `(x, ε)` of a generator
 `x` of the original diagram and a choice `ε : Fin k → Fin 2` of a new point on each new
@@ -286,7 +286,9 @@ theorem iterateAddBasepointProdEquiv_symm_single_tmul_tprod (x : H.Generator) :
         Finsupp.single (H.iterateAddBasepointGenerator r₀ x k ε) 1
   | 0, ε => by
     rw [iterateAddBasepointProdEquiv_zero_symm, PiTensorProduct.isEmptyEquiv_apply_tprod,
-      one_smul]
+      one_smul, iterateAddBasepointGenerator_zero]
+    -- The two sides are chains of `H` and of the diagram with no added basepoint, which agree
+    -- after unfolding `iterateAddBasepoint`.
     rfl
   | k + 1, ε => by
     rw [H.iterateAddBasepointProdEquiv_succ_symm_tmul_tprod r₀ k,
@@ -396,66 +398,17 @@ variable [Fintype Point] [DecidableEq Region] [Fintype Region] {χ : Region → 
 after the other in a region containing a basepoint, the hat homology of the new diagram is
 `\widetilde{HF}(D) ⊗ W^{⊗ k}` with `W = 𝔽₂ × 𝔽₂`. It is induced by the chain-level identification
 `TauCeti.HeegaardRegionSystem.iterateAddBasepointProdEquiv`
-(`TauCeti.HeegaardRegionSystem.hatHomologyIterateAddBasepointEquiv_symm_mk_tmul`). -/
+(`TauCeti.HeegaardRegionSystem.hatHomologyIterateAddBasepointEquiv_symm_mk_tmul`), which carries
+the hat differential to `∂ ⊗ 1`, followed by the identification of the homology of `∂ ⊗ 1` with
+that of `∂` tensored with `W^{⊗ k}` (`LinearMap.homologyRTensorEquiv`). -/
 noncomputable def hatHomologyIterateAddBasepointEquiv (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
-    ∀ k, (H.iterateAddBasepoint r₀ k).hatHomology (iterateAddBasepointEuler χ r₀ k)
+    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) (k : ℕ) :
+    (H.iterateAddBasepoint r₀ k).hatHomology (iterateAddBasepointEuler χ r₀ k)
         (H.hatDifferential_iterateAddBasepoint_comp_self_eq_zero hr₀ hd k) ≃ₗ[ZMod 2]
-      H.hatHomology χ hd ⊗[ZMod 2] (⨂[ZMod 2] _ : Fin k, ZMod 2 × ZMod 2)
-  | 0 => (TensorProduct.rid (ZMod 2) _).symm.trans
-      ((PiTensorProduct.isEmptyEquiv (Fin 0)).symm.lTensor _)
-  | k + 1 => ((H.iterateAddBasepoint r₀ k).hatHomologyAddBasepointEquiv
-      (H.inl_mem_range_basepoint_iterateAddBasepoint hr₀ k)
-      (H.hatDifferential_iterateAddBasepoint_comp_self_eq_zero hr₀ hd k)).trans
-    (((hatHomologyIterateAddBasepointEquiv hr₀ hd k).rTensor _).trans
-      (PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) _ fun _ : Fin (k + 1) => ZMod 2 × ZMod 2))
-
-private theorem hatHomologyIterateAddBasepointEquiv_symm_succ (hr₀ : r₀ ∈ Set.range H.basepoint)
-    (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) (k : ℕ)
-    (y : H.hatHomology χ hd ⊗[ZMod 2] (⨂[ZMod 2] _ : Fin (k + 1), ZMod 2 × ZMod 2)) :
-    (H.hatHomologyIterateAddBasepointEquiv hr₀ hd (k + 1)).symm y =
-      ((H.iterateAddBasepoint r₀ k).hatHomologyAddBasepointEquiv
-        (H.inl_mem_range_basepoint_iterateAddBasepoint hr₀ k)
-        (H.hatDifferential_iterateAddBasepoint_comp_self_eq_zero hr₀ hd k)).symm
-        (((H.hatHomologyIterateAddBasepointEquiv hr₀ hd k).rTensor (ZMod 2 × ZMod 2)).symm
-          ((PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) _
-            fun _ : Fin (k + 1) => ZMod 2 × ZMod 2).symm y)) :=
-  rfl
-
-/-- The case of pure tensors in `hatHomologyIterateAddBasepointEquiv_symm_mk_tmul`. -/
-private theorem hatHomologyIterateAddBasepointEquiv_symm_mk_tmul_tprod
-    (hr₀ : r₀ ∈ Set.range H.basepoint) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
-    (z : LinearMap.ker (H.hatDifferential χ)) :
-    ∀ k (w : Fin k → ZMod 2 × ZMod 2),
-      (H.hatHomologyIterateAddBasepointEquiv hr₀ hd k).symm
-          (Submodule.Quotient.mk z ⊗ₜ PiTensorProduct.tprod (ZMod 2) w) =
-        Submodule.Quotient.mk ⟨(H.iterateAddBasepointProdEquiv r₀ k).symm
-            ((z : H.Generator →₀ ZMod 2) ⊗ₜ PiTensorProduct.tprod (ZMod 2) w),
-          LinearMap.map_mem_ker_of_comp_eq (H.iterateAddBasepointProdEquiv r₀ k).symm.toLinearMap
-            (H.hatDifferential_comp_iterateAddBasepointProdEquiv_symm hr₀ k).symm
-            (LinearMap.tmul_mem_ker_rTensor z.property _)⟩
-  | 0, w => by
-    -- At `k = 0` the hat homology of `iterateAddBasepoint r₀ 0` is that of `H` only up to
-    -- unfolding, so `rw` cannot unfold `hatHomologyIterateAddBasepointEquiv`; state it unfolded.
-    change (TensorProduct.rid (ZMod 2) (H.hatHomology χ hd))
-      (((PiTensorProduct.isEmptyEquiv (Fin 0)).symm.lTensor (H.hatHomology χ hd)).symm
-        (Submodule.Quotient.mk z ⊗ₜ PiTensorProduct.tprod (ZMod 2) w)) = _
-    rw [LinearEquiv.symm_lTensor, LinearEquiv.lTensor_tmul, LinearEquiv.symm_symm,
-      TensorProduct.rid_tmul, PiTensorProduct.isEmptyEquiv_apply_tprod, one_smul]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    -- At `k = 0` the source of `iterateAddBasepointProdEquiv` is the chain group of `H` only up to
-    -- unfolding `iterateAddBasepoint`, so `rw` cannot unfold it; state the unfolded goal instead.
-    change _ = (H.iterateAddBasepointProdEquiv r₀ 0).symm _
-    rw [iterateAddBasepointProdEquiv_zero_symm, PiTensorProduct.isEmptyEquiv_apply_tprod,
-      one_smul]
-  | k + 1, w => by
-    rw [hatHomologyIterateAddBasepointEquiv_symm_succ,
-      PiTensorProduct.lTensorFinSnocEquiv_symm_tmul_tprod,
-      LinearEquiv.symm_rTensor, LinearEquiv.rTensor_tmul,
-      hatHomologyIterateAddBasepointEquiv_symm_mk_tmul_tprod hr₀ hd z k,
-      hatHomologyAddBasepointEquiv_symm_mk_tmul]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    exact (H.iterateAddBasepointProdEquiv_succ_symm_tmul_tprod r₀ k z w).symm
+      H.hatHomology χ hd ⊗[ZMod 2] (⨂[ZMod 2] _ : Fin k, ZMod 2 × ZMod 2) :=
+  ((H.iterateAddBasepointProdEquiv r₀ k).homologyEquiv _ _
+      (H.iterateAddBasepointProdEquiv_comp_hatDifferential hr₀ k)).trans
+    ((H.hatDifferential χ).homologyRTensorEquiv _ hd)
 
 /-- **The identification of hat homologies is induced by that of chains**: its inverse sends the
 class of a cycle `z` of `D`, tensored with `t ∈ W^{⊗ k}`, to the class of the cycle of `D_k`
@@ -470,17 +423,7 @@ theorem hatHomologyIterateAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.r
         LinearMap.map_mem_ker_of_comp_eq (H.iterateAddBasepointProdEquiv r₀ k).symm.toLinearMap
           (H.hatDifferential_comp_iterateAddBasepointProdEquiv_symm hr₀ k).symm
           (LinearMap.tmul_mem_ker_rTensor z.property t)⟩ := by
-  induction t using PiTensorProduct.induction_on with
-  | smul_tprod a w =>
-    rw [TensorProduct.tmul_smul, map_smul,
-      H.hatHomologyIterateAddBasepointEquiv_symm_mk_tmul_tprod hr₀ hd z k w,
-      ← Submodule.Quotient.mk_smul]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    simp
-  | add x y hx hy =>
-    rw [TensorProduct.tmul_add, map_add, hx, hy, ← Submodule.Quotient.mk_add]
-    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
-    simp [TensorProduct.tmul_add]
+  simp [hatHomologyIterateAddBasepointEquiv, LinearEquiv.symm_apply_eq]
 
 /-- **The hat homology of the diagram with `k` added basepoints**, each in a region containing a
 basepoint, has `2 ^ k` times the dimension of that of the original diagram. -/
@@ -523,7 +466,10 @@ theorem periodicMaslovIndices_iterateAddBasepoint (x : H.Generator) :
       (H.iterateAddBasepoint r₀ k).periodicMaslovIndices (iterateAddBasepointEuler χ r₀ k)
           (H.iterateAddBasepointGenerator r₀ x k ε) =
         H.periodicMaslovIndices χ x
-  | 0, _ => rfl
+  | 0, ε => by
+    rw [iterateAddBasepointGenerator_zero]
+    -- With no added basepoint, the diagram and its Euler characteristics unfold to `H` and `χ`.
+    rfl
   | k + 1, ε => by
     rw [iterateAddBasepointGenerator_succ,
       ← periodicMaslovIndices_iterateAddBasepoint x k (Fin.init ε)]
@@ -554,9 +500,12 @@ theorem IsDomainBetween.exists_isDomainBetween_iterateAddBasepoint {x y : H.Gene
     {D : Region → ℤ} (hD : H.IsDomainBetween x y D) :
     ∀ k (ε δ : Fin k → Fin 2), ∃ E, (H.iterateAddBasepoint r₀ k).IsDomainBetween
       (H.iterateAddBasepointGenerator r₀ x k ε) (H.iterateAddBasepointGenerator r₀ y k δ) E
-  | 0, _, _ => ⟨D, hD⟩
+  | 0, ε, δ => by
+    rw [iterateAddBasepointGenerator_zero, iterateAddBasepointGenerator_zero]
+    exact ⟨D, hD⟩
   | k + 1, ε, δ => by
     obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateAddBasepoint k (Fin.init ε) (Fin.init δ)
+    rw [iterateAddBasepointGenerator_succ, iterateAddBasepointGenerator_succ]
     exact ⟨_, hE.addBasepoint _ _⟩
 
 variable [Fintype Basepoint]
@@ -576,10 +525,13 @@ theorem IsDomainBetween.coe_relativeGrading_iterateAddBasepoint {x y : H.Generat
           (H.iterateAddBasepointGenerator r₀ x k ε)
           (H.iterateAddBasepointGenerator r₀ y k δ) : ℚ ⧸ H.periodicMaslovIndices χ x) =
         ((H.relativeGrading χ x y + ∑ i, ((δ i : ℚ) - ε i) : ℚ) : ℚ ⧸ H.periodicMaslovIndices χ x)
-  | 0, _, _ => by rw [Fin.sum_univ_zero]; exact congrArg _ (add_zero _).symm
+  | 0, ε, δ => by
+    rw [iterateAddBasepointGenerator_zero, iterateAddBasepointGenerator_zero, Fin.sum_univ_zero]
+    exact congrArg _ (add_zero _).symm
   | k + 1, ε, δ => by
     obtain ⟨E, hE⟩ := hD.exists_isDomainBetween_iterateAddBasepoint (r₀ := r₀) k (Fin.init ε)
       (Fin.init δ)
+    rw [iterateAddBasepointGenerator_succ, iterateAddBasepointGenerator_succ]
     have h := hE.coe_relativeGrading_addBasepoint (IteratedSum.inl r₀ k)
       (H.maslovIndex_sub_two_mul_sum_mem_periodicMaslovIndices_iterateAddBasepoint r₀ χ hself k)
       (ε (Fin.last k)) (δ (Fin.last k))
