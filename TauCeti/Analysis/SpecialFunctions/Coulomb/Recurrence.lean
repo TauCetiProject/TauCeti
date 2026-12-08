@@ -31,10 +31,11 @@ The recurrence is proved from the series. The coefficients `α^{(ℓ)}_k` of `f(
 `α^{(ℓ)}_{k+1} = (ℓ + 1)(k + 2ℓ + 4) α^{(ℓ+1)}_{k+1} - α^{(ℓ+1)}_k`, which does not involve `ε`
 and holds by induction on `k`; it is the coefficient form of the lowering relation
 `r f_ℓ = (ℓ + 1) r f'_{ℓ+1} + ((ℓ + 1)² - r) f_{ℓ+1}`. Together with the recurrence of the
-`α^{(ℓ+1)}_k` it gives the coefficient form of the raising relation (DLMF 33.17.3), and the two
-combine to the recurrence, coefficient by coefficient. The two ladder relations themselves follow
-from their coefficient forms and the series `r f'_ℓ = r^{ℓ+1} ∑_k (k + ℓ + 1) α_k r^k` of the
-derivative.
+`α^{(ℓ+1)}_k` it gives the coefficient form of the raising relation (DLMF 33.17.3). The two
+ladder relations follow from their coefficient forms and the series
+`r f'_ℓ = r^{ℓ+1} ∑_k (k + ℓ + 1) α_k r^k` of the derivative. The three-term recurrence
+(DLMF 33.17.1) is `(ℓ + 2)` times the lowering relation at `ℓ` plus `(ℓ + 1)` times the
+raising relation at `ℓ + 1`.
 
 ## Main results
 
