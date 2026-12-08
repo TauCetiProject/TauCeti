@@ -18,7 +18,8 @@ passing to the fraction field.
 
 public noncomputable section
 
-open scoped Manifold
+open Filter
+open scoped Manifold Topology
 
 namespace TauCeti.holomorphicStructureSheaf
 
@@ -65,5 +66,20 @@ theorem toMeromorphicGerms_rescale (q : ℂˣ)
     (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)) :
     toMeromorphicGerms 0 (rescale q s) = meromorphicGerms.rescale q (toMeromorphicGerms 0 s) :=
   toMeromorphicGerms_rescaleRingEquiv q s
+
+/-- Rescaling a holomorphic germ preserves its value at zero. -/
+@[simp]
+theorem eval_rescale (q : ℂˣ)
+    (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)) :
+    eval 𝓘(ℂ) ℂ 0 (rescale q s) = eval 𝓘(ℂ) ℂ 0 s := by
+  obtain ⟨f, hf, hfs⟩ := exists_toFilterGerm_eq_analyticAt 0 s
+  rw [← regularEval_rangeToMeromorphicGermsEquiv, eval_eq_of_toFilterGerm_eq (hfs _ le_rfl),
+    regularEval_eq_iff_tendsto, coe_rangeToMeromorphicGermsEquiv, toMeromorphicGerms_rescale,
+    meromorphicGerms.coe_rescale, coe_toMeromorphicGerms, hfs, Germ.coe_compTendsto,
+    Germ.coe_tendsto]
+  exact hf.continuousAt.continuousWithinAt.tendsto.comp (by
+    simpa only [mul_zero] using
+      (continuous_const_mul (q : ℂ)).continuousAt.tendsto_nhdsNE (x := 0)
+        (mul_right_injective₀ q.ne_zero))
 
 end TauCeti.holomorphicStructureSheaf

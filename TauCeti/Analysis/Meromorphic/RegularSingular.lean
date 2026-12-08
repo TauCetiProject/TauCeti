@@ -74,6 +74,10 @@ theorem IsRegularSingular.of_surjective (hM : M.IsRegularSingular) (f : M ⟶ N)
     (hf : Surjective f.hom.f) : N.IsRegularSingular :=
   HasInvariantLattice.of_surjective hM f hf
 
+/-- Regular singularity is invariant under isomorphism of q-difference modules. -/
+theorem isRegularSingular_iff_of_iso (e : M ≅ N) : M.IsRegularSingular ↔ N.IsRegularSingular :=
+  hasInvariantLattice_iff_of_iso e
+
 end FrobeniusModuleCat
 
 namespace MatrixDifferenceSystem

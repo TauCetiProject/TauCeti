@@ -152,6 +152,11 @@ theorem toMeromorphicGerms_algebraMap (c : ℂ) :
   simp only [coe_toMeromorphicGerms, toFilterGerm_algebraMap_stalk,
     meromorphicGerms.coe_algebraMap]
 
+/-- The inclusion of holomorphic germs into meromorphic germs respects complex scalars. -/
+instance : IsScalarTower ℂ ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk a)
+    (meromorphicGerms ℂ a) :=
+  IsScalarTower.of_algebraMap_eq fun c ↦ (toMeromorphicGerms_algebraMap a c).symm
+
 /-- The field of meromorphic germs at `a : ℂ` is the fraction field of the ring of holomorphic
 germs at `a`. -/
 instance isFractionRing_meromorphicGerms :

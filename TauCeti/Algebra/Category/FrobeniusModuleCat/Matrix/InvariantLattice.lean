@@ -81,6 +81,20 @@ theorem HasInvariantLattice.of_surjective [IsFractionRing R K]
   · rintro _ ⟨x, hx, rfl⟩
     exact ⟨M.frobeniusEquiv.symm x, hFinv hx, map_frobeniusEquiv_symm f x⟩
 
+/-- Isomorphic difference modules have equivalent invariant-lattice conditions. -/
+theorem hasInvariantLattice_iff_of_iso (e : M ≅ N) :
+    M.HasInvariantLattice R ↔ N.HasInvariantLattice R := by
+  suffices transport : ∀ {P Q : FrobeniusModuleCat (τ : K →+* K)},
+      (P ≅ Q) → P.HasInvariantLattice R → Q.HasInvariantLattice R from
+    ⟨transport e, transport e.symm⟩
+  rintro P Q i ⟨L, hL, hF, hFinv⟩
+  let f : P.carrier ≃ₗ[K] Q.carrier := ((forget (τ : K →+* K)).mapIso i).toLinearEquiv
+  refine ⟨L.map (f.toLinearMap.restrictScalars R), Submodule.IsFullLattice.map L f, ?_, ?_⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨P.frobenius x, hF hx, map_frobenius i.hom x⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨P.frobeniusEquiv.symm x, hFinv hx, map_frobeniusEquiv_symm i.hom x⟩
+
 section Matrix
 
 variable {ρ : R ≃+* R}
@@ -316,8 +330,6 @@ theorem hasInvariantLattice_toFrobeniusModule_iff (A : MatrixDifferenceSystem (�
       FrobeniusModuleCat.hasInvariantLattice_of_systemMatrix_eq_map hρ (Pi.basisFun K _) B
         ((A.gauge G).systemMatrix_toFrobeniusModule.trans hB)
     let e := (realization (τ : K →+* K)).mapIso (A.gaugeIso G)
-    exact h.of_surjective e.inv
-      ((ModuleCat.epi_iff_surjective ((FrobeniusModuleCat.forget (τ : K →+* K)).map e.inv)).mp
-        inferInstance)
+    exact (FrobeniusModuleCat.hasInvariantLattice_iff_of_iso e).mpr h
 
 end TauCeti.MatrixDifferenceSystem
