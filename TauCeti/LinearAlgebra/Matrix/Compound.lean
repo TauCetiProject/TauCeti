@@ -10,11 +10,11 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
+public import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 public import TauCeti.LinearAlgebra.Matrix.Minor
 public import TauCeti.Order.Hom.PowersetCard
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.Order.Hom.Basic
 
@@ -170,6 +170,22 @@ theorem compound_mul [Fintype κ] (A : Matrix ι κ R) (B : Matrix κ ν R) (r :
     (A * B).compound r = A.compound r * B.compound r := by
   ext S U
   simp only [compound_apply, det_submatrix_mul_eq_sum, Matrix.mul_apply]
+
+/-- **The Cauchy–Binet formula for Plücker coordinates**: applying a matrix `A` to each vector of a
+family of `p` vectors multiplies its Plücker coordinates by the `p`-th compound matrix of `A`. -/
+theorem compound_mulVec_plucker [Fintype κ] {p : ℕ} (A : Matrix ι κ R) (x : Fin p → κ → R) :
+    A.compound p *ᵥ TauCeti.plucker x = TauCeti.plucker fun i ↦ A *ᵥ x i := by
+  ext S
+  -- The family `A x` restricted to `S` is a minor of the product `x Aᵀ`.
+  have hx : (Matrix.of fun i j ↦ (A *ᵥ x i) (ofFinEmbEquiv.symm S j)) =
+      (Matrix.of x * Aᵀ).submatrix id (ofFinEmbEquiv.symm S) := by
+    ext i j
+    simp [mulVec, dotProduct, Matrix.mul_apply, mul_comm]
+  rw [TauCeti.plucker_apply, hx, det_submatrix_mul_eq_sum, mulVec, dotProduct]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  rw [mul_comm, compound_apply, ← det_transpose (A.submatrix _ _), transpose_submatrix,
+    TauCeti.plucker_apply]
+  congr 2
 
 /-- For `r ≠ 0`, the `r`-th compound of the zero matrix is `0`. -/
 @[simp]
