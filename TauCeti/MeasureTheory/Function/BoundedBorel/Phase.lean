@@ -39,7 +39,8 @@ def phase {f : X → ℂ} (hf : Measurable f) : BoundedBorelFunction X :=
 /-- The phase is the quotient by the modulus, including the zero value at zero. -/
 @[simp] theorem phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
     phase hf x = f x / (‖f x‖ : ℂ) := by
-  simpa only [coe_phase] using NormedSpace.normalize_eq_div_norm (𝕜 := ℂ) (f x)
+  simpa only [coe_phase, Complex.coe_algebraMap] using
+    NormedSpace.normalize_eq_div_norm (𝕜 := ℂ) (f x)
 
 /-- The pointwise norm of the phase is the indicator of the nonzero set. -/
 @[simp↓] theorem norm_phase_apply {f : X → ℂ} (hf : Measurable f) (x : X) :
