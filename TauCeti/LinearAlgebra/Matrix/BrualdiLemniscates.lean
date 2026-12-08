@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.LinearAlgebra.Matrix.BrauerOvals
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
