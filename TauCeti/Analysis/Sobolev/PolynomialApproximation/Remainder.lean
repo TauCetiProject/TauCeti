@@ -116,12 +116,13 @@ theorem setLIntegral_eNorm_sub_taylorPolynomial_le [Nontrivial E] {m : ℕ}
       exact setLIntegral_closedBall_lintegral_segment_le hg x D
     _ = _ := by rw [hkernel, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
 /-- **The averaged Taylor error is the average of the Taylor remainders.** For a compact set `S`
 of centres inside an open domain where `u` is `C^m`, and a weight `ψ` continuous on `S` with
 `∫ y in S, ψ y ∂μ = 1`, the error at `x` of averaging the degree-`m` Taylor polynomials against
 `ψ` is the `ψ`-weighted average of the Taylor remainders. -/
-theorem sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub {m : ℕ} {ψ : E → ℝ}
+theorem sub_setIntegral_smul_taylorPolynomial_eq_setIntegral_smul_sub [OpensMeasurableSpace E]
+    [IsFiniteMeasureOnCompacts μ] {m : ℕ} {ψ : E → ℝ}
     (hΩ : IsOpen Ω) (hu : ContDiffOn ℝ m u Ω) (hS : IsCompact S) (hSΩ : S ⊆ Ω)
     (hψ : ContinuousOn ψ S) (hψ1 : ∫ y in S, ψ y ∂μ = 1) :
     u x - ∫ y in S, ψ y • taylorPolynomial m u y x ∂μ =
