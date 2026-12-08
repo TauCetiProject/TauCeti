@@ -14,7 +14,7 @@ public import TauCeti.GroupTheory.Presentation.Relator
 A word in the generators of a group can be far longer than a description of how to compute it.
 A *straight-line program* is such a description: a sequence of registers, each of which is a
 generator, the product of two earlier registers, or the inverse of an earlier register. A program
-with `n` registers can denote a word with `2 ^ (n - 1)` letters, so long words are stored and
+with `k + 1` registers can denote a word with `2 ^ k` letters, so long words are stored and
 evaluated in this form.
 
 This file defines straight-line programs and proves that evaluating one in a group gives the value
@@ -57,7 +57,7 @@ straight-line program is an arbitrary word in the generators.
 * `TauCeti.StraightLineProgram.eval_expand`: the value of the expansion of a register is the value
   of the register.
 * `TauCeti.StraightLineProgram.map_eval`: evaluation commutes with monoid homomorphisms from a
-  group, in particular with group homomorphisms.
+  group to a division monoid, in particular with group homomorphisms.
 * `TauCeti.StraightLineProgram.toFreeGroup_expand`: the free-group element denoted by the
   expansion of a register is its value at the free generators.
 * `TauCeti.StraightLineProgram.eval_mem_closure`: every register value lies in the subgroup
@@ -302,8 +302,8 @@ theorem eval_expand (p : StraightLineProgram α n) (f : α → G) (i : Fin n) :
   exact (fold_hom (Relator.eval f) (Relator.eval_gen f) (Relator.eval_mul f)
     (Relator.eval_inv f) p i).symm
 
-/-- Evaluation of a straight-line program commutes with monoid homomorphisms from a group,
-register by register. -/
+/-- Evaluation of a straight-line program commutes with monoid homomorphisms from a group to a
+division monoid, in particular with group homomorphisms, register by register. -/
 @[simp]
 theorem map_eval [DivisionMonoid H] {F : Type*} [FunLike F G H] [MonoidHomClass F G H] (φ : F)
     (p : StraightLineProgram α n) (f : α → G) (i : Fin n) :
@@ -316,9 +316,7 @@ at the free generators. -/
 @[simp]
 theorem toFreeGroup_expand (p : StraightLineProgram α n) (i : Fin n) :
     (p.expand i).toFreeGroup = p.eval FreeGroup.of i := by
-  rw [expand_def, eval_def]
-  exact (fold_hom Relator.toFreeGroup Relator.toFreeGroup_gen Relator.toFreeGroup_mul
-    Relator.toFreeGroup_inv p i).symm
+  rw [← eval_expand, ← Relator.lift_toFreeGroup, FreeGroup.lift_of_apply]
 
 /-- Every register value lies in each subgroup containing the values of the generators. -/
 theorem eval_mem (p : StraightLineProgram α n) (f : α → G) (K : Subgroup G)
