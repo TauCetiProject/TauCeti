@@ -38,13 +38,12 @@ source.
 * `TauCeti.AdicSpace.relDim_comp_homeomorph`, `TauCeti.AdicSpace.relDim_comp_of_injective` and
   `TauCeti.AdicSpace.relDim_eq_of_comp_eq`: invariance under homeomorphisms of the source,
   injective maps of the target, and commuting squares of such maps.
-* `TauCeti.AdicSpace.relDim_of_injective` and `TauCeti.AdicSpace.relDim_id`: injective maps from
-  nonempty spaces, in particular identities, have relative dimension zero.
-* `TauCeti.AdicSpace.relDim_of_subsingleton`: a map to a type with at most one point has the
-  relative dimension of its source.
-* `TauCeti.AdicSpace.fiberHomeomorph` and `TauCeti.AdicSpace.topologicalKrullDim_fiber_eq`: the
-  fibre `f ⁻¹' {y}` is homeomorphic to the subtype `{x // f x = y}`, empty fibres included, so the
-  two have the same dimension.
+* `TauCeti.AdicSpace.relDim_eq_zero_of_injective` and `TauCeti.AdicSpace.relDim_id`: injective
+  maps from nonempty spaces, in particular identities, have relative dimension zero.
+* `TauCeti.AdicSpace.relDim_eq_topologicalKrullDim_of_subsingleton`: a map to a type with at most
+  one point has the relative dimension of its source.
+* `TauCeti.AdicSpace.relDim_eq_iSup_fiber`: the relative dimension is the supremum of the
+  dimensions of the subtypes `{x // f x = y}`, using `TauCeti.topologicalKrullDim_fiber_eq`.
 
 ## References
 
@@ -86,6 +85,7 @@ theorem relDim_le_topologicalKrullDim (f : X → Y) : relDim f ≤ topologicalKr
   relDim_le_iff.2 fun y ↦ topologicalKrullDim_subspace_le X (f ⁻¹' {y})
 
 /-- The relative dimension of a map is `⊥` exactly when its source is empty. -/
+@[simp]
 theorem relDim_eq_bot_iff {f : X → Y} : relDim f = ⊥ ↔ IsEmpty X := by
   refine ⟨fun h ↦ ⟨fun x ↦ ?_⟩, fun h ↦ ?_⟩
   · have hx : topologicalKrullDim (f ⁻¹' {f x}) = ⊥ :=
@@ -97,28 +97,8 @@ theorem relDim_eq_bot_iff {f : X → Y} : relDim f = ⊥ ↔ IsEmpty X := by
 /-- A map with empty source has relative dimension `⊥`. This includes the identity of the empty
 space. -/
 @[simp]
-theorem relDim_of_isEmpty [IsEmpty X] (f : X → Y) : relDim f = ⊥ :=
+theorem relDim_eq_bot_of_isEmpty [IsEmpty X] (f : X → Y) : relDim f = ⊥ :=
   relDim_eq_bot_iff.2 ‹_›
-
-/-- The fibre `f ⁻¹' {y}` with its subspace topology is homeomorphic to the subtype
-`{x // f x = y}`. -/
-def fiberHomeomorph (f : X → Y) (y : Y) : (f ⁻¹' {y}) ≃ₜ {x // f x = y} :=
-  (Homeomorph.refl X).subtype fun _ ↦ Set.mem_singleton_iff
-
-@[simp]
-theorem fiberHomeomorph_apply_coe (f : X → Y) (y : Y) (x : f ⁻¹' {y}) :
-    (fiberHomeomorph f y x : X) = x :=
-  (rfl)
-
-@[simp]
-theorem fiberHomeomorph_symm_apply_coe (f : X → Y) (y : Y) (x : {x // f x = y}) :
-    ((fiberHomeomorph f y).symm x : X) = x :=
-  (rfl)
-
-/-- The subtype `{x // f x = y}` has the Krull dimension of the fibre `f ⁻¹' {y}`. -/
-theorem topologicalKrullDim_fiber_eq (f : X → Y) (y : Y) :
-    topologicalKrullDim {x // f x = y} = topologicalKrullDim (f ⁻¹' {y}) :=
-  ((fiberHomeomorph f y).isHomeomorph.topologicalKrullDim_eq).symm
 
 /-- The relative dimension is the supremum of the dimensions of the subtypes `{x // f x = y}`. -/
 theorem relDim_eq_iSup_fiber (f : X → Y) :
@@ -156,7 +136,7 @@ theorem relDim_eq_of_comp_eq {f : X → Y} {f' : X' → Y'} (e : X ≃ₜ X') {g
 
 /-- An injective map from a nonempty space has relative dimension zero: its fibres have at most
 one point. -/
-theorem relDim_of_injective [Nonempty X] {f : X → Y} (hf : Function.Injective f) :
+theorem relDim_eq_zero_of_injective [Nonempty X] {f : X → Y} (hf : Function.Injective f) :
     relDim f = 0 := by
   refine le_antisymm (relDim_le_iff.2 fun y ↦ ?_) ?_
   · have : Subsingleton (f ⁻¹' {y}) :=
@@ -170,15 +150,16 @@ theorem relDim_of_injective [Nonempty X] {f : X → Y} (hf : Function.Injective 
 /-- The identity of a nonempty space has relative dimension zero. -/
 @[simp]
 theorem relDim_id [Nonempty X] : relDim (id : X → X) = 0 :=
-  relDim_of_injective Function.injective_id
+  relDim_eq_zero_of_injective Function.injective_id
 
 /-- A map to a type with at most one point has the relative dimension of its source, its only
 possibly nonempty fibre being the whole space. -/
-theorem relDim_of_subsingleton [Subsingleton Y] (f : X → Y) :
+@[simp]
+theorem relDim_eq_topologicalKrullDim_of_subsingleton [Subsingleton Y] (f : X → Y) :
     relDim f = topologicalKrullDim X := by
   refine le_antisymm (relDim_le_topologicalKrullDim f) ?_
   cases isEmpty_or_nonempty X with
-  | inl _ => simp [topologicalKrullDim_eq_bot_iff.2 ‹_›]
+  | inl h => simpa using h
   | inr h =>
     obtain ⟨x⟩ := h
     have hfib : f ⁻¹' {f x} = Set.univ :=

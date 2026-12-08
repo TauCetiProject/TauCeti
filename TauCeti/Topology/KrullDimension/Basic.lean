@@ -48,6 +48,9 @@ closed, since a proper specialization of such a point would have codimension at 
   Krull dimension is `⊥` exactly on the empty space, and nonnegative exactly on nonempty spaces.
 * `TauCeti.topologicalKrullDim_eq_zero_of_subsingleton`: a one-point space has Krull dimension
   zero.
+* `TauCeti.fiberHomeomorph` and `TauCeti.topologicalKrullDim_fiber_eq`: the fibre `f ⁻¹' {y}` of
+  a map is homeomorphic to the subtype `{x // f x = y}`, empty fibres included, so the two have the
+  same Krull dimension.
 * `TauCeti.nontrivial_of_topologicalKrullDim_pos`: a space of positive Krull dimension has at
   least two points.
 * `Specializes.one_le_topologicalKrullDim_of_ne`: a T₀ space with a proper specialization has
@@ -182,6 +185,7 @@ theorem height_le_topologicalKrullDim {α : Type*} [TopologicalSpace α] (x : α
 
 /-- The Krull dimension of a topological space is `⊥` exactly when the space is empty: a point
 `x` gives the irreducible closed subset `closure {x}`, and irreducible sets are nonempty. -/
+@[simp]
 theorem topologicalKrullDim_eq_bot_iff {α : Type*} [TopologicalSpace α] :
     topologicalKrullDim α = ⊥ ↔ IsEmpty α := by
   rw [topologicalKrullDim, krullDim_eq_bot_iff]
@@ -197,10 +201,32 @@ theorem topologicalKrullDim_nonneg_iff {α : Type*} [TopologicalSpace α] :
     fun ⟨x⟩ ↦ ⟨⟨closure {x}, isIrreducible_singleton.closure, isClosed_closure⟩⟩⟩
 
 /-- A one-point topological space has Krull dimension zero. -/
+@[simp]
 theorem topologicalKrullDim_eq_zero_of_subsingleton {α : Type*} [TopologicalSpace α]
     [Nonempty α] [Subsingleton α] : topologicalKrullDim α = 0 :=
   le_antisymm (topologicalKrullDim_zero_of_discreteTopology α)
     (topologicalKrullDim_nonneg_iff.2 ‹_›)
+
+/-- The fibre `f ⁻¹' {y}` of a map from a topological space, with its subspace topology, is
+homeomorphic to the subtype `{x // f x = y}`. -/
+def fiberHomeomorph {X Y : Type*} [TopologicalSpace X] (f : X → Y) (y : Y) :
+    (f ⁻¹' {y}) ≃ₜ {x // f x = y} :=
+  (Homeomorph.refl X).subtype fun _ ↦ Set.mem_singleton_iff
+
+@[simp]
+theorem fiberHomeomorph_apply_coe {X Y : Type*} [TopologicalSpace X] (f : X → Y) (y : Y)
+    (x : f ⁻¹' {y}) : (fiberHomeomorph f y x : X) = x :=
+  (rfl)
+
+@[simp]
+theorem fiberHomeomorph_symm_apply_coe {X Y : Type*} [TopologicalSpace X] (f : X → Y) (y : Y)
+    (x : {x // f x = y}) : ((fiberHomeomorph f y).symm x : X) = x :=
+  (rfl)
+
+/-- The subtype `{x // f x = y}` has the Krull dimension of the fibre `f ⁻¹' {y}`. -/
+theorem topologicalKrullDim_fiber_eq {X Y : Type*} [TopologicalSpace X] (f : X → Y) (y : Y) :
+    topologicalKrullDim {x // f x = y} = topologicalKrullDim (f ⁻¹' {y}) :=
+  ((fiberHomeomorph f y).isHomeomorph.topologicalKrullDim_eq).symm
 
 /-- A topological space of positive Krull dimension has at least two points. -/
 theorem nontrivial_of_topologicalKrullDim_pos {α : Type*} [TopologicalSpace α]
