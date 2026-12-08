@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
 
@@ -22,6 +23,9 @@ point has a neighbourhood on which the functions are eventually bounded above
 and each of the finitely many earlier functions is bounded on the compact set. A finite family of
 functions continuous on a compact set has a common upper bound
 (`IsCompact.exists_forall_le_of_finite_continuousOn`).
+
+A compactly supported function on a linear order without maximum vanishes eventually along
+`atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
 -/
 
 public section
@@ -101,3 +105,11 @@ theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [Top
     ∃ M, ∀ x ∈ K, ∀ i, f i x ≤ M := by
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun i ↦ hK.image_of_continuousOn (hf i)).bddAbove
   exact ⟨M, fun x hx i ↦ hM (mem_iUnion.2 ⟨i, mem_image_of_mem (f i) hx⟩)⟩
+
+/-- A compactly supported function on a linear order with no maximum vanishes eventually along
+`atTop`. -/
+theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpace α]
+    [LinearOrder α] [ClosedIciTopology α] [NoMaxOrder α] [Zero M] {f : α → M}
+    (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
+  (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
+    (atTop_le_cocompact.trans cocompact_le_coclosedCompact)
