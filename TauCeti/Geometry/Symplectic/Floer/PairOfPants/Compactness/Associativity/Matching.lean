@@ -135,30 +135,13 @@ private theorem inputReading {i : Fin 3} (hH : Periodic (H i) 1)
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
             associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) w))
           z).toLinearMap := by
-  obtain ⟨ha, hsep, -⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
   -- Beyond `max T₀ 2` the datum is `H_i(t) dt` on the moved end, the structures are those of the
   -- end, and the moved end avoids the punctures.
-  have hUq (ζ : ℝ × ℝ) (hζ : max T₀ 2 < ζ.1) :
-      realChart (fun w ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * w) (positiveEndChart .zero ζ) ∈
-          {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
-            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} := by
-    rw [realChart_add_mul_positiveEndChart_zero]
-    exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
-      (by linarith [le_max_right T₀ 2])
-  have hJq (s t : ℝ) (x : M) (hs : max T₀ 2 ≤ s) :
-      J (realChart (fun w ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
-        associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * w)
-          (positiveEndChart .zero (s, t))) x = Jin t x := by
-    rw [realChart_add_mul_positiveEndChart_zero]
-    exact hJe s t x ((le_max_left T₀ 2).trans hs)
+  obtain ⟨ha, hKH, hJq, hUq⟩ :=
+    inputEnd_associativityPerturbation (Hout := Hout) (G := G) (G' := G') hH hL τ hJe
   have h := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_realChart_add_mul_positiveEndChart
-    (H := fun _ ↦ H i) (q := .zero) (ha i)
-    (fun w x hw ↦ associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (G := G)
-      (G' := G') (Hout := Hout) hL τ hH ((le_max_right T₀ 2).trans hw) x)
-    hH (fun t ↦ (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero)
+    (H := fun _ ↦ H i) (q := .zero) ha hKH hH
+    (fun t ↦ (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero)
     (isOpen_forall_ne equivRealProdCLM.symm.continuous) hUq (by norm_num) hu hJq hfl
   -- Read through `w ↦ c τ i + a τ i w` and the positive end chart of `0`, the end is read
   -- through its end lift, and the end Hamiltonian of the input end `0` is `H_i`.
@@ -199,36 +182,13 @@ private theorem outputReading (hHout : Periodic Hout 1)
         (Jout (-z.2) (u (endChart .inf (-z))))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -Hout (-w.2) x)
           (fun w ↦ u (endChart .inf (-w))) z).toLinearMap := by
-  obtain ⟨-, -, hcn⟩ :=
-    associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
-      (by linarith) τ
   -- Beyond `max T₀ 2` the datum is `Hout(t) dt` on the output end, the structures are those of the
-  -- end, and the output end avoids the punctures, which lie in the disc of radius `2 e^{2π}`.
-  have hUq (ζ : ℝ × ℝ) (hζ : max T₀ 2 < ζ.1) :
-      realChart (fun w ↦ 0 + 1 * w) (positiveEndChart .inf ζ) ∈
-        {z : ℝ × ℝ | ∀ j, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} := by
-    intro j hj
-    rw [TauCeti.Complex.realChart_zero_add_one_mul] at hj
-    have hne : equivRealProdCLM.symm (positiveEndChart .inf ζ) ≠ 0 := by
-      rw [positiveEndChart_apply, ← Puncture.endCenter_inf]
-      exact equivRealProdCLM_symm_endChart_ne_endCenter _ _
-    have hlt := (lt_fst_positiveEndCoord_inf_iff (r := max T₀ 2) hne).1
-      (by rwa [fst_positiveEndCoord_positiveEndChart])
-    rw [hj] at hlt
-    have hexp : Real.exp (2 * π) ≤ Real.exp (2 * π * max T₀ 2) :=
-      Real.exp_le_exp.2 (by nlinarith [Real.pi_pos, le_max_right T₀ 2])
-    linarith [hcn j, norm_nonneg (associativityScale (Real.exp (-(2 * π * L)) / 4) τ j)]
-  have hJq (s t : ℝ) (x : M) (hs : max T₀ 2 ≤ s) :
-      J (realChart (fun w ↦ 0 + 1 * w) (positiveEndChart .inf (s, t))) x = Jout (-t) x := by
-    rw [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_mk, Puncture.endSign_inf,
-      neg_one_mul, neg_one_mul]
-    exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)
+  -- end, and the output end avoids the punctures.
+  obtain ⟨hKH, hJq, hUq⟩ :=
+    outputEnd_associativityPerturbation (H := H) (G := G) (G' := G') hHout hL τ hJe
   have h := contMDiffOn_and_periodic_and_isComplexLinearMap_comp_realChart_add_mul_positiveEndChart
-    (H := fun _ ↦ Hout) (q := .inf) (c := 0) one_ne_zero
-    (fun w x hw ↦ associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf
-      (H := H) (G := G) (G' := G') hL τ hHout ((le_max_right T₀ 2).trans hw) x)
-    hHout (fun t ↦ (hHouts.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero)
+    (H := fun _ ↦ Hout) (q := .inf) (c := 0) one_ne_zero hKH hHout
+    (fun t ↦ (hHouts.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero)
     (isOpen_forall_ne equivRealProdCLM.symm.continuous) hUq (by norm_num) hu hJq hfl
   -- Read through the identity, the end is read in its positive end chart, and the end
   -- Hamiltonian of the output end is `-Hout(-t)`.
