@@ -293,8 +293,7 @@ noncomputable def ContFDRep.ofContRepresentationIso {π : ContRepresentation �
   let E := ((FDRep.ofShrinkEquiv π.toRepresentation).trans
     (Representation.Equiv.mk (σ := π'.toRepresentation) e fun g ↦ LinearMap.ext (he g))).trans
       (FDRep.ofShrinkEquiv π'.toRepresentation).symm
-  ObjectProperty.isoMk _ <| E.toLinearEquiv.toFDRepIso fun g x ↦
-    Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g x
+  ObjectProperty.isoMk _ E.toFDRepIso
 
 /-- A continuous representation on a zero space is a zero object of `ContFDRep 𝕜 G`. -/
 theorem ContFDRep.isZero_ofContRepresentation [Subsingleton V] (π : ContRepresentation 𝕜 G V)
@@ -390,8 +389,7 @@ theorem exists_iso_ofContRepresentation (X : ContFDRep 𝕜 G) :
   let E := (Representation.Equiv.mk (ρ := X.obj.ρ) (σ := σ.toRepresentation) b.equivFun
     fun g ↦ LinearMap.ext fun x ↦ (hb g x).symm).trans
       (FDRep.ofShrinkEquiv σ.toRepresentation).symm
-  exact ⟨σ, hσ, ⟨ObjectProperty.isoMk _ <| E.toLinearEquiv.toFDRepIso fun g x ↦
-    Representation.IntertwiningMap.isIntertwining _ _ E.toIntertwiningMap g x⟩⟩
+  exact ⟨σ, hσ, ⟨ObjectProperty.isoMk _ E.toFDRepIso⟩⟩
 
 end ContFDRep
 

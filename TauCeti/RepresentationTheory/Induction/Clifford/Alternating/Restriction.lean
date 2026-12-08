@@ -219,46 +219,22 @@ private theorem alternatingCoindEquivProd_intertwines
   classical
   let s := Equiv.swap i j
   have hs : s ∉ alternatingGroup α := swap_notMem_alternatingGroup i j hij
-  have hss : s * s = 1 := by simp [s]
   simp only [alternatingCoindEquivProd_apply, Representation.prod_apply_apply]
   apply Prod.ext
   · simpa [Representation.coe_coind_apply, Representation.ofLinearCharacter_apply] using
       f.property g 1
-  · have h := f.property (MulAut.conjNormal s g) s
-    simpa [Representation.coe_coind_apply, Representation.ofLinearCharacter_apply,
-      MulAut.conjNormal_apply, mul_assoc,
-      hss, χ.map_conjNormal_alternatingGroup_eq_inv hs] using h
+  · have hmul : s * (g : Equiv.Perm α) =
+        (MulAut.conjNormal s g : Equiv.Perm α) * s := by
+      simp [MulAut.conjNormal_apply, mul_assoc]
+    -- Move the odd representative to the right; its conjugation inverts the character.
+    simp only [Representation.coe_coind_apply, Representation.ofLinearCharacter_apply]
+    rw [hmul, f.property, Representation.ofLinearCharacter_apply,
+      χ.map_conjNormal_alternatingGroup_eq_inv hs]
+    rfl
 
 end Coind
 
 section Transport
-
--- `Subgroup.resFDRep` is `Action.res` along the subgroup inclusion. It keeps the
--- FGModuleCat object and precomposes its action; evaluating removes the bundled
--- FDRep/Action endomorphism conversions on both sides.
-private theorem resFDRep_ρ [CommRing k] {G : Type v} [Group G]
-    (H : Subgroup G) (V : FDRep k G) :
-    (H.resFDRep V).ρ = V.ρ.comp H.subtype := by
-  ext g x
-  rfl
-
--- Equality of actions on the same module transports the native reflexive equivalence.
-private noncomputable def equivOfActionEq [Semiring k] {G : Type v} [Monoid G]
-    {V : Type*} [AddCommMonoid V] [Module k V]
-    {ρ σ : Representation k G V} (h : ρ = σ) : Representation.Equiv ρ σ := by
-  cases h
-  exact Representation.Equiv.refl ρ
-
--- This reads an intertwining equivalence once through the native pointwise FDRep constructor.
--- The target action equation changes only the equivariance proof, not the underlying map.
-private noncomputable def fdRepIsoOfEquiv [CommRing k] {G : Type v} [Monoid G]
-    {X Y : FDRep k G} {σ : Representation k G Y} (e : Representation.Equiv X.ρ σ)
-    (hσ : Y.ρ = σ) : X ≅ Y :=
-  e.toLinearEquiv.toFDRepIso fun g x ↦ by
-    rw [hσ]
-    simpa only [Representation.Equiv.toLinearEquiv_apply,
-      Representation.Equiv.coe_toIntertwiningMap] using
-      Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
 
 variable [Field k]
 
@@ -276,7 +252,7 @@ private noncomputable def alternatingResIndEquivOfPair
   let τ := Representation.ofLinearCharacter χ⁻¹
   let eA : Representation.Equiv
       ((forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))).obj A).ρ σ :=
-    equivOfActionEq ((FDRep.forget₂_ρ A).trans (FDRep.of_ρ' σ))
+    .ofEq ((FDRep.forget₂_ρ A).trans (FDRep.of_ρ' σ))
   let e₀ := ((indFDRepForgetEquiv A).trans
     (eA.ind (alternatingGroup α).subtype)).res (alternatingGroup α).subtype
   let e₁ := (Representation.indCoindEquiv σ).res (alternatingGroup α).subtype
@@ -289,13 +265,13 @@ private noncomputable def alternatingResIndEquivOfPair
   have hX : X.ρ =
       (((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype := by
-    exact (resFDRep_ρ (alternatingGroup α) (indFDRep A)).trans
+    exact ((alternatingGroup α).resFDRep_ρ (indFDRep A)).trans
       (congrArg (fun ρ ↦ ρ.comp (alternatingGroup α).subtype)
         (FDRep.forget₂_ρ (indFDRep A)).symm)
   let eX : Representation.Equiv X.ρ
       ((((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype) :=
-    equivOfActionEq hX
+    .ofEq hX
   exact eX.trans ((e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm)
 
 end Transport
@@ -317,9 +293,11 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   let σ := Representation.ofLinearCharacter χ
   let τ := Representation.ofLinearCharacter χ⁻¹
   let e := alternatingResIndEquivOfPair χ i j hij
-  let iX : X ≅ FDRep.ofShrink (σ.prod τ) := fdRepIsoOfEquiv e rfl
-  let iA : FDRep.ofShrink σ ≅ A := fdRepIsoOfEquiv (FDRep.ofShrinkEquiv σ) (FDRep.of_ρ' σ)
-  let iB : FDRep.ofShrink τ ≅ B := fdRepIsoOfEquiv (FDRep.ofShrinkEquiv τ) (FDRep.of_ρ' τ)
+  let iX : X ≅ FDRep.ofShrink (σ.prod τ) := e.toFDRepIso
+  let iA : FDRep.ofShrink σ ≅ A :=
+    ((FDRep.ofShrinkEquiv σ).trans (.ofEq (FDRep.of_ρ' σ).symm)).toFDRepIso
+  let iB : FDRep.ofShrink τ ≅ B :=
+    ((FDRep.ofShrinkEquiv τ).trans (.ofEq (FDRep.of_ρ' τ).symm)).toFDRepIso
   exact ⟨iX ≪≫ FDRep.ofShrinkProdIso σ τ ≪≫ biprod.mapIso iA iB⟩
 
 variable [CharZero k]

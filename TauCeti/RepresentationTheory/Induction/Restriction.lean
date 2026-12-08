@@ -121,6 +121,19 @@ theorem _root_.Subgroup.forget₂_obj_resFDRep (S : Subgroup G) (B : FDRep k G) 
 
 end Representation
 
+section Action
+
+variable [CommRing k]
+
+/-- Restricting an FDRep preserves its carrier and precomposes its action by the inclusion. -/
+@[simp]
+theorem _root_.Subgroup.resFDRep_ρ (S : Subgroup G) (B : FDRep k G) :
+    (S.resFDRep B).ρ = B.ρ.comp S.subtype := by
+  ext g x
+  rfl
+
+end Action
+
 section Character
 
 variable [Field k]
