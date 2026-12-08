@@ -497,10 +497,12 @@ theorem flip_eq_smul_iff_restrict_of_exists_eq_smul {K M : Type*} [Field K]
       (B.restrict W).flip = c • B.restrict W := by
     ext x y
     simpa only [LinearMap.BilinForm.restrict_apply, LinearMap.BilinForm.flip_apply,
-      LinearMap.smul_apply] using congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) h
+      LinearMap.domRestrict_apply, LinearMap.smul_apply] using
+      congrArg (fun F : LinearMap.BilinForm K M ↦ F x y) h
   refine ⟨restrict s, fun h ↦ ?_⟩
   obtain ⟨c, hc⟩ := hflip
-  have hcs : c = s := smul_left_injective K hW ((restrict c hc).symm.trans h)
+  have cancel : Function.Injective (fun c : K ↦ c • B.restrict W) := smul_left_injective K hW
+  have hcs : c = s := cancel ((restrict c hc).symm.trans h)
   exact hcs ▸ hc
 
 end LinearMap.BilinForm
