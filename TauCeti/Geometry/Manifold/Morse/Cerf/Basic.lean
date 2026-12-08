@@ -156,13 +156,14 @@ theorem hasManifoldBirthDeathCriticalPointsOn_of_isManifoldNondegenerateCritical
   have hcrit
       (hc : fderiv ℝ (fun y ↦ f z.1 ((extChartAt I z.2).symm y)) (extChartAt I z.2 z.2) = 0) :
       z.2 ∈ criticalPoints I (f z.1) := by
-    rw [mem_criticalPoints, mvfderiv_eq_fderiv_comp_extChartAt_symm]
+    rw [mem_criticalPoints, mvfderiv_eq_fderiv_comp_extChartAt_symm, Function.comp_def]
     exact hc
   refine hasBirthDeathCriticalPointsOn_of_isNondegenerateCriticalPoint ?_ ?_ <;>
     simp only [mem_singleton_iff, forall_eq] <;> intro hc
   · exact (hf z hz (hcrit hc)).contDiffAt_comp_prodMap_extend_symm
       (IsManifold.chart_mem_maximalAtlas z.2) (mem_chart_source H z.2)
-  · exact (isManifoldNondegenerateCriticalPoint_iff I).mp (h z hz (hcrit hc))
+  · simpa only [Function.comp_def] using
+      (isManifoldNondegenerateCriticalPoint_iff I).mp (h z hz (hcrit hc))
 
 variable [FiniteDimensional ℝ E]
 

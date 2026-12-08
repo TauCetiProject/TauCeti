@@ -100,8 +100,7 @@ theorem hasBirthDeathCriticalPointsOn_singleton_comp_iff [FiniteDimensional ℝ 
       fderiv ℝ (fderiv ℝ (g t)) (h x) (e v) (e w) := by
     have key := fderiv_fderiv_comp_apply_of_fderiv_eq_zero (f := g t) (hgt.of_le (by norm_num))
       (hh.of_le (by norm_num)) hc v w
-    rw [← he] at key
-    exact key
+    simpa only [← he, ContinuousLinearEquiv.coe_coe, Function.comp_def] using key
   have hHker (v : E) : fderiv ℝ (fderiv ℝ (fun y ↦ g t (h y))) x v = 0 ↔
       fderiv ℝ (fderiv ℝ (g t)) (h x) (e v) = 0 := by
     have : fderiv ℝ (fderiv ℝ (fun y ↦ g t (h y))) x v =
