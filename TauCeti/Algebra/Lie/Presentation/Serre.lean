@@ -300,10 +300,10 @@ theorem neg_swap (h : IsSerreSystem R CM H E F) :
   lie_H_F i j := by rw [neg_lie, lie_neg, neg_neg, h.lie_H_E i j, smul_neg, neg_neg]
   ad_pow_lie_E_E i j := by
     rw [neg_lie, lie_neg, neg_neg]
-    exact ad_neg_pow_apply_eq_zero (h.ad_pow_lie_F_F i j)
+    exact ad_neg_pow_apply_eq_zero_iff.mpr (h.ad_pow_lie_F_F i j)
   ad_pow_lie_F_F i j := by
     rw [neg_lie, lie_neg, neg_neg]
-    exact ad_neg_pow_apply_eq_zero (h.ad_pow_lie_E_E i j)
+    exact ad_neg_pow_apply_eq_zero_iff.mpr (h.ad_pow_lie_E_E i j)
 
 /-! ### Single-bond and nested brackets
 
