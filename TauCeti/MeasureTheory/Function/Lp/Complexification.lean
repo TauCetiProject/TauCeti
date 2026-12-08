@@ -140,15 +140,22 @@ def complexificationEquiv : WithLp 2 (Complexification (Lp ℝ p μ)) ≃L[ℂ] 
 /-- `MeasureTheory.Lp.complexificationEquiv` sends `f + i g` to `f + i g`. -/
 theorem complexificationEquiv_apply (z : WithLp 2 (Complexification (Lp ℝ p μ))) :
     complexificationEquiv p μ z = (RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.re +
-      Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.im :=
-  (rfl)
+      Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.im := by
+  -- Mathlib has no `apply` lemma for `LinearEquiv.toContinuousLinearEquivOfBounds`: its forward
+  -- map is the underlying linear equivalence by definition.
+  change ofComplexificationₗ z = _
+  simp only [ofComplexificationₗ, LinearMap.coe_mk, AddHom.coe_mk,
+    ContinuousLinearMap.compLpL_apply]
 
 /-- The inverse of `MeasureTheory.Lp.complexificationEquiv` takes the real and imaginary parts. -/
 @[simp]
 theorem complexificationEquiv_symm_apply (F : Lp ℂ p μ) :
     (complexificationEquiv p μ).symm F =
-      toLp 2 ⟨(RCLike.reCLM (K := ℂ)).compLp F, (RCLike.imCLM (K := ℂ)).compLp F⟩ :=
-  (rfl)
+      toLp 2 ⟨(RCLike.reCLM (K := ℂ)).compLp F, (RCLike.imCLM (K := ℂ)).compLp F⟩ := by
+  -- As above, the inverse is the inverse of the underlying linear equivalence by definition.
+  change toComplexificationₗ F = _
+  simp only [toComplexificationₗ, LinearMap.coe_mk, AddHom.coe_mk,
+    ContinuousLinearMap.compLpL_apply]
 
 /-- The image of `f + i g` under `MeasureTheory.Lp.complexificationEquiv` is the function
 `x ↦ f x + i g x`. -/

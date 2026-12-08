@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.D1p0.Basic
-public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
+public import TauCeti.Analysis.Distribution.TestFunction.Lp
+public import TauCeti.Analysis.Sobolev.D1p0.Range
 public import TauCeti.MeasureTheory.Function.Lp.Complexification
-import TauCeti.Analysis.Sobolev.D1p0.Range
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -26,7 +26,8 @@ The space is built as the `L²` complexification of the real Hilbert space `D^{1
 `TauCeti.HomogeneousH1 E = WithLp 2 (Complexification (D1p0 volume ⊤ 2))`: an element is a pair
 of real elements, its real and imaginary parts. This makes `\dot H^1(E)` a complex Hilbert space
 outright, with the complex inner product `⟪f, g⟫ = ∫ ⟪∇f, ∇g⟫` of the complex gradients
-(`TauCeti.HomogeneousH1.inner_eq_integral`). The real Sobolev embedding of each part, read through
+(`TauCeti.HomogeneousH1.inner_eq_integral`). The real Sobolev embedding
+`TauCeti.D1p0.sobolevEmbeddingTopL` of each part, read through
 `L^{2*}(E; ℂ) ≅ L^{2*}(E; ℝ) ⊕ i L^{2*}(E; ℝ)` (`MeasureTheory.Lp.complexificationEquiv`), gives
 the complex Sobolev embedding
 `TauCeti.HomogeneousH1.sobolevEmbeddingL : \dot H^1(E) →L[ℂ] L^{2*}(E; ℂ)`, `u + i v ↦ u + i v`.
@@ -42,7 +43,11 @@ the real embedding; on a Euclidean space they force `d ≥ 3` and `q = 2*`.
 
 * `TauCeti.HomogeneousH1`: the complex Hilbert space `\dot H^1(E)`.
 * `TauCeti.HomogeneousH1.gradient`: the complex gradient `∇f = ∇u + i ∇v` of `f = u + i v`, with
-  `TauCeti.HomogeneousH1.inner_eq_integral` and `TauCeti.HomogeneousH1.norm_sq_eq_integral`.
+  `TauCeti.HomogeneousH1.inner_eq_integral` and `TauCeti.HomogeneousH1.norm_sq_eq_integral`. Its
+  real and imaginary parts are the weak gradients of the real and imaginary parts of the function
+  `f` represents (`TauCeti.HomogeneousH1.hasWeakFDerivOn_reCLM_compLp_sobolevEmbeddingL`,
+  `TauCeti.HomogeneousH1.hasWeakFDerivOn_imCLM_compLp_sobolevEmbeddingL`), and on test functions it
+  is the pointwise gradient (`TauCeti.HomogeneousH1.gradient_ofTestFunctionₗ_ae`).
 * `TauCeti.HomogeneousH1.ofTestFunctionₗ`: the complex test functions inside `\dot H^1(E)`, a dense
   subspace (`TauCeti.HomogeneousH1.denseRange_ofTestFunctionₗ`).
 * `TauCeti.HomogeneousH1.sobolevEmbeddingL`: the Sobolev embedding `\dot H^1(E) → L^{2*}(E; ℂ)`,
@@ -50,7 +55,10 @@ the real embedding; on a Euclidean space they force `d ≥ 3` and `q = 2*`.
   `TauCeti.HomogeneousH1.norm_sobolevEmbeddingL_le` (`‖f‖_{2*} ≤ √2 C ‖∇f‖₂` with the constant `C`
   of the real embedding), `TauCeti.HomogeneousH1.sobolevEmbeddingL_injective` and
   `TauCeti.HomogeneousH1.sobolevEmbeddingL_ofTestFunctionₗ` (it is the identity on test
-  functions).
+  functions). Its real and imaginary parts are the real embedding
+  `TauCeti.D1p0.sobolevEmbeddingTopL` of the two parts
+  (`TauCeti.HomogeneousH1.reCLM_compLp_sobolevEmbeddingL`,
+  `TauCeti.HomogeneousH1.imCLM_compLp_sobolevEmbeddingL`).
 
 ## References
 
@@ -69,7 +77,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory Module TopologicalSpace WithLp
-open scoped ENNReal InnerProductSpace Distributions
+open scoped ENNReal Gradient InnerProductSpace Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -88,7 +96,9 @@ namespace HomogeneousH1
 /-! ### The gradient and the inner product -/
 
 /-- The **complex gradient** `∇f = ∇u + i ∇v` of `f = u + i v ∈ \dot H^1(E)`, with values in the
-complexification of `E`; it is defined almost everywhere. -/
+complexification of `E`; it is defined almost everywhere. Its real and imaginary parts are the
+weak gradients of the real and imaginary parts of the function `f` represents
+(`TauCeti.HomogeneousH1.hasWeakFDerivOn_reCLM_compLp_sobolevEmbeddingL`). -/
 def gradient (f : HomogeneousH1 E) (x : E) : WithLp 2 (Complexification E) :=
   toLp 2 ⟨(f.ofLp.re : Lp E 2 (volume.restrict ((⊤ : Opens E) : Set E))) x,
     (f.ofLp.im : Lp E 2 (volume.restrict ((⊤ : Opens E) : Set E))) x⟩
@@ -152,52 +162,53 @@ theorem norm_sq_eq_integral (f : HomogeneousH1 E) :
 
 /-! ### Test functions -/
 
-/-- The real part `Re φ` of a complex test function. -/
-private def reTest : 𝓓((⊤ : Opens E), ℂ) →ₗ[ℝ] 𝓓((⊤ : Opens E), ℝ) :=
-  (TestFunction.postcompCLM (𝕜 := ℝ) (RCLike.reCLM (K := ℂ))).toLinearMap
-
-/-- The imaginary part `Im φ` of a complex test function. -/
-private def imTest : 𝓓((⊤ : Opens E), ℂ) →ₗ[ℝ] 𝓓((⊤ : Opens E), ℝ) :=
-  (TestFunction.postcompCLM (𝕜 := ℝ) (RCLike.imCLM (K := ℂ))).toLinearMap
-
-/-- A real test function as a complex one. -/
-private def ofRealTest : 𝓓((⊤ : Opens E), ℝ) →ₗ[ℝ] 𝓓((⊤ : Opens E), ℂ) :=
-  (TestFunction.postcompCLM (𝕜 := ℝ) (RCLike.ofRealCLM (K := ℂ))).toLinearMap
-
 variable (E) in
 /-- **The complex test functions inside `\dot H^1(E)`**: the complex-linear map sending
 `φ ∈ C_c^∞(E; ℂ)` to the element with real part `Re φ` and imaginary part `Im φ`. Its range is dense
 (`TauCeti.HomogeneousH1.denseRange_ofTestFunctionₗ`), and the Sobolev embedding sends it back to
 `φ` (`TauCeti.HomogeneousH1.sobolevEmbeddingL_ofTestFunctionₗ`). -/
 def ofTestFunctionₗ : 𝓓((⊤ : Opens E), ℂ) →ₗ[ℂ] HomogeneousH1 E where
-  toFun φ := toLp 2 ⟨D1p0.ofTestFunctionₗ volume ⊤ 2 (reTest φ),
-    D1p0.ofTestFunctionₗ volume ⊤ 2 (imTest φ)⟩
+  toFun φ := toLp 2 ⟨D1p0.ofTestFunctionₗ volume ⊤ 2 (TestFunction.postcompCLM Complex.reCLM φ),
+    D1p0.ofTestFunctionₗ volume ⊤ 2 (TestFunction.postcompCLM Complex.imCLM φ)⟩
   map_add' φ ψ := by
     apply ofLp_injective 2
     ext <;> simp
   map_smul' c φ := by
-    have hre : reTest (c • φ) = c.re • reTest φ - c.im • imTest φ := by
-      ext x
-      simp [reTest, imTest]
-    have him : imTest (c • φ) = c.im • reTest φ + c.re • imTest φ := by
-      ext x
-      simp [reTest, imTest, add_comm]
     apply ofLp_injective 2
-    ext <;> simp [hre, him]
+    ext
+    · simp [TestFunction.postcompCLM_reCLM_smul]
+    · rw [TestFunction.postcompCLM_imCLM_smul, add_comm]
+      simp
 
 /-- The real part of the image of a test function `φ` records the gradient of `Re φ`. -/
 @[simp]
 theorem ofLp_ofTestFunctionₗ_re (φ : 𝓓((⊤ : Opens E), ℂ)) :
     (ofTestFunctionₗ E φ).ofLp.re =
-      D1p0.ofTestFunctionₗ volume ⊤ 2 (TestFunction.postcompCLM (𝕜 := ℝ) RCLike.reCLM φ) :=
+      D1p0.ofTestFunctionₗ volume ⊤ 2 (TestFunction.postcompCLM Complex.reCLM φ) :=
   (rfl)
 
 /-- The imaginary part of the image of a test function `φ` records the gradient of `Im φ`. -/
 @[simp]
 theorem ofLp_ofTestFunctionₗ_im (φ : 𝓓((⊤ : Opens E), ℂ)) :
     (ofTestFunctionₗ E φ).ofLp.im =
-      D1p0.ofTestFunctionₗ volume ⊤ 2 (TestFunction.postcompCLM (𝕜 := ℝ) RCLike.imCLM φ) :=
+      D1p0.ofTestFunctionₗ volume ⊤ 2 (TestFunction.postcompCLM Complex.imCLM φ) :=
   (rfl)
+
+/-- **The complex gradient of a test function**: the gradient of the image of `φ = u + i v` is
+`∇u + i ∇v` almost everywhere. -/
+theorem gradient_ofTestFunctionₗ_ae (φ : 𝓓((⊤ : Opens E), ℂ)) :
+    gradient (ofTestFunctionₗ E φ) =ᵐ[volume] fun x ↦
+      toLp 2 ⟨∇ (fun y ↦ (φ y).re) x, ∇ (fun y ↦ (φ y).im) x⟩ := by
+  filter_upwards [Measure.ae_le_ae_restrict_coe_opens_top (gradientTestFunctionLp_apply_ae
+      (mu := (volume : Measure E)) 2 (TestFunction.postcompCLM Complex.reCLM φ)),
+    Measure.ae_le_ae_restrict_coe_opens_top (gradientTestFunctionLp_apply_ae
+      (mu := (volume : Measure E)) 2 (TestFunction.postcompCLM Complex.imCLM φ))] with x hre him
+  apply ofLp_injective 2
+  ext
+  · rw [ofLp_gradient_re, ofLp_ofTestFunctionₗ_re, D1p0.coe_ofTestFunctionₗ, hre]
+    rfl
+  · rw [ofLp_gradient_im, ofLp_ofTestFunctionₗ_im, D1p0.coe_ofTestFunctionₗ, him]
+    rfl
 
 /-- **The complex test functions are dense in `\dot H^1(E)`.** -/
 theorem denseRange_ofTestFunctionₗ : DenseRange (ofTestFunctionₗ E) := by
@@ -207,62 +218,27 @@ theorem denseRange_ofTestFunctionₗ : DenseRange (ofTestFunctionₗ E) := by
   refine hdense.mono ?_
   intro f hf
   obtain ⟨⟨φ, hφ⟩, ⟨ψ, hψ⟩⟩ := (Submodule.mem_complexifyL2 _ f).1 hf
-  refine ⟨ofRealTest φ + Complex.I • ofRealTest ψ, ?_⟩
-  have hre : reTest (ofRealTest φ + Complex.I • ofRealTest ψ) = φ := by
-    ext x
-    simp [reTest, ofRealTest]
-  have him : imTest (ofRealTest φ + Complex.I • ofRealTest ψ) = ψ := by
-    ext x
-    simp [imTest, ofRealTest]
+  refine ⟨TestFunction.postcompCLM Complex.ofRealCLM φ +
+    Complex.I • TestFunction.postcompCLM Complex.ofRealCLM ψ, ?_⟩
   apply ofLp_injective 2
   refine Complexification.ext ?_ ?_
-  · simpa [ofTestFunctionₗ, hre] using hφ
-  · simpa [ofTestFunctionₗ, him] using hψ
+  · simpa [TestFunction.postcompCLM_reCLM_smul] using hφ
+  · simpa [TestFunction.postcompCLM_imCLM_smul] using hψ
 
 /-! ### The Sobolev embedding -/
 
 variable {q : ℝ≥0∞}
 
-/-- The real Sobolev embedding of `D^{1,2}_0(E)` into `L^q(E)` for Lebesgue measure on the whole
-space, rather than for its restriction to `E`. -/
-private def realSobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
-    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-    D1p0 (volume : Measure E) (⊤ : Opens E) 2 →L[ℝ] Lp ℝ q (volume : Measure E) :=
-  letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  (castLpₗᵢ (𝕜 := ℝ) (Measure.restrict_coe_opens_top (volume : Measure E))).toLinearIsometry
-    |>.toContinuousLinearMap.comp (D1p0.sobolevEmbeddingL hexp)
-
-/-- Passing from the restricted measure to Lebesgue measure does not move the representative. -/
-private theorem coe_realSobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
-    (u : D1p0 (volume : Measure E) (⊤ : Opens E) 2) :
-    ⇑(realSobolevEmbeddingL hexp u) = ⇑(D1p0.sobolevEmbeddingL hexp u) := by
-  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  exact funext fun x ↦ coeFn_castLpₗᵢ _ _ x
-
-/-- Passing from the restricted measure to Lebesgue measure does not change the norm. -/
-private theorem norm_realSobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
-    (u : D1p0 (volume : Measure E) (⊤ : Opens E) 2) :
-    ‖realSobolevEmbeddingL hexp u‖ = ‖D1p0.sobolevEmbeddingL hexp u‖ := by
-  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  exact LinearIsometryEquiv.norm_map _ _
-
-/-- The real Sobolev embedding on the whole space is injective. -/
-private theorem realSobolevEmbeddingL_injective (hq : q ≠ ∞)
-    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
-    Function.Injective (realSobolevEmbeddingL (E := E) hexp) := by
-  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  exact (LinearIsometryEquiv.injective _).comp (D1p0.sobolevEmbeddingL_injective hq hexp)
-
 /-- **The Sobolev embedding `\dot H^1(E) → L^q(E; ℂ)`**, for `1/q + 1/d = 1/2`: it sends `u + i v`
 to the complex function `u + i v`, where `u` and `v` are read in `L^q` through the real Sobolev
-embedding `TauCeti.D1p0.sobolevEmbeddingL`. The results about it assume `q ≠ ∞`, which with the
+embedding `TauCeti.D1p0.sobolevEmbeddingTopL`. The results about it assume `q ≠ ∞`, which with the
 exponent relation means `d ≥ 3` and `q = 2d/(d - 2)`. -/
 def sobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
     HomogeneousH1 E →L[ℂ] Lp ℂ q (volume : Measure E) :=
   letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   (Lp.complexificationEquiv q (volume : Measure E)).toContinuousLinearMap.comp
-    (realSobolevEmbeddingL hexp).complexifyL2
+    (D1p0.sobolevEmbeddingTopL hexp).complexifyL2
 
 /-- The Sobolev embedding applies the real one to both parts and reads the result through
 `MeasureTheory.Lp.complexificationEquiv`. -/
@@ -271,29 +247,29 @@ private theorem sobolevEmbeddingL_eq (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0�
     letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
     sobolevEmbeddingL hexp f =
       Lp.complexificationEquiv q (volume : Measure E)
-        ((realSobolevEmbeddingL hexp).complexifyL2 f) :=
+        ((D1p0.sobolevEmbeddingTopL hexp).complexifyL2 f) :=
   (rfl)
 
 /-- The real part of the image of `f = u + i v` under the Sobolev embedding is the image of `u`
 under the real Sobolev embedding. -/
 @[simp]
-theorem coe_reCLM_compLp_sobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
+theorem reCLM_compLp_sobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (f : HomogeneousH1 E) :
-    ⇑((RCLike.reCLM (K := ℂ)).compLp (sobolevEmbeddingL hexp f)) =
-      ⇑(D1p0.sobolevEmbeddingL hexp f.ofLp.re) := by
+    (RCLike.reCLM (K := ℂ)).compLp (sobolevEmbeddingL hexp f) =
+      D1p0.sobolevEmbeddingTopL hexp f.ofLp.re := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  rw [← coe_realSobolevEmbeddingL hexp, sobolevEmbeddingL_eq, Lp.reCLM_compLp_complexificationEquiv,
+  rw [sobolevEmbeddingL_eq, Lp.reCLM_compLp_complexificationEquiv,
     ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply_re]
 
 /-- The imaginary part of the image of `f = u + i v` under the Sobolev embedding is the image of
 `v` under the real Sobolev embedding. -/
 @[simp]
-theorem coe_imCLM_compLp_sobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
+theorem imCLM_compLp_sobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (f : HomogeneousH1 E) :
-    ⇑((RCLike.imCLM (K := ℂ)).compLp (sobolevEmbeddingL hexp f)) =
-      ⇑(D1p0.sobolevEmbeddingL hexp f.ofLp.im) := by
+    (RCLike.imCLM (K := ℂ)).compLp (sobolevEmbeddingL hexp f) =
+      D1p0.sobolevEmbeddingTopL hexp f.ofLp.im := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  rw [← coe_realSobolevEmbeddingL hexp, sobolevEmbeddingL_eq, Lp.imCLM_compLp_complexificationEquiv,
+  rw [sobolevEmbeddingL_eq, Lp.imCLM_compLp_complexificationEquiv,
     ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply_im]
 
 /-- The image of `f = u + i v` under the Sobolev embedding is the function `x ↦ u x + i v x`. -/
@@ -303,12 +279,29 @@ theorem coeFn_sobolevEmbeddingL (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻
       (D1p0.sobolevEmbeddingL hexp f.ofLp.re x : ℂ) +
         Complex.I * D1p0.sobolevEmbeddingL hexp f.ofLp.im x := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  filter_upwards [Lp.coeFn_complexificationEquiv ((realSobolevEmbeddingL hexp).complexifyL2 f)]
+  filter_upwards [Lp.coeFn_complexificationEquiv ((D1p0.sobolevEmbeddingTopL hexp).complexifyL2 f)]
     with x hx
-  rw [sobolevEmbeddingL_eq, hx,
-    ContinuousLinearMap.ofLp_complexifyL2_apply]
+  rw [sobolevEmbeddingL_eq, hx, ContinuousLinearMap.ofLp_complexifyL2_apply]
   simp only [ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im,
-    coe_realSobolevEmbeddingL]
+    D1p0.coeFn_sobolevEmbeddingTopL]
+
+/-- **The complex gradient is the weak gradient, real part**: the real part of the image of `f`
+under the Sobolev embedding has weak gradient the real part of `∇f`. -/
+theorem hasWeakFDerivOn_reCLM_compLp_sobolevEmbeddingL (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E) :
+    HasWeakFDerivOn volume ⊤ ((RCLike.reCLM (K := ℂ)).compLp (sobolevEmbeddingL hexp f))
+      fun x ↦ innerSL ℝ (gradient f x).ofLp.re := by
+  rw [reCLM_compLp_sobolevEmbeddingL]
+  exact D1p0.hasWeakFDerivOn_sobolevEmbeddingTopL hq hexp f.ofLp.re
+
+/-- **The complex gradient is the weak gradient, imaginary part**: the imaginary part of the image
+of `f` under the Sobolev embedding has weak gradient the imaginary part of `∇f`. -/
+theorem hasWeakFDerivOn_imCLM_compLp_sobolevEmbeddingL (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (f : HomogeneousH1 E) :
+    HasWeakFDerivOn volume ⊤ ((RCLike.imCLM (K := ℂ)).compLp (sobolevEmbeddingL hexp f))
+      fun x ↦ innerSL ℝ (gradient f x).ofLp.im := by
+  rw [imCLM_compLp_sobolevEmbeddingL]
+  exact D1p0.hasWeakFDerivOn_sobolevEmbeddingTopL hq hexp f.ofLp.im
 
 /-- **The Sobolev inequality on `\dot H^1(E)`**: `‖f‖_q ≤ √2 C ‖∇f‖₂`, with the constant
 `C = MeasureTheory.SNormLESNormFDerivOfEqConst ℝ volume 2` of the real Sobolev embedding, which
@@ -318,21 +311,16 @@ theorem norm_sobolevEmbeddingL_le (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ
     ‖sobolevEmbeddingL hexp f‖ ≤
       √2 * SNormLESNormFDerivOfEqConst ℝ (volume : Measure E) 2 * ‖f‖ := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  -- The complexified real embedding has the bound of the real one, part by part.
-  have hT : ‖(realSobolevEmbeddingL hexp).complexifyL2 f‖ ≤
-      SNormLESNormFDerivOfEqConst ℝ (volume : Measure E) 2 * ‖f‖ := by
-    have hb (u : D1p0 (volume : Measure E) (⊤ : Opens E) 2) :
-        ‖realSobolevEmbeddingL hexp u‖ ^ 2 ≤
-          (SNormLESNormFDerivOfEqConst ℝ (volume : Measure E) 2 : ℝ) ^ 2 * ‖u‖ ^ 2 := by
-      rw [norm_realSobolevEmbeddingL, ← mul_pow]
-      exact pow_le_pow_left₀ (norm_nonneg _) (D1p0.norm_sobolevEmbeddingL_le hq hexp u) 2
-    rw [← sq_le_sq₀ (norm_nonneg _) (by positivity), mul_pow, complexification_norm_sq_eq,
-      complexification_norm_sq_eq, mul_add, ContinuousLinearMap.ofLp_complexifyL2_apply,
-      ContinuousLinearMap.complexify_apply_re, ContinuousLinearMap.complexify_apply_im]
-    exact add_le_add (hb _) (hb _)
+  have hT : ‖D1p0.sobolevEmbeddingTopL (mu := (volume : Measure E)) hexp‖ ≤
+      SNormLESNormFDerivOfEqConst ℝ (volume : Measure E) 2 :=
+    ContinuousLinearMap.opNorm_le_bound _ NNReal.zero_le_coe
+      (D1p0.norm_sobolevEmbeddingTopL_le hq hexp)
   calc ‖sobolevEmbeddingL hexp f‖
-      ≤ √2 * ‖(realSobolevEmbeddingL hexp).complexifyL2 f‖ :=
+      ≤ √2 * ‖(D1p0.sobolevEmbeddingTopL hexp).complexifyL2 f‖ :=
         Lp.norm_complexificationEquiv_le _
+    _ ≤ √2 * (‖D1p0.sobolevEmbeddingTopL (mu := (volume : Measure E)) hexp‖ * ‖f‖) := by
+        gcongr
+        exact ContinuousLinearMap.norm_complexifyL2_apply_le _ f
     _ ≤ √2 * (SNormLESNormFDerivOfEqConst ℝ (volume : Measure E) 2 * ‖f‖) := by gcongr
     _ = _ := by ring
 
@@ -341,56 +329,51 @@ determined by the `L^q` function it represents. -/
 theorem sobolevEmbeddingL_injective (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     Function.Injective (sobolevEmbeddingL (E := E) hexp) := by
   intro f g h
-  have hre := congrArg (fun F ↦ ⇑((RCLike.reCLM (K := ℂ)).compLp F)) h
-  have him := congrArg (fun F ↦ ⇑((RCLike.imCLM (K := ℂ)).compLp F)) h
-  simp only [coe_reCLM_compLp_sobolevEmbeddingL, coe_imCLM_compLp_sobolevEmbeddingL,
-    ← coe_realSobolevEmbeddingL hexp] at hre him
   apply ofLp_injective 2
   refine Complexification.ext ?_ ?_
-  · exact realSobolevEmbeddingL_injective hq hexp (Lp.ext (.of_forall (congrFun hre)))
-  · exact realSobolevEmbeddingL_injective hq hexp (Lp.ext (.of_forall (congrFun him)))
+  · apply D1p0.sobolevEmbeddingTopL_injective hq hexp
+    simpa using congrArg (RCLike.reCLM (K := ℂ)).compLp h
+  · apply D1p0.sobolevEmbeddingTopL_injective hq hexp
+    simpa using congrArg (RCLike.imCLM (K := ℂ)).compLp h
 
 /-- **The Sobolev embedding is the identity on test functions**: it sends the image of a complex
-test function `φ` back to `φ`. -/
+test function `φ` back to the class of `φ` in `L^q(E; ℂ)`. -/
+@[simp]
 theorem sobolevEmbeddingL_ofTestFunctionₗ (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (φ : 𝓓((⊤ : Opens E), ℂ)) :
-    sobolevEmbeddingL hexp (ofTestFunctionₗ E φ) =ᵐ[volume] φ := by
+    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+    sobolevEmbeddingL hexp (ofTestFunctionₗ E φ) = TestFunction.ambientToLp ℂ q volume φ := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
+  refine Lp.ext (.trans ?_ (TestFunction.coeFn_ambientToLp φ).symm)
   filter_upwards [coeFn_sobolevEmbeddingL hexp (ofTestFunctionₗ E φ),
     Measure.ae_le_ae_restrict_coe_opens_top (testFunctionLp_apply_ae (mu := (volume : Measure E)) q
-      (TestFunction.postcompCLM (𝕜 := ℝ) RCLike.reCLM φ)),
+      (TestFunction.postcompCLM Complex.reCLM φ)),
     Measure.ae_le_ae_restrict_coe_opens_top (testFunctionLp_apply_ae (mu := (volume : Measure E)) q
-      (TestFunction.postcompCLM (𝕜 := ℝ) RCLike.imCLM φ))] with x hx hre him
+      (TestFunction.postcompCLM Complex.imCLM φ))] with x hx hre him
   rw [hx, ofLp_ofTestFunctionₗ_re, ofLp_ofTestFunctionₗ_im,
     D1p0.sobolevEmbeddingL_ofTestFunctionₗ hq, D1p0.sobolevEmbeddingL_ofTestFunctionₗ hq, hre, him]
   simp [mul_comm Complex.I]
 
 /-- **`\dot H^1(E)` inside `L^q(E; ℂ)`**: a function `F ∈ L^q(E; ℂ)` lies in the range of the
 Sobolev embedding exactly when its real and imaginary parts lie in the range of the real Sobolev
-embedding of `D^{1,2}_0(E)`. -/
+embedding `TauCeti.D1p0.sobolevEmbeddingTopL` of `D^{1,2}_0(E)`. -/
 theorem mem_range_sobolevEmbeddingL_iff (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
     (F : Lp ℂ q (volume : Measure E)) :
     F ∈ Set.range (sobolevEmbeddingL hexp) ↔
-      (∃ u : D1p0 (volume : Measure E) ⊤ 2,
-        ⇑(D1p0.sobolevEmbeddingL hexp u) = ⇑((RCLike.reCLM (K := ℂ)).compLp F)) ∧
-        ∃ v : D1p0 (volume : Measure E) ⊤ 2,
-          ⇑(D1p0.sobolevEmbeddingL hexp v) = ⇑((RCLike.imCLM (K := ℂ)).compLp F) := by
+      (RCLike.reCLM (K := ℂ)).compLp F ∈ Set.range (D1p0.sobolevEmbeddingTopL hexp) ∧
+        (RCLike.imCLM (K := ℂ)).compLp F ∈ Set.range (D1p0.sobolevEmbeddingTopL hexp) := by
   let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
   constructor
   · rintro ⟨f, rfl⟩
-    exact ⟨⟨f.ofLp.re, (coe_reCLM_compLp_sobolevEmbeddingL hexp f).symm⟩,
-      ⟨f.ofLp.im, (coe_imCLM_compLp_sobolevEmbeddingL hexp f).symm⟩⟩
+    exact ⟨⟨f.ofLp.re, (reCLM_compLp_sobolevEmbeddingL hexp f).symm⟩,
+      ⟨f.ofLp.im, (imCLM_compLp_sobolevEmbeddingL hexp f).symm⟩⟩
   · rintro ⟨⟨u, hu⟩, ⟨v, hv⟩⟩
     refine ⟨toLp 2 ⟨u, v⟩, ?_⟩
     rw [← (Lp.complexificationEquiv q (volume : Measure E)).apply_symm_apply F,
-      Lp.complexificationEquiv_symm_apply, sobolevEmbeddingL_eq]
+      Lp.complexificationEquiv_symm_apply, sobolevEmbeddingL_eq, ← hu, ← hv]
     congr 1
     apply ofLp_injective 2
-    refine Complexification.ext ?_ ?_
-    · rw [ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply_re]
-      exact Lp.ext (.of_forall (congrFun ((coe_realSobolevEmbeddingL hexp u).trans hu)))
-    · rw [ContinuousLinearMap.ofLp_complexifyL2_apply, ContinuousLinearMap.complexify_apply_im]
-      exact Lp.ext (.of_forall (congrFun ((coe_realSobolevEmbeddingL hexp v).trans hv)))
+    ext <;> simp
 
 /-- **`\dot H^1(E)` is the space of `L^q` functions with `L²` weak gradients**: for `q ≠ ∞`, a
 function `F ∈ L^q(E; ℂ)` lies in the range of the Sobolev embedding exactly when its real and
@@ -402,17 +385,8 @@ theorem mem_range_sobolevEmbeddingL_iff_hasWeakFDerivOn (hq : q ≠ ∞)
         ((RCLike.reCLM (K := ℂ)).compLp F) fun x ↦ innerSL ℝ (g x)) ∧
       ∃ g : E → E, MemLp g 2 volume ∧ HasWeakFDerivOn volume ⊤
         ((RCLike.imCLM (K := ℂ)).compLp F) fun x ↦ innerSL ℝ (g x) := by
-  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  have hrestr := Measure.restrict_coe_opens_top (volume : Measure E)
-  have key (G : Lp ℝ q (volume : Measure E)) :
-      (∃ u : D1p0 (volume : Measure E) ⊤ 2, ⇑(D1p0.sobolevEmbeddingL hexp u) = ⇑G) ↔
-        ∃ g : E → E, MemLp g 2 volume ∧ HasWeakFDerivOn volume ⊤ G fun x ↦ innerSL ℝ (g x) := by
-    let G' := castLpₗᵢ (𝕜 := ℝ) hrestr.symm G
-    have hG' : ⇑G' = ⇑G := funext fun x ↦ coeFn_castLpₗᵢ _ _ x
-    rw [← hG', ← D1p0.mem_range_sobolevEmbeddingL_iff hq hexp G']
-    exact ⟨fun ⟨u, hu⟩ ↦ ⟨u, Lp.ext (.of_forall (congrFun hu))⟩,
-      fun ⟨u, hu⟩ ↦ ⟨u, by rw [hu]⟩⟩
-  rw [mem_range_sobolevEmbeddingL_iff, key, key]
+  rw [mem_range_sobolevEmbeddingL_iff, D1p0.mem_range_sobolevEmbeddingTopL_iff hq hexp,
+    D1p0.mem_range_sobolevEmbeddingTopL_iff hq hexp]
 
 end HomogeneousH1
 
