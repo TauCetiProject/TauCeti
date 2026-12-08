@@ -115,41 +115,37 @@ theorem toReal_meanHittingTime_add_toReal_meanHittingTime (hN : N.graph.Preconne
   rcases eq_or_ne a b with rfl | hab
   · simp [Kernel.meanHittingTime_dirac_of_mem (measurableSet_singleton a) rfl]
   set m : V → V → ℝ := fun t x => (N.walk.meanHittingTime (Measure.dirac x) {t}).toReal
-  have hL (t x : V) : ∑ y, N.cond x y * (m t x - m t y) = N.weight x -
-      N.totalWeight * (Pi.single t 1 : V → ℝ) x := by
-    simpa [N.laplacian_mulVec_apply] using
-      congrFun (N.laplacian_mulVec_toReal_meanHittingTime hN t) x
   have hm0 (t : V) : m t t = 0 := by
     simp [m, Kernel.meanHittingTime_dirac_of_mem (measurableSet_singleton t) rfl]
-  -- `W = h_b - h_a` is harmonic away from `a` and `b` and sends the current `c_G` out of `a`.
-  set W : V → ℝ := fun x => m b x - m a x
-  have hcur (x : V) : ∑ y, N.cond x y * (W x - W y) =
-      N.totalWeight * ((Pi.single a 1 : V → ℝ) x - (Pi.single b 1 : V → ℝ) x) := by
-    rw [show ∑ y, N.cond x y * (W x - W y) = ∑ y, N.cond x y * (m b x - m b y) -
-        ∑ y, N.cond x y * (m a x - m a y) from by
-          rw [← sum_sub_distrib]; exact sum_congr rfl fun y _ => by ring, hL, hL]
-    ring
-  have hW : ∀ x ∉ ({a, b} : Set V), N.HarmonicAt W x := by
+  -- `W = h_b - h_a` has Laplacian `c_G (δ_a - δ_b)`: it is harmonic away from `a` and `b` and
+  -- sends the current `c_G` out of `a`.
+  have hLW : N.laplacian *ᵥ (m b - m a) =
+      N.totalWeight • (Pi.single a 1 - Pi.single b 1 : V → ℝ) := by
+    rw [Matrix.mulVec_sub, N.laplacian_mulVec_toReal_meanHittingTime hN b,
+      N.laplacian_mulVec_toReal_meanHittingTime hN a, smul_sub]
+    abel
+  have hW : ∀ x ∉ ({a, b} : Set V), N.HarmonicAt (m b - m a) x := by
     intro x hx
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hx
-    rw [harmonicAt_def, ← neg_eq_zero, ← sum_neg_distrib]
-    simpa [mul_sub, Pi.single_apply, hx.1, hx.2] using hcur x
-  have hWab : W a - W b = m b a + m a b := by simp only [W, hm0]; ring
-  -- The drop `E_a τ_b + E_b τ_a` is at least `1`, since `E_a τ_b ≥ 1` for `a ≠ b`.
+    rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero, hLW]
+    simp [hx.1, hx.2]
+  -- The drop `E_a τ_b + E_b τ_a` of `W` from `a` to `b` is at least `1`, since `E_a τ_b ≥ 1`.
+  have hWab : (m b - m a) a - (m b - m a) b = m b a + m a b := by simp [hm0]
   have hpos : 1 ≤ m b a + m a b := by
-    have h : m b a = 1 + ∑ y, (N.walk a).real {y} * m b y :=
-      Kernel.toReal_meanHittingTime_dirac_of_notMem (Set.mem_singleton_iff.not.2 hab)
-        (N.meanHittingTime_walk_ne_top hN a b)
-    have : 0 ≤ ∑ y, (N.walk a).real {y} * m b y :=
-      sum_nonneg fun y _ => mul_nonneg measureReal_nonneg ENNReal.toReal_nonneg
+    have h := ENNReal.toReal_mono (N.meanHittingTime_walk_ne_top hN a b)
+      (Kernel.one_le_meanHittingTime_dirac_of_notMem (κ := N.walk) (measurableSet_singleton b)
+        (Set.mem_singleton_iff.not.2 hab))
     have : 0 ≤ m a b := ENNReal.toReal_nonneg
+    rw [ENNReal.toReal_one] at h
     linarith
-  have hR := N.effResistance_eq_div hN hW (by linarith)
-  rw [hcur a, Pi.single_eq_same, Pi.single_eq_of_ne hab, hWab] at hR
+  have hR := N.effResistance_eq_div hN hW (sub_ne_zero.1 (by linarith))
+  rw [← N.laplacian_mulVec_apply, hLW, hWab] at hR
   have : Nontrivial V := ⟨⟨a, b, hab⟩⟩
   have hG : 0 < N.totalWeight :=
     (N.weight_pos_of_preconnected hN a).trans_le (N.weight_le_totalWeight a)
-  rw [hR, sub_zero, mul_one, mul_div_cancel₀ _ hG.ne']
+  simp only [Pi.smul_apply, Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hab, sub_zero,
+    smul_eq_mul, mul_one] at hR
+  rw [hR, mul_div_cancel₀ _ hG.ne']
 
 /-- **The commute time identity** (Chandra–Raghavan–Ruzzo–Smolensky–Tiwari): on a
 preconnected network, in particular on a connected one, the expected time for the walk to go from
