@@ -199,8 +199,10 @@ noncomputable def invariantsCoindEquivOfMulEq (hHK : (H : Set G) * (K : Set G) =
 @[simp]
 theorem coe_invariantsCoindEquivOfMulEq_apply (hHK : (H : Set G) * (K : Set G) = Set.univ)
     (f : invariants ((σ.coind H.subtype).comp K.subtype)) :
-    (σ.invariantsCoindEquivOfMulEq K hHK f : V) = f.val.val 1 :=
-  (rfl)
+    (σ.invariantsCoindEquivOfMulEq K hHK f : V) = f.val.val 1 := by
+  simp only [invariantsCoindEquivOfMulEq, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.piUnique_apply, Equiv.toFun_as_coe, Equiv.piUnique_apply,
+    coe_invariantsCoindEquiv_apply]
 
 /-- The inverse of `invariantsCoindEquivOfMulEq` sends a vector `w` fixed by `H ∩ K` to the
 function with value `σ h w` at `h * k`. -/
