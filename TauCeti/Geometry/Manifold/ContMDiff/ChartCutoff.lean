@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -42,6 +43,8 @@ space to a manifold.
   model space with compact support in the target of the extended chart.
 * `OpenPartialHomeomorph.exists_contMDiff_eq_comp_prodMap`: the same through the product of two
   charts, giving a compactly supported `C^n` function on a product of manifolds.
+* `PartialDiffeomorph.contMDiff_indicator_comp`: the same through a partial diffeomorphism to
+  another manifold, such as a chart to a vector space other than the model space.
 * `TauCeti.Manifold.exists_contMDiff_comp_extChartAt_symm_eq`: a `C^n` function on the model
   space with compact support in the chart target is the coordinate expression of a compactly
   supported `C^n` function on the manifold, and
@@ -202,6 +205,46 @@ theorem exists_contMDiff_eq_comp_prodMap [NormedSpace 𝕜 F] {E' : Type*} [Norm
     fun p hp ↦ by simp [hp], fun p hp ↦ indicator_of_notMem (by simpa using hp) _⟩
 
 end OpenPartialHomeomorph
+
+namespace PartialDiffeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {n : WithTop ℕ∞} {κ : PartialDiffeomorph I J M N n} {w : N → F}
+
+omit [NormedSpace 𝕜 F] in
+/-- For a function `w` on `N` whose support is a compact subset of the target of a partial
+diffeomorphism `κ`, the function equal to `w ∘ κ` on the source of `κ` and to `0` elsewhere is
+supported in the preimage `κ⁻¹ (supp w)`. -/
+theorem tsupport_indicator_comp_subset (hwc : HasCompactSupport w) (hwt : tsupport w ⊆ κ.target) :
+    tsupport (κ.source.indicator (w ∘ κ)) ⊆ κ.symm '' tsupport w := by
+  refine closure_minimal (fun x hx ↦ ?_)
+    (hwc.isCompact.image_of_continuousOn (κ.symm.contMDiffOn.continuousOn.mono hwt)).isClosed
+  by_cases hxs : x ∈ κ.source
+  · rw [mem_support, indicator_of_mem hxs] at hx
+    exact ⟨κ x, subset_tsupport _ hx, κ.left_inv hxs⟩
+  · exact absurd (indicator_of_notMem hxs _) hx
+
+/-- **Transplanting a compactly supported function through a partial diffeomorphism.** For a
+partial diffeomorphism `κ` of regularity `n` from `M` to `N` and a `C^n` function `w` on `N` whose
+support is a compact subset of the target of `κ`, the function equal to `w ∘ κ` on the source of
+`κ` and to `0` elsewhere is `C^n`, with compact support in `κ⁻¹ (supp w)`
+(`PartialDiffeomorph.tsupport_indicator_comp_subset`). -/
+theorem contMDiff_indicator_comp (hw : ContMDiff J 𝓘(𝕜, F) n w) (hwc : HasCompactSupport w)
+    (hwt : tsupport w ⊆ κ.target) : ContMDiff I 𝓘(𝕜, F) n (κ.source.indicator (w ∘ κ)) := by
+  refine contMDiff_of_tsupport fun x hx ↦ ?_
+  obtain ⟨z, hz, rfl⟩ := tsupport_indicator_comp_subset hwc hwt hx
+  have hs : κ.symm z ∈ κ.source := κ.map_target (hwt hz)
+  -- On the source of `κ`, the function is `w ∘ κ`.
+  exact (hw.contMDiffAt.comp _ (κ.contMDiffOn.contMDiffAt (κ.open_source.mem_nhds hs)))
+    |>.congr_of_eventuallyEq (Filter.eventually_of_mem (κ.open_source.mem_nhds hs)
+      fun y hy ↦ indicator_of_mem hy _)
+
+end PartialDiffeomorph
 
 namespace TauCeti.Manifold
 
