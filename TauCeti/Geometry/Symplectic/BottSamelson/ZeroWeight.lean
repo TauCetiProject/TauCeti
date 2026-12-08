@@ -184,6 +184,7 @@ def exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
 
 /-- The exceptional fibre over `(L, P₀)` sends a point `y` of `ℂP¹` to the triple `(ℓ y, P₀, L)`,
 where `ℓ` is the coordinate line `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP²`. -/
+@[simp]
 theorem coe_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
     (exceptionalFiber hL y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) =
@@ -192,7 +193,6 @@ theorem coe_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
 
 /-- The exceptional fibre over `(L, P₀)` sends `[u₀ : u₁]` to the triple
 `([u₀ : u₁ : 0], P₀, L)`. -/
-@[simp]
 theorem coe_exceptionalFiber_mk {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (u : Fin 2 → ℂ) (hu : u ≠ 0) :
     (exceptionalFiber hL (mk ℂ u hu) : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) =
