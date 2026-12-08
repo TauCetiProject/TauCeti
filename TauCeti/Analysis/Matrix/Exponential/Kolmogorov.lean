@@ -17,8 +17,9 @@ import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 For a real square matrix `Q`, the transition matrices `P(t) = exp (t • Q)` of a continuous-time
 Markov chain solve the forward equation `P' = P Q` and the backward equation `P' = Q P` with
 `P(0) = 1`. This file proves that they are the only solutions on `[0, ∞)`: a matrix function `P`
-with `P 0 = 1` whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the
-corresponding entry of `P t * Q` (or of `Q * P t`) is `exp (t • Q)` at every time `t ≥ 0`.
+whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the corresponding
+entry of `Q * P t` is `exp (t • Q) * P 0` at every time `t ≥ 0`, and one whose entries have
+derivative `P t * Q` is `P 0 * exp (t • Q)`. When `P 0 = 1`, both give `P t = exp (t • Q)`.
 
 No hypothesis on `Q` is needed: the statements hold for every square matrix, not only for
 Q-matrices, and the entries may lie in any complete normed `ℝ`-algebra, for instance `ℝ` or
@@ -29,16 +30,15 @@ derivative `0 = P t * Q` at every time, but it is not constant.
 
 ## Main statements
 
-* `Matrix.eq_exp_smul_of_backward`: uniqueness for the backward equation `P' = Q P`.
-* `Matrix.eq_exp_smul_of_forward`: uniqueness for the forward equation `P' = P Q`.
+* `Matrix.eq_exp_smul_mul_of_hasDerivWithinAt`: uniqueness for the backward equation `P' = Q P`.
+* `Matrix.eq_mul_exp_smul_of_hasDerivWithinAt`: uniqueness for the forward equation `P' = P Q`.
 
-## Proof
+## Implementation notes
 
-For the backward equation, every entry of `R s = exp (s • -Q) * P s` has right derivative
-`(exp (s • -Q) * -Q * P s + exp (s • -Q) * (Q * P s)) i j = 0` within `[0, ∞)`, so it is constant
-on `[0, ∞)` (`IsPreconnected.eq_of_hasDerivWithinAt_zero`). Hence `R t = R 0 = 1`, and
-`P t = exp (t • Q) * R t = exp (t • Q)`. For the forward equation the same argument applies to
-`P s * exp (s • -Q)`, since `Q` commutes with `exp (s • -Q)`.
+For the backward equation, every entry of `exp (s • -Q) * P s` has right derivative `0` within
+`[0, ∞)`, so it is constant on `[0, ∞)` (`IsPreconnected.eq_of_hasDerivWithinAt_zero`). For the
+forward equation the same argument applies to `P s * exp (s • -Q)`, since `Q` commutes with
+`exp (s • -Q)`.
 
 ## References
 
@@ -60,13 +60,13 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 variable {S 𝔸 : Type*} [Fintype S] [DecidableEq S]
   [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸]
 
-/-- **Uniqueness for the Kolmogorov backward equation.** A matrix function with `P 0 = 1`
-whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of
-`Q * P t` is `exp (t • Q)` at every time `t ≥ 0`. -/
-theorem eq_exp_smul_of_backward (Q : Matrix S S 𝔸) (P : ℝ → Matrix S S 𝔸) (h0 : P 0 = 1)
+/-- **Uniqueness for the Kolmogorov backward equation.** A matrix function whose entries have, at
+every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of `Q * P t` is
+`exp (t • Q) * P 0` at every time `t ≥ 0`. -/
+theorem eq_exp_smul_mul_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {P : ℝ → Matrix S S 𝔸}
     (hP : ∀ t, 0 ≤ t → ∀ i j,
-      HasDerivWithinAt (fun s => P s i j) ((Q * P t) i j) (Ici 0) t) :
-    ∀ t, 0 ≤ t → P t = exp (t • Q) := by
+      HasDerivWithinAt (fun s => P s i j) ((Q * P t) i j) (Ici 0) t)
+    {t : ℝ} (ht : 0 ≤ t) : P t = exp (t • Q) * P 0 := by
   -- Every entry of `exp (s • -Q) * P s` has right derivative `0` on `[0, ∞)`.
   have hR (t : ℝ) (ht : 0 ≤ t) (i j : S) :
       HasDerivWithinAt (fun s => (exp (s • -Q) * P s) i j) 0 (Ici 0) t := by
@@ -78,22 +78,21 @@ theorem eq_exp_smul_of_backward (Q : Matrix S S 𝔸) (P : ℝ → Matrix S S �
       rw [← Matrix.add_apply, key, Matrix.zero_apply]
     simp only [Matrix.mul_apply]
     exact h.congr_deriv (by simpa only [Matrix.mul_apply, Finset.sum_add_distrib] using hkey)
-  intro t ht
-  have h1 : exp (t • -Q) * P t = 1 := by
+  have h1 : exp (t • -Q) * P t = P 0 := by
     ext i j
     rw [isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun s => (exp (s • -Q) * P s) i j)
-      (fun s hs => hR s (mem_Ici.1 hs) i j) (mem_Ici.2 ht) self_mem_Ici, zero_smul, exp_zero, h0,
+      (fun s hs => hR s (mem_Ici.1 hs) i j) (mem_Ici.2 ht) self_mem_Ici, zero_smul, exp_zero,
       Matrix.one_mul]
   calc P t = exp (t • Q) * (exp (-(t • Q)) * P t) := (exp_mul_exp_neg_mul _ _).symm
-    _ = exp (t • Q) := by rw [← smul_neg, h1, Matrix.mul_one]
+    _ = exp (t • Q) * P 0 := by rw [← smul_neg, h1]
 
-/-- **Uniqueness for the Kolmogorov forward equation.** A matrix function with `P 0 = 1`
-whose entries have, at every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of
-`P t * Q` is `exp (t • Q)` at every time `t ≥ 0`. -/
-theorem eq_exp_smul_of_forward (Q : Matrix S S 𝔸) (P : ℝ → Matrix S S 𝔸) (h0 : P 0 = 1)
+/-- **Uniqueness for the Kolmogorov forward equation.** A matrix function whose entries have, at
+every time `t ≥ 0`, derivative within `[0, ∞)` equal to the entries of `P t * Q` is
+`P 0 * exp (t • Q)` at every time `t ≥ 0`. -/
+theorem eq_mul_exp_smul_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {P : ℝ → Matrix S S 𝔸}
     (hP : ∀ t, 0 ≤ t → ∀ i j,
-      HasDerivWithinAt (fun s => P s i j) ((P t * Q) i j) (Ici 0) t) :
-    ∀ t, 0 ≤ t → P t = exp (t • Q) := by
+      HasDerivWithinAt (fun s => P s i j) ((P t * Q) i j) (Ici 0) t)
+    {t : ℝ} (ht : 0 ≤ t) : P t = P 0 * exp (t • Q) := by
   -- Every entry of `P s * exp (s • -Q)` has right derivative `0` on `[0, ∞)`.
   have hR (t : ℝ) (ht : 0 ≤ t) (i j : S) :
       HasDerivWithinAt (fun s => (P s * exp (s • -Q)) i j) 0 (Ici 0) t := by
@@ -106,14 +105,13 @@ theorem eq_exp_smul_of_forward (Q : Matrix S S 𝔸) (P : ℝ → Matrix S S �
       rw [← Matrix.add_apply, key, Matrix.zero_apply]
     simp only [Matrix.mul_apply]
     exact h.congr_deriv (by simpa only [Matrix.mul_apply, Finset.sum_add_distrib] using hkey)
-  intro t ht
-  have h1 : P t * exp (t • -Q) = 1 := by
+  have h1 : P t * exp (t • -Q) = P 0 := by
     ext i j
     rw [isPreconnected_Ici.eq_of_hasDerivWithinAt_zero (f := fun s => (P s * exp (s • -Q)) i j)
-      (fun s hs => hR s (mem_Ici.1 hs) i j) (mem_Ici.2 ht) self_mem_Ici, zero_smul, exp_zero, h0,
+      (fun s hs => hR s (mem_Ici.1 hs) i j) (mem_Ici.2 ht) self_mem_Ici, zero_smul, exp_zero,
       Matrix.mul_one]
   calc P t = P t * exp (-(t • Q)) * exp (t • Q) := by
         rw [Matrix.mul_assoc, exp_neg_mul_exp, Matrix.mul_one]
-    _ = exp (t • Q) := by rw [← smul_neg, h1, Matrix.one_mul]
+    _ = P 0 * exp (t • Q) := by rw [← smul_neg, h1]
 
 end Matrix
