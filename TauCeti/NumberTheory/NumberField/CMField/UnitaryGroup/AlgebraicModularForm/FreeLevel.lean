@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicMod
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 public import TauCeti.RepresentationTheory.Coinduced.FreeLevel
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
@@ -110,14 +111,9 @@ theorem relIndex_mul_finrank_algebraicModularFormsOfLevel (χ : K →* k)
     (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
     J.relIndex K * Module.finrank k (V.algebraicModularFormsOfLevel ρ K χ) =
       Module.finrank k (V.algebraicModularFormsOfLevel ρ J (χ.comp (Subgroup.inclusion hle))) := by
-  have hker : (χ.comp (Subgroup.inclusion hle)).ker = (χ.ker.map K.subtype).subgroupOf J := by
-    rw [← MonoidHom.comap_ker]
-    change χ.ker.comap (Subgroup.inclusion hle) =
-      (χ.ker.map K.subtype).comap (K.subtype.comp (Subgroup.inclusion hle))
-    rw [← Subgroup.comap_comap, Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
   have hopen : IsOpen ((χ.comp (Subgroup.inclusion hle)).ker.map J.subtype :
       Set (finiteAdelicUnitaryGroup E ι)) := by
-    rw [hker, Subgroup.subgroupOf_map_subtype]
+    rw [χ.map_ker_comp_inclusion hle]
     exact hχ.inter hJ
   rw [V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ χ hχ,
     V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ _ hopen]
@@ -135,7 +131,7 @@ theorem finrank_algebraicModularFormsOfLevel_eq_relIndex_mul_orbitMass_mul
       K.relIndex J * orbitMass J (finiteAdelicUnitaryGroup E ι ⧸ V.finiteRationalPoints) *
         Module.finrank k W := by
   rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ 1
-    (by simpa only [MonoidHom.ker_one, Subgroup.map_top, Subgroup.range_subtype] using hK) hfree,
+    (by simpa only [Subgroup.map_ker_one_subtype] using hK) hfree,
     Nat.cast_mul,
     ← orbitMass_eq_natCard_of_mackeySubgroup_eq_bot hfree, orbitMass_eq_relIndex_mul_of_le hKJ]
 
@@ -192,8 +188,7 @@ theorem relIndex_mul_finrank_fixedSubmodule_algebraicModularFormsOfLevelCentrali
   rw [hdim]
   simpa only [MonoidHom.one_comp] using
     V.relIndex_mul_finrank_algebraicModularFormsOfLevel ρ 1 hKJ
-      (by simpa only [MonoidHom.ker_one, Subgroup.map_top, Subgroup.range_subtype] using hJo)
-      hK hfree
+      (by simpa only [Subgroup.map_ker_one_subtype] using hJo) hK hfree
 
 /-- If the powers of a centralizing element that return to `K` are exactly the multiples of a
 positive period `n`, its fixed-space dimension at a free cyclic enlargement is `1/n` of the

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Algebraic modular forms on a hermitian space with an adelic frame
@@ -242,7 +243,7 @@ theorem algebraicModularFormsOfLevel_one_of_isOpen {K : Subgroup (finiteAdelicUn
     V.algebraicModularFormsOfLevel ρ K 1 =
       weightSpace ((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).comp K.subtype) 1 := by
   exact V.algebraicModularFormsOfLevel_eq_weightSpace_of_isOpen_ker ρ 1
-    (by simpa only [MonoidHom.ker_one, Subgroup.map_top, Subgroup.range_subtype] using hK)
+    (by simpa only [Subgroup.map_ker_one_subtype] using hK)
 
 /-- Forms of level `(K, χ)` are forms of level `(K', χ|_{K'})` for every `K' ≤ K`. -/
 theorem algebraicModularFormsOfLevel_mono {K K' : Subgroup (finiteAdelicUnitaryGroup E ι)}

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
-import TauCeti.GroupTheory.DoubleCoset.DeltaForm
 import TauCeti.GroupTheory.DoubleCoset.Mass
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
@@ -17,10 +16,9 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 Prescribed values on double coset representatives extend to a coinduced character level exactly
 when the left and right covariance laws agree on the stabilizers. When the inducing
 homomorphism is injective and the class stabilizers are trivial, each class
-representative can be assigned an arbitrary coefficient vector. The delta form on that class
-extends the assignment equivariantly, even when the set of classes is infinite. This is the
-evaluation description used for free levels of algebraic modular forms (Gross, *Algebraic modular
-forms*, Israel J. Math. 113 (1999), §§4–6).
+representative can be assigned an arbitrary coefficient vector, even when the set of classes
+is infinite. This is the evaluation description used for free levels of algebraic modular forms
+(Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999), §§4–6).
 -/
 
 public section
@@ -60,7 +58,8 @@ theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range 
       have hp : g = φ p.1 * c q * p.2 := hq ▸ (hfac g).choose_spec
       have hstab : φ (h⁻¹ * p.1) * c q = c q * (k * p.2⁻¹ : K) := by
         have he := congrArg (fun t ↦ (φ h)⁻¹ * t * (p.2 : G)⁻¹) (hp.symm.trans hg)
-        simpa [mul_assoc] using he
+        simpa only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc,
+          inv_mul_cancel_left, mul_inv_cancel, mul_one] using he
       have he := congrArg (fun z : V ↦ χ p.2 • ρ h z) (hv q _ _ hstab)
       have hχ : χ p.2 * (χ k * χ p.2⁻¹) = χ k := by
         rw [mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
@@ -86,7 +85,9 @@ theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range 
       rw [heval a l hg, heval a (l * k) hprod, map_mul, mul_comm, mul_smul, map_smul]
     refine ⟨⟨F, hF⟩, funext fun q ↦ ?_⟩
     rw [weightSpaceCoindEval_apply]
-    simpa using heval (q := q) (1 : H) (1 : K) (by simp)
+    have hcq : c q = φ (1 : H) * c q * ((1 : K) : G) := by
+      rw [map_one, one_mul, Subgroup.coe_one, mul_one]
+    simpa only [map_one, one_apply_eq_self, one_smul] using heval 1 1 hcq
 
 /-- If the inducing homomorphism is injective and the class stabilizers are trivial, then every
 assignment of values to the double coset representatives extends to a coinduced character-level
@@ -95,34 +96,20 @@ theorem weightSpaceCoindEval_surjective (hφ : Function.Injective φ)
     (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q)
     (hfree : ∀ q, mackeySubgroup (c q) K φ.range = ⊥) :
     Function.Surjective (weightSpaceCoindEval ρ φ χ c) := by
-  let ρ' := ρ.comp (MonoidHom.ofInjective hφ).symm.toMonoidHom
-  let : DistribMulAction φ.range V := .compHom V ρ'
-  have hsmul (a : φ.range) (w : V) : a • w = ρ' a w := by
-    rw [MulAction.compHom_smul_def ρ', Module.End.smul_def]
-  let : SMulCommClass R φ.range V := ⟨fun r a w ↦ by
-    simp only [hsmul, LinearMap.map_smul]⟩
   intro v
-  let f (g : G) :=
-    deltaForm φ.range χ (c (DoubleCoset.mk φ.range K g)) (v (DoubleCoset.mk φ.range K g)) g
-  have hleft (h : H) (g : G) : f (φ h * g) = ρ h (f g) := by
-    let a := MonoidHom.ofInjective hφ h
-    have ha : (a : G) = φ h := MonoidHom.ofInjective_apply hφ
-    have hact : a • f g = ρ h (f g) := by
-      simp only [hsmul, ρ', a, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        MulEquiv.symm_apply_apply]
-    rw [← ha]
-    simpa only [f, DoubleCoset.mk_mem_mul a g, deltaForm_mul_left] using hact
-  have hright (u : K) (g : G) : f (g * u) = χ u • f g := by
-    dsimp only [f]
-    rw [DoubleCoset.mk_mul_mem u g, deltaForm_mul_right (hk := fun _ ↦ Commute.all _ _)]
-  let F : coindV φ ρ := ⟨f, mem_coindV.2 hleft⟩
-  refine ⟨⟨F, mem_weightSpace_coind_comp_subtype_iff.mpr hright⟩, ?_⟩
-  funext q
-  have hval : f (c q) = v q := by
-    dsimp only [f]
-    rw [hc q, deltaForm_self_of_eq_bot χ _ (hfree q)]
-  rw [weightSpaceCoindEval_apply]
-  exact hval
+  apply (mem_range_weightSpaceCoindEval_iff ρ φ χ c hc).mpr
+  intro q h k he
+  have hconj : (c q)⁻¹ * φ h * c q = k := by
+    rw [mul_assoc, he, inv_mul_cancel_left]
+  have hh : φ h = 1 := by
+    apply Subgroup.mem_bot.mp
+    rw [← hfree q, mem_mackeySubgroup_iff, hconj]
+    exact ⟨⟨h, rfl⟩, k.property⟩
+  have hk : k = 1 := by
+    apply Subtype.ext
+    simpa only [hh, mul_one, inv_mul_cancel, Subgroup.coe_one] using hconj.symm
+  have hh' : h = 1 := hφ (hh.trans φ.map_one.symm)
+  simp only [hh', hk, map_one, one_apply_eq_self, one_smul]
 
 /-- If the inducing homomorphism is injective and the class stabilizers are trivial, evaluation
 on representatives identifies the coinduced character level with one copy of the coefficient

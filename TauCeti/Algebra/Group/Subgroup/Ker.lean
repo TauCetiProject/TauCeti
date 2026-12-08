@@ -30,6 +30,10 @@ same group when the first kernel lies in the second, an isomorphism when the ker
   pairwise exactly when its range is commutative.
 * `MonoidHom.range_inv`, `MonoidHom.ker_inv`: the pointwise inverse `f⁻¹` has the same range and
   kernel as `f`.
+* `MonoidHom.map_ker_comp_inclusion`: the ambient kernel of a restricted homomorphism is the
+  intersection of the original ambient kernel with the smaller subgroup.
+* `Subgroup.map_ker_one_subtype`: the ambient kernel of the trivial homomorphism is its domain
+  subgroup.
 * `MonoidHom.ker_compl₂_compr₂_of_injective`, `AddMonoidHom.ker_compl₂_compr₂_of_injective`:
   postcomposing a bimultiplicative or biadditive pairing with an injective homomorphism on its
   target preserves the kernel of precomposition in the second slot.
@@ -143,6 +147,22 @@ pointwise sum. -/]
 theorem ker_inf_ker_le_ker_mul {H : Type*} [CommMonoid H] (f g : G →* H) :
     f.ker ⊓ g.ker ≤ (f * g).ker :=
   fun x hx ↦ by simp [mem_ker.mp hx.1, mem_ker.mp hx.2]
+
+/-- The ambient kernel of a homomorphism restricted to a smaller subgroup is the intersection of
+its original ambient kernel with the smaller subgroup. -/
+theorem map_ker_comp_inclusion {A : Type*} [MulOneClass A] {J K : Subgroup G}
+    (f : K →* A) (hle : J ≤ K) :
+    (f.comp (Subgroup.inclusion hle)).ker.map J.subtype = f.ker.map K.subtype ⊓ J := by
+  have hker : (f.comp (Subgroup.inclusion hle)).ker = (f.ker.map K.subtype).subgroupOf J := by
+    rw [← comap_ker, ← Subgroup.comap_subtype, ← Subgroup.subtype_comp_inclusion hle,
+      ← Subgroup.comap_comap, Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
+  rw [hker, Subgroup.subgroupOf_map_subtype]
+
+/-- The kernel of the trivial homomorphism on a subgroup, viewed in the ambient group, is the
+subgroup itself. -/
+theorem _root_.Subgroup.map_ker_one_subtype {A : Type*} [MulOneClass A] (K : Subgroup G) :
+    (1 : K →* A).ker.map K.subtype = K := by
+  rw [ker_one, Subgroup.map_top, Subgroup.range_subtype]
 
 /-- The kernel of a homomorphism into a product is the intersection of the kernels of its
 components. This is the family version of `MonoidHom.ker_prod`. -/
