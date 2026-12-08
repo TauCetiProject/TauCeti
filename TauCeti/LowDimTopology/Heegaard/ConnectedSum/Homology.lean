@@ -371,6 +371,14 @@ theorem iterateSumCircleTimesSphereRegion_mem_range_basepoint {r₀ : Region}
     obtain ⟨z, hz⟩ := iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k
     exact ⟨z, congrArg Sum.inl hz⟩
 
+/-- The `k`-fold connected sum with `S¹ × S²` is weakly admissible exactly when the original
+diagram is. -/
+theorem weaklyAdmissible_iterateSumCircleTimesSphere_iff (r₀ : Region) :
+    ∀ k, (H.iterateSumCircleTimesSphere r₀ k).WeaklyAdmissible ↔ H.WeaklyAdmissible
+  | 0 => Iff.rfl
+  | k + 1 => ((H.iterateSumCircleTimesSphere r₀ k).weaklyAdmissible_sumCircleTimesSphere_iff
+      _).trans (weaklyAdmissible_iterateSumCircleTimesSphere_iff r₀ k)
+
 variable (r₀ : Region)
 
 /-- The generator `(x, ε)` of the `k`-fold connected sum: the generator `x` of the original
@@ -472,7 +480,20 @@ theorem iterateSumCircleTimesSphereEuler_succ (χ : Region → ℤ) (r₀ : Regi
         (iterateSumCircleTimesSphereRegion r₀ k) :=
   (rfl)
 
-variable {H r₀} [Fintype Point] [Fintype Region]
+variable {H r₀} [Fintype Point]
+
+/-- The `k`-fold connected sum with `S¹ × S²` in a region containing a basepoint is nice exactly
+when the original diagram is. -/
+theorem isNice_iterateSumCircleTimesSphere_iff {χ : Region → ℤ}
+    (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    ∀ k, (H.iterateSumCircleTimesSphere r₀ k).IsNice (iterateSumCircleTimesSphereEuler χ r₀ k) ↔
+      H.IsNice χ
+  | 0 => Iff.rfl
+  | k + 1 => ((H.iterateSumCircleTimesSphere r₀ k).isNice_sumCircleTimesSphere_iff _
+      (H.iterateSumCircleTimesSphereRegion_mem_range_basepoint hr₀ k)).trans
+        (isNice_iterateSumCircleTimesSphere_iff hr₀ k)
+
+variable [Fintype Region]
 
 /-- The hat differential of the `k`-fold connected sum with `S¹ × S²` in a region containing a
 basepoint squares to zero when that of the original diagram does. -/
