@@ -366,27 +366,24 @@ theorem integral_predictionError {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i
     (hψ.integrable one_le_two), hc]
   ring
 
-/-- The error `ψ − c − ∑ wᵢ Yᵢ` of an affine predictor of a square-integrable `ψ` from
-square-integrable observations is square integrable. -/
-theorem memLp_sub_sub_sum_mul {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ}
-    (hψ : MemLp ψ 2 P) (c : ℝ) (w : ι → ℝ) :
-    MemLp (fun ω ↦ ψ ω - c - ∑ i, w i * Y i ω) 2 P :=
-  (hψ.sub (memLp_const c)).sub (memLp_finsetSum Finset.univ fun i _ ↦ (hY i).const_mul (w i))
-
+omit [IsProbabilityMeasure P] in
 /-- The error of the best affine predictor chosen under any law `P'` is square integrable under
 `P`, for observations and predictand that are square integrable under `P`. -/
-theorem memLp_predictionError (P' : Measure Ω) {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
+theorem _root_.MeasureTheory.Measure.memLp_predictionError (P' : Measure Ω)
+    {P : Measure Ω} [IsFiniteMeasure P] {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
     {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) : MemLp (predictionError P' Y ψ) 2 P :=
   memLp_sub_sub_sum_mul hY hψ _ _
 
+omit [IsProbabilityMeasure P] in
 /-- **The normal equations of best affine prediction**: the error of a best affine predictor is
 orthogonal in `L²` to every affine combination `c' + ∑ uᵢ Yᵢ` of the observations. -/
-theorem IsBestAffinePredictor.integral_mul_eq_zero {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ}
+theorem IsBestAffinePredictor.integral_mul_eq_zero [IsFiniteMeasure P] {Y : ι → Ω → ℝ}
+    {ψ : Ω → ℝ} {c : ℝ}
     {w : ι → ℝ} (h : IsBestAffinePredictor P Y ψ c w) (hY : ∀ i, MemLp (Y i) 2 P)
     (hψ : MemLp ψ 2 P) (c' : ℝ) (u : ι → ℝ) :
     ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) * (c' + ∑ i, u i * Y i ω) ∂P = 0 := by
   have hd : MemLp (fun ω ↦ c' + ∑ i, u i * Y i ω) 2 P :=
-    (memLp_const c').add (memLp_finsetSum Finset.univ fun i _ ↦ (hY i).const_mul (u i))
+    memLp_const_add_sum_mul hY c' u
   refine (memLp_sub_sub_sum_mul hY hψ c w).integral_mul_eq_zero_of_forall_integral_sq_le hd
     fun t ↦ ?_
   -- Moving along the line is the change of predictor `(c - t c', w - t • u)`.
