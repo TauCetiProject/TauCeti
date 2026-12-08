@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Hamiltonian
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Flow
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
-import TauCeti.Geometry.Symplectic.Hamiltonian.Complete
-import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.VectorSpace
 
 /-!
 # Hamiltonian flows of a symplectic vector space in `Ham_c`
@@ -19,22 +16,17 @@ vector field `X_H`, `ω(X_H, ·) = dH` (`TauCeti.SymplecticForm.hamiltonianVecto
 Lipschitz, with flow `φ_t` (`TauCeti.SymplecticForm.hamiltonianFlow`). The same data read on `V` as
 a manifold modelled on itself, with the constant symplectic form `ω.constSmooth`, have the
 Hamiltonian vector field of the manifold theory
-(`TauCeti.SymplecticForm.hamiltonianVectorField_constSmooth`). This file identifies the two flows
-and places the time-`a` maps of compactly supported Hamiltonians in the compactly supported
-Hamiltonian group `Ham_c(V, ω)` (`TauCeti.SmoothForm.compactHamiltonianGroup`):
-
-* the Hamiltonian vector field of `ω.constSmooth` is complete as soon as `X_H` is globally
-  Lipschitz (`TauCeti.SymplecticForm.isCompleteVectorField_hamiltonianVectorField_constSmooth`);
-* for a `C²` Hamiltonian its flow is `φ_t`
-  (`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`);
-* for a smooth compactly supported Hamiltonian, `φ_a` is the final diffeomorphism of a compactly
-  supported Hamiltonian diffeotopy, so it lies in `Ham_c(V, ω)`
-  (`TauCeti.SymplecticForm.exists_mem_compactHamiltonianGroup_coe_eq_hamiltonianFlow`).
+(`TauCeti.SymplecticForm.hamiltonianVectorField_constSmooth`), whose flow is `φ_t`
+(`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`). This file places the
+time-`a` maps of smooth compactly supported Hamiltonians in the compactly supported Hamiltonian
+group `Ham_c(V, ω)` (`TauCeti.SmoothForm.compactHamiltonianGroup`): `φ_a` is the final
+diffeomorphism of a compactly supported Hamiltonian diffeotopy
+(`TauCeti.SymplecticForm.exists_mem_compactHamiltonianGroup_coe_eq_hamiltonianFlow`).
 
 Local perturbations of area-preserving maps of the plane, such as those making periodic points
-nondegenerate, are built as composites of such flows. By the last item they are realized by
-compactly supported Hamiltonian isotopies, as the comparison of mapping tori and of orbit zeta
-functions of isotopic perturbations requires.
+nondegenerate, are built as composites of such flows. So they are realized by compactly supported
+Hamiltonian isotopies, as the comparison of mapping tori and of orbit zeta functions of isotopic
+perturbations requires.
 
 ## References
 
@@ -54,37 +46,6 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V) {H : V → ℝ} {L : ℝ≥0}
-
-/-- The orbits of the Hamiltonian flow of the linear theory are integral curves of the Hamiltonian
-vector field of the constant symplectic form. -/
-theorem isMIntegralCurve_hamiltonianFlow_constSmooth
-    (hX : LipschitzWith L (ω.hamiltonianVectorField H)) (x : V) :
-    IsMIntegralCurve (fun t ↦ ω.hamiltonianFlow H hX t x)
-      (ω.constSmooth.hamiltonianVectorField H) := by
-  rw [isMIntegralCurve_iff_isMIntegralCurveOn, isMIntegralCurveOn_iff_isIntegralCurveOn,
-    hamiltonianVectorField_constSmooth]
-  exact fun t _ ↦ (ω.hasDerivAt_hamiltonianFlow H hX x t).hasDerivWithinAt
-
-/-- The Hamiltonian vector field of a constant symplectic form is complete when the Hamiltonian
-vector field of the linear theory is globally Lipschitz. -/
-theorem isCompleteVectorField_hamiltonianVectorField_constSmooth
-    (hX : LipschitzWith L (ω.hamiltonianVectorField H)) :
-    IsCompleteVectorField (ω.constSmooth.hamiltonianVectorField H) :=
-  isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
-    ⟨_, by simp, ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x⟩
-
-/-- **The two Hamiltonian flows agree.** For a `C²` Hamiltonian with globally Lipschitz vector
-field, the flow of the Hamiltonian vector field of the constant symplectic form `ω.constSmooth` is
-the Hamiltonian flow of the linear theory. -/
-theorem flowOf_hamiltonianVectorField_constSmooth (hH : ContDiff ℝ 2 H)
-    (hX : LipschitzWith L (ω.hamiltonianVectorField H)) (t : ℝ) :
-    flowOf (ω.constSmooth.hamiltonianVectorField H) t = ω.hamiltonianFlow H hX t := by
-  funext x
-  have hv := (isNondegenerate_constSmooth ω).contMDiff_hamiltonianVectorField (n := 1) (by simp)
-    (by simpa [one_add_one_eq_two] using hH.contMDiff)
-  have hγ := ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x
-  have h0 : ω.hamiltonianFlow H hX 0 x = x := by simp
-  rw [flowOf_apply, ← hγ.maximalIntegralCurve_eq hv t, h0]
 
 /-- **Compactly supported Hamiltonian flows of a symplectic vector space are in `Ham_c`.** For a
 smooth compactly supported Hamiltonian `H` on `(V, ω)` and every duration `a`, the time-`a` map of
