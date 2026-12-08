@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Continuity
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Grid variation

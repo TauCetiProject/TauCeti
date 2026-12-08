@@ -6,22 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Combination
-public import Mathlib.Analysis.Normed.Module.Basic
 public import TauCeti.Algebra.Order.Pi
 public import TauCeti.NumericalAnalysis.ConservationLaws.ConservativeScheme
 public import TauCeti.NumericalAnalysis.ConservationLaws.GridFunction
-import Mathlib.Tactic.Module
 
 /-!
 # Monotone schemes and Harten's lemma
 
-The total variation of a grid function `v : ℤ → E` is `gridTV v = ∑ⱼ ‖v (j + 1) - v j‖`, in
-`ℝ≥0∞`. A grid operator `S` is monotone on the data with values in a set `I` of states if it is
+This file uses `TauCeti.gridTV` from
+`TauCeti.NumericalAnalysis.ConservationLaws.GridFunction`. A grid operator `S` is monotone on
+the data with values in a set `I` of states if it is
 `MonotoneOn` the set `Set.univ.pi fun _ ↦ I` of grid functions.
-
-## Main definitions
-
-* `TauCeti.gridTV v`: the total variation of a grid function.
 
 ## Main results
 
@@ -35,13 +30,11 @@ The total variation of a grid function `v : ℤ → E` is `gridTV v = ∑ⱼ ‖
   contains `u (j - 1)`, `u j` and `u (j + 1)`.
 * `TauCeti.monotoneOn_conservativeUpdate_laxFriedrichsFlux`: the Lax–Friedrichs update is
   monotone on the data with values in `I` if `f` is `L`-Lipschitz on `I`, `μ ≥ 0` and `μ L ≤ 1`.
-* `MonotoneOn.abs_apply_sub_le`: if `S` is monotone on families valued in `I`, every `v i`
-  and `k` belong to `I`, and `S (fun _ ↦ k) j = k`, then
-  `|S v j - k| ≤ S (v ⊔ k) j - S (v ⊓ k) j`.
 * `TauCeti.monotoneUpdate_entropy_inequality` (Crandall–Majda): for a conservative update
   monotone on grid data valued in `I`, grid data valued in `I` and entropy levels `k ∈ I`
   satisfy the cell entropy inequality `|S v j - k| ≤ |v j - k| - μ (G_{j+1/2} - G_{j-1/2})`
   for the Kruzhkov entropies, with the numerical entropy flux `G = F (v ⊔ k) - F (v ⊓ k)`.
+  It follows from `MonotoneOn.abs_apply_sub_le` in `TauCeti.Algebra.Order.Pi`.
 
 ## References
 
@@ -96,13 +89,15 @@ theorem gridTV_incremental_le (u : ℤ → E) (A B : ℤ → ℝ) (hA : ∀ j, 0
     (hjump j).symm ▸ (eNorm_add_le _ _).trans (add_le_add_left (eNorm_add_le _ _) _)
   -- The three coefficients are nonnegative with sum `1`.
   have hcoef (j : ℤ) : ‖1 - A j - B j‖ₑ + ‖A j‖ₑ + ‖B j‖ₑ = 1 := by
-    rw [Real.eNorm_of_nonneg (hA j), Real.eNorm_of_nonneg (hB j),
-      Real.eNorm_of_nonneg (by linarith [hAB j] : 0 ≤ 1 - A j - B j),
-      ← ENNReal.ofReal_add (by linarith [hAB j]) (hA j),
-      ← ENNReal.ofReal_add (by linarith [hA j, hAB j]) (hB j),
-      show 1 - A j - B j + A j + B j = 1 by ring, ENNReal.ofReal_one]
+    have hC : 0 ≤ 1 - A j - B j := by linarith [hAB j]
+    have htotal : 1 - A j - B j + A j + B j = 1 := by ring
+    simpa only [ENNReal.ofReal_add hC (hA j),
+      ENNReal.ofReal_add (add_nonneg hC (hA j)) (hB j),
+      Real.eNorm_of_nonneg hC, Real.eNorm_of_nonneg (hA j),
+      Real.eNorm_of_nonneg (hB j), ENNReal.ofReal_one] using
+        congrArg ENNReal.ofReal htotal
   have hsum (j : ℤ) : ‖(1 - A j - B j) • d j‖ₑ + ‖A j • d j‖ₑ + ‖B j • d j‖ₑ = ‖d j‖ₑ := by
-    rw [eNorm_smul, eNorm_smul, eNorm_smul, ← add_mul, ← add_mul, hcoef, one_mul]
+    simp only [eNorm_smul, ← add_mul, hcoef, one_mul]
   calc gridTV (fun j ↦ u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j))
     _ ≤ ∑' j, (‖(1 - A j - B j) • d j‖ₑ + ‖A (j - 1) • d (j - 1)‖ₑ +
           ‖B (j + 1) • d (j + 1)‖ₑ) := by
@@ -120,8 +115,9 @@ theorem gridTV_incremental_le (u : ℤ → E) (A B : ℤ → ℝ) (hA : ∀ j, 0
 
 /-- The incremental update preserves every convex set containing its three input states
 when the two off-centre coefficients are nonnegative and have sum at most one. -/
-theorem incremental_mem_of_convex {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (u : ℤ → E) (A B : ℤ → ℝ) {s : Set E} (hs : Convex ℝ s) (j : ℤ)
+theorem incremental_mem_of_convex {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    (u : ℤ → E) (A B : ℤ → 𝕜) {s : Set E} (hs : Convex 𝕜 s) (j : ℤ)
     (hA : 0 ≤ A (j - 1)) (hB : 0 ≤ B j) (hAB : A (j - 1) + B j ≤ 1)
     (hu₁ : u (j - 1) ∈ s) (hu₂ : u j ∈ s) (hu₃ : u (j + 1) ∈ s) :
     u j - A (j - 1) • (u j - u (j - 1)) + B j • (u (j + 1) - u j) ∈ s := by
@@ -195,8 +191,8 @@ theorem monotoneUpdate_entropy_inequality {F : (Fin (p + q + 1) → R) → R} {�
           numericalFlux p q F (v ⊓ fun _ ↦ k) (j - 1))) := by
   refine (hmono.abs_apply_sub_le hv hk
     (conservativeUpdate_const p q F μ k j)).trans_eq ?_
-  rw [conservativeUpdate_def, conservativeUpdate_def, Pi.sup_apply, Pi.inf_apply,
-    ← max_sub_min_eq_abs' (v j) k, mul_sub, mul_sub, mul_sub, mul_sub, mul_sub]
+  simp only [conservativeUpdate_def, Pi.sup_apply, Pi.inf_apply,
+    ← max_sub_min_eq_abs' (v j) k, mul_sub]
   abel
 
 end Monotone

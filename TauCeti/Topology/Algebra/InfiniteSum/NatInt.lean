@@ -10,7 +10,8 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import TauCeti.Topology.Algebra.InfiniteSum.Constructions
-import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
+import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
@@ -297,22 +298,13 @@ theorem Summable.hasSum_int_sub_sub_one {G : Type*} [AddCommGroup G] [Topologica
     [IsTopologicalAddGroup G] {g : ℤ → G} {a b : G}
     (hg : Summable fun j ↦ g j - g (j - 1)) (ha : Tendsto g atTop (𝓝 a))
     (hb : Tendsto g atBot (𝓝 b)) : HasSum (fun j ↦ g j - g (j - 1)) (a - b) := by
-  have hsum (N : ℕ) : ∑ n ∈ Finset.range N,
-      ((g n - g (n - 1)) + (g (-(n + 1 : ℤ)) - g (-(n + 1 : ℤ) - 1))) =
-        g (N - 1) - g (-N - 1) := by
-    calc
-      _ = ∑ n ∈ Finset.range N,
-          ((g ((n + 1 : ℕ) - 1) - g (-((n + 1 : ℕ) : ℤ) - 1)) -
-            (g ((n : ℤ) - 1) - g (-(n : ℤ) - 1))) := by
-        apply Finset.sum_congr rfl
-        intro n _
-        simp only [Nat.cast_add, Nat.cast_one, add_sub_cancel_right, neg_add_rev]
-        abel_nf
-      _ = _ := by
-        simpa using Finset.sum_range_sub
-          (fun n : ℕ ↦ g ((n : ℤ) - 1) - g (-(n : ℤ) - 1)) N
-  have h₁ : Tendsto (fun N : ℕ ↦ g (N - 1) - g (-N - 1)) atTop (𝓝 (∑' j, (g j - g (j - 1)))) :=
-    hg.hasSum.nat_add_neg_add_one.tendsto_sum_nat.congr hsum
+  have hsum (N : ℕ) : ∑ j ∈ Finset.Ico (-N : ℤ) N, (g j - g (j - 1)) =
+      g (N - 1) - g (-N - 1) := by
+    simpa only [neg_sub_neg, add_sub_cancel_right] using
+      Finset.sum_Ico_int_sub N (fun j ↦ -g (j - 1))
+  have h₁ : Tendsto (fun N : ℕ ↦ g (N - 1) - g (-N - 1)) atTop
+      (𝓝 (∑' j, (g j - g (j - 1)))) :=
+    (hg.hasSum.comp Finset.tendsto_Ico_neg).congr hsum
   have hp : Tendsto (fun N : ℕ ↦ (N : ℤ) - 1) atTop atTop :=
     tendsto_atTop_add_const_right _ (-1) tendsto_natCast_atTop_atTop
   have hm : Tendsto (fun N : ℕ ↦ -(N : ℤ) - 1) atTop atBot :=
