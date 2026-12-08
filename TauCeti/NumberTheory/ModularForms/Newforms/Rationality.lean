@@ -83,10 +83,8 @@ theorem eq_of_forall_prime_qExpansion_coeff_eq {f g : Newform N k} (hf : f.χ = 
   -- as `Γ₀(N)`-cusp forms, `f` and `g` are equal by the Sturm bound
   let F := cuspFormCharSpaceOneEquiv N k ⟨f.toCuspForm, hf ▸ f.mem_charSpace⟩
   let G := cuspFormCharSpaceOneEquiv N k ⟨g.toCuspForm, hg ▸ g.mem_charSpace⟩
-  have hF : ⇑(CuspForm.toModularFormₗ F) = ⇑f.toCuspForm :=
-    funext fun τ ↦ by simp [F, CuspForm.toModularFormₗ_apply]
-  have hG : ⇑(CuspForm.toModularFormₗ G) = ⇑g.toCuspForm :=
-    funext fun τ ↦ by simp [G, CuspForm.toModularFormₗ_apply]
+  have hF : ⇑(CuspForm.toModularFormₗ F) = ⇑f.toCuspForm := coe_cuspFormCharSpaceOneEquiv_apply _
+  have hG : ⇑(CuspForm.toModularFormₗ G) = ⇑g.toCuspForm := coe_cuspFormCharSpaceOneEquiv_apply _
   have hFG : CuspForm.toModularFormₗ F = CuspForm.toModularFormₗ G := by
     refine ModularForm.eq_of_sturm_bound _ _ fun i hi ↦ ?_
     rw [Subgroup.card_quotient_mapGL_eq_index] at hi
