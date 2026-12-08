@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.Inversion
 
 import TauCeti.Analysis.Contour.WorkedExamples.HalfDisc.SineIntegral
 import TauCeti.Analysis.Fourier.RiemannLebesgue
+import TauCeti.Analysis.Fourier.Continuous
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
@@ -31,6 +32,8 @@ height, by a constant times the L1 norm of its derivative.
 
 * `Continuous.eq_zero_of_fourier_eq_zero`: a continuous integrable function with vanishing Fourier
   transform is zero.
+* `MeasureTheory.Integrable.integral_fourierInv_eq`: if `f` and `𝓕⁻ f` are integrable and `f` is
+  continuous at the origin, then `∫ 𝓕⁻ f = f 0`.
 * `MeasureTheory.Integrable.intervalIntegral_fourierInv_fourier_eq_integral_sinc`: the finite-height
   Dirichlet-kernel formula, for arbitrary real truncation height.
 * `MeasureTheory.Integrable.tendsto_intervalIntegral_fourierInv_fourier`: pointwise norm
@@ -64,6 +67,18 @@ theorem Continuous.eq_zero_of_fourier_eq_zero (h : Continuous f) (hf : Integrabl
   rw [← hinv, hF]
   ext v
   simp [Real.fourierInv_eq]
+
+/-- **The integral of an inverse Fourier transform is the value at the origin.** If `f` and
+`𝓕⁻ f` are integrable and `f` is continuous at the origin, then `∫ 𝓕⁻ f = f 0`. -/
+theorem MeasureTheory.Integrable.integral_fourierInv_eq (hf : Integrable f)
+    (h'f : Integrable (𝓕⁻ f)) (h0 : ContinuousAt f 0) : ∫ x, 𝓕⁻ f x = f 0 := by
+  have h𝓕 : Integrable (𝓕 f) := by
+    have : 𝓕 f = fun w => 𝓕⁻ f (-w) := by
+      ext w
+      rw [Real.fourierInv_eq_fourier_neg, neg_neg]
+    rw [this]
+    exact h'f.comp_neg
+  rw [← Real.fourier_apply_zero, hf.fourier_fourierInv_eq h𝓕 h0]
 
 end Uniqueness
 

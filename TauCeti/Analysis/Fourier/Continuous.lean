@@ -122,6 +122,13 @@ theorem fourier_eq_zero_of_not_integrable {f : V → E} (hf : ¬Integrable f) : 
   rw [fourier_eq, Pi.zero_apply]
   exact integral_undef ((fourierIntegral_convergent_iff w).not.mpr hf)
 
+/-- The inverse Fourier integral of a function that is not integrable vanishes, since
+`𝓕⁻ f w = 𝓕 f (-w)`. -/
+theorem fourierInv_eq_zero_of_not_integrable {f : V → E} (hf : ¬Integrable f) : 𝓕⁻ f = 0 := by
+  ext w
+  rw [fourierInv_eq_fourier_neg, fourier_eq_zero_of_not_integrable hf, Pi.zero_apply,
+    Pi.zero_apply]
+
 end Real
 
 namespace MeasureTheory.Integrable
