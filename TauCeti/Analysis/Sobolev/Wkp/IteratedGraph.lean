@@ -98,33 +98,6 @@ private theorem weakFDeriv_ae_eq_of_compLpL_eq_highest {n : ℕ} {F : Type*} [No
   rw [hG, hB, hc] at hG'
   exact (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) ℝ).symm.injective hG'
 
-omit [FiniteDimensional ℝ E] in
-/-- An `Lᵖ` field `T` of `(n + 1)`-linear maps whose left currying is a weak derivative of the
-highest field of `u₀ : S.Carrier` is the highest field of an element of `S.next` above `u₀`. -/
-private theorem exists_next_highest_eq {n : ℕ} (S : SobolevGraphStage μ Ω p ℝ n)
-    (u₀ : S.Carrier) (T : Lp (E [×(n + 1)]→L[ℝ] ℝ) p (μ.restrict Ω))
-    (hT : HasWeakFDerivOn μ Ω (S.highest u₀) fun x =>
-      continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) ℝ (T x)) :
-    ∃ u : S.next.Carrier, S.next.value u = S.value u₀ ∧ S.next.highest u = T := by
-  set κ := LinearIsometryEquiv.toContinuousLinearEquiv
-    (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) ℝ).symm
-  -- The source type is given explicitly, so that its normed instances are synthesized before
-  -- they are unified with those of the space of continuous linear maps.
-  set K := ContinuousLinearEquiv.compLpL (𝕜 := ℝ) (E := E →L[ℝ] E [×n]→L[ℝ] ℝ)
-    (F := E [×(n + 1)]→L[ℝ] ℝ) κ p (μ.restrict Ω)
-  have hD := K.apply_symm_apply T
-  have hwD : HasWeakFDerivOn μ Ω (S.highest u₀) (K.symm T) := by
-    refine hT.congr_ae_deriv ?_
-    filter_upwards [ContinuousLinearEquiv.coeFn_compLpL (𝕜 := ℝ)
-        (E := E →L[ℝ] E [×n]→L[ℝ] ℝ) (F := E [×(n + 1)]→L[ℝ] ℝ) (e := κ) (K.symm T)] with x hx
-    rw [hD] at hx
-    rw [hx, LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.apply_symm_apply]
-  refine ⟨WeakDerivStep.mk S.highest u₀ (K.symm T) hwD, ?_, ?_⟩
-  · rw [SobolevGraphStage.next_value_apply, WeakDerivStep.prev_mk]
-  · rw [SobolevGraphStage.next_highest_apply, WeakDerivStep.weakFDeriv_mk,
-      ← ContinuousLinearEquiv.compLpL_apply]
-    exact hD
-
 /-! ### Comparing the stages -/
 
 /-- The base case of `exists_wkp_of_sobolevGraph`: an element of the graph of order one is an
@@ -224,7 +197,8 @@ private theorem exists_sobolevGraph_of_wkp_zero (w : Wkp μ Ω p (0 + 1)) :
           (Wkp.iteratedGradient 0 w) := by
   rw [sobolevGraph_succ, sobolevGraph_zero]
   set ι := (toContinuousMultilinearMapₗᵢ E 0).toContinuousLinearEquiv
-  obtain ⟨u, hv, hh⟩ := exists_next_highest_eq SobolevGraphStage.base (Wkp.value (0 + 1) w)
+  obtain ⟨u, hv, hh⟩ := SobolevGraphStage.exists_next_highest_eq SobolevGraphStage.base
+    (Wkp.value (0 + 1) w)
     (ι.compLpL p (μ.restrict Ω) (Wkp.iteratedGradient 0 w)) <| by
       refine ((Wkp.hasWeakFDerivOn_value w).clm_comp
         ((continuousMultilinearCurryFin0 ℝ E ℝ).symm.toContinuousLinearEquiv :
@@ -251,7 +225,7 @@ private theorem exists_sobolevGraph_of_wkp_succ {n : ℕ} (S : SobolevGraphStage
   obtain ⟨u₀, hv, hh⟩ := ih (Wkp.lowerOrder (n + 1) w)
   set ι := (toContinuousMultilinearMapₗᵢ E n).toContinuousLinearEquiv
   set ι' := (toContinuousMultilinearMapₗᵢ E (n + 1)).toContinuousLinearEquiv
-  obtain ⟨u, hu, hu'⟩ := exists_next_highest_eq S u₀
+  obtain ⟨u, hu, hu'⟩ := S.exists_next_highest_eq u₀
     (ι'.compLpL p (μ.restrict Ω) (Wkp.iteratedGradient (n + 1) w)) <| by
       refine ((Wkp.hasWeakFDerivOn_iteratedGradient n w).clm_comp
         (ι : IteratedGradient E n →L[ℝ] _)).congr_ae ?_ |>.congr_ae_deriv ?_
