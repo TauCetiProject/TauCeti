@@ -129,7 +129,8 @@ variable {𝕜 E X : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace �
 
 /-- The mass-preserving broad dilations of an integrable real or complex kernel give
 convolution operators converging strongly to zero on Bochner `Lᵖ`, for `1 < p < ∞`. -/
-theorem tendsto_addConvolutionL_comp_inv_smul_atTop {k : E → 𝕜} (hk : Integrable k μ)
+theorem tendsto_addConvolutionL_inv_pow_finrank_smul_comp_inv_smul_atTop
+    {k : E → 𝕜} (hk : Integrable k μ)
     (hp : 1 < p) (hp_top : p ≠ ∞) (f : Lp X p μ) :
     Tendsto (fun r : ℝ ↦ Lp.addConvolutionL μ p
       ((hk.inv_pow_finrank_smul_comp_inv_smul r).toL1 _) f) atTop (𝓝 0) := by
@@ -149,29 +150,35 @@ theorem tendsto_addConvolutionL_comp_inv_smul_atTop {k : E → 𝕜} (hk : Integ
   exact (hd.trans (Filter.EventuallyEq.of_eq heq)).trans
     (hk.inv_pow_finrank_smul_comp_inv_smul r).coeFn_toL1.symm
 
+omit [Fact (1 ≤ p)] in
 /-- Convolution with a broad dilation of any integrable scalar kernel tends to zero in the
 `Lᵖ` seminorm for every Bochner `Lᵖ` function, when `1 < p < ∞`. -/
-theorem tendsto_eLpNorm_convolution_comp_inv_smul_atTop {k : E → 𝕜} (hk : Integrable k μ)
+theorem tendsto_eLpNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_atTop
+    {k : E → 𝕜} (hk : Integrable k μ)
     (hp : 1 < p) (hp_top : p ≠ ∞) {f : E → X} (hf : MemLp f p μ) :
     Tendsto (fun r : ℝ ↦ eLpNorm
       ((fun y ↦ (r ^ finrank ℝ E)⁻¹ • k (r⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) p μ)
       atTop (𝓝 0) := by
-  have h := (hk.tendsto_addConvolutionL_comp_inv_smul_atTop hp hp_top (hf.toLp f)).eNorm
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  have h := (hk.tendsto_addConvolutionL_inv_pow_finrank_smul_comp_inv_smul_atTop
+    hp hp_top (hf.toLp f)).eNorm
   simp only [eNorm_zero] at h
   apply h.congr
   intro r
   rw [Lp.eNorm_def, eLpNorm_congr_ae
     (Lp.coeFn_addConvolutionL_toL1_toLp (hk.inv_pow_finrank_smul_comp_inv_smul r) hf)]
 
+omit [Fact (1 ≤ p)] in
 /-- The broad kernels `εᵈ k(ε ·)` give convolutions tending to zero in `Lᵖ` as `ε → 0⁺`,
 for `1 < p < ∞`. This is the scale convention for removing a shrinking frequency cutoff. -/
-theorem tendsto_eLpNorm_convolution_pow_smul {k : E → 𝕜} (hk : Integrable k μ)
+theorem tendsto_eLpNorm_convolution_pow_finrank_smul_comp_smul_nhdsGT_zero
+    {k : E → 𝕜} (hk : Integrable k μ)
     (hp : 1 < p) (hp_top : p ≠ ∞) {f : E → X} (hf : MemLp f p μ) :
     Tendsto (fun ε : ℝ ↦ eLpNorm
       ((fun y ↦ ε ^ finrank ℝ E • k (ε • y)) ⋆[lsmul 𝕜 𝕜, μ] f) p μ)
       (𝓝[>] 0) (𝓝 0) := by
-  have h := (hk.tendsto_eLpNorm_convolution_comp_inv_smul_atTop hp hp_top hf).comp
-    tendsto_inv_nhdsGT_zero
+  have h := (hk.tendsto_eLpNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_atTop
+    hp hp_top hf).comp tendsto_inv_nhdsGT_zero
   simpa only [Function.comp_def, inv_pow, inv_inv] using h
 
 end MeasureTheory.Integrable
