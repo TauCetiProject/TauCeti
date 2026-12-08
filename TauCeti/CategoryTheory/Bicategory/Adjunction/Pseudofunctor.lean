@@ -1,0 +1,260 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
+public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
+
+/-!
+# Pseudofunctors and composition of specified adjunctions
+
+A pseudofunctor preserves identity and composite adjunctions after inserting its identity
+and composition comparisons. The equations here compare the specified units and counits,
+rather than only the left and right adjoints. They apply in particular to the singleton
+inclusion of a represented path bicategory. The file also records functoriality of
+`mapAdjunction` along identity and composite pseudofunctors (`id_mapAdjunction`,
+`comp_mapAdjunction`), heterogeneous congruence (`mapAdjunction_congr_heq`), and the
+corresponding `StrictPseudofunctor` versions (`id_mapAdjunction`, `comp_mapAdjunction`,
+`mapAdjunction_congr_heq`, `mapAdjunction_unit_heq`, `mapAdjunction_counit_heq`).
+
+## References
+
+* A. D. Fairbanks and M. Shulman, *Doubly weak double categories*, Applied Categorical
+  Structures **34** (2026), article 26; Proposition 2.7 and comparisons 2.9–2.10.
+
+The adjunction action is Mathlib's `CategoryTheory.Pseudofunctor.mapAdjunction`.
+The comparisons are packaged as isomorphisms in Joël Riou's Mathlib bicategory `Bicategory.Adj`:
+the two comparison maps on adjoints are conjugate, with the right-adjoint map reversed.
+-/
+
+public section
+
+universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C] (F : B ⥤ᵖ C)
+
+/-- Pseudofunctors preserve conjugate pairs for the full mapped adjunctions. -/
+@[simp]
+theorem conjugateEquiv_map₂ {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) (α : l₂ ⟶ l₁) :
+    conjugateEquiv (F.mapAdjunction adj₁) (F.mapAdjunction adj₂) (F.map₂ α) =
+      F.map₂ (conjugateEquiv adj₁ adj₂ α) := by
+  apply (Adjunction.conjugateEquiv_eq_iff _ _ _ _).2
+  have h := congrArg F.map₂
+    ((Adjunction.conjugateEquiv_eq_iff adj₁ adj₂ α
+      (conjugateEquiv adj₁ adj₂ α)).1 rfl)
+  simpa [mapAdjunction_unit, Category.assoc] using
+    congrArg (fun θ ↦ (F.mapId a).inv ≫ θ ≫ (F.mapComp l₁ r₂).hom) h
+
+/-- The mapped identity unit agrees with the identity unit after changing both adjoints
+by the identity comparison. -/
+theorem mapAdjunction_id_unit (a : B) :
+    (F.mapAdjunction (Adjunction.id a)).unit ≫
+        (F.mapId a).hom ▷ F.map (𝟙 a) ≫ 𝟙 (F.obj a) ◁ (F.mapId a).hom =
+      (Adjunction.id (F.obj a)).unit := by
+  simp only [Adjunction.id, mapAdjunction_unit, F.map₂_iso_inv, map₂_right_unitor,
+    IsIso.inv_comp, IsIso.Iso.inv_hom, inv_whiskerLeft, Category.assoc, Iso.inv_hom_id,
+    Category.comp_id, id_whiskerLeft, unitors_inv_equal]
+  rw [whisker_exchange_assoc]
+  simp
+
+/-- The mapped identity counit agrees with the identity counit after changing both adjoints
+by the identity comparison. -/
+theorem mapAdjunction_id_counit (a : B) :
+    (F.mapId a).inv ▷ 𝟙 (F.obj a) ≫ F.map (𝟙 a) ◁ (F.mapId a).inv ≫
+        (F.mapAdjunction (Adjunction.id a)).counit =
+      (Adjunction.id (F.obj a)).counit := by
+  simp [Adjunction.id, Category.assoc]
+
+/-- Mapping the identity adjunction is isomorphic to the identity specified adjunction.
+The comparison on left adjoints is `mapId`; on right adjoints it is its inverse. -/
+def mapAdjunctionIdIso (a : B) :
+    @Iso ((Adj.mk (F.obj a) : Adj C) ⟶ Adj.mk (F.obj a)) inferInstance
+      (Adj.Hom.mk (F.mapAdjunction (Adjunction.id a))) (𝟙 (Adj.mk (F.obj a))) :=
+  Adj.iso₂Mk (F.mapId a) (F.mapId a).symm (by
+    apply (Adjunction.conjugateEquiv_eq_iff _ _ _ _).2
+    rw [← cancel_mono (𝟙 (F.obj a) ◁ (F.mapId a).hom)]
+    simpa [Category.assoc] using F.mapAdjunction_id_unit a)
+
+@[simp]
+theorem mapAdjunctionIdIso_hom_τl (a : B) :
+    (F.mapAdjunctionIdIso a).hom.τl = (F.mapId a).hom := (rfl)
+
+@[simp]
+theorem mapAdjunctionIdIso_hom_τr (a : B) :
+    (F.mapAdjunctionIdIso a).hom.τr = (F.mapId a).inv := (rfl)
+
+@[simp]
+theorem mapAdjunctionIdIso_inv_τl (a : B) :
+    (F.mapAdjunctionIdIso a).inv.τl = (F.mapId a).inv := (rfl)
+
+@[simp]
+theorem mapAdjunctionIdIso_inv_τr (a : B) :
+    (F.mapAdjunctionIdIso a).inv.τr = (F.mapId a).hom := (rfl)
+
+variable {a b c : B} {f₁ : a ⟶ b} {g₁ : b ⟶ a} {f₂ : b ⟶ c} {g₂ : c ⟶ b}
+
+/-- Mapping a composite unit and changing its two adjoints by the composition comparisons
+gives the unit of the composite of the mapped adjunctions. -/
+theorem mapAdjunction_comp_unit (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    (F.mapAdjunction (adj₁.comp adj₂)).unit ≫
+        (F.mapComp f₁ f₂).hom ▷ F.map (g₂ ≫ g₁) ≫
+          (F.map f₁ ≫ F.map f₂) ◁ (F.mapComp g₂ g₁).hom =
+      ((F.mapAdjunction adj₁).comp (F.mapAdjunction adj₂)).unit := by
+  -- Expand composite units; pseudofunctor naturality and coherence cancel the internal
+  -- comparison pairs, leaving precisely the two comparisons on the external adjoints.
+  simp [Adjunction.compUnit, bicategoricalComp, Category.assoc, F.map₂_iso_inv]
+
+/-- The counit of the composite of mapped adjunctions is obtained by changing both
+adjoints of the mapped composite counit by the inverse composition comparisons. -/
+theorem mapAdjunction_comp_counit (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    (F.mapComp g₂ g₁).inv ▷ (F.map f₁ ≫ F.map f₂) ≫
+        F.map (g₂ ≫ g₁) ◁ (F.mapComp f₁ f₂).inv ≫
+          (F.mapAdjunction (adj₁.comp adj₂)).counit =
+      ((F.mapAdjunction adj₁).comp (F.mapAdjunction adj₂)).counit := by
+  -- Use the explicit counit formula so normalization takes place in the target bicategory.
+  simp only [whiskerRight_comp, mapAdjunction_counit, Adjunction.comp_counit,
+    Adjunction.compCounit_eq, PrelaxFunctor.map₂_comp, F.map₂_iso_inv, map₂_associator,
+    map₂_whisker_left, map₂_whisker_right, map₂_right_unitor, IsIso.inv_comp,
+    IsIso.Iso.inv_inv, IsIso.Iso.inv_hom, inv_whiskerLeft, inv_whiskerRight,
+    whiskerLeft_comp, comp_whiskerRight, Category.assoc, Iso.inv_hom_id_assoc,
+    whiskerLeft_inv_hom_assoc]
+  simp
+
+/-- The two composition comparisons are conjugate for the specified composite adjunctions.
+The comparison on right adjoints points opposite to the one on left adjoints. -/
+theorem conjugateEquiv_mapComp (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    conjugateEquiv ((F.mapAdjunction adj₁).comp (F.mapAdjunction adj₂))
+        (F.mapAdjunction (adj₁.comp adj₂)) (F.mapComp f₁ f₂).hom =
+      (F.mapComp g₂ g₁).inv := by
+  apply (Adjunction.conjugateEquiv_eq_iff _ _ _ _).2
+  rw [← cancel_mono ((F.map f₁ ≫ F.map f₂) ◁ (F.mapComp g₂ g₁).hom)]
+  simpa [Category.assoc] using F.mapAdjunction_comp_unit adj₁ adj₂
+
+/-- Mapping a specified composite adjunction is isomorphic to composing the mapped
+adjunctions. Both components are the pseudofunctor's composition comparisons, with the
+right-adjoint component reversed. -/
+def mapAdjunctionCompIso (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    @Iso ((Adj.mk (F.obj a) : Adj C) ⟶ Adj.mk (F.obj c)) inferInstance
+      (Adj.Hom.mk (F.mapAdjunction (adj₁.comp adj₂)))
+      (Adj.Hom.mk (F.mapAdjunction adj₁) ≫ Adj.Hom.mk (F.mapAdjunction adj₂)) :=
+  Adj.iso₂Mk (F.mapComp f₁ f₂) (F.mapComp g₂ g₁).symm
+    (F.conjugateEquiv_mapComp adj₁ adj₂)
+
+@[simp]
+theorem mapAdjunctionCompIso_hom_τl (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    (F.mapAdjunctionCompIso adj₁ adj₂).hom.τl = (F.mapComp f₁ f₂).hom := (rfl)
+
+@[simp]
+theorem mapAdjunctionCompIso_hom_τr (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    (F.mapAdjunctionCompIso adj₁ adj₂).hom.τr = (F.mapComp g₂ g₁).inv := (rfl)
+
+@[simp]
+theorem mapAdjunctionCompIso_inv_τl (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    (F.mapAdjunctionCompIso adj₁ adj₂).inv.τl = (F.mapComp f₁ f₂).inv := (rfl)
+
+@[simp]
+theorem mapAdjunctionCompIso_inv_τr (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
+    (F.mapAdjunctionCompIso adj₁ adj₂).inv.τr = (F.mapComp g₂ g₁).hom := (rfl)
+
+/-- Mapping heterogeneously equal specified adjunctions across equal endpoints along a
+pseudofunctor yields heterogeneously equal adjunctions. -/
+theorem mapAdjunction_congr_heq {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (hl : l₁ = l₂) (hr : r₁ = r₂) {adj₁ : l₁ ⊣ r₁} {adj₂ : l₂ ⊣ r₂} (h : HEq adj₁ adj₂) :
+    HEq (F.mapAdjunction adj₁) (F.mapAdjunction adj₂) := by
+  subst hl hr
+  cases eq_of_heq h
+  exact HEq.rfl
+
+/-- Mapping a specified adjunction along the identity pseudofunctor does nothing. -/
+@[simp]
+theorem id_mapAdjunction {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (Pseudofunctor.id B).mapAdjunction adj = adj := by
+  ext
+  · simp only [mapAdjunction_unit, id_mapId, id_mapComp, Iso.refl_hom, Iso.refl_inv]
+    -- `(Pseudofunctor.id B)` is definitionally the identity on objects, 1-cells, and 2-cells.
+    change 𝟙 (𝟙 a) ≫ adj.unit ≫ 𝟙 (f ≫ g) = adj.unit
+    simp
+  · simp only [mapAdjunction_counit, id_mapId, id_mapComp, Iso.refl_hom, Iso.refl_inv]
+    -- `(Pseudofunctor.id B)` is definitionally the identity on objects, 1-cells, and 2-cells.
+    change 𝟙 (g ≫ f) ≫ adj.counit ≫ 𝟙 (𝟙 b) = adj.counit
+    simp
+
+/-- Mapping a specified adjunction along a composite of pseudofunctors agrees with
+applying the two mapped-adjunction operations successively. -/
+@[simp]
+theorem comp_mapAdjunction {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (F.comp G).mapAdjunction adj = G.mapAdjunction (F.mapAdjunction adj) := by
+  ext
+  · simp only [mapAdjunction_unit, comp_mapId, comp_mapComp, G.map₂_comp, G.map₂_iso_inv,
+      Category.assoc]
+    -- `(F.comp G)` acts definitionally by applying `F` then `G` on objects, 1-cells, and 2-cells.
+    change (G.map₂Iso (F.mapId a) ≪≫ G.mapId (F.obj a)).inv ≫ G.map₂ (F.map₂ adj.unit) ≫
+      (G.map₂Iso (F.mapComp f g) ≪≫ G.mapComp (F.map f) (F.map g)).hom = _
+    simp [G.map₂_iso_inv, Category.assoc]
+  · simp only [mapAdjunction_counit, comp_mapId, comp_mapComp, G.map₂_comp, G.map₂_iso_inv,
+      Category.assoc]
+    -- `(F.comp G)` acts definitionally by applying `F` then `G` on objects, 1-cells, and 2-cells.
+    change (G.map₂Iso (F.mapComp g f) ≪≫ G.mapComp (F.map g) (F.map f)).inv ≫
+      G.map₂ (F.map₂ adj.counit) ≫
+      (G.map₂Iso (F.mapId b) ≪≫ G.mapId (F.obj b)).hom = _
+    simp [G.map₂_iso_inv, Category.assoc]
+
+end CategoryTheory.Pseudofunctor
+
+namespace CategoryTheory.StrictPseudofunctor
+
+open Bicategory
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C]
+
+/-- Mapping heterogeneously equal specified adjunctions across equal endpoints along a
+strict 2-functor yields heterogeneously equal adjunctions. -/
+theorem mapAdjunction_congr_heq (F : StrictPseudofunctor B C) {a b : B}
+    {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (hl : l₁ = l₂) (hr : r₁ = r₂)
+    {adj₁ : l₁ ⊣ r₁} {adj₂ : l₂ ⊣ r₂} (h : HEq adj₁ adj₂) :
+    HEq (F.mapAdjunction adj₁) (F.mapAdjunction adj₂) :=
+  F.toPseudofunctor.mapAdjunction_congr_heq hl hr h
+
+/-- Mapping a specified adjunction along the identity strict 2-functor does nothing. -/
+@[simp]
+theorem id_mapAdjunction {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (StrictPseudofunctor.id B).mapAdjunction adj = adj :=
+  Pseudofunctor.id_mapAdjunction adj
+
+/-- Mapping a specified adjunction along a composite of strict 2-functors agrees with
+applying the two mapped-adjunction operations successively. -/
+@[simp]
+theorem comp_mapAdjunction {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : StrictPseudofunctor B C) (G : StrictPseudofunctor C D)
+    {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (F.comp G).mapAdjunction adj = G.mapAdjunction (F.mapAdjunction adj) :=
+  F.toPseudofunctor.comp_mapAdjunction G.toPseudofunctor adj
+
+/-- The unit of a strict-2-functor-mapped adjunction is heterogeneously equal to the
+image of the unit under `map₂`. -/
+theorem mapAdjunction_unit_heq (F : StrictPseudofunctor B C)
+    {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    HEq (F.mapAdjunction adj).unit (F.map₂ adj.unit) := by
+  rw [StrictPseudofunctor.mapAdjunction_unit']
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+/-- The counit of a strict-2-functor-mapped adjunction is heterogeneously equal to the
+image of the counit under `map₂`. -/
+theorem mapAdjunction_counit_heq (F : StrictPseudofunctor B C)
+    {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    HEq (F.mapAdjunction adj).counit (F.map₂ adj.counit) := by
+  rw [StrictPseudofunctor.mapAdjunction_counit']
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+end CategoryTheory.StrictPseudofunctor

@@ -30,6 +30,9 @@ of `μ.comap (↑)`:
   `Set.inclusion hst` to `s` recovers the direct pullback to `s`.
 * Pulling `μ` back to a measurable subtype of `μ`-mass `1` yields a probability measure
   (`MeasureTheory.Measure.isProbabilityMeasure_comap_subtype`).
+* For a measurable set `s` and a map `f` almost everywhere measurable on `s`, pushing
+  `μ.comap ((↑) : s → α)` forward along `s.domRestrict f` agrees with pushing `μ.restrict s`
+  forward along `f`.
 * Local finiteness and finiteness on compact sets pass from `μ` to `μ.comap (Subtype.val)` for
   every subtype `Subtype p`, with no measurability or separation assumptions; in particular, if `s`
   is σ-compact and `μ` is finite on compacts, `μ.comap ((↑) : s → α)` is σ-finite
@@ -59,6 +62,8 @@ of `μ.comap (↑)`:
 * `MeasureTheory.Measure.map_comap_subtype_coe_eq_self` and
   `MeasureTheory.Measure.map_subtype_coe_compl_eq_zero`: pushing and pulling measures
   concentrated on a measurable subtype `s`.
+* `MeasureTheory.Measure.map_domRestrict_comap_subtypeVal`: pushing the pullback to a measurable
+  subtype `s` forward along `s.domRestrict f` is pushing `μ.restrict s` forward along `f`.
 * `MeasureTheory.Measure.instIsLocallyFiniteMeasureComapSubtype`,
   `MeasureTheory.Measure.instIsFiniteMeasureOnCompactsComapSubtype`: local finiteness and finiteness
   on compact sets for `μ.comap (Subtype.val)`.
@@ -141,6 +146,15 @@ theorem map_subtype_coe_compl_eq_zero {s : Set α} (ν : Measure s) (hs : Measur
     (ν.map ((↑) : s → α)) sᶜ = 0 := by
   rw [Measure.map_apply measurable_subtypeVal hs.compl]
   simp
+
+/-- Pushing the pullback of `μ` to a measurable subtype `s` forward along the restriction of `f`
+to `s` agrees with pushing `μ` restricted to `s` forward along `f`. -/
+theorem map_domRestrict_comap_subtypeVal (μ : Measure α) {s : Set α} (hs : MeasurableSet s)
+    {f : α → β} (hf : AEMeasurable f (μ.restrict s)) :
+    (μ.comap ((↑) : s → α)).map (s.domRestrict f) = (μ.restrict s).map f := by
+  rw [Set.domRestrict_eq, ← AEMeasurable.map_map_of_aemeasurable _
+    measurable_subtypeVal.aemeasurable, map_comap_subtypeVal hs]
+  rwa [map_comap_subtypeVal hs]
 
 end Measurable
 

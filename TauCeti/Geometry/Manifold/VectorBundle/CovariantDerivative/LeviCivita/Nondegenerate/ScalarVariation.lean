@@ -381,7 +381,7 @@ theorem hasDerivAt_scalarCurvature_sum (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
   let G : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ := g.metric (c t) x
   have hG (u v : TangentSpace I x) : G u v = inner ℝ u v :=
     g.metric_apply_eq_inner_of_apply_eq_inner hg x u v
-  have hinv : G.IsInvertible := (g.metric (c t)).isInvertible x
+  have hinv : G.IsInvertible := (g.metric (c t)).isStrong.isInvertible x
   -- The tangent fibre and model give the same contraction, a metric trace of `h ∘ g⁻¹ ∘ Ric`.
   calc
     _ = traceCLM ℝ (TangentSpace I x) (G.inverse ∘L (h ∘L (G.inverse ∘L Ric))) := rfl
@@ -448,7 +448,7 @@ theorem hasDerivAt_scalarCurvature_of_variation_eq_mul_inner
   let G : E →L[ℝ] E →L[ℝ] ℝ := g.metric (c t) x
   let T : E →L[ℝ] E := G.inverse ∘L
     ((CovariantDerivative.leviCivitaConnection I M).ricciTensor x).toContinuousBilinearMap
-  have hinv : G.IsInvertible := (g.metric (c t)).isInvertible x
+  have hinv : G.IsInvertible := (g.metric (c t)).isStrong.isInvertible x
   have key : -traceCLM ℝ E ((G.inverse ∘L (a • G)) ∘L T) = -a * traceCLM ℝ E T := by
     rw [ContinuousLinearMap.comp_smul, hinv.inverse_comp_self, ContinuousLinearMap.smul_comp,
       ContinuousLinearMap.id_comp, map_smul, smul_eq_mul, neg_mul]

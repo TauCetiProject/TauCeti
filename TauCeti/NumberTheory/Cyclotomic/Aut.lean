@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 public import Mathlib.RingTheory.ZMod.UnitsCyclic
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Order and cyclicity of a cyclotomic Galois group, and embeddings of cyclotomic extensions
@@ -74,7 +76,7 @@ group of an `n`-th cyclotomic extension of `K` has exactly `φ n` elements.
 At a prime `q` this reads `q - 1`, via `Nat.totient_prime`. -/
 theorem card_aut_eq_totient (h : Irreducible (cyclotomic n K)) :
     Nat.card Gal(L/K) = n.totient := by
-  have : NeZero n := ⟨by rintro rfl; simp at h⟩
+  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic h⟩
   rw [Nat.card_congr (autEquivPow L h).toEquiv, Nat.card_eq_fintype_card,
     ZMod.card_units_eq_totient]
 
@@ -130,6 +132,17 @@ theorem algebraMap_autEquivPow_symm_unitsMap_apply {F K L : Type*} [Field F] [Co
   refine pow_eq_pow_of_modEq ?_ hbm
   rw [← ZMod.natCast_eq_natCast_iff, ZMod.natCast_zmod_val, ZMod.natCast_val, ZMod.unitsMap_val]
 
+/-- A cyclotomic automorphism sends an `n`th root of unity to its `a`th power for any
+integer representative `a` of the automorphism's residue class. -/
+theorem autEquivPow_symm_apply_eq_zpow [NeZero n] {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsCyclotomicExtension {n} K L] (h : Irreducible (cyclotomic n K))
+    {u : (ZMod n)ˣ} {a : ℤ} (hu : (u : ZMod n) = a) {ζ : L} (hζ : ζ ^ n = 1) :
+    (autEquivPow L h).symm u ζ = ζ ^ a := by
+  rw [autEquivPow_apply_of_pow_eq_one L h _ hζ, MulEquiv.apply_symm_apply, ← zpow_natCast]
+  apply TauCeti.zpow_eq_zpow_of_modEq hζ
+  apply (ZMod.intCast_eq_intCast_iff _ _ _).mp
+  simpa only [Int.cast_natCast, ZMod.natCast_zmod_val] using hu
+
 end IsCyclotomicExtension
 
 namespace IsPrimitiveRoot
@@ -143,7 +156,7 @@ exactly one `K`-algebra map. -/
 theorem existsUnique_algHom_apply_eq (hζ : IsPrimitiveRoot ζ n)
     (hirr : Irreducible (cyclotomic n K)) {C : Type*} [CommRing C] [IsDomain C] [Algebra K C]
     {ω : C} (hω : IsPrimitiveRoot ω n) : ∃! ι : L →ₐ[K] C, ι ζ = ω := by
-  have : NeZero n := ⟨by rintro rfl; simp at hirr⟩
+  have : NeZero n := ⟨ne_zero_of_irreducible_cyclotomic hirr⟩
   simpa only [Subtype.ext_iff, embeddingsEquivPrimitiveRoots_apply_coe] using
     (hζ.embeddingsEquivPrimitiveRoots C hirr).bijective.existsUnique
       ⟨ω, (mem_primitiveRoots (NeZero.pos n)).mpr hω⟩

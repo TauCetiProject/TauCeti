@@ -60,6 +60,19 @@ theorem isSymmetric_iff [CommSemiring R] {f : MvPowerSeries σ R} :
     f.IsSymmetric ↔ ∀ e : Equiv.Perm σ, rename e f = f :=
   Iff.rfl
 
+/-- **A power series is symmetric exactly when its coefficients are**: permuting the exponents of
+a monomial along a permutation of the variables does not change its coefficient. -/
+theorem isSymmetric_iff_coeff_mapDomain [CommSemiring R] {f : MvPowerSeries σ R} :
+    f.IsSymmetric ↔ ∀ (e : Equiv.Perm σ) (d : σ →₀ ℕ), coeff (d.mapDomain e) f = coeff d f := by
+  have hcoeff (e : Equiv.Perm σ) (d : σ →₀ ℕ) : coeff (d.mapDomain e) (rename e f) = coeff d f := by
+    simpa only [Finsupp.embDomain_eq_mapDomain, Equiv.coe_toEmbedding] using
+      coeff_embDomain_rename e.toEmbedding f d
+  refine ⟨fun hf e d => ?_, fun hf e => ext fun d => ?_⟩
+  · conv_lhs => rw [← hf e]
+    exact hcoeff e d
+  · obtain ⟨d, rfl⟩ := Finsupp.mapDomain_surjective e.surjective d
+    rw [hcoeff, hf]
+
 /-- The subalgebra of symmetric multivariable formal power series. -/
 noncomputable def symmetricSubalgebra (σ R : Type*) [CommSemiring R] :
     Subalgebra R (MvPowerSeries σ R) where
@@ -507,18 +520,10 @@ theorem evalTopEsymm_sum_toMvPowerSeries [Nonempty σ] (γ : PowerSeries R) :
   rw [coeff_evalTopEsymm, hcomp, map_smul, AddMonoidAlgebra.coeff_smul_apply,
     PowerSeries.coeff_smul, PowerSeries.coeff_cartier, add_zero, smul_eq_mul, smul_eq_mul,
     mul_comm (Fintype.card σ) k]
-  rcases eq_or_ne k 0 with rfl | hk
-  · -- For `k = 0`, `psum σ R 0 = card σ`.
-    have hp0 : (⟨MvPolynomial.psum σ R 0,
-        (MvPolynomial.mem_symmetricSubalgebra _).mpr (MvPolynomial.psum_isSymmetric σ R 0)⟩ :
-        MvPolynomial.symmetricSubalgebra σ R) = algebraMap R _ (Fintype.card σ : R) :=
-      Subtype.ext (by simp [MvPolynomial.psum_zero])
-    rw [zero_mul, hp0, AlgHom.commutes, Polynomial.algebraMap_eq, Polynomial.coeff_C_zero, mul_comm]
-  · -- For `k ≠ 0`, `evalTopEsymm` sends `psum σ R (k * card σ)` to `card σ * X ^ k`.
-    have hkn : 0 < k * Fintype.card σ := Nat.mul_pos (Nat.pos_of_ne_zero hk) hn
-    rw [MvPolynomial.symmetricSubalgebra.evalTopEsymm_psum hkn, ite_eq_left (dvd_mul_left _ _),
-      Nat.mul_div_cancel _ hn, Polynomial.coeff_natCast_mul, Polynomial.coeff_X_pow_self, mul_one,
-      mul_comm]
+  -- `evalTopEsymm` sends `psum σ R (k * card σ)` to `card σ * X ^ k`.
+  rw [MvPolynomial.symmetricSubalgebra.evalTopEsymm_psum, ite_eq_left (dvd_mul_left _ _),
+    Nat.mul_div_cancel _ hn, Polynomial.coeff_natCast_mul, Polynomial.coeff_X_pow_self, mul_one,
+    mul_comm]
 
 end EvalTopEsymm
 

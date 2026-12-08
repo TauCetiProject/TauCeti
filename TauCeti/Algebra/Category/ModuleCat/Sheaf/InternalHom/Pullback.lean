@@ -148,7 +148,7 @@ theorem pullback_ihomComparison_stalk (y : Y) :
   intro b m
   erw [TensorProduct.tmul_eq_smul_one_tmul b m, map_smul, map_smul]
   apply congrArg (b • ·)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.arrowCongr_symm_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.arrowCongr_symm_apply]
   erw [LinearMap.liftBaseChange_one_tmul, LinearMap.comp_apply, LinearMap.baseChangeHom_apply,
     LinearMap.baseChange_tmul]
   exact (pullbackStalkEquiv φ N y).symm_apply_eq.mpr

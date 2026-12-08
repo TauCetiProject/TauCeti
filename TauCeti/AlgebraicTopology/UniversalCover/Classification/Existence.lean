@@ -189,10 +189,10 @@ theorem subgroupCoverFiberEquivSubgroupQuotient_apply_monodromy
   have hmonodromy := IsCoveringMap.fiberMap_monodromy
     (subgroupCover x₀ H).isCoveringMap_proj
     (isCoveringMap_subgroupQuotientProj x₀ H)
-    (subgroupCoverTotalSpaceHomeomorph x₀ H)
+    (subgroupCoverTotalSpaceHomeomorph x₀ H).toContinuousMap
     (funext (subgroupQuotientProj_subgroupCoverTotalSpaceHomeomorph x₀ H)) g.toPath e
   have hfiberMap (e' : ⇑(subgroupCover x₀ H).proj ⁻¹' {x₀}) :
-      Function.fiberMap (subgroupCoverTotalSpaceHomeomorph x₀ H : C(_, _))
+      Function.fiberMap (subgroupCoverTotalSpaceHomeomorph x₀ H).toContinuousMap
           (funext (subgroupQuotientProj_subgroupCoverTotalSpaceHomeomorph x₀ H)) x₀ e' =
         subgroupCoverFiberEquivSubgroupQuotient x₀ H e' := by
     apply Subtype.ext

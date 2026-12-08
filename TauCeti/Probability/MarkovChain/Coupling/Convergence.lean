@@ -43,15 +43,14 @@ asymptotically equal in total variation. Finite initial measures suffice. -/
 theorem tendsto_tvDist_pow_comp_of_ae_meeting [MeasurableEq α]
     (κ : Kernel α α)
     {η : Kernel (α × α) (α × α)} [IsMarkovKernel η]
-    (hη : ∀ p, IsCoupling (η p) (κ p.1) (κ p.2))
+    (hη : κ.IsMarkovCoupling η)
     {ρ : Measure (α × α)} [IsFiniteMeasure ρ] {ν ν' : Measure α}
     (hρ : IsCoupling ρ ν ν')
     (hmeet : ∀ᵐ ω ∂markovChainLaw ρ η, ∃ k, (ω k).1 = (ω k).2) :
     Tendsto (fun n : ℕ => tvDist ((κ ^ n : Kernel α α) ∘ₘ ν)
       ((κ ^ n : Kernel α α) ∘ₘ ν')) atTop (𝓝 0) := by
   -- the coupling hypothesis forces `κ x` to be a probability measure for every `x`
-  have : IsMarkovKernel κ :=
-    ⟨fun x => ⟨by rw [(hη (x, x)).measure_univ_left, measure_univ]⟩⟩
+  have : IsMarkovKernel κ := hη.isMarkovKernel_iff.mp inferInstance
   let P := markovChainLaw ρ η
   let A (n : ℕ) := {ω : ℕ → α × α | ∀ k ≤ n, (ω k).1 ≠ (ω k).2}
   have hA (n : ℕ) : MeasurableSet (A n) := by
@@ -110,7 +109,7 @@ theorem tendsto_tvDist_pow_comp_of_parallelComp_isRecurrent [MeasurableEq α]
   have hρ : IsCoupling ((ν Set.univ)⁻¹ • ν.prod ν') ν ν' := isCoupling_inv_smul_prod hmass
   have := hρ.isFiniteMeasure
   exact κ.tendsto_tvDist_pow_comp_of_ae_meeting (η := κ ∥ₖ κ)
-    (fun p => by rw [parallelComp_apply]; exact isCoupling_prod _ _) hρ
+    (isMarkovCoupling_parallelComp κ) hρ
     ((κ ∥ₖ κ).ae_meeting_of_isRecurrent hz _)
 
 /-- Under recurrence and irreducibility of the square chain, a fixed time shift does

@@ -18,7 +18,7 @@ discrete Gaussian law.
 ## References
 
 * C. L. Canonne, G. Kamath and T. Steinke, *The Discrete Gaussian for Differential Privacy*,
-  Advances in Cryptology -- EUROCRYPT 2020, 552--578.
+  Advances in Neural Information Processing Systems 33 (2020), 15676--15688, Definition 1.
 -/
 
 public section

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Isometry
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 /-!
 # Fredholm shifts along Hilbert bases
@@ -38,8 +39,6 @@ public section
 
 noncomputable section
 
-open Module
-
 namespace HilbertBasis
 
 variable {ι κ 𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
@@ -63,15 +62,10 @@ range is the orthogonal complement of the basis vectors `c j` with `j ∉ Set.ra
 theorem index_linearIsometryOfOrthonormal_comp (hfin : (Set.range f)ᶜ.Finite) :
     (b.linearIsometryOfOrthonormal (c.orthonormal.comp f hf)).toContinuousLinearMap.index =
       -((Set.range f)ᶜ.ncard : ℤ) := by
-  have hK : finrank 𝕜 (Submodule.span 𝕜 (c '' (Set.range f)ᶜ)) = (Set.range f)ᶜ.ncard := by
-    have : Fintype ↥(Set.range f)ᶜ := hfin.fintype
-    rw [Set.image_eq_range]
-    refine (finrank_span_eq_card
-      (c.orthonormal.linearIndependent.comp _ Subtype.val_injective)).trans ?_
-    rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
   rw [ContinuousLinearMap.index_of_injective _ (b.linearIsometryOfOrthonormal _).injective,
     LinearIsometry.toLinearMap_toContinuousLinearMap, range_linearIsometryOfOrthonormal_comp b c hf,
     (Submodule.quotientEquivOfIsCompl _ _
-      (Submodule.isCompl_orthogonal_span_of_finite (hfin.image _)).symm).finrank_eq, hK]
+      (Submodule.isCompl_orthogonal_span_of_finite (hfin.image _)).symm).finrank_eq,
+    c.finrank_span_image]
 
 end HilbertBasis

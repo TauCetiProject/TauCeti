@@ -49,10 +49,20 @@ variable {k F : Type*} [Field k] [Field F] [Algebra k F] (P : Place k F)
 /-- The completion of `F` for the valuation of `P`. -/
 abbrev Completion := P.valuation.Completion
 
-/-- The constants act on the completion through their embedding in `F`. -/
+/-- The constants act continuously on `F` with the topology of the valuation of `P`, by
+multiplication through their embedding in `F`. -/
+instance instContinuousConstSMulWithVal : ContinuousConstSMul k (WithVal P.valuation) :=
+  ⟨fun c ↦ by simp only [Algebra.smul_def]; fun_prop⟩
+
+/-- The action of the constants on `F` is uniformly continuous for the valuation of `P`. -/
+instance instUniformContinuousConstSMulWithVal :
+    UniformContinuousConstSMul k (WithVal P.valuation) :=
+  uniformContinuousConstSMul_of_continuousConstSMul _ _
+
+/-- The constants act on the completion through their embedding in `F`. This is Mathlib's
+algebra structure on a completion, so its scalar action is the one extended by continuity. -/
 noncomputable instance instAlgebraCompletion : Algebra k P.Completion :=
-  ((UniformSpace.Completion.coeRingHom.comp
-    (WithVal.equiv P.valuation).symm.toRingHom).comp (algebraMap k F)).toAlgebra
+  UniformSpace.Completion.algebra _ _
 
 /-- The canonical embedding of the field into its completion at `P`. -/
 noncomputable def completionEmbedding : F →ₐ[k] P.Completion :=

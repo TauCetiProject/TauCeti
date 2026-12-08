@@ -26,6 +26,11 @@ entries.
 
 Finally, `Finsupp.ext_iff_of_fin_three` says that a finitely supported function on `Fin 3` is
 determined by its values at any three distinct points, in whatever order they are listed.
+
+A finitely supported function on `ℕ` lives on an initial segment: when its support lies in
+`Finset.range n`, it is the extension by zero along `Fin.valEmbedding` of a function on `Fin n`
+(`Finsupp.exists_embDomain_finValEmbedding_eq_of_support_subset_range`), and some `n` always works
+(`Finsupp.exists_embDomain_finValEmbedding_eq`).
 -/
 
 public section
@@ -152,5 +157,18 @@ theorem ext_iff_of_fin_three [Zero M] {a b c : Fin 3} (hab : a ≠ b) (hac : a �
     {d d' : Fin 3 →₀ M} : d = d' ↔ d a = d' a ∧ d b = d' b ∧ d c = d' c := by
   refine ⟨by rintro rfl; simp, fun ⟨h₁, h₂, h₃⟩ => Finsupp.ext fun x => ?_⟩
   rcases (by omega : x = a ∨ x = b ∨ x = c) with rfl | rfl | rfl <;> assumption
+
+/-- A finitely supported function on `ℕ` supported in `{0, …, n - 1}` is the extension by zero of
+a finitely supported function on `Fin n`. -/
+theorem exists_embDomain_finValEmbedding_eq_of_support_subset_range [Zero M] {s : ℕ →₀ M}
+    (hs : s.support ⊆ Finset.range n) : ∃ t : Fin n →₀ M, t.embDomain Fin.valEmbedding = s :=
+  ⟨_, embDomain_comapDomain fun i hi => ⟨⟨i, Finset.mem_range.mp (hs hi)⟩, rfl⟩⟩
+
+/-- Every finitely supported function on `ℕ` is the extension by zero of a finitely supported
+function on some initial segment `Fin n`. -/
+theorem exists_embDomain_finValEmbedding_eq [Zero M] (s : ℕ →₀ M) :
+    ∃ n, ∃ t : Fin n →₀ M, t.embDomain Fin.valEmbedding = s :=
+  let ⟨n, hn⟩ := Finset.exists_nat_subset_range s.support
+  ⟨n, exists_embDomain_finValEmbedding_eq_of_support_subset_range hn⟩
 
 end Finsupp

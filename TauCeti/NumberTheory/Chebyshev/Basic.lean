@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Chebyshev
+import TauCeti.NumberTheory.LcmUpto
 
 /-!
-# Basic linear-bound helpers for Chebyshev's `θ` and `ψ`
+# Basic helpers for Chebyshev's `θ` and `ψ`
 
 This file records elementary consequences of linear upper bounds `θ y ≤ c * y` and
 `ψ y ≤ c * y` on `[2, ∞)` for Mathlib's Chebyshev functions `Chebyshev.theta` and `Chebyshev.psi`.
 Since `0 < θ 2 ≤ ψ 2`, any such bound forces `0 < c`, and since both `θ` and `ψ` vanish below
 `2`, the linear bound extends automatically from `[2, ∞)` to `[0, ∞)`.
+
+It also records the differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` for `y ≤ x` as sums over the
+integers, respectively the primes, of the interval `(y, x]`.
 
 ## Main results
 
@@ -21,11 +25,19 @@ Since `0 < θ 2 ≤ ψ 2`, any such bound forces `0 < c`, and since both `θ` an
   bound on `θ` or `ψ` on `[2, ∞)`.
 * `Chebyshev.theta_le_mul_of_nonneg`, `Chebyshev.psi_le_mul_of_nonneg`: extension of a linear upper
   bound on `θ` or `ψ` from `[2, ∞)` to `[0, ∞)`.
+* `Chebyshev.psi_sub_psi_eq_sum_Ioc`, `Chebyshev.theta_sub_theta_eq_sum_Ioc`: for `y ≤ x`, the
+  differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` as sums over the integers and primes of `(y, x]`.
+* `Chebyshev.theta_eq_sum_Ioc_ite`: `θ(x)` as a sum over all positive integers `n ≤ x` of the
+  prime indicator times `log n`.
+* `Chebyshev.psi_le_mul_log_four`: the unconditional bound `ψ x ≤ x log 4` for `x ≥ 0`. It
+  follows Mathlib's `Chebyshev.theta_le_log4_mul_x`, with `Nat.lcmUpto_le_four_pow` in place of
+  `primorial_le_four_pow`.
 -/
 
 public section
 
-open scoped Chebyshev
+open Finset Real
+open scoped Chebyshev ArithmeticFunction.vonMangoldt
 
 namespace Chebyshev
 
@@ -52,5 +64,34 @@ theorem psi_le_mul_of_nonneg {c y : ℝ} (hy : 0 ≤ y) (hψ : ∀ t, 2 ≤ t �
   · rw [psi_eq_zero_of_lt_two hy2]
     exact mul_nonneg (pos_of_psi_le hψ).le hy
   · exact hψ y hy2
+
+/-! ### Differences over an interval -/
+
+/-- For `y ≤ x`, `ψ(x) - ψ(y)` is the sum of `Λ(n)` over the integers `y < n ≤ x`. -/
+theorem psi_sub_psi_eq_sum_Ioc {y x : ℝ} (hyx : y ≤ x) :
+    ψ x - ψ y = ∑ n ∈ Ioc ⌊y⌋₊ ⌊x⌋₊, Λ n := by
+  rw [psi, psi, ← sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_mono hyx), add_sub_cancel_left]
+
+/-- `θ(x)` as a sum over the positive integers `n ≤ x` of `log n` on primes and `0` elsewhere. -/
+theorem theta_eq_sum_Ioc_ite (x : ℝ) :
+    θ x = ∑ n ∈ Ioc 0 ⌊x⌋₊, if n.Prime then log n else 0 := by
+  rw [theta, sum_filter]
+
+/-- For `y ≤ x`, `θ(x) - θ(y)` is the sum of `log p` over the primes `y < p ≤ x`. -/
+theorem theta_sub_theta_eq_sum_Ioc {y x : ℝ} (hyx : y ≤ x) :
+    θ x - θ y = ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, log p := by
+  rw [theta, theta, sum_filter, sum_filter, sum_filter,
+    ← sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_mono hyx), add_sub_cancel_left]
+
+/-- Chebyshev's bound for the second Chebyshev function: `ψ x ≤ x log 4` for every real
+cutoff `x ≥ 0`. -/
+theorem psi_le_mul_log_four {x : ℝ} (hx : 0 ≤ x) : ψ x ≤ x * Real.log 4 := by
+  rw [psi_eq_psi_coe_floor, psi_eq_log_lcmUpto]
+  calc
+    _ ≤ Real.log ((4 : ℝ) ^ ⌊x⌋₊) := Real.log_le_log
+      (Nat.cast_pos.mpr (Nat.lcmUpto_pos _)) (by exact_mod_cast Nat.lcmUpto_le_four_pow ⌊x⌋₊)
+    _ = (⌊x⌋₊ : ℝ) * Real.log 4 := Real.log_pow ..
+    _ ≤ x * Real.log 4 := mul_le_mul_of_nonneg_right (Nat.floor_le hx)
+      (Real.log_nonneg (by norm_num))
 
 end Chebyshev

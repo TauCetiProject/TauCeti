@@ -20,6 +20,8 @@ property, such as a division ring or a commutative domain.
 ## Main results
 
 * `LinearMap.finrank_map_add_finrank_inf_ker`: `dim f(p) + dim (p ⊓ ker f) = dim p`.
+* `LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero`: a linear form that does not vanish on `p`
+  cuts it by one dimension, `dim (p ⊓ ker φ) + 1 = dim p`.
 -/
 
 public section
@@ -37,5 +39,16 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
     Module.finrank K (p.map f) + Module.finrank K ↥(p ⊓ ker f) = Module.finrank K p := by
   rw [← (f.domRestrict p).finrank_range_add_finrank_ker, range_domRestrict, ker_domRestrict,
     ← Submodule.finrank_map_subtype_eq p, Submodule.map_comap_subtype]
+
+/-- **Cutting a submodule by a hyperplane.** A linear form `φ` that does not vanish at some vector
+of a finite submodule `p` maps `p` onto the scalars, so the hyperplane `ker φ` cuts `p` down by one
+dimension. This is the submodule form of `Module.Dual.finrank_ker_add_one_of_ne_zero`. -/
+theorem finrank_inf_ker_add_one_of_apply_ne_zero {K : Type*} {M : Type v} [DivisionRing K]
+    [AddCommGroup M] [Module K M] (φ : M →ₗ[K] K) {p : Submodule K M} [Module.Finite K p] {v : M}
+    (hv : v ∈ p) (hφ : φ v ≠ 0) :
+    Module.finrank K ↥(p ⊓ ker φ) + 1 = Module.finrank K p := by
+  have hmap : p.map φ = ⊤ := Submodule.eq_top_iff'.2 fun x ↦
+    ⟨(x * (φ v)⁻¹) • v, p.smul_mem _ hv, by simp [inv_mul_cancel_right₀ hφ]⟩
+  rw [← φ.finrank_map_add_finrank_inf_ker p, hmap, finrank_top, Module.finrank_self, add_comm]
 
 end LinearMap
