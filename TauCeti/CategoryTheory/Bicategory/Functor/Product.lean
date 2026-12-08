@@ -18,10 +18,10 @@ This supplies the product operation needed to iterate a binary tensor pseudofunc
 without requiring strictness of either factor or either comparison.
 Postcomposition with either projection and composition of products are equations
 of whole pseudofunctors, including their identity and composition comparisons.
-Dependent data can be transported along the public underlying-prelax-functor
-equation. The resulting ordinary equalities rewrite arrows, 2-cells and complete
-comparisons without exposing the constructor body. Heterogeneous formulas are
-also provided for calculations which retain the original endpoints.
+The construction exposes its object and local-functor data so that dependent
+arrow and 2-cell types reduce to the componentwise types. Ordinary characteristic
+equations rewrite arrows, 2-cells and entire comparison isomorphisms. Their hom
+and inverse formulas also compute both components of the comparisons.
 -/
 
 public section
@@ -38,6 +38,7 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {E : Type u₄} [Bicategory.{w₄, v₄} E]
 
 /-- The cartesian product of two pseudofunctors, with componentwise comparisons. -/
+@[expose]
 def prod (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
     Pseudofunctor (B × D) (C × E) where
   toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors
@@ -61,78 +62,51 @@ def prod (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
 theorem prod_obj (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
     (F.prod G).obj a = (F.obj a.1, G.obj a.2) := (rfl)
 
-/-- The product's underlying data are the canonical componentwise local functors.
-This equality transports all dependent arrow and comparison endpoints together. -/
-theorem prod_toPrelaxFunctor (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
-    (F.prod G).toPrelaxFunctor = PrelaxFunctor.mkOfHomFunctors
-      (fun a => (F.obj a.1, G.obj a.2))
-      (fun a b => (F.toPrelaxFunctor.mapFunctor a.1 b.1).prod
-        (G.toPrelaxFunctor.mapFunctor a.2 b.2)) := (rfl)
-
-/-- After transporting its object endpoints, the arrow map is componentwise. -/
-@[simp]
-theorem prod_map_cast (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b : B × D}
-    (f : a ⟶ b) :
-    Eq.ndrec (motive := fun T : PrelaxFunctor (B × D) (C × E) => T.obj a ⟶ T.obj b)
-      ((F.prod G).map f) (prod_toPrelaxFunctor F G) = (F.map f.1, G.map f.2) := by
-  unfold prod
-  rfl
-
-/-- After transporting its object and arrow endpoints together, the 2-cell map
-is componentwise. -/
-@[simp]
-theorem prod_map₂_cast (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b : B × D}
-    {f g : a ⟶ b} (η : f ⟶ g) :
-    Eq.ndrec (motive := fun T : PrelaxFunctor (B × D) (C × E) => T.map f ⟶ T.map g)
-      ((F.prod G).map₂ η) (prod_toPrelaxFunctor F G) = (F.map₂ η.1, G.map₂ η.2) := by
-  unfold prod
-  rfl
-
-/-- The entire identity comparison is componentwise after transporting the
-underlying object and arrow data. -/
-@[simp]
-theorem prod_mapId_cast (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
-    Eq.ndrec (motive := fun T : PrelaxFunctor (B × D) (C × E) =>
-      T.map (𝟙 a) ≅ 𝟙 (T.obj a)) ((F.prod G).mapId a) (prod_toPrelaxFunctor F G) =
-        Iso.prod (F.mapId a.1) (G.mapId a.2) := by
-  unfold prod
-  rfl
-
-/-- The entire composition comparison is componentwise after transporting the
-underlying object and arrow data. -/
-@[simp]
-theorem prod_mapComp_cast (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b c : B × D}
-    (f : a ⟶ b) (g : b ⟶ c) :
-    Eq.ndrec (motive := fun T : PrelaxFunctor (B × D) (C × E) =>
-      T.map (f ≫ g) ≅ T.map f ≫ T.map g) ((F.prod G).mapComp f g)
-        (prod_toPrelaxFunctor F G) = Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2) := by
-  unfold prod
-  rfl
-
 /-- The product pseudofunctor acts componentwise on arrows. -/
+@[simp]
 theorem prod_map (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b : B × D}
-    (f : a ⟶ b) : HEq ((F.prod G).map f) (F.map f.1, G.map f.2) := by
-  unfold prod
-  rfl
+    (f : a ⟶ b) : (F.prod G).map f = (F.map f.1, G.map f.2) := (rfl)
 
 /-- The product pseudofunctor acts componentwise on 2-cells. -/
+@[simp]
 theorem prod_map₂ (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b : B × D}
-    {f g : a ⟶ b} (η : f ⟶ g) : HEq ((F.prod G).map₂ η) (F.map₂ η.1, G.map₂ η.2) := by
-  unfold prod
-  rfl
+    {f g : a ⟶ b} (η : f ⟶ g) :
+    (F.prod G).map₂ η = (F.map₂ η.1, G.map₂ η.2) := (rfl)
 
 /-- The identity comparison is the product of the two identity comparisons. -/
+@[simp]
 theorem prod_mapId (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
-    HEq ((F.prod G).mapId a) (Iso.prod (F.mapId a.1) (G.mapId a.2)) := by
-  unfold prod
-  rfl
+    (F.prod G).mapId a = Iso.prod (F.mapId a.1) (G.mapId a.2) := (rfl)
+
+/-- The forward identity comparison acts componentwise. -/
+@[simp]
+theorem prod_mapId_hom (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
+    ((F.prod G).mapId a).hom = ((F.mapId a.1).hom, (G.mapId a.2).hom) := (rfl)
+
+/-- The inverse identity comparison acts componentwise. -/
+@[simp]
+theorem prod_mapId_inv (F : Pseudofunctor B C) (G : Pseudofunctor D E) (a : B × D) :
+    ((F.prod G).mapId a).inv = ((F.mapId a.1).inv, (G.mapId a.2).inv) := (rfl)
 
 /-- The composition comparison is the product of the two composition comparisons. -/
+@[simp]
 theorem prod_mapComp (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b c : B × D}
     (f : a ⟶ b) (g : b ⟶ c) :
-    HEq ((F.prod G).mapComp f g) (Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2)) := by
-  unfold prod
-  rfl
+    (F.prod G).mapComp f g = Iso.prod (F.mapComp f.1 g.1) (G.mapComp f.2 g.2) := (rfl)
+
+/-- The forward composition comparison acts componentwise. -/
+@[simp]
+theorem prod_mapComp_hom (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b c : B × D}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.prod G).mapComp f g).hom =
+      ((F.mapComp f.1 g.1).hom, (G.mapComp f.2 g.2).hom) := (rfl)
+
+/-- The inverse composition comparison acts componentwise. -/
+@[simp]
+theorem prod_mapComp_inv (F : Pseudofunctor B C) (G : Pseudofunctor D E) {a b c : B × D}
+    (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.prod G).mapComp f g).inv =
+      ((F.mapComp f.1 g.1).inv, (G.mapComp f.2 g.2).inv) := (rfl)
 
 /-- Projecting a product to its first factor gives the first pseudofunctor
 precomposed with the corresponding source projection, including all comparisons. -/
