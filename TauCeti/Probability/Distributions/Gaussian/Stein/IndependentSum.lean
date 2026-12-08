@@ -95,10 +95,8 @@ private theorem integral_mul_comp_add_eq {f : ℝ → ℝ} (hf : f ∈ steinClas
   have hI1 : Integrable (fun ω => X ω * f (V ω)) P :=
     integrable_mul_comp_of_mem_steinClass hf hX1 hV
   have hI2 : Integrable (fun ω => X ω ^ 2 * deriv f (V ω)) P :=
-    ((hX.mono_exponent (by norm_num : (2 : ℝ≥0∞) ≤ 3)).integrable_sq.const_mul √(2 / π)).mono'
-      ((hXm.pow_const 2).aestronglyMeasurable.mul hDV) (.of_forall fun ω => by
-        rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg _), mul_comm]
-        exact mul_le_mul_of_nonneg_right (hf2 _) (sq_nonneg _))
+    (hX.mono_exponent (by norm_num : (2 : ℝ≥0∞) ≤ 3)).integrable_sq.mul_bdd hDV
+      (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf2 _))
   have hI3 : Integrable
       (fun ω => X ω * (f (V ω + X ω) - f (V ω) - X ω * deriv f (V ω))) P := by
     refine (hX.integrable_abs_pow (p := 3)).mono' (hX1.aestronglyMeasurable.mul ?_)

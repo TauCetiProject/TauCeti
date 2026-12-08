@@ -129,10 +129,8 @@ theorem integrable_mul_comp_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpac
     (hY : AEMeasurable Y P) :
     Integrable (fun ω => X ω * f (Y ω)) P := by
   obtain ⟨hfd, hf1, -, -⟩ := mem_steinClass.1 hf
-  exact hX.abs.mono' (hX.aestronglyMeasurable.mul
-    (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)) (.of_forall fun ω => by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_of_le_one_right (abs_nonneg _) (hf1 _))
+  exact hX.mul_bdd (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)
+    (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf1 _))
 
 /-- The Stein solution of a `1`-Lipschitz test function lies in the Stein class. See Ross,
 Lemma 2.5, and Daly, (1.6) and Theorem 1.1. -/
