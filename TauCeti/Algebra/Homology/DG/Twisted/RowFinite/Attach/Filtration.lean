@@ -59,6 +59,8 @@ module with no generators is a base model of `F 0`.
 ## Main results
 
 * `TauCeti.exists_semifreeModel_of_filtration`: the cell-filtered semi-free model.
+* `TauCeti.exists_mapRange_eq_of_equiv`: the quasi-isomorphism hypothesis on a set of cells
+  transfers along a relabelling of the cells.
 
 ## References
 
@@ -89,7 +91,7 @@ omit [IsScalarTower R A M] in
 `e : Q' ≃ Q` match the elements `c'` with `c`. If every relative cycle of `c`, for the coefficient
 differential, with target in `N'` modulo `N` is a relative boundary there, then the same holds
 for `c'`. -/
-private theorem exists_mapRange_eq_of_equiv {Q Q' : Type uQ} (e : Q' ≃ Q) {c : Q → M}
+theorem exists_mapRange_eq_of_equiv {Q Q' : Type uQ} (e : Q' ≃ Q) {c : Q → M}
     {c' : Q' → M} (hc : ∀ q, c q = c' (e.symm q)) {N N' : Submodule A M}
     (H : ∀ (y : Q →₀ A) (w : M), mapRange.linearMap d y = 0 → w ∈ N' →
       linearCombination A c y - dM w ∈ N → ∃ (y' : Q →₀ A) (w' : M), w' ∈ N' ∧
