@@ -204,7 +204,7 @@ theorem exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero
   refine ⟨∑' i, c i • w i, AbsolutelyContinuous.mk fun B hB hB0 ↦ ?_, fun j ↦ ?_⟩
   · have hzero : ∀ i, P.proj B hB (w i) = 0 := fun i ↦ by
       rw [← P.diag_apply_eq_zero_iff hB, P.diag_proj]
-      exact tsum_eq_zero_iff.1 ((Measure.sum_apply _ hB).symm.trans hB0) i
+      exact Measure.sum_apply_eq_zero.1 hB0 i
     rw [P.diag_apply_eq_zero_iff hB, hproj]
     simp [hzero]
   · rw [Ne, P.diag_apply_eq_zero_iff (hA j), hproj,

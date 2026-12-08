@@ -200,8 +200,7 @@ theorem mem_ppSpectrum_iff_exists_mem_support [FirstCountableTopology X] :
   obtain ⟨f, hf, hfd⟩ := P.exists_diag_absolutelyContinuous_sum_restrict_forall_diag_ne_zero
     (A := fun x : range d ↦ ({(x : X)} : Set X)) (fun x ↦ measurableSet_singleton (x : X)) hdisj hg
   refine ⟨f, ⟨range d, countable_range d, hf ?_⟩, ?_⟩
-  · rw [Measure.sum_apply _ (countable_range d).measurableSet.compl, tsum_eq_zero_iff]
-    intro x
+  · refine Measure.sum_apply_eq_zero.2 fun x ↦ ?_
     rw [restrict_apply' (measurableSet_singleton _),
       inter_singleton_eq_empty.2 (notMem_compl_iff.2 x.property), measure_empty]
   · refine (hV.toHasBasis.mem_measureSupport).2 fun n _ ↦ ?_
