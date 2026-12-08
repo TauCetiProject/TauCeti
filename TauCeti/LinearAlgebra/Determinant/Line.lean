@@ -21,9 +21,9 @@ The *determinant line* of a module `V` of rank `n` is its top exterior power `�
 `e : V ≃ W` induces an isomorphism of determinant lines sending `v₁ ∧ ⋯ ∧ vₙ` to
 `e v₁ ∧ ⋯ ∧ e vₙ` (`LinearEquiv.detLineCongr`), functorially. More generally, any linear map
 `f : V → W` between modules of the same rank induces `det f : det V → det W` by the
-exterior-power functor (`LinearMap.detLineMap`), with no scalar chosen; over a field it is
-bijective exactly when `f` is. A module of rank zero has determinant
-line canonically `R`, the empty wedge product going to `1`
+exterior-power functor (`LinearMap.detLineMap`), with no scalar chosen; between
+finite-dimensional spaces over a field it is bijective exactly when `f` is. A module of rank zero
+has determinant line canonically `R`, the empty wedge product going to `1`
 (`TauCeti.detLineEquivOfFinrankEqZero`).
 
 The determinant line of a linear map `f : M → N` is
@@ -96,7 +96,8 @@ determinant of its matrix in these bases times the exterior product of `b'`
   `LinearEquiv.detLineMap_toLinearMap`: for an isomorphism it is `LinearEquiv.detLineCongr`.
 * `LinearMap.detLineMap_eq_det_toMatrix_smul`: the determinant of the matrix of `f` is the scalar
   by which `det f` relates exterior products of bases.
-* `LinearMap.detLineMap_bijective_iff`: over a field, `det f` is bijective iff `f` is.
+* `LinearMap.detLineMap_bijective_iff`: for finite-dimensional spaces over a field, `det f` is
+  bijective iff `f` is.
 * `LinearEquiv.detLineCongr_refl`, `LinearEquiv.detLineCongr_trans`,
   `LinearEquiv.detLineCongr_symm`: the induced isomorphisms are functorial.
 * `LinearEquiv.detLineCongr_apply_eq_det_smul`: an automorphism acts on the determinant line by
@@ -510,7 +511,8 @@ section Field
 variable {K : Type*} [Field K] {V W : Type*} [AddCommGroup V] [Module K V] [AddCommGroup W]
   [Module K W] [FiniteDimensional K V] [FiniteDimensional K W]
 
-/-- Over a field, the map of determinant lines induced by `f` is bijective exactly when `f` is. -/
+/-- Between finite-dimensional spaces over a field, the map of determinant lines induced by `f`
+is bijective exactly when `f` is. -/
 theorem detLineMap_bijective_iff (f : V →ₗ[K] W) (h : finrank K V = finrank K W) :
     Function.Bijective (f.detLineMap h) ↔ Function.Bijective f := by
   let b := Module.finBasis K V
