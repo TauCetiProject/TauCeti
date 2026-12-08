@@ -52,6 +52,8 @@ its diagonal entries and order-two principal minors are positive.
   definite simultaneously.
 * `Matrix.posDef_fromBlocks_zero₁₂_zero₂₁_iff`: a block diagonal matrix is positive definite
   exactly when both diagonal blocks are.
+* `Matrix.posDef_submatrix_equiv`: reindexing along an equivalence preserves positive
+  definiteness.
 * `Matrix.IsHermitian.posDef_one_add_mul_self`: `1 + A²` is positive definite for Hermitian `A`
   over such a ring.
 * `Matrix.PosDef.one_of_star_mul_self_pos` and
@@ -141,6 +143,12 @@ theorem posDef_fromBlocks_zero₁₂_zero₂₁_iff {m n R : Type*} [Ring R] [Pa
     exact add_pos_of_nonneg_of_pos (by simp [hl]) (hD'.2 hr)
   · exact add_pos_of_pos_of_nonneg (hA'.2 hl)
       ((hD.posSemidef.submatrix ((↑) : p.2 → n)).dotProduct_mulVec_nonneg _)
+
+/-- Reindexing a matrix along an equivalence does not change positive definiteness. -/
+@[simp]
+theorem posDef_submatrix_equiv {m n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    {M : Matrix n n R} (e : m ≃ n) : (M.submatrix e e).PosDef ↔ M.PosDef :=
+  ⟨fun h ↦ by simpa using h.submatrix e.symm.injective, fun h ↦ h.submatrix e.injective⟩
 
 end Matrix
 
