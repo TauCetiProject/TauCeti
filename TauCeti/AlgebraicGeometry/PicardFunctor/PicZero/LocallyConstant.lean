@@ -93,8 +93,11 @@ private lemma isLocallyConstant_relativePicardFiberDegree_spec {R : Type u} [Com
   have : IsProper (pullback g f ↘ Spec (.of R)) := inferInstanceAs (IsProper (pullback.fst g f))
   have : SmoothOfRelativeDimension 1 (pullback g f ↘ Spec (.of R)) :=
     inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.fst g f))
-  convert (LineBundleClass.isLocallyConstant_eulerDegree_fiber (R := R) a).comp_continuous
-    (f := (id : Spec (.of R) → PrimeSpectrum R)) continuous_id using 1
+  -- The points of `Spec (.of R)` are by definition the primes of `R`, with the same topology, so
+  -- the local constancy over `PrimeSpectrum R` is one for a function on `Spec (.of R)`.
+  have h : IsLocallyConstant fun q : Spec (.of R) ↦ _ :=
+    LineBundleClass.isLocallyConstant_eulerDegree_fiber (R := R) a
+  convert h using 1
   funext q
   -- The residue field of `Spec R` at `q` is `κ(q)`.
   rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField]

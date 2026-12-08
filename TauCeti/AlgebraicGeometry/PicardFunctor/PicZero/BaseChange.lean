@@ -262,9 +262,9 @@ theorem relativePicardFiberDegree_eq_fromSpecResidueField {T : (Over S)ᵒᵖ} {
     _ = _ := relativePicardFiberDegree_comp f _ _ c
 
 /-- **Naturality of the fibre degree at a point.** For `f` quasi-compact and quasi-separated, a
-morphism `ψ : T' ⟶ T` of schemes over `S` and a point `t` of `T'`, the fibre degree at the residue
-field of `t` of the pullback to `T'` of a section over `T` is the fibre degree of that section at
-the residue field of `ψ t`. -/
+morphism `φ : T ⟶ T'` in `(Over S)ᵒᵖ`, that is a morphism `φ.unop : T' ⟶ T` of schemes over `S`,
+and a point `t` of `T'`, the fibre degree at the residue field of `t` of the pullback to `T'` of a
+section over `T` is the fibre degree of that section at the residue field of `φ.unop.left t`. -/
 @[simp]
 theorem relativePicardFiberDegree_fromSpecResidueField_map {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T')
     (t : T'.unop.left) (c : (relativePicardPresheaf f).obj T) :

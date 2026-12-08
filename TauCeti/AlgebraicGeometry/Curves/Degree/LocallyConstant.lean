@@ -68,11 +68,12 @@ theorem isLocallyConstant_eulerDegree_fiber (a : LineBundleClass X) :
     infer_instance
   -- A line bundle on `X` is flat over `R` and has finitely generated cohomology, and its
   -- restrictions to the fibres, which are curves, have no cohomology in degrees `≥ 2`.
-  have key (L : InvertibleSheaf X) : IsLocallyConstant fun p : PrimeSpectrum R ↦
-      Scheme.Modules.eulerCharBelow p.asIdeal.ResidueField _
-        ((Scheme.Modules.pullback (Limits.pullback.fst (X ↘ Spec (.of R))
-          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj L.obj) 2 :=
-    isLocallyConstant_eulerCharBelow_fiber L.obj
+  have key (b : LineBundleClass X) : IsLocallyConstant fun p : PrimeSpectrum R ↦
+      eulerCharBelow p.asIdeal.ResidueField (pullback (Limits.pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))) b) 2 := by
+    obtain ⟨L, rfl⟩ := mk_surjective b
+    simp only [pullback_mk, eulerCharBelow_mk, InvertibleSheaf.pullback_obj_obj]
+    exact isLocallyConstant_eulerCharBelow_fiber L.obj
       (fun x ↦ Module.Flat.trans R (X.presheaf.stalk x) _)
       (Scheme.Modules.finite_cohomology_of_isProper R L.obj) 2 fun p m hm ↦ by
         let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
@@ -84,11 +85,7 @@ theorem isLocallyConstant_eulerDegree_fiber (a : LineBundleClass X) :
           inferInstanceAs (SmoothOfRelativeDimension 1 (Limits.pullback.snd (X ↘ Spec (.of R)) ξ))
         exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_smooth p.asIdeal.ResidueField
           _ m hm
-  obtain ⟨L, rfl⟩ := mk_surjective a
-  convert (key L).sub (key (InvertibleSheaf.trivial X)) using 1
-  funext p
-  rw [Pi.sub_apply, eulerDegree_eq_eulerCharBelow_sub, ← pullback_one (Limits.pullback.fst _ _),
-    ← mk_trivial, pullback_mk, pullback_mk, eulerCharBelow_mk, eulerCharBelow_mk,
-    InvertibleSheaf.pullback_obj_obj, InvertibleSheaf.pullback_obj_obj]
+  simpa only [eulerDegree_eq_eulerCharBelow_sub, pullback_one, Pi.sub_def] using
+    (key a).sub (key 1)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
