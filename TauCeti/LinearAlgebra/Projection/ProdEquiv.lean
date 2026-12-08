@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.Projection
 
 /-!
@@ -12,7 +13,9 @@ public import Mathlib.LinearAlgebra.Projection
 
 Mathlib's `Submodule.prodEquivOfIsCompl` identifies `p × q` with `E` when `q` is a complement of
 `p`. This file records that it carries the horizontal subspace of `p × q`, the kernel of the second
-projection, onto `p`. Disjoint submodules also admit a product equivalence onto their supremum.
+projection, onto `p`, and that in finite dimension every subspace is carried onto the horizontal
+subspace of a product `P × Q` of the complementary dimensions. Disjoint submodules also admit a
+product equivalence onto their supremum.
 
 ## Main results
 
@@ -20,6 +23,9 @@ projection, onto `p`. Disjoint submodules also admit a product equivalence onto 
 
 * `Submodule.map_ker_snd_prodEquivOfIsCompl`: the splitting carries the kernel of the second
   projection onto `p`.
+* `Submodule.exists_linearEquiv_map_eq_ker_snd`: a subspace of a finite-dimensional space is the
+  preimage of the horizontal subspace `P × {0}` under a linear equivalence onto `P × Q`, as soon
+  as `P` has its dimension and `P × Q` that of the space.
 -/
 
 public section
@@ -34,6 +40,33 @@ theorem map_ker_snd_prodEquivOfIsCompl (p q : Submodule R E) (h : IsCompl p q) :
     (LinearMap.ker (LinearMap.snd R p q)).map (prodEquivOfIsCompl p q h).toLinearMap = p := by
   ext v
   simp
+
+/-- A subspace `p` of a finite-dimensional space `V` is carried onto the horizontal subspace
+`P × {0}`, the kernel of the second projection, by some linear equivalence `V ≃ P × Q`, as soon as
+`P` has the dimension of `p` and `P × Q` that of `V`. -/
+theorem exists_linearEquiv_map_eq_ker_snd {K V P Q : Type*} [DivisionRing K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] [AddCommGroup P] [Module K P] [FiniteDimensional K P]
+    [AddCommGroup Q] [Module K Q] [FiniteDimensional K Q] (p : Submodule K V)
+    (hp : Module.finrank K p = Module.finrank K P)
+    (hPQ : Module.finrank K P + Module.finrank K Q = Module.finrank K V) :
+    ∃ L : V ≃ₗ[K] P × Q, p.map L.toLinearMap = LinearMap.ker (LinearMap.snd K P Q) := by
+  obtain ⟨q, hq⟩ := p.exists_isCompl
+  have hq' : Module.finrank K q = Module.finrank K Q := by
+    have := Submodule.finrank_add_eq_of_isCompl hq
+    omega
+  let eP := LinearEquiv.ofFinrankEq p P hp
+  let eQ := LinearEquiv.ofFinrankEq q Q hq'
+  refine ⟨(prodEquivOfIsCompl p q hq).symm.trans (eP.prodCongr eQ), ?_⟩
+  rw [LinearEquiv.coe_trans, Submodule.map_comp,
+    (Submodule.map_symm_eq_iff _).2 (map_ker_snd_prodEquivOfIsCompl p q hq)]
+  ext ⟨a, b⟩
+  simp only [Submodule.mem_map, LinearMap.mem_ker, LinearMap.snd_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.prodCongr_apply, Prod.mk.injEq, Prod.exists]
+  constructor
+  · rintro ⟨x, y, rfl, -, rfl⟩
+    simp
+  · rintro rfl
+    exact ⟨eP.symm a, 0, rfl, by simp, by simp⟩
 
 /-- Addition identifies the product of disjoint submodules with their supremum. -/
 noncomputable def prodEquivSupOfDisjoint (p q : Submodule R E) (h : Disjoint p q) :

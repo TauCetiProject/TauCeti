@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.NullSets
+public import TauCeti.Probability.Distributions.Gaussian.ShiftInequality
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
@@ -19,6 +20,11 @@ everywhere. Otherwise the smoothing lies strictly between zero and one at every 
 
 These endpoint characterizations separate the constant cases from the interior case needed
 when composing smoothed probabilities with the Gaussian quantile.
+
+Translating the point of evaluation by `δ` translates the Gaussian noise by `δ / σ`, so the
+Gaussian shift inequality bounds how far a smoothing can move: with `Φ = cdf (gaussianReal 0 1)`,
+if `Φ t ≤ smooth σ f x` then `Φ (t - ‖δ‖ / |σ|) ≤ smooth σ f (x + δ)`, and symmetrically for
+upper bounds.
 -/
 
 public section
@@ -158,5 +164,43 @@ theorem smooth_trichotomy {f : E → ℝ} (hf : Measurable f)
   by_cases ho : f =ᵐ[stdGaussian E] 1
   · exact Or.inr (Or.inl ⟨ho, fun x => (smooth_eq_one_iff hf h0 h1 hσ x).2 ho⟩)
   exact Or.inr (Or.inr fun x => (smooth_mem_Ioo_iff hf h0 h1 hσ x).2 ⟨hz, ho⟩)
+
+/-! ### Translating the point of evaluation -/
+
+omit [BorelSpace E] in
+/-- Smoothing at `x + δ` is the Gaussian mean of the integrand at `x`, translated by `σ⁻¹ • δ`. -/
+private theorem smooth_add_eq_integral_comp_add {σ : ℝ} (hσ : σ ≠ 0) (f : E → ℝ) (x δ : E) :
+    smooth σ f (x + δ) = ∫ z, f (x + σ • (z + σ⁻¹ • δ)) ∂stdGaussian E := by
+  simp only [smooth_def, smul_add, smul_inv_smul₀ hσ]
+  congr 1 with z
+  congr 1
+  abel
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The shift `σ⁻¹ • δ` has norm `‖δ‖ / |σ|`. -/
+private theorem norm_inv_smul_eq_div (σ : ℝ) (δ : E) : ‖σ⁻¹ • δ‖ = ‖δ‖ / |σ| := by
+  simp [norm_smul, div_eq_inv_mul]
+
+/-- **Gaussian shift inequality for smoothings, lower form.** If the smoothing of a
+`[0, 1]`-valued function at `x` is at least `Φ t`, then its smoothing at `x + δ` is at least
+`Φ (t - ‖δ‖ / |σ|)`. -/
+theorem cdf_gaussianReal_sub_norm_div_le_smooth_add {f : E → ℝ} (h0 : ∀ z, 0 ≤ f z)
+    (h1 : ∀ z, f z ≤ 1) {σ : ℝ} (hσ : σ ≠ 0) {t : ℝ} {x : E}
+    (ht : cdf (gaussianReal 0 1) t ≤ smooth σ f x) (δ : E) :
+    cdf (gaussianReal 0 1) (t - ‖δ‖ / |σ|) ≤ smooth σ f (x + δ) := by
+  rw [smooth_add_eq_integral_comp_add hσ, ← norm_inv_smul_eq_div]
+  exact cdf_gaussianReal_sub_norm_le_integral_comp_add_right (g := fun z => f (x + σ • z))
+    (.of_forall fun _ => h0 _) (.of_forall fun _ => h1 _) ht _
+
+/-- **Gaussian shift inequality for smoothings, upper form.** If the smoothing of a
+`[0, 1]`-valued function at `x` is at most `Φ t`, then its smoothing at `x + δ` is at most
+`Φ (t + ‖δ‖ / |σ|)`. -/
+theorem smooth_add_le_cdf_gaussianReal_add_norm_div {f : E → ℝ} (h0 : ∀ z, 0 ≤ f z)
+    (h1 : ∀ z, f z ≤ 1) {σ : ℝ} (hσ : σ ≠ 0) {t : ℝ} {x : E}
+    (ht : smooth σ f x ≤ cdf (gaussianReal 0 1) t) (δ : E) :
+    smooth σ f (x + δ) ≤ cdf (gaussianReal 0 1) (t + ‖δ‖ / |σ|) := by
+  rw [smooth_add_eq_integral_comp_add hσ, ← norm_inv_smul_eq_div]
+  exact integral_comp_add_right_le_cdf_gaussianReal_add_norm (g := fun z => f (x + σ • z))
+    (.of_forall fun _ => h0 _) (.of_forall fun _ => h1 _) ht _
 
 end TauCeti.Probability.RandomizedSmoothing

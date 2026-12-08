@@ -43,6 +43,8 @@ kernel masses of the vertical sections.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
   `MeasureTheory.Measure.measureReal_compProd_prod` — on finite spaces, `μ ⊗ₘ κ` gives the pair
   `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
+* `MeasureTheory.Measure.ae_compProd_measure_singleton_ne_zero` — on a countable space with
+  measurable singletons, `μ ⊗ₘ κ`-almost every `(x, z)` has `κ x {z} ≠ 0`.
 * `ProbabilityTheory.Kernel.fst_const` — the first marginal of a constant kernel is the constant
   kernel of the first marginal.
 * `ProbabilityTheory.Kernel.const_compProd_prodMkLeft` and
@@ -196,6 +198,14 @@ theorem measureReal_compProd_prod [Fintype W] [Fintype Z] [MeasurableSingletonCl
       ∑ x, ∑ y, A.indicator 1 x * B.indicator 1 y * (μ.real {x} * (κ x).real {y}) := by
   rw [measureReal_eq_sum_indicator_one_mul, Fintype.sum_prod_type]
   simp only [Set.indicator_prod_one, measureReal_compProd_singleton]
+
+/-- On a countable space with measurable singletons, almost every point `(x, z)` of a
+composition-product `μ ⊗ₘ κ` is an atom of the kernel row `κ x`: `κ x {z} ≠ 0`. -/
+theorem ae_compProd_measure_singleton_ne_zero [Countable Z] [MeasurableSingletonClass Z]
+    (μ : Measure W) (κ : Kernel W Z) : ∀ᵐ p ∂(μ ⊗ₘ κ), κ p.1 {p.2} ≠ 0 := by
+  refine ae_compProd_of_ae_ae ?_ (ae_of_all _ fun _ ↦ ae_iff_of_countable.2 fun _ ↦ id)
+  exact (measurableSet_eq_fun (measurable_from_prod_countable_left fun z ↦
+    κ.measurable_coe (measurableSet_singleton z)) measurable_const).compl
 
 end MeasureTheory.Measure
 

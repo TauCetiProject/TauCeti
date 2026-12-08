@@ -136,6 +136,24 @@ theorem mem_dualSemigroup_iff_primitiveGenerator (hi : IsIntegralLattice i)
   have h := mem_dualSemigroup_hull_image hi (Set.range (primitiveGenerator hi hσ)) m
   rwa [hσ.hull_primitiveGenerator hi, Set.forall_mem_range] at h
 
+/-- A character in the dual semigroup of a toric cone is nonnegative at the primitive generator
+of each ray of the cone. -/
+theorem apply_primitiveGenerator_nonneg (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
+    (ρ : ToricRay σ) (m : dualSemigroup hi σ) :
+    0 ≤ m.val (primitiveGenerator hi hσ ρ) :=
+  (mem_dualSemigroup_iff_primitiveGenerator hi hσ m.val).mp m.property ρ
+
+/-- When the cone `σ` is itself the ray `ρ`, some character in the dual semigroup of `σ` takes the
+value `1` at the primitive generator of `ρ`, since this generator is primitive. -/
+theorem exists_apply_primitiveGenerator_eq_one (hi : IsIntegralLattice i) (hσ : IsToricCone i σ)
+    {ρ : ToricRay σ} (hρ : ρ.toPointedCone = σ) :
+    ∃ a : dualSemigroup hi σ, a.val (primitiveGenerator hi hσ ρ) = 1 := by
+  obtain ⟨f, hf⟩ := isPrimitive_def.mp (primitiveGenerator_isPrimitive hi hσ ρ)
+  refine ⟨⟨f.toAddMonoidHom, (mem_dualSemigroup_iff_primitiveGenerator hi hσ _).mpr fun ρ' ↦ ?_⟩,
+    hf⟩
+  rw [ToricRay.eq_of_toPointedCone_le hσ.salient (ρ'.val.isFaceOf.le.trans hρ.ge)]
+  simp [hf]
+
 /-- An integral character lies in the dual semigroup of a toric cone exactly when it is
 nonnegative on a chosen primitive generator of each ray. -/
 theorem mem_dualSemigroup_iff_of_isPrimitiveGenerator (hi : IsIntegralLattice i)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Garding
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.Density
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
@@ -71,7 +72,7 @@ disc. The covariant gradient controls the flat gradient up to the norm of the fi
 
 `‖y‖²_{H¹} ≤ C (‖L_x y‖²_{L²} + ‖y‖²_{L²(B_R)})`  for every `y ∈ H¹(ℂ)⁴`.
 
-The restriction `H¹(ℂ) → L²(B_R)` is compact (`TauCeti.W1p.isCompactOperator_valueL_restrictL`),
+The restriction `H¹(ℂ) → L²(B_R)` is compact (`TauCeti.W1p.isCompactOperator_value_restrictL`),
 so by Peetre's lemma (`ContinuousLinearMap.finiteDimensional_ker_of_compact_estimate`,
 `ContinuousLinearMap.isClosed_range_of_compact_estimate`) the realization has a
 finite-dimensional kernel and a closed range:
@@ -147,14 +148,14 @@ def sobolevFieldValues :
     (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ :=
   ∑ j : Fin 4, ((ContinuousLinearMap.toSpanSingleton ℝ
     (EuclideanSpace.single j (1 : ℝ))).compLpL 2 μ⊤).comp
-      ((W1p.valueL).comp (ContinuousLinearMap.proj j))
+      ((W1p.value).comp (ContinuousLinearMap.proj j))
 
 /-- Almost everywhere, the `L²` values of a variation have the values of its four coordinates as
 coordinates. -/
 theorem sobolevFieldValues_ae_eq (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
     sobolevFieldValues y =ᵐ[μ⊤] fun z ↦ WithLp.toLp 2 fun j ↦ W1p.value (y j) z := by
   simp only [sobolevFieldValues, FunLike.coe_sum, Finset.sum_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, W1p.valueL_apply]
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
   have hv : ∀ᵐ z ∂μ⊤, ∀ j : Fin 4,
       (ContinuousLinearMap.compLpL 2 μ⊤ (ContinuousLinearMap.toSpanSingleton ℝ
         (EuclideanSpace.single j (1 : ℝ))) (W1p.value (y j))) z =
@@ -173,7 +174,7 @@ theorem sobolevFieldValues_ae_eq (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2
 theorem sobolevFieldValues_injective : Function.Injective sobolevFieldValues := by
   refine (injective_iff_map_eq_zero _).2 fun y hy ↦ funext fun j ↦ ?_
   refine W1p.ext_value ?_
-  rw [Pi.zero_apply, W1p.value_zero]
+  rw [Pi.zero_apply, map_zero]
   have h := sobolevFieldValues_ae_eq y
   rw [hy] at h
   refine Lp.ext_iff.2 ?_
@@ -195,7 +196,7 @@ gauge-fixed vortex operator `L_x` and its formal adjoint `L_x*` are realized thi
 def sobolevFirstOrderOperator (a : Lp (EuclideanSpace ℝ (Fin 4)) ∞ μ⊤) :
     (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ] Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ :=
   ∑ j : Fin 4, ((F.comp (ContinuousLinearMap.single ℝ (fun _ : Fin 4 ↦ ℂ) j)).compLpL 2 μ⊤).comp
-      ((W1p.gradientL).comp (ContinuousLinearMap.proj j)) +
+      ((W1p.gradient).comp (ContinuousLinearMap.proj j)) +
     (Z.holderL μ⊤ ∞ 2 2 a).comp sobolevFieldValues
 
 /-- Almost everywhere, the realization is given by the formula of the operator with the weak
@@ -206,8 +207,7 @@ theorem sobolevFirstOrderOperator_apply_ae (a : Lp (EuclideanSpace ℝ (Fin 4)) 
       F (fun j ↦ W1p.gradient (y j) z) + Z (a z) (WithLp.toLp 2 fun j ↦ W1p.value (y j) z) := by
   simp only [sobolevFirstOrderOperator, add_apply,
     FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.proj_apply,
-    W1p.gradientL_apply]
+    ContinuousLinearMap.holderL_apply_apply, ContinuousLinearMap.proj_apply]
   have hg : ∀ᵐ z ∂μ⊤, ∀ j : Fin 4,
       (ContinuousLinearMap.compLpL 2 μ⊤
         (F.comp (ContinuousLinearMap.single ℝ (fun _ : Fin 4 ↦ ℂ) j))
@@ -432,14 +432,14 @@ private def discValues (R : ℝ) :
     (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) →L[ℝ]
       (Fin 4 → Lp ℝ 2 ((volume : Measure ℂ).restrict (ball (0 : ℂ) R))) :=
   ContinuousLinearMap.pi fun j ↦
-    (W1p.valueL (mu := volume) (Omega := ⟨ball (0 : ℂ) R, isOpen_ball⟩) (p := 2)).comp
+    (W1p.value (mu := volume) (Omega := ⟨ball (0 : ℂ) R, isOpen_ball⟩) (p := 2)).comp
       ((W1p.restrictL le_top).comp (ContinuousLinearMap.proj j))
 
 private theorem isCompactOperator_discValues (R : ℝ) : IsCompactOperator (discValues R) := by
   have hVc : IsCompact (closure (ball (0 : ℂ) R)) :=
     (isCompact_closedBall 0 R).of_isClosed_subset isClosed_closure closure_ball_subset_closedBall
   refine IsCompactOperator.pi fun j ↦ ?_
-  convert (W1p.isCompactOperator_valueL_restrictL (mu := volume) (Omega := ⊤) (p := 2)
+  convert (W1p.isCompactOperator_value_restrictL (mu := volume) (Omega := ⊤) (p := 2)
       (V := ⟨ball (0 : ℂ) R, isOpen_ball⟩) hVc (Set.subset_univ _)).comp_clm
         (ContinuousLinearMap.proj (R := ℝ)
           (φ := fun _ : Fin 4 ↦ W1p (volume : Measure ℂ) ⊤ 2) j) using 1
@@ -454,7 +454,7 @@ private theorem norm_discValues_apply_sq (R : ℝ) (y : Fin 4 → W1p (volume : 
   filter_upwards [W1p.value_restrictL_ae (mu := volume) (p := 2)
     (U := ⟨ball (0 : ℂ) R, isOpen_ball⟩) le_top (y j)] with z hz
   simp only [discValues, ContinuousLinearMap.pi_apply, ContinuousLinearMap.comp_apply,
-    ContinuousLinearMap.proj_apply, W1p.valueL_apply, Real.norm_eq_abs, sq_abs]
+    ContinuousLinearMap.proj_apply, Real.norm_eq_abs, sq_abs]
   exact congrArg (· ^ 2) hz
 
 section TestField

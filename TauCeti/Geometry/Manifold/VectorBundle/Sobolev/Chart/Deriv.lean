@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.Basic
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 

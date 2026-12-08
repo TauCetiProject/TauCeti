@@ -280,12 +280,12 @@ theorem W1p.lintegral_exp_value_sub_one_sq_le (hE : finrank ℝ E = 2) (u : W1p 
     (W1p.denseRange_ofTestFunctionₗ_top (mu := μ) (p := 2) ENNReal.ofNat_ne_top u)
   choose ψ hψ using hU
   have hval : Tendsto (fun n ↦ W1p.value (U n)) atTop (𝓝 (W1p.value u)) := by
-    have h := ((W1p.valueL (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
-    simpa only [Function.comp_def, W1p.valueL_apply] using h
+    have h := ((W1p.value (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
+    simpa only [Function.comp_def] using h
   have hgrad : Tendsto (fun n ↦ 32 * G * ‖W1p.gradient (U n)‖ ^ 2) atTop
       (𝓝 (32 * G * ‖W1p.gradient u‖ ^ 2)) := by
-    have h := ((W1p.gradientL (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
-    simp only [Function.comp_def, W1p.gradientL_apply] at h
+    have h := ((W1p.gradient (mu := μ) (Omega := ⊤) (p := 2)).continuous.tendsto u).comp hlim
+    simp only [Function.comp_def] at h
     exact (h.norm.pow 2).const_mul _
   have hsmall : ∀ᶠ n in atTop, 32 * G * ‖W1p.gradient (U n)‖ ^ 2 ≤ 1 :=
     hgrad.eventually (ge_mem_nhds hu)

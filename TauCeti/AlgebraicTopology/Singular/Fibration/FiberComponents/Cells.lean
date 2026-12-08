@@ -40,7 +40,7 @@ Since the fibre-class maps also commute with the differentials
 (`TauCeti.TopCat.singularHomologyδ_comp_serreFiberClassMap`), they form an isomorphism from the
 row `q = 0` of the first page to the cellular chain complex of `(C, D)` with coefficients in
 `H₀(F)`. Its homology is the identification `E²_{n,0} ≅ Hₙ(C, D; H₀(F))` of the row `q = 0` of the
-second page, which is not formalized here.
+second page (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomology`).
 
 ## Main results
 
@@ -150,22 +150,6 @@ private lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairProj_fst (n : ℕ
     ConcreteCategory.comp_apply]
   exact apply_cellDiskPullbackPairMap_fst n j x
 
-omit [T2Space B] in
-include hp in
-/-- The class of a point of `E` in its fibre, read in the local system of `H₀` of the fibres,
-does not depend on how the base point of the fibre is written. -/
-private lemma singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom
-    {b b' : B} (h : b = b') (y : p.fiber b) (y' : p.fiber b') (hy : (y : E) = y')
-    (hL : (serreFiberLocalSystem hp (ModuleCat.of R R) 0).obj ⟨b⟩ =
-      (serreFiberLocalSystem hp (ModuleCat.of R R) 0).obj ⟨b'⟩) :
-    (singularHomology₀Section (ModuleCat.of R R) y ≫
-        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 ⟨b⟩).inv) ≫ eqToHom hL =
-      singularHomology₀Section (ModuleCat.of R R) y' ≫
-        (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) 0 ⟨b'⟩).inv := by
-  subst h
-  obtain rfl : y = y' := Subtype.ext hy
-  rw [eqToHom_refl, Category.comp_id]
-
 /-- On the fibre over a point `b` of the disk, the identification
 `TauCeti.TopCat.cellBallFiberSystemMap` is the map induced on `H₀` by the identification of the
 fibre of `Pⱼ ⟶ Dⁿ` over `b` with a fibre of `p`. -/
@@ -217,7 +201,8 @@ private lemma singularHomologyMap_cellDiskPullbackPairMap_comp_serreFiberClassMa
     CommSq.serreFiberLocalSystemMap_app]
   -- Both sides are the class of the point `x.2` of `E` in its fibre; on the right it is the image
   -- of the class of `x` in its fibre of `Pⱼ ⟶ Dⁿ` under the identification of the two fibres.
-  refine (singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom hp R ?_ _
+  refine (singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom hp
+    (ModuleCat.of R R) ?_ _
     ((cellULiftMap_commSq p n j).fiberMap _ ⟨x.as, ?_⟩) ?_ _).trans ?_
   · exact apply_cellDiskPullbackPairMap_fst n j x.as
   · exact (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _

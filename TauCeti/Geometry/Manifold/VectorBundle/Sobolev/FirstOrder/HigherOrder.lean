@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.FirstOrder
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SectionChartData.FiberMap
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!

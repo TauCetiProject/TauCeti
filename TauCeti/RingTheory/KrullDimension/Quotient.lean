@@ -160,6 +160,15 @@ theorem ringKrullDim_quotient_nilradical :
 
 variable {R}
 
+/-- The Krull dimension of `R ⧸ I` is at most that of `R ⧸ J` whenever `V(I) ⊆ V(J)`, that is,
+whenever `J ≤ √I`. -/
+theorem ringKrullDim_quotient_le_of_le_radical {I J : Ideal R} (h : J ≤ I.radical) :
+    ringKrullDim (R ⧸ I) ≤ ringKrullDim (R ⧸ J) := by
+  rw [ringKrullDim_quotient, ringKrullDim_quotient]
+  exact Order.krullDim_le_of_strictMono
+    (Set.inclusion ((PrimeSpectrum.zeroLocus_subset_zeroLocus_iff I J).mpr h))
+      fun _ _ ↦ (Set.inclusion_lt_inclusion _).mpr
+
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/
 theorem ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le {n : ℕ∞}
@@ -197,6 +206,22 @@ theorem ringKrullDim_quotient_add_one_le_of_lt {p q : Ideal R} [p.IsPrime] (h : 
     (mem_nonZeroDivisors_of_ne_zero ?_) ?_
   · rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   · rwa [Ideal.Quotient.factor_mk, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- In a local ring, a closed subset `V(J)` of `Spec R` of dimension less than one lies in the
+closed point: a prime of `V(J)` strictly below the maximal ideal would start a chain of length one
+in `V(J)`. -/
+theorem zeroLocus_subset_singleton_closedPoint_of_ringKrullDim_quotient_lt_one [IsLocalRing R]
+    {J : Ideal R} (h : ringKrullDim (R ⧸ J) < 1) :
+    PrimeSpectrum.zeroLocus (J : Set R) ⊆ {IsLocalRing.closedPoint R} := by
+  intro x hx
+  rw [Set.mem_singleton_iff]
+  refine PrimeSpectrum.ext (by_contra fun hne ↦ h.not_ge ?_)
+  have hlt : x.asIdeal < IsLocalRing.maximalIdeal R :=
+    lt_of_le_of_ne (IsLocalRing.le_maximalIdeal x.isPrime.ne_top) hne
+  exact (le_add_of_nonneg_left ringKrullDim_nonneg_of_nontrivial).trans
+    ((ringKrullDim_quotient_add_one_le_of_lt hlt).trans
+      (ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective
+        ((PrimeSpectrum.mem_zeroLocus _ _).mp hx))))
 
 end TauCeti
 

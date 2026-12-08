@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ExternalTensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Riemannian
 
 /-!
@@ -43,6 +45,10 @@ expression with the derivatives of `⟪s, s'⟫` and `⟪t, t'⟫` replaced by t
   of `∇¹ ⊠ ∇²` on pure tensors, in terms of the defects of `∇¹` and `∇²`.
 * `CovariantDerivative.IsMetricCompatible.externalTensor`: the external tensor product of metric
   connections is metric for the tensor product metric.
+* `CovariantDerivative.innerCovariantDerivative_externalTensor_tmul`: for the product metric on
+  `M × N`, the pointwise energy of pure tensors is
+  `⟪∇(s ⊗ t), ∇(s' ⊗ t')⟫ = ⟪∇s, ∇s'⟫ ⟪t, t'⟫ + ⟪s, s'⟫ ⟪∇t, ∇t'⟫`, computed in an orthonormal basis
+  of `T(M × N)` made of orthonormal bases of the two factors.
 
 ## References
 
@@ -139,5 +145,41 @@ theorem IsMetricCompatible.externalTensor (h₁ : cov₁.IsMetricCompatible)
   simpa [h₁.derivMetricTensor_apply_eq_zero p.1 v v' X.1,
     h₂.derivMetricTensor_apply_eq_zero p.2 w w' X.2] using
     derivMetricTensor_externalTensor_tmul cov₁ cov₂ p v v' w w' X
+
+section Energy
+
+open TauCeti.Manifold
+
+variable [FiniteDimensional ℝ EM] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [FiniteDimensional ℝ EN] [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+
+omit [IsContMDiffRiemannianBundle I 1 F V] [IsContMDiffRiemannianBundle J 1 G W] in
+/-- **The pointwise energy of pure tensors.** For the external tensor product connection and the
+product metric, `⟪∇(s ⊗ t), ∇(s' ⊗ t')⟫ = ⟪∇s, ∇s'⟫ ⟪t, t'⟫ + ⟪s, s'⟫ ⟪∇t, ∇t'⟫`. -/
+theorem innerCovariantDerivative_externalTensor_tmul {s s' : Π x : M, V x}
+    {t t' : Π y : N, W y} {p : M × N} (hs : MDiffAt (T% s) p.1) (hs' : MDiffAt (T% s') p.1)
+    (ht : MDiffAt (T% t) p.2) (ht' : MDiffAt (T% t') p.2) :
+    (cov₁.externalTensor cov₂).innerCovariantDerivative
+        (fun q ↦ (s q.1 ⊗ₜ[ℝ] t q.2 : ExternalTensor ℝ V W q))
+        (fun q ↦ (s' q.1 ⊗ₜ[ℝ] t' q.2 : ExternalTensor ℝ V W q)) p =
+      cov₁.innerCovariantDerivative s s' p.1 * ⟪t p.2, t' p.2⟫_ℝ +
+        ⟪s p.1, s' p.1⟫_ℝ * cov₂.innerCovariantDerivative t t' p.2 := by
+  -- Orthonormal bases of the factors combine into an orthonormal basis of the product, whose
+  -- vectors lie in one factor each.
+  let b₁ := stdOrthonormalBasis ℝ (TangentSpace I p.1)
+  let b₂ := stdOrthonormalBasis ℝ (TangentSpace J p.2)
+  rw [innerCovariantDerivative_eq_sum _ _ _ p
+      ((b₁.prod b₂).map (tangentSpaceProdLinearIsometryEquiv p).symm), Fintype.sum_sum_type,
+    innerCovariantDerivative_eq_sum cov₁ s s' p.1 b₁,
+    innerCovariantDerivative_eq_sum cov₂ t t' p.2 b₂, Finset.sum_mul, Finset.mul_sum]
+  simp only [OrthonormalBasis.map_apply, tangentSpaceProdLinearIsometryEquiv_symm_apply,
+    OrthonormalBasis.prod_apply, Sum.elim_inl, Sum.elim_inr, Function.comp_apply,
+    LinearMap.inl_apply, LinearMap.inr_apply, tangentSpaceProdEquiv_symm_apply,
+    externalTensor_tmul_apply_mk_zero cov₁ cov₂ hs ht,
+    externalTensor_tmul_apply_mk_zero cov₁ cov₂ hs' ht',
+    externalTensor_tmul_apply_zero_mk cov₁ cov₂ hs ht,
+    externalTensor_tmul_apply_zero_mk cov₁ cov₂ hs' ht', ExternalTensor.inner_tmul]
+
+end Energy
 
 end CovariantDerivative

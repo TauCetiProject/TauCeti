@@ -60,6 +60,19 @@ theorem isSymmetric_iff [CommSemiring R] {f : MvPowerSeries σ R} :
     f.IsSymmetric ↔ ∀ e : Equiv.Perm σ, rename e f = f :=
   Iff.rfl
 
+/-- **A power series is symmetric exactly when its coefficients are**: permuting the exponents of
+a monomial along a permutation of the variables does not change its coefficient. -/
+theorem isSymmetric_iff_coeff_mapDomain [CommSemiring R] {f : MvPowerSeries σ R} :
+    f.IsSymmetric ↔ ∀ (e : Equiv.Perm σ) (d : σ →₀ ℕ), coeff (d.mapDomain e) f = coeff d f := by
+  have hcoeff (e : Equiv.Perm σ) (d : σ →₀ ℕ) : coeff (d.mapDomain e) (rename e f) = coeff d f := by
+    simpa only [Finsupp.embDomain_eq_mapDomain, Equiv.coe_toEmbedding] using
+      coeff_embDomain_rename e.toEmbedding f d
+  refine ⟨fun hf e d => ?_, fun hf e => ext fun d => ?_⟩
+  · conv_lhs => rw [← hf e]
+    exact hcoeff e d
+  · obtain ⟨d, rfl⟩ := Finsupp.mapDomain_surjective e.surjective d
+    rw [hcoeff, hf]
+
 /-- The subalgebra of symmetric multivariable formal power series. -/
 noncomputable def symmetricSubalgebra (σ R : Type*) [CommSemiring R] :
     Subalgebra R (MvPowerSeries σ R) where

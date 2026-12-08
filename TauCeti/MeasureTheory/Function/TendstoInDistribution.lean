@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
 
 /-!
 # Filter operations for convergence in distribution
@@ -18,7 +20,8 @@ packaging pointwise almost-everywhere measurability together with weak convergen
 index filter, congruence under eventual equality of pushforward laws (allowing different sample
 spaces), eventual almost-everywhere congruence along the filter, and the sequential
 characterization for countably generated index filters. It also records that random variables
-converging in distribution are bounded in probability.
+converging in distribution are bounded in probability, and the mapping theorem: convergence in
+distribution is preserved by maps continuous at almost every point of the limit law.
 
 ## Main statements
 
@@ -32,6 +35,9 @@ converging in distribution are bounded in probability.
 * `MeasureTheory.tendstoInDistribution_iff_forall_seq_tendsto` — along a countably generated filter,
   convergence in distribution is equivalent to convergence in distribution along every sequence
   tending to the filter.
+* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem: along a
+  countably generated filter, `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere
+  measurable for the laws of the `Xᵢ` and continuous at almost every point for the law of `Z`.
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
@@ -116,6 +122,34 @@ theorem tendstoInDistribution_iff_forall_seq_tendsto {l : Filter ι} [l.IsCounta
     { forall_aemeasurable := hX
       aemeasurable_limit := hZ
       tendsto := tendsto_iff_seq_tendsto.2 fun u hu ↦ (h u hu).tendsto }
+
+/-- **The mapping theorem for convergence in distribution.** Along a countably generated filter, if
+`X i` converges in distribution to `Z` and `g` is almost everywhere measurable for the law of every
+`X i` and continuous at almost every point for the law of `Z`, then `g ∘ X i` converges in
+distribution to `g ∘ Z`. This is an almost-everywhere-continuous analogue of Mathlib's
+`MeasureTheory.TendstoInDistribution.continuous_comp`, for maps with discontinuities that the limit
+law does not charge, under the additional assumptions that `E` has `HasOuterApproxClosed` and that
+`l` is countably generated. -/
+theorem TendstoInDistribution.comp_of_ae_continuousAt [HasOuterApproxClosed E] {F : Type*}
+    [TopologicalSpace F] [MeasurableSpace F] [BorelSpace F] {l : Filter ι} [l.IsCountablyGenerated]
+    {X : (i : ι) → Ω i → E} {Z : Ω' → E} {g : E → F} (h : TendstoInDistribution X l Z μ μ')
+    (hmeas : ∀ i, AEMeasurable g ((μ i).map (X i)))
+    (hcont : ∀ᵐ x ∂μ'.map Z, ContinuousAt g x) :
+    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' := by
+  have hmeasZ : AEMeasurable g (μ'.map Z) := TauCeti.aemeasurable_of_ae_continuousAt hcont
+  refine ⟨fun i ↦ (hmeas i).comp_aemeasurable (h.forall_aemeasurable i),
+    hmeasZ.comp_aemeasurable h.aemeasurable_limit, ?_⟩
+  have hX (i : ι) : ((μ i).map (X i)).toProbabilityMeasure.map g =
+      ((μ i).map (g ∘ X i)).toProbabilityMeasure := by
+    rw [← Measure.toProbabilityMeasure_map, Measure.toProbabilityMeasure_inj]
+    exact AEMeasurable.map_map_of_aemeasurable (hmeas i) (h.forall_aemeasurable i)
+  have hZ : (μ'.map Z).toProbabilityMeasure.map g = (μ'.map (g ∘ Z)).toProbabilityMeasure := by
+    rw [← Measure.toProbabilityMeasure_map, Measure.toProbabilityMeasure_inj]
+    exact AEMeasurable.map_map_of_aemeasurable hmeasZ h.aemeasurable_limit
+  have hlim := ProbabilityMeasure.tendsto_map_of_ae_continuousAt h.tendsto
+    (fun i ↦ by simpa using hmeas i) (by simpa using hcont)
+  rw [hZ] at hlim
+  exact hlim.congr hX
 
 section BoundedInProbability
 

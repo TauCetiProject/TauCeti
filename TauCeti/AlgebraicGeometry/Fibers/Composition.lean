@@ -21,10 +21,11 @@ fibre. Hence a closed immersion `j` induces closed immersions of fibres. This is
 tested on the fibres of `f` restrict to closed subschemes of `X`.
 
 The file also records that the fibres of a proper morphism are proper over their residue fields,
-and that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one. Finally, it
-compares fibre ideals: over a closed point the pulled-back ideal of the point cuts out the
-set-theoretic fibre, and a reduced fibre of `f ≫ g` over the closed point `g y` has the same ideal
-as the fibre of `f` over the closed point `y` when the two fibres have the same underlying set.
+that the embedding of a fibre is an isomorphism when `Spec κ(s) ⟶ S` is one, and that it is a
+closed immersion when `s` is a closed point. Finally, it compares fibre ideals: over a closed point
+the pulled-back ideal of the point cuts out the set-theoretic fibre, and a reduced fibre of
+`f ≫ g` over the closed point `g y` has the same ideal as the fibre of `f` over the closed point
+`y` when the two fibres have the same underlying set.
 
 ## Main declarations
 
@@ -38,6 +39,8 @@ as the fibre of `f` over the closed point `y` when the two fibres have the same 
   are proper over the residue fields.
 * `AlgebraicGeometry.Scheme.Hom.isIso_fiberι`: the embedding `f⁻¹(s) ⟶ X` of a fibre is an
   isomorphism when `Spec κ(s) ⟶ S` is one, for instance over the spectrum of a field.
+* `AlgebraicGeometry.Scheme.Hom.isClosedImmersion_fiberι`: the embedding of the fibre over a
+  closed point is a closed immersion.
 * `AlgebraicGeometry.Scheme.Hom.coe_support_comap_ker_fromSpecResidueField`: over a closed point
   `y`, the pullback along `f` of the ideal of `y` has support `f⁻¹ {y}`.
 * `AlgebraicGeometry.Scheme.Hom.comap_ker_fromSpecResidueField_eq_of_comp`: a reduced fibre of
@@ -74,6 +77,14 @@ instance isIso_fiberι (f : X ⟶ S) (s : S) [IsIso (S.fromSpecResidueField s)] 
     IsIso (f.fiberι s) := by
   unfold Scheme.Hom.fiberι
   exact pullback_fst_iso_of_right_iso _ _
+
+/-- The embedding `f⁻¹(s) ⟶ X` of the fibre of `f : X ⟶ S` over a closed point `s` is a closed
+immersion: it is the base change along `f` of the closed immersion `Spec κ(s) ⟶ S`. -/
+theorem isClosedImmersion_fiberι (f : X ⟶ S) {s : S} (hs : IsClosed ({s} : Set S)) :
+    IsClosedImmersion (f.fiberι s) :=
+  have := isClosed_singleton_iff_isClosedImmersion.mp hs
+  -- By definition, `f.fiberι s` is the first projection of the pullback along `Spec κ(s) ⟶ S`.
+  inferInstanceAs (IsClosedImmersion (pullback.fst f (S.fromSpecResidueField s)))
 
 /-- The fibre over `s` of a composite `j ≫ f` maps to the fibre of `f` over `s`. It is the base
 change of `j` along the embedding of the fibre of `f` (`Scheme.Hom.isPullback_fiberCompMap`). -/

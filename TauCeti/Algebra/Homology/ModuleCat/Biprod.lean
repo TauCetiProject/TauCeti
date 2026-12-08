@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Basis.Prod
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Biproducts of complexes of modules
@@ -29,7 +32,9 @@ identification, bases of `K.X i` and `L.X i` give the basis `HomologicalComplex.
 `(K ⊞ L).X i`, and bases of `K.homology i` and `L.homology i` give the basis
 `HomologicalComplex.biprodHomologyBasis` of `(K ⊞ L).homology i`, made of their images under the
 two biproduct inclusions; this is how a direct sum of based complexes is based on chains and on
-homology.
+homology. For complexes of vector spaces with finite-dimensional terms, the ranks of the
+differentials of `K ⊞ L` are the sums of those of `K` and `L`
+(`HomologicalComplex.finrank_range_biprod_d`).
 
 On elements, `biprod.lift` and `biprod.desc` act componentwise
 (`HomologicalComplex.biprod_desc_f_apply`, `HomologicalComplex.biprod_lift_f_apply`), and an
@@ -256,6 +261,42 @@ theorem biprodHomologyBasis_inr (hb : Module.Basis κ R (K.homology i))
 end HomologyBasis
 
 end Basis
+
+/-! ### Ranks of the differentials of a biproduct -/
+
+section Finrank
+
+variable {F : Type*} [DivisionRing F] {K L : HomologicalComplex (ModuleCat.{v} F) c}
+
+/-- The differentials of a biproduct of complexes of vector spaces have images of dimension the sum
+of the dimensions of the images of the differentials of the two summands, when the terms of the
+summands in the source degree are finite-dimensional. -/
+theorem finrank_range_biprod_d (i j : ι) [Module.Finite F (K.X i)] [Module.Finite F (L.X i)] :
+    Module.finrank F (LinearMap.range ((K ⊞ L).d i j).hom) =
+      Module.finrank F (LinearMap.range (K.d i j).hom) +
+        Module.finrank F (LinearMap.range (L.d i j).hom) := by
+  let e (k : ι) := biprodXIso K L k ≪≫ ModuleCat.biprodIsoProd (K.X k) (L.X k)
+  -- Read in the product modules, the differential of `K ⊞ L` is the product of the differentials.
+  have hd : (K ⊞ L).d i j ≫ (e j).hom =
+      (e i).hom ≫ ModuleCat.ofHom (LinearMap.prodMap (K.d i j).hom (L.d i j).hom) := by
+    apply biprodX_ext_from
+    · rw [reassoc_of% (biprod.inl : K ⟶ K ⊞ L).comm i j,
+        inl_f_comp_biprodXIso_trans_biprodIsoProd_hom,
+        reassoc_of% inl_f_comp_biprodXIso_trans_biprodIsoProd_hom]
+      ext x <;> simp [map_zero]
+    · rw [reassoc_of% (biprod.inr : L ⟶ K ⊞ L).comm i j,
+        inr_f_comp_biprodXIso_trans_biprodIsoProd_hom,
+        reassoc_of% inr_f_comp_biprodXIso_trans_biprodIsoProd_hom]
+      ext x <;> simp [map_zero]
+  have hrange : (LinearMap.range ((K ⊞ L).d i j).hom).map (e j).toLinearEquiv.toLinearMap =
+      (LinearMap.range (K.d i j).hom).prod (LinearMap.range (L.d i j).hom) := by
+    rw [← LinearMap.range_comp, ← LinearMap.range_prodMap,
+      ← LinearMap.range_comp_of_range_eq_top _ (e i).toLinearEquiv.range]
+    exact congrArg (fun f ↦ LinearMap.range (ModuleCat.Hom.hom f)) hd
+  rw [← LinearEquiv.finrank_map_eq (e j).toLinearEquiv, hrange,
+    (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
+
+end Finrank
 
 /-! ### Elements of biproducts of complexes of modules -/
 

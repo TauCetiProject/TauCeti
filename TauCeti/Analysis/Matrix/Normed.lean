@@ -19,7 +19,8 @@ import TauCeti.Topology.Instances.Matrix
 This file exposes the topology underlying Mathlib's `L∞` operator norm on finite matrices. Since
 matrix norms are scoped, consumers can select this topology locally without reconstructing the
 instance projection chain. The norm is bounded by a nonnegative uniform bound on the row sums
-of entry norms (`Matrix.linfty_opNorm_le_of_sum_norm_le`).
+of entry norms (`Matrix.linfty_opNorm_le_of_sum_norm_le`), and it bounds each such row sum
+(`Matrix.sum_norm_le_linfty_opNorm`).
 
 Mathlib's `ContinuousStar` instance for matrices is stated for the entrywise topology. The `L∞`
 operator topology agrees with it definitionally (`Matrix.linftyOpTopologicalSpace_eq`), but it is
@@ -40,6 +41,10 @@ to `0`.
 Over a normed field, square matrices `g` tending to the identity along a filter have inverses with
 bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻¹ (g - 1)`.
 
+For the `L∞` operator norm itself, the norm of a matrix is unchanged by a norm-preserving
+entrywise map such as the entrywise absolute value, and the norm of a real matrix is the largest
+absolute row sum, the maximum norm of `|A| *ᵥ 1`.
+
 ## Main declarations
 
 * `Matrix.linftyOpTopologicalSpace`: the topology induced by the `L∞` operator norm.
@@ -57,6 +62,10 @@ bounded entries, and if `g - 1 = O(a)` entrywise, then so is `g⁻¹ - 1 = -g⁻
   integral matrices, see Bakker and Tsimerman, *p-torsion monodromy representations of elliptic
   curves over geometric function fields*, §3.3, p. 721.
 * `Matrix.norm_mulVec_apply_le`: `‖(A *ᵥ v) i‖ ≤ (∑ j, ‖A i j‖) * ‖v‖` in the maximum norm.
+* `Matrix.linfty_opNorm_map_eq`: the `L∞` operator norm is invariant under norm-preserving
+  entrywise maps.
+* `Matrix.linfty_opNorm_eq_norm_map_abs_mulVec_one`: the `L∞` operator norm of a real matrix is
+  the largest absolute row sum, `‖A‖ = ‖|A| *ᵥ 1‖`.
 * `Matrix.isBoundedBilinearMap_mulVec`: `(A, v) ↦ A *ᵥ v` is a bounded bilinear map for the
   `L∞` operator norm.
 * `Matrix.linfty_opNorm_le_card_mul_of_norm_apply_le`: entries of norm at most `c ≥ 0` give `L∞`
@@ -142,6 +151,37 @@ theorem linfty_opNorm_le_of_sum_norm_le {α m n : Type*} [Fintype m] [Fintype n]
   refine Finset.sup_le fun i _ ↦ ?_
   rw [← NNReal.coe_le_coe, NNReal.coe_sum, Real.coe_toNNReal c hc]
   simpa only [coe_nnNorm] using h i
+
+/-- The `L∞` operator norm bounds the sum of the norms of the entries of each row. -/
+theorem sum_norm_le_linfty_opNorm {α m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] (A : Matrix m n α) (i : m) : ∑ j, ‖A i j‖ ≤ ‖A‖ := by
+  have h := Finset.le_sup (f := fun i ↦ ∑ j, ‖A i j‖₊) (Finset.mem_univ i)
+  rw [← linfty_opNNNorm_def, ← NNReal.coe_le_coe, NNReal.coe_sum] at h
+  simpa only [coe_nnNorm] using h
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms. -/
+theorem linfty_opNNNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖₊ = ‖a‖₊) : ‖A.map f‖₊ = ‖A‖₊ := by
+  simp only [linfty_opNNNorm_def, map_apply, hf]
+
+/-- The `L∞` operator norm is unchanged by an entrywise map that preserves norms, such as the
+entrywise absolute value of a real matrix. -/
+theorem linfty_opNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
+    [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
+    (hf : ∀ a, ‖f a‖ = ‖a‖) : ‖A.map f‖ = ‖A‖ :=
+  congr($(linfty_opNNNorm_map_eq A f fun a ↦ Subtype.ext <| hf a))
+
+/-- The `L∞` operator norm of a real matrix is the maximum norm of the vector of absolute row
+sums, `‖A‖ = ‖|A| *ᵥ 1‖`. -/
+theorem linfty_opNorm_eq_norm_map_abs_mulVec_one {m n : Type*} [Fintype m] [Fintype n]
+    (A : Matrix m n ℝ) : ‖A‖ = ‖A.map abs *ᵥ 1‖ := by
+  rw [linfty_opNorm_def, Pi.norm_def]
+  congr 2
+  funext i
+  ext
+  simp [mulVec, dotProduct, Real.norm_eq_abs,
+    abs_of_nonneg (Finset.sum_nonneg fun j _ ↦ abs_nonneg (A i j))]
 
 /-- A matrix whose entries have norm at most `c` has `L∞` operator norm at most `card n * c`. -/
 theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] [Fintype n]

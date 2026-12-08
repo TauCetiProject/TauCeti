@@ -555,6 +555,14 @@ theorem locallyOfWeaklyFiniteType_comapOfPair {B : Type u} [CommRing B] [Uniform
   locallyOfWeaklyFiniteType_comapOfPresentation S _ _ hS.exists_compatible_isSheaf.choose_spec.2
     T _ _ hT.exists_compatible_isSheaf.choose_spec.2 φ hφ
 
+/-- `AdicSpace.ofPair T hT` is locally stably sheafy when its coefficient ring is stably
+sheafy. -/
+theorem isLocallyStablySheafy_ofPair {B : Type u} [CommRing B] [UniformSpace B]
+    [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B] {T : Pair B}
+    (hT : IsSheafyForEveryPresentation T.plus) (hB : IsStablySheafyRing.{u, u} B) :
+    (ofPair T hT).IsLocallyStablySheafy :=
+  IsLocallyStablySheafy.spa hB T _ hT.exists_compatible_isSheaf.choose_spec.1
+
 /-- **`AdicSpace.ofPair S hS` is analytic if and only if `spaAnalytic S.plus = spa S.plus`.** -/
 theorem isAnalytic_ofPair_iff (S : Pair A) (hS : IsSheafyForEveryPresentation S.plus) :
     (ofPair S hS).IsAnalytic ↔ spaAnalytic S.plus = spa S.plus :=

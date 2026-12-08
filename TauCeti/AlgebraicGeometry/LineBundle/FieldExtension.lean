@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.Hom
+public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 

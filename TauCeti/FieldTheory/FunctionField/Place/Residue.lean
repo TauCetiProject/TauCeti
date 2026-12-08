@@ -216,6 +216,15 @@ theorem residueUnit_neg_one (P : Place k F) :
   rw [residueUnit_eq_map_unitGroupToResidueFieldUnits,
     ValuationSubring.unitGroupToResidueFieldUnits_neg_one, Units.map_neg_one]
 
+/-- **The residue of a nonzero constant `c ∈ kˣ` is `c` itself**, read in the residue field. -/
+@[simp]
+theorem residueUnit_map_algebraMap (P : Place k F) (c : kˣ) :
+    P.residueUnit (Units.map (algebraMap k F : k →* F) c) (by simp) =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c := by
+  ext
+  simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_residueField]
+  exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply k P.integers F (c : k)))
+
 /-- **The residue inverts with the function**: `f⁻¹(P) = f(P)⁻¹`. -/
 @[simp]
 theorem residueUnit_inv {P : Place k F} {f : Fˣ} (hf : P.ord (f : F) = 0) :

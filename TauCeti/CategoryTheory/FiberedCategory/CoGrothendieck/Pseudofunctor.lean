@@ -24,8 +24,10 @@ cleavage. Its naturality isomorphisms `CoGrothendieck.toFiberPullbackIso` compar
 `Cleavage.fromCoGrothendieck` of `TauCeti.CategoryTheory.FiberedCategory.CoGrothendieck.Basic`, this
 compares pseudofunctors with fibred categories in both directions.
 
-Since its components are equivalences, `F` is a prestack (resp. stack) for a topology `J` if and
-only if the pseudofunctor of any cleavage of `forget F` is
+The components of `toPseudofunctorStrongTrans L` are equivalences, so it is an equivalence in the
+bicategory of pseudofunctors (`CoGrothendieck.toPseudofunctorEquivalence`, by Tau Ceti's
+`StrongTrans.equivalenceOfIsEquivalence`). Hence `F` is a prestack (resp. stack) for a topology `J`
+if and only if the pseudofunctor of any cleavage of `forget F` is
 (`CoGrothendieck.isPrestack_iff_isPrestack_pseudofunctor`,
 `CoGrothendieck.isStack_iff_isStack_pseudofunctor`).
 
@@ -191,6 +193,21 @@ lemma toPseudofunctorStrongTrans_naturality {S T : LocallyDiscrete 𝒮ᵒᵖ} (
 lemma isEquivalence_toPseudofunctorStrongTrans_app (U : 𝒮) :
     ((toPseudofunctorStrongTrans L).app (.mk (op U))).toFunctor.IsEquivalence :=
   inferInstanceAs (toFiber F U).IsEquivalence
+
+instance (a : LocallyDiscrete 𝒮ᵒᵖ) :
+    ((toPseudofunctorStrongTrans L).app a).toFunctor.IsEquivalence :=
+  isEquivalence_toPseudofunctorStrongTrans_app L a.as.unop
+
+/-- `F` is equivalent to the pseudofunctor of any cleavage of `forget F`, through
+`toPseudofunctorStrongTrans`. -/
+noncomputable def toPseudofunctorEquivalence : Bicategory.Equivalence F L.pseudofunctor :=
+  (toPseudofunctorStrongTrans L).equivalenceOfIsEquivalence
+
+/-- The forward transformation of `toPseudofunctorEquivalence`. -/
+@[simp]
+lemma toPseudofunctorEquivalence_hom :
+    (toPseudofunctorEquivalence L).hom = toPseudofunctorStrongTrans L :=
+  (rfl)
 
 variable (J : GrothendieckTopology 𝒮)
 

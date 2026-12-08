@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
 # Injective local diffeomorphisms on open sets
@@ -22,6 +23,9 @@ Main results:
   with simp lemmas for its source, target, forward function and inverse.
 * `IsLocalDiffeomorph.diffeomorphOfInjective`: an injective local diffeomorphism as a
   diffeomorphism onto its open image.
+* `IsLocalDiffeomorphOn.exists_image_setOf_le_eq`: the image of a compact sublevel contained in
+  the open set is again a sublevel, of a continuous function agreeing with the original one read
+  through the inverse near the image of the level.
 
 The construction extends Mathlib's `IsLocalDiffeomorph.diffeomorphOfBijective`, using
 `Set.InjOn.toPartialEquiv` for the inverse and its inverse laws. Nonemptiness of the domain
@@ -35,7 +39,7 @@ public section
 noncomputable section
 
 open Set Function Filter Topology
-open scoped Manifold
+open scoped Manifold ContDiff
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -96,6 +100,72 @@ def partialDiffeomorphOfInjOn (hf : IsLocalDiffeomorphOn I J n f s)
     (hf.partialDiffeomorphOfInjOn hs hinj).toPartialEquiv.symm y = invFunOn f s y := (rfl)
 
 end IsLocalDiffeomorphOn
+
+section Sublevel
+
+variable {E F H G M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H] [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ F G}
+  [TopologicalSpace M] [ChartedSpace H M] [Nonempty M]
+  [TopologicalSpace N] [ChartedSpace G N] [T2Space N] [IsManifold J ∞ N]
+  {n : WithTop ℕ∞} {f : M → N} {s : Set M}
+
+/-- **The image of a compact sublevel is a sublevel.** Let `f` be a local diffeomorphism injective
+on an open set `s` containing the compact sublevel `{g ≤ c}` of a continuous function `g`. Then
+`f '' {g ≤ c}` is the sublevel `{g' ≤ c}` of a continuous function `g'` on the target which takes
+the value `g x` at `f x` for `g x ≤ c`, and agrees with `g` read through the inverse of `f` on `s`
+near the image of each point of the level `g⁻¹(c)`. The function `g'` is `g ∘ f⁻¹` truncated at
+`c + 1` and cut off to the constant `c + 1` away from the image. -/
+theorem IsLocalDiffeomorphOn.exists_image_setOf_le_eq (hf : IsLocalDiffeomorphOn I J n f s)
+    (hs : IsOpen s) (hinj : InjOn f s) {g : M → ℝ} {c : ℝ} (hg : Continuous g)
+    (hK : IsCompact {x | g x ≤ c}) (hKs : {x | g x ≤ c} ⊆ s) :
+    ∃ g' : N → ℝ, Continuous g' ∧ f '' {x | g x ≤ c} = {y | g' y ≤ c} ∧
+      (∀ x, g x ≤ c → g' (f x) = g x) ∧
+      ∀ x, g x = c → g' =ᶠ[𝓝 (f x)] g ∘ invFunOn f s := by
+  set ψ := invFunOn f s
+  have hψf : ∀ x ∈ s, ψ (f x) = x := fun x hx ↦ hinj.leftInvOn_invFunOn hx
+  have hψc : ContinuousOn ψ (f '' s) := (hf.contMDiffOn_invFunOn hs hinj).continuousOn
+  have hs' : IsOpen (f '' s) := hf.isLocalHomeomorphOn.isOpen_image hs
+  have hfK : IsCompact (f '' {x | g x ≤ c}) :=
+    hK.image_of_continuousOn (hf.contMDiffOn.continuousOn.mono hKs)
+  obtain ⟨σ, hσs, hσ1, -, hσs', hσI⟩ :=
+    hfK.exists_contMDiff_one_nhds_tsupport_subset J hs' (image_mono hKs)
+  have hσK : ∀ x, g x ≤ c → σ (f x) = 1 := fun x hx ↦
+    hσ1.self_of_nhdsSet _ (mem_image_of_mem f hx)
+  set g' : N → ℝ := fun y ↦ c + 1 - σ y * (c + 1 - min (g (ψ y)) (c + 1)) with hg'
+  have hg'K : ∀ x, g x ≤ c → g' (f x) = g x := fun x hx ↦ by
+    simp only [hg', hσK x hx, hψf x (hKs hx), one_mul, min_eq_left (by linarith : g x ≤ c + 1)]
+    ring
+  -- Outside the image, either `σ = 0` or `g ∘ ψ > c`, and in both cases `g' > c`.
+  have hg'le : ∀ y, g' y ≤ c → y ∈ f '' {x | g x ≤ c} := fun y hy ↦ by
+    by_contra hyK
+    by_cases hys : y ∈ f '' s
+    · obtain ⟨x, hxs, rfl⟩ := hys
+      have hmin : c < min (g x) (c + 1) :=
+        lt_min (lt_of_not_ge fun h ↦ hyK (mem_image_of_mem f h)) (by linarith)
+      simp only [hg', hψf x hxs] at hy
+      nlinarith [(hσI (f x)).1, (hσI (f x)).2, min_le_right (g x) (c + 1)]
+    · simp only [hg', image_eq_zero_of_notMem_tsupport fun h ↦ hys (hσs' h), zero_mul,
+        sub_zero] at hy
+      linarith
+  refine ⟨g', continuous_const.sub (ContinuousOn.continuous_of_tsupport_subset ?_ hs'
+      (tsupport_mul_subset_left.trans hσs')), Set.ext fun y ↦ ⟨?_, hg'le y⟩, hg'K, ?_⟩
+  · exact hσs.continuous.continuousOn.mul (continuousOn_const.sub (continuous_min.comp_continuousOn
+      ((hg.comp_continuousOn hψc).prodMk continuousOn_const)))
+  · rintro ⟨x, hx, rfl⟩
+    exact (hg'K x hx).le.trans hx
+  · intro x hx
+    have hxs := hKs hx.le
+    have hgψ : ContinuousAt (g ∘ ψ) (f x) :=
+      hg.continuousAt.comp (hψc.continuousAt (hs'.mem_nhds (mem_image_of_mem f hxs)))
+    have hlt : (g ∘ ψ) (f x) < c + 1 := by simp [hψf x hxs, hx]
+    filter_upwards [hσ1.filter_mono (nhds_le_nhdsSet (mem_image_of_mem f hx.le)),
+      hgψ.eventually (gt_mem_nhds hlt)] with y hσy hlt'
+    rw [comp_apply] at hlt' ⊢
+    simp only [hg', hσy, one_mul, min_eq_left hlt'.le]
+    ring
+
+end Sublevel
 
 namespace IsLocalDiffeomorph
 

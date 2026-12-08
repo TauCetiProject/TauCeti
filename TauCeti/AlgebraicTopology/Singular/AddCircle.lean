@@ -363,6 +363,18 @@ theorem singularHomologyMap_prodMap_id_neg_addCircleProdFundamentalClass (p q : 
   rw [addCircleProdFundamentalClass_def, TopCat.singularHomologyCrossBilinear_naturality_right,
     AddCircle.singularHomologyMap_neg_fundamentalClass, map_neg]
 
+/-- **Winding the second circle of the parameter torus `n` times multiplies its class by `n`**:
+the map `(θ, η) ↦ (θ, n • η)` of `AddCircle p × AddCircle q` sends the class of the parameter torus
+to `n` times itself. -/
+@[simp]
+theorem singularHomologyMap_prodMap_id_zsmul_addCircleProdFundamentalClass (p q : ℝ) (n : ℤ) :
+    ContinuousMap.singularHomologyMap ℤ 2
+        ((ContinuousMap.id (AddCircle p)).prodMap
+          ⟨fun η : AddCircle q ↦ n • η, continuous_zsmul n⟩)
+        (addCircleProdFundamentalClass p q) = n • addCircleProdFundamentalClass p q := by
+  rw [addCircleProdFundamentalClass_def, TopCat.singularHomologyCrossBilinear_naturality_right,
+    AddCircle.singularHomologyMap_zsmul_fundamentalClass, map_zsmul]
+
 /-- **Swapping the circles of the parameter torus negates its class**: the swap
 `AddCircle p × AddCircle q → AddCircle q × AddCircle p` sends the class of the parameter torus of
 `(p, q)` to minus that of `(q, p)`, the sign `(-1) ^ (1 * 1)` of graded commutativity. -/

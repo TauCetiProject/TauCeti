@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
@@ -94,11 +95,6 @@ theorem besselY_zero_left (z : ℂ) :
   simp only [Int.cast_zero, neg_zero, zpow_zero, one_mul]
   ring
 
-/-- The derivative of `μ ↦ sin μπ`, the denominator of DLMF 10.2.3. -/
-private theorem hasDerivAt_sin_mul_pi (x : ℂ) :
-    HasDerivAt (fun μ : ℂ => sin (μ * π)) (cos (x * π) * π) x := by
-  simpa using ((hasDerivAt_id x).mul_const (π : ℂ)).csin
-
 /-- Near an integer `n`, `Y_ν(z)` is the ratio of the slopes at `n` of the numerator
 `J_ν(z) cos νπ − J_{−ν}(z)` and the denominator `sin νπ` of DLMF 10.2.3; both vanish at `n`. -/
 private theorem besselY_eventuallyEq_dslope_div_dslope {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
@@ -124,7 +120,9 @@ private theorem besselY_eventuallyEq_dslope_div_dslope {z : ℂ} (hz : z ≠ 0) 
       refine ((hJ n).hasDerivAt.mul ?_).sub ?_
       · simpa using ((hasDerivAt_id (n : ℂ)).mul_const (π : ℂ)).ccos
       · exact (hJ _).hasDerivAt.comp (n : ℂ) (hasDerivAt_neg (n : ℂ))
-    rw [dslope_same, dslope_same, hf'.deriv, (hasDerivAt_sin_mul_pi n).deriv, besselY,
+    have hs' : deriv s n = cos (n * π) * π := by
+      simpa only [s, ← cos_int_mul_pi n, mul_comm] using deriv_sin_pi_mul_intCast n
+    rw [dslope_same, dslope_same, hf'.deriv, hs', besselY,
       ite_eq_left ⟨n, rfl⟩, sin_int_mul_pi]
     have hc₀ : cos (n * π) ≠ 0 := by
       intro h
@@ -153,8 +151,10 @@ theorem differentiable_besselY_left {z : ℂ} (hz : z ≠ 0) :
     have hd (g : ℂ → ℂ) (hg : Differentiable ℂ g) : DifferentiableAt ℂ (dslope g n) n :=
       ((differentiableOn_dslope univ_mem).mpr hg.differentiableOn).differentiableAt univ_mem
     refine (hd _ hf).div (hd _ hs) ?_
-    rw [dslope_same, (hasDerivAt_sin_mul_pi n).deriv, cos_int_mul_pi]
-    exact mul_ne_zero (zpow_ne_zero _ (by norm_num)) (ofReal_ne_zero.mpr Real.pi_ne_zero)
+    have hs' : deriv (fun μ : ℂ => sin (μ * π)) n = π * (-1) ^ n := by
+      simpa only [mul_comm] using deriv_sin_pi_mul_intCast n
+    rw [dslope_same, hs']
+    exact mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (zpow_ne_zero _ (by norm_num))
   · refine DifferentiableAt.congr_of_eventuallyEq ((hf ν₀).div (hs ν₀) hs₀) ?_
     filter_upwards [(hs ν₀).continuousAt.eventually_ne hs₀] with ν hν
     refine besselY_eq_div_sin (fun m hm => hν ?_) z

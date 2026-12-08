@@ -337,6 +337,25 @@ theorem demazure_X_left_pow (h : i ≠ j) (m : ℕ) :
 theorem demazure_X_left_mul_X_right (h : i ≠ j) : demazure R h (X i * X j) = 0 := by
   simp [demazure_mul]
 
+/-- If the two exponents of a monomial agree, adding one to the first exponent gives a
+monomial whose divided difference is the original monomial. -/
+@[simp]
+theorem demazure_monomial_single_add (h : i ≠ j) (d : σ →₀ ℕ) (r : R)
+    (hd : d i = d j) :
+    demazure R h (monomial (Finsupp.single i 1 + d) r) = monomial d r := by
+  have hfix : rename (Equiv.swap i j) (monomial d r) = monomial d r := by
+    rw [rename_monomial]
+    apply congrArg (fun e : σ →₀ ℕ ↦ monomial e r)
+    ext l
+    simp only [Finsupp.mapDomain_equiv_apply, Equiv.symm_swap]
+    by_cases hi : l = i
+    · subst l; simpa using hd.symm
+    by_cases hj : l = j
+    · subst l; simpa using hd
+    · simp [Equiv.swap_apply_of_ne_of_ne hi hj]
+  rw [monomial_single_add, pow_one, demazure_mul, demazure_X_left,
+    one_mul, (demazure_eq_zero_iff h).mpr hfix, mul_zero, add_zero]
+
 /-- The longest divided difference on three variables sends `X i ^ 2 * X j` to one. -/
 theorem demazure_triple_X_sq_mul_X {k : σ} (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k) :
     demazure R hij (demazure R hjk (demazure R hij (X i ^ 2 * X j))) = 1 := by

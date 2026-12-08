@@ -192,6 +192,18 @@ theorem rowYoungConjugator_smul_rowSuperstandard (t : RowStandardTableau μ) :
     YoungTableau.relabel_rowYoungConjugator_rowSuperstandard,
     YoungTableau.rowStandardize_toTableau]
 
+open YoungTableau in
+/-- Conjugating a permutation `b` by the Young conjugator `d(t)` and letting it act on `t` is
+letting `d(t) b` act on the row superstandard tableau. -/
+theorem rowYoungConjugator_conj_smul (t : RowStandardTableau μ) (b : Equiv.Perm (Fin μ.card)) :
+    (rowYoungConjugator t.toTableau * b * (rowYoungConjugator t.toTableau)⁻¹) • t =
+      (rowYoungConjugator t.toTableau * b) • rowSuperstandard μ := by
+  calc
+    _ = (rowYoungConjugator t.toTableau * b * (rowYoungConjugator t.toTableau)⁻¹) •
+        (rowYoungConjugator t.toTableau • rowSuperstandard μ) :=
+      congrArg _ t.rowYoungConjugator_smul_rowSuperstandard.symm
+    _ = _ := by simp only [← mul_smul, inv_mul_cancel_right]
+
 /-- **Acting on a row-standard tableau sends its Young conjugator to the minimal coset
 representative of the translated conjugator.** -/
 theorem rowYoungConjugator_smul (σ : Equiv.Perm (Fin μ.card)) (t : RowStandardTableau μ) :

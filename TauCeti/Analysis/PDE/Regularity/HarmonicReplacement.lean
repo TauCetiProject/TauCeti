@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl
-public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -62,6 +63,9 @@ bounded domain are the Dirichlet problem with boundary values in `H¹(Ω)`,
   `‖∇u‖_{L²(Ω)} ≤ |Ω|^(1/2 - 1/p) λ⁻¹ ‖G‖_{Lᵖ(Ω)}`;
   `UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_w1p0Submodule`
   states it with the finite factor as a nonnegative real.
+* `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_two_le_of_forall_energyFormH1_transpose_eq`:
+  the energy estimate `‖∇v‖_{L²(Ω)} ≤ λ⁻¹ ‖g‖_{L²(Ω)}` for the `H¹₀(Ω)` solution of the adjoint
+  problem `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ`.
 * `TauCeti.PDE.exists_harmonicOnNhd_ae_eq_of_forall_energyFormH1_eq_zero`: a function of `H¹(Ω)`
   that solves `Δw = 0` weakly agrees almost everywhere with a harmonic function.
 * `TauCeti.PDE.W1p.exists_harmonicOnNhd_ae_eq_gradient`: so does its weak gradient, since the
@@ -195,7 +199,7 @@ theorem UniformlyEllipticOn.norm_gradient_sub_le_of_sub_mem_w1p0Submodule [Decid
   rw [norm_zero, zero_add] at hest
   have h1 : ‖W1p.gradient (w₁ - w)‖ ≤
       ‖W1p.gradient ((w₁ + (f - f₁)) - w)‖ + ‖W1p.gradient (f - f₁)‖ := by
-    rw [show w₁ - w = ((w₁ + (f - f₁)) - w) - (f - f₁) by abel, W1p.gradient_sub]
+    rw [show w₁ - w = ((w₁ + (f - f₁)) - w) - (f - f₁) by abel, map_sub W1p.gradient]
     exact norm_sub_le _ _
   have h2 : ‖W1p.gradient ((w₁ + (f - f₁)) - w)‖ ≤ Lam / lam * ‖W1p.gradient (f - f₁)‖ := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hlam, mul_comm]
@@ -260,7 +264,8 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_mem_w1p0Submodule [Decida
     have h' := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner le_rfl
       (memLp_energyIntegrand_zero_zero_of_norm_le h.upper_nonneg ha
         fun x hx => h.opNorm_matrixBilinearForm_le hx)
-      (u := u) (f := 0) (fun φ => by simp [hu φ]) hG MemLp.zero v
+      (u := u) (G := G) (f := 0) (fun φ => by simp [hu φ]) (c := 0)
+      (by simp only [sub_zero]; exact hG) MemLp.zero v
     rw [W1p.restrictL_self] at h'
     simpa using h'
   have hE := h.lintegral_enorm_gradient_sq_le_of_forall_energyFormH1_eq_divergence ha hG.neg hueq
@@ -319,6 +324,28 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_toNNReal_mul_eLpNorm_of_mem_
     (by simpa using ENNReal.rpow_inv_sub_inv_ne_top hOmega two_ne_zero hp)
     (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 h.pos).ne'))]
   exact h.eLpNorm_gradient_two_le_mul_eLpNorm_of_mem_w1p0Submodule ha hOmega hu0 hu hp hG
+
+open scoped Matrix in
+/-- **The energy estimate for the adjoint problem.** Let `a` be measurable and uniformly elliptic
+on `Ω` with lower constant `λ`. Every `v ∈ H¹₀(Ω)` solving the adjoint problem
+`-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` with `g ∈ L²(Ω)` satisfies `‖∇v‖_{L²(Ω)} ≤ λ⁻¹ ‖g‖_{L²(Ω)}`. This is the
+hypothesis of the duality argument
+(`TauCeti.PDE.eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose`) for `q = 2`, with the
+constant `D = λ⁻¹`. -/
+theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_forall_energyFormH1_transpose_eq
+    [DecidableEq ι] {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {v : W1p0 mu Omega 2}
+    {g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hg : MemLp g 2 (mu.restrict Omega))
+    (hv : ∀ w : W1p0 mu Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
+      (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu) :
+    eLpNorm (W1p.gradient (v : W1p mu Omega 2)) 2 (mu.restrict Omega) ≤
+      (ENNReal.ofReal lam)⁻¹ * eLpNorm g 2 (mu.restrict Omega) := by
+  -- The adjoint equation against test functions is `-div (-g)`.
+  have hE := h.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule
+    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) v.property
+    (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral hv) hg.neg
+  rwa [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
 
 /-- **Weakly harmonic Sobolev functions are harmonic.** If `w ∈ H¹(Ω)` solves `Δw = 0` weakly,
 in the sense that `∫_Ω ⟨∇w, ∇φ⟩ = 0` for every test function `φ` on `Ω`, then `w` agrees almost
