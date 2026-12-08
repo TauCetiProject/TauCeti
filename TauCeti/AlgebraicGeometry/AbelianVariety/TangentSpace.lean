@@ -202,6 +202,11 @@ theorem finrank_tangentSpace_eq_dim (A : AbelianVariety K) :
     ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed A.toOver.hom
       A.isClosed_singleton_zeroPoint]
 
+/-- The dimension of an abelian variety is nonnegative. -/
+theorem dim_nonneg (A : AbelianVariety K) : 0 ≤ A.dim := by
+  rw [← finrank_tangentSpace_eq_dim]
+  exact_mod_cast Nat.zero_le _
+
 end
 
 /-- The differential on `TangentSpace` of an abelian variety homomorphism at the identity.
