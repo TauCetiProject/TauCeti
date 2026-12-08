@@ -15,7 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.Range
 /-!
 # Spanning by determinant-character column data over a finite field
 
-On a finite residue field, the functions `y ↦ χ(det(s * y))⁻¹` span the functions on
+Let `χ` be a nontrivial multiplicative character of a finite field `K` with values in a field
+of characteristic zero. Then the functions `y ↦ χ(det(s * y))⁻¹` span the functions on
 column frames transforming by the inverse determinant character. A determinant-character
 sum over the row matrices `s` separates distinct column spaces: an invertible change of
 variables fixes the first frame and scales the pairing with the second by a nontrivial
@@ -92,7 +93,9 @@ theorem sum_det_mul_inv_self (x : Matrix m b K) :
   · simp [hs]
   · simp [hs, MulChar.apply_ne_zero_iff.mpr (isUnit_iff_ne_zero.mpr hs)]
 
-private theorem sum_det_mul_inv_self_ne_zero [CharZero C] {x : Matrix m b K}
+/-- The diagonal determinant-character sum of a frame with full column rank is nonzero:
+a left inverse of the frame pairs invertibly with it. -/
+theorem sum_det_mul_inv_self_ne_zero [CharZero C] {x : Matrix m b K}
     (hx : Function.Injective x.mulVecLin) :
     ∑ s : Matrix b m K, χ (s * x).det * (χ (s * x).det)⁻¹ ≠ 0 := by
   rw [χ.sum_det_mul_inv_self]
@@ -100,7 +103,9 @@ private theorem sum_det_mul_inv_self_ne_zero [CharZero C] {x : Matrix m b K}
   let : Nonempty {s : Matrix b m K // (s * x).det ≠ 0} := ⟨⟨l, by simp [hl]⟩⟩
   exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
 
-private theorem sum_det_mul_inv_mul_right (y x : Matrix m b K) (t : Matrix b b K) :
+/-- The determinant-character pairing is covariant in its second frame: right multiplication
+by `t` scales it by `χ(det t)⁻¹`. -/
+theorem sum_det_mul_inv_mul_right (y x : Matrix m b K) (t : Matrix b b K) :
     ∑ s : Matrix b m K, χ (s * y).det * (χ (s * (x * t)).det)⁻¹ =
       (χ t.det)⁻¹ * ∑ s : Matrix b m K, χ (s * y).det * (χ (s * x).det)⁻¹ := by
   rw [Finset.mul_sum]
@@ -108,7 +113,9 @@ private theorem sum_det_mul_inv_mul_right (y x : Matrix m b K) (t : Matrix b b K
   rw [← Matrix.mul_assoc, det_mul, map_mul, mul_inv]
   ac_rfl
 
-private theorem sum_det_mul_inv_eq_zero_of_not_injective (y : Matrix m b K) {x : Matrix m b K}
+/-- The determinant-character pairing vanishes when the second frame does not have full
+column rank, since then every determinant `det(s * x)` is zero. -/
+theorem sum_det_mul_inv_eq_zero_of_not_injective (y : Matrix m b K) {x : Matrix m b K}
     (hx : ¬ Function.Injective x.mulVecLin) :
     ∑ s : Matrix b m K, χ (s * y).det * (χ (s * x).det)⁻¹ = 0 := by
   refine sum_eq_zero fun s _ ↦ ?_
@@ -144,16 +151,34 @@ theorem eq_zero_of_det_covariant_of_not_injective (hχ : χ ≠ 1)
   have hfix : x * T = x := by
     have hw' : x *ᵥ w = 0 := hw
     simp [T, Matrix.mul_add, mul_vecMulVec, hw']
-  let t := GeneralLinearGroup.mkOfDetNeZero T (hdet ▸ u.ne_zero)
-  have ht := hcov x t
-  have hval : (t : Matrix b b K) = T := rfl
-  rw [hval, hfix, hdet] at ht
+  have ht := hcov x (GeneralLinearGroup.mkOfDetNeZero T (hdet ▸ u.ne_zero))
+  rw [GeneralLinearGroup.val_mkOfDetNeZero, hfix, hdet] at ht
   exact (mul_left_eq_self₀.mp ht.symm).resolve_left (by simpa using hu)
+
+omit [Fintype K] [Fintype m] [DecidableEq m] [DecidableEq b] in
+/-- Two frames with full column rank and nested column spaces have equal column spaces. -/
+private theorem range_eq_of_le_of_injective {x y : Matrix m b K}
+    (hx : Function.Injective x.mulVecLin) (hy : Function.Injective y.mulVecLin)
+    (h : range x.mulVecLin ≤ range y.mulVecLin) : range x.mulVecLin = range y.mulVecLin :=
+  Submodule.eq_of_le_of_finrank_le h (by
+    simp only [LinearMap.finrank_range_of_inj hx, LinearMap.finrank_range_of_inj hy, le_refl])
+
+omit [Fintype K] [Fintype m] [DecidableEq m] in
+/-- Two frames with full column rank and the same column space differ by an invertible change
+of basis on the right. -/
+private theorem exists_gl_mul_eq_of_range_eq {x x' : Matrix m b K}
+    (hx : Function.Injective x.mulVecLin) (h : range x.mulVecLin = range x'.mulVecLin) :
+    ∃ t₀ : GL b K, x = x' * (t₀ : Matrix b b K) := by
+  obtain ⟨t, ht⟩ := Matrix.exists_mul_eq_of_range_le fun j ↦ h ▸ x.col_mem_range_mulVecLin j
+  obtain ⟨t₀, rfl⟩ : IsUnit t := mulVec_injective_iff_isUnit.mp fun v w hv ↦ hx <| by
+    rw [← ht, mulVecLin_apply, mulVecLin_apply, ← mulVec_mulVec, ← mulVec_mulVec, hv]
+  exact ⟨t₀, ht.symm⟩
 
 omit [DecidableEq m] [Fintype K] in
 /-- Every function covariant under right multiplication by the inverse of a nontrivial
-determinant character is in the span of the standard determinant-character columns. The
-covariance forces vanishing on matrices without full column rank. -/
+determinant character, with values in a field of characteristic zero, is in the span of the
+standard determinant-character columns. The covariance forces vanishing on matrices without full
+column rank. -/
 theorem mem_span_det_character_columns [Finite K] [CharZero C] (hχ : χ ≠ 1)
     {f : Matrix m b K → C} (hcov : ∀ (x : Matrix m b K) (t : GL b K),
       f (x * (t : Matrix b b K)) = (χ (t : Matrix b b K).det)⁻¹ * f x) :
@@ -161,6 +186,7 @@ theorem mem_span_det_character_columns [Finite K] [CharZero C] (hχ : χ ≠ 1)
       fun x : Matrix m b K ↦ (χ (s * x).det)⁻¹) := by
   classical
   let : Fintype K := Fintype.ofFinite K
+  -- Choose one full-rank representative `a U` of each column space `U`.
   let ρ (x : Matrix m b K) := range x.mulVecLin
   let W := {U // U ∈ Set.range (fun x : {x : Matrix m b K // Function.Injective x.mulVecLin} ↦
     ρ x.val)}
@@ -168,6 +194,7 @@ theorem mem_span_det_character_columns [Finite K] [CharZero C] (hχ : χ ≠ 1)
   choose a ha using fun U : W ↦ U.property
   let S := Submodule.span C (Set.range fun s : Matrix b m K ↦
     fun x : Matrix m b K ↦ (χ (s * x).det)⁻¹)
+  -- The pairing kernels `k y` lie in the span, so their combination `F` does too.
   let k (y : Matrix m b K) : Matrix m b K → C := fun x ↦
     ∑ s : Matrix b m K, χ (s * y).det * (χ (s * x).det)⁻¹
   have hk (y : Matrix m b K) : k y ∈ S := by
@@ -181,35 +208,20 @@ theorem mem_span_det_character_columns [Finite K] [CharZero C] (hχ : χ ≠ 1)
   funext x
   simp only [F, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   by_cases hx : Function.Injective x.mulVecLin
-  · let U : W := ⟨ρ x, ⟨⟨x, hx⟩, rfl⟩⟩
-    have heq : ρ (a U).val = ρ x := ha U
-    have hc (j : b) : x.col j ∈ ρ (a U).val := heq.symm ▸ x.col_mem_range_mulVecLin j
-    obtain ⟨t, ht⟩ := Matrix.exists_mul_eq_of_range_le hc
-    obtain ⟨t₀, rfl⟩ : IsUnit t := mulVec_injective_iff_isUnit.mp <| by
-      intro v w hv
-      apply hx
-      rw [← ht, mulVecLin_apply, mulVecLin_apply, ← mulVec_mulVec, ← mulVec_mulVec, hv]
+  · -- On a full-rank frame only the term for its own column space survives, and equals `f x`.
+    let U : W := ⟨ρ x, ⟨⟨x, hx⟩, rfl⟩⟩
+    obtain ⟨t₀, ht⟩ := exists_gl_mul_eq_of_range_eq hx (ha U).symm
     have hd : k (a U).val (a U).val ≠ 0 := χ.sum_det_mul_inv_self_ne_zero (a U).property
     rw [sum_eq_single U]
-    · have hkt : k (a U).val x = (χ (t₀ : Matrix b b K).det)⁻¹ * k (a U).val (a U).val :=
-        ht ▸ χ.sum_det_mul_inv_mul_right (a U).val (a U).val t₀
-      have hft := hcov (a U).val t₀
-      rw [ht] at hft
-      rw [hkt, hft]
-      calc
-        _ = (f (a U).val / k (a U).val (a U).val * k (a U).val (a U).val) *
-            (χ (t₀ : Matrix b b K).det)⁻¹ := by ac_rfl
-        _ = _ := by rw [div_mul_cancel₀ _ hd, mul_comm]
+    · rw [ht, show k (a U).val _ = _ from χ.sum_det_mul_inv_mul_right (a U).val (a U).val t₀,
+        hcov (a U).val t₀, mul_left_comm, div_mul_cancel₀ _ hd]
     · intro V _ hVU
-      have hn : ¬ ρ x ≤ ρ (a V).val := by
-        intro h
-        have he : ρ x = ρ (a V).val := Submodule.eq_of_le_of_finrank_le h (by
-          simp only [ρ, LinearMap.finrank_range_of_inj hx,
-            LinearMap.finrank_range_of_inj (a V).property, le_refl])
-        exact hVU (Subtype.ext ((ha V).symm.trans he.symm))
+      have hn : ¬ ρ x ≤ ρ (a V).val := fun h ↦ hVU (Subtype.ext
+        ((ha V).symm.trans (range_eq_of_le_of_injective hx (a V).property h).symm))
       rw [show k (a V).val x = 0 from χ.sum_det_mul_inv_eq_zero_of_not_le_range hχ hn, mul_zero]
     · simp
-  · rw [χ.eq_zero_of_det_covariant_of_not_injective hχ hcov hx]
+  · -- On a rank-deficient frame both `f` and every kernel vanish.
+    rw [χ.eq_zero_of_det_covariant_of_not_injective hχ hcov hx]
     exact sum_eq_zero fun U _ ↦
       mul_eq_zero_of_right _ (χ.sum_det_mul_inv_eq_zero_of_not_injective _ hx)
 
