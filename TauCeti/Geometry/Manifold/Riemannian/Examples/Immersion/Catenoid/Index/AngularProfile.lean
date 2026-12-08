@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Pow
 /-!
 # The angular ground-state inequality for the catenoid
 
-In conformal height `t), the first angular Jacobi operator of the catenoid is
+In conformal height `t`, the first angular Jacobi operator of the catenoid is
 `-∂² + 1 - 2 cosh⁻² t`. It has the positive solution `cosh⁻¹ t`. Its quadratic form is
 nonnegative on an interval with Dirichlet conditions by the identity
 `f'² + (1 - 2 cosh⁻² t) f² = (f' + tanh t f)² - (tanh t f²)'`.
@@ -28,9 +28,10 @@ open MeasureTheory Set
 
 namespace TauCeti.Manifold.Catenoid.Index
 
-/-- The angular Jacobi quadratic form of the catenoid is nonnegative on an interval for
-functions vanishing at both endpoints. -/
-theorem integral_sechGroundState_nonneg {f f' : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+/-- The quadratic form of the first angular Jacobi operator `-∂² + 1 - 2 cosh⁻² t` of the
+catenoid is nonnegative on `[a, b]` for `f` continuous on `[a, b]`, with right derivative `f'`
+on `(a, b)` and `f` vanishing at both endpoints. -/
+theorem integral_angularJacobiForm_nonneg {f f' : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
     (hfc : ContinuousOn f (Icc a b))
     (hf : ∀ t ∈ Ioo a b, HasDerivWithinAt f (f' t) (Ioi t) t)
     (ha : f a = 0) (hb : f b = 0) :
