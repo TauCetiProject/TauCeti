@@ -69,31 +69,24 @@ section Real
 
 variable (μ p₀ p₁) in
 /-- The real elements of the intersection `L^{p₀}(μ; ℂ) ∩ L^{p₁}(μ; ℂ)` of the complex Lebesgue
-couple: the functions whose imaginary part vanishes almost everywhere. They form a real subspace,
-the intersection of the real Lebesgue couple. -/
-def lebesgueRealInter : Submodule ℝ (lebesgue ℂ ℂ μ p₀ p₁).inter where
-  carrier := {v | ∀ᵐ x ∂μ, ((lebesgue ℂ ℂ μ p₀ p₁).interFst v x).im = 0}
-  add_mem' {v w} hv hw := by
-    have h := Lp.coeFn_add ((lebesgue ℂ ℂ μ p₀ p₁).interFst v)
-      ((lebesgue ℂ ℂ μ p₀ p₁).interFst w)
-    rw [← map_add] at h
-    filter_upwards [h, show ∀ᵐ x ∂μ, _ from hv, show ∀ᵐ x ∂μ, _ from hw] with x hx hvx hwx
-    rw [hx, Pi.add_apply, Complex.add_im, hvx, hwx, add_zero]
-  zero_mem' := by
-    filter_upwards [Lp.coeFn_zero ℂ p₀ μ] with x hx
-    rw [map_zero, hx, Pi.zero_apply, Complex.zero_im]
-  smul_mem' c v hv := by
-    have h := Lp.coeFn_smul c ((lebesgue ℂ ℂ μ p₀ p₁).interFst v)
-    rw [← ContinuousLinearMap.map_smul_of_tower] at h
-    filter_upwards [h, show ∀ᵐ x ∂μ, _ from hv] with x hx hvx
-    rw [hx, Pi.smul_apply, Complex.smul_im, hvx, smul_zero]
+couple: those whose class in `L^{p₀}(μ; ℂ)` comes from `L^{p₀}(μ; ℝ)` under `Complex.ofRealCLM`,
+that is, the functions whose imaginary part vanishes almost everywhere
+(`mem_lebesgueRealInter_iff`). They form a real subspace, the intersection of the real Lebesgue
+couple. -/
+def lebesgueRealInter : Submodule ℝ (lebesgue ℂ ℂ μ p₀ p₁).inter :=
+  (LinearMap.range (Complex.ofRealCLM.compLpL p₀ μ : Lp ℝ p₀ μ →ₗ[ℝ] Lp ℂ p₀ μ)).comap
+    ((lebesgue ℂ ℂ μ p₀ p₁).interFst.restrictScalars ℝ :
+      (lebesgue ℂ ℂ μ p₀ p₁).inter →L[ℝ] Lp ℂ p₀ μ).toLinearMap
 
 /-- An element of the intersection is real exactly when its imaginary part vanishes almost
 everywhere. -/
 @[simp]
 theorem mem_lebesgueRealInter_iff {v : (lebesgue ℂ ℂ μ p₀ p₁).inter} :
-    v ∈ lebesgueRealInter μ p₀ p₁ ↔ ∀ᵐ x ∂μ, ((lebesgue ℂ ℂ μ p₀ p₁).interFst v x).im = 0 :=
-  Iff.rfl
+    v ∈ lebesgueRealInter μ p₀ p₁ ↔ ∀ᵐ x ∂μ, ((lebesgue ℂ ℂ μ p₀ p₁).interFst v x).im = 0 := by
+  rw [lebesgueRealInter, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    ContinuousLinearMap.coe_restrictScalars', LinearMap.mem_range,
+    ← Lp.mem_range_ofRealCLM_compLp_iff]
+  simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.compLpL_apply, Set.mem_range]
 
 variable (μ p₀ p₁ θ) in
 /-- The closure in `[L^{p₀}(μ; ℂ), L^{p₁}(μ; ℂ)]_θ` of the real elements of the intersection
@@ -113,8 +106,10 @@ theorem coe_lebesgueRealSubmodule :
     (lebesgueRealSubmodule μ p₀ p₁ θ : Set ((lebesgue ℂ ℂ μ p₀ p₁).ComplexMethodSpace θ)) =
       closure (ComplexMethodSpace.ofInter θ ''
         {v | ∀ᵐ x ∂μ, ((lebesgue ℂ ℂ μ p₀ p₁).interFst v x).im = 0}) := by
-  rw [lebesgueRealSubmodule, Submodule.topologicalClosure_coe, Submodule.map_coe]
-  rfl
+  rw [lebesgueRealSubmodule, Submodule.topologicalClosure_coe, Submodule.map_coe,
+    ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_restrictScalars']
+  exact congrArg (closure <| ComplexMethodSpace.ofInter θ '' ·)
+    (Set.ext fun _ => mem_lebesgueRealInter_iff)
 
 /-- The real elements of the intersection lie in the real subspace of `[L^{p₀}, L^{p₁}]_θ`. -/
 theorem ofInter_mem_lebesgueRealSubmodule {v : (lebesgue ℂ ℂ μ p₀ p₁).inter}
@@ -143,7 +138,7 @@ private theorem exists_ofInter_eq_ofRealCLM_compLp {g : Lp ℝ p μ} (hg₀ : Me
   have hf : ⇑f =ᵐ[μ] fun x => ((g x : ℝ) : ℂ) := (hg₀.ofReal (K := ℂ)).coeFn_toLp
   obtain ⟨v, hv⟩ := (mem_range_lebesgue_interFst_iff (𝕜 := ℂ) (p₁ := p₁)).2
     ((hg₁.ofReal (K := ℂ)).ae_eq hf.symm)
-  refine ⟨v, ?_, Lp.ext ?_⟩
+  refine ⟨v, mem_lebesgueRealInter_iff.2 ?_, Lp.ext ?_⟩
   · filter_upwards [hf] with x hx
     rw [hv, hx, Complex.ofReal_im]
   · filter_upwards [ComplexMethodSpace.coeFn_lebesgueToLp_ofInter hθ hp hp_top v, hf,
@@ -184,10 +179,10 @@ theorem mem_lebesgueRealSubmodule_iff {u : (lebesgue ℂ ℂ μ p₀ p₁).Compl
       rw [← e.symm_apply_apply u, lebesgueComplexMethodEquiv_apply, ← hg]
     rw [hu]
     refine closure_mono ?_ (image_closure_subset_closure_image hψ
-      (mem_image_of_mem ψ (hdense.closure_eq.symm ▸ mem_univ g)))
+      (mem_image_of_mem ψ (hdense g)))
     rintro _ ⟨g', ⟨hg₀, hg₁⟩, rfl⟩
     obtain ⟨v, hv, hv'⟩ := exists_ofInter_eq_ofRealCLM_compLp hθ hp hp_top hg₀ hg₁
-    refine ⟨v, hv, ?_⟩
+    refine ⟨v, mem_lebesgueRealInter_iff.1 hv, ?_⟩
     rw [← lebesgueComplexMethodEquiv_apply hθ hp hp_top] at hv'
     exact e.eq_symm_apply.2 hv'
 
@@ -209,7 +204,7 @@ theorem image_lebesgueComplexMethodEquiv_lebesgueRealSubmodule :
 
 /-- An element of the real subspace of `[L^{p₀}, L^{p₁}]_θ` is the real function of `Lᵖ` it
 represents. -/
-theorem ofRealCLM_compLp_reCLM_compLp_lebesgueToLp
+private theorem ofRealCLM_compLp_reCLM_compLp_lebesgueToLp
     {u : (lebesgue ℂ ℂ μ p₀ p₁).ComplexMethodSpace θ} (hu : u ∈ lebesgueRealSubmodule μ p₀ p₁ θ) :
     Complex.ofRealCLM.compLp (Complex.reCLM.compLp (ComplexMethodSpace.lebesgueToLp hθ hp hp_top u))
       = ComplexMethodSpace.lebesgueToLp hθ hp hp_top u :=
