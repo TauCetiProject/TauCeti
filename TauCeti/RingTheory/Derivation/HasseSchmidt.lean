@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
+public import TauCeti.RingTheory.PowerSeries.Jet
 
 /-!
 # Hasse–Schmidt derivations
@@ -62,7 +63,7 @@ which makes the components of index `k > 0` vanish on the image of `R`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot_restrict_apply`: restriction of the order
   corresponds to truncation `B[u]/(u^{m'+1}) → B[u]/(u^{m+1})`.
 * `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot_restrict_top_apply`: restriction from
-  infinite order corresponds to truncation `B⟦u⟧ → B[u]/(u^{m+1})`.
+  infinite order corresponds to the jet map `PowerSeries.jet : B⟦u⟧ → B[u]/(u^{m+1})`.
 
 ## References
 
@@ -454,12 +455,12 @@ theorem equivAlgHomAdjoinRoot_restrict_apply {m' : ℕ} (D : HasseSchmidtDerivat
 /-- **Restriction from infinite order is truncation of arcs**: restricting a Hasse–Schmidt
 derivation of infinite order to order `m` corresponds, under
 `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot` and
-`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`, to truncating power series modulo
-`u^{m+1}`. -/
+`TauCeti.HasseSchmidtDerivation.equivAlgHomPowerSeries`, to taking the `(m + 1)`-jet
+`PowerSeries.jet` of power series, that is, truncating them modulo `u^{m+1}`. -/
 theorem equivAlgHomAdjoinRoot_restrict_top_apply (D : HasseSchmidtDerivation R A B ⊤) (a : A) :
     equivAlgHomAdjoinRoot (D.restrict (le_top : (m : ℕ∞) ≤ ⊤)) a =
-      AdjoinRoot.mk _ (PowerSeries.trunc (m + 1) (equivAlgHomPowerSeries D a)) := by
-  rw [equivAlgHomAdjoinRoot_apply_eq_mk]
+      PowerSeries.jet B (m + 1) (equivAlgHomPowerSeries D a) := by
+  rw [equivAlgHomAdjoinRoot_apply_eq_mk, PowerSeries.jet_apply]
   congr 1
   ext k
   simp [coeff_jetPolynomial, PowerSeries.coeff_trunc]
