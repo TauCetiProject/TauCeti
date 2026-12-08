@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -670,7 +671,8 @@ private theorem exists_forall_norm_floerConformalJetCoeff_positiveEndChart_inf_l
   have h := hT ζ.1 h1 ζ.2 h2
   rw [Prod.mk.eta] at h
   refine ((positiveEndBandChart inf).norm_le_two_mul_norm_comp_transferCoeff_one
-    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ) _).trans ?_
+    ((two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ).trans'
+      (by linarith [Real.two_le_pi])) _).trans ?_
   linarith [norm_le_insert' ((ω.floerConformalJetCoeff cylindricalWeight
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u (positiveEndChart inf ζ)).comp
       ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ)) (G ζ), hG h2]
@@ -715,7 +717,8 @@ private theorem norm_floerConformalJetCoeff_comp_sub_sub_le_of_eq_add (ω : Symp
     (by rw [norm_sub_rev]; exact hg) (by simp only [add_sub_cancel_right]; exact hζ'M.le)
   -- Both fields are within `ε / 4` of the end model in the chart, hence within `ε` of each other.
   refine ((positiveEndBandChart inf).norm_le_two_mul_norm_comp_transferCoeff_one
-    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ) _).trans ?_
+    ((two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight inf ζ).trans'
+      (by linarith [Real.two_le_pi])) _).trans ?_
   rw [ContinuousLinearMap.sub_comp]
   have := norm_sub_le_norm_sub_add_norm_sub ((Mc (positiveEndChart inf ζ)).comp (T ζ)) (G ζ)
     ((M (positiveEndChart inf ζ)).comp (T ζ))

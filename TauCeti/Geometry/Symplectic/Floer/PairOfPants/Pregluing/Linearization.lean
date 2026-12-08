@@ -15,6 +15,7 @@ import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -683,15 +684,17 @@ private theorem norm_floerConformalJetCoeff_preglueEnd_le_of_chart (ω : Symplec
       linarith
     · rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
       refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
-        (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
-          ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)) _).trans ?_
+        ((two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
+          ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)).trans'
+            (by linarith [Real.two_le_pi])) _).trans ?_
       rw [sub_comp]
       linarith [(hRn ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) h
         hfract).1 hzR]
   · rw [← positiveEndChart_endBandCoord q (Puncture.ne_endCenter hz q), endBandCoord_apply]
     refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
-      (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
-        ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)) _).trans ?_
+      ((two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q
+        ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2)).trans'
+          (by linarith [Real.two_le_pi])) _).trans ?_
     have h := (hRn ((positiveEndCoord q z).1, Int.fract (positiveEndCoord q z).2) (by linarith)
       hfract).2 hzR
     have hN' := hNb ((positiveEndCoord q z).1 - 2 * R, Int.fract (positiveEndCoord q z).2)
