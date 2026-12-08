@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.Restrict
 
@@ -25,8 +26,9 @@ algebra acting on modular forms), with induced restriction homomorphism
 
 ## Main definitions and results
 
-* `Submodule.endPreserving`, `Submodule.mem_endPreserving`, `Submodule.iInf_endPreserving_le`:
-  the `R`-subalgebra of `S`-linear endomorphisms preserving `p` and its infimum monotonicity.
+* `Submodule.endPreserving`, `Submodule.mem_endPreserving`, `Submodule.aeval_mem_endPreserving`,
+  `Submodule.iInf_endPreserving_le`: the `R`-subalgebra of `S`-linear endomorphisms preserving `p`,
+  its stability under `R`-polynomial evaluation, and its infimum monotonicity.
 * `Submodule.endPreservingRestrictHom`, `Submodule.coe_endPreservingRestrictHom_apply`:
   restriction from `p.endPreserving S` to `Module.End R p`.
 * `AlgHom.restrictEndComap`, `AlgHom.coe_restrictEndComap_apply`: restriction of
@@ -65,6 +67,14 @@ def endPreserving (p : Submodule R M) : Subalgebra R (Module.End S M) where
 theorem mem_endPreserving {p : Submodule R M} {f : Module.End S M} :
     f ∈ p.endPreserving S ↔ ∀ x ∈ p, f x ∈ p :=
   Iff.rfl
+
+/-- If an `S`-linear endomorphism `f` preserves an `R`-submodule `p`, then so does any
+`R`-polynomial `Polynomial.aeval f P` in `f`. -/
+theorem aeval_mem_endPreserving {p : Submodule R M} {f : Module.End S M}
+    (hf : f ∈ p.endPreserving S) (P : Polynomial R) :
+    Polynomial.aeval f P ∈ p.endPreserving S := by
+  simpa [Polynomial.aeval_subalgebra_coe] using
+    (Polynomial.aeval (⟨f, hf⟩ : p.endPreserving S) P).property
 
 /-- Any endomorphism preserving every submodule in an indexed family preserves their infimum. -/
 theorem iInf_endPreserving_le {ι : Type*} (p : ι → Submodule R M) :
