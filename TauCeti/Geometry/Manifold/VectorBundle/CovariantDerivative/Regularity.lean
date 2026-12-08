@@ -135,7 +135,8 @@ the identification of `Hom(TM, V)` with the one-argument multilinear maps, it is
 covariant derivative `CovariantDerivative.iteratedCovariantDerivativeLinearMap` with `j = 1`
 (`CovariantDerivative.iteratedCovariantDerivativeLinearMap_one_apply`); the `Hom(TM, V)` form is
 the one on which the formal adjoint `CovariantDerivative.formalAdjoint` and the Hilbert–Schmidt
-pairing of one-forms act. -/
+pairing of one-forms act. Over `ℝ`, `CovariantDerivative.covariantOneForm` transports it along
+`SmoothBundleForm.degreeOneEquiv` to smooth bundle-valued one-forms. -/
 def smoothCovariantDerivative (cov : CovariantDerivative I F V)
     [ContMDiffCovariantDerivative cov ∞] :
     Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; E →L[𝕜] F, fun x : M ↦ TangentSpace I x →L[𝕜] V x⟯ where
