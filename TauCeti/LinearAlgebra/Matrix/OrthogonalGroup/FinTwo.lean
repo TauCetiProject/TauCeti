@@ -175,7 +175,7 @@ theorem eq_one_or_eq_neg_one_of_commute_quarterTurn_of_commute_orthogonalDiagona
     rw [TauCeti.coe_orthogonalDiagonalReflection]
     congr 1
     ext i
-    fin_cases i <;> rfl
+    fin_cases i <;> simp
   have hb : A 1 0 = 0 :=
     ((TauCeti.commute_diagonal_cons_one_neg_one_iff (IsRegular.of_ne_zero two_ne_zero)).1
       (hdiag ▸ hD)).1 0
