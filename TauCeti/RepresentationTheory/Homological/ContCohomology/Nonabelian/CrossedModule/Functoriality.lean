@@ -121,6 +121,18 @@ theorem map_id :
       MonoidHom.id (ZeroCocycle G M) :=
   MonoidHom.ext fun _ ↦ ZeroCocycle.ext (by simp) (Cocycle.ext fun _ ↦ by simp)
 
+/-- Mapping a `0`-cocycle twice agrees with mapping along the composite compatible pair. -/
+theorem map_map {G'' T'' H'' : Type*} [Group G''] [TopologicalSpace G''] [Group T'']
+    [TopologicalSpace T''] [DiscreteTopology T''] [Group H''] [MulDistribMulAction G'' T'']
+    [MulDistribMulAction G'' H''] {M'' : CrossedModule T'' H''} [M''.IsEquivariant G'']
+    (ψ' : G'' →ₜ* G') (f' : M'.Hom M'')
+    (hl' : ∀ (g : G'') (t : T'), f'.left (ψ' g • t) = g • f'.left t)
+    (hr' : ∀ (g : G'') (h : H'), f'.right (ψ' g • h) = g • f'.right h) (z : ZeroCocycle G M) :
+    map ψ' f' hl' hr' (map ψ f hl hr z) =
+      map (ψ.comp ψ') (f'.comp f) (fun g t ↦ by simp [hl, hl']) (fun g h ↦ by simp [hr, hr'])
+        z :=
+  ZeroCocycle.ext (by simp) (Cocycle.ext fun _ ↦ by simp)
+
 end ZeroCocycle
 
 namespace H0
@@ -159,8 +171,7 @@ theorem map_map {G'' T'' H'' : Type*} [Group G''] [TopologicalSpace G''] [Group 
       map (ψ.comp ψ') (f'.comp f) (fun g t ↦ by simp [hl, hl']) (fun g h ↦ by simp [hr, hr'])
         x := by
   induction x using induction_on with | mk z =>
-  rw [map_mk, map_mk, map_mk]
-  exact congrArg mk (ZeroCocycle.ext (by simp) (Cocycle.ext fun _ ↦ by simp))
+  rw [map_mk, map_mk, map_mk, ZeroCocycle.map_map]
 
 /-- The induced map on `H⁰` commutes with the map `Hᴳ →* H⁰(G, T → H)`: it sends the class of a
 fixed point `h` of `H` to the class of the fixed point `f.right h` of `H'`. -/
@@ -228,15 +239,35 @@ theorem map_defect (z : OneCocycle G M) (g k : G') :
 
 /-- A compatible pair sends the trivial `1`-cocycle to the trivial `1`-cocycle. -/
 @[simp]
-theorem map_one : map ψ f hl hr hc (1 : OneCocycle G M) = 1 :=
-  OneCocycle.ext (funext fun _ ↦ by simp) (funext₂ fun _ _ ↦ by simp)
+theorem map_one : map ψ f hl hr hc (1 : OneCocycle G M) = 1 := by
+  ext <;> simp
 
 /-- A compatible pair commutes with passing from a cocycle of `H` to a `1`-cocycle of the crossed
 module. -/
 @[simp]
 theorem map_ofCocycle (c : Cocycle G H) :
-    map ψ f hl hr hc (ofCocycle c) = ofCocycle (c.map ψ ⟨f.right, hc⟩ hr) :=
-  OneCocycle.ext (funext fun _ ↦ by simp) (funext₂ fun _ _ ↦ by simp)
+    map ψ f hl hr hc (ofCocycle c) = ofCocycle (c.map ψ ⟨f.right, hc⟩ hr) := by
+  ext <;> simp
+
+/-- The identity pair induces the identity on `1`-cocycles. -/
+@[simp]
+theorem map_id (z : OneCocycle G M) :
+    map (ContinuousMonoidHom.id G) (Hom.id M) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
+      (by simpa using continuous_id) z = z := by
+  ext <;> simp
+
+/-- Mapping a `1`-cocycle twice agrees with mapping along the composite compatible pair. -/
+theorem map_map [DiscreteTopology T'] {G'' T'' H'' : Type*} [Group G''] [TopologicalSpace G'']
+    [Group T''] [TopologicalSpace T''] [Group H''] [TopologicalSpace H'']
+    [MulDistribMulAction G'' T''] [MulDistribMulAction G'' H''] {M'' : CrossedModule T'' H''}
+    (ψ' : G'' →ₜ* G') (f' : M'.Hom M'')
+    (hl' : ∀ (g : G'') (t : T'), f'.left (ψ' g • t) = g • f'.left t)
+    (hr' : ∀ (g : G'') (h : H'), f'.right (ψ' g • h) = g • f'.right h)
+    (hc' : Continuous f'.right) (z : OneCocycle G M) :
+    map ψ' f' hl' hr' hc' (map ψ f hl hr hc z) =
+      map (ψ.comp ψ') (f'.comp f) (fun g t ↦ by simp [hl, hl']) (fun g h ↦ by simp [hr, hr'])
+        (by simpa using hc'.comp hc) z := by
+  ext <;> simp
 
 end OneCocycle
 
@@ -272,8 +303,7 @@ theorem map_id :
         (by simpa using continuous_id) = (id : H1 G M → H1 G M) := by
   funext x
   induction x using induction_on with | mk z =>
-  rw [map_mk, id_eq]
-  exact congrArg mk (OneCocycle.ext (funext fun _ ↦ by simp) (funext₂ fun _ _ ↦ by simp))
+  rw [map_mk, id_eq, OneCocycle.map_id]
 
 /-- The maps induced on `H¹` by compatible pairs compose. -/
 theorem map_map {G'' T'' H'' : Type*} [Group G''] [TopologicalSpace G''] [Group T'']
@@ -287,8 +317,7 @@ theorem map_map {G'' T'' H'' : Type*} [Group G''] [TopologicalSpace G''] [Group 
       map (ψ.comp ψ') (f'.comp f) (fun g t ↦ by simp [hl, hl']) (fun g h ↦ by simp [hr, hr'])
         (by simpa using hc'.comp hc) x := by
   induction x using induction_on with | mk z =>
-  rw [map_mk, map_mk, map_mk]
-  exact congrArg mk (OneCocycle.ext (funext fun _ ↦ by simp) (funext₂ fun _ _ ↦ by simp))
+  rw [map_mk, map_mk, map_mk, OneCocycle.map_map]
 
 /-- The induced map on `H¹(G, T → H)` commutes with the map `H¹(G, H) → H¹(G, T → H)` and the map
 induced on nonabelian `H¹`. -/
