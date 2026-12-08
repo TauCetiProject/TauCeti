@@ -574,20 +574,22 @@ noncomputable def _root_.TauCeti.quiverRepEquivalenceFunctorObjShrinkIso [Decida
     ((quiverRepFunctor.{u, v, w, t} k Q).objObjPreimageIso M ≪≫ (asModuleShrinkIso k Q M).symm)
 
 /-- The forward direction of `TauCeti.quiverRepEquivalence` is additive, as the inverse of the
-additive functor `TauCeti.quiverRepFunctor`. -/
+additive functor `TauCeti.quiverRepFunctor`: it is the inverse of the reversed equivalence, whose
+functor is `TauCeti.quiverRepFunctor` by `CategoryTheory.Equivalence.symm_functor` and
+`TauCeti.quiverRepEquivalence_inverse`. -/
 instance : (quiverRepEquivalence.{u, v, w, t} k Q).functor.Additive :=
-  letI : (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.functor.Additive :=
-    inferInstanceAs (quiverRepFunctor.{u, v, w, t} k Q).Additive
-  (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.inverse_additive
+  have : (quiverRepEquivalence.{u, v, w, t} k Q).symm.functor.Additive := by
+    rw [Equivalence.symm_functor, quiverRepEquivalence_inverse]
+    infer_instance
+  (quiverRepEquivalence.{u, v, w, t} k Q).symm.inverse_additive
 
 /-- The forward direction of `TauCeti.quiverRepEquivalence` is `k`-linear, as the inverse of the
-`k`-linear functor `TauCeti.quiverRepFunctor`. -/
+`k`-linear functor `TauCeti.quiverRepFunctor`, in the same way as the additivity instance above. -/
 instance : (quiverRepEquivalence.{u, v, w, t} k Q).functor.Linear k :=
-  letI : (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.functor.Additive :=
-    inferInstanceAs (quiverRepFunctor.{u, v, w, t} k Q).Additive
-  letI : (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.functor.Linear k :=
-    inferInstanceAs ((quiverRepFunctor.{u, v, w, t} k Q).Linear k)
-  (quiverRepFunctor.{u, v, w, t} k Q).asEquivalence.inverseLinear k
+  have : (quiverRepEquivalence.{u, v, w, t} k Q).symm.functor.Linear k := by
+    rw [Equivalence.symm_functor, quiverRepEquivalence_inverse]
+    infer_instance
+  (quiverRepEquivalence.{u, v, w, t} k Q).symm.inverseLinear k
 
 /-- **Representations of a quiver with finitely many vertices have enough projectives**, when the
 path algebra is small in the universe of the vertex spaces: the module category over the path
