@@ -68,12 +68,10 @@ theorem unitaryRoot_eq_zero_of_mem_center (j k : ι) {X : unitaryTorusLieSubspac
   obtain ⟨θ, hθ⟩ := X.property
   obtain ⟨s, hs⟩ := mem_center_unitaryLieAlgebra_iff.mp hX
   have hX' : X = ⟨unitaryTorusLieMap ι θ, LinearMap.mem_range_self _ θ⟩ := Subtype.ext hθ.symm
-  -- Every diagonal entry `i θ_a` of `X` is `i s`.
-  have hθs (a : ι) : θ a = s := by
-    have h := congrArg Complex.im (congrFun (congrFun hs a) a)
-    rw [← hθ] at h
-    simpa [coe_unitaryTorusLieMap_apply] using h
-  rw [hX', unitaryRoot_mk, hθs j, hθs k, sub_self]
+  -- `X = i diag(θ)` equals `i diag(s, …, s)`, so `θ` is constantly `s`.
+  have hθs : θ = fun _ ↦ s :=
+    unitaryTorusLieMap_injective (Subtype.ext (by rw [hθ, hs, coe_unitaryTorusLieMap_const]))
+  rw [hX', unitaryRoot_mk, hθs, sub_self]
 
 /-! ### The closed Weyl chamber of the diagonal torus -/
 
@@ -108,9 +106,9 @@ theorem not_salient_closedChamber_unitaryRoot [Nonempty ι] (X₀ : unitaryTorus
     unitaryTorusLieMap_const_mem_center 1
   have hz0 : z ≠ 0 := fun h ↦ by
     obtain ⟨i⟩ := ‹Nonempty ι›
-    have hi := congrFun (congrFun (congrArg
-      (fun x : unitaryTorusLieSubspace ι ↦ ((x : unitaryLieAlgebra ι) : Matrix ι ι ℂ)) h) i) i
-    simp [z] at hi
+    have h1 : (fun _ ↦ (1 : ℝ)) = 0 := unitaryTorusLieMap_injective (by
+      rw [map_zero (unitaryTorusLieMap ι)]; exact congrArg Subtype.val h)
+    exact one_ne_zero (congrFun h1 i)
   exact fun hs ↦ hs z
     (mem_closedChamber_of_forall_eq_zero fun _ ↦ unitaryRoot_eq_zero_of_mem_center _ _ hz) hz0
     (mem_closedChamber_of_forall_eq_zero fun _ ↦ by

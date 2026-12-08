@@ -294,28 +294,12 @@ theorem unitaryTracePairing_mem_dualAnnihilator_derivedSeries_iff
       ∃ c : ℝ, (H : Matrix ι ι ℂ) = (c : ℂ) • 1 := by
   rw [Submodule.mem_dualAnnihilator]
   refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ X hX ↦ ?_⟩
-  · -- For `X ∈ 𝔲(n)`, `⟨[H, X], Y⟩ = ⟨H, [X, Y]⟩ = 0` for every `Y`, so `[H, X] = 0`.
-    have hH : (H : Matrix ι ι ℂ)ᴴ = H :=
-      (H.property : IsSelfAdjoint (H : Matrix ι ι ℂ)).isHermitian.eq
-    have hcomm (X : unitaryLieAlgebra ι) : (H : Matrix ι ι ℂ) * X = X * H := by
-      -- `[H, X]` is Hermitian, since `Xᴴ = -X`.
-      have hK : IsSelfAdjoint ((H : Matrix ι ι ℂ) * X - X * H) := by
-        simp only [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_sub, conjTranspose_mul, hH,
-          conjTranspose_coe_unitaryLieAlgebra, Matrix.neg_mul, Matrix.mul_neg]
-        abel
-      let K : selfAdjoint.submodule ℝ (Matrix ι ι ℂ) := ⟨_, hK⟩
-      have hK0 : unitaryTracePairing ι K = 0 := by
-        ext Y
-        have hY := h ⁅X, Y⁆ (lie_mem_derivedSeries_one X Y)
-        rw [unitaryTracePairing_apply] at hY
-        simp only [LieSubalgebra.coe_bracket, Ring.lie_def] at hY
-        rw [LinearMap.zero_apply, unitaryTracePairing_apply, ← hY]
-        -- `tr((H X - X H) Y) = tr(H (X Y - Y X))`, by cyclicity of the trace.
-        congr 2
-        simp only [K, Matrix.sub_mul, Matrix.mul_sub, trace_sub, Matrix.mul_assoc]
-        rw [trace_mul_comm (X : Matrix ι ι ℂ), Matrix.mul_assoc]
-      exact sub_eq_zero.mp
-        (congrArg Subtype.val ((map_eq_zero_iff _ unitaryTracePairing_injective).mp hK0))
+  · -- For `X ∈ 𝔲(n)`, `⁅X, ⟨H, ·⟩⁆ Y = -⟨H, [X, Y]⟩ = 0` for every `Y`, so `X` commutes with `H`.
+    have hcomm (X : unitaryLieAlgebra ι) : (H : Matrix ι ι ℂ) * X = X * H :=
+      (mem_lieAnnihilator_unitaryTracePairing_iff.mp ((mem_lieAnnihilator ℝ _).mpr
+        (LinearMap.ext fun Y ↦ by
+          rw [Module.Dual.lie_apply, h _ (lie_mem_derivedSeries_one X Y), neg_zero,
+            LinearMap.zero_apply]))).symm
     -- So `i H` is central in `𝔲(n)`, hence `i H = i c · 1` for a real `c`.
     have hiH : (unitaryLieAlgebraEquivSelfAdjoint ι).symm H ∈ center ℝ (unitaryLieAlgebra ι) := by
       rw [LieModule.mem_maxTrivSubmodule]
