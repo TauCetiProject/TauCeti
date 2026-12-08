@@ -172,8 +172,7 @@ both for `0 ≤ log x` and for the case `p = 0`, where the statement reduces to 
 * `TauCeti.one_add_norm_add_le`: `1 + ‖x + y‖ ≤ (1 + ‖x‖) (1 + ‖y‖)`.
 * `TauCeti.one_add_norm_add_rpow_le_mul`: `(1 + ‖x + y‖) ^ p ≤ (1 + ‖x‖) ^ |p| * (1 + ‖y‖) ^ p`
   for any `p : ℝ`.
-* `TauCeti.one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one` and
-  `TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one`:
+* `TauCeti.one_add_norm_rpow_le_two_rpow_abs_mul_of_norm_sub_le_one`:
   `(1 + ‖x‖) ^ p ≤ 2 ^ |p| (1 + ‖y‖) ^ p` when `x` and `y` are at distance at most `1`.
 * `TauCeti.abs_norm_add_rpow_sub_norm_rpow_le`: the elementary Brezis–Lieb inequality
   `|‖a + b‖ ^ p - ‖b‖ ^ p| ≤ ((1 + δ) ^ p - 1) ‖b‖ ^ p + (1 + δ⁻¹) ^ p ‖a‖ ^ p` for `0 ≤ p` and
@@ -752,21 +751,6 @@ theorem one_add_norm_add_rpow_le_mul {E : Type*} [SeminormedAddGroup E] (p : ℝ
       _ = (1 + ‖x‖) ^ |p| * (1 + ‖y‖) ^ p := by
             rw [Real.mul_rpow (by positivity) (by positivity), Real.inv_rpow (by positivity),
               ← Real.rpow_neg (by positivity), abs_of_nonpos hp, mul_comm]
-
-/-- For a nonpositive exponent `p` and points at distance at most `1`, the weight
-`(1 + ‖x‖) ^ p` is bounded by `2 ^ (-p)` times its value at `y`. -/
-theorem one_add_norm_rpow_le_two_rpow_mul_of_norm_sub_le_one {E : Type*} [SeminormedAddGroup E]
-    {p : ℝ} (hp : p ≤ 0) {x y : E} (h : ‖y - x‖ ≤ 1) :
-    (1 + ‖x‖) ^ p ≤ (2 : ℝ) ^ (-p) * (1 + ‖y‖) ^ p := by
-  have hy : ‖y‖ ≤ 1 + ‖x‖ := (norm_le_norm_sub_add y x).trans (by gcongr)
-  have hbase : (1 + ‖y‖) / 2 ≤ 1 + ‖x‖ := by
-    linarith [norm_nonneg x]
-  calc
-    (1 + ‖x‖) ^ p ≤ ((1 + ‖y‖) / 2) ^ p :=
-      Real.rpow_le_rpow_of_nonpos (by positivity) hbase hp
-    _ = (2 : ℝ) ^ (-p) * (1 + ‖y‖) ^ p := by
-      rw [Real.div_rpow (by positivity) (by positivity), Real.rpow_neg (by positivity)]
-      ring
 
 /-- For any real exponent `p` and points at distance at most `1`, the weight `(1 + ‖x‖) ^ p` is
 bounded by `2 ^ |p|` times its value at `y`. -/

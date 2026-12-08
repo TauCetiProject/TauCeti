@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Orientation
 import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Orientation
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -298,8 +299,9 @@ theorem exists_isSolidTorusNeighborhood_isOrientationPreservingAtCore
     fin_cases i <;> simp
   -- The outward normal followed by the derivative on the standard frame is a basis.
   have hne : o.volumeForm ![(Φ (0, 1) : E), L (1, 0), L (I, 0), L (0, 1)] ≠ 0 :=
-    Orientation.volumeForm_apply_ne_zero_iff.2 (hframe.finCons_of_inner_eq_zero
-      (ne_zero_of_mem_unit_sphere _) fun i ↦ by fin_cases i <;> exact horth _)
+    Orientation.volumeForm_apply_ne_zero_iff.2 (hframe.finCons_orthogonal_span_singleton
+      (ne_zero_of_mem_unit_sphere _) fun i ↦
+        Submodule.mem_orthogonal_singleton_iff_inner_right.2 (by fin_cases i <;> exact horth _))
   rcases hne.lt_or_gt with hneg | hpos
   · exact ⟨Φ ∘ SolidTorus.conjDisc, hΦ.comp_conjDisc, (Set.range_comp_subset_range _ _).trans hΦU,
       isOrientationPreservingAtCore_comp_conjDisc_iff.2

@@ -52,14 +52,6 @@ lemma memLp_two_eval_measureT (q : Polynomial ℝ) :
   memLp_eval_of_forall_integrable_pow (fun x _ _ => norm_pow x _) ENNReal.ofNat_ne_top
     integrable_pow_measureT q
 
-/-- A real polynomial evaluation, cast to any `RCLike` scalar field, lies in `L²` with respect
-to the Chebyshev `T` measure. -/
-lemma memLp_two_algebraMap_eval_measureT {𝕜 : Type*} [RCLike 𝕜] (q : Polynomial ℝ) :
-    MemLp (fun x : ℝ => (algebraMap ℝ 𝕜) (q.eval x)) 2
-      Polynomial.Chebyshev.measureT := by
-  simpa only [RCLike.algebraMap_eq_ofReal] using
-    (memLp_two_eval_measureT q).ofReal (K := 𝕜)
-
 /-- Evaluate a real polynomial and, casting into any `[RCLike 𝕜]` scalar field, regard the result
 as an element of `L²(Polynomial.Chebyshev.measureT)`.
 

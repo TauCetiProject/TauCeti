@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CompletelyMonotone.Stieltjes.CompletelyMonotone
 public import TauCeti.Analysis.CompletelyMonotone.Bernstein.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 
 /-!
 # From Stieltjes functions to Bernstein functions
@@ -135,30 +136,6 @@ private lemma contDiffOn_stieltjesBernsteinIntegral {μ : Measure ℝ≥0}
     (isCompletelyMonotoneOnIoi_integral_inv_add hμ).contDiffOn).congr fun t _ => ?_
   simpa only [id_eq] using integral_div_add_eq_mul_integral_inv_add μ t
 
-/-- The Leibniz expansion of `t * F t` collapses to two terms, because every derivative of the
-identity beyond the first vanishes. -/
-private lemma iteratedDeriv_succ_id_mul {F : ℝ → ℝ} {n : ℕ} {t : ℝ}
-    (hF : ContDiffAt ℝ (n + 1 : ℕ) F t) :
-    iteratedDeriv (n + 1) (fun u : ℝ => u * F u) t =
-      t * iteratedDeriv (n + 1) F t + ((n : ℝ) + 1) * iteratedDeriv n F t := by
-  have hmul := iteratedDeriv_fun_mul (n := n + 1) (x := t) contDiffAt_id hF
-  simp only [id_eq] at hmul
-  rw [hmul,
-    ← Finset.add_sum_erase _ _ (by simp : 0 ∈ Finset.range (n + 1 + 1)),
-    ← Finset.add_sum_erase _ _ (by simp : 1 ∈ (Finset.range (n + 1 + 1)).erase 0)]
-  have hrest :
-      (∑ x ∈ ((Finset.range (n + 1 + 1)).erase 0).erase 1,
-        ((n + 1).choose x : ℝ) * iteratedDeriv x id t *
-          iteratedDeriv (n + 1 - x) F t) = 0 := by
-    refine Finset.sum_eq_zero fun x hx => ?_
-    have hx1 : x ≠ 1 := (Finset.mem_erase.mp hx).1
-    have hx0 : x ≠ 0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hx).2).1
-    simp [iteratedDeriv_id, hx0, hx1]
-  have hid0 : iteratedDeriv 0 id t = t := by simp
-  have hid1 : iteratedDeriv 1 id t = 1 := by simp [iteratedDeriv_one]
-  rw [hrest, hid0, hid1]
-  simp [Nat.choose_one_right]
-
 /-- The iterated derivatives of the integral term in the Stieltjes--Bernstein transform at a
 positive parameter. -/
 theorem iteratedDeriv_integral_div_add {μ : Measure ℝ≥0}
@@ -171,10 +148,10 @@ theorem iteratedDeriv_integral_div_add {μ : Measure ℝ≥0}
     ((isCompletelyMonotoneOnIoi_integral_inv_add hμ).contDiffOn.contDiffAt
       (isOpen_Ioi.mem_nhds ht)).of_le (by simp)
   have hjumpEq : (fun u : ℝ => ∫ x : ℝ≥0, u / (u + x) ∂μ) =
-      fun u => u * F u := by
+      fun u => u • F u := by
     funext u
     exact integral_div_add_eq_mul_integral_inv_add μ u
-  rw [hjumpEq, iteratedDeriv_succ_id_mul hFdiff]
+  rw [hjumpEq, iteratedDeriv_succ_id_smul n (by exact_mod_cast hFdiff), smul_eq_mul, nsmul_eq_mul]
   have hn := iteratedDeriv_integral_inv_add hμ n ht
   have hn1 := iteratedDeriv_integral_inv_add hμ (n + 1) ht
   have hexpSucc : -1 - ((n + 1 : ℕ) : ℤ) = -2 - (n : ℤ) := by omega
