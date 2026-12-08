@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 public import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
@@ -275,16 +276,6 @@ private theorem continuous_truncatedLaplace {δ : ℝ} (hδ : 0 < δ) :
 
 variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {σ : Measure F} {K : Set F}
 
-omit [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] in
-/-- A measure carried by a compact set `K` whose balls centred in `K` of radius `0 < r ≤ R` have
-mass at most `C rᵅ` is finite. -/
-private theorem isFiniteMeasure_of_measure_closedBall_le (hK : IsCompact K) (hσ : σ Kᶜ = 0)
-    {C : ℝ≥0} {α R : ℝ} (hR : 0 < R)
-    (hball : ∀ x ∈ K, ∀ r, 0 < r → r ≤ R → σ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α)) :
-    IsFiniteMeasure σ :=
-  isFiniteMeasure_of_measure_closedBall_lt_top hK hσ hR fun x hx ↦
-    (hball x hx R hR le_rfl).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top)
-
 omit [FiniteDimensional ℝ F] in
 /-- **The truncation error is uniformly small.** If the balls of radius at most `ρ` have mass at
 most `C rᵅ` and the profile is at most `A r^(-s)` near the pole, `0 ≤ s < α`, then for every
@@ -324,7 +315,7 @@ private theorem lintegral_enorm_sub_truncatedLaplace_le {C : ℝ≥0∞} {A s α
     ring_nf
   have hsum : A * (2 ^ s / (1 - 2 ^ (s - α)) * δ ^ (α - s)) + A * δ ^ (-s) * δ ^ α =
       A * (2 ^ s / (1 - 2 ^ (s - α)) + 1) * δ ^ (α - s) := by
-    rw [mul_assoc A, hpow]
+    rw [← hpow]
     ring
   calc _ ≤ ∫⁻ y, (ball x δ).indicator (fun y ↦ ENNReal.ofReal A *
           ENNReal.ofReal (dist y x ^ (-s)) + ENNReal.ofReal (A * δ ^ (-s))) y ∂σ :=
@@ -339,14 +330,12 @@ private theorem lintegral_enorm_sub_truncatedLaplace_le {C : ℝ≥0∞} {A s α
         · simpa using setLIntegral_ball_ofReal_dist_rpow_neg_mul_le (μ := σ) (g := 1)
             (fun r hr hrδ ↦ by simpa using hball x r hr (hrδ.trans hδρ)) hs hsα hδ
         · exact (measure_mono ball_subset_closedBall).trans (hball x δ hδ hδρ)
-    _ = C * ENNReal.ofReal (A * (2 ^ s / (1 - 2 ^ (s - α)) * δ ^ (α - s)) +
-          A * δ ^ (-s) * δ ^ α) := by
-        rw [ENNReal.ofReal_add (mul_nonneg hA (mul_nonneg hc (by positivity)))
-            (mul_nonneg (mul_nonneg hA (by positivity)) (by positivity)),
-          ENNReal.ofReal_mul (q := 2 ^ s / (1 - 2 ^ (s - α)) * δ ^ (α - s)) hA,
-          ENNReal.ofReal_mul (q := δ ^ α) (mul_nonneg hA (by positivity))]
-        ring
-    _ = _ := by rw [hsum]
+    _ = C * (ENNReal.ofReal A * ENNReal.ofReal (2 ^ s / (1 - 2 ^ (s - α)) * δ ^ (α - s)) +
+          ENNReal.ofReal (A * δ ^ (-s)) * ENNReal.ofReal (δ ^ α)) := by ring
+    _ = _ := by
+        rw [← ENNReal.ofReal_mul hA, ← ENNReal.ofReal_mul (by positivity),
+          ← ENNReal.ofReal_add (mul_nonneg hA (mul_nonneg hc (by positivity))) (by positivity),
+          hsum]
 
 omit [FiniteDimensional ℝ F] in
 /-- **The truncated kernels approximate the fundamental solution uniformly** against a bounded
@@ -410,24 +399,21 @@ private theorem continuous_integral_truncatedLaplace_mul (hK : IsCompact K) (hσ
     [IsFiniteMeasure σ] {φ : F → ℝ} (hφ : MemLp φ ∞ σ) {δ : ℝ} (hδ : 0 < δ) :
     Continuous fun x ↦ ∫ y, truncatedLaplace δ (x - y) * φ y ∂σ := by
   have hcont := continuous_truncatedLaplace (F := F) hδ
-  have hM : eLpNormEssSup φ σ ≠ ⊤ :=
-    eLpNorm_exponent_top hφ.aestronglyMeasurable ▸ hφ.eLpNorm_ne_top
   refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
   -- Near `x₀`, the integrand is bounded by the bound of `Φ_δ` on `B(x₀, 1) × K` times `‖φ‖_∞`.
   obtain ⟨B, hB⟩ := ((isCompact_closedBall x₀ 1).prod hK).exists_bound_of_continuousOn
     (hcont.comp (continuous_fst.sub continuous_snd)).continuousOn
-  refine continuousAt_of_dominated (bound := fun _ ↦ B * (eLpNormEssSup φ σ).toReal)
+  refine continuousAt_of_dominated (bound := fun _ ↦ B * lpNorm φ ∞ σ)
     (.of_forall fun x ↦
       (hcont.comp (by fun_prop)).aestronglyMeasurable.mul hφ.aestronglyMeasurable) ?_
     (integrable_const _)
     (.of_forall fun y ↦ ((hcont.comp (by fun_prop)).mul continuous_const).continuousAt)
   filter_upwards [closedBall_mem_nhds x₀ one_pos] with x hx
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσ, ae_le_eLpNormEssSup (f := φ) (μ := σ)]
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hσ, ae_le_lpNorm_exponent_top hφ]
     with y hyK hy
   have hxy := hB (x, y) ⟨hx, by simpa using hyK⟩
   rw [norm_mul]
-  exact mul_le_mul hxy ((toReal_eNorm (φ y)).symm.trans_le (ENNReal.toReal_mono hM hy))
-    (norm_nonneg _) ((norm_nonneg _).trans hxy)
+  exact mul_le_mul hxy hy (norm_nonneg _) ((norm_nonneg _).trans hxy)
 
 /-- **The single-layer integrand is integrable at every point**, on the boundary as well as off
 it: for a bounded density `φ` and a measure `σ` carried by a compact set `K` whose balls centred
@@ -440,7 +426,7 @@ theorem integrable_laplaceFundamentalSolution_sub_mul (hF : finrank ℝ F = 2 �
     (hball : ∀ x ∈ K, ∀ r, 0 < r → r ≤ R → σ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α))
     {φ : F → ℝ} (hφ : MemLp φ ∞ σ) (x : F) :
     Integrable (fun y ↦ laplaceFundamentalSolution F (x - y) * φ y) σ := by
-  have := isFiniteMeasure_of_measure_closedBall_le hK hσ hR hball
+  have := isFiniteMeasure_of_measure_closedBall_le hK hσ ENNReal.coe_ne_top hR hball
   obtain ⟨δ, hδ, hδ0⟩ := ((eventually_lintegral_enorm_sub_truncatedLaplace_mul_lt hF hσ hα hR
     hball hφ one_pos).and self_mem_nhdsWithin).exists
   have hdiff : Integrable (fun y ↦ (laplaceFundamentalSolution F (x - y) -
@@ -463,7 +449,7 @@ theorem continuous_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ 
     (hball : ∀ x ∈ K, ∀ r, 0 < r → r ≤ R → σ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α))
     {φ : F → ℝ} (hφ : MemLp φ ∞ σ) :
     Continuous (singleLayerPotential σ φ) := by
-  have := isFiniteMeasure_of_measure_closedBall_le hK hσ hR hball
+  have := isFiniteMeasure_of_measure_closedBall_le hK hσ ENNReal.coe_ne_top hR hball
   -- `S φ` is the uniform limit of the continuous potentials of the truncated kernels.
   refine TendstoUniformly.continuous (p := 𝓝[>] (0 : ℝ))
     (F := fun δ x ↦ ∫ y, truncatedLaplace δ (x - y) * φ y ∂σ) ?_

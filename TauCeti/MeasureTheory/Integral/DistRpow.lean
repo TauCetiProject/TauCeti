@@ -59,6 +59,8 @@ degenerate: if `A < ∞` the growth bound forces `μ = 0`, and if `A = ∞` the 
   carrying the measure holds, with constant `2ᵅ C`, on all balls of at most half the radius.
 * `TauCeti.isFiniteMeasure_of_measure_closedBall_lt_top`: a measure carried by a compact set
   whose balls of a fixed radius centred in it have finite mass is finite.
+* `TauCeti.isFiniteMeasure_of_measure_closedBall_le`: the same under a growth bound `C rᵅ` on
+  the balls centred in the carrier.
 * `MeasureTheory.Measure.setLIntegral_ofReal_norm_rpow_neg_le`: the tail bound for `‖x‖ ^ (-s)`
   under an additive Haar measure, for `s` above the dimension.
 -/
@@ -325,6 +327,15 @@ theorem isFiniteMeasure_of_measure_closedBall_lt_top {s : Set X} (hs : IsCompact
   rw [← measure_congr (ae_eq_univ.2 hμ)]
   exact hs.measure_lt_top_of_nhdsWithin fun x hx ↦
     ⟨closedBall x R, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x hR), hball x hx⟩
+
+/-- A measure carried by a compact set `s` whose closed balls centred in `s` of radius
+`0 < r ≤ R` have mass at most `C rᵅ`, with `C < ∞`, is finite. -/
+theorem isFiniteMeasure_of_measure_closedBall_le {s : Set X} (hs : IsCompact s) (hμ : μ sᶜ = 0)
+    {C : ℝ≥0∞} (hC : C ≠ ∞) {α R : ℝ} (hR : 0 < R)
+    (hball : ∀ x ∈ s, ∀ r, 0 < r → r ≤ R → μ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α)) :
+    IsFiniteMeasure μ :=
+  isFiniteMeasure_of_measure_closedBall_lt_top hs hμ hR fun x hx ↦
+    (hball x hx R hR le_rfl).trans_lt (ENNReal.mul_lt_top hC.lt_top ENNReal.ofReal_lt_top)
 
 end TauCeti
 
