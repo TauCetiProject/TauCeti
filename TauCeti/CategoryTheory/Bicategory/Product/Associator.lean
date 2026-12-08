@@ -40,29 +40,40 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
       map₂_whisker_left := by
         intro a b c f g g' η
         change (f.1.1 ◁ η.1.1, (f.1.2 ◁ η.1.2, f.2 ◁ η.2)) =
-          𝟙 _ ≫ (f.1.1 ◁ η.1.1, (f.1.2 ◁ η.1.2, f.2 ◁ η.2)) ≫ 𝟙 _
+          (𝟙 (f.1.1 ≫ g.1.1) ≫ f.1.1 ◁ η.1.1 ≫ 𝟙 (f.1.1 ≫ g'.1.1),
+            (𝟙 (f.1.2 ≫ g.1.2) ≫ f.1.2 ◁ η.1.2 ≫ 𝟙 (f.1.2 ≫ g'.1.2),
+              𝟙 (f.2 ≫ g.2) ≫ f.2 ◁ η.2 ≫ 𝟙 (f.2 ≫ g'.2)))
         simp
       map₂_whisker_right := by
         intro a b c f f' η g
         change (η.1.1 ▷ g.1.1, (η.1.2 ▷ g.1.2, η.2 ▷ g.2)) =
-          𝟙 _ ≫ (η.1.1 ▷ g.1.1, (η.1.2 ▷ g.1.2, η.2 ▷ g.2)) ≫ 𝟙 _
+          (𝟙 (f.1.1 ≫ g.1.1) ≫ η.1.1 ▷ g.1.1 ≫ 𝟙 (f'.1.1 ≫ g.1.1),
+            (𝟙 (f.1.2 ≫ g.1.2) ≫ η.1.2 ▷ g.1.2 ≫ 𝟙 (f'.1.2 ≫ g.1.2),
+              𝟙 (f.2 ≫ g.2) ≫ η.2 ▷ g.2 ≫ 𝟙 (f'.2 ≫ g.2)))
         simp
       map₂_left_unitor := by
         intro a b f
         change ((λ_ f.1.1).hom, ((λ_ f.1.2).hom, (λ_ f.2).hom)) =
-          𝟙 _ ≫ ((λ_ f.1.1).hom, ((λ_ f.1.2).hom, (λ_ f.2).hom))
+          (𝟙 (𝟙 a.1.1 ≫ f.1.1) ≫ (λ_ f.1.1).hom,
+            (𝟙 (𝟙 a.1.2 ≫ f.1.2) ≫ (λ_ f.1.2).hom,
+              𝟙 (𝟙 a.2 ≫ f.2) ≫ (λ_ f.2).hom))
         simp
       map₂_right_unitor := by
         intro a b f
         change ((ρ_ f.1.1).hom, ((ρ_ f.1.2).hom, (ρ_ f.2).hom)) =
-          𝟙 _ ≫ ((ρ_ f.1.1).hom, ((ρ_ f.1.2).hom, (ρ_ f.2).hom))
+          (𝟙 (f.1.1 ≫ 𝟙 b.1.1) ≫ (ρ_ f.1.1).hom,
+            (𝟙 (f.1.2 ≫ 𝟙 b.1.2) ≫ (ρ_ f.1.2).hom,
+              𝟙 (f.2 ≫ 𝟙 b.2) ≫ (ρ_ f.2).hom))
         simp
       map₂_associator := by
         intro a b c d f g h
         change ((α_ f.1.1 g.1.1 h.1.1).hom,
           ((α_ f.1.2 g.1.2 h.1.2).hom, (α_ f.2 g.2 h.2).hom)) =
-          𝟙 _ ≫ ((α_ f.1.1 g.1.1 h.1.1).hom,
-            ((α_ f.1.2 g.1.2 h.1.2).hom, (α_ f.2 g.2 h.2).hom)) ≫ 𝟙 _
+          (𝟙 ((f.1.1 ≫ g.1.1) ≫ h.1.1) ≫ (α_ f.1.1 g.1.1 h.1.1).hom ≫
+            𝟙 (f.1.1 ≫ g.1.1 ≫ h.1.1),
+            (𝟙 ((f.1.2 ≫ g.1.2) ≫ h.1.2) ≫ (α_ f.1.2 g.1.2 h.1.2).hom ≫
+              𝟙 (f.1.2 ≫ g.1.2 ≫ h.1.2),
+              𝟙 ((f.2 ≫ g.2) ≫ h.2) ≫ (α_ f.2 g.2 h.2).hom ≫ 𝟙 (f.2 ≫ g.2 ≫ h.2)))
         simp }
 
 /-- Reassociate a triple product of bicategories to the left, preserving
@@ -75,29 +86,40 @@ def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
       map₂_whisker_left := by
         intro a b c f g g' η
         change ((f.1 ◁ η.1, f.2.1 ◁ η.2.1), f.2.2 ◁ η.2.2) =
-          𝟙 _ ≫ ((f.1 ◁ η.1, f.2.1 ◁ η.2.1), f.2.2 ◁ η.2.2) ≫ 𝟙 _
+          ((𝟙 (f.1 ≫ g.1) ≫ f.1 ◁ η.1 ≫ 𝟙 (f.1 ≫ g'.1),
+            𝟙 (f.2.1 ≫ g.2.1) ≫ f.2.1 ◁ η.2.1 ≫ 𝟙 (f.2.1 ≫ g'.2.1)),
+            𝟙 (f.2.2 ≫ g.2.2) ≫ f.2.2 ◁ η.2.2 ≫ 𝟙 (f.2.2 ≫ g'.2.2))
         simp
       map₂_whisker_right := by
         intro a b c f f' η g
         change ((η.1 ▷ g.1, η.2.1 ▷ g.2.1), η.2.2 ▷ g.2.2) =
-          𝟙 _ ≫ ((η.1 ▷ g.1, η.2.1 ▷ g.2.1), η.2.2 ▷ g.2.2) ≫ 𝟙 _
+          ((𝟙 (f.1 ≫ g.1) ≫ η.1 ▷ g.1 ≫ 𝟙 (f'.1 ≫ g.1),
+            𝟙 (f.2.1 ≫ g.2.1) ≫ η.2.1 ▷ g.2.1 ≫ 𝟙 (f'.2.1 ≫ g.2.1)),
+            𝟙 (f.2.2 ≫ g.2.2) ≫ η.2.2 ▷ g.2.2 ≫ 𝟙 (f'.2.2 ≫ g.2.2))
         simp
       map₂_left_unitor := by
         intro a b f
         change (((λ_ f.1).hom, (λ_ f.2.1).hom), (λ_ f.2.2).hom) =
-          𝟙 _ ≫ (((λ_ f.1).hom, (λ_ f.2.1).hom), (λ_ f.2.2).hom)
+          ((𝟙 (𝟙 a.1 ≫ f.1) ≫ (λ_ f.1).hom,
+            𝟙 (𝟙 a.2.1 ≫ f.2.1) ≫ (λ_ f.2.1).hom),
+            𝟙 (𝟙 a.2.2 ≫ f.2.2) ≫ (λ_ f.2.2).hom)
         simp
       map₂_right_unitor := by
         intro a b f
         change (((ρ_ f.1).hom, (ρ_ f.2.1).hom), (ρ_ f.2.2).hom) =
-          𝟙 _ ≫ (((ρ_ f.1).hom, (ρ_ f.2.1).hom), (ρ_ f.2.2).hom)
+          ((𝟙 (f.1 ≫ 𝟙 b.1) ≫ (ρ_ f.1).hom,
+            𝟙 (f.2.1 ≫ 𝟙 b.2.1) ≫ (ρ_ f.2.1).hom),
+            𝟙 (f.2.2 ≫ 𝟙 b.2.2) ≫ (ρ_ f.2.2).hom)
         simp
       map₂_associator := by
         intro a b c d f g h
         change (((α_ f.1 g.1 h.1).hom, (α_ f.2.1 g.2.1 h.2.1).hom),
           (α_ f.2.2 g.2.2 h.2.2).hom) =
-          𝟙 _ ≫ (((α_ f.1 g.1 h.1).hom, (α_ f.2.1 g.2.1 h.2.1).hom),
-            (α_ f.2.2 g.2.2 h.2.2).hom) ≫ 𝟙 _
+          ((𝟙 ((f.1 ≫ g.1) ≫ h.1) ≫ (α_ f.1 g.1 h.1).hom ≫ 𝟙 (f.1 ≫ g.1 ≫ h.1),
+            𝟙 ((f.2.1 ≫ g.2.1) ≫ h.2.1) ≫ (α_ f.2.1 g.2.1 h.2.1).hom ≫
+              𝟙 (f.2.1 ≫ g.2.1 ≫ h.2.1)),
+            𝟙 ((f.2.2 ≫ g.2.2) ≫ h.2.2) ≫ (α_ f.2.2 g.2.2 h.2.2).hom ≫
+              𝟙 (f.2.2 ≫ g.2.2 ≫ h.2.2))
         simp }
 
 /-- Right rebracketing acts on objects by the usual cartesian product associator. -/
