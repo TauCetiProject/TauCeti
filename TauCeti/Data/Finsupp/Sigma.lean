@@ -30,7 +30,11 @@ public section
 
 namespace Finsupp
 
-variable {κ M : Type*} {ι : κ → Type*} [AddCommMonoid M]
+variable {κ M : Type*} {ι : κ → Type*}
+
+section AddCommMonoid
+
+variable [AddCommMonoid M]
 
 /-- The block `k` of the sum over `j ∈ s` of the functions `a j`, each carried to the summand `j`
 of the sigma type, is `a k` when `k ∈ s`. -/
@@ -46,6 +50,12 @@ blocks, each carried back to its summand. -/
 theorem sum_embSigma_split [Fintype κ] (l : (Σ k, ι k) →₀ M) : ∑ k, embSigma (l.split k) = l := by
   ext ⟨k, x⟩
   rw [← split_apply, split_sum_embSigma (fun k ↦ l.split k) (Finset.mem_univ k), split_apply]
+
+end AddCommMonoid
+
+section Zero
+
+variable [Zero M]
 
 /-- With finitely many summands, a sum over a finitely supported function on the sigma type is the
 sum over all summands of the sums over their blocks. -/
@@ -64,5 +74,7 @@ theorem split_eq_single {l : (Σ k, ι k) →₀ M} {k : κ} {a : ι k}
   rcases eq_or_ne b a with rfl | hb
   · rw [split_apply, single_eq_same]
   · rw [split_apply, h b hb, single_eq_of_ne hb]
+
+end Zero
 
 end Finsupp
