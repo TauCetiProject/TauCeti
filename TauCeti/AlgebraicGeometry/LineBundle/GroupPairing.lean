@@ -73,6 +73,13 @@ lemma pairing_def (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
       pullback (1 : T ⟶ G).left c :=
   (rfl)
 
+/-- The pairing `⟨x, y⟩_c` as a quotient: `(x y)^*c · 1^*c / (x^*c · y^*c)`. -/
+lemma pairing_eq_div (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
+    pairing c x y = pullback (x * y).left c * pullback (1 : T ⟶ G).left c /
+      (pullback x.left c * pullback y.left c) := by
+  rw [pairing_def, div_eq_mul_inv, mul_inv]
+  ac_rfl
+
 /-- The pairing is natural in the test object: pulling `⟨x, y⟩_c` back along `g : T' ⟶ T` gives
 the pairing of the composites `g ≫ x` and `g ≫ y`. -/
 @[simp]

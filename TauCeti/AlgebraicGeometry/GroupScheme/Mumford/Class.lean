@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Over
-public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
+public import TauCeti.AlgebraicGeometry.LineBundle.CubeLaw
 
 /-!
 # The Mumford correspondence on line-bundle classes
 
 On a monoid scheme `G` over `S`, the normalized Mumford construction is a homomorphism from
 `Pic(G)` to `Pic(G ×ₛ G)`. It kills classes pulled back from `S`, commutes with pullback along
-homomorphisms, and is invariant under interchange of the factors when `G` is commutative.
+homomorphisms, and is invariant under interchange of the factors when `G` is commutative. On a
+group scheme, it is unchanged by translating a class satisfying the cube law by a section of `G`.
 -/
 
 public section
@@ -96,5 +97,12 @@ theorem pullback_mumfordClass {G H : Over S} [MonObj G] [MonObj H] (f : G ⟶ H)
 theorem mumfordClass_pullback_hom (G : Over S) [MonObj G] (L : LineBundleClass S) :
     mumfordClass G (pullback G.hom L) = 1 := by
   simp only [mumfordClass_apply, pullback_comp, Over.w, div_mul_eq_mul_div, div_self']
+
+/-- On a group scheme, translating a class satisfying the cube law by a section `a` of `G` does not
+change its Mumford class: `Λ(t_a^*L) = Λ(L)`, where `t_a` is the left translation `g ↦ a g`. -/
+theorem mumfordClass_pullback_leftTranslation (G : Over S) [GrpObj G]
+    {L : LineBundleClass G.left} (hL : CubeLaw L) (a : 𝟙_ (Over S) ⟶ G) :
+    mumfordClass G (pullback (leftTranslation a).hom.left L) = mumfordClass G L := by
+  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, hL.pairing_pullback_leftTranslation]
 
 end TauCeti.GroupScheme
