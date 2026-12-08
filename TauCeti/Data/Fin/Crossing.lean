@@ -21,6 +21,9 @@ A nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ xₖ = n` cuts a tuple `a₁
 possibly empty, blocks between the `xⱼ`; these two statements say that each input lies in
 exactly one block.
 
+If the path has at least one step and only `f 0 ≤ c ≤ f (last k)`, some step `l` contains `c` in
+the weak sense `f l.castSucc ≤ c ≤ f l.succ` (`Fin.exists_castSucc_le_and_le_succ`).
+
 For a tuple in any type, a path whose values at two steps `i ≤ j` differ changes value at some
 step between them (`Fin.exists_le_castSucc_and_succ_le_and_ne`).
 -/
@@ -87,5 +90,25 @@ theorem exists_le_castSucc_and_succ_le_and_ne {α : Type*} {k : ℕ} (f : Fin (k
       exact (hc ⟨i + m, hl⟩ (le_def.mpr (by simp)) (le_def.mpr (by simp; omega))).symm.trans
         (ih (by omega))
   exact h ((key (j - i) (by omega)).symm.trans (congrArg f (Fin.ext (by simp; omega))))
+
+end Fin
+
+namespace Fin
+
+/-- **A path has a step containing each value between its ends.** A tuple
+`f : Fin (k + 1) → α` with at least one step and `f 0 ≤ c ≤ f (last k)` has a step `l` with
+`f l.castSucc ≤ c ≤ f l.succ`. -/
+theorem exists_castSucc_le_and_le_succ {α : Type*} [LinearOrder α] {k : ℕ}
+    (f : Fin (k + 1) → α) (hk : k ≠ 0) {c : α} (h0 : f 0 ≤ c) (h1 : c ≤ f (last k)) :
+    ∃ l : Fin k, f l.castSucc ≤ c ∧ c ≤ f l.succ := by
+  induction k with
+  | zero => exact absurd rfl hk
+  | succ k ih =>
+    by_cases h : c ≤ f (last k).castSucc
+    · rcases eq_or_ne k 0 with rfl | hk'
+      · exact ⟨0, h0, h1⟩
+      · obtain ⟨l, hl, hl'⟩ := ih (f ∘ castSucc) hk' h0 h
+        exact ⟨l.castSucc, hl, by rw [succ_castSucc]; exact hl'⟩
+    · exact ⟨last k, (not_le.mp h).le, by simpa using h1⟩
 
 end Fin
