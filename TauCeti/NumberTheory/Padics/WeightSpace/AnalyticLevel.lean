@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Character
 public import TauCeti.NumberTheory.Padics.WeightSpace.LocallyAlgebraic
-import TauCeti.NumberTheory.Padics.Distribution.Substitution
 import TauCeti.NumberTheory.Padics.Exp.IntegralSeries
 import TauCeti.NumberTheory.Padics.Exp.Disc
+import TauCeti.RingTheory.PowerSeries.Restricted.ModuleSubst
 import Mathlib.Analysis.Normed.Algebra.Ultra
 
 /-!
@@ -93,19 +93,6 @@ variable {p : ℕ} [hp : Fact p.Prime]
 
 section UnitDiscs
 
-/-- A family of null sequences, one for each residue class modulo `pʰ`, as a vector of the analytic
-stage of level `h`. -/
-private noncomputable def stageOfDiscs {E : Type*} [NormedAddCommGroup E] {h : ℕ}
-    (d : ZMod (p ^ h) → ℕ → E) (hd : ∀ a, Tendsto (d a) atTop (𝓝 0)) : AnalyticStage p h E :=
-  ZeroAtInftyContinuousMap.uncurry <| ZeroAtInftyContinuousMap.mkOfDiscrete
-    (fun a ↦ ZeroAtInftyContinuousMap.mkOfDiscrete (d a) (Nat.cofinite_eq_atTop ▸ hd a))
-    (by simp [cofinite_eq_bot])
-
-private theorem stageOfDiscs_apply {E : Type*} [NormedAddCommGroup E] {h : ℕ}
-    (d : ZMod (p ^ h) → ℕ → E) (hd : ∀ a, Tendsto (d a) atTop (𝓝 0)) (a : ZMod (p ^ h))
-    (n : ℕ) : stageOfDiscs d hd (a, n) = d a n := by
-  simp [stageOfDiscs, ZeroAtInftyContinuousMap.coe_mkOfDiscrete]
-
 /-- The principal unit `exp (q pʲ s)` is `exp (p ^ (k + j) s)`, where `q = p ^ k`. -/
 private theorem coe_unitsPrincipalLogEquiv_symm_pow_mul (j : ℕ) (s : ℤ_[p]) :
     ((((unitsPrincipalLogEquiv p).symm (.ofAdd ((p : ℤ_[p]) ^ j * s)) : ℤ_[p]ˣ) : ℤ_[p]) :
@@ -121,32 +108,9 @@ private theorem principalChar_pow_mul_one {R : Type*} [Ring R] [TopologicalSpace
   rw [mul_one, apply_padicUnitsGenerator_pow, ← principalChar_one_eq_one_add_coord,
     ← AddChar.map_nsmul_eq_pow, nsmul_one, Nat.cast_pow]
 
-/-- For `m ≥ 1`, the natural representative of the residue class modulo `pᵐ` of a unit of `ℤ_p` is
-again a unit: it differs from the unit by the non-unit `pᵐ w`. -/
-private theorem isUnit_natCast_val_toZModPow {m : ℕ} (hm0 : m ≠ 0) (x : ℤ_[p]ˣ) :
-    IsUnit ((PadicInt.toZModPow m (x : ℤ_[p])).val : ℤ_[p]) := by
-  set w := ((PadicInt.discHomeomorph p m).symm (x : ℤ_[p])).2
-  have hx := PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm m (x : ℤ_[p])
-  have hpw : ‖-((p : ℤ_[p]) ^ m * w)‖ < 1 := by
-    rw [norm_neg, PadicInt.norm_lt_one_iff_dvd]
-    exact (dvd_pow_self _ hm0).mul_right w
-  have hxn : ‖(x : ℤ_[p])‖ ≠ ‖-((p : ℤ_[p]) ^ m * w)‖ := by
-    rw [PadicInt.norm_units]
-    exact hpw.ne'
-  rw [PadicInt.isUnit_iff, eq_sub_iff_add_eq.mpr hx, sub_eq_add_neg,
-    IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hxn, PadicInt.norm_units,
-    max_eq_left hpw.le]
-
 variable {K : Type*} [NormedRing K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K]
   [IsUltrametricDist K] [CompleteSpace K]
   (S : Type*) [Semiring S] [Module S K] [ContinuousConstSMul S K] [SMulCommClass ℤ_[p] S K]
-
-/-- On the stage of level `0`, whose only disc is `ℤ_p` itself, the evaluation at `s` is the sum
-`∑ₙ sⁿ • g(0, n)`. -/
-private theorem hasSum_eval_stage_zero (g : AnalyticStage p 0 K) (s : ℤ_[p]) :
-    HasSum (fun n ↦ s ^ n • g (0, n)) (AnalyticStage.eval S g s) := by
-  convert AnalyticStage.hasSum_eval_natCast_val_add_mul S g 0 s using 2
-  rw [ZMod.val_zero, Nat.cast_zero, pow_zero, one_mul, zero_add]
 
 /-- If `κ` is analytic on the cosets of `1 + pᵐ ℤ_p`, `m = k + j`, then the principal part at depth
 `j` is analytic on `ℤ_p`: `κ(exp (pᵐ s)) = κ(1 + pᵐ τ(s))` is the expansion of `κ` on the disc of
@@ -163,11 +127,14 @@ private theorem exists_eval_eq_principalChar_mul_of_eval_eq {κ : WeightSpace p 
   have hc : Tendsto (fun n ↦ f (1, n)) atTop (𝓝 0) := by
     rw [← Nat.cofinite_eq_atTop]
     exact AnalyticStage.tendsto_apply_mk f 1
-  refine ⟨stageOfDiscs (fun _ ↦ τ.substCoeff fun n ↦ f (1, n))
-    (fun _ ↦ PowerSeries.tendsto_substCoeff hτ hc), fun s ↦ ?_⟩
-  have hg := hasSum_eval_stage_zero S (stageOfDiscs (fun _ ↦ τ.substCoeff fun n ↦ f (1, n))
-    (fun _ ↦ PowerSeries.tendsto_substCoeff hτ hc)) s
-  simp only [stageOfDiscs_apply] at hg
+  have hτc : Tendsto (τ.substCoeff fun n ↦ f (1, n)) cofinite (𝓝 0) := by
+    rw [Nat.cofinite_eq_atTop]
+    exact PowerSeries.tendsto_substCoeff hτ hc
+  refine ⟨AnalyticStage.ofDiscs (fun _ ↦ τ.substCoeff fun n ↦ f (1, n)) (fun _ ↦ hτc),
+    fun s ↦ ?_⟩
+  have hg := AnalyticStage.hasSum_eval_zero S
+    (AnalyticStage.ofDiscs (fun _ ↦ τ.substCoeff fun n ↦ f (1, n)) (fun _ ↦ hτc)) s
+  simp only [AnalyticStage.ofDiscs_apply] at hg
   rw [hg.unique (PowerSeries.hasSum_pow_smul_substCoeff hτ hc s)]
   -- The principal unit `exp (pᵐ s)` is `1 + pᵐ τ(s)`, a point of the disc of `1`.
   have hX : (((unitsPrincipalLogEquiv p).symm (.ofAdd ((p : ℤ_[p]) ^ j * s)) : ℤ_[p]ˣ) :
@@ -226,7 +193,8 @@ private theorem exists_eval_eq_of_eval_eq_principalChar_mul {κ : WeightSpace p 
     if hu : IsUnit (a.val : ℤ_[p]) then fun n ↦ (κ hu.unit : K) *
       (PowerSeries.rescale (hu.unit⁻¹ : ℤ_[p]ˣ).val σ).substCoeff (fun n ↦ g (0, n)) n
     else 0
-  have hd : ∀ a, Tendsto (d a) atTop (𝓝 0) := fun a ↦ by
+  have hd : ∀ a, Tendsto (d a) cofinite (𝓝 0) := fun a ↦ by
+    rw [Nat.cofinite_eq_atTop]
     by_cases hu : IsUnit (a.val : ℤ_[p])
     · have h := (PowerSeries.tendsto_substCoeff (hres hu.unit) hc).const_mul (κ hu.unit : K)
       rw [mul_zero] at h
@@ -235,10 +203,10 @@ private theorem exists_eval_eq_of_eval_eq_principalChar_mul {κ : WeightSpace p 
     · have hda : d a = 0 := dite_eq_right hu
       rw [hda]
       exact tendsto_const_nhds
-  refine ⟨stageOfDiscs d hd, fun x ↦ ?_⟩
+  refine ⟨AnalyticStage.ofDiscs d hd, fun x ↦ ?_⟩
   have hm0 : m ≠ 0 := by rintro rfl; simp at hm
   set a := PadicInt.toZModPow m (x : ℤ_[p])
-  have hu := isUnit_natCast_val_toZModPow hm0 x
+  have hu := PadicInt.isUnit_natCast_val_toZModPow hm0 x
   obtain ⟨w, hw⟩ : ∃ w, ((PadicInt.discHomeomorph p m).symm (x : ℤ_[p])).2 = w := ⟨_, rfl⟩
   have hx : (a.val : ℤ_[p]) + (p : ℤ_[p]) ^ m * w = x := by
     rw [← hw]
@@ -250,13 +218,13 @@ private theorem exists_eval_eq_of_eval_eq_principalChar_mul {κ : WeightSpace p 
   rw [hv] at hxUY
   -- Compare the two expansions of `κ` on the disc of `a`.
   have hev := (PowerSeries.hasSum_pow_smul_substCoeff (hres U) hc w).mul_left (κ U : K)
-  rw [PowerSeries.evalAt_rescale, smul_eq_mul, hv, (hasSum_eval_stage_zero S g _).tsum_eq, hg,
-    principalChar_apply] at hev
-  have hsum := AnalyticStage.hasSum_eval_apply S (stageOfDiscs d hd) x
+  rw [PowerSeries.evalAt_rescale, smul_eq_mul, hv, (AnalyticStage.hasSum_eval_zero S g _).tsum_eq,
+    hg, principalChar_apply] at hev
+  have hsum := AnalyticStage.hasSum_eval_apply S (AnalyticStage.ofDiscs d hd) x
   rw [hw] at hsum
   rw [hsum.unique (hev.congr_fun fun n ↦ ?_), hxUY, map_mul κ, Units.val_mul]
   have hda : d a = _ := dite_eq_left hu
-  rw [stageOfDiscs_apply, hda, hU, mul_smul_comm]
+  rw [AnalyticStage.ofDiscs_apply, hda, hU, mul_smul_comm]
 
 /-- **Analyticity on the unit discs is analyticity in the logarithmic coordinate.** Let
 `q = p ^ k` with `k = padicUnitsDepth p`. A weight `κ` with values in a complete ultrametric
