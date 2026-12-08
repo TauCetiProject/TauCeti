@@ -121,6 +121,8 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
 * `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
   `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
+* `ZMod.castHom_unit_val`: `ZMod.castHom` applied to the value of a unit is the value of its
+  image under `ZMod.unitsMap`.
 -/
 
 public section
@@ -462,3 +464,9 @@ theorem ZMod.castHom_unitsMap {n k m : ℕ} (hmk : m ∣ k) (hkn : k ∣ n) (u :
     ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u : ZMod k) =
       (ZMod.unitsMap (hmk.trans hkn) u : ZMod m) := by
   rw [ZMod.castHom_apply, ← ZMod.unitsMap_val hmk, ← MonoidHom.comp_apply, ZMod.unitsMap_comp]
+
+/-- Applying `ZMod.castHom` to the value of a unit agrees with the value of its image under
+`ZMod.unitsMap`. -/
+theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
+    ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
+  rw [ZMod.castHom_apply, ZMod.unitsMap_val]

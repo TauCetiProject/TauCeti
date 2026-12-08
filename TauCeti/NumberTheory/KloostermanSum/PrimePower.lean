@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.KloostermanSum.StationaryPhase
 import Mathlib.RingTheory.ZMod.LocalRing
 import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.Data.ZMod.ReductionFiber
+import TauCeti.Data.ZMod.Units
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -73,15 +74,12 @@ private theorem natCast_mul_eq_zero_iff_unitsMap {p h : ℕ} [Fact p.Prime] (hp 
   have : NeZero h := ⟨hpos.ne'⟩
   rw [ZMod.natCast_mul_eq_zero_iff (p ^ h) (by rw [two_mul, pow_add])
     (pow_ne_zero h (Fact.out : p.Prime).ne_zero)]
-  have hval (y : (ZMod (p ^ (2 * h)))ˣ) :
-      ZMod.castHom hrc (ZMod (p ^ h)) y = ZMod.unitsMap hrc y := by
-    rw [ZMod.castHom_apply, ZMod.unitsMap_val]
   -- `2` is a unit modulo `p ^ h` because `p` is odd.
   have h2 : IsUnit (2 : ZMod (p ^ h)) := by
     rw [← Nat.cast_two, ZMod.isUnit_iff_coprime]
     exact Nat.Coprime.pow_right _ ((Nat.coprime_primes Nat.prime_two Fact.out).2 (Ne.symm hp))
-  rw [map_sub, map_mul, map_mul, hval, hval, map_inv, ← mul_sub,
-    (hℓ.map _).mul_right_eq_zero, sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one]
+  rw [map_sub, map_mul, map_mul, ZMod.castHom_unit_val, ZMod.castHom_unit_val, map_inv,
+    ← mul_sub, (hℓ.map _).mul_right_eq_zero, sub_eq_zero, Units.val_inj, eq_inv_iff_mul_eq_one]
   simpa only [Units.ext_iff, Units.val_mul, Units.val_one, Units.val_neg] using
     IsLocalRing.mul_self_eq_one_iff h2
 
@@ -95,10 +93,10 @@ private theorem sum_filter_unitsMap_eq {r c : ℕ} [NeZero c] (hc : r * r = c)
   have hterm : ∀ x ∈ ({x : (ZMod c)ˣ | ZMod.unitsMap hrc x = ZMod.unitsMap hrc E} : Finset _),
       ψ (ℓ * x + ℓ * ((x⁻¹ : (ZMod c)ˣ) : ZMod c)) = ψ (2 * E * ℓ) := fun x hx ↦ by
     have hx' := (mem_filter.1 hx).2
+    have hEx : ZMod.unitsMap hrc (E * x) = 1 := by rw [map_mul, hx', ← map_mul, hE, map_one]
     have hw : (E : ZMod c) * x - 1 ∈ RingHom.ker (ZMod.castHom hrc (ZMod r)) := by
-      rw [RingHom.mem_ker, map_sub, map_mul, map_one, ZMod.castHom_apply, ZMod.castHom_apply,
-        ← ZMod.unitsMap_val hrc, ← ZMod.unitsMap_val hrc, hx', ← Units.val_mul, ← map_mul, hE,
-        map_one, Units.val_one, sub_self]
+      rw [RingHom.mem_ker, map_sub, map_one, ← Units.val_mul, ZMod.castHom_unit_val, hEx,
+        Units.val_one, sub_self]
     -- The kernel of the reduction modulo `r` squares to zero.
     have hsq : ((E : ZMod c) * x - 1) * ((E : ZMod c) * x - 1) = 0 := by
       have hmem := Ideal.mul_mem_mul hw hw
