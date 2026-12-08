@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Full submodule lattices
@@ -627,22 +628,7 @@ variable {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
 instance IsFullLattice.pi (M : ∀ i, Submodule R (V i)) [∀ i, (M i).IsFullLattice A] :
     (Submodule.pi Set.univ M).IsFullLattice A where
   __ := IsLattice.of_fg A (Submodule.fg_pi fun i ↦ IsLattice.fg A (M i))
-  span_eq_top := by
-    classical
-    cases nonempty_fintype ι
-    rw [eq_top_iff]
-    intro x _
-    rw [← Finset.univ_sum_single x]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    have hx : x i ∈ Submodule.span A (M i : Set (V i)) := by
-      rw [_root_.Submodule.IsFullLattice.span_eq_top]
-      exact Submodule.mem_top
-    have hmap : Submodule.map (LinearMap.single A V i) (Submodule.span A (M i : Set (V i))) ≤
-        Submodule.span A (Submodule.pi Set.univ M : Set (∀ i, V i)) := by
-      rw [Submodule.map_span, Submodule.span_le]
-      rintro _ ⟨v, hv, rfl⟩
-      exact Submodule.subset_span (Submodule.le_comap_single_pi M hv)
-    exact hmap (Submodule.mem_map_of_mem hx)
+  span_eq_top := Submodule.span_pi_eq_top fun _ ↦ _root_.Submodule.IsFullLattice.span_eq_top
 
 end Pi
 
