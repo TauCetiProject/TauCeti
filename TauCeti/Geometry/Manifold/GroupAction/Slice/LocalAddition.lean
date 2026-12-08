@@ -65,6 +65,8 @@ under the compact group `K` is the Haar average of any metric.
 
 ## Main results
 
+* `TauCeti.eventually_contMDiffAt_and_map_smul_localAddition`: `v ↦ η (L v)` is smooth and
+  `K`-equivariant near `0` for a local addition `η` equivariant at `x`.
 * `TauCeti.exists_isLinearSlice_localAddition`: on Banach manifolds, `v ↦ η (L v)` restricts to a
   linear slice for a local addition `η` equivariant at `x` and adapted to the orbit.
 * `TauCeti.BalancedProduct.exists_partialDiffeomorph_smul_localAddition`: the tube
@@ -91,6 +93,41 @@ open scoped ContDiff Manifold Topology
 namespace TauCeti
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+section Germ
+
+variable {G : Type*} [Group G] {K : Subgroup G}
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [SMul K V]
+  {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  [IsManifold IM ∞ M] [MulAction G M]
+
+/-- **The slice map of a local addition near `0`.** Let `η` be a map from the tangent bundle to `M`
+with `η 0_x = x`, smooth near `0_x`, and `K`-equivariant near `0` in `T_x M`, and let
+`L : V → T_x M` be a continuous linear map intertwining the actions of `K`. Then `v ↦ η (L v)`
+sends `0` to `x`, and it is smooth and `K`-equivariant near `0`. -/
+theorem eventually_contMDiffAt_and_map_smul_localAddition {x : M}
+    (L : V →L[ℝ] TangentSpace IM x)
+    (hL : ∀ (k : K) (v : V), L (k • v) = mfderiv IM IM (fun y : M ↦ (k : G) • y) x (L v))
+    {η : TangentBundle IM M → M} (hη0 : η ⟨x, 0⟩ = x)
+    (hη : ∀ᶠ v in 𝓝 (⟨x, 0⟩ : TangentBundle IM M), ContMDiffAt IM.tangent IM ∞ η v)
+    (hηK : ∀ᶠ v in 𝓝 (0 : TangentSpace IM x), ∀ k : K,
+      η ⟨x, mfderiv IM IM (fun y : M ↦ (k : G) • y) x v⟩ = (k : G) • η ⟨x, v⟩) :
+    η ⟨x, L 0⟩ = x ∧ (∀ᶠ v in 𝓝 0, ContMDiffAt 𝓘(ℝ, V) IM ∞ (fun v ↦ η ⟨x, L v⟩) v) ∧
+      ∀ᶠ v in 𝓝 0, ∀ k : K, η ⟨x, L (k • v)⟩ = (k : G) • η ⟨x, L v⟩ := by
+  -- `v ↦ ⟨x, L v⟩` is a smooth map into the tangent bundle, sending `0` to `0_x`. Its smoothness
+  -- is that of `L` read as a map into the model space `EM` of `T_x M`, which carries the norm.
+  let L' : V →L[ℝ] EM := L
+  have hmk : ContMDiff 𝓘(ℝ, V) IM.tangent ∞ fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M) :=
+    contMDiff_tangentBundle_mk_constBase L'.contMDiff x
+  have hmk0 : Tendsto (fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M)) (𝓝 0) (𝓝 ⟨x, 0⟩) := by
+    simpa using hmk.continuous.tendsto 0
+  have hL0 : Tendsto L (𝓝 0) (𝓝 0) := by simpa using L.continuous.tendsto 0
+  refine ⟨by rw [map_zero]; exact hη0, (hmk0.eventually hη).mono fun v hv ↦
+      hv.comp (f := fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M)) v (hmk v),
+    (hL0.eventually hηK).mono fun v hv k ↦ by rw [hL]; exact hv k⟩
+
+end Germ
 
 section Banach
 
@@ -134,19 +171,9 @@ theorem exists_isLinearSlice_localAddition [ProperSMul G M] (d : Lie.EmbeddedLie
     (hcompl : IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent x)
       (LinearMap.range (mfderiv 𝓘(ℝ, V) IM (fun v ↦ η ⟨x, L v⟩) 0).toLinearMap)) :
     ∃ W : Set V, IsLinearSlice I IM K (fun v ↦ η ⟨x, L v⟩) W := by
-  have h0 : η ⟨x, L 0⟩ = x := by rw [map_zero]; exact hη0
-  -- `v ↦ ⟨x, L v⟩` is a smooth map into the tangent bundle, sending `0` to `0_x`.
-  let L' : V →L[ℝ] EM := L
-  have hmk : ContMDiff 𝓘(ℝ, V) IM.tangent ∞ fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M) :=
-    contMDiff_tangentBundle_mk_constBase L'.contMDiff x
-  have hmk0 : Tendsto (fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M)) (𝓝 0) (𝓝 ⟨x, 0⟩) := by
-    simpa using hmk.continuous.tendsto 0
-  have hL0 : Tendsto L (𝓝 0) (𝓝 0) := by simpa using L.continuous.tendsto 0
-  exact exists_isLinearSlice_of_eventually d
-    ((hmk0.eventually hη).mono fun v hv ↦
-      hv.comp (f := fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M)) v (hmk v))
-    ((hL0.eventually hηK).mono fun v hv k ↦ by rw [hL]; exact hv k)
-    (by rw [h0]; exact hK) (by rw [h0]; exact hiso) hinj (by rw [h0]; exact hcompl)
+  obtain ⟨h0, hσ, hσK⟩ := eventually_contMDiffAt_and_map_smul_localAddition L hL hη0 hη hηK
+  exact exists_isLinearSlice_of_eventually d hσ hσK (by rw [h0]; exact hK)
+    (by rw [h0]; exact hiso) hinj (by rw [h0]; exact hcompl)
 
 end Banach
 
@@ -202,20 +229,9 @@ theorem exists_partialDiffeomorph_smul_localAddition [CompleteSpace EM] [ProperS
       (∀ g : G, ∀ v ∈ W, Φ (mk K (K.toRightTranslation g) v) = g • η ⟨x, L v⟩) ∧
       Φ.target = {y | ∃ g : G, ∃ v ∈ W, y = g • η ⟨x, L v⟩} ∧
       ∀ g : G, ∀ y ∈ Φ.target, Φ.symm (g • y) = g • Φ.symm y := by
-  have h0 : η ⟨x, L 0⟩ = x := by rw [map_zero]; exact hη0
-  -- `v ↦ ⟨x, L v⟩` is a smooth map into the tangent bundle, sending `0` to `0_x`. Its smoothness
-  -- is that of `L` read as a map into the model space `EM` of `T_x M`, which carries the norm.
-  let L' : V →L[ℝ] EM := L
-  have hmk : ContMDiff 𝓘(ℝ, V) IM.tangent ∞ fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M) :=
-    contMDiff_tangentBundle_mk_constBase L'.contMDiff x
-  have hmk0 : Tendsto (fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M)) (𝓝 0) (𝓝 ⟨x, 0⟩) := by
-    simpa using hmk.continuous.tendsto 0
-  have hL0 : Tendsto L (𝓝 0) (𝓝 0) := by simpa using L.continuous.tendsto 0
-  exact exists_partialDiffeomorph_smul_of_eventually
-    ((hmk0.eventually hη).mono fun v hv ↦
-      hv.comp (f := fun v : V ↦ (⟨x, L v⟩ : TangentBundle IM M)) v (hmk v))
-    ((hL0.eventually hηK).mono fun v hv k ↦ by rw [hL]; exact hv k)
-    (by rw [h0]; exact hK) hinj (by rw [h0]; exact hcompl)
+  obtain ⟨h0, hσ, hσK⟩ := eventually_contMDiffAt_and_map_smul_localAddition L hL hη0 hη hηK
+  exact exists_partialDiffeomorph_smul_of_eventually hσ hσK (by rw [h0]; exact hK) hinj
+    (by rw [h0]; exact hcompl)
 
 section Exponential
 
@@ -253,8 +269,9 @@ theorem exists_partialDiffeomorph_smul_riemannianExp [ProperSMul G M] {x : M}
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   have : ContMDiffConstSMul IM ∞ G M := ⟨ContMDiffSMul.contMDiff_const_smul (I := I)⟩
-  have hx (k : K) : (k : G) • x = x :=
-    show (k : G) ∈ (stabilizer G x : Set G) from hK ▸ k.property
+  have hx (k : K) : (k : G) • x = x := by
+    rw [← mem_stabilizer_iff, ← SetLike.mem_coe, ← hK]
+    exact k.property
   -- The differential of `v ↦ exp_x (L v)` at `0` is `L`, as that of `exp_x` at `0` is the identity.
   have hd : mfderiv 𝓘(ℝ, V) IM (fun v ↦ riemannianExp IM M x (L v)) 0 = L := by
     have hexp : MDifferentiableAt 𝓘(ℝ, TangentSpace IM x) IM (riemannianExp IM M x) 0 :=

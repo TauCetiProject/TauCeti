@@ -100,23 +100,6 @@ private theorem injOn_liftRightTranslation (h : IsLinearSlice I IM K ι W) :
     rw [h.map_smul _ v hv, Subgroup.coe_mk, mul_smul, heq, inv_smul_smul])
   rw [← hkv, ← mk_toRightTranslation_mul, Subgroup.coe_mk, mul_inv_cancel_left]
 
-/-- The action map `[g, v] ↦ g • ι v` of a linear slice `ι` on `W` is smooth on `G ×_K W`, as
-`(g, v) ↦ g • ι v` is smooth on `G × W` and `G × V → G ×_K V` is a submersion. -/
-private theorem contMDiffOn_liftRightTranslation (h : IsLinearSlice I IM K ι W) :
-    letI := rightTranslationChartedSpace K V I 𝓘(ℝ, V) F
-    ContMDiffOn 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × V)) IM ∞ (liftRightTranslation ι)
-      {y | ∃ g, ∃ v ∈ W, y = BalancedProduct.mk K (K.toRightTranslation g) v} := by
-  let _ := rightTranslationChartedSpace K V I 𝓘(ℝ, V) F
-  have hq := isSubmersion_quotientMk_rightTranslation (K := K) (Z := V) (I := I) (IZ := 𝓘(ℝ, V))
-    (F := F)
-  rintro _ ⟨g, v, hv, rfl⟩
-  refine ContMDiffAt.contMDiffWithinAt
-    (((hq.isSubmersionAt (K.toRightTranslation g, v)).contMDiffAt_comp_iff le_rfl).1 ?_)
-  rw [liftRightTranslation_comp_quotientMk]
-  exact ((Subgroup.RightTranslation.contMDiff_toRightTranslation_symm (I := I) ∞).comp
-    (contMDiff_fst (J := 𝓘(ℝ, V)) (N := V))).contMDiffAt.smul
-    ((h.contMDiffOn.contMDiffAt (h.isOpen.mem_nhds hv)).comp _ contMDiffAt_snd)
-
 /-- The action map of a linear slice `ι` on `W` is a local diffeomorphism at `[1, v]` for `v ∈ W`:
 in the coordinates `ψ (m, w) = [χ m, w]` of `G ×_K W` given by the local section `χ` of (SL3), it is
 the diffeomorphism `Φ (m, w) = χ m • ι w`, so `ψ ∘ Φ⁻¹` is a smooth local inverse. -/
@@ -129,7 +112,7 @@ private theorem isLocalDiffeomorphAt_liftRightTranslation (h : IsLinearSlice I I
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) (G := K) (M := V) ∞
   obtain ⟨𝔪, χ, O, Φ, -, h0O, hχ0, hχ, hsrc, hΦ⟩ := h.exists_partialDiffeomorph
-  have hT := h.contMDiffOn_liftRightTranslation (F := F)
+  have hT := contMDiffOn_liftRightTranslation (I := I) (F := F) h.isOpen h.contMDiffOn
   let ψ (p : 𝔪 × V) : BalancedProduct K K.RightTranslation V :=
     BalancedProduct.mk K (K.toRightTranslation (χ p.1)) p.2
   have hψ : ContMDiffOn (𝓘(ℝ, 𝔪).prod 𝓘(ℝ, V)) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × V)) ∞ ψ
@@ -156,8 +139,7 @@ private theorem isLocalDiffeomorphAt_liftRightTranslation (h : IsLinearSlice I I
       target := Φ.target
       map_source' := fun _ hy ↦ hy.2
       map_target' := fun x hx ↦ ⟨hψW _ (hS x hx), by
-        change liftRightTranslation ι (ψ (Φ.invFun x)) ∈ Φ.target
-        rw [hTψ x hx]
+        rw [mem_preimage, comp_apply, hTψ x hx]
         exact hx⟩
       left_inv' := fun y hy ↦ h.injOn_liftRightTranslation (hψW _ (hS _ hy.2)) hy.1 (hTψ _ hy.2)
       right_inv' := hTψ
@@ -169,8 +151,8 @@ private theorem isLocalDiffeomorphAt_liftRightTranslation (h : IsLinearSlice I I
   refine isLocalDiffeomorphAt_of_eqOn (Φ := Ψ) ⟨⟨1, v, hv, rfl⟩, ?_⟩ fun _ _ ↦ rfl
   -- `[1, v]` is sent to `ι v = Φ (0, v)`.
   have h0v : ((0 : 𝔪), v) ∈ O ×ˢ W := ⟨h0O, hv⟩
-  change liftRightTranslation ι (BalancedProduct.mk K (K.toRightTranslation 1) v) ∈ Φ.target
-  rw [liftRightTranslation_mk, one_smul, ← show Φ (0, v) = ι v by rw [hΦ _ h0v]; simp [hχ0]]
+  rw [mem_preimage, liftRightTranslation_mk, one_smul,
+    ← show Φ (0, v) = ι v by rw [hΦ _ h0v]; simp [hχ0]]
   exact Φ.map_source' (hsrc ▸ h0v)
 
 /-- **A linear slice is the fibre of a tube** (Diez–Rudolph, §2.2). Let `ι : V → M` be
@@ -240,7 +222,6 @@ theorem exists_partialDiffeomorph_smul_of_eventually [IsManifold IM ∞ M] [Comp
   have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) (G := K) (M := V) ∞
   obtain ⟨W, hW⟩ := exists_isLinearSlice_of_finiteDimensional hσ hσK hK hinj hcompl
   -- Off `W`, replace `σ` by the constant `σ 0`, which `K` fixes, to make it equivariant everywhere.
-  have hσ0 (k : K) : (k : G) • σ 0 = σ 0 := by rw [← hW.map_smul k 0 hW.zero_mem, smul_zero]
   have hWK (k : K) (v : V) : k • v ∈ W ↔ v ∈ W :=
     ⟨fun hv ↦ inv_smul_smul k v ▸ hW.smul_mem k⁻¹ _ hv, hW.smul_mem k v⟩
   classical
@@ -251,7 +232,7 @@ theorem exists_partialDiffeomorph_smul_of_eventually [IsManifold IM ∞ M] [Comp
         · rw [piecewise_eq_of_mem _ _ _ ((hWK k v).2 hv), piecewise_eq_of_mem _ _ _ hv]
           exact hW.map_smul k v hv
         · rw [piecewise_eq_of_notMem _ _ _ (mt (hWK k v).1 hv), piecewise_eq_of_notMem _ _ _ hv]
-          exact (hσ0 k).symm }
+          exact (hW.smul_apply_zero k).symm }
   have hι : EqOn σ ι W := fun v hv ↦ (piecewise_eq_of_mem W σ (fun _ ↦ σ 0) hv).symm
   obtain ⟨Φ, hΦ, hsource, htarget, hsymm⟩ :=
     (hW.congr hι).exists_partialDiffeomorph_liftRightTranslation (F := F)
