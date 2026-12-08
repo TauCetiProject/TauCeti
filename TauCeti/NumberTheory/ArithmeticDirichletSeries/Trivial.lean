@@ -12,6 +12,7 @@ public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.NumberTheory.ArithmeticFunction.Zeta
 public import Mathlib.NumberTheory.NumberField.DedekindZeta
 import TauCeti.NumberTheory.LSeries.Conjugate
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The trivial ideal weight and Dedekind zeta coefficients
@@ -174,21 +175,10 @@ theorem not_forall_normCoeff_mul_eq_pmul {n : ℕ} (hn : 1 < dedekindZetaCoeff K
   nlinarith
 
 private theorem rat_normFiber_subsingleton (n : ℕ) :
-    Subsingleton {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by
-  constructor
-  intro I J
-  apply Subtype.ext
-  have hmap : I.val.map Rat.ringOfIntegersEquiv = J.val.map Rat.ringOfIntegersEquiv := by
-    rw [← Int.ideal_span_absNorm_eq_self (I.val.map Rat.ringOfIntegersEquiv),
-      ← Int.ideal_span_absNorm_eq_self (J.val.map Rat.ringOfIntegersEquiv),
-      Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv I.val,
-      Ideal.absNorm_map_of_ringEquiv Rat.ringOfIntegersEquiv J.val, I.property, J.property]
-  calc
-    I.val = Ideal.comap Rat.ringOfIntegersEquiv (I.val.map Rat.ringOfIntegersEquiv) :=
-      (Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective).symm
-    _ = Ideal.comap Rat.ringOfIntegersEquiv (J.val.map Rat.ringOfIntegersEquiv) :=
-      congrArg (Ideal.comap Rat.ringOfIntegersEquiv) hmap
-    _ = J.val := Ideal.comap_map_of_bijective _ Rat.ringOfIntegersEquiv.bijective
+    Subsingleton {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} :=
+  ⟨fun I J ↦ Subtype.ext <| by
+    rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self I.val,
+      ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self J.val, I.property, J.property]⟩
 
 private theorem rat_normFiber_nonempty (n : ℕ) :
     Nonempty {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by

@@ -105,7 +105,7 @@ noncomputable section
 open IsDedekindDomain NumberField NumberField.InfinitePlace NumberField.IsCMField
   TauCeti.GlobalNumberFields TauCeti.NumberField.QuadraticForm
 open TauCeti (hilbertSymbol hilbertSymbol_completion_eq_unitAtRealPlace
-  hilbertSymbol_completion_neg_one_left_eq_neg_one hilbertSymbol_completion_one_left
+  hilbertSymbol_completion_neg_one_left_eq_neg_one hilbertSymbol_one_left
   hilbertSymbol_unitAtRealPlace_eq_neg_one_iff)
 open scoped ComplexConjugate AdeleGaloisAction nonZeroDivisors
 
@@ -155,7 +155,7 @@ private theorem embedding_neg_iff {a b : Kˣ} {y : IdeleGroup (𝓞 L) L}
       hilbertSymbol_completion_eq_unitAtRealPlace, eq_comm,
       hilbertSymbol_unitAtRealPlace_eq_neg_one_iff] at h
     exact iff_of_true h.1 hv
-  · rw [hilbertSymbol_completion_one_left, hilbertSymbol_completion_eq_unitAtRealPlace] at h
+  · rw [hilbertSymbol_one_left, hilbertSymbol_completion_eq_unitAtRealPlace] at h
     refine iff_of_false (fun ha ↦ ?_) hv
     have := (hilbertSymbol_unitAtRealPlace_eq_neg_one_iff v a b).mpr ⟨ha, hneg v⟩
     rw [← h] at this
