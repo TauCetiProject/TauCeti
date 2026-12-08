@@ -15,7 +15,8 @@ many such orbits. Thus its orbit values identify its underlying module with the 
 the diagonal orbit space. The resulting basis consists of orbit indicators. Neither the orbits
 nor the underlying permutation set need be finite for this module identification.
 
-These coordinates give an integral basis for permutation centralizers and allow coefficient
+When the action has finitely many group orbits and finite point-stabilizer orbits, these
+coordinates give an integral basis for the full permutation centralizer and allow coefficient
 extension without a flatness assumption.
 
 ## References
@@ -23,6 +24,8 @@ extension without a flatness assumption.
 * D. Treumann and A. Venkatesh, *Functoriality, Smith theory, and the Brauer homomorphism*,
   Ann. of Math. 183 (2016), §2.10.
 * J. A. Green, *Polynomial Representations of GLₙ*, §2.
+* D. Benson and S. Doty, *Schur–Weyl duality over finite fields*, §3, equation (2),
+  for the tensor-word centralizer over arbitrary commutative rings.
 -/
 
 public section
@@ -32,36 +35,45 @@ open MulAction
 
 namespace TauCeti.PermutationHecke
 
-variable (G S A : Type*) [Group G] [MulAction G S] [CommRing A]
+variable (G S A : Type*) [Group G] [MulAction G S] [Semiring A]
 
 /-- Orbit values identify the permutation Hecke module with the free module on diagonal orbits.
-The coefficient at an orbit is the value at any representative of that orbit. -/
+The coefficient at an orbit is the value at any representative of that orbit.
+This is the finite-orbit-support counterpart of Mathlib's `Setoid.liftFinsuppEquiv`:
+equivalence classes may be infinite because support is measured on the orbit space. -/
 def orbitCoeffs : permutationHeckeModule G S A ≃ₗ[A]
     (orbitRel.Quotient G (S × S) →₀ A) where
-  toFun h := Finsupp.ofSupportFinite (fun q ↦ (h : S × S → A) q.out) <| by
+  toFun h := Finsupp.ofSupportFinite
+    (TauCeti.MulAction.orbitRelQuotientLift (h : S × S → A) (mem_iff.mp h.property).1) <| by
     refine (mem_iff.mp h.property).2.subset ?_
     intro q hq
-    exact ⟨q.out, hq, Quotient.out_eq q⟩
-  invFun c := ⟨fun p ↦ c ⟦p⟧, mem_iff.mpr ⟨fun g p ↦ congrArg c (Quotient.sound ⟨g, rfl⟩), by
+    induction q using Quotient.inductionOn with | h p => ?_
+    exact ⟨p, by simpa only [Function.mem_support,
+      TauCeti.MulAction.orbitRelQuotientLift_mk] using hq, rfl⟩
+  invFun c := ⟨fun p ↦ c ⟦p⟧, mem_iff.mpr ⟨fun g p ↦ by
+    simp only [orbitRel.Quotient.quotient_smul_eq], by
     refine c.support.finite_toSet.subset ?_
     rintro q ⟨p, hp, rfl⟩
     exact Finsupp.mem_support_iff.mpr hp⟩⟩
-  left_inv h := by
-    refine Subtype.ext (funext fun p ↦ ?_)
-    obtain ⟨g, hg⟩ := Quotient.mk_out (s := orbitRel G (S × S)) p
-    exact (congrArg (h : S × S → A) hg.symm).trans ((mem_iff.mp h.property).1 g p)
-  right_inv c := Finsupp.ext fun q ↦ congrArg c (Quotient.out_eq q)
-  map_add' _ _ := by ext; rfl
-  map_smul' _ _ := by ext; rfl
+  left_inv h := Subtype.ext (funext fun p ↦ TauCeti.MulAction.orbitRelQuotientLift_mk p)
+  right_inv c := Finsupp.ext fun q ↦
+    Quotient.inductionOn q fun p ↦ TauCeti.MulAction.orbitRelQuotientLift_mk p
+  map_add' _ _ := by
+    ext q
+    induction q using Quotient.inductionOn with | h p => ?_
+    simp [TauCeti.MulAction.orbitRelQuotientLift_mk]
+  map_smul' _ _ := by
+    ext q
+    induction q using Quotient.inductionOn with | h p => ?_
+    simp [TauCeti.MulAction.orbitRelQuotientLift_mk]
 
 variable {G S A}
 
 /-- Orbit coordinates can be evaluated at any representative. -/
 @[simp]
 theorem orbitCoeffs_apply_mk (h : permutationHeckeModule G S A) (p : S × S) :
-    orbitCoeffs G S A h ⟦p⟧ = (h : S × S → A) p := by
-  obtain ⟨g, hg⟩ := Quotient.mk_out (s := orbitRel G (S × S)) p
-  exact (congrArg (h : S × S → A) hg.symm).trans ((mem_iff.mp h.property).1 g p)
+    orbitCoeffs G S A h ⟦p⟧ = (h : S × S → A) p :=
+  TauCeti.MulAction.orbitRelQuotientLift_mk p
 
 /-- Recover a Hecke function by reading the coefficient of the orbit of its argument. -/
 @[simp]
@@ -90,13 +102,20 @@ theorem orbitBasis_apply (q : orbitRel.Quotient G (S × S)) (p : S × S) :
   classical
   simp [orbitBasis, Module.Basis.coe_ofRepr, Finsupp.single_apply, eq_comm]
 
+/-- The orbit basis agrees with the bundled diagonal-orbit indicator. -/
+theorem orbitBasis_mk (p : S × S) :
+    orbitBasis G S A ⟦p⟧ = ⟨Set.indicator (orbit G p) 1, indicator_orbit_mem p⟩ := by
+  classical
+  refine Subtype.ext (funext fun t ↦ ?_)
+  simp [orbitBasis_apply, Set.indicator_apply, ← orbitRel.Quotient.mem_orbit,
+    orbitRel.Quotient.orbit_mk]
+
 /-- Changing coefficients sends each orbit indicator to the same orbit indicator. -/
 @[simp]
-theorem map_orbitBasis {B : Type*} [CommRing B] (f : A →+* B)
+theorem map_orbitBasis {B : Type*} [Semiring B] (f : A →+* B)
     (q : orbitRel.Quotient G (S × S)) :
     map f (orbitBasis G S A q) = orbitBasis G S B q := by
-  classical
-  refine Subtype.ext (funext fun p ↦ ?_)
-  simp [orbitBasis_apply, apply_ite f]
+  induction q using Quotient.inductionOn with | h p => ?_
+  simpa only [orbitBasis_mk] using map_indicator_orbit f p
 
 end TauCeti.PermutationHecke

@@ -6,8 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.OrbitBasis
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
-public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RepresentationTheory.BaseChange
 
 /-!
 # Scalar extension of permutation Hecke algebras
@@ -25,6 +24,8 @@ group. The group and its permutation set may be infinite.
 * D. Treumann and A. Venkatesh, *Functoriality, Smith theory, and the Brauer homomorphism*,
   Ann. of Math. 183 (2016), §2.10.
 * J. A. Green, *Polynomial Representations of GLₙ*, §2.
+* D. Benson and S. Doty, *Schur–Weyl duality over finite fields*, §3, equation (2),
+  for the tensor-word centralizer over arbitrary commutative rings.
 -/
 
 public section
@@ -36,44 +37,46 @@ namespace TauCeti.PermutationHecke
 
 variable (G S A B : Type*) [Group G] [MulAction G S] [CommRing A] [CommRing B] [Algebra A B]
 
-private def scalarExtensionLinearEquiv :
+private def baseChangeLinearEquiv :
     B ⊗[A] permutationHeckeModule G S A ≃ₗ[B] permutationHeckeModule G S B :=
   ((orbitBasis G S A).baseChange B).equiv (orbitBasis G S B) (Equiv.refl _)
 
-private theorem scalarExtensionLinearEquiv_tmul (b : B) (h : permutationHeckeModule G S A) :
-    scalarExtensionLinearEquiv G S A B (b ⊗ₜ h) = b • map (algebraMap A B) h := by
+private theorem baseChangeLinearEquiv_tmul (b : B) (h : permutationHeckeModule G S A) :
+    baseChangeLinearEquiv G S A B (b ⊗ₜ h) = b • map (algebraMap A B) h := by
   apply (orbitBasis G S B).repr.injective
   ext q
   induction q using Quotient.inductionOn with | h p => ?_
-  simp [scalarExtensionLinearEquiv, Module.Basis.equiv, Algebra.smul_def, mul_comm]
+  simp [baseChangeLinearEquiv, Module.Basis.equiv, Algebra.smul_def, mul_comm]
 
 variable [FiniteStabilizerOrbits G S] [Finite (orbitRel.Quotient G S)]
 
 /-- Permutation Hecke algebras commute with arbitrary extension of the coefficient ring.
 The comparison extends each matrix entry along `A → B`. -/
-def scalarExtensionAlgEquiv :
+def baseChangeAlgEquiv :
     B ⊗[A] permutationHeckeModule G S A ≃ₐ[B] permutationHeckeModule G S B :=
   Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
-    (scalarExtensionLinearEquiv G S A B)
+    (baseChangeLinearEquiv G S A B)
     (fun b c h k ↦ by
-      simp only [scalarExtensionLinearEquiv_tmul, map_mul]
+      simp only [baseChangeLinearEquiv_tmul, map_mul]
       exact (smul_mul_smul_comm b _ c _).symm)
-    (by simp [scalarExtensionLinearEquiv_tmul])
+    (by simp [baseChangeLinearEquiv_tmul])
 
 variable {G S A B}
 
 /-- On a pure tensor, scalar extension is coefficient change followed by scalar multiplication. -/
 @[simp]
-theorem scalarExtensionAlgEquiv_tmul (b : B) (h : permutationHeckeModule G S A) :
-    scalarExtensionAlgEquiv G S A B (b ⊗ₜ h) = b • map (algebraMap A B) h :=
-  scalarExtensionLinearEquiv_tmul G S A B b h
+theorem baseChangeAlgEquiv_tmul (b : B) (h : permutationHeckeModule G S A) :
+    baseChangeAlgEquiv G S A B (b ⊗ₜ h) = b • map (algebraMap A B) h := by
+  simpa only [baseChangeAlgEquiv,
+    Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply] using
+      baseChangeLinearEquiv_tmul G S A B b h
 
 /-- The inverse comparison sends an orbit indicator to its scalar-extended integral indicator. -/
 @[simp]
-theorem scalarExtensionAlgEquiv_symm_orbitBasis (q : orbitRel.Quotient G (S × S)) :
-    (scalarExtensionAlgEquiv G S A B).symm (orbitBasis G S B q) =
+theorem baseChangeAlgEquiv_symm_orbitBasis (q : orbitRel.Quotient G (S × S)) :
+    (baseChangeAlgEquiv G S A B).symm (orbitBasis G S B q) =
       1 ⊗ₜ[A] orbitBasis G S A q := by
-  apply (scalarExtensionAlgEquiv G S A B).injective
+  apply (baseChangeAlgEquiv G S A B).injective
   simp
 
 variable (G S A B)
@@ -81,25 +84,67 @@ variable (G S A B)
 /-- The equivariant endomorphism algebra of a permutation module commutes with arbitrary
 coefficient extension, whenever the action has finitely many orbits and finite stabilizer orbits.
 No flatness assumption on the coefficient extension is needed. -/
-def intertwiningScalarExtensionAlgEquiv :
+def intertwiningMapBaseChangeAlgEquiv :
     B ⊗[A] (Representation.ofMulAction A G S).IntertwiningMap
         (Representation.ofMulAction A G S) ≃ₐ[B]
       (Representation.ofMulAction B G S).IntertwiningMap (Representation.ofMulAction B G S) :=
   (Algebra.TensorProduct.congr (AlgEquiv.refl : B ≃ₐ[B] B)
     (toIntertwiningMapAlgEquiv G S A).symm).trans
-      ((scalarExtensionAlgEquiv G S A B).trans (toIntertwiningMapAlgEquiv G S B))
+      ((baseChangeAlgEquiv G S A B).trans (toIntertwiningMapAlgEquiv G S B))
 
 variable {G S A B}
+
+/-- The endomorphism and Hecke comparisons commute on arbitrary scalar-extended kernels. -/
+@[simp]
+theorem intertwiningMapBaseChangeAlgEquiv_map (z : B ⊗[A] permutationHeckeModule G S A) :
+    intertwiningMapBaseChangeAlgEquiv G S A B
+        (Algebra.TensorProduct.map (AlgHom.id B B)
+          (toIntertwiningMapAlgEquiv G S A).toAlgHom z) =
+      toIntertwiningMapAlgEquiv G S B (baseChangeAlgEquiv G S A B z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul b h =>
+    simp only [intertwiningMapBaseChangeAlgEquiv, AlgEquiv.trans_apply,
+      Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+      AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq, AlgHom.id_apply,
+      AlgEquiv.symm_apply_apply]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The inverse comparison sends a centralizer orbit matrix to its integral pure tensor. -/
+@[simp]
+theorem intertwiningMapBaseChangeAlgEquiv_symm_orbitBasis
+    (q : orbitRel.Quotient G (S × S)) :
+    (intertwiningMapBaseChangeAlgEquiv G S A B).symm
+        (toIntertwiningMap G S B (orbitBasis G S B q)) =
+      1 ⊗ₜ[A] toIntertwiningMap G S A (orbitBasis G S A q) := by
+  simp only [← toIntertwiningMapAlgEquiv_apply]
+  apply (intertwiningMapBaseChangeAlgEquiv G S A B).injective
+  simp only [AlgEquiv.apply_symm_apply, intertwiningMapBaseChangeAlgEquiv,
+    AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq,
+    AlgEquiv.symm_apply_apply, baseChangeAlgEquiv_tmul, map_orbitBasis, one_smul]
 
 /-- The equivariant endomorphism comparison extends every matrix coefficient, with the first
 index being the output and the second index the input. -/
 @[simp]
-theorem intertwiningScalarExtensionAlgEquiv_tmul_coeff (b : B)
+theorem coeff_intertwiningMapBaseChangeAlgEquiv_tmul_apply_single (b : B)
     (f : (Representation.ofMulAction A G S).IntertwiningMap (Representation.ofMulAction A G S))
     (x y : S) :
-    (intertwiningScalarExtensionAlgEquiv G S A B (b ⊗ₜ f)
+    (intertwiningMapBaseChangeAlgEquiv G S A B (b ⊗ₜ f)
         (MonoidAlgebra.single y 1)).coeff x =
       b * algebraMap A B ((f (MonoidAlgebra.single y 1)).coeff x) := by
-  simp [intertwiningScalarExtensionAlgEquiv, coeff_toIntertwiningMap_apply, toEnd_single]
+  simp [intertwiningMapBaseChangeAlgEquiv, coeff_toIntertwiningMap_apply, toEnd_single]
+
+/-- On a pure tensor, the centralizer comparison is ordinary base change conjugated by the
+canonical identification of the scalar-extended permutation representation. -/
+theorem intertwiningMapBaseChangeAlgEquiv_tmul (b : B)
+    (f : (Representation.ofMulAction A G S).IntertwiningMap (Representation.ofMulAction A G S)) :
+    intertwiningMapBaseChangeAlgEquiv G S A B (b ⊗ₜ f) =
+      b • (baseChangeOfMulActionEquiv A B G S).toIntertwiningMap.comp
+        ((f.baseChange B).comp (baseChangeOfMulActionEquiv A B G S).symm.toIntertwiningMap) := by
+  refine Representation.IntertwiningMap.ext <| MonoidAlgebra.lhom_ext' fun y ↦
+    LinearMap.ext_ring <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_
+  simp [coeff_intertwiningMapBaseChangeAlgEquiv_tmul_apply_single,
+    baseChangeOfMulActionEquiv_symm_single,
+    coeff_baseChangeOfMulActionEquiv_one_tmul]
 
 end TauCeti.PermutationHecke
