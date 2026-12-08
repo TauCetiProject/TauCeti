@@ -5,9 +5,10 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Combination
+public import TauCeti.Analysis.Convex.Combination
 public import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Real.Sqrt
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.Normed.Module.Convex
 
 /-!
@@ -50,7 +51,6 @@ induction on `k`; this greedy choice replaces the average over all `k`-tuples of
 public section
 
 open Finset
-open scoped RealInnerProductSpace
 
 namespace TauCeti
 
@@ -65,28 +65,11 @@ barycentre `f = ∑ i, w i • z i`, and any vector `u`, the mean of `‖u + (f 
 is `‖u‖ ^ 2 + (∑ i, w i * ‖z i‖ ^ 2 - ‖f‖ ^ 2)`: the cross term averages to zero. -/
 theorem sum_mul_norm_add_sub_sq (hw : ∑ i, w i = 1) (hf : ∑ i, w i • z i = f) (u : E) :
     ∑ i, w i * ‖u + (f - z i)‖ ^ 2 = ‖u‖ ^ 2 + (∑ i, w i * ‖z i‖ ^ 2 - ‖f‖ ^ 2) := by
-  have h (v : E) : ∑ i, w i * ⟪v, z i⟫ = ⟪v, f⟫ := by
-    simp_rw [← hf, inner_sum, inner_smul_right]
-  have hterm (i : ι) : w i * ‖u + (f - z i)‖ ^ 2 =
-      w i * (‖u‖ ^ 2 + 2 * ⟪u, f⟫ + ‖f‖ ^ 2) - 2 * (w i * ⟪u, z i⟫) -
-        2 * (w i * ⟪f, z i⟫) + w i * ‖z i‖ ^ 2 := by
-    rw [norm_add_sq_real, norm_sub_sq_real, inner_sub_right]
-    ring
-  simp_rw [hterm, sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum, hw, h,
-    real_inner_self_eq_norm_sq]
-  ring
-
-/-- For nonnegative weights `w` of sum `1` and real numbers `a i`, some `a i` is at most the mean
-`∑ i, w i * a i`. -/
-private theorem exists_le_sum_mul (hw₀ : ∀ i, 0 ≤ w i) (hw : ∑ i, w i = 1) (a : ι → ℝ) :
-    ∃ i, a i ≤ ∑ j, w j * a j := by
-  have hpos : 0 < ∑ i, w i := by
-    rw [hw]
-    exact one_pos
-  have h := inf_le_centerMass (f := a) (fun i _ ↦ hw₀ i) hpos
-  obtain ⟨i, -, hi⟩ := exists_mem_eq_inf' (nonempty_of_sum_ne_zero hpos.ne') a
-  rw [hi, centerMass_eq_of_sum_1 _ _ hw] at h
-  exact ⟨i, h⟩
+  have h := sum_mul_norm_sub_sq_eq univ (by simpa using hw) (u + f) z
+  have hzero := sum_mul_norm_sub_sq_eq univ (by simpa using hw) (0 : E) z
+  simp only [hf, zero_sub, norm_neg, add_sub_cancel_right] at h hzero
+  simp_rw [← add_sub_assoc]
+  linarith
 
 /-- **Maurey's sampling lemma, sum form.** For nonnegative weights `w` of sum `1` and points
 `z i` with barycentre `f = ∑ i, w i • z i`, for every `k` there are indices `j 0, …, j (k - 1)`,
@@ -100,7 +83,8 @@ theorem exists_norm_nsmul_sub_sum_sq_le (hw₀ : ∀ i, 0 ≤ w i) (hw : ∑ i, 
   | zero => exact ⟨Fin.elim0, by simp⟩
   | succ k ih =>
     obtain ⟨j, hj⟩ := ih
-    obtain ⟨i, hi⟩ := exists_le_sum_mul hw₀ hw fun i ↦ ‖(k • f - ∑ l, z (j l)) + (f - z i)‖ ^ 2
+    obtain ⟨i, -, hi⟩ := univ.exists_le_sum_mul_of_sum_eq_one (fun i _ ↦ hw₀ i) hw
+      fun i ↦ ‖(k • f - ∑ l, z (j l)) + (f - z i)‖ ^ 2
     rw [sum_mul_norm_add_sub_sq hw hf] at hi
     refine ⟨Fin.cons i j, ?_⟩
     have hsum : (k + 1) • f - ∑ l, z (Fin.cons (α := fun _ ↦ ι) i j l) =
