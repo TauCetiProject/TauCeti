@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Order.Filter.Extr
 import Mathlib.Algebra.QuadraticDiscriminant
-import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
 # Convex quadratics under linear equality constraints
@@ -24,8 +24,6 @@ In statistics this is the system of generalized least squares and of universal k
 
 ## Main results
 
-* `Matrix.exists_mulVec_eq_iff_forall_dotProduct_eq_zero`: the range of a matrix `F` over a field
-  is the annihilator of the kernel of `Fᵀ`, in coordinates.
 * `Matrix.PosSemidef.isMinOn_dotProduct_mulVec_sub_iff`: a point `w` of the affine set
   `Fᵀ v = f₀` minimizes the quadratic on that set if and only if `K w + F μ = k` for some `μ`.
 * `Matrix.PosSemidef.exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq`: the bordered system
@@ -47,36 +45,6 @@ open Matrix
 
 namespace Matrix
 
-section Field
-
-variable {ι κ 𝕜 : Type*} [Fintype ι] [Fintype κ] [Field 𝕜]
-
-/-- **The range of a matrix over a field is the annihilator of the kernel of its transpose**:
-`F μ = r` has a solution `μ` if and only if `d ⬝ᵥ r = 0` for every `d` with `Fᵀ d = 0`. -/
-theorem exists_mulVec_eq_iff_forall_dotProduct_eq_zero (F : Matrix ι κ 𝕜) (r : ι → 𝕜) :
-    (∃ μ, F *ᵥ μ = r) ↔ ∀ d, Fᵀ *ᵥ d = 0 → d ⬝ᵥ r = 0 := by
-  classical
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨μ, rfl⟩ d hd
-    rw [← dotProduct_transpose_mulVec, hd, dotProduct_zero]
-  · by_contra hr
-    have hr' : r ∉ LinearMap.range F.mulVecLin := fun ⟨μ, hμ⟩ ↦ hr ⟨μ, hμ⟩
-    obtain ⟨φ, hφr, hφ⟩ := Submodule.exists_le_ker_of_notMem hr'
-    -- the functional `φ` is the dot product with a vector
-    have hd (v : ι → 𝕜) : (fun i ↦ φ (Pi.single i 1)) ⬝ᵥ v = φ v := by
-      rw [LinearMap.pi_apply_eq_sum_univ φ v, dotProduct]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [smul_eq_mul, mul_comm]
-      congr 2
-      ext j
-      rw [Pi.single_apply]
-      exact if_congr eq_comm rfl rfl
-    refine hφr ((hd r).symm.trans (h _ (funext fun j ↦ ?_)))
-    have hj : φ (F *ᵥ Pi.single j 1) = 0 := hφ ⟨Pi.single j 1, rfl⟩
-    rwa [← hd, ← dotProduct_transpose_mulVec, single_one_dotProduct] at hj
-
-end Field
-
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
 namespace PosSemidef
@@ -91,9 +59,7 @@ theorem isMinOn_dotProduct_mulVec_sub_iff (hK : K.PosSemidef) (F : Matrix ι κ 
     {f₀ : κ → ℝ} {w : ι → ℝ} (hw : Fᵀ *ᵥ w = f₀) :
     IsMinOn (fun v ↦ v ⬝ᵥ K *ᵥ v - 2 * (v ⬝ᵥ k)) {v | Fᵀ *ᵥ v = f₀} w ↔
       ∃ μ, K *ᵥ w + F *ᵥ μ = k := by
-  have hKt : Kᵀ = K := by
-    rw [← conjTranspose_eq_transpose_of_trivial]
-    exact hK.isHermitian
+  have hKt : Kᵀ = K := hK.isHermitian.isSymm.eq
   -- the increment of the quadratic along a direction `d`
   have hexp (d : ι → ℝ) : (w + d) ⬝ᵥ K *ᵥ (w + d) - 2 * ((w + d) ⬝ᵥ k) -
       (w ⬝ᵥ K *ᵥ w - 2 * (w ⬝ᵥ k)) = d ⬝ᵥ K *ᵥ d - 2 * (d ⬝ᵥ (k - K *ᵥ w)) := by
@@ -114,7 +80,9 @@ theorem isMinOn_dotProduct_mulVec_sub_iff (hK : K.PosSemidef) (F : Matrix ι κ 
       have hdisc := discrim_le_zero hq
       rw [discrim, mul_zero, sub_zero] at hdisc
       exact pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by linarith) (sq_nonneg _))
-    obtain ⟨μ, hμ⟩ := (exists_mulVec_eq_iff_forall_dotProduct_eq_zero F _).2 horth
+    obtain ⟨μ, hμ⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero F _).2
+      fun d hd ↦ horth d (by rwa [mulVec_transpose])
+    rw [mulVecLin_apply] at hμ
     exact ⟨μ, by rw [hμ, add_sub_cancel]⟩
   · rintro ⟨μ, hμ⟩ v hv
     rw [Set.mem_ofPred_eq] at hv
@@ -135,12 +103,11 @@ theorem exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq (hK : K.PosSemidef)
     (hf : ∃ w, Fᵀ *ᵥ w = f₀) : ∃ w μ, K *ᵥ w + F *ᵥ μ = k ∧ Fᵀ *ᵥ w = f₀ := by
   obtain ⟨v₀, rfl⟩ := hk
   obtain ⟨w₀, rfl⟩ := hf
-  have hKt : Kᵀ = K := by
-    rw [← conjTranspose_eq_transpose_of_trivial]
-    exact hK.isHermitian
+  have hKt : Kᵀ = K := hK.isHermitian.isSymm.eq
   -- the right side is orthogonal to the kernel of the symmetric bordered matrix
-  obtain ⟨y, hy⟩ := (exists_mulVec_eq_iff_forall_dotProduct_eq_zero (fromBlocks K F Fᵀ 0)
+  obtain ⟨y, hy⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero (fromBlocks K F Fᵀ 0)
     (Sum.elim (K *ᵥ v₀) (Fᵀ *ᵥ w₀))).2 fun d hd ↦ by
+      rw [← mulVec_transpose] at hd
       rw [fromBlocks_transpose, transpose_transpose, transpose_zero, hKt, fromBlocks_mulVec,
         zero_mulVec, add_zero] at hd
       have hl : K *ᵥ (d ∘ Sum.inl) + F *ᵥ (d ∘ Sum.inr) = 0 :=
@@ -154,7 +121,7 @@ theorem exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq (hK : K.PosSemidef)
       have hm : F *ᵥ (d ∘ Sum.inr) = 0 := by rwa [hu, zero_add] at hl
       rw [← Sum.elim_comp_inl_inr d, sumElim_dotProduct_sumElim, ← dotProduct_transpose_mulVec,
         hKt, hu, dotProduct_zero, dotProduct_transpose_mulVec, hm, dotProduct_zero, add_zero]
-  rw [fromBlocks_mulVec, zero_mulVec, add_zero, Sum.elim_eq_iff] at hy
+  rw [mulVecLin_apply, fromBlocks_mulVec, zero_mulVec, add_zero, Sum.elim_eq_iff] at hy
   exact ⟨y ∘ Sum.inl, y ∘ Sum.inr, hy⟩
 
 end PosSemidef

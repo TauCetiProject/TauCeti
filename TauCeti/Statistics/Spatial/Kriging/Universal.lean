@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Spatial.Kriging.Simple
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 
 /-!
 # Universal kriging: best linear unbiased prediction
@@ -38,8 +39,6 @@ covariances with `ε(x₀)`.
   unbiased predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
 * `TauCeti.ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq`: for weights with
   `𝐅ᵀw = f(x₀)` the mean squared error does not depend on `β`.
-* `TauCeti.affineMSE_zero_eq_of_integral_eq_zero`: for a centred second-order field, under any
-  measure, `E(ε(x₀) − wᵀε)² = k₀ − 2wᵀ𝐤 + wᵀ𝐊w`.
 * `TauCeti.isBLUP_iff`: `w` gives a best linear unbiased predictor if and only if the bordered
   kriging system `𝐊w + 𝐅μ = 𝐤`, `𝐅ᵀw = f(x₀)` has a solution `μ`;
   `TauCeti.isBLUP_iff_isMinOn` is the variational form.
@@ -50,8 +49,10 @@ covariances with `ε(x₀)`.
 * `TauCeti.IsBLUP.ae_eq`: any two best linear unbiased predictors agree almost surely, for
   every `β`.
 
-The measure is finite, and nonzero where the statement needs it; a probability measure is the
-case of interest. Every theorem about mean squared errors assumes square integrability: for a
+The unbiasedness criteria assume a finite nonzero measure and an integrable residual field.
+The kriging-system and optimality theorems assume a finite measure and a second-order residual
+field, and require a nonzero measure where stated. The algebraic identities for `ukMSE` impose
+no measure or integrability assumptions. A probability measure is the case of interest; for a
 non-integrable square the Bochner integral is the junk value `0`.
 
 The definitions and the statements follow `MSSS/Geostatistics/Kriging.lean` of B. Braams,
@@ -169,8 +170,9 @@ theorem IsBLUP.ukMSE_le {P : Measure Ω} {ε : T → Ω → ℝ} {f : T → Fin 
     ukMSE P ε f x x₀ β 0 w ≤ ukMSE P ε f x x₀ β c' w' :=
   h.2 c' w' h' β
 
-/-- A chosen best linear unbiased predictor of `Z_β(x₀)` (its weights). It is one whenever an
-unbiased predictor exists, by `isBLUP_blupWeights`; otherwise it is an arbitrary vector. -/
+/-- A chosen best linear unbiased predictor of `Z_β(x₀)` (its weights). By `isBLUP_blupWeights`,
+it is one for a centred second-order residual field under a finite measure whenever `f(x₀)`
+lies in the column space of `𝐅ᵀ`; otherwise it is an arbitrary vector. -/
 noncomputable def blupWeights (P : Measure Ω) (ε : T → Ω → ℝ) (f : T → Fin p → ℝ) (x : ι → T)
     (x₀ : T) : ι → ℝ :=
   Classical.epsilon fun w ↦ IsBLUP P ε f x x₀ w
@@ -260,43 +262,6 @@ theorem ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq (P : Measure Ω) 
   rw [ukMSE_def, affineMSE_def]
   simp only [ukError_eq]
   simp only [hw, sub_self, zero_dotProduct, sub_zero, zero_add]
-
-/-- **The mean squared error of a centred field**: for a second-order field `ε` that is centred
-at `x₀` and at the sites, `E(ε(x₀) − wᵀε)² = k₀ − 2wᵀ𝐤 + wᵀ𝐊w`. The measure is arbitrary. -/
-theorem affineMSE_zero_eq_of_integral_eq_zero (hε : IsSecondOrderField ε P)
-    (hc : ∀ t, P[ε t] = 0) (w : ι → ℝ) :
-    affineMSE P (fun i ↦ ε (x i)) (ε x₀) 0 w =
-      Var[ε x₀; P] - 2 * (w ⬝ᵥ crossCov P ε x x₀) + w ⬝ᵥ obsCov P ε x *ᵥ w := by
-  have hX : MemLp (ε x₀) 2 P := hε.memLp x₀
-  have hY (i : ι) : MemLp (ε (x i)) 2 P := hε.memLp (x i)
-  have hS : MemLp (fun ω ↦ ∑ i, w i * ε (x i) ω) 2 P :=
-    memLp_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)
-  -- for centred variables the variance and the covariances are plain second moments
-  have hcov (g : Ω → ℝ) (hg : P[g] = 0) (i : ι) : cov[ε (x i), g; P] = ∫ ω, ε (x i) ω * g ω ∂P := by
-    simp only [covariance, hc, hg, sub_zero]
-  have hmul (g : Ω → ℝ) (hg : MemLp g 2 P) :
-      ∫ ω, (∑ i, w i * ε (x i) ω) * g ω ∂P = ∑ i, w i * ∫ ω, ε (x i) ω * g ω ∂P := by
-    have hI (i : ι) : Integrable (fun ω ↦ w i * (ε (x i) ω * g ω)) P :=
-      ((hY i).integrable_mul hg).const_mul (w i)
-    simp only [Finset.sum_mul, mul_assoc]
-    rw [integral_finsetSum _ fun i _ ↦ hI i]
-    simp only [integral_const_mul]
-  have hSS : ∫ ω, (∑ i, w i * ε (x i) ω) ^ 2 ∂P = w ⬝ᵥ obsCov P ε x *ᵥ w := by
-    simp only [sq, hmul _ hS, dotProduct, mulVec, obsCov_apply, hcov _ (hc _)]
-    refine Finset.sum_congr rfl fun i _ ↦ congrArg (w i * ·) ?_
-    rw [integral_congr_ae (.of_forall fun ω ↦ mul_comm (ε (x i) ω) _), hmul _ (hY i)]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [mul_comm]
-    exact congrArg (· * w j) (integral_congr_ae (.of_forall fun ω ↦ mul_comm _ _))
-  have hXX : Integrable (fun ω ↦ ε x₀ ω ^ 2) P := hX.integrable_sq
-  have hSX : Integrable (fun ω ↦ 2 * ((∑ i, w i * ε (x i) ω) * ε x₀ ω)) P :=
-    (hS.integrable_mul hX).const_mul 2
-  have hD : Integrable (fun ω ↦ ε x₀ ω ^ 2 - 2 * ((∑ i, w i * ε (x i) ω) * ε x₀ ω)) P :=
-    hXX.sub hSX
-  rw [affineMSE_def, variance_of_integral_eq_zero hX.aemeasurable (hc x₀), ← hSS]
-  simp only [dotProduct, crossCov_apply, hcov _ (hc x₀), ← hmul _ hX, sub_zero]
-  rw [← integral_const_mul, ← integral_sub hXX hSX, ← integral_add hD hS.integrable_sq]
-  exact integral_congr_ae (.of_forall fun ω ↦ by ring)
 
 /-! ### The kriging system -/
 
@@ -392,33 +357,16 @@ theorem IsBLUP.ae_eq [IsFiniteMeasure P] (hε : IsSecondOrderField ε P) {w w' :
     (h : IsBLUP P ε f x x₀ w) (h' : IsBLUP P ε f x x₀ w') (β : Fin p → ℝ) :
     (fun ω ↦ ∑ i, w i * (f (x i) ⬝ᵥ β + ε (x i) ω)) =ᵐ[P]
       fun ω ↦ ∑ i, w' i * (f (x i) ⬝ᵥ β + ε (x i) ω) := by
-  -- by the parallelogram identity, two square-integrable functions agree almost everywhere when
-  -- the second moment of each is at most that of their mean
-  have key {a b : Ω → ℝ} (ha : MemLp a 2 P) (hb : MemLp b 2 P)
-      (h1 : ∫ ω, a ω ^ 2 ∂P ≤ ∫ ω, ((a ω + b ω) / 2) ^ 2 ∂P)
-      (h2 : ∫ ω, b ω ^ 2 ∂P ≤ ∫ ω, a ω ^ 2 ∂P) : ∀ᵐ ω ∂P, a ω = b ω := by
-    have I1 : Integrable (fun ω ↦ a ω ^ 2 / 2 + b ω ^ 2 / 2) P :=
-      (ha.integrable_sq.div_const 2).add (hb.integrable_sq.div_const 2)
-    have I3 : Integrable (fun ω ↦ (a ω - b ω) ^ 2) P := (ha.sub hb).integrable_sq
-    have hpar : ∫ ω, ((a ω + b ω) / 2) ^ 2 ∂P =
-        (∫ ω, a ω ^ 2 ∂P) / 2 + (∫ ω, b ω ^ 2 ∂P) / 2 - (∫ ω, (a ω - b ω) ^ 2 ∂P) / 4 := by
-      rw [← integral_div, ← integral_div, ← integral_div,
-        ← integral_add (ha.integrable_sq.div_const 2) (hb.integrable_sq.div_const 2),
-        ← integral_sub I1 (I3.div_const 4)]
-      exact integral_congr_ae (.of_forall fun ω ↦ by ring)
-    have h0 : ∫ ω, (a ω - b ω) ^ 2 ∂P = 0 :=
-      le_antisymm (by linarith) (integral_nonneg fun ω ↦ sq_nonneg _)
-    filter_upwards [(integral_eq_zero_iff_of_nonneg (fun ω ↦ sq_nonneg _) I3).1 h0] with ω hω
-    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)
   -- the mean of the two weight vectors is unbiased, so its mean squared error is not smaller
   have hU : IsUnbiasedPredictor P ε f x x₀ 0 ((2 : ℝ)⁻¹ • (w + w')) := fun β' ↦ by
     simp only [ukError_midpoint]
     rw [integral_div, integral_add ((memLp_ukError x x₀ hε β' 0 w).integrable one_le_two)
       ((memLp_ukError x x₀ hε β' 0 w').integrable one_le_two), h.1 β', h'.1 β', add_zero,
       zero_div]
-  filter_upwards [key (memLp_ukError (f := f) x x₀ hε β 0 w) (memLp_ukError x x₀ hε β 0 w')
+  filter_upwards [ae_eq_of_integral_sq_le_integral_sq_midpoint
+    (memLp_ukError (f := f) x x₀ hε β 0 w) (memLp_ukError x x₀ hε β 0 w')
     (by simpa only [ukMSE_def, ukError_midpoint] using h.ukMSE_le hU β)
-    (by simpa only [ukMSE_def] using h'.ukMSE_le h.1 β)] with ω hω
+    (by simpa only [ukMSE_def, ukError_midpoint] using h'.ukMSE_le hU β)] with ω hω
   linarith
 
 end TauCeti
