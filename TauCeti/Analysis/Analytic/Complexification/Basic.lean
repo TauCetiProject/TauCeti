@@ -52,8 +52,8 @@ conjugation near the point, not only the one constructed here.
   `complexifyPi_apply_star`, `norm_complexifyPi_le` and `norm_complexifyPi_le_two_pow`; it is
   `ℝ`-linear (`complexifyPi_zero`, `complexifyPi_add`, `complexifyPi_smul`).
 * `FormalMultilinearSeries.complexifyPi`: the termwise complexification of a power series, with
-  `FormalMultilinearSeries.le_radius_complexifyPi` and
-  `FormalMultilinearSeries.le_radius_complexifyPi_two_mul`.
+  `FormalMultilinearSeries.radius_div_le_radius_complexifyPi` and
+  `FormalMultilinearSeries.radius_div_le_radius_complexifyPi_two`.
 * `AnalyticAt.exists_complexification`: a real analytic function has, on a polydisc around the
   point, a complex analytic extension compatible with conjugation.
 * `AnalyticAt.exists_complexification_pi`: the same for real analytic maps to `κ → ℝ`.
@@ -247,18 +247,16 @@ theorem complexifyPi_smul (c : ℝ) : (c • p).complexifyPi = (c : ℂ) • p.c
   simp
 
 /-- Complexification divides the radius of convergence by at most `card ι`. -/
-theorem le_radius_complexifyPi {r : ℝ≥0} (hr : ((Fintype.card ι * r : ℝ≥0) : ℝ≥0∞) < p.radius) :
-    (r : ℝ≥0∞) ≤ p.complexifyPi.radius :=
-  le_radius_of_norm_le_mul_pow (c := Fintype.card ι)
-    (fun n ↦ by simpa using (p n).norm_complexifyPi_le) hr
+theorem radius_div_le_radius_complexifyPi :
+    p.radius / Fintype.card ι ≤ p.complexifyPi.radius :=
+  radius_div_le_radius_of_isBigO (c := Fintype.card ι) <| .of_norm_le fun n ↦ by
+    simpa using (p n).norm_complexifyPi_le
 
-/-- Every radius whose double lies below the radius of the real series is a lower bound for the
-radius of the complexified series. -/
-theorem le_radius_complexifyPi_two_mul {r : ℝ≥0}
-    (hr : (((2 : ℝ≥0) * r : ℝ≥0) : ℝ≥0∞) < p.radius) :
-    (r : ℝ≥0∞) ≤ p.complexifyPi.radius :=
-  le_radius_of_norm_le_mul_pow (c := 2)
-    (fun n ↦ by simpa using (p n).norm_complexifyPi_le_two_pow) hr
+/-- Complexification divides the radius of convergence by at most `2`. -/
+theorem radius_div_le_radius_complexifyPi_two :
+    p.radius / 2 ≤ p.complexifyPi.radius :=
+  radius_div_le_radius_of_isBigO (c := 2) <| .of_norm_le fun n ↦ by
+    simpa using (p n).norm_complexifyPi_le_two_pow
 
 /-- On real arguments, the sum of the complexified series is the sum of the real series. -/
 @[simp]
@@ -380,12 +378,14 @@ theorem exists_complexification {f : (ι → ℝ) → ℝ} {a : ι → ℝ} (hf 
   set r : ℝ≥0 := s / (m + 1) with hr
   have hs0' : (0 : ℝ≥0) < s := by exact_mod_cast hs0
   have hr0 : 0 < r := div_pos hs0' (by positivity)
-  have hmr : m * r < s := by
-    rw [hr, mul_div_assoc', div_lt_iff₀ (by positivity), mul_comm]
-    exact mul_lt_mul_of_pos_left (lt_add_one m) hs0'
   have hrs : r ≤ s := div_le_self zero_le (le_add_of_nonneg_left zero_le)
   have hrP : (r : ℝ≥0∞) ≤ p.complexifyPi.radius :=
-    p.le_radius_complexifyPi ((ENNReal.coe_lt_coe.2 hmr).trans (hsR.trans_le hR.r_le))
+    calc (r : ℝ≥0∞)
+        = (s : ℝ≥0∞) / ((m : ℝ≥0∞) + 1) := by
+          rw [hr, ENNReal.coe_div (by positivity), ENNReal.coe_add, ENNReal.coe_one]
+      _ ≤ p.radius / Fintype.card ι :=
+          ENNReal.div_le_div (hsR.le.trans hR.r_le) (by simp [m])
+      _ ≤ p.complexifyPi.radius := p.radius_div_le_radius_complexifyPi
   have hP := (p.complexifyPi.hasFPowerSeriesOnBall ((ENNReal.coe_pos.2 hr0).trans_le hrP)).comp_sub
     (fun i ↦ (a i : ℂ))
   rw [zero_add] at hP

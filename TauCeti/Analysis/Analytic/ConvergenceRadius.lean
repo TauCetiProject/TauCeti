@@ -13,51 +13,57 @@ Taking partial sums of a formal multilinear series commutes with continuous line
 This allows coefficientwise linear operations to pass through finite approximations.
 The empty partial sum vanishes, each partial sum extends the previous one by a single term, and
 every partial sum of positive length evaluated at `0` equals the constant term `p 0 fun _ ↦ 0`.
-A geometric bound on coefficient norms also gives a comparison of convergence radii, even when
-the two series are defined over different normed fields.
+An asymptotic geometric bound `‖q n‖ = O(c ^ n * ‖p n‖)` on coefficient norms yields the direct
+convergence-radius comparison `p.radius / c ≤ q.radius`, even when the two series are defined
+over different normed fields.
 -/
 
 public section
 
 section PartialSum
 
-variable {𝕜 E F G : Type*} [Semiring 𝕜]
+variable {𝕜 E F : Type*} [Semiring 𝕜]
   [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
   [ContinuousConstSMul 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F]
-  [ContinuousAdd F] [ContinuousConstSMul 𝕜 F] [AddCommMonoid G] [Module 𝕜 G]
-  [TopologicalSpace G] [ContinuousAdd G] [ContinuousConstSMul 𝕜 G]
+  [ContinuousAdd F] [ContinuousConstSMul 𝕜 F]
 
-/-- A partial sum of the composed series is the image of the original partial sum. -/
-@[simp]
-theorem ContinuousLinearMap.compFormalMultilinearSeries_partialSum (f : F →L[𝕜] G)
-    (p : FormalMultilinearSeries 𝕜 E F) (n : ℕ) (x : E) :
-    (f.compFormalMultilinearSeries p).partialSum n x = f (p.partialSum n x) := by
-  simp [FormalMultilinearSeries.partialSum]
+namespace FormalMultilinearSeries
 
 /-- The partial sum of length `0` is `0`. -/
 @[simp]
-theorem FormalMultilinearSeries.partialSum_zero (p : FormalMultilinearSeries 𝕜 E F) (x : E) :
+theorem partialSum_zero (p : FormalMultilinearSeries 𝕜 E F) (x : E) :
     p.partialSum 0 x = 0 :=
   Finset.sum_range_zero _
 
 /-- The partial sum of length `n + 1` is the partial sum of length `n` plus the `n`-th term. -/
-theorem FormalMultilinearSeries.partialSum_succ (p : FormalMultilinearSeries 𝕜 E F) (n : ℕ)
-    (x : E) : p.partialSum (n + 1) x = p.partialSum n x + p n fun _ ↦ x :=
+theorem partialSum_succ (p : FormalMultilinearSeries 𝕜 E F) (n : ℕ) (x : E) :
+    p.partialSum (n + 1) x = p.partialSum n x + p n fun _ ↦ x :=
   Finset.sum_range_succ _ _
 
 /-- Every partial sum of positive length evaluated at `0` equals the constant term
 `p 0 fun _ ↦ 0`. -/
 @[simp]
-theorem FormalMultilinearSeries.partialSum_apply_zero_of_pos (p : FormalMultilinearSeries 𝕜 E F)
+theorem partialSum_apply_zero_of_pos (p : FormalMultilinearSeries 𝕜 E F)
     {n : ℕ} (hn : 0 < n) : p.partialSum n 0 = p 0 fun _ ↦ 0 := by
-  rw [FormalMultilinearSeries.partialSum, Finset.sum_eq_single 0]
+  rw [partialSum, Finset.sum_eq_single 0]
   · exact fun k _ hk ↦ (p k).map_coord_zero ⟨0, Nat.pos_of_ne_zero hk⟩ rfl
-  · exact fun h0 ↦ absurd (Finset.mem_range.2 hn) h0
+  · simp [hn]
+
+end FormalMultilinearSeries
+
+/-- A partial sum of the composed series is the image of the original partial sum. -/
+@[simp]
+theorem ContinuousLinearMap.compFormalMultilinearSeries_partialSum {G : Type*} [AddCommMonoid G]
+    [Module 𝕜 G] [TopologicalSpace G] [ContinuousAdd G] [ContinuousConstSMul 𝕜 G]
+    (f : F →L[𝕜] G) (p : FormalMultilinearSeries 𝕜 E F) (n : ℕ) (x : E) :
+    (f.compFormalMultilinearSeries p).partialSum n x = f (p.partialSum n x) := by
+  simp [FormalMultilinearSeries.partialSum]
 
 end PartialSum
 
 namespace FormalMultilinearSeries
 
+open Filter
 open scoped NNReal ENNReal
 
 variable {𝕜 𝕜' E E' F F' : Type*} [NontriviallyNormedField 𝕜]
@@ -65,18 +71,27 @@ variable {𝕜 𝕜' E E' F F' : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup E'] [NormedSpace 𝕜' E']
   [NormedAddCommGroup F'] [NormedSpace 𝕜' F']
 
-/-- If the coefficient norms of `q` are bounded by those of `p` times `c ^ n`, every radius
-whose product with `c` lies below the radius of `p` is a lower bound for the radius of `q`.
-The series may have different scalar fields and different source and target spaces. -/
-theorem le_radius_of_norm_le_mul_pow {p : FormalMultilinearSeries 𝕜 E F}
-    {q : FormalMultilinearSeries 𝕜' E' F'} {c r : ℝ≥0}
-    (h : ∀ n, ‖q n‖ ≤ (c : ℝ) ^ n * ‖p n‖)
-    (hr : ((c * r : ℝ≥0) : ℝ≥0∞) < p.radius) : (r : ℝ≥0∞) ≤ q.radius := by
-  obtain ⟨C, -, hC⟩ := p.norm_mul_pow_le_of_lt_radius hr
-  refine le_radius_of_bound _ C fun n ↦ ?_
-  calc
-    ‖q n‖ * (r : ℝ) ^ n ≤ (c : ℝ) ^ n * ‖p n‖ * (r : ℝ) ^ n := by gcongr; exact h n
-    _ = ‖p n‖ * ((c * r : ℝ≥0) : ℝ) ^ n := by push_cast; ring
-    _ ≤ C := hC n
+/-- If `‖q n‖ = O(c ^ n * ‖p n‖)` as `n → ∞`, then the convergence radius of `q` is at least
+`p.radius / c`. The series may have different scalar fields and different source and target
+spaces. -/
+theorem radius_div_le_radius_of_isBigO {p : FormalMultilinearSeries 𝕜 E F}
+    {q : FormalMultilinearSeries 𝕜' E' F'} {c : ℝ≥0}
+    (h : (fun n ↦ ‖q n‖) =O[atTop] fun n ↦ (c : ℝ) ^ n * ‖p n‖) :
+    p.radius / c ≤ q.radius := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · suffices q.radius = ⊤ by simp [this]
+    refine q.radius_eq_top_of_eventually_eq_zero ?_
+    obtain ⟨C, hC⟩ := h.bound
+    filter_upwards [hC, eventually_ne_atTop 0] with n hn hn0
+    exact norm_le_zero_iff.1 (by simpa [zero_pow hn0] using hn)
+  · have hc' : (c : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hc
+    rw [ENNReal.div_le_iff hc' ENNReal.coe_ne_top]
+    refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
+    rw [← ENNReal.div_le_iff hc' ENNReal.coe_ne_top, ← ENNReal.coe_div hc]
+    refine q.le_radius_of_isBigO ?_
+    refine (h.mul (Asymptotics.isBigO_refl (fun n ↦ ((r / c : ℝ≥0) : ℝ) ^ n) atTop)).trans ?_
+    refine ((p.isLittleO_one_of_lt_radius hr).isBigO).congr_left fun n ↦ ?_
+    rw [NNReal.coe_div, mul_right_comm, ← mul_pow, mul_div_cancel₀ _ (NNReal.coe_ne_zero.2 hc),
+      mul_comm]
 
 end FormalMultilinearSeries
