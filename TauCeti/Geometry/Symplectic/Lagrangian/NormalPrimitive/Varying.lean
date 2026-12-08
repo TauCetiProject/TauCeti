@@ -257,7 +257,9 @@ theorem extDeriv_normalPrimitiveForm_apply_self_of_mem {y : V} (hy : y ∈ L)
   set P := L.projectionL F h with hP
   -- `v = a + ν` with `a = P v ∈ L` and `ν = v - P v ∈ F`, and `J(y)` swaps the two summands.
   have ha : P v ∈ L := projectionL_apply_mem h v
-  have hν : v - P v ∈ F := sub_projection_mem h.isCompl v
+  have hν : v - P v ∈ F := by
+    rw [coe_projectionL]
+    exact sub_projection_mem h.isCompl v
   have hPJa : P (J y (P v)) = 0 := projectionL_apply_eq_zero_of_mem_right h (hJL _ ha)
   have hPJν : P (J y (v - P v)) = J y (v - P v) := (projectionL_eq_self_iff h _).2 (hJF _ hν)
   have hPJv : P (J y v) = J y (v - P v) := by
@@ -281,7 +283,9 @@ theorem extDeriv_normalPrimitiveForm_pos_of_mem {y : V} (hy : y ∈ L)
     rcases eq_or_ne a 0 with rfl | ha0
     · simp
     · exact (hGpos a ha ha0).le
-  have hν : v - P v ∈ F := sub_projection_mem h.isCompl v
+  have hν : v - P v ∈ F := by
+    rw [coe_projectionL]
+    exact sub_projection_mem h.isCompl v
   have hJν : J y (v - P v) ∈ L := hJF _ hν
   rw [h.extDeriv_normalPrimitiveForm_apply_self_of_mem hy hJ hG hJL hJF hJJ]
   rcases eq_or_ne (P v) 0 with ha | ha
