@@ -84,14 +84,16 @@ theorem point_apply (B : Neighbourhood R Ω) (x : B.obj.left) :
 theorem ext {B C : Neighbourhood R Ω}
     (hleft : B.obj.left = C.obj.left)
     (hpoint : HEq B.point C.point) : B = C := by
-  rcases B with ⟨⟨Bleft, ⟨⟩, Bhom⟩, Bprop⟩
-  rcases C with ⟨⟨Cleft, ⟨⟩, Chom⟩, Cprop⟩
+  rcases B with ⟨⟨Bleft, ⟨⟨⟩⟩, Bhom⟩, Bprop⟩
+  rcases C with ⟨⟨Cleft, ⟨⟨⟩⟩, Chom⟩, Cprop⟩
   cases hleft
   have hhom : Bhom = Chom := by
     apply CommAlgCat.hom_ext
     apply AlgHom.ext
     intro x
-    exact ULift.ext (DFunLike.congr_fun (eq_of_heq hpoint) x)
+    exact ULift.ext <| (point_apply ⟨⟨Bleft, ⟨⟨⟩⟩, Bhom⟩, Bprop⟩ x).symm.trans <|
+      (DFunLike.congr_fun (eq_of_heq hpoint) x).trans
+        (point_apply ⟨⟨Bleft, ⟨⟨⟩⟩, Chom⟩, Cprop⟩ x)
   cases hhom
   rfl
 
@@ -115,6 +117,13 @@ theorem point_comp_hom {B C : Neighbourhood R Ω} (f : B ⟶ C) :
 theorem point_hom_apply {B C : Neighbourhood R Ω} (f : B ⟶ C) (x : B.obj.left) :
     C.point (f.hom.left.hom x) = B.point x :=
   DFunLike.congr_fun (point_comp_hom f) x
+
+/-- If a morphism of pointed neighbourhoods sends an element to a unit, its image at the point is
+a unit. -/
+theorem isUnit_point_of_isUnit_hom {B C : Neighbourhood R Ω} {y : B.obj.left} (f : B ⟶ C)
+    (hf : IsUnit (f.hom.left.hom y)) : IsUnit (B.point y) := by
+  rw [← point_hom_apply f y]
+  exact hf.map C.point
 
 /-- The pointed neighbourhood given by an étale `R`-algebra `A` and an `R`-algebra map
 `A → Ω`. -/
@@ -183,15 +192,19 @@ theorem isUnit_awayHom (B : Neighbourhood R Ω) (y : B.obj.left) (hy : IsUnit (B
 through `awayHom B y _`. -/
 noncomputable def awayLift {B C : Neighbourhood R Ω} (y : B.obj.left)
     (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) :
-    away B y (point_hom_apply f y ▸ hf.map C.point) ⟶ C :=
+    away B y (isUnit_point_of_isUnit_hom f hf) ⟶ C :=
   homMk' (IsLocalization.Away.liftAlgHom y (f := f.hom.left.hom) hf :
       Localization.Away y →ₐ[R] C.obj.left) (by
     rw [point_away]
-    refine Localization.algHom_ext (Submonoid.powers y) (AlgHom.ext fun x ↦ ?_)
+    refine Localization.algHom_ext (Submonoid.powers y) ?_
+    ext x
+    simp only [AlgHom.comp_apply, IsLocalization.Away.coe_liftAlgHom]
+    -- `simp` leaves `Algebra.algHom R _ _ x` unreduced to `algebraMap _ _ x`, so `lift_eq` does
+    -- not fire; the two forms agree by `rfl`, which the `exact` below uses.
     exact (congrArg C.point (IsLocalization.Away.lift_eq (S := Localization.Away y) y hf x)).trans
       ((point_hom_apply f x).trans
         (IsLocalization.Away.lift_eq (S := Localization.Away y) y
-          (point_hom_apply f y ▸ hf.map C.point) x).symm))
+          (isUnit_point_of_isUnit_hom f hf) x).symm))
 
 /-- The underlying algebra map of `awayLift` is the localization lift of the underlying map of
 `f`. -/
@@ -206,7 +219,7 @@ theorem awayLift_hom_left_hom {B C : Neighbourhood R Ω} (y : B.obj.left)
 @[simp]
 theorem awayHom_comp_awayLift {B C : Neighbourhood R Ω} (y : B.obj.left)
     (f : B ⟶ C) (hf : IsUnit (f.hom.left.hom y)) :
-    awayHom B y (point_hom_apply f y ▸ hf.map C.point) ≫ awayLift y f hf = f := by
+    awayHom B y (isUnit_point_of_isUnit_hom f hf) ≫ awayLift y f hf = f := by
   apply hom_ext
   ext x
   exact IsLocalization.Away.lift_eq (S := Localization.Away y) y hf x
@@ -248,17 +261,34 @@ theorem exists_refinement_isRoot (B : Neighbourhood R Ω)
   let A := TauCeti.JacobianOpenAlgebra q
   have : Algebra.Etale R A := Algebra.Etale.comp R B.obj.left A
   let pt : A →ₐ[B.obj.left] Ω := TauCeti.JacobianOpenAlgebra.lift (fun _ ↦ a) hq_eval hq_jac
-  have hroot : (p.map (algebraMap B.obj.left A)).IsRoot
+  have hcommA : (pt.restrictScalars R).comp (IsScalarTower.toAlgHom R B.obj.left A) = B.point := by
+    ext b
+    rw [AlgHom.comp_apply, AlgHom.coe_restrictScalars', IsScalarTower.toAlgHom_apply,
+      pt.commutes b, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  have hcomm : (mk' A (pt.restrictScalars R)).point.comp
+      (IsScalarTower.toAlgHom R B.obj.left A) = B.point := by
+    rw [point_mk']
+    exact hcommA
+  let f : B ⟶ mk' A (pt.restrictScalars R) :=
+    homMk' (IsScalarTower.toAlgHom R B.obj.left A) hcomm
+  have hf : f.hom.left.hom.toRingHom = algebraMap B.obj.left A := by
+    rw [congrArg AlgHom.toRingHom (homMk'_hom_left_hom _ hcomm)]
+    exact RingHom.ext (IsScalarTower.toAlgHom_apply R B.obj.left A)
+  have hrootA : (p.map (algebraMap B.obj.left A)).IsRoot
       (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) := by
     rw [Polynomial.IsRoot.def, Polynomial.eval_map, ← Polynomial.aeval_def,
       Polynomial.aeval_algHom_apply]
     exact TauCeti.JacobianOpenAlgebra.ofMvPolynomial_apply_self q ()
-  have hpt : pt (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) = a :=
-    (TauCeti.JacobianOpenAlgebra.lift_ofMvPolynomial (fun _ ↦ a) hq_eval hq_jac
-      (MvPolynomial.X ())).trans (MvPolynomial.aeval_X _ ())
-  exact ⟨mk' A (pt.restrictScalars R),
-    homMk' (IsScalarTower.toAlgHom R B.obj.left A) (AlgHom.ext pt.commutes),
-    TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ()), hroot, hpt⟩
+  have hptA : (pt.restrictScalars R)
+      (TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ())) = a := by
+    rw [AlgHom.coe_restrictScalars', TauCeti.JacobianOpenAlgebra.lift_ofMvPolynomial,
+      MvPolynomial.aeval_X]
+  refine ⟨mk' A (pt.restrictScalars R), f,
+    TauCeti.JacobianOpenAlgebra.ofMvPolynomial q (MvPolynomial.X ()), ?_, ?_⟩
+  · rw [hf]
+    exact hrootA
+  · rw [point_mk']
+    exact hptA
 
 end Neighbourhood
 
