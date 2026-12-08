@@ -214,14 +214,6 @@ end Spf
 
 section OpenImmersion
 
-/-- The map of local rings of an open immersion at any point is bijective. -/
-private theorem stalkMap_bijective_of_isOpenImmersion (f : Z ⟶ X)
-    [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (z : Z) :
-    Function.Bijective (f.hom.stalkMap z) := by
-  have := LocallyRingedSpace.IsOpenImmersion.stalk_iso (forgetToLocallyRingedSpace.map f) z
-  rw [← forgetToLocallyRingedSpace_map]
-  exact ConcreteCategory.bijective_of_isIso ((forgetToLocallyRingedSpace.map f).stalkMap z)
-
 /-- The condition for `g ≫ f` at `z`, stated with the composite
 `𝒪_{X,f(g(z))} → 𝒪_{Y,g(z)} → 𝒪_{Z,z}` of the maps of local rings of `f` and `g`. -/
 private theorem isRegularImmersionAt_comp_iff_stalkMap (g : Z ⟶ Y) (f : Y ⟶ X) (z : Z) :
@@ -251,8 +243,12 @@ theorem isRegularImmersionAt_of_bijective {f : Z ⟶ X} {z : Z}
 /-- An open immersion is a regular immersion at every point, cut out by the empty sequence. -/
 theorem isRegularImmersionAt_of_isOpenImmersion (f : Z ⟶ X)
     [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map f)] (z : Z) :
-    IsRegularImmersionAt f z :=
-  isRegularImmersionAt_of_bijective (stalkMap_bijective_of_isOpenImmersion f z)
+    IsRegularImmersionAt f z := by
+  have h := (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
+    (forgetToLocallyRingedSpace.map f) z).bijective
+  rw [funext (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply
+    (forgetToLocallyRingedSpace.map f) z), forgetToLocallyRingedSpace_map] at h
+  exact isRegularImmersionAt_of_bijective h
 
 /-- The identity is a regular immersion at every point. -/
 @[simp]
@@ -264,15 +260,24 @@ immersion at `z`: the local rings of the source and of the target of `i` agree. 
 theorem isRegularImmersionAt_comp_iff_of_isOpenImmersion_right (g : Z ⟶ Y) (i : Y ⟶ X)
     [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map i)] (z : Z) :
     IsRegularImmersionAt (g ≫ i) z ↔ IsRegularImmersionAt g z := by
-  have hψ := stalkMap_bijective_of_isOpenImmersion i (g.hom.base z)
-  let e := RingEquiv.ofBijective _ hψ
+  let e := LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv (forgetToLocallyRingedSpace.map i)
+    (g.hom.base z)
+  -- `forgetToLocallyRingedSpace.map i` is `i.hom` by the `rfl`-lemma
+  -- `forgetToLocallyRingedSpace_map`
+  have he : e.toRingHom = (i.hom.stalkMap (g.hom.base z)).hom :=
+    RingHom.ext (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply
+      (forgetToLocallyRingedSpace.map i) (g.hom.base z))
   -- the stalk map of `g ≫ i` is that of `g` after the ring isomorphism `e`, the stalk map of `i`,
   -- so its kernel is the preimage under `e` of the kernel of the stalk map of `g`
   rw [isRegularImmersionAt_comp_iff_stalkMap, isRegularImmersionAt_iff]
   have hker : RingHom.ker (i.hom.stalkMap (g.hom.base z) ≫ g.hom.stalkMap z).hom =
-      (RingHom.ker (g.hom.stalkMap z).hom).comap e :=
-    (RingHom.comap_ker _ _).symm
-  refine and_congr (Function.Surjective.of_comp_iff (g.hom.stalkMap z) hψ.2) ⟨?_, ?_⟩
+      (RingHom.ker (g.hom.stalkMap z).hom).comap e := by
+    rw [CommRingCat.hom_comp, ← RingHom.comap_ker, ← he, RingEquiv.toRingHom_eq_coe]
+    exact Ideal.comap_coe e _
+  have hsurj : Function.Surjective (i.hom.stalkMap (g.hom.base z)).hom := by
+    rw [← he, RingEquiv.toRingHom_eq_coe]
+    exact e.surjective
+  refine and_congr (Function.Surjective.of_comp_iff (g.hom.stalkMap z) hsurj) ⟨?_, ?_⟩
   · rintro ⟨rs, hrs, h⟩
     obtain ⟨ts, -, hts, hreg⟩ := (Ideal.exists_isRegular_ofList_eq_comap_iff e rs.length).mp
       ⟨rs, rfl, h.trans hker, hrs⟩
@@ -287,11 +292,15 @@ the image of `w`: the stalk map of `j ≫ f` is that of `f` followed by an isomo
 theorem isRegularImmersionAt_comp_iff_of_isOpenImmersion_left (j : W ⟶ Z)
     [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map j)] (f : Z ⟶ X) (w : W) :
     IsRegularImmersionAt (j ≫ f) w ↔ IsRegularImmersionAt f (j.hom.base w) := by
-  have he := stalkMap_bijective_of_isOpenImmersion j w
+  have he := (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv
+    (forgetToLocallyRingedSpace.map j) w).bijective
+  rw [funext (LocallyRingedSpace.IsOpenImmersion.stalkRingEquiv_apply
+    (forgetToLocallyRingedSpace.map j) w), forgetToLocallyRingedSpace_map] at he
   rw [isRegularImmersionAt_comp_iff_stalkMap, isRegularImmersionAt_iff]
   have hker : RingHom.ker (f.hom.stalkMap (j.hom.base w) ≫ j.hom.stalkMap w).hom =
-      RingHom.ker (f.hom.stalkMap (j.hom.base w)).hom :=
-    RingHom.ker_comp_of_injective _ he.1
+      RingHom.ker (f.hom.stalkMap (j.hom.base w)).hom := by
+    rw [CommRingCat.hom_comp]
+    exact RingHom.ker_comp_of_injective _ he.1
   exact and_congr (Function.Surjective.of_comp_iff' he _)
     (exists_congr fun _ ↦ and_congr_right fun _ ↦ Eq.congr_right hker)
 
