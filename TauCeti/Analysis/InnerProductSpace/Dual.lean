@@ -37,6 +37,10 @@ No inner product instance on the algebraic dual is installed.
 * `InnerProductSpace.toDual_symm_innerSL`: `(toDual 𝕜 E).symm (innerSL 𝕜 w) = w`.
 * `InnerProductSpace.innerSL_toDual_symm`: `innerSL 𝕜 ((toDual 𝕜 E).symm q) = q`.
 * `InnerProductSpace.inner_toDual_symm_right`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q x)`.
+* `InnerProductSpace.inner_toDual_symm_comp_inr`: for a functional `φ` on `F × E`,
+  `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`.
+* `InnerProductSpace.toDual_self_symm_apply`: on the scalar field,
+  `(toDual 𝕜 𝕜).symm q = conj (q 1)`.
 * `InnerProductSpace.reRiesz`, `InnerProductSpace.re_inner_reRiesz`: for a complex isomorphism
   `e : W ≃L[ℂ] W'` onto a complex Hilbert space, the real-linear map sending a real functional `f`
   on `W` to the vector `w` of `W'` with `Re ⟪w', w⟫ = f (e⁻¹ w')` for every `w'`.
@@ -64,6 +68,10 @@ No inner product instance on the algebraic dual is installed.
   invertible.
 * `InnerProductSpace.isSymmetric_continuousLinearMapOfBilin`: over `ℝ`, the Riesz operator of a
   symmetric form is symmetric.
+* `InnerProductSpace.norm_continuousLinearMapOfBilin_apply`: the Riesz representative of a
+  partially evaluated form has the same norm as the resulting covector.
+* `InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_pos`: a strictly positive real form
+  in finite dimension has an invertible Riesz operator.
 * `ContinuousLinearMap.continuousLinearMapOfBilin_bilinearComp`: pulling a real bilinear form back
   along a linear isometry equivalence conjugates its Riesz operator.
 * `ContinuousLinearMap.reGradient P`, `ContinuousLinearMap.imGradient P`: the vectors
@@ -84,6 +92,8 @@ No inner product instance on the algebraic dual is installed.
 -/
 
 public section
+
+open scoped ContDiff
 
 namespace InnerProductSpace
 
@@ -129,6 +139,20 @@ second slot, is the conjugate of `q`: `⟪x, (toDual 𝕜 E).symm q⟫ = conj (q
 theorem inner_toDual_symm_right (x : E) (q : StrongDual 𝕜 E) :
     inner 𝕜 x ((toDual 𝕜 E).symm q) = starRingEnd 𝕜 (q x) := by
   rw [← inner_conj_symm, toDual_symm_apply]
+
+/-- The vector representing the restriction `φ ∘ inr` of a functional `φ` on `F × E` to the second
+factor represents `φ` on vectors `(0, w)`: `⟪(toDual 𝕜 E).symm (φ ∘ inr), w⟫ = φ (0, w)`. -/
+theorem inner_toDual_symm_comp_inr {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (φ : StrongDual 𝕜 (F × E)) (w : E) :
+    inner 𝕜 ((toDual 𝕜 E).symm (φ.comp (ContinuousLinearMap.inr 𝕜 F E))) w = φ (0, w) := by
+  rw [toDual_symm_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
+
+/-- On the scalar field itself, the vector `(toDual 𝕜 𝕜).symm q` representing a functional `q` is
+the conjugate `conj (q 1)` of its value at `1`. -/
+@[simp]
+theorem toDual_self_symm_apply (q : StrongDual 𝕜 𝕜) :
+    (toDual 𝕜 𝕜).symm q = starRingEnd 𝕜 (q 1) := by
+  simpa using inner_toDual_symm_right (1 : 𝕜) q
 
 /-- The Riesz operator `continuousLinearMapOfBilin B` depends continuously on the sesquilinear
 form `B`: it is the composite of `B` with the inverse Riesz isomorphism. -/
@@ -233,6 +257,24 @@ theorem isSymmetric_continuousLinearMapOfBilin {B : F →L[ℝ] F →L[ℝ] ℝ}
   fun u v ↦ by
     rw [ContinuousLinearMap.coe_coe, continuousLinearMapOfBilin_apply, real_inner_comm,
       continuousLinearMapOfBilin_apply, hB]
+
+/-- The Riesz operator preserves the norm of the covector obtained by fixing the first argument. -/
+@[simp]
+theorem norm_continuousLinearMapOfBilin_apply (B : F →L[ℝ] F →L[ℝ] ℝ) (v : F) :
+    ‖continuousLinearMapOfBilin B v‖ = ‖B v‖ := by
+  simp [continuousLinearMapOfBilin]
+
+/-- A strictly positive real bilinear form in finite dimension has an invertible Riesz operator. -/
+theorem isUnit_continuousLinearMapOfBilin_of_pos
+    [FiniteDimensional ℝ F] {B : F →L[ℝ] F →L[ℝ] ℝ}
+    (hpos : ∀ v : F, v ≠ 0 → 0 < B v v) : IsUnit (continuousLinearMapOfBilin B) := by
+  apply isUnit_continuousLinearMapOfBilin
+  apply (LinearMap.ker_eq_bot).mp
+  apply LinearMap.ker_eq_bot'.mpr
+  intro v hv
+  by_contra hne
+  have hvv : B v v = 0 := congrArg (fun l : F →L[ℝ] ℝ ↦ l v) hv
+  exact (hpos v hne).ne' hvv
 
 end Real
 

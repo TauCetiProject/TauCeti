@@ -43,8 +43,10 @@ it is shown to preserve the degree and to have trivial kernel;
 * `Polynomial.expDerivFactor_add`: `(D + c) ^ (m + n) = (D + c) ^ m ∘ (D + c) ^ n`.
 * `Polynomial.expDerivFactor_eq_sum`: the binomial form
   `∑_{j ≤ m} (m choose j) c ^ (m - j) P⁽ʲ⁾`.
+* `Polynomial.eval_expDerivFactor_X_pow`: closed form for `(expDerivFactor c m (X ^ d)).eval x`.
 * `Polynomial.natDegree_expDerivFactor_le`: the degree does not grow.
-* `Polynomial.map_expDerivFactor`: compatibility with ring homomorphisms of the coefficients.
+* `Polynomial.map_expDerivFactor` and `Polynomial.eval_expDerivFactor_map`: compatibility with
+  ring homomorphisms of the coefficients.
 * `Polynomial.norm_coeff_expDerivFactor_mul_pow_le`, `Polynomial.norm_coeff_expDerivFactor_le`:
   over an ultrametric seminormed commutative ring, for `r > 0`, `r`-weighted (and unweighted,
   `r = 1`) coefficients bounded by `B` become coefficients bounded by `max r⁻¹ ‖c‖ ^ m * B` (resp.
@@ -154,6 +156,17 @@ theorem expDerivFactor_eq_sum (c : R) (m : ℕ) (P : R[X]) :
   simp [pow_apply_eq_iterate, smul_eq_C_mul, nsmul_eq_mul]
   ring
 
+/-- Closed form for evaluating `(D + c) ^ m (X ^ d)` at `x`. -/
+theorem eval_expDerivFactor_X_pow (c x : R) (m d : ℕ) :
+    (expDerivFactor c m (X ^ d)).eval x =
+      ∑ j ∈ range (m + 1),
+        (m.choose j : R) * (d.descFactorial j : R) * c ^ (m - j) * x ^ (d - j) := by
+  rw [expDerivFactor_eq_sum, ← coe_evalRingHom, map_sum]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [iterate_derivative_X_pow_eq_smul, smul_eq_C_mul]
+  simp only [coe_evalRingHom, eval_mul, eval_C, eval_pow, eval_X]
+  ring
+
 /-- **The degree does not grow** under `(D + c) ^ m`. -/
 theorem natDegree_expDerivFactor_le (c : R) (m : ℕ) (P : R[X]) :
     (expDerivFactor c m P).natDegree ≤ P.natDegree := by
@@ -171,6 +184,12 @@ theorem map_expDerivFactor {S : Type*} [CommSemiring S] (f : R →+* S) (c : R) 
   induction m with
   | zero => simp
   | succ m ih => simp [expDerivFactor_succ, ← ih, ← derivative_map]
+
+/-- Evaluating `(D + f c) ^ m (P.map f)` at `f x` commutes with the ring homomorphism `f`. -/
+theorem eval_expDerivFactor_map {S : Type*} [CommSemiring S] (f : R →+* S) (c x : R) (m : ℕ)
+    (P : R[X]) :
+    (expDerivFactor (f c) m (P.map f)).eval (f x) = f ((expDerivFactor c m P).eval x) := by
+  simp [← map_expDerivFactor, eval_map]
 
 end CommSemiring
 

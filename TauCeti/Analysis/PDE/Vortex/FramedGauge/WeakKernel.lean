@@ -247,7 +247,7 @@ theorem weakGaugeFixedKernel_gaugeTransform (u : C(ℂ, Circle))
     Submodule.map_span]
   congr 2
   ext g
-  simp only [Set.mem_ofPred_eq, Set.mem_image, LinearEquiv.coe_coe,
+  simp only [Set.mem_ofPred_eq, Set.mem_image, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
   constructor
   · -- A test field `η` at `u · x` comes from the test field `u⁻¹ η` at `x`.

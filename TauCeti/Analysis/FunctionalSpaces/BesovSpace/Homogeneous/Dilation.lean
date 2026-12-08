@@ -74,17 +74,12 @@ theorem homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv {e : E �
     (he : ∀ x, e x = (2 : ℝ) ^ m • x) (j : ℤ) (u : 𝓢'(E, F)) :
     homogeneousLittlewoodPaleyBlock F φ j (compCLMOfContinuousLinearEquiv F e u) =
       compCLMOfContinuousLinearEquiv F e (homogeneousLittlewoodPaleyBlock F φ (j - m) u) := by
-  -- A real multiple of the identity is self-adjoint, so `e† = e`.
-  have hadj (ξ : E) : e.adjointEquiv ξ = ((2 : ℝ) ^ (-m))⁻¹ • ξ := by
-    rw [zpow_neg, inv_inv]
-    refine ext_inner_right ℝ fun x ↦ ?_
-    rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left,
-      ContinuousLinearEquiv.coe_coe, he, inner_smul_right, real_inner_smul_left]
-  rw [homogeneousLittlewoodPaleyBlock_apply, fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq,
+  rw [homogeneousLittlewoodPaleyBlock_apply,
+    fourierMultiplierCLM_compCLMOfContinuousLinearEquiv_eq_of_eq_smul he,
     homogeneousLittlewoodPaleyBlock_apply]
   congr 3
   ext ξ
-  rw [Function.comp_apply, hadj, φ.littlewoodPaley_two_zpow_inv_smul, ← sub_eq_add_neg]
+  rw [φ.littlewoodPaley_two_zpow_smul]
 
 variable [CompleteSpace F] {φ} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
 
@@ -98,21 +93,11 @@ theorem exists_homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv_eq
       homogeneousLittlewoodPaleyBlock F φ j (compCLMOfContinuousLinearEquiv F e u) = w ∧
         2 ^ (s * j) * ‖w‖ =
           2 ^ (m * (s - finrank ℝ E / p.toReal)) * (2 ^ (s * (j - m : ℤ)) * ‖f‖) := by
-  obtain ⟨w, hw, -, hnorm⟩ :=
-    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_norm_eq volume e f
-  refine ⟨w, by rw [homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv φ he, hf, hw],
-    ?_⟩
-  -- `|det e| = 2^{mn}`, so the `Lᵖ` norm is multiplied by `2^{-mn/p}`.
-  have hdet : |LinearMap.det (e : E →ₗ[ℝ] E)| = (2 : ℝ) ^ (m * finrank ℝ E : ℝ) := by
-    have he' : (e : E →ₗ[ℝ] E) = (2 : ℝ) ^ m • LinearMap.id := LinearMap.ext fun x ↦ by simp [he]
-    rw [he', LinearMap.det_smul, LinearMap.det_id, mul_one, ← zpow_natCast, ← zpow_mul,
-      abs_of_pos (by positivity), ← Real.rpow_intCast]
-    norm_cast
-  rw [hnorm, hdet, ← Real.rpow_neg zero_le_two, ← Real.rpow_mul zero_le_two, ← mul_assoc,
-    ← mul_assoc, ← Real.rpow_add two_pos, ← Real.rpow_add two_pos]
-  congr 2
-  push_cast
-  ring
+  obtain ⟨w, hw, hnorm⟩ :=
+    exists_compCLMOfContinuousLinearEquiv_toTemperedDistribution_eq_and_two_rpow_mul_norm_eq
+      volume he (s := s) (j := j) (k := (j - m : ℤ)) (by push_cast; ring) f
+  exact ⟨w, by rw [homogeneousLittlewoodPaleyBlock_compCLMOfContinuousLinearEquiv φ he, hf, hw],
+    hnorm⟩
 
 variable (φ s p q) in
 /-- **Dyadic dilations preserve `\dot B^s_{p,q}`:** if `e` is the dilation `x ↦ 2^m x`, then

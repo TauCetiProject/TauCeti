@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Basic
 public import TauCeti.AlgebraicGeometry.Stack.OfSheaf
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
-import TauCeti.AlgebraicGeometry.Stack.Yoneda
 
 /-!
 # Morphisms representable by algebraic spaces

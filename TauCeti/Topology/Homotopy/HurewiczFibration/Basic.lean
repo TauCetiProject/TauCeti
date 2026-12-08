@@ -18,9 +18,9 @@ universe implies it for every smaller one (`TauCeti.IsHurewiczFibration.down`), 
 lifting property depends on the space only up to homeomorphism.
 
 Every Hurewicz fibration is a Serre fibration (`TauCeti.IsHurewiczFibration.mem_serreFibrations`),
-since the cubes are test spaces.  Homeomorphisms, product projections and maps to a subsingleton
-are Hurewicz fibrations, and Hurewicz fibrations are closed under composition, products and base
-change.
+since the cubes are test spaces.  Homeomorphisms, the identity, product projections and maps to a
+subsingleton are Hurewicz fibrations, and Hurewicz fibrations are closed under composition,
+products and base change.
 
 ## Main definitions
 
@@ -37,9 +37,10 @@ change.
   a Hurewicz fibration.
 * `TauCeti.IsHurewiczFibration.comp_subtypeVal`: the restriction of a Hurewicz fibration to a
   subset of the total space closed under joining by paths is a Hurewicz fibration.
-* `Homeomorph.isHurewiczFibration`, `TauCeti.isHurewiczFibration_fst`,
-  `TauCeti.isHurewiczFibration_of_subsingleton`: homeomorphisms, product projections and maps to a
-  subsingleton are Hurewicz fibrations.
+* `Homeomorph.isHurewiczFibration`, `TauCeti.isHurewiczFibration_id`,
+  `TauCeti.isHurewiczFibration_fst`, `TauCeti.isHurewiczFibration_of_subsingleton`:
+  homeomorphisms, the identity, product projections and maps to a subsingleton are Hurewicz
+  fibrations.
 * `TauCeti.not_isHurewiczFibration_const_unit`: the inclusion of a point is not a Hurewicz
   fibration when a path leaves the point.
 
@@ -130,6 +131,10 @@ theorem comp_subtypeVal (hp : IsHurewiczFibration.{w} p) {S : Set E}
     fun A _ ↦ HasHomotopyLiftingProperty.comp_subtypeVal (hp.2 A) hS⟩
 
 end IsHurewiczFibration
+
+/-- The identity of a space is a Hurewicz fibration. -/
+theorem isHurewiczFibration_id : IsHurewiczFibration.{w} (id : B → B) :=
+  (Homeomorph.refl B).isHurewiczFibration
 
 /-- A map to a subsingleton space is a Hurewicz fibration. -/
 theorem isHurewiczFibration_of_subsingleton [Subsingleton B] : IsHurewiczFibration.{w} p :=

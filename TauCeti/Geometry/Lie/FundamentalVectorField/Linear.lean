@@ -40,7 +40,10 @@ into `V`: `d(g • u) = g • (du + θ(dg)_V u)`, where `θ(dg) = g⁻¹ dg` is 
 evaluated on `dg` (`TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`). For a real Lie
 group, it is moreover equivariant, `g • ξ_V(v) = (Ad_g ξ)_V(g • v)`
 (`TauCeti.smul_fundamentalLinearMap`). These are the two identities behind the local expression
-`d + ρ_*(A)` of a connection induced on an associated vector bundle.
+`d + ρ_*(A)` of a connection induced on an associated vector bundle. For a `C²` linear action of a
+real Lie group, `ξ ↦ ξ_V` is moreover a Lie algebra homomorphism,
+`⁅ξ, η⁆_V = ξ_V ∘ η_V - η_V ∘ ξ_V` (`TauCeti.fundamentalLinearMap_lie`), which turns the curvature
+of a principal connection into the curvature of the induced connection.
 
 ## Main definitions
 
@@ -62,6 +65,14 @@ group, it is moreover equivariant, `g • ξ_V(v) = (Ad_g ξ)_V(g • v)`
 * `TauCeti.smul_fundamentalLinearMap`: equivariance of the infinitesimal action under `Ad`.
 * `TauCeti.mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap`: the Leibniz rule for
   `y ↦ g y • u y`.
+* `TauCeti.fundamentalLinearMap_mfderiv_apply`: along a map `φ` through the identity, `dφ v` acts
+  on `u` by the derivative of `y ↦ φ y • u`.
+* `ContMDiffOn.fundamentalLinearMap_apply`: on a finite-dimensional `V`, the infinitesimal action
+  `(ξ y)_V (u y)` is `C^n` in `y` when `ξ` and `u` are.
+* `MDifferentiableAt.fundamentalLinearMap_apply`, `TauCeti.mvfderiv_fundamentalLinearMap_apply`: it
+  is differentiable at a point when `ξ` and `u` are, with the product rule.
+* `TauCeti.fundamentalLinearMap_lie`: the infinitesimal action is a Lie algebra homomorphism into
+  the endomorphisms of `V`.
 
 ## References
 
@@ -174,6 +185,66 @@ theorem mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap [ContMDiffMul I 1 G
     ← fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply,
     ← mvfderiv_apply_eq_mfderiv_apply, smul_add, add_comm]
 
+/-- **The infinitesimal action along a map through the identity.** If `φ : M → G` is
+differentiable at `x` with `φ x = 1`, the image `dφ_x v` acts on `u` by the derivative at `x` of
+`y ↦ φ y • u`, by the chain rule for the orbit map of `u`. -/
+theorem fundamentalLinearMap_mfderiv_apply {φ : M → G} {x : M}
+    (hφ : MDifferentiableAt IM I φ x) (hx : φ x = 1) (v : TangentSpace IM x) (u : V) :
+    fundamentalLinearMap I G V (mfderiv IM I φ x v) u = mvfderiv IM (fun y ↦ φ y • u) x v :=
+  (mvfderiv_comp_apply_of_eq x
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(𝕜, V)) (n := 1) u).mdifferentiableAt
+      one_ne_zero) hφ hx v).symm
+
+variable (I G V) in
+/-- The derivatives `d_1(g ↦ g • v)` of the orbit maps, which depend linearly on `v`, hence
+continuously when `V` is finite-dimensional: the infinitesimal action as the continuous bilinear
+map `v ↦ (ξ ↦ ξ_V v)`. -/
+private def fundamentalBilinearMap [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V] : V →L[𝕜] E →L[𝕜] V :=
+  LinearMap.toContinuousLinearMap
+    { toFun v := mvfderiv I (fun g : G ↦ g • v) 1
+      map_add' v w := ContinuousLinearMap.ext fun ξ ↦ map_add (fundamentalLinearMap I G V ξ) v w
+      map_smul' c v :=
+        ContinuousLinearMap.ext fun ξ ↦ map_smul (fundamentalLinearMap I G V ξ) c v }
+
+private theorem fundamentalBilinearMap_apply_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V]
+    (v : V) (ξ : E) : fundamentalBilinearMap I G V v ξ = fundamentalLinearMap I G V ξ v :=
+  (rfl)
+
+/-- **The infinitesimal action is jointly smooth.** For a linear action of `G` on a
+finite-dimensional space `V`, if `ξ : M → 𝔤` and `u : M → V` are `C^n` on `s`, then so is
+`y ↦ (ξ y)_V (u y)`. -/
+theorem _root_.ContMDiffOn.fundamentalLinearMap_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V]
+    {n : WithTop ℕ∞} {ξ : M → E} {u : M → V} {s : Set M}
+    (hξ : ContMDiffOn IM 𝓘(𝕜, E) n ξ s) (hu : ContMDiffOn IM 𝓘(𝕜, V) n u s) :
+    ContMDiffOn IM 𝓘(𝕜, V) n (fun y ↦ fundamentalLinearMap I G V (ξ y) (u y)) s :=
+  ((fundamentalBilinearMap I G V).contMDiff.comp_contMDiffOn hu).clm_apply hξ
+    |>.congr fun _ _ ↦ (fundamentalBilinearMap_apply_apply _ _).symm
+
+/-- **The infinitesimal action is jointly differentiable.** For a linear action of `G` on a
+finite-dimensional space `V`, if `ξ : M → 𝔤` and `u : M → V` are differentiable at `x`, then so is
+`y ↦ (ξ y)_V (u y)`. -/
+theorem _root_.MDifferentiableAt.fundamentalLinearMap_apply [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 V] {ξ : M → E} {u : M → V} {x : M}
+    (hξ : MDifferentiableAt IM 𝓘(𝕜, E) ξ x) (hu : MDifferentiableAt IM 𝓘(𝕜, V) u x) :
+    MDifferentiableAt IM 𝓘(𝕜, V) (fun y ↦ fundamentalLinearMap I G V (ξ y) (u y)) x :=
+  ((fundamentalBilinearMap I G V).mdifferentiableAt.comp x hu).clm_apply hξ
+    |>.congr_of_eventuallyEq (.of_forall fun _ ↦ (fundamentalBilinearMap_apply_apply _ _).symm)
+
+/-- **The product rule for the infinitesimal action.** For a linear action of `G` on a
+finite-dimensional space `V`, if `ξ : M → 𝔤` and `u : M → V` are differentiable at `x`, then
+
+`d((ξ y)_V (u y)) v = (dξ v)_V (u x) + (ξ x)_V (du v)`. -/
+theorem mvfderiv_fundamentalLinearMap_apply [CompleteSpace 𝕜] [FiniteDimensional 𝕜 V]
+    {ξ : M → E} {u : M → V} {x : M} (hξ : MDifferentiableAt IM 𝓘(𝕜, E) ξ x)
+    (hu : MDifferentiableAt IM 𝓘(𝕜, V) u x) (v : TangentSpace IM x) :
+    mvfderiv IM (fun y ↦ fundamentalLinearMap I G V (ξ y) (u y)) x v =
+      fundamentalLinearMap I G V (mvfderiv IM ξ x v) (u x) +
+        fundamentalLinearMap I G V (ξ x) (mvfderiv IM u x v) := by
+  have h := mvfderiv_clm_apply ((fundamentalBilinearMap I G V).mdifferentiableAt.comp x hu) hξ v
+  rw [(fundamentalBilinearMap I G V).mvfderiv_comp_apply hu] at h
+  simp only [Function.comp_apply, fundamentalBilinearMap_apply_apply] at h
+  rw [h, add_comm]
+
 end TauCeti
 
 namespace TauCeti
@@ -199,6 +270,44 @@ theorem smul_fundamentalLinearMap [LieGroup I 1 G] (g : G) (ξ : GroupLieAlgebra
   rw [h, fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
 
 end Real
+
+section Bracket
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul I 𝓘(ℝ, V) 1 G V]
+  [ContMDiffSMul I 𝓘(ℝ, V) (minSmoothness ℝ 2) G V]
+
+/-- **The infinitesimal action of a linear representation is a Lie algebra homomorphism**:
+`⁅ξ, η⁆_V = ξ_V ∘ η_V - η_V ∘ ξ_V`, the commutator of the endomorphisms `ξ_V` and `η_V`. The
+fundamental vector fields satisfy `[ξ_V, η_V] = -⁅ξ, η⁆_V`
+(`TauCeti.mlieBracket_fundamentalVectorField`), and the linear vector fields `v ↦ A v` form the
+infinitesimal action `TauCeti.InfinitesimalAction.linear` of `Module.End ℝ V`. -/
+theorem fundamentalLinearMap_lie (ξ η : GroupLieAlgebra I G) :
+    fundamentalLinearMap I G V ⁅ξ, η⁆ =
+      ⁅fundamentalLinearMap I G V ξ, fundamentalLinearMap I G V η⁆ := by
+  -- On `V` itself, the fundamental vector field of `ζ` is the linear vector field of `ζ_V`.
+  have hfield (ζ : GroupLieAlgebra I G) : fundamentalVectorField 𝓘(ℝ, V) ζ =
+      InfinitesimalAction.linear V (fundamentalLinearMap I G V ζ) := by
+    funext w
+    rw [InfinitesimalAction.linear_apply]
+    exact (fundamentalLinearMap_apply_eq_fundamentalVectorField ζ w).symm
+  have h := mlieBracket_fundamentalVectorField (M := V) (I' := 𝓘(ℝ, V)) ξ η
+  rw [hfield, hfield, hfield] at h
+  -- The bracket of `Module.End ℝ V` used by `InfinitesimalAction.linear` is the commutator.
+  let := LieRing.ofAssociativeRing (A := Module.End ℝ V)
+  have hlin := (InfinitesimalAction.linear V).map_lie (fundamentalLinearMap I G V ξ)
+    (fundamentalLinearMap I G V η)
+  rw [h, neg_neg] at hlin
+  ext v
+  have hv := congrFun hlin v
+  rw [InfinitesimalAction.linear_apply, InfinitesimalAction.linear_apply] at hv
+  -- `hv` is stated in `TangentSpace 𝓘(ℝ, V) v`, which is `V`.
+  exact hv.symm
+
+end Bracket
 
 end TauCeti
 

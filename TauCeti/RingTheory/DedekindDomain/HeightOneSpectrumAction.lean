@@ -29,6 +29,9 @@ Mathlib's pointwise action on ideals and on valuation subrings, and records its 
 
 * `IsDedekindDomain.HeightOneSpectrum.pointwiseMulAction`: the action of `G` on the places of `R`.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_smul`, `asIdeal_smul_eq_comap`: its effect on ideals.
+* `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_toRingEquiv`,
+  `image_equivOfRingEquiv_toRingEquiv`: the action of `σ` is Mathlib's transport
+  `equivOfRingEquiv` along the ring automorphism `MulSemiringAction.toRingEquiv G R σ`.
 * `IsDedekindDomain.HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal`: stabilizers.
 * `IsDedekindDomain.HeightOneSpectrum.under_smul`: contraction is invariant.
 * `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq`,
@@ -70,6 +73,27 @@ theorem asIdeal_smul (σ : G) (w : HeightOneSpectrum R) : (σ • w).asIdeal = �
 theorem asIdeal_smul_eq_comap (σ : G) (w : HeightOneSpectrum R) :
     (σ • w).asIdeal = w.asIdeal.comap (MulSemiringAction.toRingHom G R σ⁻¹) :=
   Ideal.pointwise_smul_eq_comap w.asIdeal
+
+/-- Transporting a place along the ring automorphism `MulSemiringAction.toRingEquiv G R σ` is
+acting on it by `σ`. -/
+theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :
+    equivOfRingEquiv (MulSemiringAction.toRingEquiv G R σ) w = σ • w := by
+  have hσ : (((MulSemiringAction.toRingEquiv G R σ).symm : R ≃+* R) : R →+* R) =
+      MulSemiringAction.toRingHom G R σ⁻¹ :=
+    RingHom.ext fun x ↦ by
+      rw [RingEquiv.coe_toRingHom, MulSemiringAction.toRingEquiv_apply_symm_apply,
+        MulSemiringAction.toRingHom_apply]
+  refine HeightOneSpectrum.ext ?_
+  -- `simp only`, not `rw`: Mathlib's `equivOfRingEquiv_apply` carries a surjectivity proof whose
+  -- type mentions the coercion being rewritten, so `rw` cannot abstract it
+  simp only [equivOfRingEquiv_apply, comap_asIdeal, asIdeal_smul_eq_comap, hσ]
+
+/-- Transporting a set of places along `MulSemiringAction.toRingEquiv G R σ` is the pointwise
+action of `σ` on the set. -/
+theorem image_equivOfRingEquiv_toRingEquiv (σ : G) (S : Set (HeightOneSpectrum R)) :
+    equivOfRingEquiv (MulSemiringAction.toRingEquiv G R σ) '' S = σ • S := by
+  rw [← Set.image_smul]
+  exact Set.image_congr fun w _ ↦ equivOfRingEquiv_toRingEquiv σ w
 
 /-- The stabilizer of a place is the stabilizer of its ideal. -/
 theorem stabilizer_eq_stabilizer_asIdeal (w : HeightOneSpectrum R) :

@@ -34,6 +34,7 @@ one of each type.
   `M` to `M'` at `v` can be undone, `IsFlipAt v M' M`; `TauCeti.IsFlip.symm` for tilings.
 * `TauCeti.IsFlipAt.symmDiff_eq`: under the same hypothesis `M` and `M'` differ exactly in the six
   edges at `v` named in the definition.
+* `TauCeti.IsFlipAt.ncard_sdiff_eq_three`: a flip removes exactly three edges.
 * `TauCeti.IsFlipAt.isTiling`, `TauCeti.IsFlip.isTiling`: a flip of a tiling of a region is a
   tiling of the region.
 * `TauCeti.IsFlipAt.ncard_inter_edgesOfDir_eq`, `TauCeti.IsFlip.ncard_inter_edgesOfDir_eq`: a flip
@@ -236,6 +237,22 @@ theorem symmDiff_eq (h : IsFlipAt v M M')
   have hAB : e ∈ A → e ∉ B := @Set.disjoint_left.1 hAB e
   simp only [Set.mem_symmDiff, Set.mem_union, Set.mem_sdiff]
   tauto
+
+/-- **A flip removes three edges**: if `IsFlipAt v M M'`, exactly three edges of `M` are not
+in `M'`. (Which edges they are is described by `IsFlipAt.symmDiff_eq`.) -/
+theorem ncard_sdiff_eq_three (h : IsFlipAt v M M') : (M \ M').ncard = 3 := by
+  obtain ⟨A, B, hp, hAM, rfl⟩ := isFlipAt_iff_exists.1 h
+  obtain ⟨-, -, hAB, -⟩ := isTiling_and_isTiling_of_flipPair hp
+  have hA : M \ (M \ A ∪ B) = A := by
+    ext e
+    have hAM : e ∈ A → e ∈ M := @hAM e
+    have hAB : e ∈ A → e ∉ B := @Set.disjoint_left.1 hAB e
+    simp only [Set.mem_sdiff, Set.mem_union]
+    tauto
+  rw [hA]
+  rcases hp with ⟨rfl, -⟩ | ⟨rfl, -⟩ <;>
+    exact Set.ncard_eq_three.2 ⟨_, _, _, by simp [TriEdge.ext_iff], by simp [TriEdge.ext_iff],
+      by simp [TriEdge.ext_iff], rfl⟩
 
 /-- **Flips preserve tilings**: a flip of a tiling of a region is a tiling of the region. -/
 theorem isTiling (h : IsFlipAt v M M') (hM : IsTiling R M) : IsTiling R M' := by

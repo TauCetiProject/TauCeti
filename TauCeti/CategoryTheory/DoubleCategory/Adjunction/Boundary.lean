@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 
@@ -86,6 +86,21 @@ theorem cellEquiv_changeBottom (e : (leftAdjointDoubleCategory B).HorizontalIso 
   subst L
   simp only [Paths.comp₂_def, Category.assoc, eqToHom_refl, Category.comp_id]
   erw [Iso.inv_hom_id, Category.comp_id]
+  rfl
+
+/-- A horizontal globular isomorphism evaluates to its hom flanked by the globular unitors. -/
+theorem cellEquiv_horizontalIso_hom {a b : B} {p q : Path a b}
+    (e : (leftAdjointDoubleCategory B).HorizontalIso p q) :
+    cellEquiv p q (@Path.nil B (adjunctionQuiver B) a)
+        (@Path.nil B (adjunctionQuiver B) b) e.hom.cell =
+      (ρ_ p.eval).hom ≫ (horizontalEvaluation B a b).map e.hom ≫ (λ_ q.eval).inv := by
+  have hcb : (leftAdjointDoubleCategory B).changeBottom e
+      ((leftAdjointDoubleCategory B).vId p) = e.hom.cell := by
+    rw [StrictDoubleCategory.changeBottom_def]
+    simp
+  rw [← hcb, cellEquiv_changeBottom, cellEquiv_vId]
+  erw [Category.assoc, ← Bicategory.leftUnitor_inv_naturality]
+  -- The nil adjunctions evaluate to identity adjunctions.
   rfl
 
 /-- Changing the left path postcomposes the evaluated square by the reversed left

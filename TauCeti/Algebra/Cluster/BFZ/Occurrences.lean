@@ -134,6 +134,17 @@ theorem bfzSuccessor_bfzOccurrence_succ (w : List (Fin r × Bool)) (i : Fin r)
   have hnm : n < m := (bfzOccurrence w i).lt_iff_lt.mp hnk
   simpa only [Fin.le_def, Fin.val_mk] using Nat.succ_le_of_lt (Fin.lt_def.mp hnm)
 
+/-- Every original word position is the successor of a preceding occurrence of its colour. -/
+theorem exists_bfzSuccessor_eq_of_le (w : List (Fin r × Bool))
+    {l : Fin (r + w.length)} (hl : r ≤ (l : ℕ)) :
+    ∃ k, bfzSuccessor w k = l := by
+  let i := (bfzLetter w l).1
+  obtain ⟨⟨_ | m, hm⟩, hn⟩ := exists_bfzOccurrence_eq_of_bfzLetter_fst_eq w i rfl
+  · have hlEq := hn.symm.trans (bfzOccurrence_zero w i hm)
+    exact False.elim ((not_le_of_gt i.rev.isLt) (by simpa only [hlEq, Fin.val_castAdd] using hl))
+  · refine ⟨bfzOccurrence w i ⟨m, Nat.lt_of_succ_lt hm⟩, ?_⟩
+    rw [bfzSuccessor_bfzOccurrence_succ w i _ hm, hn]
+
 /-- An enumerated occurrence is terminal exactly when its occurrence number is last. -/
 theorem bfzSuccessor_bfzOccurrence_eq_top_iff (w : List (Fin r × Bool)) (i : Fin r)
     (n : Fin (bfzOccurrencePositions w i).card) :

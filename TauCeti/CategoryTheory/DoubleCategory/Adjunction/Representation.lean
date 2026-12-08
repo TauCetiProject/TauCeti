@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
 
 /-!
@@ -240,6 +240,14 @@ theorem representedMatesDoubleIso_toStrictDoubleIso :
     (representedMatesDoubleIso B).toStrictDoubleIso = matesDoubleIso B := by
   apply StrictDoubleIso.ext
   rfl
+
+/-- The represented mates cell map is the original mates map on every path boundary. -/
+-- Not `@[simp]`: it would rewrite the left-hand side of `toNatTrans_mates_map` in `Cat`.
+theorem representedMatesDoubleIso_hom_map {a b c d : B} {p : Quiver.Path a b}
+    {q : Quiver.Path c d} {l : @Quiver.Path B (adjunctionQuiver B) a c}
+    {r : @Quiver.Path B (adjunctionQuiver B) b d}
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (representedMatesDoubleIso B).hom.map α = (matesDoubleIso B).hom.map α := rfl
 
 /-- The forward functor is the existing generator-preserving mates functor. -/
 @[simp]

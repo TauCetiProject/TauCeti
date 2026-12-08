@@ -16,7 +16,8 @@ the weak topology on probability measures with the topology induced by all bound
 real test integrals. This provides a common interface for other families of tests determining
 weak convergence.
 
-The mass of a clopen set is weakly continuous in the probability measure
+The mass of a clopen set is weakly continuous in the probability measure, with values in `ℝ≥0∞`
+(`MeasureTheory.ProbabilityMeasure.continuous_measure_of_isClopen`) and in `ℝ`
 (`MeasureTheory.ProbabilityMeasure.continuous_measureReal_of_isClopen`).
 -/
 
@@ -40,17 +41,20 @@ theorem isInducing_integral_boundedContinuousFunction
       ((continuous_apply f).tendsto (fun g : X →ᵇ ℝ ↦ ∫ x, g x ∂(ν : Measure X))).comp
         tendsto_comap
 
+/-- The mass of a clopen set, as a value in `ℝ≥0∞`, is weakly continuous in the probability
+measure. -/
+theorem continuous_measure_of_isClopen {Ω : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω]
+    [OpensMeasurableSpace Ω] [HasOuterApproxClosed Ω] {E : Set Ω} (hE : IsClopen E) :
+    Continuous fun μ : ProbabilityMeasure Ω => (μ : Measure Ω) E := by
+  simp_rw [← ennreal_coeFn_eq_coeFn_toMeasure]
+  exact ENNReal.continuous_coe.comp (continuous_iff_continuousAt.2 fun _ =>
+    tendsto_measure_of_isClopen_of_tendsto tendsto_id hE)
+
 /-- The mass of a clopen set is weakly continuous in the probability measure. -/
 theorem continuous_measureReal_of_isClopen {Ω : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω]
     [OpensMeasurableSpace Ω] [HasOuterApproxClosed Ω] {E : Set Ω} (hE : IsClopen E) :
-    Continuous fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E := by
-  have h : (fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E) =
-      fun μ => ((μ E : ℝ≥0) : ℝ) := by
-    funext μ
-    rw [measureReal_def, ← ennreal_coeFn_eq_coeFn_toMeasure,
-      ENNReal.coe_toReal]
-  rw [h]
-  exact NNReal.continuous_coe.comp (continuous_iff_continuousAt.2 fun _ =>
-    tendsto_measure_of_isClopen_of_tendsto tendsto_id hE)
+    Continuous fun μ : ProbabilityMeasure Ω => (μ : Measure Ω).real E :=
+  ENNReal.continuousOn_toReal.comp_continuous (continuous_measure_of_isClopen hE) fun _ =>
+    measure_ne_top _ E
 
 end MeasureTheory.ProbabilityMeasure

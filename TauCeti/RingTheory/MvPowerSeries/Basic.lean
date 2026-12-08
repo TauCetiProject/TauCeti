@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.MvPolynomial.Coeff
 
 /-!
@@ -31,6 +33,8 @@ any scalar semiring;
 `MvPowerSeries.constantCoeff_eq_zero_of_degree_ne_zero` detects a vanishing constant coefficient.
 `MvPowerSeries.coeff_map_mul_mem` shows that left
 multiplication by a scalar power series preserves membership of coefficients in a submodule.
+The instances `MvPowerSeries.instCharP` and `MvPowerSeries.instExpChar` give `R⟦X_σ⟧` the
+characteristic and the exponential characteristic of `R`, since the constants embed.
 -/
 
 public section
@@ -68,6 +72,16 @@ instance isScalarTower_right {σ A : Type*} [Semiring A] [Module R A] [IsScalarT
     classical
     ext n
     simp [(coeff _).map_smul_of_tower r, coeff_mul, Finset.smul_sum, smul_mul_assoc]
+
+/-- Power series over a semiring of characteristic `p` have characteristic `p`, since the
+constants embed. -/
+instance instCharP {σ : Type*} (p : ℕ) [CharP R p] : CharP (MvPowerSeries σ R) p :=
+  charP_of_injective_ringHom C_injective p
+
+/-- Power series over a semiring of exponential characteristic `p` have exponential
+characteristic `p`, since the constants embed. -/
+instance instExpChar {σ : Type*} (p : ℕ) [ExpChar R p] : ExpChar (MvPowerSeries σ R) p :=
+  expChar_of_injective_ringHom C_injective p
 
 /-- Over a nontrivial semiring, every coordinate indeterminate `X s` is nonzero. -/
 @[simp]

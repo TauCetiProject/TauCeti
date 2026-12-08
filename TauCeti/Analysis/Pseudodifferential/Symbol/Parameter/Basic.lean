@@ -9,14 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
-import TauCeti.Analysis.Calculus.IteratedFDeriv.ContinuousLinearMapInverse
-import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Strongly parameter-dependent symbols
@@ -52,30 +47,20 @@ sector of spectral parameters, as used for contour integrals, lies in a slightly
   structure of each class;
 * `TauCeti.ParameterSymbol.comp`: the pointwise composition of symbols of orders `m'` and `m` has
   order `m' + m`;
-* `TauCeti.ParameterSymbol.spatialDeriv`, `TauCeti.ParameterSymbol.frequencyDeriv`: a derivative
-  in a position direction keeps the order `m`, and a derivative in a frequency direction lowers it
-  to `m - 1`;
-* `TauCeti.ParameterSymbol.inverse`: **uniform inverse estimates**. If `a` has order `m` and is
-  elliptic with parameter (`TauCeti.ParameterSymbol.IsElliptic`: it is invertible, with
-  `‖a⁻¹‖ ≤ C (1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)) ^ (-m)`), its pointwise inverse has order `-m`;
+* `TauCeti.ParameterSymbol.map`: the image under a continuous linear map of the coefficient spaces
+  keeps the order;
+* `TauCeti.ParameterSymbol.ofSpatial`: a smooth function of the position alone has order `0`;
 * `TauCeti.ParameterSymbol.ofQuasiHomogeneous`: a smooth function on `ℝⁿ × ℝⁿ × ℂ` that is
   quasi-homogeneous of degree `m`, `f((x, t ξ), t² z) = t ^ m f((x, ξ), z)` for `t > 0`, is a
   symbol of order `m`; for instance the spectral parameter `z • id` has order `2`
-  (`TauCeti.ParameterSymbol.spectralParameter`);
-* `TauCeti.ParameterSymbol.isElliptic_add`: adding a perturbation bounded by a multiple of
-  `(1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)) ^ (m - 1)` to a symbol of order `m` with inverse bounded by a
-  multiple of `(1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)) ^ (-m)`, both uniformly in the position, keeps it
-  elliptic with parameter at spectral parameters of large modulus;
-* `TauCeti.ParameterSymbol.shiftedLaplacian`, `TauCeti.ParameterSymbol.isElliptic_shiftedLaplacian`:
-  for `s ≥ 0` the symbol `(s + ‖ξ‖²) - z` of `s - Δ - z` has order `2` and is elliptic with
-  parameter on every sector `Re z ≤ c ‖z‖`, `c < 1`, on which `s + ‖z‖` is bounded below by a
-  positive constant, and also on every half plane `Re z ≤ s - δ`, `δ > 0`, which for `δ < s`
-  contains the closed negative real axis
-  (`TauCeti.ParameterSymbol.isElliptic_shiftedLaplacian_of_re_le`).
-  Hence the resolvent symbol `((s + ‖ξ‖²) - z)⁻¹` has order `-2`
-  (`TauCeti.ParameterSymbol.coefficient_inverse_shiftedLaplacian`). For `s = 0` it is the principal
-  resolvent symbol `(‖ξ‖² - z)⁻¹`, which keeps its low-frequency values: at `ξ = 0` it is `1` for
-  `z = -1` and `1 / 2` for `z = -2`.
+  (`TauCeti.ParameterSymbol.spectralParameter`).
+
+Spatial and frequency derivatives are in
+`TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Deriv`, smoothing symbols in
+`TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Smoothing`, parameter-ellipticity and
+uniform inverse estimates in `TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Elliptic`, and
+the shifted Laplacian `s - Δ - z` in
+`TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.ShiftedLaplacian`.
 
 ## Implementation notes
 
@@ -84,10 +69,7 @@ The estimates are proved at one point `p = ((x, ξ), z)` at a time. Pulling a fu
 `p` into ordinary iterated derivatives at `0`
 (`TauCeti.parameterIteratedFDeriv_eq_iteratedFDeriv_comp`), where the uniform Leibniz bound
 `TauCeti.exists_norm_iteratedFDeriv_bilinear_le` applies
-(`TauCeti.exists_norm_parameterIteratedFDeriv_bilinear_le`). The inverse estimates come from
-`TauCeti.exists_norm_iteratedFDeriv_clm_inverse_le`, an induction on the order from
-`∂ᵤ(a⁻¹) = -a⁻¹ (∂ᵤ a) a⁻¹`, as for the cut-off inverse `TauCeti.Symbol.cutoffInverse` of a
-symbol.
+(`TauCeti.exists_norm_parameterIteratedFDeriv_bilinear_le`).
 
 ## References
 
@@ -397,28 +379,6 @@ private def Bounds (Λ : Set ℂ) (m : ℝ) (f : (CoordinateSpace n × Coordinat
 
 variable {Λ : Set ℂ} {m m' : ℝ} {f : (CoordinateSpace n × CoordinateSpace n) × ℂ → A}
 
-private theorem rpow_parameterWeight_pos (ξ : CoordinateSpace n) (z : ℂ) (m : ℝ) :
-    0 < parameterWeight ξ z ^ m :=
-  Real.rpow_pos_of_pos (parameterWeight_pos ξ z) m
-
-/-- One constant serves for all derivatives of order at most `k`. -/
-private theorem Bounds.exists_forall_le (h : Bounds Λ m f) {K : Set (CoordinateSpace n)}
-    (hK : IsCompact K) (k : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ i ≤ k, ∀ x ∈ K, ∀ ξ, ∀ z ∈ Λ,
-      ‖parameterIteratedFDeriv i f ((x, ξ), z)‖ ≤ C * parameterWeight ξ z ^ m := by
-  induction k with
-  | zero =>
-    obtain ⟨C, hC, h0⟩ := h K hK 0
-    exact ⟨C, hC, fun i hi => by obtain rfl := Nat.le_zero.1 hi; exact h0⟩
-  | succ k ih =>
-    obtain ⟨C, hC, hk⟩ := ih
-    obtain ⟨D, -, hk1⟩ := h K hK (k + 1)
-    refine ⟨max C D, le_max_of_le_left hC, fun i hi x hx ξ z hz => ?_⟩
-    have hw := (rpow_parameterWeight_pos ξ z m).le
-    rcases Nat.lt_or_eq_of_le hi with hi | rfl
-    · exact (hk i (Nat.lt_succ_iff.1 hi) x hx ξ z hz).trans
-        (mul_le_mul_of_nonneg_right (le_max_left _ _) hw)
-    · exact (hk1 x hx ξ z hz).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hw)
-
 private theorem Bounds.mono (h : Bounds Λ m f) (hm : m ≤ m') : Bounds Λ m' f := fun K hK k => by
   obtain ⟨C, hC, hf⟩ := h K hK k
   exact ⟨C, hC, fun x hx ξ z hz => (hf x hx ξ z hz).trans (mul_le_mul_of_nonneg_left
@@ -470,58 +430,6 @@ private theorem Bounds.comp_left (hΛ : IsOpen Λ) {A' : Type*} [NormedAddCommGr
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left this (norm_nonneg L)
 
-/-- **Leibniz rule**: a bilinear expression in functions of orders `m` and `m'` has order
-`m + m'`. -/
-private theorem Bounds.bilinear (hΛ : IsOpen Λ) (B : X →L[ℝ] Y →L[ℝ] Z)
-    {f : (CoordinateSpace n × CoordinateSpace n) × ℂ → X}
-    {g : (CoordinateSpace n × CoordinateSpace n) × ℂ → Y}
-    (hf : ContDiffOn ℝ ∞ f (univ ×ˢ Λ)) (hg : ContDiffOn ℝ ∞ g (univ ×ˢ Λ)) (hbf : Bounds Λ m f)
-    (hbg : Bounds Λ m' g) : Bounds Λ (m + m') (fun p => B (f p) (g p)) := fun K hK k => by
-  obtain ⟨C, hC, hf'⟩ := hbf.exists_forall_le hK k
-  obtain ⟨D, hD, hg'⟩ := hbg.exists_forall_le hK k
-  obtain ⟨E, hE, hB⟩ := exists_norm_parameterIteratedFDeriv_bilinear_le (n := n) B k
-  refine ⟨E * (C * D), by positivity, fun x hx ξ z hz => ?_⟩
-  refine (hB hΛ f g hf hg _ hz (C * parameterWeight ξ z ^ m) (D * parameterWeight ξ z ^ m')
-    (fun i hi => hf' i hi x hx ξ z hz) (fun i hi => hg' i hi x hx ξ z hz) k le_rfl).trans_eq ?_
-  rw [Real.rpow_add (parameterWeight_pos ξ z)]
-  ring
-
-/-- The pointwise inverse of a function of order `m` whose inverse has the bound of order `-m`
-has order `-m`. -/
-private theorem Bounds.inverse (hΛ : IsOpen Λ) {V W : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [CompleteSpace V] [NormedAddCommGroup W] [NormedSpace ℂ W]
-    {a : (CoordinateSpace n × CoordinateSpace n) × ℂ → V →L[ℂ] W}
-    (ha : ContDiffOn ℝ ∞ a (univ ×ˢ Λ)) (hb : Bounds Λ m a)
-    (hinv : ∀ p : (CoordinateSpace n × CoordinateSpace n) × ℂ, p.2 ∈ Λ → (a p).IsInvertible)
-    (hC : ∀ K : Set (CoordinateSpace n), IsCompact K → ∃ C, ∀ x ∈ K, ∀ ξ, ∀ z ∈ Λ,
-      ‖(a ((x, ξ), z)).inverse‖ ≤ C * parameterWeight ξ z ^ (-m)) :
-    Bounds Λ (-m) (fun p => (a p).inverse) := fun K hK k => by
-  obtain ⟨A, -, hA⟩ := hb.exists_forall_le hK k
-  obtain ⟨B, hB⟩ := hC K hK
-  obtain ⟨c, hc⟩ := exists_norm_iteratedFDeriv_clm_inverse_le
-    (E := (CoordinateSpace n × CoordinateSpace n) × ℂ) (V := V) (W := W) k A B
-  refine ⟨max c 0, le_max_right _ _, fun x hx ξ z hz => ?_⟩
-  have hs := rpow_parameterWeight_pos ξ z m
-  obtain ⟨hU, h0, haT⟩ := contDiffOn_comp_parameterDilation hΛ ha (p := ((x, ξ), z)) hz
-    (parameterWeight ξ z)
-  rw [parameterIteratedFDeriv_eq_iteratedFDeriv_comp]
-  have h := hc _ _ 0 _ hs hU h0 haT (fun y hy => hinv _ hy.2) (fun j hj => ?_) ?_ k le_rfl
-  · refine h.trans ?_
-    rw [Real.rpow_neg (parameterWeight_pos ξ z).le, div_eq_mul_inv]
-    exact mul_le_mul_of_nonneg_right (le_max_left _ _) (inv_nonneg.2 hs.le)
-  · rw [← parameterIteratedFDeriv_eq_iteratedFDeriv_comp]
-    exact hA j hj x hx ξ z hz
-  · simpa [Real.rpow_neg (parameterWeight_pos ξ z).le, div_eq_mul_inv] using hB x hx ξ z hz
-
-/-- A constant has order `0`. -/
-private theorem bounds_const (c : A) :
-    Bounds Λ 0 (fun _ : (CoordinateSpace n × CoordinateSpace n) × ℂ => c) := fun K _ k => by
-  refine ⟨‖c‖, norm_nonneg c, fun x _ ξ z _ => ?_⟩
-  rw [parameterIteratedFDeriv_eq_iteratedFDeriv_comp, Real.rpow_zero, mul_one]
-  rcases k with _ | k
-  · simp
-  · simp [iteratedFDeriv_const_of_ne]
-
 /-- A smooth function of the position alone has order `0`: the dilations do not scale the position
 directions, so its dilated derivatives are its ordinary derivatives in the position. -/
 private theorem bounds_comp_fst_fst {g : CoordinateSpace n → A} (hg : ContDiff ℝ ∞ g) :
@@ -549,85 +457,6 @@ private theorem bounds_comp_fst_fst {g : CoordinateSpace n → A} (hg : ContDiff
     _ ≤ max C 0 := by
         rw [mul_one]
         exact (hC x hx).trans (le_max_left _ _)
-
-/-- A continuous linear map `L` has order `m` if both `L` and `L` composed with the dilations are
-bounded by multiples of the weight to the power `m`. -/
-private theorem bounds_continuousLinearMap
-    (L : (CoordinateSpace n × CoordinateSpace n) × ℂ →L[ℝ] A) {C : ℝ}
-    (h₀ : ∀ x ξ, ∀ z ∈ Λ, ‖L ((x, ξ), z)‖ ≤ C * parameterWeight ξ z ^ m)
-    (h₁ : ∀ ξ : CoordinateSpace n, ∀ z ∈ Λ, ‖L.comp (parameterDilation n (parameterWeight ξ z))‖ ≤
-      C * parameterWeight ξ z ^ m) :
-    Bounds Λ m L := fun K _ k => by
-  refine ⟨max C 0, le_max_right _ _, fun x _ ξ z hz => ?_⟩
-  have hw := (rpow_parameterWeight_pos ξ z m).le
-  have hC : C * parameterWeight ξ z ^ m ≤ max C 0 * parameterWeight ξ z ^ m :=
-    mul_le_mul_of_nonneg_right (le_max_left _ _) hw
-  rw [parameterIteratedFDeriv_eq_iteratedFDeriv_comp]
-  have hL : (fun v => L (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) v)) =
-      fun v => L ((x, ξ), z) + (L.comp (parameterDilation n (parameterWeight ξ z))) v := by
-    ext1 v
-    rw [map_add]
-    rfl
-  rw [hL]
-  rcases k with _ | k
-  · simpa [Prod.mk_zero_zero] using (h₀ x ξ z hz).trans hC
-  · rw [← norm_iteratedFDeriv_fderiv]
-    have hd : fderiv ℝ (fun v => L ((x, ξ), z) +
-        (L.comp (parameterDilation n (parameterWeight ξ z))) v) =
-          fun _ => L.comp (parameterDilation n (parameterWeight ξ z)) := by
-      ext1 v
-      rw [fderiv_const_add, ContinuousLinearMap.fderiv]
-    rw [hd]
-    rcases k with _ | k
-    · simpa using (h₁ ξ z hz).trans hC
-    · simpa [iteratedFDeriv_const_of_ne] using mul_nonneg (le_max_right C 0) hw
-
-/-- The derivative in a direction `e` that the dilations scale by `t ^ d` lowers the order by `d`:
-`d = 0` for a position direction, `d = 1` for a frequency direction. -/
-private theorem Bounds.fderiv_apply (hΛ : IsOpen Λ) (hf : ContDiffOn ℝ ∞ f (univ ×ˢ Λ))
-    (hb : Bounds Λ m f) {e : (CoordinateSpace n × CoordinateSpace n) × ℂ} {d : ℕ}
-    (he : ∀ t : ℝ, parameterDilation n t e = t ^ d • e) :
-    Bounds Λ (m - d) (fun p => fderiv ℝ f p e) := fun K hK k => by
-  obtain ⟨C, hC, hf'⟩ := hb K hK (k + 1)
-  refine ⟨‖e‖ * C, mul_nonneg (norm_nonneg e) hC, fun x hx ξ z hz => ?_⟩
-  have ht := parameterWeight_pos ξ z
-  have htd : 0 < parameterWeight ξ z ^ d := pow_pos ht d
-  obtain ⟨hU, h0, hgT⟩ := contDiffOn_comp_parameterDilation hΛ hf (p := ((x, ξ), z)) hz
-    (parameterWeight ξ z)
-  -- With `g` the pullback of `f` along the dilation, `fderiv f · e = t⁻ᵈ • fderiv g · e`.
-  let L : ((((CoordinateSpace n × CoordinateSpace n) × ℂ) →L[ℝ] A) →L[ℝ] A) :=
-    (parameterWeight ξ z ^ d)⁻¹ • ContinuousLinearMap.apply ℝ A e
-  have hL : ‖L‖ ≤ (parameterWeight ξ z ^ d)⁻¹ * ‖e‖ := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun φ => ?_
-    simp only [L, smul_apply, ContinuousLinearMap.apply_apply, norm_smul,
-      norm_inv, norm_pow, Real.norm_eq_abs, abs_of_pos ht]
-    rw [mul_assoc, mul_comm ‖e‖]
-    exact mul_le_mul_of_nonneg_left (φ.le_opNorm e) (by positivity)
-  have hev : (fun v => fderiv ℝ f (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) v) e)
-      =ᶠ[𝓝 0] fun v => L (fderiv ℝ
-        (fun w => f (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) w)) v) := by
-    filter_upwards [hU.mem_nhds h0] with v hv
-    have hdf : DifferentiableAt ℝ f (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) v) :=
-      (hf.contDiffAt ((isOpen_univ.prod hΛ).mem_nhds hv)).differentiableAt (by simp)
-    have hg : HasFDerivAt (fun w => f (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) w))
-        ((fderiv ℝ f (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) v)).comp
-          (parameterDilation n (parameterWeight ξ z))) v :=
-      hdf.hasFDerivAt.comp v ((parameterDilation n (parameterWeight ξ z)).hasFDerivAt.const_add _)
-    rw [hg.fderiv]
-    simp [L, he, smul_smul, inv_mul_cancel₀ htd.ne']
-  have hd : ContDiffAt ℝ ∞
-      (fderiv ℝ fun w => f (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) w)) 0 :=
-    (hgT.fderiv_of_isOpen hU (by simp)).contDiffAt (hU.mem_nhds h0)
-  have h₁ := hf' x hx ξ z hz
-  rw [parameterIteratedFDeriv_mk_eq, ← norm_iteratedFDeriv_fderiv] at h₁
-  rw [parameterIteratedFDeriv_mk_eq, (hev.iteratedFDeriv (𝕜 := ℝ) k).eq_of_nhds]
-  refine (L.norm_iteratedFDeriv_comp_left hd (by exact_mod_cast le_top)).trans ?_
-  rw [Real.rpow_sub ht, Real.rpow_natCast]
-  calc ‖L‖ * ‖iteratedFDeriv ℝ k
-          (fderiv ℝ fun w => f (((x, ξ), z) + parameterDilation n (parameterWeight ξ z) w)) 0‖
-      ≤ (parameterWeight ξ z ^ d)⁻¹ * ‖e‖ * (C * parameterWeight ξ z ^ m) :=
-        mul_le_mul hL h₁ (norm_nonneg _) (by positivity)
-    _ = ‖e‖ * C * (parameterWeight ξ z ^ m / parameterWeight ξ z ^ d) := by ring
 
 /-- A smooth function that is quasi-homogeneous of degree `m` has the estimates of order `m`: the
 dilated derivative at `p = ((x, ξ), z)` is `w ^ m` times the ordinary derivative at the point
@@ -715,6 +544,24 @@ theorem ext_of_mem {a b : ParameterSymbol n Λ V W m}
   by_cases hz : z ∈ Λ
   · exact h x ξ z hz
   · rw [a.coefficient_of_notMem _ hz, b.coefficient_of_notMem _ hz]
+
+/-- One constant serves for all dilated derivatives of order at most `k`. -/
+theorem exists_bound_le (a : ParameterSymbol n Λ V W m) {K : Set (CoordinateSpace n)}
+    (hK : IsCompact K) (k : ℕ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ i ≤ k, ∀ x ∈ K, ∀ ξ, ∀ z ∈ Λ,
+      ‖parameterIteratedFDeriv i a.coefficient ((x, ξ), z)‖ ≤ C * parameterWeight ξ z ^ m := by
+  induction k with
+  | zero =>
+    obtain ⟨C, hC, h0⟩ := a.exists_bound K hK 0
+    exact ⟨C, hC, fun i hi => by obtain rfl := Nat.le_zero.1 hi; exact h0⟩
+  | succ k ih =>
+    obtain ⟨C, hC, hk⟩ := ih
+    obtain ⟨D, -, hk1⟩ := a.exists_bound K hK (k + 1)
+    refine ⟨max C D, le_max_of_le_left hC, fun i hi x hx ξ z hz => ?_⟩
+    have hw := (Real.rpow_pos_of_pos (parameterWeight_pos ξ z) m).le
+    rcases Nat.lt_or_eq_of_le hi with hi | rfl
+    · exact (hk i (Nat.lt_succ_iff.1 hi) x hx ξ z hz).trans
+        (mul_le_mul_of_nonneg_right (le_max_left _ _) hw)
+    · exact (hk1 x hx ξ z hz).trans (mul_le_mul_of_nonneg_right (le_max_right _ _) hw)
 
 section Module
 
@@ -836,14 +683,46 @@ def comp (b : ParameterSymbol n Λ W U m') (a : ParameterSymbol n Λ V W m) :
       (b.contDiffOn_coefficient.prodMk a.contDiffOn_coefficient)
   coefficient_of_notMem p hp := by
     rw [b.coefficient_of_notMem p hp, ContinuousLinearMap.zero_comp]
-  exists_bound := by
-    exact Bounds.bilinear Λ.isOpen ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ)
-      b.contDiffOn_coefficient a.contDiffOn_coefficient b.exists_bound a.exists_bound
+  exists_bound K hK k := by
+    obtain ⟨C, hC, hb'⟩ := b.exists_bound_le hK k
+    obtain ⟨D, hD, ha'⟩ := a.exists_bound_le hK k
+    obtain ⟨E, hE, hB⟩ := exists_norm_parameterIteratedFDeriv_bilinear_le (n := n)
+      ((ContinuousLinearMap.compL ℂ V W U).bilinearRestrictScalars ℝ) k
+    refine ⟨E * (C * D), by positivity, fun x hx ξ z hz => ?_⟩
+    refine (hB Λ.isOpen b.coefficient a.coefficient b.contDiffOn_coefficient
+      a.contDiffOn_coefficient _ hz (C * parameterWeight ξ z ^ m') (D * parameterWeight ξ z ^ m)
+      (fun i hi => hb' i hi x hx ξ z hz) (fun i hi => ha' i hi x hx ξ z hz) k le_rfl).trans_eq ?_
+    rw [Real.rpow_add (parameterWeight_pos ξ z)]
+    ring
 
 @[simp]
 theorem coefficient_comp (b : ParameterSymbol n Λ W U m') (a : ParameterSymbol n Λ V W m)
     (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) :
     (b.comp a).coefficient p = (b.coefficient p).comp (a.coefficient p) := (rfl)
+
+section Map
+
+variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
+  [NormedSpace ℂ W']
+
+/-- The image `((x, ξ), z) ↦ Φ (a((x, ξ), z))` of a parameter-dependent symbol under a continuous
+linear map `Φ` of the coefficient spaces is a parameter-dependent symbol of the same order: its
+dilated derivatives are the images under `Φ` of those of `a`. For instance
+`a.map (Symbol.entryMap ℓ e)` is the scalar entry `ℓ ∘ a((x, ξ), z) ∘ e`. -/
+def map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : ParameterSymbol n Λ V W m) :
+    ParameterSymbol n Λ V' W' m where
+  coefficient := Φ ∘ a.coefficient
+  contDiffOn_coefficient := Φ.contDiff.comp_contDiffOn a.contDiffOn_coefficient
+  coefficient_of_notMem p hp := by simp [a.coefficient_of_notMem p hp]
+  exists_bound := by exact Bounds.comp_left Λ.isOpen Φ a.contDiffOn_coefficient a.exists_bound
+
+@[simp]
+theorem coefficient_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : ParameterSymbol n Λ V W m)
+    (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) :
+    (a.map Φ).coefficient p = Φ (a.coefficient p) :=
+  (rfl)
+
+end Map
 
 open scoped Classical in
 /-- A smooth function `f` of the position alone, as a parameter-dependent symbol of order `0`: its
@@ -867,8 +746,6 @@ theorem coefficient_ofSpatial (f : CoordinateSpace n → V →L[ℂ] W) (hf : Co
     (ofSpatial f hf : ParameterSymbol n Λ V W 0).coefficient ((x, ξ), z) = f x := by
   simp [ofSpatial, hz]
 
-/-! ### Derivatives in the position and frequency directions -/
-
 /-- The coefficient of a parameter-dependent symbol is smooth at every point whose spectral
 parameter lies in `Λ`. -/
 theorem contDiffAt_coefficient (a : ParameterSymbol n Λ V W m)
@@ -882,493 +759,6 @@ theorem differentiableAt_coefficient (a : ParameterSymbol n Λ V W m)
     {p : (CoordinateSpace n × CoordinateSpace n) × ℂ} (hp : p.2 ∈ Λ) :
     DifferentiableAt ℝ a.coefficient p :=
   (a.contDiffAt_coefficient hp).differentiableAt (by simp)
-
-open scoped Classical in
-/-- The derivative of the coefficient in a direction `e` that the dilations scale by `t ^ d`, a
-parameter-dependent symbol of order `m - d`. -/
-private def fderivApply (a : ParameterSymbol n Λ V W m)
-    (e : (CoordinateSpace n × CoordinateSpace n) × ℂ) (d : ℕ)
-    (he : ∀ t : ℝ, parameterDilation n t e = t ^ d • e) : ParameterSymbol n Λ V W (m - d) where
-  coefficient p := if p.2 ∈ Λ then fderiv ℝ a.coefficient p e else 0
-  contDiffOn_coefficient :=
-    ((a.contDiffOn_coefficient.fderiv_of_isOpen (isOpen_univ.prod Λ.isOpen) (by simp)).clm_apply
-      (contDiffOn_const (c := e))).congr fun p hp => by simp [SetLike.mem_coe.1 hp.2]
-  coefficient_of_notMem p hp := by simp [hp]
-  exists_bound := by
-    refine (Bounds.fderiv_apply Λ.isOpen a.contDiffOn_coefficient a.exists_bound he).congr
-      fun p hp => ?_
-    filter_upwards [(Λ.isOpen.preimage continuous_snd).mem_nhds hp] with q hq
-    have hq' : q.2 ∈ Λ := hq
-    simp [hq']
-
-/-- The derivative `∂_v a` of a parameter-dependent symbol in the position direction `v`. It has
-the same order `m`: the dilations do not scale the position directions. -/
-def spatialDeriv (a : ParameterSymbol n Λ V W m) (v : CoordinateSpace n) :
-    ParameterSymbol n Λ V W m :=
-  inclusion (by simp) (a.fderivApply ((v, 0), 0) 0 fun t => by simp)
-
-/-- The derivative `∂_w a` of a parameter-dependent symbol in the frequency direction `w`. It has
-order `m - 1`: each frequency derivative gains one order. -/
-def frequencyDeriv (a : ParameterSymbol n Λ V W m) (w : CoordinateSpace n) :
-    ParameterSymbol n Λ V W (m - 1) :=
-  inclusion (by simp) (a.fderivApply ((0, w), 0) 1 fun t => by simp)
-
-theorem coefficient_spatialDeriv_eq_fderiv (a : ParameterSymbol n Λ V W m) (v : CoordinateSpace n)
-    (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-    (a.spatialDeriv v).coefficient ((x, ξ), z) = fderiv ℝ a.coefficient ((x, ξ), z) ((v, 0), 0) :=
-  by simp [spatialDeriv, fderivApply, hz]
-
-theorem coefficient_frequencyDeriv_eq_fderiv (a : ParameterSymbol n Λ V W m)
-    (w : CoordinateSpace n) (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-    (a.frequencyDeriv w).coefficient ((x, ξ), z) =
-      fderiv ℝ a.coefficient ((x, ξ), z) ((0, w), 0) :=
-  by simp [frequencyDeriv, fderivApply, hz]
-
-/-- At a spectral parameter in `Λ`, the derivative of the coefficient along a map `g` into the
-position-frequency space is the derivative of the coefficient in the direction `g'`. -/
-private theorem fderiv_coefficient_comp (a : ParameterSymbol n Λ V W m) {z : ℂ} (hz : z ∈ Λ)
-    {g : CoordinateSpace n → CoordinateSpace n × CoordinateSpace n}
-    {g' : CoordinateSpace n →L[ℝ] CoordinateSpace n × CoordinateSpace n} {y : CoordinateSpace n}
-    (hg : HasFDerivAt g g' y) (v : CoordinateSpace n) :
-    fderiv ℝ (fun u => a.coefficient (g u, z)) y v = fderiv ℝ a.coefficient (g y, z) (g' v, 0) := by
-  have h : HasFDerivAt (fun u => a.coefficient (g u, z))
-      ((fderiv ℝ a.coefficient (g y, z)).comp ((ContinuousLinearMap.inl ℝ _ ℂ).comp g')) y :=
-    (a.differentiableAt_coefficient (p := (g y, z)) hz).hasFDerivAt.comp y
-      ((hasFDerivAt_prodMk_left (𝕜 := ℝ) (g y) z).comp y hg)
-  rw [h.fderiv]
-  simp
-
-/-- The spatial derivative is the partial derivative in the position. -/
-@[simp]
-theorem coefficient_spatialDeriv (a : ParameterSymbol n Λ V W m) (v : CoordinateSpace n)
-    (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-    (a.spatialDeriv v).coefficient ((x, ξ), z) =
-      fderiv ℝ (fun y => a.coefficient ((y, ξ), z)) x v := by
-  rw [coefficient_spatialDeriv_eq_fderiv a v x ξ hz,
-    a.fderiv_coefficient_comp hz (hasFDerivAt_prodMk_left (𝕜 := ℝ) x ξ)]
-  simp
-
-/-- The frequency derivative is the partial derivative in the frequency. -/
-@[simp]
-theorem coefficient_frequencyDeriv (a : ParameterSymbol n Λ V W m) (w : CoordinateSpace n)
-    (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-    (a.frequencyDeriv w).coefficient ((x, ξ), z) =
-      fderiv ℝ (fun η => a.coefficient ((x, η), z)) ξ w := by
-  rw [coefficient_frequencyDeriv_eq_fderiv a w x ξ hz,
-    a.fderiv_coefficient_comp hz (hasFDerivAt_prodMk_right (𝕜 := ℝ) x ξ)]
-  simp
-
-/-! The spatial and frequency derivatives are linear in the symbol and commute with the
-inclusions between orders. -/
-
-@[simp]
-theorem zero_spatialDeriv (v : CoordinateSpace n) :
-    (0 : ParameterSymbol n Λ V W m).spatialDeriv v = 0 :=
-  ext_of_mem fun x ξ z hz => by simp [coefficient_spatialDeriv_eq_fderiv _ _ _ _ hz]
-
-@[simp]
-theorem add_spatialDeriv (a b : ParameterSymbol n Λ V W m) (v : CoordinateSpace n) :
-    (a + b).spatialDeriv v = a.spatialDeriv v + b.spatialDeriv v :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_spatialDeriv_eq_fderiv _ _ _ _ hz,
-      fderiv_add (a.differentiableAt_coefficient (p := ((x, ξ), z)) hz)
-        (b.differentiableAt_coefficient (p := ((x, ξ), z)) hz)]
-
-@[simp]
-theorem smul_spatialDeriv (c : ℂ) (a : ParameterSymbol n Λ V W m) (v : CoordinateSpace n) :
-    (c • a).spatialDeriv v = c • a.spatialDeriv v :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_spatialDeriv_eq_fderiv _ _ _ _ hz,
-      fderiv_const_smul (a.differentiableAt_coefficient (p := ((x, ξ), z)) hz)]
-
-@[simp]
-theorem neg_spatialDeriv (a : ParameterSymbol n Λ V W m) (v : CoordinateSpace n) :
-    (-a).spatialDeriv v = -a.spatialDeriv v :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_spatialDeriv_eq_fderiv _ _ _ _ hz, coefficient_neg, fderiv_neg]
-
-@[simp]
-theorem sub_spatialDeriv (a b : ParameterSymbol n Λ V W m) (v : CoordinateSpace n) :
-    (a - b).spatialDeriv v = a.spatialDeriv v - b.spatialDeriv v := by
-  simp [sub_eq_add_neg]
-
-@[simp]
-theorem spatialDeriv_inclusion (h : m ≤ m') (a : ParameterSymbol n Λ V W m)
-    (v : CoordinateSpace n) : (inclusion h a).spatialDeriv v = inclusion h (a.spatialDeriv v) :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_spatialDeriv_eq_fderiv _ _ _ _ hz, coefficient_inclusion]
-
-@[simp]
-theorem zero_frequencyDeriv (w : CoordinateSpace n) :
-    (0 : ParameterSymbol n Λ V W m).frequencyDeriv w = 0 :=
-  ext_of_mem fun x ξ z hz => by simp [coefficient_frequencyDeriv_eq_fderiv _ _ _ _ hz]
-
-@[simp]
-theorem add_frequencyDeriv (a b : ParameterSymbol n Λ V W m) (w : CoordinateSpace n) :
-    (a + b).frequencyDeriv w = a.frequencyDeriv w + b.frequencyDeriv w :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_frequencyDeriv_eq_fderiv _ _ _ _ hz,
-      fderiv_add (a.differentiableAt_coefficient (p := ((x, ξ), z)) hz)
-        (b.differentiableAt_coefficient (p := ((x, ξ), z)) hz)]
-
-@[simp]
-theorem smul_frequencyDeriv (c : ℂ) (a : ParameterSymbol n Λ V W m) (w : CoordinateSpace n) :
-    (c • a).frequencyDeriv w = c • a.frequencyDeriv w :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_frequencyDeriv_eq_fderiv _ _ _ _ hz,
-      fderiv_const_smul (a.differentiableAt_coefficient (p := ((x, ξ), z)) hz)]
-
-@[simp]
-theorem neg_frequencyDeriv (a : ParameterSymbol n Λ V W m) (w : CoordinateSpace n) :
-    (-a).frequencyDeriv w = -a.frequencyDeriv w :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_frequencyDeriv_eq_fderiv _ _ _ _ hz, coefficient_neg, fderiv_neg]
-
-@[simp]
-theorem sub_frequencyDeriv (a b : ParameterSymbol n Λ V W m) (w : CoordinateSpace n) :
-    (a - b).frequencyDeriv w = a.frequencyDeriv w - b.frequencyDeriv w := by
-  simp [sub_eq_add_neg]
-
-@[simp]
-theorem frequencyDeriv_inclusion (h : m ≤ m') (a : ParameterSymbol n Λ V W m)
-    (w : CoordinateSpace n) :
-    (inclusion h a).frequencyDeriv w = inclusion (sub_le_sub_right h 1) (a.frequencyDeriv w) :=
-  ext_of_mem fun x ξ z hz => by
-    simp [coefficient_frequencyDeriv_eq_fderiv _ _ _ _ hz, coefficient_inclusion]
-
-/-! ### Smoothing symbols -/
-
-/-- A parameter-dependent symbol is *smoothing*, or of order `-∞`, if its coefficient is a
-parameter-dependent symbol of every real order: the estimates
-`‖∂ₓ^α ∂_ξ^β ∂_z^γ a((x, ξ), z)‖ ≤ C (1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)) ^ (-N)` hold for every `N`, so the
-symbol decays rapidly in the frequency and the spectral parameter jointly. -/
-def IsSmoothing (a : ParameterSymbol n Λ V W m) : Prop :=
-  ∀ m' : ℝ, ∃ b : ParameterSymbol n Λ V W m', b.coefficient = a.coefficient
-
-theorem isSmoothing_iff {a : ParameterSymbol n Λ V W m} :
-    a.IsSmoothing ↔ ∀ m' : ℝ, ∃ b : ParameterSymbol n Λ V W m', b.coefficient = a.coefficient :=
-  Iff.rfl
-
-/-- The estimates characterizing parameter-dependent smoothing symbols: a symbol is smoothing
-exactly when, for every real order `m'`, every compact set `K` of positions and every derivative
-order `k`, the dilated derivatives of order `k` are bounded by `C (1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)) ^ m'`
-for all `x ∈ K`, all frequencies `ξ` and all `z ∈ Λ`. -/
-theorem isSmoothing_iff_forall_exists_bound {a : ParameterSymbol n Λ V W m} :
-    a.IsSmoothing ↔ ∀ m' : ℝ, ∀ K : Set (CoordinateSpace n), IsCompact K → ∀ k : ℕ,
-      ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ, ∀ z ∈ Λ,
-        ‖parameterIteratedFDeriv k a.coefficient ((x, ξ), z)‖ ≤ C * parameterWeight ξ z ^ m' := by
-  refine ⟨fun h m' K hK k => ?_, fun h m' =>
-    ⟨⟨a.coefficient, a.contDiffOn_coefficient, a.coefficient_of_notMem, h m'⟩, rfl⟩⟩
-  obtain ⟨b, hb⟩ := h m'
-  exact hb ▸ b.exists_bound K hK k
-
-/-- A parameter-dependent symbol is smoothing iff for every `N` its coefficient is that of a
-parameter-dependent symbol of order `m - N`. -/
-theorem isSmoothing_iff_forall_nat {a : ParameterSymbol n Λ V W m} :
-    a.IsSmoothing ↔
-      ∀ N : ℕ, ∃ b : ParameterSymbol n Λ V W (m - N), b.coefficient = a.coefficient := by
-  refine ⟨fun h N => h _, fun h m' => (h ⌈m - m'⌉₊).elim fun b hb => ?_⟩
-  exact ⟨inclusion (by linarith [Nat.le_ceil (m - m')]) b, by rw [coefficient_inclusion, hb]⟩
-
-@[simp]
-theorem isSmoothing_zero : (0 : ParameterSymbol n Λ V W m).IsSmoothing :=
-  fun _ => ⟨0, rfl⟩
-
-theorem IsSmoothing.add {a b : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing)
-    (hb : b.IsSmoothing) : (a + b).IsSmoothing := fun m' => by
-  obtain ⟨a', ha'⟩ := ha m'
-  obtain ⟨b', hb'⟩ := hb m'
-  exact ⟨a' + b', by simp [ha', hb']⟩
-
-theorem IsSmoothing.smul {a : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing) (c : ℂ) :
-    (c • a).IsSmoothing := fun m' => by
-  obtain ⟨a', ha'⟩ := ha m'
-  exact ⟨c • a', by simp [ha']⟩
-
-theorem IsSmoothing.neg {a : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing) :
-    (-a).IsSmoothing := fun m' => by
-  obtain ⟨a', ha'⟩ := ha m'
-  exact ⟨-a', by simp [ha']⟩
-
-@[simp]
-theorem isSmoothing_neg_iff {a : ParameterSymbol n Λ V W m} : (-a).IsSmoothing ↔ a.IsSmoothing :=
-  ⟨fun ha => neg_neg a ▸ ha.neg, IsSmoothing.neg⟩
-
-theorem IsSmoothing.sub {a b : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing)
-    (hb : b.IsSmoothing) : (a - b).IsSmoothing := by
-  rw [sub_eq_add_neg]
-  exact ha.add hb.neg
-
-theorem IsSmoothing.inclusion {a : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing) (h : m ≤ m') :
-    (inclusion h a).IsSmoothing :=
-  fun m'' => (ha m'').imp fun _ hb => by rw [hb, coefficient_inclusion]
-
-/-- Including a parameter-dependent symbol into a higher order does not change whether it is
-smoothing. -/
-@[simp]
-theorem isSmoothing_inclusion_iff {a : ParameterSymbol n Λ V W m} {h : m ≤ m'} :
-    (inclusion h a).IsSmoothing ↔ a.IsSmoothing :=
-  ⟨fun ha m'' => (ha m'').imp fun _ hb => by rw [hb, coefficient_inclusion], (·.inclusion h)⟩
-
-theorem IsSmoothing.spatialDeriv {a : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing)
-    (v : CoordinateSpace n) : (a.spatialDeriv v).IsSmoothing := fun m' => by
-  obtain ⟨a', ha'⟩ := ha m'
-  refine ⟨a'.spatialDeriv v, funext fun ⟨⟨x, ξ⟩, z⟩ => ?_⟩
-  by_cases hz : z ∈ Λ
-  · simp [coefficient_spatialDeriv_eq_fderiv _ _ _ _ hz, ha']
-  · rw [coefficient_of_notMem _ _ hz, coefficient_of_notMem _ _ hz]
-
-theorem IsSmoothing.frequencyDeriv {a : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing)
-    (w : CoordinateSpace n) : (a.frequencyDeriv w).IsSmoothing := fun m' => by
-  obtain ⟨a', ha'⟩ := ha (m' + 1)
-  refine ⟨ParameterSymbol.inclusion (by linarith) (a'.frequencyDeriv w),
-    funext fun ⟨⟨x, ξ⟩, z⟩ => ?_⟩
-  rw [coefficient_inclusion]
-  by_cases hz : z ∈ Λ
-  · simp [coefficient_frequencyDeriv_eq_fderiv _ _ _ _ hz, ha']
-  · rw [coefficient_of_notMem _ _ hz, coefficient_of_notMem _ _ hz]
-
-/-- Smoothing symbols form a right ideal under composition. -/
-theorem IsSmoothing.comp_right {b : ParameterSymbol n Λ W U m'} (hb : b.IsSmoothing)
-    (a : ParameterSymbol n Λ V W m) : (b.comp a).IsSmoothing := fun m'' => by
-  obtain ⟨b', hb'⟩ := hb (m'' - m)
-  exact ⟨ParameterSymbol.inclusion (by linarith) (b'.comp a), funext fun p => by simp [hb']⟩
-
-/-- Smoothing symbols form a left ideal under composition. -/
-theorem IsSmoothing.comp_left {a : ParameterSymbol n Λ V W m} (ha : a.IsSmoothing)
-    (b : ParameterSymbol n Λ W U m') : (b.comp a).IsSmoothing := fun m'' => by
-  obtain ⟨a', ha'⟩ := ha (m'' - m')
-  exact ⟨ParameterSymbol.inclusion (by linarith) (b.comp a'), funext fun p => by simp [ha']⟩
-
-/-! ### Parameter-ellipticity and the inverse -/
-
-/-- A parameter-dependent symbol of order `m` is *elliptic with parameter* if its values are
-invertible at every point with spectral parameter in `Λ`, and the inverse satisfies the bound of
-order `-m`, locally uniformly in the position:
-`‖a((x, ξ), z)⁻¹‖ ≤ C (1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)) ^ (-m)`. -/
-structure IsElliptic (a : ParameterSymbol n Λ V W m) : Prop where
-  isInvertible : ∀ x ξ, ∀ z ∈ Λ, (a.coefficient ((x, ξ), z)).IsInvertible
-  exists_bound : ∀ K : Set (CoordinateSpace n), IsCompact K → ∃ C : ℝ, ∀ x ∈ K, ∀ ξ, ∀ z ∈ Λ,
-    ‖(a.coefficient ((x, ξ), z)).inverse‖ ≤ C * parameterWeight ξ z ^ (-m)
-
-/-- **The inverse of a parameter-elliptic symbol.** The pointwise inverse
-`((x, ξ), z) ↦ a((x, ξ), z)⁻¹` of a symbol of order `m` that is elliptic with parameter is a
-parameter-dependent symbol of order `-m`. -/
-def inverse [CompleteSpace V] (a : ParameterSymbol n Λ V W m) (ha : a.IsElliptic) :
-    ParameterSymbol n Λ W V (-m) where
-  coefficient p := (a.coefficient p).inverse
-  contDiffOn_coefficient :=
-    a.contDiffOn_coefficient.clm_inverse fun p hp => ha.isInvertible _ _ _ hp.2
-  coefficient_of_notMem p hp := by
-    rw [a.coefficient_of_notMem p hp, ContinuousLinearMap.inverse_zero]
-  exists_bound := by
-    exact Bounds.inverse Λ.isOpen a.contDiffOn_coefficient a.exists_bound
-      (fun p hp => ha.isInvertible _ _ _ hp) ha.exists_bound
-
-@[simp]
-theorem coefficient_inverse [CompleteSpace V] (a : ParameterSymbol n Λ V W m) (ha : a.IsElliptic)
-    (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) :
-    (a.inverse ha).coefficient p = (a.coefficient p).inverse := (rfl)
-
-theorem coefficient_comp_coefficient_inverse [CompleteSpace V] {a : ParameterSymbol n Λ V W m}
-    (ha : a.IsElliptic) (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-    (a.coefficient ((x, ξ), z)).comp ((a.inverse ha).coefficient ((x, ξ), z)) =
-      ContinuousLinearMap.id ℂ W :=
-  (ha.isInvertible x ξ z hz).self_comp_inverse
-
-theorem coefficient_inverse_comp_coefficient [CompleteSpace V] {a : ParameterSymbol n Λ V W m}
-    (ha : a.IsElliptic) (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-    ((a.inverse ha).coefficient ((x, ξ), z)).comp (a.coefficient ((x, ξ), z)) =
-      ContinuousLinearMap.id ℂ V :=
-  (ha.isInvertible x ξ z hz).inverse_comp_self
-
-/-! ### The shifted Laplacian and its resolvent -/
-
-/-- The scalar symbol `(s + ‖ξ‖²) - z` of `s - Δ - z`, as a function on all of `ℝⁿ × ℝⁿ × ℂ`. -/
-private def laplacianSymbol (s : ℝ) (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) : ℂ :=
-  ((s + ‖p.1.2‖ ^ 2 : ℝ) : ℂ) - p.2
-
-private theorem contDiff_laplacianSymbol (s : ℝ) :
-    ContDiff ℝ ∞ (laplacianSymbol (n := n) s) := by
-  unfold laplacianSymbol
-  exact (Complex.ofRealCLM.contDiff.comp (contDiff_const.add
-    ((contDiff_norm_sq ℝ).comp (contDiff_snd.comp contDiff_fst)))).sub contDiff_snd
-
-/-- The scalar symbol `(s + ‖ξ‖²) - z` has order `2`: it is the constant `s` plus the function
-`‖ξ‖² - z`, which is quasi-homogeneous of degree `2`. -/
-private theorem bounds_laplacianSymbol (Λ : Set ℂ) (hΛ : IsOpen Λ) (s : ℝ) :
-    Bounds Λ 2 (laplacianSymbol (n := n) s) := by
-  have hg : ContDiff ℝ ∞ fun p : (CoordinateSpace n × CoordinateSpace n) × ℂ =>
-      ((‖p.1.2‖ ^ 2 : ℝ) : ℂ) - p.2 :=
-    (Complex.ofRealCLM.contDiff.comp ((contDiff_norm_sq ℝ).comp
-      (contDiff_snd.comp contDiff_fst))).sub contDiff_snd
-  have hhom (t : ℝ) (ht : 0 < t) (p : (CoordinateSpace n × CoordinateSpace n) × ℂ) :
-      ((‖(parameterDilation n t p).1.2‖ ^ 2 : ℝ) : ℂ) - (parameterDilation n t p).2 =
-        t ^ (2 : ℝ) • (((‖p.1.2‖ ^ 2 : ℝ) : ℂ) - p.2) := by
-    simp [parameterDilation_apply, norm_smul, abs_of_pos ht, smul_sub, Complex.real_smul,
-      mul_pow]
-  refine (Bounds.add hΛ contDiffOn_const hg.contDiffOn
-    ((bounds_const (Λ := Λ) (s : ℂ)).mono zero_le_two)
-    (bounds_of_quasiHomogeneous Λ hg hhom)).congr fun p _ => Filter.Eventually.of_forall
-      fun q => ?_
-  simp only [laplacianSymbol, Complex.ofReal_add]
-  ring
-
-/-- **The weight estimate.** If `μ ‖ξ‖² ≤ q` and `δ ≤ q + ‖z‖` with `μ, δ > 0`, then the squared
-weight `(1 + ‖ξ‖ + ‖z‖ ^ (1 / 2))²` is at most `3 (1 + μ⁻¹ + δ⁻¹) (q + ‖z‖)`. This turns lower
-bounds `‖q - z‖ ≥ c (q + ‖z‖)` into the inverse estimates of parameter-ellipticity. -/
-theorem parameterWeight_sq_le_mul_add_norm {q μ δ : ℝ} (hμ : 0 < μ) (hδ : 0 < δ)
-    {ξ : CoordinateSpace n} {z : ℂ} (hq : μ * ‖ξ‖ ^ 2 ≤ q) (hzδ : δ ≤ q + ‖z‖) :
-    parameterWeight ξ z ^ 2 ≤ 3 * (1 + μ⁻¹ + δ⁻¹) * (q + ‖z‖) := by
-  have hsqrt := Real.sq_sqrt (norm_nonneg z)
-  have h3 : parameterWeight ξ z ^ 2 ≤ 3 * (1 + ‖ξ‖ ^ 2 + ‖z‖) := by
-    rw [parameterWeight_def]
-    nlinarith [sq_nonneg (1 - ‖ξ‖), sq_nonneg (1 - Real.sqrt ‖z‖),
-      sq_nonneg (‖ξ‖ - Real.sqrt ‖z‖)]
-  have h1 : 1 ≤ δ⁻¹ * (q + ‖z‖) := by
-    rw [inv_mul_eq_div, one_le_div hδ]
-    exact hzδ
-  have hξ : ‖ξ‖ ^ 2 ≤ μ⁻¹ * (q + ‖z‖) := by
-    rw [inv_mul_eq_div, le_div_iff₀ hμ]
-    nlinarith [norm_nonneg z]
-  nlinarith [norm_nonneg z, inv_pos.2 hμ, inv_pos.2 hδ]
-
-variable (V) in
-/-- If `κ w² ≤ ‖c‖` for the weight `w = 1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)` and `κ > 0`, then `c • id` is
-invertible, with inverse bounded by `κ⁻¹ w ^ (-2)`: the pointwise form of parameter-ellipticity of
-order `2` for scalar symbols. -/
-theorem isInvertible_smul_id_and_norm_inverse_le {c : ℂ} {κ : ℝ} (hκ : 0 < κ)
-    {ξ : CoordinateSpace n} {z : ℂ} (h : κ * parameterWeight ξ z ^ 2 ≤ ‖c‖) :
-    (c • ContinuousLinearMap.id ℂ V).IsInvertible ∧
-      ‖(c • ContinuousLinearMap.id ℂ V).inverse‖ ≤ κ⁻¹ * parameterWeight ξ z ^ (-2 : ℝ) := by
-  have hpos := mul_pos hκ (pow_pos (parameterWeight_pos ξ z) 2)
-  have hne : c ≠ 0 := fun h0 => by
-    rw [h0, norm_zero] at h
-    exact hpos.not_ge h
-  refine ⟨(ContinuousLinearMap.isInvertible_smul_iff hne).2
-    (ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)), ?_⟩
-  rw [ContinuousLinearMap.inverse_smul, ContinuousLinearMap.inverse_id,
-    Real.rpow_neg (parameterWeight_pos ξ z).le, Real.rpow_two, ← mul_inv]
-  calc ‖c⁻¹ • ContinuousLinearMap.id ℂ V‖
-      ≤ ‖c⁻¹‖ := (ContinuousLinearMap.opNorm_smul_le _ _).trans
-        (mul_le_of_le_one_right (norm_nonneg _) ContinuousLinearMap.norm_id_le)
-    _ = ‖c‖⁻¹ := norm_inv _
-    _ ≤ _ := inv_anti₀ hpos h
-
-variable (V) in
-/-- **Inverse estimate in a sector.** Let `q ≥ μ ‖ξ‖²` be real, `μ > 0`, and let the spectral
-parameter `z` lie in the sector `Re z ≤ c ‖z‖`, `c < 1`, with `δ ≤ q + ‖z‖`, `δ > 0`. Then
-`(q - z) • id` is invertible, with inverse bounded by `κ⁻¹ w ^ (-2)` for
-`κ = (1 - max c (-1)) / 2 / (3 (1 + μ⁻¹ + δ⁻¹))` and `w = 1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)`. This is the
-pointwise ellipticity estimate for symbols `q • id - z` with real scalar principal part, such as
-`TauCeti.ParameterSymbol.shiftedLaplacian`. -/
-theorem isInvertible_ofReal_sub_smul_id_and_norm_inverse_le {q μ c δ : ℝ} (hμ : 0 < μ)
-    (hc : c < 1) (hδ : 0 < δ) {ξ : CoordinateSpace n} {z : ℂ} (hq : μ * ‖ξ‖ ^ 2 ≤ q)
-    (hz : z.re ≤ c * ‖z‖) (hzδ : δ ≤ q + ‖z‖) :
-    (((q : ℂ) - z) • ContinuousLinearMap.id ℂ V).IsInvertible ∧
-      ‖(((q : ℂ) - z) • ContinuousLinearMap.id ℂ V).inverse‖ ≤
-        ((1 - max c (-1)) / 2 / (3 * (1 + μ⁻¹ + δ⁻¹)))⁻¹ * parameterWeight ξ z ^ (-2 : ℝ) := by
-  have hκ : 0 < 3 * (1 + μ⁻¹ + δ⁻¹) := by positivity
-  have hq₀ : 0 ≤ q := (mul_nonneg hμ.le (sq_nonneg _)).trans hq
-  refine isInvertible_smul_id_and_norm_inverse_le V
-    (div_pos (by linarith [max_lt hc (by norm_num : (-1 : ℝ) < 1)]) hκ) ?_
-  -- Sector estimate `‖q - z‖ ≥ (1 - max c (-1)) / 2 * (q + ‖z‖)`, then the weight estimate.
-  calc (1 - max c (-1)) / 2 / (3 * (1 + μ⁻¹ + δ⁻¹)) * parameterWeight ξ z ^ 2
-      ≤ (1 - max c (-1)) / 2 / (3 * (1 + μ⁻¹ + δ⁻¹)) * (3 * (1 + μ⁻¹ + δ⁻¹) * (q + ‖z‖)) :=
-        mul_le_mul_of_nonneg_left (parameterWeight_sq_le_mul_add_norm hμ hδ hq hzδ)
-          (div_nonneg (by linarith [max_lt hc (by norm_num : (-1 : ℝ) < 1)]) hκ.le)
-    _ = (1 - max c (-1)) / 2 * (q + ‖z‖) := by field_simp
-    _ ≤ _ := by simpa only [add_comm q] using Complex.mul_add_norm_le_norm_ofReal_sub hq₀ hz
-
-open scoped Classical in
-variable (V) in
-/-- The parameter-dependent symbol `((s + ‖ξ‖²) - z) • id` of order `2` of the family `s - Δ - z`
-acting on `V`-valued functions, where `Δ` is the Euclidean Laplacian. -/
-def shiftedLaplacian (s : ℝ) : ParameterSymbol n Λ V V 2 where
-  coefficient p := if p.2 ∈ Λ then
-    (((s + ‖p.1.2‖ ^ 2 : ℝ) : ℂ) - p.2) • ContinuousLinearMap.id ℂ V else 0
-  contDiffOn_coefficient := by
-    refine (((contDiff_laplacianSymbol s).smul
-      (contDiff_const (c := ContinuousLinearMap.id ℂ V))).contDiffOn
-      (s := univ ×ˢ (Λ : Set ℂ))).congr fun p hp => ?_
-    simp [laplacianSymbol, SetLike.mem_coe.1 hp.2]
-  coefficient_of_notMem p hp := by simp [hp]
-  exists_bound := by
-    refine (Bounds.comp_left Λ.isOpen
-      ((ContinuousLinearMap.smulRight (ContinuousLinearMap.id ℂ ℂ)
-        (ContinuousLinearMap.id ℂ V)).restrictScalars ℝ) (contDiff_laplacianSymbol s).contDiffOn
-      (bounds_laplacianSymbol Λ Λ.isOpen s)).congr fun p hp => ?_
-    filter_upwards [(Λ.isOpen.preimage continuous_snd).mem_nhds hp] with q hq
-    have hq' : q.2 ∈ Λ := hq
-    simp [laplacianSymbol, hq']
-
-@[simp]
-theorem coefficient_shiftedLaplacian (s : ℝ) (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-    (shiftedLaplacian V s : ParameterSymbol n Λ V V 2).coefficient ((x, ξ), z) =
-      (((s + ‖ξ‖ ^ 2 : ℝ) : ℂ) - z) • ContinuousLinearMap.id ℂ V :=
-  by simp [shiftedLaplacian, hz]
-
-/-- **Parameter-ellipticity of the shifted Laplacian.** For `0 ≤ s`, the symbol of `s - Δ - z`
-is elliptic with parameter on every open set `Λ` of spectral parameters in a sector
-`Re z ≤ c ‖z‖`, `c < 1`, around the negative real axis, on which moreover `δ ≤ s + ‖z‖` for some
-`δ > 0`. The last condition holds for every such sector when `s > 0` and for its part outside
-the ball of radius `δ` about `0` when `s = 0`. -/
-theorem isElliptic_shiftedLaplacian {s c δ : ℝ} (hs : 0 ≤ s) (hc : c < 1) (hδ : 0 < δ)
-    (hΛ : ∀ z ∈ Λ, z.re ≤ c * ‖z‖ ∧ δ ≤ s + ‖z‖) :
-    (shiftedLaplacian V s : ParameterSymbol n Λ V V 2).IsElliptic := by
-  have h (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :=
-    isInvertible_ofReal_sub_smul_id_and_norm_inverse_le V one_pos hc hδ
-      (q := s + ‖ξ‖ ^ 2) (by linarith) (hΛ z hz).1 (by linarith [(hΛ z hz).2, sq_nonneg ‖ξ‖])
-  refine ⟨fun x ξ z hz => ?_, fun K _ =>
-    ⟨((1 - max c (-1)) / 2 / (3 * (1 + 1⁻¹ + δ⁻¹)))⁻¹, fun x _ ξ z hz => ?_⟩⟩
-  · rw [coefficient_shiftedLaplacian s x ξ hz]
-    exact (h x ξ hz).1
-  · rw [coefficient_shiftedLaplacian s x ξ hz]
-    exact (h x ξ hz).2
-
-/-- **Parameter-ellipticity of the shifted Laplacian near the negative real axis.** For `δ > 0`,
-the symbol of `s - Δ - z` is elliptic with parameter on every open set `Λ` of spectral parameters
-in the half plane `Re z ≤ s - δ`. Unlike the sectors of
-`TauCeti.ParameterSymbol.isElliptic_shiftedLaplacian`, such a set may contain `0` when `δ < s`,
-and so a neighbourhood of the closed negative real axis. -/
-theorem isElliptic_shiftedLaplacian_of_re_le {s δ : ℝ} (hδ : 0 < δ)
-    (hΛ : ∀ z ∈ Λ, z.re ≤ s - δ) :
-    (shiftedLaplacian V s : ParameterSymbol n Λ V V 2).IsElliptic := by
-  -- Write `(s + ‖ξ‖²) - z = (δ + ‖ξ‖²) - (z - (s - δ))`, with `z - (s - δ)` in the left half plane.
-  have heq (ξ : CoordinateSpace n) (z : ℂ) :
-      (((δ + ‖ξ‖ ^ 2 : ℝ) : ℂ) - (z - (s - δ : ℝ))) = ((s + ‖ξ‖ ^ 2 : ℝ) : ℂ) - z := by
-    push_cast
-    ring
-  have h (ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :=
-    isInvertible_ofReal_sub_smul_id_and_norm_inverse_le V one_pos zero_lt_one hδ
-      (q := δ + ‖ξ‖ ^ 2) (z := z - (s - δ : ℝ)) (by linarith)
-      (by simp only [Complex.sub_re, Complex.ofReal_re, zero_mul]; linarith [hΛ z hz])
-      (by linarith [norm_nonneg (z - (s - δ : ℝ)), sq_nonneg ‖ξ‖])
-  refine ⟨fun x ξ z hz ↦ ?_, fun K _ ↦
-    ⟨((1 - max 0 (-1)) / 2 / (3 * (1 + 1⁻¹ + δ⁻¹)))⁻¹ * (1 + Real.sqrt ‖((s - δ : ℝ) : ℂ)‖) ^ 2,
-      fun x _ ξ z hz ↦ ?_⟩⟩
-  · rw [coefficient_shiftedLaplacian s x ξ hz, ← heq]
-    exact (h ξ hz).1
-  · rw [coefficient_shiftedLaplacian s x ξ hz, ← heq, mul_assoc]
-    refine (h ξ hz).2.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num; positivity))
-    simpa using parameterWeight_rpow_le_mul_parameterWeight_add_rpow ξ (z - (s - δ : ℝ))
-      ((s - δ : ℝ) : ℂ) (by norm_num : (-2 : ℝ) ≤ 0)
-
-/-- The coefficient of the resolvent symbol: the inverse of the symbol of `s - Δ - z` is
-`((s + ‖ξ‖²) - z)⁻¹ • id`, a parameter-dependent symbol of order `-2`. -/
-theorem coefficient_inverse_shiftedLaplacian [CompleteSpace V] {s : ℝ}
-    (h : (shiftedLaplacian V s : ParameterSymbol n Λ V V 2).IsElliptic) (x ξ : CoordinateSpace n)
-    {z : ℂ} (hz : z ∈ Λ) :
-    ((shiftedLaplacian V s).inverse h).coefficient ((x, ξ), z) =
-      (((s + ‖ξ‖ ^ 2 : ℝ) : ℂ) - z)⁻¹ • ContinuousLinearMap.id ℂ V := by
-  rw [coefficient_inverse, coefficient_shiftedLaplacian s x ξ hz,
-    ContinuousLinearMap.inverse_smul, ContinuousLinearMap.inverse_id]
-
-/-- The symbol of `s - Δ - z` does not depend on the position. -/
-@[simp]
-theorem spatialDeriv_shiftedLaplacian (s : ℝ) (v : CoordinateSpace n) :
-    (shiftedLaplacian V s : ParameterSymbol n Λ V V 2).spatialDeriv v = 0 :=
-  ext_of_mem fun x ξ z hz => by simp [coefficient_spatialDeriv _ _ _ _ hz, hz]
 
 /-! ### Quasi-homogeneous symbols -/
 
@@ -1418,57 +808,6 @@ theorem coefficient_spectralParameter (x ξ : CoordinateSpace n) {z : ℂ} (hz :
       z • ContinuousLinearMap.id ℂ V :=
   coefficient_ofQuasiHomogeneous _ _ _ x ξ hz
 
-/-- The spectral parameter does not depend on the position. -/
-@[simp]
-theorem spatialDeriv_spectralParameter (v : CoordinateSpace n) :
-    (spectralParameter V : ParameterSymbol n Λ V V 2).spatialDeriv v = 0 :=
-  ext_of_mem fun x ξ z hz => by simp [coefficient_spatialDeriv _ _ _ _ hz, hz]
-
-/-! ### Lower-order perturbations -/
-
-/-- **Lower-order perturbations of parameter-elliptic symbols.** Let `a` be a symbol of order `m`
-that is invertible with `‖a((x, ξ), z)⁻¹‖ ≤ C w ^ (-m)`, and `r` a symbol with
-`‖r((x, ξ), z)‖ ≤ D w ^ (m - 1)`, both uniformly in the position, where
-`w = 1 + ‖ξ‖ + ‖z‖ ^ (1 / 2)`. If `2 C D ≤ 1 + ‖z‖ ^ (1 / 2)` for every `z ∈ Λ`, then `a + r` is
-elliptic with parameter: the relative size `‖a⁻¹ r‖` of the perturbation is at most `C D / w`,
-at most `1 / 2` at spectral parameters of large modulus. -/
-theorem isElliptic_add [CompleteSpace V] {a r : ParameterSymbol n Λ V W m} {C D : ℝ}
-    (ha : ∀ x ξ, ∀ z ∈ Λ, (a.coefficient ((x, ξ), z)).IsInvertible)
-    (hC : ∀ x ξ, ∀ z ∈ Λ,
-      ‖(a.coefficient ((x, ξ), z)).inverse‖ ≤ C * parameterWeight ξ z ^ (-m))
-    (hD : ∀ x ξ, ∀ z ∈ Λ, ‖r.coefficient ((x, ξ), z)‖ ≤ D * parameterWeight ξ z ^ (m - 1))
-    (hΛ : ∀ z ∈ Λ, 2 * C * D ≤ 1 + Real.sqrt ‖z‖) : (a + r).IsElliptic := by
-  have key (x ξ : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) :
-      C * parameterWeight ξ z ^ (-m) *
-        ‖(a + r).coefficient ((x, ξ), z) - a.coefficient ((x, ξ), z)‖ ≤ 1 / 2 := by
-    have ht := parameterWeight_pos ξ z
-    have hp (s : ℝ) := Real.rpow_pos_of_pos ht s
-    have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC x ξ z hz)) (hp _)
-    have hw : 1 + Real.sqrt ‖z‖ ≤ parameterWeight ξ z := by
-      rw [parameterWeight_def]
-      linarith [norm_nonneg ξ]
-    rw [coefficient_add, Pi.add_apply, add_sub_cancel_left]
-    calc C * parameterWeight ξ z ^ (-m) * ‖r.coefficient ((x, ξ), z)‖
-        ≤ C * parameterWeight ξ z ^ (-m) * (D * parameterWeight ξ z ^ (m - 1)) := by
-          gcongr
-          exact hD x ξ z hz
-      _ = C * D * parameterWeight ξ z ^ (-m + (m - 1)) := by
-          rw [Real.rpow_add ht]
-          ring
-      _ = C * D / parameterWeight ξ z := by
-          rw [show -m + (m - 1) = -1 by ring, Real.rpow_neg_one, div_eq_mul_inv]
-      _ ≤ 1 / 2 := by
-          rw [div_le_iff₀ ht]
-          linarith [hΛ z hz]
-  refine ⟨fun x ξ z hz => (ha x ξ z hz).of_mul_norm_sub_lt (hC x ξ z hz)
-    ((key x ξ hz).trans_lt (by norm_num)), fun K _ => ⟨2 * C, fun x _ ξ z hz => ?_⟩⟩
-  refine ((ha x ξ z hz).norm_inverse_le_of_mul_norm_sub_lt (hC x ξ z hz)
-    ((key x ξ hz).trans_lt (by norm_num))).trans ?_
-  have hM : 0 ≤ C * parameterWeight ξ z ^ (-m) := (norm_nonneg _).trans (hC x ξ z hz)
-  rw [div_le_iff₀ (by linarith [key x ξ hz])]
-  nlinarith [key x ξ hz]
-
 end ParameterSymbol
-
 
 end TauCeti

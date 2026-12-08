@@ -19,13 +19,28 @@ Finite joins of an inf-closed family are inf-closed, as are countable disjoint j
 frame. A property satisfying binary Mayer–Vietoris gluing extends from an inf-closed family
 to its finite joins, provided it also holds at bottom. In a frame, a property that holds at bottom
 and passes to joins of two disjoint elements and to joins of monotone families holds at the join of
-every pairwise disjoint family on which it holds. These are the lattice ingredients of
-Mayer–Vietoris induction on open sets.
+every pairwise disjoint family on which it holds. Adjoining `⊥` to a family whose meets lie in
+it whenever they are not `⊥` gives an inf-closed family (`TauCeti.infClosed_insert_bot`). These
+are the lattice ingredients of Mayer–Vietoris induction on open sets.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- Adjoining `⊥` to a family whose binary meets lie in it whenever they are not `⊥` gives a
+family closed under all binary meets. -/
+theorem infClosed_insert_bot {α : Type*} [SemilatticeInf α] [OrderBot α] {s : Set α}
+    (h : ∀ a ∈ s, ∀ b ∈ s, a ⊓ b ≠ ⊥ → a ⊓ b ∈ s) : InfClosed (insert ⊥ s) := by
+  rintro a ha b hb
+  by_cases hab : a ⊓ b = ⊥
+  · rw [hab]
+    exact Set.mem_insert ⊥ s
+  rcases ha with rfl | ha
+  · simp at hab
+  rcases hb with rfl | hb
+  · simp at hab
+  exact Set.mem_insert_of_mem _ (h a ha b hb hab)
 
 /-- A property holding at bottom and on an inf-closed family, and preserved by binary joins
 when it holds on the intersection, holds on every finite join of members of that family. -/

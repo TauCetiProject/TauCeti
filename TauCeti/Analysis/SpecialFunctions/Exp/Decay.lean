@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Complex.Sector.RealPart
 
 /-!
 # Two-sided complex exponential decay
@@ -21,6 +22,11 @@ with nonnegative frequency and parameter has norm at most one on the closed uppe
 the closed left half-plane `Re z ≤ 0` the exponential is `1`-Lipschitz, so
 `‖1 - exp (-ζ)‖ ≤ ‖ζ‖` for `0 ≤ ζ.re`.
 
+As `z → ∞` in `ℂ`, `e^{-z} = o(1)` in every closed sector `|arg z| ≤ π/2 - δ` with `δ > 0`, but
+not in the open right half-plane `|arg z| < π/2` (DLMF §2.1(i), after 2.1.7). These follow the
+lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
+`DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`.
+
 ## Main results
 
 * `Complex.norm_exp_neg_mul_ofReal`: `‖exp (-(a r))‖ = exp (-(a.re r))` for real `r`.
@@ -32,6 +38,8 @@ the closed left half-plane `Re z ≤ 0` the exponential is `1`-Lipschitz, so
   complex rate of positive real part.
 * `Complex.lipschitzOnWith_exp_setOf_re_nonpos`: `exp` is `1`-Lipschitz on `Re z ≤ 0`.
 * `Complex.norm_one_sub_exp_neg_le`: `‖1 - exp (-ζ)‖ ≤ ‖ζ‖` for `0 ≤ ζ.re`.
+* `TauCeti.cexp_neg_isLittleO_one_sector`, `TauCeti.not_cexp_neg_isLittleO_one_rightHalfPlane`:
+  `e^{-z} = o(1)` as `z → ∞` in `|arg z| ≤ π/2 - δ` with `δ > 0`, and not in `|arg z| < π/2`.
 -/
 
 public section
@@ -107,5 +115,43 @@ theorem cexp_neg_mul_abs_isLittleO_abs_rpow_cocompact
   apply IsLittleO.of_norm_left
   simpa only [Complex.norm_exp_neg_mul_ofReal] using
     (exp_neg_mul_abs_isLittleO_abs_rpow_cocompact ha s)
+
+section Sector
+
+open Complex
+open scoped Topology Real
+
+/-- DLMF §2.1(i), after 2.1.7: `e^{-z} = o(1)` as `z → ∞` in the closed sector
+`|arg z| ≤ π/2 - δ`, for every `δ > 0`. -/
+theorem cexp_neg_isLittleO_one_sector {δ : ℝ} (hδ : 0 < δ) :
+    (fun z : ℂ => exp (-z)) =o[Bornology.cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ π / 2 - δ}]
+      fun _ => (1 : ℂ) := by
+  refine (isLittleO_one_iff ℂ).mpr (tendsto_exp_nhds_zero_iff.mpr ?_)
+  simp only [neg_re]
+  exact tendsto_neg_atTop_atBot.comp
+    (tendsto_re_cobounded_inf_principal_abs_arg_le (by linarith : π / 2 - δ < π / 2))
+
+/-- DLMF §2.1(i), after 2.1.7: `e^{-z} = o(1)` fails as `z → ∞` in the open half-plane
+`|arg z| < π/2`. Along `z = 1 + it`, `|e^{-z}| = e^{-1}`. -/
+theorem not_cexp_neg_isLittleO_one_rightHalfPlane :
+    ¬ (fun z : ℂ => exp (-z)) =o[Bornology.cobounded ℂ ⊓ 𝓟 {z | |arg z| < π / 2}]
+      fun _ => (1 : ℂ) := by
+  intro h
+  have ht := tendsto_exp_nhds_zero_iff.mp ((isLittleO_one_iff ℂ).mp h)
+  set γ : ℝ → ℂ := fun t => 1 + t * I with hγ
+  -- The coordinates of `γ t`, computed once.
+  have hre (t : ℝ) : (γ t).re = 1 := by simp [hγ]
+  have him (t : ℝ) : (γ t).im = t := by simp [hγ]
+  have hγt : Tendsto γ atTop (Bornology.cobounded ℂ ⊓ 𝓟 {z | |arg z| < π / 2}) := by
+    refine tendsto_inf.mpr ⟨tendsto_norm_atTop_iff_cobounded.mp ?_, tendsto_principal.mpr
+      (Eventually.of_forall fun t => abs_arg_lt_pi_div_two_iff.mpr (Or.inl (by simp [hre])))⟩
+    refine tendsto_atTop_mono (fun t => ?_) tendsto_id
+    calc t ≤ |(γ t).im| := by rw [him]; exact le_abs_self t
+      _ ≤ ‖γ t‖ := abs_im_le_norm _
+  -- Along `γ` the real part of `-z` is constantly `-1`, which does not tend to `-∞`.
+  refine not_tendsto_const_atBot (-1 : ℝ) (atTop : Filter ℝ) ?_
+  simpa [Function.comp_def, hre] using ht.comp hγt
+
+end Sector
 
 end TauCeti

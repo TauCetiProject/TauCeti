@@ -188,7 +188,7 @@ theorem RaisesDegree.inv [CommRing A] [Fintype η] [DecidableEq η] {X : Matrix 
   · have := X.invertibleOfIsUnitDet h
     exact blockTriangular_inv_of_blockTriangular hX
   · rw [nonsing_inv_apply_not_isUnit X h]
-    exact blockTriangular_zero
+    exact BlockTriangular.zero
 
 /-- Adding a strictly degree-raising matrix to a scalar matrix does not change its determinant. -/
 theorem RaisesDegree.det_smul_one_add [CommRing A] [Fintype η] [DecidableEq η]

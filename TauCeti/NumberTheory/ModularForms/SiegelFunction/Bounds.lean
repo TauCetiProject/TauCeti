@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.Periodic
 
 /-!
 # Effective bounds for Siegel functions
@@ -61,7 +63,7 @@ theorem norm_siegelFunction_le (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.im) 
   have hA : 0 < ‖cexp (2 * π * I * τ)‖ := norm_pos_iff.2 (Complex.exp_ne_zero _)
   have hB : ‖cexp (π * I * bernoulliFun 2 (r 0) * τ)‖ =
       ‖cexp (2 * π * I * τ)‖ ^ (bernoulliFun 2 (r 0) / 2) := by
-    rw [Complex.norm_exp, UpperHalfPlane.norm_exp_two_pi_I_mul, ← Real.exp_mul]
+    rw [Complex.norm_exp, Complex.norm_exp_two_pi_mul_I_mul, ← Real.exp_mul]
     generalize bernoulliFun 2 (r 0) = B
     congr 1
     simp
@@ -72,7 +74,7 @@ theorem norm_siegelFunction_le (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.im) 
   rw [siegelFunction_eq_qTheta, norm_mul, norm_mul, norm_neg, hB, hph, mul_one]
   refine (mul_le_mul_of_nonneg_left ((norm_qTheta_le hq _).trans_eq ?_) (by positivity)).trans_eq
     (mul_assoc _ _ _).symm
-  rw [UpperHalfPlane.norm_exp_two_pi_I_mul_add, Real.rpow_add hA, Real.rpow_sub hA,
+  rw [Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal, Real.rpow_add hA, Real.rpow_sub hA,
     Real.rpow_one]
   congr 2
   field_simp
@@ -89,7 +91,7 @@ theorem norm_siegelFunction_le_exp (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.
   -- `|1 - w| ≤ 1 + |w| ≤ e^{|w|}`, and `A^a + (A^{1+a} + A^{1-a}) / (1 - A)` simplifies.
   have hw : ‖1 - cexp (2 * π * I * (r 0 * τ + r 1))‖ ≤ Real.exp (A ^ r 0) := by
     refine (norm_sub_le _ _).trans ?_
-    rw [norm_one, UpperHalfPlane.norm_exp_two_pi_I_mul_add, add_comm]
+    rw [norm_one, Complex.norm_exp_two_pi_mul_I_mul_ofReal_mul_add_ofReal, add_comm]
     exact Real.add_one_le_exp _
   have hsum : A ^ r 0 + (A ^ (1 + r 0) + A ^ (1 - r 0)) / (1 - A) =
       (A ^ r 0 + A ^ (1 - r 0)) / (1 - A) := by
@@ -147,7 +149,7 @@ theorem norm_siegelFunction_zero_half_pow_twelve_le {τ : ℂ}
   have h := norm_tprod_one_add_pow_sub_one_le hq
   have := norm_le_norm_add_norm_sub' (∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1))) 1
   rw [norm_one] at this
-  have hτ : 0 < τ.im := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.mp (by linarith)
+  have hτ : 0 < τ.im := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mp (by linarith)
   rw [norm_siegelFunction_zero_half_pow_twelve hτ]
   gcongr
   linarith
@@ -165,7 +167,7 @@ theorem le_norm_siegelFunction_zero_half_pow_twelve {τ : ℂ}
     linarith
   have := norm_sub_norm_le (1 : ℂ) (∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1)))
   rw [norm_one, norm_sub_rev] at this
-  have hτ : 0 < τ.im := UpperHalfPlane.norm_exp_two_pi_I_mul_lt_one_iff.mp (by linarith)
+  have hτ : 0 < τ.im := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mp (by linarith)
   rw [norm_siegelFunction_zero_half_pow_twelve hτ]
   gcongr
   linarith

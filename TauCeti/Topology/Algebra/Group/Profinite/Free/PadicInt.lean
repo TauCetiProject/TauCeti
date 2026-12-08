@@ -82,7 +82,7 @@ noncomputable def equivPadicInt : freeProP p X ≃ₜ* Multiplicative ℤ_[p] wh
 /-- The isomorphism with `ℤ_p` is the lift of the map sending the generator to `1`. -/
 @[simp]
 theorem coe_equivPadicInt :
-    (equivPadicInt p X : freeProP p X →ₜ* Multiplicative ℤ_[p]) =
+    (equivPadicInt p X).toContinuousMonoidHom =
       lift (isProP_multiplicative_padicInt p) fun _ ↦ Multiplicative.ofAdd 1 :=
   (rfl)
 
@@ -96,7 +96,7 @@ theorem equivPadicInt_of (x : X) :
 generator. -/
 @[simp]
 theorem coe_equivPadicInt_symm :
-    ((equivPadicInt p X).symm : Multiplicative ℤ_[p] →ₜ* freeProP p X) =
+    (equivPadicInt p X).symm.toContinuousMonoidHom =
       (isProP_freeProP p X).padicPowHom (of default) :=
   (rfl)
 
@@ -107,15 +107,15 @@ theorem equivPadicInt_symm_ofAdd (l : ℤ_[p]) :
     (equivPadicInt p X).symm (Multiplicative.ofAdd l) =
       (isProP_freeProP p X).padicPow (of default) l := by
   have h := DFunLike.congr_fun (coe_equivPadicInt_symm p X) (Multiplicative.ofAdd l)
-  simp only [ContinuousMonoidHom.coe_coe, IsProP.padicPowHom_apply, toAdd_ofAdd] at h
+  simp only [IsProP.padicPowHom_apply, toAdd_ofAdd] at h
   exact h
 
 /-- The isomorphism with `ℤ_p` is the unique topological isomorphism carrying the generator
 to `1`. -/
 theorem equivPadicInt_unique (e : freeProP p X ≃ₜ* Multiplicative ℤ_[p])
     (he : ∀ x : X, e (of x) = Multiplicative.ofAdd 1) : e = equivPadicInt p X := by
-  have h : (e : freeProP p X →ₜ* Multiplicative ℤ_[p]) =
-      (equivPadicInt p X : freeProP p X →ₜ* Multiplicative ℤ_[p]) :=
+  have h : e.toContinuousMonoidHom =
+      (equivPadicInt p X).toContinuousMonoidHom :=
     hom_ext fun x ↦ by simp [he x]
   exact ContinuousMulEquiv.ext fun x ↦ DFunLike.congr_fun h x
 
