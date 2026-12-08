@@ -148,8 +148,7 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (q : Pun
         fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _)))
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ by linarith [two_le_pi,
-        two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂
 
