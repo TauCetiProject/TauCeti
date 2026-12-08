@@ -49,6 +49,8 @@ the representative of a class is the harmonic projection of any cochain in it.
   negative of its edge differential.
 * `Graph.Orientation.map_range_coboundaryLinear`: the coboundaries correspond to the exact
   cochains.
+* `Graph.Orientation.firstCohomologyEquiv_firstCohomologyMap`: the identification commutes with
+  changing coefficients along an additive homomorphism.
 * `Graph.Orientation.harmonicCochainsEquivFirstCohomology_symm_mkLinear`: the harmonic
   representative of a class is the harmonic projection of a cochain in it.
 
@@ -92,19 +94,22 @@ theorem dartValue_dart (c : (Graph.ofSimpleGraph H).edgeSet → A)
   rw [o.dartValue_of_mem c (o.dart_mem_toDartOrientation e)]
   exact congrArg c (Subtype.ext (o.dart_edge e))
 
+/-- A dart and its reversal lie over the same edge of the multigraph realization. -/
+private theorem edge_symm_eq (d : H.Dart) :
+    (⟨d.symm.edge, d.symm.edge_mem⟩ : (Graph.ofSimpleGraph H).edgeSet) = ⟨d.edge, d.edge_mem⟩ :=
+  Subtype.ext d.edge_symm
+
 variable {A} in
 /-- Reversing a dart negates the dart value. -/
 @[simp]
 theorem dartValue_symm (c : (Graph.ofSimpleGraph H).edgeSet → A) (d : H.Dart) :
     o.dartValue c d.symm = -o.dartValue c d := by
-  have hedge : (⟨d.symm.edge, d.symm.edge_mem⟩ : (Graph.ofSimpleGraph H).edgeSet) =
-      ⟨d.edge, d.edge_mem⟩ := Subtype.ext d.edge_symm
   by_cases hd : d ∈ o.toDartOrientation
   · have hs : d.symm ∉ o.toDartOrientation := fun h ↦ (o.toDartOrientation.symm_mem_iff_notMem
       d).1 h hd
-    rw [o.dartValue_of_notMem c hs, o.dartValue_of_mem c hd, hedge]
+    rw [o.dartValue_of_notMem c hs, o.dartValue_of_mem c hd, edge_symm_eq]
   · have hs : d.symm ∈ o.toDartOrientation := (o.toDartOrientation.symm_mem_iff_notMem d).2 hd
-    rw [o.dartValue_of_mem c hs, o.dartValue_of_notMem c hd, hedge, neg_neg]
+    rw [o.dartValue_of_mem c hs, o.dartValue_of_notMem c hd, edge_symm_eq, neg_neg]
 
 section Semiring
 
@@ -128,9 +133,7 @@ noncomputable def oneCochainsEquiv :
     · rw [o.dartValue_of_mem _ hd, o.dart_of_mem_toDartOrientation hd]
     · have hs : d.symm ∈ o.toDartOrientation :=
         (o.toDartOrientation.symm_mem_iff_notMem d).2 hd
-      have hedge : (⟨d.symm.edge, d.symm.edge_mem⟩ : (Graph.ofSimpleGraph H).edgeSet) =
-          ⟨d.edge, d.edge_mem⟩ := Subtype.ext d.edge_symm
-      rw [o.dartValue_of_notMem _ hd, ← hedge, o.dart_of_mem_toDartOrientation hs,
+      rw [o.dartValue_of_notMem _ hd, ← edge_symm_eq, o.dart_of_mem_toDartOrientation hs,
         SimpleGraph.oneCochains_apply_symm, toAdd_inv, neg_neg]
   right_inv c := funext fun e ↦ o.dartValue_dart c e
 
@@ -240,6 +243,19 @@ theorem mkLinear_eq_mkLinear_iff_sub_mem_exactCochains
       o.oneCochainsEquiv R A σ - o.oneCochainsEquiv R A τ ∈ exactCochains R o.tail o.head := by
   rw [← (o.firstCohomologyEquiv R A).injective.eq_iff, firstCohomologyEquiv_mkLinear,
     firstCohomologyEquiv_mkLinear, Submodule.Quotient.eq]
+
+/-- The value-preserving identification commutes with changing coefficients along an additive
+homomorphism on first cohomology: the image of the class of a dart cochain corresponds to the
+class of the image of its edge cochain. -/
+@[simp]
+theorem firstCohomologyEquiv_firstCohomologyMap {B : Type*} [AddCommGroup B] [Module R B]
+    (φ : A →+ B) (σ : Additive (H.oneCochains (Multiplicative A))) :
+    o.firstCohomologyEquiv R B (.ofMul (H.firstCohomologyMap φ.toMultiplicative
+        (SimpleGraph.FirstCohomology.mkLinear H R A σ).toMul)) =
+      Submodule.Quotient.mk (φ ∘ o.oneCochainsEquiv R A σ) := by
+  rw [SimpleGraph.FirstCohomology.mkLinear_apply, toMul_ofMul, SimpleGraph.firstCohomologyMap_mk,
+    ← toMul_ofMul (H.oneCochainsMap _ _), ← SimpleGraph.FirstCohomology.mkLinear_apply (R := R),
+    firstCohomologyEquiv_mkLinear, oneCochainsEquiv_oneCochainsMap]
 
 end Ring
 

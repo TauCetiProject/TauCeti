@@ -54,13 +54,20 @@ instance : SMul R (Additive (G.oneCochains (Multiplicative A))) where
   smul r σ := .ofMul ⟨fun d ↦ .ofAdd (r • ((σ.toMul : G.Dart → Multiplicative A) d).toAdd),
     mem_oneCochains_iff.2 fun d ↦ by simp [smul_neg]⟩
 
+variable {G A} in
+/-- Two additive cochains are equal when their values agree on every dart. -/
+@[ext]
+theorem oneCochains_additive_ext {σ τ : Additive (G.oneCochains (Multiplicative A))}
+    (h : ∀ d, ((σ.toMul : G.Dart → Multiplicative A) d).toAdd =
+      ((τ.toMul : G.Dart → Multiplicative A) d).toAdd) : σ = τ :=
+  Additive.toMul.injective <| Subtype.ext <| funext fun d ↦ Multiplicative.toAdd.injective (h d)
+
 instance : Module R (Additive (G.oneCochains (Multiplicative A))) :=
   Function.Injective.module R
     { toFun σ d := ((σ.toMul : G.Dart → Multiplicative A) d).toAdd
       map_zero' := rfl
       map_add' _ _ := rfl : Additive (G.oneCochains (Multiplicative A)) →+ (G.Dart → A)}
-    (fun _ _ h ↦ Additive.toMul.injective <| Subtype.ext <| funext fun d ↦
-      Multiplicative.toAdd.injective (congrFun h d))
+    (fun _ _ h ↦ oneCochains_additive_ext (congrFun h))
     fun _ _ ↦ rfl
 
 /-- The **values on darts** of an additive cochain, as a linear map. -/
@@ -79,15 +86,7 @@ theorem oneCochainsValues_apply (σ : Additive (G.oneCochains (Multiplicative A)
 
 /-- An additive cochain is determined by its values on darts. -/
 theorem oneCochainsValues_injective : Function.Injective (G.oneCochainsValues R A) :=
-  fun _ _ h ↦ Additive.toMul.injective <| Subtype.ext <| funext fun d ↦
-    Multiplicative.toAdd.injective (congrFun h d)
-
-/-- Two additive cochains are equal when their values agree on every dart. -/
-@[ext]
-theorem oneCochains_additive_ext {σ τ : Additive (G.oneCochains (Multiplicative A))}
-    (h : ∀ d, ((σ.toMul : G.Dart → Multiplicative A) d).toAdd =
-      ((τ.toMul : G.Dart → Multiplicative A) d).toAdd) : σ = τ :=
-  oneCochainsValues_injective (R := ℕ) (funext h)
+  fun _ _ h ↦ oneCochains_additive_ext (congrFun h)
 
 /-- The value of a scalar multiple of an additive cochain is the scalar multiple of its value. -/
 @[simp]
@@ -167,12 +166,18 @@ variable {G R A} in
 theorem smul_ofMul_mk (r : R) (σ : Additive (G.oneCochains (Multiplicative A))) :
     r • Additive.ofMul (mk G (Multiplicative A) σ.toMul) =
       .ofMul (mk G (Multiplicative A) (r • σ).toMul) := by
-  exact congrArg Additive.ofMul (lift_mk _ _ σ.toMul)
+  -- The scalar action is defined through `lift`, so unfold it to reach `lift_mk`.
+  simp only [HSMul.hSMul, SMul.smul, toMul_ofMul, lift_mk, MonoidHom.comp_apply,
+    MonoidHom.toAdditive_symm_apply_apply, DistribSMul.toAddMonoidHom_apply]
+
+/-- Every class of additive first cohomology is the class of an additive cochain. -/
+theorem toAdditive_mk_surjective :
+    Function.Surjective (MonoidHom.toAdditive (mk G (Multiplicative A))) := fun x ↦
+  (mk_surjective x.toMul).imp fun _ h ↦ congrArg Additive.ofMul h
 
 instance : Module R (Additive (G.FirstCohomology (Multiplicative A))) :=
   Function.Surjective.module R (MonoidHom.toAdditive (mk G (Multiplicative A)))
-    (fun x ↦ (mk_surjective x.toMul).imp fun _ h ↦ congrArg Additive.ofMul h)
-    fun r σ ↦ (smul_ofMul_mk r σ).symm
+    (toAdditive_mk_surjective G A) fun r σ ↦ (smul_ofMul_mk r σ).symm
 
 /-- The **cohomology class** of an additive cochain, as a linear map. -/
 def mkLinear :
@@ -190,17 +195,16 @@ theorem mkLinear_apply (σ : Additive (G.oneCochains (Multiplicative A))) :
   (rfl)
 
 /-- Every class of first cohomology is the class of an additive cochain. -/
-theorem mkLinear_surjective : Function.Surjective (mkLinear G R A) := fun x ↦
-  (mk_surjective x.toMul).imp fun _ h ↦ congrArg Additive.ofMul h
+theorem mkLinear_surjective : Function.Surjective (mkLinear G R A) :=
+  toAdditive_mk_surjective G A
 
 /-- The kernel of the linear class map is the range of the linear coboundary. -/
 @[simp]
 theorem ker_mkLinear :
     LinearMap.ker (mkLinear G R A) = LinearMap.range (G.coboundaryLinear R A) := by
   ext σ
-  rw [LinearMap.mem_ker, mem_range_coboundaryLinear_iff, ← mk_eq_one_iff.trans
-    (MonoidHom.mem_range (f := G.coboundary (Multiplicative A))).symm, mkLinear_apply]
-  exact Additive.ofMul.injective.eq_iff' rfl
+  rw [LinearMap.mem_ker, mkLinear_apply, ← ofMul_one, Additive.ofMul.injective.eq_iff,
+    mk_eq_one_iff, mem_range_coboundaryLinear_iff, MonoidHom.mem_range]
 
 /-- The class of the linear coboundary of a function on the vertices is zero. -/
 @[simp]
@@ -212,9 +216,8 @@ theorem mkLinear_coboundaryLinear (f : V → A) :
 of a function on the vertices. -/
 theorem mkLinear_eq_mkLinear_iff {σ τ : Additive (G.oneCochains (Multiplicative A))} :
     mkLinear G R A σ = mkLinear G R A τ ↔ ∃ f : V → A, τ = σ + G.coboundaryLinear R A f := by
-  rw [mkLinear_apply, mkLinear_apply, Additive.ofMul.injective.eq_iff, mk_eq_mk_iff]
-  exact ⟨fun ⟨φ, hφ⟩ ↦ ⟨Multiplicative.toAdd ∘ φ, congrArg Additive.ofMul hφ⟩,
-    fun ⟨f, hf⟩ ↦ ⟨Multiplicative.ofAdd ∘ f, congrArg Additive.toMul hf⟩⟩
+  rw [eq_comm, ← sub_eq_zero, ← map_sub, ← LinearMap.mem_ker, ker_mkLinear, LinearMap.mem_range]
+  exact exists_congr fun f ↦ by rw [eq_sub_iff_add_eq', eq_comm]
 
 end FirstCohomology
 
