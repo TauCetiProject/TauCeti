@@ -61,25 +61,6 @@ open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
-/-- On the product of Bernoulli laws `Ber(p)` on `ℕ`, the sum of the first `n` coordinates, cast to
-`ℤ`, takes the value `k` with the binomial probability `P(Bin(n, p) = k)`. -/
-private theorem measureReal_sum_range_eq_binomial (p : I) (n k : ℕ) :
-    (Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)).real
-        {ω | ∑ i ∈ Finset.range n, ((ω i : ℕ) : ℤ) = k} = Bin(n, p).real {k} := by
-  set P := Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)
-  have hindep : iIndepFun (fun (i : Fin n) (ω : ℕ → ℕ) ↦ ω i) P :=
-    (iIndepFun_infinitePi (X := fun _ b ↦ b) fun _ ↦ measurable_id).precomp Fin.val_injective
-  have hlaw := iIndepFun.hasLaw_sum_bernoulli hindep fun i ↦
-    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)) i).hasLaw
-  rw [Fintype.card_fin] at hlaw
-  have hset : {ω : ℕ → ℕ | ∑ i ∈ Finset.range n, ((ω i : ℕ) : ℤ) = k} =
-      {ω | ∑ i : Fin n, ω i = k} := by
-    ext ω
-    simp only [Set.mem_ofPred_eq, Fin.sum_univ_eq_sum_range (fun i ↦ ω i)]
-    exact_mod_cast Iff.rfl
-  rw [hset, hlaw.measureReal_eq (p := (· = k)) (MeasurableSet.of_discrete),
-    Set.ofPred_eq_eq_singleton]
-
 /-- **The binomial local limit theorem.** For `0 < p < 1`, uniformly in the natural number `k`,
 `√n · P(Bin(n, p) = k) - n_σ²((k - n p) / √n) → 0`, where `n_σ²` is the normal density with
 mean `0` and variance `σ² = p (1 - p)`. -/
@@ -88,17 +69,24 @@ theorem binomial_localLimit {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) <
       |√(n : ℝ) * Bin(n, p).real {k} -
           gaussianPDFReal 0 ((p : ℝ) * (1 - p)).toNNReal ((k - n * p) / √(n : ℝ))| ≤ ε := by
   set P := Measure.infinitePi fun _ : ℕ ↦ Ber((1 : ℕ), 0, p)
-  set X : ℕ → (ℕ → ℕ) → ℤ := fun i ω ↦ (ω i : ℤ)
+  set X : ℕ → (ℕ → ℕ) → ℤ := fun i ↦ (Nat.cast : ℕ → ℤ) ∘ fun ω ↦ ω i
   have hX : ∀ i, Measurable (X i) := fun i ↦
-    measurable_of_countable (Nat.cast : ℕ → ℤ) |>.comp (measurable_pi_apply i)
+    (measurable_of_countable _).comp (measurable_pi_apply i)
   have hindep : iIndepFun X P :=
     iIndepFun_infinitePi (X := fun _ (b : ℕ) ↦ (b : ℤ)) fun _ ↦ measurable_of_countable _
   have hlaw (i : ℕ) : P.map (X i) = Ber((1 : ℤ), 0, p) := by
-    rw [show X i = (Nat.cast : ℕ → ℤ) ∘ fun ω ↦ ω i from rfl,
-      ← Measure.map_map (g := (Nat.cast : ℕ → ℤ)) (f := fun ω : ℕ → ℕ ↦ ω i)
-        (measurable_of_countable _) (measurable_pi_apply i), Measure.infinitePi_map_eval,
-      map_bernoulliMeasure]
+    dsimp only [X]
+    rw [← Measure.map_map (g := (Nat.cast : ℕ → ℤ)) (f := fun ω : ℕ → ℕ ↦ ω i)
+        (measurable_of_countable _) (measurable_pi_apply i),
+      Measure.infinitePi_map_eval, map_bernoulliMeasure]
     simp
+  have hbin (n k : ℕ) :
+      P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} = Bin(n, p).real {k} := by
+    rw [← map_sum_range_infinitePi_bernoulliMeasure p n,
+      map_measureReal_apply (by fun_prop) (measurableSet_singleton _)]
+    congr 1
+    ext ω
+    simp [X, ← Nat.cast_sum]
   have hident (i : ℕ) : IdentDistrib (X i) (X 0) P P :=
     ⟨(hX i).aemeasurable, (hX 0).aemeasurable, by rw [hlaw, hlaw]⟩
   have hspan : (P.map (X 0)).HasMaximalSpanOne := by
@@ -114,7 +102,7 @@ theorem binomial_localLimit {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) <
   filter_upwards [localLimit_lattice_of_memLp X hindep hident hspan hmem ε hε] with n hn k
   have h := hn k
   rwa [integral_of_hasLaw_bernoulliMeasure hreal, variance_of_hasLaw_bernoulliMeasure hreal,
-    measureReal_sum_range_eq_binomial, Int.cast_natCast] at h
+    hbin, Int.cast_natCast] at h
 
 /-- **The local de Moivre–Laplace theorem.** For `0 < p < 1`, every real `A` and every `ε > 0`,
 eventually in `n`, every natural number `k` with `|k - n p| ≤ A √n` satisfies
@@ -132,22 +120,19 @@ theorem binomial_localLimit_ratio {p : I} (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : 
   filter_upwards [binomial_localLimit hp₀ hp₁ _ (mul_pos hε hL), eventually_ne_atTop 0]
     with n hn hn₀ k hk
   have hsn : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  set x := ((k : ℝ) - n * p) / √(n : ℝ) with hx_def
+  set x := ((k : ℝ) - n * p) / √(n : ℝ)
   have hx : |x| ≤ A := by
     rw [abs_div, abs_of_pos hsn, div_le_iff₀ hsn]
     exact hk
   have hg : 0 < gaussianPDFReal 0 v x := gaussianPDFReal_pos _ _ _ hv
   have hscale : gaussianPDFReal (n * p) (n * p * (1 - p) : ℝ).toNNReal k =
-      (√(n : ℝ))⁻¹ * gaussianPDFReal 0 v x := by
-    rw [hx_def, div_eq_inv_mul, gaussianPDFReal_inv_mul hsn.ne', gaussianPDFReal_sub, mul_zero,
-      zero_add, abs_of_pos hsn, inv_mul_cancel_left₀ hsn.ne']
-    congr 1
-    ext
-    have hpq : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg hp₀.le (sub_pos.2 hp₁).le
-    rw [NNReal.coe_mul, NNReal.coe_mk, Real.sq_sqrt (Nat.cast_nonneg n),
-      Real.coe_toNNReal _ hpq, Real.coe_toNNReal _ (by rw [mul_assoc]; positivity)]
-    ring
-  have hratio : Bin(n, p).real {k} / ((√(n : ℝ))⁻¹ * gaussianPDFReal 0 v x) - 1 =
+      gaussianPDFReal 0 v x / √(n : ℝ) := by
+    have hvar : ((n : ℝ) * p * (1 - p)).toNNReal = .mk (√(n : ℝ) ^ 2) (sq_nonneg _) * v := by
+      ext
+      have hpq : 0 ≤ (p : ℝ) * (1 - p) := mul_nonneg hp₀.le (sub_pos.2 hp₁).le
+      simp [v, hpq, mul_assoc, mul_nonneg (Nat.cast_nonneg n) hpq]
+    rw [hvar, gaussianPDFReal_mk_sq_mul hsn.ne', abs_of_pos hsn]
+  have hratio : Bin(n, p).real {k} / (gaussianPDFReal 0 v x / √(n : ℝ)) - 1 =
       (√(n : ℝ) * Bin(n, p).real {k} - gaussianPDFReal 0 v x) / gaussianPDFReal 0 v x := by
     field_simp
   rw [hscale, hratio, abs_div, abs_of_pos hg, div_le_iff₀ hg]
@@ -165,9 +150,11 @@ private theorem eventually_abs_le_of_tendsto {k : ℕ → ℤ} {x : ℝ}
   filter_upwards [(hk.abs.div_const 2).eventually (gt_mem_nhds (show |x| / 2 < A by simp [A])),
     eventually_ne_atTop 0, eventually_ge_atTop ⌈2 * A ^ 2⌉₊] with n hn hn₀ hnA
   have hs : 0 < √(2 * n : ℝ) := Real.sqrt_pos.2 (by positivity)
-  rw [abs_div, abs_mul, abs_two, abs_of_pos hs, mul_div_assoc,
-    mul_div_cancel_left₀ _ two_ne_zero, div_lt_iff₀ hs] at hn
-  refine ⟨hn.le, hn.le.trans ?_⟩
+  simp only [abs_div, abs_mul, abs_two, abs_of_pos hs] at hn
+  have hk : |(k n : ℝ)| < A * √(2 * n : ℝ) := by
+    rw [← div_lt_iff₀ hs]
+    linarith [show 2 * |(k n : ℝ)| / √(2 * n : ℝ) / 2 = |(k n : ℝ)| / √(2 * n : ℝ) by ring]
+  refine ⟨hk.le, hk.le.trans ?_⟩
   -- `A √(2n) = √(2 A² n) ≤ √(n²) = n` once `n ≥ 2 A²`.
   have hn' : 2 * A ^ 2 ≤ n := Nat.ceil_le.1 hnA
   rw [← Real.sqrt_sq hA.le, ← Real.sqrt_mul (sq_nonneg A)]
@@ -179,17 +166,18 @@ is `(π n)^(-1/2) exp (-j² / n)`. -/
 private theorem sqrt_mul_gaussianPDFReal_half {n : ℕ} (hn : n ≠ 0) (j : ℝ) :
     √(π * n) * gaussianPDFReal (((2 * n : ℕ) : ℝ) * (1 / 2))
       (((2 * n : ℕ) : ℝ) * (1 / 2) * (1 - 1 / 2)).toNNReal (n + j) = exp (-j ^ 2 / n) := by
-  have hv : ((((2 * n : ℕ) : ℝ) * (1 / 2) * (1 - 1 / 2)).toNNReal : ℝ) = n / 2 := by
+  have hs : 0 < √(n : ℝ) := Real.sqrt_pos.2 (by positivity)
+  have hv : (((2 * n : ℕ) : ℝ) * (1 / 2) * (1 - 1 / 2)).toNNReal =
+      .mk (√(n : ℝ) ^ 2) (sq_nonneg _) * 2⁻¹ := by
+    ext
     rw [Real.coe_toNNReal _ (by positivity)]
-    push_cast
+    simp
     ring
-  have hπn : 0 < π * n := by positivity
-  rw [gaussianPDFReal_def, hv, show 2 * π * (n / 2 : ℝ) = π * n by ring, ← mul_assoc,
-    mul_inv_cancel₀ (Real.sqrt_pos.2 hπn).ne', one_mul]
-  congr 1
+  rw [hv, gaussianPDFReal_mk_sq_mul hs.ne', abs_of_pos hs, gaussianPDFReal_def,
+    Real.sqrt_mul pi_pos.le]
   push_cast
   field_simp
-  ring
+  simp [Real.sq_sqrt (Nat.cast_nonneg n), div_eq_mul_inv]
 
 /-- If `2 kₙ / √(2n) → x`, then `exp (-kₙ² / n) → exp (-x² / 2)`, since
 `kₙ² / n = (2 kₙ / √(2n))² / 2`. -/
