@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # `LDLᴴ` factorizations of positive-semidefinite matrices
@@ -58,32 +60,41 @@ open OrderDual
 
 variable {K : Type*} [Field K] [PartialOrder K] [StarRing K] [StarOrderedRing K]
 
+omit [PartialOrder K] [StarOrderedRing K] in
+/-- In a Hermitian matrix indexed by `Fin (n + 1)`, multipliers `l` of the first column,
+`M 0 0 * l i = M i.succ 0`, also give the first row. -/
+private theorem IsHermitian.apply_zero_succ {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) K}
+    (hM : M.IsHermitian) {l : Fin n → K} (hal : ∀ i, M 0 0 * l i = M i.succ 0) (j : Fin n) :
+    M 0 j.succ = M 0 0 * star (l j) := by
+  rw [← hM.apply 0 0, ← star_mul', hal, hM.apply]
+
 omit [StarOrderedRing K] in
 /-- The Schur complement of the pivot `M 0 0` in a positive-semidefinite matrix indexed by
 `Fin (n + 1)` is positive semidefinite, for multipliers `l` with `M 0 0 * l i = M i.succ 0`. -/
 private theorem PosSemidef.schur_posSemidef {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) K}
     (hM : M.PosSemidef) {l : Fin n → K} (hal : ∀ i, M 0 0 * l i = M i.succ 0) :
     (of fun i j : Fin n ↦ M i.succ j.succ - M 0 0 * l i * star (l j)).PosSemidef := by
-  -- The Schur complement is `E * M * Eᴴ` for the elimination matrix `E`, whose row `i` is the
-  -- unit vector of index `i.succ` minus `l i` times the unit vector of index `0`.
-  let E : Matrix (Fin n) (Fin (n + 1)) K :=
-    of fun i ↦ Fin.cons (-l i) fun k ↦ (1 : Matrix (Fin n) (Fin n) K) i k
-  have hEM : E * M = of fun i k ↦ M i.succ k - l i * M 0 k := by
-    ext i k
-    simp [E, Matrix.mul_apply, Fin.sum_univ_succ, Matrix.one_apply]
-    ring
-  convert hM.mul_mul_conjTranspose_same E using 1
+  -- Split off the pivot as a `Unit` block and take the generalized Schur complement with the
+  -- pseudo-inverse `(M 0 0)⁻¹`, which is valid even when the pivot vanishes.
+  have hrow := hM.isHermitian.apply_zero_succ hal
+  have hblocks : M.submatrix (Sum.elim (fun _ : Unit ↦ 0) Fin.succ)
+      (Sum.elim (fun _ : Unit ↦ 0) Fin.succ) = fromBlocks (of fun _ _ ↦ M 0 0)
+        (of fun _ (j : Fin n) ↦ M 0 j.succ) (of fun _ (j : Fin n) ↦ M 0 j.succ)ᴴ
+        (of fun i j : Fin n ↦ M i.succ j.succ) := by
+    ext (_ | i) (_ | j) <;> simp [hM.isHermitian.apply]
+  have hS := (hblocks ▸ hM.submatrix _).schur_complement₁₁
+    (P := of fun _ _ : Unit ↦ (M 0 0)⁻¹) (by ext; simp [star_inv₀, hM.isHermitian.apply])
+    (by
+      ext
+      simp only [Matrix.mul_apply, Finset.univ_unique, PUnit.default_eq_unit, of_apply,
+        Finset.sum_const, Finset.card_singleton, one_smul]
+      simpa only [inv_inv] using mul_inv_mul_cancel (M 0 0)⁻¹)
+  convert hS using 1
   ext i j
-  have hrow : M 0 j.succ = star (M 0 0 * l j) := by
-    rw [hal]; exact (hM.isHermitian.apply 0 j.succ).symm
-  have ha : star (M 0 0) = M 0 0 := hM.isHermitian.apply 0 0
-  have hE : ∀ k : Fin n, star (E j k.succ) = if k = j then 1 else 0 := fun k ↦ by
-    by_cases h : k = j <;> simp [E, h, Ne.symm]
-  rw [hEM]
-  simp only [Matrix.mul_apply, Fin.sum_univ_succ, conjTranspose_apply, hE, mul_ite, mul_one,
-    mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, of_apply]
-  simp only [E, of_apply, Fin.cons_zero, star_neg, ← hal, hrow, star_mul, ha]
-  ring
+  simp only [of_apply, hrow, Matrix.sub_apply, Matrix.mul_apply, Finset.univ_unique,
+    PUnit.default_eq_unit, conjTranspose_apply, star_mul', hM.isHermitian.apply 0 0, star_star,
+    Finset.sum_const, Finset.card_singleton, one_smul, sub_right_inj]
+  linear_combination -(l i * star (l j)) * mul_inv_mul_cancel (M 0 0)
 
 omit [PartialOrder K] [StarOrderedRing K] in
 /-- A factorization of a Hermitian matrix indexed by `Fin (n + 1)`, assembled from multipliers
@@ -96,9 +107,7 @@ private theorem IsHermitian.eq_mul_diagonal_mul_conjTranspose_of_schur {n : ℕ}
     M = of (Fin.cons (Fin.cons 1 0) fun i ↦ Fin.cons (l i) (L i)) *
       diagonal (Fin.cons (M 0 0) d) *
       (of (Fin.cons (Fin.cons 1 0) fun i ↦ Fin.cons (l i) (L i)))ᴴ := by
-  have ha : star (M 0 0) = M 0 0 := hM.apply 0 0
-  have hrow : ∀ j : Fin n, M 0 j.succ = star (M 0 0 * l j) := fun j ↦ by
-    rw [hal]; exact (hM.apply 0 j.succ).symm
+  have hrow := hM.apply_zero_succ hal
   have hS' : ∀ i j : Fin n, M i.succ j.succ =
       M 0 0 * l i * star (l j) + ∑ k, L i k * d k * star (L j k) := fun i j ↦ by
     have := congrFun₂ hS i j
@@ -111,7 +120,7 @@ private theorem IsHermitian.eq_mul_diagonal_mul_conjTranspose_of_schur {n : ℕ}
   refine Fin.cases ?_ (fun i ↦ ?_) i <;> refine Fin.cases ?_ (fun j ↦ ?_) j <;>
     simp only [of_apply, Fin.cons_zero, Fin.cons_succ, Pi.zero_apply, star_one, star_zero,
       mul_one, one_mul, mul_zero, zero_mul, Finset.sum_const_zero, add_zero, hrow, ← hal,
-      star_mul, ha, hS']
+      hS']
   all_goals ring
 
 /-- The `LDLᴴ` factorization for matrices indexed by `Fin n`, by induction on `n`. -/
@@ -127,9 +136,8 @@ private theorem PosSemidef.exists_LDL_fin {n : ℕ} {M : Matrix (Fin n) (Fin n) 
     have hal : ∀ i : Fin n, M 0 0 * (M i.succ 0 / M 0 0) = M i.succ 0 := fun i ↦ by
       by_cases ha : M 0 0 = 0
       · have h := (hM.dotProduct_mulVec_zero_iff (x := Pi.single 0 1)).1 (by
-          rwa [mulVec_single_one, ← Pi.single_star, star_one, single_dotProduct, one_mul])
-        rw [mulVec_single_one] at h
-        rw [ha, zero_mul, ← col_apply M 0 i.succ, h, Pi.zero_apply]
+          simpa [mulVec_single_one] using ha)
+        simpa [ha, mulVec_single_one] using (congrFun h i.succ).symm
       · exact mul_div_cancel₀ _ ha
     obtain ⟨L, d, hL, hL1, hd, hLd⟩ := ih (hM.schur_posSemidef hal)
     refine ⟨_, _, ?_, ?_, ?_, hM.isHermitian.eq_mul_diagonal_mul_conjTranspose_of_schur hal hLd⟩
@@ -164,9 +172,10 @@ theorem PosSemidef.exists_LDL {ι : Type*} [Fintype ι] [LinearOrder ι] {M : Ma
     fun i ↦ hd _, ?_⟩
   · simpa using hij
   · have h : M = (M.submatrix e e).submatrix e.symm e.symm := by ext i j; simp
-    rw [h, hLd, ← submatrix_mul_equiv _ _ _ e.symm.toEquiv,
-      ← submatrix_mul_equiv _ _ _ e.symm.toEquiv, submatrix_diagonal_equiv, conjTranspose_submatrix,
-      OrderIso.coe_toEquiv]
+    -- Reindexing commutes with products, diagonal matrices and conjugate transposes.
+    rw [h, hLd]
+    simp [← submatrix_mul_equiv _ _ _ e.symm.toEquiv, submatrix_diagonal _ _ e.symm.injective,
+      conjTranspose_submatrix]
 
 /-- A matrix over a star-ordered field, indexed by a finite linear order, is positive
 semidefinite if and only if it factors as `L * diagonal d * Lᴴ` with `L` lower unitriangular and

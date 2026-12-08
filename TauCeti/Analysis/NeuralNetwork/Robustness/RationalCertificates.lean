@@ -93,7 +93,9 @@ example {n : ℕ} {M : Matrix (Fin n) (Fin n) ℚ} (hM : M.PosSemidef) :
         L.map (↑) * diagonal (fun i ↦ (d i : ℝ)) * (L.map ((↑) : ℚ → ℝ))ᵀ := by
   obtain ⟨L, d, hL, hL1, hd, hLd⟩ := hM.exists_LDL
   refine ⟨L, d, hL, hL1, hd, ?_⟩
-  rw [hLd, conjTranspose_eq_transpose_of_trivial, ← Rat.coe_castHom, Matrix.map_mul,
-    Matrix.map_mul, diagonal_map (map_zero _), transpose_map]
+  -- Casting along `Rat.castHom ℝ` commutes with products, diagonals and transposes.
+  rw [hLd, ← Rat.coe_castHom]
+  simp only [Matrix.map_mul, diagonal_map (map_zero _), conjTranspose_eq_transpose_of_trivial,
+    transpose_map]
 
 end TauCeti
