@@ -81,12 +81,11 @@ theorem mixedEigenvalue_laplacian_boxDomain_zero {ι : Type*} [Fintype ι] [Deci
     (hK : IsCompactOperator (W1p.value (mu := mu) (Omega := boxDomain a b) (p := 2))) :
     mixedEigenvalue mu (boxDomain a b) Γ (fun _ ↦ 1) 0 0 0 = (π / (2 * (b i - a i))) ^ 2 := by
   have : Nonempty ι := ⟨i⟩
-  have hmono := monotone_mixedEigenvalue_laplacian (disjoint_boxDomain_of_forall_apply_eq_left hΓ)
-    hK (nonempty_boxDomain hab)
+  have hΓΩ := disjoint_boxDomain_of_forall_apply_eq_left (b := b) hΓ
   have h := isLeast_spectrum_mixedOperator_laplacian_boxDomain hab hΓ hface hK
-  rw [spectrum_mixedOperator_laplacian_eq_range (disjoint_boxDomain_of_forall_apply_eq_left hΓ) hK
-    (nonempty_boxDomain hab)] at h
-  exact IsLeast.unique ⟨mem_range_self 0, forall_mem_range.2 fun k ↦ hmono k.zero_le⟩ h
+  rw [spectrum_mixedOperator_laplacian_eq_range hΓΩ hK (nonempty_boxDomain hab)] at h
+  exact (isLeast_range_mixedEigenvalue _ isCoercive_mixedForm_laplacian_one hΓΩ
+    (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) hK (nonempty_boxDomain hab)).unique h
 
 variable {a b : Fin 2 → ℝ}
 
@@ -218,11 +217,7 @@ theorem mixedEigenvalue_laplacian_boxDomain_left_one (hab : ∀ i, a i < b i)
     lt_min (by nlinarith [mul_pos hc hc]) (by nlinarith [mul_pos hd hd])
   refine (le_antisymm ?_ ?_).symm
   · -- `λ₁(Γ) > λ₀(Γ)` is the least eigenvalue above `c²`.
-    obtain ⟨k, l, hkl⟩ : mixedEigenvalue volume (boxDomain a b)
-        {x : EuclideanSpace ℝ (Fin 2) | x 0 = a 0 ∧ x 1 ∈ Ioo (a 1) (b 1)} (fun _ ↦ 1) 0 0 1 ∈
-        {kappa | ∃ k l : ℕ,
-          kappa = ((2 * k + 1) * π / (2 * (b 0 - a 0))) ^ 2 + (l * π / (b 1 - a 1)) ^ 2} :=
-      hrange ▸ mem_range_self 1
+    obtain ⟨k, l, hkl⟩ := hrange.subset (mem_range_self 1)
     rw [hkl, hform] at h01 ⊢
     exact min_le_of_sq_lt_sq_mul_add_sq_mul k l h01
   · -- The minimum is an eigenvalue above `λ₀(Γ)`, so it is `λⱼ(Γ)` for some `j ≥ 1`.
