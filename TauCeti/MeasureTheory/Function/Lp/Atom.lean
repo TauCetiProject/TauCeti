@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.Holder
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
+public import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 public import TauCeti.MeasureTheory.Measure.Atom
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
@@ -26,8 +27,12 @@ functionals on the Bochner space `Lᵖ(μ; X)` on and over atoms.
 
 If `μ A < ∞`, every a.e. strongly measurable function is a.e. constant on `A`
 (`MeasureTheory.AEStronglyMeasurable.exists_ae_eq_const_restrict_of_atom`), so the part of
-`Lᵖ(μ; X)` living on `A` is a copy of `X`. A continuous linear map `T` on `Lᵖ(μ; X)` therefore
-acts on functions supported on `A` through the single map `x ↦ T (1_A x)`, whose norm is at most
+`Lᵖ(μ; X)` living on `A` is a copy of `X`: its classes are the indicator classes of constants
+(`MeasureTheory.Measure.IsAtom.exists_eq_indicatorConstLp`), and for scalar classes they form a
+finite-dimensional space (`MeasureTheory.Measure.IsAtom.finiteDimensional_vanishingOn_compl`).
+A continuous linear map `T` on
+`Lᵖ(μ; X)` therefore acts on functions supported on `A` through the single map `x ↦ T (1_A x)`,
+whose norm is at most
 `‖T‖ μ(A) ^ (1 / p)` (`ContinuousLinearMap.norm_comp_indicatorConstLpL_le`). In integral form,
 `T (1_A f) = ∫_A μ(A)⁻¹ T (1_A f(s)) dμ(s)`
 (`ContinuousLinearMap.apply_toLp_indicator_eq_setIntegral_of_atom`): for a functional `Φ`,
@@ -93,6 +98,36 @@ theorem ae_eq_zero_restrict_of_measure_eq_top_of_isAtom {f : S → X} (hf : MemL
       (hAatom.measure_eq_zero_or_eq htA).imp_right (·.trans hAinf)
 
 end MeasureTheory.MemLp
+
+namespace MeasureTheory.Measure.IsAtom
+
+/-- **`Lᵖ` classes living on a finite atom are indicator classes.** An `Lᵖ` class that vanishes
+almost everywhere off an atom `A` of finite measure is the indicator class of a constant on `A`. -/
+theorem exists_eq_indicatorConstLp {A : Set S} (hA : μ.IsAtom A) (hfin : μ A ≠ ∞)
+    {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ A → f x = 0) :
+    ∃ c : X, f = indicatorConstLp p hA.measurableSet hfin c := by
+  obtain ⟨c, hc⟩ :=
+    (Lp.aestronglyMeasurable f).restrict.exists_ae_eq_const_restrict_of_atom hfin hA
+  refine ⟨c, ?_⟩
+  rw [← (Lp.memLp f).toLp_indicator_eq_indicatorConstLp hA.measurableSet hfin hc]
+  refine Lp.ext ?_
+  filter_upwards [((Lp.memLp f).indicator hA.measurableSet.nullMeasurableSet).coeFn_toLp, hf]
+    with x hx hfx
+  rw [hx]
+  by_cases hxA : x ∈ A
+  · rw [indicator_of_mem hxA]
+  · rw [indicator_of_notMem hxA, hfx hxA]
+
+/-- **Scalar `Lᵖ` classes living on a finite atom form a finite-dimensional space.** The scalar
+`Lᵖ` classes vanishing off an atom `A` of finite measure are the multiples of its indicator. -/
+theorem finiteDimensional_vanishingOn_compl [NormedField 𝕜] {A : Set S}
+    (hA : μ.IsAtom A) (hfin : μ A ≠ ∞) : FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 p μ Aᶜ) :=
+  Submodule.finiteDimensional_of_le
+    (S₂ := 𝕜 ∙ indicatorConstLp p hA.measurableSet hfin (1 : 𝕜)) fun g hg ↦ by
+      obtain ⟨c, rfl⟩ := hA.exists_eq_indicatorConstLp hfin (Lp.mem_vanishingOn_iff.1 hg)
+      exact Submodule.mem_span_singleton.2 ⟨c, (TauCeti.indicatorConstLp_eq_smul_one _ hfin c).symm⟩
+
+end MeasureTheory.Measure.IsAtom
 
 namespace ContinuousLinearMap
 

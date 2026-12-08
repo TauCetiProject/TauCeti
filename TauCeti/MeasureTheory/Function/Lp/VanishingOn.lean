@@ -17,9 +17,12 @@ The sections of `Lᵖ(μ, F)` vanishing almost everywhere on a set `s` form a su
 `MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` (`MeasureTheory.Lp.mem_vanishingOn_iff`), which shrinks
 as `s` grows (`MeasureTheory.Lp.vanishingOn_anti`), is everything for `s = ∅`
 (`MeasureTheory.Lp.vanishingOn_empty`) and turns unions into intersections
-(`MeasureTheory.Lp.vanishingOn_union`). It is the kernel of the cut-off to `s`
-(`MeasureTheory.Lp.mem_vanishingOn_iff_indicatorMultiplication_eq_zero`), and the cut-off to the
-complement of `s` lands in it (`MeasureTheory.Lp.indicatorMultiplication_compl_mem_vanishingOn`).
+(`MeasureTheory.Lp.vanishingOn_union`). Splitting along a null measurable set `t` decomposes it
+as `vanishingOn (s ∪ t) ⊔ vanishingOn (s ∪ tᶜ)`
+(`MeasureTheory.Lp.vanishingOn_union_sup_vanishingOn_union_compl`). It is the kernel of the
+cut-off to `s` (`MeasureTheory.Lp.mem_vanishingOn_iff_indicatorMultiplication_eq_zero`), and the
+cut-off to the complement of `s` lands in it
+(`MeasureTheory.Lp.indicatorMultiplication_compl_mem_vanishingOn`).
 
 For a decreasing family of sets `s i`, the submodules `vanishingOn 𝕜 F p μ (s i)` increase, and a
 finitely generated submodule below their supremum lies below one of them. So if every section of a
@@ -72,6 +75,32 @@ theorem vanishingOn_union (s t : Set α) :
     vanishingOn 𝕜 F p μ (s ∪ t) = vanishingOn 𝕜 F p μ s ⊓ vanishingOn 𝕜 F p μ t := by
   ext η
   simp only [Submodule.mem_inf, mem_vanishingOn_iff, mem_union, or_imp, eventually_and]
+
+/-- **Splitting along a null measurable set.** A section vanishing on `s` is the sum of its
+cut-offs to `tᶜ` and to `t`, which vanish on `s ∪ t` and on `s ∪ tᶜ`. -/
+theorem vanishingOn_union_sup_vanishingOn_union_compl {s t : Set α} (ht : NullMeasurableSet t μ) :
+    vanishingOn 𝕜 F p μ (s ∪ t) ⊔ vanishingOn 𝕜 F p μ (s ∪ tᶜ) = vanishingOn 𝕜 F p μ s := by
+  refine le_antisymm (sup_le (vanishingOn_anti subset_union_left)
+    (vanishingOn_anti subset_union_left)) fun f hf ↦ ?_
+  have h₁ := (Lp.memLp f).indicator ht.compl
+  have h₂ := (Lp.memLp f).indicator ht
+  have hf₁ : h₁.toLp _ ∈ vanishingOn 𝕜 F p μ (s ∪ t) := by
+    filter_upwards [h₁.coeFn_toLp, mem_vanishingOn_iff.1 hf] with x hx hfx hxs
+    rcases hxs with hxs | hxt
+    · rw [hx, indicator_apply_eq_zero]
+      exact fun _ ↦ hfx hxs
+    · rw [hx, indicator_of_notMem (notMem_compl_iff.2 hxt)]
+  have hf₂ : h₂.toLp _ ∈ vanishingOn 𝕜 F p μ (s ∪ tᶜ) := by
+    filter_upwards [h₂.coeFn_toLp, mem_vanishingOn_iff.1 hf] with x hx hfx hxs
+    rcases hxs with hxs | hxt
+    · rw [hx, indicator_apply_eq_zero]
+      exact fun _ ↦ hfx hxs
+    · rw [hx, indicator_of_notMem hxt]
+  convert Submodule.add_mem_sup hf₁ hf₂
+  refine Lp.ext ?_
+  filter_upwards [Lp.coeFn_add (h₁.toLp _) (h₂.toLp _), h₁.coeFn_toLp, h₂.coeFn_toLp]
+    with x hx hx₁ hx₂
+  rw [hx, Pi.add_apply, hx₁, hx₂, add_comm, indicator_self_add_compl_apply]
 
 section Indicator
 
