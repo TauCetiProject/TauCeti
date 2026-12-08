@@ -58,4 +58,21 @@ theorem coe_sub {α : Type*} [AddCommGroup α] [SemilatticeSup α] [IsOrderedAdd
     ((X - Y : NonemptyInterval α) : Set α) = (X : Set α) - (Y : Set α) := by
   rw [sub_eq_add_neg, coe_add, coe_neg, ← sub_eq_add_neg]
 
+/-- A finite sum of elements of intervals belongs to the sum of those intervals. -/
+theorem sum_mem_sum {α : Type*} [AddCommMonoid α] [Preorder α] [IsOrderedAddMonoid α]
+    {ι : Type*} {s : Finset ι} {f : ι → α} {I : ι → NonemptyInterval α}
+    (h : ∀ j ∈ s, f j ∈ I j) : (∑ j ∈ s, f j) ∈ ∑ j ∈ s, I j := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact mem_def.mpr ⟨le_rfl, le_rfl⟩
+  | @insert a s ha ih =>
+    have ha' := mem_def.mp (h a (Finset.mem_insert_self a s))
+    have hs' := mem_def.mp (ih fun j hj ↦ h j (Finset.mem_insert_of_mem hj))
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact mem_def.mpr
+      ⟨by simpa only [fst_add] using add_le_add ha'.1 hs'.1,
+        by simpa only [snd_add] using add_le_add ha'.2 hs'.2⟩
+
 end NonemptyInterval

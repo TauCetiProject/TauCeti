@@ -23,8 +23,14 @@ Without the hypothesis `0 ∉ Y` the quotient rule fails: for `X = [1, 2]` and `
 corner hull is `[-2, 2]`, while the quotients form `(-∞, -1] ∪ {0} ∪ [1, ∞)`, the `0` coming from
 the junk value `x / 0 = 0`.
 
+The inclusion of products in the interval product holds in every ring with a linear order
+satisfying `IsOrderedRing`, not necessarily a field or strictly ordered, since multiplication by a
+fixed element is monotone or antitone there.
+
 ## Main results
 
+* `NonemptyInterval.mul_mem_cornerHull`: in a ring with a linear order satisfying `IsOrderedRing`,
+  if `a ∈ X` and `b ∈ Y`, then `a * b` lies in the interval product of `X` and `Y`.
 * `NonemptyInterval.coe_cornerHull_mul`: the interval product is the set of products.
 * `NonemptyInterval.coe_cornerHull_div`: if `0 ∉ Y`, the interval quotient is the set of
   quotients.
@@ -43,6 +49,28 @@ open Set TauCeti
 open scoped Interval
 
 namespace NonemptyInterval
+
+section Ring
+
+variable {K : Type*} [Ring K] [LinearOrder K] [IsOrderedRing K]
+
+/-- In a ring with a linear order satisfying `IsOrderedRing`, the product of elements of two
+intervals belongs to their interval product. -/
+theorem mul_mem_cornerHull {a b : K} {X Y : NonemptyInterval K}
+    (ha : a ∈ X) (hb : b ∈ Y) : a * b ∈ TauCeti.cornerHull (· * ·) X Y := by
+  -- Multiplication by a fixed element is monotone or antitone, so it maps an interval into the
+  -- interval between the images of its endpoints.
+  have hmap {f : K → K} (hf : Monotone f ∨ Antitone f) (Z : NonemptyInterval K) :
+      f '' (Z : Set K) ⊆ [[f Z.fst, f Z.snd]] := by
+    rw [coe_def, ← uIcc_of_le Z.fst_le_snd]
+    exact hf.elim Monotone.image_uIcc_subset Antitone.image_uIcc_subset
+  refine SetLike.mem_coe.mp <| image2_subset_cornerHull _ X Y
+    (fun y _ ↦ hmap ((le_total 0 y).imp monotone_mul_right_of_nonneg antitone_mul_right) X)
+    (hmap ((le_total 0 X.fst).imp monotone_mul_left_of_nonneg antitone_mul_left) Y)
+    (hmap ((le_total 0 X.snd).imp monotone_mul_left_of_nonneg antitone_mul_left) Y)
+    (mem_image2_of_mem (SetLike.mem_coe.mpr ha) (SetLike.mem_coe.mpr hb))
+
+end Ring
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
