@@ -64,8 +64,8 @@ Neither normality nor a separation axiom is needed.
   the quotient by the whole group is a covering map.
 * `IsQuotientCoveringMap.finite_fiber`, `IsAddQuotientCoveringMap.finite_fiber`: the quotient
   covering map of a finite group has finite fibres.
-* `IsQuotientCoveringMap.isFiniteCover`: the quotient covering map of a finite group is a finite
-  cover.
+* `IsQuotientCoveringMap.isFiniteCover`, `IsAddQuotientCoveringMap.isFiniteCover`: the quotient
+  covering map of a finite group is a finite cover.
 * `IsQuotientCoveringMap.compactSpace`, `IsAddQuotientCoveringMap.compactSpace`: the covering
   space of a finite-group quotient covering over a compact base is compact.
 * `IsQuotientCoveringMap.natCard_fiber`: every fibre of the quotient covering map has as many
@@ -321,6 +321,8 @@ theorem _root_.IsQuotientCoveringMap.finite_fiber [Finite G] (hq : IsQuotientCov
   exact Finite.of_equiv G (hq.fiberEquivGroup ⟨e, rfl⟩).symm
 
 /-- The quotient covering map of a finite group is a finite cover. -/
+@[to_additive
+/-- The additive quotient covering map of a finite additive group is a finite cover. -/]
 theorem _root_.IsQuotientCoveringMap.isFiniteCover [Finite G] (hq : IsQuotientCoveringMap q G) :
     IsFiniteCover q where
   isCoveringMap := hq.isCoveringMap

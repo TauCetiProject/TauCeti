@@ -239,8 +239,11 @@ theorem halfTwist_zero (i : Fin (n - 1)) : halfTwist i 0 = planeBase n := by
 theorem halfTwist_add_one (i : Fin (n - 1)) (t : ℝ) :
     halfTwist i (t + 1) = Equiv.swap (strand i) (strandSucc i) • halfTwist i t := by
   have hexp : exp ((Real.pi * (t + 1) : ℝ) * I) = -exp ((Real.pi * t : ℝ) * I) := by
-    rw [show ((Real.pi * (t + 1) : ℝ) : ℂ) * I = (Real.pi * t : ℝ) * I + Real.pi * I by
-      push_cast; ring, exp_add, exp_pi_mul_I, mul_neg_one]
+    -- Split the exponent as `π t I + π I`, the sum that `exp_add` and `exp_pi_mul_I` consume.
+    have harg : ((Real.pi * (t + 1) : ℝ) : ℂ) * I = (Real.pi * t : ℝ) * I + Real.pi * I := by
+      push_cast
+      ring
+    rw [harg, exp_add, exp_pi_mul_I, mul_neg_one]
   refine Subtype.ext (funext fun k ↦ ?_)
   rw [smul_apply, Equiv.swap_inv]
   obtain rfl | h := eq_or_ne k (strand i)
