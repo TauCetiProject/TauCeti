@@ -216,9 +216,8 @@ private theorem eq_div_jacobiThetaFour_zero_two_mul {f P τ : ℂ} (hf : (2 * τ
     (hP : τ.im ≤ 0 → P = 0) (h : jacobiThetaFour 0 (2 * τ) * f = P) :
     f = P / jacobiThetaFour 0 (2 * τ) := by
   rcases le_or_gt τ.im 0 with hτ | hτ
-  · rw [hf (by simpa using mul_nonpos_of_nonneg_of_nonpos zero_le_two hτ), hP hτ, zero_div]
-  · have h2τ : 0 < (2 * τ).im := by simpa using mul_pos two_pos hτ
-    rw [eq_div_iff (jacobiThetaFour_zero_ne_zero h2τ), ← h, mul_comm]
+  · rw [hf (by simpa [mul_nonpos_iff_pos_imp_nonpos] using hτ), hP hτ, zero_div]
+  · rw [eq_div_iff (jacobiThetaFour_zero_ne_zero (by simpa using hτ)), ← h, mul_comm]
 
 /-- **Landen's transformation** of order 2 for `θ₁`: `θ₁(2z|2τ) = θ₁(z|τ) θ₂(z|τ)/θ₄(0|2τ)` for
 all `z`, `τ` (DLMF 20.7.16). -/
@@ -284,24 +283,25 @@ bilateral series of `θ₃`. -/
 theorem jacobiThetaThree_eq_jacobiThetaThree_add_jacobiThetaTwo (z τ : ℂ) :
     jacobiThetaThree z τ = jacobiThetaThree (2 * z) (4 * τ) + jacobiThetaTwo (2 * z) (4 * τ) := by
   rcases le_or_gt τ.im 0 with hτ | hτ
-  · have h4τ : (4 * τ).im ≤ 0 := by
-      simpa using mul_nonpos_of_nonneg_of_nonpos zero_le_four hτ
+  · have h4τ : (4 * τ).im ≤ 0 := by simpa [mul_nonpos_iff_pos_imp_nonpos] using hτ
     rw [jacobiThetaThree_undef _ hτ, jacobiThetaThree_undef _ h4τ, jacobiThetaTwo_undef _ h4τ,
       add_zero]
-  have h4τ : 0 < (4 * τ).im := by simpa using mul_pos four_pos hτ
+  have h4τ : 0 < (4 * τ).im := by simpa using hτ
   set f : ℤ → ℂ := fun n ↦ cexp (π * I * τ * n ^ 2) * cexp (2 * n * I * z)
   have h2 : Function.Injective fun k : ℤ ↦ 2 * k := mul_right_injective₀ two_ne_zero
   have he : HasSum (f ∘ fun k : ℤ ↦ 2 * k) (jacobiThetaThree (2 * z) (4 * τ)) :=
     (hasSum_int_jacobiThetaThree (2 * z) h4τ).congr_fun fun k ↦ by
-      simp only [f, Function.comp_apply]
+      simp only [f, Function.comp_apply, ← exp_add]
+      congr 1
       push_cast
-      ring_nf
+      ring
   have ho : HasSum (f ∘ (fun k : ℤ ↦ k + 1) ∘ fun k : ℤ ↦ 2 * k)
       (jacobiThetaTwo (2 * z) (4 * τ)) :=
     (hasSum_int_jacobiThetaTwo (2 * z) h4τ).congr_fun fun k ↦ by
-      simp only [f, Function.comp_apply]
+      simp only [f, Function.comp_apply, ← exp_add]
+      congr 1
       push_cast
-      ring_nf
+      ring
   refine (hasSum_int_jacobiThetaThree z hτ).unique
     ((h2.hasSum_range_iff.2 he).add_isCompl ?_ (((add_left_injective 1).comp h2).hasSum_range_iff.2
       ho))
@@ -320,7 +320,7 @@ theorem jacobiThetaThree_pi_div_four (τ : ℂ) :
 theorem jacobiThetaThree_pi_div_four_ne_zero {τ : ℂ} (hτ : 0 < τ.im) :
     jacobiThetaThree (π / 4) τ ≠ 0 := by
   rw [jacobiThetaThree_pi_div_four]
-  exact jacobiThetaFour_zero_ne_zero (by simpa using mul_pos four_pos hτ)
+  exact jacobiThetaFour_zero_ne_zero (by simpa using hτ)
 
 /-! ### Landen's transformations of order 4 -/
 
@@ -333,7 +333,7 @@ private theorem eq_div_landenFactor {f P τ : ℂ} (hf : (4 * τ).im ≤ 0 → f
     (h : jacobiThetaFour 0 (4 * τ) * jacobiThetaFour 0 (2 * τ) ^ 2 * f = P) :
     f = P / (jacobiThetaThree 0 τ * jacobiThetaFour 0 τ * jacobiThetaThree (π / 4) τ) := by
   rcases le_or_gt τ.im 0 with hτ | hτ
-  · rw [hf (by simpa using mul_nonpos_of_nonneg_of_nonpos zero_le_four hτ), hP hτ, zero_div]
+  · rw [hf (by simpa [mul_nonpos_iff_pos_imp_nonpos] using hτ), hP hτ, zero_div]
   · rw [eq_div_iff (mul_ne_zero (mul_ne_zero (jacobiThetaThree_zero_ne_zero hτ)
       (jacobiThetaFour_zero_ne_zero hτ)) (jacobiThetaThree_pi_div_four_ne_zero hτ)), ← h,
       jacobiThetaThree_zero_mul_jacobiThetaFour_zero, jacobiThetaThree_pi_div_four]
@@ -436,11 +436,11 @@ theorem jacobiThetaTwo_zero_add_one_div_two_eq_eta {τ : ℂ} (hτ : 0 < τ.im) 
   set Q := cexp (2 * π * I * τ) with hQdef
   have hQ : ‖Q‖ < 1 := TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.2 hτ
   have hQ' : ‖-Q‖ < 1 := by rwa [norm_neg]
-  have h2τ : 0 < (2 * τ).im := by simpa using mul_pos two_pos hτ
+  have h2τ : 0 < (2 * τ).im := by simpa using hτ
   -- `η(4τ) = e^{iπτ/6} η(2τ) ∏_{n ≥ 1} (1 + Q²ⁿ)`
   have hη₄ := ModularForm.eta_two_mul h2τ
   rw [show 2 * (2 * τ) = 4 * τ by ring, show cexp (2 * π * I * (2 * τ)) = Q ^ 2 by
-    rw [hQdef, ← exp_natCast_mul]; ring_nf] at hη₄
+    rw [hQdef, ← exp_natCast_mul]; congr 1; push_cast; ring] at hη₄
   -- with `P(q) = ∏_{n ≥ 1} (1 + qⁿ)` and `E(q) = ∏_{n ≥ 1} (1 - qⁿ)`:
   -- `P(-Q)² E(-Q) = E(Q) P(Q²)`, by `P(q) E(q) = E(q²)`, the splitting of `P(-Q)` into odd and
   -- even factors, and Euler's identity
@@ -463,7 +463,8 @@ theorem jacobiThetaTwo_zero_add_one_div_two_eq_eta {τ : ℂ} (hτ : 0 < τ.im) 
   have hexp : cexp (π * I * (τ + 1 / 2) / 4) =
       cexp (π * I / 8) * (cexp (2 * π * I * τ / 24) * cexp (π * I * (2 * τ) / 12)) := by
     rw [← exp_add, ← exp_add]
-    ring_nf
+    congr 1
+    ring
   have hcancel : η τ * (cexp (π * I * (2 * τ) / 12) * η (2 * τ) *
       ∏' n : ℕ, (1 + (Q ^ 2) ^ (n + 1))) / η (2 * τ) =
       η τ * (cexp (π * I * (2 * τ) / 12) * ∏' n : ℕ, (1 + (Q ^ 2) ^ (n + 1))) := by
@@ -480,7 +481,8 @@ private theorem jacobiThetaTwo_zero_add_one_div_two_eq_mul {τ : ℂ} (hτ : 0 <
       2 * cexp (π * I / 4) * (cexp (-(π * I / 8)) * (η τ * η (4 * τ) / η (2 * τ))) := by
   have he : cexp (π * I / 4) * cexp (-(π * I / 8)) = cexp (π * I / 8) := by
     rw [← exp_add]
-    ring_nf
+    congr 1
+    ring
   rw [jacobiThetaTwo_zero_add_one_div_two_eq_eta hτ, ← he]
   ring
 
@@ -532,7 +534,8 @@ theorem jacobiThetaTwo_zero_mul_jacobiThetaFour_zero_eq_eta {τ : ℂ} (hτ : 0 
   rw [show 2 * (τ / 2 + 1 / 2) = τ + 1 by ring, jacobiThetaTwo_add_one, jacobiThetaThree_add_one,
     jacobiThetaTwo_zero_add_one_div_two_eq_eta (by simpa using hτ),
     show 4 * (τ / 2) = 2 * τ by ring, show 2 * (τ / 2) = τ by ring,
-    show cexp (π * I / 4) = cexp (π * I / 8) ^ 2 by rw [← exp_natCast_mul]; ring_nf] at h
+    show cexp (π * I / 4) = cexp (π * I / 8) ^ 2 by
+      rw [← exp_natCast_mul]; congr 1; push_cast; ring] at h
   refine mul_left_cancel₀ (pow_ne_zero 2 (exp_ne_zero (π * I / 8))) ?_
   linear_combination h / 2
 
