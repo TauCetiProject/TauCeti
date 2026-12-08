@@ -80,11 +80,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
   {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
 
-/-- A bound `a ≤ C ‖x‖` persists with `|C|` in place of `C`. -/
-private theorem le_abs_mul_norm_of_le_mul_norm {F : Type*} [SeminormedAddCommGroup F] {a C : ℝ}
-    {x : F} (h : a ≤ C * ‖x‖) : a ≤ |C| * ‖x‖ :=
-  h.trans (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg x))
-
 omit [CompactSpace M] in
 /-- **The chart-reading norms increase with the order.** For a chart partition `ψᵢ` and `r ≤ s`,
 there is a constant `C` with `‖u‖_{H^r(M)} ≤ C ‖u‖_{H^s(M)}` for every smooth `u`. -/
@@ -156,12 +151,12 @@ private theorem exists_norm_chartReading_sub_comp_comp_le (hd : 0 ≤ d)
     _ ≤ |C₁| * ‖chartReading he ψ s₀ u‖ +
         |C₂| * (|C₃| * (|C₄| * ‖chartReading he ψ s₀ u‖)) := by
         gcongr
-        · exact le_abs_mul_norm_of_le_mul_norm (hC₁ u)
-        · refine (le_abs_mul_norm_of_le_mul_norm (hC₂ _)).trans ?_
+        · exact le_mul_of_le_mul_of_nonneg_right (hC₁ u) (le_abs_self _) (norm_nonneg _)
+        · refine (le_mul_of_le_mul_of_nonneg_right (hC₂ _) (le_abs_self _) (norm_nonneg _)).trans ?_
           gcongr
-          refine (le_abs_mul_norm_of_le_mul_norm (hC₃ _)).trans ?_
+          refine (le_mul_of_le_mul_of_nonneg_right (hC₃ _) (le_abs_self _) (norm_nonneg _)).trans ?_
           gcongr
-          exact le_abs_mul_norm_of_le_mul_norm (hC₄ u)
+          exact le_mul_of_le_mul_of_nonneg_right (hC₄ u) (le_abs_self _) (norm_nonneg _)
     _ = (|C₁| + |C₂| * (|C₃| * |C₄|)) * ‖chartReading he ψ s₀ u‖ := by ring
 
 omit [CompactSpace M] in
@@ -195,12 +190,14 @@ private theorem exists_norm_chartReading_le_sub_mul
       _ ≤ |C₁| * (|C₂| * (|C₃| * ‖chartReading he ψ (s₀ - (k + 1 : ℕ) * d) u‖)) +
           |C₄| * ‖chartReading he ψ (s₀ - (k + 1 : ℕ) * d) u‖ := by
           gcongr
-          · refine (le_abs_mul_norm_of_le_mul_norm (hC₁ _)).trans ?_
+          · refine (le_mul_of_le_mul_of_nonneg_right (hC₁ _) (le_abs_self _)
+                (norm_nonneg _)).trans ?_
             gcongr
-            refine (le_abs_mul_norm_of_le_mul_norm (hC₂ _)).trans ?_
+            refine (le_mul_of_le_mul_of_nonneg_right (hC₂ _) (le_abs_self _)
+                (norm_nonneg _)).trans ?_
             gcongr
-            exact le_abs_mul_norm_of_le_mul_norm (hC₃ u)
-          · exact le_abs_mul_norm_of_le_mul_norm (hC₄ u)
+            exact le_mul_of_le_mul_of_nonneg_right (hC₃ u) (le_abs_self _) (norm_nonneg _)
+          · exact le_mul_of_le_mul_of_nonneg_right (hC₄ u) (le_abs_self _) (norm_nonneg _)
       _ = (|C₁| * (|C₂| * |C₃|) + |C₄|) * ‖chartReading he ψ (s₀ - (k + 1 : ℕ) * d) u‖ := by
           ring
 
@@ -227,8 +224,7 @@ theorem sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq
     rw [hRdef, LinearMap.sub_comp, LinearMap.comp_sub, hT]
     abel
   have hsplit_apply (u) : R u = E (R (G u)) + (E ∘ₗ Q ∘ₗ G - Q) u := by
-    conv_lhs => rw [hsplit]
-    rfl
+    simpa only [LinearMap.add_apply, LinearMap.comp_apply] using LinearMap.congr_fun hsplit u
   -- The classical operator `E Q G - Q` of order `m` is `R - E R G`, which gains every order from
   -- `H^{s₀}`, so it has order `-∞`.
   have hR' : E ∘ₗ Q ∘ₗ G - Q ∈ smoothingPseudodifferentialOperators := by
@@ -252,10 +248,11 @@ theorem sub_mem_smoothingPseudodifferentialOperators_of_comp_comp_eq
   obtain ⟨C₁, hC₁⟩ := exists_norm_chartReading_le_sub_mul hψ hE hG hR' hsplit_apply h k s
   obtain ⟨C₂, hC₂⟩ := exists_norm_chartReading_le_of_le hψ (r := s₀ - k * d) (s := -s)
     (by linarith)
-  refine ⟨|C₁| * |C₂|, fun u ↦ (le_abs_mul_norm_of_le_mul_norm (hC₁ u)).trans ?_⟩
+  refine ⟨|C₁| * |C₂|, fun u ↦
+    (le_mul_of_le_mul_of_nonneg_right (hC₁ u) (le_abs_self _) (norm_nonneg _)).trans ?_⟩
   rw [mul_assoc]
   gcongr
-  exact le_abs_mul_norm_of_le_mul_norm (hC₂ u)
+  exact le_mul_of_le_mul_of_nonneg_right (hC₂ u) (le_abs_self _) (norm_nonneg _)
 
 /-- **Operators commuting with an elliptic operator are classical.** On a compact manifold, with
 the Sobolev spaces of a chart partition `ψᵢ`, let `T` be an operator on the smooth functions and
