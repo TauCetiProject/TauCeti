@@ -101,17 +101,33 @@ def intertwiningMapBaseChangeAlgEquiv :
 
 variable {G S A B}
 
-/-- The endomorphism and Hecke comparisons commute on arbitrary scalar-extended kernels. -/
-@[simp↓]
-theorem intertwiningMapBaseChangeAlgEquiv_map (z : B ⊗[A] permutationHeckeModule G S A) :
-    intertwiningMapBaseChangeAlgEquiv G S A B
+/-- The endomorphism and Hecke scalar-extension comparisons form a commuting square. -/
+theorem intertwiningMapBaseChangeAlgEquiv_comp :
+    (intertwiningMapBaseChangeAlgEquiv G S A B).toAlgHom.comp
         (Algebra.TensorProduct.map (AlgHom.id B B)
-          (toIntertwiningMapAlgEquiv G S A).toAlgHom z) =
-      toIntertwiningMapAlgEquiv G S B (baseChangeAlgEquiv G S A B z) := by
-  simp only [intertwiningMapBaseChangeAlgEquiv, AlgEquiv.trans_apply,
-    Algebra.TensorProduct.congr_apply, AlgEquiv.refl_toAlgHom]
-  rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_id_comp, AlgEquiv.symm_comp,
-    Algebra.TensorProduct.map_id, AlgHom.id_apply]
+          (toIntertwiningMapAlgEquiv G S A).toAlgHom) =
+      (toIntertwiningMapAlgEquiv G S B).toAlgHom.comp
+        (baseChangeAlgEquiv G S A B).toAlgHom := by
+  apply AlgHom.ext
+  intro z
+  induction z with
+  | tmul b h =>
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, intertwiningMapBaseChangeAlgEquiv,
+      AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
+      Algebra.TensorProduct.map_tmul, AlgEquiv.refl_toAlgHom, AlgHom.id_apply,
+      AlgEquiv.symm_apply_apply]
+  | add z w hz hw => simp_all
+
+/-- On pure tensors of Hecke operators, the centralizer comparison extends the kernel entries. -/
+@[simp]
+theorem intertwiningMapBaseChangeAlgEquiv_tmul_toIntertwiningMap (b : B)
+    (h : permutationHeckeModule G S A) :
+    intertwiningMapBaseChangeAlgEquiv G S A B (b ⊗ₜ toIntertwiningMap G S A h) =
+      toIntertwiningMap G S B (b • map (algebraMap A B) h) := by
+  simpa only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+    AlgEquiv.coe_toAlgHom, toIntertwiningMapAlgEquiv_apply, baseChangeAlgEquiv_tmul] using
+    DFunLike.congr_fun (intertwiningMapBaseChangeAlgEquiv_comp (G := G) (S := S)
+      (A := A) (B := B)) (b ⊗ₜ[A] h)
 
 /-- The inverse comparison sends a centralizer orbit matrix to its integral pure tensor. -/
 @[simp]
@@ -120,11 +136,9 @@ theorem intertwiningMapBaseChangeAlgEquiv_symm_orbitBasis
     (intertwiningMapBaseChangeAlgEquiv G S A B).symm
         (toIntertwiningMap G S B (orbitBasis G S B q)) =
       1 ⊗ₜ[A] toIntertwiningMap G S A (orbitBasis G S A q) := by
-  simp only [← toIntertwiningMapAlgEquiv_apply]
   apply (intertwiningMapBaseChangeAlgEquiv G S A B).injective
-  simpa [-intertwiningMapBaseChangeAlgEquiv_map] using
-    (intertwiningMapBaseChangeAlgEquiv_map
-      ((1 : B) ⊗ₜ[A] orbitBasis G S A q)).symm
+  rw [AlgEquiv.apply_symm_apply, intertwiningMapBaseChangeAlgEquiv_tmul_toIntertwiningMap,
+    one_smul, map_orbitBasis]
 
 /-- The equivariant endomorphism comparison extends every matrix coefficient, with the first
 index being the output and the second index the input. -/
@@ -135,10 +149,9 @@ theorem coeff_intertwiningMapBaseChangeAlgEquiv_tmul_apply_single (b : B)
     (intertwiningMapBaseChangeAlgEquiv G S A B (b ⊗ₜ f)
         (MonoidAlgebra.single y 1)).coeff x =
       b * algebraMap A B ((f (MonoidAlgebra.single y 1)).coeff x) := by
-  have h := intertwiningMapBaseChangeAlgEquiv_map
-    (b ⊗ₜ[A] (toIntertwiningMapAlgEquiv G S A).symm f)
-  simpa [-intertwiningMapBaseChangeAlgEquiv_map] using
-    congrArg (fun k ↦ (k (MonoidAlgebra.single y 1)).coeff x) h
+  obtain ⟨h, rfl⟩ := (toIntertwiningMapAlgEquiv G S A).surjective f
+  rw [toIntertwiningMapAlgEquiv_apply, intertwiningMapBaseChangeAlgEquiv_tmul_toIntertwiningMap]
+  simp
 
 /-- On a pure tensor, the centralizer comparison is ordinary base change conjugated by the
 canonical identification of the scalar-extended permutation representation. -/

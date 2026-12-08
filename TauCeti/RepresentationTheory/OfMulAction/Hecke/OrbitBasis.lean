@@ -45,16 +45,15 @@ def orbitCoeffs : permutationHeckeModule G S A ≃ₗ[A]
     (orbitRel.Quotient G (S × S) →₀ A) where
   toFun h := Finsupp.ofSupportFinite
     (TauCeti.MulAction.orbitRelQuotientLift (h : S × S → A) (mem_iff.mp h.property).1) <| by
-    have hf := (mem_iff.mp h.property).2
-    rw [← TauCeti.MulAction.orbitRelQuotientLift_comp_mk
-      (hf := (mem_iff.mp h.property).1), Function.support_comp_eq_preimage,
-      Set.image_preimage_eq _ Quotient.mk_surjective] at hf
-    exact hf
+    rw [TauCeti.MulAction.support_orbitRelQuotientLift]
+    exact (mem_iff.mp h.property).2
   invFun c := ⟨fun p ↦ c ⟦p⟧, mem_iff.mpr ⟨fun g p ↦ by
     simp only [orbitRel.Quotient.quotient_smul_eq], by
-    simpa only [← Function.comp_def, Function.support_comp_eq_preimage,
-      Set.image_preimage_eq _ Quotient.mk_surjective] using
-      (Set.finite_coe_iff.mp c.hasFiniteSupport)⟩⟩
+    rw [← TauCeti.MulAction.support_orbitRelQuotientLift
+      (hf := fun g p ↦ by simp only [orbitRel.Quotient.quotient_smul_eq])]
+    convert Set.finite_coe_iff.mp c.hasFiniteSupport using 1
+    congr 1
+    exact (TauCeti.MulAction.eq_orbitRelQuotientLift_iff.mpr rfl).symm⟩⟩
   left_inv h := Subtype.ext (funext fun p ↦ by
     simp only [Finsupp.ofSupportFinite_coe, TauCeti.MulAction.orbitRelQuotientLift_mk])
   right_inv c := Finsupp.ext fun q ↦ Quotient.inductionOn q fun p ↦ by

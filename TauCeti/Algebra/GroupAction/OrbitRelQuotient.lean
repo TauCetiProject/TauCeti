@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Sigma
 public import Mathlib.Algebra.Group.Action.Sum
 public import Mathlib.Algebra.Group.Action.TypeTags
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+public import Mathlib.Algebra.Notation.Support
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Data.Setoid.Basic
@@ -564,6 +565,18 @@ theorem MulAction.orbitRelQuotientLift_mk (x : X) :
 theorem MulAction.orbitRelQuotientLift_comp_mk :
     MulAction.orbitRelQuotientLift f hf ∘ Quotient.mk (MulAction.orbitRel G X) = f :=
   (rfl)
+
+/-- The support of an invariant map descends to the image of its support on the orbit space. -/
+theorem MulAction.support_orbitRelQuotientLift [Zero Y] :
+    Function.support (MulAction.orbitRelQuotientLift f hf) =
+      Quotient.mk (MulAction.orbitRel G X) '' Function.support f := by
+  calc
+    _ = Quotient.mk (MulAction.orbitRel G X) ''
+        (Quotient.mk (MulAction.orbitRel G X) ⁻¹'
+          Function.support (MulAction.orbitRelQuotientLift f hf)) :=
+      (Set.image_preimage_eq _ Quotient.mk_surjective).symm
+    _ = _ := by
+      rw [← Function.support_comp_eq_preimage, MulAction.orbitRelQuotientLift_comp_mk]
 
 /-- **Uniqueness of the descent**: a map out of the orbit space is the descent of `f` exactly when
 its composite with the orbit projection is `f`. -/
