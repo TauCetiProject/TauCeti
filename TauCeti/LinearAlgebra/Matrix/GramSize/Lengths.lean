@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Span.NatIndexed
 
 /-!
 # Lengths of vectors at points of a unitary group, and their comparison at two points
@@ -377,17 +378,15 @@ theorem LengthsDifferLe.of_succ (hJ : J.IsHermitian) (hg : g ∈ unitaryGroupOf 
     · simp [hω₀, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, hω b hb, hζ b hb]
     · simp [hω₀, lam, mulVec_sub, mulVec_smul, dotProduct_sub, dotProduct_smul, hζa]
   obtain ⟨ω₀', hω₀ω₀', hD₂⟩ := ht (i + 2 * c + 4) ω₀ hω₀orth hω₀g
-  have hIio : e '' Set.Iio (a + 1) = insert (e a) (e '' Set.Iio a) := by
-    rw [← Set.image_insert_eq, ← Order.succ_eq_add_one, Order.Iio_succ_eq_insert]
-  rw [hIio, Submodule.span_insert, Submodule.mem_sup] at hω₀ω₀'
-  obtain ⟨y, hy, s, hs, hys⟩ := hω₀ω₀'
+  rw [Submodule.span_image_Iio_succ, Submodule.mem_sup] at hω₀ω₀'
+  obtain ⟨s, hs, y, hy, hys⟩ := hω₀ω₀'
   obtain ⟨μ, rfl⟩ := Submodule.mem_span_singleton.mp hy
   have hμ := inv_mul_mem_of_add_eq_sub hJ hg hg' hρ hρS he hζ hζa hζg hζζ' hD₁ hω₀orth hω₀g hD₂
-    hs hys
+    hs ((add_comm _ _).trans hys)
   -- The lift `ω' = ω₀' + μ e₂ + λ ζ'`.
   refine ⟨ω₀' + μ • e₂ + lam • ζ', ?_, ?_⟩
   · have hdiff : ω - (ω₀' + μ • e₂ + lam • ζ') = s + μ • (e a - e₂) + lam • (ζ - ζ') := by
-      rw [eq_sub_of_add_eq' hys, hω₀]
+      rw [eq_sub_of_add_eq hys, hω₀]
       module
     rw [hdiff]
     exact Submodule.add_mem _ (Submodule.add_mem _ hs (Submodule.smul_mem _ _ he₂))
