@@ -426,19 +426,8 @@ theorem
   -- The scaled `L²` term is at most `c M_u`; `Fin (0 + 1)` in `hU` reduces to `Fin 1`.
   have hU' : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) ≤ c * Mu := by
     simpa only [c, Nat.cast_zero, zero_add] using hU
-  set X := r ^ (2 - 1 / q.toReal) * (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal
-  set Y := r ^ (1 + (α : ℝ)) * KG
-  have hX : 0 ≤ X := by positivity
-  have hY : 0 ≤ Y := by positivity
-  have hQle : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) + X + Y ≤
-      (c + 1) * (Mu + X + Y) :=
-    calc _ ≤ c * Mu + X + Y := add_le_add_left (add_le_add_left hU' X) Y
-      _ ≤ c * Mu + X + Y + (Mu + c * X + c * Y) := le_add_of_nonneg_right
-          (add_nonneg (add_nonneg hMu0 (mul_nonneg hc0 hX)) (mul_nonneg hc0 hY))
-      _ = (c + 1) * (Mu + X + Y) := by ring
-  refine ⟨hH.mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => (hsup x hx).trans ?_⟩
-  · exact (mul_le_mul_of_nonneg_left hQle (by positivity)).trans_eq (by ring)
-  · exact (mul_le_mul_of_nonneg_left hQle hC).trans_eq (by ring)
+  exact holderOnWith_and_mul_norm_le_of_le_mul hC (by positivity) hc0 hMu0 (by positivity)
+    (by positivity) hU' hH hsup
 
 end PDE
 

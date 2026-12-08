@@ -78,6 +78,8 @@ All in the `TauCeti.PDE` namespace.
   `Λ / λ`.
 * `rpow_neg_mul_sqrt_setIntegral_le`: an almost-everywhere bound `M_u` for `|u|` on `B(x₀, 2r)`
   bounds the scaled `L²` term `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))}` by a dimensional multiple of `M_u`.
+* `holderOnWith_and_mul_norm_le_of_le_mul`: such a bound turns the conclusions of the `L²` form
+  of the estimate into those of the `sup |u|` form.
 
 ## References
 
@@ -733,6 +735,26 @@ theorem rpow_neg_mul_sqrt_setIntegral_le {Omega : Opens (EuclideanSpace ℝ (Fin
   linear_combination (2 ^ (((n : ℝ) + 1) / 2) *
     √(volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) * Mu) * h1
 
+/-- Passing from the `L²` form of the scaled estimate to the `sup |u|` form: if the data term
+`L + A + B` of a Hölder bound with constant `C t (L + A + B)` and of a bound
+`r ‖g‖ ≤ C (L + A + B)` has `L ≤ c M_u`, then both bounds hold with `L` replaced by `M_u` and `C`
+by `C (c + 1)`. -/
+theorem holderOnWith_and_mul_norm_le_of_le_mul {E F : Type*} [PseudoEMetricSpace E]
+    [SeminormedAddCommGroup F] {g : E → F} {s : Set E} {β : ℝ≥0} {C t r L c Mu A B : ℝ}
+    (hC : 0 ≤ C) (ht : 0 ≤ t) (hc : 0 ≤ c) (hMu : 0 ≤ Mu) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hL : L ≤ c * Mu) (hH : HolderOnWith (C * t * (L + A + B)).toNNReal β g s)
+    (hsup : ∀ x ∈ s, r * ‖g x‖ ≤ C * (L + A + B)) :
+    HolderOnWith (C * (c + 1) * t * (Mu + A + B)).toNNReal β g s ∧
+      ∀ x ∈ s, r * ‖g x‖ ≤ C * (c + 1) * (Mu + A + B) := by
+  have hQ : L + A + B ≤ (c + 1) * (Mu + A + B) :=
+    calc _ ≤ c * Mu + A + B := add_le_add_left (add_le_add_left hL A) B
+      _ ≤ c * Mu + A + B + (Mu + c * A + c * B) := le_add_of_nonneg_right
+          (add_nonneg (add_nonneg hMu (mul_nonneg hc hA)) (mul_nonneg hc hB))
+      _ = (c + 1) * (Mu + A + B) := by ring
+  refine ⟨hH.mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => (hsup x hx).trans ?_⟩
+  · exact (mul_le_mul_of_nonneg_left hQ (mul_nonneg hC ht)).trans_eq (by ring)
+  · exact (mul_le_mul_of_nonneg_left hQ hC).trans_eq (by ring)
+
 /-- **The interior Schauder estimate for divergence-form equations, in scaled form with the
 supremum of `|u|`.** This is
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le` with the
@@ -789,23 +811,11 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_
   obtain ⟨hH, hsup⟩ := hmain h haK hGK hM hf hu hr hball
   have hMu0 : 0 ≤ Mu :=
     nonneg_of_ae_restrict_abs_le (measure_ball_pos volume x₀ (by positivity)).ne' hMu
+  -- The scaled `L²` term is at most `c M_u`.
   have hU := rpow_neg_mul_sqrt_setIntegral_le (n := n) hr hball hMu
   rw [← hc] at hU
-  have h₂ : 0 ≤ r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
-      (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal := by positivity
-  have h₃ : 0 ≤ r ^ (1 + (α : ℝ)) * KG := by positivity
-  -- The scaled `L²` term is at most `c M_u`.
-  have hQle : r ^ (-(((n : ℝ) + 1) / 2)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) +
-      r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
-        (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
-      r ^ (1 + (α : ℝ)) * KG ≤
-      (c + 1) * (Mu + r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
-        (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
-      r ^ (1 + (α : ℝ)) * KG) := by
-    nlinarith [mul_nonneg hc0 h₂, mul_nonneg hc0 h₃]
-  refine ⟨hH.mono_const (Real.toNNReal_le_toNNReal ?_), fun x hx => (hsup x hx).trans ?_⟩
-  · exact (mul_le_mul_of_nonneg_left hQle (by positivity)).trans_eq (by ring)
-  · exact (mul_le_mul_of_nonneg_left hQle hC).trans_eq (by ring)
+  exact holderOnWith_and_mul_norm_le_of_le_mul hC (by positivity) hc0 hMu0 (by positivity)
+    (by positivity) hU hH hsup
 
 /-! ### Normalizing the ellipticity constants
 
