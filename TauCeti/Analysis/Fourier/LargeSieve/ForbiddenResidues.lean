@@ -11,6 +11,7 @@ import Mathlib.Algebra.GroupWithZero.Units.Equiv
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.Fourier.ZMod
+import TauCeti.Data.Nat.Totient
 import TauCeti.Data.ZMod.ChineseRemainder
 
 /-!
@@ -84,7 +85,7 @@ theorem sum_norm_sum_mul_stdAddChar_sq (a : ℤ → ℂ) (s : Finset ℤ) :
     refine sum_congr rfl fun h _ ↦ ?_
     rw [smul_eq_mul, mul_sum]
     refine sum_congr rfl fun m hm ↦ ?_
-    rw [(mem_filter.mp hm).2, mul_comm, mul_neg, neg_neg, mul_comm h]
+    simp [(mem_filter.mp hm).2, mul_comm]
   simp_rw [hS]
   rw [← sum_norm_sq_dft Z]
   exact Fintype.sum_equiv (Equiv.neg _) _ _ fun _ ↦ rfl
@@ -125,11 +126,13 @@ theorem card_div_mul_norm_sum_sq_le_sum_ne_zero (a : ℤ → ℂ) (s : Finset �
     simp [filter_eq']
   rw [hP]
   rcases (sub_nonneg.mpr (show (#Ω : ℝ) ≤ N by exact_mod_cast hΩN)).eq_or_lt with h0 | hpos
-  · rw [← h0, div_zero, zero_mul, sub_nonneg]
-    nlinarith [norm_nonneg (∑ m ∈ s, a m), sq_nonneg ‖∑ m ∈ s, a m‖,
-      show (0 : ℝ) ≤ T from sum_nonneg fun _ _ ↦ by positivity, hCS, h0]
-  · rw [div_mul_eq_mul_div, div_le_iff₀ hpos]
-    nlinarith [hCS, sq_nonneg ‖∑ m ∈ s, a m‖]
+  · -- every class is forbidden, so `S(0) = 0` by `hCS`
+    rw [← h0, zero_mul] at hCS
+    rw [← h0, div_zero, zero_mul, sub_nonneg]
+    linarith [show (0 : ℝ) ≤ N * T by positivity]
+  · -- multiply `hCS` by `N`
+    rw [div_mul_eq_mul_div, div_le_iff₀ hpos]
+    linarith [mul_le_mul_of_nonneg_left hCS (Nat.cast_nonneg N)]
 
 end OneModulus
 
@@ -165,8 +168,8 @@ private theorem stdAddChar_mul_eq_mul_crtUnits (h : q₁.Coprime q₂) (w : (ZMo
     (m : ℤ) : stdAddChar ((w : ZMod (q₁ * q₂)) * (m : ZMod (q₁ * q₂))) =
       stdAddChar (((crtUnits h w).1 : ZMod q₁) * (m : ZMod q₁)) *
         stdAddChar (((crtUnits h w).2 : ZMod q₂) * (m : ZMod q₂)) := by
-  rw [coe_crtUnits_fst, coe_crtUnits_snd, stdAddChar_eq_mul_of_coprime h, map_mul (castHom _ _),
-    map_mul (castHom _ _), map_intCast, map_intCast, mul_assoc, mul_assoc]
+  rw [coe_crtUnits_fst, coe_crtUnits_snd]
+  simp [stdAddChar_eq_mul_of_coprime h, mul_assoc]
 
 /-- **The Chinese remainder factorisation over coprime moduli.** For coprime `q₁` and `q₂`, the
 reduced fractions modulo `q₁ q₂` are the sums `u / q₁ + v / q₂` of reduced fractions, so the sum
@@ -262,10 +265,8 @@ theorem norm_sum_sq_div_totient_le_sum_units {q : ℕ} [NeZero q] (a : ℤ → �
   refine le_of_eq_of_le ?_ (prod_card_div_mul_norm_sum_sq_le_sum_units a s hq (fun p ↦ {r p})
     fun p hp m hm hmr ↦ ha p hp m hm (mem_singleton.mp hmr))
   have hφ : (φ q : ℝ) = ∏ p ∈ q.primeFactors, ((p : ℝ) - 1) := by
-    rw [Nat.totient_eq_div_primeFactors_mul, Nat.prod_primeFactors_of_squarefree hq,
-      Nat.div_self (Nat.pos_of_ne_zero (NeZero.ne q)), one_mul, Nat.cast_prod]
-    exact prod_congr rfl fun p hp ↦ by
-      rw [Nat.cast_sub (Nat.prime_of_mem_primeFactors hp).one_le, Nat.cast_one]
+    rw [Nat.totient_eq_prod_primeFactors_sub_one hq, Nat.cast_prod]
+    exact prod_congr rfl fun p hp ↦ Nat.cast_pred (Nat.pos_of_mem_primeFactors hp)
   simp only [card_singleton, Nat.cast_one, prod_div_distrib, prod_const_one, hφ]
   ring
 
