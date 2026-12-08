@@ -88,6 +88,7 @@ theorem isAbsolutelyIrreducible_ofGL_iff {ρ : G →* GL n k} :
 
 /-- **Absolute irreducibility is invariant under field extension.** For a field extension `K / k`,
 the extension of scalars of `ρ` to `K` is absolutely irreducible exactly when `ρ` is. -/
+@[simp]
 theorem isAbsolutelyIrreducible_ofGL_map_iff {K : Type*} [Field K] [Algebra k K]
     {ρ : G →* GL n k} :
     (ofGL ((GeneralLinearGroup.map (algebraMap k K)).comp ρ)).IsAbsolutelyIrreducible ↔

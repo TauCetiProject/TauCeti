@@ -55,6 +55,8 @@ the maximal ideal `𝔪` (`Matrix.mem_ideal_smul_top_iff`).
 * `Matrix.pow_mem_range_scalar_iff_of_mul_eq_mul_pow`: under the conjugation relation
   `A * B = B * A ^ q`, a power `B ^ k` is scalar exactly when `A ^ (q ^ k) = A`.
 * `Matrix.span_range_map_eq_top`: the image of a spanning family under a ring homomorphism spans.
+* `Matrix.span_range_eq_top_iff_span_range_uncurry`: a family of matrices spans exactly when
+  the vectors of their entries span the coordinate space.
 * `Matrix.span_range_map_algebraMap_eq_top_iff`: along a field extension, spanning is preserved
   and reflected.
 * `Matrix.GeneralLinearGroup.inv_mul_map_mul_mem_range_of_span_eq_top`: if `a` conjugates a
@@ -146,7 +148,7 @@ theorem span_range_map_eq_top [Finite n] {S : Type*} [CommSemiring R] [CommSemir
 
 /-- A family of matrices spans `M_n(L)` exactly when the vectors of their entries, indexed by
 `n × n`, span the coordinate space. -/
-private theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L]
+theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L]
     (w : ι → Matrix n n L) :
     span L (Set.range w) = ⊤ ↔ span L (Set.range fun i (ij : n × n) ↦ w i ij.1 ij.2) = ⊤ := by
   let e : Matrix n n L ≃ₗ[L] (n × n → L) :=
@@ -154,12 +156,14 @@ private theorem span_range_eq_top_iff_span_range_uncurry {L : Type*} [Semiring L
   have he : (Set.range fun i (ij : n × n) ↦ w i ij.1 ij.2) =
       (e : Matrix n n L →ₗ[L] n × n → L) '' Set.range w := by
     rw [← Set.range_comp]
-    rfl
+    refine congrArg Set.range (funext fun i ↦ funext fun ij ↦ ?_)
+    simp [e, LinearEquiv.coe_curry_symm, Function.uncurry_def]
   rw [he, span_image, Submodule.map_eq_top_iff]
 
 /-- **Spanning is reflected by a field extension.** For a field extension `K / k`, a family
 `v i` of matrices over `k` spans `M_n(k)` exactly when the matrices `(v i).map (algebraMap k K)`
 span `M_n(K)`. -/
+@[simp]
 theorem span_range_map_algebraMap_eq_top_iff [Finite n] {k K : Type*} [Field k] [Field K]
     [Algebra k K] {v : ι → Matrix n n k} :
     span K (Set.range fun i ↦ (v i).map (algebraMap k K)) = ⊤ ↔ span k (Set.range v) = ⊤ := by
