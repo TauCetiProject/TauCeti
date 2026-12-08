@@ -37,7 +37,7 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
 * `TauCeti.dividedDifference_one`: with two nodes, the divided difference is `dslope`.
 * `TauCeti.dividedDifference_eq_sum_nodalWeight`: the explicit formula on distinct nodes.
 * `TauCeti.dividedDifference_eq_coeff_interpolate`: on distinct nodes, the divided difference is
-  the leading coefficient of the Lagrange interpolant.
+  the coefficient of `Xⁿ` of the Lagrange interpolant.
 
 ## References
 
@@ -48,7 +48,7 @@ difference of `f` is `f' 0`, and the nodal weights vanish.
   Definition 2.49, p. 45, Theorem 2.50, (2.87), p. 46, and Theorem 2.51, (2.91)-(2.92), p. 47,
   where the divided difference is a quotient of determinants and the recurrence is a theorem.
 
-The identification with the leading coefficient of the interpolant follows the treatment of
+The identification with the coefficient of `Xⁿ` of the interpolant follows the treatment of
 divided differences along a sequence of nodes in B. Braams, `lean-POLY`
 (https://github.com/bjbraams/lean-POLY), `POLY/Interpolation/Newton.lean`
 (`coeff_interpolate_Ico`).
@@ -154,8 +154,9 @@ theorem dividedDifference_eq_sum_nodalWeight (n : ℕ) {x : Fin (n + 1) → 𝕜
       div_eq_iff (sub_ne_zero.mpr h0.symm), sum_mul]
     exact sum_congr rfl fun j _ ↦ by ring
 
-/-- **The divided difference as a leading coefficient.** On distinct nodes, the divided
-difference of `f` is the coefficient of `Xⁿ` of the Lagrange interpolant of `f` at the nodes. -/
+/-- **The divided difference as the coefficient of `Xⁿ` of the interpolant.** On distinct nodes,
+the divided difference of `f` is the coefficient of `Xⁿ` of the Lagrange interpolant of `f` at
+the nodes. -/
 theorem dividedDifference_eq_coeff_interpolate (n : ℕ) {x : Fin (n + 1) → 𝕜}
     (hx : Function.Injective x) :
     dividedDifference f n x = (Lagrange.interpolate univ x fun i ↦ f (x i)).coeff n := by
