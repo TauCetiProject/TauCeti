@@ -62,9 +62,10 @@ The generating function also yields Neumann’s addition theorem (DLMF 10.23.2):
 * `Complex.hasSum_cos_mul_besselI`: `e^{z cos θ} = I₀(z) + 2 ∑_{k ≥ 1} cos kθ I_k(z)`
   (DLMF 10.35.2), with its even and odd parts `Complex.hasSum_cos_mul_besselI_even` and
   `Complex.hasSum_cos_mul_besselI_odd`.
-* `Complex.hasSum_sin_mul_besselI_odd_add_cos_mul_besselI_even`: the expansion of `e^{z sin θ}`
-  (DLMF 10.35.3), with its even and odd parts `Complex.hasSum_neg_one_pow_mul_cos_mul_besselI_even`
-  and `Complex.hasSum_neg_one_pow_mul_sin_mul_besselI_odd`.
+* `Complex.hasSum_neg_one_pow_mul_sin_mul_besselI_odd_add_neg_one_pow_mul_cos_mul_besselI_even`:
+  the expansion of `e^{z sin θ}` (DLMF 10.35.3), with its even and odd parts
+  `Complex.hasSum_neg_one_pow_mul_cos_mul_besselI_even` and
+  `Complex.hasSum_neg_one_pow_mul_sin_mul_besselI_odd`.
 * `Complex.hasSum_neg_one_pow_mul_besselI_even`, `Complex.hasSum_besselI_succ`,
   `Complex.hasSum_neg_one_pow_mul_besselI_succ`, `Complex.hasSum_besselI_even`,
   `Complex.hasSum_besselI_odd`: DLMF 10.35.4–10.35.6.
@@ -479,7 +480,8 @@ theorem hasSum_neg_one_pow_mul_sin_mul_besselI_odd (z θ : ℂ) :
 /-- The expansion of `e^{z sin θ}` in the modified Bessel functions (DLMF 10.35.3):
 `e^{z sin θ} = I₀(z) + 2 ∑_{k ≥ 0} (−1)ᵏ sin (2k + 1)θ I_{2k+1}(z)
 + 2 ∑_{k ≥ 1} (−1)ᵏ cos 2kθ I_{2k}(z)`, for all complex `z` and `θ`. -/
-theorem hasSum_sin_mul_besselI_odd_add_cos_mul_besselI_even (z θ : ℂ) :
+theorem hasSum_neg_one_pow_mul_sin_mul_besselI_odd_add_neg_one_pow_mul_cos_mul_besselI_even
+    (z θ : ℂ) :
     HasSum (fun k : ℕ => 2 * ((-1) ^ k * sin ((2 * k + 1) * θ) * besselI (2 * k + 1) z) +
       2 * ((-1) ^ (k + 1) * cos ((2 * k + 2) * θ) * besselI (2 * k + 2) z))
       (cexp (z * sin θ) - besselI 0 z) := by
