@@ -50,6 +50,11 @@ def boundedMonomialMulDPerm (aw : (Fin n → Fin ℓ) × Equiv.Perm (Fin n)) :
     CyclotomicNilHeckeAlgebra R n ℓ :=
   mkAlgHom (polynomialMap R n (∏ i, X i ^ (aw.1 i).val) * dPerm aw.2)
 
+/-- A member of the bounded spanning family is the image of its dot monomial and crossings. -/
+@[simp] theorem boundedMonomialMulDPerm_apply (aw : (Fin n → Fin ℓ) × Equiv.Perm (Fin n)) :
+    boundedMonomialMulDPerm R n ℓ aw =
+      mkAlgHom (polynomialMap R n (∏ i, X i ^ (aw.1 i).val) * dPerm aw.2) := (rfl)
+
 private def boundedSpan : Submodule R (CyclotomicNilHeckeAlgebra R n ℓ) :=
   Submodule.span R (Set.range (boundedMonomialMulDPerm R n ℓ))
 
