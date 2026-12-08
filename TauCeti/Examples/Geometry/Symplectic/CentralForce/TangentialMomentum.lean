@@ -58,8 +58,8 @@ namespace TauCeti.Examples.CentralForce
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- The parametrization `(r, p_r, θ, p_θ) ↦ (r e_r, p_r e_r + p_θ e_θ)` of the phase space `V × V`
-over the plane of `u` and `w`, whose angular coordinate `p_θ` is the tangential component of the
-momentum. Its source is grouped as `((r, p_r), (θ, p_θ))`, like that of
+over the plane of `u` and `w`, whose second coordinate `p_θ` in the angular pair `(θ, p_θ)` is the
+tangential component of the momentum. Its source is grouped as `((r, p_r), (θ, p_θ))`, like that of
 `TauCeti.polarCanonical`. -/
 noncomputable def polarTangential (u w : V) (x : (ℝ × ℝ) × (ℝ × ℝ)) : V × V :=
   (x.1.1 • polarRadialUnit u w x.2.1,
@@ -93,27 +93,21 @@ theorem fderiv_polarTangential_apply (u w : V) (x δ : (ℝ × ℝ) × (ℝ × �
       (δ.1.1 • polarRadialUnit u w x.2.1 + (x.1.1 * δ.2.1) • polarAngularUnit u w x.2.1,
         (δ.1.2 - x.2.2 * δ.2.1) • polarRadialUnit u w x.2.1 +
           (x.1.2 * δ.2.1 + δ.2.2) • polarAngularUnit u w x.2.1) := by
-  -- Compare the derivative of the parametrization along the line `t ↦ x + t δ` with the
-  -- derivative computed one coordinate at a time.
-  have hdiff := (contDiff_polarTangential u w (n := 1)).differentiable one_ne_zero x
-  have hline : HasDerivAt (fun t : ℝ ↦ x + t • δ) δ 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const δ).const_add x
-  have h₁ := hdiff.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hline (by simp)
-  have hcoord (a b : ℝ) : HasDerivAt (fun t : ℝ ↦ a + t * b) b 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const b).const_add a
-  have hθ₀ := hcoord x.2.1 δ.2.1
-  have he := (hasDerivAt_polarRadialUnit u w x.2.1).scomp_of_eq (0 : ℝ) hθ₀ (by simp)
-  have he' := (hasDerivAt_polarAngularUnit u w x.2.1).scomp_of_eq (0 : ℝ) hθ₀ (by simp)
-  have h₂ := ((hcoord x.1.1 δ.1.1).smul he).prodMk (((hcoord x.1.2 δ.1.2).smul he).add
-    ((hcoord x.2.2 δ.2.2).smul he'))
-  rw [h₁.unique (h₂.congr_of_eventuallyEq (.of_forall fun t ↦ ?_))]
-  · simp only [zero_mul, add_zero, Function.comp_apply]
-    ext
-    · simp only [smul_smul]
-      module
-    · simp only [smul_neg, smul_smul]
-      module
-  · simp [polarTangential]
+  -- Differentiate one coordinate at a time, as for `TauCeti.fderiv_smul_polarRadialUnit_apply`;
+  -- `h` unfolds `polarTangential` to its defining pair of coordinate expressions.
+  have h₁ := hasFDerivAt_fst (𝕜 := ℝ) (p := x)
+  have h₂ := hasFDerivAt_snd (𝕜 := ℝ) (p := x)
+  have he := (hasDerivAt_polarRadialUnit u w x.2.1).hasFDerivAt.comp x h₂.fst
+  have he' := (hasDerivAt_polarAngularUnit u w x.2.1).hasFDerivAt.comp x h₂.fst
+  have h : HasFDerivAt (polarTangential u w) _ x :=
+    (h₁.fst.smul he).prodMk ((h₁.snd.smul he).add (h₂.snd.smul he'))
+  rw [h.fderiv]
+  ext <;>
+  · simp only [ContinuousLinearMap.prod_apply, add_apply, smul_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
+      ContinuousLinearMap.coe_snd', ContinuousLinearMap.smulRight_apply,
+      ContinuousLinearMap.toSpanSingleton_apply, Function.comp_apply, smul_smul, smul_neg]
+    module
 
 /-- **The tangential coordinates form no canonical chart.** For any vectors `u` and `w`, on no
 nonempty open set of coordinates `(r, p_r, θ, p_θ)` does the parametrization by the tangential
@@ -188,7 +182,7 @@ theorem stdSymplecticForm_fderiv_polarTangential (x δ δ' : (ℝ × ℝ) × (�
     stdSymplecticForm_real_apply, stdSymplecticForm_real_apply]
   ring
 
-/-- **The tangential coordinates are canonical only on the circle `r = 1, p_θ = 0`.** The
+/-- **The tangential coordinates are canonical only where `r = 1` and `p_θ = 0`.** The
 parametrization by the tangential momentum pulls the standard form `ω₀` of `V × V` back to the
 standard form `dr ∧ dp_r + dθ ∧ dp_θ` of the coordinate planes `(r, p_r)` and `(θ, p_θ)` at a point
 exactly when `r = 1` and `p_θ = 0` there. -/
