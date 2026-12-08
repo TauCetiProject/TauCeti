@@ -427,6 +427,18 @@ theorem indicator (hu : C.IsMeanRepresentation u x) {s : Set ℝ}
   refine ⟨hu.aestronglyMeasurable.indicator hs, h ▸ hu.integrable.indicator hs, ?_⟩
   rw [h, integral_indicator hs]
 
+/-- A finite sum of mean representations represents the sum of the represented elements. -/
+theorem sum {ι : Type*} (s : Finset ι) {w : ι → ℝ → C.inter} {z : ι → C.SumSpace}
+    (hw : ∀ i ∈ s, C.IsMeanRepresentation (w i) (z i)) :
+    C.IsMeanRepresentation (∑ i ∈ s, w i) (∑ i ∈ s, z i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using zero
+  | insert i s hi ih =>
+    rw [Finset.sum_insert hi, Finset.sum_insert hi]
+    exact (hw i (Finset.mem_insert_self i s)).add
+      (ih fun j hj ↦ hw j (Finset.mem_insert_of_mem hj))
+
 end IsMeanRepresentation
 
 /-! ### Basic properties of the second mean -/
@@ -558,6 +570,79 @@ theorem secondMean_eq_iInf_mul (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0) (hp�
         rw [← ENNReal.rpow_add_of_nonneg _ _ (by linarith [hθ.2]) hθ.1.le, sub_add_cancel,
           ENNReal.rpow_one]
 
+/-- Given `a, b > 0`, `0 < θ < 1` and `(1 - θ) r₀ + θ r₁ = 1`, some `c > 0` satisfies
+`c ^ θ a = m ^ r₀` and `c ^ (θ - 1) b = m ^ r₁` for the geometric mean `m = a ^ (1 - θ) b ^ θ`. -/
+private theorem exists_rpow_mul_eq_geomMean_rpow {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (hθ : 0 < θ) {r₀ r₁ : ℝ} (hr : (1 - θ) * r₀ + θ * r₁ = 1) :
+    ∃ c : ℝ, 0 < c ∧ c ^ θ * a = (a ^ (1 - θ) * b ^ θ) ^ r₀ ∧
+      c ^ (θ - 1) * b = (a ^ (1 - θ) * b ^ θ) ^ r₁ := by
+  set m := a ^ (1 - θ) * b ^ θ with hm_def
+  have hm : 0 < m := by positivity
+  have hlog : Real.log m = (1 - θ) * Real.log a + θ * Real.log b := by
+    rw [hm_def, Real.log_mul (by positivity) (by positivity), Real.log_rpow ha, Real.log_rpow hb]
+  -- Take `c = exp ((r₀ log m - log a) / θ)`.
+  set c := Real.exp ((r₀ * Real.log m - Real.log a) / θ)
+  have hc : 0 < c := Real.exp_pos _
+  refine ⟨c, hc, ?_, ?_⟩
+  · rw [Real.rpow_def_of_pos hc, Real.log_exp, Real.rpow_def_of_pos hm, ← Real.exp_log ha,
+      ← Real.exp_add, Real.log_exp]
+    congr 1
+    field_simp
+    ring
+  · rw [Real.rpow_def_of_pos hc, Real.log_exp, Real.rpow_def_of_pos hm, ← Real.exp_log hb,
+      ← Real.exp_add]
+    congr 1
+    field_simp
+    linear_combination (-Real.log m) * hr - hlog
+
+/-- **Representations with prescribed weighted norms.** Let `0 < θ < 1`, let the exponents be
+nonzero, and let `r₀, r₁ > 0` with `(1 - θ) r₀ + θ r₁ = 1`. If the second mean of `x` is less than
+`s`, then `x` has a mean representation whose weighted norms are at most `s ^ r₀` and `s ^ r₁`.
+Dilating a representation leaves the geometric mean of its weighted norms unchanged and moves the
+ratio between them freely; for `r₀ = r₁ = 1` this is the defining property of the infimum. -/
+theorem exists_isMeanRepresentation_meanENorm_le_rpow (hθ : θ ∈ Ioo 0 1) (hp₀ : p₀ ≠ 0)
+    (hp₁ : p₁ ≠ 0) {r₀ r₁ : ℝ} (hr₀ : 0 < r₀) (hr₁ : 0 < r₁)
+    (hr : (1 - θ) * r₀ + θ * r₁ = 1) {s : ℝ≥0∞} (hs : C.secondMean θ p₀ p₁ x < s) :
+    ∃ u, C.IsMeanRepresentation u x ∧ C.meanENormFst θ p₀ u ≤ s ^ r₀ ∧
+      C.meanENormSnd θ p₁ u ≤ s ^ r₁ := by
+  obtain ⟨hθ0, hθ1⟩ := hθ
+  obtain ⟨u, hu, hus⟩ : ∃ u, C.IsMeanRepresentation u x ∧
+      C.meanENormFst θ p₀ u ^ (1 - θ) * C.meanENormSnd θ p₁ u ^ θ < s := by
+    simpa only [secondMean_eq_iInf_mul ⟨hθ0, hθ1⟩ hp₀ hp₁, iInf_lt_iff, exists_prop] using hs
+  -- If one weighted norm vanishes, then `x = 0`, represented by `0`.
+  have hzero (hx : x = 0) : ∃ u, C.IsMeanRepresentation u x ∧ C.meanENormFst θ p₀ u ≤ s ^ r₀ ∧
+      C.meanENormSnd θ p₁ u ≤ s ^ r₁ :=
+    ⟨0, hx ▸ IsMeanRepresentation.zero, by simp, by simp⟩
+  rcases eq_or_ne (C.meanENormFst θ p₀ u) 0 with hA0 | hA0
+  · exact hzero (hu.eq_zero_of_ae_eq_zero ((meanENormFst_eq_zero_iff hp₀).1 hA0))
+  rcases eq_or_ne (C.meanENormSnd θ p₁ u) 0 with hB0 | hB0
+  · exact hzero (hu.eq_zero_of_ae_eq_zero ((meanENormSnd_eq_zero_iff hp₁).1 hB0))
+  -- Both weighted norms are finite, since their geometric mean is.
+  have hAt : C.meanENormFst θ p₀ u ≠ ⊤ := fun h ↦ by
+    rw [h, ENNReal.top_rpow_of_pos (by linarith),
+      ENNReal.top_mul (by simp [ENNReal.rpow_eq_zero_iff, hB0, hθ0.not_gt])] at hus
+    exact not_top_lt hus
+  have hBt : C.meanENormSnd θ p₁ u ≠ ⊤ := fun h ↦ by
+    rw [h, ENNReal.top_rpow_of_pos hθ0, ENNReal.mul_top
+      (by simp [ENNReal.rpow_eq_zero_iff, hA0, (sub_pos.2 hθ1).not_gt])] at hus
+    exact not_top_lt hus
+  obtain ⟨a, ha, hAa⟩ : ∃ a : ℝ, 0 < a ∧ C.meanENormFst θ p₀ u = ENNReal.ofReal a :=
+    ⟨_, ENNReal.toReal_pos hA0 hAt, (ENNReal.ofReal_toReal hAt).symm⟩
+  obtain ⟨b, hb, hBb⟩ : ∃ b : ℝ, 0 < b ∧ C.meanENormSnd θ p₁ u = ENNReal.ofReal b :=
+    ⟨_, ENNReal.toReal_pos hB0 hBt, (ENNReal.ofReal_toReal hBt).symm⟩
+  have hms : ENNReal.ofReal (a ^ (1 - θ) * b ^ θ) < s := by
+    rwa [hAa, hBb, ENNReal.ofReal_rpow_of_pos ha, ENNReal.ofReal_rpow_of_pos hb,
+      ← ENNReal.ofReal_mul (by positivity)] at hus
+  -- Dilate `u` so that its weighted norms become `m ^ r₀` and `m ^ r₁`, where `m < s`.
+  obtain ⟨c, hc, h₀, h₁⟩ := exists_rpow_mul_eq_geomMean_rpow ha hb hθ0 hr
+  refine ⟨fun t ↦ u (c * t), hu.comp_mul_left hc, ?_, ?_⟩
+  · rw [meanENormFst_comp_mul_left _ hc, hAa, ← ENNReal.ofReal_mul (by positivity), h₀,
+      ← ENNReal.ofReal_rpow_of_pos (by positivity)]
+    exact ENNReal.rpow_le_rpow hms.le hr₀.le
+  · rw [meanENormSnd_comp_mul_left _ hc, hBb, ← ENNReal.ofReal_mul (by positivity), h₁,
+      ← ENNReal.ofReal_rpow_of_pos (by positivity)]
+    exact ENNReal.rpow_le_rpow hms.le hr₁.le
+
 /-! ### Comparison with the sum norm -/
 
 /-- The sum norm of an element is at most `c_{1-θ,q₀}` times the first plus `c_{1-θ,q₁}` times the
@@ -662,6 +747,25 @@ theorem secondMean_fstToSum_interFst_le [CompleteSpace X₀] [CompleteSpace X₁
           le_mul_of_one_le_left zero_le (by simp [he])
   · gcongr
     simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal (C.norm_interSnd_le v)
+
+/-- For `0 ≤ θ ≤ 1` and `1 ≤ p₀, p₁`, the second mean is continuous on the intersection: it is
+subadditive and at most `e` times the norm of `X₀ ∩ X₁`, so it is `e`-Lipschitz there. -/
+theorem continuous_secondMean_fstToSum_interFst [CompleteSpace X₀] [CompleteSpace X₁]
+    (hθ : θ ∈ Icc 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁) :
+    Continuous fun v : C.inter ↦ C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst v)) := by
+  refine continuous_of_le_add_edist (ENNReal.ofReal (Real.exp 1)) ENNReal.ofReal_ne_top
+    fun v w ↦ ?_
+  calc C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst v))
+      ≤ C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst w)) +
+          C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst (v - w))) := by
+        simpa only [map_sub, add_sub_cancel] using
+          secondMean_add_le hp₀ hp₁ (C.fstToSum (C.interFst w))
+            (C.fstToSum (C.interFst (v - w)))
+    _ ≤ C.secondMean θ p₀ p₁ (C.fstToSum (C.interFst w)) +
+          ENNReal.ofReal (Real.exp 1) * edist v w := by
+        rw [eDist_eq_eNorm_sub]
+        gcongr
+        exact secondMean_fstToSum_interFst_le hθ (v - w)
 
 /-! ### Density of the intersection -/
 
