@@ -44,9 +44,9 @@ example {σ : ℝ} (hσ : 0 < σ) :
   have hp := isLeast_lipschitzWith_quantile_gaussianReal_smooth (E := ℝ) hσ.ne'
   rw [abs_of_pos hσ] at hp
   refine ⟨hp.1 _ (fun z => indicator_nonneg (fun _ _ => zero_le_one) z)
-    (fun z => indicator_le_self' (fun _ _ => zero_le_one) z) fun x => ?_, ?_⟩
-  · rw [hI, smooth_indicator_setOf_inner_le (by simp) 0 hσ.ne']
-    exact ⟨cdf_gaussianReal_pos 0 one_ne_zero _, cdf_gaussianReal_lt_one 0 one_ne_zero _⟩
+    (fun z => indicator_le_self' (fun _ _ => zero_le_one) z) ?_, ?_⟩
+  · rw [hI]
+    exact smooth_indicator_setOf_inner_le_mem_Ioo (by simp) 0 hσ.ne'
   · simp only [hI,
       quantile_gaussianReal_smooth_indicator_setOf_inner_le (by simp : ‖(1 : ℝ)‖ = 1) 0 hσ.ne']
     simp [abs_of_pos hσ]
