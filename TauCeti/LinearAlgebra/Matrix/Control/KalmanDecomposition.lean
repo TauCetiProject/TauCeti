@@ -60,17 +60,15 @@ private theorem exists_toBlocks₂₁_eq_zero (A : Matrix n n K) (B : Matrix n m
   classical
   set W := reachableSubspace A B
   -- `v` extends a basis of `W` by lifts of a basis of the quotient by `W`, so the vectors of `W`
-  -- have no coordinates in the second block.
+  -- have no coordinates in the second block (`Module.Basis.sumQuot_repr_inr_of_mem`).
   let v := Basis.sumQuot (finBasis K W) (finBasis K ((n → K) ⧸ W))
   have hv_inl (a) : v (Sum.inl a) ∈ W := by simp [v]
-  have hv_inr {x} (hx : x ∈ W) (a) : v.repr x (Sum.inr a) = 0 := by
-    simp [v, (Submodule.Quotient.mk_eq_zero W).2 hx]
   refine ⟨_, _, (Pi.basisFun K n).toMatrix v, v.toMatrix (Pi.basisFun K n), rfl,
     ⟨v.indexEquiv (Pi.basisFun K n)⟩, Basis.toMatrix_mul_toMatrix_flip _ _,
     Basis.toMatrix_mul_toMatrix_flip _ _, ?_, ?_⟩
   · ext a b
     rw [Matrix.mul_assoc, basis_toMatrix_basisFun_mul]
-    refine hv_inr ?_ a
+    refine Basis.sumQuot_repr_inr_of_mem _ _ _ ?_ a
     have : (A * (Pi.basisFun K n).toMatrix v).col (Sum.inl b) = A *ᵥ v (Sum.inl b) := by
       ext i
       rw [col_apply, Matrix.mul_apply]
@@ -79,7 +77,7 @@ private theorem exists_toBlocks₂₁_eq_zero (A : Matrix n n K) (B : Matrix n m
     exact mulVec_mem_reachableSubspace_of_mem (hv_inl b)
   · ext a j
     rw [basis_toMatrix_basisFun_mul]
-    refine hv_inr ?_ a
+    refine Basis.sumQuot_repr_inr_of_mem _ _ _ ?_ a
     rw [← mulVec_single_one]
     exact mulVec_mem_reachableSubspace _
 
@@ -106,9 +104,9 @@ private theorem isControllable_toBlocks₁₁ {A : Matrix n n K} {B : Matrix n m
   -- The first block of rows of `Q'` is a left inverse of the first block of columns of `Q`.
   have hQ₁ : Function.Injective Q.toCols₁.mulVecLin := by
     have h : Q'.toRows₁ * Q.toCols₁ = 1 := by
-      ext i j
-      simpa [Matrix.mul_apply, Matrix.one_apply, toRows₁, toCols₁] using
-        congrFun (congrFun hQ'Q (Sum.inl i)) (Sum.inl j)
+      rw [← fromRows_toRows Q', ← fromCols_toCols Q, fromRows_mul_fromCols, ← fromBlocks_one,
+        fromBlocks_inj] at hQ'Q
+      exact hQ'Q.1
     intro x y hxy
     simpa [mulVec_mulVec, h] using congrArg (Q'.toRows₁ *ᵥ ·) hxy
   rw [isControllable_iff]
@@ -141,15 +139,12 @@ theorem exists_kalmanDecomposition (A : Matrix n n K) (B : Matrix n m K) :
       by rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hQ'Q, submatrix_one_equiv]⟩
   have hPA : reindex e.symm e.symm ((↑P⁻¹ : Matrix n n K) * A * (P : Matrix n n K)) =
       Q' * A * Q := by
-    rw [Units.val_mk, Units.inv_mk, Units.val_mk, reindex_apply, Equiv.symm_symm]
-    conv_lhs => rw [← submatrix_id_id A, ← submatrix_mul _ _ _ _ _ Function.bijective_id,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id, submatrix_submatrix, Equiv.symm_comp_self,
-      submatrix_id_id]
+    rw [Units.val_mk, Units.inv_mk, Units.val_mk, reindex_apply,
+      ← submatrix_mul_equiv _ _ _ (.refl n), ← submatrix_mul_equiv _ _ _ (.refl n)]
+    simp [P]
   have hPB : reindex e.symm (Equiv.refl m) ((↑P⁻¹ : Matrix n n K) * B) = Q' * B := by
-    rw [Units.inv_mk, Units.val_mk, reindex_apply, Equiv.symm_symm, Equiv.refl_symm,
-      Equiv.coe_refl]
-    conv_lhs => rw [← submatrix_id_id B, ← submatrix_mul _ _ _ _ _ Function.bijective_id,
-      submatrix_submatrix, Equiv.symm_comp_self, Function.comp_id, submatrix_id_id]
+    rw [Units.inv_mk, Units.val_mk, reindex_apply, ← submatrix_mul_equiv _ _ _ (.refl n)]
+    simp
   set M := Q' * A * Q
   have hblocks : fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ 0 M.toBlocks₂₂ = M := by
     rw [← hA, fromBlocks_toBlocks]
