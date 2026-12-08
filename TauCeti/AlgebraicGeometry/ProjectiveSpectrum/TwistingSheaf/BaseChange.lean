@@ -372,12 +372,12 @@ private theorem bijective_pullbackTwistingSheafMap_app_basicOpen_of_isBaseChange
     (map_preimage_basicOpen f hf a).ge (fun _ ↦ rfl) χ (fun _ ↦ rfl)
   -- the comparison sends the pullback of a section `s` to `f(s)`
   rw [← Scheme.Modules.Hom.coe_appₗ]
-  exact hχ.bijective_of_comp_eq hψ
+  exact (hχ.bijective_iff_of_comp_eq
     ((pullbackTwistingSheafMap f hf n).appₗ (basicOpen ℬ (f a))) fun s ↦
       (Scheme.Modules.Hom.appₗ_apply _ _ _).trans <|
         (congrArg ((pullbackTwistingSheafMap f hf n).app _)
           ((map f hf).pullbackSectionsLE_self _ _ s)).trans
-        (pullbackTwistingSheafMap_app_pullbackSections f hf n _ s)
+        (pullbackTwistingSheafMap_app_pullbackSections f hf n _ s)).mpr hψ
 
 /-- **Twisting sheaves pull back to twisting sheaves along a base change.** If a graded ring
 homomorphism `f : 𝒜 →+*ᵍ ℬ` over the coefficient extension `R → S` exhibits `B` as the base change

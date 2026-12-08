@@ -34,7 +34,7 @@ lying over affine opens `W` of `S`, since these form a basis
 base change of sections over the quasi-compact quasi-separated open `f⁻¹ W`
 (`Scheme.Hom.isBaseChange_pullbackSectionsLEBaseLinear_of_isQuasiSeparated`). The base change
 morphism is compatible with both identifications, so it is bijective
-(`IsBaseChange.bijective_of_comp_eq`).
+(`IsBaseChange.bijective_iff_of_comp_eq`).
 
 If `f` is affine, the comparison is an isomorphism for arbitrary cartesian base change
 (`Scheme.Modules.isIso_pushforwardBaseChange_app_of_isAffineHom`).
@@ -113,12 +113,12 @@ private theorem bijective_pushforwardBaseChange_app_app_aux (H : IsPullback g' f
   -- The base change map on sections over `W'` is linear over `Γ(S', W')` and compatible with
   -- the two pullbacks of sections.
   let φ : Γ((pullback g).obj N, W') →ₗ[Γ(S', W')]
-      Γ((pushforward f').obj ((pullback g').obj M), W') :=
+      Γ((pullback g').obj M, f' ⁻¹ᵁ W') :=
     ((pushforwardBaseChange H.toCommSq).app M).appₗ W'
   rw [← Hom.coe_appₗ]
-  exact IsBaseChange.bijective_of_comp_eq hα hβ φ fun s ↦ (Hom.appₗ_apply _ W' _).trans
+  exact (hα.bijective_iff_of_comp_eq φ fun s ↦ (Hom.appₗ_apply _ W' _).trans
     ((pushforwardBaseChange_app_app_pullbackSectionsLE H.toCommSq M W W' h s).trans
-      (Scheme.Hom.pullbackSectionsLEBaseLinear_apply g' M _ h _ _ _ s).symm)
+      (Scheme.Hom.pullbackSectionsLEBaseLinear_apply g' M _ h _ _ _ s).symm)).mpr hβ
 
 /-- **Flat base change on sections over affine opens.** For a cartesian square
 `g' ≫ f = f' ≫ g` with `f` quasi-compact and quasi-separated and `g` flat, a quasi-coherent sheaf

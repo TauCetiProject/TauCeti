@@ -108,7 +108,7 @@ private lemma grassmannianComap_grassmannianChartMap {U V : X.affineOpens} (h : 
     Submodule.map_equiv_eq_comap_symm, ← Submodule.comap_comp]
   congr 1
   refine LinearMap.ext fun y ↦ ?_
-  obtain ⟨x, rfl⟩ := (hE'.cancelBaseChange A).surjective y
+  obtain ⟨x, rfl⟩ := (hE'.cancelBaseChange A A).surjective y
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rw [eq_comm, LinearEquiv.symm_apply_eq]
   -- both sides send `a ⊗ s|_V` to `a ⊗ p(s)` for a section `s` of `E'` over `U`

@@ -224,7 +224,7 @@ theorem grassmannianSchemeHom_comp (hgf : IsBaseChange R'' (g.restrictScalars R 
   ext : 1
   rw [toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv,
     ← Submodule.map_comp, ← LinearEquiv.coe_trans,
-    cancelBaseChange_trans_cancelBaseChange hf hg hgf]
+    cancelBaseChange_trans_cancelBaseChange hf hg hgf A A]
 
 end Comp
 
