@@ -21,7 +21,7 @@ covariance parameters are often equivalent, and this is what makes some paramete
 estimate consistently while functions of them remain microergodic.
 
 Consistency implies microergodicity: a function of the parameter with an estimator that is
-consistent at every parameter is microergodic. Consequently, when one law is absolutely
+consistent at every parameter is microergodic. Consequently, when a nonzero law is absolutely
 continuous with respect to another, no estimator is consistent at both for a function of the
 parameter that differs between them. Consistency means convergence in measure (in probability
 for probability laws) along a countably generated filter, such as `atTop` on `ℕ`; the
