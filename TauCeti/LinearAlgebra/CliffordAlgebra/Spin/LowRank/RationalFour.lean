@@ -111,8 +111,7 @@ private theorem not_isSquare_basisList4_discriminant :
       (basisList4.map rationalNonsplitQuaternaryForm).prod) := by
   rw [basisList4_discriminant]
   simpa only [Int.cast_ofNat] using
-    (not_isSquare_intCast_of_squarefree_of_ne_one (n := 2)
-      Int.prime_two.squarefree (by norm_num))
+    (Int.prime_two.squarefree.isSquare_intCast_iff_eq_one.not.mpr (by norm_num))
 
 /-- The center of the even Clifford algebra of `x² + y² + z² + 2w²` is
 the quadratic algebra `ℚ[X] ⧸ (X² - 2)`. -/

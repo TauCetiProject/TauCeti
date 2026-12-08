@@ -81,7 +81,8 @@ theorem ncard_primesOver_two_mul_two_pow_eq_finrank
     · rw [pow_zero, inertiaDeg_eq_one_iff_not_exists_prod_eq_mod_eight_eq_five_mul_sq
         hr htop Q]
       simpa only [← Int.cast_prod,
-        Int.exists_eq_mod_eight_eq_five_mul_sq_iff_exists_squarefree_mod_eight_eq_five_mul_sq]
+        Int.exists_eq_emod_eight_mul_sq_iff_exists_squarefree_emod_eight_mul_sq
+          (by decide : ¬ (4 : ℤ) ∣ 5)]
         using hfive
   -- Substitute these values in the Galois fundamental identity.
   have h := Ideal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn
@@ -152,7 +153,8 @@ theorem ncard_primesOver_two_eq_two_pow_sub
   classical
   refine eq_two_pow_sub_of_mul_two_pow_eq_finrank hr htop hindep ?_
   simpa only [← Int.cast_prod,
-    TauCeti.Int.exists_eq_mod_eight_eq_five_mul_sq_iff_exists_squarefree_mod_eight_eq_five_mul_sq]
+    TauCeti.Int.exists_eq_emod_eight_mul_sq_iff_exists_squarefree_emod_eight_mul_sq
+      (by decide : ¬ (4 : ℤ) ∣ 5)]
     using ncard_primesOver_two_mul_two_pow_eq_finrank hr htop hd
 
 end TauCeti.Multiquadratic

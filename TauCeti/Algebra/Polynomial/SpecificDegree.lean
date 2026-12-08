@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.SpecificDegree
 public import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 public import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 public import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
-import TauCeti.Algebra.Squarefree
+import TauCeti.Algebra.Group.Even
 
 /-!
 # Polynomials of small degree
@@ -141,7 +141,7 @@ private theorem Monic.splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot 
   refine ⟨fun h => (hquad.1 h).mul (Even.isSquare_pow even_two _), fun h => ?_⟩
   by_cases hr : q.eval a = 0
   · exact Splits.of_natDegree_eq_two hqdeg hr
-  · exact hquad.2 ((isSquare_mul_sq_iff hr).mp h)
+  · exact hquad.2 ((Ne.isUnit hr).isSquare_mul_sq_iff.mp h)
 
 /-- **Away from characteristic two, a cubic with a root in its coefficient field splits there
 exactly when its discriminant is a square.** Multiplication by the inverse leading coefficient
@@ -178,7 +178,7 @@ theorem splits_iff_isSquare_discr_of_natDegree_eq_three_of_isRoot {g : F[X]}
     norm_num
     ring
   rw [hsplits, hcriterion, hdiscr]
-  exact ⟨(isSquare_mul_sq_iff (pow_ne_zero 2 (inv_ne_zero hlc))).mp,
+  exact ⟨(pow_ne_zero 2 (inv_ne_zero hlc)).isUnit.isSquare_mul_sq_iff.mp,
     fun h => h.mul (Even.isSquare_pow even_two _)⟩
 
 /-- A cubic with two distinct roots in its coefficient field splits there. -/

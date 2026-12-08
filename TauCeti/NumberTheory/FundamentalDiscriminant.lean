@@ -8,7 +8,9 @@ module
 public import Mathlib.NumberTheory.FundamentalDiscriminant
 public import Mathlib.Data.Nat.Squarefree
 import TauCeti.Algebra.Squarefree
+import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.Algebra.GCDMonoid.Nat
+import Mathlib.RingTheory.PrincipalIdealDomain
 
 /-!
 # Fundamental discriminants: basic API
@@ -26,7 +28,7 @@ prime-discriminant theory.
 * `Int.IsFundamentalDiscr.mul`: coprime fundamental discriminants have fundamental product.
 * `Int.IsFundamentalDiscr.not_isSquare_rat`: a fundamental discriminant other than `1` is not a
   rational square, so `ℚ(√D)` is a genuine quadratic field.
-* `Int.exists_isFundamentalDiscr_eq_sq_mul`: every nonzero discriminant `D ≡ 0, 1 (mod 4)` is
+* `Int.exists_isFundamentalDiscr_eq_sq_mul`: every discriminant `D ≡ 0, 1 (mod 4)` is
   `f² D₀` for a fundamental discriminant `D₀`.
 * `Int.IsFundamentalDiscr.eq_neg_four_or_eq_neg_eight_or_exists_prime_of_card_primeFactors_eq_one`:
   a negative fundamental discriminant with a single prime factor is `-4`, `-8` or `-p` for a prime
@@ -99,31 +101,31 @@ genuine quadratic field: this is what keeps the genus-field constructions non-de
 theorem IsFundamentalDiscr.not_isSquare_rat {D : ℤ} (hD : IsFundamentalDiscr D)
     (h1 : D ≠ 1) : ¬ IsSquare ((D : ℤ) : ℚ) := by
   rcases isFundamentalDiscr_iff_squarefree.mp hD with ⟨-, hsf⟩ | ⟨h0, hmsf, hm4⟩
-  · exact not_isSquare_intCast_of_squarefree_of_ne_one hsf h1
+  · exact hsf.isSquare_intCast_iff_eq_one.not.mpr h1
   · obtain ⟨m, rfl⟩ : (4 : ℤ) ∣ D := Int.dvd_of_emod_eq_zero h0
     rw [Int.mul_ediv_cancel_left m four_ne_zero] at hmsf hm4
     have hm1 : m ≠ 1 := by rcases hm4 with h | h <;> omega
     have hcast : ((4 * m : ℤ) : ℚ) = 4 * ((m : ℤ) : ℚ) := by push_cast; ring
     rw [hcast]
-    exact fun h => not_isSquare_intCast_of_squarefree_of_ne_one hmsf hm1
+    exact fun h => hmsf.isSquare_intCast_iff_eq_one.not.mpr hm1
       (by simpa using h.div (⟨2, by norm_num⟩ : IsSquare (4 : ℚ)))
 
-/-- **Every nonzero discriminant is a square times a fundamental discriminant.** If
-`D ≡ 0, 1 (mod 4)` and `D ≠ 0`, then `D = f² D₀` for a natural number `f` and a fundamental
-discriminant `D₀`. Write `D = a b²` with `a` squarefree: if `a ≡ 1 (mod 4)` take `D₀ = a`;
+/-- **Every discriminant is a square times a fundamental discriminant.** If
+`D ≡ 0, 1 (mod 4)`, then `D = f² D₀` for a natural number `f` and a fundamental
+discriminant `D₀`. Write `D = b² a` with `a` squarefree: if `a ≡ 1 (mod 4)` take `D₀ = a`;
 otherwise `a ≡ 2, 3 (mod 4)` forces `b` to be even, and `D₀ = 4 a`. -/
-theorem exists_isFundamentalDiscr_eq_sq_mul {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
-    (hD₀ : D ≠ 0) : ∃ (f : ℕ) (D₀ : ℤ), IsFundamentalDiscr D₀ ∧ D = f ^ 2 * D₀ := by
-  obtain ⟨a, b, ha, -, rfl⟩ := Int.exists_squarefree_mul_sq hD₀
+theorem exists_isFundamentalDiscr_eq_sq_mul {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1) :
+    ∃ (f : ℕ) (D₀ : ℤ), IsFundamentalDiscr D₀ ∧ D = f ^ 2 * D₀ := by
+  obtain ⟨b, a, rfl, ha⟩ := exists_sq_mul_squarefree D
   by_cases ha1 : a % 4 = 1
   · exact ⟨b.natAbs, a, isFundamentalDiscr_iff_squarefree.mpr (Or.inl ⟨ha1, ha⟩),
-      by rw [Int.natAbs_sq, mul_comm]⟩
+      by rw [Int.natAbs_sq]⟩
   have ha23 := TauCeti.Int.emod_four_eq_two_or_three_of_squarefree ha ha1
   obtain ⟨c, rfl⟩ : 2 ∣ b := by
     by_contra hb
     have hsq := Int.sq_emod_four b
     have hb2 : b % 2 = 1 := by omega
-    rw [Int.mul_emod, hsq, hb2, mul_one, Int.emod_emod] at hD
+    rw [Int.mul_emod, hsq, hb2, one_mul, Int.emod_emod] at hD
     omega
   exact ⟨c.natAbs, 4 * a, isFundamentalDiscr_four_mul.mpr ⟨ha, ha23⟩,
     by rw [Int.natAbs_sq]; ring⟩

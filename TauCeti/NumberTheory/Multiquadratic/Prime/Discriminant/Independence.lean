@@ -89,9 +89,8 @@ private theorem not_isSquare_prod_primeDiscriminantRadicands_of_pairwise_isCopri
     (hne_one : (∏ i ∈ S, primeDiscriminantRadicand (D i)) ≠ 1) :
     ¬ IsSquare (∏ i ∈ S, ((primeDiscriminantRadicand (D i) : ℤ) : ℚ)) := by
   rw [← Int.cast_prod]
-  exact not_isSquare_intCast_of_squarefree_of_ne_one
-    (squarefree_prod_primeDiscriminantRadicands_of_pairwise_isCoprime (fun i _ => hD i) hcop)
-    hne_one
+  exact (squarefree_prod_primeDiscriminantRadicands_of_pairwise_isCoprime
+      (fun i _ => hD i) hcop).isSquare_intCast_iff_eq_one.not.mpr hne_one
 
 /-- A product of prime-discriminant radicands is not `1` as soon as the discriminant family is
 injective and the selected set is nonempty. -/
@@ -183,9 +182,8 @@ private theorem not_isSquare_prod_primeDiscriminantRadicands_of_mem_eight_neg_ei
     exact prod_primeDiscriminantRadicands_ne_neg_one hD
       (fun i hi => hno4S i (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hi))) hP
   have hnot_negP : ¬ IsSquare (((-P : ℤ) : ℚ)) :=
-    not_isSquare_intCast_of_squarefree_of_ne_one
-      (squarefree_prod_primeDiscriminantRadicands_of_pairwise_isCoprime
-        (fun i _ => hD i) hcopT).neg hne_negP
+    (squarefree_prod_primeDiscriminantRadicands_of_pairwise_isCoprime
+      (fun i _ => hD i) hcopT).neg.isSquare_intCast_iff_eq_one.not.mpr hne_negP
   intro hsquare
   have hfour : IsSquare (4 * ((-P : ℤ) : ℚ)) := by
     convert hsquare using 1

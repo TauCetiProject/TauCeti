@@ -19,16 +19,18 @@ import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.LinearCombination
 
 /-!
-# Squarefree elements, squares, and squarefree parts
+# Squarefree elements, squares, and modular arithmetic
 
-This file records a few general facts about squarefree elements, squares, and rational squares
-that Mathlib does not provide directly, used across the multiquadratic and restricted-ramification
-developments.
+This file records general facts about squarefree elements in monoids, unique factorization monoids,
+natural numbers, and integers that Mathlib does not provide directly.
 
-* `Squarefree.not_isSquare`: a squarefree non-unit of a monoid is not a square (the converse of
-  Mathlib's `IsUnit.squarefree`). It is phrased with `Squarefree` dot-notation, so a caller
-  holding `ha : Squarefree a` and `hu : ¬ IsUnit a` can write `ha.not_isSquare hu`.
-* `Squarefree.neg`: negation preserves squarefreeness in any ring with distributive negation.
+## Main results
+
+### General monoids and unique factorization monoids
+
+* `Squarefree.not_isSquare`: a squarefree non-unit of a monoid is not a square.
+* `TauCeti.squarefree_neg_iff` and `Squarefree.neg`: negation preserves and reflects squarefreeness
+  in any monoid with distributive negation.
 * `TauCeti.squarefree_map_iff`: a multiplicative equivalence preserves and reflects squarefreeness.
 * `TauCeti.squarefree_mul_iff`: in any commutative decomposition monoid, a product `x * y` is
   squarefree iff `x` and `y` are relatively prime and individually squarefree, generalizing
@@ -37,103 +39,41 @@ developments.
   squarefree iff its factors are pairwise relatively prime and individually squarefree,
   generalizing Mathlib's `Finset.squarefree_prod_of_pairwise_isCoprime` (in both directions)
   without zero or cancellation.
-* `Int.not_isSquare_of_squarefree_of_ne_one` and `not_isSquare_intCast_of_squarefree_of_ne_one`: a
-  squarefree integer other than `1` is neither an integer square nor a rational square.
-* `Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree`: a squarefree integer other than `1` with
-  no odd prime factor is `-1`, `2` or `-2`.
-* `isSquare_mul_sq_iff`: in a commutative group with zero, multiplying by a nonzero square does
-  not change squareness — the statement that squareness depends only on the square class.
-* `Squarefree.associated_of_sq_mul_eq_sq_mul`: in a unique factorization monoid the factors of a
+* `Squarefree.associated_of_associated_sq_mul`: in a unique factorization monoid, the factors of a
   square times squarefree decomposition are unique up to associates, the uniqueness half of
   Mathlib's `exists_sq_mul_squarefree`.
-* `Int.exists_squarefree_mul_sq` and `Rat.exists_squarefree_int_mul_sq`: the **squarefree part**.
-  Every nonzero integer, and every nonzero rational, is a squarefree *integer* times a nonzero
-  square. Mathlib's `exists_sq_mul_squarefree` proves the underlying factorization in a unique
-  factorization monoid; the integer statement here records a nonzero square factor and puts the
-  factors in the orientation used by the rational square-class argument.
+
+### Natural numbers and integers
+
+* `Nat.squarefree_and_forall_odd_prime_not_dvd_iff` and
+  `Int.squarefree_and_forall_odd_prime_not_dvd_iff`: a natural number (resp. integer) is squarefree
+  with no odd prime factor iff it lies in `{1, 2}` (resp. `{1, -1, 2, -2}`).
+* `Squarefree.isSquare_iff_eq_one` and `Squarefree.isSquare_intCast_iff_eq_one`: a squarefree
+  integer is an integer square (or a rational square) iff it equals `1`.
+* `Nat.four_dvd_or_exists_odd_prime_and_dvd_of_squarefree`: squarefreeness of *every* prime
+  divisor of an `n > 2`, read in any ring, yields the single branch that Mathlib's
+  `Nat.four_dvd_or_exists_odd_prime_and_dvd_of_two_lt` splits into.
+
+### Modular arithmetic of squarefree integers
+
 * `TauCeti.Int.not_four_dvd_of_squarefree` and
   `TauCeti.Int.emod_four_eq_two_or_three_of_squarefree`: the modulo-four restrictions on
   squarefree integers.
 * `TauCeti.Int.not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree` and
   `TauCeti.Int.not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree`: the integer
-  arithmetic behind Dedekind's criterion at every prime for `ℤ[√d]` (`d ≢ 1 (mod 4)`) and for
-  `ℤ[(1 + √d)/2]` (`d ≡ 1 (mod 4)`), with `d` squarefree.
+  arithmetic behind Dedekind's criterion for `ℤ[√d]` (`d ≢ 1 (mod 4)`) and for
+  `ℤ[(1 + √d)/2]` (`d ≡ 1 (mod 4)`), with `d` squarefree and `p` any non-unit.
 * `TauCeti.Int.emod_eight_eq_of_eq_mul_sq_of_not_four_dvd`: removing a square factor
   preserves residues modulo eight when the original integer is not divisible by four.
-* `TauCeti.Int.emod_eight_eq_five_iff_exists_eq_mod_eight_eq_five_mul_sq` and
-  `TauCeti.Int.exists_eq_mod_eight_eq_five_mul_sq_iff_exists_squarefree_mod_eight_eq_five_mul_sq`:
-  membership in the rational square class of an integer congruent to five modulo eight can be
-  tested on an integer squarefree part.
-* `Nat.four_dvd_or_exists_odd_prime_and_dvd_of_squarefree`: squarefreeness of *every* prime
-  divisor of an `n > 2`, read in any ring, yields the single branch that Mathlib's
-  `Nat.four_dvd_or_exists_odd_prime_and_dvd_of_two_lt` splits into. This is the bridge from a
-  uniform hypothesis, which a caller can usually establish without knowing `n`, to the sharp
-  branch-dependent one that a proof consumes.
+* `Squarefree.emod_eight_eq_iff_exists_eq_mul_sq` and
+  `TauCeti.Int.exists_eq_emod_eight_mul_sq_iff_exists_squarefree_emod_eight_mul_sq`:
+  for any residue `r` not divisible by four, membership in the rational square class of an integer
+  congruent to `r` modulo eight can be tested on an integer squarefree part.
 -/
 
 public section
 
-namespace TauCeti.Int
-
-/-- A squarefree integer is not divisible by four. -/
-theorem not_four_dvd_of_squarefree {n : ℤ} (hn : Squarefree n) : ¬ (4 : ℤ) ∣ n :=
-  fun h => (Int.isUnit_iff.not.mpr (by decide)) (hn 2 (by simpa using h))
-
-/-- A squarefree integer not congruent to one modulo four is congruent to two or three. -/
-theorem emod_four_eq_two_or_three_of_squarefree {n : ℤ} (hn : Squarefree n)
-    (h : n % 4 ≠ 1) : n % 4 = 2 ∨ n % 4 = 3 := by
-  have := not_four_dvd_of_squarefree hn
-  omega
-
-/-- For a squarefree integer `d ≢ 1 (mod 4)` and a prime `p`, no `r` has both `p ∣ 2r` and
-`p² ∣ r² - d`: if `p ∣ r` then `p² ∣ d`, and otherwise `p = ±2` with `r` odd, so
-`d ≡ r² ≡ 1 (mod 4)`. This is Dedekind's criterion for `ℤ[√d]` at `p`. -/
-theorem not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree {p d : ℤ} (hp : Prime p)
-    (hd : Squarefree d) (hd4 : d % 4 ≠ 1) (r : ℤ) :
-    ¬ (p ∣ 2 * r ∧ p ^ 2 ∣ r ^ 2 - d) := by
-  rintro ⟨h2r, hsq⟩
-  by_cases hpr : p ∣ r
-  · -- `p ∣ r` gives `p² ∣ r²`, hence `p² ∣ d`.
-    have hpd : p * p ∣ d := by
-      have := dvd_sub (pow_dvd_pow_of_dvd hpr 2) hsq
-      rwa [sub_sub_cancel, sq] at this
-    exact hp.not_isUnit (hd _ hpd)
-  · -- Otherwise `p ∣ 2`, so `p² = 4` and `r` is odd, whence `d ≡ r² ≡ 1 (mod 4)`.
-    have h2 : p ∣ 2 := (hp.dvd_or_dvd h2r).resolve_right hpr
-    have hp4 : p ^ 2 = 4 := by
-      have habs : p.natAbs ∣ 2 := by simpa using Int.natAbs_dvd_natAbs.mpr h2
-      rcases (Nat.dvd_prime Nat.prime_two).mp habs with h | h
-      · exact absurd (Int.isUnit_iff_natAbs_eq.mpr h) hp.not_isUnit
-      · rw [← Int.natAbs_sq, h]
-        norm_num
-    have hodd : r % 2 = 1 := by
-      by_contra hev
-      exact hpr (h2.trans (by omega))
-    rw [hp4] at hsq
-    obtain ⟨k, hk⟩ := hsq
-    have : r ^ 2 % 4 = 1 := by
-      have hr' : r = 2 * (r / 2) + 1 := by omega
-      rw [hr']
-      ring_nf
-      omega
-    omega
-
-/-- For a squarefree integer `d ≡ 1 (mod 4)` and a prime `p`, no `r` has both `p ∣ 2r - 1` and
-`p² ∣ r² - r - (d - 1)/4`: since `d = (2r - 1)² - 4 (r² - r - (d - 1)/4)`, both would force
-`p² ∣ d`. This is Dedekind's criterion for `ℤ[(1 + √d)/2]` at `p`. -/
-theorem not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree {p d : ℤ} (hp : Prime p)
-    (hd : Squarefree d) (hd4 : d % 4 = 1) (r : ℤ) :
-    ¬ (p ∣ 2 * r - 1 ∧ p ^ 2 ∣ r ^ 2 - r - (d - 1) / 4) := by
-  rintro ⟨⟨t, ht⟩, hsq⟩
-  have h4 : d = (2 * r - 1) ^ 2 - 4 * (r ^ 2 - r - (d - 1) / 4) := by
-    have : 4 * ((d - 1) / 4) = d - 1 := by omega
-    linear_combination -this
-  have hpd : p * p ∣ d := by
-    rw [h4, ht, ← sq]
-    exact dvd_sub (by rw [mul_pow]; exact dvd_mul_right _ _) (dvd_mul_of_dvd_right hsq _)
-  exact hp.not_isUnit (hd _ hpd)
-
-end TauCeti.Int
+/-! ### General monoids and unique factorization monoids -/
 
 /-- A squarefree non-unit of a monoid is not a square. -/
 theorem Squarefree.not_isSquare {R : Type*} [Monoid R] {a : R}
@@ -141,10 +81,16 @@ theorem Squarefree.not_isSquare {R : Type*} [Monoid R] {a : R}
   rintro ⟨r, rfl⟩
   exact hu ((ha r dvd_rfl).mul (ha r dvd_rfl))
 
+/-- Negation preserves and reflects squarefreeness in any monoid with distributive negation. -/
+@[simp]
+theorem TauCeti.squarefree_neg_iff {R : Type*} [Monoid R] [HasDistribNeg R] {a : R} :
+    Squarefree (-a) ↔ Squarefree a :=
+  ((Associated.refl a).neg_left).squarefree_iff
+
 /-- Negation preserves squarefreeness in any monoid with distributive negation. -/
 theorem Squarefree.neg {R : Type*} [Monoid R] [HasDistribNeg R] {n : R}
     (hn : Squarefree n) : Squarefree (-n) :=
-  ((Associated.refl n).neg_left).squarefree_iff.mpr hn
+  TauCeti.squarefree_neg_iff.mpr hn
 
 /-- A multiplicative equivalence preserves and reflects squarefreeness. -/
 @[simp]
@@ -190,175 +136,80 @@ theorem Finset.squarefree_prod_iff {ι M : Type*} [CommMonoid M] [DecompositionM
       fun ⟨⟨hp, hrel⟩, ha', hs⟩ ↦
         ⟨fun i hi ↦ (hrel i hi fun h ↦ ha (h ▸ hi)).1, ha', hp, hs⟩⟩
 
-/-- A squarefree integer other than `1` is not an integer square. -/
-theorem Int.not_isSquare_of_squarefree_of_ne_one {n : ℤ}
-    (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare n :=
-  fun hs ↦ hne (Int.eq_of_squarefree_of_isSquare_mul hsf squarefree_one (by simpa using hs))
-
-/-- A squarefree integer other than `1` is not a rational square. -/
-theorem not_isSquare_intCast_of_squarefree_of_ne_one {n : ℤ}
-    (hsf : Squarefree n) (hne : n ≠ 1) : ¬ IsSquare ((n : ℤ) : ℚ) :=
-  Rat.isSquare_intCast_iff.not.mpr (Int.not_isSquare_of_squarefree_of_ne_one hsf hne)
-
-/-- A squarefree integer other than `1` with no odd prime factor is `-1`, `2` or `-2`: its
-absolute value is a squarefree power of `2`. -/
-theorem Int.eq_neg_one_or_eq_two_or_eq_neg_two_of_squarefree {a : ℤ} (hsf : Squarefree a)
-    (hne : a ≠ 1) (hodd : ∀ p : ℕ, p.Prime → Odd p → ¬ (p : ℤ) ∣ a) :
-    a = -1 ∨ a = 2 ∨ a = -2 := by
-  rcases Nat.eq_two_pow_or_exists_odd_prime_and_dvd a.natAbs with ⟨k, hk⟩ | ⟨p, hp, hpa, hpo⟩
-  · have hk1 : k ≤ 1 := by
-      rcases eq_or_ne k 0 with rfl | hk0
-      · exact zero_le_one
-      exact ((Nat.squarefree_pow_iff (by norm_num) hk0).1 (hk ▸ Int.squarefree_natAbs.2 hsf)).2.le
-    interval_cases k <;> rcases Int.natAbs_eq_iff.1 hk with h | h <;> simp_all
-  · exact absurd (Int.natCast_dvd.2 hpa) (hodd p hp hpo)
-
-/-- **Squareness depends only on the square class.** Multiplying by the square of a nonzero
-element does not change whether an element is a square. -/
-theorem isSquare_mul_sq_iff {G₀ : Type*} [CommGroupWithZero G₀] {x y : G₀} (hy : y ≠ 0) :
-    IsSquare (x * y ^ 2) ↔ IsSquare x := by
-  refine ⟨fun h => ?_, fun h => h.mul (IsSquare.sq y)⟩
-  have h' := h.mul (IsSquare.sq y⁻¹)
-  rwa [mul_assoc, ← mul_pow, mul_inv_cancel₀ hy, one_pow, mul_one] at h'
-
 /-- **Uniqueness of the square times squarefree factorization.** In a unique factorization monoid,
-if `e₁ ^ 2 * d₁ = e₂ ^ 2 * d₂` with `e₁ ≠ 0` and `d₁`, `d₂` squarefree, then the square roots `e₁`
-and `e₂` are associated, and so are the squarefree parts `d₁` and `d₂`. This is the uniqueness
-complementing Mathlib's existence statement `exists_sq_mul_squarefree`. -/
-theorem Squarefree.associated_of_sq_mul_eq_sq_mul {R : Type*} [CommMonoidWithZero R]
+if `e₁ ^ 2 * d₁` and `e₂ ^ 2 * d₂` are associated with `e₁ ≠ 0` and `d₁`, `d₂` squarefree, then the
+square roots `e₁` and `e₂` are associated, and so are the squarefree parts `d₁` and `d₂`. This is
+the uniqueness complementing Mathlib's existence statement `exists_sq_mul_squarefree`. -/
+theorem Squarefree.associated_of_associated_sq_mul {R : Type*} [CommMonoidWithZero R]
     [UniqueFactorizationMonoid R] {e₁ e₂ d₁ d₂ : R} (hd₁ : Squarefree d₁) (hd₂ : Squarefree d₂)
-    (he₁ : e₁ ≠ 0) (h : e₁ ^ 2 * d₁ = e₂ ^ 2 * d₂) : Associated e₁ e₂ ∧ Associated d₁ d₂ := by
-  classical
-  let _ := UniqueFactorizationMonoid.strongNormalizationMonoid (α := R)
+    (he₁ : e₁ ≠ 0) (h : Associated (e₁ ^ 2 * d₁) (e₂ ^ 2 * d₂)) :
+    Associated e₁ e₂ ∧ Associated d₁ d₂ := by
   have : Nontrivial R := nontrivial_of_ne e₁ 0 he₁
-  have hd₁0 := hd₁.ne_zero
-  have hd₂0 := hd₂.ne_zero
+  obtain ⟨u, hu⟩ := h
+  have hd₁u : Squarefree (d₁ * u) :=
+    (associated_mul_unit_right d₁ u u.isUnit).squarefree_iff.mp hd₁
+  have hu' : e₁ ^ 2 * (d₁ * u) = e₂ ^ 2 * d₂ := by rw [← mul_assoc]; exact hu
   have he₂ : e₂ ≠ 0 := by
     rintro rfl
-    simp [he₁, hd₁0] at h
-  have key := congrArg UniqueFactorizationMonoid.normalizedFactors h
-  rw [UniqueFactorizationMonoid.normalizedFactors_mul (pow_ne_zero 2 he₁) hd₁0,
-    UniqueFactorizationMonoid.normalizedFactors_mul (pow_ne_zero 2 he₂) hd₂0,
-    UniqueFactorizationMonoid.normalizedFactors_pow,
-    UniqueFactorizationMonoid.normalizedFactors_pow] at key
-  have hn₁ := (UniqueFactorizationMonoid.squarefree_iff_nodup_normalizedFactors hd₁0).1 hd₁
-  have hn₂ := (UniqueFactorizationMonoid.squarefree_iff_nodup_normalizedFactors hd₂0).1 hd₂
-  -- Comparing multiplicities: `2 a₁ + b₁ = 2 a₂ + b₂` with `b₁, b₂ ≤ 1` forces `a₁ = a₂` and
-  -- `b₁ = b₂`.
-  have hcount : ∀ p,
-      (UniqueFactorizationMonoid.normalizedFactors e₁).count p =
-          (UniqueFactorizationMonoid.normalizedFactors e₂).count p ∧
-        (UniqueFactorizationMonoid.normalizedFactors d₁).count p =
-          (UniqueFactorizationMonoid.normalizedFactors d₂).count p := by
-    intro p
-    have hc := congrArg (Multiset.count p) key
-    simp only [Multiset.count_add, Multiset.count_nsmul] at hc
-    have := Multiset.nodup_iff_count_le_one.1 hn₁ p
-    have := Multiset.nodup_iff_count_le_one.1 hn₂ p
-    omega
-  exact ⟨(UniqueFactorizationMonoid.associated_iff_normalizedFactors_eq_normalizedFactors he₁
-      he₂).2 (Multiset.ext.2 fun p => (hcount p).1),
-    (UniqueFactorizationMonoid.associated_iff_normalizedFactors_eq_normalizedFactors hd₁0
-      hd₂0).2 (Multiset.ext.2 fun p => (hcount p).2)⟩
+    simp [he₁, hd₁u.ne_zero] at hu'
+  have hsq : IsSquare (d₁ * u * d₂) := by
+    refine IsSquare.of_mul_right (pow_ne_zero 2 he₂) ⟨e₁ * (d₁ * u), ?_⟩ (IsSquare.sq e₂)
+    calc
+      d₁ * u * d₂ * e₂ ^ 2 = d₁ * u * (e₂ ^ 2 * d₂) := by ac_rfl
+      _ = d₁ * u * (e₁ ^ 2 * (d₁ * u)) := by rw [hu']
+      _ = e₁ * (d₁ * u) * (e₁ * (d₁ * u)) := by rw [sq]; ac_rfl
+  have hd' : Associated (d₁ * u) d₂ := hd₁u.associated_of_isSquare_mul hd₂ hsq
+  obtain ⟨v, hv⟩ := hd'
+  have hesq : Associated (e₁ ^ 2) (e₂ ^ 2) := by
+    refine ⟨v⁻¹, mul_right_cancel₀ hd₁u.ne_zero ?_⟩
+    calc
+      e₁ ^ 2 * ↑v⁻¹ * (d₁ * u) = e₁ ^ 2 * (d₁ * u) * ↑v⁻¹ := by ac_rfl
+      _ = e₂ ^ 2 * d₂ * ↑v⁻¹ := by rw [hu']
+      _ = e₂ ^ 2 * (d₁ * u * v) * ↑v⁻¹ := by rw [← hv]
+      _ = e₂ ^ 2 * (d₁ * u) := by rw [mul_assoc, mul_assoc, Units.mul_inv, mul_one]
+  exact ⟨associated_of_dvd_dvd
+      ((UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).mp hesq.dvd)
+      ((UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).mp hesq.dvd'),
+    (associated_mul_unit_right d₁ u u.isUnit).trans ⟨v, hv⟩⟩
 
-/-- **The squarefree part of an integer.** Every nonzero integer is a squarefree integer times the
-square of a nonzero integer. This specializes Mathlib's unique-factorization-monoid theorem
-`exists_sq_mul_squarefree` to `ℤ`, makes the square factor's nonzeroness explicit, and reverses
-the factor order to the form used below. -/
-theorem Int.exists_squarefree_mul_sq {n : ℤ} (hn : n ≠ 0) :
-    ∃ a b : ℤ, Squarefree a ∧ b ≠ 0 ∧ n = a * b ^ 2 := by
-  obtain ⟨b, a, hab, ha⟩ := exists_sq_mul_squarefree n
-  refine ⟨a, b, ha, ?_, ?_⟩
-  · intro hb
-    apply hn
-    simpa [hb] using hab.symm
-  · calc
-      n = b ^ 2 * a := hab.symm
-      _ = a * b ^ 2 := mul_comm _ _
+/-! ### Natural numbers and integers -/
 
-/-- **The squarefree part of a rational number.** Every nonzero rational is a squarefree *integer*
-times the square of a nonzero rational: its square class is represented by a squarefree integer.
-This is what lets a square-class argument over `ℚ` work with squarefree integer radicands. -/
-theorem Rat.exists_squarefree_int_mul_sq {q : ℚ} (hq : q ≠ 0) :
-    ∃ (a : ℤ) (c : ℚ), Squarefree a ∧ c ≠ 0 ∧ q = a * c ^ 2 := by
-  have hden : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_ne_zero
-  obtain ⟨a, b, ha, hb, hab⟩ :=
-    Int.exists_squarefree_mul_sq (n := q.num * (q.den : ℤ))
-      (mul_ne_zero (Rat.num_ne_zero.mpr hq) (by exact_mod_cast q.den_ne_zero))
-  refine ⟨a, (b : ℚ) / (q.den : ℚ), ha, div_ne_zero (by exact_mod_cast hb) hden, ?_⟩
-  have habQ : (q.num : ℚ) * (q.den : ℚ) = (a : ℚ) * (b : ℚ) ^ 2 := by exact_mod_cast hab
-  have hnum : (q.num : ℚ) = q * (q.den : ℚ) := (div_eq_iff hden).mp (Rat.num_div_den q)
-  rw [hnum] at habQ
-  field_simp
-  linear_combination habQ
+/-- A natural number is squarefree with no odd prime factor if and only if it is `1` or `2`. -/
+theorem Nat.squarefree_and_forall_odd_prime_not_dvd_iff (n : ℕ) :
+    (Squarefree n ∧ ∀ p : ℕ, p.Prime → Odd p → ¬ p ∣ n) ↔ n = 1 ∨ n = 2 := by
+  refine ⟨fun ⟨hsf, hodd⟩ ↦ ?_, ?_⟩
+  · rcases Nat.eq_two_pow_or_exists_odd_prime_and_dvd n with ⟨k, rfl⟩ | ⟨p, hp, hpn, hpo⟩
+    · have hk1 : k ≤ 1 := by
+        rcases eq_or_ne k 0 with rfl | hk0
+        · exact zero_le_one
+        exact ((Nat.squarefree_pow_iff (by decide) hk0).1 hsf).2.le
+      interval_cases k <;> simp
+    · exact absurd hpn (hodd p hp hpo)
+  · rintro (rfl | rfl)
+    · exact ⟨squarefree_one, fun p hp _ h ↦ hp.ne_one (Nat.eq_one_of_dvd_one h)⟩
+    · refine ⟨Nat.squarefree_two, fun p hp hpo h ↦ ?_⟩
+      rcases (Nat.dvd_prime Nat.prime_two).mp h with rfl | rfl
+      · exact hp.ne_one rfl
+      · exact Nat.not_odd_iff_even.mpr even_two hpo
 
-namespace TauCeti.Int
+/-- An integer is squarefree with no odd prime factor if and only if it is `1`, `-1`, `2`,
+or `-2`. -/
+theorem Int.squarefree_and_forall_odd_prime_not_dvd_iff (a : ℤ) :
+    (Squarefree a ∧ ∀ p : ℕ, p.Prime → Odd p → ¬ (p : ℤ) ∣ a) ↔
+      a = 1 ∨ a = -1 ∨ a = 2 ∨ a = -2 := by
+  simp_rw [← Int.squarefree_natAbs, Int.natCast_dvd,
+    Nat.squarefree_and_forall_odd_prime_not_dvd_iff, Int.natAbs_eq_iff]
+  tauto
 
-/-- Removing an integer square factor preserves the residue modulo eight when the original
-integer is not divisible by four. -/
-theorem emod_eight_eq_of_eq_mul_sq_of_not_four_dvd {n s b : ℤ} (h : n = s * b ^ 2)
-    (hn : ¬ (4 : ℤ) ∣ n) : n % 8 = s % 8 := by
-  have hb : ¬ (2 : ℤ) ∣ b := by
-    rintro ⟨k, rfl⟩
-    apply hn
-    refine ⟨s * k ^ 2, ?_⟩
-    rw [h]
-    ring
-  have hsq : b ^ 2 % 8 = 1 := by
-    have hodd : Odd b := Int.not_even_iff_odd.mp (fun h => hb h.two_dvd)
-    have := Int.dvd_iff_emod_eq_zero.mp (Int.eight_dvd_sq_sub_one_of_odd hodd)
-    omega
-  rw [h, Int.mul_emod, hsq, mul_one, Int.emod_emod]
+/-- A squarefree integer is an integer square if and only if it equals `1`. -/
+theorem Squarefree.isSquare_iff_eq_one {n : ℤ} (hn : Squarefree n) : IsSquare n ↔ n = 1 :=
+  ⟨fun hs ↦ Int.eq_of_squarefree_of_isSquare_mul hn squarefree_one (by simpa using hs),
+    by rintro rfl; exact IsSquare.one⟩
 
-/-- For a squarefree integer, being in the rational square class of an integer congruent to
-five modulo eight is equivalent to being congruent to five modulo eight itself. -/
-theorem emod_eight_eq_five_iff_exists_eq_mod_eight_eq_five_mul_sq {n : ℤ} (hn : Squarefree n) :
-    n % 8 = 5 ↔ ∃ (c : ℤ) (q : ℚ), c % 8 = 5 ∧ q ≠ 0 ∧ (n : ℚ) = c * q ^ 2 := by
-  refine ⟨fun h => ⟨n, 1, h, one_ne_zero, by simp⟩, ?_⟩
-  rintro ⟨c, q, hc, -, h⟩
-  have hsq : IsSquare (n * c) := Rat.isSquare_intCast_iff.mp (by
-    refine ⟨(c : ℚ) * q, ?_⟩
-    push_cast
-    rw [h]
-    ring)
-  obtain ⟨z, hz⟩ := hsq
-  obtain ⟨e, he⟩ : n ∣ z := (hn.dvd_pow_iff_dvd two_ne_zero).mp ⟨c, by
-    simpa [sq] using hz.symm⟩
-  have hce : c = n * e ^ 2 := by
-    rw [he] at hz
-    apply mul_left_cancel₀ hn.ne_zero
-    linear_combination hz
-  have hmod : c % 8 = (n % 8 * ((e % 8) ^ 2 % 8)) % 8 := by
-    simp only [sq]
-    rw [hce, sq, Int.mul_emod, Int.mul_emod e e]
-  have hemod := Int.emod_nonneg e (by decide : (8 : ℤ) ≠ 0)
-  have helt := Int.emod_lt_of_pos e (by decide : (0 : ℤ) < 8)
-  interval_cases e % 8 <;> norm_num at hmod <;> omega
-
-/-- An integer lies in the rational square class of an integer congruent to five modulo eight
-exactly when its squarefree part is congruent to five modulo eight. The nonzero integer square
-factor excludes zero, which has no squarefree part. -/
-theorem exists_eq_mod_eight_eq_five_mul_sq_iff_exists_squarefree_mod_eight_eq_five_mul_sq
-    {n : ℤ} :
-    (∃ (c : ℤ) (q : ℚ), c % 8 = 5 ∧ q ≠ 0 ∧ (n : ℚ) = c * q ^ 2) ↔
-      ∃ s b : ℤ, Squarefree s ∧ b ≠ 0 ∧ n = s * b ^ 2 ∧ s % 8 = 5 := by
-  constructor
-  · rintro ⟨c, q, hc, hq, h⟩
-    have hn : n ≠ 0 := by
-      intro hn
-      have hc0 : (c : ℚ) ≠ 0 := by exact_mod_cast (by omega : c ≠ 0)
-      exact mul_ne_zero hc0 (pow_ne_zero 2 hq) (h.symm.trans (by simp [hn]))
-    obtain ⟨s, b, hs, hb, hn⟩ := Int.exists_squarefree_mul_sq hn
-    have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
-    refine ⟨s, b, hs, hb, hn, (emod_eight_eq_five_iff_exists_eq_mod_eight_eq_five_mul_sq hs).mpr
-      ⟨c, q / b, hc, div_ne_zero hq hbQ, ?_⟩⟩
-    have hnQ : (n : ℚ) = s * (b : ℚ) ^ 2 := by exact_mod_cast hn
-    field_simp
-    linear_combination h - hnQ
-  · rintro ⟨s, b, -, hb, hn, hs⟩
-    exact ⟨s, b, hs, by exact_mod_cast hb, by exact_mod_cast hn⟩
-
-end TauCeti.Int
+/-- A squarefree integer is a rational square if and only if it equals `1`. -/
+theorem Squarefree.isSquare_intCast_iff_eq_one {n : ℤ} (hn : Squarefree n) :
+    IsSquare ((n : ℤ) : ℚ) ↔ n = 1 :=
+  Rat.isSquare_intCast_iff.trans hn.isSquare_iff_eq_one
 
 namespace Nat
 
@@ -386,3 +237,144 @@ theorem four_dvd_or_exists_odd_prime_and_dvd_of_squarefree {R : Type*} [Ring R] 
     exact Or.inr ⟨p, hp, hp_ne_two, hpn, hsf p hp hpn⟩
 
 end Nat
+
+/-! ### Modular arithmetic of squarefree integers -/
+
+namespace TauCeti.Int
+
+/-- A squarefree integer is not divisible by four. -/
+theorem not_four_dvd_of_squarefree {n : ℤ} (hn : Squarefree n) : ¬ (4 : ℤ) ∣ n :=
+  fun h => (Int.isUnit_iff.not.mpr (by decide)) (hn 2 (by simpa using h))
+
+/-- A squarefree integer not congruent to one modulo four is congruent to two or three. -/
+theorem emod_four_eq_two_or_three_of_squarefree {n : ℤ} (hn : Squarefree n)
+    (h : n % 4 ≠ 1) : n % 4 = 2 ∨ n % 4 = 3 := by
+  have := not_four_dvd_of_squarefree hn
+  omega
+
+/-- For a squarefree integer `d ≢ 1 (mod 4)` and a non-unit integer `p`, no `r` has both
+`p ∣ 2r` and `p² ∣ r² - d`: any prime divisor `q` of `p` either divides `r` (giving `q² ∣ d`) or
+satisfies `q = ±2` with `r` odd (giving `d ≡ r² ≡ 1 (mod 4)`). This is Dedekind's criterion for
+`ℤ[√d]`. -/
+theorem not_dvd_two_mul_and_sq_dvd_sq_sub_of_squarefree {p d : ℤ} (hp : ¬ IsUnit p)
+    (hd : Squarefree d) (hd4 : d % 4 ≠ 1) (r : ℤ) :
+    ¬ (p ∣ 2 * r ∧ p ^ 2 ∣ r ^ 2 - d) := by
+  rintro ⟨h2r, hsq⟩
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp only [zero_dvd_iff, mul_eq_zero, OfNat.ofNat_ne_zero, false_or, zero_pow two_ne_zero]
+      at h2r hsq
+    simp only [h2r, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_sub,
+      neg_eq_zero] at hsq
+    exact hd.ne_zero hsq
+  obtain ⟨q, hq_irr, hqp⟩ := WfDvdMonoid.exists_irreducible_factor hp hp0
+  have hq : Prime q := UniqueFactorizationMonoid.irreducible_iff_prime.mp hq_irr
+  have h2r' : q ∣ 2 * r := hqp.trans h2r
+  have hsq' : q ^ 2 ∣ r ^ 2 - d := (pow_dvd_pow_of_dvd hqp 2).trans hsq
+  by_cases hqr : q ∣ r
+  · -- `q ∣ r` gives `q² ∣ r²`, hence `q² ∣ d`.
+    have hqd : q * q ∣ d := by
+      have := dvd_sub (pow_dvd_pow_of_dvd hqr 2) hsq'
+      rwa [sub_sub_cancel, sq] at this
+    exact hq.not_isUnit (hd _ hqd)
+  · -- Otherwise `q ∣ 2`, so `q² = 4` and `r` is odd, whence `d ≡ r² ≡ 1 (mod 4)`.
+    have h2 : q ∣ 2 := (hq.dvd_or_dvd h2r').resolve_right hqr
+    have hq4 : q ^ 2 = 4 := by
+      have habs : q.natAbs ∣ 2 := by simpa using Int.natAbs_dvd_natAbs.mpr h2
+      rcases (Nat.dvd_prime Nat.prime_two).mp habs with h | h
+      · exact absurd (Int.isUnit_iff_natAbs_eq.mpr h) hq.not_isUnit
+      · rw [← Int.natAbs_sq, h]
+        norm_num
+    have hodd : r % 2 = 1 := by
+      by_contra hev
+      exact hqr (h2.trans (by omega))
+    rw [hq4] at hsq'
+    obtain ⟨k, hk⟩ := hsq'
+    have hr2 : r ^ 2 % 4 = 1 := by
+      have hr' : r = 2 * (r / 2) + 1 := by omega
+      rw [hr']
+      ring_nf
+      omega
+    omega
+
+/-- For a squarefree integer `d ≡ 1 (mod 4)` and a non-unit integer `p`, no `r` has both
+`p ∣ 2r - 1` and `p² ∣ r² - r - (d - 1)/4`: since `d = (2r - 1)² - 4 (r² - r - (d - 1)/4)`, both
+would force `p² ∣ d`. This is Dedekind's criterion for `ℤ[(1 + √d)/2]`. -/
+theorem not_dvd_two_mul_sub_one_and_sq_dvd_sq_sub_sub_of_squarefree {p d : ℤ} (hp : ¬ IsUnit p)
+    (hd : Squarefree d) (hd4 : d % 4 = 1) (r : ℤ) :
+    ¬ (p ∣ 2 * r - 1 ∧ p ^ 2 ∣ r ^ 2 - r - (d - 1) / 4) := by
+  rintro ⟨⟨t, ht⟩, hsq⟩
+  have h4 : d = (2 * r - 1) ^ 2 - 4 * (r ^ 2 - r - (d - 1) / 4) := by
+    have : 4 * ((d - 1) / 4) = d - 1 := by omega
+    linear_combination -this
+  have hpd : p * p ∣ d := by
+    rw [h4, ht, ← sq]
+    exact dvd_sub (by rw [mul_pow]; exact dvd_mul_right _ _) (dvd_mul_of_dvd_right hsq _)
+  exact hp (hd _ hpd)
+
+/-- Removing an integer square factor preserves the residue modulo eight when the original
+integer is not divisible by four. -/
+theorem emod_eight_eq_of_eq_mul_sq_of_not_four_dvd {n s b : ℤ} (h : n = s * b ^ 2)
+    (hn : ¬ (4 : ℤ) ∣ n) : n % 8 = s % 8 := by
+  have hb : ¬ (2 : ℤ) ∣ b := by
+    rintro ⟨k, rfl⟩
+    apply hn
+    refine ⟨s * k ^ 2, ?_⟩
+    rw [h]
+    ring
+  have hsq : b ^ 2 % 8 = 1 := by
+    have hodd : Odd b := Int.not_even_iff_odd.mp (fun h => hb h.two_dvd)
+    have := Int.dvd_iff_emod_eq_zero.mp (Int.eight_dvd_sq_sub_one_of_odd hodd)
+    omega
+  rw [h, Int.mul_emod, hsq, mul_one, Int.emod_emod]
+
+end TauCeti.Int
+
+/-- For a squarefree integer `n` and any residue `r` not divisible by four, `n % 8 = r` holds if
+and only if `n` lies in the rational square class of an integer congruent to `r` modulo eight. -/
+theorem Squarefree.emod_eight_eq_iff_exists_eq_mul_sq {n r : ℤ} (hn : Squarefree n)
+    (hr : ¬ (4 : ℤ) ∣ r) :
+    n % 8 = r ↔ ∃ (c : ℤ) (q : ℚ), c % 8 = r ∧ (n : ℚ) = c * q ^ 2 := by
+  refine ⟨fun h ↦ ⟨n, 1, h, by simp⟩, ?_⟩
+  rintro ⟨c, q, hc, h⟩
+  have hsq : IsSquare (n * c) := Rat.isSquare_intCast_iff.mp
+    ⟨(c : ℚ) * q, by push_cast; rw [h]; ring⟩
+  obtain ⟨z, hz⟩ := hsq
+  obtain ⟨e, he⟩ : n ∣ z := (hn.dvd_pow_iff_dvd two_ne_zero).mp ⟨c, by simpa [sq] using hz.symm⟩
+  have hce : c = n * e ^ 2 := by
+    rw [he] at hz
+    apply mul_left_cancel₀ hn.ne_zero
+    linear_combination hz
+  have hc4 : ¬ (4 : ℤ) ∣ c := by
+    intro h4
+    exact hr (by omega)
+  exact (TauCeti.Int.emod_eight_eq_of_eq_mul_sq_of_not_four_dvd hce hc4).symm.trans hc
+
+namespace TauCeti.Int
+
+/-- For any residue `r` not divisible by four, an integer lies in the rational square class of an
+integer congruent to `r` modulo eight if and only if its squarefree part is congruent to `r` modulo
+eight. The nonzero square factor excludes zero, which has no squarefree part. -/
+theorem exists_eq_emod_eight_mul_sq_iff_exists_squarefree_emod_eight_mul_sq
+    {n r : ℤ} (hr : ¬ (4 : ℤ) ∣ r) :
+    (∃ (c : ℤ) (q : ℚ), c % 8 = r ∧ q ≠ 0 ∧ (n : ℚ) = c * q ^ 2) ↔
+      ∃ s b : ℤ, Squarefree s ∧ b ≠ 0 ∧ n = s * b ^ 2 ∧ s % 8 = r := by
+  constructor
+  · rintro ⟨c, q, hc, hq, h⟩
+    have hn : n ≠ 0 := by
+      intro hn
+      have hc0 : (c : ℚ) ≠ 0 := by exact_mod_cast (by omega : c ≠ 0)
+      exact mul_ne_zero hc0 (pow_ne_zero 2 hq) (h.symm.trans (by simp [hn]))
+    obtain ⟨b, s, hbs, hs⟩ := exists_sq_mul_squarefree n
+    have hb : b ≠ 0 := by
+      rintro rfl
+      simp [hn.symm] at hbs
+    have hns : n = s * b ^ 2 := by rw [← hbs, mul_comm]
+    have hbQ : (b : ℚ) ≠ 0 := by exact_mod_cast hb
+    refine ⟨s, b, hs, hb, hns, (hs.emod_eight_eq_iff_exists_eq_mul_sq hr).mpr ⟨c, q / b, hc, ?_⟩⟩
+    have hnQ : (n : ℚ) = s * (b : ℚ) ^ 2 := by exact_mod_cast hns
+    field_simp
+    linear_combination h - hnQ
+  · rintro ⟨s, b, -, hb, hn, hs⟩
+    exact ⟨s, b, hs, by exact_mod_cast hb, by exact_mod_cast hn⟩
+
+end TauCeti.Int

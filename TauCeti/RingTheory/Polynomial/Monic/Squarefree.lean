@@ -38,7 +38,7 @@ monic squarefree. Sorting the `q ^ n` monic polynomials of degree `n`
 gives `q ^ n = ∑_{0 ≤ j ≤ n/2} q ^ j * s_{n - 2j}`. Subtracting `q` times the same identity in
 degree `n - 2` isolates `s_n` without solving the recursion. The existence of the factorization is
 Mathlib's `exists_sq_mul_squarefree`, normalized to monic factors; its uniqueness is
-`Squarefree.associated_of_sq_mul_eq_sq_mul`.
+`Squarefree.associated_of_associated_sq_mul`.
 
 ## Main definitions
 
@@ -191,7 +191,8 @@ theorem Monic.eq_of_sq_mul_eq_sq_mul {e₁ e₂ d₁ d₂ : R[X]} (he₁ : e₁.
     (hd₁ : Squarefree d₁) (hd₂ : Squarefree d₂) (h : e₁ ^ 2 * d₁ = e₂ ^ 2 * d₂) :
     e₁ = e₂ ∧ d₁ = d₂ := by
   have he : e₁ = e₂ :=
-    eq_of_monic_of_associated he₁ he₂ (hd₁.associated_of_sq_mul_eq_sq_mul hd₂ he₁.ne_zero h).1
+    eq_of_monic_of_associated he₁ he₂
+      (hd₁.associated_of_associated_sq_mul hd₂ he₁.ne_zero (h ▸ Associated.refl _)).1
   subst he
   exact ⟨rfl, mul_left_cancel₀ (pow_ne_zero 2 he₁.ne_zero) h⟩
 

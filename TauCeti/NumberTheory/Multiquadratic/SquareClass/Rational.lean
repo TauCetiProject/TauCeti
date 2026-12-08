@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Squarefree
+public import Mathlib.Algebra.Squarefree.Basic
 public import TauCeti.FieldTheory.IntermediateField.Rescale
 public import TauCeti.NumberTheory.Multiquadratic.Galois.Kummer
 public import TauCeti.NumberTheory.Multiquadratic.Degree
+import Mathlib.RingTheory.Localization.NumDen
+import TauCeti.Algebra.Group.Even
 import TauCeti.NumberTheory.Multiquadratic.CoprimeSquarefree
 
 /-!
@@ -24,8 +26,8 @@ class, and this changes neither the field generated nor the independence hypothe
 This file carries out that reduction. Multiplying a radicand by a nonzero square multiplies its
 root by a base scalar, so it leaves the generated field alone
 (`TauCeti.IntermediateField.adjoin_range_algebraMap_mul`), and it leaves squareness of subset
-products alone (`isSquare_mul_sq_iff`); every nonzero rational has a squarefree integer in its
-square class (`Rat.exists_squarefree_int_mul_sq`). Combining these turns
+products alone (`IsUnit.isSquare_mul_sq_iff`); every nonzero rational has a squarefree integer in
+its square class (`IsFractionRing.exists_sq_mul_squarefree`). Combining these turns
 `ℚ(√d₁, …, √dₙ)` for arbitrary nonzero rational `dᵢ` into `ℚ(√a₁, …, √aₙ)` for squarefree integers
 `aᵢ`, and lets the degree theorem be fed an integral independence hypothesis.
 
@@ -73,14 +75,14 @@ square exactly when the corresponding subset product of the `a i` is an integer 
 what carries the square-class independence hypothesis between the rational and integral forms.
 
 The `a i` are arbitrary integers here; squarefree representatives are one way to obtain such a
-decomposition, via `Rat.exists_squarefree_int_mul_sq`. -/
+decomposition, via `IsFractionRing.exists_sq_mul_squarefree`. -/
 theorem isSquare_prod_iff_of_eq_mul_sq {ι : Type*} {d : ι → ℚ} {a : ι → ℤ} {c : ι → ℚ}
     {S : Finset ι} (hc : ∀ i ∈ S, c i ≠ 0) (hdec : ∀ i ∈ S, d i = a i * c i ^ 2) :
     IsSquare (∏ i ∈ S, d i) ↔ IsSquare (∏ i ∈ S, a i) := by
   have hprod : ∏ i ∈ S, d i = (∏ i ∈ S, (a i : ℚ)) * (∏ i ∈ S, c i) ^ 2 := by
     rw [← Finset.prod_pow, ← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl hdec
-  rw [hprod, isSquare_mul_sq_iff (Finset.prod_ne_zero_iff.mpr hc), ← Int.cast_prod,
+  rw [hprod, (Finset.prod_ne_zero_iff.mpr hc).isUnit.isSquare_mul_sq_iff, ← Int.cast_prod,
     Rat.isSquare_intCast_iff]
 
 /-- **The multiquadratic degree over `ℚ`, tested on integer representatives.** Let `d : ι → ℚ` be
@@ -90,7 +92,7 @@ radicands, each written as an integer `a i` times the square of a nonzero ration
 
 This is `finrank_adjoin_range` with its independence hypothesis moved to `ℤ`. The `a i` need not be
 squarefree for the statement to hold — squarefreeness is only how one produces such a
-decomposition, via `Rat.exists_squarefree_int_mul_sq`. -/
+decomposition, via `IsFractionRing.exists_sq_mul_squarefree`. -/
 theorem finrank_adjoin_range_of_eq_mul_sq {ι : Type*} [Finite ι] {d : ι → ℚ} {a : ι → ℤ}
     {c : ι → ℚ} {root : ι → L} (hc : ∀ i, c i ≠ 0) (hdec : ∀ i, d i = a i * c i ^ 2)
     (hroot : ∀ i, root i ^ 2 = algebraMap ℚ L (d i))
@@ -136,7 +138,9 @@ theorem exists_squarefree_root_adjoin_eq {ι : Type*} {d : ι → ℚ} (hd : ∀
       (∀ i, d i = a i * c i ^ 2) ∧ (∀ i, root' i = algebraMap ℚ L (c i)⁻¹ * root i) ∧
       (∀ i, root' i ^ 2 = algebraMap ℚ L (a i)) ∧
       adjoin ℚ (Set.range root') = adjoin ℚ (Set.range root) := by
-  choose a c ha hc hac using fun i => Rat.exists_squarefree_int_mul_sq (hd i)
+  choose c a hca ha using fun i => IsFractionRing.exists_sq_mul_squarefree ℤ (d i)
+  have hc : ∀ i, c i ≠ 0 := fun i h => hd i (by simpa [h] using (hca i).symm)
+  have hac : ∀ i, d i = a i * c i ^ 2 := fun i => by simpa [mul_comm] using (hca i).symm
   exact ⟨a, c, fun i => algebraMap ℚ L (c i)⁻¹ * root i, ha, hc, hac, fun _ => rfl,
     fun i => by simpa using sq_algebraMap_inv_mul_eq_of_eq_mul_sq (hc i) (hac i) (hroot i),
     TauCeti.IntermediateField.adjoin_range_algebraMap_mul (fun i => inv_ne_zero (hc i)) root⟩

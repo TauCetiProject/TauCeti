@@ -147,8 +147,11 @@ private theorem exists_mem_candidateGenusField_sq_eq_intCast_of_squarefree {d a 
     rw [mul_pow, hw, ← map_pow, ← map_mul, hkey]
     simp
   · -- Otherwise the two ramification constraints apply, and cut `u` down to a subset.
-    obtain ⟨c, e, hsfc, he, hce⟩ :=
-      Int.exists_squarefree_mul_sq (mul_ne_zero hsfa.ne_zero hd.ne_zero)
+    obtain ⟨e, c, hec, hsfc⟩ := exists_sq_mul_squarefree (a * d)
+    have he : e ≠ 0 := by
+      rintro rfl
+      exact mul_ne_zero hsfa.ne_zero hd.ne_zero (by simpa using hec.symm)
+    have hce : a * d = c * e ^ 2 := by rw [← hec, mul_comm]
     obtain ⟨u, hu, hue, huprod⟩ :=
       (isFundamentalDiscr_fundamentalDiscriminant hsfa).exists_finset_primeDiscriminant
     obtain ⟨hs, hse, hsprod⟩ := genusPrimeDiscriminants_spec hd
@@ -176,7 +179,9 @@ theorem exists_mem_candidateGenusField_sq_eq_intCast {d a : ℤ} (hd : Squarefre
     ∃ z ∈ candidateGenusField hd, z ^ 2 = ((a : ℤ) : ℂ) := by
   by_cases ha : a = 0
   · exact ⟨0, zero_mem _, by simp [ha]⟩
-  obtain ⟨c, e, hsfc, he, hce⟩ := Int.exists_squarefree_mul_sq ha
+  obtain ⟨e, c, hec, hsfc⟩ := exists_sq_mul_squarefree a
+  have he : e ≠ 0 := by rintro rfl; exact ha (by simpa using hec.symm)
+  have hce : a = c * e ^ 2 := by rw [← hec, mul_comm]
   have he' : (e : M) ≠ 0 := Int.cast_ne_zero.mpr he
   have hxe : (x / e) ^ 2 = algebraMap ℤ M c := by
     rw [div_pow, hx, hce]

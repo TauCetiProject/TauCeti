@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import Mathlib.RingTheory.Localization.NumDen
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.Multiquadratic.Prime.Radicands
 
@@ -26,7 +27,7 @@ The class of a prime is represented by the continuous square-root character: its
 that these classes are nonzero over a genuinely infinite profinite Galois group.
 
 The arithmetic inputs are Mathlib's `Rat.isSquare_iff_even_factorization`, the squarefree
-decomposition `Rat.exists_squarefree_int_mul_sq`, and the distinct-prime square-class
+decomposition `IsFractionRing.exists_sq_mul_squarefree`, and the distinct-prime square-class
 independence theorem `TauCeti.Multiquadratic.not_isSquare_prod_primes_of_injective`.
 
 ## References
@@ -57,7 +58,9 @@ theorem exists_squarefree_int_kummerClass
   have ha : kummerClass a = x := by
     rw [← kummerSquareClassEquiv_squareClass]
     simp [a]
-  obtain ⟨d, c, hd, hc, hdec⟩ := Rat.exists_squarefree_int_mul_sq a.ne_zero
+  obtain ⟨c, d, hcd, hd⟩ := IsFractionRing.exists_sq_mul_squarefree ℤ (a : ℚ)
+  have hc : c ≠ 0 := by rintro rfl; exact a.ne_zero (by simpa using hcd.symm)
+  have hdec : (a : ℚ) = d * c ^ 2 := by simpa [mul_comm] using hcd.symm
   have hd0 : (d : ℚ) ≠ 0 := by exact_mod_cast hd.ne_zero
   let u := Units.mk0 (d : ℚ) hd0
   let v := Units.mk0 c hc

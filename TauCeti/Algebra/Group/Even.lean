@@ -18,8 +18,8 @@ is a square (`TauCeti.isSquare_zpow_or_isSquare_zpow_or_isSquare_zpow_mul_zpow`)
 `m`, `n` and `m + n` is even.
 
 A unit square factor does not change whether an element is a square
-(`IsUnit.isSquare_sq_mul_iff`), and neither does a multiplicative equivalence
-(`MulEquiv.isSquare_apply_iff`, with additive version `AddEquiv.even_apply_iff`).
+(`IsUnit.isSquare_sq_mul_iff`, `IsUnit.isSquare_mul_sq_iff`), and neither does a multiplicative
+equivalence (`MulEquiv.isSquare_apply_iff`, with additive version `AddEquiv.even_apply_iff`).
 
 If all but the last entries of two finite families agree modulo squares, agreement of their
 products modulo squares determines the last entry. This is useful when prescribing the last
@@ -55,13 +55,21 @@ theorem isSquare_div_of_isSquare_prod_div_prod
 
 end TauCeti
 
-/-- Multiplying by the square of a unit does not change whether an element is a square. -/
+/-- Multiplying on the left by the square of a unit does not change whether an element is a
+square. -/
 @[simp]
 theorem IsUnit.isSquare_sq_mul_iff {M : Type*} [CommMonoid M] {u x : M} (hu : IsUnit u) :
     IsSquare (u ^ 2 * x) ↔ IsSquare x := by
   refine ⟨fun h ↦ ?_, fun ⟨r, hr⟩ ↦ ⟨u * r, by rw [hr, mul_mul_mul_comm, sq]⟩⟩
   have := (IsSquare.sq (↑hu.unit⁻¹ : M)).mul h
   rwa [← mul_assoc, ← mul_pow, hu.val_inv_mul, one_pow, one_mul] at this
+
+/-- Multiplying on the right by the square of a unit does not change whether an element is a
+square. -/
+@[simp]
+theorem IsUnit.isSquare_mul_sq_iff {M : Type*} [CommMonoid M] {u x : M} (hu : IsUnit u) :
+    IsSquare (x * u ^ 2) ↔ IsSquare x :=
+  mul_comm x _ ▸ hu.isSquare_sq_mul_iff
 
 /-- A multiplicative equivalence preserves and reflects squares. -/
 @[to_additive (attr := simp) /-- An additive equivalence preserves and reflects even elements. -/]

@@ -115,7 +115,7 @@ theorem candidateGenusFieldNegativeSign_mem (hd : Squarefree d) (hpos : 0 < d) :
     rw [mem_candidateGenusFieldRelativeSignSubmodule_iff]
     exact Finset.sum_eq_zero fun P _ => (Finset.notMem_empty P.val (hempty ▸ P.property)).elim
   · have hnsq : ¬ IsSquare ((d : ℤ) : ℚ) :=
-      not_isSquare_intCast_of_squarefree_of_ne_one hd hne
+      hd.isSquare_intCast_iff_eq_one.not.mpr hne
     rw [← candidateGenusFieldBaseGenusCharLinearMap_narrowDefect hd hnsq hpos,
       ← range_candidateGenusFieldBaseGenusCharLinearMap hd hnsq]
     exact ⟨candidateGenusFieldBaseNarrowDefect hd hnsq, rfl⟩

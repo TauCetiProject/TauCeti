@@ -8,13 +8,14 @@ module
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.Algebra.Squarefree
 import Mathlib.Data.Rat.Squarefree
+import Mathlib.RingTheory.Localization.NumDen
 import Mathlib.Tactic.LinearCombination
 
 /-!
 # The squarefree part of a rational number
 
 Every nonzero rational number `u` can be written uniquely as `u = d * c ^ 2` with `d` a squarefree
-integer and `c` a nonzero rational (`Rat.exists_squarefree_int_mul_sq` and
+integer and `c` a nonzero rational (`IsFractionRing.exists_sq_mul_squarefree` and
 Mathlib's `Rat.sq_mul_squarefree_unique`). This file names that integer `Rat.squarefreePart u`,
 with the convention `Rat.squarefreePart 0 = 0`. It is the canonical integer representative of the
 square class of `u` in `ℚˣ / (ℚˣ) ^ 2`: it keeps the sign of `u`, it is unchanged by multiplying
@@ -53,14 +54,16 @@ namespace Rat
 integer `d` such that `u = d * c ^ 2` for some nonzero rational `c` (`Rat.squarefreePart_eq_iff`);
 its sign is the sign of `u`. By convention the squarefree part of `0` is `0`. -/
 noncomputable def squarefreePart (u : ℚ) : ℤ :=
-  if hu : u = 0 then 0 else (exists_squarefree_int_mul_sq hu).choose
+  if u = 0 then 0 else (IsFractionRing.exists_sq_mul_squarefree ℤ u).choose_spec.choose
 
 /-- The squarefree part of a nonzero rational is squarefree and represents its square class. -/
 private theorem squarefreePart_spec {u : ℚ} (hu : u ≠ 0) :
     Squarefree u.squarefreePart ∧ ∃ c : ℚ, c ≠ 0 ∧ u = u.squarefreePart * c ^ 2 := by
-  simp only [squarefreePart, hu, ↓reduceDIte]
-  obtain ⟨c, hsf, hc, h⟩ := (exists_squarefree_int_mul_sq hu).choose_spec
-  exact ⟨hsf, c, hc, h⟩
+  simp only [squarefreePart, hu, ↓reduceIte]
+  have h := (IsFractionRing.exists_sq_mul_squarefree ℤ u).choose_spec.choose_spec
+  refine ⟨h.2, (IsFractionRing.exists_sq_mul_squarefree ℤ u).choose,
+    fun hc ↦ left_ne_zero_of_mul (h.1.trans_ne hu) (by rw [hc, zero_pow two_ne_zero]), ?_⟩
+  exact h.1.symm.trans (by rw [eq_intCast, mul_comm])
 
 /-- The squarefree part of `0` is `0`, by convention. -/
 @[simp]
@@ -113,8 +116,10 @@ theorem exists_intCast_eq_squarefreePart_mul_sq (n : ℤ) :
     ∃ b : ℤ, b ≠ 0 ∧ n = (n : ℚ).squarefreePart * b ^ 2 := by
   rcases eq_or_ne n 0 with rfl | hn
   · exact ⟨1, one_ne_zero, by simp⟩
-  obtain ⟨a, b, ha, hb, rfl⟩ := Int.exists_squarefree_mul_sq hn
-  rw [(squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
+  obtain ⟨b, a, hba, ha⟩ := exists_sq_mul_squarefree n
+  have hb : b ≠ 0 := by rintro rfl; simp [hn.symm] at hba
+  have hab : n = a * b ^ 2 := by rw [← hba, mul_comm]
+  rw [hab, (squarefreePart_eq_iff ha).mpr ⟨b, by exact_mod_cast hb, by push_cast; ring⟩]
   exact ⟨b, hb, rfl⟩
 
 /-- The squarefree part of an integer divides it: the square factor removed from an integer is

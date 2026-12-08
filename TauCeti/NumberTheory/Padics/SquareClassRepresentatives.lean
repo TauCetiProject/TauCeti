@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.PadicTwo
-import TauCeti.Algebra.Squarefree
+import TauCeti.Algebra.Group.Even
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -176,7 +176,7 @@ theorem existsUnique_exists_isSquare_mul_dyadicGlobalTwist_div_five_pow {c : ℚ
       rw [dyadicRepresentative_eq_dyadicGlobalTwist_mul]
       push_cast
       field_simp
-    rw [h, isSquare_mul_sq_iff hu]
+    rw [h, hu.isUnit.isSquare_mul_sq_iff]
   obtain ⟨⟨e, a, b⟩, ht, huniq⟩ := existsUnique_isSquare_div_dyadicRepresentative hc
   refine ⟨(e, a), ⟨b, (key e a b).mpr ht⟩, ?_⟩
   rintro ⟨e', a'⟩ ⟨b', h'⟩

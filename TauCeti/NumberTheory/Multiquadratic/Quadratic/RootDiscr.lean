@@ -37,7 +37,7 @@ theorem sqrt_abs_fundamentalDiscriminant_le_rootDiscr_of_sq_eq
   · subst d
     simpa [fundamentalDiscriminant_of_mod_four_eq_one (by decide : (1 : ℤ) % 4 = 1)] using
       TauCeti.NumberField.one_le_rootDiscr E
-  have hnsq := not_isSquare_intCast_of_squarefree_of_ne_one hsf h
+  have hnsq := hsf.isSquare_intCast_iff_eq_one.not.mpr h
   have hdeg : Module.finrank ℚ (adjoin ℚ ({z} : Set E)) = 2 :=
     TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare (by
       rw [hz, IsScalarTower.algebraMap_apply ℤ ℚ E, algebraMap_int_eq, Int.coe_castRingHom]) hnsq

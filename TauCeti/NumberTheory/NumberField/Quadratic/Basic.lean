@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Discriminant
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.FieldTheory.Trace
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
-import TauCeti.Algebra.Squarefree
+import Mathlib.RingTheory.Localization.NumDen
 import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
@@ -202,7 +202,7 @@ conclusion does not mention `θ` or `d` holds for every quadratic field.
 Take any irrational `x ∈ K` and write `x² = b + ax`; completing the square, `y = 2x - a` squares to
 the rational `e = a² + 4b`, which is nonzero because `y` is irrational. Representing the square
 class of `e` by a squarefree integer, `e = d · c²` with `c : ℚ` nonzero
-(`Rat.exists_squarefree_int_mul_sq`), the irrational `y / c` squares to `d`. -/
+(`IsFractionRing.exists_sq_mul_squarefree`), the irrational `y / c` squares to `d`. -/
 theorem exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top (hK : finrank ℚ K = 2) :
     ∃ (θ : 𝓞 K) (d : ℤ), minpoly ℤ θ = X ^ 2 - C d ∧ Algebra.adjoin ℚ {(θ : K)} = ⊤ ∧
       Squarefree d := by
@@ -228,7 +228,9 @@ theorem exists_minpoly_eq_X_sq_sub_C_and_adjoin_eq_top (hK : finrank ℚ K = 2) 
       rw [map_zero]
       exact ((pow_eq_zero_iff two_ne_zero).mp (by rw [hy2, h0, map_zero])).symm⟩
   -- Represent the square class of `e` by a squarefree integer `d`; the square root shrinks by `c`.
-  obtain ⟨d, c, hd, hc0, hdc⟩ := Rat.exists_squarefree_int_mul_sq he0
+  obtain ⟨c, d, hcd, hd⟩ := IsFractionRing.exists_sq_mul_squarefree ℤ e
+  have hc0 : c ≠ 0 := by rintro rfl; exact he0 (by simpa using hcd.symm)
+  have hdc : e = d * c ^ 2 := by simpa [mul_comm] using hcd.symm
   have hcK : algebraMap ℚ K c ≠ 0 := fun h0 => hc0 ((map_eq_zero _).mp h0)
   have hw2 : (y / algebraMap ℚ K c) ^ 2 = (d : K) := by
     rw [div_pow, hy2, hdc, map_mul, map_pow, mul_div_assoc,

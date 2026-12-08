@@ -97,9 +97,7 @@ factorization of its fundamental discriminant is empty. -/
 @[simp]
 theorem genusPrimeDiscriminants_eq_empty_of_isSquare {d : ℤ} (hd : Squarefree d)
     (hsq : IsSquare (((d : ℤ) : ℚ))) : genusPrimeDiscriminants hd = ∅ := by
-  have hd1 : d = 1 := by
-    by_contra h
-    exact not_isSquare_intCast_of_squarefree_of_ne_one hd h hsq
+  have hd1 : d = 1 := hd.isSquare_intCast_iff_eq_one.mp hsq
   subst hd1
   exact genusPrimeDiscriminants_eq hd (by simp) (by simp)
 
