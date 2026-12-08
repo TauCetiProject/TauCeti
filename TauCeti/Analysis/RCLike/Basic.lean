@@ -18,6 +18,7 @@ public import Mathlib.Analysis.RCLike.Basic
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
 * `TauCeti.RCLike.mem_unitary_iff_norm_eq_one`: a scalar is unitary exactly when it has norm `1`.
+* `RCLike.div_conj_eq_div_norm_sq`: division by the conjugate squares the normalized scalar.
 * `RCLike.star_inv_norm_smul_mul_self`, `RCLike.star_inv_norm_smul_mul`,
   `RCLike.star_mul_inv_norm_smul`: the phase `ω = ‖z‖⁻¹ • z` of a nonzero scalar `z` satisfies
   `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
@@ -107,6 +108,13 @@ theorem re_eq_norm {z : K} : re z = ‖z‖ ↔ 0 ≤ z := by
   exact ofReal_nonneg.2 (norm_nonneg z)
 
 end ComplexOrder
+
+/-- Division by the conjugate squares the normalized scalar `z / ‖z‖`, including at zero. -/
+theorem div_conj_eq_div_norm_sq (z : K) : z / conj z = (z / (‖z‖ : K)) ^ 2 := by
+  by_cases hz : z = 0
+  · simp [hz]
+  · rw [div_pow, ← RCLike.mul_conj]
+    field_simp
 
 /-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj ω * ω = 1`. -/
 theorem star_inv_norm_smul_mul_self {z : K} (hz : z ≠ 0) :

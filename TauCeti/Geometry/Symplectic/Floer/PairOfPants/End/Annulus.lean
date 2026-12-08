@@ -72,7 +72,7 @@ Jacobian rule for the pullback of a two-form (`TauCeti.mpullback_comp_apply_eq_d
 chart stays in `S` a little below the circle at height `0`
 (`TauCeti.ThricePuncturedSphere.Puncture.cylindricalEndLift_ne_zero_and_ne_one_of_neg_log_two_lt`),
 so the composites with `u` are first replaced by globally `C¹` maps that agree with them on the
-closed annuli.
+closed annuli, through the clamped end charts `TauCeti.Floer.endClampChart`.
 
 ## References
 
@@ -126,22 +126,40 @@ private theorem contDiff_heightClamp {n : ℕ∞} : ContDiff ℝ n heightClamp :
   contDiff_id.mul (smoothTransition.contDiff.comp (contDiff_const.add (contDiff_const.mul
     contDiff_id)))
 
-/-- The end chart of `q` with its signed height clamped by `heightClamp`: it agrees with the end
-chart where `±s ≥ 0`, and lies in `S` everywhere. -/
-private def endClampChart (q : Puncture) (z : ℝ × ℝ) : ℝ × ℝ :=
+/-- The **clamped end chart** of `q`: the end chart with its signed height `±s` replaced by a smooth
+function of it which is the identity on `[0, ∞)` and stays above `-1/10`. It agrees with the end
+chart where `±s ≥ 0` (`TauCeti.Floer.endClampChart_of_nonneg`), lies in `S` everywhere
+(`TauCeti.Floer.endClampChart_mem_thricePuncturedSphereReal`) and is smooth
+(`TauCeti.Floer.contDiff_endClampChart`), so a map `C^n` on `S` composed with it is `C^n` on the
+whole plane (`TauCeti.Floer.contMDiff_comp_endClampChart`). -/
+def endClampChart (q : Puncture) (z : ℝ × ℝ) : ℝ × ℝ :=
   endChart q (q.endSign * heightClamp (q.endSign * z.1), z.2)
 
-private theorem endClampChart_of_nonneg {q : Puncture} {z : ℝ × ℝ} (hz : 0 ≤ q.endSign * z.1) :
+/-- The clamped end chart agrees with the end chart where `±s ≥ 0`. -/
+theorem endClampChart_of_nonneg {q : Puncture} {z : ℝ × ℝ} (hz : 0 ≤ q.endSign * z.1) :
     endClampChart q z = endChart q z := by
   rw [endClampChart, heightClamp_of_nonneg hz, Puncture.endSign_mul_endSign_mul]
 
-private theorem endClampChart_eventuallyEq {q : Puncture} {z : ℝ × ℝ}
+/-- Along an input end the clamped end chart is the end chart at the heights `s ≥ 0`. -/
+theorem endClampChart_of_ne_inf_of_nonneg {q : Puncture} (hq : q ≠ .inf) {z : ℝ × ℝ}
+    (hz : 0 ≤ z.1) : endClampChart q z = endChart q z :=
+  endClampChart_of_nonneg (by rwa [Puncture.endSign_eq_one hq, one_mul])
+
+/-- The clamped end chart agrees with the end chart near every point with `±s > 0`. -/
+theorem endClampChart_eventuallyEq {q : Puncture} {z : ℝ × ℝ}
     (hz : 0 < q.endSign * z.1) : endClampChart q =ᶠ[𝓝 z] endChart q := by
   have hc : Continuous fun w : ℝ × ℝ ↦ q.endSign * w.1 := continuous_const.mul continuous_fst
   exact Filter.eventually_of_mem (hc.isOpen_preimage _ isOpen_Ioi |>.mem_nhds hz) fun w hw ↦
     endClampChart_of_nonneg (le_of_lt hw)
 
-private theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : ℝ × ℝ) :
+/-- Along an input end the clamped end chart agrees with the end chart near every point with
+`s > 0`. -/
+theorem endClampChart_eventuallyEq_of_ne_inf {q : Puncture} (hq : q ≠ .inf) {z : ℝ × ℝ}
+    (hz : 0 < z.1) : endClampChart q =ᶠ[𝓝 z] endChart q :=
+  endClampChart_eventuallyEq (by rwa [Puncture.endSign_eq_one hq, one_mul])
+
+/-- The clamped end chart takes values in the pair of pants. -/
+theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : ℝ × ℝ) :
     endClampChart q z ∈ thricePuncturedSphereReal := by
   refine endChart_mem_thricePuncturedSphereReal_of_neg_log_two_lt ?_
   rw [Puncture.endSign_mul_endSign_mul]
@@ -150,7 +168,13 @@ private theorem endClampChart_mem_thricePuncturedSphereReal (q : Puncture) (z : 
   have hl := Real.log_two_gt_d9
   nlinarith [Real.pi_pos]
 
-private theorem contDiff_endClampChart (q : Puncture) {n : ℕ∞} :
+/-- The clamped end chart has period one in the angular coordinate. -/
+theorem endClampChart_add_one (q : Puncture) (s t : ℝ) :
+    endClampChart q (s, t + 1) = endClampChart q (s, t) := by
+  simp only [endClampChart, endChart_add_one]
+
+/-- The clamped end chart is smooth. -/
+theorem contDiff_endClampChart (q : Puncture) {n : ℕ∞} :
     ContDiff ℝ n (endClampChart q) :=
   (contDiff_endChart q n).comp
     ((contDiff_const.mul (contDiff_heightClamp.comp (contDiff_const.mul contDiff_fst))).prodMk
@@ -160,7 +184,9 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologi
   {I : ModelWithCorners ℝ E HM} [TopologicalSpace M] [ChartedSpace HM M]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-private theorem contMDiff_comp_endClampChart {n : ℕ∞} {u : ℝ × ℝ → M}
+/-- A map `C^n` on the pair of pants composed with the clamped end chart is `C^n` on the whole
+plane. -/
+theorem contMDiff_comp_endClampChart {n : ℕ∞} {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) (q : Puncture) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ endClampChart q) :=
   hu.comp_contMDiff (contDiff_endClampChart q).contMDiff

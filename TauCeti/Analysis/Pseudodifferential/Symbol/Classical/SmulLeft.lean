@@ -18,7 +18,9 @@ symbol is `TauCeti.Symbol.smulLeft` (`TauCeti.ClassicalSymbol.toSymbol_smulLeft`
 coefficient and quantization are `TauCeti.Symbol.coefficient_smulLeft` and
 `TauCeti.Symbol.quantizeSchwartzValue_smulLeft`, its homogeneous terms are `ψ(x) aⱼ(x, ξ)`
 (`TauCeti.ClassicalSymbol.coefficient_term_smulLeft`), and its principal symbol is
-`ψ(x) σ(a)(x, ξ)` (`TauCeti.ClassicalSymbol.coefficient_principal_smulLeft`).
+`ψ(x) σ(a)(x, ξ)` (`TauCeti.ClassicalSymbol.coefficient_principal_smulLeft`). For compactly
+supported `ψ` it has compact spatial support
+(`TauCeti.ClassicalSymbol.hasCompactSpatialSupport_smulLeft`).
 -/
 
 public section
@@ -64,5 +66,12 @@ theorem coefficient_term_smulLeft (j : ℕ) (x ξ : CoordinateSpace n) :
 theorem coefficient_principal_smulLeft (x ξ : CoordinateSpace n) :
     (smulLeft hψ a).principal.coefficient (x, ξ) = ψ x • a.principal.coefficient (x, ξ) := by
   simp
+
+/-- Multiplying a classical symbol by a compactly supported smooth function of the position gives a
+symbol with compact spatial support, so it can be the right factor of a composition symbol. -/
+theorem hasCompactSpatialSupport_smulLeft (hψc : HasCompactSupport ψ) :
+    (smulLeft hψ a).toSymbol.HasCompactSpatialSupport := by
+  rw [toSymbol_smulLeft]
+  exact Symbol.hasCompactSpatialSupport_smulLeft hψ hψc a.toSymbol
 
 end TauCeti.ClassicalSymbol

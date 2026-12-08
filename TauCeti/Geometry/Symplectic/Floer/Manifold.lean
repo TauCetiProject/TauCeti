@@ -59,6 +59,9 @@ these definitions recover the vector-space ones of `TauCeti.Geometry.Symplectic.
   `SmoothTwoForm.floerEnergyDensity_add_const`: adding a target-independent one-form to the
   perturbation adds its exterior derivative to the curvature, and changes neither the Floer
   equation nor the energy density.
+* `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_iff`,
+  `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_zero_left_iff`: the perturbed derivative is
+  complex linear exactly when the coordinate Floer equation holds.
 * `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_eq`: the pointwise energy identity.
 * `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_zero_left_eq_symplecticFormAt`,
   `SmoothTwoForm.IsNondegenerate.floerEnergyDensity_zero_left_nonneg`,
@@ -174,6 +177,18 @@ theorem isComplexLinearMap_perturbedMFDeriv_iff (ω : SmoothTwoForm I M)
   · intro h
     rw [add_eq_zero_iff_eq_neg] at h
     rw [h, map_neg, AlmostComplexStructure.apply_apply, neg_neg]
+
+/-- With no `ds` perturbation, the perturbed derivative of `u` at `z` is complex linear for `J`
+exactly when the coordinate Floer equation `∂_s u + J (∂_t u - X_{K_t}(u)) = 0` holds at `z`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_zero_left_iff {ω : SmoothTwoForm I M}
+    {Kt : ℝ × ℝ → M → ℝ} {u : ℝ × ℝ → M} {z : ℝ × ℝ}
+    {J : AlmostComplexStructure (TangentSpace I (u z))} :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) Kt u z).toLinearMap ↔
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+        J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+          ω.hamiltonianVectorField (Kt z) (u z)) = 0 := by
+  simpa using ω.isComplexLinearMap_perturbedMFDeriv_iff (fun _ _ ↦ 0) Kt u z J
 
 /-- The perturbed derivative at `z` only depends on the values `K_s(z)` and `K_t(z)` of the
 perturbation at `z`, not on its derivatives. -/

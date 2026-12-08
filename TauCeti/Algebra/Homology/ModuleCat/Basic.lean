@@ -106,8 +106,18 @@ a chain map restricts from the preimage of the target boundaries
 `HomologicalComplex.Hom.comapBoundaryMap` and `HomologicalComplex.Hom.boundaryMap` form an exact
 pair (`HomologicalComplex.Hom.exact_comapBoundaryMap_boundaryMap`).  A chain map of complexes of
 modules that acts by a scalar on the degree-`n` term acts by the same scalar on the degree-`n`
-homology (`HomologicalComplex.homologyMap_apply_eq_smul`).  A family of chain endomorphisms that is
-locally nilpotent on the degree-`n` term is locally nilpotent on the degree-`n` homology
+homology (`HomologicalComplex.homologyMap_apply_eq_smul`).  Powers of a chain endomorphism act
+degreewise and on homology as the powers of its components (`HomologicalComplex.moduleCat_pow_f`,
+`HomologicalComplex.moduleCat_homologyMap_pow`).  Cycles and homology in a degree
+whose term is finite are finite (`HomologicalComplex.finite_cycles`,
+`HomologicalComplex.finite_homology`). For a retract `L` of `K`, the inclusion `L ⟶ K` induces an
+injection on homology and the retraction `K ⟶ L` a surjection
+(`CategoryTheory.Retract.homologyMap_i_injective`,
+`CategoryTheory.Retract.homologyMap_r_surjective`), and the inclusion and the idempotent
+`K ⟶ L ⟶ K` induce maps on homology with the same image
+(`CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_comp`).  A family of chain
+endomorphisms that is locally nilpotent on the degree-`n` term is locally nilpotent on the
+degree-`n` homology
 (`HomologicalComplex.iSup_wordKer_homologyMap_eq_top`), since the homology is a quotient of the
 cycles, a submodule of the term.
 For a chain map `φ : L ⟶ K` injective in degree `c.next n`, the class of a cycle `z` of `K`
@@ -393,6 +403,62 @@ lemma homologyMap_apply_eq_smul (φ : K ⟶ K) (r : R)
   have hc : cyclesMap φ n z = r • z := K.moduleCat_iCycles_injective n <| by
     rw [moduleCat_iCycles_cyclesMap_apply, hφ, map_smul]
   rw [moduleCat_homologyMap_homologyπ, hc, map_smul]
+
+variable {K} in
+/-- The degree-`n` component of a power of a chain endomorphism of a complex of modules is the
+power of its degree-`n` component. -/
+lemma moduleCat_pow_f (φ : K ⟶ K) (k : ℕ) :
+    ((End.of φ ^ k).asHom.f n).hom = (φ.f n).hom ^ k :=
+  -- `φ ↦ (φ.f n).hom` is a monoid homomorphism on endomorphisms.
+  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((eval _ c n).mapEnd K)) (End.of φ) k
+
+variable {K} in
+/-- The map induced on degree-`n` homology by a power of a chain endomorphism of a complex of
+modules is the power of the map it induces. -/
+lemma moduleCat_homologyMap_pow (φ : K ⟶ K) (k : ℕ) :
+    (homologyMap (End.of φ ^ k).asHom n).hom = (homologyMap φ n).hom ^ k :=
+  -- `φ ↦ (homologyMap φ n).hom` is a monoid homomorphism on endomorphisms.
+  map_pow ((ModuleCat.endRingEquiv _).toMonoidHom.comp ((homologyFunctor _ c n).mapEnd K))
+    (End.of φ) k
+
+/-- The degree-`n` cycles of a complex of modules whose degree-`n` term is finite form a finite
+set. -/
+instance finite_cycles [Finite (K.X n)] : Finite (K.cycles n) :=
+  .of_injective _ (K.moduleCat_iCycles_injective n)
+
+/-- The degree-`n` homology of a complex of modules whose degree-`n` term is finite is a finite
+set. -/
+instance finite_homology [Finite (K.X n)] : Finite (K.homology n) :=
+  .of_surjective _ (K.moduleCat_homologyπ_surjective n)
+
+variable {K} in
+/-- For a retract `h` of a complex of modules `K`, the map induced on degree-`n` homology by the
+inclusion `h.i` is injective, with left inverse the map induced by `h.r`. -/
+lemma _root_.CategoryTheory.Retract.homologyMap_i_injective
+    {L : HomologicalComplex (ModuleCat R) c} (h : Retract L K) :
+    Function.Injective (homologyMap h.i n) :=
+  Function.LeftInverse.injective (g := homologyMap h.r n) fun x ↦ by
+    rw [← ConcreteCategory.comp_apply, ← homologyMap_comp, h.retract, homologyMap_id,
+      ConcreteCategory.id_apply]
+
+variable {K} in
+/-- For a retract `h` of a complex of modules `K`, the map induced on degree-`n` homology by the
+retraction `h.r` is surjective, with right inverse the map induced by `h.i`. -/
+lemma _root_.CategoryTheory.Retract.homologyMap_r_surjective
+    {L : HomologicalComplex (ModuleCat R) c} (h : Retract L K) :
+    Function.Surjective (homologyMap h.r n) :=
+  Function.RightInverse.surjective (g := homologyMap h.i n) fun x ↦ by
+    rw [← ConcreteCategory.comp_apply, ← homologyMap_comp, h.retract, homologyMap_id,
+      ConcreteCategory.id_apply]
+
+variable {K} in
+/-- For a retract `h` of a complex of modules `K`, the map induced on degree-`n` homology by the
+inclusion `h.i` has the same image as the map induced by the idempotent `h.r ≫ h.i`. -/
+lemma _root_.CategoryTheory.Retract.range_homologyMap_i_eq_range_homologyMap_comp
+    {L : HomologicalComplex (ModuleCat R) c} (h : Retract L K) :
+    LinearMap.range (homologyMap h.i n).hom = LinearMap.range (homologyMap (h.r ≫ h.i) n).hom := by
+  rw [homologyMap_comp, ModuleCat.hom_comp, LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.2 (h.homologyMap_r_surjective n))]
 
 variable {n} in
 /-- A degree-`n` cycle of a homological complex of modules has zero homology class exactly when it

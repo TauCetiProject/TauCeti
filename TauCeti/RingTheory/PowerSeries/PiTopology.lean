@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.LinearTopology
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Evaluation
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
@@ -29,6 +30,8 @@ factors that can affect it. Over a discrete commutative ring, the coefficientwis
   admissible evaluation point in the coefficientwise topology.
 * `PowerSeries.WithPiTopology.continuous_map`: continuous coefficient maps induce continuous
   maps of formal series.
+* `PowerSeries.WithPiTopology.continuous_derivative`: the formal derivative is continuous for the
+  coefficientwise topology.
 * `PowerSeries.WithPiTopology.hasProd_of_X_pow_dvd_sub_one`: convergence and finite-cutoff
   coefficients for products whose factors approach `1` modulo increasing powers of `X`.
 * `PowerSeries.WithPiTopology.isAdic_span_X`: over a discrete commutative ring, the
@@ -112,6 +115,16 @@ theorem continuous_map {R A : Type*} [Semiring R] [Semiring A]
   refine continuous_iff_continuousAt.mpr fun f ↦
     (tendsto_iff_coeff_tendsto A _ _ _).mpr fun n ↦ ?_
   simpa only [coeff_map, Function.comp_def] using (hφ.comp (continuous_coeff R n)).tendsto f
+
+/-- The formal derivative `d⁄dX` is continuous for the coefficientwise topology, since each
+coefficient of `d⁄dX f` is a multiple of a coefficient of `f`. -/
+@[fun_prop]
+theorem continuous_derivative {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] : Continuous (derivative (R := R)) := by
+  refine continuous_iff_continuousAt.mpr fun f ↦
+    (tendsto_iff_coeff_tendsto R _ _ _).mpr fun n ↦ ?_
+  simpa only [coeff_derivative] using
+    ((continuous_coeff R (n + 1)).mul_const _).tendsto f
 
 variable {R ι : Type*} [CommRing R] [TopologicalSpace R]
 

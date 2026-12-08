@@ -45,6 +45,8 @@ order of `F[G]`; in characteristic zero it holds for every semisimple algebra.
 
 ## Main results
 
+* `TauCeti.IntegralOrder.isMaximalOrder_map_iff`: an isomorphism of `F`-algebras carries maximal
+  orders to maximal orders.
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralClosure`: in a commutative algebra in which
   the integral closure of `R` is an order, the integral closure is the unique maximal order.
 * `TauCeti.IntegralOrder.IsMaximalOrder.mem_of_isIntegral`: in a commutative algebra, a maximal
@@ -100,6 +102,24 @@ theorem isOrder (h : IsMaximalOrder F Λ) : IsOrder F Λ :=
   h.prop
 
 end IsMaximalOrder
+
+/-- **Maximal orders are transported by isomorphisms.** For an isomorphism `e : E ≃ₐ[F] E'` of
+`F`-algebras, the image of `Λ` under `e` is a maximal `R`-order in `E'` exactly when `Λ` is a
+maximal `R`-order in `E`. Conjugation by an invertible element of `E` is the main example. -/
+theorem isMaximalOrder_map_iff [Algebra R F] [IsScalarTower R F E] {E' : Type*} [Ring E']
+    [Algebra F E'] [Algebra R E'] [IsScalarTower R F E'] (e : E ≃ₐ[F] E') :
+    IsMaximalOrder F (Λ.map (e.restrictScalars R : E →ₐ[R] E')) ↔ IsMaximalOrder F Λ := by
+  refine ⟨fun h => ⟨(isOrder_map_iff e).1 h.isOrder, fun Γ hΓ hle x hx => ?_⟩,
+    fun h => ⟨(isOrder_map_iff e).2 h.isOrder, fun Γ hΓ hle x hx => ?_⟩⟩
+  · -- `e x` lies in the image of `Γ`, an order containing the image of `Λ`
+    obtain ⟨y, hy, hyx⟩ := h.2 ((isOrder_map_iff e).2 hΓ) (Subalgebra.map_mono hle)
+      (Subalgebra.mem_map.2 ⟨x, hx, rfl⟩)
+    rwa [← e.injective hyx]
+  · -- the image of `Γ` under `e.symm` is an order containing `Λ`
+    have hΛ : Λ ≤ Γ.map (e.symm.restrictScalars R : E' →ₐ[R] E) := fun y hy =>
+      Subalgebra.mem_map.2 ⟨e y, hle (Subalgebra.mem_map.2 ⟨y, hy, rfl⟩), e.symm_apply_apply y⟩
+    exact Subalgebra.mem_map.2 ⟨e.symm x, h.2 ((isOrder_map_iff e.symm).2 hΓ) hΛ
+      (Subalgebra.mem_map.2 ⟨x, hx, rfl⟩), e.apply_symm_apply x⟩
 
 end Basic
 

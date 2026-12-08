@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -57,7 +59,10 @@ Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
-`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). The `p`-th power of an
+`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). An interval `[a, b]`
+with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function with
+`t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
+(`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`). The `p`-th power of an
 `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
 `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
 `TauCeti.eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral`), so bounds between such seminorms become
@@ -79,6 +84,10 @@ disjoint, each of `dt / t`-measure `|μ| log b`. Integrating over them compares 
 function that dominates its `j`-th term on the `j`-th interval: the sum of the sequence is at most
 `(|μ| log b)⁻¹` times the integral (`TauCeti.ofReal_mul_tsum_le_lintegral_multHaar`), and likewise
 for `ℓ^q` and `L^q(dt / t)` norms (`TauCeti.ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`).
+Conversely a function that is a.e. strongly measurable on the union of the intervals and is
+dominated on the `j`-th interval by the `j`-th term of a sequence has `L^q(dt / t)` norm on their
+union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
+(`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
 integrals against `dt / t`.
@@ -138,6 +147,26 @@ theorem multHaar_Icc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     simp [Real.log_le_iff_le_exp ha, Real.le_log_iff_exp_le (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Icc, hpre, Real.volume_Icc]
 
+/-- `dt / t` gives every interval `[a, b]` with `0 < a` finite mass. -/
+theorem multHaar_Icc_lt_top {a : ℝ} (ha : 0 < a) (b : ℝ) : multHaar (Icc a b) < ⊤ :=
+  (measure_mono (Icc_subset_Icc_right (le_max_left b a))).trans_lt
+    (by rw [multHaar_Icc ha (le_max_right b a)]; exact ENNReal.ofReal_lt_top)
+
+/-- For `1 ≤ p` and an interval `[a, b]` with `0 < a`, a function `f` that is a.e. strongly
+measurable on `[a, b]` and whose power-weighted norm `t ^ c ‖f t‖` is in `L^p(dt / t)` on `[a, b]`
+for some real `c` is integrable for `dt / t` on `[a, b]`: the interval has finite mass and the
+weight `t ^ c` is bounded away from zero there. -/
+theorem integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {p : ℝ≥0∞} {c a b : ℝ} (hp : 1 ≤ p) (ha : 0 < a)
+    (hf : AEStronglyMeasurable f (multHaar.restrict (Icc a b)))
+    (hg : MemLp (fun t ↦ t ^ c * ‖f t‖) p (multHaar.restrict (Icc a b))) :
+    IntegrableOn f (Icc a b) multHaar := by
+  have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
+    isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
+  refine ((hg.integrable hp).const_mul (max (a ^ (-c)) (b ^ (-c)))).mono' hf ?_
+  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+  simpa only [neg_neg] using Real.le_max_rpow_mul_rpow_neg_mul ha ht (-c) (norm_nonneg (f t))
+
 /-- `dt / t` gives an interval `[a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
 theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     multHaar (Ico a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
@@ -162,6 +191,18 @@ theorem multHaar_Iic_zero : multHaar (Iic 0) = 0 := by
 /-- `dt / t`-almost every point is positive. -/
 theorem ae_pos_multHaar : ∀ᵐ t ∂multHaar, 0 < t :=
   ae_iff.2 (by simp only [not_lt]; exact multHaar_Iic_zero)
+
+/-- `dt / t`-almost every `t` lies in `[1 / (n + 1), n + 1]` for all large `n`. -/
+theorem ae_eventually_mem_Icc_inv_natCast_add_one_multHaar :
+    ∀ᵐ t ∂multHaar, ∀ᶠ n : ℕ in Filter.atTop, t ∈ Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1) := by
+  filter_upwards [ae_pos_multHaar] with t ht
+  have hinv : ∀ᶠ n : ℕ in Filter.atTop, ((n : ℝ) + 1)⁻¹ ≤ t := by
+    simpa only [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually
+      (eventually_le_nhds ht)
+  have hle : ∀ᶠ n : ℕ in Filter.atTop, t ≤ (n : ℝ) + 1 :=
+    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).eventually_ge_atTop t
+  filter_upwards [hinv, hle] with n h₁ h₂
+  exact ⟨h₁, h₂⟩
 
 /-- Restricting `dt / t` to an upper ray with nonpositive cutoff leaves it unchanged. -/
 @[simp]
@@ -528,6 +569,24 @@ theorem ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar {b c μ : ℝ} {q : �
       (inv_nonneg.2 hr.le)
     simp only [eNorm_eq_self]
     exact ENNReal.rpow_le_rpow (h j r hr') hr.le
+
+/-- The converse of `ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`: for `1 ≤ b` and
+`0 < c`, if `f` is a.e. strongly measurable on the union of the intervals
+`[c b ^ (μ j), c b ^ (μ j + |μ|))`, `j ∈ ℕ`, and `‖f‖ ≤ g j` on the `j`-th interval, then the
+`L^q(dt / t)` norm of `f` on their union is at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm
+of `g`, written as its `L^q` seminorm for the counting measure. This is
+`MeasureTheory.eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count` for these intervals. -/
+theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c μ : ℝ}
+    {q : ℝ≥0∞} (hb : 1 ≤ b) (hc : 0 < c) {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {f : ℝ → ε}
+    (hf : AEStronglyMeasurable f
+      (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))))
+    {g : ℕ → ℝ≥0∞} (h : ∀ j : ℕ, ∀ r ∈ Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)),
+      ‖f r‖ₑ ≤ g j) :
+    eLpNorm f q (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))) ≤
+      ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count :=
+  eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
+    (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
 
 end GeometricIntervals
 

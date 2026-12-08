@@ -62,7 +62,9 @@ transforms by the adjoint action, `F_{Φ_u^* A} = Ad(u⁻¹) F_A`
 part of the derivative of `Φ_u` is killed by the horizontality of the curvature, and right
 translation by `u(x)` acts by `Ad(u(x)⁻¹)` by equivariance. For a commutative group the curvature
 is gauge invariant
-(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative`),
+and so it is for every gauge transformation with central values
+(`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center`).
 
 **Action on tensorial forms.** The pullback `Φ_u^* η` of a tensorial form of type `Ad` is
 tensorial (`TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`): `Φ_u` covers the
@@ -126,6 +128,8 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
   `Φ_u^* A = Ad(u⁻¹) A + u^* θ`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply`:
   `F_{Φ_u^* A} = Ad(u⁻¹) F_A`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center`:
+  `F_{Φ_u^* A} = F_A` when `u` takes central values.
 * `TauCeti.PrincipalBundle.IsAdTensorialForm.mpullback_gaugeMap`: gauge transformations pull
   tensorial forms of type `Ad` back to tensorial forms.
 * `TauCeti.PrincipalBundle.mpullback_gaugeMap_one`, `TauCeti.PrincipalBundle.mpullback_gaugeMap_mul`
@@ -329,9 +333,7 @@ theorem mulInvariantExp_mem_gaugeGroup
     (fun x ↦ mulInvariantExp (I := IG) (G := G) (ξ.val x 0 : GroupLieAlgebra IG G)) ∈
       gaugeGroup G P IB IG := by
   refine mem_gaugeGroup_iff.2 ⟨ξ.contMDiff_apply_zero.mulInvariantExp, fun g x ↦ ?_⟩
-  have h := hξ.apply_mfderiv_op_smul g x 0
-  rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
-      ((0 : Fin 0 → _) i)) = 0 from Subsingleton.elim _ _] at h
+  have h := hξ.apply_op_smul_zero g x
   -- `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`, stated in the Lie algebra rather than in the fibres of the
   -- trivial bundle where the values of `ξ` live.
   have key : ∀ X Y : GroupLieAlgebra IG G, Y = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ X →
@@ -665,17 +667,29 @@ theorem gaugeCurvature_mpullback_gaugeMap_apply
   exact RoughForm.mapCoeff_apply (F := EG) (G := EG)
     (Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹) _ x ![v, w]
 
+/-- **The curvature is invariant under a gauge transformation with central values**: if `u` takes
+its values in the centre of `G`, then `F_{Φ_u^* A} = F_A`. -/
+theorem gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u)
+    (hcenter : ∀ x, u x ∈ Subgroup.center G) :
+    gaugeCurvature β (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A) =
+      gaugeCurvature β A := by
+  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
+  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
+    hA.gaugeCurvature_mpullback_gaugeMap_apply hβ hu,
+    Lie.adjointContinuousLinearMap_eq_id_of_mem_center (Subgroup.inv_mem _ (hcenter x))]
+  -- The identity of the Lie algebra, applied to a value in the model space `EG`.
+  rfl
+
 /-- **The curvature is gauge invariant for a commutative group**: `F_{Φ_u^* A} = F_A`. -/
 theorem gaugeCurvature_mpullback_gaugeMap_of_isMulCommutative [IsMulCommutative G]
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     {u : ManifoldTotalSpace G P → G} (hu : ContMDiff (IB.prod IG) IG ∞ u) :
     gaugeCurvature β (SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A) =
-      gaugeCurvature β A := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_apply,
-    hA.gaugeCurvature_mpullback_gaugeMap_apply hβ hu, Lie.adjointContinuousLinearMap_eq_id]
-  -- The identity of the Lie algebra, applied to a value in the model space `EG`.
-  rfl
+      gaugeCurvature β A :=
+  hA.gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center hβ hu fun x ↦
+    Subgroup.mem_center_iff.mpr fun g ↦ mul_comm' g (u x)
 
 end IsConnectionForm
 

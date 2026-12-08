@@ -15,6 +15,7 @@ import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.FiniteProduct
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -39,7 +40,9 @@ nonnegative both its extended `p`-th moment and the `p`-th power of its `eLpNorm
 (`MeasureTheory.MemLp.lintegral_ofReal_rpow_eq_ofReal_integral`,
 `MeasureTheory.MemLp.eLpNorm_rpow_eq_ofReal_integral`), converting `eLpNorm` bounds between almost
 everywhere nonnegative functions into Bochner `p`-th moment inequalities
-(`MeasureTheory.integral_rpow_le_mul_integral_rpow_of_eLpNorm_le`). Membership of the identity in
+(`MeasureTheory.integral_rpow_le_mul_integral_rpow_of_eLpNorm_le`). Without a sign condition, the
+`L¹` seminorm of an integrable function is `ENNReal.ofReal` of the integral of its norm
+(`MeasureTheory.Integrable.eLpNorm_one_eq_ofReal_integral_norm`). Membership of the identity in
 `Lᵖ` gives integrability of its norm power even on a seminormed group. For a positive real order
 `r`, an almost everywhere strongly measurable function lies in `Lʳ` exactly when the `r`-th power
 of its norm is integrable (`TauCeti.memLp_ofReal_iff_integrable_norm_rpow`); on the real line this
@@ -51,7 +54,9 @@ By Hölder's inequality, a finite product of functions, the `i`th in `L^(p i)`, 
 `∑ i, (p i)⁻¹ = 1` (`TauCeti.integrable_fun_prod_of_memLp`); in particular a product of `k`
 functions in `Lᵏ` is integrable when `k ≠ 0`
 (`TauCeti.integrable_fun_prod_of_memLp_card_of_nonempty`), and on a finite measure space for
-every `k` (`TauCeti.integrable_fun_prod_of_memLp_card`). Against a finite measure, every power of
+every `k` (`TauCeti.integrable_fun_prod_of_memLp_card`). In the same situation, the integral of
+the product of the norms is at most the product of the `L^(p i)` norms
+(`TauCeti.integral_prod_norm_le_prod_eLpNorm`). Against a finite measure, every power of
 an almost everywhere strongly measurable, almost everywhere bounded function into a normed ring is
 integrable (`TauCeti.integrable_pow_of_ae_norm_le`); in particular, a finite measure on `ℝ`
 concentrated on `[-R, R]` has finite moments of every order (`TauCeti.integrable_pow_of_ae_abs_le`).
@@ -260,6 +265,12 @@ theorem MemLp.eLpNorm_rpow_eq_ofReal_integral {X : Type*} {_ : MeasurableSpace X
   filter_upwards [hnn] with y hy
   rw [Pi.zero_apply] at hy
   rw [Real.eNorm_eq_ofReal hy]
+
+/-- The `L¹` seminorm of an integrable function is `ENNReal.ofReal` of the integral of its norm. -/
+theorem Integrable.eLpNorm_one_eq_ofReal_integral_norm {X E : Type*} {_ : MeasurableSpace X}
+    {μ : Measure X} [NormedAddCommGroup E] {f : X → E} (hf : Integrable f μ) :
+    eLpNorm f 1 μ = ENNReal.ofReal (∫ x, ‖f x‖ ∂μ) := by
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
 /-- For a positive real order `p`, an `eLpNorm` bound between almost everywhere nonnegative
 real-valued functions with `v ∈ Lᵖ` yields the corresponding Bochner `p`-th moment inequality; no
@@ -494,6 +505,25 @@ theorem integrable_fun_prod_of_memLp {X ι 𝕜 : Type*} [MeasurableSpace X] [No
   have h := MemLp.fun_prod hf
   rw [hp, inv_one] at h
   exact memLp_one_iff_integrable.1 h
+
+/-- **Hölder's inequality** for finite products, as a bound on an integral: if the `i`th function
+lies in `L^(p i)` and the reciprocal exponents sum to `1`, then the integral of the product of the
+norms is at most the product of the `L^(p i)` norms. -/
+theorem integral_prod_norm_le_prod_eLpNorm {X ι E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] {μ : Measure X} {f : ι → X → E} {p : ι → ENNReal} {s : Finset ι}
+    (hf : ∀ i ∈ s, MemLp (f i) (p i) μ) (hp : ∑ i ∈ s, (p i)⁻¹ = 1) :
+    ∫ x, ∏ i ∈ s, ‖f i x‖ ∂μ ≤ ∏ i ∈ s, (eLpNorm (f i) (p i) μ).toReal := by
+  have hn (i : ι) (hi : i ∈ s) : MemLp (fun x ↦ ‖f i x‖) (p i) μ := (hf i hi).norm
+  have hint := integrable_fun_prod_of_memLp hn hp
+  -- Hölder's inequality in `eLpNorm` form for the real functions `‖f i‖`, at output exponent `1`.
+  have h := eLpNorm_prod_le μ (fun i x ↦ ‖f i x‖) p s
+    (fun i hi ↦ (hn i hi).aestronglyMeasurable) (r := 1) (by rw [hp, inv_one])
+  rw [Finset.prod_fn, MeasureTheory.Integrable.eLpNorm_one_eq_ofReal_integral_norm hint] at h
+  simp_rw [Real.norm_eq_abs, Finset.abs_prod, abs_norm] at h
+  rw [← ENNReal.toReal_prod]
+  refine (ENNReal.ofReal_le_iff_le_toReal ?_).1 (h.trans_eq ?_)
+  · exact ENNReal.prod_ne_top fun i hi ↦ (hf i hi).eLpNorm_ne_top
+  · exact Finset.prod_congr rfl fun i hi ↦ eLpNorm_norm _ (hf i hi).aestronglyMeasurable
 
 /-- A product of functions indexed by a nonempty finset `s` is integrable when every factor lies
 in `L^(s.card)`, for any measure. -/

@@ -284,6 +284,38 @@ theorem laplacian_add_smul (D' : ∀ k, SmoothForm I M ℝ k →ₗ[ℝ] SmoothF
 
 variable {D δ}
 
+/-- **The Laplacian commutes with a square-zero differential**: if `D ∘ D = 0`, then
+`Δ(Dα) = D(Δα)`, both sides being `DδDα`. -/
+theorem laplacian_D (hD : ∀ k (α : SmoothForm I M ℝ k), D (k + 1) (D k α) = 0)
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (α : SmoothForm I M ℝ k) :
+    laplacian D δ hkl (D k α) = D k (laplacian D δ hkl' α) := by
+  rcases k with _ | k <;> rcases l with _ | l
+  · rw [laplacian_add_one_zero D δ hkl, laplacian_zero_add_one D δ hkl' (by omega)]
+  · rw [laplacian_add_one_add_one D δ hkl (by omega), laplacian_zero_add_one D δ hkl' (by omega)]
+    simp [hD]
+  · rw [laplacian_add_one_zero D δ hkl, laplacian_add_one_add_one D δ hkl' (by omega)]
+    simp [hD]
+  · rw [laplacian_add_one_add_one D δ hkl (by omega),
+      laplacian_add_one_add_one D δ hkl' (by omega)]
+    simp [hD]
+
+/-- **The Laplacian commutes with a square-zero codifferential**: if `δ ∘ δ = 0`, then
+`Δ(δβ) = δ(Δβ)`, both sides being `δDδβ`. -/
+theorem laplacian_δ
+    (hδ : ∀ {k l l' : ℕ} (hkl : k + 1 + l = m) (hkl' : k + 1 + 1 + l' = m)
+      (β : SmoothForm I M ℝ (k + 1 + 1)), δ hkl (δ hkl' β) = 0)
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (β : SmoothForm I M ℝ (k + 1)) :
+    laplacian D δ hkl' (δ hkl β) = δ hkl (laplacian D δ hkl β) := by
+  rcases k with _ | k <;> rcases l with _ | l
+  · rw [laplacian_zero_add_one D δ hkl' (by omega), laplacian_add_one_zero D δ hkl]
+  · rw [laplacian_zero_add_one D δ hkl' (by omega), laplacian_add_one_add_one D δ hkl (by omega)]
+    simp [hδ]
+  · rw [laplacian_add_one_add_one D δ hkl' (by omega), laplacian_add_one_zero D δ hkl]
+    simp [hδ]
+  · rw [laplacian_add_one_add_one D δ hkl' (by omega),
+      laplacian_add_one_add_one D δ hkl (by omega)]
+    simp [hδ]
+
 /-- If `D` and `δ` preserve compact support, then so does their Laplacian. -/
 theorem laplacian_mem_compactlySupportedForms
     (hD : ∀ {k : ℕ} {α : SmoothForm I M ℝ k},
@@ -387,6 +419,19 @@ theorem hodgeLaplacian_add_one_add_one_eq_comp_add_comp (o : Manifold.Orientatio
     hodgeLaplacian o hkl =
       codifferential o hkl' ∘ₗ mextDerivₗ I (k + 1) + mextDerivₗ I k ∘ₗ codifferential o hkl :=
   (rfl)
+
+/-- **The Hodge Laplacian commutes with the exterior derivative**: `Δ(dα) = d(Δα)`. -/
+theorem hodgeLaplacian_mextDerivₗ (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
+    (hkl' : k + (l + 1) = m) (α : SmoothForm I M ℝ k) :
+    hodgeLaplacian o hkl (mextDerivₗ I k α) = mextDerivₗ I k (hodgeLaplacian o hkl' α) :=
+  laplacian_D (fun k α ↦ LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I k) α) hkl hkl' α
+
+/-- **The Hodge Laplacian commutes with the codifferential**: `Δ(d*β) = d*(Δβ)`. -/
+theorem hodgeLaplacian_codifferential (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (β : SmoothForm I M ℝ (k + 1)) :
+    hodgeLaplacian o hkl' (codifferential o hkl β) =
+      codifferential o hkl (hodgeLaplacian o hkl β) :=
+  laplacian_δ (fun hkl hkl' β ↦ codifferential_codifferential o hkl hkl' β) hkl hkl' β
 
 /-- The Hodge Laplacian does not depend on the orientation. -/
 @[simp]
