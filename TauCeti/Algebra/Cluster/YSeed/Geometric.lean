@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Tropical
+public import TauCeti.Algebra.Cluster.YSeed.Points
 public import TauCeti.Algebra.Cluster.YSeed.Word
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.FrozenSupport
 
@@ -132,6 +133,42 @@ theorem toTropicalYSeed_toExtendedMatrix (s : YSeed K (Trop J))
     ext j
     simp
   · exact s.principal_toExtendedMatrix
+
+/-- The selected normalized geometric exchange is the sum of the positive and negative
+monomials of the extended matrix column, divided by the old mutable coordinate. -/
+theorem pointMutation_self_geometric [Fintype K] [DecidableEq K] [Fintype J]
+    {Q : Type*} [CoefficientSemifield Q]
+    (s : YSeed K (Trop J)) (z : J → Q) (x : K → Q) (k : K) :
+    s.pointMutation (Trop.eval z) k x k =
+      ((∏ i : K ⊕ J, Sum.elim x z i ^ (s.toExtendedMatrix.matrix i k)⁺) +
+        ∏ i : K ⊕ J, Sum.elim x z i ^ (-s.toExtendedMatrix.matrix i k)⁺) / x k := by
+  have heval (a : Trop J) : Trop.eval z a = ∏ j, z j ^ a.toAdd j := by
+    conv_lhs => rw [← InfTropical.ofAdd_toAdd a]
+    rw [Trop.eval_ofAdd, Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _]
+  have hpos : Trop.eval z (s.coefficient k / (s.coefficient k + 1)) =
+      ∏ j, z j ^ ((s.coefficient k).toAdd j)⁺ := by
+    rw [heval]
+    apply Finset.prod_congr rfl fun j _ ↦ ?_
+    congr 1
+    simp only [InfTropical.toAdd_div, InfTropical.toAdd_add, InfTropical.toAdd_one,
+      Finsupp.inf_apply, Finsupp.sub_apply, Finsupp.zero_apply]
+    have h := posPart_sub_negPart ((s.coefficient k).toAdd j)
+    rw [negPart_eq_neg_inf_zero] at h
+    omega
+  have hneg : Trop.eval z (s.coefficient k + 1)⁻¹ =
+      ∏ j, z j ^ (-(s.coefficient k).toAdd j)⁺ := by
+    rw [heval]
+    apply Finset.prod_congr rfl fun j _ ↦ ?_
+    congr 1
+    simp only [InfTropical.toAdd_inv, InfTropical.toAdd_add, InfTropical.toAdd_one,
+      Finsupp.inf_apply, Finsupp.neg_apply, Finsupp.zero_apply]
+    exact (negPart_eq_neg_inf_zero _).symm
+  rw [pointMutation_self, pointExchange_def, CoefficientSemifield.add_div,
+    mul_comm (Trop.eval z (s.coefficient k)),
+    mul_div_assoc, ← map_div, hpos, div_eq_mul_inv (∏ i, x i ^ (-s.exchangeMatrix.matrix i k)⁺),
+    ← map_inv, hneg]
+  simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, toExtendedMatrix_matrix_inl,
+    toExtendedMatrix_matrix_inr]
 
 /-- Reading tropical exponents intertwines coefficient mutation with the actual extended
 matrix mutation. -/
