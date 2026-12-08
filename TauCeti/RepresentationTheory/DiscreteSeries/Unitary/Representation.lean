@@ -43,6 +43,8 @@ on a complex normed space `X`, which need not be complete; a `𝔤𝔩_n`-module
   `π g⁻¹`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.isCoeffMap`: if `ρ` is the derivative of `π` along `ι`,
   then `g ↦ φ ∘ π g ∘ ι` is a coefficient map for every bounded linear map `φ`.
+* `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
+  coefficient map for the `𝔤𝔩_n`-module `n → ℂ` with `Y` acting by `v ↦ Y *ᵥ v`.
 * `TauCeti.DiscreteSeries.integratedRep_apply`: `π(f) x = ∫ f(g) • π g x dμ` when every integrand
   is integrable.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.integrable_smul_apply`: for a representation of growth
@@ -69,7 +71,6 @@ arbitrary measure on an arbitrary measurable space, through
 public section
 
 open Matrix MeasureTheory
-open scoped Matrix.Norms.L2Operator
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
@@ -90,6 +91,8 @@ end TauCeti
 namespace TauCeti.DiscreteSeries
 
 section Defs
+
+open scoped Matrix.Norms.L2Operator
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M] [Module ℂ M]
@@ -133,6 +136,8 @@ end Defs
 
 section Basic
 
+open scoped Matrix.Norms.L2Operator
+
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {X M H : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M] [Module ℂ M]
   [NormedAddCommGroup H] [NormedSpace ℂ H]
@@ -170,7 +175,36 @@ theorem IsDerivedAction.isCoeffMap (hd : IsDerivedAction π ι ρ) (φ : X →L[
 
 end Basic
 
+section DefiningRep
+
+open scoped Matrix.Norms.Operator
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+
+/-- The defining representation gives a coefficient map: `g ↦ (v ↦ g *ᵥ v)` is a coefficient map
+for the `𝔤𝔩_n`-module `n → ℂ` on which `Y` acts by `v ↦ Y *ᵥ v`. -/
+theorem isCoeffMap_mulVecLin :
+    IsCoeffMap (Matrix.toLinAlgEquiv' : Matrix n n ℂ ≃ₐ[ℂ] Module.End ℂ (n → ℂ)).toAlgHom.toLieHom
+      fun g : Matrix.unitaryGroupOf J ↦ ((g : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
+  intro g Y v t
+  -- Apply the linear map `M ↦ M *ᵥ v` to the derivative of `s ↦ g * expU (s • Y)`.
+  let L : Matrix n n ℂ →ₗ[ℝ] n → ℂ :=
+    { toFun := fun M ↦ M *ᵥ v
+      map_add' := fun M N ↦ Matrix.add_mulVec M N v
+      map_smul' := fun r M ↦ Matrix.smul_mulVec r M v }
+  have h := (LinearMap.toContinuousLinearMap L).hasFDerivAt.comp_hasDerivAt t
+    (TauCeti.hasDerivAt_const_mul_expU_smul_const Y g t)
+  simp only [Function.comp_def, LinearMap.coe_toContinuousLinearMap', L, LinearMap.coe_mk,
+    AddHom.coe_mk] at h
+  simp only [AlgHom.toLieHom_apply, AlgEquiv.coe_toAlgHom,
+    Matrix.toLinAlgEquiv'_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec]
+  exact h
+
+end DefiningRep
+
 section Integrated
+
+open scoped Matrix.Norms.L2Operator
 
 variable {G X Y : Type*} [MeasurableSpace G] [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
@@ -199,17 +233,27 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
   {μ : Measure (Matrix.unitaryGroupOf J)} {f : Matrix.unitaryGroupOf J → ℂ}
 
-/-- For a unitary representation of exponent `A` of `U(J)`, `n` nonempty, if
-`g ↦ f g * ‖g‖ ^ A` is integrable then so is each `g ↦ f g • π g x`. -/
-theorem IsUnitaryRep.integrable_smul_apply [Nonempty n] (hπ : IsUnitaryRep A π B)
+/-- For a unitary representation of exponent `A` of `U(J)`, if `g ↦ f g * ‖g‖ ^ A` is integrable
+then so is each `g ↦ f g • π g x`. -/
+theorem IsUnitaryRep.integrable_smul_apply (hπ : IsUnitaryRep A π B)
     (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ) (x : X) :
     Integrable (fun g ↦ f g • π g x) μ := by
-  -- The integrand is `f g * ‖g‖ ^ A` times `(‖g‖ ^ A)⁻¹ • π g x`, which is bounded by `C ‖x‖`.
   obtain ⟨C, hC⟩ := hπ.growth
+  by_cases hpos : ∀ g : Matrix.unitaryGroupOf J, 0 < ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A
+  swap
+  · -- Some `‖g₀‖ ^ A` vanishes (this happens for empty `n` and `A ≠ 0`). Then the growth bound
+    -- gives `π g₀ = 0`, hence `π g = π (g g₀⁻¹) π g₀ = 0` for every `g`.
+    push Not at hpos
+    obtain ⟨g₀, hg₀⟩ := hpos
+    have h₀ : π g₀ = 0 := by
+      refine norm_le_zero_iff.1 ((hC g₀).trans ?_)
+      rw [le_antisymm hg₀ (by positivity), mul_zero]
+    have hπ₀ (g : Matrix.unitaryGroupOf J) : π g = 0 := by
+      rw [← inv_mul_cancel_right g g₀, map_mul, h₀, mul_zero]
+    simp [hπ₀]
+  -- The integrand is `f g * ‖g‖ ^ A` times `(‖g‖ ^ A)⁻¹ • π g x`, which is bounded by `C ‖x‖`.
   have : SecondCountableTopology (Matrix.unitaryGroupOf J) :=
     TopologicalSpace.Subtype.secondCountableTopology _
-  have hpos (g : Matrix.unitaryGroupOf J) : 0 < ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A :=
-    pow_pos (norm_pos_iff.2 (g : GL n ℂ).ne_zero) A
   have h_cont : Continuous fun g : Matrix.unitaryGroupOf J ↦
       ((‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A : ℝ) : ℂ)⁻¹ • π g x :=
     (Complex.continuous_ofReal.comp ((Units.continuous_val.comp continuous_induced_dom).norm.pow
@@ -224,12 +268,12 @@ theorem IsUnitaryRep.integrable_smul_apply [Nonempty n] (hπ : IsUnitaryRep A π
   refine (hf.smul_bdd _ h_cont.aestronglyMeasurable (.of_forall h_bound)).congr
     (.of_forall fun g ↦ ?_)
   simp only [Pi.smul_apply', smul_smul]
-  rw [mul_assoc, Complex.ofReal_pow, mul_inv_cancel₀ (pow_ne_zero A
-    (Complex.ofReal_ne_zero.2 (norm_pos_iff.2 (g : GL n ℂ).ne_zero).ne')), mul_one]
+  rw [mul_assoc, ← Complex.ofReal_pow, mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 (hpos g).ne'),
+    mul_one]
 
 /-- A bounded linear map `T` takes `π(f) x` to `∫ f(g) • T (π g x) dμ(g)`, for a unitary
 representation of exponent `A` on a Banach space and `g ↦ f g * ‖g‖ ^ A` integrable. -/
-theorem IsUnitaryRep.map_integratedRep [Nonempty n] [CompleteSpace X] [CompleteSpace Y]
+theorem IsUnitaryRep.map_integratedRep [CompleteSpace X] [CompleteSpace Y]
     (hπ : IsUnitaryRep A π B)
     (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (T : X →L[ℂ] Y) (x : X) :
