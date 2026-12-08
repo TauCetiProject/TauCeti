@@ -147,16 +147,6 @@ theorem mem_periodDomain_iff_realPart_imaginaryPart (hB : B.IsSymm) (p : ℙ ℂ
   rw [← mk_one_tmul_add_I_tmul_mem_periodDomain_iff hB hz, mk_mem_periodDomain_iff,
     mem_periodDomain_iff, one_tmul_realPart_add_I_tmul_imaginaryPart]
 
-/-- An isometric equivalence, read as a linear map, preserves the form. -/
-private theorem isometryEquiv_map_app (e : B.IsometryEquiv B') (v w : W) :
-    B' ((e : W →ₗ[ℝ] W') v) ((e : W →ₗ[ℝ] W') w) = B v w :=
-  e.map_app w v
-
-/-- The complexification of an isometric equivalence acts as the base change of its linear map. -/
-private theorem baseChange_isometryEquiv_apply (e : B.IsometryEquiv B') (z : ℂ ⊗[ℝ] W) :
-    (e : W ≃ₗ[ℝ] W').baseChange ℝ ℂ W W' z = (e : W →ₗ[ℝ] W').baseChange ℂ z :=
-  LinearMap.congr_fun (LinearEquiv.coe_baseChange ℝ ℂ W W' (e : W ≃ₗ[ℝ] W')) z
-
 /-- **Isometries act on period domains**: an isometric equivalence `e` from `B` to `B'` carries
 the period domain of `B` onto that of `B'`, through its complexification. -/
 @[simp]
@@ -167,8 +157,7 @@ theorem mapProjectivization_baseChange_mem_periodDomain_iff (e : B.IsometryEquiv
   induction p using Projectivization.ind with
   | h z hz =>
     rw [LinearEquiv.mapProjectivization_mk, mk_mem_periodDomain_iff, mk_mem_periodDomain_iff,
-      baseChange_isometryEquiv_apply, baseChange_baseChange_baseChange (isometryEquiv_map_app e),
-      sesqComplexification_baseChange_baseChange (B := B) (isometryEquiv_map_app e)]
+      IsometryEquiv.baseChange_map_app, IsometryEquiv.sesqComplexification_baseChange_map_app]
 
 /-! ### Period hyperplanes -/
 
@@ -247,9 +236,7 @@ theorem mapProjectivization_baseChange_mem_periodHyperplane_iff (e : B.IsometryE
       mk_mem_periodHyperplane_iff, ← LinearEquiv.mapProjectivization_mk _ z hz,
       mapProjectivization_baseChange_mem_periodDomain_iff e]
     congr! 1
-    have h1 : (1 : ℂ) ⊗ₜ[ℝ] e δ = (e : W →ₗ[ℝ] W').baseChange ℂ ((1 : ℂ) ⊗ₜ δ) := by
-      rw [LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv]
-    rw [h1, baseChange_isometryEquiv_apply,
-      baseChange_baseChange_baseChange (isometryEquiv_map_app e)]
+    rw [← IsometryEquiv.coe_toLinearEquiv, ← LinearEquiv.baseChange_tmul,
+      IsometryEquiv.baseChange_map_app]
 
 end LinearMap.BilinForm

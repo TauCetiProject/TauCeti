@@ -49,6 +49,8 @@ complex conjugation, which carries its values on pure tensors and its Gram matri
   conjugate of `h (x, y)`.
 * `LinearMap.BilinForm.sesqComplexification_baseChange_baseChange`: complexified maps preserving
   `B` preserve `h`.
+* `LinearMap.BilinForm.IsometryEquiv.sesqComplexification_baseChange_map_app`: the same for the
+  complexification of an isometric equivalence.
 * `LinearMap.BilinForm.sesqComplexification_toLinearMap₂` and
   `LinearMap.BilinForm.sesqComplexification_toLinearMap₂_one`: the sesquilinear complexification
   of `Matrix.toLinearMap₂ b b M` is `Matrix.toLinearMapₛₗ₂ (starRingEnd ℂ)` in `b.baseChange ℂ`
@@ -155,6 +157,16 @@ theorem sesqComplexification_baseChange_baseChange {B' : BilinForm ℝ V'} {f : 
       B.sesqComplexification x y := by
   rw [sesqComplexification_apply, sesqComplexification_apply, tmulConj_baseChange,
     baseChange_baseChange_baseChange hf]
+
+variable {B} in
+/-- **Complexified isometric equivalences preserve the sesquilinear complexification**, read
+through the complexification of the underlying linear equivalence. -/
+@[simp]
+theorem IsometryEquiv.sesqComplexification_baseChange_map_app {B' : BilinForm ℝ V'}
+    (e : B.IsometryEquiv B') (x y : ℂ ⊗[ℝ] V) :
+    B'.sesqComplexification ((e : V ≃ₗ[ℝ] V').baseChange ℝ ℂ V V' x)
+        ((e : V ≃ₗ[ℝ] V').baseChange ℝ ℂ V V' y) = B.sesqComplexification x y :=
+  sesqComplexification_baseChange_baseChange B (fun v w ↦ e.map_app w v) x y
 
 /-- **The sesquilinear complexification of a matrix-represented real bilinear form** is the
 complex sesquilinear form of the entrywise complexified matrix in the complexified basis. -/

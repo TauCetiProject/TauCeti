@@ -28,6 +28,8 @@ action is functorial, carries `Ω_L` onto `Ω_M`, and carries `H_δ` onto `H_{e 
 ## Main results
 
 * `TauCeti.IntegralLattice.Isometry.mapProjectivization_mk`: the action on the line of a vector.
+* `TauCeti.IntegralLattice.Isometry.baseChange_map_app_tmul_tmul`: the complexified real scalar
+  extension of an isometry preserves the forms against pure tensors.
 * `TauCeti.IntegralLattice.Isometry.mapProjectivization_refl`,
   `TauCeti.IntegralLattice.Isometry.mapProjectivization_mapProjectivization` and
   `TauCeti.IntegralLattice.Isometry.mapProjectivization_symm`: isometries act functorially.
@@ -81,16 +83,25 @@ theorem mapProjectivization_mk (e : Isometry L M) (z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ
         (by simpa using hz) :=
   LinearEquiv.mapProjectivization_mk _ z hz
 
+/-- The complexified real scalar extension of an isometry preserves the doubly base-changed forms
+against a pure tensor of an ambient vector. -/
+@[simp]
+theorem baseChange_map_app_tmul_tmul (e : Isometry L M) (z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] V)) (a : ℂ)
+    (b : ℝ) (v : V) :
+    (M.form.baseChange ℝ).baseChange ℂ
+        ((e.toIsometryEquiv.baseChange ℝ : ℝ ⊗[ℚ] V ≃ₗ[ℝ] ℝ ⊗[ℚ] W).baseChange ℝ ℂ _ _ z)
+        (a ⊗ₜ (b ⊗ₜ e v)) =
+      (L.form.baseChange ℝ).baseChange ℂ z (a ⊗ₜ (b ⊗ₜ v)) := by
+  have h := (e.toIsometryEquiv.baseChange ℝ).baseChange_map_app_tmul z a (b ⊗ₜ v)
+  rwa [LinearMap.BilinForm.IsometryEquiv.baseChange_tmul] at h
+
 /-- The identity isometry acts trivially. -/
 @[simp]
 theorem mapProjectivization_refl :
     (Isometry.refl L).mapProjectivization = Equiv.refl (ℙ ℂ (ℂ ⊗[ℝ] (ℝ ⊗[ℚ] V))) := by
-  have h : ((Isometry.refl L).toIsometryEquiv.baseChange ℝ : ℝ ⊗[ℚ] V ≃ₗ[ℝ] ℝ ⊗[ℚ] V) = 1 := by
-    rw [LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_baseChange,
-      show ((Isometry.refl L : Isometry L L) : V ≃ₗ[ℚ] V) = 1 from
-        LinearEquiv.ext (Isometry.refl_apply L)]
-    exact LinearEquiv.baseChange_one ℚ ℝ V
-  rw [mapProjectivization_def, h, LinearEquiv.baseChange_one]
+  rw [mapProjectivization_def, LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_baseChange,
+    toLinearEquiv_refl, ← LinearEquiv.one_eq_refl, LinearEquiv.baseChange_one,
+    LinearEquiv.baseChange_one]
   exact LinearEquiv.mapProjectivization_refl
 
 /-- **The action is compatible with composition**: acting by `e` and then by `f` is acting by
@@ -99,15 +110,9 @@ theorem mapProjectivization_refl :
 theorem mapProjectivization_mapProjectivization (e : Isometry L M) (f : Isometry M N)
     (p : ℙ ℂ (ℂ ⊗[ℝ] (ℝ ⊗[ℚ] V))) :
     f.mapProjectivization (e.mapProjectivization p) = (e.trans f).mapProjectivization p := by
-  have h : ((e.trans f).toIsometryEquiv.baseChange ℝ : ℝ ⊗[ℚ] V ≃ₗ[ℝ] ℝ ⊗[ℚ] U) =
-      (e.toIsometryEquiv.baseChange ℝ : ℝ ⊗[ℚ] V ≃ₗ[ℝ] ℝ ⊗[ℚ] W).trans
-        (f.toIsometryEquiv.baseChange ℝ : ℝ ⊗[ℚ] W ≃ₗ[ℝ] ℝ ⊗[ℚ] U) := by
-    simp only [LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_baseChange]
-    rw [show ((e.trans f : Isometry L N) : V ≃ₗ[ℚ] U) = (e : V ≃ₗ[ℚ] W).trans (f : W ≃ₗ[ℚ] U) from
-      LinearEquiv.ext (Isometry.trans_apply e f)]
-    exact LinearEquiv.baseChange_trans (A := ℝ) (e := (e : V ≃ₗ[ℚ] W)) (f := (f : W ≃ₗ[ℚ] U))
-  rw [mapProjectivization_def, mapProjectivization_def, mapProjectivization_def, h,
-    LinearEquiv.baseChange_trans, LinearEquiv.mapProjectivization_mapProjectivization]
+  simp only [mapProjectivization_def, LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_baseChange,
+    toLinearEquiv_trans, LinearEquiv.baseChange_trans,
+    LinearEquiv.mapProjectivization_mapProjectivization]
 
 /-- The action of the inverse isometry is the inverse action. -/
 @[simp]

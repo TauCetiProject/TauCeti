@@ -125,19 +125,15 @@ theorem divisibility_neg (v : L) : L.divisibility (-v) = L.divisibility v := by
 @[simp]
 theorem Isometry.divisibility_carrierEquiv {M : IntegralLattice W} (e : Isometry L M) (v : L) :
     M.divisibility (e.carrierEquiv v) = L.divisibility v := by
-  have hform (x y : L) :
-      M.integralForm (e.carrierEquiv x) (e.carrierEquiv y) = L.integralForm x y := by
-    apply Int.cast_injective (α := ℚ)
-    rw [integralForm_cast, integralForm_cast, Isometry.coe_carrierEquiv_apply,
-      Isometry.coe_carrierEquiv_apply, Isometry.map_app]
   refine (L.divisibility_eq_divisibility_of_range_eq ?_).symm
   ext n
   simp only [LinearMap.mem_range]
   constructor
   · rintro ⟨w, rfl⟩
-    exact ⟨e.carrierEquiv w, hform v w⟩
+    exact ⟨e.carrierEquiv w, e.carrierEquiv_map_integralForm v w⟩
   · rintro ⟨w, rfl⟩
-    exact ⟨e.carrierEquiv.symm w, by rw [← hform, LinearEquiv.apply_symm_apply]⟩
+    exact ⟨e.carrierEquiv.symm w, by
+      rw [← e.carrierEquiv_map_integralForm, LinearEquiv.apply_symm_apply]⟩
 
 /-- **Primitive vectors of a unimodular lattice have divisibility one.** -/
 theorem IsUnimodular.divisibility_eq_one {L : IntegralLattice V} (hL : L.IsUnimodular) {v : L}
