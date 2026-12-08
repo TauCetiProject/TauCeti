@@ -233,6 +233,17 @@ end Coind
 
 section Transport
 
+-- This reads an intertwining equivalence once through the native pointwise FDRep constructor.
+-- The target action equation changes only the equivariance proof, not the underlying map.
+private noncomputable def fdRepIsoOfEquiv [CommRing k] {G : Type v} [Monoid G]
+    {X Y : FDRep k G} {σ : Representation k G Y} (e : Representation.Equiv X.ρ σ)
+    (hσ : Y.ρ = σ) : X ≅ Y :=
+  e.toLinearEquiv.toFDRepIso fun g x ↦ by
+    rw [hσ]
+    simpa only [Representation.Equiv.toLinearEquiv_apply,
+      Representation.Equiv.coe_toIntertwiningMap] using
+      Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
+
 variable [Field k]
 
 private noncomputable def alternatingResIndEquivOfPair
@@ -256,6 +267,7 @@ private noncomputable def alternatingResIndEquivOfPair
       simp only [FDRep.forget₂_ρ]
       dsimp only [A, σ]
       rw [FDRep.of_ρ']
+      -- FDRep.of preserves the coefficient action; LinearEquiv.refl is its identity map.
       rfl
   let e₀ := ((indFDRepForgetEquiv A).trans
     (eA.ind (alternatingGroup α).subtype)).res (alternatingGroup α).subtype
@@ -270,7 +282,8 @@ private noncomputable def alternatingResIndEquivOfPair
       (((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype := by
     rw [← FDRep.forget₂_ρ X]
-    simp [X, Rep.res, FDRep.forget₂_ρ]
+    simp only [X, FDRep.forget₂_ρ]
+    -- Forgetting the Action.res object preserves its action by subgroup precomposition.
     rfl
   -- The identity map aligns the restricted finite carrier with the forgotten carrier;
   -- only its equivariance proof uses the native restriction equation.
@@ -279,6 +292,7 @@ private noncomputable def alternatingResIndEquivOfPair
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype) :=
     .mk (LinearEquiv.refl k X) fun g ↦ by
       rw [hX]
+      -- LinearEquiv.refl is the identity on this same restricted carrier.
       rfl
   exact eX.trans ((e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm)
 
@@ -301,23 +315,9 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   let σ := Representation.ofLinearCharacter χ
   let τ := Representation.ofLinearCharacter χ⁻¹
   let e := alternatingResIndEquivOfPair χ i j hij
-  let iX : X ≅ FDRep.ofShrink (σ.prod τ) :=
-    e.toLinearEquiv.toFDRepIso fun g x ↦ by
-      simpa only [Representation.Equiv.toLinearEquiv_apply,
-        Representation.Equiv.coe_toIntertwiningMap] using
-        Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
-  let iA : FDRep.ofShrink σ ≅ A :=
-    (FDRep.ofShrinkEquiv σ).toLinearEquiv.toFDRepIso fun g x ↦ by
-      simpa only [A, FDRep.of_ρ', Representation.Equiv.toLinearEquiv_apply,
-        Representation.Equiv.coe_toIntertwiningMap] using
-        Representation.IntertwiningMap.isIntertwining _ _
-          (FDRep.ofShrinkEquiv σ).toIntertwiningMap g x
-  let iB : FDRep.ofShrink τ ≅ B :=
-    (FDRep.ofShrinkEquiv τ).toLinearEquiv.toFDRepIso fun g x ↦ by
-      simpa only [B, FDRep.of_ρ', Representation.Equiv.toLinearEquiv_apply,
-        Representation.Equiv.coe_toIntertwiningMap] using
-        Representation.IntertwiningMap.isIntertwining _ _
-          (FDRep.ofShrinkEquiv τ).toIntertwiningMap g x
+  let iX : X ≅ FDRep.ofShrink (σ.prod τ) := fdRepIsoOfEquiv e rfl
+  let iA : FDRep.ofShrink σ ≅ A := fdRepIsoOfEquiv (FDRep.ofShrinkEquiv σ) (FDRep.of_ρ' σ)
+  let iB : FDRep.ofShrink τ ≅ B := fdRepIsoOfEquiv (FDRep.ofShrinkEquiv τ) (FDRep.of_ρ' τ)
   exact ⟨iX ≪≫ FDRep.ofShrinkProdIso σ τ ≪≫ biprod.mapIso iA iB⟩
 
 variable [CharZero k]
