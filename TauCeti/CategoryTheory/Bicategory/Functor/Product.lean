@@ -98,10 +98,13 @@ theorem prod_comp_fst (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
   congr 1
   · funext a
     apply Iso.ext
-    simp [prod, Bicategory.Prod.fst, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor]
+    change (F.mapId a.1).hom ≫ 𝟙 _ = F.map₂ (𝟙 (𝟙 a.1)) ≫ (F.mapId a.1).hom
+    simp
   · funext a b c f g
     apply Iso.ext
-    simp [prod, Bicategory.Prod.fst, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor]
+    change (F.mapComp f.1 g.1).hom ≫ 𝟙 _ =
+      F.map₂ (𝟙 (f.1 ≫ g.1)) ≫ (F.mapComp f.1 g.1).hom
+    simp
 
 /-- Projecting a product to its second factor gives the second pseudofunctor
 precomposed with the corresponding source projection, including all comparisons. -/
@@ -113,10 +116,13 @@ theorem prod_comp_snd (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
   congr 1
   · funext a
     apply Iso.ext
-    simp [prod, Bicategory.Prod.snd, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor]
+    change (G.mapId a.2).hom ≫ 𝟙 _ = G.map₂ (𝟙 (𝟙 a.2)) ≫ (G.mapId a.2).hom
+    simp
   · funext a b c f g
     apply Iso.ext
-    simp [prod, Bicategory.Prod.snd, PrelaxFunctor.map₂Iso, PrelaxFunctor.mapFunctor]
+    change (G.mapComp f.2 g.2).hom ≫ 𝟙 _ =
+      G.map₂ (𝟙 (f.2 ≫ g.2)) ≫ (G.mapComp f.2 g.2).hom
+    simp
 
 /-- Composition of product pseudofunctors is the product of the composites,
 including their identity and composition comparison isomorphisms. -/
