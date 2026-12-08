@@ -237,13 +237,10 @@ variable {E E' F F' G : SquareZeroExtension.{w} A B M}
 /-- The Baer sum is functorial in morphisms of extensions. -/
 noncomputable def baerSumMap (e : E ⟶ E') (f : F ⟶ F') : baerSum E F ⟶ baerSum E' F' :=
   baerSumLift ((baerSumMk E' F').comp (prodMap e f).toAlgHom)
-    (fun p ↦ by
-      rw [AlgHom.comp_apply, π_baerSumMk, ← AlgHom.pullbackFst_apply, pullbackFst_prodMap]; simp)
+    (fun p ↦ by rw [AlgHom.comp_apply, π_baerSumMk, coe_prodMap]; simp)
     (fun m n ↦ by
       rw [AlgHom.comp_apply, ← baerSumMk_ι_ι]
-      congr 1; apply prod_ring_ext
-      · rw [pullbackFst_prodMap]; simp
-      · rw [pullbackSnd_prodMap]; simp)
+      congr 1; apply Subtype.ext; rw [coe_prodMap]; simp)
 
 @[simp]
 theorem baerSumMap_toAlgHom_baerSumMk (e : E ⟶ E') (f : F ⟶ F') (p : AlgHom.pullback E.π F.π) :
@@ -251,9 +248,7 @@ theorem baerSumMap_toAlgHom_baerSumMk (e : E ⟶ E') (f : F ⟶ F') (p : AlgHom.
       baerSumMk E' F' (prodMk E' F' (e.toAlgHom p.val.1) (f.toAlgHom p.val.2)
         (by simpa using AlgHom.pullback_comm_sq_apply E.π F.π p)) := by
   rw [baerSumMap, baerSumLift_toAlgHom_baerSumMk, AlgHom.comp_apply]
-  congr 1; apply prod_ring_ext
-  · rw [pullbackFst_prodMap]; simp
-  · rw [pullbackSnd_prodMap]; simp
+  congr 1; apply Subtype.ext; rw [coe_prodMap, coe_prodMk]
 
 /-- The Baer sum is commutative: `(x, y) ↦ (y, x)` induces a morphism `E + F ⟶ F + E`. -/
 noncomputable def baerSumComm (E F : SquareZeroExtension.{w} A B M) : baerSum E F ⟶ baerSum F E :=
@@ -489,6 +484,28 @@ noncomputable def baerSumAssoc : baerSum (baerSum E F) G ⟶ baerSum E (baerSum 
       rw [hr, assocAux_tripleToLeft, tripleToRight_eq_ι (a := m) (b := 0) (c := n) rfl
         (map_zero F.ι).symm rfl, zero_add])
 
+private theorem tripleToLeft_mk (x : E.Ring) (y : F.Ring) (z : G.Ring)
+    (hxy : E.π x = F.π y) (hyz : F.π y = G.π z) :
+    tripleToLeft E F G ⟨(x, y, z), mem_triple.2 ⟨hxy, hxy.trans hyz⟩⟩ =
+      prodMk (baerSum E F) G (baerSumMk E F (prodMk E F x y hxy)) z
+        (by simpa using hxy.trans hyz) := by
+  apply Subtype.ext
+  rw [coe_tripleToLeft_apply, coe_prodMk]
+  congr 2
+  ext <;> simp
+
+private theorem tripleToRight_mk (x : E.Ring) (y : F.Ring) (z : G.Ring)
+    (hxy : E.π x = F.π y) (hyz : F.π y = G.π z) :
+    tripleToRight E F G ⟨(x, y, z), mem_triple.2 ⟨hxy, hxy.trans hyz⟩⟩ =
+      baerSumMk E (baerSum F G) (prodMk E (baerSum F G) x
+        (baerSumMk F G (prodMk F G y z hyz)) (by simpa using hxy)) := by
+  rw [tripleToRight, AlgHom.comp_apply]
+  congr 1
+  apply Subtype.ext
+  rw [AlgHom.coe_pullbackLift_apply, coe_prodMk, t₁_apply, AlgHom.comp_apply]
+  congr 2
+  exact Subtype.ext ((coe_tripleYZ_apply E F G _).trans (coe_prodMk F G y z hyz).symm)
+
 @[simp]
 theorem baerSumAssoc_toAlgHom_baerSumMk (x : E.Ring) (y : F.Ring) (z : G.Ring)
     (hxy : E.π x = F.π y) (hyz : F.π y = G.π z) :
@@ -498,21 +515,8 @@ theorem baerSumAssoc_toAlgHom_baerSumMk (x : E.Ring) (y : F.Ring) (z : G.Ring)
       baerSumMk E (baerSum F G)
         (prodMk E (baerSum F G) x (baerSumMk F G (prodMk F G y z hyz))
           (by simpa using hxy)) := by
-  rw [baerSumAssoc, baerSumLift_toAlgHom_baerSumMk]
-  let q : triple E F G := ⟨(x, y, z), mem_triple.2 ⟨hxy, hxy.trans hyz⟩⟩
-  have hq : tripleToLeft E F G q = prodMk (baerSum E F) G
-      (baerSumMk E F (prodMk E F x y hxy)) z (by simpa using hxy.trans hyz) := by
-    apply prod_ring_ext
-    · rw [AlgHom.pullbackFst_apply, coe_tripleToLeft_apply, pullbackFst_prodMk]
-      dsimp only; congr 1; apply prod_ring_ext <;> simp [q]
-    · rw [AlgHom.pullbackSnd_apply, coe_tripleToLeft_apply, pullbackSnd_prodMk]
-  rw [← hq, assocAux_tripleToLeft]
-  simp only [tripleToRight, AlgHom.comp_apply]
-  congr 1; apply prod_ring_ext
-  · rw [AlgHom.pullbackFst_apply, AlgHom.coe_pullbackLift_apply, pullbackFst_prodMk, t₁_apply]
-  · rw [AlgHom.pullbackSnd_apply, AlgHom.coe_pullbackLift_apply, pullbackSnd_prodMk,
-      AlgHom.comp_apply]
-    dsimp only; congr 1; apply prod_ring_ext <;> simp [q, coe_tripleYZ_apply]
+  rw [baerSumAssoc, baerSumLift_toAlgHom_baerSumMk, ← tripleToLeft_mk x y z hxy hyz,
+    assocAux_tripleToLeft, tripleToRight_mk x y z hxy hyz]
 
 end Assoc
 

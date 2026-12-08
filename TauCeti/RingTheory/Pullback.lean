@@ -404,6 +404,14 @@ of Mathlib's `AlgHom.pullback_comm_sq`. -/
 theorem pullback_comm_sq_apply (x : f.pullback g) : f (x : A × B).1 = g (x : A × B).2 :=
   mem_pullback_iff.1 x.property
 
+variable {f g} in
+/-- Two elements of the fibre product `A ×_C B` are equal when their projections agree. -/
+@[ext]
+theorem pullback_ext {x y : f.pullback g}
+    (h₁ : f.pullbackFst g x = f.pullbackFst g y)
+    (h₂ : f.pullbackSnd g x = f.pullbackSnd g y) : x = y :=
+  Subtype.ext (Prod.ext h₁ h₂)
+
 /-! ## Universal property for algebra homomorphisms -/
 
 section Lift
@@ -436,6 +444,18 @@ theorem pullbackFst_comp_pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[
 @[simp]
 theorem pullbackSnd_comp_pullbackLift (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
     (h : f.comp φ₁ = g.comp φ₂) : (f.pullbackSnd g).comp (f.pullbackLift g φ₁ φ₂ h) = φ₂ :=
+  (rfl)
+
+@[simp]
+theorem pullbackFst_pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
+    (h : f.comp φ₁ = g.comp φ₂) (x : D) :
+    f.pullbackFst g (f.pullbackLift g φ₁ φ₂ h x) = φ₁ x :=
+  (rfl)
+
+@[simp]
+theorem pullbackSnd_pullbackLift_apply (φ₁ : D →ₐ[R] A) (φ₂ : D →ₐ[R] B)
+    (h : f.comp φ₁ = g.comp φ₂) (x : D) :
+    f.pullbackSnd g (f.pullbackLift g φ₁ φ₂ h x) = φ₂ x :=
   (rfl)
 
 /-- Two algebra homomorphisms into the fibre product `A ×_C B` are equal when their composites with
@@ -499,6 +519,18 @@ theorem pullbackFst_comp_pullbackMap (a : A →ₐ[R] A') (b : B →ₐ[R] B') (
 theorem pullbackSnd_comp_pullbackMap (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
     (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) :
     (f'.pullbackSnd g').comp (f.pullbackMap g f' g' a b c ha hb) = b.comp (f.pullbackSnd g) :=
+  (rfl)
+
+@[simp]
+theorem pullbackFst_pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
+    f'.pullbackFst g' (f.pullbackMap g f' g' a b c ha hb x) = a (f.pullbackFst g x) :=
+  (rfl)
+
+@[simp]
+theorem pullbackSnd_pullbackMap_apply (a : A →ₐ[R] A') (b : B →ₐ[R] B') (c : C →ₐ[R] C')
+    (ha : f'.comp a = c.comp f) (hb : g'.comp b = c.comp g) (x : f.pullback g) :
+    f'.pullbackSnd g' (f.pullbackMap g f' g' a b c ha hb x) = b (f.pullbackSnd g x) :=
   (rfl)
 
 variable (f g) in

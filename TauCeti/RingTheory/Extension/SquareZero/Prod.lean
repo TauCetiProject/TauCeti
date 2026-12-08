@@ -28,8 +28,8 @@ kernel.
 ## Main results
 
 * `TauCeti.SquareZeroExtension.coe_prodMk`, `pullbackFst_prodMk`, `pullbackSnd_prodMk`, `π_prodMk`,
-  `prodMk_coe`, `π_pullbackFst`, `π_pullbackSnd`, `coe_prod_ι`, `pullbackFst_ι`, `pullbackSnd_ι`,
-  `prod_ring_ext`: constructor, projection, kernel, and extensionality lemmas.
+  `prodMk_coe`, `π_prod_pullbackFst`, `π_prod_pullbackSnd`, `coe_prod_ι`, `prod_pullbackFst_ι`,
+  `prod_pullbackSnd_ι`: constructor, projection, and kernel lemmas.
 * `TauCeti.SquareZeroExtension.coe_prodMap`, `pullbackFst_prodMap`, `pullbackSnd_prodMap`,
   `prodMap_id`, `prodMap_comp`: functoriality laws for `prodMap`.
 * `TauCeti.SquareZeroExtension.Splitting.coe_prod`, `Splitting.pullbackFst_prod`,
@@ -105,26 +105,17 @@ theorem π_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     (h : E.π (z : E.Ring × F.Ring).fst = F.π (z : E.Ring × F.Ring).snd) :
     prodMk E F (z : E.Ring × F.Ring).fst (z : E.Ring × F.Ring).snd h = z := (rfl)
 
-@[simp] theorem π_pullbackFst (x : (E.prod F).Ring) :
+@[simp] theorem π_prod_pullbackFst (x : (E.prod F).Ring) :
     E.π (AlgHom.pullbackFst E.π F.π x) = (E.prod F).π x := (rfl)
-theorem π_pullbackSnd (x : (E.prod F).Ring) :
+theorem π_prod_pullbackSnd (x : (E.prod F).Ring) :
     F.π (AlgHom.pullbackSnd E.π F.π x) = (E.prod F).π x :=
   (AlgHom.congr_fun (AlgHom.pullback_comm_sq E.π F.π) x).symm
 @[simp] theorem coe_prod_ι (p : M × N) :
     ((E.prod F).ι p : E.Ring × F.Ring) = (E.ι p.fst, F.ι p.snd) := (rfl)
-@[simp] theorem pullbackFst_ι (p : M × N) :
+@[simp] theorem prod_pullbackFst_ι (p : M × N) :
     AlgHom.pullbackFst E.π F.π ((E.prod F).ι p) = E.ι p.fst := (rfl)
-@[simp] theorem pullbackSnd_ι (p : M × N) :
+@[simp] theorem prod_pullbackSnd_ι (p : M × N) :
     AlgHom.pullbackSnd E.π F.π ((E.prod F).ι p) = F.ι p.snd := (rfl)
-
-@[ext]
-theorem prod_ring_ext {E : SquareZeroExtension.{w} A B M} {F : SquareZeroExtension.{w'} A B N}
-    {x y : (E.prod F).Ring}
-    (h₁ : AlgHom.pullbackFst E.π F.π x = AlgHom.pullbackFst E.π F.π y)
-    (h₂ : AlgHom.pullbackSnd E.π F.π x = AlgHom.pullbackSnd E.π F.π y) : x = y := by
-  rw [AlgHom.pullbackFst_apply, AlgHom.pullbackFst_apply] at h₁
-  rw [AlgHom.pullbackSnd_apply, AlgHom.pullbackSnd_apply] at h₂
-  exact Subtype.ext (Prod.ext h₁ h₂)
 
 end Prod
 
@@ -144,12 +135,12 @@ theorem Splitting.coe_prod (b : B) :
   AlgHom.coe_pullbackLift_apply _ _ _ b
 
 theorem Splitting.pullbackFst_prod (b : B) :
-    AlgHom.pullbackFst E.π F.π ((s.prod t).toAlgHom b) = s.toAlgHom b :=
-  AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackLift ..) b
+    AlgHom.pullbackFst E.π F.π ((s.prod t).toAlgHom b) = s.toAlgHom b := by
+  simp [Splitting.prod]
 
 theorem Splitting.pullbackSnd_prod (b : B) :
-    AlgHom.pullbackSnd E.π F.π ((s.prod t).toAlgHom b) = t.toAlgHom b :=
-  AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) b
+    AlgHom.pullbackSnd E.π F.π ((s.prod t).toAlgHom b) = t.toAlgHom b := by
+  simp [Splitting.prod]
 
 end Splitting
 
@@ -168,19 +159,21 @@ def prodMap : E.prod F ⟶ E'.prod F' where
 
 @[simp]
 theorem coe_prodMap (x : AlgHom.pullback E.π F.π) :
-    ((prodMap e f).toAlgHom x).val =
-      (e.toAlgHom x.val.fst, f.toAlgHom x.val.snd) :=
+    ((prodMap e f).toAlgHom x : E'.Ring × F'.Ring) =
+      (e.toAlgHom (x : E.Ring × F.Ring).1, f.toAlgHom (x : E.Ring × F.Ring).2) :=
   AlgHom.coe_pullbackMap_apply _ _ _ _ _ x
 
+@[simp]
 theorem pullbackFst_prodMap (x : AlgHom.pullback E.π F.π) :
     AlgHom.pullbackFst E'.π F'.π ((prodMap e f).toAlgHom x) =
-      e.toAlgHom (AlgHom.pullbackFst E.π F.π x) :=
-  AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackMap ..) x
+      e.toAlgHom (AlgHom.pullbackFst E.π F.π x) := by
+  simp [prodMap]
 
+@[simp]
 theorem pullbackSnd_prodMap (x : AlgHom.pullback E.π F.π) :
     AlgHom.pullbackSnd E'.π F'.π ((prodMap e f).toAlgHom x) =
-      f.toAlgHom (AlgHom.pullbackSnd E.π F.π x) :=
-  AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackMap ..) x
+      f.toAlgHom (AlgHom.pullbackSnd E.π F.π x) := by
+  simp [prodMap]
 
 end Map
 
