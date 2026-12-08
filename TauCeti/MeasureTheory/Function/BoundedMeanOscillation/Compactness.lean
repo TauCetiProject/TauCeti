@@ -28,7 +28,10 @@ subset of `L¹(K)` (`TauCeti.totallyBounded_of_setLIntegral_le_of_vmoModulus_le`
 sequence in it has a subsequence converging in `L¹_loc` to a function whose VMO modulus is again
 bounded by `η` (`TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_vmoModulus_le`). For a
 uniformly bounded sequence, `‖uₙ‖ ≤ Λ`, the limit is bounded by `Λ` and has vanishing mean
-oscillation (`TauCeti.exists_memVMO_and_subseq_tendsto_setLIntegral_enorm_sub_of_norm_le`).
+oscillation (`TauCeti.exists_memVMO_and_subseq_tendsto_setLIntegral_enorm_sub_of_norm_le`). A
+further subsequence converges almost everywhere, and a constraint `uₙ x ∈ S x` at every point, by
+closed sets `S x`, passes to a representative of the limit
+(`TauCeti.exists_memVMO_and_forall_mem_and_subseq_tendsto_ae`).
 
 This is the compactness of coefficient fields behind estimates for elliptic equations that depend
 on the coefficients only through their ellipticity, their bound and their VMO modulus: such an
@@ -436,5 +439,40 @@ theorem exists_memVMO_and_subseq_tendsto_setLIntegral_enorm_sub_of_norm_le {u : 
   refine ⟨v, memVMO_iff_tendsto.2 ⟨(memLp_top_of_bound hvi.aestronglyMeasurable Λ hvΛ).memBMO,
     ?_⟩, hvΛ, hvη, φ, hφ, hlim⟩
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hη (fun _ => bot_le) hvη
+
+/-- **Pointwise closed constraints pass to the limit.** Let `u n` be a sequence of functions
+`E → F` with `‖u n x‖ ≤ Λ` almost everywhere, whose VMO moduli are all bounded by a function `η`
+with `η(r) → 0` as `r → 0⁺`, and which satisfy `u n x ∈ S x` at every point `x`, for closed sets
+`S x`. Then a subsequence converges almost everywhere and in `L¹_loc` to a function `v` of
+vanishing mean oscillation, with VMO modulus bounded by `η` and `v x ∈ S x` at every point. -/
+theorem exists_memVMO_and_forall_mem_and_subseq_tendsto_ae {u : ℕ → E → F}
+    (hmeas : ∀ n, AEStronglyMeasurable (u n) μ) {Λ : ℝ} (hΛ : ∀ n, ∀ᵐ x ∂μ, ‖u n x‖ ≤ Λ)
+    {η : ℝ → ℝ≥0∞} (hη : Tendsto η (𝓝[>] 0) (𝓝 0)) (huη : ∀ n r, vmoModulus (u n) μ r ≤ η r)
+    {S : E → Set F} (hS : ∀ x, IsClosed (S x)) (huS : ∀ n x, u n x ∈ S x) :
+    ∃ v : E → F, MemVMO v μ ∧ (∀ x, v x ∈ S x) ∧ (∀ r, vmoModulus v μ r ≤ η r) ∧
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ (∀ᵐ x ∂μ, Tendsto (fun j => u (φ j) x) atTop (𝓝 (v x))) ∧
+        ∀ K, IsCompact K → Tendsto (fun j => ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
+  classical
+  obtain ⟨v, hv, -, hvη, φ, hφ, hlim⟩ :=
+    exists_memVMO_and_subseq_tendsto_setLIntegral_enorm_sub_of_norm_le hmeas hΛ hη huη
+  -- A further subsequence converges almost everywhere.
+  obtain ⟨ψ, hψ, hae⟩ := exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub
+    (fun j => hmeas (φ j)) hv.memBMO.locallyIntegrable.aestronglyMeasurable hlim
+  -- Where it converges, the limit satisfies the closed constraint. Elsewhere, on a null set,
+  -- replace it by `u 0`, which satisfies the constraint everywhere.
+  set G := {x | Tendsto (fun j => u (φ (ψ j)) x) atTop (𝓝 (v x))}
+  set w : E → F := fun x => if x ∈ G then v x else u 0 x
+  have hw : w =ᵐ[μ] v := hae.mono fun x hx => by simp only [w, show x ∈ G from hx, ite_true]
+  refine ⟨w, hv.congr_ae hw.symm, fun x => ?_, fun r => (vmoModulus_congr_ae hw r).trans_le (hvη r),
+    φ ∘ ψ, hφ.comp hψ, ?_, fun K hK => ?_⟩
+  · by_cases hx : x ∈ G
+    · simpa only [w, hx, ite_true] using
+        (hS x).mem_of_tendsto hx (Eventually.of_forall fun j => huS _ x)
+    · simpa only [w, hx, ite_false] using huS 0 x
+  · filter_upwards [hae, hw] with x hx hwx
+    rwa [hwx]
+  · refine ((hlim K hK).comp hψ.tendsto_atTop).congr fun j => lintegral_congr_ae ?_
+    filter_upwards [ae_restrict_of_ae hw] with x hx
+    simp only [Function.comp_apply, hx]
 
 end TauCeti
