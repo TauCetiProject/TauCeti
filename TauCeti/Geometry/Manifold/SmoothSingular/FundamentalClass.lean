@@ -347,17 +347,10 @@ private theorem closedFormHomologyPeriod_sphereAreaForm_sphereIntFundamentalClas
   let := chartedSpaceProd ℝ ℝ (AddCircle (1 : ℝ)) (AddCircle (1 : ℝ))
   have hW : finrank ℝ (ℝ × ℝ) = 1 + 1 := by simp
   set o := (AddCircle.orientation (1 : ℝ)).prod (AddCircle.orientation (1 : ℝ))
-  -- `[T²]_o = [ℝ / ℤ] × (-[ℝ / ℤ]) = -([ℝ / ℤ] × [ℝ / ℤ])`.
+  -- `[T²]_o = -([ℝ / ℤ] × [ℝ / ℤ])`.
   have hT : (o.toHomologicalOrientation hW).intFundamentalClass hW =
-      -addCircleProdFundamentalClass 1 1 := by
-    have h := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (1 : ℝ)
-      (n := 0) (by simp) (AddCircle.orientation 1) hW
-    rw [AddCircle.intFundamentalClass_toHomologicalOrientation_orientation, pow_zero, one_smul,
-      map_neg] at h
-    rw [addCircleProdFundamentalClass_def]
-    -- `h` is stated in the degrees `0 + 1` and `0 + 1 + (0 + 1)` of the product lemma, which are
-    -- `1` and `2` by evaluation.
-    exact h
+      -addCircleProdFundamentalClass 1 1 :=
+    AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation 1 1 hW
   -- A closed two-form on the torus of nonzero integral `d ∫_{S²} ω`, pulled back from `S²`.
   obtain ⟨f, y, hf, -, hd, hint⟩ :=
     exists_contMDiff_sphere_integralTopForm_mpullback_sphereAreaForm (I := 𝓘(ℝ).prod 𝓘(ℝ))
