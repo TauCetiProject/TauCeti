@@ -163,6 +163,14 @@ theorem chartAlgebra_map (s : Seed c row u B)
     AlgHom.coe_toMonoidHom]
   rfl
 
+/-- An injective ambient map sends chart elements into the transported chart with the same
+frozen inverses. -/
+theorem map_mem_chartAlgebra (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
+    {S : Set {i : I // i ∉ Set.range row}} {x : B} (hx : x ∈ s.chartAlgebra S) :
+    f x ∈ (s.map f hf).chartAlgebra S := by
+  rw [s.chartAlgebra_map S f hf]
+  exact Subalgebra.mem_map.mpr ⟨x, hx, rfl⟩
+
 /-- Every selected chart algebra lies in the full based-chart evaluation range. -/
 theorem chartAlgebra_le_range (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) : s.chartAlgebra S ≤ s.chart.eval.range := by

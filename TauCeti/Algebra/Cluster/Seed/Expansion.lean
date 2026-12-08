@@ -38,6 +38,14 @@ theorem eval_laurentExpansion (s : Seed c row u B)
   rw [laurentExpansion, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
     s.chart.eval_laurentExpansion, Subalgebra.coe_inclusion]
 
+/-- The Laurent representative determines the chart element. -/
+theorem laurentExpansion_injective (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    Function.Injective (s.laurentExpansion S) := by
+  rw [laurentExpansion, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom]
+  exact s.chart.laurentExpansion.injective.comp
+    (Subalgebra.inclusion_injective (s.chartAlgebra_le_range S))
+
 /-- A polynomial is the Laurent representative of a chart element exactly when it
 evaluates to that element. -/
 theorem laurentExpansion_eq_iff (s : Seed c row u B)
@@ -77,42 +85,26 @@ theorem laurentExpansion_inclusion (s : Seed c row u B)
 
 /-- An injective ambient algebra map preserves the Laurent polynomial after identifying the
 quantum tori by the equality of the seed forms. -/
-@[simp]
 theorem laurentExpansion_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
     {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S) :
-    (s.map_form f hf ▸ (s.map f hf).laurentExpansion S ⟨f x, by
-      rw [s.chartAlgebra_map S f hf]
-      exact ⟨x, x.property, rfl⟩⟩ : QuantumTorus R (I →₀ ℤ) u s.form) =
-      s.laurentExpansion S x := by
-  have transport {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ C)
-      (hΛ : Λ = s.form) (hM : HEq M (s.chart.map f hf)) (y : M.eval.range) (hy : (y : C) = f x) :
-      (hΛ ▸ M.laurentExpansion y : QuantumTorus R (I →₀ ℤ) u s.form) =
-        s.laurentExpansion S x := by
-    subst Λ
-    have hchart := eq_of_heq hM
-    subst M
-    rw [laurentExpansion, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
-    exact (congrArg (s.chart.map f hf).laurentExpansion (Subtype.ext hy)).trans
-      (s.chart.laurentExpansion_map f hf (Subalgebra.inclusion (s.chartAlgebra_le_range S) x))
-  rw [laurentExpansion, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
-  exact transport _ (s.map_form f hf) (s.map_chart f hf) _ (Subalgebra.coe_inclusion _ _)
+    (s.map f hf).laurentExpansion S ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩ =
+      (s.map_form f hf).symm ▸ s.laurentExpansion S x := by
+  rw [laurentExpansion_eq_iff, s.eval_map, s.eval_laurentExpansion]
 
 /-- An injective ambient algebra map preserves each coefficient of the Laurent expansion. -/
 @[simp]
 theorem repr_laurentExpansion_map (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Function.Injective f)
     {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S) :
     (QuantumTorus.basis u (s.map f hf).form).repr
-        ((s.map f hf).laurentExpansion S ⟨f x, by
-          rw [s.chartAlgebra_map S f hf]
-          exact ⟨x, x.property, rfl⟩⟩) =
+        ((s.map f hf).laurentExpansion S ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩) =
       (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x) := by
-  have repr_transport {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (hΛ : Λ = s.form)
-      (p : QuantumTorus R (I →₀ ℤ) u Λ) :
-      (QuantumTorus.basis u Λ).repr p =
-        (QuantumTorus.basis u s.form).repr (hΛ ▸ p) := by
-    subst Λ
+  rw [s.laurentExpansion_map]
+  have repr_transport {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (hΛ : s.form = Λ)
+      (p : QuantumTorus R (I →₀ ℤ) u s.form) :
+      (QuantumTorus.basis u Λ).repr (hΛ ▸ p) = (QuantumTorus.basis u s.form).repr p := by
+    cases hΛ
     rfl
-  rw [repr_transport (s.map_form f hf), s.laurentExpansion_map]
+  exact repr_transport (s.map_form f hf).symm _
 
 /-- In its own chart, a normalized monomial is represented by the same formal monomial. -/
 @[simp]

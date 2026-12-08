@@ -19,6 +19,8 @@ frozen inverses. After a second exchange in a different direction, the inverse n
 step is still one of the initial chart's mutable inverses. A repeated direction recovers the
 initial coordinates by involutivity. For an arbitrary element of the mutated chart, a power of
 the new coordinate clears every occurrence of its inverse into the initial chart.
+A Laurent expansion whose supported exponents are zero at `row k` keeps the same coefficients
+in the adjacent chart with the same frozen-inverse selection.
 For two charts obtained by one mutation each from the initial seed, their intersection lies
 in the initial chart if the first exchange element is prime there and does not divide the
 second.
@@ -27,6 +29,8 @@ second.
 
 * `IsMutation.exists_mul_exchangeElement_pow_mem_chartAlgebra` clears denominators after one
   mutation.
+* `IsMutation.exists_repr_laurentExpansion_eq_of_support` transfers an expansion supported
+  away from the mutated coordinate to the adjacent chart.
 * `chartAlgebra_inf_le_of_prime_exchangeElement` gives the prime-factor case of the local
   intersection criterion.
 
