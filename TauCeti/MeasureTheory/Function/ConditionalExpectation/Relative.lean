@@ -213,8 +213,8 @@ theorem sigmaIntegrable_congr (hfg : f =ᵐ[μ] g) : SigmaIntegrable m f μ ↔ 
   ⟨fun hf ↦ hf.congr hfg, fun hg ↦ hg.congr hfg.symm⟩
 
 /-- Enlarging the conditioning σ-algebra preserves σ-integrability. -/
-theorem SigmaIntegrable.mono {m' : MeasurableSpace α} (hf : SigmaIntegrable m f μ)
-    (hmm' : m ≤ m') : SigmaIntegrable m' f μ := by
+theorem SigmaIntegrable.mono_measurableSpace {m' : MeasurableSpace α}
+    (hf : SigmaIntegrable m f μ) (hmm' : m ≤ m') : SigmaIntegrable m' f μ := by
   obtain ⟨A, hA, hAU, hfA⟩ := hf
   exact ⟨A, fun n ↦ hmm' _ (hA n), hAU, hfA⟩
 

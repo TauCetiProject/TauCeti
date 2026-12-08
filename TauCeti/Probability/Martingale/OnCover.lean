@@ -19,8 +19,10 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 
 Martingales on a cover are closed under sums, negatives and constant scalar multiples. On a
 σ-finite filtration the definition agrees with Mathlib's martingales for integrable levels.
-On discrete time orders, adjacent differences with relative conditional mean zero characterize
-these martingales. Adding an initial value to their partial sums reconstructs the process.
+On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
+every earlier level, adjacent differences with relative conditional mean zero characterize these
+martingales. Adding an initial value to partial sums of martingale differences gives a martingale
+on a cover.
 
 ## References
 
@@ -40,7 +42,7 @@ variable {Ω E ι : Type*} [Preorder ι] {m : MeasurableSpace Ω} {μ : Measure 
 
 /-- A strongly adapted process is a martingale on a cover if every later level is σ-integrable
 with respect to each earlier level, and conditioning onto the earlier level gives its value. -/
-structure MartingaleOnCover [CompleteSpace E] (f : ι → Ω → E) (ℱ : Filtration ι m)
+structure MartingaleOnCover (f : ι → Ω → E) (ℱ : Filtration ι m)
     (μ : Measure Ω) : Prop where
   /-- Each level is strongly measurable for its filtration σ-algebra. -/
   stronglyAdapted : StronglyAdapted ℱ f
@@ -48,8 +50,6 @@ structure MartingaleOnCover [CompleteSpace E] (f : ι → Ω → E) (ℱ : Filtr
   sigmaIntegrable ⦃i j : ι⦄ : i ≤ j → SigmaIntegrable (ℱ i) (f j) μ
   /-- Relative conditional expectation gives the earlier value. -/
   isRelativeCondExp ⦃i j : ι⦄ : i ≤ j → IsRelativeCondExp (ℱ.le i) μ (f j) (f i)
-
-variable [CompleteSpace E]
 
 variable (E) in
 /-- The zero process is a martingale on a cover. -/
@@ -66,6 +66,24 @@ theorem congr (hf : MartingaleOnCover f ℱ μ) (hg : StronglyAdapted ℱ g)
   ⟨hg, fun _ j hij ↦ (hf.sigmaIntegrable hij).congr (hfg j),
     fun i j hij ↦ ((hf.isRelativeCondExp hij).congr_left (hfg j)).congr_right (hfg i)⟩
 
+/-- Negatives of martingales on a cover are martingales on a cover. -/
+theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
+  ⟨hf.stronglyAdapted.neg, fun _ _ hij ↦ (hf.sigmaIntegrable hij).neg,
+    fun _ _ hij ↦ (hf.isRelativeCondExp hij).neg⟩
+
+/-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
+theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (hf : MartingaleOnCover f ℱ μ) :
+    MartingaleOnCover (c • f) ℱ μ :=
+  ⟨fun i ↦ (hf.stronglyAdapted i).const_smul c, fun _ _ hij ↦ (hf.sigmaIntegrable hij).smul c,
+    fun _ _ hij ↦ (hf.isRelativeCondExp hij).smul c⟩
+
+end MartingaleOnCover
+
+variable [CompleteSpace E]
+
+namespace MartingaleOnCover
+
 /-- Sums of martingales on a cover are martingales on a cover. -/
 theorem add (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) :
     MartingaleOnCover (f + g) ℱ μ :=
@@ -81,18 +99,6 @@ theorem sub (hf : MartingaleOnCover f ℱ μ) (hg : MartingaleOnCover g ℱ μ) 
     fun _ _ hij ↦ (hf.sigmaIntegrable hij).sub (hg.sigmaIntegrable hij),
     fun _ _ hij ↦ (hf.isRelativeCondExp hij).sub (hg.isRelativeCondExp hij)
       (hf.sigmaIntegrable hij) (hg.sigmaIntegrable hij)⟩
-
-/-- Negatives of martingales on a cover are martingales on a cover. -/
-theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
-  ⟨hf.stronglyAdapted.neg, fun _ _ hij ↦ (hf.sigmaIntegrable hij).neg,
-    fun _ _ hij ↦ (hf.isRelativeCondExp hij).neg⟩
-
-/-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
-theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
-    [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (hf : MartingaleOnCover f ℱ μ) :
-    MartingaleOnCover (c • f) ℱ μ :=
-  ⟨fun i ↦ (hf.stronglyAdapted i).const_smul c, fun _ _ hij ↦ (hf.sigmaIntegrable hij).smul c,
-    fun _ _ hij ↦ (hf.isRelativeCondExp hij).smul c⟩
 
 /-- At a σ-finite conditioning level, the `Lᵖ` seminorm is bounded by the seminorm at any
 later level, including for `p = ∞`. -/
@@ -202,7 +208,7 @@ theorem martingaleOnCover_sum_range {ℱ : Filtration ℕ m} {u : Ω → E} {d :
   refine MartingaleOnCover.of_succ_sub
     (fun n ↦ (hu.mono (ℱ.mono (Nat.zero_le n))).add
       (TauCeti.MeasureTheory.stronglyMeasurable_sum_range_of_succ hd n))
-    (fun i j _ ↦ (hsum j).mono (ℱ.mono (Nat.zero_le i))) fun n ↦ ?_
+    (fun i j _ ↦ (hsum j).mono_measurableSpace (ℱ.mono (Nat.zero_le i))) fun n ↦ ?_
   refine (hc n).congr_left (Eventually.of_forall fun ω ↦ ?_)
   simp [Finset.sum_range_succ]
 
