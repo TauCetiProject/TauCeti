@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.Place.TameValue
 public import TauCeti.RingTheory.Norm.Units
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # The product of the normed tame values of two functions
@@ -106,14 +107,10 @@ theorem finprod_normUnits_tameValue_map_algebraMap_left (hK : IsFunctionField k 
       ← zpow_mul, mul_comm]
     congr 2
     exact (Divisor.coeff_principal hK g P).symm
-  have hsum (s : Finset (Place k K)) (a : Place k K → ℤ) :
-      c ^ (∑ P ∈ s, a P) = ∏ P ∈ s, c ^ a P := by
-    induction s using Finset.cons_induction with
-    | empty => simp
-    | cons P s hP ih => rw [Finset.sum_cons, Finset.prod_cons, zpow_add, ih]
   rw [finprod_congr hfactor, finprod_eq_prod_of_mulSupport_subset _ (s := D.support)
       fun P hP ↦ Finsupp.mem_support_iff.2 fun h ↦ Function.mem_mulSupport.1 hP (by simp [h]),
-    ← hsum, ← Divisor.degree_eq_sum_support, Divisor.degree_principal, zpow_zero]
+    Finset.prod_zpow_eq_zpow_sum, ← Divisor.degree_eq_sum_support, Divisor.degree_principal,
+    zpow_zero]
 
 /-- **Weil reciprocity against a constant**, with the constant on the right: swapping the two
 functions inverts the product, which is `1` by

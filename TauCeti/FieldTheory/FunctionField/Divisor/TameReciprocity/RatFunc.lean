@@ -177,8 +177,9 @@ private theorem finprod_normUnits_tameValue_polyUnit {q r : k[X]} (hq : q.Monic)
   have := resultant_ne_zero q r ((hqi.coprime_iff_not_dvd).2 fun h ↦
     hqr (hqi.associated_of_dvd hri h))
   -- `Res(q, r)` cancels, leaving the sign `(-1) ^ (m n)` twice
-  rw [mul_assoc, mul_left_comm, inv_mul_cancel_left₀ this, ← pow_add,
-    Even.neg_one_pow ⟨_, rfl⟩]
+  calc _ = (q.resultant r)⁻¹ * q.resultant r *
+        ((-1) ^ (q.natDegree * r.natDegree) * (-1) ^ (q.natDegree * r.natDegree)) := by ring
+    _ = 1 := by rw [inv_mul_cancel₀ this, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩, one_mul]
 
 /-- **Weil reciprocity for the tame symbol on the rational function field.** For nonzero
 `f, g ∈ k(x)`, the product over all places `P` of `k(x) / k` of the norms
