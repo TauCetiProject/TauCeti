@@ -73,6 +73,9 @@ real weight `βⱼ` on the Lie algebra `𝔥` of `G_x`, and `μ = μ(x) - ½ Σ�
   moment map is an orbit.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.apply_eq_apply_iff_exists_smul_eq`: two points have
   the same moment image exactly when they lie in the same orbit.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_isOpen_preimage_subset_of_smul_mem`: since
+  the moment map is moreover closed, a `G`-invariant open set contains the full preimage of a
+  neighbourhood of the moment image of each of its points.
 
 ## References
 
@@ -576,6 +579,27 @@ theorem apply_eq_apply_iff_exists_smul_eq (h : σ.HamiltonianTorusData μ) (hσ 
     μ x = μ y ↔ ∃ g : G, g • x = y := by
   rw [eq_comm, ← mem_singleton_iff, ← mem_preimage, h.preimage_singleton_eq_orbit hσ hdim x,
     MulAction.mem_orbit_iff]
+
+/-- **Invariant open sets of a symplectic toric manifold contain full preimages.** Let a compact
+commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ` and `dim M = 2 dim G`. If `S` is a
+`G`-invariant open set containing `x`, then `S` contains the full preimage `μ⁻¹(W)` of an open
+neighbourhood `W` of `μ(x)`. -/
+theorem exists_isOpen_preimage_subset_of_smul_mem (h : σ.HamiltonianTorusData μ)
+    (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E) {S : Set M} (hS : IsOpen S)
+    (hSg : ∀ g : G, ∀ x ∈ S, g • x ∈ S) {x : M} (hx : x ∈ S) :
+    ∃ W : Set (StrongDual ℝ E), IsOpen W ∧
+      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ W ∧
+      (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹' W ⊆ S := by
+  set p : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
+  have hpc : Continuous p := h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous
+  -- `p` is a closed map, and its fibre through `x` is the orbit of `x`, contained in `S`.
+  obtain ⟨W, hWS, hW, hxW⟩ := eventually_nhds_iff.1 <|
+    hpc.isClosedMap.eventually_nhds_fiber (p x) fun z (hz : p z = p x) ↦ hS.mem_nhds <| by
+      obtain ⟨g, rfl⟩ := (h.apply_eq_apply_iff_exists_smul_eq hσ hdim x z).1
+        (LinearMap.toContinuousLinearMap.injective hz).symm
+      exact hSg g x hx
+  exact ⟨W, hW, hxW, fun z hz ↦ hWS _ hz z rfl⟩
 
 end SmoothTwoForm.HamiltonianTorusData
 
