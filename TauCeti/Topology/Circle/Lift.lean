@@ -170,8 +170,7 @@ theorem bijective_of_strictMono_lift {g : Circle → Circle} {G : ℝ → ℝ} (
   have hφ : ∀ θ : ℝ, (homeomorphCircle'.symm ∘ g ∘ homeomorphCircle') θ = G θ := fun θ ↦ by
     rw [comp_apply, comp_apply, homeomorphCircle'_apply_mk, ← hGg, ← homeomorphCircle'_apply_mk,
       Homeomorph.symm_apply_apply]
-  have := AddCircle.bijective_of_lift two_pi_pos.ne' (d := 1) rfl hG.injective hGc
-    (fun θ ↦ by simpa using hper θ) hφ
+  have := AddCircle.bijective_of_lift two_pi_pos.ne' hG.injective hGc hper hφ
   rwa [homeomorphCircle'.symm.bijective.of_comp_iff',
     homeomorphCircle'.bijective.of_comp_iff] at this
 

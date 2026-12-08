@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.MonotoneContinuity
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
@@ -62,6 +63,10 @@ in small balls takes intermediate values at arbitrarily small radii unless it te
 A continuous strictly monotone function on a preconnected linearly ordered space without end
 points, with limits `a` and `b` at its two ends, has range the open interval between them,
 `StrictMono.range_eq_Ioo_of_tendsto` and `StrictAnti.range_eq_Ioo_of_tendsto`.
+
+The inverse of a continuous bijection from a conditionally complete densely ordered linear order
+to a linearly ordered space with the order topology is continuous,
+`Continuous.continuous_symm_of_orderTopology`.
 
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
@@ -336,7 +341,11 @@ theorem ContinuousOn.exists_frequently_mem_Icc_of_not_tendsto [OrderTopology α]
     filter_upwards [H p (max b q) hlp (max_lt hb hqu), Ioo_mem_nhdsGT hε] with x hx hxε
     exact lt_of_not_ge fun hxb => hx ⟨hpq.le.trans (hge x hxε), hxb.trans (le_max_left _ _)⟩
 
-/-- A function continuous and strictly monotone on a neighbourhood `s` of `x` maps `s` onto a
+/-- The inverse of a continuous bijection from a conditionally complete densely ordered linear order
+to a linearly ordered space with the order topology is continuous,
+`Continuous.continuous_symm_of_orderTopology`.
+
+A function continuous and strictly monotone on a neighbourhood `s` of `x` maps `s` onto a
 neighbourhood of `f x`. -/
 theorem StrictMonoOn.image_mem_nhds [ConditionallyCompleteLinearOrder X] [OrderTopology X]
     [DenselyOrdered X] [NoMinOrder X] [NoMaxOrder X] {f : X → α} (hf : StrictMonoOn f s)
@@ -440,6 +449,22 @@ theorem exists_mem_closure_inter_closure_Ico_subset [ConditionallyCompleteLinear
   exact hN (a := OrderDual.toDual t) ⟨ht.2, ht.1⟩
 
 end TauCeti
+
+/-- The inverse of a continuous bijection from a conditionally complete densely ordered linear
+order to a linearly ordered space with the order topology is continuous. -/
+theorem Continuous.continuous_symm_of_orderTopology {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {e : α ≃ β} (he : Continuous e) :
+    Continuous e.symm := by
+  rcases he.strictMono_of_inj e.injective with hm | ha
+  · exact Monotone.continuous_of_surjective
+      (fun x y hxy ↦ hm.le_iff_le.1 (by simpa using hxy)) e.symm.surjective
+  · have hmono : Monotone (e.symm ∘ OrderDual.ofDual) := fun _ _ hxy ↦
+      ha.le_iff_ge.1 (by
+        simp only [Function.comp_apply, Equiv.apply_symm_apply]
+        exact OrderDual.ofDual_le_ofDual.2 hxy)
+    exact (hmono.continuous_of_surjective
+      (e.symm.surjective.comp OrderDual.ofDual.surjective)).comp continuous_toDual
 
 /-- The inverse `invFunOn f (Icc a b)` of a function continuous and strictly increasing on `[a, b]`
 is continuous on `[f a, f b]`. -/
