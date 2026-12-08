@@ -170,15 +170,8 @@ theorem addChar_of_value_at_one_sub_one_apply {A : Type*} [NormedCommRing A] [Al
       (toZModPow n : ℤ_[p] →+* _).toAddMonoidHom)
     ((continuous_of_discreteTopology (f := AddChar.zmodChar (p ^ n) hη)).comp
       (continuous_toZModPow n)) ?_
-  · rw [← hκ, AddChar.compAddMonoidHom_apply, RingHom.toAddMonoidHom_eq_coe,
-      AddMonoidHom.coe_ofClass, AddChar.zmodChar_apply]
-  · rw [add_sub_cancel, AddChar.compAddMonoidHom_apply, RingHom.toAddMonoidHom_eq_coe,
-      AddMonoidHom.coe_ofClass, map_one, AddChar.zmodChar_apply]
-    rcases n with _ | n
-    · simp only [pow_zero, pow_one] at hη ⊢
-      simp [hη]
-    · have : Fact (1 < p ^ (n + 1)) := ⟨Nat.one_lt_pow (by omega) (Fact.out : p.Prime).one_lt⟩
-      simp [ZMod.val_one]
+  · simp [← hκ, AddChar.zmodChar_apply]
+  · simp [AddChar.zmodChar_apply, ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod 1 hη]
 
 end PadicInt
 
