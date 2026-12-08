@@ -166,6 +166,60 @@ theorem arrow_comp_arrow_add_arrow_comp_arrow_of_covBy {S T : Finset ι} (hST : 
   refine H.arrow_comp_arrow_eq_zero fun h ↦ ?_
   rcases hST.wcovBy.eq_or_eq h.1 h.2 with rfl | rfl <;> simp_all
 
+/-- **The relation on a square face**: from `S` to `T = S ∪ {a, b}`, for distinct `a, b ∉ S`, the
+two composites of edge arrows around the square, `D_{S ∪ {a},T} ∘ D_{S,S ∪ {a}}` and
+`D_{S ∪ {b},T} ∘ D_{S,S ∪ {b}}`, sum to minus the terms `D_{T,T} ∘ D_{S,T} + D_{S,T} ∘ D_{S,S}`, so
+the diagonal arrow `D_{S,T}` is a null-homotopy of the sum of the two composites. -/
+theorem arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert [DecidableEq ι] {S : Finset ι}
+    {a b : ι} (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) :
+    H.arrow (insert a S) (insert a (insert b S)) ∘ₗ H.arrow S (insert a S) +
+        H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S) +
+      (H.arrow (insert a (insert b S)) (insert a (insert b S)) ∘ₗ
+          H.arrow S (insert a (insert b S)) +
+        H.arrow S (insert a (insert b S)) ∘ₗ H.arrow S S) = 0 := by
+  set T := insert a (insert b S)
+  -- The vertices between `S` and `T` are `S`, `S ∪ {a}`, `S ∪ {b}` and `T`, which are distinct.
+  have hIcc : Icc S T = {insert a S, insert b S, T, S} := by
+    ext U
+    simp only [mem_Icc, mem_insert, mem_singleton, T]
+    constructor
+    · rintro ⟨hSU, hUT⟩
+      by_cases haU : a ∈ U <;> by_cases hbU : b ∈ U
+      · refine Or.inr (Or.inr (Or.inl (subset_antisymm hUT ?_)))
+        simp [insert_subset_iff, haU, hbU, hSU]
+      · refine Or.inl (subset_antisymm (fun x hx ↦ ?_) (insert_subset haU hSU))
+        have := hUT hx
+        simp only [mem_insert] at this ⊢
+        rcases this with rfl | rfl | h
+        exacts [Or.inl rfl, absurd hx hbU, Or.inr h]
+      · refine Or.inr (Or.inl (subset_antisymm (fun x hx ↦ ?_) (insert_subset hbU hSU)))
+        have := hUT hx
+        simp only [mem_insert] at this ⊢
+        rcases this with rfl | rfl | h
+        exacts [absurd hx haU, Or.inl rfl, Or.inr h]
+      · refine Or.inr (Or.inr (Or.inr (subset_antisymm (fun x hx ↦ ?_) hSU)))
+        have := hUT hx
+        simp only [mem_insert] at this
+        rcases this with rfl | rfl | h
+        exacts [absurd hx haU, absurd hx hbU, h]
+    · rintro (rfl | rfl | rfl | rfl)
+      · exact ⟨subset_insert _ _, insert_subset_insert _ (subset_insert _ _)⟩
+      · exact ⟨subset_insert _ _, subset_insert _ _⟩
+      · exact ⟨(subset_insert _ _).trans (subset_insert _ _), subset_rfl⟩
+      · exact ⟨subset_rfl, (subset_insert _ _).trans (subset_insert _ _)⟩
+  have hab' : insert a S ≠ insert b S := fun h ↦ by
+    have : a ∈ insert b S := h ▸ mem_insert_self a S
+    simp [hab, ha] at this
+  have haT : insert a S ≠ T := fun h ↦ by
+    have : b ∈ insert a S := h ▸ mem_insert_of_mem (mem_insert_self b S)
+    simp [hab.symm, hb] at this
+  have hbT : insert b S ≠ T := fun h ↦ by
+    have : a ∈ insert b S := h ▸ mem_insert_self a (insert b S)
+    simp [hab, ha] at this
+  have hTS : T ≠ S := fun h ↦ ha (h ▸ mem_insert_self a (insert b S))
+  rw [← H.sum_Icc_arrow_comp_arrow S T, hIcc, sum_insert (by simp [hab', haT, ha]),
+    sum_insert (by simp [hbT, hb]), sum_insert (by simpa using hTS), sum_singleton, add_assoc]
+
 /-! ### The total complex -/
 
 /-- The **total differential** of a hypercube: the endomorphism of `Π S, C S` whose component from
