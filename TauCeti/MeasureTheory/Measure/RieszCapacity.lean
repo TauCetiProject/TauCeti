@@ -15,13 +15,13 @@ import Mathlib.Topology.Instances.ENNReal.Lemmas
 /-!
 # Riesz capacity
 
-For a real exponent `s`, the `s`-energy of a measure `μ` on an extended metric space is the
-double integral `∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ`, with `ENNReal.rpow`: for `s > 0` the kernel
-is `∞` on the diagonal, for `s = 0` it is `1`. The `s`-capacity `TauCeti.capacity s A` of a set
-`A` is the supremum of the inverse energies of the probability measures `μ` with `μ Aᶜ = 0`,
-where `∞⁻¹ = 0`. A set carried by no probability measure, the empty set for instance, has
-capacity `0`, and a set has nonzero capacity exactly when it carries a probability measure of
-finite energy (`TauCeti.capacity_ne_zero_iff`).
+For a real exponent `s`, the `s`-energy `TauCeti.energy s μ` of a measure `μ` on an extended
+metric space is the double integral `∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ`, with `ENNReal.rpow`: for
+`s > 0` the kernel is `∞` on the diagonal, for `s = 0` it is `1`. The `s`-capacity
+`TauCeti.capacity s A` of a set `A` is the supremum of the inverse energies of the probability
+measures `μ` with `μ Aᶜ = 0`, where `∞⁻¹ = 0`. A set carried by no probability measure, the empty
+set for instance, has capacity `0`, and a set has nonzero capacity exactly when it carries a
+probability measure of finite energy (`TauCeti.capacity_ne_zero_iff`).
 
 Capacity measures how far a set can spread mass. For a compact subset of a finite-dimensional
 real normed space, Frostman's lemma makes the critical exponent of capacity equal to the Hausdorff
@@ -62,40 +62,47 @@ open scoped ENNReal
 
 variable {X : Type*} [PseudoEMetricSpace X] [MeasurableSpace X]
 
+/-- The **`s`-energy** of a measure `μ`: the double integral of the Riesz kernel
+`edist x y ^ (-s)`, computed with `ENNReal.rpow`, so that for `s > 0` the kernel is `∞` on the
+diagonal. -/
+noncomputable def energy (s : ℝ) (μ : Measure X) : ℝ≥0∞ :=
+  ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ
+
+/-- Unfold `energy` into its double integral. -/
+theorem energy_def (s : ℝ) (μ : Measure X) :
+    energy s μ = ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ := by
+  rw [energy]
+
 /-- The **Riesz `s`-capacity** of a set `A`: the supremum, over the probability measures `μ` with
-`μ Aᶜ = 0`, of the inverse of the `s`-energy `∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ`. Measures of
-infinite energy contribute `∞⁻¹ = 0`, and a set carried by no probability measure has capacity
-`0`. -/
+`μ Aᶜ = 0`, of the inverse `s`-energy `(energy s μ)⁻¹`. Measures of infinite energy contribute
+`∞⁻¹ = 0`, and a set carried by no probability measure has capacity `0`. -/
 noncomputable def capacity (s : ℝ) (A : Set X) : ℝ≥0∞ :=
-  ⨆ (μ : Measure X) (_ : IsProbabilityMeasure μ) (_ : μ Aᶜ = 0),
-    (∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ)⁻¹
+  ⨆ (μ : Measure X) (_ : IsProbabilityMeasure μ) (_ : μ Aᶜ = 0), (energy s μ)⁻¹
 
 variable {s : ℝ} {A B : Set X}
 
 /-- The inverse energy of a probability measure carried by `A` is at most the capacity of `A`. -/
 theorem inv_energy_le_capacity (μ : Measure X) [IsProbabilityMeasure μ] (hμ : μ Aᶜ = 0) :
-    (∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ)⁻¹ ≤ capacity s A :=
+    (energy s μ)⁻¹ ≤ capacity s A :=
   le_iSup₂_of_le μ ‹_› <| le_iSup_of_le hμ le_rfl
 
 /-- The capacity of `A` is at most `c` exactly when every probability measure carried by `A` has
 inverse energy at most `c`. -/
 theorem capacity_le_iff {c : ℝ≥0∞} :
     capacity s A ≤ c ↔ ∀ (μ : Measure X) [IsProbabilityMeasure μ], μ Aᶜ = 0 →
-      (∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ)⁻¹ ≤ c := by
+      (energy s μ)⁻¹ ≤ c := by
   simp only [capacity, iSup_le_iff]
 
 /-- A set has nonzero `s`-capacity exactly when it carries a probability measure of finite
 `s`-energy. -/
 theorem capacity_ne_zero_iff :
-    capacity s A ≠ 0 ↔ ∃ μ : Measure X, IsProbabilityMeasure μ ∧ μ Aᶜ = 0 ∧
-      ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ < ∞ := by
+    capacity s A ≠ 0 ↔ ∃ μ : Measure X, IsProbabilityMeasure μ ∧ μ Aᶜ = 0 ∧ energy s μ < ∞ := by
   simp [capacity, ENNReal.iSup_eq_zero, lt_top_iff_ne_top]
 
 /-- A set has zero `s`-capacity exactly when every probability measure it carries has infinite
 `s`-energy. -/
 theorem capacity_eq_zero_iff :
-    capacity s A = 0 ↔ ∀ (μ : Measure X) [IsProbabilityMeasure μ], μ Aᶜ = 0 →
-      ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ = ∞ := by
+    capacity s A = 0 ↔ ∀ (μ : Measure X) [IsProbabilityMeasure μ], μ Aᶜ = 0 → energy s μ = ∞ := by
   simp [capacity, ENNReal.iSup_eq_zero]
 
 /-- Capacity is monotone in the set: a measure carried by `A` is carried by every superset. -/
@@ -112,9 +119,8 @@ theorem capacity_empty : capacity s (∅ : Set X) = 0 :=
 /-- With measurable singletons, a nonempty set has `0`-capacity `1`: every probability measure has
 `0`-energy `1`, and the unit mass at a point of the set is carried by it. -/
 theorem capacity_zero_left [MeasurableSingletonClass X] (hA : A.Nonempty) : capacity 0 A = 1 := by
-  have h (μ : Measure X) [IsProbabilityMeasure μ] :
-      ∫⁻ x, ∫⁻ y, edist x y ^ (-0 : ℝ) ∂μ ∂μ = 1 := by
-    simp
+  have h (μ : Measure X) [IsProbabilityMeasure μ] : energy 0 μ = 1 := by
+    simp [energy]
   obtain ⟨a, ha⟩ := hA
   refine le_antisymm (capacity_le_iff.2 fun μ _ _ ↦ by rw [h]; simp) ?_
   have hδ : Measure.dirac a Aᶜ = 0 := by simp [Measure.dirac_apply, ha]
@@ -123,15 +129,14 @@ theorem capacity_zero_left [MeasurableSingletonClass X] (hA : A.Nonempty) : capa
 /-- For `s > 0`, a measure with an atom has infinite `s`-energy: the kernel is `∞` on the
 diagonal. -/
 theorem energy_eq_top_of_measure_singleton_ne_zero [MeasurableSingletonClass X] (hs : 0 < s)
-    {μ : Measure X} {a : X} (ha : μ {a} ≠ 0) :
-    ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ = ∞ := by
+    {μ : Measure X} {a : X} (ha : μ {a} ≠ 0) : energy s μ = ∞ := by
   refine top_le_iff.1 ?_
   calc ∞ = (∫⁻ y in {a}, edist a y ^ (-s) ∂μ) * μ {a} := by
         simp [ENNReal.zero_rpow_of_neg (neg_neg_of_pos hs), ENNReal.mul_top ha,
           ENNReal.top_mul ha]
     _ ≤ (∫⁻ y, edist a y ^ (-s) ∂μ) * μ {a} := mul_le_mul_left (setLIntegral_le_lintegral _ _) _
     _ = ∫⁻ x in {a}, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ := by simp [mul_comm]
-    _ ≤ ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ := setLIntegral_le_lintegral _ _
+    _ ≤ energy s μ := setLIntegral_le_lintegral _ _
 
 /-- For `s > 0`, a countable set has `s`-capacity `0`: a probability measure carried by it has an
 atom, hence infinite `s`-energy. -/
@@ -146,24 +151,22 @@ theorem capacity_eq_zero_of_countable [MeasurableSingletonClass X] (hs : 0 < s)
     simpa [hA0, hμ] using measure_univ_le_add_compl (μ := μ) A
   exact energy_eq_top_of_measure_singleton_ne_zero hs ha
 
-/-- Conditioning `μ` on a set `K` multiplies the `s`-energy by `(μ K)⁻¹ ^ 2` and restricts the
-integrals to `K`; in particular the energy of `μ[|K]` is at most that of `μ` divided by
+/-- The `s`-energy of the conditional measure `μ[|K]` is at most the `s`-energy of `μ` divided by
 `μ K ^ 2`. No hypothesis on `K` or on `μ` is needed. -/
 theorem energy_cond_le (μ : Measure X) (K : Set X) (s : ℝ) :
-    ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ[|K] ∂μ[|K] ≤
-      (∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ) / μ K ^ 2 := by
+    energy s μ[|K] ≤ energy s μ / μ K ^ 2 := by
   rcases eq_or_ne (μ K) 0 with hK | hK
-  · simp [ProbabilityTheory.cond, Measure.restrict_eq_zero.2 hK]
+  · simp [energy, ProbabilityTheory.cond, Measure.restrict_eq_zero.2 hK]
   have hc : (μ K)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hK
-  calc ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ[|K] ∂μ[|K]
+  calc energy s μ[|K]
       = (μ K)⁻¹ * ((μ K)⁻¹ * ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ.restrict K ∂μ.restrict K) := by
-        simp only [ProbabilityTheory.cond, lintegral_smul_measure, smul_eq_mul,
+        simp only [energy, ProbabilityTheory.cond, lintegral_smul_measure, smul_eq_mul,
           lintegral_const_mul' _ _ hc]
-    _ ≤ (μ K)⁻¹ * ((μ K)⁻¹ * ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ) := by
+    _ ≤ (μ K)⁻¹ * ((μ K)⁻¹ * energy s μ) := by
         gcongr _ * (_ * ?_)
         exact lintegral_mono' Measure.restrict_le_self fun x ↦
           lintegral_mono' Measure.restrict_le_self le_rfl
-    _ = (∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ) / μ K ^ 2 := by
+    _ = energy s μ / μ K ^ 2 := by
         rw [div_eq_mul_inv, ENNReal.inv_pow, pow_two]
         ring
 
@@ -178,12 +181,13 @@ theorem capacity_eq_iSup_isCompact (s : ℝ) (A : Set X) :
     capacity s A = ⨆ (K : Set X) (_ : K ⊆ A) (_ : IsCompact K), capacity s K := by
   refine le_antisymm (capacity_le_iff.2 fun μ _ hμ ↦ ?_)
     (iSup₂_le fun K hK ↦ iSup_le fun _ ↦ capacity_mono hK)
-  set E := ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ
   -- a measurable subset `Tᶜ` of `A` of full measure; conditioning `μ` on compact subsets of
-  -- `Tᶜ` of measure close to `1` gives measures carried by them with energy close to `E`
+  -- `Tᶜ` of measure close to `1` gives measures carried by them with energy close to `energy s μ`
   obtain ⟨T, hAT, hT, hμT⟩ := exists_measurable_superset_of_null hμ
   have hBA : Tᶜ ⊆ A := compl_subset_comm.1 hAT
   have hμB : μ Tᶜ = 1 := by rw [measure_compl hT (measure_ne_top μ T), hμT]; simp
+  -- two approximation parameters `a, b < 1`, so that `b * a ≤ μ K ^ 2` follows from
+  -- `max a b < μ K` without taking a square root
   refine ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ENNReal.le_of_forall_lt_one_mul_le
     fun b hb ↦ ?_
   -- a closed compact `K ⊆ Tᶜ` with `max a b < μ K`
@@ -195,15 +199,15 @@ theorem capacity_eq_iSup_isCompact (s : ℝ) (A : Set X) :
   have hcond : μ[|K] Kᶜ = 0 := by
     rw [cond_apply isClosed_closure.measurableSet, inter_compl_self, measure_empty, mul_zero]
   have : IsProbabilityMeasure μ[|K] := cond_isProbabilityMeasure hK0
-  calc b * (a * E⁻¹) ≤ μ K ^ 2 * E⁻¹ := by
+  calc b * (a * (energy s μ)⁻¹) ≤ μ K ^ 2 * (energy s μ)⁻¹ := by
         rw [← mul_assoc, pow_two]
         gcongr
         · exact (le_max_right a b).trans hKμ.le
         · exact (le_max_left a b).trans hKμ.le
-    _ = (E / μ K ^ 2)⁻¹ := by
+    _ = (energy s μ / μ K ^ 2)⁻¹ := by
         rw [ENNReal.inv_div (.inl (ENNReal.pow_ne_top (measure_ne_top μ K)))
           (.inl (pow_ne_zero 2 hK0)), div_eq_mul_inv]
-    _ ≤ (∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ[|K] ∂μ[|K])⁻¹ := ENNReal.inv_le_inv.2 (energy_cond_le ..)
+    _ ≤ (energy s μ[|K])⁻¹ := ENNReal.inv_le_inv.2 (energy_cond_le ..)
     _ ≤ capacity s K := inv_energy_le_capacity _ hcond
     _ ≤ ⨆ (K : Set X) (_ : K ⊆ A) (_ : IsCompact K), capacity s K :=
         le_iSup₂_of_le K ((hK₀.closure_subset_measurableSet hT.compl hK₀B).trans hBA) <|
