@@ -110,7 +110,7 @@ private theorem continuousOn_floerEnergyDensity_zero {U : Set (ℝ × ℝ)} {u :
 omit [FiniteDimensional ℝ E] in
 /-- The energy density of a `C¹` pseudoholomorphic map, read in the complex coordinate, is
 integrable on every closed annulus whose points lie in its domain. -/
-private theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
+theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
     (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) {w₀ : ℂ} {r₁ r₂ : ℝ}
     (hAU : ∀ w ∈ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}, equivRealProdCLM w ∈ U) :
     IntegrableOn (fun w ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w))
@@ -121,7 +121,7 @@ private theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The energy density of a pseudoholomorphic map, read in the complex coordinate, is nonnegative
 on every closed annulus whose points lie in its domain. -/
-private theorem IsNondegenerate.ae_nonneg_floerEnergyDensity_annulus (hω : ω.IsNondegenerate)
+theorem IsNondegenerate.ae_nonneg_floerEnergyDensity_annulus (hω : ω.IsNondegenerate)
     {J₀ : SmoothAlmostComplexStructure I M}
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
     {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
