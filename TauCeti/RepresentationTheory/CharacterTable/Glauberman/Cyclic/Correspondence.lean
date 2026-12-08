@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Sign
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Invariant
-import TauCeti.GroupTheory.CoprimeAction.FixedPoints
 
 /-!
 # Glauberman's cyclic correspondence
@@ -144,27 +143,6 @@ theorem IsCanonicalExtension.cyclicCorrespondent_eq_iff
   have huniq := (hψ.existsUnique_sign_mul_irreducibleCharacter hcop hχ).unique
     (y₁ := (ε, β)) (y₂ := (ε₀, cyclicCorrespondent S χ)) ⟨hβ, hgen⟩ ⟨hmem, h₀⟩
   exact (congrArg Prod.snd huniq).symm
-
-omit [Finite S] in
-/-- **Brauer's permutation lemma for a coprime cyclic action.** For a cyclic group `S` acting on
-`Γ` with coprime orders, over an algebraically closed field of characteristic zero, the number of
-`S`-invariant irreducible characters of `Γ` is the number of irreducible characters of
-`C = FixedPoints.subgroup S Γ` (Glauberman 1968, proof of Theorem 3, p. 1473). Both are the number
-of `S`-invariant conjugacy classes of `Γ`. -/
-theorem natCard_invariantIrreducibleCharacters_eq_natCard_irreducibleCharacters_of_isCyclic
-    (hcop : (Nat.card Γ).Coprime (Nat.card S)) :
-    Nat.card (invariantIrreducibleCharacters k S Γ) =
-      Nat.card (irreducibleCharacters k (FixedPoints.subgroup S Γ)) := by
-  let _ : Invertible (Nat.card (FixedPoints.subgroup S Γ) : k) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
-  let _ : Invertible (Nat.card Γ : k) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
-  rw [card_irreducibleCharacters,
-    natCard_conjClasses_fixedPoints_subgroup_eq_natCard_invariant_conjClasses_of_coprime
-      hcop.symm (Or.inl inferInstance),
-    ← natCard_invariant_irreducibleCharacters_eq_natCard_invariant_conjClasses_of_isCyclic (k := k)]
-  exact Nat.card_congr
-    ((Equiv.subtypeEquivRight fun _ => mem_invariantIrreducibleCharacters_iff).trans
-      (Equiv.subtypeSubtypeEquivSubtypeInter _ _).symm)
 
 /-- **Glauberman's cyclic correspondence is a bijection** (Glauberman 1968, Theorem 3, p. 1472).
 For a cyclic group `S` acting on `Γ` with coprime orders, over an algebraically closed field of
