@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Induction.LiesOver
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Induction.IndexTwo
 import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Adjunction
+import TauCeti.RepresentationTheory.FDRep.Prod
 
 /-!
 # Restricting an induced alternating-group character
@@ -228,39 +229,34 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   let B := FDRep.of (Representation.ofLinearCharacter χ⁻¹)
   let X := (alternatingGroup α).resFDRep (indFDRep A)
   let σ := Representation.ofLinearCharacter χ
-  have hA : A.ρ = σ := by
-    rw [FDRep.of_ρ']
-  have hB : B.ρ = Representation.ofLinearCharacter χ⁻¹ := by
-    rw [FDRep.of_ρ']
-  let C := (forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))).obj A
-  have hC : C = Rep.of σ := by
-    calc C = Rep.of A.ρ := FDRep.forget₂_obj A
-      _ = Rep.of σ := by rw [hA]
-  let eA := Representation.equivOfIso (eqToIso hC)
-  let eI := (Representation.equivOfIso
-    (eqToIso (Y := Rep.of (indFDRep A).ρ) (FDRep.forget₂_obj (indFDRep A)))).symm
-  let e₀ : Representation.Equiv X.ρ
-      ((Representation.ind (alternatingGroup α).subtype σ).comp
-        (alternatingGroup α).subtype) := by
-    exact (eI.trans ((indFDRepForgetEquiv A).trans
-      (eA.ind (alternatingGroup α).subtype))).res
-        (alternatingGroup α).subtype
+  let τ := Representation.ofLinearCharacter χ⁻¹
+  let eA : Representation.Equiv
+      ((forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))).obj A).ρ σ :=
+    .mk (LinearEquiv.refl k k) fun g ↦ by
+      ext x
+      simp only [FDRep.forget₂_ρ, FDRep.of_ρ']
+  let e₀ := ((indFDRepForgetEquiv A).trans
+    (eA.ind (alternatingGroup α).subtype)).res (alternatingGroup α).subtype
   let e₁ := (Representation.indCoindEquiv σ).res (alternatingGroup α).subtype
   let e₂ : Representation.Equiv ((Representation.coind (alternatingGroup α).subtype σ).comp
       (alternatingGroup α).subtype) (σ.prod (Representation.ofLinearCharacter χ⁻¹)) :=
     .mk (alternatingCoindEquivProd χ i j hij)
       (fun g ↦ LinearMap.ext (alternatingCoindEquivProd_intertwines χ i j hij g))
-  let e : Representation.Equiv X.ρ (Representation.prod A.ρ B.ρ) := by
-    rw [hA, hB]
-    exact e₀.trans (e₁.trans e₂)
-  let F := forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))
-  exact ⟨F.preimageIso (
-    eqToIso (Y := Rep.of X.ρ) (FDRep.forget₂_obj X) ≪≫ Rep.mkIso e ≪≫
-      Rep.prodIsoProduct (Rep.of A.ρ) (Rep.of B.ρ) ≪≫
-      (biprod.isoProd (Rep.of A.ρ) (Rep.of B.ρ)).symm ≪≫
-      biprod.mapIso (eqToIso (Y := Rep.of A.ρ) (FDRep.forget₂_obj A)).symm
-        (eqToIso (Y := Rep.of B.ρ) (FDRep.forget₂_obj B)).symm ≪≫
-      (F.mapBiprod A B).symm)⟩
+  -- Restriction of induction → coinduction → k × k → the native shrunk biproduct.
+  -- Representation equalities are used only in equivariance proofs, never to cast data.
+  let e := (e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm
+  let iX : X ≅ FDRep.ofShrink (σ.prod τ) :=
+    e.toLinearEquiv.toFDRepIso fun g x ↦ by
+      simpa only [FDRep.forget₂_ρ] using e.toIntertwiningMap.isIntertwining g x
+  let iA : FDRep.ofShrink σ ≅ A :=
+    (FDRep.ofShrinkEquiv σ).toLinearEquiv.toFDRepIso fun g x ↦ by
+      simpa only [FDRep.of_ρ'] using
+        (FDRep.ofShrinkEquiv σ).toIntertwiningMap.isIntertwining g x
+  let iB : FDRep.ofShrink τ ≅ B :=
+    (FDRep.ofShrinkEquiv τ).toLinearEquiv.toFDRepIso fun g x ↦ by
+      simpa only [FDRep.of_ρ'] using
+        (FDRep.ofShrinkEquiv τ).toIntertwiningMap.isIntertwining g x
+  exact ⟨iX ≪≫ FDRep.ofShrinkProdIso σ τ ≪≫ biprod.mapIso iA iB⟩
 
 variable [CharZero k]
 
