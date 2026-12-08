@@ -49,9 +49,9 @@ isomorphically onto the cokernel `Lᵖ ⧸ range D`
   `ContinuousLinearMap.parameterToCoker_surjective_iff_coprod_surjective` for the last map, onto
   because `A_R` has the right inverse `Q`). Its middle map `b_R`
   (`TauCeti.StripSobolev.gluingPieceObstruction`) is minus the stabilizer component of the
-  correction of the pregluing (`TauCeti.StripSobolev.gluingPieceObstruction_apply`). For two
-  Fredholm pieces, stabilizers complementing their ranges make the sequence exact for every
-  sufficiently long neck, with `Sᵢ ≃ coker Dᵢ`
+  correction of the pregluing (`TauCeti.StripSobolev.gluingPieceObstruction_apply`). Two
+  Fredholm pieces admit finite-dimensional stabilizers complementing their ranges, so that
+  `Sᵢ ≃ coker Dᵢ`, for which the sequence is exact for every sufficiently long neck
   (`exists_forall_ge_exists_gluingPieceKerMap_bijective_of_isFredholm`).
 * **Splitting.** Through these maps, the kernel of `D_R` is `ker D₁ × ker D₂` exactly when `b_R`
   vanishes (`TauCeti.StripSobolev.gluingPieceKerInclusion_surjective_iff`). Likewise
