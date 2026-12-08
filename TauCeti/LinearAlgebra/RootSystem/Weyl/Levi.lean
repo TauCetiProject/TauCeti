@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
-import TauCeti.GroupTheory.Coxeter.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -91,12 +90,6 @@ theorem map_mem_posRootCone_of_mem_closure (f : M →+ M)
     (by rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩; exact hf j hj) hv
 
 variable [CharZero R]
-
-variable {P b} in
-/-- **The negative of a root lies in the positive root cone exactly when the root is negative.** -/
-theorem neg_root_mem_posRootCone_iff {i : ι} : -P.root i ∈ posRootCone P b ↔ ¬ b.IsPos i := by
-  rw [← root_reflectionPerm_self, ← mem_posRoots_iff_root_mem_posRootCone,
-    reflectionPerm_self_mem_posRoots_iff_mem_negRoots, mem_negRoots]
 
 /-- The **roots of the unipotent radical** of the standard parabolic subgroup of a set `J` of
 simple roots: the positive roots outside the span of the simple roots of `J`. Their number is the

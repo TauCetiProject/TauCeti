@@ -82,10 +82,7 @@ root is a root of the unipotent radical. -/
 theorem twoParabolicWeylVector_empty : twoParabolicWeylVector P b ∅ = twoWeylVector P b := by
   rw [twoParabolicWeylVector_def, twoWeylVector_def]
   refine Finset.sum_congr (Finset.ext fun i ↦ ?_) fun _ _ ↦ rfl
-  rw [mem_unipotentRootsFinset, mem_unipotentRoots, mem_posRootsFinset, mem_posRoots,
-    mem_leviRoots, Set.image_empty, Set.image_empty, Submodule.span_empty,
-    Submodule.mem_bot]
-  exact and_iff_left (P.ne_zero i)
+  simp [P.ne_zero]
 
 /-- For the whole group, `J` all the simple roots, the parabolic Weyl vector vanishes: every root
 lies in the span of the simple roots. -/
@@ -129,9 +126,8 @@ theorem smul_twoWeylVector_eq_two_smul_twoParabolicWeylVector_sub :
   have hinv : inversionsFinset P b w₀⁻¹ = posRootsFinset P b \ unipotentRootsFinset P b J := by
     ext i
     rw [(weylCoxeterSystem P b).inv_eq_of_forall_length_le hw₀ hmax, mem_inversionsFinset,
-      inversions_eq_posRoots_inter_leviRoots hw₀ hmax, Finset.mem_sdiff, mem_posRootsFinset,
-      mem_unipotentRootsFinset, mem_unipotentRoots, mem_inter_iff, mem_posRoots]
-    tauto
+      inversions_eq_posRoots_inter_leviRoots hw₀ hmax]
+    simp +contextual [mem_posRoots]
   have h := smul_twoWeylVector_sub_twoWeylVector P b w₀
   rw [hinv, Finset.sum_sdiff_eq_sub hsub, ← twoWeylVector_def, ← twoParabolicWeylVector_def]
     at h
