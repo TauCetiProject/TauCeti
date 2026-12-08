@@ -74,7 +74,7 @@ Finally, a nonnegative quantity bounded by `A / t ^ k` with `0 < t` forces `0 �
 nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t ↦ t / (1 + t)` is
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
 zero only at `0`; in a linearly ordered field it also reflects the strict order on `[0, ∞)`
-(`TauCeti.div_one_add_lt_div_one_add_iff`), is at most `t`, and is comparable to `min 1 t`:
+(`TauCeti.div_one_add_lt_div_one_add_iff`) and is comparable to `min 1 t`:
 `min 1 t / 2 ≤ t / (1 + t) ≤ min 1 t`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between
 `0` and `w` when `0 ≤ ε`, and below `1 / ε` when `0 < ε`.
 Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
@@ -600,15 +600,10 @@ theorem div_one_add_lt_div_one_add_iff {α : Type*} [Field α] [LinearOrder α]
   rw [div_lt_div_iff₀ (by positivity) (by positivity)]
   constructor <;> intro h <;> linarith
 
-/-- For `0 ≤ t`, the bounded-metric gauge `t / (1 + t)` is at most `t`. -/
-theorem div_one_add_le_self {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
-    {t : α} (ht : 0 ≤ t) : t / (1 + t) ≤ t :=
-  div_le_self ht (by linarith)
-
 /-- For `0 ≤ t`, the bounded-metric gauge `t / (1 + t)` is at most `min 1 t`. -/
 theorem div_one_add_le_min_one {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
     {t : α} (ht : 0 ≤ t) : t / (1 + t) ≤ min 1 t :=
-  le_min (div_one_add_le_one ht) (div_one_add_le_self ht)
+  le_min (div_one_add_le_one ht) (div_le_self ht (le_add_of_nonneg_right ht))
 
 /-- For `0 ≤ t`, `min 1 t / 2` is at most the bounded-metric gauge `t / (1 + t)`. -/
 theorem min_one_div_two_le_div_one_add {α : Type*} [Field α] [LinearOrder α]

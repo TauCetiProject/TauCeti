@@ -122,7 +122,7 @@ theorem stageDist_const (hn : (K n).Nonempty) (a b : β) :
 
 /-! ### The comparison distance -/
 
-open TauCeti (hasSum_two_inv_pow_succ)
+open TauCeti (hasSum_half_pow_succ)
 
 variable (K) in
 /-- The comparison distance of compact convergence along the exhaustion `K`:
@@ -143,7 +143,8 @@ variable (K f g) in
 /-- The series defining `compactConvergenceDist` converges. -/
 theorem summable_compactConvergenceDist :
     Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * (K.stageDist n f g / (1 + K.stageDist n f g)) :=
-  hasSum_two_inv_pow_succ.summable.of_nonneg_of_le term_nonneg term_le
+  hasSum_half_pow_succ.summable.of_nonneg_of_le term_nonneg fun n ↦ by
+    simpa only [one_div] using term_le n
 
 variable (K f g) in
 /-- The series defining `compactConvergenceDist` sums to the comparison distance. -/
@@ -158,9 +159,9 @@ theorem compactConvergenceDist_nonneg : 0 ≤ K.compactConvergenceDist f g :=
 
 /-- The comparison distance is at most `1`. -/
 theorem compactConvergenceDist_le_one : K.compactConvergenceDist f g ≤ 1 := by
-  rw [← hasSum_two_inv_pow_succ.tsum_eq]
-  exact (summable_compactConvergenceDist K f g).tsum_le_tsum term_le
-    hasSum_two_inv_pow_succ.summable
+  rw [← hasSum_half_pow_succ.tsum_eq]
+  exact (summable_compactConvergenceDist K f g).tsum_le_tsum
+    (fun n ↦ by simpa only [one_div] using term_le n) hasSum_half_pow_succ.summable
 
 /-- A map is at comparison distance `0` from itself. -/
 @[simp]
@@ -211,8 +212,8 @@ theorem compactConvergenceDist_le_of_forall_dist_le {N : ℕ} {δ : ℝ} (hδ : 
     (summable_geometric_of_lt_one (r := (2⁻¹ : ℝ)) (by norm_num) (by norm_num)).of_nonneg_of_le
       (fun n ↦ by split_ifs <;> positivity)
       (fun n ↦ by split_ifs <;> first | exact le_rfl | positivity)
-  have hhead := hasSum_two_inv_pow_succ.mul_right δ
-  rw [one_mul] at hhead
+  have hhead := hasSum_half_pow_succ.mul_right δ
+  simp only [one_div, one_mul] at hhead
   calc K.compactConvergenceDist f g
       ≤ ∑' n : ℕ, ((2⁻¹ : ℝ) ^ (n + 1) * δ + 2⁻¹ * if N ≤ n then 2⁻¹ ^ n else 0) := by
         refine (summable_compactConvergenceDist K f g).tsum_le_tsum (fun n ↦ ?_)
@@ -224,7 +225,7 @@ theorem compactConvergenceDist_le_of_forall_dist_le {N : ℕ} {δ : ℝ} (hδ : 
             ((stageDist_le_iff hδ).mpr h)
           rw [mul_zero, add_zero]
           gcongr
-          exact (TauCeti.div_one_add_le_self stageDist_nonneg).trans hs
+          simpa using (TauCeti.div_one_add_mul_le_self stageDist_nonneg zero_le_one).trans hs
     _ = δ + 2⁻¹ ^ N := by
         rw [hhead.summable.tsum_add (htail.mul_left _), hhead.tsum_eq, tsum_mul_left,
           tsum_geometric_inv_two_ge]
@@ -249,15 +250,15 @@ theorem compactConvergenceDist_const (hK : ∀ n, (K n).Nonempty) (a b : β) :
     K.compactConvergenceDist (ContinuousMap.const X a) (ContinuousMap.const X b) =
       dist a b / (1 + dist a b) := by
   simp only [compactConvergenceDist, stageDist_const (hK _)]
-  rw [tsum_mul_right, hasSum_two_inv_pow_succ.tsum_eq, one_mul]
+  rw [tsum_mul_right, ← one_div, hasSum_half_pow_succ.tsum_eq, one_mul]
 
 /-! ### Comparison with the `min 1 s_n` metric -/
 
 private theorem summable_min (f g : C(X, β)) :
     Summable fun n : ℕ ↦ (2⁻¹ : ℝ) ^ (n + 1) * min 1 (K.stageDist n f g) :=
-  hasSum_two_inv_pow_succ.summable.of_nonneg_of_le
+  hasSum_half_pow_succ.summable.of_nonneg_of_le
     (fun n ↦ mul_nonneg (by positivity) (le_min zero_le_one stageDist_nonneg))
-    fun n ↦ mul_le_of_le_one_right (by positivity) (min_le_left _ _)
+    fun n ↦ by simpa only [one_div] using mul_le_of_le_one_right (by positivity) (min_le_left _ _)
 
 /-- The comparison distance is at most the series built from `min 1 s_n`. -/
 theorem compactConvergenceDist_le_tsum_min :

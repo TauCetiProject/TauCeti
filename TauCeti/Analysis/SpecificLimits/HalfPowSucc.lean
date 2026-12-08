@@ -19,7 +19,7 @@ The tail from index `n` on sums to `(1 / 2) ^ n`.
 
 ## Main results
 
-* `TauCeti.hasSum_half_pow_succ`, `TauCeti.hasSum_two_inv_pow_succ`: the weights sum to `1`.
+* `TauCeti.hasSum_half_pow_succ`: the weights sum to `1`.
 * `TauCeti.tsum_half_pow_add_succ`: the tail from index `n` on sums to `(1 / 2) ^ n`.
 * `TauCeti.sum_half_pow_succ_le_one`: the partial sums are at most `1`.
 -/
@@ -42,10 +42,6 @@ theorem sum_half_pow_succ_le_one (N : ℕ) :
 theorem hasSum_half_pow_succ : HasSum (fun r : ℕ ↦ (1 / 2 : ℝ) ^ (r + 1)) 1 := by
   convert hasSum_geometric_two' 1 using 2 with r
   simp [pow_succ, div_eq_mul_inv, mul_comm]
-
-/-- The weights `2⁻⁽ʳ⁺¹⁾` sum to one, written with `2⁻¹`, the `simp` normal form of `1 / 2`. -/
-theorem hasSum_two_inv_pow_succ : HasSum (fun r : ℕ ↦ (2⁻¹ : ℝ) ^ (r + 1)) 1 := by
-  simpa only [one_div] using hasSum_half_pow_succ
 
 /-- The weights `2⁻⁽ʳ⁺¹⁾` from index `n` on sum to `2⁻ⁿ`. -/
 theorem tsum_half_pow_add_succ (n : ℕ) :
