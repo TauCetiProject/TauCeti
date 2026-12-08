@@ -6,6 +6,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TightBindingCoherencePos
 
 /-!
 # Lattice spectral gap, dimensionless mass constant, and unified lattice gap
@@ -14,15 +15,12 @@ On the open `N`-site tight-binding chain the two lowest levels of `H = -t · A(P
 are `-2 t cos (π / (N + 1))` and `-2 t cos (2π / (N + 1))` (Brouwer–Haemers, *Spectra of Graphs*,
 Springer Universitext (2012), §1.4.4, p. 9), so their difference in units of `t` is
 `chainSpectralGap N`. The dimensionless mass constant is `massConstantSq d = C_N(d)² - 1`, where
-`coherenceConstantSq d` is the closed form of the squared energy–position uncertainty ratio of the
+`CoherenceConstantSq d` is the closed form of the squared energy–position uncertainty ratio of the
 maximal-current state on the `d`-site open chain, and the unified lattice gap is the smaller of
 the two.
 
-The bounds `1 < coherenceConstantSq d < π² / 3 - 2` for `4 ≤ d` are proved over Mathlib in
-`leanprover-community/physlib`, `PhyslibAlpha/CondensedMatter/TightBindingChain/MaxCurrentState/`
-(`UncertaintyRatio.lean`, `TightBindingChain.one_lt_uncertaintyRatio`, and
-`LongChainMonotonicity.lean`, `TightBindingChain.uncertaintyRatio_lt_sqrt_pi_sq_div_three_sub_two`).
-The general statements here take them as hypotheses; the values at `d = 2, 3, 4` are proved.
+Every statement is proved here: `1 < C_N(d)²` for `4 ≤ d` is `one_lt_CoherenceConstantSq`
+(`TightBindingCoherencePos`), which is also `TightBindingChain.one_lt_uncertaintyRatio` in physlib.
 
 ## Main results
 
@@ -32,11 +30,12 @@ The general statements here take them as hypotheses; the values at `d = 2, 3, 4`
   `N = 4` (`largestEigenvalue_pathGraph_four`).
 * `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four_eq`: `0`, `0`,
   `(94 - 42 √5) / 5`.
-* `massConstantSq_pos`, `massConstantSq_lt`: from `1 < C_N(d)²` and `C_N(d)² < π² / 3 - 2`.
+* `massConstantSq_pos`, `massConstantSq_eq_zero_iff`: positive for every `d ≥ 4`, and for `2 ≤ d`
+  zero exactly at `d = 2, 3`.
 * `latticeUnifiedGap_pos`, `latticeUnifiedGap_four_four`.
 * `mandelstamTammRatio_two`, `mandelstamTammRatio_three`, `mandelstamTammRatio_lt_one`,
   `one_sub_mandelstamTammRatio`: the Mandelstam–Tamm / Cramér–Rao ratio `1 / C_N(d)²` of the
-  maximal-current state is attained at `d = 2, 3`, missed once `1 < C_N(d)²`, and its deficit is
+  maximal-current state is attained at `d = 2, 3`, missed for every `d ≥ 4`, and its deficit is
   `massConstantSq d / C_N(d)²`.
 
 The ratio `⟨J⟩² / (4 Var H · Var X)` of the maximal-current state equals `1 / C_N(d)²` in physlib
@@ -52,22 +51,13 @@ namespace TauCeti.TightBinding
 
 open Real
 
-/-- The angle `θ_d = π / (d + 1)`. -/
-noncomputable def theta (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
-
-/-- Closed form of `C_N(d)²`, the squared energy–position uncertainty ratio of the
-maximal-current state on the `d`-site open chain. -/
-noncomputable def coherenceConstantSq (d : ℕ) : ℝ :=
-  2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * cos (theta d) ^ 2) *
-    (((((d : ℝ) + 1) ^ 2 + 2) / 6) * sin (theta d) ^ 2 - 1)
-
 /-- Dimensionless spectral gap `2 cos (π / (N + 1)) - 2 cos (2π / (N + 1))` of the open chain,
 in units of the hopping `|t|`. -/
 noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
   2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
 
 /-- Dimensionless mass constant `C_N(d)² - 1`. -/
-noncomputable def massConstantSq (d : ℕ) : ℝ := coherenceConstantSq d - 1
+noncomputable def massConstantSq (d : ℕ) : ℝ := CoherenceConstantSq d - 1
 
 /-- Unified lattice gap: the smaller of the chain spectral gap and the mass constant. -/
 noncomputable def latticeUnifiedGap (N d : ℕ) : ℝ := min (chainSpectralGap N) (massConstantSq d)
@@ -112,55 +102,34 @@ theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
 
 /-- The mass constant vanishes at `d = 2`. -/
 theorem massConstantSq_two : massConstantSq 2 = 0 := by
-  simp only [massConstantSq, coherenceConstantSq, theta, Nat.cast_ofNat]
-  rw [show (2 : ℝ) + 1 = 3 by norm_num, show (2 : ℝ) - 1 = 1 by norm_num]
-  rw [cos_pi_div_three, sin_pi_div_three]
-  have h3 : (√3) ^ 2 = (3 : ℝ) := sq_sqrt (by norm_num)
-  have hs : (√3 / 2) ^ 2 = (3 : ℝ) / 4 := by rw [div_pow, h3]; norm_num
-  simp [hs]; norm_num
+  rw [massConstantSq, CoherenceConstantSq_two, sub_self]
 
 /-- The mass constant vanishes at `d = 3`. -/
 theorem massConstantSq_three : massConstantSq 3 = 0 := by
-  simp only [massConstantSq, coherenceConstantSq, theta, Nat.cast_ofNat]
-  rw [show (3 : ℝ) + 1 = 4 by norm_num, show (3 : ℝ) - 1 = 2 by norm_num]
-  rw [cos_pi_div_four, sin_pi_div_four]
-  have h2 : (√2) ^ 2 = (2 : ℝ) := sq_sqrt (by norm_num)
-  have hs : (√2 / 2) ^ 2 = (2 : ℝ) / 4 := by rw [div_pow, h2]; norm_num
-  simp [hs]; norm_num
+  rw [massConstantSq, CoherenceConstantSq_three, sub_self]
 
 /-- Closed form of the mass constant at `d = 4`. -/
 theorem massConstantSq_four_eq : massConstantSq 4 = (94 - 42 * √5) / 5 := by
-  simp only [massConstantSq, coherenceConstantSq, theta, Nat.cast_ofNat]
-  rw [show (4 : ℝ) + 1 = 5 by norm_num, show (4 : ℝ) - 1 = 3 by norm_num]
-  have hc0 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
-  have hs5 : (√5) ^ 2 = (5 : ℝ) := sq_sqrt (by norm_num)
-  have hcos2 : cos (π / 5) ^ 2 = (3 + √5) / 8 := by
-    rw [hc0]; ring_nf; simp [hs5]; ring
-  have hsin2 : sin (π / 5) ^ 2 = (5 - √5) / 8 := by
-    have : sin (π / 5) ^ 2 = 1 - cos (π / 5) ^ 2 := by
-      rw [← sin_sq_add_cos_sq (π / 5)]; ring
-    rw [this, hcos2]; ring
-  rw [hcos2, hsin2]
-  ring_nf; field_simp; ring_nf; simp [hs5]; ring
+  rw [massConstantSq, CoherenceConstantSq_four_eq]
+  ring
 
-/-- If `1 < C_N(d)²` (physlib `TightBindingChain.one_lt_uncertaintyRatio`, `4 ≤ d`), the mass
-constant is positive. -/
-theorem massConstantSq_pos {d : ℕ} (hC : 1 < coherenceConstantSq d) : 0 < massConstantSq d :=
-  sub_pos.mpr hC
+/-- The mass constant is positive for every `d ≥ 4` (`one_lt_CoherenceConstantSq`). -/
+theorem massConstantSq_pos {d : ℕ} (hd : 4 ≤ d) : 0 < massConstantSq d :=
+  sub_pos.mpr (one_lt_CoherenceConstantSq d hd)
 
-/-- If `C_N(d)² < π² / 3 - 2` (physlib
-`TightBindingChain.uncertaintyRatio_lt_sqrt_pi_sq_div_three_sub_two`, `4 ≤ d`), the mass constant
-is below `π² / 3 - 3`. -/
-theorem massConstantSq_lt {d : ℕ} (hC : coherenceConstantSq d < π ^ 2 / 3 - 2) :
-    massConstantSq d < π ^ 2 / 3 - 3 := by
-  unfold massConstantSq
-  linarith
+/-- For `2 ≤ d`, the mass constant vanishes exactly at `d = 2, 3`. -/
+theorem massConstantSq_eq_zero_iff {d : ℕ} (hd : 2 ≤ d) :
+    massConstantSq d = 0 ↔ d = 2 ∨ d = 3 := by
+  refine ⟨fun h => ?_, ?_⟩
+  · by_contra hne
+    exact (massConstantSq_pos (by omega)).ne' h
+  · rintro (rfl | rfl)
+    exacts [massConstantSq_two, massConstantSq_three]
 
-/-- The unified lattice gap is positive for `2 ≤ N` once `1 < C_N(d)²`
-(physlib `TightBindingChain.one_lt_uncertaintyRatio`, `4 ≤ d`). -/
-theorem latticeUnifiedGap_pos {N d : ℕ} (hN : 2 ≤ N) (hC : 1 < coherenceConstantSq d) :
+/-- The unified lattice gap is positive for `2 ≤ N` and `4 ≤ d`. -/
+theorem latticeUnifiedGap_pos {N d : ℕ} (hN : 2 ≤ N) (hd : 4 ≤ d) :
     0 < latticeUnifiedGap N d :=
-  lt_min (chainSpectralGap_pos hN) (massConstantSq_pos hC)
+  lt_min (chainSpectralGap_pos hN) (massConstantSq_pos hd)
 
 /-- At `N = d = 4` the mass constant is the smaller gap, and the unified gap is positive. -/
 theorem latticeUnifiedGap_four_four :
@@ -178,7 +147,7 @@ theorem latticeUnifiedGap_four_four :
 
 /-- The Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X) = 1 / C_N(d)²` of the
 maximal-current state (physlib `TightBindingChain.mandelstamTammRatio_maxCurrentState`). -/
-noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / coherenceConstantSq d
+noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / CoherenceConstantSq d
 
 /-- Mandelstam–Tamm and Cramér–Rao are attained at `d = 2`. -/
 theorem mandelstamTammRatio_two : mandelstamTammRatio 2 = 1 := by
@@ -192,16 +161,15 @@ theorem mandelstamTammRatio_three : mandelstamTammRatio 3 = 1 := by
   rw [massConstantSq, sub_eq_zero] at h
   rw [mandelstamTammRatio, h, div_one]
 
-/-- Once `1 < C_N(d)²` (physlib `TightBindingChain.one_lt_uncertaintyRatio`, `4 ≤ d`), both bounds
-are missed. -/
-theorem mandelstamTammRatio_lt_one {d : ℕ} (hC : 1 < coherenceConstantSq d) :
-    mandelstamTammRatio d < 1 := by
+/-- From `d = 4` on, Mandelstam–Tamm and Cramér–Rao are both missed. -/
+theorem mandelstamTammRatio_lt_one {d : ℕ} (hd : 4 ≤ d) : mandelstamTammRatio d < 1 := by
+  have h := one_lt_CoherenceConstantSq d hd
   rw [mandelstamTammRatio]
-  exact (div_lt_one (by linarith)).mpr hC
+  exact (div_lt_one (by linarith)).mpr h
 
 /-- The deficit of the Mandelstam–Tamm ratio is the mass constant over `C_N(d)²`. -/
-theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : coherenceConstantSq d ≠ 0) :
-    1 - mandelstamTammRatio d = massConstantSq d / coherenceConstantSq d := by
+theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : CoherenceConstantSq d ≠ 0) :
+    1 - mandelstamTammRatio d = massConstantSq d / CoherenceConstantSq d := by
   rw [mandelstamTammRatio, massConstantSq]
   field_simp
 
