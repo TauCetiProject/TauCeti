@@ -18,6 +18,9 @@ For a compatible couple `(X₀, X₁)` in an ambient space `V`, a finite index t
 Its intersection consists of the families whose coordinates lie in `X₀ ∩ X₁`
 (`TauCeti.CompatibleCouple.mem_piLp_inter_iff`).
 
+The coordinate inclusions of the intersections are `interSingle`, characterized by
+`interSingle_fst` and `interSingle_snd`.
+
 Its sum space is the finite product of copies of `X₀ + X₁`: the coordinate inclusions
 `TauCeti.CompatibleCouple.sumSingle` and projections `TauCeti.CompatibleCouple.sumProj` of the sum
 spaces satisfy `sumProj k (sumSingle j u) = Pi.single j u k`
@@ -79,9 +82,30 @@ theorem mem_piLp_inter_iff {x : (PiLp q₀ fun _ : ι => X₀) × PiLp q₁ fun 
     x ∈ (C.piLp ι q₀ q₁).inter ↔ ∀ k, (x.1 k, x.2 k) ∈ C.inter := by
   simp [funext_iff]
 
-/-! ### The coordinate maps of the sum spaces -/
+/-! ### The coordinate maps of the intersection and sum spaces -/
 
 section Coordinate
+
+variable (C q₀ q₁) in
+/-- Include an intersection element in one coordinate of the finite-sum intersection. -/
+def interSingle [DecidableEq ι] (k : ι) : C.inter →L[𝕜] (C.piLp ι q₀ q₁).inter :=
+  (((PiLp.singleCLM q₀ 𝕜 (fun _ : ι => X₀) k).comp C.interFst).prod
+    ((PiLp.singleCLM q₁ 𝕜 (fun _ : ι => X₁) k).comp C.interSnd)).codRestrict _ fun x => by
+      apply mem_piLp_inter_iff.mpr
+      intro j
+      rcases eq_or_ne j k with rfl | hj
+      · simp
+      · simp [hj]
+
+@[simp]
+theorem interSingle_fst [DecidableEq ι] (k : ι) (x : C.inter) :
+    (C.interSingle q₀ q₁ k x).val.1 = PiLp.single q₀ k (C.interFst x) := by
+  simp [interSingle]
+
+@[simp]
+theorem interSingle_snd [DecidableEq ι] (k : ι) (x : C.inter) :
+    (C.interSingle q₀ q₁ k x).val.2 = PiLp.single q₁ k (C.interSnd x) := by
+  simp [interSingle]
 
 omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
 /-- The family `(C.embed₀ (Pi.single k x j))_j` is `Pi.single k (C.embed₀ x)`. -/
