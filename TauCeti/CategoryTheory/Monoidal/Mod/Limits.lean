@@ -82,37 +82,21 @@ private def actionCone : Cone (F ⋙ forget A) where
 
 /-- The action on the point of an underlying limiting cone. -/
 @[instance_reducible]
-def action : ModObj A c.pt where
-  smul := hc.lift (actionCone F c)
-  one_smul := by
-    apply hc.hom_ext
-    intro j
-    let p : c.pt ⟶ (F.obj j).X := c.π.app j
-    let l : A ⊙ₗ c.pt ⟶ c.pt := hc.lift (actionCone F c)
-    have hp : l ≫ p = A ⊴ₗ p ≫ γ := hc.fac (actionCone F c) j
-    -- Use the explicit module carrier instead of the composite functor's presentation.
-    change (η ⊵ₗ c.pt ≫ l) ≫ p = (λₗ c.pt).hom ≫ p
-    rw [Category.assoc, hp, ← action_exchange_assoc, ModObj.one_smul]
-    exact (actionUnitIso_hom_naturality _).symm
-  mul_smul := by
-    apply hc.hom_ext
-    intro j
-    let p : c.pt ⟶ (F.obj j).X := c.π.app j
-    let l : A ⊙ₗ c.pt ⟶ c.pt := hc.lift (actionCone F c)
-    have hp : l ≫ p = A ⊴ₗ p ≫ γ := hc.fac (actionCone F c) j
-    -- Keep the projection's module carrier explicit throughout action naturality.
-    change (μ ⊵ₗ c.pt ≫ l) ≫ p = ((αₗ A A c.pt).hom ≫ A ⊴ₗ l ≫ l) ≫ p
-    simp only [Category.assoc]
-    rw [hp]
-    rw [← action_exchange_assoc, ModObj.mul_smul]
-    rw [← actionHomRight_comp_assoc, hp, actionHomRight_comp]
-    simp
+def action : ModObj A c.pt :=
+  TauCeti.CategoryTheory.ModObj.ofJointlyMono
+    (X := fun j ↦ (F.obj j).X)
+    (fun j ↦ c.π.app j)
+    (fun h ↦ hc.hom_ext h)
+    (hc.lift (actionCone F c))
+    (fun j ↦ hc.fac (actionCone F c) j)
 
 /-- Each underlying projection is equivariant for the lifted action. -/
 theorem action_smul_π (j : J) :
     letI := action F c hc
     γ[A, c.pt] ≫ c.π.app j = A ⊴ₗ c.π.app j ≫ γ[A, (F.obj j).X] :=
-  hc.fac (actionCone F c) j
+  (TauCeti.CategoryTheory.ModObj.isModHom_ofJointlyMono
+    (X := fun j ↦ (F.obj j).X) (fun j ↦ c.π.app j) (fun h ↦ hc.hom_ext h)
+    (hc.lift (actionCone F c)) (fun j ↦ hc.fac (actionCone F c) j) j).smul_hom
 
 /-- The module cone lifted from an underlying limiting cone. -/
 def cone : Cone F where
