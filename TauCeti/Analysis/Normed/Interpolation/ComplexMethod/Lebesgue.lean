@@ -495,6 +495,25 @@ theorem exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo (hθ : θ ∈ 
   exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le (Ioo_subset_Icc_self hθ) hp
     (eq_top_iff_of_inv_eq hθ hp).1 f
 
+/-- The complex interpolation norm of a common endpoint element is bounded by its
+intermediate Lebesgue norm. -/
+theorem ComplexMethodSpace.norm_ofInter_le_of_memLp (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (x : (lebesgue ℂ E μ p₀ p₁).inter)
+    (hx : MemLp ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ) :
+    ‖ComplexMethodSpace.ofInter θ x‖ ≤ (eLpNorm
+      ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ).toReal := by
+  obtain ⟨u, hu, hnorm⟩ :=
+    exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo hθ hp (hx.toLp _)
+  have heq : ComplexMethodSpace.ofInter θ x = u := by
+    apply ComplexMethodSpace.toSum_injective
+    apply (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed_injective
+    rw [ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ),
+      sumSpaceEmbed_fstToSum, lebesgue_embed₀, hu]
+    exact (L1AddLinfty.ofLp_eq_ofLp_iff (𝕜 := ℂ)).2 hx.coeFn_toLp.symm
+  rw [heq]
+  exact hnorm.trans_eq (by rw [Lp.norm_def, eLpNorm_congr_ae hx.coeFn_toLp])
+
 end Inclusion
 
 end TauCeti.CompatibleCouple
