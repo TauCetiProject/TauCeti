@@ -32,8 +32,10 @@ adjoint mates in `Cᴹᵒᵖ` are right adjoint mates in `C`.
   `MonoidalOpposite.unmop_coevaluation_rightDual`, `MonoidalOpposite.unmop_evaluation_rightDual`
   and their left analogues;
 * the instances `RightRigidCategory Cᴹᵒᵖ`, `LeftRigidCategory Cᴹᵒᵖ` and `RigidCategory Cᴹᵒᵖ`;
-* `MonoidalOpposite.unmop_rightAdjointMate` and `MonoidalOpposite.unmop_leftAdjointMate`: the
-  adjoint mates of `Cᴹᵒᵖ` are the adjoint mates of `C` on the other side.
+* `MonoidalOpposite.unmop_rightAdjointMate` and `MonoidalOpposite.unmop_leftAdjointMate`, with
+  their `mop` forms `MonoidalOpposite.mop_leftAdjointMate` and
+  `MonoidalOpposite.mop_rightAdjointMate`: the adjoint mates of `Cᴹᵒᵖ` are the adjoint mates of
+  `C` on the other side.
 
 ## References
 
@@ -161,6 +163,20 @@ morphism of `C`. -/
 @[simp]
 theorem unmop_leftAdjointMate {X Y : Cᴹᵒᵖ} [HasRightDual (unmop X)] [HasRightDual (unmop Y)]
     (f : X ⟶ Y) : (ᘁf).unmop = (f.unmop)ᘁ :=
+  (rfl)
+
+/-- The monoidal opposite of the left adjoint mate of a morphism of `C` is the right adjoint mate
+of its monoidal opposite. -/
+@[simp]
+theorem mop_leftAdjointMate {X Y : C} [HasLeftDual X] [HasLeftDual Y] (f : X ⟶ Y) :
+    (ᘁf).mop = (f.mop)ᘁ :=
+  (rfl)
+
+/-- The monoidal opposite of the right adjoint mate of a morphism of `C` is the left adjoint mate
+of its monoidal opposite. -/
+@[simp]
+theorem mop_rightAdjointMate {X Y : C} [HasRightDual X] [HasRightDual Y] (f : X ⟶ Y) :
+    (fᘁ).mop = ᘁ(f.mop) :=
   (rfl)
 
 end CategoryTheory.MonoidalOpposite
