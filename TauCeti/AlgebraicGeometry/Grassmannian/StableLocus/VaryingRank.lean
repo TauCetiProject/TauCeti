@@ -289,7 +289,7 @@ theorem eq_stableCoproductLocalPoint_iff (r : Fin (d + 1))
 
 /-- The morphism is reconstructed from its fixed-rank stable kernels on the canonical clopen
 coefficient pieces. -/
-theorem stableCoproductLocalPoint_reconstruct :
+theorem inv_specCover_comp_sigmaMap_stableCoproductLocalPoint :
     inv ((stableCoproductRank d t f).specCover (Function.Embedding.refl _)) ≫
         Limits.Sigma.map (fun r : Fin (d + 1) ↦
           (schemeStableLocusHomEquiv (r : ℕ) t (stableCoproductRing d t f r)
