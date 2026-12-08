@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.SignRefined
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Graded changes of basis of the parity complex and handle slides
@@ -246,10 +247,8 @@ theorem diagonal_mulSingle_algebraMap_apply_mem_gradeBy [DecidableEq ι] (a : ι
 private theorem diagonal_mulSingle_algebraMap_mul_eq_one [Fintype ι] [DecidableEq ι] (a : ι)
     {v w : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)} (hvw : v * w = 1) :
     diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) *
-      diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w)) = 1 := by
-  rw [diagonal_mul_diagonal, ← Pi.mul_def, ← Pi.mulSingle_mul, ← _root_.map_mul, hvw,
-    _root_.map_one, Pi.mulSingle_one]
-  exact diagonal_one
+      diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w)) = 1 :=
+  diagonal_mulSingle_mul_diagonal_mulSingle_eq_one a (by rw [← _root_.map_mul, hvw, _root_.map_one])
 
 variable (ψ g deg) in
 /-- The parity change of basis of the diagonal matrix multiplying a generator `a` by a series `u` on
@@ -287,11 +286,6 @@ theorem transvection_apply_mem_gradeBy {a b : ι} {c : NovikovSeries R H N}
     · obtain ⟨rfl, rfl⟩ := h
       simpa using hc
     · simp [h]
-
-/-- The transvections `a ↦ a + c • b` and `a ↦ a - c • b` are inverse to each other. -/
-private theorem transvection_mul_transvection_neg [Fintype ι] {a b : ι} (hab : a ≠ b)
-    (c : NovikovSeries R H N) : transvection a b c * transvection a b (-c) = 1 := by
-  rw [transvection_mul_transvection_same _ _ hab, add_neg_cancel, transvection_zero]
 
 variable (g deg) in
 /-- The parity change of basis of a transvection `a ↦ a + c • b` is the transvection by the entry

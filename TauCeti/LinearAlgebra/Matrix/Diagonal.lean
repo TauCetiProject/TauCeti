@@ -38,6 +38,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   whose diagonal contains it.
 * `Matrix.vecMul_diagonal_vec2`: a row vector times `diag(a, b)` scales its two coordinates by
   `a` and `b`.
+* `Matrix.diagonal_mulSingle_mul_diagonal_mulSingle_eq_one`: rescaling one coordinate by `x` and
+  then by an inverse `y` of `x` gives the identity matrix.
 * `TauCeti.diagonal_mul_single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on the left and right by
   diagonal matrices rescales its entry by the corresponding diagonal coefficients.
 * `TauCeti.diagonal_mul_single`, `TauCeti.single_mul_diagonal`: multiplying `Eᵢⱼ(c)` on one side
@@ -83,6 +85,15 @@ theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fi
     (a b : α) : v ᵥ* diagonal ![a, b] = ![v 0 * a, v 1 * b] := by
   ext i
   fin_cases i <;> simp [vecMul_diagonal]
+
+/-- Multiplying the `a`-th coordinate by `x` and then by an inverse `y` of `x` is the identity: the
+diagonal matrices `diagonal (Pi.mulSingle a x)` and `diagonal (Pi.mulSingle a y)` multiply to `1`
+when `x * y = 1`. -/
+theorem diagonal_mulSingle_mul_diagonal_mulSingle_eq_one {ι α : Type*} [Fintype ι]
+    [DecidableEq ι] [NonAssocSemiring α] (a : ι) {x y : α} (hxy : x * y = 1) :
+    diagonal (Pi.mulSingle a x) * diagonal (Pi.mulSingle a y) = 1 := by
+  rw [diagonal_mul_diagonal, ← Pi.mul_def, ← Pi.mulSingle_mul, hxy, Pi.mulSingle_one]
+  exact diagonal_one
 
 end Matrix
 
