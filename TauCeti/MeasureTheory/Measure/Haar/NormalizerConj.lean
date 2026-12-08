@@ -10,7 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 /-!
 # Conjugations preserving the Haar measure of a closed subgroup
 
-Let `U` be a closed subgroup of a locally compact group `G` and `μ` a regular Haar measure on `U`.
+Let `U` be a closed locally compact subgroup of a topological group `G` and `μ` a regular Haar
+measure on `U`.
 Conjugation `u ↦ t u t⁻¹` by an element `t` of the normaliser of `U` is a continuous automorphism
 of `U` (`Subgroup.normalizerConj`), so it scales `μ` by a positive factor `χ(t)`
 (`MeasureTheory.mulEquivHaarChar`), and `t ↦ χ(t)` is multiplicative on the normaliser.
@@ -34,6 +35,8 @@ dilations, and to compact groups normalising `U`.
 
 ## Main results
 
+* `MeasureTheory.Measure.exists_forall_mulEquivHaarChar_normalizerConj_le`: the factors by which
+  conjugations by the elements of a compact set scale Haar measures of `U` are bounded.
 * `MeasureTheory.Measure.measurePreserving_normalizerConj_of_forall_exists_conj_mem`: conjugation
   by the elements of `T` preserves every regular Haar measure of `U`.
 * `MeasureTheory.Measure.isMulRightInvariant_of_forall_exists_conj_mem`: if every element of `U`
@@ -98,19 +101,46 @@ end Subgroup
 
 namespace MeasureTheory.Measure
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-  {U : Subgroup G} [IsClosed (U : Set G)] [MeasurableSpace U] [BorelSpace U]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {U : Subgroup G}
+  [IsClosed (U : Set G)] [LocallyCompactSpace U] [MeasurableSpace U] [BorelSpace U]
 
-/-- **Conjugations that move into a compact set preserve Haar measure.** Let `U` be a closed
-subgroup of a locally compact group `G`, `T` a subgroup of `G` normalising `U` and `S ⊆ G` a
-compact set such that every `t ∈ T` has a conjugate `d⁻¹ t d ∈ S` by some `d` normalising `U`.
-Then conjugation by every `t ∈ T` preserves every regular Haar measure `μ` of `U`. -/
+/-- **Conjugation factors are bounded on compact sets.** Let `U` be a closed locally compact
+subgroup of a topological group `G` and `S ⊆ G` a compact set. The factors by which conjugations by
+the elements of `S` normalising `U` scale Haar measures of `U` are bounded. -/
+theorem exists_forall_mulEquivHaarChar_normalizerConj_le {S : Set G} (hS : IsCompact S) :
+    ∃ M : ℝ≥0, ∀ (s : G) (hs : s ∈ normalizer (U : Set G)), s ∈ S →
+      mulEquivHaarChar (U.normalizerConj s hs) ≤ M := by
+  have hU : IsClosed (U : Set G) := ‹_›
+  -- Conjugation by `s ∈ S` maps a compact neighbourhood `K` of `1` into the compact set `K'`, so
+  -- it scales Haar measure by at most `μ K' / μ K`.
+  obtain ⟨K, hK, hK1⟩ := exists_compact_mem_nhds (1 : U)
+  let C : Set G := (fun p : G × G ↦ p.1 * p.2 * p.1⁻¹) '' (S ×ˢ (Subtype.val '' K))
+  have hK' : IsCompact (Subtype.val ⁻¹' C : Set U) :=
+    hU.isClosedEmbedding_subtypeVal.isCompact_preimage
+      ((hS.prod (hK.image continuous_subtypeVal)).image (by fun_prop))
+  let μ : Measure U := haar
+  have hμK : 0 < (μ K).toNNReal :=
+    ENNReal.toNNReal_pos (measure_pos_of_mem_nhds μ hK1).ne' hK.measure_ne_top
+  refine ⟨(μ (Subtype.val ⁻¹' C)).toNNReal / (μ K).toNNReal, fun s hs hsS ↦ ?_⟩
+  have h := mulEquivHaarChar_smul_preimage μ (U.normalizerConj s hs) (X := Subtype.val ⁻¹' C)
+  rw [ENNReal.smul_def, smul_eq_mul] at h
+  have h_le : (mulEquivHaarChar (U.normalizerConj s hs) : ℝ≥0∞) * μ K ≤
+      μ (Subtype.val ⁻¹' C) := by
+    rw [← h]
+    gcongr
+    exact fun u hu ↦ ⟨(s, u), ⟨hsS, u, hu, rfl⟩, rfl⟩
+  rw [← ENNReal.coe_toNNReal hK.measure_ne_top, ← ENNReal.coe_toNNReal hK'.measure_ne_top,
+    ← ENNReal.coe_mul, ENNReal.coe_le_coe] at h_le
+  exact (le_div_iff₀ hμK).2 h_le
+
+/-- **Conjugations that move into a compact set preserve Haar measure.** Let `U` be a closed locally
+compact subgroup of a topological group `G`, `T` a subgroup of `G` normalising `U` and `S ⊆ G` a
+compact set such that every `t ∈ T` has a conjugate `d⁻¹ t d ∈ S` by some `d` normalising `U`. Then
+conjugation by every `t ∈ T` preserves every regular Haar measure `μ` of `U`. -/
 theorem measurePreserving_normalizerConj_of_forall_exists_conj_mem (μ : Measure U)
     [μ.IsHaarMeasure] [μ.Regular] {T : Subgroup G} (hT : T ≤ normalizer (U : Set G)) {S : Set G}
     (hS : IsCompact S) (hTS : ∀ t ∈ T, ∃ d ∈ normalizer (U : Set G), d⁻¹ * t * d ∈ S) {t : G}
     (ht : t ∈ T) : MeasurePreserving (U.normalizerConj t (hT ht)) μ μ := by
-  have hU : IsClosed (U : Set G) := ‹_›
-  have : LocallyCompactSpace U := hU.isClosedEmbedding_subtypeVal.locallyCompactSpace
   -- `χ g` is the factor by which conjugation by `g` scales Haar measures of `U`.
   let χ : normalizer (U : Set G) →* ℝ≥0 :=
     { toFun g := mulEquivHaarChar (U.normalizerConj g g.property)
@@ -119,43 +149,16 @@ theorem measurePreserving_normalizerConj_of_forall_exists_conj_mem (μ : Measure
         rw [mul_comm]
         exact (congrArg mulEquivHaarChar (Subgroup.normalizerConj_mul a.property b.property)).trans
           mulEquivHaarChar_trans }
-  -- Conjugation by `s ∈ S` maps a compact neighbourhood `K` of `1` into the compact set `K'`, so
-  -- `χ s * μ K ≤ μ K'`.
-  obtain ⟨K, hK, hK1⟩ := exists_compact_mem_nhds (1 : U)
-  let C : Set G := (fun p : G × G ↦ p.1 * p.2 * p.1⁻¹) '' (S ×ˢ (Subtype.val '' K))
-  have hK' : IsCompact (Subtype.val ⁻¹' C : Set U) :=
-    hU.isClosedEmbedding_subtypeVal.isCompact_preimage
-      ((hS.prod (hK.image continuous_subtypeVal)).image (by fun_prop))
-  have hμK : μ K ≠ 0 := (measure_pos_of_mem_nhds μ hK1).ne'
-  have h_bound (s : normalizer (U : Set G)) (hs : (s : G) ∈ S) :
-      (χ s : ℝ≥0∞) * μ K ≤ μ (Subtype.val ⁻¹' C) := by
-    have h := mulEquivHaarChar_smul_preimage μ (U.normalizerConj s s.property)
-      (X := Subtype.val ⁻¹' C)
-    rw [ENNReal.smul_def, smul_eq_mul] at h
-    calc (χ s : ℝ≥0∞) * μ K
-        ≤ χ s * μ (U.normalizerConj s s.property ⁻¹' (Subtype.val ⁻¹' C)) := by
-          gcongr
-          exact fun u hu ↦ ⟨(s, u), ⟨hs, u, hu, rfl⟩, rfl⟩
-      _ = μ (Subtype.val ⁻¹' C) := h
-  -- So `χ t ^ n * μ K ≤ μ K'` for every `t ∈ T` and `n`, which forces `χ t ≤ 1`.
+  obtain ⟨M, hM⟩ := exists_forall_mulEquivHaarChar_normalizerConj_le (U := U) hS
+  -- `χ t ^ n = χ (d⁻¹ tⁿ d) ≤ M` for every `t ∈ T` and `n`, which forces `χ t ≤ 1`.
   have h_le (t : G) (ht : t ∈ T) : χ ⟨t, hT ht⟩ ≤ 1 := by
     by_contra! h_gt
-    have h_pow (n : ℕ) : ((χ ⟨t, hT ht⟩ ^ n : ℝ≥0) : ℝ≥0∞) * μ K ≤ μ (Subtype.val ⁻¹' C) := by
-      obtain ⟨d, hd, hdS⟩ := hTS (t ^ n) (pow_mem ht n)
-      have h_conj : χ ⟨t, hT ht⟩ ^ n = χ (⟨d, hd⟩⁻¹ * ⟨t, hT ht⟩ ^ n * ⟨d, hd⟩) := by
-        rw [map_mul, map_mul, mul_right_comm, ← map_mul, inv_mul_cancel, map_one, one_mul,
-          map_pow]
-      rw [h_conj]
-      exact h_bound _ hdS
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt ((μ (Subtype.val ⁻¹' C)).toNNReal / (μ K).toNNReal)
-      h_gt
-    have hK_top : μ K ≠ ∞ := hK.measure_ne_top
-    have hK'_top : μ (Subtype.val ⁻¹' C) ≠ ∞ := hK'.measure_ne_top
-    have hμK_pos : 0 < (μ K).toNNReal := ENNReal.toNNReal_pos hμK hK_top
-    have h := h_pow n
-    rw [← ENNReal.coe_toNNReal hK_top, ← ENNReal.coe_toNNReal hK'_top, ← ENNReal.coe_mul,
-      ENNReal.coe_le_coe] at h
-    exact (h.trans_lt ((div_lt_iff₀ hμK_pos).1 hn)).false
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt M h_gt
+    obtain ⟨d, hd, hdS⟩ := hTS (t ^ n) (pow_mem ht n)
+    let x : normalizer (U : Set G) := ⟨d, hd⟩⁻¹ * ⟨t, hT ht⟩ ^ n * ⟨d, hd⟩
+    have h_conj : χ ⟨t, hT ht⟩ ^ n = χ x := by
+      rw [map_mul, map_mul, mul_right_comm, ← map_mul, inv_mul_cancel, map_one, one_mul, map_pow]
+    exact (hM x x.property (by simpa [x] using hdS)).not_gt (hn.trans_eq h_conj)
   -- `χ t * χ t⁻¹ = 1` and both are at most `1`.
   have h_one : χ ⟨t, hT ht⟩ = 1 := by
     have h_mul : χ ⟨t, hT ht⟩ * χ ⟨t⁻¹, hT (inv_mem ht)⟩ = 1 := by
@@ -170,9 +173,9 @@ theorem measurePreserving_normalizerConj_of_forall_exists_conj_mem (μ : Measure
   have h_map := mulEquivHaarChar_smul_map μ (U.normalizerConj t (hT ht))
   rwa [show mulEquivHaarChar (U.normalizerConj t (hT ht)) = 1 from h_one, one_smul] at h_map
 
-/-- **A subgroup conjugated into a compact set is unimodular.** Let `U` be a closed subgroup of a
-locally compact group `G` and `S ⊆ G` a compact set such that every `u ∈ U` has a conjugate
-`d⁻¹ u d ∈ S` by some `d` normalising `U`. Then every regular Haar measure of `U` is right
+/-- **A subgroup conjugated into a compact set is unimodular.** Let `U` be a closed locally compact
+subgroup of a topological group `G` and `S ⊆ G` a compact set such that every `u ∈ U` has a
+conjugate `d⁻¹ u d ∈ S` by some `d` normalising `U`. Then every regular Haar measure of `U` is right
 invariant. -/
 theorem isMulRightInvariant_of_forall_exists_conj_mem (μ : Measure U) [μ.IsHaarMeasure]
     [μ.Regular] {S : Set G} (hS : IsCompact S)
