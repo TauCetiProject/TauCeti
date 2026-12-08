@@ -67,19 +67,30 @@ theorem toMeromorphicGerms_rescale (q : ℂˣ)
     toMeromorphicGerms 0 (rescale q s) = meromorphicGerms.rescale q (toMeromorphicGerms 0 s) :=
   toMeromorphicGerms_rescaleRingEquiv q s
 
+/-- On a punctured neighbourhood of zero, a representative of a rescaled holomorphic germ is
+obtained by precomposing a representative of the original germ with dilation. -/
+theorem toFilterGerm_nhdsNE_rescale (q : ℂˣ)
+    {s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)} {f : ℂ → ℂ}
+    (hs : toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝[≠] 0) nhdsWithin_le_nhds s = f) :
+    toFilterGerm 𝓘(ℂ) ℂ 0 (𝓝[≠] 0) nhdsWithin_le_nhds (rescale q s) =
+      (f ∘ fun z : ℂ ↦ (q : ℂ) * z : ℂ → ℂ) := by
+  rw [← coe_toMeromorphicGerms]
+  simp only [toMeromorphicGerms_rescale, meromorphicGerms.coe_rescale, coe_toMeromorphicGerms,
+    hs, Germ.coe_compTendsto]
+
 /-- Rescaling a holomorphic germ preserves its value at zero. -/
 @[simp]
 theorem eval_rescale (q : ℂˣ)
     (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)) :
     eval 𝓘(ℂ) ℂ 0 (rescale q s) = eval 𝓘(ℂ) ℂ 0 s := by
   obtain ⟨f, hf, hfs⟩ := exists_toFilterGerm_eq_analyticAt 0 s
-  rw [← regularEval_rangeToMeromorphicGermsEquiv, eval_eq_of_toFilterGerm_eq (hfs _ le_rfl),
-    regularEval_eq_iff_tendsto, coe_rangeToMeromorphicGermsEquiv, toMeromorphicGerms_rescale,
-    meromorphicGerms.coe_rescale, coe_toMeromorphicGerms, hfs, Germ.coe_compTendsto,
-    Germ.coe_tendsto]
-  exact hf.continuousAt.continuousWithinAt.tendsto.comp (by
-    simpa only [mul_zero] using
-      (continuous_const_mul (q : ℂ)).continuousAt.tendsto_nhdsNE (x := 0)
-        (mul_right_injective₀ q.ne_zero))
+  have hfq : ContinuousAt f ((q : ℂ) * 0) := by
+    simpa only [mul_zero] using hf.continuousAt
+  have h := regularEval_eq_of_continuousAt (rangeToMeromorphicGermsEquiv 0 (rescale q s))
+    (hfq.comp (continuous_const_mul (q : ℂ)).continuousAt) (by
+      simpa only [coe_rangeToMeromorphicGermsEquiv, coe_toMeromorphicGerms] using
+        toFilterGerm_nhdsNE_rescale q (hfs _ nhdsWithin_le_nhds))
+  simpa only [regularEval_rangeToMeromorphicGermsEquiv, Function.comp_apply, mul_zero,
+    eval_eq_of_toFilterGerm_eq (hfs _ le_rfl)] using h
 
 end TauCeti.holomorphicStructureSheaf
