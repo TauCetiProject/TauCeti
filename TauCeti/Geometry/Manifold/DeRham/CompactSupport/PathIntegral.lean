@@ -72,25 +72,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 namespace compactlySupportedDeRhamCohomology
 
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- A compactly supported function `g` whose differential vanishes outside a closed set `L`, all of
-whose complementary components have noncompact closure, vanishes outside `L`: on such a component
-`g` is constant, and the component is not contained in the support of `g`. -/
-private theorem eq_zero_of_mextDeriv_eq_zero_of_hasCompactSupport {g : M → ℝ}
-    (hg : ContMDiff I 𝓘(ℝ) ∞ g) (hgc : HasCompactSupport g) {L : Set M} (hL : IsClosed L)
-    (hLc : ∀ x ∈ Lᶜ, ¬IsCompact (closure (connectedComponentIn Lᶜ x)))
-    (hdg : ∀ x ∉ L, mextDeriv (RoughForm.ofFunction I g) x = 0) {x : M} (hx : x ∉ L) :
-    g x = 0 := by
-  have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
-  have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
-  refine (hg.mdifferentiable (by simp)).eqOn_zero_compl_of_hasCompactSupport hgc hL hLc
-    (fun y hy ↦ ?_) hx
-  refine mvfderiv_eq_zero_iff.1 (ContinuousLinearMap.ext fun v ↦ ?_)
-  have h := congrArg (fun β ↦ β fun _ ↦ v) (hdg y hy)
-  simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply] at h
-  -- `h` reads the zero alternating map at `v`, which is the zero of the fibre `ℝ`.
-  exact h
-
 /-- **Line integrals detect compactly supported primitives.** On a connected manifold, let `L` be
 a compact set all of whose complementary components have noncompact closure. A compactly
 supported closed one-form `φ` vanishing outside `L` is the differential of a compactly supported
@@ -108,9 +89,12 @@ theorem mk_eq_zero_iff_forall_pathIntegral_eq_zero [PreconnectedSpace M] {L : Se
     intro hφ γ hγ hγL
     obtain ⟨g, hg, hgc, hdg⟩ :=
       exists_contMDiff_hasCompactSupport_mextDeriv_eq_of_mem_exactCompactlySupportedForms I hφ
+    have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
+    have : LocallyConnectedSpace M := ChartedSpace.locallyConnectedSpace H M
     have hg0 {x : M} (hx : x ∉ L) : g x = 0 :=
-      eq_zero_of_mextDeriv_eq_zero_of_hasCompactSupport hg hgc hL.isClosed hLc
-        (fun y hy ↦ (congrFun hdg y).trans (hφL y hy)) hx
+      (hg.mdifferentiable (by simp)).eqOn_zero_compl_of_hasCompactSupport hgc hL.isClosed hLc
+        (fun y hy ↦ mextDeriv_ofFunction_apply_eq_zero_iff.1
+          ((congrFun hdg y).trans (hφL y hy))) hx
     rw [← hdg, pathIntegral_mextDeriv_ofFunction (hg.of_le (by simp)) (hγ.of_le (by simp))]
     rcases hγL with h | ⟨h₀, h₁⟩
     · rw [h, sub_self]
