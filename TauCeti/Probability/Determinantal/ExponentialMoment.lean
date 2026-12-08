@@ -40,7 +40,7 @@ process.
 * `TauCeti.IsDeterminantal.measure_lt_count_le`: the exponential tail bound for each `s ≥ 0`.
 * `TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp`: `P(N(W) > k) ≤ C e^{-ck}` for some
   `c > 0`.
-* `TauCeti.IsDeterminantal.measureReal_count_eq_zero`: the void probability series.
+* `TauCeti.IsDeterminantal.measureReal_count_eq_zero_eq_tsum`: the void probability series.
 
 ## References
 
@@ -136,9 +136,9 @@ theorem lintegral_one_add_pow_count_le [SigmaFinite μ] (h : IsDeterminantal P N
           mul_le_mul_left (h.lintegral_descFactorial_count_le_pow hK hW hWc k) _
     _ = ∑' k, ENNReal.ofReal ((s * I.toReal) ^ k / k.factorial) := by
         refine tsum_congr fun k ↦ ?_
-        rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_pow (by positivity),
-          ENNReal.ofReal_mul s.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal hfin,
-          ENNReal.ofReal_natCast, mul_pow, mul_comm ((s : ℝ≥0∞) ^ k), mul_div_assoc]
+        rw [ENNReal.ofReal_div_of_pos (by positivity)]
+        simp [ENNReal.ofReal_pow, ENNReal.ofReal_mul, ENNReal.ofReal_toReal hfin, mul_pow,
+          div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm]
     _ = ENNReal.ofReal (Real.exp (s * I.toReal)) := by
         rw [← ENNReal.ofReal_tsum_of_nonneg (fun k ↦ by positivity)
           (Real.summable_pow_div_factorial _), Real.exp_eq_exp_ℝ,
@@ -178,14 +178,13 @@ theorem exists_measure_lt_count_le_exp [SigmaFinite μ] (h : IsDeterminantal P N
   refine (h.measure_lt_count_le hK hW hWc hfin 1 k).trans_eq ?_
   have h2 : Real.exp (-(Real.log 2 * k)) = (2 ^ k)⁻¹ := by
     rw [Real.exp_neg, mul_comm, Real.exp_natCast_mul, Real.exp_log two_pos]
-  rw [h2, ← div_eq_mul_inv, div_div, ← pow_succ', ENNReal.ofReal_div_of_pos (by positivity),
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, NNReal.coe_one, one_mul,
-    ENNReal.coe_one, one_add_one_eq_two]
+  rw [h2, ← div_eq_mul_inv, div_div, ← pow_succ']
+  simp [I, ENNReal.ofReal_div_of_pos, ENNReal.ofReal_pow, one_add_one_eq_two]
 
 /-- **The void probability series**: for an almost everywhere positive semidefinite kernel whose
 diagonal has finite integral over a bounded window `W`, the probability that `W` holds no point is
-`∑ₙ (-1)ⁿ / n! ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ`, a series that converges absolutely. -/
-theorem measureReal_count_eq_zero [SigmaFinite μ] (h : IsDeterminantal P N K μ)
+`∑ₙ (-1)ⁿ / n! ∫_{Wⁿ} det [K (xᵢ, xⱼ)] dμⁿ`. -/
+theorem measureReal_count_eq_zero_eq_tsum [SigmaFinite μ] (h : IsDeterminantal P N K μ)
     (hK : IsAEPSDKernel K μ) (hW : MeasurableSet W) (hWc : IsCompact (closure W))
     (hfin : ∫⁻ x in W, ENNReal.ofReal (RCLike.re (K x x)) ∂μ ≠ ∞) :
     P.real {ω | (N ω).count W = 0} =
@@ -201,10 +200,8 @@ theorem measureReal_count_eq_zero [SigmaFinite μ] (h : IsDeterminantal P N K μ
   have habs : ∑' k, ∫⁻ ω, ‖f k ω‖ₑ ∂P ≠ ∞ := by
     have hnorm (k : ℕ) (ω : Ω) : ‖f k ω‖ₑ =
         (((N ω).count W).toNat.descFactorial k : ℝ≥0∞) * ((1 : ℝ≥0∞) ^ k / k.factorial) := by
-      rw [hf, Real.eNorm_eq_ofReal_abs, abs_mul, abs_div, abs_pow, abs_neg, abs_one, one_pow,
-        Nat.abs_cast, Nat.abs_cast, ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_natCast,
-        ENNReal.ofReal_natCast, one_pow, mul_comm]
+      simp [hf, Real.eNorm_eq_ofReal_abs, abs_div, mul_comm,
+        ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 k.factorial_pos)]
     simp_rw [hnorm]
     rw [← lintegral_tsum fun k ↦
       ((h.measurable_comp_toNat_count hW fun a ↦ (a.descFactorial k : ℝ≥0∞)).mul_const
