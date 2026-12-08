@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.SpinC
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
-public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Basic
 
 /-!
 # The curvature of a `Spinᶜ` connection on spinors
@@ -189,16 +189,8 @@ theorem curvatureOperator_covariantDerivative_spinCConnectionForm
   rw [AssociatedBundle.curvatureOperator_covariantDerivative_of_eventuallyEq_mk βK hβK hω hs hu hX
     hY hσ]
   congr 1
-  -- `e` is the isomorphism induced by `[s, z] ↦ (π(s), z²)`: both are its differential.
-  have he : MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
-      (realToSpecialOrthogonalProdDetSmoothRange n hQ).toMonoidHom
-        (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) (by simp) =
-      realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ :=
-    ContinuousLinearEquiv.coe_injective
-      ((MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _).trans
-        (coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).symm)
   -- Read the two components of the curvature of `ω` under `e`.
-  simp only [mpullback_apply_pair, he,
+  simp only [mpullback_apply_pair, ← realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_def,
     ← fst_groupLieAlgebraEquivOfIsLocalDiffeomorphAt_gaugeCurvature_spinCConnectionForm
       (realToSpecialOrthogonalProdDetSmoothRange n hQ)
       (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) hf A A'

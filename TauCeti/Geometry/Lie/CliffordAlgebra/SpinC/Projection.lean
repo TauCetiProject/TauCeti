@@ -56,8 +56,11 @@ is the smooth matrix carrier of `SO(n)` with the operator topology selected by
   `[s, z] ↦ (π(s), z²)` is onto, with kernel `{1, [1, -1]}`.
 * `CliffordAlgebra.spinCGroup.isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange`:
   the map `[s, z] ↦ (π(s), z²)` is a smooth local diffeomorphism.
-* `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
-  isomorphism of tangent Lie algebras is the differential of `[s, z] ↦ (π(s), z²)`.
+* `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_def` and
+  `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
+  isomorphism of tangent Lie algebras is the one induced by the local diffeomorphism
+  (`MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`), the differential of
+  `[s, z] ↦ (π(s), z²)`.
 * `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`,
   `CliffordAlgebra.spinCGroup.fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`,
   `CliffordAlgebra.spinCGroup.snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`: it
@@ -269,6 +272,16 @@ def realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
   (realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _)
     |>.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
       (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) (by simp)
+
+/-- The isomorphism `spinᶜ(n) ≃ so(n) × u(1)` is the isomorphism of tangent Lie algebras induced by
+the local diffeomorphism `[s, z] ↦ (π(s), z²)`, in the form taken by the generic `Spinᶜ` connection
+form API. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_def :
+    realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ =
+      MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt
+        (realToSpecialOrthogonalProdDetSmoothRange n hQ).toMonoidHom
+        (isLocalDiffeomorph_realToSpecialOrthogonalProdDetSmoothRange n hQ 1) (by simp) :=
+  (rfl)
 
 /-- The isomorphism `spinᶜ(n) ≃ so(n) × u(1)` is the differential at the identity of
 `[s, z] ↦ (π(s), z²)`. -/
