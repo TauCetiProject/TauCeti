@@ -30,7 +30,8 @@ subtraction when `n = 0`), and is therefore solvable, over every ring.
 * `TauCeti.UpperUnitriangularGroup.VanishesBelow`: a matrix vanishes strictly below its `r`-th
   superdiagonal; products add these bounds (`TauCeti.UpperUnitriangularGroup.VanishesBelow.mul`).
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup`: the subgroup `U^r` whose first
-  `r - 1` superdiagonals vanish.
+  `r - 1` superdiagonals vanish, that is, of the `g` with `g - 1` vanishing below the `r`-th
+  superdiagonal (`TauCeti.UpperUnitriangularGroup.mem_superdiagonalSubgroup_iff_vanishesBelow`).
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_antitone`: the filtration is
   decreasing.
 * `TauCeti.UpperUnitriangularGroup.commutator_superdiagonalSubgroup_le`: the central-series
@@ -215,6 +216,14 @@ theorem mem_superdiagonalSubgroup_iff (r : ℕ)
     simpa only [Matrix.sub_apply, sub_eq_zero] using h
   · intro hg i j hij
     simpa only [Matrix.sub_apply, sub_eq_zero] using hg i j hij
+
+/-- Membership in `U^r` means that `g - 1` vanishes below the `r`-th superdiagonal. -/
+theorem mem_superdiagonalSubgroup_iff_vanishesBelow (r : ℕ)
+    (g : upperUnitriangularGroup (Fin n) R) :
+    g ∈ superdiagonalSubgroup (R := R) r ↔
+      VanishesBelow r
+        (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) :=
+  Iff.rfl
 
 /-- The superdiagonal filtration is decreasing: requiring more initial superdiagonals to vanish
 gives a smaller subgroup. -/

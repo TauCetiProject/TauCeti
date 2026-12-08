@@ -127,28 +127,23 @@ section Ring
 
 variable [Ring R]
 
-/-- An entry of an element of `U^2` off the diagonal and at distance less than two from it is
-zero. -/
-private theorem apply_eq_zero_of_mem_two {g : upperUnitriangularGroup (Fin (n + 1)) R}
-    (hg : g ∈ superdiagonalSubgroup (R := R) (n := n + 1) 2) {i j : Fin (n + 1)} (hij : i ≠ j)
-    (hji : (j : ℕ) < i + 2) : (g : GL (Fin (n + 1)) R) i j = 0 := by
-  rw [(mem_superdiagonalSubgroup_iff 2 g).1 hg i j hji, Matrix.one_apply_ne hij]
-
 /-- The entries of distance two and three of a product of two elements of `U^2` are the sums of
-the entries of the factors. -/
+the entries of the factors: `g h = g + h - 1 + (g - 1) (h - 1)`, and `(g - 1) (h - 1)` vanishes
+below the fourth superdiagonal. -/
 private theorem mul_apply_of_mem_two {g h : upperUnitriangularGroup (Fin (n + 1)) R}
     (hg : g ∈ superdiagonalSubgroup (R := R) (n := n + 1) 2)
     (hh : h ∈ superdiagonalSubgroup (R := R) (n := n + 1) 2) {i j : Fin (n + 1)}
     (hij : (i : ℕ) + 2 ≤ j) (hji : (j : ℕ) < i + 4) :
     ((g * h : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) i j =
       (g : GL (Fin (n + 1)) R) i j + (h : GL (Fin (n + 1)) R) i j := by
-  rw [mul_apply_of_lt g h (Fin.lt_def.2 (by omega)), add_eq_left]
-  refine Finset.sum_eq_zero fun k hk ↦ ?_
-  rw [Finset.mem_Ioo] at hk
-  have := Fin.lt_def.1 hk.1
-  by_cases hk2 : (k : ℕ) < i + 2
-  · rw [apply_eq_zero_of_mem_two hg hk.1.ne hk2, zero_mul]
-  · rw [apply_eq_zero_of_mem_two hh hk.2.ne (by omega), mul_zero]
+  have hprod := ((mem_superdiagonalSubgroup_iff_vanishesBelow 2 g).1 hg).mul
+    ((mem_superdiagonalSubgroup_iff_vanishesBelow 2 h).1 hh)
+  rw [coe_mul]
+  generalize ((g : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) = G at hprod ⊢
+  generalize ((h : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R) = H at hprod ⊢
+  rw [show G * H = G + H - 1 + (G - 1) * (H - 1) by noncomm_ring, Matrix.add_apply,
+    hprod.apply_eq_zero (by omega), add_zero, Matrix.sub_apply,
+    Matrix.one_apply_ne (Fin.ne_of_val_ne (by omega)), sub_zero, Matrix.add_apply]
 
 variable (R n) in
 /-- The homomorphism `U^2 → (R^{2n-3}, +)` sending a matrix whose first superdiagonal vanishes to
@@ -313,14 +308,10 @@ noncomputable def abelianizationStabilizerEquiv :
         rw [Group.Abelianization.ker_of, commutator_superdiagonalSubgroup_two_eq_subgroupOf])).comp
       (stabilizerQuotientEquiv R n).symm.toMonoidHom)
     (Group.Abelianization.hom_ext _ _ (MonoidHom.ext fun g ↦ by
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Group.Abelianization.lift_apply_of,
-        MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← stabilizerQuotientEquiv_mk,
-        MulEquiv.symm_apply_apply, QuotientGroup.lift_mk, MonoidHom.id_comp]))
-    (MonoidHom.ext fun x ↦ by
-      rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        stabilizerQuotientEquiv_symm_apply, QuotientGroup.lift_mk,
-        Group.Abelianization.lift_apply_of, stabilizerHom_stabilizerLift, ofAdd_toAdd,
-        MonoidHom.id_apply])
+      have hg : (stabilizerQuotientEquiv R n).symm (stabilizerHom R n g) = g :=
+        (MulEquiv.symm_apply_eq _).2 (stabilizerQuotientEquiv_mk g).symm
+      simp [hg]))
+    (MonoidHom.ext fun x ↦ by simp)
 
 /-- The image of `g` in the abelianization of `U^2` corresponds to its entries at the positions of
 distance two and three. -/
@@ -329,6 +320,15 @@ theorem abelianizationStabilizerEquiv_of (g : superdiagonalSubgroup (R := R) (n 
     abelianizationStabilizerEquiv R n (Group.Abelianization.of g) = stabilizerHom R n g :=
   -- The forward map of `MonoidHom.toMulEquiv f _ _ _` is `f`, here the lift of `stabilizerHom`.
   Group.Abelianization.lift_apply_of (stabilizerHom R n) g
+
+/-- The inverse of `abelianizationStabilizerEquiv` sends a family of coordinates to the image of its
+lift in the abelianization. -/
+@[simp]
+theorem abelianizationStabilizerEquiv_symm_apply (x : Multiplicative (StabilizerPosition n → R)) :
+    (abelianizationStabilizerEquiv R n).symm x =
+      Group.Abelianization.of (stabilizerLift R x.toAdd) := by
+  rw [MulEquiv.symm_apply_eq, abelianizationStabilizerEquiv_of, stabilizerHom_stabilizerLift,
+    ofAdd_toAdd]
 
 /-! ### Conjugation -/
 
@@ -366,13 +366,6 @@ private theorem mul_apply_eq_of_adjacent' {X X' Y Y' : Matrix (Fin (n + 1)) (Fin
   · rw [hX.apply_eq_zero hkj, hX'.apply_eq_zero hkj, mul_zero, mul_zero]
   rw [hYY' i k (by omega), hXX' k j (by omega)]
 
-/-- For `Q` in `U^2`, the matrix `Q - 1` vanishes below the second superdiagonal. -/
-private theorem sub_one_vanishesBelow_two {Q : upperUnitriangularGroup (Fin (n + 1)) R}
-    (hQ : Q ∈ superdiagonalSubgroup (R := R) (n := n + 1) 2) :
-    VanishesBelow 2 ((Q : GL (Fin (n + 1)) R) - 1 : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :=
-  vanishesBelow_iff.2 fun k j hkj ↦ by
-    rw [Matrix.sub_apply, (mem_superdiagonalSubgroup_iff 2 Q).1 hQ k j hkj, sub_self]
-
 /-- The matrices `g - 1` and `S - 1`, for `S` the sparse lift of the adjacent entries of `g`, agree
 on the first superdiagonal. -/
 private theorem sub_one_apply_eq_sparseLift (g : upperUnitriangularGroup (Fin (n + 1)) R)
@@ -402,8 +395,8 @@ private theorem conjNormal_sub_one_apply (g : upperUnitriangularGroup (Fin (n + 
   set Z : Matrix (Fin (n + 1)) (Fin (n + 1)) R :=
     ((M : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) - 1 with hZ
   have hX : VanishesBelow 1 X := sub_one_vanishesBelow_one g
-  have hY : VanishesBelow 2 Y := sub_one_vanishesBelow_two Q.property
-  have hZ2 : VanishesBelow 2 Z := sub_one_vanishesBelow_two M.property
+  have hY : VanishesBelow 2 Y := (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 Q.property
+  have hZ2 : VanishesBelow 2 Z := (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 M.property
   -- From `M g = g Q` we get `Z = Y + X Y - Z X`.
   have hMg : (M : upperUnitriangularGroup (Fin (n + 1)) R) * g =
       g * (Q : upperUnitriangularGroup (Fin (n + 1)) R) := by
@@ -486,18 +479,17 @@ private theorem toAdd_stabilizerHom_conjNormal (g : upperUnitriangularGroup (Fin
     intro k j hkj
     rw [Matrix.sub_apply, Matrix.one_apply_ne (Fin.ne_of_val_ne (by omega)), sub_zero, bandMatrix,
       Matrix.of_apply, dite_eq_left (by omega), toAdd_stabilizerHom_apply]
+  have hY := (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 Q.property
   have hY'2 : VanishesBelow 2 (bandMatrix (stabilizerHom R n Q).toAdd) :=
-    hY' ▸ sub_one_vanishesBelow_two (stabilizerLift R _).property
+    hY' ▸ (mem_superdiagonalSubgroup_iff_vanishesBelow 2 _).1 (stabilizerLift R _).property
   have hconj := conjNormal_sub_one_apply g Q (i := p.val.1) (j := p.val.2) p.property.2
   rw [Matrix.sub_apply, Matrix.one_apply_ne hp, sub_zero] at hconj
   rw [toAdd_stabilizerHom_apply, hconj, stabilizerAct, Matrix.sub_apply, Matrix.add_apply,
     Matrix.sub_apply, Matrix.sub_apply, Matrix.one_apply_ne hp, sub_zero,
     mul_apply_eq_of_adjacent (sub_one_vanishesBelow_one g) (sub_one_vanishesBelow_one _)
-      (sub_one_apply_eq_sparseLift g) (sub_one_vanishesBelow_two Q.property) hY'2 hYY
-        p.property.2,
+      (sub_one_apply_eq_sparseLift g) hY hY'2 hYY p.property.2,
     mul_apply_eq_of_adjacent' (sub_one_vanishesBelow_one g) (sub_one_vanishesBelow_one _)
-      (sub_one_apply_eq_sparseLift g) (sub_one_vanishesBelow_two Q.property) hY'2 hYY
-        p.property.2,
+      (sub_one_apply_eq_sparseLift g) hY hY'2 hYY p.property.2,
     toAdd_stabilizerHom_apply, add_sub_assoc]
 
 /-- **Conjugation on the abelianized stabilizer.** The coordinates of a conjugate `g Q g⁻¹` of
@@ -568,20 +560,18 @@ noncomputable def stabilizerRep :
     simp [stabilizerAct, coe_sparseLift]
   map_mul' a a' := by
     refine LinearMap.ext fun b ↦ ?_
-    let g := sparseLift R a.toAdd
-    let g' := sparseLift R a'.toAdd
-    let Q := stabilizerLift R b
-    have hadj : (adjacentHom R n (g * g')).toAdd = (a * a').toAdd := by
-      rw [map_mul, adjacentHom_sparseLift, adjacentHom_sparseLift, toAdd_mul, toAdd_mul,
-        toAdd_ofAdd, toAdd_ofAdd]
-    have key := toAdd_stabilizerHom_conjNormal (g * g') Q
-    rw [hadj, stabilizerHom_stabilizerLift, toAdd_ofAdd, map_mul, MulAut.mul_apply,
-      toAdd_stabilizerHom_conjNormal, toAdd_stabilizerHom_conjNormal, adjacentHom_sparseLift,
-      adjacentHom_sparseLift, stabilizerHom_stabilizerLift, toAdd_ofAdd, toAdd_ofAdd,
-      toAdd_ofAdd] at key
-    rw [mul_apply_eq_comp, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-      LinearMap.coe_mk, AddHom.coe_mk]
-    exact key.symm
+    -- Conjugating the lift of `b` by the product of the sparse lifts of `a` and `a'`.
+    have key := toAdd_stabilizerHom_conjNormal (sparseLift R a.toAdd * sparseLift R a'.toAdd)
+      (stabilizerLift R b)
+    simp only [map_mul, MulAut.mul_apply, toAdd_stabilizerHom_conjNormal, adjacentHom_sparseLift,
+      stabilizerHom_stabilizerLift, toAdd_mul, toAdd_ofAdd] at key
+    simpa using key.symm
+
+/-- The linear map `stabilizerRep R n a` is `stabilizerAct a.toAdd`. -/
+private theorem stabilizerRep_apply_eq_stabilizerAct (a : Multiplicative (Fin n → R))
+    (b : StabilizerPosition n → R) : stabilizerRep R n a b = stabilizerAct a.toAdd b :=
+  -- The underlying function of `stabilizerRep R n a` is `stabilizerAct a.toAdd` by construction.
+  (rfl)
 
 /-- The coordinates of `stabilizerRep R n a b`: those of `b`, corrected by the additive commutator
 `S L - L S` of the sparse lift `S` of `a` and the lift `L` of `b`. -/
@@ -593,8 +583,8 @@ theorem stabilizerRep_apply (a : Multiplicative (Fin n → R)) (b : StabilizerPo
         (((stabilizerLift R b : upperUnitriangularGroup (Fin (n + 1)) R) : GL (Fin (n + 1)) R) :
             Matrix (Fin (n + 1)) (Fin (n + 1)) R) *
           ((sparseLift R a.toAdd : GL (Fin (n + 1)) R) : Matrix (Fin (n + 1)) (Fin (n + 1)) R))
-        p.val.1 p.val.2 :=
-  stabilizerAct_apply a.toAdd b p
+        p.val.1 p.val.2 := by
+  rw [stabilizerRep_apply_eq_stabilizerAct, stabilizerAct_apply]
 
 /-- **Conjugation in `U` induces `stabilizerRep`.** The coordinates of a conjugate `g Q g⁻¹` of
 `Q ∈ U^2` are those of `Q` acted on by the adjacent entries of `g`. In particular `U^2` acts
@@ -602,8 +592,8 @@ trivially, and two elements of `U` with the same image in `U ⧸ U^2` act in the
 theorem stabilizerHom_conjNormal (g : upperUnitriangularGroup (Fin (n + 1)) R)
     (Q : superdiagonalSubgroup (R := R) (n := n + 1) 2) :
     stabilizerHom R n (MulAut.conjNormal g Q) =
-      Multiplicative.ofAdd (stabilizerRep R n (adjacentHom R n g) (stabilizerHom R n Q).toAdd) :=
-  congrArg Multiplicative.ofAdd (toAdd_stabilizerHom_conjNormal g Q)
+      Multiplicative.ofAdd (stabilizerRep R n (adjacentHom R n g) (stabilizerHom R n Q).toAdd) := by
+  rw [stabilizerRep_apply_eq_stabilizerAct, ← toAdd_stabilizerHom_conjNormal, ofAdd_toAdd]
 
 end CommRing
 
