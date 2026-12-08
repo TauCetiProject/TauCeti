@@ -325,20 +325,6 @@ private theorem latticeMutation_single_row_self (s : Seed c row u B) (k : K) :
   linear_combination (norm := module) -h
 
 omit [DecidableEq K] in
-/-- The pairing of an exchange exponent with an exponent in the other coordinates does not
-depend on the summand. -/
-private theorem form_exchangeExponent_of_apply_eq_zero (s : Seed c row u B) (k : K) {l : ℕ}
-    (hl : l ≤ (s.state.polynomial k).degree) {a : I →₀ ℤ} (ha : a (row k) = 0) :
-    s.form (s.state.exchangeExponent k l) a = s.form (s.state.exchangeExponent k 0) a := by
-  have hl' := numerator_vector s k hl
-  have h0 := numerator_vector s k (Nat.zero_le _)
-  have hsub : s.state.exchangeExponent k l =
-      s.state.exchangeExponent k 0 + (l : ℤ) • dividedVector s k := by
-    linear_combination (norm := module) hl' - h0
-  rw [hsub, map_add, LinearMap.add_apply, map_smul, LinearMap.smul_apply,
-    dividedVector_pair s k ha, smul_zero, add_zero]
-
-omit [DecidableEq K] in
 /-- The exchange element quasi-commutes with every monomial in the coordinates other
 than `row k`. -/
 theorem exchangeElement_mul_monomial (s : Seed c row u B) (k : K) {a : I →₀ ℤ}
@@ -350,7 +336,8 @@ theorem exchangeElement_mul_monomial (s : Seed c row u B) (k : K) {a : I →₀ 
   refine Finset.sum_congr rfl fun l hl ↦ ?_
   have hl' := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
   rw [smul_mul_assoc, s.chart.val_monomial_mul_monomial_eq_smul_mul s.isAlt,
-    form_exchangeExponent_of_apply_eq_zero s k hl' ha, Algebra.mul_smul_comm, smul_comm]
+    form_exchangeExponent_eq_of_apply_eq_zero s k hl' (Nat.zero_le _) ha, Algebra.mul_smul_comm,
+    smul_comm]
 
 omit [DecidableEq K] in
 private theorem unit_mul_coordinate_mem (s : Seed c row u B) (k : K)

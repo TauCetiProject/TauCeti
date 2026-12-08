@@ -74,6 +74,25 @@ theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
         ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
+/-- An exchange exponent varies affinely with the term index along the divided column. -/
+theorem exchangeExponent_apply_eq_zero_add [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) {l : ℕ} (hl : l ≤ (d.polynomial k).degree) (i : I) :
+    d.exchangeExponent k l i =
+      d.exchangeExponent k 0 i + (l : ℤ) * d.dividedColumn k i := by
+  obtain rfl | hi := eq_or_ne i (row k)
+  · simp
+  rw [d.exchangeExponent_apply_of_ne k l hi, d.exchangeExponent_apply_of_ne k 0 hi,
+    Nat.cast_sub hl, Nat.sub_zero]
+  linear_combination (l : ℤ) * posPart_sub_negPart (d.dividedColumn k i)
+
+/-- At the leading term of the exchange polynomial, the off-row exponent equals the positive part
+of the exchange matrix entry. -/
+theorem exchangeExponent_degree_apply_of_ne [Finite I] (d : ExchangeData 𝕂 row)
+    (k : K) {i : I} (hi : i ≠ row k) :
+    d.exchangeExponent k (d.polynomial k).degree i = (d.exchange.matrix i k)⁺ := by
+  rw [d.exchangeExponent_apply_of_ne _ _ hi, ← d.mul_dividedColumn]
+  simp [posPart_def, mul_max_of_nonneg _ _ (d.degree_pos_int k).le]
+
 /-- When column `k` has a nonzero entry, the formal Laurent exponents `d.exchangeExponent k l` for
 `0 ≤ l ≤ r_k` are pairwise distinct. -/
 theorem injOn_exchangeExponent_of_matrix_ne_zero [Finite I] (d : ExchangeData 𝕂 row)
