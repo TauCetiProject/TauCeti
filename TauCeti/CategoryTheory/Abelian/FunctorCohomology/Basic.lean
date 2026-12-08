@@ -77,7 +77,6 @@ lemma Subfunctor.shortExact_free {Y : C ⥤ Type w} (U : Subfunctor Y) :
 
 /-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, every generator from `U(c)` maps to
 zero. -/
-@[simp]
 lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subfunctor Y)
     {c : C} {y : Y.obj c} (hy : y ∈ U.obj c) :
     (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
@@ -96,13 +95,8 @@ noncomputable def Subfunctor.relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : 
       cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
   cokernel.desc _ (Functor.whiskerRight u AddCommGrpCat.free ≫
     cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)) <| by
-    rw [← Category.assoc, ← Functor.whiskerRight_comp]
-    let u' : (U.preimage u).toFunctor ⟶ U.toFunctor :=
-      { app c := TypeCat.ofHom fun x ↦ ⟨u.app c x.val, x.property⟩ }
-    have hcomp : (U.preimage u).ι ≫ u = u' ≫ U.ι := by
-      ext c x
-      rfl
-    rw [hcomp, Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
+    rw [← Category.assoc, ← Functor.whiskerRight_comp, ← U.fromPreimage_ι u,
+      Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
 
 /-- Compatibility of `Subfunctor.relFreeMap` with the cokernel projections. -/
 @[reassoc (attr := simp)]

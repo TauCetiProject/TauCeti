@@ -61,8 +61,10 @@ def NatTrans.kernelPair {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : 
     rw [h₁, h₂, p.property]⟩
 
 /-- The objects of the kernel pair `u.kernelPair` are the explicit type pullbacks
-`Types.PullbackObj (u.app c) (u.app c)`. -/
-@[simp]
+`Types.PullbackObj (u.app c) (u.app c)`.
+
+Not `@[simp]`: rewriting with it would change the implicit object arguments of
+`u.kernelPair.map f`, so the `kernelPair_map_*` simp lemmas below could no longer fire. -/
 lemma NatTrans.kernelPair_obj {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
     (c : J) :
     u.kernelPair.obj c = Types.PullbackObj (u.app c) (u.app c) :=
