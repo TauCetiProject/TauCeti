@@ -474,4 +474,11 @@ theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
 
 end CommSemiring
 
+/-- Scalar multiplication and subtraction commute with multiplying on the left by `Wᵀ` and
+on the right by `V`. -/
+theorem smul_sub_transpose_mul_mul {R n r : Type*} [CommRing R] [Fintype n]
+    (V W : Matrix n r R) (E A : Matrix n n R) (s : R) :
+    s • (Wᵀ * E * V) - Wᵀ * A * V = Wᵀ * (s • E - A) * V := by
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
+
 end Matrix

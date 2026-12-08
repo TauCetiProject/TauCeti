@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Data.Matrix.Mul
 
 /-!
 # Transfer functions and tangential interpolation by projection
@@ -17,7 +18,8 @@ For a descriptor system `E x' = A x + B u`, `y = C x` with matrices over a commu
 function `Hᵣ` is the *reduced transfer function*. The transpose `Wᵀ` is used, not the conjugate
 transpose.
 
-The reduced transfer function interpolates the full one along tangent directions: if
+Assume that the full pencil `s E − A` is invertible. Then the reduced transfer function
+interpolates the full one along tangent directions: if
 `(s E − A)⁻¹ B b` lies in the range of `V`, then `H(s) b = Hᵣ(s) b`, for every `W` for which the
 reduced pencil is invertible; and if `lᵀ C (s E − A)⁻¹` lies in the range of `W`, then
 `lᵀ H(s) = lᵀ Hᵣ(s)`, for every such `V`.
@@ -81,12 +83,6 @@ theorem reducedTransfer_def [Fintype n] [Fintype r] [DecidableEq r] (V W : Matri
     (E A : Matrix n n R) (B : Matrix n m R) (C : Matrix q n R) (s : R) :
     reducedTransfer V W E A B C s =
       transferFunction (Wᵀ * E * V) (Wᵀ * A * V) (Wᵀ * B) (C * V) s := (rfl)
-
-/-- The pencil of the projected system is the projection of the pencil:
-`s Wᵀ E V − Wᵀ A V = Wᵀ (s E − A) V`. -/
-theorem smul_sub_transpose_mul_mul [Fintype n] (V W : Matrix n r R) (E A : Matrix n n R) (s : R) :
-    s • (Wᵀ * E * V) - Wᵀ * A * V = Wᵀ * (s • E - A) * V := by
-  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
 
 /-- The reduced transfer function is `Hᵣ(s) = C V (Wᵀ (s E − A) V)⁻¹ Wᵀ B`. -/
 theorem reducedTransfer_eq [Fintype n] [Fintype r] [DecidableEq r] (V W : Matrix n r R)
