@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Annihilator
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Representable
 
@@ -26,6 +27,13 @@ Let `C` be a category and `F : C ⥤ AddCommGrpCat` a coefficient functor. A sub
 `ℤ[U] ⟶ ℤ[Y]` itself is then an equivalence for `F`, and density is stable under the usual
 operations.
 
+Preimages and subfunctors containing everything are dense for `Y : C ⥤ Type w` in any universe.
+The local-to-global statement, and the stability results deduced from it (`mono`, `inf`,
+`of_preimage_le`, `isExtEquivFor_homOfLe`, `trans` and `isExtEquivFor_of_fromPreimage`), assume
+that the functors and `F` take values in a universe containing `C` and its hom-sets,
+`Type (max u v w)`: the proof covers functors by coproducts of `ℤ[h_c] / ℤ[Ann s]` indexed by the
+sections, and this coproduct must exist in the universe of `F`.
+
 ## Main results
 
 * `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor`: the inclusion of a dense subfunctor induces
@@ -40,7 +48,8 @@ operations.
 * `CategoryTheory.isExtEquivFor_whiskerRight_free_iff_of_range_eq`: a monomorphism `g : E ⟶ Y` is
   an equivalence on free abelian functors exactly when the inclusion of its range is.
 
-The local-to-global statement is proved by dévissage in each degree. For a section `s ∈ N(c)` of a
+The local-to-global statement is proved by dévissage in each degree, adapting the annihilator
+argument of https://github.com/TauCetiProject/TauCeti/pull/55517. For a section `s ∈ N(c)` of a
 functor `N : C ⥤ AddCommGrpCat`, the maps `f : c ⟶ d` with `N(f)(s) = 0` form a subfunctor of the
 corepresentable functor of `c` (`CategoryTheory.Functor.annihilatorSubfunctor`). If the annihilator
 of every section of `N` is dense below degree `n`, then `Extᵏ(N, F)` vanishes for `k < n`: cover
@@ -62,6 +71,10 @@ induction on `n`.
   to Mathlib's Ext groups and corepresentable functors. The source deduces
   `New.Variety.IsCohomDense.isCohomEquiv` from Čech descent; here it is proved by the dévissage
   described above instead.
+* https://github.com/TauCetiProject/TauCeti/pull/55517 (open; Zariski excision for relative
+  functor cohomology and `IsFiniteLerayHirsch`): the annihilator-subfunctor dévissage of
+  `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor` is adapted from its proof of Zariski
+  excision, which handles the case of Zariski-local vanishing.
 -/
 
 public section
@@ -86,160 +99,11 @@ lemma isExtEquivFor_whiskerRight_free_iff_of_range_eq {E Y : C ⥤ Type w} (g : 
   rw [← Subfunctor.isoOfRangeEq_hom_ι g h, Functor.whiskerRight_comp]
   exact (isExtEquivFor_of_isIso _).comp_iff_right _
 
-omit [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] in
-/-- The range of the inclusion `A ⟶ B` of two subfunctors of `Y` is the preimage of `A` in `B`. -/
-lemma Subfunctor.range_homOfLe {Y : C ⥤ Type w} {A B : Subfunctor Y} (h : A ≤ B) :
-    Subfunctor.range (Subfunctor.homOfLe h) = A.preimage B.ι := by
-  ext d x
-  refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
-  subst ha
-  exact a.prop
-
 end Range
-
-/-! ### Annihilators of sections -/
-
-section Annihilator
-
-variable {C : Type u} [Category.{v} C]
-
-/-- For a section `s ∈ N(c)` of `N : C ⥤ AddCommGrpCat`, the subfunctor of the corepresentable
-functor of `c` consisting of the maps `f : c ⟶ d` with `N(f)(s) = 0`. -/
-def Functor.annihilatorSubfunctor (N : C ⥤ AddCommGrpCat.{max u v w}) {c : C} (s : N.obj c) :
-    Subfunctor (uliftCoyoneda.{max u w}.obj (Opposite.op c)) where
-  obj d := {f | N.map f.down s = 0}
-  map {d d'} g f hf := by
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hf ⊢
-    -- the corepresentable functor sends `f` to `f ≫ g`
-    rw [show ((uliftCoyoneda.{max u w}.obj (Opposite.op c)).map g f).down = f.down ≫ g from rfl,
-      Functor.map_comp, ConcreteCategory.comp_apply, hf, _root_.map_zero]
-
-/-- Membership in `N.annihilatorSubfunctor s`. -/
-@[simp]
-lemma Functor.mem_annihilatorSubfunctor_iff (N : C ⥤ AddCommGrpCat.{max u v w}) {c : C}
-    (s : N.obj c) {d : C} (f : (uliftCoyoneda.{max u w}.obj (Opposite.op c)).obj d) :
-    f ∈ (N.annihilatorSubfunctor s).obj d ↔ N.map f.down s = 0 :=
-  Iff.rfl
-
-/-- The annihilator of a sum contains the intersection of the annihilators. -/
-lemma Functor.inf_le_annihilatorSubfunctor_add (N : C ⥤ AddCommGrpCat.{max u v w}) {c : C}
-    (s s' : N.obj c) :
-    N.annihilatorSubfunctor s ⊓ N.annihilatorSubfunctor s' ≤ N.annihilatorSubfunctor (s + s') :=
-  fun _ f hf ↦ by
-    rw [mem_annihilatorSubfunctor_iff, _root_.map_add, hf.1, hf.2, add_zero]
-
-/-- A section and its negative have the same annihilator. -/
-@[simp]
-lemma Functor.annihilatorSubfunctor_neg (N : C ⥤ AddCommGrpCat.{max u v w}) {c : C}
-    (s : N.obj c) : N.annihilatorSubfunctor (-s) = N.annihilatorSubfunctor s := by
-  ext d f
-  simp only [mem_annihilatorSubfunctor_iff, _root_.map_neg, neg_eq_zero]
-
-/-- A map `p : N ⟶ N'` can only enlarge annihilators. -/
-lemma Functor.annihilatorSubfunctor_le_app {N N' : C ⥤ AddCommGrpCat.{max u v w}} (p : N ⟶ N')
-    {c : C} (s : N.obj c) :
-    N.annihilatorSubfunctor s ≤ N'.annihilatorSubfunctor (p.app c s) := fun d f hf ↦ by
-  simp only [mem_annihilatorSubfunctor_iff] at hf ⊢
-  rw [← NatTrans.naturality_apply p f.down s, hf, _root_.map_zero]
-
-/-- A monomorphism `p : N ⟶ N'` preserves annihilators. -/
-lemma Functor.annihilatorSubfunctor_app_of_mono {N N' : C ⥤ AddCommGrpCat.{max u v w}}
-    (p : N ⟶ N') [Mono p] {c : C} (s : N.obj c) :
-    N'.annihilatorSubfunctor (p.app c s) = N.annihilatorSubfunctor s := by
-  refine le_antisymm (fun d f hf ↦ ?_) (annihilatorSubfunctor_le_app p s)
-  simp only [mem_annihilatorSubfunctor_iff] at hf ⊢
-  refine (AddCommGrpCat.mono_iff_injective (p.app d)).mp inferInstance ?_
-  rw [NatTrans.naturality_apply p f.down s, hf, _root_.map_zero]
-
-end Annihilator
-
-/-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, the class of a point of `U` vanishes. -/
-lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {C : Type u} [Category.{v} C]
-    {Y : C ⥤ Type w} (U : Subfunctor Y) {d : C} {y : Y.obj d} (hy : y ∈ U.obj d) :
-    (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d
-      (AddCommGrpCat.freeMk y) = 0 := by
-  have hcond := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk ⟨y, hy⟩))
-    (cokernel.condition (Functor.whiskerRight U.ι AddCommGrpCat.free))
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
-    Subfunctor.ι_app, NatTrans.app_zero, AddCommGrpCat.zero_apply] at hcond
-  rw [AddCommGrpCat.free_map_apply] at hcond
-  simpa only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using hcond
-
-/-- An element in the image of a homomorphism `φ` out of a free abelian group lies in the subgroup
-generated by the images of the generators. -/
-lemma AddCommGrpCat.mem_closure_range_freeMk {X : Type w} {A : AddCommGrpCat.{w}}
-    (φ : AddCommGrpCat.free.obj X ⟶ A) (z : AddCommGrpCat.free.obj X) :
-    φ z ∈ AddSubgroup.closure (Set.range fun x ↦ φ (AddCommGrpCat.freeMk x)) := by
-  -- the quotient by the subgroup kills every generator, hence everything
-  have h : φ ≫ AddCommGrpCat.ofHom (QuotientAddGroup.mk' (AddSubgroup.closure
-      (Set.range fun x ↦ φ (AddCommGrpCat.freeMk x)))) = 0 :=
-    AddCommGrpCat.free_hom_ext fun x ↦ by
-      rw [ConcreteCategory.comp_apply, AddCommGrpCat.zero_apply]
-      exact (QuotientAddGroup.eq_zero_iff _).2 (AddSubgroup.subset_closure ⟨x, rfl⟩)
-  exact (QuotientAddGroup.eq_zero_iff _).1 (congrArg (fun g ↦ g.hom z) h)
-
-/-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
-`y` into `U`. -/
-lemma Subfunctor.preimage_le_annihilatorSubfunctor_cokernel {C : Type u} [Category.{v} C]
-    {Y : C ⥤ Type (max u v w)} (U : Subfunctor Y) {d : C} (y : Y.obj d) :
-    U.preimage (uliftCoyonedaEquiv.{max u w}.symm y) ≤
-      (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).annihilatorSubfunctor
-        ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d
-          (AddCommGrpCat.freeMk y)) := fun e g hg ↦ by
-  rw [Functor.mem_annihilatorSubfunctor_iff, ← NatTrans.naturality_apply, Functor.comp_map,
-    AddCommGrpCat.free_map_apply]
-  exact U.cokernel_π_free_app_freeMk_of_mem hg
 
 /-! ### Density below a degree -/
 
 section Truncated
-
-variable {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜]
-
-/-- Pull-back along `α` is injective below degree `n` and surjective below degree `n - 1`. -/
-private def BijBelow (G : 𝒜) (n : ℕ) {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
-  (∀ k < n, Function.Injective ((Ext.mk₀ α).precomp G (zero_add k))) ∧
-    ∀ k, k + 1 < n → Function.Surjective ((Ext.mk₀ α).precomp G (zero_add k))
-
-variable {G : 𝒜} {n : ℕ} {X X' X'' : 𝒜}
-
-/-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, `Extᵏ(X₃, G)` vanishes for `k < n`
-exactly when pull-back along `X₁ ⟶ X₂` is injective below `n` and surjective below `n - 1`. -/
-private lemma subsingleton_ext_iff_bijBelow {S : ShortComplex 𝒜} (hS : S.ShortExact) :
-    (∀ k < n, Subsingleton (Ext.{t} S.X₃ G k)) ↔ BijBelow G n S.f := by
-  refine ⟨fun h ↦ ⟨fun k hk ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_,
-    fun k hk x ↦ ?_⟩, fun h k hk ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ := Ext.contravariant_sequence_exact₂ hS G x hx
-    rw [@Subsingleton.elim _ (h k hk) z 0, Ext.comp_zero]
-  · exact Ext.contravariant_sequence_exact₁ hS G x (add_comm 1 k)
-      (@Subsingleton.elim _ (h (k + 1) hk) _ _)
-  · -- pull-back along `S.g` is injective, and its composite with pull-back along `S.f` is zero
-    have hinj := hS.precomp_mk₀_g_injective G (n := k) fun m hm ↦ h.2 m (by lia)
-    refine ⟨fun x x' ↦ hinj (h.1 k hk ?_)⟩
-    simp [Ext.mk₀_comp_mk₀_assoc, S.zero]
-
-/-- An equivalence for `G` is in particular injective and surjective below every degree. -/
-private lemma IsExtEquivFor.bijBelow {α : X' ⟶ X} (h : IsExtEquivFor G α) : BijBelow G n α :=
-  ⟨fun k _ ↦ (h.bijective k).1, fun k _ ↦ (h.bijective k).2⟩
-
-/-- `BijBelow` is stable under composition. -/
-private lemma BijBelow.comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : BijBelow G n α')
-    (h : BijBelow G n α) : BijBelow G n (α' ≫ α) := by
-  refine ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩ <;> rw [Ext.precomp_mk₀_comp]
-  exacts [(h'.1 k hk).comp (h.1 k hk), (h'.2 k hk).comp (h.2 k hk)]
-
-/-- Right cancellation for `BijBelow`. -/
-private lemma BijBelow.of_comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : BijBelow G n α')
-    (h : BijBelow G n (α' ≫ α)) : BijBelow G n α := by
-  have hc := Ext.precomp_mk₀_comp G α' α
-  refine ⟨fun k hk ↦ ?_, fun k hk x ↦ ?_⟩
-  · have hinj := h.1 k hk
-    rw [hc k] at hinj
-    exact hinj.of_comp
-  · -- correct a preimage of the pull-back of `x` along the composite by the injectivity of `α'`
-    obtain ⟨z, hz⟩ := h.2 k hk ((Ext.mk₀ α').precomp G (zero_add k) x)
-    refine ⟨z, h'.1 k (by lia) ?_⟩
-    rw [← hz, hc k, Function.comp_apply]
 
 variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
   (F : C ⥤ AddCommGrpCat.{w})
@@ -250,7 +114,15 @@ private def DenseBelow (n : ℕ) {Y : C ⥤ Type w} (U : Subfunctor Y) : Prop :=
   ∀ ⦃R : C ⥤ Type w⦄ [R.IsCorepresentable] (y : R ⟶ Y), ∀ k < n,
     Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight (U.preimage y).ι AddCommGrpCat.free)) F k)
 
-variable {F}
+variable {F} {n : ℕ}
+
+/-- Equal subfunctors have the same relative cohomology. -/
+private lemma subsingleton_ext_cokernel_congr {R : C ⥤ Type w} {A B : Subfunctor R} (e : A = B)
+    (k : ℕ) :
+    Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight A.ι AddCommGrpCat.free)) F k) ↔
+      Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight B.ι AddCommGrpCat.free)) F k) := by
+  subst e
+  rfl
 
 /-- Density is density below every degree. -/
 private lemma isDenseFor_iff_forall_denseBelow {Y : C ⥤ Type w} (U : Subfunctor Y) :
@@ -261,8 +133,7 @@ private lemma isDenseFor_iff_forall_denseBelow {Y : C ⥤ Type w} (U : Subfuncto
 /-- Density below `n` passes to preimages. -/
 private lemma DenseBelow.preimage {E Y : C ⥤ Type w} {U : Subfunctor Y} (h : DenseBelow F n U)
     (p : E ⟶ Y) : DenseBelow F n (U.preimage p) :=
-  -- `(U.preimage p).preimage y` and `U.preimage (y ≫ p)` agree by definition
-  fun _ _ y ↦ h (y ≫ p)
+  fun _ _ y k hk ↦ (subsingleton_ext_cokernel_congr (U.preimage_comp y p) k).1 (h (y ≫ p) k hk)
 
 /-- Density below `n` implies density below any smaller degree. -/
 private lemma DenseBelow.of_le {m : ℕ} {Y : C ⥤ Type w} {U : Subfunctor Y} (h : DenseBelow F n U)
@@ -273,11 +144,11 @@ private lemma DenseBelow.of_le {m : ℕ} {Y : C ⥤ Type w} {U : Subfunctor Y} (
 private lemma denseBelow_top (Y : C ⥤ Type w) : DenseBelow F n (⊤ : Subfunctor Y) :=
   (isDenseFor_iff_forall_denseBelow _).1 (Subfunctor.isDenseFor_top Y) n
 
-/-- Over a corepresentable point, density below `n` makes the inclusion `BijBelow`. -/
-private lemma DenseBelow.bijBelow_preimage {Y : C ⥤ Type w} {U : Subfunctor Y}
+/-- Over a corepresentable point, density below `n` makes the inclusion an equivalence below `n`. -/
+private lemma DenseBelow.isExtEquivForBelow_preimage {Y : C ⥤ Type w} {U : Subfunctor Y}
     (h : DenseBelow F n U) {R : C ⥤ Type w} [R.IsCorepresentable] (y : R ⟶ Y) :
-    BijBelow F n (Functor.whiskerRight (U.preimage y).ι AddCommGrpCat.free) :=
-  (subsingleton_ext_iff_bijBelow (U.preimage y).shortExact_free).1 (h y)
+    IsExtEquivForBelow F n (Functor.whiskerRight (U.preimage y).ι AddCommGrpCat.free) :=
+  (subsingleton_ext_iff_isExtEquivForBelow (U.preimage y).shortExact_free).1 (h y)
 
 end Truncated
 
@@ -294,15 +165,15 @@ private def LocalToGlobal (F : C ⥤ AddCommGrpCat.{max u v w}) (n : ℕ) : Prop
   ∀ ⦃Y : C ⥤ Type (max u v w)⦄ (U : Subfunctor Y), DenseBelow F n U → ∀ k < n,
     Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) F k)
 
-/-- Given the local-to-global statement below `n`, the inclusion `A ⟶ B` of subfunctors is
-`BijBelow` when `A` is dense below `n` in `B`. -/
-private lemma LocalToGlobal.bijBelow_homOfLe (hL : LocalToGlobal.{t} F n)
+/-- Given the local-to-global statement below `n`, the inclusion `A ⟶ B` of subfunctors is an
+equivalence below `n` when `A` is dense below `n` in `B`. -/
+private lemma LocalToGlobal.isExtEquivForBelow_homOfLe (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {A B : Subfunctor Y} (h : A ≤ B)
     (hd : DenseBelow F n (A.preimage B.ι)) :
-    BijBelow F n (Functor.whiskerRight (Subfunctor.homOfLe h) AddCommGrpCat.free) := by
-  have hι := (subsingleton_ext_iff_bijBelow (A.preimage B.ι).shortExact_free).1 (hL _ hd)
+    IsExtEquivForBelow F n (Functor.whiskerRight (Subfunctor.homOfLe h) AddCommGrpCat.free) := by
+  have hι := (subsingleton_ext_iff_isExtEquivForBelow (A.preimage B.ι).shortExact_free).1 (hL _ hd)
   rw [← Subfunctor.isoOfRangeEq_hom_ι _ (Subfunctor.range_homOfLe h), Functor.whiskerRight_comp]
-  exact (isExtEquivFor_of_isIso _).bijBelow.comp hι
+  exact (isExtEquivFor_of_isIso _).isExtEquivForBelow.comp hι
 
 /-- Given the local-to-global statement below `n`, density below `n` passes to larger
 subfunctors. -/
@@ -310,27 +181,23 @@ private lemma LocalToGlobal.denseBelow_mono (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U W : Subfunctor Y} (hU : DenseBelow F n U) (hUW : U ≤ W) :
     DenseBelow F n W := fun R _ y ↦ by
   have h_le : U.preimage y ≤ W.preimage y := fun d x hx ↦ hUW d hx
-  refine (subsingleton_ext_iff_bijBelow (W.preimage y).shortExact_free).2 ?_
-  refine (hL.bijBelow_homOfLe h_le ((hU.preimage y).preimage _)).of_comp ?_
+  refine (subsingleton_ext_iff_isExtEquivForBelow (W.preimage y).shortExact_free).2 ?_
+  refine (hL.isExtEquivForBelow_homOfLe h_le ((hU.preimage y).preimage _)).of_comp ?_
   rw [← Functor.whiskerRight_comp, Subfunctor.homOfLe_ι]
-  exact hU.bijBelow_preimage y
+  exact hU.isExtEquivForBelow_preimage y
 
 /-- Given the local-to-global statement below `n`, density below `n` passes to intersections. -/
 private lemma LocalToGlobal.denseBelow_inf (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U V : Subfunctor Y} (hU : DenseBelow F n U)
     (hV : DenseBelow F n V) : DenseBelow F n (U ⊓ V) := fun R _ y ↦ by
-  refine (subsingleton_ext_iff_bijBelow ((U ⊓ V).preimage y).shortExact_free).2 ?_
+  refine (subsingleton_ext_iff_isExtEquivForBelow ((U ⊓ V).preimage y).shortExact_free).2 ?_
   have h_le : (U ⊓ V).preimage y ≤ U.preimage y := fun d x hx ↦ hx.1
   -- inside `y⁻¹ U`, the intersection is the preimage of `y⁻¹ V`
-  have h_pre : ((U ⊓ V).preimage y).preimage (U.preimage y).ι =
-      ((V.preimage y).preimage (U.preimage y).ι) := by
-    ext d x
-    exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.prop, hx⟩⟩
   have hd : DenseBelow F n (((U ⊓ V).preimage y).preimage (U.preimage y).ι) := by
-    rw [h_pre]
+    rw [Subfunctor.preimage_inf, Subfunctor.preimage_ι_inf]
     exact (hV.preimage y).preimage _
-  have hβ := hL.bijBelow_homOfLe h_le hd
-  have h := hβ.comp (hU.bijBelow_preimage y)
+  have hβ := hL.isExtEquivForBelow_homOfLe h_le hd
+  have h := hβ.comp (hU.isExtEquivForBelow_preimage y)
   rwa [← Functor.whiskerRight_comp, Subfunctor.homOfLe_ι] at h
 
 /-- The corepresentable functor of `c` used to cover functors. -/
@@ -345,8 +212,8 @@ private noncomputable abbrev coyoRepr (c : C) : (coyo.{w} c).CorepresentableBy c
 dense below `n` form a subgroup. -/
 private def denseAnnihilatorSubgroup (hL : LocalToGlobal.{t} F n)
     (N : C ⥤ AddCommGrpCat.{max u v w}) (d : C) : AddSubgroup (N.obj d) where
-  carrier := {s | DenseBelow F n (N.annihilatorSubfunctor s)}
-  zero_mem' := hL.denseBelow_mono (denseBelow_top _) fun _ _ _ ↦ _root_.map_zero _
+  carrier := {s | DenseBelow F n (N.annihilatorSubfunctor.{max u w} s)}
+  zero_mem' := hL.denseBelow_mono (denseBelow_top _) (Functor.annihilatorSubfunctor_zero _ _).ge
   add_mem' ha hb :=
     hL.denseBelow_mono (hL.denseBelow_inf ha hb) (Functor.inf_le_annihilatorSubfunctor_add _ _ _)
   neg_mem' ha := hL.denseBelow_mono ha (Functor.annihilatorSubfunctor_neg _ _).ge
@@ -355,8 +222,8 @@ private def denseAnnihilatorSubgroup (hL : LocalToGlobal.{t} F n)
 coproduct, given the local-to-global statement below `n`. -/
 private lemma denseBelow_annihilatorSubfunctor_sigma (hL : LocalToGlobal.{t} F n)
     {J : Type (max u v w)} (N : J → C ⥤ AddCommGrpCat.{max u v w})
-    (hN : ∀ j d (s : (N j).obj d), DenseBelow F n ((N j).annihilatorSubfunctor s)) (d : C)
-    (s : (∐ N).obj d) : DenseBelow F n ((∐ N).annihilatorSubfunctor s) := by
+    (hN : ∀ j d (s : (N j).obj d), DenseBelow F n ((N j).annihilatorSubfunctor.{max u w} s)) (d : C)
+    (s : (∐ N).obj d) : DenseBelow F n ((∐ N).annihilatorSubfunctor.{max u w} s) := by
   -- the sections with annihilator dense below `n` form a subgroup containing every summand
   let S := denseAnnihilatorSubgroup hL (∐ N) d
   have hcolim := isColimitOfPreserves ((evaluation C AddCommGrpCat.{max u v w}).obj d)
@@ -376,8 +243,8 @@ private lemma denseBelow_annihilatorSubfunctor_sigma (hL : LocalToGlobal.{t} F n
 private lemma denseBelow_annihilatorSubfunctor_cokernel (hL : LocalToGlobal.{t} F n)
     {c : C} {U : Subfunctor (coyo.{w} c)} (hU : DenseBelow F n U) (d : C)
     (s : (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).obj d) :
-    DenseBelow F n ((cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).annihilatorSubfunctor
-      s) := by
+    DenseBelow F n (Functor.annihilatorSubfunctor.{max u w}
+      (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) s) := by
   let Q := cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)
   let π : coyo.{w} c ⋙ AddCommGrpCat.free ⟶ Q := cokernel.π _
   let S := denseAnnihilatorSubgroup hL Q d
@@ -392,11 +259,12 @@ by sections `s j ∈ N(c j)` killed by subfunctors `U j` that are dense below `n
 `Extᵏ(N, F)` vanishes for `k ≤ n`. -/
 private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
     (hA : ∀ N : C ⥤ AddCommGrpCat.{max u v w},
-      (∀ d (s : N.obj d), DenseBelow F n (N.annihilatorSubfunctor s)) →
+      (∀ d (s : N.obj d), DenseBelow F n (N.annihilatorSubfunctor.{max u w} s)) →
       ∀ k < n, Subsingleton (Ext.{t} N F k))
     {N : C ⥤ AddCommGrpCat.{max u v w}} {J : Type (max u v w)} (c : J → C)
     (s : ∀ j, N.obj (c j)) (U : ∀ j, Subfunctor (coyo.{w} (c j)))
-    (hU : ∀ j, DenseBelow F (n + 1) (U j)) (hUs : ∀ j, U j ≤ N.annihilatorSubfunctor (s j))
+    (hU : ∀ j, DenseBelow F (n + 1) (U j))
+    (hUs : ∀ j, U j ≤ N.annihilatorSubfunctor.{max u w} (s j))
     (hgen : ∀ d (x : N.obj d),
       x ∈ AddSubgroup.closure {y | ∃ j, ∃ f : c j ⟶ d, N.map f (s j) = y}) :
     ∀ k < n + 1, Subsingleton (Ext.{t} N F k) := by
@@ -409,7 +277,7 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
         Subfunctor.ι_app, NatTrans.app_zero, AddCommGrpCat.zero_apply]
       rw [AddCommGrpCat.free_map_apply, AddCommGrpCat.freeMk_eq_of,
         (coyoRepr.{w} (c j)).freeHomAddEquiv_symm_apply_app_of]
-      exact hUs j d f.prop
+      exact (N.mem_annihilatorSubfunctor_iff _ _).1 (hUs j d f.prop)
   let p : (∐ Q) ⟶ N := Sigma.desc q
   have hp_app (d : C) : Epi (p.app d) := by
     refine (AddCommGrpCat.epi_iff_surjective _).2 fun x ↦ ?_
@@ -421,11 +289,10 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
       ← ConcreteCategory.comp_apply,
       ← NatTrans.comp_app, cokernel.π_desc, AddCommGrpCat.freeMk_eq_of,
       (coyoRepr.{w} (c j)).freeHomAddEquiv_symm_apply_app_of]
-    rfl
+    simp [coyoRepr]
   have hp : Epi p := NatTrans.epi_of_epi_app p
-  have hQ (k : ℕ) (hk : k < n + 1) (j : J) : Subsingleton (Ext.{t} (Q j) F k) := by
-    -- `(U j).preimage (𝟙 _)` is `U j` by definition
-    exact hU j (𝟙 _) k hk
+  have hQ (k : ℕ) (hk : k < n + 1) (j : J) : Subsingleton (Ext.{t} (Q j) F k) :=
+    (subsingleton_ext_cokernel_congr (U j).preimage_id k).1 (hU j (𝟙 _) k hk)
   have hK : ∀ k < n, Subsingleton (Ext.{t} (kernel p) F k) := by
     refine hA _ fun d s ↦ ?_
     rw [← Functor.annihilatorSubfunctor_app_of_mono (kernel.ι p)]
@@ -444,7 +311,7 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
 together by induction on the degree. -/
 private lemma localToGlobal_and_subsingleton_ext (n : ℕ) :
     LocalToGlobal.{t} F n ∧ ∀ N : C ⥤ AddCommGrpCat.{max u v w},
-      (∀ d (s : N.obj d), DenseBelow F n (N.annihilatorSubfunctor s)) →
+      (∀ d (s : N.obj d), DenseBelow F n (N.annihilatorSubfunctor.{max u w} s)) →
       ∀ k < n, Subsingleton (Ext.{t} N F k) := by
   induction n with
   | zero => exact ⟨fun _ _ _ k hk ↦ absurd hk k.not_lt_zero, fun _ _ k hk ↦ absurd hk k.not_lt_zero⟩
@@ -456,7 +323,7 @@ private lemma localToGlobal_and_subsingleton_ext (n : ℕ) :
         cokernel.π _
       refine subsingleton_ext_of_cover hL hA (J := Σ d, Y.obj d) (fun y ↦ y.1)
         (fun y ↦ π.app y.1 (AddCommGrpCat.freeMk y.2))
-        (fun y ↦ U.preimage (uliftCoyonedaEquiv.symm y.2)) (fun y ↦ hU.preimage _)
+        (fun y ↦ U.preimage (uliftCoyonedaEquiv.{max u w}.symm y.2)) (fun y ↦ hU.preimage _)
         (fun y ↦ U.preimage_le_annihilatorSubfunctor_cokernel y.2) fun d x ↦ ?_
       obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (π.app d)).1 inferInstance x
       refine AddSubgroup.closure_mono ?_ (AddCommGrpCat.mem_closure_range_freeMk _ z)
@@ -464,7 +331,7 @@ private lemma localToGlobal_and_subsingleton_ext (n : ℕ) :
       exact ⟨⟨d, y⟩, 𝟙 d, by simp⟩
     · -- cover `N` by the classes of all its sections
       exact subsingleton_ext_of_cover hL hA (J := Σ d, N.obj d) (fun s ↦ s.1) (fun s ↦ s.2)
-        (fun s ↦ N.annihilatorSubfunctor s.2) (fun s ↦ hN _ _) (fun _ ↦ le_rfl)
+        (fun s ↦ N.annihilatorSubfunctor.{max u w} s.2) (fun s ↦ hN _ _) (fun _ ↦ le_rfl)
         fun d x ↦ AddSubgroup.subset_closure ⟨⟨d, x⟩, 𝟙 d, by simp⟩
 
 /-- **Local-to-global for density.** If the subfunctor `U` of `Y` is dense for `F`, then the
@@ -546,10 +413,6 @@ lemma IsDenseFor.trans {U V : Subfunctor Y} (h : V.IsDenseFor.{t} F)
     (k : (U.preimage V.ι).IsDenseFor.{t} F) : U.IsDenseFor.{t} F := by
   refine (isDenseFor_iff_forall_isExtEquivFor U).2 fun R _ y ↦ ?_
   -- compare `y⁻¹ U` and `y⁻¹ V` through `y⁻¹ U ⊓ y⁻¹ V`
-  have h_left : (U.preimage y ⊓ V.preimage y).preimage (U.preimage y).ι =
-      (V.preimage y).preimage (U.preimage y).ι := by
-    ext d x
-    exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.prop, hx⟩⟩
   have h_right : (U.preimage y ⊓ V.preimage y).preimage (V.preimage y).ι =
       (U.preimage V.ι).preimage (V.fromPreimage y) := by
     ext d x
@@ -562,7 +425,7 @@ lemma IsDenseFor.trans {U V : Subfunctor Y} (h : V.IsDenseFor.{t} F)
   rw [← Functor.whiskerRight_comp, homOfLe_ι] at h_inf
   -- and so is `y⁻¹ U ⊓ y⁻¹ V ⟶ y⁻¹ U`, hence `y⁻¹ U ⟶ R` is one
   have h_dense := h.preimage ((U.preimage y).ι ≫ y)
-  rw [preimage_comp, ← h_left] at h_dense
+  rw [preimage_comp, ← preimage_ι_inf] at h_dense
   have h_left_eqv := IsDenseFor.isExtEquivFor_homOfLe inf_le_left h_dense
   refine (h_left_eqv.comp_iff_right _).1 ?_
   rwa [← Functor.whiskerRight_comp, homOfLe_ι]

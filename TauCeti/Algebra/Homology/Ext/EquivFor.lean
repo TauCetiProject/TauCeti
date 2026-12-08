@@ -19,6 +19,9 @@ Let `F` be an object of an abelian category.
   satisfy two out of three, and the first map of a short exact sequence is an equivalence for `F`
   exactly when `Ext*(-, F)` vanishes on the third term
   (`CategoryTheory.isExtEquivFor_iff_of_shortExact`).
+* `CategoryTheory.IsExtEquivForBelow F n α`: the truncation of this notion below degree `n`, with
+  the corresponding statements for composites and short exact sequences
+  (`CategoryTheory.subsingleton_ext_iff_isExtEquivForBelow`).
 * The objects on which `Ext*(-, F)` vanishes form a closed class
   (`CategoryTheory.isClosedClass_forall_subsingleton_ext`, for
   `CategoryTheory.ObjectProperty.IsClosedClass`).
@@ -139,5 +142,69 @@ instance isClosedClass_forall_subsingleton_ext :
       fun _ ↦ (Equiv.ofBijective _ (hb n)).symm.subsingleton⟩
 
 end IsExtEquivFor
+
+/-! ### Equivalences below a degree -/
+
+section IsExtEquivForBelow
+
+variable {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜] (F : 𝒜)
+
+/-- A morphism `α : X' ⟶ X` is an *equivalence for* `F` *below degree* `n` if precomposition with
+`α` is injective on `Extᵏ(-, F)` for `k < n` and surjective for `k + 1 < n`. This is what the long
+exact sequence gives when `Extᵏ(X / X', F)` vanishes for `k < n`
+(`CategoryTheory.subsingleton_ext_iff_isExtEquivForBelow`). -/
+def IsExtEquivForBelow (n : ℕ) {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
+  (∀ k < n, Function.Injective ((Ext.mk₀ α).precomp F (zero_add k))) ∧
+    ∀ k, k + 1 < n → Function.Surjective ((Ext.mk₀ α).precomp F (zero_add k))
+
+variable {F} {n : ℕ} {X X' X'' : 𝒜}
+
+/-- Unfolding `CategoryTheory.IsExtEquivForBelow`. -/
+lemma isExtEquivForBelow_iff (α : X' ⟶ X) :
+    IsExtEquivForBelow.{t} F n α ↔
+      (∀ k < n, Function.Injective ((Ext.mk₀ α).precomp F (zero_add k))) ∧
+        ∀ k, k + 1 < n → Function.Surjective ((Ext.mk₀ α).precomp F (zero_add k)) :=
+  Iff.rfl
+
+/-- An equivalence for `F` is an equivalence for `F` below every degree. -/
+lemma IsExtEquivFor.isExtEquivForBelow {α : X' ⟶ X} (h : IsExtEquivFor F α) :
+    IsExtEquivForBelow F n α :=
+  ⟨fun k _ ↦ (h.bijective k).1, fun k _ ↦ (h.bijective k).2⟩
+
+/-- Equivalences for `F` below degree `n` compose. -/
+lemma IsExtEquivForBelow.comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : IsExtEquivForBelow F n α')
+    (h : IsExtEquivForBelow F n α) : IsExtEquivForBelow F n (α' ≫ α) := by
+  refine ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩ <;> rw [Ext.precomp_mk₀_comp]
+  exacts [(h'.1 k hk).comp (h.1 k hk), (h'.2 k hk).comp (h.2 k hk)]
+
+/-- If `α'` and `α' ≫ α` are equivalences for `F` below degree `n`, so is `α`. -/
+lemma IsExtEquivForBelow.of_comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : IsExtEquivForBelow F n α')
+    (h : IsExtEquivForBelow F n (α' ≫ α)) : IsExtEquivForBelow F n α := by
+  have hc := Ext.precomp_mk₀_comp F α' α
+  refine ⟨fun k hk ↦ ?_, fun k hk x ↦ ?_⟩
+  · have hinj := h.1 k hk
+    rw [hc k] at hinj
+    exact hinj.of_comp
+  · -- correct a preimage of the pull-back of `x` along the composite by the injectivity of `α'`
+    obtain ⟨z, hz⟩ := h.2 k hk ((Ext.mk₀ α').precomp F (zero_add k) x)
+    refine ⟨z, h'.1 k (by lia) ?_⟩
+    rw [← hz, hc k, Function.comp_apply]
+
+/-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, `Extᵏ(X₃, F)` vanishes for `k < n` exactly
+when `X₁ ⟶ X₂` is an equivalence for `F` below degree `n`. -/
+lemma subsingleton_ext_iff_isExtEquivForBelow {S : ShortComplex 𝒜} (hS : S.ShortExact) :
+    (∀ k < n, Subsingleton (Ext.{t} S.X₃ F k)) ↔ IsExtEquivForBelow F n S.f := by
+  refine ⟨fun h ↦ ⟨fun k hk ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_,
+    fun k hk x ↦ ?_⟩, fun h k hk ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ := Ext.contravariant_sequence_exact₂ hS F x hx
+    rw [@Subsingleton.elim _ (h k hk) z 0, Ext.comp_zero]
+  · exact Ext.contravariant_sequence_exact₁ hS F x (add_comm 1 k)
+      (@Subsingleton.elim _ (h (k + 1) hk) _ _)
+  · -- pull-back along `S.g` is injective, and its composite with pull-back along `S.f` is zero
+    have hinj := hS.precomp_mk₀_g_injective F (n := k) fun m hm ↦ h.2 m (by lia)
+    refine ⟨fun x x' ↦ hinj (h.1 k hk ?_)⟩
+    simp [Ext.mk₀_comp_mk₀_assoc, S.zero]
+
+end IsExtEquivForBelow
 
 end CategoryTheory

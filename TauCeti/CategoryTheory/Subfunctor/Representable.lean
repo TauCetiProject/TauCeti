@@ -14,9 +14,11 @@ public import Mathlib.CategoryTheory.Yoneda
 
 This file records the compatibility of a representing equivalence with the underlying functor
 when the represented presheaf is a subfunctor. A subfunctor equal to the range of a monomorphism
-is isomorphic to its source (`CategoryTheory.Subfunctor.isoOfRangeEq`). For subfunctors of a
-representable presheaf `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the
-points `A ⟶ B`, and membership in the range of `yoneda.map q.op` is factorization through `q`.
+is isomorphic to its source (`CategoryTheory.Subfunctor.isoOfRangeEq`), and the range of the
+inclusion of two subfunctors is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). For
+subfunctors of a representable presheaf `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are
+tested on the points `A ⟶ B`, and membership in the range of `yoneda.map q.op` is factorization
+through `q`.
 
 For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A` cut out uniquely
 by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
@@ -61,6 +63,25 @@ noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : r
 theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
   simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
+
+/-- The range of the inclusion `A ⟶ B` of two subfunctors of `F` is the preimage of `A` in `B`. -/
+@[simp]
+theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A.preimage B.ι := by
+  ext d x
+  refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
+  subst ha
+  exact a.prop
+
+/-- The preimage of an intersection is the intersection of the preimages. -/
+@[simp]
+theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
+    (A ⊓ B).preimage p = A.preimage p ⊓ B.preimage p :=
+  rfl
+
+/-- Inside `A`, the intersection `A ⊓ B` is the preimage of `B`. -/
+theorem preimage_ι_inf (A B : Subfunctor F) : (A ⊓ B).preimage A.ι = B.preimage A.ι := by
+  ext d x
+  exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.prop, hx⟩⟩
 
 end Range
 
