@@ -27,7 +27,7 @@ elements of the projective special unitary group `PSU(2)`, the range of
 `Matrix.specialUnitaryGroup.toPSL`
 (`OnePoint.mpullback_smul_fubiniStudyForm_eq_self_iff_mem_range_toPSL`). Classically `PSU(2)` is
 the rotation group of the round sphere; the comparison with the round metric is
-`OnePoint.forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff`, in
+`OnePoint.forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff_mem_range_toPSL`, in
 `TauCeti.Geometry.Manifold.Instances.OnePoint.Isometry`.
 More generally, the transformation of `M ∈ GL(2, ℂ)` preserves `ω_FS` exactly when `Mᴴ M` is a
 real scalar matrix, that is, when `M` is a nonzero multiple of a unitary matrix

@@ -16,17 +16,18 @@ import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 # The Möbius isometries of the round Riemann sphere
 
 The round metric of the Riemann sphere `OnePoint ℂ` is `4π` times its Fubini–Study metric
-`g_FS(a, b) = ω_FS(a, i b)`, where `ω_FS` (`OnePoint.fubiniStudyForm`) is the Fubini–Study form
-of total area one (`OnePoint.inner_mfderiv_diffeomorphSphere`). This file shows that the Möbius
+`g_FS(a, b) = ω_FS(a, i b)` (`OnePoint.inner_mfderiv_diffeomorphSphere`), where `ω_FS`
+(`OnePoint.fubiniStudyForm`) is the Fubini–Study form of total area one
+(`OnePoint.measure_fubiniStudyForm_univ`). This file shows that the Möbius
 transformations of `PSL(2, ℂ)` which are isometries of this metric are exactly those of the
 projective special unitary group `PSU(2)`, the image of `SU(2)` under
 `Matrix.specialUnitaryGroup.toPSL`:
 
 * `g` preserves the Fubini–Study metric exactly when `g ∈ PSU(2)`
-  (`OnePoint.forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff`);
+  (`OnePoint.forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff_mem_range_toPSL`);
 * equivalently, the tangent map of `g` sends the round unit tangent bundle
   (`OnePoint.roundUnitTangentBundle`) into itself exactly when `g ∈ PSU(2)`
-  (`OnePoint.mapsTo_tangentMap_smul_roundUnitTangentBundle_iff`).
+  (`OnePoint.mapsTo_tangentMap_smul_roundUnitTangentBundle_iff_mem_range_toPSL`).
 
 So `PSU(2)` is the isometry subgroup of `PSL(2, ℂ)` for the round metric, as it is the stabilizer of
 the area form `ω_FS` (`OnePoint.mpullback_smul_fubiniStudyForm_eq_self_iff_mem_range_toPSL`).
@@ -50,10 +51,10 @@ rotation `z ↦ e^{iθ} z` is an isometry, while `z ↦ 2 z` is not, although bo
 
 ## Main results
 
-* `OnePoint.forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff`: the Möbius isometries of the
-  Fubini–Study metric are the elements of `PSU(2)`.
-* `OnePoint.mapsTo_tangentMap_smul_roundUnitTangentBundle_iff`: the Möbius transformations
-  preserving the round unit tangent bundle are the elements of `PSU(2)`.
+* `OnePoint.forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff_mem_range_toPSL`: the Möbius
+  isometries of the Fubini–Study metric are the elements of `PSU(2)`.
+* `OnePoint.mapsTo_tangentMap_smul_roundUnitTangentBundle_iff_mem_range_toPSL`: the Möbius
+  transformations preserving the round unit tangent bundle are the elements of `PSU(2)`.
 * `OnePoint.pslFixingZeroInftyContinuousMulEquiv_symm_mem_range_toPSL_iff` and
   `OnePoint.mapsTo_tangentMap_pslFixingZeroInftyContinuousMulEquiv_symm_smul_iff`: the dilation
   `z ↦ a z` lies in `PSU(2)`, equivalently is a round isometry, exactly when `|a| = 1`.
@@ -91,6 +92,14 @@ private theorem mfderiv_smul_apply_eq_mul (x : OnePoint ℂ) (v : ℂ) :
   rw [smul_eq_mul, mul_one] at h
   exact h
 
+/-- Multiplying both vectors by the derivative `λ` of a Möbius transformation at `x` multiplies
+`conj v * w` by `conj λ * λ = |λ|²`. -/
+private theorem conj_mul_derivFactor_mul_mul_derivFactor (x : OnePoint ℂ) (v w : ℂ) :
+    conj (v * derivFactor g x) * (w * derivFactor g x) =
+      ((‖derivFactor g x‖ ^ 2 : ℝ) : ℂ) * (conj v * w) := by
+  rw [map_mul, Complex.ofReal_pow, ← Complex.conj_mul']
+  ring
+
 /-- The equation `ρ(c') |λ|² = ρ(c)` at `x`, for `λ` the derivative of `g` at `x` and `c`, `c'`
 the chart coordinates of `x` and `g x`: the conformal factor of `g` for the Fubini–Study metric is
 `1` at `x`. -/
@@ -107,11 +116,8 @@ private theorem eval₂_mpullback_smul_fubiniStudyForm (x : OnePoint ℂ) (v w :
       fubiniStudyDensity (chartAt ℂ (g • x) (g • x)) * ‖derivFactor g x‖ ^ 2 *
         (conj v * w).im := by
   refine (SmoothForm.eval₂_mpullback _ _ _ x v w).trans ((eval₂_fubiniStudyForm _ _ _).trans ?_)
-  -- Multiplying both vectors by `λ` multiplies `conj v * w` by `conj λ * λ = |λ|²`.
-  rw [mfderiv_smul_apply_eq_mul, mfderiv_smul_apply_eq_mul, map_mul,
-    show conj v * conj (derivFactor g x) * (w * derivFactor g x) =
-      conj (derivFactor g x) * derivFactor g x * (conj v * w) by ring,
-    Complex.conj_mul', ← Complex.ofReal_pow, Complex.im_ofReal_mul, mul_assoc]
+  rw [mfderiv_smul_apply_eq_mul, mfderiv_smul_apply_eq_mul,
+    conj_mul_derivFactor_mul_mul_derivFactor, Complex.im_ofReal_mul, mul_assoc]
 
 /-- The Fubini–Study metric at `g x` on the images of `a` and `b` under the derivative of `g` is
 `ρ(c') |λ|² Re (conj a * b)`. -/
@@ -123,11 +129,8 @@ private theorem eval₂_fubiniStudyForm_mfderiv_smul_I_mul (x : OnePoint ℂ) (a
       fubiniStudyDensity (chartAt ℂ (g • x) (g • x)) * ‖derivFactor g x‖ ^ 2 *
         (conj a * b).re := by
   refine (eval₂_fubiniStudyForm_I_mul _ _ _).trans ?_
-  -- Multiplying both vectors by `λ` multiplies `conj a * b` by `conj λ * λ = |λ|²`.
-  simp only [id_eq, mfderiv_smul_apply_eq_mul, map_mul]
-  rw [show conj a * conj (derivFactor g x) * (b * derivFactor g x) =
-      conj (derivFactor g x) * derivFactor g x * (conj a * b) by ring,
-    Complex.conj_mul', ← Complex.ofReal_pow, Complex.re_ofReal_mul, mul_assoc]
+  simp only [id_eq, mfderiv_smul_apply_eq_mul]
+  rw [conj_mul_derivFactor_mul_mul_derivFactor, Complex.re_ofReal_mul, mul_assoc]
 
 /-- The pullback of the Fubini–Study form by a Möbius transformation is `ω_FS` exactly when its
 conformal factor is `1` everywhere. -/
@@ -167,7 +170,7 @@ private theorem forall_eval₂_mfderiv_smul_I_mul_iff_forall_conformalAt :
 `PSL(2, ℂ)` preserves the Fubini–Study metric `g_FS(a, b) = ω_FS(a, i b)` of the Riemann sphere,
 and hence its round metric `4π g_FS`, exactly when `g` lies in the projective special unitary group
 `PSU(2)`, the image of `SU(2)`. -/
-theorem forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff :
+theorem forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff_mem_range_toPSL :
     (∀ (x : OnePoint ℂ) (a b : ℂ),
         SmoothBundleForm.eval₂ fubiniStudyForm (g • x)
             (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (g • · : OnePoint ℂ → OnePoint ℂ) x a)
@@ -183,7 +186,7 @@ theorem forall_eval₂_fubiniStudyForm_mfderiv_smul_I_mul_iff :
 tangent map of the Möbius transformation of `g ∈ PSL(2, ℂ)` sends the unit tangent vectors of the
 round metric of the Riemann sphere to unit tangent vectors exactly when `g` lies in `PSU(2)`, the
 image of `SU(2)`. -/
-theorem mapsTo_tangentMap_smul_roundUnitTangentBundle_iff :
+theorem mapsTo_tangentMap_smul_roundUnitTangentBundle_iff_mem_range_toPSL :
     MapsTo (tangentMap 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (g • · : OnePoint ℂ → OnePoint ℂ))
         roundUnitTangentBundle roundUnitTangentBundle ↔
       g ∈ (specialUnitaryGroup.toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range := by
@@ -260,7 +263,7 @@ theorem mapsTo_tangentMap_pslFixingZeroInftyContinuousMulEquiv_symm_smul_iff (a 
           OnePoint ℂ → OnePoint ℂ))
         roundUnitTangentBundle roundUnitTangentBundle ↔
       ‖(a : ℂ)‖ = 1 := by
-  rw [mapsTo_tangentMap_smul_roundUnitTangentBundle_iff,
+  rw [mapsTo_tangentMap_smul_roundUnitTangentBundle_iff_mem_range_toPSL,
     pslFixingZeroInftyContinuousMulEquiv_symm_mem_range_toPSL_iff]
 
 end OnePoint
