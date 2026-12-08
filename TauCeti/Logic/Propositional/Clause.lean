@@ -285,6 +285,13 @@ theorem satisfies_update_iff_of_notMem_vars [DecidableEq V] {v : V} {b : Bool}
     (hv : v ∉ C.vars) : Satisfies (Function.update τ v b) C ↔ Satisfies τ C :=
   satisfies_congr fun _ hw ↦ Function.update_of_ne (ne_of_mem_of_not_mem hw hv) _ _
 
+/-- If `τ` satisfies `C` without the literal `l` and `C` does not contain the negation of `l`,
+then `C` is satisfied however the value of `τ` at the variable of `l` is changed. -/
+theorem satisfies_update_of_satisfies_erase [DecidableEq V] {l : Literal V} {b : Bool}
+    (h : Satisfies τ (C.erase l)) (hl : l.negate ∉ C) : Satisfies (Function.update τ l.1 b) C :=
+  ((satisfies_update_iff_of_notMem_vars (mt Clause.fst_mem_vars_erase_iff.1 hl)).2 h).mono
+    (Finset.erase_subset _ _)
+
 /-! ### Models -/
 
 theorem models_iff : Models τ S ↔ ∀ C ∈ S, Satisfies τ C := Iff.rfl

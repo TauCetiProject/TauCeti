@@ -20,8 +20,9 @@ Eliminating the variable `v` from a formula `F` in conjunctive normal form repla
 
 Tautological clauses, which contain both literals of `v`, are dropped, and no resolvent mentions
 `v`. The models of `F.eliminate v` are exactly the assignments that become models of `F` after
-their value at `v` is changed suitably, so the elimination is equisatisfiable with `F` and has
-one variable fewer. Each of its clauses is derivable from `F` by resolution. Iterating the
+their value at `v` is changed suitably, so the elimination is equisatisfiable with `F`. Its
+variables are variables of `F` other than `v`, so it has fewer variables than `F` whenever `v`
+occurs in `F`. Each of its clauses is derivable from `F` by resolution. Iterating the
 elimination over the variables of a finite formula is the classical route to the refutational
 completeness of resolution: an unsatisfiable formula is reduced to one without variables that
 contains the empty clause.
@@ -85,18 +86,6 @@ theorem resolve_mem_eliminate (hC : C ∈ F) (hCt : (v, true) ∈ C) (hCf : (v, 
     resolve C E (v, true) ∈ F.eliminate v :=
   mem_eliminate.2 (.inr ⟨C, hC, hCt, hCf, E, hE, hEf, hEt, rfl⟩)
 
-end CNF
-
-/-- The variable `v` occurs in no resolvent on `(v, true)` of a clause without `(v, false)` and a
-clause without `(v, true)`. -/
-private theorem notMem_vars_resolve (hCf : (v, false) ∉ C) (hEt : (v, true) ∉ E) :
-    v ∉ (resolve C E (v, true)).vars := by
-  rw [resolve_def, Clause.vars_union, Finset.mem_union, not_or]
-  exact ⟨fun h ↦ hCf (Clause.fst_mem_vars_erase_iff.1 h),
-    fun h ↦ hEt (by simpa using Clause.fst_mem_vars_erase_iff.1 h)⟩
-
-namespace CNF
-
 /-- Every clause of `F.eliminate v` is derivable from `F` by resolution. -/
 theorem derivable_of_mem_eliminate (hD : D ∈ F.eliminate v) :
     Derivable (F : Set (Clause V)) D := by
@@ -108,7 +97,7 @@ theorem derivable_of_mem_eliminate (hD : D ∈ F.eliminate v) :
 theorem notMem_vars_of_mem_eliminate (hD : D ∈ F.eliminate v) : v ∉ D.vars := by
   obtain ⟨-, hv⟩ | ⟨C, -, -, hCf, E, -, -, hEt, rfl⟩ := mem_eliminate.1 hD
   · exact hv
-  · exact notMem_vars_resolve hCf hEt
+  · exact fst_notMem_vars_resolve hCf hEt
 
 /-- The variables of `F.eliminate v` are variables of `F` other than `v`. -/
 theorem vars_eliminate_subset : (F.eliminate v).vars ⊆ F.vars.erase v := by
@@ -142,9 +131,7 @@ theorem models_eliminate_iff :
       by_cases hf : (v, false) ∈ C
       · exact satisfies_of_mem hf (by simp)
       by_cases ht : (v, true) ∈ C
-      · exact ((satisfies_update_iff_of_notMem_vars
-          (mt Clause.fst_mem_vars_erase_iff.1 hf)).2 (hpos C hC ht hf)).mono
-          (Finset.erase_subset _ _)
+      · exact satisfies_update_of_satisfies_erase (hpos C hC ht hf) hf
       · exact hfree false C hC (by simp [Clause.mem_vars, hf, ht])
     · -- Some clause `C₀` needs `(v, true)`; its resolvents force the negative clauses without
       -- `(v, false)`, so set `v` true.
@@ -156,9 +143,7 @@ theorem models_eliminate_iff :
       by_cases hf : (v, false) ∈ C
       · have hR := h.satisfies (CNF.resolve_mem_eliminate hC₀ ht₀ hf₀ hC hf ht)
         rw [resolve_def, satisfies_union, Literal.negate_mk, Bool.not_true] at hR
-        exact ((satisfies_update_iff_of_notMem_vars
-          (mt Clause.fst_mem_vars_erase_iff.1 (by simpa using ht))).2
-          (hR.resolve_left hτ₀)).mono (Finset.erase_subset _ _)
+        exact satisfies_update_of_satisfies_erase (hR.resolve_left hτ₀) ht
       · exact hfree true C hC (by simp [Clause.mem_vars, hf, ht])
   · -- Every clause of the elimination is entailed by `F` and does not mention `v`.
     exact (satisfies_update_iff_of_notMem_vars (b := b)
