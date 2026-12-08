@@ -88,7 +88,7 @@ theorem fundamentalEsymmPoly_def (c : A) (i : Fin g) :
 
 /-- **The fundamental characters in the elementary symmetric functions of the pair sums**: for a
 ring homomorphism `φ : A → L_g` sending `c` to the multiplier `t`, evaluating
-`fundamentalEsymmPoly c i` at `Yⱼ ↦ e_{j+1}(x₁, …, x_g)` gives `F_{i+1}`. -/
+`fundamentalEsymmPoly c i` at `Y_{j+1} ↦ e_{j+1}(x₁, …, x_g)` gives `F_{i+1}`. -/
 theorem eval₂_fundamentalEsymmPoly (φ : A →+* Laurent g) {c : A}
     (hc : φ c = monomial (multiplierWeight g)) (i : Fin g) :
     MvPolynomial.eval₂ φ (fun j : Fin g ↦ (Finset.univ.val.map (pairSum (g := g))).esymm (j + 1))
@@ -176,7 +176,7 @@ theorem vars_fundamentalEsymmPoly_sub_X_lt (c : A) (i j : Fin g)
       subst hr'
       simp only [Fin.val_succ] at h
       exact Fin.lt_def.mpr (by omega)
-  · -- The terms at `r > i + 1` vanish, and the term at `r = i + 1` is cancelled by `Yᵢ`.
+  · -- The terms at `r > i + 1` vanish, and the term at `r = i + 1` is cancelled by `Y_{i+1}`.
     rcases h.lt_or_eq with h | h
     · have hne : r ≠ i.succ := fun hri ↦ by simp [hri] at h
       simp [show ¬ (r : ℕ) ≤ i + 1 by omega, hne] at hr
@@ -200,8 +200,8 @@ theorem fundamentalEsymmEquiv_X (c : A) (i : Fin g) :
   MvPolynomial.aeval_X _ _
 
 /-- **Evaluating after the change of generators**: for a ring homomorphism `φ : A → L_g` sending
-`c` to `t`, evaluating at `Yⱼ ↦ e_{j+1}(x)` after `fundamentalEsymmEquiv g c` is evaluating at
-`Yᵢ ↦ F_{i+1}`. -/
+`c` to `t`, evaluating at `Y_{j+1} ↦ e_{j+1}(x)` after `fundamentalEsymmEquiv g c` is evaluating
+at `Y_{i+1} ↦ F_{i+1}`. -/
 theorem eval₂Hom_comp_fundamentalEsymmEquiv (φ : A →+* Laurent g) {c : A}
     (hc : φ c = monomial (multiplierWeight g)) :
     (MvPolynomial.eval₂Hom φ fun j : Fin g ↦
@@ -213,7 +213,8 @@ theorem eval₂Hom_comp_fundamentalEsymmEquiv (φ : A →+* Laurent g) {c : A}
   · simpa using eval₂_fundamentalEsymmPoly φ hc i
 
 /-- Pointwise form of `eval₂Hom_comp_fundamentalEsymmEquiv`: evaluating
-`fundamentalEsymmEquiv g c p` at `Yⱼ ↦ e_{j+1}(x)` is evaluating `p` at `Yᵢ ↦ F_{i+1}`. -/
+`fundamentalEsymmEquiv g c p` at `Y_{j+1} ↦ e_{j+1}(x)` is evaluating `p` at
+`Y_{i+1} ↦ F_{i+1}`. -/
 theorem eval₂_fundamentalEsymmEquiv (φ : A →+* Laurent g) {c : A}
     (hc : φ c = monomial (multiplierWeight g)) (p : MvPolynomial (Fin g) A) :
     MvPolynomial.eval₂ φ (fun j : Fin g ↦ (Finset.univ.val.map (pairSum (g := g))).esymm (j + 1))
