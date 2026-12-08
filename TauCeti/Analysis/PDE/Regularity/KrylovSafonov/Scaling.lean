@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Harnack
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Holder
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -87,11 +88,6 @@ private theorem sum_smul_one_mul_fderiv_fderiv_norm_sub_sq (c : ℝ) (x₀ x : E
   rw [h]
   ring
 
-omit [DecidableEq ι] in
-/-- A coordinate of a point of `EuclideanSpace ℝ ι` is bounded in absolute value by its norm. -/
-private theorem abs_apply_le_norm (y : EuclideanSpace ℝ ι) (i : ι) : |y i| ≤ ‖y‖ := by
-  simpa using PiLp.norm_apply_le y i
-
 /-- The vector `(r/2) eᵢ` has norm `r/2`. -/
 private theorem norm_single_half {r : ℝ} (hr : 0 < r) (i : ι) :
     ‖EuclideanSpace.single i (r / 2)‖ = r / 2 := by
@@ -143,7 +139,7 @@ theorem not_exists_forall_holderOnWith_of_sum_mul_fderiv_fderiv_eq_zero [Nonempt
     ⟨t * (‖x₀‖ + 2 * r), fun y hy ↦ by
       rw [hℓ, abs_mul, abs_of_nonneg ht0]
       refine mul_le_mul_of_nonneg_left ?_ ht0
-      calc |y i| ≤ ‖y‖ := abs_apply_le_norm y i
+      calc |y i| ≤ ‖y‖ := EuclideanSpace.abs_apply_le_norm y i
         _ ≤ ‖x₀‖ + 2 * r := by
           have := norm_le_norm_add_norm_sub' y x₀
           rw [← dist_eq_norm] at this
@@ -197,7 +193,7 @@ theorem not_exists_forall_holderOnWith_of_sum_mul_fderiv_fderiv_eq [Nonempty ι]
     ℓ.contDiff.contDiffOn
     (fun y hy ↦ by
       rw [hℓ]
-      calc |y i| ≤ ‖y‖ := abs_apply_le_norm y i
+      calc |y i| ≤ ‖y‖ := EuclideanSpace.abs_apply_le_norm y i
         _ ≤ 2 * r := (mem_ball_zero_iff.1 hy).le)
     (fun x _ ↦ by simp [ℓ.fderiv_fderiv]) MemLp.zero
   rw [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_div, add_zero] at hhol
