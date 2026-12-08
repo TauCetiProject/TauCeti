@@ -200,7 +200,8 @@ theorem integrable_and_measure_setOf_norm_le_le_pow_mul_norm_integral
   -- Integrating the cone bound bounds the small ball by `‖∫ f‖` and the error term.
   have h_int : 1 / 4 * ν.real Small ≤
       2 * ‖∫ s, f s ∂ν‖ + 6 * β⁻¹ ^ (50 * N) * (16 ^ (9 * N) * ν.real Large) :=
-    (mul_measureReal_le_mul_norm_integral_add hf_int hG_int zero_le_two h_cone h_near).trans
+    (mul_measureReal_le_mul_norm_integral_add hf_int hG_int zero_le_two
+      (fun s ↦ by simpa only [RCLike.re_to_complex] using h_cone s) h_near).trans
       (by gcongr)
   exact (ENNReal.le_ofReal_iff_toReal_le h_large_fin (by positivity)).2
     (le_pow_mul_of_le (le_trans (by norm_num) hβ) hN_pos (norm_nonneg _) h_cover_real h_int)

@@ -11,11 +11,11 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 /-!
 # Measures of level sets of functions in a cone around the positive reals
 
-Let `f : α → ℂ` and `G : α → ℝ` be integrable, and suppose that `f` lies in the cone
-`‖f s‖ ≤ k Re (f s) + c G s` for a constant `k ≥ 0`, up to the error `c G`. Integrating gives
-`∫ ‖f‖ ≤ k ‖∫ f‖ + c ∫ G`, and Markov's inequality bounds the measure of a set `A` on which
-`a ≤ ‖f‖` by `a ν(A) ≤ ∫ ‖f‖`. So the modulus of the integral of `f` controls, up to the error,
-the measure of any set on which `f` is bounded away from `0`.
+Let `𝕜` be an `RCLike` field (`ℝ` or `ℂ`), let `f : α → 𝕜` and `G : α → ℝ` be integrable, and
+suppose that `f` lies in the cone `‖f s‖ ≤ k Re (f s) + c G s` for a constant `k ≥ 0`, up to the
+error `c G`. Integrating gives `∫ ‖f‖ ≤ k ‖∫ f‖ + c ∫ G`, and Markov's inequality bounds the
+measure of a set `A` on which `a ≤ ‖f‖` by `a ν(A) ≤ ∫ ‖f‖`. So the modulus of the integral of
+`f` controls, up to the error, the measure of any set on which `f` is bounded away from `0`.
 
 ## Main results
 
@@ -35,27 +35,23 @@ public section
 
 namespace MeasureTheory
 
-/-- Let `f : α → ℂ` and `G : α → ℝ` be integrable with `‖f s‖ ≤ k Re (f s) + c G s` everywhere
-for some `k ≥ 0`, and let `a ≤ ‖f s‖` for `s ∈ A`. Then `a ν(A) ≤ k ‖∫ f‖ + c ∫ G`. -/
-theorem mul_measureReal_le_mul_norm_integral_add {α : Type*} [MeasurableSpace α]
-    {ν : Measure α} {f : α → ℂ} {G : α → ℝ} {a c k : ℝ} {A : Set α} (hf : Integrable f ν)
-    (hG : Integrable G ν) (hk : 0 ≤ k) (h_le : ∀ s, ‖f s‖ ≤ k * (f s).re + c * G s)
+/-- Let `f : α → 𝕜` (for an `RCLike` field `𝕜`) and `G : α → ℝ` be integrable with
+`‖f s‖ ≤ k Re (f s) + c G s` everywhere for some `k ≥ 0`, and let `a ≤ ‖f s‖` for `s ∈ A`. Then
+`a ν(A) ≤ k ‖∫ f‖ + c ∫ G`. -/
+theorem mul_measureReal_le_mul_norm_integral_add {α 𝕜 : Type*} [MeasurableSpace α] [RCLike 𝕜]
+    {ν : Measure α} {f : α → 𝕜} {G : α → ℝ} {a c k : ℝ} {A : Set α} (hf : Integrable f ν)
+    (hG : Integrable G ν) (hk : 0 ≤ k) (h_le : ∀ s, ‖f s‖ ≤ k * RCLike.re (f s) + c * G s)
     (hA : ∀ s ∈ A, a ≤ ‖f s‖) :
     a * ν.real A ≤ k * ‖∫ s, f s ∂ν‖ + c * ∫ s, G s ∂ν := by
-  -- `Integrable.re` and `integral_re` are stated with `RCLike.re`, which is `Complex.re` on `ℂ`.
-  have h_re : Integrable (fun s ↦ (f s).re) ν := by
-    simpa only [RCLike.re_to_complex] using hf.re
-  have h_integral_re : ∫ s, (f s).re ∂ν = (∫ s, f s ∂ν).re := by
-    simpa only [RCLike.re_to_complex] using integral_re hf
   have h_norm : ∫ s, ‖f s‖ ∂ν ≤ k * ‖∫ s, f s ∂ν‖ + c * ∫ s, G s ∂ν :=
-    calc ∫ s, ‖f s‖ ∂ν ≤ ∫ s, k * (f s).re + c * G s ∂ν :=
-          integral_mono hf.norm ((h_re.const_mul k).add (hG.const_mul c)) h_le
-      _ = k * (∫ s, f s ∂ν).re + c * ∫ s, G s ∂ν := by
-          rw [integral_add (h_re.const_mul k) (hG.const_mul c), integral_const_mul,
-            integral_const_mul, h_integral_re]
+    calc ∫ s, ‖f s‖ ∂ν ≤ ∫ s, k * RCLike.re (f s) + c * G s ∂ν :=
+          integral_mono hf.norm ((hf.re.const_mul k).add (hG.const_mul c)) h_le
+      _ = k * RCLike.re (∫ s, f s ∂ν) + c * ∫ s, G s ∂ν := by
+          rw [integral_add (hf.re.const_mul k) (hG.const_mul c), integral_const_mul,
+            integral_const_mul, integral_re hf]
       _ ≤ k * ‖∫ s, f s ∂ν‖ + c * ∫ s, G s ∂ν := by
           gcongr
-          exact Complex.re_le_norm _
+          exact RCLike.re_le_norm _
   refine le_trans ?_ h_norm
   rcases le_or_gt a 0 with ha | ha
   · exact (mul_nonpos_of_nonpos_of_nonneg ha measureReal_nonneg).trans
