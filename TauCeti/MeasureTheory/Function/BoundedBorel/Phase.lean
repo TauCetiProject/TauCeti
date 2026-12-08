@@ -71,8 +71,12 @@ theorem phase_mul_norm {f : X → ℂ} (hf : Measurable f) :
 theorem star_phase_mul_phase {f : X → ℂ} (hf : Measurable f) :
     star (phase hf) * phase hf =
       indicator {x | f x = 0}ᶜ (hf (measurableSet_singleton 0)).compl 1 := by
-  ext x
-  rw [_root_.mul_apply, star_apply, indicator_apply, Complex.star_def, Complex.conj_mul']
-  by_cases hx : f x = 0 <;> simp [norm_phase_apply, hx]
+  have hZ : MeasurableSet {x | f x = 0} := hf (measurableSet_singleton 0)
+  -- A fixed witness avoids unfolding `Measurable` during dependent indicator rewriting.
+  have h : star (phase hf) * phase hf = indicator {x | f x = 0}ᶜ hZ.compl 1 := by
+    ext x
+    rw [_root_.mul_apply, star_apply, indicator_apply, Complex.star_def, Complex.conj_mul']
+    by_cases hx : f x = 0 <;> simp [norm_phase_apply, hx]
+  exact h
 
 end TauCeti.BoundedBorelFunction

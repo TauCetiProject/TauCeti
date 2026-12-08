@@ -137,9 +137,14 @@ theorem star_integral_phase_mul_integral_phase (P : ProjValMeasure X H)
     star (P.integral (BoundedBorelFunction.phase hf)) *
       P.integral (BoundedBorelFunction.phase hf) =
       P.proj {t | f t = 0}ᶜ (hf (measurableSet_singleton 0)).compl := by
-  rw [← map_star, ← map_mul]
-  exact (congrArg P.integral (BoundedBorelFunction.star_phase_mul_phase hf)).trans
-    (P.integral_indicator (hf (measurableSet_singleton 0)).compl)
+  have hZ : MeasurableSet {t | f t = 0} := hf (measurableSet_singleton 0)
+  -- Fix the projection witness before applying the bounded star-homomorphism laws.
+  have h : star (P.integral (BoundedBorelFunction.phase hf)) *
+      P.integral (BoundedBorelFunction.phase hf) = P.proj {t | f t = 0}ᶜ hZ.compl := by
+    rw [← map_star, ← map_mul]
+    exact (congrArg P.integral (BoundedBorelFunction.star_phase_mul_phase hf)).trans
+      (P.integral_indicator hZ.compl)
+  exact h
 
 /-- The final phase projection equals the same spectral projection of the nonzero set. -/
 theorem integral_phase_mul_star_integral_phase (P : ProjValMeasure X H)
