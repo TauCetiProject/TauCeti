@@ -54,8 +54,8 @@ For a splitting `ε : Fin N₁ ⊕ Fin N₂ ≃ Fin N` of the letters, with incl
   and `schurMatrix μ'' ι₂ *ᵥ η`.
 * `TauCeti.DualWeylModule.exists_mixedCartanMatrix_mulVec_eq`: hence the tensor of
   `schurMatrix μ ι₁ *ᵥ y` and `schurMatrix μ'' ι₂ *ᵥ η` lies in its range.
-* `TauCeti.DualWeylModule.schurRep_mulVec_cartanProduct`: `schurRep ν (-D) g` moves the Cartan
-  product to `cartanProduct L (g * ι₁) (g⁻¹ᵀ * ι₂) y η`.
+* `TauCeti.DualWeylModule.schurRep_mulVec_cartanProduct_mixedCartan`: `schurRep ν (-D) g` moves
+  the Cartan product to `cartanProduct L (g * ι₁) (g⁻¹ᵀ * ι₂) y η`.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_cartanProduct_mixedCartan`: the
   squared Gram norm of the Cartan product is the product of those of `y` and `η`.
 
@@ -373,7 +373,7 @@ theorem exists_mixedCartanMatrix_mulVec_eq (y : BoundedSSYT N₁ μ → R)
 `schurRep ν (-D) g`, `D = μ''.rowLen 0`, moves the Cartan product at `1` to the Cartan product at
 `g`:
 `schurRep ν (-D) g *ᵥ cartanProduct L ι₁ ι₂ y η = cartanProduct L (g * ι₁) (g⁻¹ᵀ * ι₂) y η`. -/
-theorem schurRep_mulVec_cartanProduct [DecidableEq (BoundedSSYT N ν)]
+theorem schurRep_mulVec_cartanProduct_mixedCartan [DecidableEq (BoundedSSYT N ν)]
     {L : Matrix (BoundedSSYT N ν) (BoundedSSYT N μ × BoundedSSYT N μ'') R}
     (hL : L * (mixedCartanMatrix hrow hcol h).map (Int.castRingHom R) = 1)
     (g : GL (Fin N) R) (y : BoundedSSYT N₁ μ → R) (η : BoundedSSYT N₂ μ'' → R) :
