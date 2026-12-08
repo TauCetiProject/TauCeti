@@ -81,14 +81,14 @@ theorem toRationalMap_symm_comp [PreirreducibleSpace Y] [Nonempty X] (φ : X.Par
     φ.symm.toRationalMap.comp φ.toRationalMap = RationalMap.id Y :=
   φ.symm.toRationalMap_comp_symm
 
-/-- `φ ∘ φ⁻¹ ∘ g = g` for a rational map `g`, as rational maps. -/
+/-- `g ∘ φ⁻¹ ∘ φ = g` for a rational map `g`, as rational maps. -/
 @[simp]
 theorem toRationalMap_comp_symm_comp [IrreducibleSpace X] [IrreducibleSpace Y] {Z : Scheme.{u}}
     (φ : X.PartialIso Y) (g : X ⤏ Z) :
     φ.toRationalMap.comp (φ.symm.toRationalMap.comp g) = g := by
   simp only [← RationalMap.comp_assoc, toRationalMap_comp_symm, RationalMap.id_comp]
 
-/-- `φ⁻¹ ∘ φ ∘ g = g` for a rational map `g`, as rational maps. -/
+/-- `g ∘ φ ∘ φ⁻¹ = g` for a rational map `g`, as rational maps. -/
 @[simp]
 theorem toRationalMap_symm_comp_comp [IrreducibleSpace X] [IrreducibleSpace Y] {Z : Scheme.{u}}
     (φ : X.PartialIso Y) (g : Y ⤏ Z) :
