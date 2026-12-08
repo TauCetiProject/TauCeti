@@ -334,8 +334,7 @@ theorem tensorPrelaxFunctor_map₂_left_unitor {a b c d : B} (f : a ⟶ b) (g : 
   let comparison : tensorLeftMap a (𝟙 c ≫ g) ≫ tensorRightMap (𝟙 a ≫ f) d =
       (tensorLeftMap a (𝟙 c) ≫ tensorRightMap (𝟙 a) c) ≫
         (tensorLeftMap a g ≫ tensorRightMap f d) := by
-    simp only [tensorLeftMap_comp, tensorRightMap_id,
-      Strict.id_comp, Strict.comp_id, Strict.assoc]
+    simp only [tensorLeftMap_id, tensorRightMap_id, Strict.id_comp]
   let unit : tensorLeftMap a (𝟙 c) ≫ tensorRightMap (𝟙 a) c = 𝟙 (a ⊠ c) := by
     rw [tensorLeftMap_id, tensorRightMap_id, Strict.id_comp]
   -- Retype the complete equation using only canonical tensor maps, including the RHS.
@@ -343,8 +342,7 @@ theorem tensorPrelaxFunctor_map₂_left_unitor {a b c d : B} (f : a ⟶ b) (g : 
     tensorLeftMap a g ◁ eqToHom q) = eqToHom comparison ≫
       eqToHom unit ▷ (tensorLeftMap a g ≫ tensorRightMap f d) ≫
       eqToHom (Strict.id_comp (tensorLeftMap a g ≫ tensorRightMap f d))
-  rw [eqToHom_whiskerRight, whiskerLeft_eqToHom]
-  simp only [eqToHom_trans]
+  simp only [eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]
 
 /-- The binary tensor preserves the right unitor through its specified comparisons. -/
 theorem tensorPrelaxFunctor_map₂_right_unitor {a b c d : B} (f : a ⟶ b) (g : c ⟶ d) :
@@ -366,8 +364,7 @@ theorem tensorPrelaxFunctor_map₂_right_unitor {a b c d : B} (f : a ⟶ b) (g :
   let comparison : tensorLeftMap a (g ≫ 𝟙 d) ≫ tensorRightMap (f ≫ 𝟙 b) d =
       (tensorLeftMap a g ≫ tensorRightMap f d) ≫
         (tensorLeftMap b (𝟙 d) ≫ tensorRightMap (𝟙 b) d) := by
-    simp only [tensorRightMap_comp, tensorLeftMap_id,
-      Strict.id_comp, Strict.comp_id, Strict.assoc]
+    simp only [tensorLeftMap_id, tensorRightMap_id, Strict.comp_id]
   let unit : tensorLeftMap b (𝟙 d) ≫ tensorRightMap (𝟙 b) d = 𝟙 (b ⊠ d) := by
     rw [tensorLeftMap_id, tensorRightMap_id, Strict.id_comp]
   -- Both sides now use the canonical hom-categories, before any transport rewrites.
@@ -375,7 +372,6 @@ theorem tensorPrelaxFunctor_map₂_right_unitor {a b c d : B} (f : a ⟶ b) (g :
     tensorLeftMap a g ◁ eqToHom q) = eqToHom comparison ≫
       (tensorLeftMap a g ≫ tensorRightMap f d) ◁ eqToHom unit ≫
       eqToHom (Strict.comp_id (tensorLeftMap a g ≫ tensorRightMap f d))
-  rw [eqToHom_whiskerRight, whiskerLeft_eqToHom]
-  simp only [eqToHom_trans]
+  simp only [eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans]
 
 end TauCeti.SemistrictMonoidal
