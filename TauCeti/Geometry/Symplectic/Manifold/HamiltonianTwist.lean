@@ -132,8 +132,8 @@ private theorem exists_mem_compactHamiltonianGroup_of_darbouxChart [FiniteDimens
       rw [sub_zero, abs_of_nonneg (by positivity)]
       nlinarith [norm_nonneg (κ x)]
     simpa using (hk_deriv _ hs).const_mul θ
-  rw [hΦκ x hxs, hamiltonianFlow_radialHamiltonian hX hGd.differentiableAt, hGd.deriv, one_mul,
-    zero_add, sub_zero, mul_comm Complex.I]
+  rw [hΦκ x hxs, hamiltonianFlow_radialHamiltonian hX hGd.differentiableAt, hGd.deriv]
+  simp [mul_comm]
 
 /-- **Hamiltonian twists of a surface at a point.** Let `(M, σ)` be a boundaryless Hausdorff
 symplectic surface, `p` a point and `U` a neighbourhood of `p`. There is a real-linear
