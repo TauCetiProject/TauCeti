@@ -7,9 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-public import Mathlib.Topology.MetricSpace.MetricSeparated
+import TauCeti.MeasureTheory.Covering.PackingNumber
 import TauCeti.Order.Filter.AtTopBot.Cluster
-import TauCeti.Topology.MetricSpace.CoveringNumbers
 
 /-!
 # Heavy windows of finite measures on the line
@@ -22,10 +21,10 @@ bound on their masses these heights can be taken to drift apart.
 
 * **One measure.** There is a finite set `T` of starting points of heavy windows with
   `#T * δ ≤ ν ℝ` such that every heavy window starts within `ℓ` of a point of `T`
-  (`MeasureTheory.Measure.exists_finset_forall_le_measure_Ioo_imp_exists_abs_sub_le`). It is a
-  finite maximal `ℓ`-separated set of starting points of heavy windows
-  (`TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber`), whose packing number the
-  bound on `ν` makes finite (`TauCeti.packingNumber_le_of_forall_finset_card_le`).
+  (`MeasureTheory.Measure.exists_finset_forall_le_measure_Ioo_imp_exists_abs_sub_le`). Its
+  points are the starts of the windows centred at an `ℓ`-net of centres of heavy windows whose
+  closed balls of radius `ℓ / 2`, each containing a heavy window, are pairwise disjoint
+  (`TauCeti.exists_finset_isCover_pairwiseDisjoint_closedBall`).
 * **Sequences of measures.** Combining this with the clustering of finite sets of reals of
   bounded cardinality around drifting heights
   (`TauCeti.exists_strictMono_forall_mem_exists_abs_sub_le_of_card_le`), for measures `ν k` on
@@ -53,28 +52,6 @@ open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
-/-- **Disjoint heavy windows.** If the windows `(τ, τ + ℓ)`, `τ ∈ t`, start at heights more than
-`ℓ` apart and each has measure at least `δ`, then `#t * δ ≤ ν ℝ`. -/
-theorem card_mul_le_measure_univ_of_isSeparated (ν : Measure ℝ) {δ : ℝ≥0∞} {ℓ : ℝ}
-    (hℓ : 0 ≤ ℓ) {t : Finset ℝ} (hsep : Metric.IsSeparated (ENNReal.ofReal ℓ) (t : Set ℝ))
-    (ht : ∀ τ ∈ t, δ ≤ ν (Ioo τ (τ + ℓ))) :
-    (t.card : ℝ≥0∞) * δ ≤ ν univ := by
-  have hdisj : (t : Set ℝ).PairwiseDisjoint fun τ ↦ Ioo τ (τ + ℓ) := by
-    intro τ hτ τ' hτ' hne
-    have h := hsep hτ hτ' hne
-    simp only at h
-    rw [edist_dist, Real.dist_eq, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hℓ] at h
-    rcases le_total τ τ' with hle | hle
-    · rw [abs_of_nonpos (by linarith)] at h
-      exact Set.disjoint_left.2 fun x hx hx' ↦ by linarith [hx.2, hx'.1]
-    · rw [abs_of_nonneg (by linarith)] at h
-      exact Set.disjoint_left.2 fun x hx hx' ↦ by linarith [hx.1, hx'.2]
-  calc (t.card : ℝ≥0∞) * δ = ∑ _τ ∈ t, δ := by rw [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ ∑ τ ∈ t, ν (Ioo τ (τ + ℓ)) := Finset.sum_le_sum ht
-    _ = ν (⋃ τ ∈ t, Ioo τ (τ + ℓ)) :=
-      (measure_biUnion_finset hdisj fun _ _ ↦ measurableSet_Ioo).symm
-    _ ≤ ν univ := measure_mono (subset_univ _)
-
 /-- **The heavy windows of a finite measure start near finitely many heights.** Let `ν` be a
 measure on `ℝ` of finite total mass, `δ ≠ 0` and `ℓ > 0`. There is a finite set `T` of starting
 points of windows `(τ, τ + ℓ)` of measure at least `δ`, with `#T * δ ≤ ν ℝ`, such that every
@@ -83,26 +60,28 @@ theorem exists_finset_forall_le_measure_Ioo_imp_exists_abs_sub_le (ν : Measure 
     (hν : ν univ ≠ ∞) {δ : ℝ≥0∞} (hδ : δ ≠ 0) {ℓ : ℝ} (hℓ : 0 < ℓ) :
     ∃ T : Finset ℝ, (T.card : ℝ≥0∞) * δ ≤ ν univ ∧ (∀ τ ∈ T, δ ≤ ν (Ioo τ (τ + ℓ))) ∧
       ∀ s, δ ≤ ν (Ioo s (s + ℓ)) → ∃ τ ∈ T, |s - τ| ≤ ℓ := by
-  set ε : ℝ≥0 := ⟨ℓ, hℓ.le⟩
-  have hε : ((ε : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal ℓ := (ENNReal.ofReal_eq_coe_nnreal hℓ.le).symm
-  -- An `ℓ`-separated set of starting points of heavy windows has at most `ν ℝ / δ` points.
-  set B := {s : ℝ | δ ≤ ν (Ioo s (s + ℓ))}
-  have hpack : Metric.packingNumber ε B ≠ ⊤ := by
-    have h := TauCeti.packingNumber_le_of_forall_finset_card_le (A := B)
-      (ENNReal.div_ne_top hν hδ) fun t ht hsep ↦
-        (ENNReal.le_div_iff_mul_le (Or.inl hδ) (Or.inr hν)).2 <|
-          card_mul_le_measure_univ_of_isSeparated ν hℓ.le (hε ▸ hsep) fun τ hτ ↦ ht hτ
-    exact fun h' ↦ ENNReal.div_ne_top hν hδ (top_le_iff.1 (by simpa [h'] using h))
-  obtain ⟨T, hTB, hTcov, hTsep, -⟩ :=
-    TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber hpack
-  refine ⟨T, card_mul_le_measure_univ_of_isSeparated ν hℓ.le (hε ▸ hTsep) fun τ hτ ↦ hTB hτ,
-    fun τ hτ ↦ hTB hτ, fun s hs ↦ ?_⟩
-  -- A maximal separated set covers: every heavy window starts within `ℓ` of it.
-  obtain ⟨τ, hτ, hsτ⟩ := hTcov hs
-  refine ⟨τ, hτ, ?_⟩
-  have hsτ' : edist s τ ≤ ε := hsτ
-  rw [edist_dist, Real.dist_eq, hε] at hsτ'
-  exact (ENNReal.ofReal_le_ofReal_iff hℓ.le).1 hsτ'
+  -- A finite `ℓ`-net `C` of the centres of heavy windows, whose closed balls of radius `ℓ / 2`,
+  -- each containing a heavy window, are disjoint; `T` is the set of starting points.
+  obtain ⟨C, hCA, hCcov, -, hCcard⟩ := TauCeti.exists_finset_isCover_pairwiseDisjoint_closedBall
+    (μ := ν) (ε := ℓ.toNNReal) (A := {c | δ ≤ ν (Ioo (c - ℓ / 2) (c + ℓ / 2))})
+    (fun c hc ↦ hc.trans (measure_mono (by
+      rw [Real.coe_toNNReal _ hℓ.le, Real.closedBall_eq_Icc]
+      exact Ioo_subset_Icc_self)))
+    hδ (ne_top_of_le_ne_top hν (measure_mono (subset_univ _)))
+  rw [Metric.isCover_iff_subset_iUnion_closedBall] at hCcov
+  refine ⟨C.image (· - ℓ / 2), ?_, fun τ hτ ↦ ?_, fun s hs ↦ ?_⟩
+  · exact (mul_le_mul_left (by exact_mod_cast Finset.card_image_le) δ).trans
+      (hCcard.trans (measure_mono (subset_univ _)))
+  · obtain ⟨c, hc, rfl⟩ := Finset.mem_image.1 hτ
+    rw [show c - ℓ / 2 + ℓ = c + ℓ / 2 by ring]
+    exact hCA hc
+  · -- The centre of a heavy window lies within `ℓ` of a point of the net.
+    have hsA : δ ≤ ν (Ioo (s + ℓ / 2 - ℓ / 2) (s + ℓ / 2 + ℓ / 2)) := by
+      rwa [add_sub_cancel_right, add_assoc, add_halves]
+    obtain ⟨c, hc, hsc⟩ := mem_iUnion₂.1 (hCcov hsA)
+    rw [Metric.mem_closedBall, Real.dist_eq, Real.coe_toNNReal _ hℓ.le] at hsc
+    exact ⟨c - ℓ / 2, Finset.mem_image_of_mem _ hc,
+      (congrArg abs (by ring : s - (c - ℓ / 2) = s + ℓ / 2 - c)).trans_le hsc⟩
 
 end MeasureTheory.Measure
 
