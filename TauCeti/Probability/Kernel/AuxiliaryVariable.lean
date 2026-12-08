@@ -14,11 +14,12 @@ public import Mathlib.Probability.Kernel.Invariance
 Many samplers enlarge the state space by an auxiliary variable: from `x` they draw `y` from a law
 `ρ`, move from `(x, y)` by a kernel `K` on the product space, and forget the second coordinate.
 `Kernel.auxiliaryVariable K ρ` is this kernel on the first factor. Its law at `x` gives a measurable
-set `B` the mass `∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ`, it is a Markov kernel when `K` is Markov and `ρ`
-is a probability measure, and it inherits reversibility: if `K` is reversible with respect to
-`π.prod ρ`, then `Kernel.auxiliaryVariable K ρ` is reversible with respect to `π`. With the
-momentum as auxiliary variable and an involutive Metropolis–Hastings kernel on phase space, this is
-how Hamiltonian Monte Carlo is assembled.
+set `B` the mass `∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ`. It is s-finite when `K` is, finite when `K` and
+`ρ` are, and Markov when `K` is Markov and `ρ` is a probability measure. It inherits
+reversibility: if `K` is reversible with respect to `π.prod ρ`, then
+`Kernel.auxiliaryVariable K ρ` is reversible with respect to `π`. With the momentum as auxiliary
+variable and an involutive Metropolis–Hastings kernel on phase space, this is how Hamiltonian Monte
+Carlo is assembled.
 
 ## Main statements
 
@@ -57,11 +58,23 @@ theorem auxiliaryVariable_apply' (K : Kernel (X × Y) (X × Y)) (ρ : Measure Y)
     (x : X) {B : Set X} (hB : MeasurableSet B) :
     K.auxiliaryVariable ρ x B = ∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ :=
   calc K.auxiliaryVariable ρ x B = ∫⁻ z, K.map Prod.fst z B ∂(Measure.dirac x).prod ρ := by
-        rw [auxiliaryVariable_def, comp_apply' _ _ _ hB, prod_apply, id_apply, const_apply]
+        simp [auxiliaryVariable_def, comp_apply' _ _ _ hB, prod_apply, id_apply]
     _ = ∫⁻ y, K (x, y) (B ×ˢ univ) ∂ρ := by
         rw [Measure.dirac_prod,
           MeasureTheory.lintegral_map ((K.map Prod.fst).measurable_coe hB) measurable_prodMk_left]
         simp [map_apply' _ measurable_fst _ hB, prod_univ]
+
+/-- An s-finite kernel on the product space gives an s-finite kernel, for every auxiliary law. -/
+instance isSFiniteKernel_auxiliaryVariable (K : Kernel (X × Y) (X × Y)) [IsSFiniteKernel K]
+    (ρ : Measure Y) : IsSFiniteKernel (K.auxiliaryVariable ρ) := by
+  rw [auxiliaryVariable_def]
+  infer_instance
+
+/-- A finite kernel on the product space and a finite auxiliary law give a finite kernel. -/
+instance isFiniteKernel_auxiliaryVariable (K : Kernel (X × Y) (X × Y)) [IsFiniteKernel K]
+    (ρ : Measure Y) [IsFiniteMeasure ρ] : IsFiniteKernel (K.auxiliaryVariable ρ) := by
+  rw [auxiliaryVariable_def]
+  infer_instance
 
 /-- A Markov kernel on the product space and a probability measure as auxiliary law give a Markov
 kernel. -/

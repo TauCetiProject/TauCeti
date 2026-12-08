@@ -187,7 +187,23 @@ theorem deterministicMetropolisHastings_def (f : X → X) (a : X → ℝ≥0∞)
     deterministicMetropolisHastings f a = (Kernel.id.map f).metropolisHastings fun x _ ↦ a x :=
   (rfl)
 
+/-- If every proposal is rejected, the deterministic-proposal kernel stays at the current
+state. -/
+@[simp]
+theorem deterministicMetropolisHastings_zero (f : X → X) :
+    deterministicMetropolisHastings f 0 = Kernel.id := by
+  rw [deterministicMetropolisHastings_def]
+  exact metropolisHastings_zero _
+
 variable {f : X → X} {a : X → ℝ≥0∞}
+
+/-- If every proposal is accepted, the deterministic-proposal kernel moves to `f x`. -/
+@[simp]
+theorem deterministicMetropolisHastings_one (hf : Measurable f) :
+    deterministicMetropolisHastings f 1 = Kernel.deterministic f hf := by
+  have := IsMarkovKernel.map Kernel.id hf
+  rw [deterministicMetropolisHastings_def, ← Kernel.id_map hf]
+  exact metropolisHastings_one _
 
 /-- The accepted part of the deterministic-proposal kernel puts the mass `a x` at `f x`. -/
 private theorem withDensity_id_map_apply (hf : Measurable f) (ha : Measurable a) (x : X) :
@@ -266,7 +282,8 @@ private theorem isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one
   have hcancel : j x * (p x * j (f x)) = p x := by
     rw [mul_left_comm, hx, mul_one]
   simp only [Pi.mul_apply, hpa]
-  rw [hff x, mul_min, hcancel, mul_comm (j x), min_comm]
+  simp only [hff x, mul_min, hcancel]
+  ac_rfl
 
 /-- **Involutive Metropolis–Hastings with a Jacobian factor.** Let a measurable involution `f`
 map the σ-finite measure `lam` to `lam.withDensity j`. For a measurable density `p` with finite
