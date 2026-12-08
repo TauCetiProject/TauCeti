@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Cluster.Seed.Exchange
 import TauCeti.Algebra.Group.FreeAbelianCharacter
 import TauCeti.Algebra.Order.Ring.PosPart.Mul
 import Mathlib.Algebra.Field.Rat
-import Mathlib.Tactic.Group
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -82,26 +81,24 @@ private theorem gauge_exchange_exponent_prod {𝕂 R I K : Type*} [CommMonoidWit
     e k * (∏ i, g i ^ (-d.dividedColumn k i)) ^ l * (∏ i, g i ^ (d.exchangeExponent k l i)) =
       e k * (g (row k))⁻¹ * ∏ i, g i ^ (d.exchange.matrix i k)⁻ := by
   classical
-  rw [← Finset.prod_pow]
-  simp only [← zpow_natCast, ← zpow_mul]
-  rw [mul_assoc, ← Finset.prod_mul_distrib,
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (row k)),
-    ← Finset.mul_prod_erase Finset.univ (fun i ↦ g i ^ (d.exchange.matrix i k)⁻)
-      (Finset.mem_univ (row k))]
-  simp only [d.dividedColumn_row_self, neg_zero, zero_mul, d.exchangeExponent_apply_row_self,
-    zpow_neg_one, d.exchange.matrix_row_self, negPart_zero, zpow_zero, one_mul]
-  have hrest : ∏ i ∈ Finset.univ.erase (row k),
-      g i ^ (-d.dividedColumn k i * (l : ℤ)) * g i ^ d.exchangeExponent k l i =
-      ∏ i ∈ Finset.univ.erase (row k), g i ^ (d.exchange.matrix i k)⁻ := by
-    refine Finset.prod_congr rfl fun i hi ↦ ?_
-    have hik : i ≠ row k := Finset.ne_of_mem_erase hi
-    rw [← zpow_add, d.exchangeExponent_apply_of_ne k l hik, Nat.cast_sub hl]
-    congr 1
-    have hp := posPart_sub_negPart (d.dividedColumn k i)
-    rw [← d.mul_dividedColumn k i, negPart_mul_of_nonneg_left (Int.natCast_nonneg _)]
-    linear_combination (l : ℤ) * hp
-  rw [hrest]
-  group
+  calc
+    _ = e k * ∏ i, g i ^ (-d.dividedColumn k i * (l : ℤ) + d.exchangeExponent k l i) := by
+      simp only [zpow_add, zpow_mul, Finset.prod_mul_distrib, zpow_natCast, Finset.prod_pow,
+        mul_assoc]
+    _ = e k * ∏ i, g i ^ ((if i = row k then -1 else 0) + (d.exchange.matrix i k)⁻) := by
+      congr 1
+      refine Finset.prod_congr rfl fun i _ ↦ congrArg (fun n : ℤ ↦ g i ^ n) ?_
+      by_cases hi : i = row k
+      · subst i
+        simp only [d.dividedColumn_row_self, d.exchangeExponent_apply_row_self,
+          d.exchange.matrix_row_self, negPart_zero, neg_zero, zero_mul, zero_add, ite_eq_left,
+          add_zero]
+      · rw [ite_eq_right hi, zero_add, d.exchangeExponent_apply_of_ne k l hi, Nat.cast_sub hl,
+          ← d.mul_dividedColumn k i, negPart_mul_of_nonneg_left (Int.natCast_nonneg _)]
+        linear_combination (l : ℤ) * posPart_sub_negPart (d.dividedColumn k i)
+    _ = _ := by
+      simp only [zpow_add, apply_ite, zpow_neg_one, zpow_zero, Finset.prod_mul_distrib,
+        Fintype.prod_ite_eq', mul_assoc]
 
 /-! ### Explicit gauge equivalence -/
 
@@ -470,46 +467,47 @@ theorem mutatedPolyGauge_one_one (s : Seed c row u B) (k : K) :
     simp
   · simp [mutatedPolyGauge_of_ne _ _ _ _ hj]
 
-private theorem mutated_dilation_prod_eq {g : I → Rˣ}
-    (s : Seed c row u B) {k j : K} (hj : j ≠ k) :
-    (g (row k) ^ s.state.dividedColumn j (row k))⁻¹ *
-      (∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ s.state.dividedColumn j (row k)) *
-      (g (row k) ^ s.state.dividedColumn j (row k))⁻¹ *
-      ∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i) =
-      (∏ i, g i ^ (-s.state.exchange.matrix i k)) ^ (s.state.dividedColumn j (row k))⁺ *
-        ∏ i, g i ^ (-s.state.dividedColumn j i) := by
-  set b := s.state.dividedColumn j (row k)
-  rw [← Finset.prod_zpow, mul_assoc (_ * _) (_ ^ _)⁻¹ _]
-  have hL :
-      ((g (row k) ^ b)⁻¹ * ∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b) *
-        ((g (row k) ^ b)⁻¹ * ∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i)) =
-      (g (row k) ^ b)⁻¹ * (g (row k) ^ b)⁻¹ *
-        ∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b *
-          g i ^ (-(s.state.mutation c k).dividedColumn j i) := by
-    rw [mul_mul_mul_comm, ← Finset.prod_mul_distrib]
-  rw [hL, ← Finset.prod_mul_distrib]
-  simp only [← zpow_mul]
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (row k)),
-    ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ (row k)), ← mul_assoc]
-  have hrow : (g (row k) ^ b)⁻¹ * (g (row k) ^ b)⁻¹ *
-      (g (row k) ^ ((s.state.exchange.matrix (row k) k)⁻ * b) *
-        g (row k) ^ (-(s.state.mutation c k).dividedColumn j (row k))) =
-      g (row k) ^ (-s.state.exchange.matrix (row k) k * (b⁺ : ℤ)) *
-        g (row k) ^ (-s.state.dividedColumn j (row k)) := by
-    simp [s.state.exchange.matrix_row_self, b]
-  rw [hrow]
-  congr 1
-  refine Finset.prod_congr rfl fun i hi ↦ ?_
-  have hik : i ≠ row k := Finset.ne_of_mem_erase hi
-  rw [← zpow_add, ← zpow_add, s.state.dividedColumn_mutation c k j i]
-  simp only [hik, hj, or_self, ↓reduceIte,
-    ← posPart_mul_of_nonneg_left (Int.natCast_nonneg _),
-    ← negPart_mul_of_nonneg_left (Int.natCast_nonneg _), s.state.mul_dividedColumn]
-  congr 1
-  have hB := posPart_sub_negPart (s.state.exchange.matrix i k)
-  have hb := posPart_sub_negPart (s.state.dividedColumn j (row k))
-  linear_combination -(((s.state.dividedColumn j (row k))⁺ : ℤ) * hB +
-    (s.state.exchange.matrix i k)⁻ * hb)
+private theorem mutated_dilation_prod_eq (s : Seed c row u B) (g : I → Rˣ) (e : K → Rˣ)
+    {k j : K} (hj : j ≠ k) :
+    (∏ i, mutatedCoordGauge s g e k i ^ (-(s.state.mutation c k).dividedColumn j i)) =
+      e k ^ s.state.dividedColumn j (row k) *
+        ((∏ i, g i ^ (-s.state.exchange.matrix i k)) ^ ((s.state.dividedColumn j (row k))⁺ : ℤ) *
+          ∏ i, g i ^ (-s.state.dividedColumn j i)) := by
+  set b := s.state.dividedColumn j (row k) with hb
+  let n (i : I) := -(s.state.mutation c k).dividedColumn j i
+  have hn : n (row k) = b := by
+    simp only [n, ExchangeData.dividedColumn_mutation_row, neg_neg, b]
+  calc
+    (∏ i, mutatedCoordGauge s g e k i ^ n i) =
+        (∏ i, g i ^ n i) / g (row k) ^ b * s.gaugeExchangeFactor g e k ^ b := by
+      simp_rw [mutatedCoordGauge_def, Function.apply_update (fun i (x : Rˣ) ↦ x ^ n i)]
+      rw [Pi.update_eq_div_mul_mulSingle]
+      simp only [Pi.mul_apply, Pi.div_apply, Finset.prod_mul_distrib, Finset.prod_div_distrib,
+        Fintype.prod_pi_mulSingle', hn]
+    -- Removing the old factor and expanding the exchange factor each contributes `-b` at row `k`.
+    _ = e k ^ b * ∏ i, g i ^ (n i + (if i = row k then -(b + b) else 0) +
+        (s.state.exchange.matrix i k)⁻ * b) := by
+      simp only [gaugeExchangeFactor_def, zpow_add, zpow_mul, mul_zpow, inv_zpow',
+        Finset.prod_mul_distrib, Finset.prod_zpow]
+      simp only [apply_ite, zpow_zero, Fintype.prod_ite_eq', zpow_neg, zpow_add, div_eq_mul_inv,
+        mul_inv_rev]
+      simp only [mul_assoc, mul_left_comm _ (e k ^ b)]
+    _ = e k ^ b * ∏ i, g i ^ (-s.state.exchange.matrix i k * (b⁺ : ℤ) -
+        s.state.dividedColumn j i) := by
+      congr 1
+      refine Finset.prod_congr rfl fun i _ ↦ congrArg (fun m : ℤ ↦ g i ^ m) ?_
+      by_cases hi : i = row k
+      · subst i
+        simp only [hn, ite_eq_left, s.state.exchange.matrix_row_self, negPart_zero, neg_zero,
+          zero_mul, add_zero, zero_sub, ← hb]
+        omega
+      · simp only [n, ExchangeData.dividedColumn_mutation, hi, hj, or_self, ↓reduceIte, add_zero,
+          ← posPart_mul_of_nonneg_left (Int.natCast_nonneg _),
+          ← negPart_mul_of_nonneg_left (Int.natCast_nonneg _), s.state.mul_dividedColumn, ← hb]
+        linear_combination -((b⁺ : ℤ) * posPart_sub_negPart (s.state.exchange.matrix i k) +
+          (s.state.exchange.matrix i k)⁻ * posPart_sub_negPart b)
+    _ = _ := by
+      simp only [sub_eq_add_neg, zpow_add, zpow_mul, Finset.prod_mul_distrib, Finset.prod_zpow]
 
 omit [DecidableEq K] in
 private theorem prod_neg_dividedColumn_pow_degree (s : Seed c row u B) (g : I → Rˣ) (k : K) :
@@ -527,32 +525,11 @@ private theorem mutated_dilation_eq {g : I → Rˣ} {e : K → Rˣ}
       (∏ i, mutatedCoordGauge s g e k i ^ (-(s.state.mutation c k).dividedColumn j i)) *
         ((s.state.polynomial k).map c.toScalar).dilationFactor
           (s.state.dividedColumn j (row k)) := by
-  set b := s.state.dividedColumn j (row k)
-  rw [h.dividedColumn_eq j (row k), h.polynomial_eq k, ExchangePolynomial.dilationFactor_scale,
-    ExchangePolynomial.dilationFactor_dilate]
-  rw [ExchangePolynomial.degree_map, prod_neg_dividedColumn_pow_degree,
-    mutatedCoordGauge_def]
-  simp_rw [Function.apply_update (fun i (x : Rˣ) ↦ x ^ (-(s.state.mutation c k).dividedColumn j i))]
-  rw [Finset.prod_update_of_mem (Finset.mem_univ (row k))]
-  have hprod_split := Finset.prod_eq_mul_prod_sdiff_singleton_of_mem
-    (f := fun i ↦ g i ^ (-(s.state.mutation c k).dividedColumn j i)) (Finset.mem_univ (row k))
-  rw [eq_inv_mul_iff_mul_eq.mpr hprod_split.symm, ExchangeData.dividedColumn_mutation_row, neg_neg]
-  have hy : (gaugeExchangeFactor s g e k) ^ b = e k ^ b * (g (row k) ^ b)⁻¹ *
-      ∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b := by
-    simp [gaugeExchangeFactor_def, mul_zpow, inv_zpow', Finset.prod_zpow]
-  rw [hy]
-  calc
-    e k ^ b *
-          ((∏ i, g i ^ (-s.state.exchange.matrix i k)) ^ (b⁺ : ℤ) *
-            ((s.state.polynomial k).map c.toScalar).dilationFactor b) *
-        ∏ i, g i ^ (-s.state.dividedColumn j i) =
-      e k ^ b *
-          ((∏ i, g i ^ (-s.state.exchange.matrix i k)) ^ (b⁺ : ℤ) *
-            ∏ i, g i ^ (-s.state.dividedColumn j i)) *
-        ((s.state.polynomial k).map c.toScalar).dilationFactor b := by ac_rfl
-    _ = _ := by
-      rw [← mutated_dilation_prod_eq s hj]
-      ac_rfl
+  simp only [h.dividedColumn_eq j (row k), h.polynomial_eq k,
+    ExchangePolynomial.dilationFactor_scale, ExchangePolynomial.dilationFactor_dilate,
+    ExchangePolynomial.degree_map, prod_neg_dividedColumn_pow_degree,
+    mutated_dilation_prod_eq s g e hj]
+  ac_rfl
 
 private theorem mutated_polynomial_eq_self {g : I → Rˣ} {e : K → Rˣ}
     {s : Seed c row u B} {s' : Seed c' row u B} (h : IsGaugeEquivBy g e s s') (k : K) :
