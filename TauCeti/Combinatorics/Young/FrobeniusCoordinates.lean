@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.Durfee
 public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.Combinatorics.Young.Interlacing
+public import TauCeti.GroupTheory.Perm.Inversion
 
 /-!
 # Frobenius coordinates and hook diagrams
@@ -23,6 +24,13 @@ right and strictly below it. This file proves the four basic facts about them:
   `j ≤ i + aᵢ`, and symmetrically below the diagonal;
 * transposition exchanges the two sequences.
 
+For a diagram with at most `n` rows, the leg lengths `b₀ > ⋯ > b_(r-1)` and the numbers `i - μᵢ`
+for `r ≤ i < n`, where `μᵢ` is the length of row `i`, are complementary in `{0, …, n - 1}`.
+Listing the first family and then the second is a permutation of `{0, …, n - 1}`, the *Frobenius
+shuffle*. Its inversions are the cells of the diagram strictly below the diagonal, so its sign is
+`(-1)^(b₀ + ⋯ + b_(r-1))`. This is the combinatorial input to Giambelli's formula, which reads the
+Schur function of a diagram off the Jacobi--Trudi matrix with its columns shuffled in this way.
+
 The *hook diagram* `(a | b)` has one row of `a + 1` cells and `b` further cells in its first
 column; it is the diagram with the single pair of Frobenius coordinates `(a | b)`. The diagram of
 the partition `(1ⁿ⁺¹)` is the hook `(0 | n)`, the diagram of `(n + 1)` is `(n | 0)`, and the
@@ -33,6 +41,8 @@ rule from which the hook Schur functions are computed.
 ## Main definitions
 
 * `YoungDiagram.frobeniusCoordinates`: the list of Frobenius coordinates of a diagram.
+* `YoungDiagram.frobeniusShuffle`, `YoungDiagram.frobeniusShufflePerm`: the Frobenius shuffle,
+  as a function `ℕ → ℕ` and as a permutation of `Fin n`.
 * `TauCeti.hookDiagram a b`: the hook diagram `(a | b)`.
 
 ## Main results
@@ -44,6 +54,10 @@ rule from which the hook Schur functions are computed.
   `|μ| = r + ∑ᵢ aᵢ + ∑ᵢ bᵢ`.
 * `YoungDiagram.frobeniusCoordinates_injective`: the coordinates determine the diagram.
 * `YoungDiagram.frobeniusCoordinates_transpose`: transposition swaps the two sequences.
+* `YoungDiagram.frobeniusShuffle_lt_frobeniusShuffle_iff`: the inversions of the Frobenius shuffle
+  are the cells below the diagonal.
+* `YoungDiagram.sign_frobeniusShufflePerm`: the sign of the Frobenius shuffle is
+  `(-1)^(b₀ + ⋯ + b_(r-1))`.
 * `TauCeti.frobeniusCoordinates_hookDiagram`: the hook `(a | b)` has Frobenius coordinates
   `(a | b)`.
 * `TauCeti.interlacedBy_hookDiagram_zero_iff`: the diagrams interlaced by a column.
@@ -188,6 +202,136 @@ theorem frobeniusCoordinates_injective : Function.Injective frobeniusCoordinates
     exact and_congr_right fun hi ↦ by rw [(hc i hi).1]
   · rw [mk_mem_iff_of_ge _ hij, mk_mem_iff_of_ge _ hij, ← hr]
     exact and_congr_right fun hj ↦ by rw [(hc j hj).2]
+
+/-! ### The Frobenius shuffle -/
+
+section FrobeniusShuffle
+
+/-- The **Frobenius shuffle** of a Young diagram `μ` with Durfee size `r`: an index `x < r` goes to
+the leg length `bₓ` of the diagonal cell `(x, x)`, and an index `x ≥ r` goes to `x - μₓ`, where
+`μₓ` is the length of row `x`. The leg lengths `b₀ > ⋯ > b_(r-1)` and the numbers `x - μₓ` for
+`r ≤ x < n` are complementary in `{0, …, n - 1}` whenever `μ` has at most `n` rows, so this is a
+permutation (`YoungDiagram.frobeniusShufflePerm`). -/
+def frobeniusShuffle (x : ℕ) : ℕ :=
+  if x < μ.durfeeSize then μ.legLength (x, x) else x - μ.rowLen x
+
+theorem frobeniusShuffle_def (x : ℕ) :
+    μ.frobeniusShuffle x =
+      if x < μ.durfeeSize then μ.legLength (x, x) else x - μ.rowLen x :=
+  (rfl)
+
+/-- Two indices `x < y` are put out of order by the Frobenius shuffle when the cell `(y, x)` lies
+in the diagram, and in order otherwise. -/
+private theorem frobeniusShuffle_lt_frobeniusShuffle_or {x y : ℕ} (hxy : x < y) :
+    ((y, x) ∈ μ ∧ μ.frobeniusShuffle y < μ.frobeniusShuffle x) ∨
+      ((y, x) ∉ μ ∧ μ.frobeniusShuffle x < μ.frobeniusShuffle y) := by
+  have hdiag : ∀ z, (z, z) ∈ μ ↔ z < μ.durfeeSize := μ.mk_mem_iff_lt_durfeeSize
+  have hrow : ∀ {i j}, (i, j) ∈ μ ↔ j < μ.rowLen i := mem_iff_lt_rowLen
+  have hcol : ∀ {i j}, (i, j) ∈ μ ↔ i < μ.colLen j := mem_iff_lt_colLen
+  simp only [frobeniusShuffle, legLength_def]
+  by_cases hy : y < μ.durfeeSize
+  · -- both indices lie in the Durfee square, and `(y, x)` is a cell of the square
+    have hyx : (y, x) ∈ μ := μ.up_left_mem le_rfl hxy.le ((hdiag y).mpr hy)
+    have := hcol.mp ((hdiag y).mpr hy)
+    have := μ.colLen_anti x y hxy.le
+    left
+    simp only [hy, hxy.trans hy, ↓reduceIte]
+    exact ⟨hyx, by omega⟩
+  by_cases hx : x < μ.durfeeSize
+  · -- `x` lies in the Durfee square and `y` below it
+    have := hcol.mp ((hdiag x).mpr hx)
+    have := hrow.not.mp (mt (hdiag y).mp hy)
+    simp only [hx, hy, ↓reduceIte]
+    by_cases hyx : (y, x) ∈ μ
+    · have := hrow.mp hyx
+      have := hcol.mp hyx
+      exact Or.inl ⟨hyx, by omega⟩
+    · have := hrow.not.mp hyx
+      have := hcol.not.mp hyx
+      exact Or.inr ⟨hyx, by omega⟩
+  · -- both indices lie below the Durfee square, where `(y, x)` would force `(x, x)` into `μ`
+    have hyx : (y, x) ∉ μ := fun h ↦ hx ((hdiag x).mp (μ.up_left_mem hxy.le le_rfl h))
+    have := hrow.not.mp (mt (hdiag x).mp hx)
+    have := μ.rowLen_anti x y hxy.le
+    simp only [hx, hy, ↓reduceIte]
+    exact Or.inr ⟨hyx, by omega⟩
+
+/-- **The inversions of the Frobenius shuffle are the cells below the diagonal**: for `x < y`, the
+shuffle puts `x` and `y` out of order exactly when `(y, x)` is a cell of the diagram. -/
+theorem frobeniusShuffle_lt_frobeniusShuffle_iff {x y : ℕ} (hxy : x < y) :
+    μ.frobeniusShuffle y < μ.frobeniusShuffle x ↔ (y, x) ∈ μ := by
+  rcases μ.frobeniusShuffle_lt_frobeniusShuffle_or hxy with ⟨h, hlt⟩ | ⟨h, hlt⟩
+  · exact iff_of_true hlt h
+  · exact iff_of_false hlt.not_gt h
+
+private theorem frobeniusShuffle_lt {n x : ℕ} (hn : μ.colLen 0 ≤ n) (hx : x < n) :
+    μ.frobeniusShuffle x < n := by
+  have := μ.colLen_anti 0 x (Nat.zero_le x)
+  rw [frobeniusShuffle_def, legLength_def]
+  split_ifs with h
+  · have := mem_iff_lt_colLen.mp ((μ.mk_mem_iff_lt_durfeeSize x).mpr h)
+    dsimp only
+    omega
+  · omega
+
+variable {μ} {n : ℕ}
+
+/-- The Frobenius shuffle of a diagram with at most `n` rows, as a permutation of `Fin n`. -/
+noncomputable def frobeniusShufflePerm (hn : μ.colLen 0 ≤ n) : Equiv.Perm (Fin n) :=
+  Equiv.ofBijective (fun x ↦ ⟨μ.frobeniusShuffle x, μ.frobeniusShuffle_lt hn x.isLt⟩) <|
+    Finite.injective_iff_bijective.mp fun x y hxy ↦ by
+      have hxy' : μ.frobeniusShuffle x = μ.frobeniusShuffle y := congrArg Fin.val hxy
+      by_contra hne
+      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
+      · rcases μ.frobeniusShuffle_lt_frobeniusShuffle_or h with ⟨-, h'⟩ | ⟨-, h'⟩ <;> omega
+      · rcases μ.frobeniusShuffle_lt_frobeniusShuffle_or h with ⟨-, h'⟩ | ⟨-, h'⟩ <;> omega
+
+@[simp]
+theorem frobeniusShufflePerm_apply_val (hn : μ.colLen 0 ≤ n) (x : Fin n) :
+    (frobeniusShufflePerm hn x : ℕ) = μ.frobeniusShuffle x :=
+  (rfl)
+
+/-- The Frobenius shuffle has `b₀ + ⋯ + b_(r-1)` inversions, the total leg length of the diagonal
+cells: one for each cell strictly below the diagonal. -/
+theorem card_inversions_frobeniusShufflePerm (hn : μ.colLen 0 ≤ n) :
+    #(univ.inversions (frobeniusShufflePerm hn)) =
+      ∑ i ∈ range μ.durfeeSize, μ.legLength (i, i) := by
+  have hcond : ∀ x y : Fin n, (x < y ∧ frobeniusShufflePerm hn y < frobeniusShufflePerm hn x) ↔
+      ((x : ℕ) < y ∧ (y : ℕ) < μ.colLen x) := fun x y ↦ by
+    rw [Fin.lt_def, Fin.lt_def, frobeniusShufflePerm_apply_val, frobeniusShufflePerm_apply_val,
+      ← mem_iff_lt_colLen]
+    exact and_congr_right μ.frobeniusShuffle_lt_frobeniusShuffle_iff
+  -- the inversions with first entry `x` are the cells of column `x` strictly below row `x`
+  have hfiber : ∀ x : Fin n, (∑ y : Fin n,
+      if (x : ℕ) < y ∧ (y : ℕ) < μ.colLen x then 1 else 0) = μ.legLength (x, x) := fun x ↦ by
+    have := μ.colLen_anti 0 x (Nat.zero_le _)
+    have hfilter : (range n).filter (fun y ↦ (x : ℕ) < y ∧ y < μ.colLen x) =
+        Ioo (x : ℕ) (μ.colLen x) := by
+      ext y
+      simp only [mem_filter, mem_range, mem_Ioo]
+      omega
+    rw [Fin.sum_univ_eq_sum_range (fun y ↦ if (x : ℕ) < y ∧ y < μ.colLen x then 1 else 0),
+      sum_boole, hfilter, Nat.card_Ioo, legLength_def]
+    simp only [Nat.cast_id]
+  have hr : μ.durfeeSize ≤ n := (μ.colLen_zero_eq_durfeeSize_add ▸ Nat.le_add_right _ _).trans hn
+  rw [inversions_univ, card_filter, Fintype.sum_prod_type]
+  simp only [hcond, hfiber]
+  rw [Fin.sum_univ_eq_sum_range (fun x ↦ μ.legLength (x, x))]
+  refine (sum_subset (range_subset_range.mpr hr) fun x _ hx ↦ ?_).symm
+  have := mt mem_iff_lt_colLen.mpr ((μ.mk_mem_iff_lt_durfeeSize x).not.mpr (by simpa using hx))
+  rw [legLength_def]
+  dsimp only
+  omega
+
+/-- The sign of the Frobenius shuffle is `(-1)` to the total leg length `b₀ + ⋯ + b_(r-1)` of the
+diagonal cells. -/
+@[simp]
+theorem sign_frobeniusShufflePerm (hn : μ.colLen 0 ≤ n) :
+    Equiv.Perm.sign (frobeniusShufflePerm hn) =
+      (-1) ^ ∑ i ∈ range μ.durfeeSize, μ.legLength (i, i) := by
+  rw [TauCeti.sign_eq_neg_one_pow_card_inversion, card_inversions_frobeniusShufflePerm]
+
+end FrobeniusShuffle
 
 end YoungDiagram
 
