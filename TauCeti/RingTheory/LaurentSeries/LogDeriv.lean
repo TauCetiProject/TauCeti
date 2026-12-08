@@ -116,7 +116,7 @@ theorem coeff_neg_one_logDeriv [IsDomain R] (u : R⸨X⸩ˣ) :
 
 /-- **Logarithmic derivatives over a `ℚ`-algebra**: a Laurent series without coefficients below
 `X⁻¹` whose residue is an integer `m` is the logarithmic derivative of the unit
-`Xᵐ exp (∫ g dX)`, where `g` is its power series part. -/
+`Xᵐ exp (∫ g dX)`, where `g` is its regular part (the coefficients of degree `≥ 0`). -/
 theorem exists_logDeriv_eq [Algebra ℚ R] {f : R⸨X⸩} (hf : ∀ n < -1, f.coeff n = 0) {m : ℤ}
     (hm : f.coeff (-1) = m) : ∃ u : R⸨X⸩ˣ, (laurentSeriesDerivation R).logDeriv (.ofMul u) = f := by
   -- Split `f` as `m X⁻¹ + g` with `g` a power series.

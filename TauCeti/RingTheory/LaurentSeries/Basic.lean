@@ -66,7 +66,8 @@ derivative `f' / f` is the order of `f`.
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
-* `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`: over an integral domain, every unit of `R⸨X⸩`
+* `TauCeti.LaurentSeries.isUnit_coeff_order` and `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`:
+  over an integral domain, the leading coefficient of a unit of `R⸨X⸩` is a unit, and every unit
   is `Xⁿ v` with `n` its order and `v` a unit power series.
 * `TauCeti.LaurentSeries.orderTop_eval₂_C` and `TauCeti.LaurentSeries.leadingCoeff_eval₂_C`: the
   order and leading coefficient of a polynomial evaluated at a series of negative order.
@@ -248,6 +249,11 @@ theorem algebraMap_isUnit_X_unit_eq_unitX {R : Type*} [CommRing R] :
     (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)).unit = unitX :=
   Units.ext (by simp)
 
+/-- Over an integral domain, the leading coefficient of a unit of `R⸨X⸩` is a unit. -/
+theorem isUnit_coeff_order {R : Type*} [CommRing R] [IsDomain R] (u : R⸨X⸩ˣ) :
+    IsUnit ((u : R⸨X⸩).coeff (u : R⸨X⸩).order) :=
+  HahnSeries.leadingCoeff_eq (x := (u : R⸨X⸩)) ▸ HahnSeries.isUnit_iff.mp u.isUnit
+
 /-- **Units of Laurent series over an integral domain** are the products `Xⁿ v` of a power of `X`,
 the order `n` of the unit, and a unit power series `v`: the leading coefficient of a unit is a
 unit. -/
@@ -257,9 +263,8 @@ theorem exists_eq_unitX_zpow_mul {R : Type*} [CommRing R] [IsDomain R] (u : R⸨
   set x : R⸨X⸩ := ↑u
   have hv : IsUnit x.powerSeriesPart := by
     rw [PowerSeries.isUnit_iff_constantCoeff, ← PowerSeries.coeff_zero_eq_constantCoeff_apply,
-      _root_.LaurentSeries.powerSeriesPart_coeff, Nat.cast_zero, add_zero,
-      ← HahnSeries.leadingCoeff_eq, ← HahnSeries.isUnit_iff]
-    exact u.isUnit
+      _root_.LaurentSeries.powerSeriesPart_coeff, Nat.cast_zero, add_zero]
+    exact isUnit_coeff_order u
   refine ⟨hv.unit, Units.ext ?_⟩
   rw [Units.val_mul, val_unitX_zpow, Units.coe_map, MonoidHom.coe_ofClass, IsUnit.unit_spec]
   exact (_root_.LaurentSeries.single_order_mul_powerSeriesPart x).symm

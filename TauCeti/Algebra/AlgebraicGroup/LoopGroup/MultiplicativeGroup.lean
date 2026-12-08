@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.CongruenceSubgroup
 import Mathlib.Algebra.DualNumber
+import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
 # Loops in the multiplicative group
@@ -93,9 +94,7 @@ theorem exists_eq_single_mul_ofPowerSeries [IsDomain R]
           single n (a : R) * ofPowerSeries ℤ R (pointsMulEquiv u : R⟦X⟧ˣ) := by
   set x : LaurentSeries R := (pointsMulEquiv g).val
   -- The leading coefficient `a` of `x` is the constant coefficient of its power series part.
-  have ha : IsUnit (x.coeff x.order) := by
-    rw [← leadingCoeff_eq, ← HahnSeries.isUnit_iff]
-    exact (pointsMulEquiv g).isUnit
+  have ha : IsUnit (x.coeff x.order) := TauCeti.LaurentSeries.isUnit_coeff_order _
   set a : Rˣ := ha.unit
   set q : R⟦X⟧ := PowerSeries.C ((a⁻¹ : Rˣ) : R) * x.powerSeriesPart
   have hq : constantCoeff q = 1 := by
