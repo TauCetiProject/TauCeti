@@ -51,7 +51,8 @@ open Finset
 variable {X Y : Type*}
 
 /-- A set of input pairs is a monochromatic rectangle of `f` when it is a product
-`A ×ˢ B` on which `f` takes a single value. -/
+`A ×ˢ B` on which `f` takes a single value. The empty set is one; the parts of a
+`Finpartition` are nonempty. -/
 def IsMonoRectangle (f : X → Y → Bool) (R : Finset (X × Y)) : Prop :=
   (∃ (A : Finset X) (B : Finset Y), R = A ×ˢ B) ∧ ∃ b : Bool, ∀ q ∈ R, f q.1 q.2 = b
 

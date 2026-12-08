@@ -26,8 +26,8 @@ The communication complexity `D(f)` of `f : X → Y → Bool` is the infimum of 
 protocols that compute `f`. When `X` is finite, the protocol in which Alice sends her input and
 Bob sends the answer computes `f`, and then `D(f)` is the least depth of a protocol that computes
 `f`. When no protocol computes `f`, the convention `sInf ∅ = 0` gives the value `D(f) = 0`, so
-the statements about `D(f)` assume that some protocol computes `f` or that `X` or `Y` is
-finite.
+the statements that need the infimum to be attained assume that some protocol computes `f` or
+that `X` or `Y` is finite.
 
 ## Main definitions
 
@@ -205,7 +205,7 @@ open Protocol
 variable {X Y : Type*}
 
 /-- The deterministic communication complexity `D(f)`: the least depth of a protocol whose
-output on every pair of inputs is `f x y`. -/
+output on every pair of inputs is `f x y`. When no protocol computes `f`, the value is `0`. -/
 noncomputable def commComplexity (f : X → Y → Bool) : ℕ :=
   sInf {d | ∃ p : Protocol X Y Bool, (∀ x y, p.eval x y = f x y) ∧ p.depth ≤ d}
 
