@@ -793,3 +793,58 @@ theorem MulEquiv.isIrreducible_comp_equiv_iff (e : H ≃* K) (ρ : Representatio
   e.toMonoidHom.isIrreducible_comp_surjective_iff e.surjective ρ
 
 end Irreducible
+
+/-! ### Products of subrepresentations -/
+
+section Prod
+
+variable {A G : Type*} [CommRing A] [Monoid G] {V W : Type*} [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W] {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- The product of two subrepresentations is a subrepresentation of the product
+representation: its carrier is the product of the carriers, and the product action preserves
+it factor by factor. -/
+def Subrepresentation.prod (Lρ : Subrepresentation ρ) (Lσ : Subrepresentation σ) :
+    Subrepresentation (ρ.prod σ) where
+  toSubmodule := Lρ.toSubmodule.prod Lσ.toSubmodule
+  apply_mem_toSubmodule g _ hv :=
+    ⟨Lρ.apply_mem_toSubmodule g hv.1, Lσ.apply_mem_toSubmodule g hv.2⟩
+
+/-- The submodule underlying a product of subrepresentations is the product of the
+submodules. -/
+@[simp]
+theorem Subrepresentation.toSubmodule_prod (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) :
+    (Lρ.prod Lσ).toSubmodule = Submodule.prod Lρ.toSubmodule Lσ.toSubmodule :=
+  rfl
+
+/-- A pair lies in the product of two subrepresentations exactly when its components lie in
+the factors. -/
+@[simp]
+theorem Subrepresentation.mem_prod (Lρ : Subrepresentation ρ) (Lσ : Subrepresentation σ)
+    {v : V × W} :
+    v ∈ (Lρ.prod Lσ).toSubmodule ↔ v.1 ∈ Lρ.toSubmodule ∧ v.2 ∈ Lσ.toSubmodule :=
+  Submodule.mem_prod
+
+/-- The representation on a product of subrepresentations is the product of the
+representations on the factors, under the canonical identification of the carriers. The
+intertwining identity holds definitionally: both sides send `v` to
+`(ρ g v.1, σ g v.2)` componentwise. -/
+noncomputable def Subrepresentation.prodEquivProd (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) :
+    Representation.Equiv (Lρ.prod Lσ).toRepresentation
+      (Representation.prod Lρ.toRepresentation Lσ.toRepresentation) where
+  toLinearEquiv := Submodule.prodEquiv Lρ.toSubmodule Lσ.toSubmodule
+  isIntertwining' g := by
+    ext v <;> rfl
+
+/-- The canonical identification of a product of subrepresentations with the product of the
+factors sends `v` to the pair of its components. -/
+@[simp]
+theorem Subrepresentation.prodEquivProd_apply (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) (v : (Lρ.prod Lσ).toSubmodule) :
+    Lρ.prodEquivProd Lσ v =
+      (⟨v.1.1, (Submodule.mem_prod.1 v.2).1⟩, ⟨v.1.2, (Submodule.mem_prod.1 v.2).2⟩) :=
+  rfl
+
+end Prod

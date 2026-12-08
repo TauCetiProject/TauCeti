@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.TensorProduct.Hom
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 public import TauCeti.RepresentationTheory.PermutationModule
@@ -210,6 +211,38 @@ theorem baseChangeSelfEquiv_symm_apply (ρ : Representation R G V) (v : V) :
   _root_.TensorProduct.lid_symm_apply v
 
 end BaseChange
+
+section BaseChangeProd
+
+variable {R : Type u} {A : Type v} [CommRing R] [CommRing A] [Algebra R A]
+variable {W : Type x} [AddCommGroup W] [Module R W] {X : Type x} [AddCommGroup X] [Module R X]
+
+/-- The base change of a product representation is the product of the base changes, as
+representations: the underlying linear equivalence is `TensorProduct.prodRight`. -/
+noncomputable def baseChangeProdEquiv
+    (ρ : Representation R G W) (σ : Representation R G X) :
+    Representation.Equiv ((ρ.prod σ).baseChange A)
+      ((ρ.baseChange A).prod (σ.baseChange A)) where
+  toLinearEquiv := TensorProduct.prodRight R A A W X
+  isIntertwining' g := by
+    refine LinearMap.ext fun z ↦ ?_
+    induction z using TensorProduct.inductionOn with
+    | tmul a w =>
+      simp [TensorProduct.prodRight_tmul, Representation.baseChange_apply,
+        LinearMap.baseChange_tmul]
+    | add x y hx hy =>
+      simp only [map_add]
+      rw [hx, hy]
+
+/-- The base change of a product representation sends a pure tensor `a ⊗ (w, x)` to the pair
+of pure tensors `(a ⊗ w, a ⊗ x)`. -/
+@[simp]
+theorem baseChangeProdEquiv_tmul (ρ : Representation R G W) (σ : Representation R G X)
+    (a : A) (w : W) (x : X) :
+    baseChangeProdEquiv ρ σ (a ⊗ₜ[R] (w, x)) = (a ⊗ₜ[R] w, a ⊗ₜ[R] x) := by
+  simp [baseChangeProdEquiv, TensorProduct.prodRight_tmul]
+
+end BaseChangeProd
 
 section AsAlgebraHom
 

@@ -153,4 +153,20 @@ theorem ofShrinkProdIso_inr_inv_apply (v : ofShrink ρ) :
       ← comp_hom_hom_hom_apply, Iso.inv_hom_id_assoc, biprod.inr_snd]
     simp
 
+/-- The representation carried by a biproduct in `FDRep` is the product of the
+representations carried by the factors. The biproduct hypotheses are explicit: at this
+generality (`R` a commutative ring, `G` a monoid) `HasBinaryBiproduct` for `FDRep` objects
+and for their shrinkings is not found by typeclass synthesis. -/
+noncomputable def biprodEquivProd (X Y : FDRep R G) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] :
+    Representation.Equiv (X ⊞ Y).ρ (Representation.prod X.ρ Y.ρ) :=
+  (FDRep.isoToEquiv
+    (biprod.mapIso
+      (((FDRep.ofShrinkEquiv X.ρ).symm.toLinearEquiv.toFDRepIso
+        fun g x ↦ LinearMap.congr_fun ((FDRep.ofShrinkEquiv X.ρ).symm.isIntertwining' g) x))
+      (((FDRep.ofShrinkEquiv Y.ρ).symm.toLinearEquiv.toFDRepIso
+        fun g x ↦ LinearMap.congr_fun ((FDRep.ofShrinkEquiv Y.ρ).symm.isIntertwining' g) x)) ≪≫
+      (FDRep.ofShrinkProdIso X.ρ Y.ρ).symm)).trans
+    (FDRep.ofShrinkEquiv (Representation.prod X.ρ Y.ρ))
+
 end FDRep
