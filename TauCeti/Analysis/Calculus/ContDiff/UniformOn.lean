@@ -210,29 +210,6 @@ theorem UniformContDiffOn.congr {n : ℕ} {G₂ : X → Y} (hGG : G =ᶠ[𝓝ˢ 
     exact uniformContDiffOn_succ_iff.2 ⟨hu.congr hGG.self_of_nhdsSet, G', fun x hx ↦
       (hG' x hx).congr_of_eventuallyEq (hGG.filter_mono (nhds_le_nhdsSet hx)).symm, hC, hG'n⟩
 
-private theorem uniformContDiffOn_neg_aux {Z : Type (max u v)} [NormedAddCommGroup Z]
-    [NormedSpace 𝕜 Z] {G : X → Z} {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
-    UniformContDiffOn 𝕜 n (fun x ↦ -G x) s := by
-  induction n generalizing Z with
-  | zero => exact uniformContinuous_neg.comp_uniformContinuousOn h
-  | succ n ih =>
-    obtain ⟨hu, G', hG', ⟨C, hC⟩, hG'n⟩ := uniformContDiffOn_succ_iff.1 h
-    exact uniformContDiffOn_succ_iff.2 ⟨uniformContinuous_neg.comp_uniformContinuousOn hu,
-      fun x ↦ -G' x, fun x hx ↦ (hG' x hx).neg,
-      ⟨C, fun x hx ↦ (norm_neg (G' x)).le.trans (hC x hx)⟩, ih hG'n⟩
-
-/-- The negative of a uniformly `C^n` function is uniformly `C^n`. -/
-theorem UniformContDiffOn.neg {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
-    UniformContDiffOn 𝕜 n (fun x ↦ -G x) s := by
-  cases n with
-  | zero => exact uniformContinuous_neg.comp_uniformContinuousOn h
-  | succ n =>
-    obtain ⟨hu, G', hG', ⟨C, hC⟩, hG'n⟩ := uniformContDiffOn_succ_iff.1 h
-    exact uniformContDiffOn_succ_iff.2 ⟨uniformContinuous_neg.comp_uniformContinuousOn hu,
-      fun x ↦ -G' x, fun x hx ↦ (hG' x hx).neg,
-      ⟨C, fun x hx ↦ (norm_neg (G' x)).le.trans (hC x hx)⟩,
-      uniformContDiffOn_neg_aux.{u, v, w} hG'n⟩
-
 private theorem uniformContDiffOn_continuousLinearMap_comp_aux {Y Z : Type (max u v)}
     [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] {G : X → Y}
     (L : Y →L[𝕜] Z) {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
@@ -262,6 +239,11 @@ theorem UniformContDiffOn.continuousLinearMap_comp {Z : Type v} [NormedAddCommGr
         (mul_le_mul_of_nonneg_left (hC x hx) (norm_nonneg _))⟩,
       uniformContDiffOn_continuousLinearMap_comp_aux.{u, v, w}
         (ContinuousLinearMap.compL 𝕜 X Y Z L) hG'n⟩
+
+/-- The negative of a uniformly `C^n` function is uniformly `C^n`. -/
+theorem UniformContDiffOn.neg {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
+    UniformContDiffOn 𝕜 n (fun x ↦ -G x) s := by
+  simpa using h.continuousLinearMap_comp (-ContinuousLinearMap.id 𝕜 Y)
 
 /-- **The derivative characterization of uniform regularity on an open set.** A function is
 uniformly `C^{n+1}` on an open set `s` if and only if it is differentiable and uniformly

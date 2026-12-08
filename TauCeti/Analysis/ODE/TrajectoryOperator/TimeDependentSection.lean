@@ -529,11 +529,9 @@ theorem contDiffAt_timeDependentTrajectorySection (hV : ∀ t, LipschitzWith K (
       ξ₀ := by
   -- Uniform continuity of the bundled `V'` makes the family `t ↦ (x ↦ V' x t)` uniformly
   -- equicontinuous on `s`.
-  have hV'e : UniformEquicontinuousOn (fun t x ↦ V' x t) s := by
-    refine Metric.uniformEquicontinuousOn_iff.2 fun ε hε ↦ ?_
-    obtain ⟨η, hη, hηV'⟩ := Metric.uniformContinuousOn_iff.1 hV'n.uniformContinuousOn ε hε
-    exact ⟨η, hη, fun x hx y hy hxy t ↦
-      (BoundedContinuousFunction.dist_coe_le_dist t).trans_lt (hηV' x hx y hy hxy)⟩
+  have hV'e : UniformEquicontinuousOn (fun t x ↦ V' x t) s :=
+    BoundedContinuousFunction.uniformEquicontinuousOn_of_uniformContinuousOn (fun _ _ ↦ rfl)
+      hV'n.uniformContinuousOn
   -- The superposition `t ↦ V' (f t)` along bounded continuous paths `f` with values in `s`; the
   -- Lipschitz constant bounds the derivatives at every time.
   have hΘ : ∀ f : ℝ →ᵇ F, ∃ Φ : ℝ →ᵇ (ℝ →ᵇ (F →L[ℝ] F)),
