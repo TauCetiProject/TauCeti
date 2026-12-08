@@ -277,6 +277,19 @@ theorem ambientEquiv_symm_apply (e : Isometry L M) (y : W) : e.ambientEquiv.symm
   rw [coe_symm]
   rfl
 
+/-- The rational linear equivalence underlying the identity isometry is the identity. -/
+@[simp]
+theorem toLinearEquiv_refl (L : IntegralLattice V) :
+    ((refl L : Isometry L L) : V ≃ₗ[ℚ] V) = LinearEquiv.refl ℚ V :=
+  (rfl)
+
+/-- The rational linear equivalence underlying a composed isometry is the composition of the
+underlying equivalences. -/
+@[simp]
+theorem toLinearEquiv_trans (e : Isometry L M) (f : Isometry M N) :
+    ((e.trans f : Isometry L N) : V ≃ₗ[ℚ] U) = (e : V ≃ₗ[ℚ] W).trans (f : W ≃ₗ[ℚ] U) :=
+  (rfl)
+
 @[simp]
 theorem ambientEquiv_refl (L : IntegralLattice V) :
     (refl L).ambientEquiv = LinearEquiv.refl ℤ V := by
