@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
 /-!
 # Specific limits for real sequences
@@ -15,7 +16,9 @@ sequences under eventual multiplicative step growth, with the comparison of two 
 sequences of different ratios, with the summability over `ℤ` of a geometric sequence cut off
 below, with the eventual bound `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for `θ < 1`, and with the eventual
 positivity at `+∞` of a power series whose coefficients are nonnegative from some index `m`
-onward and whose coefficient at `m` is positive.
+onward and whose coefficient at `m` is positive, and with the bound `c / (1 - q)` on the limsup
+of a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies
+`L ≤ aᵢ` for arbitrarily large `i`.
 
 ## Main results
 
@@ -31,6 +34,12 @@ onward and whose coefficient at `m` is positive.
   `θ k⁻ᵐ ≤ (k + 1)⁻ᵐ` for large natural `k`.
 * `TauCeti.eventually_pos_of_hasSum_mul_pow`: a real power series whose coefficients are
   nonnegative from some index `m` on, with a positive `m`-th coefficient, is eventually positive.
+* `TauCeti.limsup_le_div_one_sub_of_le_mul_add`: a sequence with eventual `aᵢ₊₁ ≤ q aᵢ + c`
+  and `0 ≤ q < 1` has `limsup aᵢ ≤ c / (1 - q)` if some real `L` satisfies `L ≤ aᵢ` for
+  arbitrarily large `i`.
+
+The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
+<https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
 -/
 
 public section
@@ -144,5 +153,27 @@ theorem eventually_pos_of_hasSum_mul_pow {c : ℕ → ℝ} {S : ℝ → ℝ} {m 
     refine lt_of_mul_lt_mul_right (hhead.trans_lt ?_) hy0.le
     nlinarith [pow_pos hy0 m]
   linarith [neg_abs_le (∑ k ∈ Finset.range m, c k * y ^ k)]
+
+/-- A real sequence eventually satisfying `a (i + 1) ≤ q a i + c` with `0 ≤ q < 1` has
+`limsup a ≤ c / (1 - q)` if some real `L` satisfies `L ≤ a i` for arbitrarily large `i`. -/
+theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
+    (ha : atTop.IsCoboundedUnder (· ≤ ·) a) {q c : ℝ} (hq : 0 ≤ q) (hq' : q < 1)
+    (h : ∀ᶠ i in atTop, a (i + 1) ≤ q * a i + c) :
+    limsup a atTop ≤ c / (1 - q) := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 h
+  have hbound (i : ℕ) : a (N + i) ≤ arithGeom q c (a N) i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      calc a (N + (i + 1)) ≤ q * a (N + i) + c := by
+            simpa only [Nat.add_assoc] using hN (N + i) (Nat.le_add_right _ _)
+        _ ≤ q * arithGeom q c (a N) i + c := by gcongr
+        _ = arithGeom q c (a N) (i + 1) := (arithGeom_succ i).symm
+  have hlim := (tendsto_arithGeom_nhds_of_lt_one (b := c) (u₀ := a N) hq hq').comp
+    (tendsto_sub_atTop_nat N)
+  have hcmp : ∀ᶠ i in atTop, a i ≤ arithGeom q c (a N) (i - N) := by
+    filter_upwards [eventually_ge_atTop N] with i hNi
+    simpa only [Nat.add_sub_of_le hNi] using hbound (i - N)
+  exact (limsup_le_limsup hcmp ha hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
 
 end TauCeti
