@@ -22,10 +22,9 @@ turns convergence in `Lᵖ` into convergence in `W^{1,p}`. The constant is finit
 `g ↦ D(f ⋆[L] g)` is bounded on `Lᵖ`
 (`HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le`).
 
-For a real kernel `k` and a field `g` of continuous linear maps, the convolution along
-`precompR` of the scalar multiplication, in which form derivatives of convolutions with `k` are
-computed, is the plain convolution along the scalar multiplication
-(`TauCeti.convolution_precompR_lsmul`).
+The derivative of a convolution with a scalar kernel `k` is computed along `precompR` of the scalar
+multiplication; this bilinear map is the scalar multiplication of the space of continuous linear
+maps (`TauCeti.precompR_lsmul`), so that the derivative is again a plain convolution with `k`.
 -/
 
 public section
@@ -69,17 +68,12 @@ theorem HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le
 
 namespace TauCeti
 
-/-- Convolution of a real kernel with a field of continuous linear maps along `precompR` of the
-scalar multiplication, the form in which derivatives of convolutions are computed, is the
-convolution along the scalar multiplication of `E →L[ℝ] F`. -/
-theorem convolution_precompR_lsmul {G E F : Type*} [NormedAddCommGroup G] [MeasurableSpace G]
-    {μ : Measure G} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (k : G → ℝ) (g : G → E →L[ℝ] F) :
-    k ⋆[(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompR E, μ] g = k ⋆[lsmul ℝ ℝ, μ] g := by
-  funext x
-  simp only [convolution_def]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  ext v
+/-- `precompR` of the scalar multiplication of `F`, the bilinear map along which derivatives of
+convolutions with a scalar kernel are computed, is the scalar multiplication of `E →L[𝕜] F`. -/
+theorem precompR_lsmul (𝕜 E F : Type*) [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] :
+    (lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] F →L[𝕜] F).precompR E = lsmul 𝕜 𝕜 := by
+  ext g v
   simp only [precompR_apply, compL_apply, comp_apply, lsmul_apply, smul_apply]
 
 end TauCeti

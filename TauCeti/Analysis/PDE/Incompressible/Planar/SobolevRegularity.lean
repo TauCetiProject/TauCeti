@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 public import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Basic
 import TauCeti.Analysis.PDE.Incompressible.LinearStokes.SobolevEnergy
-import TauCeti.Analysis.PDE.Incompressible.PlanarStrongSolution
+import TauCeti.Analysis.PDE.Incompressible.Planar.StrongSolution
 import TauCeti.Analysis.PDE.Incompressible.Tensor
 import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Bounds
 import TauCeti.MeasureTheory.Function.Lp.Postcomposition
@@ -32,9 +32,9 @@ arbitrary, the solution stays in `Hˢ` for all time. For `s = 0` this is the ene
 
 The solution solves the linear Stokes system with the matrix force `F = -u ⊗ u`
 (`TauCeti.IsNavierStokesWeakSolution.isLinearStokesSolution`), so the linear `Hˢ` estimate
-`TauCeti.IsLinearStokesSolution.besselEnergy_add_le` bounds `sup_t ‖w(t)‖²_{Hˢ}` and
-`∫ ‖u‖²_{H^{s+1}}` as soon as the columns `F bᵢ = -uᵢ u` lie in `L²(a, b; Hˢ)`. By the tame product
-estimate and `H^σ ⊆ L^∞` for `σ > 1` (`TauCeti.exists_besselEnergy_le_mul`),
+`TauCeti.IsLinearStokesSolution.besselEnergy_add_mul_lintegral_le` bounds `sup_t ‖w(t)‖²_{Hˢ}`
+and `∫ ‖u‖²_{H^{s+1}}` as soon as the columns `F bᵢ = -uᵢ u` lie in `L²(a, b; Hˢ)`. By the tame
+product estimate and `H^σ ⊆ L^∞` for `σ > 1` (`TauCeti.exists_besselEnergy_le_mul`),
 
 `‖uᵢ u‖²_{Hˢ} ≤ K ‖u‖²_{H^σ} ‖u‖²_{Hˢ}`.
 
@@ -92,7 +92,8 @@ private theorem hsBound_of_lintegral_ne_top {F : ℝ → Lp (E →L[ℝ] E) 2 (v
   set A := besselEnergy s (w a : Lp E 2 (volume : Measure E)) + ENNReal.ofReal ν⁻¹ *
     ∫⁻ r in Ioo a b, ∑ i, besselEnergy s ((apply ℝ E (bE i)).compLp (F r))
   have hA : A ≠ ∞ := ENNReal.add_ne_top.2 ⟨h₀, ENNReal.mul_ne_top ENNReal.ofReal_ne_top hFs⟩
-  have hest (t : ℝ) (ht : t ∈ Icc a b) := (h.besselEnergy_add_le hν hF hw hae bE s ht).trans
+  have hest (t : ℝ) (ht : t ∈ Icc a b) :=
+    (h.besselEnergy_add_mul_lintegral_le hν hF hw hae bE s ht).trans
     (add_le_add le_rfl (mul_le_mul_right (lintegral_mono_set (Ioo_subset_Ioo_right ht.2)) _) :
       _ ≤ A)
   have hsup (t : ℝ) (ht : t ∈ Icc a b) : besselEnergy s (w t : Lp E 2 (volume : Measure E)) ≤ A :=
@@ -217,8 +218,8 @@ private theorem exists_bound_one_two {u₀ : (solenoidalLp E 2 (volume : Measure
     rw [zero_add] at h₁'
     refine ⟨le_trans ?_ le_self_add, ne_top_of_le_ne_top (by finiteness)
       (besselEnergy_two_le (SolenoidalW1p.hasWeakFDerivOn (u r)) h₃)⟩
-    rw [h₁', besselEnergy_zero]
-    simp only [besselEnergy_zero, B₁]
+    rw [h₁', Lp.besselEnergy_zero]
+    simp only [Lp.besselEnergy_zero, B₁]
     gcongr
     refine (Finset.sum_le_card_nsmul _ _ (K ^ 2) fun i _ ↦ ?_).trans_eq (by
       rw [Finset.card_univ, nsmul_eq_mul])
@@ -298,8 +299,8 @@ private theorem hsBound_of_le (hE : finrank ℝ E = 2) {U : ℝ → Lp E 4 (volu
 let `u` be a weak solution of the Navier–Stokes equations on `(a, b)` with no force and initial
 value `v₀ ∈ H¹_σ(E)`. If `‖v₀‖_{Hˢ} < ∞` for some `s ≥ 1`, then the continuous representative `w`
 of `u` on `[a, b]`, with `w a = v₀`, has `‖w(t)‖²_{Hˢ} ≤ C` for all `t ∈ [a, b]`, and
-`∫ₐᵇ ‖u(t)‖²_{H^{s+1}} dt ≤ C`, for a constant `C`. The `Hˢ` norms are the energies
-`TauCeti.besselEnergy`. -/
+`∫ₐᵇ ‖u(t)‖²_{H^{s+1}} dt ≤ C`, for a constant `C`. The squared `Hˢ` norms are the energies
+`TauCeti.besselEnergy`, as extended nonnegative reals. -/
 theorem IsNavierStokesWeakSolution.exists_besselEnergy_le_of_finrank_eq_two
     (hE : finrank ℝ E = 2) (hν : 0 < ν) (hab : a < b)
     {v₀ : SolenoidalW1p E 2 (volume : Measure E)}
@@ -337,16 +338,16 @@ theorem IsNavierStokesWeakSolution.exists_memSobolev_of_finrank_eq_two
     {v₀ : SolenoidalW1p E 2 (volume : Measure E)}
     (h : IsNavierStokesWeakSolution ν 0 (toLpL E 2 volume v₀) a b u) {s : ℝ} (hs : 1 ≤ s)
     (h₀ : TemperedDistribution.MemSobolev s 2 (Lp.toTemperedDistribution
-      (complexificationLp E E (toLpL E 2 volume v₀ : Lp E 2 (volume : Measure E))))) :
+      (complexificationLp E 2 volume (toLpL E 2 volume v₀ : Lp E 2 (volume : Measure E))))) :
     ∃ w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule, ContinuousOn w (Icc a b) ∧
       (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w ∧
         w a = toLpL E 2 volume v₀ ∧ ∀ t ∈ Icc a b,
           TemperedDistribution.MemSobolev s 2 (Lp.toTemperedDistribution
-            (complexificationLp E E (w t : Lp E 2 (volume : Measure E)))) := by
+            (complexificationLp E 2 volume (w t : Lp E 2 (volume : Measure E)))) := by
   have hs0 : 0 ≤ s := by linarith
   obtain ⟨w, hw, hae, hw₀, C, hC, -⟩ := h.exists_besselEnergy_le_of_finrank_eq_two hE hν hab hs
-    ((besselEnergy_ne_top_iff hs0 _).2 h₀)
-  exact ⟨w, hw, hae, hw₀, fun t ht ↦ (besselEnergy_ne_top_iff hs0 _).1
+    ((besselEnergy_ne_top_iff_memSobolev hs0 _).2 h₀)
+  exact ⟨w, hw, hae, hw₀, fun t ht ↦ (besselEnergy_ne_top_iff_memSobolev hs0 _).1
     (ne_top_of_le_ne_top ENNReal.coe_ne_top (hC t ht))⟩
 
 end TauCeti

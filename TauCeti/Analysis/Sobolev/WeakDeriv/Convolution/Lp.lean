@@ -67,7 +67,7 @@ theorem HasWeakFDerivOn.convolutionLp (hp : p ≠ ∞) {k : E → ℝ} (hk : Int
   · have hv := ContinuousLinearMap.coeFn_weakFDeriv_convolutionW1pL (μ := μ) (lsmul ℝ ℝ) hp hr
       (hk.toL1 k) u
     rw [weakFDeriv_mk, hD, convolution_congr _ hk.coeFn_toL1 .rfl,
-      convolution_precompR_lsmul] at hv
+      precompR_lsmul] at hv
     exact hv.trans (convolutionLp_ae_eq_convolution_coeFn hp hk D).symm
 
 end TauCeti

@@ -55,8 +55,10 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   `|f|²_{\dot H^s} = ∫ ((2π‖ξ‖)^s)² ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev`: for `s ≥ 0`, `|f|_{\dot H^s}` is
   finite if and only if `f` is in the Bessel-potential space `Hˢ`.
-* `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`, and
-  `MeasureTheory.Lp.enorm_sq_eq_lintegral_fourier`: the same as `‖f‖² = ∫ ‖𝓕 f(ξ)‖² dξ`.
+* `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`.
+* `MeasureTheory.Lp.sum_enorm_fourier_sq_ae_eq_of_lineDerivOp_eq`: if the distributional
+  derivatives `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
+  `∑ᵢ ‖𝓕 dᵢ(ξ)‖² = (2π‖ξ‖)² ‖𝓕 f(ξ)‖²` almost everywhere.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq`: if the distributional derivatives
   `∂_{bᵢ} f` along an orthonormal basis `(bᵢ)` are the `L²` functions `dᵢ`, then
   `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`, the squared `L²` norm of the gradient.
@@ -227,18 +229,15 @@ theorem eHomogeneousSobolevNorm_zero (f : Lp F 2 (volume : Measure E)) :
     eHomogeneousSobolevNorm f 0 = ‖f‖ₑ := by
   simpa only [eHomogeneousSobolevNorm_def, Real.rpow_zero, one_smul] using eLpNorm_fourier_eq f
 
-/-- **Plancherel** in the form `‖f‖² = ∫ ‖𝓕 f(ξ)‖² dξ`, as extended reals. -/
-theorem enorm_sq_eq_lintegral_fourier (f : Lp F 2 (volume : Measure E)) :
-    ‖f‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  simpa using eHomogeneousSobolevNorm_sq le_rfl f
-
-/-- **The homogeneous seminorm of order one is the `L²` norm of the gradient.** If `(bᵢ)` is an
-orthonormal basis of `E` and the distributional derivatives `∂_{bᵢ} f` of `f ∈ L²` are the `L²`
-functions `dᵢ`, then `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`. -/
-theorem eHomogeneousSobolevNorm_one_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (f : Lp F 2 (volume : Measure E)) {d : ι → Lp F 2 (volume : Measure E)}
-    (hd : ∀ i, ∂_{b i} (f : 𝓢'(E, F)) = d i) :
-    eHomogeneousSobolevNorm f 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
+/-- **The gradient on the Fourier side.** If `(bᵢ)` is an orthonormal basis of `E` and the
+distributional derivatives `∂_{bᵢ} f` of `f ∈ L²` are the `L²` functions `dᵢ`, then
+`∑ᵢ ‖𝓕 dᵢ(ξ)‖² = (2π‖ξ‖)² ‖𝓕 f(ξ)‖²` for almost every `ξ`. -/
+theorem sum_enorm_fourier_sq_ae_eq_of_lineDerivOp_eq {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (f : Lp F 2 (volume : Measure E))
+    {d : ι → Lp F 2 (volume : Measure E)} (hd : ∀ i, ∂_{b i} (f : 𝓢'(E, F)) = d i) :
+    (fun ξ ↦ ∑ i, ‖(𝓕 (d i) : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
+      fun ξ ↦ ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) *
+        ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
   -- On the Fourier side `‖𝓕 dᵢ(ξ)‖² = (2π)² ⟪ξ, bᵢ⟫² ‖𝓕 f(ξ)‖²`, and `∑ᵢ ⟪ξ, bᵢ⟫² = ‖ξ‖²`.
   have hv := Lp.fourier_toTemperedDistribution_eq f
   have hpt (i : ι) : (fun ξ ↦ ‖(𝓕 (d i) : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
@@ -248,11 +247,23 @@ theorem eHomogeneousSobolevNorm_one_sq {ι : Type*} [Fintype ι] (b : Orthonorma
     rw [hξ, eNorm_smul, mul_pow, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
     congr 2
     simp [Complex.norm_real, mul_pow, abs_of_pos pi_pos]
-  simp_rw [enorm_sq_eq_lintegral_fourier, fun i ↦ lintegral_congr_ae (hpt i)]
-  rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop, eHomogeneousSobolevNorm_sq zero_le_one]
-  refine lintegral_congr fun ξ ↦ ?_
+  filter_upwards [ae_all_iff.2 hpt] with ξ hξ
+  simp_rw [hξ]
   rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity, ← Finset.mul_sum,
-    b.sum_sq_inner_left, mul_one, ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity), mul_pow]
+    b.sum_sq_inner_left, ← mul_pow]
+
+/-- **The homogeneous seminorm of order one is the `L²` norm of the gradient.** If `(bᵢ)` is an
+orthonormal basis of `E` and the distributional derivatives `∂_{bᵢ} f` of `f ∈ L²` are the `L²`
+functions `dᵢ`, then `|f|²_{\dot H^1} = ∑ᵢ ‖dᵢ‖²_{L²}`. -/
+theorem eHomogeneousSobolevNorm_one_sq {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    (f : Lp F 2 (volume : Measure E)) {d : ι → Lp F 2 (volume : Measure E)}
+    (hd : ∀ i, ∂_{b i} (f : 𝓢'(E, F)) = d i) :
+    eHomogeneousSobolevNorm f 1 ^ 2 = ∑ i, ‖d i‖ₑ ^ 2 := by
+  simp_rw [enorm_sq_eq_lintegral_fourier]
+  rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop, eHomogeneousSobolevNorm_sq zero_le_one,
+    lintegral_congr_ae (sum_enorm_fourier_sq_ae_eq_of_lineDerivOp_eq b f hd)]
+  refine lintegral_congr fun ξ ↦ ?_
+  rw [mul_one, ENNReal.rpow_two, ← ENNReal.ofReal_pow (by positivity)]
 
 /-- **Interpolation of homogeneous seminorms.** For `s₀, s₁ ≥ 0` and `θ ∈ [0, 1]`,
 `|f|_{\dot H^{(1-θ)s₀ + θs₁}} ≤ |f|_{\dot H^{s₀}}^{1-θ} |f|_{\dot H^{s₁}}^θ`: the map

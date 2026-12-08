@@ -21,7 +21,7 @@ matrix force `F ∈ L²(a, b; L²)` and continuous representative `w` in `L²_σ
 
 `‖w(t)‖²_{Hˢ} + ν ∫ₐᵗ ∑ᵢ ‖∂ᵢ u‖²_{Hˢ} ≤ ‖w(a)‖²_{Hˢ} + ν⁻¹ ∫ₐᵗ ∑ᵢ ‖F bᵢ‖²_{Hˢ}`
 
-(`TauCeti.IsLinearStokesSolution.besselEnergy_add_le`), with the `Hˢ` energies
+(`TauCeti.IsLinearStokesSolution.besselEnergy_add_mul_lintegral_le`), with the `Hˢ` energies
 `TauCeti.besselEnergy` and an orthonormal basis `(bᵢ)` of `E`. The quantities are extended reals,
 so the estimate says in particular that `w(t) ∈ Hˢ` and `∇u ∈ L²(a, b; Hˢ)` when `w(a) ∈ Hˢ` and
 `F ∈ L²(a, b; Hˢ)`. Since `∑ᵢ ‖∂ᵢ u‖²_{Hˢ}` is `(2π)²` times `‖u‖²_{H^{s+1}} - ‖u‖²_{Hˢ}`
@@ -92,7 +92,7 @@ variable {ν a b : ℝ} {F : ℝ → Lp (E →L[ℝ] E) 2 (volume : Measure E)}
   {w : ℝ → (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
 
 /-- The force term of the energy equality, bounded by Young's inequality and integrated over
-`(a, t)`: `2 ∫ₐᵗ ⟨F, ∇u⟩ ≤ ν ∫ₐᵗ ‖∇u‖² + ν⁻¹ ∫ₐᵗ ∑ᵢ ‖F bᵢ‖²`. -/
+`(a, t)`: `2 ∫ₐᵗ ⟨div F, u⟩ ≤ ν ∫ₐᵗ ‖∇u‖² + ν⁻¹ ∫ₐᵗ ∑ᵢ ‖F bᵢ‖²`. -/
 private theorem IsLinearStokesSolution.two_mul_integral_divergenceL_le
     (h : IsLinearStokesSolution ν 0 F a b u) (hF : MemLp F 2 (volume.restrict (Ioo a b)))
     (hν : 0 < ν) (bE : OrthonormalBasis ι ℝ E) {t : ℝ} (ht : t ∈ Icc a b) :
@@ -229,7 +229,7 @@ continuous representative `w`. For every real `s`, every orthonormal basis `(b�
 `t ∈ [a, b]`,
 `‖w(t)‖²_{Hˢ} + ν ∫ₐᵗ ∑ᵢ ‖∂ᵢ u‖²_{Hˢ} ≤ ‖w(a)‖²_{Hˢ} + ν⁻¹ ∫ₐᵗ ∑ᵢ ‖F bᵢ‖²_{Hˢ}`
 in `[0, ∞]`, with `∂ᵢ u = (∇u) bᵢ`. -/
-theorem IsLinearStokesSolution.besselEnergy_add_le
+theorem IsLinearStokesSolution.besselEnergy_add_mul_lintegral_le
     (h : IsLinearStokesSolution ν 0 F a b u) (hν : 0 < ν)
     (hF : MemLp F 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 volume (u t)) =ᵐ[volume.restrict (Ioo a b)] w)

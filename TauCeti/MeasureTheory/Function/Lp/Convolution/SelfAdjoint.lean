@@ -39,8 +39,9 @@ theorem inner_convolutionLp_left {H : Type*} [NormedAddCommGroup H] [InnerProduc
     [CompleteSpace H] (hke : ∀ x, k (-x) = k x) (f g : Lp H 2 μ) :
     ⟪convolutionLp ENNReal.ofNat_ne_top k μ f, g⟫_ℝ =
       ⟪f, convolutionLp ENNReal.ofNat_ne_top k μ g⟫_ℝ := by
+  have hk : (fun y ↦ k (-y)) = k := funext hke
   have h := adjoint_convolutionLp (H := H) (μ := μ) k
-  rw [show (fun y ↦ k (-y)) = k from funext hke] at h
+  rw [hk] at h
   calc _ = ⟪f, adjoint (convolutionLp (F := H) (p := 2) ENNReal.ofNat_ne_top k μ) g⟫_ℝ :=
         (adjoint_inner_right _ f g).symm
     _ = _ := by rw [h]

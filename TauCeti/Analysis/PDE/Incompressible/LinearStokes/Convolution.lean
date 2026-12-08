@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Convolution
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
-public import TauCeti.Analysis.Sobolev.WeakDeriv.ConvolutionLp
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Convolution.Lp
 public import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 /-!

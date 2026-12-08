@@ -16,6 +16,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.FourierWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.Homogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Smoothed Bessel kernels and the `Hˢ` energy of real fields
@@ -43,7 +44,9 @@ convolution with `kₙ` on `L²` has
 
 (`TauCeti.ofReal_norm_convolutionLp_gaussBesselKernel_sq`). These norms increase with `n`
 and their supremum is `‖f‖²_{Hˢ}`
-(`TauCeti.iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq`). So an estimate for `‖kₙ ⋆ f‖₂`,
+(`TauCeti.iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq`). In particular the energy is lower
+semicontinuous and measurable on `L²` (`TauCeti.lowerSemicontinuous_besselEnergy`,
+`TauCeti.measurable_besselEnergy`). So an estimate for `‖kₙ ⋆ f‖₂`,
 a finite quantity, uniform in `n`, is an estimate in `Hˢ`. This is how `Hˢ` energy estimates
 for evolution equations are derived from `L²` energy equalities, since convolution with an
 integrable kernel preserves weak solutions.
@@ -222,18 +225,19 @@ variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteS
 through its complexification. It is infinite when `f ∉ Hˢ`. -/
 def besselEnergy (s : ℝ) (f : Lp X 2 (volume : Measure E)) : ℝ≥0∞ :=
   ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) *
-    ‖(𝓕 (complexificationLp E X f) : Lp (WithLp 2 (Complexification X)) 2
+    ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
       (volume : Measure E)) ξ‖ₑ ^ 2
 
 theorem besselEnergy_def (s : ℝ) (f : Lp X 2 (volume : Measure E)) :
     besselEnergy s f = ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s) *
-      ‖(𝓕 (complexificationLp E X f) : Lp (WithLp 2 (Complexification X)) 2
+      ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
         (volume : Measure E)) ξ‖ₑ ^ 2 :=
   (rfl)
 
 /-- The `H⁰` energy is the squared `L²` norm. -/
-theorem besselEnergy_zero (f : Lp X 2 (volume : Measure E)) : besselEnergy 0 f = ‖f‖ₑ ^ 2 := by
-  rw [besselEnergy_def, ← LinearIsometry.eNorm_map (complexificationLp E X) f,
+theorem _root_.MeasureTheory.Lp.besselEnergy_zero (f : Lp X 2 (volume : Measure E)) :
+    besselEnergy 0 f = ‖f‖ₑ ^ 2 := by
+  rw [besselEnergy_def, ← LinearIsometry.eNorm_map (complexificationLp X 2 volume) f,
     Lp.enorm_sq_eq_lintegral_fourier]
   simp
 
@@ -250,14 +254,14 @@ theorem ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ) (n : ℕ)
     ENNReal.ofReal
         (‖convolutionLp (p := 2) ENNReal.ofNat_ne_top (gaussBesselKernel s n) volume f‖ ^ 2) =
       ∫⁻ ξ, ENNReal.ofReal (gaussBesselSymbol s n ξ ^ 2) *
-        ‖(𝓕 (complexificationLp E X f) : Lp (WithLp 2 (Complexification X)) 2
+        ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
           (volume : Measure E)) ξ‖ₑ ^ 2 := by
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
-    ← LinearIsometry.eNorm_map (complexificationLp E X), complexificationLp_convolutionLp,
+    ← LinearIsometry.eNorm_map (complexificationLp X 2 volume), complexificationLp_convolutionLp,
     Lp.enorm_sq_eq_lintegral_fourier]
   refine lintegral_congr_ae ?_
   filter_upwards [coeFn_fourier_convolutionLp (integrable_gaussBesselKernel (E := E) s n)
-    (complexificationLp E X f)] with ξ hξ
+    (complexificationLp X 2 volume f)] with ξ hξ
   rw [hξ, fourier_gaussBesselKernel, eNorm_smul, mul_pow, ← ofReal_norm, Complex.norm_real,
     Real.norm_of_nonneg (gaussBesselSymbol_nonneg s n ξ), ENNReal.ofReal_pow
       (gaussBesselSymbol_nonneg s n ξ)]
@@ -296,6 +300,24 @@ theorem iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ)
   exact tendsto_nhds_unique (tendsto_atTop_iSup (monotone_ofReal_gaussBesselSymbol_sq s ξ))
     ((ENNReal.continuous_ofReal.tendsto _).comp (tendsto_gaussBesselSymbol_sq s ξ))
 
+/-- The `Hˢ` energy is lower semicontinuous on `L²`, as the supremum of the continuous functions
+`f ↦ ‖kₙ ⋆ f‖₂²`. -/
+theorem lowerSemicontinuous_besselEnergy (s : ℝ) :
+    LowerSemicontinuous (besselEnergy (E := E) (X := X) s) := by
+  have h : besselEnergy (E := E) (X := X) s = fun f ↦ ⨆ n : ℕ, ENNReal.ofReal
+      (‖convolutionLp (p := 2) ENNReal.ofNat_ne_top (gaussBesselKernel s n) volume f‖ ^ 2) :=
+    funext fun f ↦ (iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq s f).symm
+  rw [h]
+  exact lowerSemicontinuous_iSup fun n ↦ (ENNReal.continuous_ofReal.comp
+    ((continuous_norm.comp (convolutionLp _ _ _).continuous).pow 2)).lowerSemicontinuous
+
+/-- The `Hˢ` energy is measurable for every Borel measurable structure on `L²`, so it composes
+with measurable families of fields, such as solutions of evolution equations. -/
+theorem measurable_besselEnergy [MeasurableSpace (Lp X 2 (volume : Measure E))]
+    [OpensMeasurableSpace (Lp X 2 (volume : Measure E))] (s : ℝ) :
+    Measurable (besselEnergy (E := E) (X := X) s) :=
+  (lowerSemicontinuous_besselEnergy s).measurable
+
 /-- The `Hˢ` energy of the zero field vanishes, for every `s`. -/
 @[simp]
 theorem besselEnergy_zero_right (s : ℝ) : besselEnergy s (0 : Lp X 2 (volume : Measure E)) = 0 := by
@@ -309,42 +331,22 @@ theorem besselEnergy_zero_right (s : ℝ) : besselEnergy s (0 : Lp X 2 (volume :
 private theorem sum_enorm_fourier_complexificationLp_apply_sq_ae_eq {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) {f : Lp X 2 (volume : Measure E)}
     {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)} (hD : HasWeakFDerivOn volume ⊤ f D) :
-    (fun ξ ↦ ∑ i, ‖(𝓕 (complexificationLp E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
-        Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
+    (fun ξ ↦ ∑ i, ‖(𝓕 (complexificationLp X 2 volume
+        ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
+          Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
       fun ξ ↦ ENNReal.ofReal ((2 * π * ‖ξ‖) ^ 2) *
-        ‖(𝓕 (complexificationLp E X f) : Lp (WithLp 2 (Complexification X)) 2
+        ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
           (volume : Measure E)) ξ‖ₑ ^ 2 := by
   set L : X →L[ℝ] WithLp 2 (Complexification X) :=
     (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap
-  have hd (i : ι) : ∂_{b i} (Lp.toTemperedDistribution (complexificationLp E X f)) =
-      Lp.toTemperedDistribution
-        (complexificationLp E X ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) := by
-    rw [complexificationLp_eq_compLp, complexificationLp_eq_compLp,
-      hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) L (b i)]
-    congr 1
-    refine Lp.ext ?_
-    filter_upwards [(L.comp (ContinuousLinearMap.apply ℝ X (b i))).coeFn_compLp'
-        ((Lp.memLp D).toLp D), (Lp.memLp D).coeFn_toLp,
-      L.coeFn_compLp' ((ContinuousLinearMap.apply ℝ X (b i)).compLp D),
-      (ContinuousLinearMap.apply ℝ X (b i)).coeFn_compLp' D] with x h₁ h₂ h₃ h₄
-    rw [h₁, h₃, ContinuousLinearMap.comp_apply, h₂, h₄]
-  have hv := Lp.fourier_toTemperedDistribution_eq (complexificationLp E X f)
-  have hpt (i : ι) : (fun ξ ↦ ‖(𝓕 (complexificationLp E X
-      ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
-        Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2) =ᵐ[volume]
-      fun ξ ↦ ENNReal.ofReal ((2 * π) ^ 2 * ⟪ξ, b i⟫ ^ 2) *
-        ‖(𝓕 (complexificationLp E X f) : Lp (WithLp 2 (Complexification X)) 2
-          (volume : Measure E)) ξ‖ₑ ^ 2 := by
-    filter_upwards [Lp.fourier_ae_eq_of_lineDerivOp_eq hv (hd i)] with ξ hξ
-    rw [hξ, eNorm_smul, mul_pow, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
-    congr 2
-    simp [Complex.norm_real, mul_pow, abs_of_pos pi_pos]
-  filter_upwards [ae_all_iff.2 hpt] with ξ hξ
-  simp_rw [hξ]
-  rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity, ← Finset.mul_sum,
-    b.sum_sq_inner_left, mul_pow]
-  congr 2
-  ring
+  refine Lp.sum_enorm_fourier_sq_ae_eq_of_lineDerivOp_eq b _ fun i ↦ ?_
+  -- `∂ᵢ` of the complexification of `f` is the complexification of `D bᵢ`.
+  have h := hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) L (b i)
+  rw [Lp.toLp_coeFn, ← ContinuousLinearMap.compLp_compLp] at h
+  simp only [← ContinuousLinearMap.compLpL_apply (p := 2),
+    ← LinearIsometry.toContinuousLinearMap_compLpₗᵢ, LinearIsometry.coe_toContinuousLinearMap,
+    L] at h
+  exact h
 
 /-- **One derivative more.** For a real field with an `L²` gradient `D` and an orthonormal basis
 `(bᵢ)`, `‖f‖²_{H^{s+1}} = ‖f‖²_{Hˢ} + (2π)⁻² ∑ᵢ ‖∂ᵢ f‖²_{Hˢ}`, with `∂ᵢ f = D bᵢ`. -/
@@ -355,7 +357,7 @@ theorem besselEnergy_add_one {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 
       ∑ i, besselEnergy s ((ContinuousLinearMap.apply ℝ X (b i)).compLp D) := by
   have hsum : ∑ i, besselEnergy s ((ContinuousLinearMap.apply ℝ X (b i)).compLp D) =
       ∫⁻ ξ, ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ s * (2 * π * ‖ξ‖) ^ 2) *
-        ‖(𝓕 (complexificationLp E X f) : Lp (WithLp 2 (Complexification X)) 2
+        ‖(𝓕 (complexificationLp X 2 volume f) : Lp (WithLp 2 (Complexification X)) 2
           (volume : Measure E)) ξ‖ₑ ^ 2 := by
     simp only [besselEnergy_def]
     rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop]
@@ -374,7 +376,7 @@ theorem besselEnergy_add_one {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 
 inequality on the Fourier side. -/
 theorem besselEnergy_midpoint_sq_le (s t : ℝ) (f : Lp X 2 (volume : Measure E)) :
     besselEnergy ((s + t) / 2) f ^ 2 ≤ besselEnergy s f * besselEnergy t f := by
-  set e : E → ℝ≥0∞ := fun ξ ↦ ‖(𝓕 (complexificationLp E X f) :
+  set e : E → ℝ≥0∞ := fun ξ ↦ ‖(𝓕 (complexificationLp X 2 volume f) :
     Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ
   have h12 : (0 : ℝ) ≤ 1 / 2 := by norm_num
   have hsq (x : ℝ≥0∞) : (x ^ (1 / 2 : ℝ)) ^ 2 = x := by
@@ -444,7 +446,7 @@ private theorem two_pi_mul_norm_rpow_sq_le {s : ℝ} (hs : 0 ≤ s) (ξ : E) :
 /-- For `s ≥ 0`, the `Hˢ` energy of a real field is the squared norm of its complexification in
 Mathlib's Bessel-potential space. -/
 theorem besselEnergy_eq_ofReal_norm_sq {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (volume : Measure E)}
-    (hf : TemperedDistribution.MemSobolev s 2 ((complexificationLp E X f :
+    (hf : TemperedDistribution.MemSobolev s 2 ((complexificationLp X 2 volume f :
       Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) :
         𝓢'(E, WithLp 2 (Complexification X)))) :
     besselEnergy s f = ENNReal.ofReal (‖hf.toBesselPotentialSpace‖ ^ 2) :=
@@ -452,13 +454,14 @@ theorem besselEnergy_eq_ofReal_norm_sq {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (vol
 
 /-- **`Hˢ` and the energy.** For `s ≥ 0`, a real field `f ∈ L²` lies in `Hˢ`, that is, its
 complexification does, if and only if its `Hˢ` energy is finite. -/
-theorem besselEnergy_ne_top_iff {s : ℝ} (hs : 0 ≤ s) (f : Lp X 2 (volume : Measure E)) :
-    besselEnergy s f ≠ ∞ ↔ TemperedDistribution.MemSobolev s 2 ((complexificationLp E X f :
+theorem besselEnergy_ne_top_iff_memSobolev {s : ℝ} (hs : 0 ≤ s)
+    (f : Lp X 2 (volume : Measure E)) :
+    besselEnergy s f ≠ ∞ ↔ TemperedDistribution.MemSobolev s 2 ((complexificationLp X 2 volume f :
       Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) :
         𝓢'(E, WithLp 2 (Complexification X))) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev hs]
-    have hle : Lp.eHomogeneousSobolevNorm (complexificationLp E X f) s ^ 2 ≤
+    have hle : Lp.eHomogeneousSobolevNorm (complexificationLp X 2 volume f) s ^ 2 ≤
         ENNReal.ofReal (((2 * π) ^ s) ^ 2) * besselEnergy s f := by
       rw [Lp.eHomogeneousSobolevNorm_sq_eq_lintegral, besselEnergy_def,
         ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]

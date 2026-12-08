@@ -56,6 +56,8 @@ transform turns the normalized dilation `D_r` into `D_{r⁻¹}`.
 * `MeasureTheory.Lp.coeFn_fourierInv`: `𝓕⁻ f ξ = 𝓕 f (-ξ)` almost everywhere, for `f ∈ L²`.
 * `MeasureTheory.Lp.eLpNorm_fourier_eq`: Plancherel, `‖𝓕 f‖_{L²} = ‖f‖_{L²}` for the
   representative of `𝓕 f`.
+* `MeasureTheory.Lp.enorm_sq_eq_lintegral_fourier`: Plancherel in the form
+  `‖f‖² = ∫ ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.fourier_dilateLp`: the `L²` Fourier transform turns the normalized dilation
   `D_r` of `L²` into `D_{r⁻¹}`.
 
@@ -205,6 +207,14 @@ theorem coeFn_fourierInv (f : Lp F 2 (volume : Measure E)) :
 theorem eLpNorm_fourier_eq (f : Lp F 2 (volume : Measure E)) :
     eLpNorm (𝓕 f : Lp F 2 (volume : Measure E)) 2 volume = ‖f‖ₑ := by
   rw [← Lp.eNorm_def, ← ofReal_norm, Lp.norm_fourier_eq, ofReal_norm]
+
+/-- **Plancherel** in the form `‖f‖² = ∫ ‖𝓕 f(ξ)‖² dξ`, as extended reals. -/
+theorem enorm_sq_eq_lintegral_fourier (f : Lp F 2 (volume : Measure E)) :
+    ‖f‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  have h := eLpNorm_nnreal_pow_eq_lintegral (p := 2) two_ne_zero
+    (Lp.aestronglyMeasurable (𝓕 f : Lp F 2 (volume : Measure E)))
+  simp only [ENNReal.coe_ofNat, eLpNorm_fourier_eq, NNReal.coe_ofNat, ENNReal.rpow_two] at h
+  exact h
 
 /-! ### Dilations -/
 
