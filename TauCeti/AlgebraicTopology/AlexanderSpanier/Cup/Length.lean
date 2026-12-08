@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Lattice
+public import Mathlib.Topology.Homotopy.Contractible
+public import Mathlib.Topology.UniformSpace.Defs
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Basic
+import TauCeti.AlgebraicTopology.AlexanderSpanier.Continuity
 import TauCeti.AlgebraicTopology.AlexanderSpanier.Cup.Relative
 
 /-!
@@ -30,6 +33,18 @@ input of the cup-length bound for flows with a Lyapunov function on compact spac
 `Flow.cupLength_add_one_le_encard`. Neither local contractibility nor any other local property of
 `X` enters.
 
+The same vanishing statement bounds the cup length from above by covers. If `X` is the union of
+`n ≠ 0` open sets on each of which every class of positive degree restricts to zero, a product of
+`n` classes of positive degree vanishes on all of `X`, so `cl(X) + 1 ≤ n`
+(`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isOpen`). This is an analogue of the bound of the
+cup length by the Lusternik–Schnirelmann category; the vanishing of the restrictions is assumed
+here, not derived from contractibility of the pieces in `X`. On a uniform space, compact pieces
+will do, since a class vanishing on a compact set vanishes on a neighbourhood of it
+(`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isCompact`), and so do compact contractible
+pieces (`TauCeti.AlexanderSpanier.cupLength_add_one_le_of_contractibleSpace`). For the circle, the
+union of two compact arcs, this gives cup length at most one
+(`TauCeti.AlexanderSpanier.cupLength_addCircle_le_one`).
+
 ## Main definitions
 
 * `TauCeti.AlexanderSpanier.IsPositiveDegreeCupProduct R X Λ n x`: the class `x` of `H*(X; Λ)` is a
@@ -45,7 +60,13 @@ input of the cup-length bound for flows with a Lyapunov function on compact spac
 * `TauCeti.AlexanderSpanier.one_le_cupLength_of_ne_zero`: a nonzero class of positive degree
   gives cup length at least one.
 * `TauCeti.AlexanderSpanier.cupLength_le_cupLength_of_injective`: a continuous map `Y → X` whose
-  pullback is injective in every positive degree gives `cl(X) ≤ cl(Y)`.
+  pullback is injective in every positive degree gives `cl(X) ≤ cl(Y)`; in particular
+  homeomorphic spaces have the same cup length (`Homeomorph.cupLength_eq`).
+* `TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isOpen`,
+  `TauCeti.AlexanderSpanier.cupLength_add_one_le_of_isCompact`,
+  `TauCeti.AlexanderSpanier.cupLength_add_one_le_of_contractibleSpace`: a cover by `n ≠ 0` open, or
+  compact, sets on which every positive-degree class of `X` restricts to zero (for instance compact
+  contractible sets) gives `cl(X) + 1 ≤ n`.
 
 ## References
 
@@ -190,6 +211,84 @@ theorem cupLength_le_cupLength_of_injective {Y : Type u} [TopologicalSpace Y] (f
   cupLength_le_iff.2 fun _ d _ hx hx0 ↦
     le_cupLength (hx.cohomologyMap f) ((map_ne_zero_iff _ (hf d hx.degree_ne_zero)).2 hx0)
 
+variable (R Λ) in
+/-- **Homeomorphic spaces have the same cup length.** -/
+theorem _root_.Homeomorph.cupLength_eq {Y : Type u} [TopologicalSpace Y] (e : X ≃ₜ Y) :
+    cupLength R X Λ = cupLength R Y Λ :=
+  le_antisymm
+    (cupLength_le_cupLength_of_injective e.symm.toContinuousMap fun d _ ↦
+      injective_cohomologyMap_of_comp_eq_id e.symm_comp_toContinuousMap d)
+    (cupLength_le_cupLength_of_injective e.toContinuousMap fun d _ ↦
+      injective_cohomologyMap_of_comp_eq_id e.toContinuousMap_comp_symm d)
+
 end CupLength
+
+/-! ### Upper bounds from covers -/
+
+section Cover
+
+variable {R : Type w} [CommRing R] {X : Type u} {Λ : Type v} [Ring Λ] [Algebra R Λ]
+
+/-- If `X` is covered by `n ≠ 0` sets, each of which every class of positive degree vanishes on
+some open neighbourhood of, then `cl(X) + 1 ≤ n`. A product of `m ≥ n` positive-degree classes
+vanishes: give its `i`-th factor the neighbourhood of the piece of index `i mod n`, and these `m`
+open sets cover `X`. -/
+private theorem cupLength_add_one_le_of_forall_exists_isOpen [TopologicalSpace X] {n : ℕ}
+    (hn : n ≠ 0) {K : Fin n → Set X} (hKX : ⋃ i, K i = univ)
+    (h : ∀ i p, p ≠ 0 → ∀ a : cohomology R X Λ p, ∃ U, IsOpen U ∧ K i ⊆ U ∧
+      (cohomologyMap R Λ (ContinuousMap.subtypeVal U) p).hom a = 0) :
+    cupLength R X Λ + 1 ≤ n := by
+  refine cupLength_add_le_iff.2 ⟨mod_cast Nat.one_le_iff_ne_zero.2 hn, fun m d x hx hx0 ↦ ?_⟩
+  rcases Nat.lt_or_ge m n with hmn | hnm
+  · exact mod_cast Nat.succ_le_of_lt hmn
+  obtain ⟨a, ha, hax⟩ := hx.exists_factors
+  let σ : Fin m → Fin n := fun i ↦ ⟨i % n, Nat.mod_lt _ (Nat.pos_of_ne_zero hn)⟩
+  choose U hUo hKU hU using fun i : Fin m ↦ h (σ i) (a i).1 (ha i) (a i).2
+  have hcover : univ ⊆ ⋃ i, U i := by
+    refine hKX ▸ iUnion_subset fun j ↦ ?_
+    have hσ : σ ⟨j, j.isLt.trans_le hnm⟩ = j := Fin.ext (Nat.mod_eq_of_lt j.isLt)
+    exact (hσ ▸ hKU ⟨j, j.isLt.trans_le hnm⟩).trans (subset_iUnion U _)
+  exact (hx0 ((cohomologyMap_subtypeVal_univ_apply_eq_zero_iff R Λ).1
+    (cohomologyMap_subtypeVal_apply_eq_zero_of_subset R Λ hcover (hax U hUo hU)))).elim
+
+/-- **Open covers bound the cup length.** If `X` is covered by `n ≠ 0` open sets on each of which
+every class of positive degree restricts to zero, then every product of `n` classes of positive
+degree vanishes, so `cl(X) + 1 ≤ n`. This is an analogue of the Lusternik–Schnirelmann bound; the
+vanishing of the restrictions is a hypothesis, not derived from contractibility in `X`. -/
+theorem cupLength_add_one_le_of_isOpen [TopologicalSpace X] {n : ℕ} (hn : n ≠ 0)
+    {U : Fin n → Set X} (hU : ∀ i, IsOpen (U i)) (hUX : ⋃ i, U i = univ)
+    (h : ∀ i p, p ≠ 0 → ∀ a : cohomology R X Λ p,
+      (cohomologyMap R Λ (ContinuousMap.subtypeVal (U i)) p).hom a = 0) :
+    cupLength R X Λ + 1 ≤ n :=
+  cupLength_add_one_le_of_forall_exists_isOpen hn hUX fun i p hp a ↦
+    ⟨U i, hU i, subset_rfl, h i p hp a⟩
+
+/-- **Compact covers bound the cup length.** If a uniform space `X`, for instance a metric space,
+is covered by `n ≠ 0` compact sets on each of which every class of positive degree restricts to
+zero, then `cl(X) + 1 ≤ n`. By continuity, each class vanishes on an open neighbourhood of each
+piece (`TauCeti.AlexanderSpanier.exists_mem_nhdsSet_cohomologyMap_subtypeVal_apply_eq_zero`). -/
+theorem cupLength_add_one_le_of_isCompact [UniformSpace X] {n : ℕ} (hn : n ≠ 0)
+    {K : Fin n → Set X} (hK : ∀ i, IsCompact (K i)) (hKX : ⋃ i, K i = univ)
+    (h : ∀ i p, p ≠ 0 → ∀ a : cohomology R X Λ p,
+      (cohomologyMap R Λ (ContinuousMap.subtypeVal (K i)) p).hom a = 0) :
+    cupLength R X Λ + 1 ≤ n := by
+  refine cupLength_add_one_le_of_forall_exists_isOpen hn hKX fun i p hp a ↦ ?_
+  obtain ⟨V, hV, ha⟩ :=
+    exists_mem_nhdsSet_cohomologyMap_subtypeVal_apply_eq_zero R Λ (hK i) a (h i p hp a)
+  obtain ⟨U, hU, hKU, hUV⟩ := mem_nhdsSet_iff_exists.1 hV
+  exact ⟨U, hU, hKU, cohomologyMap_subtypeVal_apply_eq_zero_of_subset R Λ hUV ha⟩
+
+/-- **Covers by compact contractible sets bound the cup length.** If a uniform space `X` is
+covered by `n ≠ 0` compact sets, each contractible, then `cl(X) + 1 ≤ n`. For instance the circle,
+the union of two closed half-circles, has cup length at most one. -/
+theorem cupLength_add_one_le_of_contractibleSpace [UniformSpace X] {n : ℕ} (hn : n ≠ 0)
+    {K : Fin n → Set X} (hK : ∀ i, IsCompact (K i)) (hc : ∀ i, ContractibleSpace (K i))
+    (hKX : ⋃ i, K i = univ) : cupLength R X Λ + 1 ≤ n := by
+  refine cupLength_add_one_le_of_isCompact hn hK hKX fun i p hp a ↦ ?_
+  have := isCompact_iff_compactSpace.1 (hK i)
+  have := subsingleton_cohomology_of_contractibleSpace R Λ (X := K i) hp
+  exact Subsingleton.elim _ _
+
+end Cover
 
 end TauCeti.AlexanderSpanier

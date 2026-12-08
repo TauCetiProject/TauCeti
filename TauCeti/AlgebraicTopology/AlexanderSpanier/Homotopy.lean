@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialObject.ChainHomotopy
+public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Homotopy.Equiv
 public import TauCeti.AlgebraicTopology.AlexanderSpanier.Relative
 import TauCeti.Data.Fin.Basic
@@ -17,7 +18,10 @@ Homotopic maps `f₀ ≃ f₁ : X → Y` out of a compact space `X` induce the s
 `H^n(Y; M) ⟶ H^n(X; M)` in Alexander–Spanier cohomology
 (`TauCeti.AlexanderSpanier.cohomologyMap_eq_of_homotopic`). Consequently a homotopy equivalence
 between compact spaces induces isomorphisms in Alexander–Spanier cohomology
-(`TauCeti.AlexanderSpanier.cohomologyIsoOfHomotopyEquiv`).
+(`TauCeti.AlexanderSpanier.cohomologyIsoOfHomotopyEquiv`). In particular the cohomology of a compact
+contractible space vanishes in positive degree
+(`TauCeti.AlexanderSpanier.subsingleton_cohomology_of_contractibleSpace`), since its identity is
+homotopic to a constant map, which factors through a point.
 
 The same holds for relative cohomology and maps of pairs. Let `X` be compact and `A` closed in `Y`.
 Maps of pairs `f₀ f₁ : (X, B) → (Y, A)` that are homotopic through maps of pairs, that is, by a
@@ -492,6 +496,16 @@ lemma cohomologyIsoOfHomotopyEquiv_inv [CompactSpace X] [CompactSpace Y]
     (e : ContinuousMap.HomotopyEquiv X Y) (n : ℕ) :
     (cohomologyIsoOfHomotopyEquiv R M e n).inv = cohomologyMap R M e.invFun n :=
   (rfl)
+
+variable (R M) in
+/-- **The Alexander–Spanier cohomology of a compact contractible space vanishes in positive
+degree.** -/
+theorem subsingleton_cohomology_of_contractibleSpace [CompactSpace X] [ContractibleSpace X]
+    {n : ℕ} (hn : n ≠ 0) : Subsingleton (cohomology R X M n) := by
+  -- `X` is homotopy equivalent to a point, whose cohomology of degree `n` is trivial.
+  obtain ⟨e⟩ := ContractibleSpace.hequiv X PUnit.{u + 1}
+  have := subsingleton_cohomology (R := R) (M := M) (X := PUnit.{u + 1}) hn
+  exact (cohomologyIsoOfHomotopyEquiv R M e n).toLinearEquiv.symm.toEquiv.subsingleton
 
 end Homotopy
 
