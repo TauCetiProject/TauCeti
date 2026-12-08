@@ -21,6 +21,9 @@ formula: for any function `g` on the infinite places of `K`,
 `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`. This is the archimedean half of the comparison of
 heights computed over `K` and over `L`.
 
+The same grouping applies to the complex embeddings of a single number field: an infinite place
+`w` is the place of exactly `m_w` embeddings, so `∏_φ g(w_φ) = ∏_w g(w) ^ m_w`.
+
 ## Main results
 
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
@@ -29,6 +32,8 @@ heights computed over `K` and over `L`.
   `∏_w g(w|_K) ^ m_w = ∏_v g(v) ^ (m_v [L : K])`.
 * `NumberField.InfinitePlace.prod_placesAbove_pow_mult`: the same grouping over the places
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
+* `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
+  embeddings `φ` of a number field.
 
 ## References
 
@@ -117,5 +122,16 @@ theorem prod_placesAbove_pow_mult {M : Type*} [CommMonoid M] (S : Finset (Infini
   rw [hfib, ← pow_mul, ← sum_mult_eq_mult_mul_finrank L v, ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_congr (by ext; simp) fun w hw ↦ ?_
   rw [hfg v hv w (by simpa using hw)]
+
+/-- Grouping the complex embeddings of a number field by their infinite place: since the place `w`
+comes from exactly `m_w` embeddings, a product over the embeddings `φ` of `g (w_φ)` is the
+product over the infinite places `w` of `g w ^ m_w`. -/
+theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
+    ∏ φ : K →+* ℂ, g (mk φ) = ∏ w : InfinitePlace K, g w ^ w.mult := by
+  classical
+  rw [← Finset.prod_fiberwise Finset.univ mk]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rw [Finset.prod_congr rfl fun φ hφ ↦ congrArg g (Finset.mem_filter.1 hφ).2, Finset.prod_const,
+    card_filter_mk_eq]
 
 end NumberField.InfinitePlace
