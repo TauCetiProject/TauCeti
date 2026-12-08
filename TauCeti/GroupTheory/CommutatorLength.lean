@@ -50,6 +50,7 @@ theorem exists_mem_pow_commutatorSet {x : G} (hx : x ∈ commutator G) :
   rw [Subgroup.closure_toSubmonoid, hset] at hx
   obtain ⟨l, hl, rfl⟩ := Submonoid.exists_list_of_mem_closure hx
   refine ⟨l.length, ?_⟩
+  clear hx
   induction l with
   | nil => simp
   | cons a l ih =>
@@ -81,7 +82,7 @@ theorem commutatorLength_le_iff
   ⟨fun h => (Nat.sInf_mem
     (s := {k : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ k}) hbound).trans
     (Set.pow_subset_pow_right (one_mem_commutatorSet G) h),
-    Nat.sInf_le⟩
+    fun h ↦ Nat.sInf_le (s := {k : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ k}) h⟩
 
 /-- A group with uniformly bounded commutator length has length zero exactly when it is abelian. -/
 theorem commutatorLength_eq_zero_iff
@@ -100,6 +101,7 @@ theorem commutatorLength_eq_zero_iff
     let := h
     apply Nat.eq_zero_of_le_zero
     apply Nat.sInf_le
+    change (commutator G : Set G) ⊆ commutatorSet G ^ 0
     simpa only [commutator_eq_bot, Subgroup.coe_bot, pow_zero, Set.singleton_one] using
       (show ({1} : Set G) ⊆ {1} from fun _ hx => hx)
 
@@ -112,21 +114,18 @@ theorem commutatorLength_le_one_iff
 /-- Length one means every derived element is a commutator and the group is nonabelian. -/
 theorem commutatorLength_eq_one_iff : commutatorLength G = 1 ↔
       (commutator G : Set G) ⊆ commutatorSet G ∧ ¬ IsMulCommutative G := by
-  constructor
-  · intro h
-    have hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n :=
-      Nat.nonempty_of_pos_sInf (s := {n : ℕ | (commutator G : Set G) ⊆
-        commutatorSet G ^ n}) (by change 0 < commutatorLength G; omega)
-    refine ⟨(commutatorLength_le_one_iff hbound).mp h.le, ?_⟩
-    intro hab
-    have := (commutatorLength_eq_zero_iff hbound).mpr hab
-    omega
-  · rintro ⟨hs, hna⟩
-    have hbound : ∃ n : ℕ, (commutator G : Set G) ⊆ commutatorSet G ^ n :=
-      ⟨1, by simpa only [pow_one] using hs⟩
-    have hle := (commutatorLength_le_one_iff hbound).mpr hs
-    have hne : commutatorLength G ≠ 0 := fun h ↦ hna ((commutatorLength_eq_zero_iff hbound).mp h)
-    omega
+  have hz : 0 ∈ {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n} ↔
+      IsMulCommutative G := by
+    change (commutator G : Set G) ⊆ commutatorSet G ^ 0 ↔ IsMulCommutative G
+    rw [pow_zero]
+    change commutator G ≤ ⊥ ↔ IsMulCommutative G
+    rw [le_bot_iff, commutator_eq_bot_iff]
+  have h := Nat.sInf_upward_closed_eq_succ_iff
+    (s := {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n})
+    (fun a b hab ha ↦ ha.trans (Set.pow_subset_pow_right (one_mem_commutatorSet G) hab)) 0
+  change commutatorLength G = 1 ↔ (commutator G : Set G) ⊆ commutatorSet G ^ 1 ∧
+    ¬ 0 ∈ {n : ℕ | (commutator G : Set G) ⊆ commutatorSet G ^ n} at h
+  simpa only [pow_one, hz] using h
 
 variable {H : Type*} [Group H]
 
