@@ -181,13 +181,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The **slope Hamiltonian** of slope `a` on a completion of the Liouville domain `W` with
 Liouville field `Z`: `a (R - R₀) G ((r - R₀) / (R - R₀))`, where `r` is the radial coordinate
 `TauCeti.liouvilleRadialCoordinate Z W` and `G = TauCeti.smoothTransitionIntegral` is the primitive
-of the smooth transition function. For `1 < R₀ < R` and `a ≥ 0` it is a smooth convex function of
-`r`, vanishing on `{r ≤ R₀}` and linear at infinity with slope `a`. -/
+of the smooth transition function; that is, the radial profile `TauCeti.liouvilleSlopeProfile`
+evaluated at `r`. For `1 < R₀ < R` and `a ≥ 0` it is a smooth convex function of `r`, vanishing on
+`{r ≤ R₀}` and linear at infinity with slope `a`. -/
 noncomputable def liouvilleSlopeHamiltonian (Z : (x : M) → TangentSpace I x) (W : Set M)
     (R₀ R a : ℝ) (x : M) : ℝ :=
-  a * ((R - R₀) * smoothTransitionIntegral ((liouvilleRadialCoordinate Z W x - R₀) / (R - R₀)))
+  liouvilleSlopeProfile R₀ R a (liouvilleRadialCoordinate Z W x)
 
-/-- The defining formula of the slope Hamiltonian. -/
+/-- The explicit formula of the slope Hamiltonian, unfolding its radial profile. -/
 theorem liouvilleSlopeHamiltonian_def (x : M) :
     liouvilleSlopeHamiltonian Z W R₀ R a x =
       a * ((R - R₀) *
