@@ -513,6 +513,16 @@ theorem separatedLaurentEquiv_C_C (a : A) :
   simpa only [← LaurentPolynomial.single_eq_C, Prod.mk_zero_zero, ofAdd_zero] using
     separatedLaurentEquiv_single (R := R) 0 0 a
 
+/-- The inverse two-variable Laurent equivalence sends a product-exponent singleton to the
+corresponding iterated Laurent monomial. -/
+@[simp]
+theorem separatedLaurentEquiv_symm_single (m n : ℤ) (a : A) :
+    (separatedLaurentEquiv R A).symm (MonoidAlgebra.single (Multiplicative.ofAdd (m, n)) a) =
+      C (C a) * C (T n) * T m := by
+  apply (separatedLaurentEquiv R A).injective
+  rw [AlgEquiv.apply_symm_apply, ← map_mul, ← LaurentPolynomial.single_eq_C_mul_T,
+    ← LaurentPolynomial.single_eq_C_mul_T, separatedLaurentEquiv_single]
+
 end SeparatedLaurent
 
 end TauCeti

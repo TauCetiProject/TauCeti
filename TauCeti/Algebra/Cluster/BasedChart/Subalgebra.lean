@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RingTheory.AlgebraTower
 
 /-!
@@ -318,6 +319,20 @@ theorem coe_submoduleEvalEquiv_monomial (M : BasedChart u Λ B) (N : Submodule �
       (M.monomial (a : L) : B) := by
   simp only [submoduleEvalEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply, eval_monomial, submoduleChart_monomial]
+
+/-- The submodule chart equivalence transports Laurent evaluation at a normalized monomial
+to Laurent evaluation in the original chart. -/
+@[simp]
+theorem coe_submoduleEvalEquiv_laurentEval (M : BasedChart u Λ B) (N : Submodule ℤ L)
+    (a : N) (f : LaurentPolynomial R) :
+    (M.submoduleEvalEquiv N (laurentEval (QuantumTorus.monomialUnit u (Λ.restrict N) a) f) : B) =
+      laurentEval (M.monomial (a : L)) f := by
+  let e := (M.subalgebra N).val.comp (M.submoduleEvalEquiv N).toAlgHom
+  have he : e.comp (laurentEval (QuantumTorus.monomialUnit u (Λ.restrict N) a)) =
+      laurentEval (M.monomial (a : L)) := by
+    apply laurentEval_unique
+    simp [e]
+  exact AlgHom.congr_fun he f
 
 end SubmoduleEquiv
 
