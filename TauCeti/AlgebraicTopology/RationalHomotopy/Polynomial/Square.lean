@@ -110,6 +110,11 @@ noncomputable def edgeExtend (b : K) (p q : PolynomialInterval K) :
     (trivSqZeroExtGrading K K[X] K[X]) ᵍ⊗[K] (trivSqZeroExtGrading K K[X] K[X]) :=
   p ᵍ⊗ₜ[K] 1 + 1 ᵍ⊗ₜ[K] q - eval b q • (1 ᵍ⊗ₜ[K] 1)
 
+/-- The explicit constant-extension formula for the named edge extension. -/
+theorem edgeExtend_def (b : K) (p q : PolynomialInterval K) :
+    edgeExtend b p q = p ᵍ⊗ₜ[K] 1 + 1 ᵍ⊗ₜ[K] q - eval b q • (1 ᵍ⊗ₜ[K] 1) := by
+  rfl
+
 /-- The constant-extension formula restricts to the first prescribed edge form. -/
 @[simp]
 theorem tensorEval_edgeExtend (b : K) (p q : PolynomialInterval K) :
