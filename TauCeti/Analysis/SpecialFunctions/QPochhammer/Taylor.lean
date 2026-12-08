@@ -42,6 +42,7 @@ variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [NormedCommRing B] [Nor
   {a q : 𝕜 → B} {z₀ : 𝕜}
 
 /-- A finite q-Pochhammer product of analytic functions is analytic. -/
+@[fun_prop]
 theorem _root_.AnalyticAt.qPochhammer (ha : AnalyticAt 𝕜 a z₀) (hq : AnalyticAt 𝕜 q z₀) (n : ℕ) :
     AnalyticAt 𝕜 (fun z ↦ TauCeti.qPochhammer (a z) (q z) n) z₀ := by
   induction n with
@@ -52,6 +53,7 @@ theorem _root_.AnalyticAt.qPochhammer (ha : AnalyticAt 𝕜 a z₀) (hq : Analyt
 
 /-- The Taylor series of the finite q-Pochhammer product `(a; q)_n` of analytic functions is the
 finite q-Pochhammer product of their Taylor series. -/
+@[simp]
 theorem taylorSeries_qPochhammer (ha : AnalyticAt 𝕜 a z₀) (hq : AnalyticAt 𝕜 q z₀) (n : ℕ) :
     taylorSeries (fun z ↦ qPochhammer (a z) (q z) n) z₀ =
       qPochhammer (taylorSeries a z₀) (taylorSeries q z₀) n := by
