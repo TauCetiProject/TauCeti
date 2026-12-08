@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Morse.Cerf.Persistence
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Birth–death degeneracies under a change of coordinates
@@ -112,10 +113,6 @@ theorem hasBirthDeathCriticalPointsOn_singleton_comp_iff [FiniteDimensional ℝ 
   have hfg : ContDiffAt ℝ 2 (uncurry fun s y ↦ g s (h y)) (t, x) :=
     (hg.comp (f := fun q : ℝ × E ↦ (q.1, h q.2)) (t, x)
       (contDiffAt_fst.prodMk (hh.comp _ contDiffAt_snd))).of_le (by norm_num)
-  -- Composing with `e` on the right does not change whether a functional vanishes.
-  have hzero (A : StrongDual ℝ F) : A.comp (e : E →L[ℝ] F) = 0 ↔ A = 0 := by
-    simp only [ContinuousLinearMap.ext_iff, ContinuousLinearMap.comp_apply,
-      zero_apply, ContinuousLinearEquiv.coe_coe, e.surjective.forall]
   have hD : fderiv ℝ (fun y ↦ g t (h y)) x = (fderiv ℝ (g t) (h x)).comp (e : E →L[ℝ] F) := by
     rw [he]
     exact (eventually_fderiv_comp_eq hg hdh (by norm_num)).self_of_nhds
@@ -124,7 +121,7 @@ theorem hasBirthDeathCriticalPointsOn_singleton_comp_iff [FiniteDimensional ℝ 
     rw [he]
     exact deriv_fderiv_comp_eq hg2 hdh
   simp only [hasBirthDeathCriticalPointsOn_iff, mem_singleton_iff, forall_eq]
-  rw [hD, hzero]
+  rw [hD, ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff]
   refine imp_congr_right fun hc ↦ ?_
   -- At the critical point the Hessian of `g t ∘ h` is that of `g t`, read through `e`.
   have hH (v w : E) : fderiv ℝ (fderiv ℝ (fun y ↦ g t (h y))) x v w =
@@ -139,12 +136,12 @@ theorem hasBirthDeathCriticalPointsOn_singleton_comp_iff [FiniteDimensional ℝ 
         (fderiv ℝ (fderiv ℝ (g t)) (h x) (e v)).comp (e : E →L[ℝ] F) := by
       ext w
       exact hH v w
-    rw [this, hzero]
+    rw [this, ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff]
   rw [surjective_fderiv_fderiv_iff hfg, surjective_fderiv_fderiv_iff hg2, e.surjective.forall,
     e.surjective.forall]
   refine and_congr (forall_congr' fun v ↦ ?_) (forall_congr' fun v ↦ ?_)
-  · rw [hHker, hP, e.map_eq_zero_iff]
-    rfl
+  · rw [hHker, hP, e.map_eq_zero_iff, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe]
   · rw [hHker, e.map_eq_zero_iff]
     refine imp_congr_right fun hv ↦ ?_
     have h₃ := fderiv_fderiv_fderiv_comp_apply_of_fderiv_eq_zero hgt hh hc (v := v)

@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.RCLike.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
 # The third derivative of a composition along a curve
@@ -22,8 +21,8 @@ term with the third derivative of the curve drops out. What remains is the third
 `g` in the direction of the velocity `X'(x)` and the second derivative of `g` paired with the
 velocity and the acceleration `X''(x)`.
 
-Along a line, the curve has neither acceleration nor third derivative, so the third derivative of
-`s ↦ g (x + s • v)` at `0` is `D³g(x) (v, v, v)`. Reading a composition `g ∘ h` along a line gives
+Along a line, the third derivative of `s ↦ g (x + s • v)` at `0` is `D³g(x) (v, v, v)`
+(`ContDiffAt.deriv_deriv_deriv_comp_add_smul`). Reading a composition `g ∘ h` along a line gives
 the third-order chain rule at a critical point `h x` of `g`, along a vector `v` with `Dh(x) v` in
 the kernel of the Hessian of `g`: the two terms of the chain rule other than
 `D³g(h x) (Dh(x) v, Dh(x) v, Dh(x) v)` vanish there.
@@ -32,8 +31,6 @@ the kernel of the Hessian of `g`: the two terms of the chain rule other than
 
 * `TauCeti.iteratedDeriv_three_comp_of_apply_fderiv_eq_zero`: if `L ∘ Dg(X x) = 0`, then
   `(L ∘ g ∘ X)'''(x) = L (D³g (X', X', X')) + L (D²g (X'', X')) + 2 L (D²g (X', X''))`.
-* `TauCeti.iteratedDeriv_three_comp_add_smul`: the third derivative of `s ↦ g (x + s • v)` at `0`
-  is `D³g(x) (v, v, v)`.
 * `TauCeti.fderiv_fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: if `Dg(h x) = 0` and
   `D²g(h x) (Dh(x) v) = 0`, then `D³(g ∘ h)(x) (v, v, v) = D³g(h x) (Dh(x) v, Dh(x) v, Dh(x) v)`.
 -/
@@ -66,26 +63,6 @@ theorem iteratedDeriv_three_comp_of_apply_fderiv_eq_zero {g : F → G} {L : G �
     hLg] at h₃
   simpa [Function.comp_def, hL, iteratedFDeriv_three_apply, iteratedFDeriv_two_apply] using h₃
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- **The third derivative along a line.** If `g` is `C³` at `x`, the third derivative at `0` of
-its restriction `s ↦ g (x + s • v)` to the line through `x` in the direction `v` is
-`D³g(x) (v, v, v)`. -/
-theorem iteratedDeriv_three_comp_add_smul {g : E → F} {x : E} (hg : ContDiffAt 𝕜 3 g x) (v : E) :
-    iteratedDeriv 3 (fun s : 𝕜 ↦ g (x + s • v)) 0 = fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 g)) x v v v := by
-  have hγ : ContDiffAt 𝕜 3 (fun s : 𝕜 ↦ x + s • v) 0 := by fun_prop
-  have h₁ : deriv (fun s : 𝕜 ↦ x + s • v) = fun _ ↦ v := by
-    funext s
-    simpa using ((hasDerivAt_id s).smul_const v).const_add x |>.deriv
-  have h₂ : iteratedDeriv 2 (fun s : 𝕜 ↦ x + s • v) = fun _ ↦ 0 := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one, h₁, deriv_const']
-  have h₃ : iteratedDeriv 3 (fun s : 𝕜 ↦ x + s • v) 0 = 0 := by
-    rw [iteratedDeriv_succ, h₂, deriv_const]
-  -- Faà di Bruno's formula; the line has no acceleration and no third derivative.
-  have h := iteratedDeriv_vcomp_three (g := g) (x := 0) (by simpa using hg) hγ
-  rw [h₃, congrFun h₂ 0, congrFun h₁ 0] at h
-  simpa [Function.comp_def, iteratedFDeriv_three_apply, iteratedFDeriv_two_apply] using h
-
 end NontriviallyNormedField
 
 section RCLike
@@ -107,7 +84,10 @@ theorem fderiv_fderiv_fderiv_comp_apply_of_fderiv_eq_zero {g : F → G} {h : E �
         (fderiv 𝕜 h x v) := by
   have hdh : DifferentiableAt 𝕜 h x := hh.differentiableAt (by norm_num)
   -- Read the left side along the line `s ↦ x + s • v`, whose image under `h` is the curve `X`.
-  rw [← iteratedDeriv_three_comp_add_smul (hg.comp x hh) v]
+  have hline := ContDiffAt.iteratedDeriv_comp_add_smul (n := 3) (t := (0 : 𝕜)) (y := v)
+    (by simpa using hg.comp x hh)
+  rw [zero_smul, add_zero, iteratedFDeriv_three_apply] at hline
+  rw [← hline]
   set X : 𝕜 → F := fun s ↦ h (x + s • v)
   have hX0 : X 0 = h x := by simp [X]
   have hX : ContDiffAt 𝕜 3 X 0 := by
@@ -124,8 +104,8 @@ theorem fderiv_fderiv_fderiv_comp_apply_of_fderiv_eq_zero {g : F → G} {h : E �
   have h₃ := iteratedDeriv_three_comp_of_apply_fderiv_eq_zero (L := ContinuousLinearMap.id 𝕜 G)
     (g := g) (X := X) (x := 0) (by rwa [hX0]) hX (by simp [hX0, hc])
   -- The two middle terms vanish, since `Dh(x) v` is in the kernel of the symmetric Hessian.
-  rw [show (fun s : 𝕜 ↦ (g ∘ h) (x + s • v)) = fun s ↦ ContinuousLinearMap.id 𝕜 G (g (X s)) from
-    rfl, h₃, hX0, hX', hsymm (iteratedDeriv 2 X 0) (fderiv 𝕜 h x v)]
+  simp only [ContinuousLinearMap.coe_id', id_eq] at h₃
+  rw [Function.comp_def, h₃, hX0, hX', hsymm (iteratedDeriv 2 X 0) (fderiv 𝕜 h x v)]
   simp [hv]
 
 end RCLike

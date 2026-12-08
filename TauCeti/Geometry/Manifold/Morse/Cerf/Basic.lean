@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Cerf.Coordinates
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 -- Private: used only inside proofs.
-import TauCeti.Geometry.Manifold.ContMDiff.Family
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
 /-!
@@ -28,8 +28,8 @@ A family **has only birth–death degeneracies** on a set `s ⊆ ℝ × M`
 degeneracies at `(t, φ x)`. The transition between two charts does not depend on the parameter,
 so the invariance of the Euclidean condition under such changes of coordinates
 (`TauCeti.hasBirthDeathCriticalPointsOn_singleton_iff_of_eventuallyEq`) shows that, on a
-boundaryless manifold and for a jointly `C³` family, the condition may be read in any chart of the
-`C³` maximal atlas whose source contains `x`
+boundaryless finite-dimensional manifold and for a jointly `C³` family, the condition may be read
+in any chart of the `C³` maximal atlas whose source contains `x`
 (`TauCeti.hasManifoldBirthDeathCriticalPointsOn_singleton_iff_of_mem_maximalAtlas`), and on any
 part of `ℝ × M` lying over the source of a single chart
 (`TauCeti.hasManifoldBirthDeathCriticalPointsOn_iff_of_mem_maximalAtlas`). This is the form in
@@ -41,6 +41,8 @@ manifold.
 
 * `TauCeti.HasManifoldBirthDeathCriticalPointsOn`: every critical point of the family in a set is
   nondegenerate or a birth–death point.
+* `TauCeti.HasManifoldBirthDeathCriticalPointsOn.congr_of_eventuallyEq`: the condition only
+  depends on the family near the points of the set.
 * `TauCeti.hasManifoldBirthDeathCriticalPointsOn_modelSpace_iff`: on a normed space it is the
   Euclidean condition.
 * `TauCeti.hasManifoldBirthDeathCriticalPointsOn_singleton_iff_of_mem_maximalAtlas` and
@@ -73,8 +75,8 @@ variable (I) in
 degeneracies** on a set `s ⊆ ℝ × M` when, for every `(t, x) ∈ s`, the family read in the preferred
 extended chart at `x` has only birth–death degeneracies (`TauCeti.HasBirthDeathCriticalPointsOn`)
 at the image of `(t, x)`. As with `TauCeti.IsManifoldNondegenerateCriticalPoint`, the definition
-carries no smoothness or boundary hypotheses; for a jointly `C³` family on a boundaryless manifold
-it does not depend on the chart
+carries no smoothness or boundary hypotheses; for a jointly `C³` family on a boundaryless
+finite-dimensional manifold it does not depend on the chart
 (`TauCeti.hasManifoldBirthDeathCriticalPointsOn_singleton_iff_of_mem_maximalAtlas`). -/
 def HasManifoldBirthDeathCriticalPointsOn (f : ℝ → M → ℝ) (s : Set (ℝ × M)) : Prop :=
   ∀ z ∈ s, HasBirthDeathCriticalPointsOn (fun t y ↦ f t ((extChartAt I z.2).symm y))
@@ -107,6 +109,22 @@ theorem hasManifoldBirthDeathCriticalPointsOn_union :
       HasManifoldBirthDeathCriticalPointsOn I f s ∧ HasManifoldBirthDeathCriticalPointsOn I f s' :=
   forall_mem_union
 
+/-- **Locality.** Having only birth–death degeneracies on `s` depends only on the family near the
+points of `s`. -/
+theorem HasManifoldBirthDeathCriticalPointsOn.congr_of_eventuallyEq {g : ℝ → M → ℝ}
+    (h : HasManifoldBirthDeathCriticalPointsOn I f s)
+    (hfg : ∀ z ∈ s, uncurry f =ᶠ[𝓝 z] uncurry g) :
+    HasManifoldBirthDeathCriticalPointsOn I g s := by
+  intro z hz
+  refine (h z hz).congr_of_eventuallyEq ?_
+  simp only [mem_singleton_iff, forall_eq]
+  -- Reading the manifold variable in the preferred chart at `z.2` is continuous at the image of
+  -- `z`.
+  have hcont : ContinuousAt (fun q : ℝ × E ↦ (q.1, (extChartAt I z.2).symm q.2))
+      (z.1, extChartAt I z.2 z.2) :=
+    continuousAt_fst.prodMk ((continuousAt_extChartAt_symm z.2).comp_of_eq continuousAt_snd rfl)
+  exact (hfg z hz).comp_tendsto (hcont.tendsto.mono_right (by rw [extChartAt_to_inv]))
+
 /-- **On a normed space, the condition is the Euclidean one.** For a family of functions on `E`,
 read with the identity chart, having only birth–death degeneracies on `s` in the manifold sense is
 `TauCeti.HasBirthDeathCriticalPointsOn`. -/
@@ -124,26 +142,27 @@ section Chart
 variable [I.Boundaryless] {e : OpenPartialHomeomorph M H}
 
 /-- **Nondegenerate critical points are birth–death admissible.** On a boundaryless manifold, if
-the family is jointly `C²` at the points of `s` and every point `(t, x) ∈ s` at which `x` is a
-critical point of `f t` is a nondegenerate one, then `f` has only birth–death degeneracies on
-`s`. -/
+at every point `(t, x) ∈ s` at which `x` is a critical point of `f t` the family is jointly `C²`
+and the critical point is nondegenerate, then `f` has only birth–death degeneracies on `s`. -/
 theorem hasManifoldBirthDeathCriticalPointsOn_of_isManifoldNondegenerateCriticalPoint
-    [IsManifold I 2 M] (hf : ∀ z ∈ s, ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry f) z)
+    [IsManifold I 2 M]
+    (hf : ∀ z ∈ s, z.2 ∈ criticalPoints I (f z.1) →
+      ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry f) z)
     (h : ∀ z ∈ s, z.2 ∈ criticalPoints I (f z.1) →
       IsManifoldNondegenerateCriticalPoint I (f z.1) z.2) :
     HasManifoldBirthDeathCriticalPointsOn I f s := by
   intro z hz
-  have hC : ContDiffAt ℝ 2 (uncurry fun t y ↦ f t ((extChartAt I z.2).symm y))
-      (z.1, extChartAt I z.2 z.2) :=
-    (hf z hz).contDiffAt_comp_prodMap_extend_symm (IsManifold.chart_mem_maximalAtlas z.2)
-      (mem_chart_source H z.2)
-  refine hasBirthDeathCriticalPointsOn_of_isNondegenerateCriticalPoint
-    (by simpa using fun _ ↦ hC) ?_
-  simp only [mem_singleton_iff, forall_eq]
-  intro hc
-  refine (isManifoldNondegenerateCriticalPoint_iff I).mp (h z hz ?_)
-  rw [mem_criticalPoints, mvfderiv_eq_fderiv_comp_extChartAt_symm]
-  exact hc
+  -- A critical point of the family read in the preferred chart is a critical point on `M`.
+  have hcrit
+      (hc : fderiv ℝ (fun y ↦ f z.1 ((extChartAt I z.2).symm y)) (extChartAt I z.2 z.2) = 0) :
+      z.2 ∈ criticalPoints I (f z.1) := by
+    rw [mem_criticalPoints, mvfderiv_eq_fderiv_comp_extChartAt_symm]
+    exact hc
+  refine hasBirthDeathCriticalPointsOn_of_isNondegenerateCriticalPoint ?_ ?_ <;>
+    simp only [mem_singleton_iff, forall_eq] <;> intro hc
+  · exact (hf z hz (hcrit hc)).contDiffAt_comp_prodMap_extend_symm
+      (IsManifold.chart_mem_maximalAtlas z.2) (mem_chart_source H z.2)
+  · exact (isManifoldNondegenerateCriticalPoint_iff I).mp (h z hz (hcrit hc))
 
 variable [FiniteDimensional ℝ E]
 
