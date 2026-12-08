@@ -54,6 +54,8 @@ distributions and Fourier multipliers.
 * `TauCeti.hasWeakIteratedLineDerivOn_fin_zero_iff` and
   `TauCeti.hasWeakIteratedLineDerivOn_one_iff`: orders zero and one.
 * `TauCeti.HasWeakIteratedLineDerivOn.ae_eq`: uniqueness almost everywhere on `Ω`.
+* `TauCeti.HasWeakIteratedLineDerivOn.clm_comp`: composition with a continuous linear map of the
+  fibre.
 * `TauCeti.HasWeakIteratedLineDerivOn.cons`, `TauCeti.HasWeakIteratedLineDerivOn.snoc`:
   composition with a first-order weak derivative, and
   `TauCeti.HasWeakIteratedLineDerivOn.hasWeakLineDerivOn_of_snoc`, its converse.
@@ -268,6 +270,18 @@ theorem HasWeakIteratedLineDerivOn.sub {u₁ u₁' u₂ u₂' : E → F}
     (h₁ : HasWeakIteratedLineDerivOn μ Ω u₁ u₁' v) (h₂ : HasWeakIteratedLineDerivOn μ Ω u₂ u₂' v) :
     HasWeakIteratedLineDerivOn μ Ω (u₁ - u₂) (u₁' - u₂') v := by
   simpa only [sub_eq_add_neg] using h₁.add h₂.neg
+
+/-- Weak differentiation along `v` commutes with a continuous linear map on the codomain. -/
+theorem HasWeakIteratedLineDerivOn.clm_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (h : HasWeakIteratedLineDerivOn μ Ω u u' v) (L : F →L[ℝ] G) :
+    HasWeakIteratedLineDerivOn μ Ω (fun x => L (u x)) (fun x => L (u' x)) v := by
+  have := h.completeSpace
+  refine ⟨‹_›, L.locallyIntegrableOn_comp h.locallyIntegrableOn,
+    L.locallyIntegrableOn_comp h.locallyIntegrableOn_deriv, fun φ => ?_⟩
+  simp_rw [← map_smul L]
+  rw [L.integral_comp_comm ((∂^{v} φ).integrable_smul h.locallyIntegrableOn),
+    L.integral_comp_comm (φ.integrable_smul h.locallyIntegrableOn_deriv),
+    h.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul, map_smul]
 
 /-- **Iterated weak derivatives along words in a basis give all of them.** Let `b` be a finite
 basis of `E` and, for every word `i : Fin n → ι`, let `g i` be the weak derivative of `u` along the

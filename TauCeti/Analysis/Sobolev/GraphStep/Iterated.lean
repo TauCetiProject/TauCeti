@@ -45,6 +45,9 @@ then shown to be the weak derivative of the previous highest field.
 ## Main declarations
 
 * `TauCeti.MemWkp`: membership in `W^{k,p}(Ω; X)` through iterated weak derivatives.
+* `TauCeti.MemWkp.clm_comp`, `TauCeti.memWkp_prod_iff`, `TauCeti.memWkp_complex_iff`: a continuous
+  linear map of the fibre preserves membership, and a function with values in a product, or in
+  `ℂ`, lies in `W^{k,p}` exactly when its components, or its real and imaginary parts, do.
 * `TauCeti.SobolevGraphStage`, `TauCeti.SobolevGraphStage.next`: a graph space carrying a value
   map and a highest derivative field, and the stage obtained by adjoining one more weak derivative.
 * `TauCeti.sobolevGraph`: the graph of order `k`.
@@ -119,6 +122,42 @@ theorem MemWkp.exists_hasWeakIteratedLineDerivOn (h : MemWkp k p Ω u μ) {n : �
 /-- `W^{k,p}(Ω; X) ⊆ W^{j,p}(Ω; X)` for `j ≤ k`. -/
 theorem MemWkp.of_le (h : MemWkp k p Ω u μ) (hjk : j ≤ k) : MemWkp j p Ω u μ :=
   ⟨h.1, fun n hn => h.2 n (hn.trans hjk)⟩
+
+variable [OpensMeasurableSpace E] {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+  [CompleteSpace Y]
+
+/-- A continuous linear map of the fibre sends `W^{k,p}(Ω; X)` to `W^{k,p}(Ω; Y)`. -/
+theorem MemWkp.clm_comp (h : MemWkp k p Ω u μ) (L : X →L[ℝ] Y) :
+    MemWkp k p Ω (fun x => L (u x)) μ := by
+  refine ⟨L.comp_memLp' h.memLp, fun n hn v => ?_⟩
+  obtain ⟨u', hu', hd⟩ := h.exists_hasWeakIteratedLineDerivOn hn v
+  exact ⟨fun x => L (u' x), L.comp_memLp' hu', hd.clm_comp L⟩
+
+/-- An isomorphism of fibres identifies `W^{k,p}(Ω; X)` with `W^{k,p}(Ω; Y)`. -/
+theorem _root_.ContinuousLinearEquiv.memWkp_comp_iff [CompleteSpace X] (e : X ≃L[ℝ] Y) :
+    MemWkp k p Ω (fun x => e (u x)) μ ↔ MemWkp k p Ω u μ := by
+  refine ⟨fun h => ?_, fun h => h.clm_comp (e : X →L[ℝ] Y)⟩
+  simpa using h.clm_comp (e.symm : Y →L[ℝ] X)
+
+/-- A function with values in a product lies in `W^{k,p}` exactly when both of its components do. -/
+theorem memWkp_prod_iff [CompleteSpace X] {u : E → X × Y} :
+    MemWkp k p Ω u μ ↔
+      MemWkp k p Ω (fun x => (u x).1) μ ∧ MemWkp k p Ω (fun x => (u x).2) μ := by
+  refine ⟨fun h => ⟨h.clm_comp (ContinuousLinearMap.fst ℝ X Y),
+    h.clm_comp (ContinuousLinearMap.snd ℝ X Y)⟩, fun ⟨h₁, h₂⟩ =>
+    ⟨MemLp.of_fst_snd ⟨h₁.memLp, h₂.memLp⟩, fun n hn v => ?_⟩⟩
+  obtain ⟨u₁, hu₁, hd₁⟩ := h₁.exists_hasWeakIteratedLineDerivOn hn v
+  obtain ⟨u₂, hu₂, hd₂⟩ := h₂.exists_hasWeakIteratedLineDerivOn hn v
+  refine ⟨fun x => (u₁ x, u₂ x), MemLp.of_fst_snd ⟨hu₁, hu₂⟩, ?_⟩
+  convert (hd₁.clm_comp (ContinuousLinearMap.inl ℝ X Y)).add
+    (hd₂.clm_comp (ContinuousLinearMap.inr ℝ X Y)) using 1 <;> ext x <;> simp
+
+/-- A complex-valued function lies in `W^{k,p}` exactly when its real and imaginary parts do. -/
+theorem memWkp_complex_iff {u : E → ℂ} :
+    MemWkp k p Ω u μ ↔
+      MemWkp k p Ω (fun x => (u x).re) μ ∧ MemWkp k p Ω (fun x => (u x).im) μ := by
+  rw [← Complex.equivRealProdCLM.memWkp_comp_iff, memWkp_prod_iff]
+  simp
 
 end MemWkp
 
