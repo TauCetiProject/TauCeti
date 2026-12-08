@@ -62,7 +62,9 @@ neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`, `Set.EqOn.image_uIcc_subset_image`.
 
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
-every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`.
+every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
+`[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
+`Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
 -/
 
 public section
@@ -319,6 +321,25 @@ theorem Function.Antiperiodic.exists_mem_uIcc_eq_zero [ConditionallyCompleteLine
     · exact .inr ⟨Left.neg_nonpos_iff.2 h', h'⟩
     · exact .inl ⟨h', Left.nonneg_neg_iff.2 h'⟩
   exact intermediate_value_uIcc hf h0
+
+/-- The intermediate value theorem on the subtype `[a, b]`: a continuous function on `[a, b]`
+whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`. -/
+theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLinearOrder X]
+    [OrderTopology X] [DenselyOrdered X] [Ring α] [IsStrictOrderedRing α] {a b : X}
+    {g : Icc a b → α} (hg : Continuous g) {p q : Icc a b} (hpq : p ≤ q) (h : g p * g q ≤ 0) :
+    ∃ z ∈ Icc p q, g z = 0 := by
+  have hab : a ≤ b := p.property.1.trans p.property.2
+  have h0 : (0 : α) ∈ uIcc (g (projIcc a b hab p)) (g (projIcc a b hab q)) := by
+    rw [projIcc_val, projIcc_val, mem_uIcc]
+    rcases mul_nonpos_iff.1 h with h | h
+    · exact .inr ⟨h.2, h.1⟩
+    · exact .inl ⟨h.1, h.2⟩
+  obtain ⟨t, ht, ht0⟩ :=
+    intermediate_value_uIcc (hg.comp continuous_projIcc).continuousOn h0
+  rw [uIcc_of_le (Subtype.coe_le_coe.2 hpq)] at ht
+  have htab : t ∈ Icc a b := ⟨p.property.1.trans ht.1, ht.2.trans q.property.2⟩
+  rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
+  exact ⟨⟨t, htab⟩, ht, ht0⟩
 
 namespace TauCeti
 
