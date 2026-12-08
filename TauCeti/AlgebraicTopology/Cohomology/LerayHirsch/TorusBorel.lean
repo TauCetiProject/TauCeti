@@ -41,10 +41,11 @@ bijective in the same range
 
 **Torus spaces without odd cohomology.** The lifts exist when `M` has no cohomology in odd
 degrees. The base `(CPⁿ)^ι` has a finite CW structure with one zero-cell and no cells of odd
-dimension (`TauCeti.HasEvenFiniteCWStructure.pi`), and every fibre of `π` is homeomorphic to `M`,
-so the relative cohomology of consecutive stages of the skeletal filtration of `ETₙ ×_T M` vanishes
-in odd degrees (`TauCeti.TopCat.epi_singularCohomologyMap_fiberι`). Hence `ETₙ ×_T M` has no odd
-cohomology (`TauCeti.ComplexProjectiveSpace.isZero_singularCohomology_torusBorel_of_odd`), and
+dimension (`TauCeti.HasConnectedEvenFiniteCWStructure.pi`), and every fibre of `π` is homeomorphic
+to `M` (`Bundle.Trivialization.fiberIso`), so the relative cohomology of consecutive stages of the
+skeletal filtration of `ETₙ ×_T M` vanishes in odd degrees
+(`TauCeti.TopCat.isZero_singularCohomology_preimageSkeletonPair_of_odd`). Hence `ETₙ ×_T M` has no
+odd cohomology (`TauCeti.ComplexProjectiveSpace.isZero_singularCohomology_torusBorel_of_odd`), and
 restriction along every fibre inclusion `v ↦ [x₀, v]` is surjective in every degree
 (`TauCeti.ComplexProjectiveSpace.surjective_singularCohomologyMap_torusBorelFiberInclusion`), with
 any coefficients. So every basis of `H^*(M; k)` lifts, and the Leray–Hirsch map with the lifts is
@@ -167,17 +168,6 @@ section EvenCohomology
 variable {R : Type w} [Ring R] {k' : Type*} [Ring k'] [Linear k' (ModuleCat.{w} R)]
   {A : ModuleCat.{w} R}
 
-/-- Every fibre of the Borel fibration has the cohomology of `M`, through the chart at its base
-point. -/
-private lemma isZero_singularCohomology_fiber_torusBorel {q : ℕ}
-    (hM : IsZero ((TopCat.of M).singularCohomology (ModuleCat.of R R) k' A q))
-    (b : ι → ComplexProjectiveSpace n) :
-    IsZero (((projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M).fiber
-      b).singularCohomology (ModuleCat.of R R) k' A q) :=
-  hM.of_iso (asIso (TopCat.singularCohomologyMap (TopCat.isoOfHomeo
-    ((trivializationAt M (TorusBorel ι n M) b).preimageSingletonHomeomorph
-      (FiberBundle.mem_baseSet_trivializationAt' b))).inv q))
-
 /-- **A Borel construction of a torus space without odd cohomology has no odd cohomology.** If
 `H^q(M; A) = 0` for every odd `q`, then `Hᵐ(ETₙ ×_T M; A) = 0` for every odd `m`: the base `(CPⁿ)^ι`
 has cells in even dimensions only. -/
@@ -186,10 +176,14 @@ theorem isZero_singularCohomology_torusBorel_of_odd
     {m : ℕ} (hm : Odd m) :
     IsZero ((TopCat.of (TotalSpace M (TorusBorel ι n M))).singularCohomology (ModuleCat.of R R) k'
       A m) := by
-  obtain ⟨_, _, -, hodd⟩ := (hasEvenFiniteCWStructure (n := n)).pi ι
-  exact TauCeti.TopCat.isZero_singularCohomology_of_odd
+  obtain ⟨_, _, -, hodd⟩ :=
+    hasConnectedEvenFiniteCWStructure_iff.1 ((hasConnectedEvenFiniteCWStructure (n := n)).pi ι)
+  -- Every fibre has the cohomology of `M`, through the chart at its base point.
+  exact TauCeti.TopCat.isZero_singularCohomology_of_evenCells_of_odd
     (TauCeti.TopCat.mem_serreFibrations_proj M (TorusBorel ι n M)) R k' A hodd
-    (fun _ _ _ hq ↦ isZero_singularCohomology_fiber_torusBorel (hM _ hq) _) hm
+    (fun _ _ _ hq ↦ (hM _ hq).of_iso (asIso (TopCat.singularCohomologyMap
+      ((trivializationAt M (TorusBorel ι n M) _).fiberIso
+        (FiberBundle.mem_baseSet_trivializationAt' _)).inv _))) hm
 
 /-- **Every class of a torus space without odd cohomology extends to its Borel construction.** If
 `H^q(M; A) = 0` for every odd `q`, then restriction along the fibre inclusion `v ↦ [x₀, v]`,
@@ -201,39 +195,37 @@ theorem surjective_singularCohomologyMap_torusBorelFiberInclusion
     (x₀ : ET ι n) (m : ℕ) :
     Function.Surjective (TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k') (M := A)
       (TopCat.ofHom (torusBorelFiberInclusion M x₀)) m) := by
-  obtain ⟨_, _, h₀, hodd⟩ := (hasEvenFiniteCWStructure (n := n)).pi ι
+  obtain ⟨_, _, h₀, hodd⟩ :=
+    hasConnectedEvenFiniteCWStructure_iff.1 ((hasConnectedEvenFiniteCWStructure (n := n)).pi ι)
   obtain ⟨_, ⟨j⟩⟩ := Nat.card_eq_one_iff_unique.1 h₀
-  set p := projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M
   set b₀ : ι → ComplexProjectiveSpace n := Topology.RelCWComplex.map 0 j 0
-  -- Restriction to the fibre over the zero-cell is surjective.
-  have hfib := TauCeti.TopCat.epi_singularCohomologyMap_fiberι
+  -- Restriction to the fibre over the zero-cell is surjective, since every fibre has the
+  -- cohomology of `M` through the chart at its base point.
+  have hfib := TauCeti.TopCat.epi_singularCohomologyMap_fiberι_of_evenCells
     (TauCeti.TopCat.mem_serreFibrations_proj M (TorusBorel ι n M)) R k' A hodd
-    (fun _ _ _ hq ↦ isZero_singularCohomology_fiber_torusBorel (hM _ hq) _) j m
+    (fun _ _ _ hq ↦ (hM _ hq).of_iso (asIso (TopCat.singularCohomologyMap
+      ((trivializationAt M (TorusBorel ι n M) _).fiberIso
+        (FiberBundle.mem_baseSet_trivializationAt' _)).inv _))) j m
   -- The fibre inclusion of the chart at `b₀` is that fibre followed by the chart.
-  set t := trivializationAt M (TorusBorel ι n M) b₀
-  have hb₀ : b₀ ∈ t.baseSet := FiberBundle.mem_baseSet_trivializationAt' b₀
-  have hchart : Bundle.Trivialization.fiberInclusion (p := p) t hb₀ =
-      (TopCat.isoOfHomeo (X := p.fiber b₀) (Y := TopCat.of M)
-        (t.preimageSingletonHomeomorph hb₀)).inv ≫
-        p.fiberι b₀ := by
-    refine TopCat.ext fun v ↦ ?_
-    rw [Bundle.Trivialization.fiberInclusion_apply, ConcreteCategory.comp_apply,
-      TopCat.Hom.fiberι_apply]
-    exact congrArg Subtype.val (t.preimageSingletonHomeomorph_symm_apply hb₀ v).symm
+  have hb₀ : b₀ ∈ (trivializationAt M (TorusBorel ι n M) b₀).baseSet :=
+    FiberBundle.mem_baseSet_trivializationAt' b₀
   rw [← ModuleCat.epi_iff_surjective, torusBorelFiberInclusion_eq_fiberInclusion,
     singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined _
       ((trivializationAt (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
         b₀).toOpenPartialHomeomorph.symm (b₀, 1))),
-    ← trivialization_fiberInclusion_trivializationAt hb₀, hchart, TopCat.singularCohomologyMap_comp]
+    ← trivialization_fiberInclusion_trivializationAt hb₀, Bundle.Trivialization.fiberInclusion_eq,
+    TopCat.singularCohomologyMap_comp]
   infer_instance
 
 /-- **Integral equivariant formality of torus spaces without odd cohomology.** Let `M` be a space
 with a continuous action of the torus `T = (S¹)^ι`, whose homology `H_d(M; k)` is projective, and
 finitely generated for `d ≤ N`, and whose cohomology `H^q(M; k)` vanishes in every odd degree `q`.
-Then every family `b d` of classes that is a basis of `Hᵈ(M; k)` for `d ≤ N` lifts along the fibre
-inclusion `v ↦ [x₀, v]` to classes `e d` of the finite Borel construction `ETₙ ×_T M`, and for any
-such lifts the Leray–Hirsch map `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}` from
+Then for every family `b d` of classes that is a basis of `Hᵈ(M; k)` for `d ≤ N` there exist lifts
+`e d` of `b d` along the fibre inclusion `v ↦ [x₀, v]` to classes of the finite Borel construction
+`ETₙ ×_T M` for which the Leray–Hirsch map `(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}` from
 `⨁_{d + q = m} ⨁_i H^q((CPⁿ)^ι; k)` to `Hᵐ(ETₙ ×_T M; k)` is bijective in every degree `m ≤ N`.
+By `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective`, the map is bijective for any
+lifts.
 So in degrees up to `N` the equivariant cohomology is free over the cohomology of `(CPⁿ)^ι`, on
 lifts of a basis of the cohomology of `M`. -/
 theorem exists_lerayHirsch_torusBorel_bijective (N : ℕ)
