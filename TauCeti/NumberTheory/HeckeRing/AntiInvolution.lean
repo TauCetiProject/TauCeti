@@ -19,7 +19,7 @@ import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 An anti-involution `ι` of a Hecke datum `(Δ, H)` (`HeckeAntiInvolution`) acts on the double
 cosets by `[HgH] ↦ [H ι(g) H]` (`HeckeAntiInvolution.onHeckeCoset`). Extending this linearly
 gives an involution of the Hecke ring `𝕋 Δ H R` which reverses products: it is a ring
-isomorphism `𝕋 Δ H R ≃+* (𝕋 Δ H R)ᵐᵒᵖ`, and a ring automorphism of order two when the Hecke ring
+isomorphism `𝕋 Δ H R ≃+* (𝕋 Δ H R)ᵐᵒᵖ`, and an involutive ring automorphism when the Hecke ring
 is commutative. Multiplicativity in the reversed order is Shimura's change of variables, the
 transport law `m(g₁, g₂; d) = m(ι g₂, ι g₁; ι d)` for the multiplicities
 (`HeckeAntiInvolution.multiplicity_bar`); unlike Shimura's commutativity criterion it needs no
@@ -175,8 +175,8 @@ theorem heckeRingEquiv_symm_apply (f : (𝕋 Δ H R)ᵐᵒᵖ) :
     (ι.heckeRingEquiv R).symm f = ι.heckeLinearEquiv R f.unop :=
   (rfl)
 
-/-- When the Hecke ring is commutative, the anti-involution is a ring automorphism of it (of
-order two, by `heckeLinearEquiv_heckeLinearEquiv`). -/
+/-- When the Hecke ring is commutative, the anti-involution is an involutive ring automorphism of
+it (its own inverse, by `heckeLinearEquiv_heckeLinearEquiv`). -/
 noncomputable def heckeRingEquivOfMulComm (hcomm : ∀ f g : 𝕋 Δ H R, f * g = g * f) :
     𝕋 Δ H R ≃+* 𝕋 Δ H R :=
   { ι.heckeLinearEquiv R with
