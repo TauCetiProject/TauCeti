@@ -56,6 +56,8 @@ Atkin-Lehner anti-involution of `Γ₀(N)`, and the conjugation one is proved by
 
 ## Main results
 
+* `HeckeAntiInvolution.onHeckeCoset_onHeckeCoset` and `HeckeAntiInvolution.onHeckeCoset_one`:
+  the action on double cosets is an involution fixing the identity double coset.
 * `HeckeAntiInvolution.multiplicity_bar`: an anti-involution transports Shimura's multiplicity,
   exchanging its two factors.
 * `HeckeAntiInvolution.multiplicity_comm`: Shimura's multiplicity is symmetric when the
@@ -188,6 +190,34 @@ noncomputable def onHeckeCoset (D : HeckeCoset Δ H H) : HeckeCoset Δ H H :=
     rw [ι.onHeckeCoset_mk, ι.onHeckeCoset_mk]
     exact congrArg (HeckeCoset.mk H H) (Subtype.ext (ι.bar_bar g.property _))
 
+/-- The action of an anti-involution on double cosets is involutive. -/
+theorem onHeckeCoset_involutive [IsHeckeTriple Δ H H] : Function.Involutive ι.onHeckeCoset :=
+  ι.onHeckeCoset_onHeckeCoset
+
+/-- An anti-involution fixes the identity double coset `H`. -/
+@[simp]
+theorem onHeckeCoset_one [IsHeckeTriple Δ H H] : ι.onHeckeCoset 1 = 1 := by
+  rw [HeckeCoset.one_def, ι.onHeckeCoset_mk]
+  exact HeckeCoset.mk_congr_val (ι.bar_one _)
+
+/-- The chosen representative of `ι.onHeckeCoset D` lies in the double coset of `ι` applied to
+the chosen representative of `D`. -/
+theorem rep_onHeckeCoset_mem_doubleCoset [IsHeckeTriple Δ H H] (D : HeckeCoset Δ H H) :
+    ((ι.onHeckeCoset D).rep : G) ∈
+      doubleCoset (ι.bar (D.rep : G) D.rep.property) (H : Set G) H := by
+  have h := HeckeCoset.rep_mk_mem_doubleCoset (H₁ := H) (H₂ := H)
+    (⟨ι.bar (D.rep : G) D.rep.property, ι.bar_mem_Δ _ D.rep.property⟩ : Δ)
+  rwa [← ι.onHeckeCoset_mk, HeckeCoset.mk_rep] at h
+
+/-- `ι` applied to the chosen representative of `ι.onHeckeCoset D` lies in the double coset of the
+chosen representative of `D`. -/
+theorem bar_rep_onHeckeCoset_mem_doubleCoset [IsHeckeTriple Δ H H] (D : HeckeCoset Δ H H) :
+    ι.bar ((ι.onHeckeCoset D).rep : G) (ι.onHeckeCoset D).rep.property ∈
+      doubleCoset (D.rep : G) (H : Set G) H := by
+  have h := ι.bar_mem_doubleCoset (ι.bar_mem_Δ _ D.rep.property)
+    (ι.onHeckeCoset D).rep.property (ι.rep_onHeckeCoset_mem_doubleCoset D)
+  rwa [ι.bar_bar] at h
+
 /-- When the anti-involution fixes every double coset, `bar g` lies in the double coset of
 `g` for every `g ∈ Δ`. -/
 lemma bar_mem_doubleCoset_self [IsHeckeTriple Δ H H]
@@ -272,6 +302,22 @@ private lemma inv_mul_bar_mem_doubleCoset [IsHeckeTriple Δ H H] {g₁ d u : G} 
   rw [hbard, hbar]
   group
 
+/-- A chosen decomposition `bar y = a · bar g₂ · b`, with `a, b ∈ H`, of the image of an element
+`y` of `H g₂ H` (`bar_eq_barDecomp`). -/
+private noncomputable def barDecomp [IsHeckeTriple Δ H H] (g₂ : Δ) {y : G}
+    (hy : y ∈ doubleCoset (g₂ : G) (H : Set G) H) : H × H :=
+  have h := mem_doubleCoset.mp (ι.bar_mem_doubleCoset g₂.property
+    (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property hy) hy)
+  (⟨h.choose, h.choose_spec.1⟩, ⟨h.choose_spec.2.choose, h.choose_spec.2.choose_spec.1⟩)
+
+/-- The defining property of `barDecomp`. -/
+private lemma bar_eq_barDecomp [IsHeckeTriple Δ H H] (g₂ : Δ) {y : G}
+    (hy : y ∈ doubleCoset (g₂ : G) (H : Set G) H) :
+    ι.bar y (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property hy) =
+      ((ι.barDecomp g₂ hy).1 : G) * ι.bar (g₂ : G) g₂.property * (ι.barDecomp g₂ hy).2 :=
+  (mem_doubleCoset.mp (ι.bar_mem_doubleCoset g₂.property
+    (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property hy) hy)).choose_spec.2.choose_spec.2
+
 /-- Shimura's change of variables: the anti-involution transports a member `σᵢ` of the
 one-sided count set of `m(g₁, g₂; d)` to a member of the one-sided count set of
 `m(bar g₂, bar g₁; bar d)`, namely the left coset of `bar g₂` containing `bar ((σᵢ g₁)⁻¹ d)`. -/
@@ -281,15 +327,17 @@ private noncomputable def barFwdMap [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ)
     {j : DecompQuotient H H (ι.bar (g₂ : G) g₂.property) |
       ((j.out : G) * ι.bar (g₂ : G) g₂.property)⁻¹ * ι.bar (d : G) d.property ∈
         doubleCoset (ι.bar (g₁ : G) g₁.property) (H : Set G) H} :=
-  have hx : ∃ a ∈ H, ∃ b ∈ H,
-      ι.bar (((p.val.out : G) * g₁)⁻¹ * (d : G))
-          (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p.property) =
-        a * ι.bar (g₂ : G) g₂.property * b :=
-    mem_doubleCoset.mp (ι.bar_mem_doubleCoset g₂.property _ p.property)
-  ⟨QuotientGroup.mk ⟨hx.choose, hx.choose_spec.1⟩,
+  ⟨QuotientGroup.mk (ι.barDecomp g₂ p.property).1,
     out_mul_inv_mul_mem _ (ι.inv_mul_bar_mem_doubleCoset g₁.property d.property
-      (p.val.out : H).property _ hx.choose_spec.2.choose_spec.1
-      hx.choose_spec.2.choose_spec.2)⟩
+      (p.val.out : H).property _ (ι.barDecomp g₂ p.property).2.property
+      (ι.bar_eq_barDecomp g₂ p.property))⟩
+
+/-- `barFwdMap` sends `σᵢ` to the class of the left factor of `barDecomp`. -/
+private lemma barFwdMap_val [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ)
+    (p : {i : DecompQuotient H H (g₁ : G) |
+      ((i.out : G) * g₁)⁻¹ * (d : G) ∈ doubleCoset (g₂ : G) (H : Set G) H}) :
+    (ι.barFwdMap g₁ g₂ d p).val = QuotientGroup.mk (ι.barDecomp g₂ p.property).1 :=
+  (rfl)
 
 /-- The transported class determines the original. If `bar y₁` and `bar y₂`, for
 `yₖ = (σₖ g₁)⁻¹ d`, lie in the same left coset of `bar g₂`, then `bar y₂ = bar y₁ c` with
@@ -297,32 +345,33 @@ private noncomputable def barFwdMap [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ)
 private lemma barFwdMap_injective [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ) :
     Function.Injective (ι.barFwdMap g₁ g₂ d) := by
   intro p₁ p₂ heq
+  have hmk : (QuotientGroup.mk (ι.barDecomp g₂ p₁.property).1 :
+      DecompQuotient H H (ι.bar (g₂ : G) g₂.property)) =
+        QuotientGroup.mk (ι.barDecomp g₂ p₂.property).1 := by
+    rw [← barFwdMap_val, ← barFwdMap_val, heq]
+  have hconj := conj_mem_of_mk_eq _ hmk
+  have hbar₁ := ι.bar_eq_barDecomp g₂ p₁.property
+  have hbar₂ := ι.bar_eq_barDecomp g₂ p₂.property
+  generalize ι.barDecomp g₂ p₁.property = q₁ at hbar₁ hconj
+  generalize ι.barDecomp g₂ p₂.property = q₂ at hbar₂ hconj
+  obtain ⟨⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩⟩ := q₁
+  obtain ⟨⟨a₂, ha₂⟩, ⟨b₂, hb₂⟩⟩ := q₂
   set g₂' := ι.bar (g₂ : G) g₂.property
   set x₁ : G := (p₁.val.out : G) * g₁
   set x₂ : G := (p₂.val.out : G) * g₁
   have hy₁ : x₁⁻¹ * (d : G) ∈ Δ := IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₁.property
   have hy₂ : x₂⁻¹ * (d : G) ∈ Δ := IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₂.property
-  have hx₁ : ∃ a ∈ H, ∃ b ∈ H, ι.bar (x₁⁻¹ * (d : G)) hy₁ = a * g₂' * b :=
-    mem_doubleCoset.mp (ι.bar_mem_doubleCoset g₂.property _ p₁.property)
-  have hx₂ : ∃ a ∈ H, ∃ b ∈ H, ι.bar (x₂⁻¹ * (d : G)) hy₂ = a * g₂' * b :=
-    mem_doubleCoset.mp (ι.bar_mem_doubleCoset g₂.property _ p₂.property)
-  have hmk : (QuotientGroup.mk ⟨hx₁.choose, hx₁.choose_spec.1⟩ : DecompQuotient H H g₂') =
-      QuotientGroup.mk ⟨hx₂.choose, hx₂.choose_spec.1⟩ :=
-    congrArg Subtype.val heq
-  have hconj := conj_mem_of_mk_eq g₂' hmk
   -- `bar y₂ = bar y₁ * c` for an element `c` of `H`
-  set c : G := (hx₁.choose_spec.2.choose)⁻¹ * (g₂'⁻¹ * (hx₁.choose⁻¹ * hx₂.choose) * g₂') *
-    hx₂.choose_spec.2.choose with hc
-  have hcH : c ∈ H := H.mul_mem (H.mul_mem (H.inv_mem hx₁.choose_spec.2.choose_spec.1) hconj)
-    hx₂.choose_spec.2.choose_spec.1
+  set c : G := b₁⁻¹ * (g₂'⁻¹ * (a₁⁻¹ * a₂) * g₂') * b₂ with hc
+  have hcH : c ∈ H := H.mul_mem (H.mul_mem (H.inv_mem hb₁) hconj) hb₂
   have hcΔ : c ∈ Δ := IsHeckeTriple.mem_of_mem_left (Δ := Δ) H hcH
-  have hbar₂ : ι.bar (x₂⁻¹ * (d : G)) hy₂ = ι.bar (x₁⁻¹ * (d : G)) hy₁ * c := by
-    rw [hx₂.choose_spec.2.choose_spec.2, hx₁.choose_spec.2.choose_spec.2, hc]
+  have hbar : ι.bar (x₂⁻¹ * (d : G)) hy₂ = ι.bar (x₁⁻¹ * (d : G)) hy₁ * c := by
+    rw [hbar₂, hbar₁, hc]
     group
   -- barring again: `y₂ = bar c * y₁`
   have hy : x₂⁻¹ * (d : G) = ι.bar c hcΔ * (x₁⁻¹ * (d : G)) := by
     have h := (ι.bar_bar hy₂ (ι.bar_mem_Δ _ hy₂)).symm
-    rwa [ι.bar_congr hbar₂ (ι.bar_mem_Δ _ hy₂) (mul_mem (ι.bar_mem_Δ _ hy₁) hcΔ),
+    rwa [ι.bar_congr hbar (ι.bar_mem_Δ _ hy₂) (mul_mem (ι.bar_mem_Δ _ hy₁) hcΔ),
       ι.bar_mul (ι.bar_mem_Δ _ hy₁) hcΔ, ι.bar_bar] at h
   have hcoset : (x₁ : G ⧸ H) = (x₂ : G ⧸ H) := by
     rw [QuotientGroup.eq]

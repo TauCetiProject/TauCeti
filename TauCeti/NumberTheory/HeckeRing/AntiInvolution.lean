@@ -25,14 +25,15 @@ transport law `m(g₁, g₂; d) = m(ι g₂, ι g₁; ι d)` for the multiplicit
 (`HeckeAntiInvolution.multiplicity_bar`); unlike Shimura's commutativity criterion it needs no
 assumption on how `ι` acts on double cosets.
 
-The main instance is inversion `g ↦ g⁻¹` on a group containing `Δ` (for a spherical Hecke ring,
-`Δ` is the whole group), which induces the involution `[KgK] ↦ [Kg⁻¹K]` of a spherical Hecke
+The main instance is inversion `g ↦ g⁻¹` with `Δ` the whole group, as for a spherical Hecke ring
+(`HeckeAntiInvolution.inv`), which induces the involution `[KgK] ↦ [Kg⁻¹K]` of a spherical Hecke
 algebra. Through it a maximal ideal `𝔪` of a Hecke algebra has a dual `ι(𝔪)`, whose Hecke
 eigenvalues are those of the contragredient, and Poincaré duality on a Shimura variety
 interchanges the localizations at `𝔪` and at `ι(𝔪)`.
 
 ## Main definitions
 
+* `HeckeAntiInvolution.inv H`: inversion as an anti-involution of the Hecke datum `(G, H)`.
 * `HeckeAntiInvolution.heckeLinearEquiv ι R`: the `R`-linear involution `[HgH] ↦ [H ι(g) H]` of
   `𝕋 Δ H R`.
 * `HeckeAntiInvolution.heckeRingEquiv ι R`: the same map as a ring isomorphism
@@ -42,9 +43,6 @@ interchanges the localizations at `𝔪` and at `ι(𝔪)`.
 
 ## Main results
 
-* `HeckeAntiInvolution.onHeckeCoset_one`: `ι` fixes the identity double coset.
-* `HeckeAntiInvolution.rep_onHeckeCoset_mem_doubleCoset`: the chosen representative of
-  `ι.onHeckeCoset D` lies in the double coset of `ι` applied to the representative of `D`.
 * `HeckeAntiInvolution.heckeLinearEquiv_single`, `HeckeAntiInvolution.heckeLinearEquiv_apply`
   and `HeckeAntiInvolution.heckeLinearEquiv_heckeLinearEquiv`: the action on basis elements and
   on coefficients, and the involution law.
@@ -65,37 +63,20 @@ variable {G : Type*} [Group G] {Δ : Submonoid G} {H : Subgroup G}
 
 namespace HeckeAntiInvolution
 
-variable (ι : HeckeAntiInvolution Δ H) [IsHeckeTriple Δ H H]
+/-- Inversion `g ↦ g⁻¹` as an anti-involution of the Hecke datum `(G, H)`, with `Δ` the whole
+group. The involution of the Hecke ring it induces (`heckeLinearEquiv`) is
+`[HgH] ↦ [Hg⁻¹H]`. -/
+def inv (H : Subgroup G) : HeckeAntiInvolution (⊤ : Submonoid G) H :=
+  ofAmbient (MulEquiv.inv' G).toMonoidHom (fun g ↦ inv_inv g) (fun _ hg ↦ inv_mem hg)
+    (fun _ _ ↦ Submonoid.mem_top _)
 
-/-- The action of an anti-involution on double cosets is involutive. -/
-theorem onHeckeCoset_involutive : Function.Involutive ι.onHeckeCoset :=
-  ι.onHeckeCoset_onHeckeCoset
-
-/-- An anti-involution fixes the identity double coset `H`. -/
+/-- The inversion anti-involution acts as inversion. -/
 @[simp]
-theorem onHeckeCoset_one : ι.onHeckeCoset 1 = 1 := by
-  rw [HeckeCoset.one_def, ι.onHeckeCoset_mk]
-  exact HeckeCoset.mk_congr_val (ι.bar_one _)
+theorem inv_bar (H : Subgroup G) {x : G} (hx : x ∈ (⊤ : Submonoid G)) :
+    (inv H).bar x hx = x⁻¹ :=
+  ofAmbient_bar _ _ _ _ x hx
 
-/-- The chosen representative of `ι.onHeckeCoset D` lies in the double coset of `ι` applied to
-the chosen representative of `D`. -/
-theorem rep_onHeckeCoset_mem_doubleCoset (D : HeckeCoset Δ H H) :
-    ((ι.onHeckeCoset D).rep : G) ∈
-      doubleCoset (ι.bar (D.rep : G) D.rep.property) (H : Set G) H := by
-  have h := HeckeCoset.rep_mk_mem_doubleCoset (H₁ := H) (H₂ := H)
-    (⟨ι.bar (D.rep : G) D.rep.property, ι.bar_mem_Δ _ D.rep.property⟩ : Δ)
-  rwa [← ι.onHeckeCoset_mk, HeckeCoset.mk_rep] at h
-
-/-- `ι` applied to the chosen representative of `ι.onHeckeCoset D` lies in the double coset of the
-chosen representative of `D`. -/
-theorem bar_rep_onHeckeCoset_mem_doubleCoset (D : HeckeCoset Δ H H) :
-    ι.bar ((ι.onHeckeCoset D).rep : G) (ι.onHeckeCoset D).rep.property ∈
-      doubleCoset (D.rep : G) (H : Set G) H := by
-  have h := ι.bar_mem_doubleCoset (ι.bar_mem_Δ _ D.rep.property)
-    (ι.onHeckeCoset D).rep.property (ι.rep_onHeckeCoset_mem_doubleCoset D)
-  rwa [ι.bar_bar] at h
-
-variable (R : Type*)
+variable (ι : HeckeAntiInvolution Δ H) [IsHeckeTriple Δ H H] (R : Type*)
 
 section Semiring
 
@@ -103,15 +84,23 @@ variable [Semiring R]
 
 /-- The `R`-linear involution `[HgH] ↦ [H ι(g) H]` of the Hecke ring induced by an
 anti-involution `ι` of the Hecke datum. It reverses products (`heckeLinearEquiv_mul`); for
-inversion on a group containing `Δ` it is the involution `[HgH] ↦ [Hg⁻¹H]`. -/
+inversion (`HeckeAntiInvolution.inv`) it is the involution `[HgH] ↦ [Hg⁻¹H]`. -/
 noncomputable def heckeLinearEquiv : 𝕋 Δ H R ≃ₗ[R] 𝕋 Δ H R :=
   Finsupp.domLCongr (ι.onHeckeCoset_involutive.toPerm _)
 
 /-- The coefficient of `D` in the image of `f` is the coefficient of `ι D` in `f`. -/
 @[simp]
 theorem heckeLinearEquiv_apply (f : 𝕋 Δ H R) (D : HeckeCoset Δ H H) :
-    ι.heckeLinearEquiv R f D = f (ι.onHeckeCoset D) :=
-  Finsupp.equivMapDomain_apply _ f D
+    ι.heckeLinearEquiv R f D = f (ι.onHeckeCoset D) := by
+  -- `𝕋 Δ H R` is a type synonym of `HeckeCoset Δ H H →₀ R`: compute at that type, then unfold
+  -- `heckeLinearEquiv`
+  have h (v : HeckeCoset Δ H H →₀ R) :
+      Finsupp.domLCongr (R := R) (ι.onHeckeCoset_involutive.toPerm _) v D =
+        v (ι.onHeckeCoset D) := by
+    rw [Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_apply,
+      Function.Involutive.toPerm_symm, Function.Involutive.coe_toPerm]
+  rw [heckeLinearEquiv]
+  exact h f
 
 /-- The anti-involution sends the basis element `b • [D]` to `b • [ι D]`. -/
 @[simp]
