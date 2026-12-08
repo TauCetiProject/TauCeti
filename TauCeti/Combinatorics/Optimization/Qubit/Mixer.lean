@@ -56,7 +56,8 @@ depends on the number `d` of bits in which `x` and `y` differ.
 * `TauCeti.eigenspace_mixer_card`, `TauCeti.eigenspace_mixer_neg_card`: the top eigenspace is
   spanned by `plusState ι` and the bottom one by `x ↦ ∏ i, spin x i`.
 * `TauCeti.star_plusState_dotProduct_plusState`: `plusState ι` is a unit vector.
-* `TauCeti.exp_smul_mixer`: `exp (z • mixer)` is the tensor power of `cosh z + sinh z X`.
+* `TauCeti.exp_smul_mixer`: the entry of `exp (z • mixer)` at `(x, y)` is the product over the
+  qubits of `cosh z` where `x` and `y` agree and `sinh z` where they differ.
 * `TauCeti.exp_smul_mixer_apply`, `TauCeti.exp_neg_mul_I_smul_mixer_apply`: the entry of
   `exp (z • mixer)` at `(x, y)` is `cosh z ^ (n - d) * sinh z ^ d`, and that of
   `exp (-(β I) • mixer)` is `cos β ^ (n - d) * (-I sin β) ^ d`.
@@ -234,19 +235,21 @@ theorem finrank_eigenspace_mixer (k : ℕ) :
       (Fintype.card ι).choose k := by
   rw [(mixerEigenbasis ι).finrank_eigenspace_eq_card mulVecLin_mixer_mixerEigenbasis,
     Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ card_sub_two_mul_eq_iff),
-    Nat.card_eq_fintype_card, Fintype.card_subtype, ← powerset_univ, ← powersetCard_eq_filter,
-    card_powersetCard, card_univ]
+    Nat.card_eq_fintype_card, Fintype.card_finset_len]
 
 /-- The real spectrum of the mixer consists of the numbers `n - 2 |S|`, for the sets `S` of
 qubits. -/
 theorem spectrum_mixer :
     spectrum ℝ (mixer ι) = Set.range fun S : Finset ι ↦ (Fintype.card ι : ℝ) - 2 * #S := by
   rw [← spectrum.preimage_algebraMap ℂ, ← spectrum_mulVecLin]
+  -- `μ` is an eigenvalue iff its eigenspace contains a (nonzero) eigenbasis vector
+  have hμ (μ : ℂ) : End.HasEigenvalue (mixer ι).mulVecLin μ ↔
+      ∃ S : Finset ι, (Fintype.card ι : ℂ) - 2 * #S = μ := by
+    simp [End.hasEigenvalue_iff, eigenspace_mixer, Submodule.span_eq_bot,
+      (mixerEigenbasis ι).ne_zero]
   ext μ
-  simp only [Set.mem_preimage, ← End.hasEigenvalue_iff_mem_spectrum, End.hasEigenvalue_iff,
-    eigenspace_mixer, ne_eq, Submodule.span_eq_bot, Set.mem_image, Set.mem_ofPred_eq,
-    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, (mixerEigenbasis ι).ne_zero,
-    imp_false, not_forall, not_not, Set.mem_range, Complex.coe_algebraMap]
+  rw [Set.mem_preimage, ← End.hasEigenvalue_iff_mem_spectrum, hμ, Set.mem_range,
+    Complex.coe_algebraMap]
   exact exists_congr fun S ↦ by norm_cast
 
 /-- The largest eigenvalue of the mixer is the number `n` of qubits. -/
@@ -278,7 +281,7 @@ theorem charpoly_mixer :
     mem_range.mpr (Nat.lt_succ_of_le (card_le_univ S))
   rw [← prod_fiberwise_of_maps_to' hmaps fun k : ℕ ↦ X - C ((Fintype.card ι : ℂ) - 2 * k)]
   refine prod_congr rfl fun k _ ↦ ?_
-  rw [prod_const, ← powerset_univ, ← powersetCard_eq_filter, card_powersetCard, card_univ]
+  simp [prod_const]
 
 /-! ### The extreme eigenspaces -/
 
@@ -357,13 +360,13 @@ private theorem prod_cosh_sinh_mulVec_mixerEigenbasis (z : ℂ) (S : Finset ι) 
           ← prod_mul_distrib, f]
     _ = ∏ i, ∑ b, f i b := (Fintype.prod_sum f).symm
     _ = _ := by
-        rw [prod_congr rfl fun i _ ↦ hf i, prod_mul_distrib, ← Complex.exp_sum, sum_ite_mem_neg,
-          Pi.smul_apply, smul_eq_mul, mixerEigenbasis_apply, prod_spin_eq_prod_ite]
+        rw [prod_congr rfl fun i _ ↦ hf i, prod_mul_distrib, ← Complex.exp_sum]
+        simp [sum_ite_mem_neg, prod_spin_eq_prod_ite]
 
 /-- **The exponential of the mixer as a product over the qubits.** For complex `z`, the entry of
 `exp (z • mixer)` at `(x, y)` is the product over the qubits of `cosh z` where `x` and `y` agree
-and `sinh z` where they differ: `exp (z • mixer)` is the tensor power of the one-qubit
-`cosh z + sinh z X`. -/
+and `sinh z` where they differ. Informally, this is the entry of the `n`-fold tensor power of
+the one-qubit `cosh z + sinh z X`. -/
 theorem exp_smul_mixer (z : ℂ) :
     NormedSpace.exp (z • mixer ι) =
       of fun x y ↦ ∏ i, if x i = y i then Complex.cosh z else Complex.sinh z := by
@@ -388,8 +391,9 @@ theorem exp_smul_mixer_apply (z : ℂ) (x y : ι → Bool) :
   simp only [card_univ, ne_eq] at h ⊢
   omega
 
-/-- **The mixing unitary.** For complex `β`, the entry of `exp (-(β I) • mixer)` at `(x, y)` is
-`cos β ^ (n - d) * (-I sin β) ^ d`, where `d` is the number of bits in which `x` and `y` differ. -/
+/-- **The mixing operator.** For complex `β`, the entry of `exp (-(β I) • mixer)` at `(x, y)` is
+`cos β ^ (n - d) * (-I sin β) ^ d`, where `d` is the number of bits in which `x` and `y` differ.
+For real `β` this is the QAOA mixing unitary. -/
 theorem exp_neg_mul_I_smul_mixer_apply (β : ℂ) (x y : ι → Bool) :
     NormedSpace.exp (-(β * Complex.I) • mixer ι) x y =
       Complex.cos β ^ (Fintype.card ι - #{i | x i ≠ y i}) *
