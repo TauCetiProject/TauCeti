@@ -174,11 +174,8 @@ theorem coe_quotientTorsion'PullbackEquiv_apply (hϖ : ϖ ^ p ∣ (p : A))
     [IsAdicComplete (span {ϖ}) A] (a : A) :
     (quotientTorsion'PullbackEquiv p hϖ a :
         (A ⧸ Submodule.torsion' A A (Submonoid.powers ϖ)) × (A ⧸ (span {ϖ}).radical)) =
-      (Ideal.Quotient.mk _ a, Ideal.Quotient.mk _ a) := by
-  set e := quotientTorsion'PullbackEquiv p hϖ
-  have h₁ := mk_quotientTorsion'PullbackEquiv_symm_torsion' hϖ (e a)
-  have h₂ := mk_quotientTorsion'PullbackEquiv_symm_radical hϖ (e a)
-  rw [RingEquiv.symm_apply_apply] at h₁ h₂
-  exact Prod.ext h₁.symm h₂.symm
+      (Ideal.Quotient.mk _ a, Ideal.Quotient.mk _ a) :=
+  (congrArg Subtype.val (congrFun (RingHom.coe_quotientPullbackEquiv _ _) a)).trans
+    (RingHom.coe_toQuotientPullback_apply _ _ _ a)
 
 end TauCeti.Perfectoid.IsIntegralPerfectoid
