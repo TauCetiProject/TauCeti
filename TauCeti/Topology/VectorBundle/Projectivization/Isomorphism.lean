@@ -20,11 +20,11 @@ orthonormal frames of a metric on `E`, and isometric bundles have the same class
 on neither the metric nor an isometry: they are invariants of the isomorphism class of the
 underlying vector bundle.
 
-* For a bundle whose fibre inner products vary continuously and any second continuous Riemannian
-  metric `h`, the classes computed with `h` are those computed with the given inner products
-  (`TauCeti.stiefelWhitneyClass_withFiberMetric`). The fibrewise inverse square root of the Riesz
-  operator of `h` is a continuous family of isometries from the given metric to `h`
-  (`Bundle.ContinuousRiemannianMetric.metricChangeIsometry`).
+* For a bundle whose fibre inner products have continuously varying norms and any second
+  continuous Riemannian metric `h`, the classes computed with `h` are those computed with the
+  given inner products (`TauCeti.stiefelWhitneyClass_withFiberMetric`). The fibrewise inverse
+  square root of the Riesz operator of `h` is a continuous family of isometries from the given
+  metric to `h` (`Bundle.ContinuousRiemannianMetric.metricChangeIsometry`).
 * **Isomorphic bundles have the same classes**: linear isomorphisms `Φ b : E' b ≃L E b` of the
   fibres, continuous as a map of total spaces and not necessarily isometric, give `wᵢ(E') = wᵢ(E)`
   (`TauCeti.stiefelWhitneyClass_eq_of_continuousLinearEquiv`). Pulling the metric of `E` back
@@ -38,8 +38,8 @@ underlying vector bundle.
 
 ## Main results
 
-* `TauCeti.stiefelWhitneyClass_withFiberMetric`: changing the metric of a continuous Riemannian
-  bundle does not change its classes.
+* `TauCeti.stiefelWhitneyClass_withFiberMetric`: changing the metric of a bundle with continuous
+  fibre norms does not change its classes.
 * `TauCeti.stiefelWhitneyClass_eq_of_continuousLinearEquiv`: isomorphic bundles have the same
   classes.
 * `TauCeti.stiefelWhitneyClass_withFiberMetric_eq_of_continuousLinearEquiv`,
@@ -75,27 +75,28 @@ variable {E : B → Type} [∀ b, NormedAddCommGroup (E b)] [∀ b, InnerProduct
 
 omit [Fact (finrank ℝ V = finrank ℝ F')] in
 /-- **The Stiefel–Whitney classes do not depend on the metric.** For a bundle whose fibre inner
-products vary continuously, and a second continuous Riemannian metric `h`, the classes of the copy
-`WithFiberMetric h` of the bundle carrying `h` are those of the bundle: the metric change
-isometries are a continuous family of isometries between the two. -/
+products have continuously varying norms, and a second continuous Riemannian metric `h`, the
+classes of the copy `WithFiberMetric h` of the bundle carrying `h` are those of the bundle: the
+metric change isometries are a continuous family of isometries between the two. -/
 @[simp]
-theorem stiefelWhitneyClass_withFiberMetric [IsContinuousRiemannianBundle F E]
+theorem stiefelWhitneyClass_withFiberMetric [ContinuousFiberNorm F E]
     (h : ContinuousRiemannianMetric F E) (i : ℕ) :
     stiefelWhitneyClass F (WithFiberMetric h) V i = stiefelWhitneyClass F E V i :=
   have := VectorBundle.finiteDimensional ℝ F E
+  have := ContinuousFiberNorm.isContinuousRiemannianBundle (F := F) (E := E)
   stiefelWhitneyClass_eq_of_linearIsometryEquiv (F' := F)
     (Φ := fun b ↦ (h.metricChangeIsometry b).symm) h.continuous_metricChangeIsometry_symm i
 
 /-- **Isomorphic bundles have the same Stiefel–Whitney classes.** For linear isomorphisms
 `Φ b : E' b ≃L E b` of the fibres of two bundles over the same compact base, continuous as a map
-of total spaces, `wᵢ(E') = wᵢ(E)` for every `i`. The fibre inner products of `E'` vary
-continuously, and those of `E` have continuously varying norms. The isomorphisms need not be
+of total spaces, `wᵢ(E') = wᵢ(E)` for every `i`. The fibre inner products of both bundles have
+continuously varying norms. The isomorphisms need not be
 isometric: they are isometries for the metric on `E'` induced from `E`, which gives the same
 classes as the inner products of `E'`. -/
 theorem stiefelWhitneyClass_eq_of_continuousLinearEquiv [ContinuousFiberNorm F E] {E' : B → Type}
     [∀ b, NormedAddCommGroup (E' b)] [∀ b, InnerProductSpace ℝ (E' b)]
     [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℝ F' E']
-    [IsContinuousRiemannianBundle F' E'] {Φ : ∀ b, E' b ≃L[ℝ] E b}
+    [ContinuousFiberNorm F' E'] {Φ : ∀ b, E' b ≃L[ℝ] E b}
     (hΦ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (Φ v.proj v.snd))
     (i : ℕ) : stiefelWhitneyClass F' E' V i = stiefelWhitneyClass F E V i := by
   let k := ContinuousRiemannianMetric.induced Φ hΦ

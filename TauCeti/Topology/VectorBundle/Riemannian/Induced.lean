@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.VectorBundle.Riemannian
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.VectorBundle.Bilinear
 
 /-!
@@ -28,6 +29,8 @@ one, by changing the metric of its source.
 ## Main results
 
 * `Bundle.ContinuousRiemannianMetric.induced_inner`: it is `(u, v) ↦ ⟪Φ u, Φ v⟫`.
+* `TauCeti.ContinuousFiberNorm.isContinuousRiemannianBundle`: on a bundle of finite rank,
+  continuously varying fibre norms make the fibre inner products a continuous Riemannian metric.
 -/
 
 public section
@@ -75,21 +78,17 @@ inner products have continuously varying norms, the continuous Riemannian metric
 is an isometry from it to the inner product of `E b`. -/
 def induced
     (hΦ : Continuous fun v : TotalSpace F' E' ↦ TotalSpace.mk' F v.proj (Φ v.proj v.snd)) :
-    ContinuousRiemannianMetric F' E' where
-  inner b := (innerSL ℝ : E b →L[ℝ] E b →L[ℝ] ℝ).bilinearComp (Φ b : E' b →L[ℝ] E b)
-    (Φ b : E' b →L[ℝ] E b)
-  symm b u v := real_inner_comm _ _
-  pos b v hv := real_inner_self_pos.2 ((Φ b).map_ne_zero_iff.2 hv)
-  isVonNBounded b := by
-    -- The unit set of the induced form is the image under `Φ⁻¹` of the unit ball of `E b`.
-    convert (NormedSpace.isVonNBounded_ball ℝ (E b) 1).image
-      ((Φ b).symm : E b →L[ℝ] E' b) using 1
-    ext v
-    simp only [mem_ofPred_eq, ContinuousLinearMap.bilinearComp_apply,
-      ContinuousLinearEquiv.coe_coe, innerSL_apply_apply, real_inner_self_eq_norm_sq,
-      ContinuousLinearEquiv.image_symm_eq_preimage, mem_preimage, mem_ball_zero_iff]
-    rw [sq_lt_one_iff_abs_lt_one, abs_norm]
-  continuous := continuous_innerSL_bilinearComp Φ hΦ
+    ContinuousRiemannianMetric F' E' :=
+  -- Each form reads as the inner product of `E b` through `Φ b`.
+  let hk b := (Φ b).mem_setOfPred_symm_pos_isVonNBounded_of_inner
+    (g := (innerSL ℝ : E b →L[ℝ] E b →L[ℝ] ℝ).bilinearComp (Φ b : E' b →L[ℝ] E b)
+      (Φ b : E' b →L[ℝ] E b)) fun _ _ ↦ rfl
+  { inner b := (innerSL ℝ : E b →L[ℝ] E b →L[ℝ] ℝ).bilinearComp (Φ b : E' b →L[ℝ] E b)
+      (Φ b : E' b →L[ℝ] E b)
+    symm b := (hk b).1
+    pos b := (hk b).2.1
+    isVonNBounded b := (hk b).2.2
+    continuous := continuous_innerSL_bilinearComp Φ hΦ }
 
 /-- The metric induced along `Φ` is `(u, v) ↦ ⟪Φ u, Φ v⟫`. -/
 @[simp]
@@ -99,3 +98,20 @@ theorem induced_inner
   (rfl)
 
 end Bundle.ContinuousRiemannianMetric
+
+namespace TauCeti
+
+variable {B : Type*} [TopologicalSpace B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ b, NormedAddCommGroup (E b)]
+  [∀ b, InnerProductSpace ℝ (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+
+/-- On a bundle of finite rank, fibre inner products whose norms vary continuously vary
+continuously themselves: they are the metric induced along the identity of the bundle. -/
+theorem ContinuousFiberNorm.isContinuousRiemannianBundle [ContinuousFiberNorm F E] :
+    IsContinuousRiemannianBundle F E :=
+  let g := ContinuousRiemannianMetric.induced (fun b ↦ ContinuousLinearEquiv.refl ℝ (E b))
+    continuous_id
+  ⟨⟨g.inner, g.continuous, fun _ _ _ ↦ rfl⟩⟩
+
+end TauCeti
