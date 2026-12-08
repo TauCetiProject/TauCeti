@@ -307,7 +307,7 @@ theorem exists_eq_smul_of_lieInvariant {Φ Ψ : LinearMap.BilinForm K M} (hΦ : 
     (hB := hΨ0) (hBL := hΨ) (hΨ := hΦ)
   intro f
   obtain ⟨c, hc⟩ := TauCeti.exists_forall_apply_eq_smul K L M f
-  exact ⟨c, by ext m; simpa using (hc m).symm⟩
+  exact ⟨c, by ext m; simpa using (hc m)⟩
 
 variable (K L M) in
 /-- The invariant symmetric bilinear forms on a finite-dimensional irreducible Lie module over an
