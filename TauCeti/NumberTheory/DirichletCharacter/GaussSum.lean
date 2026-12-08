@@ -42,9 +42,10 @@ residues modulo a multiple `N` of `v` has Fourier coefficients supported on the 
 `N / v`, where they are multiples of `φ` by the Gauss sum `g(φ⁻¹)`
 (`DirichletCharacter.IsPrimitive.sum_inv_mul_stdAddChar`). Dually, a primitive `ψ` modulo `u`
 carried to the multiples of `v` modulo `u v` has Fourier coefficients `ψ⁻¹` times the Gauss sum
-`g(ψ)` (`DirichletCharacter.IsPrimitive.sum_ite_dvd_val_mul_stdAddChar`). Twisting these Fourier
-coefficients of `ψ` by `e(-u⁻¹ / N)` and summing over the units `u` gives the square of its Gauss
-sum (`DirichletCharacter.IsPrimitive.sum_units_dft_mul_stdAddChar_neg_inv`).
+`g(ψ)` (`DirichletCharacter.IsPrimitive.sum_ite_dvd_val_mul_stdAddChar`).
+
+For a primitive `ψ` modulo `N`, the sum `∑_{a ∈ (ℤ/N)ˣ} 𝓕ψ(a) e(-a⁻¹ / N)` is the square
+`τ(ψ)²` of its Gauss sum (`DirichletCharacter.IsPrimitive.sum_units_dft_mul_stdAddChar_neg_inv`).
 
 The Gauss-sum identities are classical; see K. Ireland and M. Rosen, *A Classical Introduction to
 Modern Number Theory*, Chapter 6.
@@ -290,7 +291,6 @@ theorem IsPrimitive.sum_ite_dvd_val_mul_stdAddChar {u v : ℕ} [NeZero u] [NeZer
       rwa [ZMod.natCast_zmod_val, ← mul_assoc] at h
     simp_rw [hchar, ZMod.natCast_zmod_val, ← gaussSum_mulShift_of_isPrimitive _ hψ, gaussSum,
       AddChar.mulShift_apply, mul_comm]
-
 
 /-- For a primitive Dirichlet character `ψ` modulo `N`, the sum over the units of its Fourier
 coefficients twisted by `e(-u⁻¹ / N)` is the square of its Gauss sum:

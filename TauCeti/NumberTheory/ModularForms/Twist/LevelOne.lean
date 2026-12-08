@@ -259,9 +259,9 @@ theorem _root_.CuspForm.qExpansion_coeff_one_mul_sum_units_dft_eq_zero [NeZero M
 
 /-! ### The coefficient at the cusp `0` of twists by Dirichlet characters -/
 
-/-- **A level-one cusp form is not its own twist by a nontrivial primitive character.** If
-`ψ ≠ 1` is a primitive Dirichlet character modulo `M` and `ψ(n) aₙ(f) = aₙ(f)` for every `n`
-prime to `M`, then `a₁(f) = 0`. -/
+/-- **A level-one cusp form fixed by twisting by a nontrivial primitive character has
+`a₁ = 0`.** If `ψ ≠ 1` is a primitive Dirichlet character modulo `M` and `ψ(n) aₙ(f) = aₙ(f)`
+for every `n` prime to `M`, then `a₁(f) = 0`. -/
 theorem _root_.CuspForm.qExpansion_coeff_one_eq_zero_of_isPrimitive_of_mul_coeff_eq
     [NeZero M] (f : CuspForm ((Gamma1 1).map (mapGL ℝ)) k) {ψ : DirichletCharacter ℂ M}
     (hψ : ψ.IsPrimitive) (hψ1 : ψ ≠ 1)
