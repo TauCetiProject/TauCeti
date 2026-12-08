@@ -988,14 +988,11 @@ private theorem contDiffAt_of_add_hodgeStar_eq {x : V} (hb : ContDiffAt ℝ 3 b 
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) - η y) :
     ContDiffAt ℝ 2 η x := by
-  have hX := contDiffAt_alternatingFormEquiv_symm_neg_extDeriv hb (r := 2) (by norm_num)
-  have hX' := (o.hodgeStar hkl).toContinuousLinearMap.contDiff.contDiffAt.comp x hX
-  refine (((contDiffAt_const (c := (r / 4) • J.kahlerForm)).sub
-    (contDiffAt_quadraticTwoForm_comp hkl hΨ)).sub (hX.add hX')).congr_of_eventuallyEq ?_
-  filter_upwards [hF] with y hy
-  simp only [Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    LinearEquiv.coe_toLinearMap, hy]
-  abel
+  have hG := contDiffAt_alternatingFormEquiv_quadraticTwoForm_add hkl hb hF
+  refine (((alternatingFormEquiv V 2).symm.toContinuousLinearEquiv.contDiff.contDiffAt.comp x
+    hG).sub (contDiffAt_quadraticTwoForm_comp hkl hΨ)).congr_of_eventuallyEq
+    (Eventually.of_forall fun y ↦ ?_)
+  simp
 
 /-- The flat Dirac equation `∑ₖ c(eₖ) ∇_{eₖ} Ψ = 0` near `x`, for a field `Ψ` of positive spinors
 of class `C²` at `x`, holds at `x` (`h.1`) together with its covariant derivative along every `u`,
