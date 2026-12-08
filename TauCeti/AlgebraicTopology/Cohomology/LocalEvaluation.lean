@@ -216,6 +216,24 @@ theorem localEval_of_mem {z : N} (hz : g z ∈ A) : o.localEval V c g z = 0 := b
     simp
   · exact o.localEval_of_not_isolated V c g hU
 
+/-- **Naturality of the pairing for the image of a relative class**,
+`⟨g^* [c], [N]⟩ = ⟨[c], g_*[N]⟩` for the image `[c] ∈ Hⁿ(X; V)` of `c ∈ Hⁿ(X, A; V)`: the case of
+`TauCeti.HomologicalOrientation.evalFundamentalClass_id_singularCohomologyMap` stated through
+`TopPair.singularCohomologyπ`, so that it can be rewritten with. -/
+theorem evalFundamentalClass_id_singularCohomologyMap_singularCohomologyπ [CompactSpace N]
+    (hn : finrank ℝ E = n) :
+    o.evalFundamentalClass hn V (ContinuousMap.id N)
+        (TopCat.singularCohomologyMap (TopCat.ofHom g) n
+          ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
+            (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n c)) =
+      o.evalFundamentalClass hn V g
+        ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V n c) :=
+  -- Term mode: the image of `c` lies in the cohomology of the ambient space of `(X, A)`, which
+  -- is `TopCat.of X` only after unfolding, so the general lemma cannot be rewritten with here;
+  -- stated through `TopPair.singularCohomologyπ`, this one can.
+  o.evalFundamentalClass_id_singularCohomologyMap hn V g _
+
 /-- **The evaluation on `g_*[N]` is the sum of the local evaluations.** Let `N` be a compact
 manifold of dimension `n` with orientation `o`, `g : N → X` continuous and `c ∈ Hⁿ(X, A; V)` a
 relative class. If `g⁻¹(X ∖ A)` is finite, then the image of `c` in `Hⁿ(X; V)`, evaluated on
@@ -231,12 +249,6 @@ theorem evalFundamentalClass_singularCohomologyπ_eq_sum_localEval [CompactSpace
   have hgA : MapsTo (TopCat.ofHom g) ((g ⁻¹' Aᶜ)ᶜ : Set (TopCat.of N)) (A : Set (TopCat.of X)) :=
     fun _ hx ↦ of_not_not hx
   let α := TopPair.singularCohomologyMap (TopPair.ofSubsetMap _ hgA) n c
-  -- Pulled back along `g`, the image of `c` is the image of the relative class `g^* c` of
-  -- `(N, N ∖ g⁻¹(X ∖ A))`.
-  have h₁ : TopCat.singularCohomologyMap (TopCat.ofHom g) n
-      ((TopPair.ofSubset (X := TopCat.of X) A).singularCohomologyπ R ℤ V n c) =
-      P.singularCohomologyπ R ℤ V n α :=
-    (TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap _ hgA n c).symm
   -- The Kronecker pairing with `[N]` is the relative pairing with the image of `[N]` in
   -- `Hₙ(N, N ∖ g⁻¹(X ∖ A))`, which is the fundamental class along `g⁻¹(X ∖ A)`.
   have h₂ : ((TopCat.of N).singularKronecker ℤ n (P.singularCohomologyπ R ℤ V n α)).hom
@@ -244,14 +256,6 @@ theorem evalFundamentalClass_singularCohomologyπ_eq_sum_localEval [CompactSpace
       (P.singularKronecker ℤ n α).hom (o.fundamentalClassOn hn hZ.isCompact) :=
     (TopPair.singularKronecker_singularCohomologyπ_apply P ℤ n α _).trans (congrArg _
       (o.singularHomologyπ_fundamentalClass hn hZ.isCompact))
-  -- Term mode: the image of `c` lies in the cohomology of the ambient space of `(X, A)`, which
-  -- is `TopCat.of X` only after unfolding, so `rw` cannot match the pairing lemmas.
-  refine (o.evalFundamentalClass_id_singularCohomologyMap hn V g _).symm.trans <|
-    (congrArg (o.evalFundamentalClass hn V (ContinuousMap.id N)) h₁).trans <|
-      (o.evalFundamentalClass_apply hn V _ _).trans <|
-        (congrArg (fun x ↦ ((TopCat.of N).singularKronecker ℤ n
-          (P.singularCohomologyπ R ℤ V n α)).hom x) (o.mapFundamentalClass_id hn)).trans <|
-          h₂.trans ?_
   -- Each point `z` of `g⁻¹(X ∖ A)` is the only one in its open neighbourhood
   -- `(g⁻¹(X ∖ A) ∖ {z})ᶜ`, and the fundamental class along `g⁻¹(X ∖ A)` is the sum of the local
   -- orientations at its points, read in these neighbourhoods.
@@ -259,7 +263,13 @@ theorem evalFundamentalClass_singularCohomologyπ_eq_sum_localEval [CompactSpace
   have hzU : ∀ z, z ∈ (g ⁻¹' Aᶜ \ {z})ᶜ := fun _ h ↦ h.2 rfl
   have hUz : ∀ z, ∀ x ∈ (g ⁻¹' Aᶜ \ {z})ᶜ, g x ∉ A → x = z :=
     fun _ _ hx h0 ↦ by_contra fun hxz ↦ hx ⟨h0, hxz⟩
-  rw [o.fundamentalClassOn_eq_sum_localOrientationAlong hn hZ hU hzU hUz, map_sum]
+  -- Pulled back along `g`, the image of `c` is the image of the relative class `g^* c` of
+  -- `(N, N ∖ g⁻¹(X ∖ A))`; pair it with `[N]` through `h₂` and split the fundamental class.
+  rw [← evalFundamentalClass_id_singularCohomologyMap_singularCohomologyπ,
+    ← TopPair.singularCohomologyπ_singularCohomologyMap_ofSubsetMap _ hgA,
+    o.evalFundamentalClass_apply hn V (ContinuousMap.id N) (P.singularCohomologyπ R ℤ V n α),
+    mapFundamentalClass_id, h₂, o.fundamentalClassOn_eq_sum_localOrientationAlong hn hZ hU hzU hUz,
+    map_sum]
   refine Finset.sum_congr rfl fun z _ ↦ ?_
   rw [localEval_eq o V c g (hU z) (hzU z) (hUz z)]
   exact singularKronecker_localOrientationAlong o V c g hgA _ _ _

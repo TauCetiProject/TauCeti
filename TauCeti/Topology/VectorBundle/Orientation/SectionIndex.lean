@@ -182,12 +182,9 @@ theorem evalFundamentalClass_eulerClass_eq_sum_sectionIndex [CompactSpace M]
   -- The zeros of `s` are the points that `s` does not map into `E₀`.
   have hZ' : ((⟨_, hs⟩ : C(M, TotalSpace F E)) ⁻¹' (zeroSectionCompl F E)ᶜ).Finite :=
     hZ.subset fun _ hx ↦ by_contra fun hx₀ ↦ hx (mem_zeroSectionCompl.2 hx₀)
-  -- Term mode: the image of the Thom class lies in the cohomology of the ambient space of the Thom
-  -- pair, which is `TopCat.of (TotalSpace F E)` only after unfolding, so `rw` cannot match.
-  refine (congrArg (fun c ↦ (oM.evalFundamentalClass hE R (ContinuousMap.id M) c).down) h₁).trans <|
-    (congrArg ULift.down ((oM.evalFundamentalClass_id_singularCohomologyMap hE R ⟨_, hs⟩ _).trans
-      (oM.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval R _ _ hE hZ'))).trans <|
-    (map_sum (ULift.moduleEquiv (R := ℤ)) _ _).trans (Finset.sum_congr ?_ fun _ _ ↦ rfl)
+  rw [h₁, HomologicalOrientation.evalFundamentalClass_id_singularCohomologyMap_singularCohomologyπ,
+    oM.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval R _ _ hE hZ']
+  refine (map_sum (ULift.moduleEquiv (R := ℤ)) _ _).trans (Finset.sum_congr ?_ fun _ _ ↦ rfl)
   ext
   simp [mem_zeroSectionCompl]
 

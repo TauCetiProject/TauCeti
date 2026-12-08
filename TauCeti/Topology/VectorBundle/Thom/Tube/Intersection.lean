@@ -119,15 +119,9 @@ theorem localEval_tubeCohomologyIso_inv {z : N} {U : Set N} (hU : IsOpen U) (hz 
   have hcomp : thomPairMapOfNeZero h (snd_ne_zero_of_tube_apply_eq hΦf g hz hUz hh) ≫
       tubePairMap F E Φ hΦ.injective hΦf =
       TopPair.ofSubsetMap _ (g.mapsTo_restrict_compl_singleton hz hUz') :=
-    -- Term mode: the ambient space of `(X, X ∖ f(B))` is `TopCat.of X` only after unfolding, so
-    -- `rw` cannot match the composite.
-    TopPair.hom_ext_of_fst _ <| TopCat.ext fun x ↦
-      (ConcreteCategory.congr_hom ((TopPair.Hom.fst_comp _ _).trans
-        (congrArg (_ ≫ ·) (tubePairMap_fst F E hΦ.injective hΦf))) x).trans <|
-        (ConcreteCategory.comp_apply _ _ _).trans <| (tubeHom_apply F E _).trans <|
-          (congrArg Φ (thomPairMapOfNeZero_fst_apply h _ x)).trans <|
-            (hh x).trans (TopPair.ofSubsetMap_fst_apply _
-              (g.mapsTo_restrict_compl_singleton hz hUz') x).symm
+    TopPair.hom_ext_of_fst _ <| by
+      rw [TopPair.Hom.fst_comp, thomPairMapOfNeZero_fst, tubePairMap_fst, TopPair.ofSubsetMap_fst]
+      exact TopCat.ext fun x ↦ (tubeHom_apply F E (h x)).trans (hh x)
   rw [localEval_eq o V _ g hU hz hUz', ← hcomp, TopPair.singularCohomologyMap_comp_apply,
     ← tubeCohomologyIso_hom (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V F E hΦ hΦf hf n,
     Iso.inv_hom_id_apply]
@@ -146,16 +140,11 @@ theorem evalFundamentalClass_tubeExtension_eq_sum_localEval [CompactSpace N]
     o.evalFundamentalClass hn V g
         (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V F E hΦ hΦf hf n u) =
       ∑ z ∈ hZ.toFinset, o.localEval V
-        ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V F E hΦ hΦf hf n).inv u) g z :=
-  -- Term mode: the tubular extension is the image of a relative class of `(X, X ∖ f(B))`, whose
-  -- ambient space is `TopCat.of X` only after unfolding, so `rw` cannot match.
-  (congrArg (o.evalFundamentalClass hn V g)
-    ((congrArg (fun m ↦ m u) (tubeExtension_def _ ℤ V F E hΦ hΦf hf n)).trans
-      (ConcreteCategory.comp_apply _ _ _))).trans <|
-    (o.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval V _ g hn
-      (by rwa [compl_compl])).trans <|
-      -- The preimage of the complement of `(range f)ᶜ` is the preimage of `range f`.
-      Finset.sum_congr (by ext; simp) fun _ _ ↦ rfl
+        ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ V F E hΦ hΦf hf n).inv u) g z := by
+  rw [tubeExtension_apply,
+    o.evalFundamentalClass_singularCohomologyπ_eq_sum_localEval V _ g hn (by rwa [compl_compl])]
+  -- The preimage of the complement of `(range f)ᶜ` is the preimage of `range f`.
+  exact Finset.sum_congr (by ext; simp) fun _ _ ↦ rfl
 
 end HomologicalOrientation
 
