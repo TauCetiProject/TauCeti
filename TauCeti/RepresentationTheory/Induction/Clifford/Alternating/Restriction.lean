@@ -236,9 +236,10 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
       apply LinearMap.ext
       intro x
       simp only [LinearMap.comp_apply]
-      simp only [LinearEquiv.coe_coe, LinearEquiv.refl_apply, FDRep.forget₂_ρ]
+      simp only [FDRep.forget₂_ρ]
       dsimp only [A, σ]
       rw [FDRep.of_ρ']
+      rfl
   let e₀ := ((indFDRepForgetEquiv A).trans
     (eA.ind (alternatingGroup α).subtype)).res (alternatingGroup α).subtype
   let e₁ := (Representation.indCoindEquiv σ).res (alternatingGroup α).subtype
@@ -248,18 +249,26 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
       (fun g ↦ LinearMap.ext (alternatingCoindEquivProd_intertwines χ i j hij g))
   -- Restriction of induction → coinduction → k × k → the native shrunk biproduct.
   -- Representation equalities are used only in equivariance proofs, never to cast data.
-  let e := (e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm
   have hX : X.ρ =
       (((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype := by
     rw [← FDRep.forget₂_ρ X]
     simp [X, Rep.res, FDRep.forget₂_ρ]
     rfl
+  -- The identity map aligns the restricted finite carrier with the forgotten carrier;
+  -- only its equivariance proof uses the native restriction equation.
+  let eX : Representation.Equiv X.ρ
+      ((((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
+        (indFDRep A)).ρ).comp (alternatingGroup α).subtype) :=
+    .mk (LinearEquiv.refl k X) fun g ↦ by
+      rw [hX]
+      rfl
+  let e := eX.trans ((e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm)
   let iX : X ≅ FDRep.ofShrink (σ.prod τ) :=
     e.toLinearEquiv.toFDRepIso fun g x ↦ by
-      rw [hX, Representation.Equiv.toLinearEquiv_apply,
-        Representation.Equiv.coe_toIntertwiningMap]
-      exact Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
+      simpa only [Representation.Equiv.toLinearEquiv_apply,
+        Representation.Equiv.coe_toIntertwiningMap] using
+        Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
   let iA : FDRep.ofShrink σ ≅ A :=
     (FDRep.ofShrinkEquiv σ).toLinearEquiv.toFDRepIso fun g x ↦ by
       simpa only [A, FDRep.of_ρ', Representation.Equiv.toLinearEquiv_apply,
