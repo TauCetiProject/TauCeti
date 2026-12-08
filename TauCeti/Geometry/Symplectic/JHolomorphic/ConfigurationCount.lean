@@ -108,6 +108,9 @@ intersections are inputs here; the geometric theorems supplying them are separat
 * `TauCeti.configurationCount_zero`, `TauCeti.configurationCount_eq_zero_of_area_neg`: the
   counts in class zero and in classes of negative area.
 * `TauCeti.configurationCount_empty`: the counts with no candidates.
+* `TauCeti.configurationCount_image_equiv`, `TauCeti.configurationCount_insert_eq_insert`: the
+  count does not change when the candidates are relabeled, or one of them is replaced, keeping
+  classes, weights and compatibility.
 * `TauCeti.configurationCount_eq_zero_of_area_nonpos`,
   `TauCeti.configurationCount_eq_zero_of_isOfFinAddOrder`: vanishing in nonzero classes of
   nonpositive area and in nonzero torsion classes.
@@ -364,6 +367,86 @@ theorem configurationCount_eq_of_forall_support_subset (hts : t ⊆ s)
     configurationCount r cls w t A = configurationCount r cls w s A := by
   rw [configurationCount_def, configurationCount_def,
     compatibleConfigurations_eq_of_forall_support_subset hts h]
+
+/-- **Relabeling the candidates.** If a permutation `σ` of the candidates preserves, on `s`, the
+mutual compatibility of distinct candidates, their classes and their weights, then the count of
+the candidates `σ '' s` is that of `s`: `σ` carries the configurations of `s` bijectively to those
+of `σ '' s`, with the same weights. -/
+theorem configurationCount_image_equiv (σ : ι ≃ ι)
+    (hr : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → (r (σ c) (σ d) ∧ r (σ d) (σ c) ↔ r c d ∧ r d c))
+    (hcls : ∀ c ∈ s, cls (σ c) = cls c) (hw : ∀ c ∈ s, w (σ c) = w c) :
+    configurationCount r cls w (σ '' s) A = configurationCount r cls w s A := by
+  classical
+  -- The pairwise compatibility of a set of candidates of `s` is unchanged by `σ`.
+  have hpair {S : Set ι} (hS : S ⊆ s) : (σ '' S).Pairwise r ↔ S.Pairwise r := by
+    refine ⟨fun h c hc d hd hcd ↦ ?_, ?_⟩
+    · exact ((hr c (hS hc) d (hS hd) hcd).1
+        ⟨h (Set.mem_image_of_mem σ hc) (Set.mem_image_of_mem σ hd) (σ.injective.ne hcd),
+          h (Set.mem_image_of_mem σ hd) (Set.mem_image_of_mem σ hc)
+            (σ.injective.ne hcd.symm)⟩).1
+    · rintro h _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩ hcd
+      have hcd' : c ≠ d := fun h ↦ hcd (h ▸ rfl)
+      exact ((hr c (hS hc) d (hS hd) hcd').2 ⟨h hc hd hcd', h hd hc hcd'.symm⟩).1
+  -- Relabeling a configuration relabels its support.
+  have hsupp' (τ : ι ≃ ι) (l : ι →₀ ℕ) :
+      (↑(Finsupp.equivMapDomain τ l).support : Set ι) = τ '' l.support := by
+    ext; simp [Equiv.image_eq_preimage_symm]
+  have himage : compatibleConfigurations r cls (σ '' s) A =
+      Finsupp.equivMapDomain σ '' compatibleConfigurations r cls s A := by
+    ext l
+    refine ⟨fun hl ↦ ⟨Finsupp.equivMapDomain σ.symm l, ?_, by ext; simp⟩, ?_⟩
+    · obtain ⟨hsupp, hl, hlA⟩ := hl
+      have hsub : σ.symm '' ↑l.support ⊆ s := by
+        rintro _ ⟨c, hc, rfl⟩
+        obtain ⟨d, hd, rfl⟩ := hsupp hc
+        simpa using hd
+      refine ⟨hsupp' σ.symm l ▸ hsub, hsupp' σ.symm l ▸ (hpair hsub).1 ?_, ?_⟩
+      · rwa [σ.image_symm_image]
+      · rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
+          Finsupp.linearCombination_apply]
+        exact Finsupp.sum_congr fun c hc ↦ by
+          obtain ⟨d, hd, hdc⟩ := hsupp (Finset.mem_coe.2 hc)
+          rw [Function.comp_apply, ← hdc, Equiv.symm_apply_apply, hcls d hd]
+    · rintro ⟨l, ⟨hsupp, hl, hlA⟩, rfl⟩
+      refine ⟨hsupp' σ l ▸ Set.image_mono hsupp, hsupp' σ l ▸ (hpair hsupp).2 hl, ?_⟩
+      rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
+        Finsupp.linearCombination_apply]
+      exact Finsupp.sum_congr fun c hc ↦ by rw [Function.comp_apply, hcls c (hsupp hc)]
+  rw [configurationCount_def, configurationCount_def, himage,
+    finsum_mem_image (g := Finsupp.equivMapDomain σ) fun l _ l' _ h ↦
+      (Finsupp.equivCongrLeft σ).injective h]
+  refine finsum_mem_congr rfl fun l hl ↦ ?_
+  rw [Finsupp.prod_equivMapDomain]
+  exact Finsupp.prod_congr fun c hc ↦ by rw [hw c (hl.1 hc)]
+
+/-- **Replacing a candidate by an equivalent one.** If `c` and `c'` lie outside `s` and have the
+same class, the same weights and the same compatibility with the candidates of `s`, then the
+counts of `insert c' s` and of `insert c s` agree. -/
+theorem configurationCount_insert_eq_insert {c c' : ι} (hc : c ∉ s) (hc' : c' ∉ s)
+    (hcls : cls c' = cls c) (hw : w c' = w c) (hcomp : ∀ d ∈ s, r c' d ∧ r d c' ↔ r c d ∧ r d c) :
+    configurationCount r cls w (insert c' s) A = configurationCount r cls w (insert c s) A := by
+  classical
+  -- The transposition of `c` and `c'` fixes `s` and carries `insert c s` to `insert c' s`.
+  have hσ : ∀ d ∈ s, Equiv.swap c c' d = d := fun d hd ↦
+    Equiv.swap_apply_of_ne_of_ne (fun h ↦ hc (h ▸ hd)) fun h ↦ hc' (h ▸ hd)
+  have himage : Equiv.swap c c' '' insert c s = insert c' s := by
+    rw [Set.image_insert_eq, Equiv.swap_apply_left]
+    exact congrArg _ ((Set.image_congr hσ).trans (Set.image_id' s))
+  rw [← himage]
+  refine configurationCount_image_equiv _ ?_ ?_ ?_
+  · rintro d (rfl | hd) e (rfl | he) hde
+    · exact absurd rfl hde
+    · rw [Equiv.swap_apply_left, hσ e he]
+      exact hcomp e he
+    · rw [Equiv.swap_apply_left, hσ d hd, and_comm, and_comm (a := r d _)]
+      exact hcomp d hd
+    · rw [hσ d hd, hσ e he]
+  · rintro d (rfl | hd)
+    · rw [Equiv.swap_apply_left, hcls]
+    · rw [hσ d hd]
+  · rintro d (rfl | hd)
+    · rw [Equiv.swap_apply_left, hw]
+    · rw [hσ d hd]
 
 section Area
 
