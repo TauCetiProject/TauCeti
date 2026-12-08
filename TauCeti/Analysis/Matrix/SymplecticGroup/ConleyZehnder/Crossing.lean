@@ -143,7 +143,7 @@ private noncomputable def crossingFormIsometryEquivSymplectic {Ψ : Matrix (n �
     (crossingForm (crossingMatrix c Ψ) (crossingMatrixDeriv c Ψ Ψ')).IsometryEquiv
       ((2 : R) • crossingForm (Ψ - 1) (-(J n R * Ψ'))) :=
   have hker : LinearMap.ker (crossingMatrix c Ψ).mulVecLin = LinearMap.ker (Ψ - 1).mulVecLin :=
-    ker_mulVecLin_transpose_mul_J_sub_J_mul_add_smul hΨ h
+    ker_mulVecLin_transpose_mul_J_sub_J_mul_add_smul hΨ h.mem_nonZeroDivisors
   ⟨LinearEquiv.ofEq _ _ hker, fun v ↦ by
     have hv : (Ψ - 1) *ᵥ (v : n ⊕ n → R) = 0 := LinearMap.mem_ker.1 (hker.le v.property)
     have hextra : (v : n ⊕ n → R) ⬝ᵥ (Ψ'ᵀ * (Ψ - 1) + (Ψ - 1)ᵀ * Ψ') *ᵥ v = 0 := by
@@ -356,7 +356,7 @@ private theorem signature_crossingMatrix_sub_signature {a b : ℝ} (hab : a < b)
   -- The crossings of `K` are those of `Ψ`.
   have hdet (t : ℝ) (ht : t ∈ Icc a b) (hKt : (K t).det = 0) : (Ψ t - 1).det = 0 := by
     rwa [hK, crossingMatrix, det_transpose_mul_J_sub_J_mul_add_smul_eq_zero_iff (hmem t ht)
-      (h₁ t ht)] at hKt
+      (h₁ t ht).mem_nonZeroDivisors] at hKt
   have hKd (t : ℝ) (ht : t ∈ Icc a b) (hKt : (K t).det = 0) (i j : n ⊕ n) :
       HasDerivWithinAt (fun r ↦ K r i j) (K' t i j) (Icc a b) t := by
     simpa only [hK, hK'] using hasDerivWithinAt_crossingMatrix c (hd t ht (hdet t ht hKt)) i j
@@ -415,7 +415,7 @@ private theorem eventually_nhdsWithin_Icc_diff_det_sub_one_ne_zero
   filter_upwards [hK, hnear, self_mem_nhdsWithin] with s hs hs' hsI
   rw [hV, nondegenerate_toBilinForm_toContinuousLinearMap₂'_iff_det_ne_zero] at hs
   exact fun h ↦ hs ((det_transpose_mul_J_sub_J_mul_add_smul_eq_zero_iff (hmem s hsI.1)
-    (isUnit_iff_ne_zero.2 hs')).2 h)
+    (mem_nonZeroDivisors_of_ne_zero hs')).2 h)
 
 /-- **Regular crossings are finite in number.** If every crossing `t ∈ [0, 1]` is regular, there
 are finitely many crossings: they form a closed subset of `[0, 1]` whose points are isolated. -/

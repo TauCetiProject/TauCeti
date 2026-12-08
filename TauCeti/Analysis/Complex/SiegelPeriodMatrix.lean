@@ -212,8 +212,8 @@ theorem isUnit_det_siegelLatticeMap {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin
 
 /-- For symplectic `M`, the lattice action `ρ(M) = M⁻ᵀ` is symplectic. -/
 theorem siegelLatticeMap_mem_symplecticGroup {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
-    (hM : M ∈ symplecticGroup (Fin g) ℤ) : siegelLatticeMap M ∈ symplecticGroup (Fin g) ℤ :=
-  SymplecticGroup.transpose_nonsing_inv_mem hM
+    (hM : M ∈ symplecticGroup (Fin g) ℤ) : siegelLatticeMap M ∈ symplecticGroup (Fin g) ℤ := by
+  simp [siegelLatticeMap_def, hM]
 
 /-- **The cocycle law** `R_{M N}(Ω) = R_M(N · Ω) R_N(Ω)`, whenever `j(N, Ω) = C_N Ω + D_N` is
 invertible. -/

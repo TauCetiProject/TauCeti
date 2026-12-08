@@ -222,7 +222,7 @@ symmetric. This is the `l ⊕ l`-indexed counterpart of `TauCeti.GLSymplecticFin
 def upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) : GLSymplectic l R :=
   ⟨upperBlockGL B, by
     rw [mem_iff_mem_symplecticGroup, coe_upperBlockGL]
-    exact SymplecticGroup.fromBlocks_upper_mem hB⟩
+    exact SymplecticGroup.fromBlocks_upper_mem_iff.mpr hB⟩
 
 variable {l R} in
 /-- The underlying matrix of `upperUnipotent B` is `(1 B; 0 1)`. -/

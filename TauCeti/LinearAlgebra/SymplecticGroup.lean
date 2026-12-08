@@ -5,26 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
--- Non-public: `noncomm_ring` normalises the conjugation identities below, the Schur complement
--- evaluates `det J`, positive definiteness shows `1 + A Aᵀ` is invertible, `Fintype.equivFin`
--- supplies an auxiliary linear order, and `Matrix.subTransposeEqEquiv` builds the correction in
--- the proof of `exists_entries_mem_add_mul_J_add_J_mul_transpose_eq_zero`, but no statement
--- mentions any of them.
-import Mathlib.Algebra.Order.Star.Real
+-- Non-public: `noncomm_ring` normalises the conjugation identities below, `Nondegenerate` proves
+-- `nondegenerate_toBilin'_J`, `ToLinearEquiv` proves `det_mul_J_add_J_mul_ne_zero`, and
+-- `Matrix.Symmetric` supplies `subTransposeEqEquiv` and
+-- `isSymm_mul_nonsing_inv_of_transpose_mul_eq`, none of which appear in any statement.
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
-import Mathlib.LinearAlgebra.Matrix.PosDef
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
-import Mathlib.Data.Fintype.EquivFin
-import TauCeti.LinearAlgebra.Matrix.Symmetric
+import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The canonical skew-symmetric matrix as a unit, and block matrices in the symplectic group
@@ -42,24 +36,28 @@ of a row of `J` with itself; summing the latter over all rows contracts `J` agai
 `2 * card l`, the loop value of the symplectic Brauer diagrams up to sign. Read entrywise in the
 same way, `Jᵀ * J = 1` is the orthonormality of the columns of `J`.
 
-It also records membership in `Matrix.symplecticGroup` of three families of block matrices, each a
-specialisation of `SymplecticGroup.fromBlocks_mem_iff`.
+It also records membership in `Matrix.symplecticGroup` of block matrices, each a specialisation of
+`SymplecticGroup.fromBlocks_mem_iff`, together with the block Gaussian relations when the
+upper-left block is invertible, the symplectic defect modulo an ideal, the symmetric matrix
+`Ψᵀ * J - J * Ψ`, and the symplectic shear.
 
 ## Main definitions
 
 * `TauCeti.Symplectic.coordSign`: the sign of a native coordinate, `-1` on the `e`-coordinates
   and `1` on the `f`-coordinates.
+* `Matrix.symplecticShear`: the shear `1 + (Ψ - 1) * (1 - b • (J * (Ψ - 1)))⁻¹` of a matrix `Ψ`.
 
 ## Main results
 
 * `Matrix.J_mul_neg_J`, `Matrix.neg_J_mul_J` and `Matrix.isUnit_J`: the canonical skew-symmetric
   matrix is a unit, with inverse `-J`.
-* `Matrix.J_mul_fromBlocks_zero₁₂_zero₂₁`: left multiplication by `J` turns a block diagonal
-  matrix `[[A, 0], [0, D]]` into the antidiagonal matrix `[[0, -D], [A, 0]]`.
+* `Matrix.J_mul_fromBlocks`: left multiplication by `J` sends a block matrix `[[A, B], [C, D]]`
+  to `[[-C, -D], [A, B]]`.
 * `Matrix.det_J`: its determinant is `1`.
 * `Matrix.star_J` and `Matrix.J_mem_unitaryGroup`: over any star ring its adjoint is `-J`, so
   it is unitary (orthogonal over `ℝ`).
-* `Matrix.reindex_sumCongr_J`: reindexing both halves of `J` along an equivalence preserves `J`.
+* `Matrix.submatrix_sumMap_J` and `Matrix.reindex_sumCongr_J`: pulling back both halves of `J`
+  along an injection (or reindexing along an equivalence) preserves `J`.
 * `Matrix.isAlt_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is alternating.
 * `Matrix.nondegenerate_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is
   nondegenerate.
@@ -68,8 +66,8 @@ specialisation of `SymplecticGroup.fromBlocks_mem_iff`.
 * `Matrix.J_apply_swap` and `Matrix.sum_J_mul_J`: the two entrywise identities for `J`, its
   antisymmetry and the pairing of a row with itself; `Matrix.sum_sum_J_mul_J` is the double sum of
   the latter, `tr (J * Jᵀ) = 2 * card l`.
-* `Matrix.J_apply_eq_zero_of_ne_swap` and `Matrix.J_apply_swap_ne_zero`: the nonzero entries of
-  `J` are exactly those at the pairs `(x, x.swap)`.
+* `Matrix.J_apply_eq_zero_of_ne_swap`, `Matrix.J_apply_self` and `Matrix.J_apply_swap_ne_zero`:
+  the nonzero entries of `J` are exactly those at the pairs `(x, x.swap)`.
 * `Matrix.J_apply_eq_ite`: the entry of `J` at `(a, a.swap)` is the sign
   `TauCeti.Symplectic.coordSign a` of the coordinate `a`, `-1` on `inl i` and `1` on `inr i`.
 * `Matrix.sum_J_apply`: the row sums of `J` are its single nonzero entries.
@@ -77,33 +75,12 @@ specialisation of `SymplecticGroup.fromBlocks_mem_iff`.
 * `Matrix.eq_J_conj_iff_mul_J_eq`: cancelling a conjugation by `J`.
 * `Matrix.J_mul_mul_J_mul_J`: sandwiching twice by `J` is the identity.
 * `Matrix.J_mul_transpose_single_mul_J`: the involution `X ↦ J Xᵀ J` sends the matrix unit
-  `E_ab` to `-sgn(a) sgn(b) E_(b', a')`.
+  `single a b r` to `-sgn(a) sgn(b) • single b.swap a.swap r`.
 * `Matrix.transpose_mul_J_mul_transpose` and `Matrix.mul_J_mul_transpose_apply_self`: the
   congruence transform `C * J * Cᵀ` of `J` by a rectangular matrix is alternating, that is
   antisymmetric with zero diagonal, in every characteristic;
   `Matrix.transpose_mul_J_mul_transpose_sub_J` and `Matrix.mul_J_mul_transpose_sub_J_apply_self`
   say the same of the defect `M * J * Mᵀ - J` of a square matrix `M`.
-* `Matrix.transpose_transpose_mul_J_sub_J_mul`: the matrix `Ψᵀ * J - J * Ψ` is symmetric, and
-  `Matrix.transpose_J_mul_mul_J_sub_J_mul_J_mul` evaluates it on `J * S` for symmetric `S` as
-  `2 • S`. For symplectic `Ψ` it factors as `(Ψ + 1)ᵀ * -(J * (Ψ - 1))`
-  (`Matrix.transpose_mul_J_sub_J_mul_eq_transpose_mul_neg_J_mul`). More generally, for a scalar
-  `c`, the symmetric matrix `Ψᵀ * J - J * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))` factors as
-  `(Ψ + 1 - c • (J * (Ψ - 1)))ᵀ * -(J * (Ψ - 1))`
-  (`Matrix.transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul`), so when the first
-  factor is invertible its kernel is the space of fixed vectors of `Ψ`
-  (`Matrix.ker_mulVecLin_transpose_mul_J_sub_J_mul_add_smul`), and it is singular exactly when `Ψ`
-  has the eigenvalue `1` (`Matrix.det_transpose_mul_J_sub_J_mul_add_smul_eq_zero_iff`). For `c = 0`
-  the condition is that `Ψ` does not have the eigenvalue `-1`. On every vector the quadratic form
-  of `Ψᵀ * J - J * Ψ` is twice that of `-(J * Ψ)`
-  (`Matrix.dotProduct_transpose_mul_J_sub_J_mul_mulVec`).
-* `Matrix.symplecticShear`: the shear `1 + (Ψ - 1) * N⁻¹` of `Ψ`, `N = 1 - b • (J * (Ψ - 1))`.
-  Where `N` is invertible it is symplectic with `Ψ` (`Matrix.symplecticShear_mem_symplecticGroup`),
-  the eigenvalue `1` has the same multiplicity for both
-  (`Matrix.finrank_eigenspace_symplecticShear`), and congruence by `N` takes its matrix
-  `Φᵀ * J - J * Φ` to `Ψᵀ * J - J * Ψ + (2 * b) • ((Ψ - 1)ᵀ * (Ψ - 1))`
-  (`Matrix.transpose_mul_transpose_mul_J_sub_J_mul_symplecticShear_mul`).
-* `Matrix.IsSymm.transpose_mul_mul_add_transpose_mul_J_mul`: if `S` is symmetric and
-  `G'ᵀ * J * G + Gᵀ * J * G' = 0`, then `Gᵀ * S * G + Gᵀ * J * G'` is symmetric.
 * `Matrix.exists_entries_mem_add_mul_J_add_J_mul_transpose_eq_zero`: the linearized symplectic
   equation `E + X * J + J * Xᵀ = 0` is solvable with entries of `X` in an ideal `I` for every
   alternating `E` with entries in `I`, without dividing by two.
@@ -114,8 +91,30 @@ specialisation of `SymplecticGroup.fromBlocks_mem_iff`.
 * `Matrix.one_add_mul_mem_symplecticGroup`: over a square-zero ideal `I`, correcting `M` by
   `1 + X`, where `X` has entries in `I` and `E + X * J + J * Xᵀ = 0`, gives a symplectic matrix
   when `M * J * Mᵀ - J = E`.
-* `SymplecticGroup.nonsing_inv_mem` and `SymplecticGroup.transpose_nonsing_inv_mem`: the inverse
-  `A⁻¹` and the inverse transpose `A⁻ᵀ` of a symplectic matrix `A` are symplectic.
+* `Matrix.transpose_transpose_mul_J_sub_J_mul`: the matrix `Ψᵀ * J - J * Ψ` is symmetric, and
+  `Matrix.transpose_J_mul_mul_J_sub_J_mul_J_mul` evaluates it on `J * S` for symmetric `S` as
+  `2 • S`. For symplectic `Ψ` it factors as `(Ψ + 1)ᵀ * -(J * (Ψ - 1))`
+  (`Matrix.transpose_mul_J_sub_J_mul_eq_transpose_mul_neg_J_mul`). More generally, for a scalar
+  `c`, the symmetric matrix `Ψᵀ * J - J * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))` factors as
+  `(Ψ + 1 - c • (J * (Ψ - 1)))ᵀ * -(J * (Ψ - 1))`
+  (`Matrix.transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul`), with determinant
+  `det (Ψ + 1 - c • (J * (Ψ - 1))) * det (Ψ - 1)`
+  (`Matrix.det_transpose_mul_J_sub_J_mul_add_smul`); when the first determinant is a
+  non-zero-divisor its kernel is the space of fixed vectors of `Ψ`
+  (`Matrix.ker_mulVecLin_transpose_mul_J_sub_J_mul_add_smul`), and its determinant vanishes exactly
+  when `(Ψ - 1).det = 0` (`Matrix.det_transpose_mul_J_sub_J_mul_add_smul_eq_zero_iff`). On every
+  vector the quadratic form of `Ψᵀ * J - J * Ψ` is twice that of `-(J * Ψ)`
+  (`Matrix.dotProduct_transpose_mul_J_sub_J_mul_mulVec`).
+* `Matrix.IsSymm.transpose_mul_mul_add_transpose_mul_J_mul`: if `S` is symmetric and
+  `G'ᵀ * J * G + Gᵀ * J * G' = 0`, then `Gᵀ * S * G + Gᵀ * J * G'` is symmetric.
+* `Matrix.symplecticShear`: where `N = 1 - b • (J * (Ψ - 1))` is invertible, the shear is
+  symplectic with `Ψ` (`Matrix.symplecticShear_mem_symplecticGroup`), its fixed-vector space is the
+  image under `N` of that of `Ψ` (`Matrix.eigenspace_symplecticShear`,
+  `Matrix.finrank_eigenspace_symplecticShear`), and congruence by `N` takes its matrix
+  `Φᵀ * J - J * Φ` to `Ψᵀ * J - J * Ψ + (2 * b) • ((Ψ - 1)ᵀ * (Ψ - 1))`
+  (`Matrix.transpose_mul_transpose_mul_J_sub_J_mul_symplecticShear_mul`).
+* `SymplecticGroup.nonsing_inv_mem_iff`: a matrix is symplectic if and only if its matrix inverse
+  `A⁻¹` is symplectic.
 * `SymplecticGroup.transpose_eq_J_conj_inv`: the transpose of a symplectic matrix is the
   `J`-conjugate of its inverse; `SymplecticGroup.mem_of_J_conj_eq_transpose` is its converse, a
   matrix whose `J`-conjugate is its inverse transpose is symplectic.
@@ -128,14 +127,20 @@ specialisation of `SymplecticGroup.fromBlocks_mem_iff`.
   third.
 * `SymplecticGroup.mem_iff_toBlocks`: a matrix is symplectic exactly when its blocks satisfy the
   relations `Aᵀ C = Cᵀ A`, `Bᵀ D = Dᵀ B` and `Aᵀ D - Cᵀ B = 1`.
-* `SymplecticGroup.fromBlocks_upper_mem`: `fromBlocks 1 B 0 1` for symmetric `B`;
-* `SymplecticGroup.fromBlocks_lower_mem`: `fromBlocks 1 0 C 1` for symmetric `C`;
-* `SymplecticGroup.fromBlocks_diagonal_mem`: `fromBlocks A 0 0 D` when `Aᵀ * D = 1`.
-* `SymplecticGroup.fromBlocks_zero₁₂_mem_iff`: a block lower triangular matrix `[[A, 0], [C, D]]`
-  is symplectic exactly when `Aᵀ C = Cᵀ A` and `Aᵀ D = 1`; so scaling `C` keeps it symplectic
-  (`SymplecticGroup.fromBlocks_zero₁₂_smul_mem`).
-* `SymplecticGroup.isUnit_det_mul_J_add_J_mul`: for a real symplectic matrix `A`, the matrix
-  `A J + J A` is invertible.
+* `SymplecticGroup.fromBlocks_upper_mem_iff`: `fromBlocks 1 B 0 1` is symplectic iff `Bᵀ = B`.
+* `SymplecticGroup.fromBlocks_lower_mem_iff`: `fromBlocks 1 0 C 1` is symplectic iff `Cᵀ = C`.
+* `SymplecticGroup.fromBlocks_diagonal_mem_iff`: `fromBlocks A 0 0 D` is symplectic iff
+  `Aᵀ * D = 1`.
+* `SymplecticGroup.fromBlocks_zero₁₂_mem_iff` and `SymplecticGroup.fromBlocks_zero₂₁_mem_iff`:
+  block triangular symplectic matrices; scaling the off-diagonal block keeps a block lower
+  triangular matrix symplectic (`SymplecticGroup.fromBlocks_zero₁₂_smul_mem`).
+* `SymplecticGroup.det_mul_J_add_J_mul_ne_zero` and `SymplecticGroup.isUnit_det_mul_J_add_J_mul`:
+  over a linearly ordered commutative ring (respectively field), `A J + J A` has nonzero
+  determinant (respectively is invertible) for every symplectic matrix `A`.
+* `SymplecticGroup.isSymm_toBlocks₂₁_mul`, `SymplecticGroup.isSymm_mul_toBlocks₁₂`, and
+  `SymplecticGroup.toBlocks₂₂_eq_add_transpose`: for a symplectic matrix whose upper-left block `A`
+  has right inverse `Ainv`, the blocks `C * Ainv` and `Ainv * B` are symmetric and
+  `D = C * Ainv * B + Ainvᵀ`.
 -/
 
 public section
@@ -143,6 +148,8 @@ public section
 open Matrix
 
 namespace TauCeti.Symplectic
+
+/-! ### Coordinate signs -/
 
 variable {l : Type*}
 
@@ -166,6 +173,8 @@ theorem coordSign_inr (i : l) : coordSign (Sum.inr i : l ⊕ l) = 1 :=
 theorem coordSign_swap (a : l ⊕ l) : coordSign a.swap = -coordSign a := by
   cases a <;> simp
 
+/-- Every coordinate sign squares to `1`. -/
+@[simp]
 theorem coordSign_mul_self (a : l ⊕ l) : coordSign a * coordSign a = 1 := by
   cases a <;> simp
 
@@ -174,6 +183,27 @@ end TauCeti.Symplectic
 open TauCeti.Symplectic
 
 namespace Matrix
+
+/-! ### Algebraic, entrywise, and bilinear-form properties of `Matrix.J` -/
+
+section SubmatrixJ
+
+variable (R : Type*) [CommRing R]
+
+/-- Pulling back both halves of the canonical skew-symmetric matrix `Matrix.J` along an injective
+map `f : l₁ → l₂` gives `Matrix.J l₁ R`. -/
+theorem submatrix_sumMap_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l₂] {f : l₁ → l₂}
+    (hf : Function.Injective f) :
+    (J l₂ R).submatrix (Sum.map f f) (Sum.map f f) = J l₁ R := by
+  ext (i | i) (j | j) <;> simp [Matrix.J, Matrix.one_apply, hf.eq_iff]
+
+/-- Reindexing both halves of the canonical skew-symmetric matrix `Matrix.J` along an equivalence
+`e : l₁ ≃ l₂` gives `Matrix.J l₂ R`. -/
+theorem reindex_sumCongr_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l₂] (e : l₁ ≃ l₂) :
+    Matrix.reindex (Equiv.sumCongr e e) (Equiv.sumCongr e e) (J l₁ R) = J l₂ R :=
+  submatrix_sumMap_J R e.symm.injective
+
+end SubmatrixJ
 
 variable (l : Type*) [DecidableEq l] [Fintype l] (R : Type*) [CommRing R]
 
@@ -190,21 +220,16 @@ theorem neg_J_mul_J : (-J l R) * J l R = 1 := by
 theorem isUnit_J : IsUnit (J l R) :=
   ⟨⟨J l R, -J l R, J_mul_neg_J l R, neg_J_mul_J l R⟩, rfl⟩
 
-/-- Left multiplication by `J` turns a block diagonal matrix into an antidiagonal one:
-`J * [[A, 0], [0, D]] = [[0, -D], [A, 0]]`. -/
-theorem J_mul_fromBlocks_zero₁₂_zero₂₁ (A D : Matrix l l R) :
-    J l R * fromBlocks A 0 0 D = fromBlocks 0 (-D) A 0 := by
+/-- Left multiplication by `J` sends a block matrix `[[A, B], [C, D]]` to `[[-C, -D], [A, B]]`. -/
+theorem J_mul_fromBlocks {m n : Type*} (A : Matrix l m R) (B : Matrix l n R)
+    (C : Matrix l m R) (D : Matrix l n R) :
+    J l R * fromBlocks A B C D = fromBlocks (-C) (-D) A B := by
   simp [J, fromBlocks_multiply]
 
-/-- The canonical skew-symmetric matrix has determinant one. Mathlib records only
-`det J * det J = 1` (`Matrix.J_det_mul_J_det`), which leaves the sign open. -/
+/-- The canonical skew-symmetric matrix has determinant one. -/
 @[simp]
-theorem det_J : (J l R).det = 1 := by
-  -- Multiplying by a unipotent block matrix moves the identity block into the corner, where
-  -- `Matrix.det_fromBlocks_one₂₂` evaluates the determinant.
-  have hJ : J l R * fromBlocks 1 1 0 1 = fromBlocks 0 (-1) 1 1 := by
-    simp [J, fromBlocks_multiply]
-  simpa [det_fromBlocks_zero₂₁, det_fromBlocks_one₂₂] using congrArg det hJ
+theorem det_J : (J l R).det = 1 :=
+  SymplecticGroup.det_eq_one (SymplecticGroup.J_mem l R)
 
 omit [Fintype l] in
 /-- The adjoint of the canonical skew-symmetric matrix is `-J`: its entries are `0` and `±1`, which
@@ -218,12 +243,6 @@ theorem star_J [StarRing R] : star (J l R) = -J l R := by
 theorem J_mem_unitaryGroup [StarRing R] : J l R ∈ unitaryGroup (l ⊕ l) R := by
   rw [mem_unitaryGroup_iff', star_J]
   exact neg_J_mul_J l R
-
-/-- Reindexing both halves of the canonical skew-symmetric matrix `Matrix.J` along an equivalence
-`e : l₁ ≃ l₂` gives `Matrix.J l₂ R`. -/
-theorem reindex_sumCongr_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l₂] (e : l₁ ≃ l₂) :
-    Matrix.reindex (Equiv.sumCongr e e) (Equiv.sumCongr e e) (J l₁ R) = J l₂ R := by
-  ext (i | i) (j | j) <;> simp [Matrix.J, Matrix.one_apply, e.symm.injective.eq_iff]
 
 /-- The standard symplectic matrix on a doubled finite index represents an alternating form
 over every commutative ring. -/
@@ -247,6 +266,12 @@ omit [Fintype l] in
 pair. -/
 theorem J_apply_eq_zero_of_ne_swap {x y : l ⊕ l} (h : y ≠ x.swap) : J l R x y = 0 := by
   rcases x with i | i <;> rcases y with j | j <;> simp_all [Matrix.J, eq_comm]
+
+omit [Fintype l] in
+/-- The diagonal entries of `J` vanish. -/
+@[simp]
+theorem J_apply_self (x : l ⊕ l) : J l R x x = 0 := by
+  rcases x with _ | _ <;> simp [Matrix.J]
 
 omit [Fintype l] in
 /-- The entries of `J` at the two members `x` and `x.swap` of a pair are `-1` or `1`, in
@@ -310,7 +335,7 @@ the invertibility of `J` supplied; every identity below that moves a matrix past
 of it. -/
 theorem eq_J_conj_iff_mul_J_eq (X Y : Matrix (l ⊕ l) (l ⊕ l) R) :
     X = J l R * Y * (J l R)⁻¹ ↔ X * J l R = J l R * Y := by
-  have : Invertible (J l R) := ⟨-J l R, neg_J_mul_J l R, J_mul_neg_J l R⟩
+  have : Invertible (J l R) := (isUnit_J l R).invertible
   rw [eq_comm, mul_inv_eq_iff_eq_mul_of_invertible, eq_comm]
 
 /-- Sandwiching twice by the standard symplectic matrix is the identity:
@@ -321,32 +346,33 @@ theorem J_mul_mul_J_mul_J (M : Matrix (l ⊕ l) (l ⊕ l) R) :
         noncomm_ring
     _ = M := by simp [J_squared]
 
-/-- **The involution `X ↦ J Xᵀ J` on a matrix unit**: it sends `E_ab` to
-`-sgn(a) sgn(b) E_(b', a')`, where `b'` and `a'` are the coordinates paired with `b` and `a` and
-the signs are those of `TauCeti.Symplectic.coordSign`. -/
-theorem J_mul_transpose_single_mul_J (a b : l ⊕ l) :
-    J l R * (single a b (1 : R))ᵀ * J l R =
-      -(((coordSign a * coordSign b : ℤ) : R) • single b.swap a.swap 1) := by
-  have hinv : Function.Involutive (@Sum.swap l l) := Sum.swap_swap
+/-- **The involution `X ↦ J Xᵀ J` on a matrix unit**: it sends `single a b r` to
+`-sgn(a) sgn(b) • single b.swap a.swap r`, where `b.swap` and `a.swap` are the coordinates paired
+with `b` and `a` and the signs are those of `TauCeti.Symplectic.coordSign`. -/
+theorem J_mul_transpose_single_mul_J (a b : l ⊕ l) (r : R) :
+    J l R * (single a b r)ᵀ * J l R =
+      -(((coordSign a * coordSign b : ℤ) : R) • single b.swap a.swap r) := by
   ext x y
   have hcol (w : l ⊕ l) :
-      (J l R * single b a (1 : R)) x w = if w = a then J l R x b else 0 := by
+      (J l R * single b a r) x w = if w = a then J l R x b * r else 0 := by
     split_ifs with hw
-    · rw [hw, mul_single_apply_same, mul_one]
+    · rw [hw, mul_single_apply_same]
     · exact mul_single_apply_of_ne (hbj := hw) ..
   rw [transpose_single, Matrix.mul_apply,
     Fintype.sum_congr _ _ fun w => by rw [hcol, ite_mul, zero_mul],
     Fintype.sum_ite_eq' a, J_apply_eq_ite, J_apply_eq_ite,
-    Matrix.neg_apply, Matrix.smul_apply, single_apply]
-  clear hcol
+    Matrix.neg_apply, Matrix.smul_apply, single_apply, smul_eq_mul]
   by_cases hx : x = b.swap
   · subst hx
     by_cases hy : y = a.swap
     · subst hy
-      simp [mul_comm]
+      simp
+      ring
     · simp [hy, Ne.symm hy]
-  · have h₁ : b ≠ x.swap := fun h => hx (by rw [h, hinv])
-    simp [h₁, Ne.symm hx]
+  · have hxb : b ≠ x.swap := fun h => hx (by rw [h, Sum.swap_swap])
+    simp [hxb, Ne.symm hx]
+
+/-! ### Congruence transforms and symplectic defects modulo an ideal -/
 
 /-- The congruence transform `C * J * Cᵀ` of `J` by a rectangular matrix `C` is antisymmetric. -/
 theorem transpose_mul_J_mul_transpose {m : Type*} (C : Matrix m (l ⊕ l) R) :
@@ -364,6 +390,105 @@ theorem mul_J_mul_transpose_apply_self {m : Type*} (C : Matrix m (l ⊕ l) R) (i
 theorem transpose_mul_J_mul_transpose_sub_J (M : Matrix (l ⊕ l) (l ⊕ l) R) :
     (M * J l R * Mᵀ - J l R)ᵀ = -(M * J l R * Mᵀ - J l R) := by
   rw [transpose_sub, transpose_mul_J_mul_transpose, J_transpose, neg_sub_neg, neg_sub]
+
+/-- The defect `M * J * Mᵀ - J` of a matrix has zero diagonal. -/
+theorem mul_J_mul_transpose_sub_J_apply_self (M : Matrix (l ⊕ l) (l ⊕ l) R) (i : l ⊕ l) :
+    (M * J l R * Mᵀ - J l R) i i = 0 := by
+  simp
+
+/-- **The linearized symplectic equation is solvable over an ideal.** An alternating matrix `E`
+with entries in an ideal `I` is minus the linearized symplectic defect `X * J + J * Xᵀ` of a
+matrix `X` with entries in `I`. No division by two is needed, so this holds in every
+characteristic. -/
+theorem exists_entries_mem_add_mul_J_add_J_mul_transpose_eq_zero (I : Ideal R)
+    (E : Matrix (l ⊕ l) (l ⊕ l) R) (hE_mem : ∀ i j, E i j ∈ I) (hE_transpose : Eᵀ = -E)
+    (hE_diag : ∀ i, E i i = 0) :
+    ∃ X : Matrix (l ⊕ l) (l ⊕ l) R, (∀ i j, X i j ∈ I) ∧ E + X * J l R + J l R * Xᵀ = 0 := by
+  -- The matrix `X` is built from `Matrix.subTransposeEqEquiv`, which avoids division by two.
+  let _ : LinearOrder (l ⊕ l) := IsWellOrder.linearOrder WellOrderingRel
+  have hQ : (-E)ᵀ = -(-E) := by rw [transpose_neg, hE_transpose]
+  have hQd : ∀ i, (-E) i i = 0 := fun i => by simp [hE_diag]
+  let Y : Matrix (l ⊕ l) (l ⊕ l) R := ((subTransposeEqEquiv hQ hQd).symm 0).val
+  have hY_mem : ∀ i j, Y i j ∈ I := fun i j => by
+    simp only [Y, coe_subTransposeEqEquiv_symm_apply, Pi.zero_apply, zero_add]
+    split_ifs
+    · exact I.neg_mem (hE_mem i j)
+    · exact I.zero_mem
+  have hY_sub : Y - Yᵀ = -E := ((subTransposeEqEquiv hQ hQd).symm 0).property
+  have hX_mul_J : -(Y * J l R) * J l R = Y := by
+    rw [Matrix.neg_mul, Matrix.mul_assoc, J_squared]
+    simp
+  have hJ_mul_Xt : J l R * (-(Y * J l R))ᵀ = -Yᵀ := by
+    simp [transpose_mul, J_transpose, ← Matrix.mul_assoc, J_squared]
+  refine ⟨-(Y * J l R), fun i j => I.neg_mem (mul_apply_mem_right hY_mem (J l R) i j), ?_⟩
+  rw [hX_mul_J, hJ_mul_Xt]
+  calc
+    E + Y + -Yᵀ = E + (Y - Yᵀ) := by abel
+    _ = 0 := by rw [hY_sub, add_neg_cancel]
+
+/-- **The symplectic defect after a linearized correction.** If `M * J * Mᵀ - J = E` and
+`E + X * J + J * Xᵀ = 0`, the defect of `(1 + X) * M` is the sum of the terms quadratic in `X`
+and `E`. -/
+theorem one_add_mul_mul_J_mul_transpose_sub_J {M E X : Matrix (l ⊕ l) (l ⊕ l) R}
+    (hM : M * J l R * Mᵀ - J l R = E) (hX : E + X * J l R + J l R * Xᵀ = 0) :
+    (1 + X) * M * J l R * ((1 + X) * M)ᵀ - J l R =
+      X * E + E * Xᵀ + X * J l R * Xᵀ + X * E * Xᵀ := by
+  calc
+    (1 + X) * M * J l R * ((1 + X) * M)ᵀ - J l R =
+        (1 + X) * (M * J l R * Mᵀ) * (1 + Xᵀ) - J l R := by
+          rw [Matrix.transpose_mul, Matrix.transpose_add, Matrix.transpose_one]
+          noncomm_ring
+    _ = (1 + X) * (J l R + E) * (1 + Xᵀ) - J l R := by rw [← hM, add_sub_cancel]
+    _ = (E + X * J l R + J l R * Xᵀ) +
+          (X * E + E * Xᵀ + X * J l R * Xᵀ + X * E * Xᵀ) := by
+        noncomm_ring
+    _ = _ := by rw [hX, zero_add]
+
+/-- **The symplectic defect modulo an ideal.** If `L` is congruent entrywise to `M` modulo `𝔞`
+and the defect `M * J * Mᵀ - J` has entries in `𝔞`, so does the defect of `L`. -/
+theorem mul_J_mul_transpose_sub_J_mem_of_sub_mem {𝔞 : Ideal R}
+    {L M : Matrix (l ⊕ l) (l ⊕ l) R} (hLM : ∀ i j, (L - M) i j ∈ 𝔞)
+    (hM : ∀ i j, (M * J l R * Mᵀ - J l R) i j ∈ 𝔞) (i j : l ⊕ l) :
+    (L * J l R * Lᵀ - J l R) i j ∈ 𝔞 := by
+  set D := L - M
+  have hL : L = M + D := by simp [D]
+  have hD : ∀ i j, (D * J l R) i j ∈ 𝔞 := mul_apply_mem_right hLM (J l R)
+  have hDt : ∀ i j, Dᵀ i j ∈ 𝔞 := fun i j ↦ hLM j i
+  have h : L * J l R * Lᵀ - J l R = (M * J l R * Mᵀ - J l R) + D * J l R * Mᵀ +
+      M * J l R * Dᵀ + D * J l R * Dᵀ := by
+    rw [hL, Matrix.transpose_add]
+    noncomm_ring
+  rw [h]
+  simp only [Matrix.add_apply]
+  exact 𝔞.add_mem (𝔞.add_mem (𝔞.add_mem (hM i j)
+    (mul_apply_mem_right hD Mᵀ i j)) (mul_apply_mem_left hDt (M * J l R) i j))
+    (mul_apply_mem_left hDt (D * J l R) i j)
+
+/-- Correcting a matrix `M` with `M * J * Mᵀ - J = E` by `1 + X`, where `X` has entries in a
+square-zero ideal and `E + X * J + J * Xᵀ = 0`, gives a symplectic matrix. -/
+theorem one_add_mul_mem_symplecticGroup {I : Ideal R} (hI : I ^ 2 = (⊥ : Ideal R))
+    {M E X : Matrix (l ⊕ l) (l ⊕ l) R}
+    (hM : M * J l R * Mᵀ - J l R = E) (hX_mem : ∀ i j, X i j ∈ I)
+    (hX : E + X * J l R + J l R * Xᵀ = 0) :
+    (1 + X) * M ∈ symplecticGroup l R := by
+  have hXt_mem : ∀ i j, Xᵀ i j ∈ I := fun i j => hX_mem j i
+  have hXJ_mem : ∀ i j, (X * J l R) i j ∈ I := mul_apply_mem_right hX_mem (J l R)
+  -- The entries of `E = -(X * J + J * Xᵀ)` lie in `I`.
+  have hE_mem : ∀ i j, E i j ∈ I := fun i j => by
+    have hE : E = -(X * J l R + J l R * Xᵀ) := by
+      rw [eq_neg_iff_add_eq_zero, ← add_assoc]
+      exact hX
+    rw [hE, Matrix.neg_apply, Matrix.add_apply]
+    exact I.neg_mem (I.add_mem (hXJ_mem i j) (mul_apply_mem_left hXt_mem (J l R) i j))
+  have hX_mul_E : X * E = 0 := mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hX_mem hE_mem
+  have hE_mul_Xt : E * Xᵀ = 0 := mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hE_mem hXt_mem
+  have hXJ_mul_Xt : X * J l R * Xᵀ = 0 :=
+    mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hXJ_mem hXt_mem
+  rw [SymplecticGroup.mem_iff, ← sub_eq_zero, one_add_mul_mul_J_mul_transpose_sub_J hM hX,
+    hX_mul_E, hE_mul_Xt, hXJ_mul_Xt]
+  simp
+
+/-! ### The symmetric matrix `Ψᵀ * J - J * Ψ` and frame changes -/
 
 /-- For any square matrix `Ψ`, the matrix `Ψᵀ * J - J * Ψ` is symmetric. When `Ψ` is symplectic
 it is `(Ψ + 1)ᵀ * (-J * (Ψ - 1))`, the numerator of the Cayley transform of `Ψ`. -/
@@ -398,33 +523,43 @@ theorem transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul
   simp only [Matrix.smul_mul, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc, hJJ, neg_neg,
     smul_neg, sub_neg_eq_add]
 
+/-- **The determinant of `Ψᵀ * J - J * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))`.** For a symplectic matrix
+`Ψ` and any scalar `c`, this determinant factors as
+`det (Ψ + 1 - c • (J * (Ψ - 1))) * det (Ψ - 1)`. -/
+theorem det_transpose_mul_J_sub_J_mul_add_smul {Ψ : Matrix (l ⊕ l) (l ⊕ l) R}
+    (hΨ : Ψ ∈ symplecticGroup l R) (c : R) :
+    (Ψᵀ * J l R - J l R * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))).det =
+      (Ψ + 1 - c • (J l R * (Ψ - 1))).det * (Ψ - 1).det := by
+  rw [transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul hΨ, det_mul, det_transpose,
+    det_neg, det_mul, det_J, one_mul, Fintype.card_sum, (Even.add_self _).neg_one_pow, one_mul]
+
 /-- **The kernel of `Ψᵀ * J - J * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))`.** For a symplectic matrix `Ψ`
-such that `Ψ + 1 - c • (J * (Ψ - 1))` is invertible, the kernel of this symmetric matrix is the
-space of fixed vectors of `Ψ`. For `c = 0` the condition is that `Ψ` does not have the eigenvalue
-`-1`. -/
+such that `det (Ψ + 1 - c • (J * (Ψ - 1)))` is a non-zero-divisor, the kernel of this symmetric
+matrix is the space of fixed vectors of `Ψ`. For `c = 0` over a field the condition is that `Ψ`
+does not have the eigenvalue `-1`. -/
 theorem ker_mulVecLin_transpose_mul_J_sub_J_mul_add_smul {Ψ : Matrix (l ⊕ l) (l ⊕ l) R}
-    (hΨ : Ψ ∈ symplecticGroup l R) {c : R} (h : IsUnit (Ψ + 1 - c • (J l R * (Ψ - 1))).det) :
+    (hΨ : Ψ ∈ symplecticGroup l R) {c : R}
+    (h : (Ψ + 1 - c • (J l R * (Ψ - 1))).det ∈ nonZeroDivisors R) :
     LinearMap.ker (Ψᵀ * J l R - J l R * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))).mulVecLin =
       LinearMap.ker (Ψ - 1).mulVecLin := by
   have hinj : Function.Injective ((Ψ + 1 - c • (J l R * (Ψ - 1)))ᵀ * J l R).mulVec := by
-    refine mulVec_injective_of_det_mem_nonZeroDivisors (IsUnit.mem_nonZeroDivisors ?_)
-    rw [det_mul, det_transpose]
-    exact h.mul (isUnit_det_J l R)
+    refine mulVec_injective_of_det_mem_nonZeroDivisors ?_
+    rw [det_mul, det_transpose, det_J, mul_one]
+    exact h
   ext v
   simp only [LinearMap.mem_ker, mulVecLin_apply, Matrix.mul_neg, ← Matrix.mul_assoc, neg_mulVec,
     neg_eq_zero, transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul hΨ]
   rw [← mulVec_mulVec]
   exact ⟨fun hv ↦ hinj (hv.trans (mulVec_zero _).symm), fun hv ↦ by rw [hv, mulVec_zero]⟩
 
-/-- For a symplectic matrix `Ψ` such that `Ψ + 1 - c • (J * (Ψ - 1))` is invertible, the
-symmetric matrix `Ψᵀ * J - J * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))` is singular exactly when `Ψ` has the
-eigenvalue `1`: its determinant is that of `Ψ - 1` up to a unit. -/
+/-- For a symplectic matrix `Ψ` such that `det (Ψ + 1 - c • (J * (Ψ - 1)))` is a non-zero-divisor,
+the determinant of the symmetric matrix `Ψᵀ * J - J * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))` vanishes
+exactly when `(Ψ - 1).det = 0`. -/
 theorem det_transpose_mul_J_sub_J_mul_add_smul_eq_zero_iff {Ψ : Matrix (l ⊕ l) (l ⊕ l) R}
-    (hΨ : Ψ ∈ symplecticGroup l R) {c : R} (h : IsUnit (Ψ + 1 - c • (J l R * (Ψ - 1))).det) :
+    (hΨ : Ψ ∈ symplecticGroup l R) {c : R}
+    (h : (Ψ + 1 - c • (J l R * (Ψ - 1))).det ∈ nonZeroDivisors R) :
     (Ψᵀ * J l R - J l R * Ψ + c • ((Ψ - 1)ᵀ * (Ψ - 1))).det = 0 ↔ (Ψ - 1).det = 0 := by
-  rw [transpose_mul_J_sub_J_mul_add_smul_eq_transpose_mul_neg_J_mul hΨ, ← Matrix.mul_neg,
-    ← Matrix.mul_assoc, det_mul, det_mul, det_transpose, det_neg, ← mul_assoc,
-    ((h.mul (isUnit_det_J l R)).mul (isUnit_neg_one.pow _)).mul_right_eq_zero]
+  rw [det_transpose_mul_J_sub_J_mul_add_smul hΨ, mul_left_mem_nonZeroDivisors_eq_zero_iff h]
 
 /-- On every vector, the quadratic form of `Bᵀ * J - J * B` is twice the quadratic form of
 `-(J * B)`. -/
@@ -445,12 +580,25 @@ theorem transpose_J_mul_mul_J_sub_J_mul_J_mul {S : Matrix (l ⊕ l) (l ⊕ l) R}
     J_squared]
   simp only [Matrix.mul_one, Matrix.neg_mul, Matrix.one_mul, neg_neg, two_smul, sub_neg_eq_add]
 
+/-- If `S` is symmetric and `G'ᵀ * J * G + Gᵀ * J * G' = 0`, as for the derivative `G'` of a path
+`G` of symplectic matrices, then `Gᵀ * S * G + Gᵀ * J * G'` is symmetric. This is the matrix of
+the equation `Ψ' = J * S * Ψ` after a change of frame by `G`. -/
+theorem IsSymm.transpose_mul_mul_add_transpose_mul_J_mul {S G G' : Matrix (l ⊕ l) (l ⊕ l) R}
+    (hS : S.IsSymm) (h : G'ᵀ * J l R * G + Gᵀ * J l R * G' = 0) :
+    (Gᵀ * S * G + Gᵀ * J l R * G').IsSymm := by
+  simp only [IsSymm, transpose_add, transpose_mul, transpose_transpose, hS.eq, J_transpose,
+    Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc, add_right_inj, neg_eq_iff_eq_neg]
+  simpa only [Matrix.mul_assoc] using eq_neg_of_add_eq_zero_left h
+
+/-! ### The symplectic shear -/
+
 /-- The **symplectic shear** `1 + (Ψ - 1) * (1 - b • (J * (Ψ - 1)))⁻¹` of a matrix `Ψ` by a
 scalar `b`. Where `N = 1 - b • (J * (Ψ - 1))` is invertible, it is symplectic with `Ψ`
 (`Matrix.symplecticShear_mem_symplecticGroup`), its fixed vectors are the images under `N` of
-those of `Ψ` (`Matrix.finrank_eigenspace_symplecticShear`), `(symplecticShear b Ψ + 1) * N` is
-`Ψ + 1 - (2 * b) • (J * (Ψ - 1))` (`Matrix.symplecticShear_add_one_mul`), and congruence by `N`
-takes its matrix `Φᵀ * J - J * Φ` to `Ψᵀ * J - J * Ψ + (2 * b) • ((Ψ - 1)ᵀ * (Ψ - 1))`
+those of `Ψ` (`Matrix.eigenspace_symplecticShear`, `Matrix.finrank_eigenspace_symplecticShear`),
+`(symplecticShear b Ψ + 1) * N` is `Ψ + 1 - (2 * b) • (J * (Ψ - 1))`
+(`Matrix.symplecticShear_add_one_mul`), and congruence by `N` takes its matrix `Φᵀ * J - J * Φ` to
+`Ψᵀ * J - J * Ψ + (2 * b) • ((Ψ - 1)ᵀ * (Ψ - 1))`
 (`Matrix.transpose_mul_transpose_mul_J_sub_J_mul_symplecticShear_mul`). -/
 noncomputable def symplecticShear (b : R) (Ψ : Matrix (l ⊕ l) (l ⊕ l) R) :
     Matrix (l ⊕ l) (l ⊕ l) R :=
@@ -510,9 +658,8 @@ private theorem symplecticShear_mul_eq_sub_one_add (h : IsUnit (1 - b • (J l R
 congruence by `N` of `Φᵀ * J * Φ`, `Φ = symplecticShear b Ψ`, is `Ψᵀ * J * Ψ - J + Nᵀ * J * N`. -/
 theorem symplecticShear_mem_symplecticGroup (hΨ : Ψ ∈ symplecticGroup l R)
     (h : IsUnit (1 - b • (J l R * (Ψ - 1))).det) : symplecticShear b Ψ ∈ symplecticGroup l R := by
-  obtain ⟨N, hN⟩ : ∃ N, N = 1 - b • (J l R * (Ψ - 1)) := ⟨_, rfl⟩
-  have hX : symplecticShear b Ψ * N = Ψ - 1 + N := by
-    rw [hN, symplecticShear_mul_eq_sub_one_add h]
+  set N := 1 - b • (J l R * (Ψ - 1)) with hN
+  have hX : symplecticShear b Ψ * N = Ψ - 1 + N := symplecticShear_mul_eq_sub_one_add h
   rw [SymplecticGroup.mem_iff'] at hΨ ⊢
   have hcong : Nᵀ * ((symplecticShear b Ψ)ᵀ * J l R * symplecticShear b Ψ) * N =
       Nᵀ * J l R * N := by
@@ -526,8 +673,8 @@ theorem symplecticShear_mem_symplecticGroup (hΨ : Ψ ∈ symplecticGroup l R)
             Matrix.one_mul, Matrix.mul_one]
           abel
       _ = Nᵀ * J l R * N := by rw [hΨ, sub_self, zero_add]
-  have hNu : IsUnit N := (isUnit_iff_isUnit_det N).2 (hN ▸ h)
-  have hNTu : IsUnit Nᵀ := (isUnit_iff_isUnit_det _).2 (by rw [det_transpose, hN]; exact h)
+  have hNu : IsUnit N := (isUnit_iff_isUnit_det N).2 h
+  have hNTu : IsUnit Nᵀ := (isUnit_iff_isUnit_det _).2 (by rw [det_transpose]; exact h)
   exact hNTu.mul_left_cancel (hNu.mul_right_cancel hcong)
 
 /-- Congruence by `N = 1 - b • (J * (Ψ - 1))` takes the matrix `Φᵀ * J - J * Φ` of the shear
@@ -538,10 +685,8 @@ theorem transpose_mul_transpose_mul_J_sub_J_mul_symplecticShear_mul
         ((symplecticShear b Ψ)ᵀ * J l R - J l R * symplecticShear b Ψ) *
         (1 - b • (J l R * (Ψ - 1))) =
       Ψᵀ * J l R - J l R * Ψ + (2 * b) • ((Ψ - 1)ᵀ * (Ψ - 1)) := by
-  obtain ⟨N, hN⟩ : ∃ N, N = 1 - b • (J l R * (Ψ - 1)) := ⟨_, rfl⟩
-  have hX : symplecticShear b Ψ * N = Ψ - 1 + N := by
-    rw [hN, symplecticShear_mul_eq_sub_one_add h]
-  rw [← hN]
+  set N := 1 - b • (J l R * (Ψ - 1)) with hN
+  have hX : symplecticShear b Ψ * N = Ψ - 1 + N := symplecticShear_mul_eq_sub_one_add h
   calc Nᵀ * ((symplecticShear b Ψ)ᵀ * J l R - J l R * symplecticShear b Ψ) * N
       = (symplecticShear b Ψ * N)ᵀ * J l R * N - Nᵀ * J l R * (symplecticShear b Ψ * N) := by
         simp only [transpose_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
@@ -553,155 +698,65 @@ theorem transpose_mul_transpose_mul_J_sub_J_mul_symplecticShear_mul
           Matrix.mul_one, two_mul, add_smul]
         abel
 
+/-- The fixed-vector space of the shear `symplecticShear b Ψ` is the image under
+`N = 1 - b • (J * (Ψ - 1))` of the fixed-vector space of `Ψ`. -/
+theorem eigenspace_symplecticShear (h : IsUnit (1 - b • (J l R * (Ψ - 1))).det) :
+    Module.End.eigenspace (toLin' (symplecticShear b Ψ)) 1 =
+      (Module.End.eigenspace (toLin' Ψ) 1).map (toLin' (1 - b • (J l R * (Ψ - 1)))) := by
+  set N := 1 - b • (J l R * (Ψ - 1)) with hN
+  ext w
+  simp only [Module.End.mem_eigenspace_iff, Submodule.mem_map, toLin'_apply', mulVecLin_apply,
+    one_smul]
+  constructor
+  · intro hw
+    refine ⟨N⁻¹ *ᵥ w, ?_, by rw [mulVec_mulVec, mul_nonsing_inv N h, one_mulVec]⟩
+    rw [symplecticShear, ← hN, add_mulVec, one_mulVec, ← mulVec_mulVec, add_eq_left, sub_mulVec,
+      one_mulVec, sub_eq_zero] at hw
+    exact hw
+  · rintro ⟨v, hv, rfl⟩
+    have hv' : (Ψ - 1) *ᵥ v = 0 := by rw [sub_mulVec, one_mulVec, hv, sub_self]
+    rw [symplecticShear, ← hN, add_mulVec, one_mulVec, mulVec_mulVec, Matrix.mul_assoc,
+      nonsing_inv_mul N h, Matrix.mul_one, hv', add_zero]
+
 /-- The fixed vectors of the shear are the images under `N = 1 - b • (J * (Ψ - 1))` of those of
 `Ψ`, so the eigenvalue `1` has the same geometric multiplicity for both. -/
 theorem finrank_eigenspace_symplecticShear (h : IsUnit (1 - b • (J l R * (Ψ - 1))).det) :
     Module.finrank R (Module.End.eigenspace (toLin' (symplecticShear b Ψ)) 1) =
       Module.finrank R (Module.End.eigenspace (toLin' Ψ) 1) := by
-  set N := 1 - b • (J l R * (Ψ - 1))
-  have hNi : Invertible N⁻¹ := invertibleOfIsUnitDet _ (isUnit_nonsing_inv_det N h)
-  set e := toLinearEquiv' N⁻¹ hNi
-  have heq : Module.End.eigenspace (toLin' (symplecticShear b Ψ)) 1 =
-      (Module.End.eigenspace (toLin' Ψ) 1).comap e.toLinearMap := by
-    ext w
-    simp only [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, one_smul,
-      Submodule.mem_comap, e,
-      toLinearEquiv'_apply]
-    rw [symplecticShear, add_mulVec, one_mulVec, ← mulVec_mulVec, add_eq_left, sub_mulVec,
-      one_mulVec, sub_eq_zero]
-  rw [heq, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
+  have hN : Invertible (1 - b • (J l R * (Ψ - 1))) := invertibleOfIsUnitDet _ h
+  rw [eigenspace_symplecticShear h]
+  exact LinearEquiv.finrank_map_eq (toLinearEquiv' _ hN) _
 
 end SymplecticShear
-
-/-- If `S` is symmetric and `G'ᵀ * J * G + Gᵀ * J * G' = 0`, as for the derivative `G'` of a path
-`G` of symplectic matrices, then `Gᵀ * S * G + Gᵀ * J * G'` is symmetric. This is the matrix of
-the equation `Ψ' = J * S * Ψ` after a change of frame by `G`. -/
-theorem IsSymm.transpose_mul_mul_add_transpose_mul_J_mul {S G G' : Matrix (l ⊕ l) (l ⊕ l) R}
-    (hS : S.IsSymm) (h : G'ᵀ * J l R * G + Gᵀ * J l R * G' = 0) :
-    (Gᵀ * S * G + Gᵀ * J l R * G').IsSymm := by
-  simp only [IsSymm, transpose_add, transpose_mul, transpose_transpose, hS.eq, J_transpose,
-    Matrix.neg_mul, Matrix.mul_neg, Matrix.mul_assoc, add_right_inj, neg_eq_iff_eq_neg]
-  simpa only [Matrix.mul_assoc] using eq_neg_of_add_eq_zero_left h
-
-/-- The defect `M * J * Mᵀ - J` of a matrix has zero diagonal. -/
-theorem mul_J_mul_transpose_sub_J_apply_self (M : Matrix (l ⊕ l) (l ⊕ l) R) (i : l ⊕ l) :
-    (M * J l R * Mᵀ - J l R) i i = 0 := by
-  rw [Matrix.sub_apply, mul_J_mul_transpose_apply_self]
-  simpa using mul_J_mul_transpose_apply_self (1 : Matrix (l ⊕ l) (l ⊕ l) R) i
-
-/-- **The linearized symplectic equation is solvable over an ideal.** An alternating matrix `E`
-with entries in an ideal `I` is minus the linearized symplectic defect `X * J + J * Xᵀ` of a
-matrix `X` with entries in `I`. No division by two is needed, so this holds in every
-characteristic. -/
-theorem exists_entries_mem_add_mul_J_add_J_mul_transpose_eq_zero (I : Ideal R)
-    (E : Matrix (l ⊕ l) (l ⊕ l) R) (hE_mem : ∀ i j, E i j ∈ I) (hE_transpose : Eᵀ = -E)
-    (hE_diag : ∀ i, E i i = 0) :
-    ∃ X : Matrix (l ⊕ l) (l ⊕ l) R, (∀ i j, X i j ∈ I) ∧ E + X * J l R + J l R * Xᵀ = 0 := by
-  -- The matrix `X` is built from `Matrix.subTransposeEqEquiv`, which avoids division by two.
-  let _ : LinearOrder (l ⊕ l) := (Fintype.equivFin (l ⊕ l)).linearOrder
-  have hQ : (-E)ᵀ = -(-E) := by rw [transpose_neg, hE_transpose]
-  have hQd : ∀ i, (-E) i i = 0 := fun i => by simp [hE_diag]
-  let Y : Matrix (l ⊕ l) (l ⊕ l) R := ((subTransposeEqEquiv hQ hQd).symm 0).val
-  have hY_mem : ∀ i j, Y i j ∈ I := fun i j => by
-    simp only [Y, coe_subTransposeEqEquiv_symm_apply, Pi.zero_apply, zero_add]
-    split_ifs
-    · exact I.neg_mem (hE_mem i j)
-    · exact I.zero_mem
-  have hY_sub : Y - Yᵀ = -E := ((subTransposeEqEquiv hQ hQd).symm 0).property
-  have hX_mul_J : -(Y * J l R) * J l R = Y := by
-    rw [Matrix.neg_mul, Matrix.mul_assoc, J_squared]
-    simp
-  have hJ_mul_Xt : J l R * (-(Y * J l R))ᵀ = -Yᵀ := by
-    simp [transpose_mul, J_transpose, ← Matrix.mul_assoc, J_squared]
-  refine ⟨-(Y * J l R), fun i j => ?_, ?_⟩
-  · simpa using I.neg_mem (by simpa using mul_mul_apply_mem hY_mem 1 (J l R) i j)
-  · rw [hX_mul_J, hJ_mul_Xt]
-    calc
-      E + Y + -Yᵀ = E + (Y - Yᵀ) := by abel
-      _ = 0 := by rw [hY_sub, add_neg_cancel]
-
-/-- **The symplectic defect after a linearized correction.** If `M * J * Mᵀ - J = E` and
-`E + X * J + J * Xᵀ = 0`, the defect of `(1 + X) * M` is the sum of the terms quadratic in `X`
-and `E`. -/
-theorem one_add_mul_mul_J_mul_transpose_sub_J {M E X : Matrix (l ⊕ l) (l ⊕ l) R}
-    (hM : M * J l R * Mᵀ - J l R = E) (hX : E + X * J l R + J l R * Xᵀ = 0) :
-    (1 + X) * M * J l R * ((1 + X) * M)ᵀ - J l R =
-      X * E + E * Xᵀ + X * J l R * Xᵀ + X * E * Xᵀ := by
-  calc
-    (1 + X) * M * J l R * ((1 + X) * M)ᵀ - J l R =
-        (1 + X) * (M * J l R * Mᵀ) * (1 + Xᵀ) - J l R := by
-          rw [Matrix.transpose_mul, Matrix.transpose_add, Matrix.transpose_one]
-          noncomm_ring
-    _ = (1 + X) * (J l R + E) * (1 + Xᵀ) - J l R := by rw [← hM, add_sub_cancel]
-    _ = (E + X * J l R + J l R * Xᵀ) +
-          (X * E + E * Xᵀ + X * J l R * Xᵀ + X * E * Xᵀ) := by
-        noncomm_ring
-    _ = _ := by rw [hX, zero_add]
-
-/-- **The symplectic defect modulo an ideal.** If `L` is congruent entrywise to `M` modulo `𝔞`
-and the defect `M * J * Mᵀ - J` has entries in `𝔞`, so does the defect of `L`. -/
-theorem mul_J_mul_transpose_sub_J_mem_of_sub_mem {𝔞 : Ideal R}
-    {L M : Matrix (l ⊕ l) (l ⊕ l) R} (hLM : ∀ i j, (L - M) i j ∈ 𝔞)
-    (hM : ∀ i j, (M * J l R * Mᵀ - J l R) i j ∈ 𝔞) (i j : l ⊕ l) :
-    (L * J l R * Lᵀ - J l R) i j ∈ 𝔞 := by
-  set D := L - M
-  have hL : L = M + D := by simp [D]
-  have hD : ∀ i j, (D * J l R) i j ∈ 𝔞 := mul_apply_mem_right hLM (J l R)
-  have hDt : ∀ i j, Dᵀ i j ∈ 𝔞 := fun i j ↦ hLM j i
-  have h : L * J l R * Lᵀ - J l R = (M * J l R * Mᵀ - J l R) + D * J l R * Mᵀ +
-      M * J l R * Dᵀ + D * J l R * Dᵀ := by
-    rw [hL, Matrix.transpose_add]
-    noncomm_ring
-  rw [h]
-  simp only [Matrix.add_apply]
-  exact 𝔞.add_mem (𝔞.add_mem (𝔞.add_mem (hM i j)
-    (mul_apply_mem_right hD Mᵀ i j)) (mul_apply_mem_left hDt (M * J l R) i j))
-    (mul_apply_mem_left hDt (D * J l R) i j)
-
-/-- Correcting a matrix `M` with `M * J * Mᵀ - J = E` by `1 + X`, where `X` has entries in a
-square-zero ideal and `E + X * J + J * Xᵀ = 0`, gives a symplectic matrix. -/
-theorem one_add_mul_mem_symplecticGroup {I : Ideal R} (hI : I ^ 2 = (⊥ : Ideal R))
-    {M E X : Matrix (l ⊕ l) (l ⊕ l) R}
-    (hM : M * J l R * Mᵀ - J l R = E) (hX_mem : ∀ i j, X i j ∈ I)
-    (hX : E + X * J l R + J l R * Xᵀ = 0) :
-    (1 + X) * M ∈ symplecticGroup l R := by
-  have hXt_mem : ∀ i j, Xᵀ i j ∈ I := fun i j => hX_mem j i
-  have hXJ_mem : ∀ i j, (X * J l R) i j ∈ I := fun i j => by
-    simpa using mul_mul_apply_mem hX_mem 1 (J l R) i j
-  -- The entries of `E = -(X * J + J * Xᵀ)` lie in `I`.
-  have hE_mem : ∀ i j, E i j ∈ I := fun i j => by
-    have hE : E = -(X * J l R + J l R * Xᵀ) := by
-      rw [eq_neg_iff_add_eq_zero, ← add_assoc]
-      exact hX
-    rw [hE, Matrix.neg_apply, Matrix.add_apply]
-    exact I.neg_mem (I.add_mem (hXJ_mem i j)
-      (by simpa using mul_mul_apply_mem hXt_mem (J l R) 1 i j))
-  have hX_mul_E : X * E = 0 := mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hX_mem hE_mem
-  have hE_mul_Xt : E * Xᵀ = 0 := mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hE_mem hXt_mem
-  have hXJ_mul_Xt : X * J l R * Xᵀ = 0 :=
-    mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hXJ_mem hXt_mem
-  rw [SymplecticGroup.mem_iff, ← sub_eq_zero, one_add_mul_mul_J_mul_transpose_sub_J hM hX,
-    hX_mul_E, hE_mul_Xt, hXJ_mul_Xt]
-  simp
 
 end Matrix
 
 namespace SymplecticGroup
 
+/-! ### Conjugation, inverse, and orthogonality characterizations -/
+
 variable {l : Type*} [DecidableEq l] [Fintype l] {R : Type*} [CommRing R]
 
-/-- **The inverse of a symplectic matrix is symplectic**, for the inverse `Matrix.nonsing_inv`
-of the underlying matrix: Mathlib's `SymplecticGroup.coe_inv'` identifies it with the group
-inverse in `symplecticGroup l R`. -/
-theorem nonsing_inv_mem {A : Matrix (l ⊕ l) (l ⊕ l) R} (hA : A ∈ symplecticGroup l R) :
-    A⁻¹ ∈ symplecticGroup l R := by
-  rw [← coe_inv' ⟨A, hA⟩]
-  exact (⟨A, hA⟩⁻¹ : symplecticGroup l R).property
-
-/-- **The inverse transpose of a symplectic matrix is symplectic.** -/
-theorem transpose_nonsing_inv_mem {A : Matrix (l ⊕ l) (l ⊕ l) R}
-    (hA : A ∈ symplecticGroup l R) : A⁻¹ᵀ ∈ symplecticGroup l R :=
-  transpose_mem (nonsing_inv_mem hA)
+/-- **A matrix is symplectic if and only if its matrix inverse `Matrix.nonsing_inv` is symplectic.**
+Mathlib's `SymplecticGroup.coe_inv'` identifies `A⁻¹` with the group inverse in
+`symplecticGroup l R`; when `A` is singular, `A⁻¹ = 0`, which is symplectic only in the trivial
+case where `J = 0` (so `1 = 0`). -/
+@[simp]
+theorem nonsing_inv_mem_iff {A : Matrix (l ⊕ l) (l ⊕ l) R} :
+    A⁻¹ ∈ symplecticGroup l R ↔ A ∈ symplecticGroup l R := by
+  have hfwd : ∀ {B : Matrix (l ⊕ l) (l ⊕ l) R}, B ∈ symplecticGroup l R →
+      B⁻¹ ∈ symplecticGroup l R := fun {B} hB ↦ by
+    rw [← coe_inv' ⟨B, hB⟩]
+    exact (⟨B, hB⟩⁻¹ : symplecticGroup l R).property
+  refine ⟨fun h ↦ ?_, hfwd⟩
+  by_cases hA : IsUnit A.det
+  · simpa [nonsing_inv_nonsing_inv A hA] using hfwd h
+  · rw [nonsing_inv_apply_not_isUnit A hA, mem_iff, Matrix.zero_mul, Matrix.zero_mul] at h
+    have h10 : (1 : Matrix (l ⊕ l) (l ⊕ l) R) = 0 := by
+      rw [← J_mul_neg_J l R, ← h, Matrix.zero_mul]
+    have : Subsingleton (Matrix (l ⊕ l) (l ⊕ l) R) := subsingleton_of_zero_eq_one h10.symm
+    rw [Subsingleton.elim A 1]
+    exact one_mem _
 
 /-- **The transpose of a symplectic matrix is the `J`-conjugate of its inverse.** Mathlib's
 `SymplecticGroup.inv_eq_symplectic_inv` computes the inverse as `-J * Aᵀ * J`; cancelling the
@@ -747,6 +802,8 @@ theorem commute_J_of_mem_orthogonalGroup {A : Matrix (l ⊕ l) (l ⊕ l) R}
   calc J l R * A = A * J l R * Aᵀ * A := by rw [hS]
     _ = A * J l R := by rw [Matrix.mul_assoc, hO, Matrix.mul_one]
 
+/-! ### Block matrix characterizations and block Gaussian relations -/
+
 /-- **The block relations of a symplectic matrix.** A matrix `M = [[A, B], [C, D]]` is symplectic
 exactly when `Aᵀ C = Cᵀ A`, `Bᵀ D = Dᵀ B` and `Aᵀ D - Cᵀ B = 1`; this is
 `SymplecticGroup.fromBlocks_mem_iff` stated for the blocks `M.toBlocksᵢⱼ` of an arbitrary `M`. -/
@@ -758,29 +815,36 @@ theorem mem_iff_toBlocks {M : Matrix (l ⊕ l) (l ⊕ l) R} :
   conv_lhs => rw [← M.fromBlocks_toBlocks]
   exact fromBlocks_mem_iff
 
-/-- An upper unitriangular block matrix is symplectic when its upper-right block is symmetric. -/
-theorem fromBlocks_upper_mem {B : Matrix l l R} (hB : Bᵀ = B) :
-    fromBlocks 1 B 0 1 ∈ symplecticGroup l R := by
-  rw [fromBlocks_mem_iff]
-  simp [hB]
+/-- An upper unitriangular block matrix `[[1, B], [0, 1]]` is symplectic if and only if `B` is
+symmetric. -/
+@[simp]
+theorem fromBlocks_upper_mem_iff {B : Matrix l l R} :
+    fromBlocks 1 B 0 1 ∈ symplecticGroup l R ↔ Bᵀ = B := by
+  simp [fromBlocks_mem_iff]
 
-/-- A lower unitriangular block matrix is symplectic when its lower-left block is symmetric. -/
-theorem fromBlocks_lower_mem {C : Matrix l l R} (hC : Cᵀ = C) :
-    fromBlocks 1 0 C 1 ∈ symplecticGroup l R := by
-  rw [fromBlocks_mem_iff]
-  simp [hC]
+/-- A lower unitriangular block matrix `[[1, 0], [C, 1]]` is symplectic if and only if `C` is
+symmetric. -/
+@[simp]
+theorem fromBlocks_lower_mem_iff {C : Matrix l l R} :
+    fromBlocks 1 0 C 1 ∈ symplecticGroup l R ↔ Cᵀ = C := by
+  simp [fromBlocks_mem_iff, eq_comm]
 
-/-- A block-diagonal matrix is symplectic when its diagonal blocks satisfy the defining inverse
-transpose relation. -/
-theorem fromBlocks_diagonal_mem {A D : Matrix l l R} (hAD : Aᵀ * D = 1) :
-    fromBlocks A 0 0 D ∈ symplecticGroup l R := by
-  rw [fromBlocks_mem_iff]
-  simp [hAD]
+/-- A block-diagonal matrix `[[A, 0], [0, D]]` is symplectic if and only if `Aᵀ * D = 1`. -/
+@[simp]
+theorem fromBlocks_diagonal_mem_iff {A D : Matrix l l R} :
+    fromBlocks A 0 0 D ∈ symplecticGroup l R ↔ Aᵀ * D = 1 := by
+  simp [fromBlocks_mem_iff]
 
 /-- **Block lower triangular symplectic matrices.** A matrix `[[A, 0], [C, D]]` is symplectic
 exactly when `Aᵀ C = Cᵀ A` and `Aᵀ D = 1`. -/
 theorem fromBlocks_zero₁₂_mem_iff {A C D : Matrix l l R} :
     fromBlocks A 0 C D ∈ symplecticGroup l R ↔ Aᵀ * C = Cᵀ * A ∧ Aᵀ * D = 1 := by
+  simp [fromBlocks_mem_iff]
+
+/-- **Block upper triangular symplectic matrices.** A matrix `[[A, B], [0, D]]` is symplectic
+exactly when `Bᵀ D = Dᵀ B` and `Aᵀ D = 1`. -/
+theorem fromBlocks_zero₂₁_mem_iff {A B D : Matrix l l R} :
+    fromBlocks A B 0 D ∈ symplecticGroup l R ↔ Bᵀ * D = Dᵀ * B ∧ Aᵀ * D = 1 := by
   simp [fromBlocks_mem_iff]
 
 /-- Scaling the lower left block of a symplectic matrix `[[A, 0], [C, D]]` keeps it symplectic. -/
@@ -791,73 +855,78 @@ theorem fromBlocks_zero₁₂_smul_mem {A C D : Matrix l l R}
   rw [transpose_smul, Matrix.mul_smul, Matrix.smul_mul, h.1]
   exact ⟨rfl, h.2⟩
 
-/-- **For a real symplectic matrix `A`, the matrix `A J + J A` is invertible**:
-`(A J + J A) Aᵀ = J (1 + A Aᵀ)` and `1 + A Aᵀ` is positive definite. -/
-theorem isUnit_det_mul_J_add_J_mul {A : Matrix (l ⊕ l) (l ⊕ l) ℝ}
-    (hA : A ∈ symplecticGroup l ℝ) : IsUnit (A * J l ℝ + J l ℝ * A).det := by
-  have hsymp : A * J l ℝ * Aᵀ = J l ℝ := mem_iff.1 hA
-  have hkey : (A * J l ℝ + J l ℝ * A) * Aᵀ = J l ℝ * (1 + A * Aᵀ) := by
-    rw [add_mul, hsymp, mul_add, mul_one, Matrix.mul_assoc]
-  have hpos : (1 + A * Aᵀ).PosDef := by
-    simpa [conjTranspose_eq_transpose_of_trivial] using posDef_one_add_mul_conjTranspose A
-  have h := congrArg Matrix.det hkey
-  rw [det_mul, det_mul] at h
-  have hne : (J l ℝ).det * (1 + A * Aᵀ).det ≠ 0 :=
-    mul_ne_zero (isUnit_det_J l ℝ).ne_zero hpos.det_pos.ne'
-  rw [← h] at hne
-  exact isUnit_iff_ne_zero.2 (left_ne_zero_of_mul hne)
+/-- If a symplectic matrix `M` has upper-left block with right inverse `Ainv`, then
+`M.toBlocks₂₁ * Ainv` is symmetric. -/
+theorem isSymm_toBlocks₂₁_mul {M : Matrix (l ⊕ l) (l ⊕ l) R} (hM : M ∈ symplecticGroup l R)
+    {Ainv : Matrix l l R} (hright : M.toBlocks₁₁ * Ainv = 1) :
+    (M.toBlocks₂₁ * Ainv).IsSymm := by
+  rw [← Matrix.inv_eq_right_inv hright]
+  exact isSymm_mul_nonsing_inv_of_transpose_mul_eq (mem_iff_toBlocks.mp hM).1
 
-/-- For a symplectic matrix with invertible upper-left block `A` with inverse `A⁻¹`, the blocks
-`C A⁻¹` and `A⁻¹ B` are symmetric, and `D = (C A⁻¹) A (A⁻¹ B) + A⁻ᵀ`. -/
-theorem symm_and_toBlocks₂₂_of_mem_symplecticGroup {n R : Type*} [Fintype n] [DecidableEq n]
-    [CommRing R] {M : Matrix (n ⊕ n) (n ⊕ n) R} (hM : M ∈ Matrix.symplecticGroup n R)
-    {Ainv : Matrix n n R} (hright : M.toBlocks₁₁ * Ainv = 1) :
-    (M.toBlocks₂₁ * Ainv).IsSymm ∧ (Ainv * M.toBlocks₁₂).IsSymm ∧
-      M.toBlocks₂₂ = M.toBlocks₂₁ * Ainv * M.toBlocks₁₁ * (Ainv * M.toBlocks₁₂) + Ainvᵀ := by
-  set A := M.toBlocks₁₁
-  set B := M.toBlocks₁₂
-  set C := M.toBlocks₂₁
-  set D := M.toBlocks₂₂
-  have hleft : Ainv * A = 1 := mul_eq_one_comm.mp hright
-  have hMblocks : Matrix.fromBlocks A B C D = M := M.fromBlocks_toBlocks
-  have hblocks : Aᵀ * C = Cᵀ * A ∧ Bᵀ * D = Dᵀ * B ∧ Aᵀ * D - Cᵀ * B = 1 :=
-    (SymplecticGroup.fromBlocks_mem_iff).mp (hMblocks ▸ hM)
-  have hS : (C * Ainv).IsSymm := by
-    rw [Matrix.IsSymm, Matrix.transpose_mul]
-    calc
-      Ainvᵀ * Cᵀ = Ainvᵀ * Cᵀ * (A * Ainv) := by rw [hright, mul_one]
-      _ = Ainvᵀ * (Cᵀ * A) * Ainv := by simp only [mul_assoc]
-      _ = Ainvᵀ * (Aᵀ * C) * Ainv := by rw [hblocks.1]
-      _ = (Ainvᵀ * Aᵀ) * C * Ainv := by simp only [mul_assoc]
-      _ = C * Ainv := by rw [← Matrix.transpose_mul, hright, Matrix.transpose_one, one_mul]
-  have hdual : A * Bᵀ = B * Aᵀ := by
-    have hMt : Matrix.fromBlocks Aᵀ Cᵀ Bᵀ Dᵀ ∈ Matrix.symplecticGroup n R := by
-      rw [← Matrix.fromBlocks_transpose, hMblocks]
-      exact SymplecticGroup.transpose_mem hM
-    simpa only [Matrix.transpose_transpose] using
-      (SymplecticGroup.fromBlocks_mem_iff.mp hMt).1
-  refine ⟨hS, ?_, ?_⟩
-  · rw [Matrix.IsSymm, Matrix.transpose_mul]
-    calc
-      Bᵀ * Ainvᵀ = (Ainv * A) * Bᵀ * Ainvᵀ := by rw [hleft, one_mul]
-      _ = Ainv * (A * Bᵀ) * Ainvᵀ := by simp only [mul_assoc]
-      _ = Ainv * (B * Aᵀ) * Ainvᵀ := by rw [hdual]
-      _ = Ainv * B * (Aᵀ * Ainvᵀ) := by simp only [mul_assoc]
-      _ = Ainv * B := by rw [← Matrix.transpose_mul, hleft, Matrix.transpose_one, mul_one]
-  · have hAD : Aᵀ * D = 1 + Cᵀ * B := sub_eq_iff_eq_add.mp hblocks.2.2
-    have hAinvC : Ainvᵀ * Cᵀ = C * Ainv := by
-      calc
-        Ainvᵀ * Cᵀ = (C * Ainv)ᵀ := by simp only [Matrix.transpose_mul]
-        _ = C * Ainv := hS.eq
-    calc
-      D = (Ainvᵀ * Aᵀ) * D := by rw [← Matrix.transpose_mul, hright,
-        Matrix.transpose_one, one_mul]
-      _ = Ainvᵀ * (Aᵀ * D) := by rw [mul_assoc]
-      _ = Ainvᵀ * (1 + Cᵀ * B) := by rw [hAD]
-      _ = Ainvᵀ + (Ainvᵀ * Cᵀ) * B := by noncomm_ring
-      _ = Ainvᵀ + C * Ainv * B := by rw [hAinvC]
-      _ = Ainvᵀ + C * Ainv * A * (Ainv * B) := by
-        rw [← mul_assoc (C * Ainv * A) Ainv B, mul_assoc (C * Ainv) A Ainv, hright, mul_one]
-      _ = C * Ainv * A * (Ainv * B) + Ainvᵀ := add_comm _ _
+/-- If a symplectic matrix `M` has upper-left block with right inverse `Ainv`, then
+`Ainv * M.toBlocks₁₂` is symmetric. -/
+theorem isSymm_mul_toBlocks₁₂ {M : Matrix (l ⊕ l) (l ⊕ l) R} (hM : M ∈ symplecticGroup l R)
+    {Ainv : Matrix l l R} (hright : M.toBlocks₁₁ * Ainv = 1) :
+    (Ainv * M.toBlocks₁₂).IsSymm := by
+  have h11 : Mᵀ.toBlocks₁₁ = M.toBlocks₁₁ᵀ := rfl
+  have h21 : Mᵀ.toBlocks₂₁ = M.toBlocks₁₂ᵀ := rfl
+  have hright' : Mᵀ.toBlocks₁₁ * Ainvᵀ = 1 := by
+    rw [h11, ← transpose_mul, mul_eq_one_comm.mp hright, transpose_one]
+  have h := isSymm_toBlocks₂₁_mul (transpose_mem hM) hright'
+  rw [h21, ← transpose_mul] at h
+  exact h.eq.symm
+
+/-- If a symplectic matrix `M` has upper-left block with right inverse `Ainv`, then its lower-right
+block is `M.toBlocks₂₂ = M.toBlocks₂₁ * Ainv * M.toBlocks₁₂ + Ainvᵀ`. -/
+theorem toBlocks₂₂_eq_add_transpose {M : Matrix (l ⊕ l) (l ⊕ l) R}
+    (hM : M ∈ symplecticGroup l R) {Ainv : Matrix l l R}
+    (hright : M.toBlocks₁₁ * Ainv = 1) :
+    M.toBlocks₂₂ = M.toBlocks₂₁ * Ainv * M.toBlocks₁₂ + Ainvᵀ := by
+  have hAD : M.toBlocks₁₁ᵀ * M.toBlocks₂₂ = 1 + M.toBlocks₂₁ᵀ * M.toBlocks₁₂ :=
+    sub_eq_iff_eq_add.mp (mem_iff_toBlocks.mp hM).2.2
+  have hCA : Ainvᵀ * M.toBlocks₂₁ᵀ = M.toBlocks₂₁ * Ainv := by
+    rw [← transpose_mul, (isSymm_toBlocks₂₁_mul hM hright).eq]
+  calc M.toBlocks₂₂ = (Ainvᵀ * M.toBlocks₁₁ᵀ) * M.toBlocks₂₂ := by
+        rw [← transpose_mul, hright, transpose_one, one_mul]
+    _ = Ainvᵀ * (M.toBlocks₁₁ᵀ * M.toBlocks₂₂) := by rw [Matrix.mul_assoc]
+    _ = Ainvᵀ + (Ainvᵀ * M.toBlocks₂₁ᵀ) * M.toBlocks₁₂ := by rw [hAD]; noncomm_ring
+    _ = M.toBlocks₂₁ * Ainv * M.toBlocks₁₂ + Ainvᵀ := by rw [hCA, add_comm]
+
+/-! ### Invertibility of `A J + J A` over ordered rings and fields -/
+
+/-- **For a symplectic matrix `A` over a linearly ordered commutative ring, `det (A J + J A) ≠ 0`**:
+`(A J + J A) Aᵀ = J (1 + A Aᵀ)`, and `v ⬝ᵥ (1 + A Aᵀ) *ᵥ v = v ⬝ᵥ v + (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) > 0`
+for every nonzero vector `v`. -/
+theorem det_mul_J_add_J_mul_ne_zero [LinearOrder R] [IsStrictOrderedRing R]
+    {A : Matrix (l ⊕ l) (l ⊕ l) R} (hA : A ∈ symplecticGroup l R) :
+    (A * J l R + J l R * A).det ≠ 0 := by
+  have hkey : (A * J l R + J l R * A) * Aᵀ = J l R * (1 + A * Aᵀ) := by
+    rw [Matrix.add_mul, mem_iff.1 hA, Matrix.mul_add, Matrix.mul_one, Matrix.mul_assoc]
+  have hdet : (1 + A * Aᵀ).det ≠ 0 := by
+    intro h0
+    obtain ⟨v, hv, hMv⟩ := exists_mulVec_eq_zero_iff.2 h0
+    have hpos : 0 < v ⬝ᵥ v := by
+      obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
+      exact Finset.sum_pos' (fun j _ ↦ mul_self_nonneg (v j))
+        ⟨i, Finset.mem_univ i, mul_self_pos.2 hi⟩
+    have hnonneg : 0 ≤ (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) :=
+      Finset.sum_nonneg fun j _ ↦ mul_self_nonneg _
+    have hquad : v ⬝ᵥ (1 + A * Aᵀ) *ᵥ v = v ⬝ᵥ v + (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) := by
+      rw [add_mulVec, one_mulVec, dotProduct_add, ← mulVec_mulVec, dotProduct_mulVec,
+        ← mulVec_transpose]
+    have hgt : 0 < v ⬝ᵥ (1 + A * Aᵀ) *ᵥ v := by
+      rw [hquad]
+      exact add_pos_of_pos_of_nonneg hpos hnonneg
+    rw [hMv, dotProduct_zero] at hgt
+    exact lt_irrefl 0 hgt
+  have h := congrArg Matrix.det hkey
+  rw [det_mul, det_mul, det_J, one_mul] at h
+  exact left_ne_zero_of_mul (h.symm ▸ hdet)
+
+/-- **For a symplectic matrix `A` over a linearly ordered field, `A J + J A` is invertible.** -/
+theorem isUnit_det_mul_J_add_J_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {A : Matrix (l ⊕ l) (l ⊕ l) K} (hA : A ∈ symplecticGroup l K) :
+    IsUnit (A * J l K + J l K * A).det :=
+  (det_mul_J_add_J_mul_ne_zero hA).isUnit
 
 end SymplecticGroup

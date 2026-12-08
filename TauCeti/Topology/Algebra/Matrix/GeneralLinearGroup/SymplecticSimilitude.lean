@@ -261,7 +261,7 @@ theorem not_Gamma1_toZModPow_le_Gamma (n : ℕ) :
     ¬Gamma1 l (PadicInt.toZModPow (p := p) n) ≤ Gamma l (PadicInt.toZModPow (p := p) 1) := by
   obtain ⟨i⟩ := ‹Nonempty l›
   have hU : fromBlocks (1 : Matrix l l ℤ_[p]) 1 0 1 ∈ symplecticGroup l ℤ_[p] :=
-    SymplecticGroup.fromBlocks_upper_mem transpose_one
+    SymplecticGroup.fromBlocks_upper_mem_iff.mpr transpose_one
   intro h
   have hU1 : ofSymplecticGroup l ℤ_[p] ⟨_, hU⟩ ∈ Gamma1 l (PadicInt.toZModPow (p := p) n) :=
     mem_Gamma1_iff.2 (by simp)
@@ -279,7 +279,7 @@ theorem not_Gamma_toZModPow_le_Gamma0_succ (m : ℕ) :
     ¬Gamma l (PadicInt.toZModPow (p := p) m) ≤ Gamma0 l (PadicInt.toZModPow (p := p) (m + 1)) := by
   obtain ⟨i⟩ := ‹Nonempty l›
   have hL : fromBlocks (1 : Matrix l l ℤ_[p]) 0 ((p : ℤ_[p]) ^ m • 1) 1 ∈ symplecticGroup l ℤ_[p] :=
-    SymplecticGroup.fromBlocks_lower_mem (by simp)
+    SymplecticGroup.fromBlocks_lower_mem_iff.mpr (by simp)
   intro h
   have hLm :
       ofSymplecticGroup l ℤ_[p] ⟨_, hL⟩ ∈ Gamma l (PadicInt.toZModPow (p := p) m) := by

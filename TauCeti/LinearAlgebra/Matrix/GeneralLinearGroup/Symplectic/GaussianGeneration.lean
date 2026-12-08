@@ -89,14 +89,15 @@ theorem exists_gaussian_decomposition_of_isUnit_toBlocks₁₁
   have hP : (P : Matrix (Fin m) (Fin m) R) = A := by simp [P]
   have hleft : Ainv * A = 1 := by rw [← hP, Ainv_def]; exact_mod_cast P.inv_mul
   have hright : A * Ainv = 1 := by rw [← hP, Ainv_def]; exact_mod_cast P.mul_inv
-  obtain ⟨hS, hT, hD⟩ := SymplecticGroup.symm_and_toBlocks₂₂_of_mem_symplecticGroup hM hright
   set S := C * Ainv with S_def
   set T := Ainv * B with T_def
-  replace hS : S.IsSymm := hS
-  replace hT : T.IsSymm := hT
-  replace hD : D = S * A * T + Ainvᵀ := hD
+  have hS : S.IsSymm := SymplecticGroup.isSymm_toBlocks₂₁_mul hM hright
+  have hT : T.IsSymm := SymplecticGroup.isSymm_mul_toBlocks₁₂ hM hright
   have hAT : A * T = B := by rw [T_def, ← mul_assoc, hright, one_mul]
   have hSA : S * A = C := by rw [S_def, mul_assoc, hleft, mul_one]
+  have hD : D = S * A * T + Ainvᵀ := by
+    rw [hSA, T_def, ← Matrix.mul_assoc]
+    exact SymplecticGroup.toBlocks₂₂_eq_add_transpose hM hright
   have hfactor : g = lowerUnipotent S hS * leviHom P * upperUnipotent T hT := by
     apply (mulEquivGLSymplectic m R).injective
     rw [map_mul, map_mul, mulEquivGLSymplectic_leviHom]
