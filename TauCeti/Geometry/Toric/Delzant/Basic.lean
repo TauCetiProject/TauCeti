@@ -94,6 +94,11 @@ the labelled presentation is Delzant exactly when `(u, c)` is Delzant and every 
 * `TauCeti.Toric.isSmoothVertex_iff_linearIndepOn`: a smooth vertex is a point whose active
   normals are linearly independent and generate the lattice.
 * `TauCeti.Toric.IsSmoothVertex.ncard_activeSet`: exactly `rank N` facets meet at a smooth vertex.
+* `TauCeti.Toric.IsSmoothVertex.exists_ne_mem_activeSet`: in rank at least two, every facet is
+  distinct from some facet through a smooth vertex.
+* `TauCeti.Toric.IsSmoothVertex.activeSet_eq_pair`,
+  `TauCeti.Toric.IsSmoothVertex.activeSet_sdiff_singleton_eq`: in rank two, exactly two facets pass
+  through a smooth vertex.
 * `TauCeti.Toric.isSmoothVertex_iff_span_eq_top`: a smooth vertex is a point whose active normals
   generate the lattice and number at most `rank N`.
 * `TauCeti.Toric.isSmoothVertex_of_forall_apply_eq`: when the normals form a lattice basis, a
@@ -314,6 +319,30 @@ theorem IsSmoothVertex.ncard_activeSet {x : StrongDual ℝ V} (hx : IsSmoothVert
     (activeSet (facetPairing i u) c x).ncard = Module.finrank ℤ N := by
   obtain ⟨b, -⟩ := hx
   rw [Module.finrank_eq_nat_card_basis b, Nat.card_coe_set_eq]
+
+/-- In a lattice of rank at least two, every facet `j` is distinct from some facet through a smooth
+vertex `x`. -/
+theorem IsSmoothVertex.exists_ne_mem_activeSet {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
+    (hn : 1 < Module.finrank ℤ N) (j : ι) : ∃ m ∈ activeSet (facetPairing i u) c x, m ≠ j :=
+  exists_ne_of_one_lt_ncard (hx.ncard_activeSet ▸ hn) j
+
+/-- At a smooth vertex `x` in a lattice of rank two, the facets through `x` are exactly two: any
+two distinct facets `j` and `m` through `x`. -/
+theorem IsSmoothVertex.activeSet_eq_pair {x : StrongDual ℝ V} (hx : IsSmoothVertex i u c x)
+    (hn : Module.finrank ℤ N = 2) {j m : ι} (hj : j ∈ activeSet (facetPairing i u) c x)
+    (hm : m ∈ activeSet (facetPairing i u) c x) (hjm : j ≠ m) :
+    activeSet (facetPairing i u) c x = {j, m} :=
+  (eq_of_subset_of_ncard_le (insert_subset hj (singleton_subset_iff.2 hm))
+    (by rw [hx.ncard_activeSet, hn, ncard_pair hjm])
+    (finite_of_ncard_ne_zero (by rw [hx.ncard_activeSet, hn]; norm_num))).symm
+
+/-- At a smooth vertex `x` in a lattice of rank two, removing one facet `m` through `x` leaves
+exactly the other one `j`. -/
+theorem IsSmoothVertex.activeSet_sdiff_singleton_eq {x : StrongDual ℝ V}
+    (hx : IsSmoothVertex i u c x) (hn : Module.finrank ℤ N = 2) {j m : ι}
+    (hj : j ∈ activeSet (facetPairing i u) c x) (hm : m ∈ activeSet (facetPairing i u) c x)
+    (hjm : j ≠ m) : activeSet (facetPairing i u) c x \ {m} = {j} :=
+  (congrArg (· \ {m}) (hx.activeSet_eq_pair hn hj hm hjm)).trans (pair_sdiff_right hjm)
 
 /-- A point is a smooth vertex exactly when the active normals generate the lattice and at most
 `rank N` constraints are active there. No linear independence of the active normals has to be
