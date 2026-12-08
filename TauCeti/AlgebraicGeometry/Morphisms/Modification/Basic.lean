@@ -65,10 +65,12 @@ noncomputable def Scheme.Hom.partialIsoOfIsIsoMorphismRestrict {X Y : Scheme} (f
   ⟨f ⁻¹ᵁ U, hfU, U, hU, asIso (f ∣_ U)⟩
 
 /-- The partial isomorphism given by restricting `f` over `U` is `f` on its source. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem Scheme.Hom.partialIsoOfIsIsoMorphismRestrict_iso_hom_ι {X Y : Scheme} (f : X ⟶ Y)
     (U : Y.Opens) (hU : Dense (U : Set Y)) (hfU : Dense (f ⁻¹ᵁ U : Set X)) [IsIso (f ∣_ U)] :
-    (f.partialIsoOfIsIsoMorphismRestrict U hU hfU).iso.hom ≫ U.ι = (f ⁻¹ᵁ U).ι ≫ f :=
+    (f.partialIsoOfIsIsoMorphismRestrict U hU hfU).iso.hom ≫
+      (f.partialIsoOfIsIsoMorphismRestrict U hU hfU).target.ι =
+      (f.partialIsoOfIsIsoMorphismRestrict U hU hfU).source.ι ≫ f :=
   morphismRestrict_ι _ _
 
 /-- The partial isomorphism given by restricting `f : X ⟶ Y` over `U` lies over every base
