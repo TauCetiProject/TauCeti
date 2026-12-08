@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Data.SubtypeNeLift
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Span
-import Mathlib.Algebra.Algebra.Bilinear
 import Mathlib.Algebra.Module.Submodule.EqLocus
 
 /-!
@@ -80,15 +79,6 @@ theorem span_singleton_natCast_le_of_dvd {R : Type*} [CommSemiring R] {m n : ℕ
     span {(n : R)} ≤ span {(m : R)} :=
   span_singleton_le_span_singleton.mpr (Nat.cast_dvd_cast h)
 
-/-- In a commutative semiring, an element is determined by its products with the elements of a set
-generating the unit ideal: if `s * x = t * x` for every `x ∈ T` and `Ideal.span T = ⊤`, then
-`s = t`. -/
-theorem eq_of_forall_mul_eq_of_span_eq_top {R : Type*} [CommSemiring R] {T : Set R}
-    (hT : span T = ⊤) {s t : R} (h : ∀ x ∈ T, s * x = t * x) : s = t := by
-  have hle : span T ≤ LinearMap.eqLocus (LinearMap.mulLeft R s) (LinearMap.mulLeft R t) :=
-    span_le.mpr fun x hx ↦ LinearMap.mem_eqLocus.mpr (by simpa using h x hx)
-  simpa using LinearMap.mem_eqLocus.mp (hle (hT ▸ Submodule.mem_top : (1 : R) ∈ span T))
-
 /-- Extending a family by `1` at `i` produces a family whose ideal span is `⊤`. -/
 theorem span_range_subtypeNeLift_one_eq_top {R ι : Type*} [Semiring R] [DecidableEq ι] (i : ι)
     (x : {j : ι // j ≠ i} → R) :
@@ -111,6 +101,14 @@ theorem Submodule.eq_of_forall_smul_eq_of_span_eq_top {R M : Type*} [Semiring R]
       LinearMap.eqLocus (LinearMap.toSpanSingleton R M m) (LinearMap.toSpanSingleton R M m') :=
     Ideal.span_le.mpr fun x hx ↦ LinearMap.mem_eqLocus.mpr (by simpa using h x hx)
   simpa using LinearMap.mem_eqLocus.mp (hle (hT ▸ Submodule.mem_top : (1 : R) ∈ Ideal.span T))
+
+/-- In a commutative semiring, an element is determined by its products with the elements of a set
+generating the unit ideal: if `s * x = t * x` for every `x ∈ T` and `Ideal.span T = ⊤`, then
+`s = t`. -/
+theorem Ideal.eq_of_forall_mul_eq_of_span_eq_top {R : Type*} [CommSemiring R] {T : Set R}
+    (hT : Ideal.span T = ⊤) {s t : R} (h : ∀ x ∈ T, s * x = t * x) : s = t :=
+  Submodule.eq_of_forall_smul_eq_of_span_eq_top hT fun x hx ↦ by
+    simpa [smul_eq_mul, mul_comm] using h x hx
 
 /-- If the values of a `σ`-semilinear map `f : I → R'` on an ideal `I` of `R` generate the unit
 ideal of `R'`, there is a unique `θ ∈ R'` with `σ a = θ * f a` for every `a ∈ I`. This is the

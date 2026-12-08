@@ -44,7 +44,8 @@ map `α : S → S'` with `α I ⊆ I'`, `α ∘ σ = σ' ∘ α` and `u * α (σ
 `α 1 = 1`, strict homomorphisms compose to strict ones
 (`TauCeti.RelativeDisplayFrame.Hom.compStrict`). A homomorphism can be re-indexed along an equality
 of units (`TauCeti.RelativeDisplayFrame.Hom.copyUnit`), and up to this re-indexing composition is
-unital and associative.
+unital and associative; strict composition is unital and associative on the nose
+(`TauCeti.RelativeDisplayFrame.Hom.compStrict_assoc`).
 
 ## Main definitions
 
@@ -299,6 +300,19 @@ def compStrict (g : Hom F' F'' 1) (f : Hom F F' 1) : Hom F F'' 1 :=
 @[simp]
 theorem compStrict_apply (g : Hom F' F'' 1) (f : Hom F F' 1) (s : S) :
     g.compStrict f s = g (f s) :=
+  (rfl)
+
+@[simp]
+theorem compStrict_id (f : Hom F F' 1) : f.compStrict (Hom.id F) = f :=
+  (rfl)
+
+@[simp]
+theorem id_compStrict (f : Hom F F' 1) : (Hom.id F').compStrict f = f :=
+  (rfl)
+
+theorem compStrict_assoc {S''' : Type*} [CommRing S'''] [Algebra O S'''] {I''' : Ideal S'''}
+    {F''' : RelativeDisplayFrame π q I'''} (h : Hom F'' F''' 1) (g : Hom F' F'' 1)
+    (f : Hom F F' 1) : (h.compStrict g).compStrict f = h.compStrict (g.compStrict f) :=
   (rfl)
 
 end Hom
