@@ -412,10 +412,8 @@ theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub (ω : Symplect
   have hxmc : Continuous xm := continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt
   have hxpc : Continuous xp := continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt
   -- The linearized vector fields `S±_t = dX_{H±_t}(x±(t))` along the orbits, as loops.
-  have hpm : Periodic (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (Hm t)) (xm t)) 1 := fun t ↦ by
-    simp only [hHmper t, hxmper t]
-  have hpp : Periodic (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (Hp t)) (xp t)) 1 := fun t ↦ by
-    simp only [hHpper t, hxpper t]
+  have hpm := ω.periodic_fderiv_hamiltonianVectorField_comp hHmper hxmper
+  have hpp := ω.periodic_fderiv_hamiltonianVectorField_comp hHpper hxpper
   let Sm : C(AddCircle (1 : ℝ), F →L[ℝ] F) := ⟨hpm.lift, continuous_coinduced_dom.2
     (ω.continuous_fderiv_hamiltonianVectorField_comp (hHm.of_le (by norm_num)) hxmc)⟩
   let Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F) := ⟨hpp.lift, continuous_coinduced_dom.2

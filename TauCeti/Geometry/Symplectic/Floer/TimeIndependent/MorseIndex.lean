@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.ConstantOrbit
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Index
 import TauCeti.Geometry.Symplectic.Hamiltonian.ConstantOrbit
 import TauCeti.Geometry.Symplectic.Hamiltonian.Hessian
@@ -37,21 +38,24 @@ their critical points: `‖dX_{H₋}(p₋)‖ < 2π` and `‖dX_{H₊}(p₊)‖ 
 solve the Floer equation, and neither `u` nor the data need be independent of `s` or `t` away
 from the ends. The case `H₋ = H₊` is a cylinder of a single autonomous Hamiltonian.
 
-Under the same bounds the index is a difference of Conley–Zehnder indices. On a space of complex
-dimension `n`, the constant orbit at a nondegenerate critical point `p` of a Hamiltonian `H` with
-`‖dX_H(p)‖ < 2π` has Conley–Zehnder index `CZ(p) = ind_p(H) - n`
-(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank`), read in
-symplectic bases in which `ω` has the matrix `J`. Hence
+Without the bounds, the index is a difference of Conley–Zehnder indices:
 
 `ind D_u = CZ(p₊) - CZ(p₋)`
 
 (`index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex`, in the
-namespace `TauCeti.SymplecticForm`), the Conley–Zehnder index of `p₊` for `H₊` minus that of `p₋`
-for `H₋`: in the grading `μ = CZ` of the generators, the index is `μ(p₊) - μ(p₋)`.
+namespace `TauCeti.SymplecticForm`), the constant-orbit case of the orbit Conley–Zehnder
+difference `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`. It
+is the Conley–Zehnder index of `p₊` for `H₊` minus that of `p₋` for `H₋`: in the grading
+`μ = CZ` of the generators, the index is `μ(p₊) - μ(p₋)`. Under the bounds the two formulas agree:
+on a space of complex dimension `n`, the constant orbit at a nondegenerate critical point `p` of a
+Hamiltonian `H` with `‖dX_H(p)‖ < 2π` has Conley–Zehnder index `CZ(p) = ind_p(H) - n`
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank`), read in
+symplectic bases in which `ω` has the matrix `J`.
 
-The proof compares `D_u` with the operator along the time-independent cylinder
-`(s, t) ↦ γ(s)` over the path `γ(s) = p₋ + ψ(s) (p₊ - p₋)` (`TauCeti.smoothSegmentPath`), where
-`ψ` is a smooth transition from `0` to `1`, for the Hamiltonians
+The proof of the Morse-index formula compares `D_u` with the operator along the time-independent
+cylinder `(s, t) ↦ γ(s)` over the path `γ(s) = p₋ + ψ(s) (p₊ - p₋)`
+(`TauCeti.smoothSegmentPath`), where `ψ` is a smooth transition from `0` to `1`, for the
+Hamiltonians
 `K_s(y) = (1 - ψ(s)) H₋(y + p₋ - γ(s)) + ψ(s) H₊(y + p₊ - γ(s))`, which are `H₋` for `s ≤ 0` and
 `H₊` for `s ≥ 1`.
 
@@ -308,19 +312,23 @@ theorem index_floerSobolevOperator_eq_morseIndex_sub_morseIndex
     (ω.isNondegenerateCriticalPoint_of_isNondegenerateFixedPt' hHp₂ hpp hXp hndp)
 
 /-- **The index of the linearized Floer operator between critical points is a difference of
-Conley–Zehnder indices.** Under the hypotheses of
-`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_morseIndex_sub_morseIndex`, on a
-finite-dimensional complex inner product space `F` whose symplectic form `ω` is `Im ⟪·, ·⟫`, the
-realization `D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized Floer operator along a
-cylinder `u` from the constant orbit at `p₋` of `H₋` to the constant orbit at `p₊` of `H₊` has
-index `CZ(p₊) - CZ(p₋)`, the Conley–Zehnder index of the constant orbit at `p₊` of `H₊` minus that
-of the constant orbit at `p₋` of `H₋`, read in symplectic bases in which `ω` has the matrix `J`. -/
+Conley–Zehnder indices.** Let `F` be a finite-dimensional complex inner product space whose
+symplectic form `ω` is `Im ⟪·, ·⟫`, and let `H₋, H₊ : F → ℝ` be `C³` autonomous Hamiltonians whose
+Hamiltonian vector fields are globally Lipschitz. Let `p₋` be a critical point of `H₋` and `p₊` one
+of `H₊`, whose constant orbits are nondegenerate fixed points of the time-one maps. Let the Floer
+data `(J, K_s, K_t)` be `C¹` (with `C²` Hamiltonians) on the whole cylinder, compatible with `ω`
+and cylindrical near the ends with the Hamiltonian `H₋` at `-∞` and `H₊` at `+∞`, and let `u` be a
+`C¹` map whose loops converge uniformly to `p₋` at `-∞` and to `p₊` at `+∞`, with slice defects
+`∂t u - X_{H±}(u)` tending uniformly to zero there. Then the realization
+`D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized Floer operator has index
+`CZ(p₊) - CZ(p₋)`, the Conley–Zehnder index of the constant orbit at `p₊` of `H₊` minus that of the
+constant orbit at `p₋` of `H₋`, read in symplectic bases in which `ω` has the matrix `J`. This is
+the case of constant orbits of
+`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`. -/
 theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hHm : ContDiff ℝ 3 Hm) (hHp : ContDiff ℝ 3 Hp)
     {Km Kp : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension fun _ ↦ Hm))
     (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension fun _ ↦ Hp))
-    (ham : ‖fderiv ℝ (ω.hamiltonianVectorField Hm) pm‖ < 2 * Real.pi)
-    (hap : ‖fderiv ℝ (ω.hamiltonianVectorField Hp) pp‖ < 2 * Real.pi)
     (hpm : fderiv ℝ Hm pm = 0)
     (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (fun _ ↦ Hm) hXm 0 1)
       pm)
@@ -345,19 +353,14 @@ theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZeh
           (continuous_const : Continuous fun _ : ℝ ↦ pp) -
         ω.orbitConleyZehnderIndex (H := fun _ ↦ Hm) ((hHm.comp contDiff_snd).of_le (by norm_num))
           (continuous_const : Continuous fun _ : ℝ ↦ pm) := by
-  -- At each end, the constant orbit has Conley–Zehnder index its Morse index minus `n`.
-  have hczm := orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank hω
-    ((hHm.comp contDiff_snd).of_le (by norm_num))
-    (ω.isNondegenerateCriticalPoint_of_isNondegenerateFixedPt' (hHm.of_le (by norm_num)) hpm hXm
-      hndm).hessianQuadraticForm_nondegenerate ham
-  have hczp := orbitConleyZehnderIndex_const_eq_morseIndex_sub_finrank hω
-    ((hHp.comp contDiff_snd).of_le (by norm_num))
-    (ω.isNondegenerateCriticalPoint_of_isNondegenerateFixedPt' (hHp.of_le (by norm_num)) hpp hXp
-      hndp).hessianQuadraticForm_nondegenerate hap
-  rw [ω.index_floerSobolevOperator_eq_morseIndex_sub_morseIndex hω hHm hHp hXm hXp ham hap hpm hndm
-      hpp hndp hcyl hJ hKs hKt hJc hu hum hδm hup hδp, hczm, hczp]
-  push_cast
-  ring
+  -- A critical point is a rest point of `X_H`, so its constant loop is an orbit.
+  have hx {G : F → ℝ} {p : F} (hp : fderiv ℝ G p = 0) (t : ℝ) :
+      HasDerivAt (fun _ : ℝ ↦ p) (ω.hamiltonianVectorField G p) t := by
+    rw [(ω.hamiltonianVectorField_eq_zero_iff G p).2 hp]
+    exact hasDerivAt_const t p
+  exact ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hcyl hJ hKs hKt hJc hu hXm
+    (hHm.comp contDiff_snd) (fun _ ↦ rfl) (hx hpm) (fun _ ↦ rfl) hndm hum hδm hXp
+    (hHp.comp contDiff_snd) (fun _ ↦ rfl) (hx hpp) (fun _ ↦ rfl) hndp hup hδp
 
 end Unitary
 
