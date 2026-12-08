@@ -164,6 +164,23 @@ private theorem integral_abs_isEstimator_indicator_le_sub_le [IsFiniteMeasure p]
             zero_pow two_ne_zero]
           positivity
 
+/-- Cauchy–Schwarz on a set of finite measure: for `f ∈ L²(μ)` and a measurable set `s` with
+`μ s < ∞`, the integral of `|f|` over `s` is at most `√(∫ f² dμ) √(μ s)`. -/
+private theorem integral_abs_indicator_le_sqrt_mul {μ : Measure α} (hf : MemLp f 2 μ) {s : Set α}
+    (hs : MeasurableSet s) (hμs : μ s ≠ ⊤) :
+    ∫ x, |s.indicator f x| ∂μ ≤ √(∫ x, f x ^ 2 ∂μ) * √(μ.real s) := by
+  have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := μ) (fun x ↦ |f x|) s hμs
+    (by simpa only [sq_abs] using hf.integrable_sq.integrableOn)
+  have hsq : ∫ x in s, |f x| ^ 2 ∂μ ≤ ∫ x, f x ^ 2 ∂μ := by
+    simpa only [sq_abs] using
+      setIntegral_le_integral hf.integrable_sq (ae_of_all _ fun x ↦ sq_nonneg (f x))
+  have heq : ∫ x, |s.indicator f x| ∂μ = ∫ x in s, |f x| ∂μ := by
+    rw [← integral_indicator hs]
+    congr 1 with x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [heq, mul_comm, ← Real.sqrt_mul measureReal_nonneg]
+  exact Real.le_sqrt_of_sq_le (hcs.trans (by gcongr))
+
 /-- **Mean absolute error of importance sampling at a truncation level.** Under the support
 condition, for `f ∈ L²(p)`, `n ≠ 0` pairwise independent samples of law `q` and any level `a`, the
 importance sampling estimate of `∫ f dp` has mean absolute error at most
@@ -188,18 +205,7 @@ theorem integral_abs_isEstimator_sub_le_sqrt_mul [IsFiniteMeasure p] [IsProbabil
     ext x
     simp [s]
   -- The remainder: `∫ |f| over s ≤ √(∫ f² dp) √(p s)` by the Cauchy–Schwarz inequality.
-  have h₂ : ∫ x, |s.indicator f x| ∂p ≤ √(∫ x, f x ^ 2 ∂p) * √(p.real s) := by
-    have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := p) (fun x ↦ |f x|) s
-      (measure_ne_top p s) (by simpa only [sq_abs] using hf.integrable_sq.integrableOn)
-    have hsq : ∫ x in s, |f x| ^ 2 ∂p ≤ ∫ x, f x ^ 2 ∂p := by
-      simpa only [sq_abs] using
-        setIntegral_le_integral hf.integrable_sq (ae_of_all _ fun x ↦ sq_nonneg (f x))
-    have heq : ∫ x, |s.indicator f x| ∂p = ∫ x in s, |f x| ∂p := by
-      rw [← integral_indicator hs]
-      congr 1 with x
-      by_cases hx : x ∈ s <;> simp [hx]
-    rw [heq, mul_comm, ← Real.sqrt_mul measureReal_nonneg]
-    exact Real.le_sqrt_of_sq_le (hcs.trans (by gcongr))
+  have h₂ := integral_abs_indicator_le_sqrt_mul hf hs (measure_ne_top p s)
   have h₁ := integral_abs_isEstimator_indicator_le_sub_le hX hindep hf hfq ha hn
   have h := integral_abs_isEstimator_add_sub_le hX
     ((hf.indicator hs.compl.nullMeasurableSet).integrable one_le_two)
@@ -275,14 +281,9 @@ private theorem measureReal_le_average_indicator_isWeight_le [IsFiniteMeasure p]
     rw [integral_indicator hS]
     exact setIntegral_isWeight_le (measure_ne_top _ _)
   have hET : ∫ ω, (n : ℝ)⁻¹ * ∑ i ∈ range n, S.indicator (isWeight p q) (X i ω) ∂P ≤
-      p.real S := by
-    have hi (i : ℕ) : ∫ ω, S.indicator (isWeight p q) (X i ω) ∂P =
-        ∫ x, S.indicator (isWeight p q) x ∂q :=
-      (hX i).integral_comp hwS.aestronglyMeasurable
-    rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ (hX i).integrable_fun_comp hwS]
-    simp_rw [hi, sum_const, card_range, nsmul_eq_mul, ← mul_assoc]
-    exact (mul_le_mul_of_nonneg_left hS' (by positivity)).trans
-      (mul_le_of_le_one_left measureReal_nonneg inv_mul_le_one)
+      p.real S :=
+    (integral_inv_mul_sum_comp_le hX hwS (integral_nonneg fun x ↦
+      S.indicator_nonneg (fun x _ ↦ isWeight_nonneg p q x) x) n).trans hS'
   have h := mul_meas_ge_le_integral_of_nonneg hT0 hT (1 - δ)
   rw [le_div_iff₀ (sub_pos.2 hδ)]
   linarith
