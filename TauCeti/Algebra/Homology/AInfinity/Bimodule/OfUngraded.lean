@@ -131,6 +131,26 @@ theorem IsIntGraded.of_le {𝒜' : ℤ → Submodule R A} {ℬ' : ℤ → Submod
   fun _ _ _ _ _ _ _ _ ha hx hb ↦
     hMm.act_mem (fun k ↦ h𝒜 _ (ha k)) hx (fun k ↦ hℬ _ (hb k))
 
+/-- The differential `m_{0,1,0}` of an integer graded `A∞` bimodule raises the degree by one. -/
+theorem IsIntGraded.act_zero_zero_mem (hMm : Mm.IsIntGraded 𝒜 ℬ ℳ) (a : Fin 0 → A)
+    (b : Fin 0 → B) {p : ℤ} {x : M} (hx : x ∈ ℳ p) : Mm.act 0 0 a b x ∈ ℳ (p + 1) := by
+  simpa using hMm.act_mem (d := Fin.elim0) (e := Fin.elim0) (fun k ↦ k.elim0) hx
+    (fun k ↦ k.elim0)
+
+/-- The operation `m_{1,1,0}` of an integer graded `A∞` bimodule is a graded left action. -/
+theorem IsIntGraded.act_one_zero_mem (hMm : Mm.IsIntGraded 𝒜 ℬ ℳ) {a : Fin 1 → A} {q : ℤ}
+    (ha : a 0 ∈ 𝒜 q) (b : Fin 0 → B) {p : ℤ} {x : M} (hx : x ∈ ℳ p) :
+    Mm.act 1 0 a b x ∈ ℳ (q + p) := by
+  simpa using hMm.act_mem (i := 1) (d := fun _ ↦ q) (e := Fin.elim0)
+    (fun k ↦ by rwa [Subsingleton.elim k 0]) hx (fun k ↦ k.elim0)
+
+/-- The operation `m_{0,1,1}` of an integer graded `A∞` bimodule is a graded right action. -/
+theorem IsIntGraded.act_zero_one_mem (hMm : Mm.IsIntGraded 𝒜 ℬ ℳ) (a : Fin 0 → A)
+    {b : Fin 1 → B} {q : ℤ} (hb : b 0 ∈ ℬ q) {p : ℤ} {x : M} (hx : x ∈ ℳ p) :
+    Mm.act 0 1 a b x ∈ ℳ (p + q) := by
+  simpa using hMm.act_mem (j := 1) (d := Fin.elim0) (e := fun _ ↦ q) (fun k ↦ k.elim0) hx
+    (fun k ↦ by rwa [Subsingleton.elim k 0])
+
 /-- The underlying right module of an integer graded `A∞` bimodule, its operations with no left
 input, is integer graded. -/
 theorem IsIntGraded.toRightModule (hMm : Mm.IsIntGraded 𝒜 ℬ ℳ) :
