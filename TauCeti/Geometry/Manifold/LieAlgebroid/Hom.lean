@@ -194,7 +194,7 @@ theorem toLieRinehartHom_id [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, Cont
   ext s
   refine A₁.sectionsEquiv.injective ?_
   ext x
-  simp [LieRinehartAlgebra.Hom.id]
+  simp
 
 /-- On sections, the composite of two morphisms acts as the composite of their actions. The two
 sides are stated on coercions, since they lie over the algebra maps `AlgHom.id` and
@@ -202,7 +202,7 @@ sides are stated on coercions, since they lie over the algebra maps `AlgHom.id` 
 theorem coe_toLieRinehartHom_comp [ContMDiffVectorBundle ∞ F₃ V₃ I] (ψ : A₂.Hom A₃)
     (φ : A₁.Hom A₂) :
     ⇑(ψ.comp φ).toLieRinehartHom = ⇑(φ.toLieRinehartHom.comp ψ.toLieRinehartHom) :=
-  funext fun s ↦ A₃.sectionsEquiv.injective <| by ext x; simp [LieRinehartAlgebra.Hom.comp]
+  funext fun s ↦ A₃.sectionsEquiv.injective <| by ext x; simp
 
 end LieRinehart
 
