@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 public import Mathlib.LinearAlgebra.Span.Basic
-import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicRingHom
 import TauCeti.Topology.Algebra.ValuativeRel.Integer
 
 /-!
@@ -22,8 +21,9 @@ close enough to `0`; then `x = (1 + x) - 1` lies in the span. Every element of `
 close to `0` by a power of `p`, which is invertible in `ℚ_[p]`.
 
 This is the form in which a homomorphism of unit groups pins down a field embedding: two
-embeddings of `K` that agree on an open subgroup of units, as when both are read off a character
-of the Galois group through the Artin map, are equal.
+`ℚ_[p]`-algebra homomorphisms out of `K` (in particular, via `RingHom.toPadicAlgHom`, any two ring
+homomorphisms into a finite extension of `ℚ_[p]`) that agree on an open subgroup of units, as
+when both are read off a character of the Galois group through the Artin map, are equal.
 
 ## Main results
 
@@ -70,7 +70,7 @@ theorem span_units_eq_top (I : Subgroup 𝒪[K]ˣ) (hI : IsOpen (I : Set 𝒪[K]
   rcases eq_or_ne y 0 with rfl | hy
   · exact zero_mem _
   have hvy : valuation K y ≠ 0 := by simpa using hy
-  obtain ⟨k, hk⟩ := exists_pow_lt₀ (valuation_natCast_lt_one p K) (γ * (Units.mk0 _ hvy)⁻¹)
+  obtain ⟨k, hk⟩ := exists_pow_lt₀ (valuation_residuePrime_lt_one K p) (γ * (Units.mk0 _ hvy)⁻¹)
   have hmem : (p : K) ^ k * y ∈ Submodule.span ℚ_[p] S := by
     have hsmall : 1 + (p : K) ^ k * y ∈ S := by
       refine hγ ?_
@@ -81,7 +81,7 @@ theorem span_units_eq_top (I : Subgroup 𝒪[K]ˣ) (hI : IsOpen (I : Set 𝒪[K]
   rw [Algebra.smul_def, map_inv₀, map_pow, map_natCast, inv_mul_cancel_left₀]
   exact pow_ne_zero _ (NeZero.ne (p : K))
 
-/-- **Field embeddings are determined on an open subgroup of units.** Two `ℚ_[p]`-algebra
+/-- **Algebra homomorphisms are determined on an open subgroup of units.** Two `ℚ_[p]`-algebra
 homomorphisms out of a finite extension `K` of `ℚ_[p]` that agree on an open subgroup of
 `𝒪[K]ˣ` are equal. -/
 theorem algHom_ext_of_eqOn_units {Ω : Type*} [Semiring Ω] [Algebra ℚ_[p] Ω]

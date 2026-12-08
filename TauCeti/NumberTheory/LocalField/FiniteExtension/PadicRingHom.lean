@@ -30,16 +30,15 @@ equal.
 
 ## Main results
 
-* `TauCeti.valuation_eq_one_of_forall_exists_pow_eq`: in a nonarchimedean local field, a unit
-  with `n`-th roots for arbitrarily large `n` has valuation one.
-* `TauCeti.valuation_natCast_lt_one`: the residue prime `p` has valuation less than one.
-* `TauCeti.valuation_natCast_mul_map_le_one`: a ring homomorphism `f : K →+* K'` sends an
+* `RingHom.valuation_residuePrime_mul_map_le_one`: a ring homomorphism `f : K →+* K'` sends an
   integral `x` to an element with `p · f x` integral.
 * `RingHom.continuous_of_finitePadicExtension`: every ring homomorphism between finite extensions
   of `ℚ_[p]` is continuous.
 * `RingHom.comp_algebraMap_of_finitePadicExtension`: every ring homomorphism between finite
   extensions of `ℚ_[p]` is `ℚ_[p]`-linear.
 * `RingHom.toPadicAlgHom`: such a ring homomorphism, as a `ℚ_[p]`-algebra homomorphism.
+* `RingEquiv.toPadicAlgEquiv`: a ring isomorphism between finite extensions of `ℚ_[p]`, as a
+  `ℚ_[p]`-algebra isomorphism.
 * `TauCeti.FinitePadicExtension.subsingleton_ringHom`: the structure map is the only ring
   homomorphism from `ℚ_[p]` to a finite extension of `ℚ_[p]`.
 
@@ -55,51 +54,29 @@ open Topology ValuativeRel IsNonarchimedeanLocalField
 
 namespace TauCeti
 
-section Divisibility
-
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K]
-
-/-- In a nonarchimedean local field, a unit that has `n`-th roots for arbitrarily large `n` has
-valuation one: its normalized valuation is an integer divisible by arbitrarily large
-integers. -/
-theorem valuation_eq_one_of_forall_exists_pow_eq {a : Kˣ}
-    (h : ∀ N : ℕ, ∃ n, N < n ∧ ∃ b : Kˣ, b ^ n = a) : valuation K (a : K) = 1 := by
-  rw [← normalizedValuation_eq_one_iff, ← toAdd_eq_zero]
-  obtain ⟨n, hn, b, rfl⟩ := h (normalizedValuation K a).toAdd.natAbs
-  rw [map_pow, toAdd_pow, nsmul_eq_mul] at hn ⊢
-  exact Int.eq_zero_of_dvd_of_natAbs_lt_natAbs (dvd_mul_right _ _) (by simpa using hn)
-
-end Divisibility
-
 variable {p : ℕ} [Fact p.Prime]
   {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [FinitePadicExtension K p]
-  {K' : Type*} [Field K'] [ValuativeRel K'] [TopologicalSpace K'] [IsNonarchimedeanLocalField K']
 
-variable (K p) in
-/-- The residue prime `p` has valuation less than one in a finite extension of `ℚ_[p]`. -/
-theorem valuation_natCast_lt_one : valuation K (p : K) < 1 := by
-  have h := residuePrime_mem_maximalIdeal K p
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-    Valuation.Integer.not_isUnit_iff_valuation_lt_one] at h
-  simpa using h
+private theorem valuation_residuePrime_mul_lt_one {x : K} (hx : valuation K x ≤ 1) :
+    valuation K ((p : K) * x) < 1 := by
+  rw [map_mul]
+  exact mul_lt_one_of_lt_of_le (valuation_residuePrime_lt_one K p) hx
+
+private theorem one_add_residuePrime_mul_ne_zero {x : K} (hx : valuation K x ≤ 1) :
+    1 + (p : K) * x ≠ 0 := by
+  rw [← (valuation K).ne_zero_iff,
+    Valuation.map_one_add_of_lt _ (valuation_residuePrime_mul_lt_one hx)]
+  exact one_ne_zero
 
 /-- In a finite extension of `ℚ_[p]`, a principal unit `1 + p x` with `x` integral is an `n`-th
 power for every `n` prime to `p`. -/
-private theorem exists_pow_eq_one_add_natCast_mul {x : K} (hx : valuation K x ≤ 1) {n : ℕ}
+private theorem exists_pow_eq_one_add_residuePrime_mul {x : K} (hx : valuation K x ≤ 1) {n : ℕ}
     (hn : ¬ p ∣ n) : ∃ b : Kˣ, (b : K) ^ n = 1 + p * x := by
-  have hlt : valuation K ((p : K) * x) < 1 := by
-    rw [map_mul]
-    exact mul_lt_one_of_lt_of_le (valuation_natCast_lt_one p K) hx
-  have hu : (1 + (p : K) * x) ≠ 0 := by
-    intro h
-    rw [show (p : K) * x = -1 by linear_combination h, Valuation.map_neg, map_one] at hlt
-    exact lt_irrefl _ hlt
-  have hmem : Units.mk0 _ hu ∈ unitFiltration K 1 := by
+  have hmem : Units.mk0 _ (one_add_residuePrime_mul_ne_zero (p := p) hx) ∈ unitFiltration K 1 := by
     rw [unitFiltration_one, ValuationSubring.mem_principalUnitGroup_iff,
       ← (Valuation.isEquiv_valuation_valuationSubring (valuation K)).lt_one_iff_lt_one]
-    simpa using hlt
+    simpa using valuation_residuePrime_mul_lt_one hx
   have hunit : IsUnit (n : 𝒪[K]) := by
     have := charP_residueField K p
     rw [IsLocalRing.isUnit_natCast_iff_not_dvd, ringChar.eq 𝓀[K] p]
@@ -107,27 +84,6 @@ private theorem exists_pow_eq_one_add_natCast_mul {x : K} (hx : valuation K x �
   rw [← map_powMonoidHom_unitFiltration_succ_of_isUnit hunit 0] at hmem
   obtain ⟨b, -, hb⟩ := hmem
   exact ⟨b, by simpa using congrArg Units.val hb⟩
-
-/-- **Ring homomorphisms are bounded on integers.** For a ring homomorphism `f : K →+* K'` from a
-finite extension of `ℚ_[p]` to a nonarchimedean local field and an integral `x : K`, the element
-`p · f x` of `K'` is integral. -/
-theorem valuation_natCast_mul_map_le_one (f : K →+* K') {x : K} (hx : valuation K x ≤ 1) :
-    valuation K' ((p : K') * f x) ≤ 1 := by
-  have hu : (1 + (p : K) * x) ≠ 0 := by
-    obtain ⟨b, hb⟩ := exists_pow_eq_one_add_natCast_mul hx (n := 1)
-      (Fact.out : p.Prime).not_dvd_one
-    exact hb ▸ pow_ne_zero _ b.ne_zero
-  -- `f (1 + p x)` has `n`-th roots in `K'` for every `n = p N + 1`, so it is a unit.
-  have hval : valuation K' (f (1 + p * x)) = 1 := by
-    refine valuation_eq_one_of_forall_exists_pow_eq (a := Units.mk0 _ ((map_ne_zero f).mpr hu))
-      fun N ↦ ⟨p * N + 1, ?_, ?_⟩
-    · nlinarith [(Fact.out : p.Prime).one_lt]
-    · obtain ⟨b, hb⟩ := exists_pow_eq_one_add_natCast_mul hx (n := p * N + 1)
-        (by rw [Nat.dvd_add_right (dvd_mul_right p N)]; exact (Fact.out : p.Prime).not_dvd_one)
-      exact ⟨Units.map f b, Units.ext (by simp [← hb])⟩
-  have hsub : (p : K') * f x = f (1 + p * x) - 1 := by simp
-  rw [hsub]
-  exact Valuation.map_sub_le _ hval.le (by simp)
 
 end TauCeti
 
@@ -139,7 +95,26 @@ variable {p : ℕ} [Fact p.Prime]
   {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [FinitePadicExtension K p]
   {K' : Type*} [Field K'] [ValuativeRel K'] [TopologicalSpace K'] [IsNonarchimedeanLocalField K']
-  [FinitePadicExtension K' p]
+
+/-- **Ring homomorphisms are bounded on integers.** For a ring homomorphism `f : K →+* K'` from a
+finite extension of `ℚ_[p]` to a nonarchimedean local field and an integral `x : K`, the element
+`p · f x` of `K'` is integral. -/
+theorem valuation_residuePrime_mul_map_le_one (f : K →+* K') {x : K} (hx : valuation K x ≤ 1) :
+    valuation K' ((p : K') * f x) ≤ 1 := by
+  -- `f (1 + p x)` has `n`-th roots in `K'` for every `n = p N + 1`, so it is a unit.
+  have hval : valuation K' (f (1 + p * x)) = 1 := by
+    refine valuation_eq_one_of_forall_exists_pow_eq
+      (a := Units.mk0 _ ((map_ne_zero f).mpr (one_add_residuePrime_mul_ne_zero (p := p) hx)))
+      fun N ↦ ⟨p * N + 1, ?_, ?_⟩
+    · nlinarith [(Fact.out : p.Prime).one_lt]
+    · obtain ⟨b, hb⟩ := exists_pow_eq_one_add_residuePrime_mul hx (n := p * N + 1)
+        (by rw [Nat.dvd_add_right (dvd_mul_right p N)]; exact (Fact.out : p.Prime).not_dvd_one)
+      exact ⟨Units.map f b, Units.ext (by simp [← hb])⟩
+  have hsub : (p : K') * f x = f (1 + p * x) - 1 := by simp
+  rw [hsub]
+  exact Valuation.map_sub_le _ hval.le (by simp)
+
+variable [FinitePadicExtension K' p]
 
 variable (p) in
 include p in
@@ -150,26 +125,27 @@ theorem continuous_of_finitePadicExtension (f : K →+* K') : Continuous f := by
   rw [ContinuousAt, map_zero]
   refine ((IsValuativeTopology.hasBasis_nhds_zero K).tendsto_iff
     (IsValuativeTopology.hasBasis_nhds_zero K')).mpr fun γ _ ↦ ?_
-  obtain ⟨k, hk⟩ := exists_pow_lt₀ (valuation_natCast_lt_one p K') γ
+  obtain ⟨k, hk⟩ := exists_pow_lt₀ (valuation_residuePrime_lt_one K' p) γ
   have hp : valuation K (p : K) ≠ 0 := (valuation K).ne_zero_iff.mpr (NeZero.ne (p : K))
   refine ⟨Units.mk0 _ (pow_ne_zero (k + 1) hp), trivial, fun x hx ↦ ?_⟩
   -- Write `x = p ^ (k + 1) * y` with `y` integral.
   have hpK : ((p : K) ^ (k + 1)) ≠ 0 := pow_ne_zero _ (NeZero.ne (p : K))
-  set y := x / (p : K) ^ (k + 1)
+  set y := x / (p : K) ^ (k + 1) with hy_def
   have hy : valuation K y ≤ 1 := by
     rw [map_div₀, map_pow]
     exact (div_le_one₀ (pow_pos (pos_iff_ne_zero.mpr hp) _)).mpr (le_of_lt (by simpa using hx))
   have hxy : f x = (p : K') ^ k * ((p : K') * f y) := by
-    rw [← mul_assoc, ← pow_succ, ← map_natCast f, ← map_pow, ← map_mul, mul_div_cancel₀ _ hpK]
+    rw [hy_def, ← map_natCast f, ← map_pow, ← map_mul, ← map_mul, ← mul_assoc, ← pow_succ,
+      mul_div_cancel₀ _ hpK]
   rw [Set.mem_ofPred_eq, hxy, map_mul, map_pow]
   exact (mul_le_of_le_one_right zero_le
-    (valuation_natCast_mul_map_le_one (p := p) f hy)).trans_lt hk
+    (f.valuation_residuePrime_mul_map_le_one (p := p) hy)).trans_lt hk
 
 /-- **Ring homomorphisms are `ℚ_[p]`-linear.** Every ring homomorphism between finite extensions
-of `ℚ_[p]` commutes with the structure maps from `ℚ_[p]`: the two continuous ring homomorphisms
-`ℚ_[p] → K'` agree on the dense subfield `ℚ`. -/
+of `ℚ_[p]` commutes with the structure maps from `ℚ_[p]`. -/
 theorem comp_algebraMap_of_finitePadicExtension (f : K →+* K') :
     f.comp (algebraMap ℚ_[p] K) = algebraMap ℚ_[p] K' := by
+  -- The two continuous ring homomorphisms `ℚ_[p] → K'` agree on the dense subfield `ℚ`.
   refine DFunLike.coe_injective ((Padic.denseRange_ratCast p).equalizer
     ((continuous_of_finitePadicExtension p f).comp
       (continuous_algebraMap_of_valuativeExtension ℚ_[p] K))
@@ -190,6 +166,32 @@ theorem toRingHom_toPadicAlgHom (f : K →+* K') : (toPadicAlgHom (p := p) f : K
   (rfl)
 
 end RingHom
+
+namespace RingEquiv
+
+open TauCeti
+
+variable {p : ℕ} [Fact p.Prime]
+  {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+  [FinitePadicExtension K p]
+  {K' : Type*} [Field K'] [ValuativeRel K'] [TopologicalSpace K'] [IsNonarchimedeanLocalField K']
+  [FinitePadicExtension K' p]
+
+/-- A ring isomorphism between finite extensions of `ℚ_[p]`, as an isomorphism of
+`ℚ_[p]`-algebras. -/
+noncomputable def toPadicAlgEquiv (f : K ≃+* K') : K ≃ₐ[ℚ_[p]] K' :=
+  AlgEquiv.ofCommutes f fun r ↦
+    RingHom.congr_fun (RingHom.comp_algebraMap_of_finitePadicExtension (f : K →+* K')) r
+
+@[simp]
+theorem coe_toPadicAlgEquiv (f : K ≃+* K') : ⇑(toPadicAlgEquiv (p := p) f) = f := (rfl)
+
+@[simp]
+theorem toRingEquiv_toPadicAlgEquiv (f : K ≃+* K') :
+    (toPadicAlgEquiv (p := p) f : K ≃+* K') = f :=
+  (rfl)
+
+end RingEquiv
 
 namespace TauCeti.FinitePadicExtension
 
