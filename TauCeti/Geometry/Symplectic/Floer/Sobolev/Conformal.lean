@@ -219,6 +219,17 @@ theorem floerConformalJetCoeff_congr_of_eventuallyEq (ω : SymplecticForm V) (ρ
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def,
     ω.floerLinearizationCoeff_congr_of_eventuallyEq J Ks Kt h, h.eq_of_nhds]
 
+/-- The coefficient field on conformal jets at `y` of data read through a map `f`, along a map `u`,
+only depends on the germs of `f` and `u` at `y`. -/
+theorem floerConformalJetCoeff_comp_congr_of_eventuallyEq (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {f g : ℝ × ℝ → ℝ × ℝ}
+    {u u' : ℝ × ℝ → V} {y : ℝ × ℝ} (hf : f =ᶠ[𝓝 y] g) (hu : u =ᶠ[𝓝 y] u') :
+    ω.floerConformalJetCoeff ρ (fun z ↦ J (f z)) (fun z ↦ Ks (f z)) (fun z ↦ Kt (f z)) u y =
+      ω.floerConformalJetCoeff ρ (fun z ↦ J (g z)) (fun z ↦ Ks (g z)) (fun z ↦ Kt (g z)) u' y := by
+  have hy : f y = g y := hf.eq_of_nhds
+  rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ _ _ _ hu]
+  exact ω.floerConformalJetCoeff_congr_data ρ _ (congrArg J hy) (congrArg Ks hy) (congrArg Kt hy)
+
 /-- **Moving the map is moving the data.** The coefficient field on conformal jets at `z` along the
 map `u + d` is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`
 corrected by the linear function `-ω(∂t d(z), ·)`

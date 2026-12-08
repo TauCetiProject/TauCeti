@@ -195,14 +195,6 @@ private theorem contDiffAt_comp_exchangeMap {E : Type*} [NormedAddCommGroup E] [
     ContDiffAt ℝ n (fun z ↦ u (exchangeMap c z)) z :=
   hu.comp z (contDiff_exchangeMap c).contDiffAt
 
-/-- Data read through the cut-off translation in the domain variable are as regular, jointly in
-the domain and target points, as the data. -/
-private theorem contDiffAt_comp_exchangeMap_prod {E W : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup W] [NormedSpace ℝ W] {g : (ℝ × ℝ) × E → W} {n : ℕ}
-    {c : ℝ} {z : ℝ × ℝ} {y : E} (hg : ContDiffAt ℝ n g (exchangeMap c z, y)) :
-    ContDiffAt ℝ n (fun p : (ℝ × ℝ) × E ↦ g (exchangeMap c p.1, p.2)) (z, y) :=
-  hg.comp (z, y) (((contDiff_exchangeMap c).comp contDiff_fst).prodMk contDiff_snd).contDiffAt
-
 variable {V : Type*} [NormedAddCommGroup V]
 
 /-- Along an input end, the loops of a map read through the cut-off translation are eventually
@@ -320,12 +312,9 @@ private theorem floerConformalJetCoeff_comp_exchangeMap_of_norm_lt (ω : Symplec
     {z : ℝ × ℝ} (hz : ‖Complex.equivRealProdCLM.symm z‖ < 3) :
     ω.floerConformalJetCoeff ρ (fun w ↦ J (exchangeMap (-c) w)) (fun w ↦ Ks (exchangeMap (-c) w))
         (fun w ↦ Kt (exchangeMap (-c) w)) (fun w ↦ u (exchangeMap (-c) w)) z =
-      ω.floerConformalJetCoeff ρ J Ks Kt u z := by
+      ω.floerConformalJetCoeff ρ J Ks Kt u z :=
   have h := exchangeMap_eventuallyEq_id (c := -c) hz
-  have hz' : exchangeMap (-c) z = z := h.eq_of_nhds
-  rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ _ _ _
-    (h.mono fun w hw ↦ by simp only [hw, id_eq] : (fun w ↦ u (exchangeMap (-c) w)) =ᶠ[𝓝 z] u)]
-  exact ω.floerConformalJetCoeff_congr_data ρ u (by rw [hz']) (by rw [hz']) (by rw [hz'])
+  ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq ρ J Ks Kt h (h.fun_comp u)
 
 /-- Off the disc `|z| ≤ 8`, data and a map read through the cut-off translation have the
 coefficient field of their translates by `c`. -/
@@ -335,13 +324,9 @@ private theorem floerConformalJetCoeff_comp_exchangeMap_of_lt_norm (ω : Symplec
     ω.floerConformalJetCoeff ρ (fun w ↦ J (exchangeMap (-c) w)) (fun w ↦ Ks (exchangeMap (-c) w))
         (fun w ↦ Kt (exchangeMap (-c) w)) (fun w ↦ u (exchangeMap (-c) w)) z =
       ω.floerConformalJetCoeff ρ (fun w ↦ J (w - (c, 0))) (fun w ↦ Ks (w - (c, 0)))
-        (fun w ↦ Kt (w - (c, 0))) (fun w ↦ u (w - (c, 0))) z := by
+        (fun w ↦ Kt (w - (c, 0))) (fun w ↦ u (w - (c, 0))) z :=
   have h := exchangeMap_neg_eventuallyEq_sub c hz
-  have hz' : exchangeMap (-c) z = z - (c, 0) := h.eq_of_nhds
-  rw [ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ _ _ _
-    (h.mono fun w hw ↦ by simp only [hw] :
-      (fun w ↦ u (exchangeMap (-c) w)) =ᶠ[𝓝 z] fun w ↦ u (w - (c, 0)))]
-  exact ω.floerConformalJetCoeff_congr_data ρ _ (by rw [hz']) (by rw [hz']) (by rw [hz'])
+  ω.floerConformalJetCoeff_comp_congr_of_eventuallyEq ρ J Ks Kt h (h.fun_comp u)
 
 /-- The coefficient fields of data and a map read through the cut-off translations `ψ_c` are
 jointly continuous in `c` and the point, at every point of `S` and every `|c₀| ≤ 1`, when the data

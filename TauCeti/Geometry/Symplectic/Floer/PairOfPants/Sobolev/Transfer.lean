@@ -246,6 +246,23 @@ theorem continuousAt_sqrt_cylindricalWeight_mul {q : Puncture} {β : ℝ × ℝ 
     filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hzβ] with y hy
     simp [hy]
 
+/-- For a band chart of `S` and a continuous cutoff `β` supported in `S` away from the center of the
+chart, `√ρ β` read along the chart is continuous, for the cylindrical weight `ρ`. -/
+theorem continuous_sqrt_cylindricalWeight_chart_mul
+    (Φ : ConformalBandChart thricePuncturedSphereReal) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
+    (hβS : ∀ z ∈ tsupport β, z ≠ Φ.center → z ∈ thricePuncturedSphereReal) :
+    Continuous fun ζ ↦ √(cylindricalWeight (Φ.chart ζ)) * β (Φ.chart ζ) := by
+  refine continuous_iff_continuousAt.2 fun ζ ↦
+    ContinuousAt.comp (g := fun w ↦ √(cylindricalWeight w) * β w) ?_ Φ.continuous_chart.continuousAt
+  by_cases hw : Φ.chart ζ ∈ thricePuncturedSphereReal
+  · exact (Real.continuous_sqrt.continuousAt.comp
+      (isWeight_cylindricalWeight.continuousOn.continuousAt
+        (isOpen_thricePuncturedSphereReal.mem_nhds hw))).mul hβ.continuousAt
+  · have hβw : Φ.chart ζ ∉ tsupport β := fun h ↦ hw (hβS _ h (Φ.chart_ne_center ζ))
+    refine (continuousAt_const (y := (0 : ℝ))).congr ?_
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hβw] with y hy
+    simp [hy]
+
 /-- Read along the end chart, a continuous cutoff `β` with `|β| ≤ B` away from the center `c_q` of
 the end is essentially bounded on the strip. -/
 theorem memLp_comp_positiveEndChart (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : Continuous β)
@@ -442,7 +459,7 @@ theorem fderiv_endCutoff_positiveEndChart_eq_zero (q : Puncture) {T : ℝ} {ζ :
     (h.imp (fun h ↦ (endArg_positiveEndChart_neg q h).le) (one_le_endArg_positiveEndChart q))
 
 /-- The end cutoff of `q` at the height `T` lives beyond the height `T - 1` of the end. -/
-private theorem sub_one_lt_fst_positiveEndCoord_of_mem_tsupport (q : Puncture) {T : ℝ}
+theorem sub_one_lt_fst_positiveEndCoord_of_mem_tsupport (q : Puncture) {T : ℝ}
     {z : ℝ × ℝ} (hz : z ∈ tsupport (endCutoff q T))
     (hc : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
     T - 1 < (positiveEndCoord q z).1 := by
