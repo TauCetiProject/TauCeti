@@ -364,8 +364,8 @@ noncomputable def atkinLehnerConj : Multiplicative ℤ →* MulAut (GL2Iwahori �
 @[simp]
 theorem coe_atkinLehnerConj_apply (n : Multiplicative ℤ) (u : GL2Iwahori ℓ) :
     ((atkinLehnerConj ℓ n u : GL2Iwahori ℓ) : GL (Fin 2) ℚ_[ℓ]) =
-      atkinLehner ℓ ^ n.toAdd * u * (atkinLehner ℓ ^ n.toAdd)⁻¹ :=
-  (rfl)
+      atkinLehner ℓ ^ n.toAdd * u * (atkinLehner ℓ ^ n.toAdd)⁻¹ := by
+  simp [atkinLehnerConj, -map_zpow]
 
 /-- The determinant of an element of `U₀(ℓ)` has norm `1`. -/
 private theorem norm_val_det_eq_one {u : GL (Fin 2) ℚ_[ℓ]} (hu : u ∈ GL2Iwahori ℓ) :
@@ -383,7 +383,9 @@ private noncomputable def normalizerHom :
 private theorem coe_normalizerHom_apply (x : GL2Iwahori ℓ ⋊[atkinLehnerConj ℓ] Multiplicative ℤ) :
     ((normalizerHom x : GL2IwahoriNormalizer ℓ) : GL (Fin 2) ℚ_[ℓ]) =
       x.left * atkinLehner ℓ ^ x.right.toAdd := by
-  simp [normalizerHom, SemidirectProduct.lift]
+  conv_lhs => rw [← SemidirectProduct.inl_left_mul_inr_right x]
+  rw [normalizerHom, map_mul, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr]
+  simp
 
 private theorem normalizerHom_bijective : Function.Bijective (normalizerHom (ℓ := ℓ)) := by
   refine ⟨(injective_iff_map_eq_one _).mpr fun x hx ↦ ?_, fun g ↦ ?_⟩
