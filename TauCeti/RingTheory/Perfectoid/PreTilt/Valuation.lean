@@ -52,8 +52,7 @@ Here `A` is any `p`-adically complete ring and the value group is arbitrary.
 * `Valuation.isContinuous_preTilt`: if `v` is continuous for an `I`-adic topology on `A` and
   `t♯ ∈ I`, then `v♭` is continuous for the `t`-adic topology on `A♭`.
 * `Valuation.preTilt_comap`: tilting commutes with pulling back along ring homomorphisms.
-* `Valuation.map_natCast_lt_one`: a `p`-adically continuous valuation with nontrivial values has
-  `v(p) < 1`.
+* `Valuation.map_natCast_lt_one`: a `p`-adically continuous valuation has `v(p) < 1`.
 * `Valuation.map_fontaineTheta_le`: for `v` continuous for the `p`-adic topology, a bound on the
   values of the sharps of the Teichmüller coordinates of `z ∈ W(A♭)` bounds `v(θ z)`.
 
@@ -152,8 +151,7 @@ theorem preTilt_comap {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
   simp
 
 omit [Fact p.Prime] [Fact ¬IsUnit (p : A)] [IsAdicComplete (span {(p : A)}) A] in
-/-- A valuation with nontrivial values that is continuous for the `p`-adic topology takes a value
-smaller than `1` at `p`. -/
+/-- A valuation continuous for the `p`-adic topology has `v(p) < 1`. -/
 theorem map_natCast_lt_one [Nontrivial Γ₀]
     (hv : ∀ b : A, v b ≠ 0 → ∃ n : ℕ, ∀ c : A, v ((p : A) ^ n * c) < v b) : v p < 1 := by
   obtain ⟨n, hn⟩ := hv 1 (by simp)
