@@ -30,6 +30,11 @@ noncomputable def truncationMap {k l : ℕ} (h : k ≤ l) :
     BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℒ k) :=
   map (d.truncationMap ℒ h)
 
+/-- The BCH transition is induced by the Lie algebra truncation map. -/
+theorem truncationMap_def {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ h = map (d.truncationMap ℒ h) :=
+  (rfl)
+
 /-- The BCH transition sends an exponential to the exponential of its Lie truncation. -/
 @[simp]
 theorem truncationMap_exp {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ l) :

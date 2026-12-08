@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.PositiveDegrees.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Real dual spaces for scattering diagrams
@@ -63,7 +64,7 @@ theorem normal_apply (n : N) (x : V) : s.normal n x = s.evaluation x n :=
 /-- A degree normal is the real extension of integral evaluation at that degree. -/
 theorem normal_eq_realCharacter (n : N) :
     s.normal n = h.realCharacter (AddMonoidHom.eval n) :=
-  h.eq_realCharacter (s.evaluation_lattice · n)
+  h.eq_realCharacter fun m => (s.normal_apply n (i m)).trans (s.evaluation_lattice m n)
 
 /-- The integral dual lattice determines the real dual model uniquely. -/
 instance : Subsingleton (KSSpace h) where
@@ -75,25 +76,16 @@ instance : Subsingleton (KSSpace h) where
 def ofLattice [Module.IsReflexive ℤ N]
     (h : Toric.IsIntegralLattice i) : KSSpace h := by
   letI := h.finiteDimensional
-  let ev : N ≃+ ((N →+ ℤ) →+ ℤ) := AddMonoidHom.evalAddEquiv
-  let f : V →ₗ[ℝ] (N →+ ℝ) :=
-    { toFun := fun x =>
-        { toFun := fun n => h.realCharacter (ev n) x
-          map_zero' := by simp
-          map_add' := by intros; simp }
-      map_add' := by intros; ext; simp
-      map_smul' := by intros; ext; simp }
-  refine ⟨LinearEquiv.ofBijective f ⟨?_, ?_⟩,
-    fun m n => (h.realCharacter_apply (ev n) m).trans (by simp [ev])⟩
-  · intro x y hxy
-    apply (Module.evalEquiv ℝ V).injective
-    apply h.dual.isBaseChange.algHom_ext
-    intro m
-    obtain ⟨n, rfl⟩ := ev.surjective m
-    exact DFunLike.congr_fun hxy n
-  · intro φ
-    obtain ⟨x, hx⟩ := h.exists_realCharacter_apply_eq (φ.comp ev.symm.toAddMonoidHom)
-    exact ⟨x, AddMonoidHom.ext fun n => (hx (ev n)).trans (by simp)⟩
+  let ev : N ≃ₗ[ℤ] ((N →+ ℤ) →+ ℤ) := (evalAddEquiv (N := N)).toIntLinearEquiv
+  let f := (Module.evalEquiv ℝ V).trans <|
+    h.dual.isBaseChange.equiv.dualMap.trans <|
+      (LinearMap.liftBaseChangeEquiv ℝ).symm.trans <|
+        (ev.symm.congrLeft ℝ ℝ).trans (addMonoidHomLequivInt ℝ).symm
+  refine ⟨f, fun m n => ?_⟩
+  have hf (x : V) (n : N) : f x n = h.realCharacter (evalAddEquiv n) x := by
+    simp [f, ev, LinearEquiv.congrLeft_apply, Module.Dual.eval_apply]
+  rw [hf, h.realCharacter_apply, evalAddEquiv_apply]
+  rfl
 
 /-- A reflexive degree group gives a unique real dual model for its integral dual lattice. -/
 instance [Module.IsReflexive ℤ N] : Unique (KSSpace h) where

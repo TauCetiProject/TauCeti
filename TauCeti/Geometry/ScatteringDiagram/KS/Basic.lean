@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Graded.Orthogonal
 public import TauCeti.Algebra.Lie.Graded.RestrictScalars
 public import TauCeti.Geometry.ScatteringDiagram.KS.Space
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -58,6 +59,20 @@ def labelSubgroup (S : Set V) (k : ℕ) :
   (orthogonalLieSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
     (s.evaluation '' S)).bchSubgroup
 
+/-- The label subgroup is the BCH subgroup of the truncated orthogonal Lie subalgebra. -/
+theorem labelSubgroup_def (S : Set V) (k : ℕ) :
+    s.labelSubgroup d ℒ S k =
+      (orthogonalLieSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
+        (s.evaluation '' S)).bchSubgroup :=
+  (rfl)
+
+/-- Labels supported at one point are precisely the exponentials of its zero-sign subalgebra. -/
+theorem labelSubgroup_singleton (x : V) (k : ℕ) :
+    s.labelSubgroup d ℒ {x} k =
+      (signSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
+        (s.evaluation x) 0).bchSubgroup := by
+  rw [labelSubgroup_def, image_singleton, orthogonalLieSubalgebra_singleton]
+
 /-- The order-`k` logarithm of a label has zero component at every degree detected by
 an evaluation on its support. -/
 @[simp]
@@ -68,13 +83,36 @@ theorem mem_labelSubgroup_iff {S : Set V} {k : ℕ}
         (DirectSum.decompose (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
           (BCHGroup.log a) n :
             d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) = 0 := by
-  simp [labelSubgroup, LieSubalgebra.mem_bchSubgroup]
+  simp [labelSubgroup_def, LieSubalgebra.mem_bchSubgroup]
 
 /-- At each cutoff, a label on a larger support is also a label on a smaller support. -/
 theorem labelSubgroup_antitone (k : ℕ) : Antitone (fun S => s.labelSubgroup d ℒ S k) := by
   intro S T hST a ha
-  exact (s.mem_labelSubgroup_iff d ℒ).mpr fun x hx =>
-    (s.mem_labelSubgroup_iff d ℒ).mp ha x (hST hx)
+  simp only [labelSubgroup_def, LieSubalgebra.mem_bchSubgroup] at ha ⊢
+  exact orthogonalLieSubalgebra_antitone _ (Set.image_mono hST) ha
+
+/-- At a point of the support, the zero-sign subgroup gives exactly the labels on the
+support if each retained nonzero positive degree vanishing there vanishes throughout it.
+In reconstruction this condition is imposed at the relative-interior point of a wall. -/
+theorem labelSubgroup_eq_singleton_of_retained {S : Set V} {x : V} (hx : x ∈ S) (k : ℕ)
+    (hret : ∀ n ∈ d.monoid, n ≠ 0 → d.degree n ≤ (k : ℤ) →
+      s.evaluation x n = 0 → ∀ y ∈ S, s.evaluation y n = 0) :
+    s.labelSubgroup d ℒ S k = s.labelSubgroup d ℒ {x} k := by
+  refine le_antisymm (s.labelSubgroup_antitone d ℒ k (singleton_subset_iff.mpr hx)) ?_
+  intro a ha
+  rw [mem_labelSubgroup_iff] at ha ⊢
+  intro y hy n hn
+  let ℒk := d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k
+  let v : d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k :=
+    DirectSum.decompose ℒk (BCHGroup.log a) n
+  have hv : v ∈ ℒk n := (DirectSum.decompose ℒk (BCHGroup.log a) n).property
+  by_cases hpos : n ∉ d.monoid ∨ n = 0
+  · exact (Submodule.mem_bot ℚ).mp (IsPositiveGrading.eq_bot (d := d) (ℒ := ℒk) n hpos ▸ hv)
+  · push Not at hpos
+    by_cases hk : d.degree n ≤ (k : ℤ)
+    · exact ha x (mem_singleton x) n fun he => hn (hret n hpos.1 hpos.2 hk he y hy)
+    · exact (Submodule.mem_bot ℚ).mp
+        (d.truncatedGrading_eq_bot (fun n => (ℒ n).restrictScalars ℚ) (lt_of_not_ge hk) ▸ hv)
 
 /-- Every finite label has a logarithm represented by an element of the original
 orthogonal Lie subalgebra over the coefficient ring. -/
@@ -83,7 +121,7 @@ theorem mem_labelSubgroup_iff_exists {S : Set V} {k : ℕ}
     a ∈ s.labelSubgroup d ℒ S k ↔
       ∃ x ∈ orthogonalLieSubalgebra ℒ (s.evaluation '' S),
         (d.degreeIdeal (fun n => (ℒ n).restrictScalars ℚ) k).mkQ x = BCHGroup.log a := by
-  rw [labelSubgroup, LieSubalgebra.mem_bchSubgroup,
+  rw [labelSubgroup_def, LieSubalgebra.mem_bchSubgroup,
     ← d.map_mkQ_orthogonalLieSubalgebra (fun n => (ℒ n).restrictScalars ℚ) (s.evaluation '' S) k,
     LieSubalgebra.mem_map]
   simp only [mem_orthogonalLieSubalgebra_iff, DirectSum.coe_decompose_restrictScalars]
@@ -94,16 +132,9 @@ theorem map_labelSubgroup (S : Set V) {k l : ℕ} (hkl : k ≤ l) :
     (s.labelSubgroup d ℒ S l).map
       (BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl) =
         s.labelSubgroup d ℒ S k := by
-  ext a
-  simp only [Subgroup.mem_map, labelSubgroup, LieSubalgebra.mem_bchSubgroup]
-  rw [← d.map_truncationMap_orthogonalLieSubalgebra
-    (fun n => (ℒ n).restrictScalars ℚ) (s.evaluation '' S) hkl, LieSubalgebra.mem_map]
-  constructor
-  · rintro ⟨b, hb, rfl⟩
-    exact ⟨BCHGroup.log b, hb, by simp⟩
-  · rintro ⟨x, hx, hxa⟩
-    exact ⟨BCHGroup.exp x, by simpa using hx, by
-      rw [BCHGroup.truncationMap_exp, hxa, BCHGroup.exp_log]⟩
+  rw [labelSubgroup_def, labelSubgroup_def, BCHGroup.truncationMap_def,
+    LieSubalgebra.map_bchSubgroup,
+    d.map_truncationMap_orthogonalLieSubalgebra (fun n => (ℒ n).restrictScalars ℚ)]
 
 end KSSpace
 
@@ -129,7 +160,7 @@ def degree (P : C.walls) : {n : N // n ∈ d.monoid ∧ n ≠ 0} :=
     (D.exists_degree P).choose_spec.2.1⟩
 
 /-- The chosen coorienting normal vanishes on the wall. -/
-theorem normal_eq_zero (P : C.walls) (x : V) (hx : x ∈ (P : Set V)) :
+theorem normal_apply_eq_zero (P : C.walls) (x : V) (hx : x ∈ (P : Set V)) :
     s.normal (D.degree P) x = 0 :=
   (D.exists_degree P).choose_spec.2.2 x hx
 
@@ -146,22 +177,20 @@ theorem normal_ne_zero (P : C.walls) : s.normal (D.degree P) ≠ 0 := by
 /-- The affine direction of each wall is the kernel of its coorienting normal. -/
 theorem ker_normal (P : C.walls) :
     LinearMap.ker (s.normal (D.degree P)) = (affineSpan ℝ (P : Set V)).direction := by
-  refine Module.Dual.ker_eq_of_le_of_finrank_add_one _ (D.normal_ne_zero P) ?_
+  exact Module.Dual.ker_eq_of_le_of_finrank_add_one _ (D.normal_ne_zero P)
+    ((s.normal (D.degree P)).direction_affineSpan_le_ker (D.normal_apply_eq_zero P))
     (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
-  rw [← Submodule.toAffineSubspace_direction (LinearMap.ker _)]
-  exact AffineSubspace.direction_le (affineSpan_le.mpr fun x hx =>
-    LinearMap.mem_ker.mpr (D.normal_eq_zero P x hx))
 
 include D in
 /-- The positive degree point avoids every wall. -/
 theorem degreePoint_notMem (P : C.walls) : s.degreePoint d ∉ (P : Set V) :=
-  fun hx => (D.normal_degreePoint_pos P).ne' (D.normal_eq_zero P _ hx)
+  fun hx => (D.normal_degreePoint_pos P).ne' (D.normal_apply_eq_zero P _ hx)
 
 include D in
 /-- The negative degree point avoids every wall. -/
 theorem neg_degreePoint_notMem (P : C.walls) : -s.degreePoint d ∉ (P : Set V) := by
   intro hx
-  have hz := D.normal_eq_zero P _ hx
+  have hz := D.normal_apply_eq_zero P _ hx
   rw [map_neg, neg_eq_zero] at hz
   exact (D.normal_degreePoint_pos P).ne' hz
 

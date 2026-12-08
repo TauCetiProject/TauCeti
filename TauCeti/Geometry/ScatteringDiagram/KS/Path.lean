@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+public import TauCeti.Geometry.ScatteringDiagram.Path.Consistency
+import TauCeti.LinearAlgebra.AffineSpace.Span
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -54,9 +56,8 @@ theorem crossingWord_eq_of_degrees (p : AdmissiblePLPath x y)
     p.crossingWord (fun P => s.normal (n P)) = p.crossingWord (fun P => s.normal (D.degree P)) := by
   have hscale (P : C.walls) : ∃ r : ℝ, 0 < r ∧ r • s.normal (D.degree P) = s.normal (n P) := by
     have hle : LinearMap.ker (s.normal (D.degree P)) ≤ LinearMap.ker (s.normal (n P)) := by
-      rw [D.ker_normal P, ← Submodule.toAffineSubspace_direction (LinearMap.ker _)]
-      exact AffineSubspace.direction_le (affineSpan_le.mpr fun x hx =>
-        LinearMap.mem_ker.mpr (hn P x hx))
+      rw [D.ker_normal P]
+      exact (s.normal (n P)).direction_affineSpan_le_ker (hn P)
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
       (Module.Dual.mem_span_singleton_of_ker_le_ker hle)
     refine ⟨r, ?_, hr⟩
@@ -81,6 +82,25 @@ theorem pathProduct_def (p : AdmissiblePLPath x y) :
 @[simp]
 theorem pathProduct_nil : D.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
   simp [pathProduct_def]
+
+/-- A segment without wall crossings has trivial path product. -/
+theorem pathProduct_toPath_eq_one_of_crossings_eq_empty (e : x ⟶ y)
+    (he : crossings x y = ∅) : D.pathProduct e.toPath = 1 := by
+  rw [pathProduct_def, Quiver.Path.crossingWord_toPath,
+    C.segmentCrossingWord_eq_one_of_crossings_eq_empty _ e he, map_one]
+
+/-- A segment crossing just one wall has the label of that wall to the crossing sign. -/
+theorem pathProduct_toPath_of_crossings_eq_singleton (e : x ⟶ y) {P : C.walls} {t : ℝ}
+    (he : crossings x y = {(P, t)}) :
+    D.pathProduct e.toPath =
+      D.label P ^ (if 0 < s.normal (D.degree P) (y.val - x.val) then -1 else 1 : ℤ) := by
+  have hlist : C.orderedCrossings e = [(P, t)] := by
+    refine (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, ?_⟩
+    intro a
+    simp [he]
+  rw [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def, hlist]
+  simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton,
+    C.crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of]
 
 /-- Concatenation multiplies path products, with the later path on the left. -/
 @[simp]
@@ -114,30 +134,43 @@ theorem pathProduct_truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l)
 
 /-- Consistency means that the path product depends only on the two off-wall endpoints. -/
 def IsConsistent : Prop :=
-  ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
-    D.pathProduct p = D.pathProduct q
+  IsPathProductConsistent (fun {_ _} p => D.pathProduct p)
+
+/-- A KS complex is consistent exactly when paths with the same endpoints have equal products. -/
+theorem isConsistent_iff :
+    D.IsConsistent ↔
+      ∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
+        D.pathProduct p = D.pathProduct q :=
+  isPathProductConsistent_iff _
 
 /-- In a consistent diagram, two admissible paths between the same endpoints have equal
 path products. -/
 theorem IsConsistent.pathProduct_eq {D : KSComplex s d ℒ C k}
     (hD : D.IsConsistent) (p q : AdmissiblePLPath x y) : D.pathProduct p = D.pathProduct q :=
-  hD p q
+  D.isConsistent_iff.mp hD p q
 
 /-- A KS complex is consistent exactly when every admissible loop has trivial path product. -/
-theorem isConsistent_iff_pathProduct_eq_one :
+theorem isConsistent_iff_loop_pathProduct_eq_one :
     D.IsConsistent ↔ ∀ (x : WallComplement (fun P : C.walls => (P : Set V)))
-      (p : AdmissiblePLPath x x), D.pathProduct p = 1 := by
-  constructor
-  · intro hD x p
-    simpa using hD.pathProduct_eq p Quiver.Path.nil
-  · intro hloops x y p q
-    have he := hloops x (p.comp q.reverse)
-    rw [pathProduct_comp, pathProduct_reverse] at he
-    exact (eq_of_inv_mul_eq_one he).symm
+      (p : AdmissiblePLPath x x), D.pathProduct p = 1 :=
+  isPathProductConsistent_iff_loop_eq_one _ (fun _ => D.pathProduct_nil)
+    (fun {_ _ _} p q => D.pathProduct_comp p q)
+
+/-- Loops at any off-wall basepoint detect consistency of a finite KS complex. -/
+theorem isConsistent_iff_loop_pathProduct_eq_one_at
+    (b : WallComplement (fun P : C.walls => (P : Set V))) :
+    D.IsConsistent ↔ ∀ p : AdmissiblePLPath b b, D.pathProduct p = 1 :=
+  isPathProductConsistent_iff_loop_eq_one_at_of_reachable _ (fun _ => D.pathProduct_nil)
+    (fun {_ _ _} p q => D.pathProduct_comp p q) fun x => by
+      have hwall (P : C.walls) := FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property
+      obtain ⟨q, -⟩ := AdmissiblePLPath.exists_length_eq_two
+        (fun P => C.isConvexPolyhedron (hwall P).1) (fun P => (hwall P).2) b x
+      exact ⟨q⟩
 
 /-- A consistent KS complex remains consistent after truncation. -/
 theorem IsConsistent.truncate {D : KSComplex s d ℒ C l}
     (hD : D.IsConsistent) (hkl : k ≤ l) : (D.truncate hkl).IsConsistent := by
+  rw [isConsistent_iff]
   intro x y p q
   rw [pathProduct_truncate, pathProduct_truncate, hD.pathProduct_eq p q]
 

@@ -45,23 +45,27 @@ theorem orthogonalLieSubalgebra_def (S : Set (N →+ A)) :
       supportedLieSubalgebra ℒ (⨅ θ ∈ S, (AddMonoidHom.mker θ).toAddSubsemigroup) :=
   (rfl)
 
+private theorem mem_iInf_characterKernels {S : Set (N →+ A)} {n : N} :
+    n ∈ (⨅ θ ∈ S, (AddMonoidHom.mker θ).toAddSubsemigroup) ↔ ∀ θ ∈ S, θ n = 0 := by
+  simp only [AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup, AddMonoidHom.mem_mker]
+
 /-- Any homogeneous piece whose degree annihilates all characters in the set is contained in
 the orthogonal subalgebra. -/
 theorem le_orthogonalLieSubalgebra {S : Set (N →+ A)} {n : N}
-    (hn : ∀ θ ∈ S, θ n = 0) : ℒ n ≤ (orthogonalLieSubalgebra ℒ S).toSubmodule := by
-  rw [orthogonalLieSubalgebra_def]
-  apply le_supportedLieSubalgebra
-  simpa only [AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup,
-    AddMonoidHom.mem_mker] using hn
+    (hn : ∀ θ ∈ S, θ n = 0) : ℒ n ≤ (orthogonalLieSubalgebra ℒ S).toSubmodule :=
+  le_supportedLieSubalgebra ℒ (mem_iInf_characterKernels.mpr hn)
+
+/-- The orthogonal subalgebra is contained in `K` exactly when every selected piece is. -/
+theorem orthogonalLieSubalgebra_le_iff (S : Set (N →+ A)) (K : LieSubalgebra R L) :
+    orthogonalLieSubalgebra ℒ S ≤ K ↔
+      ∀ n, (∀ θ ∈ S, θ n = 0) → ℒ n ≤ K.toSubmodule := by
+  simp only [orthogonalLieSubalgebra_def, supportedLieSubalgebra_le_iff, mem_iInf_characterKernels]
 
 /-- Enlarging the character set shrinks its orthogonal Lie subalgebra. -/
 theorem orthogonalLieSubalgebra_antitone : Antitone (orthogonalLieSubalgebra ℒ (A := A)) := by
   intro S T hST
   simp only [orthogonalLieSubalgebra_def]
-  apply supportedLieSubalgebra_mono
-  simp only [IsMemLE.le_iff_mem_imp_mem, AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup,
-    AddMonoidHom.mem_mker]
-  exact fun n hn θ hθ => hn θ (hST hθ)
+  exact supportedLieSubalgebra_mono ℒ (iInf_le_iInf_of_subset hST)
 
 section Decomposition
 
@@ -74,7 +78,7 @@ theorem mem_orthogonalLieSubalgebra_iff {S : Set (N →+ A)} {x : L} :
     x ∈ orthogonalLieSubalgebra ℒ S ↔
       ∀ θ ∈ S, ∀ n, θ n ≠ 0 → (DirectSum.decompose ℒ x n : L) = 0 := by
   simp only [orthogonalLieSubalgebra_def, mem_supportedLieSubalgebra_iff,
-    AddSubsemigroup.mem_iInf, AddSubmonoid.mem_toSubsemigroup, AddMonoidHom.mem_mker]
+    mem_iInf_characterKernels]
   grind
 
 /-- Every homogeneous projection preserves the orthogonal Lie subalgebra. -/
@@ -85,22 +89,18 @@ theorem isHomogeneous_orthogonalLieSubalgebra (S : Set (N →+ A)) :
 /-- An empty character set gives the entire Lie algebra. -/
 @[simp]
 theorem orthogonalLieSubalgebra_empty : orthogonalLieSubalgebra ℒ (∅ : Set (N →+ A)) = ⊤ := by
-  ext x
-  simp
+  rw [orthogonalLieSubalgebra_def, iInf_emptyset, supportedLieSubalgebra_top]
 
 /-- The subalgebra orthogonal to a union is the intersection of the two subalgebras. -/
 @[simp]
 theorem orthogonalLieSubalgebra_union (S T : Set (N →+ A)) :
     orthogonalLieSubalgebra ℒ (S ∪ T) =
       orthogonalLieSubalgebra ℒ S ⊓ orthogonalLieSubalgebra ℒ T := by
-  ext x
-  simp only [LieSubalgebra.mem_inf, mem_orthogonalLieSubalgebra_iff, Set.mem_union]
-  grind
+  simp only [orthogonalLieSubalgebra_def, iInf_union, supportedLieSubalgebra_inf]
 
 end Decomposition
 
 /-- Orthogonality to a single ordered character selects its zero sign subalgebra. -/
-@[simp]
 theorem orthogonalLieSubalgebra_singleton {B : Type*} [AddCommMonoid B] [LinearOrder B]
     [IsOrderedAddMonoid B] (θ : N →+ B) :
     orthogonalLieSubalgebra ℒ {θ} = signSubalgebra ℒ θ 0 := by

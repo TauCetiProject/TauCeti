@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Inf
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
 public import TauCeti.Geometry.Toric.Algebraic.RationalFunctional
+import TauCeti.LinearAlgebra.Dual.DoubleDual
 
 /-!
 # Integral inequalities and lattice generators
@@ -211,14 +212,14 @@ theorem IsIntegralLattice.isLatticeRational_realCharacter_iff (h : IsIntegralLat
     rintro ⟨u, rfl⟩
     let := h.free
     let := h.finite
-    let e : N ≃+ ((N →+ ℤ) →+ ℤ) := AddMonoidHom.evalAddEquiv
+    let e : N ≃+ ((N →+ ℤ) →+ ℤ) := TauCeti.evalAddEquiv
     refine ⟨u.image e.symm, ?_⟩
     ext w
     simp only [PointedCone.mem_dual, Finset.coe_image, Set.forall_mem_image, LinearMap.id_coe,
       id_eq, Module.Dual.eval_apply]
     refine forall₂_congr fun φ _ ↦ ?_
     have hφ := h.dual_realCharacter_eval (e.symm φ)
-    rw [← AddMonoidHom.evalAddEquiv_apply, e.apply_symm_apply] at hφ
+    rw [← TauCeti.evalAddEquiv_apply, e.apply_symm_apply] at hφ
     rw [hφ, Module.Dual.eval_apply]
   · rintro ⟨t, rfl⟩
     refine ⟨t.image AddMonoidHom.eval, ?_⟩

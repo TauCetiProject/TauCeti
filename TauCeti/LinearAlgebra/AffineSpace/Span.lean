@@ -56,6 +56,14 @@ open scoped Pointwise
 
 namespace LinearMap
 
+/-- If a linear map vanishes on a set, its kernel contains the direction of the affine span. -/
+theorem direction_affineSpan_le_ker {K V W : Type*} [Ring K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] (f : V →ₗ[K] W) {S : Set V}
+    (hf : ∀ x ∈ S, f x = 0) : (affineSpan K S).direction ≤ f.ker := by
+  rw [← Submodule.toAffineSubspace_direction f.ker]
+  exact AffineSubspace.direction_le (affineSpan_le.mpr fun x hx =>
+    Submodule.mem_toAffineSubspace.mpr (LinearMap.mem_ker.mpr (hf x hx)))
+
 /-- A linear map whose kernel contains the direction of a set is constant on that set. -/
 theorem apply_eq_of_direction_le_ker {K V W : Type*} [Ring K] [AddCommGroup V] [Module K V]
     [AddCommGroup W] [Module K W] (f : V →ₗ[K] W) {P : Set V}

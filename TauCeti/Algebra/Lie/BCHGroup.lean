@@ -491,6 +491,19 @@ theorem _root_.LieSubalgebra.mem_bchSubgroup {K : LieSubalgebra ℚ L} {a : BCHG
     a ∈ K.bchSubgroup ↔ log a ∈ K :=
   Iff.rfl
 
+/-- The BCH map takes exponentials of a Lie subalgebra onto exponentials of its image. -/
+theorem _root_.LieSubalgebra.map_bchSubgroup {L' : Type*}
+    [LieRing L'] [LieAlgebra ℚ L'] [LieRing.IsNilpotent L']
+    (K : LieSubalgebra ℚ L) (f : L →ₗ⁅ℚ⁆ L') :
+    K.bchSubgroup.map (map f) = (K.map f).bchSubgroup := by
+  ext a
+  simp only [Subgroup.mem_map, LieSubalgebra.mem_bchSubgroup, LieSubalgebra.mem_map]
+  constructor
+  · rintro ⟨b, hb, rfl⟩
+    exact ⟨log b, hb, by simp⟩
+  · rintro ⟨x, hx, hxa⟩
+    exact ⟨exp x, by simpa using hx, by rw [map_exp, hxa, exp_log]⟩
+
 /-- The kernel of the group homomorphism induced by a Lie homomorphism is the subgroup of
 exponentials of its Lie kernel. -/
 theorem ker_map {L' : Type*} [LieRing L'] [LieAlgebra ℚ L'] [LieRing.IsNilpotent L']

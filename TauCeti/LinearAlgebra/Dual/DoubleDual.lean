@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
@@ -43,6 +44,9 @@ the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
 
 ## Main declarations
 
+* `TauCeti.evalAddEquiv`: evaluation identifies a reflexive abelian group with its additive
+  double dual.
+
 * `TauCeti.Module.Dual.injective_eval_iff`: `Module.Dual.eval R M` is injective if and only if every
   nonzero element of `M` is not killed by some `R`-linear functional.
 * `TauCeti.Module.Dual.injective_eval_of_finite`: over any integral domain `R`, a finitely
@@ -62,6 +66,24 @@ the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
 public section
 
 open Module Module.Dual
+
+namespace TauCeti
+
+variable {N : Type*} [AddCommGroup N] [Module.IsReflexive ℤ N]
+
+/-- Evaluation identifies a reflexive abelian group with the additive dual of its integral dual. -/
+noncomputable def evalAddEquiv : N ≃+ ((N →+ ℤ) →+ ℤ) :=
+  (Module.evalEquiv ℤ N).toAddEquiv.trans
+    ((addMonoidHomLequivInt (A := Module.Dual ℤ N) (B := ℤ) ℤ).symm.toAddEquiv.trans
+      (addMonoidHomLequivInt (A := N) (B := ℤ) ℤ).symm.toAddEquiv.addMonoidHomCongrLeft)
+
+/-- The double-dual equivalence sends a vector to evaluation at that vector. -/
+@[simp]
+theorem evalAddEquiv_apply (n : N) : evalAddEquiv n = AddMonoidHom.eval n := by
+  ext m
+  simp [evalAddEquiv, Module.Dual.eval_apply]
+
+end TauCeti
 
 namespace TauCeti.Module.Dual
 
