@@ -310,8 +310,8 @@ theorem SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one {A : SL(2, R)}
   refine Subtype.ext ?_
   have hsq := sq_eq_trace_smul_sub_det_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R)
   rw [h, A.det_coe, one_smul, one_smul] at hsq
-  rw [SpecialLinearGroup.coe_pow, pow_succ, hsq, sub_mul, ← sq, hsq, one_mul,
-    SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one, sub_sub_cancel_left]
+  rw [SpecialLinearGroup.coe_pow, pow_succ, hsq]
+  simp [sub_mul, ← sq, hsq]
 
 end CommRing
 
