@@ -91,6 +91,12 @@ def endpoint (p : C(E, B)) : C(MooreReplacement p, B) :=
 theorem endpoint_apply {p : C(E, B)} (x : MooreReplacement p) : endpoint p x = x.path.target :=
   (rfl)
 
+/-- The path of a point `(e, γ)` of the Moore-path replacement joins `p e` to its end point. -/
+theorem joined_endpoint {p : C(E, B)} (x : MooreReplacement p) :
+    Joined (p x.point) (endpoint p x) := by
+  rw [endpoint_apply, ← source_path]
+  exact ⟨x.path.toPath⟩
+
 private theorem source_trans_path {p : C(E, B)} (x : MooreReplacement p) (δ : MoorePath B)
     (h : x.path.target = δ.source) : (x.path.trans δ h).source = p x.point := by
   rw [MoorePath.source_trans, source_path]
@@ -310,6 +316,11 @@ theorem val_eq_subtypeVal (x : Fiber p b) : x.val = Subtype.val x :=
 @[simp]
 theorem target_path_val (x : Fiber p b) : x.val.path.target = b :=
   x.property
+
+/-- A point `(e, γ)` of the fibre over `b` of the Moore-path replacement of `p` has `γ` joining
+`p e` to `b`. -/
+theorem joined_point (x : Fiber p b) : Joined (p x.val.point) b := by
+  simpa using joined_endpoint x.val
 
 @[ext]
 theorem ext {x y : Fiber p b} (h : x.val = y.val) : x = y :=

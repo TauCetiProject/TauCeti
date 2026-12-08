@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Homology.Embedding.MapExtend
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Components
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BaseChange
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Additivity
-public import TauCeti.Topology.PathSpace.Moore.Replacement.Restrict
 
 /-!
 # Brown's theorem over a base that is not path connected
@@ -53,8 +52,6 @@ the path component `c`.
 
 ## Main results
 
-* `TauCeti.isQuasiIso_fibrationLocalSystemMap_subtypeVal`: the points of `E` over the path
-  component of `b` carry the DG local system of `p` at `b`.
 * `TauCeti.BrownModel.quasiIso_projFibrationComparisonFamilyCochainMap`: Brown's theorem over a
   base that is not path connected.
 
@@ -75,33 +72,6 @@ open CategoryTheory CategoryTheory.Limits
 namespace TauCeti
 
 open MooreReplacement
-
-/-! ### The DG local system of the points over a path component -/
-
-section Restrict
-
-universe u
-
-variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B]
-
-variable (R : Type u) [CommRing R]
-
-/-- **The DG local system of the points over a path component.** If `S` contains every point of
-`E` whose image is joined to `b`, for instance the points over the path component of `b`, the
-inclusion `S → E` induces a quasi-isomorphism from the DG local system at `b` of the restriction of
-`p` to `S` to that of `p`. -/
-theorem isQuasiIso_fibrationLocalSystemMap_subtypeVal (p : C(E, B)) (b : B) {S : Set E}
-    (hS : ∀ e, Joined (p e) b → e ∈ S) :
-    DGRightModuleCat.IsQuasiIso
-      (fibrationLocalSystemMap R (b := b) (p' := p) (ContinuousMap.subtypeVal S) rfl) :=
-  isQuasiIso_of_apply_eq (G' := MooreLoopSpace B b) R _
-    (Fiber.subtypeValHomeomorph S hS).toHomotopyEquiv fun x ↦ by
-      rw [fibrationLocalSystemMap_apply]
-      congr 2
-      exact ContinuousMap.ext fun y ↦ (congrFun ((Homeomorph.coe_toHomotopyEquiv _).trans
-        (Fiber.coe_subtypeValHomeomorph hS)) y).symm
-
-end Restrict
 
 namespace BrownModel
 
@@ -175,10 +145,10 @@ private theorem twistedComplexMap_pieceCoefficientMap_comp :
         Sigma.desc fun c ↦ HomologicalComplex.extendMap ((normalizedCubicalChainComplex R).map
           (TopCat.ofHom (ContinuousMap.subtypeVal (piece p c)))) ComplexShape.embeddingDownNat := by
   refine twistedComplex_hom_ext _ fun c ↦ ?_
-  rw [twistedComplexι_twistedComplexMap_assoc,
-    twistedComplexι_projFibrationComparisonFamilyCochainMap,
-    coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap, twistedComplexι_def,
-    Sigma.ι_map_assoc, Sigma.ι_comp_desc]
+  simp only [twistedComplexι_twistedComplexMap_assoc,
+    twistedComplexι_projFibrationComparisonFamilyCochainMap]
+  rw [coefficientCochainComplexMap_comp_projFibrationComparisonCochainMap]
+  simp [twistedComplexι_def]
 
 /-- **Brown's theorem over a base that is not path connected.** For every map `p : E → B` and every
 family of Brown models `M_c` at the chosen basepoints of the path components of `B`, the fibration
@@ -213,6 +183,17 @@ def fibrationFamilyHomologyIso (n : ℕ) :
     ((normalizedCubicalChainComplex R).obj (TopCat.of E)).extendHomologyIso
       ComplexShape.embeddingDownNat rfl
 
+/-- The isomorphism `TauCeti.BrownModel.fibrationFamilyHomologyIso` is induced by the fibration
+comparison over all the path components, followed by the identification of the homology of the
+reindexed chain complex. -/
+@[simp]
+theorem fibrationFamilyHomologyIso_hom (n : ℕ) :
+    (fibrationFamilyHomologyIso M p n).hom =
+      HomologicalComplex.homologyMap (projFibrationComparisonFamilyCochainMap M p) (-n) ≫
+        (((normalizedCubicalChainComplex R).obj (TopCat.of E)).extendHomologyIso
+          ComplexShape.embeddingDownNat rfl).hom :=
+  (rfl)
+
 /-- On the homology of the summand of the path component `c`, the isomorphism
 `TauCeti.BrownModel.fibrationFamilyHomologyIso` is induced by the fibration comparison of `M_c`. -/
 @[reassoc]
@@ -224,8 +205,7 @@ theorem homologyMap_twistedComplexι_fibrationFamilyHomologyIso_hom (c : ZerothH
       HomologicalComplex.homologyMap ((M c).projFibrationComparisonCochainMap p) (-n) ≫
         (((normalizedCubicalChainComplex R).obj (TopCat.of E)).extendHomologyIso
           ComplexShape.embeddingDownNat rfl).hom := by
-  rw [fibrationFamilyHomologyIso, Iso.trans_hom, isoOfQuasiIsoAt_hom,
-    ← HomologicalComplex.homologyMap_comp_assoc,
+  rw [fibrationFamilyHomologyIso_hom, ← HomologicalComplex.homologyMap_comp_assoc,
     twistedComplexι_projFibrationComparisonFamilyCochainMap]
 
 end BrownModel

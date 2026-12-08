@@ -14,7 +14,7 @@ public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 
 /-!
-# Brown's theorem over a path-connected base
+# Brown's theorem over the path component of the basepoint
 
 Let `p : E → B` be a continuous map, `b` a point of `B` and `M` a Brown model at `b`
 (`TauCeti.BrownModel`). Brown's theorem says that the fibration comparison
@@ -28,7 +28,8 @@ has a CW subcomplex containing the path component of `b`
 (`TauCeti.BrownModel.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq`). This file
 proves it for every Hurewicz fibration over a path-connected base, such as a closed connected
 manifold, with no CW structure on the base (in the namespace `TauCeti.BrownModel`,
-`exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHurewiczFibration`).
+`exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_isHurewiczFibration`), and
+more generally for every Hurewicz fibration with values in the path component of `b`, over any base.
 
 The proof transfers Brown's theorem along a map of bases. Let `φ : W → B` be a map whose Moore loop
 map is a weak homotopy equivalence, and `p ∘ h = φ ∘ p'` a commutative square from `p' : E' → W` to
@@ -425,9 +426,7 @@ variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] {b : B}
 fibration whose values lie in the path component of `b`, over a base `B` that need not be path
 connected, and `M` a Brown model at `b`. The fibration comparison of `M` is a quasi-isomorphism:
 every relative cycle `(u, v)`, with `D u = 0` and `Ψ_M u = ∂ v`, is a relative boundary
-`(D u', Ψ_M u' + ∂ v')`. The path component `W` of `b` has the same Moore loops at `b` as `B`
-(`TauCeti.MooreLoopSpace.isWeakHomotopyEquivalence_map_subtypeVal`), and `p`, corestricted to
-`W`, is a Hurewicz fibration over a path-connected base with the same fibres. -/
+`(D u', Ψ_M u' + ∂ v')`. -/
 theorem exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_mem_pathComponent
     (M : BrownModel B b H R P ind) {p : C(E, B)} (hp : IsHurewiczFibration.{0} p)
     (hpb : ∀ e, p e ∈ pathComponent b)
@@ -440,7 +439,8 @@ theorem exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_mem_
         (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
       M.fibrationComparison p u' + cubicalChainModuleDifferential (MooreReplacement p) H R v' =
         v := by
-  -- Corestrict `p` to the path component `W` of `b`, a path-connected space.
+  -- Corestrict `p` to the path component `W` of `b`, a path-connected space with the same Moore
+  -- loops at `b` as `B`. The corestriction is a Hurewicz fibration with the same fibres as `p`.
   let w : pathComponent b := ⟨b, mem_pathComponent_self b⟩
   let φ := ContinuousMap.subtypeVal (pathComponent b)
   have hφ := MooreLoopSpace.isWeakHomotopyEquivalence_map_subtypeVal (x := w) subset_rfl rfl
@@ -485,9 +485,8 @@ theorem quasiIso_projFibrationComparisonCochainMap_of_mem_pathComponent
     (isQuasiIso_fibrationLocalSystemMap_incl R p b)
   have := quasiIso_normalizedCubicalChainComplex_map_proj R p
   -- The end point of a point `(e, γ)` of the replacement is joined to `p e` by `γ`.
-  have hend (x : MooreReplacement p) : endpoint p x ∈ pathComponent b := by
-    rw [endpoint_apply]
-    exact Joined.mem_pathComponent (by rw [← source_path]; exact ⟨x.path.toPath⟩) (hpb x.point)
+  have hend (x : MooreReplacement p) : endpoint p x ∈ pathComponent b :=
+    (joined_endpoint x).mem_pathComponent (hpb x.point)
   have := (M.quasiIso_fibrationComparisonCochainMap_iff (endpoint p)).2 fun u w hu hw ↦
     M.exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_mem_pathComponent
       (isHurewiczFibration_endpoint.{0} p) hend u w hu hw

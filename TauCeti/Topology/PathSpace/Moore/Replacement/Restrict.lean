@@ -40,12 +40,6 @@ namespace TauCeti.MooreReplacement.Fiber
 variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B] {b : B} {p : C(E, B)}
   {S : Set E}
 
-/-- A point `(e, γ)` of the fibre over `b` of the Moore-path replacement of `p` has `γ` joining
-`p e` to `b`. -/
-theorem joined_point (x : Fiber p b) : Joined (p x.val.point) b := by
-  have h : Joined x.val.path.source x.val.path.target := ⟨x.val.path.toPath⟩
-  rwa [source_path, target_path_val] at h
-
 variable (S) in
 /-- **The fibre of the replacement of a restriction.** If `S` contains every point of `E` whose
 image is joined to `b`, the map of fibres over `b` of the Moore-path replacements induced by the

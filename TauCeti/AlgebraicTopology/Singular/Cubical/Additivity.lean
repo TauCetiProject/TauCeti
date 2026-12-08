@@ -66,17 +66,21 @@ private theorem inj_ofCube_codRestrict_congr {n : ℕ}
 
 variable (hκ : ∀ ⦃x y : X⦄, Joined x y → κ x = κ y)
 
+include hκ in
+/-- A singular cube has values in the piece `κ ⁻¹' {i}` of its value at `0`. -/
+private theorem mem_preimage_apply_zero {n : ℕ} (c : SingularCube X n)
+    (t : Fin n → unitInterval) : c t ∈ κ ⁻¹' {κ (c 0)} :=
+  Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined κ hκ c t)
+
 /-- The linear map out of the normalized `n`-chains of `X` determined by a cofan of the chains of
 the pieces: a cube goes, through the leg of the piece containing it, to its class there. -/
 private def piecesDesc {n : ℕ}
     (s : Cofan fun i ↦ ModuleCat.of R (NormalizedCubicalChain (κ ⁻¹' {i} : Set X) R n)) :
     NormalizedCubicalChain X R n →ₗ[R] s.pt :=
-  desc (fun c ↦ s.inj (κ (c 0)) (ofCube _ R (c.codRestrict _
-      fun t ↦ Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined κ hκ c t))))
+  desc (fun c ↦ s.inj (κ (c 0)) (ofCube _ R (c.codRestrict _ (mem_preimage_apply_zero hκ c))))
     fun c hc ↦ by
       have hc' := (SingularCube.isDegenerate_comp_iff_of_injective (ContinuousMap.subtypeVal _)
-        Subtype.val_injective (c.codRestrict (κ ⁻¹' {κ (c 0)})
-          fun t ↦ Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined κ hκ c t))).1
+        Subtype.val_injective (c.codRestrict (κ ⁻¹' {κ (c 0)}) (mem_preimage_apply_zero hκ c))).1
       rw [ofCube_eq_zero R (hc' (by rwa [ContinuousMap.subtypeVal_comp_codRestrict])), map_zero]
 
 /-- `piecesDesc` sends a cube with values in `κ ⁻¹' {i}` along the leg of `i`. -/
@@ -105,9 +109,7 @@ def isColimitCofanNormalizedCubicalChain (R : Type u) [Ring R]
       congr 2
       exact ContinuousMap.ext fun t ↦ Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ t)))
     fun s m hm ↦ ModuleCat.hom_ext (linearMap_ext fun c ↦ by
-      have hc (t : Fin n → unitInterval) : c t ∈ κ ⁻¹' {κ (c 0)} :=
-        Set.mem_singleton_iff.2 (SingularCube.apply_eq_apply_zero_of_joined κ hκ c t)
-      rw [ModuleCat.hom_ofHom, piecesDesc_ofCube R hκ s c hc, ← hm]
+      rw [ModuleCat.hom_ofHom, piecesDesc_ofCube R hκ s c (mem_preimage_apply_zero hκ c), ← hm]
       simp)
 
 /-- **Additivity of the normalized cubical chain complex.** Let `κ : X → ι` be constant along
