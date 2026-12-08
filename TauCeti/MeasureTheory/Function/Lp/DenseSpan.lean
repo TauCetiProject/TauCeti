@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Dense spans of indicator classes in Bochner `Lᵖ` spaces
@@ -36,6 +37,8 @@ classes already have dense span, in the form needed to identify continuous linea
   (`MeasureTheory.Lp.topologicalClosure_span_indicatorConstLp_Ioc_eq_top`).
 * The elementary tensors `s ↦ φ(s) x`, for scalar `φ ∈ Lᵖ(μ)` and `x ∈ E`, span a dense subspace
   (`MeasureTheory.Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top`).
+* Postcomposition by a continuous linear map with dense range preserves dense range on `Lᵖ`
+  (`ContinuousLinearMap.denseRange_compLpL`).
 
 Restricting the constants to a set of dense span lets the results be iterated: for instance, when
 also `1 ≤ q < ∞`, the classes `𝟙_A (𝟙_B x)` of rectangle tensors, with `A` and `B` measurable sets
@@ -245,3 +248,26 @@ theorem Lp.topologicalClosure_span_compLp_toSpanSingleton_eq_top [NontriviallyNo
     one_smul]
 
 end MeasureTheory
+
+namespace ContinuousLinearMap
+
+open MeasureTheory Set
+
+/-- Postcomposition by a continuous linear map with dense range has dense range on Bochner
+`Lᵖ` spaces at every finite exponent `1 ≤ p < ∞`, over an arbitrary measure. -/
+theorem denseRange_compLpL {α 𝕜 E F : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (L : E →L[𝕜] F) (hL : DenseRange L) (hp : p ≠ ∞) : DenseRange (L.compLpL p μ) := by
+  have hspan : (Submodule.span 𝕜 (range L)).topologicalClosure = ⊤ :=
+    Submodule.dense_iff_topologicalClosure_eq_top.1 (hL.mono Submodule.subset_span)
+  suffices h : (L.compLpL p μ).range.topologicalClosure = ⊤ by
+    simpa only [DenseRange, LinearMap.coe_range, ContinuousLinearMap.coe_coe] using
+      Submodule.dense_iff_topologicalClosure_eq_top.2 h
+  refine Lp.eq_top_of_forall_indicatorConstLp_mem hp hspan
+    (Submodule.isClosed_topologicalClosure _) ?_
+  rintro s hs hμs _ ⟨c, rfl⟩
+  apply Submodule.le_topologicalClosure
+  exact ⟨indicatorConstLp p hs hμs c, by simp⟩
+
+end ContinuousLinearMap
