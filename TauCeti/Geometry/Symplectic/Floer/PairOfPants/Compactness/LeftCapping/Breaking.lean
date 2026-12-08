@@ -318,6 +318,13 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
+/-- The positive end chart `ζ ↦ φ_∞(-ζ)` of `∞`, followed by the recentred chart `w ↦ c + 1 w`, is
+`ζ ↦ φ_∞(-ζ) + (c, 0)`. -/
+private theorem realChart_ofReal_add_one_mul_positiveEndChart_inf (c : ℝ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf z) = endChart inf (-z) + (c, 0) := by
+  rw [TauCeti.Complex.realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
+    neg_one_smul]
+
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- **The recentred output end of a solution of the left capping family solves the Floer
 equation of the reversed end data.** Let `L ≥ 2` and `0 ≤ c ≤ 1`, and let `u` be a `Cⁿ` solution,
@@ -346,15 +353,9 @@ theorem contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExcha
         (Jq (-z.2) (u (endChart inf (-z) + (c, 0))))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
           (fun z ↦ u (endChart inf (-z) + (c, 0))) z).toLinearMap := by
-  -- The recentred chart `w ↦ c + 1 w` is the translation by `(c, 0)`, and the positive end chart
-  -- of `∞` is `ζ ↦ φ_∞(-ζ)`.
-  have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) :=
-    TauCeti.Complex.realChart_ofReal_add_one_mul c z
-  have hpos (z : ℝ × ℝ) : positiveEndChart inf z = endChart inf (-z) := by
-    simp only [positiveEndChart_apply, endSign_inf, neg_one_smul]
   have hcomp : ((u ∘ realChart fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart inf) =
       fun z ↦ u (endChart inf (-z) + (c, 0)) :=
-    funext fun z ↦ by simp only [comp_apply, hA, hpos]
+    funext fun z ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c z)
   have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H inf t) :=
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
   obtain ⟨hucomp, hufl, -⟩ :=
@@ -365,15 +366,17 @@ theorem contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExcha
         w x ((le_max_right T₀ 2).trans hw))
       hH hHd (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
       (fun ζ hζ ↦ by
-        rw [hA]
+        rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
         exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
           (lt_of_lt_of_le two_pos ((le_max_right T₀ 2).trans hζ.le)))
       hn hu (Jq := fun t ↦ Jq (-t))
       (fun s t x hs ↦ by
-        rw [hA, hpos, Prod.neg_mk]
+        rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
         exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)) hfl
   rw [hcomp, positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hufl
-  exact ⟨hcomp ▸ hucomp, fun s t ↦ by simp only [← hpos, positiveEndChart_add_one], hufl⟩
+  exact ⟨hcomp ▸ hucomp, fun s t ↦ by
+    simp only [← realChart_ofReal_add_one_mul_positiveEndChart_inf, positiveEndChart_add_one],
+    hufl⟩
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The recentred output end of a solution of the left capping family is a Floer
@@ -413,15 +416,14 @@ private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.I
         (fun z ↦ u (endChart inf (-z) + (c, 0)))) (Ici (max T₀ 2 + 1) ×ˢ Ico 0 1) ∧
       ∫ z in Ici (max T₀ 2 + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w x ↦ -H inf (-w.2) x) (fun z ↦ u (endChart inf (-z) + (c, 0))) z ≤ E₀ := by
-  -- The recentred chart `w ↦ c + 1 w` is the translation by `(c, 0)`, and the positive end chart
-  -- of `∞` is `ζ ↦ φ_∞(-ζ)`.
-  have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) :=
-    TauCeti.Complex.realChart_ofReal_add_one_mul c z
-  have hpos (z : ℝ × ℝ) : positiveEndChart inf z = endChart inf (-z) := by
-    simp only [positiveEndChart_apply, endSign_inf, neg_one_smul]
+  -- The reading solves the Floer equation of the reversed end data beyond `max T₀ 2`.
+  obtain ⟨hucomp, hper, hufl⟩ :=
+    contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange hH
+      (hHs.of_le one_le_two) hL hc₀ hc₁ hJe hn hu hfl
+  -- Its energy over `[max T₀ 2 + 1, ∞) × [0, 1)` is integrable and at most `E₀`.
   have hcomp : ((u ∘ realChart fun w ↦ (c : ℂ) + 1 * w) ∘ positiveEndChart inf) =
       fun z ↦ u (endChart inf (-z) + (c, 0)) :=
-    funext fun z ↦ by simp only [comp_apply, hA, hpos]
+    funext fun z ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c z)
   have hend := hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart
     (K := cappedExchangePerturbation H L c) (q := inf) (c := c) (a := 1) one_ne_zero
     (T := max T₀ 2)
@@ -429,15 +431,16 @@ private theorem floer_and_setIntegral_le_endChart_inf_cappedExchange (hω : ω.I
       w x ((le_max_right T₀ 2).trans hw))
     hH hHs (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
     (fun ζ hζ ↦ by
-      rw [hA]
+      rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
       exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
         (lt_of_lt_of_le two_pos ((le_max_right T₀ 2).trans hζ.le)))
     hn hu (Jq := fun t ↦ Jq (-t))
     (fun s t x hs ↦ by
-      rw [hA, hpos, Prod.neg_mk]
+      rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
       exact hJe s (-t) x ((le_max_left T₀ 2).trans hs)) (fun t x ↦ hJt (-t) x) hfl hE0 hE
     (b := max T₀ 2 + 1) (lt_add_one _)
-  rwa [hcomp, positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hend
+  rw [hcomp, positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at hend
+  exact ⟨hucomp, hper, fun z hz ↦ hufl z ((lt_add_one _).trans_le hz), hend.2.2.2⟩
 
 /-- **The translated recentred output ends of solutions of the left capping family in a closed
 manifold converge in `C¹` to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate

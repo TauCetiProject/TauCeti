@@ -86,6 +86,40 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
+/-! ### The reversed end data -/
+
+omit [FiniteDimensional ℝ F] in
+/-- The reversed data `-H_∞(-t) dt` and `J_∞(-t)` of the output end satisfy the hypotheses of the
+matching conditions for Floer cylinders: the reversed Hamiltonian is `C²` and of period one, the
+data read on the cylinder are `C²` in the charts of `M`, the structures are uniformly tame through
+`e`, and the one-periodic orbits of the reversed Hamiltonian are isolated. These are the end data
+of `∞` (`contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian`) for
+the structures `J_∞(-t)`. -/
+private theorem reversedEndData (hω : ω.IsNondegenerate) (hH : Periodic (H inf) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H inf)))
+    (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
+    (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hnd : ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1,
+      IsNondegenerateFixedPt I (timeDependentFlowOf
+        (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 0 1) (x 0)) :
+    ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 2 (uncurry fun t x ↦ -H inf (-t) x) ∧
+      Periodic (fun t x ↦ -H inf (-t) x) 1 ∧
+      (∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq (-z.2))
+        (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ α, ContDiffOn ℝ 2
+        (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ fun x ↦ -H inf (-z.2) x)
+        (univ ×ˢ (extChartAt I α).target)) ∧
+      (∃ c > 0, ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq (-t) x v)) ∧
+      ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1,
+        ∀ᶠ y in 𝓝 (x 0), ∀ x' ∈ periodicSolutions
+          (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1, x' 0 = y → x' = x := by
+  simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using
+    contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian hω hH hHs
+      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
+        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj
+      (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
+
 /-! ### The first level of the output end -/
 
 /-- **The first level along the recentred output end of the left capping family starts at the end
@@ -138,11 +172,7 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_inf_cappedExchan
     (hvx : TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian hω hH hHs
-      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
-        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj
-      (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
-  simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at hH₂ hHper hX hiso
+    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
   -- Beyond the height `T₁ = max T₀ 2` the readings are Floer cylinders of the reversed end data,
   -- and the limit along the end is the level at the constant shift `T₁`.
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
@@ -202,11 +232,7 @@ theorem tendstoUniformlyOn_endChart_inf_cappedExchange_of_tendstoUniformlyOn_atB
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian hω hH hHs
-      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
-        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj
-      (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
-  simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at hH₂ hHper hX hiso
+    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
     hH (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) (n := 3) (by norm_num) (hu k)
     (fun z hz ↦ hfl k z hz)
@@ -271,11 +297,7 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_endChart_inf_cappe
         (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian hω hH hHs
-      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
-        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj
-      (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
-  simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at hH₂ hHper hX hiso
+    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
     hH (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) (n := 3) (by norm_num) (hu k)
     (fun z hz ↦ hfl k z hz)
@@ -332,11 +354,7 @@ theorem tendstoUniformlyOn_endChart_inf_cappedExchange_of_forall_tendstoUniforml
         (𝓝 (e (v (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
   obtain ⟨hH₂, hHper, hJ, hX, ⟨κ, hκ, hJκ⟩, hiso⟩ :=
-    contMDiff_and_periodic_and_contDiffOn_and_tame_and_isolated_positiveEndHamiltonian hω hH hHs
-      (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
-        fun _ hp ↦ ⟨mem_univ _, hp.2⟩) (fun t x ↦ hJqt (-t) x) hJqp.comp_neg he he_inj
-      (by simpa only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using hnd)
-  simp only [positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] at hH₂ hHper hX hiso
+    reversedEndData hω hH hHs hJq hJqt hJqp he he_inj hnd
   have hr (k : ℕ) := contMDiffOn_and_periodic_and_isComplexLinearMap_endChart_inf_cappedExchange
     hH (hHs.of_le (by norm_num)) (hL k) (hc₀ k) (hc₁ k) (hJe k) (n := 3) (by norm_num) (hu k)
     (fun z hz ↦ hfl k z hz)
