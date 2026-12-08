@@ -35,8 +35,10 @@ acts on the line of `Z_IJ` at `x` by the sign of the determinant of its restrict
 `E_I`, then it acts on the line of `X_J` at `x` by the sign of its determinant on `E_J`
 (`TauCeti.ImplicitAtlas.localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet`). In
 orientation lines: the stabilizer acts on `o_x(X_J) ⊗ o(E_J)^∨` as on `o_x(Z_IJ) ⊗ o(E_I)^∨`. This
-is the compatibility of the identifications `ψ_∅I^* o_X ≅ o_(X_I^reg) ⊗ o(E_I)^∨` with the
-coordinate changes through which the virtual orientation sheaf `o_X` is defined.
+is the normal-direction ingredient of the compatibility, with coordinate changes, of the
+identifications `ψ_∅I^* o_X ≅ o_(X_I^reg) ⊗ o(E_I)^∨` used to build the virtual orientation sheaf
+`o_X`; neither `o_X` nor those identifications are constructed here, and the footprint factor
+`ψ_IJ` is treated separately.
 
 The action of `g` on `Z_IJ` is any continuous self-map `k` of `Z_IJ` agreeing with `g`, and the
 thickenings are taken in `Type`, as in `TauCeti.localHomologyMap_uliftInt_slice_eq_smul`.
@@ -97,23 +99,21 @@ theorem localHomologyMap_act_eq_sign_det_mul_smul (𝒜 : ImplicitAtlas Γ E ρ 
   -- transforms the normal coordinate and has the same determinant.
   set g' := Finset.restrict₂ (π := Γ) Finset.sdiff_subset g
   set ρ' := Representation.externalPi (fun α : ↥(J \ I) ↦ ρ α)
-  let L : EuclideanSpace ℝ (Fin r) →L[ℝ] EuclideanSpace ℝ (Fin r) :=
-    (φ : _ →L[ℝ] _).comp ((LinearMap.toContinuousLinearMap (ρ' g')).comp (φ.symm : _ →L[ℝ] _))
-  have hA : Function.Injective (ρ' g') := fun v w hvw ↦ by
-    simpa [Representation.inv_self_apply] using congrArg (ρ' g'⁻¹) hvw
-  have hL : Function.Injective L := by
-    have hLc : ⇑L = φ ∘ ρ' g' ∘ φ.symm := funext fun v ↦ by simp [L]
-    rw [hLc]
-    exact φ.injective.comp (hA.comp φ.symm.injective)
+  let Lₑ : EuclideanSpace ℝ (Fin r) ≃L[ℝ] EuclideanSpace ℝ (Fin r) :=
+    (φ.symm.trans (LinearMap.GeneralLinearGroup.toLinearEquiv
+      (ρ'.asGroupHom g')).toContinuousLinearEquiv).trans φ
+  let L : EuclideanSpace ℝ (Fin r) →L[ℝ] EuclideanSpace ℝ (Fin r) := Lₑ
+  have hL : Function.Injective L := Lₑ.injective
   have hdet : L.det = LinearMap.det (ρ' g') := by
-    simp [L, ContinuousLinearMap.det]
+    rw [ContinuousLinearMap.det, ← LinearMap.det_conj (ρ' g') φ.toLinearEquiv]
+    exact congrArg _ (LinearMap.ext fun v ↦ by simp [L, Lₑ, Representation.asGroupHom_apply])
   have hν : ∀ y ∈ e'.source, act J g y ∈ e'.source → (e' (act J g y)).1 = L (e' y).1 :=
     fun y hy hgy ↦ by
       rw [he' y hy, he' _ hgy]
-      simp only [L, ContinuousLinearMap.coe_comp, Function.comp_apply,
-        ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
-        LinearMap.coe_toContinuousLinearMap']
-      congr 1
+      simp only [L, Lₑ, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
+        ContinuousLinearEquiv.symm_apply_apply, LinearEquiv.coe_toContinuousLinearEquiv',
+        LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Representation.asGroupHom_apply,
+        EmbeddingLike.apply_eq_iff_eq]
       funext α
       simp [ρ', g', kuranishiSdiff_apply, 𝒜.kuranishi_act, Finset.restrict₂]
   -- Degrees: `n = dim E_(J ∖ I) + m`.
@@ -161,8 +161,7 @@ theorem localHomologyMap_act_eq_sign_det_smul_of_kuranishiZeroSet
     exact Finset.prod_congr rfl fun α _ ↦ by simp [f, hK α.property, Finset.restrict₂]
   have hJ : LinearMap.det (Representation.externalPi (fun α : J ↦ ρ α) g) = ∏ α ∈ J, f α := by
     simpa [Finset.restrict₂] using hprod J subset_rfl
-  rw [hprod _ Finset.sdiff_subset, hprod I hIJ, hJ, ← Finset.prod_sdiff hIJ, sign_mul]
-  push_cast
-  rfl
+  rw [hprod _ Finset.sdiff_subset, hprod I hIJ, hJ, ← Finset.prod_sdiff hIJ, sign_mul,
+    SignType.coe_mul]
 
 end TauCeti.ImplicitAtlas
