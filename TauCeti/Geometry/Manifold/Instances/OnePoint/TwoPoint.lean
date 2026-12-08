@@ -120,46 +120,23 @@ private theorem isOpen_setOf_ne_and_ne_and_ne (r : OnePoint 𝕜) :
     ((isOpen_ne_fun continuous_fst continuous_const).and
       (isOpen_ne_fun continuous_snd continuous_const))
 
-/-- The class in `PSL(2, 𝕜)` of the lower transvection `!![1, 0; c, 1]`, which acts by
-`z ↦ z / (c z + 1)`. -/
-private def lowerLeft (c : 𝕜) : PSL(2, 𝕜) :=
-  (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)).symm c : PSL(2, 𝕜))
-
-omit [ProperSpace 𝕜] in
-private theorem lowerLeft_smul_zero (c : 𝕜) :
-    lowerLeft c • ((0 : 𝕜) : OnePoint 𝕜) = ((0 : 𝕜) : OnePoint 𝕜) := by
-  simp [lowerLeft, pslMk_smul, smul_some_eq_ite, SpecialLinearGroup.transvection_coe]
-
-omit [ProperSpace 𝕜] in
-private theorem lowerLeft_smul_infty {c : 𝕜} (hc : c ≠ 0) :
-    lowerLeft c • (∞ : OnePoint 𝕜) = ((c⁻¹ : 𝕜) : OnePoint 𝕜) := by
-  simp [lowerLeft, pslMk_smul, smul_infty_eq_ite, SpecialLinearGroup.transvection_coe, hc]
-
-omit [ProperSpace 𝕜] [DecidableEq 𝕜] in
-private theorem continuous_lowerLeft : Continuous (lowerLeft : 𝕜 → PSL(2, 𝕜)) := by
-  have h : Continuous fun c : 𝕜 ↦ (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)).symm c :
-      Matrix (Fin 2) (Fin 2) 𝕜) := by
-    refine continuous_matrix fun i j ↦ ?_
-    simp only [SpecialLinearGroup.transvection_coe, Matrix.add_apply]
-    fin_cases i <;> fin_cases j <;> simp [continuous_const, continuous_id']
-  exact continuous_quot_mk.comp (Topology.IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr h)
-
 /-- The element `τ_a λ_(b - a)⁻¹` of `PSL(2, 𝕜)`, where `τ_a` is the translation by `a` and
 `λ_c` is the lower transvection `z ↦ z / (c z + 1)`. It carries `0` and `∞` to the finite points
 `a` and `b` when these are distinct, and depends continuously on `(a, b)`; no square root is
 chosen. -/
 private def pairElement (a b : 𝕜) : PSL(2, 𝕜) :=
-  ProjectiveSpecialLinearGroup.upperRightHom a * lowerLeft (b - a)⁻¹
+  ProjectiveSpecialLinearGroup.upperRightHom a *
+    ProjectiveSpecialLinearGroup.lowerLeftHom (b - a)⁻¹
 
 omit [ProperSpace 𝕜] in
 private theorem pairElement_smul_zero (a b : 𝕜) :
     pairElement a b • ((0 : 𝕜) : OnePoint 𝕜) = (a : OnePoint 𝕜) := by
-  simp [pairElement, mul_smul, lowerLeft_smul_zero]
+  simp [pairElement, mul_smul]
 
 omit [ProperSpace 𝕜] in
 private theorem pairElement_smul_infty {a b : 𝕜} (hab : a ≠ b) :
     pairElement a b • (∞ : OnePoint 𝕜) = (b : OnePoint 𝕜) := by
-  simp [pairElement, mul_smul, lowerLeft_smul_infty (inv_ne_zero (sub_ne_zero.2 hab.symm))]
+  simp [pairElement, mul_smul, sub_ne_zero.2 hab.symm]
 
 /-- An element of `PSL(2, 𝕜)` sending `r` to `∞`, chosen once. -/
 private noncomputable def inftyNormalizer (r : OnePoint 𝕜) : PSL(2, 𝕜) :=
@@ -221,8 +198,8 @@ theorem continuousOn_pslPairOrbitSection (hxy : x ≠ y) (r : OnePoint 𝕜) :
   have h₂ := hfin continuous_snd fun p hp ↦ hp.2.2
   refine (continuousOn_const.mul ?_).mul continuousOn_const
   exact (ProjectiveSpecialLinearGroup.continuous_upperRightHom.comp_continuousOn h₁).mul
-    (continuous_lowerLeft.comp_continuousOn ((h₂.sub h₁).inv₀ fun p hp ↦
-      sub_ne_zero.2 (affineChart_inftyNormalizer_smul_ne hp).symm))
+    (ProjectiveSpecialLinearGroup.continuous_lowerLeftHom.comp_continuousOn
+      ((h₂.sub h₁).inv₀ fun p hp ↦ sub_ne_zero.2 (affineChart_inftyNormalizer_smul_ne hp).symm))
 
 /-- **The two-point orbit map of the Möbius action is trivial over the pairs avoiding a point.**
 For distinct points `x` and `y` of the projective line and any point `r`, the orbit map

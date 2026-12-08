@@ -442,6 +442,18 @@ theorem upperRightHom_smul_coe (x k : K) :
     upperRightHom x • (k : OnePoint K) = ((k + x : K) : OnePoint K) := by
   simp [upperRightHom_apply, smul_some_eq_ite, SpecialLinearGroup.transvection_coe]
 
+/-- The lower transvection `lowerLeftHom c` fixes `0`. -/
+@[simp]
+theorem lowerLeftHom_smul_zero (c : K) :
+    lowerLeftHom c • ((0 : K) : OnePoint K) = ((0 : K) : OnePoint K) := by
+  simp [lowerLeftHom_apply, smul_some_eq_ite, SpecialLinearGroup.transvection_coe]
+
+/-- For `c ≠ 0`, the lower transvection `lowerLeftHom c` sends `∞` to `c⁻¹`. -/
+@[simp]
+theorem lowerLeftHom_smul_infty {c : K} (hc : c ≠ 0) :
+    lowerLeftHom c • (∞ : OnePoint K) = ((c⁻¹ : K) : OnePoint K) := by
+  simp [lowerLeftHom_apply, smul_infty_eq_ite, SpecialLinearGroup.transvection_coe, hc]
+
 /-- The class of `!![a, b; c, d]` sends `0` to `∞` exactly when `d = 0`. -/
 theorem mk_smul_zero_eq_infty_iff (A : SL(2, K)) :
     (A : PSL(2, K)) • ((0 : K) : OnePoint K) = ∞ ↔ A 1 1 = 0 := by
