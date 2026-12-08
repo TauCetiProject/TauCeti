@@ -31,12 +31,13 @@ noncomputable def simplicialAlgebra : SimplexCategoryᵒᵖ ⥤ CommAlgCat K whe
   map f := CommAlgCat.ofHom (pullback K f.unop.toOrderHom)
   map_id n := by
     apply CommAlgCat.hom_ext
-    change pullback K (id : Fin (n.unop.len + 1) → Fin (n.unop.len + 1)) = AlgHom.id K _
+    simp only [unop_id, SimplexCategory.id_toOrderHom, CommAlgCat.hom_ofHom,
+      CommAlgCat.hom_id]
     exact pullback_id K
   map_comp f g := by
     apply CommAlgCat.hom_ext
-    change pullback K ((f.unop.toOrderHom : _) ∘ g.unop.toOrderHom) =
-      (pullback K g.unop.toOrderHom).comp (pullback K f.unop.toOrderHom)
+    simp only [unop_comp, SimplexCategory.comp_toOrderHom,
+      CommAlgCat.hom_comp, CommAlgCat.hom_ofHom]
     exact (pullback_comp K g.unop.toOrderHom f.unop.toOrderHom).symm
 
 /-- The algebra at a simplex is its polynomial coordinate algebra. -/
