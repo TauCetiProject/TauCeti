@@ -37,8 +37,8 @@ identity on coordinates.
 The twisted coordinates are adapted to `Q`. When `Q(0) = 0`, the twisted vector `(a, 0, 0, …)`
 has ghost components `Q_n(a)`, and its image in the ramified Witt vectors is the `Q`-Teichmüller
 representative `[a]_Q` of Fargues and Fontaine, through which compatible systems for `Q` enter
-Fontaine's map. If `Q(0) ≠ 0`, the zero sequence over `O` has first twisted ghost component
-`Q(0) ≠ 0`, so it is not the zero vector.
+Fontaine's map. If `Q(0) ≠ 0`, the zero sequence over `O` has twisted ghost component
+`w_{1,Q}(0) = Q(0) ≠ 0`, so it is not the zero vector.
 
 The universal conversion polynomials, built with the Dwork criteria over `MvPolynomial ℕ O`,
 follow the construction in `TauCeti.RingTheory.WittVector.Ramified.Uniformizer`, and the
@@ -174,6 +174,18 @@ theorem aeval_twistedOfRamifiedPoly_ramifiedOfTwistedPoly (n : ℕ) :
     simp only [aeval_X, twistedGhost_twistedOfRamifiedPoly]
   exact congrFun h n
 
+omit [Fact (π ∈ nonZeroDivisors O)] in
+/-- The zeroth conversion polynomial is the zeroth variable. -/
+@[simp]
+theorem ramifiedOfTwistedPoly_zero : ramifiedOfTwistedPoly π Q 0 = X 0 := by
+  simpa using ramifiedGhost_ramifiedOfTwistedPoly (π := π) (Q := Q) 0
+
+omit [Fact (π ∈ nonZeroDivisors O)] in
+/-- The zeroth inverse conversion polynomial is the zeroth variable. -/
+@[simp]
+theorem twistedOfRamifiedPoly_zero : twistedOfRamifiedPoly π Q 0 = X 0 := by
+  simpa using twistedGhost_twistedOfRamifiedPoly (π := π) (Q := Q) 0
+
 /-- For `Q = X ^ q` the conversion polynomials are the variables. -/
 theorem ramifiedOfTwistedPoly_of_eq_X_pow (hQ : Q = Polynomial.X ^ q) (n : ℕ) :
     ramifiedOfTwistedPoly π Q n = X n := by
@@ -288,6 +300,46 @@ theorem ghostComponent_apply (n : ℕ) (x : TW A) :
 @[simp]
 theorem ghostComponent_zero (x : TW A) : ghostComponent 0 x = x.coeff 0 := by
   rw [ghostComponent_apply, twistedGhost_zero]
+
+/-- The isomorphism with the ramified Witt vectors preserves the zeroth coordinate. -/
+theorem coeff_ramifiedEquiv_zero (x : TW A) : (ramifiedEquiv x).coeff 0 = x.coeff 0 := by
+  rw [coeff_ramifiedEquiv, ramifiedOfTwistedPoly_zero, aeval_X]
+
+/-- The zeroth coordinate of a sum is the sum of the zeroth coordinates. -/
+@[simp]
+theorem add_coeff_zero (x y : TW A) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by
+  simpa using (ghostComponent (π := π) (Q := Q) (A := A) 0).map_add x y
+
+/-- The zeroth coordinate of a product is the product of the zeroth coordinates. -/
+@[simp]
+theorem mul_coeff_zero (x y : TW A) : (x * y).coeff 0 = x.coeff 0 * y.coeff 0 := by
+  simpa using (ghostComponent (π := π) (Q := Q) (A := A) 0).map_mul x y
+
+/-- Negation negates the zeroth coordinate. -/
+@[simp]
+theorem neg_coeff_zero (x : TW A) : (-x).coeff 0 = -x.coeff 0 := by
+  simpa using (ghostComponent (π := π) (Q := Q) (A := A) 0).map_neg x
+
+/-- Subtraction subtracts the zeroth coordinates. -/
+@[simp]
+theorem sub_coeff_zero (x y : TW A) : (x - y).coeff 0 = x.coeff 0 - y.coeff 0 := by
+  simpa using (ghostComponent (π := π) (Q := Q) (A := A) 0).map_sub x y
+
+/-- The zeroth coordinate of zero is zero. -/
+@[simp]
+theorem zero_coeff_zero : (0 : TW A).coeff 0 = 0 := by
+  simpa using (ghostComponent (π := π) (Q := Q) (A := A) 0).map_zero
+
+/-- The zeroth coordinate of one is one. -/
+@[simp]
+theorem one_coeff_zero : (1 : TW A).coeff 0 = 1 := by
+  simpa using (ghostComponent (π := π) (Q := Q) (A := A) 0).map_one
+
+/-- The zeroth coordinate of a scalar is its image in the coefficient algebra. -/
+@[simp]
+theorem algebraMap_coeff_zero (a : O) :
+    (algebraMap O (TW A) a).coeff 0 = algebraMap O A a := by
+  simpa only [ghostComponent_zero] using (ghostComponent (π := π) (Q := Q) (A := A) 0).commutes a
 
 /-- The algebra homomorphism sending a twisted Witt vector to its full twisted ghost sequence. -/
 noncomputable def ghostMap : TW A →ₐ[O] (ℕ → A) :=

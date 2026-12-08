@@ -41,10 +41,6 @@ is described by the Dwork congruences `y (n + 1) ≡ σ (y n)` modulo `π ^ (n +
 of `Q`. When `π` is a nonzerodivisor of `A`, a sequence is determined by its twisted ghost
 components.
 
-The recursive construction of twisted ghost preimages is adapted from the one that proved the
-ramified Dwork criterion in `TauCeti.RingTheory.WittVector.Ramified.Ghost`, with evaluation at `Q`
-in place of the `q`-th power map; that criterion is now its special case.
-
 ## Main definitions
 
 * `TauCeti.twistedGhost π Q n x`: the twisted ghost component `w_{n,Q}(x)`.

@@ -122,11 +122,12 @@ theorem pow_succ_dvd_iterate_aeval_sub (hq : algebraMap O A π ∣ (q : A))
     (h : algebraMap O A π ∣ a - b) (m : ℕ) :
     algebraMap O A π ^ (m + 1) ∣
       (fun c ↦ aeval c Q)^[m] a - (fun c ↦ aeval c Q)^[m] b := by
-  induction m with
-  | zero => simpa using h
-  | succ m ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
-    exact pow_succ_dvd_aeval_sub_aeval hq hQ m.succ_ne_zero ih
+  have hP : (fun c ↦ aeval c Q) = (Q.map (algebraMap O A)).eval :=
+    funext fun c ↦ (eval_map_algebraMap Q c).symm
+  rw [hP, ← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow]
+  rw [← Ideal.mem_span_singleton] at h
+  exact (Q.map (algebraMap O A)).iterate_eval_sub_eval_mem_pow_succ h m fun _ _ ↦
+    derivative_eval_mem_of_map_eq_X_pow (Ideal.mem_span_singleton.2 hq) (map_map_mk_eq_X_pow hQ) _
 
 end Algebra
 
