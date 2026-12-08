@@ -14,12 +14,12 @@ import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.Algebra.Lie.AdjointAction.FiniteFieldEigenvector
 
 /-!
-# Herstein's commutator theorem for division rings
+# Herstein's commutator theorem for domains
 
-Let `D` be a division ring in which every additive commutator `c = x * y - y * x` satisfies
-`c ^ n = c` for some `n ≥ 2` depending on `x` and `y`. Then `D` is commutative. In particular a
-division ring in which every element `x` satisfies `x ^ n = x` for some `n ≥ 2` is commutative
-(Jacobson's theorem for division rings).
+Let `D` be a domain, for example a division ring, in which every additive commutator
+`c = x * y - y * x` satisfies `c ^ n = c` for some `n ≥ 2` depending on `x` and `y`. Then `D` is
+commutative. In particular a domain in which every element `x` satisfies `x ^ n = x` for some
+`n ≥ 2` is commutative (Jacobson's theorem for domains).
 
 The proof is Herstein's, with his conjugacy step replaced by an eigenvector argument. Suppose
 that `D` is not commutative.
@@ -39,8 +39,8 @@ that `D` is not commutative.
 
 ## Main statements
 
-* `TauCeti.DivisionRing.mul_comm_of_commutator_pow_eq_self`: Herstein's theorem.
-* `TauCeti.DivisionRing.mul_comm_of_pow_eq_self`: Jacobson's theorem for division rings.
+* `TauCeti.mul_comm_of_commutator_pow_eq_self`: Herstein's theorem.
+* `TauCeti.mul_comm_of_pow_eq_self`: Jacobson's theorem for domains.
 
 ## References
 
@@ -53,8 +53,6 @@ public section
 open Polynomial
 
 namespace TauCeti
-
-namespace DivisionRing
 
 /-- If a domain has two noncommuting elements and every commutator `c` satisfies `c ^ n = c` for
 some `n ≥ 2`, then its characteristic is prime. -/
@@ -132,10 +130,10 @@ private lemma exists_finite_subring {D : Type*} [Ring D] (p : ℕ) [NeZero p] [C
     obtain ⟨y', hy', ey⟩ := hy
     exact ⟨x' * y', mul_mem hx' hy', by rw [← mul_assoc, ex, mul_assoc, ey, ← mul_assoc]⟩
 
-/-- **Herstein's commutator theorem for division rings.** A division ring in which every
+/-- **Herstein's commutator theorem.** A domain, for example a division ring, in which every
 additive commutator `c = x * y - y * x` satisfies `c ^ n = c` for some `n ≥ 2` (depending on `x`
 and `y`) is commutative. -/
-theorem mul_comm_of_commutator_pow_eq_self {D : Type*} [DivisionRing D]
+theorem mul_comm_of_commutator_pow_eq_self {D : Type*} [Ring D] [IsDomain D]
     (h : ∀ x y : D, ∃ n ≥ 2, (x * y - y * x) ^ n = x * y - y * x) :
     ∀ x y : D, x * y = y * x := by
   by_contra! ⟨a, b, hab⟩
@@ -150,6 +148,8 @@ theorem mul_comm_of_commutator_pow_eq_self {D : Type*} [DivisionRing D]
     rw [Nat.card_eq_fintype_card]
     -- The power in the field `K` is the power in the subring `K`.
     exact congrArg Subtype.val (FiniteField.pow_card (⟨u, huK⟩ : K))
+  -- `K.subtype` is a ring map for the ring structure of the subring `K`, which is also the ring
+  -- structure underlying the field structure on `K`.
   obtain ⟨c, hc0, w, hw0, hw⟩ :=
     exists_ne_zero_mul_sub_mul_eq_mul K.subtype (fun k => hKu k k.property) hq ⟨z, hz⟩
   rw [Subring.coe_subtype] at hw
@@ -171,12 +171,10 @@ theorem mul_comm_of_commutator_pow_eq_self {D : Type*} [DivisionRing D]
   rw [sub_mul, sub_eq_self] at h1
   exact mul_ne_zero hc hv0 h1
 
-/-- **Jacobson's theorem for division rings.** A division ring in which every element `x`
+/-- **Jacobson's theorem.** A domain, for example a division ring, in which every element `x`
 satisfies `x ^ n = x` for some `n ≥ 2` (depending on `x`) is commutative. -/
-theorem mul_comm_of_pow_eq_self {D : Type*} [DivisionRing D] (h : ∀ x : D, ∃ n ≥ 2, x ^ n = x) :
-    ∀ x y : D, x * y = y * x :=
+theorem mul_comm_of_pow_eq_self {D : Type*} [Ring D] [IsDomain D]
+    (h : ∀ x : D, ∃ n ≥ 2, x ^ n = x) : ∀ x y : D, x * y = y * x :=
   mul_comm_of_commutator_pow_eq_self fun x y => h (x * y - y * x)
-
-end DivisionRing
 
 end TauCeti
