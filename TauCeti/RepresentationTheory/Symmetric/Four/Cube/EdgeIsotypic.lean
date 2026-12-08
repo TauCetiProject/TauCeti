@@ -435,10 +435,14 @@ variable (k : Type*) [CommSemiring k]
 
 open scoped Classical in
 /-- **The trivial constituent of the edge representation**: the intertwiner `1 → k[Y]` sending
-the scalar `c` to the constant function `c` on the edges. -/
+the scalar `c` to the constant function `c` on the edges, the identification of the trivial
+representation with the invariant line followed by its inclusion. -/
 noncomputable def cubeEdgeTrivial :
     (Representation.trivial k (Perm (Fin 4)) k).IntertwiningMap (cubeEdgeRepresentation k) :=
-  (LinearMap.toSpanSingleton k _ (permutationSum k cubeEdgeSet))
+  haveI : Nonempty cubeEdgeSet := ⟨⟨_, mk_cubeBodyDiagonal_neg_mem_cubeEdgeSet (i := 0) (j := 1)
+    (by decide)⟩⟩
+  ((invariantLine k cubeRotationGroup cubeEdgeSet).subtype.toLinearMap ∘ₗ
+      (invariantLineEquivTrivial k cubeRotationGroup cubeEdgeSet).symm.toLinearEquiv.toLinearMap)
     |>.intertwiningMap_of_isIntertwiningMap _ _ fun σ c ↦ by
       simp [cubeEdgeRepresentation_apply]
 
@@ -451,11 +455,6 @@ theorem coeff_cubeEdgeTrivial (c : k) (e : cubeEdgeSet) : (cubeEdgeTrivial k c).
 end CommSemiring
 
 variable (k : Type*) [CommRing k]
-
-/-- The double transposition of a matching is an involution. -/
-private theorem symmetricGroupFourMatching_involutive (m : Fin 3) :
-    Function.Involutive (symmetricGroupFourMatching m) := fun i ↦ by
-  rw [← Perm.mul_apply, ← sq, symmetricGroupFourMatching_sq, Perm.one_apply]
 
 /-- `1` when the matching `m` of `Fin 4` pairs the body diagonals through the two endpoints of an
 edge, and `0` otherwise. -/
@@ -688,7 +687,9 @@ private theorem eq_zero_of_add_cubeEdgeTwoDimensional_add_eq_zero (h2 : IsLeftRe
   have hu0 : U 0 = 0 := by linear_combination e01 - hc - ha0 - ha1
   have hu1 : U 1 = 0 := by linear_combination e03 - hc - ha0 - ha3
   have hu2 : U 2 = 0 := by linear_combination e02 - hc - ha0 - ha2
-  refine ⟨hc, ?_, ?_⟩ <;> ext j <;> fin_cases j <;> simpa
+  refine ⟨hc, ?_, eq_zero_of_coeff_eq_zero ha0 ha1 ha2 ha3⟩
+  ext j
+  fin_cases j <;> simpa
 
 /-- If the oriented and sign-twisted copies of `b` and `d` add up to zero on every edge, then `b`
 and `d` vanish, once `2` is not a zero divisor. -/
@@ -733,7 +734,7 @@ private theorem eq_zero_of_cubeEdgeOriented_add_eq_zero (h2 : IsLeftRegular (2 :
     linear_combination -e02 + hd0 - hd2 + 8 * hb3)
   have hb0 : B 0 = 0 := h8.mul_left_eq_zero_iff.mp (by
     linear_combination e12 - hd1 + hd2 + 8 * hb3)
-  refine ⟨?_, ?_⟩ <;> ext j <;> fin_cases j <;> simpa
+  exact ⟨eq_zero_of_coeff_eq_zero hb0 hb1 hb2 hb3, eq_zero_of_coeff_eq_zero hd0 hd1 hd2 hd3⟩
 
 /-- **The five constituents of the edge representation are independent** when `2` and `3` are not
 zero divisors: `TauCeti.cubeEdgeDecompositionEval` is injective. -/
