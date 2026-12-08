@@ -472,7 +472,8 @@ theorem exists_norm_I_smul_loopOperator_sub_apply_le (S₁ S₂ : C(AddCircle T,
     ∃ c, ∀ a, ‖(I • loopOperator T S₁ - I • loopOperator T S₂) a‖ ≤
       c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
   (exists_forall_norm_I_smul_loopOperator_sub_apply_le T (S := fun _ : ℝ ↦ S₁) continuous_const
-    tendsto_const_nhds tendsto_const_nhds S₂).imp fun _ hc a ↦ hc 0 a
+    tendsto_const_nhds tendsto_const_nhds S₂).imp fun _ hc a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc 0 a
 
 /-- The bound of `exists_forall_norm_I_smul_loopOperator_sub_apply_le` for almost every `s` in
 each bounded interval, through the inclusion `H¹ → H⁰` read as a real-linear map: the form taken
@@ -485,7 +486,8 @@ theorem forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le
       ‖(I • loopOperator T (S s) - I • loopOperator T S') a‖ ≤
         c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
   (exists_forall_norm_I_smul_loopOperator_sub_apply_le T hS hbot htop S').imp fun _ hc ↦
-    MeasureTheory.ae_of_all _ fun s _ a ↦ hc s a
+    MeasureTheory.ae_of_all _ fun s _ a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc s a
 
 /-- **The `H¹` estimate for `ζ ↦ ζ' - S ζ`.** If `‖S t‖ ≤ M` for every `t`, the `H¹` norm of `a`
 is controlled by the `H⁰` norms of `a` and of `L_S a = a' - S a`:
