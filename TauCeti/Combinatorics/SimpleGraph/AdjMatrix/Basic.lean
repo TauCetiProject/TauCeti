@@ -156,11 +156,13 @@ theorem one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset
 variable (G) in
 /-- The entries of `A x` sum to the sum of the entries of `x` weighted by the degrees:
 `𝟙 ⬝ᵥ A x = ∑ v, deg v * x v`. -/
-theorem one_dotProduct_mulVec_adjMatrix [Fintype V] [Semiring R] (x : V → R) :
+theorem one_dotProduct_mulVec_adjMatrix [Fintype V] [NonAssocSemiring R] (x : V → R) :
     (1 : V → R) ⬝ᵥ (G.adjMatrix R *ᵥ x) = ∑ v, (G.degree v : R) * x v := by
-  rw [dotProduct_mulVec]
-  simp only [dotProduct, adjMatrix_vecMul_apply, Pi.one_apply, Finset.sum_const,
-    card_neighborFinset_eq_degree, nsmul_eq_mul, mul_one]
+  simp only [one_dotProduct, adjMatrix_mulVec_apply]
+  -- Swap the double sum over the pairs of adjacent vertices.
+  rw [Finset.sum_comm' (t' := Finset.univ) (s' := fun u ↦ G.neighborFinset u) fun _ _ ↦ by
+    simp [adj_comm]]
+  simp [Finset.sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul]
 
 /-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
 theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :
