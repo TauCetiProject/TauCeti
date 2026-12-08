@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Symmetric
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -32,6 +33,9 @@ symmetric bilinear forms, which for the tangent bundle is `Sym²(T*M)`.
 identifies it with the native metrics, through the identification
 `TauCeti.Manifold.symmetricBilinearSectionEquiv` of `C^n` sections of the symmetric bundle with
 symmetric `C^n` bilinear sections.
+
+To build such a section from a fibrewise formula, it suffices to check that it pairs `C^n`
+sections to `C^n` functions (`TauCeti.Manifold.contMDiffAt_bilinearField_of_apply₂`).
 -/
 
 public section
@@ -112,6 +116,41 @@ theorem convex_positiveDefiniteSymmetricSections :
   convert h using 1
   ext σ
   simp
+
+/-! ### Regularity of a bilinear field from its pairings -/
+
+/-- A field `β` of bilinear maps on a bundle with finite-dimensional model fibre is `C^n` at `x`
+when it pairs any two sections that are `C^n` at `x` to a function that is `C^n` at `x`; this is
+a converse of `ContMDiffWithinAt.clm_bundle_apply₂_trivial`. It suffices to pair the sections
+given near `x` by fixed model vectors in the trivialization at `x`, whose pairings are the
+coordinates of `β`. This is how a fibrewise inner product built from the fibre metrics is shown to
+be a `C^n` bilinear section, as input to
+`Bundle.ContMDiffRiemannianMetric.ofPositiveDefiniteSection`. -/
+theorem contMDiffAt_bilinearField_of_apply₂ [FiniteDimensional ℝ F]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {β : ∀ x, V x →L[ℝ] V x →L[ℝ] G} {x : B}
+    (hβ : ∀ U W : ∀ y, V y,
+      ContMDiffAt IB (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (U y)) x →
+      ContMDiffAt IB (IB.prod 𝓘(ℝ, F)) n (fun y ↦ TotalSpace.mk' F y (W y)) x →
+      ContMDiffAt IB 𝓘(ℝ, G) n (fun y ↦ β y (U y) (W y)) x) :
+    ContMDiffAt IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] G)) n
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] G) (E := fun z ↦ V z →L[ℝ] V z →L[ℝ] G) y
+        (β y)) x := by
+  let e := trivializationAt F V x
+  have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V x
+  -- The inverse trivialization applied to a fixed model vector is a `C^n` section near `x`.
+  have hsec (c : F) : ContMDiffAt IB (IB.prod 𝓘(ℝ, F)) n
+      (fun y ↦ TotalSpace.mk' F y (e.symm y c)) x := by
+    rw [contMDiffAt_section_iff]
+    refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
+    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
+    exact congr(Prod.snd $(e.apply_mk_symm hy c))
+  rw [contMDiffAt_hom_bundle]
+  refine ⟨contMDiffAt_id, contMDiffAt_clm_apply.2 fun u ↦ contMDiffAt_clm_apply.2 fun w ↦ ?_⟩
+  refine (hβ _ _ (hsec u) (hsec w)).congr_of_eventuallyEq ?_
+  filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
+  rw [inCoordinates_apply_eq₂ (F₃ := G) (E₃ := fun _ : B ↦ G) hy hy (by simp)]
+  simp [e]
 
 end TauCeti.Manifold
 

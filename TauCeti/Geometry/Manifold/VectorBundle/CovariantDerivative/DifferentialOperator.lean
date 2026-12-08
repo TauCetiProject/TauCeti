@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regular
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
-# The covariant derivative along a vector field is a first-order differential operator
+# The covariant derivative is a first-order differential operator
 
 Let `∇` be a smooth connection on a vector bundle `V` over a smooth manifold `M`, and let `X` be a
 smooth vector field. The covariant derivative along `X`, `∇_X σ = ∇σ(X)`
@@ -20,6 +20,11 @@ sections of `V` in Grothendieck's sense: by the Leibniz rule `∇_X (a σ) = a �
 (`CovariantDerivative.alongVectorField_smul`), its commutator with multiplication by a smooth
 function `a` is multiplication by `X(a)`. In particular `∇_X` does not enlarge supports, and its
 geometric principal symbol is `σ_geom(∇_X)(ξ) = ξ(X) Id`.
+
+The same holds for the covariant derivative `∇ : Γ(V) → Γ(Hom(TM, V))` itself
+(`CovariantDerivative.smoothCovariantDerivative`): by the Leibniz rule `∇(a σ) = a ∇σ + da ⊗ σ`
+it is a first-order differential operator, it does not enlarge supports, and its geometric
+principal symbol is `σ_geom(∇)(ξ) v = ξ ⊗ v`, the one-form `u ↦ ξ(u) v`.
 
 If every tangent vector is `v = ⟪X, v⟫ X`, as for a unit vector field on a one-dimensional
 Riemannian manifold such as the rotation field of the circle, then `ξ(X)² = ‖ξ‖²` for every

@@ -10,8 +10,6 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 public import TauCeti.Geometry.Manifold.Riemannian.Section
-import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 
 /-!
@@ -26,8 +24,10 @@ Hence the Hilbert–Schmidt inner product is a fibre metric on `Hom(TM, V) = T*M
 induced by those of `TM` and `V`: a `C^n` Riemannian metric when the metrics of `TM` and `V` are
 `C^n`, and a continuous one when they are continuous. These are data, not instances, since the
 fibres of `Hom(TM, V)` already carry the operator norm; the copy `TauCeti.WithFiberMetric` of the
-bundle carries the metric. It is the metric for which the formal adjoint of a connection
-`∇ : Γ(V) → Γ(T*M ⊗ V)` is the negative metric trace `∇*`.
+bundle carries the metric. It is the metric for which the formal adjoint of a metric connection
+`∇ : Γ(V) → Γ(T*M ⊗ V)` on a manifold without boundary, for the Riemannian volume, is the negative
+metric trace `∇*` built with the Levi-Civita connection
+(`CovariantDerivative.IsMetricCompatible.isFormalAdjoint_smoothCovariantDerivative`).
 
 ## Main definitions
 
@@ -145,32 +145,20 @@ variable (I M n F V) in
 `Hom(TM, V)`. -/
 private def hilbertSchmidtBilinearSection :
     Manifold.BilinearSection I (E →L[ℝ] F) (fun x : M ↦ TangentSpace I x →L[ℝ] V x) ℝ n :=
-  ⟨fun _ ↦ ContinuousLinearMap.hilbertSchmidtInnerSL, by
-    intro x
-    let e := trivializationAt (E →L[ℝ] F) (fun y : M ↦ TangentSpace I y →L[ℝ] V y) x
-    have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt
-      (E →L[ℝ] F) (fun y : M ↦ TangentSpace I y →L[ℝ] V y) x
-    -- The inverse chart applied to a fixed model one-form is a `C^n` section near `x`.
-    have hsec (c : E →L[ℝ] F) : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
-        (fun y ↦ TotalSpace.mk' (E →L[ℝ] F) (E := fun z ↦ TangentSpace I z →L[ℝ] V z) y
-          (e.symm y c)) x := by
-      rw [contMDiffAt_section_iff]
-      refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
-      filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-      exact congr(Prod.snd $(e.apply_mk_symm hy c))
-    rw [contMDiffAt_hom_bundle]
-    refine ⟨contMDiffAt_id, contMDiffAt_clm_apply.2 fun u ↦
-      contMDiffAt_clm_apply.2 fun w ↦ ?_⟩
-    refine ((hsec u).hilbertSchmidtInner_bundle (hsec w)).congr_of_eventuallyEq ?_
-    filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-    rw [inCoordinates_apply_eq₂ (F₃ := ℝ) (E₃ := fun _ : M ↦ ℝ) hy hy (by simp)]
-    simp [e]⟩
+  ⟨fun _ ↦ ContinuousLinearMap.hilbertSchmidtInnerSL, fun _ ↦
+    Manifold.contMDiffAt_bilinearField_of_apply₂ fun _ _ hA hB ↦ by
+      simpa only [ContinuousLinearMap.hilbertSchmidtInnerSL_apply,
+        ContinuousLinearMap.hilbertSchmidtInnerL_apply] using hA.hilbertSchmidtInner_bundle hB⟩
+
+private theorem coe_hilbertSchmidtBilinearSection :
+    ⇑(hilbertSchmidtBilinearSection I M n F V) =
+      fun _ ↦ ContinuousLinearMap.hilbertSchmidtInnerSL :=
+  (rfl)
 
 private theorem hilbertSchmidtBilinearSection_apply (x : M) (A B : TangentSpace I x →L[ℝ] V x) :
     hilbertSchmidtBilinearSection I M n F V x A B = A.hilbertSchmidtInner B := by
-  rw [← ContinuousLinearMap.hilbertSchmidtInnerL_apply,
-    ← ContinuousLinearMap.hilbertSchmidtInnerSL_apply]
-  rfl
+  simp only [coe_hilbertSchmidtBilinearSection, ContinuousLinearMap.hilbertSchmidtInnerSL_apply,
+    ContinuousLinearMap.hilbertSchmidtInnerL_apply]
 
 variable (I M n F V) in
 /-- The **Hilbert–Schmidt metric** on the bundle `Hom(TM, V) = T*M ⊗ V` of `V`-valued one-forms:
@@ -202,6 +190,20 @@ section Continuous
 variable [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle F V]
 
+/-! The continuous metric is the `n = 0` case of the `C^n` metric; these local instances supply
+that case's hypotheses from the continuous ones. -/
+
+local instance instIsManifoldZeroAddOneHilbertSchmidt : IsManifold I (0 + 1) M := by
+  simpa using (inferInstance : IsManifold I 1 M)
+
+local instance instIsContMDiffRiemannianBundleZeroTangentSpaceHilbertSchmidt :
+    IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+  IsContinuousRiemannianBundle.toIsContMDiffZero
+
+local instance instIsContMDiffRiemannianBundleZeroHilbertSchmidt :
+    IsContMDiffRiemannianBundle I 0 F V :=
+  IsContinuousRiemannianBundle.toIsContMDiffZero
+
 variable (I M F V) in
 /-- The Hilbert–Schmidt inner product of `V`-valued one-forms on a manifold with a continuous
 Riemannian metric and a continuous fibre metric on `V`, as a continuous fibre metric on the
@@ -210,21 +212,13 @@ bundle `Hom(TM, V) = T*M ⊗ V`. For `C^n` metrics it is the underlying continuo
 (`TauCeti.hilbertSchmidtMetric_eq_toContinuousRiemannianMetric`). -/
 def hilbertSchmidtMetric :
     ContinuousRiemannianMetric (E →L[ℝ] F) (fun x : M ↦ TangentSpace I x →L[ℝ] V x) :=
-  haveI : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
-  letI : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  letI : IsContMDiffRiemannianBundle I 0 F V := IsContinuousRiemannianBundle.toIsContMDiffZero
   (hilbertSchmidtRiemannianMetric I M 0 F V).toContinuousRiemannianMetric
 
 /-- `TauCeti.hilbertSchmidtMetric` is the Hilbert–Schmidt inner product. -/
 @[simp]
 theorem hilbertSchmidtMetric_inner (x : M) (A B : TangentSpace I x →L[ℝ] V x) :
-    (hilbertSchmidtMetric I M F V).inner x A B = A.hilbertSchmidtInner B := by
-  have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  have : IsContMDiffRiemannianBundle I 0 F V := IsContinuousRiemannianBundle.toIsContMDiffZero
-  exact hilbertSchmidtRiemannianMetric_inner (n := 0) x A B
+    (hilbertSchmidtMetric I M F V).inner x A B = A.hilbertSchmidtInner B :=
+  hilbertSchmidtRiemannianMetric_inner (n := 0) x A B
 
 /-- For `C^n` metrics, the continuous fibre metric `TauCeti.hilbertSchmidtMetric` on `V`-valued
 one-forms is the underlying continuous metric of the `C^n` Riemannian metric

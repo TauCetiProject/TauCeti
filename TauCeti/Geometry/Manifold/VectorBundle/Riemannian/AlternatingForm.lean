@@ -146,28 +146,8 @@ def alternatingFormRiemannianMetric [FiniteDimensional ℝ F] :
         add_right := fun _ _ _ ↦ by simp
         smul_right := fun _ _ _ ↦ by simp }
   ContMDiffRiemannianMetric.ofPositiveDefiniteSection
-    (⟨g, by
-      have hg (x : M) (v w : V x [⋀^Fin k]→L[ℝ] ℝ) :
-          g x v w = alternatingFormInner (V x) k v w := rfl
-      intro x
-      let e := trivializationAt (F [⋀^Fin k]→L[ℝ] ℝ) (fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) x
-      have hx : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt
-        (F [⋀^Fin k]→L[ℝ] ℝ) (fun y ↦ V y [⋀^Fin k]→L[ℝ] ℝ) x
-      -- The inverse chart applied to a fixed model form is a `C^n` section near `x`.
-      have hsec (c : F [⋀^Fin k]→L[ℝ] ℝ) : ContMDiffAt I (I.prod 𝓘(ℝ, F [⋀^Fin k]→L[ℝ] ℝ)) n
-          (fun y ↦ TotalSpace.mk' (F [⋀^Fin k]→L[ℝ] ℝ) (E := fun z ↦ V z [⋀^Fin k]→L[ℝ] ℝ) y
-            (e.symm y c)) x := by
-        rw [contMDiffAt_section_iff]
-        refine (contMDiffAt_const (c := c)).congr_of_eventuallyEq ?_
-        filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-        exact congr(Prod.snd $(e.apply_mk_symm hy c))
-      rw [contMDiffAt_hom_bundle]
-      refine ⟨contMDiffAt_id, contMDiffAt_clm_apply.2 fun u ↦
-        contMDiffAt_clm_apply.2 fun w ↦ ?_⟩
-      refine (ContMDiffAt.alternatingFormInner_bundle (hsec u) (hsec w)).congr_of_eventuallyEq ?_
-      filter_upwards [e.open_baseSet.mem_nhds hx] with y hy
-      rw [inCoordinates_apply_eq₂ (F₃ := ℝ) (E₃ := fun _ : M ↦ ℝ) hy hy (by simp)]
-      simp [hg, e]⟩ :
+    (⟨g, fun _ ↦ Manifold.contMDiffAt_bilinearField_of_apply₂ fun _ _ hα hβ ↦
+      hα.alternatingFormInner_bundle hβ⟩ :
       Manifold.BilinearSection I (F [⋀^Fin k]→L[ℝ] ℝ) (fun x ↦ V x [⋀^Fin k]→L[ℝ] ℝ) ℝ n)
     ((Manifold.mem_positiveDefiniteBilinearSections _).2
       ⟨(Manifold.mem_symmetricBilinearSections _).2 fun _ v w ↦ alternatingFormInner_comm v w,
