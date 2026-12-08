@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Superlevel
 public import TauCeti.MeasureTheory.Integral.Marcinkiewicz.TruncationMoments
 import TauCeti.Analysis.MeanInequalities.PowerBalance
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Marcinkiewicz interpolation with explicit constants
@@ -260,15 +261,6 @@ private theorem sub_radialRetraction_add_radialRetraction {α E : Type*} [Semino
     ((fun x => f x - radialRetraction l (f x)) + fun x => radialRetraction l (f x)) = f :=
   funext fun _ => sub_add_cancel _ _
 
-/-- For `0 < p` and `f ∈ Lᵖ`, the integral `∫ ‖f‖ ^ p dμ` is finite. -/
-private theorem lintegral_rpow_eNorm_ne_top_of_memLp_ofReal {α E : Type*} [MeasurableSpace α]
-    {μ : Measure α} [SeminormedAddCommGroup E] {f : α → E} {p : ℝ} (hp : 0 < p)
-    (hf : MemLp f (ENNReal.ofReal p) μ) : ∫⁻ x, ‖f x‖ₑ ^ p ∂μ ≠ ∞ := by
-  have h := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top (ENNReal.ofReal_pos.2 hp).ne'
-    ENNReal.ofReal_ne_top hf.eLpNorm_lt_top
-  rw [ENNReal.toReal_ofReal hp.le] at h
-  exact h.ne
-
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
   [SeminormedAddCommGroup E] [NormedSpace ℝ E] {T : (α → E) → β → ℝ≥0∞} {f : α → E}
   {s p r c d e t l : ℝ} {A₀ A₁ : ℝ≥0∞}
@@ -456,9 +448,10 @@ theorem eLorentzNorm_top_rpow_le_of_rpow_mul_meas_lt_le_of_memLorentz
       simpa only [eNorm_eq_self] using rpow_mul_meas_lt_le_of_rpow_mul_meas_lt_le_of_memLorentz
         hadd hweak₀ hweak₁ hf hs hsp hpr hc hd he hde ht
 
-/-- **Marcinkiewicz interpolation at the optimal scale, strong form.** Under the hypotheses of
-`TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_of_memLp`, with finite constants `A₀` and `A₁`,
-for every `f ∈ Lᵖ` and all splitting weights `d, e > 0` with `d + e ≤ 1`
+/-- **Marcinkiewicz interpolation at the optimal scale, strong form.** Under the subadditivity and
+weak-type endpoint hypotheses of `TauCeti.lintegral_rpow_le_of_rpow_mul_meas_lt_le_of_memLp`,
+with finite constants `A₀` and `A₁` but no splitting scale `c` to supply, for every `f ∈ Lᵖ` and
+all splitting weights `d, e > 0` with `d + e ≤ 1`
 
 `∫ (T f) ^ p dν ≤ K A₀ ^ ((r - p) / (r - s)) A₁ ^ ((p - s) / (r - s)) ∫ ‖f‖ ^ p dμ`,
 
@@ -488,8 +481,9 @@ theorem lintegral_rpow_le_mul_rpow_mul_rpow_of_rpow_mul_meas_lt_le_of_memLp
         hde
 
 /-- **Marcinkiewicz interpolation at the optimal scale, distributional weak form.** Under the
-hypotheses of `TauCeti.lintegral_rpow_le_mul_rpow_mul_rpow_of_rpow_mul_meas_lt_le_of_memLp`, for
-every `f ∈ L^{p, ∞}` and every height `t > 0`
+operator and exponent hypotheses of
+`TauCeti.lintegral_rpow_le_mul_rpow_mul_rpow_of_rpow_mul_meas_lt_le_of_memLp`, but with
+`f ∈ L^{p, ∞}` (`MemLorentz`) in place of `f ∈ Lᵖ`, for every height `t > 0`
 
 `t ^ p ν {T f > t} ≤ K A₀ ^ ((r - p) / (r - s)) A₁ ^ ((p - s) / (r - s)) ‖f‖_{p, ∞} ^ p`,
 
@@ -512,9 +506,10 @@ theorem rpow_mul_meas_lt_le_mul_rpow_mul_rpow_of_rpow_mul_meas_lt_le_of_memLoren
       rpow_mul_meas_lt_le_of_rpow_mul_meas_lt_le_of_memLorentz hadd hweak₀ hweak₁ hf hs hsp hpr
         hc hd he hde ht
 
-/-- **Marcinkiewicz interpolation at the optimal scale, weak form.** Under the hypotheses of
-`TauCeti.lintegral_rpow_le_mul_rpow_mul_rpow_of_rpow_mul_meas_lt_le_of_memLp`, for every
-`f ∈ L^{p, ∞}` with a.e. measurable image `T f`
+/-- **Marcinkiewicz interpolation at the optimal scale, weak form.** Under the operator and
+exponent hypotheses of
+`TauCeti.lintegral_rpow_le_mul_rpow_mul_rpow_of_rpow_mul_meas_lt_le_of_memLp`, but with
+`f ∈ L^{p, ∞}` (`MemLorentz`) in place of `f ∈ Lᵖ`, and with a.e. measurable image `T f`
 
 `‖T f‖_{p, ∞} ^ p ≤ K A₀ ^ ((r - p) / (r - s)) A₁ ^ ((p - s) / (r - s)) ‖f‖_{p, ∞} ^ p`,
 
@@ -552,9 +547,9 @@ variable {θ : ℝ} {Aₛ Aᵣ : ℝ≥0}
 include hadd hweak₀ hweak₁
 
 /-- **The Marcinkiewicz interpolation theorem with explicit constant, strong form.** Let `T` be
-subadditive on `Lˢ + Lʳ`, of weak type `(s, s)` with norm constant `Aₛ` and of weak type `(r, r)`
-with norm constant `Aᵣ`, where `0 < s < p < r` and `1 / p = (1 - θ) / s + θ / r`. Then for every
-`f ∈ Lᵖ`
+a.e. subadditive on pairs `g ∈ Lˢ`, `h ∈ Lʳ`, of weak type `(s, s)` with norm constant `Aₛ`
+and of weak type `(r, r)` with norm constant `Aᵣ`, where `0 < s < p < r` and
+`1 / p = (1 - θ) / s + θ / r`. Then for every `f ∈ Lᵖ`
 
 `∫ (T f) ^ p dν ≤ K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ∫ ‖f‖ ^ p dμ`,
 
@@ -584,8 +579,9 @@ theorem lintegral_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_me
     (div_pos ((hs.trans hsp).trans hpr) (sub_pos.2 hpr)).le] at h
 
 /-- **The Marcinkiewicz interpolation theorem with explicit constant, weak form.** Under the
-hypotheses of `TauCeti.lintegral_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLp`,
-for every `f ∈ L^{p, ∞}` with a.e. measurable image `T f`
+operator and exponent hypotheses of
+`TauCeti.lintegral_rpow_le_mul_div_rpow_mul_div_rpow_of_rpow_mul_meas_lt_le_of_memLp`, but with
+`f ∈ L^{p, ∞}` (`MemLorentz`) in place of `f ∈ Lᵖ`, and with a.e. measurable image `T f`
 
 `‖T f‖_{p, ∞} ^ p ≤ K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ‖f‖_{p, ∞} ^ p`,
 
