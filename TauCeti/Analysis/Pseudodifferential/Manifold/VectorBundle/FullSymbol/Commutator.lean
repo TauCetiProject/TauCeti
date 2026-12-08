@@ -27,7 +27,10 @@ point `y` of the chart target and a frequency `η`, read in the chart and the fr
 at `(y, η)`, where `a_{m'}`, `a_{m'-1}` and `b_m`, `b_{m-1}` are the first two homogeneous terms of
 `a` and `b` (`TauCeti.HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_lie_apply`). This is
 the Euclidean commutator formula `TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator`
-derived for the operators themselves. Commuting principal symbols do not remove the commutators of
+derived for the operators themselves. The same formula for the symbols of exact chart
+compressions of `P` and `Q`, tied to two fixed cutoffs, is
+`TauCeti.sectionClassicalPrincipalSymbol_lie_of_commute`; full symbols represent `P` and `Q` for
+every pair of cutoffs at once. Commuting principal symbols do not remove the commutators of
 the principal terms with the subprincipal terms: the formula involves the full symbols, not only
 the principal symbols of `P` and `Q`. When the full symbol of `P` is central, as for a scalar
 symbol times the identity, these commutators vanish and the formula is `-i` times the Poisson
@@ -106,12 +109,9 @@ private theorem comp_coefficient_principal_comm
       (b.principal.coefficient (y, η)).comp (a.principal.coefficient (y, η)) := by
   have hz : e.symm y ∈ t.baseSet := hE (e.map_target hy)
   ext v
-  have h := LinearMap.congr_fun (hPQ (e.symm y)
-    ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm y)))).eq
-    (t.symmL ℂ (e.symm y) v)
-  simp only [Module.End.mul_eq_comp, LinearMap.comp_apply] at h
   simp only [ContinuousLinearMap.comp_apply, ha.coefficient_principal_apply hP hy,
-    hb.coefficient_principal_apply hQ hy, t.symmL_continuousLinearMapAt hz, h]
+    hb.coefficient_principal_apply hQ hy, t.symmL_apply hz]
+  exact continuousLinearMapAt_sectionClassicalPrincipalSymbol_symm_comm t (hPQ _ _) hz v
 
 /-- **The localized commutator.** Let `χ` be equal to `1` near the support of `φ`, and let `c₀`
 be a classical symbol of order `m' + m - 1` whose inclusion is the commutator symbol
@@ -180,7 +180,14 @@ covector `⟪η, ·⟫ ∘ de_z`, read in the frame `t`, is
 `-i ∑ⱼ (∂_{ξⱼ} a_{m'} ∂_{xⱼ} b_m - ∂_{ξⱼ} b_m ∂_{xⱼ} a_{m'}) + [a_{m'}, b_{m-1}] + [a_{m'-1}, b_m]`
 
 at `(y, η)`, for the first two homogeneous terms `a_{m'}`, `a_{m'-1}` of `a` and `b_m`, `b_{m-1}`
-of `b`. -/
+of `b`.
+
+`TauCeti.sectionClassicalPrincipalSymbol_lie_of_commute` is the same formula for the symbols of the
+exact chart compressions `u ↦ χ · t (P (t⁻¹ ((χ₂ u) ∘ e))) ∘ e⁻¹` of `P` and `Q`. Neither theorem is
+a case of the other: those compression symbols have compact spatial support and represent `P` and
+`Q` only through the cutoffs `χ` and `χ₂`, so they are not full symbols, and a full symbol is not
+the exact symbol of a compression, whose second homogeneous term near `y` would first have to be
+matched with that of the full symbol. -/
 theorem HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_lie_apply
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m')
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)

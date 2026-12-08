@@ -374,6 +374,23 @@ variable [FiniteDimensional ℂ V] {m' : ℝ}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (t : Trivialization V (π V E)) [MemTrivializationAtlas t] (hE : e.source ⊆ t.baseSet)
 
+/-- **Commuting principal symbols, read in a frame.** At a covector `ξ ∈ T*ₓM` where the principal
+symbols of `P` and `Q` commute, their readings `t ∘ σ(x, ξ) ∘ t⁻¹` in a frame `t` of `E` over
+`x` commute as well. -/
+theorem continuousLinearMapAt_sectionClassicalPrincipalSymbol_symm_comm {m : ℝ} {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
+    (hPQ : Commute (sectionClassicalPrincipalSymbol m' P x ξ)
+      (sectionClassicalPrincipalSymbol m Q x ξ)) (hx : x ∈ t.baseSet) (v : V) :
+    t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m' P x ξ
+        (t.symm x (t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m Q x ξ
+          (t.symm x v))))) =
+      t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m Q x ξ
+        (t.symm x (t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m' P x ξ
+          (t.symm x v))))) := by
+  have hst (w : E x) : t.symm x (t.continuousLinearMapAt ℂ x w) = w := by
+    rw [← t.symmL_apply (R := ℂ) hx, t.symmL_continuousLinearMapAt hx]
+  rw [hst, hst, ← mul_apply_eq_comp, hPQ.eq, mul_apply_eq_comp]
+
 /-- The principal symbols of the chart symbols of two operators with commuting principal symbols
 commute. -/
 private theorem principal_comp_eq_of_quantizeSchwartzValue_eq {m : ℝ}
@@ -397,19 +414,14 @@ private theorem principal_comp_eq_of_quantizeSchwartzValue_eq {m : ℝ}
   · -- In the chart, `σ(a)` and `σ(b)` are `σ(P)` and `σ(Q)` read in the frame, times cutoffs.
     have hx : e.symm y ∈ e.source := e.map_target hy
     have hxE : e.symm y ∈ t.baseSet := hE hx
-    have hc := (hPQ (e.symm y) ((innerSL ℝ η).comp
-      (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm y)))).eq
-    have hst (w : E (e.symm y)) :
-        t.symm (e.symm y) (t.continuousLinearMapAt ℂ (e.symm y) w) = w := by
-      rw [← t.symmL_apply (R := ℂ) hxE, t.symmL_continuousLinearMapAt hxE]
     rw [← e.right_inv hy]
     ext1 w
-    have hcw := LinearMap.congr_fun hc (t.symm (e.symm y) w)
-    simp only [Module.End.mul_eq_comp, LinearMap.comp_apply] at hcw
     simp only [ContinuousLinearMap.comp_apply,
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hQ hE hb hx,
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hP hE ha hx,
-      t.symm_apply_smul hxE, map_smul, hst, hcw]
+      t.symm_apply_smul hxE, map_smul]
+    rw [continuousLinearMapAt_sectionClassicalPrincipalSymbol_symm_comm t (hPQ _ _) hxE,
+      smul_comm]
   · -- Off the chart, both chart symbols vanish.
     have hzero {k : ℝ} (c : ClassicalSymbol n V V k) {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
         Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -490,7 +502,15 @@ symbol of `⁅P, Q⁆` at the covector `⟪η, ·⟫ ∘ de_x`, read in the fram
 at `(e x, η)`, where `a_{m'-1}` and `b_{m-1}` are the second homogeneous terms of `a` and `b`. The
 first sum is the matrix Poisson bracket of the principal symbols; unlike for scalar operators
 (`TauCeti.chartClassicalPrincipalSymbol_lie`), the commutators of a principal with a subprincipal
-term remain, although the principal symbols commute. -/
+term remain, although the principal symbols commute.
+
+The same formula for full symbols of `P` and `Q` in the chart and the frame, whose chart
+quantizations represent `P` and `Q` for every pair of cutoffs, is
+`TauCeti.HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_lie_apply`. Neither theorem is
+a case of the other: `a` and `b` here have compact spatial support and represent `P` and `Q` only
+through the cutoffs `χ` and `χ₂`, so they are not full symbols, and a full symbol is not the exact
+symbol of a compression, whose second homogeneous term near `e x` would first have to be matched
+with that of the full symbol. -/
 theorem sectionClassicalPrincipalSymbol_lie_of_commute {m : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m')
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
