@@ -8,10 +8,14 @@ module
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 
 /-!
-# Bounded perturbations of spectral integrals
+# Everywhere-defined perturbations of spectral integrals
 
-Adding a bounded Borel symbol preserves the maximal second-moment domain. The existing
-spectral sum extension therefore becomes an equality of entire partial operators.
+Adding a measurable symbol whose spectral integral is everywhere defined preserves
+the maximal second-moment domain. The original sum extension gives equality of entire
+partial maps. Bounded Borel perturbations specialize this result.
+
+The finite-moment and sum-extension laws in `SpectralIntegral.lean` supply the proof;
+L² addition and subtraction are reused from Mathlib.
 
 ## References
 
@@ -27,22 +31,43 @@ namespace TauCeti.ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- Adding a bounded Borel symbol preserves the entire domain of a spectral integral. -/
-theorem spectralIntegral_add_boundedBorelFunction_domain (P : ProjValMeasure X H)
-    {f : X → ℂ} (hf : Measurable f) (g : BoundedBorelFunction X) :
-    (P.spectralIntegral (f + g) (hf.add g.measurable)).domain =
+/-- An everywhere-defined second spectral integral preserves the maximal domain under addition. -/
+theorem spectralIntegral_add_domain_of_domain_eq_top (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
+    (hfull : (P.spectralIntegral g hg).domain = ⊤) :
+    (P.spectralIntegral (f + g) (hf.add hg)).domain =
       (P.spectralIntegral f hf).domain := by
   ext x
-  have hg : MemLp (g : X → ℂ) 2 (P.diag x) := by
-    apply (P.mem_spectralIntegral_domain_iff_memLp g.measurable x).1
-    rw [P.spectralIntegral_coe_boundedBorelFunction]
+  have hgx : MemLp g 2 (P.diag x) := by
+    apply (P.mem_spectralIntegral_domain_iff_memLp hg x).1
+    rw [hfull]
     exact Submodule.mem_top
   rw [P.mem_spectralIntegral_domain_iff_memLp, P.mem_spectralIntegral_domain_iff_memLp]
   constructor
   · intro hfg
-    simpa only [add_sub_cancel_right] using hfg.sub hg
+    simpa only [add_sub_cancel_right] using hfg.sub hgx
   · intro hfx
-    exact hfx.add hg
+    exact hfx.add hgx
+
+/-- Addition with an everywhere-defined second spectral integral gives equality of entire
+partial maps on the original first domain. -/
+theorem spectralIntegral_add_of_domain_eq_top (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
+    (hfull : (P.spectralIntegral g hg).domain = ⊤) :
+    P.spectralIntegral (f + g) (hf.add hg) =
+      P.spectralIntegral f hf + P.spectralIntegral g hg := by
+  symm
+  apply LinearPMap.eq_of_le_of_domain_eq (P.add_le_spectralIntegral_add hf hg)
+  rw [LinearPMap.add_domain, hfull, inf_top_eq,
+    P.spectralIntegral_add_domain_of_domain_eq_top hf hg hfull]
+
+/-- Adding a bounded Borel symbol preserves the entire domain of a spectral integral. -/
+@[simp] theorem spectralIntegral_add_boundedBorelFunction_domain (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (g : BoundedBorelFunction X) :
+    (P.spectralIntegral (f + g) (hf.add g.measurable)).domain =
+      (P.spectralIntegral f hf).domain := by
+  apply P.spectralIntegral_add_domain_of_domain_eq_top hf g.measurable
+  rw [P.spectralIntegral_coe_boundedBorelFunction, LinearMap.toPMap_domain]
 
 /-- The spectral integral of a symbol plus a bounded Borel symbol equals the natural sum
 of the unbounded spectral integral and the everywhere-defined bounded integral. -/
@@ -50,10 +75,8 @@ theorem spectralIntegral_add_boundedBorelFunction (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (g : BoundedBorelFunction X) :
     P.spectralIntegral (f + g) (hf.add g.measurable) =
       P.spectralIntegral f hf + (P.integral g).toPMap ⊤ := by
-  rw [← P.spectralIntegral_coe_boundedBorelFunction]
-  symm
-  apply LinearPMap.eq_of_le_of_domain_eq (P.add_le_spectralIntegral_add hf g.measurable)
-  rw [LinearPMap.add_domain, P.spectralIntegral_coe_boundedBorelFunction,
-    LinearMap.toPMap_domain, inf_top_eq, P.spectralIntegral_add_boundedBorelFunction_domain]
+  simpa only [P.spectralIntegral_coe_boundedBorelFunction] using
+    P.spectralIntegral_add_of_domain_eq_top hf g.measurable
+      (by rw [P.spectralIntegral_coe_boundedBorelFunction, LinearMap.toPMap_domain])
 
 end TauCeti.ProjValMeasure
