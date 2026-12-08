@@ -104,6 +104,13 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   `0 ≤ r` with `r² ≤ 6`, the partial sums of the alternating series
   `Φ(r) − 1/2 = (r / √(2π)) ∑ₙ (-1)ⁿ (r²/2)ⁿ / (n! (2n + 1))` with an even or odd number of terms
   bound `Φ(r) − 1/2` from below or above.
+* `TauCeti.Probability.sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub` and
+  `TauCeti.Probability.cdf_gaussianReal_sub_le_sub_mul_gaussianPDFReal` — the mean-value bounds
+  `(b − a) φ_{m,v}(b) ≤ Φ_{m,v}(b) − Φ_{m,v}(a) ≤ (b − a) φ_{m,v}(a)` for `m ≤ a ≤ b`, where the
+  density decreases.
+* `TauCeti.Probability.sum_sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub` and
+  `TauCeti.Probability.cdf_gaussianReal_sub_le_sum_sub_mul_gaussianPDFReal` — the same bounds
+  summed over a grid `m ≤ a₀ ≤ ⋯ ≤ aₙ`, as lower and upper Riemann sums of the density.
 * `TauCeti.Probability.measureReal_le_of_hasLaw_gaussianReal` — the random-variable corollary.
 
 ## References
@@ -114,6 +121,9 @@ over `Set.Iic x` is then the limit of those interval integrals, using
   Probabilités XXXIII, Lecture Notes in Math. 1709, Springer, 1999, inequality (1.6), the bound
   `1 − Φ(r) ≤ e^{−r²/2}`.
 * NIST Digital Library of Mathematical Functions, §7.8.
+* The upper bound `Φ(b) ≤ Φ(a) + (b − a) φ(a)` for the standard Gaussian, and its summation over a
+  grid, also appear in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
+  `LeanMlir/Proofs/Certificates/Smoothing/PhiBounds.lean`, `stdNormalCDF_panel`, BSD-3 licensed).
 -/
 
 public section
@@ -750,6 +760,70 @@ theorem cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one {r : ℝ} (hr
   rw [Real.div_sqrt_sq zero_le_two] at h
   rw [cdf_gaussianReal_zero_one, hc]
   linarith
+
+/-- Mean-value lower bound for a Gaussian cdf to the right of the mean: since the density
+`φ_{m,v}` decreases on `[m, ∞)`, for `m ≤ a ≤ b` the mass of `(a, b]` is at least
+`(b - a) φ_{m,v}(b)`. At `v = 0` both sides vanish. -/
+theorem sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub (m : ℝ) (v : ℝ≥0) {a b : ℝ}
+    (ha : m ≤ a) (hab : a ≤ b) :
+    (b - a) * gaussianPDFReal m v b ≤ cdf (gaussianReal m v) b - cdf (gaussianReal m v) a := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [cdf_gaussianReal_zero, cdf_gaussianReal_zero]
+    simp [ha, ha.trans hab]
+  rw [mul_comm]
+  refine (convex_Icc a b).mul_sub_le_image_sub_of_le_deriv
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).continuousAt.continuousWithinAt)
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).differentiableAt.differentiableWithinAt)
+    (fun x hx => ?_) a (left_mem_Icc.2 hab) b (right_mem_Icc.2 hab) hab
+  rw [interior_Icc] at hx
+  rw [(hasDerivAt_cdf_gaussianReal m hv x).deriv]
+  exact antitoneOn_gaussianPDFReal m v (ha.trans hx.1.le) (ha.trans hab) hx.2.le
+
+/-- Mean-value upper bound for a Gaussian cdf to the right of the mean: since the density
+`φ_{m,v}` decreases on `[m, ∞)`, for `m ≤ a ≤ b` the mass of `(a, b]` is at most
+`(b - a) φ_{m,v}(a)`. At `v = 0` both sides vanish. -/
+theorem cdf_gaussianReal_sub_le_sub_mul_gaussianPDFReal (m : ℝ) (v : ℝ≥0) {a b : ℝ}
+    (ha : m ≤ a) (hab : a ≤ b) :
+    cdf (gaussianReal m v) b - cdf (gaussianReal m v) a ≤ (b - a) * gaussianPDFReal m v a := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · rw [cdf_gaussianReal_zero, cdf_gaussianReal_zero]
+    simp [ha, ha.trans hab]
+  rw [mul_comm]
+  refine (convex_Icc a b).image_sub_le_mul_sub_of_deriv_le
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).continuousAt.continuousWithinAt)
+    (fun x _ => (hasDerivAt_cdf_gaussianReal m hv x).differentiableAt.differentiableWithinAt)
+    (fun x hx => ?_) a (left_mem_Icc.2 hab) b (right_mem_Icc.2 hab) hab
+  rw [interior_Icc] at hx
+  rw [(hasDerivAt_cdf_gaussianReal m hv x).deriv]
+  exact antitoneOn_gaussianPDFReal m v ha (ha.trans hx.1.le) hx.1.le
+
+/-- Lower Riemann sum for a Gaussian cdf to the right of the mean: for a grid
+`m ≤ a 0 ≤ a 1 ≤ ⋯ ≤ a n`, the increment `Φ_{m,v}(a n) - Φ_{m,v}(a 0)` is at least the sum of
+`(a (i + 1) - a i) φ_{m,v}(a (i + 1))`, the density taken at the right endpoint of each panel. -/
+theorem sum_sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub (m : ℝ) (v : ℝ≥0) {a : ℕ → ℝ}
+    {n : ℕ} (h0 : m ≤ a 0) (ha : MonotoneOn a (Iic n)) :
+    ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a (i + 1)) ≤
+      cdf (gaussianReal m v) (a n) - cdf (gaussianReal m v) (a 0) := by
+  rw [← Finset.sum_range_sub (fun i => cdf (gaussianReal m v) (a i))]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [Finset.mem_range] at hi
+  exact sub_mul_gaussianPDFReal_le_cdf_gaussianReal_sub m v
+    (h0.trans (ha (mem_Iic.2 (Nat.zero_le n)) (mem_Iic.2 hi.le) (Nat.zero_le i)))
+    (ha (mem_Iic.2 hi.le) (mem_Iic.2 hi) i.le_succ)
+
+/-- Upper Riemann sum for a Gaussian cdf to the right of the mean: for a grid
+`m ≤ a 0 ≤ a 1 ≤ ⋯ ≤ a n`, the increment `Φ_{m,v}(a n) - Φ_{m,v}(a 0)` is at most the sum of
+`(a (i + 1) - a i) φ_{m,v}(a i)`, the density taken at the left endpoint of each panel. -/
+theorem cdf_gaussianReal_sub_le_sum_sub_mul_gaussianPDFReal (m : ℝ) (v : ℝ≥0) {a : ℕ → ℝ}
+    {n : ℕ} (h0 : m ≤ a 0) (ha : MonotoneOn a (Iic n)) :
+    cdf (gaussianReal m v) (a n) - cdf (gaussianReal m v) (a 0) ≤
+      ∑ i ∈ Finset.range n, (a (i + 1) - a i) * gaussianPDFReal m v (a i) := by
+  rw [← Finset.sum_range_sub (fun i => cdf (gaussianReal m v) (a i))]
+  refine Finset.sum_le_sum fun i hi => ?_
+  rw [Finset.mem_range] at hi
+  exact cdf_gaussianReal_sub_le_sub_mul_gaussianPDFReal m v
+    (h0.trans (ha (mem_Iic.2 (Nat.zero_le n)) (mem_Iic.2 hi.le) (Nat.zero_le i)))
+    (ha (mem_Iic.2 hi.le) (mem_Iic.2 hi) i.le_succ)
 
 /-- A random variable with a Gaussian law of nonzero variance has the error-function cumulative
 distribution function. -/
