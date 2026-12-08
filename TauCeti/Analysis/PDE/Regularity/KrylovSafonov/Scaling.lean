@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Harnack
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Holder
-import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -80,8 +80,37 @@ private theorem sum_smul_one_mul_fderiv_fderiv_norm_sub_sq (c : ℝ) (x₀ x : E
       2 * Fintype.card ι * c := by
   simp_rw [sub_eq_add_neg]
   rw [fderiv_fderiv_comp_add_right (fun z : EuclideanSpace ℝ ι ↦ ‖z‖ ^ 2)]
-  simp [TauCeti.fderiv_fderiv_norm_sq_apply, Matrix.one_apply, EuclideanSpace.inner_single_left]
+  have h := sum_mul_fderiv_fderiv_add_fderiv_norm_sq (A := c • (1 : Matrix ι ι ℝ)) (x := x + -x₀)
+    (v := 0)
+  simp only [map_zero, add_zero, inner_zero_right, mul_zero, Matrix.trace_smul, Matrix.trace_one,
+    smul_eq_mul] at h
+  rw [h]
   ring
+
+omit [DecidableEq ι] in
+/-- A coordinate of a point of `EuclideanSpace ℝ ι` is bounded in absolute value by its norm. -/
+private theorem abs_apply_le_norm (y : EuclideanSpace ℝ ι) (i : ι) : |y i| ≤ ‖y‖ := by
+  simpa using PiLp.norm_apply_le y i
+
+/-- The vector `(r/2) eᵢ` has norm `r/2`. -/
+private theorem norm_single_half {r : ℝ} (hr : 0 < r) (i : ι) :
+    ‖EuclideanSpace.single i (r / 2)‖ = r / 2 := by
+  rw [PiLp.norm_single, Real.norm_of_nonneg (by positivity)]
+
+/-- The test points `x₀ ± (r/2) eᵢ` lie in `B(x₀, r)`, at distance `r` from each other. -/
+private theorem add_sub_single_half_mem_ball (x₀ : EuclideanSpace ℝ ι) {r : ℝ} (hr : 0 < r)
+    (i : ι) :
+    x₀ + EuclideanSpace.single i (r / 2) ∈ ball x₀ r ∧
+      x₀ - EuclideanSpace.single i (r / 2) ∈ ball x₀ r ∧
+      dist (x₀ + EuclideanSpace.single i (r / 2)) (x₀ - EuclideanSpace.single i (r / 2)) = r := by
+  have he := norm_single_half hr i
+  refine ⟨?_, ?_, ?_⟩
+  · rw [mem_ball, dist_eq_norm, add_sub_cancel_left, he]
+    linarith
+  · rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, he]
+    linarith
+  · rw [dist_eq_norm, add_sub_sub_cancel, ← two_smul ℝ, norm_smul, he, Real.norm_two]
+    ring
 
 /-- **The Krylov–Safonov Hölder estimate is quantitative in `sup |u|`.** Let `n ≥ 1` be the
 dimension, `0 < λ ≤ Λ`, `r > 0` and `α ≥ 0`. There is no constant `K` such that every bounded
@@ -114,26 +143,15 @@ theorem not_exists_forall_holderOnWith_of_sum_mul_fderiv_fderiv_eq_zero [Nonempt
     ⟨t * (‖x₀‖ + 2 * r), fun y hy ↦ by
       rw [hℓ, abs_mul, abs_of_nonneg ht0]
       refine mul_le_mul_of_nonneg_left ?_ ht0
-      calc |y i| ≤ ‖y‖ := by simpa using PiLp.norm_apply_le y i
+      calc |y i| ≤ ‖y‖ := abs_apply_le_norm y i
         _ ≤ ‖x₀‖ + 2 * r := by
           have := norm_le_norm_add_norm_sub' y x₀
           rw [← dist_eq_norm] at this
           linarith [mem_ball.1 hy]⟩
     (fun x _ ↦ by simp [ℓ.fderiv_fderiv])
   -- The values at `x₀ ± (r/2) eᵢ`, at distance `r`, differ by `t r`.
+  obtain ⟨hmem, hmem', hd⟩ := add_sub_single_half_mem_ball x₀ hr i
   set e : EuclideanSpace ℝ ι := EuclideanSpace.single i (r / 2)
-  have he : ‖e‖ = r / 2 := by
-    rw [PiLp.norm_single, Real.norm_of_nonneg (by positivity)]
-  have hmem : x₀ + e ∈ ball x₀ r := by
-    rw [mem_ball, dist_eq_norm, add_sub_cancel_left, he]
-    linarith
-  have hmem' : x₀ - e ∈ ball x₀ r := by
-    rw [mem_ball, dist_eq_norm, sub_sub_cancel_left, norm_neg, he]
-    linarith
-  have hd : dist (x₀ + e) (x₀ - e) = r := by
-    rw [dist_eq_norm, add_sub_sub_cancel, ← two_smul ℝ, norm_smul, he]
-    norm_num
-    ring
   have hval : dist (ℓ (x₀ + e)) (ℓ (x₀ - e)) = t * r := by
     rw [hℓ, hℓ]
     simp only [e, PiLp.add_apply, PiLp.sub_apply, PiLp.single_apply, ite_true, Real.dist_eq]
@@ -179,22 +197,14 @@ theorem not_exists_forall_holderOnWith_of_sum_mul_fderiv_fderiv_eq [Nonempty ι]
     ℓ.contDiff.contDiffOn
     (fun y hy ↦ by
       rw [hℓ]
-      calc |y i| ≤ ‖y‖ := by simpa using PiLp.norm_apply_le y i
+      calc |y i| ≤ ‖y‖ := abs_apply_le_norm y i
         _ ≤ 2 * r := (mem_ball_zero_iff.1 hy).le)
     (fun x _ ↦ by simp [ℓ.fderiv_fderiv]) MemLp.zero
   rw [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, zero_div, add_zero] at hhol
   -- The values at `± (r/2) eᵢ` differ by `r`, at distance `r`.
+  obtain ⟨hmem, hmem', hd⟩ := add_sub_single_half_mem_ball 0 hr i
   set e : EuclideanSpace ℝ ι := EuclideanSpace.single i (r / 2)
-  have he : ‖e‖ = r / 2 := by
-    rw [PiLp.norm_single, Real.norm_of_nonneg (by positivity)]
-  have hmem : e ∈ ball (0 : EuclideanSpace ℝ ι) r := mem_ball_zero_iff.2 (by linarith)
-  have hmem' : -e ∈ ball (0 : EuclideanSpace ℝ ι) r :=
-    mem_ball_zero_iff.2 (by rw [norm_neg]; linarith)
-  have hd : dist e (-e) = r := by
-    rw [dist_eq_norm, sub_neg_eq_add, ← two_smul ℝ, norm_smul, he]
-    norm_num
-    ring
-  have hval : dist (ℓ e) (ℓ (-e)) = r := by
+  have hval : dist (ℓ (0 + e)) (ℓ (0 - e)) = r := by
     simp [hℓ, e, Real.dist_eq, abs_of_pos hr]
   have h := hhol.dist_le hmem hmem'
   rw [hval, hd, Real.coe_toNNReal'] at h
@@ -209,9 +219,8 @@ theorem not_exists_forall_holderOnWith_of_sum_mul_fderiv_fderiv_eq [Nonempty ι]
         (by positivity)) (by positivity)), zero_mul]
       positivity
     · rw [max_eq_left (by positivity), max_eq_left hC0, mul_assoc C, mul_assoc C, hpow]
-      ring_nf
-      exact le_rfl
-  nlinarith [h.trans hbound]
+      exact le_of_eq (by ring)
+  nlinarith [h.trans hbound, mul_lt_mul_of_pos_right hlt hr]
 
 /-- **The Krylov–Safonov Harnack inequality needs the datum.** Let `n ≥ 1` be the dimension,
 `0 < λ ≤ Λ` and `r > 0`. There is no constant `C` such that every nonnegative `C²` solution `u`
@@ -235,12 +244,9 @@ theorem not_exists_forall_le_mul_of_sum_mul_fderiv_fderiv_eq [Nonempty ι]
   obtain ⟨i⟩ := ‹Nonempty ι›
   have : IsFiniteMeasure (volume.restrict (ball x₀ (2 * r))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  obtain ⟨hmem, -, -⟩ := add_sub_single_half_mem_ball x₀ hr i
+  have he := norm_single_half hr i
   set e : EuclideanSpace ℝ ι := EuclideanSpace.single i (r / 2)
-  have he : ‖e‖ = r / 2 := by
-    rw [PiLp.norm_single, Real.norm_of_nonneg (by positivity)]
-  have hmem : x₀ + e ∈ ball x₀ r := by
-    rw [mem_ball, dist_eq_norm, add_sub_cancel_left, he]
-    linarith
   have h := hC (a := fun _ ↦ lam • (1 : Matrix ι ι ℝ)) (u := fun y ↦ ‖y - x₀‖ ^ 2)
     (f := fun _ ↦ 2 * Fintype.card ι * lam)
     (uniformlyEllipticOn_const_smul_one _ hlam le_rfl hlamLam)
@@ -280,15 +286,16 @@ theorem not_exists_forall_le_mul_add_of_sum_mul_fderiv_fderiv_eq [Nonempty ι]
     (sub_ne_zero.2 hγ)
   have : IsFiniteMeasure (volume.restrict (ball (0 : EuclideanSpace ℝ ι) (2 * r))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  obtain ⟨hmem, -, -⟩ := add_sub_single_half_mem_ball 0 hr i
+  have he := norm_single_half hr i
   set e : EuclideanSpace ℝ ι := EuclideanSpace.single i (r / 2)
-  have he : ‖e‖ = r / 2 := by
-    rw [PiLp.norm_single, Real.norm_of_nonneg (by positivity)]
+  rw [zero_add] at hmem
   have h := hC (r := r) (x₀ := 0) (a := fun _ ↦ lam • (1 : Matrix ι ι ℝ))
     (u := fun y ↦ ‖y - 0‖ ^ 2) (f := fun _ ↦ 2 * n * lam) hr
     (uniformlyEllipticOn_const_smul_one _ hlam le_rfl hlamLam)
     ((contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)).contDiffOn
     (fun _ _ ↦ by positivity) (fun x _ ↦ sum_smul_one_mul_fderiv_fderiv_norm_sub_sq lam 0 x)
-    (memLp_const _) e (mem_ball_zero_iff.2 (by linarith)) 0 (mem_ball_self hr)
+    (memLp_const _) e hmem 0 (mem_ball_self hr)
   -- The `Lⁿ` norm of the datum on `B(0, 2 r)` is `2 n λ (2 r) |B(0, 1)|^(1/n)`.
   have hf : (eLpNorm (fun _ : EuclideanSpace ℝ ι ↦ 2 * n * lam) n
       (volume.restrict (ball (0 : EuclideanSpace ℝ ι) (2 * r)))).toReal =
