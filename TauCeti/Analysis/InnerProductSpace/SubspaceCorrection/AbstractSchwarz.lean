@@ -40,8 +40,8 @@ which is exempt from the strengthened Cauchy–Schwarz inequalities.
 * `TauCeti.isLeast_inner_ringInverse_sum_schwarzOp`: when the additive operator `P` is
   invertible, `⟪P⁻¹ u, u⟫` is the least value of `∑ i, ‖w i‖²` over the decompositions
   `u = ∑ i, Rt i (w i)`.
-* `TauCeti.schwarz_lower`: under a stable decomposition, `(C₀²)⁻¹ ‖u‖² ≤ ⟪P u, u⟫`, together with
-  the minimal-energy characterisation.
+* `TauCeti.IsStableDecomposition.inv_mul_norm_sq_le`: under a stable decomposition,
+  `(C₀²)⁻¹ ‖u‖² ≤ ⟪P u, u⟫`.
 * `TauCeti.norm_schwarzOp_le` and `TauCeti.norm_sum_schwarzOp_le`: `‖schwarzOp Rt i‖ ≤ ω`, and
   `‖∑ i, schwarzOp Rt i‖ ≤ ω ‖ε‖` for a family satisfying the strengthened inequalities.
 * `TauCeti.schwarz_upper`: `⟪P u, u⟫ ≤ ω (‖ε‖ + 1) ‖u‖²`.
@@ -233,16 +233,6 @@ theorem IsStableDecomposition.isUnit_sum_schwarzOp {Rt : ∀ i, Vi i →L[ℝ] V
   · exact ContinuousLinearMap.isUnit_of_coercive _ (inv_pos.2 (by positivity)) fun z ↦
       (h.inv_mul_norm_sq_le z).trans_eq (RCLike.re_to_real).symm
 
-/-- **The lower bound** (Toselli–Widlund, Lemma 2.5). Under a stable decomposition with constant
-`C₀`, the additive Schwarz operator `P = ∑ i, Pᵢ` satisfies `(C₀²)⁻¹ ‖u‖² ≤ ⟪P u, u⟫`, and
-`⟪P⁻¹ u, u⟫` is the least value of `∑ i, ‖w i‖²` over the decompositions
-`u = ∑ i, Rt i (w i)`. -/
-theorem schwarz_lower {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ : ℝ} (h : IsStableDecomposition Rt C₀) :
-    (∀ u : V, (C₀ ^ 2)⁻¹ * ‖u‖ ^ 2 ≤ ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ) ∧
-      ∀ u : V, IsLeast {t : ℝ | ∃ w : ∀ i, Vi i, u = ∑ i, Rt i (w i) ∧ t = ∑ i, ‖w i‖ ^ 2}
-        ⟪Ring.inverse (∑ i, schwarzOp Rt i) u, u⟫_ℝ :=
-  ⟨h.inv_mul_norm_sq_le, isLeast_inner_ringInverse_sum_schwarzOp h.isUnit_sum_schwarzOp⟩
-
 /-- **Local stability** (Toselli–Widlund, Assumption 2.4): `ω > 0` and `‖Rt i u‖² ≤ ω ‖u‖²` for
 `u` in the range of `(Rt i)†`. -/
 def IsLocallyStable (Rt : ∀ i, Vi i →L[ℝ] V) (ω : ℝ) : Prop :=
@@ -320,13 +310,12 @@ theorem isStrengthenedCauchySchwarz_iff {Rt : ∀ i, Vi i →L[ℝ] V}
   Iff.rfl
 
 /-- **The upper bound** (Toselli–Widlund, Lemma 2.6). Under the strengthened Cauchy–Schwarz
-inequalities and local stability, `‖Pᵢ‖ ≤ ω` for each `i`, and the additive Schwarz operator
+inequalities and local stability, the additive Schwarz operator
 `P = ∑ i, Pᵢ` satisfies `⟪P u, u⟫ ≤ ω (‖ε‖ + 1) ‖u‖²`. -/
 theorem schwarz_upper {Rt : ∀ i, Vi i →L[ℝ] V} {ε : Matrix (Fin N) (Fin N) ℝ} {ω : ℝ}
     (hε : IsStrengthenedCauchySchwarz Rt ε) (hω : IsLocallyStable Rt ω) :
-    (∀ i, ‖schwarzOp Rt i‖ ≤ ω) ∧
-      ∀ u : V, ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ ≤ ω * (‖ε‖ + 1) * ‖u‖ ^ 2 := by
-  refine ⟨hω.norm_schwarzOp_le, fun u ↦ ?_⟩
+    ∀ u : V, ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ ≤ ω * (‖ε‖ + 1) * ‖u‖ ^ 2 := by
+  intro u
   have hS : ‖∑ i : Fin N, schwarzOp Rt i.succ‖ ≤ ω * ‖ε‖ :=
     norm_sum_schwarzOp_le (Rt := fun i : Fin N ↦ Rt i.succ) hω.1.le
       (fun i j u v ↦ (le_abs_self _).trans (hε.2 i j u v)) fun i ↦ hω.2 i.succ
@@ -348,7 +337,7 @@ theorem spectrum_schwarz_subset {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ ω : ℝ}
   ⟨ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner _
       h₀.inv_mul_norm_sq_le hc,
     ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq _
-      (schwarz_upper hε hω).2 hc⟩
+      (schwarz_upper hε hω) hc⟩
 
 end Coarse
 
