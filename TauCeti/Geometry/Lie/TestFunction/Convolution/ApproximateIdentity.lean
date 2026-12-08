@@ -38,12 +38,10 @@ No invariance of `μ` is needed.
 
 ## Main results
 
-* `LieTestFunction.tendsto_fixedSupportSeminorm_convolution_smoothApproximateIdentity_sub`:
+* `TauCeti.LieTestFunction.tendsto_fixedSupportSeminorm_convolution_smoothApproximateIdentity_sub`:
   `u_U * a → a` in every fixed-support seminorm.
 * `TauCeti.LieTestFunction.tendsto_convolution_smoothApproximateIdentity`: `u_U * a → a` in the LF
   topology.
-* `exists_compacts_eventually_tsupport_convolution_smoothApproximateIdentity_subset`:
-  eventually the `u_U * a` are supported in one compact set containing the support of `a`.
 
 ## References
 
