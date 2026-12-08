@@ -24,21 +24,22 @@ When `σ` moreover preserves a rank-one discrete valuation of which `π` is a un
 condition `m λ ∈ ℤ` is also necessary (`LinearMap.HasNewtonSlopes.exists_int_card_mul_eq`). So
 the decreasing tuples of Newton slopes of isocrystals of height `n` are exactly the Newton vectors
 `TauCeti.IsNewtonVector` of height `n`. Over the fraction field `K(p, k)` of the Witt vectors of a
-perfect field (`WittVector.isNewtonVector_iff_exists_bijective_hasNewtonSlopes`, in
+perfect field (`WittVector.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes`, in
 `TauCeti.RingTheory.Isocrystal.DecentBasis.WittVector`) this says that every Newton vector is the
 Newton vector of an isocrystal: the existence half of the classification of isocrystals over an
 algebraically closed residue field by their Newton vectors.
 
 ## Main results
 
-* `LinearMap.HasNewtonSlopes.pi`: Newton slopes of a coordinatewise map on a finite product
+* `LinearMap.HasNewtonSlopes.piMap`: Newton slopes of a coordinatewise map on a finite product
   are the concatenation of the Newton slopes of its components.
 * `TauCeti.exists_bijective_hasNewtonSlopes`: every tuple with `m λ ∈ ℤ` for each slope `λ` of
   multiplicity `m` is the tuple of Newton slopes of a bijective `σ`-semilinear map on `L ^ ι`.
 * `TauCeti.exists_bijective_hasNewtonSlopes_iff`: for a uniformizer `π` of a discrete valuation
   preserved by `σ`, this condition is also necessary.
-* `TauCeti.isNewtonVector_iff_exists_bijective_hasNewtonSlopes`: the Newton vectors of height `n`
-  are exactly the decreasing tuples of Newton slopes of bijective `σ`-semilinear maps on `L ^ n`.
+* `TauCeti.isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes`: the Newton vectors
+  of height `n` are exactly the decreasing tuples of Newton slopes of bijective `σ`-semilinear
+  maps on `L ^ n`.
 
 ## References
 
@@ -58,7 +59,7 @@ variable {L : Type*} [Field L] {σ : L →+* L} {π : L} {J : Type*}
 /-- **Newton slopes of a direct sum.** If `σ` fixes `π ≠ 0` and `Ψ` acts on a finite product
 `∏ j, V j` coordinatewise by maps `Φ j` with Newton slopes `s j`, then `Ψ` has the Newton slopes
 `s j i`, indexed by the pairs `⟨j, i⟩`. -/
-theorem HasNewtonSlopes.pi [Finite J] (hπ : π ≠ 0) (hσπ : σ π = π) {Φ : ∀ j, V j →ₛₗ[σ] V j}
+theorem HasNewtonSlopes.piMap [Finite J] (hπ : π ≠ 0) (hσπ : σ π = π) {Φ : ∀ j, V j →ₛₗ[σ] V j}
     {Ψ : (∀ j, V j) →ₛₗ[σ] (∀ j, V j)} (hΨ : ∀ x j, Ψ x j = Φ j (x j)) {s : ∀ j, κ j → ℚ}
     (hs : ∀ j, (Φ j).HasNewtonSlopes π (s j)) :
     Ψ.HasNewtonSlopes π fun x : Σ j, κ j => s x.1 x.2 := by
@@ -71,7 +72,7 @@ theorem HasNewtonSlopes.pi [Finite J] (hπ : π ≠ 0) (hσπ : σ π = π) {Φ 
   have hN (j : J) : N = r j * m j := hm j
   refine hasNewtonSlopes_iff.2 ⟨Pi.basis e, N, fun x => a x.1 x.2 * m x.1,
     prod_pos fun j _ => hr j, fun x => ?_, fun x => ?_⟩
-  · rw [Int.cast_mul, ha, Int.cast_natCast, mul_right_comm, ← Nat.cast_mul, ← hN]
+  · rw [hN x.1]; push_cast [ha]; ring
   · ext j
     have hj : Semiconj (fun x : ∀ j, V j => x j) Ψ (Φ j) := fun x => hΨ x j
     rw [Pi.basis_apply, (hj.iterate_right N).eq, ← Pi.single_smul,
@@ -132,7 +133,7 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
   have hs' : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := by
     ext i
     simp [ε, f]
-  have h := ((LinearMap.HasNewtonSlopes.pi (Ψ := Ψ) hπ hσπ (fun _ _ => rfl) hΦ).comp_equiv
+  have h := ((LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hπ hσπ (fun _ _ => rfl) hΦ).comp_equiv
     ε).of_linearEquiv (Ψ := g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap) g fun x => by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rwa [hs'] at h
@@ -155,7 +156,7 @@ theorem exists_bijective_hasNewtonSlopes_iff (hv : ∀ x, v (σ x) = v x) (hπ :
 of a rank-one discrete valuation which it preserves, a tuple `ν` of rationals of length `n` is a
 Newton vector exactly when it is decreasing and is the tuple of Newton slopes of a bijective
 `σ`-semilinear map on `L ^ n`. -/
-theorem isNewtonVector_iff_exists_bijective_hasNewtonSlopes (hv : ∀ x, v (σ x) = v x)
+theorem isNewtonVector_iff_antitone_and_exists_bijective_hasNewtonSlopes (hv : ∀ x, v (σ x) = v x)
     (hπ : v.IsUniformizer π) (hσπ : σ π = π) {n : ℕ} {ν : Fin n → ℚ} :
     IsNewtonVector ν ↔ Antitone ν ∧
       ∃ Φ : (Fin n → L) →ₛₗ[(σ : L →+* L)] (Fin n → L), Bijective Φ ∧ Φ.HasNewtonSlopes π ν := by
