@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
-public import TauCeti.RepresentationTheory.Smooth.Dual.LeftExact
-public import TauCeti.RepresentationTheory.Smooth.Exact
+public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!

@@ -99,7 +99,7 @@ abbrev ι : SmoothRep.{w} A G ⥤ Rep.{w} A G :=
 theorem hom_add {V W : SmoothRep.{w} A G} (f g : V ⟶ W) :
     (f + g).hom = f.hom + g.hom := by
   simpa only [ObjectProperty.ι_map] using
-    (show (ι A G).map (f + g) = (ι A G).map f + (ι A G).map g from (ι A G).map_add)
+    ((ι A G).map_add (f := f) (g := g))
 
 /-- A smooth representation `ρ`, bundled as an object of `SmoothRep A G`. -/
 abbrev of {V : Type w} [AddCommGroup V] [Module A V] (ρ : Representation A G V) [IsSmooth ρ] :

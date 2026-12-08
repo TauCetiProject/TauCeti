@@ -657,14 +657,8 @@ map on fixed vectors. No topology, smoothness or averaging is required. -/
 theorem dualRestrict_dualMap_invariants (f : ρ.IntertwiningMap σ) (l : Module.Dual k W) :
     ρ.invariants.dualRestrict (f.toLinearMap.dualMap l) =
       f.invariantsMap.dualMap (σ.invariants.dualRestrict l) := by
-  have hsquare : σ.invariants.subtype.comp f.invariantsMap =
-      f.toLinearMap.comp ρ.invariants.subtype := by
-    ext v
-    exact coe_invariantsMap_apply f v
-  have hdual := congrArg LinearMap.dualMap hsquare
-  rw [← LinearMap.dualMap_comp_dualMap, ← LinearMap.dualMap_comp_dualMap] at hdual
-  simpa only [Submodule.dualRestrict_def, LinearMap.comp_apply] using
-    LinearMap.congr_fun hdual.symm l
+  ext v
+  simp [Submodule.dualRestrict_apply, coe_invariantsMap_apply]
 
 /-- The map induced on invariants by an injective intertwining map is injective. -/
 theorem invariantsMap_injective (f : ρ.IntertwiningMap σ) (hf : Function.Injective f) :

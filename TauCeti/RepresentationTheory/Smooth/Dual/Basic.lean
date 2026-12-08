@@ -138,17 +138,10 @@ theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
 /-- The smooth transpose of a surjective intertwining map is injective. -/
 theorem IntertwiningMap.smoothDualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
     (hf : Function.Surjective f) : Function.Injective f.smoothDualMap := by
-  have hmem : ∀ l : σ.dual.smoothVectors.toSubmodule,
-      f.toLinearMap.dualMap l.val ∈ ρ.dual.smoothVectors := by
-    intro l
-    rw [← IntertwiningMap.coe_smoothDualMap_apply]
-    exact (f.smoothDualMap l).property
-  have hmap : (f.smoothDualMap : σ.dual.smoothVectors.toSubmodule →
-      ρ.dual.smoothVectors.toSubmodule) =
-      Set.codRestrict (fun l ↦ f.toLinearMap.dualMap l.val) (ρ.dual.smoothVectors : Set _) hmem :=
-    funext fun l ↦ Subtype.ext (IntertwiningMap.coe_smoothDualMap_apply f l)
-  rw [hmap]
-  exact ((LinearMap.dualMap_injective_of_surjective hf).comp Subtype.coe_injective).codRestrict hmem
+  intro a b h
+  apply Subtype.ext
+  exact LinearMap.dualMap_injective_of_surjective hf
+    (by simpa only [IntertwiningMap.coe_smoothDualMap_apply] using congrArg Subtype.val h)
 
 @[simp]
 theorem IntertwiningMap.smoothDualMap_id :
