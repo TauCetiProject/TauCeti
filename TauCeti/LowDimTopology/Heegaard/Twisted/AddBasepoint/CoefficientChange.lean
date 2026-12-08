@@ -339,6 +339,19 @@ noncomputable def addBasepointTwistedTorOneIso :
       (ofAdd_eq_one.not.mpr (H.addBasepointPeriodicDomainsEquiv_zero_one_ne_zero r₀)) 1)
     fun z => H.addBasepoint_one_add_single_smul_eq_zero hr₀ h₀ hd z
 
+/-- The map of `TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso` is
+`ModuleCat.torOneQuotientSpanSingletonIso`, from `Tor₁` to the `(1 + t)`-torsion of the twisted
+homology, followed by the inclusion of that torsion, which is everything. -/
+@[simp, reassoc]
+theorem addBasepointTwistedTorOneIso_hom :
+    (addBasepointTwistedTorOneIso hr₀ h₀ hd).hom =
+      (ModuleCat.torOneQuotientSpanSingletonIso
+          (isSMulRegular_one_add_single
+            (ofAdd_eq_one.not.mpr (H.addBasepointPeriodicDomainsEquiv_zero_one_ne_zero r₀)) 1)
+          _).hom ≫
+        ModuleCat.ofHom (Submodule.torsionBy _ _ _).subtype :=
+  ModuleCat.torOneQuotientSpanSingletonIsoOfIsTorsionBy_hom _ _
+
 /-- **The map to `Tor₁` is the Bockstein map.** If the original diagram has no periodic domains,
 then under `TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso` the map
 `TauCeti.HeegaardRegionSystem.twistedHatTorOneMap` from the hat homology of the diagram with an
@@ -358,9 +371,8 @@ theorem addBasepointTwistedTorOneIso_toLinearEquiv_twistedHatTorOneMap
         (zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff.mpr hper)
         (H.addBasepointPeriodicDomainsEquiv_zero_one_ne_zero r₀)
         (H.twistedHatDifferential_addBasepoint_comp_self_eq_zero hr₀ h₀ hd) x := by
-  rw [← coe_torOneQuotientSpanSingletonIso_twistedHatTorOneMap, addBasepointTwistedTorOneIso,
-    Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply,
-    ModuleCat.torOneQuotientSpanSingletonIsoOfIsTorsionBy_hom]
+  rw [← coe_torOneQuotientSpanSingletonIso_twistedHatTorOneMap, Iso.toLinearEquiv_apply,
+    Iso.toLinearEquiv_apply, addBasepointTwistedTorOneIso_hom]
   simp
 
 end Tor
