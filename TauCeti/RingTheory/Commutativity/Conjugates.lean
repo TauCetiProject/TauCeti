@@ -94,9 +94,7 @@ theorem infinite_conjugates_of_notMem_center (ha : a ∉ Subring.center D) :
   have hker : φ.ker ≤ Subgroup.center Dˣ := fun u hu => by
     have hu' : (u : D) ∈ Subring.center D := val_mem_center ha fun s hs =>
       congrArg Subtype.val (Equiv.ext_iff.1 (MonoidHom.mem_ker.1 hu) ⟨s, hs⟩)
-    rw [← SetLike.mem_coe, Subgroup.coe_center]
-    refine Set.subset_center_units ?_
-    rwa [Set.mem_preimage, ← Subring.coe_center, SetLike.mem_coe]
+    exact Units.val_mem_subringCenter_iff.1 hu'
   have : (Subgroup.center Dˣ).FiniteIndex := Subgroup.finiteIndex_of_le hker
   exact ha (mem_center_of_finiteIndex a)
 

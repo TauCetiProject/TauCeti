@@ -21,6 +21,8 @@ Then every element of `D` is central.
 
 ## Main statements
 
+* `Units.val_mem_subringCenter_iff`: a unit of `D` is central in `D` if and only if it is central
+  in `Dˣ`.
 * `TauCeti.mem_center_of_finiteIndex`: if the center of `Dˣ` has finite index in `Dˣ`, then
   every element of `D` lies in the center of `D`.
 
@@ -42,6 +44,13 @@ namespace TauCeti
 
 variable {D : Type*} [DivisionRing D]
 
+/-- A unit of the division ring `D` lies in the center of `D` if and only if it lies in the
+center of the unit group `Dˣ`. -/
+theorem _root_.Units.val_mem_subringCenter_iff {u : Dˣ} :
+    (u : D) ∈ Subring.center D ↔ u ∈ Subgroup.center Dˣ := by
+  rw [← SetLike.mem_coe, ← SetLike.mem_coe (x := u), Subring.coe_center, Subgroup.coe_center,
+    Set.center_units_eq, Set.mem_preimage]
+
 /-- If the center of the unit group `Dˣ` has finite index in `Dˣ`, then every element of the
 division ring `D` is central. -/
 theorem mem_center_of_finiteIndex [(Subgroup.center Dˣ).FiniteIndex] (x : D) :
@@ -54,11 +63,8 @@ theorem mem_center_of_finiteIndex [(Subgroup.center Dˣ).FiniteIndex] (x : D) :
     exact Subring.mem_center_iff.2 fun g => mul_comm g x
   -- `F u` is the coset of `u`; two units in the same coset differ by a central factor.
   let F : Dˣ → Dˣ ⧸ Subgroup.center Dˣ := QuotientGroup.mk
-  have hF : ∀ u v, F u = F v → ((v⁻¹ * u : Dˣ) : D) ∈ Subring.center D := fun u v h => by
-    rw [← SetLike.mem_coe, Subring.coe_center, ← Set.mem_preimage]
-    refine Set.center_units_subset ?_
-    rw [← Subgroup.coe_center, SetLike.mem_coe]
-    exact QuotientGroup.eq.1 h.symm
+  have hF : ∀ u v, F u = F v → ((v⁻¹ * u : Dˣ) : D) ∈ Subring.center D := fun u v h =>
+    Units.val_mem_subringCenter_iff.2 (QuotientGroup.eq.1 h.symm)
   -- The center is infinite: `u ↦ v⁻¹ * u` embeds an infinite coset into it.
   obtain ⟨y, hy⟩ := Finite.exists_infinite_fiber F
   obtain ⟨⟨v, hv⟩⟩ := hy.nonempty
@@ -81,11 +87,10 @@ theorem mem_center_of_finiteIndex [(Subgroup.center Dˣ).FiniteIndex] (x : D) :
   -- From `x * (1 - c) = m * c - l` and `c ≠ 1`, the element `x` is a quotient of central ones.
   have h' : x * (1 - c) = m * c - l := by linear_combination (norm := noncomm_ring) h
   rw [← eq_div_iff (sub_ne_zero.2 hc₁.symm)] at h'
-  have hZ : ∀ z ∈ Subring.center D, z ∈ Set.center D := fun z hz => by
-    rwa [← Subring.coe_center, SetLike.mem_coe]
+  -- The quotient of two elements of the field `Subring.center D` is again in it.
   apply hx
-  rw [h', ← SetLike.mem_coe, Subring.coe_center]
-  exact Set.div_mem_center (hZ _ (sub_mem (mul_mem m.property hc) l.property))
-    (hZ _ (sub_mem (one_mem _) hc))
+  rw [h', ← Subring.center.coe_div ⟨_, sub_mem (mul_mem m.property hc) l.property⟩
+    ⟨_, sub_mem (one_mem _) hc⟩]
+  exact SetLike.coe_mem _
 
 end TauCeti
