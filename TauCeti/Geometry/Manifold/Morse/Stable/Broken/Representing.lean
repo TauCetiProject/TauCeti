@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.FundamentalChainSystem
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.TotallyDisconnected
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
 
 /-!
@@ -186,8 +185,7 @@ private theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le [Countable �
   · have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c x y) := by
       rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf h₁]
       infer_instance
-    exact isCollared_iff.2 ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _,
-      fun x ↦ isEmptyElim x⟩
+    exact IsCollared.of_isEmpty _
   · exact h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x y) h₂
 
 end Boundary

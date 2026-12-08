@@ -196,6 +196,10 @@ end IsCollar
 
 namespace IsCollared
 
+/-- A map out of an empty space is collared, by the empty collar. -/
+theorem of_isEmpty [IsEmpty N] (f : N → M) : IsCollared f :=
+  ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _, fun x ↦ isEmptyElim x⟩
+
 /-- A map admitting a collar is an embedding. -/
 theorem isEmbedding (h : IsCollared f) : IsEmbedding f :=
   let ⟨_, hc⟩ := h; hc.isEmbedding

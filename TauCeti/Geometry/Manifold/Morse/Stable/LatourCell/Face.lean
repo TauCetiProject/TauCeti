@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -230,10 +231,9 @@ theorem nonempty_chartedSpace_compl_morseLatourCellBoundary (hf : IsMorse 𝓘(�
   have hdL : Module.finrank ℝ L =
       Module.finrank ℝ (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) := by
     rw [finrank_euclideanSpace_fin, hL]
-  let : ChartedSpace (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) L :=
-    (ContinuousLinearEquiv.ofFinrankEq hdL).toHomeomorph.symm.chartedSpace
-  let := ChartedSpace.comp (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) L
-    (hX.flow.unstableSet (x : M))
+  let := ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := L)
+    (E' := EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+    (hX.flow.unstableSet (x : M)) hdL
   exact ⟨Φ.symm.chartedSpace⟩
 
 /-! ### The faces of the boundary -/
@@ -371,8 +371,7 @@ include h hf in
 theorem isClosed_range_morseLatourCellComp [Countable ι] (x z : criticalPoints 𝓘(ℝ, E) f) :
     IsClosed (range (hX.morseLatourCellComp hc x z)) := by
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z
-  have := h.compactSpace_morseLatourCell hf
-    (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) z
+  have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) z
   exact (isCompact_range (map_continuous _)).isClosed
 
 include h hf hc in
@@ -446,7 +445,7 @@ theorem dense_morseLatourCellFaceInterior (x : criticalPoints 𝓘(ℝ, E) f) :
     rw [closure_subtype]
     refine closure_mono (fun v hv ↦ ?_) (h.morseBrokenUnstableRecords_subset_closure hf
       (c := (c ⁻¹' Iio (f z)).domRestrict c)
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm)
+      (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i.val)
       (fun i ↦ i.property) (mem_morseLatourCell.1 b.property))
     refine ⟨⟨v, mem_morseLatourCell.2
       (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property) hv)⟩,

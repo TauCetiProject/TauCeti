@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Face
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 
 /-!
 # Fundamental classes of the Latour cells and representing cell chain systems
@@ -132,8 +131,7 @@ private theorem isCollared_morseLatourCellBoundary {x : criticalPoints 𝓘(ℝ,
     IsCollared (Subtype.val : ↥(hX.morseLatourCellBoundary c x) → hX.morseLatourCell c x) := by
   rcases Nat.eq_zero_or_pos (manifoldMorseIndex 𝓘(ℝ, E) f x) with hx | hx
   · have := h.isEmpty_morseLatourCellBoundary_of_manifoldMorseIndex_eq_zero hc hf hx
-    exact isCollared_iff.2 ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _,
-      fun x ↦ isEmptyElim x⟩
+    exact IsCollared.of_isEmpty _
   · exact hcol hx
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -172,8 +170,7 @@ private theorem existsUnique_isFundamentalClassRel_of_compl_range_eq [Countable 
         (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat,
       IsFundamentalClassRel ν := by
   subst hB
-  have := h.compactSpace_morseLatourCell hf
-    (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) (x : M)
+  have := h.compactSpace_morseLatourCell hf (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   obtain ⟨C⟩ := nonempty_chartedSpace_toNat_compl_morseLatourCellBoundary (hX := hX) (c := c) hf x
   refine TauCeti.existsUnique_isFundamentalClassRel k
     (E := EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ).toNat))
@@ -259,7 +256,7 @@ private theorem exists_cellChainSystem_isRepresenting_compl_range [Countable ι]
       fun _ ↦ by omega).some
   let (x : criticalPoints 𝓘(ℝ, E) f) := (h.nonempty_chartedSpace_compl_range hf hc hch x).some
   have := fun x : criticalPoints 𝓘(ℝ, E) f ↦ h.compactSpace_morseLatourCell hf
-    (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) (x : M)
+    (mfderiv_ne_zero_of_apply_eq hc) (x : M)
   choose ν hν using fun x : criticalPoints 𝓘(ℝ, E) f ↦
     (h.existsUnique_isFundamentalClassRel_of_compl_range_eq hf hc hdense k rfl (hcol x)).exists
   refine ⟨ν, hν, CellChainSystem.exists_isRepresenting_of_subsingleton_units
