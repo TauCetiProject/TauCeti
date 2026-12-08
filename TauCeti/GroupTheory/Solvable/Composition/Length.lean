@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Solvable.CompositionSeries
+public import TauCeti.GroupTheory.Solvable.Composition.Series
 public import TauCeti.GroupTheory.CompositionSeries.JordanHolder
 
 /-!
