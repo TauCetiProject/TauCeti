@@ -302,8 +302,7 @@ theorem isCollared_morseBrokenTrajectorySpaceBoundary [Countable ι] (h : hX.IsM
   · -- Without a trajectory from `p` to `r`, the trajectory space is empty.
     have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c p r) :=
       ⟨fun w ↦ (hX.value_lt_of_mem_morseBrokenTrajectorySpace w.val.property).not_ge hrp⟩
-    exact isCollared_iff.2 ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _,
-      fun x ↦ isEmptyElim x⟩
+    exact IsCollared.of_isEmpty _
   -- Two levels of the family separating the critical values between `f r` and `f p`.
   obtain ⟨c₁, c₂, hr₂, h₂₁, h₁p, hgap⟩ := hf.exists_lt_lt_forall_mem_Ioo hrp
   obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁p
