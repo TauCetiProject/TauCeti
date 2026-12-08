@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Riccardo Brasca
 -/
 module
 
@@ -35,9 +35,9 @@ geodesic circle length.
   `K` the sectional curvature of the plane spanned by the angular and radial velocities.
 * `TauCeti.Manifold.deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul`: the same equation
   with `K` written as half the scalar curvature, a function of the point alone.
-* `TauCeti.Manifold.IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature`: the
-  derivative at a positive radius equals the initial angular speed minus the radial curvature
-  integral.
+* `IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature_div_two_mul`:
+  the derivative at a positive radius equals the initial angular speed minus the radial
+  curvature integral.
 
 ## References
 
@@ -142,7 +142,7 @@ theorem deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul
 /-- In a normal domain on a surface, the radial derivative of the polar Jacobian at a positive
 radius is its initial angular speed minus the radial integral of Gaussian curvature times the
 Jacobian. -/
-theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature
+theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature_div_two_mul
     {V : Set (TangentSpace I p)} (h : IsNormalDomain I M p V)
     {r : ℝ} (hr : 0 < r) (hmem : r • v ∈ V) (hv : ‖v‖ = 1) (hvw : ⟪v, w⟫_ℝ = 0)
     (hdim : Module.finrank ℝ E = 2) :
@@ -157,9 +157,7 @@ theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature
       rw [Pi.zero_apply, polarJacobian_eq_norm, smul_zero]
       exact (congrArg norm (map_zero _)).trans norm_zero
     simp [hj]
-  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) r) : t • v ∈ V := by
-    have hscaled := h.smul_mem hmem (div_nonneg ht.1 hr.le) ((div_le_one hr).2 ht.2)
-    rwa [smul_smul, div_mul_cancel₀ _ hr.ne'] at hscaled
+  have hseg := h.smul_mem_of_mem_Icc hr hmem
   let j := polarJacobian (I := I) p v w
   let K (t : ℝ) := (leviCivitaConnection I M).scalarCurvature
     (riemannianExp I M p (t • v)) / 2
@@ -184,11 +182,11 @@ theorem IsNormalDomain.deriv_polarJacobian_eq_norm_sub_integral_scalarCurvature
       (hΩ.mem_nhds ⟨ht.1, hseg t ⟨ht.1.le, ht.2⟩⟩)).derivWithin (by simp)
   have hd (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) r) : HasDerivAt (deriv j) (-(K t * j t)) t := by
     apply ((hj' t ⟨ht.1, ht.2.le⟩).differentiableAt one_ne_zero).hasDerivAt.congr_deriv
-    have heq := deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul
-      (h.subset_expDomain (hseg t ⟨ht.1.le, ht.2.le⟩))
-      (ne_of_gt (h.polarJacobian_pos ht.1.ne' hw (hseg t ⟨ht.1.le, ht.2.le⟩)))
-      hv hvw (by exact hdim)
-    change deriv (deriv j) t + K t * j t = 0 at heq
+    have heq : deriv (deriv j) t + K t * j t = 0 := by
+      simpa only [j, K] using deriv_deriv_polarJacobian_add_scalarCurvature_div_two_mul
+        (h.subset_expDomain (hseg t ⟨ht.1.le, ht.2.le⟩))
+        (ne_of_gt (h.polarJacobian_pos ht.1.ne' hw (hseg t ⟨ht.1.le, ht.2.le⟩)))
+        hv hvw hdim
     linarith only [heq]
   have hKi : IntervalIntegrable (fun t ↦ K t * j t) volume 0 r :=
     (show ContinuousOn (fun t ↦ K t * j t) (uIcc (0 : ℝ) r) by
