@@ -30,6 +30,8 @@ only near the support of `θ`, rather than everywhere, the double commutators gi
 `2 θ (∑ᵢ gᵢ P gᵢ - P) = θ P (h - 1) - θ ∑ᵢ [[P, gᵢ], gᵢ]`,
 
 and `θ P (h - 1)` has order `-∞` by pseudolocality
+(`TauCeti.mulLeft_comp_comp_mulLeft_mem_smoothingPseudodifferentialOperators`), so
+`θ (∑ᵢ gᵢ P gᵢ - P)` has order `m - 2`
 (`TauCeti.mulLeft_comp_sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodifferentialOperators`).
 
 Read in charts, this is the comparison of the symmetric patched quantization with `P`: for cutoffs
@@ -96,9 +98,7 @@ theorem mulLeft_comp_sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodiffer
         (∑ i ∈ s, LinearMap.mulLeft ℂ (g i) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ (g i) - P) ∈
       classicalPseudodifferentialOperators (m - 2) := by
   set h := ∑ i ∈ s, g i ^ 2 with hdef
-  have hh (y : M) : h y = ∑ i ∈ s, g i y ^ 2 := by
-    rw [hdef, ← ContMDiffMap.coeFnRingHom_apply, map_sum, Finset.sum_apply]
-    simp
+  have hh (y : M) : h y = ∑ i ∈ s, g i y ^ 2 := by simp [hdef]
   -- `h = 1` on an open set `U` containing the support of `θ`.
   obtain ⟨U, hU, hθU, hUh⟩ := mem_nhdsSet_iff_exists.1 hg
   have hU1 {y : M} (hy : y ∈ U) : h y = 1 := (hh y).trans (hUh hy)
@@ -231,7 +231,6 @@ theorem locallyFiniteSum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodiffer
       LinearMap.sum_apply, ContMDiffMap.coe_mul, ContMDiffMap.coe_sub, Pi.mul_apply, Pi.sub_apply,
       ContMDiffMap.locallyFiniteSum_apply_eq_sum hg
         (fun i ↦ tsupport_mulLeft_comp_comp_mulLeft_subset (g i)) hθ₂c f hyL]
-    rw [← ContMDiffMap.coeFnRingHom_apply (∑ i ∈ F, _), map_sum, Finset.sum_apply]
     simp [F]
   rw [heq]
   exact mulLeft_comp_sum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodifferentialOperators
@@ -251,8 +250,8 @@ variable {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
 be cutoffs in charts `eᵢ` whose squares, read on `M`, add up to `1`, and `aᵢ` the symbol of the
 chart compression of a classical pseudodifferential operator `P` of order `m` by `ρᵢ` and `ρᵢ`. If
 `φᵢ` and `ψᵢ` are cutoffs equal to `1` on the supports of the `ρᵢ`, with locally finite chart
-preimages, the patched quantization `∑ᵢ Op_{eᵢ}(aᵢ)` (`TauCeti.patchedQuantization`) is the locally
-finite sum `∑ᵢ ρᵢ P ρᵢ`, and it differs from `P` by an operator of order `m - 2`. -/
+preimages, the patched quantization `∑ᵢ Op_{eᵢ}(aᵢ)` (`TauCeti.patchedQuantization`) differs from
+`P` by an operator of order `m - 2`. -/
 theorem patchedQuantization_sub_mem_classicalPseudodifferentialOperators
     (hP : P ∈ classicalPseudodifferentialOperators m)
     (hρ : ∀ y, ∑ᶠ i, (e i).cutoffPullback (he i) (ρ i) 1 y ^ 2 = 1)
@@ -280,11 +279,7 @@ theorem patchedQuantization_sub_mem_classicalPseudodifferentialOperators
       g]
   -- The squares of the complex cutoffs add up to `1`.
   have hsq (y : M) : ∑ᶠ i, g i y ^ 2 = 1 := by
-    have h := Complex.ofRealHom.toAddMonoidHom.map_finsum_of_injective Complex.ofReal_injective
-      fun i ↦ (e i).cutoffPullback (he i) (ρ i) 1 y ^ 2
-    simp only [RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass, Complex.ofRealHom_eq_coe,
-      hρ y, Complex.ofReal_one, Complex.ofReal_pow] at h
-    simpa [g, OpenPartialHomeomorph.complexCutoffPullback_one_apply] using h.symm
+    rw [finsum_complexCutoffPullback_one_pow_apply he, hρ y, Complex.ofReal_one]
   rw [heq]
   exact locallyFiniteSum_mulLeft_comp_comp_mulLeft_sub_mem_classicalPseudodifferentialOperators hP
     (fun i ↦ (((e i).isCompact_symm_image_tsupport (ρ i)).of_isClosed_subset (isClosed_tsupport _)
