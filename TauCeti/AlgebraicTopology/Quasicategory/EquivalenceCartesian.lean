@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.HornCriterion
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Basic
+public import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
+import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration.Fiber
+import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Equivalences are the edges Cartesian over a point
@@ -54,6 +57,8 @@ Conversely, an edge is `p`-Cartesian once these horns lift
 
 * `SSet.Edge.isEquivalence_iff_rlp_slice_map`: an edge `f : x ⟶ y` of a quasicategory is an
   equivalence exactly when the restriction of cones `X_{/f} ⟶ X_{/y}` is a trivial fibration.
+* `SSet.Edge.IsEquivalence.isTerminalVertex_iff`: the source of an equivalence is a terminal vertex
+  exactly when its target is.
 * `SSet.Edge.isEquivalence_iff_isCartesian`: **an edge of a quasicategory is an equivalence
   exactly when it is Cartesian over a point.**
 * `SSet.Edge.isCartesian_of_kanComplex`, `CategoryTheory.nerve.isCartesian_edgeMk_iff`,
@@ -210,6 +215,35 @@ theorem isEquivalence_iff_rlp_slice_map [Quasicategory X] (f : Edge x y) :
       (stdSimplex.isTerminalObj₀.hom_ext _ _)
     exact ⟨σ, hσ.symm⟩
 
+/-- **Terminal vertices are invariant under equivalences**: the source of an equivalence in a
+quasicategory is terminal exactly when its target is. -/
+theorem IsEquivalence.isTerminalVertex_iff [Quasicategory X] {f : Edge x y} (hf : f.IsEquivalence) :
+    X.IsTerminalVertex x ↔ X.IsTerminalVertex y := by
+  -- Both `X_{/x}` and `X_{/y}` are targets of trivial fibrations from `X_{/f}`, over `X`.
+  have hx : (monomorphisms SSet.{u}).rlp (slice.map (stdSimplex.δ 1) (𝟙 X)
+      (by rw [Category.comp_id, stdSimplex.δ_comp_yonedaEquiv_symm, f.src_eq]) :
+        slice (yonedaEquiv.symm f.edge) ⟶ slice (yonedaEquiv.symm x)) := fun _ _ i hi ↦
+    have : Mono i := hi
+    slice.hasLiftingProperty_map_δ_one _ _ i
+  have hy : (monomorphisms SSet.{u}).rlp (slice.map (stdSimplex.δ 0) (𝟙 X)
+      (by rw [Category.comp_id, stdSimplex.δ_comp_yonedaEquiv_symm, f.tgt_eq]) :
+        slice (yonedaEquiv.symm f.edge) ⟶ slice (yonedaEquiv.symm y)) := by
+    have (q : Δ[0] ⟶ X) (hq : stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge ≫ 𝟙 X = q) :
+        (monomorphisms SSet.{u}).rlp (slice.map (stdSimplex.δ 0) (𝟙 X) hq) := by
+      obtain rfl : stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge = q := by simpa using hq
+      exact (isEquivalence_iff_rlp_slice_map f).1 hf
+    exact this _ _
+  rw [isTerminalVertex_iff_rlp_monomorphisms_π, isTerminalVertex_iff_rlp_monomorphisms_π]
+  have h {v : X _⦋0⦌} {m : slice (yonedaEquiv.symm f.edge) ⟶ slice (yonedaEquiv.symm v)}
+      (hm : (monomorphisms SSet.{u}).rlp m) (h : m ≫ slice.π _ = slice.π _) :
+      (monomorphisms SSet.{u}).rlp (slice.π (yonedaEquiv.symm v)) ↔
+        (monomorphisms SSet.{u}).rlp (slice.π (yonedaEquiv.symm f.edge)) :=
+    ⟨fun hv ↦ h ▸ (monomorphisms SSet.{u}).rlp.comp_mem _ _ hm hv,
+      fun hf ↦ by
+        have := isSplitEpi_of_rlp_monomorphisms hm
+        exact (MorphismProperty.monomorphisms SSet.{u}).rlp_of_precomp_of_isSplitEpi (h ▸ hf)⟩
+  rw [h hx (by rw [slice.map_π, Category.comp_id]), h hy (by rw [slice.map_π, Category.comp_id])]
+
 /-- **An edge of a quasicategory is an equivalence exactly when it is Cartesian over a point**
 (HTT Proposition 2.4.1.5 over a point): for the map `p` to a terminal simplicial set, the
 `p`-Cartesian edges are the equivalences. -/
@@ -236,6 +270,21 @@ lemma not_isCartesian_of_lt {n : ℕ} {a b : Fin (n + 1)} (hab : a < b)
     ⟨((Edge.isEquivalence_iff_isCartesian f p hS).2 h).invStruct.inv⟩)
 
 end stdSimplex
+
+/-- Two vertices with the same image under a trivial fibration are connected by an equivalence. -/
+lemma exists_edge_isEquivalence_of_rlp_monomorphisms {X Y : SSet.{u}} {p : X ⟶ Y}
+    (hp : (MorphismProperty.monomorphisms SSet.{u}).rlp p) {x x' : X _⦋0⦌}
+    (h : p.app _ x = p.app _ x') : ∃ e : Edge x x', e.IsEquivalence := by
+  have hK := (MorphismProperty.monomorphisms SSet.{u}).rlp.of_isPullback
+    (fiber.isPullback p (p.app _ x')) hp
+  have := ((rlp_monomorphisms_iff_kanComplex_and_isWeaklyContractible_of_isTerminal
+    stdSimplex.isTerminalObj₀ _).1 hK).1
+  let z : (fiber p (p.app _ x') : SSet.{u}) _⦋0⦌ := ⟨x, by simp [h, SimplexCategory.const_eq_id]⟩
+  let z' : (fiber p (p.app _ x') : SSet.{u}) _⦋0⦌ := ⟨x', by simp [SimplexCategory.const_eq_id]⟩
+  have hz' : IsTerminalVertex z' := (isTerminalVertex_iff_of_rlp_monomorphisms hK z').1
+    (isTerminalVertex_of_isTerminal stdSimplex.isTerminalObj₀ _)
+  obtain ⟨e⟩ := hz'.nonempty_edge z
+  exact ⟨e.map (fiber p (p.app _ x')).ι, (Edge.isEquivalence_of_kanComplex e).map _⟩
 
 end SSet
 
