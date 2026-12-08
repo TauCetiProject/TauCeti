@@ -10,8 +10,8 @@ public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.Set.Card
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Data.Int.CardIntervalMod
-import TauCeti.Data.Nat.Periodic.Card
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.LSeries.Moebius
 
@@ -116,7 +116,7 @@ private theorem div_mul_one_div_natFloor_sqrt_le_two_mul_sqrt {q : ℕ} (hq : 0 
   have hTpos : (0 : ℝ) < ⌊Real.sqrt X⌋₊ := by exact_mod_cast hT
   have hq₁ : (1 : ℝ) ≤ q := by exact_mod_cast Nat.succ_le_of_lt hq
   have hratio : Real.sqrt X / (⌊Real.sqrt X⌋₊ : ℝ) ≤ 2 :=
-    (div_le_iff₀ hTpos).mpr (by linarith [Nat.div_two_lt_floor hsqrt])
+    (div_le_iff₀ hTpos).mpr (le_two_mul_natFloor hsqrt)
   calc
     _ ≤ X * (1 / (⌊Real.sqrt X⌋₊ : ℝ)) :=
       mul_le_mul_of_nonneg_right (div_le_self hX₀ hq₁) (by positivity)

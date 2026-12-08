@@ -10,10 +10,8 @@ public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Data.Nat.Periodic
 public import Mathlib.Order.Interval.Finset.Nat
 
-import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Data.Int.Progression
 
 /-!
 # Counting a periodic predicate on an interval
@@ -39,8 +37,6 @@ remainder of the sieve that counts the integers of an interval in those classes.
   differs from `x · a.count p / a` by at most `a.count p`;
   `Function.Periodic.abs_card_filter_Ioc_floor_sub_le_count` is the same bound on
   `(n, n + ⌊x⌋]`.
-* `Nat.abs_card_range_filter_mul_succ_modEq_sub_div_le_one`: the bound for a single residue
-  class along a progression whose step is coprime to the modulus.
 -/
 
 public section
@@ -134,39 +130,3 @@ theorem abs_card_filter_Ioc_floor_sub_le_count (pp : Function.Periodic p a)
 end Floor
 
 end Function.Periodic
-
-namespace Nat
-
-/-- The number of indices `k < ⌊Y⌋₊` for which `u * (k + 1) ≡ a` modulo `q` differs
-from `Y / q` by at most one when `u` is coprime to `q`. -/
-theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
-    [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
-    {q : ℕ} (a : ℕ) {u : ℕ} (hu : u.Coprime q) {Y : K} (hY : 0 ≤ Y) :
-    |(#{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD q]} : K) - Y / q| ≤ 1 := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · have hu' : u = 1 := by simpa [Nat.Coprime] using hu
-    have hcard : #{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD 0]} ≤ 1 := by
-      apply Finset.card_le_one.mpr
-      intro k hk l hl
-      simp only [mem_filter, hu', one_mul, Nat.modEq_zero_iff] at hk hl
-      exact Nat.add_right_cancel (hk.2.trans hl.2.symm)
-    rw [Nat.cast_zero, div_zero, sub_zero, abs_of_nonneg (Nat.cast_nonneg _)]
-    exact_mod_cast hcard
-  have hgcd : (u : ℤ).gcd q = 1 := by simpa using hu
-  obtain ⟨b, _, hb⟩ := Int.exists_dvd_progressionTerm_iff_modEq ((u : ℤ) - a) hq hgcd
-  have hcong (k : ℕ) : u * (k + 1) ≡ a [MOD q] ↔ k ≡ b [MOD q] := by
-    rw [← hb k, ← Int.natCast_modEq_iff, Int.modEq_comm, Int.modEq_iff_dvd]
-    have he : ((u : ℤ) - a).progressionTerm u k = (u : ℤ) * (k + 1) - a := by
-      rw [Int.progressionTerm_def]
-      ring
-    push_cast
-    rw [he]
-  have hperiod : q.count (· ≡ b [MOD q]) = 1 := by
-    rw [Nat.count_modEq_card q hq b, Nat.div_self hq, Nat.mod_self]
-    simp
-  have hp : Function.Periodic (fun k : ℕ ↦ k ≡ b [MOD q]) q :=
-    (Nat.periodic_mod q).comp (· = b % q)
-  simpa only [hcong, zero_add, Nat.Ico_zero_eq_range, hperiod, Nat.cast_one, mul_one] using
-    hp.abs_card_filter_Ico_floor_sub_le_count hq 0 hY
-
-end Nat

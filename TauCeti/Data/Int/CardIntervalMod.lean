@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.CardIntervalMod
 public import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Algebra.Ring.Divisibility.Basic
 import TauCeti.Algebra.Order.Floor.Abs
+import TauCeti.Data.Int.Progression
 
 /-!
 # Bounds for the integers of an interval with given residue
@@ -148,6 +149,40 @@ theorem abs_card_Ioc_filter_modEq_sub_div_lt {r : ℕ} (hr : 0 < r) {a b : ℕ} 
     (a := a) (b := b) (by exact_mod_cast hab) v
   rw [← Nat.Ioc_filter_modEq_cast a b, card_map] at h
   simpa only [Int.cast_natCast] using h
+
+/-- The number of indices `k < ⌊Y⌋₊` for which `u * (k + 1) ≡ a` modulo `q` differs
+from `Y / q` by at most one when `u` is coprime to `q`. -/
+theorem abs_card_range_filter_mul_succ_modEq_sub_div_le_one {K : Type*}
+    [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
+    {q : ℕ} (a : ℕ) {u : ℕ} (hu : u.Coprime q) {Y : K} (hY : 0 ≤ Y) :
+    |(#{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD q]} : K) - Y / q| ≤ 1 := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · have hu' : u = 1 := by simpa [Nat.Coprime] using hu
+    have hcard : #{k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD 0]} ≤ 1 := by
+      apply Finset.card_le_one.mpr
+      intro k hk l hl
+      simp only [mem_filter, hu', one_mul, Nat.modEq_zero_iff] at hk hl
+      exact Nat.add_right_cancel (hk.2.trans hl.2.symm)
+    rw [Nat.cast_zero, div_zero, sub_zero, abs_of_nonneg (Nat.cast_nonneg _)]
+    exact_mod_cast hcard
+  have hgcd : (u : ℤ).gcd q = 1 := by simpa using hu
+  obtain ⟨b, _, hb⟩ := Int.exists_dvd_progressionTerm_iff_modEq ((u : ℤ) - a) hq hgcd
+  have hcong (k : ℕ) : u * (k + 1) ≡ a [MOD q] ↔ k ≡ b [MOD q] := by
+    rw [← hb k, ← Int.natCast_modEq_iff, Int.modEq_comm, Int.modEq_iff_dvd]
+    have he : ((u : ℤ) - a).progressionTerm u k = (u : ℤ) * (k + 1) - a := by
+      rw [Int.progressionTerm_def]
+      ring
+    push_cast
+    rw [he]
+  have hcount : #{k ∈ range ⌊Y⌋₊ | k ≡ b [MOD q]} =
+      ⌊Y⌋₊ / q + if b % q < ⌊Y⌋₊ % q then 1 else 0 := by
+    rw [← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ hq]
+  have hquot := (Nat.floor_div_natCast Y q).symm
+  -- The count and the expected value both lie between consecutive integers.
+  have hlo := Nat.floor_le (div_nonneg hY (Nat.cast_nonneg q))
+  have hhi := Nat.lt_floor_add_one (Y / (q : K))
+  simp only [hcong, hcount, hquot, abs_sub_le_iff]
+  split_ifs <;> push_cast <;> constructor <;> linarith
 
 /-- Counting multiples of `u` in `(0, X]` with residue `a` modulo `q` reduces to
 counting indices of the progression `u * (k + 1)` below the rescaled cutoff. -/
