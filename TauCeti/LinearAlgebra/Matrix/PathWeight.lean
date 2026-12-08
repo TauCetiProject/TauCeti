@@ -121,6 +121,12 @@ theorem cycleWeight_init (A : Matrix α α R) {k : ℕ} (w : Fin (k + 2) → α)
     simpa only [Fin.init_def, Fin.castSucc_zero] using h.symm
   rw [hzero, Fin.snoc_init_self]
 
+/-- Rotating a closed walk, so that it starts at its vertex `s`, keeps its weight. -/
+theorem cycleWeight_comp_add_right (A : Matrix α α R) {k : ℕ} (c : Fin (k + 1) → α)
+    (s : Fin (k + 1)) : A.cycleWeight (fun t ↦ c (t + s)) = A.cycleWeight c := by
+  simp only [cycleWeight_def, add_right_comm _ (1 : Fin (k + 1)) s]
+  exact Equiv.sum_comp (Equiv.addRight s) fun t ↦ A (c t) (c (t + 1))
+
 /-- Adding a constant to every arc adds the length times that constant to a closed-walk weight. -/
 theorem cycleWeight_map_add (A : Matrix α α R) (a : R) {k : ℕ} (c : Fin (k + 1) → α) :
     (A.map (· + a)).cycleWeight c = A.cycleWeight c + (k + 1) • a := by
