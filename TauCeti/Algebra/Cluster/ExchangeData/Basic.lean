@@ -158,15 +158,27 @@ end Basic
 section MutatedPolynomial
 
 variable {𝕂 : Type*} [CommMonoidWithZero 𝕂] {R : Type*} [CommSemiring R]
-  {I K : Type*} [DecidableEq K] {row : K ↪ I}
+  {I K : Type*} {row : K ↪ I}
+
+/-- The dilation of `H_j` used before normalization in mutation at a different direction
+`k`. -/
+noncomputable def mutationDilatedPolynomial (d : ExchangeData 𝕂 row) (k j : K) :
+    ExchangePolynomial 𝕂 :=
+  (d.polynomial j).dilate ((d.polynomial k).dilationFactor (d.dividedColumn j (row k)))
+
+theorem mutationDilatedPolynomial_def (d : ExchangeData 𝕂 row) (k j : K) :
+    d.mutationDilatedPolynomial k j =
+      (d.polynomial j).dilate ((d.polynomial k).dilationFactor (d.dividedColumn j (row k))) :=
+  (rfl)
+
+variable [DecidableEq K]
 
 /-- The exchange polynomials after mutation in direction `k`: reverse `H_k`, and for `j ≠ k` dilate
 `H_j` by `(H_k).dilationFactor (d.dividedColumn j (row k))` and normalize with `c`. -/
 noncomputable def mutatedPolynomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
     (k j : K) : ExchangePolynomial 𝕂 :=
   if j = k then (d.polynomial k).reverse
-  else c.normalize ((d.polynomial j).dilate
-    ((d.polynomial k).dilationFactor (d.dividedColumn j (row k))))
+  else c.normalize (d.mutationDilatedPolynomial k j)
 
 @[simp]
 theorem mutatedPolynomial_self (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) :
@@ -174,15 +186,13 @@ theorem mutatedPolynomial_self (c : CoefficientSystem 𝕂 R) (d : ExchangeData 
 
 theorem mutatedPolynomial_of_ne (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
     {k j : K} (hj : j ≠ k) :
-    d.mutatedPolynomial c k j =
-      c.normalize ((d.polynomial j).dilate
-        ((d.polynomial k).dilationFactor (d.dividedColumn j (row k)))) := by
+    d.mutatedPolynomial c k j = c.normalize (d.mutationDilatedPolynomial k j) := by
   simp [mutatedPolynomial, hj]
 
 @[simp]
 theorem degree_mutatedPolynomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k j : K) :
     (d.mutatedPolynomial c k j).degree = (d.polynomial j).degree := by
-  by_cases hj : j = k <;> simp [mutatedPolynomial, hj]
+  by_cases hj : j = k <;> simp [mutatedPolynomial, mutationDilatedPolynomial_def, hj]
 
 theorem coeff_mutatedPolynomial_self (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
     (k : K) (l : ℕ) :
@@ -198,7 +208,7 @@ theorem coeff_mutatedPolynomial_of_ne (c : CoefficientSystem 𝕂 R) (d : Exchan
       (c.normalizer ((d.polynomial j).dilate κ) : 𝕂) *
         ((κ : 𝕂) ^ l * (d.polynomial j).coeff l) := by
   rw [mutatedPolynomial_of_ne c d hj]
-  simp
+  simp [mutationDilatedPolynomial_def]
 
 /-- Coordinate formula for mutated exchange polynomials in `CoefficientSystem.ofSemifield φ`. -/
 theorem coeff_mutatedPolynomial_ofSemifield_of_ne {F : Type*} [Semifield F]
@@ -216,7 +226,8 @@ theorem coeff_mutatedPolynomial_ofSemifield_of_ne {F : Type*} [Semifield F]
 theorem mutatedPolynomial_of_matrix_row_eq_zero (c : CoefficientSystem 𝕂 R)
     (d : ExchangeData 𝕂 row) {k j : K} (hj : j ≠ k) (h0 : d.exchange.matrix (row k) j = 0) :
     d.mutatedPolynomial c k j = c.normalize (d.polynomial j) := by
-  simp [mutatedPolynomial_of_ne c d hj, (d.dividedColumn_eq_zero_iff j (row k)).mpr h0]
+  simp [mutatedPolynomial_of_ne c d hj, mutationDilatedPolynomial_def,
+    (d.dividedColumn_eq_zero_iff j (row k)).mpr h0]
 
 end MutatedPolynomial
 
@@ -281,7 +292,8 @@ theorem mutation_mutation {c : CoefficientSystem 𝕂 R} {d : ExchangeData 𝕂 
     have hscale : (c.normalize ((d.polynomial j).dilate κ)).dilate κ⁻¹ =
         (d.polynomial j).scale (c.normalizer ((d.polynomial j).dilate κ)) := by
       simp [c.normalize_def, ExchangePolynomial.dilate_scale]
-    simp [mutatedPolynomial_of_ne _ _ hj, κ, hscale, (hd.apply j).normalize_eq]
+    simp [mutatedPolynomial_of_ne _ _ hj, mutationDilatedPolynomial_def, κ, hscale,
+      (hd.apply j).normalize_eq]
 
 @[simp]
 theorem mutation_mutation_trivial (d : ExchangeData R row) (k : K) :
@@ -317,7 +329,8 @@ theorem valueAtOne_mutation_of_column_eq_zero {c : CoefficientSystem 𝕂 R}
 protected theorem IsBinary.mutation {c : CoefficientSystem 𝕂 R} {d : ExchangeData 𝕂 row}
     (hd : d.IsBinary) (hc : c.IsNormalized ExchangePolynomial.binary) (k : K) :
     (d.mutation c k).IsBinary := fun j ↦ by
-  by_cases hj : j = k <;> simp [mutatedPolynomial, hj, hd j, hd k, hc.normalize_eq]
+  by_cases hj : j = k <;>
+    simp [mutatedPolynomial, mutationDilatedPolynomial_def, hj, hd j, hd k, hc.normalize_eq]
 
 theorem mutation_binary {c : CoefficientSystem 𝕂 R}
     (hc : c.IsNormalized ExchangePolynomial.binary) (B : ExchangeMatrix row) (k : K) :
@@ -459,7 +472,8 @@ theorem map_mutation [DecidableEq I] [DecidableEq K]
     (d.mutation c k).map f.toMonoidWithZeroHom =
       (d.map f.toMonoidWithZeroHom).mutation c' k := by
   ext : 1; · rfl
-  funext j; by_cases hj : j = k <;> simp [mutatedPolynomial, hj]
+  funext j
+  by_cases hj : j = k <;> simp [mutatedPolynomial, mutationDilatedPolynomial_def, hj]
 
 @[simp]
 theorem map_mutationWord [DecidableEq I] [DecidableEq K]
@@ -572,7 +586,8 @@ theorem mutation_reindex [DecidableEq I] [DecidableEq I'] [DecidableEq K] [Decid
   · subst hj; simp
   · have hj' : eK.symm j' ≠ k := by simpa [Equiv.symm_apply_eq] using hj
     have hrow : eI.symm (row' (eK k)) = row k := (Equiv.symm_apply_eq eI).mpr (h k).symm
-    simp [mutatedPolynomial_of_ne _ _ hj, mutatedPolynomial_of_ne _ _ hj', hrow]
+    simp [mutatedPolynomial_of_ne _ _ hj, mutatedPolynomial_of_ne _ _ hj',
+      mutationDilatedPolynomial_def, hrow]
 
 theorem reindex_mutationWord [DecidableEq I] [DecidableEq I'] [DecidableEq K] [DecidableEq K']
     (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k))

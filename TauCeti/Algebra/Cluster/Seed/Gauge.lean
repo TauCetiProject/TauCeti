@@ -25,13 +25,13 @@ polynomials satisfy `φ'(H'_k)(T) = e_k * φ(H_k)((∏ i, g i ^ (-β_{ik})) * T)
 `e : K → Rˣ`.
 
 Gauge equivalence rescales each exchange element by an explicit unit of `R`, preserves
-invertibility of exchange elements, preserves admissibility and chart algebras, and is preserved
-by seed mutation. Every finite mutation path from one gauge-equivalent seed can be matched in
-the same directions from the other, with gauge-equivalent endpoints. The chart rings, cluster
-algebras, and upper bounds over `R` coincide.
+invertibility of exchange elements and admissibility, and is preserved by seed mutation.
+Each reachable seed has a gauge-equivalent counterpart reachable from the other initial seed.
+Gauge-equivalent seeds have equal chart algebras, cluster algebras, upper cluster algebras,
+and upper bounds over `R`, with the same choice of frozen inverses.
 Every seed is gauge equivalent (with trivial gauge `g = 1`, `e = 1`) to a seed in the scalar
-coefficient system `CoefficientSystem.trivial R`, allowing results proved for the scalar system
-to transfer directly to arbitrary coefficient systems over `R`.
+coefficient system `CoefficientSystem.trivial R`, so gauge-invariant properties such as
+admissibility and membership in the algebras above transfer along scalar reduction.
 
 ## Main definitions
 
@@ -39,6 +39,9 @@ to transfer directly to arbitrary coefficient systems over `R`.
 * `TauCeti.Seed.IsGaugeEquiv`: existence of a witnessing gauge `(g, e)`.
 * `TauCeti.Seed.toScalarSystem`: canonical reduction of any seed to `CoefficientSystem.trivial R`.
 * `TauCeti.Seed.gauge`: explicit action of a gauge `(g, e)` on a scalar-system seed.
+* `TauCeti.Seed.reachableGenerators` and `TauCeti.Seed.clusterAlgebra`: the generators from
+  reachable mutable coordinates and the chosen frozen generators, and the algebra they generate.
+* `TauCeti.Seed.upperClusterAlgebra`: the intersection of chart algebras of all reachable seeds.
 
 ## Main results
 
@@ -48,8 +51,10 @@ to transfer directly to arbitrary coefficient systems over `R`.
   invariance of admissibility and chart algebras.
 * `TauCeti.Seed.IsGaugeEquivBy.mutation`: mutation preserves gauge equivalence across arbitrary
   coefficient systems and normalizers.
-* `TauCeti.Seed.IsGaugeEquiv.exists_reflTransGen_isMutation`: multi-step mutation paths
-  correspond between gauge-equivalent seeds.
+* `TauCeti.Seed.IsGaugeEquiv.exists_reflTransGen_isMutation`: a reachable seed has a
+  gauge-equivalent endpoint reachable from the other initial seed.
+* `TauCeti.Seed.IsGaugeEquiv.clusterAlgebra_eq`, `TauCeti.Seed.IsGaugeEquiv.upperClusterAlgebra_eq`
+  and `TauCeti.Seed.IsGaugeEquiv.upperBound_eq`: invariance of the algebras over `R`.
 * `TauCeti.Seed.isGaugeEquivBy_toScalarSystem`: every seed is gauge equivalent to its scalar
   reduction.
 
@@ -127,8 +132,23 @@ structure IsGaugeEquivBy (g : I → Rˣ) (e : K → Rˣ)
       (((s.state.polynomial k).map c.toScalar).dilate
         (∏ i, g i ^ (-s.state.dividedColumn k i))).scale (e k)
 
-/-- Coordinate-level constructor for `IsGaugeEquivBy`: equality of coordinates suffices to infer
-equality on all normalized monomials. -/
+private theorem chart_comap_eq_scale_iff {g : I → Rˣ}
+    {s : Seed c row u B} {s' : Seed c' row u B} (hform : s'.form = s.form) :
+    s'.chart.comap LinearMap.id Function.injective_id (fun x y ↦ by simp [hform]) =
+      s.chart.scale (freeAbelianCharEquiv.symm g) ↔
+    ∀ a : I →₀ ℤ, s'.chart.monomial a =
+      Units.map (algebraMap R B) (∏ i, g i ^ a i) * s.chart.monomial a := by
+  let M' : BasedChart u s.form B :=
+    s'.chart.comap LinearMap.id Function.injective_id (fun x y ↦ by simp [hform])
+  let M := s.chart.scale (freeAbelianCharEquiv.symm g)
+  suffices M' = M ↔ ∀ a, M'.monomial a = M.monomial a by
+    simpa only [M', M, BasedChart.comap_monomial, LinearMap.id_apply, BasedChart.scale_monomial,
+      freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_zpow] using this
+  exact ⟨fun h a ↦ congrArg (fun N ↦ N.monomial a) h, BasedChart.ext⟩
+
+/-- For charts with the same form, scalar rescaling of the basis coordinates determines
+rescaling of all normalized monomials. The exchange matrix and scalarized polynomial
+conditions are supplied separately. -/
 theorem IsGaugeEquivBy.of_coordinate {g : I → Rˣ} {e : K → Rˣ}
     {s : Seed c row u B} {s' : Seed c' row u B}
     (hmat : s'.state.exchange.matrix = s.state.exchange.matrix)
@@ -142,16 +162,10 @@ theorem IsGaugeEquivBy.of_coordinate {g : I → Rˣ} {e : K → Rˣ}
     IsGaugeEquivBy g e s s' where
   matrix_eq := hmat
   form_eq := hform
-  monomial_eq a := by
-    let M' : BasedChart u s.form B :=
-      s'.chart.comap LinearMap.id Function.injective_id (fun x y ↦ by simp [hform])
-    have hM' : M' = s.chart.scale (freeAbelianCharEquiv.symm g) := by
-      apply BasedChart.ext_coordinate Finsupp.basisSingleOne
-      intro i
-      simp [M', BasedChart.coordinate_def, Finsupp.coe_basisSingleOne, hcoord i]
-    have ha := congrArg (fun M : BasedChart u s.form B ↦ M.monomial a) hM'
-    simpa only [M', BasedChart.comap_monomial, LinearMap.id_apply, BasedChart.scale_monomial,
-      freeAbelianCharEquiv_symm_apply_ofAdd, Finsupp.prod_zpow] using ha
+  monomial_eq := (chart_comap_eq_scale_iff hform).mp (by
+    apply BasedChart.ext_coordinate Finsupp.basisSingleOne
+    intro i
+    simp [BasedChart.coordinate_def, Finsupp.coe_basisSingleOne, hcoord i])
   polynomial_eq := hpoly
 
 section API
@@ -238,8 +252,7 @@ theorem IsGaugeEquivBy.symm (h : IsGaugeEquivBy g e s s') : IsGaugeEquivBy g⁻�
     have hdil : (∏ i, g⁻¹ i ^ (-s'.state.dividedColumn k i)) =
         (∏ i, g i ^ (-s.state.dividedColumn k i))⁻¹ := by
       simp [h.dividedColumn_eq, inv_zpow', Finset.prod_inv_distrib]
-    rw [h.polynomial_eq k, hdil, ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
-      ExchangePolynomial.scale_scale]
+    rw [h.polynomial_eq k, hdil]
     simp
 
 /-- Transitivity of explicit gauge equivalence multiplies the gauge units. -/
@@ -252,9 +265,10 @@ theorem IsGaugeEquivBy.trans {g₁ : I → Rˣ} {e₁ : K → Rˣ} {g₂ : I →
     rw [h₂.monomial_eq a, h₁.monomial_eq a, ← mul_assoc, ← map_mul]
     simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib]
   polynomial_eq k := by
-    rw [h₂.polynomial_eq k, h₁.polynomial_eq k, ExchangePolynomial.dilate_scale,
-      ExchangePolynomial.dilate_dilate, ExchangePolynomial.scale_scale]
-    simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib, h₁.dividedColumn_eq]
+    rw [h₂.polynomial_eq k, h₁.polynomial_eq k]
+    simp only [ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
+      ExchangePolynomial.scale_scale, Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib,
+      h₁.dividedColumn_eq]
 
 end API
 
@@ -330,11 +344,15 @@ theorem IsGaugeEquivBy.exchangeElement_eq (h : IsGaugeEquivBy g e s s') (k : K) 
   rw [← hprod]
   ring
 
+/-- An explicit gauge preserves and reflects invertibility of the exchange element in
+direction `k`. -/
 theorem IsGaugeEquivBy.isUnit_exchangeElement_iff (h : IsGaugeEquivBy g e s s') (k : K) :
     IsUnit (s'.exchangeElement k) ↔ IsUnit (s.exchangeElement k) := by
   rw [h.exchangeElement_eq k, Algebra.smul_def]
   exact ((Units.isUnit _).map (algebraMap R B)).mul_left_iff
 
+/-- Gauge-equivalent seeds admit mutation in the same directions, as tested by invertibility
+of their exchange elements. -/
 theorem IsGaugeEquiv.isUnit_exchangeElement_iff (h : s.IsGaugeEquiv s') (k : K) :
     IsUnit (s'.exchangeElement k) ↔ IsUnit (s.exchangeElement k) :=
   let ⟨_, _, hge⟩ := h
@@ -370,19 +388,10 @@ theorem IsGaugeEquiv.admissible_iff (h : s.IsGaugeEquiv s') : s'.Admissible ↔ 
 /-- Gauge-equivalent seeds generate the same chart algebra for every set of frozen inverses. -/
 theorem IsGaugeEquivBy.chartAlgebra_eq (h : IsGaugeEquivBy g e s s')
     (S : Set {i : I // i ∉ Set.range row}) : s'.chartAlgebra S = s.chartAlgebra S := by
-  rcases s' with ⟨state', norm', form', alt', weights', comp', chart'⟩
-  have hform : form' = s.form := h.form_eq
-  have hmon := h.monomial_eq
-  clear h
-  subst hform
-  rw [Seed.chartAlgebra_eq_subalgebra, Seed.chartAlgebra_eq_subalgebra]
-  have hchart : chart' = s.chart.scale (freeAbelianCharEquiv.symm g) := by
-    apply BasedChart.ext
-    intro a
-    simpa only [BasedChart.scale_monomial, freeAbelianCharEquiv_symm_apply_ofAdd,
-      Finsupp.prod_zpow] using hmon a
-  rw [hchart]
-  exact BasedChart.subalgebra_scale _ _ _
+  have hchart := (chart_comap_eq_scale_iff h.form_eq).mpr h.monomial_eq
+  rw [Seed.chartAlgebra_eq_subalgebra, Seed.chartAlgebra_eq_subalgebra,
+    ← BasedChart.subalgebra_scale s.chart (freeAbelianCharEquiv.symm g), ← hchart]
+  simp only [BasedChart.subalgebra_eq_adjoin, BasedChart.comap_monomial, LinearMap.id_apply]
 
 theorem IsGaugeEquiv.chartAlgebra_eq (h : s.IsGaugeEquiv s')
     (S : Set {i : I // i ∉ Set.range row}) : s'.chartAlgebra S = s.chartAlgebra S :=
@@ -434,11 +443,9 @@ noncomputable def mutatedPolyGauge (s : Seed c row u B) (s' : Seed c' row u B)
     (g : I → Rˣ) (e : K → Rˣ) (k j : K) : Rˣ :=
   if j = k then e k * ∏ i, g i ^ (-s.state.exchange.matrix i k)
   else
-    Units.map c'.toScalar.toMonoidHom (c'.normalizer ((s'.state.polynomial j).dilate
-      ((s'.state.polynomial k).dilationFactor (s'.state.dividedColumn j (row k))))) *
-    e j *
-    (Units.map c.toScalar.toMonoidHom (c.normalizer ((s.state.polynomial j).dilate
-      ((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k))))))⁻¹
+    Units.map c'.toScalar.toMonoidHom (c'.normalizer (s'.state.mutationDilatedPolynomial k j)) *
+    e j * (Units.map c.toScalar.toMonoidHom
+      (c.normalizer (s.state.mutationDilatedPolynomial k j)))⁻¹
 
 @[simp]
 theorem mutatedPolyGauge_self (s : Seed c row u B) (s' : Seed c' row u B)
@@ -449,11 +456,9 @@ theorem mutatedPolyGauge_self (s : Seed c row u B) (s' : Seed c' row u B)
 theorem mutatedPolyGauge_of_ne (s : Seed c row u B) (s' : Seed c' row u B)
     (g : I → Rˣ) (e : K → Rˣ) {k j : K} (hj : j ≠ k) :
     mutatedPolyGauge s s' g e k j =
-      Units.map c'.toScalar.toMonoidHom (c'.normalizer ((s'.state.polynomial j).dilate
-        ((s'.state.polynomial k).dilationFactor (s'.state.dividedColumn j (row k))))) *
-      e j *
-      (Units.map c.toScalar.toMonoidHom (c.normalizer ((s.state.polynomial j).dilate
-        ((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k))))))⁻¹ := by
+      Units.map c'.toScalar.toMonoidHom (c'.normalizer (s'.state.mutationDilatedPolynomial k j)) *
+      e j * (Units.map c.toScalar.toMonoidHom
+        (c.normalizer (s.state.mutationDilatedPolynomial k j)))⁻¹ := by
   simp [mutatedPolyGauge, hj]
 
 @[simp]
@@ -536,13 +541,6 @@ private theorem mutated_dilation_eq {g : I → Rˣ} {e : K → Rˣ}
       ∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b := by
     simp [gaugeExchangeFactor_def, mul_zpow, inv_zpow', Finset.prod_zpow]
   rw [hy]
-  have hprod : (g (row k) ^ b)⁻¹ *
-      (∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b) *
-      (g (row k) ^ b)⁻¹ *
-      ∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i) =
-      (∏ i, g i ^ (-s.state.exchange.matrix i k)) ^ (b⁺ : ℤ) *
-        ∏ i, g i ^ (-s.state.dividedColumn j i) :=
-    mutated_dilation_prod_eq s hj
   calc
     e k ^ b *
           ((∏ i, g i ^ (-s.state.exchange.matrix i k)) ^ (b⁺ : ℤ) *
@@ -552,15 +550,9 @@ private theorem mutated_dilation_eq {g : I → Rˣ} {e : K → Rˣ}
           ((∏ i, g i ^ (-s.state.exchange.matrix i k)) ^ (b⁺ : ℤ) *
             ∏ i, g i ^ (-s.state.dividedColumn j i)) *
         ((s.state.polynomial k).map c.toScalar).dilationFactor b := by ac_rfl
-    _ = e k ^ b *
-          ((g (row k) ^ b)⁻¹ *
-            (∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b) *
-            (g (row k) ^ b)⁻¹ *
-            ∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i)) *
-        ((s.state.polynomial k).map c.toScalar).dilationFactor b := by rw [hprod]
-    _ = (e k ^ b * (g (row k) ^ b)⁻¹ * (∏ i, (g i ^ (s.state.exchange.matrix i k)⁻) ^ b) *
-          ((g (row k) ^ b)⁻¹ * ∏ i, g i ^ (-(s.state.mutation c k).dividedColumn j i))) *
-        ((s.state.polynomial k).map c.toScalar).dilationFactor b := by ac_rfl
+    _ = _ := by
+      rw [← mutated_dilation_prod_eq s hj]
+      ac_rfl
 
 private theorem mutated_polynomial_eq_self {g : I → Rˣ} {e : K → Rˣ}
     {s : Seed c row u B} {s' : Seed c' row u B} (h : IsGaugeEquivBy g e s s') (k : K) :
@@ -589,24 +581,16 @@ private theorem mutated_polynomial_eq_ne {g : I → Rˣ} {e : K → Rˣ}
           (∏ i, mutatedCoordGauge s g e k i ^ (-(s.state.mutation c k).dividedColumn j i))).scale
         (mutatedPolyGauge s s' g e k j) := by
   simp only [ExchangeData.mutation_polynomial, ExchangeData.mutatedPolynomial_of_ne _ _ hj,
-    CoefficientSystem.normalize_def, ExchangePolynomial.map_scale, ExchangePolynomial.map_dilate,
+    CoefficientSystem.normalize_def, ExchangePolynomial.map_scale]
+  rw [mutatedPolyGauge_of_ne s s' g e hj]
+  set a := Units.map c'.toScalar.toMonoidHom
+    (c'.normalizer (s'.state.mutationDilatedPolynomial k j))
+  set b := Units.map c.toScalar.toMonoidHom (c.normalizer (s.state.mutationDilatedPolynomial k j))
+  simp only [ExchangeData.mutationDilatedPolynomial_def, ExchangePolynomial.map_dilate,
     ← ExchangePolynomial.dilationFactor_map]
-  rw [h.polynomial_eq j, ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
-    ExchangePolynomial.scale_scale, ExchangePolynomial.dilate_scale,
-    ExchangePolynomial.dilate_dilate, ExchangePolynomial.scale_scale, mutated_dilation_eq h hj,
-    mutatedPolyGauge_of_ne s s' g e hj]
-  have hscale :
-      Units.map c'.toScalar.toMonoidHom (c'.normalizer ((s'.state.polynomial j).dilate
-        ((s'.state.polynomial k).dilationFactor (s'.state.dividedColumn j (row k))))) *
-        e j *
-        (Units.map c.toScalar.toMonoidHom (c.normalizer ((s.state.polynomial j).dilate
-          ((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k))))))⁻¹ *
-        Units.map c.toScalar.toMonoidHom (c.normalizer ((s.state.polynomial j).dilate
-          ((s.state.polynomial k).dilationFactor (s.state.dividedColumn j (row k))))) =
-      Units.map c'.toScalar.toMonoidHom (c'.normalizer ((s'.state.polynomial j).dilate
-        ((s'.state.polynomial k).dilationFactor (s'.state.dividedColumn j (row k))))) * e j := by
-    group
-  rw [hscale]
+  rw [h.polynomial_eq j]
+  simp only [ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
+    ExchangePolynomial.scale_scale, mutated_dilation_eq h hj, inv_mul_cancel_right]
 
 /-- Seed mutation preserves gauge equivalence across arbitrary coefficient systems and
 normalizers. -/
@@ -623,6 +607,8 @@ theorem IsGaugeEquivBy.mutation {g : I → Rˣ} {e : K → Rˣ}
   · intro i
     by_cases hi : i = row k
     · subst hi
+      rw [mutation_chart_monomial_single_self, mutation_chart_monomial_single_self,
+        mutatedCoordGauge_self]
       apply Units.ext
       simpa [Units.coe_map, Algebra.smul_def] using h.exchangeElement_eq k
     · rw [mutation_chart_monomial_of_apply_eq_zero _ _ _ (by simp [hi]),
@@ -645,11 +631,15 @@ theorem IsGaugeEquivBy.of_isMutation {g : I → Rˣ} {e : K → Rˣ}
   rw [ht.eq_mutation, ht'.eq_mutation]
   exact h.mutation k ht.isUnit_exchangeElement ht'.isUnit_exchangeElement
 
+/-- Mutation in direction `k` exists for one gauge-equivalent seed exactly when it exists
+for the other. -/
 theorem IsGaugeEquiv.exists_isMutation_iff {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (k : K) :
     (∃ t', s'.IsMutation k t') ↔ ∃ t, s.IsMutation k t := by
   simp only [Seed.exists_isMutation_iff, h.isUnit_exchangeElement_iff]
 
+/-- Mutating two gauge-equivalent seeds in the same admitted direction preserves gauge
+equivalence. -/
 theorem IsGaugeEquiv.mutation {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (k : K)
     (hE : IsUnit (s.exchangeElement k)) (hE' : IsUnit (s'.exchangeElement k)) :
@@ -657,12 +647,16 @@ theorem IsGaugeEquiv.mutation {s : Seed c row u B} {s' : Seed c' row u B}
   let ⟨_, _, hge⟩ := h
   (hge.mutation k hE hE').isGaugeEquiv
 
+/-- Endpoints of mutation steps in the same direction from gauge-equivalent seeds
+are gauge equivalent. -/
 theorem IsGaugeEquiv.of_isMutation {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') {k : K} {t : Seed c row u B} {t' : Seed c' row u B}
     (ht : s.IsMutation k t) (ht' : s'.IsMutation k t') : t.IsGaugeEquiv t' :=
   let ⟨_, _, hge⟩ := h
   (hge.of_isMutation ht ht').isGaugeEquiv
 
+/-- A mutation step from `s` has a step in the same direction from a gauge-equivalent
+`s'` with a gauge-equivalent endpoint. -/
 theorem IsGaugeEquiv.exists_isMutation {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') {k : K} {t : Seed c row u B} (ht : s.IsMutation k t) :
     ∃ t' : Seed c' row u B, s'.IsMutation k t' ∧ t.IsGaugeEquiv t' := by
@@ -670,8 +664,7 @@ theorem IsGaugeEquiv.exists_isMutation {s : Seed c row u B} {s' : Seed c' row u 
     (h.isUnit_exchangeElement_iff k).mpr ht.isUnit_exchangeElement
   exact ⟨_, s'.isMutation_mutation k hE', h.of_isMutation ht (s'.isMutation_mutation k hE')⟩
 
-/-- Every finite mutation path from `s` is matched by a finite mutation path from any
-gauge-equivalent seed `s'`, preserving gauge equivalence at the endpoints. -/
+/-- Each seed reachable from `s` has a gauge-equivalent counterpart reachable from `s'`. -/
 theorem IsGaugeEquiv.exists_reflTransGen_isMutation {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') {t : Seed c row u B}
     (ht : Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t) :
@@ -702,6 +695,19 @@ theorem IsGaugeEquiv.iInf_isMutation_chartAlgebra_eq {s : Seed c row u B} {s' : 
     exact iInf_le (fun u : {t : Seed c row u B // ∃ k, s.IsMutation k t} ↦ u.val.chartAlgebra S)
       ⟨t, k, ht⟩
 
+/-- Gauge-equivalent seeds have the same upper bound, the intersection of the initial chart
+algebra with the chart algebras of all admitted one-step mutations. -/
+theorem IsGaugeEquiv.upperBound_eq {s : Seed c row u B} {s' : Seed c' row u B}
+    (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
+    (s'.chartAlgebra S ⊓ ⨅ (k : K) (t' : Seed c' row u B) (_ : s'.IsMutation k t'),
+      t'.chartAlgebra S) =
+    s.chartAlgebra S ⊓ ⨅ (k : K) (t : Seed c row u B) (_ : s.IsMutation k t),
+      t.chartAlgebra S := by
+  rw [h.chartAlgebra_eq S]
+  congr 1
+  simpa only [iInf_subtype, iInf_exists, iInf_comm (ι := K)]
+    using h.iInf_isMutation_chartAlgebra_eq S
+
 /-- The upper cluster algebra is the intersection of chart algebras over all seeds reachable
 by finite mutation paths, with the frozen inverses selected by `S`. -/
 noncomputable def upperClusterAlgebra (s : Seed c row u B)
@@ -717,13 +723,34 @@ theorem upperClusterAlgebra_def (s : Seed c row u B)
         Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t}, t.val.chartAlgebra S :=
   (rfl)
 
+/-- An element is in the upper cluster algebra exactly when it is in every reachable chart. -/
+theorem mem_upperClusterAlgebra_iff (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {x : B} :
+    x ∈ s.upperClusterAlgebra S ↔ ∀ t,
+      Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t → x ∈ t.chartAlgebra S := by
+  simp only [upperClusterAlgebra_def, Algebra.mem_iInf, Subtype.forall]
+
+/-- A subalgebra lies in the upper cluster algebra exactly when it lies in every reachable
+chart algebra. -/
+theorem le_upperClusterAlgebra_iff (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {A : Subalgebra R B} :
+    A ≤ s.upperClusterAlgebra S ↔ ∀ t,
+      Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t → A ≤ t.chartAlgebra S := by
+  simp only [upperClusterAlgebra_def, le_iInf_iff, Subtype.forall]
+
+/-- The upper cluster algebra is contained in the chart algebra of each reachable seed. -/
+theorem upperClusterAlgebra_le_chartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {t : Seed c row u B}
+    (ht : Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t) :
+    s.upperClusterAlgebra S ≤ t.chartAlgebra S :=
+  (s.le_upperClusterAlgebra_iff S).mp le_rfl t ht
+
 private theorem upperClusterAlgebra_le_of_isGaugeEquiv {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
     s'.upperClusterAlgebra S ≤ s.upperClusterAlgebra S := by
-  simp only [upperClusterAlgebra_def]
-  refine le_iInf fun ⟨t, ht⟩ ↦ ?_
+  refine (s.le_upperClusterAlgebra_iff S).mpr fun t ht ↦ ?_
   obtain ⟨t', ht', hg⟩ := h.exists_reflTransGen_isMutation ht
-  exact iInf_le_of_le ⟨t', ht'⟩ (hg.chartAlgebra_eq S).le
+  exact (s'.upperClusterAlgebra_le_chartAlgebra S ht').trans (hg.chartAlgebra_eq S).le
 
 /-- Gauge-equivalent seeds have the same upper cluster algebra over `R`. -/
 theorem IsGaugeEquiv.upperClusterAlgebra_eq {s : Seed c row u B}
@@ -753,21 +780,63 @@ theorem reachableGenerators_def (s : Seed c row u B)
         (j ∈ S ∧ v = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))} :=
   (rfl)
 
-private theorem adjoin_reachableGenerators_le {s : Seed c row u B} {s' : Seed c' row u B}
+/-- Membership in the generator set is membership among the reachable mutable coordinates,
+the initial frozen coordinates, or the selected frozen inverses. -/
+theorem mem_reachableGenerators_iff (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {x : B} :
+    x ∈ s.reachableGenerators S ↔
+      (∃ t, Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t ∧
+        ∃ k, x = (t.chart.monomial (Finsupp.single (row k) 1) : B)) ∨
+      (∃ j : {i : I // i ∉ Set.range row}, x = (s.chart.monomial (Finsupp.single j.val 1) : B)) ∨
+      (∃ j ∈ S, x = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) := by
+  simp only [reachableGenerators_def, Set.mem_union, Set.mem_ofPred_eq, exists_or]
+
+/-- The cluster algebra is generated over `R` by all reachable mutable coordinates, the
+frozen coordinates, and the frozen inverses selected by `S`. -/
+noncomputable def clusterAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) : Subalgebra R B :=
+  Algebra.adjoin R (s.reachableGenerators S)
+
+theorem clusterAlgebra_def (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) :
+    s.clusterAlgebra S = Algebra.adjoin R (s.reachableGenerators S) :=
+  (rfl)
+
+/-- The mutable coordinates of a reachable seed belong to the cluster algebra. -/
+theorem coordinate_mem_clusterAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {t : Seed c row u B}
+    (ht : Relation.ReflTransGen (fun a b ↦ ∃ k, a.IsMutation k b) s t) (k : K) :
+    (t.chart.monomial (Finsupp.single (row k) 1) : B) ∈ s.clusterAlgebra S := by
+  rw [clusterAlgebra_def]
+  exact Algebra.subset_adjoin ((s.mem_reachableGenerators_iff S).mpr (Or.inl ⟨t, ht, k, rfl⟩))
+
+/-- Every frozen coordinate belongs to the cluster algebra. -/
+theorem frozen_mem_clusterAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (j : {i : I // i ∉ Set.range row}) :
+    (s.chart.monomial (Finsupp.single j.val 1) : B) ∈ s.clusterAlgebra S := by
+  rw [clusterAlgebra_def]
+  exact Algebra.subset_adjoin ((s.mem_reachableGenerators_iff S).mpr (Or.inr (Or.inl ⟨j, rfl⟩)))
+
+/-- The inverse of each selected frozen coordinate belongs to the cluster algebra. -/
+theorem inv_frozen_mem_clusterAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (j : {i : I // i ∉ Set.range row}) (hj : j ∈ S) :
+    (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ s.clusterAlgebra S := by
+  rw [clusterAlgebra_def]
+  exact Algebra.subset_adjoin ((s.mem_reachableGenerators_iff S).mpr (Or.inr (Or.inr ⟨j, hj, rfl⟩)))
+
+private theorem clusterAlgebra_le_of_isGaugeEquiv {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
-    Algebra.adjoin R (s'.reachableGenerators S) ≤ Algebra.adjoin R (s.reachableGenerators S) := by
-  simp only [reachableGenerators_def]
+    s'.clusterAlgebra S ≤ s.clusterAlgebra S := by
+  rw [s'.clusterAlgebra_def]
   refine Algebra.adjoin_le ?_
-  rintro _ (⟨t', ht', k, rfl⟩ | ⟨j, rfl | ⟨hj, rfl⟩⟩)
+  simp only [Set.subset_def, s'.mem_reachableGenerators_iff]
+  rintro _ (⟨t', ht', k, rfl⟩ | ⟨j, rfl⟩ | ⟨j, hj, rfl⟩)
   · obtain ⟨t, ht, hg⟩ := h.symm.exists_reflTransGen_isMutation ht'
     obtain ⟨g, _, hge⟩ := hg
     rw [hge.symm.val_coordinate_eq]
-    exact Subalgebra.smul_mem _
-      (Algebra.subset_adjoin (Or.inl ⟨t, ht, k, rfl⟩)) _
+    exact Subalgebra.smul_mem _ (s.coordinate_mem_clusterAlgebra S ht k) _
   · obtain ⟨g, _, hge⟩ := h
     rw [hge.val_coordinate_eq]
-    exact Subalgebra.smul_mem _
-      (Algebra.subset_adjoin (Or.inr ⟨j, Or.inl rfl⟩)) _
+    exact Subalgebra.smul_mem _ (s.frozen_mem_clusterAlgebra S j) _
   · obtain ⟨g, _, hge⟩ := h
     have hinv : (((s'.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) =
         (((g j.val)⁻¹ : Rˣ) : R) •
@@ -775,14 +844,13 @@ private theorem adjoin_reachableGenerators_le {s : Seed c row u B} {s' : Seed c'
       have h' := congrArg (fun u : Bˣ ↦ ((u⁻¹ : Bˣ) : B)) (hge.coordinate_eq j.val)
       simpa [mul_inv_rev, Units.val_mul, Algebra.smul_def, Algebra.commutes] using h'
     rw [hinv]
-    exact Subalgebra.smul_mem _
-      (Algebra.subset_adjoin (Or.inr ⟨j, Or.inr ⟨hj, rfl⟩⟩)) _
+    exact Subalgebra.smul_mem _ (s.inv_frozen_mem_clusterAlgebra S j hj) _
 
 /-- Gauge-equivalent seeds generate the same cluster algebra over `R`. -/
-theorem IsGaugeEquiv.adjoin_reachableGenerators_eq {s : Seed c row u B} {s' : Seed c' row u B}
+theorem IsGaugeEquiv.clusterAlgebra_eq {s : Seed c row u B} {s' : Seed c' row u B}
     (h : s.IsGaugeEquiv s') (S : Set {i : I // i ∉ Set.range row}) :
-    Algebra.adjoin R (s'.reachableGenerators S) = Algebra.adjoin R (s.reachableGenerators S) :=
-  le_antisymm (adjoin_reachableGenerators_le h S) (adjoin_reachableGenerators_le h.symm S)
+    s'.clusterAlgebra S = s.clusterAlgebra S :=
+  le_antisymm (clusterAlgebra_le_of_isGaugeEquiv h S) (clusterAlgebra_le_of_isGaugeEquiv h.symm S)
 
 end Mutation
 
@@ -918,10 +986,9 @@ theorem gauge_gauge (s : Seed (CoefficientSystem.trivial R) row u B)
     · funext k
       have hdiv : (s.gauge g₁ e₁).state.dividedColumn k = s.state.dividedColumn k := by
         funext i; simp [ExchangeData.dividedColumn_def]
-      rw [gauge_polynomial, gauge_polynomial, gauge_polynomial, hdiv,
-        ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
-        ExchangePolynomial.scale_scale]
-      simp only [Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib]
+      rw [gauge_polynomial, gauge_polynomial, gauge_polynomial, hdiv]
+      simp only [ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
+        ExchangePolynomial.scale_scale, Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib]
   · rfl
   · intro a
     rw [gauge_monomial, gauge_monomial, gauge_monomial, ← mul_assoc, ← map_mul]
