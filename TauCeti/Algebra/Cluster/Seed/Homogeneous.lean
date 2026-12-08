@@ -37,8 +37,9 @@ theorem IsMutation.grade_le_grade_of_nonneg (h : s.IsMutation i t)
     (hy : (t.chart.monomial (single (row i) 1) : B) ∈ s.chart.grade d (d' (single (row i) 1)))
     {g : G} (hn : ∀ a, d' a = g → 0 ≤ a (row i)) :
     t.chart.grade d' g ≤ s.chart.grade d g := by
-  apply t.chart.grade_le s.chart
-  intro a ha
+  rw [BasedChart.grade_def]
+  refine Submodule.span_le.mpr ?_
+  rintro _ ⟨a, ha : d' a = g, rfl⟩
   let e : I →₀ ℤ := single (row i) 1
   let a₀ := a - a (row i) • e
   have hoff : a₀ (row i) = 0 := by simp [a₀, e]

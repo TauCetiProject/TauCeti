@@ -89,6 +89,15 @@ private theorem grade_pair_zero (s : Seed c row u B) (i j : K) (ε δ : ℤ)
     simp [pairDegree_apply, hε, hδ]
   rw [BasedChart.grade_zero, Subalgebra.mem_toSubmodule, hker, pairCoefficientAlgebra]
 
+/-- Over nontrivial scalars, a normalized monomial belongs to the coefficient algebra if and
+only if both distinguished exponents are zero. -/
+@[simp] theorem monomial_mem_pairCoefficientAlgebra_iff [Nontrivial R] (s : Seed c row u B)
+    (i j : K) {a : I →₀ ℤ} :
+    (s.chart.monomial a : B) ∈ s.pairCoefficientAlgebra i j ↔
+      a (row i) = 0 ∧ a (row j) = 0 := by
+  rw [← grade_pair_zero s i j 1 1 one_ne_zero one_ne_zero, BasedChart.monomial_mem_grade_iff]
+  simp [pairDegree_apply]
+
 /-- The order of the two excluded coordinates does not affect the coefficient algebra. -/
 theorem pairCoefficientAlgebra_comm (s : Seed c row u B) (i j : K) :
     s.pairCoefficientAlgebra i j = s.pairCoefficientAlgebra j i := by
@@ -162,18 +171,6 @@ omit [DecidableEq K] in
       s.exchangeElement k ^ n * (s.chart.monomial (single (row k) 1) : B) ^ n := (rfl)
 
 omit [DecidableEq K] in
-/-- In a commuting pair, the exchange numerator obtained by right multiplication by
-the old coordinate lies in the common coefficient algebra. -/
-theorem exchangeElement_mul_coordinate_mem_pairCoefficientAlgebra (s : Seed c row u B)
-    (hne : i ≠ j) (hzero : s.state.exchange.matrix (row j) i = 0) :
-    s.exchangeElement i * (s.chart.monomial (single (row i) 1) : B) ∈
-      s.pairCoefficientAlgebra i j := by
-  have hzero' := s.state.exchange.isSkewSymmetrizer.apply_eq_zero_iff.2 hzero
-  have hp := s.coe_pairExchangePow hne hzero' (Or.inl rfl) 1
-  rw [pow_one, pow_one] at hp
-  exact hp ▸ (s.pairExchangePow hne hzero' (Or.inl rfl) 1).property
-
-omit [DecidableEq K] in
 /-- The exchange numerator in direction `k` of a commuting pair, as an element of their common
 coefficient algebra. -/
 noncomputable def pairExchangeNumerator (s : Seed c row u B) {k : K} (hne : i ≠ j)
@@ -188,6 +185,16 @@ omit [DecidableEq K] in
     (s.pairExchangeNumerator hne hzero hk : B) =
       s.exchangeElement k * (s.chart.monomial (single (row k) 1) : B) := by
   simp only [pairExchangeNumerator, coe_pairExchangePow, pow_one]
+
+omit [Semiring B] [Algebra R B] [DecidableEq K] in
+/-- In a commutative ambient semiring, an ordered exchange power equals the corresponding
+power of the exchange numerator. -/
+@[simp] theorem pairExchangePow_eq_pow_pairExchangeNumerator {D : Type*} [CommSemiring D]
+    [Algebra R D] {s : Seed c row u D} {k : K} (hne : i ≠ j)
+    (hzero : s.state.exchange.matrix (row i) j = 0) (hk : k = i ∨ k = j) (n : ℕ) :
+    s.pairExchangePow hne hzero hk n = s.pairExchangeNumerator hne hzero hk ^ n := by
+  ext
+  simp only [coe_pairExchangePow, Subalgebra.coe_pow, coe_pairExchangeNumerator, mul_pow]
 
 private theorem IsMutation.mem_adjacent_pairGrade_left (h : s.IsMutation i t)
     (hne : i ≠ j) (hzero : s.state.exchange.matrix (row j) i = 0)
@@ -330,15 +337,9 @@ omit [DecidableEq K] in
 /-- The full chart algebra contains the coefficient algebra for any two directions. -/
 theorem pairCoefficientAlgebra_le_chartAlgebra (s : Seed c row u B) (i j : K) :
     s.pairCoefficientAlgebra i j ≤ s.chartAlgebra Set.univ := by
-  intro b hb
-  rw [mem_pairCoefficientAlgebra_iff] at hb
-  have hspan : Submodule.span R
-      ((fun a ↦ (s.chart.monomial a : B)) '' {a | a (row i) = 0 ∧ a (row j) = 0}) ≤
-      (s.chartAlgebra Set.univ).toSubmodule := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨a, _, rfl⟩
-    exact s.monomial_mem_chartAlgebra_univ a
-  exact hspan hb
+  rw [pairCoefficientAlgebra, BasedChart.subalgebra_eq_adjoin, Algebra.adjoin_le_iff]
+  rintro _ ⟨a, -, rfl⟩
+  exact s.monomial_mem_chartAlgebra_univ a
 
 omit [DecidableEq K] in
 /-- The full chart algebra contains the two-exchange algebra. -/
@@ -562,13 +563,7 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_principal_ideal_intersect
       hj.isUnit_exchangeElement.mul (s.chart.monomial (single (row j) 1)).isUnit)
   refine chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_commuting hi hj hne hzero
     (fun r l _ _ ↦ ?_)
-  have hp : s.pairExchangePow hne hzero (Or.inl rfl) r = a ^ r :=
-    Subtype.ext (by simp only [a, coe_pairExchangePow, Subalgebra.coe_pow,
-      coe_pairExchangeNumerator, mul_pow])
-  have hq : s.pairExchangePow hne hzero (Or.inr rfl) l = b ^ l :=
-    Subtype.ext (by simp only [b, coe_pairExchangePow, Subalgebra.coe_pow,
-      coe_pairExchangeNumerator, mul_pow])
-  simp only [hp, hq]
+  simp only [pairExchangePow_eq_pow_pairExchangeNumerator]
   rintro z ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
   have hz : z ∈ Ideal.span {a ^ r} ⊓ Ideal.span {b ^ l} :=
     Submodule.mem_inf.2 ⟨Ideal.mem_span_singleton'.2 ⟨x, hx⟩,
@@ -577,7 +572,7 @@ theorem chartAlgebra_inf_inf_eq_pairExchangeAlgebra_of_principal_ideal_intersect
     Ideal.span_singleton_pow_inf_span_singleton_pow_eq_span_singleton_mul_of_isSMulRegular
       ha hb hdiv r l
   obtain ⟨w, hw⟩ := Ideal.mem_span_singleton'.1 (hpow ▸ hz)
-  exact ⟨w, by simpa only [mul_comm (b ^ l) (a ^ r)] using hw⟩
+  exact ⟨w, by simpa only [a, b, mul_comm] using hw⟩
 
 end CommRing
 

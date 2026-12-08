@@ -96,16 +96,6 @@ theorem grade_zero (M : BasedChart u Λ B) (d : L →+ G) :
     simp only [SetLike.mem_coe, AddMonoidHom.mem_ker, Set.mem_ofPred_eq]
   rw [toSubmodule_subalgebra, grade, hker]
 
-/-- A family of homogeneous elements can be transported by a degree comparison on the
-monomials of its degree. -/
-theorem grade_le (M : BasedChart u Λ B) {Λ' : LinearMap.BilinForm ℤ L}
-    (N : BasedChart u Λ' B) {d e : L →+ G} {g h : G}
-    (hm : ∀ a, d a = g → (M.monomial a : B) ∈ N.grade e h) :
-    M.grade d g ≤ N.grade e h := by
-  refine Submodule.span_le.mpr ?_
-  rintro _ ⟨a, ha, rfl⟩
-  exact hm a ha
-
 /-- Every element of the chart image is a finite sum of homogeneous components. -/
 theorem exists_sum_grade (M : BasedChart u Λ B) (d : L →+ G) {b : B}
     (hb : b ∈ M.eval.range) :
@@ -152,14 +142,9 @@ theorem eq_of_sum_grade_eq (M : BasedChart u Λ B) (d : L →+ G)
     exact Finset.sum_congr rfl hv
   have he' : ∑ i ∈ s, p i = ∑ i ∈ s, q i := M.eval_injective <| by
     rwa [evalSum p f (fun i hi ↦ (hp i hi).2), evalSum q f' (fun i hi ↦ (hq i hi).2)]
-  have component (v : G → QuantumTorus R L u Λ) (hv : ∀ i ∈ s, v i ∈ A i) :
-      (DirectSum.decompose A (∑ i ∈ s, v i) g : QuantumTorus R L u Λ) = v g := by
-    rw [DirectSum.decompose_sum, DFinsupp.finsetSum_apply, ← Submodule.coe_subtype, map_sum]
-    rw [Finset.sum_eq_single_of_mem g hg]
-    · exact DirectSum.decompose_of_mem_same A (hv g hg)
-    · exact fun i hi hi' ↦ DirectSum.decompose_of_mem_ne A (hv i hi) hi'
-  have hpq := congrArg (fun a ↦ (DirectSum.decompose A a g : QuantumTorus R L u Λ)) he'
-  rw [component p (fun i hi ↦ (hp i hi).1), component q (fun i hi ↦ (hq i hi).1)] at hpq
+  have hpq : p g = q g :=
+    (DirectSum.Decomposition.isInternal A).eq_of_finsetSum_eq
+      (fun i hi ↦ (hp i hi).1) (fun i hi ↦ (hq i hi).1) he' hg
   rw [← (hp g hg).2, ← (hq g hg).2, hpq]
 
 end TauCeti.BasedChart
