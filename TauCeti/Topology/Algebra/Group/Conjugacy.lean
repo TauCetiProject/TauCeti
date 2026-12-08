@@ -93,6 +93,17 @@ theorem coe_normalizerConj_symm_apply (H : Subgroup G) (g : normalizer (H : Set 
     ((H.normalizerConj g).symm h : G) = g⁻¹ * h * g :=
   H.normalizerMonoidHom_apply_symm_apply_coe g h
 
+@[simp]
+theorem normalizerConj_one (H : Subgroup G) : H.normalizerConj 1 = ContinuousMulEquiv.refl H :=
+  ContinuousMulEquiv.ext fun h ↦ by
+    simp [normalizerConj, map_one H.normalizerMonoidHom]
+
+/-- Conjugation by `a * b` is conjugation by `b` followed by conjugation by `a`. -/
+theorem normalizerConj_mul (H : Subgroup G) (a b : normalizer (H : Set G)) :
+    H.normalizerConj (a * b) = (H.normalizerConj b).trans (H.normalizerConj a) :=
+  ContinuousMulEquiv.ext fun h ↦ by
+    simp [normalizerConj, map_mul H.normalizerMonoidHom]
+
 /-- A conjugate `g H g⁻¹` of a closed subgroup is closed. -/
 theorem isClosed_map_conj {H : Subgroup G} (hH : IsClosed (H : Set G)) (g : G) :
     IsClosed (H.map (MulAut.conj g).toMonoidHom : Set G) := by
