@@ -245,9 +245,11 @@ theorem divergenceBilinearTensor_cliffordTwoForm (a : TangentSpace I x) :
   have hcurrent : ∑ i, ⟪b i, a⟫ * ⟪ψ x, J x (cov ψ x (b i))⟫ = ⟪ψ x, J x (cov ψ x a)⟫ := by
     conv_rhs => rw [← b.sum_repr' a]
     simp only [map_sum, map_smul, inner_sum, real_inner_smul_right]
+  -- Skew-adjointness of `J` writes the current as `⟪∇_a ψ, J ψ⟫`.
+  have hJcur : ⟪ψ x, J x (cov ψ x a)⟫ = -⟪cov ψ x a, J x (ψ x)⟫ := by
+    rw [← hJskew, real_inner_comm (ψ x)]
   rw [hfirst, Finset.sum_congr rfl fun i _ ↦ hterm i, Finset.sum_sub_distrib,
-    Finset.sum_neg_distrib, ← Finset.mul_sum, hcurrent, hD, ← neg_neg ⟪ψ x, _⟫, ← hJskew,
-    real_inner_comm (cov ψ x a)]
+    Finset.sum_neg_distrib, ← Finset.mul_sum, hcurrent, hD, hJcur]
   ring
 
 /-- **The divergence of the Clifford two-form at a solution of the Dirac equation** is the current
