@@ -147,16 +147,13 @@ theorem mk_snd_apply_eq_one_of_mem_range_diagonal_sup_spinorIdeleSubgroup
     rintro rfl
     simp at hr
   have hqr : q = Units.mk0 r hr0 ^ 2 := Units.ext (by simp [hr, _root_.sq])
-  rw [← hloc p, hqr, map_pow, Prod.pow_snd, RestrictedProduct.pow_apply, ← squareClassHom_apply,
-    squareClassHom_sq]
+  rw [← hloc p]
+  simp [hqr, RestrictedProduct.pow_apply]
 
 /-- **Square ideles lie in `J_U`.** Spinor norms take values in square classes, so the square of
 every idele has trivial square class at every place. -/
 theorem sq_mem_spinorIdeleSubgroup (j : RatIdeleGroup) : j ^ 2 ∈ U.spinorIdeleSubgroup hQ := by
-  rw [mem_spinorIdeleSubgroup_iff, Prod.pow_fst, ← squareClassHom_apply, squareClassHom_sq]
-  refine ⟨one_mem _, fun p ↦ ?_⟩
-  rw [Prod.pow_snd, RestrictedProduct.pow_apply, ← squareClassHom_apply, squareClassHom_sq]
-  exact one_mem _
+  simp [RestrictedProduct.pow_apply, one_mem]
 
 /-- A unit idele whose square classes are trivial at the real place and at every prime outside a
 set `T` lies in `J_U`, provided the local spinor-norm images contain the unit square classes at
