@@ -13,15 +13,16 @@ import TauCeti.CategoryTheory.Functor.KanExtension.Dense
 /-!
 # Locally presentable categories are complete
 
-A locally `κ`-presentable category `C` has all small limits. The inclusion of the full
-subcategory of `κ`-presentable objects is dense, and that subcategory is essentially small,
-so `C`, which has all small colimits, is a reflective subcategory of the category of presheaves
-on a small model of its `κ`-presentable objects, and inherits limits from it.
+A `κ`-accessible category `C` with all small colimits (for instance a locally `κ`-presentable
+category) has all small limits. The inclusion of the full subcategory of `κ`-presentable
+objects is dense, and that subcategory is essentially small, so `C` is a reflective
+subcategory of the category of presheaves on a small model of its `κ`-presentable objects,
+and inherits limits from it.
 
 ## Main results
 
-* `CategoryTheory.IsCardinalLocallyPresentable.hasLimitsOfSize`: a locally `κ`-presentable
-  category has all small limits.
+* `CategoryTheory.IsCardinalAccessibleCategory.hasLimitsOfSize`: a `κ`-accessible category with
+  all small colimits, in particular a locally `κ`-presentable category, has all small limits.
 * `CategoryTheory.hasLimitsOfSize_of_isLocallyPresentable`: the same for a locally presentable
   category, as an instance.
 
@@ -41,9 +42,11 @@ open Limits
 
 variable {C : Type u} [Category.{v} C]
 
-/-- A locally `κ`-presentable category has all small limits. -/
-theorem IsCardinalLocallyPresentable.hasLimitsOfSize (κ : Cardinal.{w}) [Fact κ.IsRegular]
-    [IsCardinalLocallyPresentable C κ] : HasLimitsOfSize.{w, w} C :=
+/-- A `κ`-accessible category with all small colimits has all small limits. In particular, a
+locally `κ`-presentable category has all small limits. -/
+theorem IsCardinalAccessibleCategory.hasLimitsOfSize (κ : Cardinal.{w}) [Fact κ.IsRegular]
+    [IsCardinalAccessibleCategory C κ] [HasColimitsOfSize.{w, w} C] :
+    HasLimitsOfSize.{w, w} C :=
   Functor.IsDense.hasLimitsOfSize
     ((equivSmallModel.{w} (isCardinalPresentable C κ).FullSubcategory).inverse ⋙
       (isCardinalPresentable C κ).ι)
@@ -52,7 +55,7 @@ theorem IsCardinalLocallyPresentable.hasLimitsOfSize (κ : Cardinal.{w}) [Fact �
 instance hasLimitsOfSize_of_isLocallyPresentable [IsLocallyPresentable.{w} C] :
     HasLimitsOfSize.{w, w} C := by
   obtain ⟨κ, _, _⟩ := IsLocallyPresentable.exists_cardinal.{w} C
-  exact IsCardinalLocallyPresentable.hasLimitsOfSize κ
+  exact IsCardinalAccessibleCategory.hasLimitsOfSize κ
 
 /-- A locally presentable category has finite limits. -/
 instance hasFiniteLimits_of_isLocallyPresentable [IsLocallyPresentable.{w} C] :
