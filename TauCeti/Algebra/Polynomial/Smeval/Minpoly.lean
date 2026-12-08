@@ -126,9 +126,8 @@ theorem map_smevalRingHom {S' F : Type*} [NonAssocSemiring S'] [Pow S' ℕ] [Nat
     [Module R S'] [SMulCommClass R S' S'] [IsScalarTower R S' S'] [FunLike F S S']
     [RingHomClass F S S'] [MulActionHomClass F R S S'] (f : F) (p : R[X]) :
     f (smevalRingHom R x p) = smevalRingHom R (f x) p := by
-  rw [smevalRingHom_apply, smevalRingHom_apply, smeval_eq_sum, smeval_eq_sum, Polynomial.sum,
-    Polynomial.sum, map_sum]
-  simp only [Polynomial.smul_pow, map_smul, map_npow]
+  simp only [smevalRingHom_apply, smeval_eq_sum, Polynomial.sum, map_sum, Polynomial.smul_pow,
+    map_smul, map_npow]
 
 variable (R) in
 /-- The ideal of polynomials vanishing at `x`: the kernel of evaluation at `x`. -/
@@ -261,7 +260,7 @@ theorem eq_minpoly_of_monic {p : K[X]} (hp : p.Monic) (h : annIdeal K x = Ideal.
     p = minpoly K x := by
   have hint : IsIntegral K (Ideal.Quotient.mk (annIdeal K x) X) :=
     ⟨p, hp, (aeval_def _ p).symm.trans <| (aeval_mk_X_eq_zero_iff K x).mpr <|
-      h ▸ Ideal.subset_span rfl⟩
+      h ▸ Ideal.mem_span_singleton_self p⟩
   refine eq_of_monic_of_associated hp ((minpoly_def K x).symm ▸ _root_.minpoly.monic hint) ?_
   rw [← Ideal.span_singleton_eq_span_singleton, ← h, annIdeal_eq_span_minpoly]
 
