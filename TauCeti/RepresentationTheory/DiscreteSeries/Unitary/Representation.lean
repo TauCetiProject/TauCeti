@@ -51,11 +51,14 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   then `g ↦ φ ∘ π g ∘ ι` is a coefficient map for every bounded linear map `φ`.
 * `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
   coefficient map for the `𝔤𝔩_n`-module `n → ℂ` with `Y` acting by `v ↦ Y *ᵥ v`.
-* `TauCeti.DiscreteSeries.IsUnitaryRep.integrable_smul_apply`: for a representation of growth
-  exponent `A`, the integrands `g ↦ f(g) • π g x` of `π(f) x` are integrable as soon as
-  `f(g) ‖g‖ ^ A` is.
-* `TauCeti.DiscreteSeries.IsUnitaryRep.map_pointwiseIntegral`: a bounded linear map `T` takes
-  `π(f) x` to `∫ f(g) • T (π g x) dμ`.
+* `TauCeti.DiscreteSeries.integrable_smul_apply_of_norm_le`: for a strongly continuous
+  representation with `‖π g‖ ≤ C ‖g‖ ^ A`, the integrands `g ↦ f(g) • π g x` of `π(f) x` are
+  integrable as soon as `f(g) ‖g‖ ^ A` is.
+  `TauCeti.DiscreteSeries.IsUnitaryRep.integrable_smul_apply` is the case of a unitary
+  representation of exponent `A`.
+* `TauCeti.DiscreteSeries.map_pointwiseIntegral_of_norm_le`: under the same hypotheses, a bounded
+  linear map `T` takes `π(f) x` to `∫ f(g) • T (π g x) dμ`;
+  `TauCeti.DiscreteSeries.IsUnitaryRep.map_pointwiseIntegral` is the unitary case.
 
 ## Provenance
 
@@ -219,15 +222,15 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   [MeasurableSpace (Matrix.unitaryGroupOf J)] [OpensMeasurableSpace (Matrix.unitaryGroupOf J)]
-  {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
+  {A : ℕ} {C : ℝ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
   {μ : Measure (Matrix.unitaryGroupOf J)} {f : Matrix.unitaryGroupOf J → ℂ}
 
-/-- For a unitary representation of exponent `A` of `U(J)`, if `g ↦ f g * ‖g‖ ^ A` is integrable
-then so is each `g ↦ f g • π g x`. -/
-theorem IsUnitaryRep.integrable_smul_apply (hπ : IsUnitaryRep A π B)
+/-- For a strongly continuous representation of `U(J)` with `‖π g‖ ≤ C ‖g‖ ^ A` for all `g`, if
+`g ↦ f g * ‖g‖ ^ A` is integrable then so is each `g ↦ f g • π g x`. -/
+theorem integrable_smul_apply_of_norm_le (hcont : ∀ x, Continuous fun g ↦ π g x)
+    (hC : ∀ g, ‖π g‖ ≤ C * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A)
     (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ) (x : X) :
     Integrable (fun g ↦ f g • π g x) μ := by
-  obtain ⟨C, hC⟩ := hπ.growth
   by_cases hpos : ∀ g : Matrix.unitaryGroupOf J, 0 < ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A
   swap
   · -- Some `‖g₀‖ ^ A` vanishes (this happens for empty `n` and `A ≠ 0`). Then the growth bound
@@ -246,7 +249,7 @@ theorem IsUnitaryRep.integrable_smul_apply (hπ : IsUnitaryRep A π B)
   have h_cont : Continuous fun g : Matrix.unitaryGroupOf J ↦
       ((‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A : ℝ) : ℂ)⁻¹ • π g x :=
     (Complex.continuous_ofReal.comp ((Units.continuous_val.comp continuous_induced_dom).norm.pow
-      A)).inv₀ (fun g ↦ Complex.ofReal_ne_zero.2 (hpos g).ne') |>.smul (hπ.continuous x)
+      A)).inv₀ (fun g ↦ Complex.ofReal_ne_zero.2 (hpos g).ne') |>.smul (hcont x)
   have h_bound (g : Matrix.unitaryGroupOf J) :
       ‖((‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A : ℝ) : ℂ)⁻¹ • π g x‖ ≤ C * ‖x‖ := by
     rw [norm_smul, norm_inv, Complex.norm_real, Real.norm_of_nonneg (hpos g).le,
@@ -260,6 +263,28 @@ theorem IsUnitaryRep.integrable_smul_apply (hπ : IsUnitaryRep A π B)
   rw [mul_assoc, ← Complex.ofReal_pow, mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 (hpos g).ne'),
     mul_one]
 
+/-- For a unitary representation of exponent `A` of `U(J)`, if `g ↦ f g * ‖g‖ ^ A` is integrable
+then so is each `g ↦ f g • π g x`. -/
+theorem IsUnitaryRep.integrable_smul_apply (hπ : IsUnitaryRep A π B)
+    (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ) (x : X) :
+    Integrable (fun g ↦ f g • π g x) μ := by
+  obtain ⟨C, hC⟩ := hπ.growth
+  exact integrable_smul_apply_of_norm_le hπ.continuous hC hf x
+
+/-- A bounded linear map `T` takes `π(f) x = ∫ f(g) • π g x dμ(g)` to `∫ f(g) • T (π g x) dμ(g)`,
+for a strongly continuous representation of `U(J)` on a Banach space with `‖π g‖ ≤ C ‖g‖ ^ A`
+for all `g`, and `g ↦ f g * ‖g‖ ^ A` integrable. -/
+theorem map_pointwiseIntegral_of_norm_le [CompleteSpace X] [CompleteSpace Y]
+    (hcont : ∀ x, Continuous fun g ↦ π g x)
+    (hC : ∀ g, ‖π g‖ ≤ C * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A)
+    (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
+    (T : X →L[ℂ] Y) (x : X) :
+    T (ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f g • π g) x) =
+      ∫ g, f g • T (π g x) ∂μ := by
+  simpa using
+    ContinuousLinearMap.map_pointwiseIntegral (F := fun g ↦ f g • π g)
+      (integrable_smul_apply_of_norm_le hcont hC hf) T x
+
 /-- A bounded linear map `T` takes `π(f) x = ∫ f(g) • π g x dμ(g)` to `∫ f(g) • T (π g x) dμ(g)`,
 for a unitary representation of exponent `A` on a Banach space and `g ↦ f g * ‖g‖ ^ A`
 integrable. -/
@@ -269,9 +294,8 @@ theorem IsUnitaryRep.map_pointwiseIntegral [CompleteSpace X] [CompleteSpace Y]
     (T : X →L[ℂ] Y) (x : X) :
     T (ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f g • π g) x) =
       ∫ g, f g • T (π g x) ∂μ := by
-  simpa using
-    ContinuousLinearMap.map_pointwiseIntegral (F := fun g ↦ f g • π g) (hπ.integrable_smul_apply hf)
-      T x
+  obtain ⟨C, hC⟩ := hπ.growth
+  exact map_pointwiseIntegral_of_norm_le hπ.continuous hC hf T x
 
 end Integrated
 

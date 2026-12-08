@@ -22,9 +22,13 @@ opposed to its Bochner integral in the operator norm, which need not exist (for 
 family of translation operators).
 
 `ContinuousLinearMap.pointwiseIntegral μ F` is this operator, for any measure `μ` on any
-measurable space: `pointwiseIntegral μ F x = ∫ F y x dμ(y)` when `X` is complete and all the
-integrands are integrable (`ContinuousLinearMap.pointwiseIntegral_apply`), and a bounded operator
-`T` commutes with it (`ContinuousLinearMap.map_pointwiseIntegral`).
+measurable space. It is characterized by its values: a bounded operator `T` with
+`T x = ∫ F y x dμ(y)` for all `x` is equal to it
+(`ContinuousLinearMap.pointwiseIntegral_eq_of_apply_eq`), and as soon as such a `T` exists,
+`pointwiseIntegral μ F x = ∫ F y x dμ(y)`
+(`ContinuousLinearMap.pointwiseIntegral_apply_of_exists`). Such a `T` exists when `X` is complete
+and all the integrands are integrable (`ContinuousLinearMap.pointwiseIntegral_apply`). A bounded
+operator commutes with the pointwise integral (`ContinuousLinearMap.map_pointwiseIntegral`).
 
 ## Provenance
 
@@ -89,22 +93,28 @@ variable {Y X Z 𝕜 : Type*} [MeasurableSpace Y] [NontriviallyNormedField 𝕜]
 
 variable (μ : Measure Y) (F : Y → X →L[𝕜] Z) in
 /-- The **pointwise (strong) integral** `∫ F y dμ(y)` of a family of bounded operators: when some
-bounded operator sends each `x` to `∫ F y x dμ(y)`, this is that operator. Such an operator exists
-when `X` is complete and all the integrands are integrable (`pointwiseIntegral_apply`), or when
-`Z` is not complete (`pointwiseIntegral_apply_of_not_completeSpace`). Otherwise the value is
-unspecified. -/
+bounded operator sends each `x` to `∫ F y x dμ(y)`, this is that operator
+(`pointwiseIntegral_eq_of_apply_eq`). Such an operator exists when `X` is complete and all the
+integrands are integrable (`pointwiseIntegral_apply`), or when `Z` is not complete
+(`pointwiseIntegral_apply_of_not_completeSpace`). Otherwise the value is unspecified. -/
 noncomputable def pointwiseIntegral : X →L[𝕜] Z :=
   Function.invFun (fun T : X →L[𝕜] Z ↦ (T : X → Z)) fun x ↦ ∫ y, F y x ∂μ
 
 variable {μ : Measure Y} {F : Y → X →L[𝕜] Z}
 
-/-- The pointwise integral is characterized by its values as soon as some bounded operator has
-them. -/
-private theorem pointwiseIntegral_apply_of_exists
+/-- If some bounded operator sends each `x` to `∫ F y x dμ(y)`, then the pointwise integral has
+these values: `pointwiseIntegral μ F x = ∫ F y x dμ(y)`. -/
+theorem pointwiseIntegral_apply_of_exists
     (h : ∃ T : X →L[𝕜] Z, ∀ x, T x = ∫ y, F y x ∂μ) (x : X) :
     pointwiseIntegral μ F x = ∫ y, F y x ∂μ := by
   obtain ⟨T, hT⟩ := h
   exact congrFun (Function.invFun_eq (f := fun T : X →L[𝕜] Z ↦ (T : X → Z)) ⟨T, funext hT⟩) x
+
+/-- The pointwise integral is characterized by its values: a bounded operator `T` with
+`T x = ∫ F y x dμ(y)` for every `x` is the pointwise integral `pointwiseIntegral μ F`. -/
+theorem pointwiseIntegral_eq_of_apply_eq {T : X →L[𝕜] Z} (hT : ∀ x, T x = ∫ y, F y x ∂μ) :
+    pointwiseIntegral μ F = T :=
+  ext fun x ↦ (pointwiseIntegral_apply_of_exists ⟨T, hT⟩ x).trans (hT x).symm
 
 /-- On an incomplete space `Z` every integral vanishes, so the pointwise integral is `0` and
 `pointwiseIntegral μ F x = ∫ F y x dμ(y)` for all `F`. -/
