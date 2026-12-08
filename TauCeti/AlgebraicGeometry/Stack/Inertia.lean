@@ -114,14 +114,16 @@ variable {X} {Y : StackInGroupoids.{u}}
 
 /-- The `i`-th isomorphism between the two projections of the inertia: over a scheme its
 component at `(x, x', φ)` is `φ i : x ≅ x'`. -/
-private def fstIsoSnd (X : StackInGroupoids.{u}) (i : ULift.{u} (Fin 2)) :
+def fstIsoSnd (X : StackInGroupoids.{u}) (i : ULift.{u} (Fin 2)) :
     Stack.twoFiberProduct.fst.{u + 1, u} (diagonal X) (diagonal X) ≅
       Stack.twoFiberProduct.snd.{u + 1, u} (diagonal X) (diagonal X) :=
   (ρ_ _).symm ≪≫ whiskerLeftIso _ (Stack.pi.liftCompπ (fun _ ↦ 𝟙 X.toSchPseudofunctor) i).symm ≪≫
     (α_ _ _ _).symm ≪≫ whiskerRightIso (Stack.twoFiberProduct.iso _ _) (Stack.pi.π _ i) ≪≫
     α_ _ _ _ ≪≫ whiskerLeftIso _ (Stack.pi.liftCompπ (fun _ ↦ 𝟙 X.toSchPseudofunctor) i) ≪≫ ρ_ _
 
-private lemma fstIsoSnd_hom_as_app_toNatTrans_app (X : StackInGroupoids.{u})
+/-- The component of `inertia.fstIsoSnd X i` at `(x, x', φ)` is `φ i`. -/
+@[simp]
+lemma fstIsoSnd_hom_as_app_toNatTrans_app (X : StackInGroupoids.{u})
     (i : ULift.{u} (Fin 2)) (T : LocallyDiscrete AlgebraicGeometry.Scheme.{u}ᵒᵖ)
     (k : (inertia X).toSchPseudofunctor.obj T) :
     ((fstIsoSnd X i).hom.as.app T).toNatTrans.app k = k.iso.hom i := by
@@ -130,6 +132,19 @@ private lemma fstIsoSnd_hom_as_app_toNatTrans_app (X : StackInGroupoids.{u})
   -- product `Stack.pi` of `π` only after unfolding.
   change 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ k.iso.hom i ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _ = _
   simp
+
+/-- The component of the inverse of `inertia.fstIsoSnd X i` at `(x, x', φ)` is `(φ i)⁻¹`. -/
+@[simp]
+lemma fstIsoSnd_inv_as_app_toNatTrans_app (X : StackInGroupoids.{u})
+    (i : ULift.{u} (Fin 2)) (T : LocallyDiscrete AlgebraicGeometry.Scheme.{u}ᵒᵖ)
+    (k : (inertia X).toSchPseudofunctor.obj T) :
+    ((fstIsoSnd X i).inv.as.app T).toNatTrans.app k = k.iso.inv i := by
+  -- The component of the inverse is the inverse of the component `φ i` of the `hom`.
+  have h : ((fstIsoSnd X i).hom.as.app T).toNatTrans.app k ≫
+      ((fstIsoSnd X i).inv.as.app T).toNatTrans.app k = 𝟙 _ :=
+    congrArg (fun m ↦ (m.as.app T).toNatTrans.app k) (fstIsoSnd X i).hom_inv_id
+  rw [fstIsoSnd_hom_as_app_toNatTrans_app] at h
+  exact (Iso.hom_comp_eq_id (Pi.isoApp k.iso i)).1 h
 
 variable (f : X.Hom Y)
 
@@ -233,6 +248,13 @@ identity of its image in `Y`. -/
 @[simp]
 lemma toTwoFiberProduct_obj_iso_hom :
     (((toTwoFiberProduct f).app T).toFunctor.obj k).iso.hom = 𝟙 ((f.app T).toFunctor.obj k.fst) :=
+  (rfl)
+
+/-- The inverse of the structure isomorphism of the image of an object of `I_X` under the
+comparison is the identity of its image in `Y`. -/
+@[simp]
+lemma toTwoFiberProduct_obj_iso_inv :
+    (((toTwoFiberProduct f).app T).toFunctor.obj k).iso.inv = 𝟙 ((f.app T).toFunctor.obj k.fst) :=
   (rfl)
 
 @[simp]
