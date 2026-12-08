@@ -10,9 +10,9 @@ public import Mathlib.Analysis.Complex.Circle
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Calculus.TangentCone.Real
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import TauCeti.Analysis.Calculus.Hadamard.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Even
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Sobolev.Trace.Reflection.Seeley
 
 /-!
@@ -42,7 +42,7 @@ moment map, also at the points with nontrivial stabilizers.
 ## Proof
 
 For `t > 0` put `G (p, t) = f (p, √t)`. Write `∂ₓ f (p, x) = x • D (p, x)` by Hadamard division
-(`ContDiff.exists_contDiff_sub_eq_smul`), which applies since `∂ₓ f` is odd in `x`; then `D` is
+(`ContDiff.exists_contDiff_eq_smul_of_odd`), which applies since `∂ₓ f` is odd in `x`; then `D` is
 smooth and even. For `t > 0` the chain rule gives
 
 `∂ₜ G (p, t) = D (p, √t) / 2` and `∂ₚ G (p, t) = (∂ₚ f) (p, √t)`.
@@ -121,33 +121,16 @@ private theorem fderiv_apply_inr_neg (hf : Differentiable ℝ f)
   simp
 
 /-- **Hadamard division of the odd derivative.** For a smooth function even in its real variable,
-`∂ₓ f (p, x) = x • D (p, x)` with `D` smooth and even in `x`. -/
+`∂ₓ f (p, x) = x • D (p, x)` with `D` smooth and even in `x`
+(`ContDiff.exists_contDiff_eq_smul_of_odd`). -/
 private theorem exists_contDiff_fderiv_apply_eq_smul [CompleteSpace G] (hf : ContDiff ℝ ∞ f)
     (heven : ∀ p x, f (p, -x) = f (p, x)) :
     ∃ D : P × ℝ → G, ContDiff ℝ ∞ D ∧ (∀ p x, D (p, -x) = D (p, x)) ∧
       ∀ p x, fderiv ℝ f (p, x) (0, 1) = x • D (p, x) := by
-  have hdiff : Differentiable ℝ f := hf.differentiable (by simp)
   have hΦ : ContDiff ℝ ∞ fun q : P × ℝ ↦ fderiv ℝ f q (0, 1) :=
     (hf.fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const
-  obtain ⟨D, hD, hdiv⟩ := ContDiff.exists_contDiff_sub_eq_smul (k := ⊤)
-    (Φ := fun q : P × ℝ ↦ fderiv ℝ f q (0, 1)) (by simpa using hΦ)
-  -- The odd function `∂ₓ f (p, ·)` vanishes at `0`.
-  have h0 : ∀ p, fderiv ℝ f (p, 0) (0, 1) = 0 := fun p ↦ by
-    have h := fderiv_apply_inr_neg hdiff heven p 0
-    rw [neg_zero] at h
-    have h2 : (2 : ℝ) • fderiv ℝ f (p, 0) (0, 1) = 0 := by
-      rw [two_smul]
-      nth_rewrite 1 [h]
-      exact neg_add_cancel _
-    exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
-  have hD' : ∀ p x, fderiv ℝ f (p, x) (0, 1) = x • D (p, x) := fun p x ↦ by
-    simpa [h0] using hdiv p x
-  refine ⟨D, hD, fun p x ↦ ?_, hD'⟩
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  · refine smul_right_injective G (neg_ne_zero.2 hx) ?_
-    simp only
-    rw [← hD', fderiv_apply_inr_neg hdiff heven, hD', neg_smul]
+  exact ContDiff.exists_contDiff_eq_smul_of_odd (k := ⊤) (by simpa using hΦ)
+    (fderiv_apply_inr_neg (hf.differentiable (by simp)) heven)
 
 end Even
 
@@ -164,12 +147,6 @@ omit [NormedSpace ℝ P] in
 private theorem closure_univ_prod_Ioi :
     closure (univ ×ˢ Ioi (0 : ℝ) : Set (P × ℝ)) = univ ×ˢ Ici 0 := by
   rw [closure_prod_eq, closure_univ, closure_Ioi]
-
-private theorem uniqueDiffOn_univ_prod_Ici :
-    UniqueDiffOn ℝ (univ ×ˢ Ici (0 : ℝ) : Set (P × ℝ)) := by
-  refine uniqueDiffOn_convex (convex_univ.prod (convex_Ici 0)) ⟨(0, 1), ?_⟩
-  rw [interior_prod_eq, interior_univ, interior_Ici]
-  exact ⟨mem_univ _, one_pos⟩
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {f : P × ℝ → G}
 
@@ -240,10 +217,11 @@ private theorem contDiffOn_sqrt_aux (n : ℕ) :
     have hderiv : ∀ q ∈ (univ ×ˢ Ici (0 : ℝ) : Set (P × ℝ)),
         HasFDerivWithinAt (fun q : P × ℝ ↦ f (q.1, √q.2)) (sqrtDeriv f D q) (univ ×ˢ Ici 0) q :=
       fun q _ ↦ hasFDerivWithinAt_sqrt hf hD.continuous hDdiv q
-    rw [Nat.cast_add, Nat.cast_one, contDiffOn_succ_iff_fderivWithin uniqueDiffOn_univ_prod_Ici]
+    rw [Nat.cast_add, Nat.cast_one,
+      contDiffOn_succ_iff_fderivWithin (uniqueDiffOn_univ.prod (uniqueDiffOn_Ici 0))]
     refine ⟨fun q hq ↦ (hderiv q hq).differentiableWithinAt, by simp, ?_⟩
     refine ContDiffOn.congr ?_ fun q hq ↦
-      (hderiv q hq).fderivWithin (uniqueDiffOn_univ_prod_Ici q hq)
+      (hderiv q hq).fderivWithin (uniqueDiffOn_univ.prod (uniqueDiffOn_Ici 0) q hq)
     -- Both pieces of `sqrtDeriv f D` are again of the form `(p, t) ↦ g (p, √t)`.
     have hP : ContDiffOn ℝ n
         (fun q : P × ℝ ↦ (fderiv ℝ f (q.1, √q.2)).comp (ContinuousLinearMap.inl ℝ P ℝ))
@@ -303,11 +281,8 @@ private theorem exists_contDiff_apply_update_sq_eq {ι : Type w} [Fintype ι] [D
         (2 : ℝ)⁻¹ • (g (p, Function.update y i t) + g (p, Function.update y i (-t))) := by
   have hupd : ContDiff ℝ ∞ fun r : (P × (ι → ℝ)) × ℝ ↦ Function.update r.1.2 i r.2 :=
     contDiff_pi.2 fun j ↦ by
-      by_cases hj : j = i
-      · subst hj
-        simpa using contDiff_snd
-      · simp only [Function.update_apply, hj, ite_false]
-        fun_prop
+      simp only [Function.update_apply]
+      split_ifs <;> fun_prop
   -- The even part of `g` in the coordinate `i`, with all coordinates as parameters.
   set e : (P × (ι → ℝ)) × ℝ → F := fun r ↦ (2 : ℝ)⁻¹ •
     (g (r.1.1, Function.update r.1.2 i r.2) + g (r.1.1, Function.update r.1.2 i (-r.2)))
@@ -344,27 +319,15 @@ theorem ContDiff.exists_contDiff_apply_pi_sq_eq {ι : Type w} [Fintype ι] {h : 
     -- Squaring the coordinate `i` of `sq s x`, and undoing it in `x` or in its reflection.
     have h₀ : sq (insert i s) x = Function.update (sq s x) i (x i ^ 2) := by
       ext j
-      by_cases hj : j = i
-      · subst hj
-        simp [sq]
-      · simp [sq, hj]
+      rcases eq_or_ne j i with rfl | hj <;> simp [sq, *]
     have h₁ : Function.update (sq s x) i (x i) = sq s x := by
       ext j
-      by_cases hj : j = i
-      · subst hj
-        simp [sq, hi]
-      · simp [hj]
+      rcases eq_or_ne j i with rfl | hj <;> simp [sq, *]
     have h₂ : Function.update (sq s x) i (-x i) = sq s (Function.update x i (-x i)) := by
       ext j
-      by_cases hj : j = i
-      · subst hj
-        simp [sq, hi]
-      · simp [sq, hj]
+      rcases eq_or_ne j i with rfl | hj <;> simp [sq, *]
     rw [h₀, hg'g, h₁, h₂, hgh, hgh, habs p (Function.update x i (-x i)) x fun j ↦ by
-      by_cases hj : j = i
-      · subst hj
-        simp
-      · simp [hj]]
+      rcases eq_or_ne j i with rfl | hj <;> simp [*]]
     module
 
 /-- **Schwarz's theorem for the standard torus action, with parameters.** A smooth function
@@ -396,8 +359,5 @@ theorem ContDiff.exists_contDiff_apply_norm_sq_eq {ι : Type w} [Fintype ι]
   -- Rotating each coordinate by the inverse of its phase makes it the real number `‖z i‖`.
   have hc : (fun i ↦ Circle.exp (-Complex.arg (z i))) • z = fun i ↦ ((‖z i‖ : ℝ) : ℂ) := by
     ext i
-    rw [Pi.smul_apply', Circle.smul_def, smul_eq_mul, Circle.coe_exp]
-    nth_rewrite 2 [← Complex.norm_mul_exp_arg_mul_I (z i)]
-    rw [mul_left_comm, ← Complex.exp_add]
-    simp
+    rw [Pi.smul_apply', Circle.smul_def, smul_eq_mul, Circle.exp_neg_arg_mul_self]
   rw [hgh p fun i ↦ ‖z i‖, ← hinv p (fun i ↦ Circle.exp (-Complex.arg (z i))) z, hc]
