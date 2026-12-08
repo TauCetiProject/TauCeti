@@ -115,6 +115,8 @@ of `L`.
   `Module.Basis.map_stabilizerMulEquivGL_apply` reads its matrices in the extended `K`-basis.
 * `Module.Basis.mem_stabilizer_iff_exists_map_eq_toMatrix`: an ambient automorphism stabilizes
   `L` exactly when its matrix in the extended basis comes from `GL ι R`.
+* `Module.Basis.exists_mem_stabilizer_det_eq`: every unit of `R` is the determinant of an ambient
+  automorphism stabilizing `L`.
 * `TensorProduct.rationalizationEquiv_baseChange_unitTmulEquiv`: rationalizing that
   unit-tensor lattice returns the scalar extension one started from.
 
@@ -800,6 +802,20 @@ theorem _root_.Module.Basis.mem_stabilizer_iff_exists_map_eq_toMatrix (b : Basis
     rw [b.stabilizerMulEquivGL_symm_apply, hu, Matrix.toLin_toMatrix]
   rw [← LinearEquiv.toLinearMap_inj.mp h]
   exact ((b.stabilizerMulEquivGL K).symm u).property
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **Every unit is the determinant of a lattice automorphism.** For a full lattice `L` with a
+nonempty `R`-basis `b` and a unit `u` of `R`, some `K`-linear automorphism of `V` with `g L = L`
+has determinant `u`: the one whose matrix in `b` is an element of `GL ι R` of determinant `u`. -/
+theorem _root_.Module.Basis.exists_mem_stabilizer_det_eq [Finite ι] [Nonempty ι] (b : Basis ι R L)
+    (u : Rˣ) : ∃ g ∈ MulAction.stabilizer (V ≃ₗ[K] V) (L : Set V),
+      LinearMap.det (g : V →ₗ[K] V) = algebraMap R K u := by
+  classical
+  have := Fintype.ofFinite ι
+  obtain ⟨w, hw⟩ := Matrix.GeneralLinearGroup.det_surjective (n := ι) u
+  refine ⟨_, ((b.stabilizerMulEquivGL K).symm w).property, ?_⟩
+  rw [b.stabilizerMulEquivGL_symm_apply, LinearMap.det_toLin, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det, ← Matrix.GeneralLinearGroup.val_det_apply, hw]
 
 end Stabilizer
 
