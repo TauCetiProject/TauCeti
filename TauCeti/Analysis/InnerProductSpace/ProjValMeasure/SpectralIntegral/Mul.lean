@@ -122,13 +122,18 @@ theorem integral_compPMap_spectralIntegral (P : ProjValMeasure X H)
     intro x hx
     exact (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
       b.measurable hf ⟨x, hx⟩).mp (hmem ⟨x, hx⟩)
+  -- By definition, composition with an everywhere-defined linear map keeps the right domain.
+  have hcompDomain :
+      ((P.integral b).toLinearMap.compPMap (P.spectralIntegral f hf)).domain =
+        (P.spectralIntegral f hf).domain := rfl
   apply LinearPMap.ext (by
-    rw [LinearPMap.domRestrict_domain]
+    rw [hcompDomain, LinearPMap.domRestrict_domain]
     exact (inf_eq_left.mpr hle).symm)
   intro x hx hy
-  have hx' : x ∈ (P.spectralIntegral f hf).domain := hx
+  have hx' : x ∈ (P.spectralIntegral f hf).domain := by rwa [hcompDomain] at hx
   have hy' : x ∈ (P.spectralIntegral f hf).domain ⊓
-      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domain := hy
+      (P.spectralIntegral ((b : X → ℂ) * f) (b.measurable.mul hf)).domain := by
+    rwa [LinearPMap.domRestrict_domain] at hy
   have hcomp :
       (P.integral b).toLinearMap.compPMap (P.spectralIntegral f hf) ⟨x, hx⟩ =
         P.integral b (P.spectralIntegral f hf ⟨x, hx'⟩) :=
