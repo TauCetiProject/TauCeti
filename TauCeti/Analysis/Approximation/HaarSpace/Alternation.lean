@@ -105,6 +105,31 @@ theorem Equioscillates.exists_abs_apply_eq_norm_and_mul_apply_neg {g : C(Icc a b
   rw [hsucc]
   nlinarith [sq_pos_of_ne_zero hy]
 
+/-- If `|g|` attains `‖g‖` at `k + 1` increasing points of `[a, b]` and `g` has opposite signs at
+neighbouring points, then `g` equioscillates between `k + 1` extreme points. -/
+theorem Equioscillates.of_abs_apply_eq_norm_of_mul_apply_neg {g : C(Icc a b, ℝ)} {k : ℕ}
+    {x : Fin (k + 1) → Icc a b} (hx : StrictMono x) (habs : ∀ i, |g (x i)| = ‖g‖)
+    (halt : ∀ i : Fin k, g (x i.castSucc) * g (x i.succ) < 0) : Equioscillates g (k + 1) := by
+  rcases (norm_nonneg g).eq_or_lt with hg | hg
+  · refine ⟨x, hx, 1, Or.inl rfl, fun i ↦ ?_⟩
+    rw [← hg, mul_zero]
+    exact abs_eq_zero.1 ((habs i).trans hg.symm)
+  -- The sign is that of `g (x 0)`, and it flips at each step.
+  refine ⟨x, hx, g (x 0) / ‖g‖, ?_, fun i ↦ ?_⟩
+  · rcases eq_or_eq_neg_of_abs_eq (habs 0) with h0 | h0 <;> rw [h0]
+    · exact Or.inl (div_self hg.ne')
+    · exact Or.inr (by rw [neg_div, div_self hg.ne'])
+  induction i using Fin.induction with
+  | zero => rw [Fin.val_zero, pow_zero, mul_one, div_mul_cancel₀ _ hg.ne']
+  | succ i ih =>
+    rcases abs_eq_abs.1 ((habs _).trans (habs _).symm :
+        |g (x i.succ)| = |g (x i.castSucc)|) with h1 | h1
+    · have := halt i
+      rw [h1] at this
+      nlinarith [mul_self_nonneg (g (x i.castSucc))]
+    · rw [h1, ih, Fin.val_succ, Fin.val_castSucc, pow_succ]
+      ring
+
 /-- **de la Vallée Poussin's bound in a Haar space.** Let `V` be a Haar space of dimension `n + 1`
 on `[a, b]` and `v ∈ V`. If `f - v` alternates strictly in sign at `n + 2` increasing points
 `xᵢ`, then the least of the `|(f - v) xᵢ|` is at most the distance from `f` to `V`. -/
@@ -251,20 +276,7 @@ theorem equioscillates_of_norm_sub_eq_infDist (hab : a < b) {n : ℕ}
     obtain ⟨k, rfl⟩ : x ∈ Set.range y := by rwa [range_orderEmbOfFin]
     exact y.monotone (Fin.castSucc_lt_iff_succ_le.1 (y.lt_iff_lt.1 hlt))
   -- Hence `f - v` alternates between `±‖f - v‖` along `y`.
-  refine ⟨y, y.strictMono, (f - v) (y 0) / ‖f - v‖, ?_, fun i ↦ ?_⟩
-  · rcases eq_or_eq_neg_of_abs_eq (hsc _ (hy 0)).1 with h0 | h0 <;> rw [h0]
-    · exact Or.inl (div_self he'.ne')
-    · exact Or.inr (by rw [neg_div, div_self he'.ne'])
-  induction i using Fin.induction with
-  | zero => rw [Fin.val_zero, pow_zero, mul_one, div_mul_cancel₀ _ he'.ne']
-  | succ i ih =>
-    rcases abs_eq_abs.1 ((hsc _ (hy _)).1.trans (hsc _ (hy _)).1.symm :
-        |(f - v) (y i.succ)| = |(f - v) (y i.castSucc)|) with h1 | h1
-    · have := halt i
-      rw [h1] at this
-      nlinarith [mul_self_nonneg ((f - v) (y i.castSucc))]
-    · rw [h1, ih, Fin.val_succ, Fin.val_castSucc, pow_succ]
-      ring
+  exact .of_abs_apply_eq_norm_of_mul_apply_neg y.strictMono (fun i ↦ (hsc _ (hy i)).1) halt
 
 /-- **The alternation theorem in a Haar space.** Let `V` be a Haar space of dimension `n + 1` on
 `[a, b]`, `a < b`. Then `v ∈ V` is a best uniform approximation of `f` from `V` iff `f - v`
