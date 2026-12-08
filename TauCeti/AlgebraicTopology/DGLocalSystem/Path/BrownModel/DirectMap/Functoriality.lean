@@ -195,15 +195,6 @@ theorem homologyMap_directMap_eq (M : BrownModel B b H R P ind)
 
 /-! ### The identity -/
 
-/-- The inverse of `TauCeti.DGLocalSystem.pullbackId` is the identity of the underlying elements. -/
-private theorem restrictScalarsEquiv_pullbackId_inv_app_apply (𝓕 : DGLocalSystem.{uM} B b R)
-    (x : 𝓕) :
-    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B) (ContinuousMap.id_apply b)) 𝓕
-      ((DGLocalSystem.pullbackId R).inv.app 𝓕 x) = x := by
-  rw [DGLocalSystem.pullbackId_inv_app, DGRightModuleCat.comp_apply,
-    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_id R).symm,
-    DGRightModuleCat.restrictScalarsIdApp_inv_apply]
-
 /-- A continuation cocycle from the image of `m_M` along the identity to `m_M` with the rows of the
 identity has the identity as direct map, read on `𝓕` through `TauCeti.DGLocalSystem.pullbackId`. -/
 private theorem directMap_eq_id_of_ν_eq (M : BrownModel B b H R P ind)
@@ -220,11 +211,11 @@ private theorem directMap_eq_id_of_ν_eq (M : BrownModel B b H R P ind)
     RowFiniteContinuationCocycle.directMap_f_apply,
     RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply,
     HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply]
-  erw [ν.coefficientMap_eq_of_ν_eq _ hν, RowFiniteContinuationCocycle.coefficientMap_refl,
+  rw [ν.coefficientMap_eq_of_ν_eq _ hν, RowFiniteContinuationCocycle.coefficientMap_refl,
     LinearMap.id_apply]
   ext y
   simp only [mapRange.linearEquiv_apply, mapRange.linearMap_apply, mapRange_apply]
-  exact restrictScalarsEquiv_pullbackId_inv_app_apply 𝓕 _
+  exact DGLocalSystem.restrictScalarsEquiv_pullbackId_inv_app_apply R 𝓕 _
 
 /-- **A lift of the identity.** A Brown model `M` at `b` carries a lift `(ν, 0)` of the identity of
 `B` from `M` to itself, with the rows of the identity continuation cocycle, whose direct map is the
@@ -258,8 +249,7 @@ theorem exists_rowFiniteContinuationCocycle_map_homotopy_id (M : BrownModel B b 
     have hid : MoorePathFrom.map (.id B) (ContinuousMap.id_apply b) = .id _ :=
       ContinuousMap.ext MoorePathFrom.map_id
     rw [hid, cubicalChainModuleLinearMap_id, RowFiniteContinuationCocycle.ofTotalGrading_ν, hι,
-      RowFiniteContinuationCocycle.refl_ν, linearCombination_single, one_smul, LinearMap.id_apply,
-      sub_self, Pi.zero_apply, map_zero, zero_add]
+      RowFiniteContinuationCocycle.refl_ν]
     simp [rowFiniteSignedMap_apply]
   · exact directMap_eq_id_of_ν_eq M _ (RowFiniteContinuationCocycle.ofTotalGrading_ν _ _ _) 𝓕
 
@@ -370,7 +360,7 @@ private theorem directMap_comp_eq_of_ν_eq (M : BrownModel B b H R P ind)
     RowFiniteContinuationCocycle.directMap_f_apply,
     RowFiniteTwistingCocycle.coefficientCochainComplexXEquiv_coefficientCochainComplexMap_f_apply]
   rw [RowFiniteContinuationCocycle.directMap_f_apply]
-  erw [ν.coefficientMap_eq_of_ν_eq _ hν, RowFiniteContinuationCocycle.coefficientMap_comp,
+  rw [ν.coefficientMap_eq_of_ν_eq _ hν, RowFiniteContinuationCocycle.coefficientMap_comp,
     LinearMap.comp_apply]
   congr 1
   -- Read the restriction along `ψ` through `DGRightModule.RestrictScalars.linearEquiv`, the form

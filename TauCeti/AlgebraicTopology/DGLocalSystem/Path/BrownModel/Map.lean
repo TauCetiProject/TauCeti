@@ -106,21 +106,10 @@ theorem cubicalChainModuleLinearMap_moorePathFromMap_rowFiniteSignedMap {P : Typ
       rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
         (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
         (fun x ↦ cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (k x))
-        (Finsupp.mapRange (loopChainMap R φ hb) (map_zero _) u) := by
-  refine DFunLike.congr_fun (Finsupp.addHom_ext_of_decomposition
-    (cubicalChainGrading (MooreLoopSpace B b) R)
-    (φ := (cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb)).toAddMonoidHom.comp
-      (rowFiniteSignedMap (R := R) (A := loopChainAlgebra B b R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R) k).toAddMonoidHom)
-    (ψ := (rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
-        fun x ↦ cubicalChainModuleLinearMap R (MoorePathFrom.map φ hb) (k x)).toAddMonoidHom.comp
-      (Finsupp.mapRange.addMonoidHom (loopChainMap R φ hb : _ →+ _))) fun x q c hc ↦ ?_) u
-  simp only [AddMonoidHom.coe_comp, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
-    Finsupp.mapRange.addMonoidHom_apply, AddMonoidHom.coe_ofClass]
-  rw [rowFiniteSignedMap_single k x hc, Finsupp.mapRange_single,
-    rowFiniteSignedMap_single _ x (Graded.map_mem (loopChainMap R φ hb) hc), map_zsmul_unit,
-    cubicalChainModuleLinearMap_moorePathFromMap_smul]
+        (Finsupp.mapRange (loopChainMap R φ hb) (map_zero _) u) :=
+  map_rowFiniteSignedMap_of_map_smul (loopChainMap R φ hb)
+    (cubicalChainModuleLinearMap (G' := H) R (MoorePathFrom.map φ hb)).toAddMonoidHom
+    (cubicalChainModuleLinearMap_moorePathFromMap_smul φ hb) k u
 
 end SignedMap
 
