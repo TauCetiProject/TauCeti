@@ -31,7 +31,8 @@ stabilized diagram differs from the extension of its restriction to the old arcs
 two new arcs, that is, by a combination of the two new whole curves
 (`TauCeti.HeegaardRegionSystem.sub_inlChain_mem_curveCycles_stabilize`). So extension by zero
 identifies the two curve homology groups
-(`TauCeti.HeegaardRegionSystem.stabilizeCurveHomologyEquiv`).
+(`TauCeti.HeegaardRegionSystem.stabilizeCurveHomologyEquiv`, an instance of
+`TauCeti.HeegaardRegionSystem.CurveHomology.inlEquiv`).
 
 **The classes `ε`.** A chain connecting `x` to `y` extends to a chain connecting `x ∪ {x₀}` to
 `y ∪ {x₀}`, so `ε(x ∪ {x₀}, y ∪ {x₀})` is the image of `ε(x, y)`
@@ -155,19 +156,12 @@ arcs (`TauCeti.HeegaardRegionSystem.inlChain`) identifies the group of the old d
 which the classes `ε` live with that of its stabilization. -/
 noncomputable def stabilizeCurveHomologyEquiv :
     H.CurveHomology ≃+ (H.stabilize r₀).CurveHomology :=
-  AddEquiv.ofBijective
-    (CurveHomology.map H (H.stabilize r₀) inlChain
-      (fun _ hc => (H.inlChain_mem_arcCycles_stabilize_iff).mpr hc)
-      (fun _ hc => (H.inlChain_mem_arcRelations_stabilize_iff).mpr hc))
-    ⟨CurveHomology.map_injective _ _ _ _ _ fun _ _ h =>
-      (H.inlChain_mem_arcRelations_stabilize_iff).mp h,
-    fun a => by
-      obtain ⟨e, rfl⟩ := CurveHomology.mk_surjective _ a
-      refine ⟨CurveHomology.mk H ⟨_, H.comp_inl_mem_arcCycles_of_mem_arcCycles_stabilize
-        e.property⟩, ?_⟩
-      rw [CurveHomology.map_mk, CurveHomology.mk_eq_mk_iff]
-      exact (H.stabilize r₀).curveCycles_le_arcRelations
-        (by simpa using neg_mem (H.sub_inlChain_mem_curveCycles_stabilize r₀ e))⟩
+  CurveHomology.inlEquiv H (H.stabilize r₀)
+    (fun _ hc => (H.inlChain_mem_arcCycles_stabilize_iff).mpr hc)
+    (fun _ => H.inlChain_mem_arcRelations_stabilize_iff)
+    (fun _ he => H.comp_inl_mem_arcCycles_of_mem_arcCycles_stabilize he)
+    (fun e _ => (H.stabilize r₀).curveCycles_le_arcRelations
+      (H.sub_inlChain_mem_curveCycles_stabilize r₀ e))
 
 /-- The identification sends the class of a cycle to the class of its extension by zero. -/
 @[simp]
@@ -175,7 +169,7 @@ theorem stabilizeCurveHomologyEquiv_mk (c : H.arcCycles) :
     H.stabilizeCurveHomologyEquiv r₀ (CurveHomology.mk H c) =
       CurveHomology.mk (H.stabilize r₀)
         ⟨inlChain c, (H.inlChain_mem_arcCycles_stabilize_iff).mpr c.property⟩ :=
-  CurveHomology.map_mk _ _ _ _ _ c
+  CurveHomology.inlEquiv_mk _ _ _ _ _ _ c
 
 /-- The inverse identification sends the class of a cycle of the stabilized diagram to the class
 of its restriction to the old arcs. -/
@@ -184,9 +178,8 @@ theorem stabilizeCurveHomologyEquiv_symm_mk (e : (H.stabilize r₀).arcCycles) :
     (H.stabilizeCurveHomologyEquiv r₀).symm (CurveHomology.mk _ e) =
       CurveHomology.mk H
         ⟨(e.val.1 ∘ Sum.inl, e.val.2 ∘ Sum.inl),
-          H.comp_inl_mem_arcCycles_of_mem_arcCycles_stabilize e.property⟩ := by
-  rw [AddEquiv.symm_apply_eq, stabilizeCurveHomologyEquiv_mk, CurveHomology.mk_eq_mk_iff]
-  exact (H.stabilize r₀).curveCycles_le_arcRelations (H.sub_inlChain_mem_curveCycles_stabilize r₀ e)
+          H.comp_inl_mem_arcCycles_of_mem_arcCycles_stabilize e.property⟩ :=
+  CurveHomology.inlEquiv_symm_mk _ _ _ _ _ _ e
 
 variable {H r₀} in
 /-- A chain connecting two generators, extended by zero on the new arcs, connects the

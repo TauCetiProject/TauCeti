@@ -29,7 +29,8 @@ lies on the new circles, and a multiple of the boundary of the `α`-crescent, th
 the new `α`-circle only, makes it constant on each of them, a combination of whole curves
 (`TauCeti.HeegaardRegionSystem.sub_inlChain_mem_arcRelations_addBasepoint`). So extension by zero
 identifies the two curve homology groups
-(`TauCeti.HeegaardRegionSystem.addBasepointCurveHomologyEquiv`).
+(`TauCeti.HeegaardRegionSystem.addBasepointCurveHomologyEquiv`, an instance of
+`TauCeti.HeegaardRegionSystem.CurveHomology.inlEquiv`).
 
 **The classes `ε`.** A chain connecting `x` to `y` extends to a chain connecting `(x, k)` to
 `(y, k)`, and `(y, i)` and `(y, j)` are joined by a domain, so `ε((x, i), (y, j))` is the image of
@@ -204,18 +205,11 @@ new circles (`TauCeti.HeegaardRegionSystem.inlChain`) identifies the group of th
 diagram in which the classes `ε` live with that of the diagram with an added basepoint. -/
 noncomputable def addBasepointCurveHomologyEquiv :
     H.CurveHomology ≃+ (H.addBasepoint r₀).CurveHomology :=
-  AddEquiv.ofBijective
-    (CurveHomology.map H (H.addBasepoint r₀) inlChain
-      (fun _ hc => (H.inlChain_mem_arcCycles_addBasepoint_iff).mpr hc)
-      (fun _ hc => (H.inlChain_mem_arcRelations_addBasepoint_iff).mpr hc))
-    ⟨CurveHomology.map_injective _ _ _ _ _ fun _ _ h =>
-      (H.inlChain_mem_arcRelations_addBasepoint_iff).mp h,
-    fun a => by
-      obtain ⟨e, rfl⟩ := CurveHomology.mk_surjective _ a
-      refine ⟨CurveHomology.mk H ⟨_, H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint
-        e.property⟩, ?_⟩
-      rw [CurveHomology.map_mk, CurveHomology.mk_eq_mk_iff]
-      simpa using neg_mem (H.sub_inlChain_mem_arcRelations_addBasepoint e.property)⟩
+  CurveHomology.inlEquiv H (H.addBasepoint r₀)
+    (fun _ hc => (H.inlChain_mem_arcCycles_addBasepoint_iff).mpr hc)
+    (fun _ => H.inlChain_mem_arcRelations_addBasepoint_iff)
+    (fun _ he => H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint he)
+    (fun _ he => H.sub_inlChain_mem_arcRelations_addBasepoint he)
 
 /-- The identification sends the class of a cycle to the class of its extension by zero. -/
 @[simp]
@@ -223,7 +217,7 @@ theorem addBasepointCurveHomologyEquiv_mk (c : H.arcCycles) :
     H.addBasepointCurveHomologyEquiv r₀ (CurveHomology.mk H c) =
       CurveHomology.mk (H.addBasepoint r₀)
         ⟨inlChain c, (H.inlChain_mem_arcCycles_addBasepoint_iff).mpr c.property⟩ :=
-  CurveHomology.map_mk _ _ _ _ _ c
+  CurveHomology.inlEquiv_mk _ _ _ _ _ _ c
 
 /-- The inverse identification sends the class of a cycle of the diagram with an added basepoint
 to the class of its restriction to the old arcs. -/
@@ -232,9 +226,8 @@ theorem addBasepointCurveHomologyEquiv_symm_mk (e : (H.addBasepoint r₀).arcCyc
     (H.addBasepointCurveHomologyEquiv r₀).symm (CurveHomology.mk _ e) =
       CurveHomology.mk H
         ⟨(e.val.1 ∘ Sum.inl, e.val.2 ∘ Sum.inl),
-          H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint e.property⟩ := by
-  rw [AddEquiv.symm_apply_eq, addBasepointCurveHomologyEquiv_mk, CurveHomology.mk_eq_mk_iff]
-  exact H.sub_inlChain_mem_arcRelations_addBasepoint e.property
+          H.comp_inl_mem_arcCycles_of_mem_arcCycles_addBasepoint e.property⟩ :=
+  CurveHomology.inlEquiv_symm_mk _ _ _ _ _ _ e
 
 variable {H r₀} in
 /-- A chain connecting two old generators, extended by zero on the new circles, connects them in

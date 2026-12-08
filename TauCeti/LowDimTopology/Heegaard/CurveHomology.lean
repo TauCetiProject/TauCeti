@@ -51,6 +51,9 @@ the class of a cycle in `α ∪ β`, nothing is lost for it.
   its class map `CurveHomology.mk` and universal property `CurveHomology.lift`.
 * `TauCeti.HeegaardRegionSystem.CurveHomology.map`: the homomorphism of curve homology groups
   induced by a map of `1`-chains preserving cycles and relations.
+* `TauCeti.HeegaardRegionSystem.CurveHomology.inlEquiv`: the identification of curve homology
+  groups by extension by zero, for a diagram with new intersection points whose new cycles are
+  old ones up to relations.
 * `TauCeti.HeegaardRegionSystem.IsConnectingChain`: a `1`-chain made of paths from `x` to `y`
   along `α` and from `y` to `x` along `β`.
 * `TauCeti.HeegaardRegionSystem.epsilon`: the class `ε(x, y)`.
@@ -301,6 +304,50 @@ theorem CurveHomology.map_injective
   exact (CurveHomology.mk_eq_zero_iff H).mpr (hrefl c c.property ha)
 
 end Map
+
+section InlEquiv
+
+variable {ι : Type*} {n' : ℕ} {Region' : Type*} {Basepoint' : Type*}
+  (H' : HeegaardRegionSystem n' (Point ⊕ ι) Region' Basepoint')
+  (hcyc : ∀ c ∈ H.arcCycles, inlChain c ∈ H'.arcCycles)
+  (hrel : ∀ c, inlChain c ∈ H'.arcRelations ↔ c ∈ H.arcRelations)
+  (hres : ∀ e ∈ H'.arcCycles, (e.1 ∘ Sum.inl, e.2 ∘ Sum.inl) ∈ H.arcCycles)
+  (hsub : ∀ e ∈ H'.arcCycles, e - inlChain (e.1 ∘ Sum.inl, e.2 ∘ Sum.inl) ∈ H'.arcRelations)
+
+/-- **Extension by zero identifies curve homology groups.** Let `H'` be a diagram whose
+intersection points are those of `H` (as `Sum.inl`) plus new ones indexed by `ι`. If extending
+old chains by zero (`TauCeti.HeegaardRegionSystem.inlChain`) carries cycles to cycles and carries
+and reflects relations, every cycle of `H'` restricts on the old arcs to a cycle of `H`, and
+every cycle of `H'` differs from the extension of its restriction by a relation, then extension
+by zero identifies the two curve homology groups. Adding a basepoint and stabilization are of
+this form. -/
+noncomputable def CurveHomology.inlEquiv : H.CurveHomology ≃+ H'.CurveHomology :=
+  AddEquiv.ofBijective
+    (CurveHomology.map H H' inlChain hcyc fun c hc => (hrel c).mpr hc)
+    ⟨CurveHomology.map_injective _ _ _ _ _ fun c _ h => (hrel c).mp h,
+    fun a => by
+      obtain ⟨e, rfl⟩ := CurveHomology.mk_surjective _ a
+      refine ⟨CurveHomology.mk H ⟨_, hres e e.property⟩, ?_⟩
+      rw [CurveHomology.map_mk, CurveHomology.mk_eq_mk_iff]
+      simpa using neg_mem (hsub e e.property)⟩
+
+/-- The identification sends the class of a cycle to the class of its extension by zero. -/
+@[simp]
+theorem CurveHomology.inlEquiv_mk (c : H.arcCycles) :
+    CurveHomology.inlEquiv H H' hcyc hrel hres hsub (CurveHomology.mk H c) =
+      CurveHomology.mk H' ⟨inlChain c, hcyc c c.property⟩ :=
+  CurveHomology.map_mk _ _ _ _ (fun c hc => (hrel c).mpr hc) c
+
+/-- The inverse identification sends the class of a cycle to the class of its restriction to the
+old arcs. -/
+@[simp]
+theorem CurveHomology.inlEquiv_symm_mk (e : H'.arcCycles) :
+    (CurveHomology.inlEquiv H H' hcyc hrel hres hsub).symm (CurveHomology.mk H' e) =
+      CurveHomology.mk H ⟨(e.val.1 ∘ Sum.inl, e.val.2 ∘ Sum.inl), hres e e.property⟩ := by
+  rw [AddEquiv.symm_apply_eq, inlEquiv_mk, CurveHomology.mk_eq_mk_iff]
+  exact hsub e e.property
+
+end InlEquiv
 
 end CurveHomology
 
