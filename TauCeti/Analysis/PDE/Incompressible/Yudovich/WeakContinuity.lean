@@ -11,9 +11,13 @@ import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.Calculus.FDeriv.ProdMul
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
-import TauCeti.Analysis.PDE.Transport.LogLipschitz
+import TauCeti.Analysis.PDE.Incompressible.BiotSavart.TimeContinuity
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Function.WeaklyContinuousRepresentative
+import TauCeti.MeasureTheory.Integral.SetIntegralBound
+import TauCeti.MeasureTheory.Integral.WeakContinuity
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -28,16 +32,15 @@ that is weakly continuous on `[a, b]` and starts at `ω₀` in the sense of dist
 
 Bounds that hold at almost every time pass to every time by duality. So `ω' t` is bounded in
 `L¹ ∩ L^∞` for all `t ∈ [a, b]`, and its velocity `ω' t ⋆ K` is continuous in time at every
-point. These are the hypotheses of the flow theorem in `BiotSavart/Flow.lean` and of the
-Lagrangian uniqueness theorem in `BiotSavart/Lagrangian.lean`.
+point (`Orientation.continuousOn_convolution_biotSavartKernel_of_weak`). These are the
+hypotheses of the flow theorem in `BiotSavart/Flow.lean` and of the Lagrangian uniqueness theorem
+in `BiotSavart/Lagrangian.lean`.
 
 ## Main declarations
 
 * `Orientation.IsYudovichSolution.ae_integral_mul_eq`: the time identity against `ζ`.
 * `Orientation.IsYudovichSolution.exists_weaklyContinuous`: the weakly continuous representative.
 * `Orientation.IsYudovichSolution.exists_bounds_of_ae_eq`: its bounds at every time.
-* `Orientation.continuousOn_convolution_biotSavartKernel_of_weak`: continuity in time of the
-  velocity of a vorticity that is bounded in `L¹ ∩ L^∞` and weakly continuous in `L²`.
 * `Orientation.IsYudovichSolution.integral_integral_mul_fderiv_add_integral_mul_eq_zero_of_ae_eq`:
   the representative satisfies the weak form.
 
@@ -102,45 +105,6 @@ lemma aestronglyMeasurable_velocity (h : o.IsYudovichSolution ω₀ ω a b) :
 
 /-! ### The time identity against test functions of space -/
 
-/-- The velocity of a vorticity bounded by `A` in `L¹` and by `M` in `L^∞` is bounded by
-`√(2 A M / π)`. -/
-lemma norm_velocity_le {w : E → ℝ} {A M : ℝ} (hM0 : 0 ≤ M) (hw : Integrable w)
-    (hA : ∫ y, ‖w y‖ ≤ A) (hM : ∀ᵐ y, ‖w y‖ ≤ M) (x : E) :
-    ‖(w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x‖ ≤ √(2 * A * M / π) :=
-  (o.norm_convolution_biotSavartKernel_le hw hM x).trans (Real.sqrt_le_sqrt
-    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right
-      (by linarith : 2 * ∫ y, ‖w y‖ ≤ 2 * A) hM0) Real.pi_pos.le))
-
-/-- Against `ζ` and `x ↦ ∇ζ(x) u(x)`, a vorticity bounded in `L¹ ∩ L^∞` is integrable, with the
-bounds `∫ |w| |ζ| ≤ A Bζ` and `∫ |w| |∇ζ u| ≤ A Dζ V`. -/
-lemma integrable_mul_and_norm_integral_le {w : E → ℝ} {A M Bζ Dζ : ℝ} {ζ : E → ℝ}
-    (hM0 : 0 ≤ M) (hw : Integrable w) (hA : ∫ y, ‖w y‖ ≤ A) (hM : ∀ᵐ y, ‖w y‖ ≤ M)
-    (hζ : ContDiff ℝ 1 ζ) (hBζ : ∀ x, ‖ζ x‖ ≤ Bζ) (hDζ : ∀ x, ‖fderiv ℝ ζ x‖ ≤ Dζ) :
-    Integrable (fun x ↦ w x * ζ x) ∧
-      Integrable (fun x ↦ w x * fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) ∧
-      ‖∫ x, w x * ζ x‖ ≤ A * Bζ ∧
-      ‖∫ x, w x * fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)‖ ≤
-        A * (Dζ * √(2 * A * M / π)) := by
-  set V := √(2 * A * M / π)
-  have hBζ0 : 0 ≤ Bζ := (norm_nonneg _).trans (hBζ 0)
-  have hDζ0 : 0 ≤ Dζ := (norm_nonneg _).trans (hDζ 0)
-  have huc : Continuous (w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) :=
-    (o.logLipschitzWith_convolution_biotSavartKernel hw hM).continuous
-  have hF : Continuous fun x ↦ fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) :=
-    (hζ.continuous_fderiv one_ne_zero).clm_apply huc
-  have hFb (x : E) : ‖fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)‖ ≤ Dζ * V :=
-    (le_opNorm _ _).trans (mul_le_mul (hDζ x) (norm_velocity_le hM0 hw hA hM x) (norm_nonneg _)
-      hDζ0)
-  have hi₁ := hw.mul_bdd hζ.continuous.aestronglyMeasurable (ae_of_all _ hBζ)
-  have hi₂ := hw.mul_bdd hF.aestronglyMeasurable (ae_of_all _ hFb)
-  have hbound {f : E → ℝ} {C : ℝ} (hC : 0 ≤ C) (hf : ∀ x, ‖f x‖ ≤ C) :
-      ‖∫ x, w x * f x‖ ≤ A * C := by
-    refine (norm_integral_le_of_norm_le (hw.norm.mul_const C) (ae_of_all _ fun x ↦ ?_)).trans ?_
-    · rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hf x) (norm_nonneg _)
-    · rw [integral_mul_const]; exact mul_le_mul_of_nonneg_right hA hC
-  exact ⟨hi₁, hi₂, hbound hBζ0 hBζ, hbound (mul_nonneg hDζ0 (Real.sqrt_nonneg _)) hFb⟩
-
-
 /-- The time integrand `t ↦ ∫ ω t ⟨u t, ∇ζ⟩`, `u t = ω t ⋆ K`, is integrable on `(a, b)` for
 every compactly supported `C¹` function `ζ`. -/
 lemma integrableOn_integral_mul_fderiv (h : o.IsYudovichSolution ω₀ ω a b) {ζ : E → ℝ}
@@ -157,7 +121,7 @@ lemma integrableOn_integral_mul_fderiv (h : o.IsYudovichSolution ω₀ ω a b) {
     (h.aestronglyMeasurable.mul (hFc.comp_aestronglyMeasurable
       (measurable_snd.aestronglyMeasurable.prodMk h.aestronglyMeasurable_velocity))))
     _ (hb.mono fun t ht ↦
-      (integrable_mul_and_norm_integral_le (o := o) hM0 ht.1 ht.2.1 ht.2.2 hζ hBζ hDζ).2.2.2)
+      (o.integrable_mul_and_norm_integral_le hM0 ht.1 ht.2.1 ht.2.2 hζ hBζ hDζ).2.2.2)
 
 /-- **The time identity.** For a Yudovich solution and a smooth compactly supported `ζ`, at almost
 every time `t ∈ (a, b)`,
@@ -174,7 +138,7 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
   obtain ⟨Dζ, hDζ⟩ :=
     (hζ1.continuous_fderiv one_ne_zero).bounded_above_of_compact_support (hζc.fderiv ℝ)
   have hI := fun t (ht : Integrable (ω t) ∧ ∫ y, ‖ω t y‖ ≤ A ∧ ∀ᵐ y, ‖ω t y‖ ≤ M) ↦
-    integrable_mul_and_norm_integral_le (o := o) hM0 ht.1 ht.2.1 ht.2.2 hζ1 hBζ hDζ
+    o.integrable_mul_and_norm_integral_le hM0 ht.1 ht.2.1 ht.2.2 hζ1 hBζ hDζ
   -- The two time integrands are measurable and bounded, hence integrable on `(a, b)`.
   have hgi : IntegrableOn (fun t ↦ ∫ x, ω t x * ζ x) (Ioo a b) :=
     .of_bound measure_Ioo_lt_top (AEStronglyMeasurable.integral_prod_right'
@@ -199,151 +163,6 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
   rw [integral_congr_ae hinner, show (fun x ↦ ω₀ x * (χ a * ζ x)) = fun x ↦ χ a * (ω₀ x * ζ x)
     by ext; ring, integral_const_mul] at hw
   exact hw
-
-end IsYudovichSolution
-
-/-! ### `L²` pairings and the velocity -/
-
-/-- The `L²` pairing with an element equal almost everywhere to `g` is `∫ f g`. -/
-lemma inner_eq_integral_mul {f d : Lp ℝ 2 (volume : Measure E)} {g : E → ℝ}
-    (hd : (d : E → ℝ) =ᵐ[volume] g) : ⟪f, d⟫_ℝ = ∫ x, f x * g x := by
-  rw [L2.inner_def]
-  refine integral_congr_ae (hd.mono fun x hx ↦ ?_)
-  simp [hx, mul_comm]
-
-/-- A function bounded in `L¹ ∩ L^∞` is in `L²`, with `‖f‖₂ ≤ √(M A)`. -/
-lemma memLp_two_of_bounds {f : E → ℝ} {A M : ℝ} (hM0 : 0 ≤ M) (hf : Integrable f)
-    (hA : ∫ y, ‖f y‖ ≤ A) (hM : ∀ᵐ y, ‖f y‖ ≤ M) :
-    ∃ hm : MemLp f 2, ‖hm.toLp f‖ ≤ √(M * A) := by
-  have hle : ∀ᵐ y, ‖f y * f y‖ ≤ M * ‖f y‖ := hM.mono fun y hy ↦ by
-    rw [norm_mul]; exact mul_le_mul_of_nonneg_right hy (norm_nonneg _)
-  have hsq : Integrable fun y ↦ f y * f y :=
-    (hf.norm.const_mul M).mono' (hf.aestronglyMeasurable.mul hf.aestronglyMeasurable) hle
-  have hm : MemLp f 2 :=
-    (memLp_two_iff_integrable_sq hf.aestronglyMeasurable).2 (by simpa [sq] using hsq)
-  refine ⟨hm, (le_abs_self _).trans (Real.abs_le_sqrt ?_)⟩
-  rw [← real_inner_self_eq_norm_sq, inner_eq_integral_mul hm.coeFn_toLp]
-  calc ∫ x, hm.toLp f x * f x = ∫ x, f x * f x :=
-        integral_congr_ae (hm.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
-    _ ≤ ∫ x, M * ‖f x‖ := integral_mono_ae hsq (hf.norm.const_mul M)
-        (hle.mono fun y hy ↦ (Real.le_norm_self _).trans hy)
-    _ ≤ M * A := by rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left hA hM0
-
-/-- A bounded function on a set of finite measure, extended by zero, is in `L²`. -/
-lemma memLp_two_indicator {g : E → ℝ} {s : Set E} (hs : MeasurableSet s) (hμs : volume s < ∞)
-    (hg : AEStronglyMeasurable g) {C : ℝ} (hC : ∀ y ∈ s, ‖g y‖ ≤ C) :
-    MemLp (s.indicator g) 2 := by
-  have : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
-  exact (memLp_indicator_iff_restrict hs.nullMeasurableSet).2
-    (MemLp.of_bound hg.restrict C (ae_restrict_of_forall_mem hs hC))
-
-/-- Outside the annulus `r ≤ |x - y| ≤ R`, the Biot–Savart integral of `w` at `x` is at most
-`M r + A / (2 π R)`. -/
-lemma norm_convolution_sub_setIntegral_le {w : E → ℝ} {A M r R : ℝ} (hM0 : 0 ≤ M)
-    (hw : Integrable w) (hA : ∫ y, ‖w y‖ ≤ A) (hM : ∀ᵐ y, ‖w y‖ ≤ M) (x : E) (hr : 0 ≤ r)
-    (hR : 0 < R) :
-    ‖(w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x -
-        ∫ y in closedBall x R \ ball x r, w y • o.biotSavartKernel (x - y)‖ ≤
-      M * r + A * (2 * π * R)⁻¹ := by
-  set s := closedBall x R \ ball x r
-  have hs : MeasurableSet s := measurableSet_closedBall.diff measurableSet_ball
-  have hi : Integrable fun y ↦ w y • o.biotSavartKernel (x - y) := by
-    simpa [ConvolutionExistsAt] using o.convolutionExistsAt_biotSavartKernel hw hM x
-  set G : E → ℝ := fun y ↦ M * (ball x r).indicator (fun y ↦ ‖o.biotSavartKernel (x - y)‖) y +
-    ‖w y‖ * (2 * π * R)⁻¹
-  have hI : Integrable ((ball x r).indicator fun y ↦ ‖o.biotSavartKernel (x - y)‖) :=
-    IntegrableOn.integrable_indicator (o.integrableOn_biotSavartKernel_sub_ball x r).norm
-      measurableSet_ball
-  have hG : Integrable G := (hI.const_mul M).add (hw.norm.mul_const _)
-  have hG0 (y : E) : 0 ≤ G y := add_nonneg
-    (mul_nonneg hM0 (indicator_nonneg (fun _ _ ↦ norm_nonneg _) _)) (by positivity)
-  have hpt : ∀ᵐ y ∂volume.restrict sᶜ, ‖w y • o.biotSavartKernel (x - y)‖ ≤ G y := by
-    refine (ae_restrict_iff' hs.compl).2 (hM.mono fun y hy hys ↦ ?_)
-    rw [norm_smul]
-    by_cases hyb : y ∈ ball x r
-    · have := mul_le_mul_of_nonneg_right hy (norm_nonneg (o.biotSavartKernel (x - y)))
-      simp only [G, indicator_of_mem hyb]
-      nlinarith [norm_nonneg (w y), show 0 < 2 * π * R by positivity,
-        inv_nonneg.2 (show 0 ≤ 2 * π * R by positivity)]
-    · have hyR : R ≤ ‖x - y‖ := by
-        rw [← dist_eq_norm']
-        by_contra hlt
-        exact hys ⟨mem_closedBall.2 (not_le.1 hlt).le, hyb⟩
-      have hK : ‖o.biotSavartKernel (x - y)‖ ≤ (2 * π * R)⁻¹ := by
-        rw [o.norm_biotSavartKernel]; gcongr
-      simp only [G, indicator_of_notMem hyb, mul_zero, zero_add]
-      exact mul_le_mul_of_nonneg_left hK (norm_nonneg _)
-  rw [convolution_def]
-  simp only [lsmul_apply]
-  rw [← integral_add_compl hs hi, add_sub_cancel_left]
-  calc ‖∫ y in sᶜ, w y • o.biotSavartKernel (x - y)‖ ≤ ∫ y in sᶜ, G y :=
-        norm_integral_le_of_norm_le hG.integrableOn hpt
-    _ ≤ ∫ y, G y := setIntegral_le_integral hG (ae_of_all _ hG0)
-    _ = M * r + (∫ y, ‖w y‖) * (2 * π * R)⁻¹ := by
-        rw [integral_add (hI.const_mul M) (hw.norm.mul_const _), integral_const_mul,
-          integral_indicator measurableSet_ball, o.integral_norm_biotSavartKernel_sub_ball x hr,
-          integral_mul_const]
-    _ ≤ M * r + A * (2 * π * R)⁻¹ := by gcongr
-
-/-- **Continuity of the velocity in time.** Let `w t` be bounded in `L¹ ∩ L^∞` for `t ∈ S` and
-weakly continuous in `L²` on `S`. Then the velocity `w t ⋆ K` is continuous on `S` at every
-point. -/
-theorem continuousOn_convolution_biotSavartKernel_of_weak {S : Set ℝ} {w : ℝ → E → ℝ} {A M : ℝ}
-    (hM0 : 0 ≤ M) (hw : ∀ t ∈ S, Integrable (w t)) (hA : ∀ t ∈ S, ∫ y, ‖w t y‖ ≤ A)
-    (hM : ∀ t ∈ S, ∀ᵐ y, ‖w t y‖ ≤ M)
-    (hc : ∀ g : E → ℝ, MemLp g 2 → ContinuousOn (fun t ↦ ∫ y, w t y * g y) S) (x : E) :
-    ContinuousOn (fun t ↦ (w t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) S := by
-  set F : ℕ → ℝ → E := fun n t ↦ ∫ y in closedBall x ((n : ℝ) + 1) \ ball x ((n : ℝ) + 1)⁻¹,
-    w t y • o.biotSavartKernel (x - y)
-  refine TendstoUniformlyOn.continuousOn (F := F) (p := atTop) ?_ (Frequently.of_forall fun n ↦ ?_)
-  · have hlim : Tendsto (fun n : ℕ ↦ (M + |A|) * ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
-      simpa only [one_div, mul_zero] using
-        (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (M + |A|)
-    rw [Metric.tendstoUniformlyOn_iff]
-    intro ε hε
-    filter_upwards [hlim.eventually (gt_mem_nhds hε)] with n hn t ht
-    rw [dist_eq_norm]
-    refine (o.norm_convolution_sub_setIntegral_le hM0 (hw t ht) (hA t ht) (hM t ht) x
-      (by positivity) (by positivity)).trans_lt (lt_of_le_of_lt ?_ hn)
-    have h1 : A * (2 * π * ((n : ℝ) + 1))⁻¹ ≤ |A| * ((n : ℝ) + 1)⁻¹ :=
-      calc A * (2 * π * ((n : ℝ) + 1))⁻¹ ≤ |A| * (2 * π * ((n : ℝ) + 1))⁻¹ :=
-            mul_le_mul_of_nonneg_right (le_abs_self A) (by positivity)
-        _ ≤ |A| * ((n : ℝ) + 1)⁻¹ := mul_le_mul_of_nonneg_left (inv_anti₀ (by positivity)
-            (le_mul_of_one_le_left (by positivity) (by linarith [Real.two_le_pi])))
-            (abs_nonneg A)
-    linarith
-  -- Each truncation is continuous: its coordinates are `L²` pairings.
-  set s : Set E := closedBall x ((n : ℝ) + 1) \ ball x ((n : ℝ) + 1)⁻¹
-  have hs : MeasurableSet s := measurableSet_closedBall.diff measurableSet_ball
-  have hμs : volume s < ∞ := (measure_mono sdiff_subset).trans_lt measure_closedBall_lt_top
-  have hK (y : E) (hy : y ∈ s) :
-      ‖o.biotSavartKernel (x - y)‖ ≤ (2 * π * ((n : ℝ) + 1)⁻¹)⁻¹ := by
-    have hy' : ((n : ℝ) + 1)⁻¹ ≤ ‖x - y‖ := by
-      rw [← dist_eq_norm']; exact not_lt.1 hy.2
-    rw [o.norm_biotSavartKernel]; gcongr
-  have hKm : Measurable fun y ↦ o.biotSavartKernel (x - y) :=
-    o.measurable_biotSavartKernel.comp (measurable_const.sub measurable_id)
-  have hint (t : ℝ) (ht : t ∈ S) :
-      Integrable (fun y ↦ w t y • o.biotSavartKernel (x - y)) (volume.restrict s) :=
-    ((hw t ht).integrableOn.norm.mul_const _).mono'
-      ((hw t ht).aestronglyMeasurable.restrict.smul hKm.aestronglyMeasurable)
-      ((ae_restrict_iff' hs).2 (ae_of_all _ fun y hy ↦ by
-        rw [norm_smul]; exact mul_le_mul_of_nonneg_left (hK y hy) (norm_nonneg _)))
-  set b := stdOrthonormalBasis ℝ E
-  have hcoord (i : Fin (Module.finrank ℝ E)) : ContinuousOn (fun t ↦ ⟪b i, F n t⟫_ℝ) S := by
-    have hg := memLp_two_indicator hs hμs
-      (g := fun y ↦ ⟪b i, o.biotSavartKernel (x - y)⟫_ℝ)
-      ((continuous_const.inner continuous_id).measurable.comp hKm).aestronglyMeasurable fun y hy ↦
-        (norm_inner_le_norm _ _).trans (by rw [b.orthonormal.1 i, one_mul]; exact hK y hy)
-    refine (hc _ hg).congr fun t ht ↦ ?_
-    simp only [F]
-    rw [← integral_inner (hint t ht), ← integral_indicator hs]
-    congr 1; ext y
-    by_cases hy : y ∈ s <;> simp [hy, s, inner_smul_right]
-  exact (continuousOn_finsetSum _ fun i _ ↦ (hcoord i).smul continuousOn_const).congr
-    fun t _ ↦ (b.sum_repr' (F n t)).symm
-
-namespace IsYudovichSolution
 
 /-! ### A weakly continuous representative -/
 
@@ -384,7 +203,7 @@ theorem exists_weaklyContinuous (h : o.IsYudovichSolution ω₀ ω a b) (hab : a
     exact intervalIntegral.continuousOn_primitive_interval hk
   have hpair (t : ℝ) (hm : MemLp (ω t) 2) (hut : u t = hm.toLp (ω t)) {d : Lp ℝ 2 volume}
       {ζ : E → ℝ} (hd : (d : E → ℝ) =ᵐ[volume] ζ) : ⟪u t, d⟫_ℝ = ∫ x, ω t x * ζ x := by
-    rw [hut, inner_eq_integral_mul hd]
+    rw [hut, L2.inner_eq_integral_mul hd]
     exact integral_congr_ae (hm.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
   obtain ⟨w, hwc, hwu, -⟩ := exists_ae_eq_forall_continuousOn_inner hab
     (Lp.dense_hasCompactSupport_contDiff (E := E) (F := ℝ) (μ := volume) (p := 2) (by simp))
@@ -394,7 +213,7 @@ theorem exists_weaklyContinuous (h : o.IsYudovichSolution ω₀ ω a b) (hab : a
   refine ⟨fun t ↦ w t, fun t ↦ Lp.memLp _, ?_, fun g hg ↦ ?_, fun ζ hζ hζc ↦ ?_⟩
   · filter_upwards [hwu, hu] with t ht ⟨hm, hut, _⟩
     rw [← ht, hut]; exact hm.coeFn_toLp
-  · exact (hwc (hg.toLp g)).congr fun t _ ↦ (inner_eq_integral_mul hg.coeFn_toLp).symm
+  · exact (hwc (hg.toLp g)).congr fun t _ ↦ (L2.inner_eq_integral_mul hg.coeFn_toLp).symm
   · have hmζ : MemLp ζ 2 := hζ.continuous.memLp_of_hasCompactSupport hζc
     have heq := Measure.eqOn_Icc_of_ae_eq volume hab.ne
       (by
@@ -402,59 +221,7 @@ theorem exists_weaklyContinuous (h : o.IsYudovichSolution ω₀ ω a b) (hab : a
         filter_upwards [hwu, hu, (hF ζ hζ hζc).2] with t ht ⟨hm, hut, _⟩ hFt
         rw [← ht, hpair t hm hut hmζ.coeFn_toLp, hFt])
       (hwc (hmζ.toLp ζ)) (hF ζ hζ hζc).1 (left_mem_Icc.2 hab.le)
-    simpa [F, inner_eq_integral_mul hmζ.coeFn_toLp] using heq
-
-/-- A bound valid at almost every time passes to the weakly continuous representative at every
-time of `[a, b]`. -/
-lemma abs_integral_mul_le_of_ae {ω' : ℝ → E → ℝ} (hab : a < b)
-    (hω' : ∀ᵐ t ∂volume.restrict (Ioo a b), ω' t =ᵐ[volume] ω t)
-    (hc : ∀ g : E → ℝ, MemLp g 2 → ContinuousOn (fun t ↦ ∫ x, ω' t x * g x) (Icc a b))
-    {g : E → ℝ} (hg : MemLp g 2) {C : ℝ}
-    (hC : ∀ᵐ t ∂volume.restrict (Ioo a b), |∫ x, ω t x * g x| ≤ C) {t : ℝ}
-    (ht : t ∈ Icc a b) : |∫ x, ω' t x * g x| ≤ C :=
-  (hc g hg).abs.le_of_ae_restrict_Ioo hab (by
-    filter_upwards [hω', hC] with s hs hsC
-    have : ∫ x, ω' s x * g x = ∫ x, ω s x * g x :=
-      integral_congr_ae (hs.mono fun x hx ↦ by simp only [hx])
-    rwa [this]) t ht
-
-/-- A function whose integral over every set `s` of finite measure is at most `M vol(s)` in
-absolute value is bounded by `M` almost everywhere. -/
-lemma ae_norm_le_of_abs_setIntegral_le {f : E → ℝ} {M : ℝ}
-    (hfs : ∀ s : Set E, volume s < ∞ → IntegrableOn f s)
-    (hset : ∀ s, MeasurableSet s → volume s < ∞ → |∫ x in s, f x| ≤ M * volume.real s) :
-    ∀ᵐ y, ‖f y‖ ≤ M := by
-  have hle (σ : ℝ) (hσ : σ = 1 ∨ σ = -1) : ∀ᵐ y, σ * f y ≤ M := by
-    have hσf (s : Set E) (hμs : volume s < ∞) : IntegrableOn (fun y ↦ M - σ * f y) s :=
-      (integrableOn_const hμs.ne).sub ((hfs s hμs).const_mul σ)
-    have hpos (s : Set E) (hs : MeasurableSet s) (hμs : volume s < ∞) :
-        0 ≤ ∫ y in s, (M - σ * f y) := by
-      rw [integral_sub (integrableOn_const hμs.ne) ((hfs s hμs).const_mul σ), setIntegral_const,
-        integral_const_mul, smul_eq_mul]
-      have := hset s hs hμs
-      rcases hσ with rfl | rfl
-      · nlinarith [le_abs_self (∫ x in s, f x)]
-      · nlinarith [neg_abs_le (∫ x in s, f x)]
-    filter_upwards [ae_nonneg_of_forall_setIntegral_nonneg_of_sigmaFinite
-      (fun s _ hμs ↦ hσf s hμs) hpos] with y hy
-    simpa using hy
-  filter_upwards [hle 1 (Or.inl rfl), hle (-1) (Or.inr rfl)] with y h₁ h₂
-  rw [Real.norm_eq_abs, abs_le]
-  constructor <;> linarith
-
-/-- A function whose integral of `‖f‖` over every set of finite measure is at most `A` is
-integrable, with `∫ ‖f‖ ≤ A`. -/
-lemma integrable_of_setIntegral_norm_le {f : E → ℝ} {A : ℝ} (hA0 : 0 ≤ A)
-    (hsm : AEStronglyMeasurable f) (hfs : ∀ s : Set E, volume s < ∞ → IntegrableOn f s)
-    (hL : ∀ s, MeasurableSet s → volume s < ∞ → ∫ x in s, ‖f x‖ ≤ A) :
-    Integrable f ∧ ∫ x, ‖f x‖ ≤ A := by
-  have hlin (s : Set E) (hs : MeasurableSet s) (hμs : volume s ≠ ∞) :
-      ∫⁻ x in s, ‖f x‖ₑ ≤ ENNReal.ofReal A := by
-    rw [← ofReal_integral_norm_eq_lintegral_eNorm (hfs s hμs.lt_top)]
-    exact ENNReal.ofReal_le_ofReal (hL s hs hμs.lt_top)
-  refine ⟨integrable_of_forall_fin_meas_le _ ENNReal.ofReal_lt_top hsm hlin, ?_⟩
-  rw [integral_norm_eq_lintegral_eNorm hsm]
-  exact ENNReal.toReal_le_of_le_ofReal hA0 (lintegral_le_of_forall_fin_meas_le _ hlin)
+    simpa [F, L2.inner_eq_integral_mul hmζ.coeFn_toLp] using heq
 
 /-- **Bounds for the representative.** The weakly continuous representative of a Yudovich solution
 is bounded in `L¹ ∩ L^∞` at every time of `[a, b]`. -/

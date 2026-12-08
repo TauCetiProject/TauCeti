@@ -10,9 +10,11 @@ public import TauCeti.Dynamics.Flow.Interval
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Flow
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Lagrangian
+import TauCeti.Analysis.PDE.Incompressible.BiotSavart.TimeContinuity
 import TauCeti.Analysis.PDE.Transport.LogLipschitz
 import TauCeti.Dynamics.Flow.LogLipschitz
 import TauCeti.Dynamics.Flow.Transport
+import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 
 /-!
 # Uniqueness of Yudovich solutions
@@ -31,7 +33,6 @@ vorticity agree.
 
 ## Main declarations
 
-* `TauCeti.comp_invFun_facts`: a density carried by an area-preserving flow.
 * `Orientation.comp_ae_eq_of_isFlowOn`: weakly continuous weak solutions are carried by their flow.
 * `Orientation.IsYudovichSolution.exists_lagrangian`: Yudovich solutions are Lagrangian.
 * `Orientation.IsYudovichSolution.ae_eq`: uniqueness of Yudovich solutions.
@@ -48,128 +49,6 @@ public noncomputable section
 
 open ContinuousLinearMap Filter Function MeasureTheory Metric Set TauCeti
 open scoped Convolution ENNReal NNReal Real Topology
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {a c : ℝ}
-
-/-- The inverse `Function.invFun e` of an area-preserving homeomorphism `e` preserves area and is a
-measurable embedding. -/
-lemma measurePreserving_invFun {e : E ≃ₜ E} (hmp : MeasurePreserving e) :
-    MeasurePreserving (invFun e) ∧ MeasurableEmbedding (invFun e) := by
-  have h : invFun e = e.toMeasurableEquiv.symm := funext fun y ↦ e.injective (by
-    rw [invFun_eq ⟨e.symm y, e.apply_symm_apply y⟩]; exact (e.apply_symm_apply y).symm)
-  rw [h]
-  exact ⟨MeasurePreserving.symm e.toMeasurableEquiv hmp,
-    e.toMeasurableEquiv.symm.measurableEmbedding⟩
-
-/-- **A density carried by a flow.** Let the time maps of a flow `φ` on `[a, c]` be area-preserving
-homeomorphisms and let `ω₁` be integrable. Then `ω₁ ∘ (φ t)⁻¹` is carried along by `φ`, has the
-`L¹` norm of `ω₁`, and is weakly continuous in time against continuous compactly supported
-functions. -/
-lemma comp_invFun_facts {v φ : ℝ → E → E} (hφ : IsFlowOn v φ a c)
-    (he : ∀ t ∈ Icc a c, ∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e) {ω₁ : E → ℝ}
-    (hω₁ : Integrable ω₁) :
-    (∀ t ∈ Icc a c, ∀ x, ω₁ (invFun (φ t) (φ t x)) = ω₁ x) ∧
-    (∀ t ∈ Icc a c, Integrable (fun y ↦ ω₁ (invFun (φ t) y)) ∧
-      ∫ y, ‖ω₁ (invFun (φ t) y)‖ = ∫ x, ‖ω₁ x‖) ∧
-    ∀ g : E → ℝ, Continuous g → HasCompactSupport g →
-      ContinuousOn (fun t ↦ ∫ y, ω₁ (invFun (φ t) y) * g y) (Icc a c) := by
-  refine ⟨fun t ht x ↦ ?_, fun t ht ↦ ?_, fun g hg hgc ↦ ?_⟩
-  · obtain ⟨e, he', -⟩ := he t ht
-    rw [← he', leftInverse_invFun e.injective x]
-  · obtain ⟨e, he', hmp⟩ := he t ht
-    obtain ⟨hmpi, hmei⟩ := measurePreserving_invFun hmp
-    rw [← he']
-    exact ⟨(hmpi.integrable_comp_emb hmei).2 hω₁, hmpi.integral_comp hmei fun x ↦ ‖ω₁ x‖⟩
-  obtain ⟨B, hB⟩ := hg.bounded_above_of_compact_support hgc
-  have hcv (t : ℝ) (ht : t ∈ Icc a c) :
-      ∫ y, ω₁ (invFun (φ t) y) * g y = ∫ x, ω₁ x * g (φ t x) := by
-    obtain ⟨e, he', hmp⟩ := he t ht
-    obtain ⟨hmpi, hmei⟩ := measurePreserving_invFun hmp
-    rw [← he']
-    refine Eq.trans ?_ (hmpi.integral_comp hmei fun x ↦ ω₁ x * g (e x))
-    congr 1; ext y
-    rw [invFun_eq ⟨e.symm y, e.apply_symm_apply y⟩]
-  refine (continuousOn_of_dominated (F := fun t x ↦ ω₁ x * g (φ t x))
-    (bound := fun x ↦ ‖ω₁ x‖ * B) (fun t ht ↦ ?_) (fun t _ ↦ ae_of_all _ fun x ↦ ?_)
-    (hω₁.norm.mul_const B) (ae_of_all _ fun x ↦ ?_)).congr hcv
-  · obtain ⟨e, he', -⟩ := he t ht
-    have hφt : Continuous (φ t) := by rw [← he']; exact e.continuous
-    exact hω₁.aestronglyMeasurable.mul (hg.comp hφt).aestronglyMeasurable
-  · rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)
-  · exact continuousOn_const.mul (hg.comp_continuousOn (hφ.isIntegralCurveOn x).continuousOn)
-
-/-- **The difference with the transported density solves the linear equation.** Let `w` be
-bounded in `L¹` and weakly continuous on `[a, c]` and solve `∂ₜw + u · ∇w = 0` weakly against `ψ`,
-and let `φ` be a flow of `u` whose time maps are area-preserving homeomorphisms. Then
-`w t - w a ∘ (φ t)⁻¹` solves the same equation against `ψ` with initial value `0`. -/
-lemma integral_integral_sub_comp_invFun_mul_eq_zero (hac : a < c) {w : ℝ → E → ℝ} {A : ℝ}
-    {u φ : ℝ → E → E} (hω : ∀ t ∈ Icc a c, Integrable (w t))
-    (hA : ∀ t ∈ Icc a c, ∫ y, ‖w t y‖ ≤ A)
-    (hc : ∀ g : E → ℝ, Continuous g → HasCompactSupport g →
-      ContinuousOn (fun t ↦ ∫ x, w t x * g x) (Icc a c))
-    (hφ : IsFlowOn u φ a c) (hv : ContinuousOn (uncurry u) (Icc a c ×ˢ univ))
-    (hφc : ContinuousOn (uncurry φ) (Icc a c ×ˢ univ))
-    (he : ∀ t ∈ Icc a c, ∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e)
-    {ψ : ℝ × E → ℝ} (hψ : ContDiff ℝ (⊤ : ℕ∞) ψ) (hψc : HasCompactSupport ψ)
-    (hψs : tsupport ψ ⊆ Iio c ×ˢ univ)
-    (hweak : (∫ t in Ioo a c, ∫ x, w t x * fderiv ℝ ψ (t, x) (1, u t x)) +
-      ∫ x, w a x * ψ (a, x) = 0) :
-    ∫ t in Ioo a c, ∫ x, (w t x - w a (invFun (φ t) x)) * fderiv ℝ ψ (t, x) (1, u t x) = 0 := by
-  have ha : a ∈ Icc a c := left_mem_Icc.2 hac.le
-  obtain ⟨htr, hint, hwc⟩ := comp_invFun_facts hφ he (hω a ha)
-  have hωa (x : E) : w a (invFun (φ a) x) = w a x := by simpa only [hφ.initial] using htr a ha x
-  set D : ℝ → E → ℝ := fun t x ↦ fderiv ℝ ψ (t, x) (1, u t x)
-  have hK : IsCompact (Prod.snd '' tsupport ψ) := hψc.image continuous_snd
-  have hD : ContinuousOn (fun p : ℝ × E ↦ D p.1 p.2) (Icc a c ×ˢ univ) :=
-    ((hψ.continuous_fderiv (by simp)).comp_continuousOn continuousOn_id).clm_apply
-      (continuousOn_const.prodMk hv)
-  have hDK (t : ℝ) (_ : t ∈ Icc a c) (x : E) (hx : x ∉ Prod.snd '' tsupport ψ) : D t x = 0 := by
-    simp [D, fderiv_of_notMem_tsupport ℝ fun h ↦ hx ⟨(t, x), h, rfl⟩]
-  have hDi (t : ℝ) (ht : t ∈ Icc a c) {f : E → ℝ} (hf : Integrable f) :
-      Integrable fun x ↦ f x * D t x := by
-    have hDt : Continuous (D t) := continuousOn_univ.1 (hD.comp (f := fun x : E ↦ (t, x))
-      (Continuous.prodMk_right t).continuousOn fun x _ ↦ ⟨ht, mem_univ x⟩)
-    obtain ⟨B, hB⟩ := hDt.bounded_above_of_compact_support (HasCompactSupport.intro hK (hDK t ht))
-    exact hf.mul_bdd hDt.aestronglyMeasurable (ae_of_all _ hB)
-  have hX := continuousOn_integral_mul isCompact_Icc hω hA hc hK hD hDK
-  have hY := continuousOn_integral_mul (ρ := fun t y ↦ w a (invFun (φ t) y)) isCompact_Icc
-    (fun t ht ↦ (hint t ht).1) (fun t ht ↦ ((hint t ht).2).trans_le (hA a ha)) hwc hK hD hDK
-  have hT : ∫ t in Ioo a c, ∫ x, w a (invFun (φ t) x) * D t x = -∫ x, w a x * ψ (a, x) := by
-    have hmp (t : ℝ) (ht : t ∈ Icc a c) : MeasurePreserving (φ t) :=
-      let ⟨_, he', hmp⟩ := he t ht; he' ▸ hmp
-    have hme (t : ℝ) (ht : t ∈ Icc a c) : MeasurableEmbedding (φ t) :=
-      let ⟨e, he', _⟩ := he t ht; he' ▸ e.measurableEmbedding
-    have h := hφ.integral_integral_fderiv_smul_eq_neg_integral hv hφc hmp hme
-      (ω := fun t y ↦ w a (invFun (φ t) y)) (fun t ht x ↦ (htr t ht x).trans (hωa x).symm)
-      (hint a ha).1 (hψ.of_le (by simp)) hψc hψs
-    have hsd : ∫ t in Ioi a, ∫ x, fderiv ℝ ψ (t, x) (1, u t x) • w a (invFun (φ t) x) =
-        ∫ t in Ioo a c, ∫ x, fderiv ℝ ψ (t, x) (1, u t x) • w a (invFun (φ t) x) := by
-      refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
-        Ioo_subset_Ioi_self fun t ht ↦ ?_
-      have hnot (x : E) : (t, x) ∉ tsupport ψ := fun h ↦
-        (hψs h).1.not_ge (not_lt.1 fun h' ↦ ht.2 ⟨ht.1, h'⟩)
-      simp [fderiv_of_notMem_tsupport ℝ (hnot _)]
-    rw [hsd] at h
-    simp only [smul_eq_mul, hωa] at h
-    calc ∫ t in Ioo a c, ∫ x, w a (invFun (φ t) x) * D t x
-        = ∫ t in Ioo a c, ∫ x, fderiv ℝ ψ (t, x) (1, u t x) * w a (invFun (φ t) x) :=
-          setIntegral_congr_fun measurableSet_Ioo fun t _ ↦ integral_congr_ae
-            (ae_of_all _ fun x ↦ mul_comm _ _)
-      _ = -∫ x, w a x * ψ (a, x) := by
-          rw [h]; congr 1; exact integral_congr_ae (ae_of_all _ fun x ↦ mul_comm _ _)
-  have hsplit : ∀ t ∈ Ioo a c, ∫ x, (w t x - w a (invFun (φ t) x)) * D t x =
-      (∫ x, w t x * D t x) - ∫ x, w a (invFun (φ t) x) * D t x := fun t ht ↦ by
-    have ht' := Ioo_subset_Icc_self ht
-    rw [← integral_sub (hDi t ht' (hω t ht')) (hDi t ht' (hint t ht').1)]; congr 1; ext x; ring
-  rw [setIntegral_congr_fun measurableSet_Ioo hsplit,
-    integral_sub (hX.integrableOn_Icc.mono_set Ioo_subset_Icc_self)
-      (hY.integrableOn_Icc.mono_set Ioo_subset_Icc_self), hT, eq_neg_of_add_eq_zero_left hweak,
-    sub_neg_eq_add, neg_add_cancel]
-
-end TauCeti
 
 attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
 
@@ -197,7 +76,6 @@ theorem comp_ae_eq_of_isFlowOn (hac : a < c) {w : ℝ → E → ℝ} {A M : ℝ}
     {φ : ℝ → E → E} (hφ : IsFlowOn (fun t ↦ w t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) φ a c) :
     ∀ t ∈ Icc a c, w t ∘ φ t =ᵐ[volume] w a := by
   have ha : a ∈ Icc a c := left_mem_Icc.2 hac.le
-  have hA0 : 0 ≤ A := (integral_nonneg fun _ ↦ norm_nonneg _).trans (hA a ha)
   have hM0 : 0 ≤ M := by obtain ⟨y, hy⟩ := (hM a ha).exists; exact (norm_nonneg _).trans hy
   have hLL (s : ℝ) (hs : s ∈ Icc a c) :
       LogLipschitzWith (7 * (A + M)).toNNReal (w s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) :=
@@ -208,27 +86,32 @@ theorem comp_ae_eq_of_isFlowOn (hac : a < c) {w : ℝ → E → ℝ} {A M : ℝ}
     obtain ⟨e, he, -⟩ := hφ.exists_homeomorph_of_logLipschitzWith hcont hLL ht
     exact ⟨e, he, he ▸ o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM
       hcont hφ ht⟩
-  obtain ⟨htr, hint, hwc⟩ := comp_invFun_facts hφ he (hω a ha)
-  have hbd (t : ℝ) (ht : t ∈ Icc a c) {g : E → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g)
-      {f : E → ℝ} (hf : Integrable f) : Integrable fun x ↦ f x * g x := by
-    obtain ⟨B, hB⟩ := hg.bounded_above_of_compact_support hgc
-    exact hf.mul_bdd hg.aestronglyMeasurable (ae_of_all _ hB)
+  have hint (t : ℝ) (ht : t ∈ Icc a c) : Integrable (fun y ↦ w a (invFun (φ t) y)) ∧
+      ∫ y, ‖w a (invFun (φ t) y)‖ = ∫ x, ‖w a x‖ := by
+    obtain ⟨e, he', hmp⟩ := he t ht
+    rw [← he']
+    exact ⟨MeasurePreserving.integrable_comp_invFun (e := e.toMeasurableEquiv) hmp (hω a ha),
+      MeasurePreserving.integral_comp_invFun (e := e.toMeasurableEquiv) hmp fun x ↦ ‖w a x‖⟩
+  have hbd {g : E → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) {f : E → ℝ}
+      (hf : Integrable f) : Integrable fun x ↦ f x * g x :=
+    hf.mul_of_top_left (hg.memLp_top_of_hasCompactSupport hgc _)
   have hρ0 := ae_eq_zero_of_weak_continuity_equation (A := 2 * A) (V := √(2 * A * M / π))
-    (C := 7 * (A + M)) (ρ := fun t y ↦ w t y - w a (invFun (φ t) y))
+    (C := (7 * (A + M)).toNNReal) (ρ := fun t y ↦ w t y - w a (invFun (φ t) y))
     (v := fun t ↦ w t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) hac
     (fun t ht ↦ (hω t ht).sub (hint t ht).1) (fun t ht ↦ ?_) (fun g hg hgc ↦ ?_)
-    (fun t ht x ↦ IsYudovichSolution.norm_velocity_le hM0 (hω t ht) (hA t ht) (hM t ht) x)
-    (by positivity) (fun t ht x y ↦ ?_) hcont fun ψ hψ hψc hψs ↦
-      integral_integral_sub_comp_invFun_mul_eq_zero hac hω hA hc hφ
+    (fun t ht x ↦ o.norm_convolution_biotSavartKernel_le_of_integral_norm_le hM0 (hω t ht)
+      (hA t ht) (hM t ht) x) hLL hcont fun ψ hψ hψc hψs ↦
+      hφ.integral_integral_sub_comp_invFun_mul_eq_zero hac hω hA hc
         (LogLipschitzWith.continuousOn_uncurry hLL hcont)
-        (hφ.continuousOn_of_logLipschitzWith hLL) he hψ hψc hψs (hweak ψ hψ hψc hψs)
+        (hφ.continuousOn_of_logLipschitzWith hLL) he (hψ.of_le (by simp)) hψc hψs
+        (hweak ψ hψ hψc hψs)
   · intro t ht
     obtain ⟨e, he', hmp⟩ := he t ht
     have heq : w t =ᵐ[volume] fun y ↦ w a (invFun (φ t) y) :=
       (hρ0 t ht).mono fun y hy ↦ sub_eq_zero.1 hy
-    have hmp' : MeasurePreserving (φ t) := by rw [← he']; exact hmp
-    exact (hmp'.quasiMeasurePreserving.ae_eq_comp heq).trans
-      (EventuallyEq.of_eq (funext fun x ↦ htr t ht x))
+    rw [← he'] at heq ⊢
+    exact (hmp.quasiMeasurePreserving.ae_eq_comp heq).trans
+      (EventuallyEq.of_eq (funext fun x ↦ congrArg (w a) (leftInverse_invFun e.injective x)))
   · calc ∫ y, ‖w t y - w a (invFun (φ t) y)‖
         ≤ ∫ y, (‖w t y‖ + ‖w a (invFun (φ t) y)‖) :=
           integral_mono ((hω t ht).sub (hint t ht).1).norm ((hω t ht).norm.add (hint t ht).1.norm)
@@ -236,12 +119,10 @@ theorem comp_ae_eq_of_isFlowOn (hac : a < c) {w : ℝ → E → ℝ} {A M : ℝ}
       _ ≤ 2 * A := by
           rw [integral_add (hω t ht).norm (hint t ht).1.norm, (hint t ht).2]
           linarith [hA t ht, hA a ha]
-  · refine ((hc g hg hgc).sub (hwc g hg hgc)).congr fun t ht ↦ ?_
-    rw [Pi.sub_apply, ← integral_sub (hbd t ht hg hgc (hω t ht)) (hbd t ht hg hgc (hint t ht).1)]
+  · refine ((hc g hg hgc).sub
+      (hφ.continuousOn_integral_comp_invFun_mul he (hω a ha) hg hgc)).congr fun t ht ↦ ?_
+    rw [Pi.sub_apply, ← integral_sub (hbd hg hgc (hω t ht)) (hbd hg hgc (hint t ht).1)]
     congr 1; ext x; ring
-  · exact (o.norm_convolution_biotSavartKernel_sub_le (hω t ht) (hM t ht) x y).trans
-      (mul_le_mul_of_nonneg_right (by gcongr; exact hA t ht)
-        (mul_nonneg dist_nonneg (add_nonneg zero_le_one Real.posLog_nonneg)))
 
 /-- **Yudovich solutions are Lagrangian.** A Yudovich solution on `[a, b)` agrees at almost every
 time with a family `ω'` that starts at `ω₀` in the sense of distributions, is bounded in
@@ -288,9 +169,8 @@ theorem IsYudovichSolution.ae_eq {ω' : ℝ → E → ℝ} (h : o.IsYudovichSolu
   have h0 : ω₂ a =ᵐ[volume] ω₁ a := by
     have hz := ae_eq_zero_of_integral_contDiff_smul_eq_zero
       ((hb₂ a ha).1.sub (hb₁ a ha).1).locallyIntegrable fun g hg hgc ↦ by
-        obtain ⟨B, hB⟩ := hg.continuous.bounded_above_of_compact_support hgc
         have hint {f : E → ℝ} (hf : Integrable f) : Integrable fun x ↦ f x * g x :=
-          hf.mul_bdd hg.continuous.aestronglyMeasurable (ae_of_all _ hB)
+          hf.mul_of_top_left (hg.continuous.memLp_top_of_hasCompactSupport hgc _)
         simp only [smul_eq_mul, Pi.sub_apply, mul_sub]
         rw [integral_sub ((hint (hb₂ a ha).1).congr (ae_of_all _ fun _ ↦ mul_comm _ _))
           ((hint (hb₁ a ha).1).congr (ae_of_all _ fun _ ↦ mul_comm _ _))]
