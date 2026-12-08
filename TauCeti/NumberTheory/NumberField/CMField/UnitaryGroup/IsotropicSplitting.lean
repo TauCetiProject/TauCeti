@@ -199,16 +199,30 @@ theorem adelicLevi_mem_rationalPoints (a : GL p E) {g₀ : adelicUnitaryGroup E 
 
 /-! ### Adelic unipotent elements -/
 
-/-- The canonical inverse of two in the rational coefficient field. -/
-local instance : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+section InvertibleTwo
 
-/-- The inverse of two transported from the coefficient field to the infinite adeles. -/
-local instance : Invertible (2 : InfiniteAdeleRing E) :=
+omit [IsCMField E]
+
+/-- The canonical inverse of two in the rational coefficient field, used to define the adelic
+unipotent elements. -/
+abbrev invertibleTwo : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+
+attribute [local instance] invertibleTwo
+
+/-- The inverse of two transported from the coefficient field to the infinite adeles, used to
+define the archimedean component of the adelic unipotent elements. -/
+abbrev invertibleTwoInfiniteAdeleRing : Invertible (2 : InfiniteAdeleRing E) :=
   (Invertible.map (algebraMap E (InfiniteAdeleRing E)) (2 : E)).copy _ (map_ofNat _ 2).symm
 
-/-- The inverse of two transported from the coefficient field to the finite adeles. -/
-local instance : Invertible (2 : 𝔸ᶠ[E]) :=
+/-- The inverse of two transported from the coefficient field to the finite adeles, used to define
+the finite component of the adelic unipotent elements. -/
+abbrev invertibleTwoFiniteAdeleRing : Invertible (2 : 𝔸ᶠ[E]) :=
   (Invertible.map (algebraMap E 𝔸ᶠ[E]) (2 : E)).copy _ (map_ofNat _ 2).symm
+
+end InvertibleTwo
+
+attribute [local instance] invertibleTwo invertibleTwoInfiniteAdeleRing
+  invertibleTwoFiniteAdeleRing
 
 variable {j : Eˣ}
   (hj : star (j : E) = -j)
@@ -217,8 +231,10 @@ variable {j : Eˣ}
 `c ∈ M_{n₀ × p}(𝔸)` and `b ∈ M_p(𝔸)` given by their archimedean and finite components: in each
 component the unipotent element of the adelic frames, which fixes the adelic frame `k`. Here `j`
 is a unit of `E` with `star j = -j`, read in the infinite and in the finite adeles, and `⅟2` is
-taken in both. Only `b + bᴴ` matters, componentwise; see
-`TauCeti.IsotropicSplitting.unipotent_eq_unipotent_iff`. -/
+the inverse of two transported from `E` to both
+(`TauCeti.IsotropicSplitting.invertibleTwoInfiniteAdeleRing`,
+`TauCeti.IsotropicSplitting.invertibleTwoFiniteAdeleRing`). Only `b + bᴴ` matters,
+componentwise; see `TauCeti.IsotropicSplitting.unipotent_eq_unipotent_iff`. -/
 def adelicUnipotent (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) : adelicUnitaryGroup E s :=
   (Subgroup.prodEquiv _ _).symm
