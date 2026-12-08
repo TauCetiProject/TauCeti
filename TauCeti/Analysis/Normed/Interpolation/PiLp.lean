@@ -83,6 +83,26 @@ theorem mem_piLp_inter_iff {x : (PiLp q₀ fun _ : ι => X₀) × PiLp q₁ fun 
 
 section Coordinate
 
+variable (C q₀ q₁) in
+/-- The coordinate projection from the intersection of the finite sum couple to the fibre
+intersection. -/
+def piLpInterProj (k : ι) : (C.piLp ι q₀ q₁).inter →L[𝕜] C.inter :=
+  (((PiLp.proj q₀ (fun _ : ι ↦ X₀) k).comp (C.piLp ι q₀ q₁).interFst).prod
+    ((PiLp.proj q₁ (fun _ : ι ↦ X₁) k).comp (C.piLp ι q₀ q₁).interSnd)).codRestrict C.inter
+      fun x ↦ by simpa [interFst_apply, interSnd_apply] using mem_piLp_inter_iff.mp x.property k
+
+@[simp]
+theorem coe_piLpInterProj_fst (k : ι) (x : (C.piLp ι q₀ q₁).inter) :
+    (C.piLpInterProj q₀ q₁ k x : X₀ × X₁).1 = (x :
+      (PiLp q₀ fun _ : ι ↦ X₀) × PiLp q₁ fun _ : ι ↦ X₁).1 k := by
+  simp [piLpInterProj, interFst_apply]
+
+@[simp]
+theorem coe_piLpInterProj_snd (k : ι) (x : (C.piLp ι q₀ q₁).inter) :
+    (C.piLpInterProj q₀ q₁ k x : X₀ × X₁).2 = (x :
+      (PiLp q₀ fun _ : ι ↦ X₀) × PiLp q₁ fun _ : ι ↦ X₁).2 k := by
+  simp [piLpInterProj, interSnd_apply]
+
 omit [Fintype ι] [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)] in
 /-- The family `(C.embed₀ (Pi.single k x j))_j` is `Pi.single k (C.embed₀ x)`. -/
 private theorem embed₀_single [DecidableEq ι] (k : ι) (x : X₀) :
