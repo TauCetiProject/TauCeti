@@ -85,22 +85,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type*}
   [∀ x, InnerProductSpace ℝ (E x)] {n : ℕ}
   {G : Type*} [Group G] [TopologicalSpace G] {ρ : G →* (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)}
 
-/-- Frames of two lifts inducing the same orientation of a fibre differ by a special orthogonal
-transformation, when the structure group acts by transformations of positive determinant. -/
-private theorem frameDivision_mem_specialOrthogonalGroup
-    (hρ : ∀ g, 0 < (LinearEquiv.det (ρ g) : ℝ)) {s t : OrthonormalFrameLift F E n G ρ}
-    {o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)} {x : X}
-    (h : s.fiberOrientation o x = t.fiberOrientation o x) (p : s.P x) (p' : t.P x) :
-    OrthonormalFrameBundle.frameDivision (s.frameAt p) (t.frameAt p') ∈
-      specialOrthogonalGroup (EuclideanSpace ℝ (Fin n)) := by
-  rw [s.fiberOrientation_eq_map_frameAt hρ o p, t.fiberOrientation_eq_map_frameAt hρ o p'] at h
-  have hdet := (Orientation.map_eq_map_iff_det_pos o (t.frameAt p').toLinearEquiv
-    (s.frameAt p).toLinearEquiv (by simp)).1 h.symm
-  rw [mem_specialOrthogonalGroup_iff_det_pos]
-  convert hdet using 3
-  ext v
-  simp
-
 /-- Moving a point `q` of `t` by `ι g⁻¹`, where the rotation of `g` carries the frame of a point
 `p` of `s` to that of `q`, gives a point with the frame of `p`. -/
 private theorem toFrame_op_inv_smul_of_toFrame_op_smul {s t : OrthonormalFrameLift F E n G ρ}
@@ -153,7 +137,7 @@ theorem exists_continuousOn_toFrame_eq_of_fiberOrientation_eq
     fun _ hy ↦ (e'.continuousAt_totalSpaceMk_symm hy.2 1).continuousWithinAt
   let u : X → specialOrthogonalGroup (EuclideanSpace ℝ (Fin n)) := fun y ↦
     ⟨OrthonormalFrameBundle.frameDivision (s.frameAt (p y)) (t.frameAt (q y)),
-      frameDivision_mem_specialOrthogonalGroup hρ (h y) (p y) (q y)⟩
+      (fiberOrientation_eq_iff_frameDivision_mem_specialOrthogonalGroup hρ o (p y) (q y)).1 (h y)⟩
   have hu : ContinuousOn u U₀ := IsInducing.subtypeVal.continuousOn_iff.2
     (OrthonormalFrameBundle.continuousOn_frameDivision (s.continuousOn_mk_frameAt hp)
       (t.continuousOn_mk_frameAt hq))
@@ -206,28 +190,19 @@ theorem exists_twist_equiv_iff_fiberOrientation_eq (s t : SpinStructure F V n)
       ∀ x, s.fiberOrientation o x = t.fiberOrientation o x := by
   refine ⟨fun ⟨L, _, _, _, _, _, ⟨φ⟩⟩ x ↦ ?_, fun h ↦ ?_⟩
   · rw [φ.fiberOrientation_eq det_spinToSpecialOrthogonal_pos, fiberOrientation_twist]
-  have hι : (fun ε : C₂ ↦ realCliffordSpinMulSign n (1, ε)) =
-      (realCliffordSpinDoubleCoverZero n).inl :=
-    funext fun ε ↦ by rw [realCliffordSpinMulSign_apply, one_mul]
-  refine OrthonormalFrameLift.exists_twist_equiv_of_forall_exists_continuousOn s t
+  exact OrthonormalFrameLift.exists_twist_equiv_of_forall_exists_continuousOn s t
     (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
     (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n)
     (fun g v ↦ CliffordAlgebra.norm_toLp_specialOrthogonalGroup_realCliffordForm_apply n
       (spinToSpecialOrthogonal (realCliffordForm n 0) g) v)
     (fun v ↦ (CliffordAlgebra.continuous_specialOrthogonalGroup_realCliffordForm_apply n v).comp
       (continuous_spinToSpecialOrthogonal_pi (realCliffordForm n 0)))
-    (realCliffordSpinMulSign_comp_inl n) (fun g hg ↦ ?_) ?_
+    (realCliffordSpinMulSign_comp_inl n)
+    (fun _ hg ↦ exists_realCliffordSpinMulSign_one_eq_of_spinToSpecialOrthogonal_eq_one n
+      (OneMemClass.coe_eq_one.1 hg))
+    (isEmbedding_realCliffordSpinMulSign_one n)
     (OrthonormalFrameLift.exists_continuousOn_toFrame_eq_of_fiberOrientation_eq
       det_spinToSpecialOrthogonal_pos (MonoidHom.id _) continuous_id t.toFrame_op_smul h)
-  · have hg' : g ∈ (realCliffordSpinDoubleCoverZero n).inl.range := by
-      rw [(realCliffordSpinDoubleCoverZero n).range_inl_eq_ker_rightHom,
-        realCliffordSpinDoubleCoverZero_rightHom]
-      exact OneMemClass.coe_eq_one.1 hg
-    obtain ⟨ε, rfl⟩ := hg'
-    exact ⟨ε, congrFun hι ε⟩
-  · rw [hι]
-    exact (continuous_of_discreteTopology.isClosedEmbedding
-      (realCliffordSpinDoubleCoverZero n).inl_injective).isEmbedding
 
 end SpinStructure
 

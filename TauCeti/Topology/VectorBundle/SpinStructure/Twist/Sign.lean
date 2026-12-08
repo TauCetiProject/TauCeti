@@ -148,23 +148,14 @@ that is, has a global trivialization. This holds because the kernel of `Spin(n) 
 exactly the central signs `{±1}`; it is the case `μ = realCliffordSpinMulSign n` of
 `TauCeti.OrthonormalFrameLift.nonempty_twist_equiv_self_iff`. -/
 theorem nonempty_twist_equiv_self_iff :
-    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization C₂ L) := by
-  have hι : (fun ε : C₂ ↦ realCliffordSpinMulSign n (1, ε)) =
-      (realCliffordSpinDoubleCoverZero n).inl :=
-    funext fun ε ↦ by rw [realCliffordSpinMulSign_apply, one_mul]
-  refine OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (realCliffordSpinMulSign n)
+    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization C₂ L) :=
+  OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (realCliffordSpinMulSign n)
     (continuous_realCliffordSpinMulSign n)
     (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
-    (realCliffordSpinMulSign_comp_inl n) (fun g hg ↦ ?_) ?_
-  · have hg' : g ∈ (realCliffordSpinDoubleCoverZero n).inl.range := by
-      rw [(realCliffordSpinDoubleCoverZero n).range_inl_eq_ker_rightHom,
-        realCliffordSpinDoubleCoverZero_rightHom]
-      exact OneMemClass.coe_eq_one.1 hg
-    obtain ⟨ε, rfl⟩ := hg'
-    exact ⟨ε, congrFun hι ε⟩
-  · rw [hι]
-    exact (continuous_of_discreteTopology.isClosedEmbedding
-      (realCliffordSpinDoubleCoverZero n).inl_injective).isEmbedding
+    (realCliffordSpinMulSign_comp_inl n)
+    (fun _ hg ↦ exists_realCliffordSpinMulSign_one_eq_of_spinToSpecialOrthogonal_eq_one n
+      (OneMemClass.coe_eq_one.1 hg))
+    (isEmbedding_realCliffordSpinMulSign_one n)
 
 /-! ### Twisting twice -/
 
