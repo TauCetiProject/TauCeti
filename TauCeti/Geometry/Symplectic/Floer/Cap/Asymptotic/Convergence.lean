@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Basic
-public import TauCeti.Topology.Homotopy.LocallyEquiconnected.Basic
+public import TauCeti.Geometry.Symplectic.Floer.Cap.CloseHomotopy
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import Mathlib.Topology.UniformSpace.HeineCantor
 import Mathlib.Topology.UniformSpace.OfCompactT2
@@ -23,20 +23,18 @@ this lift gives the class of the cylinder relative to caps of its ends
 classes, so the classes must be conserved by the limits of compactness theorems: when Floer
 cylinders converge, without breaking, to a cylinder, they have its class, and when they break into
 two cylinders at an intermediate orbit, their class is the sum of the classes of the two pieces.
-This file proves both statements for continuous cylinders in a locally equiconnected space,
-such as a closed manifold (`Manifold.locallyEquiconnectedSpace`), under the convergence that
-compactness theorems provide. Closeness of points of `M` is measured by the neighbourhoods of the
-diagonal of `M × M`; on a compact Hausdorff space these are the entourages of its unique uniform
-structure, so this is uniform convergence.
+This file proves both statements for continuous cylinders, under the convergence that compactness
+theorems provide: convergence in a locally equiconnected space, such as a closed manifold
+(`Manifold.locallyEquiconnectedSpace`), and breaking in a compact R₁ locally equiconnected space,
+again such as a closed manifold; the statements for cylinders between periodic orbits also need
+the space to be path-connected, as a closed connected manifold is. Closeness of points of `M` is
+measured by the neighbourhoods of the diagonal of `M × M`; on a compact Hausdorff space these are
+the entourages of its unique uniform structure, so this is uniform convergence.
 
-* **Close free homotopies transport caps alike.** If an equiconnecting map `l` of `M`
-  (`TauCeti.IsEquiconnecting`) is defined at every pair `(F p, G p)` of values of two free
-  homotopies of loops `F` and `G` with the same ends, then `p ↦ l (F p, G p) μ` deforms `F` into
-  `G` through free homotopies with the same ends, so lifting caps along `F` and along `G` agrees
-  (`TauCeti.Floer.RawCap.transportAlong_eq_of_isEquiconnecting`,
-  `TauCeti.Floer.SphericalCapClass.transportAlong_eq_of_isEquiconnecting`). Hence free homotopies
-  converging to each other uniformly eventually transport caps alike
-  (`TauCeti.Floer.SphericalCapClass.eventually_transportAlong_eq`).
+Both rest on the fact that free homotopies of loops converging to each other uniformly eventually
+transport caps alike (`TauCeti.Floer.SphericalCapClass.eventually_transportAlong_eq`, in
+`TauCeti.Geometry.Symplectic.Floer.Cap.CloseHomotopy`).
+
 * **Convergence without breaking.** If the cylinders `u_k` converge uniformly to a cylinder `g`
   with the same asymptotic loops after translations `τ_k`, that is `u_k(s + τ_k, t) → g(s, t)`
   uniformly on `ℝ × [0, 1]`, then eventually lifting caps along `u_k` is lifting caps along `g`
@@ -62,9 +60,6 @@ homotopies.
 
 ## Main results
 
-* `TauCeti.Floer.SphericalCapClass.transportAlong_eq_of_isEquiconnecting`,
-  `TauCeti.Floer.SphericalCapClass.eventually_transportAlong_eq`: close free homotopies of loops
-  transport caps alike.
 * `TauCeti.Floer.SphericalCapClass.eventually_transportAlong_cylinderLoopHomotopy_eq`,
   `TauCeti.Floer.eventually_cylinderClass_transportAlong_cylinderLoopHomotopy_eq`: cylinders
   converging after translation to a cylinder eventually have its class.
@@ -89,96 +84,6 @@ open AlgebraicTopology CategoryTheory ContinuousMap Filter Set Topology unitInte
 open scoped SetRel Topology.Homotopy Uniformity
 
 namespace TauCeti.Floer
-
-/-! ### Close free homotopies of loops -/
-
-section Close
-
-variable {X : Type*} [TopologicalSpace X] {x y : X} {γ₀ : Path x x} {γ₁ : Path y y}
-  {W : Set (X × X)} {l : X × X → I → X}
-
-/-- The free homotopies of loops `p ↦ l (F p, G p) μ`, `μ ∈ [0, 1]`, joining `F` to `G` along the
-connecting paths of an equiconnecting map `l` defined at every pair of values of `F` and `G`. -/
-private def equiconnectingHomotopy (hl : IsEquiconnecting W l)
-    (F G : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
-    (hFG : ∀ p, (F p, G p) ∈ W) (μ : I) :
-    HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1 where
-  toFun p := l (F p, G p) μ
-  continuous_toFun := hl.continuous_comp F.continuous G.continuous continuous_const hFG
-  map_zero_left t := by simp [hl.apply_self]
-  map_one_left t := by simp [hl.apply_self]
-  prop' r := by
-    have hF : F (r, 0) = F (r, 1) := by simpa using F.prop r
-    have hG : G (r, 0) = G (r, 1) := by simpa using G.prop r
-    simp [hF, hG]
-
-private theorem equiconnectingHomotopy_apply (hl : IsEquiconnecting W l)
-    (F G : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1)
-    (hFG : ∀ p, (F p, G p) ∈ W) (μ : I) (p : I × I) :
-    equiconnectingHomotopy hl F G hFG μ p = l (F p, G p) μ :=
-  (rfl)
-
-namespace RawCap
-
-/-- **Close free homotopies of loops transport raw caps alike.** If an equiconnecting map `l` is
-defined at every pair `(F p, G p)` of values of two free homotopies of loops `F` and `G` from `γ₀`
-to `γ₁`, then lifting a raw cap of `γ₀` along `F` and along `G` gives the same raw cap of `γ₁`:
-the connecting paths of `l` deform `F` into `G` through free homotopies with the same ends. -/
-theorem transportAlong_eq_of_isEquiconnecting (hl : IsEquiconnecting W l)
-    {F G : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
-    (hFG : ∀ p, (F p, G p) ∈ W) (D : RawCap γ₀) :
-    transportAlong F D = transportAlong G D := by
-  have h₀ : equiconnectingHomotopy hl F G hFG 0 = F := HomotopyWith.ext fun p => by
-    rw [equiconnectingHomotopy_apply, hl.apply_zero _ (hFG p)]
-  have h₁ : equiconnectingHomotopy hl F G hFG 1 = G := HomotopyWith.ext fun p => by
-    rw [equiconnectingHomotopy_apply, hl.apply_one _ (hFG p)]
-  have h := transportAlong_eq_of_continuous (equiconnectingHomotopy hl F G hFG) (by
-    simp only [equiconnectingHomotopy_apply]
-    exact hl.continuous_comp (F.continuous.comp continuous_snd) (G.continuous.comp continuous_snd)
-      continuous_fst fun q => hFG q.2) D
-  rwa [h₀, h₁] at h
-
-end RawCap
-
-end Close
-
-namespace SphericalCapClass
-
-section Close
-
-variable {X : Type} [TopologicalSpace X] {x y : X} {γ₀ : Path x x} {γ₁ : Path y y}
-  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of X) →+ ℝ}
-  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of X) →+ ℤ}
-
-/-- **Close free homotopies of loops transport cap classes alike.** If an equiconnecting map `l`
-is defined at every pair `(F p, G p)` of values of two free homotopies of loops `F` and `G` from
-`γ₀` to `γ₁`, then lifting cap classes along `F` and along `G` agrees. -/
-theorem transportAlong_eq_of_isEquiconnecting {W : Set (X × X)} {l : X × X → I → X}
-    (hl : IsEquiconnecting W l)
-    {F G : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
-    (hFG : ∀ p, (F p, G p) ∈ W) (q : SphericalCapClass ω c γ₀) :
-    transportAlong F q = transportAlong G q := by
-  induction q using induction_on with | h D =>
-  rw [transportAlong_mk, transportAlong_mk, RawCap.transportAlong_eq_of_isEquiconnecting hl hFG]
-
-/-- **Uniformly close free homotopies of loops eventually transport cap classes alike.** In a
-locally equiconnected space, if free homotopies of loops `F k` and `G k` from `γ₀` to `γ₁` become
-uniformly close, in that for every neighbourhood `W` of the diagonal eventually every pair of
-values `(F k p, G k p)` lies in `W`, then eventually lifting cap classes along `F k` and along
-`G k` agrees. -/
-theorem eventually_transportAlong_eq [LocallyEquiconnectedSpace X] {ι : Type*} {l : Filter ι}
-    {F G : ι → HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1}
-    (hFG : ∀ W ∈ 𝓝ˢ (diagonal X), ∀ᶠ k in l, ∀ p, (F k p, G k p) ∈ W) :
-    ∀ᶠ k in l, transportAlong (ω := ω) (c := c) (F k) = transportAlong (G k) := by
-  obtain ⟨W, e, he⟩ := LocallyEquiconnectedSpace.exists_isEquiconnecting (X := X)
-  filter_upwards [hFG W (he.isOpen.mem_nhdsSet.2 he.diagonal_subset)] with k hk
-  exact funext (transportAlong_eq_of_isEquiconnecting he hk)
-
-end Close
-
-end SphericalCapClass
 
 /-! ### Reading cylinders along translated logit coordinates -/
 
@@ -491,14 +396,14 @@ theorem eventually_cylinderClass_transportAlong_cylinderLoopHomotopy_eq [PathCon
   rw [OrbitCapClass.transportAlong_eq_of_sphericalCapClass_transportAlong_eq _ hk]
 
 /-- **Classes add when cylinders between orbits break into two cylinders.** Let `u k` be cylinders
-between the orbits `y₀` at `-∞` and `y₁` at `∞` in a closed manifold, or any compact R₁ locally
-equiconnected space, `g₁` a cylinder between an orbit `y'` at `-∞` and `y₁` at `∞`, and `g₀` a
-cylinder between `y₀` and `y'`, and suppose that the `u k` converge to the broken trajectory `(g₁,
-g₀)`: for shifts `τ₀ k`, `τ₁ k` and cuts `m k` with `m k - τ₀ k → ∞` and `τ₁ k - m k → ∞`, they
-converge uniformly to `g₀ (s - τ₀ k, t)` below the cut and to `g₁ (s - τ₁ k, t)` above it. Then
-eventually the class of `u k` relative to cap classes `q₁` of `y₁` and `q₀` of `y₀` is the class of
-`g₁` relative to `q₁` and `q'` plus the class of `g₀` relative to `q'` and `q₀`, for any cap class
-`q'` of `y'`. -/
+between the orbits `y₀` at `-∞` and `y₁` at `∞` in a closed connected manifold, or any
+path-connected compact R₁ locally equiconnected space, `g₁` a cylinder between an orbit `y'` at `-∞`
+and `y₁` at `∞`, and `g₀` a cylinder between `y₀` and `y'`, and suppose that the `u k` converge to
+the broken trajectory `(g₁, g₀)`: for shifts `τ₀ k`, `τ₁ k` and cuts `m k` with `m k - τ₀ k → ∞` and
+`τ₁ k - m k → ∞`, they converge uniformly to `g₀ (s - τ₀ k, t)` below the cut and to
+`g₁ (s - τ₁ k, t)` above it. Then eventually the class of `u k` relative to cap classes `q₁` of `y₁`
+and `q₀` of `y₀` is the class of `g₁` relative to `q₁` and `q'` plus the class of `g₀` relative to
+`q'` and `q₀`, for any cap class `q'` of `y'`. -/
 theorem eventually_cylinderClass_transportAlong_cylinderLoopHomotopy_eq_add
     [PathConnectedSpace M] [CompactSpace M] [R1Space M] [LocallyEquiconnectedSpace M]
     {Y' : ℝ → (x : M) → TangentSpace IM x} {y' : contractiblePeriodicSolutions Y' 1}
