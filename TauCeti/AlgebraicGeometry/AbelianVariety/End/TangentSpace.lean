@@ -30,7 +30,7 @@ since `p` is zero there, and the statement concerns `K ⊗[ℤ] End A` instead.
 
 ## Main declarations
 
-* `AbelianVariety.tangentSpaceMap_mulBy_apply`: `[n]` acts on the tangent space as `n`.
+* `AbelianVariety.tangentSpaceMap_mulBy`: `[n]` acts on the tangent space as `n`.
 * `AbelianVariety.End.tangentSpaceRingHom`: the ring homomorphism `End A →+* Module.End K T₀A`.
 * `AbelianVariety.End.tangentSpaceAlgHom`: its `K`-linear extension
   `K ⊗[ℤ] End A →ₐ[K] Module.End K T₀A`.
@@ -58,10 +58,14 @@ variable {K : Type u} [Field K]
 
 /-- Multiplication by `n` acts on the tangent space at the identity as multiplication by `n`. -/
 @[simp]
+lemma tangentSpaceMap_mulBy (A : AbelianVariety K) (n : ℤ) :
+    tangentSpaceMap (mulBy A n) = n • LinearMap.id := by
+  rw [mulBy_eq_zpow, tangentSpaceMap_zpow, tangentSpaceMap_id]
+
+/-- Multiplication by `n` sends a tangent vector `v` at the identity to `n • v`. -/
 lemma tangentSpaceMap_mulBy_apply (A : AbelianVariety K) (n : ℤ) (v : A.TangentSpace) :
     tangentSpaceMap (mulBy A n) v = n • v := by
-  rw [mulBy_eq_zpow, tangentSpaceMap_zpow, tangentSpaceMap_id, LinearMap.smul_apply,
-    LinearMap.id_apply]
+  rw [tangentSpaceMap_mulBy, LinearMap.smul_apply, LinearMap.id_apply]
 
 namespace End
 
