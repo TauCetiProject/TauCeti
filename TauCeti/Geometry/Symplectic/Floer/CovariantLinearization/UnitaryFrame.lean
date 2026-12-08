@@ -245,9 +245,13 @@ theorem exists_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenera
   have hdet : LinearMap.det ((1 - P ∘L dysonSeriesLeft (fun _ : ℝ ↦ (0 : E →L[ℝ] E)) 1 :
       E →L[ℝ] E) : E →ₗ[ℝ] E) ≠ 0 := by
     rw [dysonSeriesLeft_const, smul_zero, NormedSpace.exp_zero, one_def,
-      ContinuousLinearMap.comp_id]
+      ContinuousLinearMap.comp_id, ContinuousLinearMap.toLinearMap_sub,
+      ContinuousLinearMap.coe_id]
     have h := hnd.fixedPointDet_ne_zero
-    rwa [fixedPointDet_def] at h
+    rw [fixedPointDet_def] at h
+    -- `h` is about `mfderiv … x` with codomain `TangentSpace I (φ x)`, while `P` has codomain `E`;
+    -- the two linear maps agree because `TangentSpace I y` is `E` by definition.
+    exact h
   obtain ⟨T, hT, hT₁, hTω, hTdet⟩ := σ.exists_loop_eq_trivializedCoeff_of_comp hΨ hΨP hΨi hΨσ
     contDiff_const (S := fun _ ↦ 0) (fun _ ↦ by rw [comp_zero, zero_comp])
     (fun _ _ _ ↦ by simp) hdet
