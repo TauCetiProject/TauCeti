@@ -55,6 +55,11 @@ Dirichlet's test `Filter.Tendsto.cauchySeq_series_smul_of_summable_norm_sub` is 
 lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Hypergeometric/AnalyticProperties.lean`, where it is
 `exists_tendsto_sum_mul_of_bdd_variation`.
+
+## Main results
+
+* `TauCeti.limsup_norm_le_of_refinement_bound`: the limiting error of an eventual affine
+  error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 -/
 
 public section

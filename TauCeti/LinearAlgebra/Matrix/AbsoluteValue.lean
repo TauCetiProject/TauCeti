@@ -210,24 +210,29 @@ theorem abs_mul_apply_le {l m o : Type*} [Fintype m] {A : Matrix l m S} {B : Mat
         exact mul_le_mul (hA i k) (hB k j) (abs_nonneg _) ((abs_nonneg _).trans (hA i k))
     _ = Fintype.card m * (C * D) := by simp
 
+section OrderedRing
+
+variable {T : Type*} [Ring T] [LinearOrder T] [IsOrderedRing T]
+
 /-- The entrywise triangle inequality for a matrix–vector product: `|A v| ≤ |A| |v|`, that is,
 `|(A *ᵥ v) i| ≤ ∑ j, |A i j| |v j|` for every `i`. -/
-theorem abs_mulVec_le {l m : Type*} [Fintype m] (A : Matrix l m S) (v : m → S) :
+theorem abs_mulVec_le {l m : Type*} [Fintype m] (A : Matrix l m T) (v : m → T) :
     |A *ᵥ v| ≤ A.map abs *ᵥ |v| := fun i ↦ by
   simpa only [Pi.abs_apply, mulVec, dotProduct, map_apply, abs_mul] using
     abs_sum_le_sum_abs (fun j ↦ A i j * v j) univ
 
 /-- The matrix `1 + |F|` is entrywise nonnegative. -/
-theorem one_add_map_abs_nonneg {ι : Type*} [DecidableEq ι] (F : Matrix ι ι S) (i j : ι) :
+theorem one_add_map_abs_nonneg {ι : Type*} [DecidableEq ι] (F : Matrix ι ι T) (i j : ι) :
     0 ≤ (1 + F.map abs) i j := by
-  rw [Matrix.add_apply, Matrix.one_apply]
-  exact add_nonneg (by split_ifs <;> simp) (abs_nonneg _)
+  exact add_nonneg (zero_le_one_elem i j) (abs_nonneg _)
 
 /-- The entrywise bound `|(1 + F) *ᵥ v| ≤ (1 + |F|) *ᵥ |v|`. -/
-theorem abs_one_add_mulVec_le (F : Matrix n n S) (v : n → S) :
+theorem abs_one_add_mulVec_le (F : Matrix n n T) (v : n → T) :
     |(1 + F) *ᵥ v| ≤ (1 + F.map abs) *ᵥ |v| := by
   simp only [add_mulVec, one_mulVec]
   exact fun i ↦ (abs_add_le _ _).trans (add_le_add_right (abs_mulVec_le F v i) _)
+
+end OrderedRing
 
 /-- If every absolute row sum `∑ j, |A i j|` of a square matrix `A` is at most `α`, then every row
 sum of the `k`-th power of its entrywise absolute value `|A|` is at most `α ^ k`. -/

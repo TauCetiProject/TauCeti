@@ -169,10 +169,9 @@ theorem limsup_le_div_one_sub_of_le_mul_add {a : ℕ → ℝ}
         _ = arithGeom q c (a N) (i + 1) := (arithGeom_succ i).symm
   have hlim := (tendsto_arithGeom_nhds_of_lt_one (b := c) (u₀ := a N) hq hq').comp
     (tendsto_sub_atTop_nat N)
-  refine le_of_forall_gt_imp_ge_of_dense fun y hy ↦ limsup_le_of_le ha ?_
-  filter_upwards [hlim.eventually_le_const hy, eventually_ge_atTop N] with i hi hNi
-  have hb : a i ≤ arithGeom q c (a N) (i - N) := by
+  have hcmp : ∀ᶠ i in atTop, a i ≤ arithGeom q c (a N) (i - N) := by
+    filter_upwards [eventually_ge_atTop N] with i hNi
     simpa only [Nat.add_sub_of_le hNi] using hbound (i - N)
-  exact hb.trans hi
+  exact (limsup_le_limsup hcmp ha hlim.isBoundedUnder_le).trans_eq hlim.limsup_eq
 
 end TauCeti

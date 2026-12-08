@@ -47,10 +47,10 @@ All matrix norms are `L∞` operator norms (`open scoped Matrix.Norms.Operator`)
 ## Main results
 
 * `TauCeti.IsRefinementStep.abs_sub_le`: one step of iterative refinement.
-* `TauCeti.limsup_norm_le_of_refinement_bound`: an error recursion
-  `‖xᵢ₊₁ - x₀‖ ≤ q ‖xᵢ - x₀‖ + c` with `0 ≤ q < 1` has `limsup ‖xᵢ - x₀‖ ≤ c / (1 - q)`.
 * `TauCeti.limsup_norm_sub_le_of_isRefinementStep`: the limiting accuracy.
 
+The limiting-accuracy proof uses `TauCeti.limsup_norm_le_of_refinement_bound` from
+`TauCeti.Analysis.SpecificLimits.Normed`.
 The limit of an affine error recursion follows `limsup_norm_le_of_refinement_bound` in
 B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -136,14 +136,25 @@ private theorem one_add_map_abs_refinementF_mul_nonneg (A ΔA : Matrix (Fin n) (
   mul_apply_nonneg (one_add_map_abs_nonneg _)
     (mul_apply_nonneg (fun _ _ ↦ abs_nonneg _) fun _ _ ↦ abs_nonneg _) i j
 
+/-- The nonnegative terms of `G` dominate `|F|`, including when the inverse of `A` vanishes. -/
+private theorem abs_refinementF_apply_le_refinementG {A ΔA : Matrix (Fin n) (Fin n) ℝ}
+    {u ū : ℝ} (hu : 0 ≤ u) (hγ : 0 ≤ roundingGamma ū (n + 1) ∨ A⁻¹ = 0)
+    (i j : Fin n) : |refinementF A ΔA i j| ≤ refinementG A ΔA u ū i j := by
+  have hP := one_add_map_abs_refinementF_mul_nonneg A ΔA i j
+  have hI := zero_le_one_elem (α := ℝ) i j
+  simp only [refinementG_def, Matrix.add_apply, Matrix.smul_apply, map_apply, smul_eq_mul]
+  rcases hγ with hγ | hzero
+  · nlinarith [abs_nonneg (refinementF A ΔA i j), mul_nonneg hu hI,
+      mul_nonneg (mul_nonneg (by linarith : 0 ≤ 1 + u)
+        (by positivity : 0 ≤ u + (1 + u) * roundingGamma ū (n + 1))) hP]
+  · simp only [hzero, Matrix.map_zero, abs_zero, Matrix.zero_mul,
+      Matrix.zero_apply, mul_zero, add_zero]
+    nlinarith [abs_nonneg (refinementF A ΔA i j), mul_nonneg hu hI]
+
 /-- `G` is entrywise nonnegative when `u ≥ 0` and `γ = roundingGamma ū (n + 1) ≥ 0`. -/
 theorem refinementG_nonneg (A ΔA : Matrix (Fin n) (Fin n) ℝ) {u ū : ℝ} (hu : 0 ≤ u)
-    (hγ : 0 ≤ roundingGamma ū (n + 1)) (i j : Fin n) : 0 ≤ refinementG A ΔA u ū i j := by
-  simp only [refinementG_def, Matrix.add_apply, Matrix.smul_apply, map_apply, Matrix.one_apply,
-    smul_eq_mul]
-  have := one_add_map_abs_refinementF_mul_nonneg A ΔA i j
-  have : (0 : ℝ) ≤ if i = j then 1 else 0 := by split_ifs <;> norm_num
-  positivity
+    (hγ : 0 ≤ roundingGamma ū (n + 1)) (i j : Fin n) : 0 ≤ refinementG A ΔA u ū i j :=
+  (abs_nonneg _).trans (abs_refinementF_apply_le_refinementG hu (Or.inl hγ) i j)
 
 /-- `g` is entrywise nonnegative when `u ≥ 0` and `γ = roundingGamma ū (n + 1) ≥ 0`. -/
 theorem refinementg_nonneg (A ΔA : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) {u ū : ℝ}
@@ -171,7 +182,7 @@ theorem isRefinementStep_iff {A : Matrix (Fin n) (Fin n) ℝ} {b : Fin n → ℝ
       ∀ i, |x' i - (x i + d i)| ≤ u * |x i + d i| := by
   rfl
 
-/-- With an exact solver, the perturbation matrix `F` vanishes. -/
+/-- For invertible `A` and an exact solver (`ΔA = 0`), the perturbation matrix `F` vanishes. -/
 @[simp] theorem refinementF_zero {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsUnit A) :
     refinementF A 0 = 0 := by
   simp [refinementF_def, nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).mp hA)]
@@ -315,7 +326,7 @@ theorem IsRefinementStep.abs_sub_le_of_isUnit {A ΔA : Matrix (Fin n) (Fin n) �
     {b x x' xs : Fin n → ℝ} {u ū : ℝ} (h : IsRefinementStep A b u ū ΔA x x')
     (hA : IsUnit A) (hAΔ : IsUnit (A + ΔA)) (hxs : A *ᵥ xs = b) (hu : 0 ≤ u) :
     |x' - xs| ≤ refinementG A ΔA u ū *ᵥ |x - xs| + refinementg A ΔA xs u ū := by
-  obtain ⟨s, r, d, hs, hr, hd, hx'⟩ := h
+  obtain ⟨s, r, d, hs, hr, hd, hx'⟩ := isRefinementStep_iff.mp h
   exact abs_sub_le_of_step_witnesses hA hAΔ hxs hu hs hr hd hx'
 
 /-- **One step of iterative refinement.** If `A` is invertible, `A x* = b`, `0 ≤ u` and
@@ -343,20 +354,9 @@ inverse of `A` vanishes, since then the term involving `γ` vanishes. -/
 private theorem norm_refinementF_le_norm_refinementG {A ΔA : Matrix (Fin n) (Fin n) ℝ}
     {u ū : ℝ} (hu : 0 ≤ u) (hγ : 0 ≤ roundingGamma ū (n + 1) ∨ A⁻¹ = 0) :
     ‖refinementF A ΔA‖ ≤ ‖refinementG A ΔA u ū‖ := by
-  have hentry (i j : Fin n) : |refinementF A ΔA i j| ≤ refinementG A ΔA u ū i j := by
-    have hP := one_add_map_abs_refinementF_mul_nonneg A ΔA i j
-    have hI : (0 : ℝ) ≤ (1 : Matrix (Fin n) (Fin n) ℝ) i j := by
-      simp only [Matrix.one_apply]; split_ifs <;> norm_num
-    simp only [refinementG_def, Matrix.add_apply, Matrix.smul_apply, map_apply, smul_eq_mul]
-    rcases hγ with hγ | hzero
-    · nlinarith [abs_nonneg (refinementF A ΔA i j), mul_nonneg hu hI,
-        mul_nonneg (mul_nonneg (by linarith : 0 ≤ 1 + u)
-          (by positivity : 0 ≤ u + (1 + u) * roundingGamma ū (n + 1))) hP]
-    · simp only [hzero, Matrix.map_zero, abs_zero, Matrix.zero_mul,
-        Matrix.zero_apply, mul_zero, add_zero]
-      nlinarith [abs_nonneg (refinementF A ΔA i j), mul_nonneg hu hI]
   refine linfty_opNorm_le_of_sum_norm_le (norm_nonneg _) fun i ↦ ?_
-  exact (Finset.sum_le_sum fun j _ ↦ (hentry i j).trans (le_abs_self _)).trans
+  exact (Finset.sum_le_sum fun j _ ↦
+    (abs_refinementF_apply_le_refinementG hu hγ i j).trans (le_abs_self _)).trans
     (sum_norm_le_linfty_opNorm (refinementG A ΔA u ū) i)
 
 /-- A small `F` makes `(A + ΔA)⁻¹ A = I + F` a unit, so both matrices are invertible. -/
@@ -388,7 +388,7 @@ theorem limsup_norm_sub_le_of_isRefinementStep {A : Matrix (Fin n) (Fin n) ℝ}
         ((hG 0).trans_lt hq'))).1
   rcases lt_or_ge (roundingGamma ū (n + 1)) 0 with hγ | hγ
   · have hx (i : ℕ) : b = 0 ∧ x i = 0 := by
-      obtain ⟨s, r, d, hs, _, _, _⟩ := h i
+      obtain ⟨s, r, d, hs, _, _, _⟩ := isRefinementStep_iff.mp (h i)
       exact eq_zero_and_eq_zero_of_neg hA hγ hs
     have hxs0 : xs = 0 := mulVec_injective_of_isUnit hA (by rw [hxs, (hx 0).1, mulVec_zero])
     have hc : 0 ≤ c := (norm_nonneg _).trans (hg 0)
