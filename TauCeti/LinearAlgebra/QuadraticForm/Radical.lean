@@ -57,6 +57,8 @@ regular case.
 * `QuadraticMap.radical_restrict_eq_bot_of_isCompl_radical`: in every characteristic, a radical
   complement has trivial radical.
 * `QuadraticMap.nondegenerate_restrict_of_isCompl_radical`: a radical complement is regular.
+* `QuadraticMap.equivalent_of_isCompl_radical`: quadratic maps over a field with radicals of the
+  same finite dimension are isometric when their restrictions to radical complements are.
 * `QuadraticForm.exists_equivalent_zero_radical_prod`: a quadratic form splits
   as the zero form on its radical and a regular complement.
 * `QuadraticMap.finrank_radical_eq_of_equivalent_zero_prod` and
@@ -684,6 +686,22 @@ theorem IsometryEquiv.prodRadicalLift_symm_apply {P : Type*} [AddCommGroup P] [M
         (Submodule.exists_isCompl Q.radical).choose_spec x), Submodule.Quotient.mk x) := by
   simp only [IsometryEquiv.prodRadicalLift,
     IsometryEquiv.prodRadicalLiftOfIsCompl_symm_apply]
+
+/-- Two quadratic maps over a field whose radicals have the same finite dimension are isometric
+as soon as their restrictions to complements of the radicals are isometric: each map is the
+restriction to its complement plus the zero form on its radical. -/
+theorem equivalent_of_isCompl_radical {V' P : Type*} [AddCommGroup V'] [Module K V']
+    [AddCommGroup P] [Module K P] {Q₁ : QuadraticMap K V P} {Q₂ : QuadraticMap K V' P}
+    [FiniteDimensional K Q₁.radical] [FiniteDimensional K Q₂.radical]
+    {C₁ : Submodule K V} {C₂ : Submodule K V'} (hC₁ : IsCompl Q₁.radical C₁)
+    (hC₂ : IsCompl Q₂.radical C₂)
+    (hrad : Module.finrank K Q₁.radical = Module.finrank K Q₂.radical)
+    (h : (Q₁.restrict C₁).Equivalent (Q₂.restrict C₂)) : Q₁.Equivalent Q₂ := by
+  -- Zero forms on spaces of the same finite dimension are isometric.
+  have hz : (0 : QuadraticMap K Q₁.radical P).Equivalent (0 : QuadraticMap K Q₂.radical P) :=
+    ⟨{ toLinearEquiv := LinearEquiv.ofFinrankEq _ _ hrad, map_app' := by simp }⟩
+  exact ⟨(IsometryEquiv.restrictProdRadicalOfIsCompl Q₁ C₁ hC₁).symm.trans
+    ((h.prod hz).some.trans (IsometryEquiv.restrictProdRadicalOfIsCompl Q₂ C₂ hC₂))⟩
 
 end QuotientByRadical
 

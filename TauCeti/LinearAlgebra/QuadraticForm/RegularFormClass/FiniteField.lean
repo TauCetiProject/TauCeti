@@ -193,18 +193,17 @@ theorem exists_units_smul_equivalent_of_finrank_radical_eq (Q : QuadraticForm K 
     (hrad : Module.finrank K Q.radical = Module.finrank K R.radical)
     (hodd : Odd (Module.finrank K V - Module.finrank K Q.radical)) :
     ∃ c : Kˣ, ((c : K) • Q).Equivalent R := by
-  obtain ⟨C₁, hC₁, hQC, hQe⟩ := exists_equivalent_zero_radical_prod Q
-  obtain ⟨C₂, hC₂, hRC, hRe⟩ := exists_equivalent_zero_radical_prod R
+  obtain ⟨C₁, hC₁⟩ := Q.radical.exists_isCompl
+  obtain ⟨C₂, hC₂⟩ := R.radical.exists_isCompl
   have h₁ := Submodule.finrank_add_eq_of_isCompl hC₁
   have h₂ := Submodule.finrank_add_eq_of_isCompl hC₂
   have hrankC₁ : Module.finrank K C₁ = Module.finrank K V - Module.finrank K Q.radical := by
     omega
-  obtain ⟨c, hc⟩ := exists_units_smul_equivalent_of_odd_finrank (Q.restrict C₁) hQC hRC
-    (by omega) (by rwa [hrankC₁])
-  have hz : (0 : QuadraticForm K Q.radical).Equivalent (0 : QuadraticForm K R.radical) :=
-    ⟨{ toLinearEquiv := LinearEquiv.ofFinrankEq _ _ hrad, map_app' := fun _ ↦ rfl }⟩
-  refine ⟨c, (hQe.smul (c : K)).trans ?_⟩
-  rw [smul_prod, smul_zero]
-  exact (hz.prod hc).trans hRe.symm
+  obtain ⟨c, hc⟩ := exists_units_smul_equivalent_of_odd_finrank (Q.restrict C₁)
+    (Q.nondegenerate_restrict_of_isCompl_radical hC₁)
+    (R.nondegenerate_restrict_of_isCompl_radical hC₂) (by omega) (by rwa [hrankC₁])
+  -- Scaling by a unit keeps the radical, so `C₁` is still a radical complement for `c • Q`.
+  have hrad' := radical_smul c.isUnit Q
+  exact ⟨c, equivalent_of_isCompl_radical (hrad' ▸ hC₁) hC₂ (by rw [hrad']; exact hrad) hc⟩
 
 end QuadraticForm

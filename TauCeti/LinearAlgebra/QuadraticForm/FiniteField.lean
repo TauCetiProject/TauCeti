@@ -287,11 +287,7 @@ theorem equivalent_of_finrank_radical_eq_of_finite [FiniteDimensional K V₁]
     (Q₁.radical_restrict_eq_bot_of_isCompl_radical hC₁) (m := m) (by omega)
   have e₂ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite
     (Q₂.radical_restrict_eq_bot_of_isCompl_radical hC₂) (m := m) (by omega)
-  have hz : (0 : QuadraticForm K Q₁.radical).Equivalent (0 : QuadraticForm K Q₂.radical) :=
-    ⟨{ toLinearEquiv := LinearEquiv.ofFinrankEq _ _ hrad, map_app' := fun _ ↦ rfl }⟩
-  exact ⟨(QuadraticMap.IsometryEquiv.restrictProdRadicalOfIsCompl Q₁ C₁ hC₁).symm.trans
-    (((e₁.trans e₂.symm).prod hz).some.trans
-      (QuadraticMap.IsometryEquiv.restrictProdRadicalOfIsCompl Q₂ C₂ hC₂))⟩
+  exact equivalent_of_isCompl_radical hC₁ hC₂ hrad (e₁.trans e₂.symm)
 
 end CharTwo
 
