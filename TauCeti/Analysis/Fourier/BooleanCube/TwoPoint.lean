@@ -134,11 +134,20 @@ theorem mul_add_mul_le_twoPointNorm_mul_twoPointNorm {p p' : ℝ} (h : p.HolderC
 
 /-! ### Exponents at most `2` -/
 
+/-- The hypotheses of the two-point inequality force `1 ≤ p`. -/
+private lemma one_le_of_sq_mul_le {p q ρ : ℝ} (hq : 1 ≤ q) (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) :
+    1 ≤ p := by
+  linarith [mul_nonneg (sq_nonneg ρ) (sub_nonneg.2 hq)]
+
 /-- The noise parameter of the two-point inequality satisfies `|ρ| ≤ 1`. -/
 private lemma abs_le_one_of_sq_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) : |ρ| ≤ 1 := by
   rw [← sq_le_one_iff_abs_le_one]
   nlinarith
+
+/-- A noise parameter `|ρ| ≤ 1` keeps `ρ * b` inside the open unit interval. -/
+private lemma abs_mul_lt_one {ρ b : ℝ} (hρ : |ρ| ≤ 1) (hb : |b| < 1) : |ρ * b| < 1 :=
+  (abs_mul ρ b).trans_lt ((mul_le_of_le_one_left (abs_nonneg b) hρ).trans_lt hb)
 
 /-- The coefficients of the two binomial series compare: for exponents `1 ≤ p ≤ q ≤ 2` and
 `0 ≤ r ≤ 1` with `r * (q - 1) ≤ p - 1`, the coefficient `r ^ (k + 1) * (p / q) * (q choose 2k+2)`
@@ -184,8 +193,9 @@ private lemma choose_two_mul_add_two_le {p q r : ℝ} (hp : 1 ≤ p) (hpq : p �
 sides raised to the power `p`. Both sides are sums of binomial series with nonnegative even
 terms. -/
 private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (hq : q ≤ 2)
-    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hρ₁ : |ρ| ≤ 1) (hb : |b| < 1) (hρb : |ρ * b| < 1) :
+    (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hρ₁ : |ρ| ≤ 1) (hb : |b| < 1) :
     (((1 + ρ * b) ^ q + (1 - ρ * b) ^ q) / 2) ^ (p / q) ≤ ((1 + b) ^ p + (1 - b) ^ p) / 2 := by
+  have hρb := abs_mul_lt_one hρ₁ hb
   set θ := p / q
   have hθ0 : 0 ≤ θ := div_nonneg (by linarith) (by linarith)
   have hθ1 : θ ≤ 1 := (div_le_one (by linarith)).2 hpq
@@ -214,13 +224,12 @@ private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤
   linarith
 
 /-- The two-point inequality for exponents `1 ≤ p ≤ q ≤ 2`, `a = 1` and `|b| < 1`. -/
-private lemma twoPointNorm_one_mul_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q)
+private lemma twoPointNorm_one_mul_le_of_abs_lt {p q ρ b : ℝ} (hpq : p ≤ q)
     (hq : q ≤ 2) (hq₁ : 1 < q) (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hb : |b| < 1) :
     twoPointNorm q 1 (ρ * b) ≤ twoPointNorm p 1 b := by
+  have hp := one_le_of_sq_mul_le hq₁.le hρ
   have hρ₁ := abs_le_one_of_sq_mul_le hpq hq₁ hρ
-  have hρb : |ρ * b| < 1 := by
-    rw [abs_mul]
-    exact (mul_le_of_le_one_left (abs_nonneg _) hρ₁).trans_lt hb
+  have hρb := abs_mul_lt_one hρ₁ hb
   have hp0 : 0 < p := by linarith
   have habs (s x : ℝ) (hx : |x| < 1) :
       ((|1 + x| ^ s + |1 - x| ^ s) / 2) = ((1 + x) ^ s + (1 - x) ^ s) / 2 := by
@@ -233,14 +242,15 @@ private lemma twoPointNorm_one_mul_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) 
       = ((((1 + ρ * b) ^ q + (1 - ρ * b) ^ q) / 2) ^ (p / q)) ^ p⁻¹ := by
         rw [← rpow_mul hMq0, div_mul_eq_mul_div, mul_inv_cancel₀ hp0.ne', one_div]
     _ ≤ (((1 + b) ^ p + (1 - b) ^ p) / 2) ^ p⁻¹ :=
-        rpow_le_rpow (rpow_nonneg hMq0 _) (rpow_div_le_of_abs_lt hp hpq hq hρ hρ₁ hb hρb)
+        rpow_le_rpow (rpow_nonneg hMq0 _) (rpow_div_le_of_abs_lt hp hpq hq hρ hρ₁ hb)
           (inv_nonneg.2 hp0.le)
 
 /-- The two-point inequality for exponents `1 ≤ p ≤ q ≤ 2` and `a = 1`, `|b| ≤ 1`, by continuity
 from `|b| < 1`. -/
-private lemma twoPointNorm_one_mul_le {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (hq : q ≤ 2)
+private lemma twoPointNorm_one_mul_le {p q ρ b : ℝ} (hpq : p ≤ q) (hq : q ≤ 2)
     (hq₁ : 1 < q) (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hb : |b| ≤ 1) :
     twoPointNorm q 1 (ρ * b) ≤ twoPointNorm p 1 b := by
+  have hp := one_le_of_sq_mul_le hq₁.le hρ
   have hcont (s c : ℝ) (hs : 0 < s) : Continuous fun t : ℝ ↦ twoPointNorm s 1 (c * t) := by
     simp only [twoPointNorm_def]
     -- The side goals are the conditions `x ≠ 0 ∨ 0 < e` for the continuity of `x ↦ x ^ e`; the
@@ -252,7 +262,7 @@ private lemma twoPointNorm_one_mul_le {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p �
   · simpa using h
   · filter_upwards [Ioo_mem_nhdsLT one_pos] with t ht
     rw [mul_assoc]
-    refine twoPointNorm_one_mul_le_of_abs_lt hp hpq hq hq₁ hρ ?_
+    refine twoPointNorm_one_mul_le_of_abs_lt hpq hq hq₁ hρ ?_
     rw [abs_mul, abs_of_pos ht.1]
     exact (mul_le_of_le_one_left ht.1.le hb).trans_lt ht.2
 
@@ -311,11 +321,11 @@ private lemma twoPointNorm_mul_le_twoPointNorm_mul_swap {q ρ a b : ℝ} (hq : 1
       linarith
 
 /-- The two-point inequality for exponents `1 ≤ p ≤ q ≤ 2`. -/
-private lemma twoPointNorm_mul_le_of_le_two {p q ρ : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (hq : q ≤ 2)
+private lemma twoPointNorm_mul_le_of_le_two {p q ρ : ℝ} (hpq : p ≤ q) (hq : q ≤ 2)
     (hq₁ : 1 < q) (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (a b : ℝ) :
     twoPointNorm q a (ρ * b) ≤ twoPointNorm p a b := by
   have hq0 : q ≠ 0 := by linarith
-  have hp0 : p ≠ 0 := by linarith
+  have hp0 : p ≠ 0 := by linarith [one_le_of_sq_mul_le hq₁.le hρ]
   have hρ₁ := abs_le_one_of_sq_mul_le hpq hq₁ hρ
   -- The case `|b| ≤ |a|` reduces to `a = 1` by homogeneity.
   have hle (a b : ℝ) (hab : |b| ≤ |a|) : twoPointNorm q a (ρ * b) ≤ twoPointNorm p a b := by
@@ -327,7 +337,7 @@ private lemma twoPointNorm_mul_le_of_le_two {p q ρ : ℝ} (hp : 1 ≤ p) (hpq :
           congr 1 <;> field_simp
       _ ≤ |a| * twoPointNorm p 1 (b / a) := by
           gcongr
-          refine twoPointNorm_one_mul_le hp hpq hq hq₁ hρ ?_
+          refine twoPointNorm_one_mul_le hpq hq hq₁ hρ ?_
           rw [abs_div]
           exact div_le_one_of_le₀ hab (abs_nonneg _)
       _ = twoPointNorm p a b := by
@@ -401,7 +411,7 @@ private lemma twoPointNorm_mul_le_of_two_le {p q ρ : ℝ} (hp : 2 ≤ p) (hpq :
   have hqq' : q.HolderConjugate (q / (q - 1)) :=
     (holderConjugate_iff_eq_conjExponent (by linarith)).2 rfl
   refine twoPointNorm_mul_le_of_holderConjugate hpp' hqq' (fun c d ↦ ?_) a b
-  refine twoPointNorm_mul_le_of_le_two hqq'.symm.lt.le ?_ ?_ hpp'.symm.lt ?_ c d
+  refine twoPointNorm_mul_le_of_le_two ?_ ?_ hpp'.symm.lt ?_ c d
   · rw [div_le_div_iff₀ hq1 hp1]
     nlinarith
   · rw [div_le_iff₀ hp1]
@@ -417,9 +427,9 @@ most the norm of `a + b x` in `L^p`:
 theorem twoPointNorm_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
     (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (a b : ℝ) :
     twoPointNorm q a (ρ * b) ≤ twoPointNorm p a b := by
-  have hp : 1 ≤ p := by linarith [mul_nonneg (sq_nonneg ρ) (sub_nonneg.2 hq.le)]
+  have hp := one_le_of_sq_mul_le hq.le hρ
   rcases le_total q 2 with hq₂ | hq₂
-  · exact twoPointNorm_mul_le_of_le_two hp hpq hq₂ hq hρ a b
+  · exact twoPointNorm_mul_le_of_le_two hpq hq₂ hq hρ a b
   rcases le_total 2 p with hp₂ | hp₂
   · exact twoPointNorm_mul_le_of_two_le hp₂ hpq hρ a b
   -- For `p ≤ 2 ≤ q`, factor `ρ = σ * τ` through the exponent `2`, with `τ ^ 2 = p - 1`.
@@ -442,6 +452,6 @@ theorem twoPointNorm_mul_le {p q ρ : ℝ} (hpq : p ≤ q) (hq : 1 < q)
   calc twoPointNorm q a (ρ * b) = twoPointNorm q a (σ * (τ * b)) := by rw [hρστ, mul_assoc]
     _ ≤ twoPointNorm 2 a (τ * b) := twoPointNorm_mul_le_of_two_le le_rfl hq₂ hσ a (τ * b)
     _ ≤ twoPointNorm p a b :=
-        twoPointNorm_mul_le_of_le_two hp hp₂ le_rfl one_lt_two (by rw [hτ]; linarith) a b
+        twoPointNorm_mul_le_of_le_two hp₂ le_rfl one_lt_two (by rw [hτ]; linarith) a b
 
 end TauCeti
