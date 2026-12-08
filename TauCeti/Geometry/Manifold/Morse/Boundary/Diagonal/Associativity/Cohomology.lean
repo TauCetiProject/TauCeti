@@ -54,8 +54,8 @@ hypotheses here.
 
 **The integral cup product.** The same reduction applies to the integral Morse cup product
 `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct` with coefficients in a
-commutative ring `R`, which counts Y-shaped flow lines with signs and is defined when the integral
-Morse diagonals are chain maps and the integral Morse boundaries square to zero. If for all
+commutative ring `R`, which counts Y-shaped flow lines with signs and is defined for Morse–Smale
+pseudo-gradients when the integral Morse diagonals are chain maps. If for all
 `R`-linear forms `a`, `b` and `c` on the Morse chains with coefficients in `R` vanishing on
 boundaries the difference `(a ∪ b) ∪ c - a ∪ (b ∪ c)` is of the form `φ ∘ ∂₀`, then the integral
 cup product is associative on cohomology
@@ -257,18 +257,14 @@ variable
             (-1) ^ manifoldMorseIndex 𝓘(ℝ, E) f₂ r).toLinearMap
           (hX₃.signedMorseBoundary 𝔬₃ hf₃ R)) ∘ₗ
       hY'.signedMorseDiagonalMap hX₂ hX₃ 𝔬ₑ' 𝔬₂ 𝔬₃ hf₂ hf₃ R)
-  (hsq₀ : hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ = 0)
-  (hsq₁ : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ = 0)
-  (hsq₂ : hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ ∘ₗ hX₂.signedMorseBoundary 𝔬₂ hf₂ ℤ = 0)
-  (hsq₃ : hX₃.signedMorseBoundary 𝔬₃ hf₃ ℤ ∘ₗ hX₃.signedMorseBoundary 𝔬₃ hf₃ ℤ = 0)
-  (hsqₑ : hY.signedMorseBoundary 𝔬ₑ hg ℤ ∘ₗ hY.signedMorseBoundary 𝔬ₑ hg ℤ = 0)
-  (hsqₑ' : hY'.signedMorseBoundary 𝔬ₑ' hg' ℤ ∘ₗ hY'.signedMorseBoundary 𝔬ₑ' hg' ℤ = 0)
+  (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (h₂ : hX₂.IsMorseSmale) (h₃ : hX₃.IsMorseSmale)
+  (hₑ : hY.IsMorseSmale) (hₑ' : hY'.IsMorseSmale)
 
 /-- **The integral Morse cup product is associative on cohomology when the bracketings of cocycles
 differ by a coboundary.** Let `R` be a commutative ring, and let the integral Morse diagonals of
-`(X₀; Y, X₃)`, `(Y; X₁, X₂)`, `(X₀; X₁, Y')` and `(Y'; X₂, X₃)` be chain maps and the integral
-Morse boundaries of the six pseudo-gradients square to zero, so that the integral Morse cup
-products on cohomology with coefficients in `R` are defined. Suppose that for all `R`-linear forms
+`(X₀; Y, X₃)`, `(Y; X₁, X₂)`, `(X₀; X₁, Y')` and `(Y'; X₂, X₃)` be chain maps and the six
+pseudo-gradients be Morse–Smale, so that the integral Morse cup products on cohomology with
+coefficients in `R` are defined. Suppose that for all `R`-linear forms
 `a`, `b` and `c` on the Morse chains of `f₁`, `f₂` and `f₃` with coefficients in `R` vanishing on
 boundaries, the difference of the two bracketings `(a ∪ b) ∪ c - a ∪ (b ∪ c)`, through `g` and
 through `g'`, is a linear form composed with the Morse boundary of `f₀`. Then for classes `α`, `β`
@@ -286,25 +282,25 @@ theorem signedMorseCohomologyCupProduct_assoc_of_exists
             (hY'.signedMorseCupProduct hX₂ hX₃ 𝔬ₑ' 𝔬₂ 𝔬₃ hf₂ hf₃ R b c) =
         φ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ R)
     {i j k m l n : ℕ} (him : i + j = m) (hmn : m + k = n) (hjl : j + k = l) (hln : i + l = n)
-    (α : (hX₁.signedMorseCochainComplex 𝔬₁ hf₁ R hsq₁).homology i)
-    (β : (hX₂.signedMorseCochainComplex 𝔬₂ hf₂ R hsq₂).homology j)
-    (γ : (hX₃.signedMorseCochainComplex 𝔬₃ hf₃ R hsq₃).homology k) :
-    signedMorseCohomologyCupProduct hX₀ hY hX₃ 𝔬₀ 𝔬ₑ 𝔬₃ hf₀ hg hf₃ R hΔL hsq₀ hsqₑ hsq₃ m k n hmn
-        (signedMorseCohomologyCupProduct hY hX₁ hX₂ 𝔬ₑ 𝔬₁ 𝔬₂ hg hf₁ hf₂ R hΔL' hsqₑ hsq₁ hsq₂ i j m
+    (α : (h₁.signedMorseCochainComplex 𝔬₁ hf₁ R).homology i)
+    (β : (h₂.signedMorseCochainComplex 𝔬₂ hf₂ R).homology j)
+    (γ : (h₃.signedMorseCochainComplex 𝔬₃ hf₃ R).homology k) :
+    signedMorseCohomologyCupProduct hX₀ hY hX₃ 𝔬₀ 𝔬ₑ 𝔬₃ hf₀ hg hf₃ R hΔL h₀ hₑ h₃ m k n hmn
+        (signedMorseCohomologyCupProduct hY hX₁ hX₂ 𝔬ₑ 𝔬₁ 𝔬₂ hg hf₁ hf₂ R hΔL' hₑ h₁ h₂ i j m
           him α β) γ =
-      signedMorseCohomologyCupProduct hX₀ hX₁ hY' 𝔬₀ 𝔬₁ 𝔬ₑ' hf₀ hf₁ hg' R hΔR hsq₀ hsq₁ hsqₑ' i l n
-        hln α (signedMorseCohomologyCupProduct hY' hX₂ hX₃ 𝔬ₑ' 𝔬₂ 𝔬₃ hg' hf₂ hf₃ R hΔR' hsqₑ' hsq₂
-          hsq₃ j k l hjl β γ) := by
+      signedMorseCohomologyCupProduct hX₀ hX₁ hY' 𝔬₀ 𝔬₁ 𝔬ₑ' hf₀ hf₁ hg' R hΔR h₀ h₁ hₑ' i l n
+        hln α (signedMorseCohomologyCupProduct hY' hX₂ hX₃ 𝔬ₑ' 𝔬₂ 𝔬₃ hg' hf₂ hf₃ R hΔR' hₑ' h₂
+          h₃ j k l hjl β γ) := by
   simp only [signedMorseCohomologyCupProduct_def]
   refine CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range _ _ _ _ _ _ _ _ (n - 1) him
     hmn hjl hln (fun a b c ha hb hc ↦ ?_) α β γ
   obtain ⟨φ, hφ⟩ := hassoc _ _ _
     (signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff a |>.2 <|
-      (signedMorseCochainComplex_d_apply hsq₁ i a).symm.trans ha)
+      (h₁.signedMorseCochainComplex_d_apply i a).symm.trans ha)
     (signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff b |>.2 <|
-      (signedMorseCochainComplex_d_apply hsq₂ j b).symm.trans hb)
+      (h₂.signedMorseCochainComplex_d_apply j b).symm.trans hb)
     (signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff c |>.2 <|
-      (signedMorseCochainComplex_d_apply hsq₃ k c).symm.trans hc)
+      (h₃.signedMorseCochainComplex_d_apply k c).symm.trans hc)
   -- Both bracketings of graded cochains are restrictions to degree `n` of the bracketings of their
   -- extensions, whose difference is `φ ∘ ∂₀`.
   have hsub : hX₀.signedMorseCochainCupProduct hY hX₃ 𝔬₀ 𝔬ₑ 𝔬₃ hg hf₃ R m k n hmn
@@ -326,7 +322,7 @@ theorem signedMorseCohomologyCupProduct_assoc_of_exists
           (hX₀.signedMorseCupProduct hX₁ hY' 𝔬₀ 𝔬₁ 𝔬ₑ' hf₁ hg' R
             (signedMorseCochainExtension f₁ R i a) x))
         (signedMorseCochainExtension_signedMorseCochainCupProduct hjl b c))
-  exact hsub ▸ signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range hsq₀ n φ
+  exact hsub ▸ h₀.signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range n φ
 
 end Integral
 
