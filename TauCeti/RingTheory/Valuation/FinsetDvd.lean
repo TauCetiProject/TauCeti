@@ -25,8 +25,8 @@ minimal valuation, which then divides all the other coordinates.
 * `TauCeti.PreValuationRing.exists_forall_dvd`: the same for a family indexed by a finite nonempty
   type.
 * `TauCeti.ValuationRing.exists_ne_zero_forall_isInteger_div`: over the fraction field of a
-  valuation ring, a nonzero finite family has a nonzero member by which every member divides
-  integrally.
+  valuation ring, a nonzero finite family `x` has a nonzero member `x j` such that every quotient
+  `x i / x j` is integral.
 -/
 
 public section
