@@ -143,8 +143,9 @@ instance (x : X) : Algebra ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x
 @[simp]
 theorem toFilterGerm_algebraMap_stalk {x : X} {l : Filter X} (hl : l ≤ 𝓝 x) (c : ℂ) :
     toFilterGerm I X x l hl (algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.stalk x) c) =
-      Germ.const c :=
-  toFilterGerm_germ hl (U := ⊤) trivial (algebraMap ℂ _ c) (fun _ ↦ c)
+      Germ.const c := by
+  rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, Germ.const]
+  exact toFilterGerm_germ hl (U := ⊤) trivial (algebraMap ℂ _ c) (fun _ ↦ c)
     (algebraMap_apply (op ⊤) c)
 
 /-- The holomorphic germ at `x` of a function which is complex analytic on all of `X`. -/
