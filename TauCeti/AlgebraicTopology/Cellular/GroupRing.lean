@@ -19,9 +19,10 @@ representations of `G` (`TauCeti.cellularChainComplexRep`), each term free on ch
 cells of `C` (`TauCeti.cellularChainRepIsoFree`).
 
 This file turns it into a based chain complex of modules over the group ring `R[G]`, indexed by
-`ℤ`, which is the form taken by the based-complex constructions on chain complexes of modules,
-such as the coordinate base change `HomologicalComplex.matrixBaseChange` along a ring homomorphism
-out of `R[G]` and the Reidemeister torsion of the resulting complex. The complex
+`ℤ`. When `G` is commutative, so that `R[G]` is a commutative ring, this is the form taken by the
+based-complex constructions on chain complexes of modules, such as the coordinate base change
+`HomologicalComplex.matrixBaseChange` along a ring homomorphism out of `R[G]` and the Reidemeister
+torsion of the resulting complex. The complex
 `TauCeti.cellularChainComplexGroupRing` is the image of the equivariant cellular chain complex
 under `Rep.toModuleMonoidAlgebra`, extended by zero to negative degrees. Given lifts `s n i` of the
 `n`-cells `i` of `C`, numbered by `e n : cell C n ≃ Fin (k n)`, its term in degree `n` has the
@@ -51,6 +52,8 @@ these group-ring incidence matrices (`HomologicalComplex.toMatrix_matrixBaseChan
   in negative degrees.
 * `TauCeti.cellularChainComplexGroupRingBasis_natCast_apply`: the basis vectors are the cellular
   basis vectors of the chosen lifts.
+* `TauCeti.coeff_cellularChainComplexGroupRingBasis_repr`: the coordinates of a chain are its
+  cellular coefficients on the translates of the chosen lifts.
 * `TauCeti.cellularChainComplexGroupRingBasis_repr_d`: the coordinates of the differential of a
   basis vector are the cellular incidence numbers of the lifted cells.
 * `TauCeti.toMatrix_cellularChainComplexGroupRing_d`: for a commutative group, the matrices of the
@@ -121,7 +124,7 @@ variable {k : ℕ → ℕ} (e : ∀ n, cell C n ≃ Fin (k n))
 `C`, numbered by `e n`: in degree `n ≥ 0` its `j`-th vector corresponds to the cellular basis
 vector of the lifted cell `s n ((e n).symm j)`, and it is empty in negative degrees. -/
 def cellularChainComplexGroupRingBasis (i : ℤ) :
-    Basis (Fin (ChainComplex.extendRank k i)) (MonoidAlgebra R G)
+    Basis (Fin (extendRank k i)) (MonoidAlgebra R G)
       ((cellularChainComplexGroupRing C hG R).X i) :=
   ChainComplex.extendBasis _
     (fun n ↦ (Rep.asModuleBasisOfIsoFree
@@ -132,7 +135,7 @@ the cellular basis vector of the lifted cell `s n ((e n).symm j)`, read in the c
 group of the lift through `TauCeti.cellularChainComplexGroupRingXIso` and
 `TauCeti.cellularChainComplexRep_X`. -/
 theorem cellularChainComplexGroupRingBasis_natCast_apply (n : ℕ)
-    (j : Fin (ChainComplex.extendRank k n)) :
+    (j : Fin (extendRank k n)) :
     letI := cwComplexPreimage C hG.isCoveringMap
     haveI := hG.isCoveringMap.t2Space
     (eqToHom (cellularChainComplexRep_X C hG R n)).hom
@@ -144,7 +147,7 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply (n : ℕ)
   have := hG.isCoveringMap.t2Space
   unfold cellularChainComplexGroupRingBasis cellularChainComplexGroupRingXIso
     cellularChainComplexGroupRing
-  rw [ChainComplex.extendBasis_natCast, ModuleCat.hom_inv_apply, Basis.reindex_apply,
+  rw [ChainComplex.extendBasis_natCast_apply, ModuleCat.hom_inv_apply, Basis.reindex_apply,
     Rep.asModuleEquiv_asModuleBasisOfIsoFree]
   have hinv : (cellularChainComplexRepXIsoFree C hG R s hs n).inv ≫
       eqToHom (cellularChainComplexRep_X C hG R n) =
@@ -155,13 +158,43 @@ theorem cellularChainComplexGroupRingBasis_natCast_apply (n : ℕ)
   simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_apply] at h
   rw [h, cellularChainRepIsoFree_inv_hom_single, one_smul]
 
+/-- **The coordinates in the based cellular chain complex over the group ring are the cellular
+coefficients of the lifts**: the coefficient of `g` in the coordinate at `j` of a chain `x` in
+degree `n ≥ 0` is the coefficient of `x`, read in the cellular chain group of the lift through
+`TauCeti.cellularChainComplexGroupRingXIso` and `TauCeti.cellularChainComplexRep_X`, on the lifted
+cell `g • s n ((e n).symm j)`. -/
+theorem coeff_cellularChainComplexGroupRingBasis_repr (n : ℕ)
+    (x : (cellularChainComplexGroupRing C hG R).X n) (j : Fin (extendRank k n)) (g : G) :
+    letI := cwComplexPreimage C hG.isCoveringMap
+    letI := cellPreimageMulAction C hG n
+    haveI := hG.isCoveringMap.t2Space
+    (((cellularChainComplexGroupRingBasis C hG R s hs e n).repr x) j).coeff g =
+      (cellularChainBasis (p ⁻¹' C) R n).repr
+        ((eqToHom (cellularChainComplexRep_X C hG R n)).hom
+          (((cellularChainComplexRep C hG R).X n).ρ.asModuleEquiv
+            ((cellularChainComplexGroupRingXIso C hG R n).hom.hom x)))
+        (g • s n ((e n).symm j)) := by
+  let := cwComplexPreimage C hG.isCoveringMap
+  let := cellPreimageMulAction C hG n
+  have := hG.isCoveringMap.t2Space
+  -- In degree `n`, the coordinates are those in the free basis of the image of `x` in the
+  -- equivariant cellular chain group.
+  have hx : (cellularChainComplexGroupRingBasis C hG R s hs e n).repr x =
+      ((Rep.asModuleBasisOfIsoFree (cellularChainComplexRepXIsoFree C hG R s hs n)).reindex
+        (e n)).repr ((cellularChainComplexGroupRingXIso C hG R n).hom.hom x) :=
+    ChainComplex.extendBasis_natCast_repr _ _ n x
+  rw [hx, Basis.repr_reindex_apply, Rep.asModuleBasisOfIsoFree_repr]
+  simp only [cellularChainComplexRepXIsoFree, Iso.trans_hom, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply]
+  exact coeff_cellularChainRepIsoFree_hom_hom_apply C hG R (s n) (hs n) _ _ g
+
 /-- **The differentials of the based cellular chain complex over the group ring are the
 equivariant cellular incidence numbers**: the coefficient of `g` in the coordinate at `j` of the
 differential of the `i`-th basis vector in degree `n + 1` is the coefficient, in the cellular
 boundary of the lifted cell `s (n + 1) ((e (n + 1)).symm i)`, of the lifted cell
 `g • s n ((e n).symm j)`. -/
 theorem cellularChainComplexGroupRingBasis_repr_d (n : ℕ)
-    (i : Fin (ChainComplex.extendRank k (n + 1 : ℕ))) (j : Fin (ChainComplex.extendRank k n))
+    (i : Fin (extendRank k (n + 1 : ℕ))) (j : Fin (extendRank k n))
     (g : G) :
     letI := cwComplexPreimage C hG.isCoveringMap
     letI := cellPreimageMulAction C hG n
@@ -206,8 +239,8 @@ theorem toMatrix_cellularChainComplexGroupRing_d {E B : Type w} [TopologicalSpac
     (hG : IsQuotientCoveringMap p G) [T2Space B] [CWComplex C] (R : Type w) [CommRing R]
     (s : ∀ n, cell C n → letI := cwComplexPreimage C hG.isCoveringMap; cell (p ⁻¹' C) n)
     (hs : ∀ n i, (cellPreimageEquiv C hG.isCoveringMap n (s n i)).1 = i) {k : ℕ → ℕ}
-    (e : ∀ n, cell C n ≃ Fin (k n)) (n : ℕ) (j : Fin (ChainComplex.extendRank k n))
-    (i : Fin (ChainComplex.extendRank k (n + 1 : ℕ))) (g : G) :
+    (e : ∀ n, cell C n ≃ Fin (k n)) (n : ℕ) (j : Fin (extendRank k n))
+    (i : Fin (extendRank k (n + 1 : ℕ))) (g : G) :
     letI := cwComplexPreimage C hG.isCoveringMap
     letI := cellPreimageMulAction C hG n
     haveI := hG.isCoveringMap.t2Space

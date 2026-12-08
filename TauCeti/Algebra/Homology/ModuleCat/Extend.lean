@@ -21,7 +21,7 @@ the class of `x`, regarded as an element of `K.extend e` through `HomologicalCom
 
 A chain complex of modules indexed by `ℕ` with ordered bases `b n : Basis (Fin (k n)) R (K.X n)`
 extends by zero to a chain complex indexed by `ℤ` along `ComplexShape.embeddingDownNatDownInt`.
-Its terms have the bases `ChainComplex.extendBasis b`, of ranks `ChainComplex.extendRank k` (the
+Its terms have the bases `ChainComplex.extendBasis b`, of ranks `TauCeti.extendRank k` (the
 ranks `k` in nonnegative degrees, `0` in negative ones), and in these bases its differentials have
 the matrices of the differentials of `K` (`ChainComplex.toMatrix_extend_d`). This is how a based
 complex indexed by `ℕ`, such as a cellular chain complex, becomes a based complex indexed by `ℤ`,
@@ -29,7 +29,7 @@ the form taken by based-complex constructions such as `HomologicalComplex.matrix
 
 ## Main definitions
 
-* `ChainComplex.extendRank`: the ranks of a based complex indexed by `ℕ`, extended by zero to `ℤ`.
+* `TauCeti.extendRank`: the ranks of a based complex indexed by `ℕ`, extended by zero to `ℤ`.
 * `ChainComplex.extendBasis`: the bases of its extension to `ℤ`.
 
 ## Main results
@@ -64,9 +64,7 @@ lemma extendHomologyIso_inv_homologyπ_moduleCatCyclesMk {j : ι} {j' : ι'} (hj
 
 end HomologicalComplex
 
-namespace ChainComplex
-
-open ComplexShape
+namespace TauCeti
 
 /-- The ranks `k` of a based chain complex indexed by `ℕ`, extended by zero to the negative
 integers. These are the ranks of its extension to `ℤ` along
@@ -85,6 +83,12 @@ lemma extendRank_of_neg (k : ℕ → ℕ) {i : ℤ} (hi : i < 0) : extendRank k 
   cases m with
   | zero => simp at hi
   | succ m => rfl
+
+end TauCeti
+
+namespace ChainComplex
+
+open ComplexShape TauCeti
 
 variable {R : Type*} [Ring R] (K : ChainComplex (ModuleCat R) ℕ) {k : ℕ → ℕ}
   (b : ∀ n, Basis (Fin (k n)) R (K.X n))
@@ -105,7 +109,7 @@ noncomputable def extendBasis :
 
 /-- In degree `n ≥ 0`, the basis `ChainComplex.extendBasis` is the basis `b n`, transported along
 `HomologicalComplex.extendXIso`. -/
-lemma extendBasis_natCast (n : ℕ) (j : Fin (extendRank k n)) :
+lemma extendBasis_natCast_apply (n : ℕ) (j : Fin (extendRank k n)) :
     K.extendBasis b n j =
       (K.extendXIso embeddingDownNatDownInt (embeddingDownNatDownInt_f n)).inv.hom (b n j) :=
   (rfl)
@@ -126,7 +130,7 @@ theorem extendBasis_repr_extend_d (i j : ℕ) (q : Fin (extendRank k i)) :
     (K.extendBasis b j).repr ((K.extend embeddingDownNatDownInt).d i j (K.extendBasis b i q)) =
       (b j).repr (K.d i j (b i q)) := by
   rw [K.extend_d_eq embeddingDownNatDownInt (embeddingDownNatDownInt_f i)
-    (embeddingDownNatDownInt_f j), extendBasis_natCast, extendBasis_natCast_repr]
+    (embeddingDownNatDownInt_f j), extendBasis_natCast_apply, extendBasis_natCast_repr]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [ModuleCat.hom_inv_apply, ModuleCat.hom_inv_apply]
 
