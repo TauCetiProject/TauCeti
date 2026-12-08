@@ -198,11 +198,9 @@ theorem integralTopForm_smul_cutoffCurrent_eq_zero_of_forall_ne_zero
     ((contMDiff_norm_sq_bundle I ∞ F V).comp hα).continuous
   -- `|α|²` is bounded below on the compact set `K` by some `2 a > 0`.
   obtain ⟨a, ha, haK⟩ : ∃ a : ℝ, 0 < a ∧ ∀ y ∈ K, a < ‖α y‖ ^ 2 := by
-    rcases K.eq_empty_or_nonempty with hK₀ | hK₀
-    · exact ⟨1, one_pos, by simp [hK₀]⟩
-    obtain ⟨y₀, hy₀, hmin⟩ := hK.exists_isMinOn hK₀ hs.continuousOn
-    have hpos : 0 < ‖α y₀‖ ^ 2 := pow_pos (norm_pos_iff.2 (hKα y₀ hy₀)) 2
-    exact ⟨‖α y₀‖ ^ 2 / 2, by positivity, fun y hy ↦ (half_lt_self hpos).trans_le (hmin hy)⟩
+    obtain ⟨a', ha', haK'⟩ := hK.exists_forall_le' hs.continuousOn (a := 0)
+      fun y hy ↦ pow_pos (norm_pos_iff.2 (hKα y hy)) 2
+    exact ⟨a' / 2, half_pos ha', fun y hy ↦ (half_lt_self ha').trans_le (haK' y hy)⟩
   obtain ⟨n, hn, hnα⟩ := TauCeti.VectorBundle.exists_contMDiff_eq_inv_norm hα ha
   -- The section `u = n • α` is a unit frame on `W = {a < |α|²}`, equal to `α / |α|` there.
   set W := {y | a < ‖α y‖ ^ 2}
