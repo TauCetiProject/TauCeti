@@ -8,13 +8,12 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Algebra.Group.Invertible.Defs
-public import Mathlib.Algebra.BigOperators.Expect
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Algebra.Order.BigOperators.Expect
+public import Mathlib.Order.ConditionallyCompleteLattice.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.Algebra.GroupWithZero.Invertible
 import Mathlib.Algebra.Module.NatInt
-import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Data.Fintype.Order
 
 /-!
@@ -25,7 +24,7 @@ family is the usual normalised sum. Averaging a constant family returns the cons
 step that closes averaging arguments (Reynolds operators, Bochner averages, Maschke-type
 projections) once the averaged terms have been shown to coincide.
 
-The mean of finitely many reals is at most their supremum.
+The mean of a nonempty finite family in an ordered `ℚ≥0`-module is at most its supremum.
 
 Over any ring in which `#s` is invertible, the squared deviation from an average expands into the
 double sum of centered products. This identity is useful for second-moment calculations without any
@@ -36,7 +35,7 @@ independence assumptions.
 * `Finset.invOf_card_smul_sum_const`: `⅟#s • ∑ _i ∈ s, v = v`.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
 * `Fintype.expect_prod_type`: the mean over `α × β` is the iterated mean.
-* `Fintype.inv_card_mul_sum_le_iSup`: the mean of finitely many reals is at most their supremum.
+* `Fintype.expect_le_ciSup`: the mean of a nonempty finite family is at most its supremum.
 * `Finset.invOf_card_mul_sum_sub_sq`: the squared deviation as a double sum over any ring in which
   `#s` is invertible.
 * `Finset.inv_card_mul_sum_sub_sq`: the division-ring form when `(#s : R) ≠ 0`.
@@ -71,14 +70,12 @@ theorem Fintype.expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [Ad
     [Module ℚ≥0 N] (f : α × β → N) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
   rw [← Finset.univ_product_univ, Finset.expect_product]
 
-/-- The mean `(card ι)⁻¹ * ∑ i, f i` of finitely many reals is at most their supremum. For an
-empty index type both sides are `0`. -/
-theorem Fintype.inv_card_mul_sum_le_iSup {ι : Type*} [Fintype ι] (f : ι → ℝ) :
-    (Fintype.card ι : ℝ)⁻¹ * ∑ i, f i ≤ ⨆ i, f i := by
-  cases isEmpty_or_nonempty ι
-  · simp
-  simpa only [Fintype.expect_eq_sum_div_card, div_eq_inv_mul] using
-    Finset.expect_le Finset.univ_nonempty fun i _ ↦ Finite.le_ciSup f i
+/-- The mean of a nonempty finite family in an ordered `ℚ≥0`-module is at most its supremum. -/
+theorem Fintype.expect_le_ciSup {ι α : Type*} [Fintype ι] [Nonempty ι]
+    [ConditionallyCompleteLattice α] [AddCommMonoid α] [IsOrderedAddMonoid α]
+    [Module ℚ≥0 α] [PosSMulMono ℚ≥0 α] (f : ι → α) :
+    𝔼 i, f i ≤ ⨆ i, f i :=
+  Finset.expect_le Finset.univ_nonempty fun i _ ↦ Finite.le_ciSup f i
 
 end Expect
 
@@ -89,8 +86,10 @@ theorem Finset.invOf_card_mul_sum_sub_sq {ι R : Type*} [Ring R] (s : Finset ι)
     [Invertible (s.card : R)] (a : ι → R) (b : R) :
     (⅟(s.card : R) * (∑ i ∈ s, a i) - b) ^ 2 =
       ⅟(s.card : R) ^ 2 * ∑ i ∈ s, ∑ j ∈ s, (a i - b) * (a j - b) := by
+  have hconst : ⅟(s.card : R) * ∑ _i ∈ s, b = b := by
+    simpa only [smul_eq_mul] using s.invOf_card_smul_sum_const (R := R) b
   have h1 : ⅟(s.card : R) * (∑ i ∈ s, a i) - b = ⅟(s.card : R) * ∑ i ∈ s, (a i - b) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_sub, invOf_mul_cancel_left]
+    rw [Finset.sum_sub_distrib, mul_sub, hconst]
   rw [h1, (Nat.cast_commute _ _).invOf_left.mul_pow, sq (∑ i ∈ s, (a i - b)), Finset.sum_mul_sum]
 
 /-- **The squared deviation of an average, as a double sum.** Over a division ring in which
