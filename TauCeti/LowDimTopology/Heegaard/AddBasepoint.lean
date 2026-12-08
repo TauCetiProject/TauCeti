@@ -100,7 +100,9 @@ at the new points (`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inl`,
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_addBasepoint`: the hat coefficient from `(x, i)`
   to `(y, j)` is that from `x` to `y` when `i = j` and zero otherwise.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_comp_addBasepointChainEquiv`: the hat
-  differential of the new diagram is `∂ ⊗ 1` on `CF̂_b ⊗ W`.
+  differential of the new diagram is `∂ ⊗ 1` on `CF̂_b ⊗ W`, and
+  `TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv_comp_hatDifferential`: it is `∂ × ∂`
+  on `CF̂_b × CF̂_b`.
 * `TauCeti.HeegaardRegionSystem.single_mem_hatDomains_addBasepoint`: each crescent is a counted
   domain from `(x, 0)` to `(x, 1)`, of Maslov index one and avoiding all basepoints.
 * `TauCeti.HeegaardRegionSystem.mem_periodicDomains_addBasepoint_iff` and
@@ -824,6 +826,21 @@ theorem hatDifferential_comp_addBasepointChainEquiv (hr₀ : r₀ ∈ Set.range 
   obtain ⟨⟨y, m⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   simp [hatCoefficient_addBasepoint _ _ hr₀, finsuppTensorFinsupp'_apply_apply,
     Finsupp.single_apply]
+
+/-- The hat differential of the diagram with an added basepoint in a region containing a
+basepoint is the hat differential of the original diagram on each component of the splitting
+`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv` into the components at the generators
+`(x, 0)` and `(x, 1)`. -/
+theorem addBasepointChainProdEquiv_comp_hatDifferential (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    (H.addBasepointChainProdEquiv r₀).toLinearMap ∘ₗ
+        (H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀) =
+      (H.hatDifferential χ).prodMap (H.hatDifferential χ) ∘ₗ
+        (H.addBasepointChainProdEquiv r₀).toLinearMap := by
+  refine Finsupp.lhom_ext fun g a => ?_
+  obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
+  rw [addBasepointGeneratorEquiv_apply]
+  refine Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_) <;>
+    fin_cases k <;> simp [hatDifferential_single_apply, hatCoefficient_addBasepoint _ _ hr₀]
 
 end Differential
 
