@@ -473,7 +473,7 @@ theorem hasSum_neg_one_pow_mul_sq_mul_besselJ_even (z : ℂ) :
     ring
   · have hs := two_sin z
     rw [neg_mul] at hs
-    simp
+    simp only [Int.cast_zero, zero_pow two_ne_zero, zero_mul, sub_zero]
     linear_combination z / 4 * hs
 
 end Complex
