@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Homology
-public import TauCeti.LowDimTopology.Heegaard.Twisted.ConnectedSum
+public import TauCeti.LowDimTopology.Heegaard.Twisted.ConnectedSum.Basic
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -592,17 +592,15 @@ private theorem homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijecti
       Bijective (LinearMap.homologyMap (H.iterateSumCircleTimesSphereTwistedProjection r₀ k)
         hdk hd hfk)
   | 0 => by
-    rw [iterateSumCircleTimesSphereEuler_zero, ReferenceDomains.iterateSumCircleTimesSphere_zero]
-    intro hdk hfk
-    -- The projection of the `0`-fold sum is the identity, so it induces the identity on homology.
-    have hid : ∀ z, LinearMap.homologyMap (H.iterateSumCircleTimesSphereTwistedProjection r₀ 0)
-        hdk hd hfk z = z := by
-      intro z
-      obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-      simp only [LinearMap.homologyMap_mk, iterateSumCircleTimesSphereTwistedProjection_zero_apply]
-      -- The two cycles are `z`, as elements of the kernel of the same differential.
-      rfl
-    exact ⟨fun a b h => by rwa [hid, hid] at h, fun b => ⟨b, hid b⟩⟩
+    -- The `0`-fold sum and its retraction are the original diagram and the identity by definition,
+    -- so the projection of the `0`-fold sum is the identity and induces the identity on homology.
+    have h0 : H.iterateSumCircleTimesSphereTwistedProjection r₀ 0 = LinearMap.id :=
+      LinearMap.ext (H.iterateSumCircleTimesSphereTwistedProjection_zero_apply r₀)
+    rw [iterateSumCircleTimesSphereEuler_zero, ReferenceDomains.iterateSumCircleTimesSphere_zero,
+      h0]
+    intro _ _
+    change Bijective (LinearMap.homologyMap LinearMap.id hd hd (by simp))
+    simpa only [LinearMap.homologyMap_id, LinearMap.id_coe] using bijective_id
   | k + 1 => by
     rw [iterateSumCircleTimesSphereEuler_succ, ReferenceDomains.iterateSumCircleTimesSphere_succ]
     intro hdk hfk
@@ -623,14 +621,22 @@ private theorem homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijecti
             (iterateSumCircleTimesSphereRegion r₀ k))
           (twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero _ _ hr hNk hWk hd') hd'
           (sumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential _ _ hr hNk hWk)) := by
-      funext z
-      obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-      simp only [LinearMap.homologyMap_mk, iterateSumCircleTimesSphereTwistedProjection_succ_apply]
-      -- The class `[z]` lives in the homology of the `(k + 1)`-fold sum, which is that of the
-      -- connected sum of the `k`-fold one only up to unfolding, so the induced map of the last
-      -- projection is evaluated on it by unification rather than by rewriting.
-      refine Eq.symm ((congrArg _ (LinearMap.homologyMap_mk _ _ _ _ z)).trans ?_)
-      exact LinearMap.homologyMap_mk _ _ _ _ _
+      -- The composite of the projections is that of the `(k + 1)`-fold sum, read on the connected
+      -- sum of the `k`-fold one over the composite retraction, which agree by definition.
+      let _ : RingHomCompTriple
+          ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
+            (iterateSumCircleTimesSphereRegion r₀ k))
+          (H.iterateSumCircleTimesSphereTwistedRetraction r₀ k)
+          ((H.iterateSumCircleTimesSphereTwistedRetraction r₀ k).comp
+            ((H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedRetraction
+              (iterateSumCircleTimesSphereRegion r₀ k))) := ⟨rfl⟩
+      have hgf : H.iterateSumCircleTimesSphereTwistedProjection r₀ k ∘ₛₗ
+          (H.iterateSumCircleTimesSphere r₀ k).sumCircleTimesSphereTwistedProjection
+            (iterateSumCircleTimesSphereRegion r₀ k) =
+          H.iterateSumCircleTimesSphereTwistedProjection r₀ (k + 1) :=
+        LinearMap.ext fun c =>
+          (H.iterateSumCircleTimesSphereTwistedProjection_succ_apply r₀ k c).symm
+      exact funext fun z => (LinearMap.homologyMap_homologyMap_of_comp_eq hgf z).symm
     rw [hcomp]
     exact (homologyMap_iterateSumCircleTimesSphereTwistedProjection_bijective_aux hd k _ _).comp
       (homologyMap_sumCircleTimesSphereTwistedProjection_bijective _ _ hr hNk hWk hd')
