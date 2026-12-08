@@ -11,10 +11,10 @@ public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
 # Generating based charts and toric frames
 
 A based chart in a division algebra is generating if its canonical map from the skew
-field of fractions is surjective. Via `BasedChart.oreLocalizationCongr`, a generating
-chart in a fixed skew field is obtained from its canonical chart by an ambient
-automorphism and a form-preserving lattice isomorphism; the automorphism is unique for a
-fixed choice of lattice isomorphism.
+field of fractions is surjective. Fix a form-preserving isomorphism from the chart's
+lattice to the initial lattice. A chart in the initial skew field generates that field
+exactly when a unique algebra automorphism carries the reindexed initial monomials to
+the chart's monomials.
 
 When the parameter has infinite order, `BasedChart.form_eq_of_map_monomial` recovers
 preservation of the integral forms from the monomial formula, giving the toric-frame
@@ -112,7 +112,7 @@ theorem isGenerating_reindex (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e 
 /-- For a fixed isometry from a chart's lattice to the initial lattice, the chart generates
 the initial skew field exactly when an ambient automorphism carries the initial monomials
 to the given monomials via that isometry. The automorphism is unique for this isometry. -/
-theorem isGenerating_iff_existsUnique_toricFrame (M : BasedChart u Λ F')
+theorem isGenerating_iff_existsUnique_algEquiv_monomial_reindex (M : BasedChart u Λ F')
     (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b) :
     M.IsGenerating ↔ ∃! f : F' ≃ₐ[R] F',
       ∀ a, f ((oreLocalization u Λ').monomial (e a) : F') = M.monomial a := by
@@ -136,7 +136,7 @@ theorem exists_toricFrame_iff (M : BasedChart u Λ F') (hu : ¬ IsOfFinOrder u) 
     refine ⟨(isGenerating_reindex e he M).mp
       ((M.reindex e he).isGenerating_of_algEquiv f fun a ↦ by simpa using hf (e.symm a)), e, he⟩
   · rintro ⟨hM, e, he⟩
-    obtain ⟨f, hf, _⟩ := (M.isGenerating_iff_existsUnique_toricFrame e he).mp hM
+    obtain ⟨f, hf, _⟩ := (M.isGenerating_iff_existsUnique_algEquiv_monomial_reindex e he).mp hM
     exact ⟨e, f, hf⟩
 
 end TauCeti.BasedChart
