@@ -50,7 +50,8 @@ integer orders.
   `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`;
 * `Complex.besselI_eq_exp_mul_besselJ_I_mul`, `Complex.besselI_eq_exp_mul_besselJ_neg_I_mul`:
   `I_ν(z) = e^{∓νπi/2} J_ν(z e^{±πi/2})` (DLMF 10.27.6), for those `z` for which `z e^{±πi/2}` has
-  principal argument `arg z ± π / 2`;
+  principal argument `arg z ± π / 2`, and `Complex.besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul`:
+  `I_n(z) = (−i)ⁿ J_n(i z)` for `n ∈ ℤ` and every `z`;
 * `Real.besselI_eq_re_besselI`: at every real `x`, `Real.besselI ν x` is the real part of
   `Complex.besselI ν x`.
 
@@ -341,6 +342,18 @@ theorem besselI_eq_exp_mul_besselJ_neg_I_mul (ν : ℂ) {z : ℂ} (hz : -(π / 2
     simp only [besselJ_def, mul_div_assoc, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg]
   rw [hJ, mul_cpow harg, neg_I_cpow, besselI_def]
   simp [← mul_assoc, ← exp_add]
+
+/-- DLMF 10.27.6 at an integer order `n`: `I_n(z) = (−i)ⁿ J_n(i z)` for every complex `z`. Both
+sides are entire, so unlike `Complex.besselI_eq_exp_mul_besselJ_I_mul` no condition on `arg z` is
+needed. -/
+theorem besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (n : ℤ) (z : ℂ) :
+    besselI n z = (-I) ^ n * besselJ n (I * z) := by
+  have hJ : besselJ n (I * z) =
+      I ^ n * ((z / 2) ^ n * regularizedHGFun 0 {(n : ℂ) + 1} ((z / 2) ^ 2)) := by
+    simp only [besselJ_def, cpow_intCast, mul_div_assoc, mul_pow, I_sq, neg_one_mul, neg_neg,
+      mul_zpow, mul_assoc]
+  rw [hJ, besselI_def, cpow_intCast, ← mul_assoc, ← mul_zpow, neg_mul, I_mul_I, neg_neg, one_zpow,
+    one_mul]
 
 end Complex
 
