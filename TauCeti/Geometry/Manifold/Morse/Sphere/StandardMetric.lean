@@ -53,6 +53,11 @@ chart metrics, which are invariant, and the round metric and the weight `χ(h)` 
 everywhere; so the interpolated metric is invariant under every linear isometry fixing `u`, and it
 is the chart metric on the caps `|h| > 3/4`.
 
+The construction and its proofs adapt those of the invariant metric and pseudo-gradient for the
+projective moment function in `TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization`,
+`TauCeti.exists_signs_invariant_contMDiffRiemannianMetric_projectiveMomentFunction` and
+`TauCeti.exists_isAdaptedPseudoGradient_projectiveMomentFunction_mfderiv_smul`.
+
 ## Main results
 
 * `TauCeti.exists_invariant_contMDiffRiemannianMetric_sphereHeight`: a smooth metric invariant

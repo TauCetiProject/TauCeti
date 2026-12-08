@@ -256,10 +256,10 @@ private theorem isMax_and_pos_of_mem_unstableSet_inter_stableSet
   -- `k s = hᵤ (φ_s y) hᵤ m` is at most `0` at `s = 0` and tends to `hᵤ m² > 0` as `s → -∞`.
   set k : ℝ → ℝ := fun s ↦ sphereHeight u (hX.flow s y) * sphereHeight u m
   have hcont : Continuous k :=
-    (((contMDiff_sphereHeight (n := n) (m := 0) u).continuous.comp
+    (((continuous_sphereHeight u).comp
       (hX.flow.continuous continuous_id continuous_const))).mul continuous_const
   have hlim : Tendsto k atBot (𝓝 (sphereHeight u m * sphereHeight u m)) :=
-    (((contMDiff_sphereHeight (n := n) (m := 0) u).continuous.tendsto m).comp
+    (((continuous_sphereHeight u).tendsto m).comp
       (Flow.mem_unstableSet.1 hy.1)).mul_const _
   obtain ⟨S, hkS, hS⟩ := ((hlim.eventually (lt_mem_nhds hm0)).and (eventually_le_atBot 0)).exists
   obtain ⟨s, hs, hks⟩ := isPreconnected_Iic.intermediate_value (a := (0 : ℝ)) (b := S)
