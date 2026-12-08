@@ -31,6 +31,8 @@ terms, is a Bernstein function.
 * `TauCeti.IsBernsteinLevyMeasure`: the standard integrability and no-atom-at-zero condition.
 * `TauCeti.bernsteinLevyJumpExponent`: the jump part of a Bernstein function's
   Levy--Khintchine representation.
+* `MeasureTheory.integral_map_toNNReal_of_ae_nonneg`: transport of the jump integral and other
+  Bochner integrals from a nonnegative real measure to its pushforward under `Real.toNNReal`.
 * `TauCeti.bernsteinLevyDerivativeMeasure`: coordinate-weighting of a Levy measure, whose
   Laplace transform is the derivative of the jump exponent; it is inverted by
   `TauCeti.withDensity_inv_bernsteinLevyDerivativeMeasure`.
@@ -114,6 +116,18 @@ lemma bernsteinLevyJumpExponent_apply (μ : Measure ℝ≥0) (t : ℝ) :
     bernsteinLevyJumpExponent μ t =
       ∫ x : ℝ≥0, (1 - Real.exp (-(t * (x : ℝ)))) ∂μ := by
   rw [bernsteinLevyJumpExponent]
+
+/-- For a measure carried by `Ici 0`, integrating a function on `ℝ` is unchanged by pushing
+the measure forward along `Real.toNNReal` and restricting the function to `ℝ≥0`. -/
+lemma _root_.MeasureTheory.integral_map_toNNReal_of_ae_nonneg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) (f : ℝ → E) :
+    ∫ x : ℝ≥0, f x ∂(ν.map Real.toNNReal) = ∫ x, f x ∂ν := by
+  have hmap : (ν.map Real.toNNReal).map NNReal.toReal = ν := by
+    rw [Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
+    calc
+      _ = ν.map id := Measure.map_congr (hν.mono fun x hx ↦ Real.coe_toNNReal x hx)
+      _ = ν := Measure.map_id
+  rw [← NNReal.isClosedEmbedding_coe.integral_map f, hmap]
 
 /-- The Levy--Khintchine function with killing coefficient `a`, drift coefficient `b`, and
 jump measure `μ`. -/

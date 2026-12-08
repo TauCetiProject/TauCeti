@@ -38,6 +38,7 @@ norm of a point with coordinates `(z₁, z₂)` is `z₁ * z₂`, the character 
 * `TauCeti.DeligneTorus.normHom_T_one`: the norm morphism `TauCeti.NormTorus.normHom ℝ ℂ` sends
   the coordinate `T` of `𝔾ₘ` to the norm character.
 * `TauCeti.DeligneTorus.apply_normUnit`: a point `g` of `S` sends the norm character to `Nm(g)`.
+* `TauCeti.DeligneTorus.val_normGroupLike_ne_one`: the norm character is not trivial.
 * `TauCeti.DeligneTorus.endOfPoint_tateComodule`: a point `g` acts on `ℝ(m)` by `Nm(g) ^ m`.
 * `TauCeti.DeligneTorus.hodgeComponent_tateComodule`: the Tate comodule has the single Hodge type
   `(-m, -m)`.
@@ -123,6 +124,17 @@ theorem apply_normGroupLike_zpow {R : Type*} [CommRing R] [Algebra ℝ R]
   have h : Units.map (g.ofConv : S →* R) normUnit = norm R g :=
     Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, apply_normUnit])
   rw [val_normGroupLike_zpow, ← h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- **The norm character is not trivial**: `Nm ≠ 1` in `O(S)`, since it takes the value `2` at
+the complex point of `S` with split coordinates `(2, 1)`. -/
+theorem val_normGroupLike_ne_one : ((normGroupLike : GroupLike ℝ S) : S) ≠ 1 := by
+  intro h
+  let p : WithConv (S →ₐ[ℝ] ℂ) := (complexSplitting ℂ).symm (Units.mk0 2 two_ne_zero, 1)
+  have hp : (norm ℂ p : ℂ) = 2 := by
+    rw [coe_norm_eq_mul, MulEquiv.apply_symm_apply]
+    simp
+  have := congr(p.ofConv $h)
+  norm_num [hp] at this
 
 /-- The coordinate point `splittingPoint` of `S` sends `Nm ^ m` to `X^{(m,m)}`. -/
 theorem splittingPoint_normGroupLike_zpow (m : ℤ) :

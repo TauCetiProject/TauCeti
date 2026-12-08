@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 public import TauCeti.NumberTheory.LSeries.BoundaryConvergence.DirichletEulerProduct
 import Mathlib.Topology.Algebra.InfiniteSum.ConditionalInt
 import TauCeti.Data.ZMod.Count
@@ -66,6 +66,35 @@ private lemma tendsto_sum_symmetric (hχ : χ.Odd) :
   rw [sum_range_eq_add_Ico _ (by omega : 1 ≤ K * N + 1)]
   simp [Ico_add_one_right_eq_Icc, two_mul]
 
+/-- The regularized series of the residue class `a`: by the partial-fraction expansion of the
+cotangent, `∑_{z ∈ ℤ} χ a / N * (1 / (a / N + z) - 1 / z) = χ a / N * π cot (π a / N)`. -/
+private lemma hasSum_mul_one_div_add_sub_one_div (a : ZMod N) : HasSum
+    (fun z : ℤ ↦ χ a / N * (1 / (a.val / N + z) - 1 / (z : ℂ)))
+    (χ a / N * (π * cot (π * (a.val / N)))) := by
+  by_cases ha : a = 0
+  · -- At `a = 0` both the summands and `cot 0` vanish.
+    simp [ha]
+  have hw : (a.val / (N : ℂ)) ∈ integerComplement := by
+    rw [mem_integerComplement_iff]
+    rintro ⟨z, hz⟩
+    have hzre := congrArg Complex.re hz
+    have ha0 : 0 < a.val := Nat.pos_of_ne_zero ((ZMod.val_ne_zero a).mpr ha)
+    have haN := a.val_lt
+    simp only [div_natCast_re, natCast_re, intCast_re] at hzre
+    have : (a.val : ℝ) / N < 1 :=
+      (div_lt_one (Nat.cast_pos.mpr (NeZero.pos N))).mpr (by exact_mod_cast haN)
+    have : (0 : ℝ) < (z : ℝ) ∧ (z : ℝ) < 1 := by
+      constructor
+      · rw [hzre]
+        exact div_pos (by exact_mod_cast ha0) (Nat.cast_pos.mpr (NeZero.pos N))
+      · simpa [hzre] using this
+    norm_cast at this
+    omega
+  have ht := (TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast hw)
+  have ht' := (Equiv.neg ℤ).hasSum_iff.mpr ht
+  convert ht'.mul_left (χ a / N) using 1
+  simp [sub_eq_add_neg]
+
 /-- An odd character's continued L-value at one is its finite cotangent sum divided by `2N`.
 No primitivity hypothesis is needed. -/
 theorem two_mul_LFunction_one_eq_sum_mul_cot (hχ : χ.Odd) :
@@ -75,34 +104,9 @@ theorem two_mul_LFunction_one_eq_sum_mul_cot (hχ : χ.Odd) :
   have hχ1 : χ ≠ 1 := by
     rintro rfl
     exact Odd.not_even 1 hχ even_one
-  have hN1 : N ≠ 1 := fun h ↦ hχ1 (χ.level_one' h)
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   -- Regularization makes each residue series absolutely summable.
-  have hs (a : ZMod N) : HasSum
-      (fun z : ℤ ↦ χ a / N * (1 / (a.val / N + z) - 1 / (z : ℂ)))
-      (χ a / N * (π * cot (π * (a.val / N)))) := by
-    by_cases ha : a = 0
-    · simp [ha, χ.map_zero' hN1]
-    have hw : (a.val / (N : ℂ)) ∈ integerComplement := by
-      rw [mem_integerComplement_iff]
-      rintro ⟨z, hz⟩
-      have hzre := congrArg Complex.re hz
-      have ha0 : 0 < a.val := Nat.pos_of_ne_zero ((ZMod.val_ne_zero a).mpr ha)
-      have haN := a.val_lt
-      simp only [div_natCast_re, natCast_re, intCast_re] at hzre
-      have : (a.val : ℝ) / N < 1 :=
-        (div_lt_one (Nat.cast_pos.mpr (NeZero.pos N))).mpr (by exact_mod_cast haN)
-      have : (0 : ℝ) < (z : ℝ) ∧ (z : ℝ) < 1 := by
-        constructor
-        · rw [hzre]
-          exact div_pos (by exact_mod_cast ha0) (Nat.cast_pos.mpr (NeZero.pos N))
-        · simpa [hzre] using this
-      norm_cast at this
-      omega
-    have ht := (TauCeti.hasSum_one_div_sub_intCast_add_one_div_intCast hw)
-    have ht' := (Equiv.neg ℤ).hasSum_iff.mpr ht
-    convert ht'.mul_left (χ a / N) using 1
-    simp [sub_eq_add_neg]
+  have hs (a : ZMod N) := χ.hasSum_mul_one_div_add_sub_one_div a
   have hsum := hasSum_sum (s := univ) fun a _ ↦ hs a
   -- The regularizing terms cancel by the zero sum of a nonprincipal character.
   have hterm (z : ℤ) :

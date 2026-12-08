@@ -16,8 +16,9 @@ name: Nightly verification
 # Two kinds of commit get a trusted Lake cache map from here (docs/cache-infrastructure.md), and
 # they are the TauCeti commits Palomar accepts as pins:
 #
-#   * main's head, nightly. Once its clean build passed and its map is published, snapshot-tag
-#     tags that commit `main-YYYY-MM-DD`, the UTC date the run was created.
+#   * main's head, nightly. Once its clean build passed and its map is published,
+#     snapshot-candidate marks that commit, and the security-audit pool tags it
+#     `main-YYYY-MM-DD` (the UTC date the run was created) once the audit cursor covers it.
 #   * every toolchain tag (`v4.36.0`). An admin creates those with their own token
 #     (docs/toolchain-tags.md), so the push starts this workflow, but as the tagged commit's copy,
 #     which the TauCetiNightly group does not admit. forward-tag therefore only dispatches main's
@@ -108,35 +109,23 @@ jobs:
       # workflow's isolated publish-trusted-cache job receives it; merge-group and main CI never do.
       LAKE_CACHE_TRUSTED_KEY: ${{ secrets.LAKE_CACHE_TRUSTED_KEY }}
 
-  # Name main's verified commit so downstream users, Palomar first, can pin a commit with an exact
-  # trusted map. Only after that map is published. An existing tag on this commit (a re-run) is
-  # fine; one on another commit (a second main run the same UTC day) fails here rather than move.
-  snapshot-tag:
+  # Mark main's verified commit as a `main-YYYY-MM-DD` candidate, for the security-audit pool to
+  # tag. This job only records the verdict: its success in the jobs API is what the pool reads, and
+  # it holds no write permission. The pool pushes the annotated tag as the security-audit GitHub App
+  # once this commit is also at or behind the `security-audit` cursor, possibly days later, keeping
+  # this run's UTC creation date (docs/toolchain-tags.md#which-commits-to-pin). A tag run never
+  # becomes a candidate, and neither does a run whose trusted map did not publish.
+  snapshot-candidate:
     needs: [admit, run]
-    if: needs.admit.outputs.tag == '' && needs.run.outputs.trusted_published == 'true'
+    if: >-
+      needs.admit.outputs.tag == ''
+      && needs.run.outputs.trusted_published == 'true'
+      && needs.run.outputs.revision == github.sha
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: write
+    permissions: {}
     steps:
       - env:
-          GH_TOKEN: ${{ github.token }}
           REVISION: ${{ github.sha }}
         run: |
-          set -euo pipefail
-          # The run's creation date, which a re-run keeps.
-          created="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
-          tag="main-${created:0:10}"
-          printf '%s\n' "$tag" | grep -Eqx 'main-[0-9]{4}-[0-9]{2}-[0-9]{2}'
-          if gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$REVISION" >/dev/null; then
-            echo "Tagged $REVISION as $tag"; exit 0
-          fi
-          listing="$(git ls-remote "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$tag" "refs/tags/$tag^{}")"
-          target="$(awk -v ref="refs/tags/$tag^{}" '$2 == ref {print $1}' <<<"$listing")"
-          [ -n "$target" ] || target="$(awk -v ref="refs/tags/$tag" '$2 == ref {print $1}' <<<"$listing")"
-          if [ "$target" = "$REVISION" ]; then
-            echo "$tag already names $REVISION"; exit 0
-          fi
-          echo "::error::$tag already names ${target:-an unreadable ref}, not $REVISION; refusing to move it"
-          exit 1
+          echo "Candidate for a main-YYYY-MM-DD tag once the security audit covers it: $REVISION"

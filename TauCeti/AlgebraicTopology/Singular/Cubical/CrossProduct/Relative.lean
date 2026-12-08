@@ -184,7 +184,7 @@ open unitInterval in
 product of the identity cubes of `(Iᵖ, ∂Iᵖ)` and `(I^q, ∂I^q)` is the identity cube of
 `(I^(p + q), ∂I^(p + q))`, on the nose. -/
 theorem map_appendHomeomorph_crossProduct_mk_ofCube_id (p q : ℕ) :
-    map R (Fin.appendHomeomorph (X := I) p q : C((Fin p → I) × (Fin q → I), Fin (p + q) → I))
+    map R (Fin.appendHomeomorph (X := I) p q).toContinuousMap
         (Set.mapsTo_iff_subset_preimage.2 (Cube.preimage_appendHomeomorph_boundary p q).ge)
         (p + q)
         (crossProduct (Fin p → I) (Fin q → I) R (Cube.boundary (Fin p)) (Cube.boundary (Fin q))

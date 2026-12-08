@@ -31,6 +31,8 @@ most one) follow immediately.
 
 * `TauCeti.influence_eq_dens_ne`: for a sign-valued function, `influence i f` is the density of the
   points where flipping coordinate `i` changes `f`.
+* `TauCeti.influence_eq_two_mul_dens`: for a sign-valued function, `influence i f` is twice the
+  density of the points where `f = -1` and flipping coordinate `i` gives `1`.
 * `TauCeti.expect_mul_sub_add_single_div_two_eq_influence`: the inner product of `f` with its
   directional Laplacian equals its influence.
 * `TauCeti.influence_eq_sum_sq_walshCoeff`: the spectral formula
@@ -148,6 +150,34 @@ theorem influence_eq_dens_ne (i : ι) {f : (ι → ZMod 2) → ℝ} (hf : ∀ x,
   refine expect_congr rfl fun x _ ↦ ?_
   rcases hf x with hx | hx <;> rcases hf (x + Pi.single i 1) with hx' | hx' <;>
     norm_num [s, Set.indicator_apply, hx, hx']
+
+/-- For a sign-valued function, the influence of coordinate `i` is twice the density of the points
+where `f = -1` and flipping coordinate `i` gives the value `1`. -/
+theorem influence_eq_two_mul_dens (i : ι) {f : (ι → ZMod 2) → ℝ}
+    (hf : ∀ x, f x = 1 ∨ f x = -1) :
+    influence i f =
+      2 * (({x | f x = -1 ∧ f (x + Pi.single i 1) = 1} : Finset (ι → ZMod 2)).dens : ℝ) := by
+  rw [influence_eq_dens_ne i hf]
+  set e : ι → ZMod 2 := Pi.single i 1
+  have he (x : ι → ZMod 2) : x + e + e = x := by
+    have h : ∀ a : ZMod 2, a + a = 0 := by decide
+    rw [add_assoc, show e + e = 0 from funext fun _ ↦ h _, add_zero]
+  have hsplit : ({x | f x ≠ f (x + e)} : Finset (ι → ZMod 2)) =
+      ({x | f x = -1 ∧ f (x + e) = 1} : Finset (ι → ZMod 2)) ∪
+        ({x | f x = 1 ∧ f (x + e) = -1} : Finset (ι → ZMod 2)) := by
+    ext x
+    simp only [mem_filter, mem_univ, true_and, mem_union]
+    rcases hf x with h | h <;> rcases hf (x + e) with h' | h' <;> norm_num [h, h']
+  have hdisj : Disjoint ({x | f x = -1 ∧ f (x + e) = 1} : Finset (ι → ZMod 2))
+      ({x | f x = 1 ∧ f (x + e) = -1} : Finset (ι → ZMod 2)) := by
+    refine disjoint_filter.2 fun x _ h h' ↦ ?_
+    linarith [h.1, h'.1]
+  have hcard : #({x | f x = 1 ∧ f (x + e) = -1} : Finset (ι → ZMod 2)) =
+      #({x | f x = -1 ∧ f (x + e) = 1} : Finset (ι → ZMod 2)) :=
+    card_equiv (Equiv.addRight e) fun x ↦ by simp [he, and_comm]
+  rw [hsplit, dens_union_of_disjoint hdisj]
+  simp only [nnratCast_dens, NNRat.cast_add, hcard]
+  ring
 
 /-! ### Directional Laplacian and spectral formulas -/
 

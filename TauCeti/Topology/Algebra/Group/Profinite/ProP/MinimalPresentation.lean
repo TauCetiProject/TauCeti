@@ -181,7 +181,7 @@ be continuous surjections onto a Hausdorff group, the kernel of `g` lying in the
 theorem exists_continuousMulEquiv_comp_eq (g h : freeProP p X →ₜ* H) (hg : Function.Surjective g)
     (hker : (g : freeProP p X →* H).ker ≤ proPFrattini p (freeProP p X))
     (hh : Function.Surjective h) :
-    ∃ α : freeProP p X ≃ₜ* freeProP p X, g.comp (α : freeProP p X →ₜ* freeProP p X) = h := by
+    ∃ α : freeProP p X ≃ₜ* freeProP p X, g.comp α.toContinuousMonoidHom = h := by
   choose y hy using fun x : X ↦ hg (h (of x))
   set β := lift (isProP_freeProP p X) y
   have hβ : g.comp β = h := hom_ext fun x ↦ by simp [β, hy]
@@ -217,7 +217,7 @@ theorem exists_continuousMulEquiv_topologicalClosure_normalClosure_image_eq [Fin
     rw [ker_mk, Subgroup.topologicalClosure_normalClosure_le_iff isClosed_proPFrattini]
     exact hrels'
   obtain ⟨α, hα⟩ := freeProP.exists_continuousMulEquiv_comp_eq (mk p rels')
-    ((e : presentedProP p X rels →ₜ* presentedProP p X rels').comp (mk p rels))
+    (e.toContinuousMonoidHom.comp (mk p rels))
     (mk_surjective p rels') hker (e.surjective.comp (mk_surjective p rels))
   have hαx (x : freeProP p X) : mk p rels' (α x) = e (mk p rels x) := by
     simpa using DFunLike.congr_fun hα x

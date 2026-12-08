@@ -26,11 +26,13 @@ file works out the Marsden–Weinstein–Meyer reduction of `T*ℝ³` at a nonze
 `ℓ ≠ 0`: a value that is not fixed by the coadjoint action, so that the stabilizer `G_c` is a
 proper subgroup and the level is not coisotropic.
 
-* **The stabilizer.** Since the angular momentum is equivariant, `q ⨯₃ p ↦ g (q ⨯₃ p)`
-  (`TauCeti.CotangentBundle.cotangentAngularMomentum_smul`), the stabilizer of `c = μ(q, p)` is
-  the group of rotations about the axis `q ⨯₃ p`
-  (`mem_stabilizer_coadjointRepresentation_momentMap_specialOrthogonalGroup_iff`). Its Lie
-  algebra `𝔤_c` is the line of infinitesimal rotations about `ℓ`
+* **The stabilizer and the orbit.** The coadjoint action of `SO(3)` is the rotation of `ℝ³`,
+  `Ad*_g ν_m = ν_(g m)` (`TauCeti.coadjointRepresentation_specialOrthogonalThreeDualEquiv`), so
+  the stabilizer `G_c` of `c = μ(q, p) = ν_(q ⨯₃ p)` is the group of rotations about the axis
+  `q ⨯₃ p` (`mem_stabilizer_coadjointRepresentation_momentMap_specialOrthogonalGroup_iff`), and
+  the coadjoint orbit `O` of `c` is the sphere of radius `|q ⨯₃ p|`
+  (`range_coadjointRepresentation_momentMap_specialOrthogonalGroup`). The Lie algebra `𝔤_c` of
+  `G_c` is the line of infinitesimal rotations about `ℓ`
   (`TauCeti.finrank_lieAnnihilator_specialOrthogonalThreeDualEquiv`).
 * **Freeness and regularity.** A rotation fixing `(q, p)` with `q ⨯₃ p ≠ 0` fixes `q`, `q ⨯₃ p`
   and their cross product, a basis of `ℝ³`, so it is the identity
@@ -100,9 +102,20 @@ theorem mem_stabilizer_coadjointRepresentation_momentMap_specialOrthogonalGroup_
       (g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ
           cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) =
         cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) := by
-  rw [Representation.mem_stabilizer, ← momentMap_smul, momentMap_specialOrthogonalGroup_eq,
-    momentMap_specialOrthogonalGroup_eq, specialOrthogonalThreeDualEquiv.injective.eq_iff,
-    cotangentAngularMomentum_smul]
+  rw [momentMap_specialOrthogonalGroup_eq,
+    mem_stabilizer_coadjointRepresentation_specialOrthogonalThreeDualEquiv_iff]
+
+/-- **The coadjoint orbit of a value `c = μ(q, p)` is the sphere of radius `|q ⨯₃ p|`**: the
+orbit `O = {Ad*_g c | g ∈ SO(3)}` consists of the functionals `ν_v` with
+`v ⬝ᵥ v = (q ⨯₃ p) ⬝ᵥ (q ⨯₃ p)`. It is a single point exactly when the angular momentum vanishes,
+and a two-sphere otherwise. -/
+theorem range_coadjointRepresentation_momentMap_specialOrthogonalGroup (z : T*ℝ³) :
+    Set.range (fun g ↦ Lie.coadjointRepresentation ℝ I₃ SO₃ g (momentMap I₃ SO₃ z)) =
+      specialOrthogonalThreeDualEquiv '' {v | v ⬝ᵥ v =
+        cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z) ⬝ᵥ
+          cotangentAngularMomentum (modelSpaceDiffeomorph (Fin 3 → ℝ) z)} := by
+  rw [momentMap_specialOrthogonalGroup_eq,
+    range_coadjointRepresentation_specialOrthogonalThreeDualEquiv]
 
 /-- **The rotations act freely at nonzero angular momentum**: a rotation fixing a covector `p` at
 `q` with `q ⨯₃ p ≠ 0` fixes `q`, `q ⨯₃ p` and their cross product, a basis of `ℝ³`, so it is the

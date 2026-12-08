@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Induced
 public import TauCeti.Algebra.MonoidAlgebra.CharacterTwist
+public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.WeilDeligne.Induction.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
@@ -33,13 +34,20 @@ respect to `Representation.ind ι r'`.
 For a subgroup `S ≤ W`, Mathlib's map `Rep.indToCoind` from the tensor model to the function model
 intertwines this monodromy with the function-model monodromy
 `TauCeti.WeilDeligneParameter.indN` (`TauCeti.WeilDeligneParameter.indToCoind_indVN`). When `S`
-has finite index, `Rep.indToCoind` is an isomorphism (`Rep.indCoindIso`), so this is what is
-needed to identify the two models of the induced parameter.
+has finite index, `Rep.indToCoind` is an isomorphism (`Representation.indCoindEquiv`). If moreover
+the inclusion of `S` is open, the tensor model with `indVN` is a raw parameter
+(`TauCeti.WeilDeligneParameter.indTensor`), its kernel being that of the function model, and
+`Rep.indToCoind` is an isomorphism of parameters onto the function-model induction
+`TauCeti.WeilDeligneParameter.ind` (`TauCeti.WeilDeligneParameter.indTensorIsoInd`).
 
 ## Main definitions
 
 * `TauCeti.WeilDeligneParameter.indVN`: the monodromy `⟦w ⊗ v⟧ ↦ q ^ deg w • ⟦w ⊗ N' v⟧` on the
   tensor model.
+* `TauCeti.WeilDeligneParameter.indTensor`: the induced parameter on the tensor model, for a
+  subgroup of finite index with open inclusion.
+* `TauCeti.WeilDeligneParameter.indTensorIsoInd`: the isomorphism from the tensor model to the
+  function model.
 
 ## Main results
 
@@ -184,6 +192,64 @@ theorem indToCoind_indVN (D' : WeilDeligneParameter E S V' degS (q ^ f))
     simp only [N_apply_r_apply, smul_smul]
     rw [← Subgroup.subtype_apply, zpow_deg_map_mul_mul_zpow_neg S.subtype f hf hq s h]
   · simp [Rep.indToCoindAux_of_not_rel _ _ _ hr]
+
+variable [TopologicalSpace W] [SeparatelyContinuousMul W] [S.FiniteIndex]
+
+-- `indCoindEquiv` needs decidable cosets only in the proof of `isOpen_ker`, supplied classically.
+omit [DecidableRel (QuotientGroup.rightRel S)] in
+/-- **The induced parameter on the tensor model.** For a subgroup `S ≤ W` of finite index whose
+inclusion is open, the raw Weil–Deligne parameter on Mathlib's induced representation
+`Representation.ind S.subtype r'`, with monodromy `indVN`. -/
+def indTensor (f : ℕ) (hf : ∀ w : S, (deg (S.subtype w)).toAdd = f * (degS w).toAdd)
+    (hq : (q : E) ≠ 0) (hι : IsOpenMap S.subtype)
+    (D' : WeilDeligneParameter E S V' degS (q ^ f)) :
+    WeilDeligneParameter E W (IndV S.subtype D'.r) deg q where
+  r := Representation.ind S.subtype D'.r
+  isOpen_ker := by
+    -- The comparison with the function model has the same kernel.
+    let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
+    rw [(indCoindEquiv D'.r).ker_eq]
+    exact isOpen_ker_coind hι D'.r D'.isOpen_ker
+  N := indVN S.subtype f hf hq D'
+  isNilpotent_N := isNilpotent_indVN D'
+  conj_N := ind_mul_indVN_mul_ind_inv D'
+
+variable {hq : (q : E) ≠ 0} {hι : IsOpenMap S.subtype}
+
+omit [DecidableRel (QuotientGroup.rightRel S)] in
+@[simp]
+theorem indTensor_r (D' : WeilDeligneParameter E S V' degS (q ^ f)) :
+    (indTensor f hf hq hι D').r = Representation.ind S.subtype D'.r :=
+  (rfl)
+
+omit [DecidableRel (QuotientGroup.rightRel S)] in
+@[simp]
+theorem indTensor_N (D' : WeilDeligneParameter E S V' degS (q ^ f)) :
+    (indTensor f hf hq hι D').N = indVN S.subtype f hf hq D' :=
+  (rfl)
+
+/-- **The two models of the induced parameter agree.** For a subgroup of finite index, Mathlib's
+comparison `Rep.indToCoind` (`Representation.indCoindEquiv`) is an isomorphism from the
+tensor-model parameter `indTensor` to the function-model parameter `ind`. -/
+def indTensorIsoInd (D' : WeilDeligneParameter E S V' degS (q ^ f)) :
+    Iso (indTensor f hf hq hι D') (ind S.subtype f hf hq hι D') where
+  toRepresentationEquiv := .mk (indCoindEquiv D'.r).toLinearEquiv fun g ↦ by
+    rw [indTensor_r, ind_r]
+    exact (indCoindEquiv D'.r).isIntertwining' g
+  comp_N := LinearMap.ext fun x ↦ by
+    simpa using indToCoind_indVN (hf := hf) (hq := hq) D' x
+
+@[simp]
+theorem indTensorIsoInd_apply (D' : WeilDeligneParameter E S V' degS (q ^ f))
+    (x : IndV S.subtype D'.r) :
+    indTensorIsoInd (hf := hf) (hq := hq) (hι := hι) D' x = (Rep.of D'.r).indToCoind x :=
+  indCoindEquiv_apply D'.r x
+
+@[simp]
+theorem indTensorIsoInd_symm_apply (D' : WeilDeligneParameter E S V' degS (q ^ f))
+    (F : coindV S.subtype D'.r) :
+    (indTensorIsoInd (hf := hf) (hq := hq) (hι := hι) D').symm F = (Rep.of D'.r).coindToInd F :=
+  (Iso.symm_apply _ F).trans (indCoindEquiv_symm_apply D'.r F)
 
 end FiniteIndex
 

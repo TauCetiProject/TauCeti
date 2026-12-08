@@ -93,6 +93,8 @@ Morse-theoretic definitions that use them.
   a product to a fibre is its second derivative on fibre directions.
 * `TauCeti.contDiffAt_fderiv_fderiv_slice_right`: the fibre second derivatives of a `C^{n+2}`
   map on a product form a `C^n` family over the base.
+* `TauCeti.eventually_isInvertible_fderiv_fderiv_slice_right`: if the fibre second derivative
+  of a `C²` map on a product is invertible over `a`, it is invertible over every point near `a`.
 * `TauCeti.fderiv_fderiv_apply_inl_eq_zero`: along a critical zero section of a map on a
   product, the second derivative vanishes on base directions.
 * `TauCeti.fderiv_fderiv_comp_fst_add_comp_snd`: the second derivative of a separated sum on a
@@ -141,7 +143,8 @@ Morse-theoretic definitions that use them.
   cutoff, at every point; `TauCeti.fderiv_fderiv_mul_apply_of_mem_or_notMem_tsupport` is its
   pointwise form, at points where both factors are `C²` or outside the support of the cutoff.
 * `TauCeti.fderiv_fderiv_apply_eq_smul_iteratedDeriv`: in one variable the second derivative is
-  the second iterated derivative.
+  the second iterated derivative, and `TauCeti.fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv`
+  is the same statement for the third derivative.
 * `TauCeti.isInvertible_fderiv_fderiv_iff_iteratedDeriv_two_ne_zero`: in one variable the second
   derivative is invertible exactly when the second iterated derivative is nonzero.
 * `TauCeti.fderiv_scalar_comp_eq_zero_iff`: post-composition with a scalar function whose
@@ -349,6 +352,19 @@ theorem contDiffAt_fderiv_fderiv_slice_right {n : WithTop ℕ∞} {f : E × F �
       (hf.comp ((a, b), b) ((contDiffAt_fst.comp _ contDiffAt_fst).prodMk contDiffAt_snd))
       contDiffAt_snd (by rw [add_assoc]; rfl)
   exact ContDiffAt.fderiv (f := fun x y ↦ fderiv 𝕜 (fun v ↦ f (x, v)) y) h1 contDiffAt_const le_rfl
+
+/-- **Invertibility of the fibre second derivative is an open condition.** If `f` is `C²` at
+`(a, b)` and `D²(f (a, ·))(b)` is invertible, then `D²(f (x, ·))(b)` is invertible for every `x`
+near `a`. -/
+theorem eventually_isInvertible_fderiv_fderiv_slice_right [CompleteSpace F] {f : E × F → G}
+    {a : E} {b : F} (hf : ContDiffAt 𝕜 2 f (a, b))
+    (hH : (fderiv 𝕜 (fderiv 𝕜 (fun y ↦ f (a, y))) b).IsInvertible) :
+    ∀ᶠ x in 𝓝 a, (fderiv 𝕜 (fderiv 𝕜 (fun y ↦ f (x, y))) b).IsInvertible := by
+  -- The fibre second derivative depends continuously on the base point, and invertible maps
+  -- form an open set.
+  obtain ⟨e, he⟩ := hH
+  have hcont := (contDiffAt_fderiv_fderiv_slice_right (n := 0) (by simpa using hf)).continuousAt
+  exact hcont.eventually (ContinuousLinearEquiv.isOpen.mem_nhds ⟨e, he⟩)
 
 /-- **Base directions of a critical zero section are null for the second derivative.** If `f` is
 `C²` at `(a, 0)` and every point `(b, 0)` with `b` near `a` is a critical point of `f`, then the
@@ -871,6 +887,14 @@ theorem fderiv_fderiv_apply_eq_smul_iteratedDeriv (φ : 𝕜 → F) (t a b : �
   have h := iteratedFDeriv_two_apply (𝕜 := 𝕜) φ t ![a, b]
   rw [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod] at h
   simpa [Fin.prod_univ_two] using h.symm
+
+/-- The third derivative of a function of one variable is its third iterated derivative:
+`D³φ(t)(a, b, c) = (a b c) • φ'''(t)`. -/
+theorem fderiv_fderiv_fderiv_apply_eq_smul_iteratedDeriv (φ : 𝕜 → F) (t a b c : 𝕜) :
+    fderiv 𝕜 (fderiv 𝕜 (fderiv 𝕜 φ)) t a b c = (a * b * c) • iteratedDeriv 3 φ t := by
+  have h := iteratedFDeriv_three_apply (𝕜 := 𝕜) φ t ![a, b, c]
+  rw [iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod] at h
+  simpa [Fin.prod_univ_three, mul_assoc] using h.symm
 
 /-- **The second derivative of a function of separated variables.** For continuous linear maps
 `P : E → F` and `ℓ : E → 𝕜` and `C²` functions `φ` on `F` and `η` on `𝕜`, the second derivative

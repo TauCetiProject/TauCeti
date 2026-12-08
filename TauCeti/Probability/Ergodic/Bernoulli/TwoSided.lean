@@ -30,7 +30,7 @@ invariant under every `shift k`, `k ∈ ℤ`
 `TauCeti.Dynamics.SymbolicDynamics.Shift`). The shifts `shift k` form the Bernoulli
 action of `Multiplicative ℤ` on `ℤ → A`, with `ℤ` acting on itself by translation
 (`SymbolicDynamics.FullShift.arrowAction_multiplicative_smul_eq_shift`), which is ergodic as the
-Bernoulli action of a countable infinite group
+Bernoulli action of an infinite group
 (`TauCeti.Probability.ergodicSMul_arrowAction_multiplicative_infinitePi_const`).
 
 Since the shift by `-g` is ergodic whenever the shift by `g` is (`Ergodic.shift_neg`), the

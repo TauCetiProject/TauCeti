@@ -133,7 +133,7 @@ theorem groupLikeBaseChange_bijective
     (H := _root_.GroupLike R A)).symm.trans eK.mapGroupLike
   have hq (g : _root_.GroupLike R A) : q g = groupLikeBaseChange (K := K) g := by
     apply _root_.GroupLike.val_injective
-    simp only [q, eK, f, e, BialgEquiv.toBialgHom_eq_coe,
+    simp only [q, eK, f, e, BialgEquiv.toBialgHom_eq_ofClass,
       GroupLike.evaluationBialgEquiv_toBialgHom, BialgEquiv.mapGroupLike_trans,
       MulEquiv.trans_apply, BialgEquiv.val_mapGroupLike,
       TauCeti.MonoidAlgebra.val_groupLikeEquiv_symm,

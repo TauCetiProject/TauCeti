@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
-public import TauCeti.LinearAlgebra.Matrix.Transvection
+public import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 public import TauCeti.RingTheory.Length.Endomorphism
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 import Mathlib.RingTheory.Localization.Finiteness

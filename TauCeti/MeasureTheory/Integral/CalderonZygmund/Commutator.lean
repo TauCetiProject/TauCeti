@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.JohnNirenberg.HigherOscillation
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
 public import TauCeti.MeasureTheory.Integral.SharpMaximalFunction
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Cutoff

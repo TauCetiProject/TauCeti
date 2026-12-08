@@ -92,7 +92,7 @@ theorem fontaineTheta_eq_zero_iff_preTilt_coeff_coeff_zero_eq_zero
     (x : WittVector p (PreTilt A p)) :
     fontaineTheta A p x = 0 ↔ PreTilt.coeff 0 (x.coeff 0) = 0 := by
   -- `p = 0` in `A`, so reduction modulo `p` is injective
-  rw [← mk_fontaineTheta, _root_.map_eq_zero_iff _ ModP.mk_bijective.1]
+  rw [← mk_fontaineTheta, _root_.map_eq_zero_iff _ (ModP.mk_bijective (CharP.cast_eq_zero A p)).1]
 
 /-- **Fontaine's map in characteristic `p`.** For a ring `A` of characteristic `p` whose zeroth
 tilt coordinate `A♭ → A ⧸ p` is injective, `θ : W(A♭) → A` vanishes exactly on the Witt vectors
@@ -390,6 +390,25 @@ theorem exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta {π : A}
   exact ⟨_, hξ, hξ_reg, hker⟩
 
 end Regular
+
+/-- If `x ↦ x ^ p` is surjective on `A` and `ker (fontaineTheta A p) ≤ Ideal.span {w}`, then the
+untilt of the zeroth Witt coordinate of `w` divides `p` in `A`. -/
+theorem untilt_coeff_zero_dvd_natCast {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+    [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
+    {w : WittVector p (PreTilt A p)}
+    (hker : RingHom.ker (fontaineTheta A p) ≤ Ideal.span {w})
+    (hroot : Function.Surjective fun x : A ↦ x ^ p) :
+    (w.coeff 0).untilt ∣ (p : A) := by
+  obtain ⟨ϖ, hϖ⟩ := PreTilt.untilt_surjective hroot (p : A)
+  have hmem : (p : WittVector p (PreTilt A p)) - teichmuller p ϖ ∈
+      RingHom.ker (fontaineTheta A p) := by
+    rw [RingHom.mem_ker, map_sub, map_natCast, fontaineTheta_teichmuller, hϖ, sub_self]
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hker hmem)
+  have hcoeff := congrArg constantCoeff hc
+  simp only [map_sub, map_natCast, CharP.cast_eq_zero, zero_sub, map_mul, constantCoeff_apply,
+    teichmuller_coeff_zero] at hcoeff
+  have hdvd_tilt : w.coeff 0 ∣ ϖ := ⟨-c.coeff 0, by linear_combination -hcoeff⟩
+  simpa only [hϖ] using map_dvd PreTilt.untilt hdvd_tilt
 
 end WittVector
 

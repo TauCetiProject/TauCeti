@@ -23,7 +23,7 @@ import TauCeti.NumberTheory.Padics.BilinearForm.JordanGaussSum
 import TauCeti.NumberTheory.Padics.BilinearForm.SignWalking
 import TauCeti.NumberTheory.Padics.BilinearForm.Unimodular
 import TauCeti.NumberTheory.Padics.DyadicUnits
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.SerreSigns -- for `TauCeti.isUnit_five_padicInt`
 

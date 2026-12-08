@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
+public import TauCeti.Analysis.Fredholm.Prod
 public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
 
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
@@ -58,6 +60,11 @@ the Fredholm property of Toeplitz operators with invertible symbol.
 * `ContinuousLinearMap.index_compress_conj`, `ContinuousLinearMap.index_compress_conjStarAlgEquiv`:
   conjugating by an isomorphism, or by a unitary of Hilbert spaces, preserves the index of the
   compression.
+* `ContinuousLinearMap.index_compress_eq_zero`: a compression with a two-sided inverse among the
+  compressions has index zero.
+* `ContinuousLinearMap.compress_prodMap`, `ContinuousLinearMap.index_compress_prodMap`,
+  `ContinuousLinearMap.index_compress_withLpProdMap`: compressions of products and block sums are
+  the products of the compressions, and their indices add.
 
 ## References
 
@@ -136,6 +143,27 @@ theorem compress_self_mul {q : M →L[R] M} (hq : IsIdempotentElem q) (p T : M �
     compress p q (q * T) = compress p q T := by
   ext x
   simpa using congr($hq.eq (T x))
+
+/-- If `S q T p = p` for an idempotent `p`, then the compression of `S` by `q` and `p` is a left
+inverse of the compression of `T` by `p` and `q`. -/
+theorem compress_comp_compress_eq_one {p q S T : M →L[R] M} (hp : IsIdempotentElem p)
+    (h : S * q * T * p = p) : compress q p S ∘L compress p q T = 1 := by
+  rw [compress_comp_compress, ← compress_mul_self hp, h, ← compress_one hp,
+    ← compress_mul_self hp p 1, one_mul]
+
+/-- **Invertible compressions have index zero.** If `S q T p = p` and `T p S q = q` for
+idempotents `p` and `q`, then the compression of `T` from the range of `p` to the range of `q` is
+invertible, with inverse the compression of `S`, so its index is zero. -/
+theorem index_compress_eq_zero {p q S T : M →L[R] M} (hp : IsIdempotentElem p)
+    (hq : IsIdempotentElem q) (hpq : S * q * T * p = p) (hqp : T * p * S * q = q) :
+    (compress p q T).index = 0 := by
+  have hl := compress_comp_compress_eq_one hp hpq
+  have hr := compress_comp_compress_eq_one hq hqp
+  refine index_eq_zero_of_bijective _
+    ⟨Function.LeftInverse.injective (g := compress q p S) fun x ↦ ?_,
+      Function.RightInverse.surjective (g := compress q p S) fun y ↦ ?_⟩
+  · simpa using congr($hl x)
+  · simpa using congr($hr y)
 
 variable [IsTopologicalAddGroup M]
 
@@ -247,6 +275,61 @@ theorem index_compress_conjStarAlgEquiv (U : H ≃ₗᵢ[𝕜] K) (p q T : H →
     index_compress_conj]
 
 end ConjStarAlgEquiv
+
+section Prod
+
+variable {R M₁ M₂ : Type*} [Semiring R]
+  [TopologicalSpace M₁] [AddCommMonoid M₁] [Module R M₁]
+  [TopologicalSpace M₂] [AddCommMonoid M₂] [Module R M₂]
+
+/-- **Compressions of Cartesian products.** Compressing a product `T₁ × T₂` by products of
+endomorphisms is the product of the compressions, read through the identification
+`ContinuousLinearMap.rangeProdMapEquiv` of the range of a product with the product of the
+ranges. -/
+theorem compress_prodMap (p₁ q₁ T₁ : M₁ →L[R] M₁) (p₂ q₂ T₂ : M₂ →L[R] M₂) :
+    compress (p₁.prodMap p₂) (q₁.prodMap q₂) (T₁.prodMap T₂) =
+      ((rangeProdMapEquiv q₁ q₂).symm : q₁.range × q₂.range →L[R] (q₁.prodMap q₂).range) ∘L
+        (compress p₁ q₁ T₁).prodMap (compress p₂ q₂ T₂) ∘L
+          (rangeProdMapEquiv p₁ p₂ : (p₁.prodMap p₂).range →L[R] p₁.range × p₂.range) := by
+  ext x
+  · simp only [coe_compress_apply, comp_apply, ContinuousLinearEquiv.coe_coe,
+      coe_rangeProdMapEquiv_symm_apply, coe_prodMap', Prod.map_fst,
+      coe_rangeProdMapEquiv_apply_fst]
+  · simp only [coe_compress_apply, comp_apply, ContinuousLinearEquiv.coe_coe,
+      coe_rangeProdMapEquiv_symm_apply, coe_prodMap', Prod.map_snd,
+      coe_rangeProdMapEquiv_apply_snd]
+
+end Prod
+
+section IndexProd
+
+open scoped ENNReal
+
+variable {K M₁ M₂ : Type*} [NontriviallyNormedField K]
+  [TopologicalSpace M₁] [AddCommGroup M₁] [Module K M₁]
+  [TopologicalSpace M₂] [AddCommGroup M₂] [Module K M₂]
+  {p₁ q₁ T₁ : M₁ →L[K] M₁} {p₂ q₂ T₂ : M₂ →L[K] M₂}
+
+/-- **The index of a compressed product** is the sum of the indices of the compressions, when
+these are Fredholm. -/
+theorem index_compress_prodMap (h₁ : (compress p₁ q₁ T₁).IsFredholm)
+    (h₂ : (compress p₂ q₂ T₂).IsFredholm) :
+    (compress (p₁.prodMap p₂) (q₁.prodMap q₂) (T₁.prodMap T₂)).index =
+      (compress p₁ q₁ T₁).index + (compress p₂ q₂ T₂).index := by
+  rw [compress_prodMap, index_equiv_comp, index_comp_equiv, h₁.index_prodMap h₂]
+
+/-- **The index of a compressed block sum** on an `L^r` product is the sum of the indices of the
+compressions of the blocks, when these are Fredholm. -/
+theorem index_compress_withLpProdMap (r : ℝ≥0∞) (h₁ : (compress p₁ q₁ T₁).IsFredholm)
+    (h₂ : (compress p₂ q₂ T₂).IsFredholm) :
+    (compress (p₁.withLpProdMap r p₂) (q₁.withLpProdMap r q₂) (T₁.withLpProdMap r T₂)).index =
+      (compress p₁ q₁ T₁).index + (compress p₂ q₂ T₂).index := by
+  have h := index_compress_conj (WithLp.prodContinuousLinearEquiv r K M₁ M₂).symm
+    (p₁.prodMap p₂) (q₁.prodMap q₂) (T₁.prodMap T₂)
+  rw [ContinuousLinearEquiv.symm_symm] at h
+  rw [withLpProdMap_def, withLpProdMap_def, withLpProdMap_def, h, index_compress_prodMap h₁ h₂]
+
+end IndexProd
 
 /-- For a left inverse `S` of `T` and an idempotent `p` of a ring, the defect `p S p T p - p` is
 `p S [p, T] p`. -/

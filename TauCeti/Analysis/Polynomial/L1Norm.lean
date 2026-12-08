@@ -34,6 +34,8 @@ coefficients.
   triangle and product bounds.
 * `Polynomial.norm_eval_le_l1Norm_mul`: the evaluation bound, and
   `Polynomial.norm_eval_le_add_one_mul_supNorm_mul`: its form in terms of the sup norm.
+* `Polynomial.norm_eval_le_add_one_mul_mul_pow`: the evaluation bound `(n + 1) c Aⁿ` on the disc
+  of radius `A` under the homogeneous coefficient bounds `‖cᵢ‖ ≤ c Aⁿ⁻ⁱ`.
 * `Polynomial.l1Norm_comp_le` and `Polynomial.l1Norm_comp_X_add_C_le`: the composition and
   translation bounds.
 * `Polynomial.l1Norm_hasseDeriv_le` and `Polynomial.l1Norm_hasseDeriv_le_pow`: Hasse derivative
@@ -282,6 +284,32 @@ theorem norm_eval_le_add_one_mul_supNorm_mul {P : R[X]} {n : ℕ}
   gcongr
   · exact P.l1Norm_le_natDegree_add_one_mul_supNorm.trans (by gcongr)
   · exact le_max_left _ _
+
+/-- **Evaluation on a disc under homogeneous coefficient bounds.** If `P` has degree at most `n`
+and its coefficient of `Xⁱ` has norm at most `c Aⁿ⁻ⁱ` for every `i ≤ n`, then
+`‖P(z)‖ ≤ (n + 1) c Aⁿ` whenever `‖z‖ ≤ A`. This is the bound for the coefficients of a monic
+polynomial whose roots lie in a disc of radius proportional to `A`. -/
+theorem norm_eval_le_add_one_mul_mul_pow {P : R[X]} {n : ℕ} (hP : P.natDegree ≤ n) {c A : ℝ}
+    (hc : ∀ i ≤ n, ‖P.coeff i‖ ≤ c * A ^ (n - i)) {z : R} (hz : ‖z‖ ≤ A) :
+    ‖P.eval z‖ ≤ (n + 1) * c * A ^ n := by
+  rw [eval_eq_sum_range' (Nat.lt_succ_of_le hP)]
+  calc
+    ‖∑ i ∈ Finset.range (n + 1), P.coeff i * z ^ i‖ ≤
+        ∑ i ∈ Finset.range (n + 1), ‖P.coeff i * z ^ i‖ := norm_sum_le _ _
+    _ ≤ ∑ _i ∈ Finset.range (n + 1), c * A ^ n := by
+      refine Finset.sum_le_sum fun i hi ↦ ?_
+      have hi : i ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+      have hle : ‖P.coeff i * z ^ i‖ ≤ ‖P.coeff i‖ * ‖z‖ ^ i := by
+        rcases i.eq_zero_or_pos with rfl | hi₀
+        · simp
+        · exact (norm_mul_le _ _).trans (by gcongr; exact norm_pow_le' z hi₀)
+      calc
+        ‖P.coeff i * z ^ i‖ ≤ c * A ^ (n - i) * A ^ i :=
+          hle.trans (mul_le_mul (hc i hi) (pow_le_pow_left₀ (norm_nonneg z) hz i)
+            (pow_nonneg (norm_nonneg z) i) ((norm_nonneg _).trans (hc i hi)))
+        _ = c * A ^ n := by rw [mul_assoc, ← pow_add, Nat.sub_add_cancel hi]
+    _ = (n + 1) * c * A ^ n := by
+      rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_succ, mul_assoc]
 
 /-- Taking a positive power raises the coefficient l¹-norm by at most the same power. -/
 theorem l1Norm_pow_le_of_ne_zero (P : R[X]) {n : ℕ} (hn : n ≠ 0) :

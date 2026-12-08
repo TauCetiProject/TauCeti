@@ -59,10 +59,9 @@ schemes over `X'`: the base change of `normalConeOverIsoTotalSpaceScheme`, follo
 compatibility of total spaces with base change. -/
 def pullbackNormalConeOverIsoTotalSpaceScheme (hi : i.IsRegularImmersion d) (g : X' ⟶ X) :
     (baseChangeAffineSchemeOver g).obj i.normalConeOver ≅
-      (totalSpaceScheme X').obj
-        ((FiniteLocallyFreeSheaf.pullback g).obj (FiniteLocallyFreeSheaf.dual hi.conormal.obj)) :=
+      (totalSpaceScheme X').obj ((FiniteLocallyFreeSheaf.pullback g).obj hi.normalBundle.obj) :=
   (baseChangeAffineSchemeOver g).mapIso hi.normalConeOverIsoTotalSpaceScheme ≪≫
-    ((totalSpaceSchemeBaseChangeIso g).app (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).symm
+    ((totalSpaceSchemeBaseChangeIso g).app hi.normalBundle.obj).symm
 
 /-- The identification of the base-changed normal cone with the pulled-back normal bundle is the
 base change of `normalConeOverIsoTotalSpaceScheme`, followed by the inverse of
@@ -71,8 +70,7 @@ theorem pullbackNormalConeOverIsoTotalSpaceScheme_def (hi : i.IsRegularImmersion
     (g : X' ⟶ X) :
     hi.pullbackNormalConeOverIsoTotalSpaceScheme g =
       (baseChangeAffineSchemeOver g).mapIso hi.normalConeOverIsoTotalSpaceScheme ≪≫
-        ((totalSpaceSchemeBaseChangeIso g).app
-          (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).symm :=
+        ((totalSpaceSchemeBaseChangeIso g).app hi.normalBundle.obj).symm :=
   (rfl)
 
 /-- The identification of the base-changed normal cone with the pulled-back normal bundle is
@@ -83,7 +81,7 @@ compatible with the projections to `C_X Y` and to `𝕍((I/I²)^∨)`: followed 
 theorem pullbackNormalConeOverIsoTotalSpaceScheme_hom_left_totalSpacePullbackFst
     (hi : i.IsRegularImmersion d) (g : X' ⟶ X) :
     (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left ≫
-        (totalSpacePullbackFst g (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left =
+        (totalSpacePullbackFst g hi.normalBundle.obj).left =
       pullback.fst i.normalConeOver.hom g ≫ hi.normalConeOverIsoTotalSpaceScheme.hom.left := by
   rw [pullbackNormalConeOverIsoTotalSpaceScheme_def, Iso.trans_hom, Iso.symm_hom, Iso.app_inv,
     Functor.mapIso_hom]
@@ -102,8 +100,8 @@ by `pullbackNormalConeOverIsoTotalSpaceScheme`. It is a closed immersion
 (`isClosedImmersion_normalConeToPullbackNormalBundle`) over `X'`
 (`normalConeToPullbackNormalBundle_hom`). -/
 def normalConeToPullbackNormalBundle (hi : i.IsRegularImmersion d) (h : IsPullback i' g f i) :
-    i'.normalCone ⟶ ((totalSpaceScheme X').obj ((FiniteLocallyFreeSheaf.pullback g).obj
-      (FiniteLocallyFreeSheaf.dual hi.conormal.obj))).left :=
+    i'.normalCone ⟶ ((totalSpaceScheme X').obj
+      ((FiniteLocallyFreeSheaf.pullback g).obj hi.normalBundle.obj)).left :=
   normalConeToPullback h ≫ (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left
 
 /-- The morphism from the normal cone of the base change to the pulled-back normal bundle is
@@ -120,12 +118,10 @@ over `X'`. -/
 theorem normalConeToPullbackNormalBundle_hom (hi : i.IsRegularImmersion d)
     (h : IsPullback i' g f i) :
     hi.normalConeToPullbackNormalBundle h ≫ ((totalSpaceScheme X').obj
-        ((FiniteLocallyFreeSheaf.pullback g).obj
-          (FiniteLocallyFreeSheaf.dual hi.conormal.obj))).hom =
+        ((FiniteLocallyFreeSheaf.pullback g).obj hi.normalBundle.obj)).hom =
       i'.normalConeToBase := by
   have hw : (hi.pullbackNormalConeOverIsoTotalSpaceScheme g).hom.left ≫ ((totalSpaceScheme X').obj
-      ((FiniteLocallyFreeSheaf.pullback g).obj
-        (FiniteLocallyFreeSheaf.dual hi.conormal.obj))).hom = pullback.snd _ _ :=
+      ((FiniteLocallyFreeSheaf.pullback g).obj hi.normalBundle.obj)).hom = pullback.snd _ _ :=
     MorphismProperty.Over.w _
   rw [normalConeToPullbackNormalBundle_def]
   -- `rw [Category.assoc]` fails here: `@IsAffineHom` only has type `MorphismProperty Scheme`
@@ -139,7 +135,7 @@ followed by the projection to `C_X Y` and by `normalConeOverIsoTotalSpaceScheme`
 theorem normalConeToPullbackNormalBundle_totalSpacePullbackFst (hi : i.IsRegularImmersion d)
     (h : IsPullback i' g f i) :
     hi.normalConeToPullbackNormalBundle h ≫
-        (totalSpacePullbackFst g (FiniteLocallyFreeSheaf.dual hi.conormal.obj)).left =
+        (totalSpacePullbackFst g hi.normalBundle.obj).left =
       normalConeToPullback h ≫ pullback.fst i.normalConeOver.hom g ≫
         hi.normalConeOverIsoTotalSpaceScheme.hom.left := by
   rw [normalConeToPullbackNormalBundle_def]

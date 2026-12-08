@@ -28,7 +28,7 @@ potential into the integral of the original potential by
 
 public section
 
-open MeasureTheory TauCeti
+open Dynamics MeasureTheory Set TauCeti
 
 namespace Flow
 
@@ -45,6 +45,25 @@ theorem flowTopologicalPressure_eq_iSup_measureEntropy_add_integral (ϕ : Flow �
     ← image_flowAverage_invariantProbabilities ϕ, iSup_image]
   refine iSup_congr fun ν ↦ iSup_congr fun hν ↦ ?_
   rw [measureEntropy_flowAverage ϕ ν hν, integral_flowAverage_eq_integral_intervalIntegral]
+  simp only [flowTimeOnePotential_def]
+
+/-- For finite time-one topological entropy, the variational flow pressure is the real supremum of
+the free energies of its flow-invariant probabilities. -/
+theorem flowTopologicalPressure_toReal_eq_sSup [Nonempty X] (ϕ : Flow ℝ X) (F : C(X, ℝ))
+    (hfinite : coverEntropy (ϕ 1) univ < ⊤) :
+    (flowTopologicalPressure ϕ F).toReal =
+      sSup ((fun η : ProbabilityMeasure X ↦
+        (measureEntropy (η : Measure X) (ϕ 1)).toReal + (∫ x, F x ∂(η : Measure X))) ''
+          flowInvariantProbabilities ϕ) := by
+  let G : C(X, ℝ) := ⟨flowTimeOnePotential ϕ F, continuous_flowTimeOnePotential ϕ F⟩
+  have hG : ⇑G = flowTimeOnePotential ϕ F := rfl
+  have hreal := topologicalPressure_toReal_eq_sSup (ϕ.continuous_toFun 1) G hfinite
+  rw [hG] at hreal
+  rw [flowTopologicalPressure_def, hreal]
+  congr 1
+  rw [← image_flowAverage_invariantProbabilities ϕ, Set.image_image]
+  refine Set.image_congr fun η hη ↦ ?_
+  rw [measureEntropy_flowAverage ϕ η hη, integral_flowAverage_eq_integral_intervalIntegral]
   simp only [flowTimeOnePotential_def]
 
 end Flow

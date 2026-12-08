@@ -1,0 +1,303 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Vector.Basic
+public import Mathlib.NumberTheory.Divisors
+public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Algebra.FreeMonoid.Basic
+public import TauCeti.Algebra.Group.ProperPower
+public import TauCeti.Data.List.Commutation
+
+import TauCeti.Data.List.Rotate
+
+/-!
+# Primitive words and the primitive root
+
+A word is *primitive* (`List.IsPrimitive`) if it is not a power `uⁿ = (replicate n u).flatten`
+of a word `u` with `n ≥ 2`; the empty word `[] = []²` is not primitive. Equivalently, the word
+is not a proper power in the free monoid (`List.isPrimitive_iff_not_isProperPower`); the list form
+is the one used by the lemmas on powers of words. Every nonempty word `w`
+is a power of exactly one primitive word, its *primitive root* `List.primitiveRoot w`
+(`List.primitiveRoot_eq_iff`). Uniqueness is the statement that `tᵐ = sⁿ` with `t`, `s`
+primitive and `m ≠ 0` forces `t = s` (`List.IsPrimitive.eq_of_flatten_replicate_eq`); it comes
+from the fact that two words with a common power commute, and commuting words are powers of a
+common word.
+
+Rotating a word rotates its primitive root (`List.primitiveRoot_rotate`), and a cyclic conjugate
+of a primitive word is primitive (`List.IsRotated.isPrimitive_iff`).
+
+Sending a word to its primitive root, and a primitive word `t` to its power `t^(n / |t|)`, is a
+bijection between the words of length `n ≠ 0` and the primitive words whose length divides `n`
+(`List.lengthEqEquivSigmaIsPrimitive`). Counting both sides gives
+`∑_{d ∣ n} P(d) = kⁿ` (`List.sum_divisors_card_isPrimitive`), where `P(d)` is the number of
+primitive words of length `d` on an alphabet of `k` letters. This is the first half of the count
+of Lyndon words: the primitive words of length `d` are the `d` distinct rotations of the Lyndon
+words of length `d`, so that `P(d) = d · L(d)` turns it into `∑_{d ∣ n} d · L(d) = kⁿ`.
+
+The lemmas `List.rotate_eq_self_iff_length_dvd` and `List.rotate_eq_rotate_iff_modEq` about the
+rotations of a primitive word take the hypothesis in the unfolded form of
+`List.isPrimitive_iff`.
+
+## References
+
+* R. C. Lyndon, M. P. Schützenberger, *The equation `a^M = b^N c^P` in a free group*, Michigan
+  Math. J. 9 (1962), 289–298, §2, Corollary 4.2 (every nonempty word is a power of a unique
+  primitive word).
+* M. Lothaire, *Combinatorics on Words*, Encyclopedia of Mathematics and its Applications 17,
+  Addison-Wesley, 1983, Chapter 1 (primitive words and the primitive root).
+* D. Grinberg, V. Reiner, *Hopf Algebras in Combinatorics*, arXiv:1409.8356v7, §6.1,
+  Exercise 6.1.34 (words as rotations of powers of Lyndon words).
+-/
+
+public section
+
+namespace List
+
+variable {α : Type*}
+
+/-- A word `w` is *primitive* if it is not a power `uⁿ = (replicate n u).flatten` of a word `u`
+with `n ≥ 2`. The empty word is not primitive, since `[] = []²`. -/
+def IsPrimitive (w : List α) : Prop :=
+  ¬∃ u n, 2 ≤ n ∧ w = (replicate n u).flatten
+
+/-- The defining property of a primitive word, in the form taken as hypothesis by
+`List.rotate_eq_self_iff_length_dvd` and `List.rotate_eq_rotate_iff_modEq`. -/
+theorem isPrimitive_iff {w : List α} :
+    w.IsPrimitive ↔ ¬∃ u n, 2 ≤ n ∧ w = (replicate n u).flatten :=
+  Iff.rfl
+
+/-- A word is primitive exactly when, as an element of the free monoid, it is not a proper power.
+Words are lists here, and powers are written `(replicate n u).flatten`, as in the rest of the
+combinatorics of words. -/
+theorem isPrimitive_iff_not_isProperPower {w : List α} :
+    w.IsPrimitive ↔ ¬TauCeti.IsProperPower (FreeMonoid.ofList w) := by
+  rw [isPrimitive_iff, TauCeti.isProperPower_iff]
+  refine not_congr ⟨fun ⟨u, n, hn, hu⟩ ↦ ⟨.ofList u, n, hn, ?_⟩, fun ⟨u, n, hn, hu⟩ ↦
+    ⟨u.toList, n, hn, ?_⟩⟩
+  · ext1
+    rw [FreeMonoid.toList_pow, hu, FreeMonoid.toList_ofList, FreeMonoid.toList_ofList]
+  · rw [← FreeMonoid.toList_pow, ← hu, FreeMonoid.toList_ofList]
+
+/-- A primitive word is nonempty. -/
+theorem IsPrimitive.ne_nil {w : List α} (h : w.IsPrimitive) : w ≠ [] :=
+  ne_nil_of_not_exists_eq_flatten_replicate (isPrimitive_iff.1 h)
+
+@[simp]
+theorem not_isPrimitive_nil : ¬(([] : List α).IsPrimitive) :=
+  fun h ↦ h.ne_nil rfl
+
+/-- A word with a single letter is primitive. -/
+@[simp]
+theorem isPrimitive_singleton (a : α) : [a].IsPrimitive := by
+  rintro ⟨u, n, hn, hu⟩
+  have := congrArg length hu
+  simp only [length_singleton, length_flatten, map_replicate, sum_replicate, smul_eq_mul] at this
+  exact absurd (mul_eq_one.1 this.symm).1 (by lia)
+
+/-- A power `uᵐ` is primitive exactly when `m = 1` and `u` is primitive. -/
+@[simp]
+theorem isPrimitive_flatten_replicate_iff {u : List α} {m : ℕ} :
+    ((replicate m u).flatten).IsPrimitive ↔ m = 1 ∧ u.IsPrimitive := by
+  refine ⟨fun h ↦ ?_, fun ⟨hm, hu⟩ ↦ by simpa [hm] using hu⟩
+  rcases m with _ | _ | m
+  · exact absurd h (by simp)
+  · simpa using h
+  · exact absurd ⟨u, m + 2, by lia, rfl⟩ (isPrimitive_iff.1 h)
+
+/-- A cyclic conjugate of a primitive word is primitive. -/
+theorem IsRotated.isPrimitive_iff {l l' : List α} (h : l ~r l') :
+    l.IsPrimitive ↔ l'.IsPrimitive :=
+  not_congr h.exists_eq_flatten_replicate_iff
+
+/-- A rotation of a word is primitive exactly when the word is. -/
+@[simp]
+theorem isPrimitive_rotate_iff {l : List α} {k : ℕ} : (l.rotate k).IsPrimitive ↔ l.IsPrimitive :=
+  (IsRotated.forall l k).isPrimitive_iff
+
+/-- **Uniqueness of the primitive root.** If `t` and `s` are primitive and `tᵐ = sⁿ` with
+`m ≠ 0`, then `t = s`. -/
+theorem IsPrimitive.eq_of_flatten_replicate_eq {t s : List α} {m n : ℕ} (ht : t.IsPrimitive)
+    (hs : s.IsPrimitive) (hm : m ≠ 0)
+    (h : (replicate m t).flatten = (replicate n s).flatten) : t = s := by
+  obtain ⟨w, i, j, rfl, rfl⟩ :=
+    exists_eq_flatten_replicate_of_append_comm (append_comm_of_flatten_replicate_eq hm h)
+  rw [isPrimitive_flatten_replicate_iff.1 ht |>.1, isPrimitive_flatten_replicate_iff.1 hs |>.1]
+
+open Classical in
+/-- The *primitive root* of a word `w`: for `w ≠ []`, the unique primitive word of which `w` is a
+power (`List.primitiveRoot_eq_iff`). The primitive root of the empty word is `[]`. -/
+noncomputable def primitiveRoot (w : List α) : List α :=
+  if hw : w = [] then [] else (exists_eq_flatten_replicate_forall_ne_flatten_replicate hw).choose
+
+@[simp]
+theorem primitiveRoot_nil : ([] : List α).primitiveRoot = [] := by
+  simp [primitiveRoot]
+
+/-- A word is a power of its primitive root. -/
+theorem exists_eq_flatten_replicate_primitiveRoot (w : List α) :
+    ∃ k, w = (replicate k w.primitiveRoot).flatten := by
+  by_cases hw : w = []
+  · exact ⟨0, by simp [hw]⟩
+  obtain ⟨k, -, hk, -⟩ := (exists_eq_flatten_replicate_forall_ne_flatten_replicate hw).choose_spec
+  exact ⟨k, by simpa only [primitiveRoot, hw, ↓reduceDIte] using hk⟩
+
+/-- The primitive root of a nonempty word is primitive. -/
+theorem isPrimitive_primitiveRoot {w : List α} (hw : w ≠ []) : w.primitiveRoot.IsPrimitive := by
+  obtain ⟨_, -, -, h⟩ := (exists_eq_flatten_replicate_forall_ne_flatten_replicate hw).choose_spec
+  simp only [primitiveRoot, hw, ↓reduceDIte]
+  rintro ⟨u, l, hl, hu⟩
+  exact h u l hl hu
+
+/-- **The primitive root of a nonempty word `w`** is the unique primitive word `t` of which `w`
+is a power. -/
+theorem primitiveRoot_eq_iff {w t : List α} (hw : w ≠ []) :
+    w.primitiveRoot = t ↔ t.IsPrimitive ∧ ∃ k, w = (replicate k t).flatten := by
+  refine ⟨fun h ↦ h ▸ ⟨isPrimitive_primitiveRoot hw, exists_eq_flatten_replicate_primitiveRoot w⟩,
+    fun ⟨ht, k, hk⟩ ↦ ?_⟩
+  obtain ⟨m, hm⟩ := exists_eq_flatten_replicate_primitiveRoot w
+  have hm0 : m ≠ 0 := by rintro rfl; exact hw (by simpa using hm)
+  exact (isPrimitive_primitiveRoot hw).eq_of_flatten_replicate_eq ht hm0 (hm.symm.trans hk)
+
+/-- The primitive root of a nonzero power of a primitive word `t` is `t`. -/
+theorem IsPrimitive.primitiveRoot_flatten_replicate {t : List α} (ht : t.IsPrimitive) {k : ℕ}
+    (hk : k ≠ 0) : ((replicate k t).flatten).primitiveRoot = t := by
+  refine (primitiveRoot_eq_iff ?_).2 ⟨ht, k, rfl⟩
+  simpa [hk] using ht.ne_nil
+
+/-- A primitive word is its own primitive root. -/
+theorem IsPrimitive.primitiveRoot_eq {w : List α} (h : w.IsPrimitive) : w.primitiveRoot = w := by
+  simpa using h.primitiveRoot_flatten_replicate one_ne_zero
+
+@[simp]
+theorem primitiveRoot_eq_nil_iff {w : List α} : w.primitiveRoot = [] ↔ w = [] := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ primitiveRoot_nil⟩
+  by_contra hw
+  exact (isPrimitive_primitiveRoot hw).ne_nil h
+
+/-- A nonempty word is its own primitive root exactly when it is primitive. -/
+@[simp]
+theorem primitiveRoot_eq_self_iff {w : List α} (hw : w ≠ []) :
+    w.primitiveRoot = w ↔ w.IsPrimitive :=
+  ⟨fun h ↦ h ▸ isPrimitive_primitiveRoot hw, IsPrimitive.primitiveRoot_eq⟩
+
+/-- A nonzero power of a word has the same primitive root as the word. -/
+@[simp]
+theorem primitiveRoot_flatten_replicate {u : List α} {k : ℕ} (hk : k ≠ 0) :
+    ((replicate k u).flatten).primitiveRoot = u.primitiveRoot := by
+  by_cases hu : u = []
+  · simp [hu]
+  obtain ⟨m, hm⟩ := exists_eq_flatten_replicate_primitiveRoot u
+  refine (primitiveRoot_eq_iff (by simpa [hk] using hu)).2
+    ⟨isPrimitive_primitiveRoot hu, k * m, ?_⟩
+  conv_lhs => rw [hm]
+  exact flatten_replicate_flatten_replicate _ _ _
+
+@[simp]
+theorem primitiveRoot_primitiveRoot (w : List α) :
+    w.primitiveRoot.primitiveRoot = w.primitiveRoot := by
+  by_cases hw : w = []
+  · simp [hw]
+  · exact (isPrimitive_primitiveRoot hw).primitiveRoot_eq
+
+/-- The length of the primitive root of a word divides the length of the word. -/
+theorem length_primitiveRoot_dvd (w : List α) : w.primitiveRoot.length ∣ w.length := by
+  obtain ⟨k, hk⟩ := exists_eq_flatten_replicate_primitiveRoot w
+  refine ⟨k, ?_⟩
+  conv_lhs => rw [hk]
+  simp [Nat.mul_comm]
+
+/-- A word is the power of its primitive root with exponent the ratio of the two lengths. -/
+@[simp]
+theorem flatten_replicate_primitiveRoot (w : List α) :
+    (replicate (w.length / w.primitiveRoot.length) w.primitiveRoot).flatten = w := by
+  by_cases hw : w = []
+  · simp [hw]
+  obtain ⟨k, hk⟩ := exists_eq_flatten_replicate_primitiveRoot w
+  have hpos := length_pos_iff.2 (isPrimitive_primitiveRoot hw).ne_nil
+  have hlen : w.length = k * w.primitiveRoot.length := by
+    conv_lhs => rw [hk]
+    simp
+  rw [hlen, Nat.mul_div_cancel _ hpos, ← hk]
+
+/-- Rotating a word rotates its primitive root by the same amount. -/
+@[simp]
+theorem primitiveRoot_rotate (w : List α) (k : ℕ) :
+    (w.rotate k).primitiveRoot = w.primitiveRoot.rotate k := by
+  by_cases hw : w = []
+  · simp [hw]
+  obtain ⟨m, hm⟩ := exists_eq_flatten_replicate_primitiveRoot w
+  refine (primitiveRoot_eq_iff (by simpa using hw)).2
+    ⟨isPrimitive_rotate_iff.2 (isPrimitive_primitiveRoot hw), m, ?_⟩
+  conv_lhs => rw [hm]
+  exact rotate_flatten_replicate _ _ _
+
+/-- **Words of length `n` are powers of primitive words.** For `n ≠ 0`, sending a word of length
+`n` to its primitive root `t`, and a primitive word `t` whose length divides `n` to its power
+`t^(n / |t|)`, are mutually inverse: the words of length `n` correspond to the pairs of a divisor
+`d` of `n` and a primitive word of length `d`. -/
+noncomputable def lengthEqEquivSigmaIsPrimitive {n : ℕ} (hn : n ≠ 0) :
+    {w : List α // w.length = n} ≃
+      Σ d : n.divisors, {t : List α // t.length = d ∧ t.IsPrimitive} where
+  toFun w := ⟨⟨w.val.primitiveRoot.length, Nat.mem_divisors.2
+      ⟨by simpa only [w.property] using length_primitiveRoot_dvd w.val, hn⟩⟩,
+    w.val.primitiveRoot, rfl, isPrimitive_primitiveRoot fun h ↦ hn (by simp [← w.property, h])⟩
+  invFun t := ⟨(replicate (n / t.fst) t.snd.val).flatten, by
+    simp [t.snd.property.1, Nat.div_mul_cancel (Nat.dvd_of_mem_divisors t.fst.property)]⟩
+  left_inv w := Subtype.ext <| by
+    simpa only [w.property] using flatten_replicate_primitiveRoot w.val
+  right_inv t := by
+    have hd : n / t.fst ≠ 0 := (Nat.div_pos (Nat.divisor_le t.fst.property)
+      (Nat.pos_of_mem_divisors t.fst.property)).ne'
+    have hroot : ((replicate (n / t.fst) t.snd.val).flatten).primitiveRoot = t.snd.val :=
+      t.snd.property.2.primitiveRoot_flatten_replicate hd
+    exact Sigma.subtype_ext (Subtype.ext (by simp only [hroot, t.snd.property.1])) hroot
+
+@[simp]
+theorem coe_lengthEqEquivSigmaIsPrimitive_apply_fst {n : ℕ} (hn : n ≠ 0)
+    (w : {w : List α // w.length = n}) :
+    ((lengthEqEquivSigmaIsPrimitive hn w).fst : ℕ) = w.val.primitiveRoot.length :=
+  (rfl)
+
+@[simp]
+theorem coe_lengthEqEquivSigmaIsPrimitive_apply_snd {n : ℕ} (hn : n ≠ 0)
+    (w : {w : List α // w.length = n}) :
+    ((lengthEqEquivSigmaIsPrimitive hn w).snd : List α) = w.val.primitiveRoot :=
+  (rfl)
+
+@[simp]
+theorem coe_lengthEqEquivSigmaIsPrimitive_symm_apply {n : ℕ} (hn : n ≠ 0)
+    (t : Σ d : n.divisors, {t : List α // t.length = d ∧ t.IsPrimitive}) :
+    ((lengthEqEquivSigmaIsPrimitive hn).symm t : List α) =
+      (replicate (n / t.fst) t.snd.val).flatten :=
+  (rfl)
+
+/-- **Counting primitive words.** For `n ≠ 0`, the numbers of primitive words of length `d` over
+a finite alphabet `α`, summed over the divisors `d` of `n`, give the number `|α|ⁿ` of all words of
+length `n`. Words of length `d` are written as `List.ofFn f` for `f : Fin d → α`. -/
+theorem sum_divisors_card_isPrimitive [Finite α] {n : ℕ} (hn : n ≠ 0) :
+    ∑ d ∈ n.divisors, Nat.card {f : Fin d → α // (ofFn f).IsPrimitive} = Nat.card α ^ n := by
+  -- `List.Vector α d` is by definition the subtype of the lists of length `d`
+  have hvec (d : ℕ) : {l : List α // l.length = d} ≃ (Fin d → α) := Equiv.vectorEquivFin α d
+  -- a function `Fin d → α` whose list has property `p` is a list of length `d` with property `p`
+  have hcard (d : ℕ) (p : List α → Prop) :
+      Nat.card {f : Fin d → α // p (ofFn f)} = Nat.card {l : List α // l.length = d ∧ p l} := by
+    refine Nat.card_congr (((Equiv.vectorEquivFin α d).symm.subtypeEquiv
+      (q := fun l : {l : List α // l.length = d} ↦ p l.val) fun f ↦ ?_).trans
+        (Equiv.subtypeSubtypeEquivSubtypeInter (fun l : List α ↦ l.length = d) p))
+    -- `(Equiv.vectorEquivFin α d).symm f` is `List.Vector.ofFn f` by definition
+    exact iff_of_eq (congrArg p (Vector.toList_ofFn f).symm)
+  have hfin (d : ℕ) : Finite {l : List α // l.length = d ∧ l.IsPrimitive} := by
+    have : Finite {l : List α // l.length = d} := Finite.of_equiv _ (hvec d).symm
+    refine Finite.of_injective (fun l ↦ (⟨l.val, l.property.1⟩ : {l : List α // l.length = d}))
+      fun l l' h ↦ Subtype.ext ?_
+    simpa using h
+  rw [Finset.sum_congr rfl fun d _ ↦ hcard d IsPrimitive, ← Finset.sum_coe_sort n.divisors
+    (fun d ↦ Nat.card {l : List α // l.length = d ∧ l.IsPrimitive}), ← Nat.card_sigma,
+    ← Nat.card_congr (lengthEqEquivSigmaIsPrimitive hn), Nat.card_congr (hvec n)]
+  simp [Nat.card_fun]
+
+end List

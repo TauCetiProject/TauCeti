@@ -57,6 +57,7 @@ imaginary part `y` or at most `1 / y`, because `Im (γ • z) = Im z / |c z + d|
 public section
 
 open MeasureTheory Measure Set UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups ENNReal Pointwise
 
 namespace Subgroup

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -30,6 +31,8 @@ overlap, and are glued along the exhaustion
 
 * `TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure`: a sequence relatively compact
   in `Lᵖ(K)` for every compact `K ⊆ Ω` has a subsequence converging in `Lᵖ_loc(Ω)`.
+* `TauCeti.ae_norm_le_of_tendsto_setLIntegral_enorm_sub`: an almost everywhere bound on the norms
+  passes to a limit in `L¹_loc`.
 -/
 
 public section
@@ -86,7 +89,7 @@ theorem exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure (hΩ : IsOpen Ω)
   obtain ⟨v, hva⟩ := exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter (μ := μ) hLm hcompat
   refine ⟨v, fun K hK hKΩ => ?_, φ, hφ, fun K hK hKΩ => ?_⟩ <;>
     obtain ⟨m, hKm⟩ := hLsup K hK hKΩ
-  · exact ((Lp.memLp (a m)).ae_eq (hva m).symm).mono_measure
+  · exact ((Lp.memLp (a m)).ae_eq (Filter.EventuallyEq.symm (hva m))).mono_measure
       (Measure.restrict_mono hKm le_rfl)
   · refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hconv m)
       (fun _ => zero_le) fun j => ?_
@@ -95,5 +98,23 @@ theorem exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure (hΩ : IsOpen Ω)
           eLpNorm_mono_measure _ (Measure.restrict_mono hKm le_rfl)
       _ = eLpNorm (u (φ j) - ⇑(a m)) p (μ.restrict (L m)) :=
           eLpNorm_congr_ae (EventuallyEq.rfl.sub (hva m))
+
+omit [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X] in
+/-- **An almost everywhere bound passes to limits in `L¹_loc`.** In a σ-compact space, if
+`‖u n x‖ ≤ Λ` almost everywhere for every `n` and `∫_K ‖u n - v‖ → 0` for every compact `K`, then
+`‖v x‖ ≤ Λ` almost everywhere. On each compact set a subsequence converges almost everywhere. -/
+theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X] {v : X → F}
+    (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hv : AEStronglyMeasurable v μ) {Λ : ℝ}
+    (hΛ : ∀ n, ∀ᵐ x ∂μ, ‖u n x‖ ≤ Λ)
+    (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∀ᵐ x ∂μ, ‖v x‖ ≤ Λ := by
+  have hK (m : ℕ) : ∀ᵐ x ∂μ.restrict (compactCovering X m), ‖v x‖ ≤ Λ := by
+    obtain ⟨ns, -, hns⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
+      (μ := μ.restrict (compactCovering X m)) (fun n => (hu n).restrict) hv.restrict
+      (hlim _ (isCompact_compactCovering X m))
+    filter_upwards [hns, ae_all_iff.2 fun i => ae_restrict_of_ae (hΛ (ns i))] with x hx hxΛ
+    exact le_of_tendsto' hx.norm hxΛ
+  have h := (ae_restrict_iUnion_iff (compactCovering X) fun x => ‖v x‖ ≤ Λ).2 hK
+  rwa [iUnion_compactCovering, Measure.restrict_univ] at h
 
 end TauCeti

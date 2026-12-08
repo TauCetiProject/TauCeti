@@ -26,12 +26,17 @@ congruence, and coordinate factorization also use the derivative at the base poi
   (`Complex.affine_of_mapsTo_ball_of_norm_dslope_eq_div`) takes, and the two Tau Ceti consumers of
   that equality case — the Schwarz--Pick rigidity theorem and the classification of the disc
   rotations — reach it by exactly this route, at base point `0`.
+* `TauCeti.eventually_mul_norm_sub_le_norm_sub`: for every `c < ‖deriv f a‖`, near `a` the
+  increment `‖f w - f a‖` is at least `c * ‖w - a‖`.
 * `TauCeti.sum_add_pow_sub_smul_iterate_dslope`: Taylor's formula with divided-difference
   remainder, `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j` is the value at `a`
   of the `j`-th iterated divided difference `(swap dslope a)^[j] f` and `q_n` is the `n`-th one.
   For an analytic `f` the `c_j` are its Taylor coefficients at `a` and `q_n` is analytic.
 * `TauCeti.dslope_mul`: the product rule for divided differences.
 * `TauCeti.dslope_neg`: the divided difference of `-f` is the negative of that of `f`.
+* `TauCeti.dslope_const`, `TauCeti.dslope_id`: the divided differences of a constant and of the
+  identity are `0` and `1`.
+* `TauCeti.dslope_add`: divided differences of functions differentiable at the base point add.
 * `Filter.EventuallyEq.dslope`: divided differences at `a` of functions with the same germ at `a`
   have the same germ at `a`.
 * `TauCeti.eventuallyEq_dslope_update_of_factorization`: a local coordinate factorization
@@ -78,6 +83,24 @@ lemma norm_dslope_eq_one_of_norm_sub_map_eq {𝕜 E : Type*} [NontriviallyNormed
   rw [dslope_of_ne _ hxy, slope_def_module, norm_smul, norm_inv, hnorm,
     inv_mul_cancel₀ (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hxy))]
 
+/-- **A local lower bound on increments.** For every `c < ‖deriv f a‖`, near `a` the increment
+`‖f w - f a‖` is at least `c * ‖w - a‖`. If `f` is not differentiable at `a`, then
+`deriv f a = 0`, so `c < 0` and the bound is trivial. -/
+theorem eventually_mul_norm_sub_le_norm_sub {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {a : 𝕜} {c : ℝ}
+    (hc : c < ‖deriv f a‖) :
+    ∀ᶠ w in nhds a, c * ‖w - a‖ ≤ ‖f w - f a‖ := by
+  rcases eq_or_ne (deriv f a) 0 with hd | hd
+  · rw [hd, norm_zero] at hc
+    exact .of_forall fun w ↦
+      (mul_nonpos_of_nonpos_of_nonneg hc.le (norm_nonneg _)).trans (norm_nonneg _)
+  have hcont : ContinuousAt (dslope f a) a :=
+    continuousAt_dslope_same.2 (differentiableAt_of_deriv_ne_zero hd)
+  rw [← dslope_same] at hc
+  filter_upwards [hcont.norm.eventually (lt_mem_nhds hc)] with w hw
+  rw [← sub_smul_dslope f a w, norm_smul, mul_comm]
+  exact mul_le_mul_of_nonneg_left hw.le (norm_nonneg _)
+
 /-- **Taylor's formula with divided-difference remainder.** For every function `f` and every `n`,
 `f b = Σ_{j<n} (b - a)^j • c_j + (b - a)^n • q_n b`, where `c_j = (swap dslope a)^[j] f a` and
 `q_n = (swap dslope a)^[n] f`. This is `n` applications of `f b = f a + (b - a) • dslope f a b`.
@@ -115,6 +138,34 @@ theorem dslope_neg {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCom
   · rw [Pi.neg_apply, dslope_same, dslope_same, deriv.neg]
   · rw [Pi.neg_apply, dslope_of_ne _ hb, dslope_of_ne _ hb, slope_neg_fun, Pi.neg_apply,
       Pi.neg_apply]
+
+/-- The divided difference of a constant function vanishes. -/
+@[simp]
+theorem dslope_const {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] (c : E) (a : 𝕜) : dslope (fun _ ↦ c) a = 0 := by
+  ext b
+  rcases eq_or_ne b a with rfl | hb
+  · rw [dslope_same, deriv_const, Pi.zero_apply]
+  · rw [dslope_of_ne _ hb, slope_def_module, sub_self, smul_zero, Pi.zero_apply]
+
+/-- The divided difference of the identity is `1`. -/
+@[simp]
+theorem dslope_id {𝕜 : Type*} [NontriviallyNormedField 𝕜] (a b : 𝕜) : dslope id a b = 1 := by
+  rcases eq_or_ne b a with rfl | hb
+  · rw [dslope_same, deriv_id]
+  · rw [dslope_of_ne _ hb, slope_def_field, id, id, div_self (sub_ne_zero.2 hb)]
+
+/-- **Additivity of divided differences.** If `f` and `g` are differentiable at `a`, then
+`dslope (f + g) a b = dslope f a b + dslope g a b` for every `b`. -/
+theorem dslope_add {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f g : 𝕜 → E} {a : 𝕜} (hf : DifferentiableAt 𝕜 f a)
+    (hg : DifferentiableAt 𝕜 g a) (b : 𝕜) :
+    dslope (f + g) a b = dslope f a b + dslope g a b := by
+  rcases eq_or_ne b a with rfl | hb
+  · rw [dslope_same, dslope_same, dslope_same, deriv_add hf hg]
+  · simp only [dslope_of_ne _ hb, slope_def_module, Pi.add_apply, ← smul_add]
+    congr 1
+    abel
 
 /-- Divided differences at `a` of functions with the same germ at `a` have the same germ at `a`. -/
 theorem _root_.Filter.EventuallyEq.dslope {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
