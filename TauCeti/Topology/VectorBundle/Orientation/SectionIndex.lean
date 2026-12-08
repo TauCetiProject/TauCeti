@@ -105,8 +105,8 @@ nonzero, see `TauCeti.VectorBundleOrientation.sectionIndex_of_ne_zero`. -/
 theorem sectionIndex_of_not_isolated {z : M}
     (h : ¬ ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, s x = 0 → x = z) : o.sectionIndex hF oM hs z = 0 := by
   rw [sectionIndex, oM.localEval_of_not_isolated _ _ _ fun ⟨U, hU, hz, hUz⟩ ↦
-    h ⟨U, hU, hz, fun x hx h0 ↦ hUz x hx fun hx₀ ↦ mem_zeroSectionCompl.1 hx₀ h0⟩]
-  rfl
+    h ⟨U, hU, hz, fun x hx h0 ↦ hUz x hx fun hx₀ ↦ mem_zeroSectionCompl.1 hx₀ h0⟩,
+    ULift.zero_down]
 
 /-- **The local index along any isolating neighbourhood.** For an open neighbourhood `U` of `z`
 containing no zero of `s` other than `z`, the local index of `s` at `z` is the Kronecker pairing
@@ -137,8 +137,7 @@ theorem sectionIndex_eq {z : M} {U : Set M} (hU : IsOpen U) (hz : z ∈ U)
 
 /-- At a point where `s` is nonzero, the local index of `s` is `0`. -/
 theorem sectionIndex_of_ne_zero {z : M} (h : s z ≠ 0) : o.sectionIndex hF oM hs z = 0 := by
-  rw [sectionIndex, oM.localEval_of_mem _ _ _ (mem_zeroSectionCompl.2 h)]
-  rfl
+  rw [sectionIndex, oM.localEval_of_mem _ _ _ (mem_zeroSectionCompl.2 h), ULift.zero_down]
 
 /-- **Reversing the orientation of the bundle negates the local index.** -/
 @[simp]
