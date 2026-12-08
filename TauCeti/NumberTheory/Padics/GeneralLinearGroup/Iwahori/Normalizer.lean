@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 
 /-!
 # The normaliser of the Iwahori subgroup of `GL₂(ℚ_ℓ)`
@@ -242,26 +243,36 @@ theorem atkinLehner_mem_normalizer : atkinLehner ℓ ∈ GL2IwahoriNormalizer �
 theorem val_det_atkinLehner : (GeneralLinearGroup.det (atkinLehner ℓ) : ℚ_[ℓ]) = ℓ := by
   simp [GeneralLinearGroup.val_det_apply, Matrix.det_fin_two_of]
 
-/-- The unipotent matrix `!![1, 1; 0, 1]`, an element of `U₀(ℓ)`. -/
-private noncomputable def upperUnipotent : GL (Fin 2) ℚ_[ℓ] :=
-  GeneralLinearGroup.mkOfDetNeZero !![1, 1; 0, 1] (by simp [Matrix.det_fin_two_of])
+/-- The transvection `1 + E₀₁` is the matrix `!![1, 1; 0, 1]`. -/
+private theorem coe_transvectionUnit_zero_one :
+    (transvectionUnit (by decide : (0 : Fin 2) ≠ 1) (1 : ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
+      !![1, 1; 0, 1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
 
-/-- The unipotent matrix `!![1, 0; ℓ, 1]`, an element of `U₀(ℓ)`. -/
-private noncomputable def lowerUnipotent : GL (Fin 2) ℚ_[ℓ] :=
-  GeneralLinearGroup.mkOfDetNeZero !![1, 0; (ℓ : ℚ_[ℓ]), 1] (by simp [Matrix.det_fin_two_of])
+/-- The transvection `1 + ℓ E₁₀` is the matrix `!![1, 0; ℓ, 1]`. -/
+private theorem coe_transvectionUnit_one_zero :
+    (transvectionUnit (by decide : (1 : Fin 2) ≠ 0) (ℓ : ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
+      !![1, 0; (ℓ : ℚ_[ℓ]), 1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
 
-private theorem upperUnipotent_mem : upperUnipotent (ℓ := ℓ) ∈ GL2Iwahori ℓ := by
+/-- The transvection `!![1, 1; 0, 1]` lies in `U₀(ℓ)`. -/
+private theorem transvectionUnit_zero_one_mem :
+    transvectionUnit (by decide : (0 : Fin 2) ≠ 1) (1 : ℚ_[ℓ]) ∈ GL2Iwahori ℓ := by
   refine mem_iff.mpr ⟨GLPadicInt.mem_iff.mpr ⟨fun i j ↦ ?_, ?_⟩, ?_⟩
-  · fin_cases i <;> fin_cases j <;> simp [upperUnipotent]
-  · simp [upperUnipotent, Matrix.det_fin_two_of]
-  · simp [upperUnipotent]
+  · fin_cases i <;> fin_cases j <;> simp [Matrix.transvection]
+  · simp [Matrix.det_fin_two, Matrix.transvection]
+  · simp [Matrix.transvection]
 
-private theorem lowerUnipotent_mem : lowerUnipotent (ℓ := ℓ) ∈ GL2Iwahori ℓ := by
+/-- The transvection `!![1, 0; ℓ, 1]` lies in `U₀(ℓ)`. -/
+private theorem transvectionUnit_one_zero_mem :
+    transvectionUnit (by decide : (1 : Fin 2) ≠ 0) (ℓ : ℚ_[ℓ]) ∈ GL2Iwahori ℓ := by
   refine mem_iff.mpr ⟨GLPadicInt.mem_iff.mpr ⟨fun i j ↦ ?_, ?_⟩, ?_⟩
-  · fin_cases i <;> fin_cases j <;> simp [lowerUnipotent,
+  · fin_cases i <;> fin_cases j <;> simp [Matrix.transvection,
       inv_le_one_of_one_le₀ (by exact_mod_cast (Fact.out : ℓ.Prime).one_le : (1 : ℝ) ≤ ℓ)]
-  · simp [lowerUnipotent, Matrix.det_fin_two_of]
-  · simpa [lowerUnipotent] using Padic.norm_p_lt_one (p := ℓ)
+  · simp [Matrix.det_fin_two, Matrix.transvection]
+  · simpa [Matrix.transvection] using Padic.norm_p_lt_one (p := ℓ)
 
 /-- The entries of an element `g = !![a, b; c, d]` of the normaliser with `‖det g‖ = 1` satisfy
 `‖a‖² ≤ 1`, `‖c‖² < 1`, `‖b‖² ≤ ℓ` and `‖d‖² ≤ ℓ`. Conjugating `!![1, 1; 0, 1] ∈ U₀(ℓ)` by `g`
@@ -279,20 +290,26 @@ private theorem norm_entries_of_mem_normalizer {g : GL (Fin 2) ℚ_[ℓ]}
     intro h
     simp [h] at hdet
   -- The two conjugates.
-  have hu : ((g * upperUnipotent * g⁻¹ : GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
+  have hu : ((g * transvectionUnit (by decide : (0 : Fin 2) ≠ 1) (1 : ℚ_[ℓ]) * g⁻¹ :
+      GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![1 - a * c / D, a ^ 2 / D; -(c ^ 2 / D), 1 + a * c / D] := by
-    rw [Units.val_mul, Units.val_mul, eq_comm, Units.eq_mul_inv_iff_mul_eq, hA]
+    rw [Units.val_mul, Units.val_mul, eq_comm, Units.eq_mul_inv_iff_mul_eq, hA,
+      coe_transvectionUnit_zero_one]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [upperUnipotent] <;> field_simp <;>
+    fin_cases i <;> fin_cases j <;> simp <;> field_simp <;>
       subst hDdef <;> ring
-  have hl : ((g * lowerUnipotent * g⁻¹ : GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
+  have hl : ((g * transvectionUnit (by decide : (1 : Fin 2) ≠ 0) (ℓ : ℚ_[ℓ]) * g⁻¹ :
+      GL (Fin 2) ℚ_[ℓ]) : Matrix (Fin 2) (Fin 2) ℚ_[ℓ]) =
       !![1 + ℓ * b * d / D, -(ℓ * b ^ 2 / D); ℓ * d ^ 2 / D, 1 - ℓ * b * d / D] := by
-    rw [Units.val_mul, Units.val_mul, eq_comm, Units.eq_mul_inv_iff_mul_eq, hA]
+    rw [Units.val_mul, Units.val_mul, eq_comm, Units.eq_mul_inv_iff_mul_eq, hA,
+      coe_transvectionUnit_one_zero]
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [lowerUnipotent] <;> field_simp <;>
+    fin_cases i <;> fin_cases j <;> simp <;> field_simp <;>
       subst hDdef <;> ring
-  obtain ⟨hu', hu10⟩ := mem_iff.mp ((Subgroup.mem_normalizer_iff.mp hg _).mp upperUnipotent_mem)
-  obtain ⟨hl', hl10⟩ := mem_iff.mp ((Subgroup.mem_normalizer_iff.mp hg _).mp lowerUnipotent_mem)
+  obtain ⟨hu', hu10⟩ :=
+    mem_iff.mp ((Subgroup.mem_normalizer_iff.mp hg _).mp transvectionUnit_zero_one_mem)
+  obtain ⟨hl', hl10⟩ :=
+    mem_iff.mp ((Subgroup.mem_normalizer_iff.mp hg _).mp transvectionUnit_one_zero_mem)
   have ha := (GLPadicInt.mem_iff.mp hu').1 0 1
   have hb := (GLPadicInt.mem_iff.mp hl').1 0 1
   rw [hu] at ha hu10
