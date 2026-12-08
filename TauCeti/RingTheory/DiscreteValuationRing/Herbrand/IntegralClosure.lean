@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DiscreteValuationRing.Herbrand.Basic
 public import TauCeti.RingTheory.LocalRing.Herbrand.IntegralClosure
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.RingTheory.IntegralClosure.Action.Basic
 import TauCeti.RingTheory.IntegralClosure.Action.EmbeddingSubgroup
 
@@ -140,19 +141,9 @@ Galois, `E / K` normal): `AlgEquiv.restrictNormalHom E` maps `Gal(L/K)^v` onto `
   let eK := TauCeti.equivFixedFieldEmbeddingSubgroup K E L
   apply Subgroup.map_injective (f := MonoidHom.ofClass eK.autCongr)
     (by simpa using eK.autCongr.injective)
-  have hquot :
-      (MonoidHom.ofClass (InfiniteGalois.normalAutEquivQuotient
-          ⟨TauCeti.embeddingSubgroup K E L, TauCeti.isClosed_embeddingSubgroup K E L⟩) :
-          _ →* _) =
-        MonoidHom.ofClass (IsGalois.normalAutEquivQuotient (TauCeti.embeddingSubgroup K E L)) :=
-    MonoidHom.ext fun q ↦ QuotientGroup.induction_on q fun σ ↦ by
-      rw [MonoidHom.coe_ofClass, MonoidHom.coe_ofClass,
-        InfiniteGalois.normalAutEquivQuotient_apply
-          ⟨TauCeti.embeddingSubgroup K E L, TauCeti.isClosed_embeddingSubgroup K E L⟩ σ,
-        IsGalois.normalAutEquivQuotient_apply]
   rw [Subgroup.map_map,
     TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom K E L,
-    hquot, ← Subgroup.map_map,
+    InfiniteGalois.normalAutEquivQuotient_eq_isGalois, ← Subgroup.map_map,
     map_normalAutEquivQuotient_map_mk'_upperRamificationGroup_integralClosure A _ v,
     eK.upperRamificationGroup_integralClosure_eq_comap_autCongr v,
     Subgroup.map_comap_eq_self_of_surjective (by simpa using eK.autCongr.surjective)]

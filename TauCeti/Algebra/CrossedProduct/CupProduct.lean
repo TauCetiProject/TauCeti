@@ -313,9 +313,9 @@ theorem brauerCohomologyEquiv_quaternionClass (a b : Kˣ) :
   -- cohomologous to the cup cocycle
   rw [← BrauerGroup.crossedProductClass_quadratic hcard hgen hgenK b,
     brauerCohomologyEquiv_crossedProductClass]
-  exact TwoCocycle.inflateClass_quadratic_eq_h2MuToUnits_cup hα L hcard fun g ↦
-    (AlgEquiv.restrictNormalHom_adjoin_simple_eq_one_iff (α := (α : SeparableClosure K)) g).trans
-      (by rw [AlgEquiv.smul_units_def, Units.ext_iff]; rfl)
+  exact TwoCocycle.inflateClass_quadratic_eq_h2MuToUnits_cup hα L hcard fun g ↦ by
+    rw [AlgEquiv.restrictNormalHom_adjoin_eq_one_iff, AlgEquiv.smul_units_def, Units.ext_iff]
+    simp only [Set.mem_singleton_iff, forall_eq, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The symbol as a cup product, `ι [(a, b)] = (a) ∪ (b)`.** The identification
 `Br(K)[2] ≃ H²_cont(G_K, 𝔽₂)` sends the quaternion symbol `[(a, b)]` to the cup product of the

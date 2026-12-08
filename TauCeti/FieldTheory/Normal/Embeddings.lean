@@ -63,6 +63,10 @@ The construction combines `fixingSubgroupQuotientEquivAlgHom` with Mathlib's
   surject onto that point's orbit, with equivariance and a characteristic restriction equation.
 * `TauCeti.FieldTheory.card_fiber_embeddingToOrbit`: each fibre has cardinality the relative
   index of the fixing subgroup in the stabilizer.
+* `IntermediateField.finrank_eq_fixingSubgroup_index_of_normal`: for a separable intermediate field
+  `K` of a normal extension `M / F`, `Module.finrank F K` equals `Subgroup.index K.fixingSubgroup`,
+  adapting the normal-closure reduction of Mathlib's
+  `IntermediateField.finrank_eq_fixingSubgroup_index`.
 * `TauCeti.FieldTheory.finrank_eq_card_orbit_mul_relIndex`: for separable `K / F` in a normal
   ambient extension the field degree is the orbit cardinality times that relative index.
 * `AlgHom.card_of_normal`: for `L / F` finite separable and `M / F` normal admitting an embedding
@@ -191,6 +195,27 @@ theorem fixingSubgroup_fieldRange_conj [Normal F M] (φ ψ : L →ₐ[F] M) :
 
 end AlgHom
 
+namespace IntermediateField
+
+variable {F M : Type*} [Field F] [Field M] [Algebra F M]
+
+/-- For a separable intermediate field `K` of a normal extension `M / F`, `Module.finrank F K`
+equals `Subgroup.index K.fixingSubgroup`; both return `0` when `K / F` is infinite. This adapts the
+normal-closure reduction of Mathlib's `IntermediateField.finrank_eq_fixingSubgroup_index` from a
+Galois ambient extension `M / F` to a normal ambient extension and a separable intermediate
+field. -/
+theorem finrank_eq_fixingSubgroup_index_of_normal [Normal F M] (K : IntermediateField F M)
+    [Algebra.IsSeparable F K] : Module.finrank F K = K.fixingSubgroup.index := by
+  let E := normalClosure F K M
+  have hle : K ≤ E := le_normalClosure K
+  let K' := restrict hle
+  rw [(restrictAlgEquiv hle).toLinearEquiv.finrank_eq,
+    finrank_eq_fixingSubgroup_index, ← K'.map_fixingSubgroup_index M]
+  congr 2
+  exact lift_restrict hle
+
+end IntermediateField
+
 namespace TauCeti.FieldTheory
 
 variable {F L M : Type*} [Field F] [Field L] [Field M] [Algebra F L] [Algebra F M]
@@ -289,16 +314,8 @@ theorem finrank_eq_card_orbit_mul_relIndex [Normal F M] [Algebra.IsSeparable F K
     (h : K.fixingSubgroup ≤ MulAction.stabilizer (M ≃ₐ[F] M) x) :
     Module.finrank F K = Nat.card (MulAction.orbit (M ≃ₐ[F] M) x) *
       K.fixingSubgroup.relIndex (MulAction.stabilizer (M ≃ₐ[F] M) x) := by
-  let E := normalClosure F K M
-  have hle : K ≤ E := by
-    simpa only [fieldRange_val] using K.val.fieldRange_le_normalClosure
-  let K' := restrict hle
-  have hind : Module.finrank F K = K.fixingSubgroup.index := by
-    rw [(restrictAlgEquiv hle).toLinearEquiv.finrank_eq,
-      finrank_eq_fixingSubgroup_index, ← K'.map_fixingSubgroup_index M]
-    congr 2
-    exact lift_restrict hle
-  rw [hind, Nat.card_coe_set_eq, ← MulAction.index_stabilizer, mul_comm]
+  rw [finrank_eq_fixingSubgroup_index_of_normal K, Nat.card_coe_set_eq,
+    ← MulAction.index_stabilizer, mul_comm]
   exact (Subgroup.relIndex_mul_index h).symm
 
 /-- The orbit cardinality divides the degree of every separable intermediate field whose fixing
