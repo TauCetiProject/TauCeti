@@ -29,11 +29,12 @@ on `[0, T]`.
 The transition function of the reversed chain from reversed time `u` to reversed time `v` is
 `reversedTransition Q p T u v`, given by Bayes' formula from the propagator of `Q`: its `(i, j)`
 entry is `p (T - v) j * P(T - v, T - u) j i / p (T - u) i`. It solves the forward equation of the
-reversed rates (`hasDerivWithinAt_reversedTransition`); since it is the identity at `v = u`, it is
-the propagator of the reversed rates on `[u, T]` (`reversedTransition_eq_propagator`). For rates
-that are Q-matrices and nonnegative masses it is a stochastic matrix
-(`reversedTransition_mem_rowStochastic`). So the reversed chain is a chain driven by the reversed
-rates (`reversedTransition_forward_and_mem_rowStochastic`).
+reversed rates entry by entry (`hasDerivWithinAt_reversedTransition_apply`); since it is the
+identity at `v = u`, it is the propagator of the reversed rates on `[u, T]`
+(`reversedTransition_eq_propagator`). When the rates are Q-matrices and the masses solve the
+forward equation of `Q`, are nonnegative and do not vanish at the starting time, it is a
+stochastic matrix for `u ≤ v` (`reversedTransition_mem_rowStochastic`). So the reversed chain is
+a chain driven by the reversed rates (`reversedTransition_forward_and_mem_rowStochastic`).
 
 ## References
 
@@ -48,6 +49,10 @@ open Matrix Set
 namespace TauCeti.Probability
 
 variable {S : Type*} [Fintype S] [DecidableEq S]
+
+/-- Reflection `t ↦ T - t` maps `[0, T]` to itself. -/
+private theorem mapsTo_sub_Icc_zero (T : ℝ) : MapsTo (fun t : ℝ ↦ T - t) (Icc 0 T) (Icc 0 T) :=
+  fun _ ht ↦ sub_mem_Icc_zero_iff_right.mpr ht
 
 /-- The time-dependent reversed rates at horizon `T`, with the diagonal adjusted to give
 zero row sums. The marginal masses must be positive for the interpretation as jump rates. -/
@@ -66,8 +71,7 @@ theorem hasDerivWithinAt_timeReverse {Q : ℝ → Matrix S S ℝ} {p : ℝ → S
     (hd : HasDerivWithinAt p (p (T - s) ᵥ* Q (T - s)) (Icc 0 T) (T - s)) :
     HasDerivWithinAt (fun t ↦ p (T - t))
       (p (T - s) ᵥ* reversedRate Q p T s) (Icc 0 T) s := by
-  have hmaps : MapsTo (fun t : ℝ ↦ T - t) (Icc 0 T) (Icc 0 T) :=
-    fun _ ht ↦ sub_mem_Icc_zero_iff_right.mpr ht
+  have hmaps := mapsTo_sub_Icc_zero T
   have h := hd.scomp s ((hasDerivAt_const s T).sub (hasDerivAt_id s)).hasDerivWithinAt hmaps
   simpa only [reversedRate_def, vecMul_reversedRate _ hQ hp, sub_self, zero_sub,
     one_smul, neg_smul, Function.comp_def] using h
@@ -96,8 +100,7 @@ theorem continuousOn_reversedRate {Q : ℝ → Matrix S S ℝ} {p : ℝ → S �
     (hp : ∀ i, ContinuousOn (fun t ↦ p t i) (Icc 0 T))
     (hpnz : ∀ t ∈ Icc 0 T, ∀ i, p t i ≠ 0) :
     ContinuousOn (reversedRate Q p T) (Icc 0 T) := by
-  have hmaps : MapsTo (fun t : ℝ ↦ T - t) (Icc 0 T) (Icc 0 T) :=
-    fun _ ht ↦ sub_mem_Icc_zero_iff_right.mpr ht
+  have hmaps := mapsTo_sub_Icc_zero T
   have hc (i j : S) : ContinuousOn
       (fun t ↦ p (T - t) j * Q (T - t) j i / p (T - t) i) (Icc 0 T) :=
     (((hp j).comp (continuous_const.sub continuous_id).continuousOn hmaps).mul
@@ -141,14 +144,13 @@ theorem reversedTransition_self (Q : ℝ → Matrix S S ℝ) {p : ℝ → S → 
 `[0, T]`, `u, v ∈ [0, T]`, and `p` has derivative `p ᵥ* Q` within `[0, T]` at `T - v` with
 nonzero masses there, then `w ↦ reversedTransition Q p T u w` has derivative
 `reversedTransition Q p T u v * reversedRate Q p T v` within `[0, T]` at `v`, entry by entry. -/
-theorem hasDerivWithinAt_reversedTransition {Q : ℝ → Matrix S S ℝ} {p : ℝ → S → ℝ}
+theorem hasDerivWithinAt_reversedTransition_apply {Q : ℝ → Matrix S S ℝ} {p : ℝ → S → ℝ}
     {T u v : ℝ} (hQ : ContinuousOn Q (Icc 0 T)) (hu : u ∈ Icc 0 T) (hv : v ∈ Icc 0 T)
     (hp : HasDerivWithinAt p (p (T - v) ᵥ* Q (T - v)) (Icc 0 T) (T - v))
     (hpnz : ∀ k, p (T - v) k ≠ 0) (i j : S) :
     HasDerivWithinAt (fun w ↦ reversedTransition Q p T u w i j)
       ((reversedTransition Q p T u v * reversedRate Q p T v) i j) (Icc 0 T) v := by
-  have hmaps : MapsTo (fun t : ℝ ↦ T - t) (Icc 0 T) (Icc 0 T) :=
-    fun _ ht ↦ sub_mem_Icc_zero_iff_right.mpr ht
+  have hmaps := mapsTo_sub_Icc_zero T
   have hrefl : HasDerivWithinAt (fun w : ℝ ↦ T - w) (0 - 1) (Icc 0 T) v :=
     ((hasDerivAt_const v T).sub (hasDerivAt_id v)).hasDerivWithinAt
   have hmass := (hasDerivWithinAt_pi.1 hp j).scomp v hrefl hmaps
@@ -164,10 +166,9 @@ theorem hasDerivWithinAt_reversedTransition {Q : ℝ → Matrix S S ℝ} {p : �
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [reversedTransition_apply, transpose_apply, diagonal_mul]
     ring
-  rw [hR, reversedRate_def, diagonal_mul_reversedRate _ hpnz, Matrix.mul_sub,
-    ← Matrix.mul_assoc, ← transpose_mul, Matrix.sub_apply, mul_diagonal, mul_diagonal,
-    transpose_apply, transpose_apply]
-  simp only [Function.comp_apply, smul_eq_mul]
+  rw [hR, reversedRate_def, diagonal_mul_reversedRate _ hpnz]
+  simp only [Matrix.mul_sub, ← Matrix.mul_assoc, ← transpose_mul, Matrix.sub_apply, mul_diagonal,
+    transpose_apply, Function.comp_apply, smul_eq_mul]
   ring
 
 /-- **The reversed transition function is stochastic.** For `u ≤ v`, if `Q` is continuous and a
@@ -202,8 +203,7 @@ theorem reversedTransition_eq_propagator {Q : ℝ → Matrix S S ℝ} {p : ℝ �
     (hp : ∀ t ∈ Icc 0 T, HasDerivWithinAt p (p t ᵥ* Q t) (Icc 0 T) t)
     (hpnz : ∀ t ∈ Icc 0 T, ∀ i, p t i ≠ 0) (hu : 0 ≤ u) (hv : v ∈ Icc u T) :
     reversedTransition Q p T u v = propagator (reversedRate Q p T) u v := by
-  have hmaps : MapsTo (fun t : ℝ ↦ T - t) (Icc 0 T) (Icc 0 T) :=
-    fun _ ht ↦ sub_mem_Icc_zero_iff_right.mpr ht
+  have hmaps := mapsTo_sub_Icc_zero T
   have huT : u ∈ Icc 0 T := ⟨hu, hv.1.trans hv.2⟩
   have hsub : Icc u T ⊆ Icc 0 T := Icc_subset_Icc_left hu
   have hcont : ContinuousOn (reversedRate Q p T) (Icc 0 T) :=
@@ -212,7 +212,7 @@ theorem reversedTransition_eq_propagator {Q : ℝ → Matrix S S ℝ} {p : ℝ �
         ((continuous_apply i).comp_continuousOn hQ))
       (fun i ↦ (continuous_apply i).comp_continuousOn (HasDerivWithinAt.continuousOn hp)) hpnz
   have h := eq_mul_propagator (hcont.mono hsub) (M := reversedTransition Q p T u)
-    (fun w hw i j ↦ (hasDerivWithinAt_reversedTransition hQ huT (hsub hw)
+    (fun w hw i j ↦ (hasDerivWithinAt_reversedTransition_apply hQ huT (hsub hw)
       (hp _ (hmaps (hsub hw))) (hpnz _ (hmaps (hsub hw))) i j).mono hsub) v hv
   rwa [reversedTransition_self Q (hpnz _ (hmaps huT)), Matrix.one_mul] at h
 
@@ -231,12 +231,11 @@ theorem reversedTransition_forward_and_mem_rowStochastic {Q : ℝ → Matrix S S
         HasDerivWithinAt (fun w ↦ reversedTransition Q p T u w i j)
           ((reversedTransition Q p T u v * reversedRate Q p T v) i j) (Icc u T) v) ∧
       ∀ v ∈ Icc u T, reversedTransition Q p T u v ∈ rowStochastic ℝ S := by
-  have hmaps : MapsTo (fun t : ℝ ↦ T - t) (Icc 0 T) (Icc 0 T) :=
-    fun _ ht ↦ sub_mem_Icc_zero_iff_right.mpr ht
+  have hmaps := mapsTo_sub_Icc_zero T
   have hpnz (t : ℝ) (ht : t ∈ Icc 0 T) (i : S) : p t i ≠ 0 := (hpos t ht i).ne'
   refine ⟨reversedTransition_self Q (hpnz _ (hmaps hu)), fun v hv i j ↦ ?_, fun v hv ↦ ?_⟩
   · have hv' : v ∈ Icc 0 T := ⟨hu.1.trans hv.1, hv.2⟩
-    exact (hasDerivWithinAt_reversedTransition hQ hu hv' (hp _ (hmaps hv'))
+    exact (hasDerivWithinAt_reversedTransition_apply hQ hu hv' (hp _ (hmaps hv'))
       (hpnz _ (hmaps hv')) i j).mono (Icc_subset_Icc_left hu.1)
   · have hsub : Icc (T - v) (T - u) ⊆ Icc 0 T :=
       Icc_subset_Icc (by linarith [hv.2]) (by linarith [hu.1])
