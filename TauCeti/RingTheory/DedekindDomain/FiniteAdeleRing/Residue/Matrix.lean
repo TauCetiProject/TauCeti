@@ -20,8 +20,6 @@ correct any square matrix `a` over `Ô` to an invertible one of the form
 
 ## Main results
 
-* `IsDedekindDomain.FiniteAdeleRing.coe_algebraMap_integralAdeles`: the image of `y ∈ R` in `Ô`,
-  as a finite adele, is the image of `y` through `K`.
 * `IsDedekindDomain.FiniteAdeleRing.isUnit_of_forall_isUnit_mapMatrix_residue`: a square matrix
   over `Ô` is invertible if its reduction at every finite place is invertible.
 * `IsDedekindDomain.FiniteAdeleRing.exists_isUnit_add_mul_mul`: for square matrices `a`, `x`, `y`
@@ -52,13 +50,6 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K]
-
-/-- The image of `y ∈ R` in the integral finite adeles `Ô`, viewed as a finite adele, is the
-image of `y` in `K` viewed as a principal finite adele. -/
-theorem coe_algebraMap_integralAdeles (y : R) :
-    (algebraMap R (integralAdeles R K) y : FiniteAdeleRing R K) =
-      algebraMap K (FiniteAdeleRing R K) (algebraMap R K y) := by
-  rw [Subalgebra.coe_algebraMap, ← IsScalarTower.algebraMap_apply]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
