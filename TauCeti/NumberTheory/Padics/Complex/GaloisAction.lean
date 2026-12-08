@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Action.Invariant
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
@@ -68,6 +69,8 @@ its siblings restate them for the action instance search finds.
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
   induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from
   `PadicAlgCl p`.
+* `TauCeti.PadicComplexInt.instMulSemiringAction`, `TauCeti.PadicComplexInt.coe_smul`: `G_K` acts on
+  `𝓞_ℂ_[p]` by ring automorphisms, restricting its action on `ℂ_p`.
 
 ## References
 
@@ -197,6 +200,28 @@ theorem galoisEquiv_mul_toRingHom (σ τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 
     (galoisEquiv (σ * τ)).toRingHom =
       (galoisEquiv σ).toRingHom.comp (galoisEquiv τ).toRingHom := by
   rw [galoisEquiv_mul, RingEquiv.toRingHom_trans']
+
+/-- `Gal(PadicAlgCl p / K)` preserves `𝓞_ℂ_[p]`, as it acts on `ℂ_p` by isometries. -/
+instance isInvariantSubring :
+    IsInvariantSubring (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p].toSubring where
+  smul_mem σ x hx := (galoisEquiv σ ⟨x, hx⟩).property
+
+/-- `Gal(PadicAlgCl p / K)` acts on `𝓞_ℂ_[p]` by ring automorphisms, restricting its action on
+`ℂ_p`; `σ` acts by `galoisEquiv σ` (`TauCeti.PadicComplexInt.smul_eq_galoisEquiv`). -/
+noncomputable instance instMulSemiringAction :
+    MulSemiringAction (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] :=
+  inferInstanceAs (MulSemiringAction _ 𝓞_ℂ_[p].toSubring)
+
+/-- The action of `Gal(PadicAlgCl p / K)` on `𝓞_ℂ_[p]` is the restriction of its action on
+`ℂ_p`. -/
+@[simp]
+theorem coe_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
+    ((σ • a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ • (a : ℂ_[p]) :=
+  (rfl)
+
+theorem smul_eq_galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
+    σ • a = galoisEquiv σ a :=
+  (rfl)
 
 @[simp]
 theorem galoisEquiv_symm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :

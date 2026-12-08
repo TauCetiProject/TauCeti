@@ -23,11 +23,13 @@ group `Gal(PadicAlgCl p / ℚ_p)` of `ℚ_p` acts on the valuation ring `A = O_C
 these are its actions on `O_C♭`, on `C♭ = Frac(O_C♭)`, on `A_inf = W(O_C♭)` and on `W(C♭)`.
 
 By naturality, when `A` is `p`-adically complete the sharp map `x ↦ x♯` and Fontaine's map
-`θ : W(A♭) → A` are `G`-equivariant, and the action commutes with the inverse of the Frobenius of
-the perfect ring `A♭`.
+`θ : W(A♭) → A` are `G`-equivariant. As for any action on a perfect ring, the action commutes
+with the inverse of the Frobenius of `A♭` (`MulSemiringAction.frobeniusEquiv_symm_smul`).
 
 ## Main definitions
 
+* `PreTilt.mapMonoidHom`: `g ↦ PreTilt.map p g`, a monoid homomorphism from `G` to the ring
+  endomorphisms of `A♭`.
 * `PreTilt.instMulSemiringAction`: the action of `G` on `A♭`.
 * `PreTilt.instMulSemiringActionFractionRing`: for a group `G` and a domain `A♭`, the action of
   `G` on `Frac(A♭)`.
@@ -36,12 +38,12 @@ the perfect ring `A♭`.
 
 * `PreTilt.coeff_smul`: `G` acts on the coordinates of `A♭` through the reduction modulo `p` of its
   action on `A`.
-* `PreTilt.iterate_frobeniusEquiv_symm_smul`: the action commutes with the `p ^ n`-th root maps
-  of `A♭`.
+* `PreTilt.map_smul_of_map_smul`: an equivariant ring homomorphism `f` induces an equivariant map
+  of tilts.
 * `PreTilt.untilt_smul`: the sharp map is equivariant, `(g • x)♯ = g • x♯`.
 * `WittVector.fontaineTheta_smul`: Fontaine's map is equivariant, `θ (g • w) = g • θ w`.
-* `PreTilt.smul_algebraMap_fractionRing`, `PreTilt.map_algebraMap_fractionRing_smul`: the
-  inclusions `A♭ → Frac(A♭)` and `W(A♭) → W(Frac(A♭))` are equivariant.
+* `WittVector.map_algebraMap_fractionRing_smul`: the inclusion `W(A♭) → W(Frac(A♭))` is
+  equivariant (that `A♭ → Frac(A♭)` is equivariant is Mathlib's `algebraMap.coe_smul'`).
 
 ## References
 
@@ -53,23 +55,30 @@ public section
 
 namespace PreTilt
 
-variable {G A : Type*} [Monoid G] [CommRing A] [MulSemiringAction G A] {p : ℕ} [Fact p.Prime]
+variable {p : ℕ} [Fact p.Prime] {G A : Type*} [Monoid G] [CommRing A] [MulSemiringAction G A]
   [Fact ¬IsUnit (p : A)]
+
+variable (p G A) in
+/-- A monoid acting on `A` by ring endomorphisms maps to the ring endomorphisms of the tilt
+`A♭ = PreTilt A p`: `g` goes to the map of tilts `PreTilt.map p g` induced by `g`. -/
+noncomputable def mapMonoidHom : G →* (PreTilt A p →+* PreTilt A p) where
+  toFun g := map p (MulSemiringAction.toRingHom G A g)
+  map_one' := by
+    rw [RingHom.one_def, ← map_id]
+    exact congrArg (map p) (RingHom.ext (one_smul G))
+  map_mul' g h := by
+    rw [RingHom.mul_def, ← map_comp]
+    exact congrArg (map p) (RingHom.ext (mul_smul g h))
+
+@[simp]
+theorem mapMonoidHom_apply (g : G) :
+    mapMonoidHom p G A g = map p (MulSemiringAction.toRingHom G A g) :=
+  (rfl)
 
 /-- A monoid acting on `A` by ring endomorphisms acts on the tilt `A♭ = PreTilt A p` by ring
 endomorphisms: `g` acts by the map of tilts `PreTilt.map p g` induced by `g`. -/
 noncomputable instance instMulSemiringAction : MulSemiringAction G (PreTilt A p) :=
-  MulSemiringAction.compHom (PreTilt A p)
-    ({ toFun g := map p (MulSemiringAction.toRingHom G A g)
-       map_one' := by
-         rw [show MulSemiringAction.toRingHom G A 1 = RingHom.id A from RingHom.ext (one_smul G),
-           map_id]
-         rfl
-       map_mul' g h := by
-         rw [show MulSemiringAction.toRingHom G A (g * h) = (MulSemiringAction.toRingHom G A g).comp
-           (MulSemiringAction.toRingHom G A h) from RingHom.ext (mul_smul g h), map_comp]
-         rfl } :
-      G →* (PreTilt A p →+* PreTilt A p))
+  MulSemiringAction.compHom (PreTilt A p) (mapMonoidHom p G A)
 
 theorem smul_def (g : G) (x : PreTilt A p) :
     g • x = map p (MulSemiringAction.toRingHom G A g) x :=
@@ -86,19 +95,13 @@ theorem coeff_smul (g : G) (x : PreTilt A p) (n : ℕ) :
     coeff n (g • x) = ModP.map p (MulSemiringAction.toRingHom G A g) (coeff n x) :=
   coeff_map _ x n
 
-/-- The action of `G` commutes with the `p`-th root map of the perfect ring `A♭`. -/
-@[simp]
-theorem frobeniusEquiv_symm_smul (g : G) (x : PreTilt A p) :
-    (_root_.frobeniusEquiv (PreTilt A p) p).symm (g • x) =
-      g • (_root_.frobeniusEquiv (PreTilt A p) p).symm x :=
-  (RingHom.map_frobeniusEquiv_symm p (MulSemiringAction.toRingHom G (PreTilt A p) g) x).symm
-
-/-- The action of `G` commutes with the `p ^ n`-th root maps of the perfect ring `A♭`. -/
-theorem iterate_frobeniusEquiv_symm_smul (g : G) (x : PreTilt A p) (n : ℕ) :
-    (_root_.frobeniusEquiv (PreTilt A p) p).symm^[n] (g • x) =
-      g • (_root_.frobeniusEquiv (PreTilt A p) p).symm^[n] x :=
-  Function.Commute.iterate_left (f := (_root_.frobeniusEquiv (PreTilt A p) p).symm)
-    (g := (g • ·)) (frobeniusEquiv_symm_smul g) n x
+/-- The map of tilts `PreTilt.map p f` intertwines the actions of `G` on `A♭` and `B♭` when the
+ring homomorphism `f` intertwines its actions on `A` and `B`. -/
+theorem map_smul_of_map_smul {B : Type*} [CommRing B] [MulSemiringAction G B]
+    [Fact ¬IsUnit (p : B)] {f : A →+* B} (hf : ∀ (g : G) (a : A), f (g • a) = g • f a) (g : G)
+    (x : PreTilt A p) : map p f (g • x) = g • map p f x := by
+  rw [smul_def, smul_def, ← RingHom.comp_apply, ← RingHom.comp_apply, ← map_comp, ← map_comp]
+  exact congrArg (fun φ ↦ map p φ x) (RingHom.ext (hf g))
 
 /-- **The sharp map is equivariant**: `(g • x)♯ = g • x♯` for a `p`-adically complete ring `A`. -/
 @[simp]
@@ -118,24 +121,24 @@ noncomputable instance instMulSemiringActionFractionRing :
     MulSemiringAction G (FractionRing (PreTilt A p)) :=
   IsFractionRing.mulSemiringAction G (PreTilt A p) (FractionRing (PreTilt A p))
 
-/-- The action of `G` on `Frac(A♭)` extends its action on `A♭`. -/
-@[simp]
-theorem smul_algebraMap_fractionRing (g : G) (x : PreTilt A p) :
-    g • algebraMap (PreTilt A p) (FractionRing (PreTilt A p)) x =
-      algebraMap (PreTilt A p) (FractionRing (PreTilt A p)) (g • x) :=
-  (algebraMap.coe_smul' g x _).symm
-
-/-- The inclusion `W(A♭) → W(Frac(A♭))` is equivariant. -/
-theorem map_algebraMap_fractionRing_smul (g : G) (x : WittVector p (PreTilt A p)) :
-    WittVector.map (algebraMap (PreTilt A p) (FractionRing (PreTilt A p))) (g • x) =
-      g • WittVector.map (algebraMap (PreTilt A p) (FractionRing (PreTilt A p))) x :=
-  WittVector.map_smul_of_map_smul (fun g x ↦ (smul_algebraMap_fractionRing g x).symm) g x
-
 end FractionRing
 
 end PreTilt
 
 namespace WittVector
+
+section FractionRing
+
+variable {G A : Type*} [Group G] [CommRing A] [MulSemiringAction G A] {p : ℕ} [Fact p.Prime]
+  [Fact ¬IsUnit (p : A)] [IsDomain (PreTilt A p)]
+
+/-- The inclusion `W(A♭) → W(Frac(A♭))` is equivariant. -/
+theorem map_algebraMap_fractionRing_smul (g : G) (x : WittVector p (PreTilt A p)) :
+    map (algebraMap (PreTilt A p) (FractionRing (PreTilt A p))) (g • x) =
+      g • map (algebraMap (PreTilt A p) (FractionRing (PreTilt A p))) x :=
+  map_smul_of_map_smul (fun g x ↦ algebraMap.coe_smul' g x _) g x
+
+end FractionRing
 
 variable {G A : Type*} [Monoid G] [CommRing A] [MulSemiringAction G A] {p : ℕ} [Fact p.Prime]
   [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]

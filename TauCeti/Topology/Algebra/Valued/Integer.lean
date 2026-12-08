@@ -13,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Topology.Algebra.Valued.NormedValued
+import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
 # Integer rings of valued rings and nonarchimedean normed fields
@@ -52,8 +53,8 @@ same way an action of a monoid on `K` by isometric ring endomorphisms, such as t
   of norm at most that of one of its elements.
 * `Valued.integer.exists_eq_mul_of_linearMap_maximalIdeal`: every `𝒪[K]`-linear map
   `𝓂[K] → K` is multiplication by an element of `K`.
-* `Valued.integer.isInvariantSubring`: a monoid acting on `K` by isometric ring endomorphisms acts
-  on `𝒪[K]`.
+* `Valued.integer.isInvariantSubring`, `Valued.integer.coe_smul`: a monoid acting on `K` by
+  isometric ring endomorphisms acts on `𝒪[K]`, by the restriction of its action on `K`.
 * `RingHom.integerRestrict`: a norm-nonincreasing homomorphism of nonarchimedean fields restricts
   to a local homomorphism `𝒪[K] →+* 𝒪[L]` of valuation rings
   (`RingHom.isLocalHom_integerRestrict`), hence induces a map of residue fields.
@@ -275,18 +276,22 @@ end IntegerRestrict
 
 section Action
 
-variable {K G : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [Monoid G]
-  [MulSemiringAction G K] [IsIsometricSMul G K]
+variable {K G : Type*} [NormedField K] [IsUltrametricDist K] [Monoid G] [MulSemiringAction G K]
+  [IsIsometricSMul G K]
 
 /-- A monoid acting on a nonarchimedean field `K` by isometric ring endomorphisms preserves the
 valuation ring `𝒪[K]`, so it acts on `𝒪[K]` by ring endomorphisms
-(`IsInvariantSubring.toMulSemiringAction`), compatibly with the inclusion `𝒪[K] → K`. -/
+(`IsInvariantSubring.toMulSemiringAction`), compatibly with the inclusion `𝒪[K] → K`
+(`Valued.integer.coe_smul`). -/
 instance Valued.integer.isInvariantSubring : IsInvariantSubring G (Valued.integer K) where
-  smul_mem g x hx := by
-    rw [Valued.integer.mem_iff] at hx ⊢
-    have h := dist_smul g x 0
-    rw [smul_zero, dist_zero_right, dist_zero_right] at h
-    exact h.le.trans hx
+  smul_mem g x hx := Valued.integer.mem_iff_norm_le_one.mpr
+    ((IsIsometricSMul.norm_smul g x).trans_le (Valued.integer.mem_iff_norm_le_one.mp hx))
+
+/-- The action of `G` on `𝒪[K]` is the restriction of its action on `K`. -/
+@[simp]
+theorem Valued.integer.coe_smul (g : G) (x : Valued.integer K) :
+    ((g • x : Valued.integer K) : K) = g • (x : K) :=
+  (rfl)
 
 end Action
 

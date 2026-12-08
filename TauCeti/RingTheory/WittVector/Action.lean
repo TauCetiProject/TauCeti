@@ -22,6 +22,8 @@ multiplicatively) acts on `W(R)` by ring endomorphisms, `(n, g)` acting by `φ ^
 
 ## Main definitions
 
+* `WittVector.mapMonoidHom`: `g ↦ W(g)`, a monoid homomorphism from `G` to the ring
+  endomorphisms of `W(R)`.
 * `WittVector.mulSemiringAction`: the action of `G` on `W(R)` by ring endomorphisms.
 * `WittVector.frobeniusPowSMulHom`: the action of `ℕ × G` on `W(R)`, `(n, g) ↦ φ ^ n ∘ g`, as a
   monoid homomorphism to the ring endomorphisms of `W(R)`.
@@ -42,15 +44,24 @@ namespace WittVector
 
 variable {p : ℕ} [Fact p.Prime] {G R : Type*} [Monoid G] [CommRing R] [MulSemiringAction G R]
 
+variable (p G R) in
+/-- A monoid acting on `R` by ring endomorphisms maps to the ring endomorphisms of `W(R)`: `g` goes
+to the map `W(g)` of Witt vectors induced by `g`, which acts on every Witt coordinate. -/
+noncomputable def mapMonoidHom : G →* (WittVector p R →+* WittVector p R) where
+  toFun g := map (MulSemiringAction.toRingHom G R g)
+  map_one' := RingHom.ext fun x ↦ ext fun n ↦ by simp [map_coeff]
+  map_mul' g h := RingHom.ext fun x ↦ ext fun n ↦ by simp [map_coeff, mul_smul]
+
+@[simp]
+theorem mapMonoidHom_apply (g : G) :
+    mapMonoidHom p G R g = map (MulSemiringAction.toRingHom G R g) :=
+  (rfl)
+
 /-- A monoid acting on `R` by ring endomorphisms acts on the Witt vectors `W(R)` by ring
 endomorphisms: `g` acts by the map `W(g)` of Witt vectors induced by `g`, that is on every Witt
 coordinate. -/
 noncomputable instance mulSemiringAction : MulSemiringAction G (WittVector p R) :=
-  MulSemiringAction.compHom (WittVector p R)
-    ({ toFun g := map (MulSemiringAction.toRingHom G R g)
-       map_one' := RingHom.ext fun x ↦ ext fun n ↦ by simp [map_coeff]
-       map_mul' g h := RingHom.ext fun x ↦ ext fun n ↦ by simp [map_coeff, mul_smul] } :
-      G →* (WittVector p R →+* WittVector p R))
+  MulSemiringAction.compHom (WittVector p R) (mapMonoidHom p G R)
 
 theorem smul_def (g : G) (x : WittVector p R) :
     g • x = map (MulSemiringAction.toRingHom G R g) x :=
@@ -96,27 +107,27 @@ theorem frobeniusEquiv_symm_smul (g : G) (x : WittVector p R) :
 
 end Perfect
 
+/-- Powers of the Witt-vector Frobenius commute with the action of `G`. -/
+private theorem commute_powersHom_frobenius_mapMonoidHom (n : Multiplicative ℕ) (g : G) :
+    Commute (powersHom _ frobenius n) (mapMonoidHom p G R g) :=
+  RingHom.ext fun x ↦ by
+    simpa [RingHom.coe_pow, ← smul_def] using Function.Commute.iterate_left
+      (f := frobenius) (g := (g • ·)) (frobenius_smul g) n.toAdd x
+
 variable (p G R) in
 /-- **The action of `ℕ × G` on `W(R)`**: the monoid `ℕ × G`, with `ℕ` written multiplicatively,
 acts on `W(R)` by ring endomorphisms, `(n, g)` acting by `φ ^ n ∘ g` with `φ` the Witt-vector
 Frobenius. This is an action because `φ` commutes with the action of `G`. -/
 noncomputable def frobeniusPowSMulHom :
     Multiplicative ℕ × G →* (WittVector p R →+* WittVector p R) :=
-  MonoidHom.noncommCoprod (powersHom _ frobenius)
-    { toFun g := MulSemiringAction.toRingHom G (WittVector p R) g
-      map_one' := RingHom.ext (one_smul G)
-      map_mul' g h := RingHom.ext (mul_smul g h) }
-    fun n g ↦ RingHom.ext fun x ↦ by
-      simpa [RingHom.coe_pow] using Function.Commute.iterate_left
-        (f := frobenius) (g := (g • ·)) (frobenius_smul g) n.toAdd x
+  MonoidHom.noncommCoprod (powersHom _ frobenius) (mapMonoidHom p G R)
+    commute_powersHom_frobenius_mapMonoidHom
 
 /-- `(n, g) ∈ ℕ × G` acts on `W(R)` by `φ ^ n ∘ g`. -/
 @[simp]
-theorem frobeniusPowSMulHom_apply (n : ℕ) (g : G) (x : WittVector p R) :
-    frobeniusPowSMulHom p G R (Multiplicative.ofAdd n, g) x = frobenius^[n] (g • x) := by
-  -- `noncommCoprod` multiplies the two images, here the composite of `φ ^ n` and `g`
-  have h : frobeniusPowSMulHom p G R (Multiplicative.ofAdd n, g) =
-      frobenius ^ n * MulSemiringAction.toRingHom G (WittVector p R) g := (rfl)
-  simp [h, RingHom.coe_pow]
+theorem frobeniusPowSMulHom_apply (x : Multiplicative ℕ × G) (w : WittVector p R) :
+    frobeniusPowSMulHom p G R x w = frobenius^[x.1.toAdd] (x.2 • w) := by
+  rw [frobeniusPowSMulHom, MonoidHom.noncommCoprod_apply, RingHom.coe_mul, Function.comp_apply,
+    powersHom_apply, RingHom.coe_pow, mapMonoidHom_apply, ← smul_def]
 
 end WittVector
