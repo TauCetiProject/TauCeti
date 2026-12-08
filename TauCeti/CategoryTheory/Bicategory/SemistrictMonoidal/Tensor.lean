@@ -72,17 +72,23 @@ def tensoratorNatIso (a b c d : B) :
 /-- The joint natural isomorphism has the prescribed tensorator as each component. -/
 @[simp]
 theorem tensoratorNatIso_app (a b c d : B) (fg : (a ⟶ b) × (c ⟶ d)) :
-    (tensoratorNatIso a b c d).app fg ≍ tensorator fg.1 fg.2 := (rfl)
+    (tensoratorNatIso a b c d).app fg ≍ tensorator fg.1 fg.2 := by
+  unfold tensoratorNatIso
+  rfl
 
 /-- The forward component of joint tensorator naturality. -/
 @[simp]
 theorem tensoratorNatIso_hom_app (a b c d : B) (fg : (a ⟶ b) × (c ⟶ d)) :
-    (tensoratorNatIso a b c d).hom.app fg ≍ (tensorator fg.1 fg.2).hom := (rfl)
+    (tensoratorNatIso a b c d).hom.app fg ≍ (tensorator fg.1 fg.2).hom := by
+  unfold tensoratorNatIso
+  rfl
 
 /-- The inverse component of joint tensorator naturality. -/
 @[simp]
 theorem tensoratorNatIso_inv_app (a b c d : B) (fg : (a ⟶ b) × (c ⟶ d)) :
-    (tensoratorNatIso a b c d).inv.app fg ≍ (tensorator fg.1 fg.2).inv := (rfl)
+    (tensoratorNatIso a b c d).inv.app fg ≍ (tensorator fg.1 fg.2).inv := by
+  unfold tensoratorNatIso
+  rfl
 
 /-- The object and local-functor data of the two-variable tensor. -/
 def tensorPrelaxFunctor : PrelaxFunctor (B × B) B :=
@@ -98,25 +104,33 @@ theorem tensorPrelaxFunctor_obj (a : B × B) :
 @[simp]
 theorem tensorPrelaxFunctor_map {a b : B × B} (f : a ⟶ b) :
     (tensorPrelaxFunctor (B := B)).map f ≍
-      tensorLeftMap a.1 f.2 ≫ tensorRightMap f.1 b.2 := (rfl)
+      tensorLeftMap a.1 f.2 ≫ tensorRightMap f.1 b.2 := by
+  unfold tensorPrelaxFunctor tensorHomFunctor
+  rfl
 
 /-- Each local hom-functor is the prescribed two-variable tensor hom-functor. -/
 @[simp]
 theorem tensorPrelaxFunctor_mapFunctor (a b : B × B) :
     (tensorPrelaxFunctor (B := B)).mapFunctor a b ≍
-      tensorHomFunctor a.1 b.1 a.2 b.2 := (rfl)
+      tensorHomFunctor a.1 b.1 a.2 b.2 := by
+  unfold tensorPrelaxFunctor
+  rfl
 
 /-- The action on 2-morphisms agrees with the local tensor hom-functor. -/
 theorem tensorPrelaxFunctor_map₂_eq_map {a b : B × B} {f g : a ⟶ b} (η : f ⟶ g) :
     (tensorPrelaxFunctor (B := B)).map₂ η ≍
-      (tensorHomFunctor a.1 b.1 a.2 b.2).map η := (rfl)
+      (tensorHomFunctor a.1 b.1 a.2 b.2).map η := by
+  unfold tensorPrelaxFunctor
+  rfl
 
 /-- The two-variable tensor maps a pair of 2-morphisms to its whisker word. -/
 @[simp]
 theorem tensorPrelaxFunctor_map₂ {a b : B × B} {f g : a ⟶ b} (η : f ⟶ g) :
     (tensorPrelaxFunctor (B := B)).map₂ η ≍
       tensorLeftMap₂ a.1 η.2 ▷ tensorRightMap f.1 b.2 ≫
-        tensorLeftMap a.1 g.2 ◁ tensorRightMap₂ η.1 b.2 := (rfl)
+        tensorLeftMap a.1 g.2 ◁ tensorRightMap₂ η.1 b.2 := by
+  unfold tensorPrelaxFunctor tensorHomFunctor
+  rfl
 
 /-- The identity comparison determined by the strict tensoring identity equations. -/
 def tensorMapId (a b : B) :
@@ -197,8 +211,8 @@ theorem tensorMapComp_inv {a b c d e h : B} (f₁ : a ⟶ b) (f₂ : b ⟶ c)
         (tensorLeftMap a g₁ ≫ tensorLeftMap a g₂) ◁
           eqToHom (tensorRightMap_comp f₁ f₂ h).symm ≫
         eqToHom (tensorLeftMap_comp a g₁ g₂).symm ▷ tensorRightMap (f₁ ≫ f₂) h := by
-  simp only [tensorMapComp, Iso.trans_inv, Iso.symm_inv,
-    whiskerLeftIso_inv, whiskerRightIso_inv,
+  unfold tensorMapComp
+  simp only [Iso.trans_inv, Iso.symm_inv, whiskerLeftIso_inv, whiskerRightIso_inv,
     StrictPseudofunctor.mapComp_eq_eqToIso, eqToIso.inv, Category.assoc]
 
 /-- Up to its boundary transports, the comparison is the whiskered middle tensorator. -/
@@ -272,7 +286,9 @@ def tensorPrelaxFunctorMapId (a : B × B) :
 
 /-- The bundled identity comparison is the prescribed comparison, with its boundaries retained. -/
 theorem tensorPrelaxFunctorMapId_heq (a : B × B) :
-    tensorPrelaxFunctorMapId a ≍ tensorMapId a.1 a.2 := (rfl)
+    tensorPrelaxFunctorMapId a ≍ tensorMapId a.1 a.2 := by
+  unfold tensorPrelaxFunctorMapId
+  rfl
 
 /-- The composition comparison with endpoints expressed using the bundled tensor's own maps. -/
 def tensorPrelaxFunctorMapComp {a b c : B × B} (f : a ⟶ b) (g : b ⟶ c) :
@@ -282,7 +298,9 @@ def tensorPrelaxFunctorMapComp {a b c : B × B} (f : a ⟶ b) (g : b ⟶ c) :
 
 /-- The bundled composition comparison is the prescribed seven-cell comparison. -/
 theorem tensorPrelaxFunctorMapComp_heq {a b c : B × B} (f : a ⟶ b) (g : b ⟶ c) :
-    tensorPrelaxFunctorMapComp f g ≍ tensorMapComp f.1 g.1 f.2 g.2 := (rfl)
+    tensorPrelaxFunctorMapComp f g ≍ tensorMapComp f.1 g.1 f.2 g.2 := by
+  unfold tensorPrelaxFunctorMapComp
+  rfl
 
 /-- The binary tensor preserves the left unitor through its specified comparisons. -/
 theorem tensorPrelaxFunctor_map₂_left_unitor {a b c d : B} (f : a ⟶ b) (g : c ⟶ d) :
@@ -298,8 +316,12 @@ theorem tensorPrelaxFunctor_map₂_left_unitor {a b c d : B} (f : a ⟶ b) (g : 
         (tensorMapId a c).hom ▷ (tensorLeftMap a g ≫ tensorRightMap f d) ≫
         (λ_ (tensorLeftMap a g ≫ tensorRightMap f d)).hom
   simp only [tensorMapComp_id_fst_left, tensorMapId_hom, Strict.leftUnitor_eqToIso,
-    eqToIso.hom, PrelaxFunctor.map₂_eqToHom, eqToHom_whiskerRight,
-    whiskerLeft_eqToHom, eqToHom_trans]
+    eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
+  change (eqToHom (congrArg ((tensorLeft a).map) (Strict.id_comp g)) ▷
+    tensorRightMap (𝟙 a ≫ f) d ≫ tensorLeftMap a g ◁
+      eqToHom (congrArg ((tensorRight d).map) (Strict.id_comp f))) = _
+  rw [eqToHom_whiskerRight, whiskerLeft_eqToHom]
+  simp only [eqToHom_trans]
   -- The remaining equality transports have definitionally identical endpoints; their
   -- equality witnesses agree by proof irrelevance.
   rfl
@@ -318,8 +340,12 @@ theorem tensorPrelaxFunctor_map₂_right_unitor {a b c d : B} (f : a ⟶ b) (g :
         (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorMapId b d).hom ≫
         (ρ_ (tensorLeftMap a g ≫ tensorRightMap f d)).hom
   simp only [tensorMapComp_id_snd_right, tensorMapId_hom, Strict.rightUnitor_eqToIso,
-    eqToIso.hom, PrelaxFunctor.map₂_eqToHom, whiskerLeft_eqToHom,
-    eqToHom_whiskerRight, eqToHom_trans]
+    eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
+  change (eqToHom (congrArg ((tensorLeft a).map) (Strict.comp_id g)) ▷
+    tensorRightMap (f ≫ 𝟙 b) d ≫ tensorLeftMap a g ◁
+      eqToHom (congrArg ((tensorRight d).map) (Strict.comp_id f))) = _
+  rw [eqToHom_whiskerRight, whiskerLeft_eqToHom]
+  simp only [eqToHom_trans]
   -- As for the left unitor, only the equality witnesses of the same transport remain.
   rfl
 
