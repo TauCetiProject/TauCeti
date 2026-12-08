@@ -29,7 +29,8 @@ this ring, which is the setting of descent by `1 - ζ` for Jacobians of such cur
 The equation `y ^ n - f` is monic in `y`, so for `n ≠ 0` the ring is free of rank `n` over `K[x]`,
 with basis `1, y, …, y ^ (n - 1)`. The ring is also the standard tame cover
 `TauCeti.standardTameCover K[x] f n`, a reducible abbreviation of the same `AdjoinRoot`, so its
-`Module.Finite` instance and its rank (`TauCeti.standardTameCover_free`) apply here.
+`Module.Finite` and `Module.Free` instances and its rank (`TauCeti.standardTameCover_free`) apply
+here.
 
 If `n ≠ 0` is coprime to `deg f`, then `y ^ n - f` is irreducible over `K[x]`
 (`TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree`).
@@ -76,9 +77,6 @@ variable (K : Type*) [Field K] (n : ℕ) (f : K[X])
 with `x` the variable of `K[x]` and `y` the adjoined root. -/
 abbrev CoordinateRing : Type _ :=
   rootChart K[X] f n
-
-instance [NeZero n] : Module.Free K[X] (CoordinateRing K n f) :=
-  (standardTameCover_free K[X] f n NeZero.one_le).1
 
 /-- **The affine ring of `y ^ n = f(x)` has rank `n` over `K[x]`**, with basis
 `1, y, …, y ^ (n - 1)`. -/
