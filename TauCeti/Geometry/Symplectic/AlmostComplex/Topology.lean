@@ -50,6 +50,8 @@ equivalent, it does not depend on the choice of the norm of `V`.
   (`TauCeti.AlmostComplexStructure.continuous_rotation`). For a unit vector it has the inverse the
   rotation of `-J` (`TauCeti.AlmostComplexStructure.rotation_comp_rotation_neg`), has norm at most
   `1 + ‖J‖` (`TauCeti.AlmostComplexStructure.norm_rotation_le`) and depends `1`-Lipschitz on `J`
+  (`TauCeti.AlmostComplexStructure.norm_rotation_sub_rotation_le`). Its composites with maps `F`,
+  `F'` differ by at most `(1 + ‖J‖) ‖F - F'‖ + ‖J - J'‖ ‖F'‖`
   (`TauCeti.AlmostComplexStructure.norm_rotation_comp_sub_comp_le`).
 * `TauCeti.AlmostComplexStructure.continuous_toContinuousLinearMap_of_apply_eq`: a family of
   structures carried by an invertible linear map `L` from a continuous family, `L ∘ J'(x) =

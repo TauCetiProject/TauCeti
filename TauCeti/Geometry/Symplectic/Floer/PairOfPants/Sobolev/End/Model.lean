@@ -74,8 +74,9 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   `r⁻¹ (a - b J_t)`, the rotation of `-J_t` (`TauCeti.Floer.isInvertible_endModelRotation`,
   `TauCeti.Floer.endModelRotation_comp_endModelRotation_neg`,
   `TauCeti.Floer.endModelRotation_neg_comp_endModelRotation`; it has norm at most `1 + ‖J_t‖`,
-  `TauCeti.Floer.norm_endModelRotation_le`, and its composites with maps depend `1`-Lipschitz on
-  `J_t`, `TauCeti.Floer.norm_endModelRotation_comp_sub_comp_le`; all from the rotation of `J_t` by
+  `TauCeti.Floer.norm_endModelRotation_le`, and its composites with maps `F`, `F'` differ by at
+  most `(1 + ‖J_t‖) ‖F - F'‖ + ‖J_t - J'_t‖ ‖F'‖`,
+  `TauCeti.Floer.norm_endModelRotation_comp_sub_comp_le`; all from the rotation of `J_t` by
   the unit tangent, `TauCeti.AlmostComplexStructure.rotation`), and for continuous loops it
   depends continuously on `t` alone. Multiplication by it is therefore an isomorphism of
   `L²(ℝ × S¹, V)` (`TauCeti.CylinderSobolev.isInvertible_operatorMultiplication_comp_snd`). The

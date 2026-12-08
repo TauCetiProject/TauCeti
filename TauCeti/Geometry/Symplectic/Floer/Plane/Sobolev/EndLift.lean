@@ -33,7 +33,7 @@ into its end.
   of `J` by a unit vector (`TauCeti.AlmostComplexStructure.rotation`), so it is invertible, with
   inverse the rotation of `-J` (`TauCeti.AlmostComplexStructure.rotation_comp_rotation_neg`), has
   norm at most `1 + ‖J‖` and depends `1`-Lipschitz on `J`
-  (`TauCeti.AlmostComplexStructure.norm_rotation_comp_sub_comp_le`).
+  (`TauCeti.AlmostComplexStructure.norm_rotation_sub_rotation_le`).
 * **The operator in the end lift.** Where the structures are `J_e(t)` and the perturbation is that
   of the plane, beyond the height `2` of the end, the coefficient field of `D_u` read through the
   transfer differs from the rotation of `J_e(t, u)` composed with the coefficient field of the
