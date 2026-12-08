@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
 # Scheme-theoretic torsion levels of an abelian variety
@@ -29,18 +30,6 @@ universe u
 
 variable {K : Type u} [Field K]
 
-/-- The kernel of `ℓ ^ n`-th powers on the separable-closure points is the `ℓ ^ n`-torsion of the
-additive group of geometric points. -/
-private theorem ker_zpowGroupHom_eq_torsionBy (A : AbelianVariety K) (ℓ n : ℕ) :
-    (zpowGroupHom ((ℓ : ℤ) ^ n) : (Over.mk (Spec.map (CommRingCat.ofHom
-      (algebraMap K (SeparableClosure K)))) ⟶ A.toOver) →* _).ker =
-      (AddSubgroup.torsionBy A.geometricPoints ((ℓ ^ n : ℕ) : ℤ)).toSubgroup' := by
-  rw [Int.natCast_pow]
-  ext x
-  -- Integer scalar multiplication on the additive point group is exponentiation on points.
-  simp only [MonoidHom.mem_ker, zpowGroupHom_apply, AddSubgroup.mem_toSubgroup']
-  exact Additive.ofMul.injective.eq_iff.symm
-
 /-- The points of the scheme-theoretic `ℓ ^ n`-torsion over the separable closure form the
 `n`-th torsion level of the Tate module. -/
 noncomputable def tateModuleLevelEquiv (A : AbelianVariety K) (ℓ n : ℕ) :
@@ -48,7 +37,9 @@ noncomputable def tateModuleLevelEquiv (A : AbelianVariety K) (ℓ n : ℕ) :
       (GroupScheme.torsion (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n)).X) ≃+
         TateModuleLevel ℓ A.geometricPoints n :=
   ((GroupScheme.torsionPointsMulEquiv (CommGrp.mk A.toOver) ((ℓ : ℤ) ^ n) _).trans
-    (MulEquiv.subgroupCongr (ker_zpowGroupHom_eq_torsionBy A ℓ n))).toAdditive
+    (MulEquiv.subgroupCongr
+      (K := (AddSubgroup.torsionBy A.geometricPoints ((ℓ ^ n : ℕ) : ℤ)).toSubgroup')
+      (by rw [ker_zpowGroupHom_eq_torsionBy, Int.natCast_pow]))).toAdditive
 
 /-- The comparison sends each torsion point to its image in the abelian variety. -/
 @[simp]

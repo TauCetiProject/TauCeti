@@ -30,6 +30,9 @@ Over a commutative semiring without zero divisors, if each of finitely many elem
 nonzero multiple in a submodule `N`, then a single nonzero scalar carries all of them into `N`:
 the image of a finite family in the torsion of `M ⧸ N` has a common nonzero annihilator.
 
+The kernel of the `n`-th power map on a commutative group `G` is the `n`-torsion subgroup of
+`Additive G`.
+
 Torsion also commutes with products and additive equivalences. When `a ∣ b`, the `a`-torsion
 inside the `b`-torsion subgroup is the ambient `a`-torsion subgroup, and for a scalar `a` of a
 commutative semiring the `a`-torsion submodule is the kernel of left scalar multiplication
@@ -55,6 +58,8 @@ submodule.
   trivial.
 * `AddSubgroup.torsionBy_pow_succ_le_zmultiples`: if `A[n] ≤ ⟨n ^ k • y⟩`, then
   `A[n ^ (k + 1)] ≤ ⟨y⟩`.
+* `TauCeti.ker_zpowGroupHom_eq_torsionBy`: the kernel of the `n`-th power map on a commutative
+  group is the `n`-torsion of its additive form.
 * `TauCeti.Submodule.comap_torsion_of_comp_eq_smul`: a linear map with a left inverse up to a
   nonzerodivisor reflects torsion.
 * `LinearMap.le_comap_torsion`: a linear map sends torsion elements to torsion elements.
@@ -141,6 +146,15 @@ theorem torsionBy_pow_succ_le_zmultiples {A : Type*} [AddCommGroup A] {n : ℤ} 
 end AddSubgroup
 
 namespace TauCeti
+
+/-- The kernel of the `n`-th power map on a commutative group is the `n`-torsion subgroup of its
+additive form. -/
+theorem ker_zpowGroupHom_eq_torsionBy {G : Type*} [CommGroup G] (n : ℤ) :
+    (zpowGroupHom n : G →* G).ker = (AddSubgroup.torsionBy (Additive G) n).toSubgroup' := by
+  ext x
+  rw [MonoidHom.mem_ker, AddSubgroup.mem_toSubgroup', AddSubgroup.torsionBy,
+    Submodule.mem_toAddSubgroup, Submodule.mem_torsionBy_iff, ← ofMul_zpow, zpowGroupHom_apply,
+    ← ofMul_one, Additive.ofMul.injective.eq_iff]
 
 namespace AddSubgroup
 
