@@ -233,7 +233,10 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   let eA : Representation.Equiv
       ((forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))).obj A).ρ σ :=
     .mk (LinearEquiv.refl k k) fun g ↦ by
-      simp [A, σ, FDRep.forget₂_ρ, LinearMap.id_comp, LinearMap.comp_id]
+      apply LinearMap.ext
+      intro x
+      simp only [LinearMap.comp_apply]
+      simp [A, σ, FDRep.forget₂_ρ]
   let e₀ := ((indFDRepForgetEquiv A).trans
     (eA.ind (alternatingGroup α).subtype)).res (alternatingGroup α).subtype
   let e₁ := (Representation.indCoindEquiv σ).res (alternatingGroup α).subtype
@@ -244,9 +247,14 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
   -- Restriction of induction → coinduction → k × k → the native shrunk biproduct.
   -- Representation equalities are used only in equivariance proofs, never to cast data.
   let e := (e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm
+  have hX : X.ρ =
+      (((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
+        (indFDRep A)).ρ).comp (alternatingGroup α).subtype := by
+    rw [← FDRep.forget₂_ρ X]
+    simp [X, Rep.res, FDRep.forget₂_ρ]
   let iX : X ≅ FDRep.ofShrink (σ.prod τ) :=
     e.toLinearEquiv.toFDRepIso fun g x ↦ by
-      simpa only [X, FDRep.forget₂_ρ, Representation.Equiv.toLinearEquiv_apply,
+      simpa only [hX, Representation.Equiv.toLinearEquiv_apply,
         Representation.Equiv.coe_toIntertwiningMap] using
         Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
   let iA : FDRep.ofShrink σ ≅ A :=
