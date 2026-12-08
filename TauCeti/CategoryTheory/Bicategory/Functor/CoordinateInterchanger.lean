@@ -67,7 +67,7 @@ theorem coordinateInterchanger_inv (F : Pseudofunctor (B × D) C)
           (F.mapComp ((Bicategory.Prod.sectR a D).map g)
             ((Bicategory.Prod.sectL B d).map f)).hom := by
   unfold coordinateInterchanger
-  rfl
+  simp only [Iso.trans_inv, Iso.symm_inv, Category.assoc]
 
 /-- Naturality of coordinate interchange in the first factor's 2-cell. -/
 @[reassoc]
