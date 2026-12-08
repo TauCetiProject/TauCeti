@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Eigenvalue
 import Mathlib.Algebra.Group.Fin.Basic
+import TauCeti.Dynamics.PeriodicPts.Finite
+import TauCeti.Dynamics.PeriodicPts.FinRotate
 
 /-!
 # The critical graph of a max-plus matrix
@@ -231,19 +233,26 @@ plus is one when closed walks have nonpositive weight (`Matrix.apply_add_kleeneP
 variable {x : n → WithBot R}
 
 omit [Fintype n] [DecidableEq n] [IsStrictOrderedRing R] in
+/-- A potential that is finite at the head of a finite arc is finite at its tail. -/
+private theorem apply_ne_bot_of_apply_ne_bot (hx : ∀ u v, A u v + x v ≤ x u) {u v : n}
+    (huv : A u v ≠ ⊥) (hv : x v ≠ ⊥) : x u ≠ ⊥ :=
+  ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr ⟨huv, hv⟩) (hx u v)
+
+omit [Fintype n] [DecidableEq n] [IsStrictOrderedRing R] in
 /-- Along a closed walk of finite weight, a potential that is finite at one node is finite at
 every node. -/
 private theorem apply_ne_bot_of_cycleWeight_ne_bot (hx : ∀ u v, A u v + x v ≤ x u) {k : ℕ}
     {c : Fin (k + 1) → n} (hc : A.cycleWeight c ≠ ⊥) {s : Fin (k + 1)} (hs : x (c s) ≠ ⊥)
     (t : Fin (k + 1)) : x (c t) ≠ ⊥ := by
-  have hback {u v : n} (huv : A u v ≠ ⊥) (hv : x v ≠ ⊥) : x u ≠ ⊥ :=
-    ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr ⟨huv, hv⟩) (hx u v)
   have harc (u : Fin (k + 1)) := (A.cycleWeight_ne_bot_iff c).mp hc (u + s)
   -- Go backwards around the walk rotated to start at `s`.
   have key (u : Fin (k + 1)) : x (c (u + s)) ≠ ⊥ := by
     induction u using Fin.reverseInduction with
-    | last => exact hback (harc _) (by rwa [add_right_comm, Fin.last_add_one, zero_add])
-    | cast u ih => exact hback (harc _) (by rwa [add_right_comm, Fin.coeSucc_eq_succ])
+    | last =>
+      exact apply_ne_bot_of_apply_ne_bot hx (harc _)
+        (by rwa [add_right_comm, Fin.last_add_one, zero_add])
+    | cast u ih =>
+      exact apply_ne_bot_of_apply_ne_bot hx (harc _) (by rwa [add_right_comm, Fin.coeSucc_eq_succ])
   simpa using key (t - s)
 
 omit [Fintype n] [DecidableEq n] in
@@ -283,19 +292,12 @@ private theorem walkWeight_add_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans
     (hx : ∀ u v, A u v + x v ≤ x u) {k : ℕ} (p : Fin (k + 1) → n)
     (hp : ∀ t : Fin k, A.IsCriticalArc (p t.castSucc) (p t.succ))
     (hlast : x (p (Fin.last k)) ≠ ⊥) : A.walkWeight p + x (p (Fin.last k)) = x (p 0) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    cases p using Fin.snocCases with
-    | snoc w j =>
-      have harc : A.IsCriticalArc (w (Fin.last k)) j := by simpa using hp (Fin.last k)
-      simp only [Fin.snoc_last] at hlast
-      have hw : x (w (Fin.last k)) ≠ ⊥ :=
-        ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr ⟨harc.apply_ne_bot, hlast⟩) (hx _ _)
-      rw [walkWeight_snoc, Fin.snoc_last, Fin.snoc_apply_zero, add_assoc,
-        apply_add_eq_of_isCriticalArc h0 hx harc hw,
-        ih w (fun t ↦ by simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using hp t.castSucc)
-          hw]
+  have hfin (t : Fin (k + 1)) : x (p t) ≠ ⊥ := by
+    induction t using Fin.reverseInduction with
+    | last => exact hlast
+    | cast t ih => exact apply_ne_bot_of_apply_ne_bot hx (hp t).apply_ne_bot ih
+  exact A.walkWeight_add_eq_of_forall_add_eq x p fun t ↦
+    apply_add_eq_of_isCriticalArc h0 hx (hp t) (hfin _)
 
 omit [Fintype n] [DecidableEq n] in
 /-- If the maximum cycle mean is `0`, every closed walk of critical arcs has weight `0`. -/
@@ -405,5 +407,76 @@ theorem kleenePlus_col_eq_of_reflTransGen (h0 : IsGreatest A.cycleMeans 0) {i j 
     _ ≤ kleenePlus A l i + kleenePlus A i j := by
         gcongr
         exact A.kleenePlus_add_kleenePlus_le hA l j i
+
+section Eigenvector
+
+variable {x : n → WithBot R}
+
+/-- Along an eigenvector for the eigenvalue `0`, every entry of the Kleene plus satisfies
+`kleenePlus A l i + x i ≤ x l`. -/
+theorem IsEigenpair.kleenePlus_apply_add_le (hx : A.IsEigenpair 0 x) (l i : n) :
+    kleenePlus A l i + x i ≤ x l := by
+  simp only [kleenePlus_apply, WithBot.finset_sup_add]
+  exact Finset.sup_le fun k _ ↦ by simpa using hx.mpPow_apply_add_le k l i
+
+omit [DecidableEq n] [IsStrictOrderedRing R] in
+/-- Following maximizing arcs from a finite coordinate `l` of an eigenvector for `0` gives a walk
+of positive length from `l` that saturates the eigenvector inequalities and ends on a closed walk
+that saturates them too, the eigenvector being finite on that closed walk. -/
+private theorem IsEigenpair.exists_saturated_walk (hx : A.IsEigenpair 0 x) {l : n}
+    (hl : x l ≠ ⊥) :
+    ∃ (N : ℕ) (w : Fin (N + 2) → n) (k : ℕ) (c : Fin (k + 1) → n),
+      w 0 = l ∧ w (Fin.last (N + 1)) = c 0 ∧
+      (∀ t : Fin (N + 1), A (w t.castSucc) (w t.succ) + x (w t.succ) = x (w t.castSucc)) ∧
+      (∀ t, x (c t) ≠ ⊥) ∧ ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) = x (c t) := by
+  classical
+  let S := {i // x i ≠ ⊥}
+  have hs (s : S) := hx.exists_saturating_entry s.property
+  let f : S → S := fun s ↦ ⟨(hs s).choose, (hs s).choose_spec.1⟩
+  have hf (s : S) : A s (f s) + x (f s) = x s := by
+    have h : A s (f s) + x (f s) = (0 : R) + x s := (hs s).choose_spec.2.2
+    rwa [WithBot.coe_zero, zero_add] at h
+  let s₀ : S := ⟨l, hl⟩
+  have : Nonempty S := ⟨s₀⟩
+  obtain ⟨N, hN⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.card_pos (α := S)).ne'
+  let s : S := f^[N + 1] s₀
+  have hp : s ∈ Function.periodicPts f :=
+    Function.iterate_mem_periodicPts_of_card_le hN.le _
+  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero
+    (Function.minimalPeriod_pos_of_mem_periodicPts hp).ne'
+  refine ⟨N, fun t ↦ (f^[t.val] s₀).val, k, fun t ↦ (f^[t.val] s).val, rfl, rfl, fun t ↦ ?_,
+    fun t ↦ (f^[t.val] s).property, fun t ↦ ?_⟩
+  · simpa only [Fin.val_castSucc, Fin.val_succ, Function.iterate_succ_apply'] using hf _
+  · have hstep : f^[(t + 1).val] s = f (f^[t.val] s) := by
+      simpa only [finRotate_apply] using (Function.iterate_finRotate f s hk t).symm
+    simpa only [hstep] using hf (f^[t.val] s)
+
+open Classical in
+/-- **Eigenvectors are combinations of critical columns.** If the maximum cycle mean is `0`,
+every eigenvector `x` for the eigenvalue `0` is the max-plus combination
+`x l = max_i (kleenePlus A l i + x i)` of the columns of the Kleene plus at the critical
+nodes `i`. -/
+theorem eq_sup_kleenePlus_of_isEigenpair (h0 : IsGreatest A.cycleMeans 0)
+    (hx : A.IsEigenpair 0 x) :
+    x = fun l ↦ (univ.filter A.IsCriticalNode).sup fun i ↦ kleenePlus A l i + x i := by
+  funext l
+  refine le_antisymm ?_ (Finset.sup_le fun i _ ↦ hx.kleenePlus_apply_add_le l i)
+  by_cases hl : x l = ⊥
+  · simp [hl]
+  obtain ⟨N, w, k, c, hw0, hwc, hw, hcx, hc⟩ := hx.exists_saturated_walk hl
+  -- The closed walk `c` saturates the eigenvector inequalities, so it has weight `0`.
+  have hcrit : A.IsCriticalNode (c 0) := by
+    refine isCriticalNode_iff_exists_isCriticalCycle.mpr ⟨k, c, ?_, 0, rfl⟩
+    rw [isCriticalCycle_iff_cycleWeight_eq_zero h0]
+    simpa using A.cycleWeight_eq_of_saturated (μ := 0) c hcx fun t ↦ by
+      rw [WithBot.coe_zero, zero_add]
+      exact hc t
+  have hle := A.walkWeight_le_kleenePlus (mpPow_succ_apply_self_nonpos h0.2) (Nat.succ_pos N) w
+  refine le_sup_of_le (b := c 0) (by simpa using hcrit) ?_
+  rw [← hw0, ← A.walkWeight_add_eq_of_forall_add_eq x w hw, hwc]
+  rw [hwc] at hle
+  gcongr
+
+end Eigenvector
 
 end Matrix

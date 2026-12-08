@@ -132,6 +132,21 @@ theorem cycleWeight_map_add (A : Matrix α α R) (a : R) {k : ℕ} (c : Fin (k +
     (A.map (· + a)).cycleWeight c = A.cycleWeight c + (k + 1) • a := by
   simp [cycleWeight_def, Finset.sum_add_distrib]
 
+/-- If every arc `i → j` of a walk satisfies `M i j + x j = x i`, then the weight of the walk
+is the change of `x` between its ends: `M.walkWeight w + x (w (Fin.last k)) = x (w 0)`. -/
+theorem walkWeight_add_eq_of_forall_add_eq (A : Matrix α α R) (x : α → R) {k : ℕ}
+    (w : Fin (k + 1) → α) (h : ∀ t : Fin k, A (w t.castSucc) (w t.succ) + x (w t.succ) =
+      x (w t.castSucc)) :
+    A.walkWeight w + x (w (Fin.last k)) = x (w 0) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    cases w using Fin.snocCases with
+    | snoc w j =>
+      have hj : A (w (Fin.last k)) j + x j = x (w (Fin.last k)) := by simpa using h (Fin.last k)
+      rw [walkWeight_snoc, Fin.snoc_last, Fin.snoc_apply_zero, add_assoc, hj,
+        ih w fun t ↦ by simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using h t.castSucc]
+
 end CycleWeight
 
 section Quiver
