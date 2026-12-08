@@ -56,8 +56,10 @@ with a vector `w` gives the one-form `(w.re dy - w.im dx) c`
 (`Complex.orientation_volumeFormL_smulRight_curryLeft`).
 
 An orthonormal basis `b` of a Euclidean plane identifies the plane with `ℂ` by
-`Complex.isometryOfOrthonormal b`, and the complex coordinate so defined carries the orientation of
-`b` to the standard orientation of `ℂ` (`Complex.map_isometryOfOrthonormal_symm_orientation`). This
+`Complex.isometryOfOrthonormal b`, whose inverse sends `x` to `⟪x, b₀⟫ + i ⟪x, b₁⟫`
+(`Complex.isometryOfOrthonormal_symm_apply_eq_mk`), and the complex coordinate so defined carries
+the orientation of `b` to the standard orientation of `ℂ`
+(`Complex.map_isometryOfOrthonormal_symm_orientation`). This
 is the hypothesis under which Mathlib computes the area form, the quarter turn, the Kähler form,
 the oriented angle and the rotations of an oriented plane in a complex coordinate
 (`Orientation.areaForm_map_complex`, `Orientation.rightAngleRotation_map_complex`,
@@ -296,6 +298,15 @@ end Frame
 end Orientation
 
 namespace Complex
+
+open scoped InnerProductSpace in
+/-- The complex coordinate of `x` given by `Complex.isometryOfOrthonormal b` is
+`⟪x, b₀⟫ + i ⟪x, b₁⟫`. -/
+theorem isometryOfOrthonormal_symm_apply_eq_mk {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (b : OrthonormalBasis (Fin 2) ℝ E) (x : E) :
+    (Complex.isometryOfOrthonormal b).symm x = ⟨⟪x, b 0⟫_ℝ, ⟪x, b 1⟫_ℝ⟩ := by
+  rw [Complex.isometryOfOrthonormal_symm_apply]
+  apply Complex.ext <;> simp [b.coe_toBasis_repr_apply, b.repr_apply_apply, real_inner_comm]
 
 /-- The complex coordinate of a Euclidean plane given by an orthonormal basis `b`, the inverse of
 `Complex.isometryOfOrthonormal b`, carries the orientation of `b` to the standard orientation of
