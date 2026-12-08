@@ -201,10 +201,20 @@ theorem embeddingTuple_eq_zero_iff : κ.embeddingTuple = 0 ↔ ∀ v, κ v = 2 :
     · simp [κ.embeddingTuple_of_isReal hr, h]
     · simp [κ.embeddingTuple_of_isComplex hc, h]
 
+open scoped Classical in
+/-- The parallel weight `(n, …, n)` has exponent `n - 2` at a real embedding and `n / 2 - 1` at an
+embedding of a complex place. -/
+@[simp]
+theorem embeddingTuple_const (n : ℕ) (hn : Even n) (h2 : 2 ≤ n) (σ : F →+* ℂ) :
+    (const F n hn h2).embeddingTuple σ =
+      if (InfinitePlace.mk σ).IsReal then n - 2 else n / 2 - 1 := by
+  simp [embeddingTuple]
+
 /-- The weight `(2, …, 2)` has embedding tuple `0`. -/
 @[simp]
-theorem embeddingTuple_const_two : (const F 2 even_two le_rfl).embeddingTuple = 0 :=
-  (embeddingTuple_eq_zero_iff _).2 fun _ ↦ rfl
+theorem embeddingTuple_const_two : (const F 2 even_two le_rfl).embeddingTuple = 0 := by
+  ext σ
+  simp
 
 /-! ### The size `Δ(κ)` -/
 

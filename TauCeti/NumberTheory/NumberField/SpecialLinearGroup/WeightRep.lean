@@ -139,12 +139,14 @@ theorem weightRep_ρ_of_coe_eq_neg_one {γ : Γ} (hγ : (γ : SL(2, 𝓞 F)) = -
     ext i j
     fin_cases i <;> fin_cases j <;> simp
   rw [weightRep_ρ_apply]
+  -- the carrier of `weightRep Γ t` is by definition the tensor product of the symmetric powers
+  change _ = (-1 : ℂ) ^ (∑ σ, t σ) •
+    (LinearMap.id : (⨂[ℂ] σ : F →+* ℂ, Sym[ℂ]^(t σ) (Fin 2 → ℂ)) →ₗ[ℂ] _)
   refine PiTensorProduct.ext (MultilinearMap.ext fun v ↦ ?_)
   simp only [LinearMap.compMultilinearMap_apply, PiTensorProduct.map_tprod,
     embeddingStdRep_of_coe_eq_neg_one _ hγ, hs, symPowerRep_scalar, Units.val_neg, Units.val_one,
-    MultilinearMap.map_smul_univ, RingHom.id_apply, Finset.prod_pow_eq_pow_sum]
-  -- the right side is `(-1) ^ ∑ σ, t σ • id` applied to `⨂ v`, a scalar multiple of `⨂ v`
-  rfl
+    MultilinearMap.map_smul_univ, RingHom.id_apply, Finset.prod_pow_eq_pow_sum,
+    LinearMap.smul_apply, LinearMap.id_apply]
 
 /-- The coefficient system of an archimedean weight `κ` has dimension at most `Δ(κ)`. -/
 theorem finrank_weightRep_embeddingTuple_le (κ : ArchimedeanWeight F) :
