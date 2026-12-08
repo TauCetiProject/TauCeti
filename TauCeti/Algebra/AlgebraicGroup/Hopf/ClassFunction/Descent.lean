@@ -9,8 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.BaseChange
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.Finiteness.Descent
-import Mathlib.RingTheory.RingHom.Finite
-import TauCeti.RingTheory.TensorProduct.Descent
+import Mathlib.RingTheory.TensorProduct.Finite
 
 /-!
 # Descent of finite maps of conjugacy quotients
@@ -22,54 +21,58 @@ after a faithfully flat scalar extension, in particular after passage to a split
 
 public section
 
-open TensorProduct CategoryTheory
+open TensorProduct
 
 namespace BialgHom
 
 open TauCeti.HopfAlgebra
 
-universe u
-
-section Naturality
-
 variable {R S H L : Type*} [CommRing R] [CommRing S] [Algebra R S]
   [CommRing H] [_root_.HopfAlgebra R H] [CommRing L] [_root_.HopfAlgebra R L]
 
-/-- Pullback of class functions commutes with the flat base-change isomorphisms. -/
-theorem classFunctionsMap_comp_classFunctionsBaseChangeEquiv [Module.Flat R S]
-    (φ : H →ₐc[R] L) :
-    (classFunctionsMap (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) φ)).comp
-        (classFunctionsBaseChangeEquiv R S H).toAlgHom =
-      (classFunctionsBaseChangeEquiv R S L).toAlgHom.comp
-        (Algebra.TensorProduct.lTensor S (classFunctionsMap φ)) := by
-  apply Algebra.TensorProduct.ext'
-  intro s f
-  apply Subtype.ext
-  simp [Algebra.TensorProduct.lTensor]
+/-- Flat base change preserves finite maps of conjugacy quotients. -/
+theorem finite_classFunctionsMap_baseChange [Module.Flat R S] (φ : H →ₐc[R] L)
+    (hφ : (classFunctionsMap φ).Finite) :
+    (classFunctionsMap (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) φ)).Finite := by
+  apply AlgHom.Finite.of_comp_finite (f := (classFunctionsBaseChangeEquiv R S H).toAlgHom)
+  rw [classFunctionsMap_comp_classFunctionsBaseChangeEquiv]
+  apply AlgHom.Finite.comp (g := (classFunctionsBaseChangeEquiv R S L).toAlgHom)
+    (classFunctionsBaseChangeEquiv R S L).toRingEquiv.finite
+  let f := classFunctionsMap φ
+  have hmap : (Algebra.TensorProduct.lTensor (S := S) S f).restrictScalars R =
+      Algebra.TensorProduct.map (AlgHom.id R S) f := by ext <;> simp
+  rw [AlgHom.Finite, AlgHom.toRingHom_eq_coe, ← AlgHom.coe_restrictScalars R, hmap]
+  exact RingHom.Finite.tensorProductMap (AlgHom.Finite.id R S) hφ
 
-end Naturality
-
+attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 /-- A map of conjugacy quotients is finite exactly when its faithfully flat base change is
 finite. In particular, finiteness can be tested over an algebraic closure of the base field. -/
 @[simp]
-theorem finite_classFunctionsMap_baseChange_iff {R : Type*} {S H L : Type u}
-    [CommRing R] [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S]
-    [CommRing H] [_root_.HopfAlgebra R H] [CommRing L] [_root_.HopfAlgebra R L]
-    (φ : H →ₐc[R] L) :
+theorem finite_classFunctionsMap_baseChange_iff [Module.FaithfullyFlat R S] (φ : H →ₐc[R] L) :
     (classFunctionsMap (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) φ)).Finite ↔
       (classFunctionsMap φ).Finite := by
+  refine ⟨fun h ↦ ?_, finite_classFunctionsMap_baseChange φ⟩
+  let A := ↥(classFunctions R H)
+  let B := ↥(classFunctions R L)
   let f := classFunctionsMap φ
-  let g := classFunctionsMap (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) φ)
-  have h : (Algebra.TensorProduct.map (AlgHom.id S S) f).Finite ↔ g.Finite := by
-    apply RingHom.finite_respectsIso.arrow_mk_iso_iff
-      (f := CommRingCat.ofHom (Algebra.TensorProduct.map (AlgHom.id S S) f).toRingHom)
-      (g := CommRingCat.ofHom g.toRingHom)
-    refine Arrow.isoMk (classFunctionsBaseChangeEquiv R S H).toRingEquiv.toCommRingCatIso
-      (classFunctionsBaseChangeEquiv R S L).toRingEquiv.toCommRingCatIso ?_
-    exact CommRingCat.hom_ext <| congrArg AlgHom.toRingHom
-      (classFunctionsMap_comp_classFunctionsBaseChangeEquiv (S := S) φ)
-  exact h.symm.trans
-    ⟨RingHom.Finite.codescendsAlong_faithfullyFlat.of_tensorProduct_map (S := S) f,
-      RingHom.finite_isStableUnderBaseChange.tensorProduct_map (S := S) f⟩
+  let e := classFunctionsBaseChangeEquiv R S L
+  have hcomp := AlgHom.Finite.comp (f := (classFunctionsBaseChangeEquiv R S H).toAlgHom) h
+    (classFunctionsBaseChangeEquiv R S H).toRingEquiv.finite
+  rw [classFunctionsMap_comp_classFunctionsBaseChangeEquiv] at hcomp
+  have ht : (Algebra.TensorProduct.lTensor (S := S) S f).Finite := by
+    have := AlgHom.Finite.comp (g := e.symm.toAlgHom) e.symm.toRingEquiv.finite hcomp
+    simpa [e, ← AlgHom.comp_assoc] using this
+  algebraize [f.toRingHom]
+  -- In the pushout square, the scalar extension of f identifies with the left inclusion.
+  let cancel := (Algebra.IsPushout.cancelBaseChangeAlg R S A (S ⊗[R] A) B).symm
+  have hleft := AlgHom.Finite.comp (g := cancel.toAlgHom) cancel.toRingEquiv.finite ht
+  have heq : cancel.toAlgHom.comp (Algebra.TensorProduct.lTensor S f) =
+      Algebra.TensorProduct.includeLeft :=
+    Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R A B S
+  rw [heq] at hleft
+  have : Module.Finite (S ⊗[R] A) ((S ⊗[R] A) ⊗[A] B) := RingHom.finite_algebraMap.mp hleft
+  have : Module.FaithfullyFlat A (S ⊗[R] A) := Module.FaithfullyFlat.of_linearEquiv A _
+    (Algebra.TensorProduct.commRight R A S).symm.toLinearEquiv
+  exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat (S ⊗[R] A)
 
 end BialgHom
