@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.SpecialFunctions.Log.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -90,7 +91,10 @@ union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
 (`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
-integrals against `dt / t`.
+integrals against `dt / t`. In the other direction, the intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`,
+of mass one partition `(0, ∞)`, so a function dominated on the `n`-th of them by `g n` has
+`L^q(dt / t)` norm at most the `ℓ^q` norm of `g`
+(`TauCeti.eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log`).
 -/
 
 public section
@@ -210,17 +214,12 @@ theorem multHaar_restrict_Ioi_of_nonpos {a : ℝ} (ha : a ≤ 0) :
     multHaar.restrict (Ioi a) = multHaar :=
   Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦ ha.trans_lt ht)
 
-/-- For `t > 0`, `⌊log t⌋ = n` exactly when `t` lies in `[e ^ n, e ^ (n + 1))`. -/
-theorem floor_log_eq_iff {t : ℝ} (ht : 0 < t) (n : ℤ) :
-    ⌊Real.log t⌋ = n ↔ t ∈ Ico (Real.exp n) (Real.exp (n + 1)) := by
-  rw [Int.floor_eq_iff, Real.le_log_iff_exp_le ht, Real.log_lt_iff_lt_exp ht, mem_Ico]
-
 /-- The intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, cover `(0, ∞)`, so restricting `dt / t` to their
 union leaves it unchanged. -/
 theorem multHaar_restrict_iUnion_Ico_exp :
     multHaar.restrict (⋃ n : ℤ, Ico (Real.exp n) (Real.exp (n + 1))) = multHaar :=
   Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦
-    mem_iUnion.2 ⟨_, (floor_log_eq_iff ht _).1 rfl⟩)
+    mem_iUnion.2 ⟨_, (Real.floor_log_eq_iff_mem_Ico ht _).1 rfl⟩)
 
 instance : NullSingletonClass multHaar := by
   rw [multHaar_def]
@@ -599,6 +598,23 @@ theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c �
       ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count :=
   eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
     (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
+
+/-- **`L^q(dt / t)` norms bounded by `ℓ^q(ℤ)` norms.** If `‖f t‖ ≤ g ⌊log t⌋` for every `t > 0`,
+then `‖f‖_{L^q(dt / t)} ≤ ‖g‖_{ℓ^q}`: the intervals `[e ^ n, e ^ (n + 1))`, `n ∈ ℤ`, partition
+`(0, ∞)` and have mass one. -/
+theorem eLpNorm_multHaar_le_eLpNorm_count_of_le_floor_log {ε : Type*} [TopologicalSpace ε]
+    [ENorm ε] {f : ℝ → ε} {q : ℝ≥0∞} (hf : AEStronglyMeasurable f multHaar) {g : ℤ → ℝ≥0∞}
+    (h : ∀ t, 0 < t → ‖f t‖ₑ ≤ g ⌊Real.log t⌋) :
+    eLpNorm f q multHaar ≤ eLpNorm g q count := by
+  rw [← multHaar_restrict_iUnion_Ico_exp]
+  refine (eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (M := 1)
+    (fun _ ↦ measurableSet_Ico) (fun n ↦ ?_) hf.restrict fun n t ht ↦ ?_).trans_eq
+    (by rw [ENNReal.one_rpow, one_mul])
+  · rw [multHaar_Ico (Real.exp_pos _) (Real.exp_le_exp.2 (by linarith)), Real.log_exp,
+      Real.log_exp, add_sub_cancel_left, ENNReal.ofReal_one]
+  · have ht0 : 0 < t := (Real.exp_pos _).trans_le ht.1
+    rw [← (Real.floor_log_eq_iff_mem_Ico ht0 n).2 ht]
+    exact h t ht0
 
 end GeometricIntervals
 

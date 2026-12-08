@@ -26,6 +26,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
   `1 / s₁`.
 * `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents, and
   `TauCeti.inv_eq_of_inv_toReal_eq` its converse for nonzero exponents.
+* `TauCeti.one_sub_mul_div_add_mul_div_eq_one_of_inv_eq`: for finite `s`, the ratios `s / s₀` and
+  `s / s₁` of the real exponents have convex combination `(1 - θ) (s / s₀) + θ (s / s₁) = 1`.
 * `TauCeti.exists_inv_eq_ofReal_mul_inv_of_inv_eq`: for `s < ∞`, `1 / s₀ = r(0) / s` and
   `1 / s₁ = r(1) / s` for an affine `r ≥ 0` on `[0, 1]` with `r(θ) = 1`.
 * `TauCeti.mem_uIcc_of_inv_eq`: `s` lies between `s₀` and `s₁`.
@@ -74,6 +76,24 @@ theorem inv_toReal_eq_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0) (hθ :
   have h2 : 0 ≤ θ := hθ.1
   rwa [ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_inv, ENNReal.toReal_inv,
     ENNReal.toReal_inv] at h
+
+/-- For a finite interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁`, the ratios `s / s₀` and
+`s / s₁` of the real exponents have convex combination one:
+`(1 - θ) (s / s₀) + θ (s / s₁) = 1`, with `s / ∞` read as `0`. -/
+theorem one_sub_mul_div_add_mul_div_eq_one_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s₁ ≠ 0)
+    (hs_top : s ≠ ∞) (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) :
+    (1 - θ) * (s.toReal / s₀.toReal) + θ * (s.toReal / s₁.toReal) = 1 := by
+  have hs0 : s ≠ 0 := by
+    rw [← ENNReal.inv_ne_top, hs]
+    exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+      (ENNReal.inv_ne_top.2 hs₀), ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+      (ENNReal.inv_ne_top.2 hs₁)⟩
+  calc (1 - θ) * (s.toReal / s₀.toReal) + θ * (s.toReal / s₁.toReal)
+      = s.toReal * ((1 - θ) * s₀.toReal⁻¹ + θ * s₁.toReal⁻¹) := by ring
+    _ = 1 := by
+      rw [← inv_toReal_eq_of_inv_eq hs₀ hs₁ hθ hs,
+        mul_inv_cancel₀ (ENNReal.toReal_ne_zero.2 ⟨hs0, hs_top⟩)]
 
 /-- Conversely to `TauCeti.inv_toReal_eq_of_inv_eq`, nonzero exponents whose real exponents
 satisfy `1 / s = (1 - θ) / s₀ + θ / s₁`, with `∞` read as `0`, satisfy the same relation in

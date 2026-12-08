@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
+import TauCeti.Analysis.SpecialFunctions.Log.Floor
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -45,6 +47,10 @@ This file sets up the second mean and its basic properties.
   the second mean is definite (`TauCeti.CompatibleCouple.secondMean_eq_zero_iff`).
 * Every element of the intersection has finite second mean, at most `e` times its norm
   (`TauCeti.CompatibleCouple.secondMean_fstToSum_interFst_le`).
+* A sequence `v n` of intersection elements whose images in the sum space telescope,
+  `v n = A (n + 1) - A n` with `A n → x` at `+∞` and `A n → 0` at `-∞`, gives a mean
+  representation of `x` equal to `v n` on `[e ^ n, e ^ (n + 1))`, provided it is integrable
+  (`TauCeti.CompatibleCouple.isMeanRepresentation_comp_floor_log`).
 * For `0 < θ < 1`, `1 ≤ p₀, p₁` and at least one finite exponent, the intersection is dense for
   the second mean (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`).
   Truncating a mean representation `u` of `x` to `[1 / (n + 1), n + 1]` gives elements of
@@ -615,6 +621,52 @@ theorem isMeanRepresentation_indicator [CompleteSpace X₀] [CompleteSpace X₁]
     exact (integrableOn_const (C := C.fstToSum (C.interFst v)) (hμs ▸ ENNReal.one_ne_top)
       eNorm_ne_top).integrable_indicator hs
   · rw [h, integral_indicator_const _ hs, measureReal_def, hμs, ENNReal.toReal_one, one_smul]
+
+/-- **Telescoping mean representations.** If the values `v n` of an intersection-valued sequence
+are the increments `A (n + 1) - A n` of a sequence in the sum space tending to `x` at `+∞` and to
+`0` at `-∞`, then the function equal to `v n` on `[e ^ n, e ^ (n + 1))` represents `x`, provided it
+is integrable in the sum space. -/
+theorem isMeanRepresentation_comp_floor_log [CompleteSpace C.SumSpace]
+    {v : ℤ → C.inter} {A : ℤ → C.SumSpace}
+    (hv : ∀ n, C.fstToSum (C.interFst (v n)) = A (n + 1) - A n)
+    (hA : Tendsto (fun N : ℕ ↦ A N) atTop (𝓝 x)) (hA' : Tendsto (fun N : ℕ ↦ A (-N)) atTop (𝓝 0))
+    (hint : Integrable (fun t ↦ C.fstToSum (C.interFst (v ⌊Real.log t⌋))) multHaar) :
+    C.IsMeanRepresentation (fun t ↦ v ⌊Real.log t⌋) x := by
+  refine isMeanRepresentation_iff.2 ⟨(StronglyMeasurable.of_discrete.comp_measurable
+    Real.measurable_log.floor).aestronglyMeasurable, hint, ?_⟩
+  set s : ℤ → Set ℝ := fun n ↦ Ico (Real.exp n) (Real.exp (n + 1))
+  have hpos (n : ℤ) {t : ℝ} (ht : t ∈ s n) : 0 < t := (Real.exp_pos _).trans_le ht.1
+  have hdisj : Pairwise (Function.onFun Disjoint s) := fun m n hmn ↦
+    Set.disjoint_left.2 fun t hm hn ↦ hmn
+      (((Real.floor_log_eq_iff_mem_Ico (hpos m hm) m).2 hm).symm.trans
+        ((Real.floor_log_eq_iff_mem_Ico (hpos n hn) n).2 hn))
+  -- each interval has mass one, and the representation is constant there
+  have hset (n : ℤ) : ∫ t in s n, C.fstToSum (C.interFst (v ⌊Real.log t⌋)) ∂multHaar =
+      A (n + 1) - A n := by
+    rw [setIntegral_congr_fun measurableSet_Ico (g := fun _ ↦ C.fstToSum (C.interFst (v n)))
+      fun t ht ↦ by simp only [(Real.floor_log_eq_iff_mem_Ico (hpos n ht) n).2 ht],
+      setIntegral_const, measureReal_def,
+      multHaar_Ico (Real.exp_pos _) (Real.exp_le_exp.2 (by linarith)), Real.log_exp,
+      Real.log_exp, add_sub_cancel_left, ENNReal.ofReal_one, ENNReal.toReal_one, one_smul, hv]
+  have hsum : HasSum (fun n ↦ A (n + 1) - A n)
+      (∫ t, C.fstToSum (C.interFst (v ⌊Real.log t⌋)) ∂multHaar) := by
+    have h := hasSum_integral_iUnion (fun n ↦ measurableSet_Ico) hdisj hint.integrableOn
+    rw [multHaar_restrict_iUnion_Ico_exp] at h
+    convert h using 1
+    exact (funext hset).symm
+  -- the symmetric partial sums telescope to `A N - A (-N)`
+  have hpartial (N : ℕ) : ∑ k ∈ Finset.range N, ((A ((k : ℤ) + 1) - A k) +
+      (A (-((k : ℤ) + 1) + 1) - A (-((k : ℤ) + 1)))) = A N - A (-N) := by
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      have hN : -((N : ℤ) + 1) + 1 = -N := by ring
+      rw [Finset.sum_range_succ, ih, hN]
+      push_cast
+      abel
+  have hlim := hsum.nat_add_neg_add_one.tendsto_sum_nat
+  simp only [hpartial] at hlim
+  exact tendsto_nhds_unique hlim (by simpa using hA.sub hA')
 
 /-- Every element `v` of the intersection, viewed in the sum space, has second mean at most
 `e ‖v‖` for `0 ≤ θ ≤ 1`: it is represented by `v` times the indicator of `[1, e]`, an interval
