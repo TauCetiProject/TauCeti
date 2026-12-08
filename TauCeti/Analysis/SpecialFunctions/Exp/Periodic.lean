@@ -67,6 +67,7 @@ Two logarithms of the same number differ by `2 π i k` for an integer `k`, so di
   `Im τ ≠ 0`, `exp (2 π i (x τ + y)) = 1` if and only if `x = 0` and `y` is an integer.
 * `Complex.exists_div_two_pi_I_smul_eq_add_zsmul`: if `exp a = exp b`, then
   `(a / 2πi) • v = (b / 2πi) • v + k • v` for an integer `k`.
+* `Complex.div_two_pi_I_smul_nsmul`: `(a / 2πi) • (m • v) = ((m * a) / 2πi) • v`.
 * `Complex.exp_log_add_inv_mul_log_div_pow`: `exp (log z₀ + (1 / m) log (t / z₀ ^ m))` is an
   `m`-th root of every `t ≠ 0`.
 * `TauCeti.expTwoPiIMulHom`: the exponential `x ↦ exp (2 π i x)` as a homomorphism from `ℂ`
@@ -268,6 +269,13 @@ theorem exists_div_two_pi_I_smul_eq_add_zsmul {E : Type*} [AddCommGroup E] [Modu
   refine ⟨k, ?_⟩
   have h2 : (2 * π * I : ℂ) ≠ 0 := two_pi_I_ne_zero
   rw [hk, ← Int.cast_smul_eq_zsmul ℂ, ← add_smul, add_div, mul_div_cancel_right₀ _ h2]
+
+/-- Moving a natural-number factor out of a vector into the numerator of
+`(a / (2 * π * I)) • (m • v)`. -/
+theorem div_two_pi_I_smul_nsmul {E : Type*} [AddCommMonoid E] [Module ℂ E]
+    (a : ℂ) (m : ℕ) (v : E) :
+    (a / (2 * π * I)) • (m • v) = (((m : ℂ) * a) / (2 * π * I)) • v := by
+  rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul, div_mul_eq_mul_div, mul_comm a (m : ℂ)]
 
 /-- A branch of the `m`-th root near `z₀ ^ m`: `exp (log z₀ + (1 / m) log (t / z₀ ^ m))` is an
 `m`-th root of every `t ≠ 0`. -/
