@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 # Flips of bilinear forms
 
 Over any commutative ring, subtracting the flipped alternating form doubles its values. The
-right map `w ↦ B(-, w)` of a bilinear form stays surjective when the form is transported along a
-linear equivalence.
+flip of a bilinear form transported along a linear equivalence is the transported flip, and its
+right map `w ↦ B(-, w)` stays surjective.
 -/
 
 public section
@@ -31,10 +31,17 @@ end LinearMap.BilinForm.IsAlt
 
 namespace LinearMap.BilinForm
 
+variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
+  [Module R M']
+
+/-- Transporting a bilinear form along a linear equivalence commutes with flipping it. -/
+theorem congr_flip (e : M ≃ₗ[R] M') (B : LinearMap.BilinForm R M) :
+    (congr e B).flip = congr e B.flip :=
+  LinearMap.ext₂ fun _ _ ↦ by simp [congr_apply]
+
 /-- Transporting a bilinear form along a linear equivalence preserves the surjectivity of its
 right map `w ↦ B(-, w)` onto the dual. -/
-theorem surjective_flip_congr {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    [AddCommMonoid M'] [Module R M'] (e : M ≃ₗ[R] M') {B : LinearMap.BilinForm R M}
+theorem congr_flip_surjective (e : M ≃ₗ[R] M') {B : LinearMap.BilinForm R M}
     (hB : Function.Surjective B.flip) : Function.Surjective (congr e B).flip := by
   intro φ
   obtain ⟨v, hv⟩ := hB (φ ∘ₗ e.toLinearMap)

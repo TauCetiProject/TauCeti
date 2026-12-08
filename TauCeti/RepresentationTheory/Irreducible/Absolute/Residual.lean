@@ -64,8 +64,8 @@ theorem span_range_eq_top_of_isAbsolutelyIrreducible_baseChange
     Submodule.restrictScalars_eq_top_iff]
   let e := (LinearMap.isBaseChange_baseChangeHom A (ResidueField A) V V).equiv
   have he : ∀ g, e.symm ((ρ.baseChange (ResidueField A)) g) = 1 ⊗ₜ ρ g := fun g ↦ by
-    rw [LinearEquiv.symm_apply_eq, IsBaseChange.equiv_tmul, one_smul, baseChange_apply]
-    rfl
+    rw [LinearEquiv.symm_apply_eq, IsBaseChange.equiv_tmul, one_smul, baseChange_apply,
+      LinearMap.baseChangeHom_apply]
   have hrange : (TensorProduct.mk A (ResidueField A) (Module.End A V) 1) ∘ ρ =
       e.symm ∘ ρ.baseChange (ResidueField A) := funext fun g ↦ (he g).symm
   have key := Submodule.map_span e.symm.toLinearMap (Set.range (ρ.baseChange (ResidueField A)))
