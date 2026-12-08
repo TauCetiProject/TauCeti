@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
-import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.Apollonius
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Heun.Moebius
 
 /-!
@@ -23,17 +23,17 @@ belonging to `z ↦ z/a` and to `z ↦ z/(z - 1)` (DLMF 31.3.12–31.3.13).
 
 For `z ↦ z/a` the two Maclaurin series agree term by term, because the coefficients satisfy
 `cⱼ(a⁻¹, q/a; α, β, γ, ε) = aʲ cⱼ(a, q; α, β, γ, δ)`; the identity therefore holds for all
-parameters and every `z`, including the junk values of `TauCeti.heunLocal` outside its disc of
-convergence. For `z ↦ z/(z - 1)` both sides are solutions of Heun's equation that are analytic at
-`0` with value `1`, so they agree near `0` by the uniqueness of the local solution, and then on the
-set where `‖z‖ < min 1 ‖a‖` and `‖z/(z - 1)‖ < min 1 ‖a/(a - 1)‖` by the identity theorem: this
-set is the intersection of a disc with a disc or a half-plane, hence convex.
+parameters and every `z`, wherever the series converges and also when it diverges, in which case
+both sides take Lean's junk value. For `z ↦ z/(z - 1)`, when `γ ∉ {0, -1, -2, …}`, both sides
+are solutions of Heun's equation that are analytic at `0` with value `1`, so they agree near `0`
+by the uniqueness of the local solution, and then on the set where `‖z‖ < min 1 ‖a‖` and
+`‖z/(z - 1)‖ < min 1 ‖a/(a - 1)‖` by the identity theorem: this set is the intersection of a disc
+with a disc or a half-plane, hence convex.
 
 ## Main results
 
 * `TauCeti.heunLocalCoeff_inv`: the coefficients of `Hl(a⁻¹, q/a; α, β, γ, ε; ·)` are `aʲ` times
   those of `Hl(a, q; α, β, γ, δ; ·)`.
-* `TauCeti.heunLocal_zero_left`: `Hl(0, q; α, β, γ, δ; z) = 1`, a junk value.
 * `TauCeti.heunLocal_eq_div`: `Hl(a, q; α, β, γ, δ; z) = Hl(a⁻¹, q/a; α, β, γ, ε; z/a)`
   (DLMF 31.3.12).
 * `TauCeti.heunLocal_eq_div_sub_one`: for `γ ∉ {0, -1, -2, …}`, `‖z‖ < min 1 ‖a‖` and
@@ -94,14 +94,6 @@ theorem heunLocalCoeff_inv (a q α β γ δ : ℂ) (j : ℕ) :
     field_simp
     ring
 
-/-- For `a = 0` every coefficient of `Hl` of positive index is `x / 0 = 0`, so
-`Hl(0, q; α, β, γ, δ; z) = 1` for every `z`. -/
-@[simp] theorem heunLocal_zero_left (q α β γ δ z : ℂ) : heunLocal 0 q α β γ δ z = 1 := by
-  rw [heunLocal_def, tsum_eq_single 0 fun j hj ↦ by
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
-    rw [heunLocalCoeff_zero_left_succ, zero_mul]]
-  rw [heunLocalCoeff_zero, pow_zero, mul_one]
-
 /-- **`Hl` under `z ↦ z/a`** (DLMF 31.3.12; Ronveaux Part A, (3.4.3)):
 `Hl(a, q; α, β, γ, δ; z) = Hl(a⁻¹, q/a; α, β, γ, ε; z/a)` with `ε = α + β + 1 - γ - δ`. The two
 series agree term by term, so the identity holds for all parameters and every `z`: both sides are
@@ -117,47 +109,23 @@ theorem heunLocal_eq_div (a q α β γ δ z : ℂ) :
 
 /-! ### The homography `z ↦ z/(z - 1)` -/
 
-/-- For `r ≤ 1`, the set of the `z` with `‖z‖ < r` and `‖z/(z - 1)‖ < s` is the intersection of
-the disc `‖z‖ < r` with the region `‖z‖ < s ‖z - 1‖`. -/
-private theorem setOf_norm_lt_and_norm_div_sub_one_lt {r : ℝ} (hr : r ≤ 1) (s : ℝ) :
-    {z : ℂ | ‖z‖ < r ∧ ‖z / (z - 1)‖ < s} = ball 0 r ∩ {z | ‖z - 0‖ < s * ‖z - 1‖} := by
-  ext z
-  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, mem_ball_zero_iff, sub_zero]
-  refine and_congr_right fun hz ↦ ?_
-  have hz1 : 0 < ‖z - 1‖ := norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ by
-    rw [h, norm_one] at hz
-    exact absurd hz (not_lt.2 hr))
-  rw [norm_div, div_lt_iff₀ hz1]
-
 /-- For `γ ∉ {0, -1, -2, …}`, the right-hand side of DLMF 31.3.13 solves Heun's equation on the
-set where `‖z‖ < min 1 ‖a‖` and `‖z/(z - 1)‖ < min 1 ‖a/(a - 1)‖`, minus `0`. For `a = 0` and
-`a = 1` this set is empty. -/
-private theorem isHeunSolutionOn_heunLocal_div_sub_one (hγ : ∀ n : ℕ, γ ≠ -n) :
+set where `‖z‖ < min 1 ‖a‖` and `‖z/(z - 1)‖ < min 1 ‖a/(a - 1)‖`, minus `0`. -/
+private theorem isHeunSolutionOn_heunLocal_div_sub_one (hγ : ∀ n : ℕ, γ ≠ -n) (ha : a ≠ 1)
+    (hDopen : IsOpen {z : ℂ | ‖z‖ < min 1 ‖a‖ ∧
+      ‖z / (z - 1)‖ < min 1 ‖a / (a - 1)‖}) :
     IsHeunSolutionOn a q α β γ δ
       (fun z ↦ (1 - z) ^ (-α) * heunLocal (a / (a - 1)) (-(q - a * α * γ) / (a - 1)) α
         (α + 1 - δ) γ (α + 1 - β) (z / (z - 1)))
       ({z : ℂ | ‖z‖ < min 1 ‖a‖ ∧ ‖z / (z - 1)‖ < min 1 ‖a / (a - 1)‖} \ {0}) := by
-  rcases eq_or_ne a 1 with rfl | ha
-  · have hempty (z : ℂ) : ¬ ‖z / (z - 1)‖ < min 1 ‖(1 : ℂ) / (1 - 1)‖ := by
-      rw [sub_self, div_zero, norm_zero, min_eq_right zero_le_one]
-      exact not_lt.2 (norm_nonneg _)
-    exact isHeunSolutionOn_iff.2 ⟨fun z hz ↦ absurd hz.1.2 (hempty z),
-      fun z hz ↦ absurd hz.1.2 (hempty z)⟩
-  have hopen : IsOpen {z : ℂ | ‖z‖ < min 1 ‖a‖ ∧ ‖z / (z - 1)‖ < min 1 ‖a / (a - 1)‖} := by
-    rw [setOf_norm_lt_and_norm_div_sub_one_lt (min_le_left _ _)]
-    exact isOpen_ball.inter (isOpen_lt (by fun_prop) (by fun_prop))
-  refine heun_moebius_div_sub_one ha (hopen.sdiff isClosed_singleton) (fun z hz ↦ ?_)
+  refine heun_moebius_div_sub_one ha (hDopen.sdiff isClosed_singleton) (fun z hz ↦ ?_)
     (fun z hz ↦ ?_) ((isHeunSolutionOn_heunLocal hγ).mono ?_)
   · have hzb : z ∈ ball (0 : ℂ) (min 1 ‖a‖) := mem_ball_zero_iff.2 hz.1.1
     exact ⟨hz.2, ne_of_mem_of_not_mem hzb (by simp)⟩
-  · refine mem_slitPlane_iff.2 (Or.inl ?_)
-    have h := (re_le_norm z).trans_lt (hz.1.1.trans_le (min_le_left _ _))
-    rw [sub_re, one_re]
-    linarith
+  · exact one_sub_mem_slitPlane_of_norm_lt_one (hz.1.1.trans_le (min_le_left _ _))
   · rintro _ ⟨z, hz, rfl⟩
-    have hz1 : z ≠ 1 := ne_of_mem_of_not_mem (mem_ball_zero_iff.2 hz.1.1 :
-      z ∈ ball (0 : ℂ) (min 1 ‖a‖)) (by simp)
-    exact ⟨mem_ball_zero_iff.2 hz.1.2, div_ne_zero hz.2 (sub_ne_zero.2 hz1)⟩
+    exact ⟨mem_ball_zero_iff.2 hz.1.2,
+      div_ne_zero hz.2 (sub_one_ne_zero_of_norm_lt_one (hz.1.1.trans_le (min_le_left _ _)))⟩
 
 /-- **`Hl` under `z ↦ z/(z - 1)`** (DLMF 31.3.13; Ronveaux Part A, (3.4.5)–(3.4.11)): for
 `γ ∉ {0, -1, -2, …}`, `‖z‖ < min 1 ‖a‖` and `‖z/(z - 1)‖ < min 1 ‖a/(a - 1)‖`,
@@ -195,20 +163,15 @@ theorem heunLocal_eq_div_sub_one (hγ : ∀ n : ℕ, γ ≠ -n) {z : ℂ} (hz : 
       (z / (z - 1)) with hG
   have hGa : AnalyticOnNhd ℂ G D := fun u hu ↦ by
     have hu1 : ‖u‖ < 1 := hu.1.trans_le (min_le_left _ _)
-    have hu1' : u - 1 ≠ 0 := sub_ne_zero.2 fun h ↦ by
-      rw [h, norm_one] at hu1
-      exact lt_irrefl _ hu1
-    have hslit : 1 - u ∈ slitPlane := mem_slitPlane_iff.2 (Or.inl (by
-      have h := (re_le_norm u).trans_lt hu1
-      rw [sub_re, one_re]
-      linarith))
+    have hu1' : u - 1 ≠ 0 := sub_one_ne_zero_of_norm_lt_one hu1
+    have hslit : 1 - u ∈ slitPlane := one_sub_mem_slitPlane_of_norm_lt_one hu1
     exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hslit).mul
       ((analyticOnNhd_heunLocal _ (mem_ball_zero_iff.2 hu.2)).comp_of_eq
         (analyticAt_id.div (analyticAt_id.sub analyticAt_const) hu1') rfl)
   have hev : heunLocal a q α β γ δ =ᶠ[𝓝 0] G := by
     have h : G =ᶠ[𝓝 0] fun u ↦ G 0 * heunLocal a q α β γ δ u :=
       eventuallyEq_mul_heunLocal ha₀ hγ (hDopen.mem_nhds h0)
-        (isHeunSolutionOn_heunLocal_div_sub_one hγ) (hGa 0 h0)
+        (isHeunSolutionOn_heunLocal_div_sub_one hγ ha₁ hDopen) (hGa 0 h0)
     have hG0 : G 0 = 1 := by
       simp only [hG, sub_zero, one_cpow, zero_div, heunLocal_zero, mul_one]
     filter_upwards [h] with u hu
