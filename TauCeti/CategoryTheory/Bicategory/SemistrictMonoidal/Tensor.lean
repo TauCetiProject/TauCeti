@@ -144,13 +144,11 @@ theorem tensorMapId_eq_eqToIso (a b : B) :
       eqToIso (by rw [tensorLeftMap_id, tensorRightMap_id, Strict.id_comp]) := (rfl)
 
 /-- The forward binary identity comparison. -/
-@[simp]
 theorem tensorMapId_hom (a b : B) :
     (tensorMapId a b).hom =
       eqToHom (by rw [tensorLeftMap_id, tensorRightMap_id, Strict.id_comp]) := (rfl)
 
 /-- The inverse binary identity comparison. -/
-@[simp]
 theorem tensorMapId_inv (a b : B) :
     (tensorMapId a b).inv =
       eqToHom (by rw [tensorLeftMap_id, tensorRightMap_id, Strict.id_comp]) := (rfl)
