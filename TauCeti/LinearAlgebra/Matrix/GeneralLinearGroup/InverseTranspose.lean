@@ -53,6 +53,13 @@ part of the pinned type-`A` graph automorphism.
 The transpose-and-units composition is Mathlib's
 `Matrix.GeneralLinearGroup.transposeMulEquiv`. Here it is composed with inversion and generalized
 from Mathlib's commutative-ring coefficients to commutative semirings.
+
+`bijective_coe_inv_of_isSymm` is adapted from TauCetiProject/TauCeti#50470 by sqrt-of-2. Its
+argument, that inverse transpose permutes the left cosets and inverts symmetric representatives,
+follows `New.exists_isCommonCosetRep` in
+[grh-lean, `New/Determinant/Exchange/MatchingPartners.lean`][grh-source].
+
+[grh-source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Exchange/MatchingPartners.lean
 -/
 
 public section
