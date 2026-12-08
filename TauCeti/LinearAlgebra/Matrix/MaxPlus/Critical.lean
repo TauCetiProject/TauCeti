@@ -133,7 +133,7 @@ variable {A : Matrix n n (WithBot R)}
 
 open Classical in
 /-- The spectral projector `Q j l = max_i (kleenePlus A j i + kleenePlus A i l)`, the maximum over
-the critical nodes `i`. -/
+the critical nodes `i`. When there is no critical node, every entry is `⊥`. -/
 noncomputable def spectralProjector (A : Matrix n n (WithBot R)) : Matrix n n (WithBot R) :=
   of fun j l ↦ (univ.filter A.IsCriticalNode).sup fun i ↦ kleenePlus A j i + kleenePlus A i l
 
