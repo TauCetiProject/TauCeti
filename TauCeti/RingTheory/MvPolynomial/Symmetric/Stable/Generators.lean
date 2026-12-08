@@ -176,6 +176,14 @@ theorem of_stablePsumPart {n : ℕ} (μ : n.Partition) :
     Multiset.map_pmap]
   simp only [specialization_of, coe_stableSymmetricProj_stablePsum, Multiset.pmap_eq_map, psumPart]
 
+/-- `e_0` is the unit of the ring of symmetric functions. -/
+theorem of_stableEsymm_zero : DirectSum.of _ 0 (stableEsymm R 0) = (1 : SymmetricFunction R) := by
+  rw [stableEsymm_zero, of_stableSymmetricOne]
+
+/-- `h_0` is the unit of the ring of symmetric functions. -/
+theorem of_stableHsymm_zero : DirectSum.of _ 0 (stableHsymm R 0) = (1 : SymmetricFunction R) := by
+  rw [stableHsymm_zero, of_stableSymmetricOne]
+
 /-- The algebra homomorphism from polynomials in countably many variables to the symmetric functions
 sending the variable `X r` to the elementary symmetric function `e_(r + 1)`. -/
 noncomputable def esymmAlgHom : MvPolynomial ℕ R →ₐ[R] SymmetricFunction R :=
