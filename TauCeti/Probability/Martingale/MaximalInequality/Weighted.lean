@@ -187,7 +187,8 @@ theorem mul_measure_lt_iSup_le_setLIntegral [Countable ι]
 values in a Banach space, strongly measurable for `ℱ j` at each time `j ≤ n`, such that `f n`
 is σ-integrable over each `ℱ j` and `f j` is its relative conditional expectation on `ℱ j`.
 Then the norms of `f` satisfy the weighted level-set inequality, with the weight lifted to the
-supremum of its conditional expectations. No integrability of `f` is assumed. -/
+supremum of its conditional expectations. `f n` need not be integrable; σ-integrability over
+each `ℱ j` suffices. -/
 theorem mul_setLIntegral_lt_iSup_enorm_le_setLIntegral_mul_condLExp [Countable ι]
     [SigmaFiniteFiltration μ ℱ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [CompleteSpace E] {f : ι → Ω → E} (hf : ∀ j ≤ n, StronglyMeasurable[ℱ j] (f j))
