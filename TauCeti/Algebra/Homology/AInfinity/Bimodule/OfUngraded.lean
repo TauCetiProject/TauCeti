@@ -26,12 +26,13 @@ those of a `ℤ`-graded `A∞` bimodule of Tau Ceti's general theory
 
 The bimodule is built from its Taylor map (`TauCeti.AInfinityBimodule.ofTaylor`), the operation
 `m_{i,1,j}` on the summand `A^{⊗ i} ⊗ M ⊗ B^{⊗ j}` of the bar bicomodule
-(`TauCeti.AInfinityBimodule.taylorOfMultilinear`). In characteristic two
-every Koszul twist of the suspension is the identity, so the integer grading says that this map has
-degree one (`TauCeti.AInfinityBimodule.isHomogeneous_of_tmul_of_tprod_mem`), and on pure words the
-coderivation it generates, followed by the Taylor map, gives exactly the terms of the ungraded
-relation (`TauCeti.AInfinityBimodule.apply_gradedCoderiv_tmul_of_tprod_of_charTwo`): the
-square-zero law is the ungraded relation.
+(`TauCeti.AInfinityBimodule.taylorOfMultilinear`). In any characteristic, the integer grading
+says that this map has degree one in the suspended gradings
+(`TauCeti.AInfinityBimodule.isHomogeneous_of_tmul_of_tprod_mem`). In characteristic two every
+Koszul twist of the suspension is moreover the identity, so on pure words the coderivation it
+generates, followed by the Taylor map, gives exactly the terms of the ungraded relation
+(`TauCeti.AInfinityBimodule.apply_gradedCoderiv_tmul_of_tprod_of_charTwo`): the square-zero law
+is the ungraded relation.
 
 The two constructions are inverse to each other
 (`TauCeti.UngradedAInfinityBimodule.toUngradedAInfinityBimodule_toAInfinityBimodule` and
