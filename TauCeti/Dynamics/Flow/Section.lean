@@ -176,7 +176,7 @@ end IsSection
 private theorem integral_sub_integral_eq {u : X → ℝ} (hu : Continuous u) (T a b : ℝ) (y : X) :
     (∫ s in 0..T, u (φ s (φ b y))) - ∫ s in 0..T, u (φ s (φ a y)) =
       ∫ s in a..b, (u (φ T (φ s y)) - u (φ s y)) := by
-  have hc : Continuous fun s ↦ u (φ s y) := hu.comp (φ.continuous continuous_id continuous_const)
+  have hc : Continuous fun s ↦ u (φ s y) := by fun_prop
   -- Both averages are integrals of `u` along the orbit of `y` over intervals of length `T`.
   have hshift : ∀ c, ∫ s in 0..T, u (φ s (φ c y)) = ∫ s in c..c + T, u (φ s y) := by
     intro c
@@ -188,8 +188,7 @@ private theorem integral_sub_integral_eq {u : X → ℝ} (hu : Continuous u) (T 
   rw [hshift b, hshift a, intervalIntegral.integral_interval_sub_interval_comm'
     (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _) (hc.intervalIntegrable _ _),
     intervalIntegral.integral_sub (f := fun s ↦ u (φ T (φ s y)))
-      ((hu.comp (φ.continuous continuous_const
-        (φ.continuous continuous_id continuous_const))).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun s ↦ u (φ T (φ s y))).intervalIntegrable _ _)
       (hc.intervalIntegrable _ _), hT]
 
 /-- The average `θ y = ∫ s in 0..T, u (φ s y)` strictly increases along an orbit on every time
@@ -198,10 +197,9 @@ private theorem integral_lt_integral {u : X → ℝ} (hu : Continuous u) (T : �
     (hab : a < b) (hpos : ∀ s ∈ Icc a b, u (φ s y) < u (φ T (φ s y))) :
     ∫ s in 0..T, u (φ s (φ a y)) < ∫ s in 0..T, u (φ s (φ b y)) := by
   rw [← sub_pos, integral_sub_integral_eq hu]
-  refine intervalIntegral.intervalIntegral_pos_of_pos_on (Continuous.intervalIntegrable ?_ _ _)
+  exact intervalIntegral.intervalIntegral_pos_of_pos_on
+    (Continuous.intervalIntegrable (by fun_prop) _ _)
     (fun s hs ↦ sub_pos.2 (hpos s (Ioo_subset_Icc_self hs))) hab
-  exact (hu.comp (φ.continuous continuous_const (φ.continuous continuous_id continuous_const))).sub
-    (hu.comp (φ.continuous continuous_id continuous_const))
 
 /-- **Local surjectivity of the flow box map.** Let `θ` be continuous and strictly increasing on
 the time interval `(-δ, δ)` along the orbit of every point of `W₀`, let `s₀ ∈ W₀`, `B` a
@@ -214,7 +212,7 @@ private theorem eventually_exists_apply_neg_mem {θ : X → ℝ} (hθ : Continuo
     ∀ᶠ y in 𝓝 (φ t₀ s₀), ∃ t ∈ Ioo l r, φ (-t) y ∈ B ∧ θ (φ (-t) y) = θ s₀ := by
   -- Near time `-t₀`, the flow carries the points near `φ t₀ s₀` into `B`.
   have h₁ : (fun q : ℝ × X ↦ φ q.1 q.2) ⁻¹' B ∈ 𝓝 (-t₀, φ t₀ s₀) :=
-    (φ.continuous continuous_fst continuous_snd).continuousAt.preimage_mem_nhds
+    (by fun_prop : Continuous fun q : ℝ × X ↦ φ q.1 q.2).continuousAt.preimage_mem_nhds
       (by simpa [← map_add] using hB)
   obtain ⟨P, hP, Q, hQ, hPQ⟩ := mem_nhds_prod_iff.1 h₁
   obtain ⟨κ, hκ, hκP⟩ := Metric.mem_nhds_iff.1 hP
@@ -229,8 +227,7 @@ private theorem eventually_exists_apply_neg_mem {θ : X → ℝ} (hθ : Continuo
   set η := m / 2
   have hη : 0 < η := half_pos hm
   have hηm : η < m := half_lt_self hm
-  have hc : ∀ c, Continuous fun y ↦ θ (φ c y) := fun c ↦
-    hθ.comp (φ.continuous continuous_const continuous_id)
+  have hc : ∀ c, Continuous fun y ↦ θ (φ c y) := fun c ↦ by fun_prop
   have hφ : ∀ c, φ (-t₀ + c) (φ t₀ s₀) = φ c s₀ := fun c ↦ by
     rw [← map_add]
     congr 1
@@ -246,7 +243,7 @@ private theorem eventually_exists_apply_neg_mem {θ : X → ℝ} (hθ : Continuo
     continuousAt_const.eventually_lt (hc _).continuousAt hhi] with y hyQ hylo hyhi
   -- The intermediate value theorem gives the time at which the orbit of `y` crosses the level.
   obtain ⟨s, hs, hsθ⟩ := intermediate_value_Ioo (by linarith : -t₀ + -η ≤ -t₀ + η)
-    (hθ.comp (φ.continuous continuous_id continuous_const)).continuousOn ⟨hylo, hyhi⟩
+    (by fun_prop : Continuous fun s ↦ θ (φ s y)).continuousOn ⟨hylo, hyhi⟩
   refine ⟨-s, ⟨by linarith [hs.2], by linarith [hs.1]⟩, ?_, by rwa [neg_neg]⟩
   rw [neg_neg]
   refine hPQ (mk_mem_prod (hκP ?_) hyQ)
@@ -314,13 +311,11 @@ private theorem exists_isSection_of_lt {u : X → ℝ} (hu : Continuous u) {T : 
   set θ : X → ℝ := fun y ↦ ∫ s in 0..T, u (φ s y)
   have hθ : Continuous θ :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun y s ↦ u (φ s y)) (hu.comp (φ.continuous continuous_snd continuous_fst)) 0 T
+      (f := fun y s ↦ u (φ s y)) (by fun_prop) 0 T
   -- `u ∘ φ T > u` along the orbits of the points of a neighbourhood `Q` of `p` for times in
   -- `(-δ, δ)`, so `θ` is strictly increasing there.
-  have hO : {q : ℝ × X | u (φ q.1 q.2) < u (φ T (φ q.1 q.2))} ∈ 𝓝 ((0 : ℝ), p) := by
-    refine (isOpen_lt ?_ ?_).mem_nhds (by simpa [map_zero_apply] using hp)
-    · exact hu.comp (φ.continuous continuous_fst continuous_snd)
-    · exact hu.comp (φ.continuous continuous_const (φ.continuous continuous_fst continuous_snd))
+  have hO : {q : ℝ × X | u (φ q.1 q.2) < u (φ T (φ q.1 q.2))} ∈ 𝓝 ((0 : ℝ), p) :=
+    (isOpen_lt (by fun_prop) (by fun_prop)).mem_nhds (by simpa [map_zero_apply] using hp)
   obtain ⟨P, hP, Q, hQ, hPQ⟩ := mem_nhds_prod_iff.1 hO
   obtain ⟨δ, hδ, hδP⟩ := Metric.mem_nhds_iff.1 hP
   have hmono : ∀ z ∈ interior Q, ∀ a ∈ Ioo (-δ) δ, ∀ b ∈ Ioo (-δ) δ, a < b →
@@ -333,8 +328,7 @@ private theorem exists_isSection_of_lt {u : X → ℝ} (hu : Continuous u) {T : 
   -- The section is the piece of the level set of `θ` through `p` in the interior of `Q`, of length
   -- `δ / 2`.
   exact ⟨interior Q ∩ θ ⁻¹' {θ p}, δ / 2, ⟨mem_interior_iff_mem_nhds.2 hQ, rfl⟩, half_pos hδ,
-    .of_continuous_injective_isOpenMap (φ.continuous (continuous_subtypeVal.comp continuous_fst)
-      (continuous_subtypeVal.comp continuous_snd)) (injective_flowBoxMap hδ hmono _)
+    .of_continuous_injective_isOpenMap (by fun_prop) (injective_flowBoxMap hδ hmono _)
       (isOpenMap_flowBoxMap hθ isOpen_interior hδ hmono _ _)⟩
 
 /-- **The Whitney–Bebutov theorem.** Let `φ` be a real flow on a topological space. Through every
