@@ -33,13 +33,6 @@ as the Riesz–Thorin theorem, be applied to real ones.
 
 Reading a real function as a complex one preserves every `Lᵖ` norm
 (`TauCeti.eLpNorm_ofRealCLM_comp`).
-
-Taking the real part of a real number read as a complex one is the identity
-(`Complex.reCLM_comp_ofRealCLM`), the scalar counterpart of `EuclideanSpace.reCLM_comp_ofRealCLM`.
-For scalar functions, the complex classes of `Lᵖ` that come from real ones under
-`Complex.ofRealCLM` are exactly those whose imaginary part vanishes almost everywhere
-(`MeasureTheory.Lp.mem_range_ofRealCLM_compLp_iff`); such a class is its real part read as a
-complex one (`MeasureTheory.Lp.ofRealCLM_compLp_reCLM_compLp`).
 -/
 
 public section
@@ -240,48 +233,3 @@ theorem norm_complexifyLp_apply_le_of_two
 end Two
 
 end ContinuousLinearMap
-
-namespace Complex
-
-/-- Taking the real part of a real number read as a complex one gives it back, as continuous
-`ℝ`-linear maps. With `ContinuousLinearMap.compLp_comp_linear` and
-`ContinuousLinearMap.id_compLp`, `simp` reads off the real part of a real function read as a
-complex one. -/
-@[simp]
-theorem reCLM_comp_ofRealCLM : reCLM.comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
-  ext
-  simp
-
-end Complex
-
-namespace MeasureTheory.Lp
-
-/-! ### Real-valued classes of complex `Lᵖ` -/
-
-variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞}
-
-/-- Taking the real part of a real function read as a complex one gives back the function. -/
-theorem reCLM_compLp_ofRealCLM_compLp (g : Lp ℝ p μ) :
-    Complex.reCLM.compLp (Complex.ofRealCLM.compLp g) = g := by
-  simp
-
-/-- A complex class of `Lᵖ` whose imaginary part vanishes almost everywhere is its real part read
-as a complex class. -/
-theorem ofRealCLM_compLp_reCLM_compLp {f : Lp ℂ p μ} (hf : ∀ᵐ x ∂μ, (f x).im = 0) :
-    Complex.ofRealCLM.compLp (Complex.reCLM.compLp f) = f := by
-  refine Lp.ext ?_
-  filter_upwards [Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp f),
-    Complex.reCLM.coeFn_compLp f, hf] with x h₁ h₂ h₃
-  rw [h₁, Complex.ofRealCLM_apply, h₂, Complex.reCLM_apply]
-  exact Complex.ext (Complex.ofReal_re _) (by rw [Complex.ofReal_im, h₃])
-
-/-- The complex classes of `Lᵖ` that come from real ones are those whose imaginary part vanishes
-almost everywhere. -/
-theorem mem_range_ofRealCLM_compLp_iff {f : Lp ℂ p μ} :
-    f ∈ Set.range (Complex.ofRealCLM.compLp (p := p) (μ := μ)) ↔ ∀ᵐ x ∂μ, (f x).im = 0 := by
-  refine ⟨?_, fun hf => ⟨_, ofRealCLM_compLp_reCLM_compLp hf⟩⟩
-  rintro ⟨g, rfl⟩
-  filter_upwards [Complex.ofRealCLM.coeFn_compLp g] with x hx
-  rw [hx, Complex.ofRealCLM_apply, Complex.ofReal_im]
-
-end MeasureTheory.Lp

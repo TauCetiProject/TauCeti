@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
-import TauCeti.MeasureTheory.Function.Lp.Complexify
+import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
