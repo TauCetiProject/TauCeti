@@ -43,10 +43,11 @@ The tuples appearing in a product of disjoint-window block averages are exactly 
 factor `i` reads its own window, and the windows are ordered, so `window_lt_window` makes each
 tuple strictly monotone.
 
-*Averaging.* `prod_blockAverage_window_eq_expect` writes a product of disjoint-window block
-averages as a plain average over those tuples, so conditioning it on the tail returns the single
-common value. Meanwhile the same product converges in `L¹` to `∏ i, (tailConditionalMeasure ω).real
-(B i)` by the disjoint-window convergence theorem in `ViaL2/WindowProduct.lean`.
+*Averaging.* `prod_blockAverage_disjointWindow_eq_smul_sum` (via `prod_blockAverage_eq_expect`)
+writes a product of disjoint-window block averages as a plain average over those tuples, so
+conditioning it on the tail returns the single common value. Meanwhile the same product converges
+in `L¹` to `∏ i, (tailConditionalMeasure ω).real (B i)` by the disjoint-window convergence theorem
+in `ViaL2/WindowProduct.lean`.
 A constant sequence that converges must equal its limit, which is the factorization.
 
 ## Relation to the martingale route

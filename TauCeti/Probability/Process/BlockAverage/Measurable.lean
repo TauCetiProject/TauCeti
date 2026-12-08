@@ -27,15 +27,17 @@ open MeasureTheory
 
 namespace TauCeti.Probability
 
-variable {Ω : Type*} [mΩ : MeasurableSpace Ω] {X : ℕ → Ω → ℝ}
+variable {Ω : Type*} [mΩ : MeasurableSpace Ω]
 
 /-- A block average is measurable if its sampled coordinates are measurable. -/
 @[fun_prop]
-theorem measurable_blockAverage {n : ℕ} (k : Fin n → ℕ)
+theorem measurable_blockAverage {ι : Type*} {X : ι → Ω → ℝ} {n : ℕ} (k : Fin n → ι)
     (hX : ∀ i, Measurable (X (k i))) : Measurable (blockAverage X k) := by
-  rw [blockAverage_eq_sum ℝ]
+  rw [blockAverage_eq_smul_sum ℝ]
   simpa only [← Finset.sum_apply] using
     (Finset.measurable_sum Finset.univ fun i _ => hX i).const_smul (n : ℝ)⁻¹
+
+variable {X : ℕ → Ω → ℝ}
 
 /-- A prefix average is measurable if its first `n` coordinates are measurable. -/
 @[fun_prop]

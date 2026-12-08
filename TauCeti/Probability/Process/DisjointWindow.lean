@@ -100,14 +100,6 @@ theorem window_selection_injective {m N : ℕ} (js : Fin m → Fin N) :
     Function.Injective fun i : Fin m => window N (i : ℕ) (js i : ℕ) :=
   (window_selection_strictMono js).injective
 
-/-- **The disjoint-window instance.** This specialises `prod_blockAverage_eq_expect`, imported from
-`Process/BlockAverage/Basic.lean`, to the windows `window N i`, where every tuple is an injective
-selection by `window_selection_injective`. -/
-theorem prod_blockAverage_window_eq_expect {m N : ℕ} (Y : Fin m → ℕ → Ω → ℝ) (ω : Ω) :
-    (∏ i : Fin m, blockAverage (Y i) (fun j : Fin N => window N (i : ℕ) (j : ℕ)) ω)
-      = 𝔼 js : Fin m → Fin N, ∏ i : Fin m, Y i (window N (i : ℕ) (js i : ℕ)) ω :=
-  prod_blockAverage_eq_expect Y (fun i j => window N (i : ℕ) (j : ℕ)) ω
-
 /-! ### The disjoint-window selection
 
 The moving selection a block factorization needs: at each length, distinct factors read disjoint
@@ -130,7 +122,8 @@ theorem prod_blockAverage_disjointWindow_eq_smul_sum {r : ℕ} (Y : Fin r → �
       ((Fintype.card (Fin r → Fin (n + 1)) : ℝ))⁻¹ •
         ∑ js : Fin r → Fin (n + 1), fun ω => ∏ i, Y i (window (n + 1) (i : ℕ) (js i : ℕ)) ω := by
   funext ω
-  have hexp := prod_blockAverage_window_eq_expect (N := n + 1) Y ω
+  have hexp := prod_blockAverage_eq_expect Y
+    (fun i (j : Fin (n + 1)) => window (n + 1) (i : ℕ) (j : ℕ)) ω
   rw [Fintype.expect_eq_sum_div_card, div_eq_inv_mul] at hexp
   simpa using hexp
 
