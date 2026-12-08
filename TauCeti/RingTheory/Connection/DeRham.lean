@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Derivation.ExtDeriv
 
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The de Rham complex of a module with connection
@@ -327,14 +328,6 @@ theorem extDeriv_mem_range_map_of_isGriffithsTransversal (c : ModuleConnection d
 
 variable [Module R N] [IsScalarTower R A N]
 
-omit [Module R M] [IsScalarTower R A M] [Module R N] [IsScalarTower R A N] in
-/-- Maps of coefficients commute with maps of forms. -/
-private theorem rTensor_lTensor_apply {P Q : Type*} [AddCommGroup P] [Module A P]
-    [AddCommGroup Q] [Module A Q] (f : M →ₗ[A] N) (g : P →ₗ[A] Q) (y : M ⊗[A] P) :
-    f.rTensor Q (g.lTensor M y) = g.lTensor N (f.rTensor P y) := by
-  rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-    LinearMap.comp_apply]
-
 /-- Horizontal maps commute with the exterior derivatives of the connections. -/
 theorem IsHorizontal.rTensor_extDeriv {c : ModuleConnection d M} {c' : ModuleConnection d N}
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hD : d.IsExtDeriv D)
@@ -343,9 +336,9 @@ theorem IsHorizontal.rTensor_extDeriv {c : ModuleConnection d M} {c' : ModuleCon
       c'.extDeriv hD (f.rTensor (ExteriorAlgebra A Ω) x) := by
   induction x using TensorProduct.inductionOn with
   | tmul m ξ =>
-    rw [extDeriv_tmul, map_add, rTensor_lTensor_apply, rTensor_lTensor_apply,
-      LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, extDeriv_tmul,
-      (isHorizontal_iff c c' f).mp hf m]
+    rw [extDeriv_tmul, map_add, ← LinearMap.lTensor_rTensor_comm,
+      ← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul,
+      extDeriv_tmul, (isHorizontal_iff c c' f).mp hf m]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Horizontal maps commute with the curvatures of the connections. -/
@@ -353,7 +346,7 @@ theorem IsHorizontal.rTensor_curvature {c : ModuleConnection d M} {c' : ModuleCo
     {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hD : d.IsExtDeriv D) (m : M) :
     f.rTensor (ExteriorAlgebra A Ω) (c.curvature hD m) = c'.curvature hD (f m) := by
   rw [curvature_apply, hf.rTensor_extDeriv, curvature_apply, (isHorizontal_iff c c' f).mp hf m,
-    rTensor_lTensor_apply]
+    LinearMap.lTensor_rTensor_comm]
 
 /-! ### The connection `d` on `A` -/
 
