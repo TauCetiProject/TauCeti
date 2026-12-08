@@ -153,7 +153,7 @@ theorem continuousAt_boundarySecondFundamentalForm (q₀ : (𝓡∂ (n + 1)).bou
       𝓘(ℝ, EuclideanSpace ℝ (Fin n)).tangent 0 (T% (e.localFrame b i)) q :=
     (e.contMDiffOn_localFrame_baseSet 0 b i).contMDiffAt (e.open_baseSet.mem_nhds hq)
   exact ((Manifold.contMDiffOn_bilinear_of_localFrame (n := 0) b (f := id)
-    contMDiffOn_id subset_rfl fun i j q hq ↦
+    contMDiffOn_id (fun _ hq ↦ hq) fun i j q hq ↦
     (contMDiffAt_boundarySecondFundamentalForm_apply (k := 0) (m := 2) (l := 1) (by norm_num)
       (by norm_num) (hframe i hq) (hframe j hq)).contMDiffWithinAt).contMDiffAt
     (e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' q₀))).continuousAt

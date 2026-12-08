@@ -241,7 +241,7 @@ theorem contMDiff_precomp_comp_flat_comp [ENat.LEInfty m]
     hL.comp_contMDiffOn (e.contMDiffOn_localFrame_baseSet m b i)
   -- Test the bilinear section on two copies of the local frame.
   have hform := TauCeti.Manifold.contMDiffOn_bilinear_of_localFrame (I := I') (n := m) b
-    (e := e) (f := id) contMDiffOn_id subset_rfl
+    (e := e) (f := id) contMDiffOn_id (fun _ hy ↦ hy)
     (A := fun y ↦ (ContinuousLinearMap.precomp ℝ (L y)).comp ((σ.flat (f y)).comp (L y)))
     fun i j y hy ↦ by
     have hpair := (σ.contMDiffAt_eval₂ ((hframe i y hy).contMDiffAt

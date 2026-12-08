@@ -56,7 +56,7 @@ theorem isContMDiffRiemannianBundle_of_contMDiffOn_inner_localFrame {ι : Type*}
     IsContMDiffRiemannianBundle IB n F E :=
   ⟨⟨fun _ ↦ innerSL ℝ, fun x ↦
     (Manifold.contMDiffOn_bilinear_of_localFrame b (f := id) contMDiffOn_id
-      subset_rfl (h x)).contMDiffAt
+      (fun _ hy ↦ hy) (h x)).contMDiffAt
       ((trivializationAt F E x).open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E x)),
     fun _ _ _ ↦ rfl⟩⟩
 
