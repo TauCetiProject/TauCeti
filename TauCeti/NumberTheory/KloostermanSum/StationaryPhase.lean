@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.KloostermanSum.Basic
-import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
-import TauCeti.NumberTheory.AddCharacter.Primitive
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # Stationary phase for untwisted Kloosterman sums

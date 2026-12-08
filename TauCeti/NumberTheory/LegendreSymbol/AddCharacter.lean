@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Data.ZMod.Units
+import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Data.ZMod.Pow
@@ -58,6 +59,8 @@ that its order, as a monoid hom out of `Multiplicative (ZMod n)`, is the order o
   with values in a domain is nonzero in that domain.
 * `AddChar.natCast_card_ne_zero_of_ne_one`: the cardinality of a finite field with a nontrivial
   additive character with values in a reduced ring is nonzero in that ring.
+* `AddChar.IsPrimitive.natCast_card_ne_zero`: the cardinality of a finite commutative ring with a
+  primitive additive character with values in a domain is nonzero in that domain.
 * `AddChar.sum_units_mul_eq_neg_one`: a nontrivial additive character of a finite field sums to
   `-1` over the nonzero elements, even after multiplication by a unit. This is the punctured form
   of Mathlib's `AddChar.sum_eq_zero_of_ne_one`, reindexed by `Fˣ`, which is the shape character
@@ -201,6 +204,29 @@ theorem natCast_card_ne_zero_of_ne_one {F S : Type*} [Field F] [Fintype F] [Comm
   have : Fact (ringChar F).Prime := ⟨hp⟩
   refine hψ (DFunLike.ext _ _ fun x ↦ frobenius_inj S (ringChar F) ?_)
   rw [_root_.one_apply, map_one, frobenius_def, ψ.pow_char_eq_one (ringChar F)]
+
+/-- The cardinality of a finite commutative ring with a primitive additive character with values
+in a domain is nonzero in that domain. If the characteristic `q` of the domain divided `#R`,
+Cauchy's theorem would give `r ≠ 0` of additive order `q`; every value `ψ (r y)` is then a `q`-th
+root of `1`, hence `1` by the injectivity of the Frobenius map, so `ψ.mulShift r = 1`. -/
+theorem IsPrimitive.natCast_card_ne_zero {R S : Type*} [CommRing R] [Finite R] [CommRing S]
+    [IsDomain S] {ψ : AddChar R S} (hψ : ψ.IsPrimitive) : (Nat.card R : S) ≠ 0 := by
+  intro h0
+  have hq : ringChar S ∣ Nat.card R := (ringChar.spec S _).1 h0
+  have hq0 : ringChar S ≠ 0 := by
+    intro hq0
+    rw [hq0, zero_dvd_iff] at hq
+    exact Nat.card_pos.ne' hq
+  have : Fact (ringChar S).Prime :=
+    ⟨(CharP.char_is_prime_or_zero S (ringChar S)).resolve_right hq0⟩
+  obtain ⟨r, hr⟩ := exists_prime_addOrderOf_dvd_card' (G := R) (ringChar S) hq
+  have hr0 : r ≠ 0 := by
+    rintro rfl
+    exact (Fact.out : (ringChar S).Prime).one_lt.ne (by rw [← hr, addOrderOf_zero])
+  refine hψ hr0 (DFunLike.ext _ _ fun y ↦ frobenius_inj S (ringChar S) ?_)
+  -- `ψ (r y) ^ q = ψ (q • r * y) = ψ 0 = 1`, where `q = ringChar S` is the additive order of `r`.
+  rw [mulShift_apply, _root_.one_apply, map_one, frobenius_def, ← map_nsmul_eq_pow,
+    ← smul_mul_assoc, ← hr, addOrderOf_nsmul_eq_zero, zero_mul, map_zero_eq_one]
 
 /-- A nontrivial additive character of a finite field sums to `-1` over the units, even after
 multiplication by a fixed unit. This is the punctured form of `AddChar.sum_eq_zero_of_ne_one`. -/
