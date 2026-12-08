@@ -31,10 +31,11 @@ surface is the punctured plane `ℂ ∖ {0}` with the coordinate `w = z₊` of t
 point `w` is the point `τ / w` of the negative plane
 (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_endCoord_positive_sub`). In the cylinder
 coordinates `w = exp (2π (s + i t))` it is a cylinder whose end `s → ∞` is the input end of the
-positive plane and whose end `s → -∞` is the output end of the negative plane. The pole discs
-`s ≤ 1` of the positive plane and `s ≥ log τ / (2π) - 1` of the negative plane are separated by a
-neck of length `2 - log τ / (2π)`, which tends to `∞` as `τ → 0`: the nodal pair is the
-infinite-neck limit.
+positive plane and whose end `s → -∞` is the output end of the negative plane. For
+`c = log τ / (2π) ≤ 2`, the pole discs `s ≤ 1` of the positive plane and `s ≥ c - 1` of the
+negative plane overlap in the neck `c - 1 ≤ s ≤ 1` of length `2 - c`, where the smoothed datum
+below vanishes. The neck becomes infinitely long as `τ → 0`: the nodal pair is the infinite-neck
+limit.
 
 **The perturbation data.** For a period-one Hamiltonian `H`, the perturbation of each plane is
 `β(ε s - 1) H(t) dt` in its own end coordinates (`TauCeti.Floer.PSSPlane.perturbation`), for the
@@ -116,20 +117,19 @@ theorem cylindricalEndLift_positive_eq_ofReal_iff {τ : ℝ} (hτ : 0 < τ) {z :
   rw [cylindricalEndLift_def, hτ', Complex.exp_eq_exp_iff_exists_int, endSign_positive, mul_one]
   constructor
   · rintro ⟨n, hn⟩
-    have hre := congrArg Complex.re hn
-    have him := congrArg Complex.im hn
-    simp at hre him
-    exact ⟨(eq_div_iff hπ).2 (by linarith), n, mul_left_cancel₀ hπ (by linarith)⟩
+    have hre : 2 * π * z.re = Real.log τ := by simpa using congrArg Complex.re hn
+    have him : 2 * π * z.im = 2 * π * n := by simpa [mul_comm] using congrArg Complex.im hn
+    exact ⟨(eq_div_iff hπ).2 (by rw [← hre, mul_comm]), n, mul_left_cancel₀ hπ him⟩
   · rintro ⟨hre, n, him⟩
-    refine ⟨n, Complex.ext ?_ ?_⟩ <;> simp [hre, him]
-    · field_simp
-    · ring
+    refine ⟨n, Complex.ext ?_ ?_⟩
+    · simp [hre, mul_div_cancel₀ _ hπ]
+    · simp [him, mul_comm]
 
 /-- **The gluing relation `z₊ z₋ = τ`.** For `τ > 0`, the points `z₊ = exp (2π (s₊ + i t₊))` of
 the positive plane and `z₋ = exp (-2π (s₋ + i t₋))` of the negative plane, the end lifts of
 `z = s₊ + i t₊` and `z' = s₋ + i t₋`, satisfy `z₊ z₋ = τ` exactly when `s₊ - s₋ = log τ / (2π)`
-and `t₊ ≡ t₋ (mod 1)`. As `τ → 0` the shift `log τ / (2π)` tends to `-∞`: the neck between the
-two pole discs becomes infinitely long. -/
+and `t₊ ≡ t₋ (mod 1)`. As `τ → 0` the shift `log τ / (2π)` tends to `-∞`: the neck in which the
+two pole discs overlap becomes infinitely long. -/
 theorem cylindricalEndLift_positive_mul_negative_eq_ofReal_iff {τ : ℝ} (hτ : 0 < τ)
     {z z' : ℂ} :
     positive.cylindricalEndLift z * negative.cylindricalEndLift z' = τ ↔
@@ -256,6 +256,20 @@ theorem contDiff_nodalSmoothingCoeff {n : ℕ∞} :
 
 /-! ### The perturbation datum of the smoothed cylinder -/
 
+/-- **The neck parameter is at most `c` exactly below the threshold `exp (2π c)`.** For a gluing
+parameter `τ > 0`, the neck parameter `log τ / (2π)` is at most `c` exactly when
+`τ ≤ exp (2π c)`. -/
+theorem log_div_two_pi_le_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
+    Real.log τ / (2 * π) ≤ c ↔ τ ≤ Real.exp (2 * π * c) := by
+  rw [div_le_iff₀ Real.two_pi_pos, mul_comm c, Real.log_le_iff_le_exp hτ]
+
+/-- **The neck parameter is at least `c` exactly above the threshold `exp (2π c)`.** For a
+gluing parameter `τ > 0`, the neck parameter `log τ / (2π)` is at least `c` exactly when
+`exp (2π c) ≤ τ`. -/
+theorem le_log_div_two_pi_iff {τ : ℝ} (hτ : 0 < τ) {c : ℝ} :
+    c ≤ Real.log τ / (2 * π) ↔ Real.exp (2 * π * c) ≤ τ := by
+  rw [le_div_iff₀ Real.two_pi_pos, mul_comm c, Real.le_log_iff_exp_le hτ]
+
 variable {M : Type*}
 
 /-- **The perturbation datum of the cylinder smoothing the nodal pair of PSS planes.** For the
@@ -294,9 +308,7 @@ theorem nodalSmoothingPerturbation_apply_eq_add (hH : Function.Periodic H 1) {τ
     (hτ : 0 < τ) (hτ₁ : τ ≤ Real.exp (4 * π)) {w : ℂ} (hw : w ≠ 0) (x : M) (v : ℂ) :
     nodalSmoothingPerturbation τ H w x v =
       positive.perturbation H w x v + negative.perturbation H (τ / w) x (-(τ / w ^ 2) * v) := by
-  have hc : Real.log τ / (2 * π) ≤ 2 := by
-    rw [div_le_iff₀ Real.two_pi_pos]
-    linarith [(Real.log_le_iff_le_exp hτ).2 hτ₁]
+  have hc : Real.log τ / (2 * π) ≤ 2 := (log_div_two_pi_le_iff hτ).2 (hτ₁.trans_eq (by ring_nf))
   rw [perturbation_negative_div_apply hH hτ hw, nodalSmoothingPerturbation_def, smul_apply,
     nodalSmoothingCoeff_of_le_two hc, perturbation_def, smul_apply, endSign_positive, one_mul,
     smul_eq_mul, smul_eq_mul]
@@ -309,12 +321,10 @@ theorem nodalSmoothingPerturbation_eq_perturbation_positive {τ : ℝ} (hτ : 0 
     (hw : τ ≤ Real.exp (2 * π) * ‖w‖) (x : M) :
     nodalSmoothingPerturbation τ H w x = positive.perturbation H w x := by
   have hw₀ : 0 < ‖w‖ := pos_of_mul_pos_right (hτ.trans_le hw) (Real.exp_pos _).le
-  have hlog : Real.log τ ≤ 2 * π + Real.log ‖w‖ := by
-    rw [← Real.log_exp (2 * π), ← Real.log_mul (Real.exp_pos _).ne' hw₀.ne']
-    exact Real.log_le_log hτ hw
   have hb : Real.log τ / (2 * π) - (positive.endCoord w).re - 1 ≤ 0 := by
-    rw [re_endCoord_positive, div_sub_div_same, sub_nonpos, div_le_one Real.two_pi_pos]
-    linarith
+    rw [sub_sub, sub_nonpos, log_div_two_pi_le_iff hτ, re_endCoord_positive, mul_add,
+      mul_div_cancel₀ _ Real.two_pi_pos.ne', mul_one, Real.exp_add, Real.exp_log hw₀, mul_comm]
+    exact hw
   rw [nodalSmoothingPerturbation_def, nodalSmoothingCoeff_def, smoothTransition.zero_of_nonpos hb,
     perturbation_def, endSign_positive, one_mul]
   congr 1
@@ -371,10 +381,8 @@ theorem nodalSmoothingPerturbation_of_exp_le {τ : ℝ} (hτ : Real.exp (8 * π)
     (x : M) :
     nodalSmoothingPerturbation τ H w x =
       H (positive.endCoord w).im x • positive.endAngularForm w := by
-  have hlog : 8 * π ≤ Real.log τ := (Real.le_log_iff_exp_le ((Real.exp_pos _).trans_le hτ)).2 hτ
-  have hc : 4 ≤ Real.log τ / (2 * π) := by
-    rw [le_div_iff₀ Real.two_pi_pos]
-    linarith
+  have hc : 4 ≤ Real.log τ / (2 * π) := (le_log_div_two_pi_iff ((Real.exp_pos _).trans_le hτ)).2
+    ((by ring_nf : Real.exp (2 * π * 4) = Real.exp (8 * π)).trans_le hτ)
   rw [nodalSmoothingPerturbation_def, nodalSmoothingCoeff_of_four_le hc, one_mul]
 
 /-- **The smoothed datum is `H(t) dt` on the input end.** On the part `s ≥ 2` of the cylinder, the
