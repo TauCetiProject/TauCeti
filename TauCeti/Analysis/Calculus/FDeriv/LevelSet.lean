@@ -72,7 +72,10 @@ theorem Differentiable.exists_fderiv_ne_zero_of_le_of_lt (hu : Differentiable �
   have hopen := (isOpen_Ioo.preimage hu.continuous).isOpen_inter_preimage_of_fderiv_eq_zero
     hu.differentiableOn (fun w hw ↦ h w hw.1 hw.2) {c}
   have hlevel : u ⁻¹' Ioo a b ∩ u ⁻¹' {c} = u ⁻¹' {c} :=
-    inter_eq_right.mpr fun w (hw : u w = c) ↦ show u w ∈ Ioo a b by rw [hw]; exact ⟨hac, hcb⟩
+    inter_eq_right.mpr fun w hw ↦ by
+      rw [mem_preimage, mem_singleton_iff] at hw
+      rw [mem_preimage, hw]
+      exact ⟨hac, hcb⟩
   rw [hlevel] at hopen
   rcases isClopen_iff.mp ⟨isClosed_singleton.preimage hu.continuous, hopen⟩ with h' | h'
   · exact (eq_empty_iff_forall_notMem.mp h' z) hz
