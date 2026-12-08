@@ -241,9 +241,6 @@ theorem IsNoetherNormalization.isIntegral_of_mem_range {R : Type*} {K : Type w} 
   have hv_bot : IsIntegral (⊥ : Subalgebra R K) (v i) :=
     hΛ.2 K v hv ((⊥ : Subalgebra R K).restrictScalars k)
       (fun j ↦ Algebra.mem_bot.mpr (hmem j)) i
-  have : Algebra.IsIntegral R (⊥ : Subalgebra R K) :=
-    Algebra.isIntegral_of_surjective fun ⟨_, hx⟩ ↦
-      (Algebra.mem_bot.mp hx).imp fun _ hr ↦ Subtype.ext hr
   exact isIntegral_trans _ hv_bot
 
 /-- For a Noether normalization `Λ` of `g`, a tuple `v` on the cone of `g` in a field `Ω` over
