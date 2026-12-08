@@ -138,8 +138,9 @@ private lemma lintegral_enorm_mul_enorm_biotSavartKernel_sub_le {ω : E → ℝ}
 
 /-- The velocities of two vorticities carried from `ω₀` by area-preserving maps `φ₁` and `φ₂`
 differ at `p` by at most `∫ |ω₀ x| ‖K (p - φ₁ x) - K (p - φ₂ x)‖ dx`. -/
-theorem enorm_convolution_biotSavartKernel_sub_le (hφ₁ : MeasurePreserving φ₁)
-    (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁) (hω₂ : Integrable ω₂)
+theorem enorm_convolution_biotSavartKernel_sub_convolution_le_lintegral
+    (hφ₁ : MeasurePreserving φ₁) (hφ₂ : MeasurePreserving φ₂) (hω₁ : Integrable ω₁)
+    (hω₂ : Integrable ω₂)
     (hM₁ : ∀ᵐ z, ‖ω₁ z‖ ≤ M) (hM₂ : ∀ᵐ z, ‖ω₂ z‖ ≤ M) (h₁ : ω₁ ∘ φ₁ =ᵐ[volume] ω₀)
     (h₂ : ω₂ ∘ φ₂ =ᵐ[volume] ω₀) (p : E) :
     ‖(ω₁ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) p - (ω₂ ⋆[lsmul ℝ ℝ] o.biotSavartKernel) p‖ₑ ≤
@@ -180,7 +181,8 @@ private lemma lintegral_enorm_mul_edist_convolution_comp_le (hφ₁ : MeasurePre
           ‖o.biotSavartKernel (φ₂ y - φ₁ x) - o.biotSavartKernel (φ₂ y - φ₂ x)‖ₑ := by
         refine lintegral_mono fun y ↦ mul_le_mul_right ?_ _
         rw [edist_dist, dist_eq_norm, ofReal_norm]
-        exact o.enorm_convolution_biotSavartKernel_sub_le hφ₁ hφ₂ hω₁ hω₂ hM₁ hM₂ h₁ h₂ _
+        exact o.enorm_convolution_biotSavartKernel_sub_convolution_le_lintegral hφ₁ hφ₂ hω₁ hω₂
+          hM₁ hM₂ h₁ h₂ _
     _ = ∫⁻ x, ‖ω₀ x‖ₑ * ∫⁻ y, ‖ω₀ y‖ₑ *
           ‖o.biotSavartKernel (φ₂ y - φ₁ x) - o.biotSavartKernel (φ₂ y - φ₂ x)‖ₑ := by
         rw [lintegral_congr fun y ↦ (lintegral_const_mul' _ _ eNorm_ne_top).symm,
@@ -302,7 +304,8 @@ private lemma convolution_biotSavartKernel_eq_of_integral_eq_zero (hφ₁ : Meas
   funext p
   have h0 : ∀ᵐ x, ‖ω₀ x‖ * dist (φ₁ x) (φ₂ x) = 0 :=
     (integral_eq_zero_iff_of_nonneg (fun _ ↦ by positivity) hint).1 hD
-  have h := o.enorm_convolution_biotSavartKernel_sub_le hφ₁ hφ₂ hω₁ hω₂ hM₁ hM₂ h₁ h₂ p
+  have h := o.enorm_convolution_biotSavartKernel_sub_convolution_le_lintegral hφ₁ hφ₂ hω₁ hω₂ hM₁
+    hM₂ h₁ h₂ p
   rw [lintegral_congr_ae (g := fun _ ↦ 0) (h0.mono fun x hx ↦ ?_), lintegral_zero] at h
   · exact sub_eq_zero.1 (eNorm_eq_zero.1 (nonpos_iff_eq_zero.1 h))
   rcases mul_eq_zero.1 hx with h | h

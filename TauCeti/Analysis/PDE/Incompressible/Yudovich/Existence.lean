@@ -13,8 +13,8 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Displacement
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Flow
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Radial
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
-import TauCeti.Dynamics.Flow.Forward
 import TauCeti.Dynamics.Flow.LogLipschitz
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable.Transport
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Measure.UniformLimit
 
@@ -25,7 +25,7 @@ For an initial vorticity `ω₀ ∈ L¹ ∩ L^∞` of an oriented Euclidean plan
 `|ω₀| ≤ M` almost everywhere, there is a Yudovich solution of the two-dimensional Euler equations
 (`Orientation.IsYudovichSolution`) on `[a, b)` for every `b`, from any initial time `a`
 (`Orientation.exists_isYudovichSolution`). It is Lagrangian: `ω t = ω₀ ∘ (φ t)⁻¹`, where `φ` is
-the flow of its own velocity `u t = ω t ⋆ K` and each `φ t` is an area-preserving homeomorphism.
+the flow of its own velocity `u t = ω t ⋆ K` and each `φ t` preserves area.
 Hence `∫ |ω t| ≤ A`, `|ω t| ≤ M`, and the distribution and every `Lᵖ` norm of `ω t` are those of
 `ω₀`. A radial vorticity is a stationary solution
 (`Orientation.isYudovichSolution_const_of_radial`).
@@ -42,9 +42,9 @@ homeomorphisms.
 
 Let `ρ_N(t)` be the largest distance `‖φⁿ s x - φᵐ s x‖` over `n, m ≥ N`, `s ∈ [a, t]` and all
 `x`. The displacement estimate
-(`Orientation.norm_convolution_biotSavartKernel_sub_le_of_dist_le`) bounds the difference of the
-velocities of two iterates by `7 (A + M) ℓ(δ)` when their maps differ by at most `δ`, with
-`ℓ(r) = r (1 + log⁺ r⁻¹)`. Comparing the trajectories of two flows then gives
+(`Orientation.norm_convolution_biotSavartKernel_sub_convolution_le_of_dist_le`) bounds the
+difference of the velocities of two iterates by `7 (A + M) ℓ(δ)` when their maps differ by at
+most `δ`, with `ℓ(r) = r (1 + log⁺ r⁻¹)`. Comparing the trajectories of two flows then gives
 `ρ_{N+1}(t) ≤ 14 (A + M) ∫ₐᵗ ℓ(ρ_N)`. The decreasing limit `r = inf_N ρ_N` satisfies
 `r(t) ≤ 14 (A + M) ∫ₐᵗ ℓ(r)`, and Osgood's lemma (`eqOn_zero_of_le_integral_mul_one_add_posLog_inv`)
 applied to the right-hand side gives `r = 0`. So the flows and their velocities converge uniformly
@@ -52,8 +52,9 @@ on `[a, t] × E`. The limit field is bounded, log-Lipschitz and continuous in ti
 the iterates converge to its flow `φ` (`TauCeti.IsFlowOn.tendstoUniformlyOn_of_logLipschitzWith`),
 whose time maps are therefore area-preserving
 (`MeasureTheory.MeasurePreserving.of_tendstoUniformly`). The displacement estimate identifies the
-limit field with the velocity of `ω₀ ∘ (φ t)⁻¹`, and `Orientation.isYudovichSolution_of_isFlowOn`
-shows that this Lagrangian vorticity is a Yudovich solution.
+limit field with the velocity of `ω₀ ∘ (φ t)⁻¹`. This Lagrangian vorticity is jointly measurable
+in time and space (`TauCeti.aestronglyMeasurable_uncurry_of_apply_eq`), and
+`Orientation.isYudovichSolution_of_isFlowOn` shows that it is a Yudovich solution.
 
 ## References
 
@@ -71,19 +72,6 @@ open ContinuousLinearMap Filter Function MeasureTheory Metric Set Real
 open scoped Convolution ENNReal NNReal Topology
 
 attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
-
-/-! ### The log-Lipschitz modulus `ℓ(r) = r (1 + log⁺ r⁻¹)` -/
-
-/-- The modulus `ℓ(r) = r (1 + log⁺ r⁻¹)` is monotone on `[0, ∞)`. -/
-lemma mul_one_add_posLog_inv_mono {r r' : ℝ} (hr : 0 ≤ r) (h : r ≤ r') :
-    r * (1 + log⁺ r⁻¹) ≤ r' * (1 + log⁺ r'⁻¹) := by
-  simpa only [one_div] using mul_one_add_posLog_div_mono hr h zero_le_one le_rfl
-
-/-- The modulus `ℓ` is continuous on `[0, ∞)`. -/
-lemma tendsto_mul_one_add_posLog_inv {ι : Type*} {l : Filter ι} {f : ι → ℝ} {r : ℝ}
-    (hf : Tendsto f l (𝓝 r)) (h0 : ∀ᶠ i in l, 0 ≤ f i) (hr : 0 ≤ r) :
-    Tendsto (fun i ↦ f i * (1 + log⁺ (f i)⁻¹)) l (𝓝 (r * (1 + log⁺ r⁻¹))) :=
-  (continuousOn_mul_one_add_posLog_inv r hr).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hf, h0⟩)
 
 /-! ### The largest distance between late iterates -/
 
@@ -107,6 +95,9 @@ lemma rho_le_of_forall {N : ℕ} {t B : ℝ} (hB : 0 ≤ B)
     (h : ∀ n m, N ≤ n → N ≤ m → ∀ s ∈ Icc a t, ∀ x, dist (Φ n s x) (Φ m s x) ≤ B) :
     rho a Φ N t ≤ B :=
   Real.iSup_le (fun p ↦ h _ _ p.1.property.1 p.1.property.2 _ p.2.1.property _) hB
+
+lemma bddBelow_range_rho (t : ℝ) : BddBelow (range fun N ↦ rho a Φ N t) :=
+  ⟨0, by rintro _ ⟨N, rfl⟩; exact rho_nonneg _ _⟩
 
 variable (hV : 0 ≤ V) (hΦ : ∀ n, ∀ s ∈ Ici a, ∀ x, dist (Φ n s x) x ≤ V * (s - a))
 include hV hΦ
@@ -151,6 +142,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [Fact (Module.finrank ℝ E = 2)] [MeasurableSpace E] [BorelSpace E] (o : Orientation ℝ E (Fin 2))
   {ω₀ : E → ℝ} {A M a : ℝ}
 
+/-- The log-Lipschitz constant `7 (A + M)` of the velocities is nonnegative. -/
+lemma seven_mul_add_nonneg (hA : ∫ y, ‖ω₀ y‖ ≤ A) (hM : ∀ᵐ y, ‖ω₀ y‖ ≤ M) :
+    0 ≤ 7 * (A + M) := by
+  linarith [nonneg_of_ae_abs_le hM, (integral_nonneg fun _ ↦ norm_nonneg _).trans hA]
+
 /-! ### Vorticities carried by area-preserving maps -/
 
 /-- A vorticity history `ω` carried from `ω₀` by area-preserving maps `φ t`, `t ≥ a`, that start
@@ -186,7 +182,8 @@ lemma isCarried_comp_invFun (hω₀ : Integrable ω₀) (hA : ∫ y, ‖ω₀ y�
       MeasurePreserving e.symm ∧ invFun (ψ t) = e.symm := by
     obtain ⟨e, he, hmp⟩ := he t ht
     refine ⟨e, he, hmp, ?_, ?_⟩
-    · simpa using MeasurePreserving.symm e.toMeasurableEquiv (by simpa using hmp)
+    · rw [← Homeomorph.toMeasurableEquiv_symm_coe]
+      exact MeasurePreserving.symm _ (by rwa [Homeomorph.toMeasurableEquiv_coe])
     · rw [← he]
       funext y
       exact e.injective (by rw [invFun_eq (e.surjective y), e.apply_symm_apply])
@@ -195,8 +192,7 @@ lemma isCarried_comp_invFun (hω₀ : Integrable ω₀) (hA : ∫ y, ‖ω₀ y�
     rw [hinv]
     exact (hmp.integrable_comp hω₀.aestronglyMeasurable).2 hω₀
   · obtain ⟨e, -, -, hmp, hinv⟩ := key t ht
-    simp only [hinv]
-    change ∫ y, ‖ω₀ (e.symm y)‖ ≤ A
+    simp only [hinv, Function.comp_apply]
     rwa [hmp.integral_comp e.symm.measurableEmbedding fun y ↦ ‖ω₀ y‖]
   · obtain ⟨e, -, -, hmp, hinv⟩ := key t ht
     simpa only [hinv, Function.comp_apply] using hmp.quasiMeasurePreserving.ae hM
@@ -211,8 +207,9 @@ namespace IsCarried
 variable (h : IsCarried ω₀ A M a ω φ)
 include h
 
-lemma ae_eq_initial : ω a =ᵐ[volume] ω₀ := by
-  simpa [show φ a = id from funext h.initial] using h.comp_ae_eq a le_rfl
+lemma ae_eq_initial : ω a =ᵐ[volume] ω₀ :=
+  (EventuallyEq.of_eq (funext fun x ↦ by rw [comp_apply, h.initial])).symm.trans
+    (h.comp_ae_eq a le_rfl)
 
 lemma integrable_initial : Integrable ω₀ :=
   (h.integrable a le_rfl).congr h.ae_eq_initial
@@ -254,7 +251,7 @@ lemma norm_sub_le_of_dist_le {ω' : ℝ → E → ℝ} {φ' : ℝ → E → E}
     (hδ : ∀ x, dist (φ s x) (φ' s' x) ≤ δ) (y : E) :
     ‖(ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) y - (ω' s' ⋆[lsmul ℝ ℝ] o.biotSavartKernel) y‖ ≤
       7 * (A + M) * (δ * (1 + log⁺ δ⁻¹)) :=
-  o.norm_convolution_biotSavartKernel_sub_le_of_dist_le (h.measurePreserving s hs)
+  o.norm_convolution_biotSavartKernel_sub_convolution_le_of_dist_le (h.measurePreserving s hs)
     (h'.measurePreserving s' hs') (h.integrable s hs) (h'.integrable s' hs')
     (h.integral_le s hs) (h.ae_le s hs) (h'.ae_le s' hs') (h.comp_ae_eq s hs)
     (h'.comp_ae_eq s' hs') hδ y
@@ -267,10 +264,8 @@ lemma continuousOn (y : E) :
   have hlim : Tendsto (fun s ↦ √(2 * A * M / π) * |s - s₀|) (𝓝[Ici a] s₀) (𝓝 0) := by
     have hc : Continuous fun s ↦ √(2 * A * M / π) * |s - s₀| := by fun_prop
     simpa using (hc.tendsto s₀).mono_left nhdsWithin_le_nhds
-  have hℓ := (tendsto_mul_one_add_posLog_inv hlim
-    (.of_forall fun _ ↦ mul_nonneg (Real.sqrt_nonneg _) (abs_nonneg _)) le_rfl).const_mul
-      (7 * (A + M))
-  rw [zero_mul, mul_zero] at hℓ
+  have hℓ := tendsto_const_mul_mul_one_add_posLog_inv_zero hlim
+    (.of_forall fun _ ↦ mul_nonneg (Real.sqrt_nonneg _) (abs_nonneg _)) (7 * (A + M))
   refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hℓ
   filter_upwards [self_mem_nhdsWithin] with s hs
   exact h.norm_sub_le_of_dist_le (o := o) h hs hs₀ (fun x ↦ h.dist_le s hs s₀ hs₀ x) y
@@ -282,7 +277,8 @@ lemma continuousOn_Icc (b : ℝ) (y : E) :
 /-- The velocity has a flow on every interval `[a, b]`. -/
 lemma exists_isFlowOn :
     ∃ ψ : ℝ → E → E, ∀ b, IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) ψ a b :=
-  exists_forall_isFlowOn_of_logLipschitzWith h.continuousOn fun _ hs ↦ h.logLipschitzWith hs
+  exists_forall_isFlowOn_of_logLipschitzWith h.continuousOn fun _ ↦
+    ⟨_, fun _ hs ↦ h.logLipschitzWith hs.1⟩
 
 variable (hψ : ∀ b, IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) ψ a b)
 include hψ
@@ -302,9 +298,8 @@ lemma exists_homeomorph {t : ℝ} (ht : t ∈ Ici a) :
 `ω₀` again. -/
 lemma isCarried_flow : IsCarried ω₀ A M a (fun t ↦ ω₀ ∘ invFun (ψ t)) ψ :=
   isCarried_comp_invFun h.integrable_initial h.integral_initial_le h.ae_initial_le (hψ a).initial
-    (fun _ ht ↦ h.exists_homeomorph hψ ht) fun s hs t ht x ↦
-      (hψ (max s t)).dist_le_mul (fun _ hr y ↦ h.norm_le hr.1 y)
-        ⟨hs, le_max_left _ _⟩ ⟨ht, le_max_right _ _⟩ x
+    (fun _ ht ↦ h.exists_homeomorph hψ ht)
+      fun _ hs _ ht ↦ dist_le_mul_of_forall_isFlowOn hψ (fun _ hr y ↦ h.norm_le hr y) hs ht
 
 end IsCarried
 
@@ -385,9 +380,7 @@ lemma IsCarried.dist_le_integral {ω₁ ω₂ : ℝ → E → ℝ} {φ₁ φ₂ 
     (hφ : ∀ s ∈ Icc a t, ∀ x, dist (φ₁ s x) (φ₂ s x) ≤ D' s) (x : E) :
     dist (ψ₁ t x) (ψ₂ t x) ≤ ∫ s in a..t,
       7 * (A + M) * (D s * (1 + log⁺ (D s)⁻¹) + D' s * (1 + log⁺ (D' s)⁻¹)) := by
-  have hc0 : 0 ≤ 7 * (A + M) := by
-    linarith [h₁.nonneg_M,
-      (integral_nonneg fun _ ↦ norm_nonneg _).trans (h₁.integral_le a le_rfl)]
+  have hc0 := seven_mul_add_nonneg h₁.integral_initial_le h₁.ae_initial_le
   have hc {ω : ℝ → E → ℝ} {φ ψ : ℝ → E → E} (h : IsCarried ω₀ A M a ω φ)
       (hψ : ∀ b, IsFlowOn (fun s ↦ ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) ψ a b) :
       ContinuousOn (fun s ↦ (ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) (ψ s x)) (Icc a t) :=
@@ -430,8 +423,7 @@ lemma rho_succ_le (N : ℕ) {t : ℝ} (ht : a ≤ t) :
       (rho a (picardMap o ω₀ A M a) N s * (1 + log⁺ (rho a (picardMap o ω₀ A M a) N s)⁻¹)) := by
   have hV := Real.sqrt_nonneg (2 * A * M / π)
   have hΦ := dist_picard_le (o := o) (a := a) hω₀ hA hM
-  have hc0 : 0 ≤ 7 * (A + M) := by
-    linarith [nonneg_of_ae_abs_le hM, (integral_nonneg fun _ ↦ norm_nonneg _).trans hA]
+  have hc0 := seven_mul_add_nonneg hA hM
   have hmono := monotone_rho_mul hV hΦ
   set R := rho a (picardMap o ω₀ A M a)
   set g : ℝ → ℝ := fun s ↦ 7 * (A + M) *
@@ -468,14 +460,11 @@ lemma iInf_rho_le_integral {t : ℝ} (ht : a ≤ t) :
         (1 + log⁺ (⨅ N, rho a (picardMap o ω₀ A M a) N s)⁻¹)) := by
   have hV := Real.sqrt_nonneg (2 * A * M / π)
   have hΦ := dist_picard_le (o := o) (a := a) hω₀ hA hM
-  have hc0 : 0 ≤ 2 * (7 * (A + M)) := by
-    linarith [nonneg_of_ae_abs_le hM, (integral_nonneg fun _ ↦ norm_nonneg _).trans hA]
+  have hc0 := mul_nonneg zero_le_two (seven_mul_add_nonneg hA hM)
   set c := 2 * (7 * (A + M))
   set R := rho a (picardMap o ω₀ A M a)
-  have hbdd (s : ℝ) : BddBelow (range fun N ↦ R N s) :=
-    ⟨0, by rintro _ ⟨N, rfl⟩; exact rho_nonneg _ _⟩
   refine ge_of_tendsto' (x := atTop) ?_ fun N ↦
-    (ciInf_le (hbdd t) (N + 1)).trans (rho_succ_le hω₀ hA hM N ht)
+    (ciInf_le (bddBelow_range_rho t) (N + 1)).trans (rho_succ_le hω₀ hA hM N ht)
   refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     (fun _ ↦ c * (2 * (√(2 * A * M / π) * (t - a)) *
       (1 + log⁺ (2 * (√(2 * A * M / π) * (t - a)))⁻¹)))
@@ -483,8 +472,8 @@ lemma iInf_rho_le_integral {t : ℝ} (ht : a ≤ t) :
       ((monotone_rho_mul hV hΦ N).const_mul hc0).measurable.aestronglyMeasurable)
     (.of_forall fun N ↦ ae_of_all _ fun s hs ↦ ?_) intervalIntegrable_const
     (ae_of_all _ fun s _ ↦ (tendsto_mul_one_add_posLog_inv
-      (tendsto_atTop_ciInf (antitone_rho hV hΦ s) (hbdd s)) (.of_forall fun N ↦ rho_nonneg _ _)
-        (le_ciInf fun N ↦ rho_nonneg _ _)).const_mul c)
+      (tendsto_atTop_ciInf (antitone_rho hV hΦ s) (bddBelow_range_rho s))
+        (.of_forall fun N ↦ rho_nonneg _ _) (le_ciInf fun N ↦ rho_nonneg _ _)).const_mul c)
   rw [uIoc_of_le ht] at hs
   rw [Real.norm_of_nonneg (mul_nonneg hc0 (mul_one_add_posLog_inv_nonneg (rho_nonneg _ _)))]
   refine mul_le_mul_of_nonneg_left (mul_one_add_posLog_inv_mono (rho_nonneg _ _)
@@ -496,16 +485,14 @@ lemma tendsto_rho {t : ℝ} (ht : a ≤ t) :
     Tendsto (fun N ↦ rho a (picardMap o ω₀ A M a) N t) atTop (𝓝 0) := by
   have hV := Real.sqrt_nonneg (2 * A * M / π)
   have hΦ := dist_picard_le (o := o) (a := a) hω₀ hA hM
-  have hc0 : 0 ≤ 2 * (7 * (A + M)) := by
-    linarith [nonneg_of_ae_abs_le hM, (integral_nonneg fun _ ↦ norm_nonneg _).trans hA]
+  have hc0 := mul_nonneg zero_le_two (seven_mul_add_nonneg hA hM)
   set c := 2 * (7 * (A + M))
   set r : ℝ → ℝ := fun s ↦ ⨅ N, rho a (picardMap o ω₀ A M a) N s
-  have hbdd (s : ℝ) : BddBelow (range fun N ↦ rho a (picardMap o ω₀ A M a) N s) :=
-    ⟨0, by rintro _ ⟨N, rfl⟩; exact rho_nonneg _ _⟩
   have hr0 (s : ℝ) : 0 ≤ r s := le_ciInf fun N ↦ rho_nonneg _ _
   have hℓr : Monotone fun s ↦ c * (r s * (1 + log⁺ (r s)⁻¹)) := fun s s' h ↦
     mul_le_mul_of_nonneg_left (mul_one_add_posLog_inv_mono (hr0 s)
-      (le_ciInf fun N ↦ (ciInf_le (hbdd s) N).trans (monotone_rho hV hΦ N h))) hc0
+      (le_ciInf fun N ↦ (ciInf_le (bddBelow_range_rho s) N).trans (monotone_rho hV hΦ N h)))
+        hc0
   -- Osgood's lemma for the continuous majorant `σ t = ∫ₐᵗ c ℓ(r)` gives `σ = 0`.
   set σ : ℝ → ℝ := fun s ↦ ∫ s' in a..s, c * (r s' * (1 + log⁺ (r s')⁻¹))
   have hσc : ContinuousOn σ (Icc a t) := by
@@ -527,7 +514,7 @@ lemma tendsto_rho {t : ℝ} (ht : a ≤ t) :
   have h0 : r t = 0 := le_antisymm (by
     simpa using (iInf_rho_le_integral hω₀ hA hM ht).trans (hσ ⟨ht, le_rfl⟩).le) (hr0 t)
   rw [← h0]
-  exact tendsto_atTop_ciInf (antitone_rho hV hΦ t) (hbdd t)
+  exact tendsto_atTop_ciInf (antitone_rho hV hΦ t) (bddBelow_range_rho t)
 
 /-- The velocities of the iterates are uniformly Cauchy on `[a, t] × E`. -/
 lemma uniformCauchySeqOn_velocity {t : ℝ} (ht : a ≤ t) :
@@ -535,9 +522,8 @@ lemma uniformCauchySeqOn_velocity {t : ℝ} (ht : a ≤ t) :
       (picard o ω₀ A M a n).1 s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) atTop (Icc a t ×ˢ univ) := by
   have hV := Real.sqrt_nonneg (2 * A * M / π)
   have hΦ := dist_picard_le (o := o) (a := a) hω₀ hA hM
-  have hℓ := (tendsto_mul_one_add_posLog_inv (tendsto_rho (o := o) hω₀ hA hM ht)
-    (.of_forall fun N ↦ rho_nonneg _ _) le_rfl).const_mul (7 * (A + M))
-  rw [zero_mul, mul_zero] at hℓ
+  have hℓ := tendsto_const_mul_mul_one_add_posLog_inv_zero (tendsto_rho (o := o) hω₀ hA hM ht)
+    (.of_forall fun N ↦ rho_nonneg _ _) (7 * (A + M))
   refine Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ ?_
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hℓ.eventually (gt_mem_nhds hε))
   refine ⟨N, fun n hn m hm q hq ↦ ?_⟩
@@ -577,7 +563,8 @@ lemma exists_limit : ∃ v Ψ : ℝ → E → E,
     refine ((hUx.continuousOn (.of_forall fun n ↦ (hC n).continuousOn_Icc (s + 1) x)) s
       ⟨hs, by linarith⟩).mono_of_mem_nhdsWithin ?_
     exact mem_nhdsWithin.2 ⟨Iio (s + 1), isOpen_Iio, lt_add_one s, fun z hz ↦ ⟨hz.2, hz.1.le⟩⟩
-  obtain ⟨Ψ, hΨ⟩ := exists_forall_isFlowOn_of_logLipschitzWith hcont hLL
+  obtain ⟨Ψ, hΨ⟩ := exists_forall_isFlowOn_of_logLipschitzWith hcont fun _ ↦
+    ⟨_, fun s hs ↦ hLL s hs.1⟩
   refine ⟨v, Ψ, hLL, fun s hs y ↦ le_of_tendsto (hlim s hs y).norm
     (.of_forall fun n ↦ (hC n).norm_le hs y), hcont, hΨ, hlim, fun t ht ↦ ?_⟩
   exact (hΨ t).tendstoUniformlyOn_of_logLipschitzWith (fun s hs ↦ hLL s hs.1)
@@ -600,12 +587,10 @@ lemma convolution_eq_of_tendsto {ω : ℝ → E → ℝ} {v Ψ : ℝ → E → E
     filter_upwards [Metric.tendstoUniformlyOn_iff.1 (hΨ s hs) ε hε] with n hn
     exact (hC (n + 1)).norm_sub_le_of_dist_le hω hs hs
       (fun x ↦ (dist_comm _ _).trans_le (hn (s, x) ⟨⟨hs, le_rfl⟩, mem_univ _⟩).le) y
-  have hlim : Tendsto (fun ε : ℝ ↦ 7 * (A + M) * (ε * (1 + log⁺ ε⁻¹))) (𝓝[>] 0) (𝓝 0) := by
-    have h := (tendsto_mul_one_add_posLog_inv (f := id) (tendsto_id.mono_left nhdsWithin_le_nhds)
-      (eventually_nhdsWithin_of_forall fun ε (hε : ε ∈ Ioi (0 : ℝ)) ↦ le_of_lt hε)
-        le_rfl).const_mul (7 * (A + M))
-    rw [zero_mul, mul_zero] at h
-    exact h
+  have hlim : Tendsto (fun ε : ℝ ↦ 7 * (A + M) * (ε * (1 + log⁺ ε⁻¹))) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_const_mul_mul_one_add_posLog_inv_zero (f := fun ε ↦ ε)
+      (tendsto_id.mono_left nhdsWithin_le_nhds)
+      (eventually_nhdsWithin_of_forall fun ε (hε : ε ∈ Ioi (0 : ℝ)) ↦ le_of_lt hε) _
   have h0 := ge_of_tendsto (x := 𝓝[>] (0 : ℝ)) hlim (eventually_nhdsWithin_of_forall key)
   exact (sub_eq_zero.1 (norm_le_zero_iff.1 h0)).symm
 
@@ -629,42 +614,6 @@ lemma exists_homeomorph_of_tendstoUniformlyOn {v Ψ : ℝ → E → E}
 
 end Convergence
 
-/-! ### Measurability in time and space -/
-
-/-- A vorticity carried by a jointly continuous family of injective area-preserving maps
-`ψ t`, `t ∈ [a, b]`, from an a.e. strongly measurable `ω₀` is jointly a.e. strongly measurable on
-`(a, b) × E`: the map `(t, x) ↦ (t, ψ t x)` is a measurable embedding preserving the product
-measure. -/
-lemma aestronglyMeasurable_uncurry {ω : ℝ → E → ℝ} {b : ℝ} (hab : a ≤ b)
-    (hψc : ContinuousOn (uncurry ψ) (Icc a b ×ˢ univ)) (hinj : ∀ t ∈ Icc a b, Injective (ψ t))
-    (hmp : ∀ t ∈ Icc a b, MeasurePreserving (ψ t)) (hω₀ : AEStronglyMeasurable ω₀)
-    (hω : ∀ t ∈ Icc a b, ∀ x, ω t (ψ t x) = ω₀ x) :
-    AEStronglyMeasurable (uncurry ω) ((volume.restrict (Ioo a b)).prod volume) := by
-  set c : ℝ → ℝ := fun t ↦ max a (min t b)
-  have hc (t : ℝ) : c t ∈ Icc a b := ⟨le_max_left _ _, max_le hab (min_le_right _ _)⟩
-  have hct (t : ℝ) (ht : t ∈ Icc a b) : c t = t := by
-    simp only [c, min_eq_left ht.2, max_eq_right ht.1]
-  have hg : Continuous fun q : ℝ × E ↦ ψ (c q.1) q.2 :=
-    hψc.comp_continuous ((continuous_const.max (continuous_fst.min continuous_const)).prodMk
-      continuous_snd) fun q ↦ ⟨hc q.1, mem_univ _⟩
-  set F : ℝ × E → ℝ × E := fun q ↦ (q.1, ψ (c q.1) q.2)
-  have hFi : Injective F := fun p q hpq ↦ by
-    simp only [F, Prod.mk.injEq] at hpq
-    obtain ⟨h₁, h₂⟩ := hpq
-    rw [h₁] at h₂
-    exact Prod.ext h₁ (hinj _ (hc q.1) h₂)
-  have hFm : MeasurePreserving F ((volume.restrict (Ioo a b)).prod volume)
-      ((volume.restrict (Ioo a b)).prod volume) :=
-    (MeasurePreserving.id _).skew_product (g := fun t ↦ ψ (c t)) hg.measurable
-      (ae_of_all _ fun t ↦ (hmp _ (hc t)).map_eq)
-  refine (hFm.aestronglyMeasurable_comp_iff
-    ((continuous_fst.prodMk hg).measurableEmbedding hFi)).1 ?_
-  refine (hω₀.comp_snd).congr ?_
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioo)]
-    with q hq
-  simp only [comp_apply, F, uncurry_apply_pair, hct q.1 (Ioo_subset_Icc_self hq),
-    hω q.1 (Ioo_subset_Icc_self hq)]
-
 /-! ### Yudovich's existence theorem -/
 
 public section
@@ -679,10 +628,7 @@ a map `φ` such that
 * `φ` is a flow on every `[a, b]` of the velocity `u s = ω s ⋆ K`, which is continuous in time;
 * for every `t ≥ a` the time map `φ t` preserves area and carries `ω₀` to `ω t`,
   `ω t (φ t x) = ω₀ x`; so `ω t` is integrable with `∫ |ω t| ≤ A` and `|ω t| ≤ M` almost
-  everywhere, and the distribution and every `Lᵖ` norm of `ω t` are those of `ω₀`.
-
-The flow is the uniform limit of the Picard iteration in which `φⁿ⁺¹` is the flow of the velocity
-of `ω₀ ∘ (φⁿ t)⁻¹`, starting from the identity. -/
+  everywhere, and the distribution and every `Lᵖ` norm of `ω t` are those of `ω₀`. -/
 theorem exists_isYudovichSolution (hω₀ : Integrable ω₀) (hA : ∫ x, ‖ω₀ x‖ ≤ A)
     (hM : ∀ᵐ x, ‖ω₀ x‖ ≤ M) (a : ℝ) :
     ∃ (ω : ℝ → E → ℝ) (φ : ℝ → E → E), ω a = ω₀ ∧ (∀ b, o.IsYudovichSolution ω₀ ω a b) ∧
@@ -695,9 +641,8 @@ theorem exists_isYudovichSolution (hω₀ : Integrable ω₀) (hA : ∫ x, ‖ω
   obtain ⟨v, Ψ, hLL, hbd, hcont, hΨ, hv, hconv⟩ := exists_limit (o := o) (a := a) hω₀ hA hM
   have hhom (t : ℝ) (ht : t ∈ Ici a) :=
     exists_homeomorph_of_tendstoUniformlyOn hω₀ hA hM hLL hcont hΨ hconv ht
-  have hω := isCarried_comp_invFun hω₀ hA hM (hΨ a).initial hhom fun s hs t ht x ↦
-    (hΨ (max s t)).dist_le_mul (fun _ hr y ↦ hbd _ hr.1 y) ⟨hs, le_max_left _ _⟩
-      ⟨ht, le_max_right _ _⟩ x
+  have hω := isCarried_comp_invFun hω₀ hA hM (hΨ a).initial hhom
+    fun _ hs _ ht ↦ dist_le_mul_of_forall_isFlowOn hΨ hbd hs ht
   set ω : ℝ → E → ℝ := fun t ↦ ω₀ ∘ invFun (Ψ t)
   have hinj (t : ℝ) (ht : t ∈ Ici a) : Injective (Ψ t) := by
     obtain ⟨e, he, -⟩ := hhom t ht
@@ -716,7 +661,7 @@ theorem exists_isYudovichSolution (hω₀ : Integrable ω₀) (hA : ∫ x, ‖ω
     htr t ht, hω.integrable t ht, hω.integral_le t ht, hω.ae_le t ht, ?_, fun p ↦ ?_⟩⟩
   · have hm : AEStronglyMeasurable (uncurry ω) ((volume.restrict (Ioo a b)).prod volume) := by
       rcases le_or_gt a b with hab | hab
-      · exact aestronglyMeasurable_uncurry hab
+      · exact aestronglyMeasurable_uncurry_of_apply_eq hab
           ((hΨ b).continuousOn_of_logLipschitzWith fun s hs ↦ hLL s hs.1)
           (fun t ht ↦ hinj t ht.1) (fun t ht ↦ hω.measurePreserving t ht.1)
           hω₀.aestronglyMeasurable fun t ht x ↦ htr t ht.1 x
