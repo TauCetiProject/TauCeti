@@ -276,6 +276,33 @@ theorem decreasingRearrangement_iSup {ι : Type*} [Countable ι] {F : ι → α 
       μ.decreasingRearrangement_le_iff.1 (le_iSup (fun j ↦ μ.decreasingRearrangement (F j) s) i)
   · exact iSup_le fun i ↦ μ.decreasingRearrangement_mono (fun x ↦ le_iSup (F · x) i) s
 
+/-- The rearrangement preserves the supremum of a countable family directed almost everywhere. -/
+theorem decreasingRearrangement_iSup_of_ae_directed {ι : Type*} [Countable ι]
+    {F : ι → α → ℝ≥0∞} (hF : Directed (fun f g ↦ f ≤ᵐ[μ] g) F) (s : ℝ) :
+    μ.decreasingRearrangement (fun x ↦ ⨆ i, F i x) s = ⨆ i, μ.decreasingRearrangement (F i) s := by
+  classical
+  choose k h₁ h₂ using hF
+  let P (x : α) := ∀ i j, F i x ≤ F (k i j) x ∧ F j x ≤ F (k i j) x
+  have hP : ∀ᵐ x ∂μ, P x := by
+    exact ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ (h₁ i j).and (h₂ i j)
+  let G (i : ι) (x : α) := if P x then F i x else 0
+  have hG : Directed (· ≤ ·) G := by
+    intro i j
+    refine ⟨k i j, ?_, ?_⟩
+    · intro x
+      by_cases hx : P x
+      · simpa only [G, ite_eq_left hx] using (hx i j).1
+      · simp only [G, ite_eq_right hx, le_rfl]
+    · intro x
+      by_cases hx : P x
+      · simpa only [G, ite_eq_left hx] using (hx i j).2
+      · simp only [G, ite_eq_right hx, le_rfl]
+  have hFG (i : ι) : F i =ᵐ[μ] G i := hP.mono fun _ hx ↦ (ite_eq_left hx).symm
+  have hSup : (fun x ↦ ⨆ i, F i x) =ᵐ[μ] fun x ↦ ⨆ i, G i x :=
+    (ae_all_iff.2 hFG).mono fun _ hx ↦ iSup_congr hx
+  rw [μ.decreasingRearrangement_congr_ae hSup, μ.decreasingRearrangement_iSup hG]
+  exact iSup_congr fun i ↦ congrFun (μ.decreasingRearrangement_congr_ae (hFG i)).symm s
+
 /-- **Monotone convergence for the decreasing rearrangement.** If `f n ↑ g` almost everywhere,
 then `(f n)* s ↑ g* s` for every `s`. -/
 theorem tendsto_decreasingRearrangement_of_monotone {f : ℕ → α → ℝ≥0∞}
@@ -283,18 +310,14 @@ theorem tendsto_decreasingRearrangement_of_monotone {f : ℕ → α → ℝ≥0�
     (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) (s : ℝ) :
     Tendsto (fun n ↦ μ.decreasingRearrangement (f n) s) atTop
       (𝓝 (μ.decreasingRearrangement g s)) := by
-  -- Replace `f n` by the pointwise monotone running maximum `partialSups f n`, which agrees
-  -- with `f n` almost everywhere and whose supremum is `g` almost everywhere.
-  have hFf : ∀ n, partialSups f n =ᵐ[μ] f n := fun n ↦ hmono.mono fun x hx ↦ by
-    rw [Pi.partialSups_apply, hx.partialSups_eq]
-  have hg : g =ᵐ[μ] fun x ↦ ⨆ n, partialSups f n x := (hmono.and hlim).mono fun x hx ↦ by
-    rw [tendsto_nhds_unique hx.2 (tendsto_atTop_iSup hx.1), ← iSup_apply, ← iSup_partialSups_eq,
-      iSup_apply]
-  rw [μ.decreasingRearrangement_congr_ae hg,
-    μ.decreasingRearrangement_iSup (partialSups_monotone f).directed_le]
-  simp_rw [← μ.decreasingRearrangement_congr_ae (hFf _)]
-  exact tendsto_atTop_iSup fun m n hmn ↦
-    μ.decreasingRearrangement_mono (partialSups_monotone f hmn) s
+  have hg : g =ᵐ[μ] fun x ↦ ⨆ n, f n x := (hmono.and hlim).mono fun _ hx ↦
+    tendsto_nhds_unique hx.2 (tendsto_atTop_iSup hx.1)
+  have hdir : Directed (fun u v ↦ u ≤ᵐ[μ] v) f := fun i j ↦
+    ⟨max i j, hmono.mono fun _ hx ↦ hx (le_max_left _ _),
+      hmono.mono fun _ hx ↦ hx (le_max_right _ _)⟩
+  rw [μ.decreasingRearrangement_congr_ae hg, μ.decreasingRearrangement_iSup_of_ae_directed hdir]
+  exact tendsto_atTop_iSup fun _ _ hmn ↦
+    μ.decreasingRearrangement_mono_ae (hmono.mono fun _ hx ↦ hx hmn) s
 
 /-- **Monotone convergence for integrals of the decreasing rearrangement.** If `f n ↑ g` almost
 everywhere, then `∫ (f n)* dν ↑ ∫ g* dν` for every measure `ν` on `ℝ`; for instance
@@ -616,36 +639,16 @@ theorem integratedDecreasingRearrangement_mono_cutoff (f : α → ℝ≥0∞) :
 
 /-- At each cutoff, integration of the rearrangement preserves countable directed suprema. -/
 theorem integratedDecreasingRearrangement_iSup {ι : Type*} [Countable ι]
-    {F : ι → α → ℝ≥0∞} (hF : Directed (· ≤ ·) F) (t : ℝ) :
+    {F : ι → α → ℝ≥0∞} (hF : Directed (fun f g ↦ f ≤ᵐ[μ] g) F) (t : ℝ) :
     μ.integratedDecreasingRearrangement (fun x ↦ ⨆ i, F i x) t =
       ⨆ i, μ.integratedDecreasingRearrangement (F i) t := by
-  simp only [integratedDecreasingRearrangement_apply, μ.decreasingRearrangement_iSup hF]
+  simp only [integratedDecreasingRearrangement_apply,
+    μ.decreasingRearrangement_iSup_of_ae_directed hF]
   refine lintegral_iSup_directed_of_measurable
     (fun i ↦ μ.measurable_decreasingRearrangement (F i)) ?_
   intro i j
   obtain ⟨k, hi, hj⟩ := hF i j
-  exact ⟨k, fun r ↦ μ.decreasingRearrangement_mono hi r,
-    fun r ↦ μ.decreasingRearrangement_mono hj r⟩
-
-/-- An almost-everywhere increasing sequence commutes with the cutoff integral. -/
-theorem integratedDecreasingRearrangement_eq_iSup_of_ae_monotone
-    {F : ℕ → α → ℝ≥0∞} {g : α → ℝ≥0∞}
-    (hF : ∀ᵐ x ∂μ, Monotone fun n ↦ F n x)
-    (hg : g =ᵐ[μ] fun x ↦ ⨆ n, F n x) (t : ℝ) :
-    μ.integratedDecreasingRearrangement g t =
-      ⨆ n, μ.integratedDecreasingRearrangement (F n) t := by
-  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ F n x) atTop (𝓝 (g x)) := by
-    filter_upwards [hF, hg] with x hx he
-    rw [he]
-    exact tendsto_atTop_iSup hx
-  have hconv : Tendsto (fun n ↦ μ.integratedDecreasingRearrangement (F n) t) atTop
-      (𝓝 (μ.integratedDecreasingRearrangement g t)) := by
-    simpa only [integratedDecreasingRearrangement_apply] using
-      μ.tendsto_lintegral_decreasingRearrangement_of_monotone hF hlim
-        (volume.restrict (Ioc 0 t))
-  exact tendsto_nhds_unique hconv
-    (tendsto_atTop_iSup fun _ _ hmn ↦
-      μ.integratedDecreasingRearrangement_mono_ae (hF.mono fun _ hx ↦ hx hmn) t)
+  exact ⟨k, μ.decreasingRearrangement_mono_ae hi, μ.decreasingRearrangement_mono_ae hj⟩
 
 /-- Since `f*` is antitone, `t f* t ≤ ∫₀ᵗ f*` for every `t : ℝ`. -/
 theorem mul_decreasingRearrangement_le_setLIntegral_Ioc (f : α → ℝ≥0∞) (t : ℝ) :

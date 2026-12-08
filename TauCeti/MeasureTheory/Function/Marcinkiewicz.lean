@@ -111,10 +111,13 @@ theorem hasFatouProperty_marcinkiewicz (hw : ∃ t > 0, w t ≠ 0) :
     (marcinkiewicz μ w hw).HasFatouProperty := by
   rw [hasFatouProperty_iff]
   intro f g hmono hg
+  have hdir : Directed (fun u v : α → ℝ≥0∞ ↦ u ≤ᵐ[μ] v) (fun n ↦ ⇑(f n)) :=
+    fun i j ↦ ⟨max i j, AEEqFun.coeFn_le.2 (hmono (le_max_left _ _)),
+      AEEqFun.coeFn_le.2 (hmono (le_max_right _ _))⟩
   have he (t : ℝ) : μ.integratedDecreasingRearrangement g t =
       ⨆ n, μ.integratedDecreasingRearrangement (f n) t :=
-    μ.integratedDecreasingRearrangement_eq_iSup_of_ae_monotone
-      (AEEqFun.ae_monotone_coeFn hmono) hg t
+    (μ.integratedDecreasingRearrangement_congr_ae hg t).trans
+      (μ.integratedDecreasingRearrangement_iSup hdir t)
   simp_rw [marcinkiewicz_apply, he, ENNReal.mul_iSup]
   exact (iSup_congr fun _ ↦ iSup_comm).trans iSup_comm
 
