@@ -191,12 +191,6 @@ theorem map_det_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T]
     f (nahmClearedMatrix M d y).det = (nahmClearedMatrix M d (f ∘ y)).det := by
   rw [← map_nahmClearedMatrix, ← RingHom.coe_coe f, RingHom.map_det, RingHom.mapMatrix_apply]
 
-omit [Fintype ι] in
-/-- Evaluating the cleared matrix of the variables at `y` gives the cleared matrix of `y`. -/
-theorem map_aeval_nahmClearedMatrix_X (y : ι → S) :
-    (nahmClearedMatrix M d (X : ι → MvPolynomial ι R)).map (aeval y) = nahmClearedMatrix M d y := by
-  simp [Function.comp_def]
-
 /-- Evaluating the determinant of the cleared matrix of the variables at `y` gives the determinant
 of the cleared matrix of `y`. -/
 @[simp]

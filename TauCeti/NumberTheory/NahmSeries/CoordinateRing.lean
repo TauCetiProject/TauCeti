@@ -136,10 +136,6 @@ private theorem isUnit_π_X (i : ι) : IsUnit (π k A ε (X i)) :=
 private theorem π_eq_aeval : π k A ε = aeval fun i ↦ π k A ε (X i) :=
   aeval_unique _
 
-private theorem π_det_nahmClearedMatrix :
-    π k A ε (nahmClearedMatrix A 1 X).det = (nahmClearedMatrix A 1 fun i ↦ π k A ε (X i)).det := by
-  rw [π_eq_aeval k A ε, aeval_det_nahmClearedMatrix_X, ← π_eq_aeval]
-
 private theorem π_nahmClearingPolynomial (i : ι) :
     π k A ε (nahmClearingPolynomial A 1 (fun i ↦ ((ε i : ℤ) : k)) i) = 0 := by
   have h : nahmClearingPolynomial A 1 (fun i ↦ ((ε i : ℤ) : k)) i ∈ ideal k A ε :=
@@ -158,7 +154,7 @@ noncomputable def solution : NondegenerateNahmSolution A ε (NahmCoordinateRing 
   isUnit_nahmDiscriminant := by
     rw [nahmDiscriminant_eq_mul_det_nahmClearedMatrix]
     refine (Units.isUnit _).mul ?_
-    simpa only [IsUnit.unit_spec, π_det_nahmClearedMatrix] using
+    simpa only [IsUnit.unit_spec, map_det_nahmClearedMatrix, Function.comp_def] using
       isUnit_π_of_dvd k A ε (dvd_mul_left (nahmClearedMatrix A 1 X).det _)
 
 /-- The `i`-th coordinate of the universal solution is the class of the variable `Xᵢ`. -/
