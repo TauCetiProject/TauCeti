@@ -122,7 +122,7 @@ private theorem freeHolonomy_of_b
 private theorem freeHolonomy_orientableHandle
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) (j : Fin g) :
     freeHolonomy x (orientableHandle g 0 j) = ⁅(x j).1, (x j).2⁆ := by
-  simp [orientableHandle_def, freeHolonomy_of_a, freeHolonomy_of_b, commutatorElement_def]
+  simp [map_orientableHandle, freeHolonomy_of_a, freeHolonomy_of_b, commutatorElement_def]
 
 /-- The holonomy of the product of the first `n` handles is the prefix product of the first `n`
 commutators. -/
@@ -298,46 +298,15 @@ theorem foxMap_adjointRepresentation_orientableRelator (x : relationSet r ζ g)
 
 /-! ### One-cocycles -/
 
-/-- The values at the generators `a_j`, `b_j` of `S⁺(g, 0)`, as a tuple of pairs. -/
-private def generatorEquiv :
-    (OrientableGenerator g 0 → specialUnitaryLieAlgebra (Fin r)) ≃ₗ[ℝ]
-      (Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) where
-  toFun v j := (v (.a j), v (.b j))
-  invFun w
-    | .a j => (w j).1
-    | .b j => (w j).2
-    | .peripheral k => k.elim0
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := funext fun
-    | .a _ => rfl
-    | .b _ => rfl
-    | .peripheral k => k.elim0
-  right_inv _ := rfl
-
-private theorem generatorEquiv_apply
-    (v : OrientableGenerator g 0 → specialUnitaryLieAlgebra (Fin r)) (j : Fin g) :
-    generatorEquiv v j = (v (.a j), v (.b j)) :=
-  (rfl)
-
-private theorem generatorEquiv_symm_apply_a
-    (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) (j : Fin g) :
-    generatorEquiv.symm w (.a j) = (w j).1 :=
-  (rfl)
-
-private theorem generatorEquiv_symm_apply_b
-    (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r)) (j : Fin g) :
-    generatorEquiv.symm w (.b j) = (w j).2 :=
-  (rfl)
-
 private theorem ker_foxMap_eq (x : relationSet r ζ g) :
     LinearMap.ker (Representation.foxMap ((adjointRepresentation x).comp (PresentedGroup.mk _))
         (orientableRelator g 0)) =
-      (surfaceCocycles x).map ((generatorEquiv (r := r) (g := g)).symm : _ →ₗ[ℝ] _) := by
+      (surfaceCocycles x).map ((OrientableGenerator.piLinearEquiv ℝ
+        (specialUnitaryLieAlgebra (Fin r)) g 0).trans LinearEquiv.prodUnique).symm.toLinearMap := by
   ext v
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_symm, LinearMap.mem_ker,
     foxMap_adjointRepresentation_orientableRelator, neg_eq_zero, LinearMap.mem_ker,
-    funext (generatorEquiv_apply v)]
+    LinearEquiv.trans_apply, OrientableGenerator.piLinearEquiv_apply, LinearEquiv.prodUnique_apply]
 
 /-- **The first-order deformations of `x` are the one-cocycles of the surface group.** Evaluation
 at the generators `a_j`, `b_j` identifies `Z¹(S⁺(g, 0), 𝔰𝔲(r))`, for the adjoint representation of
@@ -345,7 +314,9 @@ at the generators `a_j`, `b_j` identifies `Z¹(S⁺(g, 0), 𝔰𝔲(r))`, for th
 sending `(ξ, η)` to the cocycle with values `ξ_j` at `a_j` and `η_j` at `b_j`. -/
 noncomputable def surfaceCocyclesEquiv (x : relationSet r ζ g) :
     surfaceCocycles x ≃ₗ[ℝ] cocycles₁ (Rep.of (adjointRepresentation x)) :=
-  (LinearEquiv.ofSubmodules generatorEquiv.symm _ _ (ker_foxMap_eq x).symm).trans <|
+  (LinearEquiv.ofSubmodules
+      ((OrientableGenerator.piLinearEquiv ℝ _ g 0).trans LinearEquiv.prodUnique).symm _ _
+      (ker_foxMap_eq x).symm).trans <|
     (LinearEquiv.ofEq _ _ (iInf_singleton (b := orientableRelator g 0)
       (f := fun w ↦ LinearMap.ker (Representation.foxMap
         ((adjointRepresentation x).comp (PresentedGroup.mk _)) w))).symm).trans
@@ -355,13 +326,13 @@ noncomputable def surfaceCocyclesEquiv (x : relationSet r ζ g) :
 @[simp]
 theorem surfaceCocyclesEquiv_apply_a (x : relationSet r ζ g) (w : surfaceCocycles x)
     (j : Fin g) : surfaceCocyclesEquiv x w (Orientable.a g 0 j) = (w.val j).1 := by
-  simp [surfaceCocyclesEquiv, Orientable.a_def, generatorEquiv_symm_apply_a]
+  simp [surfaceCocyclesEquiv, Orientable.a_def]
 
 /-- The cocycle of a deformation `(ξ, η)` takes the value `η_j` at `b_j`. -/
 @[simp]
 theorem surfaceCocyclesEquiv_apply_b (x : relationSet r ζ g) (w : surfaceCocycles x)
     (j : Fin g) : surfaceCocyclesEquiv x w (Orientable.b g 0 j) = (w.val j).2 := by
-  simp [surfaceCocyclesEquiv, Orientable.b_def, generatorEquiv_symm_apply_b]
+  simp [surfaceCocyclesEquiv, Orientable.b_def]
 
 /-- The deformation of a one-cocycle `f` is the tuple `(f a_j, f b_j)ⱼ` of its values at the
 generators. -/

@@ -159,12 +159,8 @@ private theorem apply_eq_of_forall_foxMap_take (ψ : Module.Dual k V)
           freeCocycle_orientableHandle] at this
         simpa [sub_eq_zero] using this)
     refine ⟨fun y ↦ ?_, fun j hj ↦ ?_⟩
-    · have hmk : PresentedGroup.mk {orientableRelator g 0} (orientableHandle g 0 i) =
-          (Orientable.a g 0 i)⁻¹ * (Orientable.b g 0 i)⁻¹ * Orientable.a g 0 i *
-            Orientable.b g 0 i := by
-        simp [orientableHandle_def g 0, Orientable.a_def, Orientable.b_def, PresentedGroup.of]
-      rw [List.prod_take_succ _ _ (by simp; omega), List.getElem_ofFn, map_mul, map_mul,
-        mul_apply_eq_comp, hP, hmk]
+    · rw [List.prod_take_succ _ _ (by simp; omega), List.getElem_ofFn, map_mul, map_mul,
+        mul_apply_eq_comp, hP, Orientable.mk_orientableHandle g 0 i]
       simp only [map_mul, mul_apply_eq_comp, hb, ha, apply_inv_eq ρ hb, apply_inv_eq ρ ha]
     · rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
       · exact hgen j hj
