@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.Basic
+import Mathlib.Algebra.Group.Submonoid.Units
+import TauCeti.Data.Matrix.Block
 
 /-!
 # The stabilizer of an isotropic subspace in a symplectic group
@@ -73,6 +75,8 @@ are affine coordinates in every characteristic: no division by `2` is used.
   `TauCeti.IsotropicParabolic.unipotent_mul_unipotent_neg_transpose` and
   `TauCeti.IsotropicParabolic.levi_mul_unipotent`: the multiplication, inverse and conjugation
   laws of the unipotent part.
+* `TauCeti.IsotropicParabolic.isUnit_of_isRegular_det`: when `det J₀` is a non-zero-divisor,
+  every element of `P` is a unit.
 
 ## References
 
@@ -257,6 +261,14 @@ theorem isUnit_toBlocks₁₁ {J₀ : Matrix κ κ R} {g : Matrix (ι ⊕ κ ⊕
   · simpa [transpose_mul] using congrArg transpose h₂
   · simpa [transpose_mul] using congrArg transpose h₁
 
+/-- The middle diagonal block of an element of the stabilizer, in position `(2, 2)`, preserves
+`J₀`. -/
+theorem toBlocks₂₂_toBlocks₁₁_mem_isometryMatrices {J₀ : Matrix κ κ R}
+    {g : Matrix (ι ⊕ κ ⊕ ι) (ι ⊕ κ ⊕ ι) R} (hg : g ∈ stabilizer ι J₀) :
+    g.toBlocks₂₂.toBlocks₁₁ ∈ isometryMatrices J₀ := by
+  rw [eq_fromBlocks_of_toBlocks₂₁_eq_zero (mem_stabilizer_iff.1 hg).2] at hg
+  exact mem_isometryMatrices.2 (block_eqs hg).2.2.2.1
+
 /-! ### Levi and unipotent matrices -/
 
 omit [DecidableEq κ] in
@@ -430,6 +442,36 @@ omit [DecidableEq κ] in
 theorem levi_mul_levi (A A' : GL ι R) (D D' : Matrix κ κ R) :
     levi A D * levi A' D' = levi (A * A') (D * D') := by
   simp [levi, fromBlocks_multiply, Matrix.mul_inv_rev, transpose_mul]
+
+/-! ### Every element of the stabilizer is a unit -/
+
+/-- If the determinant of `J₀` is a non-zero-divisor, as for the standard symplectic form, every
+element of the stabilizer is invertible in it, so the stabilizer monoid is a group. -/
+theorem isUnit_of_isRegular_det {J₀ : Matrix κ κ R} (hdet : IsRegular J₀.det)
+    (g : stabilizer ι J₀) : IsUnit g := by
+  obtain ⟨g, hg⟩ := g
+  obtain ⟨A, hA⟩ := isUnit_toBlocks₁₁ hg
+  obtain ⟨D, hD⟩ := isUnit_isometryMatrices_of_isRegular_det hdet
+    ⟨_, toBlocks₂₂_toBlocks₁₁_mem_isometryMatrices hg⟩
+  -- `g = u(Y, Z) l(A, D)`, where `u(Y, Z)` has determinant `1` and `l(A, D)` is invertible
+  have hl : levi A g.toBlocks₂₂.toBlocks₁₁ * levi A⁻¹
+      (((D⁻¹ : (isometryMatrices J₀)ˣ) : isometryMatrices J₀) : Matrix κ κ R) = 1 := by
+    rw [levi_mul_levi, mul_inv_cancel, ← show ((D : isometryMatrices J₀) : Matrix κ κ R) =
+      g.toBlocks₂₂.toBlocks₁₁ from congrArg Subtype.val hD,
+      Submonoid.coe_val_mul_coe_inv_val, levi_one_one]
+  have hdetg : IsUnit g.det := by
+    rw [← unipotent_mul_levi_eq hg A hA, det_mul]
+    refine IsUnit.mul ?_ (isUnit_det_of_right_inverse hl)
+    simp [unipotent_def, det_fromBlocks_zero₂₁]
+  -- the inverse of `g` is block upper triangular, because the block `A` of `g` is invertible
+  have h₂₁ := congrArg toBlocks₂₁ (nonsing_inv_mul g hdetg)
+  rw [toBlocks₂₁_mul, (mem_stabilizer_iff.1 hg).2, Matrix.mul_zero, add_zero, toBlocks₂₁_one,
+    ← hA] at h₂₁
+  have hinv : g⁻¹ ∈ stabilizer ι J₀ := mem_stabilizer_iff.2
+    ⟨nonsing_inv_mem_isometryMatrices (mem_stabilizer_iff.1 hg).1 hdetg, by
+      simpa [Matrix.mul_assoc] using congrArg (· * ((A⁻¹ : (Matrix ι ι R)ˣ) : Matrix ι ι R)) h₂₁⟩
+  exact ⟨⟨⟨g, hg⟩, ⟨g⁻¹, hinv⟩, Subtype.ext (mul_nonsing_inv g hdetg),
+    Subtype.ext (nonsing_inv_mul g hdetg)⟩, rfl⟩
 
 /-! ### Affine coordinates on the unipotent part -/
 
