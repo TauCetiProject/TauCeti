@@ -428,7 +428,7 @@ theorem dotProduct_mulVec_pow_normTwoShellCongr (B : Matrix I I ℤ) (σ : Equiv
       h ⬝ᵥ B *ᵥ ((normTwoShellCongr hσ b : B.normTwoShell) : I → ℤ) =
         h ⬝ᵥ B *ᵥ (b : I → ℤ) := by
     rw [coe_normTwoShellCongr_apply]
-    simpa only [hσ, hh] using comp_equiv_symm_dotProduct_reindex_mulVec σ B h (b : I → ℤ)
+    simpa only [hσ, hh] using comp_equiv_symm_dotProduct_reindex_mulVec σ σ B h (b : I → ℤ)
   induction r with
   | zero => rfl
   | succ r ih =>
