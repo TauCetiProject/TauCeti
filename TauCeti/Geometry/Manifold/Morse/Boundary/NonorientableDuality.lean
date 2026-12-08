@@ -25,9 +25,6 @@ namespace `TauCeti.IsAdaptedPseudoGradient`).
 This file turns that identity of boundary maps into an identification of (co)homology, the
 Morse-theoretic form of Poincaré duality on a manifold that need not be orientable.
 
-As in the oriented case, the integral Morse cochain complex of `f` and every statement below
-are built under the hypothesis `hsq` that the integral Morse boundary of `f` squares to zero.
-
 * **Fibres at the critical points.** Evaluation at the orientation of `T_p M` given by
   `𝔬.orientation p` followed by `o' p` identifies the fibre of `o(TM)` at each critical point `p`
   with `R` (`TauCeti.IsAdaptedPseudoGradient.criticalSignFiberEquiv`). Read through these
@@ -393,7 +390,6 @@ section Complex
 -- complex of `f` and the Morse complex of `-f` with local coefficients are complexes in the same
 -- category of `R`-modules.
 variable {R : Type (max uM uE)} [Ring R]
-  (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
 
 /-- **Cochains of `f` as chains of `-f` with coefficients in the orientation system, degreewise.**
 The map from the term of degree `i` of the integral Morse cochain complex of `f` with coefficients
@@ -402,12 +398,12 @@ in `R` to the term of degree `j` of the Morse complex of `-f` with coefficients 
 critical points of index `n - i = -j` for `-f`; otherwise it is zero. -/
 noncomputable def IsMorseSmale.signedCochainToSignLocalSystemChainHom (hMS : hX.IsMorseSmale)
     (i : ℕ) (j : ℤ) :
-    (hX.signedMorseCochainComplex 𝔬 hf R hsq).X i ⟶
+    (hMS.signedMorseCochainComplex 𝔬 hf R).X i ⟶
       ((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
         (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
           (Fintype.card_fin (finrank ℝ E))) hf.neg
         (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
-          hsq)).X j :=
+          (hMS.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬))).X j :=
   ModuleCat.ofHom <| if hij : i + -(finrank ℝ E : ℤ) = j then
       (twistedMorseComplexXEquiv hf.neg _ j).symm.toLinearMap ∘ₗ
         (hX.signedCochainToSignLocalSystemChain 𝔬 hf o' i).codRestrict _
@@ -420,9 +416,9 @@ variable (hMS : hX.IsMorseSmale)
 `signedCochainToSignLocalSystemChain`, read through `twistedMorseComplexXEquiv`. -/
 theorem IsMorseSmale.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom {i : ℕ}
     {j : ℤ} (hij : i + -(finrank ℝ E : ℤ) = j)
-    (a : (hX.signedMorseCochainComplex 𝔬 hf R hsq).X i) :
+    (a : (hMS.signedMorseCochainComplex 𝔬 hf R).X i) :
     (twistedMorseComplexXEquiv hf.neg _ j
-        ((hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq i j).hom a) :
+        ((hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' i j).hom a) :
         (q : criticalPoints 𝓘(ℝ, E) (-f)) →
           (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
             (Fintype.card_fin (finrank ℝ E))).obj (FundamentalGroupoid.mk (q : M))) =
@@ -436,7 +432,7 @@ theorem IsMorseSmale.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemCha
 is zero. -/
 theorem IsMorseSmale.signedCochainToSignLocalSystemChainHom_eq_zero {i : ℕ} {j : ℤ}
     (hij : i + -(finrank ℝ E : ℤ) ≠ j) :
-    hMS.signedCochainToSignLocalSystemChainHom (R := R) 𝔬 hf o' hsq i j = 0 := by
+    hMS.signedCochainToSignLocalSystemChainHom (R := R) 𝔬 hf o' i j = 0 := by
   rw [signedCochainToSignLocalSystemChainHom, dite_eq_right hij]
   exact ModuleCat.ofHom_zero
 
@@ -446,26 +442,26 @@ cochain complex of `f` from degree `i` to degree `i + 1` with the differential o
 of `-f` with coefficients in `o(TM)` from degree `j` to degree `j + 1`. -/
 theorem IsMorseSmale.signedMorseCochainComplex_d_comp_signedCochainToSignLocalSystemChainHom
     (i : ℕ) (j j' : ℤ) (hj : j + 1 = j') :
-    (hX.signedMorseCochainComplex 𝔬 hf R hsq).d i (i + 1) ≫
-        hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq (i + 1) j' =
-      hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq i j ≫
+    (hMS.signedMorseCochainComplex 𝔬 hf R).d i (i + 1) ≫
+        hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' (i + 1) j' =
+      hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' i j ≫
         ((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
           (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
             (Fintype.card_fin (finrank ℝ E))) hf.neg
           (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
-            hsq)).d j j' := by
+          (hMS.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬))).d j j' := by
   by_cases hij : i + -(finrank ℝ E : ℤ) = j
   · have hij' : ((i + 1 : ℕ) : ℤ) + -(finrank ℝ E : ℤ) = j' := by omega
     ext a : 2
     refine (twistedMorseComplexXEquiv hf.neg _ j').injective (Subtype.ext ?_)
     rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
       twistedMorseComplexXEquiv_d_of_add_one_eq _ _ hj,
-      hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq hij,
-      hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq hij']
-    exact (congrArg _ (signedMorseCochainComplex_d_apply hsq i a)).trans
+      hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hij,
+      hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hij']
+    exact (congrArg _ (hMS.signedMorseCochainComplex_d_apply i a)).trans
       (hMS.twistedMorseBoundary_neg_signedCochainToSignLocalSystemChain 𝔬 hf o' i a).symm
-  · rw [hMS.signedCochainToSignLocalSystemChainHom_eq_zero 𝔬 hf o' hsq hij,
-      hMS.signedCochainToSignLocalSystemChainHom_eq_zero 𝔬 hf o' hsq (by omega), comp_zero,
+  · rw [hMS.signedCochainToSignLocalSystemChainHom_eq_zero 𝔬 hf o' hij,
+      hMS.signedCochainToSignLocalSystemChainHom_eq_zero 𝔬 hf o' (by omega), comp_zero,
       zero_comp]
 
 /-- **Cochains of `f` and chains of `-f` with coefficients in the orientation system agree in
@@ -473,11 +469,11 @@ complementary degrees.** When `i + (-n) = j`, the degreewise map
 `signedCochainToSignLocalSystemChainHom` is an isomorphism. -/
 theorem IsMorseSmale.isIso_signedCochainToSignLocalSystemChainHom {i : ℕ} {j : ℤ}
     (hij : i + -(finrank ℝ E : ℤ) = j) :
-    IsIso (hMS.signedCochainToSignLocalSystemChainHom (R := R) 𝔬 hf o' hsq i j) := by
+    IsIso (hMS.signedCochainToSignLocalSystemChainHom (R := R) 𝔬 hf o' i j) := by
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨fun a b hab ↦ ?_, fun y ↦ ?_⟩
   · refine hX.injective_signedCochainToSignLocalSystemChain 𝔬 hf o' i ?_
-    rw [← hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq hij,
-      ← hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq hij]
+    rw [← hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hij,
+      ← hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hij]
     exact congrArg (fun x ↦ (twistedMorseComplexXEquiv hf.neg _ j x :
       (q : criticalPoints 𝓘(ℝ, E) (-f)) →
         (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
@@ -485,7 +481,7 @@ theorem IsMorseSmale.isIso_signedCochainToSignLocalSystemChainHom {i : ℕ} {j :
   · obtain ⟨a, ha⟩ := hX.exists_signedCochainToSignLocalSystemChain_eq 𝔬 hf o' hij
       (twistedMorseComplexXEquiv hf.neg _ j y).property
     refine ⟨a, (twistedMorseComplexXEquiv hf.neg _ j).injective (Subtype.ext ?_)⟩
-    exact (hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq hij
+    exact (hMS.twistedMorseComplexXEquiv_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hij
       a).trans ha
 
 /-- **Poincaré duality for Morse (co)homology with coefficients in the orientation system.** On a
@@ -494,19 +490,18 @@ cochains of `f` as chains of `-f` with coefficients in the orientation local sys
 identifies the Morse cohomology of `f` with coefficients in `R` in degree `i` with the Morse
 homology of `-f`, for the pseudo-gradient `-X` and the orientation data `𝔬.neg hf o'`, with
 coefficients in `o(TM)` in degree `k`, which is the cohomology of the Morse complex with local
-coefficients in degree `-k`. This is conditional on the hypothesis `hsq` that the integral Morse
-boundary of `f` squares to zero. -/
+coefficients in degree `-k`. -/
 noncomputable def IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology {i k : ℕ}
     (hik : i + k = finrank ℝ E) :
-    (hX.signedMorseCochainComplex 𝔬 hf R hsq).homology i ≃ₗ[R]
+    (hMS.signedMorseCochainComplex 𝔬 hf R).homology i ≃ₗ[R]
       ((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
         (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
           (Fintype.card_fin (finrank ℝ E))) hf.neg
         (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
-          hsq)).homology (-k : ℤ) :=
-  (CochainComplex.homologyIsoOfOffset _ _ (hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq)
-    (hMS.signedMorseCochainComplex_d_comp_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq)
-    (fun _ _ hij ↦ hMS.isIso_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq hij)
+          (hMS.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬))).homology (-k : ℤ) :=
+  (CochainComplex.homologyIsoOfOffset _ _ (hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o')
+    (hMS.signedMorseCochainComplex_d_comp_signedCochainToSignLocalSystemChainHom 𝔬 hf o')
+    (fun _ _ hij ↦ hMS.isIso_signedCochainToSignLocalSystemChainHom 𝔬 hf o' hij)
     -- The Morse complex of `-f` vanishes in degree `-(n + 1)`.
     (isZero_twistedMorseComplex_X_of_lt_neg_finrank hf.neg _ (by omega)) (by omega)).toLinearEquiv
 
@@ -515,25 +510,25 @@ the identification of the Morse cohomology of `f` with the Morse homology of `-f
 in `o(TM)` sends the class of a cocycle of `f` to the class of the same cocycle read as a cycle of
 `-f`. -/
 theorem IsMorseSmale.signedMorseCohomologyEquivNegSignLocalSystemHomology_homologyπ {i k : ℕ}
-    (hik : i + k = finrank ℝ E) (x : (hX.signedMorseCochainComplex 𝔬 hf R hsq).cycles i) :
-    hMS.signedMorseCohomologyEquivNegSignLocalSystemHomology 𝔬 hf o' hsq hik
-        ((hX.signedMorseCochainComplex 𝔬 hf R hsq).homologyπ i x) =
+    (hik : i + k = finrank ℝ E) (x : (hMS.signedMorseCochainComplex 𝔬 hf R).cycles i) :
+    hMS.signedMorseCohomologyEquivNegSignLocalSystemHomology 𝔬 hf o' hik
+        ((hMS.signedMorseCochainComplex 𝔬 hf R).homologyπ i x) =
       ((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
         (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
           (Fintype.card_fin (finrank ℝ E))) hf.neg
         (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
-          hsq)).homologyπ (-k : ℤ)
+          (hMS.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬))).homologyπ (-k : ℤ)
         (((hX.neg hf).twistedMorseComplex (𝔬.neg hf o')
           (VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type _) R
             (Fintype.card_fin (finrank ℝ E))) hf.neg
           (hMS.twistedMorseBoundary_neg_comp_twistedMorseBoundary_neg_eq_zero_of_int 𝔬 hf o'
-            hsq)).liftCycles
-          ((hX.signedMorseCochainComplex 𝔬 hf R hsq).iCycles i ≫
-            hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' hsq i (-k : ℤ))
+          (hMS.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬))).liftCycles
+          ((hMS.signedMorseCochainComplex 𝔬 hf R).iCycles i ≫
+            hMS.signedCochainToSignLocalSystemChainHom 𝔬 hf o' i (-k : ℤ))
           (-k + 1 : ℤ) (by simp)
           (CochainComplex.iCycles_comp_comp_d_of_comm_int _ _ _
-            (hMS.signedMorseCochainComplex_d_comp_signedCochainToSignLocalSystemChainHom 𝔬 hf o'
-              hsq) i (-k : ℤ)) x) := by
+            (hMS.signedMorseCochainComplex_d_comp_signedCochainToSignLocalSystemChainHom 𝔬 hf o')
+            i (-k : ℤ)) x) := by
   rw [signedMorseCohomologyEquivNegSignLocalSystemHomology, Iso.toLinearEquiv_apply,
     ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
   exact ConcreteCategory.congr_hom (CochainComplex.homologyπ_comp_homologyIsoOfOffset_hom

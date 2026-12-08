@@ -23,8 +23,8 @@ complexes with coefficients in a ring `R` are defined from these data:
   twisted boundary as differential; this is the complex that the DG Morse complex with coefficients
   in a classical local system is compared with
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexClassicalIso`);
-* the integral Morse complex (`TauCeti.IsAdaptedPseudoGradient.signedMorseComplex`), a chain
-  complex indexed by `ℕ` whose term in degree `n` is the free module on the critical points of
+* the integral Morse complex (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplex`), a
+  chain complex indexed by `ℕ` whose term in degree `n` is the free module on the critical points of
   index `n`, with the signed count of trajectories as differential.
 
 This file identifies the first, for the constant local system with fibre `R`, with the second
@@ -32,7 +32,7 @@ extended along `n ↦ -n` (`ComplexShape.embeddingDownNat`), the regrading `C^{-
 between cohomological and homological degrees. The twisted boundary with constant coefficients is
 the signed boundary (`IsMorseSmale.twistedMorseBoundary_constant_eq_signedMorseBoundary`), so:
 
-* **`∂² = 0`.** If the signed boundary squares to zero, so does the twisted boundary with
+* **`∂² = 0`.** Since the signed boundary squares to zero, so does the twisted boundary with
   coefficients in the constant system `R`
   (`IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero`).
 * **The chains.** In degree `-n`, a chain with coefficients in the constant system `R` is a
@@ -55,7 +55,7 @@ homology.
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero`: `∂² = 0` for the constant
-  system once it holds for the signed boundary.
+  system.
 * `twistedMorseComplexConstantXEquiv`: the chains of degree `-n` with constant coefficients are the
   `R`-valued functions on the critical points of index `n`.
 * `twistedMorseComplexConstantIso`: the Morse complex with constant coefficients is the extension of
@@ -85,21 +85,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type v} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
   {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {R : Type u} [Ring R]
 
 namespace IsAdaptedPseudoGradient
 
 namespace IsMorseSmale
 
 variable {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) {𝔬 : MorseOrientation f X}
-  (hf : IsMorse 𝓘(ℝ, E) f)
+  (hf : IsMorse 𝓘(ℝ, E) f) {R : Type u} [Ring R]
 
 include h in
-/-- **`∂² = 0` with constant coefficients.** If the integral Morse boundary with coefficients in
-`R` squares to zero, so does the Morse boundary with coefficients in the constant local system with
-fibre `R`, which is the same boundary acting on `R`-valued functions. -/
-theorem twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero
-    (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0) :
+/-- **`∂² = 0` with constant coefficients.** The Morse boundary with coefficients in the constant
+local system with fibre `R` squares to zero: it is the integral Morse boundary with coefficients in
+`R` acting on `R`-valued functions, which squares to zero. -/
+theorem twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero :
     hX.twistedMorseBoundary 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf ∘ₗ
       hX.twistedMorseBoundary 𝔬
@@ -115,14 +113,13 @@ theorem twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero
         fun q ↦ hX.signedMorseBoundary 𝔬 hf R C q :=
     hc ▸ funext (h.twistedMorseBoundary_constant_eq_signedMorseBoundary hf C)
   rw [LinearMap.comp_apply, hC, h.twistedMorseBoundary_constant_eq_signedMorseBoundary hf,
-    ← LinearMap.comp_apply, hsq]
+    ← LinearMap.comp_apply, h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬]
   simp only [LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply]
   -- The zero of `R` is the zero of the fibre `((constantFunctor _).obj (ModuleCat.of R R)).obj _`,
   -- which is `R` by definition.
   rfl
 
 variable {hf}
-variable (hsq : hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0)
 
 /-- The chain with constant coefficients of a finitely supported function on the critical points
 of index `n`: its value at each critical point. -/
@@ -179,7 +176,8 @@ private theorem twistedMorseBoundary_toConstantChains (n : ℕ)
   rw [toConstantChains_apply, mapDomain_signedMorseBoundaryAt]
   exact h.twistedMorseBoundary_constant_eq_signedMorseBoundary hf _ q
 
-include h hsq in
+include h in
+variable (𝔬 hf R) in
 /-- **The chains of degree `-n` with constant coefficients.** The term of degree `-n` of the Morse
 complex with coefficients in the constant local system with fibre `R` is the module of finitely
 supported `R`-valued functions on the critical points of index `n`, the term of degree `n` of the
@@ -188,7 +186,7 @@ noncomputable def twistedMorseComplexConstantXEquiv (n : ℕ) :
     ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) ≃ₗ[R]
       (hX.twistedMorseComplex 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq)).X
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf)).X
         (-(n : ℤ)) :=
   have := hf.finite_criticalPoints.to_subtype
   { toLinearMap := twistedMorseComplexOfChains _ (-(n : ℤ)) ∘ₗ toConstantChains n
@@ -217,7 +215,7 @@ critical points of index `n` is the family of its values, extended by zero to th
 points. -/
 theorem twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv (n : ℕ)
     (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
-    twistedMorseComplexToChains _ (-(n : ℤ)) (h.twistedMorseComplexConstantXEquiv hsq n g) =
+    twistedMorseComplexToChains _ (-(n : ℤ)) (h.twistedMorseComplexConstantXEquiv 𝔬 hf R n g) =
       fun p ↦ g.mapDomain Subtype.val p := by
   simp only [twistedMorseComplexConstantXEquiv, LinearEquiv.coe_mk, LinearMap.coe_comp,
     Function.comp_apply, twistedMorseComplexToChains_ofChains,
@@ -230,26 +228,27 @@ constant coefficients is the value of the chain. -/
 theorem twistedMorseComplexConstantXEquiv_symm_apply (n : ℕ)
     (x : (hX.twistedMorseComplex 𝔬
       ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-      (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq)).X (-(n : ℤ)))
+      (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf)).X (-(n : ℤ)))
     (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) :
-    (h.twistedMorseComplexConstantXEquiv hsq n).symm x p =
+    (h.twistedMorseComplexConstantXEquiv 𝔬 hf R n).symm x p =
       twistedMorseComplexToChains _ (-(n : ℤ)) x p := by
-  obtain ⟨g, rfl⟩ := (h.twistedMorseComplexConstantXEquiv hsq n).surjective x
+  obtain ⟨g, rfl⟩ := (h.twistedMorseComplexConstantXEquiv 𝔬 hf R n).surjective x
   rw [LinearEquiv.symm_apply_apply, twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv]
   exact (Finsupp.mapDomain_apply_of_injective Subtype.val_injective g p).symm
 
 /-! ### The complex and its homology -/
 
+variable (𝔬 hf R) in
 /-- The integral Morse complex is the restriction along `n ↦ -n` of the Morse complex with
 coefficients in the constant local system `R`. -/
 private noncomputable def restrictionIso :
-    hX.signedMorseComplex 𝔬 hf R hsq ≅
+    h.signedMorseComplex 𝔬 hf R ≅
       (hX.twistedMorseComplex 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq)).restriction
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf)).restriction
         ComplexShape.embeddingDownNat :=
   HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (h.twistedMorseComplexConstantXEquiv hsq n).toModuleIso) <| by
+    (fun n ↦ (h.twistedMorseComplexConstantXEquiv 𝔬 hf R n).toModuleIso) <| by
     rintro _ n rfl
     refine ModuleCat.hom_ext (LinearMap.ext fun g ↦
       twistedMorseComplexToChains_injective (-(n : ℤ)) ?_)
@@ -259,14 +258,14 @@ private noncomputable def restrictionIso :
         twistedMorseComplexToChains _ (-(n : ℤ))
         (((hX.twistedMorseComplex 𝔬
           ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-          (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq)).d
+          (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf)).d
             (-((n + 1 : ℕ) : ℤ)) (-(n : ℤ))).hom
-          (h.twistedMorseComplexConstantXEquiv hsq (n + 1) g)) =
-        twistedMorseComplexToChains _ (-(n : ℤ)) (h.twistedMorseComplexConstantXEquiv hsq n
-          (((hX.signedMorseComplex 𝔬 hf R hsq).d (n + 1) n).hom g)) := by
+          (h.twistedMorseComplexConstantXEquiv 𝔬 hf R (n + 1) g)) =
+        twistedMorseComplexToChains _ (-(n : ℤ)) (h.twistedMorseComplexConstantXEquiv 𝔬 hf R n
+          (((h.signedMorseComplex 𝔬 hf R).d (n + 1) n).hom g)) := by
       rw [twistedMorseComplexToChains_d (by push_cast; ring), signedMorseComplex_d_apply,
-        twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h hsq n]
-      exact (congrArg _ (twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h hsq
+        twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h n]
+      exact (congrArg _ (twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h
         (n + 1) g)).trans (h.twistedMorseBoundary_toConstantChains n g)
     -- The goal is `key g` by definition: the components of `isoOfComponents` are the
     -- `LinearEquiv.toModuleIso` of `twistedMorseComplexConstantXEquiv`, and the differential
@@ -275,25 +274,27 @@ private noncomputable def restrictionIso :
     -- `restrictionXIso` the identity).
     exact key g
 
+variable (𝔬 hf R) in
 /-- The degrees `-n` contain the degrees below them, so the inverse of `restrictionIso` lifts to the
 extension along `n ↦ -n`. -/
 private theorem hasLift_restrictionIso_inv :
-    ComplexShape.embeddingDownNat.HasLift (restrictionIso h hsq).inv :=
+    ComplexShape.embeddingDownNat.HasLift (restrictionIso h 𝔬 hf R).inv :=
   fun _ hj ↦ hj.false_of_isTruncLE.elim
 
+variable (𝔬 hf R) in
 /-- The comparison of the Morse complex with constant coefficients with the extension of the
 integral Morse complex along `n ↦ -n`. -/
 private noncomputable def toExtend :
     hX.twistedMorseComplex 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq) ⟶
-      (hX.signedMorseComplex 𝔬 hf R hsq).extend ComplexShape.embeddingDownNat :=
-  ComplexShape.embeddingDownNat.liftExtend _ (hasLift_restrictionIso_inv h hsq)
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf) ⟶
+      (h.signedMorseComplex 𝔬 hf R).extend ComplexShape.embeddingDownNat :=
+  ComplexShape.embeddingDownNat.liftExtend _ (hasLift_restrictionIso_inv h 𝔬 hf R)
 
 /-- The comparison `toExtend` is an isomorphism: in the degrees `-n` it is the inverse of
 `twistedMorseComplexConstantXEquiv`, and in positive degrees both terms vanish. -/
-private instance : IsIso (toExtend h hsq) := by
-  suffices ∀ i, IsIso ((toExtend h hsq).f i) from HomologicalComplex.Hom.isIso_of_components _
+private instance : IsIso (toExtend h 𝔬 hf R) := by
+  suffices ∀ i, IsIso ((toExtend h 𝔬 hf R).f i) from HomologicalComplex.Hom.isIso_of_components _
   intro i
   by_cases hi : ∃ n, ComplexShape.embeddingDownNat.f n = i
   · obtain ⟨n, rfl⟩ := hi
@@ -305,18 +306,18 @@ private instance : IsIso (toExtend h hsq) := by
     exact (isZero_twistedMorseComplex_X_of_pos hf _ hpos).isIso
       (HomologicalComplex.isZero_extend_X _ _ i (by simpa using hi)) _
 
+variable (𝔬 hf R) in
 /-- **The Morse complex with constant coefficients is the integral Morse complex.** Under the
-Morse–Smale condition, when the integral Morse boundary with coefficients in `R` squares to zero,
-the Morse complex with coefficients in the constant local system with fibre `R`, a cochain complex
-indexed by `ℤ`, is isomorphic to the integral Morse complex, a chain complex indexed by `ℕ`,
-extended along `n ↦ -n`. In degree `-n` it sends the chain of a function on the critical points of
-index `n` to that function (`twistedMorseComplexConstantIso_hom_f`). -/
+Morse–Smale condition, the Morse complex with coefficients in the constant local system with fibre
+`R`, a cochain complex indexed by `ℤ`, is isomorphic to the integral Morse complex, a chain complex
+indexed by `ℕ`, extended along `n ↦ -n`. In degree `-n` it sends the chain of a function on the
+critical points of index `n` to that function (`twistedMorseComplexConstantIso_hom_f`). -/
 noncomputable def twistedMorseComplexConstantIso :
     hX.twistedMorseComplex 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq) ≅
-      (hX.signedMorseComplex 𝔬 hf R hsq).extend ComplexShape.embeddingDownNat :=
-  asIso (toExtend h hsq)
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf) ≅
+      (h.signedMorseComplex 𝔬 hf R).extend ComplexShape.embeddingDownNat :=
+  asIso (toExtend h 𝔬 hf R)
 
 /-- In degree `-n`, the isomorphism `twistedMorseComplexConstantIso` sends the chain of a function
 on the critical points of index `n` (`twistedMorseComplexConstantXEquiv`) to that function, in the
@@ -324,16 +325,16 @@ term of degree `-n` of the extended integral Morse complex. -/
 @[simp]
 theorem twistedMorseComplexConstantIso_hom_f (n : ℕ)
     (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
-    ((h.twistedMorseComplexConstantIso hsq).hom.f (-(n : ℤ))).hom
-        (h.twistedMorseComplexConstantXEquiv hsq n g) =
-      (((hX.signedMorseComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingDownNat
+    ((h.twistedMorseComplexConstantIso 𝔬 hf R).hom.f (-(n : ℤ))).hom
+        (h.twistedMorseComplexConstantXEquiv 𝔬 hf R n g) =
+      (((h.signedMorseComplex 𝔬 hf R).extendXIso ComplexShape.embeddingDownNat
         (i := n) rfl).inv).hom g := by
   rw [twistedMorseComplexConstantIso, asIso_hom, toExtend,
     ComplexShape.Embedding.liftExtend_f _ _ _ (i' := -(n : ℤ)) rfl]
   simp only [restrictionIso, HomologicalComplex.restrictionXIso, eqToIso_refl, Iso.refl_inv,
     ModuleCat.hom_comp, LinearMap.comp_apply]
   -- The component of the inverse of `restrictionIso` is the inverse of the equivalence of chains.
-  exact congrArg _ ((h.twistedMorseComplexConstantXEquiv hsq n).symm_apply_apply g)
+  exact congrArg _ ((h.twistedMorseComplexConstantXEquiv 𝔬 hf R n).symm_apply_apply g)
 
 /-- In degree `-n`, the inverse of `twistedMorseComplexConstantIso` sends a function on the
 critical points of index `n`, in the term of degree `-n` of the extended integral Morse complex, to
@@ -341,25 +342,25 @@ its chain (`twistedMorseComplexConstantXEquiv`). -/
 @[simp]
 theorem twistedMorseComplexConstantIso_inv_f (n : ℕ)
     (g : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ R) :
-    ((h.twistedMorseComplexConstantIso hsq).inv.f (-(n : ℤ))).hom
-        ((((hX.signedMorseComplex 𝔬 hf R hsq).extendXIso ComplexShape.embeddingDownNat
+    ((h.twistedMorseComplexConstantIso 𝔬 hf R).inv.f (-(n : ℤ))).hom
+        ((((h.signedMorseComplex 𝔬 hf R).extendXIso ComplexShape.embeddingDownNat
           (i' := -(n : ℤ)) (i := n) rfl).inv).hom g) =
-      h.twistedMorseComplexConstantXEquiv hsq n g := by
-  rw [← h.twistedMorseComplexConstantIso_hom_f hsq n g, ← ModuleCat.comp_apply,
+      h.twistedMorseComplexConstantXEquiv 𝔬 hf R n g := by
+  rw [← h.twistedMorseComplexConstantIso_hom_f n g, ← ModuleCat.comp_apply,
     ← HomologicalComplex.comp_f, Iso.hom_inv_id, HomologicalComplex.id_f, ModuleCat.id_apply]
 
-/-- **Morse homology with constant coefficients.** Under the Morse–Smale condition, when the
-integral Morse boundary with coefficients in `R` squares to zero, the homology in degree `-n` of
-the Morse complex with coefficients in the constant local system with fibre `R` is the integral
-Morse homology of degree `n` with coefficients in `R`. -/
+variable (𝔬 hf R) in
+/-- **Morse homology with constant coefficients.** Under the Morse–Smale condition, the homology in
+degree `-n` of the Morse complex with coefficients in the constant local system with fibre `R` is
+the integral Morse homology of degree `n` with coefficients in `R`. -/
 noncomputable def twistedMorseComplexConstantHomologyIso (n : ℕ) :
     (hX.twistedMorseComplex 𝔬
         ((LocalCoefficientSystem.constantFunctor (TopCat.of M)).obj (ModuleCat.of R R)) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf hsq)).homology
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary_constant_eq_zero hf)).homology
         (-(n : ℤ)) ≅
-      (hX.signedMorseComplex 𝔬 hf R hsq).homology n :=
-  HomologicalComplex.homologyMapIso (h.twistedMorseComplexConstantIso hsq) (-(n : ℤ)) ≪≫
-    (hX.signedMorseComplex 𝔬 hf R hsq).extendHomologyIso ComplexShape.embeddingDownNat rfl
+      (h.signedMorseComplex 𝔬 hf R).homology n :=
+  HomologicalComplex.homologyMapIso (h.twistedMorseComplexConstantIso 𝔬 hf R) (-(n : ℤ)) ≪≫
+    (h.signedMorseComplex 𝔬 hf R).extendHomologyIso ComplexShape.embeddingDownNat rfl
 
 end IsMorseSmale
 

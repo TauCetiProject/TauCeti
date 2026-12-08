@@ -26,9 +26,10 @@ and the two Morse complexes with coefficients in `L` are isomorphic through this
 in the same Morse charts differ by such a reversal (`TauCeti.MorseOrientation.exists_reverse_eq`),
 so the Morse homology with coefficients in `L` does not depend on the orientations.
 
-This is the local-coefficient form of `TauCeti.IsAdaptedPseudoGradient.signedMorseComplexIso`, for
-orientation data with the same charts. It is the change of orientation trivializations of the
-critical fibres under which the second page of the index spectral sequence of a bundle is natural
+This is the local-coefficient form of
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseComplexIso`, for orientation data with the
+same charts. It is the change of orientation trivializations of the critical fibres under which the
+second page of the index spectral sequence of a bundle is natural
 (`TauCeti.Geometry.Manifold.Morse.Bott.Bundle.LocalCoefficient`).
 
 ## Main results
