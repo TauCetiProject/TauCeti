@@ -36,13 +36,13 @@ variable {𝕜 G H V W : Type*} [RCLike 𝕜] [IsAlgClosed 𝕜]
   [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [NormedSpace ℝ W]
   [SMulCommClass ℝ 𝕜 W] [FiniteDimensional 𝕜 W]
   (σ : ContRepresentation 𝕜 G V) (τ : ContRepresentation 𝕜 H W)
-  (hσ : Continuous σ) (hτ : Continuous τ) (huσ : IsUnitary σ) (huτ : IsUnitary τ)
-  (hiσ : Representation.IsIrreducible σ.toRepresentation)
-  (hiτ : Representation.IsIrreducible τ.toRepresentation)
 
 /-- The compact external tensor product has formal degree equal to the product of the
 formal degrees of its factors, for normalized Haar measure. -/
-theorem hasFormalDegree_haarProb_externalTensor :
+theorem hasFormalDegree_haarProb_externalTensor
+    (hσ : Continuous σ) (hτ : Continuous τ) (huσ : IsUnitary σ) (huτ : IsUnitary τ)
+    (hiσ : Representation.IsIrreducible σ.toRepresentation)
+    (hiτ : Representation.IsIrreducible τ.toRepresentation) :
     HasFormalDegree (σ.externalTensor τ) (haarProb (G × H))
       (formalDegree σ (haarProb G) * formalDegree τ (haarProb H)) := by
   have hi : Representation.IsIrreducible (σ.externalTensor τ).toRepresentation := by
@@ -56,7 +56,10 @@ theorem hasFormalDegree_haarProb_externalTensor :
 
 /-- Formal degree multiplies under external tensor products of compact irreducible unitary
 representations, with normalized Haar measure on each group. -/
-theorem formalDegree_haarProb_externalTensor :
+theorem formalDegree_haarProb_externalTensor
+    (hσ : Continuous σ) (hτ : Continuous τ) (huσ : IsUnitary σ) (huτ : IsUnitary τ)
+    (hiσ : Representation.IsIrreducible σ.toRepresentation)
+    (hiτ : Representation.IsIrreducible τ.toRepresentation) :
     formalDegree (σ.externalTensor τ) (haarProb (G × H)) =
       formalDegree σ (haarProb G) * formalDegree τ (haarProb H) := by
   have : Nontrivial (V ⊗[𝕜] W) :=
