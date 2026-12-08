@@ -66,15 +66,15 @@ polynomial with `T₁` and `T₂` exchanged.
 * `TauCeti.reflect_gsp4SpinPolynomial`, `TauCeti.monic_reflect_gsp4SpinPolynomial` and
   `TauCeti.coeff_zero_reflect_gsp4SpinPolynomial`: the monic spin polynomial and its constant
   term `q⁶ T₀²`.
-* `TauCeti.gsp4DualSpinPolynomial_eq_reflect`: `P` is the monic spin polynomial at the dual
-  parameters.
+* `TauCeti.gsp4DualSpinPolynomial_eq_reflect_gsp4SpinPolynomial`: `P` is the monic spin
+  polynomial at the dual parameters.
 * `TauCeti.reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial` and
   `TauCeti.gsp4DualSpinPolynomial_eq_glnHeckePolynomial`: both monic polynomials are `GL₄` Hecke
   polynomials (`TauCeti.glnHeckePolynomial`).
 * `TauCeti.C_mul_gsp4DualSpinPolynomial` and `TauCeti.mul_coeff_gsp4DualSpinPolynomial`: the
   scaled reciprocal identity, as polynomials and coefficientwise, deduced from the `GL₄`
   inversion formula `TauCeti.coeff_glnHeckePolynomial_sub_mul_coeff_zero`.
-* `TauCeti.gsp4DualSpinPolynomial_eq_prod`: if `Q⁺ = ∏ⱼ (X - ξⱼ)` with unit roots, then
+* `TauCeti.gsp4DualSpinPolynomial_eq_prod_X_sub_C`: if `Q⁺ = ∏ⱼ (X - ξⱼ)` with unit roots, then
   `P = ∏ⱼ (X - q³ / ξⱼ)`.
 
 ## References
@@ -225,7 +225,7 @@ variable {A : Type*} [CommRing A]
 /-- The **`GSp₄` dual spin polynomial**
 `X⁴ - T₀⁻¹ T₂ X³ + T₀⁻² (q T₁ + (q³ + q) T₀) X² - q³ T₀⁻² T₂ X + q⁶ T₀⁻²`, for a unit `T₀`. Its
 roots are `q³` divided by the roots of the monic spin polynomial
-(`TauCeti.gsp4DualSpinPolynomial_eq_prod`). -/
+(`TauCeti.gsp4DualSpinPolynomial_eq_prod_X_sub_C`). -/
 noncomputable def gsp4DualSpinPolynomial (q : A) (T₀ : Aˣ) (T₁ T₂ : A) : A[X] :=
   X ^ 4 - C (↑T₀⁻¹ * T₂) * X ^ 3 + C ((↑T₀⁻¹ : A) ^ 2 * (q * T₁ + (q ^ 3 + q) * (T₀ : A))) * X ^ 2 -
     C (q ^ 3 * (↑T₀⁻¹ : A) ^ 2 * T₂) * X + C (q ^ 6 * (↑T₀⁻¹ : A) ^ 2)
@@ -242,7 +242,7 @@ theorem gsp4DualSpinPolynomial_def :
 
 /-- **The dual spin polynomial is a spin polynomial.** It is the monic spin polynomial at the
 parameters `T₀⁻¹`, `T₀⁻² T₁` and `T₀⁻¹ T₂`. -/
-theorem gsp4DualSpinPolynomial_eq_reflect :
+theorem gsp4DualSpinPolynomial_eq_reflect_gsp4SpinPolynomial :
     gsp4DualSpinPolynomial q T₀ T₁ T₂ =
       (gsp4SpinPolynomial q ↑T₀⁻¹ ((↑T₀⁻¹ : A) ^ 2 * T₁) (↑T₀⁻¹ * T₂)).reflect 4 := by
   have h : (↑T₀⁻¹ : A) ^ 2 * (q * T₁ + (q ^ 3 + q) * T₀) =
@@ -258,23 +258,24 @@ theorem gsp4DualSpinPolynomial_eq_glnHeckePolynomial :
     gsp4DualSpinPolynomial q T₀ T₁ T₂ =
       glnHeckePolynomial 4 q ![1, ↑T₀⁻¹ * T₂, (↑T₀⁻¹ : A) ^ 2 * T₁ + (q ^ 2 + 1) * ↑T₀⁻¹,
         ↑T₀⁻¹ * T₂ * ↑T₀⁻¹, (↑T₀⁻¹ : A) ^ 2] := by
-  rw [gsp4DualSpinPolynomial_eq_reflect, reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial]
+  rw [gsp4DualSpinPolynomial_eq_reflect_gsp4SpinPolynomial,
+    reflect_gsp4SpinPolynomial_eq_glnHeckePolynomial]
 
 /-- The constant term of the dual spin polynomial is `q⁶ T₀⁻²`. -/
 @[simp]
 theorem coeff_zero_gsp4DualSpinPolynomial :
     (gsp4DualSpinPolynomial q T₀ T₁ T₂).coeff 0 = q ^ 6 * (↑T₀⁻¹ : A) ^ 2 := by
-  rw [gsp4DualSpinPolynomial_eq_reflect, coeff_zero_reflect_gsp4SpinPolynomial]
+  rw [gsp4DualSpinPolynomial_eq_reflect_gsp4SpinPolynomial, coeff_zero_reflect_gsp4SpinPolynomial]
 
 /-- The dual spin polynomial has degree at most four. -/
 theorem natDegree_gsp4DualSpinPolynomial_le :
     (gsp4DualSpinPolynomial q T₀ T₁ T₂).natDegree ≤ 4 := by
-  rw [gsp4DualSpinPolynomial_eq_reflect]
+  rw [gsp4DualSpinPolynomial_eq_reflect_gsp4SpinPolynomial]
   exact natDegree_reflect_gsp4SpinPolynomial_le _ _ _ _
 
 /-- The dual spin polynomial is monic, even in the zero ring. -/
 theorem monic_gsp4DualSpinPolynomial : (gsp4DualSpinPolynomial q T₀ T₁ T₂).Monic := by
-  rw [gsp4DualSpinPolynomial_eq_reflect]
+  rw [gsp4DualSpinPolynomial_eq_reflect_gsp4SpinPolynomial]
   exact monic_reflect_gsp4SpinPolynomial _ _ _ _
 
 /-- The dual spin polynomial is compatible with every ring homomorphism. -/
@@ -328,7 +329,7 @@ theorem C_mul_gsp4DualSpinPolynomial :
 
 /-- **The roots of the dual spin polynomial.** If the monic spin polynomial is `∏ⱼ (X - ξⱼ)` with
 unit roots `ξⱼ`, then the dual spin polynomial is `∏ⱼ (X - q³ ξⱼ⁻¹)`. -/
-theorem gsp4DualSpinPolynomial_eq_prod {ξ : Fin 4 → Aˣ}
+theorem gsp4DualSpinPolynomial_eq_prod_X_sub_C {ξ : Fin 4 → Aˣ}
     (h : (gsp4SpinPolynomial q T₀ T₁ T₂).reflect 4 = ∏ j, (X - C (ξ j : A))) :
     gsp4DualSpinPolynomial q T₀ T₁ T₂ = ∏ j, (X - C (q ^ 3 * ↑(ξ j)⁻¹)) := by
   -- The product of the roots is the constant term `q⁶ T₀²`, which is therefore a unit.

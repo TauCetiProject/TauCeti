@@ -91,10 +91,13 @@ theorem charpoly_dual_smul_eq_gsp4DualSpinPolynomial
     D.dual.charpoly (q ^ 3 • MonoidAlgebra.of A G g) = gsp4DualSpinPolynomial q T₀ T₁ T₂ := by
   -- `g` as a unit of `A[G]`, whose inverse is `g⁻¹`.
   set u := Units.map (MonoidAlgebra.of A G) (toUnits g)
-  have hu : (u : MonoidAlgebra A G) = MonoidAlgebra.of A G g := rfl
-  have hu_inv : (↑u⁻¹ : MonoidAlgebra A G) = MonoidAlgebra.of A G g⁻¹ := rfl
-  rw [charpoly_dual, LinearMap.map_smul, MonoidAlgebra.of_apply, MonoidAlgebra.antipode_single,
-    HopfAlgebra.antipode_one, ← MonoidAlgebra.of_apply, ← hu_inv]
+  have hu : (u : MonoidAlgebra A G) = MonoidAlgebra.of A G g := by simp [u]
+  have hu_inv : (↑u⁻¹ : MonoidAlgebra A G) = MonoidAlgebra.of A G g⁻¹ := by simp [u]
+  -- The antipode sends `q³ g` to `q³ g⁻¹`.
+  have hdual : D.dual.charpoly (q ^ 3 • MonoidAlgebra.of A G g) =
+      D.charpoly (q ^ 3 • MonoidAlgebra.of A G g⁻¹) := by
+    simp [MonoidAlgebra.antipode_single]
+  rw [hdual, ← hu_inv]
   exact D.charpoly_smul_inv_eq_gsp4DualSpinPolynomial u (hu ▸ h)
 
 /-- **Geometric-Frobenius dual spin conversion.** If the characteristic polynomial of a
