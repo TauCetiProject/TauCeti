@@ -11,8 +11,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 /-!
 # Tensor products under restriction along open immersions
 
-Restriction along an open immersion `j : U ⟶ Y` is lax monoidal with invertible tensor map
-(`Scheme.Modules.restrictFunctorLaxMonoidal`, `Scheme.Modules.isIso_restrictFunctor_μ`).
+Restriction along an open immersion `j : U ⟶ Y` is strong monoidal
+(`Scheme.Modules.restrictFunctorMonoidal`), with the canonical pushforward unit and tensor maps
+(`Scheme.Modules.restrictFunctorLaxMonoidal`).
 The restriction--pullback isomorphism identifies this tensor map with the inverse of the
 canonical pullback comparison (`Scheme.Modules.restrictFunctorIsoPullback_inv_app_tensor`).
 
@@ -40,6 +41,20 @@ sheaves of modules along the functor of opens `j.opensFunctor`
 (`SheafOfModules.pushforwardLaxMonoidal`). -/
 instance restrictFunctorLaxMonoidal : (restrictFunctor j).LaxMonoidal :=
   SheafOfModules.pushforwardLaxMonoidal (restrictRingCatSheafHom j)
+
+/-- Restriction identifies the structure sheaf with the restricted structure sheaf. -/
+instance isIso_restrictFunctor_ε : IsIso (ε (restrictFunctor j)) := by
+  -- Present restriction as the pushforward along its coefficient map, so that the sheaf-level
+  -- unit formula matches the functor and its selected lax monoidal structure.
+  change IsIso (ε (SheafOfModules.pushforward (restrictRingCatSheafHom j)))
+  rw [SheafOfModules.pushforward_ε (S := U.sheaf) (R := Y.sheaf)]
+  let F := SheafOfModules.forget U.ringCatSheaf ⋙
+    PresheafOfModules.toPresheaf U.ringCatSheaf.obj
+  have : IsIso (F.map (SheafOfModules.unitToPushforwardObjUnit
+      (restrictRingCatSheafHom j))) :=
+    inferInstanceAs (IsIso (Functor.whiskerRight (restrictRingCatSheafHom j).hom
+      (forget₂ RingCat AddCommGrpCat)))
+  exact isIso_of_reflects_iso _ F
 
 /-- The unit `M ⟶ j_* (M|_U)` of the restriction--pushforward adjunction along an open immersion
 is compatible with the tensor maps of restriction and pushforward. -/
@@ -72,6 +87,10 @@ map `M|_U ⊗ N|_U ⟶ (M ⊗ N)|_U` is an isomorphism. -/
 instance isIso_restrictFunctor_μ (M N : Y.Modules) : IsIso (μ (restrictFunctor j) M N) :=
   (restrictAdjunction j).isIso_μ_of_unit_of_counit (restrictAdjunction_unit_app_tensor j)
     (restrictAdjunction_counit_app_tensor j) M N
+
+/-- Restriction of module sheaves along an open immersion is strong monoidal. -/
+instance restrictFunctorMonoidal : (restrictFunctor j).Monoidal :=
+  Functor.Monoidal.ofLaxMonoidal _
 
 /-- The restriction--pullback isomorphism identifies the oplax tensor comparison of pullback
 with the inverse tensor map of restriction. -/
