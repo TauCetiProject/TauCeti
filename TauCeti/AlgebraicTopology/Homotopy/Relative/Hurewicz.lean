@@ -488,6 +488,13 @@ theorem RelGenLoop.HomotopyAlong.hurewicz_eq {γ : Path X.basepoint b}
     RelGenLoop.hurewicz R p = RelGenLoop.hurewicz R q := by
   exact RelGenLoop.hurewicz_eq_of_homotopicWith R h.homotopicWith
 
+/-- Transporting a relative cube along a subspace path preserves its Hurewicz class. -/
+@[simp]
+theorem RelGenLoop.hurewicz_transport (γ : Path X.basepoint b)
+    (p : RelGenLoop (Fin n) X) :
+    RelGenLoop.hurewicz R (RelGenLoop.transport γ p) = RelGenLoop.hurewicz R p :=
+  ((RelGenLoop.collarHomotopyAlong γ p).hurewicz_eq R).symm
+
 /-- Relative Hurewicz is unchanged by transporting a class along a path in the subspace.
 The native collar construction RelGenLoop.collarHomotopyAlong connects a cube to its
 transported representative through maps of the pair. -/
@@ -499,7 +506,7 @@ theorem RelHomotopyGroup.hurewicz_transport (γ : Path X.basepoint b)
   obtain ⟨p, rfl⟩ := RelHomotopyGroup.mk_surjective a
   rw [RelHomotopyGroup.transport_mk, RelHomotopyGroup.hurewicz_mk,
     RelHomotopyGroup.hurewicz_mk]
-  exact (RelGenLoop.collarHomotopyAlong γ p).hurewicz_eq R |>.symm
+  exact RelGenLoop.hurewicz_transport R γ p
 
 
 end TauCeti
