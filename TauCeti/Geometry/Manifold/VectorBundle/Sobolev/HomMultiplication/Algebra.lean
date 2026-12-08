@@ -32,8 +32,8 @@ The same holds for multilinear coefficients. For a finite index type `ι`, a `W^
 of the bundle `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)`, represented by `φ`, and
 `W^{k,p}` sections `ξ l` of `V₁`, represented by `s l`, the section `x ↦ φ x (fun l ↦ s l x)`
 represents a `W^{k,p}` section of `V₂`
-(`TauCeti.SobolevSection.exists_represents_multilinear_apply_of_finrank_lt_mul`); smooth
-coefficients are such sections when `V₁` is smooth
+(`TauCeti.SobolevSection.exists_represents_multilinear_apply_of_finrank_lt_mul`); `Cᵏ`
+coefficients are such sections when `V₁` is `Cᵏ`
 (`TauCeti.SobolevSection.exists_represents_contMDiffSection_apply_of_finrank_lt_mul`). For a smooth
 fibrewise bilinear map `Q` and a `W^{k,p}` section `f` this places `x ↦ Q x (f x, f x)` in
 `W^{k,p}`, the step by which quadratic elliptic equations are bootstrapped through the orders of
@@ -78,7 +78,7 @@ Finite products of elements of `W^{k,p}(Ω)` lie in `W^{k,p}(Q)`
 * `TauCeti.SobolevSection.exists_represents_multilinear_apply_of_finrank_lt_mul`: `W^{k,p}`
   multilinear coefficients applied to `W^{k,p}` sections give `W^{k,p}` sections.
 * `TauCeti.SobolevSection.exists_represents_contMDiffSection_apply_of_finrank_lt_mul`: the same
-  for smooth multilinear coefficients.
+  for `Cᵏ` multilinear coefficients.
 
 ## References
 
@@ -290,22 +290,21 @@ theorem exists_represents_multilinear_apply_of_finrank_lt_mul [T2Space M]
   exists_ae_eq_coord_of_forall_isCompact_closure (A := A.ofBaseSet h)
     (exists_value_ae_eq_repr_coord_multilinear_apply A h hk hφ hs)
 
-/-- **Smooth multilinear coefficients for `k p > n`.** On a compact manifold of dimension `n`
-without boundary, given by a finite bundle atlas of a Hausdorff manifold, with `V₁` smooth, let
-`1 ≤ p` and `k p > n`. For a smooth section `Q` of the bundle
+/-- **`Cᵏ` multilinear coefficients for `k p > n`.** On a compact manifold of dimension `n`
+without boundary, given by a finite bundle atlas of a Hausdorff manifold, with `V₁` a `Cᵏ` vector
+bundle, let `1 ≤ p` and `k p > n`. For a `Cᵏ` section `Q` of the bundle
 `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)`, such as a smooth fibrewise bilinear map
 when `ι = Fin 2`, and sections `s l` representing `W^{k,p}` sections of `V₁`, the section
 `x ↦ Q x (fun l ↦ s l x)` represents a `W^{k,p}` section of `V₂`. -/
 theorem exists_represents_contMDiffSection_apply_of_finrank_lt_mul [T2Space M]
-    [ContMDiffVectorBundle ∞ F₁ V₁ 𝓘(ℝ, E)] (hk : (finrank ℝ E : ℝ) < k * p.toReal)
-    (Q : Cₛ^∞⟮𝓘(ℝ, E); ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂,
+    [ContMDiffVectorBundle k F₁ V₁ 𝓘(ℝ, E)] (hk : (finrank ℝ E : ℝ) < k * p.toReal)
+    (Q : Cₛ^k⟮𝓘(ℝ, E); ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂,
       fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)⟯)
     {ξ : ι → SobolevSection A volume p k} {s : ι → ∀ x, V₁ x} (hs : ∀ l, (ξ l).Represents (s l)) :
     ∃ w : SobolevSection (A.ofBaseSet h) volume p k,
       w.Represents fun x ↦ Q x fun l ↦ s l x :=
   exists_represents_multilinear_apply_of_finrank_lt_mul A h hk
-    (chartValueL_ofContMDiffSection_ae (A.continuousMultilinearMap ℝ ι h) volume p k
-      ⟨Q, Q.contMDiff.of_le (by simp)⟩) hs
+    (chartValueL_ofContMDiffSection_ae (A.continuousMultilinearMap ℝ ι h) volume p k Q) hs
 
 end Multilinear
 

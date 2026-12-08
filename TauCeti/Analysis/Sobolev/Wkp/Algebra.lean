@@ -29,8 +29,8 @@ pointwise multiplication, with the estimate
 
 for a constant `C` depending only on `E`, `k` and `p` (`TauCeti.Wkp.exists_norm_mul_le`).
 Multiplication is then a bounded bilinear map `W^{k,p}(E) × W^{k,p}(E) → W^{k,p}(E)`
-(`TauCeti.Wkp.mulOfFinrankLtL`), and so are finite products of its elements
-(`TauCeti.Wkp.exists_value_ae_eq_prod_of_finrank_lt_mul`). For
+(`TauCeti.Wkp.mulOfFinrankLtL`), and finite nonempty products of its elements again lie in
+`W^{k,p}(E)` (`TauCeti.Wkp.exists_value_ae_eq_prod_of_finrank_lt_mul`). For
 `p > n` this holds at every order `k ≥ 1` (`TauCeti.Wkp.mulL`), since then every factor of positive
 order is bounded, and the two multiplications agree where both are defined
 (`TauCeti.Wkp.mulOfFinrankLtL_eq_mulL`). The content here is the range `1 ≤ p ≤ n` with
