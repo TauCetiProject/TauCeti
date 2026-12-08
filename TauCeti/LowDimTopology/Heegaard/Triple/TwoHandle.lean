@@ -159,6 +159,14 @@ private theorem sameCycle_twoHandleNext (a b : Unit ⊕ Fin p) :
     Equiv.permCongr_apply, hi, Equiv.apply_symm_apply]
 
 @[simp]
+private theorem twoHandlePointEquiv_zero : twoHandlePointEquiv p 0 = .inl () := by
+  rw [twoHandlePointEquiv, Equiv.coe_fn_mk, Fin.cases_zero]
+
+@[simp]
+private theorem twoHandlePointEquiv_succ (m : Fin p) : twoHandlePointEquiv p m.succ = .inr m := by
+  rw [twoHandlePointEquiv, Equiv.coe_fn_mk, Fin.cases_succ]
+
+@[simp]
 private theorem twoHandlePointEquiv_symm_inl :
     (twoHandlePointEquiv p).symm (.inl ()) = 0 :=
   rfl
@@ -172,16 +180,15 @@ private theorem twoHandlePointEquiv_symm_inr (m : Fin p) :
 private theorem twoHandleNext_symm_inl :
     (twoHandleNext p).symm (.inl ()) = twoHandlePointEquiv p (Fin.last p) := by
   rw [Equiv.symm_apply_eq, twoHandleNext, Equiv.permCongr_apply, Equiv.symm_apply_apply,
-    finRotate_last]
-  rfl
+    finRotate_last, twoHandlePointEquiv_zero]
 
 @[simp]
 private theorem twoHandleNext_symm_inr (m : Fin p) :
     (twoHandleNext p).symm (.inr m) = twoHandlePointEquiv p m.castSucc := by
   have h : finRotate (p + 1) m.castSucc = m.succ :=
     Fin.ext (by rw [coe_finRotate_of_ne_last (Fin.castSucc_lt_last m).ne]; simp)
-  rw [Equiv.symm_apply_eq, twoHandleNext, Equiv.permCongr_apply, Equiv.symm_apply_apply, h]
-  rfl
+  rw [Equiv.symm_apply_eq, twoHandleNext, Equiv.permCongr_apply, Equiv.symm_apply_apply, h,
+    twoHandlePointEquiv_succ]
 
 /-- The incidence data of the lines `α : y = 0` and `β : x = -1 / (2p)` and the curve
 `γ : t ↦ (t, -p t)` on the torus, with the regions labelled `0, …, p + 1` so that the `α`-arc
@@ -301,40 +308,16 @@ variable (x : (twoHandleTriple p).alphaBeta.Generator) (y : (twoHandleTriple p).
     (twoHandleTriple p).betaGamma.generatorChain y = 1 :=
   generatorChain_torusIntersection y
 
-/-- The second difference `D(t) - 2 D(t + 1) + D(t + 2)` of a domain at `t < p`. -/
-private def secondDiff (D : Fin (p + 2) → ℤ) (m : Fin p) : ℤ :=
-  D m.castSucc.castSucc - 2 * D m.castSucc.succ + D m.succ.succ
-
-/-- A domain is determined by its multiplicities in the regions `0` and `1` and its second
-differences: their difference has vanishing second differences, so it is affine
-(`TauCeti.eq_add_nsmul_sub_of_add_eq_two_nsmul`), and it vanishes at `0` and `1`. -/
-private theorem eq_of_secondDiff_eq {D E : Fin (p + 2) → ℤ} (h0 : D 0 = E 0) (h1 : D 1 = E 1)
-    (h : ∀ m, secondDiff D m = secondDiff E m) : D = E := by
-  let f : ℕ → ℤ := fun t => if ht : t < p + 2 then D ⟨t, ht⟩ - E ⟨t, ht⟩ else 0
-  have hf (t : ℕ) (ht : t < p + 2) : f t = D ⟨t, ht⟩ - E ⟨t, ht⟩ := dite_eq_left ht
-  have hf₀ : f 0 = 0 := by rw [hf 0 (by omega), Fin.zero_eta, h0, sub_self]
-  have hf₁ : f 1 = 0 := by rw [hf 1 (by omega), Fin.mk_one, h1, sub_self]
-  have key := eq_add_nsmul_sub_of_add_eq_two_nsmul (f := f) (N := p + 2) fun t ht => by
-    have := h ⟨t, by omega⟩
-    simp only [secondDiff, Fin.castSucc_mk, Fin.succ_mk] at this
-    rw [hf t (by omega), hf (t + 2) ht, hf (t + 1) (by omega), nsmul_eq_mul]
-    push_cast
-    linarith
-  funext ⟨t, ht⟩
-  have := key t ht
-  rw [hf₀, hf₁, hf t ht] at this
-  simpa [sub_eq_zero] using this
-
 private theorem isTriangleDomain_twoHandleTriple_iff_secondDiff (i : Fin p)
     (D : Fin (p + 2) → ℤ) :
     (twoHandleTriple p).IsTriangleDomain x y (twoHandleGenerator p i) D ↔
       D 0 + D (Fin.last (p + 1)) - D 1 - D (Fin.last p).castSucc = 1 ∧
-        ∀ m, secondDiff D m = if m = i then 1 else 0 := by
+        ∀ m, finSecondDiff D m = if m = i then 1 else 0 := by
   simp only [isTriangleDomain_iff, funext_iff, Sum.forall, alphaArcBoundary_inl,
     alphaArcBoundary_inr, betaArcBoundary_inl, betaArcBoundary_inr, gammaArcBoundary_inl,
     gammaArcBoundary_inr, Sum.elim_inl, Sum.elim_inr, Pi.neg_apply, Pi.one_apply,
     generatorChain_twoHandleGenerator, generatorChain_alphaBeta, generatorChain_betaGamma,
-    Pi.single_apply, secondDiff, forall_const, neg_inj]
+    Pi.single_apply, finSecondDiff, forall_const, neg_inj]
   constructor
   · rintro ⟨⟨-, h⟩, ⟨h₀, -⟩, -⟩
     exact ⟨by linarith, h⟩
@@ -343,7 +326,7 @@ private theorem isTriangleDomain_twoHandleTriple_iff_secondDiff (i : Fin p)
 
 /-- The second differences of `t ↦ a + σ t + max(0, t - i - 1)` vanish except for `1` at `t = i`. -/
 private theorem secondDiff_closedForm (a σ : ℤ) (i m : Fin p) :
-    secondDiff (fun t : Fin (p + 2) => a + σ * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1)) m =
+    finSecondDiff (fun t : Fin (p + 2) => a + σ * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1)) m =
       if m = i then 1 else 0 := by
   have key : max 0 ((m : ℤ) - i - 1) - 2 * max 0 ((m : ℤ) + 1 - i - 1) +
       max 0 ((m : ℤ) + 1 + 1 - i - 1) = if m = i then 1 else 0 := by
@@ -351,9 +334,41 @@ private theorem secondDiff_closedForm (a σ : ℤ) (i m : Fin p) :
     · subst h; omega
     · have : (m : ℕ) ≠ i := fun h' => h (Fin.ext h')
       omega
-  simp only [secondDiff, Fin.val_castSucc, Fin.val_succ]
+  simp only [finSecondDiff, Fin.val_castSucc, Fin.val_succ]
   push_cast
   linear_combination key
+
+/-- The multiplicities of a domain `D(t) = D(0) + σ t + max(0, t - i - 1)` in the regions `p` and
+`p + 1`. -/
+private theorem apply_last_of_forall_eq {i : Fin p} {D : Fin (p + 2) → ℤ}
+    (h : ∀ t : Fin (p + 2), D t = D 0 + (D 1 - D 0) * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1)) :
+    D (Fin.last p).castSucc = D 0 + (D 1 - D 0) * p + (p - i - 1) ∧
+      D (Fin.last (p + 1)) = D 0 + (D 1 - D 0) * (p + 1) + (p - i) := by
+  have hi := i.isLt
+  refine ⟨?_, ?_⟩
+  · rw [h (Fin.last p).castSucc, Fin.val_castSucc, Fin.val_last,
+      show max 0 ((p : ℤ) - i - 1) = p - i - 1 by omega]
+  · rw [h (Fin.last (p + 1)), Fin.val_last]
+    push_cast
+    rw [show max 0 ((p : ℤ) + 1 - i - 1) = p - i by omega]
+
+/-- The multiplicities of a domain `D(t) = D(0) + σ t + max(0, t - i - 1)` in the regions `i`,
+`i + 1` and `i + 2`. -/
+private theorem apply_corner_of_forall_eq {i : Fin p} {D : Fin (p + 2) → ℤ}
+    (h : ∀ t : Fin (p + 2), D t = D 0 + (D 1 - D 0) * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1)) :
+    D i.castSucc.castSucc = D 0 + (D 1 - D 0) * i ∧
+      D i.castSucc.succ = D 0 + (D 1 - D 0) * (i + 1) ∧
+      D i.succ.succ = D 0 + (D 1 - D 0) * (i + 2) + 1 := by
+  refine ⟨?_, ?_, ?_⟩
+  · rw [h i.castSucc.castSucc, Fin.val_castSucc, Fin.val_castSucc,
+      show max 0 ((i : ℤ) - i - 1) = 0 by omega, add_zero]
+  · rw [h i.castSucc.succ, Fin.val_succ, Fin.val_castSucc]
+    push_cast
+    rw [show max 0 ((i : ℤ) + 1 - i - 1) = 0 by omega, add_zero]
+  · rw [h i.succ.succ, Fin.val_succ, Fin.val_succ]
+    push_cast
+    rw [show max 0 ((i : ℤ) + 1 + 1 - i - 1) = 1 by omega]
+    ring
 
 /-- **Triangle domains.** A domain of `twoHandleTriple p` is a triangle domain with corners `x`,
 `y`, `w_i` exactly when `D(t) = D(0) + σ t + max(0, t - i - 1)` for every region `t`, where
@@ -365,21 +380,14 @@ theorem isTriangleDomain_twoHandleTriple_iff (i : Fin p) (D : Fin (p + 2) → �
   set E : Fin (p + 2) → ℤ := fun t => D 0 + (D 1 - D 0) * (t : ℕ) + max 0 ((t : ℕ) - (i : ℤ) - 1)
   constructor
   · rintro ⟨-, h⟩
-    have hE := eq_of_secondDiff_eq (D := D) (E := E) (by simp [E]) (by simp [E])
+    have hE := eq_of_finSecondDiff_eq (f := D) (g := E) (by simp [E]) (by simp [E])
       fun m => by rw [h, secondDiff_closedForm]
     exact fun t => congrFun hE t
   · intro h
     have hD : D = E := funext h
     refine ⟨?_, fun m => by rw [hD, secondDiff_closedForm]⟩
-    have hi := i.isLt
-    rw [hD]
-    simp only [E, Fin.val_zero, Fin.val_one, Fin.val_last, Fin.val_castSucc]
-    push_cast
-    have h₀ : max 0 (0 - (i : ℤ) - 1) = 0 := by omega
-    have h₁ : max 0 (1 - (i : ℤ) - 1) = 0 := by omega
-    have h₂ : max 0 ((p : ℤ) - i - 1) = p - i - 1 := by omega
-    have h₃ : max 0 ((p : ℤ) + 1 - i - 1) = p - i := by omega
-    rw [h₀, h₁, h₂, h₃]
+    obtain ⟨hp, hl⟩ := apply_last_of_forall_eq h
+    rw [hp, hl]
     ring
 
 /-- The nonnegative triangle domains with corners `x`, `y`, `w_i` avoiding the basepoint, which lies
@@ -394,12 +402,11 @@ theorem isTriangleDomain_twoHandleTriple_and_nonneg_iff (i : Fin p) {D : Fin (p 
   have hi := i.isLt
   constructor
   · rintro ⟨h, hD⟩
-    have hlast := h (Fin.last (p + 1))
+    have hlast := (apply_last_of_forall_eq h).2
     have h₀ := hD 0
     have hl := hD (Fin.last (p + 1))
-    simp only [Fin.val_last, h₁, Pi.zero_apply] at hlast h₀ hl
-    push_cast at hlast
-    rw [show max 0 ((p : ℤ) + 1 - i - 1) = p - i by omega] at hlast
+    rw [h₁] at hlast
+    simp only [Pi.zero_apply] at h₀ hl
     -- `D 0 * p ≤ p - i`, so `D 0` is `0` or `1`, and `1` only for `i = 0`.
     obtain hD₀ | hD₀ : D 0 = 0 ∨ D 0 = 1 := by
       rcases lt_trichotomy (D 0) 1 with h' | h' | h'
@@ -434,10 +441,10 @@ theorem isTriangleDomain_twoHandleTriple_and_nonneg_iff (i : Fin p) {D : Fin (p 
 private theorem mem_triplyPeriodicDomains_twoHandleTriple_iff (P : Fin (p + 2) → ℤ) :
     P ∈ (twoHandleTriple p).triplyPeriodicDomains ↔
       P 1 = 0 ∧ P 0 + P (Fin.last (p + 1)) - P 1 - P (Fin.last p).castSucc = 0 ∧
-        ∀ m, secondDiff P m = 0 := by
+        ∀ m, finSecondDiff P m = 0 := by
   simp only [mem_triplyPeriodicDomains_iff, twoHandleTriple_basepoint, funext_iff, Sum.forall,
     alphaArcBoundary_inl, alphaArcBoundary_inr, betaArcBoundary_inl, betaArcBoundary_inr,
-    gammaArcBoundary_inl, gammaArcBoundary_inr, Pi.zero_apply, secondDiff, forall_const,
+    gammaArcBoundary_inl, gammaArcBoundary_inr, Pi.zero_apply, finSecondDiff, forall_const,
     neg_eq_zero]
   constructor
   · rintro ⟨h₁, ⟨h₀, h⟩, -, -⟩
@@ -453,13 +460,13 @@ theorem triplyPeriodicDomains_twoHandleTriple :
   ext P
   rw [mem_triplyPeriodicDomains_twoHandleTriple_iff, AddSubgroup.mem_zmultiples_iff]
   have hsd (k : ℤ) (m : Fin p) :
-      secondDiff (k • fun t : Fin (p + 2) => ((t : ℕ) : ℤ) - 1) m = 0 := by
-    simp only [secondDiff, Pi.smul_apply, Fin.val_castSucc, Fin.val_succ, smul_eq_mul]
+      finSecondDiff (k • fun t : Fin (p + 2) => ((t : ℕ) : ℤ) - 1) m = 0 := by
+    simp only [finSecondDiff, Pi.smul_apply, Fin.val_castSucc, Fin.val_succ, smul_eq_mul]
     push_cast
     ring
   constructor
   · rintro ⟨h₁, -, h⟩
-    refine ⟨-P 0, (eq_of_secondDiff_eq (by simp) (by simp [h₁]) fun m => ?_).symm⟩
+    refine ⟨-P 0, (eq_of_finSecondDiff_eq (by simp) (by simp [h₁]) fun m => ?_).symm⟩
     rw [h, hsd]
   · rintro ⟨k, rfl⟩
     refine ⟨by simp, ?_, hsd k⟩
@@ -545,26 +552,8 @@ theorem maslovIndex_twoHandleTriple {i : Fin p}
     (twoHandleTriple p).maslovIndex 1 x (twoHandleGenerator p i) D =
       2 * D 0 - p * (D 1 - D 0) ^ 2 + (2 * i + 2 - p) * (D 1 - D 0) := by
   have h := (isTriangleDomain_twoHandleTriple_iff x y i D).mp hD
-  have hi := i.isLt
-  have hp : D (Fin.last p).castSucc = D 0 + (D 1 - D 0) * p + (p - i - 1) := by
-    rw [h (Fin.last p).castSucc, Fin.val_castSucc, Fin.val_last,
-      show max 0 ((p : ℤ) - i - 1) = p - i - 1 by omega]
-  have hl : D (Fin.last (p + 1)) = D 0 + (D 1 - D 0) * (p + 1) + (p - i) := by
-    rw [h (Fin.last (p + 1)), Fin.val_last]
-    push_cast
-    rw [show max 0 ((p : ℤ) + 1 - i - 1) = p - i by omega]
-  have h₀ : D i.castSucc.castSucc = D 0 + (D 1 - D 0) * i := by
-    rw [h i.castSucc.castSucc, Fin.val_castSucc, Fin.val_castSucc,
-      show max 0 ((i : ℤ) - i - 1) = 0 by omega, add_zero]
-  have h₁ : D i.castSucc.succ = D 0 + (D 1 - D 0) * (i + 1) := by
-    rw [h i.castSucc.succ, Fin.val_succ, Fin.val_castSucc]
-    push_cast
-    rw [show max 0 ((i : ℤ) + 1 - i - 1) = 0 by omega, add_zero]
-  have h₂ : D i.succ.succ = D 0 + (D 1 - D 0) * (i + 2) + 1 := by
-    rw [h i.succ.succ, Fin.val_succ, Fin.val_succ]
-    push_cast
-    rw [show max 0 ((i : ℤ) + 1 + 1 - i - 1) = 1 by omega]
-    ring
+  obtain ⟨hp, hl⟩ := apply_last_of_forall_eq h
+  obtain ⟨h₀, h₁, h₂⟩ := apply_corner_of_forall_eq h
   rw [maslovIndex_apply, eulerMeasure_twoHandleTriple, betaGammaIntersection_twoHandleTriple]
   simp only [alphaBetaGeneratorPointMeasure_apply, alphaGammaGeneratorPointMeasure_apply,
     Fintype.sum_unique, alphaBetaPointMeasure_twoHandleTriple,
