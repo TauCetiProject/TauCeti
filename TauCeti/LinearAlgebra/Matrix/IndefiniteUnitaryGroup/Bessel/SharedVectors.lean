@@ -191,7 +191,7 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
   have hFmul (M : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
       Fᴴ * M = M.submatrix besselFrame id := by
     rw [hF, conjTranspose_submatrix, conjTranspose_one]
-    exact one_submatrix_mul besselFrame (Equiv.refl _) M
+    simpa using one_submatrix_mul besselFrame (Equiv.refl _) M
   calc (ωᴴ * J * g).submatrix id besselFrame
       = (-cᴴ * (Fᴴ * ((1 - J) * y⁻¹.val.val * g))).submatrix id besselFrame := by
         congr 1
