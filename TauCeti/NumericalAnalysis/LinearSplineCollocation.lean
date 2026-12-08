@@ -9,13 +9,13 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.Order.ProjIcc
+public import TauCeti.Analysis.SpecialFunctions.Ramp
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.Normed.Operator.Compact.CollectivelyCompact
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.Analysis.Normed.Operator.ProjectionMethod
-import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Order.Interval.Set.Subdivision
 
@@ -213,6 +213,15 @@ def pwLinearInterpolation (hab : a ≤ b) (t : Fin (N + 1) → ℝ) :
       ⟨fun s ↦ ((ramp (t i.castSucc) (t i.succ - t i.castSucc) s : ℝ) : 𝕜),
         by fun_prop⟩
 
+/-- The value of `pwLinearInterpolation 𝕜 hab t φ` at `s`: `φ(t₀) + ∑ᵢ (φ(tᵢ₊₁) - φ(tᵢ)) rᵢ(s)`,
+with nodes evaluated through `Set.projIcc` and `rᵢ` the ramp of the `i`-th cell. -/
+theorem pwLinearInterpolation_apply (hab : a ≤ b) (t : Fin (N + 1) → ℝ) (φ : C(Icc a b, 𝕜))
+    (s : Icc a b) :
+    pwLinearInterpolation 𝕜 hab t φ s = φ (projIcc a b hab (t 0)) +
+      ∑ i : Fin N, (φ (projIcc a b hab (t i.succ)) - φ (projIcc a b hab (t i.castSucc))) *
+        ((ramp (t i.castSucc) (t i.succ - t i.castSucc) s : ℝ) : 𝕜) := by
+  simp [pwLinearInterpolation, ContinuousMap.sum_apply]
+
 /-- For a strictly increasing `t`, `pwLinearInterpolation 𝕜 hab t` is piecewise linear
 interpolation on `t`. -/
 theorem isPiecewiseLinearInterpolation_pwLinearInterpolation (hab : a ≤ b)
@@ -221,13 +230,11 @@ theorem isPiecewiseLinearInterpolation_pwLinearInterpolation (hab : a ≤ b)
   intro φ j s hs₁ hs₂
   -- `Set.IccExtend` is by definition composition with `Set.projIcc`
   have hext (x : ℝ) : IccExtend hab φ x = φ (projIcc a b hab x) := rfl
-  set g : Fin (N + 1) → 𝕜 := fun k ↦ φ (projIcc a b hab (t k)) with hg
+  set g : Fin (N + 1) → 𝕜 := fun k ↦ φ (projIcc a b hab (t k))
   set c : Fin N → 𝕜 := fun i ↦ g i.succ - g i.castSucc
   set r : Fin N → 𝕜 := fun i ↦ ((ramp (t i.castSucc) (t i.succ - t i.castSucc) s : ℝ) : 𝕜)
   have hpos (i : Fin N) : 0 < t i.succ - t i.castSucc := sub_pos.2 (ht i.castSucc_lt_succ)
   set lam : ℝ := (s - t j.castSucc) / (t j.succ - t j.castSucc) with hlam
-  have happly : pwLinearInterpolation 𝕜 hab t φ s = g 0 + ∑ i, c i * r i := by
-    simp [pwLinearInterpolation, hg, c, r, ContinuousMap.sum_apply]
   -- the ramps of the cells to the left of `s` are `1`, those to the right are `0`
   have hr : ∀ i, i ≠ j → c i * r i - (if i ∈ Finset.Iic j then c i else 0) = 0 := by
     intro i hij
@@ -248,7 +255,7 @@ theorem isPiecewiseLinearInterpolation_pwLinearInterpolation (hab : a ≤ b)
   have hweight : (t j.succ - s) / (t j.succ - t j.castSucc) = 1 - lam := by
     rw [hlam, eq_sub_iff_add_eq, ← add_div]
     exact (div_eq_one_iff_eq (hpos j).ne').2 (by ring)
-  rw [happly, hsum, hweight, hext, hext]
+  rw [pwLinearInterpolation_apply, hsum, hweight, hext, hext]
   simp only [c, g]
   push_cast
   ring
