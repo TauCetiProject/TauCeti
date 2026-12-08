@@ -109,12 +109,8 @@ theorem hasContractibleClosedCharacteristicOfPeriodLE_mul_norm_sq [Nontrivial V]
     ω.constSmooth.HasContractibleClosedCharacteristicOfPeriodLE W (fun y ↦ a * ‖y‖ ^ 2) c
       (Real.pi / |a|) := by
   -- The level is the sphere of radius `√(c / a)`.
-  have hca : 0 ≤ c / a := by
-    rw [← mul_div_mul_left c a ha]
-    exact div_nonneg hc.le (mul_self_nonneg a)
-  have hr : a * √(c / a) ^ 2 = c := by rw [Real.sq_sqrt hca, mul_div_cancel₀ _ ha]
   obtain ⟨x, hx⟩ : ({y | a * ‖y‖ ^ 2 = c} : Set V).Nonempty := by
-    rw [setOf_mul_norm_sq_eq_eq_sphere ha (Real.sqrt_nonneg _) hr]
+    rw [setOf_mul_norm_sq_eq_eq_sphere_sqrt hc]
     exact NormedSpace.sphere_nonempty.2 (Real.sqrt_nonneg _)
   rw [mem_ofPred_eq] at hx
   have hx0 : x ≠ 0 := by
@@ -205,17 +201,13 @@ theorem hasContractibleAlmostExistence_mul_norm_sq [Nontrivial V]
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hW : Convex ℝ W) (ha : a ≠ 0) (hc : 0 < a * c)
     (hcW : {y | a * ‖y‖ ^ 2 = c} ⊆ interior W) :
     ω.constSmooth.HasContractibleAlmostExistence W (fun y ↦ a * ‖y‖ ^ 2) c := by
-  set S : Set V := {y | a * ‖y‖ ^ 2 = c}
+  set S : Set V := {y | a * ‖y‖ ^ 2 = c} with hS_def
   have hc0 : c ≠ 0 := by
     rintro rfl
     simp at hc
   -- By compactness of the sphere, its dilations by factors near `1` stay in the interior of `W`.
-  have hca : 0 ≤ c / a := by
-    rw [← mul_div_mul_left c a ha]
-    exact div_nonneg hc.le (mul_self_nonneg a)
-  have hr : a * √(c / a) ^ 2 = c := by rw [Real.sq_sqrt hca, mul_div_cancel₀ _ ha]
   have hS : IsCompact S := by
-    rw [show S = _ from setOf_mul_norm_sq_eq_eq_sphere ha (Real.sqrt_nonneg _) hr]
+    rw [hS_def, setOf_mul_norm_sq_eq_eq_sphere_sqrt hc]
     exact isCompact_sphere _ _
   have hdil : ∀ᶠ s : ℝ in 𝓝 1, ∀ y ∈ S, s • y ∈ interior W :=
     hS.eventually_forall_of_forall_eventually fun y hy ↦
