@@ -328,11 +328,11 @@ theorem exists_tendsto_eventually_forall_norm_eval_le {ι : Type*} {l : Filter �
     (hA : ∀ᶠ i in l, (A i).natDegree ≤ n) (hc : ∀ k, Tendsto (fun i ↦ (A i).coeff k) l (𝓝 0)) :
     ∃ δ : ι → ℝ, (∀ i, 0 ≤ δ i) ∧ Tendsto δ l (𝓝 0) ∧
       ∀ᶠ i in l, ∀ z, ‖(A i).eval z‖ ≤ δ i * (1 + ‖Q.eval z‖) := by
-rcases subsingleton_or_nontrivial R with _ | _
-· refine ⟨fun _ ↦ 0, fun _ ↦ le_rfl, tendsto_const_nhds,
-    Filter.Eventually.of_forall fun i z ↦ ?_⟩
-  have hzero : ∀ a : R, a = 0 := fun _ ↦ Subsingleton.elim _ _
-  simp [hzero]
+  rcases subsingleton_or_nontrivial R with _ | _
+  · refine ⟨fun _ ↦ 0, fun _ ↦ le_rfl, tendsto_const_nhds,
+      Filter.Eventually.of_forall fun i z ↦ ?_⟩
+    have hzero : ∀ a : R, a = 0 := fun _ ↦ Subsingleton.elim _ _
+    simp [hzero]
   -- Each monomial `z ^ k`, `k ≤ n`, is bounded by a multiple `C k` of `1 + ‖Q‖`.
   have hX : ∀ k : Fin (n + 1), ∃ C : ℝ, 0 ≤ C ∧
       ∀ z, ‖((X : Polynomial R) ^ (k : ℕ)).eval z‖ ≤ C * (1 + ‖Q.eval z‖) := fun k ↦
@@ -360,11 +360,11 @@ theorem exists_tendsto_eventually_norm_eval_sub_le {ι : Type*} {l : Filter ι}
     ∃ δ : ι → ℝ, (∀ i, 0 ≤ δ i) ∧ Tendsto δ l (𝓝 0) ∧ ∀ᶠ i in l, ∀ z,
       ‖(P i).eval z - Q.eval z‖ ≤ δ i * (1 + ‖Q.eval z‖) ∧
       ‖(P i).derivative.eval z - Q.derivative.eval z‖ ≤ δ i * (1 + ‖Q.eval z‖) := by
-rcases subsingleton_or_nontrivial R with _ | _
-· refine ⟨fun _ ↦ 0, fun _ ↦ le_rfl, tendsto_const_nhds,
-    Filter.Eventually.of_forall fun i z ↦ ?_⟩
-  have hzero : ∀ a : R, a = 0 := fun _ ↦ Subsingleton.elim _ _
-  simp [hzero]
+  rcases subsingleton_or_nontrivial R with _ | _
+  · refine ⟨fun _ ↦ 0, fun _ ↦ le_rfl, tendsto_const_nhds,
+      Filter.Eventually.of_forall fun i z ↦ ?_⟩
+    have hzero : ∀ a : R, a = 0 := fun _ ↦ Subsingleton.elim _ _
+    simp [hzero]
   classical
   -- Compare with `Q` itself, or with the constant `1` when `Q = 0`.
   set S : Polynomial R := if Q = 0 then 1 else Q
