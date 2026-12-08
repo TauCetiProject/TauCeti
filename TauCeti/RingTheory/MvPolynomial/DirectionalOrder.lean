@@ -24,7 +24,12 @@ These coefficient formulas supply the algebraic input for choosing uniform direc
 families of constant ambient order, and hence for analytic preparation of discriminants.
 Restricting to lines through the origin also detects homogeneity over an infinite domain:
 `MvPolynomial.isHomogeneous_iff_forall_eval_smul` says that `p` is homogeneous of degree `n`
-exactly when `eval (a • x) p = a ^ n • eval x p` for all `a` and `x`.
+exactly when `eval (a • x) p = a ^ n • eval x p` for all `a` and `x`. Over any domain, the scalars
+`a` may be restricted to an infinite subset (`MvPolynomial.isHomogeneous_of_forall_eval_smul`),
+for instance to the integers in characteristic zero. Over an infinite domain these restrictions
+also bound the total degree: if the restriction of `p` to every line through the origin has
+degree at most `d`, then `p` has total degree at most `d`
+(`MvPolynomial.totalDegree_le_of_forall_natDegree_aeval_C_mul_X_le`).
 
 ## References
 
@@ -169,23 +174,44 @@ theorem exists_natTrailingDegree_aeval_C_add_C_mul_X_eq (p : MvPolynomial σ R)
   refine ⟨v, Polynomial.trailingDegree_eq_top.not.1 (by simp [hdegree]), ?_⟩
   exact Polynomial.natTrailingDegree_eq_of_trailingDegree_eq_some hdegree
 
-/-- Over an infinite domain, a polynomial is homogeneous of degree `n` exactly when scaling the
-point by `a` scales its value by `a ^ n`. The reverse implication needs infinitely many scalars:
-over a finite field with `q` elements, `X ^ q - X` vanishes everywhere without being
-homogeneous. -/
-theorem isHomogeneous_iff_forall_eval_smul {p : MvPolynomial σ R} {n : ℕ} :
-    p.IsHomogeneous n ↔ ∀ (a : R) (x : σ → R), eval (a • x) p = a ^ n • eval x p := by
-  refine ⟨fun hp a x => (hp.eval_smul a x).trans (smul_eq_mul _ _).symm, fun h => ?_⟩
-  -- The restriction of `p` to the line through `x` is the monomial `eval x p • t ^ n`, so its
-  -- coefficient of degree `m ≠ n`, the degree-`m` component evaluated at `x`, vanishes.
+/-- Over an infinite domain, a polynomial whose restriction to every line through the origin has
+degree at most `d` has total degree at most `d`. Over a finite field with `q` elements this fails:
+`X₀ ^ q * X₁ - X₀ * X₁ ^ q` restricts to zero on every line through the origin. -/
+theorem totalDegree_le_of_forall_natDegree_aeval_C_mul_X_le {p : MvPolynomial σ R} {d : ℕ}
+    (h : ∀ v : σ → R, (aeval (fun i ↦ Polynomial.C (v i) * Polynomial.X) p).natDegree ≤ d) :
+    p.totalDegree ≤ d := by
+  -- The homogeneous components of degree above `d` vanish at every point, hence vanish.
+  have hcomp : ∀ j, d < j → homogeneousComponent j p = 0 := fun j hj =>
+    MvPolynomial.funext fun v => by
+      rw [map_zero, ← coeff_aeval_C_mul_X]
+      exact Polynomial.coeff_eq_zero_of_natDegree_lt ((h v).trans_lt hj)
+  rw [totalDegree, Finset.sup_le_iff]
+  intro s hs
+  by_contra hlt
+  have hcoeff := congr_arg (fun q : MvPolynomial σ R ↦ q.coeff s) (hcomp _ (not_le.mp hlt))
+  have hdeg : s.degree = s.sum fun _ e ↦ e := Finsupp.degree_apply s
+  rw [coeff_homogeneousComponent, ite_eq_left hdeg] at hcoeff
+  exact (mem_support_iff.mp hs) (by simpa using hcoeff)
+
+omit [Infinite R] in
+/-- Over a domain, a polynomial `p` is homogeneous of degree `n` as soon as scaling the point by
+`a` scales its value by `a ^ n` for every `a` in an infinite set of scalars. -/
+theorem isHomogeneous_of_forall_eval_smul {p : MvPolynomial σ R} {n : ℕ} {S : Set R}
+    (hS : S.Infinite) (h : ∀ a ∈ S, ∀ x : σ → R, eval (a • x) p = a ^ n • eval x p) :
+    p.IsHomogeneous n := by
+  have : Infinite R := hS.to_subtype.of_injective Subtype.val Subtype.val_injective
+  -- The restriction of `p` to the line through `x` agrees with the monomial `eval x p • t ^ n`
+  -- at every `t ∈ S`, hence equals it, so its coefficient of degree `m ≠ n`, the degree-`m`
+  -- component evaluated at `x`, vanishes.
   have hcomp : ∀ m ≠ n, homogeneousComponent m p = 0 := by
     intro m hm
     refine MvPolynomial.funext fun x => ?_
     have hQ : aeval (fun i ↦ Polynomial.C (x i) * Polynomial.X) p =
-        Polynomial.monomial n (eval x p) := Polynomial.funext fun a => by
-      have hline := eval_aeval_C_add_C_mul_X p 0 x a
-      simp only [Pi.zero_apply, map_zero, zero_add] at hline
-      rw [hline, h, Polynomial.eval_monomial, smul_eq_mul, mul_comm]
+        Polynomial.monomial n (eval x p) :=
+      Polynomial.eq_of_infinite_eval_eq _ _ <| hS.mono fun a ha => by
+        have hline := eval_aeval_C_add_C_mul_X p 0 x a
+        simp only [Pi.zero_apply, map_zero, zero_add] at hline
+        rw [Set.mem_ofPred_eq, hline, h a ha, Polynomial.eval_monomial, smul_eq_mul, mul_comm]
     rw [map_zero, ← coeff_aeval_C_mul_X, hQ, Polynomial.coeff_monomial_of_ne _ hm]
   have hp : p = homogeneousComponent n p := by
     conv_lhs => rw [← sum_homogeneousComponent p]
@@ -193,6 +219,15 @@ theorem isHomogeneous_iff_forall_eval_smul {p : MvPolynomial σ R} {n : ℕ} :
     exact homogeneousComponent_eq_zero n p (by simpa [Nat.lt_succ_iff] using hn)
   rw [hp]
   exact homogeneousComponent_isHomogeneous n p
+
+/-- Over an infinite domain, a polynomial is homogeneous of degree `n` exactly when scaling the
+point by `a` scales its value by `a ^ n`. The reverse implication needs infinitely many scalars:
+over a finite field with `q` elements, `X ^ q - X` vanishes everywhere without being
+homogeneous. -/
+theorem isHomogeneous_iff_forall_eval_smul {p : MvPolynomial σ R} {n : ℕ} :
+    p.IsHomogeneous n ↔ ∀ (a : R) (x : σ → R), eval (a • x) p = a ^ n • eval x p :=
+  ⟨fun hp a x => (hp.eval_smul a x).trans (smul_eq_mul _ _).symm,
+    fun h => isHomogeneous_of_forall_eval_smul Set.infinite_univ fun a _ x => h a x⟩
 
 end InfiniteDomain
 
