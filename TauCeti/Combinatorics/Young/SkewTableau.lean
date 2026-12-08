@@ -615,6 +615,18 @@ end SkewSemistandardYoungTableau
 
 end TauCeti
 
+namespace YoungDiagram
+
+/-- The skew cells of `outer / inner` are convex for the product order: if a cell `c₁` outside
+`inner` lies weakly above and to the left of a cell `c₂` of `outer`, then both are skew cells. -/
+theorem mem_cells_sdiff_of_le {inner outer : YoungDiagram} {c₁ c₂ : ℕ × ℕ} (hc : c₁ ≤ c₂)
+    (h₁ : c₁ ∉ inner) (h₂ : c₂ ∈ outer) :
+    c₁ ∈ outer.cells \ inner.cells ∧ c₂ ∈ outer.cells \ inner.cells := by
+  simp only [Finset.mem_sdiff, mem_cells]
+  exact ⟨⟨outer.isLowerSet hc h₂, h₁⟩, h₂, fun h => h₁ (inner.isLowerSet hc h)⟩
+
+end YoungDiagram
+
 namespace SemistandardYoungTableau
 
 open Finset TauCeti TauCeti.SkewSemistandardYoungTableau
