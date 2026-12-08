@@ -54,8 +54,9 @@ to the readings `uₖ ∘ φ'_q` beyond the height `max T₀ 2`, where they solv
 end (`TauCeti.SmoothTwoForm.contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart`).
 The cylindrical data of the end satisfy the hypotheses of these matching conditions
 (`contMDiff_and_periodic_and_contDiffOn_and_exists_pos_and_eventually_positiveEndHamiltonian`).
-A no-energy-loss hypothesis on windows `(aₖ + ρ, bₖ - ρ) × T` passes to smaller windows
-(`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`, in
+A no-energy-loss hypothesis on windows `(aₖ + ρ, bₖ - ρ) × T` passes to windows whose ends reach
+at most a fixed distance `C` beyond the original ones, which lie in the original windows once `ρ` is
+increased by `C` (`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`, in
 `TauCeti.MeasureTheory.Integral.Lebesgue.Strip`).
 
 ## References

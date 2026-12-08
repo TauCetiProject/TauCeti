@@ -75,8 +75,9 @@ its integral over the strip (`TauCeti.lintegral_setLIntegral_Ioo_sub_add_prod`),
 reduces an estimate on the strip to estimates on windows with constants independent of `c`.
 
 A bound that becomes small on the windows `(aₖ + ρ, bₖ - ρ) × T` of a sequence of functions for
-large `ρ`, as the energy lost between two levels of a broken Floer cylinder, passes to the smaller
-windows `(a'ₖ + ρ, b'ₖ - ρ) × T` with `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`
+large `ρ`, as the energy lost between two levels of a broken Floer cylinder, passes to the windows
+`(a'ₖ + ρ, b'ₖ - ρ) × T` whose ends reach at most `C` beyond the original ones, `aₖ ≤ a'ₖ + C`
+and `b'ₖ ≤ bₖ + C`: these lie in the original windows once `ρ` is increased by `C`
 (`TauCeti.forall_exists_eventually_lintegral_Ioo_prod_lt_of_le`).
 -/
 
@@ -443,8 +444,9 @@ theorem tendsto_setLIntegral_of_eventually_subset {ι β : Type*} [MeasurableSpa
     _ ≤ ε := hn n le_rfl
 
 /-- If the integrals of `fₖ` over the windows `(aₖ + ρ, bₖ - ρ) × T` are eventually small for large
-`ρ`, then so are its integrals over the smaller windows `(a'ₖ + ρ, b'ₖ - ρ) × T` with
-`aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`. -/
+`ρ`, then so are its integrals over the windows `(a'ₖ + ρ, b'ₖ - ρ) × T` whose ends reach at most
+`C` beyond the original ones, `aₖ ≤ a'ₖ + C` and `b'ₖ ≤ bₖ + C`. These new windows may be wider
+at the same `ρ`, but they lie in the original windows once `ρ` is increased by `C`. -/
 theorem forall_exists_eventually_lintegral_Ioo_prod_lt_of_le {ι β : Type*} [MeasurableSpace β]
     {μ : Measure (ℝ × β)} {l : Filter ι} {f : ι → ℝ × β → ℝ≥0∞} {T : Set β} {a b a' b' : ι → ℝ}
     {C : ℝ} (ha : ∀ k, a k ≤ a' k + C) (hb : ∀ k, b' k ≤ b k + C)
