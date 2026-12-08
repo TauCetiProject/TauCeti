@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 public import Mathlib.Combinatorics.Quiver.Path
+public import Mathlib.CategoryTheory.PathCategory.Basic
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -91,6 +92,18 @@ example (f : a ⟶ b) (g : b ⟶ c) : (f.toPath.cons g).eval = f ≫ g := rfl
 
 example (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     ((f.toPath.cons g).cons h).eval = (f ≫ g) ≫ h := rfl
+
+/-- In a strict bicategory, categorical path composition agrees with bicategorical
+path evaluation. -/
+theorem composePath_eq_eval [Bicategory.Strict B] (p : Path a b) :
+    @composePath B (StrictBicategory.category B) _ _ p = p.eval := by
+  induction p with
+  | nil => rfl
+  | cons p f ih =>
+    cases p with
+    | nil => exact Bicategory.Strict.id_comp f
+    | cons p g =>
+      simpa only [composePath_cons, eval_cons_cons] using congrArg (fun x ↦ x ≫ f) ih
 
 /-- The comparison `(p.cons f).eval ≅ p.eval ≫ f`: the inverse left unitor of `f` when `p` is
 empty, and the identity otherwise. -/
@@ -194,14 +207,13 @@ lemma comp_evalComp_inv (p : Path a b) (q : Path b c) (r : Path c d) :
         eqToHom (congrArg eval (comp_assoc p q r)).symm :=
   Iso.inv_ext (by simp [comp_evalComp_hom])
 
-/-- Splitting a three-arrow path after its first arrow evaluates to the associator. -/
+/-- Splitting a nonempty path followed by two arrows evaluates to the associator. -/
 @[simp]
-lemma evalComp_toPath_cons (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    evalComp f.toPath (g.toPath.cons h) = α_ f g h := by
+lemma evalComp_cons_toPath_cons {e : B} (p : Path a b) (f : b ⟶ c) (g : c ⟶ d)
+    (h : d ⟶ e) :
+    evalComp (p.cons f) (g.toPath.cons h) = α_ (p.cons f).eval g h := by
   apply Iso.ext
-  simp only [evalComp_cons, evalComp_toPath, Iso.trans_hom, whiskerLeftIso_hom, Iso.symm_hom]
-  dsimp only [Quiver.Hom.toPath, eval_cons_nil, comp_cons, comp_nil]
-  simp
+  simp [evalComp_cons, evalCons_nil, Quiver.Hom.toPath]
 
 /-- Left whiskering of a `2`-morphism between evaluations by a path, conjugated by the
 comparisons `Quiver.Path.evalComp`. -/
@@ -320,5 +332,16 @@ lemma whiskerRightEval_whiskerLeftEval (p : Path a b) {q q' : Path b c}
   simp only [whiskerLeftEval, whiskerRightEval, comp_evalComp_hom, comp_evalComp_inv,
     Category.assoc, comp_whiskerRight, inv_hom_whiskerRight_assoc, whiskerLeft_comp]
   bicategory
+
+/-- Whiskering on both sides, with a singleton on the right, evaluates through the
+concatenation comparisons before and after the middle 2-cell. -/
+lemma whiskerRightEval_whiskerLeftEval_toPath (p : Path a b) {q q' : Path b c}
+    (θ : q.eval ⟶ q'.eval) (f : c ⟶ d) :
+    whiskerRightEval (p.whiskerLeftEval θ) f.toPath =
+      (evalCons (p.comp q) f).hom ≫ (evalComp p q).hom ▷ f ≫
+        (p.eval ◁ θ) ▷ f ≫ (evalComp p q').inv ▷ f ≫
+          (evalCons (p.comp q') f).inv := by
+  simp [whiskerRightEval_def, whiskerLeftEval_def, evalComp_toPath,
+    comp_whiskerRight, Category.assoc]
 
 end Quiver.Path

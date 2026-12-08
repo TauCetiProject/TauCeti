@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.Spectral.FiniteDimensional
 public import TauCeti.Analysis.Fredholm.Spectral.Neg
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
-public import TauCeti.Analysis.Matrix.HermitianSignature.RegularCrossings
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.RegularCrossings
 public import TauCeti.Analysis.ODE.EnergyEstimate.Index
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 

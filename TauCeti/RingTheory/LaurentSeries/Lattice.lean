@@ -518,6 +518,50 @@ theorem finrank_latticeQuotient [StrongRankCondition R] [Module.Free R V]
     ← (TauCeti.LaurentSeries.latticeQuotientEquiv R V a b).finrank_eq,
     TauCeti.LaurentSeries.finrank_latticeQuotient]
 
+section Boundary
+
+variable (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
+
+/-- A one-degree Laurent window is its coefficient module. -/
+noncomputable def latticeQuotientSingleEquiv (a : ℤ) :
+    latticeQuotient R V a (a + 1) ≃ₗ[R] V := by
+  letI : Unique (Finset.Ico a (a + 1)) :=
+    { default := ⟨a, by simp⟩
+      uniq := fun k ↦ Subtype.ext (by
+        dsimp only
+        have := Finset.mem_Ico.mp k.property
+        omega) }
+  exact (latticeQuotientEquiv R V a (a + 1)).trans (LinearEquiv.funUnique _ R V)
+
+/-- The one-degree comparison reads the coefficient at its lower bound. -/
+@[simp]
+theorem latticeQuotientSingleEquiv_apply (a : ℤ) (q : latticeQuotient R V a (a + 1)) :
+    latticeQuotientSingleEquiv R V a q =
+      latticeQuotientEquiv R V a (a + 1) q ⟨a, by simp⟩ := (rfl)
+
+/-- The inverse one-degree comparison inserts the monomial at the lower bound. -/
+@[simp]
+theorem latticeQuotientSingleEquiv_symm (a : ℤ) (v : V) :
+    (latticeQuotientSingleEquiv R V a).symm v =
+      Submodule.Quotient.mk ⟨of R (HahnSeries.single a v),
+        of_single_mem_lattice R V le_rfl v⟩ := by
+  apply (latticeQuotientSingleEquiv R V a).injective
+  simp
+
+/-- A window with no exponents is zero. -/
+theorem latticeQuotient_eq_zero_of_le {a b : ℤ} (h : b ≤ a)
+    (q : latticeQuotient R V a b) : q = 0 := by
+  induction q using Submodule.Quotient.induction_on with
+  | _ f =>
+    apply (Submodule.Quotient.mk_eq_zero _).mpr
+    exact lattice_antitone R V h f.property
+
+/-- Every finite Laurent window with subsingleton coefficients is subsingleton. -/
+instance [Subsingleton V] (a b : ℤ) : Subsingleton (latticeQuotient R V a b) :=
+  (latticeQuotientEquiv R V a b).injective.subsingleton
+
+end Boundary
+
 end Quotient
 
 end TauCeti.HahnModule

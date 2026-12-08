@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.Sobolev.W1p.Truncation
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 
 /-!
 # Weak maximum and comparison principles
@@ -131,7 +133,7 @@ theorem value_eq_zero_of_energyFormH1_self_nonpos {C : ℝ} (hC : 0 < C)
   have hw : (w : W1p mu Omega 2) = 0 :=
     congrArg (fun v : W1p0 mu Omega 2 ↦ (v : W1p mu Omega 2)) (norm_eq_zero.mp hnorm)
   have hzero : W1p.value (w : W1p mu Omega 2) = 0 := by
-    rw [hw, ← W1p.valueL_apply, map_zero]
+    rw [hw, map_zero]
   rw [hzero]
   exact Lp.coeFn_zero (E := ℝ) (p := 2) (μ := mu.restrict Omega)
 
@@ -211,7 +213,7 @@ theorem value_le_of_energyFormH1_le {u v : W1p mu Omega 2}
     simpa only [map_sub, sub_apply, energyFormH1L_apply] using
       sub_nonpos.mpr (huv w hw))
   have hvalue : W1p.value (u - v) = W1p.value u - W1p.value v := by
-    simp only [← W1p.valueL_apply, map_sub]
+    simp only [map_sub]
   filter_upwards [hsub, Lp.coeFn_sub (W1p.value u) (W1p.value v)] with x hx hval
   rw [hvalue, hval, Pi.sub_apply] at hx
   exact sub_nonpos.mp hx

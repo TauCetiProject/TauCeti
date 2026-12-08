@@ -22,11 +22,25 @@ representation:
 * `groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁`: conjugating the argument by `k` and
   then acting by `k` adds `m • f k - f k` to the value at `m`, for any scalar multiplication of
   `G` on `M`: `k • f (k⁻¹ * m * k) = m • f k - f k + f m`.
+* `groupCohomology.IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero`: a `1`-cocycle vanishing at
+  `γ` and at `φ⁻¹ * γ * φ` takes a value at `φ` fixed by `γ`.
+* `groupCohomology.IsCocycle₁.apply_commutatorElement_of_apply_eq_zero`: the value at `⁅g, z⁆`
+  for a `1`-cocycle vanishing at `z`.
 * `groupCohomology.smul_zero_of_isCocycle₁`: an action admitting a `1`-cocycle fixes `0`.
 * `groupCohomology.IsMulCocycle₁.pow`: pointwise powers of multiplicative `1`-cocycles are
   multiplicative `1`-cocycles.
-* `groupCohomology.IsCocycle₁.add` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
-  are closed under addition, and `1`-coboundaries are `1`-cocycles, for a distributive action.
+* `groupCohomology.IsCocycle₁.add`, `groupCohomology.IsCocycle₁.neg`,
+  `groupCohomology.IsCocycle₁.sub` and `groupCohomology.IsCoboundary₁.isCocycle₁`: `1`-cocycles
+  are closed under addition, negation and subtraction, and `1`-coboundaries are `1`-cocycles, for
+  a distributive action.
+* `groupCohomology.IsCocycle₁.comp_mulHom`: precomposing a `1`-cocycle with a multiplicative
+  homomorphism compatible with the actions gives a `1`-cocycle.
+* `groupCohomology.IsCoboundary₁.apply_eq_of_forall_smul_eq`: a `1`-coboundary takes the same
+  value at two elements acting alike.
+* `groupCohomology.IsCocycle₁.apply_inv_eq_neg_of_smul_eq_self`,
+  `groupCohomology.IsCocycle₁.apply_inv_eq_neg_of_apply_eq` and
+  `groupCohomology.IsCocycle₁.apply_inv_eq_of_apply_eq_neg`: inverse evaluation formulas at an
+  element `g'` with `c g' = ± c g`.
 * `groupCohomology.zeroLocus`: the zero locus `{g | f g = 0}` is a subgroup of `G`, for any group
   action (not necessarily distributive) admitting the cocycle. As a set it is `f ⁻¹' {0}`
   (`groupCohomology.coe_zeroLocus`). `GroupCohomology/Cocycle/Topology.lean` shows it is closed
@@ -49,6 +63,8 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 
 * `groupCohomology.cocycles₁_map_mul` and `groupCohomology.cocycles₁_apply_inv`: the cocycle
   identity `f (g * h) = ρ g (f h) + f g` and the inverse formula `f g⁻¹ = -ρ g⁻¹ (f g)`.
+* `groupCohomology.cocycles₁_map_inv_mul_mul`: the conjugation identity
+  `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`.
 * `groupCohomology.cocycles₁_ext_of_closure_eq_top`: a one-cocycle is determined by its values
   on a generating set; `groupCohomology.cocycles₁_list_prod_eq_zero`: it vanishes on a product of
   elements at which it vanishes. Hence `Z¹(G, A)` is a finite module when `G` is finitely
@@ -61,6 +77,9 @@ For the bundled one-cocycles `groupCohomology.cocycles₁ A` of a representation
 * `groupCohomology.exists_forall_apply_smul_eq_iff`: for a `G`-set `X`, a one-cocycle is the
   defect `F (g • x) - ρ g (F x)` of a function `F : X → A` iff it is a coboundary on every
   stabiliser. This is the cusp term of the boundary exact sequence of modular symbols.
+* `groupCohomology.cocycles₁.affinePerm`: the affine action `v ↦ ρ g v + f g` of a one-cocycle
+  `f`, as a homomorphism to the permutations of the representation, and
+  `groupCohomology.d₀₁ToCocycles₁`, the coboundary of a vector as a one-cocycle.
 
 Continuous cohomology uses the conjugation identity in the five-term sequence and in
 transgression, and the cyclic-group facts in its first and second cohomology computations.
@@ -71,6 +90,8 @@ public section
 universe u w
 
 namespace groupCohomology
+
+open scoped commutatorElement
 
 /-- Conjugating the argument of a `1`-cocycle by `k` and then acting by `k` adds `m • c k - c k`
 to its value at `m`: `k • c (k⁻¹ * m * k) = m • c k - c k + c m`. Only a scalar multiplication
@@ -83,6 +104,28 @@ theorem smul_apply_inv_mul_mul_of_isCocycle₁ {G M : Type*} [Group G] [AddCommG
   rw [hmul, hc m k] at h
   rw [eq_sub_of_add_eq h.symm]
   abel
+
+/-- If a `1`-cocycle vanishes at `γ` and at `φ⁻¹ * γ * φ`, then `γ` fixes `c φ`. The scalar
+multiplication need only preserve zero. -/
+theorem IsCocycle₁.smul_apply_eq_self_of_apply_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {γ φ : G}
+    (hγ : c γ = 0) (hconj : c (φ⁻¹ * γ * φ) = 0) :
+    γ • c φ = c φ := by
+  have h := smul_apply_inv_mul_mul_of_isCocycle₁ hc φ γ
+  rw [hconj, smul_zero, hγ, add_zero] at h
+  exact sub_eq_zero.mp h.symm
+
+/-- If `c z = 0`, the value of a one-cocycle at `⁅g, z⁆` is the difference between `c g` and
+its translate by the conjugate `g * z * g⁻¹`. The scalar multiplication need only preserve zero. -/
+theorem IsCocycle₁.apply_commutatorElement_of_apply_eq_zero {G M : Type*} [Group G] [AddCommGroup M]
+    [SMulZeroClass G M] {c : G → M} (hc : IsCocycle₁ c) {z : G} (hz : c z = 0) (g : G) :
+    c ⁅g, z⁆ = c g - (g * z * g⁻¹) • c g := by
+  have hconj : c (g * z * g⁻¹) = c ⁅g, z⁆ := by
+    simpa only [MulAut.conj_apply, hc ⁅g, z⁆ z, hz, smul_zero, zero_add] using
+      congrArg c (conj_eq_commutatorElement_mul (g₁ := g) (g₂ := z))
+  have h := hc (g * z * g⁻¹) g
+  simp only [inv_mul_cancel_right, hc g z, hz, smul_zero, zero_add, hconj] at h
+  exact eq_sub_of_add_eq ((add_comm _ _).trans h.symm)
 
 /-- A monoid action on an additive group that admits a `1`-cocycle fixes `0`. -/
 theorem smul_zero_of_isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M] [MulAction G M]
@@ -100,6 +143,16 @@ theorem IsCocycle₁.add {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M
   simp only [Pi.add_apply, hf g h, hf' g h, smul_add]
   abel
 
+/-- The negation of a `1`-cocycle is a `1`-cocycle. -/
+theorem IsCocycle₁.neg {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f : G → M}
+    (hf : IsCocycle₁ f) : IsCocycle₁ (-f) := fun g h => by
+  simp only [Pi.neg_apply, hf g h, smul_neg, neg_add]
+
+/-- The difference of two `1`-cocycles is a `1`-cocycle. -/
+theorem IsCocycle₁.sub {G M : Type*} [Mul G] [AddCommGroup M] [DistribSMul G M] {f f' : G → M}
+    (hf : IsCocycle₁ f) (hf' : IsCocycle₁ f') : IsCocycle₁ (f - f') := by
+  simpa only [sub_eq_add_neg] using hf.add hf'.neg
+
 /-- A `1`-coboundary `g ↦ g • x - x` is a `1`-cocycle. -/
 theorem IsCoboundary₁.isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M]
     [DistribMulAction G M] {f : G → M} (hf : IsCoboundary₁ f) : IsCocycle₁ f := by
@@ -107,6 +160,57 @@ theorem IsCoboundary₁.isCocycle₁ {G M : Type*} [Monoid G] [AddCommGroup M]
   intro g h
   rw [← hx, ← hx, ← hx, smul_sub, mul_smul]
   abel
+
+/-!
+The following precomposition, coboundary and evaluation identities are adapted from
+`src/New/Congruences/FirstOrder/TateTwistCocycles.lean` and
+`src/New/Congruences/FirstOrder/EvenClasses.lean` of https://github.com/lsernau/grh-lean
+(commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+generalized to arbitrary `IsCocycle₁` and `IsCoboundary₁`.
+-/
+
+/-- Precomposing a `1`-cocycle with a multiplicative homomorphism `σ : H →ₙ* G` compatible with the
+scalar multiplications yields a `1`-cocycle. -/
+theorem IsCocycle₁.comp_mulHom {H G M : Type*} [Mul H] [Mul G] [AddCommGroup M]
+    [SMul H M] [SMul G M] {c : G → M} (hc : IsCocycle₁ c) (σ : H →ₙ* G)
+    (hσ : ∀ (h : H) (x : M), σ h • x = h • x) :
+    IsCocycle₁ (c ∘ σ) := fun g h ↦ by
+  simp only [Function.comp_apply, map_mul, hc (σ g) (σ h), hσ]
+
+/-- A `1`-coboundary takes the same value at two elements `g'` and `g` that act alike on `M`. -/
+theorem IsCoboundary₁.apply_eq_of_forall_smul_eq {G M : Type*} [AddCommGroup M] [SMul G M]
+    {c : G → M} (hc : IsCoboundary₁ c) {g g' : G}
+    (h : ∀ x : M, g' • x = g • x) :
+    c g' = c g := by
+  obtain ⟨x, hx⟩ := hc
+  rw [← hx g', ← hx g, h x]
+
+/-- If `g` fixes `c g`, then a `1`-cocycle `c` satisfies `c g⁻¹ = -c g`. This is the variant of
+`map_inv_of_isCocycle₁` for the case where `g` fixes `c g`, with no `g •` on the left. -/
+theorem IsCocycle₁.apply_inv_eq_neg_of_smul_eq_self {G M : Type*} [Group G] [AddCommGroup M]
+    [MulAction G M] {c : G → M} (hc : IsCocycle₁ c) {g : G} (hg : g • c g = c g) :
+    c g⁻¹ = -c g := by
+  have hinv : g⁻¹ • c g = c g := by
+    simpa [inv_smul_smul] using congrArg (g⁻¹ • ·) hg.symm
+  have h := map_inv_of_isCocycle₁ hc g⁻¹
+  rw [inv_inv, hinv] at h
+  exact neg_eq_iff_eq_neg.1 h.symm
+
+/-- For a `1`-cocycle `c` with `c g' = c g`, if `g'` fixes `c g`, then `c g'⁻¹ = -c g`. -/
+theorem IsCocycle₁.apply_inv_eq_neg_of_apply_eq {G M : Type*} [Group G] [AddCommGroup M]
+    [MulAction G M] {c : G → M} (hc : IsCocycle₁ c) {g g' : G}
+    (heq : c g' = c g) (hfix : g' • c g = c g) :
+    c g'⁻¹ = -c g := by
+  rw [hc.apply_inv_eq_neg_of_smul_eq_self (by rw [heq, hfix]), heq]
+
+/-- For a `1`-cocycle `c` with `c g' = -c g`, if `g'` fixes `c g`, then `c g'⁻¹ = c g`. -/
+theorem IsCocycle₁.apply_inv_eq_of_apply_eq_neg {G M : Type*} [Group G] [AddCommGroup M]
+    [MulAction G M] {c : G → M} (hc : IsCocycle₁ c) {g g' : G}
+    (hneg : c g' = -c g) (hfix : g' • c g = c g) :
+    c g'⁻¹ = c g := by
+  have h := map_inv_of_isCocycle₁ hc g'
+  rw [hneg, neg_neg, ← hfix] at h
+  exact MulAction.injective g' h
 
 variable {G M : Type*} [Group G] [AddCommGroup M] [MulAction G M]
 
@@ -175,13 +279,68 @@ section Rep
 
 variable {k G : Type u} [CommRing k] [Group G] {A : Rep.{w} k G}
 
+@[simp]
+theorem cocycles₁.coe_zero : ((0 : cocycles₁ A) : G → A) = 0 := (rfl)
+
+@[simp]
+theorem cocycles₁.coe_add (f f' : cocycles₁ A) : ((f + f' : cocycles₁ A) : G → A) = f + f' :=
+  (rfl)
+
+@[simp]
+theorem cocycles₁.coe_neg (f : cocycles₁ A) : ((-f : cocycles₁ A) : G → A) = -f :=
+  (rfl)
+
+@[simp]
+theorem cocycles₁.coe_smul (r : k) (f : cocycles₁ A) : ((r • f : cocycles₁ A) : G → A) = r • f :=
+  (rfl)
+
 /-- The cocycle identity `f (g * h) = ρ g (f h) + f g` of a one-cocycle of a representation. -/
 theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (f h) + f g :=
   (mem_cocycles₁_iff (f : G → A)).1 f.property g h
 
+/-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
+`ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
+theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
+    A.ρ k (f (k⁻¹ * m * k)) = A.ρ m (f k) - f k + f m :=
+  -- With `g • a` defined as `A.ρ g a`, `IsCocycle₁` is `cocycles₁_map_mul` and the conclusion of
+  -- `smul_apply_inv_mul_mul_of_isCocycle₁` is this statement, both by unfolding the instance.
+  letI : SMul G A := ⟨fun g a ↦ A.ρ g a⟩
+  smul_apply_inv_mul_mul_of_isCocycle₁ (cocycles₁_map_mul f) k m
+
 /-- The value of a one-cocycle at an inverse, `f g⁻¹ = -ρ g⁻¹ (f g)`. -/
 theorem cocycles₁_apply_inv (f : cocycles₁ A) (g : G) : f g⁻¹ = -A.ρ g⁻¹ (f g) := by
   rw [← map_neg, ← cocycles₁_map_inv f g, Representation.inv_self_apply]
+
+/-- The affine action `v ↦ ρ g v + f g` of a one-cocycle `f`, as a group homomorphism to the
+permutations of `A`. The cocycle identity is exactly what makes it multiplicative, and `f` is
+its translation part `g ↦ cocycles₁.affinePerm f g 0`. -/
+def cocycles₁.affinePerm (f : cocycles₁ A) : G →* Equiv.Perm A where
+  toFun g :=
+    { toFun v := A.ρ g v + f g
+      invFun v := A.ρ g⁻¹ (v - f g)
+      left_inv v := by simp
+      right_inv v := by simp }
+  map_one' := Equiv.ext fun v ↦ by simp
+  map_mul' g g' := Equiv.ext fun v ↦ by
+    simp [Equiv.Perm.mul_apply, cocycles₁_map_mul, add_assoc]
+
+@[simp]
+theorem cocycles₁.affinePerm_apply (f : cocycles₁ A) (g : G) (v : A) :
+    cocycles₁.affinePerm f g v = A.ρ g v + f g :=
+  (rfl)
+
+/-- The coboundary `g ↦ ρ g v - v` of a vector `v`, as a one-cocycle: the differential
+`groupCohomology.d₀₁` with its codomain restricted to the one-cocycles. -/
+def d₀₁ToCocycles₁ (A : Rep.{u} k G) : A →ₗ[k] cocycles₁ A :=
+  (d₀₁ A).hom.codRestrict (cocycles₁ A) d₀₁_apply_mem_cocycles₁
+
+theorem coe_d₀₁ToCocycles₁ {A : Rep.{u} k G} (v : A) : ⇑(d₀₁ToCocycles₁ A v) = (d₀₁ A).hom v :=
+  (rfl)
+
+@[simp]
+theorem d₀₁ToCocycles₁_apply {A : Rep.{u} k G} (v : A) (g : G) :
+    d₀₁ToCocycles₁ A v g = A.ρ g v - v :=
+  (rfl)
 
 /-- **A one-cocycle is determined by its values on a generating set.** -/
 theorem cocycles₁_ext_of_closure_eq_top {s : Set G} (hs : Subgroup.closure s = ⊤)
@@ -288,6 +447,38 @@ end Rep
 end groupCohomology
 
 namespace TauCeti
+
+/-!
+The following inverse commutation identity is adapted from
+`New.Selmer.inv_sub_one_smul_eq` in `src/New/Congruences/Selmer/Untied.lean` of
+https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+section Commutation
+
+variable {A V : Type*} [Ring A] [AddCommGroup V] [Module A V]
+
+/-- If `c` is a `ρ`-cocycle on a group `G`, `ρ φ⁻¹` commutes with `ρ γ`, and
+`(ρ φ - 1) • c γ = (ρ γ - 1) • c φ`, then `(ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹`. -/
+theorem inv_sub_one_smul_eq_of_commute {G : Type*} [Group G] {ρ : G →* A} {c : G → V}
+    (hc : ∀ g h : G, c (g * h) = c g + ρ g • c h) {φ γ : G} (hcomm : Commute (ρ φ⁻¹) (ρ γ))
+    (hrel : (ρ φ - 1) • c γ = (ρ γ - 1) • c φ) :
+    (ρ φ⁻¹ - 1) • c γ = (ρ γ - 1) • c φ⁻¹ := by
+  have hinv : ρ φ⁻¹ * ρ φ = 1 := by rw [← map_mul, inv_mul_cancel, map_one]
+  have hc1 : c 1 = 0 := by simpa using hc 1 1
+  have hcinv : c φ⁻¹ = -(ρ φ⁻¹ • c φ) := by
+    have h0 : 0 = c φ⁻¹ + ρ φ⁻¹ • c φ := by simpa [hc1] using hc φ⁻¹ φ
+    exact eq_neg_of_add_eq_zero_left h0.symm
+  have hcomm_sub : ρ φ⁻¹ * (ρ γ - 1) = (ρ γ - 1) * ρ φ⁻¹ := by
+    rw [mul_sub, sub_mul, mul_one, one_mul, hcomm.eq]
+  calc (ρ φ⁻¹ - 1) • c γ
+      = -(ρ φ⁻¹ • ((ρ φ - 1) • c γ)) := by simp [sub_smul, smul_sub, ← mul_smul, hinv]
+    _ = -(ρ φ⁻¹ • ((ρ γ - 1) • c φ)) := by rw [hrel]
+    _ = (ρ γ - 1) • c φ⁻¹ := by
+        rw [hcinv, smul_neg, ← mul_smul, hcomm_sub, mul_smul]
+
+end Commutation
 
 section Span
 

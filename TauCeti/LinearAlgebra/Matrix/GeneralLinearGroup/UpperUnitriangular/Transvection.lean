@@ -61,8 +61,7 @@ theorem coe_transvection (hij : i < j) (c : R) :
 /-- The entry of `e_ij(c)` at `(i, j)` is `c`. -/
 theorem coe_transvection_apply_same (hij : i < j) (c : R) :
     (((transvection hij c : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) i j = c := by
-  rw [coe_transvection, coe_transvectionUnit_eq_one_add_single, Matrix.add_apply,
-    one_apply_ne hij.ne, single_apply_same, zero_add]
+  rw [coe_transvection, coe_transvectionUnit_apply_same]
 
 /-- Away from `(i, j)` the entries of `e_ij(c)` are those of the identity. -/
 theorem coe_transvection_apply_of_ne (hij : i < j) (c : R) {a b : m} (h : ¬(i = a ∧ j = b)) :
@@ -123,10 +122,7 @@ theorem coe_mul_transvection_apply (g : upperUnitriangularGroup m R) (hij : i < 
     (((g * transvection hij c : upperUnitriangularGroup m R) : GL m R) : Matrix m m R) k l =
       ((g : GL m R) : Matrix m m R) k l +
         if l = j then ((g : GL m R) : Matrix m m R) k i * c else 0 := by
-  simp only [Subgroup.coe_mul, Units.val_mul, coe_transvection,
-    coe_transvectionUnit_eq_one_add_single, mul_add, mul_one, Matrix.add_apply]
-  split_ifs with hlj
-  · rw [hlj, mul_single_apply_same]
-  · rw [mul_single_apply_of_ne (hbj := hlj)]
+  simpa only [Subgroup.coe_mul, coe_transvection] using
+    coe_mul_transvectionUnit_apply (g : GL m R) hij.ne c k l
 
 end TauCeti.UpperUnitriangularGroup

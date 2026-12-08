@@ -49,6 +49,9 @@ semigroup is not strongly continuous at `0`.
 * `TauCeti.heatSemigroup_zero`: the operator at time `0` is the identity.
 * `TauCeti.heatSemigroup_ae_eq_convolution`: for `t ≠ 0`, `e^{tΔ} f` is represented almost
   everywhere by the classical convolution `K_t ⋆ f`.
+* `TauCeti.compLpL_heatSemigroup`: the semigroup commutes with postcomposition by continuous
+  linear maps.
+* `TauCeti.isSelfAdjoint_heatSemigroup`: on `L²`, the semigroup is self-adjoint.
 * `TauCeti.heatSemigroup_nonneg`, `TauCeti.heatSemigroup_mono`: the semigroup preserves
   positivity and order.
 * `TauCeti.integral_heatSemigroup`: the semigroup preserves the integral on `L¹`.
@@ -187,6 +190,26 @@ theorem heatSemigroup_ae_eq_convolution_heatSemigroup_half {p : ℝ≥0∞} [Fac
       using (heatSemigroup hp).toStronglyContinuousSemigroup.map_add_apply (t / 2) (t / 2) f
   rw [he]
   exact heatSemigroup_ae_eq_convolution_coeFn hp (by positivity) _
+
+/-- The heat semigroup commutes with postcomposition by a continuous linear map between Banach
+spaces: `L ∘ e^{tΔ} f = e^{tΔ} (L ∘ f)`. -/
+theorem compLpL_heatSemigroup {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] (hp : p ≠ ∞) (t : ℝ≥0) (L : F →L[ℝ] G) (f : Lp F p (volume : Measure E)) :
+    L.compLpL p volume (heatSemigroup hp t f) = heatSemigroup hp t (L.compLpL p volume f) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  rw [heatSemigroup_apply hp ht, heatSemigroup_apply hp ht, compLpL_convolutionLp]
+
+/-- **The heat semigroup is self-adjoint** on `L²(E; H)`, for every real Hilbert space `H`: the
+heat kernel is even. -/
+theorem isSelfAdjoint_heatSemigroup {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] (t : ℝ≥0) :
+    IsSelfAdjoint (heatSemigroup (E := E) (F := H) (p := 2) ENNReal.ofNat_ne_top t) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · rw [heatSemigroup_zero]
+    exact IsSelfAdjoint.one _
+  rw [ContinuousLinearMap.isSelfAdjoint_iff', heatSemigroup_apply _ ht, adjoint_convolutionLp]
+  simp only [heatKernel_neg]
 
 /-- **The heat semigroup preserves positivity.** If `f ∈ Lᵖ` is nonnegative almost everywhere,
 so is `e^{tΔ} f`. -/

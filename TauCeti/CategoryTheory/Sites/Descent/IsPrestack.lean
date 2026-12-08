@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 import Mathlib.CategoryTheory.Sites.Coverage
 import Mathlib.CategoryTheory.Sites.Hypercover.SheafOfTypes
 import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
 
 /-!
 # Prestack restriction, gluing, and closure properties
@@ -36,15 +37,24 @@ pullback `f^* φ` of a morphism `φ` to its pullback along the composite
 (`CategoryTheory.Pseudofunctor.pullHom_map`).
 Composition and identities of local morphisms are
 therefore morphisms of presheaves on `Over S`
-(`CategoryTheory.Pseudofunctor.presheafHomComp`, `CategoryTheory.Pseudofunctor.presheafHomId`),
-and so is postcomposition with a morphism `φ : N ⟶ N'`
-(`CategoryTheory.Pseudofunctor.presheafHomPostcomp`), which makes `presheafHom M N` and, for a
-prestack, `sheafHom J M N` functors of `N` (`CategoryTheory.Pseudofunctor.presheafHomFunctor`,
-`CategoryTheory.Pseudofunctor.sheafHomFunctor`). The components of Mathlib's comparison
-`Pseudofunctor.overMapCompPresheafHomIso` between the restriction of `presheafHom M N` along
-`q : S' ⟶ S` and `presheafHom (q^* M) (q^* N)` are conjugation by the composition isomorphisms of
-`F` (`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_hom_app`,
-`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_inv_app`).
+(`CategoryTheory.Pseudofunctor.presheafHomComp`, `CategoryTheory.Pseudofunctor.presheafHomId`), and
+so are pre- and postcomposition with the pullbacks of a morphism
+(`CategoryTheory.Pseudofunctor.presheafHomPrecomp`,
+`CategoryTheory.Pseudofunctor.presheafHomPostcomp`), which are composition with the global section
+of pullbacks of that morphism (`CategoryTheory.Pseudofunctor.presheafHomGlobalSection`).
+Mathlib's identification `Pseudofunctor.overMapCompPresheafHomIso` of the restriction of a presheaf
+of morphisms with the presheaf of morphisms between pullbacks conjugates by the comparison
+isomorphisms of `F` (`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_hom_app`), and its
+inverse conjugates by their inverses
+(`CategoryTheory.Pseudofunctor.overMapCompPresheafHomIso_inv_app`), so it is compatible with
+composition and identities.
+Conjugating a local morphism by composites of comparison isomorphisms of `F` is conjugating its
+pullback along an identity by a single comparison isomorphism
+(`CategoryTheory.Pseudofunctor.mapComp'_conj_eq_pullHom`,
+`CategoryTheory.Pseudofunctor.mapComp'_conj_eq_mapId'_conj_pullHom`).
+Postcomposition also makes `presheafHom M N` and, for a prestack, `sheafHom J M N` functors
+of `N` (`CategoryTheory.Pseudofunctor.presheafHomFunctor`,
+`CategoryTheory.Pseudofunctor.sheafHomFunctor`).
 
 It also shows that pulling back morphisms between pullbacks commutes with restricting `F` along a
 functor `p : D ⥤ C`: for the pseudofunctor `p.op.toPseudofunctor.comp F`, pulling back along `g`
@@ -90,6 +100,8 @@ Mathlib's sheaf criteria (`Presieve.isSheafFor_trans`, `Presieve.isSheafFor_of_f
   `CategoryTheory.Pseudofunctor.IsPrestack.glue`,
   `CategoryTheory.Pseudofunctor.IsPrestack.pullHom_glue`: separation and gluing of morphisms
   over covering sieves of a prestack.
+* `CategoryTheory.Pseudofunctor.IsPrestack.isIso_of_isIso_map`: in a prestack, a morphism which is
+  locally an isomorphism is an isomorphism.
 * `CategoryTheory.Pseudofunctor.IsPrestack.of_le`: a prestack for a finer Grothendieck topology
   is a prestack for any coarser topology.
 * `CategoryTheory.Pseudofunctor.isPrestackFor_top`: every pseudofunctor satisfies descent of
@@ -303,6 +315,38 @@ lemma presheafHomId_app_apply (M : F.obj (.mk (op S))) (T : (Over S)ᵒᵖ)
     (p : (𝟙_ ((Over S)ᵒᵖ ⥤ Type _)).obj T) :
     (presheafHomId M).app T p = 𝟙 _ := (rfl)
 
+/-- The component of Mathlib's comparison `overMapCompPresheafHomIso M N q` at `T` over `S'`, for
+`q : S' ⟶ S`: a local morphism `p` over `t ≫ q` goes to `k(M)⁻¹ ≫ p ≫ k(N)`, where `k` is the
+composition isomorphism `F(t ≫ q) ≅ F(t) ∘ F(q)`. -/
+lemma overMapCompPresheafHomIso_hom_app (M N : F.obj (.mk (op S))) {S' : C} (q : S' ⟶ S)
+    (T : (Over S')ᵒᵖ) (p : (F.presheafHom M N).obj (op ((Over.map q).obj T.unop))) :
+    (F.overMapCompPresheafHomIso M N q).hom.app T p =
+      (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
+          ((Over.map q).obj T.unop).hom.op.toLoc).inv.toNatTrans.app M ≫ p ≫
+        (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
+          ((Over.map q).obj T.unop).hom.op.toLoc).hom.toNatTrans.app N := by
+  -- Mathlib's definition has no component lemmas; its component is `(k(M)⁻¹ ≫ p) ≫ k(N)`.
+  dsimp [overMapCompPresheafHomIso]
+  exact Category.assoc _ _ _
+
+/-- The components of `Pseudofunctor.overMapCompPresheafHomIso` are compatible with composition
+of local morphisms. -/
+lemma overMapCompPresheafHomIso_hom_app_comp {M N P : F.obj (.mk (op S))} {S' : C} (q : S' ⟶ S)
+    (T : (Over S')ᵒᵖ) (a : (F.presheafHom M N).obj (op ((Over.map q).obj T.unop)))
+    (b : (F.presheafHom N P).obj (op ((Over.map q).obj T.unop))) :
+    (F.overMapCompPresheafHomIso M P q).hom.app T (a ≫ b) =
+      (F.overMapCompPresheafHomIso M N q).hom.app T a ≫
+        (F.overMapCompPresheafHomIso N P q).hom.app T b := by
+  simp only [overMapCompPresheafHomIso_hom_app, Category.assoc,
+    Cat.Hom.hom_inv_id_toNatTrans_app_assoc]
+
+/-- The components of `Pseudofunctor.overMapCompPresheafHomIso` send identities to identities. -/
+lemma overMapCompPresheafHomIso_hom_app_id (M : F.obj (.mk (op S))) {S' : C} (q : S' ⟶ S)
+    (T : (Over S')ᵒᵖ) :
+    (F.overMapCompPresheafHomIso M M q).hom.app T (𝟙 _) = 𝟙 _ := by
+  rw [overMapCompPresheafHomIso_hom_app]
+  exact (congrArg (_ ≫ ·) (Category.id_comp _)).trans (Cat.Hom.inv_hom_id_toNatTrans_app _ _)
+
 /-- The pullback of `f^* φ` is `(g ≫ f)^* φ`. -/
 @[simp]
 lemma pullHom_map ⦃X : C⦄ ⦃M N : F.obj (.mk (op X))⦄ (φ : M ⟶ N) ⦃Y : C⦄ (f : Y ⟶ X) ⦃Y' : C⦄
@@ -310,6 +354,51 @@ lemma pullHom_map ⦃X : C⦄ ⦃M N : F.obj (.mk (op X))⦄ (φ : M ⟶ N) ⦃Y
     pullHom ((F.map f.op.toLoc).toFunctor.map φ) g gf gf hgf hgf =
       (F.map gf.op.toLoc).toFunctor.map φ := by
   simp [pullHom]
+
+variable (F) in
+/-- **Postcomposition with a morphism `φ : N ⟶ N'`** as a morphism of presheaves of morphisms
+`F.presheafHom M N ⟶ F.presheafHom M N'`: at `(Y, f)` a local morphism `p : f^* M ⟶ f^* N` goes
+to `p ≫ f^* φ`. -/
+def presheafHomPostcomp (M : F.obj (.mk (op S))) {N N' : F.obj (.mk (op S))} (φ : N ⟶ N') :
+    F.presheafHom M N ⟶ F.presheafHom M N' where
+  app T := TypeCat.ofHom fun p ↦ p ≫ (F.map T.unop.hom.op.toLoc).toFunctor.map φ
+  naturality T T' g := by
+    ext p
+    dsimp
+    rw [pullHom_comp _ _ g.unop.left T'.unop.hom T'.unop.hom T'.unop.hom (Over.w g.unop)
+      (Over.w g.unop) (Over.w g.unop), pullHom_map]
+
+lemma presheafHomPostcomp_app_apply (M : F.obj (.mk (op S))) {N N' : F.obj (.mk (op S))}
+    (φ : N ⟶ N') (T : (Over S)ᵒᵖ) (p : (F.presheafHom M N).obj T) :
+    (F.presheafHomPostcomp M φ).app T p = p ≫ (F.map T.unop.hom.op.toLoc).toFunctor.map φ :=
+  (rfl)
+
+open MonoidalCategory in
+/-- The global section `T ↦ T.hom^* ψ` of the presheaf of morphisms from `N` to `P` given by a
+morphism `ψ : N ⟶ P`. -/
+def presheafHomGlobalSection {N P : F.obj (.mk (op S))} (ψ : N ⟶ P) :
+    𝟙_ ((Over S)ᵒᵖ ⥤ Type _) ⟶ F.presheafHom N P where
+  app T := TypeCat.ofHom fun _ ↦ (F.map T.unop.hom.op.toLoc).toFunctor.map ψ
+  naturality T T' g := by
+    ext
+    exact (pullHom_map ψ _ _ _ (Over.w g.unop)).symm
+
+open MonoidalCategory in
+lemma presheafHomGlobalSection_app_apply {N P : F.obj (.mk (op S))} (ψ : N ⟶ P)
+    (T : (Over S)ᵒᵖ) (p : (𝟙_ ((Over S)ᵒᵖ ⥤ Type _)).obj T) :
+    (presheafHomGlobalSection ψ).app T p = (F.map T.unop.hom.op.toLoc).toFunctor.map ψ := (rfl)
+
+/-- Postcomposition with the pullbacks of `ψ` is composition of local morphisms with the global
+section `presheafHomGlobalSection ψ`. -/
+lemma presheafHomPostcomp_eq_lift_comp_presheafHomComp {M N P : F.obj (.mk (op S))}
+    (ψ : N ⟶ P) :
+    F.presheafHomPostcomp M ψ = CartesianMonoidalCategory.lift (𝟙 _)
+      (CartesianMonoidalCategory.toUnit _ ≫ presheafHomGlobalSection ψ) ≫
+        presheafHomComp M N P := by
+  ext T a
+  exact (F.presheafHomPostcomp_app_apply M ψ T a).trans
+    (presheafHomComp_app_apply M N P T ((CartesianMonoidalCategory.lift (𝟙 _)
+      (CartesianMonoidalCategory.toUnit _ ≫ presheafHomGlobalSection ψ)).app T a)).symm
 
 /-- The pullback of the comparison isomorphism `f^* (p^* N) ⟶ k^* N` (for `f ≫ p = k`) is the
 comparison isomorphism. -/
@@ -347,24 +436,81 @@ lemma pullHom_mapComp'_hom ⦃Z X : C⦄ (p : X ⟶ Z) (N : F.obj (.mk (op Z))) 
     (hf := by simp [← Quiver.Hom.comp_toLoc, ← op_comp])]
   simp [pullHom]
 
-variable (F) in
-/-- **Postcomposition with a morphism `φ : N ⟶ N'`** as a morphism of presheaves of morphisms
-`F.presheafHom M N ⟶ F.presheafHom M N'`: at `(Y, f)` a local morphism `p : f^* M ⟶ f^* N` goes
-to `p ≫ f^* φ`. -/
-def presheafHomPostcomp (M : F.obj (.mk (op S))) {N N' : F.obj (.mk (op S))} (φ : N ⟶ N') :
-    F.presheafHom M N ⟶ F.presheafHom M N' where
-  app T := TypeCat.ofHom fun p ↦ p ≫ (F.map T.unop.hom.op.toLoc).toFunctor.map φ
-  naturality T T' g := by
-    ext p
-    dsimp
-    rw [pullHom_comp _ _ g.unop.left T'.unop.hom T'.unop.hom T'.unop.hom (Over.w g.unop)
-      (Over.w g.unop) (Over.w g.unop), pullHom_map]
+/-- Conjugating a local morphism `w : y₁^* M ⟶ y₁^* N`, for `y₁ = (z ≫ q) ≫ x`, by the comparison
+isomorphisms of `F` along `x` and `z ≫ q`, then along `q` and `z`, and then by the pullback along
+`z` of the comparison isomorphism along `x` and `q` (with `q ≫ x = x'`), is conjugating its
+pullback `pullHom w g` along `g = 𝟙` by the comparison isomorphism along `x'` and `z`. -/
+lemma mapComp'_conj_eq_pullHom {X₀ X₁ X₂ Y : C} (x : X₁ ⟶ X₀) (q : X₂ ⟶ X₁) (x' : X₂ ⟶ X₀)
+    (hx' : q ≫ x = x') (z : Y ⟶ X₂) (y₁ y₂ : Y ⟶ X₀) (h₁ : (z ≫ q) ≫ x = y₁)
+    (h₂ : z ≫ x' = y₂) (g : Y ⟶ Y) (hg : g = 𝟙 Y) (M N : F.obj (.mk (op X₀)))
+    (w : (F.map y₁.op.toLoc).toFunctor.obj M ⟶ (F.map y₁.op.toLoc).toFunctor.obj N) :
+    (F.map z.op.toLoc).toFunctor.map ((F.mapComp' x.op.toLoc q.op.toLoc x'.op.toLoc
+        (by rw [← hx']; rfl)).hom.toNatTrans.app M) ≫
+      ((F.mapComp' q.op.toLoc z.op.toLoc (z ≫ q).op.toLoc).inv.toNatTrans.app _ ≫
+        ((F.mapComp' x.op.toLoc (z ≫ q).op.toLoc y₁.op.toLoc
+          (by rw [← h₁]; rfl)).inv.toNatTrans.app M ≫ w ≫
+            (F.mapComp' x.op.toLoc (z ≫ q).op.toLoc y₁.op.toLoc
+              (by rw [← h₁]; rfl)).hom.toNatTrans.app N) ≫
+        (F.mapComp' q.op.toLoc z.op.toLoc (z ≫ q).op.toLoc).hom.toNatTrans.app _) ≫
+      (F.map z.op.toLoc).toFunctor.map ((F.mapComp' x.op.toLoc q.op.toLoc x'.op.toLoc
+        (by rw [← hx']; rfl)).inv.toNatTrans.app N) =
+    (F.mapComp' x'.op.toLoc z.op.toLoc y₂.op.toLoc (by rw [← h₂]; rfl)).inv.toNatTrans.app M ≫
+      pullHom w g y₂ y₂ (by rw [hg, Category.id_comp, ← h₁, ← h₂, ← hx', Category.assoc])
+          (by rw [hg, Category.id_comp, ← h₁, ← h₂, ← hx', Category.assoc]) ≫
+        (F.mapComp' x'.op.toLoc z.op.toLoc y₂.op.toLoc
+          (by rw [← h₂]; rfl)).hom.toNatTrans.app N := by
+  subst hg hx'
+  obtain rfl : y₂ = y₁ := by rw [← h₁, ← h₂, Category.assoc]
+  rw [pullHom_id]
+  have hM' : (F.map z.op.toLoc).toFunctor.map
+      ((F.mapComp' x.op.toLoc q.op.toLoc (q ≫ x).op.toLoc).hom.toNatTrans.app M) ≫
+      (F.mapComp' q.op.toLoc z.op.toLoc (z ≫ q).op.toLoc).inv.toNatTrans.app _ ≫
+        (F.mapComp' x.op.toLoc (z ≫ q).op.toLoc y₂.op.toLoc
+          (by rw [← h₁]; rfl)).inv.toNatTrans.app M =
+      (F.mapComp' (q ≫ x).op.toLoc z.op.toLoc y₂.op.toLoc
+        (by rw [← h₂]; rfl)).inv.toNatTrans.app M := by
+    exact (F.mapComp'₀₂₃_inv_app x.op.toLoc q.op.toLoc z.op.toLoc
+      (q ≫ x).op.toLoc (z ≫ q).op.toLoc y₂.op.toLoc rfl rfl (by rw [← h₂]; rfl) M).symm
+  have hN' : (F.mapComp' x.op.toLoc (z ≫ q).op.toLoc y₂.op.toLoc
+        (by rw [← h₁]; rfl)).hom.toNatTrans.app N ≫
+      (F.mapComp' q.op.toLoc z.op.toLoc (z ≫ q).op.toLoc).hom.toNatTrans.app _ ≫
+        (F.map z.op.toLoc).toFunctor.map
+          ((F.mapComp' x.op.toLoc q.op.toLoc (q ≫ x).op.toLoc).inv.toNatTrans.app N) =
+      (F.mapComp' (q ≫ x).op.toLoc z.op.toLoc y₂.op.toLoc
+        (by rw [← h₂]; rfl)).hom.toNatTrans.app N := by
+    exact (F.mapComp'₀₂₃_hom_app x.op.toLoc q.op.toLoc z.op.toLoc
+      (q ≫ x).op.toLoc (z ≫ q).op.toLoc y₂.op.toLoc rfl rfl (by rw [← h₂]; rfl) N).symm
+  simp only [Category.assoc]
+  rw [reassoc_of% hM', hN']
 
-lemma presheafHomPostcomp_app_apply (M : F.obj (.mk (op S))) {N N' : F.obj (.mk (op S))}
-    (φ : N ⟶ N') (T : (Over S)ᵒᵖ) (p : (F.presheafHom M N).obj T) :
-    (F.presheafHomPostcomp M φ).app T p = p ≫ (F.map T.unop.hom.op.toLoc).toFunctor.map φ :=
-  (rfl)
-
+/-- Conjugating a local morphism `w : y₁^* M ⟶ y₁^* N`, for `y₁ = z ≫ 𝟙`, by the comparison
+isomorphism of `F` along `𝟙` and `z` is conjugating its pullback `pullHom w g` along `g = 𝟙` by the
+pullback along `z` of the unit isomorphism of `F`. -/
+lemma mapComp'_conj_eq_mapId'_conj_pullHom {X₀ Y : C} (z : Y ⟶ X₀) (y₁ : Y ⟶ X₀)
+    (h₁ : z ≫ 𝟙 X₀ = y₁) (g : Y ⟶ Y) (hg : g = 𝟙 Y) (M N : F.obj (.mk (op X₀)))
+    (w : (F.map y₁.op.toLoc).toFunctor.obj M ⟶ (F.map y₁.op.toLoc).toFunctor.obj N) :
+    (F.mapComp' (𝟙 X₀).op.toLoc z.op.toLoc y₁.op.toLoc (by rw [← h₁]; rfl)).inv.toNatTrans.app M ≫
+        w ≫ (F.mapComp' (𝟙 X₀).op.toLoc z.op.toLoc y₁.op.toLoc
+          (by rw [← h₁]; rfl)).hom.toNatTrans.app N =
+      (F.map z.op.toLoc).toFunctor.map
+          ((F.mapId' (𝟙 X₀).op.toLoc (by simp)).hom.toNatTrans.app M) ≫
+        pullHom w g z z (by rw [hg, Category.id_comp, ← h₁, Category.comp_id])
+          (by rw [hg, Category.id_comp, ← h₁, Category.comp_id]) ≫ (F.map z.op.toLoc).toFunctor.map
+          ((F.mapId' (𝟙 X₀).op.toLoc (by simp)).inv.toNatTrans.app N) := by
+  subst hg
+  obtain rfl : y₁ = z := by rw [← h₁, Category.comp_id]
+  rw [pullHom_id]
+  have hM' : (F.mapComp' (𝟙 X₀).op.toLoc y₁.op.toLoc y₁.op.toLoc
+      (by simp)).inv.toNatTrans.app M = (F.map y₁.op.toLoc).toFunctor.map
+        ((F.mapId' (𝟙 X₀).op.toLoc (by simp)).hom.toNatTrans.app M) := by
+    simpa only [op_id, Quiver.Hom.id_toLoc, mapId'_eq_mapId] using
+      F.mapComp'_id_comp_inv_app y₁.op.toLoc M
+  have hN' : (F.mapComp' (𝟙 X₀).op.toLoc y₁.op.toLoc y₁.op.toLoc
+      (by simp)).hom.toNatTrans.app N = (F.map y₁.op.toLoc).toFunctor.map
+        ((F.mapId' (𝟙 X₀).op.toLoc (by simp)).inv.toNatTrans.app N) := by
+    simpa only [op_id, Quiver.Hom.id_toLoc, mapId'_eq_mapId] using
+      F.mapComp'_id_comp_hom_app y₁.op.toLoc N
+  rw [hM', hN']
 variable (F) in
 /-- The presheaves of morphisms out of `M`, as a functor of the target: `N ↦ F.presheafHom M N`,
 with `φ : N ⟶ N'` acting by postcomposition (`Pseudofunctor.presheafHomPostcomp`). -/
@@ -398,20 +544,6 @@ lemma sheafHomFunctor_map_hom (J : GrothendieckTopology C) [F.IsPrestack J]
     (M : F.obj (.mk (op S))) {N N' : F.obj (.mk (op S))} (φ : N ⟶ N') :
     ((F.sheafHomFunctor J M).map φ).hom = F.presheafHomPostcomp M φ :=
   (rfl)
-
-/-- The component of Mathlib's comparison `overMapCompPresheafHomIso M N q` at `T` over `S'`, for
-`q : S' ⟶ S`: a local morphism `p` over `t ≫ q` goes to `k(M)⁻¹ ≫ p ≫ k(N)`, where `k` is the
-composition isomorphism `F(t ≫ q) ≅ F(t) ∘ F(q)`. -/
-lemma overMapCompPresheafHomIso_hom_app (M N : F.obj (.mk (op S))) {S' : C} (q : S' ⟶ S)
-    (T : (Over S')ᵒᵖ) (p : (F.presheafHom M N).obj (op ((Over.map q).obj T.unop))) :
-    (F.overMapCompPresheafHomIso M N q).hom.app T p =
-      (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
-          ((Over.map q).obj T.unop).hom.op.toLoc).inv.toNatTrans.app M ≫ p ≫
-        (F.mapComp' q.op.toLoc T.unop.hom.op.toLoc
-          ((Over.map q).obj T.unop).hom.op.toLoc).hom.toNatTrans.app N := by
-  -- Mathlib's definition has no component lemmas; its component is `(k(M)⁻¹ ≫ p) ≫ k(N)`.
-  dsimp [overMapCompPresheafHomIso]
-  exact Category.assoc _ _ _
 
 /-- The inverse of Mathlib's comparison `overMapCompPresheafHomIso M N q` at `T` over `S'`: a local
 morphism `p` from `t^* (q^* M)` to `t^* (q^* N)` goes to `k(M) ≫ p ≫ k(N)⁻¹`, where `k` is the
@@ -540,6 +672,16 @@ lemma hom_ext {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y) 
     φ = φ' :=
   (F.isPrestackFor' R hR).hom_ext h
 
+/-- In a prestack, an automorphism is determined by its pullbacks to a covering sieve. -/
+lemma aut_ext {Y : C} {M : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y)
+    {a a' : Aut M}
+    (h : ∀ ⦃T : C⦄ (g : T ⟶ Y), R g →
+      (F.map g.op.toLoc).toFunctor.mapAut M a =
+        (F.map g.op.toLoc).toFunctor.mapAut M a') : a = a' := by
+  apply Aut.ext
+  apply Iso.ext
+  exact hom_ext hR fun _ g hg ↦ congrArg (fun t ↦ t.asIso.hom) (h g hg)
+
 /-- In a prestack, a family of morphisms over the members of a covering sieve which is compatible
 under pullback is the family of pullbacks of a morphism. -/
 lemma exists_map_eq {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y)
@@ -552,6 +694,22 @@ lemma exists_map_eq {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈
   obtain ⟨φ, hφ, _⟩ := (F.isPrestackFor' R hR).existsUnique_map_eq s
     fun Z' Z g r hr ↦ (hs r hr g (g ≫ r) (R.downward_closed hr g) rfl).symm
   exact ⟨φ, hφ⟩
+
+/-- In a prestack, a morphism whose pullbacks along the arrows of a covering sieve are isomorphisms
+is an isomorphism. -/
+lemma isIso_of_isIso_map {Y : C} {M N : F.obj (.mk (op Y))} {R : Sieve Y} (hR : R ∈ J Y)
+    (φ : M ⟶ N)
+    (h : ∀ ⦃Z : C⦄ (f : Z ⟶ Y), R f → IsIso ((F.map f.op.toLoc).toFunctor.map φ)) : IsIso φ := by
+  obtain ⟨ψ, hψ⟩ := exists_map_eq hR
+    (fun Z f hf ↦ have := h f hf; inv ((F.map f.op.toLoc).toFunctor.map φ))
+    fun Z f hf Z' g f' hf' e ↦ by
+      have := h f hf
+      have := h f' hf'
+      rw [← inv_pullHom]
+      exact IsIso.inv_eq_inv.2 (pullHom_map φ f g f' e)
+  refine ⟨ψ, hom_ext hR fun Z f hf ↦ ?_, hom_ext hR fun Z f hf ↦ ?_⟩ <;>
+  · have := h f hf
+    simp [hψ f hf]
 
 variable ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
   ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
@@ -662,8 +820,8 @@ theorem IsPrestackFor.comp {J : GrothendieckTopology C} [F.IsPrestack J]
   let S₁ : Sieve S := Sieve.ofArrows Y p
   let S₂ : Sieve S := Sieve.ofArrows (fun jk : Σ j, ι j ↦ X jk.1 jk.2)
     (fun jk ↦ u jk.1 jk.2 ≫ p jk.1)
-  have hle : S₂ ≤ S₁ := (Sieve.generate_le_iff _ _).2 (Presieve.ofArrows_le_iff.2 fun jk ↦
-    ⟨Y jk.1, u jk.1 jk.2, p jk.1, Presieve.ofArrows.mk jk.1, rfl⟩)
+  have hle : S₂ ≤ S₁ := Sieve.ofArrows_le_iff.2 fun jk ↦
+    ⟨Y jk.1, u jk.1 jk.2, p jk.1, Presieve.ofArrows.mk jk.1, rfl⟩
   rw [← IsPrestackFor_generate_iff, isPrestackFor_iff_isSheafFor]
   intro M N
   refine Presieve.isSheafFor_trans (F.presheafHom M N)

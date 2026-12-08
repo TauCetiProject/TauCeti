@@ -9,16 +9,18 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 public import TauCeti.RingTheory.WittVector.RegularSequence
 
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
 # Regularity of the cyclotomic periods
 
 Let `S` be a perfect domain of characteristic `p` and `ε ≠ 1` in `S`. The cyclotomic periods `μ`,
 `ξ`, `xiTilde = φ(ξ)` and their finite Frobenius products `ξ_r` and `xiTilde_r` are
-nonzerodivisors of `W(S)`, `p, ξ` is a weakly regular sequence, and `p` is a nonzerodivisor on
-`W(S) ⧸ (ξ)`. For a `p`-adically complete domain `A` and `ε ∈ A♭` such that the sharp of
-`ε ^ (1 / p)` is a primitive `p`-th root of unity, the pairs `(p, μ)`, `(p, ξ)`, `(p, xiTilde)`,
-`(p, ξ_r)` and `(p, xiTilde_r)` for `r ≥ 1` are regular sequences of `W(A♭)`.
+nonzerodivisors of `W(S)`, and `p` is a nonzerodivisor on `W(S) ⧸ (ξ)`. For a `p`-adically
+complete domain `A` and `ε ∈ A♭` such that the sharp of `ε ^ (1 / p)` is a primitive `p`-th root
+of unity, the pairs `(p, μ)`, `(p, ξ)`, `(p, xiTilde)`, `(p, ξ_r)` and `(p, xiTilde_r)` for
+`r ≥ 1` are regular sequences of `W(A♭)`.
 
 Everything is read off from zeroth Witt coordinates: the zeroth coordinate of `μ` is
 `ε - 1 ≠ 0`, and the factorizations `μ = ξ_r * φ^(-r)(μ)` and `φ^r(ξ_r) = xiTilde_r` propagate
@@ -32,10 +34,10 @@ it is not a unit.
   `TauCeti.Perfectoid.xiTilde_mem_nonZeroDivisors`,
   `TauCeti.Perfectoid.xiTildeLevel_mem_nonZeroDivisors`: over a perfect domain the periods are
   nonzerodivisors.
-* `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over a perfect domain, `p, ξ` is weakly
-  regular.
 * `TauCeti.Perfectoid.mk_natCast_mem_nonZeroDivisors_quotient_span_xi`: `p` is a nonzerodivisor
   on `W(S) ⧸ (ξ)`.
+* `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over any perfect ring `S` of characteristic `p`,
+  if `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`.
 * `PreTilt.isRegular_natCast_mu`, `PreTilt.isRegular_natCast_xi`,
   `PreTilt.isRegular_natCast_xiTilde`, `PreTilt.isRegular_natCast_xiLevel`,
   `PreTilt.isRegular_natCast_xiTildeLevel`: the regular pairs.
@@ -90,14 +92,6 @@ theorem xiTildeLevel_mem_nonZeroDivisors (hε : ε ≠ 1) (r : ℕ) :
     xiTildeLevel p ε r ∈ (WittVector p S)⁰ :=
   mem_nonZeroDivisors_of_ne_zero (xiTildeLevel_ne_zero p hε r)
 
-/-- Over a perfect domain, `p, ξ` is a weakly regular sequence of `W(S)` for `ε ≠ 1`: the zeroth
-Witt coordinate of `ξ` is nonzero. No completeness is needed, and `(p, ξ)` may be the unit ideal,
-for instance when `S` is a field. -/
-theorem isWeaklyRegular_natCast_xi (hε : ε ≠ 1) :
-    IsWeaklyRegular (WittVector p S) [(p : WittVector p S), xi p ε] :=
-  isWeaklyRegular_natCast_cons_singleton _
-    (mem_nonZeroDivisors_of_ne_zero (coeff_zero_xi_ne_zero p hε))
-
 /-- Over a perfect domain, `p` is a nonzerodivisor on `W(S) ⧸ (ξ)` for `ε ≠ 1`. -/
 theorem mk_natCast_mem_nonZeroDivisors_quotient_span_xi (hε : ε ≠ 1) :
     Ideal.Quotient.mk (Ideal.span {xi p ε}) (p : WittVector p S) ∈
@@ -105,6 +99,19 @@ theorem mk_natCast_mem_nonZeroDivisors_quotient_span_xi (hε : ε ≠ 1) :
   mk_natCast_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero (coeff_zero_xi_ne_zero p hε))
 
 end Domain
+
+/-- If `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`. -/
+theorem isWeaklyRegular_natCast_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+    [PerfectRing S p] (ε : S)
+    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
+    IsWeaklyRegular (WittVector p S) [(p : WittVector p S), xi p ε] :=
+  isWeaklyRegular_pair_of_dvd_mul_left
+    WittVector.isRegular_natCast.left.isSMulRegular fun x h ↦
+      Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hξ (by
+        dsimp only
+        rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+          Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+        exact h)))
 
 end TauCeti.Perfectoid
 
@@ -151,7 +158,7 @@ theorem isRegular_natCast_xiTilde (ε : PreTilt A p)
       (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
     IsRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), xiTilde p ε] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) (fontaineThetaShifted_xiTilde_eq_zero ε hε)
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) (fontaineThetaShifted_one_xiTilde_eq_zero ε hε)
   rw [xiTilde_eq, WittVector.frobeniusEquiv_apply, coeff_frobenius_charP]
   exact pow_ne_zero p (coeff_zero_xi_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε))
 
@@ -162,11 +169,11 @@ theorem isRegular_natCast_xiTildeLevel (ε : PreTilt A p)
     IsRegular (WittVector p (PreTilt A p))
       [(p : WittVector p (PreTilt A p)), xiTildeLevel p ε r] := by
   refine isRegular_natCast_cons_singleton_of_map_eq_zero _ (mem_nonZeroDivisors_of_ne_zero ?_)
-    (fontaineThetaShifted A p) ?_
+    (TauCeti.WittVector.fontaineThetaShifted A p 1) ?_
   · rw [← iterate_frobeniusEquiv_xiLevel, WittVector.frobeniusEquiv_apply, iterate_frobenius_coeff]
     exact pow_ne_zero _ (coeff_zero_xiLevel_ne_zero p (ε.ne_one_of_isPrimitiveRoot hε) r)
   · obtain ⟨c, hc⟩ := xiTilde_dvd_xiTildeLevel p ε hr
-    rw [hc, map_mul, fontaineThetaShifted_xiTilde_eq_zero ε hε, zero_mul]
+    rw [hc, map_mul, fontaineThetaShifted_one_xiTilde_eq_zero ε hε, zero_mul]
 
 end RegularPairs
 

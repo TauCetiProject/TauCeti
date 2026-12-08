@@ -22,21 +22,37 @@ import Mathlib.Tactic.Ring
 
 Inversion preserves local `C^{n,α}` regularity for every finite order `n` and `α ≤ 1`.
 Operator families may take values in maps over a normed real algebra, for example complex-linear
-maps differentiated over the reals. Invertibility is required only at the base point.
+maps differentiated over the reals. The estimate within a set assumes the family is invertible at
+every point of the set; the estimates on a neighbourhood of a base point require invertibility only
+at that point.
 
-At positive order, the lower inverse jets are locally Lipschitz by ordinary `C^n` inverse calculus.
-Two bilinear Leibniz estimates applied to `D(H⁻¹) = -H⁻¹ (DH) H⁻¹` control the top inverse jet.
-For an open partial homeomorphism, the inverse function theorem and composition with its inverse
-then give the Hölder bound for the inverse chart.
+The basic estimate works within a bounded convex set with unique derivatives, which need not be
+open: if the inverse family is `C^n` and bounded there, two bilinear Leibniz estimates applied to
+`D(H⁻¹) = -H⁻¹ (DH) H⁻¹` control the inverse jets order by order, with no completeness needed.
+Near an invertible member of a family into a Banach space, the inverse family is `C^n` and bounded
+on a small ball, so the estimate applies there. For an open partial homeomorphism, the inverse
+function theorem and composition with its inverse then give the Hölder bound for the inverse chart.
+
+Within sets that need not be open, such as relative balls `Set.range I ∩ ball z r` of a model with
+corners, the same holds for mutually inverse `C^k` maps between sets with unique derivatives, with
+derivatives taken within the sets. Here both maps are assumed `C^k`, so no inverse function theorem
+and no completeness are needed: the derivative of the inverse `G` of `F` is `(DF ∘ G)⁻¹`, the
+Hölder chain rule within a convex set bounds `DF ∘ G`, and the inversion estimate within a bounded
+convex set applies. This is the local estimate behind the Hölder regularity of the inverse of a
+`C^{k,α}` diffeomorphism between manifolds with corners.
 
 ## Main results
 
+* `ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_clm_inverse`: inversion of operator families
+  within a bounded convex set.
 * `ContDiffOn.exists_holderOnWith_iteratedFDeriv_clm_inverse`: inverse-family estimates on a ball.
 * `ContDiffOn.exists_ckHolderSpaceOn_clm_inverse`: the inverse family in `CkHolderSpaceOn`.
 * `OpenPartialHomeomorph.exists_holderOnWith_iteratedFDeriv_symm`: the inverse-chart estimate.
 * `OpenPartialHomeomorph.exists_restr_holderOnWith_iteratedFDeriv_symm`: a restriction whose
   inverse is `C^{m+1,α}` on its whole target.
 * `OpenPartialHomeomorph.exists_ckHolderSpaceOn_symm`: the inverse chart in `CkHolderSpaceOn`.
+* `ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_of_invOn`: the inverse estimate for mutually
+  inverse maps between sets with unique derivatives.
 -/
 
 public section
@@ -79,103 +95,62 @@ variable {𝕜 : Type u𝕜} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ �
   {W : Type uW} [NormedAddCommGroup W] [NormedSpace 𝕜 W] [NormedSpace ℝ W]
   [IsScalarTower ℝ 𝕜 W]
 
-
--- These curried composition maps put the inverse derivative formula in the bilinear form used
--- by the Hölder Leibniz estimate.
 omit [CompleteSpace V] in
-private def inverseDerivativeLeft :
-    (P →L[ℝ] V →L[𝕜] W) →L[ℝ] (W →L[𝕜] V) →L[ℝ] P →L[ℝ] W →L[𝕜] W :=
-  ((ContinuousLinearMap.compL 𝕜 W V W).bilinearRestrictScalars ℝ).precompL P
-
-omit [CompleteSpace V] in
-private def inverseDerivativeRight :
-    (W →L[𝕜] V) →L[ℝ] (P →L[ℝ] W →L[𝕜] W) →L[ℝ] P →L[ℝ] W →L[𝕜] V :=
-  ((ContinuousLinearMap.compL 𝕜 W W V).bilinearRestrictScalars ℝ).precompR P
-
-private theorem fderiv_clm_inverse_precomp {H : P → V →L[𝕜] W} {x : P}
-    (hH : DifferentiableAt ℝ H x) (hinv : (H x).IsInvertible) :
-    fderiv ℝ (fun y ↦ (H y).inverse) x =
-      -inverseDerivativeRight (P := P) (H x).inverse
-        (inverseDerivativeLeft (fderiv ℝ H x) (H x).inverse) := by
-  rw [(hH.hasFDerivAt.clm_inverse_of_completeSpace hinv).fderiv]
-  ext v
-  simp only [inverseDerivativeLeft, inverseDerivativeRight,
-    ContinuousLinearMap.precompL_apply, ContinuousLinearMap.precompR_apply,
-    ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.compL_apply, ContinuousLinearMap.comp_apply,
-    neg_apply, ContinuousLinearMap.flip_apply]
-
-private theorem exists_ball_holder_fderiv_clm_inverse
-    {H : P → V →L[𝕜] W} {s : Set P} {a : P} {k : ℕ} {α C D : ℝ≥0}
-    (hs : IsOpen s) (ha : a ∈ s) (hα : α ≤ 1) (hH : ContDiffOn ℝ (k + 1) H s)
-    (hinv : ∀ x ∈ s, (H x).IsInvertible)
-    (hD : HolderOnWith C α (iteratedFDeriv ℝ k (fderiv ℝ H)) s)
-    (hI : HolderOnWith D α (iteratedFDeriv ℝ k (fun x ↦ (H x).inverse)) s) :
-    ∃ r > 0, ball a r ⊆ s ∧ ∃ K : ℝ≥0,
-      HolderOnWith K α (iteratedFDeriv ℝ k (fderiv ℝ (fun x ↦ (H x).inverse)))
-        (ball a r) := by
-  let B := inverseDerivativeLeft (𝕜 := 𝕜) (P := P) (V := V) (W := W)
-  let A := inverseDerivativeRight (𝕜 := 𝕜) (P := P) (V := V) (W := W)
-  let I : P → W →L[𝕜] V := fun x ↦ (H x).inverse
-  let G := fun x ↦ B (fderiv ℝ H x) (I x)
-  let Q := fun x ↦ A (I x) (G x)
-  have hInv : ContDiffOn ℝ (k + 1) I s := hH.clm_inverse hinv
-  have hInvk : ContDiffOn ℝ k I s := hInv.of_le (by simp)
-  have hDH : ContDiffOn ℝ k (fderiv ℝ H) s := hH.fderiv_of_isOpen hs (by simp)
-  -- Control `DH ∘ H⁻¹` first, then compose on the left by `H⁻¹`.
-  obtain ⟨r, hr, hrs, hG, C₁, h₁⟩ :=
-    ContinuousLinearMap.exists_holderOnWith_iteratedFDeriv_comp₂
-      (P := P) (A := P →L[ℝ] V →L[𝕜] W) (B := W →L[𝕜] V)
-      (G := P →L[ℝ] W →L[𝕜] W) B (hs.mem_nhds ha) hα hDH hInvk hD hI
-  obtain ⟨t, ht, htr, _, C₂, h₂⟩ :=
-    ContinuousLinearMap.exists_holderOnWith_iteratedFDeriv_comp₂
-      (P := P) (A := W →L[𝕜] V) (B := P →L[ℝ] W →L[𝕜] W)
-      (G := P →L[ℝ] W →L[𝕜] V) A (ball_mem_nhds a hr) hα
-        (hInvk.mono hrs) hG (hI.mono hrs) h₁
-  have hts := htr.trans hrs
-  have heq (x : P) (hx : x ∈ s) : fderiv ℝ I x = -Q x := by
-    exact fderiv_clm_inverse_precomp
-      ((hH.differentiableOn (by simp) x hx).differentiableAt (hs.mem_nhds hx)) (hinv x hx)
-  have hneg := isometry_neg.comp_holderOnWith h₂
-  refine ⟨t, ht, hts, C₂, hneg.congr fun x hx ↦ ?_⟩
-  have hx' := hts hx
-  have hev : fderiv ℝ I =ᶠ[𝓝 x] -Q :=
-    Filter.Eventually.mono (hs.mem_nhds hx') fun y hy ↦ heq y hy
-  simpa only [Function.comp_apply, Pi.neg_apply] using
-    ((hev.iteratedFDeriv ℝ k).eq_of_nhds.trans iteratedFDeriv_neg_apply).symm
-
-private theorem exists_ball_holder_clm_inverse_on
-    {H : P → V →L[𝕜] W} {s : Set P} {a : P} {n : ℕ} {α C : ℝ≥0}
-    (hs : IsOpen s) (ha : a ∈ s) (hα : α ≤ 1) (hH : ContDiffOn ℝ n H s)
-    (hinv : ∀ x ∈ s, (H x).IsInvertible)
-    (hD : HolderOnWith C α (iteratedFDeriv ℝ n H) s) :
-    ∃ r > 0, ball a r ⊆ s ∧ ∃ K : ℝ≥0,
-      HolderOnWith K α (iteratedFDeriv ℝ n (fun x ↦ (H x).inverse)) (ball a r) := by
-  have hI := hH.clm_inverse hinv
-  rcases n with _ | k
-  · obtain ⟨r, hr, M, hb⟩ := (hI.contDiffAt (hs.mem_nhds ha)).exists_ball_bound_iteratedFDeriv
-    obtain ⟨ρ, hρ, hρrs⟩ := Metric.eventually_nhds_iff_ball.mp
-      (Filter.Eventually.and (ball_mem_nhds a hr) (hs.mem_nhds ha))
-    have hρs : ball a ρ ⊆ s := fun x hx ↦ (hρrs x hx).2
-    have hb' : ∀ x ∈ ball a ρ, ‖(H x).inverse‖ ≤ M.toNNReal := by
+/-- **Inversion within a set.** On a bounded convex set `t` with unique derivatives, let `B` be
+an invertible operator family whose `m`th derivative within `t` is `α`-Hölder, `α ≤ 1`. If the
+inverse family is `C^m` on `t` and bounded there, its `m`th derivative within `t` is `α`-Hölder on
+`t`. The set need not be open, and no completeness is needed. -/
+theorem ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_clm_inverse
+    {B : P → V →L[𝕜] W} {t : Set P} {m : ℕ} {α C M : ℝ≥0}
+    (hB : ContDiffOn ℝ m B t) (ht : UniqueDiffOn ℝ t) (hconv : Convex ℝ t)
+    (hbdd : Bornology.IsBounded t) (hα : α ≤ 1) (hinv : ∀ x ∈ t, (B x).IsInvertible)
+    (hA : ContDiffOn ℝ m (fun x ↦ (B x).inverse) t) (hAM : ∀ x ∈ t, ‖(B x).inverse‖ ≤ M)
+    (hBH : HolderOnWith C α (iteratedFDerivWithin ℝ m B t) t) :
+    ∃ K : ℝ≥0, HolderOnWith K α (iteratedFDerivWithin ℝ m (fun x ↦ (B x).inverse) t) t := by
+  set A : P → W →L[𝕜] V := fun x ↦ (B x).inverse
+  obtain ⟨N, hN⟩ := hB.exists_norm_iteratedFDerivWithin_le_of_holderOnWith ht hconv hbdd hBH
+  have hBj (j : ℕ) (hj : j ≤ m) :
+      HolderOnWith (C + 3 * N) α (iteratedFDerivWithin ℝ j B t) t :=
+    hB.holderOnWith_iteratedFDerivWithin_of_le ht hconv hj hα hN hBH
+  suffices h : ∀ j ≤ m, ∃ K : ℝ≥0, HolderOnWith K α (iteratedFDerivWithin ℝ j A t) t from
+    h m le_rfl
+  intro j
+  induction j with
+  | zero =>
+    intro _
+    have h0 := TauCeti.holderOnWith_iteratedFDerivWithin_zero_iff.1 (hBj 0 (Nat.zero_le _))
+    exact ⟨_, TauCeti.holderOnWith_iteratedFDerivWithin_zero_iff.2
+      (h0.clm_inverse_of_norm_le hinv hAM)⟩
+  | succ j ih =>
+    intro hj
+    obtain ⟨K, hK⟩ := ih (by omega)
+    let DB := fderivWithin ℝ B t
+    -- `Lf (DB x) (A x) v = DB x v ∘ A x` and `Rf (A x) T v = A x ∘ T v`.
+    let Lf := ((ContinuousLinearMap.compL 𝕜 W V W).bilinearRestrictScalars ℝ).precompL P
+    let Rf := ((ContinuousLinearMap.compL 𝕜 W W V).bilinearRestrictScalars ℝ).precompR P
+    let Q := fun x ↦ Lf (DB x) (A x)
+    have hAj : ContDiffOn ℝ j A t := hA.of_le (by exact_mod_cast (by omega : j ≤ m))
+    have hDB : ContDiffOn ℝ j DB t :=
+      hB.fderivWithin ht (by exact_mod_cast (by omega : j + 1 ≤ m))
+    have hDBH : HolderOnWith (C + 3 * N) α (iteratedFDerivWithin ℝ j DB t) t :=
+      (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff ht subset_rfl).1 (hBj (j + 1) hj)
+    -- The `j`th derivative of `A (DB) A` is Hölder by two bilinear Leibniz estimates.
+    obtain ⟨K₁, hK₁⟩ :=
+      Lf.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex hDB hAj ht hconv hbdd hα hDBH hK
+    have hQ := Lf.isBoundedBilinearMap.contDiff.comp₂_contDiffOn hDB hAj
+    obtain ⟨K₂, hK₂⟩ := Rf.exists_holderOnWith_iteratedFDerivWithin_comp₂_of_convex
+      (G := P →L[ℝ] W →L[𝕜] V) hAj hQ ht hconv hbdd hα hK hK₁
+    -- `DA = -A (DB) A`.
+    have hderiv : EqOn (fderivWithin ℝ A t) (-fun x ↦ Rf (A x) (Q x)) t := by
       intro x hx
-      simpa using (hb 0 le_rfl x (hρrs x hx).1).trans
-        (Real.le_coe_toNNReal M)
-    have hD' := (TauCeti.holderOnWith_iteratedFDeriv_zero_iff.mp hD).mono hρs
-    exact ⟨ρ, hρ, hρs, _, TauCeti.holderOnWith_iteratedFDeriv_zero_iff.mpr
-      (hD'.clm_inverse_of_norm_le (fun x hx ↦ hinv x (hρs hx)) hb')⟩
-  · have hLower : ContDiffAt ℝ 1 (iteratedFDeriv ℝ k (fun x ↦ (H x).inverse)) a :=
-      (hI.contDiffAt (hs.mem_nhds ha)).iteratedFDeriv_right (by simp [add_comm])
-    obtain ⟨r, hr, D, hIr⟩ :=
-      (hLower.isBigO_sub_dist_rpow one_ne_zero hα).exists_holderOnWith_ball
-    obtain ⟨ρ, hρ, hρrs⟩ := Metric.eventually_nhds_iff_ball.mp
-      (Filter.Eventually.and (ball_mem_nhds a hr) (hs.mem_nhds ha))
-    have hρr : ball a ρ ⊆ ball a r := fun x hx ↦ (hρrs x hx).1
-    have hρs : ball a ρ ⊆ s := fun x hx ↦ (hρrs x hx).2
-    obtain ⟨u, hu, hus, K, hK⟩ := exists_ball_holder_fderiv_clm_inverse isOpen_ball
-      (mem_ball_self hρ) hα (hH.mono hρs) (fun x hx ↦ hinv x (hρs hx))
-      ((TauCeti.holderOnWith_iteratedFDeriv_succ_iff.mp hD).mono hρs) (hIr.mono hρr)
-    exact ⟨u, hu, hus.trans hρs, K, TauCeti.holderOnWith_iteratedFDeriv_succ_iff.mpr hK⟩
+      ext1 v
+      rw [(hB.differentiableOn (by exact_mod_cast (by omega : m ≠ 0)) x hx).fderivWithin_clm_inverse
+        (ht x hx) (hinv x hx) (hA.differentiableOn (by exact_mod_cast (by omega : m ≠ 0)) x hx) v]
+      simp [Rf, Q, Lf, DB, A]
+    refine ⟨K₂, (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff ht subset_rfl).2 ?_⟩
+    refine (isometry_neg.comp_holderOnWith hK₂).congr fun x hx ↦ ?_
+    rw [iteratedFDerivWithin_congr hderiv hx, iteratedFDerivWithin_neg_apply ht hx,
+      Function.comp_apply]
 
 /-- Inversion preserves finite-order Hölder regularity near an invertible member of a family. -/
 theorem ContDiffOn.exists_holderOnWith_iteratedFDeriv_clm_inverse
@@ -191,10 +166,20 @@ theorem ContDiffOn.exists_holderOnWith_iteratedFDeriv_clm_inverse
   obtain ⟨t, ht, hgood⟩ := Metric.eventually_nhds_iff_ball.mp hev
   have hts : ball a t ⊆ s := fun x hx ↦ (hgood x hx).1
   have htinv : ∀ x ∈ ball a t, (H x).IsInvertible := fun x hx ↦ (hgood x hx).2
-  obtain ⟨r, hr, hrt, K, hK⟩ := exists_ball_holder_clm_inverse_on isOpen_ball (mem_ball_self ht)
-    hα (hH.mono hts) htinv (hD.mono hts)
-  exact ⟨r, hr, hrt.trans hts, fun x hx ↦ htinv x (hrt hx),
-    ((hH.mono hts).clm_inverse htinv).mono hrt, K, hK⟩
+  have hI : ContDiffOn ℝ n (fun x ↦ (H x).inverse) (ball a t) := (hH.mono hts).clm_inverse htinv
+  -- On a smaller ball the inverse family is bounded, so inversion within the ball applies.
+  obtain ⟨r, hr, hrb⟩ := Metric.eventually_nhds_iff_ball.mp
+    (((hI.continuousOn.continuousAt (ball_mem_nhds a ht)).norm.eventually_lt_const
+      (lt_add_one ‖(H a).inverse‖)).and (ball_mem_nhds a ht))
+  have hrt : ball a r ⊆ ball a t := fun x hx ↦ (hrb x hx).2
+  obtain ⟨K, hK⟩ := (hH.mono (hrt.trans hts)).exists_holderOnWith_iteratedFDerivWithin_clm_inverse
+    isOpen_ball.uniqueDiffOn (convex_ball a r) isBounded_ball hα (fun x hx ↦ htinv x (hrt hx))
+    (hI.mono hrt) (M := (‖(H a).inverse‖ + 1).toNNReal)
+    (fun x hx ↦ (hrb x hx).1.le.trans (Real.le_coe_toNNReal _))
+    ((hD.mono (hrt.trans hts)).congr fun x hx ↦
+      (iteratedFDerivWithin_of_isOpen n isOpen_ball hx).symm)
+  exact ⟨r, hr, hrt.trans hts, fun x hx ↦ htinv x (hrt hx), hI.mono hrt, K,
+    hK.congr fun x hx ↦ iteratedFDerivWithin_of_isOpen n isOpen_ball hx⟩
 
 end OperatorFamily
 
@@ -215,7 +200,7 @@ theorem ContDiffOn.exists_ckHolderSpaceOn_clm_inverse
         ∀ x, g x = (H x).inverse := by
   obtain ⟨r, hr, hrs, hInv, hC, K, hK⟩ :=
     hH.exists_holderOnWith_iteratedFDeriv_clm_inverse hs hα hD hinv
-  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hα hK
+  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hK
   exact ⟨t, ht, htr.trans hrs, fun x hx ↦ hInv x (htr hx), g, hg⟩
 
 /-- The actual inverse of a finite-order Hölder local diffeomorphism is locally Hölder of
@@ -308,5 +293,105 @@ theorem OpenPartialHomeomorph.exists_ckHolderSpaceOn_symm
         ∀ x, g x = e.symm x := by
   obtain ⟨r, hr, hrt, hC, K, hK⟩ :=
     e.exists_holderOnWith_iteratedFDeriv_symm ha he hα hs hH hinv
-  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hα hK
+  obtain ⟨t, ht, htr, g, hg⟩ := hC.exists_ckHolderSpaceOn_ball (ball_mem_nhds _ hr) hK
   exact ⟨t, ht, htr.trans hrt, g, hg⟩
+
+section WithinSet
+
+/-- Under the hypotheses of `ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_of_invOn`, with
+`k = m + 1`, the family `DF ∘ G` of derivatives within `s` has `α`-Hölder `m`th derivative within
+`t` near `w₀`. -/
+private theorem exists_holderOnWith_iteratedFDerivWithin_fderivWithin_comp
+    {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {F : E → E'} {G : E' → E} {s : Set E} {t : Set E'} {m : ℕ}
+    {α C : ℝ≥0} {w₀ : E'}
+    (hG : ContDiffOn ℝ (m + 1 : ℕ) G t) (hF : ContDiffOn ℝ (m + 1 : ℕ) F s) (hα : α ≤ 1)
+    (hus : UniqueDiffOn ℝ s) (hut : UniqueDiffOn ℝ t) (hconv : Convex ℝ t)
+    (hGts : MapsTo G t s) (hw₀ : w₀ ∈ t) {V : Set E} (hV : V ∈ 𝓝[s] (G w₀))
+    (hFH : HolderOnWith C α (iteratedFDerivWithin ℝ (m + 1) F s) V) :
+    ∃ r > 0, ∃ L : ℝ≥0, HolderOnWith L α
+      (iteratedFDerivWithin ℝ m (fderivWithin ℝ F s ∘ G) t) (t ∩ ball w₀ r) := by
+  have hDF : ContDiffOn ℝ m (fderivWithin ℝ F s) s := hF.fderivWithin hus (by simp)
+  have hGm : ContDiffOn ℝ m G t := hG.of_le (by simp)
+  have hDFH : HolderOnWith C α (iteratedFDerivWithin ℝ m (fderivWithin ℝ F s) s) (V ∩ s) :=
+    (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hus inter_subset_right).1
+      (hFH.mono inter_subset_left)
+  have hVs : V ∩ s ∈ 𝓝[s] (G w₀) := inter_mem hV self_mem_nhdsWithin
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · -- Order zero: `DF` is Hölder and `G` is Lipschitz near `w₀`.
+    have htc : Tendsto G (𝓝[t] w₀) (𝓝[s] (G w₀)) := tendsto_nhdsWithin_iff.mpr
+      ⟨(hG w₀ hw₀).continuousWithinAt, mem_of_superset self_mem_nhdsWithin hGts⟩
+    obtain ⟨K, W, hW, hKW⟩ := ((hG w₀ hw₀).of_le (by simp)).exists_lipschitzOnWith hconv
+    have h0 : HolderOnWith C α (fderivWithin ℝ F s) (V ∩ s) :=
+      TauCeti.holderOnWith_iteratedFDerivWithin_zero_iff.1 hDFH
+    obtain ⟨r, hr, L, hL⟩ := (h0.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hW hKW
+      (htc.eventually hVs)).exists_holderOnWith_inter_ball (φ := fderivWithin ℝ F s ∘ G)
+    exact ⟨r, hr, L, TauCeti.holderOnWith_iteratedFDerivWithin_zero_iff.2 hL⟩
+  · -- Positive order: the Hölder chain rule within `t`, with `G` of class `C^{m+1}`.
+    obtain ⟨r₁, hr₁, C₁, hC₁⟩ := (((hG w₀ hw₀).iteratedFDerivWithin_right (i := m) hut
+      (by simp [add_comm]) hw₀).isBigO_sub_dist_rpow_of_convex hconv
+      hα).exists_holderOnWith_inter_ball
+    exact TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_convex hm hα hconv hw₀ hut hus
+      hGm hDF hGts (inter_mem_nhdsWithin t (ball_mem_nhds w₀ hr₁)) hVs hC₁ hDFH
+
+/-- **Hölder regularity of an inverse within sets.** Let `F` be `C^k` on `s` and `G` be `C^k` on
+a convex set `t`, `1 ≤ k`, with `s` and `t` sets with unique derivatives, and let `F` and `G` be
+mutually inverse bijections between `s` and `t`. If the `k`th derivative of `F` within `s` is
+`α`-Hölder near `G w₀`, `α ≤ 1`, then the `k`th derivative of `G` within `t` is `α`-Hölder on a
+relative ball of `t` around `w₀`. This applies with `s` of the form `Set.range I ∩ U` for a model
+with corners `I` and an open set `U`, and with a convex `t` such as a relative ball
+`Set.range J ∩ ball w r`, at boundary and corner points alike. -/
+theorem ContDiffOn.exists_holderOnWith_iteratedFDerivWithin_of_invOn
+    {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {F : E → E'} {G : E' → E} {s : Set E} {t : Set E'} {k : ℕ}
+    {α C : ℝ≥0} {w₀ : E'}
+    (hG : ContDiffOn ℝ k G t) (hF : ContDiffOn ℝ k F s) (hk : 1 ≤ k) (hα : α ≤ 1)
+    (hus : UniqueDiffOn ℝ s) (hut : UniqueDiffOn ℝ t) (hconv : Convex ℝ t)
+    (hFst : MapsTo F s t) (hGts : MapsTo G t s) (hinv : InvOn G F s t) (hw₀ : w₀ ∈ t)
+    {V : Set E} (hV : V ∈ 𝓝[s] (G w₀))
+    (hFH : HolderOnWith C α (iteratedFDerivWithin ℝ k F s) V) :
+    ∃ r > 0, ∃ L : ℝ≥0, HolderOnWith L α (iteratedFDerivWithin ℝ k G t) (t ∩ ball w₀ r) := by
+  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
+  set B : E' → E →L[ℝ] E' := fderivWithin ℝ F s ∘ G
+  have hGd : DifferentiableOn ℝ G t := hG.differentiableOn (by simp)
+  -- `B w = DF(G w)` is invertible with inverse `DG(w)`, by the chain rule for `F ∘ G = id`.
+  have hBinv (w : E') (hw : w ∈ t) :
+      (B w).IsInvertible ∧ fderivWithin ℝ G t w = (B w).inverse := by
+    have hF' : HasFDerivWithinAt F (B w) s (G w) :=
+      ((hF.differentiableOn (by simp)) _ (hGts hw)).hasFDerivWithinAt
+    have hG' : HasFDerivWithinAt G (fderivWithin ℝ G t w) t (F (G w)) := by
+      rw [hinv.2 hw]
+      exact (hGd w hw).hasFDerivWithinAt
+    have hut' : UniqueDiffWithinAt ℝ t (F (G w)) := by rw [hinv.2 hw]; exact hut w hw
+    exact ⟨hF'.isInvertible_of_invOn hG' hFst hGts hinv (hus _ (hGts hw)) hut' (hGts hw),
+      hF'.eq_inverse_of_invOn hG' hFst hGts hinv (hus _ (hGts hw)) hut' (hGts hw)⟩
+  obtain ⟨r, hr, L, hL⟩ := exists_holderOnWith_iteratedFDerivWithin_fderivWithin_comp hG hF hα
+    hus hut hconv hGts hw₀ hV hFH
+  -- `DG` is bounded near `w₀`.
+  have hAc : ContinuousWithinAt (fderivWithin ℝ G t) t w₀ :=
+    hG.continuousOn_fderivWithin hut (by simp) w₀ hw₀
+  obtain ⟨ε, hε, hεA⟩ := Metric.mem_nhdsWithin_iff.1
+    (hAc.norm.eventually_lt_const (lt_add_one ‖fderivWithin ℝ G t w₀‖))
+  -- On the relative ball `u`, inversion of `B` bounds the derivatives of `DG = B⁻¹`.
+  set u := t ∩ ball w₀ (min r ε)
+  have hur : u ⊆ t ∩ ball w₀ r := fun x hx ↦ ⟨hx.1, ball_subset_ball (min_le_left _ _) hx.2⟩
+  have hAu (x : E') (hx : x ∈ u) : ‖(B x).inverse‖ ≤ (‖fderivWithin ℝ G t w₀‖ + 1).toNNReal := by
+    rw [← (hBinv x hx.1).2]
+    exact (hεA ⟨ball_subset_ball (min_le_right _ _) hx.2, hx.1⟩).le.trans
+      (Real.le_coe_toNNReal _)
+  have hBc : ContDiffOn ℝ m B u :=
+    ((hF.fderivWithin hus (by simp)).comp (hG.of_le (by simp)) hGts).mono inter_subset_left
+  have hAcont : ContDiffOn ℝ m (fun x ↦ (B x).inverse) u :=
+    ((hG.fderivWithin hut le_rfl).mono inter_subset_left).congr fun x hx ↦ (hBinv x hx.1).2.symm
+  obtain ⟨K, hK⟩ := hBc.exists_holderOnWith_iteratedFDerivWithin_clm_inverse
+    (hut.inter isOpen_ball) (hconv.inter (convex_ball _ _))
+    (isBounded_ball.subset inter_subset_right) hα (fun x hx ↦ (hBinv x hx.1).1) hAcont hAu
+    ((hL.mono hur).congr fun x hx ↦ (iteratedFDerivWithin_inter_open isOpen_ball hx.2).symm)
+  -- Uncurry `D^m (DG)` to `D^(m+1) G`.
+  refine ⟨min r ε, lt_min hr hε, K,
+    (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hut inter_subset_left).2
+      (hK.congr fun x hx ↦ ?_)⟩
+  rw [iteratedFDerivWithin_congr (fun y (hy : y ∈ u) ↦ (hBinv y hy.1).2.symm) hx,
+    iteratedFDerivWithin_inter_open isOpen_ball hx.2]
+
+end WithinSet

@@ -52,11 +52,17 @@ theorem pow_add_C_mul_pow_ne_X (p : ℕ) [CharP k p] (a b : RatFunc k) (c : k) :
     a ^ p + RatFunc.C c * b ^ p ≠ RatFunc.X := by
   intro h
   have hd := congrArg (KaehlerDifferential.D k (RatFunc k)) h
-  exact RatFunc.D_X_ne_zero k (by
+  exact TauCeti.RatFunc.D_X_ne_zero k (by
     simpa [Derivation.leibniz_pow, ← RatFunc.algebraMap_eq_C,
       ← Nat.cast_smul_eq_nsmul (RatFunc k), CharP.cast_eq_zero (RatFunc k) p] using hd.symm)
 
-variable [CharP k 2]
+end RatFunc
+
+namespace TauCeti.RatFunc
+
+open _root_.RatFunc
+
+variable {k : Type*} [Field k] [CharP k 2]
 
 /-- The quadratic form `a² + s b²` over `k(s)(u)` in characteristic two
 vanishes only when both coefficients vanish. -/
@@ -70,7 +76,7 @@ theorem eq_zero_of_sq_add_C_X_mul_sq_eq_zero {a b : RatFunc (RatFunc k)}
     exact CharTwo.add_eq_zero.mp h
   exact ⟨by simpa [hb] using h, hb⟩
 
-end RatFunc
+end TauCeti.RatFunc
 
 namespace TauCeti
 

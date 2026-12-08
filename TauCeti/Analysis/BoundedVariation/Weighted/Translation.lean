@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.GaussGreen
-public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian
+public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
