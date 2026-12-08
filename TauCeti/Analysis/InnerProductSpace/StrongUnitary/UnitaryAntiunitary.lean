@@ -11,12 +11,14 @@ import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Topology.MetricSpace.Polish.OpenCover
 
 /-!
-# The unitary–antiunitary group of a Hilbert space as a Polish group
+# The unitary–antiunitary group and its projective quotient as Polish groups
 
 For a complex Hilbert space `H`, the unitary–antiunitary group `UA(H)`
 (`TauCeti.unitaryAntiunitary H`) carries the strong operator topology. This file compares it with
 the strong unitary group `U(H)_s` (`TauCeti.StrongUnitary ℂ H`) and proves that it is Polish when
-`H` is separable.
+`H` is separable. It then compares the projective unitary group `PU(H)` with the projective
+unitary–antiunitary group `PUA(H)` (`TauCeti.ProjectiveUnitaryAntiunitary H`) and proves that
+`PUA(H)` is Polish when `H` is separable.
 
 The inclusion `U(H)_s → UA(H)` of the unitary operators is a homomorphism onto the even part, the
 kernel of the grade, which is clopen; and both groups carry the topology of pointwise convergence.
@@ -43,6 +45,7 @@ neighbourhood, so `PUA(H)` is Polish too.
 ## Main statements
 
 * `TauCeti.unitaryAntiunitary.range_ofStrongUnitary`: its range is the even part.
+* `TauCeti.unitaryAntiunitary.grade_ofStrongUnitary`: its values are even.
 * `TauCeti.unitaryAntiunitary.isOpenEmbedding_ofStrongUnitary`,
   `TauCeti.unitaryAntiunitary.isClosedEmbedding_ofStrongUnitary`: it is an open and closed
   embedding.
@@ -50,6 +53,7 @@ neighbourhood, so `PUA(H)` is Polish too.
 * `TauCeti.ProjectiveUnitary.toProjectiveUnitaryAntiunitary_injective`,
   `TauCeti.ProjectiveUnitary.range_toProjectiveUnitaryAntiunitary`: `PU(H)` is isomorphic to the
   even part of `PUA(H)`.
+* `TauCeti.ProjectiveUnitary.grade_toProjectiveUnitaryAntiunitary`: the image of `PU(H)` is even.
 * `TauCeti.ProjectiveUnitary.isOpenEmbedding_toProjectiveUnitaryAntiunitary`,
   `TauCeti.ProjectiveUnitary.isClosedEmbedding_toProjectiveUnitaryAntiunitary`: it is an open and
   closed embedding.
@@ -83,6 +87,11 @@ def ofStrongUnitary : StrongUnitary ℂ H →* unitaryAntiunitary H :=
 @[simp]
 theorem ofStrongUnitary_apply (u : StrongUnitary ℂ H) (x : H) :
     (ofStrongUnitary H u : H ≃ₗᵢ[ℝ] H) x = u x := by
+  simp [ofStrongUnitary]
+
+/-- Every element of `UA(H)` coming from `U(H)_s` is even. -/
+@[simp]
+theorem grade_ofStrongUnitary (u : StrongUnitary ℂ H) : grade H (ofStrongUnitary H u) = 1 := by
   simp [ofStrongUnitary]
 
 /-- The image of `U(H)_s` in `UA(H)` is the even part. -/
@@ -178,6 +187,7 @@ theorem toProjectiveUnitaryAntiunitary_mk (u : StrongUnitary ℂ H) :
       (ofStrongUnitary H u : ProjectiveUnitaryAntiunitary H) :=
   (rfl)
 
+/-- The map `PU(H) → PUA(H)` is injective. -/
 theorem toProjectiveUnitaryAntiunitary_injective :
     Function.Injective (toProjectiveUnitaryAntiunitary H) :=
   (QuotientGroup.map_injective_iff _ _ _ _).2 comap_ofStrongUnitary_range_scalar.le
@@ -195,16 +205,24 @@ theorem range_toProjectiveUnitaryAntiunitary :
         rw [ProjectiveUnitaryAntiunitary.ker_grade, MonoidHom.range_comp, MonoidHom.range_comp,
           range_ofStrongUnitary, range_ofLinearIsometryEquiv]
 
+/-- Every element of `PUA(H)` coming from `PU(H)` is even. -/
+@[simp]
+theorem grade_toProjectiveUnitaryAntiunitary (p : ProjectiveUnitary H) :
+    ProjectiveUnitaryAntiunitary.grade H (toProjectiveUnitaryAntiunitary H p) = 1 :=
+  MonoidHom.mem_ker.1 <|
+    range_toProjectiveUnitaryAntiunitary (H := H) ▸ MonoidHom.mem_range.2 ⟨p, rfl⟩
+
 @[fun_prop]
 theorem continuous_toProjectiveUnitaryAntiunitary :
     Continuous (toProjectiveUnitaryAntiunitary H) :=
   (QuotientGroup.isQuotientMap_mk _).continuous_iff.2 <|
     QuotientGroup.continuous_mk.comp isEmbedding_ofStrongUnitary.continuous
 
-/-- The map `PU(H) → PUA(H)` is open, since its composite with the quotient map `U(H)_s → PU(H)`
-is the composite of two open maps `U(H)_s → UA(H) → PUA(H)`. -/
+/-- The map `PU(H) → PUA(H)` is open. -/
 theorem isOpenMap_toProjectiveUnitaryAntiunitary :
     IsOpenMap (toProjectiveUnitaryAntiunitary H) := by
+  -- Its composite with the quotient map `U(H)_s → PU(H)` is the composite of two open maps
+  -- `U(H)_s → UA(H) → PUA(H)`.
   have h : toProjectiveUnitaryAntiunitary H ∘ ((↑) : StrongUnitary ℂ H → ProjectiveUnitary H) =
       (↑) ∘ ofStrongUnitary H :=
     funext toProjectiveUnitaryAntiunitary_mk
