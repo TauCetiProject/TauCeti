@@ -360,37 +360,43 @@ private noncomputable def toAlgHomAdjoinRoot (D : HasseSchmidtDerivation R A B m
 private theorem toAlgHomAdjoinRoot_apply (D : HasseSchmidtDerivation R A B m) (a : A) :
     toAlgHomAdjoinRoot D a = AdjoinRoot.mk _ (jetPolynomial D a) := rfl
 
+/-- The `k`-th coefficient `A → B` of an `R`-algebra map `A → B[u]/(u^{m+1})`, read off the
+reduced representative. -/
+private noncomputable def coeffAlgHomAdjoinRoot (φ : A →ₐ[R] AdjoinRoot (X ^ (m + 1) : B[X]))
+    (k : ℕ) : A →ₗ[R] B :=
+  ((lcoeff B k ∘ₗ AdjoinRoot.modByMonicHom (monic_X_pow (m + 1))).restrictScalars R) ∘ₗ
+    φ.toLinearMap
+
+private theorem coeffAlgHomAdjoinRoot_apply_of_eq_mk
+    {φ : A →ₐ[R] AdjoinRoot (X ^ (m + 1) : B[X])} {a : A} {p : B[X]}
+    (h : φ a = AdjoinRoot.mk _ p) (k : ℕ) :
+    coeffAlgHomAdjoinRoot φ k a = if k < m + 1 then p.coeff k else 0 := by
+  rw [← AdjoinRoot.coeff_modByMonicHom_mk_X_pow, ← h]
+  rfl
+
 /-- The Hasse–Schmidt derivation of order `m` given by the coefficients of an `R`-algebra map
 `A → B[u]/(u^{m+1})`. -/
 private noncomputable def ofAlgHomAdjoinRoot (φ : A →ₐ[R] AdjoinRoot (X ^ (m + 1) : B[X])) :
     HasseSchmidtDerivation R A B m where
-  toFun k := ((lcoeff B k ∘ₗ AdjoinRoot.modByMonicHom (monic_X_pow (m + 1))).restrictScalars
-    R) ∘ₗ φ.toLinearMap
+  toFun := coeffAlgHomAdjoinRoot φ
   zeroth_map_one' := by
-    have h1 : φ 1 = AdjoinRoot.mk (X ^ (m + 1) : B[X]) 1 := by
-      rw [map_one, map_one]
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply,
-      lcoeff_apply, h1, AdjoinRoot.coeff_modByMonicHom_mk_X_pow]
+    rw [coeffAlgHomAdjoinRoot_apply_of_eq_mk (p := 1) (by rw [map_one, map_one])]
     simp
   map_mul' k hk a b := by
     obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (φ a)
     obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective (φ b)
     have hk' : k < m + 1 := Nat.lt_succ_of_le (Nat.cast_le.1 hk)
-    have hab : φ (a * b) = AdjoinRoot.mk _ (p * q) := by
-      rw [map_mul, map_mul, hp, hq]
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply,
-      lcoeff_apply, hab, ← hp, ← hq, AdjoinRoot.coeff_modByMonicHom_mk_X_pow, hk', ite_true,
-      coeff_mul]
+    rw [coeffAlgHomAdjoinRoot_apply_of_eq_mk (p := p * q) (by rw [map_mul, map_mul, hp, hq]),
+      ite_eq_left hk', coeff_mul]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
     have := Finset.mem_antidiagonal.1 hi
-    rw [ite_eq_left (by omega), ite_eq_left (by omega)]
+    rw [coeffAlgHomAdjoinRoot_apply_of_eq_mk hp.symm, coeffAlgHomAdjoinRoot_apply_of_eq_mk hq.symm,
+      ite_eq_left (by omega), ite_eq_left (by omega)]
   eq_zero_of_lt' k hk := by
     ext a
     obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (φ a)
-    have hk' : ¬k < m + 1 := not_lt.2 (by exact_mod_cast Order.add_one_le_of_lt hk)
-    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearMap.restrictScalars_apply,
-      lcoeff_apply, ← hp, AdjoinRoot.coeff_modByMonicHom_mk_X_pow, hk', ite_false,
-      LinearMap.zero_apply]
+    rw [coeffAlgHomAdjoinRoot_apply_of_eq_mk hp.symm,
+      ite_eq_right (not_lt.2 (by exact_mod_cast Order.add_one_le_of_lt hk)), LinearMap.zero_apply]
 
 private theorem ofAlgHomAdjoinRoot_apply (φ : A →ₐ[R] AdjoinRoot (X ^ (m + 1) : B[X])) (k : ℕ)
     (a : A) : ofAlgHomAdjoinRoot φ k a =
@@ -465,13 +471,24 @@ theorem equivAlgHomAdjoinRoot_compAlgHom {A' : Type*} [CommSemiring A'] [Algebra
   ext a
   simp
 
+/-- `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot` is natural in the target, as an
+equality of ring maps `A → B'[u]/(u^{m+1})`. -/
+theorem equivAlgHomAdjoinRoot_compHasseSchmidtDerivation {B' : Type*} [CommRing B'] [Algebra R B']
+    (g : B →ₐ[R] B') (D : HasseSchmidtDerivation R A B m) :
+    (equivAlgHomAdjoinRoot (g.compHasseSchmidtDerivation D) :
+        A →+* AdjoinRoot (X ^ (m + 1) : B'[X])) =
+      (AdjoinRoot.map (g : B →+* B') (X ^ (m + 1)) (X ^ (m + 1)) (by simp)).comp
+        (equivAlgHomAdjoinRoot D : A →+* AdjoinRoot (X ^ (m + 1) : B[X])) := by
+  ext a
+  simp [AdjoinRoot.algebraMap_eq]
+
 /-- `TauCeti.HasseSchmidtDerivation.equivAlgHomAdjoinRoot` is natural in the target. -/
 theorem equivAlgHomAdjoinRoot_compHasseSchmidtDerivation_apply {B' : Type*} [CommRing B']
     [Algebra R B'] (g : B →ₐ[R] B') (D : HasseSchmidtDerivation R A B m) (a : A) :
     equivAlgHomAdjoinRoot (g.compHasseSchmidtDerivation D) a =
       AdjoinRoot.map (g : B →+* B') (X ^ (m + 1)) (X ^ (m + 1)) (by simp)
-        (equivAlgHomAdjoinRoot D a) := by
-  simp [AdjoinRoot.algebraMap_eq]
+        (equivAlgHomAdjoinRoot D a) :=
+  DFunLike.congr_fun (equivAlgHomAdjoinRoot_compHasseSchmidtDerivation g D) a
 
 end Jet
 
