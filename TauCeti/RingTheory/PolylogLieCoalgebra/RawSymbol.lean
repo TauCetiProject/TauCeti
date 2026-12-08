@@ -231,23 +231,23 @@ theorem double₀_of_ne_zero {x y : G} (hx : x ≠ 0) (hy : y ≠ 0) :
     double₀ x y = double (Units.mk0 x hx) (Units.mk0 y hy) := by
   simp [double₀, hx, hy]
 
-/-- A monoid hom between groups with zero that sends exactly `0` to `0`, for instance a field
-embedding, maps the single symbol of `x` to the single symbol of its image. -/
-theorem map_single₀ {f : G →* H} (hf : ∀ x, f x = 0 ↔ x = 0) (x : G) :
+/-- A monoid hom between groups with zero that sends `0` to `0`, for instance a field embedding,
+maps the single symbol of `x` to the single symbol of its image. -/
+theorem map_single₀ {f : G →* H} (hf : f 0 = 0) (x : G) :
     map f (single₀ x) = single₀ (f x) := by
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [(hf 0).mpr rfl]
+  · simp [hf]
   · lift x to Gˣ using IsUnit.mk0 x hx
     simp [← Units.coe_map]
 
-/-- A monoid hom between groups with zero that sends exactly `0` to `0`, for instance a field
-embedding, maps the double symbol of `x` and `y` to the double symbol of their images. -/
-theorem map_double₀ {f : G →* H} (hf : ∀ x, f x = 0 ↔ x = 0) (x y : G) :
+/-- A monoid hom between groups with zero that sends `0` to `0`, for instance a field embedding,
+maps the double symbol of `x` and `y` to the double symbol of their images. -/
+theorem map_double₀ {f : G →* H} (hf : f 0 = 0) (x y : G) :
     map f (double₀ x y) = double₀ (f x) (f y) := by
   rcases eq_or_ne x 0 with rfl | hx
-  · simp [(hf 0).mpr rfl]
+  · simp [hf]
   rcases eq_or_ne y 0 with rfl | hy
-  · simp [(hf 0).mpr rfl]
+  · simp [hf]
   lift x to Gˣ using IsUnit.mk0 x hx
   lift y to Gˣ using IsUnit.mk0 y hy
   simp [← Units.coe_map]

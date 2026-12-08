@@ -124,8 +124,8 @@ theorem weightThreeGenericRelation_def (x : Fin 6 → ℙ F (Fin 2 → F)) :
 their images. -/
 theorem map_weightThreeCyclicTerm (f : F →+* K) (x : Fin 6 → ℙ F (Fin 2 → F)) :
     map (f : F →* K) (weightThreeCyclicTerm x) = weightThreeCyclicTerm (f.mapProjective ∘ x) := by
-  simp [weightThreeCyclicTerm, map_single₀ (f := (f : F →* K)) fun _ ↦ by simp,
-    map_double₀ (f := (f : F →* K)) fun _ ↦ by simp]
+  simp [weightThreeCyclicTerm, map_single₀ (f := (f : F →* K)) (map_zero f),
+    map_double₀ (f := (f : F →* K)) (map_zero f)]
 
 /-- A field embedding carries the relation `Q₃` of six points to the relation `Q₃` of their
 images. -/
@@ -133,7 +133,7 @@ theorem map_weightThreeGenericRelation (f : F →+* K) (x : Fin 6 → ℙ F (Fin
     map (f : F →* K) (weightThreeGenericRelation x) =
       weightThreeGenericRelation (f.mapProjective ∘ x) := by
   simp only [weightThreeGenericRelation, map_sub, map_sum, map_smul, map_weightThreeCyclicTerm,
-    map_single₀ (f := (f : F →* K)) fun _ ↦ by simp]
+    map_single₀ (f := (f : F →* K)) (map_zero f)]
   simp [Function.comp_def]
 
 end Generic
