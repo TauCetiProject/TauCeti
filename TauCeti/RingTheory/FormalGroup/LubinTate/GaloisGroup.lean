@@ -246,8 +246,7 @@ def autAdjoinEquivUnits : Gal(K⟮t⟯/K) ≃* (O ⧸ maximalIdeal O ^ m)ˣ :=
     obtain _ | n := m
     · exact absurd ht ht'
     have hq : Nat.card (ResidueField O) ≠ 0 := hf.isLubinTateSeries.exponent_ne_zero
-    have : Finite (O ⧸ maximalIdeal O ^ (n + 1)) :=
-      hπ.span_pow_eq_maximalIdeal_pow (n + 1) ▸ finite_quotient_span_pow hπ hf (n + 1)
+    have := hf.isLubinTateSeries.finite_residueField
     have := isSplittingField_adjoin K hπ hf ht ht'
     have := isGalois_adjoin K hπ hf ht ht'
     have := IsSplittingField.finiteDimensional K⟮t⟯ ((f.comp^[n + 1] X).map (algebraMap O K))

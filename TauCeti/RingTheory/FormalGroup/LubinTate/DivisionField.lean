@@ -176,15 +176,6 @@ theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {L : Type*} [Field L] [Alg
   rw [aeval_comp, ht', ← coeff_zero_eq_aeval_zero', h₀] at ht
   exact hπ.ne_zero ((FaithfulSMul.algebraMap_injective O L).eq_iff.mp (ht.trans (map_zero _).symm))
 
-/-- If `f` is a Lubin–Tate polynomial for a uniformizer `π` whose exponent is the cardinality of
-the residue field, then `O ⧸ (π ^ m)` is finite. -/
-theorem finite_quotient_span_pow (hπ : Irreducible π)
-    (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f) (m : ℕ) :
-    Finite (O ⧸ Ideal.span {π ^ m}) :=
-  Nat.finite_of_card_ne_zero <| by
-    rw [← Submodule.cardQuot_apply, TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hπ]
-    exact pow_ne_zero m hf.isLubinTateSeries.exponent_ne_zero
-
 end Degree
 
 /-! ### All roots of the iterate are polynomials in a primitive root -/
@@ -322,7 +313,10 @@ theorem card_roots_toFinset_map_iterate [IsDomain B] [DecidableEq B] {t : B}
     (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
     ((f.comp^[m] X).map (algebraMap O B)).roots.toFinset.card = Nat.card (ResidueField O) ^ m := by
   refine (card_roots_toFinset_le hf).antisymm ?_
-  have := finite_quotient_span_pow hπ hf m
+  have := hf.isLubinTateSeries.finite_residueField
+  have : Finite (O ⧸ Ideal.span {π ^ m}) := by
+    rw [hπ.span_pow_eq_maximalIdeal_pow]
+    infer_instance
   rw [← TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hπ,
     Submodule.cardQuot_apply, ← Nat.card_eq_finsetCard]
   exact Nat.card_le_card_of_injective
