@@ -723,15 +723,12 @@ theorem isComplexLinearMap_perturbedFDeriv_cappedPerturbation_of_comp_positiveEn
       equivRealProdCLM_symm_stdComplexLineReal, one_mul])
     (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation (hH q) hy,
       equivRealProdCLM_symm_stdComplexLineImag, one_mul])] at key
-  -- The derivative of the chart is a complex-linear surjection, along which complex linearity
-  -- descends.
-  have hsurj : Surjective (fderiv ℝ (positiveEndChart q) (y + (L + 4, 0)) : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) :=
-    ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2
-      (isUnit_iff_ne_zero.2 (det_fderiv_positiveEndChart_pos q _).ne'))).2
   simp only [Function.comp_def] at key
   rw [key, hψ.fderiv, ContinuousLinearMap.toLinearMap_comp] at h
+  -- The derivative of the chart is a complex-linear surjection, along which complex linearity
+  -- descends.
   exact (isComplexLinearMap_comp_iff_of_surjective
-    (isComplexLinearMap_fderiv_positiveEndChart q _) hsurj).1 h
+    (isComplexLinearMap_fderiv_positiveEndChart q _) (surjective_fderiv_positiveEndChart q _)).1 h
 
 /-- **The energy of a PSS plane piece.** Let `Ω` be a measurable subset of a band `ℝ × [t₀, t₀ + 1)`
 of angular width one, with `s + L ≥ -2` at its points `(s, t)`, and `u` a map differentiable on
