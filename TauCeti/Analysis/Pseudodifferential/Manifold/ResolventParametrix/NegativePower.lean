@@ -321,11 +321,8 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
   set P := ContMDiffMap.complexifyLinearMap D.val
   have hP : P ∈ classicalPseudodifferentialOperators 2 :=
     complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property
-  have hPe : IsClassicalElliptic 2 P := by
-    have h2 := fun x ↦
-      (isClassicalEllipticAt_complexifyLinearMap_iff D.property x).2 fun ξ hξ ↦ (hD x ξ hξ).ne
-    rw [Nat.cast_ofNat] at h2
-    exact isClassicalElliptic_iff.2 h2
+  have hPe : IsClassicalElliptic 2 P :=
+    (isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦ (hD x ξ hξ).ne
   obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, hR⟩ :=
     exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add he hD hφ hφψ hθψ
   -- The half plane `Re z < r₀` contains the closed negative real axis.
