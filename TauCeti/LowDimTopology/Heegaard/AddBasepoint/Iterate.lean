@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Sum.Iterated
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
+public import TauCeti.Logic.Equiv.Fin.Basic
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -145,12 +146,14 @@ variable (r₀ : Region)
 
 /-- The generator `(x, ε)` of the diagram with `k` added basepoints: the generator `x` of the
 original diagram, together with the new point `ε i` on the `α`-circle of the `i`-th added
-basepoint. -/
-noncomputable def iterateAddBasepointGenerator (x : H.Generator) :
-    ∀ k, (Fin k → Fin 2) → (H.iterateAddBasepoint r₀ k).Generator
-  | 0, _ => x
-  | k + 1, ε => (H.iterateAddBasepoint r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k)
-      (iterateAddBasepointGenerator x k (Fin.init ε)) (ε (Fin.last k))
+basepoint. At each step the generator of the diagram with one added basepoint
+(`TauCeti.HeegaardRegionSystem.addBasepointGenerator`) appends the last entry of `ε`
+(`TauCeti.iterateProd`). -/
+noncomputable def iterateAddBasepointGenerator (x : H.Generator) (k : ℕ) (ε : Fin k → Fin 2) :
+    (H.iterateAddBasepoint r₀ k).Generator :=
+  iterateProd (G := fun k => (H.iterateAddBasepoint r₀ k).Generator)
+    (fun k c => (H.iterateAddBasepoint r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k) c.1 c.2)
+    k (x, ε)
 
 /-- The generator `(x, ε)` of the diagram with no added basepoint is `x`. -/
 @[simp]
@@ -168,35 +171,22 @@ theorem iterateAddBasepointGenerator_succ (x : H.Generator) (k : ℕ) (ε : Fin 
 
 /-- The generators of the diagram with `k` added basepoints are the pairs `(x, ε)` of a generator
 `x` of the original diagram and a choice `ε : Fin k → Fin 2` of a new point on each new
-`α`-circle: split off the last entry of `ε` (`Fin.snocEquiv`) and use the generators of the
-diagram with one added basepoint (`TauCeti.HeegaardRegionSystem.addBasepointGeneratorEquiv`). -/
-noncomputable def iterateAddBasepointGeneratorEquiv :
-    ∀ k, H.Generator × (Fin k → Fin 2) ≃ (H.iterateAddBasepoint r₀ k).Generator
-  | 0 => Equiv.prodUnique _ _
-  | k + 1 => ((Equiv.prodCongr (Equiv.refl _)
-      ((Fin.snocEquiv fun _ => Fin 2).symm.trans (Equiv.prodComm _ _))).trans
-    ((Equiv.prodAssoc _ _ _).symm.trans
-      (Equiv.prodCongr (iterateAddBasepointGeneratorEquiv k) (Equiv.refl _)))).trans
-    ((H.iterateAddBasepoint r₀ k).addBasepointGeneratorEquiv (IteratedSum.inl r₀ k))
+`α`-circle: iterate the generators of the diagram with one added basepoint
+(`TauCeti.HeegaardRegionSystem.addBasepointGeneratorEquiv`), each step appending the last entry of
+`ε` (`TauCeti.iterateProdEquiv`). -/
+noncomputable def iterateAddBasepointGeneratorEquiv (k : ℕ) :
+    H.Generator × (Fin k → Fin 2) ≃ (H.iterateAddBasepoint r₀ k).Generator :=
+  iterateProdEquiv (G := fun k => (H.iterateAddBasepoint r₀ k).Generator)
+    (fun k => (H.iterateAddBasepoint r₀ k).addBasepointGeneratorEquiv (IteratedSum.inl r₀ k)) k
 
 /-- The equivalence sends `(x, ε)` to the generator `(x, ε)`. -/
 @[simp]
-theorem iterateAddBasepointGeneratorEquiv_apply :
-    ∀ k (c : H.Generator × (Fin k → Fin 2)),
-      H.iterateAddBasepointGeneratorEquiv r₀ k c = H.iterateAddBasepointGenerator r₀ c.1 k c.2
-  | 0, _ => rfl
-  | k + 1, (x, ε) => by
-    have hε : (Fin.snocEquiv fun _ => Fin 2).symm ε = (ε (Fin.last k), Fin.init ε) := by
-      rw [Equiv.symm_apply_eq, Fin.snocEquiv_apply, Fin.snoc_init_self]
-    -- The last factor lands in the generators of the diagram with one added basepoint, which are
-    -- those of the diagram with `k + 1` added basepoints only up to unfolding
-    -- `iterateAddBasepoint`, so the steps touching that factor are applied by unification.
-    rw [iterateAddBasepointGeneratorEquiv]
-    refine (Equiv.trans_apply _ _ (x, ε)).trans ?_
-    simp only [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, hε,
-      Equiv.prodComm_apply, Prod.swap_prod_mk, Equiv.prodAssoc_symm_apply,
-      iterateAddBasepointGeneratorEquiv_apply k, iterateAddBasepointGenerator_succ]
-    exact addBasepointGeneratorEquiv_apply _ _ _
+theorem iterateAddBasepointGeneratorEquiv_apply (k : ℕ) (c : H.Generator × (Fin k → Fin 2)) :
+    H.iterateAddBasepointGeneratorEquiv r₀ k c = H.iterateAddBasepointGenerator r₀ c.1 k c.2 :=
+  -- Each step of the iterated equivalence is `addBasepointGenerator`.
+  (iterateProdEquiv_apply (G := fun k => (H.iterateAddBasepoint r₀ k).Generator) _ k c).trans
+    (congrArg (fun f => iterateProd f k c) (funext fun j => funext fun d =>
+      (H.iterateAddBasepoint r₀ j).addBasepointGeneratorEquiv_apply (IteratedSum.inl r₀ j) d))
 
 /-- The inverse equivalence reads off the old generator `x` and the choice `ε`. -/
 @[simp]
@@ -235,31 +225,6 @@ end Iterate
 
 section Chain
 
-/-- Appending a factor `W = 𝔽₂ × 𝔽₂` to `V ⊗ W^{⊗ k}`: the identification
-`(V ⊗ W^{⊗ k}) ⊗ W ≅ V ⊗ W^{⊗ (k + 1)}` by reassociation and `PiTensorProduct.finSnocEquiv`. -/
-private noncomputable def tensorPowSnocEquiv (V : Type*) [AddCommGroup V] [Module (ZMod 2) V]
-    (k : ℕ) :
-    (V ⊗[ZMod 2] (⨂[ZMod 2] _ : Fin k, ZMod 2 × ZMod 2)) ⊗[ZMod 2] (ZMod 2 × ZMod 2) ≃ₗ[ZMod 2]
-      V ⊗[ZMod 2] (⨂[ZMod 2] _ : Fin (k + 1), ZMod 2 × ZMod 2) :=
-  (TensorProduct.assoc _ _ _ _).trans
-    ((PiTensorProduct.finSnocEquiv (ZMod 2) (n := k) fun _ => ZMod 2 × ZMod 2).lTensor V)
-
-private theorem tensorPowSnocEquiv_symm_tmul_tprod {V : Type*} [AddCommGroup V]
-    [Module (ZMod 2) V] {k : ℕ} (v : V) (w : Fin (k + 1) → ZMod 2 × ZMod 2) :
-    (tensorPowSnocEquiv V k).symm (v ⊗ₜ PiTensorProduct.tprod (ZMod 2) w) =
-      (v ⊗ₜ PiTensorProduct.tprod (ZMod 2) (Fin.init w)) ⊗ₜ w (Fin.last k) := by
-  simp [tensorPowSnocEquiv]
-
-/-- `tensorPowSnocEquiv` is natural in `V`. -/
-private theorem tensorPowSnocEquiv_comp_rTensor_rTensor {V V' : Type*} [AddCommGroup V]
-    [Module (ZMod 2) V] [AddCommGroup V'] [Module (ZMod 2) V'] (f : V →ₗ[ZMod 2] V') (k : ℕ) :
-    (tensorPowSnocEquiv V' k).toLinearMap ∘ₗ
-        (f.rTensor (⨂[ZMod 2] _ : Fin k, ZMod 2 × ZMod 2)).rTensor (ZMod 2 × ZMod 2) =
-      f.rTensor _ ∘ₗ (tensorPowSnocEquiv V k).toLinearMap := by
-  refine TensorProduct.ext (TensorProduct.ext (LinearMap.ext fun v => ?_))
-  refine LinearMap.ext fun t => LinearMap.ext fun w => ?_
-  simp [tensorPowSnocEquiv]
-
 variable (r₀ : Region)
 
 /-- **The hat chain group of the diagram with `k` added basepoints** is `CF̂(D) ⊗ W^{⊗ k}` with
@@ -274,7 +239,8 @@ noncomputable def iterateAddBasepointProdEquiv :
       ((PiTensorProduct.isEmptyEquiv (Fin 0)).symm.lTensor _)
   | k + 1 => ((H.iterateAddBasepoint r₀ k).addBasepointProdEquiv
       (IteratedSum.inl r₀ k)).trans
-    (((iterateAddBasepointProdEquiv k).rTensor _).trans (tensorPowSnocEquiv _ k))
+    (((iterateAddBasepointProdEquiv k).rTensor _).trans
+      (PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) _ fun _ : Fin (k + 1) => ZMod 2 × ZMod 2))
 
 private theorem iterateAddBasepointProdEquiv_zero_symm (c : H.Generator →₀ ZMod 2)
     (t : ⨂[ZMod 2] _ : Fin 0, ZMod 2 × ZMod 2) :
@@ -302,14 +268,17 @@ theorem iterateAddBasepointProdEquiv_succ_symm_tmul_tprod (k : ℕ) (c : H.Gener
   -- state the unfolded goal instead.
   change ((H.iterateAddBasepoint r₀ k).addBasepointProdEquiv (IteratedSum.inl r₀ k)).symm
     (((H.iterateAddBasepointProdEquiv r₀ k).rTensor (ZMod 2 × ZMod 2)).symm
-      ((tensorPowSnocEquiv (H.Generator →₀ ZMod 2) k).symm
+      ((PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) (H.Generator →₀ ZMod 2)
+          fun _ : Fin (k + 1) => ZMod 2 × ZMod 2).symm
         (c ⊗ₜ PiTensorProduct.tprod (ZMod 2) w))) = _
-  rw [tensorPowSnocEquiv_symm_tmul_tprod, LinearEquiv.symm_rTensor, LinearEquiv.rTensor_tmul]
+  rw [PiTensorProduct.lTensorFinSnocEquiv_symm_tmul_tprod, LinearEquiv.symm_rTensor,
+    LinearEquiv.rTensor_tmul]
 
 /-- **The identification on generators**: the generator `(x, ε)` of the diagram with `k` added
 basepoints corresponds to `x ⊗ w_{ε 0} ⊗ ⋯ ⊗ w_{ε (k - 1)}`, where `w₀ = (1, 0)` and
 `w₁ = (0, 1)` are the two basis vectors of `W = 𝔽₂ × 𝔽₂`, standing for the two intersection points
 of a pair of new circles. -/
+@[simp]
 theorem iterateAddBasepointProdEquiv_symm_single_tmul_tprod (x : H.Generator) :
     ∀ k (ε : Fin k → Fin 2),
       (H.iterateAddBasepointProdEquiv r₀ k).symm (Finsupp.single x 1 ⊗ₜ
@@ -320,30 +289,24 @@ theorem iterateAddBasepointProdEquiv_symm_single_tmul_tprod (x : H.Generator) :
       one_smul]
     rfl
   | k + 1, ε => by
-    refine (H.iterateAddBasepointProdEquiv_succ_symm_tmul_tprod r₀ k _ _).trans ?_
-    -- At `k + 1` the source of `iterateAddBasepointProdEquiv` is the chain group of a diagram with
-    -- one added basepoint only up to unfolding `iterateAddBasepoint`, so `rw` cannot unfold it;
-    -- state the unfolded goal instead.
-    change ((H.iterateAddBasepoint r₀ k).addBasepointProdEquiv
-        (IteratedSum.inl r₀ k)).symm
-        ((H.iterateAddBasepointProdEquiv r₀ k).symm (Finsupp.single x 1 ⊗ₜ
-            PiTensorProduct.tprod (ZMod 2) fun i =>
-              ![((1 : ZMod 2), (0 : ZMod 2)), (0, 1)] (Fin.init ε i)) ⊗ₜ
-          ![((1 : ZMod 2), (0 : ZMod 2)), (0, 1)] (ε (Fin.last k))) =
-      Finsupp.single ((H.iterateAddBasepoint r₀ k).addBasepointGenerator
-        (IteratedSum.inl r₀ k) (H.iterateAddBasepointGenerator r₀ x k (Fin.init ε))
-        (ε (Fin.last k))) 1
-    rw [iterateAddBasepointProdEquiv_symm_single_tmul_tprod x k (Fin.init ε),
-      addBasepointProdEquiv_symm_tmul]
+    rw [H.iterateAddBasepointProdEquiv_succ_symm_tmul_tprod r₀ k,
+      iterateAddBasepointGenerator_succ]
+    -- `Fin.init` of the tuple of basis vectors is the tuple of basis vectors of `Fin.init ε`.
+    simp only [Fin.init_def]
+    rw [iterateAddBasepointProdEquiv_symm_single_tmul_tprod x k, addBasepointProdEquiv_symm_tmul]
     have hw : Finsupp.single 0 (![((1 : ZMod 2), (0 : ZMod 2)), (0, 1)] (ε (Fin.last k))).1 +
         Finsupp.single 1 (![((1 : ZMod 2), (0 : ZMod 2)), (0, 1)] (ε (Fin.last k))).2 =
           Finsupp.single (ε (Fin.last k)) 1 := by
       generalize ε (Fin.last k) = j
       fin_cases j <;> simp
     rw [hw, addBasepointChainEquiv_single_tmul_single, mul_one]
+    -- The two sides are chains of the diagram with `k + 1` added basepoints and of the diagram with
+    -- one basepoint added to the one with `k`, which agree after unfolding `iterateAddBasepoint`.
+    rfl
 
 /-- The identification sends the generator `(x, ε)` to `x ⊗ w_{ε 0} ⊗ ⋯ ⊗ w_{ε (k - 1)}`, where
 `w₀ = (1, 0)` and `w₁ = (0, 1)`. -/
+@[simp]
 theorem iterateAddBasepointProdEquiv_single (x : H.Generator) (k : ℕ) (ε : Fin k → Fin 2) :
     H.iterateAddBasepointProdEquiv r₀ k
         (Finsupp.single (H.iterateAddBasepointGenerator r₀ x k ε) 1) =
@@ -379,21 +342,23 @@ theorem iterateAddBasepointProdEquiv_comp_hatDifferential (hr₀ : r₀ ∈ Set.
         (H.inl_mem_range_basepoint_iterateAddBasepoint hr₀ k)) x
     have h₂ := LinearMap.congr_fun (congrArg (LinearMap.rTensor (ZMod 2 × ZMod 2))
       (iterateAddBasepointProdEquiv_comp_hatDifferential hr₀ k)) (A x)
-    have h₃ := LinearMap.congr_fun
-      (tensorPowSnocEquiv_comp_rTensor_rTensor (H.hatDifferential χ) k)
+    have h₃ := LinearMap.congr_fun (PiTensorProduct.lTensorFinSnocEquiv_comp_rTensor_rTensor
+      (ZMod 2) (fun _ : Fin (k + 1) => ZMod 2 × ZMod 2) (H.hatDifferential χ))
       (e.toLinearMap.rTensor (ZMod 2 × ZMod 2) (A x))
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearMap.rTensor_comp_apply] at h₁ h₂ h₃
     -- At `k + 1` the source of `iterateAddBasepointProdEquiv` is the chain group of a diagram with
     -- one added basepoint only up to unfolding `iterateAddBasepoint`, so `rw` cannot unfold it;
     -- state the unfolded goal instead.
-    change tensorPowSnocEquiv _ k (e.toLinearMap.rTensor (ZMod 2 × ZMod 2)
+    change PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) _ (fun _ : Fin (k + 1) => ZMod 2 × ZMod 2)
+        (e.toLinearMap.rTensor (ZMod 2 × ZMod 2)
         (A (((H.iterateAddBasepoint r₀ k).addBasepoint
           (IteratedSum.inl r₀ k)).hatDifferential
             (addBasepointEuler (iterateAddBasepointEuler χ r₀ k) (IteratedSum.inl r₀ k))
             x))) =
       (H.hatDifferential χ).rTensor _
-        (tensorPowSnocEquiv _ k (e.toLinearMap.rTensor (ZMod 2 × ZMod 2) (A x)))
+        (PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) _ (fun _ : Fin (k + 1) => ZMod 2 × ZMod 2)
+          (e.toLinearMap.rTensor (ZMod 2 × ZMod 2) (A x)))
     rw [h₁, h₂, h₃]
 
 /-- The inverse identification carries `∂ ⊗ 1` on `CF̂(D) ⊗ W^{⊗ k}` to the hat differential of
@@ -442,7 +407,8 @@ noncomputable def hatHomologyIterateAddBasepointEquiv (hr₀ : r₀ ∈ Set.rang
   | k + 1 => ((H.iterateAddBasepoint r₀ k).hatHomologyAddBasepointEquiv
       (H.inl_mem_range_basepoint_iterateAddBasepoint hr₀ k)
       (H.hatDifferential_iterateAddBasepoint_comp_self_eq_zero hr₀ hd k)).trans
-    (((hatHomologyIterateAddBasepointEquiv hr₀ hd k).rTensor _).trans (tensorPowSnocEquiv _ k))
+    (((hatHomologyIterateAddBasepointEquiv hr₀ hd k).rTensor _).trans
+      (PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) _ fun _ : Fin (k + 1) => ZMod 2 × ZMod 2))
 
 private theorem hatHomologyIterateAddBasepointEquiv_symm_succ (hr₀ : r₀ ∈ Set.range H.basepoint)
     (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) (k : ℕ)
@@ -452,7 +418,8 @@ private theorem hatHomologyIterateAddBasepointEquiv_symm_succ (hr₀ : r₀ ∈ 
         (H.inl_mem_range_basepoint_iterateAddBasepoint hr₀ k)
         (H.hatDifferential_iterateAddBasepoint_comp_self_eq_zero hr₀ hd k)).symm
         (((H.hatHomologyIterateAddBasepointEquiv hr₀ hd k).rTensor (ZMod 2 × ZMod 2)).symm
-          ((tensorPowSnocEquiv _ k).symm y)) :=
+          ((PiTensorProduct.lTensorFinSnocEquiv (ZMod 2) _
+            fun _ : Fin (k + 1) => ZMod 2 × ZMod 2).symm y)) :=
   rfl
 
 /-- The case of pure tensors in `hatHomologyIterateAddBasepointEquiv_symm_mk_tmul`. -/
@@ -482,7 +449,8 @@ private theorem hatHomologyIterateAddBasepointEquiv_symm_mk_tmul_tprod
     rw [iterateAddBasepointProdEquiv_zero_symm, PiTensorProduct.isEmptyEquiv_apply_tprod,
       one_smul]
   | k + 1, w => by
-    rw [hatHomologyIterateAddBasepointEquiv_symm_succ, tensorPowSnocEquiv_symm_tmul_tprod,
+    rw [hatHomologyIterateAddBasepointEquiv_symm_succ,
+      PiTensorProduct.lTensorFinSnocEquiv_symm_tmul_tprod,
       LinearEquiv.symm_rTensor, LinearEquiv.rTensor_tmul,
       hatHomologyIterateAddBasepointEquiv_symm_mk_tmul_tprod hr₀ hd z k,
       hatHomologyAddBasepointEquiv_symm_mk_tmul]
@@ -492,6 +460,7 @@ private theorem hatHomologyIterateAddBasepointEquiv_symm_mk_tmul_tprod
 /-- **The identification of hat homologies is induced by that of chains**: its inverse sends the
 class of a cycle `z` of `D`, tensored with `t ∈ W^{⊗ k}`, to the class of the cycle of `D_k`
 corresponding to `z ⊗ t` under `TauCeti.HeegaardRegionSystem.iterateAddBasepointProdEquiv`. -/
+@[simp]
 theorem hatHomologyIterateAddBasepointEquiv_symm_mk_tmul (hr₀ : r₀ ∈ Set.range H.basepoint)
     (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) (k : ℕ)
     (z : LinearMap.ker (H.hatDifferential χ)) (t : ⨂[ZMod 2] _ : Fin k, ZMod 2 × ZMod 2) :

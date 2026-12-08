@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.ConnectedSum.Basic
 public import TauCeti.Data.Sum.Iterated
+public import TauCeti.Logic.Equiv.Fin.Basic
 public import TauCeti.LowDimTopology.Heegaard.StableInvariant
 import Mathlib.Algebra.BigOperators.Fin
 
@@ -340,13 +341,15 @@ theorem inl_mem_range_basepoint_iterateSumCircleTimesSphere {r₀ : Region}
 variable (r₀ : Region)
 
 /-- The generator `(x, ε)` of the `k`-fold connected sum: the generator `x` of the original
-diagram, together with the new point `ε i` on the `α`-curve of the `i`-th sum. -/
-noncomputable def iterateSumCircleTimesSphereGenerator (x : H.Generator) :
-    ∀ k, (Fin k → Fin 2) → (H.iterateSumCircleTimesSphere r₀ k).Generator
-  | 0, _ => x
-  | k + 1, ε => (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator
-      (IteratedSum.inl r₀ k)
-      (iterateSumCircleTimesSphereGenerator x k (Fin.init ε)) (ε (Fin.last k))
+diagram, together with the new point `ε i` on the `α`-curve of the `i`-th sum. At each step the
+generator of a single connected sum (`TauCeti.HeegaardRegionSystem.addBasepointGenerator`) appends
+the last entry of `ε` (`TauCeti.iterateProd`). -/
+noncomputable def iterateSumCircleTimesSphereGenerator (x : H.Generator) (k : ℕ)
+    (ε : Fin k → Fin 2) : (H.iterateSumCircleTimesSphere r₀ k).Generator :=
+  iterateProd (G := fun k => (H.iterateSumCircleTimesSphere r₀ k).Generator)
+    (fun k c => (H.iterateSumCircleTimesSphere r₀ k).addBasepointGenerator (IteratedSum.inl r₀ k)
+      c.1 c.2)
+    k (x, ε)
 
 /-- The generator `(x, ε)` of the `0`-fold connected sum is `x`. -/
 @[simp]
@@ -365,39 +368,26 @@ theorem iterateSumCircleTimesSphereGenerator_succ (x : H.Generator) (k : ℕ)
   (rfl)
 
 /-- The generators of the `k`-fold connected sum are the pairs `(x, ε)` of a generator `x` of the
-original diagram and a choice `ε : Fin k → Fin 2` of a new point on each new `α`-curve: split off
-the last entry of `ε` (`Fin.snocEquiv`) and use the generators of a single connected sum
-(`TauCeti.HeegaardRegionSystem.addBasepointGeneratorEquiv`). -/
-noncomputable def iterateSumCircleTimesSphereGeneratorEquiv :
-    ∀ k, H.Generator × (Fin k → Fin 2) ≃ (H.iterateSumCircleTimesSphere r₀ k).Generator
-  | 0 => Equiv.prodUnique _ _
-  | k + 1 => ((Equiv.prodCongr (Equiv.refl _)
-      ((Fin.snocEquiv fun _ => Fin 2).symm.trans (Equiv.prodComm _ _))).trans
-    ((Equiv.prodAssoc _ _ _).symm.trans
-      (Equiv.prodCongr (iterateSumCircleTimesSphereGeneratorEquiv k) (Equiv.refl _)))).trans
-    ((H.iterateSumCircleTimesSphere r₀ k).addBasepointGeneratorEquiv
-      (IteratedSum.inl r₀ k))
+original diagram and a choice `ε : Fin k → Fin 2` of a new point on each new `α`-curve: iterate the
+generators of a single connected sum (`TauCeti.HeegaardRegionSystem.addBasepointGeneratorEquiv`),
+each step appending the last entry of `ε` (`TauCeti.iterateProdEquiv`). -/
+noncomputable def iterateSumCircleTimesSphereGeneratorEquiv (k : ℕ) :
+    H.Generator × (Fin k → Fin 2) ≃ (H.iterateSumCircleTimesSphere r₀ k).Generator :=
+  iterateProdEquiv (G := fun k => (H.iterateSumCircleTimesSphere r₀ k).Generator)
+    (fun k => (H.iterateSumCircleTimesSphere r₀ k).addBasepointGeneratorEquiv
+      (IteratedSum.inl r₀ k)) k
 
 /-- The equivalence sends `(x, ε)` to the generator `(x, ε)`. -/
 @[simp]
-theorem iterateSumCircleTimesSphereGeneratorEquiv_apply :
-    ∀ k (c : H.Generator × (Fin k → Fin 2)),
-      H.iterateSumCircleTimesSphereGeneratorEquiv r₀ k c =
-        H.iterateSumCircleTimesSphereGenerator r₀ c.1 k c.2
-  | 0, _ => rfl
-  | k + 1, (x, ε) => by
-    have hε : (Fin.snocEquiv fun _ => Fin 2).symm ε = (ε (Fin.last k), Fin.init ε) := by
-      rw [Equiv.symm_apply_eq, Fin.snocEquiv_apply, Fin.snoc_init_self]
-    -- The last factor lands in the generators of the single connected sum, which are those of
-    -- the `(k + 1)`-fold sum only up to unfolding `iterateSumCircleTimesSphere`, so the steps
-    -- `Equiv.trans_apply` and `addBasepointGeneratorEquiv_apply` touching that factor are
-    -- applied by unification rather than by rewriting.
-    rw [iterateSumCircleTimesSphereGeneratorEquiv]
-    refine (Equiv.trans_apply _ _ (x, ε)).trans ?_
-    simp only [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, hε,
-      Equiv.prodComm_apply, Prod.swap_prod_mk, Equiv.prodAssoc_symm_apply,
-      iterateSumCircleTimesSphereGeneratorEquiv_apply k, iterateSumCircleTimesSphereGenerator_succ]
-    exact addBasepointGeneratorEquiv_apply _ _ _
+theorem iterateSumCircleTimesSphereGeneratorEquiv_apply (k : ℕ)
+    (c : H.Generator × (Fin k → Fin 2)) :
+    H.iterateSumCircleTimesSphereGeneratorEquiv r₀ k c =
+      H.iterateSumCircleTimesSphereGenerator r₀ c.1 k c.2 :=
+  -- Each step of the iterated equivalence is `addBasepointGenerator`.
+  (iterateProdEquiv_apply (G := fun k => (H.iterateSumCircleTimesSphere r₀ k).Generator) _ k
+    c).trans (congrArg (fun f => iterateProd f k c) (funext fun j => funext fun d =>
+      (H.iterateSumCircleTimesSphere r₀ j).addBasepointGeneratorEquiv_apply
+        (IteratedSum.inl r₀ j) d))
 
 /-- The inverse equivalence reads off the old generator `x` and the choice `ε`. -/
 @[simp]
