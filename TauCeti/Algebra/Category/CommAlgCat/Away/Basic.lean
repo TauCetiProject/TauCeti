@@ -131,6 +131,11 @@ theorem awayMap_algebraMap {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f a : A) :
   unfold IsLocalization.Away.map
   exact IsLocalization.map_eq _ a
 
+/-- The underlying ring map of `awayMap` is the induced principal-localization ring map. -/
+theorem awayMap_hom_toRingHom {A B : CommAlgCat.{u} R} (φ : A ⟶ B) (f : A) :
+    (awayMap φ f).hom.toRingHom = Localization.awayMap φ.hom.toRingHom f :=
+  (rfl)
+
 /-- The square from the localization of `A` at `f` to the localization of `B` at `φ f`
 commutes: `awayMap φ f` extends `φ` along the localization maps. -/
 @[reassoc (attr := simp)]
