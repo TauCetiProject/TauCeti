@@ -32,7 +32,7 @@ a step satisfies the entrywise bound `|x' - x*| ≤ G |x - x*| + g`, with
 * `g = 2 (1 + u)² γ (I + |F|) |A⁻¹| |A| |x*| + u |x*|`,
 
 where `γ = roundingGamma ū (n + 1) = (n + 1) ū / (1 - (n + 1) ū)` and `|·|` is taken
-entrywise. For a sequence satisfying the step predicate at every iteration, `A x* = b`,
+entrywise. For a sequence eventually satisfying the step predicate, `A x* = b`,
 `0 ≤ u`, `‖Gᵢ‖∞ ≤ q < 1`, and `‖gᵢ‖∞ ≤ c` imply
 `limsup ‖xᵢ - x*‖∞ ≤ c / (1 - q)`, the limiting accuracy of iterative refinement.
 
@@ -87,18 +87,10 @@ theorem refinementF_def (A ΔA : Matrix (Fin n) (Fin n) ℝ) :
 theorem refinementF_eq_iff {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsUnit A)
     (ΔA F : Matrix (Fin n) (Fin n) ℝ) :
     refinementF A ΔA = F ↔ (A + ΔA)⁻¹ = (1 + F) * A⁻¹ := by
-  have hdet := (isUnit_iff_isUnit_det A).mp hA
-  rw [refinementF_def]
-  constructor
-  · rintro rfl
-    simp only [add_sub_cancel, Matrix.mul_assoc, mul_nonsing_inv _ hdet, Matrix.mul_one]
-  · intro h
-    simp only [h, Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one, add_sub_cancel_left]
-
-/-- `(A + ΔA)⁻¹ = (I + F) A⁻¹` for invertible `A`. -/
-theorem inv_add_eq_one_add_refinementF_mul {A : Matrix (Fin n) (Fin n) ℝ} (hA : IsUnit A)
-    (ΔA : Matrix (Fin n) (Fin n) ℝ) : (A + ΔA)⁻¹ = (1 + refinementF A ΔA) * A⁻¹ :=
-  (refinementF_eq_iff hA ΔA _).mp rfl
+  let := hA.nonempty_invertible.some
+  rw [refinementF_def, sub_eq_iff_eq_add, eq_comm (a := (A + ΔA)⁻¹),
+    mul_inv_eq_iff_eq_mul_of_invertible]
+  simp only [add_comm, eq_comm]
 
 /-- The matrix `G` of the one-step error bound `|x' - x*| ≤ G |x - x*| + g`,
 `G = (1 + u)|F| + 2u I + (1 + u)(u + (1 + u) γ) (I + |F|) |A⁻¹| |A|`, where
@@ -266,7 +258,7 @@ private theorem add_sub_eq_of_mulVec_eq {A ΔA : Matrix (Fin n) (Fin n) ℝ} {b 
   have hd' : d = (A + ΔA)⁻¹ *ᵥ r := (inv_mulVec_eq_vec hd.symm).symm
   have hcancel : A⁻¹ *ᵥ (A *ᵥ (x - xs)) = x - xs := inv_mulVec_eq_vec rfl
   calc x + d - xs = x + (1 + refinementF A ΔA) *ᵥ (A⁻¹ *ᵥ r) - xs := by
-         rw [hd', inv_add_eq_one_add_refinementF_mul hA, ← mulVec_mulVec]
+         rw [hd', (refinementF_eq_iff hA ΔA _).mp rfl, ← mulVec_mulVec]
     _ = -(refinementF A ΔA *ᵥ (x - xs)) + (1 + refinementF A ΔA) *ᵥ (A⁻¹ *ᵥ w) := by
          rw [hr', mulVec_sub, hcancel]
          simp only [mulVec_sub, add_mulVec, one_mulVec]
@@ -375,34 +367,42 @@ private theorem isUnit_and_isUnit_of_norm_refinementF_lt_one {A ΔA : Matrix (Fi
   have h := IsUnit.mul_iff.mp hunit
   exact ⟨h.2, isUnit_nonsing_inv_iff.mp h.1⟩
 
-/-- **Limiting accuracy of iterative refinement.** For a sequence of refinement steps with
-`A x* = b` and `u ≥ 0`, if `‖Gᵢ‖∞ ≤ q < 1` and `‖gᵢ‖∞ ≤ c`, then
+/-- **Limiting accuracy of iterative refinement.** For a sequence eventually satisfying the
+refinement-step predicate with
+`A x* = b` and `u ≥ 0`, if eventually `‖Gᵢ‖∞ ≤ q < 1` and `‖gᵢ‖∞ ≤ c`, then
 `limsup ‖xᵢ - x*‖∞ ≤ c / (1 - q)`. -/
 theorem limsup_norm_sub_le_of_isRefinementStep {A : Matrix (Fin n) (Fin n) ℝ}
     {b xs : Fin n → ℝ} {u ū q c : ℝ} (x : ℕ → Fin n → ℝ) (ΔA : ℕ → Matrix (Fin n) (Fin n) ℝ)
-    (h : ∀ i, IsRefinementStep A b u ū (ΔA i) (x i) (x (i + 1)))
+    (h : ∀ᶠ i in atTop, IsRefinementStep A b u ū (ΔA i) (x i) (x (i + 1)))
     (hxs : A *ᵥ xs = b) (hu : 0 ≤ u) (hq' : q < 1)
-    (hG : ∀ i, ‖refinementG A (ΔA i) u ū‖ ≤ q) (hg : ∀ i, ‖refinementg A (ΔA i) xs u ū‖ ≤ c) :
+    (hG : ∀ᶠ i in atTop, ‖refinementG A (ΔA i) u ū‖ ≤ q)
+    (hg : ∀ᶠ i in atTop, ‖refinementg A (ΔA i) xs u ū‖ ≤ c) :
     limsup (fun i ↦ ‖x i - xs‖) atTop ≤ c / (1 - q) := by
-  have hq : 0 ≤ q := (norm_nonneg _).trans (hG 0)
+  obtain ⟨j, _, hGj, hgj⟩ := (h.and (hG.and hg)).exists
+  have hq : 0 ≤ q := (norm_nonneg _).trans hGj
   have hA : IsUnit A := by
     by_contra hA
     have hzero := nonsing_inv_apply_not_isUnit A (by rwa [← isUnit_iff_isUnit_det])
     exact hA (isUnit_and_isUnit_of_norm_refinementF_lt_one
       ((norm_refinementF_le_norm_refinementG hu (Or.inr hzero)).trans_lt
-        ((hG 0).trans_lt hq'))).1
+        (hGj.trans_lt hq'))).1
   rcases lt_or_ge (roundingGamma ū (n + 1)) 0 with hγ | hγ
-  · have hx (i : ℕ) : b = 0 ∧ x i = 0 := by
-      obtain ⟨s, r, d, hs, _, _, _⟩ := isRefinementStep_iff.mp (h i)
+  · have hx : ∀ᶠ i in atTop, b = 0 ∧ x i = 0 := by
+      filter_upwards [h] with i hi
+      obtain ⟨s, r, d, hs, _, _, _⟩ := isRefinementStep_iff.mp hi
       exact eq_zero_and_eq_zero_of_neg hA hγ hs
-    have hxs0 : xs = 0 := mulVec_injective_of_isUnit hA (by rw [hxs, (hx 0).1, mulVec_zero])
-    have hc : 0 ≤ c := (norm_nonneg _).trans (hg 0)
-    simpa only [funext fun i ↦ (hx i).2, hxs0, sub_self, norm_zero, limsup_const] using
-      div_nonneg hc (sub_pos.mpr hq').le
-  refine limsup_norm_le_of_refinement_bound x xs hq hq' (Filter.Eventually.of_forall fun i ↦ ?_)
+    have hb : b = 0 := hx.exists.choose_spec.1
+    have hxs0 : xs = 0 := mulVec_injective_of_isUnit hA (by rw [hxs, hb, mulVec_zero])
+    have hc : 0 ≤ c := (norm_nonneg _).trans hgj
+    have heq : (fun i ↦ ‖x i - xs‖) =ᶠ[atTop] fun _ ↦ (0 : ℝ) :=
+      hx.mono fun i hi ↦ by simp only [hi.2, hxs0, sub_self, norm_zero]
+    rw [limsup_congr heq, limsup_const]
+    exact div_nonneg hc (sub_pos.mpr hq').le
+  apply limsup_norm_le_of_refinement_bound x xs hq hq'
+  filter_upwards [h, hG, hg] with i hi hGi hgi
   have hAΔ := (isUnit_and_isUnit_of_norm_refinementF_lt_one
-    ((norm_refinementF_le_norm_refinementG hu (Or.inl hγ)).trans_lt ((hG i).trans_lt hq'))).2
-  have hstep := (h i).abs_sub_le_of_isUnit hA hAΔ hxs hu
+    ((norm_refinementF_le_norm_refinementG hu (Or.inl hγ)).trans_lt (hGi.trans_lt hq'))).2
+  have hstep := hi.abs_sub_le_of_isUnit hA hAΔ hxs hu
   calc ‖x (i + 1) - xs‖
       ≤ ‖refinementG A (ΔA i) u ū *ᵥ |x i - xs| + refinementg A (ΔA i) xs u ū‖ :=
         norm_le_norm_of_abs_le_abs (hstep.trans (le_abs_self _))
@@ -410,7 +410,6 @@ theorem limsup_norm_sub_le_of_isRefinementStep {A : Matrix (Fin n) (Fin n) ℝ}
         (norm_add_le _ _).trans (add_le_add_left (linfty_opNorm_mulVec _ _) _)
     _ ≤ q * ‖x i - xs‖ + c := by
         rw [norm_abs_eq_norm]
-        gcongr
-        exacts [hG i, hg i]
+        exact add_le_add (mul_le_mul_of_nonneg_right hGi (norm_nonneg _)) hgi
 
 end TauCeti

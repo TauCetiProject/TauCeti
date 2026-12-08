@@ -71,7 +71,7 @@ namespace TauCeti
 
 This is the affine error recursion of B. Braams, `lean-NASC`,
 file `NASC/DirectMethods/QR.lean`. -/
-theorem limsup_norm_le_of_refinement_bound {E : Type*} [SeminormedAddCommGroup E] (x : ℕ → E)
+theorem limsup_norm_le_of_refinement_bound {E : Type*} [SeminormedAddGroup E] (x : ℕ → E)
     (x₀ : E) {q c : ℝ} (hq : 0 ≤ q) (hq' : q < 1)
     (h : ∀ᶠ i in Filter.atTop, ‖x (i + 1) - x₀‖ ≤ q * ‖x i - x₀‖ + c) :
     Filter.limsup (fun i ↦ ‖x i - x₀‖) Filter.atTop ≤ c / (1 - q) :=
