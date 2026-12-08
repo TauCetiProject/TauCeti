@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Comp
 public import TauCeti.LinearAlgebra.LinearMap.Ker
+public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Prod
 public import TauCeti.LinearAlgebra.Quotient.Prod
@@ -592,10 +593,6 @@ section Pi
 variable {ι : Type*} {N : ι → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module S (N i)]
   (f : ∀ i, N i →ₗ[S] N i)
 
-/-- A product of square-zero endomorphisms is square-zero. -/
-theorem piMap_comp_piMap_eq_zero (hf : ∀ i, f i ∘ₗ f i = 0) : piMap f ∘ₗ piMap f = 0 :=
-  LinearMap.ext fun x => funext fun i => LinearMap.congr_fun (hf i) (x i)
-
 /-- The component at `i` of a cycle of the product differential, as a cycle of `f i`. -/
 private noncomputable def kerPiMapProj (i : ι) : ker (piMap f) →ₗ[S] ker (f i) :=
   ((proj i).comp (ker (piMap f)).subtype).codRestrict (ker (f i)) fun z =>
@@ -639,7 +636,7 @@ homologies.** The class of a cycle of the product differential goes to the famil
 of its components (`LinearMap.homologyPiEquiv_mk`). The index type is arbitrary: the product is
 not assumed finite. -/
 noncomputable def homologyPiEquiv (hf : ∀ i, f i ∘ₗ f i = 0) :
-    (piMap f).homology (piMap_comp_piMap_eq_zero f hf) ≃ₗ[S] ∀ i, (f i).homology (hf i) :=
+    (piMap f).homology (piMap_comp_piMap_eq_zero hf) ≃ₗ[S] ∀ i, (f i).homology (hf i) :=
   (Submodule.quotEquivOfEq _ _ (ker_homologyPiMap f hf)).trans
     ((homologyPiMap f hf).quotKerEquivOfSurjective (homologyPiMap_surjective f hf))
 
