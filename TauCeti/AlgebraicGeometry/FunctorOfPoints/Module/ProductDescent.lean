@@ -26,7 +26,7 @@ Each `πᵢ` is surjective, so `Spec Bᵢ ⟶ Spec C` is a monomorphism, and an 
 compatible maps from `Bᵢ` and `Bⱼ` for `i ≠ j` is the zero ring, over which all modules are zero.
 Descent data along the family are therefore just families of `Bᵢ`-modules
 (`CategoryTheory.Pseudofunctor.isEquivalence_toDescentData_of_isEquivalence_pi'`), and
-`C`-modules are such families (`ModuleCat.isEquivalence_pi'_extendScalars`).
+`C`-modules are such families (`ModuleCat.isEquivalence_pi'ExtendScalars`).
 
 The empty family is the case of the zero algebra, covered by the empty family in the Zariski and
 fpqc topologies. Together with effective descent along a single faithfully flat map
@@ -69,7 +69,7 @@ private lemma moduleFamily_isEquivalence_toDescentData_of_bijective_fin {n : ℕ
   have : (Functor.pi' fun i ↦
       ((moduleFamily R).map (π i).op.op.toLoc).toFunctor).IsEquivalence := by
     simp only [moduleFamily_map, Functor.toCatHom_toFunctor]
-    exact ModuleCat.isEquivalence_pi'_extendScalars hπ
+    exact ModuleCat.isEquivalence_pi'ExtendScalars hπ
   refine Pseudofunctor.isEquivalence_toDescentData_of_isEquivalence_pi'
     (fun i j hij Y a b hab M N ↦ ?_)
   -- The algebra `Y` receives maps from `Bᵢ` and `Bⱼ` agreeing on `C`. The element of `C` with

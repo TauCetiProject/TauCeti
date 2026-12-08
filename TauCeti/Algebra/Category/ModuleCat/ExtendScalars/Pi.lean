@@ -19,7 +19,7 @@ product of its extensions of scalars: `m ↦ (1 ⊗ m)ᵢ` is a bijection `M →
 `TensorProduct.equivPiOfBijective` along the isomorphism `C ≅ ∀ i, Bᵢ`, `c ↦ (c • 1)ᵢ`.
 
 Consequently the functor `M ↦ (Bᵢ ⊗_C M)ᵢ` from `C`-modules to families of `Bᵢ`-modules is an
-equivalence of categories (`ModuleCat.isEquivalence_pi'_extendScalars`). A family `(Nᵢ)` comes
+equivalence of categories (`ModuleCat.isEquivalence_pi'ExtendScalars`). A family `(Nᵢ)` comes
 from the `C`-module `∀ i, Nᵢ`, on which `C` acts through the `πᵢ`. This is the algebraic form of
 the statement that quasi-coherent modules on a finite disjoint union of affine schemes are
 families of quasi-coherent modules on the pieces.
@@ -28,7 +28,7 @@ families of quasi-coherent modules on the pieces.
 
 * `ModuleCat.bijective_pi_extendScalars_one_tmul`: `m ↦ (1 ⊗ m)ᵢ` is bijective.
 * `ModuleCat.fullyFaithfulPi'ExtendScalars`: `M ↦ (Bᵢ ⊗_C M)ᵢ` is fully faithful.
-* `ModuleCat.isEquivalence_pi'_extendScalars`: it is an equivalence of categories.
+* `ModuleCat.isEquivalence_pi'ExtendScalars`: it is an equivalence of categories.
 -/
 
 public section
@@ -107,7 +107,7 @@ noncomputable def fullyFaithfulPi'ExtendScalars [Finite ι]
 /-- If `πᵢ : C →+* Bᵢ` is a finite family exhibiting `C` as the product of the `Bᵢ`, then
 extension of scalars along the `πᵢ` is an equivalence between `C`-modules and families of
 `Bᵢ`-modules. -/
-theorem isEquivalence_pi'_extendScalars [Finite ι] (hπ : Function.Bijective (RingHom.pi π)) :
+theorem isEquivalence_pi'ExtendScalars [Finite ι] (hπ : Function.Bijective (RingHom.pi π)) :
     (pi'ExtendScalars π).IsEquivalence := by
   have hff := fullyFaithfulPi'ExtendScalars hπ
   have := hff.full
