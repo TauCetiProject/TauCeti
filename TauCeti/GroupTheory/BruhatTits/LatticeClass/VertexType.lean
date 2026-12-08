@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.KrullDimension.PID
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 import Mathlib.RingTheory.OrderOfVanishing.Noetherian
-import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # The type of a lattice class
@@ -112,12 +111,10 @@ theorem type_smul (L₀ : fullLattices O K V) (g : V ≃ₗ[K] V) (x : LatticeCl
       ((WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) : ℤ) :
         ZMod (finrank K V)) := by
   induction x using ind with | h L => ?_
-  have hdet : LinearMap.det (g : V →ₗ[K] V) ≠ 0 := by
-    rw [← LinearEquiv.coe_det]
-    exact (LinearEquiv.det g).ne_zero
   rw [smul_mk, type_mk, type_mk, fullLattices.val_linearEquiv_smul_eq_map,
     ← lengthIndex_add_lengthIndex K _ (L : Submodule O V),
-    lengthIndex_map_right_self_eq_log_ordFrac_det K (L : Submodule O V) hdet, Int.cast_add]
+    lengthIndex_map_right_self_eq_log_ordFrac_det K (L : Submodule O V) g.isUnit_det'.ne_zero,
+    Int.cast_add]
 
 /-- A linear automorphism preserves types exactly when the valuation of its determinant is
 divisible by the dimension. -/
@@ -181,39 +178,9 @@ theorem not_adj_smul_of_det_eq_one {g : V ≃ₗ[K] V} (hg : LinearMap.det (g : 
 /-- **`SL_ι(K)` acts without inversion** on the graph of lattice classes in `ι → K`. -/
 theorem not_adj_toLin'_smul {ι : Type*} [Fintype ι] [DecidableEq ι]
     (g : Matrix.SpecialLinearGroup ι K) (x : LatticeClass O K (ι → K)) :
-    ¬(graph O K (ι → K)).Adj x (Matrix.SpecialLinearGroup.toLin' g • x) :=
-  not_adj_smul_of_det_eq_one (by
-    rw [Matrix.SpecialLinearGroup.toLin'_to_linearMap, Matrix.det_mulVecLin, g.det_coe]) x
-
-omit [Module O V] [IsScalarTower O K V] in
-/-- If the valuation of `det g` is divisible by `dim V`, some scalar multiple of `g` has a unit of
-`O` as determinant. -/
-private theorem exists_det_smulOfUnit_mul_eq_algebraMap {g : V ≃ₗ[K] V}
-    (hg : ((WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) : ℤ) :
-      ZMod (finrank K V)) = 0) :
-    ∃ (a : Kˣ) (u : Oˣ), LinearMap.det ((LinearEquiv.smulOfUnit a * g : V ≃ₗ[K] V) : V →ₗ[K] V) =
-      algebraMap O K u := by
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  have hϖ0 : algebraMap O K ϖ ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective O K)).2 hϖ.ne_zero
-  have hdet : LinearMap.det (g : V →ₗ[K] V) ≠ 0 := by
-    rw [← LinearEquiv.coe_det]
-    exact (LinearEquiv.det g).ne_zero
-  -- Write `det g = u ϖ ^ m`; then `v(det g) = m`, a multiple `n k` of `n = dim V`.
-  obtain ⟨m, u, hu⟩ := IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible hϖ hdet
-  have hv : WithZero.log (Ring.ordFrac O (LinearMap.det (g : V →ₗ[K] V))) = m := by
-    rw [hu, Units.smul_def, Algebra.smul_def, map_mul, map_zpow₀, Ring.ordFrac_irreducible hϖ,
-      (Ring.isUnit_iff_ordFrac_one_of_isDiscreteValuationRing).1 u.isUnit, one_mul,
-      ← WithZero.exp_zsmul, WithZero.log_exp, smul_eq_mul, mul_one]
-  obtain ⟨k, rfl⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd m _).1 (hv ▸ hg)
-  refine ⟨Units.mk0 _ hϖ0 ^ (-k), u, ?_⟩
-  have hs : ((LinearEquiv.smulOfUnit (Units.mk0 _ hϖ0 ^ (-k)) : V ≃ₗ[K] V) : V →ₗ[K] V) =
-      ((Units.mk0 _ hϖ0 ^ (-k) : Kˣ) : K) • LinearMap.id :=
-    LinearMap.ext (LinearEquiv.smulOfUnit_apply _)
-  rw [← LinearEquiv.coe_det, map_mul, Units.val_mul, LinearEquiv.coe_det, LinearEquiv.coe_det, hs,
-    LinearMap.det_smul, LinearMap.det_id, mul_one, hu, Units.smul_def, Algebra.smul_def,
-    Units.val_zpow_eq_zpow_val, Units.val_mk0, ← zpow_natCast, ← zpow_mul, mul_left_comm,
-    ← zpow_add₀ hϖ0, neg_mul, mul_comm k, neg_add_cancel, zpow_zero, mul_one]
+    ¬(graph O K (ι → K)).Adj x (Matrix.SpecialLinearGroup.toLin' g • x) := by
+  induction x using ind with | h L => ?_
+  exact fun h => type_ne_of_adj L h (type_toLin'_smul L g (mk L)).symm
 
 /-- **The orbits of the special linear group are the types.** Two lattice classes are moved to one
 another by an automorphism of determinant one exactly when they have the same type. For `V = K²`,
@@ -223,7 +190,8 @@ theorem exists_det_eq_one_smul_eq_iff (L₀ : fullLattices O K V) {x y : Lattice
       type L₀ x = type L₀ y := by
   refine ⟨fun ⟨g, hg, hgx⟩ => hgx ▸ (type_smul_of_det_eq_one L₀ hg x).symm, fun h => ?_⟩
   obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (V ≃ₗ[K] V) x y
-  obtain ⟨a, u, hu⟩ := exists_det_smulOfUnit_mul_eq_algebraMap ((type_smul_eq_iff L₀ g x).1 h.symm)
+  obtain ⟨a, u, hu⟩ := LinearEquiv.exists_det_smulOfUnit_mul_eq_algebraMap
+    ((type_smul_eq_iff L₀ g x).1 h.symm)
   induction x using ind with | h L => ?_
   rcases subsingleton_or_nontrivial V with hV | hV
   · exact ⟨g, LinearMap.det_eq_one_of_subsingleton _, rfl⟩
@@ -240,8 +208,8 @@ theorem exists_det_eq_one_smul_eq_iff (L₀ : fullLattices O K V) {x y : Lattice
     rw [fullLattices.val_linearEquiv_smul, Submodule.coe_pointwise_smul]
     exact MulAction.mem_stabilizer_iff.1 hs
   refine ⟨LinearEquiv.smulOfUnit a * g * s, ?_, ?_⟩
-  · rw [← LinearEquiv.coe_det, map_mul, Units.val_mul, LinearEquiv.coe_det, LinearEquiv.coe_det,
-      hu, hsdet, ← map_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_one]
+  · rw [LinearEquiv.coe_toLinearMap_mul, map_mul, hu, hsdet, ← map_mul, ← Units.val_mul,
+      mul_inv_cancel, Units.val_one, map_one]
   · rw [mul_smul, hsL, mul_smul, smulOfUnit_smul]
 
 end Graph
