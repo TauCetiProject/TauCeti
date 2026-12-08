@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 public import TauCeti.RingTheory.NovikovSeries.ParityComplex.SignRefined
-import TauCeti.LinearAlgebra.Matrix.Diagonal
+import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 
 /-!
 # Graded changes of basis of the parity complex and handle slides
@@ -242,13 +242,6 @@ theorem diagonal_mulSingle_algebraMap_apply_mem_gradeBy [DecidableEq ι] (a : ι
       simpa using algebraMap_mem_gradeBy_zero u
     · simpa [Pi.mulSingle_eq_of_ne hia] using SetLike.GradedOne.one_mem (A := gradeBy R N ψ)
   · simp [diagonal_apply_ne _ h]
-
-/-- Multiplying a generator `a` by a series `v` on `ker ψ` and by an inverse `w` of `v` cancel. -/
-private theorem diagonal_mulSingle_algebraMap_mul_eq_one [Fintype ι] [DecidableEq ι] (a : ι)
-    {v w : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)} (hvw : v * w = 1) :
-    diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) *
-      diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w)) = 1 :=
-  diagonal_mulSingle_mul_diagonal_mulSingle_eq_one a (by rw [← _root_.map_mul, hvw, _root_.map_one])
 
 variable (ψ g deg) in
 /-- The parity change of basis of the diagonal matrix multiplying a generator `a` by a series `u` on
@@ -519,7 +512,7 @@ theorem parityComplexTorsion_transvection_mul_mul_transvection {a b : ι} (hab :
       parityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
   have h := parityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q
     (transvection_apply_mem_gradeBy ψ hc) (transvection_apply_mem_gradeBy ψ (neg_mem hc))
-    (transvection_mul_transvection_neg hab c)
+    (TransvectionStruct.mul_inv ⟨a, b, hab, c⟩)
     (hD' := hD') (hDD' := hDD')
   simpa [parityBasisChange_transvection, det_toSquareBlock_transvection hab] using h
 
@@ -538,9 +531,18 @@ theorem signRefinedParityComplexTorsion_transvection_mul_mul_transvection {a b :
       signRefinedParityComplexTorsion ψ g deg D hg hψ hD hDD Q := by
   have h := signRefinedParityComplexTorsion_mul_mul_mul_det ψ hg hψ hD hDD Q
     (transvection_apply_mem_gradeBy ψ hc) (transvection_apply_mem_gradeBy ψ (neg_mem hc))
-    (transvection_mul_transvection_neg hab c)
+    (TransvectionStruct.mul_inv ⟨a, b, hab, c⟩)
     (hD' := hD') (hDD' := hDD')
   simpa [parityBasisChange_transvection, det_toSquareBlock_transvection hab] using h
+
+variable {ψ} in
+/-- Multiplying a generator `a` by a series `v` on `ker ψ` and by an inverse `w` of `v` cancel. -/
+private theorem diagonal_mulSingle_algebraMap_mul_eq_one (a : ι)
+    {v w : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)} (hvw : v * w = 1) :
+    diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) *
+      diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) w)) = 1 := by
+  rw [← rowScale, ← rowScale, rowScale_mul_rowScale, ← _root_.map_mul, hvw, _root_.map_one,
+    rowScale_one]
 
 variable {v w : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)} (hvw : v * w = 1) {a : ι}
   {hD' : ∀ i k, (diagonal (Pi.mulSingle a (algebraMap _ (NovikovSeries R H N) v)) * D *

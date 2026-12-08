@@ -19,8 +19,7 @@ nonsingular matrices over a domain vanishes if it vanishes on nonsingular diagon
 transvections. The proof clears denominators to apply Mathlib's diagonal-transvection induction
 over the fraction field.
 
-The file also records the inverse identity `Matrix.transvection_mul_transvection_neg`, the
-`(i, j)` entry identity `Matrix.one_add_single_apply_same` for
+The file also records the `(i, j)` entry identity `Matrix.one_add_single_apply_same` for
 `1 + Matrix.single i j c` (`i ≠ j`), the action `Matrix.toLin'_transvection_single` of a
 transvection on the standard basis vectors, the column-update formula
 `Matrix.mul_one_add_single_apply` and the unit-pivot elimination formula
@@ -34,12 +33,6 @@ transvection over `A` with entry `x` between two diagonal matrices with nonzero 
 public section
 
 namespace Matrix
-
-/-- The transvections `transvection i j c` and `transvection i j (-c)` (`i ≠ j`) are inverse to each
-other. -/
-theorem transvection_mul_transvection_neg {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
-    {i j : n} (hij : i ≠ j) (c : R) : transvection i j c * transvection i j (-c) = 1 := by
-  rw [transvection_mul_transvection_same _ _ hij, add_neg_cancel, transvection_zero]
 
 /-- An elementary transvection fixes every standard basis vector except the `j`-th one, which it
 moves by `c` times the `i`-th one. -/
