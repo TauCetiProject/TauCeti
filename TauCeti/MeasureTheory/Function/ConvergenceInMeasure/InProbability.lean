@@ -138,6 +138,7 @@ theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [Seminormed
   refine ⟨‖c‖ + 1, by positivity, ?_⟩
   filter_upwards [(tendstoInProbability_iff_dist.1 h 1 one_pos).eventually_le_const
     (ENNReal.ofReal_pos.2 hε)] with i hi
+  rw [measureReal_def]
   refine ENNReal.toReal_le_of_le_ofReal hε.le ((measure_mono fun ω hω ↦ ?_).trans hi)
   simp only [Set.mem_ofPred_eq] at hω ⊢
   linarith [norm_le_norm_add_norm_sub' (X i ω) c, dist_eq_norm (X i ω) c]
