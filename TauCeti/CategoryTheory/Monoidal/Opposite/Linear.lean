@@ -18,7 +18,10 @@ The monoidal opposite `Cᴹᵒᵖ` of a monoidal category `C` has the same objec
 `C`, and the reversed tensor product `mop X ⊗ mop Y = mop (Y ⊗ X)`. This file transports the
 additive structure of `C` to `Cᴹᵒᵖ`: if `C` is preadditive and `R`-linear, so is `Cᴹᵒᵖ`, with
 `mop` and `unmop` linear on morphisms, and `MonoidalPreadditive` and `MonoidalLinear` pass to
-`Cᴹᵒᵖ` because whiskering in `Cᴹᵒᵖ` is whiskering on the other side in `C`.
+`Cᴹᵒᵖ` because whiskering in `Cᴹᵒᵖ` is whiskering on the other side in `C`. The zero-morphism,
+preadditive and linear structures and their simp lemmas mirror Mathlib's instances on the
+categorical opposite `Cᵒᵖ` in `Mathlib/CategoryTheory/Limits/Shapes/ZeroMorphisms.lean`,
+`Mathlib/CategoryTheory/Preadditive/Opposite.lean` and `Mathlib/CategoryTheory/Linear/Basic.lean`.
 
 Since `mopFunctor C : C ⥤ Cᴹᵒᵖ` is an equivalence, finite biproducts, abelianness, simple
 objects, finiteness of morphism spaces, finite semisimplicity and finiteness of the
