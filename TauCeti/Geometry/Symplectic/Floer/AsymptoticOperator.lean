@@ -922,6 +922,16 @@ namespace SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
+/-- The slice velocity of the stationary cylinder `(s, t) ↦ x t` over an orbit `x` of `X_{H_t}` is
+`X_{H_t}(x t)`. -/
+theorem fderiv_stationary_stdComplexLineImag (ω : SymplecticForm V) {H : ℝ → V → ℝ} {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (z : ℝ × ℝ) :
+    fderiv ℝ (fun p : ℝ × ℝ ↦ x p.2) z stdComplexLineImag =
+      ω.hamiltonianVectorField (H z.2) (x z.2) := by
+  have h : HasFDerivAt (fun p : ℝ × ℝ ↦ x p.2) _ z := (hx z.2).hasFDerivAt.comp z hasFDerivAt_snd
+  rw [h.fderiv]
+  simp [stdComplexLineImag_eq]
+
 /-- **The linearization at a stationary cylinder.** Let `x` be an orbit of the time-dependent
 Hamiltonian `H`, `x' = X_{H_t}(x)`, and let `u(s, t) = x(t)` be the stationary cylinder over it,
 a solution of the Floer equation for `K = H_t dt`. For an almost complex structure `J_t(y)`
@@ -936,14 +946,8 @@ theorem floerLinearization_eq_stationaryCylinderOperator (ω : SymplecticForm V)
         (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ x w.2) ξ z =
       Floer.stationaryCylinderOperator (fun t ↦ J t (x t))
         (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) ξ z := by
-  obtain ⟨s, t⟩ := z
-  have hxt : fderiv ℝ (fun w : ℝ × ℝ ↦ x w.2) (s, t) stdComplexLineImag =
-      ω.hamiltonianVectorField (H t) (x t) := by
-    have h : HasFDerivAt (fun w : ℝ × ℝ ↦ x w.2) _ (s, t) :=
-      (hx t).hasFDerivAt.comp (s, t) (hasFDerivAt_snd (p := (s, t)))
-    rw [h.fderiv]
-    simp [stdComplexLineImag_eq]
-  rw [floerLinearization_def, Floer.stationaryCylinderOperator_def, hxt, sub_self, map_zero,
+  rw [floerLinearization_def, Floer.stationaryCylinderOperator_def,
+    ω.fderiv_stationary_stdComplexLineImag hx, sub_self, map_zero,
     hamiltonianVectorField_const]
   simp
 
