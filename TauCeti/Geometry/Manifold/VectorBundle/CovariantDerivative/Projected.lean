@@ -223,6 +223,18 @@ theorem apply_hom_apply_hom_apply_eq_self_of_apply_eq_self (hPP : ∀ y a, P y (
   rw [ha] at h
   rw [← sub_eq_self, ← h]
 
+/-- For a field of projections, `(∇_u P)(∇_v P)` commutes with `P`: it preserves both the image
+and the kernel of `P`. -/
+theorem hom_apply_hom_apply_apply_eq_apply_hom_apply_hom_apply
+    (hPP : ∀ y a, P y (P y a) = P y a) {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (u v : TangentSpace I x) (a : V x) :
+    cov.hom cov P x u (cov.hom cov P x v (P x a)) =
+      P x (cov.hom cov P x u (cov.hom cov P x v a)) := by
+  rw [cov.hom_apply_apply_eq_sub hPP hP v a, map_sub,
+    cov.hom_apply_apply_eq_sub hPP hP u (cov.hom cov P x v a), sub_sub_cancel]
+
 /-- **The second fundamental form of the image of `P`.** If `P σ = σ` at `x`, then
 `∇ σ = ∇ᴾ σ + (∇P) σ` at `x`. -/
 theorem projected_apply_add_hom_apply_of_apply_eq_self {σ : Π x : M, V x} {x : M}
