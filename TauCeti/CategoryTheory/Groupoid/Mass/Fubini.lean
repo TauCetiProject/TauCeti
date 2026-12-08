@@ -8,10 +8,10 @@ module
 public import Mathlib.CategoryTheory.Comma.StructuredArrow.Basic
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.SingleObj
+public import TauCeti.CategoryTheory.Groupoid.Basic
 public import TauCeti.CategoryTheory.Groupoid.Mass.Basic
 
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.CategoryTheory.HomCongr
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
@@ -33,9 +33,10 @@ of `(x, φ)` form the stabilizer of `φ`. Orbit–stabilizer then computes the m
 
   `mass (CostructuredArrow F d) = ∑_{[x]} #(F.obj x ⟶ d) / #Aut x`
 
-(`TauCeti.groupoidMass_costructuredArrow`). If `D` is a groupoid, `F.obj x ⟶ d` is empty unless
-`F.obj x ≅ d`, in which case it has `#Aut d` elements. Summing over the isomorphism classes of `D`
-gives the **mass Fubini formula** (`TauCeti.groupoidMass_eq_finsum_groupoidMass_costructuredArrow`)
+(`CategoryTheory.Functor.groupoidMass_costructuredArrow`). If `D` is a groupoid, `F.obj x ⟶ d`
+is empty unless `F.obj x ≅ d`, in which case it has `#Aut d` elements. Summing over the isomorphism
+classes of `D` gives the **mass Fubini formula**
+(`CategoryTheory.Functor.groupoidMass_eq_finsum_groupoidMass_costructuredArrow`)
 
   `mass C = ∑_{[d]} mass (CostructuredArrow F d) / #Aut d`.
 
@@ -46,15 +47,15 @@ sheaves by summing the fibres of the functor taking the associated graded object
 
 For a homomorphism `f : G →* H` into a finite group the objects of the homotopy fibre of the induced
 functor `SingleObj G ⥤ SingleObj H` are the elements of `H`, permuted by `G` through `f`, and its
-mass is `#H / #G` (`TauCeti.groupoidMass_costructuredArrow_mapHom`).
+mass is `#H / #G` (`MonoidHom.groupoidMass_costructuredArrow_mapHom`).
 
 ## Main results
 
-* `TauCeti.groupoidMass_costructuredArrow`: the mass of a fibre is
+* `CategoryTheory.Functor.groupoidMass_costructuredArrow`: the mass of a fibre is
   `∑_{[x]} #(F.obj x ⟶ d) / #Aut x`.
-* `TauCeti.groupoidMass_eq_finsum_groupoidMass_costructuredArrow`: the mass Fubini formula for a
-  functor into a groupoid.
-* `TauCeti.groupoidMass_costructuredArrow_mapHom`: the homotopy fibre of a homomorphism
+* `CategoryTheory.Functor.groupoidMass_eq_finsum_groupoidMass_costructuredArrow`: the mass
+  Fubini formula for a functor into a groupoid.
+* `MonoidHom.groupoidMass_costructuredArrow_mapHom`: the homotopy fibre of a homomorphism
   `G →* H` into a finite group has mass `#H / #G`.
 
 ## References
@@ -109,6 +110,42 @@ private def autMkEquivStabilizer {x : C} (φ : F.obj x ⟶ d) :
     ext
     simp
 
+end Fibre
+
+/-- In a groupoid, an arrow `a ⟶ h.out` into the representative of an isomorphism class `h`
+forces `a` to lie in `h`, so there are no such arrows when it does not. -/
+private theorem isEmpty_hom_out {D : Type u₂} [Groupoid.{v₂} D] {a : D}
+    {h : _root_.Quotient (isIsomorphicSetoid D)} (hh : h ≠ ⟦a⟧) : IsEmpty (a ⟶ h.out) :=
+  ⟨fun f => hh (by rw [← h.out_eq]; exact Quotient.sound ⟨(asIso f).symm⟩)⟩
+
+/-- In a groupoid with finite automorphism groups, the arrows from `a` to the representatives of
+the isomorphism classes, each weighted by the inverse order of the automorphism group of its
+target, have total weight one: only the class of `a` contributes, and there the arrows form a
+torsor under the automorphisms of the target. -/
+private theorem finsum_natCard_hom_div_natCard_aut {D : Type u₂} [Groupoid.{v₂} D]
+    [∀ y : D, Finite (Aut y)] (a : D) :
+    ∑ᶠ h : _root_.Quotient (isIsomorphicSetoid D),
+      (Nat.card (a ⟶ h.out) : ℚ) / Nat.card (Aut h.out) = 1 := by
+  rw [finsum_eq_single _ ⟦a⟧]
+  · rw [Groupoid.natCard_hom_eq_natCard_aut
+      (Quotient.mk_out (s := isIsomorphicSetoid D) a).some.inv]
+    exact div_self (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  · intro h hh
+    have := isEmpty_hom_out hh
+    simp
+
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+section Fibre
+
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D] (F : C ⥤ D) (d : D)
+
+attribute [local instance] precompMulAction
+
 /-- **The mass of a homotopy fibre.** For a functor `F : C ⥤ D` and `d : D`, the category of pairs
 `(x, φ : F.obj x ⟶ d)` has mass `∑_{[x]} #(F.obj x ⟶ d) / #Aut x`, the sum running over the
 isomorphism classes of `C`. An object `x` with infinitely many automorphisms contributes `0` to
@@ -126,26 +163,25 @@ theorem groupoidMass_costructuredArrow [Finite (_root_.Quotient (isIsomorphicSet
   have hs : Bijective fun i =>
       (⟦s i⟧ : _root_.Quotient (isIsomorphicSetoid (CostructuredArrow F d))) := by
     refine ⟨fun ⟨c, ω⟩ ⟨c', ω'⟩ h => ?_, fun q => ?_⟩
-    · obtain ⟨e⟩ := Quotient.exact h
+    · obtain ⟨e⟩ := _root_.Quotient.exact h
       obtain rfl : c = c' :=
-        Quotient.out_equiv_out.mp ⟨(CostructuredArrow.proj F d).mapIso e⟩
+        _root_.Quotient.out_equiv_out.mp ⟨(CostructuredArrow.proj F d).mapIso e⟩
       have hω : ω = ω' := by
-        refine Quotient.out_equiv_out.mp (orbitRel_apply.mpr (mem_orbit_iff.mpr
+        refine _root_.Quotient.out_equiv_out.mp (orbitRel_apply.mpr (mem_orbit_iff.mpr
           ⟨.of ((CostructuredArrow.proj F d).mapIso e).symm, ?_⟩))
         rw [precomp_smul_def]
         exact CostructuredArrow.w e.hom
       rw [hω]
-    · induction q using Quotient.inductionOn with
+    · induction q using _root_.Quotient.inductionOn with
       | h e =>
         let i : (⟦e.left⟧ : _root_.Quotient (isIsomorphicSetoid C)).out ≅ e.left :=
-          (Quotient.exact (Quotient.out_eq
-            (⟦e.left⟧ : _root_.Quotient (isIsomorphicSetoid C)))).some
+          (_root_.Quotient.mk_out (s := isIsomorphicSetoid C) e.left).some
         let φ : F.obj (⟦e.left⟧ : _root_.Quotient (isIsomorphicSetoid C)).out ⟶ d :=
           F.map i.hom ≫ e.hom
         obtain ⟨a, ha⟩ := mem_orbit_iff.mp (orbitRel_apply.mp
-          (Quotient.exact (Quotient.out_eq (⟦φ⟧ : orbitRel.Quotient
+          (_root_.Quotient.exact (_root_.Quotient.out_eq (⟦φ⟧ : orbitRel.Quotient
             (Aut (⟦e.left⟧ : _root_.Quotient (isIsomorphicSetoid C)).out) _))))
-        refine ⟨⟨⟦e.left⟧, ⟦φ⟧⟩, Quotient.sound ⟨CostructuredArrow.isoMk
+        refine ⟨⟨⟦e.left⟧, ⟦φ⟧⟩, _root_.Quotient.sound ⟨CostructuredArrow.isoMk
           (a.asIso.symm ≪≫ i) ?_⟩⟩
         refine Eq.trans ?_ ha
         rw [precomp_smul_def]
@@ -169,27 +205,7 @@ end Fibre
 
 section Groupoid
 
-variable {D : Type u₂} [Groupoid.{v₂} D]
-
-/-- In a groupoid with finite automorphism groups, the arrows from `a` to the representatives of
-the isomorphism classes, each weighted by the inverse order of the automorphism group of its
-target, have total weight one: only the class of `a` contributes, and there the arrows form a
-torsor under the automorphisms of the target. -/
-private theorem finsum_natCard_hom_div_natCard_aut [∀ y : D, Finite (Aut y)] (a : D) :
-    ∑ᶠ h : _root_.Quotient (isIsomorphicSetoid D),
-      (Nat.card (a ⟶ h.out) : ℚ) / Nat.card (Aut h.out) = 1 := by
-  rw [finsum_eq_single _ ⟦a⟧]
-  · have e : (⟦a⟧ : _root_.Quotient (isIsomorphicSetoid D)).out ≅ a :=
-      (Quotient.exact (Quotient.out_eq (⟦a⟧ : _root_.Quotient (isIsomorphicSetoid D)))).some
-    rw [Nat.card_congr ((Aut.isoEquiv.trans (Groupoid.isoEquivHom _ _)).trans
-      (e.homCongr (.refl _))).symm]
-    exact div_self (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  · intro h hh
-    have : IsEmpty (a ⟶ h.out) :=
-      ⟨fun f => hh (by rw [← h.out_eq]; exact Quotient.sound ⟨(asIso f).symm⟩)⟩
-    simp
-
-variable {C : Type u₁} [Category.{v₁} C]
+variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Groupoid.{v₂} D]
 
 /-- **Mass Fubini.** For a functor `F` from a category `C` with finitely many isomorphism classes
 to a groupoid `D` with finite automorphism groups,
@@ -202,12 +218,6 @@ theorem groupoidMass_eq_finsum_groupoidMass_costructuredArrow (F : C ⥤ D)
     [Finite (_root_.Quotient (isIsomorphicSetoid C))] [∀ y : D, Finite (Aut y)] :
     groupoidMass C = ∑ᶠ h : _root_.Quotient (isIsomorphicSetoid D),
       groupoidMass (CostructuredArrow F h.out) / Nat.card (Aut h.out) := by
-  -- Every hom-set of `D` is finite: it is empty or in bijection with an automorphism group.
-  have (a b : D) : Finite (a ⟶ b) := by
-    rcases isEmpty_or_nonempty (a ⟶ b) with h | ⟨⟨f⟩⟩
-    · infer_instance
-    · exact Finite.of_equiv (Aut b)
-        ((Aut.isoEquiv.trans (Groupoid.isoEquivHom b b)).trans ((asIso f).homCongr (.refl b)).symm)
   have := Fintype.ofFinite (_root_.Quotient (isIsomorphicSetoid C))
   rw [finsum_congr fun h => by
     rw [groupoidMass_costructuredArrow F h.out, finsum_eq_sum_of_fintype, Finset.sum_div]]
@@ -221,11 +231,16 @@ theorem groupoidMass_eq_finsum_groupoidMass_costructuredArrow (F : C ⥤ D)
     refine (Set.finite_singleton (⟦F.obj c.out⟧ : _root_.Quotient (isIsomorphicSetoid D))).subset
       fun h hh => ?_
     by_contra hne
-    have : IsEmpty (F.obj c.out ⟶ h.out) := ⟨fun f => hne (by
-      rw [Set.mem_singleton_iff, ← h.out_eq]; exact Quotient.sound ⟨(asIso f).symm⟩)⟩
+    have := isEmpty_hom_out (a := F.obj c.out) hne
     simp at hh
 
 end Groupoid
+
+end CategoryTheory.Functor
+
+namespace MonoidHom
+
+open TauCeti
 
 /-- The homotopy fibre of the functor `SingleObj G ⥤ SingleObj H` induced by a homomorphism
 `f : G →* H` into a finite group has mass `#H / #G`: its objects are the elements of `H`, permuted
@@ -247,6 +262,6 @@ theorem groupoidMass_costructuredArrow_mapHom {G : Type u₁} {H : Type u₂} [G
       (SingleObj.toEnd H).toEquiv.symm)
   have (x : SingleObj G) : Finite ((SingleObj.mapHom G H f).obj x ⟶ SingleObj.star H) :=
     Nat.finite_of_card_ne_zero (by rw [hH]; exact Nat.card_pos.ne')
-  rw [groupoidMass_costructuredArrow, finsum_unique, hG, hH]
+  rw [Functor.groupoidMass_costructuredArrow, finsum_unique, hG, hH]
 
-end TauCeti
+end MonoidHom
