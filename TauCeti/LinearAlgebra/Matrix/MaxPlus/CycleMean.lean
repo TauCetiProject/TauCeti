@@ -91,15 +91,21 @@ theorem apply_ne_bot_of_cycleWeight_ne_bot [LinearOrder R] (A : Matrix n n (With
     | cast u ih => exact hback _ (by rwa [add_right_comm, Fin.coeSucc_eq_succ])
   simpa using key (t - s)
 
-/-- If `A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t)` along a closed walk `c` of weight `0` on
-which `x` is finite, then each of these inequalities is an equality. -/
-theorem apply_add_eq_of_cycleWeight_eq_zero [PartialOrder R] [IsOrderedCancelAddMonoid R]
+/-- If `A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t)` along a closed walk `c` of weight `0`, then
+each of these inequalities is an equality. -/
+theorem apply_add_eq_of_cycleWeight_eq_zero [LinearOrder R] [IsOrderedCancelAddMonoid R]
     (A : Matrix n n (WithBot R)) {x : n → WithBot R} {k : ℕ} {c : Fin (k + 1) → n}
     (hc : A.cycleWeight c = 0) (hle : ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t))
-    (hx : ∀ t, x (c t) ≠ ⊥) (t : Fin (k + 1)) :
-    A (c t) (c (t + 1)) + x (c (t + 1)) = x (c t) := by
+    (t : Fin (k + 1)) : A (c t) (c (t + 1)) + x (c (t + 1)) = x (c t) := by
+  have hc' : A.cycleWeight c ≠ ⊥ := by simp [hc]
+  -- Either `x` is `⊥` on all of `c`, and both sides are `⊥`, or it is finite on all of `c`.
+  by_cases hbot : ∀ s, x (c s) = ⊥
+  · simp [hbot]
+  push Not at hbot
+  obtain ⟨s₀, hs₀⟩ := hbot
+  have hx := A.apply_ne_bot_of_cycleWeight_ne_bot hc' hle hs₀
   choose a ha using fun s ↦ WithBot.ne_bot_iff_exists.mp
-    ((A.cycleWeight_ne_bot_iff c).mp (by simp [hc]) s)
+    ((A.cycleWeight_ne_bot_iff c).mp hc' s)
   choose y hy using fun s ↦ WithBot.ne_bot_iff_exists.mp (hx s)
   have hle' (s : Fin (k + 1)) : a s + y (s + 1) ≤ y s := by
     simpa only [← ha, ← hy, ← WithBot.coe_add, WithBot.coe_le_coe] using hle s

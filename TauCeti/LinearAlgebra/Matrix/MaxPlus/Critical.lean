@@ -235,30 +235,22 @@ plus is one when closed walks have nonpositive weight (`Matrix.apply_add_kleeneP
 variable {x : n → WithBot R}
 
 omit [Fintype n] [DecidableEq n] in
-/-- If the maximum cycle mean is `0`, a potential that is finite at the tail of a critical arc
-is saturated along it. -/
+/-- If the maximum cycle mean is `0`, a potential is saturated along every critical arc. -/
 private theorem apply_add_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
-    (hx : ∀ u v, A u v + x v ≤ x u) {u v : n} (huv : A.IsCriticalArc u v) (hu : x u ≠ ⊥) :
+    (hx : ∀ u v, A u v + x v ≤ x u) {u v : n} (huv : A.IsCriticalArc u v) :
     A u v + x v = x u := by
   obtain ⟨k, c, hc, t, rfl, rfl⟩ := huv
   exact A.apply_add_eq_of_cycleWeight_eq_zero
-    ((isCriticalCycle_iff_cycleWeight_eq_zero h0 c).mp hc) (fun _ ↦ hx _ _)
-    (A.apply_ne_bot_of_cycleWeight_ne_bot hc.1 (fun _ ↦ hx _ _) hu) t
+    ((isCriticalCycle_iff_cycleWeight_eq_zero h0 c).mp hc) (fun _ ↦ hx _ _) t
 
 omit [Fintype n] [DecidableEq n] in
 /-- If the maximum cycle mean is `0`, the weight of a walk of critical arcs is the change of a
-potential between its ends, when the potential is finite at its last node. -/
+potential between its ends. -/
 private theorem walkWeight_add_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
     (hx : ∀ u v, A u v + x v ≤ x u) {k : ℕ} (p : Fin (k + 1) → n)
-    (hp : ∀ t : Fin k, A.IsCriticalArc (p t.castSucc) (p t.succ))
-    (hlast : x (p (Fin.last k)) ≠ ⊥) : A.walkWeight p + x (p (Fin.last k)) = x (p 0) := by
-  have hfin (t : Fin (k + 1)) : x (p t) ≠ ⊥ := by
-    induction t using Fin.reverseInduction with
-    | last => exact hlast
-    | cast t ih =>
-      exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr ⟨(hp t).apply_ne_bot, ih⟩) (hx _ _)
-  exact A.walkWeight_add_eq_of_forall_add_eq x p fun t ↦
-    apply_add_eq_of_isCriticalArc h0 hx (hp t) (hfin _)
+    (hp : ∀ t : Fin k, A.IsCriticalArc (p t.castSucc) (p t.succ)) :
+    A.walkWeight p + x (p (Fin.last k)) = x (p 0) :=
+  A.walkWeight_add_eq_of_forall_add_eq x p fun t ↦ apply_add_eq_of_isCriticalArc h0 hx (hp t)
 
 omit [Fintype n] [DecidableEq n] in
 /-- If the maximum cycle mean is `0`, every closed walk of critical arcs has weight `0`. -/
@@ -275,12 +267,12 @@ theorem cycleWeight_eq_zero_of_isCriticalArc [Finite n] (h0 : IsGreatest A.cycle
     induction t using Fin.induction with
     | zero => simp [hx0]
     | succ t ih =>
-      rw [← apply_add_eq_of_isCriticalArc h0 hx (hc _) ih, Fin.coeSucc_eq_succ] at ih
+      rw [← apply_add_eq_of_isCriticalArc h0 hx (hc _), Fin.coeSucc_eq_succ] at ih
       exact (WithBot.add_ne_bot.mp ih).2
   simpa using A.cycleWeight_eq_of_saturated (μ := 0) (x := fun l ↦ kleenePlus A l (c 0)) c hfin'
     fun t ↦ by
       rw [WithBot.coe_zero, zero_add]
-      exact apply_add_eq_of_isCriticalArc h0 hx (hc t) (hfin' t)
+      exact apply_add_eq_of_isCriticalArc h0 hx (hc t)
 
 end Normalized
 
@@ -310,8 +302,8 @@ theorem walkWeight_eq_of_isCriticalArc [Finite n] (h0 : IsGreatest A.cycleMeans 
   by_cases hr : A.IsCriticalNode (p (Fin.last k))
   · -- Both weights are the value at the first node of the column at the last node.
     have hr0 := (kleenePlus_apply_self_eq_zero_iff h0 _).mpr hr
-    have hpw := walkWeight_add_eq_of_isCriticalArc h0 hx p hp (by simp [hr0])
-    have hqw := walkWeight_add_eq_of_isCriticalArc h0 hx q hq (by simp [← hlast, hr0])
+    have hpw := walkWeight_add_eq_of_isCriticalArc h0 hx p hp
+    have hqw := walkWeight_add_eq_of_isCriticalArc h0 hx q hq
     rw [hr0, add_zero] at hpw
     rw [← hlast, hr0, add_zero] at hqw
     rw [hpw, hqw, h₀]
@@ -349,7 +341,7 @@ theorem kleenePlus_col_eq_of_reflTransGen (h0 : IsGreatest A.cycleMeans 0) {i j 
     induction hij with
     | refl => simp [hii]
     | @tail j m _ hjm ih =>
-      have hsat := apply_add_eq_of_isCriticalArc h0 hx hjm ih.1
+      have hsat := apply_add_eq_of_isCriticalArc h0 hx hjm
       refine ⟨(WithBot.add_ne_bot.mp (hsat ▸ ih.1)).2, ih.2.trans ?_⟩
       rw [← hsat, ← add_assoc]
       gcongr
