@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
-import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # The trajectory section of a time-dependent vector field
