@@ -705,10 +705,9 @@ theorem kirillovAction_kirillovTwist_inl_zpow_mul_eq_self (hε : ∀ c : ℤ_[p]
   rw [ε.kirillovTwist_apply_of_smul_eq_zero ht (htφ x), hε ⟨_, hy⟩, one_smul]
 
 /-- **The `u`-smooth functions with bounded support.** If `ε` is trivial on `ℤ_p`, a function
-`ℚ_pˣ → X` with bounded support, such as one in `LP(ℚ_pˣ, X)^Γ`
-(`(mem_kirillovFunctions_iff.1 hφ).2.isBounded`), is fixed by some open subgroup `u(p^N ℤ_p)` of
-the unipotent subgroup under the Kirillov action of `ε(y) e^{t y}` exactly when `t` kills all its
-values. -/
+`ℚ_pˣ → X` with bounded support, such as one in `LP(ℚ_pˣ, X)^Γ` (whose support has compact, hence
+bounded, closure), is fixed by some open subgroup `u(p^N ℤ_p)` of the unipotent subgroup under the
+Kirillov action of `ε(y) e^{t y}` exactly when `t` kills all its values. -/
 theorem exists_forall_kirillovAction_inl_eq_self_iff (hε : ∀ c : ℤ_[p], ε c = 1)
     {φ : ℚ_[p]ˣ → X} (hφ : Bornology.IsBounded (((↑) : ℚ_[p]ˣ → ℚ_[p]) '' support φ)) :
     (∃ N : ℤ, ∀ c : ℤ_[p], kirillovAction (ε.kirillovTwist t ht)
