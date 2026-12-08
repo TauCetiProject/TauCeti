@@ -456,8 +456,8 @@ theorem tendstoInMeasure_iff_of_mutuallyAbsolutelyContinuous {α E ι : Type*}
 /-- A family that converges in measure to `g` under `μ` and to `h` under `ν`, along a countably
 generated filter, separates the two measures when `g` and `h` differ `μ`-almost everywhere: `μ`
 and `ν` are mutually singular. No measurability of the functions and no finiteness of the
-measures is required. With `ν = μ` this is the almost everywhere uniqueness of limits in
-measure, `MeasureTheory.tendstoInMeasure_ae_unique`. -/
+measures is required. The proof adapts the subsequence-extraction argument of Mathlib's
+`MeasureTheory.tendstoInMeasure_ae_unique` to two measures. -/
 theorem TendstoInMeasure.mutuallySingular {α ι E : Type*} {_ : MeasurableSpace α}
     {μ ν : Measure α} [EMetricSpace E] {u : Filter ι} [NeBot u] [IsCountablyGenerated u]
     {f : ι → α → E} {g h : α → E} (hμ : TendstoInMeasure μ f u g)
