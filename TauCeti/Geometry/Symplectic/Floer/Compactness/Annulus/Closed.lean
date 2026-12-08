@@ -69,7 +69,7 @@ open set `O ⊇ D` on which `J` is tamed by `ω`, the neck estimates follow:
 
 The thresholds do not depend on the modulus `b / a`. The proofs go by contradiction through
 sequences of solutions with energies and outer radii tending to `0`
-(`IsNondegenerate.exists_strictMono_annulus_of_tendsto`), as for pseudoholomorphic maps in
+(`IsNondegenerate.exists_strictMono_annulus_of_lt_one_div`), as for pseudoholomorphic maps in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Neck`, where the energy density is scale invariant
 and no condition on `b` is imposed. Along a subsequence a point of the inner circle converges in
 the domain and its image converges to a point `q` of `M`. In the chart at `q` the inner circles,
@@ -579,7 +579,8 @@ private theorem IsNondegenerate.exists_pos_forall_mapsTo_and_norm_sub_lt_annulus
 /-- **The neck estimates along a sequence.** Under the hypotheses on `ω`, `e`, `J`, `K_s`, `K_t`,
 `O` and `D` of `IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_sq_lt`, let `uₙ` be `C³`
 solutions of the Floer equation on open sets `Ωₙ ⊆ D` containing the annuli
-`aₙ / 4 ≤ |w - w₀ₙ| ≤ 2bₙ`, `0 < aₙ ≤ 3bₙ`, whose energies tend to `0`, with `bₙ² → 0`. Then along a
+`aₙ / 4 ≤ |w - w₀ₙ| ≤ 2bₙ`, `0 < aₙ ≤ 3bₙ`, whose energies and `bₙ²` are less than `1 / (n + 1)`,
+as in the contradiction arguments of the statements below. Then along a
 subsequence the images of the annuli `aₙ / 2 ≤ |w - w₀ₙ| ≤ 3bₙ / 2` have diameters through `e`
 tending to `0`, and there is a constant `K` such that eventually, if `aₙ ≤ bₙ`, the energy of the
 neck `aₙ ≤ |w - w₀ₙ| ≤ bₙ` is at most `K` times the sum of the energies of its collars
@@ -592,7 +593,7 @@ inner circles have small image, and an annulus mapped into the ball has small im
 (`IsNondegenerate.exists_pos_forall_exists_pos_forall_norm_sub_lt_annulus_inChartAt`). There the
 collar estimate in a chart applies
 (`IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_le_inChartAt`). -/
-private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto
+private theorem IsNondegenerate.exists_strictMono_annulus_of_lt_one_div
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) {O D : Set (ℝ × ℝ)} (hO : IsOpen O) (hD : IsCompact D) (hDO : D ⊆ O)
     (hJ : ∀ α, ContDiffOn ℝ 2 (Floer.almostComplexInChartAt I α J) (O ×ˢ (extChartAt I α).target))
@@ -611,9 +612,9 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto
       (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
     (hAΩ : ∀ n, ∀ w ∈ {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
       equivRealProdCLM w ∈ Ω n)
-    (hE : Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
-      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0))
-    (hb : Tendsto (fun n ↦ b n ^ 2) atTop (𝓝 0)) :
+    (hE : ∀ n : ℕ, ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < 1 / (n + 1))
+    (hb : ∀ n : ℕ, b n ^ 2 < 1 / (n + 1)) :
     ∃ σ : ℕ → ℕ, StrictMono σ ∧
       (∀ ε > 0, ∀ᶠ k in atTop,
         ∀ w₁ ∈ {w : ℂ | a (σ k) / 2 ≤ ‖w - w₀ (σ k)‖ ∧ ‖w - w₀ (σ k)‖ ≤ 3 * b (σ k) / 2},
@@ -643,8 +644,11 @@ private theorem IsNondegenerate.exists_strictMono_annulus_of_tendsto
     (hecont.isClosedEmbedding he_inj).isInducing.tendsto_nhds_iff.2
       ((continuous_fst.tendsto _).comp hlim)
   have hz : Tendsto (fun k ↦ L' (p (σ k))) atTop (𝓝 z₁) := (continuous_snd.tendsto _).comp hlim
-  have hEσ := hE.comp hσ.tendsto_atTop
-  have hb2 := hb.comp hσ.tendsto_atTop
+  have hEσ := (squeeze_zero (fun n ↦ hω.setIntegral_floerEnergyDensity_annulus_nonneg hDO hJt
+    (hΩD n) (hfl n) (hAΩ n)) (fun n ↦ (hE n).le) tendsto_one_div_add_atTop_nhds_zero_nat).comp
+      hσ.tendsto_atTop
+  have hb2 := (squeeze_zero (fun n ↦ sq_nonneg (b n)) (fun n ↦ (hb n).le)
+    tendsto_one_div_add_atTop_nhds_zero_nat).comp hσ.tendsto_atTop
   have hbσ : Tendsto (fun k ↦ b (σ k)) atTop (𝓝 0) := by
     have h := hb2.sqrt
     rw [Real.sqrt_zero] at h
@@ -745,15 +749,9 @@ theorem IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_sq_lt
   by_contra! h
   choose u Ω w₀ a b ha hΩ hΩD hu hfl hAΩ hE hb w₁ hw₁ w₂ hw₂ hdist using
     fun n : ℕ ↦ h (1 / (n + 1)) Nat.one_div_pos_of_nat
-  have hE0 : Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
-      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0) :=
-    squeeze_zero (fun n ↦ hω.setIntegral_floerEnergyDensity_annulus_nonneg hDO hJt (hΩD n) (hfl n)
-      (hAΩ n)) (fun n ↦ (hE n).le) tendsto_one_div_add_atTop_nhds_zero_nat
-  have hbt : Tendsto (fun n ↦ b n ^ 2) atTop (𝓝 0) := squeeze_zero (fun n ↦ sq_nonneg (b n))
-    (fun n ↦ (hb n).le) tendsto_one_div_add_atTop_nhds_zero_nat
-  obtain ⟨σ, -, hdiam, -⟩ := hω.exists_strictMono_annulus_of_tendsto he he_inj hO hD hDO hJ hXs
+  obtain ⟨σ, -, hdiam, -⟩ := hω.exists_strictMono_annulus_of_lt_one_div he he_inj hO hD hDO hJ hXs
     hXt hJt hc hJc hBs hBt ha
-    (fun n ↦ by linarith [(hw₁ n).1, (hw₁ n).2]) hΩ hΩD hu hfl hAΩ hE0 hbt
+    (fun n ↦ by linarith [(hw₁ n).1, (hw₁ n).2]) hΩ hΩD hu hfl hAΩ hE hb
   obtain ⟨k, hk⟩ := (hdiam ε hε).exists
   exact (hdist (σ k)).not_gt (hk _ (hw₁ _) _ (hw₂ _))
 
@@ -800,15 +798,9 @@ theorem IsNondegenerate.exists_pos_exists_forall_setIntegral_annulus_le_add_sq
         ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) :=
     hω.setIntegral_floerEnergyDensity_annulus_nonneg hDO hJt (hΩD n) (hfl n)
       fun w hw ↦ hAΩ n w ⟨h₁.trans hw.1, hw.2.trans h₂⟩
-  have hE0 : Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
-      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0) :=
-    squeeze_zero (fun n ↦ hρ0 le_rfl le_rfl) (fun n ↦ (hE n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat
-  have hbt : Tendsto (fun n ↦ b n ^ 2) atTop (𝓝 0) := squeeze_zero (fun n ↦ sq_nonneg (b n))
-    (fun n ↦ (hb n).le) tendsto_one_div_add_atTop_nhds_zero_nat
-  obtain ⟨σ, hσ, -, K, hK⟩ := hω.exists_strictMono_annulus_of_tendsto he he_inj hO hD hDO hJ hXs
+  obtain ⟨σ, hσ, -, K, hK⟩ := hω.exists_strictMono_annulus_of_lt_one_div he he_inj hO hD hDO hJ hXs
     hXt hJt hc hJc hBs hBt ha
-    (fun n ↦ by linarith [ha n, hab n]) hΩ hΩD hu hfl hAΩ hE0 hbt
+    (fun n ↦ by linarith [ha n, hab n]) hΩ hΩD hu hfl hAΩ hE hb
   obtain ⟨k, hk, hkK⟩ := (hK.and (eventually_ge_atTop ⌈K⌉₊)).exists
   have hak := ha (σ k)
   have habk := hab (σ k)

@@ -155,17 +155,16 @@ private theorem exists_rescaled_graph_of_floer (hc : 0 < c)
       hM _ (hK'mem z hz (u z) huK), hK'mem z hz (u z) huK⟩⟩
 
 omit [FiniteDimensional ℝ V] in
-/-- On a measurable subset `S` of the annulus `a / 2 ≤ |z - z₀| ≤ 3b / 2` on which `u` is `C³`, the
+/-- On a measurable subset `S` of the annulus `r₁ ≤ |z - z₀| ≤ r₂` on which `u` is `C³`, the
 rescaled graph `w ↦ (μ w, u w)` has energy `μ²` times the area of `S` plus the energy of `u`. -/
-private theorem setIntegral_graph_annulus_eq {u : ℂ → V} {z₀ : ℂ} {a b : ℝ} (μ : ℝ)
-    (hu : ∀ z ∈ {z : ℂ | a / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * b / 2}, ContDiffAt ℝ 3 u z)
-    {S : Set ℂ} (hS : MeasurableSet S)
-    (hSA : S ⊆ {z : ℂ | a / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * b / 2}) :
+private theorem setIntegral_graph_annulus_eq {u : ℂ → V} {z₀ : ℂ} {r₁ r₂ : ℝ} (μ : ℝ)
+    (hu : ∀ z ∈ {z : ℂ | r₁ ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ r₂}, ContDiffAt ℝ 3 u z)
+    {S : Set ℂ} (hS : MeasurableSet S) (hSA : S ⊆ {z : ℂ | r₁ ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ r₂}) :
     ∫ z in S, ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z 1‖ ^ 2 =
       μ ^ 2 * volume.real S + ∫ z in S, ‖fderiv ℝ u z 1‖ ^ 2 := by
-  have hA := isCompact_setOf_le_norm_sub_le z₀ (a / 2) (3 * b / 2)
+  have hA := isCompact_setOf_le_norm_sub_le z₀ r₁ r₂
   have hcont : ContinuousOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2)
-      {z : ℂ | a / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * b / 2} := fun z hz ↦
+      {z : ℂ | r₁ ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ r₂} := fun z hz ↦
     ((((hu z hz).fderiv_right (m := 2) (by norm_num)).continuousAt.clm_apply
       continuousAt_const).norm.pow 2).continuousWithinAt
   exact setIntegral_norm_fderiv_toLp_smul_prodMk_sq μ hS
@@ -417,13 +416,12 @@ theorem exists_pos_forall_norm_sub_lt_annulus (hc : 0 < c)
   for the graph is continuous in `x` and vanishes at `0`. -/
   set g : ℝ → ℝ := fun x ↦ 6 * (π + 1) * ((1 + M) * √(μ ^ 2 + 1) * x) +
     2 * ((1 + M) * (2 * π + (1 + M) ^ 2 / c') * √(32 * (μ ^ 2 * π * x ^ 2 + x) / π))
-  have hlt {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) {β : ℝ} (hβ : 0 < β) :
-      ∀ᶠ x in 𝓝[>] 0, f x < β :=
-    ((hf.tendsto 0).mono_left nhdsWithin_le_nhds).eventually (hf0 ▸ gt_mem_nhds hβ)
-  have hpos : ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x := self_mem_nhdsWithin
-  obtain ⟨x, hx, hxδ', hgx⟩ := (hpos.and
-    ((hlt (f := fun x ↦ μ ^ 2 * π * x ^ 2 + x) (by fun_prop) (by simp) hδ').and
-      (hlt (f := g) (by fun_prop) (by simp [g]) hε))).exists
+  obtain ⟨x, hx, hxδ', hgx⟩ :=
+    ((show ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x from self_mem_nhdsWithin).and
+      ((((show Continuous fun x ↦ μ ^ 2 * π * x ^ 2 + x by fun_prop).tendsto' 0 0
+        (by simp)).mono_left nhdsWithin_le_nhds).eventually_lt_const hδ' |>.and
+      ((((show Continuous g by fun_prop).tendsto' 0 0 (by simp [g])).mono_left
+        nhdsWithin_le_nhds).eventually_lt_const hε))).exists
   refine ⟨x, hx, fun u z₀ a b ha hAD hu hF huK hE hb hd w₁ hw₁ w₂ hw₂ ↦ ?_⟩
   set A := {z : ℂ | a ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ b}
   set G : ℂ → WithLp 2 (ℂ × V) := fun w ↦ WithLp.toLp 2 (μ • w, u w)
@@ -433,10 +431,7 @@ theorem exists_pos_forall_norm_sub_lt_annulus (hc : 0 < c)
   have hAc := isCompact_setOf_le_norm_sub_le z₀ a b
   -- The energy of the graph is `μ²` times the area of the annulus plus that of `u`.
   have hEG : ∫ z in A, ‖fderiv ℝ G z 1‖ ^ 2 < μ ^ 2 * π * x ^ 2 + x := by
-    rw [setIntegral_norm_fderiv_toLp_smul_prodMk_sq μ hAc.isClosed.measurableSet
-      hAc.measure_lt_top.ne (fun z hz ↦ (hu z hz).differentiableAt (by norm_num))
-      (ContinuousOn.integrableOn_compact hAc fun z hz ↦ ((((hu z hz).fderiv_right (m := 2)
-        (by norm_num)).continuousAt.clm_apply continuousAt_const).norm.pow 2).continuousWithinAt)]
+    rw [setIntegral_graph_annulus_eq μ hu hAc.isClosed.measurableSet subset_rfl]
     have hV : volume.real A ≤ π * b ^ 2 := Complex.volume_real_setOf_le_norm_sub_le_le z₀ le_rfl
     have hbx : b ^ 2 ≤ x ^ 2 := pow_le_pow_left₀ hb0 hb.le 2
     nlinarith [mul_le_mul_of_nonneg_left (hV.trans (mul_le_mul_of_nonneg_left hbx pi_pos.le))

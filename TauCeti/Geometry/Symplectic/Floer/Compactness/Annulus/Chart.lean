@@ -735,14 +735,14 @@ theorem IsNondegenerate.exists_pos_forall_exists_pos_forall_norm_sub_lt_annulus_
     (by positivity : 0 < ε / (‖(T.symm : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) →L[ℝ] E)‖ + 1))
   /- Small bounds on `e(u)` give small bounds on the coordinate density `‖∂ₛv‖² ≤ A₁ e(u) + A₁`;
   the thresholds are continuous in `x` and vanish at `0`. -/
-  have hlt {f : ℝ → ℝ} (hf : Continuous f) (hf0 : f 0 = 0) {β : ℝ} (hβ : 0 < β) :
-      ∀ᶠ x in 𝓝[>] 0, f x < β :=
-    ((hf.tendsto 0).mono_left nhdsWithin_le_nhds).eventually (hf0 ▸ gt_mem_nhds hβ)
-  have hpos : ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x := self_mem_nhdsWithin
-  obtain ⟨δ, hδ, hδb, hδE, hδd⟩ := (hpos.and ((hlt (f := id) continuous_id rfl hδA).and
-    ((hlt (f := fun x ↦ (A₁ + A₁ + 1) * (π * x ^ 2 + x)) (by fun_prop) (by simp) hδA).and
-      (hlt (f := fun x ↦ A₁ * x + A₁ * x ^ 2) (by fun_prop) (by simp)
-        (by positivity : 0 < δA ^ 2))))).exists
+  obtain ⟨δ, hδ, hδb, hδE, hδd⟩ :=
+    ((show ∀ᶠ x in 𝓝[>] (0 : ℝ), 0 < x from self_mem_nhdsWithin).and
+      ((show ∀ᶠ x in 𝓝[>] (0 : ℝ), x < δA from nhdsWithin_le_nhds (gt_mem_nhds hδA)).and
+      ((((show Continuous fun x ↦ (A₁ + A₁ + 1) * (π * x ^ 2 + x) by fun_prop).tendsto' 0 0
+        (by simp)).mono_left nhdsWithin_le_nhds).eventually_lt_const hδA |>.and
+      ((((show Continuous fun x ↦ A₁ * x + A₁ * x ^ 2 by fun_prop).tendsto' 0 0
+        (by simp)).mono_left nhdsWithin_le_nhds).eventually_lt_const
+          (by positivity : 0 < δA ^ 2))))).exists
   refine ⟨δ, hδ, fun u U w₀ a b ha hU hu hfl hAU hAK hint hE hb hd w₁ hw₁ w₂ hw₂ ↦ ?_⟩
   set A := {w : ℂ | a ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ b}
   set v : ℂ → EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) :=
