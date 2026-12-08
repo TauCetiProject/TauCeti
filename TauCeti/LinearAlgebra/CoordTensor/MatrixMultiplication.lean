@@ -104,10 +104,6 @@ theorem coeff_mmRect (x : ∀ p, Fin ((mmRect F a b c).dim p)) :
           (x 2).modNat = (x 0).divNat then 1 else 0 :=
   mmRectArray_apply F a b c (x 0) (x 1) (x 2)
 
-end Defs
-
-variable [CommSemiring F]
-
 /-- `⟨b, c, a⟩` is `⟨a, b, c⟩` with its parties rotated: its coordinate at `(y, z, x)` is the
 coordinate of `⟨a, b, c⟩` at `(x, y, z)`. -/
 theorem mmRect_rotate_eq :
@@ -117,11 +113,6 @@ theorem mmRect_rotate_eq :
   funext y z x
   unfold mmRectArray
   exact if_congr (by tauto) rfl rfl
-
-/-- Rotating the sizes, `⟨b, c, a⟩` has the tensor rank of `⟨a, b, c⟩`. -/
-theorem tensorRank_mmRect_rotate :
-    (mmRect F b c a).tensorRank = (mmRect F a b c).tensorRank := by
-  rw [mmRect_rotate_eq, tensorRank_ofArray3_rotate, mmRect_eq_ofArray3]
 
 /-- `⟨c, b, a⟩` is `⟨a, b, c⟩` with its first two parties exchanged and the two components of
 each index exchanged: as `(XY)ᵀ = YᵀXᵀ`, its coordinate at `(v, u, w)` is the coordinate of
@@ -134,6 +125,15 @@ theorem mmRect_reverse_eq :
   funext v u w
   simp only [mmRectArray, Fin.divNat_finMulCommEquiv, Fin.modNat_finMulCommEquiv]
   exact if_congr (by tauto) rfl rfl
+
+end Defs
+
+variable [CommSemiring F]
+
+/-- Rotating the sizes, `⟨b, c, a⟩` has the tensor rank of `⟨a, b, c⟩`. -/
+theorem tensorRank_mmRect_rotate :
+    (mmRect F b c a).tensorRank = (mmRect F a b c).tensorRank := by
+  rw [mmRect_rotate_eq, tensorRank_ofArray3_rotate, mmRect_eq_ofArray3]
 
 /-- Reversing the sizes, `⟨c, b, a⟩` has the tensor rank of `⟨a, b, c⟩`. -/
 theorem tensorRank_mmRect_reverse :
