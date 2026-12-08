@@ -27,6 +27,10 @@ members of concrete families of distributions.
 * `TauCeti.measurable_tilted` and `MeasureTheory.Measure.measurable_tilted`: a jointly measurable
   family of potentials tilts an s-finite kernel, or any fixed measure (s-finite or not), into a
   measurable family of measures for the Giry measurable structure.
+* `MeasureTheory.Measure.withDensity_tilted_exp_neg`: a tilt is undone by the density
+  `exp (-f x) * ∫ y, exp (f y) ∂μ`, so `μ` is recovered from `μ.tilted f`; in particular a measure
+  with an integrable exponential weight is σ-finite
+  (`MeasureTheory.Measure.sigmaFinite_of_integrable_exp`).
 -/
 
 public section
@@ -110,5 +114,29 @@ theorem measurable_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace 
   · have h0 (b : β) : μ.tilted (f b) = 0 := tilted_of_not_integrable fun hint ↦
       hμ (sfinite_of_absolutelyContinuous (absolutelyContinuous_tilted hint))
     simpa only [h0] using measurable_const
+
+/-- **A tilt is undone by the reciprocal weight.** If `exp ∘ f` is `μ`-integrable, weighting the
+tilted measure `μ.tilted f` by `exp (-f x) * ∫ y, exp (f y) ∂μ` gives back `μ`. -/
+theorem withDensity_tilted_exp_neg {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
+    (hf : Integrable (fun x ↦ exp (f x)) μ) :
+    (μ.tilted f).withDensity (fun x ↦ ENNReal.ofReal (exp (-f x) * ∫ y, exp (f y) ∂μ)) = μ := by
+  rcases eq_zero_or_neZero μ with rfl | hμ
+  · simp
+  have hZ := integral_exp_pos hf
+  have hfm : AEMeasurable f μ := aemeasurable_of_aemeasurable_exp hf.1.aemeasurable
+  rw [Measure.tilted, ← withDensity_mul₀ (by fun_prop) (by fun_prop)]
+  conv_rhs => rw [← withDensity_one (μ := μ)]
+  congr 1
+  funext x
+  rw [Pi.mul_apply, ← ENNReal.ofReal_mul (by positivity), Pi.one_apply, ← ENNReal.ofReal_one]
+  congr 1
+  rw [exp_neg]
+  field_simp
+
+/-- A measure for which some exponential weight `exp ∘ f` is integrable is σ-finite. -/
+theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {f : α → ℝ} (hf : Integrable (fun x ↦ exp (f x)) μ) : SigmaFinite μ := by
+  rw [← withDensity_tilted_exp_neg hf]
+  infer_instance
 
 end MeasureTheory.Measure
