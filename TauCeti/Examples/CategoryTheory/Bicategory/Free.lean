@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Free
-public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
+public import TauCeti.CategoryTheory.Bicategory.Free
 public import Mathlib.Combinatorics.Quiver.SingleObj
 
 /-!
@@ -39,10 +38,9 @@ def loop : point ⟶ point :=
 
 /-- Reassociation changes the inductive expression for the triple composite. -/
 theorem comp_comp_ne_comp_comp : (loop ≫ loop) ≫ loop ≠ loop ≫ (loop ≫ loop) := by
-  intro h
-  -- Unfold the free composition to distinguish its formal constructors.
-  simp only [loop, ← FreeBicategory.comp_def] at h
-  cases h
+  simpa only [loop, FreeBicategory.of] using
+    (FreeBicategory.of_map_comp_assoc_ne (Q := Quiver.SingleObj Unit)
+      (f := ()) (g := ()) (h := ()))
 
 /-- The two unequal composites are nevertheless isomorphic in the hom-category. -/
 theorem nonempty_iso : Nonempty (((loop ≫ loop) ≫ loop) ≅ (loop ≫ (loop ≫ loop))) :=
@@ -58,10 +56,5 @@ theorem not_exists_category :
     point point point point
   rw [hC] at h
   exact comp_comp_ne_comp_comp (h loop loop loop)
-
-/-- The free bicategory on the loop is not a strict bicategory. -/
-theorem not_strict : ¬ Bicategory.Strict (FreeBicategory (Quiver.SingleObj Unit)) := by
-  intro h
-  exact comp_comp_ne_comp_comp (h.assoc loop loop loop)
 
 end TauCeti.Examples.FreeLoopBicategory
