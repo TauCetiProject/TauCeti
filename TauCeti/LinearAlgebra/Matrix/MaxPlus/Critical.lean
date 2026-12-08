@@ -263,13 +263,13 @@ theorem cycleWeight_eq_zero_of_isCriticalArc [Finite n] (h0 : IsGreatest A.cycle
   have hx0 : kleenePlus A (c 0) (c 0) = 0 :=
     (kleenePlus_apply_self_eq_zero_iff h0 _).mpr ⟨_, hc 0⟩
   -- The column at `c 0` is finite along `c`, by saturation of the critical arcs.
-  have hfin' (t : Fin (k + 1)) : kleenePlus A (c t) (c 0) ≠ ⊥ := by
+  have hfin (t : Fin (k + 1)) : kleenePlus A (c t) (c 0) ≠ ⊥ := by
     induction t using Fin.induction with
     | zero => simp [hx0]
     | succ t ih =>
       rw [← apply_add_eq_of_isCriticalArc h0 hx (hc _), Fin.coeSucc_eq_succ] at ih
       exact (WithBot.add_ne_bot.mp ih).2
-  simpa using A.cycleWeight_eq_of_saturated (μ := 0) (x := fun l ↦ kleenePlus A l (c 0)) c hfin'
+  simpa using A.cycleWeight_eq_of_saturated (μ := 0) (x := fun l ↦ kleenePlus A l (c 0)) c hfin
     fun t ↦ by
       rw [WithBot.coe_zero, zero_add]
       exact apply_add_eq_of_isCriticalArc h0 hx (hc t)
@@ -336,21 +336,19 @@ theorem kleenePlus_col_eq_of_reflTransGen (h0 : IsGreatest A.cycleMeans 0) {i j 
   have hA := mpPow_succ_apply_self_nonpos h0.2
   have hii := (kleenePlus_apply_self_eq_zero_iff h0 i).mpr hi
   have hx (u v : n) := A.apply_add_kleenePlus_le hA u v i
-  -- Along the walk, the column at `i` stays finite and `A⁺ i j + A⁺ j i` stays nonnegative.
-  have key : kleenePlus A j i ≠ ⊥ ∧ 0 ≤ kleenePlus A i j + kleenePlus A j i := by
+  -- Along the walk of critical arcs, `A⁺ i j + A⁺ j i` stays nonnegative.
+  have key : 0 ≤ kleenePlus A i j + kleenePlus A j i := by
     induction hij with
     | refl => simp [hii]
     | @tail j m _ hjm ih =>
-      have hsat := apply_add_eq_of_isCriticalArc h0 hx hjm
-      refine ⟨(WithBot.add_ne_bot.mp (hsat ▸ ih.1)).2, ih.2.trans ?_⟩
-      rw [← hsat, ← add_assoc]
+      refine ih.trans ?_
+      rw [← apply_add_eq_of_isCriticalArc h0 hx hjm, ← add_assoc]
       gcongr
       exact le_trans (by gcongr; exact A.self_le_kleenePlus j m)
         (A.kleenePlus_add_kleenePlus_le hA i j m)
   have hzero : kleenePlus A i j + kleenePlus A j i = 0 :=
     le_antisymm ((A.kleenePlus_add_kleenePlus_le hA i j i).trans
-      (A.kleenePlus_apply_self_nonpos hA i))
-      key.2
+      (A.kleenePlus_apply_self_nonpos hA i)) key
   refine le_antisymm ?_ (A.kleenePlus_add_kleenePlus_le hA l i j)
   calc kleenePlus A l j = kleenePlus A l j + kleenePlus A j i + kleenePlus A i j := by
         rw [add_assoc, add_comm (kleenePlus A j i), hzero, add_zero]
