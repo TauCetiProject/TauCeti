@@ -10,8 +10,10 @@ public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.BigOperators.Interlacing
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Weighted
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Hoffman's bound on the chromatic number
@@ -126,14 +128,14 @@ private theorem transpose_classMatrix_mul_adjMatrix_mul_classMatrix_apply_self
     (G : SimpleGraph V) [DecidableRel G.Adj] (c : G.Coloring α) (u : V → ℝ)
     (j : {j // classNorm c u j ≠ 0}) :
     ((classMatrix c u)ᵀ * G.adjMatrix ℝ * classMatrix c u) j j = 0 := by
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, classMatrix_apply, sum_mul]
-  refine sum_eq_zero fun w _ ↦ sum_eq_zero fun v _ ↦ ?_
-  by_cases hvw : G.Adj v w
-  · by_cases hv : c v = j
-    · have hw : c w ≠ j := fun hw ↦ c.valid hvw (hv.trans hw.symm)
-      simp [hv, hw]
-    · simp [hv]
-  · simp [hvw]
+  -- The diagonal entry is the quadratic form of `A` at the column `j`, which is supported on the
+  -- independent colour class `j`.
+  refine Eq.trans ?_ ((isWeightedAdjMatrix_adjMatrix G).dotProduct_mulVec_eq_zero_of_isIndepSet
+    (c.isIndepSet_colorClass j) (v := fun v ↦ classMatrix c u v j) fun v hv ↦ ?_)
+  · rw [← conjTranspose_eq_transpose_of_trivial, conjTranspose_mul_mul_apply, star_trivial,
+      col_apply']
+  · have hcv : c v ≠ j := fun h ↦ hv (h ▸ c.mem_colorClass v)
+    simp [classMatrix_apply, hcv]
 
 omit [DecidableEq V] in
 /-- If `u ≠ 0`, then `u` does not vanish on some colour class. -/
@@ -148,10 +150,10 @@ end ClassCompression
 
 variable [Nonempty V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
-/-- For an eigenvector `u ≠ 0` of `λ₁` and any `c : V → α`, the largest eigenvalue of the
-compression of the adjacency matrix along `classMatrix c u` is at least `λ₁`. -/
+/-- Let `u` satisfy `A u = λ₁ u` and not vanish on some class `{v | c v = j}`. Then the largest
+eigenvalue of the compression of the adjacency matrix along `classMatrix c u` is at least `λ₁`. -/
 private theorem largestEigenvalue_le_eigenvalues₀_classMatrix {α : Type*} [Fintype α]
-    [DecidableEq α] (c : V → α) {u : V → ℝ} (hu0 : u ≠ 0)
+    [DecidableEq α] (c : V → α) {u : V → ℝ}
     (hu : G.adjMatrix ℝ *ᵥ u = G.largestEigenvalue • u) [Nonempty {j // classNorm c u j ≠ 0}] :
     G.largestEigenvalue ≤ (isHermitian_conjTranspose_mul_mul (classMatrix c u)
       (G.isHermitian_adjMatrix ℝ)).eigenvalues₀ ⟨0, Fintype.card_pos⟩ := by
@@ -162,8 +164,10 @@ private theorem largestEigenvalue_le_eigenvalues₀_classMatrix {α : Type*} [Fi
     have h : (S *ᵥ y) ⬝ᵥ (S *ᵥ y) = y ⬝ᵥ y := by
       rw [dotProduct_mulVec, vecMul_mulVec, transpose_classMatrix_mul_classMatrix, vecMul_one]
     rw [← h, hSy]
-  have hpos : 0 < y ⬝ᵥ y := hyy ▸ lt_of_le_of_ne (sum_nonneg fun _ _ ↦ mul_self_nonneg _)
-    (Ne.symm (dotProduct_self_eq_zero.not.mpr hu0))
+  have hy0 : y ≠ 0 := fun h ↦ (Classical.arbitrary {j // classNorm c u j ≠ 0}).property
+    (by simpa [y] using congrFun h (Classical.arbitrary _))
+  have hpos : 0 < y ⬝ᵥ y := lt_of_le_of_ne (sum_nonneg fun _ _ ↦ mul_self_nonneg _)
+    (Ne.symm (dotProduct_self_eq_zero.not.mpr hy0))
   -- `yᵀ (Sᵀ A S) y = uᵀ A u = λ₁ ‖u‖² = λ₁ ‖y‖²`, and the Rayleigh bound for `Sᵀ A S`.
   have hform : y ⬝ᵥ (Sᴴ * G.adjMatrix ℝ * S) *ᵥ y = G.largestEigenvalue * (y ⬝ᵥ y) := by
     have h : (S *ᵥ y) ⬝ᵥ (G.adjMatrix ℝ *ᵥ (S *ᵥ y)) = y ⬝ᵥ (Sᴴ * G.adjMatrix ℝ * S) *ᵥ y := by
@@ -199,7 +203,7 @@ private theorem exists_largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colora
   have := nonempty_classNorm_ne_zero c hu0
   have hS : (classMatrix c u)ᴴ * classMatrix c u = 1 := by
     rw [conjTranspose_eq_transpose_of_trivial, transpose_classMatrix_mul_classMatrix]
-  have hlam := G.largestEigenvalue_le_eigenvalues₀_classMatrix c hu0 hu
+  have hlam := G.largestEigenvalue_le_eigenvalues₀_classMatrix c hu
   have htr := G.sum_eigenvalues₀_classMatrix c u
   set μ := (isHermitian_conjTranspose_mul_mul (classMatrix c u)
     (G.isHermitian_adjMatrix ℝ)).eigenvalues₀
@@ -221,7 +225,7 @@ private theorem exists_largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colora
 
 /-- For `t ≤ n`, the indices split into `0`, the indices `j` with `n < j + t`, and the indices `j`
 with `0 < j` and `j + t ≤ n`. Since the eigenvalues sum to `0`, so do the three partial sums. -/
-private theorem largestEigenvalue_add_sum_add_sum {t : ℕ}
+private theorem largestEigenvalue_add_sum_add_sum_eq_zero {t : ℕ}
     (htn : t ≤ Fintype.card V) :
     G.largestEigenvalue + ∑ j ∈ univ.filter (fun j : Fin (Fintype.card V) ↦
         Fintype.card V < (j : ℕ) + t),
@@ -245,8 +249,8 @@ theorem largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colorable k)
         Fintype.card V < (j : ℕ) + k),
       G.adjEigenvalues j ≤ 0 := by
   obtain ⟨m, hmk, hmn, hm⟩ := G.exists_largestEigenvalue_add_sum_nonpos hk
-  have hsm := G.largestEigenvalue_add_sum_add_sum hmn
-  have hsk := G.largestEigenvalue_add_sum_add_sum hkn
+  have hsm := G.largestEigenvalue_add_sum_add_sum_eq_zero hmn
+  have hsk := G.largestEigenvalue_add_sum_add_sum_eq_zero hkn
   -- Shortening `λ₂ + ⋯ + λ_(n-m+1)` from its small end to `λ₂ + ⋯ + λ_(n-k+1)` keeps it
   -- nonnegative.
   have hpos := sum_nonneg_of_subset_of_sum_nonneg (f := G.adjEigenvalues)
