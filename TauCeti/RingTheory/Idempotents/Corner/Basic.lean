@@ -488,7 +488,10 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [Algebra R A
 `eAe →ₐ[R] e'Be'`: the ring map `IsIdempotentElem.cornerMap` is `R`-linear. -/
 def cornerAlgHom (f : A →ₐ[R] B) (h : f e = e') : he.Corner →ₐ[R] he'.Corner where
   __ := he.cornerMap he' (f : A →+* B).toNonUnitalRingHom h
-  commutes' r := Subtype.ext <| show f (r • e) = r • e' by rw [map_smul, h]
+  commutes' r := Subtype.ext <| by
+    calc
+      _ = f (algebraMap R he.Corner r).val := val_cornerMap he he' _ h _
+      _ = _ := by rw [Corner.val_algebraMap, Corner.val_algebraMap, map_smul, h]
 
 @[simp]
 theorem val_cornerAlgHom_apply (f : A →ₐ[R] B) (h : f e = e') (x : he.Corner) :

@@ -76,6 +76,22 @@ theorem degree_content (i : Fin n → I) : (content i).degree = n := by
   simp_rw [content_apply]
   rw [← Finset.card_eq_sum_card_image, Finset.card_univ, Fintype.card_fin]
 
+/-- A content is represented by a sequence of length `n` exactly when it has height `n`. -/
+@[simp]
+theorem exists_content_iff {ν : I →₀ ℕ} :
+    (∃ i : Fin n → I, content i = ν) ↔ ν.degree = n := by
+  constructor
+  · rintro ⟨i, rfl⟩
+    exact degree_content i
+  · intro hν
+    let l := ν.toMultiset.toList
+    have hl : l.length = n := by
+      simpa [l, Finsupp.card_toMultiset, Finsupp.sum, Finsupp.degree_apply] using hν
+    rw [← hl]
+    refine ⟨l.get, ?_⟩
+    rw [content, Fin.univ_val_map, List.ofFn_get]
+    simpa only [l, Multiset.coe_toList] using Finsupp.toMultiset_toFinsupp ν
+
 /-- Permuting the positions of a sequence does not change its content. -/
 @[simp]
 theorem content_comp_perm (i : Fin n → I) (w : Equiv.Perm (Fin n)) :
