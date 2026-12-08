@@ -167,6 +167,36 @@ theorem matrixMutationLeft_mul_apply {J : Type*} (A : Matrix I J ℤ) (i : I) (j
       by_cases hl : l = row k <;> simp [matrixMutationLeft_apply, hl, hi, Matrix.one_apply]
     simp [Matrix.mul_apply, hrow, add_mul, Finset.sum_add_distrib, ite_mul, hi, Matrix.one_apply]
 
+section Lattice
+
+omit [DecidableEq K] [Fintype K]
+
+/-- The signed left mutation factor acting on the lattice of Laurent exponents. -/
+noncomputable def latticeMutation : (I →₀ ℤ) →ₗ[ℤ] (I →₀ ℤ) :=
+  Matrix.toLin Finsupp.basisSingleOne Finsupp.basisSingleOne (matrixMutationLeft row B k ε)
+
+/-- In the standard basis, signed lattice mutation has matrix `matrixMutationLeft`. -/
+theorem toMatrix_latticeMutation :
+    LinearMap.toMatrix Finsupp.basisSingleOne Finsupp.basisSingleOne
+        (latticeMutation row B k ε) = matrixMutationLeft row B k ε := by
+  rw [latticeMutation, LinearMap.toMatrix_toLin]
+
+/-- Signed lattice mutation negates the selected coordinate and adds a multiple of it to each
+other coordinate. -/
+theorem latticeMutation_apply (a : I →₀ ℤ) (i : I) :
+    latticeMutation row B k ε a i =
+      if i = row k then -a (row k) else a i + a (row k) * (-ε * B i k)⁺ := by
+  have h := congrFun (Matrix.repr_toLin Finsupp.basisSingleOne Finsupp.basisSingleOne
+    (matrixMutationLeft row B k ε) a) i
+  simp only [Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply] at h
+  have hcol := congrArg (fun M : Matrix I Unit ℤ ↦ M i ())
+    (Matrix.replicateCol_mulVec (ι := Unit) (matrixMutationLeft row B k ε) (a : I → ℤ))
+  simp only [Matrix.replicateCol_apply] at hcol
+  rw [latticeMutation, h, hcol, matrixMutationLeft_mul_apply]
+  simp +contextual [mul_comm]
+
+end Lattice
+
 omit [DecidableEq I] [Fintype I] in
 /-- Right multiplication by `Fε` negates the selected column and adds a multiple of that
 column to every other column. -/

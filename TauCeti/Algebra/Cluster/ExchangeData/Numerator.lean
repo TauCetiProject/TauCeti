@@ -74,8 +74,8 @@ theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
         ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
-/-- The `l`-th exchange numerator exponent splits into `l` times the divided column plus
-the degree times its negative part. -/
+/-- The `l`-th exchange exponent plus the unit vector at `row k` equals `l` times the divided
+column plus the degree times its negative part. -/
 theorem exchangeExponent_add_single [Finite I] (d : ExchangeData 𝕂 row) (k : K) {l : ℕ}
     (hl : l ≤ (d.polynomial k).degree) :
     d.exchangeExponent k l + Finsupp.single (row k) 1 =

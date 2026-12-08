@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
-import Mathlib.Algebra.Order.Monoid.Submonoid
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 import TauCeti.Algebra.Cluster.Replacement
@@ -41,30 +40,15 @@ namespace TauCeti
 
 namespace ExchangeData
 
-variable {R I K : Type*} [CommSemiring R] [Finite I] [DecidableEq I] [DecidableEq K]
+variable {R I K : Type*} [CommSemiring R] [Fintype I] [DecidableEq I] [DecidableEq K]
   {row : K ↪ I} {d : ExchangeData R row} {k j : K}
-
-omit [DecidableEq K] in
-/-- Substitution of the leading monomial for the selected coordinate, on exponents. -/
-private noncomputable def replaceExponent (d : ExchangeData R row) (k : K) (a : I →₀ ℤ) :
-    I →₀ ℤ :=
-  a.erase (row k) + a (row k) • d.exchangeExponent k (d.polynomial k).degree
-
-omit [DecidableEq I] [DecidableEq K] in
-private theorem replaceExponent_apply_row (d : ExchangeData R row) (k : K) (a : I →₀ ℤ) :
-    replaceExponent d k a (row k) = -a (row k) := by
-  simp [replaceExponent]
-
-omit [DecidableEq I] [DecidableEq K] in
-private theorem replaceExponent_apply_of_ne (d : ExchangeData R row) (k : K) (a : I →₀ ℤ)
-    {i : I} (hi : i ≠ row k) :
-    replaceExponent d k a i = a i + a (row k) * (d.exchange.matrix i k)⁺ := by
-  simp [replaceExponent, Finsupp.erase_ne hi, hi]
 
 private theorem replacement_shift (c : CoefficientSystem R R) (hj : j ≠ k)
     (h : 0 < d.dividedColumn j (row k)) {l : ℕ} (hl : l ≤ (d.polynomial j).degree) :
-    replaceExponent d k ((d.mutation c k).exchangeExponent j l) - d.exchangeExponent j l =
-      replaceExponent d k ((d.mutation c k).exchangeExponent j 0) - d.exchangeExponent j 0 := by
+    latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j l) -
+        d.exchangeExponent j l =
+      latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j 0) -
+        d.exchangeExponent j 0 := by
   have hl' : l ≤ ((d.mutation c k).polynomial j).degree := by simpa using hl
   -- Substitution changes the exponent in the selected row to the negative of its new value.
   -- In each other row its added term cancels the slope change from matrix mutation.
@@ -72,7 +56,7 @@ private theorem replacement_shift (c : CoefficientSystem R R) (hj : j ≠ k)
   simp only [Finsupp.sub_apply]
   by_cases hi : i = row k
   · subst i
-    simp only [replaceExponent_apply_row, exchangeExponent_apply_eq_zero_add _ _ hl,
+    simp only [latticeMutation_apply, ite_true, exchangeExponent_apply_eq_zero_add _ _ hl,
       exchangeExponent_apply_eq_zero_add _ _ hl', dividedColumn_mutation_row]
     ring
   · have hcol : (d.mutation c k).dividedColumn j i = d.dividedColumn j i +
@@ -82,21 +66,21 @@ private theorem replacement_shift (c : CoefficientSystem R R) (hj : j ≠ k)
         ((d.polynomial k).degree : ℤ) * (d.dividedColumn k i)⁺ = (d.exchange.matrix i k)⁺ := by
       rw [← d.exchangeExponent_degree_apply_of_ne k hi, d.exchangeExponent_apply_of_ne k _ hi,
         Nat.sub_self, Nat.cast_zero, zero_mul, add_zero]
-    simp only [replaceExponent_apply_of_ne _ _ _ hi,
+    simp only [latticeMutation_apply, ite_eq_right hi, neg_neg, one_mul,
       exchangeExponent_apply_eq_zero_add _ _ hl, exchangeExponent_apply_eq_zero_add _ _ hl',
       dividedColumn_mutation_row, hcol, hpos]
     ring
 
 private theorem replacement_shift_apply_second (c : CoefficientSystem R R) (hj : j ≠ k)
     (h : 0 < d.dividedColumn j (row k)) :
-    (replaceExponent d k ((d.mutation c k).exchangeExponent j 0) -
+    (latticeMutation row d.exchange.matrix k (-1) ((d.mutation c k).exchangeExponent j 0) -
       d.exchangeExponent j 0) (row j) = 0 := by
   have hz : (d.exchange.matrix (row j) k)⁺ = 0 := by
     rw [← d.mul_dividedColumn k (row j)]
     exact posPart_eq_zero.mpr
       (mul_nonpos_of_nonneg_of_nonpos (d.degree_pos_int k).le
         ((d.dividedColumn_row_pos_iff j k).mp h).le)
-  simp [replaceExponent_apply_of_ne _ _ _ (row.injective.ne hj), hz]
+  simp [latticeMutation_apply, row.injective.ne hj, hz]
 
 end ExchangeData
 
@@ -139,7 +123,7 @@ private theorem leadingExchangeTerm_pow_mul_replacementCoeff
     {a : I →₀ ℤ} {m : ℕ} (hm : a (row k) = m) :
     s.leadingExchangeTerm k ^ m * replacementCoeff s k a =
       (s.state.polynomial k).coeff (s.state.polynomial k).degree ^ m •
-        (s.chart.monomial (s.state.replaceExponent k a) : B) := by
+        (s.chart.monomial (latticeMutation row s.state.exchange.matrix k (-1) a) : B) := by
   classical
   have hpair (b : I →₀ ℤ) :
       s.form (m • s.state.exchangeExponent k (s.state.polynomial k).degree) b =
@@ -147,8 +131,11 @@ private theorem leadingExchangeTerm_pow_mul_replacementCoeff
     rw [← Nat.cast_smul_eq_nsmul ℤ, map_smul, LinearMap.smul_apply, smul_eq_mul]
   have hexp :
       m • s.state.exchangeExponent k (s.state.polynomial k).degree + a.erase (row k) =
-        s.state.replaceExponent k a := by
-    rw [ExchangeData.replaceExponent, hm, Nat.cast_smul_eq_nsmul, add_comm]
+        latticeMutation row s.state.exchange.matrix k (-1) a := by
+    ext i
+    obtain rfl | hi := eq_or_ne i (row k)
+    · simp [latticeMutation_apply, hm]
+    · simp [latticeMutation_apply, Finsupp.erase_ne hi, hi, hm, add_comm, mul_comm]
   simp only [leadingExchangeTerm, exchangeTerm, smul_pow, s.chart.val_monomial_pow s.isAlt,
     replacementCoeff, smul_mul_assoc, mul_smul_comm, s.chart.val_monomial_mul, hm, hpair, hexp]
   rw [smul_comm ((u ^ (-(↑m * s.form _ _)) : Rˣ) : R)]
@@ -193,7 +180,7 @@ private theorem leading_substitution (h : s.IsMutation k t) (hj : j ≠ k)
     let a := t.state.exchangeExponent j l
     s.leadingExchangeTerm k ^ (N - l * b) *
         ((t.state.polynomial j).coeff l • replacementCoeff s k a) =
-      let δ := s.state.replaceExponent k (t.state.exchangeExponent j 0) -
+      let δ := latticeMutation row s.state.exchange.matrix k (-1) (t.state.exchangeExponent j 0) -
         s.state.exchangeExponent j 0
       let q := (s.state.polynomial k).coeff (s.state.polynomial k).degree ^ N *
         ((u ^ (-s.form δ (s.state.exchangeExponent j 0)) : Rˣ) : R)
@@ -202,10 +189,12 @@ private theorem leading_substitution (h : s.IsMutation k t) (hj : j ≠ k)
   set b := (s.state.dividedColumn j (row k)).toNat
   set N := (s.state.polynomial j).degree * b
   set a := t.state.exchangeExponent j l
-  set δ := s.state.replaceExponent k (t.state.exchangeExponent j 0) - s.state.exchangeExponent j 0
+  set δ := latticeMutation row s.state.exchange.matrix k (-1) (t.state.exchangeExponent j 0) -
+    s.state.exchangeExponent j 0
   have ha := (replacement_exponents h hj hp hl).2
   have hN : l * b ≤ N := Nat.mul_le_mul_right b hl
-  have hshift : s.state.replaceExponent k a = δ + s.state.exchangeExponent j l := by
+  have hshift : latticeMutation row s.state.exchange.matrix k (-1) a =
+      δ + s.state.exchangeExponent j l := by
     apply eq_add_of_sub_eq
     simpa only [a, δ, h.state_eq] using
       ExchangeData.replacement_shift (CoefficientSystem.trivial R) hj hp hl
@@ -256,36 +245,26 @@ variable {R I K D : Type*} [CommRing R] [Fintype I] [DecidableEq I] [DecidableEq
   [DivisionRing D] [Algebra R D] {row : K ↪ I} {u : Rˣ}
   {p q : Seed (CoefficientSystem.trivial R) row u D} {k j : K}
 
-/-- Exponents vanishing at both mutable rows `row k` and `row j`. -/
-private noncomputable abbrev pairLattice (row : K ↪ I) (k j : K) : AddSubgroup (I →₀ ℤ) :=
-  (Finsupp.applyAddHom (row k)).ker ⊓ (Finsupp.applyAddHom (row j)).ker
-
-/-- Exponents vanishing at `row k` and nonnegative at `row j`. -/
-private noncomputable abbrev pairHalfspace (row : K ↪ I) (k j : K) : AddSubmonoid (I →₀ ℤ) :=
-  (Finsupp.applyAddHom (row k)).ker.toAddSubmonoid ⊓
-    (AddSubmonoid.nonneg ℤ).comap (Finsupp.applyAddHom (row j))
-
-omit [Fintype I] [DecidableEq I] [DecidableEq K] in
-private theorem mem_pairLattice {a : I →₀ ℤ} :
-    a ∈ pairLattice row k j ↔ a (row k) = 0 ∧ a (row j) = 0 := by
-  simp [pairLattice]
-
-omit [Fintype I] [DecidableEq I] [DecidableEq K] in
-private theorem mem_pairHalfspace {a : I →₀ ℤ} :
-    a ∈ pairHalfspace row k j ↔ a (row k) = 0 ∧ 0 ≤ a (row j) := by
-  simp [pairHalfspace]
+open BasedChart (pairLattice pairHalfspace mem_pairLattice mem_pairHalfspace)
 
 omit [DecidableEq K] in
 private theorem pairHalfspace_le_closure (p : Seed (CoefficientSystem.trivial R) row u D) :
-    (p.chart.subalgebra (pairHalfspace row k j)).toSubring ≤
+    (p.chart.subalgebra (pairHalfspace (row k) (row j))).toSubring ≤
       Subring.closure (insert (p.chart.monomial (Finsupp.single (row j) 1) : D)
-        (p.chart.subalgebra (pairLattice row k j) : Set D)) := by
-  have off_row {a : I →₀ ℤ} (ha : a ∈ pairHalfspace row k j)
+        (p.chart.subalgebra (pairLattice (row k) (row j)) : Set D)) := by
+  have off_row {a : I →₀ ℤ} (ha : a ∈ pairHalfspace (row k) (row j))
       {i : I} (hi : a i ≠ 0) : i ≠ row k := fun heq ↦ hi (heq ▸ (mem_pairHalfspace.mp ha).1)
-  exact p.chart.toSubring_subalgebra_le_closure_coordinate p.isAlt (pairHalfspace row k j)
-    (pairLattice row k j) (row j) (fun _ ha ↦ (mem_pairHalfspace.mp ha).2)
+  have hle := p.chart.subalgebra_le_adjoin_coordinate p.isAlt (pairHalfspace (row k) (row j))
+    (pairLattice (row k) (row j)) (row j) (fun _ ha ↦ (mem_pairHalfspace.mp ha).2)
     (fun _ ha i hij hi ↦ mem_pairLattice.mpr (by simp [off_row ha hi.ne', hij]))
     (fun _ ha i hij hi ↦ mem_pairLattice.mpr (by simp [off_row ha hi.ne, hij]))
+  let C := p.chart.subalgebra (pairLattice (row k) (row j))
+  let z := (p.chart.monomial (Finsupp.single (row j) 1) : D)
+  have hunion : Set.range (algebraMap R D) ∪ insert z (C : Set D) = insert z (C : Set D) :=
+    Set.union_eq_right.mpr fun _ ⟨r, hr⟩ ↦ Set.mem_insert_of_mem _ (hr ▸ C.algebraMap_mem r)
+  dsimp only [z, C] at hunion
+  intro x hx
+  simpa only [← Subalgebra.mem_toSubring, Algebra.adjoin_eq_ring_closure, hunion] using hle hx
 
 omit [DecidableEq K] in
 private theorem first_exchange_exponent_support (p : Seed (CoefficientSystem.trivial R) row u D)
@@ -301,7 +280,7 @@ omit [DecidableEq K] in
 private theorem exchangeTerm_mul_coordinate_mem (p : Seed (CoefficientSystem.trivial R) row u D)
     (hp : 0 < p.state.dividedColumn j (row k)) (l : ℕ) :
     exchangeTerm p k l * p.chart.monomial (Finsupp.single (row k) 1) ∈
-      p.chart.subalgebra (pairHalfspace row k j) := by
+      p.chart.subalgebra (pairHalfspace (row k) (row j)) := by
   have hj := p.state.ne_of_dividedColumn_row_ne_zero hp.ne'
   simpa only [BasedChart.monomial_zero, Units.val_one, one_mul] using
     monomial_mul_exchangeTerm_mul_monomial_mem p k l (a := 0) (b := Finsupp.single (row k) 1)
@@ -315,7 +294,7 @@ private theorem inv_mul_exchangeTerm_mul_coordinate_mem
     (hl : l < (p.state.polynomial k).degree) :
     (p.chart.monomial (Finsupp.single (row j) 1) : D)⁻¹ *
         (exchangeTerm p k l * p.chart.monomial (Finsupp.single (row k) 1)) ∈
-      p.chart.subalgebra (pairHalfspace row k j) := by
+      p.chart.subalgebra (pairHalfspace (row k) (row j)) := by
   have hj := p.state.ne_of_dividedColumn_row_ne_zero hp.ne'
   rw [p.chart.val_monomial_inv p.isAlt]
   refine monomial_mul_exchangeTerm_mul_monomial_mem p k l ?_
@@ -334,7 +313,7 @@ private theorem first_exchange_defect (p : Seed (CoefficientSystem.trivial R) ro
     (hp : 0 < p.state.dividedColumn j (row k)) :
     let x := (p.chart.monomial (Finsupp.single (row k) 1) : D)
     let z := (p.chart.monomial (Finsupp.single (row j) 1) : D)
-    let P := p.chart.subalgebra (pairHalfspace row k j)
+    let P := p.chart.subalgebra (pairHalfspace (row k) (row j))
     p.exchangeElement k * x ∈ P ∧ p.leadingExchangeTerm k * x ∈ P ∧
       z⁻¹ * (p.exchangeElement k * x - p.leadingExchangeTerm k * x) ∈ P := by
   dsimp only
@@ -361,11 +340,11 @@ private theorem inv_mul_power_defect_mem (p : Seed (CoefficientSystem.trivial R)
     let x := (p.chart.monomial (Finsupp.single (row k) 1) : D)
     let z := (p.chart.monomial (Finsupp.single (row j) 1) : D)
     z⁻¹ * (p.exchangeElement k ^ n * x ^ n - p.leadingExchangeTerm k ^ n * x ^ n) ∈
-      p.chart.subalgebra (pairHalfspace row k j) := by
+      p.chart.subalgebra (pairHalfspace (row k) (row j)) := by
   dsimp only
   set x := (p.chart.monomial (Finsupp.single (row k) 1) : D)
   set z := (p.chart.monomial (Finsupp.single (row j) 1) : D)
-  let P := p.chart.subalgebra (pairHalfspace row k j)
+  let P := p.chart.subalgebra (pairHalfspace (row k) (row j))
   let y := p.exchangeElement k
   let g := p.leadingExchangeTerm k
   obtain ⟨he, hf, hef⟩ := first_exchange_defect p hp
@@ -388,7 +367,7 @@ private theorem inv_mul_power_defect_mem (p : Seed (CoefficientSystem.trivial R)
     rw [shift, shift]
     have hn : z⁻¹ * (x⁻¹ * (y ^ n * x ^ n - g ^ n * x ^ n) * x) ∈ P := by
       simpa only [Units.val_inv_eq_inv_val] using p.chart.monomial_inv_mul_conj_mem_subalgebra
-        (N := pairHalfspace row k j) (Finsupp.single (row k) 1) (Finsupp.single (row j) 1)
+        (N := pairHalfspace (row k) (row j)) (Finsupp.single (row k) 1) (Finsupp.single (row j) 1)
         (v := y ^ n * x ^ n - g ^ n * x ^ n)
         (by simpa only [Units.val_inv_eq_inv_val] using ih)
     have hzE : z⁻¹ * (y * x) * z ∈ P := by
@@ -409,7 +388,7 @@ private theorem inv_pow_mul_exchangeTerm_mul_mem
     (hn : p.state.exchangeExponent j l (row k) = n) :
     (↑(p.chart.monomial (Finsupp.single (row k) 1)) ^ n : D)⁻¹ *
         (exchangeTerm p j l * p.chart.monomial (Finsupp.single (row j) 1)) ∈
-      p.chart.subalgebra (pairLattice row k j) := by
+      p.chart.subalgebra (pairLattice (row k) (row j)) := by
   rw [p.chart.val_monomial_pow p.isAlt, p.chart.val_monomial_inv p.isAlt]
   refine monomial_mul_exchangeTerm_mul_monomial_mem p j l (mem_pairLattice.mpr ?_)
   simp [row.injective.ne hj, row.injective.ne hj.symm, ← Nat.cast_smul_eq_nsmul ℤ, hn]
@@ -438,7 +417,7 @@ private theorem inv_leadingExchangeTerm_pow_mul_smul_monomial_mem
     (p : Seed (CoefficientSystem.trivial R) row u D) (hp : 0 < p.state.dividedColumn j (row k))
     {N : ℕ} {δ : I →₀ ℤ} (hδk : δ (row k) = -(N : ℤ)) (hδj : δ (row j) = 0) (r : R) :
     (p.leadingExchangeTerm k ^ N)⁻¹ * (r • (p.chart.monomial δ : D)) ∈
-      p.chart.subalgebra (pairLattice row k j) := by
+      p.chart.subalgebra (pairLattice (row k) (row j)) := by
   have ha : p.state.exchangeExponent k (p.state.polynomial k).degree (row j) = 0 := by
     simp [first_exchange_exponent_support p hp]
   rw [inv_leadingExchangeTerm_pow]
@@ -458,7 +437,7 @@ private theorem exists_replacementMultiplier (h : p.IsMutation k q) (hj : j ≠ 
     let b := (p.state.dividedColumn j (row k)).toNat
     let N := (p.state.polynomial j).degree * b
     let g := p.leadingExchangeTerm k
-    ∃ φ ∈ p.chart.subalgebra (pairLattice row k j),
+    ∃ φ ∈ p.chart.subalgebra (pairLattice (row k) (row j)),
       ∀ l ≤ (p.state.polynomial j).degree,
         g ^ (N - l * b) *
           ((q.state.polynomial j).coeff l • replacementCoeff p k (q.state.exchangeExponent j l)) =
@@ -467,13 +446,14 @@ private theorem exists_replacementMultiplier (h : p.IsMutation k q) (hj : j ≠ 
   let b := (p.state.dividedColumn j (row k)).toNat
   let N := (p.state.polynomial j).degree * b
   let g := p.leadingExchangeTerm k
-  let δ := p.state.replaceExponent k (q.state.exchangeExponent j 0) - p.state.exchangeExponent j 0
+  let δ := latticeMutation row p.state.exchange.matrix k (-1) (q.state.exchangeExponent j 0) -
+    p.state.exchangeExponent j 0
   let r := (p.state.polynomial k).coeff (p.state.polynomial k).degree ^ N *
     ((u ^ (-p.form δ (p.state.exchangeExponent j 0)) : Rˣ) : R)
   let φ := (g ^ N)⁻¹ * (r • (p.chart.monomial δ : D))
   have base := replacement_exponents h hj hp (l := 0) (Nat.zero_le _)
   have hδk : δ (row k) = -(N : ℤ) := by
-    simp only [δ, Finsupp.sub_apply, ExchangeData.replaceExponent_apply_row, base.1, base.2,
+    simp only [δ, Finsupp.sub_apply, latticeMutation_apply, ite_true, base.1, base.2,
       zero_mul, Nat.cast_zero, Nat.sub_zero, sub_zero, N, b]
   have hδj : δ (row j) = 0 := by
     simpa only [δ, h.state_eq] using
@@ -489,9 +469,9 @@ after mutating at `k`. -/
 private structure IsReplacementData
     (p q : Seed (CoefficientSystem.trivial R) row u D) (k j : K) (φ : D) (c d : ℕ → D) :
     Prop where
-  φ_mem : φ ∈ p.chart.subalgebra (pairLattice row k j)
+  φ_mem : φ ∈ p.chart.subalgebra (pairLattice (row k) (row j))
   c_mem : ∀ l ≤ (p.state.polynomial j).degree,
-    c l ∈ p.chart.subalgebra (pairLattice row k j)
+    c l ∈ p.chart.subalgebra (pairLattice (row k) (row j))
   mul_c : ∀ l ≤ (p.state.polynomial j).degree,
     (p.chart.monomial (Finsupp.single (row k) 1) : D) ^
         (l * (p.state.dividedColumn j (row k)).toNat) * c l =
@@ -562,7 +542,7 @@ theorem IsMutation.exchangeElement_mem_of_matrix_row_pos (h : p.IsMutation k q)
     q.exchangeElement j ∈ H := by
   have hp := (p.state.dividedColumn_pos_iff j (row k)).mpr hp
   have hjk := p.state.ne_of_dividedColumn_row_ne_zero hp.ne'
-  let C := p.chart.subalgebra (pairLattice row k j)
+  let C := p.chart.subalgebra (pairLattice (row k) (row j))
   let x := (p.chart.monomial (Finsupp.single (row k) 1) : D)
   let z := (p.chart.monomial (Finsupp.single (row j) 1) : D)
   let g := p.leadingExchangeTerm k

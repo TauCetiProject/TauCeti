@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Cluster.BasedChart.Basic
 public import TauCeti.RingTheory.AlgebraTower
 
+import Mathlib.Algebra.Order.Monoid.Submonoid
+
 /-!
 # The subalgebra of a based chart on a set of exponents
 
@@ -53,6 +55,25 @@ public section
 namespace TauCeti
 
 namespace BasedChart
+
+/-- The subgroup of Laurent exponents vanishing at both coordinates `i` and `j`. -/
+noncomputable def pairLattice {I : Type*} (i j : I) : AddSubgroup (I →₀ ℤ) :=
+  (Finsupp.applyAddHom i).ker ⊓ (Finsupp.applyAddHom j).ker
+
+@[simp]
+theorem mem_pairLattice {I : Type*} {i j : I} {a : I →₀ ℤ} :
+    a ∈ pairLattice i j ↔ a i = 0 ∧ a j = 0 := by
+  simp [pairLattice]
+
+/-- The submonoid of Laurent exponents vanishing at `i` and nonnegative at `j`. -/
+noncomputable def pairHalfspace {I : Type*} (i j : I) : AddSubmonoid (I →₀ ℤ) :=
+  (Finsupp.applyAddHom i).ker.toAddSubmonoid ⊓
+    (AddSubmonoid.nonneg ℤ).comap (Finsupp.applyAddHom j)
+
+@[simp]
+theorem mem_pairHalfspace {I : Type*} {i j : I} {a : I →₀ ℤ} :
+    a ∈ pairHalfspace i j ↔ a i = 0 ∧ 0 ≤ a j := by
+  simp [pairHalfspace]
 
 section Semiring
 
@@ -314,38 +335,6 @@ theorem linearIndependent_zpow_monomial [AddSubgroupClass S L] (M : BasedChart u
   simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Units.val_mul]
 
 end Semiring
-
-section Ring
-
-variable {R I B : Type*} [CommRing R] [Ring B] [Algebra R B]
-  {u : Rˣ} {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
-  {S₁ S₂ : Type*} [SetLike S₁ (I →₀ ℤ)] [SetLike S₂ (I →₀ ℤ)]
-
-/-- Ring-closure form of `subalgebra_le_adjoin_coordinate`: since `M.subalgebra K` already
-contains the image of `algebraMap R B`, adjoining the `j`-th coordinate as a subalgebra agrees
-with `Subring.closure`. -/
-theorem toSubring_subalgebra_le_closure_coordinate (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
-    (H : S₁) (K : S₂) (j : I)
-    (hj : ∀ a ∈ H, 0 ≤ a j)
-    (hpos : ∀ a ∈ H, ∀ i, i ≠ j → 0 < a i → Finsupp.single i 1 ∈ K)
-    (hneg : ∀ a ∈ H, ∀ i, i ≠ j → a i < 0 → -Finsupp.single i 1 ∈ K) :
-    (M.subalgebra H).toSubring ≤
-      Subring.closure
-        (insert (M.monomial (Finsupp.single j 1) : B) (M.subalgebra K : Set B)) := by
-  have hle := M.subalgebra_le_adjoin_coordinate hΛ H K j hj hpos hneg
-  have hunion : Set.range (algebraMap R B) ∪
-      insert (M.monomial (Finsupp.single j 1) : B) (M.subalgebra K : Set B) =
-      insert (M.monomial (Finsupp.single j 1) : B) (M.subalgebra K : Set B) :=
-    Set.union_eq_right.mpr fun _ ⟨r, hr⟩ ↦
-      Set.mem_insert_of_mem _ (hr ▸ (M.subalgebra K).algebraMap_mem r)
-  have hring : (Algebra.adjoin R
-      (insert (M.monomial (Finsupp.single j 1) : B) (M.subalgebra K : Set B))).toSubring =
-      Subring.closure
-        (insert (M.monomial (Finsupp.single j 1) : B) (M.subalgebra K : Set B)) := by
-    rw [Algebra.adjoin_eq_ring_closure, hunion]
-  exact fun _ hx ↦ hring ▸ hle hx
-
-end Ring
 
 end BasedChart
 
