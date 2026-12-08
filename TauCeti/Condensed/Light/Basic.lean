@@ -16,7 +16,8 @@ import Mathlib.CategoryTheory.Sites.Coherent.CoherentTopology
 
 Evaluation of morphisms on sections preserves subtraction over any coefficient ring. Sections
 are determined by their restrictions along any finite jointly surjective family of maps of light
-profinite sets, since such a family generates a covering sieve of the coherent topology.
+profinite sets, since such a family generates a covering sieve of the coherent topology. In
+particular they are determined by their restrictions to two closed subsets covering the base.
 -/
 
 public section
@@ -40,6 +41,13 @@ lemma hom_app_sub_apply {R : Type u} [Ring R] {M N : LightCondMod R} (f g : M �
 
 variable {R : Type u} [Ring R] (M : LightCondMod R)
 
+/-- Restricting a section twice is restricting it along the composite. This is
+`Functor.map_comp_apply` for restriction along opposite morphisms, with the composite taken in
+`LightProfinite` so that no separate `op_comp` step is needed. -/
+lemma map_map {S T U : LightProfinite.{u}} (f : T ⟶ S) (g : U ⟶ T) (x : M.obj.obj (op S)) :
+    M.obj.map g.op (M.obj.map f.op x) = M.obj.map (g ≫ f).op x := by
+  rw [op_comp, Functor.map_comp_apply]
+
 /-- Sections of a light condensed module are determined by their restrictions along a finite
 jointly surjective family of maps of light profinite sets. -/
 lemma ext_of_jointly_surjective {α : Type} [Finite α] {S : LightProfinite.{u}}
@@ -60,5 +68,28 @@ lemma ext_of_jointly_surjective {α : Type} [Finite α] {S : LightProfinite.{u}}
     ext
     simp [e, h a]
   simpa [e] using congrArg (fun g ↦ g.hom (1 : R)) he
+
+/-- Sections over a light profinite set are determined by their restrictions along the maps that
+land in one of two closed subsets covering it. -/
+lemma ext_of_isClosed_cover {W : LightProfinite.{u}} {K₁ K₂ : Set W} (h₁ : IsClosed K₁)
+    (h₂ : IsClosed K₂) (hcov : ∀ w, w ∈ K₁ ∨ w ∈ K₂) {x y : M.obj.obj (op W)}
+    (hx₁ : ∀ ⦃T : LightProfinite.{u}⦄ (π : T ⟶ W), (∀ t, π t ∈ K₁) →
+      M.obj.map π.op x = M.obj.map π.op y)
+    (hx₂ : ∀ ⦃T : LightProfinite.{u}⦄ (π : T ⟶ W), (∀ t, π t ∈ K₂) →
+      M.obj.map π.op x = M.obj.map π.op y) :
+    x = y := by
+  let K (b : Bool) : Set W := cond b K₁ K₂
+  have hK (b : Bool) : CompactSpace (K b) := by
+    cases b
+    exacts [isCompact_iff_compactSpace.mp h₂.isCompact, isCompact_iff_compactSpace.mp h₁.isCompact]
+  let ι (b : Bool) : LightProfinite.of (K b) ⟶ W :=
+    ConcreteCategory.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
+  refine ext_of_jointly_surjective M ι (fun w ↦ ?_) fun b ↦ ?_
+  · rcases hcov w with h | h
+    · exact ⟨true, ⟨w, h⟩, rfl⟩
+    · exact ⟨false, ⟨w, h⟩, rfl⟩
+  · cases b
+    · exact hx₂ _ fun t ↦ t.property
+    · exact hx₁ _ fun t ↦ t.property
 
 end LightCondMod

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Category.LightProfinite.Sequence
 public import Mathlib.Topology.Connected.Separation
+public import TauCeti.Topology.Category.LightProfinite.Cartesian
 
 import TauCeti.Topology.Compactification.OnePoint.Basic
 
@@ -14,7 +15,8 @@ import TauCeti.Topology.Compactification.OnePoint.Basic
 # A universe-lifted convergent sequence
 
 The finite points and limit point describe the lifted one-point compactification without
-exposing its carrier presentation. Successor fixes the limit point. The finite points are
+exposing its carrier presentation. Successor fixes the limit point, and the first point, taken
+as a constant family over a parameter space, is natural in the parameter. The finite points are
 isolated, so a map into the sequence is continuous as soon as its fibres over the finite points
 are clopen.
 -/
@@ -130,6 +132,25 @@ lemma inftyPoint_apply (x : LightProfinite.of PUnit.{u + 1}) :
 lemma inftyPoint_comp_natShift : inftyPoint.{u} ≫ natShift = inftyPoint := by
   ext x
   rfl
+
+section SequenceHead
+
+open MonoidalCategory CartesianMonoidalCategory
+
+/-- The first point of the convergent sequence, as a family over `X`. -/
+noncomputable def sequenceHead (X : LightProfinite.{u}) : X ⟶ liftedSequence ⊗ X :=
+  lift (CompHausLike.const X (sequencePoint.{u} 0)) (𝟙 X)
+
+@[simp]
+lemma sequenceHead_apply {X : LightProfinite.{u}} (x : X) :
+    sequenceHead X x = LightProfinite.prodMk (sequencePoint 0) x := (rfl)
+
+/-- The first point of the convergent sequence is natural in the parameter space. -/
+@[reassoc]
+lemma sequenceHead_comp_whiskerLeft {X Y : LightProfinite.{u}} (g : X ⟶ Y) :
+    sequenceHead X ≫ (liftedSequence ◁ g) = g ≫ sequenceHead Y := (rfl)
+
+end SequenceHead
 
 /-- Finite points of the lifted sequence are isolated. -/
 lemma isClopen_singleton_sequencePoint (j : ℕ) :

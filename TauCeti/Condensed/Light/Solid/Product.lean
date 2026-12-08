@@ -8,6 +8,7 @@ module
 public import TauCeti.Condensed.Light.NullSequence.Discrete.Families
 public import TauCeti.Condensed.Light.Solid.Basic
 
+import TauCeti.Condensed.Light.Basic
 import TauCeti.Condensed.Light.Solid.Discrete
 import TauCeti.Condensed.Light.Solid.Summation
 
@@ -402,7 +403,7 @@ private lemma seqRestrict_apply {W Y : LightProfinite.{u}} (g : W ⟶ liftedSequ
       ConcreteCategory.comp_apply]
     generalize g w = p
     induction p using prodMk_induction with | h a b
-    rfl
+    rw [fst_prodMk, snd_prodMk]
   · simp [h]
 
 variable {X : LightProfinite.{u}}
@@ -576,6 +577,11 @@ private lemma shiftedMultMap_apply_infty_mid (n n' : ℕ → LocallyConstant X �
     shiftedMultMap n n' (prodMk r (prodMk sequenceInfty x)) = prodMk sequenceInfty x :=
   restrict₂_apply_of_infty _ _ x (Or.inr rfl)
 
+/-- An upper bound for the values of `n + n'` bounds `n x + n' x` at every point. -/
+private lemma add_le_of_mem_upperBounds_range {n n' : LocallyConstant X ℕ} {B : ℕ}
+    (hB : B ∈ upperBounds (Set.range (n + n'))) (x : X) : n x + n' x ≤ B := by
+  simpa only [LocallyConstant.add_apply] using hB ⟨x, rfl⟩
+
 /-- The family `(r, s, m, x) ↦ (m, x)` for `n_m(x) + s ≤ r < n_m(x) + n'_m(x)`: the tail of
 `shiftedMultMap` from its `s`th copy on. -/
 private noncomputable def shiftedMultTailMap (n n' : ℕ → LocallyConstant X ℕ) :
@@ -584,9 +590,9 @@ private noncomputable def shiftedMultTailMap (n n' : ℕ → LocallyConstant X �
   restrict₃ (fun r s m x ↦ n m x + s ≤ r ∧ r < n m x + n' m x)
     (fun r s m ↦ (isClopen_discrete {v : ℕ × ℕ | v.1 + s ≤ r ∧ r < v.1 + v.2}).preimage
       ((n m).continuous.prodMk (n' m).continuous))
-    fun m ↦ Exists.imp (fun _ hB _ _ x h ↦
-      ⟨(h.2.trans_le (hB ⟨x, rfl⟩)).le, by have := h.2.trans_le (hB ⟨x, rfl⟩); omega⟩)
-      (n m + n' m).range_finite.bddAbove
+    fun m ↦ Exists.imp (fun _ hB _ _ x h ↦ by
+      have := add_le_of_mem_upperBounds_range hB x
+      omega) (n m + n' m).range_finite.bddAbove
 
 @[simp]
 private lemma shiftedMultTailMap_apply_point (n n' : ℕ → LocallyConstant X ℕ) (r s m : ℕ) (x : X) :
@@ -625,10 +631,9 @@ private noncomputable def shiftedMultStepMap (n n' : ℕ → LocallyConstant X �
   restrict₃ (fun r s m x ↦ r = n m x + s ∧ s < n' m x)
     (fun r s m ↦ (isClopen_discrete {v : ℕ × ℕ | r = v.1 + s ∧ s < v.2}).preimage
       ((n m).continuous.prodMk (n' m).continuous))
-    fun m ↦ Exists.imp (fun _ hB _ _ x h ↦
-      ⟨by have := hB ⟨x, rfl⟩; simp only [LocallyConstant.add_apply] at this; omega,
-        by have := hB ⟨x, rfl⟩; simp only [LocallyConstant.add_apply] at this; omega⟩)
-      (n m + n' m).range_finite.bddAbove
+    fun m ↦ Exists.imp (fun _ hB _ _ x h ↦ by
+      have := add_le_of_mem_upperBounds_range hB x
+      omega) (n m + n' m).range_finite.bddAbove
 
 @[simp]
 private lemma shiftedMultStepMap_apply_point (n n' : ℕ → LocallyConstant X ℕ) (r s m : ℕ) (x : X) :
@@ -666,10 +671,9 @@ private noncomputable def shiftedMultHeadMap (n n' : ℕ → LocallyConstant X �
   restrict₃ (fun r s m x ↦ r ≤ n m x + s ∧ s < n' m x)
     (fun r s m ↦ (isClopen_discrete {v : ℕ × ℕ | r ≤ v.1 + s ∧ s < v.2}).preimage
       ((n m).continuous.prodMk (n' m).continuous))
-    fun m ↦ Exists.imp (fun _ hB _ _ x h ↦
-      ⟨by have := hB ⟨x, rfl⟩; simp only [LocallyConstant.add_apply] at this; omega,
-        by have := hB ⟨x, rfl⟩; simp only [LocallyConstant.add_apply] at this; omega⟩)
-      (n m + n' m).range_finite.bddAbove
+    fun m ↦ Exists.imp (fun _ hB _ _ x h ↦ by
+      have := add_le_of_mem_upperBounds_range hB x
+      omega) (n m + n' m).range_finite.bddAbove
 
 @[simp]
 private lemma shiftedMultHeadMap_apply_point (n n' : ℕ → LocallyConstant X ℕ) (r s m : ℕ) (x : X) :
@@ -712,7 +716,7 @@ private lemma map_map_eq_zero {Y W W' : LightProfinite.{u}}
     (f : W ⟶ liftedSequence ⊗ Y) (g : W' ⟶ W)
     (h : ∀ w, fst liftedSequence Y (f (g w)) = sequenceInfty) :
     M.obj.map g.op (M.obj.map f.op y) = 0 := by
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp]
+  rw [LightCondMod.map_map]
   exact map_eq_zero_of_fst_eq_sequenceInfty hy _ h
 
 variable {y : M.obj.obj (op (liftedSequence ⊗ X))} (hy : M.obj.map (inftyPoint ▷ X).op y = 0)
@@ -754,8 +758,7 @@ private lemma map_shiftedMultTailMap_sub (n n' : ℕ → LocallyConstant X ℕ) 
       M.obj.map (liftedSequence ◁ (natShift ▷ (liftedSequence ⊗ X))).op
         (M.obj.map (shiftedMultTailMap n n').op y) =
       M.obj.map (shiftedMultStepMap n n').op y := by
-  rw [← ConcreteCategory.comp_apply (M.obj.map (shiftedMultTailMap n n').op),
-    ← Functor.map_comp, ← op_comp, map_eq_map_add_map hy (shiftedMultStepMap n n')
+  rw [LightCondMod.map_map, map_eq_map_add_map hy (shiftedMultStepMap n n')
       ((liftedSequence ◁ (natShift ▷ (liftedSequence ⊗ X))) ≫ shiftedMultTailMap n n')
       (shiftedMultTailMap n n') fun p ↦ ?_, add_sub_cancel_right]
   induction p using prodMk_induction with | h r p
@@ -827,8 +830,7 @@ private lemma sum_map_shiftedMultMap (hM : IsLightSolid M) (n n' : ℕ → Local
         shiftedMultTailMap_apply_infty₂, fst_prodMk]
   -- Interchange the sum over the positions with the sum over the copies.
   have h := hM.sum_sum_sub_map_natShift hZ₁ hZ₂
-  rw [map_shiftedMultTailMap_sub hy, sum_map_shiftedMultStepMap hy hM,
-    ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp,
+  rw [map_shiftedMultTailMap_sub hy, sum_map_shiftedMultStepMap hy hM, LightCondMod.map_map,
     whiskerLeft_sequenceHead_comp_shiftedMultTailMap] at h
   exact h.symm
 
@@ -900,15 +902,14 @@ private lemma map_multSum (hM : IsLightSolid M) {y : M.obj.obj (op (liftedSequen
       | hpoint m =>
         rw [multMap_apply_point, multMap_apply_point]
         split_ifs with h₁ h₂ h₂
-        · rfl
+        · rw [whiskerLeft_prodMk]
         · exact absurd h₁ h₂
         · exact absurd h₂ h₁
-        · rfl
+        · rw [whiskerLeft_prodMk]
   rw [multSum, hM.map_sum g (hM.map_inftyPoint_sum (map_multMap_inftyPoint₁ hy n)
       (map_multMap_inftyPoint₂ hy n)),
-    hM.map_sum _ (map_multMap_inftyPoint₁ hy n), ← ConcreteCategory.comp_apply,
-    ← Functor.map_comp, ← op_comp, hmap, op_comp, Functor.map_comp, ConcreteCategory.comp_apply,
-    multSum]
+    hM.map_sum _ (map_multMap_inftyPoint₁ hy n), LightCondMod.map_map, hmap,
+    ← LightCondMod.map_map, multSum]
 
 omit hy in
 /-- The family `(m, x) ↦ (x, x)` for finite `m ≤ x`, and `(∞, x)` elsewhere: the tail sums of
@@ -975,8 +976,7 @@ omit hy in
 private lemma map_inftyPoint_map_fst {y₀ : M.obj.obj (op liftedSequence.{u})}
     (hy₀ : M.obj.map inftyPoint.op y₀ = 0) (S : LightProfinite.{u}) :
     M.obj.map (inftyPoint ▷ S).op (M.obj.map (fst liftedSequence S).op y₀) = 0 := by
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← op_comp, whiskerRight_fst, op_comp,
-    Functor.map_comp, ConcreteCategory.comp_apply, hy₀, map_zero]
+  rw [LightCondMod.map_map, whiskerRight_fst, ← LightCondMod.map_map, hy₀, map_zero]
 
 omit hy in
 private lemma multMap_pointIndicator_apply_point (r m x : ℕ) :
@@ -1045,12 +1045,14 @@ private lemma multSum_pointIndicator (hM : IsLightSolid M)
     refine ConcreteCategory.hom_ext _ _ fun x ↦ ?_
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, sequenceHead_apply]
     induction x using liftedSequence_cases with
-    | hinfty => rw [diagTailMap_apply_of_infty _ _ (Or.inr rfl), fst_prodMk]; rfl
-    | hpoint x => rw [diagTailMap_apply_point, ite_eq_left (Nat.zero_le x), fst_prodMk]; rfl
+    | hinfty =>
+      rw [diagTailMap_apply_of_infty _ _ (Or.inr rfl), fst_prodMk, ConcreteCategory.id_apply]
+    | hpoint x =>
+      rw [diagTailMap_apply_point, ite_eq_left (Nat.zero_le x), fst_prodMk,
+        ConcreteCategory.id_apply]
   rw [multSum, sum_map_multMap_pointIndicator hM hy₀,
-    sum_map_sequenceHead_multMap_pointIndicator hM hy₀, ← ConcreteCategory.comp_apply,
-    ← Functor.map_comp, ← op_comp, Category.assoc, hdiag, op_id, CategoryTheory.Functor.map_id,
-    ConcreteCategory.id_apply]
+    sum_map_sequenceHead_multMap_pointIndicator hM hy₀, LightCondMod.map_map, Category.assoc,
+    hdiag, op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
 
 end MultSum
 
@@ -1074,8 +1076,8 @@ private lemma natSum_apply (S : LightProfinite.{u}) (n : ℕ → LocallyConstant
 
 private lemma map_natSum {S T : LightProfinite.{u}} (g : S ⟶ T) (n : ℕ → LocallyConstant T ℕ) :
     M.obj.map g.op (natSum hM hy₀ T n) = natSum hM hy₀ S fun k ↦ (n k).comap g.hom.hom := by
-  rw [natSum_apply, map_multSum hM (map_inftyPoint_map_fst hy₀ T), ← ConcreteCategory.comp_apply,
-    ← Functor.map_comp, ← op_comp, whiskerLeft_fst, natSum_apply]
+  rw [natSum_apply, map_multSum hM (map_inftyPoint_map_fst hy₀ T), LightCondMod.map_map,
+    whiskerLeft_fst, natSum_apply]
 
 /-- The positive part of an integer-valued sequence of locally constant functions. -/
 private def posPart {S : LightProfinite.{u}} (z : ℕ → LocallyConstant S ℤ) :
@@ -1086,6 +1088,16 @@ private def posPart {S : LightProfinite.{u}} (z : ℕ → LocallyConstant S ℤ)
 private def negPart {S : LightProfinite.{u}} (z : ℕ → LocallyConstant S ℤ) :
     ℕ → LocallyConstant S ℕ :=
   fun k ↦ (z k).map fun i ↦ (-i).toNat
+
+private lemma posPart_comap {S T : LightProfinite.{u}} (g : S ⟶ T) (z : ℕ → LocallyConstant T ℤ) :
+    (fun k ↦ (posPart z k).comap g.hom.hom) = posPart fun k ↦ (z k).comap g.hom.hom := by
+  ext k x
+  simp [posPart]
+
+private lemma negPart_comap {S T : LightProfinite.{u}} (g : S ⟶ T) (z : ℕ → LocallyConstant T ℤ) :
+    (fun k ↦ (negPart z k).comap g.hom.hom) = negPart fun k ↦ (z k).comap g.hom.hom := by
+  ext k x
+  simp [negPart]
 
 /-- A difference of two natural-number sequences is summed as the difference of their sums. -/
 private lemma natSum_pos_sub_neg {S : LightProfinite.{u}} (z : ℕ → LocallyConstant S ℤ)
@@ -1118,8 +1130,8 @@ private lemma intSum_natCast {S : LightProfinite.{u}} (n : ℕ → LocallyConsta
 
 private lemma map_intSum {S T : LightProfinite.{u}} (g : S ⟶ T) (z : ℕ → LocallyConstant T ℤ) :
     M.obj.map g.op (intSum hM hy₀ T z) = intSum hM hy₀ S fun k ↦ (z k).comap g.hom.hom := by
-  simp only [intSum, AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_sub, map_natSum]
-  rfl
+  simp only [intSum, AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_sub, map_natSum, posPart_comap,
+    negPart_comap]
 
 /-- Integer multiplicities that vanish in `R` have sum zero. -/
 private lemma intSum_eq_zero {S : LightProfinite.{u}} (z : ℕ → LocallyConstant S ℤ)
@@ -1139,6 +1151,11 @@ variable (hR : Function.Surjective (Int.cast : ℤ → R))
 private noncomputable def intLift {S : LightProfinite.{u}} (c : ℕ → LocallyConstant S R) :
     ℕ → LocallyConstant S ℤ :=
   fun k ↦ (c k).map (Function.surjInv hR)
+
+private lemma intLift_comap {S T : LightProfinite.{u}} (g : S ⟶ T) (c : ℕ → LocallyConstant T R) :
+    (fun k ↦ (intLift hR c k).comap g.hom.hom) = intLift hR fun k ↦ (c k).comap g.hom.hom := by
+  ext k x
+  simp [intLift]
 
 private lemma intLift_cast {S : LightProfinite.{u}} (c : ℕ → LocallyConstant S R) (k : ℕ)
     (x : S) : ((intLift hR c k x : ℤ) : R) = c k x :=
@@ -1170,8 +1187,7 @@ private lemma coeffSum_natCast {S : LightProfinite.{u}} (n : ℕ → LocallyCons
 private lemma map_coeffSum {S T : LightProfinite.{u}} (g : S ⟶ T) (c : ℕ → LocallyConstant T R) :
     M.obj.map g.op (coeffSum hM hy₀ hR T c) =
       coeffSum hM hy₀ hR S fun k ↦ (c k).comap g.hom.hom := by
-  simp only [coeffSum, LinearMap.coe_mk, AddHom.coe_mk, map_intSum]
-  rfl
+  simp only [coeffSum, LinearMap.coe_mk, AddHom.coe_mk, map_intSum, intLift_comap]
 
 omit hy₀ in
 /-- The coordinates of a section of the countable product of discrete copies of `R`. -/
@@ -1192,6 +1208,9 @@ private lemma piCoords_map {S T : LightProfinite.{u}} (g : S ⟶ T)
     Function.comp_apply, LocallyConstant.coe_comap]
   rw [← ConcreteCategory.comp_apply, NatTrans.naturality, ConcreteCategory.comp_apply,
     ModuleCat.lightLocallyConstantSectionsEquiv_map_apply]
+  -- The sides differ only in the spelling of the coercions of `g` and of the projection to
+  -- functions: `ConcreteCategory.hom` against the bundled `hom` fields used by `piCoords` and
+  -- `LocallyConstant.comap`.
   rfl
 
 /-- The extension to the countable product of discrete copies of `R` of the map out of the null
@@ -1204,7 +1223,7 @@ private noncomputable def piExtension :
         ext a
         simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.coe_comp,
           Function.comp_apply]
-        rw [show g = g.unop.op from rfl, piCoords_map, map_coeffSum] }
+        rw [← Quiver.Hom.op_unop g, piCoords_map, map_coeffSum] }
 
 private lemma piExtension_app (S : LightProfinite.{u})
     (a : (∏ᶜ fun _ : ℕ ↦ (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R)).obj.obj
@@ -1229,12 +1248,15 @@ private lemma piCoords_nullSeqToPi :
         (nullSeqToPi R ≫ Pi.π _ k)).val from
     (reducedLightFreeHomEquiv_postcomp_val R _ _ _).symm, nullSeqToPi_comp_π]
   induction x using liftedSequence_cases with
+  -- The base `(Under.mk inftyPoint).right` is `liftedSequence` by definition, so the evaluation
+  -- lemmas apply through `Eq.trans`, which unifies the two.
   | hpoint n =>
-    erw [ModuleCat.reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply]
+    refine (ModuleCat.reducedLightFreeHomEquiv_nullSeqHomEquivFinsupp_symm_apply _ _ n).trans ?_
     rw [pointIndicator_apply, Finsupp.single_apply, sequencePoint_inj]
     split_ifs <;> simp_all [eq_comm]
   | hinfty =>
-    erw [ModuleCat.lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty]
+    refine (ModuleCat.lightLocallyConstantSectionsEquiv_reducedLightFreeHomEquiv_sequenceInfty
+      _ _).trans ?_
     rw [pointIndicator_apply]
     simp
 
