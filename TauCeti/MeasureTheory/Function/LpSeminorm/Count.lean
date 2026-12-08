@@ -26,8 +26,9 @@ integral kernels, be read as estimates in `lp`.
 ## Main results
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
-* `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`: reindexing by
-  an equivalence, such as the reflection `i ↦ -i`, preserves these seminorms.
+* `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
+  `MeasureTheory.eLpNorm_equivMapDomain_count`: reindexing by an equivalence, such as the
+  reflection `i ↦ -i`, preserves these seminorms, also for finitely supported functions.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
 * `MeasureTheory.eLpNorm_count_indicator_singleton_le`: a function supported on one point `a`
   has `ℓ^p` norm at most the extended norm of its value at `a`.
@@ -77,6 +78,13 @@ theorem eLpNorm_comp_equiv_count {β : Type*} [MeasurableSpace β] [MeasurableSi
 theorem eLpNorm_comp_neg_count [InvolutiveNeg α] (f : α → ε) :
     eLpNorm (fun i ↦ f (-i)) p count = eLpNorm f p count :=
   eLpNorm_comp_equiv_count (Equiv.neg α) f
+
+/-- Reindexing a finitely supported function by an equivalence (`Finsupp.equivMapDomain`)
+preserves its `L^p` seminorm for the counting measure. -/
+theorem eLpNorm_equivMapDomain_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] [Zero ε] (e : α ≃ β) (c : α →₀ ε) :
+    eLpNorm (c.equivMapDomain e) p count = eLpNorm c p count := by
+  simpa only [← Finsupp.equivMapDomain_apply] using eLpNorm_comp_equiv_count e.symm c
 
 /-- A function lies in `ℓ^p` exactly when its `L^p` seminorm for the counting measure is
 finite. -/
