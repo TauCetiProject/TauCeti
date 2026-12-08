@@ -28,6 +28,8 @@ real place contributes the value `τ_w x` of its real embedding and a complex pl
 
 ## Main results
 
+* `NumberField.InfinitePlace.filter_mk_eq_pair`: the complex embeddings above an infinite place `w`
+  are `w.embedding` and its conjugate.
 * `TauCeti.NumberField.algebraMap_trace_eq_sum_embeddings`: `Tr_{K/ℚ} x = ∑_φ φ x` over the complex
   embeddings `φ`.
 * `TauCeti.NumberField.sum_re_embeddings_eq_trace`: `∑_σ Re (σ x) = Tr_{K/ℚ} x`, over the complex
@@ -35,8 +37,6 @@ real place contributes the value `τ_w x` of its real embedding and a complex pl
 * `TauCeti.NumberField.finrank_mul_abs_norm_rpow_le_trace`: the trace of an element nonnegative
   at every complex embedding bounds the field degree times the corresponding root of its absolute
   norm.
-* `TauCeti.NumberField.InfinitePlace.filter_mk_eq_pair`: the complex embeddings above an infinite
-  place `w` are `w.embedding` and its conjugate.
 * `TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace`:
   `∑_w mult w * Re (w.embedding x) = Tr_{K/ℚ} x`.
 * `TauCeti.NumberField.InfinitePlace.sum_embedding_of_isReal_eq_trace`: for a totally real field,
@@ -50,6 +50,23 @@ real place contributes the value `τ_w x` of its real embedding and a complex pl
 public section
 
 open Finset NumberField NumberField.InfinitePlace
+
+namespace NumberField.InfinitePlace
+
+variable {K : Type*} [Field K] [NumberField K]
+
+open scoped Classical in
+/-- The complex embeddings above an infinite place `w` are `w.embedding` and its conjugate. At a
+real place the two coincide, see `NumberField.InfinitePlace.conjugate_embedding_eq_of_isReal`. -/
+theorem filter_mk_eq_pair (w : InfinitePlace K) :
+    ({φ | InfinitePlace.mk φ = w} : Finset (K →+* ℂ)) =
+      {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
+  ext φ
+  rw [mem_filter, ← mk_embedding w, mk_eq_iff, mk_embedding]
+  simp only [mem_univ, true_and, mem_insert, mem_singleton, ComplexEmbedding.conjugate]
+  exact or_congr_right ((star_eq_iff_star_eq (r := φ)).trans eq_comm)
+
+end NumberField.InfinitePlace
 
 namespace TauCeti.NumberField
 
@@ -75,17 +92,6 @@ theorem sum_re_embeddings_eq_trace (x : K) :
   exact h.symm
 
 namespace InfinitePlace
-
-open scoped Classical in
-/-- The complex embeddings above an infinite place `w` are `w.embedding` and its conjugate. At a
-real place the two coincide, see `NumberField.InfinitePlace.conjugate_embedding_eq_of_isReal`. -/
-theorem filter_mk_eq_pair (w : InfinitePlace K) :
-    ({φ | InfinitePlace.mk φ = w} : Finset (K →+* ℂ)) =
-      {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
-  ext φ
-  rw [mem_filter, ← mk_embedding w, mk_eq_iff, mk_embedding]
-  simp only [mem_univ, true_and, mem_insert, mem_singleton, ComplexEmbedding.conjugate]
-  exact or_congr_right ((star_eq_iff_star_eq (r := φ)).trans eq_comm)
 
 open scoped Classical in
 /-- **The trace as a sum over the infinite places**: `∑_w mult w * Re (w.embedding x)` is the

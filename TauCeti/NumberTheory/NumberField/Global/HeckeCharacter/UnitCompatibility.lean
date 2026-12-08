@@ -31,7 +31,7 @@ positive elements.
 The finite-idele input is `HeckeCharacter.exists_modulus_finitePart_eq_one`; the finite-index
 input is `unitsCongruenceSubgroup_finiteIndex`. The comparison at infinity uses the local character
 classification and groups the complex embeddings into the fibers of `InfinitePlace.mk`, each
-computed by `TauCeti.NumberField.InfinitePlace.filter_mk_eq_pair`, as in the signed norm formula
+computed by `NumberField.InfinitePlace.filter_mk_eq_pair`, as in the signed norm formula
 `TauCeti.NumberField.InfinitePlace.ratCast_norm_eq_prod_dite`.
 
 ## References
@@ -131,7 +131,7 @@ theorem coe_prod_infiniteComponent_eq_embeddingCharacter_mul_sign (χ : HeckeCha
     ← Finset.prod_fiberwise Finset.univ InfinitePlace.mk, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   -- The embeddings above `w` are `w.embedding` and its conjugate.
-  rw [TauCeti.NumberField.InfinitePlace.filter_mk_eq_pair]
+  rw [NumberField.InfinitePlace.filter_mk_eq_pair]
   by_cases hw : w.IsReal
   · -- At a real place they coincide.
     rw [InfinitePlace.conjugate_embedding_eq_of_isReal hw, Finset.pair_eq_singleton,
