@@ -377,9 +377,9 @@ def complexifyL2 (T : X →L[ℝ] Y) :
     ‖T‖ (norm_toLp_complexify_le T)
 
 /-- **The complexification of `T` multiplies `L²` norms by at most `‖T‖`**:
-`‖T x + i T y‖ ≤ ‖T‖ ‖x + i y‖`. This holds for any real normed target space `Y`; the operator
-norm `‖T.complexifyL2‖` itself is only available when `Y` is an inner product space, where it
-equals `‖T‖` (`ContinuousLinearMap.norm_complexifyL2`). -/
+`‖T x + i T y‖ ≤ ‖T‖ ‖x + i y‖`. This holds for all real normed spaces `X` and `Y`. The
+equality `‖T.complexifyL2‖ = ‖T‖` (`ContinuousLinearMap.norm_complexifyL2`) is proved when `X`
+and `Y` are real inner product spaces. -/
 theorem norm_complexifyL2_apply_le (T : X →L[ℝ] Y) (z : WithLp 2 (Complexification X)) :
     ‖T.complexifyL2 z‖ ≤ ‖T‖ * ‖z‖ :=
   norm_toLp_complexify_le T z
