@@ -105,20 +105,13 @@ line of the plane `range A` of `ℂⁿ⁺²`. -/
 theorem mem_range_line_iff (hA : Injective A) (p : ComplexProjectiveSpace (n + 1)) :
     p ∈ range (line A hA) ↔
       (homeomorphProjectivization (n + 1) p).submodule ≤ LinearMap.range A := by
-  refine ⟨?_, fun h ↦ ?_⟩
+  rw [← Projectivization.mem_range_map_iff hA]
+  refine ⟨?_, fun ⟨q, hq⟩ ↦ ?_⟩
   · rintro ⟨x, rfl⟩
-    rw [homeomorphProjectivization_line, Projectivization.submodule_map]
-    exact LinearMap.map_le_range
-  obtain ⟨w, hw, hp⟩ : ∃ w hw, homeomorphProjectivization (n + 1) p = .mk ℂ w hw :=
-    ⟨_, _, (Projectivization.mk_rep _).symm⟩
-  rw [hp, Projectivization.submodule_mk, Submodule.span_singleton_le_iff_mem] at h
-  obtain ⟨v, rfl⟩ := h
-  have hv : v ≠ 0 := by
-    rintro rfl
-    exact hw (map_zero A)
-  refine ⟨(OnePoint.equivProjectivization ℂ).symm (.mk ℂ v hv),
+    exact ⟨_, (homeomorphProjectivization_line hA x).symm⟩
+  refine ⟨(OnePoint.equivProjectivization ℂ).symm q,
     (homeomorphProjectivization (n + 1)).injective ?_⟩
-  rw [homeomorphProjectivization_line, Equiv.apply_symm_apply, Projectivization.map_mk, hp]
+  rw [homeomorphProjectivization_line, Equiv.apply_symm_apply, hq]
 
 /-- **Reparametrizing a line by a Möbius transformation gives a line.** Precomposing the line of
 `A` with `g ∈ GL(2, ℂ)` acting on the Riemann sphere gives the line of `A ∘ g`. -/
@@ -136,16 +129,12 @@ theorem line_apply_smul (hA : Injective A) (g : GL (Fin 2) ℂ) (x : OnePoint �
 theorem range_line_eq_range_line_iff {B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} (hA : Injective A)
     (hB : Injective B) :
     range (line A hA) = range (line B hB) ↔ LinearMap.range A = LinearMap.range B := by
-  refine ⟨fun h ↦ SetLike.ext fun w ↦ ?_, fun h ↦ ?_⟩
-  · rcases eq_or_ne w 0 with rfl | hw
-    · simp
-    have key (C : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hC : Injective C) :
-        (homeomorphProjectivization (n + 1)).symm (.mk ℂ w hw) ∈ range (line C hC) ↔
-          w ∈ LinearMap.range C := by
-      rw [mem_range_line_iff, Homeomorph.apply_symm_apply, Projectivization.submodule_mk,
-        Submodule.span_singleton_le_iff_mem]
-    rw [← key A hA, ← key B hB, h]
-  · ext p
-    rw [mem_range_line_iff, mem_range_line_iff, h]
+  -- The image of a line is the preimage of the image of the induced map of projective spaces.
+  have key (C : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hC : Injective C) :
+      range (line C hC) =
+        homeomorphProjectivization (n + 1) ⁻¹' range (Projectivization.map C hC) :=
+    Set.ext fun p ↦ (mem_range_line_iff hC p).trans (Projectivization.mem_range_map_iff hC _).symm
+  rw [key, key, preimage_eq_preimage (homeomorphProjectivization (n + 1)).surjective,
+    Projectivization.range_map_eq_range_map_iff]
 
 end TauCeti.ComplexProjectiveSpace

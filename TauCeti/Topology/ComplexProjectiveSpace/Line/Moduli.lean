@@ -399,9 +399,9 @@ exactly when the line `p` of `ℂ³` lies in the plane `L`. -/
 theorem mem_iff_submodule_le (p : ComplexProjectiveSpace 2) (L : LineModuli) :
     p ∈ L ↔ (homeomorphProjectivization 2 p).submodule ≤ (grassmannianHomeomorph L).val := by
   obtain ⟨f, rfl⟩ := mk_surjective L
-  obtain ⟨w, hw, hp⟩ : ∃ w hw, homeomorphProjectivization 2 p = Projectivization.mk ℂ w hw :=
-    ⟨_, _, (mk_rep _).symm⟩
-  rw [mem_iff, dualHomeomorph_mk, hp, submodule_mk, Submodule.span_singleton_le_iff_mem,
+  obtain ⟨q, rfl⟩ := (homeomorphProjectivization 2).symm.surjective p
+  induction q using Projectivization.ind with | h w hw =>
+  rw [mem_iff, dualHomeomorph_mk, Homeomorph.apply_symm_apply, submodule_mk_le_iff,
     ← mem_span_range_iff_orthogonal f hw, grassmannianHomeomorph_mk,
     finiteGrassmannian.coe_frameSpan, finiteOrthonormalFrame.coe_toFullRankFrame]
 

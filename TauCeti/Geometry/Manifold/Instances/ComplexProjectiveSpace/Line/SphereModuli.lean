@@ -39,7 +39,8 @@ projective plane and the point-line incidence correspondence.
   one plane differ by an element of `GL(2, ℂ)`, which acts on the Riemann sphere through
   `PSL(2, ℂ)`. So the inverse is a continuous bijection from the compact Grassmannian onto the
   moduli space, which is Hausdorff since the reparametrization action is proper
-  (`OnePoint.instProperSMulNonconstantMap`).
+  (`OnePoint.instProperSMulNonconstantMap`). In particular the moduli space of lines is compact
+  (`TauCeti.ComplexProjectiveSpace.isCompact_lineSphereModuli`).
 * **Marked lines.** The one-marked moduli space of lines
   `TauCeti.ComplexProjectiveSpace.markedLineSphereModuli n` consists of the one-marked
   unparametrized spheres `[u, z]` with `[u]` a line. Sending `[u, z]` to the point `u z` and the
@@ -47,7 +48,9 @@ projective plane and the point-line incidence correspondence.
   `TauCeti.ComplexProjectiveSpace.lineIncidence n` of a point of `CPⁿ⁺¹` and a plane of `ℂⁿ⁺²`
   containing it (`TauCeti.ComplexProjectiveSpace.markedLineSphereModuliHomeomorph`): a marked line
   is determined by its marked point and its plane because lines are injective. The one-marked
-  moduli space is compact, swept out by the marked lines of the orthonormal frames.
+  moduli space is compact
+  (`TauCeti.ComplexProjectiveSpace.isCompact_markedLineSphereModuli`), swept out by the marked
+  lines of the orthonormal frames.
 * **The projective plane.** For `n = 1` the planes of `ℂ³` are the standard lines of `CP²`
   (`TauCeti.ComplexProjectiveSpace.LineModuli`). So the moduli space of holomorphic lines of `CP²`
   is the moduli space of standard lines
@@ -162,27 +165,11 @@ private theorem exists_frameLine_smul (A : GL (Fin 2) ℂ) (f : finiteFullRankFr
   rw [NonconstantMap.smul_apply, inv_inv, hk, frameLine, frameLine, lineNonconstantMap_apply,
     lineNonconstantMap_apply, line_apply_smul, line_eq_of_eq _ _ hL]
 
-/-- The plane spanned by a frame, as the range of its linear map. -/
-private theorem range_linearCombination (f : finiteFullRankFrame ℂ 2 (n + 2)) :
-    LinearMap.range (Fintype.linearCombination ℂ f.val) =
-      (finiteGrassmannian.frameSpan f : Submodule ℂ (Fin (n + 2) → ℂ)) := by
-  rw [Fintype.range_linearCombination, finiteGrassmannian.coe_frameSpan]
-
-/-- The frame of an injective linear map `A : ℂ² → ℂⁿ⁺²`: the images of the standard basis. -/
-private def frameOf (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hA : Injective A) :
-    finiteFullRankFrame ℂ 2 (n + 2) :=
-  ⟨A ∘ Pi.basisFun ℂ (Fin 2),
-    (Pi.basisFun ℂ (Fin 2)).linearIndependent.map' A (LinearMap.ker_eq_bot.2 hA)⟩
-
-private theorem linearCombination_frameOf (hA : Injective A) :
-    Fintype.linearCombination ℂ (frameOf A hA).val = A :=
-  (Pi.basisFun ℂ (Fin 2)).ext fun i ↦ by simp [frameOf]
-
-private theorem frameLine_frameOf (hA : Injective A) :
-    frameLine (frameOf A hA) = lineNonconstantMap A hA :=
+private theorem frameLine_ofInjective (hA : Injective A) :
+    frameLine (finiteFullRankFrame.ofInjective A hA) = lineNonconstantMap A hA :=
   NonconstantMap.ext fun x ↦ by
     rw [frameLine, lineNonconstantMap_apply, lineNonconstantMap_apply,
-      line_eq_of_eq _ hA (linearCombination_frameOf hA)]
+      line_eq_of_eq _ hA (finiteFullRankFrame.linearCombination_ofInjective hA)]
 
 end Frame
 
@@ -288,7 +275,8 @@ private theorem grassmannianLine_injective :
   have h' : range (frameLine f) = range (frameLine g) := by
     rw [← hk, NonconstantMap.range_smul]
   rw [frameLine, frameLine, coe_lineNonconstantMap, coe_lineNonconstantMap,
-    range_line_eq_range_line_iff, range_linearCombination, range_linearCombination] at h'
+    range_line_eq_range_line_iff, ← finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
+    ← finiteGrassmannian.coe_frameSpan_eq_range_linearCombination] at h'
   exact Subtype.ext h'
 
 private theorem range_grassmannianLine :
@@ -299,7 +287,8 @@ private theorem range_grassmannianLine :
     exact mem_lineSphereModuli_iff.2
       ⟨_, f.property.fintypeLinearCombination_injective, (grassmannianLine_frameSpan f).symm⟩
   · obtain ⟨A, hA, rfl⟩ := mem_lineSphereModuli_iff.1 hx
-    exact ⟨_, (grassmannianLine_frameSpan (frameOf A hA)).trans (by rw [frameLine_frameOf])⟩
+    exact ⟨_, (grassmannianLine_frameSpan (finiteFullRankFrame.ofInjective A hA)).trans
+      (by rw [frameLine_ofInjective])⟩
 
 variable (n) in
 /-- **The moduli space of lines of `CPⁿ⁺¹` is the Grassmannian of planes of `ℂⁿ⁺²`**: a line,
@@ -316,6 +305,11 @@ def lineSphereModuliHomeomorph : lineSphereModuli n ≃ₜ finiteGrassmannian �
         exact ⟨W, Subtype.ext hW⟩⟩)
     (grassmannianLine.continuous.subtype_mk _)).symm
 
+variable (n) in
+/-- **The moduli space of lines is compact**, being homeomorphic to the Grassmannian. -/
+theorem isCompact_lineSphereModuli : IsCompact (lineSphereModuli n) :=
+  isCompact_iff_compactSpace.2 (lineSphereModuliHomeomorph n).symm.compactSpace
+
 private theorem coe_lineSphereModuliHomeomorph_symm (W : finiteGrassmannian ℂ 2 (n + 2)) :
     ((lineSphereModuliHomeomorph n).symm W :
       UnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) (ComplexProjectiveSpace (n + 1))) =
@@ -329,10 +323,11 @@ theorem coe_lineSphereModuliHomeomorph_mk (hA : Injective A) :
     (lineSphereModuliHomeomorph n ⟨_, mk_lineNonconstantMap_mem_lineSphereModuli hA⟩ :
       Submodule ℂ (Fin (n + 2) → ℂ)) = LinearMap.range A := by
   have h : lineSphereModuliHomeomorph n ⟨_, mk_lineNonconstantMap_mem_lineSphereModuli hA⟩ =
-      finiteGrassmannian.frameSpan (frameOf A hA) := by
+      finiteGrassmannian.frameSpan (finiteFullRankFrame.ofInjective A hA) := by
     refine (lineSphereModuliHomeomorph n).eq_symm_apply.1 (Subtype.ext ?_)
-    rw [coe_lineSphereModuliHomeomorph_symm, grassmannianLine_frameSpan, frameLine_frameOf]
-  rw [h, ← range_linearCombination, linearCombination_frameOf]
+    rw [coe_lineSphereModuliHomeomorph_symm, grassmannianLine_frameSpan, frameLine_ofInjective]
+  rw [h, finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
+    finiteFullRankFrame.linearCombination_ofInjective]
 
 /-- **The line of a plane.** The class corresponding to a plane `W` of `ℂⁿ⁺²` is the line of any
 injective `A : ℂ² → ℂⁿ⁺²` with range `W`. -/
@@ -423,8 +418,10 @@ private theorem markedLineSphereModuli_eq_range :
     rw [mk_mem_markedLineSphereModuli_iff, ← range_grassmannianLine]
     exact ⟨_, grassmannianLine_frameSpan _⟩
 
-/-- The one-marked moduli space of lines is compact. -/
-private theorem isCompact_markedLineSphereModuli : IsCompact (markedLineSphereModuli n) := by
+variable (n) in
+/-- **The one-marked moduli space of lines is compact**: it is swept out by the marked lines of
+the orthonormal frames. -/
+theorem isCompact_markedLineSphereModuli : IsCompact (markedLineSphereModuli n) := by
   rw [markedLineSphereModuli_eq_range]
   exact isCompact_range (continuous_quotient_mk'.comp
     (((continuous_frameLine.comp finiteOrthonormalFrame.continuous_toFullRankFrame).comp
@@ -483,21 +480,21 @@ private theorem markedLineMap_surjective (y : lineIncidence n) :
   obtain ⟨⟨p, W⟩, hy⟩ := y
   obtain ⟨f, rfl⟩ := finiteGrassmannian.frameSpan_surjective W
   have hf := f.property.fintypeLinearCombination_injective
-  rw [mem_lineIncidence_iff, finiteGrassmannian.coe_frameSpan, ← Fintype.range_linearCombination,
+  rw [mem_lineIncidence_iff, finiteGrassmannian.coe_frameSpan_eq_range_linearCombination,
     ← mem_range_line_iff hf] at hy
   obtain ⟨z, rfl⟩ := hy
   refine ⟨⟨Quotient.mk _ (lineNonconstantMap _ hf, z),
     mk_mem_markedLineSphereModuli_iff.2 (mk_lineNonconstantMap_mem_lineSphereModuli hf)⟩, ?_⟩
   rw [markedLineMap_mk, lineNonconstantMap_apply, Prod.mk.injEq]
   exact ⟨rfl, Subtype.ext ((coe_lineSphereModuliHomeomorph_mk hf).trans
-    (range_linearCombination f))⟩
+    (finiteGrassmannian.coe_frameSpan_eq_range_linearCombination f).symm)⟩
 
 variable (n) in
 /-- **The one-marked moduli space of lines of `CPⁿ⁺¹` is the incidence correspondence**: the
 evaluation `[u, z] ↦ u z` together with the plane of the line `[u]` is a homeomorphism onto the
 pairs of a point of `CPⁿ⁺¹` and a plane of `ℂⁿ⁺²` containing it. -/
 def markedLineSphereModuliHomeomorph : markedLineSphereModuli n ≃ₜ lineIncidence n :=
-  haveI := isCompact_iff_compactSpace.1 (isCompact_markedLineSphereModuli (n := n))
+  haveI := isCompact_iff_compactSpace.1 (isCompact_markedLineSphereModuli n)
   Continuous.homeoOfEquivCompactToT2
     (f := Equiv.ofBijective (fun x ↦ ⟨markedLineMap x, markedLineMap_mem x⟩)
       ⟨fun _ _ h ↦ markedLineMap_injective (congrArg Subtype.val h),
