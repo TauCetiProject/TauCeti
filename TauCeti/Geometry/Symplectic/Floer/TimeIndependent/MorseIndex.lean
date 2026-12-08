@@ -42,7 +42,7 @@ Without the bounds, the index is a difference of Conley–Zehnder indices:
 
 `ind D_u = CZ(p₊) - CZ(p₋)`
 
-(`index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex`, in the
+(`index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_fderiv_eq_zero`, in the
 namespace `TauCeti.SymplecticForm`), the constant-orbit case of the orbit Conley–Zehnder
 difference `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`. It
 is the Conley–Zehnder index of `p₊` for `H₊` minus that of `p₋` for `H₋`: in the grading
@@ -323,7 +323,7 @@ and cylindrical near the ends with the Hamiltonian `H₋` at `-∞` and `H₊` a
 constant orbit at `p₋` of `H₋`, read in symplectic bases in which `ω` has the matrix `J`. This is
 the case of constant orbits of
 `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub`. -/
-theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex
+theorem index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_fderiv_eq_zero
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) (hHm : ContDiff ℝ 3 Hm) (hHp : ContDiff ℝ 3 Hp)
     {Km Kp : ℝ≥0} (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension fun _ ↦ Hm))
     (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension fun _ ↦ Hp))

@@ -37,7 +37,7 @@ one of the rates crosses a multiple of `2π`, and these are the normalizations o
 Floer operator along cylinders as a difference of Conley–Zehnder indices.
 
 The index is the constant-orbit case of the orbit Conley–Zehnder difference
-(`index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex`, in the
+(`index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_fderiv_eq_zero`, in the
 namespace `TauCeti.SymplecticForm`), with the Conley–Zehnder index of the origin read off from
 `TauCeti.orbitConleyZehnderIndex_mul_norm_sq`.
 
@@ -262,7 +262,7 @@ theorem index_floerSobolevOperator_div_two_mul_norm_sq {cm cp : ℝ}
     simpa using ((hasStrictFDerivAt_norm_sq (0 : F)).hasFDerivAt.const_mul (c / 2)).fderiv
   have hXm := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cm / 2)
   have hXp := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (cp / 2)
-  have h := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_orbitConleyZehnderIndex
+  have h := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_fderiv_eq_zero
     (ω := imInnerSymplecticForm F) imInnerSymplecticForm_apply
     (contDiff_div_two_mul_norm_sq ℂ cm) (contDiff_div_two_mul_norm_sq ℂ cp) hXm hXp
     (hpm cm) (isNondegenerateFixedPt_div_two_mul_norm_sq hcm hXm) (hpm cp)
