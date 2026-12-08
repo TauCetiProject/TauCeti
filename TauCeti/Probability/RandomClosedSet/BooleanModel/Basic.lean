@@ -5,15 +5,10 @@ Authors: Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
-public import Mathlib.Topology.Sets.Closeds
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.NonemptyCompacts
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!
@@ -41,10 +36,10 @@ nonempty compact sets carry the Borel σ-algebra of the Hausdorff metric,
 * `TauCeti.germGrainMeasure_apply`: the germ-grain measure of a measurable set is the number of
   present indices whose germ-grain pair lies in the set; `germGrainMeasure_apply_lt_top_iff` and
   `germGrainMeasure_apply_eq_zero_iff` are its two consequences used here.
-* `TauCeti.isClosed_booleanSet_of_finite`: if every closed ball about the origin is hit by
-  finitely many of the translated grains, the union set is closed.
-* `TauCeti.IsBooleanModel.prod_setOf_vadd_inter_nonempty`: the intensity of the germ-grain pairs
-  whose translated grain hits a closed set `C` is `γ ∫⁻ λ_d(K - C) dQ`.
+* `TauCeti.isClosed_booleanSet_of_finite_hits_closedBall`: if every closed ball about the origin
+  is hit by finitely many of the translated grains, the union set is closed.
+* `MeasureTheory.Measure.prod_smul_setOf_vadd_inter_nonempty` computes the intensity of
+  germ-grain pairs whose translated grain hits a closed set `C` as `γ ∫⁻ λ_d(K - C) dQ`.
 * `TauCeti.IsBooleanModel.hasLaw_hitCount`: the number of translated grains hitting a compact set
   `C` is Poisson with the finite mean `γ ∫⁻ λ_d(K - C) dQ`.
 * `TauCeti.IsBooleanModel.ae_isClosed_booleanSet`: the union set is almost surely closed.
@@ -140,6 +135,7 @@ theorem booleanSet_def (κ : Ω → ℕ∞) (X : Ω → ℕ → E) (G : Ω → �
 
 /-- A point lies in the union set exactly when it lies in a translated grain `X n + G n` with
 `n < κ`. -/
+@[simp]
 theorem mem_booleanSet_iff {x : E} :
     x ∈ booleanSet κ X G ω ↔ ∃ n : ℕ, (n : ℕ∞) < κ ω ∧ x ∈ X ω n +ᵥ (G ω n : Set E) := by
   simp only [booleanSet_def, mem_iUnion, exists_prop]
@@ -165,8 +161,8 @@ end UnionSet
 /-- In a normed group, if every closed ball about the origin is hit by only finitely many of the
 translated grains `X n + G n`, `n < κ`, then their union is closed: the family is locally
 finite. -/
-theorem isClosed_booleanSet_of_finite [NormedAddCommGroup E] {κ : Ω → ℕ∞} {X : Ω → ℕ → E}
-    {G : Ω → ℕ → NonemptyCompacts E} {ω : Ω}
+theorem isClosed_booleanSet_of_finite_hits_closedBall [NormedAddGroup E] {κ : Ω → ℕ∞}
+    {X : Ω → ℕ → E} {G : Ω → ℕ → NonemptyCompacts E} {ω : Ω}
     (h : ∀ m : ℕ, {n : ℕ | (n : ℕ∞) < κ ω ∧
       ((X ω n +ᵥ (G ω n : Set E)) ∩ closedBall 0 m).Nonempty}.Finite) :
     IsClosed (booleanSet κ X G ω) := by
@@ -224,17 +220,16 @@ theorem ofReal_mul_lintegral_volume_sub_lt_top (h : IsBooleanModel P κ X G γ Q
   simp_rw [sub_eq_add_neg]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (h.meanVolume_lt_top _ hC.neg)
 
-/-- For a Boolean model and a closed set `C`, the intensity `γ λ_d ⊗ Q` of the germ-grain pairs
-`(x, K)` whose translated grain `x + K` hits `C` is `γ ∫⁻ λ_d(K - C) dQ`. -/
-theorem prod_setOf_vadd_inter_nonempty (h : IsBooleanModel P κ X G γ Q)
-    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsClosed C) :
+/-- For a Boolean model, the intensity of the germ-grain pairs whose translated grain
+hits a compact set is finite. -/
+theorem prod_setOf_vadd_inter_nonempty_lt_top (h : IsBooleanModel P κ X G γ Q)
+    {C : Set (EuclideanSpace ℝ (Fin d))} (hC : IsCompact C) :
     (ENNReal.ofReal γ • (volume : Measure (EuclideanSpace ℝ (Fin d)))).prod Q
-        {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ C).Nonempty} =
-      ENNReal.ofReal γ * ∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - C) ∂Q := by
+      {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ C).Nonempty} < ∞ := by
   have := h.isProbabilityMeasure_grain
-  rw [Measure.prod_smul_left, smul_apply, smul_eq_mul,
-    Measure.prod_setOf_vadd_inter_nonempty _ _ hC]
-  simp_rw [← neg_sub C, Measure.measure_neg]
+  rw [Measure.prod_smul_setOf_vadd_inter_nonempty _ _ _
+    (measurableSet_setOf_vadd_inter_nonempty hC.isClosed)]
+  exact h.ofReal_mul_lintegral_volume_sub_lt_top hC
 
 /-- **Hitting numbers of a Boolean model.** The number of translated grains `X n + G n`, `n < κ`,
 that hit a compact set `C` is Poisson with the finite mean `γ ∫⁻ λ_d(K - C) dQ`. -/
@@ -246,12 +241,12 @@ theorem hasLaw_hitCount (h : IsBooleanModel P κ X G γ Q) {C : Set (EuclideanSp
         ((poissonMeasure (ENNReal.ofReal γ *
             ∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - C) ∂Q).toNNReal).map
           (Nat.cast : ℕ → ℝ≥0∞)) P := by
+  have := h.isProbabilityMeasure_grain
   refine ⟨h.ofReal_mul_lintegral_volume_sub_lt_top hC, ?_⟩
-  rw [← h.prod_setOf_vadd_inter_nonempty hC.isClosed]
-  refine h.poisson.hasLaw
-    (NonemptyCompacts.measurableSet_setOf_vadd_inter_nonempty hC.isClosed) ?_
-  rw [h.prod_setOf_vadd_inter_nonempty hC.isClosed]
-  exact h.ofReal_mul_lintegral_volume_sub_lt_top hC
+  rw [← Measure.prod_smul_setOf_vadd_inter_nonempty volume _ Q
+    (measurableSet_setOf_vadd_inter_nonempty hC.isClosed)]
+  exact h.poisson.hasLaw (measurableSet_setOf_vadd_inter_nonempty hC.isClosed)
+    (h.prod_setOf_vadd_inter_nonempty_lt_top hC)
 
 /-- The union set of a Boolean model is almost surely closed: almost surely every closed ball
 about the origin is hit by finitely many translated grains. -/
@@ -260,28 +255,36 @@ theorem ae_isClosed_booleanSet (h : IsBooleanModel P κ X G γ Q) :
   have hmeas (m : ℕ) : MeasurableSet
       {p : EuclideanSpace ℝ (Fin d) × NonemptyCompacts (EuclideanSpace ℝ (Fin d)) |
         ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ closedBall 0 m).Nonempty} :=
-    NonemptyCompacts.measurableSet_setOf_vadd_inter_nonempty isClosed_closedBall
+    TauCeti.measurableSet_setOf_vadd_inter_nonempty isClosed_closedBall
   have hfin (m : ℕ) : ∀ᵐ ω ∂P, germGrainMeasure κ X G ω
       {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ closedBall 0 m).Nonempty} < ∞ := by
-    refine h.poisson.ae_lt_top (hmeas m) ?_
-    rw [h.prod_setOf_vadd_inter_nonempty isClosed_closedBall]
-    exact h.ofReal_mul_lintegral_volume_sub_lt_top (isCompact_closedBall _ _)
+    exact h.poisson.ae_lt_top (hmeas m)
+      (h.prod_setOf_vadd_inter_nonempty_lt_top (isCompact_closedBall _ _))
   filter_upwards [ae_all_iff.2 hfin] with ω hω
-  exact isClosed_booleanSet_of_finite fun m ↦
+  exact isClosed_booleanSet_of_finite_hits_closedBall fun m ↦
     (germGrainMeasure_apply_lt_top_iff (hmeas m)).1 (hω m)
+
+/-- The carrier of the closed union set of a Boolean model almost surely equals its raw
+union set. -/
+theorem ae_coe_booleanClosed_eq_booleanSet (h : IsBooleanModel P κ X G γ Q) :
+    ∀ᵐ ω ∂P, (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) =
+      booleanSet κ X G ω := by
+  filter_upwards [h.ae_isClosed_booleanSet] with ω hω
+  rw [coe_booleanClosed, hω.closure_eq]
 
 /-- **Volume fraction of a Boolean model.** Every point `x` lies in the closed union set with
 probability `1 - exp (-γ ∫⁻ λ_d(K) dQ)`. -/
 theorem volumeFraction (h : IsBooleanModel P κ X G γ Q) (x : EuclideanSpace ℝ (Fin d)) :
     (P {ω | x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d)))}).toReal =
       1 - Real.exp (-(γ * (∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂Q).toReal)) := by
+  have := h.isProbabilityMeasure_grain
   have hmeas : MeasurableSet
       {p : EuclideanSpace ℝ (Fin d) × NonemptyCompacts (EuclideanSpace ℝ (Fin d)) |
         ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ {x}).Nonempty} :=
-    NonemptyCompacts.measurableSet_setOf_vadd_inter_nonempty isClosed_singleton
-  have hΛ := h.prod_setOf_vadd_inter_nonempty (isClosed_singleton (x := x))
+    TauCeti.measurableSet_setOf_vadd_inter_nonempty isClosed_singleton
+  have hΛ := Measure.prod_smul_setOf_vadd_inter_nonempty volume (ENNReal.ofReal γ) Q hmeas
   have h0 := h.poisson.measureReal_apply_eq_zero_eq_exp hmeas
-    (hΛ.trans_lt (h.ofReal_mul_lintegral_volume_sub_lt_top isCompact_singleton)).ne
+    (h.prod_setOf_vadd_inter_nonempty_lt_top isCompact_singleton).ne
   have hvol (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
       volume ((K : Set (EuclideanSpace ℝ (Fin d))) - {x}) =
         volume (K : Set (EuclideanSpace ℝ (Fin d))) := by
@@ -291,13 +294,8 @@ theorem volumeFraction (h : IsBooleanModel P κ X G γ Q) (x : EuclideanSpace �
       {ω | germGrainMeasure κ X G ω
         {p | ((p.1 +ᵥ (p.2 : Set (EuclideanSpace ℝ (Fin d)))) ∩ {x}).Nonempty} = 0}ᶜ := by
     refine eventuallyEqSet_iff.2 ?_
-    filter_upwards [h.ae_isClosed_booleanSet] with ω hω
-    have hx : x ∈ (booleanClosed κ X G ω : Set (EuclideanSpace ℝ (Fin d))) ↔
-        x ∈ booleanSet κ X G ω := by
-      rw [coe_booleanClosed, hω.closure_eq]
-    -- Membership of `ω` in the set on the left is the statement `x ∈ booleanClosed κ X G ω`.
-    refine hx.trans ?_
-    rw [mem_booleanSet_iff, mem_compl_iff, mem_ofPred_eq,
+    filter_upwards [h.ae_coe_booleanClosed_eq_booleanSet] with ω hω
+    rw [hω, mem_booleanSet_iff, mem_compl_iff, mem_ofPred_eq,
       germGrainMeasure_apply_eq_zero_iff hmeas]
     simp
   have hN : MeasurableSet {ω | germGrainMeasure κ X G ω
