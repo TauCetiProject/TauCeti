@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -48,11 +49,11 @@ theorem mem_range_map_of_unimodularFrames (hf : Function.Injective f)
   obtain ⟨L, hL⟩ := hA
   obtain ⟨M, hM⟩ := hB
   have hg : (L * B).map f = (g : Matrix k k S) := by
-    rw [Matrix.map_mul, ← h, ← Matrix.mul_assoc, map_mul_map_eq_one f hL, Matrix.one_mul]
+    rw [Matrix.map_mul, ← h, ← Matrix.mul_assoc, L.map_mul_map_eq_one f hL, Matrix.one_mul]
   have hinv : B.map f * ((g⁻¹ : GL k S) : Matrix k k S) = A.map f := by
     rw [← h, Matrix.mul_assoc, g.mul_inv, Matrix.mul_one]
   have hg' : (M * A).map f = ((g⁻¹ : GL k S) : Matrix k k S) := by
-    rw [Matrix.map_mul, ← hinv, ← Matrix.mul_assoc, map_mul_map_eq_one f hM, Matrix.one_mul]
+    rw [Matrix.map_mul, ← hinv, ← Matrix.mul_assoc, M.map_mul_map_eq_one f hM, Matrix.one_mul]
   exact (GeneralLinearGroup.mem_range_map_iff_of_injective hf).2
     ⟨fun i j ↦ ⟨(L * B) i j, congrFun₂ hg i j⟩, fun i j ↦ ⟨(M * A) i j, congrFun₂ hg' i j⟩⟩
 
@@ -71,7 +72,7 @@ theorem exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk (hf : Function.Injec
     rw [g.mul_inv, Matrix.mul_one, hB']
   · rintro ⟨u, hu⟩
     refine ⟨A * (u : Matrix k k R), mul_units_mem_unimodularFrames hA u, ?_⟩
-    rw [Matrix.map_mul, ← GeneralLinearGroup.coe_map, ← hg, Matrix.mul_assoc]
+    rw [Matrix.map_mul, ← GeneralLinearGroup.val_map_apply, ← hg, Matrix.mul_assoc]
     rw [← Units.val_mul, hu, mul_inv_cancel_left]
 
 end TauCeti

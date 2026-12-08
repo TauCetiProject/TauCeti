@@ -22,8 +22,6 @@ all of which a construction transporting a group of matrices along a change of s
 
 ## Main results
 
-* `Matrix.map_mul_map_eq_one`: left inverses of rectangular matrices are preserved by ring homs.
-* `Matrix.GeneralLinearGroup.coe_map`: the matrix of `map f g` is the entrywise image of `g`.
 * `Matrix.GeneralLinearGroup.piEquiv_apply_eq_map_eval`: a component of a matrix over a product
   is its image under evaluation.
 * `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
@@ -69,20 +67,9 @@ all of which a construction transporting a group of matrices along a change of s
 
 public section
 
-/-- A left inverse of a rectangular matrix stays one after an entrywise ring homomorphism. -/
-theorem Matrix.map_mul_map_eq_one {m n R S : Type*} [Fintype m] [DecidableEq n]
-    [Ring R] [Ring S] (f : R →+* S) {B : Matrix n m R} {A : Matrix m n R} (h : B * A = 1) :
-    B.map f * A.map f = 1 := by
-  rw [← Matrix.map_mul, h, Matrix.map_one f (map_zero f) (map_one f)]
-
 namespace Matrix.GeneralLinearGroup
 
 variable {n R S : Type*} [DecidableEq n] [Fintype n] [CommRing R] [CommRing S]
-
-/-- The matrix of `map f g` is the entrywise image of `g`; not simp, as `map_apply` is simp. -/
-theorem coe_map (f : R →+* S) (g : GL n R) :
-    (map f g : Matrix n n S) = (g : Matrix n n R).map f :=
-  Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply f i j g
 
 /-- The component of an invertible matrix over a product of rings is its image under the
 corresponding evaluation homomorphism. -/
