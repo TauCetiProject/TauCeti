@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Multiplicity
-import Mathlib.Data.Nat.Choose.Factorization
 
 /-!
 # Prime divisibility and multiplicities of factorials
@@ -15,7 +14,7 @@ import Mathlib.Data.Nat.Choose.Factorization
 
 * `Nat.Prime.sq_dvd_factorial_iff`: the square of a prime `p` divides `n!` if and only if
   `2 * p ≤ n`.
-* `Nat.Prime.factorial_mul_eq_pow_of_ordCompl_mul_eq_pow`: in a commutative semiring,
+* `Nat.Prime.factorial_mul_eq_pow_of_ordCompl_mul_eq_pow`: in a semiring,
   `n! * y = p ^ n` as soon as `ordCompl[p] n! * y = p ^ (n - (n!).factorization p)`; so the
   prime-to-`p` part of `n!` determines `pⁿ / n!`.
 
@@ -51,17 +50,18 @@ theorem sq_dvd_factorial_iff {p n : ℕ} (hp : p.Prime) : p ^ 2 ∣ n ! ↔ 2 * 
     simp [Nat.le_div_iff_mul_le hp.pos]
   · exact iff_of_true (Nat.dvd_factorial (pow_pos hp.pos 2) hn) (h2p.trans hn)
 
-/-- In a commutative semiring, `n ! * y = p ^ n` as soon as `ordCompl[p] n ! * y` is
+/-- In a semiring, `n ! * y = p ^ n` as soon as `ordCompl[p] n ! * y` is
 `p ^ (n - (n !).factorization p)`, since `n ! = p ^ (n !).factorization p * ordCompl[p] n !` and
 `(n !).factorization p ≤ n`. -/
-theorem factorial_mul_eq_pow_of_ordCompl_mul_eq_pow {R : Type*} [CommSemiring R] {p n : ℕ}
+theorem factorial_mul_eq_pow_of_ordCompl_mul_eq_pow {R : Type*} [Semiring R] {p n : ℕ}
     (hp : p.Prime) {y : R} (hy : (ordCompl[p] n ! : R) * y = p ^ (n - (n !).factorization p)) :
     (n ! : R) * y = p ^ n := by
   have hle : (n !).factorization p ≤ n :=
     (factorization_factorial_le_div_pred hp n).trans (div_le_self _ _)
-  calc (n ! : R) * y = (p : R) ^ (n !).factorization p * ((ordCompl[p] n ! : R) * y) := by
-        rw [← mul_assoc, ← Nat.cast_pow, ← Nat.cast_mul, ordProj_mul_ordCompl_eq_self]
-    _ = p ^ n := by rw [hy, ← pow_add, Nat.add_sub_cancel' hle]
+  have hfac : (p : R) ^ (n !).factorization p * (ordCompl[p] n ! : R) = n ! := by
+    simpa only [Nat.cast_mul, Nat.cast_pow] using
+      congrArg (Nat.cast : ℕ → R) (ordProj_mul_ordCompl_eq_self (n !) p)
+  rw [← hfac, mul_assoc, hy, ← pow_add, Nat.add_sub_cancel' hle]
 
 end Nat.Prime
 
