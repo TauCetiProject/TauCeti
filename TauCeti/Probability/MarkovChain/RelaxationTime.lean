@@ -628,10 +628,13 @@ theorem IsReversible.mixingTime_le_ceil_inv_absSpectralGap_mul (hrev : κ.IsReve
 
 /-- For `ε > 0`, the spectral upper bound on the mixing time also gives
 `t_mix(ε) ≤ ⌊t_rel log (1 / (ε π_min))⌋₊`, where `t_rel = γ⋆⁻¹`, `π_min = ⨅ x, π {x}` and `⌊·⌋₊` is
-the natural floor, which is `0` on negative reals. For `ε ≤ 1` the logarithm is nonnegative and
-this is the bound `t_mix(ε) ≤ t_rel log (1 / (ε π_min))` of the book of Levin and Peres; for
-larger `ε` the real bound can fail (on one state the mixing time is `0` and the logarithm is
-negative), and the statement says only that the mixing time is `0`. -/
+the natural floor, which is `0` on negative reals. When `ε π_min ≤ 1`, in particular for `ε ≤ 1`
+since `π_min ≤ 1`, the logarithm is nonnegative, the floor is at most the real number, and this is
+the bound `t_mix(ε) ≤ t_rel log (1 / (ε π_min))` of the book of Levin and Peres. When
+`ε π_min > 1` the logarithm is negative, the floor is `0`, the real bound can fail (on one state
+the mixing time is `0` and the logarithm is negative), and the statement says only that the mixing
+time is `0`. Separately, `ProbabilityTheory.Kernel.mixingTime_eq_zero_of_one_le` gives mixing time
+`0` for every `ε ≥ 1`. -/
 theorem IsReversible.mixingTime_le_floor_inv_absSpectralGap_mul_log (hrev : κ.IsReversible π)
     (hγ : 0 < κ.absSpectralGap) {ε : ℝ} (hε : 0 < ε) :
     κ.mixingTime π ε ≤ ⌊κ.absSpectralGap⁻¹ * Real.log (ε * ⨅ x, π.real {x})⁻¹⌋₊ := by
