@@ -193,6 +193,17 @@ theorem formalQPochhammerResidueProduct_union {s t : Finset ℕ} (hst : Disjoint
     jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD,
     jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer _ _ hD, prod_union hst, map_mul]
 
+/-- The residue product over `s` is the product of the residue products of its single
+progressions. -/
+theorem prod_formalQPochhammerResidueProduct_singleton (s : Finset ℕ) (d : ℕ+) :
+    ∏ r ∈ s, formalQPochhammerResidueProduct R {r} d = formalQPochhammerResidueProduct R s d := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert r s hr ih =>
+    rw [prod_insert hr, ih, insert_eq,
+      formalQPochhammerResidueProduct_union (disjoint_singleton_left.2 hr)]
+
 /-- Taking every residue class of positive exponents recovers the pentagonal series. -/
 theorem formalQPochhammerResidueProduct_Icc_eq_pentagonalSeries (d : ℕ+) :
     formalQPochhammerResidueProduct R (Icc 1 (d : ℕ)) d = pentagonalSeries R := by
