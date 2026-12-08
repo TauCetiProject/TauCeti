@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Translate
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.DualTransposeExt
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Presentation.Dimension
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.RingTheory.GlobalDimension.MulOpposite
 
 /-!
@@ -27,8 +28,9 @@ dual Ext comparison and `ModuleCat.matlisDualEvalIso`.
 
 Over a hereditary Artin algebra, one whose left modules all have projective dimension at most
 one, the right modules do too, by Auslander's equality of left and right global dimension
-(`TauCeti.globalDimension_mulOpposite_of_moduleFinite`). So there `τ⁻ M ≃ Ext¹_A(D A, M)` for every
-finitely generated `M` (`ModuleCat.nonempty_linearEquiv_arInverseTranslate_ext_of_hereditary`).
+(`TauCeti.hasProjectiveDimensionLE_mulOpposite_of_moduleFinite`). So there
+`τ⁻ M ≃ Ext¹_A(D A, M)` for every finitely generated `M`
+(`ModuleCat.nonempty_linearEquiv_arInverseTranslate_ext_of_hereditary`).
 This applies, for instance, to the path algebra of a finite quiver without oriented cycles.
 
 This is the Ext description used in Grant, *The Nakayama automorphism of a self-injective
@@ -101,7 +103,7 @@ theorem nonempty_baseLinearEquiv_arInverseTranslate_ext (M : ModuleCat.{max a u 
   -- regular module, that is through multiplication by `r`.
   change ExtWithSourceAction.toExt ρ (e (r • x)) = r • ExtWithSourceAction.toExt ρ (e x)
   rw [← algebraMap_smul A r x, e.map_smul, ExtWithSourceAction.toExt_smul,
-    matlisDualRightRegularEnd_algebraMap, Ext.mk₀_smul, Ext.smul_comp, Ext.mk₀_id_comp]
+    matlisDualRightRegularEnd_algebraMap, Ext.mk₀_smul_id_comp]
 
 /-- **The inverse Auslander–Reiten translate over a hereditary Artin algebra.** If every left
 `A`-module has projective dimension at most one, then for every finitely generated left module `M`
@@ -113,10 +115,8 @@ theorem nonempty_linearEquiv_arInverseTranslate_ext_of_hereditary
     (hE : ∀ 𝔪 : Ideal R, 𝔪.IsMaximal → Module.length R (R ⧸ 𝔪 →ₗ[R] E) = 1) :
     Nonempty (arInverseTranslate.{w, a, u} R E M ≃ₗ[A]
       ExtWithSourceAction (matlisDualRightRegularEnd.{u, w, w, a} R E (A := A)) M 1) := by
-  have hA : globalDimension.{max a u w} Aᵐᵒᵖ ≤ 1 := by
-    rw [globalDimension_mulOpposite_of_moduleFinite.{max a u w, a, w} R A]
-    exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).2 inferInstance
-  have := (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).1 hA (matlisDualObj R E M)
+  have := hasProjectiveDimensionLE_mulOpposite_of_moduleFinite.{max a u w} R (n := 1)
+    (fun _ ↦ inferInstance) (matlisDualObj R E M)
   exact nonempty_linearEquiv_arInverseTranslate_ext R E M hE
 
 end ModuleCat

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.AuslanderReiten.Transpose.Basic
+public import TauCeti.Algebra.Module.AuslanderReiten.Transpose
 public import TauCeti.RingTheory.MatlisDuality.Indecomposable
 
 /-!

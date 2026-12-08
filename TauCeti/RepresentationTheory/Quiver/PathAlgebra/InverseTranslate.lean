@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.InverseTranslate.Tensor
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.StandardResolution
-import TauCeti.CategoryTheory.Abelian.GlobalDimension
-import TauCeti.RingTheory.GlobalDimension.MulOpposite
 import TauCeti.RingTheory.MatlisDuality.Semilocal
 
 /-!
@@ -44,7 +42,7 @@ public section
 
 namespace TauCeti.PathAlgebra
 
-open CategoryTheory
+open CategoryTheory ModuleCat
 open scoped ModuleCat.Algebra
 
 universe u v w t
@@ -65,19 +63,9 @@ theorem exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProd
         [Module.Finite (pathAlgebra k Q) M],
         Nonempty (ModuleCat.arInverseTranslate.{u, max u v w, max u v w t} k k M ≃ₗ[k]
           BalancedTensorProduct k (pathAlgebra k Q) (AuslanderReitenTranspose P.p) M) := by
-  have hl (N : ModuleCat.{max u v w t} (pathAlgebra k Q)) : HasProjectiveDimensionLE N 1 :=
+  have (N : ModuleCat.{max u v w t} (pathAlgebra k Q)) : HasProjectiveDimensionLE N 1 :=
     hasProjectiveDimensionLT_two_pathAlgebra N
-  -- Right modules have projective dimension at most one too, by Auslander's equality of left and
-  -- right global dimension.
-  have hA : globalDimension.{max u v w t} (pathAlgebra k Q)ᵐᵒᵖ ≤ 1 := by
-    rw [globalDimension_mulOpposite_of_moduleFinite.{max u v w t} k (pathAlgebra k Q)]
-    exact (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).2 hl
-  have := (Abelian.globalDimension_le_iff_hasProjectiveDimensionLE _ 1).1 hA
-  obtain ⟨P, hP⟩ :=
-    ModuleCat.exists_finiteProjectivePresentation_matlisDualOpObj_injective_p.{max u v w t, u}
-      k k (A := pathAlgebra k Q)
-  exact ⟨P, hP, fun M _ ↦
-    ModuleCat.nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct.{max u v w t, u}
-      k k P hP M (length_quotient_linearMap_self_eq_one k)⟩
+  exact exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct_of_hereditary
+    k k (length_quotient_linearMap_self_eq_one k)
 
 end TauCeti.PathAlgebra

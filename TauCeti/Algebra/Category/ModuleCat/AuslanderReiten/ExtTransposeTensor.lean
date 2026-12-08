@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Homology.Ext.Presentation
-public import TauCeti.Algebra.Module.AuslanderReiten.Transpose.Tensor
+public import TauCeti.Algebra.Module.AuslanderReiten.TensorCokernel
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 
 /-!
@@ -22,11 +22,12 @@ Let `0 → P₁ → P₀ → X → 0` be a short exact sequence of left modules 
 `Ext¹_A(X, M) ≃ Tr X ⊗_A M`
 
 (`TauCeti.transposeTensorEquivExt`), sending `[φ] ⊗ m` to the pushout of the sequence along
-`x ↦ φ(x) • m`, naturally in `M` (`TauCeti.transposeTensorEquivExt_lTensor`). Taking `M = A`
-identifies `Tr X` with `Ext¹_A(X, A)`, so `Ext¹_A(X, -)` is computed by `Ext¹_A(X, A) ⊗_A -` on such
-modules `X`. Both sides are computed by the cokernel of
-restriction `Hom_A(P₀, M) → Hom_A(P₁, M)`: the left by `TauCeti.homCokernelEquivExt`, the right by
-`TauCeti.AuslanderReitenTranspose.tensorEquiv`.
+`x ↦ φ(x) • m`, naturally in `M` (`TauCeti.transposeTensorEquivExt_lTensor`). Taking `M = A` gives a
+`k`-linear identification of `Tr X ⊗_A A` with `Ext¹_A(X, A)`; no right `A`-module structure on
+`Ext¹_A(X, A)` is defined here, so `Ext¹_A(X, -)` is not expressed as a tensor product with
+`Ext¹_A(X, A)`. Both sides are computed by the cokernel of restriction
+`Hom_A(P₀, M) → Hom_A(P₁, M)`: the left by `TauCeti.homCokernelEquivExt`, the right by
+`LinearMap.auslanderReitenTransposeTensorEquivCokernel`.
 
 Over a hereditary Artin algebra every finitely generated module has such a resolution
 (`TauCeti.FiniteProjectivePresentation.exists_injective_p_of_hasProjectiveDimensionLE_one`). For
@@ -64,7 +65,7 @@ is `Ext¹_A(X, M)`. The class of `[φ] ⊗ m` goes to the pushout of the sequenc
 `x ↦ φ(x) • m` (`TauCeti.transposeTensorEquivExt_tmul`). -/
 noncomputable def transposeTensorEquivExt (M : ModuleCat.{v} A) :
     BalancedTensorProduct k A (AuslanderReitenTranspose S.f.hom) M ≃ₗ[k] Ext S.X₃ M 1 :=
-  (AuslanderReitenTranspose.tensorEquiv k S.f.hom M).trans
+  (LinearMap.auslanderReitenTransposeTensorEquivCokernel S.f.hom).trans
     ((ModuleCat.covariantDefectEquivHomQuotient k (LinearEquiv.refl A M) S.f).trans
       (homCokernelEquivExt k hS M))
 
@@ -74,7 +75,11 @@ theorem transposeTensorEquivExt_tmul (M : ModuleCat.{v} A) (φ : Module.Dual A S
     transposeTensorEquivExt k hS M
         (BalancedTensorProduct.tmul k A (AuslanderReitenTranspose.mk S.f.hom φ) m) =
       hS.extClass.comp (Ext.mk₀ (ModuleCat.ofHom (φ.smulRight m))) (add_zero 1) := by
-  simp [transposeTensorEquivExt]
+  have h : balancedDualTensorHom k A S.X₁ M (BalancedTensorProduct.tmul k A φ m) =
+      φ.smulRight m := by
+    ext x
+    simp
+  simp [transposeTensorEquivExt, h]
 
 /-- The comparison is natural in the module `M`: tensoring with a morphism `g : M ⟶ M'`
 corresponds to pushing extensions forward along `g`. -/
@@ -90,8 +95,7 @@ theorem transposeTensorEquivExt_lTensor {M M' : ModuleCat.{v} A} (g : M ⟶ M')
       have hg : ModuleCat.ofHom (φ.smulRight m) ≫ g = ModuleCat.ofHom (φ.smulRight (g m)) := by
         ext x
         simp
-      rw [BalancedTensorProduct.lTensor_tmul, transposeTensorEquivExt_tmul,
-        transposeTensorEquivExt_tmul, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, hg]
+      simp [hg]
   | ha x y hx hy => simp only [map_add, hx, hy, Ext.add_comp]
 
 end TauCeti
