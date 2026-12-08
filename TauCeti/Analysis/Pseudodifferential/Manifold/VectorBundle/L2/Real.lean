@@ -20,7 +20,10 @@ complexification `P_ℂ` (`ContMDiffSection.complexifyLinearMap`) is an elliptic
 pseudodifferential operator of order `m ≥ 0` on the complexified bundle `ℂ ⊗ V`. Its realization
 `A` in `L²(ℂ ⊗ V, μ)`, for the Hermitian metric of `g`, with domain the Sobolev space
 `H^m(M; ℂ ⊗ V)` (`Bundle.ContMDiffRiemannianMetric.complexifiedRealization`, the realization
-`TauCeti.sectionChartSobolevRealization` of `P_ℂ` for these Hermitian fibres) is self-adjoint.
+`TauCeti.sectionChartSobolevRealization` of `P_ℂ` for these Hermitian fibres) is self-adjoint
+(`Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_complexifiedRealization`) and agrees with `P_ℂ`
+on smooth sections (`Bundle.ContMDiffRiemannianMetric.complexifiedRealization_toLp`), so with `P`
+on real ones (`Bundle.ContMDiffRiemannianMetric.complexifiedRealization_oneTmulLp_toLp`).
 
 This file shows that **every self-adjoint operator `T` on the real space `L²(V, μ)` that agrees
 with `P` on smooth sections is the restriction of `A` to real sections**: for real `u, w ∈ L²(V)`,
@@ -62,6 +65,8 @@ namespace `CovariantDerivative`, in
 
 ## Main results
 
+* `Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_complexifiedRealization`: the realization of
+  `P_ℂ` is self-adjoint.
 * `TauCeti.mem_graph_iff_mem_graph_complexifiedRealization`: `T` is the restriction to real
   sections of the realization of `P_ℂ`.
 * `TauCeti.mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization`: the domain of `T` is the
@@ -149,10 +154,9 @@ private theorem inner_oneTmulLp_toLp_complexifyLinearMap_eq
     rw [← (LinearPMap.image_iff ha).2 (hTP a)] at h
     exact congrArg _ h.symm
   -- Every complex test section is `1 ⊗ a + i (1 ⊗ a')`.
-  rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap s,
-    map_add, complexifyLinearMap_oneTmulLinearMap, complexifyLinearMap_ITmulLinearMap,
-    ← I_smul_oneTmulLinearMap, ← I_smul_oneTmulLinearMap, map_add, map_add, map_smul, map_smul,
-    inner_add_right, inner_add_right, inner_smul_right, inner_smul_right, hreal, hreal]
+  rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap s]
+  simp only [map_add, complexifyLinearMap_oneTmulLinearMap, ← I_smul_oneTmulLinearMap, map_smul,
+    inner_add_right, inner_smul_right, hreal]
 
 /-- **The graph of `T` lies in the graph of the realization.** If `(u, w)` lies on the graph of
 `T`, then `1 ⊗ u` lies in `H^m(M; ℂ ⊗ V)` and the realization of `P_ℂ` sends it to `1 ⊗ w`. -/
@@ -354,6 +358,140 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.mem_domain_complexifiedRealizati
   mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
     (complexifyLinearMap P) hm
 
+variable (P) in
+/-- **Smooth sections lie in the domain of the realization of the complexification.** -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.toLp_mem_domain_complexifiedRealization
+    (s : Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+    letI (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+      (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+    haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+      instVectorBundleRealComplexification F V
+    haveI : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+      instContMDiffVectorBundleComplexification
+    ContMDiffSection.toLp 2 μ s ∈
+      (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+  let (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+    instVectorBundleRealComplexification F V
+  have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+    instContMDiffVectorBundleComplexification
+  rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
+  exact toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ
+    hρψ _ hm s
+
+/-- **On smooth sections the realization of the complexification is `P_ℂ`.** It sends the class
+of a smooth section `s` of `ℂ ⊗ V` to the class of `P_ℂ s`. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.complexifiedRealization_toLp
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮I₀; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+    letI (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+      (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+    haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+      instVectorBundleRealComplexification F V
+    haveI : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+      instContMDiffVectorBundleComplexification
+    ∀ hs : ContMDiffSection.toLp 2 μ s ∈
+        (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain,
+      g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm ⟨_, hs⟩ =
+        ContMDiffSection.toLp 2 μ (complexifyLinearMap P s) := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+  let (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+    instVectorBundleRealComplexification F V
+  have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+    instContMDiffVectorBundleComplexification
+  rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
+  exact fun _ ↦ sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    _ hm hP s
+
+/-- **On real smooth sections the realization of the complexification is `P`.** It sends
+`1 ⊗ s`, for the class of a smooth section `s` of `V`, to `1 ⊗ P s`. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.complexifiedRealization_oneTmulLp_toLp
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (s : Cₛ^∞⟮I₀; F, V⟯) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+    letI (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+      (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+    haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+      instVectorBundleRealComplexification F V
+    haveI : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+      instContMDiffVectorBundleComplexification
+    ∀ hs : g.oneTmulLp μ 2 (WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric s) ∈
+        (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain,
+      g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm ⟨_, hs⟩ =
+        g.oneTmulLp μ 2 (WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric (P s)) := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+  let (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+    instVectorBundleRealComplexification F V
+  have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+    instContMDiffVectorBundleComplexification
+  rw [g.oneTmulLp_toLp, g.oneTmulLp_toLp, ← complexifyLinearMap_oneTmulLinearMap]
+  exact g.complexifiedRealization_toLp hμ he ψ t ρ hρ b hψ hρψ hm hP _
+
+/-- **The realization of the complexification is self-adjoint.** If `P` is formally self-adjoint
+for `μ` and `g` and its complexification `P_ℂ` is an elliptic classical pseudodifferential operator
+of order `m ≥ 0`, the realization of `P_ℂ` in `L²(ℂ ⊗ V, μ)` with domain `H^m(M; ℂ ⊗ V)` is
+self-adjoint. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.isSelfAdjoint_complexifiedRealization
+    (hP : complexifyLinearMap P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m (complexifyLinearMap P))
+    (hPP : ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I₀) (n := ∞)
+        g.toContinuousRiemannianMetric).symm.toLinearMap) μ) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    IsSelfAdjoint (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm) := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+  let (x : M) : Module ℝ (ℂ ⊗[ℝ] V x) :=
+    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] V x)).toModule
+  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+    instVectorBundleRealComplexification F V
+  have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
+    instContMDiffVectorBundleComplexification
+  -- The real part of the Hermitian metric of `ℂ ⊗ V` is the smooth complexified metric.
+  have hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V x)
+      IsContMDiffRiemannianBundle I₀ ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] V x)
+    ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun x v w ↦
+      (real_inner_eq_re_inner ℂ v w).trans (g.re_inner_complexificationInnerProductSpace x v w)⟩⟩
+  rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
+  exact hPe.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm hE hP
+    (LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 hPP)
+
 /-- **A self-adjoint operator agreeing with a real elliptic operator on smooth sections is its
 realization.** On a compact manifold modelled on `ℝⁿ`, with a finite measure `μ` with a smooth
 positive density, let `V` be a real bundle with a smooth Riemannian metric `g`, and
@@ -385,8 +523,7 @@ theorem mem_graph_iff_mem_graph_complexifiedRealization
       g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG w)) ∈
       (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).graph := by
   subst hG
-  simp only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq,
-    Bundle.ContMDiffRiemannianMetric.complexifiedRealization]
+  simp only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq]
   let := fun x ↦ g.complexificationNormedAddCommGroup x
   let := fun x ↦ g.complexificationInnerProductSpace x
   let := g.continuousFiberNorm_complexification
@@ -397,6 +534,7 @@ theorem mem_graph_iff_mem_graph_complexifiedRealization
     instVectorBundleRealComplexification F V
   have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
     instContMDiffVectorBundleComplexification
+  rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
   refine ⟨mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP
     hPe hPP hT hTP, fun h ↦ (IsSelfAdjoint.mem_graph_iff_forall_inner_eq hT).2 fun z ↦ ?_⟩
   -- Test against `z` in the domain of `T`: `⟪u, T z⟫ = ⟪A (1 ⊗ u), 1 ⊗ z⟫ = ⟪w, z⟫`.
@@ -429,8 +567,7 @@ theorem mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization
     u ∈ T.domain ↔ g.oneTmulLp μ 2 (WithFiberMetric.lpSectionCongr μ 2 hG u) ∈
       (g.complexifiedRealization hμ he ψ t ρ hρ b hψ hρψ P hm).domain := by
   subst hG
-  simp only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq,
-    Bundle.ContMDiffRiemannianMetric.complexifiedRealization]
+  simp only [WithFiberMetric.lpSectionCongr_refl, LinearIsometryEquiv.coe_refl, id_eq]
   let := fun x ↦ g.complexificationNormedAddCommGroup x
   let := fun x ↦ g.complexificationInnerProductSpace x
   let := g.continuousFiberNorm_complexification
@@ -441,6 +578,7 @@ theorem mem_domain_iff_oneTmulLp_mem_domain_complexifiedRealization
     instVectorBundleRealComplexification F V
   have : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) I₀ :=
     instContMDiffVectorBundleComplexification
+  rw [g.complexifiedRealization_eq hμ he ψ t ρ hρ b hψ hρψ P hm]
   refine ⟨fun hu ↦ LinearPMap.mem_domain_of_mem_graph
     (mem_graph_sectionChartSobolevRealization_of_mem_graph hμ g he ψ t ρ hρ b hψ hρψ hm hP hPe hPP
       hT hTP (T.mem_graph ⟨u, hu⟩)), fun hu ↦ ?_⟩
