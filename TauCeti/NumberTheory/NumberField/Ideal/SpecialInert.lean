@@ -7,8 +7,8 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import Mathlib.NumberTheory.RamificationInertia.Unramified
-public import Mathlib.RingTheory.Ideal.Norm.RelNorm
-import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.NumberField.Ideal.Norm
+import TauCeti.NumberTheory.RamificationInertia.Inert
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -28,10 +28,12 @@ nonzero maximal ideal (`Ideal.IsSpecialInert.ne_bot`, `Ideal.IsSpecialInert.isMa
 special inert prime are then those of an unramified local extension: `v` is unramified of residue
 degree one over `p`, so `F⁺_v ≅ ℚ_p`, and the prime `w = v 𝓞 F` above it is unramified over `v`
 with residue degree `[F : K]`. For a CM extension this is residue degree two, so `F_w` is the
-unramified quadratic extension of `ℚ_p`, with residue field of `p²` elements.
+unramified quadratic extension of `ℚ_p`, with residue field of `p²` elements
+(`Ideal.natCard_quotient_algebraMap_ringOfIntegers`).
 
 Conversely `v` stays prime in `F` as soon as some prime above it has full residue degree
-`[F : K]` (`Ideal.IsSpecialInert.of_inertiaDeg_eq_finrank`). The predicate is transported along
+`[F : K]` (`Ideal.map_algebraMap_eq_of_inertiaDeg_eq_finrank`), which gives the introduction rule
+`Ideal.IsSpecialInert.of_inertiaDeg_eq_finrank`. The predicate is transported along
 compatible isomorphisms of the base and the extension (`Ideal.isSpecialInert_map_ringEquiv_iff`),
 for instance along an isomorphism of CM fields, which respects complex conjugation and hence
 maps maximal real subfields to each other.
@@ -46,8 +48,6 @@ maps maximal real subfields to each other.
   special inert prime has residue degree one and is unramified over `ℤ`.
 * `Ideal.IsSpecialInert.inertiaDeg_map`, `Ideal.IsSpecialInert.ramificationIdx_map`: the prime
   `v 𝓞 F` has residue degree `[F : K]` and ramification index one over `v`.
-* `Ideal.map_algebraMap_eq_of_inertiaDeg_eq_finrank`: an ideal with a prime above it of full
-  residue degree `[F : K]` generates that prime.
 * `Ideal.IsSpecialInert.of_inertiaDeg_eq_finrank`: special inertness from a prime above `v` of
   full residue degree.
 * `Ideal.isSpecialInert_map_ringEquiv_iff`: transport along compatible isomorphisms.
@@ -65,23 +65,6 @@ open NumberField Module
 namespace Ideal
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- An ideal `v` of `𝓞 K` stays prime in an extension `F` of number fields as soon as some prime
-`P` of `𝓞 F` above it has residue degree `[F : K]` over `v`: then `v 𝓞 F = P`. -/
-theorem map_algebraMap_eq_of_inertiaDeg_eq_finrank {F : Type*} [Field F] [NumberField F]
-    [Algebra K F] {v : Ideal (𝓞 K)} (P : Ideal (𝓞 F)) [P.IsPrime] [P.LiesOver v]
-    (hP : P.inertiaDeg (𝓞 K) = finrank K F) : v.map (algebraMap (𝓞 K) (𝓞 F)) = P := by
-  obtain rfl | hv := eq_or_ne v ⊥
-  · rw [map_bot, eq_bot_of_liesOver_bot (𝓞 K) P]
-  obtain ⟨J, hJ⟩ := dvd_iff_le.mpr (map_le_iff_le_comap.mpr (P.over_def v).le)
-  have hN : absNorm (v.map (algebraMap (𝓞 K) (𝓞 F))) = absNorm P := by
-    rw [absNorm_algebraMap, ← IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F, ← hP,
-      absNorm_pow_inertiaDeg v P]
-  have hP₀ : absNorm P ≠ 0 := by
-    rw [← absNorm_pow_inertiaDeg v P]
-    exact pow_ne_zero _ (absNorm_eq_zero_iff.not.mpr hv)
-  rw [hJ, map_mul, Nat.mul_eq_left hP₀, absNorm_eq_one_iff] at hN
-  rw [hJ, hN, mul_top]
 
 /-- A prime `v` of a number field `K` is *special inert* in an extension `F` of `K` if its
 absolute norm is an odd rational prime `p`, the prime `p` is unramified in `F`, and `v` stays
@@ -107,35 +90,29 @@ variable {v : Ideal (𝓞 K)} {F : Type*} [Field F] [Algebra K F]
 
 /-- A special inert prime is nonzero. -/
 theorem ne_bot (h : v.IsSpecialInert F) : v ≠ ⊥ :=
-  absNorm_eq_zero_iff.not.mp h.prime_absNorm.ne_zero
+  ne_bot_of_prime_absNorm h.prime_absNorm
 
 /-- A special inert prime is a maximal ideal. -/
 theorem isMaximal (h : v.IsSpecialInert F) : v.IsMaximal :=
-  (isPrime_of_irreducible_absNorm h.prime_absNorm).isMaximal h.ne_bot
+  isMaximal_of_prime_absNorm h.prime_absNorm
 
 /-- The rational prime below a special inert prime is odd. -/
 theorem odd_absNorm (h : v.IsSpecialInert F) : Odd (absNorm v) :=
   h.prime_absNorm.odd_of_ne_two h.absNorm_ne_two
 
 /-- A special inert prime lies over the rational prime given by its absolute norm. -/
-theorem liesOver (h : v.IsSpecialInert F) : v.LiesOver (span {(absNorm v : ℤ)}) := by
-  have := h.isMaximal
-  have : NeZero v := ⟨h.ne_bot⟩
-  rw [← (Nat.prime_dvd_prime_iff_eq (Nat.absNorm_under_prime v) h.prime_absNorm).mp
-    (Int.absNorm_under_dvd_absNorm v)]
-  exact Int.liesOver_span_absNorm v
+theorem liesOver (h : v.IsSpecialInert F) : v.LiesOver (span {(absNorm v : ℤ)}) :=
+  liesOver_span_absNorm_of_prime h.prime_absNorm
 
 /-- A special inert prime has residue degree one over `ℤ`: its residue field is `𝔽_p`. -/
-theorem inertiaDeg_eq_one (h : v.IsSpecialInert F) : v.inertiaDeg ℤ = 1 := by
-  have := h.liesOver
-  have := h.isMaximal
-  exact Nat.pow_right_injective h.prime_absNorm.two_le
-    ((pow_inertiaDeg (absNorm v) v).trans (pow_one _).symm)
+theorem inertiaDeg_eq_one (h : v.IsSpecialInert F) : v.inertiaDeg ℤ = 1 :=
+  inertiaDeg_int_eq_one_of_prime_absNorm h.prime_absNorm
 
 /-- The prime `v 𝓞 F` above a special inert prime `v` lies over `v`. -/
 theorem liesOver_map (h : v.IsSpecialInert F) :
     (v.map (algebraMap (𝓞 K) (𝓞 F))).LiesOver v :=
-  ⟨h.isMaximal.eq_of_le (h.isPrime_map.comap _).ne_top le_comap_map⟩
+  have := h.isMaximal
+  ⟨(comap_map_eq_self_of_isMaximal _ h.isPrime_map.ne_top).symm⟩
 
 variable [NumberField F]
 
@@ -169,7 +146,7 @@ theorem inertiaDeg_map (h : v.IsSpecialInert F) :
   have := h.isPrime_map
   have := h.liesOver_map
   have h₁ := absNorm_pow_inertiaDeg v (v.map (algebraMap (𝓞 K) (𝓞 F)))
-  rw [absNorm_algebraMap, ← IsFractionRing.finrank_eq (𝓞 K) K (𝓞 F) F] at h₁
+  rw [absNorm_algebraMap_ringOfIntegers] at h₁
   exact Nat.pow_right_injective h.prime_absNorm.two_le h₁
 
 /-- The prime `v 𝓞 F` above a special inert prime `v` has residue degree `[F : K]` over `ℤ`. -/

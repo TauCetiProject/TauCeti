@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.SpecialInert
+public import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+public import TauCeti.NumberTheory.NumberField.Ideal.Norm
 
 /-!
 # Checks for special inert primes
@@ -58,17 +60,15 @@ example : (span {(3 : 𝓞 ℚ)}).IsSpecialInert K := by
 
 /-- The residue field of the prime `3 ℤ[i]` of `ℚ(i)` has `9` elements. -/
 example : Nat.card (𝓞 K ⧸ (span {(3 : 𝓞 ℚ)}).map (algebraMap (𝓞 ℚ) (𝓞 K))) = 9 := by
-  rw [← Submodule.cardQuot_apply, ← absNorm_apply, absNorm_algebraMap,
-    ← IsFractionRing.finrank_eq (𝓞 ℚ) ℚ (𝓞 K) K,
-    TauCeti.finrank_eq_two_of_isCyclotomicExtension_four, ← Nat.cast_ofNat, absNorm_span_natCast,
-    RingOfIntegers.rank, Module.finrank_self]
+  rw [natCard_quotient_algebraMap_ringOfIntegers, ← Nat.cast_ofNat,
+    RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ),
+    TauCeti.finrank_eq_two_of_isCyclotomicExtension_four]
   norm_num
 
 /-- The residue field of `3` in `ℚ` has `3` elements. -/
 example : Nat.card (𝓞 ℚ ⧸ span {(3 : 𝓞 ℚ)}) = 3 := by
-  rw [← Submodule.cardQuot_apply, ← absNorm_apply, ← Nat.cast_ofNat, absNorm_span_natCast,
-    RingOfIntegers.rank, Module.finrank_self]
-  norm_num
+  rw [← absNorm_eq_natCard, ← Nat.cast_ofNat,
+    RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)]
 
 /-- The split prime `5` is not special inert in `ℚ(i)`. -/
 example : ¬(span {(5 : 𝓞 ℚ)}).IsSpecialInert K := by

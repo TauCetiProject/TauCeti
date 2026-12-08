@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Basic
 public import TauCeti.NumberTheory.NumberField.Ideal.SpecialInert
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 
 /-!
 # Special inert primes of `ℚ` in `ℚ(i)`
@@ -33,8 +34,8 @@ variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 /-- The prime `q` of `ℚ` is special inert in `ℚ(i)` exactly when `q ≡ 3 (mod 4)`. -/
 theorem isSpecialInert_span_natCast_iff_of_four {q : ℕ} :
     (span {(q : 𝓞 ℚ)}).IsSpecialInert K ↔ q.Prime ∧ q % 4 = 3 := by
-  have hN : absNorm (span {(q : 𝓞 ℚ)}) = q := by
-    rw [absNorm_span_natCast, RingOfIntegers.rank, Module.finrank_self, pow_one]
+  have hN : absNorm (span {(q : 𝓞 ℚ)}) = q :=
+    RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) q
   have hmap : (span {(q : 𝓞 ℚ)}).map (algebraMap (𝓞 ℚ) (𝓞 K)) = span {(q : 𝓞 K)} := by
     rw [map_span, Set.image_singleton, map_natCast]
   have h4 {q : ℕ} (hq : q.Prime) (h2 : q ≠ 2) : ¬q ∣ 4 := fun h ↦
