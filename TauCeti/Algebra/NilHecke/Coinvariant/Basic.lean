@@ -50,7 +50,7 @@ noncomputable section
 
 namespace TauCeti.NilHeckeAlgebra
 
-open MvPolynomial PolynomialCoinvariant
+open MvPolynomial Module PolynomialCoinvariant
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -159,6 +159,17 @@ theorem coinvariantRepresentation_mk (a : NilHeckeAlgebra R n) (p : MvPolynomial
   | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
   | add a b _ _ ha hb => simp [ha, hb]
   | mul a b _ _ ha hb => simp [ha, hb]
+
+/-- The matrix of the coinvariant action is the constant coefficient of the matrix of the
+polynomial action, using the Artin basis and its image in the coinvariants. -/
+theorem toMatrix_coinvariantRepresentation (a : NilHeckeAlgebra R n) :
+    LinearMap.toMatrix (basisOfSymmetric (artinMonomialBasis R n))
+        (basisOfSymmetric (artinMonomialBasis R n)) (coinvariantRepresentation R n a) =
+      (matrixAlgEquiv R n a).map (fun p ↦ constantCoeff (p : MvPolynomial (Fin n) R)) := by
+  ext i j
+  simp only [LinearMap.toMatrix_apply, basisOfSymmetric_apply,
+    coinvariantRepresentation_mk, basisOfSymmetric_repr_mk, matrixAlgEquiv_apply,
+    Matrix.map_apply]
 
 /-- **Every linear endomorphism of the coinvariants is nilHecke.** The coinvariant
 representation is surjective onto the `R`-linear endomorphisms, over every commutative
