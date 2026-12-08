@@ -250,6 +250,33 @@ theorem congr_apply {μ : I →₀ ℕ} (h : ν = μ) (i : Seq ν) (r : Fin μ.d
 theorem congr_symm_apply {μ : I →₀ ℕ} (h : ν = μ) (j : Seq μ) (r : Fin ν.degree) :
     (congr h).symm j r = j (Fin.cast (congrArg Finsupp.degree h) r) := (rfl)
 
+/-- Transport along reflexivity leaves a sequence unchanged. -/
+@[simp]
+theorem congr_refl (i : Seq ν) : congr rfl i = i := by
+  ext r
+  simp
+
+/-- Consecutive transports agree with transport along the composite equality. -/
+theorem congr_trans {μ ρ : I →₀ ℕ} (h : ν = μ) (k : μ = ρ) (i : Seq ν) :
+    congr k (congr h i) = congr (h.trans k) i := by
+  ext r
+  simp
+
+/-- Transporting content commutes with permuting strand positions. -/
+theorem congr_smul {μ : I →₀ ℕ} (h : ν = μ)
+    (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν) :
+    congr h (w • i) =
+      (finCongr (congrArg Finsupp.degree h)).permCongr w • congr h i := by
+  ext r
+  simp [Equiv.permCongr_def]
+
+/-- Transporting content commutes with exchanging strands. -/
+theorem congr_swap {μ : I →₀ ℕ} (h : ν = μ) (a b : Fin ν.degree) (i : Seq ν) :
+    congr h (swap a b i) = swap (Fin.cast (congrArg Finsupp.degree h) a)
+      (Fin.cast (congrArg Finsupp.degree h) b) (congr h i) := by
+  simpa only [swap_def, Equiv.permCongr_def, Equiv.symm_trans_swap_trans, finCongr_apply] using
+    congr_smul h (Equiv.swap a b) i
+
 /-- Restrict the colour set to any subtype containing the support of the content. In particular,
 taking `p = (· ∈ ν.support)` reduces the indexing type to finitely many colours. -/
 noncomputable def restrictEquiv (p : I → Prop) (hp : ∀ c ∈ ν.support, p c) :
