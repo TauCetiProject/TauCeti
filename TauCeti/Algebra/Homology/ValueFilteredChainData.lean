@@ -546,69 +546,65 @@ theorem apply_boundaryOn (c : ∀ i, N i) :
 
 variable [s.OrdConnected]
 
+include hres hdeg in
+/-- The chains read by `Φ` from the term of degree `i` of the complex of `D` with values in `s` lie
+in degree `j` of the complex of `D'` when `i + m = j`. -/
+private theorem apply_complexOnXEquiv_mem_gradingOn {i j : ℤ} (hij : i + m = j)
+    (c : (D.complexOn s).X i) :
+    (Φ.toLinearMap ∘ₗ (D.gradingOn s i).subtype ∘ₗ (D.complexOnXEquiv s i).toLinearMap) c ∈
+      D'.gradingOn s j := by
+  subst hij
+  exact (apply_mem_gradingOn_iff hres hdeg).2 (D.complexOnXEquiv s i c).property
+
 variable (Φ) in
 /-- **The comparison along a linear equivalence, degreewise.** For a linear equivalence `Φ`
 commuting with the projections onto the chains with values in `s` and shifting the degree by `m`,
 the map from the term of degree `i` of the complex of `D` with values in `s` to the term of
 degree `j` of the complex of `D'` with values in `s`: when `i + m = j` it is `Φ`, and otherwise it
-is zero. -/
+is zero. It is `TauCeti.gradedCochainComplexHomOfMem` for the maps `Φ` on chains. -/
 noncomputable def complexOnHomOfLinearEquiv (i j : ℤ) :
     (D.complexOn s).X i ⟶ (D'.complexOn s).X j :=
-  ModuleCat.ofHom <| if hij : i + m = j then
-      (D'.complexOnXEquiv s j).symm.toLinearMap ∘ₗ
-        ((Φ.toLinearMap ∘ₗ (D.gradingOn s i).subtype ∘ₗ
-          (D.complexOnXEquiv s i).toLinearMap).codRestrict _ fun c ↦ by
-            subst hij
-            exact (apply_mem_gradingOn_iff hres hdeg).2 (D.complexOnXEquiv s i c).property)
-    else 0
+  gradedCochainComplexHomOfMem
+    (fun i ↦ Φ.toLinearMap ∘ₗ (D.gradingOn s i).subtype ∘ₗ (D.complexOnXEquiv s i).toLinearMap)
+    (apply_complexOnXEquiv_mem_gradingOn hres hdeg) i j
 
 /-- When `i + m = j`, the degreewise comparison `complexOnHomOfLinearEquiv` is `Φ` on chains. -/
 @[simp]
 theorem complexOnXEquiv_complexOnHomOfLinearEquiv {i j : ℤ} (hij : i + m = j)
     (c : (D.complexOn s).X i) :
     (D'.complexOnXEquiv s j ((complexOnHomOfLinearEquiv Φ hres hdeg i j).hom c) : ∀ i, N' i) =
-      Φ (D.complexOnXEquiv s i c) := by
-  simp only [complexOnHomOfLinearEquiv, dite_eq_left hij]
-  exact congrArg Subtype.val ((D'.complexOnXEquiv s j).apply_symm_apply _)
+      Φ (D.complexOnXEquiv s i c) :=
+  gradedCochainComplexXEquiv_gradedCochainComplexHomOfMem _
+    (apply_complexOnXEquiv_mem_gradingOn hres hdeg) hij c
 
 /-- Outside the degrees `i + m = j`, the degreewise comparison `complexOnHomOfLinearEquiv` is
 zero. -/
 theorem complexOnHomOfLinearEquiv_eq_zero {i j : ℤ} (hij : i + m ≠ j) :
-    complexOnHomOfLinearEquiv Φ hres hdeg i j = 0 := by
-  rw [complexOnHomOfLinearEquiv, dite_eq_right hij]
-  exact ModuleCat.ofHom_zero
+    complexOnHomOfLinearEquiv Φ hres hdeg i j = 0 :=
+  gradedCochainComplexHomOfMem_eq_zero _ (apply_complexOnXEquiv_mem_gradingOn hres hdeg) hij
 
 include hd in
 /-- **The comparison along a linear equivalence commutes with the differentials.** -/
 theorem d_comp_complexOnHomOfLinearEquiv {i i' j j' : ℤ} (hi : i + 1 = i') (hj : j + 1 = j') :
     (D.complexOn s).d i i' ≫ complexOnHomOfLinearEquiv Φ hres hdeg i' j' =
-      complexOnHomOfLinearEquiv Φ hres hdeg i j ≫ (D'.complexOn s).d j j' := by
-  by_cases hij : i + m = j
-  · ext c
-    refine D'.coe_complexOnXEquiv_injective s j' ?_
-    dsimp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [complexOnXEquiv_complexOnHomOfLinearEquiv hres hdeg (by omega),
-      complexOnXEquiv_d_of_add_one_eq _ _ hi, complexOnXEquiv_d_of_add_one_eq _ _ hj,
-      complexOnXEquiv_complexOnHomOfLinearEquiv hres hdeg hij, apply_boundaryOn hres hd]
-  · rw [complexOnHomOfLinearEquiv_eq_zero hres hdeg (by omega),
-      complexOnHomOfLinearEquiv_eq_zero hres hdeg hij, comp_zero, zero_comp]
+      complexOnHomOfLinearEquiv Φ hres hdeg i j ≫ (D'.complexOn s).d j j' :=
+  d_comp_gradedCochainComplexHomOfMem _ (apply_complexOnXEquiv_mem_gradingOn hres hdeg)
+    (fun i c ↦ by
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
+      rw [complexOnXEquiv_d_of_add_one_eq _ _ rfl, apply_boundaryOn hres hd]) hi hj
 
 /-- **The comparison along a linear equivalence is an isomorphism in degrees `i + m = j`.** -/
 theorem isIso_complexOnHomOfLinearEquiv {i j : ℤ} (hij : i + m = j) :
-    IsIso (complexOnHomOfLinearEquiv Φ hres hdeg i j) := by
-  rw [ConcreteCategory.isIso_iff_bijective]
-  refine ⟨fun c c' hcc' ↦ D.coe_complexOnXEquiv_injective s i (Φ.injective ?_), fun c ↦ ?_⟩
-  · rw [← complexOnXEquiv_complexOnHomOfLinearEquiv hres hdeg hij,
-      ← complexOnXEquiv_complexOnHomOfLinearEquiv hres hdeg hij]
-    exact congrArg _ (congrArg _ hcc')
-  · subst hij
-    have hc : Φ.symm (D'.complexOnXEquiv s (i + m) c) ∈ D.gradingOn s i :=
-      (apply_mem_gradingOn_iff hres hdeg).1 (by
-        rw [LinearEquiv.apply_symm_apply]
-        exact (D'.complexOnXEquiv s (i + m) c).property)
-    refine ⟨(D.complexOnXEquiv s i).symm ⟨_, hc⟩, D'.coe_complexOnXEquiv_injective s _ ?_⟩
-    refine (complexOnXEquiv_complexOnHomOfLinearEquiv hres hdeg rfl _).trans ?_
-    simp
+    IsIso (complexOnHomOfLinearEquiv Φ hres hdeg i j) :=
+  isIso_gradedCochainComplexHomOfMem _ (apply_complexOnXEquiv_mem_gradingOn hres hdeg)
+    (fun i ↦ Φ.injective.comp (D.coe_complexOnXEquiv_injective s i))
+    (fun {i _} hij c hc ↦ by
+      subst hij
+      refine ⟨(D.complexOnXEquiv s i).symm ⟨Φ.symm c, (apply_mem_gradingOn_iff hres hdeg).1 ?_⟩, ?_⟩
+      · rwa [LinearEquiv.apply_symm_apply]
+      · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+          Submodule.subtype_apply])
+    hij
 
 /-- **Comparison of cohomology along a linear equivalence.** Let `s` be an order-connected set and
 `Φ` a linear equivalence between the products of the modules of two value-filtered chain data `D`

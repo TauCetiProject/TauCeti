@@ -182,6 +182,13 @@ theorem twistedMorseCochainFilteredChainData_degree (p : criticalPoints 𝓘(ℝ
       (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) :=
   (rfl)
 
+/-- The degree of the coboundary as value-filtered chain data is the Morse index, as a
+function. -/
+theorem twistedMorseCochainFilteredChainData_degree_eq :
+    (hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).degree =
+      fun p : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) :=
+  funext (twistedMorseCochainFilteredChainData_degree hf hδ)
+
 @[simp]
 theorem twistedMorseCochainFilteredChainData_d :
     (hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).d = hX.twistedMorseCoboundary 𝔬 L hf :=
@@ -195,8 +202,9 @@ def twistedMorseCochainComplexOnUnivIso :
   HomologicalComplex.Hom.isoOfComponents (fun n ↦
     (((hX.twistedMorseCochainFilteredChainData 𝔬 L hf hδ).complexOnXEquiv univ n).trans
       ((LinearEquiv.ofEq _ _ (by
-        rw [ValueFilteredChainData.gradingOn_univ, twistedMorseCochainGrading_eq_piDegreePiece]
-        rfl)).trans (twistedMorseCochainComplexXEquiv hf hδ n).symm)).toModuleIso) <| by
+        rw [ValueFilteredChainData.gradingOn_univ, twistedMorseCochainGrading_eq_piDegreePiece,
+          twistedMorseCochainFilteredChainData_degree_eq])).trans
+        (twistedMorseCochainComplexXEquiv hf hδ n).symm)).toModuleIso) <| by
     rintro i j (rfl : i + 1 = j)
     ext c
     refine (twistedMorseCochainComplexXEquiv hf hδ (i + 1)).injective (Subtype.ext ?_)
@@ -272,12 +280,14 @@ theorem twistedMorseCochainToNegChainEquiv_restrict (s : Set ℝ)
   refine (e q).injective ?_
   rw [apply_twistedMorseCochainToNegChain_apply]
   by_cases hq : -f q ∈ s
-  · rw [ValueFilteredChainData.restrict_apply_of_mem _ (by exact hq),
+  · rw [ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
       ValueFilteredChainData.restrict_apply_of_mem _ (by simpa using hq),
       apply_twistedMorseCochainToNegChain_apply]
-  · rw [ValueFilteredChainData.restrict_apply_of_notMem _ (by exact hq),
+  · rw [ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq),
       ValueFilteredChainData.restrict_apply_of_notMem _ (by simpa using hq), smul_zero, map_zero]
     -- The two zeros lie in the fibres of `L` at `q`, read as a critical point of `-f` and of `f`.
+    -- These fibres agree, and so do their zeros, because `↑(Set.equivOfEq _ q) = ↑q` holds by
+    -- `rfl` (`Set.equivOfEq_apply`).
     rfl
 
 include hf in
@@ -309,7 +319,8 @@ theorem twistedMorseCochainToNegChainEquiv_mem_piDegreePiece_iff (k : ℤ)
     funext fun q ↦ by simp
   rw [coe_twistedMorseCochainToNegChainEquiv, h, ← twistedMorseGrading_eq_piDegreePiece]
   exact (twistedMorseCochainToNegChain_mem_twistedMorseGrading_iff hf e).trans
-    (by rw [twistedMorseCochainGrading_eq_piDegreePiece]; rfl)
+    (by rw [twistedMorseCochainGrading_eq_piDegreePiece,
+      twistedMorseCochainFilteredChainData_degree_eq])
 
 include htr in
 /-- **Reading cochains of `f` as chains of `-f` carries the coboundary to the boundary**, as
