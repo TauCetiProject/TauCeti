@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.ChangeOfVariables
@@ -37,6 +38,8 @@ endpoint values.
   domain.
 * `TauCeti.PDE.gradient_comp_apply_zero`: the gradient of `x ↦ g (x 0)` is `g' (x 0)` along the
   unit vector.
+* `TauCeti.PDE.holderOnWith_lineEquiv_comp_ofLp_zero`: a Hölder function of the reals, read at
+  the coordinate and embedded in the line, is Hölder on the line with the same constant.
 * `TauCeti.PDE.volume_intervalDomain`, `TauCeti.PDE.volume_real_intervalDomain_of_le`: the
   interval domain `(a, b)` has length `b - a`.
 * `TauCeti.PDE.setIntegral_intervalDomain`: integrals over the interval domain are integrals over
@@ -155,6 +158,17 @@ theorem holderOnWith_of_dist_le_comp_lineEquiv {Y : Type*} [PseudoMetricSpace Y]
     HolderOnWith C α h t :=
   HolderOnWith.of_dist_le fun τ hτ σ hσ => (hh τ hτ σ hσ).trans
     (by simpa only [lineEquiv.dist_map] using hg.dist_le (hts hτ) (hts hσ))
+
+open scoped NNReal in
+/-- A function `β`-Hölder on a set `T` of reals gives, read at the coordinate and embedded in the
+line by `TauCeti.PDE.lineEquiv`, a function `β`-Hölder with the same constant on every set `S` of
+the line whose points have their coordinate in `T`. -/
+theorem holderOnWith_lineEquiv_comp_ofLp_zero {S : Set (EuclideanSpace ℝ (Fin 1))} {T : Set ℝ}
+    {g : ℝ → ℝ} {K β : ℝ≥0} (hg : HolderOnWith K β g T) (hST : ∀ x ∈ S, x 0 ∈ T) :
+    HolderOnWith K β (fun x => lineEquiv (g (x 0))) S := by
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  rw [LinearIsometryEquiv.dist_map, EuclideanSpace.dist_fin_one]
+  exact hg.dist_le (hST x hx) (hST y hy)
 
 /-- The interval domain is the preimage of the real interval under the coordinate. -/
 theorem coe_intervalDomain_eq_preimage :
