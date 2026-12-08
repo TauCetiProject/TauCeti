@@ -48,7 +48,7 @@ output by the cap glued from them along `u` (`TauCeti.Floer.plumbedGluedDisc`). 
   relative to these caps the class of `u` vanishes.
 * **The energy cutoff and the action bound.** For `τ ≤ 0` the member does not depend on the
   intermediate Hamiltonian `G'` of `x₁ (x₂ x₃)`
-  (`TauCeti.Floer.associativityPerturbation_congr_right_of_nonpos`), so the curvature bound of the
+  (`TauCeti.Floer.associativityPerturbation_congr_right_of_le_one`), so the curvature bound of the
   family (`SmoothTwoForm.abs_setIntegral_hamiltonianCurvature_associativityPerturbation_le`), taken
   with `G' = 0`, bounds its integrated curvature by `∑ i, B i + Bout + 2 BG`. Hence the energy is at
   most the combination of capped actions plus that constant, and for a Floer solution with tame
@@ -151,7 +151,7 @@ theorem setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpo
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1} := by
     rw [associativityCenter_eq_plumbingMap_of_nonpos hτ]
-    exact setOf_forall_ne_plumbedCenters (by decide) (by decide) (by decide) L
+    exact setOf_forall_ne_endCenter_plumbingMap_endCenter (by decide) (by decide) (by decide) L
   rw [hS] at hu hA ⊢
   have key := setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω
     (q := zero) (r := one) (by decide) (by decide) (by decide) hL
@@ -218,7 +218,7 @@ theorem setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_one_l
       ext z
       exact (finRotate 3).forall_congr_right.symm
     rw [hrot, associativityCenter_comp_finRotate_of_one_le hτ]
-    exact setOf_forall_ne_plumbedCenters (by decide) (by decide) (by decide) L
+    exact setOf_forall_ne_endCenter_plumbingMap_endCenter (by decide) (by decide) (by decide) L
   rw [hS] at hu hA ⊢
   have key := setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω
     (q := one) (r := zero) (by decide) (by decide) (by decide) hL
@@ -304,7 +304,7 @@ theorem integral_floerEnergyDensity_associativityPerturbation_eq_asymptoticCappe
             1)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             Complex.I) z (u z) := by
-  rw [associativityPerturbation_congr_right_of_nonpos hτ G' 0] at hE ⊢
+  rw [associativityPerturbation_congr_right_of_le_one (hτ.trans zero_le_one) G' 0] at hE ⊢
   rw [hω.integral_floerEnergyDensity_associativityPerturbation hH hHs hHout hHouts
       hG hGs (fun _ ↦ rfl) contMDiff_const hL τ hB hBout hBG (BG' := 0)
       (fun _ _ ↦ by simp) hu hx hxout hE hA,
@@ -362,7 +362,7 @@ theorem
         asymptoticCappedAction ω.val (H 2) u one D (x 2) -
         asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ D u) xout +
         (∑ i, B i + Bout + 2 * BG) := by
-  rw [associativityPerturbation_congr_right_of_nonpos hτ G' 0] at hE ⊢
+  rw [associativityPerturbation_congr_right_of_le_one (hτ.trans zero_le_one) G' 0] at hE ⊢
   have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH hHs
     hHout hHouts hG hGs (fun _ ↦ rfl) contMDiff_const hL τ hB hBout hBG (BG' := 0)
       (fun _ _ ↦ by simp) hu hx hxout hE hA)).2
@@ -425,7 +425,7 @@ theorem neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbation_of_no
         asymptoticCappedAction ω.val (H 1) (u ∘ realChart (zero.plumbingMap L)) one D₁ (x 1) +
         asymptoticCappedAction ω.val (H 2) u one D (x 2) -
         asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc zero L D₀ D₁ D u) xout := by
-  rw [associativityPerturbation_congr_right_of_nonpos hτ G' 0] at hfloer
+  rw [associativityPerturbation_congr_right_of_le_one (hτ.trans zero_le_one) G' 0] at hfloer
   have h := hω.neg_sum_add_le_integral_add_of_associativityPerturbation hH hHs hHout hHouts
     hG hGs (fun _ ↦ rfl) contMDiff_const hL τ hB hBout hBG (BG' := 0)
       (fun _ _ ↦ by simp) hu hx hxout hA hJ hfloer
@@ -495,7 +495,7 @@ theorem integral_floerEnergyDensity_associativityPerturbation_eq_asymptoticCappe
             1)
           (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x
             Complex.I) z (u z) := by
-  rw [associativityPerturbation_congr_left_of_one_le hτ G 0] at hE ⊢
+  rw [associativityPerturbation_congr_left_of_nonneg (zero_le_one.trans hτ) G 0] at hE ⊢
   rw [hω.integral_floerEnergyDensity_associativityPerturbation hH hHs hHout hHouts
       (fun _ ↦ rfl) contMDiff_const hG' hG's hL τ hB hBout (BG := 0) (fun _ _ ↦ by simp)
       hBG' hu hx hxout hE hA,
@@ -553,7 +553,7 @@ theorem
         asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) -
         asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ D u) xout +
         (∑ i, B i + Bout + 2 * BG') := by
-  rw [associativityPerturbation_congr_left_of_one_le hτ G 0] at hE ⊢
+  rw [associativityPerturbation_congr_left_of_nonneg (zero_le_one.trans hτ) G 0] at hE ⊢
   have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_associativityPerturbation_sub_le hH hHs
     hHout hHouts (fun _ ↦ rfl) contMDiff_const hG' hG's hL τ hB hBout (BG := 0) (fun _ _ ↦ by simp)
       hBG' hu hx hxout hE hA)).2
@@ -616,7 +616,7 @@ theorem neg_sum_add_le_asymptoticCappedAction_of_associativityPerturbation_of_on
         asymptoticCappedAction ω.val (H 1) (u ∘ realChart (one.plumbingMap L)) zero D₀ (x 1) +
         asymptoticCappedAction ω.val (H 2) (u ∘ realChart (one.plumbingMap L)) one D₁ (x 2) -
         asymptoticCappedAction ω.val Hout u inf (plumbedGluedDisc one L D₀ D₁ D u) xout := by
-  rw [associativityPerturbation_congr_left_of_one_le hτ G 0] at hfloer
+  rw [associativityPerturbation_congr_left_of_nonneg (zero_le_one.trans hτ) G 0] at hfloer
   have h := hω.neg_sum_add_le_integral_add_of_associativityPerturbation hH hHs hHout hHouts
     (fun _ ↦ rfl) contMDiff_const hG' hG's hL τ hB hBout (BG := 0) (fun _ _ ↦ by simp)
       hBG' hu hx hxout hA hJ hfloer
