@@ -7,7 +7,9 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Reverse
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Hom
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.InternalGrading
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Opposite
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Opposite
 
 /-!
 # Anti-homomorphisms of monoids and the graded opposite of their chain algebras
@@ -30,8 +32,9 @@ algebras
 
 (`TauCeti.cubicalChainReverseDGAlgHom`), the signed reversal being a chain map. Read out of the
 graded opposite, `op a ↦ φ_* (reverse a)` is likewise a morphism of differential graded algebras
-`C^□_*(G; R)ᵒᵖ → C^□_*(G'; R)` (`TauCeti.cubicalChainOpReverseDGAlgHom`): the Koszul signs of the
-two graded opposite products cancel. It carries twisting cocycles with values in `C^□_*(G; R)ᵒᵖ`
+`C^□_*(G; R)ᵒᵖ → C^□_*(G'; R)` (`TauCeti.cubicalChainOpReverseDGAlgHom`, an instance of
+`TauCeti.DGAlgHom.unopGradedOpposite`): the Koszul signs of the two graded opposite products
+cancel. It carries twisting cocycles with values in `C^□_*(G; R)ᵒᵖ`
 to twisting cocycles with values in `C^□_*(G'; R)`. The graded opposite is taken for the
 cohomological grading of the cubical chains, read as an internal grading
 (`TauCeti.cubicalChainInternalGrading`).
@@ -44,13 +47,10 @@ with its graded opposite.
 
 ## Main definitions
 
-* `TauCeti.cubicalChainInternalGrading G R`: the cohomological grading of `C^□_*(G; R)` as an
-  internal grading.
 * `TauCeti.cubicalChainReverseDGAlgHom R φ`: the morphism of DG algebras
   `C^□_*(G; R) → C^□_*(G'; R)ᵒᵖ` induced by a continuous anti-homomorphism `φ`.
 * `TauCeti.cubicalChainOpReverseDGAlgHom R φ`: the morphism of DG algebras
   `C^□_*(G; R)ᵒᵖ → C^□_*(G'; R)` induced by `φ`.
-* `ContinuousMonoidHom.unopContinuousMap φ`: the continuous map underlying an anti-homomorphism.
 
 ## Main results
 
@@ -78,52 +78,8 @@ open DirectSum
 
 namespace TauCeti
 
-section Grading
-
-variable (G : Type*) [Monoid G] [TopologicalSpace G] [ContinuousMul G] (R : Type*) [CommRing R]
-
--- The module structure is the one of the algebra, as the graded opposite asks.
-/-- The cohomological grading of the cubical chains `C^□_*(G; R)`, with `C^□_n` in degree `-n`, as
-an internal grading: the grading of which `C^□_*(G; R)ᵒᵖ` is the Koszul-signed opposite. -/
-abbrev cubicalChainInternalGrading :
-    @InternalGrading R (normalizedCubicalChainAlgebra G R) _
-      NonUnitalNonAssocSemiring.toAddCommMonoid Algebra.toModule ℤ _ :=
-  InternalGrading.ofDecomposition (cubicalChainGrading G R)
-
-/-- The internal grading of the cubical chains of a topological monoid is a graded algebra. -/
-noncomputable instance : GradedAlgebra (cubicalChainInternalGrading G R).piece :=
-  { }
-
-/-- `C^□_*(G; R)` is a differential graded algebra for its internal grading. -/
-theorem cubicalChainInternalGrading_isDGAlgebra :
-    IsDGAlgebra (cubicalChainInternalGrading G R).piece (cubicalChainDifferential G R) where
-  map_mem ha := by
-    rw [InternalGrading.ofDecomposition_piece] at ha ⊢
-    exact (cubicalChain_isDGAlgebra G R).map_mem ha
-  sq_zero := (cubicalChain_isDGAlgebra G R).sq_zero
-  leibniz ha := (cubicalChain_isDGAlgebra G R).leibniz <| by
-    rwa [InternalGrading.ofDecomposition_piece] at ha
-
-/-- A chain of dimension `n` lies in degree `-n` of the internal grading. -/
-theorem cubicalChainLof_mem_cubicalChainInternalGrading {n : ℕ}
-    (y : NormalizedCubicalChain G R n) :
-    cubicalChainLof G R n y ∈ (cubicalChainInternalGrading G R).piece (-n) := by
-  rw [InternalGrading.ofDecomposition_piece]
-  exact cubicalChainLof_mem G R y
-
-end Grading
-
 variable {G G' : Type*} [Monoid G] [TopologicalSpace G] [Monoid G'] [TopologicalSpace G']
   {R : Type*} [CommRing R]
-
-/-- The continuous map `G → G'` underlying a continuous anti-homomorphism `G →ₜ* G'ᵐᵒᵖ`. -/
-def _root_.ContinuousMonoidHom.unopContinuousMap (φ : G →ₜ* G'ᵐᵒᵖ) : C(G, G') :=
-  MulOpposite.opHomeomorph.symm.toContinuousMap.comp φ.toContinuousMap
-
-@[simp]
-theorem _root_.ContinuousMonoidHom.unopContinuousMap_apply (φ : G →ₜ* G'ᵐᵒᵖ) (g : G) :
-    φ.unopContinuousMap g = (φ g).unop :=
-  (rfl)
 
 variable [ContinuousMul G] [ContinuousMul G']
 
@@ -175,9 +131,10 @@ def cubicalChainReverseAlgHom (φ : G →ₜ* G'ᵐᵒᵖ) :
       rw [GradedOpposite.op_mul _ (cubicalChainLof_mem_cubicalChainInternalGrading G' R _)
           (cubicalChainLof_mem_cubicalChainInternalGrading G' R _),
         map_reverse_mul, map_smul, cubicalChainLof_cast, ← cubicalChainLof_mul,
-        GradedOpposite.op_smul, neg_mul_neg, ← Nat.cast_mul, Units.smul_def,
-        Int.coe_negOnePow_natCast, ← Int.cast_smul_eq_zsmul R, Int.cast_pow, Int.cast_neg,
-        Int.cast_one])
+        GradedOpposite.op_smul]
+      -- The Koszul sign `(-1) ^ (p * q)` of the reversal is that of the graded opposite.
+      rw [neg_mul_neg, ← Nat.cast_mul, Units.smul_def, ← Int.cast_smul_eq_zsmul R,
+        Int.cast_negOnePow_natCast])
 
 /-- The induced algebra homomorphism on a chain of dimension `n`. -/
 @[simp]
@@ -248,106 +205,8 @@ theorem cubicalChainReverseDGAlgHom_cubicalChainPoint (φ : G →ₜ* G'ᵐᵒ�
       GradedOpposite.op (cubicalChainInternalGrading G' R)
         (cubicalChainPoint G' R (φ g).unop) := by
   rw [cubicalChainPoint_def, cubicalChainReverseDGAlgHom_lof, reverse_zero, LinearMap.id_apply,
-    map_ofCube, SingularCube.comp_point, cubicalChainPoint_def]
-  rfl
-
-/-- `unop` of an integer multiple in a graded opposite is the integer multiple of `unop`. -/
-private theorem unop_intSMul {A : Type*} [Ring A] [Algebra R A] (H : InternalGrading R A ℤ)
-    (n : ℤ) (x : GradedOpposite H) :
-    GradedOpposite.unop H (n • x) = n • GradedOpposite.unop H x := by
-  rw [← GradedOpposite.opLinearEquiv_symm_apply, ← GradedOpposite.opLinearEquiv_symm_apply,
-    map_zsmul]
-
-/-- The reversal of a product taken in the graded opposite, read back through `unop`, is the
-product of the reversals: `unop (Φ (unop (op a * op b))) = unop (Φ a) * unop (Φ b)` for
-`Φ = cubicalChainReverseAlgHom R φ`. -/
-private theorem unop_cubicalChainReverseAlgHom_unop_op_mul_op (φ : G →ₜ* G'ᵐᵒᵖ)
-    (a b : normalizedCubicalChainAlgebra G R) :
-    GradedOpposite.unop (cubicalChainInternalGrading G' R) (cubicalChainReverseAlgHom R φ
-      (GradedOpposite.unop (cubicalChainInternalGrading G R)
-        (GradedOpposite.op (cubicalChainInternalGrading G R) a *
-          GradedOpposite.op (cubicalChainInternalGrading G R) b))) =
-      GradedOpposite.unop (cubicalChainInternalGrading G' R) (cubicalChainReverseAlgHom R φ a) *
-        GradedOpposite.unop (cubicalChainInternalGrading G' R)
-          (cubicalChainReverseAlgHom R φ b) := by
-  induction a using DirectSum.induction_on with
-  | zero => simp
-  | add a a' ha ha' =>
-    rw [GradedOpposite.op_add, add_mul, GradedOpposite.unop_add, map_add, GradedOpposite.unop_add,
-      ha, ha', map_add, GradedOpposite.unop_add, add_mul]
-  | of p u =>
-    induction b using DirectSum.induction_on with
-    | zero => simp
-    | add b b' hb hb' =>
-      rw [GradedOpposite.op_add, mul_add, GradedOpposite.unop_add, map_add,
-        GradedOpposite.unop_add, hb, hb', map_add, GradedOpposite.unop_add, mul_add]
-    | of q v =>
-      -- Both sides are the product of the two reversed chains: the Koszul signs of the two graded
-      -- opposite products cancel.
-      rw [← DirectSum.lof_eq_of R, ← DirectSum.lof_eq_of R,
-        GradedOpposite.op_mul _ (cubicalChainLof_mem_cubicalChainInternalGrading G R u)
-          (cubicalChainLof_mem_cubicalChainInternalGrading G R v)]
-      simp only [Units.smul_def, unop_intSMul, GradedOpposite.unop_op, map_zsmul,
-        _root_.map_mul, cubicalChainReverseAlgHom_lof]
-      rw [GradedOpposite.op_mul _ (cubicalChainLof_mem_cubicalChainInternalGrading G' R _)
-        (cubicalChainLof_mem_cubicalChainInternalGrading G' R _), Units.smul_def, unop_intSMul,
-        GradedOpposite.unop_op, smul_smul, ← Units.val_mul, mul_comm (-(q : ℤ)),
-        Int.units_mul_self, Units.val_one, one_smul]
-
-variable (R) in
-/-- The algebra homomorphism `C^□_*(G; R)ᵒᵖ → C^□_*(G'; R)` induced by a continuous
-anti-homomorphism `φ`: `op a` goes to `φ_* (reverse a)`. -/
-def cubicalChainOpReverseAlgHom (φ : G →ₜ* G'ᵐᵒᵖ) :
-    GradedOpposite (cubicalChainInternalGrading G R) →ₐ[R] normalizedCubicalChainAlgebra G' R :=
-  AlgHom.ofLinearMap
-    ((GradedOpposite.opLinearEquiv (cubicalChainInternalGrading G' R)).symm.toLinearMap ∘ₗ
-      (cubicalChainReverseAlgHom R φ).toLinearMap ∘ₗ
-        (GradedOpposite.opLinearEquiv (cubicalChainInternalGrading G R)).symm.toLinearMap)
-    (by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        GradedOpposite.opLinearEquiv_symm_apply, AlgHom.toLinearMap_apply,
-        GradedOpposite.unop_one, _root_.map_one])
-    (fun x y ↦ by
-      obtain ⟨a, rfl⟩ : ∃ a, GradedOpposite.op (cubicalChainInternalGrading G R) a = x :=
-        ⟨_, GradedOpposite.op_unop _ x⟩
-      obtain ⟨b, rfl⟩ : ∃ b, GradedOpposite.op (cubicalChainInternalGrading G R) b = y :=
-        ⟨_, GradedOpposite.op_unop _ y⟩
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        GradedOpposite.opLinearEquiv_symm_apply, AlgHom.toLinearMap_apply,
-        unop_cubicalChainReverseAlgHom_unop_op_mul_op, GradedOpposite.unop_op])
-
-/-- The induced algebra homomorphism out of the graded opposite on `op a`. -/
-@[simp]
-theorem cubicalChainOpReverseAlgHom_op (φ : G →ₜ* G'ᵐᵒᵖ) (a : normalizedCubicalChainAlgebra G R) :
-    cubicalChainOpReverseAlgHom R φ (GradedOpposite.op (cubicalChainInternalGrading G R) a) =
-      GradedOpposite.unop (cubicalChainInternalGrading G' R) (cubicalChainReverseAlgHom R φ a) := by
-  simp [cubicalChainOpReverseAlgHom]
-
-/-- The induced algebra homomorphism out of the graded opposite preserves the cohomological
-degree. -/
-theorem cubicalChainOpReverseAlgHom_mem (φ : G →ₜ* G'ᵐᵒᵖ) {i : ℤ}
-    {x : GradedOpposite (cubicalChainInternalGrading G R)}
-    (hx : x ∈ (GradedOpposite.grading (cubicalChainInternalGrading G R)).piece i) :
-    cubicalChainOpReverseAlgHom R φ x ∈ cubicalChainGrading G' R i := by
-  obtain ⟨a, rfl⟩ : ∃ a, GradedOpposite.op (cubicalChainInternalGrading G R) a = x :=
-    ⟨_, GradedOpposite.op_unop _ x⟩
-  rw [GradedOpposite.op_mem_piece_iff, InternalGrading.ofDecomposition_piece] at hx
-  have h := cubicalChainReverseAlgHom_mem φ hx
-  rwa [GradedOpposite.mem_piece_iff, InternalGrading.ofDecomposition_piece, ←
-    cubicalChainOpReverseAlgHom_op] at h
-
-/-- The induced algebra homomorphism out of the graded opposite commutes with the differentials. -/
-theorem cubicalChainDifferential_cubicalChainOpReverseAlgHom (φ : G →ₜ* G'ᵐᵒᵖ)
-    (x : GradedOpposite (cubicalChainInternalGrading G R)) :
-    cubicalChainDifferential G' R (cubicalChainOpReverseAlgHom R φ x) =
-      cubicalChainOpReverseAlgHom R φ
-        (GradedOpposite.differential (cubicalChainInternalGrading G R)
-          (cubicalChainDifferential G R) x) := by
-  obtain ⟨a, rfl⟩ : ∃ a, GradedOpposite.op (cubicalChainInternalGrading G R) a = x :=
-    ⟨_, GradedOpposite.op_unop _ x⟩
-  rw [GradedOpposite.differential_op, cubicalChainOpReverseAlgHom_op,
-    cubicalChainOpReverseAlgHom_op, ← GradedOpposite.differential_unop,
-    differential_cubicalChainReverseAlgHom]
+    map_ofCube, SingularCube.comp_point, ContinuousMonoidHom.unopContinuousMap_apply,
+    cubicalChainPoint_def]
 
 variable (R) in
 /-- **The morphism of DG algebras** `C^□_*(G; R)ᵒᵖ → C^□_*(G'; R)` induced by a continuous
@@ -355,10 +214,9 @@ anti-homomorphism `φ : G → G'`: `op a` goes to `φ_* (reverse a)`. It carries
 values in `C^□_*(G; R)ᵒᵖ` to twisting cocycles with values in `C^□_*(G'; R)`. -/
 def cubicalChainOpReverseDGAlgHom (φ : G →ₜ* G'ᵐᵒᵖ) :
     DGAlgHom (cubicalChainInternalGrading_isDGAlgebra G R).gradedOpposite
-      (cubicalChain_isDGAlgebra G' R) where
-  toAlgHom := cubicalChainOpReverseAlgHom R φ
-  map_mem := cubicalChainOpReverseAlgHom_mem φ
-  map_d' := cubicalChainDifferential_cubicalChainOpReverseAlgHom φ
+      (cubicalChain_isDGAlgebra G' R) :=
+  DGAlgHom.unopGradedOpposite (hA := cubicalChainInternalGrading_isDGAlgebra G R)
+    (cubicalChainInternalGrading_isDGAlgebra G' R) (cubicalChainReverseDGAlgHom R φ)
 
 /-- The induced DG algebra morphism out of the graded opposite on `op a`. -/
 @[simp]
@@ -366,7 +224,7 @@ theorem cubicalChainOpReverseDGAlgHom_op (φ : G →ₜ* G'ᵐᵒᵖ)
     (a : normalizedCubicalChainAlgebra G R) :
     cubicalChainOpReverseDGAlgHom R φ (GradedOpposite.op (cubicalChainInternalGrading G R) a) =
       GradedOpposite.unop (cubicalChainInternalGrading G' R) (cubicalChainReverseDGAlgHom R φ a) :=
-  cubicalChainOpReverseAlgHom_op φ a
+  DGAlgHom.unopGradedOpposite_op (hA := cubicalChainInternalGrading_isDGAlgebra G R) _ a
 
 /-- **An involutive anti-automorphism induces an involution.** If `φ : G → G` is a continuous
 anti-homomorphism with `φ (φ g) = g`, then applying `unop ∘ φ_* ∘ reverse` twice is the identity
@@ -378,7 +236,7 @@ theorem unop_cubicalChainReverseDGAlgHom_unop_cubicalChainReverseDGAlgHom
       a := by
   have hφφ : φ.unopContinuousMap.comp φ.unopContinuousMap = ContinuousMap.id G := by
     ext g
-    exact hφ g
+    simpa using hφ g
   induction a using DirectSum.induction_on with
   | zero => simp
   | of n y =>

@@ -35,7 +35,6 @@ product only up to a permutation of the coordinates.
 
 ## Main definitions
 
-* `TauCeti.MooreLoopSpace.symmHom`: the reversal of Moore loops as a continuous anti-homomorphism.
 * `TauCeti.loopChainReversal B b R`: the morphism of DG algebras
   `C_*(Ω_b B; R) → C_*(Ω_b B; R)ᵒᵖ` induced by the reversal of loops.
 * `TauCeti.loopChainOpReversal B b R`: the inverse morphism `C_*(Ω_b B; R)ᵒᵖ → C_*(Ω_b B; R)`.
@@ -60,24 +59,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-namespace MooreLoopSpace
-
-variable {X : Type*} [TopologicalSpace X] {x : X}
-
-/-- The **reversal of Moore loops** as a continuous anti-homomorphism of the Moore loop space,
-`γ ↦ γ.symm`. -/
-def symmHom : MooreLoopSpace X x →ₜ* (MooreLoopSpace X x)ᵐᵒᵖ where
-  toFun γ := MulOpposite.op γ.symm
-  map_one' := by simp
-  map_mul' γ δ := by simp
-  continuous_toFun := MulOpposite.continuous_op.comp continuous_symm
-
-@[simp]
-theorem symmHom_apply (γ : MooreLoopSpace X x) : symmHom γ = MulOpposite.op γ.symm :=
-  (rfl)
-
-end MooreLoopSpace
 
 open NormalizedCubicalChain
 
@@ -109,8 +90,9 @@ theorem loopChainReversal_lof (n : ℕ) (y : NormalizedCubicalChain (MooreLoopSp
 theorem loopChainReversal_cubicalChainPoint (γ : MooreLoopSpace B b) :
     loopChainReversal B b R (cubicalChainPoint (MooreLoopSpace B b) R γ) =
       GradedOpposite.op (cubicalChainInternalGrading (MooreLoopSpace B b) R)
-        (cubicalChainPoint (MooreLoopSpace B b) R γ.symm) :=
-  cubicalChainReverseDGAlgHom_cubicalChainPoint _ γ
+        (cubicalChainPoint (MooreLoopSpace B b) R γ.symm) := by
+  rw [loopChainReversal, cubicalChainReverseDGAlgHom_cubicalChainPoint,
+    MooreLoopSpace.symmHom_apply, MulOpposite.unop_op]
 
 /-- **The reversal of loops is an involution** of `C_*(Ω_b B; R)`. -/
 @[simp]
@@ -171,8 +153,9 @@ theorem loopChainReversal_loopChainMap {B' : Type*} [TopologicalSpace B'] {b' : 
   induction a using DirectSum.induction_on with
   | zero => simp
   | of n y =>
-    rw [← DirectSum.lof_eq_of R, loopChainMap_lof, loopChainReversal_lof, loopChainReversal_lof,
-      GradedOpposite.unop_op, loopChainMap_lof, ← map_reverse, map_map, hcomm, ← map_map]
+    rw [← DirectSum.lof_eq_of R]
+    simp only [loopChainMap_lof, loopChainReversal_lof, GradedOpposite.unop_op, ← map_reverse,
+      map_map, hcomm]
   | add a c ha hc =>
     rw [map_add, map_add, ha, hc, map_add, GradedOpposite.unop_add, map_add, GradedOpposite.op_add]
 

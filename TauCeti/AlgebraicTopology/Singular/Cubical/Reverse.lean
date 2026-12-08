@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Chains
-import Mathlib.Data.Nat.Choose.Vandermonde
+import TauCeti.Data.Nat.Choose.Basic
 
 /-!
 # Reversing the coordinates of singular cubes
@@ -126,6 +126,22 @@ theorem isDegenerate_reverse_iff {n : ℕ} (c : SingularCube X n) :
   simp only [isDegenerate_iff, isDegenerateAt_reverse_iff]
   exact Fin.revPerm.exists_congr_left.trans (by simp)
 
+/-- Reversed, the first `p` coordinates of `I^(p + q)` are the last `p` coordinates of
+`I^(q + p)`, each reversed. -/
+private theorem rev_castAdd_eq_cast_natAdd {p q : ℕ} (i : Fin p) :
+    Fin.rev (Fin.castAdd q i) = Fin.cast (Nat.add_comm q p) (Fin.natAdd q i.rev) := by
+  ext
+  simp only [Fin.val_rev, Fin.val_castAdd, Fin.val_cast, Fin.val_natAdd]
+  omega
+
+/-- Reversed, the last `q` coordinates of `I^(p + q)` are the first `q` coordinates of
+`I^(q + p)`, each reversed. -/
+private theorem rev_natAdd_eq_cast_castAdd {p q : ℕ} (j : Fin q) :
+    Fin.rev (Fin.natAdd p j) = Fin.cast (Nat.add_comm q p) (Fin.castAdd p j.rev) := by
+  ext
+  simp only [Fin.val_rev, Fin.val_natAdd, Fin.val_cast, Fin.val_castAdd]
+  omega
+
 /-- **The reversal of a cross product** `c × d` of a `p`-cube and a `q`-cube is the cross product
 `reverse d × reverse c`, read in `X × Y` through the exchange of the factors and in `I^(p + q)`
 through the reindexing `q + p = p + q`. -/
@@ -136,8 +152,7 @@ theorem reverse_crossProduct {p q : ℕ} (c : SingularCube X p) (d : SingularCub
   ext x <;>
   simp only [reverse_apply, crossProduct_apply, ContinuousMap.comp_apply, cast_apply,
     Homeomorph.coe_toContinuousMap, Homeomorph.coe_prodComm, Prod.fst_swap, Prod.snd_swap,
-    Function.comp_apply] <;>
-  congr 1 <;> funext i <;> congr 1 <;> ext <;> simp <;> omega
+    Function.comp_def, rev_castAdd_eq_cast_natAdd, rev_natAdd_eq_cast_castAdd]
 
 end SingularCube
 
@@ -224,9 +239,7 @@ theorem reverse_crossProduct {R : Type*} [CommRing R] {p q : ℕ}
           (crossProduct Y X R q p (reverse Y R q b) (reverse X R p a))) := by
   have hsign : (-1 : R) ^ (p + q).choose 2 =
       (-1 : R) ^ (p * q) * ((-1) ^ p.choose 2 * (-1) ^ q.choose 2) := by
-    rw [← pow_add, ← pow_add, Nat.add_choose_eq]
-    simp [Finset.Nat.antidiagonal_succ, Nat.choose_one_right]
-    ring_nf
+    rw [Nat.add_choose_two, add_comm, pow_add, pow_add]
   induction a using induction_on with
   | zero => simp
   | add a a' ha ha' => simp only [map_add, LinearMap.add_apply, ha, ha', smul_add]
