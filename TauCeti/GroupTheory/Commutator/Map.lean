@@ -28,7 +28,7 @@ namespace TauCeti
 variable (G : Type*) [Group G]
 
 /-- The commutator of two cosets modulo the centre, as an element of the derived subgroup. -/
-@[expose] def commutatorMap (x y : G ⧸ Subgroup.center G) : commutator G :=
+def commutatorMap (x y : G ⧸ Subgroup.center G) : commutator G :=
   Quotient.liftOn₂ x y
     (fun a b => ⟨⁅a, b⁆, Subgroup.commutator_mem_commutator
       (Subgroup.mem_top a) (Subgroup.mem_top b)⟩)
@@ -46,6 +46,51 @@ theorem commutatorMap_mk (a b : G) :
         (Subgroup.mem_top a) (Subgroup.mem_top b)⟩ :=
   rfl
 
+/-- On quotient constructors, coercing the commutator map gives the ambient commutator. -/
+@[simp]
+theorem coe_commutatorMap_mk (a b : G) :
+    (commutatorMap G (a : G ⧸ Subgroup.center G) (b : G ⧸ Subgroup.center G) : G) =
+      ⁅a, b⁆ :=
+  rfl
+
+/-- The commutator map is one when its first argument is one. -/
+@[simp]
+theorem commutatorMap_one_left (y : G ⧸ Subgroup.center G) :
+    commutatorMap G 1 y = 1 := by
+  obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) y
+  apply Subtype.ext
+  change (commutatorMap G ((1 : G) : G ⧸ Subgroup.center G)
+    (b : G ⧸ Subgroup.center G) : G) = 1
+  simp only [coe_commutatorMap_mk, commutatorElement_one_left]
+
+/-- The commutator map is one when its second argument is one. -/
+@[simp]
+theorem commutatorMap_one_right (x : G ⧸ Subgroup.center G) :
+    commutatorMap G x 1 = 1 := by
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) x
+  apply Subtype.ext
+  change (commutatorMap G (a : G ⧸ Subgroup.center G)
+    ((1 : G) : G ⧸ Subgroup.center G) : G) = 1
+  simp only [coe_commutatorMap_mk, commutatorElement_one_right]
+
+/-- The commutator map is one on the diagonal of the central quotient. -/
+@[simp]
+theorem commutatorMap_self (x : G ⧸ Subgroup.center G) :
+    commutatorMap G x x = 1 := by
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) x
+  apply Subtype.ext
+  simp only [QuotientGroup.mk'_apply, coe_commutatorMap_mk, Subgroup.coe_one,
+    commutatorElement_self]
+
+/-- Swapping the arguments of the commutator map inverts its value. -/
+theorem commutatorMap_inv (x y : G ⧸ Subgroup.center G) :
+    (commutatorMap G x y)⁻¹ = commutatorMap G y x := by
+  obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) x
+  obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) y
+  apply Subtype.ext
+  simp only [Subgroup.coe_inv, QuotientGroup.mk'_apply, coe_commutatorMap_mk,
+    commutatorElement_inv]
+
 /-- The image of the commutator map in the ambient group is exactly the set of commutators. -/
 theorem range_commutatorMap :
     Set.range (fun p : (G ⧸ Subgroup.center G) × (G ⧸ Subgroup.center G) =>
@@ -55,9 +100,10 @@ theorem range_commutatorMap :
   · rintro ⟨⟨x, y⟩, rfl⟩
     obtain ⟨a, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) x
     obtain ⟨b, rfl⟩ := QuotientGroup.mk'_surjective (Subgroup.center G) y
-    exact ⟨a, b, rfl⟩
+    exact ⟨a, b, by simp only [QuotientGroup.mk'_apply, coe_commutatorMap_mk]⟩
   · rintro ⟨a, b, rfl⟩
-    exact ⟨((a : G ⧸ Subgroup.center G), (b : G ⧸ Subgroup.center G)), rfl⟩
+    exact ⟨((a : G ⧸ Subgroup.center G), (b : G ⧸ Subgroup.center G)),
+      by simp only [coe_commutatorMap_mk]⟩
 
 /-- The values of the commutator map generate the derived subgroup. -/
 theorem closure_range_commutatorMap :
