@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
 public import Mathlib.NumberTheory.RamificationInertia.Unramified
+import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.Ideal.Norm
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.NumberTheory.RamificationInertia.NumberField
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
@@ -179,13 +181,7 @@ theorem IsSpecialInert.map_ringEquiv {v : Ideal (𝓞 K)} (h : v.IsSpecialInert 
   have hmap : ((v.map (RingOfIntegers.mapRingEquiv τ)).map (algebraMap (𝓞 K') (𝓞 F'))) =
       (v.map (algebraMap (𝓞 K) (𝓞 F))).map (RingOfIntegers.mapRingEquiv σ) := by
     rw [← map_coe (RingOfIntegers.mapRingEquiv τ), ← map_coe (RingOfIntegers.mapRingEquiv σ),
-      map_map, map_map]
-    congr 1
-    ext x
-    simp only [RingHom.coe_comp, RingHom.coe_coe, Function.comp_apply,
-      RingOfIntegers.mapRingEquiv_apply, ← IsScalarTower.algebraMap_apply]
-    rw [IsScalarTower.algebraMap_apply (𝓞 K) K F, IsScalarTower.algebraMap_apply (𝓞 K') K' F', hστ]
-    simp [← RingOfIntegers.coe_eq_algebraMap]
+      map_map, map_map, RingEquiv.algebraMap_comp_mapRingEquiv τ σ hστ]
   refine ⟨by simpa using h.prime_absNorm, by simpa using h.absNorm_ne_two, ?_, ?_⟩
   · rw [absNorm_map_of_ringEquiv, ← not_dvd_discr_iff_isUnramifiedIn F' (𝓞 F') hp,
       ← discr_eq_discr_of_algEquiv F σ.toRatAlgEquiv, not_dvd_discr_iff_isUnramifiedIn F (𝓞 F) hp]
@@ -204,11 +200,8 @@ theorem isSpecialInert_map_ringEquiv_iff {v : Ideal (𝓞 K)} (τ : K ≃+* K') 
     rw [σ.symm_apply_eq, hστ, τ.apply_symm_apply]
   have hv :
       (v.map (RingOfIntegers.mapRingEquiv τ)).map (RingOfIntegers.mapRingEquiv τ.symm) = v := by
-    rw [← map_coe (RingOfIntegers.mapRingEquiv τ), ← map_coe (RingOfIntegers.mapRingEquiv τ.symm),
-      map_map]
-    convert map_id v
-    ext x
-    simp
+    rw [← RingOfIntegers.mapRingEquiv_symm, ← map_coe (RingOfIntegers.mapRingEquiv τ),
+      ← map_coe (RingOfIntegers.mapRingEquiv τ).symm, map_of_equiv]
   simpa only [hv] using h.map_ringEquiv τ.symm σ.symm hστ'
 
 end Ideal
