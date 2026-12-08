@@ -47,7 +47,11 @@ theorem proj_norm_le_mem_spectralIntegral_domainPow (P : ProjValMeasure X H)
         P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩ := by
       simpa only [P.proj_apply_proj] using
         (P.spectralIntegral_proj_apply hf B hB ⟨P.proj B hB x, hx⟩).symm
-    simpa only [hfix] using ih (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩)
+    have h : P.proj B hB (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩) ∈
+        (P.spectralIntegral f hf).domainPow n :=
+      ih (P.spectralIntegral f hf ⟨P.proj B hB x, hx⟩)
+    rw [hfix] at h
+    exact h
 
 /-- Every finite natural iterated domain of a spectral integral is dense. -/
 theorem dense_spectralIntegral_domainPow (P : ProjValMeasure X H)
@@ -62,7 +66,7 @@ theorem dense_iInf_spectralIntegral_domainPow (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     Dense ((⨅ n : ℕ, (P.spectralIntegral f hf).domainPow n) : Set H) := fun x =>
   mem_closure_of_tendsto (P.tendsto_proj_norm_le_apply hf x)
-    (Eventually.of_forall fun M : ℝ => Submodule.mem_iInf.mpr fun n =>
+    (Eventually.of_forall fun M : ℝ => (Submodule.mem_iInf _).mpr fun n =>
       P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x)
 
 /-- The intersection of all natural iterated domains is a graph core. -/
@@ -82,7 +86,7 @@ theorem spectralIntegral_hasCore_iInf_domainPow (P : ProjValMeasure X H)
   let B (M : ℝ) : Set X := {t | ‖f t‖ ≤ M}
   have hB (M : ℝ) : MeasurableSet (B M) := measurableSet_le hf.norm measurable_const
   have hmem (M : ℝ) : P.proj (B M) (hB M) x ∈ S :=
-    Submodule.mem_iInf.mpr fun n => P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
+    (Submodule.mem_iInf _).mpr fun n => P.proj_norm_le_mem_spectralIntegral_domainPow hf M n x
   have hdom (M : ℝ) : P.proj (B M) (hB M) x ∈
       ((P.spectralIntegral f hf).domRestrict S).domain := ⟨hmem M, hS (hmem M)⟩
   have hact (M : ℝ) : (P.spectralIntegral f hf).domRestrict S ⟨_, hdom M⟩ =
