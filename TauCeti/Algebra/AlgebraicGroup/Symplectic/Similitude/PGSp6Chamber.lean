@@ -26,9 +26,10 @@ the integer triples `(0, 1, -1)`, `(1, -1, 0)` and `(0, 1, 1)`. The correspondin
 are `(0, 1, -1)`, `(1, -1, 0)` and `(-1, 1, 1)`, and the simple reflections on characters are
 `s ↦ s - ⟨s, αⱼ∨⟩ αⱼ`: the first two exchange adjacent coordinates, and the third is
 `(s₁, s₂, s₃) ↦ (s₁ + s₂ + s₃, -s₃, -s₂)`. They are orthogonal for the invariant quadratic form
-`∑ sᵢ² + (∑ sᵢ)²` on characters. The nine positive coroots are `sᵢ - sⱼ` and `sᵢ + sⱼ` for
-`i < j`, and `sᵢ + ∑ⱼ sⱼ`; a real character is strictly positive on all of them exactly when
-`s₁ > s₂ > |s₃|`, which is therefore the open positive Weyl chamber.
+`∑ sᵢ² + (∑ sᵢ)²` on characters. This form replaces the expression `∑ sᵢ² - (∑ sᵢ)²/4` printed
+in Gan and Savin's §9, which the third reflection does not preserve. The nine positive coroots
+are `sᵢ - sⱼ` and `sᵢ + sⱼ` for `i < j`, and `sᵢ + ∑ⱼ sⱼ`; a real character is strictly positive
+on all of them exactly when `s₁ > s₂ > |s₃|`, which is therefore the open positive Weyl chamber.
 
 Characters and cocharacters are kept apart: the reflections act on characters with coefficients
 in an arbitrary commutative ring `R`, and by the transposed reflections on integral
@@ -47,12 +48,13 @@ coroots is decided by computation.
   reflection (`TauCeti.PGSp6.invariantForm_simpleReflection`).
 * `TauCeti.PGSp6.corootReflection`: the transposed reflections on cocharacters, with
   `TauCeti.PGSp6.pairing_corootReflection`.
-* `TauCeti.PGSp6.positiveCoroots`: the nine positive coroots, natural combinations of the simple
-  coroots (`TauCeti.PGSp6.exists_eq_sum_nsmul_simpleCoroot`).
+* `TauCeti.PGSp6.positiveCoroots`: the nine positive coroots, listed by
+  `TauCeti.PGSp6.mem_positiveCoroots`, natural combinations of the simple coroots
+  (`TauCeti.PGSp6.exists_eq_sum_nsmul_simpleCoroot`).
   `TauCeti.PGSp6.image_corootReflection_erase_simpleCoroot` says that a simple reflection
   permutes the positive coroots other than its own, which it negates.
-* `TauCeti.PGSp6.rootHyperplanes`: the nine root hyperplanes, permuted by every simple
-  reflection (`TauCeti.PGSp6.image_map_simpleReflection_rootHyperplanes`).
+* `TauCeti.PGSp6.rootHyperplanes`: the nine root hyperplanes (`TauCeti.PGSp6.mem_rootHyperplanes`),
+  permuted by every simple reflection (`TauCeti.PGSp6.image_map_simpleReflection_rootHyperplanes`).
 * `TauCeti.PGSp6.forall_pos_pairing_positiveCoroots_iff`: strict positivity on all positive
   coroots is equivalent to `s₁ > s₂ > |s₃|`.
 
@@ -237,13 +239,21 @@ def positiveCoroots : Finset (Fin 3 → ℤ) :=
   {![1, -1, 0], ![1, 0, -1], ![0, 1, -1], ![1, 1, 0], ![1, 0, 1], ![0, 1, 1],
     ![2, 1, 1], ![1, 2, 1], ![1, 1, 2]}
 
+/-- The nine positive coroots, listed explicitly. -/
+@[simp]
+theorem mem_positiveCoroots {c : Fin 3 → ℤ} :
+    c ∈ positiveCoroots ↔ c = ![1, -1, 0] ∨ c = ![1, 0, -1] ∨ c = ![0, 1, -1] ∨
+      c = ![1, 1, 0] ∨ c = ![1, 0, 1] ∨ c = ![0, 1, 1] ∨ c = ![2, 1, 1] ∨ c = ![1, 2, 1] ∨
+      c = ![1, 1, 2] := by
+  simp only [positiveCoroots, Finset.mem_insert, Finset.mem_singleton]
+
 theorem card_positiveCoroots : positiveCoroots.card = 9 := by
   decide
 
 /-- Every positive coroot is a combination of the simple coroots with natural coefficients. -/
 theorem exists_eq_sum_nsmul_simpleCoroot {c : Fin 3 → ℤ} (hc : c ∈ positiveCoroots) :
     ∃ n : Fin 3 → ℕ, c = ∑ j, n j • simpleCoroot j := by
-  simp only [positiveCoroots, Finset.mem_insert, Finset.mem_singleton] at hc
+  rw [mem_positiveCoroots] at hc
   obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl := hc
   · exact ⟨![0, 1, 0], by decide⟩
   · exact ⟨![1, 1, 0], by decide⟩
@@ -299,6 +309,11 @@ theorem map_simpleReflection_rootHyperplane (j : Fin 3) (c : Fin 3 → ℤ) :
 def rootHyperplanes : Set (Submodule R (Fin 3 → R)) :=
   rootHyperplane '' positiveCoroots
 
+@[simp]
+theorem mem_rootHyperplanes {H : Submodule R (Fin 3 → R)} :
+    H ∈ rootHyperplanes ↔ ∃ c ∈ positiveCoroots, rootHyperplane c = H :=
+  Iff.rfl
+
 /-- Every simple reflection permutes the nine root hyperplanes. -/
 theorem image_map_simpleReflection_rootHyperplanes (j : Fin 3) :
     (·.map (simpleReflection (R := R) j).toLinearMap) '' rootHyperplanes = rootHyperplanes := by
@@ -347,7 +362,7 @@ theorem forall_pos_pairing_positiveCoroots_iff_simpleCoroot (s : Fin 3 → R) :
   ⟨fun h j ↦ h _ (simpleCoroot_mem_positiveCoroots j), fun h ↦ by
     rw [forall_pos_pairing_simpleCoroot_iff, abs_lt] at h
     obtain ⟨h₀, h₁, h₂⟩ := h
-    simp only [positiveCoroots, Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp,
+    simp only [mem_positiveCoroots, forall_eq_or_imp,
       forall_eq, pairing_vecCons]
     push_cast
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> linarith⟩
