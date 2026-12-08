@@ -83,6 +83,10 @@ linear maps used by the semigroup development.
   map is orthogonal to its kernel, and `range T† ≤ (ker T)ᗮ`), and for a self-adjoint map
   `(range A)ᗮ = ker A`; `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
   component of a vector of the domain without changing its image.
+* `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
+  and `IsSelfAdjoint.isCompl_ker_range`: for a self-adjoint operator with closed range on a
+  Hilbert space, the range is `(ker A)ᗮ` (the Fredholm alternative), `A u = f` is solvable exactly
+  when `f ⊥ ker A`, and `E = ker A ⊕ range A` is an orthogonal splitting.
 * `IsSelfAdjoint.denseRange_smul_sub_of_norm_le` and
   `IsSelfAdjoint.smul_sub_surjective_of_norm_le`: the range of a shift of a self-adjoint operator
   that is bounded below is dense, and is the whole space.
@@ -303,6 +307,35 @@ theorem _root_.IsSelfAdjoint.orthogonal_range_eq_ker [CompleteSpace E] {A : E �
     (hA : IsSelfAdjoint A) : (LinearMap.range A.toFun)ᗮ = A.ker := by
   conv_rhs => rw [← isSelfAdjoint_def.mp hA]
   exact orthogonal_range_eq_ker_adjoint hA.dense_domain
+
+/-- **Fredholm alternative.** The range of a self-adjoint operator with closed range, for instance
+one with compact resolvent (`LinearPMap.HasCompactResolvent.isClosed_range`), is the orthogonal
+complement of its kernel. -/
+theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) :
+    LinearMap.range A.toFun = A.kerᗮ := by
+  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
+    hR.submodule_topologicalClosure_eq]
+
+/-- **Solvability.** For a self-adjoint operator with closed range, `A u = f` has a solution
+`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
+theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker [CompleteSpace E]
+    {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A)
+    (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) {f : E} :
+    (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
+  rw [← hA.range_eq_orthogonal_ker hR, LinearMap.mem_range]
+  rfl
+
+/-- **Hodge splitting.** For a self-adjoint operator with closed range, `E` is the orthogonal
+direct sum of the kernel and the range. -/
+theorem _root_.IsSelfAdjoint.isCompl_ker_range [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) :
+    IsCompl A.ker (LinearMap.range A.toFun) := by
+  have : A.ker.HasOrthogonalProjection := by
+    rw [← hA.orthogonal_range_eq_ker]
+    infer_instance
+  rw [hA.range_eq_orthogonal_ker hR]
+  exact A.ker.isCompl_orthogonal
 
 section Range
 

@@ -629,16 +629,6 @@ theorem coe_farEndTransfer (q : Puncture) (x : CylinderSobolev.H1 V) :
         (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
   ConformalBandChart.coe_transferH1 _ _ _ _ _ x
 
-/-- The far-end transfer is bounded by any bound of the jet coefficient of the transfer. -/
-theorem norm_farEndTransfer_apply_le {q : Puncture} {τ : ℝ}
-    (hτ : ∀ ζ,
-      ‖(positiveEndBandChart q).transferCoeff (V := V) cylindricalWeight (endCutoff q 1) ζ‖ ≤ τ)
-    (x : CylinderSobolev.H1 V) :
-    ‖farEndTransfer q x‖ ≤ τ * ‖x‖ := by
-  rw [← Submodule.norm_coe (farEndTransfer q x), ← Submodule.norm_coe x, coe_farEndTransfer]
-  exact (positiveEndBandChart q).norm_transfer_apply_le (memLp_transferCoeff_endCutoff q le_rfl)
-    hτ _
-
 end EndCutoffTransfer
 
 end TauCeti.Floer

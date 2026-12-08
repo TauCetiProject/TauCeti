@@ -25,6 +25,9 @@ controls `log m` and `log Y` by `log U` once `Y` is large.
 
 ## Main declarations
 
+* `TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop` — for `a < b` and `k : ℕ`,
+  `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`.
+* `TauCeti.Real.isLittleO_sqrt_mul_log_sq` — `√x * log x ^ 2 = o(x)` as `x → +∞`.
 * `TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop` — a positive multiple of a
   positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
@@ -66,6 +69,21 @@ theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :
       filter_upwards [eventually_gt_atTop (1 : ℝ)] with x hx
       exact div_pos (Real.log_pos hx) (Real.rpow_pos_of_pos (zero_lt_one.trans hx) r)
   exact hpos.inv_tendsto_nhdsGT_zero.congr fun x ↦ inv_div _ _
+
+/-- For `a < b` and every natural `k`, `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`. -/
+theorem isLittleO_rpow_mul_log_pow_rpow_atTop {a b : ℝ} (hab : a < b) (k : ℕ) :
+    (fun x : ℝ ↦ x ^ a * Real.log x ^ k) =o[atTop] fun x ↦ x ^ b := by
+  have hlog : (fun x : ℝ ↦ Real.log x ^ k) =o[atTop] fun x ↦ x ^ (b - a) := by
+    simpa only [Real.rpow_natCast] using isLittleO_log_rpow_rpow_atTop (k : ℝ) (sub_pos.2 hab)
+  refine ((isBigO_refl (fun x : ℝ ↦ x ^ a) atTop).mul_isLittleO hlog).congr' .rfl ?_
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  rw [← Real.rpow_add hx, add_sub_cancel]
+
+/-- `√x * log x ^ 2` is `o(x)` as `x → +∞`. -/
+theorem isLittleO_sqrt_mul_log_sq :
+    (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
+  simpa [Real.sqrt_eq_rpow] using
+    isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
 
 /-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
 theorem tendsto_const_mul_abs_rpow_div_log_abs_atTop {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :

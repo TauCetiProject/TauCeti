@@ -302,10 +302,8 @@ theorem exists_isHamiltonian_homotopicWith_of_flux_eq_zero (σ : closedForms I M
   obtain ⟨Ψ, hΨ, hcorr⟩ := exists_homotopicWith_refl_isHamiltonian_trans_symm σ hσ hΦ'σ hφΦ' hφ
     hφ' hφσ ((hhom.homotopic.flux_eq σ (final_mem_diffeomorphStabilizer hΦ'σ) _).trans h)
   -- Then `φ'_t = ψ_t ∘ (ψ_t⁻¹ ∘ φ'_t)` is homotopic through `G_σ` to `ψ_t⁻¹ ∘ φ'_t`.
-  have key := hΨ.mul_congr
-    (HomotopicWith.refl (mem_sliceSubgroup.2 hcorr.timeSlice_mem_diffeomorphStabilizer))
-  rw [← one_def, one_mul, mul_def, trans_assoc, symm_trans_self, trans_refl] at key
-  exact ⟨_, hcorr, hhom.symm.trans key le_rfl⟩
+  exact ⟨_, hcorr, hhom.symm.trans (hΨ.homotopicWith_trans_symm
+    (mem_sliceSubgroup.2 hcorr.timeSlice_mem_diffeomorphStabilizer)) le_rfl⟩
 
 /-- **Flux vanishes exactly on the path classes of Hamiltonian isotopies.** On a compact
 boundaryless manifold with a symplectic form `σ`, a diffeotopy all of whose maps `φ_t` preserve `σ`

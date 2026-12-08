@@ -7,7 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.Minpoly.Finite
+import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.Ideal.Quotient.AlgHom
 
 /-!
 # Minimal-polynomial roots as values of algebra homomorphisms
@@ -17,9 +19,9 @@ For a commutative integral algebra `B` over an algebraically closed field `K`, t
 This permits testing conditions on the roots without choosing a presentation of `B`.
 No reducedness or finite-dimensionality assumption on `B` is needed.
 
-A root `r` makes `y - r` a nonunit: its product with the complementary factor of the minimal
-polynomial is zero, while that factor does not annihilate `y`. A maximal ideal containing
-`y - r` then gives the required homomorphism, since its residue field is integral over `K`.
+A root `r` makes `y - r` a nonunit, since `X - r` is a factor of positive degree of the minimal
+polynomial (`minpoly.not_isUnit_aeval_of_dvd`), so some homomorphism takes the same value at `y`
+and at `r` (`TauCeti.exists_algHom_apply_eq_of_sub_mem_nonunits`).
 
 Conversely, values of algebra homomorphisms count roots of the minimal polynomial. If an element
 `x` of a finite-dimensional algebra `A` over a field `k` takes pairwise distinct values under at
@@ -47,29 +49,14 @@ theorem isRoot_minpoly_iff_exists_algHom {y : B} {r : K} :
     (minpoly K y).IsRoot r ↔ ∃ χ : B →ₐ[K] K, χ y = r := by
   constructor
   · intro hr
-    have hy := Algebra.IsIntegral.isIntegral (R := K) y
-    let q := minpoly K y /ₘ (X - C r)
-    have hq : (X - C r) * q = minpoly K y := mul_divByMonic_eq_iff_isRoot.mpr hr
-    have hqm : q.Monic := (monic_X_sub_C r).of_mul_monic_left (hq ▸ minpoly.monic hy)
-    have hqn : aeval y q ≠ 0 :=
-      minpoly.aeval_ne_zero_of_dvdNotUnit_minpoly hy hqm
-        ⟨hqm.ne_zero, X - C r, not_isUnit_X_sub_C r, by rw [mul_comm, hq]⟩
-    have hu : ¬ IsUnit (y - algebraMap K B r) := by
-      intro hu
-      apply hqn
-      apply hu.mul_right_eq_zero.mp
-      simpa only [map_mul, map_sub, aeval_X, aeval_C, minpoly.aeval] using
-        congrArg (aeval y) hq
-    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal
-      (Ideal.span {y - algebraMap K B r}) (fun h ↦ hu (Ideal.span_singleton_eq_top.mp h))
-    let χ := (IsAlgClosed.lift : B ⧸ m →ₐ[K] K).comp (Ideal.Quotient.mkₐ K m)
+    have hu : y - algebraMap K B r ∈ nonunits B := by
+      simpa only [map_sub, aeval_X, aeval_C, mem_nonunits_iff] using
+        minpoly.not_isUnit_aeval_of_dvd (Algebra.IsIntegral.isIntegral (R := K) y)
+          (by rw [natDegree_X_sub_C]; exact one_pos) (dvd_iff_isRoot.mpr hr)
+    obtain ⟨χ, hχ⟩ :=
+      exists_algHom_apply_eq_of_sub_mem_nonunits (k := K) K (fun _ _ ↦ inferInstance) hu
     refine ⟨χ, ?_⟩
-    have hmem : y - algebraMap K B r ∈ m := hle (Ideal.subset_span (by simp))
-    have hz : χ (y - algebraMap K B r) = 0 := by
-      simp only [χ, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-        Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero]
-    simpa only [map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply,
-      sub_eq_zero] using hz
+    simpa only [AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply] using hχ
   · rintro ⟨χ, rfl⟩
     simpa only [IsRoot.def, coe_aeval_eq_eval] using
       minpoly.aeval_algHom K χ y

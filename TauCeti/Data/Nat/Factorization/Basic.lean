@@ -5,7 +5,9 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Removing prime-power factors
@@ -32,6 +34,11 @@ does not divide `m` (`Nat.Prime.factorization_pow_mul_of_not_dvd`), and `a * p` 
 one more than `a` (`Nat.Prime.factorization_mul_self_apply`). A product `∏ p ∈ s, p ^ e p` over a
 finite set of primes has exponent `e q` at `q ∈ s` and `0` elsewhere
 (`Nat.factorization_prod_pow_apply`).
+Summing `m.factorization p` over a finite set of positive naturals below `p ^ k` (in particular, an
+interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i` for `1 ≤ i < k`
+(`Nat.sum_factorization_eq_sum_card_filter_pow_dvd`,
+`Nat.sum_Ico_factorization_eq_sum_card_filter_pow_dvd`), and summing `c.factorization p` over
+`c ∈ [1, n]` gives `(n !).factorization p` (`Nat.sum_Icc_factorization_eq_factorization_factorial`).
 
 Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
 set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
@@ -185,6 +192,34 @@ theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime
   rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, Finset.sum_apply',
     Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
     Finset.sum_ite_eq']
+
+/-- For a finite set `s` of positive naturals below `p ^ k` with `p` prime, the sum of
+`m.factorization p` over `s` equals the sum over `1 ≤ i < k` of the number of multiples of `p ^ i`
+in `s`. -/
+theorem sum_factorization_eq_sum_card_filter_pow_dvd {s : Finset ℕ} {p k : ℕ} (hp : p.Prime)
+    (hs : ∀ m ∈ s, 0 < m ∧ m < p ^ k) :
+    ∑ m ∈ s, m.factorization p = ∑ i ∈ Finset.Ico 1 k, (s.filter (p ^ i ∣ ·)).card := by
+  trans ∑ m ∈ s, ∑ i ∈ Finset.Ico 1 k, if p ^ i ∣ m then 1 else 0
+  · refine Finset.sum_congr rfl fun m hm ↦ ?_
+    rw [factorization_eq_card_pow_dvd_of_lt hp (hs m hm).1 (hs m hm).2, Finset.card_filter]
+  · rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ (Finset.card_filter _ _).symm
+
+/-- For a positive interval `[a, b)` with `b ≤ p ^ k` and `p` prime, the sum of `m.factorization p`
+over `m ∈ [a, b)` equals the sum over `1 ≤ i < k` of the number of multiples of `p ^ i` in
+`[a, b)`. -/
+theorem sum_Ico_factorization_eq_sum_card_filter_pow_dvd {a b p k : ℕ} (ha : 0 < a) (hp : p.Prime)
+    (hb : b ≤ p ^ k) :
+    ∑ m ∈ Finset.Ico a b, m.factorization p =
+      ∑ i ∈ Finset.Ico 1 k, ((Finset.Ico a b).filter (p ^ i ∣ ·)).card :=
+  sum_factorization_eq_sum_card_filter_pow_dvd hp fun _ hm ↦
+    ⟨ha.trans_le (Finset.mem_Ico.1 hm).1, (Finset.mem_Ico.1 hm).2.trans_le hb⟩
+
+/-- The sum of `c.factorization p` over `c ∈ [1, n]` equals `(n !).factorization p`. -/
+theorem sum_Icc_factorization_eq_factorization_factorial (n p : ℕ) :
+    ∑ c ∈ Finset.Icc 1 n, c.factorization p = (n !).factorization p := by
+  rw [← Finset.Ico_succ_right_eq_Icc, Order.succ_eq_add_one, ← Finset.prod_Ico_id_eq_factorial,
+    factorization_prod_apply fun c hc ↦ Nat.one_le_iff_ne_zero.1 (Finset.mem_Ico.1 hc).1]
 
 end Nat
 

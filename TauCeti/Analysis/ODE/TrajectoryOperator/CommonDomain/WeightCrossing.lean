@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.ShiftPath
 import TauCeti.Analysis.Fredholm.Spectral.CommonDomain.Shift
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The index of the trajectory operator as a weight crosses an eigenvalue, on a common domain
@@ -190,9 +190,7 @@ private theorem exists_ae_eq_sub_smul {A : ℝ → D →L[ℝ] H} {lam mu : ℝ 
     (htop : Tendsto (fun s ↦ mu s - lam s) atTop (𝓝 b)) :
     ∃ AL' : Lp (D →L[ℝ] H) ∞ μ₀, AL' =ᵐ[μ₀] fun s ↦ A s - mu s • ι := by
   have hcont' : Continuous fun s ↦ (mu s - lam s) • ι := hcont.smul continuous_const
-  obtain ⟨K, hK⟩ := exists_forall_norm_le_of_tendsto hcont' (hbot.smul_const ι)
-    (htop.smul_const ι)
-  have hm := memLp_top_of_bound (μ := μ₀) hcont'.aestronglyMeasurable K (ae_of_all _ hK)
+  have hm := hcont'.memLp_top_of_tendsto (hbot.smul_const ι) (htop.smul_const ι) μ₀
   refine ⟨AL - hm.toLp _, ?_⟩
   filter_upwards [Lp.coeFn_sub AL (hm.toLp _), hAL, hm.coeFn_toLp] with s h₁ h₂ h₃
   rw [h₁, Pi.sub_apply, h₂, h₃, sub_smul]

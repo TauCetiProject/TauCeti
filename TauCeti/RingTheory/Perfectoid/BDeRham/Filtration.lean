@@ -188,9 +188,8 @@ theorem isUnit_shiftedToBDeRhamPlus_of_not_frobeniusEquiv_pow_dvd
       RingHom.ker (fontaineThetaBDeRhamPlus R p)) (hp : (p : R) ∈ R⁰) {a : ℕ}
     {r : WittVector p (PreTilt R p)} (hr : ¬(WittVector.frobeniusEquiv p (PreTilt R p) ^ a) ξ ∣ r) :
     IsUnit (shiftedToBDeRhamPlus R p a r) := by
-  rw [← IsLocalRing.notMem_maximalIdeal, hmax, RingHom.mem_ker,
-    fontaineThetaBDeRhamPlus_shiftedToBDeRhamPlus_eq_zero_iff hξ hp]
-  exact hr
+  exact (isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero R p hmax _).mpr
+    ((fontaineThetaBDeRhamPlus_shiftedToBDeRhamPlus_eq_zero_iff hξ hp a r).not.mpr hr)
 end Shifted
 
 end TauCeti

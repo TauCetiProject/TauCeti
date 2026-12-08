@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.ClassicalGroups.GelfandTsetlin.Count
 public import TauCeti.RepresentationTheory.OfGL
 

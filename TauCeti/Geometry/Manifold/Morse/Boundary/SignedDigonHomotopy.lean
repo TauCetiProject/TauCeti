@@ -79,13 +79,16 @@ is the candidate for the digon homotopy over a ring `R`. It has the expected pro
   (`eventually_signedMorseBoundary_comp_signedDegreeOneMap_add_eq_iff`, in the namespace
   `TauCeti.IsContinuationFamily`).
 
-For the digon homotopy, `G` is the difference of the integral continuation maps along the edges
-`λ = 1` and `λ = 0`, with signs fixed by the orientation conventions. That the broken counts
-account for it needs the oriented ends of the one-dimensional parametrized intersections, whose
-four kinds of ends are only known to be evenly many
-(`IsParametrizedMorseSmalePair.even_ncard_ends_parametrizedPairSlice`); that is not proved here.
-Once it is, `TauCeti.signedDegreeOneHomotopy` makes `K` a chain homotopy between the two
-continuation morphisms over `R`.
+For the digon homotopy, `G` is `E₀ - E₁`, the signed edge map of the edge `λ = 0` minus that of
+the edge `λ = 1`. The oriented count of the ends of the one-dimensional parametrized
+intersections, in `TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.SignedEnds`, shows
+that the broken counts add up to the difference of the signed counts of the points over the edges
+(`finsum_mem_brokenDegreeOneSign_eq_parametrizedEdgeCoeff_sub`), so that
+`∂₁ ∘ K + K ∘ ∂₀ = E₀ - E₁`
+(`signedMorseBoundary_comp_signedDegreeOneMap_add_eq_parametrizedEdgeMap_sub`), both in the
+namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. If `E₀` and `E₁` agree
+with the integral continuation maps along `Φ 0` and `Φ 1`, `TauCeti.signedDegreeOneHomotopy` makes
+`K` a chain homotopy between the two continuation morphisms over `R`.
 
 ## Main definitions
 

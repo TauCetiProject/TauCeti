@@ -38,6 +38,9 @@ to turn the coefficient-natural adjoint action into an action on one fixed finit
   cotangent dual when the cotangent space is finite projective.
 * `TauCeti.Bialgebra.cotangentSpaceMap` maps cotangent spaces covariantly under bialgebra
   morphisms (`TauCeti.Bialgebra.cotangentSpaceMap_id`, `TauCeti.Bialgebra.cotangentSpaceMap_comp`).
+* `BialgEquiv.cotangentSpaceEquiv`: the linear equivalence of cotangent spaces induced by an
+  isomorphism of bialgebras (`BialgEquiv.cotangentSpaceEquiv_refl`,
+  `BialgEquiv.cotangentSpaceEquiv_trans`).
 * `Derivation.dualCotangentMap` is the differential of `Spec A' → Spec A` for
   `φ : A →ₐc[R] A'`. It agrees with precomposition of derivations
   (`Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap`,
@@ -197,6 +200,60 @@ lemma cotangentSpaceMap_comp {A'' : Type*} [CommRing A''] [Bialgebra R A'']
   obtain ⟨a, rfl⟩ := cotangentMap_surjective R A x
   simp only [LinearMap.comp_apply, cotangentSpaceMap_cotangentMap, _root_.BialgHom.coe_comp,
     Function.comp_apply]
+
+/-- The linear equivalence of cotangent spaces at the identity induced by an isomorphism of
+commutative bialgebras. Invariants of the cotangent space, such as its Fitting ideals, are
+therefore invariants of the affine group up to isomorphism. -/
+noncomputable def _root_.BialgEquiv.cotangentSpaceEquiv (e : A ≃ₐc[R] A') :
+    CotangentSpace R A ≃ₗ[R] CotangentSpace R A' :=
+  .ofLinearMap (cotangentSpaceMap e.toBialgHom) (cotangentSpaceMap e.symm.toBialgHom)
+    (by
+      rw [← cotangentSpaceMap_comp, ← cotangentSpaceMap_id]
+      congr 1
+      ext a
+      simp)
+    (by
+      rw [← cotangentSpaceMap_comp, ← cotangentSpaceMap_id]
+      congr 1
+      ext a
+      simp)
+
+/-- The underlying linear map of `e.cotangentSpaceEquiv` is `cotangentSpaceMap e`. -/
+@[simp]
+lemma _root_.BialgEquiv.coe_cotangentSpaceEquiv (e : A ≃ₐc[R] A') :
+    (e.cotangentSpaceEquiv : CotangentSpace R A →ₗ[R] CotangentSpace R A') =
+      cotangentSpaceMap e.toBialgHom :=
+  (rfl)
+
+/-- The inverse of `e.cotangentSpaceEquiv` is `e.symm.cotangentSpaceEquiv`. -/
+@[simp]
+lemma _root_.BialgEquiv.cotangentSpaceEquiv_symm (e : A ≃ₐc[R] A') :
+    e.cotangentSpaceEquiv.symm = e.symm.cotangentSpaceEquiv :=
+  (rfl)
+
+/-- The identity bialgebra isomorphism induces the identity on the cotangent space. -/
+@[simp]
+lemma _root_.BialgEquiv.cotangentSpaceEquiv_refl :
+    (BialgEquiv.refl R A).cotangentSpaceEquiv = LinearEquiv.refl R (CotangentSpace R A) :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [BialgEquiv.coe_cotangentSpaceEquiv, BialgEquiv.refl_toBialgHom, cotangentSpaceMap_id,
+      LinearEquiv.refl_toLinearMap]
+
+/-- `cotangentSpaceEquiv` sends a composite `e.trans e'` of bialgebra isomorphisms to the
+composite of the induced cotangent equivalences. -/
+lemma _root_.BialgEquiv.cotangentSpaceEquiv_trans {A'' : Type*} [CommRing A''] [Bialgebra R A'']
+    (e : A ≃ₐc[R] A') (e' : A' ≃ₐc[R] A'') :
+    (e.trans e').cotangentSpaceEquiv = e.cotangentSpaceEquiv.trans e'.cotangentSpaceEquiv :=
+  LinearEquiv.toLinearMap_injective <| by
+    rw [BialgEquiv.coe_cotangentSpaceEquiv, BialgEquiv.trans_toBialgHom, cotangentSpaceMap_comp,
+      LinearEquiv.coe_trans, BialgEquiv.coe_cotangentSpaceEquiv,
+      BialgEquiv.coe_cotangentSpaceEquiv]
+
+/-- `e.cotangentSpaceEquiv` sends the displacement of `a` from the identity to that of `e a`. -/
+@[simp]
+lemma _root_.BialgEquiv.cotangentSpaceEquiv_cotangentMap (e : A ≃ₐc[R] A') (a : A) :
+    e.cotangentSpaceEquiv (cotangentMap R A a) = cotangentMap R A' (e a) :=
+  cotangentSpaceMap_cotangentMap e.toBialgHom a
 
 /-- Injectivity on the cotangent space at the counit is equivalent to reflection of
 membership in the square of the augmentation ideal. -/

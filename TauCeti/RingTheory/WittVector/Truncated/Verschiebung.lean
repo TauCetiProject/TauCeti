@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.WittVector.Truncated.Frobenius
 
 import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Verschiebung on truncated Witt vectors
@@ -153,6 +154,23 @@ theorem iterateVerschiebung_wittVector_truncate (n k : ℕ) (x : WittVector p R)
       Function.iterate_succ_apply']
     -- Both `n + k + 1` and `n + (k + 1)` reduce to `Nat.succ (n + k)`.
     rfl
+
+/-- Iterated finite Verschiebung commutes with changing the coefficient ring. -/
+@[simp]
+theorem map_iterateVerschiebung (n k : ℕ) (f : R →+* S) (x : TruncatedWittVector p n R) :
+    map (n + k) f (iterateVerschiebung n k x) = iterateVerschiebung n k (map n f x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [iterateVerschiebung_wittVector_truncate, map_wittVector_truncate,
+    WittVector.map_iterate_verschiebung]
+
+/-- Restricting the output of an iterated Verschiebung agrees with restricting its input. -/
+@[simp]
+theorem truncate_iterateVerschiebung {m n : ℕ} (k : ℕ) (h : m + k ≤ n + k)
+    (x : TruncatedWittVector p n R) :
+    truncate h (iterateVerschiebung n k x) =
+      iterateVerschiebung m k (truncate (Nat.le_of_add_le_add_right h) x) := by
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n R x
+  simp only [iterateVerschiebung_wittVector_truncate, truncate_wittVector_truncate]
 
 /-- An iterated Verschiebung vanishes on each of the inserted coordinates. -/
 theorem iterateVerschiebung_coeff_of_lt (n k : ℕ) (x : TruncatedWittVector p n R)

@@ -63,6 +63,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 * `MeasureTheory.Measure.support_sum_smul_dirac`,
   `MeasureTheory.Measure.support_sum_subtype_smul_dirac` — with nonzero weights, the support is
   the closure of the set of the points.
+* `MeasureTheory.Measure.support_finset_sum_smul_dirac` — in a T1 space, a finite sum of Dirac
+  masses with nonzero weights has as support its finite set of points.
 * `TauCeti.MeasureTheory.measurePreserving_const_dirac` — a constant map out of a probability
   space onto a point `b` is measure preserving onto `Measure.dirac b`.
 * `MeasureTheory.Measure.eq_smul_dirac_of_forall_notMem` — a measure vanishing on measurable sets
@@ -243,6 +245,15 @@ theorem support_sum_subtype_smul_dirac [OpensMeasurableSpace X] {S : Set X} {w :
     (hw : ∀ x ∈ S, w x ≠ 0) :
     (sum fun x : S ↦ w x • dirac (x : X)).support = closure S := by
   rw [support_sum_smul_dirac _ (fun x : S ↦ hw x x.property), Subtype.range_coe]
+
+/-- In a T1 space, the sum of the Dirac masses at the points of a finite set `s`, weighted by a
+function that does not vanish on `s`, has support `s`. -/
+theorem support_finset_sum_smul_dirac [OpensMeasurableSpace X] [T1Space X] (s : Finset X)
+    {w : X → ℝ≥0∞} (hw : ∀ x ∈ s, w x ≠ 0) :
+    (∑ x ∈ s, w x • dirac x).support = s := by
+  rw [← Finset.sum_coe_sort, ← sum_fintype]
+  exact (support_sum_subtype_smul_dirac (S := (s : Set X)) hw).trans
+    s.finite_toSet.isClosed.closure_eq
 
 end SumDirac
 

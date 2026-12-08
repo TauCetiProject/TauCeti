@@ -119,8 +119,7 @@ theorem nonempty_linearEquiv_homology_zero_dgMorseComplex_projectiveMomentFuncti
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
   obtain ⟨e⟩ := nonempty_linearEquiv_homology_zero_signedMorseComplex_projectiveMomentFunction_real
-    hX hf 𝔬 (h.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem hf
-      hdense hc S 𝔬 hS)
+    hX hf 𝔬 (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬 (R := R))
   exact ⟨(h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 0).toLinearEquiv.trans e⟩
 
 /-- **DG Morse homology of `ℝℙ²` vanishes outside the degrees `-2` to `0`.** For every
@@ -173,8 +172,7 @@ theorem nonempty_linearEquiv_homology_neg_one_dgMorseComplex_projectiveMomentFun
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
   obtain ⟨e⟩ := nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFunction_real
-    hX hXε hf 𝔬 (h.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem hf
-      hdense hc S 𝔬 hS)
+    hX hXε hf 𝔬 (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬)
   exact ⟨(h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 1).toLinearEquiv.trans e⟩
 
 include hXε hS in
@@ -190,8 +188,8 @@ theorem isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real :
   have h := hX.isMorseSmale_projectiveMomentFunction_real
     (isMorse_projectiveMomentFunction_iff.1 hf)
   exact (isZero_homology_two_signedMorseComplex_projectiveMomentFunction_real hX hXε hf 𝔬
-    (h.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_twistingChainSystem hf hdense hc S
-      𝔬 hS)).of_iso (h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 2)
+    (h.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬)).of_iso
+      (h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 2)
 
 end Int
 

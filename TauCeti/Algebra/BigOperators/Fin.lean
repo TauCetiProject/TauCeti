@@ -14,10 +14,11 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Sums and products over `Fin n`
@@ -38,6 +39,13 @@ The equivalence omitting the last index also reindexes sums by the preceding ind
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
+
+A product (or sum) over all subsets `s : Finset (Fin n)` splits into `∅` and nonempty subsets
+grouped by their maximum element `j : Fin n` (`Fin.prod_univ_finset_eq_mul_prod_insert_max`,
+`Fin.sum_univ_finset_eq_add_sum_insert_max`). Inserting a maximum cut `j : Fin n` above
+`t : Finset (Fin j.val)` preserves the first `t.card + 1` cut-set block sizes and appends a last
+block of size `n - j.val`, splitting the product (or sum) of any function of block sizes
+(`Fin.prod_card_filter_castSucc_lt_insert_max`, `Fin.sum_card_filter_castSucc_lt_insert_max`).
 
 Along a divisibility chain `d₀ ∣ d₁ ∣ ⋯`, the product of the first `k` entries divides the
 product of the entries at any `k` distinct positions. This is what makes the leading `k × k`
@@ -637,3 +645,59 @@ theorem sum_eq_card_nsmul_add_sum_card_filter_nsmul_sub {R : Type*} [AddCommGrou
         rw [← Finset.sum_filter, Finset.sum_const]
 
 end StrictMono
+
+namespace Fin
+
+/-- Splitting a product over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
+grouped by their maximum element `j : Fin n`. -/
+@[to_additive
+  /-- Splitting a sum over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
+  grouped by their maximum element `j : Fin n`. -/]
+theorem prod_univ_finset_eq_mul_prod_insert_max {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Finset (Fin n) → M) :
+    ∏ s : Finset (Fin n), f s =
+      f ∅ * ∏ j : Fin n, ∏ t : Finset (Fin j.val),
+        f (insert j (t.map (Fin.castLEEmb j.isLt.le))) := by
+  have h := Finset.prod_powerset_eq_mul_prod_insert_max (Finset.univ : Finset (Fin n)) f
+  rw [Finset.powerset_univ] at h
+  rw [h]; congr 1
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  symm
+  refine Finset.prod_bij (fun t _ ↦ t.map (Fin.castLEEmb j.isLt.le))
+    (fun t _ ↦ Finset.mem_powerset.mpr fun x hx ↦ ?_)
+    (fun _ _ _ _ heq ↦ Finset.map_injective _ heq) (fun s hs ↦ ?_) (fun _ _ ↦ rfl)
+  · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      Fin.lt_def.mpr (by rw [Fin.castLEEmb_apply, Fin.val_castLE]; exact y.isLt)⟩
+  · refine ⟨Finset.univ.filter fun x : Fin j.val ↦ Fin.castLE j.isLt.le x ∈ s,
+      Finset.mem_univ _, ?_⟩
+    ext x
+    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.castLEEmb_apply]
+    refine ⟨fun ⟨_, hy, hx⟩ ↦ hx ▸ hy, fun hxs ↦ ?_⟩
+    have hlt : x.val < j.val :=
+      Fin.lt_def.mp (Finset.mem_filter.mp (Finset.mem_powerset.mp hs hxs)).2
+    have hcast : Fin.castLE j.isLt.le ⟨x.val, hlt⟩ = x := Fin.ext (Fin.val_castLE _ _)
+    exact ⟨⟨x.val, hlt⟩, hcast.symm ▸ hxs, hcast⟩
+
+/-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the product of `f` evaluated on the
+cut-set block sizes of `s` in `Fin (n + 1)` equals the product of `f` on the cut-set block sizes
+of `t` in `Fin (j.val + 1)` multiplied by `f (n - j.val)`. -/
+@[to_additive
+  /-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the sum of `f` evaluated on the
+  cut-set block sizes of `s` in `Fin (n + 1)` equals the sum of `f` on the cut-set block sizes
+  of `t` in `Fin (j.val + 1)` plus `f (n - j.val)`. -/]
+theorem prod_card_filter_castSucc_lt_insert_max {M : Type*} [CommMonoid M]
+    {n : ℕ} (j : Fin n) (t : Finset (Fin j.val)) (f : ℕ → M) :
+    (∏ a ∈ Finset.range (t.card + 1),
+        f (Fintype.card {i : Fin (j.val + 1) // (t.filter (·.castSucc < i)).card = a})) *
+      f (n - j.val) =
+      ∏ a ∈ Finset.range ((insert j (t.map (Fin.castLEEmb j.isLt.le))).card + 1),
+        f (Fintype.card {i : Fin (n + 1) //
+          ((insert j (t.map (Fin.castLEEmb j.isLt.le))).filter (·.castSucc < i)).card = a}) := by
+  conv_rhs => rw [j.card_insert_map_castLEEmb, Finset.prod_range_succ]
+  congr 1
+  · refine Finset.prod_congr rfl fun a ha ↦ ?_
+    rw [j.card_filter_castSucc_lt_insert_max_of_le t (Nat.lt_succ_iff.mp (Finset.mem_range.mp ha))]
+  · rw [j.card_filter_castSucc_lt_insert_max_last]
+
+end Fin
