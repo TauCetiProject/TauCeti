@@ -150,15 +150,10 @@ by the map `H^{ab} →* G^{ab}` induced by the inclusion raises every element of
 @[simp]
 theorem map_subtype_transfer (x : TopologicalAbelianization G) :
     map H.subtype continuous_subtypeVal (transfer H hH x) = x ^ H.index := by
-  classical
   induction x using QuotientGroup.induction_on with | H g => ?_
-  let := H.fintypeQuotientOfFiniteIndex
   rw [transfer_mk, ← MonoidHom.comp_apply, ← MonoidHom.transfer_comp,
-    map_comp_mk' H.subtype continuous_subtypeVal,
-    MonoidHom.transfer_eq_prod_quotient_orbitRel_zpowers_quot]
-  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, QuotientGroup.mk'_apply,
-    QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_pow, inv_mul_cancel_comm,
-    Finset.prod_pow_eq_pow_sum, ← Subgroup.index_eq_sum_minimalPeriod H g]
+    map_comp_mk' H.subtype continuous_subtypeVal, MonoidHom.transfer_comp_subtype]
+  rfl
 
 open scoped IsMulCommutative in
 /-- **The transfer of a commutative group** sends the class of `g` to the class of `g ^ [G : H]`,

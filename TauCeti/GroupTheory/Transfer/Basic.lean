@@ -45,6 +45,8 @@ index to one of finite index, and in a tower `K ≤ H` the index of `H` divides 
   `MonoidHom.transfer_apply_of_mem`: on the subgroup, the transfer is the product of `ϕ` over the
   conjugates by quotient representatives.
 * `MonoidHom.transfer_top`: the transfer to the improper subgroup `⊤` is `ϕ` itself.
+* `MonoidHom.transfer_comp_subtype`: the transfer of the restriction of `ψ : G →* A` to `H` is
+  `g ↦ ψ g ^ [G : H]`.
 * `MonoidHom.transfer_transfer`: transitivity of the transfer along a tower `K ≤ H ≤ G`.
 * `TauCeti.transfer_eq_prod_lWord`: computation with the transversal words used by
   cohomological corestriction.
@@ -190,6 +192,17 @@ theorem transfer_top (ϕ : (⊤ : Subgroup G) →* A) (g : G) : transfer ϕ g = 
     Finset.prod_singleton]
 
 end
+
+/-- **The transfer of a restriction is a power.** For a homomorphism `ψ : G →* A`, the transfer
+of its restriction to a finite-index subgroup `H` sends `g` to `ψ g ^ [G : H]`. -/
+@[simp]
+theorem transfer_comp_subtype [H.FiniteIndex] (ψ : G →* A) (g : G) :
+    transfer (ψ.comp H.subtype) g = ψ g ^ H.index := by
+  classical
+  let := H.fintypeQuotientOfFiniteIndex
+  rw [transfer_eq_prod_quotient_orbitRel_zpowers_quot]
+  simp only [comp_apply, coe_subtype, map_mul, map_inv, map_pow, inv_mul_cancel_comm,
+    Finset.prod_pow_eq_pow_sum, ← index_eq_sum_minimalPeriod H g]
 
 /-- **Transitivity of the transfer.** For subgroups `K ≤ H ≤ G` with `K` of finite index (so that
 `H` has finite index too), the transfer from `G` to `K` is the transfer from `G` to `H` of the

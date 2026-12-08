@@ -167,12 +167,9 @@ element of `Gᵃᵇ` to the `[G : H]`-th power. -/
 @[simp]
 theorem map_subtype_transfer (H : Subgroup G) [H.FiniteIndex] (x : Group.Abelianization G) :
     map H.subtype (transfer H x) = x ^ H.index := by
-  classical
   obtain ⟨g, rfl⟩ : ∃ g, of g = x := QuotientGroup.mk_surjective x
-  let := H.fintypeQuotientOfFiniteIndex
-  rw [transfer_eq_prod_quotient_orbitRel_zpowers_quot, map_prod]
-  simp only [map_of, Subgroup.coe_subtype, of_inv_mul_mul, map_pow, Finset.prod_pow_eq_pow_sum,
-    ← Subgroup.index_eq_sum_minimalPeriod H g]
+  rw [transfer_of, ← MonoidHom.comp_apply, ← MonoidHom.transfer_comp, map_comp_of,
+    MonoidHom.transfer_comp_subtype]
 
 /-! ### Transfer along an injective homomorphism -/
 
