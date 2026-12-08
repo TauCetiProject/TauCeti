@@ -233,6 +233,22 @@ end Coind
 
 section Transport
 
+-- `Subgroup.resFDRep` is `Action.res` along the subgroup inclusion. It keeps the
+-- FGModuleCat object and precomposes its action; evaluating removes the bundled
+-- FDRep/Action endomorphism conversions on both sides.
+private theorem resFDRep_ρ [CommRing k] {G : Type v} [Group G]
+    (H : Subgroup G) (V : FDRep k G) :
+    (H.resFDRep V).ρ = V.ρ.comp H.subtype := by
+  ext g x
+  rfl
+
+-- Equality of actions on the same module transports the native reflexive equivalence.
+private noncomputable def equivOfActionEq [Semiring k] {G : Type v} [Monoid G]
+    {V : Type*} [AddCommMonoid V] [Module k V]
+    {ρ σ : Representation k G V} (h : ρ = σ) : Representation.Equiv ρ σ := by
+  cases h
+  exact Representation.Equiv.refl ρ
+
 -- This reads an intertwining equivalence once through the native pointwise FDRep constructor.
 -- The target action equation changes only the equivariance proof, not the underlying map.
 private noncomputable def fdRepIsoOfEquiv [CommRing k] {G : Type v} [Monoid G]
@@ -260,15 +276,7 @@ private noncomputable def alternatingResIndEquivOfPair
   let τ := Representation.ofLinearCharacter χ⁻¹
   let eA : Representation.Equiv
       ((forget₂ (FDRep k (alternatingGroup α)) (Rep k (alternatingGroup α))).obj A).ρ σ :=
-    .mk (LinearEquiv.refl k k) fun g ↦ by
-      apply LinearMap.ext
-      intro x
-      simp only [LinearMap.comp_apply]
-      simp only [FDRep.forget₂_ρ]
-      dsimp only [A, σ]
-      rw [FDRep.of_ρ']
-      -- FDRep.of preserves the coefficient action; LinearEquiv.refl is its identity map.
-      rfl
+    equivOfActionEq ((FDRep.forget₂_ρ A).trans (FDRep.of_ρ' σ))
   let e₀ := ((indFDRepForgetEquiv A).trans
     (eA.ind (alternatingGroup α).subtype)).res (alternatingGroup α).subtype
   let e₁ := (Representation.indCoindEquiv σ).res (alternatingGroup α).subtype
@@ -277,23 +285,17 @@ private noncomputable def alternatingResIndEquivOfPair
     .mk (alternatingCoindEquivProd χ i j hij)
       (fun g ↦ LinearMap.ext (alternatingCoindEquivProd_intertwines χ i j hij g))
   -- Restriction of induction → coinduction → k × k → the native shrunk biproduct.
-  -- Representation equalities are used only in equivariance proofs, never to cast data.
+  -- Native reflexive equivalences align the carrier-preserving action equalities.
   have hX : X.ρ =
       (((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype := by
-    rw [← FDRep.forget₂_ρ X]
-    simp only [X, FDRep.forget₂_ρ]
-    -- Forgetting the Action.res object preserves its action by subgroup precomposition.
-    rfl
-  -- The identity map aligns the restricted finite carrier with the forgotten carrier;
-  -- only its equivariance proof uses the native restriction equation.
+    exact (resFDRep_ρ (alternatingGroup α) (indFDRep A)).trans
+      (congrArg (fun ρ ↦ ρ.comp (alternatingGroup α).subtype)
+        (FDRep.forget₂_ρ (indFDRep A)).symm)
   let eX : Representation.Equiv X.ρ
       ((((forget₂ (FDRep k (Equiv.Perm α)) (Rep k (Equiv.Perm α))).obj
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype) :=
-    .mk (LinearEquiv.refl k X) fun g ↦ by
-      rw [hX]
-      -- LinearEquiv.refl is the identity on this same restricted carrier.
-      rfl
+    equivOfActionEq hX
   exact eX.trans ((e₀.trans (e₁.trans e₂)).trans (FDRep.ofShrinkEquiv (σ.prod τ)).symm)
 
 end Transport
