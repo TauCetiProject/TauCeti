@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Star.SelfAdjoint.BaseChange
 import TauCeti.Logic.Equiv.StrictUpper
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Lebesgue measure on skew-Hermitian matrices
@@ -133,16 +134,17 @@ private theorem exists_measurePreserving_upperCoords :
       (fun _ ↦ volume)).comp (h2.prod (MeasurePreserving.id (volume : Measure (Fin p → ℝ))))
     exact (measurePreserving_piCongrLeft (fun _ : Fin p × Fin p ↦ (volume : Measure ℝ))
       (Equiv.prodEquivStrictUpperSum (Fin p)).symm).comp h3
+  -- Mathlib has no evaluation lemma for `MeasurableEquiv.piCongrRight`; this holds by definition
+  have hpi : ∀ (f : L → ℂ) l, (MeasurableEquiv.piCongrRight fun _ : L ↦ e) f l = e (f l) :=
+    fun _ _ ↦ rfl
   simp only [MeasurableEquiv.trans_apply, MeasurableEquiv.coe_piCongrLeft,
     Equiv.piCongrLeft_apply_eq_cast, Equiv.symm_symm, cast_eq]
   -- the coordinate `(a, b)` is read off the summand of `Equiv.prodEquivStrictUpperSum` it lies in
   rcases lt_trichotomy a b with h | rfl | h
-  · simp only [Equiv.prodEquivStrictUpperSum_apply_of_lt h, h, ↓reduceDIte]
-    rfl
-  · simp only [Equiv.prodEquivStrictUpperSum_apply_self, lt_irrefl, ↓reduceDIte]
-    rfl
-  · simp only [Equiv.prodEquivStrictUpperSum_apply_of_gt h, h, h.not_gt, ↓reduceDIte]
-    rfl
+  · simp [h, MeasurableEquiv.coe_sumPiEquivProdPi_symm, hpi, e, measurableEquivRealProd_apply]
+  · simp [MeasurableEquiv.coe_sumPiEquivProdPi_symm]
+  · simp [h, h.not_gt, MeasurableEquiv.coe_sumPiEquivProdPi_symm, hpi, e,
+      measurableEquivRealProd_apply]
 
 variable {p} in
 /-- **`TauCeti.skewHermitianLebesgue p` in the entries above the diagonal and on it.** Integrals for

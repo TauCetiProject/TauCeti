@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FreeEntries
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.SkewHermitian
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Topology.Instances.Matrix
 
@@ -71,14 +72,9 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ]
 `-ω_{ia} = -conj x_{ai}`, carries Lebesgue measure to Lebesgue measure. -/
 theorem measurePreserving_neg_besselOmegaOfFreeCoords :
     MeasurePreserving (fun x : Fin ϱ → κ → ℂ ↦ -besselOmegaOfFreeCoords (x, 0)) volume volume := by
-  -- `z ↦ -conj z` is `(Re z, Im z) ↦ (-Re z, Im z)` in real coordinates
+  -- `z ↦ -conj z` is the real-linear isometry `Complex.negConjLIE`
   have hz : MeasurePreserving (fun z : ℂ ↦ -star z) volume volume := by
-    convert Complex.volume_preserving_equiv_real_prod.symm.comp
-      (((Measure.measurePreserving_neg (volume : Measure ℝ)).prod
-        (MeasurePreserving.id (volume : Measure ℝ))).comp
-          Complex.volume_preserving_equiv_real_prod) using 1
-    funext z
-    apply Complex.ext <;> simp
+    simpa [funext Complex.negConjLIE_apply] using Complex.negConjLIE.measurePreserving
   -- then transpose, through `Fin ϱ × κ ≃ κ × Fin ϱ`
   have h1 : MeasurePreserving (fun (x : Fin ϱ → κ → ℂ) a i ↦ -star (x a i)) volume volume :=
     measurePreserving_pi _ _ fun _ ↦ measurePreserving_pi _ _ fun _ ↦ hz
@@ -97,6 +93,13 @@ theorem measurePreserving_neg_besselOmegaOfFreeCoords :
 
 variable [DecidableEq κ]
 
+/-- The Eichler matrix of `(ω, μ)` sends `e* + e a` to `e* + e (a - μ) - x ω`: the case `c = 0` of
+`Matrix.besselEichler_mul_besselDualCols`. -/
+private theorem besselEichler_mul_besselDualCols_zero (ω : Matrix κ (Fin ϱ) ℂ)
+    (μ a : Matrix (Fin ϱ) (Fin ϱ) ℂ) :
+    besselEichler ω μ * besselDualCols a 0 = besselDualCols (a - μ) (-ω) := by
+  simp [besselEichler_mul_besselDualCols]
+
 /-- **Every tuple `e* + e a + x c` is `u (e* + e T / 2)`** with `u ∈ U⁰` and `T` Hermitian, for the
 split form of `diag(1_κ, -N)` and any `N`. -/
 theorem exists_besselU0_mul_besselDualCols (N : ℂ) (a : Matrix (Fin ϱ) (Fin ϱ) ℂ)
@@ -110,11 +113,12 @@ theorem exists_besselU0_mul_besselDualCols (N : ℂ) (a : Matrix (Fin ϱ) (Fin �
     simp [IsSelfAdjoint, Matrix.star_eq_conjTranspose, add_comm aᴴ]
   have h : ((2⁻¹ : ℝ) • (a + aᴴ + cᴴ * c) - a) + ((2⁻¹ : ℝ) • (a + aᴴ + cᴴ * c) - a)ᴴ =
       (-c)ᴴ * -c := by
-    simp
+    simp only [smul_add, conjTranspose_sub, conjTranspose_add, conjTranspose_smul, star_trivial,
+      conjTranspose_conjTranspose, conjTranspose_mul, conjTranspose_neg, Matrix.mul_neg,
+      Matrix.neg_mul, neg_neg]
     module
   refine ⟨besselEichlerU0 N h, ⟨_, hT⟩, ?_⟩
-  rw [coe_besselEichlerU0, besselEichler_mul_besselDualCols, Matrix.mul_zero, add_zero, zero_sub,
-    neg_neg, sub_sub_cancel]
+  simp [besselEichler_mul_besselDualCols_zero]
 
 /-- **The integral over `U⁰` of `K(u (e* + e T))` in the free coordinates.** For the split form of
 `diag(1_κ, -N)` with `N ≠ 0`, `μ⁰` is Lebesgue measure in the free entries `x = u (e_a, x_i)` and in
@@ -146,8 +150,8 @@ theorem lintegral_besselU0Volume_mul_besselDualCols {N : ℂ} (hN : N ≠ 0)
     ext i a
     simp
   rw [Homeomorph.toMeasurableEquiv_symm_coe, besselU0FreeEntriesHomeomorph_symm_apply,
-    coe_besselEichlerU0, besselEichler_mul_besselDualCols, Matrix.mul_zero, add_zero, zero_sub,
-    besselMuOfFreeCoords_mk_eq_add x q, hω, ← neg_besselMuOfFreeCoords_zero_mk (κ := κ)]
+    coe_besselEichlerU0, besselEichler_mul_besselDualCols_zero, besselMuOfFreeCoords_mk_eq_add x q,
+    hω, ← neg_besselMuOfFreeCoords_zero_mk (κ := κ)]
   exact congrArg (fun a ↦ K (besselDualCols a _)) (by abel)
 
 /-- **Lebesgue measure on the tuples `e* + e a + x c` in the coordinates of `U⁰`.** For the split
