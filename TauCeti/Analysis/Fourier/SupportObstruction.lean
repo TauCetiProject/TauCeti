@@ -44,55 +44,63 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
 
-namespace MeasureTheory.Integrable
+namespace SchwartzMap
 
 /-- Inverse transforms of Schwartz tests vanishing at zero stay at `L¹` distance at least
-`‖∫ f‖` from an integrable function `f`. -/
-theorem eNorm_integral_le_eLpNorm_sub_fourierInv {f : V → E} (hf : Integrable f)
-    (ψ : 𝓢(V, E)) (hψ : ψ 0 = 0) :
+`‖∫ f‖` from any function `f`. -/
+theorem eNorm_integral_le_eLpNorm_sub_fourierInv (ψ : 𝓢(V, E)) (f : V → E)
+    (hψ : ψ 0 = 0) :
     ‖∫ x, f x‖ₑ ≤ eLpNorm (f - ⇑(𝓕⁻ ψ : 𝓢(V, E))) 1 volume := by
-  have hi := (𝓕⁻ ψ).integrable (μ := volume)
-  have heq : ∫ x, (f - ⇑(𝓕⁻ ψ : 𝓢(V, E))) x = ∫ x, f x := by
-    rw [integral_sub' hf hi]
-    simp_rw [SchwartzMap.fourierInv_apply_eq_fourier_neg]
-    rw [integral_neg_eq_self, ψ.integral_fourier_eq, hψ, sub_zero]
-  rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hf.sub hi).aestronglyMeasurable]
-  exact eNorm_integral_le_lintegral_eNorm _
+  by_cases hf : Integrable f
+  · have hi := (𝓕⁻ ψ).integrable (μ := volume)
+    have heq : ∫ x, (f - ⇑(𝓕⁻ ψ : 𝓢(V, E))) x = ∫ x, f x := by
+      rw [integral_sub' hf hi]
+      simp_rw [SchwartzMap.fourierInv_apply_eq_fourier_neg]
+      rw [integral_neg_eq_self, ψ.integral_fourier_eq, hψ, sub_zero]
+    rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hf.sub hi).aestronglyMeasurable]
+    exact eNorm_integral_le_lintegral_eNorm _
+  · simp [integral_undef hf]
 
 /-- A spatial Schwartz test vanishing at zero has Fourier-data distance from `v` at least
 `‖𝓕⁻ v 0‖`. In particular such tests cannot approximate a function nonzero at zero in the
 norm of its `L¹` Fourier datum. -/
-theorem eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier {v : V → E} (hv : Integrable v)
-    (φ : 𝓢(V, E)) (hφ : φ 0 = 0) :
+theorem eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier (φ : 𝓢(V, E)) (v : V → E)
+    (hφ : φ 0 = 0) :
     ‖𝓕⁻ v 0‖ₑ ≤ eLpNorm (v - ⇑(𝓕 φ : 𝓢(V, E))) 1 volume := by
-  have hi := (𝓕 φ).integrable (μ := volume)
-  have heq : ∫ ξ, (v - ⇑(𝓕 φ : 𝓢(V, E))) ξ = 𝓕⁻ v 0 := by
-    rw [integral_sub' hv hi, φ.integral_fourier_eq, hφ, sub_zero]
-    simp [Real.fourierInv_eq]
-  rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hv.sub hi).aestronglyMeasurable]
-  exact eNorm_integral_le_lintegral_eNorm _
+  by_cases hv : Integrable v
+  · have hi := (𝓕 φ).integrable (μ := volume)
+    have heq : ∫ ξ, (v - ⇑(𝓕 φ : 𝓢(V, E))) ξ = 𝓕⁻ v 0 := by
+      rw [integral_sub' hv hi, φ.integral_fourier_eq, hφ, sub_zero]
+      simp [Real.fourierInv_eq]
+    rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hv.sub hi).aestronglyMeasurable]
+    exact eNorm_integral_le_lintegral_eNorm _
+  · simp [Real.fourierInv_eq, integral_undef hv]
+
+end SchwartzMap
+
+namespace TauCeti
 
 /-- An `L¹` limit of inverse transforms of Schwartz tests vanishing at zero has integral zero.
 The tests need not have compact support. -/
-theorem integral_eq_zero_of_tendsto_eLpNorm_sub_fourierInv {f : V → E} (hf : Integrable f)
+theorem integral_eq_zero_of_tendsto_eLpNorm_sub_fourierInv {f : V → E}
     {ι : Type*} {l : Filter ι} [l.NeBot] {ψ : ι → 𝓢(V, E)} (hψ : ∀ i, ψ i 0 = 0)
     (hlim : Tendsto (fun i ↦ eLpNorm (f - ⇑(𝓕⁻ (ψ i) : 𝓢(V, E))) 1 volume) l (𝓝 0)) :
     ∫ x, f x = 0 := by
   have h := ge_of_tendsto hlim (.of_forall fun i ↦
-    hf.eNorm_integral_le_eLpNorm_sub_fourierInv (ψ i) (hψ i))
+    (ψ i).eNorm_integral_le_eLpNorm_sub_fourierInv f (hψ i))
   exact eNorm_eq_zero.mp (nonpos_iff_eq_zero.mp h)
 
 /-- If the Fourier data of spatial Schwartz tests vanishing at zero converge in `L¹`, the
 inverse transform of their limit vanishes at zero. -/
-theorem fourierInv_apply_zero_eq_zero_of_tendsto_eLpNorm_sub_fourier {v : V → E} (hv : Integrable v)
+theorem fourierInv_apply_zero_eq_zero_of_tendsto_eLpNorm_sub_fourier {v : V → E}
     {ι : Type*} {l : Filter ι} [l.NeBot] {φ : ι → 𝓢(V, E)} (hφ : ∀ i, φ i 0 = 0)
     (hlim : Tendsto (fun i ↦ eLpNorm (v - ⇑(𝓕 (φ i) : 𝓢(V, E))) 1 volume) l (𝓝 0)) :
     𝓕⁻ v 0 = 0 := by
   have h := ge_of_tendsto hlim (.of_forall fun i ↦
-    hv.eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier (φ i) (hφ i))
+    (φ i).eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier v (hφ i))
   exact eNorm_eq_zero.mp (nonpos_iff_eq_zero.mp h)
 
-end MeasureTheory.Integrable
+end TauCeti
 
 namespace SchwartzMap
 
@@ -108,7 +116,7 @@ theorem one_le_eLpNorm_gaussian_sub_fourierInv (ψ : 𝓢(V, ℂ))
       GaussianFourier.integral_cexp_neg_mul_sq_norm (by simpa using Real.pi_pos)]
     simp only [div_self (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero), Complex.one_cpow]
   simpa only [hg, eNorm_one] using
-    g.integrable.eNorm_integral_le_eLpNorm_sub_fourierInv ψ hψ
+    ψ.eNorm_integral_le_eLpNorm_sub_fourierInv g hψ
 
 /-- At every exponent, the joint error in approximating the unit Gaussian by a spatial test
 vanishing at zero is at least one. The Fourier-data error already has this lower bound. -/
@@ -123,7 +131,7 @@ theorem one_le_eLpNorm_gaussian_sub_fourier_add_eLpNorm_sub (φ : 𝓢(V, ℂ))
     simp only [div_self (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero), Complex.one_cpow,
       norm_zero, Complex.ofReal_zero, zero_pow two_ne_zero, mul_zero, zero_div, Complex.exp_zero,
       mul_one]
-  have h := g.integrable.eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier φ hφ
+  have h := φ.eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier g hφ
   rw [hg, eNorm_one] at h
   exact h.trans le_self_add
 
