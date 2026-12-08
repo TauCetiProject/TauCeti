@@ -8,9 +8,9 @@ module
 public import TauCeti.LowDimTopology.Heegaard.CoherentSigns.Multipointed
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Basic
 public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
+public import TauCeti.LinearAlgebra.Finsupp.BaseChange
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 import TauCeti.Algebra.Module.Equiv.Basic
-import TauCeti.LinearAlgebra.Finsupp.BaseChange
 
 /-!
 # The signed full multi-pointed differential of a Heegaard diagram
@@ -36,7 +36,8 @@ The other differentials are its specializations.
   (`mapRange_map_signedFullDifferential`).
 * **Setting every variable to `U`** gives the signed minus differential
   (`mapRange_aeval_X_signedFullDifferential`), which records only the total multiplicity at the
-  basepoints.
+  basepoints; it is the base change of the signed full differential along this evaluation
+  (`signedMinusDifferential_eq_finsuppBaseChange`).
 * **Setting every variable to `0`** gives the signed hat differential when the counts are finite
   (`mapRange_constantCoeff_signedFullDifferential`).
 
@@ -320,6 +321,18 @@ theorem mapRange_aeval_X_signedFullDifferential (c : H.Generator →₀ MvPolyno
   rw [mapRange_signedFullDifferential_apply, signedMinusDifferential_apply]
   simp only [aeval_X_signedFullCoefficient]
 
+/-- **The signed minus differential is a base change of the signed full differential**, along the
+evaluation `X_z ↦ U` of every variable. -/
+theorem signedMinusDifferential_eq_finsuppBaseChange :
+    H.signedMinusDifferential ε χ = (H.signedFullDifferential ε χ).finsuppBaseChange
+      (aeval fun _ => (Polynomial.X : Polynomial ℤ)).toRingHom := by
+  refine Finsupp.lhom_ext fun x a => ?_
+  rw [LinearMap.finsuppBaseChange_single, ← Finsupp.smul_single_one, map_smul]
+  congr 1
+  have h := mapRange_aeval_X_signedFullDifferential (ε := ε) (χ := χ) (Finsupp.single x 1)
+  rw [Finsupp.mapRange_single, map_one] at h
+  exact h.symm
+
 /-- **Setting every variable to `0` gives the signed hat differential.** When the counts are finite,
 taking constant coefficients of a chain intertwines the signed full differential with the signed
 hat differential. -/
@@ -351,14 +364,7 @@ signed minus differential is its base change along `X_z ↦ U`. -/
 theorem signedMinusDifferential_comp_self_eq_zero_of_signedFullDifferential
     (h : H.signedFullDifferential ε χ ∘ₗ H.signedFullDifferential ε χ = 0) :
     H.signedMinusDifferential ε χ ∘ₗ H.signedMinusDifferential ε χ = 0 := by
-  have hd : H.signedMinusDifferential ε χ = (H.signedFullDifferential ε χ).finsuppBaseChange
-      (aeval fun _ => (Polynomial.X : Polynomial ℤ)).toRingHom := by
-    refine Finsupp.lhom_ext fun x a => ?_
-    rw [LinearMap.finsuppBaseChange_single, ← Finsupp.smul_single_one, map_smul]
-    congr 1
-    simpa using (mapRange_aeval_X_signedFullDifferential (ε := ε) (χ := χ)
-      (Finsupp.single x 1)).symm
-  rw [hd]
+  rw [signedMinusDifferential_eq_finsuppBaseChange]
   exact LinearMap.finsuppBaseChange_comp_self_eq_zero _ h
 
 /-- If the signed full differential squares to zero and the counts are finite, the signed hat
@@ -513,7 +519,8 @@ theorem signedFullDifferential_mul_sign_comp_self_eq_zero_iff {s t : H.unpointed
   have := RingHomInvPair.of_ringEquiv (rescaleEquiv c).toRingEquiv
   have := RingHomInvPair.of_ringEquiv_symm (rescaleEquiv c).toRingEquiv
   have hφ : ⇑(rescaleEquiv c).toRingEquiv.toSemilinearEquiv = rescale fun z => (c z : ℤ) :=
-    funext (rescaleEquiv_apply c)
+    funext fun p => by
+      rw [RingEquiv.toSemilinearEquiv_apply, AlgEquiv.coe_toRingEquiv, rescaleEquiv_apply]
   exact ((Finsupp.mapRange.linearEquiv (rescaleEquiv c).toRingEquiv.toSemilinearEquiv).trans
     (Finsupp.signEquiv (MvPolynomial Basepoint ℤ) g)).comp_self_eq_zero_iff_of_comp_eq
       (LinearMap.ext fun v => by
