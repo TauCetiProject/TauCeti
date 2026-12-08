@@ -44,10 +44,11 @@ weak inequalities hold modulo a Serre class `Q`: if every step lies in `Q`, so d
 `TauCeti.AlgebraicTopology.Singular.FilteredSpace.Finrank` for the sublevels, read through the
 identification above.
 
-The same subadditivity holds along a single triple of sublevels `{f ≤ a} ⊆ {f ≤ m} ⊆ {f ≤ b}`: if
-the relative homology of `({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` is finite-dimensional and
-satisfies the strong inequalities against counts `c₁` and `c₂`, then that of `({f ≤ b}, {f ≤ a})`
-is finite-dimensional and satisfies them against `c₁ + c₂`
+The same subadditivity holds along a single triple of sublevels `{f ≤ a} ⊆ {f ≤ m} ⊆ {f ≤ b}`,
+for ranks over any noetherian ring with the rank-nullity property, such as `ℤ`: if the relative
+homology of `({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` is finitely generated and satisfies
+the strong inequalities against counts `c₁` and `c₂`, then that of `({f ≤ b}, {f ≤ a})` is finitely
+generated and satisfies them against `c₁ + c₂`
 (`TauCeti.finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add`).
 This is the step along triples of levels of the induction over the critical values of a band.
 
@@ -169,12 +170,14 @@ end Contractible
 
 /-! ### Triples of sublevels -/
 
-variable {k : Type*} [DivisionRing k] (V : ModuleCat.{u} k) in
-/-- **The strong inequalities along a triple of sublevels.** If the relative homology of
-`({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` with coefficients `V` is finite-dimensional in
-every degree and satisfies the strong inequalities against counts `c₁` and `c₂`, then that of
-`({f ≤ b}, {f ≤ a})` is finite-dimensional and satisfies them against `c₁ + c₂`: by the long exact
-sequence of the triple, the alternating sums of homology are subadditive. This is the step along
+variable {k : Type*} [Ring k] [IsNoetherianRing k] [StrongRankCondition k] [HasRankNullity.{u} k]
+  (V : ModuleCat.{u} k) in
+/-- **The strong inequalities along a triple of sublevels.** Let `k` be a noetherian ring with the
+rank-nullity property, such as a division ring or `ℤ`. If the relative homology of
+`({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` with coefficients `V` is finitely generated in
+every degree and its ranks satisfy the strong inequalities against counts `c₁` and `c₂`, then that
+of `({f ≤ b}, {f ≤ a})` is finitely generated and satisfies them against `c₁ + c₂`: by the long
+exact sequence of the triple, the alternating sums of ranks are subadditive. This is the step along
 triples of levels of the induction over the critical values of a band, for Morse and Morse–Bott
 functions alike. -/
 theorem finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPair_le_add
