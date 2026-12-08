@@ -49,7 +49,7 @@ whose frames are the preferred frames of `Hom(E, |Λ|)` there
 partition by `TauCeti.SquareChartPartition.sobolevSpaceCongr`. In such a chart and frame the
 component of the distributional section of a smooth section `u` along a covector `bⱼ` of the model
 fibre `V →L[ℝ] ℝ` is the function `y ↦ bⱼ(t_{αᵢ} u(y))`
-(`ContMDiffSection.ChartTestData.chartComponent_ofSection`), for
+(`TauCeti.chartComponent_ofSection`), for
 the Haar measure of the fixed basis of `ℝⁿ`. So, up to the ratio of that measure to the volume, the
 localization of `u` in the slot `(i, j)` is `y ↦ χᵢ(y) Re ℓⱼ(t_{αᵢ} u(y))`
 (`TauCeti.FiniteBundleAtlas.localization_ofSection`), where `ℓⱼ` is the complex-linear functional
