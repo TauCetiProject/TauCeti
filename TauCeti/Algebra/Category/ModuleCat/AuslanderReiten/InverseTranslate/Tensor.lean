@@ -15,9 +15,11 @@ import TauCeti.RingTheory.GlobalDimension.MulOpposite
 Let `A` be an Artin algebra over `R`, and let `D = Hom_R(-, E)` be the duality given by a finite
 injective `R`-module `E` with `length_R Hom_R(R/𝔪, E) = 1` for every maximal ideal `𝔪`. Suppose the
 dual `D A` of the regular module has a finite projective resolution `0 → P₁ → P₀ → D A → 0`, and let
-`Tr (D A) ≃ Ext¹_A(D A, A)` be its Auslander–Reiten transpose, a right `A`-module. This file proves
-that for every finitely generated left module `M` whose right dual `D M` has projective dimension at
-most one there is an `R`-linear equivalence
+`Tr (D A)` be its Auslander–Reiten transpose, a right `A`-module; taking `M = A` in
+`TauCeti.transposeTensorEquivExt` gives an `R`-linear equivalence
+`Tr (D A) ⊗_A A ≃ Ext¹_A(D A, A)`. This file proves that for every finitely generated left
+module `M` whose right dual `D M` has projective dimension at most one there is an `R`-linear
+equivalence
 
 `τ⁻ M ≃ Tr (D A) ⊗_A M`
 
@@ -88,8 +90,7 @@ variable [Module.Injective R E]
 by a finite projective presentation `Q` with injective relation map, and let `M` be a finitely
 generated left module whose right dual `D M` has projective dimension at most one, as holds for
 every `M` over a hereditary Artin algebra. Then the inverse translate `τ⁻ M` is `R`-linearly
-equivalent to the tensor product with `M` of the Auslander–Reiten transpose
-`Tr (D A) = Ext¹_A(D A, A)` of `Q`. -/
+equivalent to the tensor product with `M` of the Auslander–Reiten transpose `Tr (D A)` of `Q`. -/
 theorem nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct
     (Q : FiniteProjectivePresentation
       (matlisDualOpObj R E (ModuleCat.of Aᵐᵒᵖ (ULift.{max u w} A))))

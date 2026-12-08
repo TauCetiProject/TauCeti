@@ -70,7 +70,10 @@ theorem matlisDualRightRegularEnd_algebraMap (r : R) :
     (matlisDualRightRegularEnd.{u, v, w, a} R E (algebraMap R A r)).unop.asHom = r • 𝟙 _ := by
   rw [matlisDualRightRegularEnd_unop_asHom]
   refine ModuleCat.matlisDualOpMap_eq_smul_id R E r _ fun x ↦ ULift.ext ?_
-  -- `R` acts on the bundled module through the algebra map (`ModuleCat.moduleOfAlgebra`).
+  -- `R` acts on the bundled module through the algebra map (`ModuleCat.moduleOfAlgebra`). We
+  -- unfold this by `change` rather than by rewriting with `algebraMap_smul`: elaborating that
+  -- lemma at the unbundled type `ULift A` picks the `ULift` module instance, so its `r • x`
+  -- does not syntactically match the `moduleOfAlgebra` action in the goal.
   change _ = (algebraMap R Aᵐᵒᵖ r • x).down
   simp [Algebra.commutes, MulOpposite.algebraMap_apply]
 

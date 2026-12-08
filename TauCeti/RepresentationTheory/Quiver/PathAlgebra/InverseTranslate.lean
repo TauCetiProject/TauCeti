@@ -21,8 +21,10 @@ generated `kQ`-module `M` is
 
 `τ⁻ M ≃ Ext¹_{kQ}(D(kQ), M) ≃ Tr (D(kQ)) ⊗_{kQ} M`,
 
-where `Tr (D(kQ)) ≃ Ext¹_{kQ}(D(kQ), kQ)` is the Auslander–Reiten transpose of the resolution
-(`TauCeti.PathAlgebra.exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct`).
+where `Tr (D(kQ))` is the Auslander–Reiten transpose of the resolution
+(`TauCeti.PathAlgebra.exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct`);
+only its tensor product with `kQ` is identified, `k`-linearly, with `Ext¹_{kQ}(D(kQ), kQ)`
+(`TauCeti.transposeTensorEquivExt`).
 These are `k`-linear equivalences constructed for each `M` separately. They are a step towards the
 hereditary description `τ⁻ ≅ Ext¹_{kQ}(D(kQ), kQ) ⊗_{kQ} -` of the inverse translate as a functor,
 through which the preprojective algebra of `Q` is the tensor algebra of the bimodule
@@ -55,7 +57,7 @@ variable (k : Type u) (Q : Type v) [Field k] [Quiver.{w} Q] [Finite (Quiver.Tota
 `Q` with finitely many paths and a field `k`, the dual `D(kQ)` of the regular module has a finite
 projective resolution `0 → P₁ → P₀ → D(kQ) → 0`, and for every finitely generated `kQ`-module `M`
 the inverse translate `τ⁻ M` is `k`-linearly equivalent to the tensor product with `M` of the
-Auslander–Reiten transpose `Tr (D(kQ)) = Ext¹_{kQ}(D(kQ), kQ)` of this resolution. -/
+Auslander–Reiten transpose `Tr (D(kQ))` of this resolution. -/
 theorem exists_forall_nonempty_linearEquiv_arInverseTranslate_balancedTensorProduct :
     ∃ P : FiniteProjectivePresentation (ModuleCat.matlisDualOpObj k k
         (ModuleCat.of (pathAlgebra k Q)ᵐᵒᵖ (ULift.{max u v w t} (pathAlgebra k Q)))),
