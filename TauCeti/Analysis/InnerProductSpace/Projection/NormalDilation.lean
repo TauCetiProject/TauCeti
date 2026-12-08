@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
 # The normal dilation along a subspace
@@ -54,6 +56,15 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
   `Submodule.norm_normalDilationEquiv_inv_symm_le_one`: for `0 < h ≤ 1`, the automorphism
   `normalDilationEquiv V h⁻¹` stretches norms by at most `h⁻¹`, and its inverse does not increase
   norms.
+* `Submodule.normalDilation_orthogonal_span_singleton_apply`,
+  `Submodule.norm_normalDilation_orthogonal_span_singleton_apply_sq`,
+  `Submodule.det_normalDilation_orthogonal_span_singleton`: across a unit vector `e`, the normal
+  dilation along `(ℝ ∙ e)ᗮ` is `x ↦ ⟪e, x⟫ e + t (x - ⟪e, x⟫ e)`, with determinant `t ^ (n - 1)`.
+  It fixes `e` (`Submodule.normalDilation_orthogonal_span_singleton_apply_self`), so translating
+  along `e` after it only shifts the component along `e`
+  (`Submodule.norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq`). A point whose
+  image lies in the ball `B(-b e, c)` has `|⟪e, x⟫ + b| < c` and `|t| ‖x - ⟪e, x⟫ e‖ < c`
+  (`Submodule.abs_inner_add_lt_of_normalDilation_orthogonal_span_singleton_apply_mem_ball`).
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
 * `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
@@ -306,6 +317,82 @@ theorem norm_normalDilationEquiv_inv_symm_le_one {h : ℝ} (hh : 0 < h) (hh₁ :
     ‖((V.normalDilationEquiv (inv_ne_zero hh.ne')).symm : E →L[ℝ] E)‖ ≤ 1 := by
   rw [normalDilationEquiv_symm, coe_normalDilationEquiv, inv_inv]
   exact V.norm_normalDilation_le_one (by rwa [abs_of_pos hh])
+
+/-! ### The normal dilation across a unit vector -/
+
+section Singleton
+
+open scoped RealInnerProductSpace
+
+variable {e : E}
+
+/-- **The normal dilation across a unit vector** `e`, along `(ℝ ∙ e)ᗮ`, fixes the component along
+`e` and multiplies the orthogonal component by `t`: `x ↦ ⟪e, x⟫ e + t (x - ⟪e, x⟫ e)`. -/
+theorem normalDilation_orthogonal_span_singleton_apply (he : ‖e‖ = 1) (t : ℝ) (x : E) :
+    (ℝ ∙ e)ᗮ.normalDilation t x = ⟪e, x⟫ • e + t • (x - ⟪e, x⟫ • e) := by
+  rw [normalDilation_apply, starProjection_orthogonal_val (K := (ℝ ∙ e)ᗮ),
+    starProjection_orthogonal_val (K := ℝ ∙ e), starProjection_unit_singleton ℝ he, sub_sub_cancel]
+
+/-- The norm of a vector dilated across a unit vector `e`, by Pythagoras:
+`‖normalDilation (ℝ ∙ e)ᗮ t x‖² = ⟪e, x⟫² + t² ‖x - ⟪e, x⟫ e‖²`. -/
+theorem norm_normalDilation_orthogonal_span_singleton_apply_sq (he : ‖e‖ = 1) (t : ℝ) (x : E) :
+    ‖(ℝ ∙ e)ᗮ.normalDilation t x‖ ^ 2 = ⟪e, x⟫ ^ 2 + t ^ 2 * ‖x - ⟪e, x⟫ • e‖ ^ 2 := by
+  -- Pythagoras along `e`: the dilated vector has component `⟪e, x⟫` along `e`.
+  have hinner : ⟪(ℝ ∙ e)ᗮ.normalDilation t x, e⟫ = ⟪e, x⟫ := by
+    rw [normalDilation_orthogonal_span_singleton_apply he, inner_add_left, real_inner_smul_left,
+      real_inner_smul_left, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, he,
+      real_inner_comm]
+    ring
+  rw [← TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq _ he, hinner,
+    normalDilation_orthogonal_span_singleton_apply he, add_sub_cancel_left, norm_smul, mul_pow,
+    Real.norm_eq_abs, sq_abs]
+
+/-- The normal dilation across a vector `e` fixes `e`. -/
+theorem normalDilation_orthogonal_span_singleton_apply_self (t : ℝ) :
+    (ℝ ∙ e)ᗮ.normalDilation t e = e := by
+  have h := (ℝ ∙ e)ᗮ.normalDilation_add_of_mem_orthogonal
+    (le_orthogonal_orthogonal _ (mem_span_singleton_self e)) (zero_mem _) t
+  rwa [add_zero, smul_zero, add_zero] at h
+
+/-- The norm of a vector dilated across a unit vector `e` and then translated along `e`, by
+Pythagoras: `‖normalDilation (ℝ ∙ e)ᗮ t x + b e‖² = (⟪e, x⟫ + b)² + t² ‖x - ⟪e, x⟫ e‖²`. -/
+theorem norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq (he : ‖e‖ = 1)
+    (t b : ℝ) (x : E) :
+    ‖(ℝ ∙ e)ᗮ.normalDilation t x + b • e‖ ^ 2 =
+      (⟪e, x⟫ + b) ^ 2 + t ^ 2 * ‖x - ⟪e, x⟫ • e‖ ^ 2 := by
+  -- The dilation fixes `e`, so `A x + b e = A (x + b e)`.
+  have hadd : (ℝ ∙ e)ᗮ.normalDilation t x + b • e = (ℝ ∙ e)ᗮ.normalDilation t (x + b • e) := by
+    rw [map_add, map_smul, normalDilation_orthogonal_span_singleton_apply_self]
+  -- Translating along `e` leaves the component orthogonal to `e` unchanged.
+  have hsub : x + b • e - (⟪e, x⟫ + b) • e = x - ⟪e, x⟫ • e := by module
+  rw [hadd, norm_normalDilation_orthogonal_span_singleton_apply_sq he, inner_add_right,
+    real_inner_smul_right, real_inner_self_eq_norm_sq, he, one_pow, mul_one, hsub]
+
+/-- A point `x` whose image under the normal dilation by `t` across a unit vector `e` lies in the
+ball `B(-b e, c)` has `|⟪e, x⟫ + b| < c` and `|t| ‖x - ⟪e, x⟫ e‖ < c`. -/
+theorem abs_inner_add_lt_of_normalDilation_orthogonal_span_singleton_apply_mem_ball
+    (he : ‖e‖ = 1) {t b c : ℝ} {x : E}
+    (hx : (ℝ ∙ e)ᗮ.normalDilation t x ∈ Metric.ball (-(b • e)) c) :
+    |⟪e, x⟫ + b| < c ∧ |t| * ‖x - ⟪e, x⟫ • e‖ < c := by
+  have hX : ‖(ℝ ∙ e)ᗮ.normalDilation t x + b • e‖ < c := by
+    rw [← sub_neg_eq_add]
+    exact mem_ball_iff_norm.1 hx
+  have hc : 0 < c := (norm_nonneg _).trans_lt hX
+  -- Squaring, `(⟪e, x⟫ + b)² + t² ‖x - ⟪e, x⟫ e‖² < c²`.
+  have h := pow_lt_pow_left₀ hX (norm_nonneg _) two_ne_zero
+  rw [norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq he] at h
+  refine ⟨abs_lt_of_sq_lt_sq (by nlinarith) hc.le, lt_of_pow_lt_pow_left₀ 2 hc.le ?_⟩
+  rw [mul_pow, sq_abs]
+  nlinarith [sq_nonneg (⟪e, x⟫ + b)]
+
+/-- The normal dilation by `t` across a nonzero vector `e` of an `n`-dimensional space has
+determinant `t ^ (n - 1)`. -/
+theorem det_normalDilation_orthogonal_span_singleton [FiniteDimensional ℝ E] (he : e ≠ 0)
+    (t : ℝ) :
+    LinearMap.det ((ℝ ∙ e)ᗮ.normalDilation t : E →ₗ[ℝ] E) = t ^ (finrank ℝ E - 1) := by
+  rw [det_normalDilation, finrank_orthogonal_span_singleton_eq_finrank_sub_one he]
+
+end Singleton
 
 section Prod
 

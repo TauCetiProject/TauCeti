@@ -142,14 +142,11 @@ private theorem mem_graph_roughLaplacian_complexToReal_toLp
   have := hE
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
-  have hu (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      LpSection.complexToReal (ContMDiffSection.toLp 2
-        (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) u) = toLp cov (ofSmooth cov u) := by
-    rw [toLp_ofSmooth, ContMDiffSection.toLp_apply, LpSection.complexToReal_ofCompactlySupported]
   have hL : cov.complexSmoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ u =
       cov.smoothRoughLaplacian (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) u :=
     LinearMap.congr_fun (cov.restrictScalars_complexSmoothRoughLaplacian _ hJ) u
-  rw [hu, hL, hu]
+  rw [← toLp_ofSmooth_eq_complexToReal (cov := cov) hE, hL,
+    ← toLp_ofSmooth_eq_complexToReal (cov := cov) hE]
   exact mem_graph_roughLaplacian_toLp_ofSmooth hcov u
 
 include hE hcov in

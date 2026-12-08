@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Linear
 public import TauCeti.Geometry.Manifold.Instances.Sphere
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 
 /-!
 # The fundamental vector fields of the circle acting on complex vector spaces
@@ -28,6 +29,8 @@ rotations of the phase space of a planar mechanical system.
 
 ## Main results
 
+* `TauCeti.re_mvfderiv_coe_circle`: the image `ι_* ξ` of an element of the Lie algebra of the
+  circle is purely imaginary.
 * `TauCeti.fundamentalLinearMap_circle_apply`: the fundamental vector field of `ξ` is
   `v ↦ (ι_* ξ) • v`.
 * `TauCeti.mvfderiv_coe_mfderiv_circleExp_apply`: read in `ℂ`, the velocity of `Circle.exp` at `0`
@@ -49,6 +52,16 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace ℂ
 attribute [local instance] finrank_real_complex_fact'
 
 namespace TauCeti
+
+/-- **The Lie algebra of the circle is imaginary.** Read in `ℂ` by the derivative at `1` of the
+inclusion `ι : Circle → ℂ`, every element `ξ` of the Lie algebra of the circle is purely imaginary:
+`ι_* ξ` is a real multiple of the generator `i` of the rotations `t ↦ exp (t i)`. -/
+theorem re_mvfderiv_coe_circle (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).re = 0 := by
+  -- Tangent vectors to the unit sphere at `1` are orthogonal to `1`, and `⟪1, z⟫_ℝ = Re z`. The
+  -- inclusion `Circle → ℂ` is the inclusion of the unit sphere by definition.
+  have h := inner_coe_mvfderiv_subtypeVal_sphere (E := ℂ) (n := 1) (1 : Circle) ξ
+  rwa [Complex.inner, Circle.coe_one, map_one, mul_one] at h
 
 /-- **The fundamental vector fields of the circle action.** An element `ξ` of the Lie algebra of
 the circle acts on a complex normed space by multiplication by its image `ι_* ξ ∈ ℂ` under the

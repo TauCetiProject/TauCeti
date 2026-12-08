@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Data.Set.Lattice
 import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Lebesgue.DisjointSequence
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Set integrals of a sequence along disjoint sets

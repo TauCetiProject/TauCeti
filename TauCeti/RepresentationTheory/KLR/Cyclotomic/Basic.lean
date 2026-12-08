@@ -138,6 +138,12 @@ def mkAlgHom : QuiverHeckeAlgebra P n →ₐ[k] CyclotomicQuiverHeckeAlgebra P n
 theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom (P := P) (n := n) (Λ := Λ)) :=
   RingCon.mkₐ_surjective _
 
+variable (P n Λ) in
+/-- Sequence idempotents remain idempotent in the cyclotomic quotient. -/
+theorem isIdempotentElem_mkAlgHom_e (i : Fin n → I) :
+    IsIdempotentElem (mkAlgHom (Λ := Λ) (e (P := P) i)) :=
+  (isIdempotentElem_e P n i).map _
+
 /-- An element vanishes in the cyclotomic quotient exactly when it lies in the cyclotomic
 ideal. -/
 @[simp]
@@ -241,6 +247,20 @@ theorem lift_unique (f : QuiverHeckeAlgebra P n →ₐ[k] B)
   hom_ext (hg.trans (lift_comp_mkAlgHom f h).symm)
 
 end UniversalProperty
+
+/-- Two ring homomorphisms out of a cyclotomic quotient agree when they agree on scalars and on
+the images of sequence idempotents, dots and crossings. -/
+theorem ringHom_ext {B : Type*} [Semiring B] {g g' : CyclotomicQuiverHeckeAlgebra P n Λ →+* B}
+    (hk : ∀ a, g (algebraMap k _ a) = g' (algebraMap k _ a))
+    (he : ∀ i, g (mkAlgHom (e i)) = g' (mkAlgHom (e i)))
+    (hy : ∀ r, g (mkAlgHom (y r)) = g' (mkAlgHom (y r)))
+    (hpsi : ∀ r, g (mkAlgHom (psi r)) = g' (mkAlgHom (psi r))) : g = g' := by
+  have h : g.comp (mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom =
+      g'.comp (mkAlgHom (Λ := Λ)).toRingHom :=
+    QuiverHeckeAlgebra.ringHom_ext (fun a => by simpa using hk a) he hy hpsi
+  ext z
+  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
+  exact RingHom.congr_fun h z
 
 /-- The images of sequence idempotents, dots and crossings generate the cyclotomic quotient. -/
 theorem adjoin_range_mkAlgHom_e_union_range_mkAlgHom_y_union_range_mkAlgHom_psi :

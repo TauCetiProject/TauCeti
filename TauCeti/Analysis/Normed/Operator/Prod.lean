@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Prod
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
+import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.NormedSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
@@ -48,6 +50,10 @@ into a product to its first component does not increase it
 (`ContinuousLinearMap.opNorm_fst_comp_le`). A map into a triple product `F × G × H` has operator
 norm at most `C` once each of its three components is bounded by `C` times the norm of the argument
 (`ContinuousLinearMap.opNorm_le_bound_of_components`).
+
+The shears `(x₁, x₂) ↦ (x₁ + T x x₂, x₂)` (`ContinuousOn.clm_shearEquiv`) and the skew products
+`(y₁, y₂) ↦ (e y₁, e' y₂ + T x y₁)` (`ContinuousOn.continuousLinearEquiv_skewProd`) along a family
+of maps `T` continuous on a set of parameters are continuous on that set.
 -/
 
 public section
@@ -196,3 +202,32 @@ theorem norm_apply_snd_sub_snd_le (L : E × F →L[𝕜] E × F) (v : E × F) :
 
 end ContinuousLinearMap
 
+section Continuity
+
+variable {𝕜 E₁ E₂ F₁ F₂ X : Type*} [NontriviallyNormedField 𝕜]
+  [SeminormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [SeminormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+  [SeminormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [SeminormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  [TopologicalSpace X] {s : Set X}
+
+/-- The shears `(x₁, x₂) ↦ (x₁ + T x x₂, x₂)` along a family `T` continuous on `s` form a family
+continuous on `s`. -/
+theorem ContinuousOn.clm_shearEquiv {T : X → E₂ →L[𝕜] E₁} (hT : ContinuousOn T s) :
+    ContinuousOn (fun x ↦ ((T x).shearEquiv : E₁ × E₂ →L[𝕜] E₁ × E₂)) s := by
+  refine ContinuousOn.congr (f := fun x ↦ .id 𝕜 _ +
+      ContinuousLinearMap.inl 𝕜 E₁ E₂ ∘L T x ∘L ContinuousLinearMap.snd 𝕜 E₁ E₂)
+    (continuousOn_const.add (continuousOn_const.clm_comp (hT.clm_comp continuousOn_const)))
+    fun x _ ↦ ?_
+  ext <;> simp
+
+/-- The skew products `(y₁, y₂) ↦ (e y₁, e' y₂ + T x y₁)` of fixed `e` and `e'` along a family `T`
+continuous on `s` form a family continuous on `s`. -/
+theorem ContinuousOn.continuousLinearEquiv_skewProd (e : E₁ ≃L[𝕜] F₁) (e' : E₂ ≃L[𝕜] F₂)
+    {T : X → E₁ →L[𝕜] F₂} (hT : ContinuousOn T s) :
+    ContinuousOn (fun x ↦ (e.skewProd e' (T x) : E₁ × E₂ →L[𝕜] F₁ × F₂)) s := by
+  refine ContinuousOn.congr (f := fun x ↦ (e : E₁ →L[𝕜] F₁).prodMap (e' : E₂ →L[𝕜] F₂) +
+      ContinuousLinearMap.inr 𝕜 F₁ F₂ ∘L T x ∘L ContinuousLinearMap.fst 𝕜 E₁ E₂)
+    (continuousOn_const.add (continuousOn_const.clm_comp (hT.clm_comp continuousOn_const)))
+    fun x _ ↦ ?_
+  ext <;> simp
+
+end Continuity

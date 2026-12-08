@@ -82,6 +82,9 @@ fibre products over critical submanifolds.
 * `Orientation.map_fiberProduct_assoc`: iterated fibre product orientations are associative.
 * `Orientation.transverse_fiberProduct_left`, `Orientation.transverse_fiberProduct_right`: the
   boundary formula for fibre product orientations.
+* `Orientation.fiberProduct_shortExact_eq_shortExact`: over a surjection `α` with kernel `U`,
+  oriented by `[X] = [U][T]`, the fibre product of `α` and `β : Y → T` is oriented as the
+  extension `[U][Y]` of `0 → U → X ×_T Y → Y → 0`.
 
 ## References
 
@@ -452,5 +455,54 @@ theorem transverse_fiberProduct_right {p : Submodule K Y}
   congr 1
   rw [← pow_add, ← pow_add, show x + t + ((y + 1) * t + x) = y * t + 2 * (x + t) by ring,
     pow_add, (even_two_mul _).neg_one_pow, mul_one]
+
+/-! ### The fibre product over a surjection -/
+
+section Surjection
+
+open LinearMap
+
+variable {K U X Y T : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  [AddCommGroup U] [Module K U] [AddCommGroup X] [Module K X] [AddCommGroup Y] [Module K Y]
+  [AddCommGroup T] [Module K T] [FiniteDimensional K U] [FiniteDimensional K X]
+  [FiniteDimensional K Y] [FiniteDimensional K T]
+  {f : U →ₗ[K] X} {α : X →ₗ[K] T} {u y t : ℕ}
+
+/-- **The fibre product over a surjection.** Let `0 → U → X → T → 0` be short exact, with
+quotient map `α`, and orient `X` as `[U][T]`. For every `β : Y → T` the fibre product
+`Q = X ×_T Y` sits in the short exact sequence `0 → U → Q → Y → 0`, with the maps
+`u ↦ (f u, 0)` and `(ξ, η) ↦ η`. Its fibre product orientation is the subspace-first orientation
+`[U][Y]` of this sequence. -/
+theorem fiberProduct_shortExact_eq_shortExact (β : Y →ₗ[K] T) (hf : Function.Injective f)
+    (hfα : Function.Exact f α) (hα : Function.Surjective α) (oU : Orientation K U (Fin u))
+    (oY : Orientation K Y (Fin y)) (oT : Orientation K T (Fin t)) (hu : finrank K U = u)
+    (hy : finrank K Y = y) (ht : finrank K T = t) :
+    fiberProduct (surjective_coprod_of_surjective_left (-β) hα)
+        (shortExact hf hfα hα oU oT hu ht) oY oT (hfα.finrank_eq_add hf hα ▸ by rw [hu, ht])
+        hy ht (add_right_comm u y t) =
+      shortExact (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
+        (exact_fiberProductInlOfComp β hfα)
+        (surjective_snd_comp_subtype_ker_coprod_neg β hα) oU oY hu hy := by
+  have hx : finrank K X = u + t := by rw [hfα.finrank_eq_add hf hα, hu, ht]
+  have hQ : finrank K (ker (α.coprod (-β))) = u + y := by
+    rw [(exact_fiberProductInlOfComp β hfα).finrank_eq_add
+      (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
+      (surjective_snd_comp_subtype_ker_coprod_neg β hα), hu, hy]
+  rw [fiberProduct_eq_iff _ _ _ _ _ _ _ _ hQ]
+  -- Cut `U` out of `X × Y` in two orders: through `X` (quotients `T` then `Y`) and through the
+  -- fibre product (quotients `Y` then `T`).
+  have E := map_shortExact_shortExact hf hfα hα inl_injective Function.Exact.inl_snd
+    snd_surjective (h₁ := α.coprod (-β)) (by ext; simp)
+    (fiberProductInlOfComp_injective β hfα.linearMap_comp_eq_zero hf)
+    (exact_fiberProductInlOfComp β hfα) (surjective_snd_comp_subtype_ker_coprod_neg β hα)
+    (Submodule.injective_subtype _) (exact_subtype_ker_map _)
+    (surjective_coprod_of_surjective_left (-β) hα) (h₂ := snd K X Y) rfl
+    (LinearEquiv.refl K U) (LinearEquiv.refl K (X × Y)) (fun _ ↦ by simp) (fun _ ↦ rfl)
+    (fun _ ↦ rfl) oU oY oT hu hy ht hx hQ
+  simp only [Orientation.map_refl, Equiv.refl_apply, shortExact_inl_snd] at E
+  rw [E]
+  simp [smul_smul, ← mul_pow]
+
+end Surjection
 
 end Orientation

@@ -52,6 +52,7 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 
 * `TauCeti.IntegralOrder.isOrder_iff`: `Λ` is an order iff it is finite over `R` and spans `E`.
 * `TauCeti.IntegralOrder.isOrder_op_iff`: `Λᵒᵖ` is an order in `Eᵐᵒᵖ` iff `Λ` is an order in `E`.
+* `TauCeti.IntegralOrder.isOrder_map_iff`: an isomorphism of `F`-algebras carries orders to orders.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
@@ -74,8 +75,6 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.groupRing_isOrder`: `R[G]` is an order in `F[G]` for a finite monoid `G`.
 * `TauCeti.IntegralOrder.IsOrder.matrix`: if `Λ` is an order in `E`, the matrices with entries in
   `Λ` form an order in `Matrix n n E`; in particular `M_n(R)` is an order in `M_n(F)`.
-* `TauCeti.IntegralOrder.integralClosure_isOrder`: the integral closure of an integrally closed
-  noetherian `R` in a finite separable extension of `F` is an order.
 
 ## References
 
@@ -147,6 +146,19 @@ theorem isOrder_op_iff {Λ : Subalgebra R E} : IsOrder F Λ.op ↔ IsOrder F Λ 
     simp [← MulOpposite.unop_inj]
   rw [isOrder_iff, isOrder_iff, hspan, Submodule.map_eq_top_iff,
     Module.Finite.equiv_iff Λ.linearEquivOp]
+
+/-- **Orders are transported by isomorphisms.** For an isomorphism `e : E ≃ₐ[F] E'` of
+`F`-algebras, the image of `Λ` under `e` is an `R`-order in `E'` exactly when `Λ` is an `R`-order
+in `E`. Conjugation by an invertible element of `E` is the main example. -/
+theorem isOrder_map_iff [Algebra R F] [IsScalarTower R F E] {E' : Type*} [Ring E'] [Algebra F E']
+    [Algebra R E'] [IsScalarTower R F E'] (e : E ≃ₐ[F] E') {Λ : Subalgebra R E} :
+    IsOrder F (Λ.map (e.restrictScalars R : E →ₐ[R] E')) ↔ IsOrder F Λ := by
+  have hspan : span F (Λ.map (e.restrictScalars R : E →ₐ[R] E') : Set E') =
+      (span F (Λ : Set E)).map (e.toLinearEquiv : E →ₗ[F] E') := by
+    simp [Submodule.map_span]
+  rw [isOrder_iff, isOrder_iff, hspan, Submodule.map_eq_top_iff,
+    Module.Finite.equiv_iff
+      (Λ.equivMapOfInjective (e.restrictScalars R : E →ₐ[R] E') e.injective).toLinearEquiv]
 
 omit [Algebra F E] [Algebra R E] in
 /-- The image of `R` is an `R`-order in `F`. -/
@@ -254,15 +266,6 @@ theorem isOrder_of_isIntegral [IsIntegrallyClosed R] [IsNoetherianRing R]
   let b := Basis.ofSpan hspan.ge
   have hle := toSubmodule_le_span_dualBasis hB b (fun i => Basis.ofSpan_subset _ ⟨i, rfl⟩) hint
   exact isOrder_iff.2 ⟨Module.Finite.iff_fg.2 ((fg_span (Set.finite_range _)).of_le hle), hspan⟩
-
-/-- **Integral closures are orders.** The integral closure of an integrally closed noetherian domain
-`R` in a finite separable extension `L` of its fraction field `F` is an `R`-order in `L`. -/
-theorem integralClosure_isOrder [IsIntegrallyClosed R] [IsNoetherianRing R]
-    (L : Type*) [Field L] [Algebra F L] [Algebra R L] [IsScalarTower R F L] [FiniteDimensional F L]
-    [Algebra.IsSeparable F L] : IsOrder F (integralClosure R L) := by
-  have := IsDomain.of_faithfulSMul R F
-  exact isOrder_iff.2 ⟨IsIntegralClosure.finite R F L (integralClosure R L),
-    span_integralClosure_eq_top⟩
 
 end Integral
 

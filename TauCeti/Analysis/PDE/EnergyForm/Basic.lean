@@ -21,7 +21,7 @@ whose integrand at a point `x` depends only on the *jets* `(u(x), ∇u(x))` and
 three pointwise coefficient forms already available
 
 * the principal matrix form `matrixBilinearForm (a x)` (in
-  `TauCeti.Analysis.PDE.Ellipticity.Basic`),
+  `TauCeti.Analysis.PDE.Ellipticity.BilinearForm`),
 * the drift form `driftForm (b x)` and the mass form `massForm (c x)` (in
   `TauCeti.Analysis.PDE.LowerOrder`),
 

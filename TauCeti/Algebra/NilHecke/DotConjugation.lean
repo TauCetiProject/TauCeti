@@ -22,8 +22,8 @@ relation on the first dot forces the same power relation on every dot.
 
 The two reflection identities are proved once, for abstract elements `u`, `v`, `ψ` of a ring
 satisfying the nilHecke relations on an idempotent `ε`
-(`TauCeti.NilHeckeAlgebra.semiconjBy_reflection_of_relations` and
-`TauCeti.NilHeckeAlgebra.reflection_mul_self_of_relations`). The nilHecke algebra is the case
+(`TauCeti.semiconjBy_one_add_sub_mul_mul` and
+`TauCeti.one_add_sub_mul_mul_mul_self`). The nilHecke algebra is the case
 `ε = 1`, `ψ = -d r`; quiver Hecke algebras use the corner at a sequence idempotent.
 
 ## References
@@ -36,9 +36,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti.NilHeckeAlgebra
-
-variable {R : Type*} [CommRing R] {n : ℕ}
+namespace TauCeti
 
 section Relations
 
@@ -46,7 +44,7 @@ variable {B : Type*} [Ring B] {u v ψ ε : B}
 
 /-- Abstract form of the reflection identity exchanging two dots: if `u` and `v` commute, `u`
 commutes with `ε`, and `v ψ ε = (ψ u + 1) ε`, then `(1 + (u - v) ψ) ε` carries `u` to `v`. -/
-theorem semiconjBy_reflection_of_relations (huv : u * v = v * u) (hue : u * ε = ε * u)
+theorem semiconjBy_one_add_sub_mul_mul (huv : u * v = v * u) (hue : u * ε = ε * u)
     (hvψ : v * ψ * ε = (ψ * u + 1) * ε) :
     SemiconjBy ((1 + (u - v) * ψ) * ε) u v := by
   have hψu : ψ * u * ε = v * ψ * ε - ε := by rw [hvψ]; noncomm_ring
@@ -58,7 +56,7 @@ theorem semiconjBy_reflection_of_relations (huv : u * v = v * u) (hue : u * ε =
 /-- Abstract form of the involutivity of a reflection: if `u`, `v` and `ψ` commute with the
 idempotent `ε` and satisfy the nilHecke relations `v ψ ε = (ψ u + 1) ε`,
 `ψ v ε = (u ψ + 1) ε` and `ψ ψ ε = 0`, then `(1 + (u - v) ψ) ε` squares to `ε`. -/
-theorem reflection_mul_self_of_relations (hue : u * ε = ε * u) (hve : v * ε = ε * v)
+theorem one_add_sub_mul_mul_mul_self (hue : u * ε = ε * u) (hve : v * ε = ε * v)
     (hψe : ψ * ε = ε * ψ) (hε : ε * ε = ε) (hvψ : v * ψ * ε = (ψ * u + 1) * ε)
     (hψv : ψ * v * ε = (u * ψ + 1) * ε) (hψψ : ψ * ψ * ε = 0) :
     (1 + (u - v) * ψ) * ε * ((1 + (u - v) * ψ) * ε) = ε := by
@@ -89,6 +87,10 @@ theorem reflection_mul_self_of_relations (hue : u * ε = ε * u) (hve : v * ε =
 
 end Relations
 
+namespace NilHeckeAlgebra
+
+variable {R : Type*} [CommRing R] {n : ℕ}
+
 /-- The adjacent permutation inside the nilHecke algebra, expressed using dots and a crossing.
 In the polynomial representation this acts by interchanging the two variables. -/
 def reflection (r : Fin (n - 1)) : NilHeckeAlgebra R n :=
@@ -116,14 +118,14 @@ theorem reflection_mul_x_left (r : Fin (n - 1)) :
     reflection (R := R) r * x ⟨r, by omega⟩ =
       x ⟨r + 1, by omega⟩ * reflection r := by
   rw [reflection_eq_relations_form]
-  exact semiconjBy_reflection_of_relations (commute_x _ _).eq (by simp) (x_succ_mul_neg_d r)
+  exact semiconjBy_one_add_sub_mul_mul (commute_x _ _).eq (by simp) (x_succ_mul_neg_d r)
 
 /-- Each adjacent permutation is an involution, also in characteristic two. -/
 @[simp]
 theorem reflection_mul_self (r : Fin (n - 1)) :
     reflection (R := R) r * reflection r = 1 := by
   rw [reflection_eq_relations_form]
-  refine reflection_mul_self_of_relations (by simp) (by simp) (by simp) (by simp)
+  refine one_add_sub_mul_mul_mul_self (by simp) (by simp) (by simp) (by simp)
     (x_succ_mul_neg_d r) ?_ (by simp [d_mul_self])
   rw [mul_one, mul_one, mul_neg, x_mul_d]
   noncomm_ring
@@ -161,4 +163,6 @@ theorem isConj_x (i j : Fin n) : IsConj (x (R := R) i) (x j) := by
       exact (ih (by omega)).trans (isConj_x_adjacent (R := R) ⟨k, by omega⟩)
   exact (h i i.isLt).symm.trans (h j j.isLt)
 
-end TauCeti.NilHeckeAlgebra
+end NilHeckeAlgebra
+
+end TauCeti

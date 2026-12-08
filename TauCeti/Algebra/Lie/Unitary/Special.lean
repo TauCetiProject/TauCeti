@@ -37,7 +37,8 @@ The Killing form of `𝔰𝔲(n)` is `κ(X, Y) = 2 n Re tr(X Y)`
 (`TauCeti.killingForm_specialUnitaryLieAlgebra_apply`), the restriction of the Killing form of
 `𝔲(n)`, whose trace correction `-2 tr X tr Y` vanishes on trace-free matrices. It is negative
 definite (`TauCeti.killingForm_specialUnitaryLieAlgebra_self_neg`): `κ(X, X) = -2 n Re tr(X Xᴴ)` is
-`-2 n` times the sum of the squared absolute values of the entries of `X`.
+`-2 n` times the sum of the squared absolute values of the entries of `X`. In particular it is
+nondegenerate (`TauCeti.nondegenerate_killingForm_specialUnitaryLieAlgebra`).
 
 Placing a matrix in the top-left block, `X ↦ diag(X, 0)`, is an injective homomorphism
 `𝔰𝔲(m) → 𝔰𝔲(m + k)` (`TauCeti.specialUnitaryBlockInclusion`). Since the trace of a product of
@@ -74,7 +75,9 @@ are computed in `TauCeti.Algebra.Lie.Unitary.Adjoint`.
   with every element of `𝔰𝔲(n)` is scalar.
 * `TauCeti.finrank_specialUnitaryLieAlgebra`: `𝔰𝔲(n)` has real dimension `n² - 1`.
 * `TauCeti.killingForm_specialUnitaryLieAlgebra_apply`: `κ(X, Y) = 2 n Re tr(X Y)`.
-* `TauCeti.killingForm_specialUnitaryLieAlgebra_self_neg`: the Killing form is negative definite.
+* `TauCeti.killingForm_specialUnitaryLieAlgebra_self_neg`,
+  `TauCeti.nondegenerate_killingForm_specialUnitaryLieAlgebra`: the Killing form is negative
+  definite, hence nondegenerate.
 * `TauCeti.card_smul_killingForm_compl₁₂_specialUnitaryBlockInclusion`,
   `TauCeti.card_smul_cartanThreeForm_compLinearMap_specialUnitaryBlockInclusion`: the Killing form
   and the Cartan three-form of `𝔰𝔲(m + k)` restrict to `(m + k) / m` times those of `𝔰𝔲(m)`.
@@ -301,6 +304,13 @@ theorem killingForm_specialUnitaryLieAlgebra_self_neg {X : specialUnitaryLieAlge
   rw [killingForm_specialUnitaryLieAlgebra_apply, hsq, trace_neg, neg_re, mul_neg,
     neg_neg_iff_pos]
   exact mul_pos (by positivity) hpos
+
+variable (ι) in
+/-- **The Killing form of `𝔰𝔲(n)` is nondegenerate**, since it is negative definite. -/
+theorem nondegenerate_killingForm_specialUnitaryLieAlgebra :
+    (killingForm ℝ (specialUnitaryLieAlgebra ι)).Nondegenerate :=
+  (LieModule.traceForm_isSymm ℝ _ _).isRefl.nondegenerate_iff_separatingLeft.mpr fun X hX ↦
+    not_not.mp fun h ↦ (killingForm_specialUnitaryLieAlgebra_self_neg h).ne (hX X)
 
 /-! ### Block inclusions -/
 

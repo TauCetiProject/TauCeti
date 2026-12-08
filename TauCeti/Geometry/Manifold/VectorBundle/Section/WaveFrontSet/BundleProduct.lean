@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Product.Cone
 public import TauCeti.Geometry.Manifold.VectorBundle.TensorProduct
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.CutoffFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ReproducingFamily
 
 /-!
 # Products of distributional sections of two vector bundles
@@ -87,6 +89,11 @@ since contractions do not enlarge wave front sets.
   characterizes `S T`.
 * `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset`: Hörmander's bound for the wave
   front set of the product.
+* `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset_productCone`: the wave front set
+  of `S T` lies in the fixed cone `Γ₁ + Γ₂` (`TauCeti.BundleDistribution.productCone`) when those
+  of `S` and `T` lie in `Γ₁` and `Γ₂`.
+* `TauCeti.BundleDistribution.smulLeftDualCLM_mapCLM_bundleProduct`: the contraction of `S T` with
+  a covector field `γ` of `V ⊗ W`, expanded in a pair of cut-off frames.
 * `TauCeti.BundleDistribution.ofSection_bundleProduct`,
   `TauCeti.BundleDistribution.bundleProduct_ofSection`: the products with a smooth section `u` are
   `u ⊗ T` and `S ⊗ u`.
@@ -285,7 +292,7 @@ private theorem localProduct_precompCLM (d : FrameCutoff I F V × FrameCutoff I 
         · simp [hx]
         · simp [(hφ x hx).1, (hφ x hx).2]
 
-omit [MeasurableSpace E] [BorelSpace E] in
+omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace M] in
 /-- **Expansion in a pair of cut-off frames.** Where the cutoffs of a pair of cut-off frames are
 both `1`, a dual-density test of `V ⊗ W` is the sum over the frames of its contractions with
 `eᵢ ⊗ fⱼ`, spread back along `εⁱ ⊗ φʲ`. -/
@@ -442,6 +449,64 @@ theorem eq_bundleProduct_iff
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← mapCLM_apply, hR, mapCLM_apply]
 
+/-! ### Contraction with a covector field of `V ⊗ W` -/
+
+omit [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [LindelofSpace M]
+  [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
+/-- **A covector field of `V ⊗ W` in a pair of cut-off frames.** Where the cutoffs of a pair of
+cut-off frames `eᵢ` of `V` and `fⱼ` of `W` are both `1`, a covector field `γ` of `V ⊗ W` is
+`∑ᵢⱼ γ(eᵢ ⊗ fⱼ) εⁱ ⊗ φʲ`, for the dual frames `εⁱ` and `φʲ`. -/
+private theorem sum_contractSection_smul_bundleTensorCovector
+    (d : FrameCutoff I F V × FrameCutoff I F' W)
+    {γ : ∀ x, V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x}
+    (hγ : ContMDiff I (I.prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
+        (E := fun x ↦ V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x) x (γ x)))
+    {x : M} (hx : d.1.cutoff x = 1 ∧ d.2.cutoff x = 1) :
+    ∑ ij : Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F'),
+        contractSection hγ (ContMDiffSection.tmul (d.1.frame ij.1) (d.2.frame ij.2)) x •
+          bundleTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) x = γ x := by
+  simp only [contractSection_apply, ContMDiffSection.tmul_apply]
+  refine ContinuousLinearMap.sum_apply_smul_eq_of_forall_sum_smul_eq (γ x)
+    (e := fun ij : Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F') ↦
+      d.1.frame ij.1 x ⊗ₜ[ℝ] d.2.frame ij.2 x)
+    (δ := fun ij ↦ bundleTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) x)
+    (fun u ↦ ?_)
+  rw [Fintype.sum_prod_type, sum_sum_bundleTensorCovector_smul_tmul d x u, hx.1, hx.2, one_pow,
+    one_mul, one_smul]
+
+/-- **The contraction of a product in a pair of cut-off frames.** Let `eᵢ` and `fⱼ` be cut-off
+frames of `V` and `W`, with dual frames `εⁱ` and `φʲ`, and `ρ` a smooth function supported where
+both cutoffs are `1`. For every smooth section `γ` of `(V ⊗ W)*`,
+`ρ ⟨S T, γ⟩ = ∑ᵢⱼ ρ γ(eᵢ ⊗ fⱼ) ⟨S, εⁱ⟩ ⟨T, φʲ⟩`. -/
+theorem smulLeftDualCLM_mapCLM_bundleProduct (d : FrameCutoff I F V × FrameCutoff I F' W)
+    {ρ : C^∞⟮I, M; ℝ⟯}
+    (hρ : ∀ x, ρ x ≠ 0 → d.1.cutoff x = 1 ∧ d.2.cutoff x = 1)
+    {γ : ∀ x, V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x}
+    (hγ : ContMDiff I (I.prod 𝓘(ℝ, ProjectiveTensor ℝ F F' →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (ProjectiveTensor ℝ F F' →L[ℝ] ℝ)
+        (E := fun x ↦ V x ⊗[ℝ] W x →L[ℝ] Trivial M ℝ x) x (γ x))) :
+    BundleTest.smulLeftDualCLM ρ (mapCLM hγ (S.bundleProduct T h)) =
+      ∑ i, ∑ j, BundleTest.smulLeftDualCLM
+        (ρ * contractSection hγ (ContMDiffSection.tmul (d.1.frame i) (d.2.frame j)))
+        ((mapCLM (d.1.contMDiff_dualFrame i) S).product (mapCLM (d.2.contMDiff_dualFrame j) T)
+          (h.mapCLM_mapCLM _ _)) := by
+  let ι := Fin (Module.finrank ℝ F) × Fin (Module.finrank ℝ F')
+  -- Where `ρ ≠ 0`, both cutoffs are `1` and the cut-off frames reproduce `γ`.
+  have hAB (x : M) : ρ x • γ x = ∑ ij : ι,
+      (ρ * contractSection hγ (ContMDiffSection.tmul (d.1.frame ij.1) (d.2.frame ij.2))) x •
+        bundleTensorCovector (d.1.dualFrame ij.1) (d.2.dualFrame ij.2) x := by
+    rcases eq_or_ne (ρ x) 0 with hx | hx
+    · simp [hx]
+    · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, mul_smul, ← Finset.smul_sum]
+      rw [sum_contractSection_smul_bundleTensorCovector d hγ (hρ x hx)]
+  rw [← mapCLM_eq_smulLeftDualCLM (ρ.contMDiff.smul_section hγ) ρ hγ fun _ ↦ rfl,
+    mapCLM_eq_sum_smulLeftDualCLM (ρ.contMDiff.smul_section hγ) Finset.univ _
+      (fun ij : ι ↦ contMDiff_bundleTensorCovector (d.1.contMDiff_dualFrame ij.1)
+        (d.2.contMDiff_dualFrame ij.2)) hAB, Fintype.sum_prod_type]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+    rw [mapCLM_bundleTensorCovector_bundleProduct]
+
 /-! ### Linearity -/
 
 omit h in
@@ -567,6 +632,18 @@ theorem singularSupport_bundleProduct_subset :
     · exact ((BundleTest.mem_waveFrontSet_iff.1 hp).1 (by simpa using hab.symm)).elim
     · exact Or.inr ⟨_, hb, rfl⟩
   · exact Or.inl ⟨_, ha, rfl⟩
+
+/-- **The wave front set of a product in a fixed cone.** If `WF(S) ⊆ Γ₁` and `WF(T) ⊆ Γ₂`, then
+the wave front set of the product `S T` of distributional sections lies in the cone
+`productCone Γ₁ Γ₂`, which does not depend on `S` and `T`. -/
+theorem waveFrontSet_bundleProduct_subset_productCone {Γ₁ Γ₂ : Set (CotangentBundle I M)}
+    (hS : BundleTest.waveFrontSet I S ⊆ Γ₁) (hT : BundleTest.waveFrontSet I T ⊆ Γ₂) :
+    BundleTest.waveFrontSet I (S.bundleProduct T h) ⊆ productCone Γ₁ Γ₂ := by
+  intro p hp
+  obtain ⟨ξ, hξ, η, hη, hξη⟩ := waveFrontSet_bundleProduct_subset h hp
+  exact mem_productCone.2 ⟨(BundleTest.mem_waveFrontSet_iff.1 hp).1, ξ, η,
+    (mem_insert_iff.1 hξ).imp_right fun h ↦ hS h, (mem_insert_iff.1 hη).imp_right fun h ↦ hT h,
+    hξη⟩
 
 /-! ### Products with smooth sections -/
 

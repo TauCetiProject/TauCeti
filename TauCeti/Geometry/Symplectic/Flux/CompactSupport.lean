@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.PathClass
+public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Reparam
+public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Symplectic.Flux.Hamiltonian
 
@@ -62,11 +65,21 @@ ordinary homotopy invariance vanishes wherever `G` is stationary
 the same compactly supported flux (`TauCeti.Diffeotopy.compactFlux_eq_of_homotopy`,
 `TauCeti.Diffeotopy.IsHomotopy.compactFlux_eq`), and a loop contractible through such a homotopy
 has zero compactly supported flux (`TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopy_refl`).
+Such homotopies are the homotopies through the subgroup `Diffeomorph.fixingSubgroup Lᶜ` of
+diffeomorphisms fixing every point outside `L`
+(`TauCeti.Diffeotopy.HomotopicWith.compactFlux_eq`).
+In particular reparametrizing time by a map fixing both ends, whose straight-line homotopy only
+passes through time slices of the diffeotopy, keeps the compactly supported flux
+(`TauCeti.Diffeotopy.compactFlux_reparam`).
 
 Similarly, a diffeotopy with a Hamiltonian `F`, read along the motion, has flux form `d g` for
 a smooth function `g` vanishing wherever `F (x, ·) = 0`. If `F` vanishes outside a compact set
 at every time, so does `g`, and the compactly supported flux is zero
-(`TauCeti.Diffeotopy.HasHamiltonian.compactFlux_eq_zero`).
+(`TauCeti.Diffeotopy.HasHamiltonian.compactFlux_eq_zero`). Hence a diffeotopy homotopic, through
+diffeomorphisms equal to the identity outside one compact set `L`, to a
+diffeotopy with a Hamiltonian vanishing outside `L` has zero compactly supported flux
+(`TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopicWith_hasHamiltonian`). This is the easy half
+of the path-kernel theorem with common compact support.
 
 On a Hausdorff boundaryless finite-dimensional manifold with a closed nondegenerate two-form `σ`,
 compact or not, every class `[α] ∈ H¹_c(M)` is a compactly supported flux
@@ -110,9 +123,16 @@ time-one flow has compactly supported flux `[α]`.
 * `TauCeti.Diffeotopy.compactFlux_eq_of_homotopy`, `TauCeti.Diffeotopy.IsHomotopy.compactFlux_eq`,
   `TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopy_refl`: diffeotopies homotopic with a common
   compact support have the same compactly supported flux.
+* `TauCeti.Diffeotopy.HomotopicWith.compactFlux_eq`: the same for homotopies through
+  diffeomorphisms equal to the identity outside one compact set.
+* `TauCeti.Diffeotopy.compactFlux_reparam`: reparametrizations fixing both ends of time have the
+  same compactly supported flux.
 * `TauCeti.Diffeotopy.HasHamiltonian.fluxForm_mem_exactCompactlySupportedForms`,
   `TauCeti.Diffeotopy.HasHamiltonian.compactFlux_eq_zero`: a diffeotopy with a compactly
   supported Hamiltonian has compactly supported exact flux form and zero compactly supported flux.
+* `TauCeti.Diffeotopy.compactFlux_eq_zero_of_homotopicWith_hasHamiltonian`: a diffeotopy
+  homotopic with a common compact support to a compactly supported Hamiltonian diffeotopy has zero
+  compactly supported flux.
 
 ## References
 
@@ -470,6 +490,24 @@ theorem IsHomotopy.compactFlux_eq [R1Space M] (σ : closedForms J M 2)
   obtain ⟨hG, hG₀, hG₁, h₀, h₁, -⟩ := isHomotopy_iff.mp h
   exact (Φ.compactFlux_eq_of_homotopy σ hΦ hcΦ hcΨ hG hG₀ hG₁ h₀ h₁ hL hGL).symm
 
+variable {Φ} in
+/-- **Diffeotopies homotopic through maps fixing a common cocompact set have the same compactly
+supported flux.** If `Φ` and `Ψ` are homotopic relative to both time ends through diffeomorphisms
+which are the identity outside one compact set `L` (`TauCeti.Diffeotopy.HomotopicWith` for the
+subgroup `Diffeomorph.fixingSubgroup Lᶜ`), then they have the same compactly supported flux with
+respect to every closed two-form preserved by their common final diffeomorphism. -/
+theorem HomotopicWith.compactFlux_eq [R1Space M] (σ : closedForms J M 2) {L : Set M}
+    (hL : IsCompact L) (h : HomotopicWith (Diffeomorph.fixingSubgroup Lᶜ) Φ Ψ)
+    (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (hΨ : Ψ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (hcΦ : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1)
+    (hcΨ : Ψ.fluxForm σ.val ∈ compactlySupportedForms J M 1) :
+    Φ.compactFlux σ hΦ hcΦ = Ψ.compactFlux σ hΨ hcΨ := by
+  obtain ⟨G, G', hG, hGL⟩ := homotopicWith_iff.1 h
+  refine hG.compactFlux_eq σ hL (fun x hx t s ↦ ?_) hΦ hΨ hcΦ hcΨ
+  obtain ⟨f, hf, hfG⟩ := hGL t s
+  exact (congrFun hfG x).symm.trans (Diffeomorph.mem_fixingSubgroup_iff.1 hf x hx)
+
 /-- **Loops contractible with a common compact support have zero compactly supported flux.** A
 diffeotopy whose motion is joined to the constant motion by a smooth homotopy fixing both time ends
 and equal to the identity outside one compact set, at every time and every stage, has zero
@@ -492,6 +530,20 @@ theorem compactFlux_eq_zero_of_homotopy_refl [R1Space M] (σ : closedForms J M 2
     (fun p ↦ by rw [hG₁, cylinderMap_apply, refl_apply]) h₀
     (fun x s ↦ by rw [h₁, hfinal, final_refl, Diffeomorph.coe_refl, id_eq]) hL hGL,
     compactFlux_refl]
+
+/-- **Reparametrization invariance of the compactly supported flux.** Reparametrizing a
+diffeotopy which is the identity outside a compact set by a smooth map of the unit interval fixing
+both of its ends does not change its compactly supported flux, for every closed two-form. -/
+theorem compactFlux_reparam [R1Space M] (σ : closedForms J M 2)
+    {ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯} (h₀ : ρ 0 = 0) (h₁ : ρ 1 = 1)
+    (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (h : (Φ.reparam ρ).final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (hcΦ : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1)
+    (hc : (Φ.reparam ρ).fluxForm σ.val ∈ compactlySupportedForms J M 1) {K : Set M}
+    (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ) :
+    (Φ.reparam ρ).compactFlux σ h hc = Φ.compactFlux σ hΦ hcΦ :=
+  -- Every stage of the straight-line homotopy is a time slice of `Φ`, so it fixes `Kᶜ`.
+  (Φ.isHomotopy_reparam h₀ h₁).compactFlux_eq σ hK (fun _ hx _ _ ↦ hΦK _ hx) h hΦ hc hcΦ
 
 end Homotopy
 
@@ -524,6 +576,24 @@ theorem HasHamiltonian.compactFlux_eq_zero [R1Space M] {σ : closedForms J M 2}
     (hc : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1) : Φ.compactFlux σ hΦ hc = 0 := by
   rw [compactFlux_def, compactlySupportedDeRhamCohomology.mk_eq_zero_iff]
   exact h.fluxForm_mem_exactCompactlySupportedForms hK hFK
+
+/-- **Diffeotopies homotopic with a common compact support to compactly supported Hamiltonian
+diffeotopies have zero compactly supported flux.** Let `σ` be a closed two-form and `L` a compact
+set. If `Φ` is homotopic relative to both time ends, through diffeomorphisms equal to the identity
+outside `L`, to a diffeotopy `Ψ` with a Hamiltonian, read along the motion, which vanishes outside
+`L` at every time, then the compactly supported flux of `Φ` vanishes. -/
+theorem compactFlux_eq_zero_of_homotopicWith_hasHamiltonian [T2Space M] {σ : closedForms J M 2}
+    {L : Set M} (hL : IsCompact L) {Ψ : Diffeotopy J ∞ M} {F : M × unitInterval → ℝ}
+    (hF : Ψ.HasHamiltonian σ.val F) (hFL : ∀ x ∉ L, ∀ t, F (x, t) = 0)
+    (h : HomotopicWith (Diffeomorph.fixingSubgroup Lᶜ) Φ Ψ)
+    (hΦ : Φ.final ∈ SmoothForm.diffeomorphStabilizer σ.val)
+    (hc : Φ.fluxForm σ.val ∈ compactlySupportedForms J M 1) : Φ.compactFlux σ hΦ hc = 0 := by
+  -- The maps of `Ψ` are the stage-one maps of the homotopy, so they fix `Lᶜ`, and `Ψ` ends at `φ₁`.
+  have hΨL := mem_sliceSubgroup_fixingSubgroup_iff.1 h.mem_sliceSubgroup_right
+  have hΨσ : Ψ.final ∈ SmoothForm.diffeomorphStabilizer σ.val := h.final_eq ▸ hΦ
+  have hcΨ := Ψ.fluxForm_mem_compactlySupportedForms σ.val hL hΨL
+  rw [h.compactFlux_eq σ hL hΦ hΨσ hc hcΨ]
+  exact hF.compactFlux_eq_zero hL hFL hΨσ hcΨ
 
 end Hamiltonian
 

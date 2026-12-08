@@ -42,6 +42,11 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
 * `Matrix.tailSq A k`: the squared tail `∑_{i ≥ k} σᵢ²` of the singular values.
 * `Matrix.toEuclideanLin_truncSVD`: the operator of `truncSVD A k` is `A ∘ P`, for `P` the
   orthogonal projection onto the span of the first `k` right singular vectors.
+* `Matrix.mul_eq_truncSVD`: a matrix fixing the first `k` left singular vectors and annihilating
+  the others maps `A` to `truncSVD A k`.
+* `Matrix.exists_columns_leftSingularVector`: for `N ≤ card m`, a matrix `Q` with `N` orthonormal
+  columns, the left singular vectors of nonzero singular value among them, has
+  `Q Qᴴ A = truncSVD A N`.
 * `Matrix.rank_truncSVD_le`: `truncSVD A k` has rank at most `k`.
 * `Matrix.l2_opNorm_sub_truncSVD`: `‖A - truncSVD A k‖ = σ_k` in the spectral norm.
 * `Matrix.frobenius_norm_sub_truncSVD_sq`: `‖A - truncSVD A k‖_F² = ∑_{i ≥ k} σᵢ²`.
@@ -164,6 +169,82 @@ theorem truncSVD_eq_self_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintyp
   have hj : (j : ℕ) < k :=
     j.isLt.trans_le (by simpa only [finrank_euclideanSpace] using hk)
   simp only [Set.mem_ofPred_eq, ite_eq_left hj]
+
+/-- A matrix `P` that fixes the left singular vectors `uᵢ` of `A` with `i < k` and annihilates
+those with `i ≥ k` (at the indices with `σᵢ ≠ 0`) maps `A` to its truncated singular value
+expansion: `P A = truncSVD A k`. -/
+theorem mul_eq_truncSVD (A : Matrix m n 𝕜) {k : ℕ} (P : Matrix m m 𝕜)
+    (hP : ∀ i : Fin (finrank 𝕜 (EuclideanSpace 𝕜 n)), (toEuclideanLin A).singularValues i ≠ 0 →
+      P *ᵥ (fun a ↦ (toEuclideanLin A).leftSingularVector i a) =
+        if (i : ℕ) < k then fun a ↦ (toEuclideanLin A).leftSingularVector i a else 0) :
+    P * A = truncSVD A k := by
+  classical
+  refine toEuclideanLin.injective ?_
+  rw [toEuclideanLin_truncSVD, toLpLin_mul_same]
+  refine (toEuclideanLin A).rightSingularBasis.toBasis.ext fun j ↦ ?_
+  rw [OrthonormalBasis.coe_toBasis, LinearMap.comp_apply, LinearMap.comp_apply,
+    ContinuousLinearMap.coe_coe, OrthonormalBasis.starProjection_spanIndices_apply_self,
+    LinearMap.apply_rightSingularBasis]
+  by_cases hσ : (toEuclideanLin A).singularValues j = 0
+  · split_ifs <;> simp [LinearMap.apply_rightSingularBasis, hσ]
+  -- `hP` is the action of `P` on `uⱼ`, written in coordinates
+  have hPu : toEuclideanLin P ((toEuclideanLin A).leftSingularVector j) =
+      if (j : ℕ) < k then (toEuclideanLin A).leftSingularVector j else 0 := by
+    rw [toLpLin_apply]
+    ext a
+    have h := congrFun (hP j hσ) a
+    rw [PiLp.toLp_apply, WithLp.ofLp_toLp]
+    split_ifs at h ⊢
+    · exact h
+    · rwa [WithLp.ofLp_zero]
+  rw [map_smul, hPu]
+  simp only [Set.mem_ofPred_eq]
+  split_ifs <;> simp [LinearMap.apply_rightSingularBasis]
+
+/-- The first `N` vectors of an orthonormal basis of `𝕜^m` adapted to the left singular vectors of
+`A`, as the columns of a matrix `Q`: `Qᴴ Q = 1`, `Q Qᴴ A` is the truncated singular value
+expansion `truncSVD A N`, and the `j`-th column is the left singular vector `uⱼ` whenever
+`σⱼ ≠ 0`. This needs only `N ≤ card m`, also when `N` exceeds the rank of `A`. -/
+theorem exists_columns_leftSingularVector (A : Matrix m n 𝕜) {N : ℕ}
+    (hN : N ≤ Fintype.card m) :
+    ∃ Q : Matrix m (Fin N) 𝕜, Qᴴ * Q = 1 ∧ Q * Qᴴ * A = truncSVD A N ∧
+      ∀ (i : Fin (finrank 𝕜 (EuclideanSpace 𝕜 n))) (j : Fin N), (i : ℕ) = j →
+        (toEuclideanLin A).singularValues i ≠ 0 →
+          (fun a ↦ Q a j) = fun a ↦ (toEuclideanLin A).leftSingularVector i a := by
+  obtain ⟨w, hw⟩ := (toEuclideanLin A).exists_orthonormalBasis_apply_eq_leftSingularVector
+  have hNm : N ≤ finrank 𝕜 (EuclideanSpace 𝕜 m) := by simpa using hN
+  let Q : Matrix m (Fin N) 𝕜 := Matrix.of fun a j ↦ w (Fin.castLE hNm j) a
+  -- `Qᴴ Q` is the Gram matrix of `w₀, …, w_{N−1}`
+  have hinner (j j' : Fin (finrank 𝕜 (EuclideanSpace 𝕜 m))) :
+      ∑ a, star (w j a) * w j' a = if j = j' then 1 else 0 := by
+    rw [← orthonormal_iff_ite.mp w.orthonormal j j', EuclideanSpace.inner_eq_star_dotProduct]
+    simp [dotProduct, mul_comm]
+  refine ⟨Q, ?_, ?_, ?_⟩
+  · ext j j'
+    simp only [Q, Matrix.mul_apply, conjTranspose_apply, of_apply, hinner, Matrix.one_apply,
+      (Fin.castLE_injective hNm).eq_iff]
+  · refine mul_eq_truncSVD A _ fun i hσ ↦ ?_
+    have hi : (i : ℕ) < finrank 𝕜 (EuclideanSpace 𝕜 m) :=
+      lt_of_not_ge fun h' ↦ hσ ((toEuclideanLin A).singularValues_of_finrank_le_right h')
+    rw [← hw i ⟨i, hi⟩ rfl hσ]
+    ext a
+    simp only [mulVec, dotProduct, Q, Matrix.mul_apply, conjTranspose_apply, of_apply,
+      Finset.sum_mul]
+    rw [Finset.sum_comm]
+    simp only [mul_assoc, ← Finset.mul_sum, hinner, mul_ite, mul_one, mul_zero]
+    have hcast (j : Fin N) : Fin.castLE hNm j = ⟨i, hi⟩ ↔ (j : ℕ) = i := by
+      rw [Fin.ext_iff, Fin.val_castLE]
+    split_ifs with hiN
+    · rw [Finset.sum_eq_single ⟨i, hiN⟩
+        (fun j _ hj ↦ ite_eq_right_iff.2 fun h ↦ absurd (Fin.ext ((hcast j).1 h)) hj)
+        (fun h ↦ absurd (Finset.mem_univ _) h)]
+      simp only [(hcast ⟨i, hiN⟩).2 rfl, ↓reduceIte]
+    · exact Finset.sum_eq_zero fun j _ ↦
+        ite_eq_right_iff.2 fun h ↦ absurd ((hcast j).1 h ▸ j.isLt) hiN
+  · intro i j hij hσ
+    ext a
+    rw [← hw i (Fin.castLE hNm j) (hij.trans (Fin.val_castLE hNm j).symm) hσ]
+    simp only [Q, of_apply]
 
 /-- The truncated singular value expansion `truncSVD A k` has rank at most `k`. -/
 theorem rank_truncSVD_le (A : Matrix m n 𝕜) (k : ℕ) : (truncSVD A k).rank ≤ k := by

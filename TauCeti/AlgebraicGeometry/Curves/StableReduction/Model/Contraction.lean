@@ -112,7 +112,7 @@ theorem genericι_ofContraction : (M.ofContraction f g w hc).genericι = M.gener
 def contractionHom : M ⟶ M.ofContraction f g w hc where
   hom := f
   overBase := w
-  genericFiber := baseChangeHom_genericFiberIso_hom_left _ _
+  genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _
     (M.genericι_ofContraction f g w hc).symm
 
 /-- The morphism of models induced by a contraction acts by the contraction on total spaces. -/

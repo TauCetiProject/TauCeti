@@ -34,7 +34,8 @@ bounds.
 
 ## Main declarations
 
-* `MeasureTheory.Lp.normLp`: the pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`.
+* `MeasureTheory.Lp.normLp`: the pointwise norm `x ↦ ‖f x‖` bundled as an element of `Lp ℝ p μ`;
+  for `1 ≤ p` it is `1`-Lipschitz (`MeasureTheory.Lp.lipschitzWith_normLp`).
 * `MeasureTheory.Lp.norm_le_add_of_ae_norm_le`: an `Lᵖ` norm bound from pointwise domination by a
   two-term linear combination; `MeasureTheory.Lp.norm_le_add_add_of_ae_norm_le` and
   `MeasureTheory.Lp.norm_le_add_add_add_of_ae_norm_le` are the three- and four-term forms.
@@ -47,6 +48,8 @@ bounds.
   its integral.
 * `MeasureTheory.Lp.integral_norm_rpow_eq_norm_rpow`: for `0 < p < ∞`, the integral of the `p`-th
   power of the pointwise norm of an `Lᵖ` function is the `p`-th power of its `Lᵖ` norm.
+* `MeasureTheory.Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall`: a two-point bound
+  `‖a + b‖ ^ p + δ ‖a - b‖ ^ p ≤ C (‖a‖ ^ p + ‖b‖ ^ p)` holds for all `f g : Lp E p μ`.
 * `MeasureTheory.Lp.integral_norm_sq_eq_norm_sq`: the integral of the squared pointwise
   norm of an `L²` function is its squared `L²` norm.
 * `MeasureTheory.Lp.norm_sq_eq_integral_of_ae_eq`: the same for any function almost everywhere
@@ -218,6 +221,21 @@ theorem normLp_neg [NormedAddCommGroup E] (f : Lp E p μ) : normLp (-f) = normLp
   rw [h₁, h₂, h₃]
   simp
 
+/-- `Lp.normLp` is subadditive: `‖(f + g)(x)‖ ≤ ‖f x‖ + ‖g x‖` almost everywhere. -/
+theorem normLp_add_le [NormedAddCommGroup E] (f g : Lp E p μ) :
+    normLp (f + g) ≤ normLp f + normLp g := by
+  rw [← Lp.coeFn_le]
+  filter_upwards [coeFn_normLp (f + g), coeFn_normLp f, coeFn_normLp g, Lp.coeFn_add f g,
+    Lp.coeFn_add (normLp f) (normLp g)] with x h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₅, Pi.add_apply, h₂, h₃, h₄, Pi.add_apply]
+  exact norm_add_le _ _
+
+/-- `Lp.normLp` of a finite sum is at most the sum of the `Lp.normLp`. -/
+theorem normLp_sum_le [NormedAddCommGroup E] {ι : Type*} (s : Finset ι) (f : ι → Lp E p μ) :
+    normLp (∑ i ∈ s, f i) ≤ ∑ i ∈ s, normLp (f i) :=
+  Finset.le_sum_of_subadditive (M := Lp E p μ) (N := Lp ℝ p μ) normLp normLp_zero.le
+    normLp_add_le s f
+
 /-- `Lp.normLp` is invariant under the pointwise `star` involution. -/
 @[simp]
 theorem normLp_star [NormedAddCommGroup E] [StarAddMonoid E] [NormedStarGroup E]
@@ -235,6 +253,12 @@ theorem normLp_ofRealLI {𝕜 : Type*} [RCLike 𝕜] [Fact (1 ≤ p)] (f : Lp �
     Lp.coeFn_abs f] with x h₁ h₂ h₃
   simp [h₁, h₂, h₃]
 
+/-- `Lp.ofRealLI` of `Lp.normLp f` is almost everywhere `x ↦ (‖f x‖ : 𝕜)`. -/
+theorem coeFn_ofRealLI_normLp {𝕜 : Type*} [RCLike 𝕜] [Fact (1 ≤ p)] [NormedAddCommGroup E]
+    (f : Lp E p μ) : ofRealLI 𝕜 p μ (normLp f) =ᵐ[μ] fun x ↦ (‖f x‖ : 𝕜) := by
+  filter_upwards [coeFn_ofRealLI (𝕜 := 𝕜) (normLp f), coeFn_normLp f] with x h₁ h₂
+  rw [h₁, h₂]
+
 /-- `Lp.normLp` pulls scalar multiplication out as multiplication by `‖c‖`. -/
 @[simp]
 theorem normLp_smul {𝕜 : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
@@ -244,6 +268,26 @@ theorem normLp_smul {𝕜 : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Mod
   filter_upwards [coeFn_normLp (c • f), Lp.coeFn_smul c f,
     Lp.coeFn_smul ‖c‖ (normLp f), coeFn_normLp f] with x h₁ h₂ h₃ h₄
   simp [h₁, h₂, h₃, h₄, norm_smul]
+
+/-- `Lp.normLp` is the composition with the `1`-Lipschitz map `‖·‖`
+(`LipschitzWith.compLp`). -/
+theorem normLp_eq_compLp [NormedAddCommGroup E] (f : Lp E p μ) :
+    normLp f = (lipschitzWith_one_norm (E := E)).compLp _root_.norm_zero f := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_normLp f, lipschitzWith_one_norm.coeFn_compLp _root_.norm_zero f]
+    with x h₁ h₂
+  rw [h₁, h₂, Function.comp_apply]
+
+/-- `Lp.normLp` is `1`-Lipschitz: `‖‖f‖ - ‖g‖‖_p ≤ ‖f - g‖_p`. -/
+theorem lipschitzWith_normLp [NormedAddCommGroup E] [Fact (1 ≤ p)] :
+    LipschitzWith 1 (normLp : Lp E p μ → Lp ℝ p μ) := by
+  rw [funext normLp_eq_compLp]
+  exact lipschitzWith_one_norm.lipschitzWith_compLp _root_.norm_zero
+
+/-- `Lp.normLp` is continuous. -/
+theorem continuous_normLp [NormedAddCommGroup E] [Fact (1 ≤ p)] :
+    Continuous (normLp : Lp E p μ → Lp ℝ p μ) :=
+  lipschitzWith_normLp.continuous
 
 /-- `Lp.normLp` of `hf.toLp f` is `hf.norm.toLp (fun x ↦ ‖f x‖)`. -/
 theorem normLp_toLp [NormedAddCommGroup E] {f : α → E} (hf : MemLp f p μ) :
@@ -494,6 +538,31 @@ theorem Lp.integral_norm_rpow_eq_norm_rpow {alpha F : Type*} [MeasurableSpace al
   rw [Lp.norm_def, toReal_eLpNorm,
     lpNorm_eq_integral_norm_rpow_toReal hp0 hp (Lp.aestronglyMeasurable f),
     ← Real.rpow_mul h_nonneg, inv_mul_cancel₀ (ENNReal.toReal_pos hp0 hp).ne', Real.rpow_one]
+
+/-- **Integrating a two-point bound.** If
+`‖a + b‖ ^ p + δ * ‖a - b‖ ^ p ≤ C * (‖a‖ ^ p + ‖b‖ ^ p)` for all `a b : F`, then the same bound
+holds for all `f g : Lp F p m`. -/
+theorem Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall {alpha F : Type*}
+    [MeasurableSpace alpha] {m : Measure alpha} [NormedAddCommGroup F] {p : ℝ≥0∞} {δ C : ℝ}
+    (hC : ∀ a b : F, ‖a + b‖ ^ p.toReal + δ * ‖a - b‖ ^ p.toReal ≤
+      C * (‖a‖ ^ p.toReal + ‖b‖ ^ p.toReal))
+    (f g : Lp F p m) :
+    ‖f + g‖ ^ p.toReal + δ * ‖f - g‖ ^ p.toReal ≤ C * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) := by
+  -- For `p = 0` and `p = ∞` every power is `1`, and the bound is `hC 0 0`.
+  rcases eq_or_ne p.toReal 0 with h0 | h0
+  · simpa [h0] using hC 0 0
+  obtain ⟨hp0, hp_top⟩ := ENNReal.toReal_ne_zero.1 h0
+  have hint (h : Lp F p m) : Integrable (fun x ↦ ‖h x‖ ^ p.toReal) m :=
+    (Lp.memLp h).integrable_norm_rpow hp0 hp_top
+  have hnorm (h : Lp F p m) : ‖h‖ ^ p.toReal = ∫ x, ‖h x‖ ^ p.toReal ∂m :=
+    (Lp.integral_norm_rpow_eq_norm_rpow hp0 hp_top h).symm
+  rw [hnorm (f + g), hnorm (f - g), hnorm f, hnorm g, ← integral_const_mul,
+    ← integral_add (hint _) ((hint _).const_mul _), ← integral_add (hint _) (hint _),
+    ← integral_const_mul]
+  refine integral_mono_ae ((hint _).add ((hint _).const_mul _))
+    (((hint _).add (hint _)).const_mul _) ?_
+  filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g] with x hadd hsub
+  simpa only [hadd, hsub, Pi.add_apply, Pi.sub_apply] using hC (f x) (g x)
 
 /-- The integral of the squared pointwise norm of an `L²` function is its squared `L²` norm. -/
 theorem Lp.integral_norm_sq_eq_norm_sq {alpha F : Type*} [MeasurableSpace alpha]

@@ -271,7 +271,8 @@ compact. Suppose that, with a constant `C₀`, the estimate
 `ψ v ∈ W^{1,p}_0(S ∩ U')` for every smooth `ψ` compactly supported in `U'` that solves the
 equation of `TauCeti.ae_traceCLM_comp_iteratedGradient_compOfLipschitzFDerivL_restrictL_eq`, the
 equation satisfied by `u ∘ Φ`, with right-hand side `g ∈ Lᵖ(S ∩ U')` and the right inverses
-`DΨ(Φ x)` of `DΦ(x)`. Then there is a constant `C` such that every `u ∈ W^{2,p}(Ω)` with
+`DΨ(Φ x)` of `DΦ(x)`. Then there is a constant `C`, depending only on `C₀`, the chart, `K` and
+`p`, and not on the coefficients `A`, `b` and `c₀`, such that every `u ∈ W^{2,p}(Ω)` with
 `ψ u ∈ W^{1,p}_0(Ω)` for every smooth `ψ` compactly supported in `U` and solving
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c₀ u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω` satisfies
 `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖ + ‖∇u‖ + ‖u‖)`. -/
@@ -281,8 +282,9 @@ theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {
     (hΨ : IsChangeOfVariables 1 U U' Ψ L' c') (hΨM : LipschitzOnWith M' (fderiv ℝ Ψ) U)
     (hΨΦ : LeftInvOn Ψ Φ U') (hΦΨ : RightInvOn Ψ Φ U)
     (himage : Φ '' ((S : Set F) ∩ U') = (Omega : Set F) ∩ U) {K : Set F} (hK : IsCompact K)
-    (hKU : K ⊆ U) {A : F → F →L[ℝ] F} {b : F → F} {c₀ : F → ℝ} {C₀ : ℝ}
-    (hC₀ : ∀ (v : Wkp mu (S ⊓ U') p 2) (g : Lp ℝ p (mu.restrict (S ⊓ U' : Opens F))),
+    (hKU : K ⊆ U) (C₀ : ℝ) :
+    ∃ C : ℝ, ∀ {A : F → F →L[ℝ] F} {b : F → F} {c₀ : F → ℝ},
+    (∀ (v : Wkp mu (S ⊓ U') p 2) (g : Lp ℝ p (mu.restrict (S ⊓ U' : Opens F))),
       (∀ ψ : F → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U' →
         ∃ w : W1p0 mu (S ⊓ U') p, W1p.value (w : W1p mu (S ⊓ U') p) =ᵐ[mu.restrict
           (S ⊓ U' : Opens F)] fun x => ψ x * value 2 v x) →
@@ -293,8 +295,8 @@ theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {
               (fderiv ℝ Ψ (Φ x) ((A (Φ x)).adjoint ((fderiv ℝ Ψ (Φ x)).adjoint (e i))))),
             iteratedGradient 0 (lowerOrder 1 v) x⟫_ℝ + c₀ (Φ x) * value 2 v x = g x) →
       lpNorm (iteratedGradient 1 v) p (mu.restrict ((S ⊓ U' : Opens F) ∩ Ψ '' K)) ≤
-        C₀ * (‖g‖ + ‖iteratedGradient 0 (lowerOrder 1 v)‖ + ‖value 2 v‖)) :
-    ∃ C : ℝ, ∀ (u : Wkp mu Omega p 2) (f : Lp ℝ p (mu.restrict Omega)),
+        C₀ * (‖g‖ + ‖iteratedGradient 0 (lowerOrder 1 v)‖ + ‖value 2 v‖)) →
+    ∀ (u : Wkp mu Omega p 2) (f : Lp ℝ p (mu.restrict Omega)),
       (∀ ψ : F → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ U →
         ∃ v : W1p0 mu Omega p,
           W1p.value (v : W1p mu Omega p) =ᵐ[mu.restrict Omega] fun x => ψ x * value 2 u x) →
@@ -315,7 +317,7 @@ theorem exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le {
   have hκ : 0 ≤ c⁻¹ ^ (1 / p).toReal := Real.rpow_nonneg (inv_nonneg.2 hΦ.pos.le) _
   have hκ' : 0 ≤ c'⁻¹ ^ (1 / p).toReal := Real.rpow_nonneg (inv_nonneg.2 hΨ.pos.le) _
   refine ⟨(L' ^ 2 * c'⁻¹ ^ (1 / p).toReal * max C₀ 0 + M' * c'⁻¹ ^ (1 / p).toReal) *
-    (c⁻¹ ^ (1 / p).toReal * (1 + L)), fun u f hu0 heq => ?_⟩
+    (c⁻¹ ^ (1 / p).toReal * (1 + L)), fun {A b c₀} hC₀ u f hu0 heq => ?_⟩
   set v := compOfLipschitzFDerivL hΦ' hΦM' hp_top (restrictL inf_le_left 2 u)
   -- The right-hand side `f ∘ Φ` on the flat side, and the estimate there.
   have hfΦ : MemLp (fun x => f (Φ x)) p (mu.restrict ((S ⊓ U' : Opens F) : Set F)) :=
@@ -516,8 +518,10 @@ private theorem exists_lpNorm_iteratedGradient_le_of_norm_le (hp : 1 < p) (hp_to
   obtain ⟨C₀, hC₀⟩ := exists_lpNorm_iteratedGradient_le_of_pullback hp hp_top
     (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) a hΦ hΦM hΨ hΨΦ hΦΨ himage hK hKU hA hAΛ hcont hell
     hb hbβ hc hcγ
-  exact exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le
-    (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) hp_top hL hΦ hΦM hΨ hΨM hΨΦ hΦΨ himage hK hKU hC₀
+  obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_le_of_forall_lpNorm_iteratedGradient_le
+    (mu := volume) (stdOrthonormalBasis ℝ (WithLp 2 (ℝ × E))) hp_top hL hΦ hΦM hΨ hΨM hΨΦ hΦΨ
+    himage hK hKU C₀
+  exact ⟨C, hC hC₀⟩
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart.** Let
 `1 < p < ∞`, let `Ω, U, U' ⊆ ℝ × E` be open, and let `Φ` and `Ψ` be mutually inverse changes of
