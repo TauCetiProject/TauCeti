@@ -86,13 +86,7 @@ theorem offspringMean_def (ν : Measure ℕ) : ν.offspringMean = ∫⁻ k, (k :
 offspring. -/
 theorem offspringMean_eq_zero_iff : ν.offspringMean = 0 ↔ ν {0}ᶜ = 0 := by
   rw [offspringMean_def, lintegral_eq_zero_iff (by fun_prop), measure_eq_zero_iff_ae_notMem]
-  constructor
-  · intro h
-    filter_upwards [h] with k hk
-    simpa using hk
-  · intro h
-    filter_upwards [h] with k hk
-    simpa using hk
+  constructor <;> intro h <;> filter_upwards [h] with k hk <;> simpa using hk
 
 /-- The mean of an offspring law is the sum of its masses weighted by the number of offspring. -/
 theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : ℕ, k * ν {k} := by

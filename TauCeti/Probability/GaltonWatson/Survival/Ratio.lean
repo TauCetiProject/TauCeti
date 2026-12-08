@@ -87,9 +87,7 @@ private theorem tendsto_one_sub_iterate_pgf_zero_succ_div_of_offspringMean_zero
     funext z
     simp
   have hs (n : ℕ) : (pgf id ν)^[n + 1] 0 = 1 := by
-    induction n with
-    | zero => simp [hpgf]
-    | succ n ih => rw [Function.iterate_succ_apply', ih, hpgf]
+    rw [Function.iterate_succ_apply', hpgf]
   rw [hm0, ENNReal.toReal_zero]
   refine tendsto_const_nhds.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with n hn
@@ -101,7 +99,6 @@ private theorem tendsto_one_sub_iterate_pgf_zero_succ_div_of_offspringMean_zero
 theorem tendsto_one_sub_iterate_pgf_zero_succ_div (hm : ν.offspringMean ≤ 1) :
     Tendsto (fun n ↦ (1 - (pgf id ν)^[n + 1] 0) / (1 - (pgf id ν)^[n] 0)) atTop
       (𝓝 ν.offspringMean.toReal) := by
-  classical
   by_cases h1 : ν {1} = 1
   · exact tendsto_one_sub_iterate_pgf_zero_succ_div_of_singleton_one h1
   by_cases hm0 : ν.offspringMean = 0
