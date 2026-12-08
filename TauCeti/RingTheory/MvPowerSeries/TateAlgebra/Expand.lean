@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Finiteness.Basic
-public import TauCeti.Data.Finsupp.DivMod
 public import TauCeti.RingTheory.MvPowerSeries.Expand
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Rescale
 
