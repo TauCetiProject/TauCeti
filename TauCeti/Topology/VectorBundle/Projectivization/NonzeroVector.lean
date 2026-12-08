@@ -30,6 +30,13 @@ map out of `P(E)` is continuous as soon as `v ↦ g [v]` is
 projectivizations that are not induced by bundle isomorphisms, such as the inclusion of the
 projectivization of a summand of a direct sum, are shown to be continuous.
 
+For linear maps `φ b : E b → E' b` into a second bundle, continuous on total spaces, the lines that
+`φ` does not kill form an open set (`TauCeti.ProjectiveBundle.isOpen_setOf_apply_rep_ne_zero`), on
+which `y ↦ [φ v]`, for `v` spanning `y`, is continuous; the same holds for maps depending
+continuously on a parameter (`TauCeti.ProjectiveBundle.continuous_lineOf_apply_rep`). This gives
+the retractions and deformations of open sets of the projectivization of a direct sum onto those of
+its summands.
+
 ## Main definitions
 
 * `TauCeti.ProjectiveBundle.lineOf V v hv`: the point of `P(E)` spanned by a nonzero vector `v`.
@@ -45,6 +52,11 @@ projectivization of a summand of a direct sum, are shown to be continuous.
   continuous nowhere-vanishing family of vectors is continuous.
 * `TauCeti.ProjectiveBundle.continuous_of_continuous_comp_lineOf`: a map out of `P(E)` is
   continuous when its composite with `v ↦ [v]` is.
+* `TauCeti.ProjectiveBundle.lineOf_apply_eq_lineOf_apply_rep`: the line of the image of a vector
+  spanning `y` does not depend on the vector.
+* `TauCeti.ProjectiveBundle.continuous_lineOf_apply_rep`,
+  `TauCeti.ProjectiveBundle.isOpen_setOf_apply_rep_ne_zero`: the lines of the images of the lines
+  under a continuous fibrewise linear map are continuous where defined, on an open set.
 
 ## References
 
@@ -92,9 +104,7 @@ theorem fiberHomeomorph_lineOf (v : TotalSpace F E) (hv : v.snd ≠ 0) :
 /-- The tautological line of `[v]` is the line `𝕜 ∙ v` spanned by `v`. -/
 theorem tautologicalLine_lineOf (v : TotalSpace F E) (hv : v.snd ≠ 0) :
     tautologicalLine (lineOf (𝕜 := 𝕜) V v hv) = 𝕜 ∙ v.snd :=
-  (tautologicalLine_def _).trans
-    ((congrArg Projectivization.submodule (fiberHomeomorph_lineOf v hv)).trans
-      (Projectivization.submodule_mk _ _))
+  (tautologicalLine_fiberHomeomorph_symm _).trans (Projectivization.submodule_mk _ _)
 
 /-- The tautological line of `y` is spanned by the chosen representative of the line `y`
 represents. -/
@@ -114,13 +124,9 @@ theorem lineOf_eq_of_mem_tautologicalLine {y : TotalSpace (ℙ 𝕜 V) (Projecti
     {w : E y.proj} (hw : w ∈ tautologicalLine y) (hw₀ : w ≠ 0) :
     lineOf V ⟨y.proj, w⟩ hw₀ = y := by
   obtain ⟨b, y⟩ := y
-  refine TotalSpace.ext rfl (heq_of_eq ((fiberHomeomorph b).symm_apply_eq.2 ?_))
-  -- Both are lines of `E b`, and the second contains the nonzero vector `w` spanning the first.
-  refine Projectivization.submodule_injective (Submodule.eq_of_le_of_finrank_eq ?_ ?_)
-  · rw [Projectivization.submodule_mk, Submodule.span_singleton_le_iff_mem]
-    rw [tautologicalLine_def] at hw
-    exact hw
-  · rw [Projectivization.finrank_submodule, Projectivization.finrank_submodule]
+  rw [tautologicalLine_def] at hw
+  exact TotalSpace.ext rfl (heq_of_eq ((fiberHomeomorph b).symm_apply_eq.2
+    (Projectivization.mem_submodule_iff.1 hw hw₀)))
 
 /-- Two nonzero vectors over the same point span the same point of `P(E)` exactly when they span
 the same line. -/
@@ -137,13 +143,27 @@ theorem lineOf_smul {b : B} {v : E b} (hv : v ≠ 0) {c : 𝕜} (hc : c ≠ 0) :
       lineOf (𝕜 := 𝕜) V (⟨b, v⟩ : TotalSpace F E) hv :=
   (lineOf_eq_lineOf_iff _ _).2 ⟨c, rfl⟩
 
+/-- The chosen representative of the line `y` lies on the tautological line of `y`. -/
+theorem rep_mem_tautologicalLine (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
+    (fiberHomeomorph y.proj y.snd).rep ∈ tautologicalLine y :=
+  (tautologicalLine_eq_span_rep y).symm ▸ Submodule.mem_span_singleton_self _
+
 /-- A point of `P(E)` is spanned by the chosen representative of the line it represents. -/
 @[simp]
 theorem lineOf_rep (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
-    lineOf V ⟨y.proj, (fiberHomeomorph y.proj y.snd).rep⟩ (Projectivization.rep_ne_zero _) = y := by
-  refine lineOf_eq_of_mem_tautologicalLine ?_ _
-  rw [tautologicalLine_eq_span_rep]
-  exact Submodule.mem_span_singleton_self _
+    lineOf V ⟨y.proj, (fiberHomeomorph y.proj y.snd).rep⟩ (Projectivization.rep_ne_zero _) = y :=
+  lineOf_eq_of_mem_tautologicalLine (rep_mem_tautologicalLine y) _
+
+/-- A linear map out of the fibre at `y` vanishes on the chosen representative of the line `y`
+exactly when it vanishes on a given nonzero vector of that line: the two are multiples of each
+other. -/
+theorem apply_rep_ne_zero_iff {M : Type*} [AddCommGroup M] [Module 𝕜 M]
+    {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)} (f : E y.proj →ₗ[𝕜] M) {w : E y.proj}
+    (hw : w ∈ tautologicalLine y) (hw₀ : w ≠ 0) :
+    f (fiberHomeomorph y.proj y.snd).rep ≠ 0 ↔ f w ≠ 0 := by
+  rw [tautologicalLine_eq_span_rep, Submodule.mem_span_singleton] at hw
+  obtain ⟨c, rfl⟩ := hw
+  rw [map_smul, smul_ne_zero_iff, and_iff_right (left_ne_zero_of_smul hw₀)]
 
 /-- **Continuity of `v ↦ [v]`.** The point of `P(E)` spanned by a nonzero vector depends
 continuously on the vector: in the chart of `P(E)` at `b` it is the line of `V` spanned by the
@@ -226,5 +246,87 @@ theorem continuous_of_continuous_comp_lineOf {X : Type*} [TopologicalSpace X]
   rw [continuousOn_iff_continuous_domRestrict] at hs ⊢
   exact (hg.comp (hs.subtype_mk fun y ↦ tautologicalFrame_ne_zero y.property)).congr
     fun y ↦ congrArg g (lineOf_tautologicalFrame y.property)
+
+/-! ### Lines of the images of the vectors of a line -/
+
+section Image
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {E' : B → Type*}
+  [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace 𝕜 (E' x)]
+  [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
+  [ContinuousFiberNorm F' E'] [FiniteDimensional 𝕜 F']
+  {V' : Type*} [NormedAddCommGroup V'] [InnerProductSpace 𝕜 V'] [CompleteSpace V']
+  [FiniteDimensional 𝕜 V'] [Fact (finrank 𝕜 V' = finrank 𝕜 F')]
+
+/-- **The line of the image of a line.** For a linear map `f : E b → E' b`, the image of any
+vector `w` of the line `y` that `f` does not kill spans the same point of `P(E')` as the image of
+the chosen representative of `y`. -/
+theorem lineOf_apply_eq_lineOf_apply_rep {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)}
+    (f : E y.proj →ₗ[𝕜] E' y.proj) {w : E y.proj} (hw : w ∈ tautologicalLine y)
+    (hfw : f w ≠ 0) (hfr : f (fiberHomeomorph y.proj y.snd).rep ≠ 0) :
+    lineOf (𝕜 := 𝕜) V' (TotalSpace.mk' F' y.proj (f w)) hfw =
+      lineOf (𝕜 := 𝕜) V' (TotalSpace.mk' F' y.proj (f (fiberHomeomorph y.proj y.snd).rep)) hfr := by
+  rw [tautologicalLine_eq_span_rep, Submodule.mem_span_singleton] at hw
+  obtain ⟨c, rfl⟩ := hw
+  rw [map_smul] at hfw
+  exact (lineOf_congr (congrArg (TotalSpace.mk' F' y.proj) (map_smul f c _)) _).trans
+    (lineOf_smul hfr (left_ne_zero_of_smul hfw))
+
+/-- **Continuity of the lines of images of representatives.** Let `φ t b : E b → E' b` be linear
+maps depending on a parameter `t`, jointly continuous in `t` and on total spaces. For continuous
+`t : X → T` and `p : X → P(E)` such that `φ (t x)` does not kill the line `p x`, the point of
+`P(E')` spanned by the image of that line is continuous in `x`: near a point it is spanned by the
+image of the local frame of the tautological line. -/
+theorem continuous_lineOf_apply_rep {T X : Type*} [TopologicalSpace T] [TopologicalSpace X]
+    {φ : T → ∀ b, E b →ₗ[𝕜] E' b}
+    (hφ : Continuous fun q : T × TotalSpace F E ↦
+      TotalSpace.mk' F' q.2.proj (φ q.1 q.2.proj q.2.snd))
+    {t : X → T} (ht : Continuous t) {p : X → TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)}
+    (hp : Continuous p)
+    (h₀ : ∀ x, φ (t x) (p x).proj (fiberHomeomorph (p x).proj (p x).snd).rep ≠ 0) :
+    Continuous fun x ↦ lineOf (𝕜 := 𝕜) V' (TotalSpace.mk' F' (p x).proj
+      (φ (t x) (p x).proj (fiberHomeomorph (p x).proj (p x).snd).rep)) (h₀ x) := by
+  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
+  set v₀ := (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) (p x₀).proj (p x₀)).2.rep
+  set D := tautologicalFrameDomain 𝕜 F E V (p x₀).proj v₀
+  have hmem (x : X) (hx : p x ∈ D) :
+      tautologicalFrame F E (p x₀).proj v₀ (p x) ∈ tautologicalLine (p x) :=
+    tautologicalFrame_mem_tautologicalLine (mem_tautologicalFrameDomain_iff.1 hx).1
+  have hne (x : X) (hx : p x ∈ D) :
+      φ (t x) (p x).proj (tautologicalFrame F E (p x₀).proj v₀ (p x)) ≠ 0 :=
+    (apply_rep_ne_zero_iff _ (hmem x hx) (tautologicalFrame_ne_zero hx)).1 (h₀ x)
+  refine ContinuousOn.continuousAt ?_ (((isOpen_tautologicalFrameDomain _ _).preimage hp).mem_nhds
+    (mem_tautologicalFrameDomain_self (p x₀)))
+  refine continuousOn_of_eq_lineOf (s := fun x ↦ TotalSpace.mk' F' (p x).proj
+    (φ (t x) (p x).proj (tautologicalFrame F E (p x₀).proj v₀ (p x)))) ?_ hne
+    fun x hx ↦ (lineOf_apply_eq_lineOf_apply_rep _ (hmem x hx) _ _).symm
+  exact hφ.comp_continuousOn (ht.continuousOn.prodMk
+    ((continuousOn_tautologicalFrame _ _).comp hp.continuousOn fun _ hx ↦ hx))
+
+omit [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
+  [FiniteDimensional 𝕜 F'] in
+/-- **The lines not killed by a fibrewise linear map form an open set.** For linear maps
+`φ b : E b → E' b`, continuous on total spaces, the points of `P(E)` whose line `φ` does not kill
+form an open set: near a point, it is read off the image of the local frame of the tautological
+line. -/
+theorem isOpen_setOf_apply_rep_ne_zero {φ : ∀ b, E b →ₗ[𝕜] E' b}
+    (hφ : Continuous fun v : TotalSpace F E ↦ TotalSpace.mk' F' v.proj (φ v.proj v.snd)) :
+    IsOpen {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) |
+      φ y.proj (fiberHomeomorph y.proj y.snd).rep ≠ 0} := by
+  refine isOpen_iff_forall_mem_open.2 fun y₀ hy₀ ↦ ?_
+  set v₀ := (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) y₀.proj y₀).2.rep
+  set D := tautologicalFrameDomain 𝕜 F E V y₀.proj v₀
+  have hiff (y) (hy : y ∈ D) := apply_rep_ne_zero_iff (φ y.proj)
+    (tautologicalFrame_mem_tautologicalLine (mem_tautologicalFrameDomain_iff.1 hy).1)
+    (tautologicalFrame_ne_zero hy)
+  have hg : ContinuousOn (fun y ↦ ‖φ y.proj (tautologicalFrame F E y₀.proj v₀ y)‖) D :=
+    ((ContinuousFiberNorm.continuous_norm (F := F') (E := E')).comp hφ).comp_continuousOn
+      (continuousOn_tautologicalFrame _ _)
+  exact ⟨D ∩ _ ⁻¹' {0}ᶜ, fun y hy ↦ (hiff y hy.1).2 (norm_ne_zero_iff.1 hy.2),
+    hg.isOpen_inter_preimage (isOpen_tautologicalFrameDomain _ _) isOpen_compl_singleton,
+    mem_tautologicalFrameDomain_self y₀,
+    norm_ne_zero_iff.2 ((hiff y₀ (mem_tautologicalFrameDomain_self y₀)).1 hy₀)⟩
+
+end Image
 
 end TauCeti.ProjectiveBundle
