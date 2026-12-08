@@ -26,6 +26,8 @@ transcript form a partition of `X × Y` into at most `2 ^ d` monochromatic recta
 ## Main statements
 
 * `TauCeti.CommunicationComplexity.isMonoRectangle_iff`: the unfolding of `IsMonoRectangle`.
+* `TauCeti.CommunicationComplexity.isMonoRectangle_singleton`: a single pair is a monochromatic
+  rectangle.
 * `TauCeti.CommunicationComplexity.isMonoRectangle_product_iff`: `A ×ˢ B` is a monochromatic
   rectangle of `f` exactly when `f` is constant on it.
 * `TauCeti.CommunicationComplexity.Protocol.exists_finpartition_isMonoRectangle`: for finite `X`
@@ -68,6 +70,11 @@ theorem isMonoRectangle_product_iff {f : X → Y → Bool} {A : Finset X} {B : F
   exact ⟨fun ⟨_, b, hb⟩ => ⟨b, fun x hx y hy => hb (x, y) (mem_product.2 ⟨hx, hy⟩)⟩,
     fun ⟨b, hb⟩ =>
       ⟨⟨A, B, rfl⟩, b, fun _ hq => hb _ (mem_product.1 hq).1 _ (mem_product.1 hq).2⟩⟩
+
+/-- A single pair is a monochromatic rectangle of every function. -/
+theorem isMonoRectangle_singleton (f : X → Y → Bool) (q : X × Y) : IsMonoRectangle f {q} :=
+  ⟨⟨{q.1}, {q.2}, by rw [singleton_product_singleton]⟩, f q.1 q.2,
+    fun _ hr => by rw [mem_singleton.1 hr]⟩
 
 /-- The leaves of a protocol of depth `d` with outputs in `Bool` partition `X × Y` into at
 most `2 ^ d` nonempty rectangles on each of which the output is constant. -/
