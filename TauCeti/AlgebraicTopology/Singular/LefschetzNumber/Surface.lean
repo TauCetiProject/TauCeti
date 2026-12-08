@@ -273,21 +273,34 @@ theorem derivative_eval_one_reverse_charpoly_singularHomologyMap_one (h2 : (2 : 
   rw [hchar, hrank, hdet, ← Module.End.one_eq_id]
   exact hf'.derivative_eval_one_reverse_charpoly hB hnd
 
-/-- For a self-map `f` of degree one and a field `k` of characteristic zero, the Lefschetz zeta
-function is `det (1 - t f^* | H¹(M; k)) (∑ tⁿ) ^ 2`. -/
-private theorem lefschetzZeta_eq_reverse_charpoly_singularCohomologyMap_mul_mk_one_sq
-    [Algebra ℚ k] {f : C(M, M)} (hf : o.degree o hE f = 1) :
+/-- For a self-map `f` of degree one and a field `k` of characteristic zero, `f^*` on `H¹(M; k)` is
+an isometry of the nondegenerate alternating cup pairing, the Lefschetz zeta function is
+`det (1 - t f^* | H¹(M; k)) (∑ tⁿ) ^ 2`, and `H₁(M; k)` and `f_*` have the dimension and the
+determinant `det (1 - ·)` of `H¹(M; k)` and `f^*`. -/
+private theorem isIsometry_and_lefschetzZeta_eq_reverse_charpoly_mul_mk_one_sq [Algebra ℚ k]
+    {f : C(M, M)} (hf : o.degree o hE f = 1) :
     haveI := finite_singularCohomology_of_finiteCWType M k 1
-    f.lefschetzZeta k = ((TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat k)) (k := k)
-      (M := 𝟙_ (ModuleCat k)) (TopCat.ofHom f) 1).hom.charpoly.reverse : k⟦X⟧) *
-        PowerSeries.mk 1 ^ 2 := by
+    letI B := (TopCat.of M).singularCupPairing k (show 1 + 1 = 2 from rfl)
+      (o.fundamentalClassOver hE k)
+    letI g := (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat k)) (k := k)
+      (M := 𝟙_ (ModuleCat k)) (TopCat.ofHom f) 1).hom
+    B.IsAlt ∧ B.Nondegenerate ∧ BilinForm.IsIsometry B g ∧
+      f.lefschetzZeta k = (g.charpoly.reverse : k⟦X⟧) * PowerSeries.mk 1 ^ 2 ∧
+      finrank k (((singularChains k).obj (TopCat.of M)).homology 1) =
+        finrank k ((TopCat.of M).singularCohomology (𝟙_ (ModuleCat k)) k (𝟙_ (ModuleCat k)) 1) ∧
+      LinearMap.det (LinearMap.id - ContinuousMap.singularHomologyMap k 1 f) =
+        LinearMap.det (1 - g) := by
+  have : CharZero k := algebraRat.charZero k
   have := finite_singularCohomology_of_finiteCWType M k 1
+  obtain ⟨hchar, hrank, hdet⟩ := charpoly_and_finrank_and_det_singularHomologyMap_one k f
   -- Over a field, `((1 - t) ^ 2)⁻¹ = (∑ tⁿ) ^ 2`.
   have hinv : ((1 - PowerSeries.X : k⟦X⟧) ^ 2)⁻¹ = PowerSeries.mk 1 ^ 2 :=
     ((PowerSeries.eq_inv_iff_mul_eq_one (by simp)).2
       (by rw [← mul_pow, PowerSeries.mk_one_mul_one_sub_eq_one, one_pow])).symm
-  rw [o.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one hE k hf,
-    (charpoly_and_finrank_and_det_singularHomologyMap_one k f).1, hinv]
+  obtain ⟨hB, hnd, hf'⟩ :=
+    o.isAlt_and_nondegenerate_and_isIsometry_singularCupPairing hE k two_ne_zero hf
+  refine ⟨hB, hnd, hf', ?_, hrank, by rw [hdet, ← Module.End.one_eq_id]⟩
+  rw [o.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one hE k hf, hchar, hinv]
 
 /-- **The coarse coefficients of the Lefschetz zeta function of a surface map of degree one.** For
 a self-map `f` of degree one of a compact connected homologically oriented surface of finite CW
@@ -302,14 +315,11 @@ theorem coeff_lefschetzZeta_of_degree_eq_one [Algebra ℚ k] {f : C(M, M)}
       LinearMap.det (LinearMap.id - ContinuousMap.singularHomologyMap k 1 f) *
         ((a : k) + 1 - ((finrank k (((singularChains k).obj (TopCat.of M)).homology 1) / 2 : ℕ) :
           k)) := by
-  have : CharZero k := algebraRat.charZero k
-  obtain ⟨hB, hnd, hf'⟩ :=
-    o.isAlt_and_nondegenerate_and_isIsometry_singularCupPairing hE k two_ne_zero hf
   have := finite_singularCohomology_of_finiteCWType M k 1
-  obtain ⟨-, hrank, hdet⟩ := charpoly_and_finrank_and_det_singularHomologyMap_one k f
+  obtain ⟨hB, hnd, hf', hζ, hrank, hdet⟩ :=
+    o.isIsometry_and_lefschetzZeta_eq_reverse_charpoly_mul_mk_one_sq hE k hf
   rw [hrank] at ha ⊢
-  rw [o.lefschetzZeta_eq_reverse_charpoly_singularCohomologyMap_mul_mk_one_sq hE k hf, hdet,
-    ← Module.End.one_eq_id]
+  rw [hζ, hdet]
   exact hf'.coeff_coe_reverse_charpoly_mul_mk_one_sq hB hnd ha
 
 /-- **The reflected coefficients of the Lefschetz zeta function of a surface map of degree one.**
@@ -325,14 +335,11 @@ theorem coeff_lefschetzZeta_sub_coeff_lefschetzZeta_of_degree_eq_one [Algebra �
       LinearMap.det (LinearMap.id - ContinuousMap.singularHomologyMap k 1 f) *
         ((a : k) + 1 - ((finrank k (((singularChains k).obj (TopCat.of M)).homology 1) / 2 : ℕ) :
           k)) := by
-  have : CharZero k := algebraRat.charZero k
-  obtain ⟨hB, hnd, hf'⟩ :=
-    o.isAlt_and_nondegenerate_and_isIsometry_singularCupPairing hE k two_ne_zero hf
   have := finite_singularCohomology_of_finiteCWType M k 1
-  obtain ⟨-, hrank, hdet⟩ := charpoly_and_finrank_and_det_singularHomologyMap_one k f
+  obtain ⟨hB, hnd, hf', hζ, hrank, hdet⟩ :=
+    o.isIsometry_and_lefschetzZeta_eq_reverse_charpoly_mul_mk_one_sq hE k hf
   rw [hrank] at hab ⊢
-  rw [o.lefschetzZeta_eq_reverse_charpoly_singularCohomologyMap_mul_mk_one_sq hE k hf, hdet,
-    ← Module.End.one_eq_id]
+  rw [hζ, hdet]
   exact hf'.coeff_coe_reverse_charpoly_mul_mk_one_sq_sub_coeff_coe_reverse_charpoly_mul_mk_one_sq
     hB hnd hab
 
