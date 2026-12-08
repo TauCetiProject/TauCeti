@@ -27,7 +27,7 @@ Whenever `δ` satisfies the Kähler lift condition `∀ r : R, D R S (δ (algebr
 * `δ.deRhamLieDeriv hδ` extends `δ` on `S`, acts through `δ.kaehlerLieDeriv hδ` on `1`-forms, and
   satisfies the even Leibniz rule `L (x * y) = L x * y + x * L y`;
 * `δ.deRhamLieDeriv hδ` preserves each exterior power `⋀[S]^n Ω[S⁄R]` and each integer degree
-  `TauCeti.KaehlerDeRham.grading R S p`;
+  `TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R] p`;
 * `δ.deRhamLieDeriv hδ` commutes with `TauCeti.KaehlerDeRham.extDeriv R S`
   (`Derivation.extDeriv_deRhamLieDeriv`) and is uniquely determined as a `k`-linear derivation of
   `ExteriorAlgebra S Ω[S⁄R]` by its action on `S` and commutation with `extDeriv R S` on `S`
@@ -159,18 +159,22 @@ theorem deRhamLieDeriv_mem_exteriorPower (δ : Derivation k S S)
     (fun ω ↦ by simp)
     hx
 
-/-- `δ.deRhamLieDeriv hδ` preserves each homogeneous piece `grading R S p`. -/
+/-- `δ.deRhamLieDeriv hδ` preserves each homogeneous piece of the integer grading. -/
 theorem deRhamLieDeriv_mem_grading (δ : Derivation k S S)
     (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0)
-    {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]} (hx : x ∈ grading R S p) :
-    δ.deRhamLieDeriv hδ x ∈ grading R S p := by
-  simpa [deRhamLieDeriv] using mem_grading_iff.mpr <|
+    {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : x ∈ TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R] p) :
+    δ.deRhamLieDeriv hδ x ∈ TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R] p := by
+  simpa [deRhamLieDeriv] using (TauCeti.ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff
+      (S := R) (R := S) (M := Ω[S⁄R])).mpr <|
     ExteriorAlgebra.liftTwistedDerivation_mem_integerGrading _ _ _ _ _ _ (r := 0)
       (fun ω ↦ by simpa using TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one ω)
-      (fun s ↦ by simpa using mem_grading_iff.mp (algebraMap_mem_grading_zero (R := R) (δ s)))
+      (fun s ↦ by
+        simpa using TauCeti.ExteriorAlgebra.algebraMap_mem_restrictScalarsIntegerGrading_zero
+          (S := R) (M := Ω[S⁄R]) (δ s))
       (fun ω ↦ by
         simpa using TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one (δ.kaehlerLieDeriv hδ ω))
-      (mem_grading_iff.mp hx)
+      (TauCeti.ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp hx)
 
 /-- `δ.deRhamLieDeriv hδ` commutes with the grade involution on `ExteriorAlgebra S Ω[S⁄R]`. -/
 theorem deRhamLieDeriv_involute (δ : Derivation k S S)
@@ -180,7 +184,8 @@ theorem deRhamLieDeriv_involute (δ : Derivation k S S)
       involute (Q := (0 : QuadraticForm S Ω[S⁄R])) (δ.deRhamLieDeriv hδ x) := by
   simpa using ExteriorAlgebra.map_involute_of_map_mem_integerGrading (δ.deRhamLieDeriv hδ)
     0 (fun hx ↦ by
-      simpa using mem_grading_iff.mp (δ.deRhamLieDeriv_mem_grading hδ (mem_grading_iff.mpr hx))) x
+      simpa using δ.deRhamLieDeriv_mem_grading hδ
+        (TauCeti.ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mpr hx)) x
 
 /-- **The exterior derivative commutes with the Lie derivative** on `ExteriorAlgebra S Ω[S⁄R]`. -/
 theorem extDeriv_deRhamLieDeriv (δ : Derivation k S S)

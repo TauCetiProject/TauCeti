@@ -97,7 +97,10 @@ private def extDerivPair (c : ModuleConnection d M)
         rw [LinearMap.mulRight_add, LinearMap.lTensor_add, LinearMap.add_apply, map_add, tmul_add]
         abel }
   map_zero' := by ext; simp
-  map_add' m m' := by ext; simp [add_tmul]; abel
+  map_add' m m' := by
+    ext
+    simp only [map_add, add_tmul, AddMonoidHom.coe_mk, ZeroHom.coe_mk, AddMonoidHom.add_apply]
+    abel
 
 private theorem extDerivPair_apply (c : ModuleConnection d M) (m : M) (ξ : ExteriorAlgebra A Ω) :
     extDerivPair c D m ξ =
@@ -172,8 +175,8 @@ theorem extDeriv_tmul (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (m : M)
 /-- In degree zero the exterior derivative of a connection is the connection itself. -/
 theorem extDeriv_tmul_one (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (m : M) :
     c.extDeriv hD (m ⊗ₜ 1) = (ExteriorAlgebra.ι A).lTensor M (c m) := by
-  rw [extDeriv_tmul, hD.map_one, tmul_zero, add_zero, LinearMap.mulRight_one, LinearMap.lTensor_id,
-    LinearMap.id_apply]
+  rw [extDeriv_tmul, hD.map_one_eq_zero, tmul_zero, add_zero, LinearMap.mulRight_one,
+    LinearMap.lTensor_id, LinearMap.id_apply]
 
 /-- **The graded Leibniz rule** for the exterior derivative of a connection:
 `d∇ (x ∧ ξ) = d∇ x ∧ ξ + (-1) ^ |x| x ∧ D ξ`, the sign given by the grade involution. -/
@@ -204,7 +207,7 @@ theorem extDeriv_smul (c : ModuleConnection d M) (hD : d.IsExtDeriv D) (a : A)
       a • y = (LinearMap.mulRight A (algebraMap A (ExteriorAlgebra A Ω) a)).lTensor M y := by
     rw [Algebra.mulRight_algebraMap, LinearMap.lTensor_smul, LinearMap.lTensor_id,
       LinearMap.smul_apply, LinearMap.id_apply]
-  rw [h, extDeriv_mulRight, hD.map_algebraMap, ← h]
+  rw [h, extDeriv_mulRight, hD.map_algebraMap_eq_ι, ← h]
 
 /-- The *curvature* `K = d∇ ∘ ∇ : M → M ⊗ ⋀Ω` of a connection, which takes values in forms of
 degree two. Unlike `∇` and `d∇`, it is `A`-linear. -/
@@ -325,9 +328,8 @@ theorem IsHorizontal.rTensor_extDeriv {c : ModuleConnection d M} {c' : ModuleCon
       c'.extDeriv hD (f.rTensor (ExteriorAlgebra A Ω) x) := by
   induction x using TensorProduct.inductionOn with
   | tmul m ξ =>
-    rw [extDeriv_tmul, map_add, ← LinearMap.lTensor_rTensor_comm,
-      ← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_tmul, LinearMap.rTensor_tmul,
-      extDeriv_tmul, (isHorizontal_iff c c' f).mp hf m]
+    simp only [extDeriv_tmul, map_add, ← LinearMap.lTensor_rTensor_comm, LinearMap.rTensor_tmul,
+      (isHorizontal_iff c c' f).mp hf m]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Horizontal maps commute with the curvatures of the connections. -/

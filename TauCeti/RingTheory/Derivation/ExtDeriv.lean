@@ -38,8 +38,7 @@ connection.
 * `Derivation.IsExtDeriv.leibniz_involute`: the graded Leibniz rule
   `D (x * y) = D x * y + involute x * D y` for all `x`, not only homogeneous ones.
 * `Derivation.IsExtDeriv.map_mem_exteriorPower`: `D` maps `⋀ⁿΩ` into `⋀ⁿ⁺¹Ω`.
-* `Derivation.IsExtDeriv.map_one`, `Derivation.IsExtDeriv.map_ι_apply`: `D` kills `1` and the
-  exact `1`-forms `d a`.
+* `Derivation.IsExtDeriv.map_ι_apply`: `D` kills the exact `1`-forms `d a`.
 * `Derivation.IsExtDeriv.leibniz_smul`: the Leibniz rule `D (a • x) = da ∧ x + a • D x` for a
   function `a`.
 -/
@@ -74,8 +73,7 @@ theorem isDGAlgebra_restrictScalarsIntegerGrading
     exact map_mem hx
   sq_zero := sq_zero
   leibniz hx y := by
-    rw [leibniz, involute_of_mem_integerGrading (mem_restrictScalarsIntegerGrading_iff.mp hx),
-      smul_mul_assoc]
+    rw [leibniz, involute_of_mem_restrictScalarsIntegerGrading hx, smul_mul_assoc]
 
 end TauCeti.ExteriorAlgebra
 
@@ -88,7 +86,8 @@ structure IsExtDeriv (d : Derivation R A Ω)
     (D : ExteriorAlgebra A Ω →ₗ[R] ExteriorAlgebra A Ω) : Prop
     extends TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R A Ω) D where
   /-- On functions the exterior derivative is `d`. -/
-  map_algebraMap (a : A) : D (algebraMap A (ExteriorAlgebra A Ω) a) = ExteriorAlgebra.ι A (d a)
+  map_algebraMap_eq_ι (a : A) :
+    D (algebraMap A (ExteriorAlgebra A Ω) a) = ExteriorAlgebra.ι A (d a)
 
 namespace IsExtDeriv
 
@@ -101,8 +100,7 @@ theorem leibniz_involute (hD : d.IsExtDeriv D) (x y : ExteriorAlgebra A Ω) :
   induction x using DirectSum.Decomposition.inductionOn (restrictScalarsIntegerGrading R A Ω) with
   | zero => simp
   | homogeneous x =>
-    rw [hD.leibniz x.property,
-      involute_of_mem_integerGrading (mem_restrictScalarsIntegerGrading_iff.mp x.property),
+    rw [hD.leibniz x.property, involute_of_mem_restrictScalarsIntegerGrading x.property,
       smul_mul_assoc]
   | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']; abel
 
@@ -113,18 +111,14 @@ theorem map_mem_exteriorPower (hD : d.IsExtDeriv D) {n : ℕ} {x : ExteriorAlgeb
     integerGrading_natCast])
   rwa [mem_restrictScalarsIntegerGrading_iff, ← Nat.cast_succ, integerGrading_natCast] at h
 
-/-- An exterior derivative kills `1`. -/
-theorem map_one (hD : d.IsExtDeriv D) : D 1 = 0 :=
-  hD.map_one_eq_zero
-
 /-- An exterior derivative kills the exact `1`-forms `d a`. -/
 theorem map_ι_apply (hD : d.IsExtDeriv D) (a : A) : D (ExteriorAlgebra.ι A (d a)) = 0 := by
-  rw [← hD.map_algebraMap, hD.sq_zero]
+  rw [← hD.map_algebraMap_eq_ι, hD.sq_zero]
 
 /-- The Leibniz rule for multiplication by a function: `D (a • x) = da ∧ x + a • D x`. -/
 theorem leibniz_smul (hD : d.IsExtDeriv D) (a : A) (x : ExteriorAlgebra A Ω) :
     D (a • x) = ExteriorAlgebra.ι A (d a) * x + a • D x := by
-  rw [Algebra.smul_def, hD.leibniz_involute, hD.map_algebraMap, AlgHom.commutes,
+  rw [Algebra.smul_def, hD.leibniz_involute, hD.map_algebraMap_eq_ι, AlgHom.commutes,
     ← Algebra.smul_def]
 
 end IsExtDeriv

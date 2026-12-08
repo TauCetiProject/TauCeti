@@ -319,7 +319,7 @@ variable (K A) in
 extending the universal derivation `d K A`. -/
 theorem isExtDeriv_extDeriv : (d K A).IsExtDeriv (extDeriv K A) where
   toIsDGAlgebra := isDGAlgebra K A
-  map_algebraMap := extDeriv_algebraMap
+  map_algebraMap_eq_ι := extDeriv_algebraMap
 
 /-- **Uniqueness of the exterior derivative**: a `K`-linear endomorphism of `⋀_A Ω¹_A` that is
 the universal derivation in degree zero, kills `d (d a)`, and satisfies the graded Leibniz rule is
