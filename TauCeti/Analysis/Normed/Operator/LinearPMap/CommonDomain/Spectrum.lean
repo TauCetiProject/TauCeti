@@ -61,7 +61,9 @@ Over `ℝ`, the eigenvalues of the pencil `B x = c ι x`, the `c` at which `B - 
 kernel, are finitely many in a bounded set
 (`ContinuousLinearMap.finite_inter_support_finrank_ker_sub_smul`), so the number of eigenvalues in
 a bounded open interval, counted with multiplicity, is a finite sum. It vanishes on an interval
-without eigenvalues (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero`), is the
+without eigenvalues (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero`, and in
+either order between two points joined by invertible shifts,
+`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero`), is the
 multiplicity of the only eigenvalue on an interval with one
 (`ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_finrank`), and is
 additive at a point that is not an eigenvalue
@@ -369,6 +371,17 @@ theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero {x y : ℝ}
     (h : ∀ c ∈ Ioo x y, (B - c • ι).ker = ⊥) :
     ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
   finsum_mem_eq_zero_of_forall_eq_zero fun c hc ↦ finrank_ker_sub_smul_eq_zero (h c hc)
+
+/-- There are no eigenvalues of the pencil `B x = c ι x` strictly between `x` and `y`, in either
+order, if every shift `B - c ι` with `c` between `x` and `y` is invertible. -/
+theorem finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero {x y : ℝ}
+    (h : ∀ c ∈ uIcc x y, (B - c • ι).IsInvertible) :
+    ∑ᶠ c ∈ Ioo x y, (finrank ℝ (B - c • ι).ker : ℤ) = 0 ∧
+      ∑ᶠ c ∈ Ioo y x, (finrank ℝ (B - c • ι).ker : ℤ) = 0 :=
+  ⟨finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective,
+    finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
+      LinearMap.ker_eq_bot.2 (h c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)).injective⟩
 
 /-- **A single eigenvalue in an interval.** If `c ∈ (x, y)` is the only possible eigenvalue of the
 pencil `B x = c ι x` in `(x, y)`, the number of eigenvalues in `(x, y)`, counted with multiplicity,
