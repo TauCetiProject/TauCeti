@@ -101,8 +101,9 @@ theorem finprod_normUnits_tameValue_map_algebraMap_left (hK : IsFunctionField k 
   have hfactor (P : Place k K) :
       Algebra.normUnits k (P.tameValue (Units.map (algebraMap k K : k →* K) c) g) =
         c ^ (D P * P.degree) := by
-    rw [tameValue_map_algebraMap_left, map_zpow, Algebra.normUnits_unitsMap_algebraMap,
-      ← degree_eq_finrank, ← zpow_natCast, ← zpow_mul, mul_comm]
+    rw [tameValue_map_algebraMap_left, map_zpow, ← residueUnit_map_algebraMap,
+      normUnits_residueUnit_eq_normResidueOrOne, normResidueOrOne_map_algebraMap, ← zpow_natCast,
+      ← zpow_mul, mul_comm]
     congr 2
     exact (Divisor.coeff_principal hK g P).symm
   have hsum (s : Finset (Place k K)) (a : Place k K → ℤ) :

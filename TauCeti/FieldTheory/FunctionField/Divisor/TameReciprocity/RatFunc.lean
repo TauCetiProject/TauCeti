@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Divisor.TameReciprocity.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
-public import TauCeti.FieldTheory.FunctionField.Place.WeilReciprocity
 public import TauCeti.FieldTheory.RatFunc.Units
 
 /-!
@@ -127,7 +127,7 @@ private theorem coe_normUnits_tameValue_infty {q r : k[X]} (hq : q.Monic) (hr : 
   obtain ⟨hord, hone⟩ := ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one
     (hr.pow q.natDegree) (hq.pow r.natDegree) (by rw [hr.natDegree_pow, hq.natDegree_pow, mul_comm])
   have hneg : (infty k).normResidueOrOne (-1) = -1 := by
-    simpa using normResidueOrOne_infty_map_algebraMap (k := k) (-1)
+    simpa [degree_infty] using normResidueOrOne_map_algebraMap (infty k) (-1 : kˣ)
   rw [← normResidueOrOne_tameUnit, htame,
     normResidueOrOne_mul (ord_zpow_eq_zero (by simp [ord_neg]) _) hord, hone, mul_one,
     normResidueOrOne_zpow, hneg, zpow_natCast]
@@ -176,8 +176,9 @@ private theorem finprod_normUnits_tameValue_polyUnit {q r : k[X]} (hq : q.Monic)
     coe_normUnits_tameValue_infty hq hr, Units.val_one, resultant_comm r q, mul_comm r.natDegree]
   have := resultant_ne_zero q r ((hqi.coprime_iff_not_dvd).2 fun h ↦
     hqr (hqi.associated_of_dvd hri h))
-  field_simp
-  rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+  -- `Res(q, r)` cancels, leaving the sign `(-1) ^ (m n)` twice
+  rw [mul_assoc, mul_left_comm, inv_mul_cancel_left₀ this, ← pow_add,
+    Even.neg_one_pow ⟨_, rfl⟩]
 
 /-- **Weil reciprocity for the tame symbol on the rational function field.** For nonzero
 `f, g ∈ k(x)`, the product over all places `P` of `k(x) / k` of the norms

@@ -48,6 +48,8 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   `TauCeti.Place.normResidueOrOne_of_ord_ne_zero`: the two branches of the total extension.
 * `TauCeti.Place.normUnits_residueUnit_eq_normResidueOrOne`: the norm of the residue of a unit at
   `P` is its total local factor.
+* `TauCeti.Place.normResidueOrOne_map_algebraMap`: the local factor of a nonzero constant `c` is
+  `c ^ deg P`.
 * `TauCeti.Place.ord_mul_eq_zero`, `ord_inv_eq_zero` and `ord_div_eq_zero`
   (in `Place/Basic.lean`): admissibility is a subgroup condition on `Fˣ`. They are public because
   `residueUnit` carries its admissibility proof as an argument, so a law about `f * g`, `f⁻¹` or
@@ -232,6 +234,13 @@ theorem residueUnit_map_algebraMap (P : Place k F) (c : kˣ) :
   ext
   simp only [coe_residueUnit, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_residueField]
   exact congrArg _ (Subtype.ext (IsScalarTower.algebraMap_apply k P.integers F (c : k)))
+
+/-- **The local factor of a nonzero constant `c ∈ kˣ` is `c ^ deg P`**: its residue is `c`, whose
+norm from the residue field is `c ^ [k(P) : k]`. -/
+theorem normResidueOrOne_map_algebraMap (P : Place k F) (c : kˣ) :
+    P.normResidueOrOne (Units.map (algebraMap k F : k →* F) c) = c ^ P.degree := by
+  rw [← normUnits_residueUnit_eq_normResidueOrOne (by simp), residueUnit_map_algebraMap,
+    Algebra.normUnits_unitsMap_algebraMap, degree_eq_finrank]
 
 /-- **The residue inverts with the function**: `f⁻¹(P) = f(P)⁻¹`. -/
 @[simp]
