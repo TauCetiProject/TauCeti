@@ -57,6 +57,8 @@ classes `uᵢ` of the coordinate characters, which generate the cohomology of `B
   continuous on total spaces.
 * `TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass_eq_tautological`: `c₁` of the Hopf line
   is `c₁(O(-1))`.
+* `TauCeti.ComplexProjectiveSpace.singularCohomologyMap_hopfLineFirstChernClass`: the pullback of
+  `c₁` of the Hopf line along any map `f` to `CPⁿ` is the pullback of `c₁(O(-1))` along `f`.
 * `characterFirstChernClass_torusModel_torusCoordinate_eq_tautological`, in the namespace
   `TauCeti.ComplexProjectiveSpace`: the line of the coordinate character `χᵢ` on the finite torus
   model has the class of `pᵢ^* O(-1)`.
@@ -207,9 +209,10 @@ theorem hopfLineFirstChernClass_eq_tautological :
   exact complexEulerClass_eq_singularCohomologyMap_of_fiberwise _ _
     (continuous_hopfLineEquivTautological n)
 
-/-- The pullback of the first Chern class of the Hopf line along a map `f` to `CPⁿ` is the
-pullback of `c₁(O(-1))` along `f` followed by `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)`. -/
-private theorem singularCohomologyMap_hopfLineFirstChernClass {X : Type} [TopologicalSpace X]
+/-- **The pulled back Hopf-line class is a tautological class**: the pullback of the first Chern
+class of the Hopf line along a map `f` to `CPⁿ` is the pullback of `c₁(O(-1))` along `f` followed
+by `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)`. -/
+theorem singularCohomologyMap_hopfLineFirstChernClass {X : Type} [TopologicalSpace X]
     (f : C(X, ComplexProjectiveSpace n)) :
     TopCat.singularCohomologyMap (TopCat.ofHom f) 2 (hopfLineFirstChernClass n) =
       TopCat.singularCohomologyMap
