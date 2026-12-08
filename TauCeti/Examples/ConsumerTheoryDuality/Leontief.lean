@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ConsumerTheoryDuality.Slutsky
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Topology.Order.Lattice
+import TauCeti.Analysis.Calculus.FDeriv.Div
 import TauCeti.ConsumerTheoryDuality.Shephard
 import TauCeti.Data.Matrix.DotProduct
 
@@ -29,9 +29,12 @@ differentiability of the utility. At prices `p` with positive coordinates, write
   nonnegative prices.
 * `hasFDerivAt_expenditure_leontief`: Shephard's lemma applies with no differentiability of
   `leontief`, and the gradient of `e(·, ū)` is the Hicksian bundle `(ū, …, ū)`.
-* `fderiv_indirectUtility_leontief_apply`: at income `m > 0` the indirect utility is
-  differentiable in prices and income jointly, with `∂v/∂pⱼ = -m / P²` and `∂v/∂m = 1 / P`; so
-  `-(∂v/∂pⱼ)/(∂v/∂m) = m / P` recovers the demand, as Roy's identity says.
+* `hasFDerivAt_indirectUtility_leontief`, `fderiv_indirectUtility_leontief_apply`: at income
+  `m > 0` the indirect utility is differentiable in prices and income jointly, with
+  `∂v/∂pⱼ = -m / P²` and `∂v/∂m = 1 / P`; so `-(∂v/∂pⱼ)/(∂v/∂m) = m / P` recovers the demand, as
+  Roy's identity says.
+* `hasFDerivAt_leontiefDemand`: where `P ≠ 0` the demand function `leontiefDemand` is
+  differentiable in prices and income jointly.
 * `slutskyMatrix_leontiefDemand`: the Slutsky matrix of the demand function `leontiefDemand` is
   `0`, matching the Hicksian demand `(ū, …, ū)`, which does not depend on the prices. For one good
   this is the Slutsky matrix `-m / p² + (m / p)(1 / p) = 0` of the demand `m / p`.
@@ -70,43 +73,58 @@ theorem leontiefDemand_apply (q : ι → ℝ) (m : ℝ) (i : ι) :
 
 variable {p : ι → ℝ}
 
-/-- Where the total price `∑ i, p i` is nonzero, `(q, m) ↦ m / ∑ i, q i` has at `(p, m)` a
-derivative sending `(w, s)` to `s / P - m (∑ i, w i) / P²`. -/
-private theorem exists_hasFDerivAt_div_sum (hP : ∑ i, p i ≠ 0) (m : ℝ) :
-    ∃ L : (ι → ℝ) × ℝ →L[ℝ] ℝ, HasFDerivAt (fun r : (ι → ℝ) × ℝ => r.2 / ∑ i, r.1 i) L (p, m) ∧
-      ∀ w s, L (w, s) = s / ∑ i, p i - m * (∑ i, w i) / (∑ i, p i) ^ 2 := by
-  -- The total price `r ↦ ∑ i, r.1 i` is a continuous linear map.
-  let S : (ι → ℝ) × ℝ →L[ℝ] ℝ :=
-    ∑ i, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
-      (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ)
-  have hS : ∀ r : (ι → ℝ) × ℝ, S r = ∑ i, r.1 i := fun r => by simp [S]
-  have hSd : HasFDerivAt (fun r : (ι → ℝ) × ℝ => ∑ i, r.1 i) S (p, m) := by
-    rw [← funext hS]
-    exact S.hasFDerivAt
-  have hsnd : HasFDerivAt (Prod.snd : (ι → ℝ) × ℝ → ℝ) (ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ)
-      (p, m) := hasFDerivAt_snd
-  refine ⟨_, (hsnd.mul ((hasFDerivAt_inv hP).comp (p, m) hSd)).congr_of_eventuallyEq
-    (Eventually.of_forall fun r => div_eq_mul_inv _ _), fun w s => ?_⟩
-  simp only [add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply,
-    ContinuousLinearMap.coe_snd', Function.comp_apply, hS, smul_eq_mul]
-  field_simp
-  ring
+/-- The total price `r ↦ ∑ i, r.1 i` is the continuous linear map `∑ i, proj i ∘ fst`, so it is
+its own derivative. -/
+private theorem hasFDerivAt_sum_fst (x : (ι → ℝ) × ℝ) :
+    HasFDerivAt (fun r : (ι → ℝ) × ℝ => ∑ i, r.1 i)
+      (∑ i, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+        (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ)) x := by
+  convert ContinuousLinearMap.hasFDerivAt _ using 1
+  ext r
+  simp
 
-/-- Where the total price is nonzero, the Leontief demand function is differentiable in prices
-and income jointly, and its derivative sends `(w, s)` to the bundle with every coordinate
+/-- Where the total price `P = ∑ i, p i` is nonzero, `(q, m) ↦ m / ∑ i, q i` has at `(p, m)` the
+quotient-rule derivative `P⁻¹ (snd - (m / P) ∑ i, proj i ∘ fst)`. -/
+private theorem hasFDerivAt_div_sum (hP : ∑ i, p i ≠ 0) (m : ℝ) :
+    HasFDerivAt (fun r : (ι → ℝ) × ℝ => r.2 / ∑ i, r.1 i)
+      ((∑ i, p i)⁻¹ • (ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ - (m / ∑ i, p i) •
+        ∑ i, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+          (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ))) (p, m) :=
+  HasFDerivAt.fun_div (f := Prod.snd) (g := fun r : (ι → ℝ) × ℝ => ∑ i, r.1 i) hasFDerivAt_snd
+    (hasFDerivAt_sum_fst (p, m)) hP
+
+/-- The quotient-rule derivative of `(q, m) ↦ m / ∑ i, q i` at `(p, m)` sends `(w, s)` to
 `s / P - m (∑ i, w i) / P²`. -/
+private theorem divSum_fderiv_apply (hP : ∑ i, p i ≠ 0) (m : ℝ) (w : ι → ℝ) (s : ℝ) :
+    ((∑ i, p i)⁻¹ • (ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ - (m / ∑ i, p i) •
+        ∑ i, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+          (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ))) (w, s) =
+      s / ∑ i, p i - m * (∑ i, w i) / (∑ i, p i) ^ 2 := by
+  simp only [smul_apply, sub_apply, FunLike.coe_sum, Finset.sum_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.proj_apply,
+    ContinuousLinearMap.coe_snd', smul_eq_mul]
+  field_simp
+
+/-- **The derivative of the Leontief demand function.** Where the total price `P = ∑ i, p i` is
+nonzero, the Leontief demand function is differentiable in prices and income jointly at `(p, m)`,
+with every coordinate having derivative `P⁻¹ (snd - (m / P) ∑ i, proj i ∘ fst)`. -/
+theorem hasFDerivAt_leontiefDemand (hP : ∑ i, p i ≠ 0) (m : ℝ) :
+    HasFDerivAt (Function.uncurry leontiefDemand)
+      (ContinuousLinearMap.pi fun _ : ι => (∑ i, p i)⁻¹ • (ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ -
+        (m / ∑ i, p i) • ∑ i, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+          (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ))) (p, m) := by
+  have : Function.uncurry (leontiefDemand (ι := ι)) = fun r _ => r.2 / ∑ j, r.1 j :=
+    funext fun r => leontiefDemand_def r.1 r.2
+  rw [this]
+  exact hasFDerivAt_pi.2 fun _ => hasFDerivAt_div_sum hP m
+
+/-- Where the total price is nonzero, the derivative of the Leontief demand function at `(p, m)`
+sends `(w, s)` to the bundle with every coordinate `s / P - m (∑ i, w i) / P²`. -/
 theorem fderiv_leontiefDemand_apply (hP : ∑ i, p i ≠ 0) (m : ℝ) (w : ι → ℝ) (s : ℝ) (i : ι) :
     fderiv ℝ (Function.uncurry leontiefDemand) (p, m) (w, s) i =
       s / ∑ i, p i - m * (∑ i, w i) / (∑ i, p i) ^ 2 := by
-  obtain ⟨L, hL, hLws⟩ := exists_hasFDerivAt_div_sum hP m
-  have hd : HasFDerivAt (Function.uncurry (leontiefDemand (ι := ι)))
-      (ContinuousLinearMap.pi fun _ : ι => L) (p, m) := by
-    have : Function.uncurry (leontiefDemand (ι := ι)) = fun r _ => r.2 / ∑ j, r.1 j :=
-      funext fun r => leontiefDemand_def r.1 r.2
-    rw [this]
-    exact hasFDerivAt_pi.2 fun _ => hL
-  rw [hd.fderiv, ContinuousLinearMap.pi_apply, hLws]
+  rw [(hasFDerivAt_leontiefDemand hP m).fderiv, ContinuousLinearMap.pi_apply,
+    divSum_fderiv_apply hP]
 
 /-- **The Slutsky matrix of Leontief demand vanishes.** Where the total price is nonzero, the
 Slutsky matrix of `leontiefDemand` is `0`: perfect complements have no substitution effect. -/
@@ -217,16 +235,15 @@ theorem hasFDerivAt_expenditure_leontief (hp : ∀ i, 0 < p i) {ū : ℝ} (hū :
     (hicksianDemand_leontief hp hū)
 
 /-- **The derivative of the Leontief indirect utility.** At prices with positive coordinates and
-income `m > 0`, the indirect utility is differentiable in prices and income jointly, and its
-derivative sends `(w, s)` to `s / P - m (∑ i, w i) / P²`. In particular `∂v/∂pⱼ = -m / P²` and
-`∂v/∂m = 1 / P`, so `-(∂v/∂pⱼ)/(∂v/∂m) = m / P` is the demanded amount of good `j`, as Roy's
-identity says. -/
-theorem fderiv_indirectUtility_leontief_apply (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) (w : ι → ℝ)
-    (s : ℝ) :
-    fderiv ℝ (Function.uncurry (indirectUtility leontief)) (p, m) (w, s) =
-      s / ∑ i, p i - m * (∑ i, w i) / (∑ i, p i) ^ 2 := by
+income `m > 0`, the indirect utility is differentiable in prices and income jointly, with
+derivative `P⁻¹ (snd - (m / P) ∑ i, proj i ∘ fst)` at `(p, m)`, the derivative of
+`(q, m) ↦ m / ∑ i, q i`. -/
+theorem hasFDerivAt_indirectUtility_leontief (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) :
+    HasFDerivAt (Function.uncurry (indirectUtility leontief))
+      ((∑ i, p i)⁻¹ • (ContinuousLinearMap.snd ℝ (ι → ℝ) ℝ - (m / ∑ i, p i) •
+        ∑ i, (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).comp
+          (ContinuousLinearMap.fst ℝ (ι → ℝ) ℝ))) (p, m) := by
   have hP : ∑ i, p i ≠ 0 := (Finset.sum_pos (fun i _ => hp i) Finset.univ_nonempty).ne'
-  obtain ⟨L, hL, hLws⟩ := exists_hasFDerivAt_div_sum hP m
   -- Near `(p, m)` the prices stay positive and the income positive.
   have hev : ∀ᶠ r : (ι → ℝ) × ℝ in 𝓝 (p, m),
       Function.uncurry (indirectUtility leontief) r = r.2 / ∑ i, r.1 i := by
@@ -238,6 +255,17 @@ theorem fderiv_indirectUtility_leontief_apply (hp : ∀ i, 0 < p i) {m : ℝ} (h
       continuous_snd.continuousAt.eventually (eventually_gt_nhds hm)
     filter_upwards [hq, hm'] with r hr hr'
     exact indirectUtility_leontief hr hr'.le
-  rw [(hL.congr_of_eventuallyEq hev).fderiv, hLws]
+  exact (hasFDerivAt_div_sum hP m).congr_of_eventuallyEq hev
+
+/-- **The partial derivatives of the Leontief indirect utility.** At prices with positive
+coordinates and income `m > 0`, the derivative of the indirect utility at `(p, m)` sends `(w, s)`
+to `s / P - m (∑ i, w i) / P²`. In particular `∂v/∂pⱼ = -m / P²` and `∂v/∂m = 1 / P`, so
+`-(∂v/∂pⱼ)/(∂v/∂m) = m / P` is the demanded amount of good `j`, as Roy's identity says. -/
+theorem fderiv_indirectUtility_leontief_apply (hp : ∀ i, 0 < p i) {m : ℝ} (hm : 0 < m) (w : ι → ℝ)
+    (s : ℝ) :
+    fderiv ℝ (Function.uncurry (indirectUtility leontief)) (p, m) (w, s) =
+      s / ∑ i, p i - m * (∑ i, w i) / (∑ i, p i) ^ 2 := by
+  rw [(hasFDerivAt_indirectUtility_leontief hp hm).fderiv,
+    divSum_fderiv_apply (Finset.sum_pos (fun i _ => hp i) Finset.univ_nonempty).ne']
 
 end TauCeti.ConsumerTheoryDuality.Examples
