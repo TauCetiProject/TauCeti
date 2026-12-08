@@ -465,7 +465,7 @@ variable {R : Type*} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R] {n : Typ
 
 /-- Over a principal ideal domain, for every square matrix `N` there is `U ∈ GL_n(R)` whose
 conjugated idempotents `U eᵢᵢ U⁻¹` preserve the column span of `N`: `U eᵢᵢ U⁻¹ N = N Y` for some
-`Y` over `R`. The columns of `U` are a Smith normal form basis of `Rⁿ` adapted to that span. -/
+`Y` over `R`. -/
 theorem exists_forall_exists_mul_eq_mul_single_mul (N : Matrix n n R) :
     ∃ U : GL n R, ∀ i, ∃ Y : Matrix n n R,
       N * Y = (U : Matrix n n R) * single i i 1 * ((U⁻¹ : GL n R) : Matrix n n R) * N := by
