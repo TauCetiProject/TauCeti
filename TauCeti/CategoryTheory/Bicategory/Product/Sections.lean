@@ -46,6 +46,8 @@ theorem sectL_mapComp_eqToIso (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 
   rw [sectL_mapComp_hom, eqToIso.hom]
   apply CategoryTheory.Prod.hom_ext
   · rw [CategoryTheory.eqToHom_fst]
+    -- The moving component is Iso.refl; its projected equality proof is reflexive.
+    -- Both sides therefore reduce definitionally to the identity two-cell.
     rfl
   · rw [CategoryTheory.eqToHom_snd]
     -- The generated compositor formula normalizes the fixed left unitor to the
@@ -74,6 +76,8 @@ theorem sectR_mapComp_eqToIso (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 
     have unitor : (ρ_ (𝟙 a)) = eqToIso p := Iso.ext h
     rw [unitor, eqToIso.inv]
   · rw [CategoryTheory.eqToHom_snd]
+    -- The moving component is Iso.refl; its projected equality proof is reflexive.
+    -- Both sides therefore reduce definitionally to the identity two-cell.
     rfl
 
 /-- The canonical left section is strict when the fixed object's identity
@@ -101,25 +105,11 @@ theorem sectLStrict_toStrictlyUnitaryPseudofunctor
     (h : (λ_ (𝟙 c)).hom = (eqToIso p).hom) :
     (sectLStrict (B := B) c p h).toStrictlyUnitaryPseudofunctor = sectL B c := (rfl)
 
-/-- Forgetting the strict left section also retains the canonical pseudofunctor. -/
-theorem sectLStrict_toPseudofunctor (c : C) (p : (𝟙 c : c ⟶ c) ≫ 𝟙 c = 𝟙 c)
-    (h : (λ_ (𝟙 c)).hom = (eqToIso p).hom) :
-    (sectLStrict (B := B) c p h).toPseudofunctor = (sectL B c).toPseudofunctor :=
-  congrArg StrictlyUnitaryPseudofunctor.toPseudofunctor
-    (sectLStrict_toStrictlyUnitaryPseudofunctor c p h)
-
 /-- The strict right section retains Mathlib's entire strictly unitary section. -/
 @[simp]
 theorem sectRStrict_toStrictlyUnitaryPseudofunctor
     (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 a)
     (h : (ρ_ (𝟙 a)).hom = (eqToIso p).hom) :
     (sectRStrict (C := C) a p h).toStrictlyUnitaryPseudofunctor = sectR a C := (rfl)
-
-/-- Forgetting the strict right section also retains the canonical pseudofunctor. -/
-theorem sectRStrict_toPseudofunctor (a : B) (p : (𝟙 a : a ⟶ a) ≫ 𝟙 a = 𝟙 a)
-    (h : (ρ_ (𝟙 a)).hom = (eqToIso p).hom) :
-    (sectRStrict (C := C) a p h).toPseudofunctor = (sectR a C).toPseudofunctor :=
-  congrArg StrictlyUnitaryPseudofunctor.toPseudofunctor
-    (sectRStrict_toStrictlyUnitaryPseudofunctor a p h)
 
 end CategoryTheory.Bicategory.Prod
