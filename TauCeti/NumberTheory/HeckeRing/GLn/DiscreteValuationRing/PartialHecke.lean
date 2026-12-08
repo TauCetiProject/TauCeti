@@ -70,6 +70,9 @@ functions.
   fixing `e_0, …, e_{r-1}`.
 * `HeckeRing.GLn.partialCosets_zero_left`, `HeckeRing.GLn.partialCosets_zero_right`,
   `HeckeRing.GLn.partialCosets_eq_empty`: the cases `r = 0`, `j = 0`, and `r ≥ n`, `j > 0`.
+* `HeckeRing.GLn.partialCosets_eq_partialMinusculeCosets`: for `j ≤ n` the partial cosets are
+  `HeckeRing.GLn.partialMinusculeCosets`, described through `g⁻¹`; unlike those, they are empty for
+  `j > n`, so that the hyperplane count holds for every `j`.
 * `HeckeRing.GLn.inv_diagGL_mulSingle_mul_mem_partialCosets_iff`: dividing the row `r` by `ϖ`.
 * `Representation.partialHeckeOperator_hyperplane_count`: the hyperplane count.
 
