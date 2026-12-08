@@ -7,8 +7,6 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
-public import Mathlib.LinearAlgebra.Span.Basic
-public import Mathlib.Algebra.Module.Torsion.Free
 
 /-!
 # Invariant subsets: intersections, complements and faithful actions
@@ -29,28 +27,16 @@ elements of a monoid on which a group acts by automorphisms, and the nonzero ele
 additive monoid on which a group acts by additive automorphisms; for the units of a monoid the
 latter is `Units.nonZeroSubMul` (`SubMulAction.complFixedPoint_units_zero`).
 
-Restricting a faithful action to an invariant subset need not stay faithful. This file records
-two cases in which it does.
-
-* A faithful left-cancellative action remains faithful on the complement of a fixed point
-  (`SubMulAction.complFixedPoint.faithfulSMul`): its elements are determined by their values away
-  from the fixed point, since they all fix it. In particular, the stabilizer of a point `a` in a
-  faithful group action acts faithfully on `SubMulAction.ofStabilizer G a`
-  (`SubMulAction.ofStabilizer.faithfulSMul`).
-* An additive action commuting with scalar multiplication is determined on the span of an
-  invariant subset. Consequently, restricting a faithful action to a spanning invariant subset
-  remains faithful (`SubMulAction.faithfulSMul_of_span_eq_top`). The acting type needs no monoid
-  structure.
+Restricting a faithful left-cancellative action to the complement of a fixed point preserves
+faithfulness (`SubMulAction.complFixedPoint.faithfulSMul`): its elements are determined by their
+values away from the fixed point, since they all fix it. In particular, the stabilizer of a point
+`a` in a faithful group action acts faithfully on `SubMulAction.ofStabilizer G a`
+(`SubMulAction.ofStabilizer.faithfulSMul`).
 
 For a subgroup `H` of `G` and an `H`-invariant subset `S` of `X`, the stabilizer in `H` of a point
 of `S` is the pullback of its stabilizer in `G` (`SubMulAction.stabilizer_eq_subgroupOf`). When
 the stabilizer in `G` lies in `H`, it is trivial in `H` exactly when it is trivial in `G`
 (`SubMulAction.stabilizer_eq_bot_iff`).
-
-The units of a ring without zero divisors act freely on the nonzero vectors of a torsion-free
-module, Mathlib's `Units.nonZeroSubMul` (`Units.isCancelSMul_nonZero`): `a • v = b • v` with
-`v ≠ 0` forces `a = b`. This covers the units of a division ring acting on the nonzero vectors of
-any module.
 -/
 
 public section
@@ -95,8 +81,10 @@ is carried to any other by some scalar. -/
 any element of `p` is carried to any other by some scalar. -/]
 theorem isPretransitive_iff {R M : Type*} [SMul R M] {p : SubMulAction R M} :
     MulAction.IsPretransitive R p ↔ ∀ x y : M, x ∈ p → y ∈ p → ∃ r : R, r • x = y :=
-  ⟨fun h x y hx hy ↦ (h.exists_smul_eq ⟨x, hx⟩ ⟨y, hy⟩).imp fun _ hr ↦ congrArg Subtype.val hr,
-    fun h ↦ ⟨fun x y ↦ (h x y x.property y.property).imp fun _ hr ↦ Subtype.ext hr⟩⟩
+  ⟨fun h x y hx hy ↦ (h.exists_smul_eq ⟨x, hx⟩ ⟨y, hy⟩).imp fun _ hr ↦ by
+      simpa only [val_smul] using congrArg Subtype.val hr,
+    fun h ↦ ⟨fun x y ↦ (h x y x.property y.property).imp fun _ hr ↦
+      Subtype.ext (by simpa only [val_smul] using hr)⟩⟩
 
 end Pretransitive
 
@@ -130,21 +118,22 @@ theorem mem_complFixedPoint {a : α} {ha : ∀ g : M, g • a = a} {b : α} :
 
 /-- `SubMulAction.ofStabilizer` is the complement of the fixed point `a` for the action of its
 stabilizer. -/
-@[to_additive (attr := simp) /-- `SubAddAction.ofStabilizer` is the complement of the fixed point
-`a` for the action of its stabilizer. -/]
+@[to_additive /-- `SubAddAction.ofStabilizer` is the complement of the fixed point `a` for the
+action of its stabilizer. -/]
 theorem complFixedPoint_stabilizer (G : Type*) {α : Type*} [Group G] [MulAction G α] (a : α) :
     complFixedPoint (MulAction.stabilizer G a) a
         (fun g ↦ MulAction.mem_stabilizer_iff.mp g.property) =
       ofStabilizer G a :=
-  SubMulAction.ext fun _ ↦ Iff.rfl
+  SubMulAction.ext fun _ ↦ mem_complFixedPoint.trans (mem_ofStabilizer_iff G a).symm
 
 /-- For the units of a monoid acting distributively, the complement of zero is Mathlib's
 `Units.nonZeroSubMul`. -/
-@[simp]
 theorem complFixedPoint_units_zero (R B : Type*) [Monoid R] [AddCommMonoid B]
     [DistribMulAction R B] :
     complFixedPoint Rˣ (0 : B) smul_zero = Units.nonZeroSubMul R B :=
-  SubMulAction.ext fun _ ↦ Iff.rfl
+  SubMulAction.ext fun _ ↦ by
+    rw [mem_complFixedPoint]
+    exact Iff.rfl
 
 end ComplFixedPoint
 
@@ -159,7 +148,8 @@ instance complFixedPoint.faithfulSMul {M α : Type*} [SMul M α] [IsLeftCancelSM
   eq_of_smul_eq_smul {g h} hgh := eq_of_smul_eq_smul (α := α) fun x ↦ by
     by_cases hx : x = a
     · rw [hx, ha g, ha h]
-    · exact congrArg Subtype.val (hgh ⟨x, mem_complFixedPoint.mpr hx⟩)
+    · simpa only [val_smul] using
+        congrArg Subtype.val (hgh ⟨x, mem_complFixedPoint.mpr hx⟩)
 
 /-- The stabilizer of a point in a faithful group action acts faithfully on the complement of
 that point. -/
@@ -168,18 +158,6 @@ the complement of that point. -/]
 instance ofStabilizer.faithfulSMul {G α : Type*} [Group G] [MulAction G α] [FaithfulSMul G α]
     (a : α) : FaithfulSMul (MulAction.stabilizer G a) (ofStabilizer G a) :=
   complFixedPoint_stabilizer G a ▸ complFixedPoint.faithfulSMul
-
-/-- A faithful linear action remains faithful on any invariant subset spanning the module. -/
-theorem faithfulSMul_of_span_eq_top {G R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    [DistribSMul G M] [SMulCommClass G R M] [FaithfulSMul G M] (p : SubMulAction G M)
-    (hp : Submodule.span R (p : Set M) = ⊤) : FaithfulSMul G p where
-  eq_of_smul_eq_smul {g h} hgh := eq_of_smul_eq_smul (α := M) fun x ↦ by
-    have hx : x ∈ Submodule.span R (p : Set M) := hp.symm ▸ Submodule.mem_top
-    induction hx using Submodule.span_induction with
-    | mem y hy => exact congrArg Subtype.val (hgh ⟨y, hy⟩)
-    | zero => simp
-    | add y z _ _ hy hz => simp [hy, hz]
-    | smul r y _ hy => simp [smul_comm, hy]
 
 end Faithful
 
@@ -209,20 +187,3 @@ theorem stabilizer_eq_bot_iff {s : S} (hle : stabilizer G (s : X) ≤ H) :
 end Stabilizer
 
 end SubMulAction
-
-namespace Units
-
-variable {R V : Type*} [Ring R] [IsCancelMulZero R] [AddCommMonoid V] [Module R V]
-  [Module.IsTorsionFree R V]
-
-/-- The units of a ring without zero divisors act freely on the nonzero vectors of a torsion-free
-module, for instance the units of a division ring on the nonzero vectors of any module. -/
-instance isCancelSMul_nonZero : IsCancelSMul Rˣ {v : V // v ≠ 0} where
-  right_cancel' a b v h := by
-    have h' : (a : R) • (v : V) = (b : R) • (v : V) := by
-      simpa [Units.smul_def] using congrArg Subtype.val h
-    have h0 : ((a : R) - b) • (v : V) = 0 := by
-      rw [sub_eq_add_neg, add_smul, h', ← add_smul, add_neg_cancel, zero_smul]
-    exact Units.ext (sub_eq_zero.mp ((smul_eq_zero_iff_left v.property).mp h0))
-
-end Units
