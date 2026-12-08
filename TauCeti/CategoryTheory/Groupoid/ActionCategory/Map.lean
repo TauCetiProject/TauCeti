@@ -174,8 +174,11 @@ theorem full_map_of_injective [MulAction M Y] (f : X →[M] Y)
   (full_map_iff _ _).2 fun x _ m h ↦ ⟨m, rfl, hf ((map_smul f m x).trans h)⟩
 
 /-- The functor induced by an injective equivariant map is injective on objects. -/
-theorem map_obj_injective (hf : Function.Injective f) : Function.Injective (map φ f).obj :=
-  fun _ _ h ↦ (objEquiv M X).symm.injective (hf (congrArg ActionCategory.back h))
+theorem map_obj_injective (hf : Function.Injective f) : Function.Injective (map φ f).obj := by
+  intro a b h
+  have h' := congrArg ActionCategory.back h
+  rw [back_map_obj, back_map_obj] at h'
+  rw [← back_coe a, ← back_coe b, hf h']
 
 /-- The objects in the image of the functor induced by an equivariant map are the points in the
 image of the map. -/
@@ -183,7 +186,7 @@ theorem range_map_obj : Set.range (map φ f).obj = {c | c.back ∈ Set.range f} 
   ext c
   refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨objEquiv M X x, ?_⟩⟩
   · rintro ⟨a, rfl⟩
-    exact ⟨a.back, rfl⟩
+    exact ⟨a.back, (back_map_obj φ f a).symm⟩
   · rw [map_obj, hx]
     exact back_coe c
 
@@ -211,7 +214,9 @@ theorem range_mapTotal_map : Set.range (map φ f).toPrefunctor.mapTotal =
   ext a
   constructor
   · rintro ⟨b, rfl⟩
-    exact ⟨⟨b.hom.hom, rfl⟩, ⟨b.left.back, rfl⟩⟩
+    have hb := totalEquiv_mapTotal_map φ f b
+    rw [totalEquiv_apply, Prod.mk.injEq] at hb
+    exact ⟨⟨b.hom.hom, hb.1.symm⟩, ⟨b.left.back, hb.2.symm⟩⟩
   · rintro ⟨⟨m, hm⟩, ⟨x, hx⟩⟩
     refine ⟨(totalEquiv M X).symm (m, x), (totalEquiv N Y).injective ?_⟩
     rw [mapTotal_totalEquiv_symm, Equiv.apply_symm_apply, totalEquiv_apply, hm, hx]
@@ -365,15 +370,15 @@ instance faithful_inclusion : (inclusion S).Faithful :=
   faithful_map _ _ H.subtype_injective
 
 /-- The inclusion is injective on objects. -/
-theorem inclusion_obj_injective : Function.Injective (inclusion S).obj := fun _ _ h =>
-  (objEquiv H S).symm.injective (Subtype.ext (congrArg ActionCategory.back h))
+theorem inclusion_obj_injective : Function.Injective (inclusion S).obj := by
+  rw [inclusion_eq_map]
+  exact map_obj_injective _ _ Subtype.val_injective
 
 /-- The objects in the image of the inclusion are exactly the points of the invariant subset. -/
 theorem range_inclusion_obj : Set.range (inclusion S).obj = {a | a.back ∈ S} := by
-  ext a
-  refine ⟨?_, fun ha => ⟨objEquiv H S ⟨a.back, ha⟩, back_coe a⟩⟩
-  rintro ⟨b, rfl⟩
-  exact b.back.property
+  rw [inclusion_eq_map, range_map_obj]
+  -- The underlying function of the equivariant inclusion is `Subtype.val`, with range `S`.
+  exact congrArg (fun s ↦ {c : ActionCategory G X | c.back ∈ s}) Subtype.range_coe_subtype
 
 /-- The inclusion of the action category of a subgroup `H` on an invariant subset `S` is full
 exactly when `S` is a slice for `H`: every element of `G` carrying a point of `S` into `S`
