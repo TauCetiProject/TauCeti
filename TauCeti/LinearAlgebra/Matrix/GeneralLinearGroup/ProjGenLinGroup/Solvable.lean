@@ -44,10 +44,10 @@ other's eigenlines.
   is its own centralizer in `PGL₂(K)`, so the projective image of `G`, which normalizes `A`,
   has order dividing `4! = 24` by `Subgroup.natCard_dvd_factorial_of_centralizer_le`.
 
-Since `24` has no prime factor above `3`, a solvable projective image with an element whose order
-has a prime factor `t ≥ 5` is monomial. Khare and Wintenberger use this with the prime `t` of a
-good-dihedral prime to reduce the non-solvability of the image of a residual representation to
-the arithmetic of quadratic fields.
+Hence a solvable projective image with an element whose order does not divide `24` (in particular
+one whose order is infinite or has a prime factor `t ≥ 5`) is monomial. Khare and Wintenberger
+use this with the prime `t` of a good-dihedral prime to reduce the non-solvability of the image of
+a residual representation to the arithmetic of quadratic fields.
 
 ## Main statements
 
@@ -56,6 +56,8 @@ the arithmetic of quadratic fields.
   image.
 * `MonoidHom.exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd`: the
   dichotomy for a solvable projective image.
+* `MonoidHom.exists_conj_mem_normalizer_diagonalTorus_of_not_orderOf_dvd`: a solvable projective
+  image with an element whose order does not divide `24` is monomial.
 * `MonoidHom.exists_conj_mem_normalizer_diagonalTorus_of_prime_dvd_orderOf`: a solvable
   projective image with an element whose order has a prime factor at least `5` is monomial.
 
@@ -484,21 +486,33 @@ theorem exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd 
 
 /-- **A solvable projective image with an element of large order is monomial.** Let `K` be
 algebraically closed and let `ρ : G →* GL₂(K)` have no invariant line and solvable projective
-image. If the order of the class of some `ρ g` in `PGL₂(K)` has a prime factor `t ≥ 5`, then `ρ`
-takes values in the normalizer of the diagonal torus after a change of basis `B`: the projective
-image is not of order dividing `24`, which excludes `A₄` and `S₄`. -/
+image. If the order of the class of some `ρ g` in `PGL₂(K)` does not divide `24` (for instance
+if it is infinite, that is `0`), then `ρ` takes values in the normalizer of the diagonal torus
+after a change of basis `B`: the projective image is not of order dividing `24`, which excludes
+`A₄` and `S₄`. -/
+theorem exists_conj_mem_normalizer_diagonalTorus_of_not_orderOf_dvd [IsAlgClosed K]
+    (hρ : ¬ ρ.HasInvariantLine) [Group.IsSolvable ρ.projectiveImage] {g : G}
+    (hg : ¬ orderOf (ProjGenLinGroup.mk (ρ g)) ∣ 24) :
+    ∃ B : GL (Fin 2) K, ∀ g,
+      B⁻¹ * ρ g * B ∈ Subgroup.normalizer (diagonalTorus K 2 : Set (GL (Fin 2) K)) := by
+  refine (exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd
+    hρ).resolve_right fun h ↦ hg ?_
+  exact (Subgroup.orderOf_dvd_natCard _ (ρ.mk_mem_projectiveImage g)).trans h
+
+/-- **A solvable projective image with an element of prime order at least `5` is monomial.** Let
+`K` be algebraically closed and let `ρ : G →* GL₂(K)` have no invariant line and solvable
+projective image. If the order of the class of some `ρ g` in `PGL₂(K)` has a prime factor
+`t ≥ 5`, then `ρ` takes values in the normalizer of the diagonal torus after a change of basis
+`B`. This is the special case of
+`MonoidHom.exists_conj_mem_normalizer_diagonalTorus_of_not_orderOf_dvd` used by Khare and
+Wintenberger. -/
 theorem exists_conj_mem_normalizer_diagonalTorus_of_prime_dvd_orderOf [IsAlgClosed K]
     (hρ : ¬ ρ.HasInvariantLine) [Group.IsSolvable ρ.projectiveImage] {g : G} {t : ℕ}
     (ht : t.Prime) (ht5 : 5 ≤ t) (htg : t ∣ orderOf (ProjGenLinGroup.mk (ρ g))) :
     ∃ B : GL (Fin 2) K, ∀ g,
       B⁻¹ * ρ g * B ∈ Subgroup.normalizer (diagonalTorus K 2 : Set (GL (Fin 2) K)) := by
-  refine (exists_conj_mem_normalizer_diagonalTorus_or_natCard_projectiveImage_dvd
-    hρ).resolve_right fun h ↦ ?_
-  have h24 : t ∣ 2 ^ 3 * 3 := by
-    refine htg.trans (Dvd.dvd.trans ?_ h)
-    rw [← Subgroup.orderOf_mk _ (ρ.mk_mem_projectiveImage g)]
-    exact orderOf_dvd_natCard _
-  rcases ht.dvd_mul.1 h24 with h2 | h3
+  refine exists_conj_mem_normalizer_diagonalTorus_of_not_orderOf_dvd (g := g) hρ fun h ↦ ?_
+  rcases ht.dvd_mul.1 (htg.trans h : t ∣ 2 ^ 3 * 3) with h2 | h3
   · have := Nat.le_of_dvd two_pos (ht.dvd_of_dvd_pow h2)
     omega
   · have := Nat.le_of_dvd three_pos h3
