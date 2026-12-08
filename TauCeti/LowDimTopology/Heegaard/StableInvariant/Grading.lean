@@ -36,7 +36,7 @@ gradings in these identifications. For a Maslov grading `gr` of `D`, graded by
   the graded form of `\widetilde{HF}(D') ≅ \widetilde{HF}(D) ⊗ W`, with `W` having its two
   generators one degree apart. For the diagram of `S³` with two basepoints the hat homology is
   one-dimensional in degrees `0` and `-1` and zero elsewhere
-  (`TauCeti.HeegaardRegionSystem.finrank_hatHomologyGrading_lensSpace_addBasepoint_piece`).
+  (`TauCeti.HeegaardRegionSystem.finrank_hatHomologyGrading_lensSpace_one_addBasepoint_piece`).
 
 The splitting comes from the splitting of the chains of the new diagram into their components at
 the generators `(x, 0)` and `(x, 1)`, `CF̂_{b+1} ≅ CF̂_b × CF̂_b`
@@ -57,10 +57,13 @@ and no niceness is assumed.
 
 * `TauCeti.HeegaardRegionSystem.isHomogeneous_hatHomologyStabilizeEquiv`: a stabilization of type
   `g` preserves the Maslov grading of hat homology.
+* `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv_coe`: on a class of degree `q`, the
+  identification `\widetilde{HF}(D') ≅ \widetilde{HF}(D) ⊗ W` is given by the two components of
+  `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointPieceEquiv`.
 * `TauCeti.HeegaardRegionSystem.finrank_hatHomologyGrading_stabilize_piece` and
   `TauCeti.HeegaardRegionSystem.finrank_hatHomologyGrading_addBasepoint_piece`: the graded
   dimensions after the two stabilizations.
-* `TauCeti.HeegaardRegionSystem.finrank_hatHomologyGrading_lensSpace_addBasepoint_piece`: the
+* `TauCeti.HeegaardRegionSystem.finrank_hatHomologyGrading_lensSpace_one_addBasepoint_piece`: the
   graded dimensions of the hat homology of the twice-pointed `S³`.
 
 ## References
@@ -107,15 +110,8 @@ theorem isHomogeneous_hatHomologyStabilizeEquiv (h : H.IsMaslovGrading χ gr)
   have hf := H.isHomogeneous_stabilizeChainEquiv_hatGrading r₀
     (gr ∘ (H.stabilizeGeneratorEquiv r₀).symm)
   rw [hgr] at hf
-  -- `hatHomologyStabilizeEquiv` is the map induced on homology by the chain isomorphism.
-  have he : H.hatHomologyStabilizeEquiv r₀ hd =
-      (H.stabilizeChainEquiv (ZMod 2) r₀).homologyEquiv hd
-        (H.hatDifferential_stabilize_comp_self_eq_zero r₀ hd)
-        (H.hatDifferential_comp_stabilizeChainEquiv r₀).symm := by
-    ext y
-    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    simp
-  rw [he, IsMaslovGrading.hatHomologyGrading_def, IsMaslovGrading.hatHomologyGrading_def]
+  rw [hatHomologyStabilizeEquiv_def, IsMaslovGrading.hatHomologyGrading_def,
+    IsMaslovGrading.hatHomologyGrading_def]
   exact (H.hatGrading (ZMod 2) gr).isHomogeneous_homologyEquiv _ _ _ hd _ _ hf
 
 /-- **The pieces of hat homology after a stabilization of type `g`.** The identification
@@ -194,7 +190,6 @@ class of the component at the generators `(x, 0)`: the first component of the ma
 homology by the splitting of the chains
 (`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`), followed by the identification of the
 homology of a product with the product of the homologies. -/
-@[simp]
 theorem coe_hatHomologyAddBasepointPieceEquiv_apply_fst (h : H.IsMaslovGrading χ gr)
     (hr₀ : r₀ ∈ Set.range H.basepoint) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
     (q : ℚ) (y : ((h.addBasepoint r₀).hatHomologyGrading
@@ -209,7 +204,6 @@ theorem coe_hatHomologyAddBasepointPieceEquiv_apply_fst (h : H.IsMaslovGrading �
 
 /-- The second component of `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointPieceEquiv` is
 the class of the component at the generators `(x, 1)`. -/
-@[simp]
 theorem coe_hatHomologyAddBasepointPieceEquiv_apply_snd (h : H.IsMaslovGrading χ gr)
     (hr₀ : r₀ ∈ Set.range H.basepoint) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
     (q : ℚ) (y : ((h.addBasepoint r₀).hatHomologyGrading
@@ -221,6 +215,59 @@ theorem coe_hatHomologyAddBasepointPieceEquiv_apply_snd (h : H.IsMaslovGrading �
           (LinearMap.prodMap_comp_prodMap_eq_zero hd hd)
           (H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀) y)).2 := by
   simp [hatHomologyAddBasepointPieceEquiv]
+
+/-- `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointPieceEquiv` sends the class of a cycle `z`
+of degree `q` to a pair whose first component is the class of the component of `z` at the
+generators `(x, 0)` (`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`). -/
+@[simp]
+theorem coe_hatHomologyAddBasepointPieceEquiv_mk_fst (h : H.IsMaslovGrading χ gr)
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    (q : ℚ) (z : LinearMap.ker ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀)))
+    (hz : Submodule.Quotient.mk z ∈ ((h.addBasepoint r₀).hatHomologyGrading
+      (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd)).piece q) :
+    ((H.hatHomologyAddBasepointPieceEquiv h hr₀ hd q ⟨Submodule.Quotient.mk z, hz⟩).1 :
+        H.hatHomology χ hd) =
+      Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀ z.val).1,
+        LinearMap.mem_ker.mpr (congrArg Prod.fst (LinearMap.mem_ker.mp
+          (LinearMap.map_mem_ker_of_comp_eq (H.addBasepointChainProdEquiv r₀).toLinearMap
+            (H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀) z.property)) :)⟩ := by
+  simp [coe_hatHomologyAddBasepointPieceEquiv_apply_fst]
+
+/-- `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointPieceEquiv` sends the class of a cycle `z`
+of degree `q` to a pair whose second component is the class of the component of `z` at the
+generators `(x, 1)` (`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv`). -/
+@[simp]
+theorem coe_hatHomologyAddBasepointPieceEquiv_mk_snd (h : H.IsMaslovGrading χ gr)
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    (q : ℚ) (z : LinearMap.ker ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀)))
+    (hz : Submodule.Quotient.mk z ∈ ((h.addBasepoint r₀).hatHomologyGrading
+      (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd)).piece q) :
+    ((H.hatHomologyAddBasepointPieceEquiv h hr₀ hd q ⟨Submodule.Quotient.mk z, hz⟩).2 :
+        H.hatHomology χ hd) =
+      Submodule.Quotient.mk ⟨(H.addBasepointChainProdEquiv r₀ z.val).2,
+        LinearMap.mem_ker.mpr (congrArg Prod.snd (LinearMap.mem_ker.mp
+          (LinearMap.map_mem_ker_of_comp_eq (H.addBasepointChainProdEquiv r₀).toLinearMap
+            (H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀) z.property)) :)⟩ := by
+  simp [coe_hatHomologyAddBasepointPieceEquiv_apply_snd]
+
+/-- **The graded and ungraded identifications agree.** For a class `y` of degree `q` in the hat
+homology after adding a basepoint, `TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointEquiv`
+sends `y` to `y₀ ⊗ (1, 0) + y₁ ⊗ (0, 1)`, where `(y₀, y₁)` is the image of `y` under
+`TauCeti.HeegaardRegionSystem.hatHomologyAddBasepointPieceEquiv`, of degrees `q` and `q + 1`. So
+`\widetilde{HF}(D') ≅ \widetilde{HF}(D) ⊗ W` has degree zero when the generators `(1, 0)` and
+`(0, 1)` of `W` have degrees `0` and `-1`. -/
+theorem hatHomologyAddBasepointEquiv_coe (h : H.IsMaslovGrading χ gr)
+    (hr₀ : r₀ ∈ Set.range H.basepoint) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    (q : ℚ) (y : ((h.addBasepoint r₀).hatHomologyGrading
+      (H.hatDifferential_addBasepoint_comp_self_eq_zero hr₀ hd)).piece q) :
+    H.hatHomologyAddBasepointEquiv hr₀ hd y =
+      ((H.hatHomologyAddBasepointPieceEquiv h hr₀ hd q y).1 : H.hatHomology χ hd) ⊗ₜ
+          ((1, 0) : ZMod 2 × ZMod 2) +
+        ((H.hatHomologyAddBasepointPieceEquiv h hr₀ hd q y).2 : H.hatHomology χ hd) ⊗ₜ
+          ((0, 1) : ZMod 2 × ZMod 2) := by
+  obtain ⟨y, hy⟩ := y
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  simp
 
 /-- **The graded dimensions of hat homology after adding a basepoint.** For a basepoint added in a
 region containing a basepoint, the degree-`q` piece of the new hat homology has dimension
@@ -243,7 +290,7 @@ end AddBasepoint
 diagram of `S³ = L(1, 1)`, in the region of its basepoint. With the grading `(x, k) ↦ -k`, its hat
 homology is one-dimensional in degrees `0` and `-1` and zero elsewhere: it is
 `\widetilde{HF}(S³) ⊗ W`, with the two generators of `W` one degree apart. -/
-theorem finrank_hatHomologyGrading_lensSpace_addBasepoint_piece (q : ℚ) :
+theorem finrank_hatHomologyGrading_lensSpace_one_addBasepoint_piece (q : ℚ) :
     finrank (ZMod 2)
         ((((isMaslovGrading_lensSpace (p := 1) (q := 1) (r := 0) 0).addBasepoint
             0).hatHomologyGrading
