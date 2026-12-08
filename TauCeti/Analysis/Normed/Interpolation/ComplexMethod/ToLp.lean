@@ -52,7 +52,8 @@ constantly `1`.
   `Lᵖ` (`memLp_toAEEqFun`).
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.lebesgueToLp`: the inclusion
   `[L^{p₀}, L^{p₁}]_θ → Lᵖ`, with `ofLp_lebesgueToLp`, `norm_lebesgueToLp_le`,
-  `opNorm_lebesgueToLp_le` and `lebesgueToLp_injective`.
+  `opNorm_lebesgueToLp_le` and `lebesgueToLp_injective`. It is the identity on the intersection
+  `L^{p₀} ∩ L^{p₁}` (`coeFn_lebesgueToLp_ofInter`).
 * `TauCeti.CompatibleCouple.lebesgueComplexMethodEquiv`: the isometric identification
   `[L^{p₀}, L^{p₁}]_θ ≃ₗᵢ[ℂ] Lᵖ`, whose inverse is `lpToLebesgueComplexMethod`.
 
@@ -445,6 +446,13 @@ theorem ofLp_lebesgueToLp (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace 
   refine L1AddLinfty.toAEEqFun_injective ?_
   rw [L1AddLinfty.toAEEqFun_ofLp, lebesgueToLp_apply]
   exact AEEqFun.ext (MemLp.coeFn_toLp _)
+
+/-- The inclusion `[L^{p₀}, L^{p₁}]_θ → Lᵖ` is the identity on the intersection `L^{p₀} ∩ L^{p₁}`:
+it sends the element `ofInter θ v` to the function `v`. -/
+theorem coeFn_lebesgueToLp_ofInter (v : (lebesgue ℂ E μ p₀ p₁).inter) :
+    ⇑(lebesgueToLp hθ hp hp_top (ofInter θ v)) =ᵐ[μ] ⇑((lebesgue ℂ E μ p₀ p₁).interFst v) := by
+  rw [← L1AddLinfty.ofLp_eq_ofLp_iff (𝕜 := ℂ), ofLp_lebesgueToLp,
+    toSum_ofInter (Ioo_subset_Icc_self hθ), sumSpaceEmbed_fstToSum, lebesgue_embed₀]
 
 /-- **`‖u‖_p ≤ ‖u‖_θ`** for `u ∈ [L^{p₀}, L^{p₁}]_θ`. -/
 theorem norm_lebesgueToLp_le (u : (lebesgue ℂ E μ p₀ p₁).ComplexMethodSpace θ) :
