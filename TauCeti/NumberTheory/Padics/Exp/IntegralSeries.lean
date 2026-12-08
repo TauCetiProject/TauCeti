@@ -105,10 +105,8 @@ theorem exists_isRestricted_pow_mul_evalAt_eq_log {m : ℕ} (hm : 1 < (p - 1) * 
     (pow_ne_zero m (Nat.cast_ne_zero.mpr hp.out.ne_zero)) hx
     fun n hn ↦ norm_neg_one_pow_div_natCast_smul_pow_le _ hn
   refine ⟨σ, hσ, fun w ↦ ?_⟩
-  have hw : ‖(p : ℚ_[p]) ^ m * w‖ < 1 := by
-    rw [norm_mul]
-    exact (mul_le_of_le_one_right (norm_nonneg _) w.property).trans_lt
-      (hx.trans (amiceRadius_lt_one 0))
+  have hw : ‖(p : ℚ_[p]) ^ m * w‖ < 1 :=
+    (norm_p_pow_mul_lt_amiceRadius_zero hm w).trans (amiceRadius_lt_one 0)
   rw [hev w (hasSum_log_of_norm_sub_one_lt_one ℚ_[p] (y := 1 + (p : ℚ_[p]) ^ m * w)
     (by rwa [add_sub_cancel_left]) |>.congr_fun fun n ↦ by rw [add_sub_cancel_left])]
   simp
@@ -125,10 +123,7 @@ theorem exists_isRestricted_one_add_pow_mul_evalAt_eq_exp {m : ℕ} (hm : 1 < (p
     (pow_ne_zero m (Nat.cast_ne_zero.mpr hp.out.ne_zero)) hx
     fun n hn ↦ norm_inv_factorial_smul_pow_le _ hn
   refine ⟨τ, hτ, fun s ↦ ?_⟩
-  have hs : ‖(p : ℚ_[p]) ^ m * s‖ < amiceRadius p 0 := by
-    rw [norm_mul]
-    exact (mul_le_of_le_one_right (norm_nonneg _) s.property).trans_lt hx
-  rw [hev s (expSeries_hasSum_exp_of_norm_lt hs)]
+  rw [hev s (expSeries_hasSum_exp_of_norm_lt (norm_p_pow_mul_lt_amiceRadius_zero hm s))]
   simp
 
 end TauCeti

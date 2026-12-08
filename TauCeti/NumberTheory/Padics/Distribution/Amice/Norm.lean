@@ -176,6 +176,14 @@ theorem norm_p_pow_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
   rw [Padic.norm_p_pow]
   exact zpow_neg_lt_amiceRadius_zero hi
 
+/-- For a depth `i` with `1 < (p - 1) i`, the disc `pⁱ ℤ_p` lies in the disc of convergence of the
+`p`-adic exponential: `‖pⁱ w‖ < r_0` for every `w ∈ ℤ_p`. -/
+theorem norm_p_pow_mul_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) (w : ℤ_[p]) :
+    ‖(p : ℚ_[p]) ^ i * w‖ < amiceRadius p 0 := by
+  rw [norm_mul, ← PadicInt.norm_def]
+  exact (mul_le_of_le_one_right (norm_nonneg _) w.norm_le_one).trans_lt
+    (norm_p_pow_lt_amiceRadius_zero hi)
+
 /-- `r_{h+1} ^ p = r_h`: each radius is the `p`-th root of the previous one. -/
 theorem amiceRadius_succ_pow (h : ℕ) : amiceRadius p (h + 1) ^ p = amiceRadius p h := by
   have := natCast_pos (p := p)

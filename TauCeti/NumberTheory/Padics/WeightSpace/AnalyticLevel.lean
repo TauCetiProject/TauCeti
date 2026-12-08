@@ -158,9 +158,8 @@ private theorem eq_mul_unitsPrincipalLogEquiv_symm {j m : ℕ} (hm_def : padicUn
     rw [coe_unitsPrincipalLogEquiv_symm_pow_mul, hm_def, hσev,
       exp_log_of_norm_sub_one_lt (p := p)]
     · simp
-    rw [add_sub_cancel_left, norm_mul]
-    exact (mul_le_of_le_one_right (norm_nonneg _) v.property).trans_lt
-      (norm_p_pow_lt_amiceRadius_zero hm)
+    rw [add_sub_cancel_left]
+    exact norm_p_pow_mul_lt_amiceRadius_zero hm v
   refine Units.ext ?_
   rw [Units.val_mul, hY, ← hx]
   linear_combination (-((p : ℤ_[p]) ^ m * w)) * Units.mul_inv U
@@ -293,10 +292,12 @@ theorem exists_eval_eq_weight_iff (h : ℕ) (κ : WeightSpace p K) :
   have hψeq : ψ = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr :=
     PadicInt.eq_addChar_of_value_at_one hr hψ (add_sub_cancel _ _).symm
   calc
-    -- Pass to the principal part at depth `h` by the change of variable on the unit discs.
+    -- Pass to the principal part at depth `h` by the change of variable on the unit discs,
+    -- after writing the stage level `h + k` as `k + h`, the form used by the helper.
     _ ↔ ∃ g : AnalyticStage p 0 K, ∀ s : ℤ_[p],
-          AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ h * s) :=
-      Nat.add_comm h _ ▸ exists_eval_eq_iff_exists_eval_eq_principalChar_mul S κ h
+          AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ h * s) := by
+      rw [Nat.add_comm h]
+      exact exists_eval_eq_iff_exists_eval_eq_principalChar_mul S κ h
     _ ↔ ∃ g : AnalyticStage p 0 K,
           ⇑(AnalyticStage.eval S g) = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr := by
       rw [← hψeq]
