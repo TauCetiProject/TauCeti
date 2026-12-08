@@ -352,7 +352,9 @@ theorem summable_divisor_toNat_mul_re_one_div_sub {f : ℂ → ℂ}
   (summable_divisor_toNat_mul_re_one_div_sub_iff hsum s).mpr
     (summable_divisor_toNat_mul_re_one_div hsum hre)
 
-private theorem divisor_toNat_mul_re_one_div_sub_nonneg {f : ℂ → ℂ} {s ρ : ℂ}
+/-- A weighted summand `m_ρ Re (1 / (s - ρ))` over the whole-plane divisor of `f` is nonnegative
+if `Re ρ ≤ Re s` whenever `ρ` has positive multiplicity. -/
+theorem divisor_toNat_mul_re_one_div_sub_nonneg {f : ℂ → ℂ} {s ρ : ℂ}
     (hle : 0 < MeromorphicOn.divisor f Set.univ ρ → ρ.re ≤ s.re) :
     0 ≤ ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * (1 / (s - ρ)).re := by
   rcases le_or_gt (MeromorphicOn.divisor f Set.univ ρ) 0 with hd | hd

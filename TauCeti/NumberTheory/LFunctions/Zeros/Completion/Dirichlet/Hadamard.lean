@@ -224,7 +224,7 @@ theorem divisor_dirichletData_entireCompletion_mul_re_one_div_sub_nonneg {s : �
     (hs : 1 ≤ s.re) (ρ : ℂ) :
     0 ≤ ((MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ).toNat : ℝ) *
       (1 / (s - ρ)).re :=
-  divisor_mul_re_one_div_sub_nonneg fun hρ ↦
+  divisor_toNat_mul_re_one_div_sub_nonneg fun hρ ↦
     (re_mem_Ioo_of_divisor_dirichletData_entireCompletion_pos χ hχ hρ).2.le.trans hs
 
 /-- For `1 ≤ Re s`, the weighted summand `m_ρ Re (1 / (s - ρ))` at a zero `ρ` is positive, since
