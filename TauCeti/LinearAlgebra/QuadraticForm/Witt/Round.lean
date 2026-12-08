@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
+import Mathlib.NumberTheory.SumFourSquares
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
@@ -28,6 +29,8 @@ the parameters of the forms need not be units.
   of four squares.
 * `TauCeti.RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet`: over a field, a sum of four
   squares `c` satisfies `4 • ⟨c⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass`.
+* `TauCeti.RegularFormClass.four_nsmul_mk_eq_of_eq_natCast`: over a field, the image `m` of a
+  natural number satisfies `4 • ⟨m⟩ = 4 • ⟨1⟩`, by Lagrange's four-square theorem.
 
 ## References
 
@@ -124,5 +127,20 @@ theorem RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet {K : Type*} [Field
   convert hround using 2
   funext i
   simp
+
+/-- Over a field, if the unit `m` is the image of a natural number `n`, then
+`⟨m, m, m, m⟩ ≅ ⟨1, 1, 1, 1⟩`, that is, `4 • ⟨m⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass`: by
+Lagrange's four-square theorem `n` is a sum of four squares. -/
+theorem RegularFormClass.four_nsmul_mk_eq_of_eq_natCast {K : Type*} [Field K] {m : Kˣ} {n : ℕ}
+    (hm : (m : K) = n) :
+    4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ m⟩ =
+      4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ 1⟩ := by
+  obtain ⟨a, b, c, d, habcd⟩ := Nat.sum_four_squares n
+  refine four_nsmul_mk_eq_of_mem_unitValueSet ?_
+  rw [mem_unitValueSet, QuadraticMap.represents_iff]
+  refine ⟨![(a : K), b, c, d], ?_⟩
+  simp only [weightedSumSquares_apply, Fin.sum_univ_four, smul_eq_mul, hm, ← habcd]
+  push_cast
+  simp [pow_two]
 
 end TauCeti

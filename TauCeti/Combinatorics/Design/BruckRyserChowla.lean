@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import TauCeti.Combinatorics.Design.Basic
 
-import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.GramIdentity
@@ -35,7 +34,7 @@ For odd `v` the congruence yields the Bruck–Ryser–Chowla condition: the equa
 `x² = m y² + (-1) ^ ((v - 1) / 2) ℓ z²` has an integer solution other than `0`
 (`TauCeti.Design.IsSymmetricDesign.exists_brc_solution`). The natural number `m` is a sum of four
 squares, so `⟨m, m, m, m⟩ ≅ ⟨1, 1, 1, 1⟩`
-(`TauCeti.RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet`), and Witt cancellation in
+(`TauCeti.RegularFormClass.four_nsmul_mk_eq_of_eq_natCast`), and Witt cancellation in
 `TauCeti.RegularFormClass ℚ` removes these blocks from the congruence. For
 `v ≡ 1 (mod 4)` this leaves `⟨1, m v⟩ ≅ ⟨m, v⟩`, so `m a² + v b² = 1` for some rationals `a`, `b`;
 for `v ≡ 3 (mod 4)` adjoining one more `⟨m⟩` leaves `⟨m, m v⟩ ≅ ⟨1, v⟩`, so `a² + v b² = m`. Unless
@@ -69,6 +68,15 @@ namespace TauCeti.Design
 
 variable {P L : Type*} {inc : P → L → Prop} {v k ℓ : ℕ}
 
+/-- The parameter relation `k + ℓ (v - 1) = k²` of a symmetric design, cast to `ℚ` as
+`k² - (k - ℓ) = ℓ v`. -/
+private theorem IsSymmetricDesign.cast_sq_sub_eq (h : IsSymmetricDesign inc v k ℓ) :
+    (k : ℚ) ^ 2 - (k - ℓ) = ℓ * v := by
+  have hsq : ((k + ℓ * (v - 1) : ℕ) : ℚ) = ((k ^ 2 : ℕ) : ℚ) := by
+    rw [h.add_mul_sub_one_eq_sq]
+  push_cast [Nat.cast_sub (show 1 ≤ v by have := h.lt_card; omega)] at hsq
+  linear_combination -hsq
+
 /-- **The rational congruence of a symmetric design.** For a symmetric `2`-`(v, k, ℓ)` design, with
 `m = k - ℓ`, the diagonal forms `⟨1, …, 1, m v⟩` and `⟨m, …, m, v⟩` of rank `v + 1` are equivalent
 over `ℚ`. -/
@@ -95,10 +103,7 @@ theorem IsSymmetricDesign.equivalent_weightedSumSquares (h : IsSymmetricDesign i
   · exact sub_ne_zero.2 (by exact_mod_cast hℓk.ne')
   · exact Nat.cast_ne_zero.2 (by have := h.two_le; omega)
   · exact Nat.cast_ne_zero.2 (by omega)
-  · have hsq : ((k + ℓ * (v - 1) : ℕ) : ℚ) = ((k ^ 2 : ℕ) : ℚ) := by
-      rw [h.add_mul_sub_one_eq_sq]
-    push_cast [Nat.cast_sub hv] at hsq
-    linear_combination hsq
+  · linear_combination -h.cast_sq_sub_eq
 
 /-! ### The odd case -/
 
@@ -179,19 +184,6 @@ private theorem IsSymmetricDesign.nsmul_add_eq (h : IsSymmetricDesign inc v k �
   convert h.equivalent_weightedSumSquares using 3 <;> rename_i i <;>
     induction i using Fin.lastCases <;> simp [hm, hw]
 
-/-- `4 • ⟨m⟩ = 4 • ⟨1⟩` when `m` is a nonzero natural number: it is a sum of four squares, so it
-is a similarity factor of `⟨1, 1, 1, 1⟩`. -/
-private theorem four_nsmul_mk_eq {m : ℚˣ} {n : ℕ} (hm : (m : ℚ) = n) :
-    4 • Quotient.mk (regularFormSetoid ℚ) ⟨1, fun _ ↦ m⟩ =
-      4 • Quotient.mk (regularFormSetoid ℚ) ⟨1, fun _ ↦ 1⟩ := by
-  obtain ⟨a, b, c, d, habcd⟩ := Nat.sum_four_squares n
-  refine RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet ?_
-  rw [mem_unitValueSet, QuadraticMap.represents_iff]
-  refine ⟨![(a : ℚ), b, c, d], ?_⟩
-  simp only [weightedSumSquares_apply, Fin.sum_univ_four, smul_eq_mul, hm, ← habcd]
-  push_cast
-  simp [pow_two]
-
 /-- **The Bruck–Ryser–Chowla theorem, odd case.** If a symmetric `2`-`(v, k, ℓ)` design exists
 and `v` is odd, then `x² = (k - ℓ) y² + (-1) ^ ((v - 1) / 2) ℓ z²` has an integer solution with
 `x`, `y`, `z` not all zero. -/
@@ -201,14 +193,11 @@ theorem IsSymmetricDesign.exists_brc_solution (h : IsSymmetricDesign inc v k ℓ
   have hℓk : ℓ < k := h.lt
   have hm0 : (k : ℚ) - ℓ ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hℓk.ne')
   have hv0 : (v : ℚ) ≠ 0 := Nat.cast_ne_zero.2 (by have := h.lt_card; omega)
-  have hrel : (k : ℚ) ^ 2 - (k - ℓ) = ℓ * v := by
-    have hsq : ((k + ℓ * (v - 1) : ℕ) : ℚ) = ((k ^ 2 : ℕ) : ℚ) := by
-      rw [h.add_mul_sub_one_eq_sq]
-    push_cast [Nat.cast_sub (show 1 ≤ v by have := h.lt_card; omega)] at hsq
-    linear_combination -hsq
+  have hrel := h.cast_sq_sub_eq
   -- The rational congruence, and `⟨m, m, m, m⟩ ≅ ⟨1, 1, 1, 1⟩`, in `RegularFormClass ℚ`.
   have hcong := h.nsmul_add_eq (m := Units.mk0 _ hm0) (w := Units.mk0 _ hv0) rfl rfl
-  have h4 := four_nsmul_mk_eq (m := Units.mk0 _ hm0) (n := k - ℓ) (by simp [hℓk.le])
+  have h4 := RegularFormClass.four_nsmul_mk_eq_of_eq_natCast (m := Units.mk0 _ hm0) (n := k - ℓ)
+    (by simp [hℓk.le])
   obtain ⟨s, hvs⟩ := hv
   rw [show (v - 1) / 2 = s by omega]
   apply exists_int_sq_eq_mul_sq_add_mul_sq_of_rat
