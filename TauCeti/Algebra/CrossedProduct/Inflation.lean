@@ -222,10 +222,8 @@ theorem val_refine_toFun_restrictNormalHom [Normal K M] (hLM : L ≤ M) (c : Two
         (AlgEquiv.restrictNormalHom M k)) =
       L.val (c.toFun (AlgEquiv.restrictNormalHom L g) (AlgEquiv.restrictNormalHom L k)) := by
   rw [refine_def, comap_toFun,
-    AlgEquiv.restrictNormalHom_of_compatible _ _ g ((inclusion hLM).restrictNormalHom_commutes _)
-      (coe_inclusion hLM),
-    AlgEquiv.restrictNormalHom_of_compatible _ _ k ((inclusion hLM).restrictNormalHom_commutes _)
-      (coe_inclusion hLM),
+    IntermediateField.restrictNormalHom_inclusion hLM g,
+    IntermediateField.restrictNormalHom_inclusion hLM k,
     Units.coe_map, MonoidHom.coe_ofClass, coe_val, coe_val, coe_inclusion]
 
 /-- Refining a cocycle to a larger finite normal subextension does not change its inflated
