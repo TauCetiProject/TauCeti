@@ -196,10 +196,11 @@ def truncatedField (ν N : ℝ) (u : H^{s}(E, E_ℂ)) : H^{s}(E, E_ℂ) :=
 
 /-- `u` is a **solution of the Fourier-truncated Navier–Stokes equations** on `[0, T]`: a
 band-limited real solenoidal field (`S_N u = u`) with derivative
-`u' = -P_N ℙ ((u · ∇) P_N u) + ν Δ_N u` at every time of `[0, T]`. -/
+`u' = -P_N ℙ ((u · ∇) P_N u) + ν Δ_N u` within `[0, T]` at every time of `[0, T]`, so only the
+values of `u` on `[0, T]` matter. -/
 structure IsTruncatedSolution (ν N T : ℝ) (u : ℝ → H^{s}(E, E_ℂ)) : Prop where
   truncatedProjection_eq : ∀ t ∈ Icc 0 T, truncatedProjection N s (u t) = u t
-  hasDerivAt : ∀ t ∈ Icc 0 T, HasDerivAt u (truncatedField hs ν N (u t)) t
+  hasDerivWithinAt : ∀ t ∈ Icc 0 T, HasDerivWithinAt u (truncatedField hs ν N (u t)) (Icc 0 T) t
 
 /-- The globally Lipschitz field `u ↦ S_N (-(πu · ∇) P_N πu + ν Δ_N u)`, where `π` is the radial
 retraction onto the ball of radius `ρ`. -/
@@ -372,7 +373,7 @@ theorem exists_isTruncatedSolution (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
     rw [div_le_iff₀ (by linarith [hCt t ht])]
     nlinarith [norm_nonneg u₀, hCt t ht]
   -- Up to time `T` the solution stays in the ball, where the clamped field is the truncated one.
-  refine ⟨u, hu0, ⟨fun t _ ↦ hS t, fun t ht ↦ (hu t).congr_deriv ?_⟩,
+  refine ⟨u, hu0, ⟨fun t _ ↦ hS t, fun t ht ↦ (hu t).hasDerivWithinAt.congr_deriv ?_⟩,
     fun t ht ↦ ⟨hbound t ht, hbound2 t ht⟩⟩
   exact clampedField_eq_truncatedField hs0 (hS t)
     (radialRetraction_of_norm_le (by linarith [hbound2 t ht]))
@@ -469,20 +470,22 @@ theorem exists_norm_truncationCLM_le_of_isTruncatedSolution
   obtain ⟨C, hC, hE⟩ := exists_re_inner_truncationCLM_truncatedField_le hs
   refine ⟨C, hC, fun {ν N T M u} hν hu hM t ht ↦ ?_⟩
   set L := (truncationCLM (E := E) (F := E_ℂ) N (s + 1) s).restrictScalars ℝ
-  have hw (τ : ℝ) (hτ : τ ∈ Icc 0 T) :
-      HasDerivAt (fun τ ↦ L (u τ)) (L (truncatedField (by linarith) ν N (u τ))) τ :=
-    L.hasFDerivAt.comp_hasDerivAt τ (hu.hasDerivAt τ hτ)
-  have hy (τ : ℝ) (hτ : τ ∈ Icc 0 T) : HasDerivAt (fun τ ↦ ‖L (u τ)‖ ^ 2)
-      (2 * (⟪L (truncatedField (by linarith) ν N (u τ)), L (u τ)⟫_ℂ).re) τ := by
-    have := Complex.reCLM.hasFDerivAt.comp_hasDerivAt τ ((hw τ hτ).inner ℂ (hw τ hτ))
+  have hw (τ : ℝ) (hτ : τ ∈ Icc 0 T) : HasDerivWithinAt (fun τ ↦ L (u τ))
+      (L (truncatedField (by linarith) ν N (u τ))) (Icc 0 T) τ :=
+    L.hasFDerivAt.comp_hasDerivWithinAt τ (hu.hasDerivWithinAt τ hτ)
+  have hy (τ : ℝ) (hτ : τ ∈ Icc 0 T) : HasDerivWithinAt (fun τ ↦ ‖L (u τ)‖ ^ 2)
+      (2 * (⟪L (truncatedField (by linarith) ν N (u τ)), L (u τ)⟫_ℂ).re) (Icc 0 T) τ := by
+    have := Complex.reCLM.hasFDerivAt.comp_hasDerivWithinAt τ ((hw τ hτ).inner ℂ (hw τ hτ))
     convert this using 1
     · exact funext fun σ ↦ (inner_self_eq_norm_sq (𝕜 := ℂ) (L (u σ))).symm
     · rw [Complex.reCLM_apply, Complex.add_re, ← inner_conj_symm (L (u τ)), Complex.conj_re]
       ring
   have hsub : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right ht.2
   have h := le_mul_exp_integral_of_deriv_le_mul (q := fun _ ↦ 2 * C * M) ht.1
-    (fun τ hτ ↦ (hy τ (hsub hτ)).continuousAt.continuousWithinAt) continuousOn_const
-    intervalIntegrable_const (fun τ hτ ↦ hy τ (hsub (Ioo_subset_Icc_self hτ))) (fun τ hτ ↦ by
+    (fun τ hτ ↦ (hy τ (hsub hτ)).continuousWithinAt.mono hsub) continuousOn_const
+    intervalIntegrable_const
+    (fun τ hτ ↦ (hy τ (hsub (Ioo_subset_Icc_self hτ))).hasDerivAt
+      (Icc_mem_nhds hτ.1 (hτ.2.trans_le ht.2))) (fun τ hτ ↦ by
       have hτ' := hsub (Ioo_subset_Icc_self hτ)
       have h₁ := hE hν (hu.truncatedProjection_eq τ hτ')
       have h₂ : C * ‖u τ‖ * ‖L (u τ)‖ ^ 2 ≤ C * M * ‖L (u τ)‖ ^ 2 := by

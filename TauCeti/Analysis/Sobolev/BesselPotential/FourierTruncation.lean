@@ -19,13 +19,16 @@ Let `m ∈ L^∞(E)` be a bounded scalar symbol. The Fourier multiplier `T_m` on
 (`MeasureTheory.Lp.fourierMultiplierCLM`), transported through the isometries `u ↦ J^s u` of `Hˢ`
 and `Hʳ` onto `L²`, is a bounded operator `Hˢ → Hʳ`
 (`BesselPotentialSpace.fourierMultiplierLinftyCLM r s m`). It multiplies the weighted Fourier
-transform `⟨ξ⟩ ^ s û(ξ)` by `m ξ`, so on tempered distributions it multiplies `û` by
+transform `⟨ξ⟩ ^ s û(ξ)` of `u ∈ Hˢ`, an `L²` function, by `m ξ`; so on the tempered
+distributions of `Hˢ` (not on arbitrary ones) it multiplies the function `û` by
 `m ξ ⟨ξ⟩ ^ (s - r)`. It commutes with every operator-valued Fourier multiplier, such as the Leray
 projection, and with the conjugation of the values when `m (-ξ) = conj (m ξ)`.
 
 The **Fourier truncation** `P_N` to the frequencies `‖ξ‖ ≤ N` has the symbol
-`1_{‖ξ‖ ≤ N} ⟨ξ⟩ ^ (r - s)` from `Hˢ` to `Hʳ` (`BesselPotentialSpace.truncationCLM N r s`).
-The truncations of all orders are one operator on tempered distributions
+`1_{‖ξ‖ ≤ N} ⟨ξ⟩ ^ (r - s)` on the weighted `L²` Fourier representatives, from `Hˢ` to `Hʳ`
+(`BesselPotentialSpace.truncationCLM N r s`). The truncations of all orders agree as
+distributions on the overlaps of their domains: elements of `Hˢ` and `Hᵗ` that are the same
+distribution have truncations that are the same distribution
 (`BesselPotentialSpace.toDistr_truncationCLM_eq_of_toDistr_eq`), so a band-limited element of `Hˢ`
 lies in every `Hʳ`, with `‖P_N u‖_{Hʳ} ≤ ⟨N⟩ ^ (r - s) ‖u‖_{Hˢ}` for `r ≥ s`
 (`BesselPotentialSpace.norm_truncationCLM_apply_le`). For `r ≤ s` the frequencies `‖ξ‖ > N` of
@@ -292,8 +295,9 @@ theorem star_truncationSymbolLinfty (N a : ℝ) :
 /-! ### The Fourier truncation -/
 
 /-- The **Fourier truncation** `Hˢ → Hʳ` to the frequencies `‖ξ‖ ≤ N`: the scalar multiplier with
-symbol `1_{‖ξ‖ ≤ N} ⟨ξ⟩ ^ (r - s)` on weighted Fourier transforms. On tempered distributions it
-multiplies `û` by `1_{‖ξ‖ ≤ N}`, whatever the orders
+symbol `1_{‖ξ‖ ≤ N} ⟨ξ⟩ ^ (r - s)` on the weighted `L²` Fourier transforms `⟨ξ⟩ ^ s û` of
+`u ∈ Hˢ`. It multiplies the function `û` by `1_{‖ξ‖ ≤ N}`, so truncations of different orders agree
+as distributions on elements of `Hˢ` and `Hᵗ` that are the same distribution
 (`BesselPotentialSpace.toDistr_truncationCLM_eq_of_toDistr_eq`). -/
 def truncationCLM (N r s : ℝ) : H^{s}(E, F) →L[ℂ] H^{r}(E, F) :=
   fourierMultiplierLinftyCLM r s (truncationSymbolLinfty N (r - s))
