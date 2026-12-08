@@ -5,16 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Data.Finset.Lattice.Fold
-public import Mathlib.Data.Fintype.Card
-public import Mathlib.Algebra.Group.Invertible.Defs
 public import Mathlib.Algebra.Order.BigOperators.Expect
-public import Mathlib.Order.ConditionallyCompleteLattice.Defs
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Group.Action.Basic
-import Mathlib.Algebra.GroupWithZero.Invertible
-import Mathlib.Algebra.Module.NatInt
 import Mathlib.Order.ConditionallyCompleteLattice.Finset
 
 /-!
@@ -58,10 +49,10 @@ theorem Finset.invOf_card_smul_sum_const (s : Finset ι) [Invertible (s.card : R
   rw [Finset.sum_const, ← Nat.cast_smul_eq_nsmul R, invOf_smul_smul]
 
 /-- Averaging a constant over a finite type returns it. -/
-theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [Invertible (Fintype.card ι : R)] (v : M) :
-    ⅟(Fintype.card ι : R) • ∑ _i : ι, v = v := by
-  have : Invertible ((Finset.univ : Finset ι).card : R) := by rw [Finset.card_univ]; infer_instance
-  rw [← invOf_inj.mpr (congrArg Nat.cast Finset.card_univ)]
+theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [h : Invertible (Fintype.card ι : R)]
+    (v : M) : ⅟(Fintype.card ι : R) • ∑ _i : ι, v = v := by
+  let : Invertible ((Finset.univ : Finset ι).card : R) :=
+    h.copy _ (congrArg Nat.cast Finset.card_univ)
   exact Finset.invOf_card_smul_sum_const (R := R) Finset.univ v
 
 end Invertible
@@ -81,7 +72,8 @@ theorem Finset.expect_le_sup' {ι α : Type*} [SemilatticeSup α] [AddCommMonoid
     𝔼 i ∈ s, f i ≤ s.sup' hs f :=
   Finset.expect_le hs fun _ hi ↦ Finset.le_sup' f hi
 
-/-- The mean of a nonempty finite family in an ordered `ℚ≥0`-module is at most its supremum. -/
+/-- The mean of a nonempty finite family in an ordered `ℚ≥0`-module with a conditionally complete
+lattice structure is at most its supremum. -/
 theorem Fintype.expect_le_ciSup {ι α : Type*} [Fintype ι] [Nonempty ι]
     [ConditionallyCompleteLattice α] [AddCommMonoid α] [IsOrderedAddMonoid α]
     [Module ℚ≥0 α] [PosSMulMono ℚ≥0 α] (f : ι → α) :
@@ -105,7 +97,7 @@ theorem Finset.invOf_card_mul_sum_sub_sq {ι R : Type*} [Ring R] (s : Finset ι)
   rw [h1, (Nat.cast_commute _ _).invOf_left.mul_pow, sq (∑ i ∈ s, (a i - b)), Finset.sum_mul_sum]
 
 /-- **The squared deviation of an average, as a double sum.** Over a division ring in which
-`#s ≠ 0`, the square of `(#s)⁻¹ * ∑ i ∈ s, a i - b` is `(#s)⁻¹ ^ 2` times the double sum of
+`(#s : R) ≠ 0`, the square of `(#s)⁻¹ * ∑ i ∈ s, a i - b` is `(#s)⁻¹ ^ 2` times the double sum of
 `(a i - b) * (a j - b)` over `s × s`. -/
 theorem Finset.inv_card_mul_sum_sub_sq {ι R : Type*} [DivisionRing R] (s : Finset ι)
     (hs : (s.card : R) ≠ 0) (a : ι → R) (b : R) :
