@@ -306,20 +306,24 @@ theorem detLineMap_toLinearMap (e : V ≃ₗ[R] W) (h : finrank R V = finrank R 
     e.toLinearMap.detLineMap h = (detLineCongr e).toLinearMap := by
   rw [LinearMap.detLineMap, detLineCongr, LinearEquiv.coe_trans, exteriorPower_toLinearMap]
 
+/-- The function underlying `LinearEquiv.detLineCongr e` is that of `LinearMap.detLineMap` applied
+to `e`, so the `LinearMap.detLineMap` lemmas apply to it. -/
+theorem coe_detLineCongr_eq_detLineMap (e : V ≃ₗ[R] W) :
+    ⇑(detLineCongr e) = ⇑(e.toLinearMap.detLineMap e.finrank_eq) := by
+  rw [detLineMap_toLinearMap, LinearEquiv.coe_toLinearMap]
+
 @[simp]
 theorem detLineCongr_ιMulti (e : V ≃ₗ[R] W) (v : Fin (finrank R V) → V) :
     detLineCongr e (exteriorPower.ιMulti R _ v) =
       exteriorPower.ιMulti R _ (e ∘ v ∘ Fin.cast e.finrank_eq.symm) := by
-  rw [← LinearEquiv.coe_toLinearMap (detLineCongr e), ← detLineMap_toLinearMap e e.finrank_eq,
-    LinearMap.detLineMap_ιMulti, LinearEquiv.coe_toLinearMap]
+  rw [coe_detLineCongr_eq_detLineMap, LinearMap.detLineMap_ιMulti, LinearEquiv.coe_toLinearMap]
 
 /-- Under the inclusion of the determinant line into the exterior algebra,
 `LinearEquiv.detLineCongr` is the algebra map induced by `e`. -/
 @[simp]
 theorem coe_detLineCongr (e : V ≃ₗ[R] W) (x : detLine R V) :
     (detLineCongr e x : ExteriorAlgebra R W) = ExteriorAlgebra.map e.toLinearMap x := by
-  rw [← LinearEquiv.coe_toLinearMap (detLineCongr e), ← detLineMap_toLinearMap e e.finrank_eq,
-    LinearMap.coe_detLineMap]
+  rw [coe_detLineCongr_eq_detLineMap, LinearMap.coe_detLineMap]
 
 /-- An isomorphism `e` sends an element of a determinant line that is the exterior product of a
 family `v` to the exterior product of the image of `v`. Unlike `LinearEquiv.detLineCongr_ιMulti`,
@@ -328,7 +332,7 @@ the element is given by its value in the exterior algebra, so `v` may have any l
 theorem coe_detLineCongr_of_coe_eq_ιMulti (e : V ≃ₗ[R] W) {x : detLine R V} {n : ℕ}
     {v : Fin n → V} (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n v) :
     (detLineCongr e x : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n (e ∘ v) := by
-  rw [← LinearEquiv.coe_toLinearMap (detLineCongr e), ← detLineMap_toLinearMap e e.finrank_eq,
+  rw [coe_detLineCongr_eq_detLineMap,
     LinearMap.coe_detLineMap_of_coe_eq_ιMulti _ _ hx, LinearEquiv.coe_toLinearMap]
 
 /-- An isomorphism `e : V ≃ W` sends the exterior product of a basis `b` of `V` to the determinant
@@ -339,7 +343,7 @@ theorem detLineCongr_eq_det_toMatrix_smul {n : ℕ} (e : V ≃ₗ[R] W) (b : Bas
     (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n b) {y : detLine R W}
     (hy : (y : ExteriorAlgebra R W) = ExteriorAlgebra.ιMulti R n b') :
     detLineCongr e x = (LinearMap.toMatrix b b' e).det • y := by
-  rw [← LinearEquiv.coe_toLinearMap (detLineCongr e), ← detLineMap_toLinearMap e e.finrank_eq]
+  rw [coe_detLineCongr_eq_detLineMap]
   exact LinearMap.detLineMap_eq_det_toMatrix_smul _ _ b b' hx hy
 
 @[simp]
