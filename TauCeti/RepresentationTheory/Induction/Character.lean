@@ -245,7 +245,7 @@ and its character is induced from a finite-index subgroup `H`, then `H` contains
 `G`: by Schur's lemma a central element acts on `W` by a nonzero scalar, so the character does not
 vanish there, whereas an induced class function vanishes at every central element outside `H`. -/
 theorem _root_.FDRep.center_le_of_character_eq_indClassFun [IsAlgClosed k]
-    (W : FDRep k G) [Simple W] (hdim : (finrank k W : k) ≠ 0)
+    (W : FDRep k G) [Simple W] (hdim : (Module.finrank k W : k) ≠ 0)
     {H : Subgroup G} [H.FiniteIndex] {f : H → k}
     (hW : W.character = H.indClassFun f) : Subgroup.center G ≤ H := by
   intro z hz
