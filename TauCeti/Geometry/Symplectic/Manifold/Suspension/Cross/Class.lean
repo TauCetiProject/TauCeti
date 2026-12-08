@@ -74,7 +74,7 @@ All declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 * `exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq`: such a surface modelled on the
   plane factors through the orbit torus by a map of positive degree `m`, and its `Ω`-area is
   `m d`.
-* `exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass`: its integral class is `± m`
+* `exists_singularHomologyMap_eq_degree_smul_orbitTorusHomologyClass`: its integral class is `± m`
   times the orbit-torus class `[ℝ / ℤ] × [γ]`.
 * `exists_diffeomorph_orbitTorus_comp_eq_of_singularHomologyMap_eq`: an embedded one is
   parametrized by the orbit torus through an orientation-preserving diffeomorphism.
@@ -384,7 +384,7 @@ that `u_* μ = ± m • [ℝ / ℤ] × [γ]`, for the integral class `[ℝ / ℤ
 `x` (`orbitTorusHomologyClass`) and a sign comparing `μ` with `o`, and the `Ω`-area of `u` is
 `m d`. So the covering multiplicity of `u` is its integral multiplicity over the class of the
 orbit torus of the primitive orbit through `x`. -/
-theorem exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass
+theorem exists_singularHomologyMap_eq_degree_smul_orbitTorusHomologyClass
     (hσc : σ.IsClosed) (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
     (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u) (h : i + k = 2) (hi : i ≠ 0)
     (hu₂ : ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
