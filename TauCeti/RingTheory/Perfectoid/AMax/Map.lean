@@ -37,11 +37,10 @@ Finally `B_max` is `B⁺_max[1/μ]`, where `μ = [ε] - 1`.
 
 ## Provenance
 
-The ring `B_max = B⁺_max[1/μ]` and the extension of ring maps along `σ(ξ) ∈ (p, ξ')` follow
-`grh-lean` (https://github.com/lsernau/grh-lean at commit
+The definition of `B_max` follows `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` (`New.Period.Bmax`), whose code was not
-consulted.
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` (`New.Period.Bmax`, the localization of
+`New.Period.BPlus` away from `μ`).
 
 ## References
 
