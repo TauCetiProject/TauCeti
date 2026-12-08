@@ -16,6 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Polish
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Gram
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
@@ -139,6 +140,25 @@ theorem riemannianJacobian_eq_sqrt_det_gram (b : Module.Basis ι ℝ F) (f : F �
     riemannianJacobian (I := I) b f x =
       Real.sqrt (Matrix.gram ℝ (fun i ↦ mfderiv 𝓘(ℝ, F) I f x (b i))).det :=
   (rfl)
+
+/-- For an explicitly supplied target metric `g`, the Jacobian of a parametrization is the
+square root of the determinant of the matrix of `g`-pairings of the images of the basis vectors
+under the differential. -/
+theorem _root_.Bundle.ContMDiffRiemannianMetric.riemannianJacobian_eq_sqrt_det_inner
+    {E F H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] {n : ℕ∞ω} {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
+    (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+     riemannianJacobian (I := I) b f x) =
+      Real.sqrt (Matrix.of fun i j ↦
+        g.inner (f x) (mfderiv 𝓘(ℝ, F) I f x (b i)) (mfderiv 𝓘(ℝ, F) I f x (b j))).det := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  let v (i : ι) := mfderiv 𝓘(ℝ, F) I f x (b i)
+  exact (riemannianJacobian_eq_sqrt_det_gram (I := I) b f x).trans
+    (congrArg (fun A : Matrix ι ι ℝ ↦ Real.sqrt A.det) (g.gram_eq_matrix_inner (f x) v))
 
 /-- The Riemannian Jacobian is nonnegative. -/
 theorem riemannianJacobian_nonneg (b : Module.Basis ι ℝ F) (f : F → M) (x : F) :
