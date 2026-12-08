@@ -34,6 +34,16 @@ The general statements here take them as hypotheses; the values at `d = 2, 3, 4`
   `(94 - 42 √5) / 5`.
 * `massConstantSq_pos`, `massConstantSq_lt`: from `1 < C_N(d)²` and `C_N(d)² < π² / 3 - 2`.
 * `latticeUnifiedGap_pos`, `latticeUnifiedGap_four_four`.
+* `mandelstamTammRatio_two`, `mandelstamTammRatio_three`, `mandelstamTammRatio_lt_one`,
+  `one_sub_mandelstamTammRatio`: the Mandelstam–Tamm / Cramér–Rao ratio `1 / C_N(d)²` of the
+  maximal-current state is attained at `d = 2, 3`, missed once `1 < C_N(d)²`, and its deficit is
+  `massConstantSq d / C_N(d)²`.
+
+The ratio `⟨J⟩² / (4 Var H · Var X)` of the maximal-current state equals `1 / C_N(d)²` in physlib
+(`PhyslibAlpha/CondensedMatter/TightBindingChain/MaxCurrentState/MandelstamTamm.lean`,
+`TightBindingChain.mandelstamTammRatio_maxCurrentState`), where `⟨J⟩² ≤ 4 Var H · Var X` is both
+Mandelstam–Tamm and the quantum Cramér–Rao bound (`Current/MandelstamTamm.lean`,
+`TightBindingChain.mandelstam_tamm`, `TightBindingChain.cramer_rao`).
 -/
 
 @[expose] public section
@@ -165,5 +175,34 @@ theorem latticeUnifiedGap_four_four :
   refine ⟨hm, ?_⟩
   rw [hm, massConstantSq_four_eq]
   linarith
+
+/-- The Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X) = 1 / C_N(d)²` of the
+maximal-current state (physlib `TightBindingChain.mandelstamTammRatio_maxCurrentState`). -/
+noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / coherenceConstantSq d
+
+/-- Mandelstam–Tamm and Cramér–Rao are attained at `d = 2`. -/
+theorem mandelstamTammRatio_two : mandelstamTammRatio 2 = 1 := by
+  have h := massConstantSq_two
+  rw [massConstantSq, sub_eq_zero] at h
+  rw [mandelstamTammRatio, h, div_one]
+
+/-- Mandelstam–Tamm and Cramér–Rao are attained at `d = 3`. -/
+theorem mandelstamTammRatio_three : mandelstamTammRatio 3 = 1 := by
+  have h := massConstantSq_three
+  rw [massConstantSq, sub_eq_zero] at h
+  rw [mandelstamTammRatio, h, div_one]
+
+/-- Once `1 < C_N(d)²` (physlib `TightBindingChain.one_lt_uncertaintyRatio`, `4 ≤ d`), both bounds
+are missed. -/
+theorem mandelstamTammRatio_lt_one {d : ℕ} (hC : 1 < coherenceConstantSq d) :
+    mandelstamTammRatio d < 1 := by
+  rw [mandelstamTammRatio]
+  exact (div_lt_one (by linarith)).mpr hC
+
+/-- The deficit of the Mandelstam–Tamm ratio is the mass constant over `C_N(d)²`. -/
+theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : coherenceConstantSq d ≠ 0) :
+    1 - mandelstamTammRatio d = massConstantSq d / coherenceConstantSq d := by
+  rw [mandelstamTammRatio, massConstantSq]
+  field_simp
 
 end TauCeti.TightBinding
