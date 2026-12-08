@@ -108,6 +108,7 @@ theorem comap_mk'_unitIdeleClasses :
 
 variable {hF} in
 /-- An idele class is a unit idele class when it is the class of a unit idele. -/
+@[simp]
 theorem mem_unitIdeleClasses_iff {c : IdeleClassGroup hF} :
     c ∈ unitIdeleClasses hF ↔ ∃ u ∈ unitIdeles k F, (u : IdeleClassGroup hF) = c :=
   mem_map
