@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.FieldTheory.RatFunc.Map
 
 /-!
@@ -44,25 +45,16 @@ theorem ord_adicOfIrreducible_X_mapRingHom (f : K →+* L)
     (adicOfIrreducible (irreducible_X (R := L))).ord
         (RatFunc.mapRingHom (Polynomial.mapRingHom f) hf x) =
       (adicOfIrreducible (irreducible_X (R := K))).ord x := by
-  classical
-  -- the multiplicity of `X` in a nonzero polynomial is the multiplicity of the root `0`, which a
-  -- field embedding preserves
-  have hmult (p : K[X]) (hp : p ≠ 0) :
-      multiplicity (X : L[X]) (p.map f) = multiplicity (X : K[X]) p := by
-    have h₁ := rootMultiplicity_eq_multiplicity p 0
-    have h₂ := rootMultiplicity_eq_multiplicity (p.map f) 0
-    rw [eq_rootMultiplicity_map f.injective 0, map_zero] at h₁
-    simp_all [Polynomial.map_eq_zero_iff f.injective]
   rcases eq_or_ne x 0 with rfl | hx
   · simp
-  have hnum : x.num.map f ≠ 0 := by
-    simpa [Polynomial.map_eq_zero_iff f.injective] using RatFunc.num_ne_zero hx
-  have hden : x.denom.map f ≠ 0 := by
-    simpa [Polynomial.map_eq_zero_iff f.injective] using x.denom_ne_zero
+  -- both sides are the multiplicity of `X` in the numerator of `x` minus that in its denominator,
+  -- and the coefficient map preserves both multiplicities
+  have hnum : x.num.map f ≠ 0 := (Polynomial.map_ne_zero_iff f.injective).mpr (x.num_ne_zero hx)
+  have hden : x.denom.map f ≠ 0 := (Polynomial.map_ne_zero_iff f.injective).mpr x.denom_ne_zero
   conv_lhs => rw [← RatFunc.num_div_denom x]
-  rw [map_div₀, TauCeti.RatFunc.mapRingHom_algebraMap, TauCeti.RatFunc.mapRingHom_algebraMap,
-    coe_mapRingHom, ord_div _ (RatFunc.algebraMap_ne_zero hnum) (RatFunc.algebraMap_ne_zero hden),
-    ord_adicOfIrreducible_algebraMap, ord_adicOfIrreducible_algebraMap, ord_adicOfIrreducible,
-    hmult _ (RatFunc.num_ne_zero hx), hmult _ x.denom_ne_zero]
+  rw [ord_adicOfIrreducible (f := x), map_div₀, TauCeti.RatFunc.mapRingHom_algebraMap,
+    TauCeti.RatFunc.mapRingHom_algebraMap, coe_mapRingHom,
+    ord_div _ (RatFunc.algebraMap_ne_zero hnum) (RatFunc.algebraMap_ne_zero hden)]
+  simp [ord_adicOfIrreducible_algebraMap, multiplicity_X_map f.injective]
 
 end TauCeti.Place

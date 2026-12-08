@@ -141,13 +141,13 @@ theorem units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow {x : (RatFunc K)ˣ} {c :
 
 /-- The leading coefficient at `0` commutes with the coefficient map `K(X) → L(X)` induced by a
 field embedding `f : K →+* L`. -/
+@[simp]
 theorem leadingCoeffAtZero_mapRingHom {L : Type*} [Field L] (f : K →+* L)
     (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) (x : RatFunc K) :
     leadingCoeffAtZero (mapRingHom (Polynomial.mapRingHom f) hf x) =
       f (leadingCoeffAtZero x) := by
-  rw [leadingCoeffAtZero_apply, leadingCoeffAtZero_apply, TauCeti.RatFunc.algebraMap_mapRingHom,
-    HahnSeries.leadingCoeff_eq, HahnSeries.leadingCoeff_eq,
-    HahnSeries.order_mapRingHom_of_injective _ f.injective, HahnSeries.coeff_mapRingHom]
+  rw [leadingCoeffAtZero_apply, leadingCoeffAtZero_apply, TauCeti.RatFunc.algebraMap_mapRingHom]
+  simp [HahnSeries.leadingCoeff_eq, HahnSeries.order_mapRingHom_of_injective _ f.injective]
 
 end RatFunc
 
