@@ -46,6 +46,9 @@ vanishing theorem: if `ξ` solves the twisted equation off a finite set `S` and
 * `TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq`:
   the vanishing theorem in weighted `L²`, with its form in the real coordinates `ℝ × ℝ ≃ ℂ`
   `HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq`.
+* `HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_mul_sq_norm_of_exp_le`: the same for
+  `ξ` square integrable for a weight `ρ` with `e^{-2g} ≤ K (1 + |w|)² ρ`, the form in which the
+  quadratic model operators of Floer theory use it.
 
 ## References
 
@@ -170,5 +173,40 @@ theorem eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
   rw [he, hpre] at h
   refine h.congr_fun (fun w _ ↦ ?_) hS.isClosed.isOpen_compl.measurableSet
   simp only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply]
+
+/-- **Vanishing of solutions of `∂_{\bar z} ξ = (∂_{\bar z} g) ξ` square integrable for a dominating
+weight, in real coordinates.** Let `ξ`, read in the real coordinates `ℝ × ℝ ≃ ℂ`, solve the
+equation of `eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq` off a finite
+set `S`. If `e^{-2g(w)} ≤ K (1 + |w|)² ρ` off `S` and `ρ ‖ξ‖²` is integrable off `S`, then `ξ`
+vanishes off `S`: `e^{-2g} ‖ξ‖² / (1 + |w|)²` is dominated by `K ρ ‖ξ‖²`. -/
+theorem eqOn_zero_preimage_of_integrableOn_mul_sq_norm_of_exp_le
+    {S : Set ℂ} (hS : S.Finite) {g : ℂ → ℝ} {g' : ℂ → ℂ →L[ℝ] ℝ}
+    (hg : ∀ w ∉ S, HasFDerivAt g (g' w) w) {ξ : ℝ × ℝ → F}
+    (hξ : ∀ z, equivRealProdCLM.symm z ∉ S → DifferentiableAt ℝ ξ z)
+    (hD : ∀ z, equivRealProdCLM.symm z ∉ S → fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1) =
+      g' (equivRealProdCLM.symm z) 1 • ξ z + g' (equivRealProdCLM.symm z) I • (I • ξ z))
+    {ρ : ℝ × ℝ → ℝ} {K : ℝ}
+    (hρ : ∀ z, equivRealProdCLM.symm z ∉ S → Real.exp (-(2 * g (equivRealProdCLM.symm z))) ≤
+      K * (1 + ‖equivRealProdCLM.symm z‖) ^ 2 * ρ z)
+    (hi : IntegrableOn (fun z ↦ ρ z * ‖ξ z‖ ^ 2) (equivRealProdCLM.symm ⁻¹' Sᶜ)) :
+    EqOn ξ 0 (equivRealProdCLM.symm ⁻¹' Sᶜ) := by
+  have hU : IsOpen (equivRealProdCLM.symm ⁻¹' Sᶜ) :=
+    hS.isClosed.isOpen_compl.preimage equivRealProdCLM.symm.continuous
+  refine eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq hS hg hξ hD ?_
+  have hgc : ContinuousOn (fun z ↦ g (equivRealProdCLM.symm z)) (equivRealProdCLM.symm ⁻¹' Sᶜ) :=
+    fun z hz ↦ ((hg _ hz).continuousAt.comp
+      equivRealProdCLM.symm.continuous.continuousAt).continuousWithinAt
+  have hξc : ContinuousOn ξ (equivRealProdCLM.symm ⁻¹' Sᶜ) := fun z hz ↦
+    (hξ z hz).continuousAt.continuousWithinAt
+  refine (hi.const_mul K).mono' ((((hgc.const_mul 2).neg.rexp.mul (hξc.norm.pow 2)).div
+    (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + ‖equivRealProdCLM.symm z‖) ^ 2).continuousOn
+    fun _ _ ↦ by positivity).aestronglyMeasurable hU.measurableSet) ?_
+  refine (ae_restrict_iff' hU.measurableSet).2 (Filter.Eventually.of_forall fun z hz ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), div_le_iff₀ (by positivity)]
+  calc Real.exp (-(2 * g (equivRealProdCLM.symm z))) * ‖ξ z‖ ^ 2
+      ≤ K * (1 + ‖equivRealProdCLM.symm z‖) ^ 2 * ρ z * ‖ξ z‖ ^ 2 := by
+        gcongr
+        exact hρ z hz
+    _ = K * (ρ z * ‖ξ z‖ ^ 2) * (1 + ‖equivRealProdCLM.symm z‖) ^ 2 := by ring
 
 end TauCeti.HolomorphicFunctions

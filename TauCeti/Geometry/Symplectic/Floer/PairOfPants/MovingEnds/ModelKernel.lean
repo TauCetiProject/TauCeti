@@ -8,11 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModelKernel
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.ExpWeighted
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
-import TauCeti.Analysis.Sobolev.Conformal.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.SmoothTransitionIntegral
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
 # The kernel of the quadratic model on spheres with moving input ends
@@ -41,20 +42,23 @@ is for the pair of pants, whose perturbation is the case of the two inputs `0` a
 (`TauCeti.Floer.puncturedSpherePerturbation_eq_pairOfPantsPerturbation`).
 
 **Proof.** The zeroth-order coefficient of `D` is multiplication by the complex scalar
-`-(∂s g + i ∂t g)` for the exponent `g = ∑ i, b_i G(s_i - 1) - b_∞ G(-s_∞ - 1)`, where `s_i` is the
-longitudinal coordinate of the input end `i`, read through `w ↦ (w - c i) / a i` in the end at `0`
-of the pair of pants, `s_∞` that of the end at `∞`, and `G` the primitive of the smooth transition
+`-(∂s g + i ∂t g)`
+(`TauCeti.SymplecticForm.floerLinearizationCoeff_imInnerSymplecticForm_mul_norm_sq`) for the
+exponent `g = ∑ i, b_i G(s_i - 1) - b_∞ G(-s_∞ - 1)`, where `s_i` is the longitudinal coordinate
+of the input end `i`, read through `w ↦ (w - c i) / a i` in the end at `0` of the pair of pants,
+`s_∞` that of the end at `∞`, and `G` the primitive of the smooth transition
 (`TauCeti.smoothTransitionIntegral`).
 
 * **Kernel elements are classical solutions** of `∂s ξ + i ∂t ξ = (∂s g + i ∂t g) ξ`, with
-  `∫_U ρ ‖ξ‖² < ∞` (`TauCeti.ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann`).
+  `∫_U ρ ‖ξ‖² < ∞`, so `D` is injective if such solutions vanish
+  (`TauCeti.SymplecticForm.injective_floerConformalSobolevOperator_of_eqOn_zero`).
 * **They vanish.** On the output end `-g ≤ 0` since `b_∞ ≤ 0`, and near the center of the input end
   `i`, where the disjointness of the input discs leaves only its term, `e^{-2g} ≤ ‖a i‖² ρ` since
   `b_i ≥ -2π`
   (`TauCeti.Floer.exp_two_mul_neg_mul_smoothTransitionIntegral_le_inv_sq`).
   Hence `e^{-2g} ≤ (1 + ∑ i, ‖a i‖²) (1 + |w|)² ρ`, and `ξ = 0` by the vanishing theorem for
   `∂_{\bar z} ξ = (∂_{\bar z} g) ξ` in weighted `L²`
-  (`TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq`).
+  (`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_mul_sq_norm_of_exp_le`).
 
 ## References
 
@@ -341,49 +345,36 @@ private theorem modelPerturbation_apply (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
         ((-(2 * π * (equivRealProdCLM.symm z - modelCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
   puncturedSpherePerturbation_div_two_mul_norm_sq ha b bout _ v
 
+omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
+/-- The model perturbation on the tangent vector `v` is `-(dg(i v) / 2) ‖y‖²`, for the derivative
+`dg = ∑ e, b_e β(±s_e - 1) ds_e` of the exponent: the angular form `dt_e(v) = -ds_e(i v)` of the
+end `e` carries the term `b_e β(±s_e - 1) / 2` of the perturbation. -/
+private theorem modelPerturbation_eq_modelSlope (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ)
+    (v : ℂ) :
+    modelPerturbation (F := F) c a b bout v =
+      fun z y ↦ -modelSlope c a b bout (equivRealProdCLM.symm z) (I * v) / 2 * ‖y‖ ^ 2 := by
+  funext z
+  rw [modelPerturbation_apply ha]
+  funext y
+  congr 1
+  simp only [modelSlope, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.mul_apply',
+    reCLM_apply, smul_eq_mul, mul_left_comm _ I, I_mul_re, ← Finset.sum_neg_distrib,
+    Finset.sum_div]
+  exact Finset.sum_congr rfl fun e _ ↦ by ring
+
 /-- **The zeroth-order coefficient of the model operator.** Along the constant map `0` it is
-`C v = -(∂s g + i ∂t g) v`, multiplication by the complex scalar
-`-∑ e, b_e β(±s_e - 1) conj (1 / (-2π (w - p_e)))`. -/
+`C v = -(∂s g + i ∂t g) v`, multiplication by the complex scalar `-(dg(1) + i dg(i))`. -/
 private theorem floerLinearizationCoeff_eq_modelSlope (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
     (bout : ℝ) (z : ℝ × ℝ) (v : F) :
     (imInnerSymplecticForm F).floerLinearizationCoeff modelComplexStructure
         (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I) (fun _ ↦ 0) z v =
       -(modelSlope c a b bout (equivRealProdCLM.symm z) 1 • v +
         modelSlope c a b bout (equivRealProdCLM.symm z) I • (I • v)) := by
-  set w := equivRealProdCLM.symm z
-  -- The Hamiltonian vector fields of the two components are complex multiples of the identity.
-  have hcoeff : (imInnerSymplecticForm F).floerLinearizationCoeff modelComplexStructure
-        (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I) (fun _ ↦ 0) z v =
-      -((∑ e, ((modelRate c a b bout w e : ℝ) : ℂ) *
-        (starRingEnd ℂ) ((-(2 * π * (w - modelCenter c e)))⁻¹)) • v) := by
-    rw [floerLinearizationCoeff_apply, modelPerturbation_apply ha b bout 1,
-      modelPerturbation_apply ha b bout I,
-      hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
-      hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-    simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
-      fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id,
-      smul_apply, ContinuousLinearMap.id_apply,
-      LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply,
-      smul_smul, ← sub_smul, ← neg_smul]
-    congr 1
-    have h (A B : ℂ) : -(-2 * A * I) - I * (-2 * B * I) = 2 * A * I - 2 * B := by
-      linear_combination (2 * B) * I_sq
-    push_cast
-    rw [h, Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
-      ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun e _ ↦ ?_
-    generalize (-(2 * (π : ℂ) * (w - modelCenter c e)))⁻¹ = κ
-    apply Complex.ext <;> simp <;> ring
-  rw [hcoeff, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul]
-  congr 2
-  simp only [modelSlope, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-    ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.mul_apply',
-    reCLM_apply, smul_eq_mul]
-  push_cast
-  rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun e _ ↦ ?_
-  generalize (-(2 * (π : ℂ) * (w - modelCenter c e)))⁻¹ = κ
-  apply Complex.ext <;> simp
+  rw [modelPerturbation_eq_modelSlope ha, modelPerturbation_eq_modelSlope ha,
+    floerLinearizationCoeff_imInnerSymplecticForm_mul_norm_sq]
+  simp only [mul_one, I_mul_I, map_neg, neg_neg]
+  module
 
 /-- The constant map `0` is a solution for the model data: its perturbed derivative vanishes. -/
 private theorem perturbedFDeriv_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ) (z : ℝ × ℝ) :
@@ -443,66 +434,23 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
 
 /-! ### Kernel elements -/
 
-/-- **Kernel elements are classical solutions.** An element `x = (√ρ ξ, ξ_s, ξ_t)` of the kernel
-of the model operator has a representative of `ξ` which is `C¹` off the centers and solves
-`∂s ξ + i ∂t ξ = (∂s g + i ∂t g) ξ` there
-(`TauCeti.ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann`). -/
-private theorem exists_contDiffOn_ae_eq_of_modelOperator_eq_zero (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (b : ι → ℝ) (bout : ℝ)
-    {x : ConformalSobolev.H1 F (modelDomain c)
-      (movingEndsWeight c)}
-    (hx : (imInnerSymplecticForm F).floerConformalSobolevOperator
-      (modelDomain c) (movingEndsWeight c)
+/-- The zeroth-order part `C` of the model operator is smooth off the centers. -/
+private theorem contDiffOn_floerLinearizationCoeff_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
+    (bout : ℝ) :
+    ContDiffOn ℝ 1 ((imInnerSymplecticForm F).floerLinearizationCoeff
       modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
-      (fun _ ↦ 0) x = 0) :
-    ∃ ξ : ℝ × ℝ → F, ContDiffOn ℝ 1 ξ (modelDomain c) ∧
-      (fun z ↦ (√(movingEndsWeight c z))⁻¹ • ((x : Lp (F × F × F) 2
-        (volume.restrict (modelDomain c))) z).1) =ᵐ[
-          volume.restrict (modelDomain c)] ξ ∧
-      ∀ z ∈ (modelDomain c),
-        fderiv ℝ ξ z (1, 0) + I • fderiv ℝ ξ z (0, 1) =
-          modelSlope c a b bout (equivRealProdCLM.symm z) 1 • ξ z +
-            modelSlope c a b bout (equivRealProdCLM.symm z) I • (I • ξ z) := by
+      (fun _ ↦ 0)) (modelDomain c) := by
   have hHs (i : ι) : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b i) contDiff_const
   have hHouts : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ bout) contDiff_const
-  -- The zeroth-order part `C` of the operator is smooth off the centers.
-  have hC : ContDiffOn ℝ 1 ((imInnerSymplecticForm F).floerLinearizationCoeff
-      modelComplexStructure (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I)
-      (fun _ ↦ 0)) (modelDomain c) := fun z hz ↦
+  exact fun z hz ↦
     ((imInnerSymplecticForm F).contDiffAt_floerLinearizationCoeff (n := 1) contDiffAt_const
       ((contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl) hHs (fun _ ↦ rfl) hHouts
         ha hz (0 : F) 1).of_le (by norm_num))
       ((contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl) hHs (fun _ ↦ rfl) hHouts
         ha hz (0 : F) I).of_le (by norm_num))
       contDiffAt_const).contDiffWithinAt
-  -- `D x = 0` is the weak equation `ξ_s + i ξ_t + C ξ = 0`.
-  have hCR : ∀ᵐ z ∂(volume.restrict (modelDomain c)),
-      ((x : Lp (F × F × F) 2 (volume.restrict (modelDomain c))) z).2.1 +
-        modelComplexStructure z 0 ((x : Lp (F × F × F) 2 (volume.restrict (modelDomain c))) z).2.2 +
-        (imInnerSymplecticForm F).floerLinearizationCoeff modelComplexStructure
-          (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I) (fun _ ↦ 0) z
-          ((√(movingEndsWeight c z))⁻¹ •
-            ((x : Lp (F × F × F) 2 (volume.restrict (modelDomain c))) z).1) = 0 := by
-    have h := (imInnerSymplecticForm F).coeFn_floerConformalSobolevOperator
-      (memLp_floerConformalJetCoeff_model ha hsep hout b bout) x
-    rw [hx] at h
-    filter_upwards [h.symm.trans (Lp.coeFn_zero F 2 (volume.restrict (modelDomain c)))] with z hz
-    rw [floerConformalJetCoeff_apply] at hz
-    rw [map_smul]
-    exact hz
-  obtain ⟨ξ, hξ, hξae, hD⟩ := ConformalSobolev.exists_contDiffOn_ae_eq_of_ae_cauchyRiemann
-    (isWeight_movingEndsWeight c) x.property le_rfl (J := fun _ ↦ modelComplexStructure 0 0)
-    contDiffOn_const hC
-    (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self) hCR
-  refine ⟨ξ, hξ, hξae, fun z hz ↦ ?_⟩
-  have h := hD z hz
-  rw [floerLinearizationCoeff_eq_modelSlope ha] at h
-  simp only [LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply]
-    at h
-  linear_combination (norm := module) h
 
 omit [FiniteDimensional ℂ F] in
 /-- **Square-integrable kernel fields vanish.** A `C¹` field off the centers, square integrable for
@@ -523,32 +471,14 @@ private theorem eqOn_zero_of_modelSlope (ha : ∀ i, a i ≠ 0)
   have hU : modelDomain c = equivRealProdCLM.symm ⁻¹' (Set.range c)ᶜ := by
     ext z
     simp [eq_comm]
-  have hg : ContinuousOn (fun z ↦ modelWeight c a b bout (equivRealProdCLM.symm z))
-      (modelDomain c) := fun z hz ↦ ((hasFDerivAt_modelWeight ha b bout hz).continuousAt.comp
-    equivRealProdCLM.symm.continuous.continuousAt).continuousWithinAt
-  set K := 1 + ∑ i, ‖a i‖ ^ 2
-  rw [hU]
-  refine HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_exp_mul_sq_norm_div_one_add_norm_sq
+  rw [hU] at hi ⊢
+  exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_mul_sq_norm_of_exp_le
     (Set.finite_range c)
     (fun w hw ↦ hasFDerivAt_modelWeight ha b bout fun i h ↦ hw ⟨i, h.symm⟩)
     (fun z hz ↦ (hξ.contDiffAt (hρ.isOpen.mem_nhds fun i h ↦ hz ⟨i, h.symm⟩)).differentiableAt
       one_ne_zero)
-    (fun z hz ↦ hD z fun i h ↦ hz ⟨i, h.symm⟩) ?_
-  rw [← hU]
-  -- `e^{-2g} ‖ξ‖² / (1 + |w|)² ≤ K ρ ‖ξ‖²` off the centers.
-  have hden : ContinuousOn (fun z : ℝ × ℝ ↦ (1 + ‖equivRealProdCLM.symm z‖) ^ 2) (modelDomain c) :=
-    (by fun_prop : Continuous fun z : ℝ × ℝ ↦ (1 + ‖equivRealProdCLM.symm z‖) ^ 2).continuousOn
-  refine (hi.const_mul K).mono' ((((hg.const_mul 2).neg.rexp.mul
-    (hξ.continuousOn.norm.pow 2)).div hden fun _ _ ↦ by positivity).aestronglyMeasurable
-      hρ.isOpen.measurableSet) ?_
-  refine (ae_restrict_iff' hρ.isOpen.measurableSet).2 (Eventually.of_forall fun z hz ↦ ?_)
-  have hb' := exp_neg_two_mul_modelWeight_le ha hsep hb hbout hz
-  rw [Real.norm_of_nonneg (by positivity), div_le_iff₀ (by positivity)]
-  calc Real.exp (-(2 * modelWeight c a b bout (equivRealProdCLM.symm z))) * ‖ξ z‖ ^ 2
-      ≤ K * (1 + ‖equivRealProdCLM.symm z‖) ^ 2 * movingEndsWeight c z * ‖ξ z‖ ^ 2 := by
-        gcongr
-    _ = K * (movingEndsWeight c z * ‖ξ z‖ ^ 2) * (1 + ‖equivRealProdCLM.symm z‖) ^ 2 := by
-        ring
+    (fun z hz ↦ hD z fun i h ↦ hz ⟨i, h.symm⟩)
+    (fun z hz ↦ exp_neg_two_mul_modelWeight_le ha hsep hb hbout fun i h ↦ hz ⟨i, h.symm⟩) hi
 
 /-! ### The model operator -/
 
@@ -571,30 +501,15 @@ theorem injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
       (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
         (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
-  set U := {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}
-  have hρ := isWeight_movingEndsWeight c
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  obtain ⟨ξ, hξ, hξae, hD⟩ :=
-    exists_contDiffOn_ae_eq_of_modelOperator_eq_zero ha hsep hout b bout hx
-  set X : Lp (F × F × F) 2 (volume.restrict U) := x.val
-  have hX1 : MemLp (fun z ↦ (X z).1) 2 (volume.restrict U) :=
-    (ContinuousLinearMap.fst ℝ F (F × F)).comp_memLp' (Lp.memLp X)
-  -- `x₁ = √ρ ξ` almost everywhere on `U`.
-  have hX1ξ := ConformalSobolev.fst_ae_eq_sqrt_smul_of_ae_eq hρ hξae
-  -- So `∫_U ρ ‖ξ‖² = ‖x₁‖² < ∞`.
-  have hi : IntegrableOn (fun z ↦ movingEndsWeight c z * ‖ξ z‖ ^ 2) U := by
-    refine ((memLp_two_iff_integrable_sq_norm hX1.aestronglyMeasurable).1 hX1).congr ?_
-    filter_upwards [hX1ξ, ae_restrict_mem hρ.isOpen.measurableSet] with z hz hzU
-    rw [hz, norm_smul, mul_pow, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      Real.sq_sqrt (hρ.pos z hzU).le]
-  have hξ0 := eqOn_zero_of_modelSlope ha hsep hb hbout hξ hD hi
-  -- The weighted value of `x` vanishes, hence so does `x`.
-  refine ConformalSobolev.weightedValueL_injective hρ ?_
-  rw [map_zero]
-  refine Lp.ext ?_
-  filter_upwards [ConformalSobolev.coeFn_weightedValueL x, Lp.coeFn_zero F 2 _, hX1ξ,
-    ae_restrict_mem hρ.isOpen.measurableSet] with z h₁ h₂ h₃ hzU
-  rw [h₁, h₂, h₃, hξ0 hzU]
-  simp
+  refine injective_floerConformalSobolevOperator_of_eqOn_zero (isWeight_movingEndsWeight c)
+    (memLp_floerConformalJetCoeff_model ha hsep hout b bout) contDiffOn_const
+    (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self)
+    (contDiffOn_floerLinearizationCoeff_model ha b bout)
+    fun ξ hξ hD hi ↦ eqOn_zero_of_modelSlope ha hsep hb hbout hξ (fun z hz ↦ ?_) hi
+  have h := hD z hz
+  rw [floerLinearizationCoeff_eq_modelSlope ha] at h
+  simp only [LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply]
+    at h
+  linear_combination (norm := module) h
 
 end TauCeti.SymplecticForm
