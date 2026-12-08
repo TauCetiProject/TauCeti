@@ -321,7 +321,10 @@ private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (
     rw [add_zero] at h
     refine ge_of_tendsto' h fun j => ?_
     rw [symmDiff_comm]
-    exact lintegral_norm_sq_le_add_of_subset_closedBall _ (hFR.trans ball_subset_closedBall)
+    refine (lintegral_norm_pow_le_add_of_sdiff_subset_closedBall (t j)
+      (sdiff_subset.trans (hFR.trans ball_subset_closedBall))).trans ?_
+    gcongr
+    exact subset_union_left
   -- Symmetrizing along the sequence stays in `O`, and `S_e` contracts symmetric differences.
   have h := hclim.const_add (M (steinerSymmetrization e he F))
   rw [add_zero] at h
@@ -329,9 +332,12 @@ private theorem lintegral_norm_sq_le_steinerSymmetrization_of_tendsto {O : Set (
   calc sInf (M '' O) ≤ M (steinerSymmetrization e he (t j)) :=
         sInf_le (mem_image_of_mem M (hOS _ (htO j)))
     _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) *
-          volume (steinerSymmetrization e he (t j) ∆ steinerSymmetrization e he F) :=
-        lintegral_norm_sq_le_add_of_subset_closedBall _
-          ((hOR _ (hOS _ (htO j))).trans ball_subset_closedBall)
+          volume (steinerSymmetrization e he (t j) ∆ steinerSymmetrization e he F) := by
+        refine (lintegral_norm_pow_le_add_of_sdiff_subset_closedBall
+          (steinerSymmetrization e he F)
+          (sdiff_subset.trans ((hOR _ (hOS _ (htO j))).trans ball_subset_closedBall))).trans ?_
+        gcongr
+        exact subset_union_left
     _ ≤ M (steinerSymmetrization e he F) + ENNReal.ofReal (R ^ 2) * volume (t j ∆ F) := by
         gcongr _ + _ * ?_
         exact volume_steinerSymmetrization_symmDiff_le e he (hOm _ (htO j)) hFm
@@ -391,7 +397,7 @@ private theorem exists_volume_ball_eq_and_forall_exists_lt {𝒞 : Set (Set E)} 
       hlim
   have hFfin : volume F ≠ ∞ := ne_top_of_le_ne_top measure_ball_lt_top.ne (measure_mono hFR)
   have hMfin : M F ≠ ∞ := ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hFfin)
-    (lintegral_norm_sq_le_mul_of_subset_closedBall (hFR.trans ball_subset_closedBall))
+    (lintegral_norm_pow_le_mul_of_subset_closedBall (hFR.trans ball_subset_closedBall))
   -- Hence every symmetrization fixes `F` up to a null set, and `F` is a centered ball.
   have hfix (e : E) (he : ‖e‖ = 1) : steinerSymmetrization e he F =ᵐ[volume] F :=
     ((lintegral_norm_sq_steinerSymmetrization_eq_iff e he hFm hMfin).1
