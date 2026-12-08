@@ -208,7 +208,7 @@ private theorem eq_refl_mem :
     insert (BoundedFormulaInf.equal t t : L[[ℕ]].Sentenceω) s ∈ unrefutableSets L := by
   rintro _ ⟨Γ, rfl, hΓ⟩ t
   obtain ⟨s, rfl⟩ := Term.toHenkin_surjective t
-  rw [← toHenkin_equal]
+  rw [← Formula.toHenkin_equal]
   exact insert_mem fun ⟨d, hd⟩ => hΓ ⟨.ref s d, by simp [hd]⟩
 
 open Classical in
@@ -222,7 +222,7 @@ private theorem eq_subst_mem :
   obtain ⟨s, rfl⟩ := Term.toHenkin_surjective t
   obtain ⟨s', rfl⟩ := Term.toHenkin_surjective t'
   obtain ⟨χ, hχ, rfl⟩ := exists_toHenkin_eq_of_isAtomic hφ
-  rw [← toHenkin_equal] at ht
+  rw [← Formula.toHenkin_equal] at ht
   rw [← toHenkin_inst₁] at hφt ⊢
   exact insert_mem fun ⟨d, hd⟩ => hΓ ⟨.repl χ hχ s s' (mem_of_toHenkin_mem ht)
     (mem_of_toHenkin_mem hφt) d, by simp [hd]⟩
@@ -237,7 +237,7 @@ private theorem eq_name_mem :
   obtain ⟨s, rfl⟩ := Term.toHenkin_surjective t
   obtain ⟨c, hc⟩ := Infinite.exists_notMem_finset (Γ.biUnion freeVarFinset ∪ s.varFinset)
   refine ⟨c, ?_⟩
-  rw [← Term.toHenkin_var, ← toHenkin_equal]
+  rw [← Term.toHenkin_var, ← Formula.toHenkin_equal]
   refine insert_mem fun ⟨d, hd⟩ => hΓ ?_
   -- Substitute `s` for the fresh variable `c`, then apply reflexivity.
   have hs : s.subst (Function.update Term.var c s) = s := by

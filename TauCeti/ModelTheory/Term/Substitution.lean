@@ -32,6 +32,8 @@ constants, commutes with substituting for and relabelling the bound-variable slo
   relabelling after and before a substitution.
 * `FirstOrder.Language.Term.relabel_sumMap_subst`: relabelling the right summand of the
   variables commutes with substituting for the left summand.
+* `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
+  summand of the variables is relabelling it.
 * `FirstOrder.Language.BoundedFormula.relabelAux_inl`: `BoundedFormula.relabelAux` on a free
   variable.
 * `FirstOrder.Language.Term.relabel_subst_eq_subst_relabel`: in a term under bound positions,
@@ -122,6 +124,18 @@ theorem relabel_sumMap_subst {δ : Type*} (f : α → L.Term β) (g : γ → δ)
   congr 1
   funext x
   rcases x with a | i <;> simp [Function.comp_def]
+
+/-- Substituting, for each variable `a` of the left summand, the variable `f a` moved to the left
+summand, and keeping the right summand, is relabelling the left summand along `f`. -/
+theorem subst_sumElim_var_eq_relabel (f : α → β) (t : L.Term (α ⊕ γ)) :
+    t.subst (Sum.elim (relabel Sum.inl ∘ fun a => var (f a)) (var ∘ Sum.inr)) =
+      t.relabel (Sum.map f id) := by
+  rw [relabel_eq_subst]
+  congr 1
+  funext x
+  -- On each summand both maps send `x` to the same variable, by unfolding `Sum.elim`, `Sum.map`
+  -- and `relabel` on a variable.
+  rcases x with a | i <;> rfl
 
 /-- Reading bound-variable slots as numbers after `Term.liftAt n' m` raises the numbers `≥ m` by
 `n'`. -/
