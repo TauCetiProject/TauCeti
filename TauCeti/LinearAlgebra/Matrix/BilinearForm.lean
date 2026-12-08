@@ -15,6 +15,7 @@ import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -619,14 +620,12 @@ theorem exists_toMatrix_eq_sub_transpose_of_isAlt {R M ι : Type*} [CommRing R] 
     [Module R M] [Fintype ι] [DecidableEq ι] (b : Basis ι R M) {D : BilinForm R M}
     (hD : D.IsAlt) : ∃ Z : Matrix ι ι R, D.toMatrix b = Z - Zᵀ := by
   let : LinearOrder ι := LinearOrder.lift' (Fintype.equivFin ι) (Fintype.equivFin ι).injective
-  have hneg (x y : M) : D x y = -D y x := eq_neg_of_add_eq_zero_right <| by
-    simpa [map_add, hD x, hD y] using hD (x + y)
   refine ⟨Matrix.of fun i j => if i < j then D (b i) (b j) else 0, ?_⟩
   ext i j
   rcases lt_trichotomy i j with h | rfl | h
   · simp [toMatrix_apply, Function.swap, h, h.not_gt]
   · simp [toMatrix_apply, hD.self_eq_zero]
-  · simp [toMatrix_apply, Function.swap, h, h.not_gt, hneg (b i) (b j)]
+  · simp [toMatrix_apply, Function.swap, h, h.not_gt, (LinearMap.IsAlt.neg hD (b j) (b i)).symm]
 
 end Alternating
 
@@ -842,24 +841,18 @@ private theorem bijective_add_of_sup_ortho {ι : Type*} [Fintype ι] [DecidableE
   refine ⟨?_, fun z ↦ ?_⟩
   · rintro ⟨x₁, t₁⟩ ⟨x₂, t₂⟩ h
     have heq : (x₁.val + t₁.val : M) = x₂.val + t₂.val := congrArg Subtype.val h
-    let c : ι → R := fun j ↦ bv.repr x₁ j - bv.repr x₂ j
-    have hGc : G *ᵥ c = 0 := by
+    have hGeq : G *ᵥ bv.repr x₁ = G *ᵥ bv.repr x₂ := by
       ext i
       have hxi (x : Submodule.span R (Set.range v)) :
-          B (v i) x.val = ∑ j, G i j * bv.repr x j := by
+          (G *ᵥ bv.repr x) i = B (v i) x.val := by
         have hx : x.val = ∑ j, bv.repr x j • v j := by
           simpa [bv, Basis.span_apply] using congrArg Subtype.val (bv.sum_repr x).symm
         rw [hx]
-        simp [map_sum, map_smul, hG, mul_comm]
-      have hB12 : B (v i) x₁.val = B (v i) x₂.val := by
-        simpa [map_add, hvt i _ t₁.property, hvt i _ t₂.property] using congrArg (B (v i)) heq
-      simp only [Matrix.mulVec, dotProduct, c, mul_sub, Finset.sum_sub_distrib, Pi.zero_apply,
-        sub_eq_zero]
-      rw [← hxi x₁, ← hxi x₂, hB12]
-    have hx : x₁ = x₂ := bv.repr.injective <| Finsupp.ext fun j ↦ sub_eq_zero.mp <|
-      (mul_cancel_left_mem_nonZeroDivisors hGd).mp <| by
-        simpa [Matrix.mulVec_mulVec, Matrix.adjugate_mul, Matrix.smul_mulVec] using
-          congrFun (congrArg (G.adjugate *ᵥ ·) hGc) j
+        simp [Matrix.mulVec, dotProduct, map_sum, map_smul, hG, mul_comm]
+      rw [hxi x₁, hxi x₂]
+      simpa [map_add, hvt i _ t₁.property, hvt i _ t₂.property] using congrArg (B (v i)) heq
+    have hx : x₁ = x₂ := bv.repr.injective <| DFunLike.coe_injective <|
+      Matrix.mulVec_injective_of_det_mem_nonZeroDivisors hGd hGeq
     subst hx
     -- Over a ring `R`, an `R`-module has a canonical `AddCommGroup` structure with the same
     -- addition (`Module.addCommMonoidToAddCommGroup`), so left addition cancels.
@@ -1019,14 +1012,15 @@ private theorem comp_orthoShear_eq_smul_comp {c : R} {ι : Type*} [Fintype ι] [
       ← Matrix.mul_assoc, Matrix.mul_adjugate, Matrix.smul_mul, Matrix.one_mul, smul_comm]
   have hspan_ortho {w : ι → M} (hwt : ∀ i, ∀ x ∈ T, B (w i) x = 0)
       (a : Submodule.span R (Set.range w)) (t : T) : B a.val t.val = 0 :=
-    LinearMap.mem_ker.mp ((Submodule.span_le (p := LinearMap.ker (B.flip t.val))).mpr
-      (Set.range_subset_iff.mpr fun i ↦ hwt i _ t.property) a.property)
+    B.apply_eq_zero_of_mem_span (by rintro _ ⟨i, rfl⟩ _ rfl; exact hwt i _ t.property)
+      a.property (Submodule.mem_span_singleton_self _)
   have hshear_ortho {w : ι → M} {X : Matrix ι ι R} (hw : ∀ i j, B (w i) (w j) = c * X i j)
       (hliw : LinearIndependent R w) (t : T) (y : Submodule.span R (Set.range w)) :
       B ((orthoShear (B := B) (X := X) (Basis.span hliw) T t).val + (c * X.det) • t.val) y.val =
         0 :=
-    LinearMap.mem_ker.mp ((Submodule.span_le (p := LinearMap.ker (B _))).mpr
-      (Set.range_subset_iff.mpr (apply_orthoShear_add_smul hw hliw t)) y.property)
+    B.apply_eq_zero_of_mem_span
+      (by rintro _ rfl _ ⟨j, rfl⟩; exact apply_orthoShear_add_smul hw hliw t j)
+      (Submodule.mem_span_singleton_self _) y.property
   refine LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_
   obtain ⟨⟨x₁, t₁⟩, rfl⟩ := eP.surjective x
   obtain ⟨⟨x₂, t₂⟩, rfl⟩ := eP.surjective y
@@ -1147,8 +1141,8 @@ theorem isSquare_mul_det_mul_det_of_eq_span {c u : R}
     IsSquare (u * ((B.restrict P).toMatrix d).det * ((B.restrict P').toMatrix d').det) := by
   have horth (w : ι → M) (hwt : ∀ i j, B (w i) (t j) = 0) (i : ι) (x : M)
       (hx : x ∈ Submodule.span R (Set.range t)) : B (w i) x = 0 :=
-    LinearMap.mem_ker.mp ((Submodule.span_le (p := LinearMap.ker (B (w i)))).mpr
-      (Set.range_subset_iff.mpr (hwt i)) hx)
+    B.apply_eq_zero_of_mem_span (by rintro _ rfl _ ⟨j, rfl⟩; exact hwt i j)
+      (Submodule.mem_span_singleton_self _) hx
   rw [Set.Sum.elim_range, Submodule.span_union] at hP hP'
   obtain ⟨r, hr⟩ := exists_det_toMatrix_mul_eq_unit_sq_mul_det_toMatrix_of_eq_sup hc hA hA'
     hAu.mem_nonZeroDivisors hA'd (horth v hvt) (horth v' hv't) hP hP' d d'
