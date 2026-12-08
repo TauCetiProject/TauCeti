@@ -25,6 +25,10 @@ generated multiplicative sets, such as the localization of `R[q]` at all `q ^ m 
 If the telescope map is injective and every `aₖ` acts surjectively, then `M = 0`
 (`TauCeti.subsingleton_of_injective_seqTelescope`): this is Nakayama's lemma for the tower.
 
+If the telescope map of a constant sequence `f` is bijective on `M`, then `1 - f • W` is bijective
+for every endomorphism `W` of `M` (`Function.Bijective.one_sub_smul`): the telescope map sends the
+orbit `n ↦ Wⁿ x` to the orbit of `(1 - f • W) x`.
+
 ## Main definitions
 
 * `TauCeti.weightedShift M a`: the map `(xₖ) ↦ (aₖ • xₖ₊₁)` on `ℕ → M`.
@@ -37,6 +41,16 @@ If the telescope map is injective and every `aₖ` acts surjectively, then `M = 
   invariant under linear equivalences.
 * `TauCeti.subsingleton_of_injective_seqTelescope`: a module with injective telescope map on which
   every `aₖ` acts surjectively is zero.
+* `Function.Bijective.one_sub_smul`: if the telescope map of the constant sequence `f` is bijective
+  on `M`, then `1 - f • W` is bijective for every `W : Module.End R M`.
+
+## References
+
+* `src/Lib/PadicComparison/Crystalline/DividedPowerEnvelope.lean`
+  (`New.Variety.IsCompleteTorsionFree.bijective_one_sub_smul`) in
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>,
+  Apache 2.0, Copyright 2026 Anthropic, PBC. The proof of `Function.Bijective.one_sub_smul` is
+  adapted from this lemma, with the telescope map in place of derived completeness.
 -/
 
 public section
@@ -123,6 +137,32 @@ theorem subsingleton_of_injective_seqTelescope {a : ℕ → R} (h : Injective (s
     ext k
     simp [x, hs]
   exact congrFun (h hx) 0
+
+/-- **Neumann invertibility from a bijective telescope.** If the telescope map
+`(xₖ) ↦ (xₖ - f • xₖ₊₁)` is bijective on `M`, then `1 - f • W` is bijective for every `R`-linear
+endomorphism `W` of `M`. -/
+theorem _root_.Function.Bijective.one_sub_smul {f : R} (h : Bijective (seqTelescope M fun _ ↦ f))
+    (W : Module.End R M) : Bijective (1 - f • W : Module.End R M) := by
+  -- The telescope map sends the orbit `n ↦ Wⁿ x` to the orbit of `(1 - f • W) x`.
+  have horbit (x : M) : seqTelescope M (fun _ ↦ f) (fun n ↦ (W ^ n) x) =
+      fun n ↦ (W ^ n) ((1 - f • W) x) := funext fun n ↦ by
+    simp [pow_succ]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · have h0 : (fun n ↦ (W ^ n) x) = 0 :=
+      (map_eq_zero_iff _ h.1).1 <| by rw [horbit, hx]; ext; simp
+    simpa using congrFun h0 0
+  · -- Solve the telescope equation with right side the orbit of `y`; applying `1 - f • W`
+    -- termwise to the solution gives a sequence with the same telescope as this orbit.
+    obtain ⟨u, hu⟩ := h.2 fun n ↦ (W ^ n) y
+    have hφu : (fun n ↦ (1 - f • W) (u n)) = fun n ↦ (W ^ n) y := h.1 <| funext fun n ↦ by
+      calc seqTelescope M (fun _ ↦ f) (fun n ↦ (1 - f • W) (u n)) n
+          = (1 - f • W) (seqTelescope M (fun _ ↦ f) u n) := by
+            rw [seqTelescope_apply, seqTelescope_apply, map_sub, map_smul]
+        _ = ((1 - f • W) * W ^ n) y := by rw [hu, mul_apply_eq_comp]
+        _ = (W ^ n * (1 - f • W)) y := by
+            rw [((Commute.one_left _).sub_left ((Commute.self_pow W n).smul_left f)).eq]
+        _ = _ := (congrFun (horbit y) n).symm
+    exact ⟨u 0, by simpa using congrFun hφu 0⟩
 
 end SeqTelescope
 
