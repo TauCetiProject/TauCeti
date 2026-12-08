@@ -34,8 +34,8 @@ vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial 
 `ker ψ` consists of the constants (`TauCeti.DivXLeftInverse.not_surjective_fixedSubmoduleToKer`).
 On `R[X]` with `φ = Polynomial.expand R 3` and `ψ = Polynomial.contract 3`, the variable `X`
 lies in `ker ψ` but is not `x - φ x` for any `ψ`-fixed `x`
-(`LinearMap.exists_not_surjective_fixedSubmoduleToKer`). Both examples are in
-`TauCeti.Examples.LinearAlgebra.Projection.LeftInverse`.
+(`TauCeti.ExpandContractLeftInverse.exists_not_surjective_fixedSubmoduleToKer`). Both examples
+are in `TauCeti.Examples.LinearAlgebra.Projection.LeftInverse`.
 
 ## Main definitions
 
