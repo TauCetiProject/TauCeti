@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # The coinvariant quotient of the nilHecke algebra
@@ -18,9 +19,8 @@ This identifies the central reduction used in the classification of graded simpl
 nilHecke modules.
 
 In the Artin bases, the coinvariant action is obtained by taking the constant coefficient
-of every entry of the polynomial action. Lifting elementary endomorphisms of the polynomial
-ring then expresses every element of the kernel as a sum of multiples of symmetric
-dot polynomials with zero constant coefficient.
+of every entry of the polynomial action. Expanding in matrix units then expresses every element
+of the kernel as a sum of multiples of symmetric dot polynomials with zero constant coefficient.
 
 ## References
 
@@ -38,17 +38,6 @@ open MvPolynomial Module PolynomialCoinvariant
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
-/-- The matrix of the coinvariant action is the constant coefficient of the matrix of the
-polynomial action, using the Artin basis and its image in the coinvariants. -/
-theorem toMatrix_coinvariantRepresentation (a : NilHeckeAlgebra R n) :
-    LinearMap.toMatrix (basisOfSymmetric (artinMonomialBasis R n))
-        (basisOfSymmetric (artinMonomialBasis R n)) (coinvariantRepresentation R n a) =
-      (matrixAlgEquiv R n a).map (fun p ↦ constantCoeff (p : MvPolynomial (Fin n) R)) := by
-  ext i j
-  simp only [LinearMap.toMatrix_apply, basisOfSymmetric_apply,
-    coinvariantRepresentation_mk, basisOfSymmetric_repr_mk, matrixAlgEquiv_apply,
-    Matrix.map_apply]
-
 /-- The central augmentation ideal: symmetric polynomials in the dots with zero
 constant coefficient generate this two-sided ideal. -/
 def coinvariantIdeal (R : Type*) [CommRing R] (n : ℕ) :
@@ -56,12 +45,19 @@ def coinvariantIdeal (R : Type*) [CommRing R] (n : ℕ) :
   TwoSidedIdeal.span ((polynomialMap R n) ''
     {p : MvPolynomial (Fin n) R | p.IsSymmetric ∧ constantCoeff p = 0})
 
+/-- The coinvariant ideal is the span of the symmetric dot polynomials with zero
+constant coefficient. -/
+theorem coinvariantIdeal_def :
+    coinvariantIdeal R n = TwoSidedIdeal.span ((polynomialMap R n) ''
+      {p : MvPolynomial (Fin n) R | p.IsSymmetric ∧ constantCoeff p = 0}) :=
+  (rfl)
+
 /-- A two-sided ideal contains the coinvariant ideal exactly when it contains the
 symmetric dot polynomials with zero constant coefficient. -/
 theorem coinvariantIdeal_le_iff {J : TwoSidedIdeal (NilHeckeAlgebra R n)} :
     coinvariantIdeal R n ≤ J ↔ ∀ p : MvPolynomial (Fin n) R,
       p.IsSymmetric → constantCoeff p = 0 → polynomialMap R n p ∈ J := by
-  rw [coinvariantIdeal, TwoSidedIdeal.span_le, Set.image_subset_iff]
+  rw [coinvariantIdeal_def, TwoSidedIdeal.span_le, Set.image_subset_iff]
   exact ⟨fun h p hp hzero ↦ h ⟨hp, hzero⟩, fun h p hp ↦ h p hp.1 hp.2⟩
 
 /-- Each symmetric dot polynomial with zero constant coefficient is a generator of
@@ -90,38 +86,25 @@ private theorem coinvariantIdeal_le_ker :
 private theorem mem_coinvariantIdeal_of_coinvariantRepresentation_eq_zero
     {a : NilHeckeAlgebra R n} (ha : coinvariantRepresentation R n a = 0) :
     a ∈ coinvariantIdeal R n := by
-  let b := artinMonomialBasis R n
-  choose u hu using fun i j : ArtinExponent n ↦
-    polynomialRepresentation_surjective ((b.coord j).smulRight (b i))
-  have he : a = ∑ i, ∑ j,
-      polynomialMap R n (b.repr (polynomialRepresentation R n a (b j)) i :
-        MvPolynomial (Fin n) R) * u i j := by
-    apply polynomialRepresentation_injective
-    apply LinearMap.ext
-    intro p
-    conv_lhs => rw [← b.sum_repr p, map_sum]
-    simp only [map_sum, LinearMap.sum_apply, map_smul, map_mul, mul_apply_eq_comp,
-      polynomialRepresentation_polynomialMap_apply, hu, LinearMap.smulRight_apply,
-      Basis.coord_apply]
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro j _
-    conv_lhs => rw [← b.sum_repr (polynomialRepresentation R n a (b j))]
-    simp only [Finset.smul_sum, Subalgebra.smul_def, smul_eq_mul]
+  let e : NilHeckeAlgebra R n ≃ₐ[symmetricSubalgebra (Fin n) R]
+      Matrix (ArtinExponent n) (ArtinExponent n) (symmetricSubalgebra (Fin n) R) :=
+    matrixAlgEquiv R n
+  have he : a = ∑ i, ∑ j, (e a i j) • e.symm (Matrix.single i j 1) := by
+    simpa only [AlgEquiv.toLinearMap_apply, AlgEquiv.symm_apply_apply] using
+      e.symm.toLinearMap.apply_eq_sum_sum_smul_single (e a)
+  have hz := toMatrix_coinvariantRepresentation a
+  rw [ha, map_zero] at hz
   rw [he]
   apply sum_mem
   intro i _
   apply sum_mem
   intro j _
-  have hz := congrArg (fun f ↦ (basisOfSymmetric b).repr (f (mk R (Fin n) (b j))) i) ha
-  have hc : constantCoeff (b.repr (polynomialRepresentation R n a (b j)) i :
-      MvPolynomial (Fin n) R) = 0 := by
-    simpa only [coinvariantRepresentation_mk, basisOfSymmetric_repr_mk,
-      LinearMap.zero_apply, map_zero, Finsupp.zero_apply] using hz
+  have hc : constantCoeff (e a i j : MvPolynomial (Fin n) R) = 0 := by
+    exact (congrArg (fun m ↦ m i j) hz).symm
+  erw [Algebra.smul_def, algebraMap_symmetricSubalgebra_apply]
   exact (coinvariantIdeal R n).mul_mem_right _ _
     (polynomialMap_mem_coinvariantIdeal
-      ((mem_symmetricSubalgebra _).mp (b.repr (polynomialRepresentation R n a (b j)) i).property)
-      hc)
+      ((mem_symmetricSubalgebra _).mp (e a i j).property) hc)
 
 /-- The kernel of the coinvariant action consists precisely of the ideal generated by
 positive-degree symmetric dot polynomials. This holds over arbitrary commutative rings. -/
@@ -152,16 +135,17 @@ def coinvariantQuotientEquivEnd : (coinvariantIdeal R n).ringCon.Quotient ≃ₐ
   have hker : (coinvariantIdeal R n).ringCon = RingCon.ker f.toRingHom := by
     rw [← ker_coinvariantRepresentation]
     ext a b
-    rfl
+    exact (TwoSidedIdeal.ker_ringCon _).trans (RingCon.ker_apply _).symm
   exact AlgEquiv.ofBijective ((coinvariantIdeal R n).ringCon.liftₐ f hker.le)
-    ⟨RingCon.lift_injective_iff.mpr hker,
-      RingCon.lift_surjective_of_surjective _ coinvariantRepresentation_surjective⟩
+    (RingCon.lift_bijective_iff.mpr ⟨hker, coinvariantRepresentation_surjective⟩)
 
 /-- The quotient isomorphism is induced by the original coinvariant representation. -/
 @[simp]
 theorem coinvariantQuotientEquivEnd_mk (a : NilHeckeAlgebra R n) :
     coinvariantQuotientEquivEnd R n (a : (coinvariantIdeal R n).ringCon.Quotient) =
       coinvariantRepresentation R n a := by
-  rfl
+  unfold coinvariantQuotientEquivEnd
+  dsimp only
+  erw [AlgEquiv.ofBijective_apply, RingCon.liftₐ_mk]
 
 end TauCeti.NilHeckeAlgebra
