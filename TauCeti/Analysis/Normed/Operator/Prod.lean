@@ -47,7 +47,9 @@ The map `x ↦ (x, f x)` into a product, the derivative of a graph map, has oper
 `max 1 ‖f‖` (`ContinuousLinearMap.opNorm_id_prod_le`). Padding a map with the zero second
 component does not change its norm (`ContinuousLinearMap.opNorm_prod_zero`), and projecting a map
 into a product to its first component does not increase it
-(`ContinuousLinearMap.opNorm_fst_comp_le`). A map into a triple product `F × G × H` has operator
+(`ContinuousLinearMap.opNorm_fst_comp_le`), nor does restricting a map out of a product to either
+factor (`ContinuousLinearMap.opNorm_comp_inl_le`,
+`ContinuousLinearMap.opNorm_comp_inr_le`). A map into a triple product `F × G × H` has operator
 norm at most `C` once each of its three components is bounded by `C` times the norm of the argument
 (`ContinuousLinearMap.opNorm_le_bound_of_components`).
 
@@ -133,6 +135,15 @@ theorem opNorm_prod_zero (f : E →L[𝕜] F) : ‖f.prod (0 : E →L[𝕜] G)�
 /-- The first component of a map into a product has operator norm at most that of the map. -/
 theorem opNorm_fst_comp_le (f : E →L[𝕜] F × G) : ‖(fst 𝕜 F G).comp f‖ ≤ ‖f‖ :=
   (opNorm_comp_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) (norm_fst_le 𝕜 F G))
+
+/-- Restricting a map out of a product to the first factor does not increase its operator norm. -/
+theorem opNorm_comp_inl_le (f : E × F →L[𝕜] G) : ‖f.comp (inl 𝕜 E F)‖ ≤ ‖f‖ :=
+  (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_inl_le_one 𝕜 E F))
+
+/-- Restricting a map out of a product to the second factor does not increase its operator
+norm. -/
+theorem opNorm_comp_inr_le (f : E × F →L[𝕜] G) : ‖f.comp (inr 𝕜 E F)‖ ≤ ‖f‖ :=
+  (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (norm_inr_le_one 𝕜 E F))
 
 /-- A continuous linear map into a triple product `F × G × H` has operator norm at most `C ≥ 0`
 once each of its three components at `x` has norm at most `C ‖x‖`. -/

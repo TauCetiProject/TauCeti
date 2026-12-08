@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.DifferentialForm.CylinderHomotopy
 
 import TauCeti.Analysis.Calculus.MeanValue.Vertical
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -73,9 +74,9 @@ theorem hasFDerivWithinAt_cylinderHomotopy_pullback_of_forall_eq {T : E × ℝ �
     exists_norm_fderivWithin_comp_inr_le_of_forall_eq hT hs hsu hx₀ hT0
   have hvert {y : E} (hy : y ∈ s ∩ ball x₀ r) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
       ‖fderivWithin ℝ T (s ×ˢ Icc 0 1) (y, t) (0, 1)‖ ≤ C * ‖y - x₀‖ := by
-    have h := ((fderivWithin ℝ T (s ×ˢ Icc 0 1) (y, t)).comp (.inr ℝ E ℝ)).le_opNorm 1
-    rw [norm_one, mul_one, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply] at h
-    exact h.trans (hbound y hy t ht).2
+    have h := (((fderivWithin ℝ T (s ×ˢ Icc 0 1) (y, t)).comp (.inr ℝ E ℝ)).le_opNorm 1).trans
+      (mul_le_mul_of_nonneg_right (hbound y hy t ht).2 (norm_nonneg _))
+    simpa using h
   -- The form along the track of `T` is small near `x₀`, uniformly in time.
   have hωT (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       ContinuousWithinAt (fun p ↦ ω (T p)) (s ×ˢ Icc 0 1) (x₀, t) :=
@@ -88,13 +89,11 @@ theorem hasFDerivWithinAt_cylinderHomotopy_pullback_of_forall_eq {T : E × ℝ �
         (fderivWithin ℝ T (s ×ˢ Icc 0 1) p)) y‖ ≤ B * (C * ‖y - x₀‖) * C ^ n :=
     norm_cylinderHomotopy_pullback_le (Φ := T) (ω := ω) (D := fderivWithin ℝ T (s ×ˢ Icc 0 1))
       hB (fun t ht ↦ hvert hy ht) fun t ht ↦
-        ((fderivWithin ℝ T (s ×ˢ Icc 0 1) (y, t)).opNorm_comp_le _).trans
-          (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_inl_le_one ℝ E ℝ)
-            |>.trans (hbound y hy t ht).1)
+        (fderivWithin ℝ T (s ×ˢ Icc 0 1) (y, t)).opNorm_comp_inl_le.trans (hbound y hy t ht).1
   have hf₀ : cylinderHomotopy (fun p ↦ (ω (T p)).compContinuousLinearMap
       (fderivWithin ℝ T (s ×ˢ Icc 0 1) p)) x₀ = 0 := by
     have h := hf x₀ ⟨hx₀, mem_ball_self hr⟩ hω0
-    rwa [sub_self, norm_zero, mul_zero, mul_zero, zero_mul, norm_le_zero_iff] at h
+    simpa using h
   rw [hasFDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro ε hε
   have hP : 0 ≤ C * C ^ n := mul_nonneg hC (pow_nonneg hC n)

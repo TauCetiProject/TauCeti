@@ -13,9 +13,9 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.MetricSpace.Bounded
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # The vertical derivative of a map stationary along a segment
@@ -84,14 +84,12 @@ theorem exists_norm_fderivWithin_comp_inr_le_of_forall_eq {f : E × ℝ → F} {
       (fun z (hz : z ∈ s ∩ ball x₀ r) ↦
         ((hD1.differentiableOn one_ne_zero _ ⟨hz.1, ht⟩).hasFDerivWithinAt).comp z
           (hasFDerivAt_prodMk_left z t).hasFDerivWithinAt fun z' hz' ↦ ⟨hz'.1, ht⟩)
-      (fun z (hz : z ∈ s ∩ ball x₀ r) ↦ ((fderivWithin ℝ D K (z, t)).opNorm_comp_le _).trans
-        (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_inl_le_one ℝ E ℝ)
-          |>.trans (hbd hz ht).2))
+      (fun z (hz : z ∈ s ∩ ball x₀ r) ↦
+        (fderivWithin ℝ D K (z, t)).opNorm_comp_inl_le.trans (hbd hz ht).2)
       hx₀r hy
   calc ‖(D (y, t)).comp (.inr ℝ E ℝ)‖ = ‖(D (y, t) - D (x₀, t)).comp (.inr ℝ E ℝ)‖ := by
         rw [ContinuousLinearMap.sub_comp, hD₀, sub_zero]
-    _ ≤ ‖D (y, t) - D (x₀, t)‖ := ((D (y, t) - D (x₀, t)).opNorm_comp_le _).trans
-        (mul_le_of_le_one_right (norm_nonneg _) (ContinuousLinearMap.norm_inr_le_one ℝ E ℝ))
+    _ ≤ ‖D (y, t) - D (x₀, t)‖ := (D (y, t) - D (x₀, t)).opNorm_comp_inr_le
     _ ≤ C * ‖y - x₀‖ := hlip
 
 end TauCeti
