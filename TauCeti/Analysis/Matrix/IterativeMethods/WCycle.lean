@@ -62,8 +62,12 @@ theorem le_of_wCycle_recursion {γ : ℕ} (hγ : 2 ≤ γ) {C ζ : ℝ} (hC : 1 
   -- Hence `C γ b^(γ - 1) ≤ 1`, which makes `[0, b]` invariant under `t ↦ ζ + C t^γ`.
   have hpow : C * (n + 2 : ℕ) * b ^ (n + 1) ≤ 1 := by
     have h := pow_le_pow_left₀ hb hbr (n + 1)
-    rw [← Real.rpow_mul_natCast hCγ.le, show -(1 / ((n : ℝ) + 1)) * ((n + 1 : ℕ) : ℝ) = -1 by
-      push_cast; field_simp, Real.rpow_neg_one] at h
+    -- `Real.rpow_mul_natCast` multiplies the exponent by the cast `((n + 1 : ℕ) : ℝ)`, so the
+    -- product `-1 / (γ - 1) * (γ - 1)` must be simplified to `-1` with that cast pushed in.
+    have hexp : -(1 / ((n : ℝ) + 1)) * ((n + 1 : ℕ) : ℝ) = -1 := by
+      push_cast
+      field_simp
+    rw [← Real.rpow_mul_natCast hCγ.le, hexp, Real.rpow_neg_one] at h
     calc C * (n + 2 : ℕ) * b ^ (n + 1) ≤ C * (n + 2 : ℕ) * (C * (n + 2 : ℕ))⁻¹ := by gcongr
       _ = 1 := mul_inv_cancel₀ hCγ.ne'
   have hstep : ζ + C * b ^ (n + 2) ≤ b := by
