@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.BrauerOvals
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 import TauCeti.GroupTheory.Perm.Cycle.MapsTo
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
 
 /-!
 # Brualdi's lemniscates

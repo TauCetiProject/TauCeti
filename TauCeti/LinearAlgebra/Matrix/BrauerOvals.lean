@@ -12,6 +12,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.Ring.Real
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
 
 /-!
 # Brauer's ovals of Cassini
@@ -36,10 +37,6 @@ elements, every eigenvalue of a square matrix over a normed field lies in `A.bra
 * `Matrix.brauerSet_subset_iUnion_closedBall`: `A.brauerSet` is contained in the union of the
   Geršgorin closed discs of `A`.
 * `Matrix.isClosed_brauerSet`: `A.brauerSet` is closed.
-* `Matrix.norm_sub_diag_mul_le_of_mulVec_eq_smul`: Geršgorin-type row-norm estimate for an
-  eigenvector `A *ᵥ x = μ • x`.
-* `Matrix.norm_sub_diag_mul_le_mul_of_mulVec_eq_smul`: the same estimate with the entries of `x`
-  at the nonzero off-diagonal entries of the row bounded by `M`.
 * `Matrix.spectrum_subset_brauerSet`: **Brauer's theorem** — for `[Nontrivial n]` over a normed
   field `K`, `spectrum K A ⊆ A.brauerSet`.
 
@@ -121,38 +118,6 @@ theorem isClosed_brauerSet (A : Matrix n n K) : IsClosed A.brauerSet := by
     (continuous_id.dist continuous_const)) continuous_const
 
 end SeminormedAddCommGroup
-
-section SeminormedRing
-
-variable {n K : Type*} [Fintype n] [DecidableEq n] [SeminormedRing K] [NormMulClass K]
-
-/-- Row-norm estimate for an eigenvector `A *ᵥ x = μ • x`: in every row `p`,
-`‖μ - A p p‖ * ‖x p‖ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖`. -/
-theorem norm_sub_diag_mul_le_of_mulVec_eq_smul {A : Matrix n n K} {μ : K} {x : n → K}
-    (hx : A *ᵥ x = μ • x) (p : n) :
-    ‖μ - A p p‖ * ‖x p‖ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖ := by
-  have hrow : (μ - A p p) * x p = ∑ k ∈ univ.erase p, A p k * x k := by
-    rw [sum_erase_eq_sub (mem_univ p), sub_mul]
-    have hp : ∑ k, A p k * x k = μ * x p := by simpa [mulVec, dotProduct] using congrFun hx p
-    rw [hp]
-  calc
-    ‖μ - A p p‖ * ‖x p‖ = ‖∑ k ∈ univ.erase p, A p k * x k‖ := by rw [← norm_mul, hrow]
-    _ ≤ ∑ k ∈ univ.erase p, ‖A p k‖ * ‖x k‖ := by
-      simpa only [norm_mul] using norm_sum_le (univ.erase p) fun k ↦ A p k * x k
-
-/-- Row-norm estimate for an eigenvector `A *ᵥ x = μ • x`: if `‖x k‖ ≤ M` for every `k ≠ p`
-with `A p k ≠ 0`, then `‖μ - A p p‖ * ‖x p‖ ≤ r p * M`, where
-`r p = ∑ k ∈ univ.erase p, ‖A p k‖` is the deleted row sum of row `p`. -/
-theorem norm_sub_diag_mul_le_mul_of_mulVec_eq_smul {A : Matrix n n K} {μ : K} {x : n → K}
-    (hx : A *ᵥ x = μ • x) (p : n) {M : ℝ} (hM : ∀ k ≠ p, A p k ≠ 0 → ‖x k‖ ≤ M) :
-    ‖μ - A p p‖ * ‖x p‖ ≤ (∑ k ∈ univ.erase p, ‖A p k‖) * M := by
-  rw [sum_mul]
-  refine (norm_sub_diag_mul_le_of_mulVec_eq_smul hx p).trans (sum_le_sum fun k hk ↦ ?_)
-  by_cases hA : A p k = 0
-  · simp [hA]
-  · exact mul_le_mul_of_nonneg_left (hM k (ne_of_mem_erase hk) hA) (norm_nonneg _)
-
-end SeminormedRing
 
 section NormedField
 
