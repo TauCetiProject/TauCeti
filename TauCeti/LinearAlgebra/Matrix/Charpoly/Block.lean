@@ -30,6 +30,11 @@ For a constant block map, the only diagonal block is the whole matrix, up to rei
 `{i // a = a} ≃ n`, so it has the same characteristic polynomial
 (`Matrix.charpoly_toSquareBlock_const`).
 
+If the entries of `M` vanish between different fibres of a map `b` from the indices to a finite
+type, then `M` is block diagonal along `b` and its characteristic polynomial is the product of
+those of its diagonal blocks (`Matrix.charpoly_eq_prod_toSquareBlock`); no order on the values of
+`b` enters.
+
 ## Provenance
 
 `Matrix.exists_ne_zero_of_irreducible_charpoly` adapts
@@ -119,5 +124,19 @@ theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] 
     (M : Matrix n n R) (a : α) : (M.toSquareBlock (fun _ ↦ a) a).charpoly = M.charpoly := by
   rw [← charpoly_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)]
   exact congrArg charpoly (ext fun i j ↦ by simp [toSquareBlock_def])
+
+/-- If the entries of `M` vanish between different fibres of `b`, the characteristic polynomial of
+`M` is the product of the characteristic polynomials of its diagonal blocks. -/
+theorem charpoly_eq_prod_toSquareBlock {n α : Type*} [Fintype n] [DecidableEq n] [Fintype α]
+    [DecidableEq α] (M : Matrix n n R) {b : n → α} (h : ∀ i j, b i ≠ b j → M i j = 0) :
+    M.charpoly = ∏ a, (M.toSquareBlock b a).charpoly := by
+  rw [← charpoly_blockDiagonal', ← charpoly_reindex (Equiv.sigmaFiberEquiv b)]
+  congr 1
+  ext i j
+  by_cases hij : b i = b j
+  · exact apply_eq_of_toSquareBlock_eq
+      (fun a ↦ (toSquareBlock_reindex_blockDiagonal' (fun a ↦ M.toSquareBlock b a) a).symm) hij
+  · rw [h i j hij, reindex_apply, submatrix_apply, blockDiagonal'_apply, dite_eq_right]
+    simpa using hij
 
 end Matrix

@@ -52,6 +52,8 @@ between different fibers. This form supports decompositions such as deletion of 
   edges of the two summands sit in the disjoint sum through the two inclusions;
 * `SimpleGraph.subgraphSumEquiv`, `SimpleGraph.ncard_edgeSet_subgraphSumEquiv_symm` — subgraphs of
   `G ⊕g H` are pairs of subgraphs of `G` and `H`, and their edge counts add.
+* `SimpleGraph.degree_sum_inl`, `SimpleGraph.degree_sum_inr` — the degree of a vertex of a
+  disjoint sum is its degree in its summand.
 -/
 
 public section
@@ -183,5 +185,25 @@ theorem not_adj_iSup_map_sigmaMk_of_fst_ne {ι : Type*} {V : ι → Type*}
   obtain ⟨i, hi⟩ := iSup_adj.1 hpq
   obtain ⟨u, v, _, rfl, rfl⟩ := (map_adj _ _ _ _).1 hi
   exact h rfl
+
+/-- The degree of a vertex of the left summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} (v : V)
+    [Fintype (G.neighborSet v)] [Fintype ((G ⊕g H).neighborSet (.inl v))] :
+    (G ⊕g H).degree (.inl v) = G.degree v := by
+  rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
+  exact Fintype.card_congr
+    ((Equiv.subtypeEquivRight fun _ ↦ Set.ext_iff.mp (neighborSet_sum_inl v) _).trans
+      (Equiv.Set.image _ _ Sum.inl_injective).symm)
+
+/-- The degree of a vertex of the right summand in a disjoint sum is its degree in the summand. -/
+@[simp]
+theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
+    [Fintype (H.neighborSet w)] [Fintype ((G ⊕g H).neighborSet (.inr w))] :
+    (G ⊕g H).degree (.inr w) = H.degree w := by
+  rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree]
+  exact Fintype.card_congr
+    ((Equiv.subtypeEquivRight fun _ ↦ Set.ext_iff.mp (neighborSet_sum_inr w) _).trans
+      (Equiv.Set.image _ _ Sum.inr_injective).symm)
 
 end SimpleGraph
