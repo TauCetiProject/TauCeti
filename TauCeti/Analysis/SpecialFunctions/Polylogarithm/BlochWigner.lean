@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 public import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Lobachevsky
-import Mathlib.Analysis.SpecificLimits.Normed
+public import TauCeti.NumberTheory.DirichletCharacter.LFunction.CatalanConstant
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.Basic
@@ -59,8 +59,9 @@ each by the sign of the permutation it induces (the sixfold symmetry).
 * `TauCeti.Polylog.hasSum_blochWigner_exp_mul_I`: the Fourier series on the unit circle.
 * `TauCeti.Polylog.blochWigner_exp_two_pi_mul_I`: `D(e^{2πia}) = Im expZeta a 2`.
 * `TauCeti.Polylog.blochWigner_exp_two_mul_I`: `D(e^{2iθ}) = 2 Λ(θ)`.
-* `TauCeti.Polylog.hasSum_blochWigner_I`, `TauCeti.Polylog.blochWigner_I_pos`: `D(i)` is
-  Catalan's constant, hence positive.
+* `TauCeti.Polylog.hasSum_blochWigner_I`, `TauCeti.Polylog.blochWigner_I`,
+  `TauCeti.Polylog.blochWigner_I_pos`: `D(i)` is Catalan's constant `TauCeti.catalanConstant`,
+  hence positive.
 * `TauCeti.Polylog.blochWigner_conj`: `D(conj z) = -D(z)` everywhere; on the real axis
   this uses `TauCeti.Polylog.blochWigner_eq_zero_of_im_eq_zero`.
 * `TauCeti.Polylog.blochWigner_kummer`: `D(z)` is half the sum of its values at
@@ -158,19 +159,13 @@ theorem hasSum_blochWigner_I :
     rw [show ((2 * m + 1 : ℕ) + 1 : ℝ) * (π / 2) = (m + 1 : ℕ) * π by push_cast; ring,
       sin_nat_mul_pi, zero_div]
 
+/-- **The Bloch–Wigner function at `i` is Catalan's constant**: `D(i) = G`. -/
+theorem blochWigner_I : blochWigner Complex.I = catalanConstant :=
+  hasSum_blochWigner_I.unique hasSum_catalanConstant
+
 /-- The Bloch–Wigner function is positive at `i`. -/
-theorem blochWigner_I_pos : 0 < blochWigner Complex.I := by
-  set f : ℕ → ℝ := fun m ↦ 1 / (2 * m + 1) ^ 2
-  have hfa : Antitone f := fun a b hab ↦ by
-    simp only [f]
-    gcongr
-  have hl : Tendsto (fun n ↦ ∑ i ∈ range n, (-1) ^ i * f i) atTop (𝓝 (blochWigner Complex.I)) :=
-    hasSum_blochWigner_I.tendsto_sum_nat.congr fun n ↦
-      sum_congr rfl fun i _ ↦ by simp only [f]; ring
-  -- The partial sum `1 - 1 / 9` of the alternating series is a lower bound.
-  have h := hfa.alternating_series_le_tendsto hl 1
-  norm_num [sum_range_succ, f] at h
-  linarith
+theorem blochWigner_I_pos : 0 < blochWigner Complex.I :=
+  blochWigner_I ▸ catalanConstant_pos
 
 
 /-- The Bloch–Wigner dilogarithm vanishes on the real axis, including its branch cut. -/
