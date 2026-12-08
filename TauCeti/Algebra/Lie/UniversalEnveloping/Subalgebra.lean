@@ -234,15 +234,6 @@ private theorem one_mem_mul_envelopingSubalgebra :
   le_mul_envelopingSubalgebra_left
     ((Subalgebra.mem_toSubmodule (envelopingSubalgebra R A)).mpr (one_mem _))
 
-/-- **The commutation rule for the canonical Lie generators.** Moving the generator of `y` past the
-generator of `z` in `U(L)` costs the generator of the bracket `⁅y, z⁆`. -/
-private theorem ι_mul_ι_eq_ι_mul_ι_add_ι_lie (y z : L) :
-    (ι R y : U) * ι R z = ι R z * ι R y + ι R ⁅y, z⁆ := by
-  have h := mul_sub_mul_eq_map_ι_lie (AlgHom.id R U) y z
-  simp only [AlgHom.id_apply] at h
-  rw [← h]
-  abel
-
 /-- **The straightening identity.** If the bracket `⁅y, z⁆` splits as `wa + wb`, then moving the
 canonical Lie generator of `y` past that of `z` in front of an element `a` of `U(L)` costs exactly
 the two generators `ι R wa` and `ι R wb` acting on `a`. -/
@@ -250,7 +241,7 @@ private theorem ι_mul_ι_mul_eq_of_add_eq_lie {y z wa wb : L} (hsum : wa + wb =
     (ι R y : U) * (ι R z * a) = ι R z * (ι R y * a) + (ι R wa * a + ι R wb * a) :=
   calc (ι R y : U) * (ι R z * a)
       = ((ι R z : U) * ι R y + ι R ⁅y, z⁆) * a := by
-        rw [← mul_assoc, ι_mul_ι_eq_ι_mul_ι_add_ι_lie]
+        rw [← mul_assoc, LieHom.map_lie, Ring.lie_def, add_sub_cancel]
     _ = ι R z * (ι R y * a) + ι R ⁅y, z⁆ * a := by rw [add_mul, mul_assoc]
     _ = ι R z * (ι R y * a) + (ι R wa * a + ι R wb * a) := by rw [← hsum, map_add, add_mul]
 
