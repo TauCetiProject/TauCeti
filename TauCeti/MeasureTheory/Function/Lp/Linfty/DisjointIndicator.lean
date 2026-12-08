@@ -22,10 +22,11 @@ If every set has positive measure, this gives the linear isometry
 measure, and the fibre need not be complete. The series defining the function has at most one
 nonzero term at each point; its finite partial sums need not converge in the `L∞` norm.
 
-For finite-measure cells the image belongs to `TauCeti.linftySigma`, the endpoint with
-σ-finite support. This provides disjoint sequence-space copies at the infinite exponent,
-where summation in the norm of `Lᵖ` cannot be used to construct the embedding. Such copies
-transfer obstructions for operators with sequence-space fibres to Bochner fibres.
+For cells on which the measure is σ-finite, for instance cells of finite measure, the image
+belongs to `TauCeti.linftySigma`, the endpoint with σ-finite support. This provides disjoint
+sequence-space copies at the infinite exponent, where summation in the norm of `Lᵖ` cannot be
+used to construct the embedding. Such copies transfer obstructions for operators with
+sequence-space fibres to Bochner fibres.
 
 The pointwise summation formulas use `Pairwise.hasSum_indicator_apply` and
 `Pairwise.tsum_indicator_apply_of_mem`.
@@ -42,19 +43,26 @@ variable {α 𝕜 ι E : Type*} [MeasurableSpace α] {μ : Measure α}
   [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Countable ι]
   {s : ι → Set α}
 
-private theorem linftyDisjointIndicator_memLp (hs : ∀ i, MeasurableSet (s i))
-    (hd : Pairwise (Disjoint on s)) (f : lp (fun _ : ι ↦ E) ∞) :
-    MemLp (fun x ↦ ∑' i, (s i).indicator (fun _ ↦ f i) x) ∞ μ := by
-  refine memLp_top_of_bound
-    (aestronglyMeasurable_of_ae_hasSum
-      (fun i ↦ aestronglyMeasurable_const.indicator (hs i))
-      (.of_forall fun x ↦ hd.hasSum_indicator_apply _ x)) ‖f‖ (.of_forall fun x ↦ ?_)
+omit [MeasurableSpace α] [Countable ι] in
+private theorem norm_tsum_disjointIndicator_le (hd : Pairwise (Disjoint on s))
+    (f : lp (fun _ : ι ↦ E) ∞) (x : α) :
+    ‖∑' i, (s i).indicator (fun _ ↦ f i) x‖ ≤ ‖f‖ := by
   rcases hd.tsum_indicator_apply_mem (fun i _ ↦ f i) x with h | ⟨i, hi⟩
   · rw [h, norm_zero]
     exact norm_nonneg _
   · rw [← hi]
     exact lp.norm_apply_le_norm ENNReal.top_ne_zero f i
 
+private theorem linftyDisjointIndicator_memLp (hs : ∀ i, MeasurableSet (s i))
+    (hd : Pairwise (Disjoint on s)) (f : lp (fun _ : ι ↦ E) ∞) :
+    MemLp (fun x ↦ ∑' i, (s i).indicator (fun _ ↦ f i) x) ∞ μ :=
+  memLp_top_of_bound
+    (aestronglyMeasurable_of_ae_hasSum
+      (fun i ↦ aestronglyMeasurable_const.indicator (hs i))
+      (.of_forall fun x ↦ hd.hasSum_indicator_apply _ x)) ‖f‖
+    (.of_forall (norm_tsum_disjointIndicator_le hd f))
+
+variable (𝕜) in
 /-- Place the coordinates of a bounded sequence on countably many disjoint measurable sets
 of positive measure. This is a linear isometry into `L∞`, even if the cells have infinite
 measure. -/
@@ -80,11 +88,8 @@ def linftyDisjointIndicatorₗᵢ (hs : ∀ i, MeasurableSet (s i))
     let F := (linftyDisjointIndicator_memLp (μ := μ) hs hd f).toLp _
     have hF := (linftyDisjointIndicator_memLp (μ := μ) hs hd f).coeFn_toLp
     apply le_antisymm
-    · refine Lp.norm_le_of_ae_bound_top (f := F) (norm_nonneg f) (hF.mono fun x hx ↦ ?_)
-      rcases hd.tsum_indicator_apply_mem (fun i _ ↦ f i) x with h | ⟨i, hi⟩
-      · exact (congrArg norm (hx.trans h)).trans_le (by simp)
-      · exact (congrArg norm (hx.trans hi.symm)).trans_le
-          (lp.norm_apply_le_norm ENNReal.top_ne_zero f i)
+    · exact Lp.norm_le_of_ae_bound_top (f := F) (norm_nonneg f) (hF.mono fun x hx ↦
+        (congrArg norm hx).trans_le (norm_tsum_disjointIndicator_le hd f x))
     · apply lp.norm_le_of_forall_le (norm_nonneg F)
       intro i
       obtain ⟨x, hx, hFx, hbound⟩ := Measure.exists_mem_of_measure_ne_zero_of_ae (hμs i)
@@ -96,7 +101,7 @@ def linftyDisjointIndicatorₗᵢ (hs : ∀ i, MeasurableSet (s i))
 theorem coeFn_linftyDisjointIndicatorₗᵢ (hs : ∀ i, MeasurableSet (s i))
     (hμs : ∀ i, μ (s i) ≠ 0) (hd : Pairwise (Disjoint on s))
     (f : lp (fun _ : ι ↦ E) ∞) :
-    (linftyDisjointIndicatorₗᵢ (𝕜 := 𝕜) hs hμs hd f : α → E) =ᵐ[μ]
+    (linftyDisjointIndicatorₗᵢ 𝕜 hs hμs hd f : α → E) =ᵐ[μ]
       fun x ↦ ∑' i, (s i).indicator (fun _ ↦ f i) x :=
   (linftyDisjointIndicator_memLp hs hd f).coeFn_toLp
 
@@ -104,7 +109,7 @@ theorem coeFn_linftyDisjointIndicatorₗᵢ (hs : ∀ i, MeasurableSet (s i))
 theorem linftyDisjointIndicatorₗᵢ_ae_eq_on (hs : ∀ i, MeasurableSet (s i))
     (hμs : ∀ i, μ (s i) ≠ 0) (hd : Pairwise (Disjoint on s))
     (f : lp (fun _ : ι ↦ E) ∞) (i : ι) :
-    ∀ᵐ x ∂μ.restrict (s i), linftyDisjointIndicatorₗᵢ (𝕜 := 𝕜) hs hμs hd f x = f i := by
+    ∀ᵐ x ∂μ.restrict (s i), linftyDisjointIndicatorₗᵢ 𝕜 hs hμs hd f x = f i := by
   filter_upwards [ae_restrict_of_ae (coeFn_linftyDisjointIndicatorₗᵢ
     (𝕜 := 𝕜) hs hμs hd f), ae_restrict_mem (hs i)] with x hx hxi
   exact hx.trans (hd.tsum_indicator_apply_of_mem (fun i _ ↦ f i) hxi)
@@ -113,18 +118,19 @@ theorem linftyDisjointIndicatorₗᵢ_ae_eq_on (hs : ∀ i, MeasurableSet (s i))
 theorem linftyDisjointIndicatorₗᵢ_ae_eq_zero_compl (hs : ∀ i, MeasurableSet (s i))
     (hμs : ∀ i, μ (s i) ≠ 0) (hd : Pairwise (Disjoint on s))
     (f : lp (fun _ : ι ↦ E) ∞) :
-    ∀ᵐ x ∂μ, x ∉ ⋃ i, s i → linftyDisjointIndicatorₗᵢ (𝕜 := 𝕜) hs hμs hd f x = 0 := by
+    ∀ᵐ x ∂μ, x ∉ ⋃ i, s i → linftyDisjointIndicatorₗᵢ 𝕜 hs hμs hd f x = 0 := by
   filter_upwards [coeFn_linftyDisjointIndicatorₗᵢ (𝕜 := 𝕜) hs hμs hd f] with x hx hxs
   exact hx.trans ((tsum_congr fun i ↦
     indicator_of_notMem (fun hi ↦ hxs (mem_iUnion.2 ⟨i, hi⟩)) _).trans (tsum_zero))
 
-/-- Finite-measure cells place the image in the endpoint with σ-finite support. -/
+/-- Cells on which the measure is σ-finite place the image in the endpoint with σ-finite
+support. -/
 theorem linftyDisjointIndicatorₗᵢ_mem_linftySigma (hs : ∀ i, MeasurableSet (s i))
     (hμs : ∀ i, μ (s i) ≠ 0) (hd : Pairwise (Disjoint on s))
-    (hfin : ∀ i, μ (s i) < ∞) (f : lp (fun _ : ι ↦ E) ∞) :
-    linftyDisjointIndicatorₗᵢ (𝕜 := 𝕜) hs hμs hd f ∈ linftySigma 𝕜 E μ := by
+    [∀ i, SigmaFinite (μ.restrict (s i))] (f : lp (fun _ : ι ↦ E) ∞) :
+    linftyDisjointIndicatorₗᵢ 𝕜 hs hμs hd f ∈ linftySigma 𝕜 E μ := by
   exact mem_linftySigma_iff_exists_sigmaFinite.2
-    ⟨⋃ i, s i, MeasurableSet.iUnion hs, μ.sigmaFinite_restrict_iUnion s hfin,
+    ⟨⋃ i, s i, MeasurableSet.iUnion hs, inferInstance,
       linftyDisjointIndicatorₗᵢ_ae_eq_zero_compl hs hμs hd f⟩
 
 end TauCeti
