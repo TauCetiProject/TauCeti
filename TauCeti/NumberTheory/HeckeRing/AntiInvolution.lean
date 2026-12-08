@@ -18,12 +18,12 @@ import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 An anti-involution `ι` of a Hecke datum `(Δ, H)` (`HeckeAntiInvolution`) acts on the double
 cosets by `[HgH] ↦ [H ι(g) H]` (`HeckeAntiInvolution.onHeckeCoset`). Extending this linearly
-gives an involution of the Hecke ring `𝕋 Δ H R` which reverses products: it is a ring
-isomorphism `𝕋 Δ H R ≃+* (𝕋 Δ H R)ᵐᵒᵖ`, and an involutive ring automorphism when the Hecke ring
-is commutative. Multiplicativity in the reversed order is Shimura's change of variables, the
-transport law `m(g₁, g₂; d) = m(ι g₂, ι g₁; ι d)` for the multiplicities
-(`HeckeAntiInvolution.multiplicity_bar`); unlike Shimura's commutativity criterion it needs no
-assumption on how `ι` acts on double cosets.
+gives an involution of the Hecke ring `𝕋 Δ H R`. For a commutative coefficient semiring `R` it
+reverses products: it is a ring isomorphism `𝕋 Δ H R ≃+* (𝕋 Δ H R)ᵐᵒᵖ`, and an involutive ring
+automorphism when the Hecke ring is commutative. Multiplicativity in the reversed order is
+Shimura's change of variables, the transport law `m(g₁, g₂; d) = m(ι g₂, ι g₁; ι d)` for the
+multiplicities (`HeckeAntiInvolution.multiplicity_bar`); unlike Shimura's commutativity
+criterion it needs no assumption on how `ι` acts on double cosets.
 
 The main instance is inversion `g ↦ g⁻¹` with `Δ` the whole group, as for a spherical Hecke ring
 (`HeckeAntiInvolution.inv`), which induces the involution `[KgK] ↦ [Kg⁻¹K]` of a spherical Hecke
@@ -46,7 +46,8 @@ interchanges the localizations at `𝔪` and at `ι(𝔪)`.
 * `HeckeAntiInvolution.heckeLinearEquiv_single`, `HeckeAntiInvolution.heckeLinearEquiv_apply`
   and `HeckeAntiInvolution.heckeLinearEquiv_heckeLinearEquiv`: the action on basis elements and
   on coefficients, and the involution law.
-* `HeckeAntiInvolution.heckeLinearEquiv_mul`: the map reverses products.
+* `HeckeAntiInvolution.heckeLinearEquiv_mul`: the map reverses products when `R` is
+  commutative.
 
 ## References
 
@@ -83,8 +84,9 @@ section Semiring
 variable [Semiring R]
 
 /-- The `R`-linear involution `[HgH] ↦ [H ι(g) H]` of the Hecke ring induced by an
-anti-involution `ι` of the Hecke datum. It reverses products (`heckeLinearEquiv_mul`); for
-inversion (`HeckeAntiInvolution.inv`) it is the involution `[HgH] ↦ [Hg⁻¹H]`. -/
+anti-involution `ι` of the Hecke datum. It reverses products when `R` is commutative
+(`heckeLinearEquiv_mul`); for inversion (`HeckeAntiInvolution.inv`) it is the involution
+`[HgH] ↦ [Hg⁻¹H]`. -/
 noncomputable def heckeLinearEquiv : 𝕋 Δ H R ≃ₗ[R] 𝕋 Δ H R :=
   Finsupp.domLCongr (ι.onHeckeCoset_involutive.toPerm _)
 
