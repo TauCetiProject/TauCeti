@@ -39,8 +39,7 @@ universal linearization of a fixed-base lift is onto as soon as the linearizatio
 The form `TauCeti.range_trajectoryOperator_sup_span_vectorFieldVariations_eq_top_of_comp_eq_comp`
 states this for the derivatives of a lift `π ∘ W = b ∘ π`, and
 `TauCeti.exists_range_trajectoryOperator_sup_span_eq_top_of_comp_eq_comp` extracts finitely many
-vertical fields `Yᵢ` doing the same. Every perturbation `W + ∑ lᵢ Yᵢ` by vertical fields still
-lifts `b` (`TauCeti.comp_add_sum_smul_eq_comp`).
+vertical fields `Yᵢ` doing the same.
 
 The proof goes through the cokernel. A path `v` orthogonal to the range of `D_A` is almost
 everywhere a solution `w` of the adjoint equation `w' = A† w`
@@ -68,7 +67,6 @@ once-visited point (`TauCeti.exists_contDiff_tsupport_subset_integral_comp_mul_p
 
 ## Main results
 
-* `TauCeti.comp_add_sum_smul_eq_comp`: vertical perturbations of a lift lift the same base field.
 * `TauCeti.eq_zero_of_hasDerivAt_adjoint_of_mem_orthogonal_ker`: for a coefficient lifting one
   whose trajectory operator is onto, a square-integrable solution of the adjoint equation that is
   orthogonal to `ker π` at one time vanishes.
@@ -95,19 +93,6 @@ open Filter MeasureTheory Set Topology TopologicalSpace
 open scoped ContDiff ENNReal RealInnerProductSpace
 
 namespace TauCeti
-
-/-! ### Vertical perturbations keep the base field -/
-
-/-- **Vertical perturbations of a lift lift the same base field.** If `π ∘ W = b ∘ π` and the
-fields `Yᵢ` take values in `ker π`, then every perturbation `W + ∑ lᵢ Yᵢ` also satisfies
-`π ∘ (W + ∑ lᵢ Yᵢ) = b ∘ π`. -/
-theorem comp_add_sum_smul_eq_comp {R E F G ι : Type*} [Semiring R] [AddCommMonoid E] [Module R E]
-    [AddCommMonoid F] [Module R F] [FunLike G E F] [LinearMapClass G R E F] [Fintype ι] {π : G}
-    {W : E → E} {b : F → F} (hlift : π ∘ W = b ∘ π) {Y : ι → E → E} (hY : ∀ i x, π (Y i x) = 0)
-    (l : ι → R) : (π ∘ fun x ↦ W x + ∑ i, l i • Y i x) = b ∘ π := by
-  funext x
-  have hW : π (W x) = b (π x) := congrFun hlift x
-  simp [hW, hY]
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] {γ : ℝ → E}

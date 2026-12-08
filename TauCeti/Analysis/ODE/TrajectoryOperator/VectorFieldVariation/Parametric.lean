@@ -14,9 +14,9 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.VectorFieldVariation
 Let `π : E → F` be a surjective linear map of finite-dimensional real inner product spaces, and let
 the vector field `W` on `E` lift the vector field `b` on `F`, that is `π ∘ W = b ∘ π`. Perturbing
 `W` by finitely many **vertical** fields `Yᵢ`, with values in `ker π`, gives the family
-`W_l = W + ∑ lᵢ Yᵢ`, `l ∈ ℝᴺ`, of fields which all lift the same base field `b`
-(`TauCeti.comp_add_sum_smul_eq_comp`). So the base dynamics is never perturbed, and only the
-fibre directions of the trajectories move.
+`W_l = W + ∑ lᵢ Yᵢ`, `l ∈ ℝᴺ`, of fields which all lift the same base field `b`, since `π` kills
+every `Yᵢ`. So the base dynamics is never perturbed, and only the fibre directions of the
+trajectories move.
 
 This file proves that such vertical perturbations suffice for transversality near a trajectory
 `γ` of `W` whose base trajectory is already regular. Suppose that the linearized operator
