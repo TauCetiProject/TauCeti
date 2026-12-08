@@ -56,8 +56,8 @@ of `B` is that of the finite model:
 and zero in every other degree
 (`TauCeti.BottChainData.isZero_homology_chainComplex_of_circleMappingTorus`). For the Klein bottle
 over `ℤ`, `u = -1`, this is the integral homology of the Klein bottle in every degree
-(`TauCeti.BottChainData.circleMappingTorusReductionSingularHomologyEquiv`): `ℤ`, `ℤ × ℤ/2` and `0`
-in degrees `0`, `1` and `≥ 2`.
+(`TauCeti.BottChainData.circleMappingTorusReductionSingularHomologyEquivNegOne`): `ℤ`, `ℤ × ℤ/2`
+and `0` in degrees `0`, `1` and `≥ 2`.
 
 ## Main definitions
 
@@ -69,9 +69,9 @@ in degrees `0`, `1` and `≥ 2`.
   `TauCeti.BottChainData.circleMappingTorusReductionHomologyOneEquiv`,
   `TauCeti.BottChainData.circleMappingTorusReductionHomologyTwoEquiv`: the identifications of `H₀`,
   `H₁` and `H₂` of the Bott chain complex of `B`.
-* `TauCeti.BottChainData.circleMappingTorusReductionSingularHomologyEquiv`: for the Klein bottle
-  over `ℤ`, the identification of the homology of the Bott chain complex of `B` with the singular
-  homology of the Klein bottle.
+* `TauCeti.BottChainData.circleMappingTorusReductionSingularHomologyEquivNegOne`: for the Klein
+  bottle over `ℤ`, the identification of the homology of the Bott chain complex of `B` with the
+  singular homology of the Klein bottle.
 
 ## Main results
 
@@ -135,40 +135,17 @@ theorem transfer_eq_circleMappingTorus : B.transfer c = circleMappingTorus R u :
 `TauCeti.BottChainData.transfer_eq_circleMappingTorus`, a special contraction of the total Bott
 differential of `B` on `∏_C M C` onto the Bott differential of the finite model. It is a
 contraction of ungraded endomorphisms; for graded chains and contractions it is the homotopy
-equivalence `TauCeti.BottChainData.circleMappingTorusReductionHomotopyEquiv`. -/
-noncomputable def circleMappingTorusReduction :
+equivalence `TauCeti.BottChainData.circleMappingTorusReductionHomotopyEquiv`. Its inclusion,
+projection and homotopy are those of `TauCeti.BottChainData.reduction`
+(`TauCeti.BottChainData.reductionOfTransferEq_incl`,
+`TauCeti.BottChainData.reductionOfTransferEq_proj`,
+`TauCeti.BottChainData.reductionOfTransferEq_homotopy`). -/
+noncomputable abbrev circleMappingTorusReduction :
     LinearSpecialContraction B.differential (circleMappingTorus R u).differential :=
-  (B.reduction c B.emitValue (B.pushforward_eq_zero_of_emitValue_le
-    (B.receive_or_emit_eq_zero_of_circleMappingTorus hreceive hemit))).copy
-    _ _ _ rfl (by rw [B.transfer_eq_circleMappingTorus c hrank hdim hreceive hemit hcomp])
-    rfl rfl rfl
-
-/-- The inclusion of the reduction of the circle mapping torus is `i - h X i`. -/
-@[simp]
-theorem circleMappingTorusReduction_incl :
-    (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).incl =
-      (B.diagonalContraction c).incl - (B.diagonalContraction c).homotopy ∘ₗ
-        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).incl := by
-  rw [circleMappingTorusReduction, LinearSpecialContraction.copy_incl, reduction_incl]
-
-/-- The projection of the reduction of the circle mapping torus is `p - p X h`. -/
-@[simp]
-theorem circleMappingTorusReduction_proj :
-    (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).proj =
-      (B.diagonalContraction c).proj - (B.diagonalContraction c).proj ∘ₗ
-        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).homotopy := by
-  rw [circleMappingTorusReduction, LinearSpecialContraction.copy_proj, reduction_proj]
-
-/-- The homotopy of the reduction of the circle mapping torus is `h - h X h`. -/
-@[simp]
-theorem circleMappingTorusReduction_homotopy :
-    (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).homotopy =
-      (B.diagonalContraction c).homotopy - (B.diagonalContraction c).homotopy ∘ₗ
-        (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).homotopy := by
-  rw [circleMappingTorusReduction, LinearSpecialContraction.copy_homotopy, reduction_homotopy]
+  -- the body of an `abbrev` is exposed, so the private lemma is used only inside a proof
+  B.reductionOfTransferEq c B.emitValue (B.pushforward_eq_zero_of_emitValue_le
+    (by exact B.receive_or_emit_eq_zero_of_circleMappingTorus hreceive hemit))
+    (B.transfer_eq_circleMappingTorus c hrank hdim hreceive hemit hcomp)
 
 end TauCeti.BottChainData
 
@@ -205,20 +182,12 @@ one, the Bott chain complex of `B` is homotopy equivalent to the Bott complex
 `TauCeti.BottChainData.circleMappingTorusComplex` of the finite model. -/
 noncomputable def circleMappingTorusReductionHomotopyEquiv :
     HomotopyEquiv (B.chainComplex hboundary hpushforward) (circleMappingTorusComplex R u) :=
-  (B.reductionHomotopyEquiv c B.emitValue
+  B.reductionHomotopyEquivOfTransferEq c B.emitValue
     (B.pushforward_eq_zero_of_emitValue_le
       (B.receive_or_emit_eq_zero_of_circleMappingTorus hreceive hemit))
-    hboundary hpushforward hincl hproj hhomotopy).trans <|
-  HomotopyEquiv.ofIso <|
-    (B.transfer c).chainComplexIsoOfLinearEquiv (circleMappingTorus R u)
-      (S := fun _ ↦ sphereCellGrading R R R 1) (S' := fun _ ↦ sphereCellGrading R R R 1) _ _ _ _
-      (LinearEquiv.refl R _)
-      (fun k ↦ by
-        ext x
-        simp [mem_totalDegree_iff, hrank])
-      (fun x ↦ by
-        rw [B.transfer_eq_circleMappingTorus c hrank hdim hreceive hemit hcomp,
-          LinearEquiv.refl_apply, LinearEquiv.refl_apply])
+    hboundary hpushforward hincl hproj hhomotopy
+    (B.transfer_eq_circleMappingTorus c hrank hdim hreceive hemit hcomp)
+    (circleMappingTorus_boundary_mem u) (circleMappingTorus_pushforward_mem u)
 
 /-- The chain map from the Bott chain complex of `B` to the finite model is the projection of the
 reduction `TauCeti.BottChainData.circleMappingTorusReduction` on chains. -/
@@ -227,14 +196,9 @@ theorem circleMappingTorusReductionHomotopyEquiv_hom_f_apply (k : ℤ) (x : B.to
     (((B.circleMappingTorusReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
         hpushforward hincl hproj hhomotopy).hom.f k).hom x :
         circleMappingTorusChains R u k).val =
-      (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).proj x.val := by
-  simp only [circleMappingTorusReductionHomotopyEquiv, HomotopyEquiv.trans_hom,
-    HomotopyEquiv.ofIso, HomologicalComplex.comp_f, ModuleCat.hom_comp]
-  rw [circleMappingTorusReduction, LinearSpecialContraction.copy_proj,
-    ← B.reductionHomotopyEquiv_hom_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
-      hhomotopy k x]
-  exact (B.transfer c).chainComplexIsoOfLinearEquiv_hom_f_apply (circleMappingTorus R u) _ _ _ _ _
-    _ _ k _
+      (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).proj x.val :=
+  B.reductionHomotopyEquivOfTransferEq_hom_f_apply c _ _ hboundary hpushforward hincl hproj
+    hhomotopy _ _ _ k x
 
 /-- The chain map from the finite model to the Bott chain complex of `B` is the inclusion of the
 reduction `TauCeti.BottChainData.circleMappingTorusReduction` on chains. -/
@@ -244,13 +208,9 @@ theorem circleMappingTorusReductionHomotopyEquiv_inv_f_apply (k : ℤ)
     (((B.circleMappingTorusReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
         hpushforward hincl hproj hhomotopy).inv.f k).hom y : B.totalDegree S k).val =
       (B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).incl
-        (y : circleMappingTorusChains R u k).val := by
-  simp only [circleMappingTorusReductionHomotopyEquiv, HomotopyEquiv.trans_inv,
-    HomotopyEquiv.ofIso, HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [circleMappingTorusReduction, LinearSpecialContraction.copy_incl]
-  exact (B.reductionHomotopyEquiv_inv_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
-    hhomotopy k _).trans (congrArg _ ((B.transfer c).chainComplexIsoOfLinearEquiv_inv_f_apply
-      (circleMappingTorus R u) _ _ _ _ _ _ _ k _))
+        (y : circleMappingTorusChains R u k).val :=
+  B.reductionHomotopyEquivOfTransferEq_inv_f_apply c _ _ hboundary hpushforward hincl hproj
+    hhomotopy _ _ _ k y
 
 /-- **`H₀ = R` for the Bott chain complex of the circle mapping torus**, through its homotopy
 equivalence with the finite model, in which the class of a cycle goes to its coefficient of the
@@ -385,7 +345,7 @@ isomorphic to the singular homology `H_k(K; ℤ)` of the Klein bottle: both are 
 to the finite model, followed by
 `TauCeti.BottChainData.circleMappingTorusSingularHomologyEquivNegOne`; it is not induced by a chain
 map to singular chains. -/
-noncomputable def circleMappingTorusReductionSingularHomologyEquiv (k : ℕ) :
+noncomputable def circleMappingTorusReductionSingularHomologyEquivNegOne (k : ℕ) :
     (B.chainComplex hboundary hpushforward).homology k ≃ₗ[ℤ]
       ((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj (ModuleCat.of ℤ ℤ)).obj
         (TopCat.of KleinBottle) :=
@@ -396,10 +356,10 @@ noncomputable def circleMappingTorusReductionSingularHomologyEquiv (k : ℕ) :
 /-- The identification of the homology of the Bott chain complex of `B` with the singular homology
 of the Klein bottle is the comparison of the finite model applied to the image of a class under the
 chain map of the reduction. -/
-theorem circleMappingTorusReductionSingularHomologyEquiv_apply (k : ℕ)
+theorem circleMappingTorusReductionSingularHomologyEquivNegOne_apply (k : ℕ)
     (x : (B.chainComplex hboundary hpushforward).homology k) :
-    B.circleMappingTorusReductionSingularHomologyEquiv c hrank hdim hreceive hemit hcomp hboundary
-        hpushforward hincl hproj hhomotopy k x =
+    B.circleMappingTorusReductionSingularHomologyEquivNegOne c hrank hdim hreceive hemit hcomp
+        hboundary hpushforward hincl hproj hhomotopy k x =
       circleMappingTorusSingularHomologyEquivNegOne k
         ((HomologicalComplex.homologyMap
           (B.circleMappingTorusReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
