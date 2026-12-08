@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Fintype.Order
 
 /-!
@@ -30,7 +31,10 @@ identity and the ratio `1`. The composite of a word is Lipschitz with the ratio 
 An attractor is the union of its images under the words of each fixed length
 (`TauCeti.IFS.IsAttractor.iUnion_wordMap_image_eq`), and the image of a set under the word `w`
 has diameter at most `F.wordRatio w` times the diameter of the set
-(`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`).
+(`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`). A fixed point of
+one of the maps lies in every attractor (`TauCeti.IFS.IsAttractor.mem_of_isFixedPt`), and for
+finitely many maps the images of a point of an attractor under all words are dense in it
+(`TauCeti.IFS.IsAttractor.closure_range_wordMap`).
 An empty index type has no attractor (`TauCeti.IFS.not_isAttractor_of_isEmpty`), and a singleton
 is an attractor exactly when its point is fixed by every map
 (`TauCeti.IFS.isAttractor_singleton_iff`).
@@ -44,7 +48,7 @@ is an attractor exactly when its point is fixed by every map
 
 public section
 
-open Function Metric Set
+open Filter Function Metric Set Topology
 open scoped NNReal ENNReal
 
 namespace TauCeti
@@ -326,6 +330,40 @@ diameter of the attractor (Hutchinson 1981, 3.1(3)(ii)). -/
 theorem diam_wordMap_image_le (hK : F.IsAttractor K) (w : List ι) :
     diam (F.wordMap w '' K) ≤ F.wordRatio w * diam K :=
   F.diam_wordMap_image_le w hK.isCompact.isBounded
+
+/-- A fixed point of one of the maps of the system lies in every attractor. -/
+theorem mem_of_isFixedPt (hK : F.IsAttractor K) {i : ι} {x : X} (hx : IsFixedPt (F i) x) :
+    x ∈ K := by
+  obtain ⟨y, hy⟩ := hK.nonempty
+  -- the iterates of `F i` from `y` stay in `K` and converge to `x`
+  have hlim : Tendsto (fun n ↦ (F i)^[n] y) atTop (𝓝 x) := by
+    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (F.ratio i).coe_nonneg
+      (F.ratio_lt_one i)).mul_const (dist y x)
+    rw [zero_mul] at h
+    refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ ?_) h)
+    simpa [(hx.iterate n).eq] using ((F.lipschitz i).iterate n).dist_le_mul y x
+  exact hK.isCompact.isClosed.mem_of_tendsto hlim
+    (Eventually.of_forall fun n ↦ (hK.mapsTo i).iterate n hy)
+
+/-- For finitely many maps, the images of any point of an attractor under all words are dense in
+the attractor (Hutchinson 1981, 3.1(3)(iii)). -/
+theorem closure_range_wordMap [Finite ι] (hK : F.IsAttractor K) {p : X} (hp : p ∈ K) :
+    closure (range fun w : List ι ↦ F.wordMap w p) = K := by
+  refine (closure_minimal (range_subset_iff.2 fun w ↦ hK.wordMap_image_subset w
+    (mem_image_of_mem _ hp)) hK.isCompact.isClosed).antisymm fun x hx ↦ ?_
+  refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
+  have hlim : Tendsto (fun n ↦ (F.maxRatio : ℝ) ^ n * diam K) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one F.maxRatio.coe_nonneg
+      F.maxRatio_lt_one).mul_const (diam K)
+  obtain ⟨n, hn⟩ := (hlim.eventually (gt_mem_nhds hε)).exists
+  obtain ⟨w, rfl, z, hz, rfl⟩ := hK.exists_mem_wordMap_image hx n
+  refine ⟨_, mem_range_self w, lt_of_le_of_lt ?_ hn⟩
+  calc dist (F.wordMap w z) (F.wordMap w p) ≤ F.wordRatio w * dist z p :=
+        (F.lipschitzWith_wordMap w).dist_le_mul z p
+    _ ≤ (F.maxRatio : ℝ) ^ w.length * diam K := by
+        gcongr
+        · exact_mod_cast F.wordRatio_le_maxRatio_pow w
+        · exact dist_le_diam_of_mem hK.isCompact.isBounded hz hp
 
 end IsAttractor
 
