@@ -138,11 +138,25 @@ theorem stepOfSeq_of_mem {α : Type*} {a : ℕ → α} {m : ℕ} {x : ℝ}
     (hx : x ∈ Ioc (m : ℝ) (m + 1)) : stepOfSeq a x = a m := by
   rw [stepOfSeq_def, mem_Ioc_natCast_iff_ceil_eq.1 hx, Nat.add_sub_cancel]
 
+grind_pattern stepOfSeq_of_mem => stepOfSeq a x, x ∈ Ioc (m : ℝ) (m + 1)
+
 /-- The step function of `a` takes the value `a m` at `m + 1`. -/
 @[simp]
 theorem stepOfSeq_natCast_add_one {α : Type*} (a : ℕ → α) (m : ℕ) :
     stepOfSeq a (m + 1) = a m :=
   stepOfSeq_of_mem (right_mem_Ioc.2 (lt_add_one _))
+
+/-- Two sequences have equal step functions exactly when they are equal. -/
+@[simp]
+theorem stepOfSeq_inj {α : Type*} {a b : ℕ → α} : stepOfSeq a = stepOfSeq b ↔ a = b := by
+  refine ⟨fun h ↦ funext fun m ↦ ?_, fun h ↦ congrArg stepOfSeq h⟩
+  simpa only [stepOfSeq_natCast_add_one] using congrFun h ((m : ℝ) + 1)
+
+/-- Taking the step function of a sequence commutes with postcomposition. -/
+theorem stepOfSeq_comp {α β : Type*} (g : α → β) (a : ℕ → α) :
+    stepOfSeq (g ∘ a) = g ∘ stepOfSeq a := by
+  ext x
+  simp only [stepOfSeq_def, Function.comp_apply]
 
 /-- The step function of a sequence is measurable. -/
 @[fun_prop]
