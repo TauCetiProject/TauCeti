@@ -203,26 +203,19 @@ section InvertibleTwo
 
 omit [IsCMField E]
 
-/-- The canonical inverse of two in the rational coefficient field, used to define the adelic
-unipotent elements. -/
-abbrev invertibleTwo : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
-
-attribute [local instance] invertibleTwo
-
-/-- The inverse of two transported from the coefficient field to the infinite adeles, used to
-define the archimedean component of the adelic unipotent elements. -/
+/-- The inverse of two transported from the coefficient field (Mathlib's `invertibleTwo`) to the
+infinite adeles, used to define the archimedean component of the adelic unipotent elements. -/
 abbrev invertibleTwoInfiniteAdeleRing : Invertible (2 : InfiniteAdeleRing E) :=
   (Invertible.map (algebraMap E (InfiniteAdeleRing E)) (2 : E)).copy _ (map_ofNat _ 2).symm
 
-/-- The inverse of two transported from the coefficient field to the finite adeles, used to define
-the finite component of the adelic unipotent elements. -/
+/-- The inverse of two transported from the coefficient field (Mathlib's `invertibleTwo`) to the
+finite adeles, used to define the finite component of the adelic unipotent elements. -/
 abbrev invertibleTwoFiniteAdeleRing : Invertible (2 : 𝔸ᶠ[E]) :=
   (Invertible.map (algebraMap E 𝔸ᶠ[E]) (2 : E)).copy _ (map_ofNat _ 2).symm
 
 end InvertibleTwo
 
-attribute [local instance] invertibleTwo invertibleTwoInfiniteAdeleRing
-  invertibleTwoFiniteAdeleRing
+attribute [local instance] invertibleTwoInfiniteAdeleRing invertibleTwoFiniteAdeleRing
 
 variable {j : Eˣ}
   (hj : star (j : E) = -j)

@@ -56,8 +56,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-! ### Continuity of the adelic unipotent elements -/
 
-attribute [local instance] invertibleTwo invertibleTwoInfiniteAdeleRing
-  invertibleTwoFiniteAdeleRing
+attribute [local instance] invertibleTwoInfiniteAdeleRing invertibleTwoFiniteAdeleRing
 
 /-- The adelic unipotent element `n(c, b)` depends continuously on the adelic matrices `(c, b)`. -/
 theorem continuous_adelicUnipotent :
