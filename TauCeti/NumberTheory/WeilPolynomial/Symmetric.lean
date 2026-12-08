@@ -101,8 +101,8 @@ determined by those above it: `P.coeff (g - i) = q ^ i * P.coeff (g + i)` for `i
 theorem IsWeilSymmetric.coeff_sub_eq (hq : 0 < q) (hP : IsWeilSymmetric q g P) {i : ℕ}
     (hi : i ≤ g) : P.coeff (g - i) = (q : ℤ) ^ i * P.coeff (g + i) := by
   have h := hP.pow_mul_coeff (j := g - i) (by omega)
-  rw [show 2 * g - (g - i) = g + i by omega, ← Nat.sub_add_cancel hi, pow_add, mul_assoc,
-    Nat.sub_add_cancel hi] at h
+  have hpow : (q : ℤ) ^ g = q ^ (g - i) * q ^ i := by rw [← pow_add, Nat.sub_add_cancel hi]
+  rw [show 2 * g - (g - i) = g + i by omega, hpow, mul_assoc] at h
   exact mul_left_cancel₀ (pow_ne_zero _ (by exact_mod_cast hq.ne')) h
 
 /-- **The real Weil polynomial has degree at most `g`.** -/
