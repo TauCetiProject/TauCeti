@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Algebra.BigOperators.Pi
 public import TauCeti.Combinatorics.SimpleGraph.Walk.PathCount
-import TauCeti.Combinatorics.SimpleGraph.MooreBound
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # The hypercubic lattice `ℤ^d`
@@ -153,8 +153,6 @@ theorem latticeGraph_encard_setOfPred_isPath_length_getVert_one_le (x y : Fin d 
 /-- In a subgraph of `ℤ^d`, every ball of finite radius is finite. -/
 theorem finite_ball_of_le_latticeGraph {G : SimpleGraph (Fin d → ℤ)}
     (hle : G ≤ latticeGraph d) (x : Fin d → ℤ) (n : ℕ) : (G.ball x n).Finite :=
-  (Set.finite_of_encard_le_coe
-    (encard_ball_le_mooreBound (k := 2 * d) (fun _ => by simp) x n)).subset
-    fun _ hv => ((edist_anti hle).trans_lt hv).trans_le le_self_add
+  finite_ball_of_le (fun v => ((latticeGraph d).neighborSet v).toFinite) hle x n
 
 end TauCeti

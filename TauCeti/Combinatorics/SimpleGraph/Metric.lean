@@ -22,6 +22,10 @@ step further away.
 Removing a leaf preserves distances between the remaining vertices, and distances from the leaf
 are one more than distances from its neighbour. These facts support leaf-removal arguments.
 
+If every vertex has finitely many neighbours, then every ball of finite radius is finite: a vertex
+of the ball of radius `n + 1` is the centre or a neighbour of a vertex of the ball of radius `n`.
+The same holds in every subgraph of such a graph.
+
 If the connected component of `x` is infinite and the ball of radius `n` around `x` is finite, then
 a shortest path from `x` to a vertex outside this ball has length at least `n`, and its first `n`
 steps form a path of length `n`.
@@ -55,6 +59,10 @@ steps form a path of length `n`.
   more than distances from its neighbour.
 * `SimpleGraph.Preconnected.dist_induce_compl_singleton_of_degree_eq_one`: deleting a leaf
   preserves distances between the remaining vertices.
+* `SimpleGraph.finite_ball`: if every vertex has finitely many neighbours, then every ball of
+  finite radius is finite.
+* `SimpleGraph.finite_ball_of_le`: in a subgraph of a graph whose vertices have finitely many
+  neighbours, every ball of finite radius is finite.
 * `SimpleGraph.exists_isPath_length_eq_of_infinite_supp`: if the connected component of `x` is
   infinite and the ball of radius `n` around `x` is finite, then some path of length `n` starts
   at `x`.
@@ -126,6 +134,30 @@ theorem Preconnected.dist_induce_compl_singleton_of_degree_eq_one (hG : G.Precon
   · exact ((G.induce ({x}ᶜ : Set V)).dist_le (p.induce _ hsub)).trans_eq
       ((Walk.length_induce hsub).trans hlen)
   · exact (G.dist_le (r.map (Embedding.induce _).toHom)).trans_eq ((r.length_map _).trans hr)
+
+/-- If every vertex has finitely many neighbours, then every ball of finite radius is finite. -/
+theorem finite_ball (hfin : ∀ v, (G.neighborSet v).Finite) (x : V) (n : ℕ) :
+    (G.ball x n).Finite := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    refine ((ih.biUnion fun u _ => hfin u).insert x).subset fun v hv => ?_
+    obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (mem_ball.mp hv).ne_top
+    obtain ⟨p, hp⟩ := exists_walk_of_edist_eq_coe hk.symm
+    cases p with
+    | nil => exact Set.mem_insert _ _
+    | cons h q =>
+      refine Set.mem_insert_of_mem _ (Set.mem_biUnion (mem_ball.mpr ?_) h.symm)
+      have hv' := mem_ball.mp hv
+      rw [← hk, ← hp, Walk.length_cons] at hv'
+      have hlt : q.length < n := by simpa using hv'
+      exact (edist_le q).trans_lt (by exact_mod_cast hlt)
+
+/-- If every vertex of `H` has finitely many neighbours, then in every subgraph `G ≤ H` every
+ball of finite radius is finite. -/
+theorem finite_ball_of_le {H : SimpleGraph V} (hfin : ∀ v, (H.neighborSet v).Finite)
+    (hle : G ≤ H) (x : V) (n : ℕ) : (G.ball x n).Finite :=
+  finite_ball (fun v => (hfin v).subset (neighborSet_mono hle v)) x n
 
 /-- If the connected component of `x` is infinite and the ball of radius `n` around `x` is
 finite, then some path of length `n` starts at `x`. -/
