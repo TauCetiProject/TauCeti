@@ -53,20 +53,22 @@ theorem eNorm_integral_le_eLpNorm_sub_fourierInv {f : V → E} (hf : Integrable 
     ‖∫ x, f x‖ₑ ≤ eLpNorm (f - ⇑(𝓕⁻ ψ : 𝓢(V, E))) 1 volume := by
   have hi := (𝓕⁻ ψ).integrable (μ := volume)
   have heq : ∫ x, (f - ⇑(𝓕⁻ ψ : 𝓢(V, E))) x = ∫ x, f x := by
-    rw [integral_sub' hf hi, ψ.integral_fourierInv_eq_apply_zero, hψ, sub_zero]
+    rw [integral_sub' hf hi]
+    simp_rw [SchwartzMap.fourierInv_apply_eq_fourier_neg]
+    rw [integral_neg_eq_self, ψ.integral_fourier_eq, hψ, sub_zero]
   rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hf.sub hi).aestronglyMeasurable]
   exact eNorm_integral_le_lintegral_eNorm _
 
 /-- A spatial Schwartz test vanishing at zero has Fourier-data distance from `v` at least
 `‖𝓕⁻ v 0‖`. In particular such tests cannot approximate a function nonzero at zero in the
 norm of its `L¹` Fourier datum. -/
-theorem eNorm_fourierInv_zero_le_eLpNorm_sub_fourier {v : V → E} (hv : Integrable v)
+theorem eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier {v : V → E} (hv : Integrable v)
     (φ : 𝓢(V, E)) (hφ : φ 0 = 0) :
     ‖𝓕⁻ v 0‖ₑ ≤ eLpNorm (v - ⇑(𝓕 φ : 𝓢(V, E))) 1 volume := by
   have hi := (𝓕 φ).integrable (μ := volume)
   have heq : ∫ ξ, (v - ⇑(𝓕 φ : 𝓢(V, E))) ξ = 𝓕⁻ v 0 := by
-    rw [integral_sub' hv hi, φ.integral_fourier_eq, hφ, sub_zero,
-      Real.fourierInv_apply_zero]
+    rw [integral_sub' hv hi, φ.integral_fourier_eq, hφ, sub_zero]
+    simp [Real.fourierInv_eq]
   rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hv.sub hi).aestronglyMeasurable]
   exact eNorm_integral_le_lintegral_eNorm _
 
@@ -82,12 +84,12 @@ theorem integral_eq_zero_of_tendsto_eLpNorm_sub_fourierInv {f : V → E} (hf : I
 
 /-- If the Fourier data of spatial Schwartz tests vanishing at zero converge in `L¹`, the
 inverse transform of their limit vanishes at zero. -/
-theorem fourierInv_zero_eq_zero_of_tendsto_eLpNorm_sub_fourier {v : V → E} (hv : Integrable v)
+theorem fourierInv_apply_zero_eq_zero_of_tendsto_eLpNorm_sub_fourier {v : V → E} (hv : Integrable v)
     {ι : Type*} {l : Filter ι} [l.NeBot] {φ : ι → 𝓢(V, E)} (hφ : ∀ i, φ i 0 = 0)
     (hlim : Tendsto (fun i ↦ eLpNorm (v - ⇑(𝓕 (φ i) : 𝓢(V, E))) 1 volume) l (𝓝 0)) :
     𝓕⁻ v 0 = 0 := by
   have h := ge_of_tendsto hlim (.of_forall fun i ↦
-    hv.eNorm_fourierInv_zero_le_eLpNorm_sub_fourier (φ i) (hφ i))
+    hv.eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier (φ i) (hφ i))
   exact eNorm_eq_zero.mp (nonpos_iff_eq_zero.mp h)
 
 end MeasureTheory.Integrable
@@ -95,30 +97,33 @@ end MeasureTheory.Integrable
 namespace SchwartzMap
 
 /-- The unit Gaussian cannot be approximated in the joint `L¹ ∩ 𝓕⁻¹(L¹)` norm by inverse
-transforms of tests supported away from zero: their spatial `L¹` error alone is at least one. -/
+transforms of tests vanishing at zero: their spatial `L¹` error alone is at least one. -/
 theorem one_le_eLpNorm_gaussian_sub_fourierInv (ψ : 𝓢(V, ℂ))
-    (hψ : (0 : V) ∉ tsupport ψ) :
+    (hψ : ψ 0 = 0) :
     1 ≤ eLpNorm ((gaussian (b := Real.pi) (by simpa using Real.pi_pos) : V → ℂ) -
       ⇑(𝓕⁻ ψ : 𝓢(V, ℂ))) 1 volume := by
   let g : 𝓢(V, ℂ) := gaussian (b := Real.pi) (by simpa using Real.pi_pos)
   have hg : ∫ x, g x = 1 := by
-    simpa [g] using g.integral_fourier_eq
+    rw [coe_gaussian,
+      GaussianFourier.integral_cexp_neg_mul_sq_norm (by simpa using Real.pi_pos)]
+    simp only [div_self (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero), Complex.one_cpow]
   simpa only [hg, eNorm_one] using
-    g.integrable.eNorm_integral_le_eLpNorm_sub_fourierInv ψ (image_eq_zero_of_notMem_tsupport hψ)
+    g.integrable.eNorm_integral_le_eLpNorm_sub_fourierInv ψ hψ
 
 /-- At every exponent, the joint error in approximating the unit Gaussian by a spatial test
-supported away from zero is at least one. The Fourier-data error already has this lower bound. -/
+vanishing at zero is at least one. The Fourier-data error already has this lower bound. -/
 theorem one_le_eLpNorm_gaussian_sub_fourier_add_eLpNorm_sub (φ : 𝓢(V, ℂ))
-    (hφ : (0 : V) ∉ tsupport φ) (p : ℝ≥0∞) :
+    (hφ : φ 0 = 0) (p : ℝ≥0∞) :
     1 ≤ eLpNorm ((gaussian (b := Real.pi) (by simpa using Real.pi_pos) : V → ℂ) -
         ⇑(𝓕 φ : 𝓢(V, ℂ))) 1 volume +
       eLpNorm ((gaussian (b := Real.pi) (by simpa using Real.pi_pos) : V → ℂ) - ⇑φ) p volume := by
   let g : 𝓢(V, ℂ) := gaussian (b := Real.pi) (by simpa using Real.pi_pos)
   have hg : 𝓕⁻ (g : V → ℂ) 0 = 1 := by
     rw [← fourierInv_coe, fourierInv_gaussian]
-    simp [Complex.ofReal_ne_zero.mpr Real.pi_ne_zero]
-  have h := g.integrable.eNorm_fourierInv_zero_le_eLpNorm_sub_fourier φ
-    (image_eq_zero_of_notMem_tsupport hφ)
+    simp only [div_self (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero), Complex.one_cpow,
+      norm_zero, Complex.ofReal_zero, zero_pow two_ne_zero, mul_zero, zero_div, Complex.exp_zero,
+      mul_one]
+  have h := g.integrable.eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier φ hφ
   rw [hg, eNorm_one] at h
   exact h.trans le_self_add
 
