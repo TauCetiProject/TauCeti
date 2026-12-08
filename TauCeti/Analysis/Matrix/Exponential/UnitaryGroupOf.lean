@@ -38,6 +38,7 @@ the identity in `Matrix.unitaryGroupOf J`, the Banach-algebra logarithm `NormedS
 
 ## Main results
 
+* `TauCeti.expU_add_smul`: `t ↦ expU (t • Y)` is a one-parameter subgroup.
 * `TauCeti.hasDerivAt_const_mul_expU_smul_const`: the derivative of the curve
   `s ↦ g * expU (s • Y)`.
 * `TauCeti.log_mem_unitaryLieAlgebraOf`: `NormedSpace.log g ∈ 𝔲(J)` when `‖g - 1‖ < 1 / 2`.
@@ -97,6 +98,17 @@ theorem coe_expU (X : unitaryLieAlgebraOf J) :
 theorem expU_zero : expU (0 : unitaryLieAlgebraOf J) = 1 := by
   ext
   simp
+
+/-- The exponential of a line in `𝔲(J)` is a one-parameter subgroup of `U(J)`:
+`expU ((s + t) • Y) = expU (s • Y) * expU (t • Y)`. -/
+theorem expU_add_smul (Y : unitaryLieAlgebraOf J) (s t : ℝ) :
+    expU ((s + t) • Y) = expU (s • Y) * expU (t • Y) :=
+  Subtype.ext <| by
+    have h (Z : unitaryLieAlgebraOf J) : (expU Z : GL n ℂ) = expUnit (Z : Matrix n n ℂ) := rfl
+    rw [Subgroup.coe_mul, h, h, h]
+    refine Units.ext ?_
+    simpa [-expUnit_add_smul, expUnit_coe] using
+      congrArg Units.val (expUnit_add_smul (Y : Matrix n n ℂ) s t)
 
 /-- The derivative of the curve `s ↦ g * expU (s • Y)` in `U(J)`: at time `t` it is the
 value of the curve times `Y`. -/

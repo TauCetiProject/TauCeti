@@ -9,11 +9,10 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
+public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
@@ -33,39 +32,45 @@ on a complex normed space `X`, which need not be complete; a `𝔤𝔩_n`-module
   `ι : M → X`, that is `d/dt π(exp tY) (ι v) = ι (ρ Y v)` at `t = 0` for `Y ∈ 𝔲(J)`.
 * `TauCeti.DiscreteSeries.IsCoeffMap ρ c`: maps `c g : M → X` form a coefficient map for `ρ`,
   that is `d/dt c(g exp tY) v = c(g exp tY) (ρ Y v)` for all `g`, `Y`, `v` and `t`.
-* `TauCeti.DiscreteSeries.integratedRep μ π f`: the operator `π(f) = ∫ f(g) π(g) dμ(g)`, taken
-  pointwise in `x ∈ X`.
+
+The operator `π(f) = ∫ f(g) π(g) dμ(g)` is the pointwise integral
+`ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f g • π g)`.
+
+These notions relate unitary representations of `U(J)` to functions on `U(J)`. The coefficient
+maps `g ↦ φ ∘ π g ∘ ι` of a vector that is of highest weight for the maximal compact subgroup are
+holomorphic of a fixed weight, and the operators `π(f)` for test functions `f` on `U(J)` are used
+to show that a representation vanishes when its coefficients are orthogonal to these functions.
 
 ## Main results
 
-* `TauCeti.expU_add_smul`: `t ↦ expU (t • Y)` is a one-parameter subgroup.
+* `TauCeti.DiscreteSeries.isDerivedAction_iff`, `TauCeti.DiscreteSeries.isCoeffMap_iff`: the
+  defining differential equations of derived actions and coefficient maps.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.apply_apply_eq_inv`: the adjoint of `π g` for `B` is
   `π g⁻¹`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.isCoeffMap`: if `ρ` is the derivative of `π` along `ι`,
   then `g ↦ φ ∘ π g ∘ ι` is a coefficient map for every bounded linear map `φ`.
 * `TauCeti.DiscreteSeries.isCoeffMap_mulVecLin`: the defining representation `g ↦ (v ↦ g *ᵥ v)` is a
   coefficient map for the `𝔤𝔩_n`-module `n → ℂ` with `Y` acting by `v ↦ Y *ᵥ v`.
-* `TauCeti.DiscreteSeries.integratedRep_apply`: `π(f) x = ∫ f(g) • π g x dμ` when every integrand
-  is integrable.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.integrable_smul_apply`: for a representation of growth
-  exponent `A`, the integrands are integrable as soon as `f(g) ‖g‖ ^ A` is.
-* `TauCeti.DiscreteSeries.IsUnitaryRep.map_integratedRep`: a bounded linear map `T` takes `π(f) x`
-  to `∫ f(g) • T (π g x) dμ`.
+  exponent `A`, the integrands `g ↦ f(g) • π g x` of `π(f) x` are integrable as soon as
+  `f(g) ‖g‖ ^ A` is.
+* `TauCeti.DiscreteSeries.IsUnitaryRep.map_pointwiseIntegral`: a bounded linear map `T` takes
+  `π(f) x` to `∫ f(g) • T (π g x) dμ`.
 
 ## Provenance
 
 Adapted from `New.IsUnitaryRep`, `New.IsDerivedAction` and `New.GlModule.IsCoeffMap` in
 `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean`,
 `New.IsDerivedAction.isCoeffMap` and `New.IsUnitaryRep.form_apply_eq_form_inv_apply` in
-`src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and `New.integratedRep`,
-`New.integrable_smul_rep` and `New.map_integratedRep` in
-`src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the community Riemann hypothesis repository
+`src/Lib/DiscreteSeries/Rigidity/HighestVectorsAndFiltration.lean`, and `New.integrable_smul_rep`
+and `New.map_integratedRep` in `src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean`, of the
+community Riemann hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). The group is `Matrix.unitaryGroupOf J` for an
 arbitrary matrix `J` rather than the sign-matrix group of the source, the `𝔤𝔩_n`-module is a bare
-Lie homomorphism rather than the source's bundled `GlModule`, and `π(f)` is defined for an
-arbitrary measure on an arbitrary measurable space, through
-`ContinuousLinearMap.exists_apply_eq_integral`, rather than for the Haar measure of the source.
+Lie homomorphism rather than the source's bundled `GlModule`, and `π(f)` is the general
+`ContinuousLinearMap.pointwiseIntegral` for an arbitrary measure on an arbitrary measurable space,
+rather than the source's `New.integratedRep` for the Haar measure.
 -/
 
 public section
@@ -73,20 +78,6 @@ public section
 open Matrix MeasureTheory
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-namespace TauCeti
-
-variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
-
-/-- The exponential of a line in `𝔲(J)` is a one-parameter subgroup of `U(J)`:
-`expU ((s + t) • Y) = expU (s • Y) * expU (t • Y)`. -/
-theorem expU_add_smul (Y : unitaryLieAlgebraOf J) (s t : ℝ) :
-    expU ((s + t) • Y) = expU (s • Y) * expU (t • Y) := by
-  refine Subtype.ext (Units.ext ?_)
-  simpa [add_smul] using Matrix.exp_add_of_commute (s • (Y : Matrix n n ℂ))
-    (t • (Y : Matrix n n ℂ)) (((Commute.refl _).smul_left s).smul_right t)
-
-end TauCeti
 
 namespace TauCeti.DiscreteSeries
 
@@ -132,6 +123,27 @@ def IsCoeffMap : Prop :=
   ∀ (g : Matrix.unitaryGroupOf J) (Y : Matrix.unitaryLieAlgebraOf J) (v : M) (t : ℝ),
     HasDerivAt (fun s : ℝ ↦ c (g * expU (s • Y)) v) (c (g * expU (t • Y)) (ρ Y v)) t
 
+section Unfold
+
+variable {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {ι : M →ₗ[ℂ] X}
+  {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {c : Matrix.unitaryGroupOf J → M →ₗ[ℂ] X}
+
+/-- Unfolding `IsDerivedAction`: `t ↦ π (exp tY) (ι v)` has derivative `ι (ρ Y v)` at `0` for
+all `Y ∈ 𝔲(J)` and `v ∈ M`. -/
+theorem isDerivedAction_iff : IsDerivedAction π ι ρ ↔
+    ∀ (Y : Matrix.unitaryLieAlgebraOf J) (v : M),
+      HasDerivAt (fun t : ℝ ↦ π (expU (t • Y)) (ι v)) (ι (ρ Y v)) 0 :=
+  Iff.rfl
+
+/-- Unfolding `IsCoeffMap`: `s ↦ c (g exp sY) v` has derivative `c (g exp tY) (ρ Y v)` at `t`
+for all `g ∈ U(J)`, `Y ∈ 𝔲(J)`, `v ∈ M` and `t : ℝ`. -/
+theorem isCoeffMap_iff : IsCoeffMap ρ c ↔
+    ∀ (g : Matrix.unitaryGroupOf J) (Y : Matrix.unitaryLieAlgebraOf J) (v : M) (t : ℝ),
+      HasDerivAt (fun s : ℝ ↦ c (g * expU (s • Y)) v) (c (g * expU (t • Y)) (ρ Y v)) t :=
+  Iff.rfl
+
+end Unfold
+
 end Defs
 
 section Basic
@@ -144,31 +156,27 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
   {ι : M →ₗ[ℂ] X} {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
 
-/-- The adjoint of `π g` for the invariant form `B` is `π g⁻¹`. Only the invariance of `B` is
-used. -/
+/-- The adjoint of `π g` for the invariant form `B` is `π g⁻¹`. -/
 theorem IsUnitaryRep.apply_apply_eq_inv (hπ : IsUnitaryRep A π B)
     (g : Matrix.unitaryGroupOf J) (x y : X) : B x (π g y) = B (π g⁻¹ x) y := by
-  have h : π g (π g⁻¹ x) = x := by
-    rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul,
-      mul_inv_cancel, map_one, one_apply_eq_self]
-  rw [← hπ.invariant g (π g⁻¹ x) y, h]
+  rw [← hπ.invariant g (π g⁻¹ x) y, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel,
+    map_one, one_apply_eq_self]
 
 /-- If `ρ` is the derivative of `π` along `ι`, then `g ↦ φ ∘ π g ∘ ι` is a coefficient map for
 `ρ`, for every bounded linear map `φ : X → H`. -/
 theorem IsDerivedAction.isCoeffMap (hd : IsDerivedAction π ι ρ) (φ : X →L[ℂ] H) :
     IsCoeffMap ρ fun g ↦ (φ ∘L π g).toLinearMap ∘ₗ ι := by
-  intro g Y v t
+  refine isCoeffMap_iff.2 fun g Y v t ↦ ?_
   -- Move the base point of the derivative at `0` to `t` with the one-parameter group law.
   have h_shift : HasDerivAt (fun s : ℝ ↦ π (expU ((s - t) • Y)) (ι v)) (ι (ρ Y v)) t := by
-    have h := hd Y v
+    have h := isDerivedAction_iff.1 hd Y v
     rw [← sub_self t] at h
     exact h.comp_sub_const t t
   have h_fun (s : ℝ) : (φ ∘L π (g * expU (s • Y))) (ι v) =
       (φ ∘L π (g * expU (t • Y))) (π (expU ((s - t) • Y)) (ι v)) := by
-    simp only [ContinuousLinearMap.comp_apply]
-    refine congrArg φ ?_
-    rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, ← map_mul, mul_assoc,
-      ← TauCeti.expU_add_smul, add_sub_cancel]
+    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+      ← mul_apply_eq_comp, ← map_mul, mul_assoc, ← TauCeti.expU_add_smul,
+      add_sub_cancel]
   simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
   exact (((φ ∘L π (g * expU (t • Y))).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t
     h_shift).congr_of_eventuallyEq (.of_forall h_fun)
@@ -186,7 +194,7 @@ for the `𝔤𝔩_n`-module `n → ℂ` on which `Y` acts by `v ↦ Y *ᵥ v`. -
 theorem isCoeffMap_mulVecLin :
     IsCoeffMap (Matrix.toLinAlgEquiv' : Matrix n n ℂ ≃ₐ[ℂ] Module.End ℂ (n → ℂ)).toAlgHom.toLieHom
       fun g : Matrix.unitaryGroupOf J ↦ ((g : GL n ℂ) : Matrix n n ℂ).mulVecLin := by
-  intro g Y v t
+  refine isCoeffMap_iff.2 fun g Y v t ↦ ?_
   -- Apply the linear map `M ↦ M *ᵥ v` to the derivative of `s ↦ g * expU (s • Y)`.
   let L : Matrix n n ℂ →ₗ[ℝ] n → ℂ :=
     { toFun := fun M ↦ M *ᵥ v
@@ -206,27 +214,8 @@ section Integrated
 
 open scoped Matrix.Norms.L2Operator
 
-variable {G X Y : Type*} [MeasurableSpace G] [NormedAddCommGroup X] [NormedSpace ℂ X]
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y]
-
-variable (μ : Measure G) (π : G → X →L[ℂ] X) (f : G → ℂ) in
-/-- The operator **`π(f) = ∫ f(g) π(g) dμ(g)`**, taken pointwise: when some bounded operator sends
-each `x` to `∫ f(g) • π g x dμ(g)`, this is that operator. Such an operator exists when all the
-integrands are integrable (`integratedRep_apply`). Otherwise the value is unspecified. -/
-noncomputable def integratedRep : X →L[ℂ] X :=
-  Function.invFun (fun T : X →L[ℂ] X ↦ (T : X → X)) fun x ↦ ∫ g, f g • π g x ∂μ
-
-/-- `π(f) x = ∫ f(g) • π g x dμ(g)` when every integrand is integrable. -/
-theorem integratedRep_apply {μ : Measure G} {π : G → X →L[ℂ] X} {f : G → ℂ}
-    (hf : ∀ x, Integrable (fun g ↦ f g • π g x) μ) (x : X) :
-    integratedRep μ π f x = ∫ g, f g • π g x ∂μ := by
-  -- Some bounded operator is `x ↦ ∫ f(g) • π g x`; on an incomplete space all these integrals
-  -- vanish, and that operator is `0`.
-  obtain ⟨T, hT⟩ : ∃ T : X →L[ℂ] X, ∀ x, T x = ∫ g, f g • π g x ∂μ := by
-    by_cases hX : CompleteSpace X
-    · exact ContinuousLinearMap.exists_apply_eq_integral (F := fun g ↦ f g • π g) hf
-    · exact ⟨0, fun x ↦ (integral_of_not_completeSpace hX).symm⟩
-  exact congrFun (Function.invFun_eq (f := fun T : X →L[ℂ] X ↦ (T : X → X)) ⟨T, funext hT⟩) x
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
   [MeasurableSpace (Matrix.unitaryGroupOf J)] [OpensMeasurableSpace (Matrix.unitaryGroupOf J)]
@@ -271,16 +260,18 @@ theorem IsUnitaryRep.integrable_smul_apply (hπ : IsUnitaryRep A π B)
   rw [mul_assoc, ← Complex.ofReal_pow, mul_inv_cancel₀ (Complex.ofReal_ne_zero.2 (hpos g).ne'),
     mul_one]
 
-/-- A bounded linear map `T` takes `π(f) x` to `∫ f(g) • T (π g x) dμ(g)`, for a unitary
-representation of exponent `A` on a Banach space and `g ↦ f g * ‖g‖ ^ A` integrable. -/
-theorem IsUnitaryRep.map_integratedRep [CompleteSpace X] [CompleteSpace Y]
+/-- A bounded linear map `T` takes `π(f) x = ∫ f(g) • π g x dμ(g)` to `∫ f(g) • T (π g x) dμ(g)`,
+for a unitary representation of exponent `A` on a Banach space and `g ↦ f g * ‖g‖ ^ A`
+integrable. -/
+theorem IsUnitaryRep.map_pointwiseIntegral [CompleteSpace X] [CompleteSpace Y]
     (hπ : IsUnitaryRep A π B)
     (hf : Integrable (fun g ↦ f g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (T : X →L[ℂ] Y) (x : X) :
-    T (integratedRep μ (fun g ↦ π g) f x) = ∫ g, f g • T (π g x) ∂μ := by
-  rw [integratedRep_apply (hπ.integrable_smul_apply hf), ← ContinuousLinearMap.integral_comp_comm T
-    (hπ.integrable_smul_apply hf x)]
-  simp
+    T (ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f g • π g) x) =
+      ∫ g, f g • T (π g x) ∂μ := by
+  simpa using
+    ContinuousLinearMap.map_pointwiseIntegral (F := fun g ↦ f g • π g) (hπ.integrable_smul_apply hf)
+      T x
 
 end Integrated
 
