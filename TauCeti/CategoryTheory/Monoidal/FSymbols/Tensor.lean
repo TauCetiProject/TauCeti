@@ -12,7 +12,7 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model
 /-!
 # The tensor product of the model category of F-symbols
 
-For F-symbols `P` over a commutative semiring `R`, this file equips the model category
+For pre-F-symbols `P` over a commutative semiring `R`, this file equips the model category
 `TauCeti.FSymbols.Model P` with a tensor product, a unit object, an associator and unitors, as a
 `MonoidalCategoryStruct`, and proves every axiom of a monoidal category except the pentagon.
 
@@ -41,8 +41,8 @@ For F-symbols `P` over a commutative semiring `R`, this file equips the model ca
   F-matrices.
 
 These are the hypotheses of `CategoryTheory.MonoidalCategory.ofTensorHom` other than the pentagon.
-None of them uses the pentagon equation of `P`, only the inverse laws and the triangle equation of
-its F-matrices.
+None of them uses the pentagon equation, only the inverse laws and the triangle equation of the
+F-matrices, so `P` is any `TauCeti.PreFSymbols R N`.
 
 ## Implementation notes
 
@@ -76,7 +76,7 @@ namespace Model
 universe u v
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
-  {N : FusionRules ι} {P : FSymbols R N}
+  {N : FusionRules ι} {P : PreFSymbols R N}
 
 /-- The tensor product of objects of the model: in grade `c`, a basis vector is a basis vector of
 `X` in some grade `a`, one of `Y` in some grade `b`, and a fusion channel `i : Fin N_{ab}^c`. -/
@@ -242,6 +242,35 @@ theorem tensorHom_apply (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) (c : ι) :
       f a ⊗ₖ (g b ⊗ₖ (1 : Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R)) :=
   (rfl)
 
+@[simp]
+theorem whiskerLeft_apply (X : Model P) (g : X₂ ⟶ Y₂) (c : ι) :
+    (X ◁ g) c = blockDiagonal' fun a ↦ blockDiagonal' fun b ↦
+      (1 : Matrix (X.basis a) (X.basis a) R) ⊗ₖ
+        (g b ⊗ₖ (1 : Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R)) :=
+  (rfl)
+
+@[simp]
+theorem whiskerRight_apply (f : X₁ ⟶ Y₁) (Y : Model P) (c : ι) :
+    (f ▷ Y) c = blockDiagonal' fun a ↦ blockDiagonal' fun b ↦
+      f a ⊗ₖ ((1 : Matrix (Y.basis b) (Y.basis b) R) ⊗ₖ
+        (1 : Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R)) :=
+  (rfl)
+
+/-- Two basis vectors of `X ⊗ Y` are equal when their grades, their basis vectors of `X` and `Y`
+and their fusion channels are. The equation is stated at the type `(X ⊗ Y).basis c`, rather than
+the `Σ`-type it unfolds to, so that `simp` uses it on basis vectors of tensor products. -/
+@[simp]
+theorem tensorObj_mk_eq_mk_iff {X Y : Model P} {a b a' b' c : ι} (x : X.basis a)
+    (y : Y.basis b) (i : Fin (N.N a b c)) (x' : X.basis a') (y' : Y.basis b')
+    (i' : Fin (N.N a' b' c)) :
+    @Eq ((X ⊗ Y).basis c) ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩ ↔
+      a = a' ∧ b = b' ∧ x ≍ x' ∧ y ≍ y' ∧ i ≍ i' := by
+  constructor
+  · rintro ⟨⟩
+    exact ⟨rfl, rfl, .rfl, .rfl, .rfl⟩
+  · rintro ⟨rfl, rfl, ⟨⟩, ⟨⟩, ⟨⟩⟩
+    rfl
+
 /-- Left whiskering is the tensor product with an identity. -/
 theorem id_tensorHom (X : Model P) (g : X₂ ⟶ Y₂) : 𝟙 X ⊗ₘ g = X ◁ g :=
   (rfl)
@@ -400,16 +429,10 @@ theorem isoOfEquiv_tensorEquiv_hom (e₁ : ∀ a, X₁.basis a ≃ Y₁.basis a)
   ext c ⟨a, b, x, y, i⟩ ⟨a', b', x', y', i'⟩
   rw [tensorHom_apply, isoOfEquiv_hom_apply, PEquiv.toMatrix_toPEquiv_apply, tensorEquiv_apply,
     Pi.single_apply]
-  -- `simp` does not rewrite an equation between basis vectors of a tensor product inside the
-  -- condition of an `if`, so after splitting, these equations are closed by injection.
   obtain rfl | ha := eq_or_ne a a' <;> obtain rfl | hb := eq_or_ne b b' <;>
-    simp only [isoOfEquiv_hom_apply, blockDiagonal'_apply_eq, blockDiagonal'_apply_ne,
-      kroneckerMap_apply, PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def,
-      Option.some.injEq, Matrix.one_apply, mul_ite, mul_one, mul_zero, ne_eq, not_false_eq_true,
-      right_eq_ite_iff, *] <;>
-    (try split_ifs) <;>
-    first | rfl | (rintro ⟨⟩; simp_all) | (subst_vars; simp_all) |
-      (rename_i h; cases h; simp_all)
+    simp [blockDiagonal'_apply_ne, kroneckerMap_apply, PEquiv.toMatrix_apply, Matrix.one_apply,
+      *] <;>
+    grind
 
 /-- With the unit object in the middle, the associator is the bijection of bases removing the
 unit from `X ⊗ 𝟙` and inserting it into `𝟙 ⊗ Y`: this is the triangle equation of the
@@ -417,7 +440,8 @@ F-matrices, in the form `TauCeti.PreFSymbols.Finv_triangle`. -/
 private theorem associator_hom_tensorUnit (X Y : Model P) :
     (α_ X (𝟙_ (Model P)) Y).hom = (isoOfEquiv fun d ↦
       (tensorEquiv (rightUnitorEquiv X) (fun a ↦ Equiv.refl (Y.basis a)) d).trans
-        (tensorEquiv (fun a ↦ Equiv.refl (X.basis a)) (leftUnitorEquiv Y) d).symm).hom := by
+        (tensorEquiv (X₂ := 𝟙_ (Model P) ⊗ Y) (fun a ↦ Equiv.refl (X.basis a))
+          (leftUnitorEquiv Y) d).symm).hom := by
   ext d ⟨e, c, ⟨a, b, x, s, i⟩, y, j⟩ ⟨a', f, x', ⟨b', c', s', y', k⟩, l⟩
   obtain rfl := eq_of_simple_basis s
   obtain rfl := N.eq_of_unit_right i
@@ -425,21 +449,17 @@ private theorem associator_hom_tensorUnit (X Y : Model P) :
   obtain rfl := N.eq_of_unit_left k
   rw [Subsingleton.elim (α := (simple P N.unit).basis N.unit) s default,
     Subsingleton.elim (α := (simple P N.unit).basis N.unit) s' default,
-    Subsingleton.elim i (N.unitRight a), Subsingleton.elim k (N.unitLeft c'),
-    associator_hom_apply, submatrix_apply, leftEquiv_apply, rightEquiv_apply,
-    isoOfEquiv_hom_apply, PEquiv.toMatrix_toPEquiv_apply, Equiv.trans_apply, tensorEquiv_apply,
-    rightUnitorEquiv_apply, Equiv.refl_apply, tensorEquiv_symm_apply, Equiv.refl_symm,
-    Equiv.refl_apply, leftUnitorEquiv_symm_apply, Pi.single_apply]
-  -- `simp` does not rewrite an equation between basis vectors of a tensor product inside the
-  -- condition of an `if`, so after splitting, these equations are closed by injection.
+    Subsingleton.elim i (N.unitRight a), Subsingleton.elim k (N.unitLeft c')]
+  simp only [associator_hom_apply, submatrix_apply, isoOfEquiv_hom_apply,
+    PEquiv.toMatrix_toPEquiv_apply, Equiv.trans_apply, Pi.single_apply]
+  -- These lemmas are stated for `tensorObj` and `simple P N.unit`, while the basis vectors here
+  -- lie in `X ⊗ 𝟙_ (Model P)` and `𝟙_ (Model P) ⊗ Y`, which `simp` does not identify with them.
+  rw [leftEquiv_apply, rightEquiv_apply, tensorEquiv_apply, rightUnitorEquiv_apply,
+    tensorEquiv_symm_apply, leftUnitorEquiv_symm_apply]
   obtain rfl | ha := eq_or_ne a a' <;> obtain rfl | hc := eq_or_ne c c' <;>
-    simp only [blockDiagonal'_apply_eq, blockDiagonal'_apply_ne, kroneckerMap_apply,
-      Matrix.one_apply, transpose_apply, P.Finv_triangle, Prod.mk.injEq, mul_ite, mul_one,
-      mul_zero, ne_eq, true_and, and_true, and_false, and_self, not_false_eq_true,
-      right_eq_ite_iff, *] <;>
-    (try split_ifs) <;>
-    first | rfl | (rintro ⟨⟩; simp_all) | (subst_vars; simp_all; done) |
-      (rename_i h; cases h; simp_all)
+    simp [blockDiagonal'_apply_ne, kroneckerMap_apply, Matrix.one_apply, P.Finv_triangle,
+      tensorObj_mk_eq_mk_iff (Y := 𝟙_ (Model P) ⊗ Y), *] <;>
+    grind
 
 /-- The triangle equation of the model, from the triangle equation of the F-matrices. -/
 theorem triangle (X Y : Model P) :

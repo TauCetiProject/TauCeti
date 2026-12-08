@@ -15,16 +15,19 @@ public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 /-!
 # The model category of F-symbols
 
-For F-symbols `P` over a commutative ring `R`, indexed by a finite set `ι` of simple objects, the
-**model category** `TauCeti.FSymbols.Model P` is the category of `ι`-graded free `R`-modules of
-finite rank with chosen bases. An object is a family of finite types `X.basis a`, one for each
-grade `a : ι`, and a morphism `X ⟶ Y` is a family of matrices `X.basis a × Y.basis a → R`, one for
-each grade, composed grade-wise by matrix multiplication. The object `Model.simple a` has a single
-basis vector, in grade `a`.
+For pre-F-symbols `P : TauCeti.PreFSymbols R N` over a commutative ring `R` (F-matrices with their
+inverses and the triangle equation, not necessarily satisfying the pentagon), indexed by a finite
+set `ι` of simple objects, the **model category** `TauCeti.FSymbols.Model P` is the category of
+`ι`-graded free `R`-modules of finite rank with chosen bases. An object is a family of finite types
+`X.basis a`, one for each grade `a : ι`, and a morphism `X ⟶ Y` is a family of matrices
+`X.basis a × Y.basis a → R`, one for each grade, composed grade-wise by matrix multiplication.
+The object `Model.simple a` has a single basis vector, in grade `a`.
 
 This file sets up the linear structure of the model. The monoidal structure, whose associator is
 read off from the F-matrices of `P`, is to be built on this category; that is why the category is
-indexed by `P` although its morphisms do not depend on `P`.
+indexed by `P` although its morphisms do not depend on `P`. The index is pentagon-free, so that the
+monoidal structure without the pentagon is available for any pre-F-symbols; F-symbols
+`P : TauCeti.FSymbols R N` give the model `Model P.toPreFSymbols`.
 
 ## Main definitions and results
 
@@ -80,11 +83,11 @@ section CommSemiring
 
 variable [CommSemiring R] {N : FusionRules ι}
 
-/-- An object of the **model category** of F-symbols `P`: an `ι`-graded free module of finite
+/-- An object of the **model category** of pre-F-symbols `P`: an `ι`-graded free module of finite
 rank with a chosen basis, given by the finite basis set `basis a` of each grade `a`. Morphisms
 are grade-wise matrices with entries in `R`. The morphisms do not depend on `P`; the index
 records the F-symbols for the monoidal structure intended on this category. -/
-structure Model (P : FSymbols R N) : Type (u + 1) where
+structure Model (P : PreFSymbols R N) : Type (u + 1) where
   /-- The basis of the grade-`a` component. -/
   basis : ι → Type u
   /-- Each grade has a finite basis. -/
@@ -96,7 +99,7 @@ namespace Model
 
 attribute [instance] fintype decidableEq
 
-variable {P : FSymbols R N}
+variable {P : PreFSymbols R N}
 
 /-- Morphisms of the model are grade-wise matrices, composed by matrix multiplication. -/
 instance : Category.{max u v} (Model P) where
@@ -182,7 +185,7 @@ end CommSemiring
 
 section CommRing
 
-variable [CommRing R] {N : FusionRules ι} {P : FSymbols R N}
+variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
 
 namespace Model
 
@@ -334,7 +337,7 @@ namespace Model
 
 section CommSemiring
 
-variable [CommSemiring R] {N : FusionRules ι} {P : FSymbols R N}
+variable [CommSemiring R] {N : FusionRules ι} {P : PreFSymbols R N}
 
 variable (P) in
 /-- The **simple object** `simple a` of the model: a single basis vector, in grade `a`. -/
@@ -386,7 +389,7 @@ end CommSemiring
 
 section CommRing
 
-variable [CommRing R] {N : FusionRules ι} {P : FSymbols R N}
+variable [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
 
 variable {X : Model P}
 

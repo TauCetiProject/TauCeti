@@ -74,7 +74,7 @@ variable {ι : Type u} [Fintype ι] [DecidableEq ι]
 
 section CommRing
 
-variable {R : Type v} [CommRing R] {N : FusionRules ι} {P : FSymbols R N}
+variable {R : Type v} [CommRing R] {N : FusionRules ι} {P : PreFSymbols R N}
 
 /-- The endomorphism ring of an object of the model is the opposite of the product over the
 grades of the matrix rings on its bases. The opposite appears because multiplication in `End X`
@@ -98,7 +98,7 @@ end CommRing
 
 section Field
 
-variable {k : Type v} [Field k] {N : FusionRules ι} {P : FSymbols k N}
+variable {k : Type v} [Field k] {N : FusionRules ι} {P : PreFSymbols k N}
 
 /-- **Over a field, idempotents of the model split.** In each grade, an idempotent matrix of
 rank `n` factors through the identity matrix of size `n`. -/
