@@ -17,6 +17,14 @@ partial maps. Bounded Borel perturbations specialize this result.
 The finite-moment and sum-extension laws in `SpectralIntegral.lean` supply the proof;
 L² addition and subtraction are reused from Mathlib.
 
+The full-domain premise is necessary. On the complex square-summable sequence space,
+let the diagonal PVM have spectral values `2^n`. The coordinate symbol `g(t) = t` has
+domain `D = {x | sum_n 4^n * |x_n|^2 < infinity}`. The vector `x_n = 2^(-n)` is
+square-summable, but its coordinate moment is the divergent sum of ones, so `D` is proper.
+Taking `f = 0` disproves domain preservation without the premise. Taking `f = -g`
+makes the sum symbol zero on the whole space, while the original operator sum is zero
+only on `D`; equality of actions on `D` does not give equality of partial operators.
+
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics* (2009), Lemma 3.5, equation (3.38).
@@ -31,7 +39,9 @@ namespace TauCeti.ProjValMeasure
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- An everywhere-defined second spectral integral preserves the maximal domain under addition. -/
+/-- An everywhere-defined second spectral integral preserves the maximal domain under addition.
+The full-domain premise cannot be removed: zero plus an unbounded coordinate symbol can have
+a proper original domain, although the first zero symbol has full domain. -/
 theorem spectralIntegral_add_domain_of_domain_eq_top (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
     (hfull : (P.spectralIntegral g hg).domain = ⊤) :
@@ -50,7 +60,8 @@ theorem spectralIntegral_add_domain_of_domain_eq_top (P : ProjValMeasure X H)
     exact hfx.add hgx
 
 /-- Addition with an everywhere-defined second spectral integral gives equality of entire
-partial maps on the original first domain. -/
+partial maps on the original first domain. Opposite unbounded coordinate symbols show that
+the full-domain premise is necessary for equality of partial operators, not just of actions. -/
 theorem spectralIntegral_add_of_domain_eq_top (P : ProjValMeasure X H)
     {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
     (hfull : (P.spectralIntegral g hg).domain = ⊤) :
