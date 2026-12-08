@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.PrimitiveSpace
 public import Mathlib.Algebra.Module.ZLattice.Basic
 import TauCeti.Topology.Homotopy.Covering
-import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Developing maps of closed `1`-forms and their period lattices
@@ -145,8 +144,7 @@ theorem exists_forall_exists_mem_range_periodHom_norm_sub_le [CompactSpace M] [C
   have : Nonempty C := ⟨⟨_, hC⟩⟩
   set h :=
     (isHomeomorph_domRestrict_value_connectedComponent hφ hclosed hv (graph φ 0 x)).homeomorph
-  -- `h` is the restriction of the value map, by definition of `IsHomeomorph.homeomorph`
-  have hh (a : C) : h a = value φ a := (rfl)
+  have hh (a : C) : h a = value φ a := by simp [h]
   have hpC := isCoveringMap_proj_connectedComponent hφ hclosed (graph φ 0 x)
   -- over each point `y`, a point of `C` and the piece of `C` of values within `1` of its value
   choose b hb using hpC.surjective
