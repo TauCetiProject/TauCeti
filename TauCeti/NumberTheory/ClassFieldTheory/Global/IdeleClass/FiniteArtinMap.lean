@@ -7,11 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.ArtinMap
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
-import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # The global Artin map on finite ideles
@@ -60,87 +56,6 @@ public noncomputable section
 
 open IsDedekindDomain NumberField NumberField.InfinitePlace
 
-namespace NumberField
-
-variable {K : Type*} [Field K] [NumberField K]
-
-open Classical in
-/-- The real places at which an element of a number field is negative. -/
-def negativeRealPlaces (x : K) : Finset (InfinitePlace K) :=
-  Finset.univ.filter fun w ↦ ∃ hw : w.IsReal, embedding_of_isReal hw x < 0
-
-/-- A place is a negative real place of `x` when it is real and its real embedding takes `x` to a
-negative number. -/
-theorem mem_negativeRealPlaces {x : K} {w : InfinitePlace K} :
-    w ∈ negativeRealPlaces x ↔ ∃ hw : w.IsReal, embedding_of_isReal hw x < 0 := by
-  classical
-  simp [negativeRealPlaces]
-
-/-- **The sign of the norm.** The norm `N_{K/ℚ}(x)` of a nonzero element is positive exactly when
-`x` is negative at an even number of real places. -/
-theorem norm_pos_iff_even_card_negativeRealPlaces {x : K} (hx : x ≠ 0) :
-    0 < Algebra.norm ℚ x ↔ Even (negativeRealPlaces x).card := by
-  classical
-  -- The contribution of a place: the real embedding at a real place, `w x ^ 2` at a complex one.
-  let f : InfinitePlace K → ℝ := fun w ↦ if hw : w.IsReal then embedding_of_isReal hw x else w x ^ 2
-  have hfr {w : InfinitePlace K} (hw : w.IsReal) : f w = embedding_of_isReal hw x := by
-    simp [f, hw]
-  have hfc {w : InfinitePlace K} (hw : ¬ w.IsReal) : f w = w x ^ 2 := by simp [f, hw]
-  have hnorm : ((Algebra.norm ℚ x : ℚ) : ℝ) = ∏ w, f w := by
-    apply Complex.ofReal_injective
-    rw [Complex.ofReal_ratCast, ← eq_ratCast (algebraMap ℚ ℂ),
-      TauCeti.NumberField.algebraMap_norm_eq_prod_embeddings,
-      ← Finset.prod_fiberwise Finset.univ InfinitePlace.mk (fun φ : K →+* ℂ ↦ φ x),
-      Complex.ofReal_prod]
-    refine Finset.prod_congr rfl fun w _ ↦ ?_
-    by_cases hw : w.IsReal
-    · -- A real place has the single embedding `embedding w` above it.
-      have hcard : (Finset.univ.filter fun φ : K →+* ℂ ↦ InfinitePlace.mk φ = w).card = 1 := by
-        rw [InfinitePlace.card_filter_mk_eq, hw.mult_eq_one]
-      obtain ⟨φ, hφ⟩ := Finset.card_eq_one.mp hcard
-      have hφw : φ = embedding w := by
-        have hmem : embedding w ∈ Finset.univ.filter fun φ : K →+* ℂ ↦ InfinitePlace.mk φ = w := by
-          simp
-        rw [hφ, Finset.mem_singleton] at hmem
-        exact hmem.symm
-      rw [hφ, Finset.prod_singleton, hφw, hfr hw, embedding_of_isReal_apply hw]
-    · -- A complex place has the conjugate pair `embedding w`, `conj (embedding w)` above it.
-      have hne : embedding w ≠ ComplexEmbedding.conjugate (embedding w) := fun h ↦
-        hw (isReal_iff.mpr (ComplexEmbedding.isReal_iff.mpr h.symm))
-      have hsub : ({embedding w, ComplexEmbedding.conjugate (embedding w)} : Finset (K →+* ℂ)) ⊆
-          Finset.univ.filter fun φ : K →+* ℂ ↦ InfinitePlace.mk φ = w := by
-        intro φ hφ
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hφ
-        rcases hφ with rfl | rfl <;> simp
-      have hcard : (Finset.univ.filter fun φ : K →+* ℂ ↦ InfinitePlace.mk φ = w).card = 2 := by
-        rw [InfinitePlace.card_filter_mk_eq, (not_isReal_iff_isComplex.mp hw).mult_eq_two]
-      rw [(Finset.eq_of_subset_of_card_le hsub (by rw [hcard, Finset.card_pair hne])).symm,
-        Finset.prod_pair hne, ComplexEmbedding.conjugate_coe_eq, Complex.mul_conj,
-        Complex.normSq_eq_norm_sq, norm_embedding_eq, hfc hw, Complex.ofReal_pow]
-  -- Each contribution is `±|f w|`, with the sign `-` exactly at the negative real places.
-  have hsplit : ∏ w, f w = (-1) ^ (negativeRealPlaces x).card * ∏ w, |f w| := by
-    have hf (w : InfinitePlace K) :
-        f w = (if w ∈ negativeRealPlaces x then -1 else 1) * |f w| := by
-      split_ifs with h
-      · obtain ⟨hw, hneg⟩ := mem_negativeRealPlaces.mp h
-        rw [hfr hw, abs_of_neg hneg, neg_one_mul, neg_neg]
-      · rw [one_mul, eq_comm, abs_eq_self]
-        by_cases hw : w.IsReal
-        · exact hfr hw ▸ not_lt.mp fun hneg ↦ h (mem_negativeRealPlaces.mpr ⟨hw, hneg⟩)
-        · exact hfc hw ▸ sq_nonneg _
-    rw [Finset.prod_congr rfl fun w _ ↦ hf w, Finset.prod_mul_distrib, Finset.prod_ite_mem,
-      Finset.univ_inter, Finset.prod_const]
-  have habs : 0 < ∏ w, |f w| := Finset.prod_pos fun w _ ↦ abs_pos.mpr <| by
-    by_cases hw : w.IsReal
-    · simpa [hfr hw] using hx
-    · simpa [hfc hw] using hx
-  rw [← Rat.cast_pos (K := ℝ), hnorm, hsplit, mul_pos_iff_of_pos_right habs]
-  rcases Nat.even_or_odd (negativeRealPlaces x).card with h | h
-  · simp [h.neg_one_pow, h]
-  · simp [h.neg_one_pow, Nat.not_even_iff_odd.mpr h]
-
-end NumberField
-
 namespace TauCeti.ClassFieldTheory
 
 variable (K : Type) [Field K] [NumberField K]
@@ -169,35 +84,6 @@ theorem continuous_finiteIdeleArtinMap : Continuous (finiteIdeleArtinMap K) :=
 
 variable {K}
 
-/-- The absolute global Artin map kills the class of an idele concentrated at an infinite place
-whose component is positive if the place is real. -/
-theorem absoluteGlobalArtinMap_ofCompletion_eq_one (w : InfinitePlace K) (u : w.Completionˣ)
-    (hu : ∀ hw : w.IsReal, 0 < Completion.extensionEmbeddingOfIsReal hw u) :
-    absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w u) = 1 :=
-  absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
-    Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _) QuotientGroup.continuous_mk
-      ⟨_, TauCeti.GlobalNumberFields.ofCompletion_mem_connectedComponentOfOne w u hu, rfl⟩
-
-/-- The absolute global Artin symbol of `-1` at an infinite place has order dividing two. -/
-theorem absoluteGlobalArtinMap_ofCompletion_neg_one_sq (w : InfinitePlace K) :
-    absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1)) ^ 2 = 1 := by
-  rw [← map_pow, ← map_pow, neg_one_sq, map_one, map_one]
-
-/-- At a real place, the absolute global Artin symbol of a negative idele concentrated there is
-the symbol of `-1`. -/
-theorem absoluteGlobalArtinMap_ofCompletion_eq_neg_one {w : InfinitePlace K} (hw : w.IsReal)
-    (u : w.Completionˣ) (hu : Completion.extensionEmbeddingOfIsReal hw u < 0) :
-    absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w u) =
-      absoluteGlobalArtinMap K (IdeleClassGroup.ofCompletion (𝓞 K) K w (-1)) := by
-  have h := absoluteGlobalArtinMap_ofCompletion_eq_one w (-u) fun hw' ↦ by
-    rw [Units.val_neg, map_neg]
-    exact neg_pos.mpr hu
-  rw [← neg_one_mul, map_mul, map_mul] at h
-  -- The symbol of `-1` is its own inverse.
-  exact (eq_inv_of_mul_eq_one_right h).trans
-    (inv_eq_of_mul_eq_one_right
-      ((sq _).symm.trans (absoluteGlobalArtinMap_ofCompletion_neg_one_sq w)))
-
 /-- **Reciprocity on finite ideles.** The global Artin map takes the finite idele of `x ∈ Kˣ` to
 the product of the absolute global Artin symbols of `-1` at the real places where `x` is
 negative. -/
@@ -223,7 +109,7 @@ theorem finiteIdeleArtinMap_unitEmbedding (x : Kˣ) :
   refine (congrArg₂ (· * ·) (Finset.prod_congr rfl fun w hw ↦ ?_)
     (Finset.prod_eq_one fun w hw ↦ ?_)).trans (mul_one _)
   · obtain ⟨hw, hneg⟩ := mem_negativeRealPlaces.mp hw
-    refine absoluteGlobalArtinMap_ofCompletion_eq_neg_one hw _ ?_
+    refine absoluteGlobalArtinMap_ofCompletion_eq_ofCompletion_neg_one hw _ ?_
     simpa [Units.coe_map] using hneg
   · refine absoluteGlobalArtinMap_ofCompletion_eq_one w _ fun hwr ↦ ?_
     have hnot : ¬ embedding_of_isReal hwr (x : K) < 0 := fun h ↦
