@@ -259,23 +259,17 @@ theorem forall_mem_torus_coadjointRepresentation_suTwoDualEquiv_eq_iff {p : Fin 
       ring
     have hp := h _ (torusHom_mem_torus (Circle.exp (Real.pi / 4)))
     rw [coadjointRepresentation_suTwoDualEquiv, suTwoDualEquiv.injective.eq_iff,
-      coe_toSO3_torusHom, hz] at hp
-    have h0 := congrFun hp 0
-    have h1 := congrFun hp 1
-    simp only [mulVec, dotProduct, Fin.sum_univ_three, Complex.I_re, Complex.I_im] at h0 h1
-    simp only [Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one, zero_mul,
-      cons_val_one, one_mul, zero_add, cons_val, add_zero, neg_mul] at h0 h1
-    -- The quarter turn sends `(p₀, p₁)` to `(p₁, -p₀)`, so both horizontal coordinates vanish.
+      coe_toSO3_torusHom, hz, Complex.I_re, Complex.I_im] at hp
+    -- The quarter turn sends `(p₀, p₁, p₂)` to `(p₁, -p₀, p₂)`, so `p₀ = p₁ = -p₀`.
+    have hrot : !![0, 1, 0; -1, 0, 0; 0, 0, 1] *ᵥ p = ![p 1, -p 0, p 2] := by
+      ext i
+      fin_cases i <;> simp [mulVec, vecHead, vecTail]
+    rw [hrot] at hp
+    have h0 : p 1 = p 0 := by simpa using congrFun hp 0
+    have h1 : -p 0 = p 1 := by simpa using congrFun hp 1
     have hp0 : p 0 = 0 := by linarith
     have hp1 : p 1 = 0 := by linarith
-    refine ⟨p 2, funext fun i ↦ ?_⟩
-    fin_cases i
-    · simp only [Fin.zero_eta, Fin.isValue, Pi.smul_apply, ne_eq, Fin.reduceEq, not_false_eq_true,
-        Pi.single_eq_of_ne, smul_eq_mul, mul_zero, hp0]
-    · simp only [Fin.mk_one, Fin.isValue, Pi.smul_apply, ne_eq, Fin.reduceEq, not_false_eq_true,
-        Pi.single_eq_of_ne, smul_eq_mul, mul_zero, hp1]
-    · simp only [Fin.reduceFinMk, Fin.isValue, Pi.smul_apply, Pi.single_eq_same, smul_eq_mul,
-        mul_one]
+    exact ⟨p 2, by ext i; fin_cases i <;> simp [hp0, hp1]⟩
   · rintro ⟨c, rfl⟩ t ht
     rcases eq_or_ne c 0 with rfl | hc
     · simp
