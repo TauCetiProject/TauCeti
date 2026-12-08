@@ -16,7 +16,7 @@ import Mathlib.Algebra.Order.Interval.Finset.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Periodic
 import Mathlib.NumberTheory.AbelSummation
-import TauCeti.NumberTheory.DirichletCharacter.PartialSum
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Interval sums of Dirichlet characters
@@ -181,7 +181,7 @@ theorem intervalSum_level_eq_zero (hχ : χ ≠ 1) (M : ℤ) : χ.intervalSum M 
     | succ M ih => rw [hstep, ih]
     | pred M ih => rw [← ih, ← hstep (-M - 1), sub_add_cancel]
   rw [hconst, intervalSum_eq_sum_range]
-  simpa using χ.sum_range_level_eq_zero hχ
+  simpa using χ.sum_range_eq_zero_of_ne_one hχ
 
 /-- For a nonprincipal character, adding a full period to the length does not change an
 interval sum. -/

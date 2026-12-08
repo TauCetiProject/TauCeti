@@ -89,13 +89,15 @@ over its units (`MulChar.sum_mul_eq_sum_units`). On the units, the restriction
 
 On a finite commutative ring, the convolution `S(t) = ∑ x, χ x ψ (t - x)` of two characters
 satisfies `S(u t) = (χ ψ)(u) S(t)` for every unit `u` (`MulChar.sum_mul_apply_mul_sub_eq`), with
-values in any commutative semiring.
+values in any commutative semiring. A nontrivial character sums to zero over a finite unit group
+(`MulChar.sum_apply_units_eq_zero_of_ne_one`) and over a finite commutative monoid
+(`MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`) with values in any commutative semiring in
+which nonzero factors cancel, weakening Mathlib's `MulChar.sum_eq_zero_of_ne_one`.
 
-By Dedekind's linear independence of characters (`linearIndependent_monoidHom`), if a linear
-combination of symmetrised character products `(psi i x + phi i x) * (psi i y + phi i y)` vanishes
-for every pair of units `x, y : Mˣ`, then its coefficients vanish against every pair of character
-multiplicities (`MulChar.sum_mul_eq_zero_of_forall_units`), over any commutative ring without zero
-divisors and any commutative monoid `M`.
+By Dedekind's linear independence of characters (`linearIndependent_monoidHom`), distinct
+multiplicative characters of any commutative monoid `M` with values in a commutative ring without
+zero divisors are linearly independent as functions on `Mˣ`
+(`MulChar.linearIndependent_apply_units`).
 -/
 
 public section
@@ -388,14 +390,28 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
   · have ha' : ¬ IsUnit a := fun ⟨u, hu⟩ ↦ ha (by simp [← hu])
     simp [χ.map_nonunit ha']
 
-/-- A nontrivial character sums to zero over a finite unit group. -/
+/-- A nontrivial character sums to zero over a finite unit group, with values in any commutative
+semiring in which nonzero factors cancel. This uses the unit-translation cancellation argument of
+Mathlib's `MulChar.sum_eq_zero_of_ne_one`. -/
 theorem sum_apply_units_eq_zero_of_ne_one {F K : Type*} [CommMonoid F] [Fintype Fˣ]
-    [CommRing K] [IsDomain K] {χ : MulChar F K} (hχ : χ ≠ 1) :
+    [CommSemiring K] [IsCancelMulZero K] {χ : MulChar F K} (hχ : χ ≠ 1) :
     ∑ t : Fˣ, χ (t : F) = 0 := by
   obtain ⟨b, hb⟩ := ne_one_iff.mp hχ
   refine eq_zero_of_mul_eq_self_left hb ?_
   simp only [Finset.mul_sum, ← map_mul, ← Units.val_mul]
   exact (Equiv.mulLeft b).bijective.sum_comp (fun t : Fˣ ↦ χ (t : F))
+
+/-- A nontrivial multiplicative character on a finite commutative monoid with values in a
+commutative semiring in which nonzero factors cancel sums to zero. This weakens the target
+assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` from an integral domain to a cancellative
+commutative semiring. -/
+theorem sum_eq_zero_of_ne_one_of_isCancelMulZero {M R : Type*} [CommMonoid M] [Fintype M]
+    [CommSemiring R] [IsCancelMulZero R] {χ : MulChar M R} (hχ : χ ≠ 1) :
+    ∑ a, χ a = 0 := by
+  classical
+  have h := sum_mul_eq_sum_units χ (fun _ ↦ (1 : R))
+  simp only [mul_one] at h
+  exact h.trans (sum_apply_units_eq_zero_of_ne_one hχ)
 
 /-- **Scaling the shift of a convolution.** On a finite commutative ring, for a unit `u` and any
 `t`, `∑ x, χ x ψ (u t - x) = (χ ψ)(u) ∑ x, χ x ψ (t - x)`, by the substitution `x = u y`. This is
@@ -444,55 +460,18 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
 
 end Transport
 
-/-- If a linear combination of the symmetrised character products
-`(psi i x + phi i x) * (psi i y + phi i y)` vanishes for every pair of units `x, y : Mˣ`, then the
-coefficients vanish against every pair of character multiplicities
-`(if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0`. This extracts the `χ ⊗ χ'`-coefficient
-by Dedekind's linear independence of characters, over any commutative ring without zero divisors
-and any commutative monoid `M`. -/
-theorem sum_mul_eq_zero_of_forall_units {M R ι : Type*} [CommMonoid M] [CommRing R]
-    [NoZeroDivisors R] {s : Finset ι} [DecidableEq (MulChar M R)]
-    {psi phi : ι → MulChar M R} {g : ι → R}
-    (hunits : ∀ x y : Mˣ,
-      ∑ i ∈ s, g i * ((psi i x + phi i x) * (psi i y + phi i y)) = 0)
-    (χ χ' : MulChar M R) :
-    ∑ i ∈ s, g i * (((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0) *
-      ((if psi i = χ' then 1 else 0) + if phi i = χ' then 1 else 0)) = 0 := by
-  nontriviality R
+/-- **Dedekind linear independence for multiplicative characters.** Distinct multiplicative
+characters of a commutative monoid `M` with values in a commutative ring without zero divisors
+are linearly independent as functions on `Mˣ`. This lifts Mathlib's
+`linearIndependent_monoidHom` from `Mˣ →* R` to `MulChar M R`. -/
+theorem linearIndependent_apply_units (M R : Type*) [CommMonoid M] [CommRing R]
+    [NoZeroDivisors R] :
+    LinearIndependent R (fun (χ : MulChar M R) (u : Mˣ) ↦ χ u) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact linearIndependent_iff'.2 fun _ _ _ _ _ ↦ Subsingleton.elim _ _
   have : IsDomain R := NoZeroDivisors.to_isDomain R
-  have hli : LinearIndependent R (fun (ρ : MulChar M R) (x : Mˣ) ↦ ρ x) :=
-    (linearIndependent_monoidHom Mˣ R).comp
-      (fun ρ : MulChar M R ↦ (ρ : M →* R).comp (Units.coeHom M))
-      (fun _ _ h ↦ MulChar.ext fun u ↦ DFunLike.congr_fun h u)
-  have hextract (f : ι → R) (hf : ∀ x : Mˣ, ∑ i ∈ s, f i * (psi i x + phi i x) = 0)
-      (ρ : MulChar M R) :
-      ∑ i ∈ s, f i * ((if psi i = ρ then 1 else 0) + if phi i = ρ then 1 else 0) = 0 := by
-    let t : Finset (MulChar M R) := insert ρ (s.image psi ∪ s.image phi)
-    refine linearIndependent_iff'.mp hli t
-      (fun τ ↦ ∑ i ∈ s, f i * ((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0)) ?_
-      ρ (Finset.mem_insert_self _ _)
-    ext x
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-    calc ∑ τ ∈ t, (∑ i ∈ s, f i * ((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0)) *
-            τ x
-        = ∑ i ∈ s, ∑ τ ∈ t, f i * (((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0) *
-            τ x) := by
-          simp_rw [Finset.sum_mul, mul_assoc]
-          exact Finset.sum_comm
-      _ = ∑ i ∈ s, f i * (psi i x + phi i x) := by
-          refine Finset.sum_congr rfl fun i hi ↦ ?_
-          have hpsi : psi i ∈ t :=
-            Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hi))
-          have hphi : phi i ∈ t :=
-            Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hi))
-          simp [add_mul, mul_add, Finset.sum_add_distrib, hpsi, hphi]
-      _ = 0 := hf x
-  have hfirst (y : Mˣ) :
-      ∑ i ∈ s, (g i * ((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0)) *
-        (psi i y + phi i y) = 0 := by
-    simpa only [mul_right_comm] using
-      hextract (fun i ↦ g i * (psi i y + phi i y))
-        (fun x ↦ by simpa only [mul_assoc] using hunits y x) χ
-  simpa only [mul_assoc] using hextract _ hfirst χ'
+  exact (linearIndependent_monoidHom Mˣ R).comp
+    (fun χ : MulChar M R ↦ (χ : M →* R).comp (Units.coeHom M))
+    (fun _ _ h ↦ MulChar.ext fun u ↦ DFunLike.congr_fun h u)
 
 end MulChar

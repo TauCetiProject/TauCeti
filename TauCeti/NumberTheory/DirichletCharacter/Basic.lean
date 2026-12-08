@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
+import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.MulChar.Basic
 
@@ -48,8 +49,11 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
 * `DirichletCharacter.changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap`,
   `DirichletCharacter.eq_changeLevel_primitiveCharacter_toUnitHom_of_comp_unitsMap_eq`,
   `DirichletCharacter.conductor_dvd_and_eq_changeLevel_primitiveCharacter_toUnitHom`:
-  a unit homomorphism modulo `M ∣ N` pulling back to `χ` modulo `N` is uniquely the raise of the
-  primitive character of `χ` to level `M`, together with the trivial-character specialisation
+  a unit homomorphism modulo `M ∣ N` pulling back to `χ` modulo `N`, when the conductor of
+  `MulChar.ofUnitHom χ` divides `M` (which follows automatically from the pullback when `N ≠ 0`),
+  is uniquely the raise of the primitive character of `χ` to level `M`, together with the
+  level-zero conductor helper `DirichletCharacter.eq_zero_of_conductor_dvd` and the
+  trivial-character specialisation
   `DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom`.
 * `DirichletCharacter.factorsThroughEquiv`: the characters at level `N` factoring through
   `d ∣ N` correspond to the characters modulo `d`.
@@ -76,7 +80,9 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   prime to `N` and `0` at the others.
 * `DirichletCharacter.apply_eq_one_of_conductor_dvd`: a character is `1` at every integer prime
   to its level and congruent to `1` modulo a multiple of its conductor.
-* `DirichletCharacter.primitiveCharacter_pow_eq_one_iff`: the primitive character of `χ` has order
+* `DirichletCharacter.changeLevel_conductor_dvd_level_injective`,
+  `DirichletCharacter.primitiveCharacter_pow_eq_one_iff`: lifting along `χ.conductor ∣ N` is
+  injective at every level `N` (including `0`), so the primitive character of `χ` has order
   dividing `n` if and only if `χ` does.
 * `DirichletCharacter.conductor_dvd_iff_forall_odd`: conversely, the conductor divides `d`, which
   need not divide the level, as soon as the character is `1` at every *odd* natural number prime
@@ -148,27 +154,20 @@ theorem apply_eq_zero_of_even {R : Type*} [CommMonoidWithZero R] {N : ℕ}
   let f := ZMod.castHom (even_iff_two_dvd.mp hN) (ZMod 2)
   have hf : f a = 0 := by
     obtain ⟨b, rfl⟩ := ha
-    have h2 : (2 : ZMod 2) = 0 := ZMod.natCast_self 2
+    have h2 : (2 : ZMod 2) = 0 := by decide
     rw [map_add, ← two_mul, h2, zero_mul]
   exact χ.map_nonunit fun hu ↦ not_isUnit_zero (hf ▸ hu.map f)
 
-/-- A nonprincipal Dirichlet character sums to zero over a full period. -/
+/-- A nonprincipal Dirichlet character sums to zero over a full period. This weakens the target
+assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` to any commutative semiring in which
+nonzero factors cancel, via `MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`. -/
 theorem sum_range_eq_zero_of_ne_one {R : Type*} [CommSemiring R] [IsCancelMulZero R] {N : ℕ}
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) :
     ∑ n ∈ Finset.range N, χ n = 0 := by
-  rcases N.eq_zero_or_pos with rfl | hN
+  obtain rfl | _ := eq_zero_or_neZero N
   · simp
-  have : NeZero N := ⟨hN.ne'⟩
-  calc
-    _ = ∑ a : ZMod N, χ a := by
-      exact Finset.sum_nbij' (Nat.cast : ℕ → ZMod N) ZMod.val
-        (by simp) (fun a _ ↦ Finset.mem_range.mpr a.val_lt)
-        (fun n hn ↦ ZMod.val_natCast_of_lt (Finset.mem_range.mp hn))
-        (fun a _ ↦ ZMod.natCast_zmod_val a) (by intros; rfl)
-    _ = 0 := by
-      rcases MulChar.ne_one_iff.mp hχ with ⟨b, hb⟩
-      refine eq_zero_of_mul_eq_self_left hb ?_
-      simpa only [Finset.mul_sum, ← map_mul] using b.mulLeft_bijective.sum_comp _
+  rw [← ZMod.sum_val_eq_sum_range (fun n : ℕ ↦ χ n)]
+  simpa only [ZMod.natCast_zmod_val] using MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero hχ
 
 /-- A character which factors through `d` takes the same value on level-units congruent modulo
 `d`. -/
@@ -377,6 +376,12 @@ theorem changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap {R : Type*}
   rw [← changeLevel_toUnitHom, ← changeLevel_trans, changeLevel_primitiveCharacter,
     MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply]
 
+/-- If a character of level `0` has conductor dividing `M`, then `M = 0`, since its conductor is
+`0`. -/
+theorem eq_zero_of_conductor_dvd {R : Type*} [CommMonoidWithZero R] {M : ℕ}
+    {χ : DirichletCharacter R 0} (h : χ.conductor ∣ M) : M = 0 :=
+  Nat.eq_zero_of_zero_dvd ((conductor_eq_zero_iff_level_eq_zero (χ := χ)).mpr rfl ▸ h)
+
 /-- At an intermediate divisor `M ∣ N` divisible by the conductor of `MulChar.ofUnitHom χ`, a unit
 homomorphism `ψ` modulo `M` that pulls back to `χ` modulo `N` equals the raise of the primitive
 character of `χ` to level `M`. -/
@@ -385,16 +390,13 @@ theorem eq_changeLevel_primitiveCharacter_toUnitHom_of_comp_unitsMap_eq {R : Typ
     {ψ : (ZMod M)ˣ →* Rˣ} (hψ : ψ.comp (ZMod.unitsMap hMN) = χ)
     (hc : conductor (MulChar.ofUnitHom χ) ∣ M) :
     ψ = (changeLevel hc (primitiveCharacter (MulChar.ofUnitHom χ))).toUnitHom := by
-  obtain rfl | _ := eq_zero_or_neZero N
-  · have hM : M = 0 :=
-      Nat.eq_zero_of_zero_dvd
-        ((conductor_eq_zero_iff_level_eq_zero (χ := MulChar.ofUnitHom χ)).mpr rfl ▸ hc)
-    subst hM
-    have hψ' : ψ = χ := by simpa [ZMod.unitsMap] using hψ
-    rw [hψ', changeLevel_primitiveCharacter, MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq,
-      Equiv.apply_symm_apply]
-  · exact (MonoidHom.cancel_right (ZMod.unitsMap_surjective hMN)).mp <| by
-      rw [hψ, changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap hMN hc]
+  have hsurj : Function.Surjective (ZMod.unitsMap hMN) := by
+    obtain rfl | _ := eq_zero_or_neZero N
+    · obtain rfl := eq_zero_of_conductor_dvd hc
+      simpa only [ZMod.unitsMap_self, MonoidHom.coe_id] using Function.surjective_id
+    · exact ZMod.unitsMap_surjective hMN
+  exact (MonoidHom.cancel_right hsurj).mp <| by
+    rw [hψ, changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap hMN hc]
 
 /-- If a unit homomorphism `ψ` modulo `M ∣ N` (`N ≠ 0`) pulls back to `χ` modulo `N`, then the
 conductor of `MulChar.ofUnitHom χ` divides `M` and `ψ` is the raise of the primitive character of
@@ -422,14 +424,9 @@ theorem changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom {R : Type*}
   rw [MulChar.ofUnitHom_eq, MulChar.equivToUnitHom_symm_one]
   intro hdvd
   obtain rfl | _ := eq_zero_or_neZero N
-  · have hM : M = 0 :=
-      Nat.eq_zero_of_zero_dvd
-        ((conductor_eq_zero_iff_level_eq_zero (χ := (1 : DirichletCharacter R 0))).mpr rfl ▸ hdvd)
-    subst hM
-    rw [changeLevel_primitiveCharacter]
-    simp
-  · rw [primitiveCharacter_one, changeLevel_one]
-    simp
+  · obtain rfl := eq_zero_of_conductor_dvd hdvd
+    rw [changeLevel_primitiveCharacter, MulChar.toUnitHom_one]
+  · rw [primitiveCharacter_one, changeLevel_one, MulChar.toUnitHom_one]
 
 /-- **Characters factoring through a divisor.** For `d ∣ N`, the Dirichlet characters at level
 `N` which factor through `d` are exactly the raises of the characters modulo `d`:
@@ -609,22 +606,28 @@ theorem apply_eq_one_of_conductor_dvd {R : Type*} [CommMonoidWithZero R] {N d : 
     (ZMod.intCast_eq_intCast_iff _ _ _).mpr (had.of_dvd (Int.natCast_dvd_natCast.mpr hd)),
     Int.cast_one, map_one]
 
+/-- Lifting along `χ.conductor ∣ N` is injective at every level `N`, including `N = 0` where
+`χ.conductor = 0` and `changeLevel` is the identity. -/
+theorem changeLevel_conductor_dvd_level_injective {R : Type*} [CommMonoidWithZero R] {N : ℕ}
+    (χ : DirichletCharacter R N) :
+    Function.Injective (changeLevel (R := R) χ.conductor_dvd_level) := by
+  obtain rfl | _ := eq_zero_or_neZero N
+  · exact fun ψ₁ ψ₂ h ↦ by
+      have aux {d : ℕ} (hd : d ∣ 0) (hd0 : d = 0) {φ₁ φ₂ : DirichletCharacter R d}
+          (hφ : changeLevel hd φ₁ = changeLevel hd φ₂) : φ₁ = φ₂ := by
+        subst hd0
+        simpa only [changeLevel_self] using hφ
+      exact aux χ.conductor_dvd_level (conductor_eq_zero_iff_level_eq_zero.mpr rfl) h
+  · exact changeLevel_injective χ.conductor_dvd_level
+
 /-- The primitive character of a Dirichlet character has order dividing `n` if and only if the
 character itself has order dividing `n`. -/
 @[simp]
 theorem primitiveCharacter_pow_eq_one_iff {R : Type*} [CommMonoidWithZero R] {N : ℕ}
     (χ : DirichletCharacter R N) (n : ℕ) :
     χ.primitiveCharacter ^ n = 1 ↔ χ ^ n = 1 := by
-  have hinj : Function.Injective (changeLevel (R := R) χ.conductor_dvd_level) := by
-    obtain rfl | _ := eq_zero_or_neZero N
-    · exact fun ψ₁ ψ₂ h ↦ by
-        have aux {d : ℕ} (hd : d ∣ 0) (hd0 : d = 0) {φ₁ φ₂ : DirichletCharacter R d}
-            (hφ : changeLevel hd φ₁ = changeLevel hd φ₂) : φ₁ = φ₂ := by
-          subst hd0
-          simpa only [changeLevel_self] using hφ
-        exact aux χ.conductor_dvd_level (conductor_eq_zero_iff_level_eq_zero.mpr rfl) h
-    · exact changeLevel_injective χ.conductor_dvd_level
-  rw [← hinj.eq_iff, map_pow, changeLevel_primitiveCharacter, map_one]
+  rw [← χ.changeLevel_conductor_dvd_level_injective.eq_iff, map_pow,
+    changeLevel_primitiveCharacter, map_one]
 
 /-- **The conductor, read on odd representatives.** The conductor of `χ` divides `d` exactly
 when `χ a = 1` for every odd natural number `a` prime to the level `N` with `a ≡ 1 (mod d)`.

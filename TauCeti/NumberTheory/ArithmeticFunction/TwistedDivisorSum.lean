@@ -54,9 +54,10 @@ independence then follows from Artin's independence of characters
 (`linearIndependent_monoidHom`).
 
 At exponent zero the value at `p q` is `(psi x + phi x) (psi y + phi y)`, a sum of four
-characters of `(ZMod N)ˣ × (ZMod N)ˣ`. Summing against `χ⁻¹ ⊗ χ'⁻¹`, by orthogonality of
-characters, extracts the coefficient of `χ ⊗ χ'`; for `χ ≠ χ'` it is the coefficient of the
-unordered pair `{χ, χ'}`, and the pairs `{χ, χ}` follow.
+characters of `(ZMod N)ˣ × (ZMod N)ˣ`. Dedekind's linear independence of characters
+(`MulChar.linearIndependent_apply_units`), applied in each variable, extracts the coefficient of
+`χ ⊗ χ'`; for `χ ≠ χ'` it is the coefficient of the unordered pair `{χ, χ'}`, and the pairs `{χ, χ}`
+follow.
 
 The convention follows Diamond--Shurman, *A First Course in Modular Forms*, Chapter 4
 (especially Sections 4.5--4.8).
@@ -249,6 +250,49 @@ private theorem sum_mul_mul_eq_zero_of_affine {g a b c d : ι → R} {P₁ P₂ 
     linear_combination h₁₁ - h₂₁ - (P₁ - P₂) * Q₁ * hD
   simpa [sub_ne_zero.mpr hP] using hB
 
+omit [IsDomain R] in
+/-- Extracting the `χ ⊗ χ'`-coefficient of a vanishing combination of symmetrised character
+products `(psi i x + phi i x) * (psi i y + phi i y)` by Dedekind's linear independence of
+characters (`MulChar.linearIndependent_apply_units`). -/
+private theorem sum_mul_eq_zero_of_forall_units {M : Type*} [CommMonoid M] [NoZeroDivisors R]
+    [DecidableEq (MulChar M R)] {psi phi : ι → MulChar M R} {g : ι → R}
+    (hunits : ∀ x y : Mˣ,
+      ∑ i ∈ s, g i * ((psi i x + phi i x) * (psi i y + phi i y)) = 0)
+    (χ χ' : MulChar M R) :
+    ∑ i ∈ s, g i * (((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0) *
+      ((if psi i = χ' then 1 else 0) + if phi i = χ' then 1 else 0)) = 0 := by
+  have hli := MulChar.linearIndependent_apply_units M R
+  have hextract (f : ι → R) (hf : ∀ x : Mˣ, ∑ i ∈ s, f i * (psi i x + phi i x) = 0)
+      (ρ : MulChar M R) :
+      ∑ i ∈ s, f i * ((if psi i = ρ then 1 else 0) + if phi i = ρ then 1 else 0) = 0 := by
+    let t : Finset (MulChar M R) := insert ρ (s.image psi ∪ s.image phi)
+    refine linearIndependent_iff'.mp hli t
+      (fun τ ↦ ∑ i ∈ s, f i * ((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0)) ?_
+      ρ (Finset.mem_insert_self _ _)
+    ext x
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+    calc ∑ τ ∈ t, (∑ i ∈ s, f i * ((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0)) *
+            τ x
+        = ∑ i ∈ s, ∑ τ ∈ t, f i * (((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0) *
+            τ x) := by
+          simp_rw [Finset.sum_mul, mul_assoc]
+          exact Finset.sum_comm
+      _ = ∑ i ∈ s, f i * (psi i x + phi i x) := by
+          refine Finset.sum_congr rfl fun i hi ↦ ?_
+          have hpsi : psi i ∈ t :=
+            Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hi))
+          have hphi : phi i ∈ t :=
+            Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hi))
+          simp [add_mul, mul_add, Finset.sum_add_distrib, hpsi, hphi]
+      _ = 0 := hf x
+  have hfirst (y : Mˣ) :
+      ∑ i ∈ s, (g i * ((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0)) *
+        (psi i y + phi i y) = 0 := by
+    simpa only [mul_right_comm] using
+      hextract (fun i ↦ g i * (psi i y + phi i y))
+        (fun x ↦ by simpa only [mul_assoc] using hunits y x) χ
+  simpa only [mul_assoc] using hextract _ hfirst χ'
+
 variable [CharZero R] {N : ℕ} [NeZero N]
 
 omit [IsDomain R] [CharZero R] [NeZero N] in
@@ -339,7 +383,7 @@ theorem linearIndependent_twistedDivisorSum_zero {psi phi : ι → DirichletChar
     (if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0
   -- Extracting the coefficient of `χ ⊗ χ'` by Dedekind linear independence.
   have hcoeff (χ χ' : DirichletCharacter R N) : ∑ i ∈ s, g i * (ε i χ * ε i χ') = 0 :=
-    MulChar.sum_mul_eq_zero_of_forall_units hunits χ χ'
+    sum_mul_eq_zero_of_forall_units hunits χ χ'
   -- A pair of distinct characters has coefficient `1` at its own `χ ⊗ χ'`.
   have hoff (i : ι) (hi : i ∈ s) (hne : psi i ≠ phi i) : g i = 0 := by
     have H := hcoeff (psi i) (phi i)
