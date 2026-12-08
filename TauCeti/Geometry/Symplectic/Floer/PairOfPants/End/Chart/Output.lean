@@ -36,7 +36,11 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   Whenever `φ'_∞(ζ) = φ'_∞(ζ') + c`, read in `ℂ` the point `φ'_∞(ζ')` is `φ'_∞(ζ) - c`
   (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_eq_sub`).
 * `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `1`,
-  the output end translated by `c` with `|c| ≤ 1` stays in `S`.
+  the output end translated by `c` with `|c| ≤ 1` stays in `S`. Conversely, for `0 ≤ c ≤ 1` a
+  point beyond the height `T + 1` of the output end recentred at `c` lies beyond the height `T ≥ 0`
+  of the output end (`TauCeti.Floer.lt_fst_positiveEndCoord_inf_of_add_one_lt`), and beyond the
+  height `1` it lies in `S`
+  (`TauCeti.Floer.mem_thricePuncturedSphereReal_and_pos_of_one_lt`).
 * `TauCeti.Floer.exists_forall_positiveEndChart_inf_add_mem_sdiff`: far out, the output end
   recentred at any real `c` avoids `0`, `1` and a finite set `Z`.
 * A point of `S` outside the truncation `S_{T+1}` lies beyond the height `T` of an input end or of
@@ -202,6 +206,38 @@ theorem positiveEndChart_inf_add_mem_thricePuncturedSphereReal {c : ℝ} (hc : |
   have := norm_sub_norm_le Z (-(c : ℂ))
   rw [sub_neg_eq_add, norm_neg] at this
   linarith
+
+/-- Beyond the height `T + 1` of the output end recentred at `c ∈ [0, 1]`, a point lies beyond the
+height `T ≥ 0` of the output end. -/
+theorem lt_fst_positiveEndCoord_inf_of_add_one_lt {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
+    (hT : 0 ≤ T) {z : ℝ × ℝ} (hz : T + 1 < (positiveEndCoord inf (z - (c, 0))).1) :
+    T < (positiveEndCoord inf z).1 := by
+  have h0 := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
+    (w := Complex.equivRealProdCLM.symm (z - (c, 0))) (by rw [← fst_positiveEndCoord]; linarith)
+  rw [endCenter_inf] at h0
+  have h := (lt_fst_positiveEndCoord_inf_iff h0).1 hz
+  rw [TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h
+  have hcz := norm_sub_le (Complex.equivRealProdCLM.symm z) (c : ℂ)
+  rw [Complex.norm_real, Real.norm_of_nonneg hc₀] at hcz
+  have h₁ := two_mul_exp_two_pi_mul_add_one_le T (by linarith)
+  have hpos : 2 * exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖ := by linarith
+  have hz0 : Complex.equivRealProdCLM.symm z ≠ 0 :=
+    norm_pos_iff.1 ((by positivity : (0 : ℝ) < 2 * exp (2 * π * T)).trans hpos)
+  exact (lt_fst_positiveEndCoord_inf_iff hz0).2 hpos
+
+/-- Beyond the height `1` of the output end recentred at `c ∈ [0, 1]`, a point lies in `S`, and
+beyond the height `0` of the output end. -/
+theorem mem_thricePuncturedSphereReal_and_pos_of_one_lt {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
+    {z : ℝ × ℝ} (hz : 1 < (positiveEndCoord inf (z - (c, 0))).1) :
+    z ∈ thricePuncturedSphereReal ∧ 0 < (positiveEndCoord inf z).1 := by
+  have h := lt_fst_positiveEndCoord_inf_of_add_one_lt hc₀ hc₁ le_rfl (by linarith)
+  refine ⟨mem_thricePuncturedSphereReal_of_two_le_norm ?_, h⟩
+  have hz0 := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
+    (w := Complex.equivRealProdCLM.symm z) (by rwa [← fst_positiveEndCoord])
+  rw [endCenter_inf] at hz0
+  have := (lt_fst_positiveEndCoord_inf_iff hz0).1 h
+  rw [mul_zero, exp_zero, mul_one] at this
+  exact this.le
 
 /-- Far out, the output end recentred at a real number `c` avoids `0`, `1` and a finite set `Z`:
 the point `φ'_∞(s, t)` has norm `2 exp (2πs)`, which exceeds `|c|` and the norms of the points of

@@ -319,18 +319,6 @@ private theorem preglueEnd_comp_exchangeMap_eventuallyEq {c R : ℝ} {x : ℝ �
 
 /-! ### The transfer along the recentred output end -/
 
-/-- A point at distance more than `2` from `c`, `0 ≤ c ≤ 1`, lies in `S`. -/
-private theorem mem_thricePuncturedSphereReal_of_two_lt_norm_sub {c : ℝ} (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {z : ℝ × ℝ} (h : 2 < ‖Complex.equivRealProdCLM.symm z - c‖) :
-    z ∈ thricePuncturedSphereReal := by
-  rw [mem_thricePuncturedSphereReal_iff]
-  constructor <;> intro h0 <;> rw [h0] at h
-  · rw [zero_sub, norm_neg, Complex.norm_real, Real.norm_of_nonneg hc₀] at h
-    linarith
-  · rw [show (1 : ℂ) - c = ((1 - c : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
-      Real.norm_of_nonneg (by linarith)] at h
-    linarith
-
 /-- The end cutoff of the output end at the height `2`, moved by `(c, 0)` with `0 ≤ c ≤ 1`, is
 supported in `S` away from the moved center `(c, 0)`. -/
 private theorem mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff_two_sub {c : ℝ}
@@ -346,11 +334,8 @@ private theorem mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff_two_sub 
     rw [ne_eq, map_eq_zero_iff _ Complex.equivRealProdCLM.symm.injective, sub_eq_zero]
     exact hzc
   have hc : Complex.equivRealProdCLM.symm (z - (c, 0)) ≠ inf.endCenter := by rwa [endCenter_inf]
-  have h2 := (lt_fst_positiveEndCoord_inf_iff (r := 0) h0).1
-    (by linarith [sub_one_lt_fst_positiveEndCoord_of_mem_tsupport inf hw hc])
-  rw [mul_zero, Real.exp_zero, mul_one, TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
-    at h2
-  exact mem_thricePuncturedSphereReal_of_two_lt_norm_sub hc₀ hc₁ h2
+  exact (mem_thricePuncturedSphereReal_and_pos_of_one_lt hc₀ hc₁
+    (by linarith [sub_one_lt_fst_positiveEndCoord_of_mem_tsupport inf hw hc])).1
 
 /-- **The transfer along the recentred output end is bounded.** The jet coefficient of the transfer
 along the output end chart moved by `(c, 0)`, `0 ≤ c ≤ 1`, for the cylindrical weight and the end
@@ -851,8 +836,9 @@ private theorem exists_forall_pos_eventually_floerConformalJetCoeff_comp_exchang
 
 /-- **Uniformly bounded right inverses along the pair of pants pre-glued at a recentred output
 end.** Let `0 ≤ c ≤ 1`, and let `u` be a map of the pair of pants `S = ℂ ∖ {0, 1}`, `C¹` on `S`,
-which beyond the height `T₀ ≥ 2` of the output end recentred at `c`, in the chart
-`ζ ↦ φ'_∞(ζ) + (c, 0)`, solves the Floer equation for structures `J_∞(t)` and the translate by
+whose linearized coefficient field on conformal jets for the cylindrical weight is essentially
+bounded on `S`, and which beyond the height `T₀ ≥ 2` of the output end recentred at `c`, in the
+chart `ζ ↦ φ'_∞(ζ) + (c, 0)`, solves the Floer equation for structures `J_∞(t)` and the translate by
 `(c, 0)` of the pair-of-pants perturbation of period-one `C²` Hamiltonians `H_q`. Let `v` be a `C¹`
 Floer cylinder of the end datum `H'_∞(t) dt`, of period one in `t`, with bounded coefficients.
 Suppose that `u` read in the recentred chart converges to an orbit `x` in `C¹` at the exponential
