@@ -57,6 +57,17 @@ variable {K : Type*} {r : K → ℕ}
 noncomputable def X (k : K) (l : Fin (r k + 1)) : UniversalCoefficientRing r :=
   toPartiallyLaurent (MvPolynomial.X ⟨k, l⟩)
 
+/-- A coefficient variable is the image of the corresponding polynomial variable. -/
+theorem X_def (k : K) (l : Fin (r k + 1)) :
+    X k l = toPartiallyLaurent (MvPolynomial.X ⟨k, l⟩) :=
+  (rfl)
+
+/-- In the full Laurent ring, a coefficient variable is the corresponding Laurent variable. -/
+@[simp]
+theorem coe_X (k : K) (l : Fin (r k + 1)) :
+    (X k l : LaurentRing ℤ (Σ k, Fin (r k + 1))) = LaurentRing.X ⟨k, l⟩ := by
+  rw [X_def, coe_toPartiallyLaurent, MvPolynomial.toLaurent_X]
+
 /-- The two endpoint variables of each polynomial are units. -/
 theorem isUnit_X (k : K) (l : Fin (r k + 1))
     (hl : l.val = 0 ∨ l.val = r k) : IsUnit (X (r := r) k l) :=
@@ -115,7 +126,7 @@ noncomputable def specialize (H : K → ExchangePolynomial C)
 theorem specialize_X (H : K → ExchangePolynomial C)
     (hH : ∀ k, (H k).degree = r k) (k : K) (l : Fin (r k + 1)) :
     specialize H hH (X k l) = (H k).coeff l := by
-  simp [specialize, X]
+  simp [specialize, X_def]
 
 /-- Specializing the formal polynomial gives the chosen polynomial, including the prescribed
 degree. -/
@@ -194,7 +205,7 @@ theorem valueAtOne_exchangeData_ne_zero (B : ExchangeMatrix row) (hr : ∀ k, 0 
     (exchangeData B r hr hd).valueAtOne (CoefficientSystem.trivial _) k ≠ 0 := by
   let f : UniversalCoefficientRing r →ₐ[ℤ] ℤ :=
     partialAeval (fun _ ↦ 1) (fun _ _ ↦ isUnit_one)
-  have heval (l : Fin (r k + 1)) : f (X k l) = 1 := by simp [f, X]
+  have heval (l : Fin (r k + 1)) : f (X k l) = 1 := by simp [f, X_def]
   have hsum : f ((exchangeData B r hr hd).valueAtOne (CoefficientSystem.trivial _) k) =
       (r k : ℤ) + 1 := by
     rw [ExchangeData.valueAtOne_def, map_sum]

@@ -37,20 +37,11 @@ noncomputable def seed (B : ExchangeMatrix row) (r : K → ℕ)
   isAlt := LinearMap.BilinForm.isAlt_zero
   weights := 0
   compatibility := by simp
-  chart :=
-    let e := QuantumTorus.untwistedEquiv (R := UniversalCoefficientRing r)
-      (L := I →₀ ℤ) 1 0 (by simp)
-    let f := IsScalarTower.toAlgHom (UniversalCoefficientRing r)
-      (LaurentRing (UniversalCoefficientRing r) I) (FractionRing
-        (LaurentRing (UniversalCoefficientRing r) I))
-    have hf : Function.Injective f := by
-      dsimp only [f]
+  chart := (BasedChart.untwistedEquiv (by simp)).symm
+    ⟨IsScalarTower.toAlgHom _ (LaurentRing (UniversalCoefficientRing r) I) _, by
       rw [IsScalarTower.coe_toAlgHom']
       exact IsFractionRing.injective (LaurentRing (UniversalCoefficientRing r) I)
-        (FractionRing (LaurentRing (UniversalCoefficientRing r) I))
-    BasedChart.ofInjective (f.comp e.toAlgHom) (by
-      rw [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom]
-      exact hf.comp e.injective)
+        (FractionRing (LaurentRing (UniversalCoefficientRing r) I))⟩
 
 /-- The initial seed has the universal exchange data. -/
 @[simp]
@@ -80,13 +71,11 @@ theorem val_seed_chart_monomial (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
       FractionRing (LaurentRing (UniversalCoefficientRing r) I)) =
       algebraMap (LaurentRing (UniversalCoefficientRing r) I) _
         (AddMonoidAlgebra.single a 1) := by
-  dsimp only [seed]
-  rw [BasedChart.ofInjective_monomial]
-  simp
+  exact BasedChart.val_untwistedEquiv_symm_monomial (by simp) _ a
 
 /-- The universal source seed is admissible for every exchange matrix, including matrices with
 zero columns. -/
-theorem seed_admissible (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
+theorem admissible_seed (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
     (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) : (seed B r hr hd).Admissible := by
   rw [Seed.admissible_iff]
   intro k _
