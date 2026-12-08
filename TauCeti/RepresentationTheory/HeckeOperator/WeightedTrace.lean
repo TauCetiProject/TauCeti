@@ -109,8 +109,8 @@ theorem exists_sum_smul_eq_self_of_sum_mul_card_eq_one [Fintype I] (ι : M →�
     ι (∑ i, w i • J i (ι ψ (r i))) g = (∑ i, w i * #(S i g)) • ι ψ g := by
       rw [map_sum, Finset.sum_apply, Finset.sum_smul]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [map_smul, Pi.smul_apply, ι_J, Finset.sum_congr rfl fun γ hγ ↦ h_apply i γ hγ,
-        Finset.sum_const, ← Nat.cast_smul_eq_nsmul A, smul_smul]
+      rw [map_smul, Pi.smul_apply, ι_J, Finset.sum_congr rfl fun γ hγ ↦ h_apply i γ hγ]
+      simp [mul_smul, Nat.cast_smul_eq_nsmul]
     _ = ι ψ g := by
       by_cases hg : g ∈ D
       · rw [vanishes g hg, smul_zero]
@@ -182,8 +182,8 @@ private theorem trace_comp_comp_proj_comp_eq_finsum [Module.Finite A W] [Module.
   have mem_S' (γ : Γ) (q : G ⧸ K) : γ ∈ S' q ↔ q = (r⁻¹ * σ (e γ) * σ r : G) := by
     have h_σ (x : G) : σ x ∈ K ↔ x ∈ K := by simpa using SetLike.ext_iff.mp hσ x
     conv_rhs => rw [← q.out_eq, QuotientGroup.eq]
-    rw [h_mem_S, ← h_σ, map_mul, map_inv, σ.apply_symm_apply, map_mul, mul_inv_rev]
-    simp only [mul_assoc]
+    rw [h_mem_S, ← h_σ]
+    simp [mul_assoc]
   calc
     trace A M ((T ∘ₗ J) ∘ₗ proj r ∘ₗ ι) = trace A W ((proj r ∘ₗ ι) ∘ₗ T ∘ₗ J) :=
       trace_comp_comm' _ _
