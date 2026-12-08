@@ -86,6 +86,24 @@ theorem pathWeight_snoc (M : Matrix α α R) {n : ℕ} (w : Fin (n + 1) → α) 
   simp only [pathWeight_def, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_castSucc,
     Fin.succ_last, Fin.snoc_last]
 
+/-- If every transition `i → j` of a word satisfies `M i j * x j = x i`, then the path weight of
+the word times the value of `x` at its last letter is the value of `x` at its first letter. -/
+@[to_additive walkWeight_add_eq_of_forall_add_eq
+/-- If every arc `i → j` of a walk satisfies `M i j + x j = x i`, then the weight of the walk is
+the change of `x` between its ends: `M.walkWeight w + x (w (Fin.last n)) = x (w 0)`. -/]
+theorem pathWeight_mul_eq_of_forall_mul_eq (M : Matrix α α R) (x : α → R) {n : ℕ}
+    (w : Fin (n + 1) → α)
+    (h : ∀ k : Fin n, M (w k.castSucc) (w k.succ) * x (w k.succ) = x (w k.castSucc)) :
+    M.pathWeight w * x (w (Fin.last n)) = x (w 0) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    cases w using Fin.snocCases with
+    | snoc w j =>
+      have hj : M (w (Fin.last n)) j * x j = x (w (Fin.last n)) := by simpa using h (Fin.last n)
+      rw [pathWeight_snoc, Fin.snoc_last, Fin.snoc_apply_zero, mul_assoc, hj,
+        ih w fun k ↦ by simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using h k.castSucc]
+
 end CommMonoid
 
 section CycleWeight
@@ -131,21 +149,6 @@ theorem cycleWeight_comp_add_right (A : Matrix α α R) {k : ℕ} (c : Fin (k + 
 theorem cycleWeight_map_add (A : Matrix α α R) (a : R) {k : ℕ} (c : Fin (k + 1) → α) :
     (A.map (· + a)).cycleWeight c = A.cycleWeight c + (k + 1) • a := by
   simp [cycleWeight_def, Finset.sum_add_distrib]
-
-/-- If every arc `i → j` of a walk satisfies `M i j + x j = x i`, then the weight of the walk
-is the change of `x` between its ends: `M.walkWeight w + x (w (Fin.last k)) = x (w 0)`. -/
-theorem walkWeight_add_eq_of_forall_add_eq (A : Matrix α α R) (x : α → R) {k : ℕ}
-    (w : Fin (k + 1) → α) (h : ∀ t : Fin k, A (w t.castSucc) (w t.succ) + x (w t.succ) =
-      x (w t.castSucc)) :
-    A.walkWeight w + x (w (Fin.last k)) = x (w 0) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    cases w using Fin.snocCases with
-    | snoc w j =>
-      have hj : A (w (Fin.last k)) j + x j = x (w (Fin.last k)) := by simpa using h (Fin.last k)
-      rw [walkWeight_snoc, Fin.snoc_last, Fin.snoc_apply_zero, add_assoc, hj,
-        ih w fun t ↦ by simpa only [Fin.succ_castSucc, Fin.snoc_castSucc] using h t.castSucc]
 
 end CycleWeight
 

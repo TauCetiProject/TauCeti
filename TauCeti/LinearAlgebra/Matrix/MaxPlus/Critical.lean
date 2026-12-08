@@ -234,48 +234,6 @@ plus is one when closed walks have nonpositive weight (`Matrix.apply_add_kleeneP
 
 variable {x : n → WithBot R}
 
-omit [Fintype n] [DecidableEq n] [IsStrictOrderedRing R] in
-/-- A potential that is finite at the head of a finite arc is finite at its tail. -/
-private theorem apply_ne_bot_of_apply_ne_bot (hx : ∀ u v, A u v + x v ≤ x u) {u v : n}
-    (huv : A u v ≠ ⊥) (hv : x v ≠ ⊥) : x u ≠ ⊥ :=
-  ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr ⟨huv, hv⟩) (hx u v)
-
-omit [Fintype n] [DecidableEq n] [IsStrictOrderedRing R] in
-/-- Along a closed walk of finite weight, a potential that is finite at one node is finite at
-every node. -/
-private theorem apply_ne_bot_of_cycleWeight_ne_bot (hx : ∀ u v, A u v + x v ≤ x u) {k : ℕ}
-    {c : Fin (k + 1) → n} (hc : A.cycleWeight c ≠ ⊥) {s : Fin (k + 1)} (hs : x (c s) ≠ ⊥)
-    (t : Fin (k + 1)) : x (c t) ≠ ⊥ := by
-  have harc (u : Fin (k + 1)) := (A.cycleWeight_ne_bot_iff c).mp hc (u + s)
-  -- Go backwards around the walk rotated to start at `s`.
-  have key (u : Fin (k + 1)) : x (c (u + s)) ≠ ⊥ := by
-    induction u using Fin.reverseInduction with
-    | last =>
-      exact apply_ne_bot_of_apply_ne_bot hx (harc _)
-        (by rwa [add_right_comm, Fin.last_add_one, zero_add])
-    | cast u ih =>
-      exact apply_ne_bot_of_apply_ne_bot hx (harc _) (by rwa [add_right_comm, Fin.coeSucc_eq_succ])
-  simpa using key (t - s)
-
-omit [Fintype n] [DecidableEq n] in
-/-- Along a closed walk of weight `0` on which a potential is finite, the potential inequality is
-an equality at every arc. -/
-private theorem apply_add_eq_of_cycleWeight_eq_zero (hx : ∀ u v, A u v + x v ≤ x u) {k : ℕ}
-    {c : Fin (k + 1) → n} (hc : A.cycleWeight c = 0) (hfin : ∀ t, x (c t) ≠ ⊥)
-    (t : Fin (k + 1)) : A (c t) (c (t + 1)) + x (c (t + 1)) = x (c t) := by
-  choose a ha using fun s ↦ WithBot.ne_bot_iff_exists.mp
-    ((A.cycleWeight_ne_bot_iff c).mp (by simp [hc]) s)
-  choose y hy using fun s ↦ WithBot.ne_bot_iff_exists.mp (hfin s)
-  have hle (s : Fin (k + 1)) : a s + y (s + 1) ≤ y s := by
-    simpa only [← ha, ← hy, ← WithBot.coe_add, WithBot.coe_le_coe] using hx (c s) (c (s + 1))
-  have ha0 : ∑ s, a s = 0 := by
-    simpa only [cycleWeight_def, ← ha, ← WithBot.coe_sum, WithBot.coe_eq_zero] using hc
-  have hsum : ∑ s, (a s + y (s + 1)) = ∑ s, y s := by
-    rw [sum_add_distrib, ha0, zero_add]
-    exact Equiv.sum_comp (Equiv.addRight 1) y
-  have heq := (Finset.sum_eq_sum_iff_of_le fun s _ ↦ hle s).mp hsum t (mem_univ t)
-  simp only [← ha, ← hy, ← WithBot.coe_add, heq]
-
 omit [Fintype n] [DecidableEq n] in
 /-- If the maximum cycle mean is `0`, a potential that is finite at the tail of a critical arc
 is saturated along it. -/
@@ -283,9 +241,9 @@ private theorem apply_add_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
     (hx : ∀ u v, A u v + x v ≤ x u) {u v : n} (huv : A.IsCriticalArc u v) (hu : x u ≠ ⊥) :
     A u v + x v = x u := by
   obtain ⟨k, c, hc, t, rfl, rfl⟩ := huv
-  exact apply_add_eq_of_cycleWeight_eq_zero hx
-    ((isCriticalCycle_iff_cycleWeight_eq_zero h0 c).mp hc)
-    (apply_ne_bot_of_cycleWeight_ne_bot hx hc.1 hu) t
+  exact A.apply_add_eq_of_cycleWeight_eq_zero
+    ((isCriticalCycle_iff_cycleWeight_eq_zero h0 c).mp hc) (fun _ ↦ hx _ _)
+    (A.apply_ne_bot_of_cycleWeight_ne_bot hc.1 (fun _ ↦ hx _ _) hu) t
 
 omit [Fintype n] [DecidableEq n] in
 /-- If the maximum cycle mean is `0`, the weight of a walk of critical arcs is the change of a
@@ -297,7 +255,8 @@ private theorem walkWeight_add_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans
   have hfin (t : Fin (k + 1)) : x (p t) ≠ ⊥ := by
     induction t using Fin.reverseInduction with
     | last => exact hlast
-    | cast t ih => exact apply_ne_bot_of_apply_ne_bot hx (hp t).apply_ne_bot ih
+    | cast t ih =>
+      exact ne_bot_of_le_ne_bot (WithBot.add_ne_bot.mpr ⟨(hp t).apply_ne_bot, ih⟩) (hx _ _)
   exact A.walkWeight_add_eq_of_forall_add_eq x p fun t ↦
     apply_add_eq_of_isCriticalArc h0 hx (hp t) (hfin _)
 
@@ -332,10 +291,7 @@ theorem isCriticalCycle_of_isCriticalArc [Finite n] {k : ℕ} (c : Fin (k + 1) �
   obtain ⟨K, c₀, hc₀, -⟩ := hc 0
   obtain ⟨μ, hμ, -⟩ := hc₀.exists_isGreatest_cycleMeans
   -- Normalize: `B` has maximum cycle mean `0` and the same critical arcs.
-  set B := A.map (· + ((-μ : R) : WithBot R))
-  have hB : IsGreatest B.cycleMeans 0 := by
-    rw [cycleMeans_map_add, ← add_neg_cancel μ]
-    exact Monotone.map_isGreatest (f := (· + -μ)) (fun _ _ h ↦ add_le_add_left h _) hμ
+  have hB := isGreatest_cycleMeans_map_add_neg hμ
   rw [← isCriticalCycle_map_add_iff (-μ), isCriticalCycle_iff_cycleWeight_eq_zero hB]
   exact cycleWeight_eq_zero_of_isCriticalArc hB c fun t ↦ (isCriticalArc_map_add_iff _).mpr (hc t)
 
@@ -413,13 +369,6 @@ theorem kleenePlus_col_eq_of_reflTransGen (h0 : IsGreatest A.cycleMeans 0) {i j 
 section Eigenvector
 
 variable {x : n → WithBot R}
-
-/-- Along an eigenvector for the eigenvalue `0`, every entry of the Kleene plus satisfies
-`kleenePlus A l i + x i ≤ x l`. -/
-theorem IsEigenpair.kleenePlus_apply_add_le (hx : A.IsEigenpair 0 x) (l i : n) :
-    kleenePlus A l i + x i ≤ x l := by
-  simp only [kleenePlus_apply, WithBot.finset_sup_add]
-  exact Finset.sup_le fun k _ ↦ by simpa using hx.mpPow_apply_add_le k l i
 
 open Classical in
 /-- **Eigenvectors are combinations of critical columns.** If the maximum cycle mean is `0`,
