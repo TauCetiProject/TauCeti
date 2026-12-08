@@ -45,7 +45,7 @@ public section
 
 noncomputable section
 
-open Function Manifold
+open Manifold
 open scoped Manifold ContDiff
 
 namespace TauCeti.Examples.FormDescent
@@ -54,13 +54,9 @@ namespace TauCeti.Examples.FormDescent
 abbrev proj : (ℝ × ℝ) × ℝ →L[ℝ] ℝ × ℝ :=
   ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ
 
-/-- The projection `(x, y, z) ↦ (x, y)` is surjective. -/
-theorem proj_surjective : Surjective proj :=
-  fun b ↦ ⟨(b, 0), rfl⟩
-
 /-- The projection `(x, y, z) ↦ (x, y)` is a smooth submersion. -/
 theorem isSubmersion_proj : IsSubmersion 𝓘(ℝ, (ℝ × ℝ) × ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ proj :=
-  ContinuousLinearMap.isSubmersion_of_surjective proj_surjective (by simp)
+  ContinuousLinearMap.isSubmersion_of_surjective Prod.fst_surjective (by simp)
 
 /-- **The vertical vectors of `p` are the multiples of `∂_z`**: the kernel of the derivative of
 `p` at every point is the line `ℝ ∂_z`. -/
@@ -92,13 +88,13 @@ theorem isBasic_dxWedgeDy :
 
 /-- **`dx ∧ dy` descends to the area form of the plane.** -/
 theorem descendedForm_dxWedgeDy :
-    SmoothForm.descendedForm isSubmersion_proj proj_surjective dxWedgeDy isBasic_dxWedgeDy =
+    SmoothForm.descendedForm isSubmersion_proj Prod.fst_surjective dxWedgeDy isBasic_dxWedgeDy =
       (stdSymplecticForm (V := ℝ)).constSmooth :=
   (SmoothForm.eq_descendedForm_iff.mpr rfl).symm
 
 /-- **The descent of `dx ∧ dy` is symplectic.** -/
 theorem isSymplectic_descendedForm_dxWedgeDy :
-    SmoothTwoForm.IsSymplectic (SmoothForm.descendedForm isSubmersion_proj proj_surjective
+    SmoothTwoForm.IsSymplectic (SmoothForm.descendedForm isSubmersion_proj Prod.fst_surjective
       dxWedgeDy isBasic_dxWedgeDy) := by
   rw [descendedForm_dxWedgeDy]
   exact SymplecticForm.isSymplectic_constSmooth _
@@ -108,7 +104,7 @@ theorem ker_bilinFormAt_dxWedgeDy (x : (ℝ × ℝ) × ℝ) :
     LinearMap.ker (dxWedgeDy.bilinFormAt x) =
       (mfderiv 𝓘(ℝ, (ℝ × ℝ) × ℝ) 𝓘(ℝ, ℝ × ℝ) proj x).ker :=
   (SmoothTwoForm.isNondegenerate_descendedForm_iff (hf := isSubmersion_proj)
-    (hsurj := proj_surjective) (hσ := isBasic_dxWedgeDy)).mp
+    (hsurj := Prod.fst_surjective) (hσ := isBasic_dxWedgeDy)).mp
     isSymplectic_descendedForm_dxWedgeDy.isNondegenerate x
 
 /-! ### The form `z dx ∧ dy` on `ℝ³` -/
@@ -172,7 +168,7 @@ two-form. -/
 theorem not_exists_mpullback_eq_zDxWedgeDy :
     ¬ ∃ β : SmoothTwoForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ),
       SmoothForm.mpullback proj isSubmersion_proj.contMDiff β = zDxWedgeDy := by
-  rw [isSubmersion_proj.exists_smoothForm_mpullback_eq_iff proj_surjective]
+  rw [isSubmersion_proj.exists_smoothForm_mpullback_eq_iff Prod.fst_surjective]
   exact not_isBasic_zDxWedgeDy
 
 /-- **`z dx ∧ dy` is not closed.** Along `p`, whose fibres are lines, a closed two-form whose kernel
@@ -184,10 +180,7 @@ theorem not_isClosed_zDxWedgeDy : ¬ zDxWedgeDy.IsClosed := by
     (fun b ↦ ?_) fun x v _ hj ↦
       SmoothTwoForm.apply_eq_zero_of_ker_mfderiv_le
         (ker_mfderiv_proj_le_ker_bilinFormAt_zDxWedgeDy x) v hj)
-  have : proj ⁻¹' {b} = {b} ×ˢ Set.univ := by
-    ext x
-    simp
-  rw [this]
+  rw [ContinuousLinearMap.coe_fst', ← Set.prod_univ]
   exact isPreconnected_singleton.prod isPreconnected_univ
 
 end TauCeti.Examples.FormDescent
