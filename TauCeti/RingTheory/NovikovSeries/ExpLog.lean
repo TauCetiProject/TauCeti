@@ -192,10 +192,7 @@ theorem hasSum_log_one_add_single {A : H} (hA : 0 < N A) (β : K) :
     HasSum (fun n : ℕ => (single ((n + 1) • A) ((-1) ^ n * (((n + 1 : ℕ) : ℚ)⁻¹ • β ^ (n + 1))) :
         NovikovSeries K H N))
       (NormedSpace.log (1 + single A β)) := by
-  have ha : (⟨single A (-β), single_mem_nonnegSubring hA.le _⟩ : nonnegSubring K N) ∈
-      posIdeal K N :=
-    mem_posIdeal.2 fun h hh => coeff_single_of_ne (fun e => (e ▸ hh).not_gt hA) _
-  have hlog := hasSum_log_one_sub ha
+  have hlog := hasSum_log_one_sub (single_mem_posIdeal hA (-β))
   -- Read the element `⟨single A (-β), _⟩` of the nonnegative subring as the series itself.
   dsimp only at hlog
   -- Each term `-(1 / (n + 1)) (-β e^A)ⁿ⁺¹` is the monomial `(-1)ⁿ βⁿ⁺¹ / (n + 1) e^((n + 1) • A)`.
