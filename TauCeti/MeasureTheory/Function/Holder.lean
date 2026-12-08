@@ -53,8 +53,9 @@ integration-by-parts arguments:
   bilinear map `B` with `‖B x y‖ ≤ ‖x‖ * ‖y‖`.
 * `TauCeti.enorm_integral_smul_le`: Hölder's inequality `‖∫ a • f‖ ≤ ‖a‖_p ‖f‖_q` for the
   Bochner integral of a pointwise scalar multiple, for any boundedly acting scalars, and
-  `TauCeti.enorm_integral_clm_apply_le`: `‖∫ f x (g x)‖ ≤ ‖f‖_p ‖g‖_q` for a field `f` of continuous
-  linear maps, which bounds the integral pairing of dual-valued with vector-valued functions.
+  `TauCeti.enorm_integral_clm_apply_le`: `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ`
+  for a field `f` of continuous linear maps, which bounds the integral pairing of dual-valued with
+  vector-valued functions.
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
@@ -493,8 +494,9 @@ theorem enorm_integral_smul_le {α 𝕜 F : Type*} [MeasurableSpace α]
         (.of_forall fun _ => by simpa using eNorm_smul_le) zero_lt_one
 
 /-- **Hölder's inequality** for the Bochner integral of a pointwise evaluation:
-`‖∫ f x (g x)‖ ≤ ‖f‖_p ‖g‖_q` for a field `f` of continuous linear maps and Hölder conjugate
-exponents `p` and `q`. For `W = 𝕜` this bounds the integral pairing of `X⋆`-valued functions with
+`‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ` for a field `f` of continuous linear maps
+and Hölder conjugate exponents `p` and `q`, with extended norms, so that either seminorm may be
+infinite. For `W = 𝕜` this bounds the integral pairing of `X⋆`-valued functions with
 `X`-valued functions. -/
 theorem enorm_integral_clm_apply_le {α 𝕜 V W : Type*} [MeasurableSpace α]
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup W]
