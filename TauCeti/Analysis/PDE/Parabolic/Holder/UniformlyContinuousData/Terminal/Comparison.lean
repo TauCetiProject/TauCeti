@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData
 import Mathlib.Algebra.Order.Interval.Set.Group
+import TauCeti.Topology.ContinuousOn.ConstSub
 
 /-!
 # Terminal-value problems with uniformly continuous data: rate and classical solutions
@@ -206,26 +207,6 @@ end Uniform
 
 section Classical
 
-/-- Time reversal `t ↦ T - t` maps `[0, T] × ℝⁿ` onto itself, so a function of time and space
-and its time reversal take the same values there. -/
-private theorem image_uncurry_comp_const_sub (v : ℝ → EuclideanSpace ℝ ι → ℝ) :
-    Function.uncurry (fun s ↦ v (T - s)) '' Icc 0 (T : ℝ) ×ˢ univ =
-      Function.uncurry v '' Icc 0 (T : ℝ) ×ˢ univ := by
-  ext z
-  constructor
-  · rintro ⟨⟨s, y⟩, ⟨hs, -⟩, rfl⟩
-    exact ⟨(T - s, y), ⟨⟨by linarith [hs.2], by linarith [hs.1]⟩, trivial⟩, rfl⟩
-  · rintro ⟨⟨s, y⟩, ⟨hs, -⟩, rfl⟩
-    refine ⟨(T - s, y), ⟨⟨by linarith [hs.2], by linarith [hs.1]⟩, trivial⟩, ?_⟩
-    simp only [Function.uncurry_apply_pair, sub_sub_cancel]
-
-/-- The time reversal of a function continuous on `[0, T] × ℝⁿ` is continuous there. -/
-private theorem continuousOn_uncurry_comp_const_sub {v : ℝ → EuclideanSpace ℝ ι → ℝ}
-    (hcont : ContinuousOn (Function.uncurry v) (Icc 0 (T : ℝ) ×ˢ univ)) :
-    ContinuousOn (Function.uncurry fun s ↦ v (T - s)) (Icc 0 (T : ℝ) ×ˢ univ) :=
-  (hcont.comp (f := fun z : ℝ × EuclideanSpace ℝ ι ↦ (T - z.1, z.2)) (by fun_prop)
-    fun z hz ↦ ⟨⟨by linarith [hz.1.2], by linarith [hz.1.1]⟩, trivial⟩).congr fun _ _ ↦ rfl
-
 variable [Fintype ι]
 
 /-- The time reversal `t ↦ T - t` of a point `(x, s)` of the slab is `(x, T - s)`. -/
@@ -302,7 +283,7 @@ theorem le_euclideanTerminalSolutionBUC_apply_of_le_deriv_add
     (c := slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm c)
     (ellipticity_slabTimeReverseLIE ha)
     (-slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm f) w
-    (v := fun s ↦ v (T - s)) (continuousOn_uncurry_comp_const_sub hcont)
+    (v := fun s ↦ v (T - s)) hcont.uncurry_comp_const_sub
     (by rwa [image_uncurry_comp_const_sub])
     (fun s hs y ↦ hcd (sub_mem_Ioo_zero_iff_right.2 hs) y)
     (fun s hs y ↦ differentiableAt_comp_const_sub.2 (hdiff (sub_mem_Ioo_zero_iff_right.2 hs) y))
@@ -343,7 +324,7 @@ theorem euclideanTerminalSolutionBUC_apply_le_of_deriv_add_le
     (c := slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm c)
     (ellipticity_slabTimeReverseLIE ha)
     (-slabTimeReverseLIE (T : ℝ) (sub_self _).symm (sub_zero _).symm f) w
-    (v := fun s ↦ v (T - s)) (continuousOn_uncurry_comp_const_sub hcont)
+    (v := fun s ↦ v (T - s)) hcont.uncurry_comp_const_sub
     (by rwa [image_uncurry_comp_const_sub])
     (fun s hs y ↦ hcd (sub_mem_Ioo_zero_iff_right.2 hs) y)
     (fun s hs y ↦ differentiableAt_comp_const_sub.2 (hdiff (sub_mem_Ioo_zero_iff_right.2 hs) y))
