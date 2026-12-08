@@ -92,14 +92,31 @@ theorem schurParam_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : schurParam
     · rw [schurStep_apply_zero, schurStep_apply_zero, h.deriv_eq, hz]
     · simp only [schurStep_apply_of_ne hne, hz, h.eq_of_nhds]
 
-/-- For `‖γ‖ < 1` and a function `g` that maps the open unit disc into the closed unit disc and is
-continuous at `0`, the Schur parameter of index `n + 1` of `schurUnstep γ g` is the Schur
-parameter of index `n` of `g`. -/
-theorem schurParam_schurUnstep_succ {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
-    (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : ContinuousAt g 0) (n : ℕ) :
-    schurParam (schurUnstep γ g) (n + 1) = schurParam g n := by
-  rw [schurParam_succ, schurParam_congr (eventuallyEq_of_mem
-    (isOpen_ball.mem_nhds (mem_ball_self zero_lt_one)) (eqOn_schurStep_schurUnstep hγ hg hg₀))]
+/-- For `‖γ‖ < 1` and a function `g` that is continuous at `0`, the Schur parameter of index
+`n + 1` of `schurUnstep γ g` is the Schur parameter of index `n` of `g`. -/
+theorem schurParam_schurUnstep_succ {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ} (hg₀ : ContinuousAt g 0)
+    (n : ℕ) : schurParam (schurUnstep γ g) (n + 1) = schurParam g n := by
+  -- Near `0`, `z * g z` lies in the open unit disc, where the Moebius factor at `-γ` inverts.
+  have hw : ∀ᶠ z in 𝓝 0, z * g z ∈ ball (0 : ℂ) 1 :=
+    (continuousAt_id.mul hg₀).eventually_mem (by simpa using ball_mem_nhds (0 : ℂ) one_pos)
+  have hconj : schwarzPickConjugate (schurUnstep γ g) 0 =ᶠ[𝓝 0] fun z ↦ z * g z := by
+    filter_upwards [hw] with z hz
+    have hinv := leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -γ) (by rwa [norm_neg]) hz
+    rw [schwarzPickConjugate_zero_apply, schurUnstep_apply_zero,
+      schurUnstep_eq_unitDiscMoebiusFormula]
+    simpa only [neg_neg] using hinv
+  have hd : HasDerivAt (fun z ↦ z * g z) (g 0) 0 := by
+    rw [hasDerivAt_iff_tendsto_slope]
+    refine (hg₀.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with z hz
+    simp only [slope_def_field, zero_mul, sub_zero, mul_div_cancel_left₀ _ hz]
+  rw [schurParam_succ, schurStep_eq_dslope_schwarzPickConjugate]
+  refine congrFun (schurParam_congr ?_) n
+  filter_upwards [hconj] with z hz
+  rcases eq_or_ne z 0 with rfl | hne
+  · rw [dslope_same, hconj.deriv_eq, hd.deriv]
+  · simp only [dslope_of_ne _ hne, slope_def_field, hz, schwarzPickConjugate_apply_zero, sub_zero,
+      mul_div_cancel_left₀ _ hne]
 
 /-- If `g 0 = 0` and near `0` every value of `g` is `0` or has norm at least one, then the Schur
 step of `g` has the same two properties. -/
