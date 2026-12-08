@@ -82,8 +82,7 @@ theorem ofReal_toReal_rnDeriv (μ ν : Measure α) [SigmaFinite μ] :
   (μ.rnDeriv_lt_top ν).mono fun _ hx ↦ ENNReal.ofReal_toReal hx.ne
 
 /-- For `μ ≪ ν` with `μ` σ-finite, the real Radon–Nikodym derivative `(μ.rnDeriv ν ·).toReal`
-is positive `μ`-almost everywhere: the density is positive by
-`MeasureTheory.Measure.rnDeriv_pos` and finite by `MeasureTheory.Measure.rnDeriv_lt_top`. -/
+is positive `μ`-almost everywhere. -/
 theorem toReal_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition μ ν] [SigmaFinite μ]
     (hμν : μ ≪ ν) : ∀ᵐ x ∂μ, 0 < (μ.rnDeriv ν x).toReal := by
   filter_upwards [rnDeriv_pos hμν, hμν.ae_le (rnDeriv_lt_top μ ν)] with x h0 htop

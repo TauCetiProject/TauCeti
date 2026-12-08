@@ -16,9 +16,9 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 
 In semiparametric statistics, the precision with which a parameter can be estimated is measured
 along one-dimensional submodels: curves `t ↦ Q t` of measures through `Q 0 = P`. Such a *path* is
-differentiable at `0` when its square-root densities are differentiable in `L²`; the derivative,
-divided by `√q_0`, is the *score* of the path, and the closed span of the scores of a family of
-paths is its tangent space.
+differentiable at `0` when its square-root densities are differentiable in `L²`; the derivative
+is `½ g √q_0`, where `g` is the *score* of the path, and the closed span of the scores of a family
+of paths is its tangent space.
 
 `MeasureTheory.Measure.HasPathScore ν Q g` says that the path `Q` is differentiable in quadratic
 mean from the right at `0` with score `g`, relative to a reference measure `ν` dominating every
@@ -48,6 +48,7 @@ measures are probability measures when `P` is one and `∫ g dP = 0`.
 
 ## Main definitions
 
+* `MeasureTheory.Measure.pathRemainder ν Q g t`: the remainder `√q_t - √q_0 - (t / 2) g √q_0`.
 * `MeasureTheory.Measure.HasPathScore ν Q g`: the path `Q` is differentiable in quadratic mean
   from the right at `0` with score `g`, relative to `ν`.
 * `MeasureTheory.Measure.tiltPath P g C t`: the bounded tilt `(1 + t g) P`, cut off to `P` when
@@ -86,6 +87,19 @@ namespace MeasureTheory.Measure
 variable {X : Type*} [MeasurableSpace X] {ν P : Measure X} {Q : ℝ → Measure X} {g g' : X → ℝ}
   {C t : ℝ}
 
+/-- The remainder `√q_t - √q_0 - (t / 2) g √q_0` at `t` of the square-root densities of the path
+`t ↦ Q t` against a candidate score `g`, with `q_t` the real Radon–Nikodym derivative of `Q t`
+with respect to `ν`. The path has score `g` when its `L²(ν)` norm is `o(t)` as `t ↓ 0`
+(`MeasureTheory.Measure.HasPathScore`). -/
+def pathRemainder (ν : Measure X) (Q : ℝ → Measure X) (g : X → ℝ) (t : ℝ) : X → ℝ :=
+  fun x ↦ √((Q t).rnDeriv ν x).toReal - √((Q 0).rnDeriv ν x).toReal
+    - t / 2 * g x * √((Q 0).rnDeriv ν x).toReal
+
+theorem pathRemainder_apply (ν : Measure X) (Q : ℝ → Measure X) (g : X → ℝ) (t : ℝ) (x : X) :
+    pathRemainder ν Q g t x = √((Q t).rnDeriv ν x).toReal - √((Q 0).rnDeriv ν x).toReal
+      - t / 2 * g x * √((Q 0).rnDeriv ν x).toReal := by
+  simp only [pathRemainder]
+
 /-- The path `t ↦ Q t` of measures is *differentiable in quadratic mean from the right at `0`
 with score `g`*, relative to a reference measure `ν` dominating every `Q t`: with `q_t` the real
 Radon–Nikodym derivative of `Q t` with respect to `ν`,
@@ -100,14 +114,15 @@ structure HasPathScore (ν : Measure X) (Q : ℝ → Measure X) (g : X → ℝ) 
   measure. -/
   absolutelyContinuous (t : ℝ) : Q t ≪ ν
   /-- The normalized remainder of the square-root densities tends to `0` as `t ↓ 0`. -/
-  tendsto : Tendsto (fun t : ℝ ↦ ENNReal.ofReal t⁻¹ * eLpNorm (fun x ↦
-      √((Q t).rnDeriv ν x).toReal - √((Q 0).rnDeriv ν x).toReal
-        - t / 2 * g x * √((Q 0).rnDeriv ν x).toReal) 2 ν) (𝓝[>] 0) (𝓝 0)
+  tendsto : Tendsto (fun t : ℝ ↦ ENNReal.ofReal t⁻¹ * eLpNorm (pathRemainder ν Q g t) 2 ν)
+    (𝓝[>] 0) (𝓝 0)
 
 /-- A constant path has score `0`. -/
 theorem hasPathScore_const (hP : P ≪ ν) : HasPathScore ν (fun _ ↦ P) 0 where
   absolutelyContinuous _ := hP
-  tendsto := by simp
+  tendsto := by
+    unfold pathRemainder
+    simp
 
 namespace HasPathScore
 
@@ -117,15 +132,14 @@ theorem memLp_mul_sqrt [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore ν Q g) 
     MemLp (fun x ↦ g x * √((Q 0).rnDeriv ν x).toReal) 2 ν := by
   obtain ⟨t, ht, ht0⟩ := ((h.tendsto.eventually (gt_mem_nhds zero_lt_one)).and
     self_mem_nhdsWithin).exists
-  have hR : MemLp (fun x ↦ √((Q t).rnDeriv ν x).toReal - √((Q 0).rnDeriv ν x).toReal
-      - t / 2 * g x * √((Q 0).rnDeriv ν x).toReal) 2 ν := by
+  have hR : MemLp (pathRemainder ν Q g t) 2 ν := by
     refine lt_top_iff_ne_top.mpr fun htop ↦ ?_
     rw [htop, ENNReal.mul_top (by simpa using ht0)] at ht
     exact absurd ht (by simp)
   have := (((memLp_two_sqrt_toReal_rnDeriv (Q t) ν).sub
     (memLp_two_sqrt_toReal_rnDeriv (Q 0) ν)).sub hR).const_mul (2 / t)
   convert this using 2 with x
-  simp only [Pi.sub_apply]
+  simp only [Pi.sub_apply, pathRemainder_apply]
   field_simp
   ring
 
@@ -155,26 +169,17 @@ theorem hasDerivWithinAt_toLp_sqrt [∀ t, IsFiniteMeasure (Q t)] (h : HasPathSc
     MemLp.coeFn_toLp (memLp_two_sqrt_toReal_rnDeriv (Q 0) ν), MemLp.coeFn_toLp h.memLp_mul_sqrt]
     with x h₁ h₂ h₃ h₄ h₅ h₆
   simp only [S, G] at *
-  rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, Pi.smul_apply, h₄, h₅, h₆, smul_eq_mul, mul_assoc]
+  rw [pathRemainder_apply, h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, Pi.smul_apply, h₄, h₅, h₆,
+    smul_eq_mul, mul_assoc]
 
 /-- **Path scores are square integrable** (van der Vaart, Lemma 25.14, first assertion): a path
 score lies in `L²(Q 0)`. No measurability of `g` is assumed: it follows from the finiteness of
 the remainder norms. -/
 theorem memLp [SigmaFinite ν] [∀ t, IsFiniteMeasure (Q t)] (h : HasPathScore ν Q g) :
     MemLp g 2 (Q 0) := by
-  have hG := h.memLp_mul_sqrt
-  have hpos := toReal_rnDeriv_pos (h.absolutelyContinuous 0)
-  have hmeas : AEStronglyMeasurable g (Q 0) := by
-    refine ((hG.aestronglyMeasurable.mul
-      ((Q 0).measurable_rnDeriv ν).ennreal_toReal.sqrt.inv.aestronglyMeasurable).mono_ac
-      (h.absolutelyContinuous 0)).congr ?_
-    filter_upwards [hpos] with x hx
-    exact mul_inv_cancel_right₀ (Real.sqrt_pos.mpr hx).ne' _
-  refine (memLp_two_iff_integrable_sq hmeas).mpr
-    ((integrable_toReal_rnDeriv_mul_iff (h.absolutelyContinuous 0)).mp ?_)
-  refine hG.integrable_sq.congr (ae_of_all _ fun x ↦ ?_)
-  dsimp only
-  rw [mul_pow, Real.sq_sqrt ENNReal.toReal_nonneg, mul_comm]
+  have hG : MemLp (fun x ↦ √((Q 0).rnDeriv ν x).toReal * g x) 2 ν :=
+    h.memLp_mul_sqrt.ae_eq (ae_of_all _ fun _ ↦ mul_comm _ _)
+  exact (eLpNorm_sqrt_toReal_rnDeriv_mul (h.absolutelyContinuous 0) g).symm.trans_lt hG
 
 /-- **Path scores have mean zero** (van der Vaart, Lemma 25.14, first assertion): along a path of
 probability measures, `∫ g dQ 0 = 0`. -/
@@ -200,8 +205,8 @@ theorem integral_eq_zero [SigmaFinite ν] [∀ t, IsProbabilityMeasure (Q t)]
     rw [hnorm, hnorm]
   have h0 : ⟪S 0 + S 0, (2 : ℝ)⁻¹ • G⟫_ℝ = 0 :=
     tendsto_nhds_unique hlim (by simp only [hzero]; exact tendsto_const_nhds)
-  rw [← two_smul ℝ (S 0), inner_smul_left, inner_smul_right, L2.inner_def, conj_trivial,
-    ← mul_assoc, mul_inv_cancel₀ two_ne_zero, one_mul] at h0
+  simp only [← two_smul ℝ (S 0), inner_smul_left, inner_smul_right, L2.inner_def, conj_trivial,
+    mul_eq_zero, two_ne_zero, inv_eq_zero, false_or] at h0
   rw [← integral_toReal_rnDeriv_mul (h.absolutelyContinuous 0)]
   refine (integral_congr_ae ?_).trans h0
   filter_upwards [MemLp.coeFn_toLp (memLp_two_sqrt_toReal_rnDeriv (Q 0) ν),
@@ -226,6 +231,7 @@ theorem congr_ae (h : HasPathScore ν Q g) (hgg' : g =ᵐ[Q 0] g') : HasPathScor
     congr 1
     refine eLpNorm_congr_ae ?_
     filter_upwards [hae] with x hx
+    simp only [pathRemainder_apply]
     by_cases h0 : (Q 0).rnDeriv ν x = 0
     · simp [h0]
     · rw [hx h0]
@@ -235,8 +241,7 @@ Together with `MeasureTheory.Measure.HasPathScore.congr_ae`, a path score is det
 an element of `L²(Q 0)`. -/
 theorem ae_eq [SigmaFinite ν] [SigmaFinite (Q 0)] (h : HasPathScore ν Q g)
     (h' : HasPathScore ν Q g') : g =ᵐ[Q 0] g' := by
-  set r : (X → ℝ) → ℝ → X → ℝ := fun f t x ↦ √((Q t).rnDeriv ν x).toReal -
-    √((Q 0).rnDeriv ν x).toReal - t / 2 * f x * √((Q 0).rnDeriv ν x).toReal
+  set r := pathRemainder ν Q
   set D : X → ℝ := fun x ↦ (g x - g' x) * √((Q 0).rnDeriv ν x).toReal
   -- `D = (2 / t) (r g' t - r g t)`, so `‖D‖ ≤ 2 t⁻¹ (‖r g t‖ + ‖r g' t‖)`, which tends to `0`
   have hle : ∀ t > 0, eLpNorm D 2 ν ≤ 2 * (ENNReal.ofReal t⁻¹ * eLpNorm (r g t) 2 ν +
@@ -244,7 +249,7 @@ theorem ae_eq [SigmaFinite ν] [SigmaFinite (Q 0)] (h : HasPathScore ν Q g)
     intro t ht
     have hD : D = (2 / t) • (r g' t - r g t) := by
       funext x
-      simp only [D, r, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+      simp only [D, r, pathRemainder_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
       field_simp
       ring
     have h2t : ENNReal.ofReal (2 / t) = 2 * ENNReal.ofReal t⁻¹ := by
@@ -270,15 +275,12 @@ remainder relative to `κ` is `√(dν/dκ)` times the remainder relative to `ν
 `MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_mul`. -/
 private theorem eLpNorm_pathRemainder_eq {κ : Measure X} [SigmaFinite ν] [SigmaFinite κ]
     [∀ t, SigmaFinite (Q t)] (hνκ : ν ≪ κ) (hQ : ∀ t, Q t ≪ ν) (t : ℝ) :
-    eLpNorm (fun x ↦ √((Q t).rnDeriv κ x).toReal - √((Q 0).rnDeriv κ x).toReal
-        - t / 2 * g x * √((Q 0).rnDeriv κ x).toReal) 2 κ =
-      eLpNorm (fun x ↦ √((Q t).rnDeriv ν x).toReal - √((Q 0).rnDeriv ν x).toReal
-        - t / 2 * g x * √((Q 0).rnDeriv ν x).toReal) 2 ν := by
+    eLpNorm (pathRemainder κ Q g t) 2 κ = eLpNorm (pathRemainder ν Q g t) 2 ν := by
   rw [← eLpNorm_sqrt_toReal_rnDeriv_mul hνκ]
   refine eLpNorm_congr_ae ?_
   filter_upwards [rnDeriv_mul_rnDeriv (κ := κ) (hQ t), rnDeriv_mul_rnDeriv (κ := κ) (hQ 0)]
     with x ht h0
-  rw [← ht, ← h0]
+  rw [pathRemainder_apply, pathRemainder_apply, ← ht, ← h0]
   simp only [Pi.mul_apply, ENNReal.toReal_mul,
     Real.sqrt_mul ENNReal.toReal_nonneg (ν.rnDeriv κ x).toReal]
   ring
@@ -317,8 +319,13 @@ theorem tiltPath_of_lt (h : |t| * C < 1) :
 theorem tiltPath_of_le (h : 1 ≤ |t| * C) : tiltPath P g C t = P := by
   simp [tiltPath, h.not_gt]
 
+/-- The tilt in the zero direction is `P` itself, the density being `1`. -/
 @[simp]
-theorem tiltPath_zero (P : Measure X) (g : X → ℝ) (C : ℝ) : tiltPath P g C 0 = P := by
+theorem tiltPath_zero_left (P : Measure X) (C t : ℝ) : tiltPath P 0 C t = P := by
+  simp [tiltPath]
+
+@[simp]
+theorem tiltPath_zero_right (P : Measure X) (g : X → ℝ) (C : ℝ) : tiltPath P g C 0 = P := by
   simp [tiltPath]
 
 /-- A bounded tilt of `P` by a mean-zero direction is a probability measure. -/
@@ -348,11 +355,11 @@ theorem isProbabilityMeasure_tiltPath [IsProbabilityMeasure P] (hg : AEStronglyM
 `√(1 + t g) - 1 - t g / 2`, of absolute value at most `(t g)² / 2 ≤ t² C² / 2`. -/
 private theorem eLpNorm_tiltPath_remainder_le [IsFiniteMeasure P] (hg : AEStronglyMeasurable g P)
     (hC : ∀ᵐ x ∂P, |g x| ≤ C) (ht : 0 < t) (htC : t * |C| < 1) :
-    eLpNorm (fun x ↦ √((tiltPath P g C t).rnDeriv P x).toReal - √(P.rnDeriv P x).toReal
-      - t / 2 * g x * √(P.rnDeriv P x).toReal) 2 P ≤
-        P univ ^ (2⁻¹ : ℝ) * ENNReal.ofReal (t ^ 2 * C ^ 2 / 2) := by
+    eLpNorm (pathRemainder P (tiltPath P g C) g t) 2 P ≤
+      P univ ^ (2⁻¹ : ℝ) * ENNReal.ofReal (t ^ 2 * C ^ 2 / 2) := by
   have htC' : t * C ≤ t * |C| := mul_le_mul_of_nonneg_left (le_abs_self C) ht.le
-  rw [tiltPath_of_lt (by rw [abs_of_pos ht]; linarith)]
+  unfold pathRemainder
+  rw [tiltPath_zero_right, tiltPath_of_lt (by rw [abs_of_pos ht]; linarith)]
   have hf : AEMeasurable (fun x ↦ ENNReal.ofReal (1 + t * g x)) P :=
     ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_const.add
       (hg.aemeasurable.const_mul t))
@@ -393,16 +400,14 @@ theorem hasPathScore_tiltPath [IsFiniteMeasure P] (hg : AEStronglyMeasurable g P
       exact withDensity_absolutelyContinuous _ _
     · rw [tiltPath_of_le (not_lt.mp ht)]
   tendsto := by
-    simp only [tiltPath_zero]
     -- squeeze the normalized remainder between `0` and `‖1‖_{L²(P)} t C² / 2`
     have hsmall : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < t ∧ t * |C| < 1 := by
       refine (eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Ioi 0)).and (nhdsWithin_le_nhds ?_)
       exact ((continuous_id.mul continuous_const).tendsto' 0 0 (by simp)).eventually
         (gt_mem_nhds zero_lt_one)
-    have hbound : ∀ᶠ t in 𝓝[>] (0 : ℝ), ENNReal.ofReal t⁻¹ * eLpNorm (fun x ↦
-        √((tiltPath P g C t).rnDeriv P x).toReal - √(P.rnDeriv P x).toReal
-          - t / 2 * g x * √(P.rnDeriv P x).toReal) 2 P ≤
-        P univ ^ (2⁻¹ : ℝ) * ENNReal.ofReal (t * C ^ 2 / 2) := by
+    have hbound : ∀ᶠ t in 𝓝[>] (0 : ℝ),
+        ENNReal.ofReal t⁻¹ * eLpNorm (pathRemainder P (tiltPath P g C) g t) 2 P ≤
+          P univ ^ (2⁻¹ : ℝ) * ENNReal.ofReal (t * C ^ 2 / 2) := by
       filter_upwards [hsmall] with t ⟨ht, htC⟩
       refine (mul_le_mul_right (eLpNorm_tiltPath_remainder_le hg hC ht htC) _).trans_eq ?_
       rw [mul_left_comm, ← ENNReal.ofReal_mul (inv_nonneg.mpr ht.le)]
