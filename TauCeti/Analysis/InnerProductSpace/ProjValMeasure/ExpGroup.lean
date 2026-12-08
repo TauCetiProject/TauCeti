@@ -161,18 +161,21 @@ theorem proj_expGroup_apply {B : Set ℝ} (hB : MeasurableSet B) (t : ℝ) (x : 
 
 /-! ### The generator -/
 
+/-- The difference quotient `t⁻¹ (exp(i t s) - 1)` of the exponential symbol is the difference
+quotient of `t ↦ exp(i s t)`, in the form of `TauCeti.tendsto_inv_smul_exp_mul_ofReal_sub_one`
+and `TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le`. -/
+private theorem inv_mul_expSymbol_sub_one_eq (t s : ℝ) :
+    ((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1) = t⁻¹ • (cexp (I * s * t) - 1) := by
+  rw [Complex.real_smul]
+  congr 3
+  ring
+
 /-- The difference quotients `t⁻¹ (exp(i t s) - 1)` of the exponential symbol, minus their limit
 `i s`, are bounded by `2 |s|`. -/
 private theorem norm_slope_expSymbol_sub_le (t s : ℝ) :
     ‖((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1) - I * s‖ ≤ 2 * ‖(s : ℂ)‖ := by
-  have hq : ‖((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1)‖ ≤ ‖(s : ℂ)‖ := by
-    rw [norm_real, Real.norm_eq_abs, ← mul_assoc, mul_right_comm I, ← Complex.real_smul]
-    exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le s t
-  calc _ ≤ ‖((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1)‖ + ‖I * s‖ := norm_sub_le _ _
-    _ ≤ ‖(s : ℂ)‖ + ‖(s : ℂ)‖ := by
-          gcongr
-          rw [norm_mul, norm_I, one_mul]
-    _ = 2 * ‖(s : ℂ)‖ := by ring
+  rw [inv_mul_expSymbol_sub_one_eq, norm_real, Real.norm_eq_abs]
+  exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le s t
 
 /-- The difference quotients `t⁻¹ (exp(i t s) - 1)` of the exponential symbol tend to `i s` as
 `t → 0`. -/
@@ -180,8 +183,8 @@ private theorem tendsto_slope_expSymbol_sub (s : ℝ) :
     Tendsto (fun t : ℝ => ((t⁻¹ : ℝ) : ℂ) * (cexp (I * ((t : ℂ) * (s : ℂ))) - 1) - I * s)
       (𝓝[≠] 0) (𝓝 0) := by
   rw [← sub_self (I * (s : ℂ))]
-  refine ((tendsto_inv_smul_exp_mul_ofReal_sub_one (I * s)).sub_const (I * s)).congr fun t => ?_
-  rw [Complex.real_smul, mul_right_comm I, mul_assoc]
+  simp_rw [inv_mul_expSymbol_sub_one_eq]
+  exact (tendsto_inv_smul_exp_mul_ofReal_sub_one (I * s)).sub_const (I * s)
 
 /-- For `x` in the domain of the coordinate integral `T = ∫ s dP(s)`, the difference quotient
 `t⁻¹ (V(t) x - x) - i T x` of the exponential group is the spectral integral of the symbol

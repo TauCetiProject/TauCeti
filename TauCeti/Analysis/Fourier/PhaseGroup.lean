@@ -480,7 +480,7 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [Bo
 /-- The difference quotient `t⁻¹ (exp(i t ω(ξ)) - 1)` of the phase symbol at `t = 0` is the
 difference quotient of `t ↦ exp(i ω(ξ) t)`, in the form of
 `TauCeti.tendsto_inv_smul_exp_mul_ofReal_sub_one` and
-`TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le`. -/
+`TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le`. -/
 private theorem inv_mul_phaseSymbol_sub_one_eq (t : ℝ) (ξ : E) :
     ((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) = t⁻¹ • (cexp (I * ω ξ * t) - 1) := by
   rw [phaseSymbol_apply, Complex.real_smul]
@@ -569,14 +569,8 @@ private theorem tendsto_smul_phasePropagator_sub {f g : Lp F 2 (volume : Measure
           2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖ := by
         rw [norm_smul, norm_smul, ← mul_assoc]
         refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-        calc ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) - I * ω ξ‖
-            ≤ ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1)‖ + ‖I * ω ξ‖ := norm_sub_le _ _
-          _ ≤ |ω ξ| + |ω ξ| := by
-              gcongr
-              · rw [inv_mul_phaseSymbol_sub_one_eq]
-                exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le (ω ξ) t
-              · simp
-          _ = 2 * ‖(ω ξ : ℂ)‖ := by rw [Complex.norm_real, Real.norm_eq_abs]; ring
+        rw [inv_mul_phaseSymbol_sub_one_eq, Complex.norm_real, Real.norm_eq_abs]
+        exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le (ω ξ) t
       calc ‖_ - _‖ₑ = ENNReal.ofReal ‖(((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) - I * ω ξ) •
             𝓕 f ξ‖ := by rw [sub_smul, ofReal_norm]
         _ ≤ ENNReal.ofReal (2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖) := ENNReal.ofReal_le_ofReal hreal

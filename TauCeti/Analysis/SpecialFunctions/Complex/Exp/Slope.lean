@@ -33,6 +33,8 @@ statement, for instance for the generator of a unitary group `exp (i t A)`.
   `t ↦ exp (c t)` at `0` tends to `c`.
 * `TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le`: the difference quotients of
   `t ↦ exp (i a t)` at `0` are bounded by `|a|`.
+* `TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le`: they differ
+  from their limit `i a` by at most `2 |a|`.
 -/
 
 public section
@@ -54,9 +56,26 @@ theorem norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le (a t : ℝ) :
     ‖t⁻¹ • (Complex.exp (Complex.I * a * t) - 1)‖ ≤ |a| := by
   rcases eq_or_ne t 0 with rfl | ht
   · simp
-  rw [norm_smul, norm_inv, Real.norm_eq_abs, inv_mul_le_iff₀ (abs_pos.2 ht), mul_assoc,
-    ← Complex.ofReal_mul, mul_comm |t|, ← abs_mul, ← Real.norm_eq_abs]
-  exact Real.norm_exp_I_mul_ofReal_sub_one_le
+  calc ‖t⁻¹ • (Complex.exp (Complex.I * a * t) - 1)‖
+      = |t|⁻¹ * ‖Complex.exp (Complex.I * ((a * t : ℝ) : ℂ)) - 1‖ := by
+        simp [mul_assoc]
+    _ ≤ |t|⁻¹ * ‖a * t‖ := by
+        gcongr
+        exact Real.norm_exp_I_mul_ofReal_sub_one_le
+    _ = |a| := by
+        rw [Real.norm_eq_abs, abs_mul]
+        field_simp
+
+/-- For real `a`, the difference quotients `t⁻¹ (exp (i a t) - 1)` of `t ↦ exp (i a t)` at `0`
+differ from their limit `i a` by at most `2 |a|`, uniformly in `t`. -/
+theorem norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le (a t : ℝ) :
+    ‖t⁻¹ • (Complex.exp (Complex.I * a * t) - 1) - Complex.I * a‖ ≤ 2 * |a| :=
+  calc _ ≤ ‖t⁻¹ • (Complex.exp (Complex.I * a * t) - 1)‖ + ‖Complex.I * a‖ := norm_sub_le _ _
+    _ ≤ |a| + |a| := by
+        gcongr
+        · exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_le a t
+        · simp
+    _ = 2 * |a| := (two_mul _).symm
 
 end TauCeti
 
