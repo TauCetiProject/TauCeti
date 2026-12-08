@@ -123,7 +123,7 @@ private theorem Wkp.mem_wkp0Submodule_top_of_contDiff (hp : p ≠ ⊤)
     (k : ℕ) (u : Wkp mu ⊤ p k) {f : E → ℝ} (hf : ContDiff ℝ ∞ f)
     (hu : (value k u : E → ℝ) =ᵐ[mu.restrict (⊤ : Opens E)] f) :
     u ∈ wkp0Submodule mu ⊤ p k := by
-  obtain ⟨g, hg, -, _, hlim, _⟩ :=
+  obtain ⟨g, hg, -, _, hlim⟩ :=
     exists_contDiff_hasCompactSupport_approximation_norm_le hp hf k le_top
       (memLp_iteratedFDeriv_of_contDiffOn k u (hf.of_le (by simp)).contDiffOn hu)
   let phi : ℕ → 𝓓((⊤ : Opens E), ℝ) := fun j =>
@@ -169,7 +169,7 @@ theorem Wkp.exists_testFunction_approximation_norm_le (hp : p ≠ ⊤) (k : ℕ)
   obtain ⟨v, f, hf, hval, hb, hv⟩ := exists_contDiff_approximation_norm_le hp k u
   have hs (j : ℕ) : v j ∈ closure S := by
     have hf' : ContDiff ℝ k (f j) := (hf j).of_le (by simp)
-    obtain ⟨g, hg, hpoint, -, hlim, _⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le
+    obtain ⟨g, hg, hpoint, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le
       hp (hf j) k le_top (memLp_iteratedFDeriv_of_contDiffOn k (v j) hf'.contDiffOn (hval j))
     let φ : ℕ → 𝓓((⊤ : Opens E), ℝ) := fun i ↦
       ⟨g i, (hg i).1, (hg i).2, subset_univ _⟩

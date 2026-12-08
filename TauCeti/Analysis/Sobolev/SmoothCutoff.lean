@@ -256,7 +256,7 @@ theorem exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub
   -- Cut off `f k` to accuracy `1 / k` in every derivative of order at most `k`.
   have hcut (k : ℕ) : ∃ w : E → F, (ContDiff ℝ ∞ w ∧ HasCompactSupport w) ∧ ∀ i ≤ k,
       eLpNorm (iteratedFDeriv ℝ i w - iteratedFDeriv ℝ i (f k)) p μ < (k : ENNReal)⁻¹ := by
-    obtain ⟨h, hh, -, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp
+    obtain ⟨h, hh, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp
       (hf k) k (by exact_mod_cast le_top) fun i _ ↦ hmem k i
     obtain ⟨r, hr⟩ := ((Finset.range (k + 1)).eventually_all.2 fun i hi ↦
       (hlim i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).eventually
