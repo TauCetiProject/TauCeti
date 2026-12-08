@@ -13,7 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.Analysis.Matrix.Exponential.Eigenbasis
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 
@@ -369,7 +369,7 @@ theorem exp_smul_mixer (z : ℂ) :
     rw [smul_mulVec, mixer_mulVec_mixerEigenbasis, smul_smul, mul_comm]
   refine toLin'.injective ((mixerEigenbasis ι).ext fun S ↦ ?_)
   simp only [toLin'_apply', mulVecLin_apply]
-  rw [(mixerEigenbasis ι).exp_mulVec_eq_exp_smul hA,
+  rw [exp_mulVec_of_mulVec_eq_smul (hA S),
     prod_cosh_sinh_mulVec_mixerEigenbasis, Complex.exp_eq_exp_ℂ]
 
 /-- **The exponential of the mixer.** For complex `z`, the entry of `exp (z • mixer)` at `(x, y)`
