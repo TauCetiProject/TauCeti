@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.SecondJet.Basic
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Stabilizer
+public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Deriv
-import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
 /-!
@@ -267,22 +267,41 @@ noncomputable def pslStabilizerZeroInftyContinuousMulEquiv :
       continuous_invFun := continuous_subtypeVal.subtype_mk _ }
     (pslFixingZeroInftyContinuousMulEquiv 𝕜)
 
+/-- `OnePoint.pslStabilizerZeroInftyContinuousMulEquiv` sends an element of the stabilizer of
+`(0, ∞)` to the image of the same element of `PSL(2, 𝕜)`, as an element of the subgroup fixing `0`
+and `∞`, under `OnePoint.pslFixingZeroInftyContinuousMulEquiv`. -/
+theorem pslStabilizerZeroInftyContinuousMulEquiv_apply
+    (g : stabilizer PSL(2, 𝕜) (((0 : 𝕜) : OnePoint 𝕜), (∞ : OnePoint 𝕜))) :
+    pslStabilizerZeroInftyContinuousMulEquiv 𝕜 g = pslFixingZeroInftyContinuousMulEquiv 𝕜
+      ⟨g, by rw [← TauCeti.MulAction.stabilizer_prod_eq_fixingSubgroup]; exact g.property⟩ :=
+  -- The first factor of the composite is `MulEquiv.subgroupCongr`, which keeps the element.
+  by rfl
+
+/-- The inverse of `OnePoint.pslStabilizerZeroInftyContinuousMulEquiv` is that of
+`OnePoint.pslFixingZeroInftyContinuousMulEquiv`, as elements of `PSL(2, 𝕜)`. -/
+theorem coe_pslStabilizerZeroInftyContinuousMulEquiv_symm_apply (a : 𝕜ˣ) :
+    ((pslStabilizerZeroInftyContinuousMulEquiv 𝕜).symm a : PSL(2, 𝕜)) =
+      (pslFixingZeroInftyContinuousMulEquiv 𝕜).symm a :=
+  -- The inverse of `MulEquiv.subgroupCongr` keeps the element.
+  by rfl
+
 /-- An element of the stabilizer of `(0, ∞)` acts as the dilation by its image under
 `OnePoint.pslStabilizerZeroInftyContinuousMulEquiv`. -/
 @[simp]
 theorem coe_pslStabilizerZeroInftyContinuousMulEquiv_mul
     (g : stabilizer PSL(2, 𝕜) (((0 : 𝕜) : OnePoint 𝕜), (∞ : OnePoint 𝕜))) (z : 𝕜) :
     (((pslStabilizerZeroInftyContinuousMulEquiv 𝕜 g : 𝕜) * z : 𝕜) : OnePoint 𝕜) =
-      (g : PSL(2, 𝕜)) • (z : OnePoint 𝕜) :=
-  coe_pslFixingZeroInftyContinuousMulEquiv_mul _ z
+      (g : PSL(2, 𝕜)) • (z : OnePoint 𝕜) := by
+  rw [pslStabilizerZeroInftyContinuousMulEquiv_apply, coe_pslFixingZeroInftyContinuousMulEquiv_mul]
 
 /-- The dilation attached to a unit `a` by `OnePoint.pslStabilizerZeroInftyContinuousMulEquiv`
 acts as `z ↦ a z`. -/
 @[simp]
 theorem pslStabilizerZeroInftyContinuousMulEquiv_symm_smul_coe (a : 𝕜ˣ) (z : 𝕜) :
     ((pslStabilizerZeroInftyContinuousMulEquiv 𝕜).symm a : PSL(2, 𝕜)) • (z : OnePoint 𝕜) =
-      ((a * z : 𝕜) : OnePoint 𝕜) :=
-  pslFixingZeroInftyContinuousMulEquiv_symm_smul_coe a z
+      ((a * z : 𝕜) : OnePoint 𝕜) := by
+  rw [coe_pslStabilizerZeroInftyContinuousMulEquiv_symm_apply,
+    pslFixingZeroInftyContinuousMulEquiv_symm_smul_coe]
 
 end PairOrbitMap
 
@@ -396,30 +415,17 @@ private theorem firstJet_firstJetInv
 
 private theorem continuous_firstJet : Continuous (firstJet (𝕜 := 𝕜)) := by
   have h : Continuous (pslSecondJetHomeomorph (𝕜 := 𝕜)) := pslSecondJetHomeomorph.continuous
-  have h3 : Continuous fun g : ↥{g : PSL(2, 𝕜) | g • ((0 : 𝕜) : OnePoint 𝕜) ≠ ∞} ↦
-      (g : PSL(2, 𝕜)) • (∞ : OnePoint 𝕜) :=
-    continuous_subtypeVal.smul continuous_const
   unfold firstJet
-  exact Continuous.subtype_mk ((continuous_fst.comp h).prodMk
-    ((continuous_fst.comp (continuous_snd.comp h)).prodMk h3)) _
+  fun_prop
 
 private theorem continuous_firstJetInv : Continuous (firstJetInv (𝕜 := 𝕜)) := by
-  have hval : Continuous fun x : {x : 𝕜 × 𝕜ˣ × OnePoint 𝕜 // x.2.2 ≠ (x.1 : OnePoint 𝕜)} ↦
-      (x : 𝕜 × 𝕜ˣ × OnePoint 𝕜) := continuous_subtypeVal
-  have hp : Continuous fun x : {x : 𝕜 × 𝕜ˣ × OnePoint 𝕜 // x.2.2 ≠ (x.1 : OnePoint 𝕜)} ↦
-      x.val.1 := continuous_fst.comp hval
-  have hv : Continuous fun x : {x : 𝕜 × 𝕜ˣ × OnePoint 𝕜 // x.2.2 ≠ (x.1 : OnePoint 𝕜)} ↦
-      ((x.val.2.1 : 𝕜ˣ) : 𝕜) :=
-    Units.continuous_val.comp (continuous_fst.comp (continuous_snd.comp hval))
-  have hq : Continuous fun x : {x : 𝕜 × 𝕜ˣ × OnePoint 𝕜 // x.2.2 ≠ (x.1 : OnePoint 𝕜)} ↦
-      x.val.2.2 := continuous_snd.comp (continuous_snd.comp hval)
+  have h : Continuous (pslSecondJetHomeomorph (𝕜 := 𝕜)).symm :=
+    pslSecondJetHomeomorph.symm.continuous
   have hr : Continuous fun x : {x : 𝕜 × 𝕜ˣ × OnePoint 𝕜 // x.2.2 ≠ (x.1 : OnePoint 𝕜)} ↦
       recipSub x.val.1 x.val.2.2 :=
-    continuous_recipSub hp hq fun x ↦ x.property
+    continuous_recipSub (by fun_prop) (by fun_prop) fun x ↦ x.property
   unfold firstJetInv
-  exact pslSecondJetHomeomorph.symm.continuous.comp (hp.prodMk
-    ((continuous_fst.comp (continuous_snd.comp hval)).prodMk
-      ((continuous_const.mul (hv.pow 2)).mul hr)))
+  fun_prop
 
 /-- **The first-jet chart of `PSL(2, 𝕜)`.** Over an algebraically closed proper normed field of
 characteristic other than two, such as `ℂ`, the map `g ↦ (g • 0, g'(0), g • ∞)` is a homeomorphism
