@@ -176,11 +176,10 @@ private theorem measurable_of_lift_of_leftInverse (hpos : ∀ x, 0 < F' x)
     {ψ : AddCircle T → AddCircle T} (hψφ : Function.LeftInverse ψ φ) : Measurable ψ := by
   have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
-  have hper1 (x : ℝ) : F (x + T) = F x + (1 : ℤ) * T := by simpa using hper x
-  rw [eq_homeomorphOfLift_symm_of_leftInverse hT.out.ne' (d := 1) rfl hmono.injective hFc hper1
-    hφ hψφ]
-  exact (homeomorphOfLift φ hT.out.ne' (d := 1) rfl hmono.injective hFc hper1
-    hφ).symm.continuous.measurable
+  set e := homeomorphOfLift φ hT.out.ne' hmono.injective hFc hper hφ
+  have hψ : ψ = e.symm := eq_homeomorphOfLiftOfDegree_symm_of_leftInverse _ _ _ _ _ _ hψφ
+  rw [hψ]
+  exact e.symm.continuous.measurable
 
 /-- If the lift `F` of `φ` satisfies `0 < F' ≤ M` and `ψ` is a left inverse of `φ`, then `ψ` pushes
 the measure of the circle forward to at most `M` times itself. -/

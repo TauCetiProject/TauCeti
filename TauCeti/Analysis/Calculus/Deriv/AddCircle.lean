@@ -195,10 +195,8 @@ theorem exists_inverse_of_lift {φ : AddCircle T → AddCircle T} {c M : ℝ}
   have hmono : StrictMono F := strictMono_of_hasDerivAt_pos hF hpos
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun x ↦ (hF x).continuousAt
   obtain ⟨G, hGF, hFG, hperG, hG⟩ := exists_lift_inverse hF hper hpos
-  have hper1 (x : ℝ) : F (x + T) = F x + (1 : ℤ) * T := by simpa using hper x
-  set e := homeomorphOfLift φ hT.out.ne' (d := 1) rfl hmono.injective hFc hper1 hφ
-  have hψφ : Function.LeftInverse e.symm φ :=
-    homeomorphOfLift_symm_apply_apply hT.out.ne' rfl hmono.injective hFc hper1 hφ
+  set e := homeomorphOfLift φ hT.out.ne' hmono.injective hFc hper hφ
+  have hψφ : Function.LeftInverse e.symm φ := fun x ↦ by simp [e]
   refine ⟨e.symm, G, hψφ, hGF, hFG, hperG, fun y ↦ ?_, hG, fun y ↦ inv_anti₀ (hpos _) (hMF _),
     fun y ↦ inv_anti₀ hc (hcF _)⟩
   calc e.symm y = e.symm (φ (G y)) := by rw [hφ, hFG y]
