@@ -89,17 +89,18 @@ theorem inner_lerayProjectionCLM_left (u v : H^{s}(E, E_ℂ)) :
     ⟪lerayProjectionCLM s u, v⟫_ℂ = ⟪u, lerayProjectionCLM s v⟫_ℂ :=
   isStarProjection_lerayProjectionCLM.isSelfAdjoint.isSymmetric u v
 
-theorem truncationCLM_realPartCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    truncationCLM N r s (realPartCLM s u) = realPartCLM r (truncationCLM N r s u) :=
-  map_realPartCLM (truncationCLM_complexConjCLM N) u
+theorem truncationCLM_complexRealPartCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
+    truncationCLM N r s (complexRealPartCLM s u) = complexRealPartCLM r (truncationCLM N r s u) :=
+  map_complexRealPartCLM (truncationCLM_complexConjCLM N) u
 
-theorem lerayProjectionCLM_realPartCLM (u : H^{s}(E, E_ℂ)) :
-    lerayProjectionCLM s (realPartCLM s u) = realPartCLM s (lerayProjectionCLM s u) :=
-  map_realPartCLM lerayProjectionCLM_complexConjCLM u
+theorem lerayProjectionCLM_complexRealPartCLM (u : H^{s}(E, E_ℂ)) :
+    lerayProjectionCLM s (complexRealPartCLM s u) = complexRealPartCLM s (lerayProjectionCLM s u) :=
+  map_complexRealPartCLM lerayProjectionCLM_complexConjCLM u
 
-theorem laplacianTruncationCLM_realPartCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    laplacianTruncationCLM N s (realPartCLM s u) = realPartCLM s (laplacianTruncationCLM N s u) :=
-  map_realPartCLM (laplacianTruncationCLM_complexConjCLM N) u
+theorem laplacianTruncationCLM_complexRealPartCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
+    laplacianTruncationCLM N s (complexRealPartCLM s u) =
+      complexRealPartCLM s (laplacianTruncationCLM N s u) :=
+  map_complexRealPartCLM (laplacianTruncationCLM_complexConjCLM N) u
 
 /-- The projection `S_N = P_N ℙ R` of `Hˢ(E; E_ℂ)` onto the **band-limited real solenoidal
 fields**: the real part `R`, followed by the Leray projection `ℙ` and the truncation `P_N` to the
@@ -108,18 +109,19 @@ frequencies `‖ξ‖ ≤ N`. The three commute, so `S_N` is a projection
 fixed by each of them (`BesselPotentialSpace.truncatedProjection_eq_self_iff`). -/
 def truncatedProjection (N s : ℝ) : H^{s}(E, E_ℂ) →L[ℝ] H^{s}(E, E_ℂ) :=
   ((truncationCLM N s s).restrictScalars ℝ ∘L (lerayProjectionCLM s).restrictScalars ℝ) ∘L
-    realPartCLM s
+    complexRealPartCLM s
 
 theorem truncatedProjection_apply (N : ℝ) (u : H^{s}(E, E_ℂ)) :
-    truncatedProjection N s u = truncationCLM N s s (lerayProjectionCLM s (realPartCLM s u)) :=
+    truncatedProjection N s u =
+      truncationCLM N s s (lerayProjectionCLM s (complexRealPartCLM s u)) :=
   (rfl)
 
 @[simp]
 theorem truncatedProjection_truncatedProjection (N : ℝ) (u : H^{s}(E, E_ℂ)) :
     truncatedProjection N s (truncatedProjection N s u) = truncatedProjection N s u := by
-  simp only [truncatedProjection_apply, ← truncationCLM_realPartCLM,
-    ← lerayProjectionCLM_realPartCLM, lerayProjectionCLM_truncationCLM, truncationCLM_idem,
-    lerayProjectionCLM_lerayProjectionCLM, realPartCLM_realPartCLM]
+  simp only [truncatedProjection_apply, ← truncationCLM_complexRealPartCLM,
+    ← lerayProjectionCLM_complexRealPartCLM, lerayProjectionCLM_truncationCLM, truncationCLM_idem,
+    lerayProjectionCLM_lerayProjectionCLM, complexRealPartCLM_complexRealPartCLM]
 
 /-- A field is band-limited, real and solenoidal exactly when `S_N` fixes it. -/
 theorem truncatedProjection_eq_self_iff {N : ℝ} {u : H^{s}(E, E_ℂ)} :
@@ -129,11 +131,11 @@ theorem truncatedProjection_eq_self_iff {N : ℝ} {u : H^{s}(E, E_ℂ)} :
   · rw [← h, truncatedProjection_apply, truncationCLM_idem]
   · rw [← h, truncatedProjection_apply, lerayProjectionCLM_truncationCLM,
       lerayProjectionCLM_lerayProjectionCLM]
-  · refine realPartCLM_eq_self_iff.1 ?_
+  · refine complexRealPartCLM_eq_self_iff.1 ?_
     rw [← h]
-    simp only [truncatedProjection_apply, ← truncationCLM_realPartCLM,
-      ← lerayProjectionCLM_realPartCLM, realPartCLM_realPartCLM]
-  · rw [truncatedProjection_apply, realPartCLM_eq_self_iff.2 hc, hP, hN]
+    simp only [truncatedProjection_apply, ← truncationCLM_complexRealPartCLM,
+      ← lerayProjectionCLM_complexRealPartCLM, complexRealPartCLM_complexRealPartCLM]
+  · rw [truncatedProjection_apply, complexRealPartCLM_eq_self_iff.2 hc, hP, hN]
 
 /-- `S_N` is symmetric for the real inner product `Re ⟪·, ·⟫`. -/
 theorem re_inner_truncatedProjection_left {N : ℝ} {u : H^{s}(E, E_ℂ)}
@@ -141,14 +143,14 @@ theorem re_inner_truncatedProjection_left {N : ℝ} {u : H^{s}(E, E_ℂ)}
     (⟪truncatedProjection N s z, u⟫_ℂ).re = (⟪z, u⟫_ℂ).re := by
   obtain ⟨hN, hP, hc⟩ := truncatedProjection_eq_self_iff.1 hu
   rw [truncatedProjection_apply, inner_truncationCLM_left, hN, inner_lerayProjectionCLM_left, hP,
-    re_inner_realPartCLM_left, realPartCLM_eq_self_iff.2 hc]
+    re_inner_complexRealPartCLM_left, complexRealPartCLM_eq_self_iff.2 hc]
 
 /-- `S_N` does not increase norms. -/
 theorem norm_truncatedProjection_apply_le (N : ℝ) (u : H^{s}(E, E_ℂ)) :
     ‖truncatedProjection N s u‖ ≤ ‖u‖ := by
   rw [truncatedProjection_apply]
   exact (norm_truncationCLM_apply_le_of_le le_rfl N _).trans
-    ((norm_lerayProjectionCLM_apply_le _).trans (norm_realPartCLM_apply_le u))
+    ((norm_lerayProjectionCLM_apply_le _).trans (norm_complexRealPartCLM_apply_le u))
 
 /-- The truncated Laplacian commutes with `S_N`. -/
 theorem laplacianTruncationCLM_truncatedProjection (N M : ℝ) (u : H^{s}(E, E_ℂ)) :
@@ -156,7 +158,8 @@ theorem laplacianTruncationCLM_truncatedProjection (N M : ℝ) (u : H^{s}(E, E_�
       truncatedProjection M s (laplacianTruncationCLM N s u) := by
   rw [truncatedProjection_apply, truncatedProjection_apply, laplacianTruncationCLM_truncationCLM,
     lerayProjectionCLM_eq_fourierOperatorMultiplierCLM,
-    ← fourierOperatorMultiplierCLM_laplacianTruncationCLM, laplacianTruncationCLM_realPartCLM]
+    ← fourierOperatorMultiplierCLM_laplacianTruncationCLM,
+    laplacianTruncationCLM_complexRealPartCLM]
 
 /-! ### The energy estimate -/
 
@@ -269,9 +272,9 @@ private theorem clampedField_eq_truncatedField {ν N ρ : ℝ} {u : H^{s}(E, E_�
     (hu : truncatedProjection N s u = u) (hr : radialRetraction ρ u = u) :
     clampedField hs ν N ρ u = truncatedField hs ν N u := by
   obtain ⟨-, -, hc⟩ := truncatedProjection_eq_self_iff.1 hu
-  have hB : realPartCLM s (convectiveCLM hs u (truncationCLM N (s + 1) s u)) =
+  have hB : complexRealPartCLM s (convectiveCLM hs u (truncationCLM N (s + 1) s u)) =
       convectiveCLM hs u (truncationCLM N (s + 1) s u) :=
-    realPartCLM_eq_self_iff.2 (complexConjCLM_convectiveCLM hs hc
+    complexRealPartCLM_eq_self_iff.2 (complexConjCLM_convectiveCLM hs hc
       (by rw [← truncationCLM_complexConjCLM, hc]))
   rw [clampedField, truncatedField, hr, map_add, map_neg, smul_apply,
     ← real_smul_eq_coe_smul, map_smul, ← laplacianTruncationCLM_truncatedProjection, hu,

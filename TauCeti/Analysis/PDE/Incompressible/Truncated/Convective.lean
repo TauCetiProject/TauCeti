@@ -30,8 +30,9 @@ the Fourier-truncated Euler and Navier–Stokes equations that are not Fourier m
 
 **Real fields.** Complex conjugation of the values is a real-linear isometric involution of
 `Hˢ(E; E_ℂ)` (`BesselPotentialSpace.complexConjCLM`), antiunitary for the inner product. The real
-part `R u = (u + ū) / 2` (`BesselPotentialSpace.realPartCLM`) is a projection, symmetric for the
-real inner product `Re ⟪·, ·⟫`. A field fixed by conjugation has a real continuous representative
+part `R u = (u + ū) / 2` (`BesselPotentialSpace.complexRealPartCLM`) is a projection, symmetric for
+the real inner product `Re ⟪·, ·⟫`. A field fixed by conjugation has a real continuous
+representative
 (`BesselPotentialSpace.toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq`). The Leray
 projection, the Fourier truncations and the truncated Laplacian commute with conjugation.
 
@@ -229,11 +230,11 @@ theorem re_inner_complexConjCLM_left (u v : H^{s}(E, E_ℂ)) :
 
 variable (s) in
 /-- The **real part** `R u = (u + ū) / 2` of a field `u ∈ Hˢ(E; E_ℂ)`. -/
-def realPartCLM : H^{s}(E, E_ℂ) →L[ℝ] H^{s}(E, E_ℂ) :=
+def complexRealPartCLM : H^{s}(E, E_ℂ) →L[ℝ] H^{s}(E, E_ℂ) :=
   (2⁻¹ : ℝ) • (ContinuousLinearMap.id ℝ _ + complexConjCLM s)
 
-theorem realPartCLM_apply (u : H^{s}(E, E_ℂ)) :
-    realPartCLM s u = (2⁻¹ : ℝ) • (u + complexConjCLM s u) :=
+theorem complexRealPartCLM_apply (u : H^{s}(E, E_ℂ)) :
+    complexRealPartCLM s u = (2⁻¹ : ℝ) • (u + complexConjCLM s u) :=
   (rfl)
 
 /-- The real action on `Hˢ(E; E_ℂ)` is restricted from the complex one. The two agree only up to
@@ -241,32 +242,32 @@ definitional unfolding, which `rw` does not see. -/
 theorem real_smul_eq_coe_smul (a : ℝ) (u : H^{s}(E, E_ℂ)) : a • u = (a : ℂ) • u :=
   (Complex.coe_smul a u).symm
 
-theorem complexConjCLM_realPartCLM (u : H^{s}(E, E_ℂ)) :
-    complexConjCLM s (realPartCLM s u) = realPartCLM s u := by
-  rw [realPartCLM_apply, map_smul, map_add, complexConjCLM_complexConjCLM, add_comm]
+theorem complexConjCLM_complexRealPartCLM (u : H^{s}(E, E_ℂ)) :
+    complexConjCLM s (complexRealPartCLM s u) = complexRealPartCLM s u := by
+  rw [complexRealPartCLM_apply, map_smul, map_add, complexConjCLM_complexConjCLM, add_comm]
 
 /-- A field is its own real part exactly when it is fixed by conjugation. -/
-theorem realPartCLM_eq_self_iff {u : H^{s}(E, E_ℂ)} :
-    realPartCLM s u = u ↔ complexConjCLM s u = u := by
+theorem complexRealPartCLM_eq_self_iff {u : H^{s}(E, E_ℂ)} :
+    complexRealPartCLM s u = u ↔ complexConjCLM s u = u := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← h, complexConjCLM_realPartCLM]
-  · rw [realPartCLM_apply, h, real_smul_eq_coe_smul, ← two_smul ℂ u, smul_smul]
+  · rw [← h, complexConjCLM_complexRealPartCLM]
+  · rw [complexRealPartCLM_apply, h, real_smul_eq_coe_smul, ← two_smul ℂ u, smul_smul]
     norm_num
 
-theorem realPartCLM_realPartCLM (u : H^{s}(E, E_ℂ)) :
-    realPartCLM s (realPartCLM s u) = realPartCLM s u :=
-  realPartCLM_eq_self_iff.2 (complexConjCLM_realPartCLM u)
+theorem complexRealPartCLM_complexRealPartCLM (u : H^{s}(E, E_ℂ)) :
+    complexRealPartCLM s (complexRealPartCLM s u) = complexRealPartCLM s u :=
+  complexRealPartCLM_eq_self_iff.2 (complexConjCLM_complexRealPartCLM u)
 
 /-- The real part is symmetric for the real inner product `Re ⟪·, ·⟫`. -/
-theorem re_inner_realPartCLM_left (u v : H^{s}(E, E_ℂ)) :
-    (⟪realPartCLM s u, v⟫_ℂ).re = (⟪u, realPartCLM s v⟫_ℂ).re := by
-  rw [realPartCLM_apply, realPartCLM_apply, real_smul_eq_coe_smul, real_smul_eq_coe_smul,
-    inner_smul_left, inner_smul_right, Complex.conj_ofReal, Complex.re_ofReal_mul,
-    Complex.re_ofReal_mul, inner_add_left, inner_add_right, Complex.add_re, Complex.add_re,
-    re_inner_complexConjCLM_left]
+theorem re_inner_complexRealPartCLM_left (u v : H^{s}(E, E_ℂ)) :
+    (⟪complexRealPartCLM s u, v⟫_ℂ).re = (⟪u, complexRealPartCLM s v⟫_ℂ).re := by
+  rw [complexRealPartCLM_apply, complexRealPartCLM_apply, real_smul_eq_coe_smul,
+    real_smul_eq_coe_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal,
+    Complex.re_ofReal_mul, Complex.re_ofReal_mul, inner_add_left, inner_add_right, Complex.add_re,
+    Complex.add_re, re_inner_complexConjCLM_left]
 
-theorem norm_realPartCLM_apply_le (u : H^{s}(E, E_ℂ)) : ‖realPartCLM s u‖ ≤ ‖u‖ := by
-  rw [realPartCLM_apply, real_smul_eq_coe_smul, norm_smul, Complex.norm_real,
+theorem norm_complexRealPartCLM_apply_le (u : H^{s}(E, E_ℂ)) : ‖complexRealPartCLM s u‖ ≤ ‖u‖ := by
+  rw [complexRealPartCLM_apply, real_smul_eq_coe_smul, norm_smul, Complex.norm_real,
     Real.norm_of_nonneg (by norm_num)]
   calc 2⁻¹ * ‖u + complexConjCLM s u‖ ≤ 2⁻¹ * (‖u‖ + ‖u‖) := by
         gcongr
@@ -276,11 +277,11 @@ theorem norm_realPartCLM_apply_le (u : H^{s}(E, E_ℂ)) : ‖realPartCLM s u‖ 
 /-! ### Operators commuting with conjugation -/
 
 /-- A complex-linear map commuting with conjugation commutes with the real part. -/
-theorem map_realPartCLM {L : H^{s}(E, E_ℂ) →L[ℂ] H^{r}(E, E_ℂ)}
+theorem map_complexRealPartCLM {L : H^{s}(E, E_ℂ) →L[ℂ] H^{r}(E, E_ℂ)}
     (hL : ∀ u, L (complexConjCLM s u) = complexConjCLM r (L u)) (u : H^{s}(E, E_ℂ)) :
-    L (realPartCLM s u) = realPartCLM r (L u) := by
-  rw [realPartCLM_apply, realPartCLM_apply, real_smul_eq_coe_smul, real_smul_eq_coe_smul, map_smul,
-    map_add, hL]
+    L (complexRealPartCLM s u) = complexRealPartCLM r (L u) := by
+  rw [complexRealPartCLM_apply, complexRealPartCLM_apply, real_smul_eq_coe_smul,
+    real_smul_eq_coe_smul, map_smul, map_add, hL]
 
 theorem truncationCLM_complexConjCLM (N : ℝ) (u : H^{s}(E, E_ℂ)) :
     truncationCLM N r s (complexConjCLM s u) = complexConjCLM r (truncationCLM N r s u) :=
