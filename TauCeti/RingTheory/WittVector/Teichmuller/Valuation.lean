@@ -7,10 +7,8 @@ module
 
 public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-import Mathlib.RingTheory.Valuation.ExtendToLocalization
 import Mathlib.RingTheory.Valuation.Integers
-import Mathlib.RingTheory.Valuation.Quotient
+import TauCeti.RingTheory.Valuation.ResidueField
 import TauCeti.RingTheory.WittVector.Teichmuller.Basic
 
 /-!
@@ -31,7 +29,8 @@ valuation of `A`, as in Česnavičius–Scholze's integral approximation lemma.
 
 Over the ring of integers of a valued field the bounds describe the ideals `([c], p ^ (N + 1))`
 (`Valuation.Integers.mem_span_teichmuller_pow_iff`). For general `R` they are moved to the residue
-field `K` of the support of `w`, where `w` extends to a valuation. Once the coordinates of `x` with
+field `K` of the support of `w`, where `w` extends to a valuation
+(`Valuation.residueFieldValuation`). Once the coordinates of `x` with
 `n ≤ N` are bounded by an attained value `w(c)` and the higher ones are discarded, the image of
 `x` in `W(K)` is `[c]` times a Witt vector whose Witt coordinates lie in the valuation ring of `K`,
 and such Witt vectors form a subring of `W(K)`.
@@ -41,6 +40,8 @@ and such Witt vectors form a subring of `W(K)`.
 * `WittVector.valuation_teichmullerCoeff_add_le`: the ultrametric inequality for Teichmüller
   coordinates.
 * `WittVector.valuation_teichmullerCoeff_mul_le`: submultiplicativity for Teichmüller coordinates.
+* `WittVector.exists_max_valuation_teichmullerCoeff`: among the Teichmüller coordinates with index
+  at most `n`, some has the largest value.
 
 ## References
 
@@ -57,37 +58,23 @@ variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R] [CharP R p] [Per
 
 local notation "𝕎" => WittVector p
 
-/-- The valuation induced by `w` on the residue field of its support. -/
-private noncomputable def residueValuation : Valuation w.supp.ResidueField Γ₀ :=
-  (w.onQuot le_rfl).extendToLocalization (S := nonZeroDivisors (R ⧸ w.supp))
-    (fun _ hs ↦ by
-      rw [Ideal.mem_primeCompl_iff, Valuation.supp_quot_supp]
-      exact nonZeroDivisors.ne_zero hs) _
-
-private theorem residueValuation_algebraMap (r : R) :
-    residueValuation w (algebraMap R w.supp.ResidueField r) = w r := by
-  rw [IsScalarTower.algebraMap_apply R (R ⧸ w.supp), residueValuation,
-    Valuation.extendToLocalization_apply_map_apply]
-  exact DFunLike.congr_fun (w.onQuot_comap_eq le_rfl) r
-
 omit [CharP R p] [PerfectRing R p] in
 /-- The Witt vectors over the residue field whose Witt coordinates lie in the valuation ring are
 those coming from Witt vectors over the valuation ring. -/
 private theorem mem_range_iff {y : 𝕎 w.supp.ResidueField} :
-    y ∈ (map (residueValuation w).integer.subtype).range ↔
-      ∀ n, residueValuation w (y.coeff n) ≤ 1 := by
+    y ∈ (map (w.residueFieldValuation rfl).integer.subtype).range ↔
+      ∀ n, w.residueFieldValuation rfl (y.coeff n) ≤ 1 := by
   refine ⟨?_, fun h ↦ ⟨mk p fun n ↦ ⟨y.coeff n, h n⟩, ext fun n ↦ ?_⟩⟩
   · rintro ⟨z, rfl⟩ n
     rw [map_coeff]
     exact (z.coeff n).property
-  · rw [map_coeff, coeff_mk]
-    rfl
+  · rw [map_coeff, coeff_mk, Subring.coe_subtype]
 
 /-- If every Teichmüller coordinate of `x` has value at most `w c`, then the image of `x` over the
 residue field is `[c]` times a Witt vector over the valuation ring. -/
 private theorem exists_map_eq_teichmuller_mul {x : 𝕎 R} {c : R}
     (hx : ∀ n, w (x.teichmullerCoeff n) ≤ w c) :
-    ∃ y ∈ (map (residueValuation w).integer.subtype).range,
+    ∃ y ∈ (map (w.residueFieldValuation rfl).integer.subtype).range,
       map (algebraMap R w.supp.ResidueField) x =
         teichmuller p (algebraMap R w.supp.ResidueField c) * y := by
   set ψ := algebraMap R w.supp.ResidueField
@@ -97,36 +84,38 @@ private theorem exists_map_eq_teichmuller_mul {x : 𝕎 R} {c : R}
     exact pow_le_pow_left' (hx n) _
   by_cases hc : ψ c = 0
   · -- then `w c = 0`, and every Witt coordinate of `x` lies in the support of `w`
-    have hwc : w c = 0 := by rw [← residueValuation_algebraMap, hc, map_zero]
+    have hwc : w c = 0 := by rw [← Valuation.residueFieldValuation_algebraMap w rfl, hc, map_zero]
     refine ⟨0, zero_mem _, ext fun n ↦ ?_⟩
-    rw [map_coeff, mul_zero, zero_coeff, ← (residueValuation w).zero_iff,
-      residueValuation_algebraMap]
+    rw [map_coeff, mul_zero, zero_coeff, ← (w.residueFieldValuation rfl).zero_iff,
+      Valuation.residueFieldValuation_algebraMap]
     simpa [hwc, hp.out.ne_zero] using hcoeff n
   · refine ⟨teichmuller p (ψ c)⁻¹ * map ψ x, (mem_range_iff w).mpr fun n ↦ ?_, ?_⟩
     · rw [teichmuller_mul_coeff, map_coeff, map_mul, map_pow, Valuation.map_inv,
-        residueValuation_algebraMap, residueValuation_algebraMap, inv_pow]
+        Valuation.residueFieldValuation_algebraMap, Valuation.residueFieldValuation_algebraMap,
+        inv_pow]
       have hwc : w c ^ p ^ n ≠ 0 := by
-        rw [← residueValuation_algebraMap w, ← map_pow]
-        exact (residueValuation w).ne_zero_iff.mpr (pow_ne_zero _ hc)
+        rw [← Valuation.residueFieldValuation_algebraMap w rfl, ← map_pow]
+        exact (w.residueFieldValuation rfl).ne_zero_iff.mpr (pow_ne_zero _ hc)
       exact inv_mul_le_one₀ (pos_iff_ne_zero.mpr hwc) |>.mpr (hcoeff n)
     · rw [← mul_assoc, ← map_mul, mul_inv_cancel₀ hc, map_one, one_mul]
 
 /-- Conversely, if the image of `z` over the residue field is `[c]` times a Witt vector over the
 valuation ring, then every Teichmüller coordinate of `z` has value at most `w c`. -/
 private theorem valuation_teichmullerCoeff_le_of_map_eq {z : 𝕎 R} {c : R}
-    {y : 𝕎 w.supp.ResidueField} (hy : y ∈ (map (residueValuation w).integer.subtype).range)
+    {y : 𝕎 w.supp.ResidueField}
+    (hy : y ∈ (map (w.residueFieldValuation rfl).integer.subtype).range)
     (h : map (algebraMap R w.supp.ResidueField) z =
       teichmuller p (algebraMap R w.supp.ResidueField c) * y) (n : ℕ) :
     w (z.teichmullerCoeff n) ≤ w c := by
   have hn := congrArg (coeff · n) h
   simp only [map_coeff, teichmuller_mul_coeff] at hn
   rw [← pow_le_pow_iff_left₀ zero_le zero_le (pow_ne_zero n hp.out.ne_zero), ← map_pow,
-    teichmullerCoeff_pow, ← residueValuation_algebraMap, hn, map_mul, map_pow,
-    residueValuation_algebraMap]
+    teichmullerCoeff_pow, ← Valuation.residueFieldValuation_algebraMap w rfl, hn, map_mul, map_pow,
+    Valuation.residueFieldValuation_algebraMap]
   exact mul_le_of_le_one_right' ((mem_range_iff w).mp hy n)
 
 /-- Some Teichmüller coordinate with index at most `n` has the largest value among them. -/
-private theorem exists_max_valuation_teichmullerCoeff (x : 𝕎 R) (n : ℕ) :
+theorem exists_max_valuation_teichmullerCoeff (x : 𝕎 R) (n : ℕ) :
     ∃ i ≤ n, ∀ j ≤ n, w (x.teichmullerCoeff j) ≤ w (x.teichmullerCoeff i) := by
   obtain ⟨i, hi, hmax⟩ := (Finset.Iic n).exists_max_image (fun j ↦ w (x.teichmullerCoeff j))
     ⟨0, Finset.mem_Iic.mpr n.zero_le⟩

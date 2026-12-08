@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Valuation
-public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.WittVector.Teichmuller.Valuation
 import TauCeti.RingTheory.WittVector.Units
@@ -40,8 +39,6 @@ stays constant. Then `a - xₘ♯ = p θ(sₘ)`, and `θ` respects such bounds f
 
 ## Main results
 
-* `Valuation.map_fontaineTheta_le`: for `v` continuous for the `p`-adic topology, a bound on the
-  values of the sharps of the Teichmüller coordinates of `z ∈ W(A♭)` bounds `v(θ z)`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_valuation_sub_untilt_le`: the approximation
   lemma for valuations continuous for the `p`-adic topology.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.exists_approximation`: the approximation lemma for
@@ -61,44 +58,6 @@ open Ideal WittVector
 
 universe u
 
-namespace Valuation
-
-variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (span {(p : A)}) A] {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
-  {v : Valuation A Γ₀}
-
-omit [Fact p.Prime] [Fact ¬IsUnit (p : A)] [IsAdicComplete (span {(p : A)}) A] in
-/-- A valuation with nontrivial values that is continuous for the `p`-adic topology takes a value
-smaller than `1` at `p`. -/
-private theorem map_natCast_lt_one [Nontrivial Γ₀]
-    (hv : ∀ b : A, v b ≠ 0 → ∃ n : ℕ, ∀ c : A, v ((p : A) ^ n * c) < v b) : v p < 1 := by
-  obtain ⟨n, hn⟩ := hv 1 (by simp)
-  have hpn : v p ^ n < 1 := by simpa using hn 1
-  by_contra! h
-  exact (one_le_pow_of_one_le' h n).not_gt hpn
-
-/-- **`θ` respects bounds on Teichmüller coordinates.** Let `v` be a valuation on `A` continuous
-for the `p`-adic topology. If the Teichmüller coordinates `zₙ` of `z ∈ W(A♭)` satisfy
-`v(zₙ♯) ≤ γ` for all `n`, then `v(θ z) ≤ γ`. -/
-theorem map_fontaineTheta_le
-    (hv : ∀ b : A, v b ≠ 0 → ∃ n : ℕ, ∀ c : A, v ((p : A) ^ n * c) < v b)
-    {z : WittVector p (PreTilt A p)} {γ : Γ₀} (hz : ∀ n, v (z.teichmullerCoeff n).untilt ≤ γ) :
-    v (fontaineTheta A p z) ≤ γ := by
-  by_contra! hlt
-  -- `θ z` is a finite sum of terms `zᵢ♯ pⁱ` of value at most `γ`, up to a multiple of `p ^ n`
-  -- whose value is smaller than `v (θ z)`
-  obtain ⟨n, hn⟩ := hv _ (zero_le.trans_lt hlt).ne'
-  obtain ⟨b, hb⟩ := exists_eq_sum_teichmullerCoeff_add_pow_mul z n
-  refine (max_lt hlt (hn (fontaineTheta A p b))).not_ge ?_
-  conv_lhs => rw [hb]
-  rw [map_add, map_sum, map_mul, map_pow, map_natCast]
-  refine (v.map_add _ _).trans (max_le_max (v.map_sum_le fun i _ ↦ ?_) le_rfl)
-  rw [map_mul, map_pow, map_natCast, fontaineTheta_teichmuller, map_mul, map_pow]
-  have : Nontrivial Γ₀ := nontrivial_of_lt _ _ hlt
-  exact (mul_le_of_le_one_right' (pow_le_one' (map_natCast_lt_one hv).le _)).trans (hz i)
-
-end Valuation
-
 namespace TauCeti.Perfectoid.IsIntegralPerfectoid
 
 variable {p : ℕ} [hp : Fact p.Prime] {A : Type*} [CommRing A] [IsIntegralPerfectoid p A]
@@ -116,7 +75,7 @@ private theorem exists_untilt_eq_neg_mul :
       teichmullerCoeff_pow]
     simpa using isDistinguished_iff.mp hξ
   · have h0 : fontaineTheta A p ξ = 0 := RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ)
-    rw [hξu, map_add, map_mul, map_natCast, fontaineTheta_teichmuller] at h0
+    rw [hξu, fontaineTheta_teichmuller_add_natCast_mul] at h0
     exact eq_neg_of_add_eq_zero_left h0
 
 /-- One step of the approximation: from a lift `z = [x] + p s` of an element of `A`, the lift
@@ -137,8 +96,8 @@ private theorem exists_fontaineTheta_eq (z : WittVector p (PreTilt A p)) :
     fun Γ₀ _ v hv hle γ hz ↦ ?_⟩
   · have hinv : fontaineTheta A p u * fontaineTheta A p ↑hu.unit⁻¹ = 1 := by
       rw [← map_mul, hu.mul_val_inv, map_one]
-    have hθz := congrArg (fontaineTheta A p) hzs
-    simp only [map_add, map_mul, map_natCast, fontaineTheta_teichmuller] at hθz
+    have hθz : fontaineTheta A p z = (z.teichmullerCoeff 0).untilt + p * fontaineTheta A p s := by
+      rw [← fontaineTheta_teichmuller_add_natCast_mul, ← hzs]
     simp only [t, map_add, map_mul, map_neg, fontaineTheta_teichmuller, hP, hθz]
     linear_combination (p * fontaineTheta A p s) * hinv
   set w := v.preTilt hv
@@ -218,8 +177,8 @@ theorem exists_valuation_sub_untilt_le (a : A) (m : ℕ) :
   obtain ⟨s, hzs, hs⟩ := exists_eq_teichmuller_add_natCast_mul z
   refine ⟨z.teichmullerCoeff 0, fun Γ₀ _ v hv hle ↦ ?_⟩
   -- `a - a'♯ = p θ(s)`, and the Teichmüller coordinates of `s` are those of `z`, shifted
-  have hθz := congrArg (fontaineTheta A p) hzs
-  simp only [map_add, map_mul, map_natCast, fontaineTheta_teichmuller] at hθz
+  have hθz : fontaineTheta A p z = (z.teichmullerCoeff 0).untilt + p * fontaineTheta A p s := by
+    rw [← fontaineTheta_teichmuller_add_natCast_mul, ← hzs]
   rw [hθz, add_sub_cancel_left, map_mul]
   refine mul_le_mul_right (Valuation.map_fontaineTheta_le hv fun n ↦ ?_) _
   simpa only [Valuation.preTilt_apply, hs] using hz Γ₀ v hv hle (n + 1)
