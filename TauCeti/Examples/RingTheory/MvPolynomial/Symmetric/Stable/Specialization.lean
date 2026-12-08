@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
 
 /-!
@@ -37,22 +36,6 @@ section OneElement
 
 variable {R : Type*} [CommRing R] {A : Type*} [CommRing A] [Algebra R A]
 
-/-- An evaluation at `d` elements sends `eₙ` to `0` for `n > d`. -/
-theorem eval_of_stableEsymm_of_lt {d n : ℕ} (a : Fin d → A) (h : d < n) :
-    eval R a (of _ n (stableEsymm R n)) = 0 := by
-  rw [eval_of, coe_stableSymmetricProj_stableEsymm,
-    MvPolynomial.esymm_eq_zero_of_card_lt (by simpa using h), map_zero]
-
-/-- The evaluation at one element `x` sends `hₙ` to `xⁿ`. -/
-theorem eval_single_of_stableHsymm (x : A) (n : ℕ) :
-    eval R ![x] (of _ n (stableHsymm R n)) = x ^ n := by
-  rw [eval_of, coe_stableSymmetricProj_stableHsymm, hsymm, Fintype.sum_unique,
-    map_multiset_prod, Multiset.map_map]
-  have : ((aeval (R := R) ![x]) ∘ X : Fin 1 → A) = fun _ => x := funext fun i => by
-    rw [Function.comp_apply, aeval_X, Subsingleton.elim i 0, Matrix.cons_val_zero]
-  rw [this, Multiset.map_const', Multiset.prod_replicate]
-  exact congrArg (x ^ ·) (default : Sym (Fin 1) n).property
-
 /-- The inverse of the evaluation at one element `x` sends `h₁` to `-x`. -/
 example (x : A) : (toConv (eval R ![x]))⁻¹ (of _ 1 (stableHsymm R 1)) = -x := by
   simp
@@ -65,8 +48,8 @@ example (x : A) {n : ℕ} (hn : 2 ≤ n) :
 
 /-- The inverse of the evaluation at one element `x` sends `eₙ` to `(-x)ⁿ`. -/
 example (x : A) (n : ℕ) : (toConv (eval R ![x]))⁻¹ (of _ n (stableEsymm R n)) = (-x) ^ n := by
-  rw [convInv_apply_of_stableEsymm, ofConv_toConv, eval_single_of_stableHsymm, Algebra.smul_def,
-    map_pow, map_neg, map_one, neg_pow x]
+  rw [convInv_apply_of_stableEsymm, ofConv_toConv, eval_single_of_stableHsymm]
+  simp [Algebra.smul_def, neg_pow x]
 
 /-- Over a domain, the inverse of the evaluation at a nonzero element `x` is not the evaluation at
 any finite family: an evaluation at `d` elements sends `e_(d + 1)` to `0`, while the inverse sends
@@ -96,7 +79,7 @@ Newton's identities. -/
 theorem liftPsum_single_zero_one_of_stableEsymm (n : ℕ) :
     liftPsum ℚ (Pi.single 0 (1 : ℚ)) (of _ n (stableEsymm ℚ n)) = 1 / n.factorial := by
   induction n with
-  | zero => simp [stableEsymm_zero, of_stableSymmetricOne]
+  | zero => simp
   | succ n ih =>
     have h := congrArg (liftPsum ℚ (Pi.single 0 (1 : ℚ))) (mul_of_stableEsymm_eq_sum ℚ n)
     rw [map_mul, map_sum, sum_eq_single (n, 0) (fun p hp hne => ?_) (by simp)] at h

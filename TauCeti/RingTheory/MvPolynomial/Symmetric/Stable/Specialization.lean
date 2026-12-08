@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HopfAlgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Omega
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 
 /-!
 # Specializations of the symmetric functions and their convolution
@@ -58,6 +59,8 @@ for every `n`.
 
 * `TauCeti.SymmetricFunction.eval_comp_perm`, `TauCeti.SymmetricFunction.eval_snoc_zero`: the
   evaluation is invariant under permutations and under adjoining a zero.
+* `TauCeti.SymmetricFunction.eval_of_stableEsymm_of_lt`: an evaluation at `d` elements kills `eₙ`
+  for `n > d`.
 * `TauCeti.SymmetricFunction.toConv_eval_elim0`: the evaluation at the empty family is the identity
   of the convolution group.
 * `TauCeti.SymmetricFunction.toConv_eval_mul_toConv_eval`: `eval_a ∗ eval_b = eval_(a, b)`.
@@ -203,6 +206,17 @@ theorem eval_snoc_zero {d : ℕ} (a : Fin d → A) :
       exact congrArg (Fin.snoc · 0) (funext (aeval_X a))
     rw [eval_apply, eval_apply, ← aeval_snoc_zero_specialization d x, comp_aeval_apply, h]
 
+/-- **An evaluation at `d` elements kills `eₙ` for `n > d`.** -/
+theorem eval_of_stableEsymm_of_lt {d n : ℕ} (a : Fin d → A) (h : d < n) :
+    eval R a (DirectSum.of _ n (stableEsymm R n)) = 0 := by
+  rw [eval_of, coe_stableSymmetricProj_stableEsymm,
+    MvPolynomial.esymm_eq_zero_of_card_lt (by simpa using h), map_zero]
+
+/-- The evaluation at one element `x` sends `hₙ` to `xⁿ`. -/
+theorem eval_single_of_stableHsymm (x : A) (n : ℕ) :
+    eval R ![x] (DirectSum.of _ n (stableHsymm R n)) = x ^ n := by
+  simp [hsymm, Fin.fin_one_eq_zero]
+
 end Eval
 
 /-! ### The convolution group of specializations -/
@@ -254,8 +268,9 @@ theorem toConv_eval_mul_toConv_eval {d e : ℕ} (a : Fin d → A) (b : Fin e →
       simp [eval_apply, aeval_rename, Function.comp_def]
   have happend : Sum.elim a b ∘ finSumFinEquiv.symm = Fin.append a b :=
     funext fun i => Fin.addCases (fun i => by simp) (fun i => by simp) i
-  rw [AlgHom.convMul_apply, ofConv_toConv, ofConv_toConv, ofConv_toConv, ← hsplit,
-    AlgHom.comp_apply, splitSpecialization_comul, aeval_rename, happend, eval_apply]
+  simp only [AlgHom.convMul_apply]
+  rw [← hsplit, AlgHom.comp_apply, splitSpecialization_comul]
+  simp [eval_apply, aeval_rename, happend]
 
 end Convolution
 
@@ -302,7 +317,7 @@ noncomputable def hsymmSeriesHom : WithConv (SymmetricFunction R →ₐ[R] A) �
   map_one' := PowerSeries.ext fun n => by
     rw [PowerSeries.coeff_mk, AlgHom.convOne_apply, PowerSeries.coeff_one]
     rcases eq_or_ne n 0 with rfl | hn
-    · simp [stableHsymm_zero]
+    · simp
     · simp [hn]
   map_mul' φ ψ := PowerSeries.ext fun n => by
     rw [PowerSeries.coeff_mk, convMul_apply_of_stableHsymm, PowerSeries.coeff_mul]
@@ -323,8 +338,8 @@ theorem coeff_hsymmSeriesHom (φ : WithConv (SymmetricFunction R →ₐ[R] A)) (
 @[simp]
 theorem constantCoeff_hsymmSeriesHom (φ : WithConv (SymmetricFunction R →ₐ[R] A)) :
     PowerSeries.constantCoeff (hsymmSeriesHom R A φ) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_hsymmSeriesHom, stableHsymm_zero,
-    of_stableSymmetricOne, map_one]
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_hsymmSeriesHom, of_stableHsymm_zero,
+    map_one]
 
 /-- A specialization is determined by its generating series. -/
 theorem hsymmSeriesHom_injective : Function.Injective (hsymmSeriesHom R A) := fun φ ψ h =>
@@ -339,8 +354,7 @@ theorem exists_hsymmSeriesHom_eq {f : A⟦X⟧} (hf : PowerSeries.constantCoeff 
   rw [coeff_hsymmSeriesHom]
   cases n with
   | zero =>
-    rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hf, stableHsymm_zero, of_stableSymmetricOne]
-    exact map_one _
+    rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, hf, of_stableHsymm_zero, map_one]
   | succ r => exact liftHsymm_apply_of_stableHsymm _ r
 
 variable (R A) in
