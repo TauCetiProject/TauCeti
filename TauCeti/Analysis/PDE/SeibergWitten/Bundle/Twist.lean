@@ -52,10 +52,12 @@ on a symplectic four-manifold:
   (`quadraticTwoForm_twist_halfSpinorBundleTwistEquiv_symm_canonicalSpinor_tmul`);
 * for a unit model spinor, write `ψ = u₀ ⊗ α + β` with `α ∈ E_x` the `E`-component of `ψ` and
   `β = P_β ψ`, so that `P_α ψ = u₀ ⊗ α`
-  (`TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply`). Since the
-  comparison `W⁺(s ⊗ E)_x ≃ W⁺(s)_x ⊗ E_x` is isometric on pure tensors
-  (`TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`), this splitting is
-  orthogonal, `‖ψ‖² = ‖α‖² + ‖β‖²`
+  (`TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply`). The splitting
+  is orthogonal, since `P_β` is self-adjoint and kills `u₀ ⊗ E`
+  (`cliffordProjection_twist_neg_kahlerForm_halfSpinorBundleTwistEquiv_symm_canonicalSpinor_tmul`),
+  and the comparison `W⁺(s ⊗ E)_x ≃ W⁺(s)_x ⊗ E_x` is isometric on pure tensors
+  (`TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`), so
+  `‖ψ‖² = ‖α‖² + ‖β‖²`
   (`norm_sq_eq_norm_fst_canonicalHalfSpinorTwistEquivProd_sq_add_norm_sq`), and the
   `ω`-component of the quadratic two-form is `⟪q(ψ), ω⟫ = (‖α‖² - ‖β‖²) / 2`
   (`TauCeti.OrthonormalFrameBundle.inner_quadraticTwoForm_twist_kahlerForm`). So the projection
@@ -98,8 +100,6 @@ and is in `TauCeti.Topology.VectorBundle.SpinStructure.AlmostComplex.Twist`. The
 * `TauCeti.OrthonormalFrameBundle.cliffordProjection_twist_kahlerForm_apply_eq_self_iff`: a
   positive spinor of the twist lies on its canonical line exactly when its `K⁻¹ ⊗ E`-component
   vanishes.
-* `TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`: `‖φ ⊗ ε‖ = ‖φ‖ ‖ε‖` for
-  the half-spinors of any twist.
 * `norm_sq_eq_norm_fst_canonicalHalfSpinorTwistEquivProd_sq_add_norm_sq`,
   `TauCeti.OrthonormalFrameBundle.inner_quadraticTwoForm_twist_kahlerForm`,
   `starProjection_quadraticTwoForm_twist_sqrt_smul_sub_smul`: the norm, the `ω`-component of `q`
@@ -211,20 +211,6 @@ theorem quadraticTwoForm_twist_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCSt
     Submodule.coe_smul, map_smul] at h
   exact (congrArg _ (halfSpinorBundleTwistEquiv_symm_tmul L o hQ b ρ hρ 1 s p q φ a)).trans
     (h.trans (by rw [AssociatedBundle.norm_mk, quadraticTwoForm_mk]))
-
-/-- **The comparison of a twist is isometric on pure tensors**: under
-`W⁺(s.twist L)_x ≃ W⁺(s)_x ⊗ E_x`, `‖φ ⊗ ε‖ = ‖φ‖ ‖ε‖`. -/
-@[simp]
-theorem norm_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F E 4) {x : X}
-    (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) (ε : AssociatedBundle Circle L ℂ x) :
-    ‖(τ s x).symm (φ ⊗ₜ[ℂ] ε)‖ = ‖φ‖ * ‖ε‖ := by
-  obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
-  obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk ε
-  rw [halfSpinorBundleTwistEquiv_symm_tmul]
-  -- The half-spinor bundles are associated bundles, whose frames are isometries.
-  exact (AssociatedBundle.norm_mk (G := SpinC) _ (a • φ)).trans <| by
-    rw [norm_smul, mul_comm]
-    exact congrArg₂ (· * ·) (AssociatedBundle.norm_mk _ _).symm (AssociatedBundle.norm_mk _ _).symm
 
 end TauCeti.SpinCStructure
 
@@ -649,22 +635,10 @@ theorem starProjection_quadraticTwoForm_twist_sqrt_smul_sub_smul {r : ℝ} (hr :
       (r / 4 * (‖((σ' x) ψ).1‖ ^ 2 -
         ‖((𝔰).twist L).cliffordProjection o hQ b ρ hρ x (-Jx.kahlerForm) ψ‖ ^ 2 - 1)) •
           Jx.kahlerForm := by
-  -- The Kähler two-vector of the rank-four fibre has `‖ω‖² = 2`.
-  have h4 : finrank ℝ (E x) = 4 := hF ▸ ((trivializationAt F E x).continuousLinearEquivAt ℝ x
-    (mem_baseSet_trivializationAt F E x)).toLinearEquiv.finrank_eq
-  have hω₂ : ‖Jx.kahlerForm‖ ^ 2 = 2 := by
-    rw [AlmostComplexStructure.norm_kahlerForm_sq
-      (fun v w ↦ by rw [hJx, hJx, LinearIsometryEquiv.inner_map_map]), h4]
-    norm_num
-  rw [Submodule.starProjection_singleton, real_inner_comm, inner_sub_left,
-    SpinCStructure.quadraticTwoForm_smul (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ),
-    real_inner_smul_left, real_inner_smul_left,
-    inner_quadraticTwoForm_twist_kahlerForm (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx,
-    real_inner_self_eq_norm_sq, hω₂, Complex.norm_real, Real.norm_eq_abs, sq_abs,
-    Real.sq_sqrt hr]
-  congr 1
-  simp only [RCLike.ofReal_real_eq_id, id_eq]
-  ring
+  rw [SpinCStructure.starProjection_quadraticTwoForm_sqrt_smul_sub_smul _
+      (norm_kahlerForm_sq_eq_two hF hJx) hr,
+    cliffordProjection_twist_kahlerForm_apply (G := G) hJc hrank hω hu₀ L hJV hu hu₁ hωV hJx,
+    SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul, norm_canonicalSpinor, hu₁, one_mul]
 
 end Projection
 
