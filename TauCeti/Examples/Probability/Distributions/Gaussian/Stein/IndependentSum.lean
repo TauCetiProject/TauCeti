@@ -50,11 +50,11 @@ example [Nonempty ι] {ε : ι → Ω → ℝ} (hindep : iIndepFun ε P)
     ring
   have hs3 : √n ^ 3 = n * √n := by rw [pow_succ, Real.sq_sqrt hn.le]
   have h1 (i : ι) : ∫ ω, ε i ω / √n ∂P = 0 := by
-    rw [hint (fun x => x / √n) i]
-    ring
+    rw [integral_div, (hε i).integral_rademacherMeasure, zero_div]
   have h2 (i : ι) : ∫ ω, (ε i ω / √n) ^ 2 ∂P = 1 / n := by
-    rw [hint (fun x => (x / √n) ^ 2) i, div_pow, div_pow, neg_sq, Real.sq_sqrt hn.le]
-    ring
+    simp_rw [div_pow]
+    rw [integral_div, (hε i).integral_pow_rademacherMeasure 2, Real.sq_sqrt hn.le]
+    simp
   have h3 (i : ι) : ∫ ω, |ε i ω / √n| ∂P = 1 / √n := by
     rw [hint (fun x => |x / √n|) i]
     simp only [abs_div, abs_neg, abs_one, abs_of_pos hs]
@@ -82,17 +82,13 @@ the bound is `4 √(2/π)`, which exceeds `3`, although `Z` has law `γ` and the
 example {Z : Ω → ℝ} (hZ : HasLaw Z (gaussianReal 0 1) P) :
     2 * ∑ _i : Fin 1, (∫ ω, Z ω ^ 2 ∂P) * (∫ ω, |Z ω| ∂P) + ∑ _i : Fin 1, ∫ ω, |Z ω| ^ 3 ∂P =
       4 * √(2 / π) ∧ 3 < 4 * √(2 / π) := by
-  have hint (g : ℝ → ℝ) (hg : Continuous g) : ∫ ω, g (Z ω) ∂P = ∫ x, g x ∂gaussianReal 0 1 := by
-    simpa [Function.comp_def] using hZ.integral_comp hg.aestronglyMeasurable
-  have h2 : ∫ x, x ^ 2 ∂gaussianReal 0 1 = 1 := by
-    have := variance_fun_id_gaussianReal (μ := 0) (v := 1)
-    rw [variance_eq_integral measurable_id'.aemeasurable] at this
-    simpa [integral_id_gaussianReal] using this
-  have h3 := integral_abs_pow_three_gaussianReal 1
-  have h1 := integral_abs_gaussianReal 1
-  simp only [NNReal.coe_one, mul_one] at h1 h3
-  rw [hint _ (continuous_pow 2), hint _ continuous_abs, hint (fun x => |x| ^ 3) (by fun_prop), h1,
-    h2, h3]
+  have h1 : ∫ ω, |Z ω| ∂P = √(2 / π) := by simpa using hZ.integral_abs_sub_gaussianReal
+  have h2 : ∫ ω, Z ω ^ 2 ∂P = 1 := by simpa using hZ.integral_sq_gaussianReal
+  have h3 : ∫ ω, |Z ω| ^ 3 ∂P = 2 * √(2 / π) := by
+    rw [← Function.comp_def (f := fun x : ℝ => |x| ^ 3), hZ.integral_comp (by fun_prop),
+      integral_abs_pow_three_gaussianReal]
+    simp
+  rw [h1, h2, h3]
   refine ⟨by simp only [Finset.univ_unique, Finset.sum_singleton]; ring, ?_⟩
   -- `3 < 4 √(2/π)` amounts to `9/16 < 2/π`, that is `π < 32/9`
   have hπ : 9 / 16 < 2 / π := by

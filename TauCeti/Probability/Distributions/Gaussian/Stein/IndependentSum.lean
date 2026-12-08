@@ -73,7 +73,7 @@ variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabil
 /-- The first-order Taylor remainder of a function in the Stein class, multiplied by the increment,
 is at most the cube of the increment: `|h (f (x + h) - f x - h f′(x))| ≤ |h|³`. -/
 private theorem norm_mul_sub_sub_mul_deriv_le {f : ℝ → ℝ} (hf : f ∈ steinClass) (x h : ℝ) :
-    ‖h * (f (x + h) - f x - h * deriv f x)‖ ≤ |h| ^ 3 := by
+    ‖h * (f (x + h) - f x - h * deriv f x)‖ ≤ ‖h‖ ^ 3 := by
   rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, pow_succ', sq_abs]
   exact mul_le_mul_of_nonneg_left (abs_sub_sub_mul_deriv_le_sq hf x h) (abs_nonneg h)
 
@@ -99,7 +99,7 @@ private theorem integral_mul_comp_add_eq {f : ℝ → ℝ} (hf : f ∈ steinClas
       (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf2 _))
   have hI3 : Integrable
       (fun ω => X ω * (f (V ω + X ω) - f (V ω) - X ω * deriv f (V ω))) P := by
-    refine (hX.integrable_abs_pow (p := 3)).mono' (hX1.aestronglyMeasurable.mul ?_)
+    refine (hX.integrable_norm_pow' (p := 3)).mono' (hX1.aestronglyMeasurable.mul ?_)
       (.of_forall fun ω => norm_mul_sub_sub_mul_deriv_le hf (V ω) (X ω))
     exact ((hfd.continuous.comp_aestronglyMeasurable (hV.add hXm).aestronglyMeasurable).sub
       hfV).sub (hX1.aestronglyMeasurable.mul hDV)
@@ -143,8 +143,8 @@ private theorem abs_integral_sq_mul_integral_deriv_sub_integral_mul_le {f : ℝ 
   -- `|E[X R]| ≤ E|X|³` for the Taylor remainder `R`
   have hJ : |∫ ω, X ω * (f (V ω + X ω) - f (V ω) - X ω * deriv f (V ω)) ∂P| ≤
       ∫ ω, |X ω| ^ 3 ∂P := by
-    rw [← Real.norm_eq_abs]
-    exact norm_integral_le_of_norm_le (hX.integrable_abs_pow (p := 3))
+    simpa only [Real.norm_eq_abs] using norm_integral_le_of_norm_le
+      (hX.integrable_norm_pow' (p := 3))
       (.of_forall fun ω => norm_mul_sub_sub_mul_deriv_le hf (V ω) (X ω))
   have hA : 0 ≤ ∫ ω, X ω ^ 2 ∂P := integral_nonneg fun ω => sq_nonneg _
   rw [integral_mul_comp_add_eq hf hXV hX hV hX0]
