@@ -430,19 +430,19 @@ of the Grassmannian of `M` over `A`, through the isomorphism `A ⊗[R'] M' ≃ A
 (`IsBaseChange.grassmannianEquiv_map`). -/
 noncomputable def _root_.IsBaseChange.grassmannianEquiv :
     G(k, A ⊗[R'] M'; A) ≃ G(k, A ⊗[R] M; A) :=
-  (hf.cancelBaseChange A).grassmannianCongr
+  (hf.cancelBaseChange A A).grassmannianCongr
 
 variable {A}
 
 /-- `IsBaseChange.grassmannianEquiv` is transport along `A ⊗[R'] M' ≃ A ⊗[R] M`. -/
 theorem _root_.IsBaseChange.grassmannianEquiv_apply (N : G(k, A ⊗[R'] M'; A)) :
-    hf.grassmannianEquiv A N = (hf.cancelBaseChange A).grassmannianCongr N := by
+    hf.grassmannianEquiv A N = (hf.cancelBaseChange A A).grassmannianCongr N := by
   rw [IsBaseChange.grassmannianEquiv]
 
 @[simp]
 theorem _root_.IsBaseChange.toSubmodule_grassmannianEquiv (N : G(k, A ⊗[R'] M'; A)) :
     (hf.grassmannianEquiv A N).toSubmodule =
-      N.toSubmodule.map (hf.cancelBaseChange A).toLinearMap :=
+      N.toSubmodule.map (hf.cancelBaseChange A A).toLinearMap :=
   LinearEquiv.toSubmodule_grassmannianCongr_apply _ N
 
 variable {B : Type w} [CommRing B] [Algebra R B] [Algebra R' B] [IsScalarTower R R' B]

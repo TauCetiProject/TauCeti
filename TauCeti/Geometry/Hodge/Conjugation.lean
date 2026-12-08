@@ -1040,7 +1040,8 @@ theorem isBaseChange_tensorLatticeMap (hℂ : IsBaseChange ℂ ιℂ) (h'ℂ : I
 theorem tensorLatticeMap_injective [Module.Flat ℤ (V ⊗[ℤ] V')]
     (hℂ : IsBaseChange ℂ ιℂ)
     (h'ℂ : IsBaseChange ℂ ι'ℂ) : Function.Injective (tensorLatticeMap ιℂ ι'ℂ) :=
-  (isBaseChange_tensorLatticeMap hℂ h'ℂ).injective_of_tensorProduct_mk_injective
+  (LinearMap.injective_iff_tensorProduct_mk_injective
+    (isBaseChange_tensorLatticeMap hℂ h'ℂ).liftBaseChange_injective).mpr
     (Module.Flat.tensorProduct_mk_injective ℤ (V ⊗[ℤ] V') ℂ)
 
 /-- Lattice conjugation of a tensor product of complexifications conjugates both factors of a

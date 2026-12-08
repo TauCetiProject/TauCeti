@@ -338,7 +338,7 @@ theorem _root_.IsBaseChange.hopfIdealLocus_grassmannianEquiv (φ : R' ⊗[R] H �
       ((φ.symm.baseChange B).trans
           (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R R' H
             B)).toAlgEquiv.toLinearMap =
-        (hf.cancelBaseChange B).toLinearMap := by
+        (hf.cancelBaseChange B B).toLinearMap := by
     refine LinearMap.ext fun x ↦ ?_
     induction x using hf.tensorProduct_induction B with
     | add x y hx hy => simp only [map_add, hx, hy]
@@ -398,7 +398,7 @@ theorem hopfIdealLocus_grassmannianCongr (e : H ≃ₐc[R] H') (N : G(k, A ⊗[R
     intro h
     simp only [φ, BialgEquiv.trans_apply, Bialgebra.TensorProduct.lid_tmul, one_smul,
       CoalgHom.coe_toLinearMap, CoalgEquiv.coe_toCoalgHom, BialgEquiv.coe_toCoalgEquiv]
-  have he : hf.cancelBaseChange A = e.toLinearEquiv.baseChange R A H H' := by
+  have he : hf.cancelBaseChange A A = e.toLinearEquiv.baseChange R A H H' := by
     refine LinearEquiv.ext fun x ↦ ?_
     induction x using TensorProduct.inductionOn with
     | tmul a h =>
