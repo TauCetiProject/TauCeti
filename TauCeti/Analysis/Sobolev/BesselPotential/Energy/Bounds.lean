@@ -18,7 +18,6 @@ import TauCeti.Analysis.Sobolev.BesselPotential.TameProduct
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Linfty.Basic
-import TauCeti.MeasureTheory.Function.Lp.Postcomposition
 
 /-!
 # Bounds on the `Hˢ` energy of real fields
@@ -73,7 +72,7 @@ theorem eq_zero_of_besselEnergy_eq_zero {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (vo
 
 /-- On the Fourier side the distributional Laplacian of a real field with an `L²` gradient and an
 `L²` Laplacian `g` is multiplication by `-(2π‖ξ‖)²`. -/
-private theorem laplacian_complexificationLp_eq [FiniteDimensional ℝ X]
+private theorem laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq [FiniteDimensional ℝ X]
     {f g : Lp X 2 (volume : Measure E)} {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)}
     (hD : HasWeakFDerivOn volume ⊤ f D) (hfg : (f, g) ∈ (weakLaplacianLp E X 2).graph) :
     Δ (Lp.toTemperedDistribution ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f)) =
@@ -83,8 +82,7 @@ private theorem laplacian_complexificationLp_eq [FiniteDimensional ℝ X]
   rw [TemperedDistribution.laplacian_eq_sum b, ← LinearIsometry.toContinuousLinearMap_compLp]
   simp only [hD.lineDerivOp_toTemperedDistribution_compLp_eq (Lp.memLp D) _, Lp.toLp_coeFn,
     hV.lineDerivOp_toTemperedDistribution_compLp_eq hVm]
-  change ∑ i, Lp.toTemperedDistributionCLM (WithLp 2 (Complexification X)) volume 2 _ =
-    Lp.toTemperedDistributionCLM (WithLp 2 (Complexification X)) volume 2 _
+  simp only [← Lp.toTemperedDistributionCLM_apply]
   rw [← map_sum]
   congr 1
   refine Lp.ext ((coeFn_sum_compLp _ _).trans ?_)
@@ -102,7 +100,7 @@ theorem besselEnergy_two_le [FiniteDimensional ℝ X] {f g : Lp X 2 (volume : Me
     (hfg : (f, g) ∈ (weakLaplacianLp E X 2).graph) :
     besselEnergy 2 f ≤ 2 * ‖f‖ₑ ^ 2 + ENNReal.ofReal (2 / (2 * π) ^ 4) * ‖g‖ₑ ^ 2 := by
   have hF := (Lp.laplacian_toTemperedDistribution_eq_iff _ _).1
-    (laplacian_complexificationLp_eq hD hfg)
+    (laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq hD hfg)
   rw [← Lp.besselEnergy_zero f, ← Lp.besselEnergy_zero g, besselEnergy_def, besselEnergy_def,
     besselEnergy_def, ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_add_left' (by fun_prop)]
@@ -163,8 +161,8 @@ private theorem exists_memSobolev_component {s : ℝ} {f : Lp X 2 (volume : Meas
 omit [CompleteSpace X] in
 /-- The complexification of `P = ⟪e, f⟫ f` is the product of the complexified component `⟪e, f⟫`
 with any function equal almost everywhere to the complexification of `f`. -/
-private theorem complexificationLp_eq_smul {e : X} {f P : Lp X 2 (volume : Measure E)}
-    (hP : P =ᵐ[volume] (fun x ↦ ⟪e, f x⟫ • f x))
+private theorem compLpₗᵢ_complexificationOfRealₗᵢ_eq_smul {e : X}
+    {f P : Lp X 2 (volume : Measure E)} (hP : P =ᵐ[volume] (fun x ↦ ⟪e, f x⟫ • f x))
     {g : Lp (WithLp 2 (Complexification X)) ∞ (volume : Measure E)}
     (hg : (WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f =ᵐ[volume] g) :
     (WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume P =
@@ -220,7 +218,7 @@ private theorem exists_besselEnergy_le_mul_aux {s σ : ℝ} (hs : 0 < s)
       _ = 2 * Ct * M * N := by ring
   calc besselEnergy s P
       = ENNReal.ofReal (‖(hu.smul_of_ae_eq hs hvs hv hg).toBesselPotentialSpace‖ ^ 2) := by
-        rw [besselEnergy_def, complexificationLp_eq_smul hP hg,
+        rw [besselEnergy_def, compLpₗᵢ_complexificationOfRealₗᵢ_eq_smul hP hg,
           ← MemSobolev.ofReal_norm_toBesselPotentialSpace_sq hs.le]
     _ ≤ ENNReal.ofReal (((2 * Ct * Ce) ^ 2 + 1) * ‖hvσ.toBesselPotentialSpace‖ ^ 2 * N ^ 2) := by
         refine ENNReal.ofReal_le_ofReal ((pow_le_pow_left₀ (norm_nonneg _) hle 2).trans ?_)

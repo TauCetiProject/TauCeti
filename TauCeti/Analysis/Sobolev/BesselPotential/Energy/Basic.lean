@@ -17,7 +17,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.Homogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.MeasureTheory.Function.Lp.Postcomposition
 
 /-!
 # Smoothed Bessel kernels and the `Hˢ` energy of real fields
@@ -260,7 +259,7 @@ theorem ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ) (n : ℕ)
           Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
     ← LinearIsometry.eNorm_map ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume),
-    complexificationLp_convolutionLp, Lp.enorm_sq_eq_lintegral_fourier]
+    compLpₗᵢ_complexificationOfRealₗᵢ_convolutionLp, Lp.enorm_sq_eq_lintegral_fourier]
   refine lintegral_congr_ae ?_
   filter_upwards [coeFn_fourier_convolutionLp (integrable_gaussBesselKernel (E := E) s n)
     ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume f)] with ξ hξ
@@ -330,8 +329,8 @@ theorem besselEnergy_zero_right (s : ℝ) : besselEnergy s (0 : Lp X 2 (volume :
 
 /-- The partial derivatives of a real field with an `L²` gradient on the Fourier side:
 `∑ᵢ ‖(∂ᵢ f)^(ξ)‖² = (2π‖ξ‖)² ‖f̂(ξ)‖²` for an orthonormal basis `(bᵢ)`, with `∂ᵢ f = D bᵢ`. -/
-private theorem sum_enorm_fourier_complexificationLp_apply_sq_ae_eq {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) {f : Lp X 2 (volume : Measure E)}
+private theorem sum_enorm_fourier_compLpₗᵢ_complexificationOfRealₗᵢ_apply_sq_ae_eq {ι : Type*}
+    [Fintype ι] (b : OrthonormalBasis ι ℝ E) {f : Lp X 2 (volume : Measure E)}
     {D : Lp (E →L[ℝ] X) 2 (volume : Measure E)} (hD : HasWeakFDerivOn volume ⊤ f D) :
     (fun ξ ↦ ∑ i, ‖(𝓕 ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume
         ((ContinuousLinearMap.apply ℝ X (b i)).compLp D)) :
@@ -361,7 +360,8 @@ theorem besselEnergy_add_one {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 
     simp only [besselEnergy_def]
     rw [← lintegral_finsetSum' _ fun i _ ↦ by fun_prop]
     refine lintegral_congr_ae ?_
-    filter_upwards [sum_enorm_fourier_complexificationLp_apply_sq_ae_eq b hD] with ξ hξ
+    filter_upwards [sum_enorm_fourier_compLpₗᵢ_complexificationOfRealₗᵢ_apply_sq_ae_eq b hD]
+      with ξ hξ
     rw [← Finset.mul_sum, hξ, ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
   rw [hsum, besselEnergy_def, besselEnergy_def, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
     ← lintegral_add_left' (by fun_prop)]

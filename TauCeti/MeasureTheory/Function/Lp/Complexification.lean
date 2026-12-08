@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
-import TauCeti.MeasureTheory.Function.Lp.Postcomposition
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # The complexification of real `Lᵖ` fields
@@ -21,8 +21,8 @@ Plancherel's theorem.
 
 ## Main declarations
 
-* `TauCeti.complexificationLp_convolutionLp`: the complexification commutes with convolution with
-  a real kernel.
+* `TauCeti.compLpₗᵢ_complexificationOfRealₗᵢ_convolutionLp`: the complexification commutes with
+  convolution with a real kernel.
 -/
 
 public section
@@ -37,8 +37,8 @@ open scoped ENNReal
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
 
 /-- The complexification of real `Lᵖ` fields commutes with convolution with a real kernel. -/
-theorem complexificationLp_convolutionLp {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E}
+theorem compLpₗᵢ_complexificationOfRealₗᵢ_convolutionLp {E : Type*} [MeasurableSpace E]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] [CompleteSpace X] (hp : p ≠ ∞) (k : E → ℝ)
     (f : Lp X p μ) :
     (WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ p μ (convolutionLp hp k μ f) =

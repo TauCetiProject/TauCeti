@@ -11,7 +11,7 @@ import TauCeti.Analysis.PDE.Incompressible.LinearStokes.SobolevEnergy
 import TauCeti.Analysis.PDE.Incompressible.Planar.StrongSolution
 import TauCeti.Analysis.PDE.Incompressible.Tensor
 import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Bounds
-import TauCeti.MeasureTheory.Function.Lp.Postcomposition
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import Mathlib.MeasureTheory.Function.Holder
 
 /-!
