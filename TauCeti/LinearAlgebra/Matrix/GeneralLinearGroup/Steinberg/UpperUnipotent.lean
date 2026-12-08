@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.RowColumn
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
+import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
 # The upper unipotent subgroup of the Steinberg group
@@ -104,37 +105,73 @@ adjacent it is the whole upper unipotent subgroup
 def upperUnipotentSubgroupErase (i j : ι) : Subgroup (IndexedSteinbergGroup ι R) :=
   Subgroup.closure {g | ∃ (k l : ι) (hkl : k < l) (a : R), (k, l) ≠ (i, j) ∧ x hkl.ne a = g}
 
+variable (ι R) in
+/-- The upper unipotent subgroup is the closure of the generators `x_{ij}(a)`, `i < j`. -/
+theorem upperUnipotentSubgroup_def :
+    upperUnipotentSubgroup ι R =
+      Subgroup.closure {g | ∃ (i j : ι) (hij : i < j) (a : R), x hij.ne a = g} := by
+  rw [upperUnipotentSubgroup]
+
+variable (R) in
+/-- `T′_{ij}` is the closure of the generators `x_{kl}(a)` with `k < l` and `(k, l) ≠ (i, j)`. -/
+theorem upperUnipotentSubgroupErase_def (i j : ι) :
+    upperUnipotentSubgroupErase R i j =
+      Subgroup.closure
+        {g | ∃ (k l : ι) (hkl : k < l) (a : R), (k, l) ≠ (i, j) ∧ x hkl.ne a = g} := by
+  rw [upperUnipotentSubgroupErase]
+
 /-- The generators `x_{ij}(a)`, `i < j`, lie in the upper unipotent subgroup. -/
+@[simp]
 theorem x_mem_upperUnipotentSubgroup {i j : ι} (hij : i < j) (a : R) :
-    x hij.ne a ∈ upperUnipotentSubgroup ι R :=
-  Subgroup.subset_closure ⟨i, j, hij, a, rfl⟩
+    x hij.ne a ∈ upperUnipotentSubgroup ι R := by
+  rw [upperUnipotentSubgroup_def]
+  exact Subgroup.subset_closure ⟨i, j, hij, a, rfl⟩
 
 /-- The generators `x_{kl}(a)`, `k < l`, `(k, l) ≠ (i, j)`, lie in `T′_{ij}`. -/
+@[simp]
 theorem x_mem_upperUnipotentSubgroupErase {i j k l : ι} (hkl : k < l) (h : (k, l) ≠ (i, j))
-    (a : R) : x hkl.ne a ∈ upperUnipotentSubgroupErase R i j :=
-  Subgroup.subset_closure ⟨k, l, hkl, a, h, rfl⟩
+    (a : R) : x hkl.ne a ∈ upperUnipotentSubgroupErase R i j := by
+  rw [upperUnipotentSubgroupErase_def]
+  exact Subgroup.subset_closure ⟨k, l, hkl, a, h, rfl⟩
+
+/-- A subgroup contains the upper unipotent subgroup exactly when it contains the generators
+`x_{ij}(a)`, `i < j`. -/
+theorem upperUnipotentSubgroup_le_iff {H : Subgroup (IndexedSteinbergGroup ι R)} :
+    upperUnipotentSubgroup ι R ≤ H ↔ ∀ ⦃i j : ι⦄ (hij : i < j) (a : R), x hij.ne a ∈ H := by
+  rw [upperUnipotentSubgroup_def, Subgroup.closure_le]
+  refine ⟨fun hH i j hij a ↦ hH ⟨i, j, hij, a, rfl⟩, ?_⟩
+  rintro hH _ ⟨i, j, hij, a, rfl⟩
+  exact hH hij a
+
+/-- A subgroup contains `T′_{ij}` exactly when it contains the generators `x_{kl}(a)` with `k < l`
+and `(k, l) ≠ (i, j)`. -/
+theorem upperUnipotentSubgroupErase_le_iff {i j : ι} {H : Subgroup (IndexedSteinbergGroup ι R)} :
+    upperUnipotentSubgroupErase R i j ≤ H ↔
+      ∀ ⦃k l : ι⦄ (hkl : k < l) (a : R), (k, l) ≠ (i, j) → x hkl.ne a ∈ H := by
+  rw [upperUnipotentSubgroupErase_def, Subgroup.closure_le]
+  refine ⟨fun hH k l hkl a hne ↦ hH ⟨k, l, hkl, a, hne, rfl⟩, ?_⟩
+  rintro hH _ ⟨k, l, hkl, a, hne, rfl⟩
+  exact hH hkl a hne
 
 /-- `T′_{ij}` is contained in the upper unipotent subgroup. -/
 theorem upperUnipotentSubgroupErase_le (i j : ι) :
-    upperUnipotentSubgroupErase R i j ≤ upperUnipotentSubgroup ι R := by
-  rw [upperUnipotentSubgroupErase, Subgroup.closure_le]
-  rintro _ ⟨k, l, hkl, a, -, rfl⟩
-  exact x_mem_upperUnipotentSubgroup hkl a
+    upperUnipotentSubgroupErase R i j ≤ upperUnipotentSubgroup ι R :=
+  upperUnipotentSubgroupErase_le_iff.2 fun _ _ hkl a _ ↦ x_mem_upperUnipotentSubgroup hkl a
 
 /-- A ring homomorphism carries the upper unipotent subgroup into the upper unipotent subgroup. -/
 theorem map_upperUnipotentSubgroup_le (f : R →+* S) :
     (upperUnipotentSubgroup ι R).map (map f) ≤ upperUnipotentSubgroup ι S := by
-  rw [upperUnipotentSubgroup, MonoidHom.map_closure, Subgroup.closure_le]
-  rintro _ ⟨_, ⟨i, j, hij, a, rfl⟩, rfl⟩
-  rw [SetLike.mem_coe, map_x]
+  rw [Subgroup.map_le_iff_le_comap, upperUnipotentSubgroup_le_iff]
+  intro i j hij a
+  rw [Subgroup.mem_comap, map_x]
   exact x_mem_upperUnipotentSubgroup hij (f a)
 
 /-- A ring homomorphism carries `T′_{ij}` into `T′_{ij}`. -/
 theorem map_upperUnipotentSubgroupErase_le (f : R →+* S) (i j : ι) :
     (upperUnipotentSubgroupErase R i j).map (map f) ≤ upperUnipotentSubgroupErase S i j := by
-  rw [upperUnipotentSubgroupErase, MonoidHom.map_closure, Subgroup.closure_le]
-  rintro _ ⟨_, ⟨k, l, hkl, a, h, rfl⟩, rfl⟩
-  rw [SetLike.mem_coe, map_x]
+  rw [Subgroup.map_le_iff_le_comap, upperUnipotentSubgroupErase_le_iff]
+  intro k l hkl a h
+  rw [Subgroup.mem_comap, map_x]
   exact x_mem_upperUnipotentSubgroupErase hkl h (f a)
 
 /-- For indices `i, j` that are not adjacent, `T′_{ij}` is the whole upper unipotent subgroup:
@@ -142,9 +179,8 @@ if `i < m < j` then `x_{ij}(a) = ⁅x_{im}(a), x_{mj}(1)⁆`, and otherwise `(i,
 `k < l`. -/
 theorem upperUnipotentSubgroupErase_eq_of_not_covBy {i j : ι} (h : ¬i ⋖ j) :
     upperUnipotentSubgroupErase R i j = upperUnipotentSubgroup ι R := by
-  refine le_antisymm (upperUnipotentSubgroupErase_le i j) ?_
-  rw [upperUnipotentSubgroup, Subgroup.closure_le]
-  rintro _ ⟨k, l, hkl, a, rfl⟩
+  refine le_antisymm (upperUnipotentSubgroupErase_le i j) (upperUnipotentSubgroup_le_iff.2 ?_)
+  intro k l hkl a
   by_cases hp : (k, l) = (i, j)
   · simp only [Prod.mk.injEq] at hp
     obtain ⟨rfl, rfl⟩ := hp
@@ -153,8 +189,7 @@ theorem upperUnipotentSubgroupErase_eq_of_not_covBy {i j : ι} (h : ¬i ⋖ j) :
       exact h ⟨hkl, fun m hkm hml ↦ hc ⟨m, hkm, hml⟩⟩
     have h₁ := x_mem_upperUnipotentSubgroupErase (i := k) (j := l) hkm (by simp [hml.ne]) a
     have h₂ := x_mem_upperUnipotentSubgroupErase (i := k) (j := l) hml (by simp [hkm.ne']) (1 : R)
-    rw [SetLike.mem_coe, ← mul_one a, ← commutatorElement_x hkm.ne hml.ne hkl.ne,
-      commutatorElement_def]
+    rw [← mul_one a, ← commutatorElement_x hkm.ne hml.ne hkl.ne, commutatorElement_def]
     exact mul_mem (mul_mem (mul_mem h₁ h₂) (inv_mem h₁)) (inv_mem h₂)
   · exact x_mem_upperUnipotentSubgroupErase hkl hp a
 
@@ -232,38 +267,15 @@ theorem upperUnipotentSubgroup_le_normalizer (i j : ι) :
   swap
   · rw [upperUnipotentSubgroupErase_eq_of_not_covBy hij]
     exact Subgroup.le_normalizer
-  -- Conjugation by a positive generator maps `T′_{ij}` into itself.
-  have key : ∀ {p q : ι} (hpq : p < q) (c : R) {h : IndexedSteinbergGroup ι R},
-      h ∈ upperUnipotentSubgroupErase R i j →
-        x hpq.ne c * h * (x hpq.ne c)⁻¹ ∈ upperUnipotentSubgroupErase R i j := by
-    intro p q hpq c h hh
-    rw [upperUnipotentSubgroupErase] at hh
-    induction hh using Subgroup.closure_induction with
-    | mem g hg =>
-      obtain ⟨k, l, hkl, μ, hne, rfl⟩ := hg
-      exact x_mul_x_mul_inv_mem_upperUnipotentSubgroupErase hij hpq hkl hne c μ
-    | one =>
-      rw [mul_one, mul_inv_cancel]
-      exact one_mem _
-    | mul g g' _ _ hg hg' =>
-      have : x hpq.ne c * (g * g') * (x hpq.ne c)⁻¹ =
-          x hpq.ne c * g * (x hpq.ne c)⁻¹ * (x hpq.ne c * g' * (x hpq.ne c)⁻¹) := by
-        group
-      rw [this]
-      exact mul_mem hg hg'
-    | inv g _ hg =>
-      have : x hpq.ne c * g⁻¹ * (x hpq.ne c)⁻¹ = (x hpq.ne c * g * (x hpq.ne c)⁻¹)⁻¹ := by
-        group
-      rw [this]
-      exact inv_mem hg
-  rw [upperUnipotentSubgroup, Subgroup.closure_le]
-  rintro _ ⟨p, q, hpq, c, rfl⟩
-  rw [SetLike.mem_coe, Subgroup.mem_normalizer_iff]
-  refine fun h ↦ ⟨key hpq c, fun hh ↦ ?_⟩
-  have := key hpq (-c) hh
-  rw [← x_inv] at this
-  group at this
-  exact this
+  refine upperUnipotentSubgroup_le_iff.2 fun p q hpq c ↦
+    x_mem_normalizer_of_conj_mem hpq.ne (fun c' y hy ↦ ?_) c
+  -- Conjugation by `x_{pq}(c')` maps the generators of `T′_{ij}`, hence `T′_{ij}`, into `T′_{ij}`.
+  have h : upperUnipotentSubgroupErase R i j ≤
+      (upperUnipotentSubgroupErase R i j).comap (MulAut.conj (x hpq.ne c')).toMonoidHom := by
+    refine upperUnipotentSubgroupErase_le_iff.2 fun k l hkl μ hne ↦ ?_
+    rw [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+    exact x_mul_x_mul_inv_mem_upperUnipotentSubgroupErase hij hpq hkl hne c' μ
+  simpa using h hy
 
 section Fintype
 
@@ -273,9 +285,8 @@ variable [Fintype ι]
 theorem toGL_mem_upperUnitriangularGroup {t : IndexedSteinbergGroup ι R}
     (ht : t ∈ upperUnipotentSubgroup ι R) : toGL t ∈ upperUnitriangularGroup ι R := by
   suffices h : upperUnipotentSubgroup ι R ≤ (upperUnitriangularGroup ι R).comap toGL from h ht
-  rw [upperUnipotentSubgroup, Subgroup.closure_le]
-  rintro _ ⟨i, j, hij, a, rfl⟩
-  rw [SetLike.mem_coe, Subgroup.mem_comap, toGL_x]
+  refine upperUnipotentSubgroup_le_iff.2 fun i j hij a ↦ ?_
+  rw [Subgroup.mem_comap, toGL_x]
   exact transvectionUnit_mem_upperUnitriangularGroup hij a
 
 /-! ### Ordered products -/
@@ -321,13 +332,20 @@ theorem orderedProd_zero : orderedProd (0 : {p : ι × ι // p.1 < p.2} → R) =
     simp [rowVec]
   rw [h, ofAdd_zero, map_one]
 
-/-- Ordered products lie in the upper unipotent subgroup. -/
-theorem orderedProd_mem (a : {p : ι × ι // p.1 < p.2} → R) :
-    orderedProd a ∈ upperUnipotentSubgroup ι R := by
+/-- An ordered product lies in every subgroup containing its factors `x_{ij}(a_{ij})`. -/
+theorem orderedProd_mem_of_x_mem {H : Subgroup (IndexedSteinbergGroup ι R)}
+    {a : {p : ι × ι // p.1 < p.2} → R}
+    (h : ∀ ⦃i j : ι⦄ (hij : i < j), x hij.ne (a ⟨(i, j), hij⟩) ∈ H) : orderedProd a ∈ H := by
   rw [orderedProd, rowsProd]
   refine list_prod_mem fun g hg ↦ ?_
   obtain ⟨i, -, rfl⟩ := List.mem_map.1 hg
-  exact rowHom_mem fun j ↦ x_rowVec_mem a i j fun hij ↦ x_mem_upperUnipotentSubgroup hij _
+  exact rowHom_mem fun j ↦ x_rowVec_mem a i j fun hij ↦ h hij
+
+/-- Ordered products lie in the upper unipotent subgroup. -/
+@[simp]
+theorem orderedProd_mem (a : {p : ι × ι // p.1 < p.2} → R) :
+    orderedProd a ∈ upperUnipotentSubgroup ι R :=
+  orderedProd_mem_of_x_mem fun _ _ hij ↦ x_mem_upperUnipotentSubgroup hij _
 
 /-- A ring homomorphism maps the ordered product of `a` to the ordered product of the image of
 `a`: it maps ordered coordinates to their images. -/
@@ -386,7 +404,7 @@ private theorem exists_x_mul_orderedProd {k l : ι} (hkl : k < l) (μ : R)
 `∏_{i < j} x_{ij}(a_{ij})`. -/
 theorem exists_orderedProd_eq {t : IndexedSteinbergGroup ι R}
     (ht : t ∈ upperUnipotentSubgroup ι R) : ∃ a, orderedProd a = t := by
-  rw [upperUnipotentSubgroup] at ht
+  rw [upperUnipotentSubgroup_def] at ht
   induction ht using Subgroup.closure_induction_left with
   | one => exact ⟨0, orderedProd_zero⟩
   | mul_left g hg t _ ih =>
@@ -562,20 +580,32 @@ theorem orderedProd_upperUnipotentEquivFun (t : upperUnipotentSubgroup ι R) :
 
 /-! ### The subgroups `T′_{ij}` for adjacent indices -/
 
+/-- An upper-unitriangular matrix is block unitriangular for the identity block map. -/
+private theorem blockUnitriangular_id_of_mem {g : GL ι R} (hg : g ∈ upperUnitriangularGroup ι R) :
+    (g : Matrix ι ι R).BlockUnitriangular id := by
+  refine Matrix.blockUnitriangular_iff.2
+    ⟨(UpperUnitriangularGroup.mem_iff.1 hg).isUpperTriangular, fun i j hij ↦ ?_⟩
+  rw [show i = j from hij, (UpperUnitriangularGroup.mem_iff.1 hg).apply_diag, Matrix.one_apply_eq]
+
 /-- For adjacent indices `i ⋖ j`, the `(i, j)` entry of `φ` is additive on the upper unipotent
-subgroup: in a product of upper-unitriangular matrices, the only terms `u_{im} v_{mj}` that can be
-nonzero are those with `i ≤ m ≤ j`, that is, `m = i` and `m = j`. -/
+subgroup (`Matrix.BlockUnitriangular.mul_apply_of_covBy`). -/
 theorem toGL_mul_apply_of_covBy {i j : ι} (hij : i ⋖ j) {t s : IndexedSteinbergGroup ι R}
     (ht : t ∈ upperUnipotentSubgroup ι R) (hs : s ∈ upperUnipotentSubgroup ι R) :
     (toGL (t * s) : Matrix ι ι R) i j =
       (toGL t : Matrix ι ι R) i j + (toGL s : Matrix ι ι R) i j := by
-  have hu := UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup ht)
-  have hv := UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup hs)
-  rw [map_mul, Units.val_mul, Matrix.mul_apply, Fintype.sum_eq_add i j hij.lt.ne fun m hm ↦ ?_,
-    hu.apply_diag, hv.apply_diag, one_mul, mul_one, add_comm]
-  rcases hm.1.lt_or_gt with hmi | him
-  · rw [hu.isUpperTriangular hmi, zero_mul]
-  · rw [hv.isUpperTriangular ((hij.ge_of_gt him).lt_of_ne (Ne.symm hm.2)), mul_zero]
+  rw [map_mul, Units.val_mul]
+  exact (blockUnitriangular_id_of_mem (toGL_mem_upperUnitriangularGroup ht)).mul_apply_of_covBy
+    (blockUnitriangular_id_of_mem (toGL_mem_upperUnitriangularGroup hs)) hij
+
+/-- The `(i, j)` entry of `φ(x_{ij}(a) t)`, for `t` in the upper unipotent subgroup, is `a` plus
+that of `φ(t)`: left multiplication by `x_{ij}(a)` adds `a` times the row `j` of `φ(t)`, whose
+`(j, j)` entry is `1`, to the row `i`. -/
+theorem toGL_x_mul_apply_same {i j : ι} (hij : i ≠ j) (a : R) {t : IndexedSteinbergGroup ι R}
+    (ht : t ∈ upperUnipotentSubgroup ι R) :
+    (toGL (x hij a * t) : Matrix ι ι R) i j = a + (toGL t : Matrix ι ι R) i j := by
+  have hjj := (UpperUnitriangularGroup.mem_iff.1 (toGL_mem_upperUnitriangularGroup ht)).apply_diag j
+  rw [map_mul, Units.val_mul, toGL_x, coe_transvectionUnit_eq_one_add_single, add_mul, one_mul,
+    Matrix.add_apply, Matrix.single_mul_apply_same, hjj, mul_one, add_comm]
 
 /-- For adjacent indices `i ⋖ j`, the `(i, j)` entry of `φ` as a homomorphism on the upper
 unipotent subgroup. -/
@@ -589,15 +619,9 @@ private def entryHom {i j : ι} (hij : i ⋖ j) : upperUnipotentSubgroup ι R �
 theorem toGL_orderedProd_apply_of_covBy {i j : ι} (hij : i ⋖ j)
     (a : {p : ι × ι // p.1 < p.2} → R) :
     (toGL (orderedProd a) : Matrix ι ι R) i j = a ⟨(i, j), hij.lt⟩ := by
-  have hinv : toGL (orderedProd a)⁻¹ =
-      ((upperUnitriangularOfEntries (-a) : upperUnitriangularGroup ι R) : GL ι R) := by
-    rw [map_inv, toGL_orderedProd, inv_inv]
   have h := toGL_mul_apply_of_covBy hij (orderedProd_mem a) (inv_mem (orderedProd_mem a))
-  rw [mul_inv_cancel, map_one, Units.val_one, Matrix.one_apply_ne hij.lt.ne, hinv,
-    coe_upperUnitriangularOfEntries_apply,
-    unitDiagonalMatrixOfEntries_apply_of_mem _ _ hij.lt.ne hij.lt, Pi.neg_apply, eq_comm,
-    add_neg_eq_zero] at h
-  exact h
+  simpa [toGL_orderedProd, Matrix.one_apply_ne hij.lt.ne, hij.lt.ne, hij.lt, @eq_comm R 0,
+    add_neg_eq_zero] using h
 
 /-- For adjacent indices `i ⋖ j`, `T′_{ij}` consists of the elements of the upper unipotent
 subgroup whose matrix has `(i, j)` entry zero. -/
@@ -611,19 +635,15 @@ theorem mem_upperUnipotentSubgroupErase_iff {i j : ι} (hij : i ⋖ j)
         (entryHom hij).ker.map (upperUnipotentSubgroup ι R).subtype by
       obtain ⟨t', ht', rfl⟩ := h ht
       exact ⟨t'.property, Multiplicative.ofAdd.injective (MonoidHom.mem_ker.1 ht')⟩
-    rw [upperUnipotentSubgroupErase, Subgroup.closure_le]
-    rintro _ ⟨k, l, hkl, a, hne, rfl⟩
-    refine ⟨⟨_, x_mem_upperUnipotentSubgroup hkl a⟩, MonoidHom.mem_ker.2 ?_, rfl⟩
+    refine upperUnipotentSubgroupErase_le_iff.2 fun k l hkl a hne ↦
+      ⟨⟨_, x_mem_upperUnipotentSubgroup hkl a⟩, MonoidHom.mem_ker.2 ?_, rfl⟩
     have hne' : ¬(k = i ∧ l = j) := fun h ↦ hne (Prod.ext h.1 h.2)
     simp [entryHom, coe_transvectionUnit_eq_one_add_single, hne', Matrix.one_apply_ne hij.lt.ne]
   · rintro ⟨ht, h0⟩
     obtain ⟨a, rfl⟩ := exists_orderedProd_eq ht
     rw [toGL_orderedProd_apply_of_covBy hij] at h0
-    rw [orderedProd, rowsProd]
-    refine list_prod_mem fun g hg ↦ ?_
-    obtain ⟨k, -, rfl⟩ := List.mem_map.1 hg
-    refine rowHom_mem fun l ↦ x_rowVec_mem a k l fun hkl ↦ ?_
-    by_cases hp : (k, (l : ι)) = (i, j)
+    refine orderedProd_mem_of_x_mem fun k l hkl ↦ ?_
+    by_cases hp : (k, l) = (i, j)
     · have h : a ⟨(k, l), hkl⟩ = 0 := by
         rw [← h0]
         exact congrArg a (Subtype.ext hp)
@@ -641,8 +661,8 @@ theorem exists_mem_upperUnipotentSubgroupErase_x_mul_eq {i j : ι} (hij : i < j)
   have hx := x_mem_upperUnipotentSubgroup hij (-(toGL t : Matrix ι ι R) i j)
   refine ⟨x hij.ne (-(toGL t : Matrix ι ι R) i j) * t, ?_, ?_⟩
   · by_cases hcov : i ⋖ j
-    · rw [mem_upperUnipotentSubgroupErase_iff hcov, toGL_mul_apply_of_covBy hcov hx ht, toGL_x,
-        coe_transvectionUnit_apply_same, neg_add_cancel]
+    · rw [mem_upperUnipotentSubgroupErase_iff hcov, toGL_x_mul_apply_same hij.ne _ ht,
+        neg_add_cancel]
       exact ⟨mul_mem hx ht, rfl⟩
     · rw [upperUnipotentSubgroupErase_eq_of_not_covBy hcov]
       exact mul_mem hx ht
@@ -666,10 +686,8 @@ theorem eq_and_eq_of_x_mul_eq_x_mul {i j : ι} (hij : i ⋖ j) {a b : R}
   have hab : (toGL (x hij.lt.ne a * t) : Matrix ι ι R) i j =
       (toGL (x hij.lt.ne b * s) : Matrix ι ι R) i j := by
     rw [h]
-  rw [toGL_mul_apply_of_covBy hij (x_mem_upperUnipotentSubgroup hij.lt a) ht'.1,
-    toGL_mul_apply_of_covBy hij (x_mem_upperUnipotentSubgroup hij.lt b) hs'.1, ht'.2, hs'.2,
-    toGL_x, toGL_x, coe_transvectionUnit_apply_same, coe_transvectionUnit_apply_same, add_zero,
-    add_zero] at hab
+  rw [toGL_x_mul_apply_same hij.lt.ne a ht'.1, toGL_x_mul_apply_same hij.lt.ne b hs'.1, ht'.2,
+    hs'.2, add_zero, add_zero] at hab
   subst hab
   exact ⟨rfl, mul_left_cancel h⟩
 
