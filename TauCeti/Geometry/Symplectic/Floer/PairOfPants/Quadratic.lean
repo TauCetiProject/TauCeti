@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Function.L2Space.InnerSL
@@ -166,25 +167,15 @@ theorem floerLinearizationCoeff_pairOfPants_div_two_mul_norm_sq (c : Puncture �
       -((∑ q, ((c q * smoothTransition (q.endSign *
           (q.endCoord (equivRealProdCLM.symm z)).re - 1) : ℝ) : ℂ) *
         (starRingEnd ℂ) ((-(2 * π * (equivRealProdCLM.symm z - q.endCenter)))⁻¹)) • v) := by
-  set w := equivRealProdCLM.symm z
-  rw [floerLinearizationCoeff_apply, pairOfPantsPerturbation_div_two_mul_norm_sq c w 1,
-    pairOfPantsPerturbation_div_two_mul_norm_sq c w I,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
-    hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
-    fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id,
-    smul_apply, ContinuousLinearMap.id_apply,
-    LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply, smul_smul,
-    ← sub_smul, ← neg_smul]
-  congr 1
-  have h (A B : ℂ) : -(-2 * A * I) - I * (-2 * B * I) = 2 * A * I - 2 * B := by
-    linear_combination (2 * B) * I_sq
+  refine (floerLinearizationCoeff_mul_norm_sq (pairOfPantsPerturbation_div_two_mul_norm_sq c _ 1)
+    (pairOfPantsPerturbation_div_two_mul_norm_sq c _ I) v).trans ?_
+  rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← sub_smul]
+  congr 2
   push_cast
-  rw [h, Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
-    ← Finset.sum_neg_distrib]
+  rw [Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simp only [endAngularForm_apply]
-  generalize (-(2 * (π : ℂ) * (w - q.endCenter)))⁻¹ = κ
+  generalize (-(2 * (π : ℂ) * (equivRealProdCLM.symm z - q.endCenter)))⁻¹ = κ
   apply Complex.ext <;> simp <;> ring
 
 /-! ### The data of the model operator -/
@@ -226,27 +217,6 @@ private theorem floerLinearizationCoeff_eq_modelSlope (c : Puncture → ℝ) (z 
   generalize (-(2 * (π : ℂ) * (equivRealProdCLM.symm z - q.endCenter)))⁻¹ = κ
   apply Complex.ext <;> simp
 
-/-- **The conjugated cokernel equation.** If the formal adjoint of the model operator annihilates
-a covector field `η` at `z`, then `∂s η + (∂t η) ∘ i + (∂s g) η + (∂t g) η ∘ i = 0` at `z`: the
-weighted field `e^g η` satisfies the Cauchy–Riemann equation there. -/
-private theorem cauchyRiemann_of_floerLinearizationAdjoint_eq_zero (c : Puncture → ℝ)
-    {η : ℝ × ℝ → F →L[ℝ] ℝ} {z : ℝ × ℝ} (hη : DifferentiableAt ℝ η z)
-    (hD : (imInnerSymplecticForm F).floerLinearizationAdjoint modelComplexStructure
-        (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) η z = 0) (u : F) :
-    fderiv ℝ η z (1, 0) u + modelSlope c (equivRealProdCLM.symm z) 1 * η z u +
-      (fderiv ℝ η z (0, 1) (I • u) + modelSlope c (equivRealProdCLM.symm z) I * η z (I • u)) =
-        0 := by
-  rw [floerLinearizationAdjoint_eq_neg hη (differentiableAt_const _), fderiv_fun_const,
-    neg_eq_zero] at hD
-  have h := congrArg (fun T : F →L[ℝ] ℝ ↦ T u) hD
-  simp only [Pi.zero_apply, zero_apply, zero_sub,
-    add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    neg_apply, floerLinearizationCoeff_eq_modelSlope, map_neg, neg_neg,
-    map_add, map_smul, LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.ofComplexModule_apply, ContinuousLinearMap.comp_neg] at h
-  rw [stdComplexLineReal_eq, stdComplexLineImag_eq, smul_eq_mul, smul_eq_mul] at h
-  linear_combination h
-
 /-! ### The cokernel of the model operator -/
 
 /-- **Square-integrable cokernel fields vanish.** A differentiable covector field on `S`,
@@ -267,7 +237,8 @@ private theorem eqOn_zero_of_floerLinearizationAdjoint_pairOfPants_div_two_mul_n
   rw [hS] at hη hD hi ⊢
   exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log
     (Set.toFinite _) (fun w hw ↦ hasFDerivAt_modelWeight c (by simpa [not_or] using hw)) hη
-    (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero c (hη z hz) (hD z hz))
+    (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero _ (hη z hz)
+      (floerLinearizationCoeff_eq_modelSlope c z) (hD z hz))
     (fun w _ ↦ modelWeight_le_log hc₀ hc₁ hc w) hi
 
 /-! ### The model operator -/

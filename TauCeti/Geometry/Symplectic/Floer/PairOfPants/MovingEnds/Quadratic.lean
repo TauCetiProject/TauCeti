@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
+import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Covector
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.SmoothTransition
@@ -267,40 +268,14 @@ private theorem floerLinearizationCoeff_eq_modelSlope (ha : ∀ i, a i ≠ 0) (b
         (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I) (fun _ ↦ 0) z v =
       -(modelSlope c a b bout (equivRealProdCLM.symm z) 1 • v +
         modelSlope c a b bout (equivRealProdCLM.symm z) I • (I • v)) := by
-  set w := equivRealProdCLM.symm z
-  -- The Hamiltonian vector fields of the two components are complex multiples of the identity.
-  have hcoeff : (imInnerSymplecticForm F).floerLinearizationCoeff modelComplexStructure
-        (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I) (fun _ ↦ 0) z v =
-      -((∑ e, ((modelRate c a b bout w e : ℝ) : ℂ) *
-        (starRingEnd ℂ) ((-(2 * π * (w - modelCenter c e)))⁻¹)) • v) := by
-    rw [floerLinearizationCoeff_apply, modelPerturbation_apply ha b bout 1,
-      modelPerturbation_apply ha b bout I,
-      hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
-      hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-    simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, zero_sub,
-      fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id,
-      smul_apply, ContinuousLinearMap.id_apply,
-      LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply,
-      smul_smul, ← sub_smul, ← neg_smul]
-    congr 1
-    have h (A B : ℂ) : -(-2 * A * I) - I * (-2 * B * I) = 2 * A * I - 2 * B := by
-      linear_combination (2 * B) * I_sq
-    push_cast
-    rw [h, Finset.mul_sum, Finset.mul_sum, Finset.sum_mul, ← Finset.sum_sub_distrib,
-      ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun e _ ↦ ?_
-    generalize (-(2 * (π : ℂ) * (w - modelCenter c e)))⁻¹ = κ
-    apply Complex.ext <;> simp <;> ring
-  rw [hcoeff, ← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul]
-  congr 2
+  rw [floerLinearizationCoeff_mul_norm_sq (modelPerturbation_apply ha b bout 1 z)
+    (modelPerturbation_apply ha b bout I z), sub_eq_add_neg, ← neg_smul]
+  congr 3 <;>
   simp only [modelSlope, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.mul_apply',
-    reCLM_apply, smul_eq_mul]
-  push_cast
-  rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun e _ ↦ ?_
-  generalize (-(2 * (π : ℂ) * (w - modelCenter c e)))⁻¹ = κ
-  apply Complex.ext <;> simp
+    reCLM_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_neg_distrib] <;>
+  refine Finset.sum_congr rfl fun e _ ↦ ?_ <;>
+  simp <;> ring
 
 /-- The constant map `0` is a solution for the model data: its perturbed derivative vanishes. -/
 private theorem perturbedFDeriv_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ) (z : ℝ × ℝ) :
@@ -377,28 +352,6 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
 
 /-! ### The cokernel of the model operator -/
 
-/-- **The conjugated cokernel equation.** If the formal adjoint of the model operator annihilates
-a covector field `η` at `z`, then `∂s η + (∂t η) ∘ i + (∂s g) η + (∂t g) η ∘ i = 0` at `z`: the
-weighted field `e^g η` satisfies the Cauchy–Riemann equation there. -/
-private theorem cauchyRiemann_of_floerLinearizationAdjoint_eq_zero (ha : ∀ i, a i ≠ 0)
-    (b : ι → ℝ) (bout : ℝ) {η : ℝ × ℝ → F →L[ℝ] ℝ} {z : ℝ × ℝ} (hη : DifferentiableAt ℝ η z)
-    (hD : (imInnerSymplecticForm F).floerLinearizationAdjoint modelComplexStructure
-        (modelPerturbation c a b bout 1) (modelPerturbation c a b bout I) (fun _ ↦ 0) η z = 0)
-    (u : F) :
-    fderiv ℝ η z (1, 0) u + modelSlope c a b bout (equivRealProdCLM.symm z) 1 * η z u +
-      (fderiv ℝ η z (0, 1) (I • u) +
-        modelSlope c a b bout (equivRealProdCLM.symm z) I * η z (I • u)) = 0 := by
-  rw [floerLinearizationAdjoint_eq_neg hη (differentiableAt_const _), fderiv_fun_const,
-    neg_eq_zero] at hD
-  have h := congrArg (fun T : F →L[ℝ] ℝ ↦ T u) hD
-  simp only [Pi.zero_apply, zero_apply, zero_sub,
-    add_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-    neg_apply, floerLinearizationCoeff_eq_modelSlope ha, map_neg, neg_neg,
-    map_add, map_smul, LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.ofComplexModule_apply, ContinuousLinearMap.comp_neg] at h
-  rw [stdComplexLineReal_eq, stdComplexLineImag_eq, smul_eq_mul, smul_eq_mul] at h
-  linear_combination h
-
 /-- **Square-integrable cokernel fields vanish.** A differentiable covector field off the
 centers, square integrable there and annihilated by the formal adjoint of the quadratic model
 operator with `b_i ≤ 0` on the input ends and `b_∞ ≥ -2π` on the output end, vanishes off the
@@ -420,7 +373,8 @@ private theorem eqOn_zero_of_floerLinearizationAdjoint_model_eq_zero (ha : ∀ i
   rw [hU] at hη hD hi ⊢
   exact HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log
     (Set.finite_range c) (fun w hw' ↦ hasFDerivAt_modelWeight ha b bout (hw w hw')) hη
-    (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero ha b bout (hη z hz) (hD z hz))
+    (fun z hz ↦ cauchyRiemann_of_floerLinearizationAdjoint_eq_zero _ (hη z hz)
+      (floerLinearizationCoeff_eq_modelSlope ha b bout z) (hD z hz))
     (fun w _ ↦ modelWeight_le_log hb hbout w) hi
 
 /-! ### The model operator -/
