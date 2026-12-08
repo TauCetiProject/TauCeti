@@ -88,11 +88,10 @@ private theorem tendsto_coeff_pow_smul {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted
     eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp hc ε hε)
   -- For each of the finitely many `k` with `‖cₖ‖ ≥ ε`, only finitely many `n` give a large term.
   have hfin : ∀ k, {n | ¬‖coeff n (G ^ k) • c k‖ < ε}.Finite := fun k ↦ by
-    have hGk : (G ^ k).IsRestricted 1 := Subring.pow_mem (IsRestricted.subring 1) hG k
     have ht : Tendsto (fun n ↦ coeff n (G ^ k) • c k) cofinite (𝓝 0) := by
       -- The coefficients of `Gᵏ` are its terms at `x = 1`.
       have h1 := (tendsto_smul_pow_cofinite_iff_isRestricted (x := (1 : ℤ_[p]))).mpr
-        (by simpa using hGk)
+        (by simpa using hG.pow k)
       simpa only [one_pow, smul_eq_mul, mul_one, zero_smul] using h1.smul_const (c k)
     exact eventually_cofinite.mp (NormedAddGroup.tendsto_nhds_zero.mp ht ε hε)
   refine eventually_cofinite.mpr <| (hbig.biUnion fun k _ ↦
@@ -142,10 +141,8 @@ theorem hasSum_pow_smul_substCoeff {G : ℤ_[p]⟦X⟧} (hG : G.IsRestricted 1) 
   have hw : ‖w‖ ≤ 1 := PadicInt.norm_le_one w
   -- Summing each row `k` evaluates `Gᵏ` at `w`.
   have hrow : ∀ k, HasSum (fun n ↦ F (k, n)) (G.evalAt w ^ k • c k) := fun k ↦ by
-    have hGk : (G ^ k).IsRestricted 1 := Subring.pow_mem (IsRestricted.subring 1) hG k
-    have hev : (G ^ k).evalAt w = G.evalAt w ^ k := by
-      simpa using map_pow (IsRestricted.evalAtHom ℤ_[p] hw) ⟨G, hG⟩ k
-    rw [← hev]
+    have hGk : (G ^ k).IsRestricted 1 := hG.pow k
+    rw [← hG.evalAt_pow k hw]
     refine ((hGk.hasSum_evalAt hw).smul_const (c k)).congr_fun fun n ↦ ?_
     simp only [hF, smul_eq_mul, mul_comm (coeff n (G ^ k)), mul_smul]
   -- Summing each column `n` gives `wⁿ` times the substituted coefficient.

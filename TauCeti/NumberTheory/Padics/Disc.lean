@@ -100,16 +100,11 @@ theorem natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm (h : ℕ) (x : ℤ
 again a unit: it differs from the unit by the non-unit `pʰ w`. -/
 theorem isUnit_natCast_val_toZModPow {h : ℕ} (hh : h ≠ 0) (x : ℤ_[p]ˣ) :
     IsUnit ((toZModPow h (x : ℤ_[p])).val : ℤ_[p]) := by
-  set w := ((discHomeomorph p h).symm (x : ℤ_[p])).2
   have hx := natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm h (x : ℤ_[p])
-  have hpw : ‖-((p : ℤ_[p]) ^ h * w)‖ < 1 := by
-    rw [norm_neg, norm_lt_one_iff_dvd]
-    exact (dvd_pow_self _ hh).mul_right w
-  have hxn : ‖(x : ℤ_[p])‖ ≠ ‖-((p : ℤ_[p]) ^ h * w)‖ := by
-    rw [norm_units]
-    exact hpw.ne'
-  rw [isUnit_iff, eq_sub_iff_add_eq.mpr hx, sub_eq_add_neg,
-    norm_add_eq_max_of_ne hxn, norm_units, max_eq_left hpw.le]
+  -- In the local ring `ℤ_p`, the unit `x = a + pʰ w` has a unit summand; `pʰ w` is not a unit
+  -- because `p ∣ pʰ` for `h ≠ 0`, so the representative `a` is.
+  refine (IsLocalRing.isUnit_or_isUnit_of_isUnit_add (by rw [hx]; exact x.isUnit)).resolve_right ?_
+  exact not_isUnit_iff.mpr ((norm_lt_one_iff_dvd _).mpr ((dvd_pow_self _ hh).mul_right _))
 
 /-- The inverse disc decomposition of `a.val + pʰ w` is `(a, w)`. -/
 theorem discHomeomorph_symm_natCast_val_add_mul (h : ℕ) (a : ZMod (p ^ h)) (w : ℤ_[p]) :
