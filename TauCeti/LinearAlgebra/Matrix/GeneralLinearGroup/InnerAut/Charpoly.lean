@@ -136,13 +136,17 @@ theorem eigenvalueSubgroup_ofLinearEquiv_innerAut_le (hg : (g : Matrix n n K).ch
         (LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut g).toLinearEquiv) ≤
       LinearMap.GeneralLinearGroup.eigenvalueSubgroup (toLin g) := by
   refine LinearMap.GeneralLinearGroup.eigenvalueSubgroup_le_iff.mpr fun z hz ↦ ?_
+  -- The underlying endomorphism of `ofLinearEquiv (innerAut g).toLinearEquiv` is
+  -- `(innerAut g).toLinearMap` by definition (Mathlib states no coercion lemma for this).
   obtain ⟨a, b, ha, hb, hab⟩ := (hasEigenvalue_innerAut_iff hg).mp hz
   obtain ⟨ha0, hb0⟩ := div_ne_zero_iff.mp (hab ▸ z.ne_zero)
   have hz : z = Units.mk0 a ha0 / Units.mk0 b hb0 := Units.ext (by simp [hab])
   rw [hz]
   exact div_mem
-    (LinearMap.GeneralLinearGroup.mem_eigenvalueSubgroup_of_hasEigenvalue (by simpa using ha))
-    (LinearMap.GeneralLinearGroup.mem_eigenvalueSubgroup_of_hasEigenvalue (by simpa using hb))
+    (LinearMap.GeneralLinearGroup.mem_eigenvalueSubgroup_of_hasEigenvalue
+      (by rw [coe_toLin, Units.val_mk0]; exact ha))
+    (LinearMap.GeneralLinearGroup.mem_eigenvalueSubgroup_of_hasEigenvalue
+      (by rw [coe_toLin, Units.val_mk0]; exact hb))
 
 /-- **Conjugation by a neat matrix is neat.** Over a field where the characteristic polynomial of
 `g` splits, if `g` is neat then so is conjugation `X ↦ g X g⁻¹` on the matrix algebra. -/
