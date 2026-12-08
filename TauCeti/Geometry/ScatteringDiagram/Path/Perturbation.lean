@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Common
-import TauCeti.Analysis.Normed.Affine.Segment
 import TauCeti.Combinatorics.Quiver.Path.OfFn
+import TauCeti.Topology.Algebra.Affine.Segment
 import Mathlib.Topology.Baire.Lemmas
 
 /-!
@@ -67,10 +67,10 @@ theorem mem_admissiblePairs_swap {x y : V} :
   simp only [mem_admissiblePairs]
   exact ⟨fun ⟨hy, hx, e⟩ => ⟨hx, hy, e.symm⟩, fun ⟨hx, hy, e⟩ => ⟨hy, hx, e.symm⟩⟩
 
-variable [FiniteDimensional ℝ V] [Finite ι]
+variable [FiniteDimensional ℝ V]
 
 /-- Admissibility for a finite family of closed walls is open in the pair of endpoints. -/
-theorem isOpen_admissiblePairs (hclosed : ∀ i, IsClosed (W i)) :
+theorem isOpen_admissiblePairs [Finite ι] (hclosed : ∀ i, IsClosed (W i)) :
     IsOpen (admissiblePairs W) := by
   let U := ⋂ i, (W i)ᶜ
   have hU : IsOpen U := isOpen_iInter_of_finite fun i => (hclosed i).isOpen_compl
@@ -98,7 +98,7 @@ theorem isOpen_admissiblePairs (hclosed : ∀ i, IsClosed (W i)) :
 omit [FiniteDimensional ℝ V] in
 /-- With one endpoint fixed off the walls, a dense set of other endpoints gives
 an admissible segment. -/
-theorem dense_admissiblePairs_right
+theorem dense_admissiblePairs_right [Countable ι]
     (hpoly : ∀ i, IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
     {x : V} (hx : ∀ i, x ∉ W i) :
@@ -108,20 +108,14 @@ theorem dense_admissiblePairs_right
   rintro z ⟨hz, he⟩
   exact mem_admissiblePairs.mpr ⟨hx, hz (), (he ()).1⟩
 
-/-- The complement of a finite family of supports with proper affine spans is dense. -/
-theorem dense_setOf_notMem (hproper : ∀ i, affineSpan ℝ (W i) ≠ ⊤) :
-    Dense {x | ∀ i, x ∉ W i} :=
-  (AffineSubspace.dense_genericLocus (fun i => affineSpan ℝ (W i)) hproper).mono
-    (fun _ hx i hi => (AffineSubspace.mem_genericLocus.mp hx i) (subset_affineSpan ℝ _ hi))
-
 /-- When both endpoints are free, admissible endpoint pairs are dense. -/
-theorem dense_admissiblePairs
+theorem dense_admissiblePairs [Countable ι]
     (hpoly : ∀ i, IsConvexPolyhedron (W i))
     (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V) :
     Dense (admissiblePairs W) := by
   rw [dense_iff_closure_eq]
   refine Set.eq_univ_of_forall fun p => ?_
-  have hprod := (dense_setOf_notMem fun i =>
+  have hprod := (dense_setOf_forall_notMem_of_affineSpan_ne_top W fun i =>
     (affineSpan ℝ (W i)).ne_top_of_finrank_direction_add_one_eq (hdim i)).prod
       (dense_univ (X := V))
   have hsub : {x | ∀ i, x ∉ W i} ×ˢ (univ : Set V) ⊆ closure (admissiblePairs W) := by
@@ -137,13 +131,15 @@ def admissibleChains (W : ι → Set V) (n : ℕ) : Set (Fin (n + 1) → V) :=
   Function.eval 0 ⁻¹' (⋂ i, (W i)ᶜ) ∩
     ⋂ i : Fin n, (fun v => (v i.castSucc, v i.succ)) ⁻¹' admissiblePairs W
 
-omit [FiniteDimensional ℝ V] [Finite ι] in
+omit [FiniteDimensional ℝ V] in
 /-- The starting point must be allowed and each consecutive pair must be admissible. -/
 @[simp]
 theorem mem_admissibleChains {n : ℕ} {v : Fin (n + 1) → V} :
     v ∈ admissibleChains W n ↔
       (∀ i, v 0 ∉ W i) ∧ ∀ i : Fin n, (v i.castSucc, v i.succ) ∈ admissiblePairs W := by
   simp [admissibleChains, Function.eval]
+
+variable [Finite ι]
 
 /-- Segment admissibility imposes an open condition on a vertex list. -/
 theorem isOpen_admissibleChains (hclosed : ∀ i, IsClosed (W i)) (n : ℕ) :
@@ -173,7 +169,7 @@ theorem dense_admissibleChains
       ((fun v : Fin (n + 1) → V => (v i.castSucc, v i.succ)) ⁻¹' admissiblePairs W) :=
     hopen.preimage ((continuous_apply i.castSucc).prodMk (continuous_apply i.succ))
   have hstart : Dense (⋂ i, (W i)ᶜ) := by
-    convert dense_setOf_notMem (W := W) (fun i =>
+    convert dense_setOf_forall_notMem_of_affineSpan_ne_top W (fun i =>
       (affineSpan ℝ (W i)).ne_top_of_finrank_direction_add_one_eq (hdim i)) using 1
     ext x
     simp
