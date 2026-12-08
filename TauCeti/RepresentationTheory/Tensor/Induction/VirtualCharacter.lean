@@ -309,7 +309,6 @@ private theorem indClassFun_stabilizerRep_apply {k G : Type*} [Field k] [Group G
 private noncomputable def orbitStabTerm {k G : Type*} [Field k] [Group G] (U : Subgroup G)
     [Fintype (G ⧸ U)] [DecidableEq (G ⧸ U)] (s : U.LeftTransversal)
     (A B : FDRep k U) (O : MulAction.orbitRel.Quotient G (Finset (G ⧸ U))) : G → k :=
-  let := MulAction.finiteIndex_stabilizer (G := G) O.out
   (-1 : k) ^ O.out.card • (MulAction.stabilizer G O.out).indClassFun
     (stabilizerRep U s O.out A B).character
 
@@ -318,7 +317,6 @@ private theorem orbitStabTerm_mem_virtualCharacters {k G : Type*} [Field k] [Gro
     (s : U.LeftTransversal) (A B : FDRep k U)
     (O : MulAction.orbitRel.Quotient G (Finset (G ⧸ U))) :
     orbitStabTerm U s A B O ∈ TauCeti.virtualCharacters k G := by
-  let := MulAction.finiteIndex_stabilizer (G := G) O.out
   dsimp only [orbitStabTerm]
   rw [Subgroup.indClassFun_ofFDRep_character]
   exact TauCeti.neg_one_pow_smul_mem_virtualCharacters _ (TauCeti.character_mem_virtualCharacters _)
@@ -338,7 +336,6 @@ private theorem sum_orbitStabTerm_apply {k G : Type*} [Field k] [Group G] (U : S
           ∑ T : MulAction.orbit G O.out,
             if g • T.val = T.val then evalOrbitFactor U s A B g T.val else 0 := by
     refine Finset.sum_congr rfl fun O _ ↦ ?_
-    let := MulAction.finiteIndex_stabilizer (G := G) O.out
     let := Fintype.ofFinite (MulAction.orbit G O.out)
     exact indClassFun_stabilizerRep_apply U s O.out A B g
   have hsig :

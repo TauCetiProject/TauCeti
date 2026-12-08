@@ -179,13 +179,12 @@ theorem characterPairing_ofMulAction_eq_sum_stabilizer (X : Type w) [MulAction G
     characterPairing f (ofCharacter (Representation.ofMulAction k G X)) =
       ∑ ω : orbitRel.Quotient G X,
         (Nat.card (stabilizer G ω.out) : k)⁻¹ * ∑ h : stabilizer G ω.out, f.val h := by
-  rw [characterPairing_ofMulAction_eq_inv_card_mul_sum, sum_card_fixedBy_nsmul,
-    sum_eq_sum_natCard_orbit_nsmul _ (sum_stabilizer_smul (ClassFunction.mem_iff.mp f.property)),
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  -- By orbit–stabilizer, the orbit has `[G : G_ω]` points.
-  rw [nsmul_eq_mul, Nat.card_coe_set_eq, ← index_stabilizer, ← mul_assoc,
-    (stabilizer G ω.out).inv_natCard_mul_index hG]
+  rw [characterPairing_ofMulAction_eq_inv_card_mul_sum, sum_card_fixedBy_nsmul]
+  exact inv_natCard_mul_sum_eq_sum_quotient _
+    (sum_stabilizer_smul (ClassFunction.mem_iff.mp f.property)) fun x ↦
+      left_ne_zero_of_mul (b := (Nat.card (stabilizer G x) : k)) <| by
+        rw [← Nat.cast_mul, Nat.card_coe_set_eq, ← index_stabilizer, Subgroup.index_mul_card]
+        exact hG.ne_zero
 
 open scoped Classical in
 /-- **Stabilizer invariants and the permutation character.** For a finite group `G` whose order

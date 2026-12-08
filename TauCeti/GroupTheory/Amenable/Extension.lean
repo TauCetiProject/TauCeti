@@ -256,10 +256,8 @@ theorem Amenable.of_finiteIndex (H : Subgroup G) [H.FiniteIndex] [Amenable H] : 
 
 /-- A discrete group acting with a finite orbit and amenable point stabilizer is amenable. -/
 theorem Amenable.of_finite_orbit {α : Type*} [MulAction G α] (x : α)
-    [Finite (MulAction.orbit G x)] [Amenable (MulAction.stabilizer G x)] : Amenable G := by
-  have : (MulAction.stabilizer G x).FiniteIndex :=
-    (MulAction.finite_orbit_iff_finiteIndex_stabilizer x).mp (Set.toFinite _)
-  exact .of_finiteIndex (MulAction.stabilizer G x)
+    [Finite (MulAction.orbit G x)] [Amenable (MulAction.stabilizer G x)] : Amenable G :=
+  .of_finiteIndex (MulAction.stabilizer G x)
 
 end
 
