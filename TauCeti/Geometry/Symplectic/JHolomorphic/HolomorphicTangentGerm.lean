@@ -23,14 +23,19 @@ linearization. In a complex frame, this puts the derivative in the kernel
 of the complex-linear part, to which the smooth integrating factor applies.
 
 Factoring the resulting holomorphic coordinate expression at its zero gives the leading factor
-of the derivative: near every point `a` of a nonconstant smooth pseudoholomorphic curve `u`, the
-derivative is `du_z = F z ∘ (z - a) ^ k`, with `F` a smooth family of injective real-linear maps
-`ℂ → E`, each complex linear for `J (u z)`
+of the derivative: near every point `a` at which the derivative germ of a smooth pseudoholomorphic
+curve `u` is nonzero, the derivative is `du_z = F z ∘ (z - a) ^ k`, with `F` a smooth family of
+injective real-linear maps `ℂ → E`, each complex linear for `J (u z)`
+(`TauCeti.exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann`). By unique continuation, the
+derivative germ of a nonconstant smooth pseudoholomorphic curve on a connected open set is
+nonzero at every point
+(`TauCeti.not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann`), so the
+factorization exists near every point of such a curve
 (`TauCeti.exists_fderiv_eq_comp_lsmul_sub_pow_of_nonconstant_cauchyRiemann`). The exponent `k` is
 the order of `a` as a critical point, zero at regular points, and the range of `F z` is the
 tangent line of the curve at `z`, defined also at critical points. Both are determined by `du`
 and independent of the holomorphic coordinate, by the uniqueness statements of
-`TauCeti.Analysis.Complex.LeadingFactor`.
+`TauCeti.Analysis.Normed.Operator.LeadingFactor` and `TauCeti.Analysis.Complex.LeadingFactor`.
 
 ## References
 
@@ -60,6 +65,14 @@ private theorem normalizedLinearization_apply_one
     lsmul_apply, smul_eq_mul, mul_one, map_sub, hJ, neg_apply,
     ContinuousLinearMap.comp_apply, flip_apply]
   abel_nf
+
+omit [FiniteDimensional ℂ E] in
+/-- The Cauchy--Riemann equation `∂ₜu = J(u) ∂ₛu` of a pseudoholomorphic curve. -/
+private theorem fderiv_apply_I_eq_of_cauchyRiemannOperator_eq_zero {J : E → E →L[ℝ] E}
+    {u : ℂ → E} {z : ℂ} (h : cauchyRiemannOperator j J u z = 0) :
+    fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1) := by
+  simpa only [lsmul_apply, smul_eq_mul, mul_one] using
+    fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero h (1 : ℂ)
 
 omit [FiniteDimensional ℂ E] in
 private theorem derivativeColumn_frameEquation {Ω : Opens ℂ} {W : Set E} {u : ℂ → E}
@@ -206,6 +219,33 @@ theorem exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann
     simp only [T, ContinuousLinearMap.comp_apply, P, σ, coe_restrictScalars', hrψ]
     exact hrS.symm
 
+/-- Where the derivative germ is nonzero, the holomorphic coordinate expression of the derivative
+in a smooth local complex frame has a power factorization with nonvanishing residual vector. -/
+private theorem exists_smoothFrame_holomorphicFactor_fderiv_of_cauchyRiemann
+    {Ω : Opens ℂ} {W : Set E} {u : ℂ → E} {J : E → E →L[ℝ] E}
+    (hu : ContDiffOn ℝ ∞ u Ω) (hW : IsOpen W) (huW : MapsTo u Ω W)
+    (hJ : ContDiffOn ℝ ∞ J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
+    (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j J u z = 0)
+    {a : ℂ} (ha : a ∈ Ω) (h_nonzero : ¬ ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 = 0) :
+    ∃ r, 0 < r ∧ ball a r ⊆ Ω ∧ ∃ (T : ℂ → E →L[ℝ] E) (σ : ℂ → E),
+      ContDiffOn ℝ ∞ T (ball a r) ∧ (∀ z ∈ ball a r, IsUnit (T z)) ∧
+      (∀ z ∈ ball a r, J (u z) ∘L T z = T z ∘L (I • ContinuousLinearMap.id ℝ E)) ∧
+      DifferentiableOn ℂ σ (ball a r) ∧
+      EqOn (fun z ↦ fderiv ℝ u z 1) (fun z ↦ T z (σ z)) (ball a r) ∧
+      ∃ G : ℂ → E, AnalyticAt ℂ G a ∧ G a ≠ 0 ∧
+        σ =ᶠ[𝓝 a] fun z ↦ (z - a) ^ analyticOrderNatAt σ a • G z := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
+  obtain ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, hσ, he⟩ :=
+    exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
+  have hana := hσ.analyticAt (ball_mem_nhds a hr)
+  have htop : analyticOrderAt σ a ≠ ⊤ := by
+    intro h
+    apply h_nonzero
+    filter_upwards [analyticOrderAt_eq_top.mp h, ball_mem_nhds a hr] with z hz hzB
+    have hd : fderiv ℝ u z 1 = T z (σ z) := he hzB
+    rw [hd, hz, map_zero]
+  exact ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, hσ, he, hana.analyticOrderAt_ne_top.mp htop⟩
+
 /-- At a critical point where the derivative germ is nonzero, its holomorphic coordinate
 expression has a positive-order power factorization with nonvanishing residual vector.
 Transporting the residual vector back through the frame gives the leading direction. -/
@@ -223,17 +263,9 @@ theorem exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann
       EqOn (fun z ↦ fderiv ℝ u z 1) (fun z ↦ T z (σ z)) (ball a r) ∧
       0 < analyticOrderNatAt σ a ∧ ∃ G : ℂ → E, AnalyticAt ℂ G a ∧ G a ≠ 0 ∧
         σ =ᶠ[𝓝 a] fun z ↦ (z - a) ^ analyticOrderNatAt σ a • G z := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
-  obtain ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, hσ, he⟩ :=
-    exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
-  have hana := hσ.analyticAt (ball_mem_nhds a hr)
-  have htop : analyticOrderAt σ a ≠ ⊤ := by
-    intro h
-    apply h_nonzero
-    filter_upwards [analyticOrderAt_eq_top.mp h, ball_mem_nhds a hr] with z hz hzB
-    have hd : fderiv ℝ u z 1 = T z (σ z) := he hzB
-    rw [hd, hz, map_zero]
-  obtain ⟨G, hG, hG₀, hfact⟩ := hana.analyticOrderAt_ne_top.mp htop
+  obtain ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, hσ, he, G, hG, hG₀, hfact⟩ :=
+    exists_smoothFrame_holomorphicFactor_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
+      h_nonzero
   refine ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, hσ, he, ?_, G, hG, hG₀, hfact⟩
   by_contra! hzero
   have hn : analyticOrderNatAt σ a = 0 := Nat.eq_zero_of_le_zero hzero
@@ -247,7 +279,7 @@ theorem exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann
 
 /-- On a connected open set, the derivative germ of a nonconstant smooth pseudoholomorphic curve
 does not vanish at any point, by unique continuation. -/
-private theorem not_eventually_fderiv_apply_one_eq_zero_of_nonconstant
+theorem not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann
     {Ω : Opens ℂ} {W : Set E} {u : ℂ → E} {J : E → E →L[ℝ] E}
     (hu : ContDiffOn ℝ ∞ u Ω) (huW : MapsTo u Ω W)
     (hJ : ContDiffOn ℝ ∞ J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
@@ -256,9 +288,8 @@ private theorem not_eventually_fderiv_apply_one_eq_zero_of_nonconstant
     (hne : ∃ z ∈ Ω, ∃ w ∈ Ω, u z ≠ u w) :
     ¬ ∀ᶠ z in 𝓝 a, fderiv ℝ u z 1 = 0 := by
   intro hzero
-  have hCR (z : ℂ) (hz : z ∈ Ω) : fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1) := by
-    simpa only [lsmul_apply, smul_eq_mul, mul_one] using
-      fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero (hhol z hz) (1 : ℂ)
+  have hCR (z : ℂ) (hz : z ∈ Ω) : fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1) :=
+    fderiv_apply_I_eq_of_cauchyRiemannOperator_eq_zero (hhol z hz)
   have hdf : ∀ᶠ z in 𝓝 a, fderiv ℝ u z = 0 := by
     filter_upwards [Ω.isOpen.mem_nhds ha, hzero] with z hz h
     exact (ContinuousLinearMap.eq_zero_iff_apply_one_eq_zero_of_apply_I_eq (K := ℂ) (hCR z hz)).2 h
@@ -290,7 +321,8 @@ theorem exists_positiveOrder_holomorphicFactor_fderiv_of_nonconstant_cauchyRiema
       0 < analyticOrderNatAt σ a ∧ ∃ G : ℂ → E, AnalyticAt ℂ G a ∧ G a ≠ 0 ∧
         σ =ᶠ[𝓝 a] fun z ↦ (z - a) ^ analyticOrderNatAt σ a • G z :=
   exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha hcrit
-    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant hu huW hJ hJ₂ hhol ha hΩc hne)
+    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann hu huW hJ hJ₂ hhol ha
+      hΩc hne)
 
 /-- **The leading factor of the derivative of a pseudoholomorphic curve.** Near a point `a` at
 which the derivative germ of a smooth pseudoholomorphic curve `u` is nonzero, the derivative
@@ -310,17 +342,9 @@ theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann
       ContDiffOn ℝ ∞ F (ball a r) ∧ (∀ z ∈ ball a r, Injective (F z)) ∧
       (∀ z ∈ ball a r, J (u z) ∘L F z = F z ∘L j) ∧
       ∀ z ∈ ball a r, fderiv ℝ u z = F z ∘L lsmul ℝ ℂ ((z - a) ^ k) := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℂ E
-  obtain ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, hσ, he⟩ :=
-    exists_smoothFrame_holomorphic_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
-  have hana := hσ.analyticAt (ball_mem_nhds a hr)
-  have htop : analyticOrderAt σ a ≠ ⊤ := by
-    intro h
-    apply h_nonzero
-    filter_upwards [analyticOrderAt_eq_top.mp h, ball_mem_nhds a hr] with z hz hzB
-    have hd : fderiv ℝ u z 1 = T z (σ z) := he hzB
-    rw [hd, hz, map_zero]
-  obtain ⟨G, hG, hG₀, hfact⟩ := hana.analyticOrderAt_ne_top.mp htop
+  obtain ⟨r, hr, hsub, T, σ, hT, hTu, hTJ, -, he, G, hG, hG₀, hfact⟩ :=
+    exists_smoothFrame_holomorphicFactor_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
+      h_nonzero
   set k := analyticOrderNatAt σ a
   -- Shrink the ball so that the factorization `σ = (z - a) ^ k • G` holds on it, with `G`
   -- holomorphic and nonvanishing there.
@@ -329,7 +353,7 @@ theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann
     (hfact.and (hG.eventually_analyticAt.and (hG.continuousAt.eventually_ne hG₀))))
   have hεr : ball a ε ⊆ ball a r := fun z hz ↦ (hball z hz).1
   let P : E →L[ℝ] ℂ →L[ℝ] E := (lsmul ℝ ℂ).flip
-  have hP (v : E) (w : ℂ) : P v w = w • v := (rfl)
+  have hP (v : E) (w : ℂ) : P v w = w • v := by simp [P]
   let F (z : ℂ) : ℂ →L[ℝ] E := T z ∘L P (G z)
   have hFJ (z : ℂ) (hz : z ∈ ball a ε) : J (u z) ∘L F z = F z ∘L j := by
     ext w
@@ -340,14 +364,11 @@ theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann
   · have hGs : ContDiffOn ℝ ∞ G (ball a ε) := fun z hz ↦
       ((hball z hz).2.2.1.contDiffAt.restrict_scalars ℝ).contDiffWithinAt
     exact (hT.mono hεr).clm_comp (P.contDiff.comp_contDiffOn hGs)
-  · obtain ⟨S, hS⟩ := (hTu z (hεr hz)).exists_left_inv
-    have hT_inj : Injective (T z) := fun x y hxy ↦ by
-      simpa [← mul_apply_eq_comp, hS] using congrArg S hxy
-    exact hT_inj.comp (smul_left_injective ℂ (hball z hz).2.2.2)
+  · exact (ContinuousLinearEquiv.unitsEquiv ℝ E (hTu z (hεr hz)).unit).injective.comp
+      (smul_left_injective ℂ (hball z hz).2.2.2)
   · -- Both sides are complex linear for `J (u z)`, so it suffices to compare them at `1`.
-    have hCR : fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1) := by
-      simpa only [lsmul_apply, smul_eq_mul, mul_one] using
-        fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero (hhol z (hsub (hεr hz))) (1 : ℂ)
+    have hCR : fderiv ℝ u z I = J (u z) (fderiv ℝ u z 1) :=
+      fderiv_apply_I_eq_of_cauchyRiemannOperator_eq_zero (hhol z (hsub (hεr hz)))
     have hFI : (F z ∘L lsmul ℝ ℂ ((z - a) ^ k)) I =
         J (u z) ((F z ∘L lsmul ℝ ℂ ((z - a) ^ k)) 1) := by
       have h := congrArg (fun L : ℂ →L[ℝ] E ↦ L ((z - a) ^ k)) (hFJ z hz)
@@ -375,6 +396,7 @@ theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_nonconstant_cauchyRiemann
       (∀ z ∈ ball a r, J (u z) ∘L F z = F z ∘L j) ∧
       ∀ z ∈ ball a r, fderiv ℝ u z = F z ∘L lsmul ℝ ℂ ((z - a) ^ k) :=
   exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
-    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant hu huW hJ hJ₂ hhol ha hΩc hne)
+    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann hu huW hJ hJ₂ hhol ha
+      hΩc hne)
 
 end TauCeti
