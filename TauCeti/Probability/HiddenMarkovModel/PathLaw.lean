@@ -124,6 +124,7 @@ instance : IsMarkovKernel M.emitKernel :=
 
 /-- From the pair `(s, y)`, the pair kernel draws the next state from `M.transKernel s` and its
 observation from the emission kernel; it does not depend on `y`. -/
+@[simp]
 theorem pairKernel_apply (p : S × Y) : M.pairKernel p = M.transKernel p.1 ⊗ₘ M.emitKernel := by
   rw [pairKernel, Kernel.compProd_apply_eq_compProd_sectR, Kernel.prodMkRight_apply]
   refine congrArg _ (Kernel.ext fun s' ↦ ?_)
@@ -133,7 +134,18 @@ instance : IsMarkovKernel M.pairKernel := by
   unfold pairKernel
   infer_instance
 
+/-- Precomposed with a map `f` into the pairs, the pair kernel draws the next state from
+`M.transKernel` at the state of `f a`, and its observation from the emission kernel. -/
+theorem pairKernel_comap {α : Type*} [MeasurableSpace α] (f : α → S × Y) (hf : Measurable f) :
+    M.pairKernel.comap f hf =
+      M.transKernel.comap (fun a ↦ (f a).1) hf.fst ⊗ₖ
+        M.emitKernel.comap Prod.snd measurable_snd := by
+  rw [pairKernel, Kernel.comap_compProd]
+  -- Each factor is now a pullback of a pullback, which is the pullback along the composite map.
+  congr 1
+
 /-- The emission kernel of a model with emission mass functions `emit` is `Kernel.ofPMF emit`. -/
+@[simp]
 theorem emitKernel_ofPMF [DiscreteMeasurableSpace Y] (init : PMF S) (trans : S → PMF S)
     (emit : S → PMF Y) : (ofPMF init trans emit).emitKernel = Kernel.ofPMF emit := by
   ext1 s
@@ -141,6 +153,7 @@ theorem emitKernel_ofPMF [DiscreteMeasurableSpace Y] (init : PMF S) (trans : S �
 
 /-- The emission kernel of a model with emission laws `emit` dominated by a σ-finite reference
 measure is `emit`. -/
+@[simp]
 theorem emitKernel_ofMeasure (init : PMF S) (trans : S → PMF S) (ref : Measure Y)
     [SigmaFinite ref] (emit : S → Measure Y) [∀ s, IsProbabilityMeasure (emit s)]
     (hemit : ∀ s, emit s ≪ ref) (s : S) :
@@ -185,16 +198,12 @@ theorem jointLaw_map_prefix_state_succ (n : ℕ) :
       (M.jointLaw.map fun ω (i : Fin (n + 1)) ↦ ω i) ⊗ₘ
         M.transKernel.comap (fun w : Fin (n + 1) → S × Y ↦ (w (Fin.last n)).1)
           (measurable_pi_apply _).fst := by
-  have hK : M.transKernel.comap (fun w : Fin (n + 1) → S × Y ↦ (w (Fin.last n)).1)
-          (measurable_pi_apply _).fst =
-      (M.pairKernel.comap (fun w : Fin (n + 1) → S × Y ↦ w (Fin.last n))
-        (measurable_pi_apply _)).map Prod.fst := by
-    ext1 w
-    rw [Kernel.map_apply _ measurable_fst, Kernel.comap_apply, Kernel.comap_apply, pairKernel_apply,
-      ← Measure.fst, Measure.fst_compProd]
-  rw [hK, Measure.compProd_map measurable_fst, ← jointLaw_map_prefix_succ,
+  rw [← Kernel.fst_compProd (M.transKernel.comap _ (measurable_pi_apply _).fst)
+      (M.emitKernel.comap Prod.snd measurable_snd), ← M.pairKernel_comap _ (measurable_pi_apply _),
+    Kernel.fst_eq,
+    Measure.compProd_map measurable_fst, ← jointLaw_map_prefix_succ,
     Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  simp [Function.comp_def]
 
 /-- Given the pairs up to time `n` and the state at time `n + 1`, the observation at time `n + 1`
 has the emission law of the state at time `n + 1`. -/
@@ -202,19 +211,10 @@ theorem jointLaw_map_prefix_obs_succ (n : ℕ) :
     M.jointLaw.map (fun ω ↦ (((fun i : Fin (n + 1) ↦ ω i), (ω (n + 1)).1), (ω (n + 1)).2)) =
       (M.jointLaw.map fun ω ↦ ((fun i : Fin (n + 1) ↦ ω i), (ω (n + 1)).1)) ⊗ₘ
         M.emitKernel.comap Prod.snd measurable_snd := by
-  have hK : M.pairKernel.comap (fun w : Fin (n + 1) → S × Y ↦ w (Fin.last n))
-        (measurable_pi_apply _) =
-      M.transKernel.comap (fun w : Fin (n + 1) → S × Y ↦ (w (Fin.last n)).1)
-          (measurable_pi_apply _).fst ⊗ₖ
-        M.emitKernel.comap Prod.snd measurable_snd := by
-    ext1 w
-    rw [Kernel.comap_apply, pairKernel_apply, Kernel.compProd_apply_eq_compProd_sectR,
-      Kernel.comap_apply]
-    refine congrArg _ (Kernel.ext fun s' ↦ ?_)
-    rw [Kernel.sectR_apply, Kernel.comap_apply]
-  rw [jointLaw_map_prefix_state_succ, ← Measure.compProd_assoc, ← hK, ← jointLaw_map_prefix_succ,
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  rw [jointLaw_map_prefix_state_succ, ← Measure.compProd_assoc,
+    ← M.pairKernel_comap _ (measurable_pi_apply _),
+    ← jointLaw_map_prefix_succ, Measure.map_map (by fun_prop) (by fun_prop)]
+  simp [Function.comp_def, MeasurableEquiv.prodAssoc]
 
 /-- **The hidden states form a Markov chain.** Under the path law, the hidden process
 `n ↦ (ω n).1` is the Markov chain with initial law `M.init` and transition kernel
