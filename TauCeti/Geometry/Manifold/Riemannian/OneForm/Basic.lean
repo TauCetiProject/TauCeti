@@ -193,4 +193,22 @@ theorem IsSmoothForm.contMDiff_neg_metricDual {n : ℕ∞ω} [IsManifold I (n + 
     ContMDiff I I.tangent n (fun x ↦ (⟨x, -α.metricDual x⟩ : TangentBundle I M)) := by
   simpa only [RoughForm.metricDual_neg, Pi.neg_apply] using hα.neg.contMDiff_metricDual
 
+namespace SmoothForm
+
+variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- For a smooth metric, the metric dual of a smooth one-form is a smooth vector field. -/
+theorem contMDiff_metricDual (σ : SmoothForm I M ℝ 1) :
+    ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, RoughForm.metricDual σ.val x⟩ : TangentBundle I M)) := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  exact σ.isSmoothForm.contMDiff_metricDual
+
+/-- For a smooth metric, the metric dual of a smooth one-form is differentiable at every
+point. -/
+theorem mdifferentiableAt_metricDual (σ : SmoothForm I M ℝ 1) (x : M) :
+    MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
+  (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+
+end SmoothForm
+
 end TauCeti

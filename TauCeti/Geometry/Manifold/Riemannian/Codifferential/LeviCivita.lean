@@ -85,17 +85,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 namespace SmoothForm
 
-/-- The metric dual of a smooth one-form is a smooth vector field. -/
-private theorem contMDiff_metricDual (σ : SmoothForm I M ℝ 1) :
-    ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, RoughForm.metricDual σ.val x⟩ : TangentBundle I M)) := by
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  exact σ.isSmoothForm.contMDiff_metricDual
-
-/-- The metric dual of a smooth one-form is differentiable at every point. -/
-private theorem mdifferentiableAt_metricDual (σ : SmoothForm I M ℝ 1) (x : M) :
-    MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
-  (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
-
 /-- **The Levi-Civita derivative of a metric dual**: for a smooth one-form `σ` with metric dual
 `σ♯`, `⟪∇_u σ♯, w⟫ = (∇_u σ)(w)`, where `∇σ` is the covariant derivative of `σ` as a section of
 the cotangent bundle, for the connection induced by the Levi-Civita connection. -/
