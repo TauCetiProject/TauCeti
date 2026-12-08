@@ -59,8 +59,10 @@ theorem finrank_range_add_finrank_ker_of_finite_ker {K : Type*} {M : Type v} {N 
     (Submodule.rank_le _).trans_lt (Module.rank_lt_aleph0 K N)
   have hk : Module.rank K (ker f) < Cardinal.aleph0 := Module.rank_lt_aleph0 K _
   apply_fun Cardinal.toNat at h
-  rwa [Cardinal.toNat_add (Cardinal.lift_lt_aleph0.2 hr) (Cardinal.lift_lt_aleph0.2 hk),
+  rw [Cardinal.toNat_add (Cardinal.lift_lt_aleph0.2 hr) (Cardinal.lift_lt_aleph0.2 hk),
     Cardinal.toNat_lift, Cardinal.toNat_lift, Cardinal.toNat_lift] at h
+  simp only [Module.finrank]
+  exact h
 
 /-- **Cutting a submodule by a hyperplane.** A linear form `φ` that does not vanish at some vector
 of a finite submodule `p` maps `p` onto the scalars, so the hyperplane `ker φ` cuts `p` down by one
