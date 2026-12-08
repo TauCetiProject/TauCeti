@@ -14,6 +14,9 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 An everywhere-defined spectral integral has a nonnegative uniform action bound.
 The entire linear map is built from the original partial action, and its graph
 equals the original graph before applying the closed graph theorem.
+Uniform original-domain bounds are equivalent to null norm superlevels.
+Under either condition, the original partial operator equals its bounded truncation;
+its maximal domain is entire. All real thresholds and the zero Hilbert space are included.
 
 ## References
 
@@ -116,8 +119,14 @@ theorem norm_spectralIntegral_le_of_proj_norm_gt_eq_zero
         rw [LinearMap.toPMap_domain]
         exact Submodule.mem_top
       have hval := LinearPMap.ext_iff.mp heq
-      simpa only [LinearMap.toPMap_apply, ContinuousLinearMap.coe_coe, g] using
-        hval.2 (x := (x : H)) (hf := x.property) (hg := hmem)
+      have heval : ((P.integral g).toPMap ⊤) ⟨(x : H), hmem⟩ =
+          (P.integral g : H →ₗ[ℂ] H) (x : H) :=
+        LinearMap.toPMap_apply (P.integral g : H →ₗ[ℂ] H) ⊤ ⟨(x : H), hmem⟩
+      calc
+        P.spectralIntegral f hf x = ((P.integral g).toPMap ⊤) ⟨(x : H), hmem⟩ :=
+          hval.2 (x := (x : H)) (hf := x.property) (hg := hmem)
+        _ = (P.integral g : H →ₗ[ℂ] H) (x : H) := heval
+        _ = P.integral g (x : H) := rfl
     rw [haction]
     exact (P.integral g).le_opNorm (x : H) |>.trans
       (mul_le_mul_of_nonneg_right
@@ -171,8 +180,11 @@ private theorem proj_norm_window_eq_zero_of_uniform_bound
   have hz : y = 0 := by
     by_contra hne
     have hpos : 0 < ‖y‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hne)
-    have hsquare : a ^ 2 ≤ M ^ 2 :=
-      (mul_le_mul_right hpos).mp (hlower.trans hupper)
+    have hsquare : a ^ 2 ≤ M ^ 2 := by
+      by_contra hnot
+      have hdiff : 0 < a ^ 2 - M ^ 2 := sub_pos.mpr (lt_of_not_ge hnot)
+      have hprod := mul_pos hdiff hpos
+      nlinarith [hlower.trans hupper]
     nlinarith
   exact hz
 
@@ -236,7 +248,7 @@ theorem norm_spectralIntegral_le_iff_proj_norm_gt_eq_zero
       simpa only [hunion] using P.proj_iUnion_eq_zero B hB hnull
     · have hz := P.all_eq_zero_of_negative_uniform_bound hf (lt_of_not_ge hM) hbound
       ext x
-      simpa only [ContinuousLinearMap.zero_apply] using
+      simpa only [zero_apply] using
         hz (P.proj {t | M < ‖f t‖} (measurableSet_lt measurable_const hf.norm) x)
   · intro hnull x
     exact P.norm_spectralIntegral_le_of_proj_norm_gt_eq_zero hf M hnull x
