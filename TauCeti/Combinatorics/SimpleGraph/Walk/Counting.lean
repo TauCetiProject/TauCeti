@@ -48,7 +48,7 @@ theorem setOfPred_sigma_getVert_one_eq_empty_of_not_adj {x y : V} (h : ¬G.Adj x
     {q : Σ z, G.Walk x z | P q ∧ q.2.length = n + 1 ∧ q.2.getVert 1 = y} = ∅ := by
   refine Set.eq_empty_of_forall_notMem ?_
   rintro ⟨z, p⟩ ⟨-, hlen, hy⟩
-  exact h (by simpa [hy] using p.adj_getVert_succ (i := 0) (lt_of_lt_of_eq n.succ_pos hlen.symm))
+  exact hy ▸ h <| p.adj_snd <| Walk.not_nil_iff_lt_length.2 (hlen ▸ n.succ_pos)
 
 /-- The walks of length `n + 1` from `y` that satisfy `P` are the union, over the neighbours `z`
 of `y`, of those walks with second vertex `z`. -/
@@ -58,6 +58,6 @@ theorem setOfPred_sigma_length_eq_add_one (y : V) (P : (Σ z, G.Walk y z) → Pr
   refine Set.Subset.antisymm ?_ (Set.iUnion₂_subset fun _ _ _ hq => ⟨hq.1, hq.2.1⟩)
   rintro ⟨w, q⟩ ⟨hP, hlen⟩
   refine Set.mem_iUnion₂.2 ⟨q.getVert 1, ?_, hP, hlen, rfl⟩
-  simpa using q.adj_getVert_succ (i := 0) (lt_of_lt_of_eq n.succ_pos hlen.symm)
+  exact q.adj_snd <| Walk.not_nil_iff_lt_length.2 (hlen ▸ n.succ_pos)
 
 end SimpleGraph.Walk
