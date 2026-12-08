@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Compactification.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Products of scheme compactifications over a base
@@ -91,6 +92,35 @@ theorem prod_j_fst (C : Compactification f) (D : Compactification g) :
 theorem prod_j_snd (C : Compactification f) (D : Compactification g) :
     (C.prod D).j ≫ pullback.snd C.p D.p = pullback.snd f g ≫ D.j := by
   simp [prod_j]
+
+private theorem prod_j_factor (C : Compactification f) (D : Compactification g) :
+    ∃ (a : pullback f g ⟶ pullback f D.p)
+      (b : pullback f D.p ⟶ pullback C.p D.p),
+      IsPullback (pullback.snd f g) a D.j (pullback.snd f D.p) ∧
+      IsPullback (pullback.fst f D.p) b C.j (pullback.fst C.p D.p) ∧
+      (C.prod D).j = a ≫ b ∧ b ≫ pullback.snd C.p D.p = pullback.snd f D.p := by
+  let a := pullback.map f g f D.p (𝟙 X) D.j (𝟙 S) (by simp) (by simp)
+  let b := pullback.map f D.p C.p D.p C.j (𝟙 _) (𝟙 S) (by simp) (by simp)
+  have ha : IsPullback (pullback.snd f g) a D.j (pullback.snd f D.p) :=
+    IsPullback.of_bot (by simpa [a] using (IsPullback.of_hasPullback f g).flip) (by simp [a])
+      (IsPullback.of_hasPullback f D.p).flip
+  have hb : IsPullback (pullback.fst f D.p) b C.j (pullback.fst C.p D.p) :=
+    IsPullback.of_bot (by simpa [b] using IsPullback.of_hasPullback f D.p) (by simp [b])
+      (IsPullback.of_hasPullback C.p D.p)
+  refine ⟨a, b, ha, hb, ?_, by simp [b]⟩
+  apply pullback.hom_ext <;> simp [a, b, prod_j]
+
+/-- The interior of the product compactification is the intersection of the inverse images
+of the two interiors. -/
+theorem prod_opensRange (C : Compactification f) (D : Compactification g) :
+    (C.prod D).j.opensRange =
+      pullback.fst C.p D.p ⁻¹ᵁ C.j.opensRange ⊓ pullback.snd C.p D.p ⁻¹ᵁ D.j.opensRange := by
+  obtain ⟨a, b, ha, hb, hab, hsnd⟩ := prod_j_factor C D
+  have : IsOpenImmersion a := MorphismProperty.of_isPullback ha inferInstance
+  have : IsOpenImmersion b := MorphismProperty.of_isPullback hb inferInstance
+  simp only [hab, Scheme.Hom.opensRange_comp, ← Scheme.preimage_opensRange_of_isPullback ha,
+    ← Scheme.preimage_opensRange_of_isPullback hb, ← hsnd, Scheme.Hom.comp_preimage,
+    Scheme.Hom.image_preimage_eq_opensRange_inf]
 
 /-- The refinement of product compactifications induced by refinements of both factors. -/
 def prodMap {C₁ C₂ : Compactification f} {D₁ D₂ : Compactification g}
@@ -187,26 +217,9 @@ interior when `f` and the structure map of the second compactification are flat.
 instance prod_isSchemeTheoreticallyDominant (C : Compactification f) (D : Compactification g)
     [IsSchemeTheoreticallyDominant C.j] [IsSchemeTheoreticallyDominant D.j] [Flat f]
     [Flat D.p] : IsSchemeTheoreticallyDominant (C.prod D).j := by
-  -- Enlarge the second factor first, then the first factor.
-  let a : pullback f g ⟶ pullback f D.p :=
-    pullback.map f g f D.p (𝟙 X) D.j (𝟙 S) (by simp) (by simp)
-  let b : pullback f D.p ⟶ pullback C.p D.p :=
-    pullback.map f D.p C.p D.p C.j (𝟙 _) (𝟙 S) (by simp) (by simp)
-  -- `a` is the base change of `D.j` along the flat projection `pullback.snd f D.p`.
-  have ha : IsPullback (pullback.snd f g) a D.j (pullback.snd f D.p) :=
-    IsPullback.of_bot (by simpa [a] using (IsPullback.of_hasPullback f g).flip) (by simp [a])
-      (IsPullback.of_hasPullback f D.p).flip
-  -- `b` is the base change of `C.j` along the flat projection `pullback.fst C.p D.p`.
-  have hb : IsPullback (pullback.fst f D.p) b C.j (pullback.fst C.p D.p) :=
-    IsPullback.of_bot (by simpa [b] using IsPullback.of_hasPullback f D.p) (by simp [b])
-      (IsPullback.of_hasPullback C.p D.p)
-  -- Mathlib's `AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_isPullback` transports density
-  -- along each flat base change.
+  obtain ⟨a, b, ha, hb, hab, -⟩ := prod_j_factor C D
   have := IsSchemeTheoreticallyDominant.of_isPullback ha
   have := IsSchemeTheoreticallyDominant.of_isPullback hb
-  have hab : (C.prod D).j = a ≫ b := by
-    simp only [prod_j, a, b, pullback.map_comp]
-    simp
   rw [hab]
   infer_instance
 
