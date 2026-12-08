@@ -145,14 +145,6 @@ private theorem injective_hopfLineToTautological (b : ComplexProjectiveSpace n) 
   AssociatedBundle.descendLinearMap_injective fun p ↦ smul_left_injective ℂ
     (tautologicalVector_ne_zero p)
 
-/-- The fibres of `O(-1)` are finite-dimensional and Hausdorff, so they carry the module topology.
-This is the instance with which `hopfLineEquivTautological` is made continuous, so that
-`LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology` rewrites it. -/
-private instance instIsModuleTopologyTautological
-    (x : finiteGrassmannian ℂ 1 (n + 1)) :
-    IsModuleTopology ℂ (finiteGrassmannian.Tautological ℂ 1 (n + 1) x) :=
-  isModuleTopologyOfFiniteDimensional
-
 /-- **The Hopf line is the tautological line.** Over a point `b` of `CPⁿ`, the map `[v, w] ↦ w v` is
 a complex-linear isomorphism from the fibre of the Hopf line `S²ⁿ⁺¹ ×_{U(1)} ℂ` onto the fibre of
 the tautological line bundle `O(-1)` over the line of `b` under `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)`
@@ -161,8 +153,8 @@ def hopfLineEquivTautological (b : ComplexProjectiveSpace n) :
     AssociatedBundle Circle (MapFiber (mk n)) ℂ b ≃L[ℂ]
       finiteGrassmannian.Tautological ℂ 1 (n + 1) (homeomorphFiniteGrassmannian n b) :=
   -- The fibres of the Hopf line carry the module topology by
-  -- `TauCeti.AssociatedBundle.instIsModuleTopology`, those of `O(-1)` by
-  -- `instIsModuleTopologyTautological` above.
+  -- `TauCeti.AssociatedBundle.instIsModuleTopology`, those of `O(-1)` by the instance on
+  -- `TauCeti.finiteGrassmannian.Tautological`.
   LinearEquiv.toContinuousLinearEquivOfIsModuleTopology <|
     (hopfLineToTautological b).linearEquivOfInjective (injective_hopfLineToTautological b) <|
       (AssociatedBundle.finrank_eq ℂ Circle ℂ (MapFiber (mk n)) b).trans <| (finrank_self ℂ).trans
