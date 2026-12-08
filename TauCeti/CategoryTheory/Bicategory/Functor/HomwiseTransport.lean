@@ -111,7 +111,10 @@ private lemma homwiseTransportCoherence :
     simp only [← Category.assoc, hn]
     simp only [Category.assoc, F.map₂_whisker_right, Iso.inv_hom_id_assoc] <;>
       simp only [← comp_whiskerRight_assoc, he] <;>
-      simp only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc]
+      simpa only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc] using
+        congrArg (fun δ => (e a c).inv.app (f ≫ g) ≫
+          (F.mapComp f g).hom ≫ (e a b).hom.app f ▷ F.map g ≫ δ)
+          (whisker_exchange ((M a b).map η) ((e b c).hom.app g)).symm
   · intro a b c f g g' η
     have hn := (e a c).inv.naturality (f ◁ η)
     have he := (e b c).hom.naturality η
