@@ -42,7 +42,6 @@ vectors fixed by both `φ` and `ψ`. It need not be surjective: on a polynomial 
   `ψ ∘ₗ (id - φ ∘ₗ ψ) = 0` and `(id - φ ∘ₗ ψ) ∘ₗ φ = 0`.
 * `LinearMap.range_comp_of_comp_eq_id` and `LinearMap.ker_comp_of_comp_eq_id`: the range of
   `φ ∘ₗ ψ` is `range φ` and its kernel is `ker ψ`.
-* `LinearMap.isCompl_range_ker_of_comp_eq_id`: `range φ` and `ker ψ` are complementary.
 * `LinearMap.projection_range_ker_of_comp_eq_id` and
   `LinearMap.projection_ker_range_of_comp_eq_id`: the projections of this decomposition are
   `φ ∘ₗ ψ` and `id - φ ∘ₗ ψ`.
@@ -134,13 +133,10 @@ section Ring
 variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {φ : N →ₗ[R] M} {ψ : M →ₗ[R] N}
 
-/-- If `ψ ∘ₗ φ = id`, the range of `φ` and the kernel of `ψ` are complementary submodules. -/
-theorem isCompl_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) : IsCompl (range φ) (ker ψ) :=
-  (bijective_comp_iff.1 (by rw [h, id_coe]; exact Function.bijective_id)).2.1
-
 /-- If `ψ ∘ₗ φ = id`, the projection onto `range φ` along `ker ψ` is `φ ∘ₗ ψ`. -/
 theorem projection_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
-    (range φ).projection (ker ψ) (isCompl_range_ker_of_comp_eq_id h) = φ ∘ₗ ψ :=
+    (range φ).projection (ker ψ) (isCompl_range_ker_of_leftInverse (LinearMap.congr_fun h)) =
+      φ ∘ₗ ψ :=
   IsIdempotentElem.ext (Submodule.isIdempotentElem_projection _)
     (isIdempotentElem_comp_of_comp_eq_id h)
     ⟨by rw [Submodule.range_projection, range_comp_of_comp_eq_id h],
@@ -148,7 +144,8 @@ theorem projection_range_ker_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
 
 /-- If `ψ ∘ₗ φ = id`, the projection onto `ker ψ` along `range φ` is `id - φ ∘ₗ ψ`. -/
 theorem projection_ker_range_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
-    (ker ψ).projection (range φ) (isCompl_range_ker_of_comp_eq_id h).symm = id - φ ∘ₗ ψ :=
+    (ker ψ).projection (range φ) (isCompl_range_ker_of_leftInverse (LinearMap.congr_fun h)).symm =
+      id - φ ∘ₗ ψ :=
   IsIdempotentElem.ext (Submodule.isIdempotentElem_projection _)
     (isIdempotentElem_id_sub_comp_of_comp_eq_id h)
     ⟨by rw [Submodule.range_projection, ker_eq_range_of_comp_eq_id h],
