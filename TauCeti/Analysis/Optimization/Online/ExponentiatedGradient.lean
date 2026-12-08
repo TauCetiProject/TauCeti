@@ -209,9 +209,8 @@ theorem isMirrorDescent_sum_mul_log_iff_eq_hedge_play [Nonempty ι]
   have hplay t : (hedge η).play (fun s a ↦ -g s (Pi.single a 1)) t =
       normalizeWeights fun a ↦
         x 0 a * exp (-(η * ∑ s ∈ range t, g s (Pi.single a 1))) := by
-    rw [hx₀, normalizeWeights_const_mul hcard.ne', hedge_play]
-    funext a
-    simp [normalizeWeights_apply, sum_neg_distrib]
+    rw [hx₀, normalizeWeights_const_mul hcard.ne', hedge_play_eq_normalizeWeights]
+    simp only [sum_neg_distrib, mul_neg]
   rw [isMirrorDescent_sum_mul_log_iff_eq_normalizeWeights (hx₀ ▸ const_inv_card_mem_simplex)
     (by simp [hx₀, hcard]), funext_iff]
   simp only [hplay]

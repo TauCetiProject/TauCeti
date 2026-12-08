@@ -83,14 +83,6 @@ private theorem entropicObjective_eq_sum (η : ℝ) (g : ℕ → ι → ℝ) (t 
   congr 1
   exact sum_congr rfl fun a _ ↦ sum_congr rfl fun s _ ↦ by ring
 
-/-- The strategy of Hedge against the payoffs `-g` is the normalization of the exponential
-weights `exp (-(η * ∑_{s < t} g s a))`. -/
-private theorem hedge_play_neg_eq_normalizeWeights (η : ℝ) (g : ℕ → ι → ℝ) (t : ℕ) :
-    (hedge η).play (fun s ↦ -g s) t =
-      normalizeWeights fun a ↦ exp (-(η * ∑ s ∈ range t, g s a)) := by
-  funext a
-  simp [hedge_play_apply, sum_neg_distrib]
-
 /-- The relative entropy of `q` against the exponential weights `exp (-(η * ∑_{s < t} g s a))`
 is the objective. -/
 private theorem sum_mul_log_div_exp_eq_entropicObjective (η : ℝ) (g : ℕ → ι → ℝ) (t : ℕ)
@@ -118,7 +110,8 @@ theorem entropicObjective_eq_neg_log_sum_exp_iff (η : ℝ) (g : ℕ → ι → 
     entropicObjective η g t q = -log (∑ a, exp (-(η * ∑ s ∈ range t, g s a))) ↔
       q = (hedge η).play (fun s ↦ -g s) t := by
   rw [← sum_mul_log_div_exp_eq_entropicObjective,
-    sum_mul_log_div_eq_neg_log_sum_iff (fun _ ↦ exp_pos _) hq, hedge_play_neg_eq_normalizeWeights]
+    sum_mul_log_div_eq_neg_log_sum_iff (fun _ ↦ exp_pos _) hq, hedge_play_eq_normalizeWeights]
+  simp only [Pi.neg_apply, sum_neg_distrib, mul_neg]
 
 /-- The strategy that Hedge plays at round `t` against the payoffs `-g` attains the value
 `-log ∑ a, exp (-(η * ∑_{s < t} g s a))` of the objective. -/
