@@ -41,7 +41,9 @@ through different types, `S` can carry both actions when `G_A = G_B`.
   `c λ^{i+j}`, and a homotopy between such morphisms is homogeneous
   (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.IsHomogeneous`) when `h_{i,1,j}` has degree
   `c λ^{i+j+1}`. Strict morphisms of graded bimodules, in particular identities, are homogeneous
-  of degree `1`.
+  of degree `1`. When the two actions on `S` commute and `l` and `c'` are central, the composite
+  of morphisms homogeneous of degrees `c` and `c'` is homogeneous of degree `c c'`
+  (`TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.comp`).
 * **Box tensor products.** Let `N` be a type `D` structure over `A` with generators graded by a
   left `G_A`-set `T` and structure map of central degree `l_A`, the degree of the differentials of
   `M`. The row vectors `φ : X → M` of `M ⊠ N` are graded along a map `π : S → T → V` into a
@@ -75,6 +77,8 @@ through different types, `S` can carry both actions when `G_A = G_B`.
 
 * `TauCeti.UngradedAInfinityBimodule.IsGraded.toRightModule`: the underlying type `A` module of a
   graded bimodule is graded.
+* `TauCeti.UngradedAInfinityBimoduleHom.IsHomogeneous.comp`: composites of homogeneous morphisms
+  are homogeneous.
 * `TauCeti.UngradedAInfinityBimodule.IsGraded.matrixAct_mem_boxGradedPartAlong`: the operations
   of the matrix bimodule along homogeneous matrices.
 * `TauCeti.TypeDStructure.typeAABoxAct_mem_boxGradedPartAlong`: the operations of `M ⊠ N` are
@@ -232,6 +236,58 @@ theorem isHomogeneous_id [CharP R 2] (l : GA) : (id Mm).IsHomogeneous Bg Ag Mg M
   rw [id_eq_ofLinearMap]
   exact isHomogeneous_ofLinearMap LinearMap.id (fun _ _ _ _ _ ↦ rfl) _root_.id l
 
+/-- **Composites of homogeneous morphisms.** Over a ring of characteristic two, when the actions
+of `G_Bᵐᵒᵖ` and `G_A` on `S` commute and `l` and `c'` are central, the composite of morphisms
+homogeneous of degrees `c` and `c'` is homogeneous of degree `c c'`: the term
+`f'_{p,1,j-q}(b₁, …, b_p, f_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)` of
+`(f' ∘ f)_{i,1,j}` has degree
+`h₁ ⋯ hᵢ · s · (c l^{-(i-p)-q} g₁ ⋯ g_q) (c' l^{-p-(j-q)} g_{q+1} ⋯ gⱼ)
+= h₁ ⋯ hᵢ · s · c c' l^{-i-j} g₁ ⋯ gⱼ`. -/
+theorem IsHomogeneous.comp [CharP R 2] [SMulCommClass GBᵐᵒᵖ GA S] {M'' : Type*}
+    [AddCommGroup M''] [Module R M''] {Mg'' : S → Submodule R M''}
+    {Mm'' : UngradedAInfinityBimodule dB dA M''} {f : UngradedAInfinityBimoduleHom Mm Mm'}
+    {f' : UngradedAInfinityBimoduleHom Mm' Mm''} {c : GA} {l c' : Subgroup.center GA}
+    (hf : f.IsHomogeneous Bg Ag Mg Mg' l c) (hf' : f'.IsHomogeneous Bg Ag Mg' Mg'' l c') :
+    (f'.comp f).IsHomogeneous Bg Ag Mg Mg'' l (c * c') := by
+  intro i j h g b a s m hb ha hm
+  rw [comp_map_apply, ungradedBimoduleComp_def]
+  refine Submodule.sum_mem _ fun p _ ↦ Submodule.sum_mem _ fun q _ ↦ ?_
+  have hp : (p : ℕ) ≤ i := Nat.lt_succ_iff.mp p.isLt
+  have hq : (q : ℕ) ≤ j := Nat.lt_succ_iff.mp q.isLt
+  have hm' := hf'.map_mem (h := fun k : Fin p ↦ h ⟨k, by omega⟩)
+    (g := fun k : Fin (j - q) ↦ g ⟨q + k, by omega⟩) (fun _ ↦ hb _) (fun _ ↦ ha _)
+    (hf.map_mem (h := fun k : Fin (i - p) ↦ h ⟨p + k, by omega⟩)
+      (g := fun k : Fin q ↦ g ⟨k, by omega⟩) (fun _ ↦ hb _) (fun _ ↦ ha _) hm)
+  convert hm' using 2
+  rw [← List.prod_ofFn_mul_prod_ofFn hp h, ← List.prod_ofFn_mul_prod_ofFn hq g]
+  generalize (List.ofFn fun k : Fin p ↦ h ⟨k, _⟩).prod = H₁
+  generalize (List.ofFn fun k : Fin (i - p) ↦ h ⟨p + k, _⟩).prod = H₂
+  generalize (List.ofFn fun k : Fin q ↦ g ⟨k, _⟩).prod = G₁
+  generalize (List.ofFn fun k : Fin (j - q) ↦ g ⟨q + k, _⟩).prod = G₂
+  -- The left degrees `H₂` of `f` commute with the right degrees of `f'`, and the central factor
+  -- `l ^ (p + (j - q)) c'⁻¹` of `f'` moves past the right degrees `G₁` of `f`.
+  have hz : G₁⁻¹ * ((l ^ (p + (j - q)) * c'⁻¹ : Subgroup.center GA) : GA) =
+      ((l ^ (p + (j - q)) * c'⁻¹ : Subgroup.center GA) : GA) * G₁⁻¹ :=
+    Subgroup.mem_center_iff.mp (l ^ (p + (j - q)) * c'⁻¹).property G₁⁻¹
+  have hw : (l ^ (i + j) * c'⁻¹ : Subgroup.center GA) =
+      l ^ (p + (j - q)) * c'⁻¹ * l ^ (i - p + q) := by
+    rw [show i + j = p + (j - q) + (i - p + q) by omega, pow_add]
+    ac_rfl
+  have hw' := congrArg (fun z : Subgroup.center GA ↦ (z : GA)) hw
+  simp only [Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_pow] at hz hw'
+  simp only [← mul_smul, op_mul, mul_inv_rev]
+  rw [← smul_comm (op H₂)⁻¹, ← mul_smul (op H₁)⁻¹, ← mul_smul]
+  congr 2
+  calc G₂⁻¹ * G₁⁻¹ * ((l : GA) ^ (i + j) * ((c' : GA)⁻¹ * c⁻¹))
+      = G₂⁻¹ * (G₁⁻¹ * ((l : GA) ^ (p + (j - q)) * (c' : GA)⁻¹)) *
+          ((l : GA) ^ (i - p + q) * c⁻¹) := by
+        rw [← mul_assoc _ _ c⁻¹, hw']
+        simp only [mul_assoc]
+    _ = G₂⁻¹ * ((l : GA) ^ (p + (j - q)) * (c' : GA)⁻¹) *
+          (G₁⁻¹ * ((l : GA) ^ (i - p + q) * c⁻¹)) := by
+        rw [hz]
+        simp only [mul_assoc]
+
 /-- **Forgetting the left action of a homogeneous morphism.** The morphism of the underlying right
 modules of a morphism of graded bimodules homogeneous of degree `c` is homogeneous of degree
 `c`. -/
@@ -377,16 +433,6 @@ theorem typeAABoxAct_mem_boxGradedPartAlong {lA : Subgroup.center GA} {lB : GB�
     (by simp) (fun P P' hP hP' ↦ by simpa using add_mem hP hP') fun n ↦ ?_
   simp only [ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act]
   exact hMm.matrixAct_mem_boxGradedPartAlong hπA hπB hπl hb (fun _ ↦ hN) hφ
-
-omit [MulAction GBᵐᵒᵖ S] in
-/-- Translating the grading set by `l_A ^ i c⁻¹` translates the image under `π` by
-`l_B ^ i c_B⁻¹`, when `π` turns `l_A` and `c` into `l_B⁻¹` and `c_B⁻¹`. -/
-private theorem apply_pow_mul_inv_smul_left {lA c : GA} {lB cB : GBᵐᵒᵖ}
-    (hπA : ∀ (g : GA) s t, π (g • s) t = π s (g⁻¹ • t))
-    (hπl : ∀ s t, π s (lA • t) = lB⁻¹ • π s t) (hπc : ∀ s t, π s (c • t) = cB⁻¹ • π s t)
-    (i : ℕ) (s : S) (t : T) : π ((lA ^ i * c⁻¹) • s) t = (lB ^ i * cB⁻¹) • π s t := by
-  rw [mul_smul, ← zpow_natCast, apply_zpow_smul_left hπA hπl, hπA, inv_inv, hπc, zpow_natCast,
-    mul_smul]
 
 section Hom
 

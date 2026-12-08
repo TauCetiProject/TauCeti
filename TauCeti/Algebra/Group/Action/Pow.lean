@@ -58,6 +58,8 @@ the box tensor products of bordered Floer theory are graded this way. A balanced
   then `(g 0 * ⋯ * g (n - 1)) • a n = lⁿ • a 0`.
 * `TauCeti.apply_zpow_smul_left`: a balanced map turning `l` into `l'⁻¹` on its second argument
   turns `l ^ m` on its first argument into `l' ^ m`.
+* `TauCeti.apply_pow_mul_inv_smul_left`: a balanced map turning `l` and `c` into `l'⁻¹` and
+  `c'⁻¹` on its second argument turns `l ^ i * c⁻¹` on its first argument into `l' ^ i * c'⁻¹`.
 * `TauCeti.apply_inv_prod_ofFn_smul`, `TauCeti.apply_prod_ofFn_smul`: the values of a balanced map
   along a path of translates by powers of central elements and by right actions.
 -/
@@ -177,6 +179,18 @@ theorem apply_zpow_smul_left {G H S U V : Type*} [Group G] [Group H] [MulAction 
     (hπ : ∀ (g : G) s u, π (g • s) u = π s (g⁻¹ • u)) (hπl : ∀ s u, π s (l • u) = l'⁻¹ • π s u)
     (m : ℤ) (s : S) (u : U) : π (l ^ m • s) u = l' ^ m • π s u := by
   rw [hπ, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg]
+
+/-- **Translating the first argument of a balanced map by `l ^ i c⁻¹`.** If `π : S → U → V` is
+balanced for left actions of `G` on `S` and `U`, `π (g • s) u = π s (g⁻¹ • u)`, and turns the
+actions of `l` and `c` on `U` into those of `l'⁻¹` and `c'⁻¹` on `V`, then translating the first
+argument by `l ^ i * c⁻¹` translates the value by `l' ^ i * c'⁻¹`. -/
+theorem apply_pow_mul_inv_smul_left {G H S U V : Type*} [Group G] [Group H] [MulAction G S]
+    [MulAction G U] [MulAction H V] {π : S → U → V} {l c : G} {l' c' : H}
+    (hπ : ∀ (g : G) s u, π (g • s) u = π s (g⁻¹ • u)) (hπl : ∀ s u, π s (l • u) = l'⁻¹ • π s u)
+    (hπc : ∀ s u, π s (c • u) = c'⁻¹ • π s u) (i : ℕ) (s : S) (u : U) :
+    π ((l ^ i * c⁻¹) • s) u = (l' ^ i * c'⁻¹) • π s u := by
+  rw [mul_smul, ← zpow_natCast, apply_zpow_smul_left hπ hπl, hπ, inv_inv, hπc, zpow_natCast,
+    mul_smul]
 
 /-- **A balanced map along a path of translates.** Let `π : S → U → V` be balanced for left
 actions of `H` on `S` and `U`, `π (h • s) u = π s (h⁻¹ • u)`, turn a right action of `G` on `U`
