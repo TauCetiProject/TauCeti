@@ -36,7 +36,7 @@ made here.
 ## Main definitions
 
 * `TauCeti.directCellularCochainGroup C L n`: the group `Hⁿ(Xⁿ, Xⁿ⁻¹; L)`.
-* `TauCeti.directCellularCodifferential C L n`: the cellular coboundary.
+* `TauCeti.directCellularCoboundary C L n`: the cellular coboundary.
 * `TauCeti.directCellularCochainComplex C L`: the cellular cochain complex with values in `L`.
 
 ## References
@@ -67,7 +67,7 @@ abbrev directCellularCochainGroup (n : ℕ) : ModuleCat.{max w v} R :=
 /-- The cellular coboundary `Hⁿ(Xⁿ, Xⁿ⁻¹; L) ⟶ Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L)` with values in a local system:
 the map to `Hⁿ(Xⁿ; L)`, followed by the identification of the coefficients and the connecting
 morphism of the pair `(Xⁿ⁺¹, Xⁿ)`. -/
-def directCellularCodifferential (n : ℕ) :
+def directCellularCoboundary (n : ℕ) :
     directCellularCochainGroup C L n ⟶ directCellularCochainGroup C L (n + 1) :=
   ((skeletonPair C n).directCohomologyπ (skeletonSystem C L (n + 1)) n ≫
     LocalCoefficientSystem.cohomologyCoefficientMap (skeletonPairSubspaceSystemIso C L (n + 1)).inv
@@ -76,8 +76,8 @@ def directCellularCodifferential (n : ℕ) :
 
 /-- The cellular coboundary is the map to absolute cohomology, followed by the coefficient
 identification and the connecting morphism of the next skeletal pair. -/
-lemma directCellularCodifferential_def (n : ℕ) :
-    directCellularCodifferential C L n =
+lemma directCellularCoboundary_def (n : ℕ) :
+    directCellularCoboundary C L n =
       ((skeletonPair C n).directCohomologyπ (skeletonSystem C L (n + 1)) n ≫
         LocalCoefficientSystem.cohomologyCoefficientMap
           (skeletonPairSubspaceSystemIso C L (n + 1)).inv n) ≫
@@ -86,13 +86,13 @@ lemma directCellularCodifferential_def (n : ℕ) :
 
 /-- The cellular coboundary lands in the kernel of the map from `Hⁿ⁺¹(Xⁿ⁺¹, Xⁿ; L)` to
 `Hⁿ⁺¹(Xⁿ⁺¹; L)`. -/
-private lemma directCellularCodifferential_comp_directCohomologyπ (n : ℕ) :
-    directCellularCodifferential C L n ≫
+private lemma directCellularCoboundary_comp_directCohomologyπ (n : ℕ) :
+    directCellularCoboundary C L n ≫
       (skeletonPair C (n + 1)).directCohomologyπ (skeletonSystem C L (n + 1 + 1)) (n + 1) = 0 := by
   -- The ambient space of the pair `(Xⁿ⁺¹, Xⁿ)` is the stage `Xⁿ⁺¹` only up to unfolding
   -- `MorphismProperty.Arrow.mk`, so the composites are reassociated by unification rather than
   -- by rewriting.
-  rw [directCellularCodifferential_def]
+  rw [directCellularCoboundary_def]
   exact (Category.assoc _ _ _).trans
     ((whisker_eq _
       ((skeletonPair C (n + 1)).directCohomologyδ_comp_directCohomologyπ _ n (n + 1))).trans
@@ -100,21 +100,21 @@ private lemma directCellularCodifferential_comp_directCohomologyπ (n : ℕ) :
 
 /-- Two consecutive cellular coboundaries with values in a local system compose to zero. -/
 @[reassoc (attr := simp)]
-lemma directCellularCodifferential_comp_directCellularCodifferential (n : ℕ) :
-    directCellularCodifferential C L n ≫ directCellularCodifferential C L (n + 1) = 0 := by
-  -- As in `directCellularCodifferential_comp_directCohomologyπ`, the composites are reassociated by
+lemma directCellularCoboundary_comp_directCellularCoboundary (n : ℕ) :
+    directCellularCoboundary C L n ≫ directCellularCoboundary C L (n + 1) = 0 := by
+  -- As in `directCellularCoboundary_comp_directCohomologyπ`, the composites are reassociated by
   -- unification rather than by rewriting.
-  rw [directCellularCodifferential_def C L (n + 1)]
+  rw [directCellularCoboundary_def C L (n + 1)]
   exact (Category.assoc _ _ _).symm.trans
     ((eq_whisker ((Category.assoc _ _ _).symm.trans
-      ((eq_whisker (directCellularCodifferential_comp_directCohomologyπ C L n) _).trans zero_comp))
+      ((eq_whisker (directCellularCoboundary_comp_directCohomologyπ C L n) _).trans zero_comp))
         _).trans zero_comp)
 
 /-- The cellular cochain complex of a relative CW complex `C` with values in a local system `L` on
 `C`. -/
 def directCellularCochainComplex : CochainComplex (ModuleCat.{max w v} R) ℕ :=
-  CochainComplex.of (directCellularCochainGroup C L) (directCellularCodifferential C L)
-    (directCellularCodifferential_comp_directCellularCodifferential C L)
+  CochainComplex.of (directCellularCochainGroup C L) (directCellularCoboundary C L)
+    (directCellularCoboundary_comp_directCellularCoboundary C L)
 
 /-- The objects of the cellular cochain complex with values in a local system are the cellular
 cochain groups. -/
@@ -127,7 +127,7 @@ cellular coboundaries, transported across `TauCeti.directCellularCochainComplex_
 @[simp]
 lemma directCellularCochainComplex_d (n : ℕ) :
     (directCellularCochainComplex C L).d n (n + 1) =
-      eqToHom (directCellularCochainComplex_X C L n) ≫ directCellularCodifferential C L n ≫
+      eqToHom (directCellularCochainComplex_X C L n) ≫ directCellularCoboundary C L n ≫
         eqToHom (directCellularCochainComplex_X C L (n + 1)).symm := by
   -- The object equations hold by definition, so both transports are identities; the body of
   -- `directCellularCochainComplex` is not exposed, so reducing its differential needs an
