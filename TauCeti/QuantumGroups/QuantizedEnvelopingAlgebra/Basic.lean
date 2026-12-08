@@ -169,13 +169,13 @@ private theorem serreSum_add_left {A : Type*} [Ring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) {x y : ι → A} {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
     (hyx : y i * x i = (q ^ D.symmetrizer i) ^ 2 • (x i * y i)) {z : A}
-    (hyz : y i * z = (q ^ D.symmetrizer i) ^ D.cartan i j • (z * y i))
-    (hxz : ∑ r ∈ range (D.serreLength i j + 1), (-1 : K) ^ r •
-      (quantumDividedPower (q ^ D.symmetrizer i) (x i) r * z *
-        quantumDividedPower (q ^ D.symmetrizer i) (x i) (D.serreLength i j - r)) = 0) :
+    (hyz : y i * z = (q ^ D.symmetrizer i) ^ D.cartan i j • (z * y i)) :
     ∑ r ∈ range (D.serreLength i j + 1), (-1 : K) ^ r •
       (quantumDividedPower (q ^ D.symmetrizer i) (x i + y i) r * z *
-        quantumDividedPower (q ^ D.symmetrizer i) (x i + y i) (D.serreLength i j - r)) = 0 := by
+        quantumDividedPower (q ^ D.symmetrizer i) (x i + y i) (D.serreLength i j - r)) =
+    ∑ r ∈ range (D.serreLength i j + 1), (-1 : K) ^ r •
+      (quantumDividedPower (q ^ D.symmetrizer i) (x i) r * z *
+        quantumDividedPower (q ^ D.symmetrizer i) (x i) (D.serreLength i j - r)) := by
   set m := D.serreLength i j; set qᵢ := q ^ D.symmetrizer i
   have hqᵢ : qᵢ ≠ 0 := ne_zero_of_sub_inv_ne_zero
     (sub_inv_ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac)
@@ -205,24 +205,23 @@ private theorem serreSum_add_left {A : Type*} [Ring A] [Algebra K A]
         · exact Sigma.ext (by dsimp; omega) (heq_of_eq <| Sigma.ext rfl (by dsimp; congr 1; omega))
         · congr 1 <;> omega
   rw [hexp]
-  refine sum_eq_zero fun b hb => ?_
+  refine (sum_eq_single 0 ?_ (by simp)).trans (by simp [F])
+  intro b hb hb₀
   have hbm : b ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hb)
-  rcases eq_or_ne b 0 with rfl | hb₀
-  · exact (sum_congr rfl fun a₁ _ => by simp [F]).trans hxz
-  · refine sum_eq_zero fun a₁ ha₁ => ?_
-    have ha₁m : a₁ ≤ m - b := Nat.lt_succ_iff.mp (mem_range.mp ha₁)
-    have hsum : ∑ b₁ ∈ range (b + 1), F (a₁ + b₁) a₁ (m - b - a₁) =
-        ∑ b₁ ∈ range (b + 1), ((-1 : K) ^ a₁ * qᵢ ^ ((m - b - a₁) * b) *
-          ((-1 : K) ^ b₁ * qᵢ ^ ((b₁ : ℤ) * (1 - (b : ℤ))) * quantumBinomial qᵢ b b₁)) •
-          (quantumDividedPower qᵢ (x i) a₁ * z *
-            quantumDividedPower qᵢ (x i) (m - b - a₁) * quantumDividedPower qᵢ (y i) b) :=
-      sum_congr rfl fun b₁ hb₁ => by
-        have hb₁b : b₁ ≤ b := Nat.lt_succ_iff.mp (mem_range.mp hb₁)
-        have hsub : m - (a₁ + b₁) - (m - b - a₁) = b - b₁ := by omega
-        simpa only [F, Nat.add_sub_cancel_left, hsub] using
-          serreSum_add_left_term D q hij hqᵢ hfac hyx hyz hbm ha₁m hb₁b
-    rw [hsum, ← sum_smul, ← mul_sum,
-      sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial hqᵢ hb₀, mul_zero, zero_smul]
+  refine sum_eq_zero fun a₁ ha₁ => ?_
+  have ha₁m : a₁ ≤ m - b := Nat.lt_succ_iff.mp (mem_range.mp ha₁)
+  have hsum : ∑ b₁ ∈ range (b + 1), F (a₁ + b₁) a₁ (m - b - a₁) =
+      ∑ b₁ ∈ range (b + 1), ((-1 : K) ^ a₁ * qᵢ ^ ((m - b - a₁) * b) *
+        ((-1 : K) ^ b₁ * qᵢ ^ ((b₁ : ℤ) * (1 - (b : ℤ))) * quantumBinomial qᵢ b b₁)) •
+        (quantumDividedPower qᵢ (x i) a₁ * z *
+          quantumDividedPower qᵢ (x i) (m - b - a₁) * quantumDividedPower qᵢ (y i) b) :=
+    sum_congr rfl fun b₁ hb₁ => by
+      have hb₁b : b₁ ≤ b := Nat.lt_succ_iff.mp (mem_range.mp hb₁)
+      have hsub : m - (a₁ + b₁) - (m - b - a₁) = b - b₁ := by omega
+      simpa only [F, Nat.add_sub_cancel_left, hsub] using
+        serreSum_add_left_term D q hij hqᵢ hfac hyx hyz hbm ha₁m hb₁b
+  rw [hsum, ← sum_smul, ← mul_sum,
+    sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial hqᵢ hb₀, mul_zero, zero_smul]
 
 /-- Evaluating `MulOpposite.unop` on the opposite-algebra quantum Serre combination reverses the
 sum and multiplies by the sign factor `(-1)^(D.serreLength i j)` (equal to `(-1)^(1 - aᵢⱼ)` for
@@ -233,41 +232,32 @@ theorem unop_serreSum {A : Type*} [Semiring A] [Algebra K A]
       (-1 : K) ^ D.serreLength i j • serreSum D q u i j :=
   unop_sum_neg_one_pow_smul_quantumDividedPower_mul_mul _ _ (u i) (u j)
 
-/-- **Additivity of quantum Serre combinations** on `q`-commuting families: if `yᵢ xᵢ = qᵢ² xᵢ yᵢ`,
-`yᵢ xⱼ = qᵢ^(aᵢⱼ) xⱼ yᵢ`, `xᵢ yⱼ = qᵢ^(-aᵢⱼ) yⱼ xᵢ`, and `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, then
-`serreSum D q x i j = 0` and `serreSum D q y i j = 0` imply `serreSum D q (x + y) i j = 0`. -/
+/-- Quantum Serre combinations are additive on families with the indicated Cartan
+cross-commutation scalars, provided the Serre-length quantum factorial is nonzero. -/
 theorem serreSum_add {A : Type*} [Ring A] [Algebra K A]
     (D : CartanDatum ι X Y) (q : K) {x y : ι → A} {i j : ι} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0)
     (hyx : y i * x i = (q ^ D.symmetrizer i) ^ 2 • (x i * y i))
     (hyxj : y i * x j = (q ^ D.symmetrizer i) ^ D.cartan i j • (x j * y i))
-    (hxyj : x i * y j = (q ^ D.symmetrizer i) ^ (-D.cartan i j) • (y j * x i))
-    (hx : serreSum D q x i j = 0) (hy : serreSum D q y i j = 0) :
-    serreSum D q (fun l => x l + y l) i j = 0 := by
-  have hqᵢ : q ^ D.symmetrizer i ≠ 0 := ne_zero_of_sub_inv_ne_zero
-    (sub_inv_ne_zero_of_quantumFactorial_ne_zero (D.serreLength_ne_zero hij) hfac)
-  have hleft := serreSum_add_left D q hij hfac hyx hyxj hx
+    (hyjx : y j * x i = (q ^ D.symmetrizer i) ^ D.cartan i j • (x i * y j)) :
+    serreSum D q (fun l => x l + y l) i j = serreSum D q x i j + serreSum D q y i j := by
+  have hleft := serreSum_add_left D q hij hfac hyx (z := x j) hyxj
   -- Deduce the `yⱼ` summand by applying `serreSum_add_left` in `Aᵐᵒᵖ`.
   have hop_yx : MulOpposite.op (x i) * MulOpposite.op (y i) =
       (q ^ D.symmetrizer i) ^ 2 • (MulOpposite.op (y i) * MulOpposite.op (x i)) := by
     simpa only [← MulOpposite.op_mul, MulOpposite.op_smul] using congrArg MulOpposite.op hyx
   have hop_yz : MulOpposite.op (x i) * MulOpposite.op (y j) =
       (q ^ D.symmetrizer i) ^ D.cartan i j • (MulOpposite.op (y j) * MulOpposite.op (x i)) := by
-    have hyjx : y j * x i = (q ^ D.symmetrizer i) ^ D.cartan i j • (x i * y j) := by
-      rw [hxyj, smul_smul, ← zpow_add₀ hqᵢ, add_neg_cancel, zpow_zero, one_smul]
     simpa only [← MulOpposite.op_mul, MulOpposite.op_smul] using congrArg MulOpposite.op hyjx
-  have hop_hy : serreSum D q (fun l => MulOpposite.op (y l)) i j = 0 :=
-    MulOpposite.unop_injective <| by rw [unop_serreSum, hy, smul_zero, MulOpposite.unop_zero]
   have hop_right := congrArg MulOpposite.unop <| serreSum_add_left D q
     (x := fun l => MulOpposite.op (y l)) (y := fun l => MulOpposite.op (x l))
-    hij hfac hop_yx hop_yz hop_hy
+    hij hfac hop_yx hop_yz
   simp only [← MulOpposite.op_add, add_comm (y i) (x i),
-    unop_sum_neg_one_pow_smul_quantumDividedPower_mul_mul, MulOpposite.unop_zero] at hop_right
-  have hright := (smul_eq_zero.mp hop_right).resolve_left
-    (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
-  rw [serreSum_def]
+    unop_sum_neg_one_pow_smul_quantumDividedPower_mul_mul] at hop_right
+  have hright := (smul_right_injective A (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))) hop_right
+  simp only [serreSum_def]
   simp_rw [mul_add, add_mul, smul_add, sum_add_distrib]
-  rw [hleft, hright, add_zero]
+  rw [hleft, hright]
 
 /-- When `aᵢⱼ = 0` and `qᵢ - qᵢ⁻¹ ≠ 0`, vanishing of the quantum Serre combination
 `serreSum D q x i j` implies that `x i` and `x j` commute. -/
