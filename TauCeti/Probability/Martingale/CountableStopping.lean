@@ -102,7 +102,7 @@ theorem Martingale.stoppedValue_min_ae_eq_condExp_of_countable_range (hX : Marti
     (hb : ∀ ω, τ ω ≤ T) :
     stoppedValue X (fun ω ↦ min (σ ω) (τ ω)) =ᵐ[μ]
       μ[stoppedValue X τ | hσ.measurableSpace] := by
-  have hcmin := hcσ.range_min hcτ
+  have hcmin := hcσ.range_comp₂ hcτ min
   refine (hX.stoppedValue_ae_eq_condExp_of_le_of_countable_range hτ (hσ.min hτ)
     (fun _ ↦ min_le_right _ _) hb hcτ hcmin).trans ?_
   refine ae_of_ae_restrict_of_ae_restrict_compl {ω | σ ω ≤ τ ω} ?_ ?_
@@ -136,7 +136,7 @@ theorem Martingale.stoppedProcess_of_countable_range (hX : Martingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
     Martingale (stoppedProcess X τ) ℱ μ := by
   refine ⟨hX.stronglyAdapted.stoppedProcess_of_countable_range hτ hc, fun s t hst ↦ ?_⟩
-  have hct := ((countable_singleton (t : WithTop ι)).mono range_const_subset).range_min hc
+  have hct := ((countable_singleton (t : WithTop ι)).mono range_const_subset).range_comp₂ hc min
   have hcs : (range (fun _ : Ω ↦ (s : WithTop ι))).Countable :=
     (countable_singleton _).mono range_const_subset
   have hmin : (fun ω ↦ min (s : WithTop ι) (min (t : WithTop ι) (τ ω))) =

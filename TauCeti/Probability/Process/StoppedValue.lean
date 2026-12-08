@@ -306,7 +306,8 @@ theorem StronglyAdapted.stoppedProcess_of_countable_range
     StronglyAdapted ℱ (MeasureTheory.stoppedProcess X τ) := by
   rw [stoppedProcess_eq_stoppedValue]
   intro t
-  have hct := ((Set.countable_singleton (t : WithTop ι)).mono Set.range_const_subset).range_min hc
+  have hct := ((Set.countable_singleton (t : WithTop ι)).mono Set.range_const_subset).range_comp₂
+    hc min
   exact (hX.stronglyMeasurable_stoppedValue_of_countable_range
     ((isStoppingTime_const ℱ t).min hτ) hct).mono
       (((isStoppingTime_const ℱ t).min hτ).measurableSpace_le_of_le_const
