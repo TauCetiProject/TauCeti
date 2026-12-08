@@ -60,6 +60,18 @@ private noncomputable def stickelbergerWitness (N : ℕ) [NeZero N] (e : ℕ) : 
     (((2 * N + 1) ^ e - 1) * ((2 * N + 1) ^ (e + 1) - 1)) *
       (2 * ((e + 2)! / primorial (e + 2)) * (bernoulliGroupDet N (e + 1)).natAbs)
 
+/-- The exponent `5 e + 5 + (2 e + 4) N` of the size bound for `stickelbergerWitness N e` is at
+most `(N + e + 3) ^ 5`, since it is at most `3 (N + e + 3) ^ 2`. -/
+private theorem stickelbergerExponent_le (N e : ℕ) :
+    4 * e + 2 + (e + 3) + (2 * e + 4) * N ≤ (N + e + 3) ^ 5 := by
+  set y := N + e + 3 with hyv
+  have h1 : (2 * e + 4) * N ≤ 2 * y * y := Nat.mul_le_mul (by omega) (by omega)
+  have h2 : 3 * y * y ≤ y * y * y := Nat.mul_le_mul_right y (Nat.mul_le_mul_right y (by omega))
+  have h3 : y * y * y ≤ y ^ 5 := by
+    calc y * y * y = y ^ 3 := by ring
+      _ ≤ y ^ 5 := Nat.pow_le_pow_right (by omega) (by omega)
+  nlinarith
+
 variable (N : ℕ) [NeZero N] {e : ℕ}
 
 /-- `stickelbergerWitness N e` has the Stickelberger property for `(N, e)`. -/
@@ -124,7 +136,7 @@ private theorem stickelbergerWitness_le (e : ℕ) :
   rcases eq_or_ne e 0 with rfl | he
   · simp [stickelbergerWitness]
   have hN := Nat.pos_of_ne_zero (NeZero.ne N)
-  set y := N + e + 3 with hyv
+  set y := N + e + 3
   have hy : 5 ≤ y := by omega
   have h2y : 2 * y ≤ 2 ^ y := by
     obtain ⟨z, hz⟩ : ∃ z, y = z + 1 := ⟨y - 1, by omega⟩
@@ -148,15 +160,6 @@ private theorem stickelbergerWitness_le (e : ℕ) :
     gcongr
     · omega
     · exact hfac (by omega)
-  -- the exponent `5 e + 5 + (2 e + 4) N` is at most `3 y²`, hence at most `y ^ 5`
-  have hE : 4 * e + 2 + (e + 3) + (2 * e + 4) * N ≤ y ^ 5 := by
-    have h1 : (2 * e + 4) * N ≤ 2 * y * y := Nat.mul_le_mul (by omega) (by omega)
-    have h2 : 5 * y ≤ y * y := Nat.mul_le_mul_right y hy
-    have h3 : 3 * y * y ≤ y * y * y := Nat.mul_le_mul_right y (by omega)
-    have h4 : y * y * y ≤ y ^ 5 := by
-      calc y * y * y = y ^ 3 := by ring
-        _ ≤ y ^ 5 := Nat.pow_le_pow_right (by omega) (by omega)
-    nlinarith
   rw [stickelbergerWitness]
   calc ((N + 1) ^ e - 1) * ((N + 1) ^ (e + 1) - 1) *
         (((2 * N + 1) ^ e - 1) * ((2 * N + 1) ^ (e + 1) - 1)) *
@@ -171,7 +174,7 @@ private theorem stickelbergerWitness_le (e : ℕ) :
         simp only [← _root_.pow_succ', ← pow_add, ← pow_mul]
         congr 1
         ring
-    _ ≤ L ^ y ^ 5 := Nat.pow_le_pow_right (by positivity) hE
+    _ ≤ L ^ y ^ 5 := Nat.pow_le_pow_right (by positivity) (stickelbergerExponent_le N e)
     _ = 2 ^ y ^ 6 := by rw [← pow_mul, ← _root_.pow_succ']
 
 /-- **A bounded integer with the Stickelberger property.** For `N ≥ 1` and `e ≥ 1` there is an
