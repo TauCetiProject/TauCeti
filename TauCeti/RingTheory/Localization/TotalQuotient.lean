@@ -19,6 +19,8 @@ the submonoid `TauCeti.regulars R` of regular elements. The canonical map from `
 and Mathlib's `IsLocalization` API supplies the universal property: a semiring map out of `R`
 extends to the total quotient, necessarily uniquely, exactly when it sends regular elements to
 units (`IsLocalization.lift`, `IsLocalization.ringHom_ext` and `IsLocalization.isUnit_comp`).
+A zero-reflecting semiring homomorphism into a semifield extends via
+`TauCeti.TotalQuotient.liftToSemifield`.
 
 For a commutative ring the regular elements are the non-zero-divisors
 (`TauCeti.regulars_eq_nonZeroDivisors`), so the total quotient is Mathlib's `FractionRing`. For
@@ -105,18 +107,5 @@ theorem mk'_eq_div [IsDomain R] (r : R) (s : regulars R) :
   rw [eq_div_iff (IsLocalization.map_units _ s).ne_zero, IsLocalization.mk'_spec]
 
 end TotalQuotient
-
-namespace IsLocalization
-
-/-- Localizing a commutative semiring at regular elements preserves and reflects regularity. -/
-theorem comap_regulars_algebraMap {R : Type*} [CommSemiring R] (M : Submonoid R) (S : Type*)
-    [CommSemiring S] [Algebra R S] [IsLocalization M S] (hM : M ≤ regulars R) :
-    (regulars S).comap (algebraMap R S) = regulars R := by
-  ext r
-  rw [Submonoid.mem_comap, mem_regulars, mem_regulars,
-    ← _root_.IsLocalization.mk'_one (M := M) S r]
-  exact _root_.IsLocalization.isRegular_mk' fun a ha ↦ mem_regulars.mp (hM ha)
-
-end IsLocalization
 
 end TauCeti

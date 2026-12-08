@@ -21,7 +21,7 @@ addition.
 Because `PosZero P I` is a zero-sum-free semifield,
 `TauCeti.Seed.isUnit_exchangeElement_of_subsingleton_addUnits` and
 `TauCeti.Seed.existsUnique_isMutation_of_subsingleton_addUnits` apply to every seed in this
-ambient semifield.
+ambient semifield. The unique-mutation theorem is in `TauCeti.Algebra.Cluster.Seed.Exchange`.
 
 ## References
 

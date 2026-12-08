@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Regular
 public import Mathlib.Algebra.Ring.NonZeroDivisors
+import Mathlib.Algebra.Group.Equiv.Opposite
+import TauCeti.Algebra.Regular.SMul
 
 /-!
 # The submonoid of regular elements
@@ -57,16 +59,12 @@ theorem map_regulars {M N F : Type*} [Monoid M] [Monoid N]
     [EquivLike F M N] [MulEquivClass F M N] (e : F) :
     (regulars M).map (e : M →* N) = regulars N := by
   let e' : M ≃* N := e
-  change Submonoid.map e' (regulars M) = regulars N
+  rw [Submonoid.map_coe_toMonoidHom e, ← Submonoid.map_coe_toMulEquiv e]
   ext b
-  rw [Submonoid.map_equiv_eq_comap_symm, Submonoid.mem_comap, mem_regulars, mem_regulars]
-  refine ⟨fun h ↦ ⟨fun x y hxy ↦ e'.symm.injective (h.left ?_),
-      fun x y hxy ↦ e'.symm.injective (h.right ?_)⟩,
-    fun h ↦ ⟨fun x y hxy ↦ e'.injective (h.left ?_),
-      fun x y hxy ↦ e'.injective (h.right ?_)⟩⟩
-  · simpa [map_mul] using congrArg e'.symm hxy
-  · simpa [map_mul] using congrArg e'.symm hxy
-  · simpa [map_mul] using congrArg e' hxy
-  · simpa [map_mul] using congrArg e' hxy
+  simp only [Submonoid.map_equiv_eq_comap_symm, Submonoid.mem_comap, mem_regulars, isRegular_iff]
+  refine and_congr ?_ ?_
+  · simpa only [isLeftRegular_iff] using isSMulRegular_map_iff e'.symm b
+  · simpa [MulEquiv.op, ← isLeftRegular_iff] using
+      isSMulRegular_map_iff (MulEquiv.op e'.symm) (MulOpposite.op b)
 
 end TauCeti

@@ -22,9 +22,9 @@ sum of two coefficient monomials remains a sum in `ℕ[P]`, independently of the
 addition on a coefficient semifield `P`.
 
 Evaluation sends the formal coefficient monomials and the variables to prescribed units in a
-zero-sum-free semifield. Inverting the variables before passing to the total quotient gives
-the same algebra. For a commutative monoid with unique products this algebra embeds in the
-fraction field of the integral Laurent ring.
+zero-sum-free semifield and commutes with renaming on both `PosZero` and `Pos`. For a
+commutative monoid with unique products, `PosZero` embeds in the fraction field of the
+integral Laurent ring.
 
 This extends the localization, evaluation, renaming, and integral comparison of `QsfZero`
 and the evaluation on units of `Qsf` in
@@ -119,6 +119,24 @@ theorem eval_mk' (φ : P →* Sˣ) (x : I → Sˣ) (p : MvPolynomial I (MonoidAl
 theorem eval_X (φ : P →* Sˣ) (x : I → Sˣ) (i : I) : eval φ x (X i : Pos P I) = x i :=
   TotalQuotient.polynomialEval_X _ _ _ i
 
+/-- Evaluation sends a formal coefficient monomial to its prescribed value. -/
+@[simp]
+theorem eval_algebraMap_single_one (φ : P →* Sˣ) (x : I → Sˣ) (p : P) :
+    eval φ x (algebraMap (MonoidAlgebra ℕ P) (PosZero P I) (MonoidAlgebra.single p 1)) = φ p := by
+  rw [IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P)
+    (MvPolynomial I (MonoidAlgebra ℕ P)) (PosZero P I), MvPolynomial.algebraMap_eq]
+  simp
+
+private theorem hom_ext_of [Semiring T] {f g : PosZero P I →+* T}
+    (hcoeff : ∀ p : P, f (algebraMap (MonoidAlgebra ℕ P) (PosZero P I) (MonoidAlgebra.of ℕ P p)) =
+      g (algebraMap (MonoidAlgebra ℕ P) (PosZero P I) (MonoidAlgebra.of ℕ P p)))
+    (hX : ∀ i : I, f (X i : Pos P I) = g (X i : Pos P I)) : f = g := by
+  refine TotalQuotient.polynomial_hom_ext ?_ hX
+  have h : f.comp (algebraMap (MonoidAlgebra ℕ P) (PosZero P I)) =
+      g.comp (algebraMap (MonoidAlgebra ℕ P) (PosZero P I)) :=
+    MonoidAlgebra.ringHom_ext' (Subsingleton.elim _ _) (MonoidHom.ext hcoeff)
+  exact RingHom.congr_fun h
+
 /-- Evaluation is natural under semiring maps of zero-sum-free semifields. -/
 @[simp]
 theorem map_eval [Semifield T] [Subsingleton (AddUnits T)] (f : S →+* T)
@@ -126,25 +144,10 @@ theorem map_eval [Semifield T] [Subsingleton (AddUnits T)] (f : S →+* T)
     f (eval φ x a) =
       eval ((Units.map f.toMonoidHom).comp φ) (fun i ↦ Units.map f.toMonoidHom (x i)) a := by
   rw [← RingHom.comp_apply]
-  refine RingHom.congr_fun (TotalQuotient.polynomial_hom_ext ?_ fun i ↦ by simp [eval]) a
-  have he :
-      (f.comp (eval φ x)).comp (algebraMap (MonoidAlgebra ℕ P) (PosZero P I)) =
-        (eval ((Units.map f.toMonoidHom).comp φ)
-          (fun i ↦ Units.map f.toMonoidHom (x i))).comp
-          (algebraMap (MonoidAlgebra ℕ P) (PosZero P I)) := by
-    apply MonoidAlgebra.ringHom_ext
-    · intro n
-      have hn : MonoidAlgebra.single (1 : P) n = (n : MonoidAlgebra ℕ P) :=
-        map_natCast MonoidAlgebra.singleOneRingHom n
-      rw [hn, map_natCast, map_natCast]
-    · intro p
-      rw [RingHom.comp_apply, RingHom.comp_apply, ← MonoidAlgebra.of_apply]
-      change f (eval φ x (algebraMap (MonoidAlgebra ℕ P) _ (MonoidAlgebra.of ℕ P p))) =
-        eval ((Units.map f.toMonoidHom).comp φ)
-          (fun i ↦ Units.map f.toMonoidHom (x i))
-          (algebraMap (MonoidAlgebra ℕ P) _ (MonoidAlgebra.of ℕ P p))
-      simp [eval]
-  exact RingHom.congr_fun he
+  refine RingHom.congr_fun (hom_ext_of (fun p ↦ ?_) (fun i ↦ by simp)) a
+  simp only [RingHom.comp_apply, MonoidAlgebra.of_apply, eval_algebraMap_single_one,
+    MonoidHom.comp_apply, Units.coe_map,
+    RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
 
 /-- Evaluation commutes with composition by a semiring map of zero-sum-free semifields. -/
 theorem comp_eval [Semifield T] [Subsingleton (AddUnits T)] (f : S →+* T)
@@ -160,27 +163,15 @@ variable [CommGroup P]
 @[simp]
 theorem eval_coefficient (φ : P →* Sˣ) (x : I → Sˣ) (p : P) :
     eval φ x (coefficient I p) = φ p := by
-  rw [val_coefficient, IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P)
-    (MvPolynomial I (MonoidAlgebra ℕ P)) (PosZero P I), MvPolynomial.algebraMap_eq]
-  simp
+  simp [val_coefficient]
 
 /-- The formal coefficient monomials and variables determine every semiring homomorphism
 out of the positive total quotient. -/
 @[ext]
 theorem hom_ext [Semiring T] {f g : PosZero P I →+* T}
     (hcoeff : ∀ p : P, f (coefficient I p) = g (coefficient I p))
-    (hX : ∀ i : I, f (X i : Pos P I) = g (X i : Pos P I)) : f = g := by
-  refine TotalQuotient.polynomial_hom_ext ?_ hX
-  have he : f.comp (algebraMap (MonoidAlgebra ℕ P) (PosZero P I)) =
-      g.comp (algebraMap (MonoidAlgebra ℕ P) (PosZero P I)) := by
-    apply MonoidAlgebra.ringHom_ext
-    · intro n
-      have hn : MonoidAlgebra.single (1 : P) n = (n : MonoidAlgebra ℕ P) :=
-        map_natCast MonoidAlgebra.singleOneRingHom n
-      rw [hn, map_natCast, map_natCast]
-    · intro p
-      simpa [val_coefficient, MonoidAlgebra.of_apply] using hcoeff p
-  exact RingHom.congr_fun he
+    (hX : ∀ i : I, f (X i : Pos P I) = g (X i : Pos P I)) : f = g :=
+  hom_ext_of (fun p ↦ by simpa only [val_coefficient] using hcoeff p) hX
 
 /-- The universal property of the positive total quotient for semiring maps into a
 zero-sum-free semifield: such a map is specified by the multiplicative images of the
@@ -391,15 +382,12 @@ theorem toFractionRing_coefficient {P : Type*} [CommGroup P] [UniqueProds P] (p 
     toFractionRing P I (coefficient I p) =
       algebraMap (MonoidAlgebra ℤ P) (FractionRing (LaurentRing (MonoidAlgebra ℤ P) I))
         (MonoidAlgebra.of ℤ P p) := by
-  rw [val_coefficient, IsScalarTower.algebraMap_apply (MonoidAlgebra ℕ P)
-    (MvPolynomial I (MonoidAlgebra ℕ P)) (PosZero P I), toFractionRing_algebraMap,
-    MvPolynomial.toLaurent.commutes, AddMonoidAlgebra.coe_algebraMap, Function.comp_apply,
-    Algebra.algebraMap_self, RingHom.id_apply, LaurentRing.natCoeffMap_single,
-    MonoidAlgebra.of_apply, MonoidAlgebra.mapRingHom_single, Nat.coe_castRingHom, Nat.cast_one,
-    ← MonoidAlgebra.of_apply, IsScalarTower.algebraMap_apply (MonoidAlgebra ℤ P)
-      (LaurentRing (MonoidAlgebra ℤ P) I),
-    AddMonoidAlgebra.coe_algebraMap, Function.comp_apply, Algebra.algebraMap_self,
-    RingHom.id_apply]
+  rw [val_coefficient, ← laurentChart.commutes, toFractionRing_laurentChart,
+    IsScalarTower.algebraMap_apply (MonoidAlgebra ℤ P) (LaurentRing (MonoidAlgebra ℤ P) I)]
+  congr 1
+  rw [LaurentRing.natCoeffMap_def, ← RingHom.comp_apply,
+    AddMonoidAlgebra.mapRingHom_comp_algebraMap, RingHom.comp_apply]
+  simp [MonoidAlgebra.of_apply]
 
 end FractionRing
 
@@ -410,13 +398,14 @@ variable [CommMonoid P] [Subsingleton P]
 /-- With a one-element formal coefficient monoid, the positive total quotient is the
 semifield of subtraction-free rational functions with natural coefficients. -/
 def equivQsfZero : PosZero P I ≃+* QsfZero I :=
+  let e := MvPolynomial.mapEquiv I (MonoidAlgebra.uniqueRingEquiv (R := ℕ) P)
   IsLocalization.ringEquivOfRingEquiv
     (M := regulars (MvPolynomial I (MonoidAlgebra ℕ P))) (T := regulars (MvPolynomial I ℕ))
-    (PosZero P I) (QsfZero I) (MvPolynomial.mapEquiv I (MonoidAlgebra.uniqueRingEquiv (R := ℕ) P))
-    (by
-      convert
-        TauCeti.map_regulars (MvPolynomial.mapEquiv I (MonoidAlgebra.uniqueRingEquiv (R := ℕ) P))
-      rfl)
+    (PosZero P I) (QsfZero I) e (by
+      have he : e.toMonoidHom = (e : MvPolynomial I (MonoidAlgebra ℕ P) →* MvPolynomial I ℕ) :=
+        MonoidHom.ext fun _ ↦ rfl
+      rw [he]
+      exact map_regulars e)
 
 /-- The one-element coefficient comparison preserves the initial variables. -/
 @[simp]
@@ -433,9 +422,29 @@ namespace Pos
 
 open CoefficientSemifield
 
+section Rename
+
+variable {P I J : Type*} [CommMonoid P] [UniqueProds P]
+
+/-- Rename the variables of a nonzero subtraction-free rational function. -/
+def rename (r : I → J) : CoefficientSemifieldHom (Pos P I) (Pos P J) :=
+  (PosZero.rename r).mapUnits
+
+@[simp]
+theorem val_rename (r : I → J) (a : Pos P I) :
+    (rename r a : PosZero P J) = PosZero.rename r a :=
+  RingHom.val_mapUnits _ a
+
+@[simp]
+theorem rename_X (r : I → J) (i : I) :
+    rename (P := P) r (PosZero.X i) = PosZero.X (r i) :=
+  Units.ext <| by simp
+
+end Rename
+
 section Monoid
 
-variable {P Q : Type*} [CommMonoid P] [UniqueProds P] [CoefficientSemifield Q] {I : Type*}
+variable {P Q : Type*} [CommMonoid P] [UniqueProds P] [CoefficientSemifield Q] {I J : Type*}
 
 /-- Evaluation of nonzero subtraction-free rational functions in a coefficient semifield,
 for a multiplicative map on formal coefficients and a family of coordinate values. -/
@@ -455,11 +464,23 @@ theorem eval_X (φ : P →* Q) (x : I → Q) (i : I) : eval φ x (PosZero.X i) =
   apply WithZero.coe_injective
   simp [coe_eval_apply]
 
+/-- Evaluating a renamed nonzero rational function pulls back the coordinate values. -/
+@[simp]
+theorem eval_rename (r : I → J) (φ : P →* Q) (x : J → Q) (a : Pos P I) :
+    eval φ x (rename r a) = eval φ (x ∘ r) a := by
+  apply WithZero.coe_injective
+  simp [coe_eval_apply, Function.comp_def]
+
 end Monoid
 
 section Group
 
-variable {P Q : Type*} [CommGroup P] [UniqueProds P] [CoefficientSemifield Q] {I : Type*}
+variable {P Q : Type*} [CommGroup P] [UniqueProds P] [CoefficientSemifield Q] {I J : Type*}
+
+@[simp]
+theorem rename_coefficient (r : I → J) (p : P) :
+    rename r (PosZero.coefficient I p) = PosZero.coefficient J p :=
+  Units.ext <| by simp
 
 @[simp]
 theorem eval_coefficient (φ : P →* Q) (x : I → Q) (p : P) :

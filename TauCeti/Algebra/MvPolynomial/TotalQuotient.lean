@@ -17,7 +17,8 @@ import TauCeti.Algebra.MonoidAlgebra.ZeroSumFree
 The variables become units in the total quotient over any commutative coefficient semiring.
 Evaluation into a zero-sum-free semifield extends to the total quotient when the coefficient
 map reflects zero and the variables are sent to units. This also gives renaming over a
-zero-sum-free semiring domain, even along a noninjective map of variable sets.
+zero-sum-free, additively cancellative semiring domain, even along a noninjective map of variable
+sets.
 -/
 
 public section
@@ -89,7 +90,8 @@ section Rename
 
 variable [IsDomain R] [IsCancelAdd R] [Subsingleton (AddUnits R)]
 
-/-- Rename the variables of a polynomial fraction over a zero-sum-free semiring domain. -/
+/-- Rename the variables of a polynomial fraction over a zero-sum-free, additively cancellative
+semiring domain. -/
 def polynomialRename (r : I → J) :
     TotalQuotient (MvPolynomial I R) →+* TotalQuotient (MvPolynomial J R) :=
   polynomialEval (S := TotalQuotient (MvPolynomial J R)) (algebraMap R _) (fun a ha ↦ by
