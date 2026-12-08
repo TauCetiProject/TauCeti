@@ -429,6 +429,10 @@ lemma isRegularProper_toMarkedModel (M : RegularProperModel O F C toField) :
     MarkedModel.IsRegularProper M.toMarkedModel :=
   ⟨M.isProper, M.regular⟩
 
+instance isProper_toMarkedModel (M : RegularProperModel O F C toField) :
+    M.toMarkedModel.IsProper :=
+  M.isProper
+
 end RegularProperModel
 
 namespace MarkedModel
@@ -520,6 +524,56 @@ lemma toMarkedModelFunctor_map_hom_hom {M N : RegularProperModel O F C toField} 
     (toMarkedModelFunctor.map f).hom.hom = f.hom :=
   (rfl)
 
+/-- A regular proper model is isomorphic to the regular proper model obtained by regarding it as a
+marked model and back, through the identity of its total space. -/
+def toMarkedModelToRegularProperModelIso (M : RegularProperModel O F C toField) :
+    M.toMarkedModel.toRegularProperModel M.isRegularProper_toMarkedModel ≅ M :=
+  isoMk (Iso.refl M.X) (Category.id_comp _) ((Category.comp_id _).trans
+    (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
+      M.isRegularProper_toMarkedModel))
+
+@[simp]
+lemma toMarkedModelToRegularProperModelIso_hom_hom (M : RegularProperModel O F C toField) :
+    M.toMarkedModelToRegularProperModelIso.hom.hom = 𝟙 M.X :=
+  isoMk_hom_hom _ _ _
+
+@[simp]
+lemma toMarkedModelToRegularProperModelIso_inv_hom (M : RegularProperModel O F C toField) :
+    M.toMarkedModelToRegularProperModelIso.inv.hom = 𝟙 M.X :=
+  isoMk_inv_hom _ _ _
+
+end RegularProperModel
+
+namespace MarkedModel
+
+variable {O F : Type u} [CommRing O] [IsDomain O] [IsNoetherianRing O] [Field F] [Algebra O F]
+  [IsFractionRing O F] {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+  (M : MarkedModel (Spec (.of O)) C (toField ≫ (specFractionRingIsoFunctionField O F).hom))
+  (hM : IsRegularProper M)
+
+/-- A proper marked model with regular total space is isomorphic to the marked model obtained by
+regarding it as a regular proper model and back, through the identity of its total space. -/
+def toRegularProperModelToMarkedModelIso : (M.toRegularProperModel hM).toMarkedModel ≅ M :=
+  isoMk (Iso.refl M.total) (Category.id_comp _)
+    ((Category.comp_id _).trans (toRegularProperModel_genericFibreInclusion M hM))
+
+@[simp]
+lemma toRegularProperModelToMarkedModelIso_hom_hom :
+    (M.toRegularProperModelToMarkedModelIso hM).hom.hom = 𝟙 M.total :=
+  isoMk_hom_hom _ _ _
+
+@[simp]
+lemma toRegularProperModelToMarkedModelIso_inv_hom :
+    (M.toRegularProperModelToMarkedModelIso hM).inv.hom = 𝟙 M.total :=
+  isoMk_inv_hom _ _ _
+
+end MarkedModel
+
+namespace RegularProperModel
+
+variable {O F : Type u} [CommRing O] [IsDomain O] [IsNoetherianRing O] [Field F] [Algebra O F]
+  [IsFractionRing O F] {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
+
 /-- **Regular proper models are proper marked models with regular total space.** Over a noetherian
 domain `O` with fraction field `F`, the category of regular proper models of `C` over `O` is
 equivalent to the full subcategory of marked models of `C` over the scheme `Spec O`, with marking
@@ -535,30 +589,18 @@ spaces. -/
         (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory where
   functor := toMarkedModelFunctor
   inverse := ofMarkedModelFunctor
-  unitIso := NatIso.ofComponents
-    (fun M ↦ (isoMk (Iso.refl M.X) (Category.id_comp _) ((Category.comp_id _).trans
-      (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
-        M.isRegularProper_toMarkedModel).symm) :
-        M ≅ M.toMarkedModel.toRegularProperModel M.isRegularProper_toMarkedModel))
+  unitIso := NatIso.ofComponents (fun M ↦ M.toMarkedModelToRegularProperModelIso.symm)
     -- There is at most one morphism between two regular proper models (`subsingleton_hom`).
     fun _ ↦ Subsingleton.elim _ _
   counitIso := NatIso.ofComponents
-    (fun M ↦ ObjectProperty.isoMk _ (MarkedModel.isoMk (Iso.refl M.obj.total) (Category.id_comp _)
-      ((Category.comp_id _).trans
-        (MarkedModel.toRegularProperModel_genericFibreInclusion M.obj M.property)) :
-        (M.obj.toRegularProperModel M.property).toMarkedModel ≅ M.obj))
-    fun f ↦ by
-      apply ObjectProperty.hom_ext
-      apply MarkedModel.hom_ext
-      -- The components are stated between the objects of the composite functor, which agree
-      -- with the given marked models only up to unfolding the exposed functors.
-      rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-        MarkedModel.comp_hom, MarkedModel.comp_hom]
-      erw [MarkedModel.isoMk_hom_hom, MarkedModel.isoMk_hom_hom]
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
-  functor_unitIso_comp M := ObjectProperty.hom_ext _ (MarkedModel.hom_ext
-    ((congrArg (· ≫ _) (isoMk_hom_hom _ _ _)).trans
-      ((Category.id_comp _).trans (MarkedModel.isoMk_hom_hom _ _ _))))
+    (fun M ↦ ObjectProperty.isoMk _ (M.obj.toRegularProperModelToMarkedModelIso M.property))
+    -- There is at most one morphism into a separated marked model (`MarkedModel.subsingleton_hom`).
+    fun {_ N} _ ↦
+      have : N.obj.IsProper := ((MarkedModel.isRegularProper_iff _).mp N.property).1
+      ObjectProperty.hom_ext _
+        (@Subsingleton.elim _ (MarkedModel.subsingleton_hom (N := N.obj)) _ _)
+  functor_unitIso_comp M := ObjectProperty.hom_ext _
+    (@Subsingleton.elim _ (MarkedModel.subsingleton_hom (N := M.toMarkedModel)) _ _)
 
 @[simp]
 lemma regularProperModelEquivalence_functor :
@@ -575,29 +617,26 @@ lemma regularProperModelEquivalence_inverse :
 @[simp]
 lemma regularProperModelEquivalence_unitIso_hom_app_hom (M : RegularProperModel O F C toField) :
     (regularProperModelEquivalence.unitIso.hom.app M).hom = 𝟙 M.X :=
-  isoMk_hom_hom _ _ _
+  M.toMarkedModelToRegularProperModelIso_inv_hom
 
 @[simp]
 lemma regularProperModelEquivalence_unitIso_inv_app_hom (M : RegularProperModel O F C toField) :
     (regularProperModelEquivalence.unitIso.inv.app M).hom = 𝟙 M.X :=
-  isoMk_inv_hom (N := M.toMarkedModel.toRegularProperModel M.isRegularProper_toMarkedModel)
-    (Iso.refl M.X) (Category.id_comp _) ((Category.comp_id _).trans
-      (MarkedModel.toRegularProperModel_genericFibreInclusion M.toMarkedModel
-        M.isRegularProper_toMarkedModel).symm)
+  M.toMarkedModelToRegularProperModelIso_hom_hom
 
 @[simp]
 lemma regularProperModelEquivalence_counitIso_hom_app_hom_hom
     (M : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
       (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
     (regularProperModelEquivalence.counitIso.hom.app M).hom.hom = 𝟙 M.obj.total :=
-  MarkedModel.isoMk_hom_hom _ _ _
+  M.obj.toRegularProperModelToMarkedModelIso_hom_hom M.property
 
 @[simp]
 lemma regularProperModelEquivalence_counitIso_inv_app_hom_hom
     (M : (MarkedModel.IsRegularProper (S := Spec (.of O)) (C := C)
       (toK := toField ≫ (specFractionRingIsoFunctionField O F).hom)).FullSubcategory) :
     (regularProperModelEquivalence.counitIso.inv.app M).hom.hom = 𝟙 M.obj.total :=
-  MarkedModel.isoMk_inv_hom _ _ _
+  M.obj.toRegularProperModelToMarkedModelIso_inv_hom M.property
 
 /-- **Minimality through the equivalence with marked models.** A regular proper model is minimal
 exactly when the corresponding marked model is minimal among proper marked models with regular total
