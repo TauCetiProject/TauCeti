@@ -52,9 +52,11 @@ The comparison is a deformation in `c`.
   `TauCeti.SymplecticForm`).
 
 The facts about `ψ_c` used here hold for arbitrary Floer data, and those about the coefficient
-fields for an arbitrary conformal weight on an arbitrary domain; the input-exchange family capped at
-`0` uses them as well (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Translation`). The
-index is not computed here.
+fields and the continuity of the operators for an arbitrary conformal weight on an arbitrary domain
+(`TauCeti.SymplecticForm.continuousOn_floerConformalSobolevOperator_comp_exchangeMap_of_memLp`); the
+input-exchange family capped at `0` uses them as well
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Translation`). The index is not
+computed here.
 
 ## Main results
 
@@ -82,58 +84,10 @@ open scoped ENNReal NNReal Topology Manifold
 
 namespace TauCeti.Floer
 
-/-- Near a point off the disc `|z| ≤ 8` the map `Φ_{-c}` is the translation by `-c`. -/
-private theorem exchangeMap_neg_eventuallyEq_sub (c : ℝ) {z : ℝ × ℝ}
-    (hz : 8 < ‖Complex.equivRealProdCLM.symm z‖) :
-    exchangeMap (-c) =ᶠ[𝓝 z] fun w ↦ w - (c, 0) :=
-  (exchangeMap_eventuallyEq_add hz).mono fun w hw ↦ by
-    rw [hw]
-    ext <;> simp [sub_eq_add_neg]
-
 /-- For `|c| ≤ 1` the map `Φ_{-c}` maps the pair of pants `S = ℂ ∖ {0, 1}` to itself. -/
 private theorem exchangeMap_neg_mem {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) : exchangeMap (-c) z ∈ thricePuncturedSphereReal :=
   (exchangeMap_mem_thricePuncturedSphereReal_iff (by rwa [abs_neg]) z).2 hz
-
-/-- Beyond the height `1` of the output end, translates by at most `1` lie off the disc
-`|z| ≤ 8`. -/
-private theorem eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf {c : ℝ} (hc : |c| ≤ 1)
-    {z : ℝ × ℝ} (hz : 1 < (positiveEndCoord inf z).1) :
-    8 < ‖Complex.equivRealProdCLM.symm (z + (c, 0))‖ := by
-  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
-  have hz0 : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ by
-    have h8 := eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf hz
-    rw [h0, norm_zero] at h8
-    norm_num at h8
-  -- There `|z| > 2 exp (2π) ≥ 14`.
-  have h14 := (lt_fst_positiveEndCoord_inf_iff hz0).1 hz
-  rw [mul_one] at h14
-  have h := norm_sub_le (Complex.equivRealProdCLM.symm z + c) (c : ℂ)
-  rw [add_sub_cancel_right, Complex.norm_real, Real.norm_eq_abs] at h
-  linarith [fourteen_le_two_mul_exp_two_pi]
-
-/-- Far out on an input end the map `Φ_c` is the identity near the point. -/
-private theorem exchangeMap_eventuallyEq_id_of_pos {q : Puncture} (hq : q ≠ inf) {c : ℝ}
-    {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c =ᶠ[𝓝 z] id := by
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hz
-  exact exchangeMap_eventuallyEq_id (by linarith [norm_lt_three_halves_of_re_endCoord_pos hq hz])
-
-/-- Far out on the output end, recentred at `c` with `|c| ≤ 1`, the map `Φ_{-c}` is the
-translation by `-c` near the point. -/
-private theorem exchangeMap_neg_eventuallyEq_sub_of_one_lt {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
-    (hz : 1 < (positiveEndCoord inf z).1) :
-    exchangeMap (-c) =ᶠ[𝓝 (z + (c, 0))] fun w ↦ w - (c, 0) :=
-  exchangeMap_neg_eventuallyEq_sub c (eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf hc hz)
-
-/-- Far out on an input end the map `Φ_c` fixes the point. -/
-theorem exchangeMap_eq_self_of_pos {q : Puncture} (hq : q ≠ inf) {c : ℝ} {z : ℝ × ℝ}
-    (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c z = z :=
-  (exchangeMap_eventuallyEq_id_of_pos hq hz).eq_of_nhds
-
-/-- Far out on the output end recentred at `c`, the map `Φ_{-c}` undoes the recentring. -/
-theorem exchangeMap_neg_add_eq {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
-    (hz : 1 < (positiveEndCoord inf z).1) : exchangeMap (-c) (z + (c, 0)) = z := by
-  rw [(exchangeMap_neg_eventuallyEq_sub_of_one_lt hc hz).eq_of_nhds, add_sub_cancel_right]
 
 section EndData
 
@@ -444,6 +398,70 @@ theorem norm_floerConformalJetCoeff_comp_exchangeMap_sub_le (ω : SymplecticForm
       (fun z y ↦ (J (z - (c₀, 0)) y).toLinearMap.toContinuousLinearMap) (fun z ↦ Ks (z - (c₀, 0)))
       (fun z ↦ Kt (z - (c₀, 0))) (fun z ↦ u (z - (c₀, 0))) z)]
 
+/-- **The operators read through the cut-off translations form a continuous family.** Let `ρ` be
+a conformal weight on a domain `U` containing every point `|z| ≥ 3` and mapped to itself by `ψ_c`
+for `|c| ≤ 1`, and let the data be regular along the map on `U`. Suppose that for `0 ≤ c ≤ 1` the
+coefficient field on conformal jets of the data and the map read through `ψ_c` is essentially
+bounded, and that for every `ε > 0` there is a height of the output end beyond which the fields of
+all the translates by `|c| ≤ 1` are within `ε` of the field of the data. Then the linearized
+operators of the data and the map read through `ψ_c` depend continuously on `c ∈ [0, 1]` in
+operator norm: over a compact annulus `3 ≤ |z| ≤ r` the fields are jointly continuous in `c` and
+the point, and off it they are close
+(`norm_floerConformalJetCoeff_comp_exchangeMap_sub_le`). -/
+theorem continuousOn_floerConformalSobolevOperator_comp_exchangeMap_of_memLp
+    (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} (hρ : ConformalSobolev.IsWeight U ρ)
+    (hU : ∀ z : ℝ × ℝ, 3 ≤ ‖Complex.equivRealProdCLM.symm z‖ → z ∈ U)
+    (hψ : ∀ c : ℝ, |c| ≤ 1 → ∀ z ∈ U, exchangeMap (-c) z ∈ U)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ U, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hKs : ∀ z ∈ U, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ U, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hu : ∀ z ∈ U, ContDiffAt ℝ 1 u z)
+    (hM : ∀ c ∈ Icc (0 : ℝ) 1, MemLp (ω.floerConformalJetCoeff ρ
+      (fun z y ↦ (J (exchangeMap (-c) z) y).toLinearMap.toContinuousLinearMap)
+      (fun z ↦ Ks (exchangeMap (-c) z)) (fun z ↦ Kt (exchangeMap (-c) z))
+      (fun z ↦ u (exchangeMap (-c) z))) ∞ (volume.restrict U))
+    (hT : ∀ ε > 0, ∃ T : ℝ, ∀ c : ℝ, |c| ≤ 1 → ∀ z : ℝ × ℝ, T < (positiveEndCoord inf z).1 →
+      ‖ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J (z - (c, 0)) y).toLinearMap.toContinuousLinearMap)
+          (fun z ↦ Ks (z - (c, 0))) (fun z ↦ Kt (z - (c, 0))) (fun z ↦ u (z - (c, 0))) z -
+        ω.floerConformalJetCoeff ρ
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ ε) :
+    ContinuousOn (fun c ↦ ω.floerConformalSobolevOperator U ρ
+      (fun z y ↦ (J (exchangeMap (-c) z) y).toLinearMap.toContinuousLinearMap)
+      (fun z ↦ Ks (exchangeMap (-c) z)) (fun z ↦ Kt (exchangeMap (-c) z))
+      (fun z ↦ u (exchangeMap (-c) z))) (Icc 0 1) := by
+  simp only [floerConformalSobolevOperator_def]
+  refine (continuousOn_jetOperator hM fun c₀ hc₀ ↦ ?_).clm_comp continuousOn_const
+  refine tendsto_eLpNorm_top_sub_of_forall_exists_isCompact (μ := volume)
+    (M := fun c ↦ ω.floerConformalJetCoeff ρ
+      (fun z y ↦ (J (exchangeMap (-c) z) y).toLinearMap.toContinuousLinearMap)
+      (fun z ↦ Ks (exchangeMap (-c) z)) (fun z ↦ Kt (exchangeMap (-c) z))
+      (fun z ↦ u (exchangeMap (-c) z)))
+    hρ.isOpen.measurableSet hc₀
+    (eventually_nhdsWithin_of_forall fun c hc ↦ (hM c hc).aestronglyMeasurable)
+    fun ε hε ↦ ?_
+  have hcabs {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) : |c| ≤ 1 := abs_le.2 ⟨by linarith [hc.1], hc.2⟩
+  -- Far out on the output end the fields are, uniformly in `c`, close to the field at `0`.
+  obtain ⟨T, hT⟩ := hT (ε / 2) (half_pos hε)
+  set r := 2 * Real.exp (2 * Real.pi * max T 1)
+  refine ⟨Complex.equivRealProdCLM.symm ⁻¹' (Metric.closedBall 0 r \ Metric.ball 0 3),
+    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
+      ((isCompact_closedBall 0 r).diff Metric.isOpen_ball), fun z hz ↦ ?_, ?_⟩
+  · -- On the annulus the fields are jointly continuous in `c` and the point.
+    have hzU := hU z (by simpa [Metric.mem_ball, dist_zero_right] using hz.2)
+    exact ω.continuousAt_floerConformalJetCoeff_comp_exchangeMap hρ hJ hKs hKt hu hzU
+      (hψ c₀ (hcabs hc₀) z hzU)
+  -- Off the annulus the fields do not move on the disc `|z| < 3`, and far out on the output end
+  -- they stay within `ε / 2` of the field at `0`.
+  refine eventually_nhdsWithin_of_forall fun c hc z _ hzK ↦ ?_
+  refine ω.norm_floerConformalJetCoeff_comp_exchangeMap_sub_le hε hT (hcabs hc) (hcabs hc₀) ?_
+  refine (lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ 3).imp id fun h3 ↦ ?_
+  by_contra h
+  exact hzK ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using not_lt.1 h,
+    by simpa [Metric.mem_ball, dist_zero_right] using h3⟩
+
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-- **The cut-off translates of a pair of pants lie along the input-exchange family.** Let
@@ -556,10 +574,9 @@ private theorem isFredholm_and_memLp_comp_exchangeMap (ω : SymplecticForm F)
 
 /-- **The cut-off translates of a pair of pants form a continuous family.** Under the hypotheses of
 `isFredholm_and_memLp_comp_exchangeMap`, the linearized operators of the data and map read
-through the cut-off translations `ψ_c` depend continuously on `c ∈ [0, 1]` in operator norm. Over
-a compact annulus their coefficient fields are jointly continuous in `c` and the point; near the
-input ends they do not move; and far out on the output end they are, uniformly in `c`, close to
-the coefficient field of the pair of pants
+through the cut-off translations `ψ_c` depend continuously on `c ∈ [0, 1]` in operator norm
+(`continuousOn_floerConformalSobolevOperator_comp_exchangeMap_of_memLp`): far out on the output end
+their coefficient fields are, uniformly in `c`, close to the coefficient field of the pair of pants
 (`exists_forall_norm_floerConformalJetCoeff_comp_sub_sub_le`). -/
 private theorem continuousOn_floerConformalSobolevOperator_comp_exchangeMap (ω : SymplecticForm F)
     (hω : ∀ v w, ω v w = (inner ℂ v w).im) {H : Puncture → ℝ → F → ℝ}
@@ -601,52 +618,24 @@ private theorem continuousOn_floerConformalSobolevOperator_comp_exchangeMap (ω 
       cylindricalWeight (fun z y ↦ (J (exchangeMap (-c) z) y).toLinearMap.toContinuousLinearMap)
       (fun z ↦ Ks (exchangeMap (-c) z)) (fun z ↦ Kt (exchangeMap (-c) z))
       (fun z ↦ u (exchangeMap (-c) z))) (Icc 0 1) := by
-  have hmemb (c : ℝ) (hcI : c ∈ Icc (0 : ℝ) 1) := isFredholm_and_memLp_comp_exchangeMap ω hω hH hHs
-    hcI.1 hcI.2 hX hx hxp hnd hJe hJex hJx hJeq hK hJ hKs hKt hu hc hF hux hδ
-  simp only [floerConformalSobolevOperator_def]
-  refine (continuousOn_jetOperator (fun c hc ↦ (hmemb c hc).2) fun c₀ hc₀ ↦ ?_).clm_comp
-    continuousOn_const
-  refine tendsto_eLpNorm_top_sub_of_forall_exists_isCompact (μ := volume)
-    (M := fun c ↦ ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J (exchangeMap (-c) z) y).toLinearMap.toContinuousLinearMap)
-      (fun z ↦ Ks (exchangeMap (-c) z)) (fun z ↦ Kt (exchangeMap (-c) z))
-      (fun z ↦ u (exchangeMap (-c) z)))
-    isOpen_thricePuncturedSphereReal.measurableSet hc₀
-    (eventually_nhdsWithin_of_forall fun c hc ↦ (hmemb c hc).2.aestronglyMeasurable)
-    fun ε hε ↦ ?_
-  have hcabs {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) : |c| ≤ 1 := abs_le.2 ⟨by linarith [hc.1], hc.2⟩
   -- Far out on the output end the fields are, uniformly in `c`, close to the field at `0`.
   have hS {ζ : ℝ × ℝ} (h : max R₁ 1 ≤ ζ.1) : positiveEndChart inf ζ ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal (by linarith [le_max_right R₁ 1])
   have hR {ζ : ℝ × ℝ} (h : max R₁ 1 ≤ ζ.1) :
       R₁ ≤ (positiveEndCoord inf (positiveEndChart inf ζ)).1 := by
     rw [fst_positiveEndCoord_positiveEndChart]; exact (le_max_left _ _).trans h
-  obtain ⟨T, hT⟩ := ω.exists_forall_norm_floerConformalJetCoeff_comp_sub_sub_le hH
+  refine ω.continuousOn_floerConformalSobolevOperator_comp_exchangeMap_of_memLp
+    isWeight_cylindricalWeight (fun z hz3 ↦ mem_thricePuncturedSphereReal_iff.2
+      ⟨fun h ↦ by rw [h, norm_zero] at hz3; norm_num at hz3,
+        fun h ↦ by rw [h, norm_one] at hz3; norm_num at hz3⟩)
+    (fun c hcabs z hz ↦ exchangeMap_neg_mem hcabs hz) hJ hKs hKt hu
+    (fun c hcI ↦ (isFredholm_and_memLp_comp_exchangeMap ω hω hH hHs hcI.1 hcI.2 hX hx hxp hnd hJe
+      hJex hJx hJeq hK hJ hKs hKt hu hc hF hux hδ).2) fun ε hε ↦ ?_
+  exact ω.exists_forall_norm_floerConformalJetCoeff_comp_sub_sub_le hH
     ((hHs inf).of_le (by norm_num)) (hJe inf) (R₁ := max R₁ 1)
     (fun ζ hζ ↦ hJeq inf ζ ((le_max_left _ _).trans hζ)) (fun ζ hζ ↦ hK inf _ (hS hζ) (hR hζ))
     (fun ζ hζ ↦ (hu _ (hS hζ)).differentiableAt one_ne_zero) (fun ζ hζ ↦ hF inf _ (hS hζ) (hR hζ))
-    (continuous_iff_continuousAt.2 fun t ↦ (hx inf t).continuousAt) (hxp inf) (hux inf) (hδ inf)
-    (half_pos hε)
-  set r := 2 * Real.exp (2 * Real.pi * max T 1)
-  refine ⟨Complex.equivRealProdCLM.symm ⁻¹' (Metric.closedBall 0 r \ Metric.ball 0 3),
-    Complex.equivRealProdCLM.symm.toHomeomorph.isCompact_preimage.2
-      ((isCompact_closedBall 0 r).diff Metric.isOpen_ball), fun z hz ↦ ?_, ?_⟩
-  · -- On the annulus the fields are jointly continuous in `c` and the point.
-    have hz3 : 3 ≤ ‖Complex.equivRealProdCLM.symm z‖ := by
-      simpa [Metric.mem_ball, dist_zero_right] using hz.2
-    have hzS : z ∈ thricePuncturedSphereReal := mem_thricePuncturedSphereReal_iff.2
-      ⟨fun h ↦ by rw [h, norm_zero] at hz3; norm_num at hz3,
-        fun h ↦ by rw [h, norm_one] at hz3; norm_num at hz3⟩
-    exact ω.continuousAt_floerConformalJetCoeff_comp_exchangeMap isWeight_cylindricalWeight hJ hKs
-      hKt hu hzS (exchangeMap_neg_mem (hcabs hc₀) hzS)
-  -- Off the annulus the fields do not move near the input ends, and far out on the output end
-  -- they stay within `ε / 2` of the field at `0`.
-  refine eventually_nhdsWithin_of_forall fun c hc z _ hzK ↦ ?_
-  refine ω.norm_floerConformalJetCoeff_comp_exchangeMap_sub_le hε hT (hcabs hc) (hcabs hc₀) ?_
-  refine (lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ 3).imp id fun h3 ↦ ?_
-  by_contra h
-  exact hzK ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using not_lt.1 h,
-    by simpa [Metric.mem_ball, dist_zero_right] using h3⟩
+    (continuous_iff_continuousAt.2 fun t ↦ (hx inf t).continuousAt) (hxp inf) (hux inf) (hδ inf) hε
 
 /-- **The index is constant along the cut-off translates of a pair of pants.** Under the hypotheses
 of `isFredholm_and_memLp_comp_exchangeMap`, for `0 ≤ c ≤ 1` the linearized operator of the data

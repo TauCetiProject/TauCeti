@@ -28,7 +28,13 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
 * `Φ_c` is the identity near the inputs `0`, `1` and the translation by `c` near the output end
   (`TauCeti.Floer.exchangeMap_of_norm_le`, `TauCeti.Floer.exchangeMap_of_le_norm`), in
   particular near every point beyond the height `1` of the output end
-  (`TauCeti.Floer.exchangeMap_eventuallyEq_add_of_one_lt`). It keeps
+  (`TauCeti.Floer.exchangeMap_eventuallyEq_add_of_one_lt`). So `Φ_c` fixes the points of the
+  input ends beyond the height `0` (`TauCeti.Floer.exchangeMap_eventuallyEq_id_of_pos`,
+  `TauCeti.Floer.exchangeMap_eq_self_of_pos`), and for `|c| ≤ 1` the map `Φ_{-c}` undoes the
+  recentring at `c` of the output end beyond the height `1`
+  (`TauCeti.Floer.exchangeMap_neg_eventuallyEq_sub`,
+  `TauCeti.Floer.exchangeMap_neg_eventuallyEq_sub_of_one_lt`,
+  `TauCeti.Floer.exchangeMap_neg_add_eq`). It keeps
   the `t` coordinate and, for `c ≥ 0`, moves `s` by an amount between `0` and `c`
   (`TauCeti.Floer.snd_exchangeMap`, `TauCeti.Floer.le_fst_exchangeMap`,
   `TauCeti.Floer.fst_exchangeMap_le`). It is smooth (`TauCeti.Floer.contDiff_exchangeMap`),
@@ -314,6 +320,54 @@ theorem exchangeMap_of_norm_le (hy : ‖Complex.equivRealProdCLM.symm y‖ ≤ 3
 theorem exchangeMap_of_le_norm (hy : 8 ≤ ‖Complex.equivRealProdCLM.symm y‖) :
     exchangeMap c y = y + (c, 0) := by
   ext <;> simp [exchangeMap, exchangeShift_of_le_norm hy]
+
+/-- Near a point off the disc `|z| ≤ 8` the map `Φ_{-c}` is the translation by `-c`. -/
+theorem exchangeMap_neg_eventuallyEq_sub (c : ℝ) {z : ℝ × ℝ}
+    (hz : 8 < ‖Complex.equivRealProdCLM.symm z‖) :
+    exchangeMap (-c) =ᶠ[𝓝 z] fun w ↦ w - (c, 0) :=
+  (exchangeMap_eventuallyEq_add hz).mono fun w hw ↦ by
+    rw [hw]
+    ext <;> simp [sub_eq_add_neg]
+
+/-- Beyond the height `1` of the output end, translates by at most `1` lie off the disc
+`|z| ≤ 8`. -/
+private theorem eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf {c : ℝ} (hc : |c| ≤ 1)
+    {z : ℝ × ℝ} (hz : 1 < (positiveEndCoord inf z).1) :
+    8 < ‖Complex.equivRealProdCLM.symm (z + (c, 0))‖ := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+  have hz0 : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ by
+    have h8 := eight_lt_norm_of_one_lt_fst_positiveEndCoord_inf hz
+    rw [h0, norm_zero] at h8
+    norm_num at h8
+  -- There `|z| > 2 exp (2π) ≥ 14`.
+  have h14 := (lt_fst_positiveEndCoord_inf_iff hz0).1 hz
+  rw [mul_one] at h14
+  have h := norm_sub_le (Complex.equivRealProdCLM.symm z + c) (c : ℂ)
+  rw [add_sub_cancel_right, Complex.norm_real, Real.norm_eq_abs] at h
+  linarith [fourteen_le_two_mul_exp_two_pi]
+
+/-- Far out on an input end the map `Φ_c` is the identity near the point. -/
+theorem exchangeMap_eventuallyEq_id_of_pos {q : Puncture} (hq : q ≠ inf) {c : ℝ}
+    {z : ℝ × ℝ} (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c =ᶠ[𝓝 z] id := by
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at hz
+  exact exchangeMap_eventuallyEq_id (by linarith [norm_lt_three_halves_of_re_endCoord_pos hq hz])
+
+/-- Far out on the output end, recentred at `c` with `|c| ≤ 1`, the map `Φ_{-c}` is the
+translation by `-c` near the point. -/
+theorem exchangeMap_neg_eventuallyEq_sub_of_one_lt {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
+    (hz : 1 < (positiveEndCoord inf z).1) :
+    exchangeMap (-c) =ᶠ[𝓝 (z + (c, 0))] fun w ↦ w - (c, 0) :=
+  exchangeMap_neg_eventuallyEq_sub c (eight_lt_norm_add_of_one_lt_fst_positiveEndCoord_inf hc hz)
+
+/-- Far out on an input end the map `Φ_c` fixes the point. -/
+theorem exchangeMap_eq_self_of_pos {q : Puncture} (hq : q ≠ inf) {c : ℝ} {z : ℝ × ℝ}
+    (hz : 0 < (positiveEndCoord q z).1) : exchangeMap c z = z :=
+  (exchangeMap_eventuallyEq_id_of_pos hq hz).eq_of_nhds
+
+/-- Far out on the output end recentred at `c`, the map `Φ_{-c}` undoes the recentring. -/
+theorem exchangeMap_neg_add_eq {c : ℝ} (hc : |c| ≤ 1) {z : ℝ × ℝ}
+    (hz : 1 < (positiveEndCoord inf z).1) : exchangeMap (-c) (z + (c, 0)) = z := by
+  rw [(exchangeMap_neg_eventuallyEq_sub_of_one_lt hc hz).eq_of_nhds, add_sub_cancel_right]
 
 /-- The map `Φ_c` keeps the `t` coordinate. -/
 @[simp]
