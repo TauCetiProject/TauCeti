@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import TauCeti.Algebra.Module.LinearMap.Basic
 public import TauCeti.LinearAlgebra.TotallyReal.Basic
 
 /-!

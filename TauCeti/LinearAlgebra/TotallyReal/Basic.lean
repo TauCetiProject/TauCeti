@@ -233,11 +233,6 @@ totally real subspace API surface. -/
 private theorem map_map_eq (hJ : J.comp J = -LinearMap.id) : (L.map J).map J = L := by
   rw [← Submodule.map_comp J J L, hJ, Submodule.map_neg, Submodule.map_id]
 
-/-- If `J² = -1`, then `J` is injective, with left inverse `-J`. -/
-theorem _root_.LinearMap.injective_of_comp_eq_neg_id (hJ : J.comp J = -LinearMap.id) :
-    Function.Injective J :=
-  LinearMap.injective_of_comp_eq_id J (-J) (by rw [LinearMap.neg_comp, hJ, neg_neg])
-
 namespace IsTotallyReal
 
 /-- If `J² = -1`, the image `J(L)` is totally real whenever `L` is totally real. -/
