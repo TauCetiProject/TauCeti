@@ -42,7 +42,9 @@ of a map `u` on `[a, b] × [0, 1]` agree, so that each `t ↦ u(s, t)` is a loop
 formula, which in general also has the integrals of `λ` along the bottom and top sides
 (`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral`),
 says that the symplectic area of `u` is `a(u(b, ·)) - a(u(a, ·))`
-(`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_eq_loopArea_sub`). In particular the loop
+(`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_eq_loopArea_sub`), because the integrals
+of `λ` along two sides that agree are equal
+(`TauCeti.SymplecticForm.integral_symplecticForm_deriv_eq_of_eqOn`). In particular the loop
 area of a closed loop is the symplectic area of the cone `r x(t)` bounding it
 (`TauCeti.SymplecticForm.integral_symplecticForm_fderiv_smul_eq_loopArea`). Along a bottom or top
 side lying in a subspace on which `ω` vanishes, the integral of `λ` is zero
@@ -359,6 +361,18 @@ theorem integral_symplecticForm_deriv_eq_zero_of_mem
   exact fderiv_apply_mem_of_eventually_sub_mem L.isClosed_of_finiteDimensional
     (eventually_of_mem (Icc_mem_nhds hs.1 hs.2) fun y hy ↦ L.sub_mem (hγ y hy) (hγ s hs')) 1
 
+omit [FiniteDimensional ℝ V] in
+/-- **The primitive along two paths that agree.** If two paths `γ₁` and `γ₀` agree on `[a, b]`,
+then so do the integrals of the primitive `ω(γ, γ')` along them over `[a, b]`. -/
+theorem integral_symplecticForm_deriv_eq_of_eqOn (ω : SymplecticForm V) {γ₀ γ₁ : ℝ → V}
+    (hab : a ≤ b) (hγ : EqOn γ₁ γ₀ (Icc a b)) :
+    ∫ s in a..b, ω (γ₁ s) (deriv γ₁ s) = ∫ s in a..b, ω (γ₀ s) (deriv γ₀ s) := by
+  rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab,
+    integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
+  refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
+  have heq : γ₁ =ᶠ[𝓝 s] γ₀ := eventually_of_mem (Icc_mem_nhds hs.1 hs.2) hγ
+  rw [heq.deriv_eq, hγ (Ioo_subset_Icc_self hs)]
+
 /-- **The symplectic area of a cylinder.** Let `u` be `C²` near `[a, b] × [0, 1]`, with
 `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`, so that each `t ↦ u(s, t)` is a loop. Then the symplectic
 area of `u` over the rectangle is the area of the loop at `s = b` minus the area of the loop at
@@ -370,16 +384,8 @@ theorem integral_symplecticForm_fderiv_eq_loopArea_sub (ω : SymplecticForm V) (
         ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) =
       ω.loopArea (fun t ↦ u (b, t)) - ω.loopArea (fun t ↦ u (a, t)) := by
   -- The bottom and top sides agree, so their contributions cancel.
-  have hhor : ∫ s in a..b, ω (u (s, 1)) (deriv (fun s ↦ u (s, 1)) s) =
-      ∫ s in a..b, ω (u (s, 0)) (deriv (fun s ↦ u (s, 0)) s) := by
-    rw [intervalIntegral.integral_of_le hab, intervalIntegral.integral_of_le hab,
-      integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
-    refine setIntegral_congr_fun measurableSet_Ioo fun s hs ↦ ?_
-    have heq : (fun s ↦ u (s, 1)) =ᶠ[𝓝 s] fun s ↦ u (s, 0) :=
-      eventually_of_mem (Icc_mem_nhds hs.1 hs.2) hper
-    rw [heq.deriv_eq, hper s (Ioo_subset_Icc_self hs)]
-  rw [ω.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral hab hu, hhor, sub_self,
-    mul_zero, sub_zero]
+  rw [ω.integral_symplecticForm_fderiv_eq_loopArea_sub_sub_integral hab hu,
+    ω.integral_symplecticForm_deriv_eq_of_eqOn hab hper, sub_self, mul_zero, sub_zero]
 
 /-- **The symplectic area of a cylinder with vanishing ends.** Let `u` be `C²` near
 `[a, b] × [0, 1]`, with `u(s, 1) = u(s, 0)` for `s ∈ [a, b]`, and let `u` vanish on the slices
