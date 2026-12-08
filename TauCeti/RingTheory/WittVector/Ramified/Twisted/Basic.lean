@@ -66,8 +66,9 @@ follow `TauCeti.RingTheory.WittVector.Ramified.Basic`.
 * `TauCeti.TwistedRamifiedWittVector.ghostMap_injective`: twisted ghosts determine the vector when
   `π` is a nonzerodivisor of `A`.
 * `TauCeti.TwistedRamifiedWittVector.ramifiedEquiv_map`: the isomorphism is natural in `A`.
-* `TauCeti.TwistedRamifiedWittVector.coeff_ramifiedEquiv_of_eq_X_pow`: for `Q = X ^ q` it is the
-  identity on coordinates.
+* `TauCeti.TwistedRamifiedWittVector.coeff_ramifiedEquiv_of_eq_X_pow` and
+  `TauCeti.TwistedRamifiedWittVector.coeff_ramifiedEquiv_symm_of_eq_X_pow`: for `Q = X ^ q` it
+  and its inverse are the identity on coordinates.
 
 ## References
 
@@ -192,6 +193,12 @@ theorem ramifiedOfTwistedPoly_of_eq_X_pow (hQ : Q = Polynomial.X ^ q) (n : ℕ) 
   refine (congrFun (eq_ramifiedOfTwistedPoly (π := π) (Q := Q) (s := X) fun k ↦ ?_) n).symm
   rw [hQ, twistedGhost_X_pow]
 
+/-- For `Q = X ^ q` the inverse conversion polynomials are the variables. -/
+theorem twistedOfRamifiedPoly_of_eq_X_pow (hQ : Q = Polynomial.X ^ q) (n : ℕ) :
+    twistedOfRamifiedPoly π Q n = X n := by
+  refine (congrFun (eq_twistedOfRamifiedPoly (π := π) (Q := Q) (s := X) fun k ↦ ?_) n).symm
+  rw [hQ, twistedGhost_X_pow]
+
 omit [Fact (π ∈ nonZeroDivisors O)] in
 /-- In every `O`-algebra, the ramified ghost components of the converted coordinates are the
 twisted ghost components of the original ones. -/
@@ -279,6 +286,11 @@ coordinates. -/
 theorem coeff_ramifiedEquiv_of_eq_X_pow (hQ : Q = Polynomial.X ^ q) (x : TW A) (n : ℕ) :
     (ramifiedEquiv x).coeff n = x.coeff n := by
   rw [coeff_ramifiedEquiv, ramifiedOfTwistedPoly_of_eq_X_pow hQ, aeval_X]
+
+/-- For `Q = X ^ q` the inverse isomorphism is the identity on coordinates. -/
+theorem coeff_ramifiedEquiv_symm_of_eq_X_pow (hQ : Q = Polynomial.X ^ q) (y : W A) (n : ℕ) :
+    (ramifiedEquiv.symm y : TW A).coeff n = y.coeff n := by
+  rw [coeff_ramifiedEquiv_symm, twistedOfRamifiedPoly_of_eq_X_pow hQ, aeval_X]
 
 /-- The isomorphism preserves ghost components: the `n`-th ramified ghost component of the image
 of `x` is its `n`-th twisted ghost component. -/
