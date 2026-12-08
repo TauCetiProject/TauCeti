@@ -85,10 +85,8 @@ theorem norm_le_of_forall_compLp_eq (hT : T.IsPositiveOnLp ∨ q = ∞) {f : Lp 
         fun l hl => ?_
       have hlf : ∀ᵐ s ∂μ, ((‖l.compLp f s‖ : ℝ) : 𝕜) ≤ b s := by
         filter_upwards [l.coeFn_compLp f, Lp.ae_norm_le_norm_top f,
-          Lp.coeFn_smul (‖f‖ : 𝕜) (linftyIndicator μ 𝕜 univ .univ),
-          coeFn_linftyIndicator (μ := μ) (R := 𝕜) MeasurableSet.univ] with s h₁ h₂ h₃ h₄
-        rw [h₃, Pi.smul_apply, h₄, indicator_univ, Pi.one_apply, smul_eq_mul, mul_one,
-          ofReal_le_ofReal, h₁]
+          coeFn_smul_linftyIndicator (μ := μ) MeasurableSet.univ (‖f‖ : 𝕜)] with s h₁ h₂ h₃
+        rw [h₃, indicator_univ, ofReal_le_ofReal, h₁]
         exact (l.le_of_opNorm_le hl _).trans (by rw [one_mul]; exact h₂)
       filter_upwards [hre l, hT.ae_norm_le_re_of_ae_norm_le hlf] with t h₁ h₂
       exact h₁.trans h₂

@@ -661,6 +661,15 @@ theorem _root_.MeasureTheory.SimpleFunc.toLpTop_piecewise_const_zero
   rw [h₁, h₂, Pi.smul_apply, h₃]
   by_cases hx : x ∈ s <;> simp [hx]
 
+/-- A constant multiple `c • 1_s` of `TauCeti.linftyIndicator` is almost everywhere the indicator of
+`s` with value `c`. -/
+theorem coeFn_smul_linftyIndicator {𝕜 : Type*} [NormedRing 𝕜] (hs : MeasurableSet s) (c : 𝕜) :
+    (c • linftyIndicator μ 𝕜 s hs : Lp 𝕜 ∞ μ) =ᵐ[μ] s.indicator fun _ ↦ c := by
+  filter_upwards [Lp.coeFn_smul c (linftyIndicator μ 𝕜 s hs),
+    coeFn_linftyIndicator (μ := μ) (R := 𝕜) hs] with x h₁ h₂
+  rw [h₁, Pi.smul_apply, h₂]
+  by_cases hx : x ∈ s <;> simp [hx]
+
 section SMul
 
 variable {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [MulActionWithZero 𝕜 E]

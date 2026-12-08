@@ -134,13 +134,8 @@ theorem ae_sum_norm_apply_linftyIndicator_le_opNorm [Countable ι]
       refine Lp.norm_le_of_ae_bound_top zero_le_one ?_
       filter_upwards [Lp.coeFn_finsetSum Finset.univ
           fun i : s => (c i : 𝕜) • linftyIndicator μ 𝕜 (A i) (hA i),
-        ae_all_iff.2 fun i : s => Lp.coeFn_smul (c i : 𝕜) (linftyIndicator μ 𝕜 (A i) (hA i)),
-        ae_all_iff.2 fun i : s => coeFn_linftyIndicator (μ := μ) (R := 𝕜) (hA i)]
-        with x hx hcx hix
-      have h (i : s) : ((c i : 𝕜) • linftyIndicator μ 𝕜 (A i) (hA i) : Lp 𝕜 ∞ μ) x =
-          (A i).indicator (fun _ => (c i : 𝕜)) x := by
-        rw [hcx i, Pi.smul_apply, hix i]
-        by_cases hxi : x ∈ A i <;> simp [hxi]
+        ae_all_iff.2 fun i : s => coeFn_smul_linftyIndicator (μ := μ) (hA i) (c i : 𝕜)]
+        with x hx h
       rw [hx, Finset.sum_apply]
       simp_rw [h]
       exact (hd.comp_of_injective Subtype.val_injective).norm_sum_indicator_le zero_le_one
@@ -253,10 +248,11 @@ theorem ae_hasSum_apply_linftyIndicator_mul [Countable ι] [SigmaFinite ν]
           (hd.norm_sum_indicator_le C.coe_nonneg (fun i _ => hc i) x) (norm_nonneg _))
       (hφ.mono fun x hx => hx.mul_right (w x))
   have h₃ (i : ι) : ∫ s, (A i).indicator (fun _ => c i) s * w s ∂μ = ∫ t in E, a i t * c i ∂ν := by
-    rw [integral_mul_const, hwT, ← integral_mul_const]
+    rw [integral_mul_const, hwT, mul_comm, ← integral_const_mul]
     refine integral_congr_ae ?_
-    filter_upwards [coeFn_linftyIndicator (μ := μ) (R := 𝕜) (hA i)] with x hx
-    by_cases hxA : x ∈ A i <;> simp [hx, hxA, mul_comm]
+    filter_upwards [coeFn_smul_linftyIndicator (μ := μ) (hA i) (c i),
+      Lp.coeFn_smul (c i) (linftyIndicator μ 𝕜 (A i) (hA i))] with x hx hx'
+    rw [← hx, hx', Pi.smul_apply, smul_eq_mul, mul_assoc]
   simp_rw [h₃, ← hwT] at h₂
   exact h₂.unique h₁
 

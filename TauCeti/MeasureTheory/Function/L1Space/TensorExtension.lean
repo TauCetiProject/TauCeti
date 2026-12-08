@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.L1Space.ProjectiveTensor
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 
 /-!
 # Extending operators on scalar `L¹` to Bochner spaces
@@ -121,14 +122,9 @@ theorem norm_lpOneTensorExtension_le (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) 
 /-- **The extension is isometric** on a nonzero fibre: `‖T_X‖ = ‖T‖`. -/
 @[simp]
 theorem norm_lpOneTensorExtension [Nontrivial X] (T : Lp 𝕜 1 μ →L[𝕜] Lp 𝕜 q ν) :
-    ‖T.lpOneTensorExtension X‖ = ‖T‖ := by
-  refine le_antisymm (norm_lpOneTensorExtension_le T) (opNorm_le_bound _ (norm_nonneg _) fun φ ↦ ?_)
-  obtain ⟨x, hx⟩ := exists_ne (0 : X)
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  refine le_of_mul_le_mul_right ?_ hx'
-  rw [← Lp.norm_toSpanSingleton_compLp, ← lpOneTensorExtension_toSpanSingleton_compLp, mul_assoc,
-    ← Lp.norm_toSpanSingleton_compLp]
-  exact le_opNorm _ _
+    ‖T.lpOneTensorExtension X‖ = ‖T‖ :=
+  (norm_lpOneTensorExtension_le T).antisymm
+    (norm_le_norm_of_forall_toSpanSingleton_compLp (lpOneTensorExtension_toSpanSingleton_compLp T))
 
 /-- **Naturality in the fibre.** Extending `T` commutes with every bounded operator `L : X → Y`
 acting pointwise. -/
