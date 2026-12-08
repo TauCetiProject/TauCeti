@@ -203,7 +203,7 @@ theorem IsGraded.typeABoxModule [CharP R 2] (hP : P.IsGraded Ag Bg gr lB)
     rwa [hlen] at this
   -- The operation `m_{k+1}` contributes `l_B^{1-k}`, which `π` turns into `l_A^{k-1}`.
   have hop : π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) = (lA : GA) ^ ((k : ℤ) - 1) • v := by
-    rw [hπB, ← zpow_neg, apply_zpow_smul (hπl s), inv_zpow', neg_neg, hs]
+    rw [apply_zpow_smul_left hπB hπl, hs]
   rw [hpath, hop, smul_smul, mul_assoc, ← zpow_add, sub_add_sub_cancel, smul_smul]
 
 end Along
