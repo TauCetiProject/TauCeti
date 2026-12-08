@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Sets.FellTopology
-public import Mathlib.Topology.Instances.Real.Lemmas
-
+import TauCeti.Order.Filter.AtTopBot.Tendsto
+import TauCeti.Topology.Sets.FellTopology
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -26,39 +26,35 @@ Sequences of closed subsets of `ℝ` and their limits in the Fell topology
   constant, with the different Kuratowski limits `{1}` and `{-1}`.
 
 The miss conditions in the first three examples all come from
-`TauCeti.FellTopologyExample.eventually_forall_mem_lt_natCast`: a set bounded above lies below `n`
-for every large natural number `n`.
+`Filter.Tendsto.eventually_forall_lt_of_bddAbove`: a set bounded above lies below `n` for every
+large natural number `n`.
 -/
 
 open Filter Set Topology TopologicalSpace
 
 namespace TauCeti.FellTopologyExample
 
-/-- A subset of `ℝ` bounded above lies below `n` for every large natural number `n`. -/
-public theorem eventually_forall_mem_lt_natCast {C : Set ℝ} (hC : BddAbove C) :
-    ∀ᶠ n : ℕ in atTop, ∀ x ∈ C, x < n := by
-  obtain ⟨b, hb⟩ := hC
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_gt_atTop b] with n hn x hx
-  exact (hb hx).trans_lt hn
-
 /-- In `ℝ`, the singletons `{n}` converge to `∅` in the Fell topology. -/
 example : Tendsto (fun n : ℕ ↦ ({(n : ℝ)} : Closeds ℝ)) atTop (@nhds _ (fellTopology ℝ) ⊥) := by
   refine tendsto_nhds_fell_bot_iff.2 fun C hC ↦ ?_
-  filter_upwards [eventually_forall_mem_lt_natCast hC.bddAbove] with n hn
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_forall_lt_of_bddAbove hC.bddAbove]
+    with n hn
   simpa using fun h ↦ (hn _ h).false
 
 /-- In `ℝ`, the unbounded half-lines `[n, ∞)` converge to `∅` in the Fell topology. -/
 example : Tendsto (fun n : ℕ ↦ (⟨Ici (n : ℝ), isClosed_Ici⟩ : Closeds ℝ)) atTop
     (@nhds _ (fellTopology ℝ) ⊥) := by
   refine tendsto_nhds_fell_bot_iff.2 fun C hC ↦ ?_
-  filter_upwards [eventually_forall_mem_lt_natCast hC.bddAbove] with n hn
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_forall_lt_of_bddAbove hC.bddAbove]
+    with n hn
   exact disjoint_left.2 fun x (hx : (n : ℝ) ≤ x) hxC ↦ (hx.trans_lt (hn x hxC)).false
 
 /-- In `ℝ`, the pairs `{0, n}` converge to `{0}` in the Fell topology. -/
 example : Tendsto (fun n : ℕ ↦ (⟨{0, (n : ℝ)}, (toFinite _).isClosed⟩ : Closeds ℝ)) atTop
     (@nhds _ (fellTopology ℝ) {0}) := by
   refine tendsto_nhds_fell_iff.2 ⟨fun C hC hC0 ↦ ?_, fun U _ hU ↦ .of_forall fun n ↦ ?_⟩
-  · filter_upwards [eventually_forall_mem_lt_natCast hC.bddAbove] with n hn
+  · filter_upwards [tendsto_natCast_atTop_atTop.eventually_forall_lt_of_bddAbove hC.bddAbove]
+      with n hn
     simp only [Closeds.coe_mk, disjoint_insert_left, disjoint_singleton_left]
     exact ⟨by simpa using hC0, fun h ↦ (hn _ h).false⟩
   · exact ⟨0, by simp, by simpa using hU⟩

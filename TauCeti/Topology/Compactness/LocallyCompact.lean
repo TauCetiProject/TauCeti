@@ -106,10 +106,7 @@ theorem exists_mem_nhdsSetWithin_isCompact_subset {X : Type*} [TopologicalSpace 
 
 /-- **A countable family of compact sets between compact and open sets.** In a locally compact,
 second-countable space there is a countable family of compact sets such that every compact set
-`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ K ⊆ W`.
-
-The members of the family are finite unions of compact sets `K` chosen, for each pair of basic
-open sets `b`, `b'` of a countable basis for which one exists, with `b ⊆ K ⊆ b'`. -/
+`C` and every open set `W` containing it have a member `K` of the family with `C ⊆ K ⊆ W`. -/
 theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X]
     [SecondCountableTopology X] :
     ∃ 𝒦 : Set (Set X), 𝒦.Countable ∧ (∀ K ∈ 𝒦, IsCompact K) ∧
@@ -124,6 +121,7 @@ theorem exists_countable_compact_between (X : Type*) [TopologicalSpace X] [Local
     · exact ⟨h.choose, h.choose_spec.1, fun _ ↦ h.choose_spec⟩
     · exact ⟨∅, isCompact_empty, fun h' ↦ absurd h' h⟩
   choose K hK hKP using hchoice
+  -- The family consists of the finite unions of these compact sets.
   refine ⟨range fun s : Finset (B × B) ↦ ⋃ p ∈ s, K p, countable_range _,
     forall_mem_range.2 fun s ↦ s.isCompact_biUnion fun p _ ↦ hK p, fun C W hC hW hCW ↦ ?_⟩
   -- Every point of `C` lies in a basic set `b` with `b ⊆ K ⊆ b' ⊆ W` for a compact `K`.

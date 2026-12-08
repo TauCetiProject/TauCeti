@@ -9,9 +9,6 @@ public import TauCeti.Topology.Sets.KuratowskiLimit
 public import Mathlib.Topology.Sets.Closeds
 
 import TauCeti.Topology.Compactness.LocallyCompact
-import Mathlib.Topology.Compactness.CountablyCompact
-import Mathlib.Topology.Compactness.Lindelof
-import Mathlib.Topology.Sequences
 
 /-!
 # The Fell topology
@@ -38,18 +35,22 @@ already carries the topology of the Hausdorff distance, which is a different one
 * `TauCeti.tendsto_fell_iff`: in a locally compact space, convergence in the Fell topology is
   Kuratowski convergence (`TauCeti.IsKuratowskiLimit`).
 * `TauCeti.t2Space_fell`: in a locally compact space, the Fell topology is Hausdorff.
+* `TauCeti.compactSpace_fell`: in any space, the Fell topology is compact.
+* `TauCeti.secondCountableTopology_fell`: in a locally compact, second-countable space, the Fell
+  topology is second countable.
 * `TauCeti.compactSpace_t2Space_secondCountable_fell`: in a locally compact, second-countable
   space, the Fell topology is compact, Hausdorff and second countable.
 
 ## Implementation notes
 
-The sources state compactness for a locally compact, second-countable Hausdorff space. The
-Hausdorff property of the base space is not needed: second countability of the Fell topology uses
-a countable family of compact sets that fits between every compact set and every open set
-containing it (`TauCeti.exists_countable_compact_between`); compactness follows from
-second countability and sequential compactness, which is the sequential compactness of Kuratowski
-convergence (`TauCeti.exists_strictMono_isKuratowskiLimit`) read through
-`TauCeti.IsKuratowskiLimit.tendsto_fell`.
+The sources state compactness for a locally compact, second-countable Hausdorff space. Compactness
+holds in every space, by Alexander's subbasis theorem (`compactSpace_generateFrom`): in a cover by
+miss and hit sets, the complement of the union of the open sets of its hit sets is a closed set
+that lies in none of its hit sets, hence in one of its miss sets, and finitely many of those open
+sets cover the compact set of that miss set.
+The Hausdorff property of the base space is not needed for second countability either: it uses a
+countable family of compact sets that fits between every compact set and every open set
+containing it (`TauCeti.exists_countable_compact_between`).
 
 ## References
 
@@ -196,22 +197,49 @@ private theorem fellTopology_eq_generateFrom_of_isTopologicalBasis {𝒦 : Set (
       fun G (hG : ((G : Set X) ∩ b).Nonempty) ↦ hG.mono (inter_subset_inter_right _ hbU),
       isOpen_generateFrom_of_mem (.inr ⟨b, hb, rfl⟩), ⟨x, hxF, hxb⟩⟩
 
-/-- **Compactness of the Fell topology.** In a locally compact, second-countable space, the Fell
-topology on the closed sets is compact, Hausdorff and second countable. -/
+/-- **Compactness of the Fell topology.** In any topological space, the Fell topology on the
+closed sets is compact. -/
+theorem compactSpace_fell : @CompactSpace (Closeds X) (fellTopology X) := by
+  let := fellTopology X
+  refine compactSpace_generateFrom fellTopology_def fun P hP hcover ↦ ?_
+  -- The open sets whose hit sets belong to the cover.
+  set 𝒰 := {U : Set X | IsOpen U ∧ {F : Closeds X | ((F : Set X) ∩ U).Nonempty} ∈ P}
+  have h𝒰 : IsOpen (⋃₀ 𝒰) := isOpen_sUnion fun U hU ↦ hU.1
+  -- The closed set `(⋃₀ 𝒰)ᶜ` hits no member of `𝒰`, so it lies in a miss set of the cover.
+  obtain ⟨M, hMP, hM⟩ :=
+    mem_sUnion.1 (hcover ▸ mem_univ (⟨(⋃₀ 𝒰)ᶜ, h𝒰.isClosed_compl⟩ : Closeds X))
+  rcases hP hMP with ⟨C, hC, rfl⟩ | ⟨U, hU, rfl⟩
+  · -- That miss set comes from a compact `C ⊆ ⋃₀ 𝒰`, which finitely many members of `𝒰` cover.
+    have hC𝒰 : C ⊆ ⋃ U ∈ 𝒰, U := sUnion_eq_biUnion ▸ disjoint_compl_left_iff_subset.1 hM
+    obtain ⟨T, hT𝒰, hT, hCT⟩ := hC.elim_finite_subcover_image (b := 𝒰) (fun U hU ↦ hU.1) hC𝒰
+    refine ⟨insert _ ((fun U ↦ {F : Closeds X | ((F : Set X) ∩ U).Nonempty}) '' T),
+      insert_subset hMP (image_subset_iff.2 fun U hU ↦ (hT𝒰 hU).2), (hT.image _).insert _,
+      eq_univ_of_forall fun F ↦ ?_⟩
+    by_cases hFC : Disjoint (F : Set X) C
+    · exact mem_sUnion_of_mem hFC (mem_insert _ _)
+    · obtain ⟨x, hxF, hxC⟩ := not_disjoint_iff.1 hFC
+      obtain ⟨U, hUT, hxU⟩ := mem_iUnion₂.1 (hCT hxC)
+      exact mem_sUnion.2 ⟨_, mem_insert_of_mem _ (mem_image_of_mem _ hUT), x, hxF, hxU⟩
+  · -- A hit set of the cover containing `(⋃₀ 𝒰)ᶜ` would come from a member of `𝒰`.
+    obtain ⟨x, hx𝒰, hxU⟩ := hM
+    exact (hx𝒰 (mem_sUnion_of_mem hxU ⟨hU, hMP⟩)).elim
+
+/-- In a locally compact, second-countable space, the Fell topology on the closed sets is second
+countable. -/
+theorem secondCountableTopology_fell [LocallyCompactSpace X] [SecondCountableTopology X] :
+    @SecondCountableTopology _ (fellTopology X) := by
+  let := fellTopology X
+  obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between X
+  obtain ⟨B, hBc, -, hB⟩ := exists_countable_basis X
+  exact ⟨⟨_, (h𝒦c.image _).union (hBc.image _),
+    fellTopology_eq_generateFrom_of_isTopologicalBasis h𝒦 hbetween hB⟩⟩
+
+/-- In a locally compact, second-countable space, the Fell topology on the closed sets is compact,
+Hausdorff and second countable. -/
 theorem compactSpace_t2Space_secondCountable_fell [LocallyCompactSpace X]
     [SecondCountableTopology X] :
     @CompactSpace _ (fellTopology X) ∧ @T2Space _ (fellTopology X) ∧
-      @SecondCountableTopology _ (fellTopology X) := by
-  let := fellTopology X
-  have hsc : SecondCountableTopology (Closeds X) := by
-    obtain ⟨𝒦, h𝒦c, h𝒦, hbetween⟩ := exists_countable_compact_between X
-    obtain ⟨B, hBc, -, hB⟩ := exists_countable_basis X
-    exact ⟨⟨_, (h𝒦c.image _).union (hBc.image _),
-      fellTopology_eq_generateFrom_of_isTopologicalBasis h𝒦 hbetween hB⟩⟩
-  -- Every sequence has a Kuratowski convergent subsequence, whose limit is a Fell limit.
-  have : SeqCompactSpace (Closeds X) := ⟨fun F _ ↦ by
-    obtain ⟨φ, hφ, Z₀, hZ₀⟩ := exists_strictMono_isKuratowskiLimit fun n ↦ (F n : Set X)
-    exact ⟨⟨Z₀, hZ₀.isClosed⟩, mem_univ _, φ, hφ, hZ₀.tendsto_fell⟩⟩
-  exact ⟨LindelofSpace.compactSpace, t2Space_fell, hsc⟩
+      @SecondCountableTopology _ (fellTopology X) :=
+  ⟨compactSpace_fell, t2Space_fell, secondCountableTopology_fell⟩
 
 end TauCeti
