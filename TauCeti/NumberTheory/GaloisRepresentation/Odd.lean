@@ -111,6 +111,16 @@ theorem isNontrivialAt_of_isComplex {ρ : ContinuousRep (Field.absoluteGaloisGro
     (hv : v.IsComplex) : ρ.IsNontrivialAt v :=
   fun _ hc ↦ absurd hc (GaloisRep.not_isComplexConjugation_of_isComplex hv)
 
+/-- Nontriviality at a place is invariant under isomorphism: isomorphic representations have
+the same kernel. -/
+theorem Iso.isNontrivialAt_iff {N : Type*} [AddCommMonoid N] [Module A N] [TopologicalSpace N]
+    {ρ : ContinuousRep (Field.absoluteGaloisGroup F) A M}
+    {σ : ContinuousRep (Field.absoluteGaloisGroup F) A N} (e : Iso ρ σ) :
+    ρ.IsNontrivialAt v ↔ σ.IsNontrivialAt v := by
+  refine forall₂_congr fun c _ ↦ not_congr ?_
+  rw [← coe_toRepresentation, ← coe_toRepresentation, ← MonoidHom.mem_ker, ← MonoidHom.mem_ker,
+    e.toRepresentationEquiv.ker_eq]
+
 end Nontrivial
 
 section Odd
