@@ -556,11 +556,13 @@ theorem measurable_empiricalMeasure {X : ℕ → Ω → α}
   exact measurable_empiricalMeasureOfFintype.comp <|
     .of_eval fun i : Fin (n + 1) => hX i (Finset.mem_range.2 i.isLt)
 
-/-- An empirical measure gives no mass to a measurable set that contains none of the sampled
-terms. -/
-theorem empiricalMeasure_apply_eq_zero {x : ℕ → α} {s : Set α} (hs : MeasurableSet s)
-    (hx : ∀ i, x i ∉ s) (n : ℕ) : (empiricalMeasure x n : Measure α) s = 0 := by
-  simp [Measure.dirac_apply' _ hs, hx]
+/-- The `n`-th empirical measure gives no mass to a measurable set that contains none of the
+terms `x 0, …, x n`. -/
+theorem empiricalMeasure_apply_eq_zero {x : ℕ → α} {n : ℕ} {s : Set α} (hs : MeasurableSet s)
+    (hx : ∀ i ≤ n, x i ∉ s) : (empiricalMeasure x n : Measure α) s = 0 := by
+  rw [empiricalMeasure_apply hs]
+  refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i hi => ?_)
+  simp [hx i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
 
 /-- **Equidistribution forces dense range.** If the empirical measures of a sequence converge
 weakly to a probability measure that charges every nonempty open set, the sequence has dense
@@ -573,7 +575,7 @@ theorem denseRange_of_tendsto_empiricalMeasure [TopologicalSpace α] [OpensMeasu
   by_contra hdisj
   have hx : ∀ i, x i ∉ U := fun i hi => hdisj ⟨x i, hi, Set.mem_range_self i⟩
   have hle := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hU
-  simp only [empiricalMeasure_apply_eq_zero hU.measurableSet hx, Filter.liminf_const,
+  simp only [empiricalMeasure_apply_eq_zero hU.measurableSet fun i _ => hx i, Filter.liminf_const,
     nonpos_iff_eq_zero] at hle
   exact hU.measure_ne_zero _ hne hle
 
