@@ -384,42 +384,30 @@ theorem reduction_surjective {f : R →+* S} [IsLocalHom f] (hf : Function.Surje
     rwa [Units.val_mul, GSp.coe_upperLeftHom, Units.val_one] at h
   obtain ⟨-, hT, hD⟩ := SymplecticGroup.symm_and_toBlocks₂₂_of_mem_symplecticGroup
     (GLSymplectic.mem_iff_mem_symplecticGroup.1 ((mem_GLSymplectic_iff N).2 hc)) hA
-  rw [mem_siegelParabolic_iff.1 hP, Matrix.zero_mul, Matrix.zero_mul, Matrix.zero_mul,
-    zero_add] at hD
-  -- Lift `A` to an invertible `A'`, and `T` entrywise to a matrix `T'`, symmetric as `T` is.
+  simp only [mem_siegelParabolic_iff.1 hP, Matrix.zero_mul, zero_add] at hD
+  -- Lift `A` to `A'` and `T` entrywise to `T'`, symmetric as `T` is. The lift of `N` is the Levi
+  -- element `diag(A', (A'⁻¹)ᵀ)` times the upper unipotent `(1 T'; 0 1)`.
   obtain ⟨A', hA'⟩ := Matrix.GeneralLinearGroup.map_surjective _ hf A
   set T' := T.map (Function.surjInv hf)
-  have hT' : T'ᵀ = T' := (hT.map _).eq
-  have hAA' : ((A'⁻¹ : GL l R) : Matrix l l R) * A' = 1 := by
-    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  have hAAt : (A' : Matrix l l R)ᵀ * ((A'⁻¹ : GL l R) : Matrix l l R)ᵀ = 1 := by
-    rw [← transpose_mul, hAA', transpose_one]
-  -- The lift `(A' A'T'; 0 (A'⁻¹)ᵀ)` is symplectic.
-  have hmem : fromBlocks (A' : Matrix l l R) ((A' : Matrix l l R) * T') 0
-      ((A'⁻¹ : GL l R) : Matrix l l R)ᵀ ∈ symplecticGroup l R := by
-    refine SymplecticGroup.fromBlocks_mem_iff.2 ⟨by simp, ?_, ?_⟩
-    · rw [transpose_mul, hT', transpose_transpose, Matrix.mul_assoc, hAAt, Matrix.mul_one,
-        ← Matrix.mul_assoc, hAA', Matrix.one_mul]
-    · rw [transpose_zero, Matrix.zero_mul, sub_zero, hAAt]
-  set L := ofSymplecticGroup l R ⟨_, hmem⟩
-  have hA'f : (A' : Matrix l l R).map f = A := by
-    rw [← Matrix.GeneralLinearGroup.val_map_apply, hA']
-  have hA'f_inv : ((A'⁻¹ : GL l R) : Matrix l l R).map f = ((A⁻¹ : GL l S) : Matrix l l S) := by
-    rw [← Matrix.GeneralLinearGroup.val_map_apply, map_inv, hA']
   have hT'f : T'.map f = T := by
     ext i j
     simp [T', Function.surjInv_eq hf]
+  set L : GSp l R :=
+    ⟨GLSymplectic.leviHom A', GLSymplectic_le_GSp l R (GLSymplectic.leviHom A').property⟩ *
+      ofSymplecticGroup l R
+        ⟨fromBlocks 1 T' 0 1, SymplecticGroup.fromBlocks_upper_mem (hT.map _).eq⟩
+  have hlevi : Matrix.GeneralLinearGroup.map f (GLSymplectic.leviHom A' : GL (l ⊕ l) R) =
+      GLSymplectic.leviHom A := by
+    rw [← GLSymplectic.coe_map, GLSymplectic.map_leviHom, hA']
   have hL : map l f L = N := by
     refine Subtype.ext (Units.ext ?_)
-    rw [coe_map, Matrix.GeneralLinearGroup.val_map_apply, coe_ofSymplecticGroup,
-      ← fromBlocks_toBlocks (N : GL (l ⊕ l) S).val, hD, mem_siegelParabolic_iff.1 hP]
+    have hA₁₁ : (N : GL (l ⊕ l) S).val.toBlocks₁₁ = A := (GSp.coe_upperLeftHom ⟨N, hP⟩).symm
     have hAT : (A : Matrix l l S) * T = (N : GL (l ⊕ l) S).val.toBlocks₁₂ := by
-      rw [← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.one_mul]
-    rw [fromBlocks_map, Matrix.map_mul, hA'f, hT'f, hAT, transpose_map, hA'f_inv,
-      Matrix.map_zero _ (map_zero f), GSp.coe_upperLeftHom]
-  refine ⟨⟨L, (Gamma0_eq_comap f).ge ?_⟩, Subtype.ext hL⟩
-  rw [Subgroup.mem_comap, hL]
-  exact hN
+      simp [T, ← Matrix.mul_assoc]
+    rw [← fromBlocks_toBlocks (N : GL (l ⊕ l) S).val, hA₁₁, ← hAT, hD,
+      mem_siegelParabolic_iff.1 hP]
+    simp [L, hlevi, fromBlocks_multiply, fromBlocks_map, hT'f]
+  exact ⟨⟨L, (Gamma0_eq_comap f).ge (by rw [Subgroup.mem_comap, hL]; exact hN)⟩, Subtype.ext hL⟩
 
 variable (l) in
 /-- **`Γ₀(f) / Γ(f)` is the similitude-one Siegel parabolic over `S`**: when `f` is surjective and
