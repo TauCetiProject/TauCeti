@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
-public import TauCeti.AlgebraicTopology.Singular.Triple.Free
+public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Free
 public import TauCeti.Geometry.Manifold.Morse.Bott.Vanishing
 
 /-!
@@ -33,9 +33,10 @@ contribute nothing in degree `n + 1`.
 * On a compact manifold, `Hₙ(M; K)` is free under the same conditions on all pieces
   (`TauCeti.IsMorseBottFamily.free_singularHomology_of_forall_free_twistedHomology`).
 * **The integral lacunary principle.** If the twisted homology of every piece is free and vanishes
-  in every degree `k` with `k + r j` odd, then `Hₙ(M; K)` vanishes for odd `n`
-  (`TauCeti.IsMorseBottFamily.isZero_singularHomology_of_odd`, over any commutative ring) and is
-  free for every `n`
+  in every degree `k` with `k + r j` odd, then `Hₙ(M; K)` vanishes for odd `n`, over any
+  commutative ring
+  (`TauCeti.IsMorseBottFamily.isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology`),
+  and is free for every `n`
   (`TauCeti.IsMorseBottFamily.free_singularHomology_of_forall_isZero_twistedHomology_of_odd`).
 
 Neither condition can be dropped. On the real projective plane a Morse function with one critical
@@ -68,7 +69,7 @@ In the namespace `TauCeti.IsMorseBottFamily`:
   homology of two sublevels of a critical-band cut.
 * `free_singularHomology_of_forall_free_twistedHomology`: freeness of the homology of a compact
   manifold.
-* `isZero_singularHomology_of_odd` and
+* `isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology` and
   `free_singularHomology_of_forall_isZero_twistedHomology_of_odd`: the integral lacunary principle.
 
 ## References
@@ -295,7 +296,7 @@ bundles of the pieces, and let the negative normal spaces relative to `g j` have
 frames indexed by a finite type `κ j`, so that they form the negative normal bundle `ν⁻ j` of rank
 `|κ j|`, the index of the piece. Let `K` be a commutative ring. If
 `Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` whenever `k + |κ j|` is odd, then `Hₙ(M; K) = 0` for every odd `n`. -/
-theorem isZero_singularHomology_of_odd [CompactSpace M]
+theorem isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology [CompactSpace M]
     (hodd : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
         fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
       letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -333,7 +334,7 @@ a finite type `κ j`, so that they form the negative normal bundle `ν⁻ j` of 
 of the piece. Let `K` be a principal ideal ring without zero divisors, for instance `ℤ`. If every
 twisted homology group `Hₖ(S j; o(ν⁻ j) ⊗ K)` is free, and vanishes whenever `k + |κ j|` is odd,
 then `Hₙ(M; K)` is free for every `n` (and vanishes for odd `n`,
-`TauCeti.IsMorseBottFamily.isZero_singularHomology_of_odd`). -/
+`TauCeti.IsMorseBottFamily.isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology`). -/
 theorem free_singularHomology_of_forall_isZero_twistedHomology_of_odd [CompactSpace M]
     [NoZeroDivisors K] [IsPrincipalIdealRing K]
     (hfree : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -392,7 +393,7 @@ theorem free_singularHomology_of_forall_isZero_twistedHomology_of_odd [CompactSp
     rw [Nat.sub_add_cancel hj]
     exact hn'.add_one
   · have := ModuleCat.isZero_iff_subsingleton.1
-      (h.isZero_singularHomology_of_odd hn hdim g hV K hodd hn')
+      (h.isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology hn hdim g hV K hodd hn')
     infer_instance
 
 end TauCeti.IsMorseBottFamily
