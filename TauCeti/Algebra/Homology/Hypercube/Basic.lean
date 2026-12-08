@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.Interval
 public import TauCeti.LinearAlgebra.Pi.Blocks
 public import TauCeti.LinearAlgebra.Pi.Idempotent
 public import TauCeti.RingTheory.Idempotents.Triangular
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 
 /-!
 # Hypercubes of chain complexes
@@ -49,8 +50,11 @@ squares to zero.
 * `TauCeti.ChainHypercube.sum_powerset_arrow_comp_arrow`: the relation in the form of Manolescu
   and Ozsváth, a sum over the vertices `S ∪ V` for `V ⊆ T \ S`.
 * `TauCeti.ChainHypercube.arrow_comp_arrow_self`,
-  `TauCeti.ChainHypercube.arrow_comp_arrow_add_arrow_comp_arrow_of_covBy`: the relation on the
-  vertices and along the edges of the cube.
+  `TauCeti.ChainHypercube.arrow_comp_arrow_add_arrow_comp_arrow_of_covBy`,
+  `TauCeti.ChainHypercube.arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert`: the relation
+  on the vertices, along the edges and on the square faces of the cube.
+* `TauCeti.ChainHypercube.arrow_comp_arrow_comm_of_insert_insert`: in characteristic two, the edge
+  maps around a square face whose corner vertices have no differential commute.
 * `TauCeti.ChainHypercube.isStrictlyTriangular_total_sub_vertexDifferential`: the arrows between
   distinct vertices form an endomorphism that is strictly triangular with respect to the
   coordinate idempotents of `Π S, C S` (`LinearMap.completeOrthogonalIdempotents_single_comp_proj`).
@@ -177,48 +181,43 @@ theorem arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert [DecidableEq 
       (H.arrow (insert a (insert b S)) (insert a (insert b S)) ∘ₗ
           H.arrow S (insert a (insert b S)) +
         H.arrow S (insert a (insert b S)) ∘ₗ H.arrow S S) = 0 := by
-  set T := insert a (insert b S)
-  -- The vertices between `S` and `T` are `S`, `S ∪ {a}`, `S ∪ {b}` and `T`, which are distinct.
-  have hIcc : Icc S T = {insert a S, insert b S, T, S} := by
-    ext U
-    simp only [mem_Icc, mem_insert, mem_singleton, T]
-    constructor
-    · rintro ⟨hSU, hUT⟩
-      by_cases haU : a ∈ U <;> by_cases hbU : b ∈ U
-      · refine Or.inr (Or.inr (Or.inl (subset_antisymm hUT ?_)))
-        simp [insert_subset_iff, haU, hbU, hSU]
-      · refine Or.inl (subset_antisymm (fun x hx ↦ ?_) (insert_subset haU hSU))
-        have := hUT hx
-        simp only [mem_insert] at this ⊢
-        rcases this with rfl | rfl | h
-        exacts [Or.inl rfl, absurd hx hbU, Or.inr h]
-      · refine Or.inr (Or.inl (subset_antisymm (fun x hx ↦ ?_) (insert_subset hbU hSU)))
-        have := hUT hx
-        simp only [mem_insert] at this ⊢
-        rcases this with rfl | rfl | h
-        exacts [absurd hx haU, Or.inl rfl, Or.inr h]
-      · refine Or.inr (Or.inr (Or.inr (subset_antisymm (fun x hx ↦ ?_) hSU)))
-        have := hUT hx
-        simp only [mem_insert] at this
-        rcases this with rfl | rfl | h
-        exacts [absurd hx haU, absurd hx hbU, h]
-    · rintro (rfl | rfl | rfl | rfl)
-      · exact ⟨subset_insert _ _, insert_subset_insert _ (subset_insert _ _)⟩
-      · exact ⟨subset_insert _ _, subset_insert _ _⟩
-      · exact ⟨(subset_insert _ _).trans (subset_insert _ _), subset_rfl⟩
-      · exact ⟨subset_rfl, (subset_insert _ _).trans (subset_insert _ _)⟩
-  have hab' : insert a S ≠ insert b S := fun h ↦ by
-    have : a ∈ insert b S := h ▸ mem_insert_self a S
-    simp [hab, ha] at this
-  have haT : insert a S ≠ T := fun h ↦ by
-    have : b ∈ insert a S := h ▸ mem_insert_of_mem (mem_insert_self b S)
-    simp [hab.symm, hb] at this
-  have hbT : insert b S ≠ T := fun h ↦ by
-    have : a ∈ insert b S := h ▸ mem_insert_self a (insert b S)
-    simp [hab, ha] at this
-  have hTS : T ≠ S := fun h ↦ ha (h ▸ mem_insert_self a (insert b S))
-  rw [← H.sum_Icc_arrow_comp_arrow S T, hIcc, sum_insert (by simp [hab', haT, ha]),
-    sum_insert (by simp [hbT, hb]), sum_insert (by simpa using hTS), sum_singleton, add_assoc]
+  have h := H.sum_powerset_arrow_comp_arrow (S := S) (T := insert a (insert b S))
+    ((subset_insert _ _).trans (subset_insert _ _))
+  -- The vertices `S ∪ V` for `V ⊆ {a, b}` are `S`, `S ∪ {b}`, `S ∪ {a}` and `S ∪ {a, b}`.
+  have hb' := sum_powerset_insert (β := C S →ₗ[R] C (insert a (insert b S)))
+    (s := ∅) (notMem_empty b)
+  rw [insert_sdiff_of_notMem _ ha, insert_sdiff_of_notMem _ hb, Finset.sdiff_self,
+    sum_powerset_insert (by simpa using hab), hb', hb'] at h
+  simp only [powerset_empty, sum_singleton, insert_empty] at h
+  rw [Finset.union_empty, Finset.union_insert, Finset.union_singleton, Finset.union_singleton] at h
+  rw [← h]
+  abel
+
+/-- **Edge maps around a square anticommute when the corner vertices have no differential**: from
+`S` to `T = S ∪ {a, b}`, for distinct `a, b ∉ S`, if `D_{S,S} = 0` and `D_{T,T} = 0` then the two
+composites of edge arrows around the square sum to zero. -/
+theorem arrow_comp_arrow_add_arrow_comp_arrow_of_insert_insert [DecidableEq ι] {S : Finset ι}
+    {a b : ι} (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) (hS : H.arrow S S = 0)
+    (hT : H.arrow (insert a (insert b S)) (insert a (insert b S)) = 0) :
+    H.arrow (insert a S) (insert a (insert b S)) ∘ₗ H.arrow S (insert a S) +
+      H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S) = 0 := by
+  simpa [hS, hT] using H.arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert ha hb hab
+
+/-- **Edge maps around a square commute in characteristic two when the corner vertices have no
+differential**: over a ring with `2 = 0`, from `S` to `T = S ∪ {a, b}`, for distinct `a, b ∉ S`, if
+`D_{S,S} = 0` and `D_{T,T} = 0` then the two composites of edge arrows around the square agree. -/
+theorem arrow_comp_arrow_comm_of_insert_insert [DecidableEq ι] (h2 : (2 : R) = 0) {S : Finset ι}
+    {a b : ι} (ha : a ∉ S) (hb : b ∉ S) (hab : a ≠ b) (hS : H.arrow S S = 0)
+    (hT : H.arrow (insert a (insert b S)) (insert a (insert b S)) = 0) :
+    H.arrow (insert a S) (insert a (insert b S)) ∘ₗ H.arrow S (insert a S) =
+      H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S) := by
+  ext x
+  set y := (H.arrow (insert b S) (insert a (insert b S)) ∘ₗ H.arrow S (insert b S)) x
+  have hy : y + y = 0 := by rw [← two_smul R, h2, zero_smul]
+  have hx := LinearMap.congr_fun (H.arrow_comp_arrow_add_arrow_comp_arrow_of_insert_insert ha hb
+    hab hS hT) x
+  rw [LinearMap.add_apply, LinearMap.zero_apply] at hx
+  rw [← add_zero ((_ ∘ₗ _) x), ← hy, ← add_assoc, hx, zero_add]
 
 /-! ### The total complex -/
 

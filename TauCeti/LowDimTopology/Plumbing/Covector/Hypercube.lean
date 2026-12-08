@@ -45,9 +45,8 @@ The hypercube has a special form: its only nonzero arrows are along the edges of
   (`TauCeti.PlumbingGraph.arrow_covectorHypercube_insert_single`).
 * **The edge maps commute.** Around every square face of the cube the two composites of edge maps
   agree (`TauCeti.PlumbingGraph.arrow_covectorHypercube_comp_arrow_comm`). This is the hypercube
-  relation of the square
-  (`TauCeti.ChainHypercube.arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert`), over `𝔽₂`
-  and without diagonal arrows.
+  relation of the square over `𝔽₂` and without vertex differentials
+  (`TauCeti.ChainHypercube.arrow_comp_arrow_comm_of_insert_insert`).
 
 So in the comparison with the link surgery formula, the lattice complex is the hypercube whose edge
 maps are the face maps and whose higher arrows all vanish.
@@ -177,8 +176,9 @@ private theorem covBy_of_covectorDifferentialOnGenerator_ne_zero {S T : Finset V
   obtain ⟨v, hv, hT⟩ :=
     P.exists_mem_directions_eq_erase_of_covectorDifferentialOnGenerator_apply_ne_zero h
   rw [Finset.mem_compl] at hv
+  have hT' : Tᶜ = Sᶜ.erase v := by simpa using hT
   have : T = insert v S := by
-    rw [← compl_compl T, show Tᶜ = Sᶜ.erase v from hT, Finset.compl_erase, compl_compl]
+    rw [← compl_compl T, hT', Finset.compl_erase, compl_compl]
   exact this ▸ Finset.covBy_insert hv
 
 /-- The components of the differential over the vertices vanish off the edges of the cube. -/
@@ -280,14 +280,9 @@ theorem arrow_covectorHypercube_comp_arrow_comm {S : Finset V} {a b : V} (ha : a
     P.covectorHypercube.arrow (insert a S) (insert a (insert b S)) ∘ₗ
         P.covectorHypercube.arrow S (insert a S) =
       P.covectorHypercube.arrow (insert b S) (insert a (insert b S)) ∘ₗ
-        P.covectorHypercube.arrow S (insert b S) := by
-  have h := P.covectorHypercube.arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert ha hb hab
-  simp only [arrow_covectorHypercube_self, LinearMap.zero_comp, LinearMap.comp_zero, add_zero]
-    at h
-  rw [← sub_eq_zero, sub_eq_add_neg, ← h]
-  congr 1
-  refine LinearMap.ext fun x ↦ Finsupp.ext fun K ↦ ?_
-  simp [CharTwo.neg_eq]
+        P.covectorHypercube.arrow S (insert b S) :=
+  P.covectorHypercube.arrow_comp_arrow_comm_of_insert_insert CharTwo.two_eq_zero ha hb hab
+    (P.arrow_covectorHypercube_self S) (P.arrow_covectorHypercube_self _)
 
 /-! ### The completed lattice complex -/
 
@@ -480,15 +475,12 @@ theorem arrow_completedCovectorHypercube_comp_arrow_comm {S : Finset V} {a b : V
     P.completedCovectorHypercube.arrow (insert a S) (insert a (insert b S)) ∘ₗ
         P.completedCovectorHypercube.arrow S (insert a S) =
       P.completedCovectorHypercube.arrow (insert b S) (insert a (insert b S)) ∘ₗ
-        P.completedCovectorHypercube.arrow S (insert b S) := by
-  have h := P.completedCovectorHypercube.arrow_comp_arrow_add_arrow_comp_arrow_add_of_insert_insert
-    ha hb hab
-  simp only [arrow_completedCovectorHypercube_self, LinearMap.zero_comp, LinearMap.comp_zero,
-    add_zero] at h
-  rw [← sub_eq_zero, sub_eq_add_neg, ← h]
-  congr 1
-  ext f K
-  simp [CharTwo.neg_eq]
+        P.completedCovectorHypercube.arrow S (insert b S) :=
+  P.completedCovectorHypercube.arrow_comp_arrow_comm_of_insert_insert
+    (by rw [← map_ofNat (PowerSeries.C (R := ZMod 2)) 2, CharTwo.two_eq_zero (R := ZMod 2),
+      map_zero])
+    ha hb hab (P.arrow_completedCovectorHypercube_self S)
+    (P.arrow_completedCovectorHypercube_self _)
 
 end PlumbingGraph
 
