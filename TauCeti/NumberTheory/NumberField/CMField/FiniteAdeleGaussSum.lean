@@ -77,7 +77,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {v : HeightOneSpect
   {ψ : AddChar 𝔸ᶠ[E] Circle} {γ : Q → 𝔸ᶠ[E]}
 
 /-- If `ψ(γ(t q)) = ψ(conj t · t · γ(q))` for `t ∈ Ô`, then `ψ(γ(0)) = 1`. -/
-theorem addChar_apply_zero
+theorem addChar_apply_zero_eq_one
     (h_smul : ∀ (t : integralAdeles (𝓞 E) E) (q : Q),
       ψ (γ (t • q)) = ψ (star (t : 𝔸ᶠ[E]) * t * γ q)) :
     ψ (γ 0) = 1 := by
@@ -92,7 +92,7 @@ theorem isOfFinOrder_addChar [Finite Q]
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨Nat.card Q ^ 2, pow_pos Nat.card_pos 2, ?_⟩
   set N : integralAdeles (𝓞 E) E := (Nat.card Q : integralAdeles (𝓞 E) E) with hN
   have h := h_smul N q
-  rw [hN, Nat.cast_smul_eq_nsmul, card_nsmul_eq_zero', addChar_apply_zero h_smul, ← hN] at h
+  rw [hN, Nat.cast_smul_eq_nsmul, card_nsmul_eq_zero', addChar_apply_zero_eq_one h_smul, ← hN] at h
   have h_sq : Nat.card Q ^ 2 • γ q = star (N : 𝔸ᶠ[E]) * N * γ q := by
     simp [hN, sq, nsmul_eq_mul, mul_assoc]
   rw [← Circle.coe_pow, ← AddChar.map_nsmul_eq_pow, h_sq, ← h, Circle.coe_one]
@@ -190,7 +190,7 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ�
   -- The sum is real, as `Ô` has a unit `ν` with `conj ν · ν = -1`.
   obtain ⟨ν, hν⟩ := exists_star_mul_self_eq_neg_one h₄ h₇
   exact TauCeti.eq_one_of_apply_apply_eq_neg h_tors h_rot_sq h_rot_term
-    (isOfFinOrder_addChar h_smul) (by simp [addChar_apply_zero h_smul])
+    (isOfFinOrder_addChar h_smul) (by simp [addChar_apply_zero_eq_one h_smul])
     (isSelfAdjoint_sum_addChar h_smul hν) hr hc h_eq
 
 end NumberField.IsCMField
