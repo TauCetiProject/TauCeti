@@ -56,6 +56,8 @@ elements of `M`, on which such structure is defined. The image is represented in
   equivalence.
 * `LinearEquiv.homologyEquiv`: the equivalence of homologies induced by a semilinear equivalence `f`
   with `f ∘ d = e ∘ f`.
+* `LinearMap.homologyPiEquiv`: the homology of a product of square-zero endomorphisms, over an
+  arbitrary index type, is the product of their homologies.
 * `LinearMap.homologyRTensorProdEquiv`: the homology of `d ⊗ 1` on `M ⊗ (S × S)` is the homology
   of `d` tensored with `S × S`.
 * `LinearEquiv.conjHomologyEquiv`: the equivalence from the homology of `d` to that of its
@@ -579,6 +581,85 @@ theorem homologyProdEquiv_symm_mk (hd : d ∘ₗ d = 0) (he : e ∘ₗ e = 0)
             := by
   apply (d.homologyProdEquiv e hd he).injective
   simp only [LinearEquiv.apply_symm_apply, homologyProdEquiv_mk]
+
+section Pi
+
+variable {ι : Type*} {N : ι → Type*} [∀ i, AddCommGroup (N i)] [∀ i, Module S (N i)]
+  (f : ∀ i, N i →ₗ[S] N i)
+
+/-- A product of square-zero endomorphisms is square-zero. -/
+theorem piMap_comp_piMap_eq_zero (hf : ∀ i, f i ∘ₗ f i = 0) : piMap f ∘ₗ piMap f = 0 :=
+  LinearMap.ext fun x => funext fun i => LinearMap.congr_fun (hf i) (x i)
+
+/-- The component at `i` of a cycle of the product differential, as a cycle of `f i`. -/
+private noncomputable def kerPiMapProj (i : ι) : ker (piMap f) →ₗ[S] ker (f i) :=
+  ((proj i).comp (ker (piMap f)).subtype).codRestrict (ker (f i)) fun z =>
+    congr_fun (mem_ker.mp z.property) i
+
+/-- The family of the classes of the components of a cycle of the product differential. -/
+private noncomputable def homologyPiMap (hf : ∀ i, f i ∘ₗ f i = 0) :
+    ker (piMap f) →ₗ[S] ∀ i, (f i).homology (hf i) :=
+  LinearMap.pi fun i => (f i).homologyπ (hf i) ∘ₗ kerPiMapProj f i
+
+private theorem homologyPiMap_apply (hf : ∀ i, f i ∘ₗ f i = 0) (z : ker (piMap f)) (i : ι) :
+    homologyPiMap f hf z i =
+      Submodule.Quotient.mk ⟨z.val i, congr_fun (mem_ker.mp z.property) i⟩ :=
+  (rfl)
+
+/-- Every family of homology classes is the family of the classes of the components of a cycle of
+the product differential. -/
+private theorem homologyPiMap_surjective (hf : ∀ i, f i ∘ₗ f i = 0) :
+    Function.Surjective (homologyPiMap f hf) := fun y => by
+  choose z hz using fun i => (f i).homologyπ_surjective (hf i) (y i)
+  refine ⟨⟨fun i => z i, mem_ker.mpr (funext fun i => mem_ker.mp (z i).property)⟩,
+    funext fun i => ?_⟩
+  rw [homologyPiMap_apply, ← hz i, homologyπ_apply]
+
+/-- A cycle of the product differential is a boundary exactly when each of its components is. -/
+private theorem ker_homologyPiMap (hf : ∀ i, f i ∘ₗ f i = 0) :
+    (piMap f).boundariesInKer = ker (homologyPiMap f hf) := by
+  ext z
+  rw [mem_boundariesInKer, mem_ker, funext_iff]
+  simp only [homologyPiMap_apply, Pi.zero_apply, Submodule.Quotient.mk_eq_zero,
+    mem_boundariesInKer, mem_range]
+  constructor
+  · rintro ⟨w, hw⟩ i
+    exact ⟨w i, congr_fun hw i⟩
+  · intro h
+    choose w hw using h
+    exact ⟨w, funext hw⟩
+
+/-- **The homology of a product of square-zero endomorphisms is the product of their
+homologies.** The class of a cycle of the product differential goes to the family of the classes
+of its components (`LinearMap.homologyPiEquiv_mk`). The index type is arbitrary: the product is
+not assumed finite. -/
+noncomputable def homologyPiEquiv (hf : ∀ i, f i ∘ₗ f i = 0) :
+    (piMap f).homology (piMap_comp_piMap_eq_zero f hf) ≃ₗ[S] ∀ i, (f i).homology (hf i) :=
+  (Submodule.quotEquivOfEq _ _ (ker_homologyPiMap f hf)).trans
+    ((homologyPiMap f hf).quotKerEquivOfSurjective (homologyPiMap_surjective f hf))
+
+/-- The product-homology equivalence sends the class of a cycle to the family of the classes of its
+components. -/
+@[simp]
+theorem homologyPiEquiv_mk (hf : ∀ i, f i ∘ₗ f i = 0) (z : ker (piMap f)) (i : ι) :
+    homologyPiEquiv f hf (Submodule.Quotient.mk z) i =
+      Submodule.Quotient.mk ⟨z.val i, congr_fun (mem_ker.mp z.property) i⟩ := by
+  simp only [homologyPiEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, homologyPiMap_apply]
+
+/-- The inverse product-homology equivalence sends a family of classes of cycles to the class of
+the family of the cycles. -/
+@[simp]
+theorem homologyPiEquiv_symm_mk (hf : ∀ i, f i ∘ₗ f i = 0) (z : ∀ i, ker (f i)) :
+    (homologyPiEquiv f hf).symm (fun i => Submodule.Quotient.mk (z i)) =
+      Submodule.Quotient.mk
+        ⟨fun i => (z i : N i), mem_ker.mpr (funext fun i => mem_ker.mp (z i).property)⟩ := by
+  apply (homologyPiEquiv f hf).injective
+  rw [LinearEquiv.apply_symm_apply]
+  funext i
+  rw [homologyPiEquiv_mk]
+
+end Pi
 
 end Product
 
