@@ -27,6 +27,8 @@ multiplier `c` is a matrix `Y` with `Yᴴ A Y = c A`.
 
 * `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
   `Yᴴ B Y J = Yᴴ (B J) Y`, so a similitude of `B` commuting with `J` is one of `B J`.
+* `Matrix.exists_conj_mem_unitaryGroup_map_star`: if `M` is conjugate to a unitary matrix, then so
+  is its entrywise conjugate.
 * `Matrix.PosDef.exists_conj_mem_unitaryGroup`: an isometry of a positive definite form is
   conjugate to a unitary matrix.
 * `Matrix.PosDef.mul_star_eq_of_mem_roots`: the eigenvalues `r` of a similitude of a positive
@@ -55,6 +57,20 @@ theorem conjTranspose_mul_mul_mul_eq_of_commute {α : Type*} [Semiring α] [Star
     {Y J : Matrix n n α} (h : Commute Y J) (B : Matrix n n α) :
     Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
   simp only [Matrix.mul_assoc, h.eq]
+
+/-- If `M` is conjugate to a unitary matrix, then so is its entrywise conjugate `M̄`: if
+`u⁻¹ M u` is unitary, then so is `ū⁻¹ M̄ ū`, the entrywise conjugate of `u⁻¹ M u`. -/
+theorem exists_conj_mem_unitaryGroup_map_star [DecidableEq n] {α : Type*} [CommRing α]
+    [StarRing α] {M : Matrix n n α}
+    (h : ∃ u : GL n α, (↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α) ∈ unitaryGroup n α) :
+    ∃ u : GL n α, (↑u⁻¹ : Matrix n n α) * M.map (starRingEnd α) * (u : Matrix n n α) ∈
+      unitaryGroup n α := by
+  obtain ⟨u, hu⟩ := h
+  refine ⟨GeneralLinearGroup.map (starRingEnd α) u, ?_⟩
+  rw [← map_inv, GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply,
+    ← Matrix.map_mul, ← Matrix.map_mul, mem_unitaryGroup_iff', star_eq_conjTranspose,
+    ← conjTranspose_map _ fun _ ↦ by simp only [starRingEnd_apply], ← Matrix.map_mul,
+    ← star_eq_conjTranspose, mem_unitaryGroup_iff'.1 hu, Matrix.map_one _ (map_zero _) (map_one _)]
 
 namespace PosDef
 
