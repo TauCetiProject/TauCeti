@@ -386,13 +386,13 @@ private theorem exists_partialDiffeomorph_of_mem_of_finrank_pos
   -- Gray's partial isotopy `Ψ` of this family from time `0` to time `1`.
   set Ψ := hfam.grayPartialDiffeomorph 0 1
   -- Read `Ψ` in `M`: on `W` its lift has the values and the differentials of `Ψ`.
-  refine ⟨Ψ.liftOpens hW hW, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_,
+  refine ⟨Ψ.liftOpens hW, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_,
     fun x hx v ↦ ?_⟩
   · rw [PartialDiffeomorph.liftOpens_source]
     exact ⟨⟨x, hKW hx⟩, hfam.mem_grayPartialDiffeomorph_source (hK' _ hx) 0 1, rfl⟩
   · rw [PartialDiffeomorph.liftOpens_target]
     exact ⟨⟨x, hKW hx⟩, hfam.mem_grayPartialDiffeomorph_target (hK' _ hx) 0 1, rfl⟩
-  · exact (Ψ.liftOpens_apply_coe hW hW ⟨x, hKW hx⟩).trans
+  · exact (Ψ.liftOpens_apply_coe hW ⟨x, hKW hx⟩).trans
       (congrArg Subtype.val (hfam.grayPartialDiffeomorph_apply_eq_self (hK' _ hx) 0 1))
   · rw [PartialDiffeomorph.liftOpens_source] at hx
     obtain ⟨y, hy, rfl⟩ := hx
@@ -401,11 +401,11 @@ private theorem exists_partialDiffeomorph_of_mem_of_finrank_pos
     have h := hfam.map_mfderiv_grayPartialDiffeomorph hy
     rw [Real.smoothTransition.zero, Real.smoothTransition.one, h0 x hxK y hyx,
       interpolation_one] at h
-    rw [Ψ.liftOpens_apply_coe hW hW y, ← h]
+    rw [Ψ.liftOpens_apply_coe hW y, ← h]
     congr 1
-    exact LinearMap.ext (Ψ.mfderiv_liftOpens_apply_coe hW hW y)
+    exact LinearMap.ext (Ψ.mfderiv_liftOpens_apply_coe hW y)
   -- Along `K`, `Ψ` induces the identity on the contact line.
-  rw [Ψ.mfderiv_liftOpens_apply_coe hW hW ⟨x, hKW hx⟩ v]
+  rw [Ψ.mfderiv_liftOpens_apply_coe hW ⟨x, hKW hx⟩ v]
   exact mkQ_mfderiv_grayPartialDiffeomorph_interpolation hc hfam (hKW hx) (hK x hx) (hU x hx)
     (hxU x hx) (hα x hx).1 (hα x hx).2 v
 

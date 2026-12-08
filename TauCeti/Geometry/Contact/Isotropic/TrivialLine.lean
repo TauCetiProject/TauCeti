@@ -205,7 +205,6 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
       (∀ x ∈ φ.source, D x = (D' (φ x)).comap (mfderiv I K φ x).toLinearMap) ∧
       ∀ q v, σ' q (mfderiv I K φ (i q) v) = c q * σ q v := by
   have hW : Nonempty W := ⟨i' (Classical.arbitrary Q)⟩
-  have hW' : Nonempty W' := ⟨j' (Classical.arbitrary Q)⟩
   -- `φ₀` pulls `β` back to `h α` with `h > 0`.
   have hβα (y : W) (hy : y ∈ φ₀.source) : ∃ h : ℝ, 0 < h ∧ ∀ v,
       β.val (φ₀ y) ![mfderiv I K φ₀ y v] = h * α.val y ![v] := by
@@ -215,7 +214,7 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
   -- The binder `v` of the last component is re-typed as a vector at `(i' q : M)`, so that `hφα`
   -- and `hαk` apply to it. This is definitional because `TangentSpace I x` is `E` for every `x`,
   -- even though `(i' q : M) = i q` holds only propositionally (`congrFun hi' q`).
-  refine ⟨φ₀.liftOpens hW hW', ?_, ?_, fun x hx ↦ ?_,
+  refine ⟨φ₀.liftOpens hW, ?_, ?_, fun x hx ↦ ?_,
     fun q (v : TangentSpace I (i' q)) ↦ ?_⟩
   · rintro _ ⟨q, rfl⟩
     rw [PartialDiffeomorph.liftOpens_source]
@@ -238,9 +237,9 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
         (DFunLike.congr_fun (hφα q) ![v])).trans (smul_apply _ _ _)
     -- Along `i`, the differential of the lift is that of `φ₀`, and `σ'` is `k' β` along `j`.
     have hd (x : M) (hx : (i' q : M) = x) (w : TangentSpace I x) :
-        mfderiv I K (φ₀.liftOpens hW hW') x w = mfderiv I K φ₀ (i' q) w := by
+        mfderiv I K (φ₀.liftOpens hW) x w = mfderiv I K φ₀ (i' q) w := by
       subst hx
-      exact PartialDiffeomorph.mfderiv_liftOpens_apply_coe φ₀ hW hW' (i' q) w
+      exact PartialDiffeomorph.mfderiv_liftOpens_apply_coe φ₀ hW (i' q) w
     have hσβ (y : W') (hy : y = j' q) (w : TangentSpace K y) :
         σ' q w = k' q * β.val y ![w] := by
       subst hy

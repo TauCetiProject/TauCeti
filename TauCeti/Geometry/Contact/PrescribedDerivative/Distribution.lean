@@ -192,9 +192,9 @@ private theorem exists_eqOn_map_mfderiv_eq_of_opens (Ψ : PartialDiffeomorph I K
       fun x hx ↦ by simp at hx⟩
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hU : Nonempty (⟨Ψ.source, Ψ.open_source⟩ : Opens M) := ⟨⟨x₀, hS hx₀⟩⟩
-  set Φ := Θ.liftOpens hU hU
+  set Φ := Θ.liftOpens hU
   have hΦS (x : M) (hx : x ∈ S) : Φ x = x :=
-    (Θ.liftOpens_apply_coe hU hU ⟨x, hS hx⟩).trans (congrArg Subtype.val (hfix ⟨x, hS hx⟩ hx))
+    (Θ.liftOpens_apply_coe hU ⟨x, hS hx⟩).trans (congrArg Subtype.val (hfix ⟨x, hS hx⟩ hx))
   refine ⟨Φ.trans Ψ, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx v ↦ ?_⟩
   · rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.liftOpens_source]
     exact ⟨⟨⟨x, hS hx⟩, hsrc hx, rfl⟩, by rw [mem_preimage, hΦS x hx]; exact hS hx⟩
@@ -207,7 +207,7 @@ private theorem exists_eqOn_map_mfderiv_eq_of_opens (Ψ : PartialDiffeomorph I K
     have hΨd : MDifferentiableAt I K Ψ (Φ x) :=
       Ψ.mdifferentiableAt hn (by rw [hΦS x hx]; exact hS hx)
     rw [PartialDiffeomorph.coe_trans, mfderiv_comp_apply x hΨd hΦd,
-      Θ.mfderiv_liftOpens_apply_coe hU hU ⟨x, hS hx⟩ v, hΦS x hx]
+      Θ.mfderiv_liftOpens_apply_coe hU ⟨x, hS hx⟩ v, hΦS x hx]
     have h := hΨξ x hx ((Submodule.Quotient.eq _).1 (hΘS ⟨x, hS hx⟩ hx v))
     rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe] at h
     refine (Submodule.Quotient.eq _).2 ?_
@@ -217,13 +217,13 @@ private theorem exists_eqOn_map_mfderiv_eq_of_opens (Ψ : PartialDiffeomorph I K
     exact (map_sub _ _ _).symm
   rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.liftOpens_source] at hx
   obtain ⟨⟨y, hy, rfl⟩, -⟩ := hx
-  have hΦy : Φ y = Θ y := Θ.liftOpens_apply_coe hU hU y
+  have hΦy : Φ y = Θ y := Θ.liftOpens_apply_coe hU y
   -- On the source of `Ψ`, the differential of `Φ` is that of `Θ`.
   have hdΦ : (ξ y).map (mfderiv I I Φ y).toLinearMap =
       (ξ' (Ψ (Θ y))).comap (mfderiv I K Ψ (Θ y)).toLinearMap := by
     rw [← hΘ y hy]
     congr 1
-    exact LinearMap.ext (Θ.mfderiv_liftOpens_apply_coe hU hU y)
+    exact LinearMap.ext (Θ.mfderiv_liftOpens_apply_coe hU y)
   have hΦd : MDifferentiableAt I I Φ y := Φ.mdifferentiableAt hn (by
     rw [PartialDiffeomorph.liftOpens_source]; exact ⟨y, hy, rfl⟩)
   have hΨd : MDifferentiableAt I K Ψ (Φ y) := Ψ.mdifferentiableAt hn (hΦy ▸ (Θ y).property)

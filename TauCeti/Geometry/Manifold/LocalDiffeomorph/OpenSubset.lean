@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+-- Access the body of `IsLocalDiffeomorphAt` to destructure and construct its witness.
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
@@ -28,54 +29,52 @@ subset carrying the charts Mathlib restricts to it. This is the analogue for par
 diffeomorphisms of Mathlib's `OpenPartialHomeomorph.toHomeomorphSourceTarget`, and lets results
 about diffeomorphisms be applied to a partial diffeomorphism on its domain.
 
-The file also records that the inclusion of an open subset, with the charts Mathlib restricts to
-it, is a local diffeomorphism. Structures defined through charts, such as orientations, can then
-be compared on an open subset and on the ambient manifold. An open subset equal to the whole
-manifold is diffeomorphic to it through its inclusion, and a diffeomorphism mapping an open subset
-onto another restricts to a diffeomorphism between them. A partial diffeomorphism out of an open
-subset can be carried, near any point of its source, to the ambient manifold. A partial
-diffeomorphism between nonempty open subsets is itself a partial diffeomorphism between the ambient
-manifolds, with the same source and target read in them. Correcting a partial diffeomorphism by a
-diffeomorphism of its source gives, on any open subset of the source, a diffeomorphism onto an open
-subset of the target manifold.
+The file also records that the inclusion of an open subset in `M`, and of one open subset in a
+larger one, with the charts Mathlib restricts to them, are local diffeomorphisms. Structures
+defined through charts, such as orientations, can then be compared on an open subset and on the
+ambient manifold. An open subset equal to the whole manifold is diffeomorphic to it through its
+inclusion. A partial diffeomorphism from a nonempty open subset `U` of `M` to an open subset `V`
+of `N` lifts to a partial diffeomorphism between the ambient manifolds. Its source and target are
+the images of the original source and target under the inclusions. The source may be empty.
+Correcting a partial diffeomorphism by a diffeomorphism onto an open subset of its source gives,
+on any open subset of the domain, a diffeomorphism onto an open subset of the target manifold.
 
 ## Main declarations
 
-* `PartialDiffeomorph.restrOpen`: the restriction of a partial diffeomorphism to an open set.
 * `OpenPartialHomeomorph.contMDiffOn_subtypeRestr`,
   `OpenPartialHomeomorph.contMDiffOn_subtypeRestr_symm`: restricting a partial homeomorphism that is
   `C^n` on its source, or whose inverse is `C^n` on its target, to an open subset keeps that
   property; `OpenPartialHomeomorph.mfderiv_subtypeRestr_symm_apply`: the inverse of the restriction
   has the differential of the original inverse.
+* `PartialDiffeomorph.restrOpen`: the restriction of a partial diffeomorphism to an open set.
 * `PartialDiffeomorph.subtypeRestr`: the restriction of a partial diffeomorphism to a nonempty open
   subset, as a partial diffeomorphism of that subset.
-* `PartialDiffeomorph.contMDiffOn_toOpenPartialHomeomorph_restrOpen` and its `symm` version: the
-  restrictions of the underlying open partial homeomorphism to an open set are smooth.
 * `PartialDiffeomorph.toDiffeomorphSourceTarget`: a partial diffeomorphism as a diffeomorphism
   between its open source and its open target.
+* `PartialDiffeomorph.subtypeVal`: the inclusion of a nonempty open subset as a partial
+  diffeomorphism.
+* `PartialDiffeomorph.exists_ambient_of_opens`: a partial diffeomorphism out of a nonempty open
+  subset lifts to a partial diffeomorphism out of the ambient manifold with the same target and
+  the image of its source.
+* `PartialDiffeomorph.liftOpens`: a partial diffeomorphism from a nonempty open subset to an open
+  subset, viewed in the ambient manifolds. On the first open subset it has the
+  values (`PartialDiffeomorph.liftOpens_comp_subtypeVal`) and the differentials
+  (`PartialDiffeomorph.mfderiv_liftOpens_apply_coe`) of the original one.
 * `Diffeomorph.ofTop`: an open subset equal to `⊤` is diffeomorphic to the ambient manifold.
 * `Diffeomorph.nestedOpen`: for nested open subsets `U ≤ D`, the preimage of `U` in `D` is
   diffeomorphic to `U`. It compares structures on a restriction to `D` followed by a restriction
   to `U` with the direct restriction to `U`.
-* `TauCeti.isLocalDiffeomorph_subtype_val`: the inclusion of an open subset is a `C^n` local
-  diffeomorphism.
+* `TauCeti.isLocalDiffeomorph_subtype_val`, `TauCeti.isLocalDiffeomorph_inclusion`: the inclusions
+  of an open subset in `M` and in a larger open subset are `C^n` local diffeomorphisms.
 * `TauCeti.bijective_mfderiv_subtype_val`, `TauCeti.bijective_mfderiv_inclusion`: the inclusions
   of an open subset in `M` and in a larger open subset have bijective differentials.
 * `Submodule.comap_mfderiv_subtype_val`: pulling a subspace of `T_x M` back along the differential
   of the inclusion of an open subset gives the same subspace.
-* `PartialDiffeomorph.exists_ambient_of_opens`: a partial diffeomorphism out of an open subset
-  agrees near a point of its source with a partial diffeomorphism out of the ambient manifold.
-* `PartialDiffeomorph.subtypeVal`: the inclusion of a nonempty open subset as a partial
-  diffeomorphism.
-* `PartialDiffeomorph.liftOpens`: a partial diffeomorphism between nonempty open subsets, as a
-  partial diffeomorphism between the ambient manifolds. On the open subset it has the values
-  (`PartialDiffeomorph.liftOpens_comp_subtypeVal`) and the differentials
-  (`PartialDiffeomorph.mfderiv_liftOpens_apply_coe`) of the original one.
 * `IsLocalDiffeomorphAt.exists_partialDiffeomorph_eqOn`: a local diffeomorphism at `x` agrees with
-  a partial diffeomorphism whose source contains `x` and lies in a prescribed open set.
+  a partial diffeomorphism whose source contains `x` and lies in a prescribed neighbourhood of `x`.
 * `PartialDiffeomorph.exists_diffeomorph_opens_comp_eq`: a partial diffeomorphism corrected by a
-  diffeomorphism of an open subset of its source is, on an open subset of that, a diffeomorphism
-  onto an open subset.
+  diffeomorphism onto an open subset of its source is, on any open subset of the domain, a
+  diffeomorphism onto an open subset.
 -/
 
 public section
@@ -132,7 +131,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G} {n : WithTop ℕ∞}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
-  (Φ : PartialDiffeomorph I J M N n) {s : Set M}
+
+section RestrOpen
+
+variable (Φ : PartialDiffeomorph I J M N n) {s : Set M}
 
 /-- The restriction of a partial diffeomorphism to an open set `s`: its source is
 `Φ.source ∩ s`, and its target is the image of that set. -/
@@ -147,6 +149,13 @@ def restrOpen (s : Set M) (hs : IsOpen s) : PartialDiffeomorph I J M N n where
 partial equivalence. -/
 theorem restrOpen_toPartialEquiv (hs : IsOpen s) :
     (Φ.restrOpen s hs).toPartialEquiv = Φ.toPartialEquiv.restr s :=
+  (rfl)
+
+/-- The underlying open partial homeomorphism of the restriction to `s` is Mathlib's restriction
+to that open set. -/
+@[simp]
+theorem restrOpen_toOpenPartialHomeomorph (hs : IsOpen s) :
+    (Φ.restrOpen s hs).toOpenPartialHomeomorph = Φ.toOpenPartialHomeomorph.restrOpen s hs :=
   (rfl)
 
 /-- The source of the restriction to `s` is `Φ.source ∩ s`. -/
@@ -187,28 +196,13 @@ function of the partial diffeomorphism. -/
 @[simp]
 theorem coe_toOpenPartialHomeomorph_symm :
     ⇑Φ.toOpenPartialHomeomorph.symm = Φ.symm :=
-  rfl
+  (rfl)
 
-/-- Restricting the open partial homeomorphism of a partial diffeomorphism to an open set keeps it
-smooth on its source. -/
-theorem contMDiffOn_toOpenPartialHomeomorph_restrOpen {V : Set M} (hV : IsOpen V) :
-    ContMDiffOn I J n (Φ.toOpenPartialHomeomorph.restrOpen V hV)
-      (Φ.toOpenPartialHomeomorph.restrOpen V hV).source := by
-  rw [OpenPartialHomeomorph.coe_restrOpen, OpenPartialHomeomorph.restrOpen_source,
-    Φ.toFun'_toOpenPartialHomeomorph, Φ.toOpenPartialHomeomorph_source]
-  exact Φ.contMDiffOn.mono inter_subset_left
+end RestrOpen
 
-/-- The inverse of the restriction of the open partial homeomorphism of a partial diffeomorphism to
-an open set is smooth on the target of the restriction. -/
-theorem contMDiffOn_toOpenPartialHomeomorph_restrOpen_symm {V : Set M} (hV : IsOpen V) :
-    ContMDiffOn J I n (Φ.toOpenPartialHomeomorph.restrOpen V hV).symm
-      (Φ.toOpenPartialHomeomorph.restrOpen V hV).target := by
-  have htarget : (Φ.toOpenPartialHomeomorph.restrOpen V hV).target ⊆ Φ.target := by
-    rw [OpenPartialHomeomorph.restrOpen_toPartialEquiv, PartialEquiv.restr_target,
-      ← Φ.toOpenPartialHomeomorph_target]
-    exact inter_subset_left
-  rw [OpenPartialHomeomorph.coe_restrOpen_symm, Φ.coe_toOpenPartialHomeomorph_symm]
-  exact Φ.symm.contMDiffOn.mono htarget
+section SubtypeRestr
+
+variable (Φ : PartialDiffeomorph I J M N n)
 
 /-- The restriction of a partial diffeomorphism of `M` to a nonempty open subset `U` of `M`, as a
 partial diffeomorphism of `U` carrying the charts that Mathlib restricts to it. This is the
@@ -262,12 +256,10 @@ def toDiffeomorphSourceTarget :
     (⟨Φ.source, Φ.open_source⟩ : TopologicalSpace.Opens M) ≃ₘ^n⟮I, J⟯
       (⟨Φ.target, Φ.open_target⟩ : TopologicalSpace.Opens N) where
   toEquiv := Φ.toOpenPartialHomeomorph.toHomeomorphSourceTarget.toEquiv
-  contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).1 fun x ↦
-    ((Φ.contMDiffOn x x.property).contMDiffAt (Φ.open_source.mem_nhds x.property)).comp x
-      contMDiff_subtypeVal.contMDiffAt
-  contMDiff_invFun := (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).1 fun x ↦
-    ((Φ.symm.contMDiffOn x x.property).contMDiffAt (Φ.open_target.mem_nhds x.property)).comp x
-      contMDiff_subtypeVal.contMDiffAt
+  contMDiff_toFun := (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).1
+    (Φ.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property)
+  contMDiff_invFun := (TauCeti.ContMDiff.subtypeVal_comp_iff _ _).1
+    (Φ.symm.contMDiffOn.comp_contMDiff contMDiff_subtypeVal fun x ↦ x.property)
 
 /-- The diffeomorphism `PartialDiffeomorph.toDiffeomorphSourceTarget` evaluates as the partial
 diffeomorphism. -/
@@ -284,6 +276,125 @@ theorem toDiffeomorphSourceTarget_symm_apply_coe
     (x : (⟨Φ.target, Φ.open_target⟩ : TopologicalSpace.Opens N)) :
     (Φ.toDiffeomorphSourceTarget.symm x : M) = Φ.symm x :=
   (rfl)
+
+end SubtypeRestr
+
+section SubtypeVal
+
+/-- The inclusion of a nonempty open subset `U` of `M`, charted by the restrictions of the charts
+of `M`, as a `C^n` partial diffeomorphism from `U` to `M`. Its source is all of `U` and its target
+is `U`. The nonemptiness hypothesis provides the junk values of the inverse off `U`. -/
+noncomputable def subtypeVal (I : ModelWithCorners 𝕜 E H) (n : WithTop ℕ∞)
+    (U : TopologicalSpace.Opens M) (hU : Nonempty U) : PartialDiffeomorph I I U M n where
+  toPartialEquiv := (U.openPartialHomeomorphSubtypeCoe hU).toPartialEquiv
+  open_source := (U.openPartialHomeomorphSubtypeCoe hU).open_source
+  open_target := (U.openPartialHomeomorphSubtypeCoe hU).open_target
+  contMDiffOn_toFun := contMDiff_subtypeVal.contMDiffOn
+  contMDiffOn_invFun := (TauCeti.ContMDiffOn.subtypeVal_comp_iff U _ _).1 <|
+    contMDiffOn_id.congr fun _ hz ↦ (U.openPartialHomeomorphSubtypeCoe hU).right_inv hz
+
+@[simp]
+theorem coe_subtypeVal (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
+    ⇑(subtypeVal I n U hU) = Subtype.val :=
+  (rfl)
+
+@[simp]
+theorem subtypeVal_source (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
+    (subtypeVal I n U hU).source = univ :=
+  U.openPartialHomeomorphSubtypeCoe_source hU
+
+@[simp]
+theorem subtypeVal_target (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
+    (subtypeVal I n U hU).target = U :=
+  U.openPartialHomeomorphSubtypeCoe_target hU
+
+/-- The inverse of the inclusion of `U` sends each point of `U` to itself. -/
+theorem subtypeVal_symm_apply (U : TopologicalSpace.Opens M) (hU : Nonempty U) {x : M}
+    (hx : x ∈ U) : (subtypeVal I n U hU).toPartialEquiv.symm x = ⟨x, hx⟩ :=
+  (U.openPartialHomeomorphSubtypeCoe hU).left_inv (x := ⟨x, hx⟩) (mem_univ _)
+
+@[simp]
+theorem subtypeVal_symm_apply_coe (U : TopologicalSpace.Opens M) (hU : Nonempty U) (x : U) :
+    (subtypeVal I n U hU).toPartialEquiv.symm x = x :=
+  subtypeVal_symm_apply U hU x.property
+
+end SubtypeVal
+
+section LiftOpens
+
+/-- **Carrying a partial diffeomorphism out of an open subset to the ambient manifold.** A `C^n`
+partial diffeomorphism `Φ` out of a nonempty open subset `U` of `M` lifts to a `C^n` partial
+diffeomorphism `e` out of `M` whose source is the image of `Φ.source` in `M`, whose target is
+`Φ.target`, which agrees with `Φ` on `U`, and whose inverse is the inverse of `Φ` followed by the
+inclusion of `U`. -/
+theorem exists_ambient_of_opens {U : TopologicalSpace.Opens M}
+    (Φ : PartialDiffeomorph I J U N n) (hU : Nonempty U) :
+    ∃ e : PartialDiffeomorph I J M N n,
+      e.source = Subtype.val '' Φ.source ∧ e.target = Φ.target ∧
+        (∀ y : U, e y = Φ y) ∧ ∀ z, e.symm z = (Φ.symm z : M) := by
+  refine ⟨(subtypeVal I n U hU).symm.trans Φ, ?_, ?_, fun y ↦ ?_, fun z ↦ ?_⟩
+  · rw [trans_source]
+    exact ((subtypeVal I n U hU).toPartialEquiv.image_eq_target_inter_inv_preimage
+      (subset_univ Φ.source)).symm
+  · simp [subtypeVal_source]
+  · simp [symm_toPartialEquiv]
+  · rw [coe_trans_symm, Function.comp_apply]
+    exact congrFun (coe_subtypeVal U hU) (Φ.symm z)
+
+/-- **A partial diffeomorphism between open subsets, read in the ambient manifolds.** A partial
+diffeomorphism `Φ` from a nonempty open subset `U` of `M` to an open subset `V` of `N` is a partial
+diffeomorphism from `M` to `N`, with source and target the images of those of `Φ` in `M` and `N`,
+and which agrees with `Φ` on `U`. The nonemptiness of `U` (and hence of `V`, via `Φ`) provides the
+junk values off `U` and `V`. -/
+noncomputable def liftOpens {U : TopologicalSpace.Opens M} {V : TopologicalSpace.Opens N}
+    (Φ : PartialDiffeomorph I J U V n) (hU : Nonempty U) :
+    PartialDiffeomorph I J M N n :=
+  (subtypeVal I n U hU).symm.trans (Φ.trans (subtypeVal J n V (hU.map Φ)))
+
+variable {U : TopologicalSpace.Opens M} {V : TopologicalSpace.Opens N}
+  (Ψ : PartialDiffeomorph I J U V n) (hU : Nonempty U)
+
+/-- On `U`, the lift of `Ψ` is `Ψ`. -/
+@[simp]
+theorem liftOpens_apply_coe (x : U) : ⇑(Ψ.liftOpens hU) x = Ψ x := by
+  simp only [liftOpens, coe_trans, Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv,
+    subtypeVal_symm_apply_coe, coe_subtypeVal]
+
+/-- The lift of `Ψ` restricts to `Ψ` on `U`. -/
+theorem liftOpens_comp_subtypeVal :
+    ⇑(Ψ.liftOpens hU) ∘ Subtype.val = Subtype.val ∘ Ψ :=
+  funext (Ψ.liftOpens_apply_coe hU)
+
+/-- On `U`, the lift of `Ψ` has the differential of `Ψ`, the tangent spaces of `U` and `V` being
+those of `M` and `N`. -/
+theorem mfderiv_liftOpens_apply_coe (x : U) (v : TangentSpace I (x : M)) :
+    mfderiv I J (Ψ.liftOpens hU) x v = mfderiv I J Ψ x v :=
+  (TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq
+    (Ψ.liftOpens_comp_subtypeVal hU).symm v).symm
+
+/-- On `V`, the inverse of the lift of `Ψ` is the inverse of `Ψ`. -/
+@[simp]
+theorem liftOpens_symm_apply_coe (y : V) :
+    (Ψ.liftOpens hU).toPartialEquiv.symm y = Ψ.toPartialEquiv.symm y :=
+  -- By definition, the inverse of the lift is the inverse of the inclusion of `V`, followed by
+  -- the inverse of `Ψ` and the inclusion of `U`.
+  congrArg Subtype.val
+    (congrArg Ψ.toPartialEquiv.symm (subtypeVal_symm_apply_coe (I := J) (n := n) V (hU.map Ψ) y))
+
+@[simp]
+theorem liftOpens_source : (Ψ.liftOpens hU).source = Subtype.val '' Ψ.source := by
+  simp only [liftOpens, trans_source, subtypeVal_source, preimage_univ, inter_univ]
+  exact ((subtypeVal I n U hU).toPartialEquiv.image_eq_target_inter_inv_preimage
+    (subset_univ Ψ.source)).symm
+
+@[simp]
+theorem liftOpens_target : (Ψ.liftOpens hU).target = Subtype.val '' Ψ.target := by
+  simp only [liftOpens, trans_target, symm_toPartialEquiv, PartialEquiv.symm_target,
+    subtypeVal_source, preimage_univ, inter_univ]
+  exact ((subtypeVal J n V (hU.map Ψ)).toPartialEquiv.image_eq_target_inter_inv_preimage
+    (subset_univ Ψ.target)).symm
+
+end LiftOpens
 
 end PartialDiffeomorph
 
@@ -346,59 +457,7 @@ theorem nestedOpen_symm_apply {U D : TopologicalSpace.Opens M} (h : U ≤ D) (x 
     (nestedOpen (I := I) (n := n) h).symm x = ⟨⟨x.val, h x.property⟩, x.property⟩ :=
   (rfl)
 
-
 end Diffeomorph
-
-namespace PartialDiffeomorph
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
-  (I : ModelWithCorners 𝕜 E H) (n : WithTop ℕ∞)
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The inclusion of a nonempty open subset `U` of `M`, charted by the restrictions of the charts
-of `M`, as a `C^n` partial diffeomorphism from `U` to `M`. Its source is all of `U` and its target
-is `U`. The nonemptiness hypothesis provides the junk values of the inverse off `U`. -/
-noncomputable def subtypeVal (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
-    PartialDiffeomorph I I U M n where
-  toPartialEquiv := (U.openPartialHomeomorphSubtypeCoe hU).toPartialEquiv
-  open_source := (U.openPartialHomeomorphSubtypeCoe hU).open_source
-  open_target := (U.openPartialHomeomorphSubtypeCoe hU).open_target
-  contMDiffOn_toFun := contMDiff_subtypeVal.contMDiffOn
-  contMDiffOn_invFun := fun y hy ↦ by
-    refine (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff _ _ _).1 ?_
-    exact contMDiffWithinAt_id.congr
-      (fun z hz ↦ (U.openPartialHomeomorphSubtypeCoe hU).right_inv hz)
-      ((U.openPartialHomeomorphSubtypeCoe hU).right_inv hy)
-
-variable {I n}
-
-@[simp]
-theorem coe_subtypeVal (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
-    ⇑(subtypeVal I n U hU) = Subtype.val :=
-  (rfl)
-
-@[simp]
-theorem subtypeVal_source (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
-    (subtypeVal I n U hU).source = univ :=
-  U.openPartialHomeomorphSubtypeCoe_source hU
-
-@[simp]
-theorem subtypeVal_target (U : TopologicalSpace.Opens M) (hU : Nonempty U) :
-    (subtypeVal I n U hU).target = U :=
-  U.openPartialHomeomorphSubtypeCoe_target hU
-
-/-- The inverse of the inclusion of `U` sends each point of `U` to itself. -/
-theorem subtypeVal_symm_apply (U : TopologicalSpace.Opens M) (hU : Nonempty U) {x : M}
-    (hx : x ∈ U) : (subtypeVal I n U hU).toPartialEquiv.symm x = ⟨x, hx⟩ :=
-  (U.openPartialHomeomorphSubtypeCoe hU).left_inv (x := ⟨x, hx⟩) (mem_univ _)
-
-@[simp]
-theorem subtypeVal_symm_apply_coe (U : TopologicalSpace.Opens M) (hU : Nonempty U) (x : U) :
-    (subtypeVal I n U hU).toPartialEquiv.symm x = x :=
-  subtypeVal_symm_apply U hU x.property
-
-end PartialDiffeomorph
 
 namespace TauCeti
 
@@ -412,6 +471,13 @@ is a `C^n` local diffeomorphism. -/
 theorem isLocalDiffeomorph_subtype_val {U : TopologicalSpace.Opens M} :
     IsLocalDiffeomorph I I n (Subtype.val : U → M) := fun x ↦
   (PartialDiffeomorph.subtypeVal I n U ⟨x⟩).isLocalDiffeomorphAt I I n (mem_univ x)
+
+/-- The inclusion of an open subset `U` into a larger open subset `V`, both charted by the
+restrictions of the charts of `M`, is a `C^n` local diffeomorphism. -/
+theorem isLocalDiffeomorph_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) :
+    IsLocalDiffeomorph I I n (TopologicalSpace.Opens.inclusion h) := fun x ↦
+  ((Diffeomorph.nestedOpen (I := I) (n := n) h).symm.isLocalDiffeomorph x).comp
+    (hg := isLocalDiffeomorph_subtype_val _)
 
 /-- The inclusion of an open subset has bijective differentials. -/
 theorem bijective_mfderiv_subtype_val {U : TopologicalSpace.Opens M} (x : U) :
@@ -433,123 +499,15 @@ theorem mfderiv_subtype_val_inclusion_apply {U V : TopologicalSpace.Opens M} (h 
     mfderiv I I (Subtype.val : U → M) (TopologicalSpace.Opens.inclusion h y)
         (mfderiv I I (TopologicalSpace.Opens.inclusion h) y v) =
       mfderiv I I (Subtype.val : V → M) y v := by
-  rw [← mfderiv_comp_apply y ((contMDiff_subtypeVal (n := 1)).mdifferentiableAt one_ne_zero)
-    ((contMDiff_inclusion (n := 1) h).mdifferentiableAt one_ne_zero)]
-  -- `Subtype.val ∘ Opens.inclusion h` is `Subtype.val`, pointwise by definition.
-  rfl
+  rw [Manifold.mfderiv_subtype_val_apply, Manifold.mfderiv_subtype_val_apply,
+    Manifold.mfderiv_inclusion_apply]
 
 /-- The inclusion of nested open sets has bijective differentials. -/
 theorem bijective_mfderiv_inclusion {U V : TopologicalSpace.Opens M} (h : V ≤ U) (y : V) :
-    Function.Bijective (mfderiv I I (TopologicalSpace.Opens.inclusion h) y) := by
-  have hcomp : ⇑(mfderiv I I (Subtype.val : U → M) (TopologicalSpace.Opens.inclusion h y)) ∘
-      ⇑(mfderiv I I (TopologicalSpace.Opens.inclusion h) y) =
-      ⇑(mfderiv I I (Subtype.val : V → M) y) :=
-    funext (mfderiv_subtype_val_inclusion_apply h y)
-  exact (Function.Bijective.of_comp_iff' (bijective_mfderiv_subtype_val _) _).1
-    (hcomp ▸ bijective_mfderiv_subtype_val y)
+    Function.Bijective (mfderiv I I (TopologicalSpace.Opens.inclusion h) y) :=
+  ((isLocalDiffeomorph_inclusion (n := 1) h y).isInvertible_mfderiv one_ne_zero).bijective
 
 end TauCeti
-
-namespace PartialDiffeomorph
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {H : Type*} [TopologicalSpace H] {G : Type*} [TopologicalSpace G]
-  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G} {n : WithTop ℕ∞}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
-
-/-- **Carrying a partial diffeomorphism out of an open subset to the ambient manifold.** If `Φ` is
-a `C^n` partial diffeomorphism out of an open subset `U` of `M` and `x ∈ Φ.source`, then there is a
-`C^n` partial diffeomorphism `e` out of `M` whose source contains `x` and lies in `U`, which agrees
-with `Φ` at `x`, whose target lies in that of `Φ`, and whose inverse is the inverse of `Φ` followed
-by the inclusion of `U`. -/
-theorem exists_ambient_of_opens {U : TopologicalSpace.Opens M}
-    (Φ : PartialDiffeomorph I J U N n) {x : U} (hx : x ∈ Φ.source) :
-    ∃ e : PartialDiffeomorph I J M N n, (x : M) ∈ e.source ∧ e.source ⊆ U ∧ e x = Φ x ∧
-      e.target ⊆ Φ.target ∧ ∀ z ∈ e.target, e.symm z = Φ.symm z := by
-  -- Precompose `Φ` with a local inverse `Ψ` of the inclusion at `x`.
-  have hi := TauCeti.isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := U) x
-  let Ψ := hi.localInverse
-  have hΨx : Ψ x = x := hi.localInverse_left_inv hi.localInverse_mem_target
-  refine ⟨Ψ.trans Φ, ?_, fun y hy ↦ ?_, ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · rw [trans_source, mem_inter_iff, mem_preimage, hΨx]
-    exact ⟨hi.localInverse_mem_source, hx⟩
-  · rw [← hi.localInverse_right_inv ((Ψ.trans_source Φ).subset hy).1]
-    exact (Ψ y).property
-  · rw [coe_trans, Function.comp_apply, hΨx]
-  · exact ((Ψ.trans_target Φ).subset hz).1
-  · -- On the target of `Ψ`, the inverse of `Ψ` is the inclusion.
-    have hz' := ((Ψ.trans_target Φ).subset hz).2
-    have h := hi.localInverse_right_inv (Ψ.map_target hz')
-    rw [Ψ.right_inv hz'] at h
-    rw [coe_trans_symm, Function.comp_apply]
-    exact h.symm
-
-/-- **A partial diffeomorphism between open subsets, read in the ambient manifolds.** A
-partial diffeomorphism `Φ` from an open subset `U` of `M` to an open subset `V` of `N` is a partial
-diffeomorphism from `M` to `N`, with source and target the images of those of `Φ` in `M` and `N`,
-and which agrees with `Φ` on `U`. The nonemptiness hypotheses provide the junk values off `U` and
-`V`. -/
-noncomputable def liftOpens {U : TopologicalSpace.Opens M} {V : TopologicalSpace.Opens N}
-    (Φ : PartialDiffeomorph I J U V n) (hU : Nonempty U) (hV : Nonempty V) :
-    PartialDiffeomorph I J M N n :=
-  (subtypeVal I n U hU).symm.trans (Φ.trans (subtypeVal J n V hV))
-
-variable {U : TopologicalSpace.Opens M} {V : TopologicalSpace.Opens N}
-  (Ψ : PartialDiffeomorph I J U V n) (hU : Nonempty U) (hV : Nonempty V)
-
-/-- On `U`, the lift of `Ψ` is `Ψ`. -/
-@[simp]
-theorem liftOpens_apply_coe (x : U) : ⇑(Ψ.liftOpens hU hV) x = Ψ x := by
-  simp only [liftOpens, coe_trans, Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv,
-    subtypeVal_symm_apply_coe, coe_subtypeVal]
-
-/-- The lift of `Ψ` restricts to `Ψ` on `U`. -/
-theorem liftOpens_comp_subtypeVal :
-    ⇑(Ψ.liftOpens hU hV) ∘ Subtype.val = Subtype.val ∘ Ψ :=
-  funext (Ψ.liftOpens_apply_coe hU hV)
-
-/-- On `U`, the lift of `Ψ` has the differential of `Ψ`, the tangent spaces of `U` and `V` being
-those of `M` and `N`. -/
-theorem mfderiv_liftOpens_apply_coe (x : U) (v : TangentSpace I (x : M)) :
-    mfderiv I J (Ψ.liftOpens hU hV) x v = mfderiv I J Ψ x v :=
-  (TauCeti.Manifold.mfderiv_apply_of_subtype_val_comp_eq
-    (Ψ.liftOpens_comp_subtypeVal hU hV).symm v).symm
-
-/-- On `V`, the inverse of the lift of `Ψ` is the inverse of `Ψ`. -/
-@[simp]
-theorem liftOpens_symm_apply_coe (y : V) :
-    (Ψ.liftOpens hU hV).toPartialEquiv.symm y = Ψ.toPartialEquiv.symm y :=
-  -- By definition, the inverse of the lift is the inverse of the inclusion of `V`, followed by
-  -- the inverse of `Ψ` and the inclusion of `U`.
-  congrArg Subtype.val
-    (congrArg Ψ.toPartialEquiv.symm (subtypeVal_symm_apply_coe (I := J) (n := n) V hV y))
-
-@[simp]
-theorem liftOpens_source : (Ψ.liftOpens hU hV).source = Subtype.val '' Ψ.source := by
-  ext x
-  simp only [liftOpens, trans_source, PartialDiffeomorph.symm_toPartialEquiv,
-    PartialEquiv.symm_source, subtypeVal_target, subtypeVal_source, preimage_univ, inter_univ,
-    mem_inter_iff, mem_preimage, mem_image, SetLike.mem_coe]
-  refine ⟨fun ⟨hx, hΨ⟩ ↦ ⟨⟨x, hx⟩, ?_, rfl⟩, ?_⟩
-  · rwa [subtypeVal_symm_apply U hU hx] at hΨ
-  · rintro ⟨y, hy, rfl⟩
-    exact ⟨y.property, by rwa [subtypeVal_symm_apply_coe]⟩
-
-@[simp]
-theorem liftOpens_target : (Ψ.liftOpens hU hV).target = Subtype.val '' Ψ.target := by
-  ext y
-  simp only [liftOpens, trans_target, PartialDiffeomorph.symm_toPartialEquiv,
-    PartialEquiv.symm_target, subtypeVal_source, subtypeVal_target, preimage_univ, inter_univ,
-    mem_inter_iff, mem_preimage, mem_image, SetLike.mem_coe]
-  refine ⟨fun ⟨hy, hΨ⟩ ↦ ⟨⟨y, hy⟩, ?_, rfl⟩, ?_⟩
-  · rwa [subtypeVal_symm_apply V hV hy] at hΨ
-  · rintro ⟨z, hz, rfl⟩
-    exact ⟨z.property, by rwa [subtypeVal_symm_apply_coe]⟩
-
-end PartialDiffeomorph
 
 namespace IsLocalDiffeomorphAt
 
@@ -562,26 +520,19 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N] {f : M → N} {x : M}
 
 /-- A `C^n` local diffeomorphism at `x` agrees with a partial diffeomorphism on its source, which
-contains `x` and lies inside any prescribed open set containing `x`. -/
+contains `x` and lies inside any prescribed neighbourhood of `x`. -/
 theorem exists_partialDiffeomorph_eqOn (hf : IsLocalDiffeomorphAt I J n f x) {s : Set M}
-    (hs : IsOpen s) (hxs : x ∈ s) :
+    (hs : s ∈ nhds x) :
     ∃ Φ : PartialDiffeomorph I J M N n, x ∈ Φ.source ∧ Φ.source ⊆ s ∧ EqOn f Φ Φ.source := by
+  obtain ⟨t, hts, ht, hxt⟩ := mem_nhds_iff.mp hs
   obtain ⟨Φ, hxΦ, hfΦ⟩ := hf
-  refine ⟨Φ.restrOpen s hs, ?_, ?_, fun y hy ↦ ?_⟩
-  · rw [PartialDiffeomorph.restrOpen_source]
-    exact ⟨hxΦ, hxs⟩
-  · rw [PartialDiffeomorph.restrOpen_source]
-    exact inter_subset_right
-  · rw [PartialDiffeomorph.restrOpen_source] at hy
-    rw [PartialDiffeomorph.coe_restrOpen]
-    exact hfΦ hy.1
+  refine ⟨Φ.restrOpen t ht, ⟨hxΦ, hxt⟩, inter_subset_right.trans hts, fun y hy ↦ hfΦ hy.1⟩
 
 /-- Being a local diffeomorphism at a point depends only on the germ of the map there. -/
 theorem congr_of_eventuallyEq {g : M → N} (hf : IsLocalDiffeomorphAt I J n f x)
     (h : g =ᶠ[nhds x] f) : IsLocalDiffeomorphAt I J n g x := by
-  obtain ⟨s, hfg, hs, hxs⟩ := eventually_nhds_iff.mp h
-  obtain ⟨Φ, hxΦ, hΦs, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn hs hxs
-  exact ⟨Φ, hxΦ, fun y hy ↦ (hfg y (hΦs hy)).trans (hfΦ hy)⟩
+  obtain ⟨Φ, hxΦ, hΦs, hfΦ⟩ := hf.exists_partialDiffeomorph_eqOn h
+  exact ⟨Φ, hxΦ, fun y hy ↦ (hΦs hy).trans (hfΦ hy)⟩
 
 end IsLocalDiffeomorphAt
 
@@ -590,19 +541,24 @@ namespace PartialDiffeomorph
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {H : Type*} [TopologicalSpace H] {G : Type*} [TopologicalSpace G]
-  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G} {n : WithTop ℕ∞}
+  {H' : Type*} [TopologicalSpace H']
+  {I : ModelWithCorners 𝕜 E H} {J : ModelWithCorners 𝕜 F G} {K : ModelWithCorners 𝕜 E' H'}
+  {n : WithTop ℕ∞}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
+  {P : Type*} [TopologicalSpace P] [ChartedSpace H' P]
 
 open TopologicalSpace in
-/-- **Correcting a partial diffeomorphism by a diffeomorphism of an open subset of its source.**
-Let `Ψ` be a `C^n` partial diffeomorphism from `M` to `N` and `Θ` a `C^n` diffeomorphism of an
-open subset `W` of the source of `Ψ`, such as the source itself. On any open subset `U₀` of `W`,
-`Ψ ∘ Θ` is a `C^n` diffeomorphism onto an open subset of `N`. -/
+/-- **Correcting a partial diffeomorphism by a diffeomorphism onto an open subset of its source.**
+Let `Ψ` be a `C^n` partial diffeomorphism from `M` to `N` and `Θ : W' ≃ₘ W` a `C^n` diffeomorphism
+from an open subset `W'` of `P` onto an open subset `W` of the source of `Ψ`. On any open subset
+`U₀` of `W'`, `Ψ ∘ Θ` is a `C^n` diffeomorphism onto an open subset of `N`. -/
 theorem exists_diffeomorph_opens_comp_eq (Ψ : PartialDiffeomorph I J M N n) {W : Opens M}
-    (hW : (W : Set M) ⊆ Ψ.source) (Θ : W ≃ₘ^n⟮I, I⟯ W) {U₀ : Opens M} (hU₀ : U₀ ≤ W) :
-    ∃ (U₁ : Opens N) (φ : U₀ ≃ₘ^n⟮I, J⟯ U₁),
+    (hW : (W : Set M) ⊆ Ψ.source) {W' : Opens P} (Θ : W' ≃ₘ^n⟮K, I⟯ W) {U₀ : Opens P}
+    (hU₀ : U₀ ≤ W') :
+    ∃ (U₁ : Opens N) (φ : U₀ ≃ₘ^n⟮K, J⟯ U₁),
       Subtype.val ∘ ⇑φ = (Ψ ∘ Subtype.val) ∘ Θ ∘ Opens.inclusion hU₀ := by
   let ι := Opens.inclusion hU₀
   let Φ : U₀ → N := (Ψ ∘ Subtype.val) ∘ Θ ∘ ι
@@ -610,19 +566,8 @@ theorem exists_diffeomorph_opens_comp_eq (Ψ : PartialDiffeomorph I J M N n) {W 
     have h' := Ψ.toPartialEquiv.injOn (hW (Θ (ι z)).property) (hW (Θ (ι z')).property) h
     have hv := congrArg Subtype.val (Θ.injective (Subtype.ext h') : ι z = ι z')
     exact Subtype.ext hv
-  -- Near each point, `ι` is the inclusion of `U₀` followed by the inverse of that of the source.
-  have hι : IsLocalDiffeomorph I I n ι := fun z ↦ by
-    let e := (subtypeVal I n U₀ ⟨z⟩).trans (subtypeVal I n _ ⟨ι z⟩).symm
-    have he : ⇑e = ι := funext fun y ↦ subtypeVal_symm_apply (I := I) (n := n) _ _ (hU₀ y.property)
-    have hz : z ∈ e.source := by
-      simp only [e, trans_source, symm_toPartialEquiv, PartialEquiv.symm_source,
-        subtypeVal_source, subtypeVal_target, coe_subtypeVal, mem_inter_iff, mem_univ,
-        mem_preimage, SetLike.mem_coe, true_and]
-      exact hU₀ z.property
-    exact he ▸ e.isLocalDiffeomorphAt I I n hz
-  -- `Φ` is a composite of local diffeomorphisms.
-  have hloc : IsLocalDiffeomorph I J n Φ := fun z ↦
-    (hι z).comp (hg := (Θ.isLocalDiffeomorph _).comp
+  have hloc : IsLocalDiffeomorph K J n Φ := fun z ↦
+    (TauCeti.isLocalDiffeomorph_inclusion hU₀ z).comp (hg := (Θ.isLocalDiffeomorph _).comp
       (hg := (TauCeti.isLocalDiffeomorph_subtype_val _).comp
         (hg := Ψ.isLocalDiffeomorphAt I J n (hW (Θ (ι z)).property))))
   exact ⟨hloc.image, hloc.diffeomorphOfInjective hinj,
