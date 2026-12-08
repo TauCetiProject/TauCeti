@@ -68,8 +68,8 @@ the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` of `T_{f x} N` intertwine 
 * `TauCeti.SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt`: the tangent spaces of a
   pseudoholomorphic embedding are `J`-invariant.
 * `TauCeti.SmoothEmbedding.contMDiff_normalComplexStructureAt`: `J_N` is `C^m` on total spaces.
-* `TauCeti.SmoothEmbedding.contMDiff_normalComplexStructureAt_hom_bundle`: `J_N` is a `C^m`
-  section of the endomorphism bundle of the normal bundle.
+* `TauCeti.SmoothEmbedding.contMDiff_normalComplexStructure`: `J_N` is a `C^m` section of the
+  endomorphism bundle of the normal bundle.
 * `TauCeti.SmoothEmbedding.contMDiffVectorBundle_normalComplexStructure`: the complex normal bundle
   is a `C^m` vector bundle.
 * `TauCeti.SmoothEmbedding.tangentProdNormalEquiv_apply_commute`: for an orthogonal `J` and a
@@ -236,25 +236,6 @@ theorem contMDiff_normalComplexStructureAt (hm : m + 1 ≤ n)
   exact congrArg (TotalSpace.mk' P (E := fun x ↦ f.isImmersion.NormalSpace x hn) p.proj)
     (normalComplexStructureAt_normalClass (hJ p.proj) p.snd)
 
-/-- The normal complex structure of an embedding whose tangent spaces are `J`-invariant is a `C^m`
-section of the endomorphism bundle of its normal bundle when the embedding is `C^n` with
-`m + 1 ≤ n`. -/
-theorem contMDiff_normalComplexStructureAt_hom_bundle (hm : m + 1 ≤ n)
-    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
-    (hJ : ∀ x, MapsTo (J (f x)) (f.isImmersion.tangentRange x hn)
-        (f.isImmersion.tangentRange x hn)) :
-    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
-    letI := f.normalSpaceFiberBundle hn hdim
-    letI := f.normalSpaceVectorBundle hn hdim
-    ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P)) m
-      (fun x ↦ TotalSpace.mk' (P →L[ℝ] P)
-        (E := fun x ↦ f.isImmersion.NormalSpace x hn →L[ℝ] f.isImmersion.NormalSpace x hn) x
-        (f.normalComplexStructureAt hn J x (hJ x))) := by
-  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
-  let := f.normalSpaceFiberBundle hn hdim
-  let := f.normalSpaceVectorBundle hn hdim
-  exact (contMDiff_hom_bundle_iff _).2 (f.contMDiff_normalComplexStructureAt hn J hm hdim hJ)
-
 /-- The normal complex structures of an embedding whose tangent spaces are `J`-invariant, as a
 continuous complex structure on its normal bundle. With them the normal bundle is a complex vector
 bundle (`TauCeti.Bundle.ContinuousComplexStructure.Fiber`). -/
@@ -303,8 +284,14 @@ theorem contMDiff_normalComplexStructure (hm : m + 1 ≤ n)
     ContMDiff I (I.prod 𝓘(ℝ, P →L[ℝ] P)) m
       (fun x ↦ TotalSpace.mk' (P →L[ℝ] P)
         (E := fun x ↦ f.isImmersion.NormalSpace x hn →L[ℝ] f.isImmersion.NormalSpace x hn) x
-        (f.normalComplexStructure hn J hdim hJ x)) :=
-  f.contMDiff_normalComplexStructureAt_hom_bundle hn J hm hdim hJ
+        (f.normalComplexStructure hn J hdim hJ x)) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  refine ((contMDiff_hom_bundle_iff fun x ↦ f.normalComplexStructureAt hn J x (hJ x)).2
+    (f.contMDiff_normalComplexStructureAt hn J hm hdim hJ)).congr fun x ↦ ?_
+  -- On each fibre `J_N` is the normal complex structure `normalComplexStructureAt`.
+  exact congrArg _ (ContinuousLinearMap.ext (normalComplexStructure_apply f hn J hdim hJ x))
 
 /-- The normal bundle of an embedding whose tangent spaces are `J`-invariant, viewed as a complex
 vector bundle through the normal complex structure, is a `C^m` vector bundle when the embedding is
