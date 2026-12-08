@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Algebra.Ring.Idempotent.Units
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
@@ -20,9 +21,10 @@ import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 # The Iwasawa decomposition along an idempotent
 
 Let `e` be an idempotent of a ring `A`. The units commuting with `e` form the subgroup
-`TauCeti.unitsCentralizer A e` (for a coordinate projector of matrices, the block diagonal
+`(Submonoid.centralizer {e}).units` (for a coordinate projector of matrices, the block diagonal
 invertible matrices), and the units `1 + e y (1 - e)` form the range `N` of
-`IsIdempotentElem.radicalHom` (the unipotent radical of the parabolic subgroup attached to `e`).
+`IsIdempotentElem.radicalHom` (for a full matrix algebra over a field, the unipotent radical of the
+parabolic subgroup stabilising the image of `e`).
 The centralizer normalises `N`, and for `h` in the centralizer and `u ∈ N` the diagonal blocks
 `e (h u) e + (1 - e) (h u) (1 - e)` recover `h`. So if `h u` has entries in a subring containing
 `e`, so has `h`.
@@ -36,18 +38,14 @@ and that every invertible matrix lies in `K N H`, with `H` the centralizer of `p
 (`Subring.IsValuationPair.exists_mul_mem_mul_range_radicalHom`). The proof diagonalises the
 idempotent on both sides over `O` and conjugates it by an element of `N`.
 
-## Main definitions
-
-* `TauCeti.unitsCentralizer A e`: the units commuting with `e`.
-
 ## Main results
 
-* `IsIdempotentElem.unitsCentralizer_le_normalizer`: the centralizer of `e` normalises the range of
+* `IsIdempotentElem.units_centralizer_le_normalizer`: the centralizer of `e` normalises the range of
   `radicalHom`.
-* `IsIdempotentElem.mem_range_map_subtype_of_mul_mem`: for `h` commuting with `e` and `u ∈ N`, if
-  `h u` lies in `GL_n(O)` then so does `h`.
-* `IsIdempotentElem.mul_mem_mul_range_radicalHom_iff`: for `g ∈ K N` and `h` commuting with `e`,
-  `g h ∈ K N` exactly when `h ∈ K`.
+* `IsIdempotentElem.mem_range_map_subtype_of_mul_mem`: for an idempotent `e` with entries in `O`,
+  `h` commuting with `e` and `u ∈ N`, if `h u` lies in `GL_n(O)` then so does `h`.
+* `IsIdempotentElem.mul_mem_mul_range_radicalHom_iff`: for an idempotent `e` with entries in `O`,
+  `g ∈ K N` and `h` commuting with `e`, `g h ∈ K N` exactly when `h ∈ K`.
 * `IsIdempotentElem.radicalHom_sub_eq_idempotentConjUnit` and
   `IsIdempotentElem.semiconjBy_radicalHom_sub`: if the idempotents `e` and `f` have the same image
   (`e f = f`, `f e = e`), then the unit `1 + e - f` of `TauCeti.idempotentConjUnit` lies in `N`
@@ -80,28 +78,6 @@ open Matrix Multiplicative
 
 open scoped Pointwise
 
-namespace TauCeti
-
-variable {A : Type*} [Ring A]
-
-variable (A) in
-/-- The units of `A` commuting with `e`. For an idempotent `e` these are the units keeping the
-decomposition along `e` and `1 - e`; for the coordinate projector `diagonal (T.indicator 1)` they
-are the block diagonal invertible matrices. -/
-def unitsCentralizer (e : A) : Subgroup Aˣ where
-  carrier := {u | Commute (u : A) e}
-  one_mem' := Commute.one_left e
-  mul_mem' ha hb := Commute.mul_left ha hb
-  inv_mem' ha := Commute.units_inv_left ha
-
-/-- A unit lies in `unitsCentralizer A e` exactly when it commutes with `e`. -/
-@[simp]
-theorem mem_unitsCentralizer {e : A} {u : Aˣ} :
-    u ∈ unitsCentralizer A e ↔ Commute (u : A) e :=
-  Iff.rfl
-
-end TauCeti
-
 open TauCeti
 
 namespace IsIdempotentElem
@@ -117,26 +93,29 @@ theorem mul_mul_eq_mul_of_commute (he : IsIdempotentElem e) {g : A} (hg : Commut
 
 /-- **The centralizer normalises the radical.** The units commuting with the idempotent `e`
 normalise the range of `he.radicalHom`. -/
-theorem unitsCentralizer_le_normalizer (he : IsIdempotentElem e) :
-    unitsCentralizer A e ≤ Subgroup.normalizer (he.radicalHom.range : Set Aˣ) := by
-  have h_conj {h u : Aˣ} (hh : h ∈ unitsCentralizer A e) (hu : u ∈ he.radicalHom.range) :
+theorem units_centralizer_le_normalizer (he : IsIdempotentElem e) :
+    (Submonoid.centralizer {e}).units ≤ Subgroup.normalizer (he.radicalHom.range : Set Aˣ) := by
+  have h_conj {h u : Aˣ} (hh : h ∈ (Submonoid.centralizer {e}).units)
+      (hu : u ∈ he.radicalHom.range) :
       h * u * h⁻¹ ∈ he.radicalHom.range := by
     rw [he.mem_range_radicalHom_iff (k := ℕ)] at hu ⊢
     have h_eq : ((h * u * h⁻¹ : Aˣ) : A) - 1 = h * ((u : A) - 1) * (h⁻¹ : Aˣ) := by
       simp [mul_sub, sub_mul]
     rw [h_eq]
-    exact mul_mem_upperBlocks_right (he.mul_mul_eq_mul_of_commute (inv_mem hh))
-      (mul_mem_upperBlocks_left (he.mul_mul_eq_mul_of_commute hh) hu)
+    exact mul_mem_upperBlocks_right (he.mul_mul_eq_mul_of_commute
+        (Submonoid.mem_units_centralizer_singleton_iff.1 (inv_mem hh)))
+      (mul_mem_upperBlocks_left
+        (he.mul_mul_eq_mul_of_commute (Submonoid.mem_units_centralizer_singleton_iff.1 hh)) hu)
   refine fun h hh ↦ Subgroup.mem_normalizer_iff.2 fun u ↦ ⟨h_conj hh, fun hu ↦ ?_⟩
   simpa [mul_assoc] using h_conj (inv_mem hh) hu
 
 /-- For `h` commuting with the idempotent `e` and `u` in the range of `he.radicalHom`, the two
 diagonal blocks of `h u` add up to `h`. -/
 theorem mul_mul_add_mul_mul_of_mem_range (he : IsIdempotentElem e) {h u : Aˣ}
-    (hh : h ∈ unitsCentralizer A e) (hu : u ∈ he.radicalHom.range) :
+    (hh : h ∈ (Submonoid.centralizer {e}).units) (hu : u ∈ he.radicalHom.range) :
     e * ((h * u : Aˣ) : A) * e + (1 - e) * ((h * u : Aˣ) : A) * (1 - e) = h := by
   obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp ((he.mem_range_radicalHom_iff (k := ℕ)).1 hu)
-  have h_comm : (h : A) * e = e * h := hh.eq
+  have h_comm : (h : A) * e = e * h := (Submonoid.mem_units_centralizer_singleton_iff.1 hh).eq
   have h_fix : (u : A) * e = e := by linear_combination (norm := noncomm_ring) h_right
   have h_first : e * ((h : A) * u) * e = h * e := by
     rw [mul_assoc, mul_assoc, h_fix, h_comm, ← mul_assoc, he.eq]
@@ -148,7 +127,7 @@ theorem mul_mul_add_mul_mul_of_mem_range (he : IsIdempotentElem e) {h u : Aˣ}
 /-- Let `S` be a subring containing the idempotent `e`, `h` a unit commuting with `e` and `u` in the
 range of `he.radicalHom`. If `h u` lies in `S`, so does `h`. -/
 theorem val_mem_of_mul_mem (he : IsIdempotentElem e) {S : Subring A} (heS : e ∈ S) {h u : Aˣ}
-    (hh : h ∈ unitsCentralizer A e) (hu : u ∈ he.radicalHom.range)
+    (hh : h ∈ (Submonoid.centralizer {e}).units) (hu : u ∈ he.radicalHom.range)
     (hhu : ((h * u : Aˣ) : A) ∈ S) : (h : A) ∈ S := by
   have h_compl : 1 - e ∈ S := sub_mem (one_mem S) heS
   rw [← he.mul_mul_add_mul_mul_of_mem_range hh hu]
@@ -159,7 +138,7 @@ the subring `O`, `h` an invertible matrix commuting with `ε` and `u` in the ran
 `hε.radicalHom`. If `h u` lies in `GL_n(O)`, so does `h`. -/
 theorem mem_range_map_subtype_of_mul_mem {k n : Type*} [CommRing k] [Fintype n] [DecidableEq n]
     {O : Subring k} {ε : Matrix n n k} (hε : IsIdempotentElem ε) (hεO : ε ∈ O.matrix)
-    {h u : GL n k} (hh : h ∈ unitsCentralizer (Matrix n n k) ε) (hu : u ∈ hε.radicalHom.range)
+    {h u : GL n k} (hh : h ∈ (Submonoid.centralizer {ε}).units) (hu : u ∈ hε.radicalHom.range)
     (hhu : h * u ∈ (GeneralLinearGroup.map O.subtype).range) :
     h ∈ (GeneralLinearGroup.map O.subtype).range := by
   have h_iff (g : GL n k) : g ∈ (GeneralLinearGroup.map O.subtype).range ↔
@@ -167,7 +146,7 @@ theorem mem_range_map_subtype_of_mul_mem {k n : Type*} [CommRing k] [Fintype n] 
     GeneralLinearGroup.mem_range_map_subtype_iff O
   -- `(h u)⁻¹ = h⁻¹ (h u⁻¹ h⁻¹)`, with `h u⁻¹ h⁻¹` again in the range of `radicalHom`.
   have hu' : h * u⁻¹ * h⁻¹ ∈ hε.radicalHom.range :=
-    (Subgroup.mem_normalizer_iff.1 (hε.unitsCentralizer_le_normalizer hh) _).1 (inv_mem hu)
+    (Subgroup.mem_normalizer_iff.1 (hε.units_centralizer_le_normalizer hh) _).1 (inv_mem hu)
   have h_inv : (h * u)⁻¹ = h⁻¹ * (h * u⁻¹ * h⁻¹) := by group
   obtain ⟨h_val, h_val_inv⟩ := (h_iff _).1 hhu
   rw [h_inv] at h_val_inv
@@ -182,13 +161,13 @@ theorem mul_mem_mul_range_radicalHom_iff {k n : Type*} [CommRing k] [Fintype n] 
     {g h : GL n k}
     (hg : g ∈ ((GeneralLinearGroup.map (n := n) O.subtype).range : Set (GL n k)) *
       (hε.radicalHom.range : Set (GL n k)))
-    (hh : h ∈ unitsCentralizer (Matrix n n k) ε) :
+    (hh : h ∈ (Submonoid.centralizer {ε}).units) :
     g * h ∈ ((GeneralLinearGroup.map (n := n) O.subtype).range : Set (GL n k)) *
         (hε.radicalHom.range : Set (GL n k)) ↔
       h ∈ (GeneralLinearGroup.map O.subtype).range := by
   obtain ⟨a, ha, u, hu, rfl⟩ := hg
   have hu_conj : h⁻¹ * u * h ∈ hε.radicalHom.range :=
-    (Subgroup.mem_normalizer_iff''.1 (hε.unitsCentralizer_le_normalizer hh) _).1 hu
+    (Subgroup.mem_normalizer_iff''.1 (hε.units_centralizer_le_normalizer hh) _).1 hu
   refine ⟨?_, fun h_int ↦ ⟨a * h, mul_mem ha h_int, h⁻¹ * u * h, hu_conj, by group⟩⟩
   rintro ⟨a', ha', u', hu', h_eq⟩
   have h_quot : h * (h⁻¹ * u * h * u'⁻¹) = a⁻¹ * a' := by
@@ -338,7 +317,7 @@ valuation subring) and `T` a set of coordinates with coordinate projector `p_T`.
 matrix `g` has `g h ∈ GL_n(O) N` for some `h` commuting with `p_T`, where `N` is the range of the
 `radicalHom` of `p_T`: that is, `GL_n(F) = GL_n(O) N H` with `H` the centralizer of `p_T`. -/
 theorem exists_mul_mem_mul_range_radicalHom (hO : O.IsValuationPair) (T : Set n) (g : GL n F) :
-    ∃ h ∈ unitsCentralizer (Matrix n n F) (diagonal (T.indicator 1)),
+    ∃ h ∈ (Submonoid.centralizer {diagonal (T.indicator 1)}).units,
       g * h ∈ ((GeneralLinearGroup.map (n := n) O.subtype).range : Set (GL n F)) *
         ((isIdempotentElem_diagonal_indicator_one (A := F) T).radicalHom.range : Set (GL n F)) := by
   have hp := isIdempotentElem_diagonal_indicator_one (A := F) T
@@ -352,6 +331,7 @@ theorem exists_mul_mem_mul_range_radicalHom (hO : O.IsValuationPair) (T : Set n)
   obtain ⟨u, hu, hu_semiconj⟩ := hO.exists_semiconjBy he h_rank
   have hg : SemiconjBy ((g⁻¹ : GL n F) : Matrix n n F) e (diagonal (T.indicator 1)) := by
     simp [SemiconjBy, e, mul_assoc]
-  exact ⟨g⁻¹ * u, hg.mul_left hu_semiconj, by simpa using hu⟩
+  exact ⟨g⁻¹ * u, Submonoid.mem_units_centralizer_singleton_iff.2 (hg.mul_left hu_semiconj),
+    by simpa using hu⟩
 
 end Subring.IsValuationPair
