@@ -37,7 +37,8 @@ exactly when the measures `|α g|² μ` and `ρ g μ` agree.
 
 `TauCeti.multiplierRep μ α` is a chosen representation on `L²(μ)` realizing the formula, when one
 exists, and the trivial representation otherwise (`TauCeti.multiplierRep_of_not_exists`); under
-the unitarity condition it realizes the formula and is unitary (`TauCeti.multiplierRep_spec`).
+the density identity it realizes the formula and is unitary (`TauCeti.multiplierRep_spec`).
+This direction applies to arbitrary measures.
 
 ## Main definitions
 
@@ -162,6 +163,34 @@ theorem exists_multiplierRepresentation (hα : IsMultiplierCocycle α)
 
 end Existence
 
+open scoped Classical in
+/-- The **multiplier representation** on `L²(X, μ)`: a continuous representation whose operators
+agree almost everywhere with `multiplierAction α`, `(T(g) f)(x) = α(g, x) f(g⁻¹ • x)`, when one
+exists (it is then unique, `TauCeti.multiplierRep_unique`), and the trivial representation
+otherwise. -/
+def multiplierRep [NormedField 𝕜] (μ : Measure X) (α : G → X → 𝕜) :
+    ContRepresentation 𝕜 G (Lp 𝕜 2 μ) :=
+  if h : ∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
+      ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f then h.choose
+  else .ofMonoidHom 1
+
+/-- A representation on `L²(μ)` realizing the multiplier formula is `multiplierRep μ α`. -/
+theorem multiplierRep_eq [NormedField 𝕜] {μ : Measure X} {α : G → X → 𝕜}
+    {U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ)}
+    (hU : ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) : multiplierRep μ α = U := by
+  have h : ∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
+      ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f := ⟨U, hU⟩
+  simp only [multiplierRep, h, ↓reduceDIte]
+  exact multiplierRep_unique h.choose_spec hU
+
+/-- If no representation on `L²(μ)` realizes the multiplier formula, then `multiplierRep μ α` is
+the trivial representation. -/
+theorem multiplierRep_of_not_exists [NormedField 𝕜] {μ : Measure X} {α : G → X → 𝕜}
+    (h : ¬∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
+      ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) :
+    multiplierRep μ α = .ofMonoidHom 1 := by
+  simp only [multiplierRep, h, ↓reduceDIte]
+
 section Unitary
 
 variable [RCLike 𝕜] [MeasurableConstSMul G X] {μ : Measure X} {α : G → X → 𝕜}
@@ -205,6 +234,35 @@ private theorem map_withDensity_eq_of_lintegral_eq [SigmaFinite μ] {ρ : G → 
   exact hsets _ (hs.inter (measurableSet_spanningSets μ n))
     ((measure_mono Set.inter_subset_right).trans_lt (measure_spanningSets_lt_top μ n)).ne
 
+/-- **The multiplier representation.** Let `α` be an a.e.-measurable multiplier cocycle, let the
+translations `g • ·` be measurable, and let `μ` be quasi-invariant with
+densities `ρ`. If `|α(g, x)|² = ρ(g, x)` almost everywhere, then `multiplierRep μ α` realizes the
+multiplier formula and is unitary. -/
+theorem multiplierRep_spec {ρ : G → X → ℝ≥0∞}
+    (hα : IsMultiplierCocycle α) (hαm : ∀ g, AEMeasurable (α g) μ)
+    (hρ : μ.IsQuasiInvariantWith ρ) (hu : ∀ g, ∀ᵐ x ∂μ, ‖α g x‖ₑ ^ 2 = ρ g x) :
+    (∀ g f, (multiplierRep μ α g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) ∧
+      (multiplierRep μ α).IsUnitary := by
+  have hmeas (g : G) (f : Lp 𝕜 2 μ) := aestronglyMeasurable_multiplierAction (hαm g)
+    (hρ.quasiMeasurePreserving_smul g⁻¹) (Lp.aestronglyMeasurable f)
+  have hnorm (g : G) (f : Lp 𝕜 2 μ) :
+      eLpNorm (multiplierAction α g f) 2 μ = ‖f‖ₑ := by
+    apply ENNReal.rpow_left_injective (two_ne_zero : (2 : ℝ) ≠ 0)
+    simp only [ENNReal.rpow_two]
+    rw [eLpNorm_two_sq_eq_lintegral (hmeas g f),
+      lintegral_eNorm_multiplierAction_sq hαm,
+      withDensity_congr_ae (hu g), hρ.map_withDensity_smul_inv,
+      ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f), Lp.eNorm_def]
+  have hMem (g : G) (f : Lp 𝕜 2 μ) : MemLp (multiplierAction α g f) 2 μ := by
+    rw [memLp_iff, hnorm]
+    exact eNorm_lt_top
+  obtain ⟨U, hU⟩ := exists_multiplierRepresentation hα
+    (fun g ↦ (hρ.quasiMeasurePreserving_smul g).tendsto_ae) hMem
+  rw [multiplierRep_eq hU]
+  refine ⟨hU, (U.isUnitary_iff_norm_map).mpr fun g f ↦ ?_⟩
+  apply eNorm_eq_iff_norm_eq.mp
+  rw [Lp.eNorm_def (U g f), eLpNorm_congr_ae (hU g f), hnorm]
+
 /-- **Unitarity criterion.** Let `α` be an a.e.-measurable multiplier cocycle, let the
 translations `g • ·` be measurable, and let `μ` be a σ-finite measure quasi-invariant with
 a.e.-measurable densities `ρ`. Then a unitary representation on `L²(μ)` realizing the multiplier
@@ -229,73 +287,9 @@ theorem exists_isUnitary_multiplierAction_iff [SigmaFinite μ] {ρ : G → X →
       rw [hmap, hρ.map_withDensity_smul_inv]
     exact (withDensity_eq_iff_of_sigmaFinite ((hαm g).eNorm.pow_const 2) (hρm g)).mp hw
   · intro h
-    have hnorm (g : G) (f : Lp 𝕜 2 μ) :
-        eLpNorm (multiplierAction α g f) 2 μ ^ 2 = ‖f‖ₑ ^ 2 := by
-      rw [eLpNorm_two_sq_eq_lintegral (hmeas g f), lintegral_eNorm_multiplierAction_sq hαm,
-        withDensity_congr_ae (h g), hρ.map_withDensity_smul_inv,
-        ← eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f),
-        Lp.eNorm_def]
-    have hMem (g : G) (f : Lp 𝕜 2 μ) : MemLp (multiplierAction α g f) 2 μ := by
-      refine memLp_iff.mpr (lt_top_iff_ne_top.mpr fun heq ↦ ?_)
-      have hfin := ENNReal.pow_ne_top (n := 2) (Lp.eLpNorm_ne_top f)
-      rw [← Lp.eNorm_def, ← hnorm, heq] at hfin
-      simp at hfin
-    have hnorm_toLp (g : G) (f : Lp 𝕜 2 μ) :
-        ‖(hMem g f).toLp (multiplierAction α g f)‖ = ‖f‖ := by
-      have hsq := congrArg ENNReal.toReal (hnorm g f)
-      rw [ENNReal.toReal_pow, ENNReal.toReal_pow, ← Lp.norm_toLp _ (hMem g f),
-        toReal_eNorm] at hsq
-      nlinarith [norm_nonneg ((hMem g f).toLp (multiplierAction α g f)), norm_nonneg f]
-    obtain ⟨U, hU⟩ := exists_multiplierRepresentation hα
-      (fun g ↦ (hρ.quasiMeasurePreserving_smul g).tendsto_ae) hMem
-    refine ⟨U, (U.isUnitary_iff_norm_map).mpr fun g f ↦ ?_, hU⟩
-    rw [Lp.norm_def (U g f), eLpNorm_congr_ae (hU g f), ← Lp.norm_toLp _ (hMem g f)]
-    exact hnorm_toLp g f
+    obtain ⟨hform, hU⟩ := multiplierRep_spec hα hαm hρ h
+    exact ⟨multiplierRep μ α, hU, hform⟩
 
 end Unitary
-
-open scoped Classical in
-/-- The **multiplier representation** on `L²(X, μ)`: a continuous representation whose operators
-agree almost everywhere with `multiplierAction α`, `(T(g) f)(x) = α(g, x) f(g⁻¹ • x)`, when one
-exists (it is then unique, `TauCeti.multiplierRep_unique`), and the trivial representation
-otherwise. -/
-def multiplierRep [NormedField 𝕜] (μ : Measure X) (α : G → X → 𝕜) :
-    ContRepresentation 𝕜 G (Lp 𝕜 2 μ) :=
-  if h : ∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
-      ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f then h.choose
-  else .ofMonoidHom 1
-
-/-- A representation on `L²(μ)` realizing the multiplier formula is `multiplierRep μ α`. -/
-theorem multiplierRep_eq [NormedField 𝕜] {μ : Measure X} {α : G → X → 𝕜}
-    {U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ)}
-    (hU : ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) : multiplierRep μ α = U := by
-  have h : ∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
-      ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f := ⟨U, hU⟩
-  simp only [multiplierRep, h, ↓reduceDIte]
-  exact multiplierRep_unique h.choose_spec hU
-
-/-- If no representation on `L²(μ)` realizes the multiplier formula, then `multiplierRep μ α` is
-the trivial representation. -/
-theorem multiplierRep_of_not_exists [NormedField 𝕜] {μ : Measure X} {α : G → X → 𝕜}
-    (h : ¬∃ U : ContRepresentation 𝕜 G (Lp 𝕜 2 μ),
-      ∀ g f, (U g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) :
-    multiplierRep μ α = .ofMonoidHom 1 := by
-  simp only [multiplierRep, h, ↓reduceDIte]
-
-/-- **The multiplier representation.** Let `α` be an a.e.-measurable multiplier cocycle, let the
-translations `g • ·` be measurable, and let `μ` be a σ-finite measure quasi-invariant with
-densities `ρ`. If `|α(g, x)|² = ρ(g, x)` almost everywhere, then `multiplierRep μ α` realizes the
-multiplier formula and is unitary. -/
-theorem multiplierRep_spec [RCLike 𝕜] [MeasurableConstSMul G X] {μ : Measure X} [SigmaFinite μ]
-    {ρ : G → X → ℝ≥0∞} {α : G → X → 𝕜}
-    (hα : IsMultiplierCocycle α) (hαm : ∀ g, AEMeasurable (α g) μ)
-    (hρ : μ.IsQuasiInvariantWith ρ) (hu : ∀ g, ∀ᵐ x ∂μ, ‖α g x‖ₑ ^ 2 = ρ g x) :
-    (∀ g f, (multiplierRep μ α g f : X → 𝕜) =ᵐ[μ] multiplierAction α g f) ∧
-      (multiplierRep μ α).IsUnitary := by
-  -- The densities are a.e. equal to `‖α g‖ₑ ^ 2`, hence a.e.-measurable.
-  have hρm (g : G) : AEMeasurable (ρ g) μ := ((hαm g).eNorm.pow_const 2).congr (hu g)
-  obtain ⟨U, hUu, hU⟩ := (exists_isUnitary_multiplierAction_iff hα hαm hρm hρ).2 hu
-  rw [multiplierRep_eq hU]
-  exact ⟨hU, hUu⟩
 
 end TauCeti
