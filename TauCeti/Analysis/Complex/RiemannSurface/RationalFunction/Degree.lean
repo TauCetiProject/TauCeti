@@ -96,8 +96,8 @@ theorem degree_ratFuncEquiv (r : RatFunc ℂ) :
     omega
 
 /-- A rational map of the Riemann sphere is smooth as a map of real manifolds. -/
-theorem contMDiff_ratFuncEquiv (r : RatFunc ℂ) :
-    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (ratFuncEquiv r) :=
+theorem contMDiff_ratFuncEquiv {n : WithTop ℕ∞} (r : RatFunc ℂ) :
+    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n (ratFuncEquiv r) :=
   (ratFuncEquiv r).mdifferentiable.contMDiff_real
 
 end TauCeti.RiemannSurface

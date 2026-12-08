@@ -190,6 +190,12 @@ theorem degree_const (y : Y) : degree (fun _ : X ↦ y) = 0 := by
   have : Nonempty Y := ⟨y⟩
   simp [degree_def, fiberMultiplicitySum_def]
 
+/-- The identity of a nonempty Riemann surface has degree one: each fibre is a single point, of
+local multiplicity one. -/
+@[simp]
+theorem degree_id [Nonempty X] : degree (id : X → X) = 1 := by
+  simp [degree_def, fiberMultiplicitySum_def]
+
 /-! ### Finite holomorphic maps -/
 
 /-- A **finite holomorphic map** between Riemann surfaces: a holomorphic map which takes two

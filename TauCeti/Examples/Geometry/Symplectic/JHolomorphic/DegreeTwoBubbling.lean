@@ -194,19 +194,17 @@ of the line `u₀` and of the bubble, while the pointwise limit `u₀` alone has
 theorem degree_bubblingMap_eq_degree_add_degree_bubble {ε : ℂ} (hε : ε ≠ 0) :
     RiemannSurface.degree (bubblingMap ε) =
       RiemannSurface.degree (bubblingMap 0) + RiemannSurface.degree bubble := by
-  have hid : RiemannSurface.degree (bubblingMap 0) = 1 := by
-    rw [bubblingMap_zero]
-    simpa using (Diffeomorph.refl 𝓘(ℂ) (OnePoint ℂ) ⊤).degree_eq_one (by simp)
-  rw [degree_bubblingMap hε, hid, degree_bubble]
+  rw [degree_bubblingMap hε, bubblingMap_zero, RiemannSurface.degree_id, degree_bubble]
 
 /-! ### Areas -/
 
 /-- The maps `u_ε` are smooth as maps of real manifolds. -/
-theorem contMDiff_bubblingMap (ε : ℂ) : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) (bubblingMap ε) :=
+theorem contMDiff_bubblingMap {n : WithTop ℕ∞} (ε : ℂ) :
+    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n (bubblingMap ε) :=
   contMDiff_ratFuncEquiv _
 
 /-- The bubble is smooth as a map of real manifolds. -/
-theorem contMDiff_bubble : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (⊤ : ℕ∞) bubble :=
+theorem contMDiff_bubble {n : WithTop ℕ∞} : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n bubble :=
   contMDiff_ratFuncEquiv _
 
 /-- **Conservation of the area.** For a closed two-form `σ` on the sphere and `ε ≠ 0`, the area of
@@ -216,13 +214,14 @@ sphere the area is its energy. -/
 theorem sphereIntegral_bubblingMap_eq_add (σ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ))
     (hσ : σ.IsClosed) {ε : ℂ} (hε : ε ≠ 0) :
     sphereIntegral σ.val (bubblingMap ε ∞)
-        (HomotopyGroup.map ⟨bubblingMap ε, (contMDiff_bubblingMap ε).continuous⟩ rfl
+        (HomotopyGroup.map ⟨bubblingMap ε, (contMDiff_bubblingMap (n := 0) ε).continuous⟩ rfl
           ⟦riemannSphereSquare⟧) =
       sphereIntegral σ.val (bubblingMap 0 ∞)
-          (HomotopyGroup.map ⟨bubblingMap 0, (contMDiff_bubblingMap 0).continuous⟩ rfl
+          (HomotopyGroup.map ⟨bubblingMap 0, (contMDiff_bubblingMap (n := 0) 0).continuous⟩ rfl
             ⟦riemannSphereSquare⟧) +
         sphereIntegral σ.val (bubble ∞)
-          (HomotopyGroup.map ⟨bubble, contMDiff_bubble.continuous⟩ rfl ⟦riemannSphereSquare⟧) := by
+          (HomotopyGroup.map ⟨bubble, (contMDiff_bubble (n := 0)).continuous⟩ rfl
+            ⟦riemannSphereSquare⟧) := by
   -- The area of a holomorphic self-map `f` of the sphere is its degree times the area of the
   -- identity.
   have harea (f : OnePoint ℂ → OnePoint ℂ) (hf : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) :
