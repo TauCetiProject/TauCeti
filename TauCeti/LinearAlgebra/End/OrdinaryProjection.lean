@@ -41,6 +41,8 @@ The main results are:
 * `Module.End.ordinaryProjection_comp_eq_comp_ordinaryProjection`,
   `Module.End.ordinaryProjection_apply_comm`: naturality for equivariant maps between finite
   modules;
+* `Module.End.ordinaryProjection_prodMap`: the ordinary projector of a componentwise
+  endomorphism of `M × N` is componentwise;
 * `Module.End.map_range_ordinaryProjection_of_exact`,
   `Module.End.map_range_ordinaryProjection_of_surjective` and their kernel versions: taking
   ordinary and non-ordinary parts is exact on equivariant exact sequences of finite modules; in
@@ -276,6 +278,20 @@ theorem ordinaryProjection_apply_comm [Finite N] {U₁ : Module.End R M} {U₂ :
     {f : M →ₗ[R] N} (h : U₂ ∘ₗ f = f ∘ₗ U₁) (x : M) :
     U₂.ordinaryProjection (f x) = f (U₁.ordinaryProjection x) :=
   LinearMap.congr_fun (ordinaryProjection_comp_eq_comp_ordinaryProjection h) x
+
+/-- The ordinary projector of a componentwise endomorphism of `M × N` is the componentwise
+product of the ordinary projectors. -/
+theorem ordinaryProjection_prodMap [Finite N] (U₁ : Module.End R M) (U₂ : Module.End R N) :
+    ordinaryProjection (U₁.prodMap U₂) = U₁.ordinaryProjection.prodMap U₂.ordinaryProjection := by
+  have hM : Nat.card M ≤ Nat.card (M × N) := by
+    rw [Nat.card_prod]
+    exact Nat.le_mul_of_pos_right _ Nat.card_pos
+  have hN : Nat.card N ≤ Nat.card (M × N) := by
+    rw [Nat.card_prod]
+    exact Nat.le_mul_of_pos_left _ Nat.card_pos
+  rw [ordinaryProjection_eq_pow_factorial hM, ordinaryProjection_eq_pow_factorial hN,
+    ordinaryProjection_def]
+  exact (map_pow (LinearMap.prodMapRingHom R M N) (U₁, U₂) _).symm
 
 /-- An intertwining map sends ordinary parts into ordinary parts. -/
 theorem map_range_ordinaryProjection_le [Finite N] {U₁ : Module.End R M} {U₂ : Module.End R N}
