@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.GeneralLinearGroup.Neat
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
-import TauCeti.LinearAlgebra.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Charpoly
 import TauCeti.LinearAlgebra.Matrix.Kronecker.MulLeftMulRight
 
@@ -38,8 +38,6 @@ projective linear groups, such as `PU(1, n)`, are defined.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.aroots_charpoly_inv`: the characteristic roots of `g⁻¹` are the
-  inverses of those of `g`.
 * `Matrix.GeneralLinearGroup.map_charpoly_innerAut`: after mapping to a field over which the
   characteristic polynomial of `g` splits, that of `Ad g` is `∏ (X - λ / μ)` over pairs of roots.
 * `Matrix.GeneralLinearGroup.aroots_charpoly_innerAut`: its roots there are the ratios `λ / μ`.
@@ -67,24 +65,6 @@ section CommRing
 variable {R : Type*} [CommRing R]
 
 variable {Ω : Type*} [Field Ω] [Algebra R Ω]
-
-/-- **The characteristic roots of an inverse matrix.** The roots in a field `Ω` of the
-characteristic polynomial of `g⁻¹` are the inverses of those of `g`, counted with multiplicity. -/
-theorem aroots_charpoly_inv (g : GL n R) :
-    (↑g⁻¹ : Matrix n n R).charpoly.aroots Ω = ((g : Matrix n n R).charpoly.aroots Ω).map (·⁻¹) := by
-  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin (g : Matrix n n R),
-    LinearMap.aroots_charpoly_of_mul_eq_one]
-  rw [Module.End.mul_eq_comp, ← mulVecLin_mul, Units.inv_mul, mulVecLin_one, Module.End.one_eq_id]
-
-/-- If the characteristic polynomial of `g` splits after mapping to a field `Ω`, then so does that
-of `g⁻¹`. -/
-theorem splits_map_charpoly_inv (g : GL n R)
-    (hg : ((g : Matrix n n R).charpoly.map (algebraMap R Ω)).Splits) :
-    ((↑g⁻¹ : Matrix n n R).charpoly.map (algebraMap R Ω)).Splits := by
-  have := (algebraMap R Ω).domain_nontrivial
-  rw [splits_iff_card_roots, ← aroots_def, aroots_charpoly_inv, Multiset.card_map, aroots_def,
-    splits_iff_card_roots.mp hg]
-  simp [(charpoly_monic _).natDegree_map, charpoly_natDegree_eq_dim]
 
 /-- **The characteristic polynomial of conjugation.** After mapping to a field `Ω` over which the
 characteristic polynomial of `g` splits, the characteristic polynomial of conjugation
