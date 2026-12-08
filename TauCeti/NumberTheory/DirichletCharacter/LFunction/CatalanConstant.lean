@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.LegendreSymbol.ZModChar
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SumOverResidueClass
 import TauCeti.Analysis.PSeries.Shifted
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 
 /-!
 # Catalan's constant and `L(2, χ₋₃)`
@@ -109,47 +110,44 @@ theorem hasSum_quadraticChar_zmod_three_div_sq :
     rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) ^ 2)]
     gcongr
     exact_mod_cast hle _
-  have huniv : (univ : Finset (ZMod 3)) = {0, 1, 2} := by decide
+  have hres (j : ℕ) : Summable fun m : ℕ ↦ f (j + 3 * m) :=
+    hf.comp_injective fun a b h ↦ by simpa using h
+  have hterm (j m : ℕ) :
+      f (j + 3 * m) = (quadraticChar (ZMod 3) j : ℝ) / ((j : ℝ) + 3 * m) ^ 2 := by
+    have hcast : ((j + 3 * m : ℕ) : ZMod 3) = j := by
+      rw [ZMod.natCast_eq_natCast_iff']
+      simp
+    simp only [f, hcast]
+    push_cast
+    rfl
   have h0 : quadraticChar (ZMod 3) 0 = 0 := by decide
   have h1 : quadraticChar (ZMod 3) 1 = 1 := by decide
   have h2 : quadraticChar (ZMod 3) 2 = -1 := by decide
-  have hcast (j m : ℕ) : ((j + 3 * m : ℕ) : ZMod 3) = j := by
-    simp only [Nat.cast_add, Nat.cast_mul, natCast_self, zero_mul, add_zero]
+  have huniv : (univ : Finset (ZMod 3)) = {0, 1, 2} := by decide
   refine hf.hasSum_iff.mpr ?_
   rw [Nat.sumByResidueClasses hf 3, huniv, sum_insert (by decide), sum_insert (by decide),
-    sum_singleton, ← hasSum_lchi3.tsum_eq,
-    ((Real.summable_one_div_mul_nat_add_pow_iff three_ne_zero 1).mpr one_lt_two).tsum_sub
-      ((Real.summable_one_div_mul_nat_add_pow_iff three_ne_zero 2).mpr one_lt_two)]
-  simp only [f, hcast, val_zero, val_one, val_two_eq_two_mod]
-  push_cast
-  simp only [h0, h1, h2, Int.cast_zero, Int.cast_one, Int.cast_neg, zero_div, tsum_zero, zero_add,
-    neg_div, tsum_neg, ← sub_eq_add_neg]
-  congr 1 <;> exact tsum_congr fun m ↦ by ring
-
-/-- If the real Dirichlet series `∑ χ(n) / n²` of an integer-valued Dirichlet character sums to
-`a`, then `L(2, χ) = a`. -/
-private lemma LFunction_two_eq_of_hasSum {N : ℕ} [NeZero N] {χ : DirichletCharacter ℤ N} {a : ℝ}
-    (h : HasSum (fun n : ℕ ↦ (χ n : ℝ) / (n : ℝ) ^ 2) a) :
-    DirichletCharacter.LFunction (χ.ringHomComp (Int.castRingHom ℂ)) 2 = a := by
-  rw [DirichletCharacter.LFunction_eq_LSeries _ (by norm_num)]
-  refine LSeriesHasSum.LSeries_eq ?_
-  refine ((Complex.hasSum_ofReal).mpr h).congr_fun fun n ↦ ?_
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  · simp [LSeries.term_of_ne_zero hn, Complex.cpow_ofNat]
+    sum_singleton]
+  simp only [val_zero, val_one, val_two_eq_two_mod, Nat.reduceMod]
+  rw [← (hres 1).tsum_add (hres 2), ← hasSum_lchi3.tsum_eq]
+  simp only [hterm]
+  simp only [Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat, h0, h1, h2, Int.cast_zero, zero_div,
+    tsum_zero, zero_add]
+  exact tsum_congr fun m ↦ by push_cast; ring
 
 /-- The value at `s = 2` of the `L`-function of the nontrivial character modulo `4` is Catalan's
 constant: `L(2, χ₄) = G`. -/
 theorem LFunction_χ₄_two :
     DirichletCharacter.LFunction (χ₄.ringHomComp (Int.castRingHom ℂ)) 2 = catalanConstant :=
-  LFunction_two_eq_of_hasSum hasSum_χ₄_div_sq
+  mod_cast DirichletCharacter.LFunction_ringHomComp_natCast_eq_of_hasSum one_lt_two
+    hasSum_χ₄_div_sq
 
 /-- The value at `s = 2` of the `L`-function of the nontrivial character modulo `3`, the
 Legendre symbol `(· / 3)`, is `TauCeti.lchi3`. -/
 theorem LFunction_quadraticChar_zmod_three_two :
     DirichletCharacter.LFunction ((quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom ℂ)) 2 =
       lchi3 :=
-  LFunction_two_eq_of_hasSum hasSum_quadraticChar_zmod_three_div_sq
+  mod_cast DirichletCharacter.LFunction_ringHomComp_natCast_eq_of_hasSum one_lt_two
+    hasSum_quadraticChar_zmod_three_div_sq
 
 /-- `L(2, χ₋₃)` is positive, since every term `1 / (3n + 1)² - 1 / (3n + 2)²` of its defining
 series is. -/
