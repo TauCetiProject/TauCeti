@@ -24,8 +24,9 @@ of `δ(f)` to the alphabets `x = (x_i)_(i < d)` and `y = (y_j)_(j < e)` gives `f
 `d e` products `x_i y_j`. This is the Cauchy identity `hₙ(x_i y_j) = ∑_λ s_λ(x) s_λ(y)` on the
 generators, and both sides are algebra homomorphisms. Since these specializations determine an
 element of `Λ_R ⊗ Λ_R` (`TauCeti.SymmetricFunction.ext_splitSpecialization`), the product
-description computes `δ` on the other generators: the power sums are group-like,
-`δ(p_n) = p_n ⊗ p_n`, and `δ(e_n)` is the dual Cauchy element `C′ₙ = ∑_λ s_λ ⊗ s_(λᵗ)`.
+description computes `δ` on the elementary symmetric functions and the power sums: `δ(e_n)` is the
+dual Cauchy element `C′ₙ = ∑_λ s_λ ⊗ s_(λᵗ)`, and the power sums of positive degree are group-like,
+`δ(p_n) = p_n ⊗ p_n`.
 
 The internal coproduct is cocommutative, because `Cₙ` is fixed by the swap of the factors, and it
 intertwines `ω` with `id ⊗ ω`, because `(id ⊗ ω)(Cₙ) = C′ₙ`. Its counit is the evaluation
@@ -66,19 +67,9 @@ namespace TauCeti
 
 namespace SymmetricFunction
 
-variable (R : Type*) [CommRing R]
+section CommSemiring
 
-/-- **The internal coproduct** `δ : Λ_R → Λ_R ⊗ Λ_R` of the symmetric functions: the algebra
-homomorphism sending each complete homogeneous symmetric function `h_n` to the Cauchy element
-`Cₙ = ∑_{λ ⊢ n} s_λ ⊗ s_λ` (`TauCeti.SymmetricFunction.internalComul_of_stableHsymm`). In two
-alphabets it evaluates a symmetric function at the products of their letters
-(`TauCeti.SymmetricFunction.splitSpecialization_internalComul`). -/
-noncomputable def internalComul :
-    SymmetricFunction R →ₐ[R] SymmetricFunction R ⊗[R] SymmetricFunction R :=
-  (aeval fun r =>
-    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (r + 1))
-      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (r + 1))
-      (stableCauchy R (r + 1))).comp (hsymmAlgEquiv R).symm.toAlgHom
+variable (R : Type*) [CommSemiring R]
 
 /-- **The internal counit**: the evaluation of a symmetric function at the single variable `1`,
 the algebra homomorphism `Λ_R → R` sending every `h_n` to `1`
@@ -93,13 +84,45 @@ theorem internalCounit_apply (x : SymmetricFunction R) :
     internalCounit R x = aeval (fun _ : Fin 1 => (1 : R)) (specialization R 1 x) :=
   (rfl)
 
+/-- **The internal counit of a complete homogeneous symmetric function** is `1`. -/
+@[simp]
+theorem internalCounit_of_stableHsymm (n : ℕ) :
+    internalCounit R (DirectSum.of _ n (stableHsymm R n)) = 1 := by
+  simp [internalCounit_apply, hsymm, map_multiset_prod, Multiset.map_map]
+
+/-- **The internal counit of a power sum** is `1`. -/
+@[simp]
+theorem internalCounit_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
+    internalCounit R (DirectSum.of _ n (stablePsum R hn)) = 1 := by
+  simp [internalCounit_apply, psum]
+
+end CommSemiring
+
+section CommRing
+
+variable (R : Type*) [CommRing R]
+
+/-- **The internal coproduct** `δ : Λ_R → Λ_R ⊗ Λ_R` of the symmetric functions: the algebra
+homomorphism sending each complete homogeneous symmetric function `h_n` to the Cauchy element
+`Cₙ = ∑_{λ ⊢ n} s_λ ⊗ s_λ` (`TauCeti.SymmetricFunction.internalComul_of_stableHsymm`). In two
+alphabets it evaluates a symmetric function at the products of their letters
+(`TauCeti.SymmetricFunction.splitSpecialization_internalComul`). -/
+noncomputable def internalComul :
+    SymmetricFunction R →ₐ[R] SymmetricFunction R ⊗[R] SymmetricFunction R :=
+  (aeval fun r =>
+    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (r + 1))
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) (r + 1))
+      (stableCauchy R (r + 1))).comp (hsymmAlgEquiv R).symm.toAlgHom
+
+variable {R}
+
 /-- The Cauchy element of degree zero is `1 ⊗ 1`. -/
 private theorem map_lof_stableCauchy_zero :
     TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0)
       (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0) (stableCauchy R 0) = 1 := by
-  rw [stableCauchy_def, Fintype.sum_unique,
-    show (default : Nat.Partition 0) = .indiscrete 0 from Subsingleton.elim _ _,
-    stableSchur_indiscrete, stableHsymm_zero, TensorProduct.map_tmul, DirectSum.lof_eq_of,
+  -- the only partition of `0` is the one-row partition, whose Schur function is `h₀ = 1`
+  have h : (default : Nat.Partition 0) = .indiscrete 0 := Subsingleton.elim _ _
+  simp [stableCauchy_def, h, stableSchur_indiscrete, stableHsymm_zero, DirectSum.lof_eq_of,
     of_stableSymmetricOne, Algebra.TensorProduct.one_def]
 
 /-- **The internal coproduct of a complete homogeneous symmetric function** is the Cauchy element:
@@ -174,18 +197,6 @@ theorem map_omega_internalComul (x : SymmetricFunction R) :
       simp [stableCauchy_def, stableDualCauchy_def, DirectSum.lof_eq_of, omega_of]
   exact DFunLike.congr_fun h x
 
-/-- **The internal counit of a complete homogeneous symmetric function** is `1`. -/
-@[simp]
-theorem internalCounit_of_stableHsymm (n : ℕ) :
-    internalCounit R (DirectSum.of _ n (stableHsymm R n)) = 1 := by
-  simp [internalCounit_apply, hsymm, map_multiset_prod, Multiset.map_map]
-
-/-- **The internal counit of a power sum** is `1`. -/
-@[simp]
-theorem internalCounit_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
-    internalCounit R (DirectSum.of _ n (stablePsum R hn)) = 1 := by
-  simp [internalCounit_apply, psum]
-
 /-- Contracting the first factor of an element of `Λ_R ⊗ Λ_R` against the evaluation at the single
 variable `1` and specializing to `d` variables is the split specialization to the alphabets `Fin 1`
 and `Fin d`, with the letter of `Fin 1` set to `1`. -/
@@ -239,6 +250,8 @@ theorem rid_map_internalCounit_internalComul (x : SymmetricFunction R) :
     | tmul a b => simp
     | add a b ha hb => simp only [map_add, ha, hb]
   rw [key, comm_internalComul, lid_map_internalCounit_internalComul]
+
+end CommRing
 
 end SymmetricFunction
 
