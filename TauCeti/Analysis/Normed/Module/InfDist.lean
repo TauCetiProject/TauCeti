@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Topology.Algebra.Module.Complement
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.Normed.Module.FiniteSpan
@@ -34,6 +36,11 @@ For a bounded set `K` and a submodule `W`, the distances `infDist v W` with `v �
 since each is at most `‖v‖`, so each of them is at most their supremum over `K`
 (`Bornology.IsBounded.infDist_le_iSup_infDist`).
 
+For topological complements `L` and `F`, the projection `Q` onto `F` along `L` is controlled by the
+distance to `L`: `‖Q x‖ ≤ ‖Q‖ infDist x L`
+(`Submodule.IsTopCompl.norm_projectionL_symm_apply_le_mul_infDist`), since `Q x = Q (x - a)` for
+every `a ∈ L`.
+
 ## Main results
 
 * `TauCeti.infEDist_frontier_eq_infEDist_compl`: for `x ∈ closure s`,
@@ -46,6 +53,8 @@ since each is at most `‖v‖`, so each of them is at most their supremum over 
   interior corkscrew condition from the frontier of a domain to all points of its closure.
 * `Bornology.IsBounded.infDist_le_iSup_infDist`: the distance of a point of a bounded set `K` to a
   submodule is at most the supremum of these distances over `K`.
+* `Submodule.IsTopCompl.norm_projectionL_symm_apply_le_mul_infDist`: the projection onto a
+  complement of `L` along `L` is bounded by the distance to `L`.
 -/
 
 public section
@@ -121,3 +130,28 @@ theorem _root_.Bornology.IsBounded.infDist_le_iSup_infDist {F 𝕜 : Type*}
   exact (W.infDist_le_norm _).trans (hC w w.prop)
 
 end TauCeti
+
+namespace Submodule.IsTopCompl
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {L F : Submodule 𝕜 E}
+
+/-- The projection `Q` onto `F` along a topological complement `L` is bounded by the distance to
+`L`: `‖Q x‖ ≤ ‖Q‖ infDist x L`. For `x = P x + Q x`, with `P` the projection onto `L` along `F`,
+this bounds the component `x - P x` of `x` off `L`. -/
+theorem norm_projectionL_symm_apply_le_mul_infDist (h : L.IsTopCompl F) (x : E) :
+    ‖F.projectionL L h.symm x‖ ≤ ‖F.projectionL L h.symm‖ * Metric.infDist x (L : Set E) := by
+  set Q := F.projectionL L h.symm
+  -- `Q x = Q (x - a)` for every `a ∈ L`.
+  have hle (a : E) (ha : a ∈ L) : ‖Q x‖ ≤ ‖Q‖ * dist x a := by
+    have hQa : Q a = 0 := projectionL_apply_eq_zero_of_mem_right h.symm ha
+    rw [dist_eq_norm, ← sub_zero (Q x), ← hQa, ← map_sub]
+    exact Q.le_opNorm _
+  rcases (norm_nonneg Q).eq_or_lt with hQ | hQ
+  · simpa [← hQ] using hle 0 L.zero_mem
+  · rw [← div_le_iff₀' hQ]
+    exact (Metric.le_infDist ⟨0, L.zero_mem⟩).2 fun a ha ↦ by
+      rw [div_le_iff₀' hQ]
+      exact hle a ha
+
+end Submodule.IsTopCompl

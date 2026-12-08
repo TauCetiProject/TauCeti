@@ -45,7 +45,10 @@ real submanifold, with `ν ∈ J T_y L`, McDuff and Salamon use `β_(y,ν)(ζ) =
 differential tames `J` near `L`, it vanishes on `T L`, and it is bounded by the distance to `L`.
 In the linear model, with `J` constant and `L` a linear subspace, these properties hold on the
 whole space, and `L` is Lagrangian for `σ` although it need not be Lagrangian for any form given in
-advance.
+advance. For a varying `J`, read in coordinates in which `L` is linear, the normal primitive is
+`Submodule.IsTopCompl.normalPrimitive`
+(`TauCeti.Geometry.Symplectic.Lagrangian.NormalPrimitive.Varying`), whose differential tames `J`
+only near `L`.
 
 ## Main definitions
 
