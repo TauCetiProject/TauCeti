@@ -30,7 +30,9 @@ constants, while preserving occurring relation and non-constant function symbols
 from the constant support. Instantiating the abstracted slot at a term substitutes that term for
 the constant (`realize_inst_abstractConst`). Both `constantsVarsEquiv` and `abstractConst` commute
 with extending a language map by `LHom.addConstants`, and `constantsVarsEquiv` interacts naturally
-with `lhomWithConstants` and `lhomWithConstantsMap`.
+with `lhomWithConstants` and `lhomWithConstantsMap`. Restoring constants commutes with
+substituting terms for bound positions (`constantsVarsEquiv_symm_substBounds`), so instances of a
+formula with free variables become instances of the formula with constants.
 
 The construction of `constantsVarsEquiv` follows Mathlib's `BoundedFormula.constantsVarsEquiv`,
 reusing `Term.constantsVarsEquivLeft` on atoms. The infinitary conjunction and disjunction cases
@@ -45,6 +47,45 @@ through `constantsVarsEquiv` and `TauCeti.BoundedFormulaInf.relabel`.
 public section
 
 universe u v uι uα uγ w
+
+namespace FirstOrder.Language.Term
+
+variable {L : FirstOrder.Language.{u, v}} {α : Type uα} {γ : Type uγ}
+
+/-- Restoring constants commutes with substituting terms for the bound positions of a term whose
+free variables are kept. -/
+theorem constantsVarsEquivLeft_symm_subst {m k : ℕ} (σ : Fin m → L.Term ((γ ⊕ α) ⊕ Fin k))
+    (t : L.Term ((γ ⊕ α) ⊕ Fin m)) :
+    constantsVarsEquivLeft.symm (t.subst (Sum.elim (var ∘ Sum.inl) σ)) =
+      (constantsVarsEquivLeft.symm t).subst
+        (Sum.elim (var ∘ Sum.inl) fun i => constantsVarsEquivLeft.symm (σ i)) := by
+  induction t with
+  | var x =>
+    rcases x with (c | a) | i
+    · simp only [constantsVarsEquivLeft_symm_apply, subst, Sum.elim_inl, Function.comp_apply,
+        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants, Constants.term]
+      exact congrArg _ (funext fun i => i.elim0)
+    · simp
+    · simp
+  | func f ts ih =>
+    simp only [constantsVarsEquivLeft_symm_apply] at ih ⊢
+    simp only [subst, relabel, varsToConstants, ih]
+
+/-- Restoring constants commutes with relabelling the bound positions of a term. -/
+theorem constantsVarsEquivLeft_symm_relabel {m k : ℕ} (g : Fin m → Fin k)
+    (t : L.Term ((γ ⊕ α) ⊕ Fin m)) :
+    constantsVarsEquivLeft.symm (t.relabel (Sum.map id g)) =
+      (constantsVarsEquivLeft.symm t).relabel (Sum.map id g) := by
+  have h : (var ∘ Sum.map id g : (γ ⊕ α) ⊕ Fin m → L.Term ((γ ⊕ α) ⊕ Fin k)) =
+      Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr (g i)) := by
+    funext x
+    rcases x with a | i <;> rfl
+  rw [relabel_eq_subst, h, constantsVarsEquivLeft_symm_subst, relabel_eq_subst]
+  congr 1
+  funext x
+  rcases x with a | i <;> rfl
+
+end FirstOrder.Language.Term
 
 namespace FirstOrder.Language.BoundedFormulaInf
 
@@ -753,6 +794,36 @@ theorem lhomWithConstantsMap_onBoundedFormulaInf_constantsVarsEquiv_symm {δ : T
       constantsVarsEquiv.symm (TauCeti.BoundedFormulaInf.subst φ (Term.var ∘ Sum.map f id)) := by
   apply constantsVarsEquiv.injective
   simp
+
+/-! ### Bound substitution -/
+
+/-- Restoring constants commutes with bound substitution, acting on the substituted terms. -/
+theorem constantsVarsEquiv_symm_substBounds : ∀ {m k : ℕ}
+    (σ : Fin m → L.Term ((γ ⊕ α) ⊕ Fin k)) (φ : L.BoundedFormulaInf ι (γ ⊕ α) m),
+    constantsVarsEquiv.symm (substBounds σ φ) =
+      substBounds (fun i => Term.constantsVarsEquivLeft.symm (σ i))
+        (constantsVarsEquiv.symm φ) := by
+  have hlift {m k : ℕ} (σ : Fin m → L.Term ((γ ⊕ α) ⊕ Fin k)) :
+      (fun i => Term.constantsVarsEquivLeft.symm (liftSubst σ i)) =
+        liftSubst fun i => Term.constantsVarsEquivLeft.symm (σ i) := by
+    funext i
+    induction i using Fin.lastCases with
+    | last => simp
+    | cast i => simp only [liftSubst_castSucc, Term.constantsVarsEquivLeft_symm_relabel]
+  intro m k σ φ
+  induction φ generalizing k with
+  | falsum => simp
+  | equal t₁ t₂ =>
+    simp only [substBounds_equal, constantsVarsEquiv_symm_equal]
+    rw [Term.constantsVarsEquivLeft_symm_subst, Term.constantsVarsEquivLeft_symm_subst]
+  | rel R ts =>
+    rw [substBounds_rel, constantsVarsEquiv_symm_rel, constantsVarsEquiv_symm_rel]
+    exact (congrArg (rel _) (funext fun i => Term.constantsVarsEquivLeft_symm_subst σ (ts i))).trans
+      (substBounds_rel _ _ _).symm
+  | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
+  | all φ ih => simp only [substBounds_all, constantsVarsEquiv_symm_all, ih, hlift]
+  | iSup φs ih => simp [ih]
+  | iInf φs ih => simp [ih]
 
 end FirstOrder.Language.BoundedFormulaInf
 
