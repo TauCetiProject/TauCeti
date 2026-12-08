@@ -69,6 +69,19 @@ theorem baseChangeMonObj_one_left_snd :
     η[Over.mk (pullback.fst g G.hom)].left ≫ pullback.snd g G.hom = g ≫ η[G].left :=
   baseChangeSection_snd G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g)
 
+/-- The unit on `S' ×_S G` is a section of the projection to `S'`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMonObj_one_left_fst :
+    η[Over.mk (pullback.fst g G.hom)].left ≫ pullback.fst g G.hom = 𝟙 S' :=
+  baseChangeSection_fst G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) (Over.mk g)
+
+/-- The multiplication on `S' ×_S G` lies over `S'`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeMonObj_mul_left_fst :
+    μ[Over.mk (pullback.fst g G.hom)].left ≫ pullback.fst g G.hom =
+      pullback.fst (pullback.fst g G.hom) (pullback.fst g G.hom) ≫ pullback.fst g G.hom :=
+  Over.w μ[Over.mk (pullback.fst g G.hom)]
+
 /-- The multiplication on `S' ×_S G` projects to the multiplication on `G`
 applied to the projections of both inputs. -/
 @[reassoc (attr := simp)]

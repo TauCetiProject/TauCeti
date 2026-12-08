@@ -13,7 +13,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.GroupPairing
 
 On a monoid scheme `G` over `S`, the normalized Mumford construction is a homomorphism from
 `Pic(G)` to `Pic(G ×ₛ G)`. It kills classes pulled back from `S`, commutes with pullback along
-homomorphisms, and is invariant under interchange of the factors when `G` is commutative.
+homomorphisms, also along those lying over a change of base such as the passage to a fibre, and
+is invariant under interchange of the factors when `G` is commutative.
 -/
 
 public section
@@ -90,6 +91,27 @@ theorem pullback_mumfordClass {G H : Over S} [MonObj G] [MonObj H] (f : G ⟶ H)
   simp only [mumfordClass_apply, div_eq_mul_inv, pullback_mul, pullback_inv, pullback_comp,
     ← Over.comp_left, IsMonHom.mul_hom, tensorHom_fst, tensorHom_snd, comp_toUnit_assoc,
     Category.assoc, IsMonHom.one_hom]
+
+/-- The Mumford correspondence commutes with pullback along a morphism of monoid schemes lying
+over a morphism of bases: a scheme morphism `ψ : H ⟶ G` over `b : S' ⟶ S` compatible with the
+units and the multiplications. Base changes and fibres of a monoid scheme are the main examples. -/
+theorem pullback_map_mumfordClass {S' : Scheme.{u}} {G : Over S} {H : Over S'} [MonObj G]
+    [MonObj H] (b : S' ⟶ S) (ψ : H.left ⟶ G.left) (hψ : H.hom ≫ b = ψ ≫ G.hom)
+    (hone : η[H].left ≫ ψ = b ≫ η[G].left)
+    (hmul : μ[H].left ≫ ψ =
+      Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫ μ[G].left)
+    (L : LineBundleClass G.left) :
+    pullback (Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ) (mumfordClass G L) =
+      mumfordClass H (pullback ψ L) := by
+  have hfst : Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫ (fst G G).left =
+      (fst H H).left ≫ ψ := by simp
+  have hsnd : Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫ (snd G G).left =
+      (snd H H).left ≫ ψ := by simp
+  have hunit : Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫
+      (toUnit (G ⊗ G) ≫ η[G]).left = (toUnit (H ⊗ H) ≫ η[H]).left ≫ ψ := by
+    simp [hone, reassoc_of% hψ]
+  simp only [mumfordClass_apply, div_eq_mul_inv, pullback_mul, pullback_inv, pullback_comp,
+    hfst, hsnd, hunit, ← hmul]
 
 /-- A line-bundle class pulled back from the base has trivial Mumford correspondence. -/
 @[simp]
