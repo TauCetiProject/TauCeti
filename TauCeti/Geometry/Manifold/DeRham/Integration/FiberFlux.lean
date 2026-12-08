@@ -35,9 +35,12 @@ two-form `T` on `M × ℂ` has a **fibre flux** through each normal fibre `{x} �
 `TauCeti.Analysis.Calculus.DifferentialForm.SliceMoment` at `x`. In Taubes's analysis of
 Seiberg–Witten solutions concentrating along `C`, the role of `T` is played by the dilated cutoff
 curvature current, whose mass is controlled by its pairing with a taming form `Ω = K π^*β + dη`,
-where `β` is an area form on the curve and `π : M × ℂ → M` the projection. The results here apply
-to that current once it is identified with a smooth compactly supported closed two-form; that
-identification is not done here.
+where `β` is an area form on the curve and `π : M × ℂ → M` the projection. That current is the
+pullback `Φ^*Θ` of a closed two-form along a map `Φ : M × ℂ → X`, and its flux through `{x} × ℂ`
+is the integral of `Θ` over the normal disc `w ↦ Φ (x, w)`
+(`TauCeti.RoughForm.fiberFlux_mpullback`). The identification of the pulled-back cutoff current
+with a compactly supported closed form, and its taming pairing, are in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.CutoffArea`.
 
 **The flux is constant.** If `T` is a closed smooth two-form on `M × ℂ` vanishing outside `M × K`
 for a compact `K ⊆ ℂ`, and `M` is preconnected and without boundary, then the fibre flux of `T`
@@ -75,6 +78,8 @@ by de Rham theory on `M`.
 ## Main definitions and results
 
 * `TauCeti.RoughForm.fiberFlux`: the flux of a two-form on `M × ℂ` through a normal fibre.
+* `TauCeti.RoughForm.fiberFlux_mpullback`: the flux of a pullback `Φ^*θ` is the integral of `θ`
+  over a normal disc.
 * `TauCeti.SmoothForm.IsClosed.fiberFlux_eq_fiberFlux`: the flux of a closed form with compact
   support in the fibres is the same through every fibre.
 * `TauCeti.integralTopForm_wedge_mpullback_fst_of_tsupport_subset_chart`: `∫ T ∧ π^*θ = m ∫ θ`
@@ -111,6 +116,26 @@ def RoughForm.fiberFlux (T : RoughForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2)
 theorem RoughForm.fiberFlux_def (T : RoughForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2) (x : M) :
     RoughForm.fiberFlux T x = ∫ w : ℂ, T (x, w) ![((0 : E), (1 : ℂ)), (0, Complex.I)] :=
   (rfl)
+
+/-- **The flux of a pullback is the integral over a normal disc.** For a map `Φ : M × ℂ → N`
+differentiable along the fibre `{x} × ℂ`, the flux of the pullback `Φ^*θ` of a two-form `θ`
+through that fibre is the integral over `ℂ` of the pullback of `θ` along the normal disc
+`w ↦ Φ (x, w)`. -/
+theorem RoughForm.fiberFlux_mpullback {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {Φ : M × ℂ → N} {x : M}
+    (hΦ : ∀ w, MDifferentiableAt (I.prod 𝓘(ℝ, ℂ)) I' Φ (x, w)) (θ : RoughForm I' N ℝ 2) :
+    RoughForm.fiberFlux (mpullback (I.prod 𝓘(ℝ, ℂ)) I' Φ θ) x =
+      ∫ w : ℂ, mpullback 𝓘(ℝ, ℂ) I' (fun w ↦ Φ (x, w)) θ w ![(1 : ℂ), Complex.I] := by
+  rw [RoughForm.fiberFlux_def]
+  congr 1
+  funext w
+  simp only [mpullback_apply]
+  congr 1
+  funext i
+  -- On the vertical vectors `(0, v)` the derivative of `Φ` is that of the normal disc; `Φ` is
+  -- `Function.uncurry (Function.curry Φ)` by the η-rule for pairs.
+  fin_cases i <;> exact (hΦ w).mfderiv_uncurry_apply_zero_mk (f := Function.curry Φ) _
 
 section chart
 
