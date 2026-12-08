@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermitianSpace
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FrameLattice
 
@@ -97,12 +98,8 @@ instance isZLattice_archLattice : IsZLattice ℝ V.archLattice where
         InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
         IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
       ac_rfl
-    have hspanZ : Submodule.span ℤ (V.archLattice : Set _) = V.archLattice := Submodule.span_eq _
-    have hreal := Real.finrank_eq_int_finrank_of_discrete
-      (s := (V.archLattice : Set (EuclideanSpace ℂ (ι × InfinitePlace E)))) (by
-      rw [hspanZ]
-      infer_instance)
-    rw [Set.finrank, Set.finrank, hspanZ] at hreal
+    have hreal := setFinrank_real_eq_finrank_int V.archLattice
+    rw [Set.finrank] at hreal
     apply Submodule.eq_top_of_finrank_eq
     rw [hreal, ← V.archLatticeEquiv.finrank_eq, hdim]
     exact V.lattice.mixedImageEquiv.finrank_eq.trans hrank
