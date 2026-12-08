@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Chart
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Closed
-import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity
 import TauCeti.Topology.MetricSpace.Annulus
@@ -258,9 +257,8 @@ private theorem IsNondegenerate.exists_pos_forall_exists_pos_forall_norm_sub_lt_
           (Eventually.of_forall (hnn n))) (Eventually.of_forall
             (setOf_le_norm_sub_le_subset (h₁ n) (h₂ n)))).trans (hE n).le
   have hb : Tendsto (fun n ↦ 2 * ρ n / 3) atTop (𝓝 0) := by
-    have h := (squeeze_zero (fun n ↦ (hρ0 n).le) (fun n ↦ (hρδ n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat).const_mul (2 / 3)
-    simpa [mul_div_assoc', mul_comm] using h
+    simpa using ((squeeze_zero (fun n ↦ (hρ0 n).le) (fun n ↦ (hρδ n).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat).const_mul 2).div_const 3
   have h32 (n : ℕ) : 3 * (2 * ρ n / 3) / 2 = ρ n := by ring
   have hEa := @hpart (fun n ↦ a n / 2) (fun n ↦ 3 * a n / 2) (fun n ↦ le_rfl) haρ
   have hEb := @hpart (fun n ↦ 2 * ρ n / 3 / 2) (fun n ↦ ρ n) (fun n ↦ by linarith [haρ n])
@@ -658,6 +656,39 @@ private theorem IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_
     ((hEle (by linarith) (by linarith)).2.2.trans_lt hE.1.1)
     (by nlinarith [Real.sq_sqrt hδ₁.le, hb.1.2])).2
 
+omit [FiniteDimensional ℝ E] [CompactSpace M] in
+/-- Along a sequence of `C³` solutions of the Floer equation on open sets `Ωₙ ⊆ D` containing the
+annuli `aₙ / 4 ≤ |w - w₀ₙ| ≤ 2bₙ`, `0 < aₙ ≤ 3bₙ`, with energies and squared outer radii `bₙ²` less
+than `1 / (n + 1)`, the energies and the outer radii tend to `0`. -/
+private theorem IsNondegenerate.tendsto_setIntegral_annulus_and_tendsto_of_floer
+    (hω : ω.IsNondegenerate) {V D : Set (ℝ × ℝ)} (hDV : D ⊆ V)
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
+      (V ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Kt)
+      (V ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ V, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    {u : ℕ → ℝ × ℝ → M} {Ω : ℕ → Set (ℝ × ℝ)} {w₀ : ℕ → ℂ} {a b : ℕ → ℝ}
+    (ha : ∀ n, 0 < a n) (hab : ∀ n, a n ≤ 3 * b n) (hΩ : ∀ n, IsOpen (Ω n))
+    (hΩD : ∀ n, Ω n ⊆ D) (hu : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u n) (Ω n))
+    (hfl : ∀ n, ∀ y ∈ Ω n, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u n y))
+      (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap)
+    (hAU : ∀ n, ∀ w ∈ {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      equivRealProdCLM w ∈ Ω n)
+    (hE : ∀ n : ℕ, ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w) < 1 / (n + 1))
+    (hb : ∀ n : ℕ, b n ^ 2 < 1 / (n + 1)) :
+    Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
+      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0) ∧
+      Tendsto b atTop (𝓝 0) := by
+  refine ⟨squeeze_zero (fun n ↦ (hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt (hΩ n)
+    ((hΩD n).trans hDV) (hu n) (hfl n) (hAU n) le_rfl le_rfl).2.1) (fun n ↦ (hE n).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat, ?_⟩
+  have h := (squeeze_zero (fun n ↦ sq_nonneg (b n)) (fun n ↦ (hb n).le)
+    tendsto_one_div_add_atTop_nhds_zero_nat).sqrt
+  rw [Real.sqrt_zero] at h
+  refine h.congr fun n ↦ ?_
+  rw [Real.sqrt_sq (by linarith [ha n, hab n])]
+
 /-- **The neck estimates along a sequence.** Under the hypotheses of
 `IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_annulus_of_floer`, let `uₙ` be `C³`
 solutions of the Floer equation on open sets `Ωₙ ⊆ D` containing the annuli
@@ -797,17 +828,8 @@ theorem IsNondegenerate.exists_pos_forall_dist_lt_annulus_of_floer
   choose u Ω w₀ a b ha hΩ hΩD hu hfl hAU hE hb w₁ hw₁ w₂ hw₂ hdist using
     fun n : ℕ ↦ h (1 / (n + 1)) Nat.one_div_pos_of_nat
   have hab (n : ℕ) : a n ≤ 3 * b n := by linarith [(hw₁ n).1.trans (hw₁ n).2]
-  have hE0 : Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
-      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0) :=
-    squeeze_zero (fun n ↦ (hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt (hΩ n)
-      ((hΩD n).trans hDV) (hu n) (hfl n) (hAU n) le_rfl le_rfl).2.1) (fun n ↦ (hE n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat
-  have hb0 : Tendsto b atTop (𝓝 0) := by
-    have h := (squeeze_zero (fun n ↦ sq_nonneg (b n)) (fun n ↦ (hb n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat).sqrt
-    rw [Real.sqrt_zero] at h
-    refine h.congr fun n ↦ ?_
-    rw [Real.sqrt_sq (by linarith [ha n, hab n])]
+  obtain ⟨hE0, hb0⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hDV hXs hXt hJt ha hab
+    hΩ hΩD hu hfl hAU hE hb
   obtain ⟨σ, -, hdiam, -⟩ := hω.exists_strictMono_annulus_of_floer
       he he_inj hV hD hDV hJ hXs hXt hJt hc hJc hBs hBt ha hab hΩ hΩD hu hfl
     hAU hE0 hb0
@@ -856,16 +878,8 @@ theorem IsNondegenerate.exists_pos_exists_forall_setIntegral_annulus_le_of_floer
   have hEle {n : ℕ} {r₁ r₂ : ℝ} (h₁ : a n / 4 ≤ r₁) (h₂ : r₂ ≤ 2 * b n) :=
     hω.integrableOn_and_setIntegral_le_of_floer hXs hXt hJt (hΩ n) ((hΩD n).trans hDV) (hu n)
       (hfl n) (hAU n) h₁ h₂
-  have hE0 : Tendsto (fun n ↦ ∫ w in {w : ℂ | a n / 4 ≤ ‖w - w₀ n‖ ∧ ‖w - w₀ n‖ ≤ 2 * b n},
-      ω.floerEnergyDensity Ks Kt (u n) (equivRealProdCLM w)) atTop (𝓝 0) :=
-    squeeze_zero (fun n ↦ (hEle le_rfl le_rfl).2.1) (fun n ↦ (hE n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat
-  have hb0 : Tendsto b atTop (𝓝 0) := by
-    have h := (squeeze_zero (fun n ↦ sq_nonneg (b n)) (fun n ↦ (hb n).le)
-      tendsto_one_div_add_atTop_nhds_zero_nat).sqrt
-    rw [Real.sqrt_zero] at h
-    refine h.congr fun n ↦ ?_
-    rw [Real.sqrt_sq (by linarith [ha n, hab n])]
+  obtain ⟨hE0, hb0⟩ := hω.tendsto_setIntegral_annulus_and_tendsto_of_floer hDV hXs hXt hJt ha
+    (fun n ↦ by linarith [ha n, hab n]) hΩ hΩD hu hfl hAU hE hb
   obtain ⟨σ, hσ, -, C, hC⟩ := hω.exists_strictMono_annulus_of_floer
       he he_inj hV hD hDV hJ hXs hXt hJt hc hJc hBs hBt ha
     (fun n ↦ by linarith [ha n, hab n]) hΩ hΩD hu hfl hAU hE0 hb0
