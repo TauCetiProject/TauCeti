@@ -282,11 +282,11 @@ private theorem card_roots_toFinset_le [IsDomain B] [DecidableEq B] :
     _ = _ := (hf.isMonicOfDegree_iterate m).natDegree_eq
 
 omit hπ [IsAdicComplete (maximalIdeal O) O] in
-/-- A root of the `m`-th iterate in a domain lies in the finite set of its roots. -/
-private theorem mem_roots_toFinset_of_aeval_eq_zero [IsDomain B] [DecidableEq B] {s : B}
-    (hs : aeval s (f.comp^[m] X) = 0) :
-    s ∈ ((f.comp^[m] X).map (algebraMap O B)).roots.toFinset := by
-  rwa [Multiset.mem_toFinset, mem_roots ((hf.isMonicOfDegree_iterate m).monic.map _).ne_zero,
+/-- In a domain, the finite set of roots of the `m`-th iterate consists of its roots. -/
+private theorem mem_roots_toFinset_iff_aeval_eq_zero [IsDomain B] [DecidableEq B] {s : B} :
+    s ∈ ((f.comp^[m] X).map (algebraMap O B)).roots.toFinset ↔
+      aeval s (f.comp^[m] X) = 0 := by
+  rw [Multiset.mem_toFinset, mem_roots ((hf.isMonicOfDegree_iterate m).monic.map _).ne_zero,
     IsRoot.def, eval_map_algebraMap]
 
 /-- Evaluation of the formal-module action at a root `s`, descended to `O ⧸ (π ^ m)`.
@@ -326,7 +326,7 @@ theorem card_roots_toFinset_map_iterate [IsDomain B] [DecidableEq B] {t : B}
   rw [← TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hπ,
     Submodule.cardQuot_apply, ← Nat.card_eq_finsetCard]
   exact Nat.card_le_card_of_injective
-    (fun x ↦ ⟨_, mem_roots_toFinset_of_aeval_eq_zero hf
+    (fun x ↦ ⟨_, (mem_roots_toFinset_iff_aeval_eq_zero hf).mpr
       (formalModuleOrbitMap hπ hf ht x).property⟩)
     fun x y hxy ↦ formalModuleOrbitMap_injective hπ hf ht ht' (Subtype.ext (Subtype.mk.inj hxy))
 
@@ -338,9 +338,7 @@ theorem formalModuleOrbitMap_bijective [IsDomain B] {t : B}
   classical
   let R := ((f.comp^[m] X).map (algebraMap O B)).roots.toFinset
   let e : {s : B // aeval s (f.comp^[m] X) = 0} ≃ R :=
-    Equiv.subtypeEquivRight fun s ↦ by
-      rw [Multiset.mem_toFinset, mem_roots ((hf.isMonicOfDegree_iterate m).monic.map _).ne_zero,
-        IsRoot.def, eval_map_algebraMap]
+    Equiv.subtypeEquivRight fun _ ↦ (mem_roots_toFinset_iff_aeval_eq_zero hf).symm
   have := Finite.of_equiv R e.symm
   apply (formalModuleOrbitMap_injective hπ hf ht ht').bijective_of_nat_card_le
   rw [Nat.card_congr e, Nat.card_eq_finsetCard, card_roots_toFinset_map_iterate hπ hf ht ht',
