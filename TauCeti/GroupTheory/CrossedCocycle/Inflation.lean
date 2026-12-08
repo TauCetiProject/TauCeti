@@ -24,9 +24,10 @@ inverse bijections between the crossed cocycles for `α'` and those for `α` tri
 the same on both sides, inflation is injective on gauge classes, and its image consists of the
 classes of cocycles trivial on `P` (`TauCeti.CrossedCocycle.GaugeClass.range_inflate`).
 
-The action-kernel hypothesis cannot be dropped: for `C₂` acting on `ℤ` by negation, the unit
-cocycle is trivial on all of `C₂`, but it does not descend to the trivial quotient, whose only
-action is trivial.
+The factorization `hα` forces `P` to act trivially, since `α p = α' 1 = 1` for `p ∈ P`
+(`TauCeti.CrossedCocycle.le_ker_of_forall_eq`). So the construction does not apply to a subgroup
+acting nontrivially: for `C₂` acting on `ℤ` by negation, no action of the trivial quotient
+`C₂ ⧸ C₂` induces it, although the unit cocycle is trivial on all of `C₂`.
 
 For normal subgroups `P' ≤ P` acting trivially, triviality on `P` implies triviality on `P'`, so
 inflating to `Γ` and descending to `Γ ⧸ P'` is an injective map from the crossed cocycles of
@@ -62,6 +63,9 @@ lands in the fixed points of `N` and assumes continuous cocycles for a `MulDistr
   whose inflation is the given cocycle.
 * `TauCeti.CrossedCocycle.inflate_smul` and `TauCeti.CrossedCocycle.descend_smul`: inflation and
   descent commute with gauge.
+* `TauCeti.CrossedCocycle.inflateOfLE_injective`: inflation from `Γ ⧸ P` to `Γ ⧸ P'` is
+  injective; it is compatible with identity (`TauCeti.CrossedCocycle.inflateOfLE_self`) and
+  composition (`TauCeti.CrossedCocycle.inflateOfLE_inflateOfLE`).
 * `TauCeti.CrossedCocycle.GaugeClass.inflate_injective`: inflation is injective on gauge classes.
 * `TauCeti.CrossedCocycle.continuous_inflate_iff` and
   `TauCeti.CrossedCocycle.continuous_descend_iff`: inflation and descent preserve and reflect
@@ -91,6 +95,10 @@ theorem smul_apply_eq_one_of_mem {P : Subgroup Γ} (hP : P ≤ α.ker) {c : Cros
   simp [hc p hp, MonoidHom.mem_ker.mp (hP hp)]
 
 variable {P : Subgroup Γ} [P.Normal] {α' : Γ ⧸ P →* MulAut H}
+
+/-- An action factoring through `Γ ⧸ P` is trivial on `P`. -/
+theorem le_ker_of_forall_eq (hα : ∀ γ : Γ, α' γ = α γ) : P ≤ α.ker := fun p hp ↦ by
+  rw [MonoidHom.mem_ker, ← hα, (QuotientGroup.eq_one_iff p).mpr hp, _root_.map_one]
 
 /-! ### Inflation and descent -/
 
@@ -122,10 +130,10 @@ theorem inflate_one : (1 : CrossedCocycle α').inflate hα = 1 :=
 theorem inflate_smul (h : H) (d : CrossedCocycle α') : (h • d).inflate hα = h • d.inflate hα :=
   ext fun _ ↦ by simp [hα]
 
+/-- Inflation from `Γ ⧸ P` to `Γ` is injective. -/
 theorem inflate_injective : Function.Injective fun d : CrossedCocycle α' ↦ d.inflate hα :=
-  fun d d' h ↦ ext fun q ↦ by
-    induction q using QuotientGroup.induction_on with | H γ =>
-    simpa using congr($h γ)
+  fun _ _ h ↦ comap_injective (QuotientGroup.mk'_surjective P)
+    (ext fun γ ↦ by simpa using congr($h γ))
 
 @[simp]
 theorem inflate_inj {d d' : CrossedCocycle α'} : d.inflate hα = d'.inflate hα ↔ d = d' :=
@@ -169,13 +177,14 @@ theorem eq_descend_iff {c : CrossedCocycle α} (hc : ∀ p ∈ P, c p = 1) {d : 
 
 @[simp]
 theorem descend_one :
-    (1 : CrossedCocycle α).descend hα (fun _ _ ↦ rfl) = (1 : CrossedCocycle α') :=
+    (1 : CrossedCocycle α).descend hα (fun p _ ↦ one_apply p) = (1 : CrossedCocycle α') :=
   ((eq_descend_iff hα _).mpr (inflate_one hα)).symm
 
 /-- Descent commutes with gauge. -/
 @[simp]
-theorem descend_smul (h : H) (c : CrossedCocycle α) (hc : ∀ p ∈ P, c p = 1)
-    (hc' : ∀ p ∈ P, (h • c) p = 1) : (h • c).descend hα hc' = h • c.descend hα hc :=
+theorem descend_smul (h : H) (c : CrossedCocycle α) (hc : ∀ p ∈ P, (h • c) p = 1) :
+    (h • c).descend hα hc = h • c.descend hα fun p hp ↦ by
+      simpa using smul_apply_eq_one_of_mem (le_ker_of_forall_eq hα) hc h⁻¹ hp :=
   ((eq_descend_iff hα _).mpr (by simp)).symm
 
 /-- Inflation is a bijection from the crossed cocycles of `Γ ⧸ P` for `α'` onto the crossed
@@ -241,11 +250,11 @@ theorem inflateOfLE_inflateOfLE (d : CrossedCocycle α') (hP' : P'' ≤ P')
   ext fun q ↦ by
     induction q using QuotientGroup.induction_on with | H γ => simp
 
+/-- Inflation from `Γ ⧸ P` to `Γ ⧸ P'` is injective. -/
 theorem inflateOfLE_injective :
     Function.Injective fun d : CrossedCocycle α' ↦ d.inflateOfLE hP hα :=
-  fun d d' h ↦ ext fun q ↦ by
-    induction q using QuotientGroup.induction_on with | H γ =>
-    simpa using congr($h (γ : Γ ⧸ P'))
+  fun _ _ h ↦ comap_injective (QuotientGroup.mk'_surjective P)
+    (ext fun γ ↦ by simpa using congr($h (γ : Γ ⧸ P')))
 
 @[simp]
 theorem inflateOfLE_inj {d d' : CrossedCocycle α'} :
