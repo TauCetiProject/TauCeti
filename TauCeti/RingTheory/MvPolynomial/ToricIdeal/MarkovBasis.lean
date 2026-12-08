@@ -187,27 +187,29 @@ section Toric
 
 variable [Fintype ι] {R : Type*} [CommRing R] {A : Matrix κ ι ℤ}
 
+/-- The exponents `m⁺` and `m⁻` have the same value under the columns of `A` exactly when `m`
+lies in the kernel of `A`. -/
+private theorem linearCombination_toNat_eq_iff {m : ι → ℤ} :
+    Finsupp.linearCombination ℕ (fun j i => A i j)
+        (Finsupp.equivFunOnFinite.symm fun j => (m j).toNat) =
+      Finsupp.linearCombination ℕ (fun j i => A i j)
+        (Finsupp.equivFunOnFinite.symm fun j => (-m j).toNat) ↔ A *ᵥ m = 0 := by
+  rw [← mulVec_natCast_eq_linearCombination, ← mulVec_natCast_eq_linearCombination, ← sub_eq_zero,
+    ← mulVec_sub]
+  refine Iff.of_eq (congrArg (fun v => A *ᵥ v = 0) (funext fun j => ?_))
+  simpa using Int.toNat_sub_toNat_neg (m j)
+
 /-- The binomial of a move in the kernel of `A` lies in the toric ideal of the columns of `A`. -/
 theorem moveBinomial_mem_toricIdeal {m : ι → ℤ} (hm : A *ᵥ m = 0) :
     moveBinomial R m ∈ toricIdeal R (fun j i => A i j) := by
-  refine monomial_sub_monomial_mem_toricIdeal ?_
-  rw [← mulVec_natCast_eq_linearCombination, ← mulVec_natCast_eq_linearCombination, ← sub_eq_zero,
-    ← mulVec_sub]
-  convert hm using 2
-  funext j
-  simpa using Int.toNat_sub_toNat_neg (m j)
+  rw [moveBinomial_def]
+  exact monomial_sub_monomial_mem_toricIdeal (linearCombination_toNat_eq_iff.2 hm)
 
 /-- Over a nontrivial ring, the binomial of `m` lies in the toric ideal of the columns of `A`
 exactly when `m` lies in the kernel of `A`. -/
 theorem moveBinomial_mem_toricIdeal_iff [Nontrivial R] {m : ι → ℤ} :
     moveBinomial R m ∈ toricIdeal R (fun j i => A i j) ↔ A *ᵥ m = 0 := by
-  refine ⟨fun hm => ?_, moveBinomial_mem_toricIdeal⟩
-  rw [moveBinomial_def, monomial_sub_monomial_mem_toricIdeal_iff,
-    ← mulVec_natCast_eq_linearCombination, ← mulVec_natCast_eq_linearCombination, ← sub_eq_zero,
-    ← mulVec_sub] at hm
-  convert hm using 2
-  funext j
-  simpa using (Int.toNat_sub_toNat_neg (m j)).symm
+  rw [moveBinomial_def, monomial_sub_monomial_mem_toricIdeal_iff, linearCombination_toNat_eq_iff]
 
 end Toric
 
@@ -236,8 +238,7 @@ theorem IsMarkovBasis.span_moveBinomial_eq_toricIdeal (hM : ∀ m ∈ M, A *ᵥ 
     rwa [mulVec_natCast_eq_linearCombination, mulVec_natCast_eq_linearCombination]
 
 /-- Over a nontrivial commutative ring, if the binomials of `M` generate the toric ideal of the
-columns of `A`, then `M` is a Markov basis of `A`. Each vector of `M` then lies in the kernel of
-`A`. -/
+columns of `A`, then `M` is a Markov basis of `A`. -/
 theorem isMarkovBasis_of_span_eq_toricIdeal [Nontrivial R]
     (h : Ideal.span (moveBinomial R '' M) = toricIdeal R (fun j i => A i j)) :
     A.IsMarkovBasis M := by

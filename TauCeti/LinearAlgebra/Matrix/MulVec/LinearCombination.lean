@@ -14,7 +14,8 @@ public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 For a matrix `A` with columns `A_j = fun i => A i j` and a finitely supported vector
 `u : ι →₀ ℕ`, the product `A *ᵥ u` is the combination `∑ j, u j • A_j` of the columns of `A`.
 This identifies the value `Finsupp.linearCombination ℕ (fun j i => A i j) u` of an exponent,
-as it occurs in toric ideals, with the product `A *ᵥ u`.
+as it occurs in toric ideals, with the product `A *ᵥ u`. For `Fintype.linearCombination` over an
+algebra, the analogous statement is `Matrix.linearCombination_col_eq_mulVec`.
 
 ## Main statements
 
