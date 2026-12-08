@@ -95,7 +95,8 @@ noncomputable def pslContinuousMulEquivDiffeomorph (hn : n ≠ 0) :
     continuous_invFun := continuous_of_psl_smul_eq (zeroOneInftyDistinctTriples ℂ)
       (continuous_pi fun i ↦ Diffeomorph.continuous_eval_const _) fun f _ ↦ by
         rw [← hφ]
-        exact DFunLike.congr_fun (e.apply_symm_apply f) _ }
+        exact DFunLike.congr_fun
+          (MulEquiv.ofBijective_apply_symm_apply (n := f) φ.toMonoidHom hbij) _ }
 
 /-- The isomorphism `OnePoint.pslContinuousMulEquivDiffeomorph` sends `g` to the Möbius
 transformation `x ↦ g • x`. -/
