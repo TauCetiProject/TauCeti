@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Heegaard.Triple.Grading
 public import TauCeti.LowDimTopology.Heegaard.Triple.Torus
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Group.AffineSequence
 
 /-!
@@ -483,22 +484,6 @@ section MaslovIndex
 variable {x : (twoHandleTriple p).alphaBeta.Generator} {y : (twoHandleTriple p).betaGamma.Generator}
   (D : Fin (p + 2) → ℤ)
 
-private theorem sum_castSucc_castSucc :
-    ∑ m : Fin p, D m.castSucc.castSucc =
-      ∑ t, D t - D (Fin.last p).castSucc - D (Fin.last (p + 1)) := by
-  rw [Fin.sum_univ_castSucc (f := D), Fin.sum_univ_castSucc (f := fun s => D s.castSucc)]
-  ring
-
-private theorem sum_castSucc_succ :
-    ∑ m : Fin p, D m.castSucc.succ = ∑ t, D t - D 0 - D (Fin.last (p + 1)) := by
-  rw [Fin.sum_univ_succ (f := D), Fin.sum_univ_castSucc (f := fun s => D s.succ), Fin.succ_last]
-  ring
-
-private theorem sum_succ_succ : ∑ m : Fin p, D m.succ.succ = ∑ t, D t - D 0 - D 1 := by
-  rw [Fin.sum_univ_succ (f := D), Fin.sum_univ_succ (f := fun s => D s.succ),
-    Fin.succ_zero_eq_one]
-  ring
-
 private theorem alphaBetaPointMeasure_twoHandleTriple (u : Unit) :
     (twoHandleTriple p).alphaBetaPointMeasure D u =
       ((D (Fin.last p).castSucc + D (Fin.last (p + 1)) + (D 0 + D 1) : ℤ) : ℚ) / 4 := by
@@ -533,9 +518,9 @@ private theorem eulerMeasure_twoHandleTriple :
         ℤ) : ℚ) / 4 := by
     have hz : ∑ m : Fin p, (D m.castSucc.castSucc + 2 * D m.castSucc.succ + D m.succ.succ) =
         4 * ∑ t, D t - 3 * D 0 - D 1 - D (Fin.last p).castSucc - 3 * D (Fin.last (p + 1)) := by
-      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, sum_castSucc_castSucc,
-        sum_castSucc_succ, sum_succ_succ]
-      ring
+      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+      linear_combination -Fin.sum_univ_castSucc_castSucc D - 2 * Fin.sum_univ_castSucc_succ D -
+        Fin.sum_univ_succ_succ D
     rw [← hz, Int.cast_sum, Finset.sum_div]
     exact Finset.sum_congr rfl fun m _ => alphaGammaPointMeasure_twoHandleTriple D m
   rw [eulerMeasure_apply, hw]
