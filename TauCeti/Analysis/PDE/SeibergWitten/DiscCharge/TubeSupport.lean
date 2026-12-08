@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support
 public import TauCeti.Analysis.Polynomial.ContinuityOfRoots.RootGraph
-import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The zero set and the root graph over a tube
@@ -50,17 +49,17 @@ of points of the tube at which `|α|² ≤ σ` for a fixed `σ < 1`, such as mar
 `|α|`, lies on it
 (`TauCeti.SeibergWitten.mem_rootGraph_of_tendsto_of_normSq_le`).
 
-The limit also keeps the normal extent of the zero sets. These statements need only the
-Hausdorff convergence of the `Z i` to the root graph, so they take it as a hypothesis. If
+The limit also keeps the normal extent of the zero sets. This needs only the Hausdorff
+convergence of the `Z i` to the root graph, which
+`TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn` supplies, so it is
+stated for root graphs in general. If
 eventually every point of `Z i` has normal modulus `|w| ≤ a`, so does every point of the limiting
-root graph (`TauCeti.SeibergWitten.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`). If
-eventually some point of `Z i` has normal modulus exactly `a`, then so does some point of the
-limiting root graph
-(`TauCeti.SeibergWitten.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`). When the
-normal coordinate is dilated so that the zeros farthest from the curve have modulus one, a maximal
-zero thus keeps normal modulus one, and the limiting multigraph is not the zero section: some
-`q x` has a nonzero root, so `q x ≠ Vᵐ`
-(`TauCeti.SeibergWitten.exists_ne_X_pow_of_tendsto_hausdorffEDist`).
+root graph (`Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`). If eventually
+some point of `Z i` has normal modulus exactly `a`, then so does some point of the limiting root
+graph (`Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`). When the normal
+coordinate is dilated so that the zeros farthest from the curve have modulus one, a maximal zero
+thus keeps normal modulus one, and the limiting multigraph is not the zero section: some `q x`
+has a nonzero root, so `q x ≠ Vᵐ` (`Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`).
 
 The inputs that the coupled equations have to supply are hypotheses here, as in
 `TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support`: the smallness of the Newton variance,
@@ -390,64 +389,5 @@ theorem mem_rootGraph_of_tendsto_of_normSq_le {ι : Type*} {l : Filter ι} [l.Ne
     (Eventually.of_forall fun _ _ _ ↦ ⟨monic_newtonPolynomial _ _, natDegree_newtonPolynomial _ _⟩)
     hqc hpq (tendsto_hausdorffEDist_rootGraph_newtonPolynomial hc hα hb hχ hχ₀ hχ₁ hr hh₀ hh hρ
       hmass hneg hvar hbound hZ) (hzZ.mono fun _ hi ↦ hi.1) hz₀
-
-/-! ### The normal modulus of the limiting multigraph -/
-
-/-- **The limiting multigraph stays within the normal radius of the zero sets.** If sets `Z i`,
-such as the zero sets of
-`TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn`, converge to the
-root graph of `q` over `s` in the Hausdorff extended distance and eventually every point of `Z i`
-has normal modulus at most `a`, then so does every point of the root graph. -/
-theorem norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist {ι : Type*} {l : Filter ι}
-    [l.NeBot] {X : Type*} [PseudoEMetricSpace X] {s : Set X} {Z : ι → Set (X × ℂ)}
-    {q : X → ℂ[X]} (hZq : Tendsto (fun i ↦ hausdorffEDist (Z i) (rootGraph q s)) l (𝓝 0))
-    {a : ℝ} (ha : ∀ᶠ i in l, ∀ z ∈ Z i, ‖z.2‖ ≤ a) {y : X × ℂ} (hy : y ∈ rootGraph q s) :
-    ‖y.2‖ ≤ a :=
-  Metric.subset_of_tendsto_hausdorffEDist (F := {y : X × ℂ | ‖y.2‖ ≤ a})
-    (isClosed_le (continuous_norm.comp continuous_snd) continuous_const) hZq ha hy
-
-/-- **Retention of a zero of given normal modulus.** If sets `Z i`, such as the zero sets of
-`TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn`, converge to the
-root graph of `q` over a compact set `s` in the Hausdorff extended distance and eventually some
-point of `Z i` has normal modulus `a`, then some point of the root graph has normal modulus `a`.
-When the normal coordinate is dilated so that the zeros of largest normal modulus have modulus
-`a = 1`, this says that a maximal zero keeps normal modulus one in the limit; with
-`TauCeti.SeibergWitten.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`, it is a point of
-largest normal modulus of the limiting multigraph. -/
-theorem exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist {ι : Type*} {l : Filter ι}
-    [l.NeBot] {X : Type*} [PseudoEMetricSpace X] [T2Space X] {m : ℕ} {s : Set X}
-    {Z : ι → Set (X × ℂ)} {q : X → ℂ[X]} (hs : IsCompact s)
-    (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = m)
-    (hqc : ∀ k < m, ContinuousOn (fun x ↦ (q x).coeff k) s)
-    (hZq : Tendsto (fun i ↦ hausdorffEDist (Z i) (rootGraph q s)) l (𝓝 0))
-    {a : ℝ} (ha : ∀ᶠ i in l, ∃ z ∈ Z i, ‖z.2‖ = a) :
-    ∃ y ∈ rootGraph q s, ‖y.2‖ = a := by
-  -- Pick points `z i ∈ Z i` of normal modulus `a`; they cluster at a point of the compact root
-  -- graph, which has normal modulus `a`.
-  obtain ⟨z, hzZ⟩ := ha.choice
-  obtain ⟨y, hy, hyz⟩ := Metric.exists_mem_mapClusterPt_of_tendsto_hausdorffEDist
-    (isCompact_rootGraph hs hq hqc) hZq (hzZ.mono fun _ hi ↦ hi.1)
-  exact ⟨y, hy, (isClosed_eq (continuous_norm.comp continuous_snd) continuous_const)
-    |>.mem_of_mapClusterPt hyz (hzZ.mono fun _ hi ↦ hi.2)⟩
-
-/-- **The limiting multigraph is not the zero section.** If sets `Z i`, such as the zero sets of
-`TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn`, converge to the
-root graph of `q` over a compact set `s` in the Hausdorff extended distance and eventually some
-point of `Z i` has a fixed nonzero normal modulus, then over some base point `x ∈ s` the
-limiting polynomial `q x` is not `Vᵐ`: it has a nonzero root. -/
-theorem exists_ne_X_pow_of_tendsto_hausdorffEDist {ι : Type*} {l : Filter ι} [l.NeBot]
-    {X : Type*} [PseudoEMetricSpace X] [T2Space X] {m : ℕ} {s : Set X} {Z : ι → Set (X × ℂ)}
-    {q : X → ℂ[X]} (hs : IsCompact s) (hq : ∀ x ∈ s, (q x).Monic ∧ (q x).natDegree = m)
-    (hqc : ∀ k < m, ContinuousOn (fun x ↦ (q x).coeff k) s)
-    (hZq : Tendsto (fun i ↦ hausdorffEDist (Z i) (rootGraph q s)) l (𝓝 0))
-    {a : ℝ} (ha₀ : a ≠ 0) (ha : ∀ᶠ i in l, ∃ z ∈ Z i, ‖z.2‖ = a) :
-    ∃ x ∈ s, q x ≠ Polynomial.X ^ m := by
-  obtain ⟨⟨x, V⟩, hxV, hVa⟩ :=
-    exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist hs hq hqc hZq ha
-  obtain ⟨hx, hV⟩ := mem_rootGraph.1 hxV
-  refine ⟨x, hx, fun hqx ↦ ha₀ ?_⟩
-  -- The only root of `Vᵐ` is `0`, whose normal modulus is `0`.
-  rw [hqx, IsRoot, eval_pow, eval_X] at hV
-  rw [← hVa, eq_zero_of_pow_eq_zero hV, norm_zero]
 
 end TauCeti.SeibergWitten
