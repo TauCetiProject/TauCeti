@@ -13,31 +13,29 @@ import Mathlib.Algebra.Ring.Parity
 /-!
 # The sign of a bit
 
-In communication complexity the values of a Boolean function `f : X → Y → Bool` are often
-replaced by signs: the bit `true` becomes `-1` and the bit `false` becomes `1`. This turns
-counting into summation: the sum of the signs of `f` over a set of inputs is the number of inputs
-where `f` is `false` minus the number where it is `true`, and the sign of an exclusive or is the
-product of the signs. Discrepancy and the sign matrix of the inner product function are stated in
-these terms.
+The values of a Boolean function are often replaced by signs: the bit `true` becomes `-1` and the
+bit `false` becomes `1`. This turns counting into summation: the sum of the signs of a family of
+bits is the number of `false` bits minus the number of `true` bits, and the sign of an exclusive or
+is the product of the signs. In communication complexity, discrepancy and the sign matrix of the
+inner product function are stated in these terms; the `{±1}` spin variables `TauCeti.spin` of
+Ising models are the signs of the coordinates of a configuration.
 
 ## Main definitions
 
-* `TauCeti.CommunicationComplexity.boolSign b`: the real number `-1` for `true` and `1` for
-  `false`.
+* `TauCeti.boolSign b`: the real number `-1` for `true` and `1` for `false`.
 
 ## Main results
 
-* `TauCeti.CommunicationComplexity.boolSign_xor`: the sign of `xor a b` is the product of the
-  signs.
-* `TauCeti.CommunicationComplexity.prod_boolSign`: a product of signs is `(-1) ^ k`, with `k` the
-  number of factors whose bit is `true`.
+* `TauCeti.boolSign_xor`: the sign of `xor a b` is the product of the signs.
+* `TauCeti.prod_boolSign`: a product of signs is `(-1) ^ k`, with `k` the number of factors whose
+  bit is `true`.
 -/
 
 public section
 
 open Finset
 
-namespace TauCeti.CommunicationComplexity
+namespace TauCeti
 
 /-- The sign `±1` of a bit: `-1` for `true` and `1` for `false`. -/
 def boolSign (b : Bool) : ℝ :=
@@ -95,4 +93,4 @@ theorem prod_boolSign {ι : Type*} (s : Finset ι) (f : ι → Bool) :
   rw [← prod_const, prod_filter]
   exact prod_congr rfl fun i _ => by cases f i <;> simp
 
-end TauCeti.CommunicationComplexity
+end TauCeti

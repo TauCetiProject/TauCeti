@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CommunicationComplexity.Sign
+public import TauCeti.Data.Bool.Sign
 public import TauCeti.LinearAlgebra.Matrix.HadamardMatrix
 
 /-!
