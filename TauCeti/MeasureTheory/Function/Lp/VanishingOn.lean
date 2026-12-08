@@ -17,8 +17,8 @@ The sections of `Lᵖ(μ, F)` vanishing almost everywhere on a set `s` form a su
 `MeasureTheory.Lp.vanishingOn 𝕜 F p μ s` (`MeasureTheory.Lp.mem_vanishingOn_iff`), which shrinks
 as `s` grows (`MeasureTheory.Lp.vanishingOn_anti`), is everything for `s = ∅`
 (`MeasureTheory.Lp.vanishingOn_empty`) and turns unions into intersections
-(`MeasureTheory.Lp.vanishingOn_union`). Splitting along a measurable set `t` decomposes it as
-`vanishingOn (s ∪ t) ⊔ vanishingOn (s ∪ tᶜ)`
+(`MeasureTheory.Lp.vanishingOn_union`). Splitting along a null measurable set `t` decomposes it
+as `vanishingOn (s ∪ t) ⊔ vanishingOn (s ∪ tᶜ)`
 (`MeasureTheory.Lp.vanishingOn_union_sup_vanishingOn_union_compl`). It is the kernel of the
 cut-off to `s` (`MeasureTheory.Lp.mem_vanishingOn_iff_indicatorMultiplication_eq_zero`), and the
 cut-off to the complement of `s` lands in it
@@ -76,14 +76,14 @@ theorem vanishingOn_union (s t : Set α) :
   ext η
   simp only [Submodule.mem_inf, mem_vanishingOn_iff, mem_union, or_imp, eventually_and]
 
-/-- **Splitting along a measurable set.** A section vanishing on `s` is the sum of its cut-offs to
-`tᶜ` and to `t`, which vanish on `s ∪ t` and on `s ∪ tᶜ`. -/
-theorem vanishingOn_union_sup_vanishingOn_union_compl {s t : Set α} (ht : MeasurableSet t) :
+/-- **Splitting along a null measurable set.** A section vanishing on `s` is the sum of its
+cut-offs to `tᶜ` and to `t`, which vanish on `s ∪ t` and on `s ∪ tᶜ`. -/
+theorem vanishingOn_union_sup_vanishingOn_union_compl {s t : Set α} (ht : NullMeasurableSet t μ) :
     vanishingOn 𝕜 F p μ (s ∪ t) ⊔ vanishingOn 𝕜 F p μ (s ∪ tᶜ) = vanishingOn 𝕜 F p μ s := by
   refine le_antisymm (sup_le (vanishingOn_anti subset_union_left)
     (vanishingOn_anti subset_union_left)) fun f hf ↦ ?_
-  have h₁ := (Lp.memLp f).indicator ht.compl.nullMeasurableSet
-  have h₂ := (Lp.memLp f).indicator ht.nullMeasurableSet
+  have h₁ := (Lp.memLp f).indicator ht.compl
+  have h₂ := (Lp.memLp f).indicator ht
   have hf₁ : h₁.toLp _ ∈ vanishingOn 𝕜 F p μ (s ∪ t) := by
     filter_upwards [h₁.coeFn_toLp, mem_vanishingOn_iff.1 hf] with x hx hfx hxs
     rcases hxs with hxs | hxt

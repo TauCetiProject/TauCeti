@@ -10,7 +10,6 @@ public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Transport
 import Mathlib.Probability.Distributions.Geometric
 import TauCeti.MeasureTheory.Function.Lp.Atom
-import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 
 /-!
 # Sequence spaces inside `Lᵖ` along disjoint sets
@@ -194,16 +193,6 @@ section InfiniteDimensional
 
 omit [NormedAlgebra ℝ 𝕜]
 
-/-- The scalar `Lʳ` classes vanishing off an atom of finite measure are the multiples of its
-indicator, so they form a finite-dimensional space. -/
-private theorem finiteDimensional_vanishingOn_compl_of_isAtom {r : ℝ≥0∞} {a : Set α}
-    (ha : μ.IsAtom a) (hatop : μ a ≠ ∞) : FiniteDimensional 𝕜 (Lp.vanishingOn 𝕜 𝕜 r μ aᶜ) :=
-  Submodule.finiteDimensional_of_le
-    (S₂ := 𝕜 ∙ indicatorConstLp r ha.measurableSet hatop (1 : 𝕜)) fun g hg ↦ by
-      obtain ⟨c, rfl⟩ :=
-        Lp.exists_eq_indicatorConstLp_of_isAtom ha hatop (Lp.mem_vanishingOn_iff.1 hg)
-      exact Submodule.mem_span_singleton.2 ⟨c, (indicatorConstLp_eq_smul_one _ hatop c).symm⟩
-
 /-- One step of the construction: inside a measurable set `u` off which the vanishing scalar `Lʳ`
 classes form an infinite-dimensional space, there is a set of finite positive measure whose
 removal from `u` keeps that space infinite-dimensional. -/
@@ -224,7 +213,7 @@ private theorem exists_subset_not_finiteDimensional_vanishingOn_compl_diff {r : 
     obtain ⟨h₁, h₂⟩ := hfin
     have hab : V a = V (a \ b) ⊔ V (a ∩ b) := by
       simp only [hV, Set.sdiff_eq, Set.compl_inter, compl_compl]
-      exact (Lp.vanishingOn_union_sup_vanishingOn_union_compl hb).symm
+      exact (Lp.vanishingOn_union_sup_vanishingOn_union_compl hb.nullMeasurableSet).symm
     exact ha (by rw [hab]; infer_instance)
   -- A nonzero class vanishing off `u` lives on a subset `a` of finite positive measure.
   obtain ⟨f, hfV, hf₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := V u) fun h₀ ↦
@@ -246,7 +235,7 @@ private theorem exists_subset_not_finiteDimensional_vanishingOn_compl_diff {r : 
   -- Classes on an atom are multiples of its indicator, so `a` is not an atom and splits into two
   -- parts of positive measure, one of which carries an infinite-dimensional space.
   have hnatom : ¬ μ.IsAtom a := fun hatom ↦
-    hinter (finiteDimensional_vanishingOn_compl_of_isAtom hatom hatop)
+    hinter (hatom.finiteDimensional_vanishingOn_compl hatop)
   obtain ⟨b, hba, hb, hb₀, hblt⟩ :=
     (Measure.IsAtom.not_isAtom_iff_exists ha (pos_iff_ne_zero.2 ha₀)).1 hnatom
   have hbtop : μ b ≠ ∞ := ne_top_of_le_ne_top hatop (measure_mono hba)
