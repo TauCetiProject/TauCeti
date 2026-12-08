@@ -249,11 +249,8 @@ theorem jointlySurjectiveZariski_iff {ι : Type*} (U : ι → Subfunctor F) :
   rw [jointlySurjectiveZariski_iff_sieveOfSection]
   refine forall₂_congr fun A x ↦ ?_
   rw [mem_zariskiTopology_iff]
-  refine exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦ ?_
-  -- Membership in `sieveOfSection` is membership of the restricted point; Mathlib states this
-  -- only as the definition of the sieve's arrows.
-  change F.map _ x ∈ (⨆ i, U i).obj _ ↔ _
-  rw [Subfunctor.iSup_obj, Set.mem_iUnion]
+  exact exists₂_congr fun n f ↦ and_congr_right fun _ ↦ forall_congr' fun k ↦
+    Subfunctor.mem_sieveOfSection_iSup_iff _ _
 
 /-- The pullback of a Zariski-jointly surjective family along any morphism of presheaves is
 Zariski-jointly surjective. -/
