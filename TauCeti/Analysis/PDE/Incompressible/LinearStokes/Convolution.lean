@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.Convolution
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes
 public import TauCeti.Analysis.Sobolev.WeakDeriv.ConvolutionLp
-import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.SelfAdjoint
 
 /-!
 # Convolutions of weak solutions of the linear Stokes system
@@ -17,10 +17,11 @@ Let `E` be a finite-dimensional real inner product space with Lebesgue measure a
 integrable real kernel that is even, `k(-x) = k(x)`. Convolution with `k` maps `H¹_σ(E)` into
 itself and commutes with the weak gradient (`TauCeti.SolenoidalW1p.convolution`). It is
 self-adjoint on `L²` (`TauCeti.inner_convolutionLp_left`) and, with the Hilbert–Schmidt pairing,
-on matrix fields. So it commutes with the functionals `TauCeti.SolenoidalW1p.divergenceL` and
-`TauCeti.SolenoidalW1p.gradientForm` of the weak form of the linear Stokes system, and the
-convolution `k ⋆ u` of a weak solution `u` with data `f` and `F` is a weak solution with data
-`k ⋆ f` and `k ⋆ F` (`TauCeti.IsLinearStokesSolution.convolution`).
+on matrix fields (`TauCeti.integral_hilbertSchmidtInner_convolutionLp`). So it commutes with the
+functionals `TauCeti.SolenoidalW1p.divergenceL` and `TauCeti.SolenoidalW1p.gradientForm` of the
+weak form of the linear Stokes system, and the convolution `k ⋆ u` of a weak solution `u` with
+data `f` and `F` is a weak solution with data `k ⋆ f` and `k ⋆ F`
+(`TauCeti.IsLinearStokesSolution.convolution`).
 
 On the Fourier side convolution with `k` is the multiplier with symbol `𝓕 k`, so the energy
 equality of `k ⋆ u` weighs the energy of `u` at each frequency by `|𝓕 k|²`. This is how
@@ -29,7 +30,6 @@ Sobolev spaces `Hˢ`.
 
 ## Main declarations
 
-* `TauCeti.inner_convolutionLp_left`: convolution with an even kernel is self-adjoint on `L²`.
 * `TauCeti.SolenoidalW1p.convolution`: convolution on `H¹_σ(E)`, with
   `TauCeti.SolenoidalW1p.coe_toLpL_convolution` and `TauCeti.SolenoidalW1p.weakFDerivL_convolution`.
 * `TauCeti.SolenoidalW1p.divergenceL_convolution`, `TauCeti.SolenoidalW1p.gradientForm_convolution`:
@@ -50,36 +50,12 @@ open scoped ENNReal NNReal InnerProductSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {k : E → ℝ}
 
-/-- **Convolution with an even kernel is self-adjoint on `L²`**:
-`⟪k ⋆ f, g⟫ = ⟪f, k ⋆ g⟫` when `k(-x) = k(x)`. -/
-theorem inner_convolutionLp_left {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    [CompleteSpace H] (hke : ∀ x, k (-x) = k x) (f g : Lp H 2 (volume : Measure E)) :
-    ⟪convolutionLp ENNReal.ofNat_ne_top k volume f, g⟫_ℝ =
-      ⟪f, convolutionLp ENNReal.ofNat_ne_top k volume g⟫_ℝ := by
-  have h := adjoint_convolutionLp (H := H) (μ := (volume : Measure E)) k
-  rw [show (fun y ↦ k (-y)) = k from funext hke] at h
-  calc _ = ⟪f, adjoint (convolutionLp (F := H) (p := 2) ENNReal.ofNat_ne_top k volume) g⟫_ℝ :=
-        (adjoint_inner_right _ f g).symm
-    _ = _ := by rw [h]
-
-/-- **Convolution with an even kernel is self-adjoint for the Hilbert–Schmidt pairing** of `L²`
-matrix fields: `∫ ⟪k ⋆ G₁, G₂⟫_HS = ∫ ⟪G₁, k ⋆ G₂⟫_HS`. -/
-theorem integral_hilbertSchmidtInner_convolutionLp (hke : ∀ x, k (-x) = k x)
-    (G₁ G₂ : Lp (E →L[ℝ] E) 2 (volume : Measure E)) :
-    ∫ x, (convolutionLp ENNReal.ofNat_ne_top k volume G₁ x).hilbertSchmidtInner (G₂ x) =
-      ∫ x, (G₁ x).hilbertSchmidtInner (convolutionLp ENNReal.ofNat_ne_top k volume G₂ x) := by
-  set b := stdOrthonormalBasis ℝ E
-  rw [Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
-    Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [compLpL_convolutionLp, compLpL_convolutionLp]
-  exact inner_convolutionLp_left hke _ _
-
 namespace SolenoidalW1p
 
 /-- The convolution of a field of `H¹_σ(E)` with an integrable kernel is a field of `H¹_σ(E)` whose
 weak gradient is the convolution of the gradient. -/
-theorem exists_convolution (hk : Integrable k) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private theorem exists_convolution (hk : Integrable k)
+    (u : SolenoidalW1p E 2 (volume : Measure E)) :
     ∃ v : SolenoidalW1p E 2 (volume : Measure E),
       (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =
           convolutionLp ENNReal.ofNat_ne_top k volume (toLpL E 2 volume u : Lp E 2 volume) ∧
@@ -90,23 +66,25 @@ theorem exists_convolution (hk : Integrable k) (u : SolenoidalW1p E 2 (volume : 
     ((hasWeakFDerivOn u).convolutionLp ENNReal.ofNat_ne_top hk)
 
 /-- The field of `H¹_σ(E)` chosen by `TauCeti.SolenoidalW1p.exists_convolution`. -/
-def convolutionAux (hk : Integrable k) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private def convolutionAux (hk : Integrable k) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     SolenoidalW1p E 2 (volume : Measure E) :=
   (exists_convolution hk u).choose
 
-theorem coe_toLpL_convolutionAux (hk : Integrable k) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private theorem coe_toLpL_convolutionAux (hk : Integrable k)
+    (u : SolenoidalW1p E 2 (volume : Measure E)) :
     (toLpL E 2 volume (convolutionAux hk u) : Lp E 2 (volume : Measure E)) =
       convolutionLp ENNReal.ofNat_ne_top k volume (toLpL E 2 volume u : Lp E 2 volume) :=
   (exists_convolution hk u).choose_spec.1
 
-theorem weakFDerivL_convolutionAux (hk : Integrable k)
+private theorem weakFDerivL_convolutionAux (hk : Integrable k)
     (u : SolenoidalW1p E 2 (volume : Measure E)) :
     weakFDerivL E 2 volume (convolutionAux hk u) =
       convolutionLp ENNReal.ofNat_ne_top k volume (weakFDerivL E 2 volume u) :=
   (exists_convolution hk u).choose_spec.2
 
 /-- The norm of the convolution in `H¹_σ(E)` is at most `∫ |k|` times the norm of the field. -/
-theorem norm_convolutionAux_le (hk : Integrable k) (u : SolenoidalW1p E 2 (volume : Measure E)) :
+private theorem norm_convolutionAux_le (hk : Integrable k)
+    (u : SolenoidalW1p E 2 (volume : Measure E)) :
     ‖convolutionAux hk u‖ ≤ (∫ y, ‖k y‖) * ‖u‖ := by
   have h₁ : ‖(toLpL E 2 volume (convolutionAux hk u) : Lp E 2 (volume : Measure E))‖ ≤
       (∫ y, ‖k y‖) * ‖(toLpL E 2 volume u : Lp E 2 (volume : Measure E))‖ := by

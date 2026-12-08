@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
-public import TauCeti.Analysis.Sobolev.BesselPotential.Energy
+public import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Basic
 import TauCeti.Analysis.PDE.Incompressible.LinearStokes.SobolevEnergy
 import TauCeti.Analysis.PDE.Incompressible.PlanarStrongSolution
 import TauCeti.Analysis.PDE.Incompressible.Tensor
-import TauCeti.Analysis.Sobolev.BesselPotential.EnergyBounds
+import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Bounds
+import TauCeti.MeasureTheory.Function.Lp.Postcomposition
 import Mathlib.MeasureTheory.Function.Holder
 
 /-!
@@ -24,8 +25,8 @@ equations on `(a, b)` with no force and initial value `u₀ ∈ H¹_σ(E)`. If `
 
 (`TauCeti.IsNavierStokesWeakSolution.exists_besselEnergy_le_of_finrank_eq_two`, with the `Hˢ`
 energies `TauCeti.besselEnergy`; in terms of Mathlib's Bessel-potential spaces,
-`TauCeti.IsNavierStokesWeakSolution.memSobolev_of_finrank_eq_two`). Since `b` is arbitrary, the
-solution stays in `Hˢ` for all time. For `s = 0` this is the energy inequality.
+`TauCeti.IsNavierStokesWeakSolution.exists_memSobolev_of_finrank_eq_two`). Since `b` is
+arbitrary, the solution stays in `Hˢ` for all time. For `s = 0` this is the energy inequality.
 
 ## The argument
 
@@ -44,6 +45,15 @@ estimate and `H^σ ⊆ L^∞` for `σ > 1` (`TauCeti.exists_besselEnergy_le_mul`
   (`TauCeti.besselEnergy_two_le`).
 * For `s > 3/2`, take `σ = max (3/2) (s - 1)`, at which the bounds are known by induction:
   `‖u‖_{H^σ}` is bounded and `‖u‖²_{Hˢ} ≤ ‖u‖²_{H^{σ+1}}` is integrable.
+
+## References
+
+* J. Bedrossian and V. Vicol, *The Mathematical Analysis of the Incompressible Euler and
+  Navier–Stokes Equations: An Introduction*, Graduate Studies in Mathematics 225, American
+  Mathematical Society, 2022, Theorem 4.5 for planar weak solutions with no force, and
+  Theorems 2.1 and 3.2 for the `Hˢ` energy estimates.
+* T. Kato and G. Ponce, *Commutator estimates and the Euler and Navier–Stokes equations*, Comm.
+  Pure Appl. Math. **41** (1988), 891–907, for the product estimate in `Hˢ`.
 -/
 
 public section
@@ -167,15 +177,6 @@ private theorem hsBound_of_ae_le (hE : finrank ℝ E = 2) {U : ℝ → Lp E 4 (v
   refine lintegral_mono_ae ?_
   filter_upwards [huU, hG] with r h₁ h₂
   exact (hKb h₁ h₂.2).trans (by rw [mul_assoc]; exact mul_le_mul_right h₂.1 K)
-
-/-- The column of an `L²` matrix field along a vector of norm at most one has at most its norm. -/
-private theorem enorm_compLp_apply_le {e : E} (he : ‖e‖ ≤ 1)
-    (D : Lp (E →L[ℝ] E) 2 (volume : Measure E)) : ‖(apply ℝ E e).compLp D‖ₑ ≤ ‖D‖ₑ := by
-  rw [← ofReal_norm, ← ofReal_norm]
-  refine ENNReal.ofReal_le_ofReal ((norm_compLp_le _ D).trans
-    (mul_le_of_le_one_left (norm_nonneg _) (opNorm_le_bound _ zero_le_one fun T ↦ ?_)))
-  rw [apply_apply, one_mul]
-  exact (T.le_opNorm e).trans (mul_le_of_le_one_right (norm_nonneg _) he)
 
 /-- The `H¹` energy of a strong solution is bounded, and its `H²` energy is integrable. -/
 private theorem exists_bound_one_two {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
@@ -331,7 +332,7 @@ two, let `ν > 0`, `a < b`, and let `u` be a weak solution of the Navier–Stoke
 `(a, b)` with no force and initial value `v₀ ∈ H¹_σ(E)`. If `v₀ ∈ Hˢ` for some `s ≥ 1`, then the
 continuous representative `w` of `u` on `[a, b]`, with `w a = v₀`, has `w(t) ∈ Hˢ` for every
 `t ∈ [a, b]`. -/
-theorem IsNavierStokesWeakSolution.memSobolev_of_finrank_eq_two
+theorem IsNavierStokesWeakSolution.exists_memSobolev_of_finrank_eq_two
     (hE : finrank ℝ E = 2) (hν : 0 < ν) (hab : a < b)
     {v₀ : SolenoidalW1p E 2 (volume : Measure E)}
     (h : IsNavierStokesWeakSolution ν 0 (toLpL E 2 volume v₀) a b u) {s : ℝ} (hs : 1 ≤ s)

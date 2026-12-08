@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Incompressible.LinearStokes.Convolution
-public import TauCeti.Analysis.Sobolev.BesselPotential.Energy
+public import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
@@ -37,9 +37,15 @@ the energy equality for `k ⋆ u` and Young's inequality
 `‖k ⋆ w(t)‖² + ν ∫ₐᵗ ‖∇(k ⋆ u)‖² ≤ ‖k ⋆ w(a)‖² + ν⁻¹ ∫ₐᵗ ‖k ⋆ F‖²`
 
 (`TauCeti.IsLinearStokesSolution.norm_sq_convolutionLp_add_integral_le`). For the smoothed Bessel
-kernels `kₙ` of `TauCeti.Analysis.Sobolev.BesselPotential.Energy` every term is finite, the right
-side is at most the right side of the `Hˢ` estimate, and the left side increases with `n` to the
-left side of the `Hˢ` estimate, by monotone convergence.
+kernels `kₙ` of `TauCeti.Analysis.Sobolev.BesselPotential.Energy.Basic` every term is finite, the
+right side is at most the right side of the `Hˢ` estimate, and the left side increases with `n` to
+the left side of the `Hˢ` estimate, by monotone convergence.
+
+## References
+
+* J. Bedrossian and V. Vicol, *The Mathematical Analysis of the Incompressible Euler and
+  Navier–Stokes Equations: An Introduction*, Graduate Studies in Mathematics 225, American
+  Mathematical Society, 2022, Theorems 2.1 and 3.2, for `Hˢ` energy estimates.
 -/
 
 public section
@@ -65,25 +71,17 @@ theorem gradientForm_self_eq_sum_norm_sq (b : OrthonormalBasis ι ℝ E)
   rw [gradientForm_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
   simp only [compLpL_apply, real_inner_self_eq_norm_sq]
 
-/-- **Young's inequality for the force term**:
-`2 ⟨div F, v⟩ ≤ ν ‖∇v‖² + ν⁻¹ ∑ᵢ ‖F bᵢ‖²` for `ν > 0`. -/
+/-- **Young's inequality for the force term**, by columns:
+`2 ⟨div F, v⟩ ≤ ν ‖∇v‖² + ν⁻¹ ∑ᵢ ‖F bᵢ‖²` for `ν > 0`. This is
+`TauCeti.SolenoidalW1p.two_mul_divergenceL_le` with the Hilbert–Schmidt energy of `F` written as
+the sum of the energies of its columns. -/
 theorem two_mul_divergenceL_le_sum {ν : ℝ} (hν : 0 < ν) (b : OrthonormalBasis ι ℝ E)
     (F : Lp (E →L[ℝ] E) 2 (volume : Measure E)) (v : SolenoidalW1p E 2 (volume : Measure E)) :
     2 * divergenceL volume F v ≤
       ν * gradientForm volume v v + ν⁻¹ * ∑ i, ‖(apply ℝ E (b i)).compLp F‖ ^ 2 := by
-  rw [divergenceL_apply_apply, Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
-    gradientForm_self_eq_sum_norm_sq b, Finset.mul_sum, Finset.mul_sum, mul_neg, Finset.mul_sum,
-    ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun i _ ↦ ?_
-  rw [compLpL_apply, compLpL_apply]
-  set x := (apply ℝ E (b i)).compLp F
-  set y := (apply ℝ E (b i)).compLp (weakFDerivL E 2 volume v)
-  have h₁ : -⟪x, y⟫_ℝ ≤ ‖x‖ * ‖y‖ := (neg_le_abs _).trans (abs_real_inner_le_norm x y)
-  have h₂ : 0 ≤ ν⁻¹ * (ν * ‖y‖ - ‖x‖) ^ 2 := by positivity
-  have h₃ : ν⁻¹ * (ν * ‖y‖ - ‖x‖) ^ 2 = ν * ‖y‖ ^ 2 + ν⁻¹ * ‖x‖ ^ 2 - 2 * (‖x‖ * ‖y‖) := by
-    field_simp
-    ring
-  linarith
+  have h := two_mul_divergenceL_le hν F v
+  rw [Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq F b] at h
+  simpa only [compLpL_apply] using h
 
 end SolenoidalW1p
 
@@ -152,10 +150,12 @@ theorem IsLinearStokesSolution.norm_sq_convolutionLp_add_integral_le
   have hKs : Continuous Ks := (K.continuous.comp continuous_subtypeVal).subtype_mk _
   set W := Ks ∘ w
   have hW : ContinuousOn W (Icc a b) := hKs.comp_continuousOn hw
+  have hWr (r : ℝ) : (W r : Lp E 2 (volume : Measure E)) = K (w r) := by
+    simp only [W, Ks, Function.comp_apply]
   have haeW : (fun r ↦ toLpL E 2 volume (SolenoidalW1p.convolution E hk (u r))) =ᵐ[volume.restrict
       (Ioo a b)] W := by
     filter_upwards [hae] with r hr
-    exact Subtype.ext (by rw [coe_toLpL_convolution, hr]; rfl)
+    exact Subtype.ext (by rw [coe_toLpL_convolution, hWr, hr])
   have hKF : MemLp (fun r ↦ KF (F r)) 2 (volume.restrict (Ioo a b)) := KF.comp_memLp' hF
   have e := hL.norm_sq_add_two_mul_integral_eq integrableOn_zero hKF hW haeW (left_mem_Icc.2
     (ht.1.trans ht.2)) ht
@@ -175,7 +175,8 @@ theorem IsLinearStokesSolution.norm_sq_convolutionLp_add_integral_le
       K ((apply ℝ E (bE i)).compLp (F r)) :=
     compLpL_convolutionLp ENNReal.ofNat_ne_top k _ _
   simp only [hG, hFc] at e hY
-  have hn (r : ℝ) : ‖W r‖ = ‖K (w r : Lp E 2 (volume : Measure E))‖ := rfl
+  have hn (r : ℝ) : ‖W r‖ = ‖K (w r : Lp E 2 (volume : Measure E))‖ := by
+    rw [← Submodule.norm_coe, hWr]
   rw [hn, hn] at e
   linarith
 

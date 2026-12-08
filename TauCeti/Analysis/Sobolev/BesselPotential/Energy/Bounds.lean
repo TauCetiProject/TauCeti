@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.WeakLaplacianLp
-public import TauCeti.Analysis.Sobolev.BesselPotential.Energy
+public import TauCeti.Analysis.Sobolev.BesselPotential.Energy.Basic
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Analysis.Fourier.Laplacian.Symbol
 import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
@@ -15,6 +15,8 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 import TauCeti.Analysis.Sobolev.BesselPotential.TameProduct
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
+import TauCeti.MeasureTheory.Function.Lp.Linfty.Basic
+import TauCeti.MeasureTheory.Function.Lp.Postcomposition
 
 /-!
 # Bounds on the `Hˢ` energy of real fields
@@ -36,6 +38,14 @@ Two bounds on the `Hˢ` energies `TauCeti.besselEnergy` of real square-integrabl
   complexifications of `⟪e, f⟫` and `f`.
 
 These are the estimates of the nonlinear term `u ⊗ u` of the Navier–Stokes equations in `Hˢ`.
+
+## References
+
+* T. Kato and G. Ponce, *Commutator estimates and the Euler and Navier–Stokes equations*, Comm.
+  Pure Appl. Math. **41** (1988), 891–907.
+* J. Bedrossian and V. Vicol, *The Mathematical Analysis of the Incompressible Euler and
+  Navier–Stokes Equations: An Introduction*, Graduate Studies in Mathematics 225, American
+  Mathematical Society, 2022, Theorems 2.1 and 3.2, for the product estimate in `Hˢ`.
 -/
 
 public section
@@ -52,11 +62,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
   {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
 
-/-- The `H⁰` energy of the zero field vanishes, so does every energy. -/
-theorem besselEnergy_zero_right (s : ℝ) : besselEnergy s (0 : Lp X 2 (volume : Measure E)) = 0 := by
-  rw [← iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq]
-  simp
-
 /-- A field of vanishing energy of order `s ≥ 0` is zero. -/
 theorem eq_zero_of_besselEnergy_eq_zero {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (volume : Measure E)}
     (h : besselEnergy s f = 0) : f = 0 := by
@@ -65,16 +70,6 @@ theorem eq_zero_of_besselEnergy_eq_zero {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (vo
   exact eNorm_eq_zero.1 h₀
 
 /-! ### The `H²` energy and the Laplacian -/
-
-/-- A finite sum of postcompositions is the pointwise sum. -/
-private theorem sum_compLp_ae_eq {ι G H : Type*} [Fintype ι] [NormedAddCommGroup G]
-    [NormedSpace ℝ G] [NormedAddCommGroup H] [NormedSpace ℝ H] (M : ι → G →L[ℝ] H)
-    (W : Lp G 2 (volume : Measure E)) :
-    ⇑(∑ i, (M i).compLp W : Lp H 2 (volume : Measure E)) =ᵐ[volume] fun x ↦ ∑ i, M i (W x) := by
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ (M i).compLp W,
-    ae_all_iff.2 fun i ↦ (M i).coeFn_compLp W] with x h₁ h₂
-  rw [h₁, Finset.sum_apply]
-  exact Finset.sum_congr rfl fun i _ ↦ h₂ i
 
 /-- On the Fourier side the distributional Laplacian of a real field with an `L²` gradient and an
 `L²` Laplacian `g` is multiplication by `-(2π‖ξ‖)²`. -/
@@ -133,16 +128,6 @@ theorem besselEnergy_two_le [FiniteDimensional ℝ X] {f g : Lp X 2 (volume : Me
   exact key _
 
 /-! ### The tame product estimate -/
-
-/-- An `L²` function bounded almost everywhere by `M ≥ 0` is almost everywhere equal to an `L^∞`
-function of norm at most `M`. -/
-private theorem exists_ae_eq_norm_le {F : Type*} [NormedAddCommGroup F]
-    {w : Lp F 2 (volume : Measure E)} {M : ℝ} (hM : 0 ≤ M) (hw : ∀ᵐ x, ‖w x‖ ≤ M) :
-    ∃ g : Lp F ∞ (volume : Measure E), w =ᵐ[volume] g ∧ ‖g‖ ≤ M := by
-  have hm := memLp_top_of_bound (Lp.aestronglyMeasurable w) M hw
-  refine ⟨hm.toLp w, hm.coeFn_toLp.symm, Lp.norm_le_of_ae_bound_top hM ?_⟩
-  filter_upwards [hw, hm.coeFn_toLp] with x h₁ h₂
-  rwa [h₂]
 
 /-- The complexified component `⟪e, f⟫` of a real field `f` whose complexification lies in `Hˢ`
 lies in `Hˢ`, with norm at most that of `f` when `‖e‖ ≤ 1`. -/

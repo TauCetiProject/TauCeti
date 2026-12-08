@@ -21,6 +21,11 @@ the derivative falls on the kernel, `‖D(f ⋆[L] g)‖_p ≤ ‖L‖ ‖Df‖�
 turns convergence in `Lᵖ` into convergence in `W^{1,p}`. The constant is finite, so
 `g ↦ D(f ⋆[L] g)` is bounded on `Lᵖ`
 (`HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le`).
+
+For a real kernel `k` and a field `g` of continuous linear maps, the convolution along
+`precompR` of the scalar multiplication, in which form derivatives of convolutions with `k` are
+computed, is the plain convolution along the scalar multiplication
+(`TauCeti.convolution_precompR_lsmul`).
 -/
 
 public section
@@ -61,3 +66,20 @@ theorem HasCompactSupport.exists_eLpNorm_fderiv_convolution_left_le
     ((hf.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
       (hfc.fderiv ℝ)).eLpNorm_ne_top with K hK
   exact ⟨K, fun g hg ↦ hK ▸ hfc.eLpNorm_fderiv_convolution_left_le L hf hp hg⟩
+
+namespace TauCeti
+
+/-- Convolution of a real kernel with a field of continuous linear maps along `precompR` of the
+scalar multiplication, the form in which derivatives of convolutions are computed, is the
+convolution along the scalar multiplication of `E →L[ℝ] F`. -/
+theorem convolution_precompR_lsmul {G E F : Type*} [NormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (k : G → ℝ) (g : G → E →L[ℝ] F) :
+    k ⋆[(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompR E, μ] g = k ⋆[lsmul ℝ ℝ, μ] g := by
+  funext x
+  simp only [convolution_def]
+  refine integral_congr_ae (.of_forall fun t ↦ ?_)
+  ext v
+  simp only [precompR_apply, compL_apply, comp_apply, lsmul_apply, smul_apply]
+
+end TauCeti

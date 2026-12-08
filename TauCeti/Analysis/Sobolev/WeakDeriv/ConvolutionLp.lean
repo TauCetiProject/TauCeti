@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Convolution
+import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Convolution
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -37,16 +38,6 @@ open scoped Convolution ENNReal
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   {μ : Measure E} [μ.IsAddHaarMeasure] [μ.IsNegInvariant] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [CompleteSpace G] [μ.IsAddHaarMeasure]
-  [μ.IsNegInvariant] in
-/-- Convolution along the scalar multiplication on `E →L[ℝ] G` is convolution along the scalar
-multiplication of `G` after each argument: the two integrands agree. -/
-private theorem convolution_precompR_lsmul (k : E → ℝ) (g : E → E →L[ℝ] G) :
-    k ⋆[(lsmul ℝ ℝ : ℝ →L[ℝ] G →L[ℝ] G).precompR E, μ] g = k ⋆[lsmul ℝ ℝ, μ] g := by
-  funext x
-  rw [convolution_def, convolution_def]
-  rfl
 
 /-- **The weak derivative of a convolution.** If `f ∈ Lᵖ(E; G)`, `1 ≤ p < ∞`, has the weak
 derivative `D ∈ Lᵖ` on the whole space and `k` is an integrable real kernel, then the convolution

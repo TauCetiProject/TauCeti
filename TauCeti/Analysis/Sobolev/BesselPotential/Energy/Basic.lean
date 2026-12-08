@@ -9,9 +9,11 @@ public import Mathlib.Analysis.FunctionalSpaces.BesselPotentialSpace
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Complexification
 import TauCeti.Analysis.Distribution.SchwartzSpace.Conjugation
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Sobolev.BesselPotential.FourierWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.Sobolev.Homogeneous
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 
@@ -25,8 +27,9 @@ Let `E` be a finite-dimensional real inner product space with Lebesgue measure a
 `‖f‖²_{Hˢ} = ∫ (1 + ‖ξ‖²)^s ‖f̂(ξ)‖² dξ`
 
 (`TauCeti.besselEnergy`), computed through the complexification of `f` as in
-`TauCeti.Analysis.Sobolev.Homogeneous`. It is an extended real, infinite when `f ∉ Hˢ`, and it is
-the square of the norm of Mathlib's Bessel-potential space `Hˢ` with symbol `(1 + ‖ξ‖²)^{s/2}`.
+`TauCeti.Analysis.Sobolev.Homogeneous`. It is an extended real, infinite when `f ∉ Hˢ`. For
+`s ≥ 0` it is the square of the norm of Mathlib's Bessel-potential space `Hˢ` with symbol
+`(1 + ‖ξ‖²)^{s/2}` (`TauCeti.besselEnergy_eq_ofReal_norm_sq`).
 
 The weights `(1 + ‖ξ‖²)^s` are approximated from below by the bounded weights `φₙ(ξ)²` with
 
@@ -92,9 +95,7 @@ theorem gaussBesselSymbol_sq_le (s : ℝ) (n : ℕ) (ξ : E) :
         rw [gaussBesselSymbol]
         gcongr
         exact mul_le_of_le_one_right h₀ h₁
-    _ = (1 + ‖ξ‖ ^ 2) ^ s := by
-        rw [← rpow_natCast, ← rpow_mul (by positivity)]
-        norm_num
+    _ = (1 + ‖ξ‖ ^ 2) ^ s := rpow_div_two_sq (by positivity) s
 
 /-- The symbols are continuous. -/
 @[fun_prop]
@@ -111,6 +112,14 @@ theorem gaussBesselSymbol_mono (s : ℝ) (ξ : E) :
   simp only [gaussBesselSymbol]
   gcongr
 
+/-- The squared symbols, as extended reals, increase with `n`. -/
+theorem monotone_ofReal_gaussBesselSymbol_sq (s : ℝ) (ξ : E) :
+    Monotone fun n : ℕ ↦ ENNReal.ofReal (gaussBesselSymbol s n ξ ^ 2) := fun m n hmn ↦ by
+  dsimp only
+  gcongr
+  · exact gaussBesselSymbol_nonneg s m ξ
+  · exact gaussBesselSymbol_mono s ξ hmn
+
 /-- The squared symbols tend to the weight `(1 + ‖ξ‖²)^s`. -/
 theorem tendsto_gaussBesselSymbol_sq (s : ℝ) (ξ : E) :
     Tendsto (fun n : ℕ ↦ gaussBesselSymbol s n ξ ^ 2) atTop (𝓝 ((1 + ‖ξ‖ ^ 2) ^ s)) := by
@@ -122,10 +131,7 @@ theorem tendsto_gaussBesselSymbol_sq (s : ℝ) (ξ : E) :
     simpa using h.neg
   have h₂ := ((continuous_exp.tendsto 0).comp h₃).const_mul ((1 + ‖ξ‖ ^ 2) ^ (s / 2))
   simp only [exp_zero, mul_one] at h₂
-  have hlim : ((1 + ‖ξ‖ ^ 2) ^ (s / 2)) ^ 2 = (1 + ‖ξ‖ ^ 2) ^ s := by
-    rw [← rpow_natCast ((1 + ‖ξ‖ ^ 2) ^ (s / 2)) 2, ← rpow_mul (by positivity)]
-    norm_num
-  rw [← hlim]
+  rw [← rpow_div_two_sq (by positivity : (0 : ℝ) ≤ 1 + ‖ξ‖ ^ 2) s]
   exact (h₂.pow 2).congr fun n ↦ rfl
 
 end Symbol
@@ -141,6 +147,7 @@ def gaussBesselSchwartz (s : ℝ) (n : ℕ) : 𝓢(E, ℂ) :=
   SchwartzMap.smulLeftCLM ℂ (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ))
     (SchwartzMap.gaussian (re_inv_add_one_pos n))
 
+@[simp]
 theorem gaussBesselSchwartz_apply (s : ℝ) (n : ℕ) (ξ : E) :
     gaussBesselSchwartz s n ξ = (gaussBesselSymbol s n ξ : ℂ) := by
   have hg : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
@@ -211,21 +218,6 @@ theorem fourier_gaussBesselKernel (s : ℝ) (n : ℕ) :
 
 variable {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X] [CompleteSpace X]
 
-variable (E X) in
-/-- The complexification of real `L²` fields, `f ↦ f + 0 i`. -/
-abbrev complexificationLp : Lp X 2 (volume : Measure E) →ₗᵢ[ℝ]
-    Lp (WithLp 2 (Complexification X)) 2 (volume : Measure E) :=
-  (WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume
-
-omit [CompleteSpace X] in
-/-- The complexification of real `L²` fields is the postcomposition with the complexification
-map. -/
-theorem complexificationLp_eq_compLp (f : Lp X 2 (volume : Measure E)) :
-    complexificationLp E X f =
-      (WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.compLp f :=
-  Lp.ext (((WithLp.complexificationOfRealₗᵢ X).coeFn_compLpₗᵢ f).trans
-    ((WithLp.complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLp' f).symm)
-
 /-- The **`Hˢ` energy** `‖f‖²_{Hˢ} = ∫ (1 + ‖ξ‖²)^s ‖f̂(ξ)‖² dξ` of a real field `f ∈ L²`, computed
 through its complexification. It is infinite when `f ∉ Hˢ`. -/
 def besselEnergy (s : ℝ) (f : Lp X 2 (volume : Measure E)) : ℝ≥0∞ :=
@@ -239,16 +231,10 @@ theorem besselEnergy_def (s : ℝ) (f : Lp X 2 (volume : Measure E)) :
         (volume : Measure E)) ξ‖ₑ ^ 2 :=
   (rfl)
 
-/-- **Plancherel** in the form `‖f‖² = ∫ ‖f̂‖²`, as extended reals. -/
-private theorem enorm_sq_eq_lintegral_fourier {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℂ F] [CompleteSpace F] (f : Lp F 2 (volume : Measure E)) :
-    ‖f‖ₑ ^ 2 = ∫⁻ ξ, ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
-  simpa using Lp.eHomogeneousSobolevNorm_sq le_rfl f
-
 /-- The `H⁰` energy is the squared `L²` norm. -/
 theorem besselEnergy_zero (f : Lp X 2 (volume : Measure E)) : besselEnergy 0 f = ‖f‖ₑ ^ 2 := by
   rw [besselEnergy_def, ← LinearIsometry.eNorm_map (complexificationLp E X) f,
-    enorm_sq_eq_lintegral_fourier]
+    Lp.enorm_sq_eq_lintegral_fourier]
   simp
 
 /-- The energies increase with the order. -/
@@ -257,13 +243,6 @@ theorem besselEnergy_mono {s t : ℝ} (hst : s ≤ t) (f : Lp X 2 (volume : Meas
   refine lintegral_mono fun ξ ↦ ?_
   gcongr
   exact le_add_of_nonneg_right (by positivity)
-
-/-- The complexification commutes with convolution. -/
-private theorem complexificationLp_convolutionLp (k : E → ℝ) (f : Lp X 2 (volume : Measure E)) :
-    complexificationLp E X (convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume f) =
-      convolutionLp (p := 2) ENNReal.ofNat_ne_top k volume (complexificationLp E X f) := by
-  rw [complexificationLp_eq_compLp, complexificationLp_eq_compLp]
-  exact compLpL_convolutionLp ENNReal.ofNat_ne_top k _ f
 
 /-- **Plancherel for the smoothed Bessel kernels**: `‖kₙ ⋆ f‖₂² = ∫ φₙ(ξ)² ‖f̂(ξ)‖² dξ`. -/
 theorem ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ) (n : ℕ)
@@ -275,7 +254,7 @@ theorem ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ) (n : ℕ)
           (volume : Measure E)) ξ‖ₑ ^ 2 := by
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
     ← LinearIsometry.eNorm_map (complexificationLp E X), complexificationLp_convolutionLp,
-    enorm_sq_eq_lintegral_fourier]
+    Lp.enorm_sq_eq_lintegral_fourier]
   refine lintegral_congr_ae ?_
   filter_upwards [coeFn_fourier_convolutionLp (integrable_gaussBesselKernel (E := E) s n)
     (complexificationLp E X f)] with ξ hξ
@@ -299,10 +278,7 @@ theorem monotone_ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ)
       (‖convolutionLp (p := 2) ENNReal.ofNat_ne_top (gaussBesselKernel s n) volume f‖ ^ 2) := by
   intro m n hmn
   simp only [ofReal_norm_convolutionLp_gaussBesselKernel_sq]
-  refine lintegral_mono fun ξ ↦ ?_
-  gcongr
-  · exact gaussBesselSymbol_nonneg s m ξ
-  · exact gaussBesselSymbol_mono s ξ hmn
+  exact lintegral_mono fun ξ ↦ mul_le_mul_left (monotone_ofReal_gaussBesselSymbol_sq s ξ hmn) _
 
 /-- **The `Hˢ` energy is the supremum of the squared norms `‖kₙ ⋆ f‖₂²`.** -/
 theorem iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ)
@@ -313,17 +289,18 @@ theorem iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq (s : ℝ)
   simp only [ofReal_norm_convolutionLp_gaussBesselKernel_sq]
   rw [← lintegral_iSup' (fun n ↦ by fun_prop) (.of_forall fun ξ m n hmn ↦ by
     dsimp only
-    gcongr
-    · exact gaussBesselSymbol_nonneg s m ξ
-    · exact gaussBesselSymbol_mono s ξ hmn)]
+    exact mul_le_mul_left (monotone_ofReal_gaussBesselSymbol_sq s ξ hmn) _)]
   refine lintegral_congr fun ξ ↦ ?_
   rw [← ENNReal.iSup_mul]
   congr 1
-  refine tendsto_nhds_unique (tendsto_atTop_iSup fun m n hmn ↦ ?_)
+  exact tendsto_nhds_unique (tendsto_atTop_iSup (monotone_ofReal_gaussBesselSymbol_sq s ξ))
     ((ENNReal.continuous_ofReal.tendsto _).comp (tendsto_gaussBesselSymbol_sq s ξ))
-  gcongr
-  · exact gaussBesselSymbol_nonneg s m ξ
-  · exact gaussBesselSymbol_mono s ξ hmn
+
+/-- The `Hˢ` energy of the zero field vanishes, for every `s`. -/
+@[simp]
+theorem besselEnergy_zero_right (s : ℝ) : besselEnergy s (0 : Lp X 2 (volume : Measure E)) = 0 := by
+  rw [← iSup_ofReal_norm_convolutionLp_gaussBesselKernel_sq]
+  simp
 
 /-! ### The energies along the Sobolev scale -/
 
