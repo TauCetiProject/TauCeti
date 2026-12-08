@@ -7,69 +7,52 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Algebra.Group.Submonoid.Units
-public import TauCeti.Algebra.Ring.Idempotent.Units
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
 public import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
 public import TauCeti.RingTheory.Valuation.Pair
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Indicator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 
 /-!
 # The Iwasawa decomposition along an idempotent
 
-Let `e` be an idempotent of a ring `A`. The units commuting with `e` form the subgroup
-`(Submonoid.centralizer {e}).units` (for a coordinate projector of matrices, the block diagonal
-invertible matrices), and the units `1 + e y (1 - e)` form the range `N` of
+Let `ε` be an idempotent matrix over a commutative ring `k`, and `N` the range of
 `IsIdempotentElem.radicalHom` (for a full matrix algebra over a field, the unipotent radical of the
-parabolic subgroup stabilising the image of `e`).
-The centralizer normalises `N`, and for `h` in the centralizer and `u ∈ N` the diagonal blocks
-`e (h u) e + (1 - e) (h u) (1 - e)` recover `h`. So if `h u` has entries in a subring containing
-`e`, so has `h`.
+parabolic subgroup stabilising the image of `ε`). For a subring `O` of `k` containing the entries
+of `ε`, write `K` for `GL_n(O)` (the range of `Matrix.GeneralLinearGroup.map O.subtype`). If `h`
+commutes with `ε` and `u ∈ N`, then `h u ∈ K` forces `h ∈ K`; so for `g ∈ K N` the product `g h`
+lies in `K N` exactly when `h ∈ K`.
 
 For matrices over a field `F` with a subring `O` that is a valuation pair
-(`Subring.IsValuationPair`, for instance a valuation subring), write `K` for `GL_n(O)` (the range of
-`Matrix.GeneralLinearGroup.map O.subtype`) and `p_T = diagonal (T.indicator 1)` for the coordinate
-projector of a set `T` of coordinates. The **Iwasawa decomposition** says that every idempotent of
-the rank of `p_T` is `g p_T g⁻¹` for some `g ∈ K N` (`Subring.IsValuationPair.exists_semiconjBy`),
-and that every invertible matrix lies in `K N H`, with `H` the centralizer of `p_T`
+(`Subring.IsValuationPair`, for instance a valuation subring), let `p_T = diagonal (T.indicator 1)`
+be the coordinate projector of a set `T` of coordinates. The **Iwasawa decomposition** says that
+every idempotent of the rank of `p_T` is `g p_T g⁻¹` for some `g ∈ K N`
+(`Subring.IsValuationPair.exists_mem_mul_range_radicalHom_semiconjBy`), and that every invertible
+matrix lies in `K N H`, with `H = (Submonoid.centralizer {p_T}).units` the centralizer of `p_T`
 (`Subring.IsValuationPair.exists_mul_mem_mul_range_radicalHom`). The proof diagonalises the
-idempotent on both sides over `O` and conjugates it by an element of `N`.
+idempotent on both sides over `O`, permutes the coordinates
+(`TauCeti.exists_permutationGL_inv_mul_diagonal_indicator_mul`) and conjugates it by an element of
+`N` (`IsIdempotentElem.semiconjBy_radicalHom_sub`).
 
 ## Main results
 
-* `IsIdempotentElem.units_centralizer_le_normalizer`: the centralizer of `e` normalises the range of
-  `radicalHom`.
-* `IsIdempotentElem.mem_range_map_subtype_of_mul_mem`: for an idempotent `e` with entries in `O`,
-  `h` commuting with `e` and `u ∈ N`, if `h u` lies in `GL_n(O)` then so does `h`.
-* `IsIdempotentElem.mul_mem_mul_range_radicalHom_iff`: for an idempotent `e` with entries in `O`,
-  `g ∈ K N` and `h` commuting with `e`, `g h ∈ K N` exactly when `h ∈ K`.
-* `IsIdempotentElem.radicalHom_sub_eq_idempotentConjUnit` and
-  `IsIdempotentElem.semiconjBy_radicalHom_sub`: if the idempotents `e` and `f` have the same image
-  (`e f = f`, `f e = e`), then the unit `1 + e - f` of `TauCeti.idempotentConjUnit` lies in `N`
-  and conjugates `e` to `f`.
-* `IsIdempotentElem.isConj_mul_self_of_mem_range_radicalHom`: if `2` is invertible, every element
-  of `N` is conjugate to its square.
-* `TauCeti.rank_eq_of_mul_eq_of_mul_eq`: matrices `p`, `q` with `p q = q` and `q p = p` have the
-  same rank.
-* `TauCeti.exists_permutationGL_inv_mul_diagonal_indicator_mul`: coordinate projectors of equal
-  rank are conjugate by a permutation matrix.
-* `Subring.IsValuationPair.exists_semiconjBy` and
+* `IsIdempotentElem.mem_range_map_subtype_of_mul_mem`: for an idempotent `ε` with entries in `O`,
+  `h` commuting with `ε` and `u ∈ N`, if `h u` lies in `GL_n(O)` then so does `h`.
+* `IsIdempotentElem.mul_mem_mul_range_radicalHom_iff`: for an idempotent `ε` with entries in `O`,
+  `g ∈ K N` and `h` commuting with `ε`, `g h ∈ K N` exactly when `h ∈ K`.
+* `Subring.IsValuationPair.exists_mem_mul_range_radicalHom_semiconjBy` and
   `Subring.IsValuationPair.exists_mul_mem_mul_range_radicalHom`: the Iwasawa decomposition.
 
 ## References
 
-* The statements follow `New.blockDiagonalGroup`, `New.conj_mem_range_radicalHom`,
-  `New.mem_intGL_of_mul_radical`, `New.mul_mem_iwasawaSet_iff`, `New.semiconjBy_radicalHom_sub`,
-  `New.isConj_mul_self_of_mem_range_radicalHom`, `New.exists_mem_iwasawaSet_semiconjBy` and
-  `New.exists_mul_mem_iwasawaSet` in `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of the
-  community Riemann hypothesis repository
+* The statements follow `New.mem_intGL_of_mul_radical`, `New.mul_mem_iwasawaSet_iff`,
+  `New.exists_mem_iwasawaSet_semiconjBy` and `New.exists_mul_mem_iwasawaSet` in
+  `src/Lib/Adelic/TraceFormula/CoprimeFactors.lean` of the community Riemann hypothesis repository
   (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
-  descended from grh-lean, https://github.com/lsernau/grh-lean). Here the unipotent conjugator is
-  Tau Ceti's `TauCeti.idempotentConjUnit`, and the integral conjugator comes from a two-sided
-  diagonalisation and a permutation of coordinates instead of column spaces.
+  descended from grh-lean, https://github.com/lsernau/grh-lean). Here the integral conjugator comes
+  from a two-sided diagonalisation and a permutation of coordinates instead of column spaces.
 -/
 
 public section
@@ -81,57 +64,6 @@ open scoped Pointwise
 open TauCeti
 
 namespace IsIdempotentElem
-
-section Ring
-
-variable {A : Type*} [Ring A] {e : A}
-
-/-- An element commuting with `e` satisfies `e * (g * e) = g * e`. -/
-theorem mul_mul_eq_mul_of_commute (he : IsIdempotentElem e) {g : A} (hg : Commute g e) :
-    e * (g * e) = g * e := by
-  rw [← mul_assoc, ← hg.eq, mul_assoc, he.eq]
-
-/-- **The centralizer normalises the radical.** The units commuting with the idempotent `e`
-normalise the range of `he.radicalHom`. -/
-theorem units_centralizer_le_normalizer (he : IsIdempotentElem e) :
-    (Submonoid.centralizer {e}).units ≤ Subgroup.normalizer (he.radicalHom.range : Set Aˣ) := by
-  have h_conj {h u : Aˣ} (hh : h ∈ (Submonoid.centralizer {e}).units)
-      (hu : u ∈ he.radicalHom.range) :
-      h * u * h⁻¹ ∈ he.radicalHom.range := by
-    rw [he.mem_range_radicalHom_iff (k := ℕ)] at hu ⊢
-    have h_eq : ((h * u * h⁻¹ : Aˣ) : A) - 1 = h * ((u : A) - 1) * (h⁻¹ : Aˣ) := by
-      simp [mul_sub, sub_mul]
-    rw [h_eq]
-    exact mul_mem_upperBlocks_right (he.mul_mul_eq_mul_of_commute
-        (Submonoid.mem_units_centralizer_singleton_iff.1 (inv_mem hh)))
-      (mul_mem_upperBlocks_left
-        (he.mul_mul_eq_mul_of_commute (Submonoid.mem_units_centralizer_singleton_iff.1 hh)) hu)
-  refine fun h hh ↦ Subgroup.mem_normalizer_iff.2 fun u ↦ ⟨h_conj hh, fun hu ↦ ?_⟩
-  simpa [mul_assoc] using h_conj (inv_mem hh) hu
-
-/-- For `h` commuting with the idempotent `e` and `u` in the range of `he.radicalHom`, the two
-diagonal blocks of `h u` add up to `h`. -/
-theorem mul_mul_add_mul_mul_of_mem_range (he : IsIdempotentElem e) {h u : Aˣ}
-    (hh : h ∈ (Submonoid.centralizer {e}).units) (hu : u ∈ he.radicalHom.range) :
-    e * ((h * u : Aˣ) : A) * e + (1 - e) * ((h * u : Aˣ) : A) * (1 - e) = h := by
-  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp ((he.mem_range_radicalHom_iff (k := ℕ)).1 hu)
-  have h_comm : (h : A) * e = e * h := (Submonoid.mem_units_centralizer_singleton_iff.1 hh).eq
-  have h_fix : (u : A) * e = e := by linear_combination (norm := noncomm_ring) h_right
-  have h_first : e * ((h : A) * u) * e = h * e := by
-    rw [mul_assoc, mul_assoc, h_fix, h_comm, ← mul_assoc, he.eq]
-  have h_second : (1 - e) * ((h : A) * u) = h * (1 - e) := by
-    linear_combination (norm := noncomm_ring) h_comm * (u : A) - (h : A) * h_left
-  rw [Units.val_mul, h_first, h_second, mul_assoc, he.one_sub.eq, ← mul_add, add_sub_cancel,
-    mul_one]
-
-/-- Let `S` be a subring containing the idempotent `e`, `h` a unit commuting with `e` and `u` in the
-range of `he.radicalHom`. If `h u` lies in `S`, so does `h`. -/
-theorem val_mem_of_mul_mem (he : IsIdempotentElem e) {S : Subring A} (heS : e ∈ S) {h u : Aˣ}
-    (hh : h ∈ (Submonoid.centralizer {e}).units) (hu : u ∈ he.radicalHom.range)
-    (hhu : ((h * u : Aˣ) : A) ∈ S) : (h : A) ∈ S := by
-  have h_compl : 1 - e ∈ S := sub_mem (one_mem S) heS
-  rw [← he.mul_mul_add_mul_mul_of_mem_range hh hu]
-  apply_rules [add_mem, mul_mem]
 
 /-- **Integrality of the block diagonal factor.** Let `ε` be an idempotent matrix with entries in
 the subring `O`, `h` an invertible matrix commuting with `ε` and `u` in the range of
@@ -177,88 +109,19 @@ theorem mul_mem_mul_range_radicalHom_iff {k n : Type*} [CommRing k] [Fintype n] 
   rw [h_quot]
   exact mul_mem (inv_mem ha) ha'
 
-/-- If the idempotents `e` and `f` have the same image (`e f = f` and `f e = e`), then
-`he.radicalHom (ofAdd (e - f))` is the unit `1 + e - f` of `TauCeti.idempotentConjUnit`. -/
-theorem radicalHom_sub_eq_idempotentConjUnit (he : IsIdempotentElem e) {f : A} (hef : e * f = f)
-    (hfe : f * e = e) : he.radicalHom (ofAdd (e - f)) = idempotentConjUnit e f hef hfe := by
-  have h_mem : e - f ∈ upperBlocks ℕ e :=
-    mem_upperBlocks_iff.2 ⟨by rw [mul_sub, he.eq, hef], by rw [sub_mul, he.eq, hfe, sub_self]⟩
-  ext
-  rw [he.coe_radicalHom_of_mem h_mem, coe_idempotentConjUnit, add_sub_assoc]
-
-/-- If the idempotents `e` and `f` have the same image (`e f = f` and `f e = e`), then the element
-`he.radicalHom (ofAdd (e - f))` of the radical of `e` conjugates `e` to `f`. -/
-theorem semiconjBy_radicalHom_sub (he : IsIdempotentElem e) {f : A} (hef : e * f = f)
-    (hfe : f * e = e) : SemiconjBy (he.radicalHom (ofAdd (e - f)) : A) e f := by
-  rw [SemiconjBy, he.radicalHom_sub_eq_idempotentConjUnit hef hfe, ← Units.mul_inv_eq_iff_eq_mul]
-  exact idempotentConjUnit_mul_mul_inv e f hef hfe
-
-/-- If `2` is invertible, every element `m` of the range of `he.radicalHom` is conjugate to `m * m`,
-by the unit `1 + e`. -/
-theorem isConj_mul_self_of_mem_range_radicalHom [Invertible (2 : A)] (he : IsIdempotentElem e)
-    {m : Aˣ} (hm : m ∈ he.radicalHom.range) : IsConj m (m * m) := by
-  set c : A := ⅟2
-  have h_two : e * c = c * e := ((Commute.ofNat_left 2 e).invOf_left).eq.symm
-  have h_half : c + c = 1 := by rw [← mul_two]; exact invOf_mul_self 2
-  have h_idem : e * e = e := he.eq
-  have h_mem : (m : A) - 1 ∈ upperBlocks ℕ e := (he.mem_range_radicalHom_iff (k := ℕ)).1 hm
-  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
-  have h_sq : ((m : A) - 1) * ((m : A) - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
-  -- `1 + e` has the inverse `1 - e / 2`, and with `m = 1 + z` both `(1 + e) m` and `m² (1 + e)`
-  -- equal `1 + e + 2 z`.
-  have h_inv : (1 + e) * (1 - c * e) = 1 := by
-    linear_combination (norm := noncomm_ring) -(h_two * e) - c * h_idem - h_half * e
-  have h_inv' : (1 - c * e) * (1 + e) = 1 := by
-    linear_combination (norm := noncomm_ring) -(c * h_idem) - h_half * e
-  have h_semiconj : (1 + e) * (m : A) = m * m * (1 + e) := by
-    linear_combination (norm := noncomm_ring) h_left - h_sq - ((m : A) + 1) * h_right
-  exact isConj_iff.2 ⟨⟨1 + e, 1 - c * e, h_inv, h_inv'⟩,
-    mul_inv_eq_iff_eq_mul.2 (Units.ext h_semiconj)⟩
-
-end Ring
-
 end IsIdempotentElem
 
 namespace Subring.IsValuationPair
 
 variable {F n : Type*} [Field F] [Fintype n] [DecidableEq n] {O : Subring F}
 
-omit [DecidableEq n] in
-/-- Two square matrices `p` and `q` with `p q = q` and `q p = p` (for idempotents, the same image)
-have the same rank. -/
-theorem _root_.TauCeti.rank_eq_of_mul_eq_of_mul_eq {R : Type*} [CommRing R] [StrongRankCondition R]
-    {p q : Matrix n n R} (hpq : p * q = q) (hqp : q * p = p) : p.rank = q.rank :=
-  le_antisymm (by simpa only [hqp] using rank_mul_le_left q p)
-    (by simpa only [hpq] using rank_mul_le_left p q)
-
-/-- Two coordinate projectors of equal rank are conjugate by a permutation matrix:
-`P⁻¹ (diagonal (s.indicator 1)) P = diagonal (T.indicator 1)` for some `P = permutationGL σ`. -/
-theorem _root_.TauCeti.exists_permutationGL_inv_mul_diagonal_indicator_mul {s T : Set n}
-    (h : (diagonal (s.indicator 1) : Matrix n n F).rank =
-      (diagonal (T.indicator 1) : Matrix n n F).rank) :
-    ∃ σ : Equiv.Perm n, (((permutationGL σ)⁻¹ : GL n F) : Matrix n n F) *
-      diagonal (s.indicator 1) * ((permutationGL σ : GL n F) : Matrix n n F) =
-        diagonal (T.indicator 1) := by
-  classical
-  have h_card : T.toFinset.card = s.toFinset.card := by
-    simpa [rank_diagonal, Set.indicator_apply, Fintype.card_subtype] using h.symm
-  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq _ _ h_card
-  have h_mem (i : n) : σ i ∈ s ↔ i ∈ T := by
-    rw [← Set.mem_toFinset, ← hσ, Finset.mem_map_equiv, Equiv.symm_apply_apply, Set.mem_toFinset]
-  refine ⟨σ, ?_⟩
-  -- Conjugation by the permutation matrix relabels the coordinates along `σ`.
-  simp only [← map_inv, permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
-    PEquiv.mul_toMatrix_toPEquiv, submatrix_submatrix, Function.comp_id, Function.id_comp,
-    Equiv.Perm.inv_def, Equiv.symm_symm, submatrix_diagonal_equiv]
-  refine congrArg diagonal (funext fun i ↦ ?_)
-  simp [Set.indicator_apply, h_mem]
-
 /-- **Iwasawa decomposition, for idempotents.** Let `O` be a valuation pair in the field `F` (for
 instance a valuation subring), `T` a set of coordinates with coordinate projector
 `p_T = diagonal (T.indicator 1)`, and `e` an idempotent matrix of the same rank as `p_T`. Then
 `e = g p_T g⁻¹` for some `g` in `GL_n(O) N`, with `N` the range of the `radicalHom` of `p_T`. -/
-theorem exists_semiconjBy (hO : O.IsValuationPair) {e : Matrix n n F} (he : IsIdempotentElem e)
-    {T : Set n} (hT : (diagonal (T.indicator 1) : Matrix n n F).rank = e.rank) :
+theorem exists_mem_mul_range_radicalHom_semiconjBy (hO : O.IsValuationPair)
+    {e : Matrix n n F} (he : IsIdempotentElem e) {T : Set n}
+    (hT : (diagonal (T.indicator 1) : Matrix n n F).rank = e.rank) :
     ∃ g ∈ ((GeneralLinearGroup.map (n := n) O.subtype).range : Set (GL n F)) *
         ((isIdempotentElem_diagonal_indicator_one (A := F) T).radicalHom.range : Set (GL n F)),
       SemiconjBy (g : Matrix n n F) (diagonal (T.indicator 1)) e := by
@@ -328,7 +191,7 @@ theorem exists_mul_mem_mul_range_radicalHom (hO : O.IsValuationPair) (T : Set n)
   have h_rank : (diagonal (T.indicator 1) : Matrix n n F).rank = e.rank := by
     rw [rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units g⁻¹),
       rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units g)]
-  obtain ⟨u, hu, hu_semiconj⟩ := hO.exists_semiconjBy he h_rank
+  obtain ⟨u, hu, hu_semiconj⟩ := hO.exists_mem_mul_range_radicalHom_semiconjBy he h_rank
   have hg : SemiconjBy ((g⁻¹ : GL n F) : Matrix n n F) e (diagonal (T.indicator 1)) := by
     simp [SemiconjBy, e, mul_assoc]
   exact ⟨g⁻¹ * u, Submonoid.mem_units_centralizer_singleton_iff.2 (hg.mul_left hu_semiconj),
