@@ -42,7 +42,8 @@ which Quillen's group completion compares `S` with `S⁻¹S`.
 ## Main results
 
 * `TauCeti.MonoidalActionCategory.loc_homMk_tensorHom_homMk`: the tensor product of represented
-  morphisms.
+  morphisms, and `TauCeti.MonoidalActionCategory.loc_whiskerLeft_homMk` and
+  `TauCeti.MonoidalActionCategory.loc_homMk_whiskerRight` for whiskering them.
 * `TauCeti.MonoidalActionCategory.inclusion_map_tensorHom_inclusion_map`: the inclusion
   `S × S ⥤ S⁻¹S` preserves the tensor product of morphisms.
 
@@ -69,35 +70,39 @@ open CategoryTheory MonoidalCategory MonoidalLeftAction
 
 namespace TauCeti.MonoidalActionCategory
 
-variable {S : Type u} [Category.{v} S] [MonoidalCategory S] [BraidedCategory S]
-
-private lemma whiskerRight_tensorμ_comp_tensorHom {t₁ t₂ s₁ s₂ p q r r' : S} (f₁ : t₁ ⟶ s₁)
-    (f₂ : t₂ ⟶ s₂) (φ : s₁ ⊗ p ⟶ r) (ψ : s₂ ⊗ q ⟶ r') :
-    (f₁ ⊗ₘ f₂) ▷ (p ⊗ q) ≫ tensorμ s₁ s₂ p q ≫ (φ ⊗ₘ ψ) =
-      tensorμ t₁ t₂ p q ≫ ((f₁ ▷ p ≫ φ) ⊗ₘ (f₂ ▷ q ≫ ψ)) := by
-  rw [tensorμ_natural_left_assoc, tensorHom_comp_tensorHom]
-
-private lemma leftUnitor_whiskerRight_comp_leftUnitor_comp_tensorHom {p q p' q' : S} (f : p ⟶ p')
-    (g : q ⟶ q') :
-    (λ_ (𝟙_ S)).hom ▷ (p ⊗ q) ≫ (λ_ (p ⊗ q)).hom ≫ (f ⊗ₘ g) =
-      tensorμ (𝟙_ S) (𝟙_ S) p q ≫ (((λ_ p).hom ≫ f) ⊗ₘ ((λ_ q).hom ≫ g)) := by
-  rw [tensor_left_unitality]
-  simp only [Category.assoc, hom_inv_whiskerRight_assoc, tensorHom_comp_tensorHom]
+variable {S : Type u} [Category.{v} S] [MonoidalCategory S]
 
 /-- The interchange morphism `(t ⊗ t') ⊙ₗ (x ⊗ y) ⟶ (t ⊙ₗ x) ⊗ (t' ⊙ₗ y)` for the diagonal
 action of `S` on `S × S`, given by `tensorμ` in each factor. -/
-def locTensorμ (t t' : S) (x y : S × S) : (t ⊗ t') ⊙ₗ (x ⊗ y) ⟶ (t ⊙ₗ x) ⊗ (t' ⊙ₗ y) :=
+def locTensorμ [BraidedCategory S] (t t' : S) (x y : S × S) :
+    (t ⊗ t') ⊙ₗ (x ⊗ y) ⟶ (t ⊙ₗ x) ⊗ (t' ⊙ₗ y) :=
   Prod.mkHom (tensorμ t t' x.1 y.1) (tensorμ t t' x.2 y.2)
 
 /-- The first factor of `locTensorμ t t' x y` is `tensorμ t t' x.1 y.1`. -/
 @[simp]
-lemma locTensorμ_fst (t t' : S) (x y : S × S) : (locTensorμ t t' x y).1 = tensorμ t t' x.1 y.1 :=
+lemma locTensorμ_fst [BraidedCategory S] (t t' : S) (x y : S × S) :
+    (locTensorμ t t' x y).1 = tensorμ t t' x.1 y.1 :=
   (rfl)
 
 /-- The second factor of `locTensorμ t t' x y` is `tensorμ t t' x.2 y.2`. -/
 @[simp]
-lemma locTensorμ_snd (t t' : S) (x y : S × S) : (locTensorμ t t' x y).2 = tensorμ t t' x.2 y.2 :=
+lemma locTensorμ_snd [BraidedCategory S] (t t' : S) (x y : S × S) :
+    (locTensorμ t t' x y).2 = tensorμ t t' x.2 y.2 :=
   (rfl)
+
+/-- Rewrites a factor of a composite in `S × S` built from the diagonal action of `S`, `⊗ₘ`, the
+structure isomorphisms and `locTensorμ` into the corresponding composite in `S`, so that the
+identities of `TauCeti.CategoryTheory.Monoidal.Braided.TensorMu` apply. The coherence proofs below
+use it on both factors after `loc_homMk_eq_homMk_iff`. -/
+local macro "simp_loc_factors" : tactic => `(tactic|
+  simp only [Category.assoc, prod_comp, locTensorμ_fst, locTensorμ_snd, prodMonoidal_tensorHom,
+    prodMonoidal_associator, Iso.prod_hom, prod_actionHomRight, selfLeftAction_actionHomRight,
+    prod_actionUnitIso_hom, selfLeftAction_actionUnitIso, prod_actionAssocIso_hom,
+    selfLeftAction_actionAssocIso, Functor.Monoidal.μIso_hom, tensor_μ])
+
+section Braided
+
+variable [BraidedCategory S]
 
 /-- The tensor product of morphisms of `S⁻¹S`: the morphisms represented by `(t, φ)` and
 `(t', ψ)` give the morphism represented by `(t ⊗ t', locTensorμ ≫ (φ ⊗ ψ))`. This is the tensor
@@ -155,6 +160,22 @@ lemma loc_whiskerLeft_def (x : Loc S S) {y y' : Loc S S} (g : y ⟶ y') : x ◁ 
 lemma loc_whiskerRight_def {x x' : Loc S S} (f : x ⟶ x') (y : Loc S S) : f ▷ y = f ⊗ₘ 𝟙 y :=
   (rfl)
 
+/-- Whiskering on the left by `x` the morphism of `S⁻¹S` represented by `(t, ψ)` gives the morphism
+represented by `(𝟙_ S ⊗ t, locTensorμ (𝟙_ S) t x y ≫ (λ ⊗ ψ))`. -/
+@[simp]
+lemma loc_whiskerLeft_homMk (x : Loc S S) {y y' : Loc S S} (t : S) (ψ : t ⊙ₗ y.of ⟶ y'.of) :
+    x ◁ homMk t ψ = homMk (x := x ⊗ y) (y := x ⊗ y') (𝟙_ S ⊗ t)
+      (locTensorμ (𝟙_ S) t x.of y.of ≫ ((λₗ x.of).hom ⊗ₘ ψ)) := by
+  rw [loc_whiskerLeft_def, id_eq_homMk, loc_homMk_tensorHom_homMk]
+
+/-- Whiskering on the right by `y` the morphism of `S⁻¹S` represented by `(t, φ)` gives the
+morphism represented by `(t ⊗ 𝟙_ S, locTensorμ t (𝟙_ S) x y ≫ (φ ⊗ λ))`. -/
+@[simp]
+lemma loc_homMk_whiskerRight {x x' : Loc S S} (t : S) (φ : t ⊙ₗ x.of ⟶ x'.of) (y : Loc S S) :
+    homMk t φ ▷ y = homMk (x := x ⊗ y) (y := x' ⊗ y) (t ⊗ 𝟙_ S)
+      (locTensorμ t (𝟙_ S) x.of y.of ≫ (φ ⊗ₘ (λₗ y.of).hom)) := by
+  rw [loc_whiskerRight_def, id_eq_homMk, loc_homMk_tensorHom_homMk]
+
 /-- The associator of `S⁻¹S` is the image of the associator of `S × S`. -/
 @[simp]
 lemma loc_associator_hom (x y z : Loc S S) :
@@ -193,13 +214,8 @@ lemma inclusion_map_tensorHom_inclusion_map {x x' y y' : S × S} (f : x ⟶ x') 
     (inclusion S (S × S)).map f ⊗ₘ (inclusion S (S × S)).map g =
       (inclusion S (S × S)).map (f ⊗ₘ g) := by
   rw [inclusion_map, inclusion_map, inclusion_map, loc_homMk_tensorHom_homMk]
-  refine (loc_homMk_eq_homMk_iff _ _).2 ⟨λ_ (𝟙_ S), ?_, ?_⟩
-  · simp only [prod_actionUnitIso_hom, selfLeftAction_actionUnitIso, prodMonoidal_tensorHom,
-      prod_comp, locTensorμ_fst]
-    exact leftUnitor_whiskerRight_comp_leftUnitor_comp_tensorHom f.1 g.1
-  · simp only [prod_actionUnitIso_hom, selfLeftAction_actionUnitIso, prodMonoidal_tensorHom,
-      prod_comp, locTensorμ_snd]
-    exact leftUnitor_whiskerRight_comp_leftUnitor_comp_tensorHom f.2 g.2
+  refine (loc_homMk_eq_homMk_iff _ _).2 ⟨λ_ (𝟙_ S), ?_, ?_⟩ <;> simp_loc_factors <;>
+  exact leftUnitor_whiskerRight_comp_leftUnitor_comp_tensorHom _ _
 
 /-- The componentwise tensor product makes `S⁻¹S` a monoidal category. -/
 instance : MonoidalCategory (Loc S S) := .ofTensorHom
@@ -217,10 +233,7 @@ instance : MonoidalCategory (Loc S S) := .ofTensorHom
     induction g₂ using hom_induction with | homMk s₂ ψ₂ => ?_
     simp only [loc_homMk_tensorHom_homMk, homMk_comp_homMk]
     refine (loc_homMk_eq_homMk_iff _ _).2
-      ⟨Functor.Monoidal.μIso (tensor S) (s₁, s₂) (t₁, t₂), ?_, ?_⟩ <;>
-    simp only [Functor.Monoidal.μIso_hom, tensor_μ, prod_comp, locTensorμ_fst, locTensorμ_snd,
-      prodMonoidal_tensorHom, prod_actionAssocIso_hom, selfLeftAction_actionAssocIso,
-      prod_actionHomRight, selfLeftAction_actionHomRight] <;>
+      ⟨Functor.Monoidal.μIso (tensor S) (s₁, s₂) (t₁, t₂), ?_, ?_⟩ <;> simp_loc_factors <;>
     exact tensorμ_whiskerRight_comp_tensorμ_comp_tensorHom _ _ _ _)
   (associator_naturality := fun f₁ f₂ f₃ ↦ by
     induction f₁ using hom_induction with | homMk t₁ φ₁ => ?_
@@ -228,29 +241,21 @@ instance : MonoidalCategory (Loc S S) := .ofTensorHom
     induction f₃ using hom_induction with | homMk t₃ φ₃ => ?_
     simp only [loc_homMk_tensorHom_homMk, loc_associator_hom, homMk_comp_inclusion_map,
       inclusion_map_comp_homMk]
-    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨α_ t₁ t₂ t₃, ?_, ?_⟩ <;>
-    simp only [Category.assoc, prod_comp, locTensorμ_fst, locTensorμ_snd, prodMonoidal_tensorHom,
-      prod_actionHomRight, selfLeftAction_actionHomRight, prodMonoidal_associator] <;>
+    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨α_ t₁ t₂ t₃, ?_, ?_⟩ <;> simp_loc_factors <;>
     exact associator_whiskerRight_comp_whiskerLeft_associator_comp_tensorμ _ _ _)
   (leftUnitor_naturality := fun f ↦ by
     induction f using hom_induction with | homMk t φ => ?_
     rw [id_eq_homMk]
     simp only [loc_homMk_tensorHom_homMk, loc_leftUnitor_hom, homMk_comp_inclusion_map,
       inclusion_map_comp_homMk]
-    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨λ_ t, ?_, ?_⟩ <;>
-    simp only [Category.assoc, prod_comp, locTensorμ_fst, locTensorμ_snd, prodMonoidal_tensorHom,
-      prod_actionHomRight, selfLeftAction_actionHomRight, prod_actionUnitIso_hom,
-      selfLeftAction_actionUnitIso] <;>
+    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨λ_ t, ?_, ?_⟩ <;> simp_loc_factors <;>
     exact leftUnitor_whiskerRight_comp_whiskerLeft_leftUnitor_comp _)
   (rightUnitor_naturality := fun f ↦ by
     induction f using hom_induction with | homMk t φ => ?_
     rw [id_eq_homMk]
     simp only [loc_homMk_tensorHom_homMk, loc_rightUnitor_hom, homMk_comp_inclusion_map,
       inclusion_map_comp_homMk]
-    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨ρ_ t, ?_, ?_⟩ <;>
-    simp only [Category.assoc, prod_comp, locTensorμ_fst, locTensorμ_snd, prodMonoidal_tensorHom,
-      prod_actionHomRight, selfLeftAction_actionHomRight, prod_actionUnitIso_hom,
-      selfLeftAction_actionUnitIso] <;>
+    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨ρ_ t, ?_, ?_⟩ <;> simp_loc_factors <;>
     exact rightUnitor_whiskerRight_comp_whiskerLeft_rightUnitor_comp _)
   (pentagon := fun w x y z ↦ by
     simp only [loc_associator_hom, id_eq_inclusion_map, inclusion_map_tensorHom_inclusion_map,
@@ -300,36 +305,31 @@ lemma inclusion_η : Functor.OplaxMonoidal.η (inclusion S (S × S)) = 𝟙 _ :=
 lemma inclusion_δ (x y : S × S) : Functor.OplaxMonoidal.δ (inclusion S (S × S)) x y = 𝟙 _ :=
   (rfl)
 
-end TauCeti.MonoidalActionCategory
+end Braided
 
-namespace TauCeti.MonoidalActionCategory
+section Symmetric
 
-variable {S : Type u} [Category.{v} S] [MonoidalCategory S] [SymmetricCategory S]
+variable [SymmetricCategory S]
+
+/-- The tensor product of morphisms of `S⁻¹S` commutes with the image of the componentwise
+symmetry of `S × S` under the inclusion. This is the naturality, in both variables at once, of the
+symmetry of `S⁻¹S` defined below. -/
+lemma loc_tensorHom_comp_inclusion_map_braiding {x x' y y' : Loc S S} (f : x ⟶ x')
+    (g : y ⟶ y') :
+    (f ⊗ₘ g) ≫ (inclusion S (S × S)).map ((β_ x'.of.1 y'.of.1).prod (β_ x'.of.2 y'.of.2)).hom =
+      (inclusion S (S × S)).map ((β_ x.of.1 y.of.1).prod (β_ x.of.2 y.of.2)).hom ≫ (g ⊗ₘ f) := by
+  induction f using hom_induction with | homMk t φ => ?_
+  induction g using hom_induction with | homMk t' ψ => ?_
+  simp only [loc_homMk_tensorHom_homMk, homMk_comp_inclusion_map, inclusion_map_comp_homMk]
+  refine (loc_homMk_eq_homMk_iff _ _).2 ⟨β_ _ _, ?_, ?_⟩ <;> simp_loc_factors <;>
+  exact braiding_whiskerRight_comp_whiskerLeft_braiding_comp_tensorμ _ _
 
 /-- The symmetry of `S⁻¹S`: the image of the componentwise symmetry
 `(a, b) ⊗ (a', b') ≅ (a', b') ⊗ (a, b)` of `S × S`. -/
 instance : SymmetricCategory (Loc S S) where
   braiding x y := (inclusion S (S × S)).mapIso ((β_ x.of.1 y.of.1).prod (β_ x.of.2 y.of.2))
-  braiding_naturality_right x y z g := by
-    induction g using hom_induction with | homMk t ψ => ?_
-    rw [loc_whiskerLeft_def, loc_whiskerRight_def, id_eq_homMk]
-    simp only [loc_homMk_tensorHom_homMk, Functor.mapIso_hom, homMk_comp_inclusion_map,
-      inclusion_map_comp_homMk]
-    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨β_ _ _, ?_, ?_⟩ <;>
-    simp only [Category.assoc, prod_comp, locTensorμ_fst, locTensorμ_snd, prodMonoidal_tensorHom,
-      prod_actionHomRight, selfLeftAction_actionHomRight, prod_actionUnitIso_hom,
-      selfLeftAction_actionUnitIso, Iso.prod_hom] <;>
-    exact braiding_whiskerRight_comp_whiskerLeft_braiding_comp_tensorμ _ _
-  braiding_naturality_left f z := by
-    induction f using hom_induction with | homMk t φ => ?_
-    rw [loc_whiskerLeft_def, loc_whiskerRight_def, id_eq_homMk]
-    simp only [loc_homMk_tensorHom_homMk, Functor.mapIso_hom, homMk_comp_inclusion_map,
-      inclusion_map_comp_homMk]
-    refine (loc_homMk_eq_homMk_iff _ _).2 ⟨β_ _ _, ?_, ?_⟩ <;>
-    simp only [Category.assoc, prod_comp, locTensorμ_fst, locTensorμ_snd, prodMonoidal_tensorHom,
-      prod_actionHomRight, selfLeftAction_actionHomRight, prod_actionUnitIso_hom,
-      selfLeftAction_actionUnitIso, Iso.prod_hom] <;>
-    exact braiding_whiskerRight_comp_whiskerLeft_braiding_comp_tensorμ _ _
+  braiding_naturality_right x _ _ g := loc_tensorHom_comp_inclusion_map_braiding (𝟙 x) g
+  braiding_naturality_left f z := loc_tensorHom_comp_inclusion_map_braiding f (𝟙 z)
   hexagon_forward x y z := by
     simp only [loc_associator_hom, Functor.mapIso_hom, loc_whiskerLeft_def, loc_whiskerRight_def,
       id_eq_inclusion_map, inclusion_map_tensorHom_inclusion_map, ← Functor.map_comp]
@@ -365,5 +365,7 @@ lemma loc_braiding_inv (x y : Loc S S) :
     (β_ x y).inv =
       (inclusion S (S × S)).map (Prod.mkHom (β_ x.of.1 y.of.1).inv (β_ x.of.2 y.of.2).inv) :=
   (rfl)
+
+end Symmetric
 
 end TauCeti.MonoidalActionCategory

@@ -12,7 +12,9 @@ public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 
 In a braided monoidal category `C`, Mathlib's `tensorμ X₁ X₂ Y₁ Y₂ :
 (X₁ ⊗ X₂) ⊗ (Y₁ ⊗ Y₂) ⟶ (X₁ ⊗ Y₁) ⊗ (X₂ ⊗ Y₂)` is the tensorator making the tensor product
-`C × C ⥤ C` a monoidal functor; its associativity and unitality are
+`C × C ⥤ C` a monoidal functor; its naturality, associativity and unitality are
+`CategoryTheory.MonoidalCategory.tensorμ_natural_left`,
+`CategoryTheory.MonoidalCategory.tensor_left_unitality`,
 `CategoryTheory.MonoidalCategory.tensor_associativity`,
 `CategoryTheory.MonoidalCategory.associator_monoidal`,
 `CategoryTheory.MonoidalCategory.leftUnitor_monoidal` and
@@ -44,6 +46,27 @@ namespace TauCeti
 section Braided
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+
+/-- Naturality of `tensorμ` in `t₁` and `t₂`, followed by morphisms `φ : s₁ ⊗ p ⟶ r` and
+`ψ : s₂ ⊗ q ⟶ r'`: applying `f₁ ⊗ f₂` before interchanging is interchanging and then precomposing
+`φ` and `ψ` with `f₁ ▷ p` and `f₂ ▷ q`. -/
+@[reassoc]
+theorem whiskerRight_tensorμ_comp_tensorHom {t₁ t₂ s₁ s₂ p q r r' : C} (f₁ : t₁ ⟶ s₁)
+    (f₂ : t₂ ⟶ s₂) (φ : s₁ ⊗ p ⟶ r) (ψ : s₂ ⊗ q ⟶ r') :
+    (f₁ ⊗ₘ f₂) ▷ (p ⊗ q) ≫ tensorμ s₁ s₂ p q ≫ (φ ⊗ₘ ψ) =
+      tensorμ t₁ t₂ p q ≫ ((f₁ ▷ p ≫ φ) ⊗ₘ (f₂ ▷ q ≫ ψ)) := by
+  rw [tensorμ_natural_left_assoc, tensorHom_comp_tensorHom]
+
+/-- Left unitality of `tensorμ` followed by morphisms `f : p ⟶ p'` and `g : q ⟶ q'`: removing the
+units from `(𝟙_ C ⊗ 𝟙_ C) ⊗ (p ⊗ q)` and applying `f ⊗ g` is interchanging, removing the unit in
+each factor, and applying `f ⊗ g`. -/
+@[reassoc]
+theorem leftUnitor_whiskerRight_comp_leftUnitor_comp_tensorHom {p q p' q' : C} (f : p ⟶ p')
+    (g : q ⟶ q') :
+    (λ_ (𝟙_ C)).hom ▷ (p ⊗ q) ≫ (λ_ (p ⊗ q)).hom ≫ (f ⊗ₘ g) =
+      tensorμ (𝟙_ C) (𝟙_ C) p q ≫ (((λ_ p).hom ≫ f) ⊗ₘ ((λ_ q).hom ≫ g)) := by
+  rw [tensor_left_unitality]
+  simp only [Category.assoc, hom_inv_whiskerRight_assoc, tensorHom_comp_tensorHom]
 
 /-- Associativity of `tensorμ` followed by morphisms `φᵢ : tᵢ ⊗ pᵢ ⟶ qᵢ` and
 `ψᵢ : sᵢ ⊗ qᵢ ⟶ rᵢ`: interchanging `(s₁ ⊗ s₂) ⊗ (t₁ ⊗ t₂)` and then `(s₁ ⊗ t₁) ⊗ (s₂ ⊗ t₂)` with
