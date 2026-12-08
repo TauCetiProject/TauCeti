@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
-public import TauCeti.Algebra.Cluster.OneExchange.Intersection
+public import TauCeti.Algebra.Ring.Subsemiring.LaurentAdjoin
 
 /-!
 # Laurent adjunction in based charts
 
 Normalized monomials act by conjugation on any subalgebra defined by monomial support.
 Adjoining one invertible monomial extends the allowed exponents by all multiples of
-its exponent. In particular a chart can be viewed as a skew Laurent semiring in a
-selected coordinate, with the other chart monomials as coefficients.
+its exponent. These lemmas are used to present a seed chart as a Laurent extension in
+`TauCeti.Algebra.Cluster.Seed.OneExchange`.
 -/
 
 public section
@@ -52,14 +52,17 @@ theorem laurentAdjoin_toSubsemiring_subalgebra (M : BasedChart u Λ B)
   let A : Subalgebra R B :=
     { C.laurentAdjoin (M.monomial e) with
       algebraMap_mem' := fun r ↦ C.le_laurentAdjoin _ ((M.subalgebra N).algebraMap_mem r) }
+  -- `A` has the same carrier as `C.laurentAdjoin (M.monomial e)`.
+  have mem_A {b : B} : b ∈ A ↔ b ∈ C.laurentAdjoin (M.monomial e) := Iff.rfl
   refine le_antisymm (C.laurentAdjoin_le_iff.mpr ⟨?_, ?_, ?_⟩) ?_
   · have hN : M.subalgebra N ≤ M.subalgebra (N ⊔ (AddSubgroup.zmultiples e).toAddSubmonoid) := by
       rw [subalgebra_eq_adjoin, subalgebra_eq_adjoin]
       exact Algebra.adjoin_mono (Set.image_mono (SetLike.coe_subset_coe.mpr le_sup_left))
-    exact hN
-  · exact M.monomial_mem_subalgebra
-      (AddSubmonoid.mem_sup.mpr ⟨0, zero_mem _, e, AddSubgroup.mem_zmultiples _, zero_add _⟩)
-  · rw [M.val_inv_monomial]
+    exact fun b hb ↦ Subalgebra.mem_toSubsemiring.mpr (hN (Subalgebra.mem_toSubsemiring.mp hb))
+  · exact Subalgebra.mem_toSubsemiring.mpr (M.monomial_mem_subalgebra
+      (AddSubmonoid.mem_sup.mpr ⟨0, zero_mem _, e, AddSubgroup.mem_zmultiples _, zero_add _⟩))
+  · refine Subalgebra.mem_toSubsemiring.mpr ?_
+    rw [M.val_inv_monomial]
     apply Subalgebra.smul_mem _ (M.monomial_mem_subalgebra _) _
     exact AddSubmonoid.mem_sup.mpr ⟨0, zero_mem _, -e,
       (AddSubgroup.zmultiples e).neg_mem (AddSubgroup.mem_zmultiples e), zero_add _⟩
@@ -74,8 +77,9 @@ theorem laurentAdjoin_toSubsemiring_subalgebra (M : BasedChart u Λ B)
     obtain ⟨r, hr⟩ := M.exists_val_monomial_zpow e n
     have hn : (M.monomial (n • e) : B) ∈ A :=
       (A.toSubmodule.smul_mem_iff_of_isUnit r.isUnit).mp
-        (hr ▸ C.zpow_mem_laurentAdjoin (x := M.monomial e) n)
-    exact A.mul_mem (C.le_laurentAdjoin _ (M.monomial_mem_subalgebra hb)) hn
-  exact h
+        (mem_A.mpr (hr ▸ C.zpow_mem_laurentAdjoin (x := M.monomial e) n))
+    exact A.mul_mem (mem_A.mpr (C.le_laurentAdjoin _ (Subalgebra.mem_toSubsemiring.mpr
+      (M.monomial_mem_subalgebra hb)))) hn
+  exact fun b hb ↦ mem_A.mp (h (Subalgebra.mem_toSubsemiring.mp hb))
 
 end TauCeti.BasedChart
