@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
 import TauCeti.RepresentationTheory.Dual
+import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Fixed vectors of the smooth dual
@@ -40,21 +41,24 @@ variable (U : OpenSubgroup G) [CompactSpace U] (hU : TauCeti.HasUnitProOrder A U
 private def smoothDualInvariantsEquivAlgebraic :
     invariants (V := ρ.dual.smoothVectors.toSubmodule)
         (ρ.smoothDual.comp U.toSubgroup.subtype) ≃ₗ[A]
-      (dual (ρ.comp U.toSubgroup.subtype)).invariants := by
-  simpa only [dual_comp] using ρ.dual.smoothVectorsInvariantsEquiv U
+      (dual (ρ.comp U.toSubgroup.subtype)).invariants :=
+  ρ.dual.smoothVectorsInvariantsEquiv U ≪≫ₗ
+    LinearEquiv.ofEq _ _ (by rw [dual_comp])
 
 omit [IsSmooth ρ] [CompactSpace U] in
 private theorem smoothDualInvariantsEquivAlgebraic_apply
     (f : invariants (V := ρ.dual.smoothVectors.toSubmodule)
       (ρ.smoothDual.comp U.toSubgroup.subtype)) :
     (ρ.smoothDualInvariantsEquivAlgebraic U f).val = f.val.val := by
-  simp only [smoothDualInvariantsEquivAlgebraic, smoothVectorsInvariantsEquiv_apply]
+  simp only [smoothDualInvariantsEquivAlgebraic, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, smoothVectorsInvariantsEquiv_apply]
 
 omit [IsSmooth ρ] [CompactSpace U] in
 private theorem smoothDualInvariantsEquivAlgebraic_symm_apply
     (f : (dual (ρ.comp U.toSubgroup.subtype)).invariants) :
     ((ρ.smoothDualInvariantsEquivAlgebraic U).symm f).val.val = f.val := by
-  simp only [smoothDualInvariantsEquivAlgebraic, smoothVectorsInvariantsEquiv_symm_apply]
+  simp only [smoothDualInvariantsEquivAlgebraic, LinearEquiv.symm_trans_apply,
+    smoothVectorsInvariantsEquiv_symm_apply, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
 
 /-- For a smooth representation and a compact open subgroup `U` of pro-order invertible in the
 coefficient ring, restriction identifies the `U`-fixed smooth functionals with the dual of the
@@ -85,7 +89,8 @@ theorem smoothDualInvariantsEquiv_apply
 /-- The forward comparison is the restriction of the underlying functional to fixed vectors.
 This whole-functional rule is not a simp rule, so it does not preempt naturality rewrites. -/
 theorem smoothDualInvariantsEquiv_apply_eq_dualRestrict
-    (f : invariants (ρ.smoothDual.comp U.toSubgroup.subtype)) :
+    (f : invariants (V := ρ.dual.smoothVectors.toSubmodule)
+      (ρ.smoothDual.comp U.toSubgroup.subtype)) :
     ρ.smoothDualInvariantsEquiv U hU f =
       (invariants (ρ.comp U.toSubgroup.subtype)).dualRestrict f.val.val := by
   ext v
@@ -136,12 +141,14 @@ theorem IntertwiningMap.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap
       simp
 
 variable {W : Type*} [AddCommGroup W] [Module A W]
-  {σ : Representation A G W} [IsSmooth σ] in
+  {σ : Representation A G W} in
 /-- Over a commutative ring, fixed smooth functionals lift exactly when the algebraic dual
 of the map on fixed vectors is surjective. The subgroup is compact open of unit pro-order. -/
 theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_iff_dualMap_surjective
-    (f : IntertwiningMap ρ σ) :
-    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap) ↔
+    [IsSmooth ρ] [IsSmooth σ] [CompactSpace U] (f : IntertwiningMap ρ σ)
+    (hU : TauCeti.HasUnitProOrder A U) :
+    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap
+      (V := σ.dual.smoothVectors.toSubmodule) (W := ρ.dual.smoothVectors.toSubmodule)) ↔
       Function.Surjective (f.res U.toSubgroup.subtype).invariantsMap.dualMap := by
   constructor
   · intro hs l
@@ -172,7 +179,8 @@ injective, at a compact open subgroup of invertible pro-order. -/
 theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_iff_invariantsMap_injective
     (f : IntertwiningMap ρ σ) (U : OpenSubgroup G) [CompactSpace U]
     (hU : TauCeti.HasUnitProOrder k U) :
-    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap) ↔
+    Function.Surjective ((f.smoothDualMap.res U.toSubgroup.subtype).invariantsMap
+      (V := σ.dual.smoothVectors.toSubmodule) (W := ρ.dual.smoothVectors.toSubmodule)) ↔
       Function.Injective (f.res U.toSubgroup.subtype).invariantsMap := by
   rw [f.smoothDualMap_invariantsMap_surjective_iff_dualMap_surjective (U := U) (hU := hU),
     LinearMap.dualMap_surjective_iff]
@@ -188,8 +196,8 @@ theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_invariantsMap_
   (f.smoothDualMap_invariantsMap_surjective_iff_invariantsMap_injective U hU).2 hfU
 
 omit [IsSmooth ρ] in
-/-- Over a field, an injective map into a smooth representation lifts fixed smooth functionals at the
-prescribed compact open subgroup of invertible pro-order. -/
+/-- Over a field, an injective map into a smooth representation lifts fixed smooth functionals
+at the prescribed compact open subgroup of invertible pro-order. -/
 theorem IntertwiningMap.smoothDualMap_invariantsMap_surjective_of_injective
     (f : IntertwiningMap ρ σ) (hf : Function.Injective f) (U : OpenSubgroup G) [CompactSpace U]
     (hU : TauCeti.HasUnitProOrder k U) :

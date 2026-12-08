@@ -541,7 +541,8 @@ variable (ρ) in
 /-- Passing to smooth vectors does not change the fixed vectors of an open subgroup.
 No smoothness of the original representation or compactness of the subgroup is required. -/
 def smoothVectorsInvariantsEquiv (U : OpenSubgroup G) :
-    invariants (ρ.smoothVectors.toRepresentation.comp U.toSubgroup.subtype) ≃ₗ[A]
+    invariants (V := ρ.smoothVectors.toSubmodule)
+      (ρ.smoothVectors.toRepresentation.comp U.toSubgroup.subtype) ≃ₗ[A]
       invariants (ρ.comp U.toSubgroup.subtype) where
   toFun f := ⟨f.val.val, fun u ↦ by
     simpa only [MonoidHom.comp_apply, Subrepresentation.coe_toRepresentation_apply] using
@@ -559,7 +560,8 @@ def smoothVectorsInvariantsEquiv (U : OpenSubgroup G) :
 
 @[simp]
 theorem smoothVectorsInvariantsEquiv_apply (U : OpenSubgroup G)
-    (f : invariants (ρ.smoothVectors.toRepresentation.comp U.toSubgroup.subtype)) :
+    (f : invariants (V := ρ.smoothVectors.toSubmodule)
+      (ρ.smoothVectors.toRepresentation.comp U.toSubgroup.subtype)) :
     (ρ.smoothVectorsInvariantsEquiv U f).val = f.val.val := by
   simp [smoothVectorsInvariantsEquiv]
 
