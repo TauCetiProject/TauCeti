@@ -14,8 +14,8 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Analysis.Normed.Field.NatCast
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.RepresentationTheory.Iwahori.Parahoric.Descent
+import TauCeti.RepresentationTheory.Iwahori.Parahoric.Shift
 import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Action
 import TauCeti.RepresentationTheory.Smooth.Iwahori.ParahoricShift
 
@@ -33,9 +33,6 @@ Iwahori subgroups. Let `ρ` be a smooth representation of `GL_m(K)` over a norme
 
 * `TauCeti.apply_unitDiag_eq_one_of_eq_normalizedTorusChar`: a character agreeing with
   `normalizedTorusChar δ θ` for unramified `δ` and `θ i` is trivial on integral unit diagonals.
-* `Representation.diagGL_mulSingle_inv_mem_invariants_parahoricSubgroupMinCol`: the shift operator
-  `ρ (diagGL (Pi.mulSingle a ϖ⁻¹))` carries the vectors fixed by the parahoric `P'_a` to vectors
-  fixed by `Q_a`.
 * `Representation.IsExponent.eq_zero_of_forall_mem_invariants_eq_zero`: if `ℓ` vanishes on the
   `GL_m(𝒪)`-fixed vectors, then `ℓ = 0`.
 
@@ -52,11 +49,12 @@ Adapted from `New.IsExponent.eq_zero_of_eq_zero_on_spherical` in
 `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). The parahoric
-descent of that proof is `Representation.map_eq_zero_of_iwahori_invariants_of_antitone_norm`, and
-the uniformizer shift is
+descent of that proof is `Representation.map_eq_zero_of_iwahori_invariants_of_antitone_norm`, its
+shift operators are `Representation.diagGL_mulSingle_inv_mem_invariants_parahoricSubgroupMinCol`,
+and the uniformizer shift is
 `Representation.IsExponent.map_apply_permutationGL_apply_diagGL_mulSingle_inv_normalizedTorusChar`;
-this file supplies the shift operators and the Iwahori invariance, over a normed field `R` in place
-of `ℂ` and a finite linear order `m` in place of `Fin N`.
+this file supplies the Iwahori invariance and assembles these, over a normed field `R` in place of
+`ℂ` and a finite linear order `m` in place of `Fin N`.
 -/
 
 public section
@@ -95,49 +93,6 @@ theorem apply_unitDiag_eq_one_of_eq_normalizedTorusChar
 end TauCeti
 
 namespace Representation
-
-section Shift
-
-variable [CommRing R] [AddCommGroup V] [Module R V]
-
-/-- Let `ϖ` have the largest valuation below `1` in the valuation subring `A`. The shift operator
-`ρ (diagGL (Pi.mulSingle a ϖ⁻¹))` carries the vectors fixed by the parahoric subgroup `P'_a`, in
-which index `a` is moved to the bottom of the order, to vectors fixed by
-`Q_a = parahoricSubgroupMinCol 𝔪 a`. -/
-theorem diagGL_mulSingle_inv_mem_invariants_parahoricSubgroupMinCol
-    (ρ : Representation R (GL m K) V) {A : ValuationSubring K} (a : m) {ϖ : Kˣ}
-    (hϖ : A.valuation (ϖ : K) < 1)
-    (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation (ϖ : K)) {z : V}
-    (hz : z ∈ invariants ((ρ.comp (GeneralLinearGroup.map (algebraMap A K))).comp
-      (TauCeti.parahoricSubgroup
-        (Function.update (fun i : m ↦ WithBot.some (OrderDual.toDual (min i a))) a ⊥)
-        (IsLocalRing.maximalIdeal A)).subtype)) :
-    ρ (TauCeti.diagGL (Pi.mulSingle a ϖ⁻¹)) z ∈
-      invariants ((ρ.comp (GeneralLinearGroup.map (algebraMap A K))).comp
-        (TauCeti.parahoricSubgroupMinCol (IsLocalRing.maximalIdeal A) a).subtype) := by
-  intro k
-  obtain ⟨hk_min, hk_col⟩ := (TauCeti.mem_parahoricSubgroupMinCol _ _ _).mp k.property
-  obtain ⟨k', hk', hk'_eq⟩ := Subgroup.mem_map.mp <|
-    A.conj_diagGL_mulSingle_inv_mem_map_parahoricSubgroup a hϖ hϖ_max ⟨k, hk_min, rfl⟩
-      fun r hr ↦ (A.valuation_lt_one_iff _).mp (hk_col r hr)
-  have hk'_mem := TauCeti.parahoricSubgroup_le_of_lt_imp_lt
-    (τ := Function.update (fun j : m ↦ WithBot.some (OrderDual.toDual (min j a))) a ⊥)
-    (τ' := Function.update (fun j : m ↦ OrderDual.toDual ((min j a : m) : WithTop m)) a
-      (OrderDual.toDual ⊤)) (fun b c hbc ↦ ?_) _ hk'
-  · have hfix : ρ (GeneralLinearGroup.map (algebraMap A K) k') z = z := hz ⟨k', hk'_mem⟩
-    rw [hk'_eq] at hfix
-    conv_rhs => rw [← hfix]
-    simp [map_mul, mul_assoc]
-  · rcases eq_or_ne b a with rfl | hb <;> rcases eq_or_ne c b with rfl | hc
-    · exact absurd hbc (lt_irrefl _)
-    · rw [Function.update_self, Function.update_of_ne hc]
-      exact WithTop.coe_lt_top _
-    · simp [Function.update_of_ne hb] at hbc ⊢
-    · rcases eq_or_ne c a with rfl | hca
-      · simp [Function.update_of_ne hb] at hbc
-      · simpa [Function.update_of_ne hb, Function.update_of_ne hca] using hbc
-
-end Shift
 
 variable {W : Type*} [NormedField R] [Valued K ℤᵐ⁰] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] {δ : Kˣ →* Rˣ} {θ : m → Kˣ →* Rˣ}
