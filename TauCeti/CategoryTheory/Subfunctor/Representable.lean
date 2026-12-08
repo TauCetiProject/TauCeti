@@ -15,7 +15,8 @@ public import Mathlib.CategoryTheory.Yoneda
 This file records the compatibility of a representing equivalence with the underlying functor
 when the represented presheaf is a subfunctor. A subfunctor equal to the range of a monomorphism
 is isomorphic to its source (`CategoryTheory.Subfunctor.isoOfRangeEq`), and the range of the
-inclusion of two subfunctors is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). For
+inclusion of two subfunctors is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`); inside `A`,
+the intersection `A ⊓ B` is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`). For
 subfunctors of a representable presheaf `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are
 tested on the points `A ⟶ B`, and membership in the range of `yoneda.map q.op` is factorization
 through `q`.
@@ -78,10 +79,14 @@ theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
     (A ⊓ B).preimage p = A.preimage p ⊓ B.preimage p :=
   rfl
 
+/-- The preimage of a subfunctor under its own inclusion is everything. -/
+@[simp]
+theorem preimage_ι_self (A : Subfunctor F) : A.preimage A.ι = ⊤ :=
+  (preimage_eq_top_iff A A.ι).2 (range_ι A).le
+
 /-- Inside `A`, the intersection `A ⊓ B` is the preimage of `B`. -/
 theorem preimage_ι_inf (A B : Subfunctor F) : (A ⊓ B).preimage A.ι = B.preimage A.ι := by
-  ext d x
-  exact ⟨fun hx ↦ hx.2, fun hx ↦ ⟨x.prop, hx⟩⟩
+  rw [preimage_inf, preimage_ι_self, top_inf_eq]
 
 end Range
 

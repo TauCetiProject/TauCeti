@@ -21,7 +21,7 @@ Let `F` be an object of an abelian category.
   (`CategoryTheory.isExtEquivFor_iff_of_shortExact`).
 * `CategoryTheory.IsExtEquivForBelow F n α`: the truncation of this notion below degree `n`, with
   the corresponding statements for composites and short exact sequences
-  (`CategoryTheory.subsingleton_ext_iff_isExtEquivForBelow`).
+  (`CategoryTheory.isExtEquivForBelow_iff_of_shortExact`).
 * The objects on which `Ext*(-, F)` vanishes form a closed class
   (`CategoryTheory.isClosedClass_forall_subsingleton_ext`, for
   `CategoryTheory.ObjectProperty.IsClosedClass`).
@@ -150,9 +150,10 @@ section IsExtEquivForBelow
 variable {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜] (F : 𝒜)
 
 /-- A morphism `α : X' ⟶ X` is an *equivalence for* `F` *below degree* `n` if precomposition with
-`α` is injective on `Extᵏ(-, F)` for `k < n` and surjective for `k + 1 < n`. This is what the long
-exact sequence gives when `Extᵏ(X / X', F)` vanishes for `k < n`
-(`CategoryTheory.subsingleton_ext_iff_isExtEquivForBelow`). -/
+`α` is injective on `Extᵏ(-, F)` for `k < n` and surjective for `k + 1 < n`: bijective below
+degree `n - 1`, and only injective in degree `n - 1`. For the first map `α` of a short exact
+sequence `0 ⟶ X' ⟶ X ⟶ X'' ⟶ 0`, this is exactly what the long exact sequence gives when
+`Extᵏ(X'', F)` vanishes for `k < n` (`CategoryTheory.isExtEquivForBelow_iff_of_shortExact`). -/
 def IsExtEquivForBelow (n : ℕ) {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
   (∀ k < n, Function.Injective ((Ext.mk₀ α).precomp F (zero_add k))) ∧
     ∀ k, k + 1 < n → Function.Surjective ((Ext.mk₀ α).precomp F (zero_add k))
@@ -166,10 +167,25 @@ lemma isExtEquivForBelow_iff (α : X' ⟶ X) :
         ∀ k, k + 1 < n → Function.Surjective ((Ext.mk₀ α).precomp F (zero_add k)) :=
   Iff.rfl
 
+/-- An equivalence for `F` below degree `n` is one below every smaller degree. -/
+lemma IsExtEquivForBelow.of_le {m : ℕ} {α : X' ⟶ X} (h : IsExtEquivForBelow F n α) (hm : m ≤ n) :
+    IsExtEquivForBelow F m α :=
+  ⟨fun k hk ↦ h.1 k (by lia), fun k hk ↦ h.2 k (by lia)⟩
+
 /-- An equivalence for `F` is an equivalence for `F` below every degree. -/
 lemma IsExtEquivFor.isExtEquivForBelow {α : X' ⟶ X} (h : IsExtEquivFor F α) :
     IsExtEquivForBelow F n α :=
   ⟨fun k _ ↦ (h.bijective k).1, fun k _ ↦ (h.bijective k).2⟩
+
+/-- A morphism is an equivalence for `F` exactly when it is one below every degree. -/
+lemma isExtEquivFor_iff_forall_isExtEquivForBelow (α : X' ⟶ X) :
+    IsExtEquivFor.{t} F α ↔ ∀ n, IsExtEquivForBelow F n α :=
+  ⟨fun h _ ↦ h.isExtEquivForBelow,
+    fun h k ↦ ⟨(h (k + 2)).1 k (by lia), (h (k + 2)).2 k (by lia)⟩⟩
+
+/-- An isomorphism is an equivalence below every degree for every coefficient object. -/
+lemma isExtEquivForBelow_of_isIso (α : X' ⟶ X) [IsIso α] : IsExtEquivForBelow F n α :=
+  (isExtEquivFor_of_isIso α).isExtEquivForBelow
 
 /-- Equivalences for `F` below degree `n` compose. -/
 lemma IsExtEquivForBelow.comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : IsExtEquivForBelow F n α')
@@ -177,33 +193,33 @@ lemma IsExtEquivForBelow.comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : IsExtEqui
   refine ⟨fun k hk ↦ ?_, fun k hk ↦ ?_⟩ <;> rw [Ext.precomp_mk₀_comp]
   exacts [(h'.1 k hk).comp (h.1 k hk), (h'.2 k hk).comp (h.2 k hk)]
 
-/-- If `α'` and `α' ≫ α` are equivalences for `F` below degree `n`, so is `α`. -/
-lemma IsExtEquivForBelow.of_comp {α' : X'' ⟶ X'} {α : X' ⟶ X} (h' : IsExtEquivForBelow F n α')
-    (h : IsExtEquivForBelow F n (α' ≫ α)) : IsExtEquivForBelow F n α := by
-  have hc := Ext.precomp_mk₀_comp F α' α
-  refine ⟨fun k hk ↦ ?_, fun k hk x ↦ ?_⟩
+/-- If `α'` is an equivalence for `F` below degree `n`, then `α' ≫ α` is one exactly when `α`
+is. -/
+lemma IsExtEquivForBelow.comp_iff_right {α' : X'' ⟶ X'} (h' : IsExtEquivForBelow F n α')
+    (α : X' ⟶ X) : IsExtEquivForBelow F n (α' ≫ α) ↔ IsExtEquivForBelow F n α := by
+  refine ⟨fun h ↦ ⟨fun k hk ↦ ?_, fun k hk x ↦ ?_⟩, h'.comp⟩
   · have hinj := h.1 k hk
-    rw [hc k] at hinj
+    rw [Ext.precomp_mk₀_comp] at hinj
     exact hinj.of_comp
   · -- correct a preimage of the pull-back of `x` along the composite by the injectivity of `α'`
     obtain ⟨z, hz⟩ := h.2 k hk ((Ext.mk₀ α').precomp F (zero_add k) x)
     refine ⟨z, h'.1 k (by lia) ?_⟩
-    rw [← hz, hc k, Function.comp_apply]
+    rw [← hz, Ext.precomp_mk₀_comp, Function.comp_apply]
 
-/-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`, `Extᵏ(X₃, F)` vanishes for `k < n` exactly
-when `X₁ ⟶ X₂` is an equivalence for `F` below degree `n`. -/
-lemma subsingleton_ext_iff_isExtEquivForBelow {S : ShortComplex 𝒜} (hS : S.ShortExact) :
-    (∀ k < n, Subsingleton (Ext.{t} S.X₃ F k)) ↔ IsExtEquivForBelow F n S.f := by
-  refine ⟨fun h ↦ ⟨fun k hk ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_,
-    fun k hk x ↦ ?_⟩, fun h k hk ↦ ?_⟩
-  · obtain ⟨z, rfl⟩ := Ext.contravariant_sequence_exact₂ hS F x hx
-    rw [@Subsingleton.elim _ (h k hk) z 0, Ext.comp_zero]
-  · exact Ext.contravariant_sequence_exact₁ hS F x (add_comm 1 k)
-      (@Subsingleton.elim _ (h (k + 1) hk) _ _)
+/-- The first map of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is an equivalence for `F`
+below degree `n` exactly when `Extᵏ(X₃, F)` vanishes for `k < n`. -/
+lemma isExtEquivForBelow_iff_of_shortExact {S : ShortComplex 𝒜} (hS : S.ShortExact) :
+    IsExtEquivForBelow F n S.f ↔ ∀ k < n, Subsingleton (Ext.{t} S.X₃ F k) := by
+  refine ⟨fun h k hk ↦ ?_, fun h ↦ ⟨fun k hk ↦ (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_,
+    fun k hk x ↦ ?_⟩⟩
   · -- pull-back along `S.g` is injective, and its composite with pull-back along `S.f` is zero
     have hinj := hS.precomp_mk₀_g_injective F (n := k) fun m hm ↦ h.2 m (by lia)
     refine ⟨fun x x' ↦ hinj (h.1 k hk ?_)⟩
     simp [Ext.mk₀_comp_mk₀_assoc, S.zero]
+  · obtain ⟨z, rfl⟩ := Ext.contravariant_sequence_exact₂ hS F x hx
+    rw [@Subsingleton.elim _ (h k hk) z 0, Ext.comp_zero]
+  · exact Ext.contravariant_sequence_exact₁ hS F x (add_comm 1 k)
+      (@Subsingleton.elim _ (h (k + 1) hk) _ _)
 
 end IsExtEquivForBelow
 
