@@ -24,7 +24,7 @@ public section
 namespace TauCeti
 
 /-- In a left cancellative monoid the order-zero fibre has natural cardinality zero. -/
-@[simp]
+@[simp↓]
 theorem natCard_setOf_orderOf_eq_zero (G : Type*) [LeftCancelMonoid G] :
     Nat.card {g : G // orderOf g = 0} = 0 := by
   classical
