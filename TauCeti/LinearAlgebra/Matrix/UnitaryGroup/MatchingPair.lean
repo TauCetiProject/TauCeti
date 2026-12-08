@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Splitting
 public import TauCeti.Algebra.Star.RootQuotient
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Map
 import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
@@ -22,7 +24,6 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
 
 ## Main definitions
 
-* `Matrix.unitaryMap σ hσ`: `σ` applied to the entries of a unitary matrix.
 * `Matrix.IsNormRoot n σ q u D P z`: `z` is a norm root for `P`: `(1 - u) • z = (1 - u) • 1`, and
   for every unitary `γ` with characteristic polynomial `P`, the determinant of `z(B)` lies in
   `D ≤ Rˣ` at every square matrix root `B` of `P`, and `1 + u • (γ - 1)` is a root quotient at `γ`
@@ -31,15 +32,22 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
   match: `φ` is invariant under the twisted conjugation `δ ↦ k⁻¹ * δ * σ(k)` by `K`, and every
   `σ`-fixed characteristic polynomial of some `j g` with `f g ≠ 0` or of some `N δ` with
   `φ δ ≠ 0` has a norm root `z` whose root quotients `a` compare `f` and `φ`.
-* `Matrix.idempotentCut he`: for an idempotent `e`, the multiplicative map
-  `g ↦ e • g + (1 - e) • 1`, which is `g` where `e` is `1` and `1` where `e` is `0`.
-* `Matrix.unitaryCuts hu`: the cuts at `u` (index `true`) and at `1 - u` (index `false`) of a
-  unitary matrix. The cocycles of a subgroup `K` split on the support of `u` when
+* `Matrix.unitaryCuts hu`: the cuts `IsIdempotentElem.cut` at `u` (index `true`) and at `1 - u`
+  (index `false`) of a unitary matrix, where the cut of `g` at `e` is `e • g + (1 - e) • 1`, which
+  is `g` where `e` is `1` and `1` where `e` is `0`. The cocycles of a subgroup `K` split on the
+  support of `u` when
   `MonoidHom.TwistedCocycleSplitsOn (unitaryCuts hu) (unitaryMap σ hσ) q {true} K`, which
   `Matrix.twistedCocycleSplitsOn_unitaryCuts_iff` unfolds.
 
 ## Main results
 
+* `Matrix.isNormRoot_iff`, `Matrix.isMatchingPair_iff`: the defining conditions of norm roots and
+  matching pairs, with projections such as `Matrix.IsNormRoot.isRootQuotient` and
+  `Matrix.IsMatchingPair.invariant`.
+* `Matrix.twistedCocycleSplitsOn_unitaryCuts_iff`: for a monoid endomorphism `τ` of the unitary
+  group, `MonoidHom.TwistedCocycleSplitsOn (unitaryCuts hu) τ q {true} K` holds exactly when every
+  `s ∈ K` with `τ.twistedNorm q s = 1` has `t ∈ K` with `(1 - u) • t = (1 - u) • 1` and
+  `u • (t⁻¹ * s * τ t) = u • 1`.
 * `Matrix.isNormRoot_X_add_one`: `X + 1` is a norm root, with `q = 1`, `u = 1` and `D = ⊤`, for
   every `P` coprime to `X + 1`.
 * `Matrix.isMatchingPair_id_self`: with `q = 1`, `u = 1`, `D = ⊤` and `j = id`, a function `φ`
@@ -56,54 +64,13 @@ matrix ring, the values of `f` and `φ` lie in any type with a zero, and the spl
 instance of `MonoidHom.TwistedCocycleSplitsOn`.
 -/
 
-@[expose] public section
+public section
 
 open Polynomial
 
 namespace Matrix
 
-variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
-
-/-- For an idempotent `e`, the **cut** `g ↦ e • g + (1 - e) • 1` of square matrices, a
-multiplicative map that is `g` where `e` is `1` and `1` where `e` is `0`. -/
-def idempotentCut {e : R} (he : IsIdempotentElem e) : Matrix n n R →* Matrix n n R where
-  toFun g := e • g + (1 - e) • 1
-  map_one' := by rw [← add_smul, add_sub_cancel, one_smul]
-  map_mul' g h := by
-    have h₁ : e * (1 - e) = 0 := by rw [mul_sub, mul_one, he.eq, sub_self]
-    have h₂ : (1 - e) * e = 0 := by rw [mul_comm, h₁]
-    simp only [add_mul, mul_add, smul_mul_smul_comm, he.eq, he.one_sub.eq, h₁, h₂, zero_smul,
-      Matrix.one_mul, Matrix.mul_one, add_zero, zero_add]
-
-/-- The cut of `g` at `e` is `e • g + (1 - e) • 1`. -/
-theorem idempotentCut_apply {e : R} (he : IsIdempotentElem e) (g : Matrix n n R) :
-    idempotentCut he g = e • g + (1 - e) • 1 :=
-  rfl
-
-/-- The cut of `g` at the idempotent `e` is `1` exactly when `e • g = e • 1`. -/
-theorem idempotentCut_eq_one_iff {e : R} (he : IsIdempotentElem e) {g : Matrix n n R} :
-    idempotentCut he g = 1 ↔ e • g = e • 1 := by
-  rw [idempotentCut_apply, sub_smul, one_smul, ← add_sub_assoc, sub_eq_iff_eq_add,
-    add_comm 1, add_left_inj]
-
-variable [StarRing R]
-
-/-- A ring endomorphism `σ` of `R` commuting with `star`, applied to the entries of a unitary
-matrix. -/
-def unitaryMap (σ : R →+* R) (hσ : ∀ x, σ (star x) = star (σ x)) :
-    unitary (Matrix n n R) →* unitary (Matrix n n R) :=
-  let f : Matrix n n R →⋆* Matrix n n R :=
-    { toMonoidHom := (RingHom.mapMatrix (m := n) σ).toMonoidHom
-      map_star' := fun M ↦ by
-        simp [star_eq_conjTranspose, conjTranspose_map σ hσ] }
-  (Unitary.map f).toMonoidHom
-
-/-- The matrix of `unitaryMap σ hσ g` is `g` with `σ` applied to its entries. -/
-@[simp]
-theorem coe_unitaryMap (σ : R →+* R) (hσ : ∀ x, σ (star x) = star (σ x))
-    (g : unitary (Matrix n n R)) :
-    (unitaryMap σ hσ g : Matrix n n R) = (g : Matrix n n R).map σ :=
-  (rfl)
+variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
 
 variable (n) in
 /-- `z` is a **norm root** for `P`, with `σ`, the length `q`, `u` and `D ≤ Rˣ`, if
@@ -118,6 +85,42 @@ def IsNormRoot (σ : R →+* R) (q : ℕ) (u : R) (D : Subgroup Rˣ) (P z : R[X]
       ∃ d ∈ D, (d : R) = (aeval B z).det) ∧
     IsRootQuotient (MonoidHom.twistedNorm (mapRingHom σ : R[X] →* R[X]) q z)
       (γ : Matrix n n R) (1 + u • ((γ : Matrix n n R) - 1))
+
+/-- The defining conditions of a norm root. -/
+theorem isNormRoot_iff {σ : R →+* R} {q : ℕ} {u : R} {D : Subgroup Rˣ} {P z : R[X]} :
+    IsNormRoot n σ q u D P z ↔
+      (1 - u) • z = (1 - u) • 1 ∧
+      ∀ γ : unitary (Matrix n n R), (γ : Matrix n n R).charpoly = P →
+        (∀ (k : ℕ) (B : Matrix (Fin k) (Fin k) R), aeval B P = 0 →
+          ∃ d ∈ D, (d : R) = (aeval B z).det) ∧
+        IsRootQuotient (MonoidHom.twistedNorm (mapRingHom σ : R[X] →* R[X]) q z)
+          (γ : Matrix n n R) (1 + u • ((γ : Matrix n n R) - 1)) :=
+  Iff.rfl
+
+namespace IsNormRoot
+
+variable {σ : R →+* R} {q : ℕ} {u : R} {D : Subgroup Rˣ} {P z : R[X]}
+
+/-- A norm root `z` satisfies `(1 - u) • z = (1 - u) • 1`. -/
+theorem one_sub_smul_eq (hz : IsNormRoot n σ q u D P z) : (1 - u) • z = (1 - u) • 1 :=
+  hz.1
+
+/-- If some unitary matrix has characteristic polynomial `P`, then for a norm root `z` for `P`,
+`det z(B)` is the value of a unit in `D` at every square matrix root `B` of `P`. -/
+theorem exists_mem_eq_det (hz : IsNormRoot n σ q u D P z) {γ : unitary (Matrix n n R)}
+    (hγ : (γ : Matrix n n R).charpoly = P) {k : ℕ} {B : Matrix (Fin k) (Fin k) R}
+    (hB : aeval B P = 0) : ∃ d ∈ D, (d : R) = (aeval B z).det :=
+  (hz.2 γ hγ).1 k B hB
+
+/-- For a norm root `z` for `P` and a unitary `γ` with characteristic polynomial `P`,
+`1 + u • (γ - 1)` is a root quotient at `γ` of the twisted norm of `z`. -/
+theorem isRootQuotient (hz : IsNormRoot n σ q u D P z) {γ : unitary (Matrix n n R)}
+    (hγ : (γ : Matrix n n R).charpoly = P) :
+    IsRootQuotient (MonoidHom.twistedNorm (mapRingHom σ : R[X] →* R[X]) q z)
+      (γ : Matrix n n R) (1 + u • ((γ : Matrix n n R) - 1)) :=
+  (hz.2 γ hγ).2
+
+end IsNormRoot
 
 /-- The functions `f` on `A` and `φ` on the unitary group form a **matching pair**, for
 `j : A → unitary (Matrix n n R)`, a subgroup `K`, the twisted norm `N` of length `q` of
@@ -139,11 +142,54 @@ def IsMatchingPair {σ : R →+* R} (hσ : ∀ x, σ (star x) = star (σ x)) (q 
         (∀ g, j g = γ → (unitaryMap σ hσ).twistedNorm q a = γ → f g = φ a) ∧
         ∀ δ, (unitaryMap σ hσ).twistedNorm q δ = γ → φ δ ≠ 0 → a⁻¹ * δ ∈ K
 
+/-- The defining conditions of a matching pair. -/
+theorem isMatchingPair_iff {σ : R →+* R} {hσ : ∀ x, σ (star x) = star (σ x)} {q : ℕ} {u : R}
+    {D : Subgroup Rˣ} {A M : Type*} [Zero M] {j : A → unitary (Matrix n n R)}
+    {K : Subgroup (unitary (Matrix n n R))} {f : A → M} {φ : unitary (Matrix n n R) → M} :
+    IsMatchingPair hσ q u D j K f φ ↔
+      (∀ k ∈ K, ∀ δ, φ (k⁻¹ * δ * unitaryMap σ hσ k) = φ δ) ∧
+      ∀ P ∈ (fun g : unitary (Matrix n n R) ↦ (g : Matrix n n R).charpoly) ''
+          (j '' Function.support f ∪ (unitaryMap σ hσ).twistedNorm q '' Function.support φ),
+        P.map σ = P → ∃ z : R[X], IsNormRoot n σ q u D P z ∧
+          ∀ γ a : unitary (Matrix n n R), (γ : Matrix n n R).charpoly = P →
+            IsRootQuotient (u • z) (γ : Matrix n n R) (a : Matrix n n R) →
+            (∀ g, j g = γ → (unitaryMap σ hσ).twistedNorm q a = γ → f g = φ a) ∧
+            ∀ δ, (unitaryMap σ hσ).twistedNorm q δ = γ → φ δ ≠ 0 → a⁻¹ * δ ∈ K :=
+  Iff.rfl
+
+namespace IsMatchingPair
+
+variable {σ : R →+* R} {hσ : ∀ x, σ (star x) = star (σ x)} {q : ℕ} {u : R} {D : Subgroup Rˣ}
+  {A M : Type*} [Zero M] {j : A → unitary (Matrix n n R)} {K : Subgroup (unitary (Matrix n n R))}
+  {f : A → M} {φ : unitary (Matrix n n R) → M}
+
+/-- In a matching pair, `φ` is invariant under the twisted conjugation `δ ↦ k⁻¹ * δ * σ(k)` by
+`k ∈ K`. -/
+theorem invariant (h : IsMatchingPair hσ q u D j K f φ) {k : unitary (Matrix n n R)} (hk : k ∈ K)
+    (δ : unitary (Matrix n n R)) : φ (k⁻¹ * δ * unitaryMap σ hσ k) = φ δ :=
+  h.1 k hk δ
+
+/-- In a matching pair, every `σ`-fixed characteristic polynomial `P` of some `j g` with
+`f g ≠ 0` or of some `N δ` with `φ δ ≠ 0` has a norm root `z` whose unitary root quotients `a`
+compare `f` and `φ`. -/
+theorem exists_isNormRoot (h : IsMatchingPair hσ q u D j K f φ) {P : R[X]}
+    (hP : P ∈ (fun g : unitary (Matrix n n R) ↦ (g : Matrix n n R).charpoly) ''
+      (j '' Function.support f ∪ (unitaryMap σ hσ).twistedNorm q '' Function.support φ))
+    (hPσ : P.map σ = P) :
+    ∃ z : R[X], IsNormRoot n σ q u D P z ∧
+      ∀ γ a : unitary (Matrix n n R), (γ : Matrix n n R).charpoly = P →
+        IsRootQuotient (u • z) (γ : Matrix n n R) (a : Matrix n n R) →
+        (∀ g, j g = γ → (unitaryMap σ hσ).twistedNorm q a = γ → f g = φ a) ∧
+        ∀ δ, (unitaryMap σ hσ).twistedNorm q δ = γ → φ δ ≠ 0 → a⁻¹ * δ ∈ K :=
+  h.2 P hP hPσ
+
+end IsMatchingPair
+
 /-- `X + 1` is a norm root, with `q = 1`, `u = 1` and `D = ⊤`, for every `P` coprime to `X + 1`
 (equivalently, `P(-1)` is a unit, by `Polynomial.isCoprime_X_sub_C_iff_isUnit_eval`). -/
 theorem isNormRoot_X_add_one (σ : R →+* R) {P : R[X]} (hP : IsCoprime P (X + 1)) :
     IsNormRoot n σ 1 1 ⊤ P (X + 1) := by
-  refine ⟨by simp, fun γ _ ↦ ⟨fun k B hB ↦ ?_, ?_⟩⟩
+  refine isNormRoot_iff.2 ⟨by simp, fun γ _ ↦ ⟨fun k B hB ↦ ?_, ?_⟩⟩
   · obtain ⟨d, hd⟩ := (isUnit_iff_isUnit_det _).1 (isUnit_aeval_of_isCoprime hB hP)
     exact ⟨d, Subgroup.mem_top d, hd⟩
   · simp only [MonoidHom.twistedNorm_succ, MonoidHom.twistedNorm_zero, map_one, mul_one,
@@ -161,7 +207,7 @@ theorem isMatchingPair_id_self {σ : R →+* R} (hσ : ∀ x, σ (star x) = star
     IsMatchingPair hσ 1 1 ⊤ id K φ φ := by
   have hN : ∀ δ : unitary (Matrix n n R), (unitaryMap σ hσ).twistedNorm 1 δ = δ := fun δ ↦ by
     simp
-  refine ⟨hK, ?_⟩
+  refine isMatchingPair_iff.2 ⟨hK, ?_⟩
   rintro P hPmem -
   simp only [Set.image_id, hN, Set.image_id', Set.union_self, Set.mem_image] at hPmem
   obtain ⟨δ, hδ, rfl⟩ := hPmem
@@ -170,7 +216,7 @@ theorem isMatchingPair_id_self {σ : R →+* R} (hσ : ∀ x, σ (star x) = star
   have hu : IsUnit (aeval (γ : Matrix n n R) (X + 1 : R[X])) :=
     isUnit_aeval_of_isCoprime (by rw [← hγ]; exact aeval_self_charpoly _) (hφ δ hδ)
   have hγa : a = γ := Subtype.ext <| IsRootQuotient.eq_of_isUnit hu (by simpa using ha)
-    (by simpa using (hz.2 γ hγ).2)
+    (by simpa using hz.isRootQuotient hγ)
   subst hγa
   simp
 
@@ -178,10 +224,25 @@ theorem isMatchingPair_id_self {σ : R →+* R} (hσ : ∀ x, σ (star x) = star
 `false`). -/
 def unitaryCuts {u : R} (hu : IsIdempotentElem u) (b : Bool) :
     unitary (Matrix n n R) →* Matrix n n R :=
-  (cond b (idempotentCut hu) (idempotentCut hu.one_sub)).comp (Submonoid.subtype _)
+  (cond b hu.cut hu.one_sub.cut).comp (Submonoid.subtype _)
 
-/-- The cocycles of `K` **split on the support of the idempotent `u`** when every `s ∈ K` of
-twisted norm `1` has some `t ∈ K` that is `1` off the support of `u` and with
+/-- The cut of a unitary matrix `g` at index `true` is its cut `IsIdempotentElem.cut` at `u`. -/
+@[simp]
+theorem unitaryCuts_true_apply {u : R} (hu : IsIdempotentElem u) (g : unitary (Matrix n n R)) :
+    unitaryCuts hu true g = hu.cut (g : Matrix n n R) :=
+  (rfl)
+
+/-- The cut of a unitary matrix `g` at index `false` is its cut `IsIdempotentElem.cut` at
+`1 - u`. -/
+@[simp]
+theorem unitaryCuts_false_apply {u : R} (hu : IsIdempotentElem u) (g : unitary (Matrix n n R)) :
+    unitaryCuts hu false g = hu.one_sub.cut (g : Matrix n n R) :=
+  (rfl)
+
+/-- `MonoidHom.TwistedCocycleSplitsOn (unitaryCuts hu) τ q {true} K` holds exactly when every
+`s ∈ K` with `τ.twistedNorm q s = 1` has some `t ∈ K` with `(1 - u) • t = (1 - u) • 1` and
+`u • (t⁻¹ * s * τ t) = u • 1`. For `τ = unitaryMap σ hσ`, this says that the cocycles of `K`
+**split on the support of the idempotent `u`**: `t` is `1` off the support of `u`, and
 `t⁻¹ * s * σ(t) = 1` on it. -/
 theorem twistedCocycleSplitsOn_unitaryCuts_iff {u : R} (hu : IsIdempotentElem u)
     {τ : unitary (Matrix n n R) →* unitary (Matrix n n R)} {q : ℕ}
@@ -192,7 +253,7 @@ theorem twistedCocycleSplitsOn_unitaryCuts_iff {u : R} (hu : IsIdempotentElem u)
         u • ((t⁻¹ * s * τ t : unitary (Matrix n n R)) : Matrix n n R) = u • 1 := by
   have h_compl : ({true}ᶜ : Set Bool) = {false} := by ext b; cases b <;> simp
   simp only [MonoidHom.twistedCocycleSplitsOn_iff, MonoidHom.mem_kerOn, h_compl,
-    Set.mem_singleton_iff, forall_eq, unitaryCuts, MonoidHom.comp_apply, Bool.cond_true,
-    Bool.cond_false, Submonoid.coe_subtype, idempotentCut_eq_one_iff]
+    Set.mem_singleton_iff, forall_eq, unitaryCuts_true_apply, unitaryCuts_false_apply,
+    IsIdempotentElem.cut_eq_one_iff]
 
 end Matrix

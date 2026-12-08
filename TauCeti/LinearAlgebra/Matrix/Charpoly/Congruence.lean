@@ -34,7 +34,7 @@ congruent to `1` modulo `Q`.
 * `Matrix.aeval_smul_sub_one_charpoly_eq_zero_of_map_eq_smul_sub_one`: if
   `Y.map (algebraMap O R) = v • (g - 1)`, then `v • (B - 1)` is a root of `Y.charpoly` for every
   root `B` of `g.charpoly`.
-* `Matrix.aeval_map_comp_C_mul_sub_one`: the value at `B` of `r` read in the coordinate
+* `Matrix.aeval_map_comp_C_mul_X_sub_one`: the value at `B` of `r` read in the coordinate
   `v • (X - 1)` is the value of `r` at `v • (B - 1)`.
 * `Matrix.exists_det_one_sub_smul_eq_one_add_mul`: if `O` is integrally closed in `R` and a matrix
   `C` over `R` is killed by a monic polynomial over `O`, then `(1 - m • C).det` equals
@@ -56,7 +56,7 @@ Adapted from `New.charpoly_map_eq_self_of_smul_sub_one`, `New.exists_det_one_add
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 `Matrix.aeval_smul_sub_one_charpoly_eq_zero_of_map_eq_smul_sub_one` and
-`Matrix.aeval_map_comp_C_mul_sub_one` are ported from steps of
+`Matrix.aeval_map_comp_C_mul_X_sub_one` are ported from steps of
 `New.exists_twisted_root_of_smul_sub_one` and `New.exists_isNormRoot_and_mem_of_mem` in the same
 file of the Riemann Hypothesis repository
 (<https://github.com/leanprover-community/riemann-hypothesis>, commit `bc0e48a9c6`, Apache 2.0).
@@ -116,8 +116,8 @@ theorem aeval_smul_sub_one_charpoly_eq_zero_of_map_eq_smul_sub_one {O R n k : Ty
 /-- Reading a polynomial `r` over `O` in the coordinate `v • (X - 1)`: the value at a square matrix
 `B` over `R` of `r` with coefficients in `R`, composed with `v • (X - 1)`, is the value of `r` at
 `v • (B - 1)`. -/
-theorem aeval_map_comp_C_mul_sub_one {O R k : Type*} [CommSemiring O] [CommRing R] [Algebra O R]
-    [Fintype k] [DecidableEq k] (r : O[X]) (v : R) (B : Matrix k k R) :
+theorem aeval_map_comp_C_mul_X_sub_one {O R k : Type*} [CommSemiring O] [CommRing R]
+    [Algebra O R] [Fintype k] [DecidableEq k] (r : O[X]) (v : R) (B : Matrix k k R) :
     aeval B ((r.map (algebraMap O R)).comp (C v * (X - 1))) = aeval (v • (B - 1)) r := by
   simp [aeval_comp, aeval_map_algebraMap, Algebra.smul_def]
 

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Hilbert90.Profinite
 import TauCeti.Algebra.Polynomial.Star
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjTranspose
 import TauCeti.RingTheory.AdjoinRoot.Automorphism
 
 /-!
@@ -51,6 +52,11 @@ satisfying `star B * (1 + m • B) = -B`.
   (`k = 1`) in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of
   [grh-lean](https://github.com/lsernau/grh-lean) (commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.TameHilbert90.exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm_of_charpoly` is
+  adapted from steps of `New.exists_twisted_root_of_smul_sub_one` and
+  `New.exists_isNormRoot_and_mem_of_mem` in
+  `src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of the Riemann Hypothesis repository
+  (<https://github.com/leanprover-community/riemann-hypothesis>, commit `bc0e48a9c6`, Apache 2.0).
 -/
 
 public section
@@ -214,14 +220,9 @@ theorem exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm_of_charpoly {O n 
   have h_star : Y.conjTranspose = aeval Y (-(X * w)) := by
     calc Y.conjTranspose = Y.conjTranspose * ((1 + m • Y) * aeval Y w) := by rw [hwY, mul_one]
       _ = aeval Y (-(X * w)) := by rw [← mul_assoc, hY]; simp
-  have h_charpoly_star : Y.conjTranspose.charpoly = Y.charpoly.map (starRingEnd O) := by
-    have h_conj : Y.conjTranspose = Y.transpose.map (starRingEnd O) := by
-      ext i j
-      simp [starRingEnd_apply]
-    rw [h_conj, Matrix.charpoly_map, Matrix.charpoly_transpose]
   have hQ_dvd : Y.charpoly ∣ (Y.charpoly.map (starRingEnd O)).comp (-(X * w)) := by
     have h := Y.charpoly_dvd_charpoly_aeval_comp (-(X * w))
-    rwa [← h_star, h_charpoly_star] at h
+    rwa [← h_star, Matrix.charpoly_conjTranspose] at h
   exact exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm h_tame he hτ_star hc hc_unit
     hm_star Y.charpoly_monic hYτ hw hQ_dvd
 
