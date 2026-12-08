@@ -53,6 +53,8 @@ adjoints and eigenvalues assume `E` finite-dimensional.
 * `TauCeti.frameOperator`, `TauCeti.gramOperator`: the frame and Gram operators.
 * `TauCeti.gramOperator_eq_toEuclideanLin_gram`: the Gram operator is the Gram matrix acting on
   coefficient space.
+* `Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator`: `A * Aᴴ` represents the frame
+  operator of the columns of `A`.
 * `TauCeti.overlapOperator`: the overlap operator `a ↦ (⟪uᵢ, ∑ⱼ aⱼ vⱼ⟫)ᵢ` of two families,
   with matrix `(⟪uᵢ, vⱼ⟫)ᵢⱼ` (`TauCeti.overlapOperator_eq_toEuclideanLin`); swapping the families
   gives the adjoint (`TauCeti.adjoint_overlapOperator`), and it is `S_u† S_v`
@@ -60,6 +62,8 @@ adjoints and eigenvalues assume `E` finite-dimensional.
 * `TauCeti.isPositive_frameOperator`, `TauCeti.isPositive_gramOperator`: both are positive.
 * `OrthonormalBasis.frameOperator_eq_id`: an orthonormal basis has the identity as frame
   operator.
+* `TauCeti.exists_orthonormalBasis_of_frameOperator_eq_id`: a unit-norm Parseval frame is an
+  orthonormal basis with the same vectors.
 * `OrthonormalBasis.synthesisMap_eq_repr_symm`: the synthesis map of an orthonormal basis is the
   inverse of its coordinate map.
 * `TauCeti.norm_analysisMap_sq`: `‖analysis x‖² = ∑ᵢ ‖⟪vᵢ, x⟫‖²`.
@@ -129,7 +133,7 @@ theorem synthesisMap_apply (v : ι → E) (a : EuclideanSpace 𝕜 ι) :
 theorem linearIndependent_iff_injective_synthesisMap (v : ι → E) :
     LinearIndependent 𝕜 v ↔ Function.Injective (synthesisMap 𝕜 v) := by
   rw [linearIndependent_iff_injective_fintypeLinearCombination, synthesisMap, LinearMap.coe_comp,
-    LinearEquiv.coe_coe, EquivLike.injective_comp]
+    LinearEquiv.coe_toLinearMap, EquivLike.injective_comp]
 
 theorem synthesisMap_single [DecidableEq ι] (v : ι → E) (i : ι) (c : 𝕜) :
     synthesisMap 𝕜 v (EuclideanSpace.single i c) = c • v i := by
@@ -194,6 +198,19 @@ theorem frameOperator_apply (v : ι → E) (x : E) :
     frameOperator 𝕜 v x = ∑ i, ⟪v i, x⟫_𝕜 • v i := by
   simp [frameOperator_def]
 
+/-- The frame operator of the concatenation is the sum of the two frame operators. -/
+@[simp] theorem frameOperator_sum_elim {κ : Type*} [Fintype κ] (u : ι → E) (v : κ → E) :
+    frameOperator 𝕜 (Sum.elim u v) = frameOperator 𝕜 u + frameOperator 𝕜 v := by
+  ext x
+  simp [Fintype.sum_sum_type]
+
+/-- Indexing each vector by a second, independent index repeats its contribution to the
+frame operator once per element of that index type. -/
+@[simp] theorem frameOperator_comp_snd (u : ι → E) (κ : Type*) [Fintype κ] :
+    frameOperator 𝕜 (u ∘ (Prod.snd : κ × ι → ι)) = Fintype.card κ • frameOperator 𝕜 u := by
+  ext x
+  simp [Fintype.sum_prod_type, Finset.smul_sum, smul_comm (Fintype.card κ)]
+
 @[simp]
 theorem gramOperator_apply (v : ι → E) (a : EuclideanSpace 𝕜 ι) (i : ι) :
     gramOperator 𝕜 v a i = ∑ j, ⟪v i, v j⟫_𝕜 * a j := by
@@ -205,11 +222,25 @@ theorem gramOperator_eq_toEuclideanLin_gram [DecidableEq ι] (v : ι → E) :
   ext a i
   simp [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.gram_apply]
 
+open scoped Matrix in
+/-- The frame operator of the columns of `A` is represented by `A * Aᴴ` in the standard
+orthonormal basis. -/
+theorem _root_.Matrix.toEuclideanLin_mul_conjTranspose_eq_frameOperator {𝕜 m n : Type*} [RCLike 𝕜]
+    [Fintype m] [DecidableEq m] [Fintype n] (A : Matrix m n 𝕜) :
+    (A * Aᴴ).toEuclideanLin = frameOperator 𝕜 (fun j ↦ WithLp.toLp 2 (A.col j)) := by
+  ext x i
+  simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+    Matrix.conjTranspose_apply, frameOperator_apply, PiLp.inner_apply, RCLike.inner_apply',
+    RCLike.star_def, WithLp.ofLp_sum, WithLp.ofLp_smul, PiLp.toLp_apply, Finset.sum_apply,
+    Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  simp only [mul_assoc, mul_comm (A i _)]
+
 /-- The sesquilinear form of the frame operator is the inner product of analysis
 coefficients. -/
 theorem inner_frameOperator_left (v : ι → E) (x y : E) :
-    ⟪frameOperator 𝕜 v x, y⟫_𝕜 = ⟪analysisMap 𝕜 v x, analysisMap 𝕜 v y⟫_𝕜 :=
-  inner_synthesisMap_left v _ y
+    ⟪frameOperator 𝕜 v x, y⟫_𝕜 = ⟪analysisMap 𝕜 v x, analysisMap 𝕜 v y⟫_𝕜 := by
+  rw [frameOperator_def, LinearMap.comp_apply, inner_synthesisMap_left]
 
 /-- The sesquilinear form of the Gram operator is the inner product of the synthesized
 vectors. -/
@@ -308,6 +339,29 @@ theorem adjoint_overlapOperator (u : ι → E) (v : κ → E) :
 end Overlap
 
 /-! ### Parseval frames -/
+
+/-- A finite Parseval frame of unit vectors is an orthonormal basis with the same vectors. -/
+theorem exists_orthonormalBasis_of_frameOperator_eq_id {v : ι → E} (hv : ∀ i, ‖v i‖ = 1)
+    (hframe : frameOperator 𝕜 v = LinearMap.id) : ∃ b : OrthonormalBasis ι 𝕜 E, ⇑b = v := by
+  classical
+  have hon : Orthonormal 𝕜 v := by
+    refine ⟨hv, fun i j hij ↦ ?_⟩
+    -- The diagonal term accounts for the whole Parseval sum at `v j`.
+    have hsq := (re_inner_frameOperator_apply_self (𝕜 := 𝕜) v (v j)).symm
+    rw [hframe, LinearMap.id_apply, inner_self_eq_norm_sq, hv j, one_pow] at hsq
+    have hdiag : ‖⟪v j, v j⟫_𝕜‖ ^ 2 = 1 := by
+      rw [inner_self_eq_one_of_norm_eq_one (hv j), norm_one, one_pow]
+    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ j), hdiag, add_eq_right] at hsq
+    exact norm_eq_zero.mp ((Finset.sum_sq_eq_zero_iff _ _).mp hsq i
+      (Finset.mem_erase.mpr ⟨hij, Finset.mem_univ i⟩))
+  have hspan : ⊤ ≤ Submodule.span 𝕜 (Set.range v) := by
+    rw [← range_synthesisMap]
+    calc
+      ⊤ = LinearMap.range (frameOperator 𝕜 v) := by simp [hframe]
+      _ ≤ _ := by
+        rw [frameOperator_def]
+        exact LinearMap.range_comp_le_range _ _
+  exact ⟨OrthonormalBasis.mk hon hspan, OrthonormalBasis.coe_mk _ _⟩
 
 /-- A family whose frame operator is the identity, a *Parseval frame*, has an isometric analysis
 map: `‖(⟪vᵢ, x⟫)ᵢ‖ = ‖x‖`. -/

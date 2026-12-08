@@ -61,7 +61,9 @@ the measure of Mathlib's Bessel-potential spaces.
   complexified value.
 * `TauCeti.Wkp.toBesselPotentialSpace_injective`: it is injective.
 * `TauCeti.Wkp.toBesselPotentialSpace_eq_iff`: it is characterised by its image in `Lᵖ`.
-* `TauCeti.Wkp.inclusion_toBesselPotentialSpace`: it is compatible with lowering the order.
+* `TauCeti.Wkp.inclusion_toBesselPotentialSpace`,
+  `TauCeti.Wkp.inclusion_toBesselPotentialSpace_toOrderL`: it is compatible with lowering the
+  order.
 * `TauCeti.Wkp.exists_toBesselPotentialSpace_eq_iff`: its range consists of the elements of
   `H^{k,p}(E, ℂ)` given by real `Lᵖ` functions.
 * `TauCeti.Wkp.inclusionLp_toBesselPotentialSpace_of_ae_eq`,
@@ -267,17 +269,27 @@ theorem toBesselPotentialSpace_eq_iff {k : ℕ} {u : Wkp (volume : Measure E) �
   refine BesselPotentialSpace.ext_of_ae_eq_inclusionLp (Nat.cast_nonneg k) ?_
   exact (coeFn_inclusionLp_toBesselPotentialSpace hp hp_top k u).trans hh.symm
 
+/-- The identification is compatible with truncating the order: for `j ≤ k`, the inclusion
+`H^{k,p} ⊆ H^{j,p}` of `toBesselPotentialSpace u` is `toBesselPotentialSpace` of the truncation of
+`u` to `W^{j,p}(E)`. -/
+theorem inclusion_toBesselPotentialSpace_toOrderL {j k : ℕ} (h : j ≤ k)
+    (u : Wkp (volume : Measure E) ⊤ p k) :
+    BesselPotentialSpace.inclusion (Nat.cast_le.2 h) (toBesselPotentialSpace hp hp_top k u) =
+      toBesselPotentialSpace hp hp_top j (toOrderL h u) :=
+  BesselPotentialSpace.ext <| by
+    ext φ
+    rw [BesselPotentialSpace.toDistr_inclusion, toDistr_toBesselPotentialSpace_apply,
+      toDistr_toBesselPotentialSpace_apply, value_toOrderL]
+
 /-- The identification is compatible with lowering the order: the inclusion
 `H^{k+1,p} ⊆ H^{k,p}` of `toBesselPotentialSpace u` is `toBesselPotentialSpace` of the lower-order
 part of `u`. -/
 theorem inclusion_toBesselPotentialSpace (k : ℕ) (u : Wkp (volume : Measure E) ⊤ p (k + 1)) :
     BesselPotentialSpace.inclusion (Nat.cast_le.2 k.le_succ)
         (toBesselPotentialSpace hp hp_top (k + 1) u) =
-      toBesselPotentialSpace hp hp_top k (lowerOrder k u) :=
-  BesselPotentialSpace.ext <| by
-    ext φ
-    rw [BesselPotentialSpace.toDistr_inclusion, toDistr_toBesselPotentialSpace_apply,
-      toDistr_toBesselPotentialSpace_apply, value_succ]
+      toBesselPotentialSpace hp hp_top k (lowerOrder k u) := by
+  rw [inclusion_toBesselPotentialSpace_toOrderL hp hp_top k.le_succ, toOrderL_le_succ,
+    lowerOrderL_apply]
 
 /-- The range of the identification `W^{k,p}(E) → H^{k,p}(E, ℂ)` is closed. -/
 theorem isClosed_range_toBesselPotentialSpace (k : ℕ) :

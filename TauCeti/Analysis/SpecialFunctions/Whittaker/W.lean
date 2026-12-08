@@ -1,0 +1,165 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
+public import TauCeti.Analysis.SpecialFunctions.Whittaker.M
+import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Equation
+
+/-!
+# The Whittaker function `W_{κ,μ}`
+
+Whittaker's function of the second kind (DLMF 13.14.3) is
+
+`W_{κ,μ}(z) = e^{−z/2} z^{½+μ} U(½ + μ − κ, 1 + 2μ, z)`,
+
+where `U = Complex.kummerU` is Tricomi's function and `z^{½+μ}` is the principal power. It is
+built from `U` as the regularized `𝐌_{κ,μ}` (`Complex.regularizedWhittakerM`) is built from
+Kummer's `𝐌`, and like it solves Whittaker's equation `W'' + (−¼ + κ/z + (¼ − μ²)/z²) W = 0`:
+the substitution `W = e^{−z/2} z^{½+μ} w` turns Kummer's equation for `w` into Whittaker's. Its
+continuation to the logarithmic plane `z = e^w` is
+`Complex.whittakerWLog κ μ w = e^{−e^w/2} e^{(½+μ)w} U(½ + μ − κ, 1 + 2μ, e^w)`, with `U` on the
+logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, and DLMF's
+`W_{κ,μ}(z e^{2mπi})` is `whittakerWLog κ μ (log z + 2mπi)`.
+
+## Main definitions
+
+* `Complex.whittakerW κ μ z`: Whittaker's function `W_{κ,μ}(z)`, holomorphic on the slit plane.
+* `Complex.whittakerWLog κ μ w`: `W_{κ,μ}(e^w)` on the logarithmic plane.
+
+## Main results
+
+* `Complex.whittakerW_ode`: Whittaker's equation (DLMF 13.14.1) for `W_{κ,μ}`, for all `κ`, `μ`;
+* `Complex.differentiable_whittakerWLog`: `(κ, μ, w) ↦ W_{κ,μ}(e^w)` is entire;
+  `Complex.differentiable_whittakerW_left`: `(κ, μ) ↦ W_{κ,μ}(z)` is entire for `z ≠ 0`;
+  `Complex.analyticOnNhd_whittakerW`: `W_{κ,μ}` is holomorphic on the slit plane;
+* `Complex.whittakerWLog_log`, `Complex.whittakerW_exp`: the principal sheet of the logarithmic
+  plane is the principal branch;
+* `Complex.kummerULog_eq_exp_mul_whittakerWLog`, `Complex.kummerU_eq_exp_mul_cpow_mul_whittakerW`:
+  the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`.
+
+## References
+
+* NIST Digital Library of Mathematical Functions, §13.14, <https://dlmf.nist.gov/13.14>.
+* F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, §11.1.
+-/
+
+public section
+
+noncomputable section
+
+open Filter Set
+open scoped Real Topology
+
+namespace Complex
+
+/-- **Whittaker's function** `W_{κ,μ}(z) = e^{−z/2} z^{½+μ} U(½ + μ − κ, 1 + 2μ, z)`
+(DLMF 13.14.3), with the principal power and Tricomi's function `U` on its principal branch. Its
+value at `z = 0` is a junk value. -/
+def whittakerW (κ μ z : ℂ) : ℂ :=
+  cexp (-z / 2) * z ^ (1 / 2 + μ) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z
+
+/-- The defining formula of `whittakerW`. -/
+theorem whittakerW_def (κ μ z : ℂ) :
+    whittakerW κ μ z =
+      cexp (-z / 2) * z ^ (1 / 2 + μ) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z := (rfl)
+
+/-- Whittaker's function on the logarithmic plane,
+`W_{κ,μ}(e^w) = e^{−e^w/2} e^{(½+μ)w} U(½ + μ − κ, 1 + 2μ, e^w)`, in which the power `z^{½+μ}`
+and Tricomi's function are continued along every path from the positive axis. -/
+def whittakerWLog (κ μ w : ℂ) : ℂ :=
+  cexp (-cexp w / 2) * cexp ((1 / 2 + μ) * w) * kummerULog (1 / 2 + μ - κ) (1 + 2 * μ) w
+
+/-- The defining formula of `whittakerWLog`. -/
+theorem whittakerWLog_def (κ μ w : ℂ) :
+    whittakerWLog κ μ w = cexp (-cexp w / 2) * cexp ((1 / 2 + μ) * w) *
+      kummerULog (1 / 2 + μ - κ) (1 + 2 * μ) w := (rfl)
+
+/-! ### The principal sheet -/
+
+/-- On the principal sheet, `whittakerWLog κ μ (log z) = W_{κ,μ}(z)` for `z ≠ 0`. -/
+theorem whittakerWLog_log (κ μ : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    whittakerWLog κ μ (log z) = whittakerW κ μ z := by
+  rw [whittakerWLog_def, exp_log hz, whittakerW_def, kummerU_def, cpow_def_of_ne_zero hz,
+    mul_comm (log z)]
+
+/-- The logarithmic-plane function agrees with the principal branch in the strip of the principal
+logarithm. -/
+theorem whittakerW_exp (κ μ : ℂ) {w : ℂ} (h₁ : -π < w.im) (h₂ : w.im ≤ π) :
+    whittakerW κ μ (cexp w) = whittakerWLog κ μ w := by
+  rw [← whittakerWLog_log κ μ (exp_ne_zero w), log_exp h₁ h₂]
+
+/-! ### Analyticity -/
+
+/-- `(κ, μ, w) ↦ W_{κ,μ}(e^w)` is entire (DLMF §13.14(ii)). -/
+theorem differentiable_whittakerWLog :
+    Differentiable ℂ fun p : ℂ × ℂ × ℂ => whittakerWLog p.1 p.2.1 p.2.2 := by
+  simp only [whittakerWLog_def]
+  fun_prop
+
+/-- `(κ, μ) ↦ W_{κ,μ}(z)` is entire, for every `z ≠ 0`. -/
+theorem differentiable_whittakerW_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun p : ℂ × ℂ => whittakerW p.1 p.2 z := by
+  have h : (fun p : ℂ × ℂ => whittakerW p.1 p.2 z) =
+      (fun p : ℂ × ℂ × ℂ => whittakerWLog p.1 p.2.1 p.2.2) ∘ fun p : ℂ × ℂ => (p.1, p.2, log z) :=
+    funext fun p => (whittakerWLog_log p.1 p.2 hz).symm
+  rw [h]
+  exact differentiable_whittakerWLog.comp (by fun_prop)
+
+/-- Whittaker's function `W_{κ,μ}` is holomorphic on the slit plane. -/
+theorem analyticOnNhd_whittakerW (κ μ : ℂ) : AnalyticOnNhd ℂ (whittakerW κ μ) slitPlane := by
+  intro z hz
+  have h : whittakerW κ μ = fun w =>
+      cexp (-w / 2) * w ^ (1 / 2 + μ) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) w :=
+    funext (whittakerW_def κ μ)
+  have hE : AnalyticAt ℂ (fun w : ℂ => cexp (-w / 2) * w ^ (1 / 2 + μ)) z :=
+    (AnalyticAt.cexp (by fun_prop)).mul (AnalyticAt.cpow analyticAt_id analyticAt_const hz)
+  rw [h]
+  exact hE.mul (analyticOnNhd_kummerU _ _ z hz)
+
+/-! ### Whittaker's equation -/
+
+/-- **Whittaker's equation** (DLMF 13.14.1): on the slit plane, `w = W_{κ,μ}` satisfies
+`w'' + (-1/4 + κ / z + (1/4 - μ²) / z²) w = 0`, for all complex `κ` and `μ`. -/
+theorem whittakerW_ode (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv^[2] (whittakerW κ μ) z +
+      (-1 / 4 + κ / z + (1 / 4 - μ ^ 2) / z ^ 2) * whittakerW κ μ z = 0 := by
+  have h : whittakerW κ μ = fun w =>
+      exp (-(w / 2)) * w ^ (1 / 2 + μ) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) w :=
+    funext fun w => by rw [whittakerW_def, neg_div]
+  rw [h]
+  exact exp_mul_cpow_mul_whittaker_ode hz (analyticOnNhd_kummerU _ _ z hz)
+    (kummerU_kummer_equation (1 / 2 + μ - κ) (1 + 2 * μ) hz)
+
+/-! ### Tricomi's function in Whittaker's form -/
+
+/-- **DLMF 13.14.5** on the logarithmic plane:
+`U(a, b, e^w) = e^{e^w/2} e^{−bw/2} W_{b/2−a, b/2−½}(e^w)`, for all `a`, `b`, `w`. -/
+theorem kummerULog_eq_exp_mul_whittakerWLog (a b w : ℂ) :
+    kummerULog a b w =
+      cexp (cexp w / 2) * cexp (-(b * w) / 2) * whittakerWLog (b / 2 - a) (b / 2 - 1 / 2) w := by
+  have ha : (1 / 2 + (b / 2 - 1 / 2) - (b / 2 - a) : ℂ) = a := by ring
+  have hb : (1 + 2 * (b / 2 - 1 / 2) : ℂ) = b := by ring
+  have hexp : cexp (cexp w / 2) * cexp (-(b * w) / 2) * cexp (-cexp w / 2) *
+      cexp ((1 / 2 + (b / 2 - 1 / 2)) * w) = 1 := by
+    rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_zero]
+    congr 1
+    ring
+  rw [whittakerWLog_def, ha, hb]
+  linear_combination (-kummerULog a b w) * hexp
+
+/-- **DLMF 13.14.5**: `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)` for `z ≠ 0` and all
+`a`, `b`. -/
+theorem kummerU_eq_exp_mul_cpow_mul_whittakerW (a b : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    kummerU a b z =
+      cexp (z / 2) * z ^ (-b / 2) * whittakerW (b / 2 - a) (b / 2 - 1 / 2) z := by
+  rw [kummerU_def, kummerULog_eq_exp_mul_whittakerWLog, whittakerWLog_log _ _ hz, exp_log hz,
+    cpow_def_of_ne_zero hz]
+  congr 3
+  ring
+
+end Complex

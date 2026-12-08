@@ -12,8 +12,8 @@ public import TauCeti.Topology.CWComplex.Classical.Sphere.MappingCone
 /-!
 # The cellular differential of `Sⁿ ∪_f Dⁿ⁺¹`
 
-The CW complex `TauCeti.sphereMappingConeCWComplex h f` attaches an `(n + 1)`-cell to the sphere
-`Sⁿ` along `f : Sⁿ → Sⁿ`, and its `n`-skeleton is `Sⁿ`
+The CW complex `TauCeti.sphereMappingConeCWComplex h le_rfl f` attaches an `(n + 1)`-cell to the
+sphere `Sⁿ` along `f : Sⁿ → Sⁿ`, and its `n`-skeleton is `Sⁿ`
 (`TauCeti.sphereMappingConeSkeletonHomeomorph`). This file shows that, read through that
 identification, the attaching map `TauCeti.cellAttachingMap` of the `(n + 1)`-cell is `f`
 (`TauCeti.cellAttachingMap_sphereMappingConeTopCell_apply`), and computes the cellular differential
@@ -73,15 +73,15 @@ variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1)
 identification `TauCeti.sphereMappingConeSkeletonHomeomorph` of the `n`-skeleton with `Sⁿ`. -/
 @[simp]
 theorem cellAttachingMap_sphereMappingConeTopCell_apply (x : TopCat.diskBoundary.{u} (n + 1)) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     ConcreteCategory.hom (Y := TopCat.of (skeletonLT (sphereMappingCone f) ((n + 1 : ℕ) : ℕ∞)))
-        (cellAttachingMap (sphereMappingConeTopCell h f)) x =
-      sphereMappingConeSkeletonHomeomorph h f (f x.down) := by
-  let _ := sphereMappingConeCWComplex h f
+        (cellAttachingMap (sphereMappingConeTopCell h le_rfl f)) x =
+      sphereMappingConeSkeletonHomeomorph h le_rfl f (f x.down) := by
+  let _ := sphereMappingConeCWComplex h le_rfl f
   apply Subtype.ext
   rw [coe_cellAttachingMap_apply, coe_diskHomeomorphClosedBall_apply]
-  exact (map_sphereMappingConeTopCell_unitBallHomeomorph_coe_sphere h f x.down).trans
-    (coe_sphereMappingConeSkeletonHomeomorph_apply h f _).symm
+  exact (map_sphereMappingConeTopCell_unitBallHomeomorph_coe_sphere h le_rfl f x.down).trans
+    (coe_sphereMappingConeSkeletonHomeomorph_apply h le_rfl f _).symm
 
 end AttachingMap
 
@@ -170,24 +170,24 @@ private def diskBoundaryMap :
 `a ↦ (a, 0)`, through `TauCeti.sphereMappingConeSkeletonHomeomorph`. -/
 private def skeletonToMappingCone :
     letI := sphereCWComplex h
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1) ⟶
       skeletonObj (sphereMappingCone f) (n + 1 + 1) :=
   TopCat.ofHom ((Homeomorph.setCongr (coe_skeletonLT_sphere h)).trans
-    (sphereMappingConeSkeletonHomeomorph h f) : C(_, _))
+    (sphereMappingConeSkeletonHomeomorph h le_rfl f)).toContinuousMap
 
 private lemma coe_skeletonToMappingCone_apply
     (p : letI := sphereCWComplex h; skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1)) :
     (skeletonToMappingCone h f p : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1 + 1))) =
       ((p : EuclideanSpace ℝ ι), 0) :=
-  coe_sphereMappingConeSkeletonHomeomorph_apply h f _
+  coe_sphereMappingConeSkeletonHomeomorph_apply h le_rfl f _
 
 private lemma injective_skeletonToMappingCone :
     letI := sphereCWComplex h
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     Function.Injective (skeletonToMappingCone h f) :=
   ((Homeomorph.setCongr (coe_skeletonLT_sphere h)).trans
-    (sphereMappingConeSkeletonHomeomorph h f)).injective
+    (sphereMappingConeSkeletonHomeomorph h le_rfl f)).injective
 
 private lemma mapsTo_skeletonToMappingCone_compl
     (x : letI := sphereCWComplex h; skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1)) :
@@ -197,12 +197,12 @@ private lemma mapsTo_skeletonToMappingCone_compl
 /-- The attaching map of the `(n + 2)`-cell of `Sⁿ⁺¹ ∪_f Dⁿ⁺²` is `f`, followed by the inclusion
 of `Sⁿ⁺¹` as the `(n + 1)`-skeleton. -/
 private lemma cellAttachingMap_sphereMappingConeTopCell_eq :
-    letI := sphereMappingConeCWComplex h f
-    cellAttachingMap (sphereMappingConeTopCell h f) =
+    letI := sphereMappingConeCWComplex h le_rfl f
+    cellAttachingMap (sphereMappingConeTopCell h le_rfl f) =
       diskBoundaryMap f ≫ sphereToSkeleton h ≫ skeletonToMappingCone h f := by
   ext x : 1
   rw [cellAttachingMap_sphereMappingConeTopCell_apply]
-  exact Subtype.ext ((coe_sphereMappingConeSkeletonHomeomorph_apply h f _).trans
+  exact Subtype.ext ((coe_sphereMappingConeSkeletonHomeomorph_apply h le_rfl f _).trans
     (coe_skeletonToMappingCone_apply h f (sphereToSkeleton h (diskBoundaryMap f x))).symm)
 
 /-- `a ↦ (a, 0)` maps the open `(n + 1)`-cell of `Sⁿ⁺¹` into the corresponding open cell of
@@ -211,9 +211,9 @@ private lemma mem_openCell_skeletonToMappingCone
     {i : letI := sphereCWComplex h; cell (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1)}
     {x : letI := sphereCWComplex h; skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1)}
     (hx : letI := sphereCWComplex h; (x : EuclideanSpace ℝ ι) ∈ openCell (n + 1) i) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     (skeletonToMappingCone h f x : EuclideanSpace ℝ ι × EuclideanSpace ℝ (Fin (n + 1 + 1))) ∈
-      openCell (n + 1) (sphereMappingConeSphereCell h f i) := by
+      openCell (n + 1) (sphereMappingConeSphereCell h le_rfl f i) := by
   let _ := sphereCWComplex h
   obtain ⟨y, hy, hyx⟩ := hx
   refine ⟨y, hy, ?_⟩
@@ -228,14 +228,14 @@ private lemma cellLocalClass_skeletonToMappingCone
     {x : letI := sphereCWComplex h; skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1)}
     (hx : letI := sphereCWComplex h; (x : EuclideanSpace ℝ ι) ∈ openCell (n + 1) i) :
     letI := sphereCWComplex h
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     cellLocalClass (sphereMappingCone f) R (skeletonToMappingCone h f x)
         (mem_openCell_skeletonToMappingCone h f hx) =
       cellLocalClass (sphere (0 : EuclideanSpace ℝ ι) 1) R x hx ≫
         TopPair.singularHomologyMap (TopPair.ofSubsetMap (skeletonToMappingCone h f)
           (mapsTo_skeletonToMappingCone_compl h f x)) R (n + 1) := by
   let _ := sphereCWComplex h
-  let _ := sphereMappingConeCWComplex h f
+  let _ := sphereMappingConeCWComplex h le_rfl f
   rw [cellLocalClass_def, cellLocalClass_def, Category.assoc, ← TopPair.singularHomologyMap_comp]
   congr 2
   apply TopPair.hom_ext_of_fst
@@ -258,17 +258,17 @@ private lemma sphereGenerator_comp_cellAttachingMap_comp_singularHomologyπ
         (reducedSingularHomologyFunctor R (n + 1)).map (diskBoundaryMap f) =
       m • (reducedSingularHomologySphereIso R b).inv)
     (x : letI := sphereCWComplex h; skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1)) :
-    letI := sphereMappingConeCWComplex h f
+    letI := sphereMappingConeCWComplex h le_rfl f
     (reducedSingularHomologyTopCatSphereIso R (n + 1)).inv ≫
         (reducedSingularHomologyι R (n + 1)).app (TopCat.diskBoundary.{u} (n + 1 + 1)) ≫
-          SSet.homologyMap (TopCat.toSSet.map (cellAttachingMap (sphereMappingConeTopCell h f)))
-            R (n + 1) ≫
+          SSet.homologyMap
+            (TopCat.toSSet.map (cellAttachingMap (sphereMappingConeTopCell h le_rfl f))) R (n + 1) ≫
             (TopPair.ofSubset ({skeletonToMappingCone h f x}ᶜ : Set _)).singularHomologyπ R
               (n + 1) =
       m • (sphereLocalGenerator h R b x ≫ TopPair.singularHomologyMap
         (TopPair.ofSubsetMap (skeletonToMappingCone h f)
           (mapsTo_skeletonToMappingCone_compl h f x)) R (n + 1)) := by
-  let _ := sphereMappingConeCWComplex h f
+  let _ := sphereMappingConeCWComplex h le_rfl f
   have hπ := TopPair.singularHomologyπ_naturality
     (TopPair.ofSubsetMap (skeletonToMappingCone h f) (mapsTo_skeletonToMappingCone_compl h f x))
     R (n + 1)
@@ -304,9 +304,9 @@ theorem exists_cellularIncidence_sphereMappingCone_eq_mul (R : Type u) [Ring R]
           (reducedSingularHomologyFunctor (ModuleCat.of R R) (n + 1)).map
             (TopCat.ofHom (f.comp ⟨ULift.down, continuous_uliftDown⟩)) =
         m • (reducedSingularHomologySphereIso (ModuleCat.of R R) b).inv →
-      letI := sphereMappingConeCWComplex h f
-      cellularIncidence (sphereMappingCone f) R (n + 1) (sphereMappingConeSphereCell h f i)
-        (sphereMappingConeTopCell h f) = m * u := by
+      letI := sphereMappingConeCWComplex h le_rfl f
+      cellularIncidence (sphereMappingCone f) R (n + 1) (sphereMappingConeSphereCell h le_rfl f i)
+        (sphereMappingConeTopCell h le_rfl f) = m * u := by
   let _ := sphereCWComplex h
   -- A point `x` of the open `(n + 1)`-cell of `Sⁿ⁺¹`, and the coordinate `u` of the generator
   -- determined by `b` with respect to the local class of `i` at `x`.
@@ -320,14 +320,14 @@ theorem exists_cellularIncidence_sphereMappingCone_eq_mul (R : Type u) [Ring R]
       (g ≫ inv (cellLocalClass _ (ModuleCat.of R R) x hx))
   set u := inv (cellLocalClass _ (ModuleCat.of R R) x hx) (g 1)
   refine ⟨hu.unit, fun f m hf ↦ ?_⟩
-  let _ := sphereMappingConeCWComplex h f
+  let _ := sphereMappingConeCWComplex h le_rfl f
   -- The local class of the `(n + 1)`-cell of `Sⁿ⁺¹ ∪_f Dⁿ⁺²` at `(x, 0)`.
   set c := cellLocalClass (sphereMappingCone f) (ModuleCat.of R R) (skeletonToMappingCone h f x)
     (mem_openCell_skeletonToMappingCone h f hx)
   -- Read in the local homology at `(x, 0)`, the image of the sphere generator under the attaching
   -- map is the incidence coefficient times `c 1`, and also `m * u` times `c 1`.
   have hsmul : cellularIncidence (sphereMappingCone f) R (n + 1)
-      (sphereMappingConeSphereCell h f i) (sphereMappingConeTopCell h f) • c 1 =
+      (sphereMappingConeSphereCell h le_rfl f i) (sphereMappingConeTopCell h le_rfl f) • c 1 =
         ((m : R) * u) • c 1 := by
     rw [← singularHomologyπ_cellAttachingMap_eq_cellularIncidence_smul]
     -- `diskBoundaryMap f` is the map of the hypothesis `hf`, with its source written as
@@ -360,23 +360,23 @@ theorem exists_cellularDifferential_sphereMappingCone_eq_smul (R : Type u) [Ring
           (reducedSingularHomologyFunctor (ModuleCat.of R R) (n + 1)).map
             (TopCat.ofHom (f.comp ⟨ULift.down, continuous_uliftDown⟩)) =
         m • (reducedSingularHomologySphereIso (ModuleCat.of R R) b).inv →
-      letI := sphereMappingConeCWComplex h f
+      letI := sphereMappingConeCWComplex h le_rfl f
       cellularDifferential (sphereMappingCone f) (ModuleCat.of R R) (n + 1)
           (cellularChainBasis (sphereMappingCone f) R (n + 1 + 1)
-            (sphereMappingConeTopCell h f)) =
+            (sphereMappingConeTopCell h le_rfl f)) =
         ((m : R) * u) • cellularChainBasis (sphereMappingCone f) R (n + 1)
-          (sphereMappingConeSphereCell h f i) := by
+          (sphereMappingConeSphereCell h le_rfl f i) := by
   obtain ⟨u, hu⟩ := exists_cellularIncidence_sphereMappingCone_eq_mul h R b i
   refine ⟨u, fun f m hf ↦ ?_⟩
   let _ := sphereCWComplex h
-  let _ := sphereMappingConeCWComplex h f
+  let _ := sphereMappingConeCWComplex h le_rfl f
   -- The cell `i` is the only cell of `Sⁿ⁺¹ ∪_f Dⁿ⁺²` in dimension `n + 1`.
-  have hi (j : cell (sphereMappingCone f) (n + 1)) : j = sphereMappingConeSphereCell h f i :=
-    letI := uniqueCellSphereMappingConeCWComplex h f n.succ_ne_zero
+  have hi (j : cell (sphereMappingCone f) (n + 1)) : j = sphereMappingConeSphereCell h le_rfl f i :=
+    letI := uniqueCellSphereMappingConeCWComplex h le_rfl f n.succ_ne_zero
     Subsingleton.elim _ _
   have hcol : cellularBoundaryColumn (sphereMappingCone f) R (n + 1)
-      (sphereMappingConeTopCell h f) =
-        Finsupp.single (sphereMappingConeSphereCell h f i) ((m : R) * u) := by
+      (sphereMappingConeTopCell h le_rfl f) =
+        Finsupp.single (sphereMappingConeSphereCell h le_rfl f i) ((m : R) * u) := by
     ext j
     rw [hi j, Finsupp.single_eq_same, cellularBoundaryColumn_apply, hu f m hf]
   rw [cellularDifferential_basis, hcol, Finsupp.sum_single_index]

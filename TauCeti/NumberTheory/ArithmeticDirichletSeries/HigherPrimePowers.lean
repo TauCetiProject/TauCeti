@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.VonMangoldt
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
 
 /-!
@@ -315,25 +316,10 @@ theorem higherPrimePowerTheta_isBigO (K : Type*) [Field K] [NumberField K] :
     Real.norm_of_nonneg (by positivity : (0:ℝ) ≤ Real.sqrt x * Real.log x ^ 2)]
   exact higherPrimePowerTheta_le K hx
 
-/-- `√x log² x` is `o(x)`: this is what makes the higher prime powers negligible for the
-prime-number-theorem transfer of Layer 10.2. -/
-theorem isLittleO_sqrt_mul_log_sq :
-    (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
-  have h1 : (fun x : ℝ ↦ Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ Real.sqrt x := by
-    refine (isLittleO_log_rpow_rpow_atTop 2 (by norm_num : (0:ℝ) < 1 / 2)).congr' ?_ ?_
-    · filter_upwards with x
-      rw [show ((2 : ℝ)) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-    · filter_upwards with x
-      rw [Real.sqrt_eq_rpow]
-  refine ((Asymptotics.isBigO_refl (fun x : ℝ ↦ Real.sqrt x) atTop).mul_isLittleO h1).congr'
-    EventuallyEq.rfl ?_
-  filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-  exact Real.mul_self_sqrt hx
-
 /-- The higher-prime-power sum is `o(x)`. -/
 theorem higherPrimePowerTheta_isLittleO (K : Type*) [Field K] [NumberField K] :
     higherPrimePowerTheta K =o[atTop] fun x : ℝ ↦ x :=
-  (higherPrimePowerTheta_isBigO K).trans_isLittleO isLittleO_sqrt_mul_log_sq
+  (higherPrimePowerTheta_isBigO K).trans_isLittleO TauCeti.Real.isLittleO_sqrt_mul_log_sq
 
 /-! ### Other arithmetic weights -/
 
@@ -371,7 +357,7 @@ theorem primePowerSummatory_isLittleO_of_le_higherPrimePowerWeight
   (primePowerSummatory_isBigO_of_le_higherPrimePowerWeight K (abs_nonneg C)
     (fun A ↦ (hw A).trans (mul_le_mul_of_nonneg_right (le_abs_self C)
       (higherPrimePowerWeight_nonneg A)))).trans_isLittleO
-    isLittleO_sqrt_mul_log_sq
+    TauCeti.Real.isLittleO_sqrt_mul_log_sq
 
 /-- Restricting to the prime powers whose base lies in a set `S` of primes only removes
 nonnegative terms, so the `o(x)` estimate survives.  This is the form Layer 10.2 consumes when it

@@ -96,12 +96,8 @@ theorem trace_mem_maximalIdeal_pow_succ (h2 : 2 ≤ Module.finrank K L) {v : ℕ
   have he : ramificationIndex K L = Module.finrank K L :=
     (isTotallyRamified_iff_ramificationIndex_eq_finrank K L).1 <|
       (lowerRamificationGroup_zero_eq_top_iff K L).1 (by simpa using hGi 0 (by omega))
-  have hd : (v + 2) * (Module.finrank K L - 1) ≤ differentExponent K L := by
-    have hsum := sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent K L (v + 2)
-    rwa [Finset.sum_congr rfl fun i hi ↦ by
-        rw [hGi i (by simp only [Finset.mem_range] at hi; omega), Subgroup.card_top,
-          IsGalois.card_aut_eq_finrank],
-      Finset.sum_const, Finset.card_range, smul_eq_mul] at hsum
+  have hd : (v + 2) * (Module.finrank K L - 1) ≤ differentExponent K L :=
+    succ_mul_finrank_sub_one_le_differentExponent_of_lowerRamificationGroup_eq_top K L hG
   rw [← Algebra.intTrace_eq_trace]
   refine intTrace_mem_maximalIdeal_pow_of_mem hw ?_
   obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le h2

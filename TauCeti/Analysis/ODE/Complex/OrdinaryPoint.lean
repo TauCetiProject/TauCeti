@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Analysis.ODE.Complex.LinearEquation
 public import TauCeti.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Normed.Module.Connected
@@ -50,6 +51,9 @@ representation for scalar complex linear ordinary differential equations around 
     `TauCeti.exists_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff_eball`,
     `TauCeti.exists_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff_ball`,
     `TauCeti.exists_differentiable_hasFPowerSeriesOnBall_ofScalars_ordinaryPointCoeff`).
+
+When the first-derivative term vanishes, `TauCeti.eq_ordinaryPointCoeff_zero_iff_coeff_mul`
+expresses the recurrence using the coefficient of a formal power-series product.
 
 ### Coefficient normalization
 
@@ -188,7 +192,7 @@ theorem initialJetEquivOfEqEBall_toLinearMap (E : LinearEquation U n) {c a : ℂ
     (hU : (U : Set ℂ) = Metric.eball c r) (ha : a ∈ U) :
     (E.initialJetEquivOfEqEBall hU ha).toLinearMap = E.initialJet ha :=
   LinearMap.ext fun f ↦ by
-    rw [LinearEquiv.coe_coe, E.initialJetEquivOfEqEBall_apply hU ha]
+    rw [LinearEquiv.coe_toLinearMap, E.initialJetEquivOfEqEBall_apply hU ha]
 
 /-- `E.initialJet ha` is a left inverse to `(E.initialJetEquivOfEqEBall hU ha).symm`. -/
 @[simp]
@@ -358,6 +362,17 @@ theorem eq_ordinaryPointCoeff_iff {f g a : ℕ → ℂ} {w₀ w₁ : ℂ} :
         have hk_le : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
         rw [ih (k + 1) (by omega), ih k (by omega)]
 
+/-- When the first-derivative term vanishes, the ordinary-point recurrence is the
+coefficient of the product of the solution series and the potential `G`. -/
+theorem eq_ordinaryPointCoeff_zero_iff_coeff_mul {G : PowerSeries ℂ} {c : ℕ → ℂ}
+    {w₀ w₁ : ℂ} :
+    c = ordinaryPointCoeff 0 (fun k ↦ PowerSeries.coeff k G) w₀ w₁ ↔
+      c 0 = w₀ ∧ c 1 = w₁ ∧ ∀ n : ℕ, ((n : ℂ) + 2) * ((n : ℂ) + 1) * c (n + 2) =
+        -PowerSeries.coeff n (PowerSeries.mk c * G) := by
+  simp only [eq_ordinaryPointCoeff_iff, Pi.zero_apply, mul_zero, zero_mul, zero_add,
+    add_eq_zero_iff_eq_neg, PowerSeries.coeff_mul,
+    Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, PowerSeries.coeff_mk, mul_comm (c _)]
+
 /-- Zero initial values produce identically zero formal Taylor coefficients. -/
 @[simp]
 theorem ordinaryPointCoeff_zero_zero (f g : ℕ → ℂ) :
@@ -476,7 +491,7 @@ private theorem hasDerivAt_secondOrder_vec_at {f g w : ℂ → ℂ} {U : Set ℂ
   fin_cases i
   · simpa [secondOrderMatrix_mulVec] using (hw.differentiableAt (hU.mem_nhds hz)).hasDerivAt
   · refine (hwd.differentiableAt (hU.mem_nhds hz)).hasDerivAt.congr_deriv ?_
-    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply,
+    simp only [LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply', Matrix.mulVecLin_apply,
       secondOrderMatrix_mulVec, Pi.add_apply, Fin.mk_one, Fin.isValue, one_ne_zero, ↓reduceIte]
     linear_combination hode
 

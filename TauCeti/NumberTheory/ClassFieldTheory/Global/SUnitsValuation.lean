@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.SIdeles
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacePermutation.Basic
+import Mathlib.NumberTheory.NumberField.ClassNumber
+import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.RingTheory.DedekindDomain.SInteger.Rank
 
 /-!
 # The Galois-equivariant valuation of S-units
@@ -21,6 +24,17 @@ permutation lattice in the Herbrand-quotient calculation for idele classes.
 
 The underlying valuation and its finite-index image are `Set.unitValuation` and
 `TauCeti.finiteIndex_range_unitValuation`. See J. S. Milne, *Class Field Theory*, Chapter VII, §3.
+
+## Main definitions and results
+
+* `TauCeti.ClassFieldTheory.sUnitsValuation`: the valuation map from the `S`-units to the free
+  module on the primes above `S`, as a morphism of Galois representations.
+* `TauCeti.ClassFieldTheory.sUnitsValuation_hom_apply_eq_zero_iff`: an `S`-unit has zero
+  valuation vector exactly when it is a unit at every prime of `L`.
+* `TauCeti.ClassFieldTheory.exists_sUnitsValuation_hom_apply_eq_nsmul`: every vector of the free
+  module has a nonzero multiple which is the valuation vector of an `S`-unit.
+* `TauCeti.ClassFieldTheory.baseChange_sUnitsValuation_surjective`: after tensoring with any
+  `ℚ`-algebra, the valuation map is surjective.
 -/
 
 public noncomputable section
@@ -81,5 +95,45 @@ theorem coeff_sUnitsValuation (S : Finset (HeightOneSpectrum (𝓞 K)))
     (dsimp% only ((sUnitsValuation (K := K) (L := L) S).hom u)).coeff w =
       Multiplicative.toAdd (Set.unitValuation (primesAbove (𝓞 K) (𝓞 L) ↑S) L u.toMul w) :=
   (rfl)
+
+/-- An `S`-unit has zero valuation vector exactly when it is a unit at every prime of `L`, that is,
+when it lies in the `∅`-units. -/
+theorem sUnitsValuation_hom_apply_eq_zero_iff (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (u : Additive ((primesAbove (𝓞 K) (𝓞 L) ↑S).unit L)) :
+    (sUnitsValuation S).hom u = 0 ↔
+      ((u.toMul : _) : Lˣ) ∈ (∅ : Set (HeightOneSpectrum (𝓞 L))).unit L := by
+  rw [← Subgroup.mem_subgroupOf, ← Set.unitValuation_ker, MonoidHom.mem_ker,
+    MonoidAlgebra.ext_iff, Finsupp.ext_iff, funext_iff]
+  refine forall_congr' fun w ↦ ?_
+  rw [coeff_sUnitsValuation]
+  simp
+
+/-- **The valuation of `S`-units has finite cokernel**: every vector of the free module on the
+primes above `S` has a nonzero multiple which is the valuation vector of an `S`-unit. -/
+theorem exists_sUnitsValuation_hom_apply_eq_nsmul (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (y : MonoidAlgebra ℤ (primesAbove (𝓞 K) (𝓞 L) ↑S)) :
+    ∃ n : ℕ, n ≠ 0 ∧ ∃ u : Additive ((primesAbove (𝓞 K) (𝓞 L) ↑S).unit L),
+      (sUnitsValuation S).hom u = n • y := by
+  have := (primesAbove_finite (𝓞 K) (𝓞 L) S.finite_toSet).to_subtype
+  have hfin := TauCeti.finiteIndex_range_unitValuation (𝓞 L) L (primesAbove (𝓞 K) (𝓞 L) ↑S)
+  let t : primesAbove (𝓞 K) (𝓞 L) ↑S → Multiplicative ℤ := fun w ↦ .ofAdd (y.coeff w)
+  obtain ⟨u, hu⟩ := (Set.unitValuation (primesAbove (𝓞 K) (𝓞 L) ↑S) L).range.pow_index_mem t
+  refine ⟨_, hfin.index_ne_zero, Additive.ofMul u, MonoidAlgebra.ext <| Finsupp.ext fun w ↦ ?_⟩
+  rw [coeff_sUnitsValuation, toMul_ofMul, hu]
+  simp [t]
+
+/-- After tensoring with a `ℚ`-algebra `R`, the valuation of `S`-units is surjective. -/
+theorem baseChange_sUnitsValuation_surjective (S : Finset (HeightOneSpectrum (𝓞 K)))
+    (R : Type*) [CommRing R] [Algebra ℚ R] :
+    Function.Surjective ((sUnitsValuation (L := L) S).hom.toLinearMap.baseChange R) := by
+  refine LinearMap.baseChange_surjective_of_isTorsion'_coker _ (S := nonZeroDivisors ℤ)
+    (fun _ hs ↦ TauCeti.isUnit_algebraMap_int_of_mem_nonZeroDivisors hs) ?_
+  intro y
+  induction y using Submodule.Quotient.induction_on with
+  | H y =>
+    obtain ⟨n, hn, u, hu⟩ := exists_sUnitsValuation_hom_apply_eq_nsmul S y
+    refine ⟨⟨n, mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast hn)⟩, ?_⟩
+    rw [Submonoid.mk_smul, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+    exact ⟨u, by simpa using hu⟩
 
 end TauCeti.ClassFieldTheory

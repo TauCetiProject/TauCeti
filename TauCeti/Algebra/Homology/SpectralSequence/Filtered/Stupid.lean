@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Indexing
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Edge
+public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Naturality
 import TauCeti.Algebra.Homology.HomologicalComplex.Subobject
 
 /-!
@@ -55,6 +56,11 @@ The comparison with the abutment is checked on the classes of the cycles of `F_p
 their classes in `H^{-p}(K)`
 (`CochainComplex.liftCycles_homologyMap_homologyπ_iso_hom_EInftyToAbutment`), and they generate
 the second page.
+
+Every morphism of complexes respects the brutal filtrations
+(`CochainComplex.stupidFiltration_factors`), so the filtration functors form a functor
+`CochainComplex.stupidFiltrationFunctor C : CochainComplex C ℤ ⥤ EInt ⥤ CochainComplex C ℤ`.
+Applied objectwise to a presheaf of complexes, it filters the presheaf by internal degree.
 
 ## References
 
@@ -408,15 +414,17 @@ lemma homologyπ_stupidFiltrationSpectralSequenceSecondPageXIso_hom (p q : ℤ) 
 /-- **The pages `r ≥ 2` of the spectral sequence of the brutal filtration are the homology.** On
 every page `r ≥ 2`, the object `E^r_{p,0}` is the homology `H_p(C) = H^{-p}(K)`: its neighbours
 vanish (`CochainComplex.isZero_stupidFiltrationSpectralSequence_page_X`), so it survives from the
-second page (`CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZero`). -/
+second page (`CategoryTheory.SpectralSequence.pageXIsoOfStabilises`). -/
 noncomputable def stupidFiltrationSpectralSequencePageXIso (r : ℤ) (hr : 2 ≤ r) (p q : ℤ)
     (hq : q = 0) :
     (K.stupidFiltrationSpectralSequence.page r).X (p, q) ≅ K.homology (-(p + q)) :=
-  K.stupidFiltrationSpectralSequence.pageXIsoOfLEOfIsZero (r := 2) (by norm_num)
-    (fun s hs pq' hpq' ↦ K.isZero_stupidFiltrationSpectralSequence_page_X 2 (by norm_num) _ _ (by
-      obtain ⟨p', q'⟩ := pq'
-      simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq] at hpq'
-      omega)) r hr ≪≫
+  (K.stupidFiltrationSpectralSequence.pageXIsoOfStabilises (p, q) 2 (by norm_num)
+      (K.stupidFiltrationSpectralSequence.stabilisesAt_of_forall_isZero (by norm_num)
+        (fun s hs pq' hpq' ↦ K.isZero_stupidFiltrationSpectralSequence_page_X 2 (by norm_num) _ _
+          (by
+            obtain ⟨p', q'⟩ := pq'
+            simp only [ComplexShape.up', Prod.mk_add_mk, Prod.mk.injEq] at hpq'
+            omega))) r hr).symm ≪≫
     K.stupidFiltrationSpectralSequenceSecondPageXIso p q hq
 
 /-- On the second page, `CochainComplex.stupidFiltrationSpectralSequencePageXIso` is
@@ -440,8 +448,9 @@ lemma stupidFiltrationSpectralSequencePageXIso_add_one (r : ℤ) (hr : 2 ≤ r) 
         (K.stupidFiltrationSpectralSequence.page r).iCyclesIso (p, q) _ rfl
           (K.stupidFiltrationSpectralSequence_page_d_eq_zero r hr _ _) ≪≫
         K.stupidFiltrationSpectralSequencePageXIso r hr p q hq := by
-  simp only [stupidFiltrationSpectralSequencePageXIso,
-    SpectralSequence.pageXIsoOfLEOfIsZero_add_one _ _ _ r hr, Iso.trans_assoc]
+  ext
+  simp [stupidFiltrationSpectralSequencePageXIso,
+    SpectralSequence.pageXIsoOfStabilises_add_one _ _ _ _ _ r hr]
 
 /-! ### The abutment -/
 
@@ -705,5 +714,44 @@ lemma isIso_stupidFiltration_EInftyToAbutment (p q : ℤ) (hq : q = 0) :
     Abelian.SpectralObject.isIso_abutmentFiltrationι _ (isZero_spectralObject_H_top _ _ _ _
       (ShortComplex.isZero_homology_of_isZero_X₂ _ hX))
   exact Abelian.SpectralObject.isIso_EInftyToAbutment _ _ _ _
+
+/-! ### Functoriality -/
+
+section Functoriality
+
+variable {K} {L : CochainComplex C ℤ}
+
+/-- Every morphism of cochain complexes sends each piece of the brutal filtration into the
+corresponding piece: `σ^{≥ -p} K` maps into `σ^{≥ -p} L`. -/
+lemma stupidFiltration_factors (f : K ⟶ L) (p : ℤ) :
+    (L.stupidFiltration p).Factors ((K.stupidFiltration p).arrow ≫ f) := by
+  rw [stupidFiltration_eq L, stupidFiltration_eq K, Subobject.mk_factors_iff]
+  exact ⟨(Subobject.underlyingIso _).hom ≫ HomologicalComplex.stupidTruncMap f _, by simp⟩
+
+variable (C) in
+/-- The brutal filtration as a functor: a cochain complex `K` goes to the functor
+`EInt ⥤ CochainComplex C ℤ` of its filtration by the brutal truncations `σ^{≥ -p} K`
+(`CochainComplex.filtrationFunctor` of `CochainComplex.stupidFiltration`), and a morphism of
+complexes to the morphism of filtration functors given by its restrictions. -/
+@[expose]
+noncomputable def stupidFiltrationFunctor : CochainComplex C ℤ ⥤ EInt ⥤ CochainComplex C ℤ where
+  obj K := filtrationFunctor K.stupidFiltration K.monotone_stupidFiltration
+  map f := filtrationFunctorMap _ _ f (stupidFiltration_factors f)
+  map_id _ := filtrationFunctorMap_id _
+  map_comp f g := filtrationFunctorMap_comp f g _ _ _
+
+@[simp]
+lemma stupidFiltrationFunctor_obj (K : CochainComplex C ℤ) :
+    (stupidFiltrationFunctor C).obj K =
+      filtrationFunctor K.stupidFiltration K.monotone_stupidFiltration :=
+  (rfl)
+
+@[simp]
+lemma stupidFiltrationFunctor_map (f : K ⟶ L) :
+    (stupidFiltrationFunctor C).map f =
+      filtrationFunctorMap _ _ f (stupidFiltration_factors f) :=
+  (rfl)
+
+end Functoriality
 
 end CochainComplex

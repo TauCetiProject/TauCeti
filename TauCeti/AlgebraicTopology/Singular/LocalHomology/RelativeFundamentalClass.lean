@@ -75,6 +75,8 @@ the connecting morphism.
 
 * `TauCeti.IsCollar.isIso_localHomologyRestriction_compl_collarPart`: for `0 < t`, the restriction
   `Hₖ(X, ∂X) ⟶ Hₖ(X, Cₜ)` is an isomorphism, for coefficients in any abelian category.
+* `TauCeti.HomologicalOrientation.fundamentalClassRel_injective`: the relative fundamental class
+  determines the orientation.
 * `TauCeti.existsUnique_localHomologyRestriction_range_eq_of_invariant`: a transport-invariant
   family of local classes of the interior, with coefficients in any module, is the family of
   interior local images of exactly one class of `Hₙ(X, ∂X)`.
@@ -93,6 +95,9 @@ the connecting morphism.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_ne_zero`: it is nonzero when `M` is
   nonempty.
 * `TauCeti.HomologicalOrientation.fundamentalClassRel_neg`: reversing the orientation negates it.
+* `TauCeti.HomologicalOrientation.localHomologyRestriction_uliftInt_fundamentalClassRel`: read with
+  coefficients `ℤ`, it restricts at an interior point `ι x` to the image under `ι` of the local
+  orientation at `x`.
 
 ## References
 
@@ -344,6 +349,20 @@ theorem eq_fundamentalClassRel
   (o.existsUnique_fundamentalClassRel hn hι hιf hf).unique hγ
     (o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf)
 
+/-- The fundamental class relative to the boundary determines the interior orientation. -/
+theorem fundamentalClassRel_injective :
+    Function.Injective (fun o : HomologicalOrientation M E n =>
+      o.fundamentalClassRel hn hι hιf hf) := by
+  intro o₁ o₂ h
+  apply HomologicalOrientation.ext
+  intro x
+  apply Subtype.ext
+  let e := localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n
+  apply (ConcreteCategory.bijective_of_isIso e.hom).1
+  rw [← o₁.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x,
+    ← o₂.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x]
+  exact congrArg _ h
+
 /-- **The relative fundamental class along a compact set.** For compact `K ⊆ M`, the image of the
 relative fundamental class in `Hₙ(X, X ∖ ι(K); ℤ)` is the image under `ι` of the fundamental class
 of `M` along `K`. -/
@@ -374,6 +393,18 @@ theorem fundamentalClassRel_ne_zero [Nonempty M] : o.fundamentalClassRel hn hι 
   rw [hz, map_zero] at h₁
   exact zero_ne_one h₁
 
+/-- The restriction of `d • [X, ∂X]` to an interior point `ι x` is nonzero exactly when `d ≠ 0`:
+it is `d` times the image of the local orientation at `x`, which has infinite order. -/
+theorem localHomologyRestriction_zsmul_fundamentalClassRel_eq_zero_iff (d : ℤ) (x : M) :
+    localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+        (singleton_subset_iff.2 (mem_range_self x)) n
+        (d • o.fundamentalClassRel hn hι hιf hf) = 0 ↔ d = 0 := by
+  rw [map_zsmul, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, ← map_zsmul,
+    map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
+      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom).1]
+  exact ⟨fun h ↦ o.zsmul_left_injective hn x (h.trans (zero_smul ℤ _).symm),
+    fun h ↦ h ▸ zero_smul ℤ _⟩
+
 /-- Reversing the orientation negates the relative fundamental class. -/
 @[simp]
 theorem fundamentalClassRel_neg :
@@ -381,6 +412,34 @@ theorem fundamentalClassRel_neg :
   refine ((-o).eq_fundamentalClassRel hn hι hιf hf fun x ↦ ?_).symm
   rw [map_neg, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, neg_apply,
     LocalOrientation.coe_neg, map_neg]
+
+/-- **The relative fundamental class at an interior point, with coefficients `ℤ`.** Read with
+coefficients `ℤ`, the relative fundamental class `[X, ∂X]` restricts in the local homology at an
+interior point `ι x` to the image under `ι` of the local orientation of `o` at `x`. -/
+theorem localHomologyRestriction_uliftInt_fundamentalClassRel (x : M) :
+    localHomologyRestriction (ModuleCat.of ℤ ℤ) (singleton_subset_iff.2 (mem_range_self x)) n
+        ((TopPair.uliftIntSingularHomologyIso _ n).hom (o.fundamentalClassRel hn hι hιf hf)) =
+      localHomologyMap (ModuleCat.of ℤ ℤ) ⟨ι, hι.continuous⟩
+        (by rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]) n
+        ((TopPair.uliftIntSingularHomologyIso _ n).hom (o x).val) := by
+  have h : (⟨ι, hι.continuous⟩ : C(M, X)) ⁻¹' {ι x} ⊆ {x} := by
+    rw [ContinuousMap.coe_mk, ← image_singleton, hι.injective.preimage_image]
+  -- Change coefficients on both sides, and compare the classes with coefficients `ULift ℤ`.
+  have e := congr(($(TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
+    (TopPair.ofSubsetMap (𝟙 (TopCat.of X))
+      (compl_subset_compl.2 (singleton_subset_iff.2 (mem_range_self x)))) n)).hom
+    (o.fundamentalClassRel hn hι hιf hf))
+  have e' := congr(($(TopPair.singularHomologyMap_comp_uliftIntSingularHomologyIso_hom
+    (TopPair.ofSubsetMap (X := TopCat.of M) (Y := TopCat.of X) (B := ({x} : Set M)ᶜ)
+      (B' := ({ι x} : Set X)ᶜ) (TopCat.ofHom ⟨ι, hι.continuous⟩)
+      ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 h))) n)).hom (o x).val)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at e e'
+  rw [localHomologyRestriction_def, localHomologyMap_def]
+  refine e.symm.trans (Eq.trans (congrArg _ ?_) e')
+  have := o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x
+  rw [localHomologyRestriction_def, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyMap_def] at this
+  exact this
 
 end HomologicalOrientation
 

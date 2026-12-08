@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
+import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Data.Finsupp.Factorial
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -22,12 +25,21 @@ The adjoint of multiplication by a variable is the corresponding formal partial
 derivative. When the multi-index factorials are units, every linear functional on
 polynomials is represented by a unique formal power series via this pairing.
 
+Conversely, a form on polynomials, linear or semilinear in its first argument, for which
+multiplication by each variable is adjoint to the corresponding partial derivative on both
+sides is determined by its value at `(1, 1)`: if that value is `0`, the form vanishes
+(`MvPolynomial.eq_zero_of_X_mul_adjoint_pderiv`). This is how a pairing is identified with the
+Fischer pairing `(p, q) ↦ (conj p)(∂) q (0)`.
+
 ## References
 
 The pairing and its basic identities adapt `New.jet` and related lemmas in ShortProof
 (`src/Lib/GLn/SchurModule/Basic.lean` in <https://github.com/lsernau/grh-lean>,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
 ShortProof is Claude’s Lean rewriting of Levent Alpöge’s proof, published by Anthropic.
+`MvPolynomial.eq_zero_of_X_mul_adjoint_pderiv` is adapted from the private lemma
+`MvPolynomial.sesqForm_apply_eq_zero_of_mul_X_eq_pderiv` of the same source
+(`src/Lib/Weil/Fock/PolynomialVectors.lean`), stated there for sesquilinear forms over `ℂ`.
 -/
 
 public section
@@ -149,9 +161,81 @@ theorem coeff_jetPairingDualEquiv_symm
   -- The equivalence rewrites use the coefficient-function type underlying MvPowerSeries.
   erw [LinearEquiv.symm_trans_apply, LinearEquiv.piCongrRight_symm,
     LinearEquiv.piCongrRight_apply]
-  rw [LinearEquiv.smulOfUnit, DistribMulAction.toLinearEquiv_symm_apply, Units.smul_def,
-    smul_eq_mul, Module.Basis.constr_symm_apply, coe_basisMonomials]
+  rw [LinearEquiv.smulOfUnit_symm_apply, smul_eq_mul, Module.Basis.constr_symm_apply,
+    coe_basisMonomials]
 
 end CommSemiring
+
+section Adjoint
+
+variable {M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {τ : R →+* R}
+
+/-- A form `B` on polynomials, semilinear in its first argument, for which multiplication by
+`X j` is adjoint to `∂_j` on both sides, `B (X j * p) q = B p (∂_j q)` and
+`B p (X j * q) = B (∂_j p) q`, vanishes if `B 1 1 = 0`. -/
+theorem eq_zero_of_X_mul_adjoint_pderiv {B : MvPolynomial σ R →ₛₗ[τ] MvPolynomial σ R →ₗ[R] M}
+    (h_one : B 1 1 = 0) (h_left : ∀ j p q, B (X j * p) q = B p (pderiv j q))
+    (h_right : ∀ j p q, B p (X j * q) = B (pderiv j p) q) : B = 0 := by
+  -- First `B p 1 = 0` by induction on `p`, then `B p q = 0` by induction on `q`.
+  have h_one_right (p : MvPolynomial σ R) : B p 1 = 0 := by
+    induction p using MvPolynomial.induction_on with
+    | C a => simp [C_eq_smul_one, h_one]
+    | add p p' hp hp' => simp [hp, hp']
+    | mul_X p j _ => simp [mul_comm p, h_left]
+  refine LinearMap.ext fun p ↦ LinearMap.ext fun q ↦ ?_
+  induction q using MvPolynomial.induction_on generalizing p with
+  | C a => simp [C_eq_smul_one, h_one_right]
+  | add q q' hq hq' => simp [hq, hq']
+  | mul_X q j hq => simp [mul_comm q, h_right, hq]
+
+end Adjoint
+
+section Ordered
+
+/-- Over a commutative linearly ordered ring, the jet self-pairing of any polynomial is
+nonnegative. -/
+theorem jetPairing_self_nonneg [CommRing R] [LinearOrder R] [IsOrderedRing R]
+    (p : MvPolynomial σ R) :
+    0 ≤ jetPairing p (p : MvPowerSeries σ R) := by
+  rw [jetPairing_eq_sum]
+  refine Finset.sum_nonneg fun d _ ↦ ?_
+  rw [MvPolynomial.coeff_coe, mul_right_comm]
+  exact mul_nonneg (mul_self_nonneg _) (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
+
+/-- Over a commutative linearly ordered strict ordered ring, the jet self-pairing of any nonzero
+polynomial is strictly positive. -/
+theorem jetPairing_self_pos [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {p : MvPolynomial σ R} (hp : p ≠ 0) :
+    0 < jetPairing p (p : MvPowerSeries σ R) := by
+  rw [jetPairing_eq_sum]
+  refine Finset.sum_pos (fun d hd ↦ ?_) (MvPolynomial.support_nonempty.mpr hp)
+  rw [MvPolynomial.coeff_coe, mul_right_comm]
+  exact mul_pos (mul_self_pos.mpr (MvPolynomial.mem_support_iff.mp hd))
+    (Finset.prod_pos fun _ _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos _))
+
+/-- Over a commutative partially ordered ring, the jet pairing of two monomials with `±1`
+coefficients is at most `(α.degree)!`. -/
+theorem jetPairing_monomial_monomial_le [CommRing R] [PartialOrder R] [IsOrderedRing R]
+    (α β : σ →₀ ℕ) (ε ε' : ℤˣ) :
+    jetPairing (monomial α ((ε : ℤ) : R))
+      ((monomial β ((ε' : ℤ) : R) : MvPolynomial σ R) : MvPowerSeries σ R) ≤
+      (α.degree.factorial : R) := by
+  classical
+  rw [jetPairing_monomial, MvPolynomial.coeff_coe, mul_right_comm]
+  have hfac : (α.prod fun _ k ↦ (k.factorial : R)) ≤ (α.degree.factorial : R) := by
+    rw [← Nat.cast_finsuppProd]
+    exact Nat.mono_cast (Nat.le_of_dvd (Nat.factorial_pos _)
+      (Nat.prod_factorial_dvd_factorial_sum α.support α))
+  have hcoeff : ((ε : ℤ) : R) * (monomial β ((ε' : ℤ) : R)).coeff α ≤ 1 := by
+    rw [MvPolynomial.coeff_monomial]
+    by_cases hα : β = α
+    · simp only [hα, ↓reduceIte, ← Int.cast_mul, ← Units.val_mul]
+      rcases Int.units_eq_one_or (ε * ε') with h | h <;> simp [h, neg_le_self zero_le_one]
+    · simp [hα]
+  have hnn : 0 ≤ (α.prod fun _ k ↦ (k.factorial : R)) :=
+    Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _
+  exact (mul_le_mul_of_nonneg_right hcoeff hnn).trans (by simpa only [one_mul] using hfac)
+
+end Ordered
 
 end MvPolynomial

@@ -44,6 +44,8 @@ absolute value on `ℚ`.
 * `NumberField.IsTotallyReal.of_isUnramifiedAtInfinitePlaces`: an everywhere-unramified
   extension of a totally real field is totally real.
 * `NumberField.isUnramifiedAtInfinitePlaces_iff_isTotallyReal`: the resulting characterization.
+* `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
+  field.
 * `NumberField.InfinitePlace.isRamified_maximalRealSubfield_iff`: a place ramifies over the
   maximal real subfield exactly when it is complex.
 * `NumberField.isTotallyReal_of_sq_ratCast_of_nonneg`: a nonnegative square generating the field
@@ -66,8 +68,12 @@ absolute value on `ℚ`.
   discriminant in low degree, and `NumberField.IsTotallyComplex.of_discr_lt_zero` shows that a
   quadratic field of negative discriminant is totally complex, with converse
   `NumberField.IsTotallyComplex.discr_lt_zero`.
+* `NumberField.isTotallyComplex_iff_discr_lt_zero_of_finrank_eq_two`: a quadratic number field
+  is imaginary exactly when its discriminant is negative.
 * `NumberField.IsTotallyComplex.of_finrank_le_two_mul_nrComplexPlaces`: a field is totally complex
   as soon as its complex places use up the degree.
+* `NumberField.IsTotallyComplex.of_finrank_le_two_of_not_isReal`: a nonreal embedding of a
+  number field of degree at most two accounts for its entire degree.
 * `NumberField.IsTotallyReal.nontrivial_ringHom_real`: a totally real field of degree greater
   than one has two distinct real embeddings.
 * `NumberField.InfinitePlace.finrank_sub_nrRealPlaces_div_two_eq_nrComplexPlaces`: halving the
@@ -76,6 +82,8 @@ absolute value on `ℚ`.
   one infinite place.
 * `NumberField.InfinitePlace.embedding_of_isReal_comap`: the real embedding of a restricted real
   place.
+* `NumberField.InfinitePlace.embedding_of_isReal_comap_mk_apply`: the real embedding of a real
+  restriction of `InfinitePlace.mk φ` is `φ` composed with the restriction map.
 * `NumberField.InfinitePlace.liesOver_comap`: a place lies over its restriction.
 * `NumberField.InfinitePlace.liesOver_iff_comap_eq`: lying over a place is having it as the
   restriction.
@@ -101,6 +109,11 @@ open scoped ComplexOrder
 namespace NumberField
 
 variable {K : Type*} [Field K]
+
+/-- The real embedding corresponding to an infinite place of a totally real field. -/
+noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
+    K →+* ℝ :=
+  embedding_of_isReal (IsTotallyReal.isReal w)
 
 /-- A totally real field has no complex infinite places. -/
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
@@ -268,6 +281,14 @@ theorem IsTotallyComplex.of_finrank_le_two_mul_nrComplexPlaces
   have h' := card_add_two_mul_card_eq_rank K
   exact nrRealPlaces_eq_zero_iff.mp (by omega)
 
+/-- A number field of degree at most two with a nonreal embedding is totally complex. -/
+theorem IsTotallyComplex.of_finrank_le_two_of_not_isReal (hK : Module.finrank ℚ K ≤ 2)
+    {σ : K →+* ℂ} (hσ : ¬ ComplexEmbedding.IsReal σ) : IsTotallyComplex K := by
+  classical
+  have : 0 < nrComplexPlaces K :=
+    Fintype.card_pos_iff.mpr ⟨⟨InfinitePlace.mk σ, isComplex_mk_iff.mpr hσ⟩⟩
+  exact .of_finrank_le_two_mul_nrComplexPlaces (by omega)
+
 /-- A number field of degree `2` with negative discriminant, an imaginary quadratic field, is
 totally complex: its single complex place uses up the degree. -/
 theorem IsTotallyComplex.of_discr_lt_zero (hd : discr K < 0) (hK : Module.finrank ℚ K = 2) :
@@ -284,6 +305,11 @@ theorem IsTotallyComplex.discr_lt_zero [IsTotallyComplex K] (hK : Module.finrank
   have h := (InfinitePlace.even_nrComplexPlaces_iff_zero_lt_discr K).not.mp
     (by simp [InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two hK])
   exact lt_of_le_of_ne (not_lt.mp h) (discr_ne_zero K)
+
+/-- A number field of degree `2` is totally complex exactly when its discriminant is negative. -/
+theorem isTotallyComplex_iff_discr_lt_zero_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) :
+    IsTotallyComplex K ↔ discr K < 0 :=
+  ⟨fun _ ↦ IsTotallyComplex.discr_lt_zero hK, fun hd ↦ IsTotallyComplex.of_discr_lt_zero hd hK⟩
 
 /-- A totally real number field of degree greater than one has two distinct real embeddings:
 each of its complex embeddings, of which there are as many as the degree, is real. -/
@@ -306,6 +332,15 @@ theorem InfinitePlace.embedding_of_isReal_comap {k : Type*} [Field k] (f : k →
     embedding_of_isReal (hw.comap f) = (embedding_of_isReal hw).comp f :=
   RingHom.ext fun x ↦ Complex.ofReal_injective <| by
     simp [comap_embedding_of_isReal _ (hw.comap f)]
+
+/-- If the restriction of the place `InfinitePlace.mk φ` along `f` is real, its real embedding is
+`φ ∘ f`. Unlike `InfinitePlace.embedding_of_isReal_comap`, the place `InfinitePlace.mk φ` itself
+may be complex, as for a place of a CM field restricted to its maximal real subfield. -/
+theorem InfinitePlace.embedding_of_isReal_comap_mk_apply {k : Type*} [Field k] (f : k →+* K)
+    {φ : K →+* ℂ} (h : ((mk φ).comap f).IsReal) (x : k) :
+    (embedding_of_isReal h x : ℂ) = φ (f x) := by
+  rw [embedding_of_isReal_apply, comap_mk,
+    embedding_mk_eq_of_isReal (isReal_mk_iff.mp (comap_mk φ f ▸ h)), RingHom.comp_apply]
 
 /-- An infinite place of `K` lies over its restriction to `k`.
 

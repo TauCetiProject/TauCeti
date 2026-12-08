@@ -19,6 +19,10 @@ among adapted integrable processes by equality of set integrals at two dates. Th
 for transporting martingales between measures without comparing conditional-expectation
 representatives.
 
+`MeasureTheory.submartingale_nat_of_le_condExp_succ` and
+`MeasureTheory.supermartingale_nat_of_condExp_succ_le` extend the one-step criteria from
+`Mathlib.Probability.Martingale.Basic` to arbitrary measures.
+
 Closure properties of martingales, including building blocks of the elementary stochastic
 integral:
 
@@ -45,7 +49,9 @@ nonnegative real submartingale — in particular the norm of a Banach-valued mar
 integrable power `p ≥ 1` gives a submartingale (`MeasureTheory.Submartingale.rpow` and
 `MeasureTheory.Martingale.norm_rpow`). A square-integrable real
 martingale has conditional square equal to its current square plus the conditional square
-of its future increment (`MeasureTheory.Martingale.condExp_sq`). For a real submartingale,
+of its future increment (`MeasureTheory.Martingale.condExp_sq`), and the integral of its squared
+increment on an earlier event equals the integral of the difference of its squares
+(`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
 multiplication by a nonnegative position known at an earlier date preserves the expectation
 inequality when both products are integrable (`MeasureTheory.Submartingale.integral_mul_le`).
 In particular, positions need not be bounded. A predictable height times a later martingale
@@ -79,6 +85,42 @@ open Filter
 open scoped ENNReal
 
 namespace MeasureTheory
+
+section OfSucc
+
+variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+  {ℱ : Filtration ℕ m} {f : ℕ → Ω → E}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [PartialOrder E]
+  [IsOrderedAddMonoid E] [ClosedIciTopology E] [IsOrderedModule ℝ E]
+
+/-- A strongly adapted, integrable process indexed by `ℕ` is a submartingale if its
+one-step conditional expectations dominate its current values almost surely. Unlike
+`submartingale_nat`, this does not require the measure to be finite. -/
+theorem submartingale_nat_of_le_condExp_succ (hadp : StronglyAdapted ℱ f)
+    (hint : ∀ i, Integrable (f i) μ) (hf : ∀ i, f i ≤ᵐ[μ] μ[f (i + 1) | ℱ i]) :
+    Submartingale f ℱ μ := by
+  refine ⟨hadp, fun i j hij ↦ ?_, hint⟩
+  by_cases hfin : SigmaFinite (μ.trim (ℱ.le i))
+  · induction j, hij using Nat.le_induction with
+    | base => rw [condExp_of_stronglyMeasurable (ℱ.le i) (hadp i) (hint i)]
+    | succ k hik ih =>
+      have : SigmaFinite (μ.trim (ℱ.le k)) := sigmaFiniteTrim_mono (ℱ.le k) (ℱ.mono hik)
+      exact ih.trans ((condExp_mono (hint k) integrable_condExp (hf k)).trans
+        (ℱ.condExp_condExp (f (k + 1)) hik).le)
+  · simpa only [condExp_of_not_sigmaFinite (ℱ.le i) hfin] using hf i
+
+/-- A strongly adapted, integrable process indexed by `ℕ` is a supermartingale if its
+one-step conditional expectations are almost surely bounded above by its current values.
+Unlike `supermartingale_nat`, this does not require the measure to be finite. -/
+theorem supermartingale_nat_of_condExp_succ_le (hadp : StronglyAdapted ℱ f)
+    (hint : ∀ i, Integrable (f i) μ) (hf : ∀ i, μ[f (i + 1) | ℱ i] ≤ᵐ[μ] f i) :
+    Supermartingale f ℱ μ := by
+  rw [← neg_neg f]
+  refine (submartingale_nat_of_le_condExp_succ hadp.neg (fun i ↦ (hint i).neg) fun i ↦
+    EventuallyLE.trans ?_ (condExp_neg ..).symm.le).neg
+  filter_upwards [hf i] with x hx using neg_le_neg hx
+
+end OfSucc
 
 section Sampling
 
@@ -292,6 +334,32 @@ theorem Martingale.condExp_sq (hY : Martingale Y ℱ μ) {i j : ι}
   rw [Pi.pow_def] at h₁
   rw [← h₂, h₁, h₃]
   ring
+
+/-- On any event known at time `i`, the integral of the squared increment `(Y j - Y i) ^ 2` of
+a square-integrable real martingale equals the integral of the difference of squares
+`Y j ^ 2 - Y i ^ 2`. -/
+theorem Martingale.setIntegral_sub_sq (hY : Martingale Y ℱ μ) {i j : ι} (hij : i ≤ j)
+    (hj : MemLp (Y j) 2 μ) {A : Set Ω} (hA : MeasurableSet[ℱ i] A) :
+    ∫ ω in A, (Y j ω - Y i ω) ^ 2 ∂μ = ∫ ω in A, (Y j ω ^ 2 - Y i ω ^ 2) ∂μ := by
+  by_cases hμ : SigmaFinite (μ.trim (ℱ.le i))
+  · have hi : MemLp (Y i) 2 μ :=
+      (hj.condExp (m := ℱ i) one_le_two).ae_eq (hY.condExp_ae_eq hij)
+    have hj2 : Integrable (fun ω ↦ Y j ω ^ 2) μ := hj.integrable_sq
+    have hi2 : Integrable (fun ω ↦ Y i ω ^ 2) μ := hi.integrable_sq
+    have hdiff2 : Integrable (fun ω ↦ (Y j ω - Y i ω) ^ 2) μ := (hj.sub hi).integrable_sq
+    have hint := setIntegral_congr_ae (ℱ.le i A hA)
+      ((hY.condExp_sq hij hj).mono fun _ hω _ ↦ hω)
+    rw [setIntegral_condExp (ℱ.le i) hj2 hA,
+      integral_add hi2.integrableOn integrable_condExp.integrableOn,
+      setIntegral_condExp (ℱ.le i) hdiff2 hA] at hint
+    rw [integral_sub hj2.integrableOn hi2.integrableOn, hint, add_sub_cancel_left]
+  · have hc := hY.condExp_ae_eq hij
+    rw [condExp_of_not_sigmaFinite (ℱ.le i) hμ] at hc
+    have hcongr : ∀ g : Ω → ℝ, (∀ ω, Y i ω = 0 → g ω = Y j ω ^ 2) →
+        ∫ ω in A, g ω ∂μ = ∫ ω in A, Y j ω ^ 2 ∂μ := fun g hg ↦
+      setIntegral_congr_ae (ℱ.le i A hA) (hc.symm.mono fun ω hω _ ↦ hg ω (by simpa using hω))
+    exact (hcongr _ fun ω hω ↦ by simp [hω]).trans
+      (hcongr _ fun ω hω ↦ by simp [hω]).symm
 
 /-- A nonnegative position known at time `i` preserves a submartingale's expectation inequality
 between `i` and `j`, provided its products with both values are integrable. -/

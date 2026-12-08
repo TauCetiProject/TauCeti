@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Data
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Group.Pointwise.Set.Finite
-import TauCeti.Combinatorics.Additive.ImageCard
 import TauCeti.Data.Set.Card
+import TauCeti.LinearAlgebra.Quotient.IntPointCard
 
 /-!
 # The residual subspace of Waldschmidt's rank argument
@@ -133,18 +133,12 @@ theorem mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual
   set d := finrank K V
   set d' := finrank K V'
   let φ : (Fin (n + 1) → ℤ) →+ Fin (n + 1) → K := AddMonoidHom.compLeft (Int.castAddHom K) _
-  have hφ (W : Submodule K (Fin (n + 1) → K)) :
-      ⇑(W.mkQ.toAddMonoidHom.comp φ) = fun s ↦ W.mkQ fun i ↦ (s i : K) := by
+  have hcount :=
+    (V'.mkQ.toAddMonoidHom.comp φ).ncard_image_le_ncard_image_mkQ_mul_ncard_image_sub_inter hS V
+  have hφ : ⇑(V'.mkQ.toAddMonoidHom.comp φ) = fun s ↦ V'.mkQ fun i ↦ (s i : K) := by
     funext s
-    exact congrArg W.mkQ (funext fun i ↦ by simp [φ])
-  have hker : ((V.mkQ.toAddMonoidHom.comp φ).ker : Set (Fin (n + 1) → ℤ)) =
-      {s | (fun i ↦ (s i : K)) ∈ V} := by
-    ext s
-    simp only [SetLike.mem_coe, AddMonoidHom.mem_ker, hφ, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, Set.mem_ofPred_eq]
-  have hcount := AddMonoidHom.ncard_image_le_mul_ncard_image_sub_inter_ker
-    (V'.mkQ.toAddMonoidHom.comp φ) (V.mkQ.toAddMonoidHom.comp φ) hS
-  rw [hker, hφ, hφ] at hcount
+    exact congrArg V'.mkQ (funext fun i ↦ by simp [φ])
+  rw [hφ] at hcount
   -- By minimality of `V`, the subspace `V'` violates the defining inequality.
   have hV' : (n + 2) * T₀ ^ (n + 1 - d') <
       (d' + 1) * ((fun s ↦ V'.mkQ fun i ↦ (s i : K)) '' S).ncard :=
@@ -176,13 +170,11 @@ theorem mul_pow_lt_mul_ncard_image_mkQ_nsmul_of_isWaldschmidtResidual
       (finrank K V' + 1) * ((fun s ↦ V'.mkQ fun i ↦ (s i : K)) ''
         (k • ((S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}))).ncard := by
   set A := (S - S) ∩ {s | (fun i ↦ (s i : K)) ∈ V}
-  have hA : A.Finite := (hS.sub hS).inter_of_left _
+  have hA : A.Finite := finite_sub_inter hS V
   -- For empty `S` every subspace satisfies the inequality, against the minimality of `V`.
   have hSne : S.Nonempty := Set.ne_empty_iff_nonempty.1 fun h ↦
     (hV.finrank_le V' hcV' (by simp [h])).not_gt hlt
-  have h0 : (0 : Fin (n + 1) → ℤ) ∈ A := ⟨hSne.zero_mem_sub, by
-    simp only [Set.mem_ofPred_eq, Pi.zero_apply, Int.cast_zero]
-    exact V.zero_mem⟩
+  have h0 : (0 : Fin (n + 1) → ℤ) ∈ A := zero_mem_sub_inter hSne V
   refine (mul_pow_lt_mul_ncard_image_mkQ_sub_inter_of_isWaldschmidtResidual hS hV hcV' hlt).trans_le
     (Nat.mul_le_mul_left _ (Set.ncard_le_ncard (Set.image_mono (Set.subset_nsmul h0 hk))
       ((hA.nsmul k).image _)))
@@ -196,7 +188,7 @@ theorem ncard_image_mkQ_waldschmidtPoint (b : Fin (n + 1) → K) {V' : Submodule
     (hV' : Fin.snoc (fun k : Fin n ↦ b k.succ) (-1) ∈ V') (A : Set (Fin (n + 1) → ℤ)) :
     ((fun s ↦ (V'.map (waldschmidtPointMap b) ⊔ K ∙ Pi.single 0 1).mkQ (waldschmidtPoint b s)) ''
       A).ncard = ((fun s ↦ V'.mkQ fun i ↦ (s i : K)) '' A).ncard := by
-  rw [Set.ncard_def, Set.ncard_def, Set.encard_image_eq_encard_image_of_eq_iff fun s s' ↦ ?_]
+  rw [Set.ncard_def, Set.ncard_def, Set.encard_image_eq_encard_image_of_eq_iff fun s _ s' _ ↦ ?_]
   simp only [Submodule.mkQ_apply, Submodule.Quotient.eq, ← waldschmidtPointMap_intCast, ← map_sub,
     ← Submodule.mem_comap, comap_waldschmidtPointMap_map_sup b hV']
 

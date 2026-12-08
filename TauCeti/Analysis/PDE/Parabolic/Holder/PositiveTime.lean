@@ -113,7 +113,7 @@ private theorem norm_restrictL_le_of_timeCutoff (hα : α ≤ 1) {T : ℝ} {hT :
     {B : HolderSpace α (slab (E := E) 0 T) ((E →L[ℝ] ℝ) →L[ℝ] ℝ)}
     {C : HolderSpace α (slab (E := E) 0 T) (ℝ →L[ℝ] ℝ)} {C_S : ℝ}
     (hS : ∀ w : ParabolicC2HolderSpace α E ℝ hT,
-      ‖w‖ ≤ C_S * (‖parabolicOperatorL hα A B C w‖ + ‖w.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖))
+      ‖w‖ ≤ C_S * (‖parabolicOperatorL hα A B C w‖ + ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ w‖))
     (hC_S : 0 ≤ C_S) {s δ K₀ K₁ K₂ τ : ℝ} (hs : 0 < s) (hsT : s < T) (hδT : δ < T)
     {χ : ParabolicC2HolderSpace α E ℝ hT}
     (hχ₀ : ∀ p : slab (E := E) 0 T, (p : ParabolicSpaceTime E).time ≤ s → χ p = 0)
@@ -135,9 +135,9 @@ private theorem norm_restrictL_le_of_timeCutoff (hα : α ≤ 1) {T : ℝ} {hT :
   have hw : restrictL hδ le_rfl hδT u = restrictL hδ le_rfl hδT w := by
     ext p
     simp [← hwu, hχ₁ (inclusion (slab_subset_slab hδ le_rfl) p) (mem_slab.1 p.property).1]
-  have hw₀ : w.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩ = 0 :=
+  have hw₀ : spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ w = 0 :=
     CkHolderSpace.ext fun x ↦ by
-      simp [spatialTrace_apply, ← hwu, hχ₀ (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩) (by simp [hs.le])]
+      simp [spatialTraceL_apply, ← hwu, hχ₀ (slabMk x ⟨0, left_mem_Icc.2 hT.le⟩) (by simp [hs.le])]
   have hR : ‖restrictL hδ le_rfl hδT u‖ ≤ ‖w‖ := hw ▸ norm_restrictL_le _ _ _ w
   -- The two terms of `P (χ u) = χ P u + (∂ₜχ) u`.
   have hmul := ContinuousLinearMap.opNorm_mul_le ℝ ℝ
@@ -231,7 +231,7 @@ private theorem rpow_mul_norm_restrictL_le_of_timeCutoff (hα : α ≤ 1) {T : �
     {B : HolderSpace α (slab (E := E) 0 T) ((E →L[ℝ] ℝ) →L[ℝ] ℝ)}
     {C : HolderSpace α (slab (E := E) 0 T) (ℝ →L[ℝ] ℝ)} {C_S : ℝ}
     (hS : ∀ w : ParabolicC2HolderSpace α E ℝ hT,
-      ‖w‖ ≤ C_S * (‖parabolicOperatorL hα A B C w‖ + ‖w.spatialTrace ⟨0, left_mem_Icc.2 hT.le⟩‖))
+      ‖w‖ ≤ C_S * (‖parabolicOperatorL hα A B C w‖ + ‖spatialTraceL ⟨0, left_mem_Icc.2 hT.le⟩ w‖))
     (hC_S : 0 ≤ C_S) {Cχ η T₀ N s d : ℝ} (hCχ : 0 ≤ Cχ) (hη₀ : 0 < η) (hη₂ : η ≤ 1 / 2)
     (hηC : 8 * C_S * Cχ * η ≤ 1 / 2) (hs : 0 < s) (hsd : d = 2 * s) (hd : 0 < d) (hdT : d < T)
     (hsT : s < T) (hsT₀ : s ≤ T₀) {χ : ParabolicC2HolderSpace α E ℝ hT}

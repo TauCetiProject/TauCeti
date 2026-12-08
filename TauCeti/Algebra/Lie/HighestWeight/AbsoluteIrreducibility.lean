@@ -53,10 +53,8 @@ theorem IsHighestWeightVector.existsUnique_endomorphism_eq_smul
   rw [genWeightSpace_eq_span_singleton_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen,
     Submodule.mem_span_singleton] at hmem
   obtain ⟨c, hc⟩ := hmem
-  have hf : f = c • LieModuleHom.id := by
-    have hlin := LinearMap.ext_on_of_lieSpan_eq_top hgen id
-      f.map_lie (c • LieModuleHom.id : M →ₗ⁅K,L⁆ M).map_lie (by simpa using hc.symm)
-    exact LieModuleHom.ext (fun m => LinearMap.congr_fun hlin m)
+  have hf : f = c • LieModuleHom.id :=
+    LieModuleHom.ext_of_lieSpan_eq_top hgen (by simpa using hc.symm)
   refine ⟨c, hf, fun d hd => ?_⟩
   exact smul_left_injective K hv.ne_zero
     ((congrArg (fun g : M →ₗ⁅K,L⁆ M => g v) hd).symm.trans hc.symm)

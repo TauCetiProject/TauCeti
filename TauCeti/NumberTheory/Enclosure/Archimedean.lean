@@ -33,6 +33,7 @@ An enclosure of width zero, on the other hand, determines the enclosed number
 ## Main definitions
 
 * `TauCeti.RealEnclosure t`: a rational interval containing the real number `t`.
+* `TauCeti.symmInterval a s hs`: the rational interval `[a - s, a + s]`.
 * `TauCeti.RealEnclosure.HasPrecision E n`: the interval of `E` has width at most `2⁻ⁿ`.
 * `TauCeti.RealEnclosure.bisect`, `TauCeti.RealEnclosure.refine`: the half of the interval that
   contains the enclosed number, and the enclosure obtained by bisecting `n` times.
@@ -45,17 +46,24 @@ An enclosure of width zero, on the other hand, determines the enclosed number
 
 ## Main results
 
+* `TauCeti.mem_Icc_symmInterval_iff`, `TauCeti.mem_Ioo_symmInterval_iff`: a real `t` lies in the
+  closed (open) interval with the endpoints of `[a - s, a + s]` exactly when `|t - a| ≤ s`
+  (`|t - a| < s`).
 * `TauCeti.RealEnclosure.abs_sub_le_length`: every real `u` between the endpoints satisfies
   `|t - u| ≤ width`; `TauCeti.RealEnclosure.abs_sub_ratCast_le_length` is the case of a rational
   `q` in the interval.
 * `TauCeti.RealEnclosure.ofRat`, `TauCeti.RealEnclosure.ofLE`: the degenerate enclosure `[q, q]`
   of a rational `q`, and the enlargement of an enclosure to a larger interval.
+* `TauCeti.RealEnclosure.ofAbsSubLe`: the enclosure `[q - e, q + e]` given by a rational centre `q`
+  and a rational error bound `e` with `|t - q| ≤ e`; it has width `2e`.
 * `TauCeti.ComplexEnclosure.max_abs_sub_le_width`: every point `w` of the box satisfies
   `max (|Re z - Re w|, |Im z - Im w|) ≤ width`; at absolute precision `n` the bound is `2⁻ⁿ`
   (`TauCeti.ComplexEnclosure.HasPrecision.max_abs_sub_le`).
 * `TauCeti.ComplexEnclosure.ratCast_add_ratCast_mul_I_mem_box_iff`: a point `a + b i` with
   rational coordinates lies in the box exactly when `a` and `b` lie in the rational intervals;
   `TauCeti.ComplexEnclosure.zero_notMem_box_iff` is the case of the point `0`.
+* `TauCeti.ComplexEnclosure.ne_zero_of_zero_notMem_box`: a box excluding `0` certifies that its
+  enclosed number is nonzero.
 * `TauCeti.ComplexEnclosure.normSq_le_normSqBound`:
   `|z|² ≤ max (l_R², u_R²) + max (l_I², u_I²)`.
 * `TauCeti.ComplexEnclosure.hasPrecision_ofReal_iff`: a real enclosure viewed as a complex one
@@ -91,6 +99,34 @@ theorem NonemptyInterval.reProdIm_Icc_ratCast_subset {R R' J J' : NonemptyInterv
     (Icc_ratCast_subset_Icc_ratCast hJ)
 
 namespace TauCeti
+
+/-- The rational interval `[a - s, a + s]` with centre `a` and radius `s ≥ 0`. -/
+def symmInterval (a s : ℚ) (hs : 0 ≤ s) : NonemptyInterval ℚ :=
+  ⟨(a - s, a + s), by dsimp only; linarith⟩
+
+@[simp]
+theorem fst_symmInterval (a s : ℚ) (hs : 0 ≤ s) : (symmInterval a s hs).fst = a - s :=
+  (rfl)
+
+@[simp]
+theorem snd_symmInterval (a s : ℚ) (hs : 0 ≤ s) : (symmInterval a s hs).snd = a + s :=
+  (rfl)
+
+/-- A real number lies between the endpoints of `[a - s, a + s]` exactly when its distance to `a`
+is at most `s`. -/
+theorem mem_Icc_symmInterval_iff {a s : ℚ} (hs : 0 ≤ s) {t : ℝ} :
+    t ∈ Set.Icc ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| ≤ s := by
+  simp only [fst_symmInterval, snd_symmInterval, Set.mem_Icc, abs_sub_le_iff]
+  push_cast
+  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+
+/-- A real number lies strictly between the endpoints of `[a - s, a + s]` exactly when its
+distance to `a` is less than `s`. -/
+theorem mem_Ioo_symmInterval_iff {a s : ℚ} (hs : 0 ≤ s) {t : ℝ} :
+    t ∈ Set.Ioo ((symmInterval a s hs).fst : ℝ) (symmInterval a s hs).snd ↔ |t - a| < s := by
+  simp only [fst_symmInterval, snd_symmInterval, Set.mem_Ioo, abs_sub_lt_iff]
+  push_cast
+  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
 /-- A *real enclosure* of `t : ℝ`: a closed nonempty rational interval `[l, u]` with
 `l ≤ t ≤ u` in `ℝ`. Its error bound is the width `u - l` of the interval, which is
@@ -171,6 +207,30 @@ def ofLE (E : RealEnclosure t) (J : NonemptyInterval ℚ) (h : E.interval ≤ J)
 theorem ofLE_interval (E : RealEnclosure t) (J : NonemptyInterval ℚ) (h : E.interval ≤ J) :
     (E.ofLE J h).interval = J :=
   (rfl)
+
+/-- The enclosure `[q - e, q + e]` of `t` given by a rational centre `q` and a rational error
+bound `e` with `|t - q| ≤ e`. -/
+def ofAbsSubLe {q e : ℚ} (h : |t - q| ≤ e) : RealEnclosure t where
+  interval := symmInterval q e (Rat.cast_nonneg.mp ((abs_nonneg _).trans h))
+  fst_le := ((mem_Icc_symmInterval_iff _).mpr h).1
+  le_snd := ((mem_Icc_symmInterval_iff _).mpr h).2
+
+@[simp]
+theorem fst_ofAbsSubLe_interval {q e : ℚ} (h : |t - q| ≤ e) :
+    (ofAbsSubLe h).interval.fst = q - e :=
+  (rfl)
+
+@[simp]
+theorem snd_ofAbsSubLe_interval {q e : ℚ} (h : |t - q| ≤ e) :
+    (ofAbsSubLe h).interval.snd = q + e :=
+  (rfl)
+
+/-- The enclosure `[q - e, q + e]` has width `2e`. -/
+@[simp]
+theorem length_ofAbsSubLe_interval {q e : ℚ} (h : |t - q| ≤ e) :
+    (ofAbsSubLe h).interval.length = 2 * e := by
+  rw [NonemptyInterval.length, fst_ofAbsSubLe_interval, snd_ofAbsSubLe_interval]
+  ring
 
 /-- A real enclosure has *absolute precision* `n` when its width is at most `2⁻ⁿ`. -/
 def HasPrecision (E : RealEnclosure t) (n : ℕ) : Prop :=
@@ -348,6 +408,10 @@ theorem zero_notMem_box_iff (E : ComplexEnclosure z) :
     (0 : ℂ) ∉ E.box ↔ (0 : ℚ) ∉ E.re.interval ∨ (0 : ℚ) ∉ E.im.interval := by
   rw [← not_and_or, ← E.ratCast_add_ratCast_mul_I_mem_box_iff]
   simp
+
+/-- If `0` lies outside the box of `E`, the enclosed number `z` is nonzero. -/
+theorem ne_zero_of_zero_notMem_box (E : ComplexEnclosure z) (h : (0 : ℂ) ∉ E.box) : z ≠ 0 :=
+  ne_of_mem_of_not_mem E.self_mem_box h
 
 /-- The coordinatewise error bound of a complex enclosure: the larger of the widths of its two
 intervals. It bounds the errors of the real and of the imaginary part separately, not the modulus

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 
@@ -84,6 +85,18 @@ theorem mem_closedForms {k : ℕ} (φ : SmoothForm I M ℝ k) :
     φ ∈ closedForms I M k ↔ mextDeriv φ.val = 0 := by
   simp only [closedForms, LinearMap.mem_ker, ← Subtype.val_inj, mextDerivₗ_apply,
     Submodule.coe_zero]
+
+variable {I} in
+/-- A smooth form lies in the submodule of closed forms precisely when it is closed. -/
+theorem SmoothForm.mem_closedForms_iff_isClosed {k : ℕ} {φ : SmoothForm I M ℝ k} :
+    φ ∈ closedForms I M k ↔ φ.IsClosed :=
+  (TauCeti.mem_closedForms I φ).trans (SmoothForm.isClosed_def φ).symm
+
+variable {I} in
+/-- A closed smooth form lies in the submodule of closed forms. -/
+theorem SmoothForm.IsClosed.mem_closedForms {k : ℕ} {φ : SmoothForm I M ℝ k} (hφ : φ.IsClosed) :
+    φ ∈ closedForms I M k :=
+  SmoothForm.mem_closedForms_iff_isClosed.2 hφ
 
 /-- A smooth form is closed precisely when its exterior derivative, as a smooth form, vanishes. -/
 theorem mem_closedForms_iff_mextDerivₗ_eq_zero {k : ℕ} (φ : SmoothForm I M ℝ k) :
@@ -211,6 +224,11 @@ theorem ker_mk (k : ℕ) :
       (exactForms I M k).comap (closedForms I M k).subtype := by
   ext φ
   exact mk_eq_zero_iff I k φ
+
+/-- Two closed forms have the same class precisely when they differ by an exact form. -/
+theorem mk_eq_mk_iff (k : ℕ) (φ ψ : closedForms I M k) :
+    mk I k φ = mk I k ψ ↔ φ.val - ψ.val ∈ exactForms I M k := by
+  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
 
 end deRhamCohomology
 
