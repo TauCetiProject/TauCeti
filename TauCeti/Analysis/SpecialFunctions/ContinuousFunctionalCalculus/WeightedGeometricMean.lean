@@ -155,9 +155,7 @@ theorem wgm_ringInverse_ringInverse (t : ℝ) (a : A) {b : A} (hb : 0 ≤ b) :
     · have hbp : IsStrictlyPositive b := ⟨hb, hbu⟩
       set c := conjSqrt a⁻¹ʳ b with hc_def
       have hC : IsStrictlyPositive c := isStrictlyPositive_conjSqrt_ringInverse ha hbp
-      have hc : c⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
-        simpa only [← hc_def, inverse_inverse ha.isUnit] using
-          ringInverse_conjSqrt a⁻¹ʳ b ha.ringInverse
+      have hc : c⁻¹ʳ = conjSqrt a b⁻¹ʳ := ringInverse_conjSqrt_ringInverse b ha
       have hpow : (c⁻¹ʳ) ^ t = (c ^ t)⁻¹ʳ := by
         rw [inverse_rpow c t hC]
         obtain ⟨v, hv⟩ := hC.isUnit

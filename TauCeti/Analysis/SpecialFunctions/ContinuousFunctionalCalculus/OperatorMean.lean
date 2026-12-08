@@ -43,8 +43,9 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
 * `TauCeti.opMean_eq_opMean_iff`: for strictly positive `a`, the operator mean determines `f` on
   the spectrum of `√a⁻¹ * b * √a⁻¹`.
 * `TauCeti.isStrictlyPositive_conjSqrt_ringInverse`: `√a⁻¹ * b * √a⁻¹` is strictly positive for
-  strictly positive `a` and `b`; `TauCeti.eq_of_spectrum_conjSqrt_ringInverse_subset_one`: if
-  its spectrum is contained in `{1}`, then `a = b`.
+  strictly positive `a` and `b`; `TauCeti.ringInverse_conjSqrt_ringInverse`: its inverse is
+  `√a * b⁻¹ * √a`; `TauCeti.eq_of_spectrum_conjSqrt_ringInverse_subset_one`: if its spectrum is
+  contained in `{1}`, then `a = b`.
 * `TauCeti.opMean_sqrt`: the operator mean of the square root is the geometric mean.
 * `TauCeti.wgm`: the weighted geometric mean `a #ₜ b`.
 * `TauCeti.wgm_zero`, `TauCeti.wgm_one`, `TauCeti.wgm_self`: the endpoint weights and the
@@ -215,6 +216,11 @@ theorem isStrictlyPositive_conjSqrt_ringInverse (ha : IsStrictlyPositive a := by
     (hb : IsStrictlyPositive b := by cfc_tac) : IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
   (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hb
 
+/-- For strictly positive `a`, the inverse of `√a⁻¹ * b * √a⁻¹` is `√a * b⁻¹ * √a`. -/
+theorem ringInverse_conjSqrt_ringInverse (b : A) (ha : IsStrictlyPositive a := by cfc_tac) :
+    (conjSqrt a⁻¹ʳ b)⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
+  rw [ringInverse_conjSqrt _ _ ha.ringInverse, inverse_inverse ha.isUnit]
+
 /-- The operator mean of an affine function `x ↦ r + s * x` is `r • a + s • b`. At `r = 1 - t`,
 `s = t` this is the weighted arithmetic mean. -/
 theorem opMean_const_add_mul (r s : ℝ) (ha : IsStrictlyPositive a := by cfc_tac)
@@ -244,13 +250,10 @@ theorem opMean_inv_const_add_mul_inv {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
     · simpa using (mul_pos (by simpa using hrs) hx).ne'
     · exact (add_pos_of_pos_of_nonneg hr (mul_nonneg hs hx.le)).ne'
   -- `X⁻¹ = √a * b⁻¹ * √a`, so conjugating it back by `√a⁻¹` gives `b⁻¹`
-  have hXinv : X⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
-    rw [hX_def, ringInverse_conjSqrt _ _ ha.ringInverse, inverse_inverse ha.isUnit]
-  have hconj (Y : A) : conjSqrt a Y⁻¹ʳ = (conjSqrt a⁻¹ʳ Y)⁻¹ʳ := by
-    rw [ringInverse_conjSqrt _ _ ha.ringInverse, inverse_inverse ha.isUnit]
   rw [opMean_def, ← hX_def, cfc_inv _ _ hne (continuousOn_const.add hcont) hX.isSelfAdjoint,
     cfc_const_add r _ _ hcont hX.isSelfAdjoint, cfc_const_mul s _ _ hinv,
-    cfc_ringInverse_id X hX.isUnit hX.isSelfAdjoint, hconj, map_add, map_smul, hXinv,
+    cfc_ringInverse_id X hX.isUnit hX.isSelfAdjoint, ← ringInverse_conjSqrt_ringInverse _ ha,
+    map_add, map_smul, hX_def, ringInverse_conjSqrt_ringInverse b ha,
     conjSqrt_algebraMap ha.ringInverse.nonneg, conjSqrt_ringInverse_conjSqrt a _ ha]
 
 /-- For strictly positive `a`, two functions continuous on the spectrum of `√a⁻¹ * b * √a⁻¹`
