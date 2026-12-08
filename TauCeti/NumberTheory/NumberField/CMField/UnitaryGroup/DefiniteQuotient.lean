@@ -197,6 +197,51 @@ theorem exists_finite_forall_exists_gram_mem :
 
 /-! ### Compactness of the quotients -/
 
+/-- Two invertible matrices with the same Gram matrix for `J` differ by an isometry of `J`: if
+`Y'* J Y' = Y* J Y`, then `Y' Y⁻¹ ∈ U(J)`. -/
+theorem mul_inv_mem_unitaryGroupOf_of_conjTranspose_mul_mul_eq {J : Matrix ι ι E}
+    {Y Y' : GL ι E} (hT : (Y' : Matrix ι ι E)ᴴ * J * Y' = (Y : Matrix ι ι E)ᴴ * J * Y) :
+    Y' * Y⁻¹ ∈ unitaryGroupOf J := by
+  rw [mem_unitaryGroupOf_iff, Units.val_mul, star_mul, star_eq_conjTranspose, star_eq_conjTranspose]
+  calc _ = (↑Y⁻¹ : Matrix ι ι E)ᴴ * ((Y' : Matrix ι ι E)ᴴ * J * Y') * ↑Y⁻¹ := by
+        simp only [Matrix.mul_assoc]
+    _ = (↑Y * ↑Y⁻¹ : Matrix ι ι E)ᴴ * J * (↑Y * ↑Y⁻¹) := by
+        rw [hT, conjTranspose_mul]
+        simp only [Matrix.mul_assoc]
+    _ = J := by rw [Units.mul_inv, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+
+/-- **A rational isometry moves a point into a bounded set.** Let `h ∈ G_f`, let the columns of
+`Y ∈ GL_n(E)` lie in the lattice of the moved space `V · h`, and let `γ = Y' Y⁻¹` be an isometry
+of `J` for some `Y' ∈ GL_n(E)`. Then the matrix of `(x_f⁻¹ γ x_f h)⁻¹` lies in
+`M_n(Ô) · Y'⁻¹ x_f`. -/
+theorem coe_inv_finiteRationalEmbedding_mul_mem {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (h : finiteAdelicUnitaryGroup E ι) {Y Y' : GL ι E}
+    (hY : ∀ j, (Y : Matrix ι ι E).col j ∈
+      (MulOpposite.op (adelicUnitaryGroup.ofFinite E s h) • V).lattice)
+    (hγ : Y' * Y⁻¹ ∈ unitaryGroupOf V.gram) :
+    ((((V.finiteRationalEmbedding ⟨_, hγ⟩ * h)⁻¹ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) :
+        Matrix ι ι 𝔸ᶠ[E]) ∈
+      Set.matrix (FiniteAdeleRing.integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) *
+        ({((GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y'⁻¹ * V.frame.2 : GL ι 𝔸ᶠ[E]) :
+          Matrix ι ι 𝔸ᶠ[E])} : Set (Matrix ι ι 𝔸ᶠ[E])) := by
+  -- `(x_f⁻¹ γ x_f h)⁻¹ = ((x_f h)⁻¹ Y) (Y'⁻¹ x_f)`
+  have hGL : (((V.finiteRationalEmbedding ⟨_, hγ⟩ * h)⁻¹ : finiteAdelicUnitaryGroup E ι) :
+      GL ι 𝔸ᶠ[E]) = (V.frame.2 * h)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y *
+        (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y'⁻¹ * V.frame.2) := by
+    rw [InvMemClass.coe_inv, Subgroup.coe_mul, coe_finiteRationalEmbedding]
+    simp only [map_mul, map_inv]
+    group
+  rw [hGL, Units.val_mul, Units.val_mul]
+  refine ⟨_, fun i j ↦ ?_, _, rfl, rfl⟩
+  -- the column `j` of `(x_f h)⁻¹ Y` is `(x_f h)⁻¹` applied to a vector of `Λ_{V · h}`
+  have hj := (mem_lattice_iff _).1 (hY j) i
+  have hframe : (MulOpposite.op (adelicUnitaryGroup.ofFinite E s h) • V).frame.2 =
+      V.frame.2 * h := by
+    simp [frame_smul, adelicUnitaryGroup.coe_ofFinite]
+  rw [hframe] at hj
+  convert hj using 1
+  simp [Matrix.mul_apply, mulVec, dotProduct, Matrix.col]
+
 /-- **Mahler's criterion for definite spaces, finite part.** For a space `V` of signs
 `(1, …, 1)` there is a compact set `C ⊆ G_f` whose left translates by `Γ_{V,f}` cover `G_f`. -/
 theorem exists_isCompact_finiteRationalPoints_mul_eq_univ
@@ -204,7 +249,8 @@ theorem exists_isCompact_finiteRationalPoints_mul_eq_univ
     ∃ C : Set (finiteAdelicUnitaryGroup E ι), IsCompact C ∧
       (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι)) * C = Set.univ := by
   obtain ⟨S, hS, hgram⟩ := exists_finite_forall_exists_gram_mem (E := E) (ι := ι)
-  -- For each `h ∈ G_f` choose a short basis `Y h` of the moved space `V · h`.
+  -- For each `h ∈ G_f` choose a short basis `Y h` of the moved space `V · h`, and for each Gram
+  -- matrix `A` one point `rep A` realising it.
   choose Y hY hYS using fun h : finiteAdelicUnitaryGroup E ι ↦
     hgram (MulOpposite.op (adelicUnitaryGroup.ofFinite E 1 h) • V)
   let T (h : finiteAdelicUnitaryGroup E ι) : Matrix ι ι E := (Y h : Matrix ι ι E)ᴴ * V.gram * Y h
@@ -221,46 +267,17 @@ theorem exists_isCompact_finiteRationalPoints_mul_eq_univ
     have hf := unitaryGroupOf.isClosedEmbedding_val (A := (1 : Matrix ι ι 𝔸ᶠ[E])) isUnit_one
     rwa [unitaryGroupOf_one] at hf
   refine ⟨(emb ⁻¹' K)⁻¹, (hemb.isCompact_preimage hK).inv, Set.eq_univ_of_forall fun h ↦ ?_⟩
-  -- With `Y' = Y (rep (T h))`, of the same Gram matrix as `Y h`, the rational isometry
-  -- `γ = Y' (Y h)⁻¹` has `(γ h)⁻¹ = ((x_f h)⁻¹ Y h) (Y'⁻¹ x_f)`, and `(x_f h)⁻¹ Y h` is integral.
-  set Y' := Y (rep (T h))
-  -- `T (rep (T h)) = T h`, with `T` unfolded
-  have hT : (Y' : Matrix ι ι E)ᴴ * V.gram * Y' = (Y h : Matrix ι ι E)ᴴ * V.gram * Y h :=
-    Function.invFun_eq (f := T) ⟨h, rfl⟩
-  have hγ : Y' * (Y h)⁻¹ ∈ unitaryGroupOf V.gram := by
-    rw [mem_unitaryGroupOf_iff, Units.val_mul, star_mul, star_eq_conjTranspose,
-      star_eq_conjTranspose]
-    calc _ = (↑(Y h)⁻¹ : Matrix ι ι E)ᴴ * ((Y' : Matrix ι ι E)ᴴ * V.gram * Y') * ↑(Y h)⁻¹ := by
-          simp only [Matrix.mul_assoc]
-      _ = (↑(Y h) * ↑(Y h)⁻¹ : Matrix ι ι E)ᴴ * V.gram * (↑(Y h) * ↑(Y h)⁻¹) := by
-          rw [hT, conjTranspose_mul]
-          simp only [Matrix.mul_assoc]
-      _ = V.gram := by rw [Units.mul_inv, conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
-  let γ : unitaryGroupOf V.gram := ⟨_, hγ⟩
-  have hγf : V.finiteRationalEmbedding γ ∈ V.finiteRationalPoints := by
+  -- `γ = Y (rep (T h)) (Y h)⁻¹` is a rational isometry, as `T (rep (T h)) = T h`
+  have hγ := mul_inv_mem_unitaryGroupOf_of_conjTranspose_mul_mul_eq
+    (Function.invFun_eq (f := T) ⟨h, rfl⟩)
+  have hγf : V.finiteRationalEmbedding ⟨_, hγ⟩ ∈ V.finiteRationalPoints := by
     rw [finiteRationalPoints_def]
-    exact ⟨γ, rfl⟩
-  refine ⟨(V.finiteRationalEmbedding γ)⁻¹, inv_mem hγf, V.finiteRationalEmbedding γ * h, ?_,
-    inv_mul_cancel_left _ _⟩
-  have hGL : (((V.finiteRationalEmbedding γ * h)⁻¹ : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
-      (V.frame.2 * h)⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (Y h) *
-        (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y'⁻¹ * V.frame.2) := by
-    rw [InvMemClass.coe_inv, Subgroup.coe_mul, coe_finiteRationalEmbedding]
-    simp only [γ, map_mul, map_inv]
-    group
-  rw [Set.mem_inv, Set.mem_preimage]
-  simp only [emb]
-  rw [hGL, Units.val_mul, Units.val_mul]
-  -- `T h ∈ S`, the moved space having the Gram matrix of `V`; its factor in `F` is the one at `T h`
-  refine ⟨_, fun i j ↦ ?_, _, ⟨T h, by simpa only [gram_smul] using hYS h, rfl⟩, rfl⟩
-  -- the column `j` of `(x_f h)⁻¹ Y h` is `(x_f h)⁻¹` applied to a vector of `Λ_{V · h}`
-  have hj := (mem_lattice_iff _).1 (hY h j) i
-  have hframe : (MulOpposite.op (adelicUnitaryGroup.ofFinite E 1 h) • V).frame.2 =
-      V.frame.2 * h := by
-    simp [frame_smul, adelicUnitaryGroup.coe_ofFinite]
-  rw [hframe] at hj
-  convert hj using 1
-  simp [Matrix.mul_apply, mulVec, dotProduct, Matrix.col]
+    exact ⟨_, rfl⟩
+  refine ⟨(V.finiteRationalEmbedding ⟨_, hγ⟩)⁻¹, inv_mem hγf,
+    V.finiteRationalEmbedding ⟨_, hγ⟩ * h, ?_, inv_mul_cancel_left _ _⟩
+  obtain ⟨M, hM, _, rfl, hMeq⟩ := V.coe_inv_finiteRationalEmbedding_mul_mem h (hY h) hγ
+  -- `T h ∈ S`, the moved space having the Gram matrix of `V`
+  exact ⟨M, hM, _, ⟨T h, by simpa only [gram_smul] using hYS h, rfl⟩, hMeq⟩
 
 /-- **Mahler's criterion for definite spaces.** For a space `V` of signs `(1, …, 1)` there is a
 compact set `C ⊆ G` whose left translates by `Γ_V` cover `G`. -/
