@@ -62,16 +62,14 @@ def marcinkiewicz (hw : ∃ t > 0, w t ≠ 0) : FunctionNorm μ where
     · rintro rfl
       simp only [rearrangementGauge,
         μ.integratedDecreasingRearrangement_congr_ae AEEqFun.coeFn_zero,
-        Measure.integratedDecreasingRearrangement_apply, Measure.decreasingRearrangement_zero_left,
-        lintegral_zero, mul_zero]
+        Measure.integratedDecreasingRearrangement_zero, mul_zero]
       exact iSup₂_eq_bot.2 fun _ _ ↦ rfl
   add_le' f g := by
     refine iSup₂_le fun t ht ↦ ?_
     have h : μ.integratedDecreasingRearrangement (f + g : α →ₘ[μ] ℝ≥0∞) t ≤
         μ.integratedDecreasingRearrangement f t + μ.integratedDecreasingRearrangement g t := by
       rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_add f g)]
-      simpa only [Measure.integratedDecreasingRearrangement_apply] using
-        μ.lintegral_decreasingRearrangement_add_le f.aemeasurable g.aemeasurable t
+      exact μ.integratedDecreasingRearrangement_add_le f.aemeasurable g.aemeasurable t
     exact (mul_le_mul_right h _).trans <| by
       rw [mul_add]
       exact add_le_add (le_rearrangementGauge μ w f ht) (le_rearrangementGauge μ w g ht)
@@ -87,24 +85,18 @@ def marcinkiewicz (hw : ∃ t > 0, w t ≠ 0) : FunctionNorm μ where
   mono' _ _ h := iSup₂_mono fun t _ ↦
     mul_le_mul_right (μ.integratedDecreasingRearrangement_mono_ae (AEEqFun.coeFn_le.2 h) t) _
 
-private theorem marcinkiewicz_eq_rearrangementGauge (hw : ∃ t > 0, w t ≠ 0)
-    (f : α →ₘ[μ] ℝ≥0∞) : marcinkiewicz μ w hw f = rearrangementGauge μ w f := by
-  simp only [← toFun_eq_coe, marcinkiewicz]
-
 /-- The value of the Marcinkiewicz function norm on a nonnegative function class. -/
-@[simp]
 theorem marcinkiewicz_apply (hw : ∃ t > 0, w t ≠ 0) (f : α →ₘ[μ] ℝ≥0∞) :
-    marcinkiewicz μ w hw f = ⨆ t > 0, w t * ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s := by
-  simp only [marcinkiewicz_eq_rearrangementGauge, rearrangementGauge,
-    Measure.integratedDecreasingRearrangement_apply]
+    marcinkiewicz μ w hw f = ⨆ t > 0, w t * μ.integratedDecreasingRearrangement f t := by
+  simp only [← toFun_eq_coe, marcinkiewicz, rearrangementGauge]
 
 theorem le_marcinkiewicz (hw : ∃ t > 0, w t ≠ 0) (f : α →ₘ[μ] ℝ≥0∞) {t : ℝ} (ht : 0 < t) :
     w t * μ.integratedDecreasingRearrangement f t ≤ marcinkiewicz μ w hw f :=
-  (marcinkiewicz_eq_rearrangementGauge μ w hw f).symm ▸ le_rearrangementGauge μ w f ht
+  by simpa only [marcinkiewicz_apply, rearrangementGauge] using le_rearrangementGauge μ w f ht
 
 theorem marcinkiewicz_le_iff (hw : ∃ t > 0, w t ≠ 0) (f : α →ₘ[μ] ℝ≥0∞) {C : ℝ≥0∞} :
     marcinkiewicz μ w hw f ≤ C ↔ ∀ t > 0, w t * μ.integratedDecreasingRearrangement f t ≤ C := by
-  rw [marcinkiewicz_eq_rearrangementGauge, rearrangementGauge, iSup₂_le_iff]
+  rw [marcinkiewicz_apply, iSup₂_le_iff]
 
 /-- The norm is monotone under domination of the integrated rearrangements. -/
 theorem marcinkiewicz_le_of_integratedDecreasingRearrangement_le (hw : ∃ t > 0, w t ≠ 0)
@@ -119,22 +111,11 @@ theorem hasFatouProperty_marcinkiewicz (hw : ∃ t > 0, w t ≠ 0) :
     (marcinkiewicz μ w hw).HasFatouProperty := by
   rw [hasFatouProperty_iff]
   intro f g hmono hg
-  have hmono' := AEEqFun.ae_monotone_coeFn hmono
-  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x)) := by
-    filter_upwards [hmono', hg] with x hx hx'
-    rw [hx']
-    exact tendsto_atTop_iSup hx
   have he (t : ℝ) : μ.integratedDecreasingRearrangement g t =
-      ⨆ n, μ.integratedDecreasingRearrangement (f n) t := by
-    have hconv : Tendsto (fun n ↦ μ.integratedDecreasingRearrangement (f n) t) atTop
-        (𝓝 (μ.integratedDecreasingRearrangement g t)) := by
-      simpa only [Measure.integratedDecreasingRearrangement_apply] using
-        μ.tendsto_lintegral_decreasingRearrangement_of_monotone hmono' hlim
-          (volume.restrict (Ioc 0 t))
-    exact tendsto_nhds_unique hconv
-      (tendsto_atTop_iSup fun _ _ hmn ↦
-        μ.integratedDecreasingRearrangement_mono_ae (AEEqFun.coeFn_le.2 (hmono hmn)) t)
-  simp_rw [marcinkiewicz_eq_rearrangementGauge, rearrangementGauge, he, ENNReal.mul_iSup]
+      ⨆ n, μ.integratedDecreasingRearrangement (f n) t :=
+    μ.integratedDecreasingRearrangement_eq_iSup_of_ae_monotone
+      (AEEqFun.ae_monotone_coeFn hmono) hg t
+  simp_rw [marcinkiewicz_apply, he, ENNReal.mul_iSup]
   exact (iSup_congr fun _ ↦ iSup_comm).trans iSup_comm
 
 instance completeSpace_marcinkiewicz (hw : ∃ t > 0, w t ≠ 0) :
