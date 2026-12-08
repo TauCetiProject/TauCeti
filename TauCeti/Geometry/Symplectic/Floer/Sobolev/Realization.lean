@@ -138,8 +138,11 @@ along a Floer trajectory, with a version for data cylindrical near the ends (suf
 (`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical` in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix`), and for every compatible almost complex
 structure it follows by deformation
-(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`); the value
-of the index for distinct ends remains open.
+(`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_of_cylindrical_of_compatible`). For
+compatible data its index is the difference `CZ(H₊, x₊) - CZ(H₋, x₋)` of the Conley–Zehnder
+indices of the asymptotic orbits
+(`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub` in
+`TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex`).
 
 ## References
 
