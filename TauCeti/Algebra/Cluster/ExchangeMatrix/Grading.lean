@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
 
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
 
 /-!
@@ -36,6 +37,50 @@ open Matrix
 
 variable {I K H : Type*} [DecidableEq I] [DecidableEq K] [AddCommGroup H] [Fintype I]
   {row : K ↪ I}
+
+/-- The left mutation factor sends a mutated divided column to an integral combination
+of the original divided columns. -/
+theorem matrixMutationLeft_mulVec_dividedColumn (A : ExchangeMatrix row) (r : K → ℤ)
+    (hr : ∀ j, 0 < r j) (hdvd : ∀ i j, r j ∣ A.matrix i j) (k j : K) :
+    matrixMutationLeft row A.matrix k 1 *ᵥ (fun i ↦ (A.mutation k).matrix i j / r j) =
+      if j = k then -(fun i ↦ A.matrix i j / r j)
+      else (fun i ↦ A.matrix i j / r j) +
+        (r k * (A.matrix (row k) j / r j)⁺) • (fun i ↦ A.matrix i k / r k) := by
+  ext i
+  let D : Matrix I K ℤ := Matrix.of fun i j ↦ (A.mutation k).matrix i j / r j
+  have hcol : D.col j = (fun i ↦ (A.mutation k).matrix i j / r j) := by
+    funext a
+    simp only [Matrix.col_apply, D, Matrix.of_apply]
+  have he := congrFun (Matrix.col_mul_eq_mulVec_col
+    (M := matrixMutationLeft row A.matrix k 1) (N := D) (i := j)) i
+  rw [Matrix.col_apply, hcol] at he
+  rw [← he, matrixMutationLeft_mul_apply]
+  have hD (a : I) :
+      D a j = if a = row k ∨ j = k then -(A.matrix a j / r j)
+        else A.matrix a j / r j + r k * (A.matrix a k / r k)⁺ * (A.matrix (row k) j / r j)⁺ -
+          r k * (A.matrix a k / r k)⁻ * (A.matrix (row k) j / r j)⁻ :=
+    by simpa only [D, Matrix.of_apply, mutation_matrix] using
+      (matrixMutation_ediv_apply (row := row) r hr hdvd k a j)
+  rw [hD i]
+  by_cases hi : i = row k
+  · subst i
+    by_cases hj : j = k
+    · subst j
+      simp
+    · simp [hj]
+  by_cases hj : j = k
+  · subst j
+    rw [hD (row k)]
+    simp [hi]
+  rw [hD (row k)]
+  simp only [hi, hj, false_or, true_or, ite_false, ite_true, Pi.add_apply, Pi.smul_apply,
+    smul_eq_mul, neg_one_mul, posPart_neg]
+  have hn : (A.matrix i k)⁻ = r k * (A.matrix i k / r k)⁻ :=
+    negPart_eq_mul_ediv (hr k).le (hdvd i k)
+  rw [hn]
+  linear_combination
+    r k * (A.matrix (row k) j / r j)⁺ * posPart_sub_negPart (A.matrix i k / r k) +
+    r k * (A.matrix i k / r k)⁻ * posPart_sub_negPart (A.matrix (row k) j / r j)
 
 /-- Transport a degree map through mutation by assigning the selected coordinate the degree
 of the negative-endpoint exchange monomial. The other coordinates retain their degrees. -/
@@ -108,14 +153,13 @@ theorem degreeMutation_dividedColumn_eq_zero (A : ExchangeMatrix row) (k : K)
   rw [degreeMutation_apply, Finsupp.coe_equivFunOnFinite_symm,
     A.matrixMutationLeft_mulVec_dividedColumn r hr hdvd]
   let e := (Finsupp.linearEquivFunOnFinite ℤ ℤ I).symm
-  have h (j : K) : g (e (fun i ↦ A.matrix i j / r j)) = 0 := hg j
-  -- Use the linear equivalence to distribute the function-to-Finsupp conversion.
-  change g (e (if j = k then -(fun i ↦ A.matrix i j / r j)
-    else (fun i ↦ A.matrix i j / r j) +
-      (r k * (A.matrix (row k) j / r j)⁺) • (fun i ↦ A.matrix i k / r k))) = 0
+  have he (v : I → ℤ) : Finsupp.equivFunOnFinite.symm v = e v := by
+    ext i
+    simp only [e, Finsupp.coe_equivFunOnFinite_symm, Finsupp.linearEquivFunOnFinite_symm_apply]
+  simp only [he] at hg ⊢
   split
-  · rw [map_neg, map_neg, h, neg_zero]
-  · rw [map_add, map_smul, map_add, map_smul, h, h, smul_zero, add_zero]
+  · rw [map_neg, map_neg, hg, neg_zero]
+  · rw [map_add, map_smul, map_add, map_smul, hg, hg, smul_zero, add_zero]
 
 omit [DecidableEq K] in
 /-- A degree map that kills the exchange column gives the same degree to the two
@@ -136,6 +180,32 @@ theorem degreeMutation_single_self_of_column_eq_zero (A : ExchangeMatrix row) (k
   have h := congrArg g he
   rw [map_sub, hg, sub_eq_zero] at h
   rw [degreeMutation_single_self, h]
+
+/-- Two mutations in the same direction restore a degree map that annihilates the
+exchange column of that direction. -/
+@[simp]
+theorem degreeMutation_mutation_degreeMutation (A : ExchangeMatrix row) (k : K)
+    (g : (I →₀ ℤ) →ₗ[ℤ] H)
+    (hg : g (Finsupp.equivFunOnFinite.symm (A.matrix.col k)) = 0) :
+    (A.mutation k).degreeMutation k (A.degreeMutation k g) = g := by
+  refine Finsupp.basisSingleOne.ext fun i ↦ ?_
+  simp only [Finsupp.coe_basisSingleOne]
+  by_cases hi : i = row k
+  · subst i
+    let v : I → ℤ := fun i ↦ (A.matrix i k)⁺
+    have hv : v (row k) = 0 := by simp [v]
+    have hfix : matrixMutationLeft row A.matrix k 1 *ᵥ v = v := by
+      funext i
+      have h := congrArg (fun M : Matrix I Unit ℤ ↦ M i ())
+        (Matrix.replicateCol_mulVec (ι := Unit) (matrixMutationLeft row A.matrix k 1) v)
+      rw [Matrix.replicateCol_apply, matrixMutationLeft_mul_apply] at h
+      by_cases hi : i = row k <;> simpa [hi, hv, Matrix.replicateCol_apply] using h
+    rw [degreeMutation_single_self]
+    simp only [mutation_matrix, matrixMutation_apply_col, negPart_neg]
+    rw [A.degreeMutation_apply k g (Finsupp.equivFunOnFinite.symm v),
+      Finsupp.coe_equivFunOnFinite_symm, hfix,
+      A.degreeMutation_single_self_of_column_eq_zero k g hg, sub_sub_cancel]
+  · rw [degreeMutation_single_of_ne _ _ _ hi, degreeMutation_single_of_ne _ _ _ hi]
 
 /-- Transport a degree map through the successive exchanges of a word in reading order. -/
 noncomputable def degreeMutationWord (A : ExchangeMatrix row) (g : (I →₀ ℤ) →ₗ[ℤ] H) :

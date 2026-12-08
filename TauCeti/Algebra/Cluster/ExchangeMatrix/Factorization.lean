@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.RowCol
 
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
 
 /-!
 # Signed factorization of matrix mutation
@@ -260,57 +259,6 @@ theorem linearIndependent_col_matrixMutation_iff [Finite I] {R : Type*} [CommRin
       Matrix.finrank_span_range_col, rank_matrixMutation row B k hkk]
 
 end Products
-
-namespace ExchangeMatrix
-
-variable {row : K ↪ I} [Fintype I]
-
-/-- The left mutation factor sends a mutated divided column to an integral combination
-of the original divided columns. -/
-theorem matrixMutationLeft_mulVec_dividedColumn (A : ExchangeMatrix row) (r : K → ℤ)
-    (hr : ∀ j, 0 < r j) (hdvd : ∀ i j, r j ∣ A.matrix i j) (k j : K) :
-    matrixMutationLeft row A.matrix k 1 *ᵥ (fun i ↦ (A.mutation k).matrix i j / r j) =
-      if j = k then -(fun i ↦ A.matrix i j / r j)
-      else (fun i ↦ A.matrix i j / r j) +
-        (r k * (A.matrix (row k) j / r j)⁺) • (fun i ↦ A.matrix i k / r k) := by
-  ext i
-  let D : Matrix I K ℤ := Matrix.of fun i j ↦ (A.mutation k).matrix i j / r j
-  have hcol : D.col j = (fun i ↦ (A.mutation k).matrix i j / r j) := by
-    funext a
-    simp only [Matrix.col_apply, D, Matrix.of_apply]
-  have he := congrFun (Matrix.col_mul_eq_mulVec_col
-    (M := matrixMutationLeft row A.matrix k 1) (N := D) (i := j)) i
-  rw [Matrix.col_apply, hcol] at he
-  rw [← he, matrixMutationLeft_mul_apply]
-  have hD (a : I) :
-      D a j = if a = row k ∨ j = k then -(A.matrix a j / r j)
-        else A.matrix a j / r j + r k * (A.matrix a k / r k)⁺ * (A.matrix (row k) j / r j)⁺ -
-          r k * (A.matrix a k / r k)⁻ * (A.matrix (row k) j / r j)⁻ :=
-    by simpa only [D, Matrix.of_apply, mutation_matrix] using
-      (matrixMutation_ediv_apply (row := row) r hr hdvd k a j)
-  rw [hD i]
-  by_cases hi : i = row k
-  · subst i
-    by_cases hj : j = k
-    · subst j
-      simp
-    · simp [hj]
-  by_cases hj : j = k
-  · subst j
-    rw [hD (row k)]
-    simp [hi]
-  rw [hD (row k)]
-  simp only [hi, hj, false_or, true_or, ite_false, ite_true, Pi.add_apply, Pi.smul_apply,
-    smul_eq_mul, neg_one_mul, posPart_neg]
-  have hn : (A.matrix i k)⁻ = r k * (A.matrix i k / r k)⁻ := by
-    simp only [negPart_def, mul_max_of_nonneg _ _ (hr k).le, mul_zero,
-      mul_neg, Int.mul_ediv_cancel' (hdvd i k)]
-  rw [hn]
-  linear_combination
-    r k * (A.matrix (row k) j / r j)⁺ * posPart_sub_negPart (A.matrix i k / r k) +
-    r k * (A.matrix i k / r k)⁻ * posPart_sub_negPart (A.matrix (row k) j / r j)
-
-end ExchangeMatrix
 
 /-- For a nonsymmetric rank-two exchange matrix, the positive-sign left factor contains
 the negative part of the mutable column. -/

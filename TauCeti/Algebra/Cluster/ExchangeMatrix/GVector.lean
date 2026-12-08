@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.ExchangeMatrix.Compatibility
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Grading
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Principal
 
 /-!
 # Principal g-vectors
@@ -70,26 +70,14 @@ of the mutable variable at `j`. -/
 noncomputable def gMatrix (w : List K) : Matrix K K ℤ :=
   Matrix.of fun i j ↦ B.principalDegree w (Finsupp.single (Sum.inl j) 1) i
 
-/-- The frozen block of the principal matrix after a word, whose columns are the c-vectors. -/
-def cMatrix (w : List K) : Matrix K K ℤ :=
-  (B.principalExtension.mutationWord w).matrix.submatrix Sum.inr id
-
 /-- Read a g-matrix entry from the degree assigned to the corresponding mutable exponent. -/
 theorem gMatrix_apply (w : List K) (i j : K) :
     B.gMatrix w i j = B.principalDegree w (Finsupp.single (Sum.inl j) 1) i :=
   (rfl)
 
 /-- A g-matrix column is the degree assigned to its mutable basis exponent. -/
-@[simp]
 theorem gMatrix_col (w : List K) (j : K) :
     (B.gMatrix w).col j = B.principalDegree w (Finsupp.single (Sum.inl j) 1) :=
-  (rfl)
-
-omit [Fintype K] in
-/-- Read a c-matrix entry from the corresponding frozen row. -/
-@[simp]
-theorem cMatrix_apply (w : List K) (i j : K) :
-    B.cMatrix w i j = (B.principalExtension.mutationWord w).matrix (Sum.inr i) j :=
   (rfl)
 
 /-- The complete degree matrix has the g-matrix in the mutable block and
@@ -106,14 +94,9 @@ theorem toMatrix_principalDegree (w : List K) :
 theorem gMatrix_nil : B.gMatrix [] = 1 := by
   have h := B.toMatrix_principalDegree []
   simp only [principalDegree_nil, LinearMap.toMatrix_toLin] at h
-  exact congrArg (fun M : Matrix K (K ⊕ K) ℤ ↦ M.submatrix id Sum.inl) h.symm
-
-omit [Fintype K] in
-/-- The initial principal frozen block is the identity. -/
-@[simp]
-theorem cMatrix_nil : B.cMatrix [] = 1 := by
   ext i j
-  simp
+  have hentry := congrArg (fun M : Matrix K (K ⊕ K) ℤ ↦ M i (Sum.inl j)) h.symm
+  simpa only [fromCols_apply_inl] using hentry
 
 /-- Evaluate the principal degree of an exponent by multiplying by the full degree matrix. -/
 theorem principalDegree_apply_equivFunOnFinite_symm (w : List K) (v : K ⊕ K → ℤ) :
@@ -139,20 +122,6 @@ theorem principalDegree_column_eq_zero (w : List K) (j : K) :
   simpa only [principalDegree, degreeMutationWord_nil] using
     B.principalExtension.degreeMutationWord_column_eq_zero (B.principalDegree []) hinit w j
 
-omit [Fintype K] in
-/-- The mutated principal extension has the mutated exchange matrix above the c-matrix. -/
-theorem principalExtension_mutationWord_matrix_eq_fromRows (w : List K) :
-    (B.principalExtension.mutationWord w).matrix =
-      fromRows (B.mutationWord w).matrix (B.cMatrix w) := by
-  have hm := congrArg ExchangeMatrix.matrix
-    (B.principalExtension.principal_mutationWord w)
-  rw [principal_principalExtension] at hm
-  ext (i | i) j
-  · simpa only [principal_matrix, submatrix_apply, id_eq, fromRows_apply_inl,
-      Function.Embedding.inl_apply] using
-      congrArg (fun M : Matrix K K ℤ ↦ M i j) hm
-  · simp
-
 /-- The mutable exchange matrix and the principal c- and g-matrices satisfy
 `Gₜ Bₜ = B₀ Cₜ` along every word. -/
 theorem gMatrix_mul_mutationWord_eq (w : List K) :
@@ -168,7 +137,7 @@ theorem gMatrix_mul_mutationWord_eq (w : List K) :
   exact hzero
 
 /-- Mutating in direction `k` leaves every other g-vector unchanged. -/
-@[simp↓]
+@[simp]
 theorem gMatrix_col_append_singleton_of_ne (w : List K) {j k : K} (h : j ≠ k) :
     (B.gMatrix (w ++ [k])).col j = (B.gMatrix w).col j := by
   simp [gMatrix_col, principalDegree_append_singleton, degreeMutation_single_of_ne, h]

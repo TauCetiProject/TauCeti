@@ -38,6 +38,18 @@ namespace TauCeti
 
 open Matrix
 
+/-- If integer division is exact, taking the positive part commutes with reconstructing
+the dividend from a nonnegative divisor and its quotient. -/
+theorem posPart_eq_mul_ediv {x r : ℤ} (hr : 0 ≤ r) (hx : r ∣ x) :
+    x⁺ = r * (x / r)⁺ := by
+  simp only [posPart_def, mul_max_of_nonneg _ _ hr, mul_zero, Int.mul_ediv_cancel' hx]
+
+/-- If integer division is exact, taking the negative part commutes with reconstructing
+the dividend from a nonnegative divisor and its quotient. -/
+theorem negPart_eq_mul_ediv {x r : ℤ} (hr : 0 ≤ r) (hx : r ∣ x) :
+    x⁻ = r * (x / r)⁻ := by
+  simpa only [posPart_neg, Int.neg_ediv_of_dvd hx] using posPart_eq_mul_ediv hr hx.neg_right
+
 variable {I K : Type*} [DecidableEq I] [DecidableEq K]
   {row : K ↪ I} {B : Matrix I K ℤ} {d : ℤ} {j : K}
 
@@ -99,12 +111,10 @@ theorem matrixMutation_ediv_apply (r : K → ℤ) (hr : ∀ j, 0 < r j)
       if i = row k ∨ j = k then -(B i j / r j)
       else B i j / r j + r k * (B i k / r k)⁺ * (B (row k) j / r j)⁺ -
         r k * (B i k / r k)⁻ * (B (row k) j / r j)⁻ := by
-  have hp (a : I) (b : K) : (B a b)⁺ = r b * (B a b / r b)⁺ := by
-    simp only [posPart_def, mul_max_of_nonneg _ _ (hr b).le, mul_zero,
-      Int.mul_ediv_cancel' (h a b)]
-  have hn (a : I) (b : K) : (B a b)⁻ = r b * (B a b / r b)⁻ := by
-    simp only [negPart_def, mul_max_of_nonneg _ _ (hr b).le, mul_zero,
-      mul_neg, Int.mul_ediv_cancel' (h a b)]
+  have hp (a : I) (b : K) : (B a b)⁺ = r b * (B a b / r b)⁺ :=
+    posPart_eq_mul_ediv (hr b).le (h a b)
+  have hn (a : I) (b : K) : (B a b)⁻ = r b * (B a b / r b)⁻ :=
+    negPart_eq_mul_ediv (hr b).le (h a b)
   rw [matrixMutation_apply]
   split
   · exact Int.neg_ediv_of_dvd (h i j)
