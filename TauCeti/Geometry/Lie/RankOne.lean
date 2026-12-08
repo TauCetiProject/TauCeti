@@ -258,7 +258,7 @@ theorem exists_contMDiffMonoidMorphism_of_lie_eq_smul (B : LinearMap.BilinForm �
   let ψ := f.comp SU2.nativeLieEquivSoThree.toLieHom
   have hψ (v : Fin 3 → ℝ) :
       ψ (SU2.nativeLieEquiv.symm (suTwoEquiv v)) = f (soThreeEquiv ℝ v) := by
-    simp [ψ, ← SU2.nativeLieEquivSoThree_symm_soThreeEquiv]
+    simp [ψ]
   have hcoroot : ψ SU2.torusGenerator = (-2 : ℝ) • f (soThreeEquiv ℝ (Pi.single 2 1)) := by
     simp [ψ]
   have hmem : ψ SU2.torusGenerator ∈ t := by

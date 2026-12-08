@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct.RootPlane
 public import TauCeti.Geometry.Lie.RankOne
 public import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Character
 public import TauCeti.RepresentationTheory.SU2.MaximalTorus
+import TauCeti.RepresentationTheory.SU2.NormalSubgroup
 
 /-!
 # Checks: the root, coroot and rank-one homomorphism of `SU(2)`
@@ -116,9 +117,8 @@ theorem isSymm_form : form.IsSymm :=
   ⟨fun X Y ↦ by rw [form_apply, form_apply, isSymm_soThreeForm.eq]⟩
 
 /-- `B` is invariant. -/
-theorem lieInvariant_form : form.lieInvariant 𝔤 := fun X Y Z ↦ by
-  simp only [form_apply, LieEquiv.map_lie]
-  exact lieInvariant_soThreeForm _ _ _
+theorem lieInvariant_form : form.lieInvariant 𝔤 :=
+  lieInvariant_soThreeForm.compl₁₂ nativeLieEquivSoThree.toLieHom
 
 /-- `diag(i, -i)` lies in the Lie algebra of the diagonal torus, as an element of `𝔱`. -/
 abbrev torusGenerator' : 𝔱 :=
@@ -285,7 +285,7 @@ theorem not_ker_one_le_center :
         (GLSpecialUnitary (Fin 2) ℂ)).toMonoidHom.comp
           (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).symm.toMonoidHom).ker ≤
       Subgroup.center SU2 := fun h ↦
-  SU2.center_ne_top (top_le_iff.1 fun _ _ ↦ h (MonoidHom.mem_ker.2 rfl))
+  SU2.ker_le_center_iff.1 h (MonoidHom.ext fun _ ↦ rfl)
 
 /-! ### The half coroot -/
 

@@ -181,6 +181,13 @@ theorem nativeLieEquivSoThree_symm_soThreeEquiv (x : Fin 3 → ℝ) :
   rw [LieEquiv.symm_apply_eq, nativeLieEquivSoThree_apply, LieEquiv.apply_symm_apply,
     suTwoLieEquivSoThree_suTwoEquiv]
 
+/-- `TauCeti.SU2.nativeLieEquivSoThree` sends the image of `-iσₐ/2` to `êₐ`, for every coordinate
+vector. -/
+@[simp]
+theorem nativeLieEquivSoThree_nativeLieEquiv_symm_suTwoEquiv (x : Fin 3 → ℝ) :
+    nativeLieEquivSoThree (nativeLieEquiv.symm (suTwoEquiv x)) = soThreeEquiv ℝ x := by
+  rw [nativeLieEquivSoThree_apply, LieEquiv.apply_symm_apply, suTwoLieEquivSoThree_suTwoEquiv]
+
 /-! ### The generator of the diagonal torus -/
 
 section TorusGenerator
