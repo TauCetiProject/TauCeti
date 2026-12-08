@@ -742,6 +742,32 @@ theorem weightedHomogeneousComponent_aeval_of_mem_weightFiltration {g : ι → M
 
 end Substitution
 
+/-- Renaming variables by an equivalence preserves each filtration step when the weights
+are transported by the inverse equivalence. -/
+theorem rename_mem_weightFiltration {τ : Type*} {w : σ → ℕ} {n : ℕ}
+    {p : MvPolynomial σ R} (hp : p ∈ weightFiltration R w n) (e : σ ≃ τ) :
+    rename e p ∈ weightFiltration R (w ∘ e.symm) n := by
+  rw [rename_eq_aeval]
+  apply aeval_mem_weightFiltration _ hp
+  intro i
+  simpa using X_mem_weightFiltration (R := R) (w := w ∘ e.symm) (e i)
+
+/-- The component at the sum of two filtration bounds is the product of the components
+at those bounds, even when cancellation or zero divisors lower the actual degree. -/
+theorem weightedHomogeneousComponent_mul_of_mem_weightFiltration {w : σ → ℕ}
+    {m n : ℕ} {p q : MvPolynomial σ R}
+    (hp : p ∈ weightFiltration R w m) (hq : q ∈ weightFiltration R w n) :
+    weightedHomogeneousComponent w (m + n) (p * q) =
+      weightedHomogeneousComponent w m p * weightedHomogeneousComponent w n q := by
+  let P := TauCeti.coeffSubalgebra.monomial (weightFiltration R w) m p hp
+  let Q := TauCeti.coeffSubalgebra.monomial (weightFiltration R w) n q hq
+  have hPQ : P * Q = TauCeti.coeffSubalgebra.monomial (weightFiltration R w)
+      (m + n) (p * q) (SetLike.mul_mem_graded hp hq) := by
+    apply Subtype.ext
+    simp [P, Q, TauCeti.coeffSubalgebra.coe_monomial, Polynomial.monomial_mul_monomial]
+  simpa only [hPQ, P, Q, weightReesSymbol_monomial] using
+    map_mul (weightReesSymbol R w) P Q
+
 section Rescale
 
 variable {w : σ → ℕ}
