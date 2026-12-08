@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Algebra
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.CommRing
 
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Order.IntermediateValue
@@ -188,21 +189,10 @@ theorem mem_mobiusSections_iff {w : Fin 2 → C(AddCircle (1 : ℝ), A)} :
 
 /-! ### `M ⊕ M ≅ C(ℝ / ℤ, A)²` -/
 
-/-- The rotation `J = [[0, −1], [1, 0]]` by a quarter turn. It anticommutes with the reflection
-`ρ`, so it carries the fixed line of `ρ` onto the line `ρ` negates. -/
-private def quarterTurn : Matrix (Fin 2) (Fin 2) C(AddCircle (1 : ℝ), A) := !![0, -1; 1, 0]
-
-omit [Algebra ℝ A] [ContinuousSMul ℝ A] in
-private theorem quarterTurn_mulVec (v : Fin 2 → C(AddCircle (1 : ℝ), A)) :
-    quarterTurn *ᵥ v = ![-v 1, v 0] := by
-  ext i : 1
-  fin_cases i <;> simp [quarterTurn, mulVec, dotProduct, Fin.sum_univ_two]
-
 omit [Algebra ℝ A] [ContinuousSMul ℝ A] in
 private theorem quarterTurn_mulVec_quarterTurn_mulVec (v : Fin 2 → C(AddCircle (1 : ℝ), A)) :
-    quarterTurn *ᵥ (quarterTurn *ᵥ v) = -v := by
-  ext i : 1
-  fin_cases i <;> simp [quarterTurn_mulVec]
+    quarterTurn _ *ᵥ (quarterTurn _ *ᵥ v) = -v := by
+  rw [mulVec_mulVec, quarterTurn_mul_self, neg_mulVec, one_mulVec]
 
 private theorem mobiusReflection_mulVec_mobiusReflection_mulVec
     (v : Fin 2 → C(AddCircle (1 : ℝ), A)) :
@@ -210,9 +200,9 @@ private theorem mobiusReflection_mulVec_mobiusReflection_mulVec
   rw [mulVec_mulVec, mobiusReflection_mul_self, one_mulVec]
 
 private theorem mobiusReflection_mulVec_quarterTurn_mulVec (v : Fin 2 → C(AddCircle (1 : ℝ), A)) :
-    mobiusReflection A *ᵥ (quarterTurn *ᵥ v) = -(quarterTurn *ᵥ (mobiusReflection A *ᵥ v)) := by
-  have h : mobiusReflection A * quarterTurn = -(quarterTurn * mobiusReflection A) := by
-    rw [quarterTurn, mobiusReflection_def, mul_fin_two, mul_fin_two]
+    mobiusReflection A *ᵥ (quarterTurn _ *ᵥ v) = -(quarterTurn _ *ᵥ (mobiusReflection A *ᵥ v)) := by
+  have h : mobiusReflection A * quarterTurn _ = -(quarterTurn _ * mobiusReflection A) := by
+    rw [quarterTurn_def, mobiusReflection_def, mul_fin_two, mul_fin_two]
     simp [add_comm]
   rw [mulVec_mulVec, h, neg_mulVec, mulVec_mulVec]
 
@@ -225,7 +215,7 @@ private theorem half_add_mulVec_mem (w : Fin 2 → C(AddCircle (1 : ℝ), A)) :
 /-- The map `w ↦ J (ρ w − w) / 2`, the quarter turn back of the part of `w` negated by `ρ`, lands
 in the Möbius module. -/
 private theorem half_quarterTurn_mulVec_mem (w : Fin 2 → C(AddCircle (1 : ℝ), A)) :
-    (2⁻¹ : ℝ) • (quarterTurn *ᵥ (mobiusReflection A *ᵥ w - w)) ∈ mobiusSections A := by
+    (2⁻¹ : ℝ) • (quarterTurn _ *ᵥ (mobiusReflection A *ᵥ w - w)) ∈ mobiusSections A := by
   rw [mem_mobiusSections_iff_mulVec, mulVec_smul, mobiusReflection_mulVec_quarterTurn_mulVec,
     mulVec_sub, mobiusReflection_mulVec_mobiusReflection_mulVec, ← mulVec_neg, neg_sub]
 
@@ -236,7 +226,7 @@ variable (A) in
 def mobiusSectionsProdEquiv :
     (mobiusSections A × mobiusSections A) ≃ₗ[C(AddCircle (1 : ℝ), A)]
       (Fin 2 → C(AddCircle (1 : ℝ), A)) where
-  toFun ab := (ab.1 : Fin 2 → C(AddCircle (1 : ℝ), A)) + quarterTurn *ᵥ (ab.2 : Fin 2 → _)
+  toFun ab := (ab.1 : Fin 2 → C(AddCircle (1 : ℝ), A)) + quarterTurn _ *ᵥ (ab.2 : Fin 2 → _)
   map_add' ab cd := by
     simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add, mulVec_add]
     abel
@@ -274,7 +264,7 @@ theorem coe_mobiusSectionsProdEquiv_symm_apply_snd (w : Fin 2 → C(AddCircle (1
     (((mobiusSectionsProdEquiv A).symm w).2 : Fin 2 → C(AddCircle (1 : ℝ), A)) =
       (2⁻¹ : ℝ) • ![w 1 - (mobiusReflection A *ᵥ w) 1, (mobiusReflection A *ᵥ w) 0 - w 0] := by
   have h : (((mobiusSectionsProdEquiv A).symm w).2 : Fin 2 → C(AddCircle (1 : ℝ), A)) =
-      (2⁻¹ : ℝ) • (quarterTurn *ᵥ (mobiusReflection A *ᵥ w - w)) := (rfl)
+      (2⁻¹ : ℝ) • (quarterTurn _ *ᵥ (mobiusReflection A *ᵥ w - w)) := (rfl)
   rw [h, quarterTurn_mulVec, Pi.sub_apply, Pi.sub_apply, neg_sub]
 
 /-- A section `a` of the Möbius module corresponds to `(a, 0)`. -/

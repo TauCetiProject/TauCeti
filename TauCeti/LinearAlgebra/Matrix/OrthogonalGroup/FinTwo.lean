@@ -40,6 +40,8 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
 * `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_one`,
   `Matrix.eq_of_mem_orthogonalGroup_fin_two_of_det_eq_neg_one`: the normal forms of rotations and
   reflections.
+* `Matrix.quarterTurn_mulVec`, `Matrix.quarterTurn_mul_self`: the quarter turn sends `(v₀, v₁)`
+  to `(-v₁, v₀)` and squares to `-1`.
 * `Matrix.quarterTurn_mem_orthogonalGroup`, `Matrix.det_quarterTurn`: the quarter turn is
   orthogonal, of determinant `1`.
 * `Matrix.commute_quarterTurn_iff`: the matrices commuting with the quarter turn are those of the
@@ -133,6 +135,19 @@ variable (R) in
 /-- The entries of the quarter turn. -/
 theorem quarterTurn_def : quarterTurn R = !![0, -1; 1, 0] :=
   (rfl)
+
+variable (R) in
+/-- The quarter turn sends `(v₀, v₁)` to `(-v₁, v₀)`. -/
+theorem quarterTurn_mulVec (v : Fin 2 → R) : quarterTurn R *ᵥ v = ![-v 1, v 0] := by
+  ext i : 1
+  fin_cases i <;> simp [quarterTurn_def, mulVec, dotProduct, Fin.sum_univ_two]
+
+variable (R) in
+/-- The quarter turn squares to `-1`. -/
+@[simp]
+theorem quarterTurn_mul_self : quarterTurn R * quarterTurn R = -1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [quarterTurn_def]
 
 /-- The quarter turn `!![0, -1; 1, 0]` is orthogonal. -/
 theorem quarterTurn_mem_orthogonalGroup : quarterTurn R ∈ orthogonalGroup (Fin 2) R := by
