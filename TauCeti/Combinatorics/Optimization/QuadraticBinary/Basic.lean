@@ -206,6 +206,17 @@ theorem spin_bitFlip_of_ne [DecidableEq ι] {i j : ι} (h : j ≠ i) (x : ι →
     spin (bitFlip i x) j = spin x j := by
   simp [spin_def, h]
 
+/-- Flipping bit `i` multiplies the product of the spins over `S` by `-1` if `i ∈ S`, and leaves
+it unchanged otherwise. -/
+theorem prod_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → Bool) :
+    ∏ j ∈ S, spin (bitFlip i x) j = (if i ∈ S then -1 else 1) * ∏ j ∈ S, spin x j := by
+  by_cases hi : i ∈ S
+  · rw [← mul_prod_erase S _ hi, ← mul_prod_erase S _ hi, spin_bitFlip_self,
+      prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_erase hj)]]
+    simp [hi]
+  · simp only [hi, ↓reduceIte, one_mul]
+    exact prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_of_not_mem hj hi)]
+
 end BitSpin
 
 /-! ### QUBO and Ising objectives -/
