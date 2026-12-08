@@ -100,13 +100,7 @@ private theorem finite_orbit_stabilizer {L L' : Submodule A (Fin 2 → K)} {s : 
   -- `A ⊕ A` is finitely generated and `A ⧸ (s⁶)` is finite.
   have : Finite (A ⧸ Ideal.span {s ^ 6}) :=
     Ring.HasFiniteQuotients.finiteQuotient (by simpa using pow_ne_zero 6 hs)
-  have hfg : (lattice (1 : FractionalIdeal A⁰ K)).FG := by
-    have : lattice (1 : FractionalIdeal A⁰ K) = Submodule.pi Set.univ fun _ ↦ 1 := by
-      ext v
-      simp [Submodule.mem_pi, Fin.forall_fin_two]
-    rw [this]
-    exact Submodule.fg_pi fun _ ↦
-      Submodule.one_eq_span (R := A) (A := K) ▸ Submodule.fg_span_singleton 1
+  have hfg : (lattice (1 : FractionalIdeal A⁰ K)).FG := fg_lattice (fg_of_isUnit 1 isUnit_one)
   have hIcc : (Set.Icc (t ^ 6 • lattice (1 : FractionalIdeal A⁰ K)) (lattice 1)).Finite := by
     rw [Submodule.units_smul_eq_smul_of_val_eq (c := s ^ 6) (by simp [ht]),
       ← Submodule.ideal_span_singleton_smul]
@@ -191,10 +185,10 @@ theorem commensurable_range_map {𝔫 : Ideal A} (h𝔫 : 𝔫 ≠ ⊥) {𝔞 : 
     rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, ← Subgroup.inf_relIndex_right,
       ← stabilizer_lattice_inf_stabilizer_lattice_inf_range 𝔫 h𝔞, Subgroup.inf_relIndex_right]
     exact hLM.relIndex_ne_zero
-  · -- `Γ₀(𝔫, 𝔞)` lies in the stabilizer of `A ⊕ 𝔞`.
-    have := hL.2
-    exact Subgroup.isFiniteRelIndex_of_le_right _ (L := stabilizer (GL (Fin 2) K) (lattice 𝔞))
-      fun γ hγ ↦ MulAction.mem_stabilizer_iff.mpr (smul_lattice hγ)
+  · -- `Γ₀(𝔫, 𝔞)` lies in the stabilizer of `A ⊕ 𝔞`, which has finite index relative to the
+    -- image of `GL₂(A)` by `hL.2`.
+    exact @Subgroup.isFiniteRelIndex_of_le_right _ _ _ _ (stabilizer (GL (Fin 2) K) (lattice 𝔞))
+      (fun γ hγ ↦ MulAction.mem_stabilizer_iff.mpr (smul_lattice hγ)) hL.2
 
 /-- **Any two component groups are commensurable**: `Γ₀(𝔫, 𝔞)` and `Γ₀(𝔪, 𝔟)` are commensurable
 in `GL₂(K)` for nonzero levels `𝔫`, `𝔪` and nonzero fractional ideals `𝔞`, `𝔟`. -/

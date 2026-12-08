@@ -113,6 +113,11 @@ theorem lattice_le_lattice_iff {𝔞 𝔟 : FractionalIdeal A⁰ K} : lattice �
     mem_lattice.mpr ⟨by simp, by simpa using hy⟩
   simpa using (mem_lattice.mp (h hv)).2
 
+/-- The column submodule `A ⊕ 𝔞` is finitely generated when `𝔞` is. -/
+theorem fg_lattice {𝔞 : FractionalIdeal A⁰ K} (h𝔞 : (𝔞 : Submodule A K).FG) :
+    (lattice 𝔞).FG :=
+  Submodule.fg_pi <| Fin.forall_fin_two.mpr ⟨fg_of_isUnit 1 isUnit_one, h𝔞⟩
+
 variable [IsLocalization A⁰ K] in
 /-- **Diagonal transport of column submodules**: `diag(1, x)` carries `A ⊕ 𝔞` onto `A ⊕ x𝔞`. -/
 theorem diagGL_smul_lattice (x : Kˣ) (𝔞 : FractionalIdeal A⁰ K) :
