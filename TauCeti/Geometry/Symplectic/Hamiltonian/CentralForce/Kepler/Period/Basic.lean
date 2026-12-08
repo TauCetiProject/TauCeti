@@ -53,8 +53,10 @@ The vectors `P = (a / r) cos ψ q - sin ψ p / (m n)` and
 
 (`TauCeti.exists_eccentricAnomaly_of_forall_hasDerivAt_kepler`). The map `x ↦ x - e sin x` is
 strictly increasing and commutes with the translation by `2π`, so Kepler's equation forces
-`ψ(t + 2π / n) = ψ(t) + 2π`, and the motion has period `2π / n = 2π √(m / κ) a^(3/2)`. Nothing here
-uses a plane or polar coordinates: the motion is periodic in every dimension.
+`ψ(t + 2π / n) = ψ(t) + 2π`, and the motion has period `2π / n = 2π √(m / κ) a^(3/2)`. When
+`e > 0`, that is, for a noncircular motion, `‖q‖` and `⟪q, p⟫` determine `ψ` modulo `2π`, so
+`2π / n` is the least period (`TauCeti.exists_int_eq_mul_of_forall_hasDerivAt_kepler`). Nothing
+here uses a plane or polar coordinates: the motion is periodic in every dimension.
 
 ## Main results
 
@@ -62,6 +64,8 @@ uses a plane or polar coordinates: the motion is periodic in every dimension.
   equation and the parametrization of a bound Kepler motion by it.
 * `TauCeti.periodic_of_forall_hasDerivAt_kepler`: bound noncolliding Kepler motions are periodic,
   with period `2π √(m / κ) a^(3/2)` for the energy `-κ / (2a)`.
+* `TauCeti.exists_int_eq_mul_of_forall_hasDerivAt_kepler`: a noncircular such motion returns to
+  its initial distance `‖q‖` and pairing `⟪q, p⟫` only after whole periods.
 
 ## References
 
@@ -456,6 +460,17 @@ theorem exists_eccentricAnomaly_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 
   subst hee
   exact ⟨he0, he'1, h⟩
 
+/-- The mean motion `√(κ / (m a³))` times the period `2π √(m / κ) a^(3/2)` is `2π`. -/
+private theorem sqrt_mul_period_kepler (hm : 0 < m) (hκ : 0 < κ) (ha : 0 < a) :
+    √(κ / (m * a ^ 3)) * (2 * π * √(m / κ) * a ^ (3 / 2 : ℝ)) = 2 * π := by
+  have h32 : a ^ (3 / 2 : ℝ) = √(a ^ 3) := by
+    rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul ha.le]
+    norm_num
+  have hT : √(κ / (m * a ^ 3)) * (√(m / κ) * a ^ (3 / 2 : ℝ)) = 1 := by
+    rw [h32, ← mul_assoc, ← sqrt_mul (by positivity), ← sqrt_mul (by positivity), sqrt_eq_one]
+    field_simp
+  linear_combination (2 * π) * hT
+
 /-- **Bound Kepler motions are periodic (Kepler's third law).** Let `m, κ, a > 0` and let `γ` be a
 motion of the Kepler problem, a solution of Hamilton's equations for
 `H(q, p) = ‖p‖² / (2m) - κ / ‖q‖` defined for all time and avoiding the centre, with energy
@@ -472,14 +487,7 @@ theorem periodic_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ) (ha : 0
   set n := √(κ / (m * a ^ 3))
   set T := 2 * π * √(m / κ) * a ^ (3 / 2 : ℝ)
   -- The mean motion `n` advances by `2π` over the period: `n T = 2π`.
-  have hnT : n * T = 2 * π := by
-    have h32 : a ^ (3 / 2 : ℝ) = √(a ^ 3) := by
-      rw [sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul ha.le]
-      norm_num
-    have hT : √(κ / (m * a ^ 3)) * (√(m / κ) * a ^ (3 / 2 : ℝ)) = 1 := by
-      rw [h32, ← mul_assoc, ← sqrt_mul (by positivity), ← sqrt_mul (by positivity), sqrt_eq_one]
-      field_simp
-    linear_combination (2 * π) * hT
+  have hnT : n * T = 2 * π := sqrt_mul_period_kepler hm hκ ha
   -- `x ↦ x - e sin x` is strictly increasing, since `e < 1`.
   have hmono : StrictMono fun x ↦ x - e * sin x := by
     refine strictMono_of_deriv_pos fun x ↦ ?_
@@ -495,6 +503,61 @@ theorem periodic_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ) (ha : 0
   ext
   · rw [(h (t + T)).2.2.1, (h t).2.2.1, hψ, cos_add_two_pi, sin_add_two_pi]
   · rw [(h (t + T)).2.2.2, (h t).2.2.2, hψ, cos_add_two_pi, sin_add_two_pi]
+
+/-- **Noncircular bound Kepler motions return only after whole periods.** Let `m, κ, a > 0` and
+let `γ = (q, p)` be a motion of the Kepler problem, a solution of Hamilton's equations for
+`H(q, p) = ‖p‖² / (2m) - κ / ‖q‖` defined for all time and avoiding the centre, with energy
+`-κ / (2a)` and nonzero Runge–Lenz vector, that is, not a circular motion. If at time `s` the
+distance `‖q‖` to the centre and the pairing `⟪q, p⟫` take their values at time `0` again, in
+particular if `γ s = γ 0`, then `s` is a whole multiple of the period `2π √(m / κ) a^(3/2)`.
+For a circular motion both quantities are constant, and the conclusion fails. -/
+theorem exists_int_eq_mul_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ) (ha : 0 < a)
+    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      (centralForceHamiltonian m fun r ↦ -κ / r) (γ t)) t)
+    (hq : ∀ t, (γ t).1 ≠ 0)
+    (hE : centralForceHamiltonian m (fun r ↦ -κ / r) (γ 0) = -κ / (2 * a))
+    (hA : rungeLenz m κ (γ 0) ≠ 0) {s : ℝ} (hr : ‖(γ s).1‖ = ‖(γ 0).1‖)
+    (hs : ⟪(γ s).1, (γ s).2⟫_ℝ = ⟪(γ 0).1, (γ 0).2⟫_ℝ) :
+    ∃ k : ℤ, s = k * (2 * π * √(m / κ) * a ^ (3 / 2 : ℝ)) := by
+  obtain ⟨hq', hp', hE', -⟩ := kepler_newton hm hκ hγ hq hE
+  -- `c = √(m κ a)`, written as `m a² n` for the mean motion `n = √(κ / (m a³))`.
+  set n := √(κ / (m * a ^ 3)) with hn
+  have hn0 : 0 < n := sqrt_pos.2 (by positivity)
+  set c := m * a ^ 2 * n with hcdef
+  have hc0 : 0 < c := by positivity
+  have hc : c ^ 2 = m * κ * a := by
+    rw [hcdef, mul_pow, hn, sq_sqrt (by positivity)]
+    field_simp
+  obtain ⟨ρ, -, ψ, hψ, hrel⟩ := exists_anomaly_kepler hm ha hc0 hc hq' hp' hq hE'
+  -- The radius `ρ = a e` of the phasor is nonzero, since `‖A‖² = (m κ)² (ρ / a)²`.
+  have hρ : ρ ≠ 0 := by
+    rintro rfl
+    have he2 := sq_div_eq_kepler (q := fun t ↦ (γ t).1) (p := fun t ↦ (γ t).2) hm hκ ha hc0 hc
+      (hq 0) (hE' 0) (hrel 0).1 (hrel 0).2
+    have hA2 := norm_rungeLenz_sq hm.ne' κ (hq 0)
+    rw [hE] at hA2
+    refine hA (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 ?_))
+    rw [hA2]
+    rw [zero_div, zero_pow two_ne_zero, eq_comm, sub_eq_zero, eq_div_iff (by positivity)] at he2
+    field_simp
+    linear_combination (m * κ) * he2
+  -- Both quantities determine the eccentric anomaly modulo `2π`, since `a - ‖q‖ = ρ cos ψ` and
+  -- `⟪q, p⟫` is a nonzero multiple of `ρ sin ψ` for the radius `ρ = a e ≠ 0`.
+  have hcos : cos (ψ s) = cos (ψ 0) :=
+    mul_left_cancel₀ hρ (by linarith [(hrel s).1, (hrel 0).1])
+  have hsin : sin (ψ s) = sin (ψ 0) :=
+    mul_left_cancel₀ hρ (by rw [← (hrel s).2, ← (hrel 0).2, hs])
+  obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.1 (Real.Angle.cos_sin_inj hcos hsin)
+  -- By Kepler's equation `ψ - e sin ψ = n t + c₀` the mean motion advances by
+  -- `ψ s - ψ 0 = 2π k` over the time `s`, so `n s ∈ 2πℤ`.
+  have hK := keplerEquation_kepler (q := fun t ↦ (γ t).1) (ρ := ρ) hm ha hq hψ
+    (fun t ↦ by linarith [(hrel t).1]) s
+  have hcn : c / (m * a ^ 2) = n := by
+    rw [hcdef]
+    field_simp
+  rw [hcn, hsin] at hK
+  refine ⟨k, mul_left_cancel₀ hn0.ne' ?_⟩
+  linear_combination (-1 : ℝ) * hK + hk - (k : ℝ) * sqrt_mul_period_kepler hm hκ ha
 
 end Hamiltonian
 

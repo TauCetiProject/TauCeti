@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Tangent images on open submanifolds
@@ -31,7 +32,9 @@ subset of a normed space depends continuously on the point
 manifold differentiability (`TauCeti.Manifold.mdifferentiable_restrictPreimage`).
 Precomposing a linear map with the
 differential of the inclusion of an open subset leaves it unchanged
-(`ContinuousLinearMap.comp_mfderiv_subtype_val`).
+(`ContinuousLinearMap.comp_mfderiv_subtype_val`), and the restriction of a continuous linear map
+to an open subset of its domain has that map as its differential
+(`ContinuousLinearMap.mvfderiv_comp_subtype_val`).
 
 A map read in the coordinate of a chart of the maximal atlas, `x ↦ g (e x)`, is differentiable on
 every open subset of the chart's source where `g` is differentiable at the chart image
@@ -101,6 +104,18 @@ theorem mvfderiv_comp_subtype_val {F : Type*} [NormedAddCommGroup F] [NormedSpac
   simp only [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_comp_subtype_val_apply]
   -- The tangent spaces at `x` in `U` and at `(x : N)` in `N` are both the model space `E'`, and
   -- `fromTangentSpace` is the identity of it at either base point.
+  rfl
+
+/-- The differential of the restriction of a continuous linear map `φ` on a normed space to an
+open subset is `φ` itself at every point. -/
+theorem _root_.ContinuousLinearMap.mvfderiv_comp_subtype_val {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (φ : E →L[𝕜] F) {U : Opens E} (x : U) :
+    mvfderiv 𝓘(𝕜, E) (φ ∘ (Subtype.val : U → E)) x = φ := by
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [TauCeti.Manifold.mvfderiv_comp_subtype_val]
+  refine (mvfderiv_eq_fderiv_apply (𝕜 := 𝕜) φ _ w).trans ?_
+  -- The tangent space at a point of `U` is the model space `E` itself.
+  rw [φ.fderiv]
   rfl
 
 /-- Precomposing a continuous linear map on the tangent space at a point `x` of an open subset `U`
