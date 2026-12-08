@@ -23,16 +23,16 @@ two.
 
 With nonnegative `μ`, the Lagrangian is at most `f` on the feasible set, and it agrees with `f` at
 `x` under complementary slackness. At a Karush–Kuhn–Tucker multiplier, when the objective and the
-constraints with a nonzero multiplier are differentiable at `x`, it is stationary at `x`; when they
-are `C²` at `x`, its second derivative is the sum of the second derivatives of the summands. So,
-under these differentiability hypotheses, the Lagrangian of a multiplier minorizes the increments
-of `f` on the feasible set and has the same first-order behaviour at `x`, while its Hessian carries
-the curvature of the constraints.
+constraints with a nonzero multiplier are differentiable at `x`, the Lagrangian is stationary at
+`x`, although `f` itself need not be. When they are `C²` at `x`, its second derivative is the sum
+of the second derivatives of the summands, so its Hessian carries the curvature of the constraints
+as well as that of `f`.
 
 The Hessian form is defined summand by summand with `fderiv`, so it needs no differentiability;
-it is the second derivative of the Lagrangian when the functions with a nonzero multiplier are
-`C²` at `x`. Only those functions enter the regularity hypotheses below; in particular an inactive
-inequality constraint, whose Karush–Kuhn–Tucker multiplier vanishes, needs no regularity.
+it is the second derivative of the Lagrangian when the objective and the constraints with a
+nonzero multiplier are `C²` at `x`. Only these functions enter the regularity hypotheses below; in
+particular an inactive inequality constraint, whose Karush–Kuhn–Tucker multiplier vanishes, needs
+no regularity.
 
 ## Main definitions
 
@@ -102,8 +102,9 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The quadratic form of the Hessian of the Lagrangian `f + ∑ i, μ i • g i + ∑ j, ν j • h j` at
 `x`, evaluated at the direction `d`. It is defined summand by summand, and equals
-`fderiv ℝ (fderiv ℝ (lagrangian f g h μ ν)) x d d` when the functions with a nonzero multiplier
-are `C²` at `x` (`TauCeti.NonlinearProgramming.fderiv_fderiv_lagrangian_apply`). -/
+`fderiv ℝ (fderiv ℝ (lagrangian f g h μ ν)) x d d` when the objective and the constraints with a
+nonzero multiplier are `C²` at `x` (`TauCeti.NonlinearProgramming.fderiv_fderiv_lagrangian_apply`).
+-/
 noncomputable def lagrangianHessian (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (x : E)
     (μ : ι → ℝ) (ν : κ → ℝ) (d : E) : ℝ :=
   fderiv ℝ (fderiv ℝ f) x d d + ∑ i, μ i * fderiv ℝ (fderiv ℝ (g i)) x d d +
