@@ -445,8 +445,10 @@ theorem exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOpe
   exact (isCompact_singleton
     |>.exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator
       isCompact_singleton hf (by simpa using hp) (by simpa using hq)
-      (fun _ ↦ congrArg f) (fun _ ↦ congrArg f) (by simpa using hlojp) (by simpa using hlojq) hker
-      hker).imp fun _ ⟨hδ₀, h⟩ ↦ ⟨hδ₀, h hγ rfl rfl hbot htop⟩
+      (fun _ h ↦ congrArg f (Set.mem_singleton_iff.1 h))
+      (fun _ h ↦ congrArg f (Set.mem_singleton_iff.1 h)) (by simpa using hlojp)
+      (by simpa using hlojq) hker hker).imp fun _ ⟨hδ₀, h⟩ ↦
+        ⟨hδ₀, h hγ (Set.mem_singleton p) (Set.mem_singleton q) hbot htop⟩
 
 /-- **The weights `δ log (cosh s)`.** Under the hypotheses of
 `IsIntegralCurve.exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`,
