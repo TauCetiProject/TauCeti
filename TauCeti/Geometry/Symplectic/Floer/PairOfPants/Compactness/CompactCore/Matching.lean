@@ -45,9 +45,9 @@ assuming that every one-periodic orbit of `H'_q` is nondegenerate.
 
 The core perturbations may differ from one solution to the next, as long as they all vanish off
 the same set `D`. Beyond the height `2` of the end the datum `K + δₖ` is the cylindrical datum
-`H_q(t) dt` (`TauCeti.Floer.exists_eq_pairOfPantsPerturbation_add`), so beyond `max T₀ 2`, where
-the structures are also cylindrical, the solutions are Floer half-cylinders of the end data, and the
-matching conditions for pairs of pants with cylindrical ends,
+`H_q(t) dt` (`TauCeti.Floer.exists_forall_eq_pairOfPantsPerturbation_add`), so beyond
+`max T₀ 2`, where the structures are also cylindrical, the solutions are Floer half-cylinders of
+the end data, and the matching conditions for pairs of pants with cylindrical ends,
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Matching`, apply. Convergence is
 uniform in `t ∈ [0, 1]` after applying an injective immersion `e : M → F` into a
 finite-dimensional normed space, such as a Whitney embedding, and the convergence of the solutions
@@ -77,32 +77,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {q : Puncture}
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The core-perturbed data `K + δₖ` as one-forms on `ℂ` that are the cylindrical datum
-`H_q(t) dt` beyond the height `max T₀ 2` of the end `q`, together with the Floer equation of the
-solutions written with these one-forms. -/
-private theorem exists_floer_of_pairOfPantsPerturbation_add {T₀ : ℝ} {D : Set (ℝ × ℝ)}
-    {δs δt : ℕ → ℝ × ℝ → M → ℝ} {u : ℕ → ℝ × ℝ → M}
-    {J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hcore : ∀ z ∈ D, (positiveEndCoord q z).1 ≤ 1)
-    (hs : ∀ k, ∀ z ∉ D, δs k z = 0) (ht : ∀ k, ∀ z ∉ D, δt k z = 0)
-    (hfl : ∀ k, ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1 + δs k z x)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I +
-            δt k z x) (u k) z).toLinearMap) :
-    ∃ K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ,
-      (∀ k w x, max T₀ 2 ≤ q.endSign * (q.endCoord w).re →
-        K k w x = H q (q.endCoord w).im x • q.endAngularForm w) ∧
-      ∀ k, ∀ z ∈ thricePuncturedSphereReal,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
-          (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap := by
-  choose K hK1 hKI hKH using fun k ↦ exists_eq_pairOfPantsPerturbation_add hcore (hs k) (ht k)
-  exact ⟨K, fun k w x hw ↦ hKH k w x ((le_max_right T₀ 2).trans hw),
-    fun k ↦ by rw [hK1 k, hKI k]; exact hfl k⟩
 
 /-! ### The first level of the end -/
 
@@ -159,10 +133,11 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart_pairOfPa
     {x : ℝ → M} (hvx : TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t))))
       (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  obtain ⟨K, hKH, hfl'⟩ := exists_floer_of_pairOfPantsPerturbation_add (T₀ := T₀) hcore hs ht hfl
+  obtain ⟨K, hK1, hKI, hKH⟩ :=
+    exists_forall_eq_pairOfPantsPerturbation_add (le_max_right T₀ 2) hcore hs ht
   exact tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart hω hH hHs hJq hJqt hJqp he
-    he_inj hde hnd hKH (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hu hfl' hR hE
-    hv hg hvx
+    he_inj hde hnd hKH (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hu
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hR hE hv hg hvx
 
 /-- **The limit along an end of pairs of pants with core perturbations ends at the start of the
 first level.** Under the hypotheses of
@@ -205,10 +180,11 @@ theorem tendstoUniformlyOn_positiveEndChart_pairOfPantsPerturbation_add_of_tends
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
-  obtain ⟨K, hKH, hfl'⟩ := exists_floer_of_pairOfPantsPerturbation_add (T₀ := T₀) hcore hs ht hfl
+  obtain ⟨K, hK1, hKI, hKH⟩ :=
+    exists_forall_eq_pairOfPantsPerturbation_add (le_max_right T₀ 2) hcore hs ht
   exact tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot hω hH hHs hJq hJqt hJqp he
-    he_inj hde hnd hKH (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hu hfl' hR hE
-    hv hg hgx
+    he_inj hde hnd hKH (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hu
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hR hE hv hg hgx
 
 /-! ### The end orbit of the solutions -/
 
@@ -254,10 +230,11 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_pairOfPantsPerturb
     (hg : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       Tendsto (fun k ↦ e (u k (positiveEndChart q (s + R k, t)))) atTop (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  obtain ⟨K, hKH, hfl'⟩ := exists_floer_of_pairOfPantsPerturbation_add (T₀ := T₀) hcore hs ht hfl
+  obtain ⟨K, hK1, hKI, hKH⟩ :=
+    exists_forall_eq_pairOfPantsPerturbation_add (le_max_right T₀ 2) hcore hs ht
   exact tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_positiveEndChart hω hH hHs hJq hJqt
     hJqp he he_inj hde hnd hKH (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hu
-    hfl' hux hR hE hg
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hux hR hE hg
 
 /-- **Without breaking along an end, the limit of pairs of pants with core perturbations keeps the
 end orbit.** Under the hypotheses on the data of
@@ -302,9 +279,11 @@ theorem tendstoUniformlyOn_positiveEndChart_pairOfPantsPerturbation_add_of_foral
         (𝓝 (e (v (positiveEndChart q (s, t)))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (positiveEndChart q (s, t)))) (fun t ↦ e (x t)) atTop
       (Icc 0 1) := by
-  obtain ⟨K, hKH, hfl'⟩ := exists_floer_of_pairOfPantsPerturbation_add (T₀ := T₀) hcore hs ht hfl
+  obtain ⟨K, hK1, hKI, hKH⟩ :=
+    exists_forall_eq_pairOfPantsPerturbation_add (le_max_right T₀ 2) hcore hs ht
   exact tendstoUniformlyOn_positiveEndChart_of_forall_tendstoUniformlyOn_positiveEndChart hω hH hHs
     hJq hJqt hJqp he he_inj hde hnd hKH
-    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hu hfl' hux hE hv
+    (fun k s t x hs' ↦ hJe k s t x ((le_max_left T₀ 2).trans hs')) hu
+    (fun k ↦ by rw [hK1 k, hKI k]; exact hfl k) hux hE hv
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
