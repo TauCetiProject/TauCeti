@@ -124,6 +124,25 @@ abbrev circleRampBundle
     RiemannianBundle (TangentSpace ((𝓡 1).prod I) : Circle × M → Type _) :=
   ⟨(circleRampMetric g hr).toRiemannianMetric⟩
 
+/-- The ramp bundle is the product of the scaled round circle and the spatial bundle. -/
+theorem circleRampBundle_eq_riemannianBundleProd
+    (g : ContMDiffRiemannianMetric I n E (TangentSpace I : M → Type _))
+    {r : ℝ} (hr : 0 < r) :
+    letI : RiemannianBundle (TangentSpace (𝓡 1) : Circle → Type _) :=
+      ⟨(sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr).toRiemannianMetric⟩
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+    circleRampBundle g hr = instRiemannianBundleProd (I := 𝓡 1) (J := I) := by
+  let gCircle := sphereRoundMetricOfRadius (E := ℂ) (n := 1) r hr
+  let : RiemannianBundle (TangentSpace (𝓡 1) : Circle → Type _) := ⟨gCircle.toRiemannianMetric⟩
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  have hmetric : (circleRampMetric g hr).toRiemannianMetric =
+      gCircle.toRiemannianMetric.prodTangentSpace g.toRiemannianMetric :=
+    RiemannianMetric.ext fun x v w ↦ (circleRampMetric_inner g hr x v w).trans
+      (RiemannianMetric.prodTangentSpace_inner
+        gCircle.toRiemannianMetric g.toRiemannianMetric x v w).symm
+  exact congrArg RiemannianBundle.mk
+    (hmetric.trans (riemannianBundleProd_g (I := 𝓡 1) (J := I) (M := Circle) (N := M)).symm)
+
 /-- Squared speed in the scaled product equals spatial squared speed plus the square of
 the circle radius. -/
 theorem circleRampMetric_inner_curveVelocity
