@@ -26,10 +26,10 @@ categorical equivalence with `Discrete N` (`TauCeti.TrivialGerbe.isEmpty_equival
 
 A representation `σ` of a discrete monoid `K` on `F` makes the trivial bundle with fibre `F` over
 `SingleObj K × Discrete N` an orbibundle, every arrow `(k, x)` acting by `σ k`
-(`TauCeti.TrivialGerbe.orbibundle`). The bundle on objects is trivial, but when some `k` acts by
-`-1`, as the generator of `ℤ/2` does in its sign representation on `ℝ`, its only invariant section
-is zero (`TauCeti.TrivialGerbe.invariantSections_orbibundle_eq_bot`): the isotropy of the point
-`[*/K]` is kept in its orbibundles.
+(`TauCeti.TrivialGerbe.orbibundle`). The bundle on objects is trivial, but when `2 ≠ 0` in `𝕜` and
+some `k` acts by `-1`, as the generator of `ℤ/2` does in its sign representation on `ℝ`, its
+only invariant section is zero (`TauCeti.TrivialGerbe.invariantSections_orbibundle_eq_bot`): the
+isotropy of the point `[*/K]` is kept in its orbibundles.
 
 ## References
 
@@ -274,10 +274,11 @@ theorem orbibundle_act (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) (σ : K �
   letI := chartedSpaceArrows (H := H) K N
   Orbibundle.ofTrivial_act _ _ _ _ a
 
-/-- **The trivial gerbe with a sign has no nonzero invariant section.** If some `k : K` acts on `F`
-by `-1`, for instance the generator of `ℤ/2` in its sign representation on `F = ℝ`, the only
-invariant section of the orbibundle of `σ` on `[N/K]` is zero, although the bundle on objects is
-trivial. So invariant sections of an orbibundle need not contain a local frame. -/
+/-- **The trivial gerbe with a sign has no nonzero invariant section.** If `2 ≠ 0` in `𝕜` and
+some `k : K` acts on `F` by `-1`, for instance the generator of `ℤ/2` in its sign representation
+on `F = ℝ`, the only invariant section of the orbibundle of `σ` on `[N/K]` is zero, although the
+bundle on objects is trivial. So invariant sections of an orbibundle need not contain a local
+frame. -/
 theorem invariantSections_orbibundle_eq_bot [NeZero (2 : 𝕜)] (I : ModelWithCorners 𝕜 E H)
     (n : ℕ∞ω) (σ : K →* F →L[𝕜] F) {k : K} (hk : σ k = -1) :
     letI := chartedSpaceObjects (H := H) K N

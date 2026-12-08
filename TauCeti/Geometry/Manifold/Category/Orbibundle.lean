@@ -39,8 +39,8 @@ with `a • s x = s y` for every arrow `a : x ⟶ y`; they are the sections that
 orbifold. Their values are fixed by the isotropy representations
 (`isotropyRepresentation_apply_eq_of_mem_invariantSections`, in the namespace
 `TauCeti.Orbibundle`). An invariant section need not be a combination of invariant local frames,
-and there may be none but zero although the bundle on objects is trivial: if some arrow `x ⟶ x`
-acts by `-1`, every invariant section vanishes at `x`
+and there may be none but zero although the bundle on objects is trivial: if `2 ≠ 0` in `𝕜` and
+some arrow `x ⟶ x` acts by `-1`, every invariant section vanishes at `x`
 (`eq_zero_of_mem_invariantSections_of_act_eq_neg`, in the namespace `TauCeti.Orbibundle`). On a
 trivial bundle, a smooth functorial family of linear maps of the model fibre is an orbibundle
 structure (`TauCeti.Orbibundle.ofTrivial`).
@@ -211,9 +211,9 @@ theorem isotropyRepresentation_apply_eq_of_mem_invariantSections {s : ContMDiffS
     (ρ.isotropyRepresentation x) f (s x) = s x :=
   hs f.asHom
 
-/-- **An arrow acting by `-1` kills the invariant sections at its object.** If some arrow
-`a : x ⟶ x` acts on `V x` by `-1`, every invariant section vanishes at `x`, although `V` may be
-trivial on objects: the invariant sections need not contain a local frame. -/
+/-- **An arrow acting by `-1` kills the invariant sections at its object.** If `2 ≠ 0` in `𝕜`
+and some arrow `a : x ⟶ x` acts on `V x` by `-1`, every invariant section vanishes at `x`,
+although `V` may be trivial on objects: the invariant sections need not contain a local frame. -/
 theorem eq_zero_of_mem_invariantSections_of_act_eq_neg [NeZero (2 : 𝕜)]
     {s : ContMDiffSection I F n V} (hs : s ∈ ρ.invariantSections I) {x : C} (a : x ⟶ x)
     (ha : ∀ v, ρ.act a v = -v) : s x = 0 := by
