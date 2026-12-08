@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Equivalence
+import TauCeti.Algebra.Star.Projection.Conjugate
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 
 /-!
@@ -55,31 +56,27 @@ namespace VonNeumannAlgebra
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {M : VonNeumannAlgebra H}
 
-/-- Conjugating a projection `b ≤ p` by `u ∈ M`, with `star u * u = p` and `p * u = u`, and adding
-a projection `d ≤ p` with `d * u = 0` gives a projection of `M` under `p`. -/
+/-- Conjugating a projection `b ≤ p` by `u`, with `star u * u = p` and `p * u = u`, and adding a
+projection `d ≤ p` with `d * u = 0` gives a projection under `p`. -/
 private theorem isStarProjection_add_conj {p d u b : H →L[ℂ] H} (hp : IsStarProjection p)
     (hup : star u * u = p) (hpu : p * u = u) (hd : IsStarProjection d) (hdp : d ≤ p)
     (hdu : d * u = 0) (hb : IsStarProjection b) (hbp : b ≤ p) :
     IsStarProjection (d + u * b * star u) ∧ d + u * b * star u ≤ p := by
   have hbp' : b * p = b := (hb.le_iff_mul_eq_left hp).1 hbp
   have hpd : p * d = d := (hd.le_iff_mul_eq_right hp).1 hdp
-  have hc : IsStarProjection (u * b * star u) := by
-    refine ⟨?_, ?_⟩
-    · calc u * b * star u * (u * b * star u)
-        _ = u * (b * (star u * u) * b) * star u := by simp only [mul_assoc]
-        _ = u * b * star u := by rw [hup, hbp', hb.isIdempotentElem.eq, mul_assoc]
-    · simp only [IsSelfAdjoint, star_mul, star_star, hb.isSelfAdjoint.star_eq, mul_assoc]
+  have hc : IsStarProjection (u * b * star u) := hb.conjugate (by rw [hup, hbp'])
   have hsum := hd.add hc (by rw [← mul_assoc, ← mul_assoc, hdu, zero_mul, zero_mul])
   refine ⟨hsum, (hsum.le_iff_mul_eq_right hp).2 ?_⟩
   rw [mul_add, hpd, ← mul_assoc, ← mul_assoc, hpu]
 
 /-- Given `u ∈ M` with `star u * u = p` and `p * u = u`, and a projection `d ≤ p` of `M` with
-`d * u = 0`, the projection `a` of `M` onto the closed span of `d H, u d H, u² d H, …` lies
-between `d` and `p` and satisfies `u * a * star u = a - d`. -/
+`d * u = 0`, there is a projection `a ∈ M` with `d ≤ a ≤ p` and `u * a * star u = a - d`. -/
 private theorem exists_conj_eq_sub {p d u : H →L[ℂ] H} (hp : IsStarProjection p) (huM : u ∈ M)
     (hup : star u * u = p) (hpu : p * u = u) (hd : IsStarProjection d) (hdM : d ∈ M)
     (hdp : d ≤ p) (hdu : d * u = 0) :
     ∃ a, IsStarProjection a ∧ a ∈ M ∧ a ≤ p ∧ d ≤ a ∧ u * a * star u = a - d := by
+  -- `a` is the projection onto the closed span of `d H, u d H, u² d H, …`, the strong limit of
+  -- the iterates of `g` from `0`.
   set g : (H →L[ℂ] H) → H →L[ℂ] H := fun b => d + u * b * star u
   have hstep : ∀ b, IsStarProjection b → b ∈ M → b ≤ p →
       IsStarProjection (g b) ∧ g b ∈ M ∧ g b ≤ p := fun b hb hbM hbp =>
@@ -151,10 +148,13 @@ theorem ProjectionEquivalent.of_le_of_le {p e f : H →L[ℂ] H} (h : Projection
   -- The identity on `p - a` completes it to `p = a + (p - a) ∼ (a - d) + (p - a) = f`.
   have h₂ : ProjectionEquivalent M (p - a) (p - a) :=
     .refl ((ha.le_iff_isStarProjection_sub hp).1 hap) (sub_mem hpM haM)
-  have hsum := h₁.add (by rw [mul_sub, hap', ha.isIdempotentElem.eq, sub_self])
-    (by rw [sub_mul, mul_sub, mul_sub, hap', ha.isIdempotentElem.eq, hda',
-      (hd.le_iff_mul_eq_left hp).1 hdp, sub_self, sub_self, sub_self]) h₂
-  rwa [add_sub_cancel, sub_add_sub_cancel', sub_sub_cancel] at hsum
+  have hsum := h₁.add (by simp [mul_sub, hap', ha.isIdempotentElem.eq])
+    (by simp [sub_mul, mul_sub, hap', ha.isIdempotentElem.eq, hda',
+      (hd.le_iff_mul_eq_left hp).1 hdp]) h₂
+  convert hsum using 1
+  · abel
+  · simp only [d]
+    abel
 
 /-- **Schröder–Bernstein theorem for projections.** If `p ≼ q` and `q ≼ p` in `M`, then `p` and
 `q` are Murray–von Neumann equivalent in `M`. -/
