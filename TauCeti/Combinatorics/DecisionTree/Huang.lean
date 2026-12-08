@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.DecisionTree.Sensitivity
-public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 
 /-!
 # Huang's theorem on induced subgraphs of the cube
@@ -63,7 +63,7 @@ private theorem cubeSign_mul_self (i : Fin n) (x : Fin n → Bool) :
 /-- A cube sign has absolute value `1`. -/
 private theorem abs_cubeSign (i : Fin n) (x : Fin n → Bool) : |cubeSign i x| = 1 := by
   rw [cubeSign, abs_prod]
-  exact prod_eq_one fun j _ ↦ by cases h : x j <;> simp [h]
+  exact prod_eq_one fun j _ ↦ abs_spin x j
 
 /-- Flipping a variable `i ≥ k` does not change the sign in direction `k`. -/
 private theorem cubeSign_bitFlip_of_le {i k : Fin n} (h : k ≤ i) (x : Fin n → Bool) :
