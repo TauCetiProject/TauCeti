@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Relative
-public import TauCeti.Logic.Function.Extend
 
 /-!
 # Relative singular cochains with values in a local system
@@ -25,7 +24,7 @@ vanish on every simplex of `A` (`TopPair.exists_directCochainComplexι_f_apply_e
 
 Since `A ⊆ X` is an embedding, the simplices of `A` are among those of `X`, and every cochain of `A`
 extends to `X` by zero on the other simplices; restriction is therefore surjective in every degree
-(`TopPair.surjective_cochainComplexPullback_f`). So the sequence
+(`TauCeti.LocalCoefficientSystem.cochainComplexPullback_f_surjective`). So the sequence
 
 `0 ⟶ C*(X, A; L) ⟶ C*(X; L) ⟶ C*(A; L|A) ⟶ 0`
 
@@ -74,22 +73,6 @@ namespace TopPair
 
 variable {R : Type u} [Ring R] (P : TopPair.{v})
   (L : LocalCoefficientSystem.{u, v, max v w} R P.fst)
-
-/-- Restriction of cochains from the ambient space of a pair to its subspace is surjective in every
-degree: a cochain on the simplices of the subspace extends by zero to the other simplices. -/
-theorem surjective_cochainComplexPullback_f (n : ℕ) :
-    Function.Surjective ((cochainComplexPullback P.map L).f n) := by
-  intro c
-  obtain ⟨g, hg⟩ := ((mono_iff_injective ((TopCat.toSSet.map P.map).app (Opposite.op ⦋n⦌))).1
-    inferInstance).surjective_pi_comp_right (G := fun τ ↦ L.obj (initialVertex τ)) 0
-    ((cochainComplexXIso _ n).hom c)
-  refine ⟨(cochainComplexXIso L n).inv g, cochainComplex_ext _ fun σ ↦ ?_⟩
-  rw [cochainComplexPullback_eval, cochainComplexXIso_inv_eval]
-  exact (congrFun hg σ).trans (cochainComplexXIso_hom_apply _ n c σ)
-
-instance epi_cochainComplexPullback : Epi (cochainComplexPullback P.map L) :=
-  HomologicalComplex.epi_of_epi_f _ fun n ↦
-    (ModuleCat.epi_iff_surjective _).2 (P.surjective_cochainComplexPullback_f L n)
 
 /-- The relative singular cochain complex of a topological pair `(X, A)` with values in a local
 coefficient system `L` on `X`: the kernel of the restriction of cochains from `X` to `A`. -/
@@ -305,7 +288,7 @@ lemma directCohomologyCoefficientMap_comp (η : L ⟶ K) (θ : K ⟶ J) (n : ℕ
 
 /-- The map from relative to absolute cohomology is natural in the local coefficient system. -/
 @[reassoc]
-lemma directCohomologyCoefficientMap_comp_directCohomologyπ (η : L ⟶ K) (n : ℕ) :
+lemma directCohomologyπ_naturality_coefficient (η : L ⟶ K) (n : ℕ) :
     P.directCohomologyCoefficientMap η n ≫ P.directCohomologyπ K n =
       P.directCohomologyπ L n ≫ LocalCoefficientSystem.cohomologyCoefficientMap η n := by
   rw [LocalCoefficientSystem.cohomologyCoefficientMap_eq, ← HomologicalComplex.homologyMap_comp,
