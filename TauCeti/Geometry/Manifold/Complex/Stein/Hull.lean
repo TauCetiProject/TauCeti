@@ -67,7 +67,8 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSp
 @[simp]
 theorem mholomorphicHull_singleton [IsSteinManifold I M] (a : M) :
     mholomorphicHull I {a} = {a} := by
-  refine subset_antisymm (fun x hx ↦ by_contra fun hxa ↦ ?_) subset_mholomorphicHull
+  refine subset_antisymm (fun x hx ↦ by_contra fun hxa ↦ ?_)
+    ((mholomorphicHull I).le_closure _)
   rw [mem_singleton_iff] at hxa
   obtain ⟨f, hf, hne⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := I) hxa
   have hg : MDifferentiable I 𝓘(ℂ) (fun y ↦ f y - f a) :=
@@ -106,7 +107,7 @@ theorem _root_.IsClosed.mholomorphicHull_eq_of_convex {K : Set E} (hK : IsClosed
     (hc : Convex ℝ K) : mholomorphicHull 𝓘(ℂ, E) K = K :=
   subset_antisymm
     ((mholomorphicHull_subset_closedConvexHull K).trans (closedConvexHull_min Subset.rfl hc hK))
-    subset_mholomorphicHull
+    ((mholomorphicHull 𝓘(ℂ, E)).le_closure _)
 
 /-- In a complex normed space, the holomorphic hull of any closed ball is the closed ball
 itself. -/
@@ -123,7 +124,7 @@ theorem mholomorphicHull_sphere [Nontrivial E] (a : E) (r : ℝ) :
   rcases eq_or_ne r 0 with rfl | hr
   · rw [Metric.sphere_zero, ← Metric.closedBall_zero, mholomorphicHull_closedBall]
   refine subset_antisymm
-    ((mholomorphicHull_mono Metric.sphere_subset_closedBall).trans_eq
+    (((mholomorphicHull 𝓘(ℂ, E)).monotone Metric.sphere_subset_closedBall).trans_eq
       (mholomorphicHull_closedBall a r)) fun x hx ↦ ?_
   rw [mem_mholomorphicHull_iff]
   intro f hf B hB
