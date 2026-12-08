@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
-# Dunford integration against scalar Lᵖ multipliers
+# Dunford integration against scalar L^q multipliers
 
 For conjugate exponents `p` and `q`, a function `f : S → X` whose scalar tests lie in `Lᵖ(μ)`
 defines a bounded operator `TauCeti.dunfordLpCLM` from scalar `L^q(μ)` to the bidual of `X`.
@@ -124,26 +124,28 @@ theorem liftDoubleDual_dunfordLpCLM_apply_eq_iff (φ : Lp 𝕜 q μ) (x : X) :
   · rw [← dual_def 𝕜 X x x', hx, dunfordLpCLM_apply]
   · rw [dual_def, hx, dunfordLpCLM_apply]
 
-/-- The value of the lift of the Dunford integration operator to `X` at the class of `𝟙_A φ`
-represents the integral of `φ • f` over the null-measurable set `A`. -/
-theorem strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator {φ : S → 𝕜}
-    (hφ : MemLp φ q μ) {A : Set S} (hA : NullMeasurableSet A μ) (x' : StrongDual 𝕜 X) :
-    x' ((dunfordLpCLM f hfp).liftDoubleDual h ((hφ.indicator hA).toLp _)) =
+/-- The value of the lift of the Dunford integration operator to `X` at the class of `𝟙_A φ`, for
+`φ ∈ L^q(μ|_A)`, represents the integral of `φ • f` over the null-measurable set `A`. -/
+theorem strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator {φ : S → 𝕜} {A : Set S}
+    (hA : NullMeasurableSet A μ) (hφ : MemLp φ q (μ.restrict A)) (x' : StrongDual 𝕜 X) :
+    x' ((dunfordLpCLM f hfp).liftDoubleDual h
+        (((memLp_indicator_iff_restrict hA).2 hφ).toLp _)) =
       ∫ s in A, x' (φ s • f s) ∂μ := by
   rw [← dual_def 𝕜 X, ContinuousLinearMap.inclusionInDoubleDual_liftDoubleDual,
     dunfordLpCLM_toLp, ← integral_indicator₀ hA]
   refine integral_congr_ae (.of_forall fun s ↦ ?_)
   simp only [map_smul, smul_eq_mul, Set.indicator_mul_left]
 
-/-- The value of the lift of the Dunford integration operator to `X` at the class of `𝟙_A φ` is the
-Pettis integral of `φ • f` over the null-measurable set `A`, when `φ • f` is Pettis integrable
-on `A`. -/
-theorem liftDoubleDual_dunfordLpCLM_toLp_indicator {φ : S → 𝕜} (hφ : MemLp φ q μ) {A : Set S}
-    (hA : NullMeasurableSet A μ) (hφf : PettisIntegrable 𝕜 (φ • f) (μ.restrict A)) :
-    (dunfordLpCLM f hfp).liftDoubleDual h ((hφ.indicator hA).toLp _) =
+/-- The value of the lift of the Dunford integration operator to `X` at the class of `𝟙_A φ`, for
+`φ ∈ L^q(μ|_A)`, is the Pettis integral of `φ • f` over the null-measurable set `A`, when `φ • f`
+is Pettis integrable on `A`. -/
+theorem liftDoubleDual_dunfordLpCLM_toLp_indicator {φ : S → 𝕜} {A : Set S}
+    (hA : NullMeasurableSet A μ) (hφ : MemLp φ q (μ.restrict A))
+    (hφf : PettisIntegrable 𝕜 (φ • f) (μ.restrict A)) :
+    (dunfordLpCLM f hfp).liftDoubleDual h (((memLp_indicator_iff_restrict hA).2 hφ).toLp _) =
       pettisIntegral 𝕜 (μ.restrict A) (φ • f) :=
   (hφf.pettisIntegral_eq_iff.2
-    (strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hφ hA)).symm
+    (strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hA hφ)).symm
 
 /-- The value of the lift of the Dunford integration operator to `X` at the class of `φ` is the
 Pettis integral of `φ • f`, when `φ • f` is Pettis integrable. -/
@@ -151,7 +153,7 @@ theorem liftDoubleDual_dunfordLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ)
     (hφf : PettisIntegrable 𝕜 (φ • f) μ) :
     (dunfordLpCLM f hfp).liftDoubleDual h (hφ.toLp φ) = pettisIntegral 𝕜 μ (φ • f) := by
   rw [MemLp.toLp_congr hφ (hφ.indicator nullMeasurableSet_univ) (by rw [Set.indicator_univ]),
-    liftDoubleDual_dunfordLpCLM_toLp_indicator hφ nullMeasurableSet_univ
+    liftDoubleDual_dunfordLpCLM_toLp_indicator nullMeasurableSet_univ (hφ.restrict Set.univ)
       (by rwa [Measure.restrict_univ]),
     Measure.restrict_univ]
 
