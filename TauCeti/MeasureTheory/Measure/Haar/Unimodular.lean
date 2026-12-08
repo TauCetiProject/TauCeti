@@ -23,7 +23,8 @@ s-finiteness and is about right invariant measures.
 A continuous involutive anti-automorphism preserves integrals of continuous compactly supported
 functions against any left and right invariant measure finite on compact sets
 (`TauCeti.integral_comp_eq_self_of_involutive_antiHom`). This needs neither local compactness of
-the group nor regularity, full support or σ-finiteness of the measure.
+the group nor regularity, full support or σ-finiteness of the measure. The Haar comparison and
+real-to-vector proof strategy follow `TauCeti.integral_mul_right_eq_modularCharacter_smul`.
 
 ## References
 
@@ -122,36 +123,28 @@ private theorem integral_comp_eq_self_of_involutive_antiHom_real [μ.IsMulRightI
       rw [Function.comp_apply, Function.comp_apply, hσmul, hσσ g]
     rw [Measure.map_map (measurable_const_mul g) σ.continuous.measurable, h,
       ← Measure.map_map σ.continuous.measurable (measurable_mul_const _), map_mul_right_eq_self]⟩
-  have hmap {H : G → ℝ} : ∫ x, H (σ x) ∂μ = ∫ x, H x ∂ν :=
-    (integral_map_equiv σ.toMeasurableEquiv H).symm
-  -- Both `ν` and `μ` are multiples `a` and `b` of a Haar measure on compactly supported
-  -- continuous functions; testing against `g` and `g ∘ σ` gives `a = b`.
-  have hscale (κ : Measure G) [IsFiniteMeasureOnCompacts κ] [κ.IsMulLeftInvariant]
-      {H : G → ℝ} (hH : Continuous H) (hHc : HasCompactSupport H) :
-      ∫ x, H x ∂κ = Measure.haarScalarFactor κ Measure.haar * ∫ x, H x ∂Measure.haar := by
-    rw [Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport κ Measure.haar hH hHc,
-      integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  have hmap {H : G → ℝ} : ∫ x, H (σ x) ∂μ = ∫ x, H x ∂ν := by
+    simpa only [Homeomorph.toMeasurableEquiv_coe] using
+      (integral_map_equiv σ.toMeasurableEquiv H).symm
+  -- The symmetrized bump is fixed by `σ`, so its integrals determine equal Haar factors.
   obtain ⟨g, hgc, hgn, hg1⟩ := exists_continuous_nonneg_pos (1 : G)
-  have hgσc : HasCompactSupport (g ∘ σ) := hgc.comp_homeomorph σ
-  have hI : 0 < ∫ x, g x ∂Measure.haar :=
-    g.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hgc hgn hg1
-  have hJ : 0 ≤ ∫ x, g (σ x) ∂Measure.haar := integral_nonneg fun x => hgn (σ x)
-  have h₁ := hscale μ g.continuous hgc
-  have h₂ := hscale ν (g.continuous.comp σ.continuous) hgσc
-  have h₃ := hscale ν g.continuous hgc
-  have h₄ := hscale μ (g.continuous.comp σ.continuous) hgσc
-  rw [← hmap] at h₂ h₃
-  simp only [Function.comp_apply, hσσ _] at h₂ h₄
-  have hab : (Measure.haarScalarFactor ν Measure.haar : ℝ) =
-      Measure.haarScalarFactor μ Measure.haar := by
-    have h0 : ((Measure.haarScalarFactor μ Measure.haar : ℝ) -
-        Measure.haarScalarFactor ν Measure.haar) *
-        ((∫ x, g x ∂Measure.haar) + ∫ x, g (σ x) ∂Measure.haar) = 0 := by
-      linear_combination h₂ - h₁ + h₃ - h₄
-    rcases mul_eq_zero.1 h0 with h | h
-    · linarith
-    · linarith
-  rw [hmap, hscale ν hF hFc, hscale μ hF hFc, hab]
+  let q : C(G, ℝ) := g + g.comp σ.toContinuousMap
+  have hqc : HasCompactSupport q := hgc.add (hgc.comp_homeomorph σ)
+  have hqn : 0 ≤ q := fun x => add_nonneg (hgn x) (hgn (σ x))
+  have hq1 : q 1 ≠ 0 := ne_of_gt <| lt_of_lt_of_le
+    (lt_of_le_of_ne (hgn 1) hg1.symm) (le_add_of_nonneg_right (hgn (σ 1)))
+  have hqfix (x : G) : q (σ x) = q x := by
+    simp only [q, ContinuousMap.add_apply, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+      hσσ x, add_comm]
+  have hab : Measure.haarScalarFactor ν Measure.haar = Measure.haarScalarFactor μ Measure.haar := by
+    apply NNReal.coe_injective
+    rw [Measure.haarScalarFactor_eq_integral_div_of_continuous_nonneg_pos ν Measure.haar
+      ⟨hqc, hqn, hq1⟩,
+      Measure.haarScalarFactor_eq_integral_div_of_continuous_nonneg_pos μ Measure.haar
+        ⟨hqc, hqn, hq1⟩, ← hmap]
+    simp only [hqfix]
+  rw [hmap, Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport ν Measure.haar hF hFc,
+    Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport μ Measure.haar hF hFc, hab]
 
 /-- **Integrals are invariant under a continuous involutive anti-automorphism** `σ`
 (`σ (x y) = σ y σ x` and `σ (σ x) = x`) of a group whose measure `μ` is left and right invariant

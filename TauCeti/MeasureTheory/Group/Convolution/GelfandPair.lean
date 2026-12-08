@@ -8,13 +8,15 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.MeasureTheory.Group.Convolution.BiInvariant
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import TauCeti.MeasureTheory.Measure.Count.Topology
 
 /-!
 # Bi-invariant convolution and Gel'fand pairs
 
 For a subgroup `K` of a group `G` with a measure `μ`, a function `f` on `G` is bi-`K`-invariant
 when `f (k₁ x k₂) = f x` for `k₁ k₂ ∈ K`, and the convolution of two functions is
-`(f * h)(x) = ∫ f(y) h(y⁻¹ x) dμ(y)` (`MeasureTheory.Measure.groupConvolution`, defined in
+`μ.groupConvolution f h x = ∫ y, f y * h (y⁻¹ * x) ∂μ`
+(`MeasureTheory.Measure.groupConvolution`, defined in
 `TauCeti.MeasureTheory.Group.Convolution.Basic`). The convolution of two bi-invariant functions is
 bi-invariant for a left-invariant measure. `(G, K)` is a *Gel'fand pair* for `μ` when convolution
 is commutative on continuous compactly supported bi-invariant functions.
@@ -24,7 +26,8 @@ is commutative on continuous compactly supported bi-invariant functions.
 anti-automorphism of `G` with `σ x ∈ K x K` for every `x`, then `(G, K)` is a Gel'fand pair.
 Every bi-invariant `f` satisfies `f ∘ σ = f`, `σ` preserves
 integrals of continuous compactly supported functions
-(`TauCeti.integral_comp_eq_self_of_involutive_antiHom`), and `(f * h) ∘ σ = (h ∘ σ) * (f ∘ σ)`.
+(`TauCeti.integral_comp_eq_self_of_involutive_antiHom`), and
+`(μ.groupConvolution f h) ∘ σ = μ.groupConvolution (h ∘ σ) (f ∘ σ)`.
 For a symmetric pair, a continuous endomorphism `θ` fixing `K` pointwise with
 `G = K P`, `P = {p | θ p = p⁻¹}`, the anti-automorphism `σ x = θ(x⁻¹)` satisfies the criterion:
 for `x = k p`, `σ x = k⁻¹ x k⁻¹`.
@@ -39,7 +42,8 @@ for `x = k p`, `σ x = k⁻¹ x k⁻¹`.
 ## Main results
 
 * `Subgroup.IsBiInvariant.groupConvolution`: the convolution of bi-invariant functions is
-  bi-invariant, for a left-invariant measure.
+  bi-invariant, for a left-invariant measure (imported from
+  `TauCeti.MeasureTheory.Group.Convolution.BiInvariant`).
 * `MeasureTheory.Measure.isGelfandPair_of_antiAut`: Gel'fand's criterion.
 * `MeasureTheory.Measure.isGelfandPair_of_involution`: symmetric pairs are Gel'fand pairs.
 
@@ -47,17 +51,15 @@ for `x = k p`, `σ x = k⁻¹ x k⁻¹`.
 
 * J. Dieudonné, *Gelfand pairs and spherical functions*, Internat. J. Math. Math. Sci. 2 (1979),
   §8, pp. 25–27.
-* J. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, §5.3,
+* A. Wawrzyńczyk, *Group Representations and Special Functions*, Reidel, 1984, §5.3,
   pp. 220–225.
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §1.2.7, p. 67.
 
-The definitions, the bi-invariance of the convolution and the computation in the criterion are
+The Gel'fand-pair definition and the computation in the criterion are
 adapted from B. Braams, `lean-SFVK` (<https://github.com/bjbraams/lean-SFVK>), file
-`SFVKMathlib/MeasureTheory/Group/GelfandPair.lean` (`Subgroup.IsBiInvariant`,
-`MeasureTheory.groupConvolution`, `Subgroup.IsBiInvariant.groupConvolution`,
-`Subgroup.IsGelfandPair`, `Subgroup.isGelfandPair_of_measurePreserving_anti`), where `σ` is assumed
-measure preserving.
+`SFVKMathlib/MeasureTheory/Group/GelfandPair.lean` (`Subgroup.IsGelfandPair`,
+`Subgroup.isGelfandPair_of_measurePreserving_anti`), where `σ` is assumed measure preserving.
 -/
 
 public section
@@ -99,12 +101,13 @@ theorem isGelfandPair_of_antiAut (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
     μ.IsGelfandPair K := by
   intro f h hf hfc hfK hh _ hhK
   have hfix {v : G → ℂ} (hv : K.IsBiInvariant v) (x : G) : v (σ x) = v x := by
-    obtain ⟨k₁, hk₁, k₂, hk₂, he⟩ := hσK x
-    rw [he, Subgroup.isBiInvariant_iff.mp hv k₁ hk₁ k₂ hk₂]
+    exact Subgroup.isBiInvariant_iff_forall_mem_doubleCoset.mp hv x (σ x)
+      (DoubleCoset.mem_doubleCoset.mpr (hσK x))
   let σop : G →* Gᵐᵒᵖ := MonoidHom.mk' (fun x => MulOpposite.op (σ x))
     (fun x y => by simp only [hσmul, MulOpposite.op_mul])
-  have hinv (x : G) : σ x⁻¹ = (σ x)⁻¹ :=
-    congrArg MulOpposite.unop (map_inv σop x)
+  have hinv (x : G) : σ x⁻¹ = (σ x)⁻¹ := by
+    simpa only [σop, MonoidHom.mk'_apply, MulOpposite.unop_inv, MulOpposite.unop_op] using
+      congrArg MulOpposite.unop (map_inv σop x)
   funext x
   calc μ.groupConvolution f h x = μ.groupConvolution f h (σ x) :=
         (hfix (hfK.groupConvolution hhK) x).symm
@@ -121,7 +124,9 @@ theorem isGelfandPair_of_antiAut (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
         simpa only [inv_inv] using TauCeti.integral_comp_eq_self_of_involutive_antiHom (μ := μ)
           continuous_inv mul_inv_rev inv_involutive (f := fun y => f y⁻¹ * h (x * y))
           ((hf.comp continuous_inv).mul (hh.comp (continuous_const.mul continuous_id)))
-          (hfc.comp_homeomorph (Homeomorph.inv G)).mul_right
+          (by
+            simpa only [Homeomorph.coe_inv, Function.comp_def, Pi.mul_def] using
+              (hfc.comp_homeomorph (Homeomorph.inv G)).mul_right (f' := fun y => h (x * y)))
     _ = μ.groupConvolution h f x := by
         rw [groupConvolution_def, ← integral_mul_left_eq_self (fun y => f y⁻¹ * h (x * y)) x⁻¹]
         refine integral_congr_ae <| Filter.Eventually.of_forall fun y => ?_
@@ -150,8 +155,6 @@ theorem isGelfandPair_of_involution (μ : Measure G) [IsFiniteMeasureOnCompacts 
 
 -- The discrete infinite cyclic group with counting measure gives a nondegenerate example.
 example : (Measure.count : Measure (Multiplicative ℤ)).IsGelfandPair ⊥ := by
-  let : IsFiniteMeasureOnCompacts (Measure.count : Measure (Multiplicative ℤ)) :=
-    ⟨fun {_} hK => Measure.count_apply_lt_top.mpr hK.finite_of_discrete⟩
   refine isGelfandPair_of_antiAut _ _ id continuous_id
     (fun x y => mul_comm x y) (fun _ => rfl) ?_
   intro x

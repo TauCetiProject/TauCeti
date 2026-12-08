@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Subgroup.Basic
+public import Mathlib.GroupTheory.DoubleCoset
 
 /-!
 # Bi-invariant functions on a group
@@ -35,6 +35,16 @@ def IsBiInvariant {V : Type*} (K : Subgroup G) (f : G → V) : Prop :=
 theorem isBiInvariant_iff {V : Type*} {K : Subgroup G} {f : G → V} :
     K.IsBiInvariant f ↔ ∀ k₁ ∈ K, ∀ k₂ ∈ K, ∀ x, f (k₁ * x * k₂) = f x :=
   Iff.rfl
+
+/-- Bi-invariance is equivalent to being constant on each double coset. -/
+theorem isBiInvariant_iff_forall_mem_doubleCoset {V : Type*} {K : Subgroup G} {f : G → V} :
+    K.IsBiInvariant f ↔ ∀ x y, y ∈ DoubleCoset.doubleCoset x K K → f y = f x := by
+  constructor
+  · intro hf x y hy
+    obtain ⟨a, ha, b, hb, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hy
+    exact hf a ha b hb x
+  · intro hf a ha b hb x
+    exact hf x (a * x * b) (DoubleCoset.mem_doubleCoset.mpr ⟨a, ha, b, hb, rfl⟩)
 
 /-- Every function is bi-invariant under the trivial subgroup. -/
 @[simp]
