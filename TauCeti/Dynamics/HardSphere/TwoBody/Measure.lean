@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Dynamics.HardSphere.TwoBody.Reversal
 public import TauCeti.Dynamics.HardSphere.TwoBody.Collision.Volume
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Shear
-import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.Dynamics.HardSphere.TwoBody.ExceptionalNull
+import TauCeti.MeasureTheory.Measure.Haar.ProdLinearEquiv
 import TauCeti.Analysis.InnerProductSpace.Reflection
-import TauCeti.MeasureTheory.Measure.Haar.Disintegration
 
 /-!
 # The two-body map preserves volume
@@ -62,32 +61,22 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 section Bijectivity
 
+/-- The time reversal `ℛ B_s ℛ` of the two-body map, where `ℛ(a, u) = (a, −u)` reverses the
+velocity. -/
+private def twoBodyMapReverse (ε s : ℝ) (q : E × E) : E × E :=
+  Prod.map id Neg.neg (twoBodyMap ε s q.1 (-q.2))
+
 /-- Off the sphere `‖a‖ = ε`, the time reversal `ℛ B_s ℛ` of the two-body map is a left inverse
 of `B_s`. -/
-private theorem twoBodyMap_reverse_apply {ε s : ℝ} (hε : 0 ≤ ε) (hs : 0 ≤ s) {p : E × E}
-    (hp : ε < ‖p.1‖) :
-    ((twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).1,
-      -(twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).2) = p := by
-  rw [twoBodyMap_reverse hε hp hs, neg_neg]
+private theorem twoBodyMapReverse_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) (hs : 0 ≤ s) {p : E × E}
+    (hp : ε < ‖p.1‖) : twoBodyMapReverse ε s (twoBodyMap ε s p.1 p.2) = p := by
+  rw [twoBodyMapReverse, twoBodyMap_reverse hε hp hs, Prod.map_apply, id, neg_neg]
 
 /-- For a diameter `0 ≤ ε` and a time `0 ≤ s`, the two-body map sends the hard-core region
 `{ε ≤ ‖a‖}` into itself. -/
 theorem mapsTo_twoBodyMap {ε s : ℝ} (hs : 0 ≤ s) :
     MapsTo (fun p : E × E ↦ twoBodyMap ε s p.1 p.2) {p | ε ≤ ‖p.1‖} {p | ε ≤ ‖p.1‖} :=
   fun _ hp ↦ le_norm_twoBodyMap_fst hp hs
-
-/-- A state with `0 ≤ ⟪a, u⟫` does not collide, so the two-body map is free transport. -/
-private theorem twoBodyMap_of_inner_nonneg {ε s : ℝ} {p : E × E} (h : 0 ≤ ⟪p.1, p.2⟫_ℝ) :
-    twoBodyMap ε s p.1 p.2 = (p.1 + s • p.2, p.2) :=
-  twoBodyMap_of_not_hasCollisionBy fun hc ↦ ((hasCollisionBy_iff _ _ _ _).1 hc).1.not_ge h
-
-/-- On the hard-core region, at a negative time `s < 0` the two-body map is free transport: the
-collision time is nonnegative there. -/
-private theorem twoBodyMap_of_neg {ε s : ℝ} (hε : 0 ≤ ε) (hs : s < 0) {p : E × E}
-    (hp : ε ≤ ‖p.1‖) : twoBodyMap ε s p.1 p.2 = (p.1 + s • p.2, p.2) :=
-  twoBodyMap_of_not_hasCollisionBy fun hc ↦ by
-    obtain ⟨hi, -, ht⟩ := (hasCollisionBy_iff _ _ _ _).1 hc
-    linarith [collisionTime_nonneg hε hp hi.le]
 
 /-- Free transport over a fixed time is injective. -/
 private theorem eq_of_add_smul_eq {s : ℝ} {p p' : E × E}
@@ -98,10 +87,9 @@ private theorem eq_of_add_smul_eq {s : ℝ} {p p' : E × E}
 
 /-- At a grazing contact state, `‖a‖ = ε` and `⟪a, u⟫ = 0`, the time reversal `ℛ B_s ℛ` of the
 two-body map is a left inverse of `B_s`. -/
-private theorem twoBodyMap_reverse_apply_of_grazing {ε s : ℝ} {p : E × E} (hp : ‖p.1‖ = ε)
-    (h0 : ⟪p.1, p.2⟫_ℝ = 0) :
-    ((twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).1,
-      -(twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).2) = p := by
+private theorem twoBodyMapReverse_twoBodyMap_of_grazing {ε s : ℝ} {p : E × E}
+    (hp : ‖p.1‖ = ε) (h0 : ⟪p.1, p.2⟫_ℝ = 0) :
+    twoBodyMapReverse ε s (twoBodyMap ε s p.1 p.2) = p := by
   have hb : p.1 + s • p.2 = p.1 + (-s) • -p.2 := by simp
   -- The reversed flight has zero reduced discriminant, so it does not collide either.
   have hn : ¬ HasCollisionBy ε s (p.1 + s • p.2) (-p.2) := fun hc ↦ by
@@ -109,18 +97,18 @@ private theorem twoBodyMap_reverse_apply_of_grazing {ε s : ℝ} {p : E × E} (h
     rw [hb, collisionDiscriminant_add_smul, collisionDiscriminant_neg_velocity,
       collisionDiscriminant_eq_inner_sq_of_norm_eq hp, h0] at hD
     simp at hD
-  rw [twoBodyMap_of_inner_nonneg h0.ge, twoBodyMap_of_not_hasCollisionBy hn]
+  rw [twoBodyMapReverse, twoBodyMap_of_inner_nonneg h0.ge, twoBodyMap_of_not_hasCollisionBy hn]
   ext <;> simp
 
 /-- At an outgoing contact state, `‖a‖ = ε` and `0 < ⟪a, u⟫`, the time reversal `ℛ B_s ℛ` of the
 two-body map sends `B_s(a, u)` to an incoming contact state. -/
-private theorem twoBodyMap_reverse_apply_of_outgoing {ε s : ℝ} (hs : 0 ≤ s) {p : E × E}
+private theorem twoBodyMapReverse_twoBodyMap_of_outgoing {ε s : ℝ} (hs : 0 ≤ s) {p : E × E}
     (hp : ‖p.1‖ = ε) (hout : 0 < ⟪p.1, p.2⟫_ℝ) :
-    ((twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).1,
-      -(twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).2) ∈
+    twoBodyMapReverse ε s (twoBodyMap ε s p.1 p.2) ∈
       {p : E × E | ‖p.1‖ = ε ∧ ⟪p.1, p.2⟫_ℝ < 0} := by
-  rw [twoBodyMap_of_inner_nonneg hout.le, twoBodyMap_add_smul_neg hp hout hs]
-  simpa [hp] using hout
+  rw [twoBodyMapReverse, twoBodyMap_of_inner_nonneg hout.le, twoBodyMap_add_smul_neg hp hout hs]
+  -- Reflecting across `(ℝ ∙ a)ᗮ` negates the inner product with `a`.
+  simpa [hp, TauCeti.inner_reflection_orthogonal_singleton] using hout
 
 /-- **The two-body map is injective off the incoming contact states.** For a diameter `0 ≤ ε`
 and every time `s`, the two-body map is injective on the hard-core region `{ε ≤ ‖a‖}` with the
@@ -133,15 +121,14 @@ theorem injOn_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) :
     simp only [twoBodyMap_of_neg hε hs hp.1, twoBodyMap_of_neg hε hs hp'.1] at h
     exact eq_of_add_smul_eq h
   -- Off the outgoing contact states, the time reversal `ℛ B_s ℛ` is a left inverse of `B_s`.
-  have hinv {p : E × E} (hp : p ∈ {p | ε ≤ ‖p.1‖} \ {p | ‖p.1‖ = ε ∧ ⟪p.1, p.2⟫_ℝ < 0})
+  have hinv {p : E × E} (hp : ε ≤ ‖p.1‖) (hin : ¬ (‖p.1‖ = ε ∧ ⟪p.1, p.2⟫_ℝ < 0))
       (ho : ¬ (‖p.1‖ = ε ∧ 0 < ⟪p.1, p.2⟫_ℝ)) :
-      ((twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).1,
-        -(twoBodyMap ε s (twoBodyMap ε s p.1 p.2).1 (-(twoBodyMap ε s p.1 p.2).2)).2) = p := by
-    rcases (show ε ≤ ‖p.1‖ from hp.1).lt_or_eq with h | h
-    · exact twoBodyMap_reverse_apply hε hs h
-    · refine twoBodyMap_reverse_apply_of_grazing h.symm (le_antisymm ?_ ?_)
+      twoBodyMapReverse ε s (twoBodyMap ε s p.1 p.2) = p := by
+    rcases hp.lt_or_eq with h | h
+    · exact twoBodyMapReverse_twoBodyMap hε hs h
+    · refine twoBodyMapReverse_twoBodyMap_of_grazing h.symm (le_antisymm ?_ ?_)
       · exact not_lt.1 fun hlt ↦ ho ⟨h.symm, hlt⟩
-      · exact not_lt.1 fun hlt ↦ hp.2 ⟨h.symm, hlt⟩
+      · exact not_lt.1 fun hlt ↦ hin ⟨h.symm, hlt⟩
   intro p hp p' hp' h
   simp only at h
   by_cases ho : ‖p.1‖ = ε ∧ 0 < ⟪p.1, p.2⟫_ℝ <;> by_cases ho' : ‖p'.1‖ = ε ∧ 0 < ⟪p'.1, p'.2⟫_ℝ
@@ -149,13 +136,13 @@ theorem injOn_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) :
     rw [twoBodyMap_of_inner_nonneg ho.2.le, twoBodyMap_of_inner_nonneg ho'.2.le] at h
     exact eq_of_add_smul_eq h
   · -- The reversal sends the image of an outgoing contact state to an incoming one.
-    have hp'' := twoBodyMap_reverse_apply_of_outgoing hs ho.1 ho.2
-    rw [h, hinv hp' ho'] at hp''
+    have hp'' := twoBodyMapReverse_twoBodyMap_of_outgoing hs ho.1 ho.2
+    rw [h, hinv hp'.1 hp'.2 ho'] at hp''
     exact absurd hp'' hp'.2
-  · have hp'' := twoBodyMap_reverse_apply_of_outgoing hs ho'.1 ho'.2
-    rw [← h, hinv hp ho] at hp''
+  · have hp'' := twoBodyMapReverse_twoBodyMap_of_outgoing hs ho'.1 ho'.2
+    rw [← h, hinv hp.1 hp.2 ho] at hp''
     exact absurd hp'' hp.2
-  · rw [← hinv hp ho, ← hinv hp' ho', h]
+  · rw [← hinv hp.1 hp.2 ho, ← hinv hp'.1 hp'.2 ho', h]
 
 /-- For a diameter `0 ≤ ε` and a time `0 ≤ s`, every state off the sphere, `ε < ‖b‖`, is the
 image under the two-body map of a state of the hard-core region `{ε ≤ ‖a‖}`. -/
@@ -219,28 +206,6 @@ private theorem addHaar_image_collisionMap_le {ε : ℝ} {X : Set (E × E)}
     _ ≤ μ (toMeasurable μ X) := measure_mono inter_subset_left
     _ = μ X := measure_toMeasurable X
 
-/-- The free transport `S_s(a, u) = (a + s u, u)` preserves the measure of every set. -/
-private theorem addHaar_image_shearEquiv (s : ℝ) (X : Set (E × E)) :
-    μ ((s • ContinuousLinearMap.id ℝ E).shearEquiv '' X) = μ X := by
-  have hS : ((s • ContinuousLinearMap.id ℝ E).shearEquiv : (E × E) →ₗ[ℝ] (E × E)) =
-      (((s • ContinuousLinearMap.id ℝ E : E →L[ℝ] E) : E →ₗ[ℝ] E).shear : (E × E) →ₗ[ℝ] (E × E)) :=
-    LinearMap.ext fun _ ↦ by simp
-  rw [Measure.addHaar_image_continuousLinearEquiv, hS,
-    LinearMap.det_coe_shear, abs_one, ENNReal.ofReal_one, one_mul]
-
-/-- The velocity reversal `ℛ(a, u) = (a, −u)` preserves the measure of every set. -/
-private theorem addHaar_image_negSnd (X : Set (E × E)) :
-    μ ((fun p : E × E ↦ (p.1, -p.2)) '' X) = μ X := by
-  let R : (E × E) ≃L[ℝ] (E × E) :=
-    (ContinuousLinearEquiv.refl ℝ E).prodCongr (ContinuousLinearEquiv.neg ℝ)
-  have hR : (R : (E × E) →ₗ[ℝ] (E × E)) =
-      LinearMap.prodMap LinearMap.id ((-1 : ℝ) • LinearMap.id) :=
-    LinearMap.ext fun _ ↦ by simp [R]
-  have himage : (fun p : E × E ↦ (p.1, -p.2)) '' X = R '' X := image_congr fun _ _ ↦ by simp [R]
-  rw [himage, Measure.addHaar_image_continuousLinearEquiv, hR,
-    LinearMap.det_prodMap, LinearMap.det_smul, LinearMap.det_id]
-  simp
-
 /-- The two-body map at a fixed time does not increase the measure of any set. -/
 private theorem addHaar_image_twoBodyMap_le (ε s : ℝ) (X : Set (E × E)) :
     μ ((fun p : E × E ↦ twoBodyMap ε s p.1 p.2) '' X) ≤ μ X := by
@@ -250,20 +215,29 @@ private theorem addHaar_image_twoBodyMap_le (ε s : ℝ) (X : Set (E × E)) :
   have hsub : (fun p : E × E ↦ twoBodyMap ε s p.1 p.2) '' X ⊆
       S '' (collisionMap ε '' (X ∩ P)) ∪ S '' (X \ P) := by
     rintro _ ⟨p, hp, rfl⟩
-    by_cases h : p ∈ P
+    by_cases h : HasCollisionBy ε s p.1 p.2
     · refine Or.inl ⟨collisionMap ε p, ⟨p, ⟨hp, h⟩, rfl⟩, ?_⟩
-      simp [S, twoBodyMap_eq_collisionMap (show HasCollisionBy ε s p.1 p.2 from h)]
+      simp [S, twoBodyMap_eq_collisionMap h]
     · refine Or.inr ⟨p, ⟨hp, h⟩, ?_⟩
-      simp [S, twoBodyMap_of_not_hasCollisionBy (show ¬ HasCollisionBy ε s p.1 p.2 from h)]
+      simp [S, twoBodyMap_of_not_hasCollisionBy h]
   have hP : X ∩ P ⊆ {p : E × E | 0 < collisionDiscriminant ε p.1 p.2} :=
     fun _ hp ↦ ((hasCollisionBy_iff _ _ _ _).1 hp.2).2.1
   calc μ ((fun p : E × E ↦ twoBodyMap ε s p.1 p.2) '' X)
       ≤ μ (S '' (collisionMap ε '' (X ∩ P))) + μ (S '' (X \ P)) :=
         (measure_mono hsub).trans (measure_union_le _ _)
     _ = μ (collisionMap ε '' (X ∩ P)) + μ (X \ P) := by
-        rw [addHaar_image_shearEquiv, addHaar_image_shearEquiv]
+        rw [Measure.addHaar_image_shearEquiv, Measure.addHaar_image_shearEquiv]
     _ ≤ μ (X ∩ P) + μ (X \ P) := add_le_add_left (addHaar_image_collisionMap_le μ hP) _
     _ = μ X := measure_inter_add_sdiff X (measurableSet_hasCollisionBy ε s)
+
+/-- The time reversal `ℛ B_s ℛ` of the two-body map does not increase the measure of any set. -/
+private theorem addHaar_image_twoBodyMapReverse_le (ε s : ℝ) (X : Set (E × E)) :
+    μ (twoBodyMapReverse ε s '' X) ≤ μ X := by
+  -- By definition, `ℛ B_s ℛ` is the composite of `ℛ`, `B_s` and `ℛ`.
+  have h : twoBodyMapReverse ε s = Prod.map id Neg.neg ∘
+      (fun p : E × E ↦ twoBodyMap ε s p.1 p.2) ∘ Prod.map id Neg.neg := rfl
+  rw [h, image_comp, image_comp, Measure.addHaar_image_prodMap_id_neg]
+  exact (addHaar_image_twoBodyMap_le μ ε s _).trans_eq (Measure.addHaar_image_prodMap_id_neg μ X)
 
 variable {μ}
 
@@ -275,31 +249,17 @@ theorem addHaar_image_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) {X : Set (E × E)
     μ ((fun p : E × E ↦ twoBodyMap ε s p.1 p.2) '' X) = μ X := by
   rcases lt_or_ge s 0 with hs | hs
   · -- At negative times `B_s` is the free transport `S_s` on `X`.
-    rw [← addHaar_image_shearEquiv μ s X]
+    rw [← Measure.addHaar_image_shearEquiv μ (s • ContinuousLinearMap.id ℝ E) X]
     congr 1
     refine image_congr fun p hp ↦ ?_
     simp [twoBodyMap_of_neg hε hs (hX hp).le]
   refine le_antisymm (addHaar_image_twoBodyMap_le μ ε s X) ?_
-  let B := fun p : E × E ↦ twoBodyMap ε s p.1 p.2
-  let R := fun p : E × E ↦ (p.1, -p.2)
-  -- The time reversal `R ∘ B ∘ R` is a left inverse of `B` on `X`.
-  have hX' : X ⊆ R '' (B '' (R '' (B '' X))) := by
-    intro p hp
-    refine ⟨_, ⟨_, ⟨B p, mem_image_of_mem B hp, rfl⟩, rfl⟩, ?_⟩
-    exact twoBodyMap_reverse_apply hε hs (hX hp)
-  calc μ X ≤ μ (R '' (B '' (R '' (B '' X)))) := measure_mono hX'
-    _ = μ (B '' (R '' (B '' X))) := addHaar_image_negSnd μ _
-    _ ≤ μ (R '' (B '' X)) := addHaar_image_twoBodyMap_le μ ε s _
-    _ = μ (B '' X) := addHaar_image_negSnd μ _
-
-/-- In positive dimension the sphere `‖a‖ = ε` of relative positions is null. -/
-private theorem addHaar_norm_fst_eq [Nontrivial E] (ε : ℝ) :
-    μ {p : E × E | ‖p.1‖ = ε} = 0 := by
-  have h := ((LinearMap.fst ℝ E E).quasiMeasurePreserving_of_surjective LinearMap.fst_surjective
-    μ Measure.addHaar).preimage_null (Measure.addHaar_sphere (Measure.addHaar : Measure E) 0 ε)
-  convert h using 2
-  ext p
-  simp
+  -- The time reversal `ℛ B_s ℛ` is a left inverse of `B_s` on `X`.
+  calc μ X ≤ μ (twoBodyMapReverse ε s '' ((fun p : E × E ↦ twoBodyMap ε s p.1 p.2) '' X)) :=
+        measure_mono fun p hp ↦
+          ⟨_, mem_image_of_mem _ hp, twoBodyMapReverse_twoBodyMap hε hs (hX hp)⟩
+    _ ≤ μ ((fun p : E × E ↦ twoBodyMap ε s p.1 p.2) '' X) :=
+        addHaar_image_twoBodyMapReverse_le μ ε s _
 
 /-- Restricting a set of states of the hard-core region `{ε ≤ ‖a‖}` to the states off the sphere
 does not change its measure. -/
@@ -308,11 +268,12 @@ private theorem addHaar_inter_lt_norm_fst [Nontrivial E] (ε : ℝ) (A : Set (E 
   refine le_antisymm (measure_mono (inter_subset_inter_right _ fun _ (hp : ε < _) ↦ hp.le)) ?_
   calc μ (A ∩ {p | ε ≤ ‖p.1‖}) ≤ μ (A ∩ {p | ε < ‖p.1‖} ∪ {p : E × E | ‖p.1‖ = ε}) := by
         refine measure_mono fun p hp ↦ ?_
-        rcases (show ε ≤ ‖p.1‖ from hp.2).lt_or_eq with h | h
+        simp only [mem_inter_iff, mem_ofPred_eq] at hp
+        rcases hp.2.lt_or_eq with h | h
         · exact Or.inl ⟨hp.1, h⟩
         · exact Or.inr h.symm
     _ ≤ μ (A ∩ {p | ε < ‖p.1‖}) + μ {p : E × E | ‖p.1‖ = ε} := measure_union_le _ _
-    _ = μ (A ∩ {p | ε < ‖p.1‖}) := by rw [addHaar_norm_fst_eq, add_zero]
+    _ = μ (A ∩ {p | ε < ‖p.1‖}) := by rw [addHaar_norm_fst_eq μ, add_zero]
 
 /-- **The two-body map preserves volume.** For a diameter `0 ≤ ε` and a time `0 ≤ s`, the
 two-body map `B_s` is measure preserving from every additive Haar measure `μ`, restricted to the
@@ -336,7 +297,8 @@ theorem measurePreserving_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) (hs : 0 ≤ s
       _ ≤ μ (T ∩ {p | ε ≤ ‖p.1‖}) := by
           refine measure_mono ?_
           rintro _ ⟨p, hp, rfl⟩
-          exact ⟨hp.1, mapsTo_twoBodyMap hs (show ε ≤ ‖p.1‖ from hp.2.le)⟩
+          simp only [mem_inter_iff, mem_ofPred_eq] at hp
+          exact ⟨hp.1, mapsTo_twoBodyMap hs hp.2.le⟩
       _ = μ (T ∩ {p | ε < ‖p.1‖}) := (addHaar_inter_lt_norm_fst ε T).symm
   · -- Every state of `T ∩ {ε < ‖a‖}` is the image of a state of `B⁻¹ T ∩ {ε ≤ ‖a‖}`.
     calc μ (T ∩ {p | ε < ‖p.1‖}) ≤ μ (B '' (B ⁻¹' T ∩ {p | ε ≤ ‖p.1‖})) := by
