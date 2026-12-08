@@ -97,7 +97,6 @@ theorem inducedBicategoryFunctor_toPseudofunctor (F : C ⥤ B) :
 /-- The strict induced functor is full on each hom-category. -/
 instance instFullInducedBicategoryFunctorMapFunctor (F : C ⥤ B)
     (a b : F.toBicategoryInductionData.Obj) : (F.inducedBicategoryFunctor.mapFunctor a b).Full := by
-  change (F.inducedBicategoryFunctor.toPseudofunctor.mapFunctor a b).Full
   rw [inducedBicategoryFunctor_toPseudofunctor]
   infer_instance
 
@@ -105,7 +104,6 @@ instance instFullInducedBicategoryFunctorMapFunctor (F : C ⥤ B)
 instance instFaithfulInducedBicategoryFunctorMapFunctor (F : C ⥤ B)
     (a b : F.toBicategoryInductionData.Obj) :
     (F.inducedBicategoryFunctor.mapFunctor a b).Faithful := by
-  change (F.inducedBicategoryFunctor.toPseudofunctor.mapFunctor a b).Faithful
   rw [inducedBicategoryFunctor_toPseudofunctor]
   infer_instance
 
