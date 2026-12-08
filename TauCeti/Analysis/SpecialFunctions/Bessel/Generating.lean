@@ -29,7 +29,12 @@ Jacobi–Anger expansions `e^{iz sin θ} = ∑ₘ e^{imθ} J_m(z)` and
 * `sin(z cos θ) = 2 ∑_{k ≥ 0} (−1)ᵏ cos (2k + 1)θ J_{2k+1}(z)`  (DLMF 10.12.3),
 
 for all complex `z` and `θ`. At `θ = 0` the first gives `1 = J₀(z) + 2 ∑_{k ≥ 1} J_{2k}(z)`
-(DLMF 10.12.4).
+(DLMF 10.12.4), and the last two give the series of `cos z` and `sin z` (DLMF 10.12.5).
+
+Applying `t ∂/∂t` to the generating function, through the recurrence
+`2m J_m = z (J_{m−1} + J_{m+1})`, gives `∑ₘ m tᵐ J_m(z)` and `∑ₘ m² tᵐ J_m(z)` in closed form,
+and at `t = ±i` the series `½ z cos z = ∑_{k ≥ 0} (−1)ᵏ (2k + 1)² J_{2k+1}(z)` and
+`½ z sin z = ∑_{k ≥ 1} (−1)ᵏ⁺¹ (2k)² J_{2k}(z)` (DLMF 10.12.6).
 
 The generating function also yields Neumann’s addition theorem (DLMF 10.23.2):
 `J_n(x + y) = ∑_{k ∈ ℤ} J_{n-k}(x) J_k(y)` for complex `x` and `y` and integer `n`.
@@ -48,6 +53,12 @@ The generating function also yields Neumann’s addition theorem (DLMF 10.23.2):
 * `Complex.hasSum_cos_mul_besselJ_even`, `Complex.hasSum_sin_mul_besselJ_odd`: DLMF 10.12.2.
 * `Complex.hasSum_neg_one_pow_mul_cos_mul_besselJ_even`,
   `Complex.hasSum_neg_one_pow_mul_cos_mul_besselJ_odd`: DLMF 10.12.3.
+* `Complex.hasSum_neg_one_pow_mul_besselJ_even`, `Complex.hasSum_neg_one_pow_mul_besselJ_odd`:
+  DLMF 10.12.5.
+* `Complex.hasSum_intCast_mul_zpow_mul_besselJ`, `Complex.hasSum_intCast_sq_mul_zpow_mul_besselJ`:
+  the generating function weighted by the order and by its square, for every `t`.
+* `Complex.hasSum_neg_one_pow_mul_sq_mul_besselJ_odd`,
+  `Complex.hasSum_neg_one_pow_mul_sq_mul_besselJ_even`: DLMF 10.12.6.
 
 ## Implementation notes
 
@@ -330,5 +341,144 @@ theorem hasSum_neg_one_pow_mul_cos_mul_besselJ_odd (z θ : ℂ) :
   -- `(2k + 1)(π/2 - θ) = (π/2 - (2k + 1)θ) + kπ`, and `sin` is `π`-antiperiodic.
   have harg : (2 * k + 1) * (π / 2 - θ) = π / 2 - (2 * k + 1) * θ + (k : ℂ) * π := by ring
   rw [harg, sin_antiperiodic.add_nat_mul_eq, sin_pi_div_two_sub]
+
+/-! ### The series at `θ = 0` and the series weighted by the order -/
+
+/-- DLMF 10.12.5, first series: `cos z = J₀(z) − 2 J₂(z) + 2 J₄(z) − ⋯` for every complex `z`. -/
+theorem hasSum_neg_one_pow_mul_besselJ_even (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ (k + 1) * besselJ (2 * k + 2) z)) (cos z - besselJ 0 z) := by
+  simpa using hasSum_neg_one_pow_mul_cos_mul_besselJ_even z 0
+
+/-- DLMF 10.12.5, second series: `sin z = 2 J₁(z) − 2 J₃(z) + 2 J₅(z) − ⋯` for every complex
+`z`. -/
+theorem hasSum_neg_one_pow_mul_besselJ_odd (z : ℂ) :
+    HasSum (fun k : ℕ => 2 * ((-1) ^ k * besselJ (2 * k + 1) z)) (sin z) := by
+  simpa using hasSum_neg_one_pow_mul_cos_mul_besselJ_odd z 0
+
+/-- The generating function weighted by the order: for all complex `z` and `t`,
+`∑_{m ∈ ℤ} m tᵐ J_m(z) = (z/2)(t + t⁻¹) e^{z(t − t⁻¹)/2}`, for `t ≠ 0` the image of DLMF 10.12.1
+under `t ∂/∂t`. At `t = 0`, where `t⁻¹ = 0`, both sides are `0`. -/
+theorem hasSum_intCast_mul_zpow_mul_besselJ (z t : ℂ) :
+    HasSum (fun m : ℤ => m * (t ^ m * besselJ m z))
+      (z / 2 * (t + t⁻¹) * cexp (z / 2 * (t - t⁻¹))) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · convert hasSum_zero (α := ℂ) (β := ℤ) using 1
+    · funext m
+      rcases eq_or_ne m 0 with rfl | hm
+      · rw [Int.cast_zero, zero_mul]
+      · rw [zero_zpow m hm, zero_mul, mul_zero]
+    · rw [inv_zero, add_zero, mul_zero, zero_mul]
+  have h := hasSum_besselJ_generating z ht
+  -- By the recurrence `2m J_m = z (J_{m-1} + J_{m+1})` the series is a combination of the
+  -- generating series shifted by `-1` and by `1`.
+  have h₁ := ((Equiv.subRight (1 : ℤ)).hasSum_iff.2 h).mul_left (z / 2 * t)
+  have h₂ := ((Equiv.addRight (1 : ℤ)).hasSum_iff.2 h).mul_left (z / 2 * t⁻¹)
+  convert h₁.add h₂ using 1
+  · funext m
+    have hrec := two_mul_self_mul_besselJ m z
+    simp only [Function.comp_apply, Equiv.subRight_apply, Equiv.coe_addRight, Int.cast_sub,
+      Int.cast_add, Int.cast_one, zpow_sub_one₀ ht, zpow_add_one₀ ht]
+    field_simp
+    linear_combination hrec
+  · ring
+
+/-- The generating function weighted by the squared order: for all complex `z` and `t`,
+`∑_{m ∈ ℤ} m² tᵐ J_m(z) = (z/2)((z/2)(t + t⁻¹)² + (t − t⁻¹)) e^{z(t − t⁻¹)/2}`, for `t ≠ 0` the
+image of DLMF 10.12.1 under `(t ∂/∂t)²`. At `t = 0`, where `t⁻¹ = 0`, both sides are `0`. -/
+theorem hasSum_intCast_sq_mul_zpow_mul_besselJ (z t : ℂ) :
+    HasSum (fun m : ℤ => (m : ℂ) ^ 2 * (t ^ m * besselJ m z))
+      (z / 2 * (z / 2 * (t + t⁻¹) ^ 2 + (t - t⁻¹)) * cexp (z / 2 * (t - t⁻¹))) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · convert hasSum_zero (α := ℂ) (β := ℤ) using 1
+    · funext m
+      rcases eq_or_ne m 0 with rfl | hm
+      · rw [Int.cast_zero, zero_pow two_ne_zero, zero_mul]
+      · rw [zero_zpow m hm, zero_mul, mul_zero]
+    · rw [inv_zero, add_zero, sub_zero, zero_pow two_ne_zero, mul_zero, add_zero, mul_zero,
+        zero_mul]
+  have h := hasSum_besselJ_generating z ht
+  have hd := hasSum_intCast_mul_zpow_mul_besselJ z t
+  have h₁ := (((Equiv.subRight (1 : ℤ)).hasSum_iff.2 hd).add
+    ((Equiv.subRight (1 : ℤ)).hasSum_iff.2 h)).mul_left (z / 2 * t)
+  have h₂ := (((Equiv.addRight (1 : ℤ)).hasSum_iff.2 hd).sub
+    ((Equiv.addRight (1 : ℤ)).hasSum_iff.2 h)).mul_left (z / 2 * t⁻¹)
+  convert h₁.add h₂ using 1
+  · funext m
+    have hrec := two_mul_self_mul_besselJ m z
+    simp only [Function.comp_apply, Equiv.subRight_apply, Equiv.coe_addRight, Int.cast_sub,
+      Int.cast_add, Int.cast_one, zpow_sub_one₀ ht, zpow_add_one₀ ht]
+    field_simp
+    linear_combination (m : ℂ) * hrec
+  · ring
+
+/-- The bilateral series `∑_{m ∈ ℤ} m² iᵐ J_m(z) = i z e^{iz}`. -/
+private theorem hasSum_intCast_sq_mul_I_zpow_mul_besselJ (z : ℂ) :
+    HasSum (fun m : ℤ => (m : ℂ) ^ 2 * (I ^ m * besselJ m z)) (I * z * exp (z * I)) := by
+  convert hasSum_intCast_sq_mul_zpow_mul_besselJ z I using 1
+  have harg : z / 2 * (I + I) = z * I := by ring
+  rw [inv_I, sub_neg_eq_add, add_neg_cancel, harg]
+  ring
+
+/-- The bilateral series `∑_{m ∈ ℤ} m² (−i)ᵐ J_m(z) = −i z e^{−iz}`. -/
+private theorem hasSum_intCast_sq_mul_neg_I_zpow_mul_besselJ (z : ℂ) :
+    HasSum (fun m : ℤ => (m : ℂ) ^ 2 * ((-I) ^ m * besselJ m z)) (-(I * z * exp (-(z * I)))) := by
+  convert hasSum_intCast_sq_mul_zpow_mul_besselJ z (-I) using 1
+  have harg : z / 2 * (-I - I) = -(z * I) := by ring
+  rw [inv_neg, inv_I, neg_neg, neg_add_cancel, harg]
+  ring
+
+/-- DLMF 10.12.6, first series: `½ z cos z = J₁(z) − 9 J₃(z) + 25 J₅(z) − ⋯` for every complex
+`z`. -/
+theorem hasSum_neg_one_pow_mul_sq_mul_besselJ_odd (z : ℂ) :
+    HasSum (fun k : ℕ => (-1) ^ k * (2 * k + 1) ^ 2 * besselJ (2 * k + 1) z) (z / 2 * cos z) := by
+  have h := (hasSum_intCast_sq_mul_I_zpow_mul_besselJ z).sub
+    (hasSum_intCast_sq_mul_neg_I_zpow_mul_besselJ z)
+  have hodd : Function.Odd fun m : ℤ => (m : ℂ) ^ 2 * (I ^ m - (-I) ^ m) := fun m => by
+    simp only [Int.cast_neg, zpow_neg, ← inv_zpow, inv_neg, inv_I, neg_neg]
+    ring
+  have h' := (hasSum_besselJ_odd_of_int (c := fun m : ℤ => (m : ℂ) ^ 2 * (I ^ m - (-I) ^ m))
+    hodd (h.congr_fun fun m => by ring)).mul_left (-I / 4)
+  convert h' using 1
+  · funext k
+    have hI : I ^ (2 * (k : ℤ) + 1) = (-1) ^ k * I := by
+      rw [zpow_add_one₀ I_ne_zero, zpow_mul, zpow_ofNat, I_sq, zpow_natCast]
+    have hI' : (-I) ^ (2 * (k : ℤ) + 1) = -((-1) ^ k * I) := by
+      rw [zpow_add_one₀ (neg_ne_zero.mpr I_ne_zero), zpow_mul, zpow_ofNat, neg_sq, I_sq,
+        zpow_natCast, mul_neg]
+    push_cast
+    rw [hI, hI']
+    linear_combination ((-1) ^ k * (2 * k + 1) ^ 2 * besselJ (2 * k + 1) z) * I_sq
+  · have hc := two_cos z
+    rw [neg_mul] at hc
+    linear_combination (z / 4 * (exp (z * I) + exp (-(z * I)))) * I_sq + z / 4 * hc
+
+/-- DLMF 10.12.6, second series: `½ z sin z = 4 J₂(z) − 16 J₄(z) + 36 J₆(z) − ⋯` for every
+complex `z`. -/
+theorem hasSum_neg_one_pow_mul_sq_mul_besselJ_even (z : ℂ) :
+    HasSum (fun k : ℕ => (-1) ^ k * (2 * k + 2) ^ 2 * besselJ (2 * k + 2) z) (z / 2 * sin z) := by
+  have h := (hasSum_intCast_sq_mul_I_zpow_mul_besselJ z).add
+    (hasSum_intCast_sq_mul_neg_I_zpow_mul_besselJ z)
+  have heven : ∀ m : ℤ, ((-m : ℤ) : ℂ) ^ 2 * (I ^ (-m) + (-I) ^ (-m)) =
+      (m : ℂ) ^ 2 * (I ^ m + (-I) ^ m) := fun m => by
+    simp only [Int.cast_neg, zpow_neg, ← inv_zpow, inv_neg, inv_I, neg_neg]
+    ring
+  have h' := (hasSum_besselJ_even_of_int (c := fun m : ℤ => (m : ℂ) ^ 2 * (I ^ m + (-I) ^ m))
+    heven (h.congr_fun fun m => by ring)).mul_left (-1 / 4)
+  convert h' using 1
+  · funext k
+    have hI : I ^ (2 * (k : ℤ) + 2) = -(-1) ^ k := by
+      rw [show 2 * (k : ℤ) + 2 = 2 * (k + 1) by ring, zpow_mul, zpow_ofNat, I_sq,
+        zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero), zpow_natCast, mul_neg_one]
+    have hI' : (-I) ^ (2 * (k : ℤ) + 2) = -(-1) ^ k := by
+      rw [show 2 * (k : ℤ) + 2 = 2 * (k + 1) by ring, zpow_mul, zpow_ofNat, neg_sq, I_sq,
+        zpow_add_one₀ (neg_ne_zero.mpr one_ne_zero), zpow_natCast, mul_neg_one]
+    push_cast
+    rw [hI, hI']
+    ring
+  · have hs := two_sin z
+    rw [neg_mul] at hs
+    simp only [Int.cast_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul,
+      sub_zero]
+    linear_combination z / 4 * hs
 
 end Complex
