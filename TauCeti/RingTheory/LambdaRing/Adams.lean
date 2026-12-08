@@ -282,10 +282,12 @@ theorem binomial_adams_apply {n : ℕ} (hn : n ≠ 0) (x : R) : (binomial R).ada
 
 end Binomial
 
-/-- In the line-monomial structure on a monoid algebra, `ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/
-theorem lineMonomial_adams_of {M : Type*} [CommMonoid M] {n : ℕ} (hn : n ≠ 0) (m : M) :
-    (lineMonomial M).adams n (MonoidAlgebra.of ℤ M m) = MonoidAlgebra.of ℤ M (m ^ n) := by
-  rw [(isLine_lineMonomial_of m).adams_eq_pow hn, map_pow]
+/-- In the line-monomial structure on a monoid algebra over a ring in which `1` is a line element,
+`ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/
+theorem lineMonomial_adams_of {A M : Type*} [CommRing A] [CommMonoid M] {Λ : PreLambdaStructure A}
+    (h : Λ.IsLine 1) {n : ℕ} (hn : n ≠ 0) (m : M) :
+    (lineMonomial Λ M).adams n (MonoidAlgebra.of A M m) = MonoidAlgebra.of A M (m ^ n) := by
+  rw [(isLine_lineMonomial_of h m).adams_eq_pow hn, map_pow]
 
 end PreLambdaStructure
 
