@@ -58,7 +58,8 @@ group element with coordinate permutation `σ` sends it to `i diag(s ∘ σ⁻¹
 * `TauCeti.unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint`: the trace form identifies the
   left-invariant derivation `i diag(s)` with the covector `⟨diag(s), ·⟩`.
 * `TauCeti.weylOrbitPoint_eq_unitaryGroupTorusPoint`: the Weyl group permutes the coordinates of
-  `i diag(s)`.
+  `i diag(s)`, and its orbit through `i diag(s)` consists of all rearrangements
+  (`TauCeti.range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint`).
 -/
 
 public section
@@ -316,5 +317,15 @@ theorem weylOrbitPoint_eq_unitaryGroupTorusPoint {n : ℕ} (s : Fin n → ℝ)
   rw [MulEquiv.apply_symm_apply, unitaryTorusNormalizerQuotientMulEquivPerm_symm_apply]
   exact Subtype.ext
     ((coe_weylOrbitPoint_unitaryTorusLieSubalgebraPoint_normalizerQuotientMk s _).trans (by simp))
+
+/-- **The Weyl orbit of `i diag(s)` is the set of its rearrangements.** The Weyl group orbit
+points of `i diag(s)` are exactly the points `i diag(s ∘ σ)` for permutations `σ`. -/
+theorem range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint {n : ℕ} (s : Fin n → ℝ) :
+    Set.range (Lie.weylOrbitPoint unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup
+        (unitaryTorusLieSubalgebraPoint s)) =
+      Set.range fun σ : Equiv.Perm (Fin n) ↦ unitaryGroupTorusPoint (s ∘ σ) := by
+  rw [funext (weylOrbitPoint_eq_unitaryGroupTorusPoint s)]
+  exact (inv_surjective.comp unitaryTorusNormalizerQuotientMulEquivPerm.surjective).range_comp
+    fun σ : Equiv.Perm (Fin n) ↦ unitaryGroupTorusPoint (s ∘ σ)
 
 end TauCeti

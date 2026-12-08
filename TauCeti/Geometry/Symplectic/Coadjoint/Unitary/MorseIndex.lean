@@ -251,25 +251,12 @@ theorem exists_orbitMap_unitaryTorusDualInclusion_comp_eq_iff (s θ : Fin n → 
     separatingLeft_unitaryGroupTraceForm unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup
     (unitaryTorusLieSubalgebraPoint s) (unitaryGroupTorusPoint θ)
   rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint,
-    unitaryGroupTraceForm_unitaryGroupTorusPoint] at h
+    unitaryGroupTraceForm_unitaryGroupTorusPoint,
+    range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint] at h
   rw [← Set.mem_range, Representation.range_orbitMap]
-  refine (Iff.trans ?_ h).trans ?_
-  · -- The orbit relation is symmetric.
-    refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
-    · obtain ⟨g, hg⟩ := Set.mem_range.mp hg
-      exact (Representation.orbitRel _).iseqv.symm ((Representation.orbitRel_apply _).mpr ⟨g, hg⟩)
-    · obtain ⟨g, hg⟩ := (Representation.orbitRel_apply _).mp
-        ((Representation.orbitRel _).iseqv.symm hg)
-      exact Set.mem_range.mpr ⟨g, hg⟩
-  · -- The Weyl orbit points of `i diag(s)` are the `i diag(s ∘ σ)`.
-    simp only [Set.mem_range, weylOrbitPoint_eq_unitaryGroupTorusPoint,
-      unitaryGroupTorusPoint_injective.eq_iff]
-    constructor
-    · rintro ⟨w, hw⟩
-      exact ⟨_, hw.symm⟩
-    · rintro ⟨σ, rfl⟩
-      obtain ⟨w, hw⟩ := unitaryTorusNormalizerQuotientMulEquivPerm.surjective σ⁻¹
-      exact ⟨w, by rw [hw, inv_inv]⟩
+  refine (Set.mem_range.trans ((Representation.orbitRel_apply _).symm.trans
+    ((Setoid.comm' _).trans h))).trans ?_
+  simp only [Set.mem_range, unitaryGroupTorusPoint_injective.eq_iff, eq_comm]
 
 /-- **The critical points of a regular height on a coadjoint orbit of `U(n)`.** If `x` has distinct
 entries, a point `y` of the coadjoint orbit of `U(n)` through `⟨diag(s), ·⟩` is a critical point of

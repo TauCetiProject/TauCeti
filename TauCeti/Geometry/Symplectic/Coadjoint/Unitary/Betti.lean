@@ -139,20 +139,17 @@ theorem bettiNumber_quotient_stabilizer_unitaryTorusDualInclusion_comp_two_mul_e
     unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup (unitaryTorusLieSubalgebraPoint s)
     (fun p ↦ (unitaryGroupRoot_regularPoint_pos p).ne') j
   rw [unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint] at h
-  rw [h, ← Set.ncard_image_of_injective _ unitaryGroupTorusPoint_injective]
+  rw [h, range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint,
+    ← Set.ncard_image_of_injective _ unitaryGroupTorusPoint_injective]
   congr 1
   ext p
   simp only [Set.mem_ofPred_eq, Set.mem_image, Set.mem_range]
   constructor
-  · rintro ⟨⟨w, rfl⟩, hp⟩
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint,
-      card_filter_unitaryGroupRoot_mul_regularPoint_pos] at hp
-    rw [weylOrbitPoint_eq_unitaryGroupTorusPoint]
-    exact ⟨_, ⟨⟨_, rfl⟩, hp⟩, rfl⟩
+  · rintro ⟨⟨σ, rfl⟩, hp⟩
+    rw [card_filter_unitaryGroupRoot_mul_regularPoint_pos] at hp
+    exact ⟨_, ⟨⟨σ, rfl⟩, hp⟩, rfl⟩
   · rintro ⟨θ, ⟨⟨σ, rfl⟩, hθ⟩, rfl⟩
-    obtain ⟨w, hw⟩ := unitaryTorusNormalizerQuotientMulEquivPerm.surjective σ⁻¹
-    refine ⟨⟨w, by rw [weylOrbitPoint_eq_unitaryGroupTorusPoint, hw, inv_inv]⟩, ?_⟩
-    rwa [card_filter_unitaryGroupRoot_mul_regularPoint_pos]
+    exact ⟨⟨σ, rfl⟩, by rwa [card_filter_unitaryGroupRoot_mul_regularPoint_pos]⟩
 
 /-- **The Poincaré polynomial of a coadjoint orbit of `U(n)`.** If the entries of `s ∈ ℝⁿ` take
 the distinct values `a` with multiplicities `m_a`, the Poincaré polynomial `Σ_j b_j(O_s; k) tʲ` of
