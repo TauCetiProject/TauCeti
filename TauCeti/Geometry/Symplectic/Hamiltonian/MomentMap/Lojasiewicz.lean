@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lojasiewicz
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Łojasiewicz's inequality for the norm square of a torus moment map

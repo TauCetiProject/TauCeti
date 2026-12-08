@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormSq
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Minimal degeneracy of the norm square of a torus moment map at a critical point

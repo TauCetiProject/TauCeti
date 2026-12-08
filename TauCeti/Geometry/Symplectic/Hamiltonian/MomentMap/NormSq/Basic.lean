@@ -55,9 +55,7 @@ the differential of the component of `μ` along the frozen element `β x`:
 The norm square is smooth (`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_momentNormSq`), and so
 is `x ↦ ‖T (μ x)‖²` for a linear map `T : 𝔤* → V` into a real inner product space
 (`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_norm_apply_sq`), in particular it is `C²`
-(`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_two_norm_apply_sq`). When `𝔤` is a
-finite-dimensional normed space, `T` is read on the continuous dual as the continuous linear map
-`LinearMap.compCoeStrongDual T`. For a
+(`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_two_norm_apply_sq`). For a
 representation `ρ` of a group on `𝔤`, a `ρ.dual`-equivariant `μ` and a `K` intertwining `ρ.dual`
 with `ρ`, as the inverse of a nondegenerate `ρ`-invariant form does
 (`TauCeti.Representation.IsInvariantForm.toDual_symm_dual_apply`), `f` is invariant under the
@@ -67,8 +65,6 @@ representation, this covers a coadjoint-equivariant `μ` and an `Ad`-invariant i
 ## Main definitions
 
 * `TauCeti.momentNormSq μ K`: the norm square `x ↦ ⟨μ x, K (μ x)⟩`.
-* `LinearMap.compCoeStrongDual T`: a linear map `T : F* → V` read as a continuous linear map on
-  the continuous dual of a finite-dimensional normed space `F`.
 
 ## Main results
 
@@ -95,30 +91,6 @@ public section
 
 open Bundle
 open scoped ContDiff Manifold
-
-namespace LinearMap
-
-variable {F V : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- A linear map `T : F* → V` on the algebraic dual of a finite-dimensional normed space, read as
-a continuous linear map on the continuous dual `StrongDual ℝ F`: the composite of `T` with the
-inclusion of the continuous dual into the algebraic one. This is how a linear map `T : 𝔤* → V`
-applied to a moment map is read by the analysis in the continuous dual. -/
-noncomputable def compCoeStrongDual (T : Module.Dual ℝ F →ₗ[ℝ] V) : StrongDual ℝ F →L[ℝ] V :=
-  LinearMap.toContinuousLinearMap (T ∘ₗ ContinuousLinearMap.coeLM ℝ)
-
-@[simp]
-theorem compCoeStrongDual_apply (T : Module.Dual ℝ F →ₗ[ℝ] V) (ν : StrongDual ℝ F) :
-    T.compCoeStrongDual ν = T ν := by
-  simp [compCoeStrongDual]
-
-/-- On a linear form `φ` read in the continuous dual, `T.compCoeStrongDual` is `T φ`. -/
-theorem compCoeStrongDual_toContinuousLinearMap (T : Module.Dual ℝ F →ₗ[ℝ] V)
-    (φ : Module.Dual ℝ F) : T.compCoeStrongDual (LinearMap.toContinuousLinearMap φ) = T φ := by
-  rw [compCoeStrongDual_apply, LinearMap.coe_toContinuousLinearMap]
-
-end LinearMap
 
 namespace TauCeti
 
