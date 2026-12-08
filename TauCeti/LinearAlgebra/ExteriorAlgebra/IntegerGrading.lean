@@ -25,6 +25,8 @@ contraction lowers the degree by one, and left multiplication by a generator rai
 
 * `TauCeti.ExteriorAlgebra.integerGrading`: the `ℤ`-grading of `Λ_R M` by exterior degree.
 * `TauCeti.ExteriorAlgebra.integerGradedAlgebra`: `Λ_R M` as a `ℤ`-graded algebra.
+* `TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading`: for an `S`-algebra `R`, the same
+  grading by `S`-submodules, making `Λ_R M` a `ℤ`-graded `S`-algebra.
 
 ## Main results
 
@@ -131,6 +133,36 @@ theorem map_mem_integerGrading {N : Type*} [AddCommGroup N] [Module R N] (f : M 
   obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hp
   rw [integerGrading_natCast] at hx ⊢
   exact f.exteriorAlgebra_map_mem_exteriorPower hx
+
+end TauCeti.ExteriorAlgebra
+
+namespace TauCeti.ExteriorAlgebra
+
+section RestrictScalars
+
+variable (S R M : Type*) [CommRing S] [CommRing R] [Algebra S R] [AddCommGroup M] [Module R M]
+  [Module S M] [IsScalarTower S R M]
+
+/-- The integer grading of `Λ_R M` by exterior degree, restricted to `S`-submodules for an
+`S`-algebra `R`. It makes `Λ_R M` a `ℤ`-graded `S`-algebra, the grading of a de Rham algebra
+whose exterior derivative is only `S`-linear. -/
+@[expose] def restrictScalarsIntegerGrading (p : ℤ) : Submodule S (ExteriorAlgebra R M) :=
+  (integerGrading R M p).restrictScalars S
+
+/-- The exterior algebra `Λ_R M` is a `ℤ`-graded `S`-algebra for the restricted integer grading.
+-/
+noncomputable instance : GradedAlgebra (restrictScalarsIntegerGrading S R M) :=
+  inferInstanceAs <| GradedAlgebra fun p ↦ (integerGrading R M p).restrictScalars S
+
+variable {S R M}
+
+/-- Membership in the restricted integer grading is membership in the integer grading. -/
+@[simp]
+theorem mem_restrictScalarsIntegerGrading_iff {p : ℤ} {x : ExteriorAlgebra R M} :
+    x ∈ restrictScalarsIntegerGrading S R M p ↔ x ∈ integerGrading R M p :=
+  Iff.rfl
+
+end RestrictScalars
 
 end TauCeti.ExteriorAlgebra
 

@@ -416,10 +416,8 @@ variable (R S) in
 /-- The algebraic exterior derivative is an exterior derivative extending the universal derivation
 `KaehlerDifferential.D R S`. -/
 theorem isExtDeriv_extDeriv : (KaehlerDifferential.D R S).IsExtDeriv (extDeriv R S) where
+  toIsDGAlgebra := isDGAlgebra R S
   map_algebraMap := extDeriv_algebraMap
-  map_mul := extDeriv_mul
-  map_mem_exteriorPower := extDeriv_mem_exteriorPower
-  map_map := extDeriv_extDeriv
 
 /-- **Uniqueness of the algebraic exterior derivative**: any `R`-linear map on
 `ExteriorAlgebra S Ω[S⁄R]` that extends `ι ∘ D R S` on `S`, satisfies `d (d s) = 0` on `S`, and

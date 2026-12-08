@@ -21,6 +21,10 @@ kernel of multiplication is stable under the outer bimodule actions.
 The multiplication map `TauCeti.LinearMap.mulUnop' R A : A ⊗[R] Aᵐᵒᵖ → A`, `a ⊗ bᵒᵖ ↦ a b`,
 is the variant with the second factor read in the opposite algebra.
 
+Right multiplication `LinearMap.mulRight R a` is additive and `R`-linear in `a`
+(`TauCeti.LinearMap.mulRight_add`, `TauCeti.LinearMap.mulRight_smul`), and right multiplication by
+`algebraMap R A r` is the action of `r` (`TauCeti.Algebra.mulRight_algebraMap`).
+
 `TauCeti.Algebra.lsmul_eq_mulLeft` identifies the action `Algebra.lsmul R R A a` of `a` on `A`
 itself with left multiplication `LinearMap.mulLeft R a`.
 
@@ -58,6 +62,17 @@ theorem mul'_lTensor_mulRight (a : A) (t : A ⊗[R] A) :
   | tmul x y => simp [mul_assoc]
   | add x y hx hy => simp only [map_add, hx, hy, add_mul]
 
+omit [SMulCommClass R A A] in
+/-- Right multiplication is additive in the multiplier. -/
+theorem mulRight_add (a b : A) :
+    LinearMap.mulRight R (a + b) = LinearMap.mulRight R a + LinearMap.mulRight R b :=
+  LinearMap.ext fun _ ↦ mul_add _ _ _
+
+/-- Right multiplication is `R`-linear in the multiplier. -/
+theorem mulRight_smul (r : R) (a : A) :
+    LinearMap.mulRight R (r • a) = r • LinearMap.mulRight R a :=
+  LinearMap.ext fun _ ↦ mul_smul_comm _ _ _
+
 variable (R A) in
 /-- Multiplication `A ⊗ Aᵐᵒᵖ → A`, `a ⊗ bᵒᵖ ↦ a b`. -/
 noncomputable def mulUnop' : A ⊗[R] Aᵐᵒᵖ →ₗ[R] A :=
@@ -79,6 +94,11 @@ This converts, for instance, a commutator with `Algebra.lsmul R R A a` into one 
 theorem lsmul_eq_mulLeft {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (a : A) : Algebra.lsmul R R A a = LinearMap.mulLeft R a :=
   LinearMap.ext fun x ↦ smul_eq_mul a x
+
+/-- Right multiplication by a scalar `algebraMap R A r` is the scalar action of `r`. -/
+theorem mulRight_algebraMap {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (r : R) :
+    LinearMap.mulRight R (algebraMap R A r) = r • LinearMap.id :=
+  LinearMap.ext fun a ↦ (Algebra.commutes r a).symm.trans (Algebra.smul_def r a).symm
 
 variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A]
 
