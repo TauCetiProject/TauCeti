@@ -43,8 +43,9 @@ Unlike `TauCeti.hardy_deriv_le` on `(0, ∞)`, only absolute continuity on the c
 ## Method
 
 The fundamental theorem of calculus for absolutely continuous functions gives
-`‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` for `0 < x ≤ a`, and Hardy's inequality with power weight
-`TauCeti.hardy_rpow_weight_le` at `ε = 0`, applied to `‖F'‖` cut off outside `(0, a]`, concludes.
+`‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` for `0 < x ≤ a`, and Hardy's inequality
+`TauCeti.hardy_le` (the case `ε = 0` of `TauCeti.hardy_rpow_weight_le`), applied to `‖F'‖` cut
+off outside `(0, a]`, concludes.
 For `F(x) = x^β` with `β > 1 - 1/p`, both sides are multiples of `∫₀^a x^((β - 1)p) dx`, with
 ratio `β^(-p) → (p / (p - 1))^p`.
 
@@ -81,12 +82,8 @@ theorem hardy_deriv_Ioc_le {p : ℝ} (hp : 1 < p) {a : ℝ} {F : ℝ → E}
   have hp0 : 0 < p := zero_lt_one.trans hp
   -- Hardy's inequality on `(0, ∞)` for `‖F'‖` cut off outside `(0, a]`.
   set g : ℝ → ℝ≥0∞ := (Ioc 0 a).indicator fun t ↦ ‖deriv F t‖ₑ with hg
-  have h := hardy_rpow_weight_le hp.le (ε := 0) (by linarith [inv_lt_one_of_one_lt₀ hp])
-    (f := g) ((aestronglyMeasurable_deriv F _).eNorm.indicator measurableSet_Ioc)
-  have hc : (1 - p⁻¹ - 0) ^ (-p) = (p / (p - 1)) ^ p := by
-    rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
-      inv_inv, Real.conjExponent]
-  simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg] at h
+  have h := hardy_le hp (f := g)
+    ((aestronglyMeasurable_deriv F _).eNorm.indicator measurableSet_Ioc)
   have hgp : (fun x ↦ g x ^ p) = (Ioc 0 a).indicator fun x ↦ ‖deriv F x‖ₑ ^ p := by
     ext x
     by_cases hx : x ∈ Ioc 0 a <;> simp [hg, hx, ENNReal.zero_rpow_of_pos hp0]
@@ -102,8 +99,6 @@ theorem hardy_deriv_Ioc_le {p : ℝ} (hp : 1 < p) {a : ℝ} {F : ℝ → E}
     rw [hF0, sub_zero, uIcc_of_le hx.1.le, ← restrict_Ioc_eq_restrict_Icc] at h'
     refine h'.trans_eq (setLIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_)
     rw [hg, indicator_of_mem (Ioc_subset_Ioc_right hx.2 ht)]
-  rw [← ENNReal.ofReal_rpow_of_pos hx.1, ENNReal.rpow_neg, ENNReal.div_rpow_of_nonneg _ _ hp0.le,
-    div_eq_mul_inv]
   gcongr
 
 end Deriv
@@ -114,8 +109,10 @@ private theorem hardy_lintegral_Ioc_div_sq_le {a : ℝ} {f : ℝ → ℝ}
     (hf : AbsolutelyContinuousOnInterval f 0 a) (hf0 : f 0 = 0) :
     ∫⁻ x in Ioc 0 a, ENNReal.ofReal ((f x / x) ^ 2) ≤
       4 * ∫⁻ x in Ioc 0 a, ENNReal.ofReal (deriv f x ^ 2) := by
-  have h := hardy_deriv_Ioc_le one_lt_two hf hf0
-  norm_num at h
+  have h : ∫⁻ x in Ioc 0 a, (‖f x‖ₑ / ENNReal.ofReal x) ^ 2 ≤
+      4 * ∫⁻ x in Ioc 0 a, ‖deriv f x‖ₑ ^ 2 := by
+    have h4 : ENNReal.ofReal ((2 / (2 - 1)) ^ (2 : ℝ)) = 4 := by norm_num
+    simpa only [h4, ENNReal.rpow_two] using hardy_deriv_Ioc_le one_lt_two hf hf0
   refine le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦ ?_)
     (h.trans_eq (congrArg _ (setLIntegral_congr_fun measurableSet_Ioc fun x _ ↦ ?_)))
   · rw [Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_div_of_pos hx.1,
