@@ -573,19 +573,20 @@ noncomputable def _root_.TauCeti.quiverRepEquivalenceFunctorObjShrinkIso [Decida
   (quiverRepFunctorFullyFaithful k Q).preimageIso
     ((quiverRepFunctor.{u, v, w, t} k Q).objObjPreimageIso M ≪≫ (asModuleShrinkIso k Q M).symm)
 
-/-- The forward direction of `TauCeti.quiverRepEquivalence` is additive, as the inverse of the
-additive functor `TauCeti.quiverRepFunctor`: it is the inverse of the reversed equivalence, whose
-functor is `TauCeti.quiverRepFunctor` by `CategoryTheory.Equivalence.symm_functor` and
-`TauCeti.quiverRepEquivalence_inverse`. -/
+/-- The forward functor of `TauCeti.quiverRepEquivalence`, from representations to modules over
+the path algebra, is additive. -/
 instance : (quiverRepEquivalence.{u, v, w, t} k Q).functor.Additive :=
+  -- The forward functor is the inverse of the reversed equivalence, whose functor is the additive
+  -- functor `quiverRepFunctor` by `Equivalence.symm_functor` and `quiverRepEquivalence_inverse`.
   have : (quiverRepEquivalence.{u, v, w, t} k Q).symm.functor.Additive := by
     rw [Equivalence.symm_functor, quiverRepEquivalence_inverse]
     infer_instance
   (quiverRepEquivalence.{u, v, w, t} k Q).symm.inverse_additive
 
-/-- The forward direction of `TauCeti.quiverRepEquivalence` is `k`-linear, as the inverse of the
-`k`-linear functor `TauCeti.quiverRepFunctor`, in the same way as the additivity instance above. -/
+/-- The forward functor of `TauCeti.quiverRepEquivalence` is `k`-linear. -/
 instance : (quiverRepEquivalence.{u, v, w, t} k Q).functor.Linear k :=
+  -- As for additivity: the inverse of the reversed equivalence, whose functor is the `k`-linear
+  -- functor `quiverRepFunctor`.
   have : (quiverRepEquivalence.{u, v, w, t} k Q).symm.functor.Linear k := by
     rw [Equivalence.symm_functor, quiverRepEquivalence_inverse]
     infer_instance
