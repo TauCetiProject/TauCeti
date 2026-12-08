@@ -468,6 +468,14 @@ theorem smul_eq_C_mul (a : R) (p : OreExtension σ δ) : a • p = C a * p := by
 instance instIsScalarTowerSelf : IsScalarTower R (OreExtension σ δ) (OreExtension σ δ) where
   smul_assoc a p q := by rw [smul_eq_C_mul, smul_eq_C_mul, smul_eq_mul, smul_eq_mul, mul_assoc]
 
+/-- On a module over `R[X; σ, δ]` whose `R`-module structure is the restriction along `C`, the
+constants act through the `R`-module structure. -/
+@[simp]
+theorem C_smul {M : Type*} [AddCommMonoid M] [Module (OreExtension σ δ) M] [SMul R M]
+    [IsScalarTower R (OreExtension σ δ) M] (a : R) (m : M) :
+    (C a : OreExtension σ δ) • m = a • m := by
+  rw [← smul_one_smul (OreExtension σ δ) a m, smul_eq_C_mul, mul_one]
+
 @[simp]
 theorem coeff_C_mul (a : R) (p : OreExtension σ δ) (n : ℕ) :
     coeff (C a * p) n = a * coeff p n := by
