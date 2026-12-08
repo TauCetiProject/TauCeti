@@ -552,7 +552,7 @@ theorem comp_le_of_mfderiv_eq_add_of_comp_le_cylinder_ends {a b T : ℝ} (hab : 
     (Ψ := fun x ↦ h x - x * deriv h x) hG (hα.contDiff_apply_mfderiv hu _)
     ((hα.contDiff_apply_mfderiv hu _).add (contMDiff_iff_contDiff.mp (hK.comp hu1)))
     (hh.continuous.sub (continuous_id.mul (hh.continuous_deriv le_rfl)))
-    (fun w ↦ by simp [hper w]) (TauCeti.periodic_apply_mfderiv hper _) hab (fun w hw ↦ ?_)
+    (fun w ↦ by simp [hper w]) (hper.apply_mfderiv _) hab (fun w hw ↦ ?_)
     (fun w hw₁ hw₂ ↦ ?_) ⟨T, hends⟩ z
   · -- The curl of `θ` is the energy density, nonnegative where `dα` tames `J`.
     rw [fderiv_add_comp_sub_fderiv_eq hα hu hK (hF w hw) (hdαY (u w) hw)]

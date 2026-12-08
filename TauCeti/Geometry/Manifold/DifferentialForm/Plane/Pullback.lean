@@ -31,7 +31,7 @@ expressed through `α`, is computed in terms of `dα`, as for the radial coordin
 cylinders in a Liouville completion.
 
 If `u` is periodic, so are the coefficients `A` and `B`
-(`TauCeti.periodic_apply_mfderiv`): for `u` periodic of period `i`, a map from the cylinder,
+(`Function.Periodic.apply_mfderiv`): for `u` periodic of period `i`, a map from the cylinder,
 they are the coefficients of a one-form on the cylinder.
 -/
 
@@ -102,7 +102,7 @@ theorem mextDeriv_apply_mfderiv_eq_fderiv_sub_fderiv (hu : ContMDiffAt 𝓘(ℝ,
 omit [IsManifold I ∞ M] in
 /-- The coefficients `w ↦ α(du_w(v))` of the pullback `u^*α` along a map `u` of the plane which is
 periodic of period `c` are periodic of period `c`. -/
-theorem periodic_apply_mfderiv {c : ℂ} (hper : Function.Periodic u c) (v : ℂ) :
+theorem _root_.Function.Periodic.apply_mfderiv {c : ℂ} (hper : Function.Periodic u c) (v : ℂ) :
     Function.Periodic (fun w ↦ α (u w) ![mfderiv 𝓘(ℝ, ℂ) I u w v]) c := fun w ↦ by
   dsimp only
   rw [← mfderiv_comp_add_right u w c, show (fun z ↦ u (z + c)) = u from funext hper, hper w]
