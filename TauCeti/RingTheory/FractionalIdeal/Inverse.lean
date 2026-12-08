@@ -22,6 +22,9 @@ of a domain. This file also records its elementwise form: the product of an elem
 an element of `I` is integral (`FractionalIdeal.mul_mem_one_of_mem_inv`). No invertibility of `I`
 is needed. Consequently a `2 × 2` matrix `(a b; c d)` with `a, d ∈ R`, `b ∈ I⁻¹` and `c ∈ I` has
 integral determinant `ad - bc` (`Matrix.det_fin_two_mem_one_of_mem_inv`).
+
+Finally, a nonzero fractional ideal `I` contains a nonzero element `s` of `R` with `s ∈ I⁻¹`, so
+that `s I ⊆ R` (`FractionalIdeal.exists_ne_zero_algebraMap_mem_and_mem_inv`).
 -/
 
 public section
@@ -66,6 +69,20 @@ theorem mul_mem_one_of_mem_inv {I : FractionalIdeal R⁰ K} {x y : K} (hx : x �
     rw [mul_comm, inv_eq]
     exact mul_one_div_le_one
   exact h (mul_mem_mul hx hy)
+
+/-- A nonzero fractional ideal `I` contains a nonzero element `s` of `R` that also lies in `I⁻¹`,
+that is, with `s I ⊆ R`. -/
+theorem exists_ne_zero_algebraMap_mem_and_mem_inv {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) :
+    ∃ s : R, s ≠ 0 ∧ algebraMap R K s ∈ I ∧ algebraMap R K s ∈ I⁻¹ := by
+  obtain ⟨a, ha0, ha⟩ := exists_ne_zero_mem_isInteger hI
+  obtain ⟨d, hd, hdint⟩ := I.isFractional
+  refine ⟨d * a, mul_ne_zero (nonZeroDivisors.ne_zero hd) ha0, ?_, (mem_inv_iff hI).mpr ?_⟩
+  · rw [map_mul]
+    exact mul_mem_of_mem_one_left (coe_mem_one _ _) ha
+  · intro y hy
+    obtain ⟨b, hb⟩ := hdint y hy
+    rw [map_mul, mul_right_comm, ← Algebra.smul_def, ← hb, ← map_mul]
+    exact coe_mem_one _ _
 
 end FractionalIdeal
 
