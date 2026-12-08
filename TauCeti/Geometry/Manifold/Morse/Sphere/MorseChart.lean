@@ -146,9 +146,9 @@ from `-c` is `‖y‖² / (4 + ‖y‖²)`. -/
 theorem norm_sphereHeightChart_sq (c x : sphere (0 : E) 1) :
     ‖sphereHeightChart (n := n) c x‖ ^ 2 =
       ‖stereographic' n (-c) x‖ ^ 2 / (4 + ‖stereographic' n (-c) x‖ ^ 2) := by
-  rw [sphereHeightChart_apply, OpenPartialHomeomorph.univUnitBall_apply, norm_smul, norm_smul,
-    mul_pow, mul_pow, norm_inv, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, inv_pow, inv_pow,
-    sq_abs, Real.sq_sqrt (by positivity)]
+  simp (disch := positivity) only [sphereHeightChart_apply,
+    OpenPartialHomeomorph.univUnitBall_apply, norm_smul, mul_pow, norm_inv, Real.norm_eq_abs,
+    sq_abs, inv_pow, Real.sq_sqrt]
   have : (0 : ℝ) < 4 + ‖stereographic' n (-c) x‖ ^ 2 := by positivity
   field_simp
   ring
@@ -191,7 +191,7 @@ theorem sum_sphereHeightCoord_sq (z : EuclideanSpace ℝ (Fin n)) :
   norm_num
 
 /-- The dot product of the coordinates is four times the inner product. -/
-theorem sphereHeightCoord_dotProduct (z w : EuclideanSpace ℝ (Fin n)) :
+theorem dotProduct_sphereHeightCoord (z w : EuclideanSpace ℝ (Fin n)) :
     sphereHeightCoord z ⬝ᵥ sphereHeightCoord w = 4 * ⟪z, w⟫ := by
   simp only [dotProduct, sphereHeightCoord_apply]
   rw [← OrthonormalBasis.sum_inner_mul_inner (stdOrthonormalBasis ℝ _) z w, Finset.mul_sum]
@@ -280,9 +280,8 @@ variable {σ : E ≃ₗᵢ[ℝ] E}
 /-- A linear isometry fixing `c` also fixes `-c` as a point of the sphere. -/
 private theorem toLinearIsometry_unitSphereMap_neg (c : sphere (0 : E) 1) (hσ : σ c = c) :
     σ.toLinearIsometry.unitSphereMap (-c) = -c := by
-  apply Subtype.ext
-  rw [LinearIsometry.coe_unitSphereMap_apply, LinearIsometryEquiv.coe_toLinearIsometry,
-    coe_neg_sphere, map_neg, hσ]
+  rw [LinearIsometry.unitSphereMap_neg,
+    show σ.toLinearIsometry.unitSphereMap c = c from Subtype.ext (by simpa using hσ)]
 
 /-- **The chart is equivariant.** A linear isometry `σ` of `E` fixing `c` acts in the chart
 centred at `c` by the linear isometry of `ℝⁿ` by which it acts in the stereographic coordinates
@@ -314,12 +313,10 @@ theorem mfderiv_sphereHeightChart_unitSphereEquiv (c : sphere (0 : E) 1) (hσ : 
     (hA.contMDiffAt (hopen.mem_nhds hx)).mdifferentiableAt (by simp)
   have hσx : σ.unitSphereEquiv x ∈ (sphereHeightChart (n := n) c).source := by
     have hx' : x ≠ -c := by simpa using hx
-    simp only [sphereHeightChart_source, mem_compl_iff, mem_singleton_iff]
-    intro h
-    apply hx'
-    apply Subtype.ext
-    apply σ.injective
-    rw [← LinearIsometryEquiv.coe_unitSphereEquiv_apply, h, coe_neg_sphere, map_neg, hσ]
+    rw [sphereHeightChart_source, mem_compl_iff, mem_singleton_iff,
+      ← toLinearIsometry_unitSphereMap_neg c hσ]
+    exact fun h ↦ hx' (σ.toLinearIsometry.isometry_unitSphereMap.injective
+      (Subtype.ext (by simpa using congrArg Subtype.val h)))
   have hdσx : MDifferentiableAt (𝓡 n) (𝓡 n) (sphereHeightChart c) (σ.unitSphereEquiv x) :=
     (hA.contMDiffAt (hopen.mem_nhds hσx)).mdifferentiableAt (by simp)
   have hdσ : MDifferentiableAt (𝓡 n) (𝓡 n) σ.unitSphereEquiv x :=

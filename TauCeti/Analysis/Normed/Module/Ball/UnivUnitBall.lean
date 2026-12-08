@@ -122,7 +122,8 @@ theorem norm_univUnitBall_le (x : E) : ‖univUnitBall x‖ ≤ 1 :=
 
 /-- `univUnitBall` commutes with linear isometries, since it only rescales by a function of the
 norm. -/
-theorem univUnitBall_linearIsometry_apply (T : E →ₗᵢ[ℝ] E) (x : E) :
+theorem univUnitBall_linearIsometry_apply {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    (T : E →ₗᵢ[ℝ] F) (x : E) :
     univUnitBall (T x) = T (univUnitBall x) := by
   simp [univUnitBall_apply]
 
