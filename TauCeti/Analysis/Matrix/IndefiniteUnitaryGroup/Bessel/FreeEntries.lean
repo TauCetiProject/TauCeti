@@ -125,6 +125,15 @@ theorem _root_.Continuous.matrix_besselEichler {X R : Type*} [TopologicalSpace X
       fromCols_apply_inl, fromCols_apply_inr, fromRows_apply_inl, fromRows_apply_inr,
       conjTranspose_apply] <;> fun_prop
 
+/-- The tuple `e* + e a + x c` depends continuously on `(a, c)`. -/
+@[fun_prop]
+theorem _root_.Continuous.matrix_besselDualCols {X R : Type*} [TopologicalSpace X] [Zero R] [One R]
+    [TopologicalSpace R] {a : X → Matrix (Fin ϱ) (Fin ϱ) R} {c : X → Matrix κ (Fin ϱ) R}
+    (ha : Continuous a) (hc : Continuous c) : Continuous fun x ↦ besselDualCols (a x) (c x) := by
+  refine continuous_matrix ?_
+  rintro (i | (i | ⟨⟩) | i) b <;>
+    simp only [besselDualCols_def, fromRows_apply_inl, fromRows_apply_inr] <;> fun_prop
+
 end Matrix
 
 namespace TauCeti
@@ -237,6 +246,27 @@ theorem besselMuOfFreeCoords_add_conjTranspose (c : BesselFreeCoords ϱ κ) :
   · simp [besselMuOfFreeCoords, h, h.not_gt, hW]
   · simp [besselMuOfFreeCoords, Complex.ext_iff, Complex.conj_eq_iff_im.1 (hW a a)]
   · simp [besselMuOfFreeCoords, h, h.not_gt]
+
+/-- The coordinates `μ` split as the sum of those of the free coordinates `(0, q)`, which are
+skew-Hermitian, and those of `(x, 0)`, which depend only on `ω`. -/
+theorem besselMuOfFreeCoords_mk_eq_add (x : Fin ϱ → κ → ℂ)
+    (q : ({p : Fin ϱ × Fin ϱ // p.1 < p.2} → ℂ) × (Fin ϱ → ℝ)) :
+    besselMuOfFreeCoords (x, q) =
+      besselMuOfFreeCoords ((0 : Fin ϱ → κ → ℂ), q) + besselMuOfFreeCoords (x, 0) := by
+  ext a b
+  simp only [besselMuOfFreeCoords_apply, Matrix.add_apply]
+  split_ifs <;> simp [besselOmegaOfFreeCoords, Matrix.mul_apply] <;> ring
+
+/-- The free coordinates `(0, q)` have `μ = -S` for the skew-Hermitian matrix `S` with entries
+`q₁(a, b)` above the diagonal and `i q₂(a)` on it. -/
+theorem neg_besselMuOfFreeCoords_mk_zero
+    (q : ({p : Fin ϱ × Fin ϱ // p.1 < p.2} → ℂ) × (Fin ϱ → ℝ)) :
+    -besselMuOfFreeCoords ((0 : Fin ϱ → κ → ℂ), q) = Matrix.of fun a b ↦
+        if h : a < b then q.1 ⟨(a, b), h⟩
+        else if h' : b < a then -star (q.1 ⟨(b, a), h'⟩) else Complex.I * q.2 a := by
+  ext a b
+  simp only [besselMuOfFreeCoords_apply, Matrix.neg_apply, of_apply]
+  split_ifs <;> simp [besselOmegaOfFreeCoords, Matrix.mul_apply]
 
 /-- The free entries of the Eichler matrix attached to free coordinates `c` are `c`. -/
 @[simp]
