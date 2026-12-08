@@ -61,13 +61,6 @@ theorem hasExactColimitsOfShape_discrete_of_nat (C : Type*) [Category* C] [Pread
   have := hasExactColimitsOfShape_of_final C (IsFiltered.sequentialFunctor (Finset (Discrete J)))
   exact hasExactColimitsOfShape_discrete_of_hasExactColimitsOfShape_finset_discrete C J
 
-/-- If colimits indexed by `ℕ` exist, so do colimits indexed by a countable filtered category `J`,
-such as `ℤᵒᵖ`, along a final functor `ℕ ⥤ J` (`TauCeti.IsFiltered.exists_final_nat`). -/
-theorem hasColimitsOfShape_of_nat (C : Type*) [Category* C] [HasColimitsOfShape ℕ C]
-    (J : Type*) [Category* J] [CountableCategory J] [IsFiltered J] : HasColimitsOfShape J C :=
-  have ⟨F, _⟩ := TauCeti.IsFiltered.exists_final_nat J
-  Functor.Final.hasColimitsOfShape_of_final F
-
 /-- If colimits indexed by `ℕ` are exact, so are colimits indexed by a countable filtered category
 `J`, such as `ℤᵒᵖ`, along a final functor `ℕ ⥤ J` (`TauCeti.IsFiltered.exists_final_nat`). -/
 theorem hasExactColimitsOfShape_of_nat (C : Type*) [Category* C] [HasFiniteLimits C]

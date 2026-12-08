@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Filtration.Decreasing
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Colim
+import TauCeti.CategoryTheory.Filtered.Countable
 import Mathlib.Basic.Countable.Basic
 import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 import Mathlib.CategoryTheory.Abelian.Refinements
