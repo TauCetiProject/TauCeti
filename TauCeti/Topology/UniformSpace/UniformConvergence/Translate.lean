@@ -92,7 +92,7 @@ tends to `+∞`. -/
 theorem tendstoUniformlyOn_comp_add_const_atTop_iff (c : G) :
     TendstoUniformlyOn (fun s ↦ Φ (s + c)) f atTop S ↔ TendstoUniformlyOn Φ f atTop S := by
   conv_rhs => rw [← (OrderIso.addRight c).map_atTop, tendstoUniformlyOn_map_iff]
-  rfl
+  simp only [OrderIso.addRight_apply]
 
 /-- Shifting the parameter by a constant `c` does not affect uniform convergence as the parameter
 tends to `-∞`. -/
