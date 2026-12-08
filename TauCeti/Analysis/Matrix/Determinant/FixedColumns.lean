@@ -13,6 +13,7 @@ import Mathlib.Tactic.Positivity
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
 import TauCeti.Analysis.Matrix.Determinant.Hadamard
 import TauCeti.LinearAlgebra.Matrix.Determinant.Block.FixedColumns
+import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 
 /-!
 # Determinants with fixed columns over `ℝ` or `ℂ`: factorisation with norm bounds
@@ -122,11 +123,12 @@ theorem exists_det_fromCols_submatrix_eq_mul_det_and_norm_sq_le (e : L ≃ a ⊕
       _ = Zᴴ * Z := by
         rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Qᴴ, hQ_unit, Matrix.one_mul]
     have h_normU : ‖Uᴴ.det‖ ^ 2 = 1 := by
-      rw [← re_det_conjTranspose_mul_self, conjTranspose_conjTranspose, hUU, det_one,
-        RCLike.one_re]
+      have h := det_conjTranspose_mul_self Uᴴ
+      rw [conjTranspose_conjTranspose, hUU, det_one] at h
+      exact_mod_cast h.symm
     calc ‖Uᴴ.det * (Q.toRows₂ * Z).det‖ ^ 2 = ‖(Q.toRows₂ * Z).det‖ ^ 2 := by
           rw [norm_mul, mul_pow, h_normU, one_mul]
-      _ = RCLike.re (Zᴴ * Z).det := by rw [← h_gram, re_det_conjTranspose_mul_self]
+      _ = RCLike.re (Zᴴ * Z).det := by rw [← h_gram, det_conjTranspose_mul_self, RCLike.ofReal_re]
       _ ≤ _ := re_det_conjTranspose_mul_self_le_prod Z
 
 /-- Over `ℝ` or `ℂ`, the determinant of `((0; X) | Z)`, with variable columns `X` supported on the

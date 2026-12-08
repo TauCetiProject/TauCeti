@@ -13,14 +13,13 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 /-!
 # Hadamard's inequality for `Zᴴ * Z`
 
-Over `𝕜 = ℝ` or `ℂ`, the real part of `det (Mᴴ * M)` for a square matrix `M` is `‖det M‖ ^ 2`, and
-for a rectangular matrix `Z` the real part of `det (Zᴴ * Z)` is at most the product of the squared
-column norms of `Z`. The bound is `Matrix.PosSemidef.re_det_le_prod_re_diag` applied to the
-positive-semidefinite matrix `Zᴴ * Z`, whose diagonal entries are those squared column norms.
+Over `𝕜 = ℝ` or `ℂ`, for a rectangular matrix `Z` the real part of `det (Zᴴ * Z)` is at most the
+product of the squared column norms of `Z`. The bound is `Matrix.PosSemidef.re_det_le_prod_re_diag`
+applied to the positive-semidefinite matrix `Zᴴ * Z`, whose diagonal entries are those squared
+column norms.
 
 ## Main results
 
-* `Matrix.re_det_conjTranspose_mul_self`: `re (det (Mᴴ * M)) = ‖det M‖ ^ 2`.
 * `Matrix.re_det_conjTranspose_mul_self_le_prod`: Hadamard's inequality
   `re (det (Zᴴ * Z)) ≤ ∏ j, ∑ i, ‖Z i j‖ ^ 2`.
 
@@ -40,12 +39,6 @@ open scoped ComplexOrder
 namespace Matrix
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- Over `ℝ` or `ℂ`, the real part of `det (Mᴴ * M)` is `‖det M‖ ^ 2`. -/
-theorem re_det_conjTranspose_mul_self {n : Type*} [Fintype n] [DecidableEq n]
-    (M : Matrix n n 𝕜) : RCLike.re (Mᴴ * M).det = ‖M.det‖ ^ 2 := by
-  rw [det_mul, det_conjTranspose, RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow,
-    RCLike.ofReal_re]
 
 /-- **Hadamard's inequality** for `Zᴴ * Z`: the real part of its determinant is at most the
 product over the columns of `Z` of their squared norms. -/
