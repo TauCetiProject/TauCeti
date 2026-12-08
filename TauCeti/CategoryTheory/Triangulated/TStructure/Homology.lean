@@ -35,8 +35,10 @@ general case to these two. Along the way, `H⁰` inverts the truncation morphism
 * `CategoryTheory.Triangulated.TStructure.mono_homologyZero_map_mor₁_of_isGE`: for a
   distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `Z` in `t.ge 0`, the morphism `H⁰ X ⟶ H⁰ Y` is
   a monomorphism.
-* `CategoryTheory.Triangulated.TStructure.isIso_homologyZero_map_of_isIso_truncLE_map`:
-  `t.homologyZero` inverts the morphisms which `t.truncLE 0` inverts.
+* `CategoryTheory.Triangulated.TStructure.isIso_homologyZero_map_of_isIso_truncLE_map` and
+  `CategoryTheory.Triangulated.TStructure.isIso_homologyZero_map_of_isIso_truncGE_map`:
+  `t.homologyZero` inverts the morphisms which `t.truncLE 0` (resp., when `C` satisfies the
+  octahedral axiom, `t.truncGE 0`) inverts.
 
 ## References
 
@@ -101,14 +103,17 @@ instance : t.homologyZero.Additive := by
   dsimp only [homologyZero]
   infer_instance
 
+/-- `t.homologyZero` inverts exactly the morphisms which `t.truncGELE 0 0` inverts. -/
+lemma isIso_homologyZero_map_iff {X Y : C} (f : X ⟶ Y) :
+    IsIso (t.homologyZero.map f) ↔ IsIso ((t.truncGELE 0 0).map f) :=
+  (isIso_iff_of_reflects_iso _ t.heart.ι).symm.trans
+    (NatIso.isIso_map_iff t.homologyZeroCompHeartιIso f)
+
 /-- `t.homologyZero` inverts every morphism which `t.truncLE 0` inverts. -/
 lemma isIso_homologyZero_map_of_isIso_truncLE_map {X Y : C} (f : X ⟶ Y)
     [IsIso ((t.truncLE 0).map f)] : IsIso (t.homologyZero.map f) := by
-  -- The image of `t.homologyZero.map f` in `C` is `(t.truncGELE 0 0).map f` by `rfl`
-  -- (`ObjectProperty.ι_obj_lift_map`).
-  have : IsIso (t.heart.ι.map (t.homologyZero.map f)) :=
-    inferInstanceAs (IsIso ((t.truncGE 0).map ((t.truncLE 0).map f)))
-  exact isIso_of_fully_faithful t.heart.ι _
+  rw [isIso_homologyZero_map_iff, Functor.comp_map]
+  infer_instance
 
 section Homological
 
@@ -118,15 +123,15 @@ instance isIso_homologyZero_map_truncLEι_app (X : C) :
     IsIso (t.homologyZero.map ((t.truncLEι 0).app X)) :=
   t.isIso_homologyZero_map_of_isIso_truncLE_map _
 
+/-- `t.homologyZero` inverts every morphism which `t.truncGE 0` inverts. -/
+lemma isIso_homologyZero_map_of_isIso_truncGE_map {X Y : C} (f : X ⟶ Y)
+    [IsIso ((t.truncGE 0).map f)] : IsIso (t.homologyZero.map f) := by
+  rw [isIso_homologyZero_map_iff, NatIso.isIso_map_iff (t.truncGELEIsoLEGE 0 0), Functor.comp_map]
+  infer_instance
+
 instance isIso_homologyZero_map_truncGEπ_app (X : C) :
-    IsIso (t.homologyZero.map ((t.truncGEπ 0).app X)) := by
-  have : IsIso ((t.truncGELE 0 0).map ((t.truncGEπ 0).app X)) := by
-    rw [NatIso.isIso_map_iff (t.truncGELEIsoLEGE 0 0)]
-    dsimp only [Functor.comp_map]
-    infer_instance
-  -- As above, the image of `t.homologyZero.map g` in `C` is `(t.truncGELE 0 0).map g` by `rfl`.
-  have : IsIso (t.heart.ι.map (t.homologyZero.map ((t.truncGEπ 0).app X))) := this
-  exact isIso_of_fully_faithful t.heart.ι _
+    IsIso (t.homologyZero.map ((t.truncGEπ 0).app X)) :=
+  t.isIso_homologyZero_map_of_isIso_truncGE_map _
 
 /-- The case of `mono_homologyZero_map_mor₁_of_isGE` where all three vertices are `≥ 0`: then
 `t.homologyZero` agrees with `t.truncLE 0`, and morphisms from an object of the heart to
