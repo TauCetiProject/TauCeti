@@ -46,7 +46,7 @@ variable (M : Type v) [AddCommGroup M] [Module R M]
 /-- Integration in the last variable of a Hochschild cochain, with the sign for a
 degree-lowering homotopy. -/
 def signedContractLast (I : H →ₗ[R] R) (n : ℕ) :
-    cochains R H M (n + 1) →ₗ[R] cochains R H M n :=
+    hochschildCochains R H M (n + 1) →ₗ[R] hochschildCochains R H M n :=
   (-1 : R) ^ (n + 1) • LinearMap.tensorComponent I
 
 /-- The contraction is the last tensor component scaled by the cochain sign. -/
@@ -57,7 +57,7 @@ theorem signedContractLast_def (I : H →ₗ[R] R) (n : ℕ) :
 
 /-- The signed integral sends `x ⊗ a` to the scalar multiple `(-1)^(n + 1) I(a) x`. -/
 @[simp]
-theorem signedContractLast_tmul (I : H →ₗ[R] R) (n : ℕ) (x : cochains R H M n) (a : H) :
+theorem signedContractLast_tmul (I : H →ₗ[R] R) (n : ℕ) (x : hochschildCochains R H M n) (a : H) :
     signedContractLast M I n (x ⊗ₜ[R] a) = (-1 : R) ^ (n + 1) • (I a • x) := by
   simp [signedContractLast]
 
@@ -67,7 +67,8 @@ variable [Comodule R H M]
 -- Index this rule independently of the dependent cochain types in the coercions.
 @[simp]
 theorem signedContractLast_cochainsMap {N : Type v} [AddCommGroup N] [Module R N]
-    [Comodule R H N] (f : Hom R H M N) (I : H →ₗ[R] R) (n : ℕ) (z : cochains R H M (n + 1)) :
+    [Comodule R H N] (f : Hom R H M N) (I : H →ₗ[R] R) (n : ℕ)
+    (z : hochschildCochains R H M (n + 1)) :
     DFunLike.coe (F := no_index _) (α := no_index _) (signedContractLast N I n)
         (DFunLike.coe (F := no_index _) (α := no_index _) (cochainsMap f (n + 1)) z) =
       cochainsMap f n (signedContractLast M I n z) := by
@@ -89,7 +90,7 @@ theorem signedContractLast_d_zero (I : H →ₗ[R] R) (m : M) :
 /-- In positive degrees, integrating a coboundary and differentiating the integral sum to
 multiplication by the mass of the integral. The normalization `I 1 = 1` gives a contraction. -/
 theorem signedContractLast_d_add_d_signedContractLast {I : H →ₗ[R] R}
-    (hI : I.IsLeftInvariantIntegral) (n : ℕ) (z : cochains R H M (n + 1)) :
+    (hI : I.IsLeftInvariantIntegral) (n : ℕ) (z : hochschildCochains R H M (n + 1)) :
     signedContractLast M I (n + 1) (d R H M (n + 1) z) +
       d R H M n (signedContractLast M I n z) = I 1 • z := by
   have hcointegral := LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI
@@ -106,7 +107,7 @@ theorem signedContractLast_d_add_d_signedContractLast {I : H →ₗ[R] R}
 /-- Integrating a cocycle gives a primitive of its multiple by `I 1`. For a normalized
 integral this is a primitive of the original cocycle. -/
 theorem d_signedContractLast_of_cocycle {I : H →ₗ[R] R} (hI : I.IsLeftInvariantIntegral)
-    (n : ℕ) {z : cochains R H M (n + 1)} (hz : d R H M (n + 1) z = 0) :
+    (n : ℕ) {z : hochschildCochains R H M (n + 1)} (hz : d R H M (n + 1) z = 0) :
     d R H M n (signedContractLast M I n z) = I 1 • z := by
   simpa [hz] using signedContractLast_d_add_d_signedContractLast M hI n z
 
@@ -177,7 +178,7 @@ def homotopyEquivFixed {I : H →ₗ[R] R} (hI : I.IsLeftInvariantIntegral) (h1 
       simp only [HomologicalComplex.sub_f_apply, HomologicalComplex.id_f, HomologicalComplex.comp_f,
         fixedProjection, CochainComplex.toSingle₀Equiv_symm_apply_f_succ, Limits.zero_comp,
         sub_zero, cochainComplex_d_succ]
-      suffices hsucc : 𝟙 (ModuleCat.of R (cochains R H M (n + 1))) =
+      suffices hsucc : 𝟙 (ModuleCat.of R (hochschildCochains R H M (n + 1))) =
           ModuleCat.ofHom (d R H M (n + 1)) ≫ ModuleCat.ofHom (signedContractLast M I (n + 1)) +
             ModuleCat.ofHom (signedContractLast M I n) ≫ ModuleCat.ofHom (d R H M n) from hsucc
       refine ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_)
@@ -291,7 +292,7 @@ positive-degree cocycle of a linearly reductive bialgebra. -/
 theorem d_signedContractLast_sweedlerIntegral_of_cocycle {k : Type u} [Field k]
     {H : Type v} [Ring H] [Bialgebra k H] (hH : IsLinearlyReductive.{u, v, u} k H)
     (M : Type v) [AddCommGroup M] [Module k M] [Comodule k H M] (n : ℕ)
-    {z : cochains k H M (n + 1)} (hz : d k H M (n + 1) z = 0) :
+    {z : Comodule.hochschildCochains k H M (n + 1)} (hz : d k H M (n + 1) z = 0) :
     d k H M n (signedContractLast M (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
       n z) = z := by
   simpa using d_signedContractLast_of_cocycle M

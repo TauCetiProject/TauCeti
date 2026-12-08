@@ -111,7 +111,8 @@ theorem cochainsMap_exact {f : Hom R H M₁ M₂} {g : Hom R H M₂ M₃} (hfg :
 /-- For an injective comodule morphism `f : M₁ → M₂` over a flat `H`, an `(i + 1)`-cochain `x` of
 `M₁` whose image in `M₂` is the differential of an `i`-cochain is a cocycle. -/
 theorem d_eq_zero_of_cochainsMap_eq_d [Module.Flat R H] {f : Hom R H M₁ M₂}
-    (hf : Function.Injective f) {i : ℕ} {y : cochains R H M₂ i} {x : cochains R H M₁ (i + 1)}
+    (hf : Function.Injective f) {i : ℕ} {y : hochschildCochains R H M₂ i}
+    {x : hochschildCochains R H M₁ (i + 1)}
     (hx : cochainsMap f (i + 1) x = d R H M₂ i y) :
     d R H M₁ (i + 1) x = 0 := by
   apply cochainsMap_injective hf (i + 2)
@@ -280,9 +281,9 @@ include hX
 comodules, `z` an `i`-cocycle of `M₃`, `y` an `i`-cochain of `M₂` lifting `z`, and `x` an
 `(i + 1)`-cochain of `M₁` whose image is the differential of `y`. Then `x` is a cocycle, and the
 connecting map sends the class of `z` to the class of `x`. -/
-theorem δ_apply {i : ℕ} (z : cochains R H X.X₃ i) (hz : d R H X.X₃ i z = 0)
-    (y : cochains R H X.X₂ i) (hy : cochainsMap X.g i y = z)
-    (x : cochains R H X.X₁ (i + 1)) (hx : cochainsMap X.f (i + 1) x = d R H X.X₂ i y) :
+theorem δ_apply {i : ℕ} (z : hochschildCochains R H X.X₃ i) (hz : d R H X.X₃ i z = 0)
+    (y : hochschildCochains R H X.X₂ i) (hy : cochainsMap X.g i y = z)
+    (x : hochschildCochains R H X.X₁ (i + 1)) (hx : cochainsMap X.f (i + 1) x = d R H X.X₂ i y) :
     (δ hX i (i + 1) rfl).hom (((cochainComplex R H X.X₃).homologyπ i).hom (cocyclesMk z hz)) =
       ((cochainComplex R H X.X₁).homologyπ (i + 1)).hom
         (cocyclesMk x (d_eq_zero_of_cochainsMap_eq_d hX.comoduleCat_injective_f hx)) := by
