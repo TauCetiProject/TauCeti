@@ -550,6 +550,12 @@ noncomputable def glueAlphaNext : Perm (Point₁ ⊕ Point₂) :=
   have := H₁.finite_arc
   (glueAlphaNodeNext H₁ H₂).firstReturnInl
 
+/-- The successor along the glued `α`-circles is the first return of
+`TauCeti.BorderedHeegaardRegionSystem.glueAlphaNodeNext` to the intersection points. -/
+theorem glueAlphaNext_def [Finite Arc] :
+    glueAlphaNext H₁ H₂ = (glueAlphaNodeNext H₁ H₂).firstReturnInl := by
+  rw [glueAlphaNext]
+
 variable {H₁ H₂}
 
 /-- Along an `α`-curve of `H₁`, the glued `α`-circle continues as in `H₁` as long as it meets
