@@ -34,6 +34,13 @@ section Monoid
 
 variable {M : Type*} [Monoid M] {n : ℕ}
 
+/-- Congruent exponents modulo the monoid exponent give the same power of a conjugacy class. -/
+theorem pow_eq_pow_of_modEq (C : ConjClasses M) {a b : ℕ}
+    (h : a ≡ b [MOD Monoid.exponent M]) : C ^ a = C ^ b := by
+  obtain ⟨g, rfl⟩ := exists_rep C
+  simpa only [mk_pow] using congrArg ConjClasses.mk
+    (_root_.pow_eq_pow_of_modEq h (Monoid.pow_exponent_eq_one g))
+
 /-- **Powering by `n` permutes the conjugacy classes** when `n` is coprime to the exponent. -/
 noncomputable def powEquiv (hn : (Monoid.exponent M).Coprime n) :
     ConjClasses M ≃ ConjClasses M :=
