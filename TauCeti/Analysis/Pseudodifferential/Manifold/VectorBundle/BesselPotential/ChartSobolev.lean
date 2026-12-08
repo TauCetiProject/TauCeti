@@ -61,9 +61,10 @@ on `V` with real part `bⱼ` (`StrongDual.extendRCLike`).
   multiplied by the cutoff `χᵢ`, gives the localizations. The image lies in the closed subspace
   `H^s(P)` because the image of every smooth section does.
 * **From `H^s(P)` to `H^s(M; E)`.** The slot `(i, j)` is pulled back from the chart along the smooth
-  section `χᵢ t_{αᵢ}⁻¹ wⱼ` (`TauCeti.sectionChartSobolevPullback`), where `(wⱼ)` is the basis of
-  `V` dual to the covectors `(bⱼ)` (`Module.Basis.dualBasis`). On the localizations of a smooth
-  section `u` the sum of these pullbacks is `∑ᵢ χᵢ² u = u`.
+  section `χᵢ t_{αᵢ}⁻¹ wⱼ` (`TauCeti.sectionChartSobolevPullback`), where the vectors `wⱼ` of `V`
+  are dual to the covectors `(bⱼ)` (`Module.Basis.predualVector`), so that `∑ⱼ bⱼ(v) wⱼ = v`
+  (`Module.Basis.sum_apply_smul_predualVector`). On the localizations of a smooth section `u` the
+  sum of these pullbacks is `∑ᵢ χᵢ² u = u`.
 
 ## Main definitions
 
@@ -111,25 +112,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 local notation "haarFactor" =>
   (Measure.addHaarScalarFactor (Module.Basis.addHaar (Module.finBasis ℝ (CoordinateSpace n)))
     volume : ℝ)
-
-/-! ### The basis of `V` dual to the fixed basis of `V →L[ℝ] ℝ` -/
-
-variable (V) in
-/-- The basis of `V` dual to the fixed basis of `V →L[ℝ] ℝ`. -/
-private def dualFrame : Module.Basis (Fin (Module.finrank ℝ (V →L[ℝ] ℝ))) ℝ V :=
-  ((Module.finBasis ℝ (V →L[ℝ] ℝ)).map
-    LinearMap.toContinuousLinearMap.symm).dualBasis.map (Module.evalEquiv ℝ V).symm
-
-/-- The coordinates of `v` in `dualFrame V` are the values at `v` of the fixed basis of
-`V →L[ℝ] ℝ`. -/
-private theorem dualFrame_repr (v : V) (j : Fin (Module.finrank ℝ (V →L[ℝ] ℝ))) :
-    (dualFrame V).repr v j = Module.finBasis ℝ (V →L[ℝ] ℝ) j v := by
-  simp [dualFrame]
-
-private theorem sum_smul_dualFrame (v : V) :
-    ∑ j, Module.finBasis ℝ (V →L[ℝ] ℝ) j v • dualFrame V j = v := by
-  simp_rw [← dualFrame_repr]
-  exact (dualFrame V).sum_repr v
 
 /-! ### A square chart partition in preferred charts -/
 
@@ -437,7 +419,7 @@ private def frameSection (P : PreferredPartition n M V E)
     (i : Fin P.m) (j : Fin (Module.finrank ℝ (V →L[ℝ] ℝ))) :
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ :=
   (trivializationAt V E (P.center i)).cutoffFrameSection (P.A.cutoff i)
-    (P.tsupport_cutoff_subset_baseSet i) (dualFrame V j)
+    (P.tsupport_cutoff_subset_baseSet i) ((Module.finBasis ℝ (V →L[ℝ] ℝ)).predualVector j)
 
 variable (he ψ t ρ hρ b) in
 /-- The inverse comparison map `H^s(P) → H^s(M; E)`: the sum over the slots `(i, j)` of the
@@ -451,18 +433,6 @@ private def ofSobolev (P : PreferredPartition n M V E) (s : ℝ) :
         PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin P.m × Fin (Module.finrank ℝ (V →L[ℝ] ℝ)) ↦
           H^{s}(CoordinateSpace n, ℂ)) k
 
-omit [T2Space M] [CompactSpace M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- A real scalar passes through the complex-linear inverse of a trivialization of `E`, the fibres
-of `E` being real and complex vector spaces separately. -/
-private theorem real_smul_symmL_apply {α x : M} (hx : x ∈ (trivializationAt V E α).baseSet)
-    (r : ℝ) (v : V) :
-    r • (trivializationAt V E α).symmL ℂ x v =
-      (trivializationAt V E α).symmL ℂ x ((r : ℂ) • v) := by
-  rw [Trivialization.symmL_apply (R := ℂ) _ hx, Trivialization.symmL_apply (R := ℂ) _ hx,
-    ← Trivialization.symmL_apply (R := ℝ) _ hx, ← Trivialization.symmL_apply (R := ℝ) _ hx,
-    ← map_smul, Complex.coe_smul]
-
 omit [CompactSpace M] in
 /-- In the slot `(i, j)`, the pullback of the localization of a smooth section `u` along the frame
 section is `χᵢ² tᵢ⁻¹ (bⱼ(tᵢ u) wⱼ)`. -/
@@ -474,7 +444,7 @@ private theorem pullback_smul_frameSection_apply (P : PreferredPartition n M V E
           P.frameSection i j) x =
       ((P.A.cutoff i x : ℂ) ^ 2) • (trivializationAt V E (P.center i)).symmL ℂ x
         ((Module.finBasis ℝ (V →L[ℝ] ℝ) j (trivializationAt V E (P.center i) ⟨x, u x⟩).2 : ℂ) •
-          dualFrame V j) := by
+          (Module.finBasis ℝ (V →L[ℝ] ℝ)).predualVector j) := by
   rw [ContMDiffSection.smul_apply_of_normedAlgebra, frameSection,
     Bundle.Trivialization.cutoffFrameSection_apply]
   by_cases hx : P.A.cutoff i x = 0
@@ -488,7 +458,8 @@ private theorem pullback_smul_frameSection_apply (P : PreferredPartition n M V E
     exact ⟨x, hxs, rfl⟩
   rw [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem _ _ _ hxc, P.θ_eq_one i _ hcx,
     one_smul, ContMDiffMap.coe_ofContDiff, P.localSchwartz_chart_apply i j u hxs,
-    ← Trivialization.symmL_apply (R := ℂ) _ hxb, real_smul_symmL_apply hxb]
+    ← Trivialization.symmL_apply (R := ℂ) _ hxb, ← Trivialization.symmL_apply_smul _ hxb,
+    ← Complex.coe_smul]
   simp only [map_smul, smul_smul]
   congr 1
   ring
@@ -505,7 +476,7 @@ private theorem sum_pullback_smul_frameSection (P : PreferredPartition n M V E)
   ext x
   rw [ContMDiffSection.coe_sum, Finset.sum_apply, Fintype.sum_prod_type]
   simp_rw [pullback_smul_frameSection_apply, ← Finset.smul_sum,
-    ← map_sum, Complex.coe_smul, sum_smul_dualFrame]
+    ← map_sum, Complex.coe_smul, Module.Basis.sum_apply_smul_predualVector]
   have hi (i : Fin P.m) : ((P.A.cutoff i x : ℂ) ^ 2) • (trivializationAt V E (P.center i)).symmL ℂ x
       (trivializationAt V E (P.center i) ⟨x, u x⟩).2 = ((P.A.cutoff i x ^ 2 : ℝ) : ℂ) • u x := by
     by_cases hx : P.A.cutoff i x = 0

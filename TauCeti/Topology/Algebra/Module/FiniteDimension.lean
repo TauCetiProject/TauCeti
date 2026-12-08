@@ -41,7 +41,8 @@ continuous, the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E
 `ContinuousLinearMap.dual_finrank_eq`.
 For a basis `b` of the continuous dual, `Module.Basis.predualVector` represents coordinate `i`
 as evaluation at a primal vector (`Module.Basis.apply_predualVector`), through the inverse
-double-dual evaluation map.
+double-dual evaluation map. Every vector `v` is the combination `∑ᵢ bᵢ(v) • b.predualVector i` of
+these vectors (`Module.Basis.sum_apply_smul_predualVector`).
 
 A continuous linear map into a finite-dimensional Hausdorff topological vector space, from a space
 of the same `finrank`, is invertible as soon as it is injective
@@ -231,6 +232,21 @@ theorem apply_predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) (�
     LinearMap.toContinuousLinearMap_coe, Basis.coord_apply, ContinuousLinearMap.coe_coe] using
     Module.apply_evalEquiv_symm_apply 𝕜 F ℓ.toLinearMap
       ((b.coord i).comp LinearMap.toContinuousLinearMap.toLinearMap)
+
+/-- **Reconstruction from a basis of the continuous dual.** A vector is the combination of the
+primal coordinate vectors with the values at it of the basis functionals. -/
+theorem sum_apply_smul_predualVector [Fintype ι] (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (v : F) :
+    ∑ i, b i v • b.predualVector i = v := by
+  classical
+  let w := (b.map LinearMap.toContinuousLinearMap.symm).dualBasis.map (Module.evalEquiv 𝕜 F).symm
+  have hw (i : ι) : w i = b.predualVector i := by
+    simp only [w, predualVector, Basis.map_apply]
+    congr 1
+    ext f
+    simp
+  have hrepr (i : ι) : w.repr v i = b i v := by
+    simp [w]
+  simpa only [hrepr, hw] using w.sum_repr v
 
 end Module.Basis
 
