@@ -165,12 +165,13 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R
 on a free module identifies `M` with its dual, then `Q ⊥ -Q` is isometric to the hyperbolic form
 `(f, x) ↦ f x` on `Module.Dual R M × M`.
 
-Choose a bilinear form `B` with `B x x = Q x`, which exists on a free module even when `2` is not
-invertible. The isometry sends `(u, w)` to `(polar Q w + B (u - w), u - w)`. When `2` is
-invertible, `QuadraticForm.toDualProd` is the isometry obtained from `B = associated Q`. -/
+This generalizes `QuadraticForm.toDualProd`, which needs `2` to be invertible. -/
 theorem prod_neg_equivalent_dualProd {Q : QuadraticForm R M}
     (hQ : Function.Bijective Q.polarBilin) :
     (Q.prod (-Q)).Equivalent (dualProd R M) := by
+  -- Choose a bilinear form `B` with `B x x = Q x`, which exists on a free module even when `2` is
+  -- not invertible. The isometry sends `(u, w)` to `(polar Q w + B (u - w), u - w)`; when `2` is
+  -- invertible, `QuadraticForm.toDualProd` is the isometry obtained from `B = associated Q`.
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
   let d : M × M →ₗ[R] M := LinearMap.fst R M M - LinearMap.snd R M M
   let φ : M × M →ₗ[R] Module.Dual R M × M :=
