@@ -70,10 +70,6 @@ theorem of_commute (h : Commute a x) : CommuteOrNeg a x :=
 theorem of_semiconjBy (h : SemiconjBy a x (-x)) : CommuteOrNeg a x :=
   Or.inr h
 
-/-- Eliminate commutation up to a sign into its two alternatives. -/
-theorem out (h : CommuteOrNeg a x) : Commute a x ∨ SemiconjBy a x (-x) :=
-  h
-
 /-- Every element commutes or anticommutes with itself. -/
 @[refl, simp]
 theorem refl (a : M) : CommuteOrNeg a a :=

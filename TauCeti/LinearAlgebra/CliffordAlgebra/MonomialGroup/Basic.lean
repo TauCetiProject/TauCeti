@@ -383,7 +383,7 @@ lemma monomialGroup_val_eq_or_neg_of_isConj
   have hcv : (c : (CliffordAlgebra Q)ˣ) * u = (w : (CliffordAlgebra Q)ˣ) * c := by
     simpa [mul_assoc] using hmul
   have hcu := monomialGroup_commuteOrNeg v hv c u
-  rcases TauCeti.CommuteOrNeg.out hcu with hcu | hcu
+  rcases TauCeti.commuteOrNeg_iff.mp hcu with hcu | hcu
   · left
     have hcancel : (w : (CliffordAlgebra Q)ˣ) * c = (u : (CliffordAlgebra Q)ˣ) * c :=
       hcv.symm.trans hcu.eq
@@ -403,7 +403,7 @@ pairwise orthogonal generators commute or anticommute, so their commutator is `1
 theorem inv_mul_mul_comm_mem_monomialGroupSign
     (hv : ∀ i j, i ≠ j → Q.IsOrtho (v i) (v j)) (c u : monomialGroup Q v) :
     (c * u)⁻¹ * (u * c) ∈ monomialGroupSign Q v := by
-  rcases (monomialGroup_commuteOrNeg v hv c u).out with h | h
+  rcases TauCeti.commuteOrNeg_iff.mp (monomialGroup_commuteOrNeg v hv c u) with h | h
   · refine (mem_monomialGroupSign_iff v).mpr (Or.inl ?_)
     rw [inv_mul_eq_one]
     exact Subtype.ext h.eq
@@ -451,7 +451,8 @@ theorem mul_self_mem_monomialGroupSign (hv : ∀ i j, i ≠ j → Q.IsOrtho (v i
     | one => simp
     | mul x y hx hy ihx ihy =>
       have e : x * y * (x * y) = x * x * (y * y) ∨ x * y * (x * y) = -(x * x * (y * y)) := by
-        rcases (monomialGroup_commuteOrNeg v hv ⟨x, hx⟩ ⟨y, hy⟩).out with h | h
+        rcases TauCeti.commuteOrNeg_iff.mp
+            (monomialGroup_commuteOrNeg v hv ⟨x, hx⟩ ⟨y, hy⟩) with h | h
         · have h' : y * x = x * y := h.eq.symm
           left
           rw [mul_assoc, ← mul_assoc y, h']
@@ -785,7 +786,7 @@ theorem monomialGroup_isConj_iff_of_notMem_center
   · rw [Subtype.ext hw]
   · obtain ⟨g, hg⟩ : ∃ g, g * u ≠ u * g := by
       simpa [Subgroup.mem_center_iff] using hu
-    rcases (monomialGroup_commuteOrNeg v hv g u).out with hc | hc
+    rcases TauCeti.commuteOrNeg_iff.mp (monomialGroup_commuteOrNeg v hv g u) with hc | hc
     · exact (hg (Subtype.ext hc.eq)).elim
     · refine isConj_iff.mpr ⟨g, Subtype.ext ?_⟩
       simp only [Subgroup.coe_mul, Subgroup.coe_inv, hw, hc.eq, neg_mul, mul_inv_cancel_right]
@@ -811,7 +812,7 @@ theorem natCard_carrier_monomialGroup_of_notMem_center
       simp only [Subgroup.coe_mul, ε, coe_monomialGroupEpsilon, neg_one_mul] at h'
       exact h'.symm
     refine hu (Subgroup.mem_center_iff.mpr fun g ↦ Subtype.ext ?_)
-    rcases (monomialGroup_commuteOrNeg v hv g u).out with hc | hc
+    rcases TauCeti.commuteOrNeg_iff.mp (monomialGroup_commuteOrNeg v hv g u) with hc | hc
     · exact hc.eq
     · simpa only [Subgroup.coe_mul, hneg] using hc.eq
   rw [hcarrier, Nat.card_coe_set_eq, Set.ncard_pair hne]
