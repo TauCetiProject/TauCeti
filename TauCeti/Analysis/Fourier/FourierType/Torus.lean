@@ -59,9 +59,10 @@ Euclidean Fourier transform, in both directions.
 * `TauCeti.TorusBound.fourierBound`: conversely, for conjugate exponents `p < ∞` and `q`, a torus
   bound `A` is a Fourier bound on `ℝᵈ` with the same constant, so `F_d(X) ≤ F_{𝕋ᵈ}(X)`. For `f` in
   `L¹ ∩ Lᵖ(ℝᵈ; X)` and `R > 0`, rescale the restriction of `f` to the cube `[-R/2, R/2]ᵈ` to a
-  function on the unit torus. Its Fourier coefficients are `R⁻ᵈ` times the samples
-  `𝓕 f_R (n / R)` of the Fourier transform of the cut-off function `f_R`, and its `Lᵖ` norm is at
-  most `R^(-d/p) ‖f‖_p`.
+  function on the unit torus. Its `n`-th Fourier coefficient is `R⁻ᵈ` times the sample
+  `𝓕 f_R (n / R)` of the Fourier transform of the cut-off function `f_R`, multiplied by the
+  unimodular phase `𝐞 (-⟪(1/2, …, 1/2), n⟫)`, so its norm is `R⁻ᵈ ‖𝓕 f_R (n / R)‖`; its `Lᵖ`
+  norm is at most `R^(-d/p) ‖f‖_p`.
   For conjugate exponents the powers of `R` cancel, so the torus bound bounds the `L^q` norm of the
   step function equal to `𝓕 f_R (n / R)` on the cell `∏ᵢ [nᵢ / R, (nᵢ + 1) / R)` by `A ‖f‖_p`.
   As `R → ∞` these step functions converge pointwise to `𝓕 f`, and Fatou's lemma gives
