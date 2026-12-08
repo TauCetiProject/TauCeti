@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ModuleCat.HomotopyEquiv
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.Reduction
 
@@ -157,6 +158,9 @@ chain complex of `B` is homotopy equivalent to the Bott complex
 `TauCeti.BottChainData.fourComponentSphereComplex` of the finite model. -/
 noncomputable def fourComponentSphereReductionHomotopyEquiv :
     HomotopyEquiv (B.chainComplex hboundary hpushforward) (fourComponentSphereComplex R) :=
+  -- `fourComponentSphereComplex R` is the Bott chain complex of the finite model by definition
+  -- (`fourComponentSphereComplex_def`; it is `@[expose]`), so it is the target of
+  -- `reductionHomotopyEquivOfTransferEq`, and its chains are those of the finite model.
   B.reductionHomotopyEquivOfTransferEq c B.emitValue
     (B.pushforward_eq_zero_of_emitValue_le (B.receive_or_emit_eq_zero hreceive hemit))
     hboundary hpushforward hincl hproj hhomotopy
@@ -206,8 +210,7 @@ theorem fourComponentSphereReductionHomologyTwoEquiv_moduleCatKerHomologyClass
       (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj
         (z.val : B.totalDegree S 2).val highCircle 1 := by
   rw [fourComponentSphereReductionHomologyTwoEquiv, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomotopyEquiv.toHomologyIso_toLinearEquiv_moduleCatKerHomologyClass,
     fourComponentSphereHomologyTwoEquiv_moduleCatKerHomologyClass]
   exact congrFun (congrFun (B.fourComponentSphereReductionHomotopyEquiv_hom_f_apply c hrank hdim
     hreceive hemit hcomp hboundary hpushforward hincl hproj hhomotopy 2 z.val) highCircle) 1
@@ -235,8 +238,7 @@ theorem fourComponentSphereReductionHomologyZeroEquiv_moduleCatKerHomologyClass
         (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj
           (z.val : B.totalDegree S 0).val northPole 0 := by
   rw [fourComponentSphereReductionHomologyZeroEquiv, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomotopyEquiv.toHomologyIso_toLinearEquiv_moduleCatKerHomologyClass,
     fourComponentSphereHomologyZeroEquiv_moduleCatKerHomologyClass]
   have h := B.fourComponentSphereReductionHomotopyEquiv_hom_f_apply c hrank hdim hreceive hemit
     hcomp hboundary hpushforward hincl hproj hhomotopy 0 z.val

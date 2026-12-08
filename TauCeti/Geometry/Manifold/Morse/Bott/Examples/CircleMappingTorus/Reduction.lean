@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ModuleCat.HomotopyEquiv
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.CircleMappingTorus.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.Reduction
 
@@ -182,6 +183,9 @@ one, the Bott chain complex of `B` is homotopy equivalent to the Bott complex
 `TauCeti.BottChainData.circleMappingTorusComplex` of the finite model. -/
 noncomputable def circleMappingTorusReductionHomotopyEquiv :
     HomotopyEquiv (B.chainComplex hboundary hpushforward) (circleMappingTorusComplex R u) :=
+  -- `circleMappingTorusComplex R u` is the Bott chain complex of the finite model by definition
+  -- (it is `@[expose]`), so it is the target of `reductionHomotopyEquivOfTransferEq`. For the same
+  -- reason its chains are `circleMappingTorusChains R u k`, as ascribed in the lemmas below.
   B.reductionHomotopyEquivOfTransferEq c B.emitValue
     (B.pushforward_eq_zero_of_emitValue_le
       (B.receive_or_emit_eq_zero_of_circleMappingTorus hreceive hemit))
@@ -233,8 +237,7 @@ theorem circleMappingTorusReductionHomologyZeroEquiv_moduleCatKerHomologyClass
       ((B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).proj
         (z.val : B.totalDegree S 0).val 0).1 := by
   rw [circleMappingTorusReductionHomologyZeroEquiv, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomotopyEquiv.toHomologyIso_toLinearEquiv_moduleCatKerHomologyClass,
     circleMappingTorusHomologyZeroEquiv_moduleCatKerHomologyClass,
     circleMappingTorusDegreeZeroEquiv_apply]
   exact congrArg Prod.fst (congrFun (B.circleMappingTorusReductionHomotopyEquiv_hom_f_apply c
@@ -266,13 +269,10 @@ theorem circleMappingTorusReductionHomologyOneEquiv_moduleCatKerHomologyClass
         Submodule.Quotient.mk ((B.circleMappingTorusReduction c hrank hdim hreceive hemit
           hcomp).proj (z.val : B.totalDegree S 1).val 1).1) := by
   rw [circleMappingTorusReductionHomologyOneEquiv, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomotopyEquiv.toHomologyIso_toLinearEquiv_moduleCatKerHomologyClass,
     circleMappingTorusHomologyOneEquiv_moduleCatKerHomologyClass,
-    circleMappingTorusDegreeOneEquiv_apply]
-  have h := B.circleMappingTorusReductionHomotopyEquiv_hom_f_apply c hrank hdim hreceive hemit
-    hcomp hboundary hpushforward hincl hproj hhomotopy 1 z.val
-  rw [h]
+    circleMappingTorusDegreeOneEquiv_apply, B.circleMappingTorusReductionHomotopyEquiv_hom_f_apply c
+      hrank hdim hreceive hemit hcomp hboundary hpushforward hincl hproj hhomotopy 1 z.val]
 
 /-- **`H₂ = {r | (1 - u) r = 0}` for the Bott chain complex of the circle mapping torus**, through
 its homotopy equivalence with the finite model, in which the class of a cycle goes to its
@@ -296,8 +296,7 @@ theorem coe_circleMappingTorusReductionHomologyTwoEquiv_moduleCatKerHomologyClas
       ((B.circleMappingTorusReduction c hrank hdim hreceive hemit hcomp).proj
         (z.val : B.totalDegree S 2).val 1).2 := by
   rw [circleMappingTorusReductionHomologyTwoEquiv, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomotopyEquiv.toHomologyIso_toLinearEquiv_moduleCatKerHomologyClass,
     coe_circleMappingTorusHomologyTwoEquiv_moduleCatKerHomologyClass,
     circleMappingTorusDegreeTwoEquiv_apply]
   exact congrArg Prod.snd (congrFun (B.circleMappingTorusReductionHomotopyEquiv_hom_f_apply c
