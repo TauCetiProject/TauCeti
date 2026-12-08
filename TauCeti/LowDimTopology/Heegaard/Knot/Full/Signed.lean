@@ -10,6 +10,7 @@ public import TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Basic
 public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
 public import TauCeti.LinearAlgebra.Finsupp.BaseChange
 public import TauCeti.RingTheory.MvPolynomial.Rescale
+import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
@@ -226,8 +227,8 @@ theorem aeval_X_signedFullCoefficient :
   rcases (H.minusDomains χ x y).finite_or_infinite with hfin | hinf
   · rw [signedFullCoefficient_eq_sum hfin, signedMinusCoefficient_eq_sum hfin, map_sum]
     refine Finset.sum_congr rfl fun D hD => ?_
-    simp [toNat_sum_basepoint_of_mem_minusDomains (hfin.mem_toFinset.mp hD),
-      Finset.prod_pow_eq_pow_sum]
+    simp [Int.toNat_sum_of_nonneg fun b _ =>
+      basepoint_nonneg_of_mem_minusDomains (hfin.mem_toFinset.mp hD) b, Finset.prod_pow_eq_pow_sum]
   · rw [signedFullCoefficient_eq_zero_of_infinite hinf,
       signedMinusCoefficient_eq_zero_of_infinite hinf, map_zero]
 
