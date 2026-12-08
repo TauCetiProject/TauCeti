@@ -38,6 +38,8 @@ projective linear groups, such as `PU(1, n)`, are defined.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.aroots_charpoly_inv`: the characteristic roots of `g⁻¹` are the
+  inverses of those of `g`.
 * `Matrix.GeneralLinearGroup.map_charpoly_innerAut`: after mapping to a field over which the
   characteristic polynomial of `g` splits, that of `Ad g` is `∏ (X - λ / μ)` over pairs of roots.
 * `Matrix.GeneralLinearGroup.aroots_charpoly_innerAut`: its roots there are the ratios `λ / μ`.
@@ -66,6 +68,24 @@ variable {R : Type*} [CommRing R]
 
 variable {Ω : Type*} [Field Ω] [Algebra R Ω]
 
+/-- **The characteristic roots of an inverse matrix.** The roots in a field `Ω` of the
+characteristic polynomial of `g⁻¹` are the inverses of those of `g`, counted with multiplicity. -/
+theorem aroots_charpoly_inv (g : GL n R) :
+    (↑g⁻¹ : Matrix n n R).charpoly.aroots Ω = ((g : Matrix n n R).charpoly.aroots Ω).map (·⁻¹) := by
+  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin (g : Matrix n n R),
+    LinearMap.aroots_charpoly_of_mul_eq_one]
+  rw [Module.End.mul_eq_comp, ← mulVecLin_mul, Units.inv_mul, mulVecLin_one, Module.End.one_eq_id]
+
+/-- If the characteristic polynomial of `g` splits after mapping to a field `Ω`, then so does that
+of `g⁻¹`. -/
+theorem splits_map_charpoly_inv (g : GL n R)
+    (hg : ((g : Matrix n n R).charpoly.map (algebraMap R Ω)).Splits) :
+    ((↑g⁻¹ : Matrix n n R).charpoly.map (algebraMap R Ω)).Splits := by
+  have := (algebraMap R Ω).domain_nontrivial
+  rw [splits_iff_card_roots, ← aroots_def, aroots_charpoly_inv, Multiset.card_map, aroots_def,
+    splits_iff_card_roots.mp hg]
+  simp [(charpoly_monic _).natDegree_map, charpoly_natDegree_eq_dim]
+
 /-- **The characteristic polynomial of conjugation.** After mapping to a field `Ω` over which the
 characteristic polynomial of `g` splits, the characteristic polynomial of conjugation
 `X ↦ g X g⁻¹` on the matrix algebra is the product of the `X - C (λ / μ)` over all ordered pairs
@@ -75,25 +95,14 @@ theorem map_charpoly_innerAut (g : GL n R)
     (innerAut g).toLinearMap.charpoly.map (algebraMap R Ω) =
       ((((g : Matrix n n R).charpoly.aroots Ω ×ˢ (g : Matrix n n R).charpoly.aroots Ω).map
         fun x ↦ x.1 / x.2).map (X - C ·)).prod := by
-  have := (algebraMap R Ω).domain_nontrivial
-  -- The characteristic roots of `(g⁻¹)ᵀ` are the inverses of those of `g`.
-  have hinv : ((↑g⁻¹ : Matrix n n R)ᵀ.charpoly.map (algebraMap R Ω)).roots =
-      ((g : Matrix n n R).charpoly.aroots Ω).map (·⁻¹) := by
-    rw [charpoly_transpose, ← aroots_def, ← charpoly_mulVecLin,
-      ← charpoly_mulVecLin (g : Matrix n n R), LinearMap.aroots_charpoly_of_mul_eq_one]
-    rw [Module.End.mul_eq_comp, ← mulVecLin_mul, Units.inv_mul, mulVecLin_one,
-      Module.End.one_eq_id]
-  have hsplit : ((↑g⁻¹ : Matrix n n R)ᵀ.charpoly.map (algebraMap R Ω)).Splits := by
-    rw [splits_iff_card_roots, hinv, Multiset.card_map, aroots_def, splits_iff_card_roots.mp hg,
-      (charpoly_monic _).natDegree_map, (charpoly_monic _).natDegree_map,
-      charpoly_natDegree_eq_dim, charpoly_natDegree_eq_dim]
   -- In the standard basis, conjugation by `g` has matrix `g ⊗ₖ (g⁻¹)ᵀ`.
   have hconj : (innerAut g).toLinearMap =
       LinearMap.mulLeft R (g : Matrix n n R) ∘ₗ LinearMap.mulRight R (↑g⁻¹ : Matrix n n R) :=
     LinearMap.ext fun X ↦ by simp [Matrix.mul_assoc]
   rw [hconj, ← LinearMap.charpoly_toMatrix _ (stdBasis R n n),
-    toMatrix_stdBasis_mulLeft_comp_mulRight, map_charpoly_kronecker _ hg hsplit, hinv,
-    ← aroots_def]
+    toMatrix_stdBasis_mulLeft_comp_mulRight,
+    map_charpoly_kronecker _ hg (by rw [charpoly_transpose]; exact splits_map_charpoly_inv g hg),
+    charpoly_transpose, ← aroots_def, ← aroots_def, aroots_charpoly_inv]
   -- Pairing `λ` with `μ⁻¹` and multiplying is pairing `λ` with `μ` and dividing.
   congr 2
   generalize (g : Matrix n n R).charpoly.aroots Ω = s
@@ -161,9 +170,7 @@ theorem isNeat_ofLinearEquiv_innerAut (hg : (g : Matrix n n K).charpoly.Splits)
     (h : LinearMap.GeneralLinearGroup.IsNeat (toLin g)) :
     LinearMap.GeneralLinearGroup.IsNeat
       (LinearMap.GeneralLinearGroup.ofLinearEquiv (innerAut g).toLinearEquiv) :=
-  LinearMap.GeneralLinearGroup.isNeat_iff.mpr fun z hz hfin ↦
-    LinearMap.GeneralLinearGroup.isNeat_iff.mp h z
-      (eigenvalueSubgroup_ofLinearEquiv_innerAut_le hg hz) hfin
+  h.of_eigenvalueSubgroup_le (eigenvalueSubgroup_ofLinearEquiv_innerAut_le hg)
 
 end Field
 
