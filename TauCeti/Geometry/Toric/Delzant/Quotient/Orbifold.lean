@@ -17,10 +17,11 @@ normals `i (u j)` of the active facets are linearly independent, and they span `
 construction still applies: the zero level `Z ⊆ ℂ^ι` of the moment map of the kernel torus
 `N_Δ ⊆ (ℝ / 2πℤ)^ι` is a smooth manifold (`TauCeti.Toric.delzantLevelChartedSpace`), and the
 quotient `M_Δ = Z / N_Δ` is the Delzant quotient `TauCeti.Toric.DelzantQuotient i u c`. Unless the
-active normals at each vertex form a lattice basis, `N_Δ` does not act freely on `Z`, so `M_Δ` is
-not a manifold. This file constructs an orbifold chart around every point of `M_Δ`, carrying the
-restriction of the standard symplectic form of `ℂ^ι`. The compatibility of these charts, and
-hence the symplectic orbifold structure on `M_Δ`, is not addressed here.
+active normals at each vertex form a lattice basis, `N_Δ` does not act freely on `Z`, so `M_Δ` does
+not inherit a manifold structure from `Z`; in general it is only an orbifold. This file constructs
+an orbifold chart around every point of `M_Δ`, carrying the restriction of the standard symplectic
+form of `ℂ^ι`. The compatibility of these charts, and hence the symplectic orbifold structure on
+`M_Δ`, is not addressed here.
 
 This is the situation of Lerman and Tolman's classification of compact symplectic toric orbifolds.
 A rational simple polytope with positive integer labels `m j` on its facets is realized by

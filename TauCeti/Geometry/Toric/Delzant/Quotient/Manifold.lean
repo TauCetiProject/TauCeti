@@ -58,18 +58,19 @@ actions of Lie groups.
   the moment map of the torus `(ℝ / 2πℤ)^ι` and `s` is a right inverse of `β_ℝ : ℝ^ι → V`.
 * **The vertical tangent vectors in `ℂ^ι`.** Read in `ℂ^ι`, the orbit directions of the kernel
   torus at `x` are the generators `t_M(x)` of the rotations `z_j ↦ exp(-i s t_j) z_j` for `t` in
-  `𝔫 = ker β_ℝ` (`TauCeti.Toric.kernelTorusOrbitTangent`). The projection is constant along the
-  orbit curves `s ↦ exp(-i s t) x`, so these generators are images of vertical vectors
-  (`TauCeti.Toric.IsDelzant.exists_mfderiv_delzantQuotientMk_eq_zero`). Conversely, the
-  fundamental vector fields of the kernel torus are such generators
-  (`TauCeti.Toric.IsDelzant.mfderiv_coe_fundamentalVectorField_mem`): a chart of the torus lifts
-  the kernel torus near the identity to angles `t` with `β_ℝ t ∈ 2π i(N)`, and as this lattice is
-  discrete, `β_ℝ t` is constant along the lift, so every tangent vector of the kernel torus at the
-  identity lies in `𝔫` (`TauCeti.Toric.IsIntegralLattice.mfderiv_toAdd_coe_kernelTorus_mem`), and
-  every element `t` of `𝔫` is such a tangent vector, the velocity of the one-parameter subgroup
+  `𝔫 = ker β_ℝ` (`TauCeti.Toric.kernelTorusOrbitTangent`). The fundamental vector fields of the
+  kernel torus are such generators (`TauCeti.Toric.mfderiv_coe_fundamentalVectorField_mem`): a
+  chart of the torus lifts the kernel torus near the identity to angles `t` with
+  `β_ℝ t ∈ 2π i(N)`, and as this lattice is discrete, `β_ℝ t` is constant along the lift, so every
+  tangent vector of the kernel torus at the identity lies in `𝔫`
+  (`TauCeti.Toric.IsIntegralLattice.mfderiv_toAdd_coe_kernelTorus_mem`), and every element `t` of
+  `𝔫` is such a tangent vector, the velocity of the one-parameter subgroup
   `s ↦ [s t]` (`TauCeti.Toric.IsIntegralLattice.exists_mfderiv_toAdd_coe_kernelTorus_eq`).
-  Hence the vertical vectors are exactly those carried into `𝔫 · x`
-  (`TauCeti.Toric.IsDelzant.ker_mfderiv_delzantQuotientMk_eq_comap`).
+  Hence the orbit directions, and so the vertical vectors, are exactly those carried into `𝔫 · x`
+  (`TauCeti.Toric.orbitTangent_fundamental_kernelTorus`,
+  `TauCeti.Toric.IsDelzant.ker_mfderiv_delzantQuotientMk_eq_comap`), and every generator `t_M(x)`
+  is the image of a vertical vector
+  (`TauCeti.Toric.IsDelzant.exists_mfderiv_delzantQuotientMk_eq_zero`).
 
 The smoothness of the action of the kernel torus on the level, and the description of its
 fundamental vector fields, use only that the presentation is *simple*, with linearly independent
@@ -784,8 +785,8 @@ theorem finrank_kernelTorusOrbitTangent {x : EuclideanSpace ℝ ι × EuclideanS
 
 /-- **The orbit directions are vertical.** For `t` in the Lie algebra `𝔫` of the kernel torus,
 the generator `t_M(x)` is the image in `ℂ^ι` of a tangent vector of the level at `x` killed by the
-differential of the projection onto the Delzant quotient: the velocity of the orbit curve
-`s ↦ exp(-i s t) x`, along which the projection is constant. -/
+differential of the projection onto the Delzant quotient: the value at `x` of the fundamental
+vector field of an element of the Lie algebra of the kernel torus with angles `t`. -/
 theorem exists_mfderiv_delzantQuotientMk_eq_zero (x : delzantLevel i u c) {t : ι → ℝ}
     (ht : t ∈ LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
     letI := hΔ.delzantLevelChartedSpace hi
@@ -800,62 +801,20 @@ theorem exists_mfderiv_delzantQuotientMk_eq_zero (x : delzantLevel i u c) {t : �
           ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) x v =
             weightGenerator (-t) x := by
   let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := hΔ.delzantQuotientChartedSpace hi
+  let _ := (kernelTorusData i u hi).chartedSpace
+  have := (kernelTorusData i u hi).lieGroup
   have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.isManifold_delzantQuotient hi
-  -- The orbit curve `s ↦ exp(-i s t) x` in `ℂ^ι` is the rotation by the angles `[s t]`.
-  set g : ℝ → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι := fun s ↦ weightRotation (s • -t) x
-  have hg_eq : g = fun s ↦ torusRotation (fun j ↦ ((s • t) j : AddCircle (2 * π))) x := by
-    funext s
-    rw [torusRotation_coe, ← smul_neg]
-  have hg : ContMDiff 𝓘(ℝ) 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ∞ g := by
-    rw [hg_eq]
-    exact contMDiff_torusRotation.comp (((AddCircle.contMDiff_coe_pi (fun _ ↦ 2 * π) ∞).comp
-      (contMDiff_id.smul contMDiff_const)).prodMk contMDiff_const)
-  have hgZ (s : ℝ) : g s ∈ delzantLevel i u c :=
-    (weightRotation_mem_delzantLevel_iff _).2 x.property
-  set γ : ℝ → delzantLevel i u c := fun s ↦ ⟨g s, hgZ s⟩
-  have hγ : ContMDiff 𝓘(ℝ) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) ∞ γ :=
-    hΔ.contMDiff_codRestrict_delzantLevel hi hg hgZ
-  have hγ0 : γ 0 = x := Subtype.ext (by simp [γ, g, weightRotation_zero])
-  -- The projection is constant along the orbit curve.
-  have hpγ : (DelzantQuotient.mk ∘ γ) = fun _ ↦ DelzantQuotient.mk x := by
-    funext s
-    refine DelzantQuotient.mk_eq_mk_iff.2 ⟨fun j ↦ ((s • t) j : AddCircle (2 * π)), ?_, ?_⟩
-    · rw [AddMonoidHom.mem_ker, facetTorusHom_coe, map_smul, LinearMap.mem_ker.1 ht, smul_zero,
-        QuotientAddGroup.mk_zero]
-    · exact Subtype.ext ((coe_vadd_delzantLevel _ x).trans (congrFun hg_eq s).symm)
-  have hp := (hΔ.isSubmersion_delzantQuotientMk hi).contMDiff.mdifferentiable (by simp)
-  have hi' := (hΔ.contMDiff_coe_delzantLevel hi (m := ∞)).mdifferentiable (by simp)
-  have hγ' := hγ.mdifferentiable (by simp)
-  refine ⟨mfderiv 𝓘(ℝ) 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) γ 0 (1 : ℝ), ?_, ?_⟩
-  · have h := (mfderiv_comp_apply_of_eq (0 : ℝ) (hp x) (hγ' 0) hγ0 (1 : ℝ)).symm
-    rw [hpγ, mfderiv_const] at h
-    exact h.trans (zero_apply _)
-  · have h := (mfderiv_comp_apply_of_eq (0 : ℝ) (hi' x) (hγ' 0) hγ0 (1 : ℝ)).symm
-    have hcomp : (Subtype.val ∘ γ) = g := rfl
-    have h0 := (hasDerivAt_weightRotation_smul (-t) (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-      0).hasFDerivAt
-    rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at h0
-    rw [hcomp, (hasMFDerivAt_iff_hasFDerivAt.2 h0).mfderiv] at h
-    -- The derivative of a curve, as a linear map on `ℝ`, sends `1` to the velocity.
-    exact h.trans (one_smul ℝ _)
-
-/-- **The fundamental vector fields of the kernel torus are orbit directions.** The fundamental
-vector field on the level `Z` of an element `ξ` of the Lie algebra of the kernel torus, embedded in
-`ℂ^ι`, is the generator `t_M` of an element `t` of `𝔫`: the image of `ξ` in the angle coordinates
-of the torus `(ℝ / 2πℤ)^ι`. -/
-theorem mfderiv_coe_fundamentalVectorField_mem (x : delzantLevel i u c)
-    (ξ : kernelTorusLieAlgebra i u) :
-    letI := hΔ.delzantLevelChartedSpace hi
-    letI := (kernelTorusData i u hi).chartedSpace
-    mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
-        𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-        ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) x
-        (fundamentalVectorField (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u)
-          𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) ξ x) ∈
-      kernelTorusOrbitTangent i u x :=
-  Toric.mfderiv_coe_fundamentalVectorField_mem _ _ hi x ξ
+  have := hΔ.contMDiffSMul_kernelTorus hi
+  -- `t` is the image of some `ξ` in the Lie algebra of the kernel torus, and the fundamental vector
+  -- field of `ξ` at `x` is an orbit direction, hence vertical, carried to the generator of `t`.
+  obtain ⟨ξ, hξ⟩ := hi.exists_mfderiv_toAdd_coe_kernelTorus_eq ht
+  refine ⟨fundamentalVectorField (I := 𝓘(ℝ, kernelTorusLieAlgebra i u)) (G := kernelTorus i u)
+    𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ) ξ x, ?_, ?_⟩
+  · refine LinearMap.mem_ker.1 ((hΔ.ker_mfderiv_delzantQuotientMk hi x).ge ?_)
+    exact (InfinitesimalAction.mem_orbitTangent_iff _ x).2
+      ⟨ξ, congrFun (InfinitesimalAction.fundamental_apply (M := delzantLevel i u c) ξ) x⟩
+  · rw [← hξ]
+    exact Toric.mfderiv_coe_fundamentalVectorField _ _ hi x ξ
 
 /-- **The vertical tangent vectors of the Delzant quotient.** A tangent vector of the level `Z` at
 `x` is killed by the differential of the projection onto the Delzant quotient exactly when its
@@ -870,26 +829,9 @@ theorem ker_mfderiv_delzantQuotientMk_eq_comap (x : delzantLevel i u c) :
       (kernelTorusOrbitTangent i u x).comap
         (mfderiv 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
           𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
-          ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) x).toLinearMap := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := hΔ.delzantQuotientChartedSpace hi
-  let _ := (kernelTorusData i u hi).chartedSpace
-  have := (kernelTorusData i u hi).lieGroup
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ.contMDiffSMul_kernelTorus hi
-  ext v
-  constructor
-  · intro hv
-    rw [hΔ.ker_mfderiv_delzantQuotientMk hi x] at hv
-    obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hv
-    refine Submodule.mem_comap.2 ?_
-    rw [InfinitesimalAction.fundamental_apply]
-    exact hΔ.mfderiv_coe_fundamentalVectorField_mem hi x ξ
-  · intro hv
-    obtain ⟨t, ht, hvt⟩ := mem_kernelTorusOrbitTangent.1 hv
-    obtain ⟨w, hw0, hwi⟩ := hΔ.exists_mfderiv_delzantQuotientMk_eq_zero hi x ht
-    obtain rfl : w = v := hΔ.injective_mfderiv_coe_delzantLevel hi x (hwi.trans hvt)
-    exact hw0
+          ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) x).toLinearMap :=
+  (hΔ.ker_mfderiv_delzantQuotientMk hi x).trans
+    (Toric.orbitTangent_fundamental_kernelTorus _ _ hi x)
 
 /-- **The Delzant quotient has dimension `2 dim V`.** At each point `x` of the level, the projection
 `Z → M_Δ` is a submersion whose vertical tangent vectors are carried by the inclusion
