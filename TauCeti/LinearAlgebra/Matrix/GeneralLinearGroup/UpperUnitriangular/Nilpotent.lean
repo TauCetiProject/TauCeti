@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Nilpotent
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.Triangular.VanishesBelow
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -27,11 +28,10 @@ subtraction when `n = 0`), and is therefore solvable, over every ring.
 
 ## Main declarations
 
-* `TauCeti.UpperUnitriangularGroup.VanishesBelow`: a matrix vanishes strictly below its `r`-th
-  superdiagonal; products add these bounds (`TauCeti.UpperUnitriangularGroup.VanishesBelow.mul`).
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup`: the subgroup `U^r` whose first
   `r - 1` superdiagonals vanish, that is, of the `g` with `g - 1` vanishing below the `r`-th
-  superdiagonal (`TauCeti.UpperUnitriangularGroup.mem_superdiagonalSubgroup_iff_vanishesBelow`).
+  superdiagonal in the sense of `Matrix.VanishesBelow`
+  (`TauCeti.UpperUnitriangularGroup.mem_superdiagonalSubgroup_iff_vanishesBelow`).
 * `TauCeti.UpperUnitriangularGroup.superdiagonalSubgroup_antitone`: the filtration is
   decreasing.
 * `TauCeti.UpperUnitriangularGroup.commutator_superdiagonalSubgroup_le`: the central-series
@@ -66,84 +66,12 @@ universe u
 
 variable {R : Type u} [Ring R] {n : ℕ}
 
-/-- A matrix vanishes strictly below its `r`-th superdiagonal: its entries `M i j` with
-`j < i + r` are zero. This is the calculation behind `superdiagonalSubgroup`. -/
-def VanishesBelow (r : ℕ) (M : Matrix (Fin n) (Fin n) R) : Prop :=
-  ∀ i j, j.val < i.val + r → M i j = 0
-
-/-- Unfolding `VanishesBelow`. -/
-theorem vanishesBelow_iff {r : ℕ} {M : Matrix (Fin n) (Fin n) R} :
-    VanishesBelow r M ↔ ∀ i j, j.val < i.val + r → M i j = 0 :=
-  Iff.rfl
-
-/-- An entry strictly below the `r`-th superdiagonal of a matrix vanishing there is zero. -/
-theorem VanishesBelow.apply_eq_zero {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) {i j : Fin n} (hij : j.val < i.val + r) : M i j = 0 :=
-  hM i j hij
-
-/-- The zero matrix vanishes below every superdiagonal. -/
-theorem VanishesBelow.zero (r : ℕ) :
-    VanishesBelow (R := R) r (0 : Matrix (Fin n) (Fin n) R) := by
-  intro i j _
-  rfl
-
-/-- Sums preserve the number of forced zero superdiagonals. -/
-theorem VanishesBelow.add {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M + N) := by
-  intro i j hij
-  simp [hM i j hij, hN i j hij]
-
-/-- Negation preserves the number of forced zero superdiagonals. -/
-theorem VanishesBelow.neg {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) : VanishesBelow r (-M) := by
-  intro i j hij
-  simp [hM i j hij]
-
-/-- Differences preserve the number of forced zero superdiagonals. -/
-theorem VanishesBelow.sub {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M - N) := by
-  simpa only [sub_eq_add_neg] using hM.add hN.neg
-
-/-- Vanishing below the `s`-th superdiagonal implies vanishing below the `r`-th for `r ≤ s`. -/
-theorem VanishesBelow.mono {r s : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow s M) (hrs : r ≤ s) : VanishesBelow r M := by
-  intro i j hij
-  exact hM i j (by omega)
-
-/-- Products add the number of forced zero superdiagonals. -/
-theorem VanishesBelow.mul {r s : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow s N) :
-    VanishesBelow (r + s) (M * N) := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hik : k.val < i.val + r
-  · rw [hM i k hik, zero_mul]
-  · rw [hN k j (by omega), mul_zero]
-
-/-- Right multiplication by an upper-triangular matrix preserves the number of forced zero
-superdiagonals. -/
-theorem VanishesBelow.mul_isUpperTriangular {r : ℕ}
-    {M N : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M)
-    (hN : N.IsUpperTriangular) : VanishesBelow r (M * N) := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro k _
-  by_cases hik : k.val < i.val + r
-  · rw [hM i k hik, zero_mul]
-  · have hjk : j < k := by omega
-    rw [hN hjk, mul_zero]
-
 /-- For an upper-unitriangular `g`, the matrix `g - 1` vanishes on and below the diagonal. -/
 theorem sub_one_vanishesBelow_one
     (g : upperUnitriangularGroup (Fin n) R) :
     VanishesBelow 1
       (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) := by
-  intro i j hij
+  refine vanishesBelow_iff.2 fun i j hij => ?_
   by_cases hji : j < i
   · simp [Matrix.sub_apply, isUpperTriangular g hji, ne_of_gt hji]
   · have hji' : j = i := by
@@ -212,9 +140,10 @@ theorem mem_superdiagonalSubgroup_iff (r : ℕ)
           (1 : Matrix (Fin n) (Fin n) R) i j := by
   constructor
   · intro hg i j hij
-    have h := hg i j hij
+    have h := (vanishesBelow_iff.1 hg) i j hij
     simpa only [Matrix.sub_apply, sub_eq_zero] using h
-  · intro hg i j hij
+  · intro hg
+    refine vanishesBelow_iff.2 fun i j hij => ?_
     simpa only [Matrix.sub_apply, sub_eq_zero] using hg i j hij
 
 /-- Membership in `U^r` means that `g - 1` vanishes below the `r`-th superdiagonal. -/
