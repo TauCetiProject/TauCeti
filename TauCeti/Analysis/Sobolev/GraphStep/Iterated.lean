@@ -134,7 +134,7 @@ theorem MemWkp.clm_comp (h : MemWkp k p Ω u μ) (L : X →L[ℝ] Y) :
   exact ⟨fun x => L (u' x), L.comp_memLp' hu', hd.clm_comp L⟩
 
 /-- An isomorphism of fibres identifies `W^{k,p}(Ω; X)` with `W^{k,p}(Ω; Y)`. -/
-theorem _root_.ContinuousLinearEquiv.memWkp_comp_iff [CompleteSpace X] (e : X ≃L[ℝ] Y) :
+theorem _root_.ContinuousLinearEquiv.comp_memWkp_iff [CompleteSpace X] (e : X ≃L[ℝ] Y) :
     MemWkp k p Ω (fun x => e (u x)) μ ↔ MemWkp k p Ω u μ := by
   refine ⟨fun h => ?_, fun h => h.clm_comp (e : X →L[ℝ] Y)⟩
   simpa using h.clm_comp (e.symm : Y →L[ℝ] X)
@@ -156,7 +156,7 @@ theorem memWkp_prod_iff [CompleteSpace X] {u : E → X × Y} :
 theorem memWkp_complex_iff {u : E → ℂ} :
     MemWkp k p Ω u μ ↔
       MemWkp k p Ω (fun x => (u x).re) μ ∧ MemWkp k p Ω (fun x => (u x).im) μ := by
-  rw [← Complex.equivRealProdCLM.memWkp_comp_iff, memWkp_prod_iff]
+  rw [← Complex.equivRealProdCLM.comp_memWkp_iff, memWkp_prod_iff]
   simp
 
 end MemWkp

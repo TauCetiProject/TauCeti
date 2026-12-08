@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Normed.Module.Multilinear.Curry
 import TauCeti.Analysis.Sobolev.GraphStep.Map
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
@@ -59,32 +60,6 @@ variable {E X Y Z : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-! ### The map induced by a map of fibres -/
 
-/-- Postcomposition with `L` on the order-zero fields: currying commutes with `L`. -/
-private theorem curry0_comp (L : X →L[ℝ] Y) :
-    ((continuousMultilinearCurryFin0 ℝ E Y).symm.toContinuousLinearEquiv
-        : Y →L[ℝ] E [×0]→L[ℝ] Y).comp L =
-      (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin 0 => E) X Y L).comp
-        ((continuousMultilinearCurryFin0 ℝ E X).symm.toContinuousLinearEquiv
-          : X →L[ℝ] E [×0]→L[ℝ] X) := by
-  ext x m
-  simp
-
-/-- Postcomposition with `L` commutes with uncurrying the first argument of a field of
-`(n + 1)`-linear maps. -/
-private theorem curryLeft_comp (L : X →L[ℝ] Y) (n : ℕ) :
-    ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) Y).symm
-        |>.toContinuousLinearEquiv : (E →L[ℝ] E [×n]→L[ℝ] Y) →L[ℝ] E [×(n + 1)]→L[ℝ] Y).comp
-      (ContinuousLinearMap.compL ℝ E _ _
-        (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin n => E) X Y L)) =
-    (ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) X Y L).comp
-      ((continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) X).symm
-        |>.toContinuousLinearEquiv : (E →L[ℝ] E [×n]→L[ℝ] X) →L[ℝ] E [×(n + 1)]→L[ℝ] X) := by
-  ext T m
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, continuousMultilinearCurryLeftEquiv_symm_apply,
-    ContinuousLinearMap.compL_apply, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
-    ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
-
 variable [MeasurableSpace E] [OpensMeasurableSpace E] [FiniteDimensional ℝ E]
   (μ : Measure E) [IsFiniteMeasureOnCompacts μ] (Ω : Opens E) (p : ℝ≥0∞) [Fact (1 ≤ p)]
   [CompleteSpace X] [CompleteSpace Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z]
@@ -102,7 +77,8 @@ private theorem exists_sobolevGraphMapL (L : X →L[ℝ] Y) (k : ℕ) :
   | zero =>
     rw [sobolevGraph_zero, sobolevGraph_zero]
     refine ⟨L.compLpL p (μ.restrict Ω), ContinuousLinearMap.ext fun f => by simp, ?_⟩
-    exact ContinuousLinearMap.compLpL_comp_compLpL_eq (curry0_comp L)
+    exact ContinuousLinearMap.compLpL_comp_compLpL_eq
+      (L.compContinuousMultilinearMapL_comp_curryFin0_symm).symm
   | succ k ih =>
     obtain ⟨Φ, hv, hh⟩ := ih
     rw [sobolevGraph_succ, sobolevGraph_succ]
@@ -113,7 +89,8 @@ private theorem exists_sobolevGraphMapL (L : X →L[ℝ] Y) (k : ℕ) :
       exact DFunLike.congr_fun hv _
     · ext1 u
       simp only [ContinuousLinearMap.comp_apply, WeakDerivStep.weakFDerivL_apply,
-        WeakDerivStep.weakFDeriv_mapL, ContinuousLinearMap.compLpL_compLpL, curryLeft_comp]
+        WeakDerivStep.weakFDeriv_mapL, ContinuousLinearMap.compLpL_compLpL,
+        ← L.compContinuousMultilinearMapL_comp_curryLeftEquiv_symm]
 
 /-- **The map of Sobolev graphs induced by a map of fibres.** For `L : X →L[ℝ] Y`, the continuous
 linear map from the graph of `W^{k,p}(Ω; X)` to that of `W^{k,p}(Ω; Y)` that applies `L` pointwise
@@ -143,26 +120,22 @@ theorem sobolevGraph_highest_sobolevGraphMapL (L : X →L[ℝ] Y) {k : ℕ}
 
 variable [BorelSpace E]
 
-/-- Two elements of a graph are equal when their values are. -/
-private theorem sobolevGraph_ext {k : ℕ} {u w : (sobolevGraph μ Ω p X k).Carrier}
-    (h : (sobolevGraph μ Ω p X k).value u = (sobolevGraph μ Ω p X k).value w) : u = w :=
-  sobolevGraph_value_injective k h
-
 /-- The identity of the fibre induces the identity of the graph. -/
 @[simp]
 theorem sobolevGraphMapL_id (k : ℕ) :
     sobolevGraphMapL μ Ω p (ContinuousLinearMap.id ℝ X) k = ContinuousLinearMap.id ℝ _ := by
   ext1 u
-  exact sobolevGraph_ext (by simp)
+  exact sobolevGraph_value_injective k (by simp)
 
 /-- The map induced by a composite is the composite of the induced maps. -/
 theorem sobolevGraphMapL_comp (L : Y →L[ℝ] Z) (M : X →L[ℝ] Y) (k : ℕ) :
     sobolevGraphMapL μ Ω p (L.comp M) k =
       (sobolevGraphMapL μ Ω p L k).comp (sobolevGraphMapL μ Ω p M k) := by
   ext1 u
-  exact sobolevGraph_ext (by simp)
+  exact sobolevGraph_value_injective k (by simp)
 
 /-- The map induced by `L` followed by the map induced by `M` is the map induced by `L ∘ M`. -/
+@[simp]
 theorem sobolevGraphMapL_apply_sobolevGraphMapL (L : Y →L[ℝ] Z) (M : X →L[ℝ] Y) {k : ℕ}
     (u : (sobolevGraph μ Ω p X k).Carrier) :
     sobolevGraphMapL μ Ω p L k (sobolevGraphMapL μ Ω p M k u) =
@@ -174,19 +147,19 @@ theorem sobolevGraphMapL_apply_sobolevGraphMapL (L : Y →L[ℝ] Z) (M : X →L[
 theorem sobolevGraphMapL_zero (k : ℕ) :
     sobolevGraphMapL μ Ω p (0 : X →L[ℝ] Y) k = 0 := by
   ext1 u
-  exact sobolevGraph_ext (by simp)
+  exact sobolevGraph_value_injective k (by simp)
 
 /-- The induced map is additive in the map of fibres. -/
 theorem sobolevGraphMapL_add (L M : X →L[ℝ] Y) (k : ℕ) :
     sobolevGraphMapL μ Ω p (L + M) k = sobolevGraphMapL μ Ω p L k + sobolevGraphMapL μ Ω p M k := by
   ext1 u
-  exact sobolevGraph_ext (by simp [ContinuousLinearMap.add_compLpL])
+  exact sobolevGraph_value_injective k (by simp [ContinuousLinearMap.add_compLpL])
 
 /-- The induced map is homogeneous in the map of fibres. -/
 theorem sobolevGraphMapL_smul (c : ℝ) (L : X →L[ℝ] Y) (k : ℕ) :
     sobolevGraphMapL μ Ω p (c • L) k = c • sobolevGraphMapL μ Ω p L k := by
   ext1 u
-  exact sobolevGraph_ext (by simp [ContinuousLinearMap.smul_compLpL])
+  exact sobolevGraph_value_injective k (by simp [ContinuousLinearMap.smul_compLpL])
 
 /-! ### Isomorphisms of fibres -/
 
@@ -227,14 +200,14 @@ def sobolevGraphProdEquiv (k : ℕ) :
       (sobolevGraphMapL μ Ω p (ContinuousLinearMap.snd ℝ X Y) k))
     ((sobolevGraphMapL μ Ω p (ContinuousLinearMap.inl ℝ X Y) k).coprod
       (sobolevGraphMapL μ Ω p (ContinuousLinearMap.inr ℝ X Y) k))
-    (ContinuousLinearMap.ext fun ab => by simp [sobolevGraphMapL_apply_sobolevGraphMapL])
+    (ContinuousLinearMap.ext fun ab => by simp)
     (by
       have h : (ContinuousLinearMap.inl ℝ X Y).comp (ContinuousLinearMap.fst ℝ X Y) +
           (ContinuousLinearMap.inr ℝ X Y).comp (ContinuousLinearMap.snd ℝ X Y) =
             ContinuousLinearMap.id ℝ (X × Y) := by
         rw [ContinuousLinearMap.comp_fst_add_comp_snd, ContinuousLinearMap.coprod_inl_inr]
       refine ContinuousLinearMap.ext fun u => ?_
-      simp [sobolevGraphMapL_apply_sobolevGraphMapL, ← add_apply, ← sobolevGraphMapL_add, h])
+      simp [← add_apply, ← sobolevGraphMapL_add, h])
 
 /-- The first component of `sobolevGraphProdEquiv μ Ω p k u` is induced by the first
 projection. -/
@@ -282,7 +255,7 @@ theorem sobolevGraphEquivRealProd_apply_fst {k : ℕ} (u : (sobolevGraph μ Ω p
   have h : (ContinuousLinearMap.fst ℝ ℝ ℝ).comp (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) =
       Complex.reCLM :=
     ContinuousLinearMap.ext fun z => by simp
-  simp [sobolevGraphEquivRealProd, sobolevGraphMapL_apply_sobolevGraphMapL, h]
+  simp [sobolevGraphEquivRealProd, h]
 
 /-- The second component of `sobolevGraphEquivRealProd μ Ω p k u` is induced by the imaginary
 part. -/
@@ -292,7 +265,7 @@ theorem sobolevGraphEquivRealProd_apply_snd {k : ℕ} (u : (sobolevGraph μ Ω p
   have h : (ContinuousLinearMap.snd ℝ ℝ ℝ).comp (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) =
       Complex.imCLM :=
     ContinuousLinearMap.ext fun z => by simp
-  simp [sobolevGraphEquivRealProd, sobolevGraphMapL_apply_sobolevGraphMapL, h]
+  simp [sobolevGraphEquivRealProd, h]
 
 /-- The inverse of `sobolevGraphEquivRealProd μ Ω p k` sends `(a, b)` to the sum of the images of
 `a` under the inclusion of `ℝ` and of `b` under multiplication by `i`. -/
@@ -308,7 +281,7 @@ theorem sobolevGraphEquivRealProd_symm_apply {k : ℕ}
   have h₂ : (Complex.equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).comp
       (ContinuousLinearMap.inr ℝ ℝ ℝ) = Complex.I • Complex.ofRealCLM :=
     ContinuousLinearMap.ext fun y => by simp [Complex.equivRealProdCLM_symm_apply, mul_comm]
-  simp [sobolevGraphEquivRealProd, sobolevGraphMapL_apply_sobolevGraphMapL, h₁, h₂]
+  simp [sobolevGraphEquivRealProd, h₁, h₂]
 
 /-- The value of `(sobolevGraphEquivRealProd μ Ω p k).symm (a, b)` is `a + i b`, where `a` and `b`
 stand for the values of the two real-valued graph elements. -/
