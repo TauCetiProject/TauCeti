@@ -34,9 +34,10 @@ measurability, permutation invariance, scaling covariance (`x ↦ s • x` maps 
 `c / s ^ 2`), and concrete low-dimensional evaluations of the normalization constant (`n = 0, 1`,
 GUE `n = 2, β = 2`, GOE `n = 2, β = 1`).
 
-The Dumitriu–Edelman tridiagonal matrix model, the exact total-mass proof (`IsProbabilityMeasure`),
-and the Mehta–Selberg Bochner integral identity are proved in
-`TauCeti.Probability.RandomMatrices.HermiteBeta.DumitriuEdelman`.
+This file does not prove that these measures have total mass one or establish the Mehta–Selberg
+integral identity. `TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite` instead defines a
+Hermite beta probability measure normalized by its partition integral, with a specific confinement
+parameter; the relationship between the two definitions is not established here.
 
 ## Main definitions
 
@@ -230,7 +231,7 @@ theorem gaussianBetaNormConst_two_one : gaussianBetaNormConst 1 1 2 = 4 * Real.s
   field_simp [hsqrt_ne]
   nlinarith [hsq]
 
-/-- The real-valued Gaussian beta (Hermite beta) probability density on `ℝⁿ` with Dyson index `β`
+/-- The real-valued Gaussian beta (Hermite beta) density on `ℝⁿ` with Dyson index `β`
 and quadratic confinement `c`. Totalized to `0` when `β ≤ 0` or `c ≤ 0`. -/
 def gaussianBetaPDFReal (β c : ℝ) {n : ℕ} (x : Fin n → ℝ) : ℝ :=
   if 0 < β ∧ 0 < c then
@@ -239,17 +240,17 @@ def gaussianBetaPDFReal (β c : ℝ) {n : ℕ} (x : Fin n → ℝ) : ℝ :=
       vandermondeProd x ^ β
   else 0
 
-/-- The `ℝ≥0∞`-valued Gaussian beta probability density on `ℝⁿ`. -/
+/-- The `ℝ≥0∞`-valued Gaussian beta density on `ℝⁿ`. -/
 def gaussianBetaPDF (β c : ℝ) {n : ℕ} (x : Fin n → ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (gaussianBetaPDFReal β c x)
 
-/-- The unordered Gaussian beta (Hermite beta) measure on `ℝⁿ`. For `β > 0` and `c > 0` it is a
-probability measure; otherwise it is the zero measure. -/
+/-- The unordered Gaussian beta (Hermite beta) measure on `ℝⁿ`. It is the zero measure when
+`β ≤ 0` or `c ≤ 0`. -/
 def gaussianBetaMeasure (β c : ℝ) (n : ℕ) : Measure (Fin n → ℝ) :=
   volume.withDensity (gaussianBetaPDF β c (n := n))
 
 /-- The real-valued ordered Gaussian beta density on the strictly decreasing Weyl chamber
-`{x : Fin n → ℝ | StrictAnti x}`, multiplied by `n!` so that it integrates to `1`. -/
+`{x : Fin n → ℝ | StrictAnti x}`, multiplied by `n!`. -/
 def gaussianBetaOrderedPDFReal (β c : ℝ) {n : ℕ} (x : Fin n → ℝ) : ℝ :=
   if StrictAnti x then (n.factorial : ℝ) * gaussianBetaPDFReal β c x else 0
 
