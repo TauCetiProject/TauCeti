@@ -587,8 +587,8 @@ theorem kirillovTwist_apply_of_smul_eq_zero {v : X} (hv : t • v = 0) (y : F) :
   rw [kirillovTwist_apply_eq_sum ht ε (k := 1) (by rwa [pow_one]) y]
   simp
 
-/-- **`t` preserves the vectors fixed by `ε(y) e^{t y}`.** If `v` is fixed, so is `t v`, which is
-killed by a smaller power of `t`; this is the induction step for the fixed vectors below. -/
+/-- **`t` preserves the vectors fixed by `ε(y) e^{t y}`.** If `ε(y) e^{t y}` fixes `v`, it also
+fixes `t v`. -/
 theorem kirillovTwist_apply_smul_eq_self {y : F} {v : X}
     (hv : ε.kirillovTwist t ht (ofAdd y) v = v) :
     ε.kirillovTwist t ht (ofAdd y) (t • v) = t • v := by
@@ -689,7 +689,7 @@ theorem smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self
 
 /-- If `ε` is trivial on `ℤ_p`, a function `ℚ_pˣ → X` whose values are killed by `t` and vanish
 for `‖x‖ > p^N` is fixed by `u(p^N ℤ_p)` under the Kirillov action of `ε(y) e^{t y}`. -/
-theorem kirillovAction_kirillovTwist_inl_pow_mul_eq_self (hε : ∀ c : ℤ_[p], ε c = 1) {N : ℤ}
+theorem kirillovAction_kirillovTwist_inl_zpow_mul_eq_self (hε : ∀ c : ℤ_[p], ε c = 1) {N : ℤ}
     {φ : ℚ_[p]ˣ → X} (htφ : ∀ x, t • φ x = 0)
     (hφ : ∀ x : ℚ_[p]ˣ, φ x ≠ 0 → ‖(x : ℚ_[p])‖ ≤ (p : ℝ) ^ N) (c : ℤ_[p]) :
     kirillovAction (ε.kirillovTwist t ht) (inl (ofAdd ((p : ℚ_[p]) ^ N * c))) φ = φ := by
@@ -718,7 +718,7 @@ theorem exists_forall_kirillovAction_inl_eq_self_iff (hε : ∀ c : ℤ_[p], ε 
   -- The support of `φ` is bounded, so it lies in a ball of radius `p ^ n`.
   obtain ⟨R, hR⟩ := hφ.exists_norm_le
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt R (Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt)
-  refine ⟨n, kirillovAction_kirillovTwist_inl_pow_mul_eq_self ht ε hε htφ fun x hx ↦ ?_⟩
+  refine ⟨n, kirillovAction_kirillovTwist_inl_zpow_mul_eq_self ht ε hε htφ fun x hx ↦ ?_⟩
   rw [zpow_natCast]
   exact (hR _ ⟨x, hx, rfl⟩).trans hn.le
 
@@ -776,7 +776,7 @@ theorem forall_kirillovAction_inl_eq_self_iff (hε : ∀ c : ℤ_[p], ε c = 1)
   ⟨fun hφ ↦ ⟨smul_apply_eq_zero_of_forall_kirillovAction_inl_eq_self ht ε hε hφ,
     fun _ hx ↦ le_of_not_gt fun h ↦ hx
       (apply_eq_zero_of_forall_kirillovAction_inl_eq_self ht ε hεp hφ h)⟩,
-    fun h ↦ kirillovAction_kirillovTwist_inl_pow_mul_eq_self ht ε hε h.1 h.2⟩
+    fun h ↦ kirillovAction_kirillovTwist_inl_zpow_mul_eq_self ht ε hε h.1 h.2⟩
 
 end PadicRing
 
