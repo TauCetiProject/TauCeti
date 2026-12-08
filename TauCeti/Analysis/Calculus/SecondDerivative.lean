@@ -116,7 +116,7 @@ Morse-theoretic definitions that use them.
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
   second derivative is the same trace of the second derivative of the directional derivative.
-* `TauCeti.contDiffAt_const_smul_of_ne_zero`: a constant multiple `c • u` is `Cⁿ` at `x` when
+* `TauCeti.contDiffAt_const_smul_of_imp`: a constant multiple `c • u` is `Cⁿ` at `x` when
   `u` is, or when `c = 0`.
 * `TauCeti.fderiv_fderiv_const_smul`: the second derivative of a constant multiple.
 * `TauCeti.fderiv_fderiv_comp_add_right`: the second derivative of a translate is the translate
@@ -611,7 +611,7 @@ theorem fderiv_sum_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {n : WithTop �
   simp
 
 /-- A constant multiple `c • u` is `Cⁿ` at `x` when `u` is `Cⁿ` at `x` or `c = 0`. -/
-theorem contDiffAt_const_smul_of_ne_zero {R : Type*} [Semiring R] [Module R F]
+theorem contDiffAt_const_smul_of_imp {R : Type*} [Semiring R] [Module R F]
     [SMulCommClass 𝕜 R F] [ContinuousConstSMul R F] {n : WithTop ℕ∞} {c : R} {u : E → F} {x : E}
     (hu : c ≠ 0 → ContDiffAt 𝕜 n u x) : ContDiffAt 𝕜 n (c • u) x := by
   rcases eq_or_ne c 0 with hc | hc

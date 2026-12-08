@@ -17,8 +17,8 @@ constraints `h j = 0` in a proper real normed space, this file states the second
 condition on the critical cone `criticalCone f g h x`. Let `L` be `C²` at `x`, stationary at `x`,
 and with increments at most those of `f` on the feasible set, `L y - L x ≤ f y - f x`. If the
 Hessian of `L` at `x` is positive on the nonzero critical directions, then `f` grows at least
-quadratically on the feasible set near `x`; in particular `x` is a strict local minimizer of `f`
-on the feasible set. No constraint qualification is needed.
+quadratically on the feasible set near `x`; in particular, if `x` is feasible, it is a strict
+local minimizer of `f` on the feasible set. No constraint qualification is needed.
 
 The statement follows from the condition on the tangent cone of the feasible set
 (`TauCeti.exists_quadratic_growth_of_fderiv_fderiv_pos`), since tangent directions lie in the
@@ -76,8 +76,8 @@ Karush–Kuhn–Tucker multiplier at `x`, and let the objective and the constrai
 multiplier be `C²` at `x` (for instance `f`, the active inequality constraints and the equality
 constraints). If the Hessian of the Lagrangian is positive on every nonzero direction of the
 critical cone, then there is `σ > 0` with `f x + σ * ‖y - x‖ ^ 2 ≤ f y` for all feasible `y` near
-`x`; in particular `x` is a strict local minimizer of `f` on the feasible set. No constraint
-qualification is assumed. -/
+`x`; in particular, if `x` is feasible, it is a strict local minimizer of `f` on the feasible set.
+No constraint qualification is assumed. -/
 theorem exists_quadratic_growth_of_lagrangianHessian_pos [Fintype ι] [Fintype κ]
     {μ : ι → ℝ} {ν : κ → ℝ} (hkkt : IsKKTMultiplier f g h x μ ν) (hf : ContDiffAt ℝ 2 f x)
     (hg : ∀ i, μ i ≠ 0 → ContDiffAt ℝ 2 (g i) x) (hh : ∀ j, ν j ≠ 0 → ContDiffAt ℝ 2 (h j) x)

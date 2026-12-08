@@ -148,8 +148,8 @@ are. -/
 theorem contDiffAt_lagrangian {n : WithTop ℕ∞} (hf : ContDiffAt ℝ n f x)
     (hg : ∀ i, μ i ≠ 0 → ContDiffAt ℝ n (g i) x) (hh : ∀ j, ν j ≠ 0 → ContDiffAt ℝ n (h j) x) :
     ContDiffAt ℝ n (lagrangian f g h μ ν) x :=
-  (hf.add (ContDiffAt.sum fun i _ ↦ contDiffAt_const_smul_of_ne_zero (hg i))).add
-    (ContDiffAt.sum fun j _ ↦ contDiffAt_const_smul_of_ne_zero (hh j))
+  (hf.add (ContDiffAt.sum fun i _ ↦ contDiffAt_const_smul_of_imp (hg i))).add
+    (ContDiffAt.sum fun j _ ↦ contDiffAt_const_smul_of_imp (hh j))
 
 /-- The second derivative of the Lagrangian at `x` is the sum of the second derivatives of its
 summands, when the objective and the constraints with a nonzero multiplier are `C²` at `x`. -/
@@ -157,8 +157,8 @@ theorem fderiv_fderiv_lagrangian (hf : ContDiffAt ℝ 2 f x)
     (hg : ∀ i, μ i ≠ 0 → ContDiffAt ℝ 2 (g i) x) (hh : ∀ j, ν j ≠ 0 → ContDiffAt ℝ 2 (h j) x) :
     fderiv ℝ (fderiv ℝ (lagrangian f g h μ ν)) x = fderiv ℝ (fderiv ℝ f) x +
       ∑ i, μ i • fderiv ℝ (fderiv ℝ (g i)) x + ∑ j, ν j • fderiv ℝ (fderiv ℝ (h j)) x := by
-  have hgi (i : ι) := contDiffAt_const_smul_of_ne_zero (hg i)
-  have hhj (j : κ) := contDiffAt_const_smul_of_ne_zero (hh j)
+  have hgi (i : ι) := contDiffAt_const_smul_of_imp (hg i)
+  have hhj (j : κ) := contDiffAt_const_smul_of_imp (hh j)
   have hG : ContDiffAt ℝ 2 (∑ i, μ i • g i) x := by
     rw [Finset.sum_fn]
     exact ContDiffAt.sum fun i _ ↦ hgi i
