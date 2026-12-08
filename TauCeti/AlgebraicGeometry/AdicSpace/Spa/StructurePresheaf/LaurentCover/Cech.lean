@@ -241,7 +241,7 @@ theorem quasiIso_cechAugmentation_laurentFamily (hAplus : ∀ ⦃a⦄, a ∈ Apl
 omit [IsStronglyNoetherian A] in
 /-- A finite product of rational subsets of `W`, computed in the meet-semilattice `Set.Iic W`, is a
 rational subset: it is the intersection of the factors. -/
-private lemma prod_mem_spaRationalOpens {W : Opens ↥(spa Aplus)} {m : ℕ}
+lemma prod_mem_spaRationalOpens {W : Opens ↥(spa Aplus)} {m : ℕ}
     (Y : Fin (m + 1) → Set.Iic W) (hY : ∀ j, (Y j).val ∈ spaRationalOpens Aplus) :
     (∏ᶜ Y).val ∈ spaRationalOpens Aplus := by
   -- the intersection of the factors lies in `W`, so it is an object of `Set.Iic W` mapping to

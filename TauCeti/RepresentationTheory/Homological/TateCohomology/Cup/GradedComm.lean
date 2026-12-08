@@ -60,8 +60,8 @@ theorem cupH0_eq_flip_cup0H (M N : Rep k G) (p : ℤ)
     (x : tateCohomology M p) (y : tateCohomology N 0) :
     (tateCohomologyFunctor p).map (β_ M N).hom
         (cupH0 M N p x y) =
-      cup0H N M p y x := by
-  rw [cup0H_apply]
+      cup0H N M p y x :=
+  (cup0H_apply p y x).symm
 
 /-- **Graded commutativity in bidegree `(0, q)`**: after braiding the coefficients, cupping a
 degree-zero class with a degree-`q` class agrees with cupping in the opposite order. The Koszul
