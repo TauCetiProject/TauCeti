@@ -197,28 +197,39 @@ theorem upperBound_eq_of_local (v : V) (k : K) :
   simpa only [← upperBound_eq_mutation_upperBound Subtype.val step hmutation S,
     hstepOnRange, Set.subtypeVal_rangeFactorization] using h
 
+private theorem mutation_upperBound_eq_of_local (v : V) (k : K) :
+    Mutation.upperBound μ (fun w ↦ (seed w).chartAlgebra S) (μ k v) =
+      Mutation.upperBound μ (fun w ↦ (seed w).chartAlgebra S) v := by
+  rw [← upperBound_eq_mutation_upperBound seed μ hstep S,
+    ← upperBound_eq_mutation_upperBound seed μ hstep S]
+  exact upperBound_eq_of_local seed μ hstep S hlocal v k
+
+/-- The three-chart inclusions give invariance of the seed upper bound along every mutation
+word in the total family. -/
+theorem upperBound_foldl_eq_of_local (v : V) (w : List K) :
+    (seed (w.foldl (fun t k ↦ μ k t) v)).upperBound S = (seed v).upperBound S := by
+  rw [upperBound_eq_mutation_upperBound seed μ hstep S,
+    upperBound_eq_mutation_upperBound seed μ hstep S]
+  exact Mutation.upperBound_foldl μ _
+    (mutation_upperBound_eq_of_local seed μ hstep S hlocal) v w
+
 /-- The three-chart inclusions identify the seed upper bound with the intersection of the
 charts reached by all mutation words in the total family. -/
 theorem upperBound_eq_iInf_chartAlgebra_foldl_of_local (v : V) :
     (seed v).upperBound S =
       ⨅ w : List K, (seed (w.foldl (fun t k ↦ μ k t) v)).chartAlgebra S := by
   rw [upperBound_eq_mutation_upperBound seed μ hstep S]
-  exact Mutation.upperBound_eq_iInf_foldl μ _ (fun u k ↦ by
-    simpa only [← upperBound_eq_mutation_upperBound seed μ hstep S] using
-      upperBound_eq_of_local seed μ hstep S hlocal u k) v
+  exact Mutation.upperBound_eq_iInf_foldl μ _
+    (mutation_upperBound_eq_of_local seed μ hstep S hlocal) v
 
 /-- Under the three-chart inclusions, each coordinate reached by a mutation word is
 Laurent in every chart reached from the same initial seed, with the chosen frozen inverses. -/
 theorem coordinate_foldl_mem_chartAlgebra_of_local (v : V) (p w : List K) (i : I) :
     ((seed (w.foldl (fun t k ↦ μ k t) v)).chart.monomial (Finsupp.single i 1) : B) ∈
       (seed (p.foldl (fun t k ↦ μ k t) v)).chartAlgebra S := by
-  have hw : (seed (w.foldl (fun t k ↦ μ k t) v)).upperBound S = (seed v).upperBound S := by
-    simp only [upperBound_eq_mutation_upperBound seed μ hstep S]
-    exact Mutation.upperBound_foldl μ _ (fun u k ↦ by
-      simpa only [← upperBound_eq_mutation_upperBound seed μ hstep S] using
-        upperBound_eq_of_local seed μ hstep S hlocal u k) v w
   have hi := (seed (w.foldl (fun t k ↦ μ k t) v)).coordinate_mem_upperBound S i
-  rw [hw, upperBound_eq_iInf_chartAlgebra_foldl_of_local seed μ hstep S hlocal] at hi
+  rw [upperBound_foldl_eq_of_local seed μ hstep S hlocal,
+    upperBound_eq_iInf_chartAlgebra_foldl_of_local seed μ hstep S hlocal] at hi
   exact Algebra.mem_iInf.mp hi p
 
 end Total
