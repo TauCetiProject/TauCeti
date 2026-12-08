@@ -35,10 +35,17 @@ For `q` of bidegree `(a, b)` the product rule and Euler's identities give
 
 `L (|z|² q) = |z|² L q + (n + a + b) q`,
 
-so `q ↦ L (|z|² q)` is injective with at least one variable, and over a field of characteristic
-zero it is bijective on `P^{a,b}`. This yields the
+so `q ↦ L (|z|² q)` is injective on `P^{a,b}` with at least one variable when multiplication by
+positive integers is injective on the coefficients (`HasUniqueDiv R`), and over a field of
+characteristic zero it is bijective on `P^{a,b}`. This yields the
 **complex Fischer decomposition** `P^{a+1,b+1} = H^{a+1,b+1} ⊕ |z|² P^{a,b}` and the dimension
 formula `dim H^{p,q} = dim P^{p,q} - dim P^{p-1,q-1}`.
+
+The argument adapts the real Fischer decomposition of
+`TauCeti.RingTheory.MvPolynomial.Harmonic` (`MvPolynomial.laplacian_normSq_mul`,
+`MvPolynomial.eq_zero_of_laplacian_normSq_mul_eq_zero`,
+`MvPolynomial.exists_laplacian_normSq_mul_eq` and the decomposition
+`MvPolynomial.harmonicSubmodule_sup_map_mulLeft_normSq`) to the complex Laplacian and bidegrees.
 
 ## Main definitions
 
@@ -57,8 +64,9 @@ formula `dim H^{p,q} = dim P^{p,q} - dim P^{p-1,q-1}`.
 * `MvPolynomial.IsWeightedHomogeneous.complexLaplacian`: the complex Laplacian lowers the bidegree
   by `(1, 1)`.
 * `MvPolynomial.complexLaplacian_complexNormSq_mul`: `L (|z|² q) = |z|² L q + (n + a + b) q`.
-* `MvPolynomial.eq_zero_of_complexLaplacian_complexNormSq_mul_eq_zero`: with at least one variable,
-  `L (|z|² q) = 0` forces `q = 0` for `q` of a fixed bidegree.
+* `MvPolynomial.eq_zero_of_complexLaplacian_complexNormSq_mul_eq_zero`: with at least one variable
+  and over coefficients without additive torsion (`HasUniqueDiv R`), `L (|z|² q) = 0` forces
+  `q = 0` for `q` of a fixed bidegree.
 * `MvPolynomial.bidegreeHarmonic_sup_map_mulLeft_complexNormSq` and
   `MvPolynomial.disjoint_bidegreeHarmonic_map_mulLeft_complexNormSq`: the complex Fischer
   decomposition `P^{a+1,b+1} = H^{a+1,b+1} ⊕ |z|² P^{a,b}`.
@@ -251,6 +259,7 @@ theorem complexNormSq_def : complexNormSq ι R = ∑ j, X (.inl j) * X (.inr j) 
 variable {ι R}
 
 /-- Evaluating `|z|²` at `x` gives `∑ⱼ x (Sum.inl j) * x (Sum.inr j)`. -/
+@[simp]
 theorem eval_complexNormSq (x : ι ⊕ ι → R) :
     eval x (complexNormSq ι R) = ∑ j, x (.inl j) * x (.inr j) := by
   simp [complexNormSq_def]
@@ -278,6 +287,11 @@ theorem pderiv_inr_complexNormSq (j : ι) :
   classical
   simp [complexNormSq_def, pderiv_X, Pi.single_apply]
 
+/-- With no variables, `|z|² = 0`. -/
+@[simp]
+theorem complexNormSq_eq_zero_of_isEmpty [IsEmpty ι] : complexNormSq ι R = 0 := by
+  simp [complexNormSq_def]
+
 variable (ι R) in
 /-- With at least one variable `zⱼ`, `|z|²` is nonzero. -/
 theorem complexNormSq_ne_zero [Nontrivial R] [Nonempty ι] : complexNormSq ι R ≠ 0 := by
@@ -285,7 +299,13 @@ theorem complexNormSq_ne_zero [Nontrivial R] [Nonempty ι] : complexNormSq ι R 
   obtain ⟨j₀⟩ := ‹Nonempty ι›
   intro h
   have := congrArg (eval (Sum.elim (Pi.single j₀ 1) (Pi.single j₀ 1))) h
-  simp [eval_complexNormSq, Pi.single_apply] at this
+  simp [Pi.single_apply] at this
+
+/-- The complex Laplacian of `|z|²` is the number `n` of variables `zⱼ`. -/
+@[simp]
+theorem complexLaplacian_complexNormSq :
+    complexLaplacian (complexNormSq ι R) = (Fintype.card ι : MvPolynomial (ι ⊕ ι) R) := by
+  simp [complexLaplacian_apply]
 
 /-- **The complex Laplacian of `|z|² q`**: for `q` of bidegree `(a, b)` in `n` variables `zⱼ`,
 `L (|z|² q) = |z|² L q + (n + a + b) q`. -/
@@ -307,7 +327,16 @@ end ComplexNormSq
 
 section Injective
 
-variable [Fintype ι] [HasUniqueDiv R]
+variable [HasUniqueDiv R]
+
+/-- Over coefficients without additive torsion, `N q = 0` with `N ≠ 0` forces `q = 0`. -/
+private theorem eq_zero_of_nsmul_eq_zero {q : MvPolynomial (ι ⊕ ι) R} {N : ℕ} (hN : N ≠ 0)
+    (h : N • q = 0) : q = 0 := by
+  ext d
+  exact nsmul_right_injective hN <| by
+    simpa [-nsmul_eq_mul] using congrArg (fun p ↦ p.coeff d) h
+
+variable [Fintype ι]
 
 /-- If `L (|z|² q) + m q = 0` for `q` of a fixed bidegree and `m` a natural number, then
 `q = 0`. -/
@@ -324,9 +353,7 @@ private theorem eq_zero_of_complexLaplacian_complexNormSq_mul_add_nsmul_eq_zero 
     have hN : Fintype.card ι + 0 + b + m ≠ 0 := by
       have : 0 < Fintype.card ι := Fintype.card_pos
       omega
-    ext d
-    exact nsmul_right_injective hN <| by
-      simpa [-nsmul_eq_mul] using congrArg (fun p ↦ p.coeff d) h
+    exact eq_zero_of_nsmul_eq_zero hN h
   | succ a ih =>
     intro q b m hq h
     rw [complexLaplacian_complexNormSq_mul hq, add_assoc, ← add_smul] at h
@@ -335,9 +362,7 @@ private theorem eq_zero_of_complexLaplacian_complexNormSq_mul_add_nsmul_eq_zero 
     -- Once `L q = 0`, the equation reads `N q = 0`.
     suffices hL : complexLaplacian q = 0 by
       rw [hL, mul_zero, zero_add] at h
-      ext d
-      exact nsmul_right_injective hN <| by
-        simpa [-nsmul_eq_mul] using congrArg (fun p ↦ p.coeff d) h
+      exact eq_zero_of_nsmul_eq_zero hN h
     rcases Nat.eq_zero_or_eq_succ_pred b with rfl | _
     · exact hq.complexLaplacian_eq_zero_right
     -- Applying `L` gives `L (|z|² L q) + N L q = 0`, an equation of the same shape in bidegree
@@ -362,7 +387,7 @@ theorem disjoint_bidegreeHarmonic_map_mulLeft_complexNormSq (a b : ℕ) :
   rw [Submodule.disjoint_def]
   rintro _ ⟨-, hL⟩ ⟨q, hq, rfl⟩
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [complexNormSq_def]
+  · simp
   rw [LinearMap.mulLeft_apply, eq_zero_of_complexLaplacian_complexNormSq_mul_eq_zero hq hL,
     mul_zero]
 
@@ -378,14 +403,14 @@ private noncomputable def bidegreeExponentEquiv [Fintype ι] (p q : ℕ) :
     simp [weight_bidegreeWeight, Finsupp.degree_eq_sum, Prod.ext_iff]).trans
     Equiv.subtypeProdEquivProd
 
-instance [Finite ι] (K : Type*) [Field K] (p q : ℕ) :
-    FiniteDimensional K (weightedHomogeneousSubmodule K (bidegreeWeight ι) (p, q)) := by
+instance [Finite ι] (p q : ℕ) :
+    Module.Finite R (weightedHomogeneousSubmodule R (bidegreeWeight ι) (p, q)) := by
   have := Fintype.ofFinite ι
   have := (Finsupp.finite_of_degree_eq (σ := ι) p).to_subtype
   have := (Finsupp.finite_of_degree_eq (σ := ι) q).to_subtype
   have := Finite.of_equiv _ (bidegreeExponentEquiv (ι := ι) p q).symm
   rw [weightedHomogeneousSubmodule_eq_finsupp_supported]
-  exact Module.Finite.of_basis (basisRestrictSupport K _)
+  exact Module.Finite.of_basis (basisRestrictSupport R _)
 
 /-- **The dimension of the polynomials of bidegree `(p, q)`** in `n` variables `zⱼ` is
 `multichoose n p · multichoose n q`. -/
@@ -399,10 +424,12 @@ theorem finrank_weightedHomogeneousSubmodule_bidegreeWeight [Fintype ι] [Strong
     Nat.card_congr (bidegreeExponentEquiv p q), Nat.card_prod, Nat.card_coe_set_eq,
     Nat.card_coe_set_eq, Finsupp.ncard_setOf_degree_eq, Finsupp.ncard_setOf_degree_eq]
 
-variable {K : Type*} [Field K] [CharZero K] [Fintype ι]
+variable {K : Type*} [Field K] [Fintype ι]
 
 instance (p q : ℕ) : FiniteDimensional K (bidegreeHarmonic ι K p q) :=
   Submodule.finiteDimensional_of_le (bidegreeHarmonic_le_weightedHomogeneousSubmodule p q)
+
+variable [CharZero K]
 
 /-- **Surjectivity of `q ↦ L (|z|² q)`**: over a field of characteristic zero and with at least
 one variable `zⱼ`, every polynomial `p` of bidegree `(a, b)` is `L (|z|² q)` for a polynomial `q`
@@ -447,7 +474,7 @@ theorem bidegreeHarmonic_sup_map_mulLeft_complexNormSq (a b : ℕ) :
     rw [hp0]
     exact Submodule.zero_mem _
   obtain ⟨q, hq, hL⟩ := exists_complexLaplacian_complexNormSq_mul_eq
-    (by simpa using (show p.IsWeightedHomogeneous _ (a + 1, b + 1) from hp).complexLaplacian)
+    (by simpa using ((mem_weightedHomogeneousSubmodule _ _ _ _).1 hp).complexLaplacian)
   refine Submodule.mem_sup.2 ⟨p - complexNormSq ι K * q, ⟨?_, ?_⟩, complexNormSq ι K * q,
     ⟨q, hq, rfl⟩, sub_add_cancel p _⟩
   · exact Submodule.sub_mem _ hp (hρ hq)
@@ -515,12 +542,6 @@ private theorem finrank_bidegreeHarmonic_add_ite [Nonempty ι] (a b : ℕ) :
   simpa using h
 
 open scoped Nat in
-private theorem multichoose_mul_factorial_mul_factorial (m k : ℕ) :
-    (m + 2).multichoose k * ((m + 1)! * k !) = (m + 1 + k)! := by
-  rw [Nat.multichoose_eq, show m + 2 + k - 1 = m + 1 + k by omega, ← mul_assoc]
-  exact Nat.add_choose_mul_factorial_mul_factorial _ _
-
-open scoped Nat in
 /-- **The dimension of the harmonic polynomials of bidegree `(p, q)`**: in `n ≥ 2` variables
 `zⱼ` over a field of characteristic zero, `dim H^{p,q}` is
 `(p + n - 2)! (q + n - 2)! (p + q + n - 1) / ((n - 1)! (n - 2)! p! q!)`, stated after clearing
@@ -529,48 +550,51 @@ theorem finrank_bidegreeHarmonic_mul (hn : 2 ≤ Fintype.card ι) (p q : ℕ) :
     Module.finrank K (bidegreeHarmonic ι K p q) *
         ((Fintype.card ι - 1)! * (Fintype.card ι - 2)! * p ! * q !) =
       (p + Fintype.card ι - 2)! * (q + Fintype.card ι - 2)! * (p + q + Fintype.card ι - 1) := by
-  obtain ⟨m, hm⟩ : ∃ m, Fintype.card ι = m + 2 := ⟨Fintype.card ι - 2, by omega⟩
-  have hM := multichoose_mul_factorial_mul_factorial m
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card ι = m + 1 + 1 := ⟨Fintype.card ι - 2, by omega⟩
+  have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
+  -- `hM k`: `multichoose (m + 2) k = (m + k + 1)! / ((m + 1)! k!)`, denominators cleared.
+  have hM (k : ℕ) : (m + 1 + 1).multichoose k * ((m + 1)! * k !) = (m + k + 1)! := by
+    rw [Nat.multichoose_mul_factorial_mul_factorial, Nat.add_right_comm]
+  rw [hm, show m + 1 + 1 - 1 = m + 1 by omega, show m + 1 + 1 - 2 = m by omega,
+    show p + (m + 1 + 1) - 2 = m + p by omega, show q + (m + 1 + 1) - 2 = m + q by omega,
+    show p + q + (m + 1 + 1) - 1 = m + 1 + p + q by omega]
+  -- On the bidegrees `(0, k)` and `(k, 0)`, `dim H = multichoose (m + 2) k`.
+  have hE (k : ℕ) :
+      (m + 1 + 1).multichoose k * ((m + 1)! * m ! * k !) = m ! * (m + k)! * (m + 1 + k) := by
+    calc _ = (m + 1 + 1).multichoose k * ((m + 1)! * k !) * m ! := by ring
+      _ = _ := by rw [hM, Nat.factorial_succ]; ring
   rcases p with _ | p
   · rw [finrank_bidegreeHarmonic_zero_left, hm]
-    simp only [show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega,
-      show 0 + (m + 2) - 2 = m by omega,
-      show q + (m + 2) - 2 = q + m by omega, show 0 + q + (m + 2) - 1 = q + m + 1 by omega,
-      Nat.factorial_zero, mul_one]
-    calc _ = (m + 2).multichoose q * ((m + 1)! * q !) * m ! := by ring
-      _ = _ := by rw [hM, show m + 1 + q = q + m + 1 by omega, Nat.factorial_succ]; ring
+    simp only [Nat.factorial_zero, mul_one, add_zero]
+    exact hE q
   rcases q with _ | q
   · rw [finrank_bidegreeHarmonic_zero_right, hm]
-    simp only [show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega,
-      show 0 + (m + 2) - 2 = m by omega,
-      show p + 1 + (m + 2) - 2 = p + 1 + m by omega,
-      show p + 1 + 0 + (m + 2) - 1 = p + 1 + m + 1 by omega, Nat.factorial_zero, mul_one]
-    calc _ = (m + 2).multichoose (p + 1) * ((m + 1)! * (p + 1)!) * m ! := by ring
-      _ = _ := by
-        rw [hM, show m + 1 + (p + 1) = p + 1 + m + 1 by omega, Nat.factorial_succ (p + 1 + m)]
-        ring
-  have : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
-  have hx := finrank_bidegreeHarmonic_add_finrank (ι := ι) (K := K) p q
-  rw [finrank_weightedHomogeneousSubmodule_bidegreeWeight,
-    finrank_weightedHomogeneousSubmodule_bidegreeWeight, hm] at hx
-  rw [hm, show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega,
-    show p + 1 + (m + 2) - 2 = m + 1 + p by omega, show q + 1 + (m + 2) - 2 = m + 1 + q by omega,
-    show p + 1 + (q + 1) + (m + 2) - 1 = p + q + m + 3 by omega]
-  -- Multiply by `m + 1` to make every multichoose number appear with its full denominator.
+    simp only [Nat.factorial_zero, mul_one, add_zero]
+    rw [hE (p + 1)]
+    ring
+  have h := finrank_bidegreeHarmonic_add_ite (ι := ι) (K := K) (p + 1) (q + 1)
+  simp only [le_add_iff_nonneg_left, zero_le, and_self, ↓reduceIte, Nat.add_sub_cancel, hm] at h
+  -- `hU` and `hV` express `multichoose (m + 2) (k + 1)` through `multichoose (m + 2) k` by
+  -- `(m + k + 2)! = (m + k + 2) (m + k + 1)!` and `(k + 1)! = (k + 1) k!`, for `k = p, q`.
   have hU := hM (p + 1)
   have hV := hM (q + 1)
-  rw [show m + 1 + (p + 1) = m + 1 + p + 1 by omega, Nat.factorial_succ (m + 1 + p), ← hM p,
+  rw [show m + (p + 1) + 1 = m + p + 1 + 1 by omega, Nat.factorial_succ (m + p + 1), ← hM p,
     Nat.factorial_succ p] at hU
-  rw [show m + 1 + (q + 1) = m + 1 + q + 1 by omega, Nat.factorial_succ (m + 1 + q), ← hM q,
+  rw [show m + (q + 1) + 1 = m + q + 1 + 1 by omega, Nat.factorial_succ (m + q + 1), ← hM q,
     Nat.factorial_succ q] at hV
-  rw [← hM p, ← hM q]
+  rw [show m + (p + 1) = m + p + 1 by omega, show m + (q + 1) = m + q + 1 by omega, ← hM p, ← hM q]
   apply Nat.eq_of_mul_eq_mul_left (Nat.succ_pos m)
   rw [Nat.factorial_succ m, Nat.factorial_succ p, Nat.factorial_succ q] at *
-  zify at hx hU hV ⊢
+  zify at h hU hV ⊢
+  -- Write `A k = multichoose (m + 2) k` and `F = (m + 1)!`. Multiplied by `F² (p + 1)! (q + 1)!`,
+  -- `h` says `dim H^{p+1,q+1} F² (p + 1)! (q + 1)!` is
+  -- `A (p + 1) A (q + 1) F² (p + 1)! (q + 1)! - A p A q F² (p + 1)! (q + 1)!`. By `hU` and `hV`
+  -- this is `(A p F p!) (A q F q!) ((m + p + 2) (m + q + 2) - (p + 1) (q + 1))`, and the last
+  -- factor is `(m + 1) (m + p + q + 3)`: this is the goal multiplied by `m + 1`.
   linear_combination
-    ((m + 2).multichoose (q + 1) * ((m + 1) * m ! * ((q + 1) * q !)) : ℤ) * hU +
-      ((m + 1 + p + 1) * ((m + 2).multichoose p * ((m + 1) * m ! * p !)) : ℤ) * hV +
-      ((m + 1) * m ! * ((p + 1) * p !) * ((m + 1) * m ! * ((q + 1) * q !)) : ℤ) * hx
+    ((m + 1 + 1).multichoose (q + 1) * ((m + 1) * m ! * ((q + 1) * q !)) : ℤ) * hU +
+      ((m + p + 1 + 1) * ((m + 1 + 1).multichoose p * ((m + 1) * m ! * p !)) : ℤ) * hV +
+      ((m + 1) * m ! * ((p + 1) * p !) * ((m + 1) * m ! * ((q + 1) * q !)) : ℤ) * h
 
 /-- **Real and complex harmonics**: the harmonic polynomials of degree `m` in `2n` real variables
 have dimension `∑_{p + q = m} dim H^{p,q}`, where `H^{p,q}` is taken in `n` variables `zⱼ`. The

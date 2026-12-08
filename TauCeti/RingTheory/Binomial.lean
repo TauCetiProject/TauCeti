@@ -93,6 +93,7 @@ span. This gives independence of integral toral constructions from a choice of l
   central binomial coefficients `(2n choose n) / 4 ^ n`, the coefficients of `(1 - y) ^ (-1/2)`.
 * `Nat.add_multichoose_eq`: the Chu--Vandermonde identity for the multichoose numbers of natural
   numbers.
+* `Nat.multichoose_mul_factorial_mul_factorial`: `(n + 1) multichoose k · n! · k! = (n + k)!`.
 
 ## References
 
@@ -477,6 +478,8 @@ The identity combines them without division, which is the integral step needed i
 * `TauCeti.Ring.add_multichoose_eq`: the Chu--Vandermonde identity for multiset coefficients,
   `(r + s multichoose k) = ∑_{i + j = k} (r multichoose i) (s multichoose j)` for commuting `r`
   and `s`, obtained from `Ring.add_choose_eq` at `-r` and `-s` by upper negation.
+* `TauCeti.Ring.multichoose_natCast`: the multiset coefficients of a natural number are its
+  `Nat.multichoose` numbers.
 * `TauCeti.ringChooseSpan_neg`: negation leaves the integral span unchanged.
 * `TauCeti.Ring.mul_weighted_choose_add_mul_choose`: a scalar-weighted Pascal identity.
 * `TauCeti.Ring.choose_mul_add_one_eq`: the analogue `(r choose k) (r + 1) =
@@ -737,6 +740,16 @@ theorem add_multichoose_eq {r s : R} (k : ℕ) (h : Commute r s) :
   rw [Units.smul_def, Units.smul_def, Units.smul_def, smul_mul_smul_comm, ← Units.val_mul,
     ← Int.negOnePow_add, ← Nat.cast_add, mem_antidiagonal.1 hij]
 
+/-- The multiset coefficients of a natural number are those of `Nat.multichoose`, cast to `R`;
+the analogue of `Ring.choose_natCast`. -/
+theorem multichoose_natCast (n k : ℕ) :
+    _root_.Ring.multichoose (n : R) k = (n.multichoose k : R) := by
+  rcases n with _ | n
+  · rcases k with _ | k <;> simp
+  · rw [_root_.Ring.multichoose_eq, Nat.multichoose_eq,
+      show ((n + 1 : ℕ) : R) + k - 1 = ((n + k : ℕ) : R) by push_cast; abel,
+      _root_.Ring.choose_natCast, show n + 1 + k - 1 = n + k by omega]
+
 /-- An additive subgroup-like set containing the generalized binomial coefficients of `r` up to
 degree `n` contains the degree-`n` coefficient of `-r`. -/
 theorem choose_neg_mem {G : Type*} [SetLike G R] [AddSubgroupClass G R]
@@ -910,17 +923,16 @@ open Finset in
 `TauCeti.Ring.add_multichoose_eq` in `ℤ`. -/
 theorem add_multichoose_eq (a b k : ℕ) :
     (a + b).multichoose k = ∑ ij ∈ antidiagonal k, a.multichoose ij.1 * b.multichoose ij.2 := by
-  have hcast (n j : ℕ) : Ring.multichoose (n : ℤ) j = (n.multichoose j : ℤ) := by
-    rcases n with _ | n
-    · rcases j with _ | j
-      · simp
-      · simp [Ring.multichoose_zero_succ]
-    · rw [Ring.multichoose_eq, Nat.multichoose_eq,
-        show ((n + 1 : ℕ) : ℤ) + j - 1 = ((n + j : ℕ) : ℤ) by push_cast; ring,
-        Ring.choose_natCast, show n + 1 + j - 1 = n + j by omega]
   have h := TauCeti.Ring.add_multichoose_eq (r := (a : ℤ)) (s := b) k (Commute.all _ _)
   rw [← Nat.cast_add] at h
-  simp only [hcast] at h
+  simp only [TauCeti.Ring.multichoose_natCast] at h
   exact_mod_cast h
+
+open scoped Nat in
+/-- Multichoose numbers with factorials cleared: `(n + 1) multichoose k · n! · k! = (n + k)!`. -/
+theorem multichoose_mul_factorial_mul_factorial (n k : ℕ) :
+    (n + 1).multichoose k * (n ! * k !) = (n + k)! := by
+  rw [Nat.multichoose_eq, show n + 1 + k - 1 = n + k by omega, ← mul_assoc]
+  exact Nat.add_choose_mul_factorial_mul_factorial _ _
 
 end Nat
