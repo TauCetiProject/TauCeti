@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
-import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DualDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
@@ -292,7 +291,7 @@ private theorem continuous_dualDensityPairingₗ {s : ℝ}
   obtain ⟨y, hy, hyx⟩ := mem_closure_iff_seq_limit.1
     ((denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s).closure_range ▸ mem_univ x)
   choose u hu using hy
-  refine BundleTest.continuous_of_tendsto
+  refine BundleTest.continuous_of_tendsto (l := atTop)
     (fun k ↦ (BundleDistribution.ofSection _ V ⇑(u k) :
       DualDensityTest 𝓘(ℝ, CoordinateSpace n) M V E →L[ℝ] ℝ)) _ fun φ ↦ ?_
   have h := ((dualDensityPairing he ψ t ρ hρ b φ s).continuous.tendsto x).comp hyx
