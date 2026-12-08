@@ -257,7 +257,7 @@ theorem map_inf_comap_of_comm {g : V →ₗ[R] V'} {γ : V ≃ₗ[R] V} {γ' : V
   · rintro ⟨y, ⟨hyσ, hyτ⟩, rfl⟩
     exact ⟨⟨y, hyσ, rfl⟩, g y, hyτ, (h y).symm⟩
   · rintro ⟨⟨y, hyσ, rfl⟩, z, hzτ, hz⟩
-    rw [LinearEquiv.coe_coe, LinearEquiv.coe_coe, h, γ'.injective.eq_iff] at hz
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, h, γ'.injective.eq_iff] at hz
     exact ⟨y, ⟨hyσ, hz ▸ hzτ⟩, rfl⟩
 
 end Map

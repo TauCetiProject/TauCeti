@@ -25,6 +25,9 @@ determinant `‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiate
 `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²` of a phase-space point `(q, p)`.  Replacing the pair by
 `(a q + b p, c q + d p)` multiplies it by `(a d - b c)²`
 (`TauCeti.sq_sub_inner_sq_smul_add_smul`), so changes with `a d - b c = ±1` preserve it.
+A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on
+linearly independent pairs
+(`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
 -/
 
 public section
@@ -79,6 +82,17 @@ theorem hasStrictFDerivAt_sq_sub_inner_sq (x : V × V) :
   have h12 := (hasStrictFDerivAt_fst (p := x)).inner ℝ (hasStrictFDerivAt_snd (p := x))
   refine ((h1.mul h2).sub (h12.pow 2)).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   simp [real_inner_comm]
+  ring
+
+/-- If a bilinear form is `c` times the inner product, then
+`(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on linearly independent vectors. -/
+theorem apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner
+    {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} {c : ℝ}
+    (hB : ∀ u w, B u w = c * ⟪u, w⟫_ℝ) {u v : V} (huv : LinearIndependent ℝ ![u, v]) :
+    (B u u * B v v - B u v ^ 2) / (Matrix.gram ℝ ![u, v]).det = c ^ 2 := by
+  have hdet := (Matrix.det_gram_ne_zero_iff_linearIndependent (𝕜 := ℝ)).2 huv
+  rw [Matrix.real_det_gram_fin_two] at hdet ⊢
+  rw [hB, hB, hB, div_eq_iff hdet]
   ring
 
 end Normed

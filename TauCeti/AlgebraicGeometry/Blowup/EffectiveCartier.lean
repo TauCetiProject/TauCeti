@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Exceptional
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
+
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # Effective Cartier divisors on the blowup along an ideal sheaf
@@ -32,6 +35,11 @@ blowup.
   divisor of `Bl_I X` is an effective Cartier divisor.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.comap_blowupToBase`: pullback of an
   effective Cartier divisor along an arbitrary blowup is an effective Cartier divisor.
+* `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.of_comap_blowupToBase_eq_pow_mul`:
+  if the total transform of an effective Cartier divisor splits as `m E + S`, then the residual
+  part `S` is an effective Cartier divisor.
+* `Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf_eq_pow_mul`: the
+  Picard-class formula for the same splitting.
 
 ## References
 
@@ -73,8 +81,8 @@ theorem comap_affineBlowupι_blowupChart_self {U : X.Opens} (hU : IsAffineOpen U
       ofIdealTop (Ideal.span
         {(Scheme.ΓSpecIso (.of ((I.ideal ⟨U, hU⟩).affineBlowup a S))).inv
           (algebraMap Γ(X, U) ((I.ideal ⟨U, hU⟩).affineBlowup a S) a)}) := by
-  rw [comap_comp, comap_blowupChart_comap_blowupToBase, toSpecCoeff_reesAlgebra, ← comap_comp]
-  exact comap_affineBlowupι_eq_ofIdealTop S ha
+  rw [comap_comp, comap_blowupChart_comap_blowupToBase, ← affineBlowupExceptionalIdeal_def]
+  exact comap_affineBlowupι_affineBlowupExceptionalIdeal S ha
 
 /-- **The exceptional divisor is an effective Cartier divisor.** The inverse image of the centre
 `V(I)` under the blowup `Bl_I X ⟶ X` along an arbitrary ideal sheaf `I` is an effective Cartier
@@ -86,8 +94,8 @@ theorem isEffectiveCartier_comap_blowupToBase : (I.comap I.blowupToBase).IsEffec
   refine ⟨_, I.blowupChart hU, inferInstance, ?_, ?_⟩
   · rw [← Scheme.Hom.coe_opensRange, opensRange_blowupChart]
     exact hxU
-  · rw [comap_blowupChart_comap_blowupToBase, toSpecCoeff_reesAlgebra]
-    exact isEffectiveCartier_comap_toSpecZero_reesAlgebra (I.ideal ⟨U, hU⟩)
+  · rw [comap_blowupChart_comap_blowupToBase, ← affineBlowupExceptionalIdeal_def]
+    exact isEffectiveCartier_affineBlowupExceptionalIdeal (I.ideal ⟨U, hU⟩)
 
 /-- **Pullback of an effective Cartier divisor along an arbitrary blowup.** For any scheme `X`,
 any ideal sheaf `I`, and any effective Cartier divisor `D` on `X`, the inverse image
@@ -104,5 +112,28 @@ theorem IsEffectiveCartier.comap_blowupToBase {D : X.IdealSheafData} (hD : D.IsE
   · rw [← comap_comp, blowupChart_blowupToBase, comap_comp, comap_fromSpec_eq_ofIdealTop, hDd,
       Ideal.map_span, Set.image_singleton]
     exact Ideal.isEffectiveCartier_comap_toSpecCoeff_span_singleton (I.ideal ⟨U.val, hU⟩) hd
+
+/-- If an effective Cartier divisor `D` has total transform `m E + S` under a blowup, with `E` the
+exceptional divisor, then the residual part `S` is again an effective Cartier divisor. -/
+theorem IsEffectiveCartier.of_comap_blowupToBase_eq_pow_mul {I D : X.IdealSheafData}
+    {S : I.blowup.IdealSheafData} {m : ℕ} (hD : D.IsEffectiveCartier)
+    (h : D.comap I.blowupToBase = I.comap I.blowupToBase ^ m * S) : S.IsEffectiveCartier :=
+  (h ▸ hD.comap_blowupToBase I).of_mul_right
+
+/-- **Picard classes of a total transform.** If an effective Cartier divisor `B` has total
+transform `m E + S` under a blowup `σ`, then `σ^* 𝒪(-B) ≅ 𝒪(-E)^{⊗ m} ⊗ 𝒪(-S)`. -/
+theorem IsEffectiveCartier.pullback_mk_toInvertibleSheaf_eq_pow_mul {I B : X.IdealSheafData}
+    {S : I.blowup.IdealSheafData} {m : ℕ} (hB : B.IsEffectiveCartier)
+    (h : B.comap I.blowupToBase = I.comap I.blowupToBase ^ m * S) :
+    LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk hB.toInvertibleSheaf) =
+      LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf ^ m *
+        LineBundleClass.mk (hB.of_comap_blowupToBase_eq_pow_mul h).toInvertibleSheaf := by
+  have hE := I.isEffectiveCartier_comap_blowupToBase
+  have hS := hB.of_comap_blowupToBase_eq_pow_mul h
+  rw [hB.pullback_mk_toInvertibleSheaf (hB.comap_blowupToBase I),
+    LineBundleClass.mk_toInvertibleSheaf_congr _ (TauCeti.isEffectiveCartier_mul
+      (TauCeti.isEffectiveCartier_pow hE m) hS) h,
+    LineBundleClass.mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hE m) hS,
+    LineBundleClass.mk_toInvertibleSheaf_pow hE]
 
 end AlgebraicGeometry.Scheme.IdealSheafData

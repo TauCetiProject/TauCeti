@@ -13,7 +13,7 @@ public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox
+import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Calculus.IntervalIntegral.Rotation
 import TauCeti.Probability.Concentration.SubgaussianTail
 import TauCeti.Probability.Distributions.Gaussian.Transforms

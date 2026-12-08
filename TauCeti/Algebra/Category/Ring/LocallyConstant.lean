@@ -9,8 +9,9 @@ public import Mathlib.Algebra.Category.Grp.Basic
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Algebra
+public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 
-import TauCeti.Topology.LocallyConstant.ConnectedComponents
+import TauCeti.Topology.LocallyConstant.Connected
 import TauCeti.Topology.LocallyConstant.Sum
 
 /-!
@@ -33,7 +34,8 @@ Two properties of this functor are read off the topology of the spectra:
 
 ## Main definitions
 
-* `CommRingCat.locallyConstantSpec Λ`: the functor `A ↦ LC_Λ(A)`.
+* `CommRingCat.locallyConstantSpec Λ`: the functor `A ↦ LC_Λ(A)`, whose underlying functor to
+  types is `PrimeSpectrum.locallyConstantFunctor Λ` (`CommRingCat.locallyConstantSpec_comp_forget`).
 
 ## Main results
 
@@ -68,6 +70,12 @@ def locallyConstantSpec : CommRingCat.{u} ⥤ AddCommGrpCat.{max u w} where
   obj A := .of (LocallyConstant (PrimeSpectrum A) Λ)
   map f := AddCommGrpCat.ofHom (LocallyConstant.comapAddMonoidHom
     ⟨PrimeSpectrum.comap f.hom, PrimeSpectrum.continuous_comap _⟩)
+
+/-- The underlying functor to types of `CommRingCat.locallyConstantSpec Λ` is
+`PrimeSpectrum.locallyConstantFunctor Λ`. -/
+lemma locallyConstantSpec_comp_forget :
+    locallyConstantSpec.{w, u} Λ ⋙ forget AddCommGrpCat = PrimeSpectrum.locallyConstantFunctor Λ :=
+  rfl
 
 variable {Λ}
 

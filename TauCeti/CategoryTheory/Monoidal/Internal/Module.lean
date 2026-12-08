@@ -170,7 +170,7 @@ noncomputable def commMonModuleEquivalenceCommAlgebra :
         right_inv _ := rfl
         map_add' _ _ := rfl
         map_mul' x y := LinearMap.mul'_apply (R := R) (a := x) (b := y)
-        commutes' _ := rfl })
+        map_smul' _ _ := rfl })
     (fun f ↦ by ext; rfl)
 
 @[simp]

@@ -55,6 +55,16 @@ noncomputable def stage (object : Index) :
     functor.obj object →ₐ[Base] algebra functor :=
   (colimit.ι functor object).hom
 
+/-- The chosen colimit computes the algebra attached to the essentially small diagram. -/
+theorem algebra_eq_colimit : algebra functor = colimit functor := (rfl)
+
+/-- Under the chosen-colimit identification, its injection is the canonical stage map. -/
+@[reassoc]
+theorem colimit_ι_comp_eqToHom_algebra_eq_colimit (object : Index) :
+    colimit.ι functor object ≫ eqToHom (algebra_eq_colimit functor).symm =
+      CommAlgCat.ofHom (stage functor object) :=
+  Category.comp_id _
+
 /-- Stage maps commute with morphisms of the indexing category. -/
 @[simp]
 theorem stage_naturality {first second : Index} (morphism : first ⟶ second) :

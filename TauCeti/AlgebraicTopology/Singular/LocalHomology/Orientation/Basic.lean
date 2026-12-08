@@ -26,7 +26,8 @@ local orientations (`TauCeti.LocalOrientation.equivOfIso`), and isomorphisms of 
 compatibly with reversal, identities and composites. In the dimension of a manifold, every point
 has exactly two local orientations, which are reversals of each other
 (`TauCeti.LocalOrientation.nat_card_eq_two`, `TauCeti.LocalOrientation.eq_or_eq_neg_of_finrank_eq`,
-`TauCeti.LocalOrientation.neg_ne`).
+`TauCeti.LocalOrientation.neg_ne`), and each of them identifies `ℤ` with the local homology group
+(`TauCeti.LocalOrientation.linearEquiv`).
 
 The local orientation is the generator of `Hₙ(M, M ∖ {x}; ℤ)` described in Hatcher's
 *Algebraic Topology*, Section 3.3.
@@ -248,6 +249,25 @@ lemma LocalOrientation.map_trans {M N P : Type w} [TopologicalSpace M] [Topologi
     Iso.ext (TopPair.singularHomologyMap_comp _ _ _ d)
   rw [LocalOrientation.map, LocalOrientation.map, LocalOrientation.map, he, ← equivOfIso_trans,
     Equiv.trans_apply]
+
+/-- Transport along an isomorphism of pairs followed by its inverse is the identity. -/
+@[simp]
+lemma LocalOrientation.map_map_symm {M N : Type w} [TopologicalSpace M] [TopologicalSpace N]
+    {x : M} {y : N} {d : ℕ} (z : LocalOrientation M x d)
+    (e : TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)) ≅
+      TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))) :
+    (z.map e).map e.symm = z := by
+  rw [← LocalOrientation.map_trans, Iso.self_symm_id, LocalOrientation.map_refl]
+
+/-- Transport along the inverse of an isomorphism of pairs followed by the isomorphism is the
+identity. -/
+@[simp]
+lemma LocalOrientation.map_symm_map {M N : Type w} [TopologicalSpace M] [TopologicalSpace N]
+    {x : M} {y : N} {d : ℕ} (z : LocalOrientation N y d)
+    (e : TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)) ≅
+      TopPair.ofSubset ({y}ᶜ : Set (TopCat.of N))) :
+    (z.map e.symm).map e = z := by
+  rw [← LocalOrientation.map_trans, Iso.symm_self_id, LocalOrientation.map_refl]
 
 /-- If integral local homology is isomorphic to `ℤ`, its generators are precisely the inverse
 images of `1` and `-1`. In particular a top-degree local homology fibre has two orientations. -/
@@ -474,6 +494,39 @@ theorem neg_ne (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) : -
   exact fun h ↦ IsLocalOrientation.neg_ne
     (singularHomologyComplSingletonFinrankIso _ (chartAt E x) (mem_chart_source E x))
     z.property (congrArg Subtype.val h)
+
+/-- **The local homology in the dimension is infinite cyclic.** In the dimension `d` of the
+manifold, a local orientation `z` at `x` identifies `ℤ` with the local homology
+`H_d(M, M ∖ {x}; ℤ)`, by `c ↦ c • z`. -/
+def linearEquiv (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    ℤ ≃ₗ[ℤ] localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d :=
+  z.property.linearEquiv
+    (hd ▸ singularHomologyComplSingletonFinrankIso _ (chartAt E x) (mem_chart_source E x))
+
+@[simp]
+theorem linearEquiv_apply (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) (c : ℤ) :
+    linearEquiv hd z c = c • z.val :=
+  z.property.linearEquiv_apply _ c
+
+/-- The identification of `ℤ` with the local homology given by a local orientation `z` sends `1`
+to `z`. -/
+theorem linearEquiv_apply_one (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    linearEquiv hd z 1 = z.val :=
+  z.property.linearEquiv_apply_one _
+
+/-- The identification of `ℤ` with the local homology given by a local orientation `z` sends `z`
+back to `1`. -/
+@[simp]
+theorem linearEquiv_symm_apply_self (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d) :
+    (linearEquiv hd z).symm z.val = 1 :=
+  z.property.linearEquiv_symm_self _
+
+/-- Reversing a local orientation `z` negates the coordinates of every class with respect to it. -/
+theorem linearEquiv_neg_symm_apply (hd : finrank ℝ E = d) {x : M} (z : LocalOrientation M x d)
+    (a : localHomology (A := ModuleCat.{w} ℤ) (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) d) :
+    (linearEquiv hd (-z)).symm a = -(linearEquiv hd z).symm a := by
+  rw [LinearEquiv.symm_apply_eq, linearEquiv_apply, coe_neg, neg_zsmul, zsmul_neg, neg_neg,
+    ← linearEquiv_apply hd z, LinearEquiv.apply_symm_apply]
 
 end LocalOrientation
 

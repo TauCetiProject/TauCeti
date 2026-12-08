@@ -53,10 +53,13 @@ have connected spectra, for instance when they are domains, both groups are `Λ`
   test rings into rings.
 * `TauCeti.TestRingCat.isCohomologyEquiv_of_bijective`: a map bijective at every test ring is a
   `Λ`-equivalence.
-* `TauCeti.TestRingCat.subsingleton_cohomology_of_bijective` and
-  `TauCeti.TestRingCat.bijective_cohomologyMap_mk₀_of_bijective`: if `Y` maps to `Hom(B, -)` for a
-  test ring `B` by a map bijective at every test ring, then `Hⁿ_Λ(Y) = 0` for `n > 0`, and
-  pull-back identifies `LC_Λ(B)` with `H⁰_Λ(Y)`.
+* `TauCeti.TestRingCat.subsingleton_ext_of_bijective` and
+  `TauCeti.TestRingCat.bijective_ext_mk₀_of_bijective`: if a functor `T` on test rings maps to
+  `Hom(B, -)|_Test` for a test ring `B` by a map bijective at every test ring, then
+  `Extⁿ(ℤ[T], LC_Λ) = 0` for `n > 0`, and pull-back identifies `LC_Λ(B)` with
+  `Ext⁰(ℤ[T], LC_Λ)`; for a functor `Y` on rings over `Hom(B, -)` these are
+  `TauCeti.TestRingCat.subsingleton_cohomology_of_bijective` and
+  `TauCeti.TestRingCat.bijective_cohomologyMap_mk₀_of_bijective`.
 * `TauCeti.TestRingCat.isExtEquivFor_locallyConstant_of_connectedSpace` and
   `TauCeti.TestRingCat.isCohomologyEquiv_of_connectedSpace`: maps between such functors over test
   rings with connected spectra are equivalences for `LC_Λ`.
@@ -212,31 +215,59 @@ lemma isCohomologyEquiv_of_bijective (u : X ⟶ Y)
   rw [isCohomologyEquiv_iff_isExtEquivFor]
   exact isExtEquivFor_of_isIso _
 
-/-- **Test rings have no higher cohomology.** If a functor on rings `Y` maps to the functor
-`Hom(B, -)` represented by a test ring `B` by a map `q` that is bijective at every test ring, then
-`Hⁿ_Λ(Y) = 0` for `n > 0`: restricted to test rings, `Y` is corepresented by `B`, so its free
-abelian functor is projective. -/
+/-- **Test rings have no higher cohomology.** If a functor on test rings `T` maps to the functor
+`Hom(B, -)|_Test` represented by a test ring `B` by a map `q` that is bijective at every test ring,
+then `Extⁿ(ℤ[T], LC_Λ) = 0` for `n > 0`: `T` is corepresented by `B`, so its free abelian functor
+is projective. -/
+theorem subsingleton_ext_of_bijective {T : TestRingCat.{u} ⥤ Type (max w u)} {B : TestRingCat.{u}}
+    (q : T ⟶ CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj))
+    (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A)) (n : ℕ) :
+    Subsingleton (Ext.{t} (T ⋙ AddCommGrpCat.free) (locallyConstant Λ) (n + 1)) := by
+  have (A : TestRingCat.{u}) : IsIso (q.app A) := (isIso_iff_bijective _).2 (hq A)
+  have := NatIso.isIso_of_isIso_app q
+  have : T.IsCorepresentable :=
+    ((corepresentableByUliftCoyoneda B).ofIso (asIso q).symm).isCorepresentable
+  exact ⟨fun x y ↦ (Ext.eq_zero_of_projective x).trans (Ext.eq_zero_of_projective y).symm⟩
+
+/-- **Test rings in degree `0`.** If a functor on test rings `T` maps to the functor
+`Hom(B, -)|_Test` represented by a test ring `B` by a map `q` that is bijective at every test ring,
+pull-back along `q` identifies `LC_Λ(B)` with `Ext⁰(ℤ[T], LC_Λ)`: a locally constant function `g`
+on `Spec B` goes to the pull-back of the class of the morphism `ℤ[Hom(B, -)|_Test] ⟶ LC_Λ`
+corresponding to `g` under the additive Yoneda lemma. -/
+theorem bijective_ext_mk₀_of_bijective {T : TestRingCat.{u} ⥤ Type (max w u)}
+    {B : TestRingCat.{u}} (q : T ⟶ CommRingCat.isTestRing.ι ⋙ uliftCoyoneda.{w}.obj (op B.obj))
+    (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A)) :
+    Function.Bijective fun g : LocallyConstant (PrimeSpectrum B.obj) Λ ↦
+      (Ext.mk₀ (Functor.whiskerRight q AddCommGrpCat.free)).comp (Ext.mk₀.{t}
+        (((corepresentableByUliftCoyoneda B).freeHomAddEquiv (locallyConstant Λ)).symm g))
+        (zero_add 0) := by
+  have (A : TestRingCat.{u}) : IsIso (q.app A) := (isIso_iff_bijective _).2 (hq A)
+  have := NatIso.isIso_of_isIso_app q
+  exact ((isExtEquivFor_of_isIso.{t} (F := locallyConstant Λ) (Functor.whiskerRight q _)).bijective
+    0).comp
+    ((Ext.mk₀_bijective _ _).comp (AddEquiv.bijective _))
+
+/-- **Functors over test rings have no higher cohomology.** If a functor on rings `Y` maps to the
+functor `Hom(B, -)` represented by a test ring `B` by a map `q` that is bijective at every test
+ring, then `Hⁿ_Λ(Y) = 0` for `n > 0`. This is `subsingleton_ext_of_bijective` for the restriction
+of `q` to test rings. -/
 theorem subsingleton_cohomology_of_bijective {B : TestRingCat.{u}}
     (q : Y ⟶ uliftCoyoneda.{w}.obj (op B.obj))
     (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A.obj)) (n : ℕ) :
     Subsingleton (cohomology.{t} Λ Y (n + 1)) :=
-  have : Subsingleton (cohomology.{t} Λ (uliftCoyoneda.{w}.obj (op B.obj)) (n + 1)) :=
-    ⟨fun x y ↦ (Ext.eq_zero_of_projective x).trans (Ext.eq_zero_of_projective y).symm⟩
-  (Equiv.ofBijective _ (isCohomologyEquiv_of_bijective Λ q hq (n + 1))).symm.subsingleton
+  subsingleton_ext_of_bijective Λ (CommRingCat.isTestRing.ι.whiskerLeft q) hq n
 
-/-- **Test rings in degree `0`.** If a functor on rings `Y` maps to the functor `Hom(B, -)`
-represented by a test ring `B` by a map `q` that is bijective at every test ring, pull-back along
-`q` identifies `LC_Λ(B)` with `H⁰_Λ(Y)`: a locally constant function `g` on `Spec B` goes to the
-pull-back of the class of the morphism `ℤ[Hom(B, -)|_Test] ⟶ LC_Λ` corresponding to `g` under the
-additive Yoneda lemma. -/
+/-- **Functors over test rings in degree `0`.** If a functor on rings `Y` maps to the functor
+`Hom(B, -)` represented by a test ring `B` by a map `q` that is bijective at every test ring,
+pull-back along `q` identifies `LC_Λ(B)` with `H⁰_Λ(Y)`. This is `bijective_ext_mk₀_of_bijective`
+for the restriction of `q` to test rings. -/
 theorem bijective_cohomologyMap_mk₀_of_bijective {B : TestRingCat.{u}}
     (q : Y ⟶ uliftCoyoneda.{w}.obj (op B.obj))
     (hq : ∀ A : TestRingCat.{u}, Function.Bijective (q.app A.obj)) :
     Function.Bijective fun g : LocallyConstant (PrimeSpectrum B.obj) Λ ↦
       cohomologyMap.{t} Λ q 0 (Ext.mk₀
         (((corepresentableByUliftCoyoneda B).freeHomAddEquiv (locallyConstant Λ)).symm g)) :=
-  (isCohomologyEquiv_of_bijective Λ q hq 0).comp
-    ((Ext.mk₀_bijective _ _).comp (AddEquiv.bijective _))
+  bijective_ext_mk₀_of_bijective Λ (CommRingCat.isTestRing.ι.whiskerLeft q) hq
 
 /-- **Maps between test rings with connected spectra are equivalences.** Let `T` and `T'` be
 functors on test rings corepresented by test rings `B` and `B'` whose spectra are connected, for

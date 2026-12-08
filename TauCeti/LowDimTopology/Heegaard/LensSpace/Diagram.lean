@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LowDimTopology.Heegaard.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
+import TauCeti.Data.ZMod.IntCast
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.Algebra.BigOperators.Fin
@@ -201,12 +202,8 @@ has weighted sum `q` times the total coefficient of `c`, since the arc starting 
 boundary `x_{j+q} - x_j`. -/
 private theorem sum_betaArcBoundary_mul (c : ZMod p → ℤ) :
     ∑ j, ((lensSpace p q r).betaArcBoundary c j : ZMod p) * j = q * ∑ j, (c j : ZMod p) := by
-  have h : ∑ j, (c (j - q) : ZMod p) * j = ∑ j, (c j : ZMod p) * (j + q) :=
-    Fintype.sum_equiv (Equiv.subRight (q : ZMod p)) _ _ fun j => by simp
-  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub, sub_mul,
-    Finset.sum_sub_distrib, h]
-  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun j _ => by ring
+  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub]
+  exact ZMod.sum_intCast_sub_mul (q : ZMod p) c
 
 variable (p q) in
 /-- The total coefficient of the `β`-part of a `1`-chain, multiplied by `-q`, in `ZMod p`. On a

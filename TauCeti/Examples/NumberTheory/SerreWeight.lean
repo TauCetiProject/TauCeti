@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.SerreWeight
+public import TauCeti.NumberTheory.SerreWeight.ProjectiveInertia
 
 /-!
 # Examples of Serre's weight table
@@ -21,7 +21,14 @@ Concrete values of `TauCeti.SerreWeightData.weight` and `TauCeti.SerreWeightData
   and `2` and `4` for `p = 2`, while their wild exponents agree;
 * Edixhoven's weight is `1` on unramified data and `3` on dyadic très ramifiée data;
 * at `p = 5`, the three rows `(0, 2)` coming from Fontaine–Laffaille weights `{0, 2}` have weight
-  `3`.
+  `3`;
+* at `p = 7` the bad-dihedral weights are attained: the niveau-one row `(0, 3)` and the niveau-two
+  row `(0, 4)` have projective inertia of order two and weights `4 = (7 + 1) / 2` and
+  `5 = (7 + 3) / 2`, while the row `(0, 2)` of weight `3` has projective inertia of order three;
+* at `p = 3` the supersingular row `(0, 1)` has weight `2 = (3 + 1) / 2` but projective inertia of
+  order four, and the très ramifiée row `(0, 1)` has inertial ratio `χ` of order two (additive
+  order of `ratioExponent` two) and weight `4`, so the bad-dihedral constraint needs tame data,
+  where that order is the order of projective inertia.
 -/
 
 public section
@@ -132,5 +139,43 @@ example : (niveauOne 0 2 (by decide) (by decide) : SerreWeightData 5).weight = 3
     (wild 0 2 (by decide) (by decide) (by decide) false (by simp) :
       SerreWeightData 5).weight = 3 := by
   simp
+
+-- The bad-dihedral weights at `p = 7`: niveau-one data `(0, 3)` of weight `4 = (7 + 1) / 2` and
+-- niveau-two data `(0, 4)` of weight `5 = (7 + 3) / 2`, both with projective inertia of order
+-- two; in niveau two the order is `8 / gcd(8, 4) = 2`.
+example : addOrderOf (niveauOne 0 3 (by decide) (by decide) : SerreWeightData 7).ratioExponent = 2 ∧
+    (niveauOne 0 3 (by decide) (by decide) : SerreWeightData 7).weight = 4 ∧
+    addOrderOf (niveauTwo 0 4 (by decide) (by decide) : SerreWeightData 7).ratioExponent = 2 ∧
+    (niveauTwo 0 4 (by decide) (by decide) : SerreWeightData 7).weight = 5 := by
+  rw [addOrderOf_ratioExponent_niveauOne (by decide), addOrderOf_ratioExponent_niveauTwo]
+  simp
+
+-- The Fontaine–Laffaille row `(0, 2)` at `p = 7 > 2 * 3` has projective inertia of order
+-- `6 / gcd(6, 2) = 3`, not two.
+example : addOrderOf (niveauOne 0 2 (by decide) (by decide) : SerreWeightData 7).ratioExponent =
+    3 := by
+  rw [addOrderOf_ratioExponent_niveauOne (by decide)]
+  rfl
+
+-- At `p = 3` the supersingular row `(0, 1)` has weight `2 = (3 + 1) / 2` but projective inertia
+-- of order four: the weight alone does not detect order two.
+example : addOrderOf (niveauTwo 0 1 (by decide) (by decide) : SerreWeightData 3).ratioExponent =
+    4 ∧ (niveauTwo 0 1 (by decide) (by decide) : SerreWeightData 3).weight = 2 := by
+  rw [addOrderOf_ratioExponent_niveauTwo]
+  simp
+
+-- The très ramifiée row `(0, 1)` at `p = 3` has ratio `χ` of order two and weight `4 = p + 1`,
+-- with `2 * 4` neither `p + 1` nor `p + 3`: the bad-dihedral constraint needs tame data.
+example : addOrderOf (wild 0 1 (by decide) le_rfl (by decide) true (fun _ => rfl) :
+      SerreWeightData 3).ratioExponent = 2 ∧
+    (wild 0 1 (by decide) le_rfl (by decide) true (fun _ => rfl) :
+      SerreWeightData 3).weight = 4 := by
+  refine ⟨?_, by simp⟩
+  have : (wild 0 1 (by decide) le_rfl (by decide) true (fun _ => rfl) :
+      SerreWeightData 3).ratioExponent = ((4 : ℕ) : ZMod (3 ^ 2 - 1)) := by
+    rw [ratioExponent_wild]
+    decide
+  rw [this, ZMod.addOrderOf_coe _ (by decide)]
+  decide
 
 end TauCeti.SerreWeightData

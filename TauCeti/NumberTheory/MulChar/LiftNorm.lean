@@ -44,6 +44,8 @@ characteristic.
 
 * `MulChar.liftNorm_apply`: for a finite-dimensional extension of fields,
   `χ.liftNorm E x = χ (Algebra.norm F x)` for every `x`.
+* `MulChar.liftNorm_apply_algEquiv`: the norm lift of any multiplicative character is invariant
+  under every `F`-algebra automorphism of `E`.
 * `MulChar.liftNorm_injective`: over finite fields, lifting is injective.
 * `MulChar.orderOf_liftNorm`: over finite fields, lifting preserves the order of a character.
 * `MulChar.exists_liftNorm_eq_iff_forall_norm_eq_one` and `MulChar.exists_liftNorm_eq_iff`: a
@@ -51,6 +53,8 @@ characteristic.
   its `(#F - 1)`-th power is trivial.
 * `MulChar.exists_liftNorm_eq_of_pow_eq_one`: for `d ∣ #F - 1`, every character of `E` of order
   dividing `d` is the lift of a character of `F` of order dividing `d`.
+* `MulChar.liftNormPowEqOneEquiv` and `MulChar.sum_filter_liftNorm_of_dvd`: the norm lift
+  identifies the two types of `d`-torsion characters and reindexes sums over them.
 * `MulChar.liftNorm_quadraticChar`: the quadratic character of `F` lifts to the quadratic
   character of `E`.
 
@@ -84,6 +88,18 @@ variable {E}
 theorem liftNorm_apply_coe (χ : MulChar F R) (x : Eˣ) :
     χ.liftNorm E x = χ (Algebra.norm F (x : E)) := by
   rw [liftNorm, ofUnitHom_coe, MonoidHom.comp_apply, coe_toUnitHom, TauCeti.Algebra.coe_normUnits]
+
+/-- The lift of a multiplicative character through the norm is invariant under every `F`-algebra
+automorphism `σ : E ≃ₐ[F] E`. -/
+@[simp]
+theorem liftNorm_apply_algEquiv (χ : MulChar F R) (σ : E ≃ₐ[F] E) (x : E) :
+    χ.liftNorm E (σ x) = χ.liftNorm E x := by
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    have hσ : (Units.map σ.toMonoidHom u : E) = σ u := rfl
+    rw [← hσ, liftNorm_apply_coe, liftNorm_apply_coe, hσ, Algebra.norm_eq_of_algEquiv]
+  · have hσ : ¬ IsUnit (σ x) := fun h ↦ hx (by simpa using h.map σ.symm.toRingHom)
+    rw [map_nonunit _ hσ, map_nonunit _ hx]
 
 variable (E)
 
@@ -219,6 +235,43 @@ theorem exists_liftNorm_eq_of_pow_eq_one {d : ℕ} (hd : d ∣ Nat.card F - 1) {
   obtain ⟨k, hk⟩ := hd
   obtain ⟨χ, hχ⟩ := exists_liftNorm_eq_iff.2 (by rw [hk, pow_mul, h, one_pow])
   exact ⟨χ, liftNorm_eq_one_iff (E := E).1 (by rw [liftNorm_pow, hχ, h]), hχ⟩
+
+/-- For `d ∣ #F - 1`, the norm lift identifies the `d`-torsion characters of the two fields. -/
+noncomputable def liftNormPowEqOneEquiv {d : ℕ} (hd : d ∣ Nat.card F - 1) :
+    {χ : MulChar F R // χ ^ d = 1} ≃ {χ : MulChar E R // χ ^ d = 1} :=
+  Equiv.ofBijective (fun χ ↦ ⟨χ.val.liftNorm E, by rw [← liftNorm_pow, χ.property, liftNorm_one]⟩)
+    ⟨fun _ _ h ↦ Subtype.ext (liftNorm_injective E (congrArg Subtype.val h)), by
+      intro χ
+      obtain ⟨χ₀, hχ₀, h⟩ := exists_liftNorm_eq_of_pow_eq_one hd χ.property
+      exact ⟨⟨χ₀, hχ₀⟩, Subtype.ext h⟩⟩
+
+/-- The forward map on torsion characters takes the norm lift. -/
+@[simp]
+theorem coe_liftNormPowEqOneEquiv_apply {d : ℕ} (hd : d ∣ Nat.card F - 1)
+    (χ : {χ : MulChar F R // χ ^ d = 1}) :
+    (liftNormPowEqOneEquiv (E := E) hd χ).val = χ.val.liftNorm E := by
+  unfold liftNormPowEqOneEquiv
+  rfl
+
+/-- Lifting the inverse image recovers the given torsion character. -/
+@[simp]
+theorem liftNorm_liftNormPowEqOneEquiv_symm_apply {d : ℕ} (hd : d ∣ Nat.card F - 1)
+    (χ : {χ : MulChar E R // χ ^ d = 1}) :
+    ((liftNormPowEqOneEquiv hd).symm χ).val.liftNorm E = χ.val :=
+  congrArg Subtype.val ((liftNormPowEqOneEquiv hd).apply_symm_apply χ)
+
+open Finset in
+/-- Reindex a sum over the `d`-torsion characters of `E` by their unique norm preimages. -/
+theorem sum_filter_liftNorm_of_dvd {A : Type*} [AddCommMonoid A]
+    [Fintype (MulChar F R)] [Fintype (MulChar E R)] {d : ℕ} (hd : d ∣ Nat.card F - 1)
+    [DecidablePred fun χ : MulChar F R ↦ χ ^ d = 1] [DecidablePred fun χ : MulChar E R ↦ χ ^ d = 1]
+    (φ : MulChar E R → A) :
+    ∑ χ : MulChar F R with χ ^ d = 1, φ (χ.liftNorm E) =
+      ∑ χ : MulChar E R with χ ^ d = 1, φ χ := by
+  rw [sum_subtype _ (p := fun χ : MulChar F R ↦ χ ^ d = 1) (by simp) _,
+    sum_subtype _ (p := fun χ : MulChar E R ↦ χ ^ d = 1) (by simp) _]
+  exact Fintype.sum_equiv (liftNormPowEqOneEquiv hd) _ _ fun χ ↦
+    congrArg φ (coe_liftNormPowEqOneEquiv_apply hd χ).symm
 
 end Field
 

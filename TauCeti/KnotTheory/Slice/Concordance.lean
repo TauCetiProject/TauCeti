@@ -1118,8 +1118,7 @@ private theorem isEmbedding_uncapMap (hc : IsSmoothEmbedding 𝓘(ℝ, ℂ) 𝓘
 local diffeomorphism. -/
 private theorem contMDiff_uncapMap (hc : IsSmoothEmbedding 𝓘(ℝ, ℂ) 𝓘(ℝ, E) ∞ c) :
     ContMDiff ((𝓡 1).prod 𝓘(ℝ)) ((𝓡 n).prod 𝓘(ℝ)) ∞ (uncapMap (n := n) hc0) := by
-  refine .of_comp_isLocalDiffeomorph isLocalDiffeomorph_polar (isEmbedding_uncapMap hc).continuous
-    ?_
+  refine (isLocalDiffeomorph_polar.comp_contMDiff_iff (isEmbedding_uncapMap hc).continuous).1 ?_
   rw [polar_comp_uncapMap]
   exact hc.isImmersion.contMDiff.comp isLocalDiffeomorph_polarC.contMDiff
 

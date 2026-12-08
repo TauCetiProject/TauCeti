@@ -8,11 +8,12 @@ module
 public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.FiberBundle.Constructions
+public import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Pullbacks of fibre bundles
 
-Six facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is the fibre of `E` over
+Seven facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is the fibre of `E` over
 `f x`, needed to pull back bundles with extra structure on their fibres or on their atlas.
 
 * The fibres of `f *ᵖ E` carry the scalar operations and monoid actions on the fibres of `E`
@@ -31,6 +32,8 @@ Six facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is th
 * A map into the total space of `f *ᵖ E` is continuous exactly when its projection and its lift to
   the total space of `E` are (`Bundle.Pullback.continuous_iff`); in particular continuous
   fibrewise maps pull back to continuous fibrewise maps (`Bundle.Pullback.continuous_fiberwise`).
+* The total space of `f *ᵖ E` is homeomorphic to the fibre product of the projection of `E` with
+  `f`, by sending a point to its lift and its projection (`Bundle.Pullback.totalSpaceHomeomorph`).
 * The canonical lift is the base change of `f` along the projection of `E`, so it inherits
   openness from `f` (`Bundle.Pullback.isOpenMap_lift`). If `f` is the quotient map of a covering
   action of a group `G` and `G` acts on the total space of `f *ᵖ E` over its action on the base,
@@ -169,6 +172,49 @@ theorem Bundle.Pullback.continuous_fiberwise {F' : Type*} {E' : B → Type*}
     Continuous fun v : TotalSpace F (f *ᵖ E) ↦
       (⟨v.proj, Φ (f v.proj) v.snd⟩ : TotalSpace F' (f *ᵖ E')) :=
   continuous_iff.2 ⟨Pullback.continuous_proj F E f, hΦ.comp (Pullback.continuous_lift F E f)⟩
+
+omit [TopologicalSpace B] in
+/-- The total space of a pullback bundle `f *ᵖ E` is homeomorphic to the fibre product of the
+projection of `E` with `f`: a point goes to its lift to the total space of `E` and its projection
+to the new base. -/
+def Bundle.Pullback.totalSpaceHomeomorph (f : B' → B) :
+    TotalSpace F (f *ᵖ E) ≃ₜ Function.Pullback (π F E) f where
+  toFun z := ⟨(Pullback.lift f z, z.proj), rfl⟩
+  invFun w := ⟨w.snd, cast (congrArg E w.property) w.fst.snd⟩
+  left_inv z := totalSpace_ext rfl (TotalSpace.mk_cast (F := F) (E := E) rfl z.snd)
+  right_inv w := Subtype.ext (Prod.ext (TotalSpace.mk_cast w.property w.fst.snd) rfl)
+  continuous_toFun :=
+    ((Pullback.continuous_lift F E f).prodMk (Pullback.continuous_proj F E f)).subtype_mk _
+  continuous_invFun := continuous_iff.2 ⟨Function.Pullback.continuous_snd,
+    Function.Pullback.continuous_fst.congr fun w ↦ (TotalSpace.mk_cast w.property w.fst.snd).symm⟩
+
+omit [TopologicalSpace B] in
+/-- The first component of `Bundle.Pullback.totalSpaceHomeomorph` is the canonical lift. -/
+@[simp]
+theorem Bundle.Pullback.totalSpaceHomeomorph_apply_fst (f : B' → B) (z : TotalSpace F (f *ᵖ E)) :
+    (totalSpaceHomeomorph f z).fst = Pullback.lift f z :=
+  (rfl)
+
+omit [TopologicalSpace B] in
+/-- The second component of `Bundle.Pullback.totalSpaceHomeomorph` is the projection. -/
+@[simp]
+theorem Bundle.Pullback.totalSpaceHomeomorph_apply_snd (f : B' → B) (z : TotalSpace F (f *ᵖ E)) :
+    (totalSpaceHomeomorph f z).snd = z.proj :=
+  (rfl)
+
+omit [TopologicalSpace B] in
+/-- The inverse of `Bundle.Pullback.totalSpaceHomeomorph` lies over the second component. -/
+@[simp]
+theorem Bundle.Pullback.proj_totalSpaceHomeomorph_symm_apply (f : B' → B)
+    (w : Function.Pullback (π F E) f) : ((totalSpaceHomeomorph f).symm w).proj = w.snd :=
+  (rfl)
+
+omit [TopologicalSpace B] in
+/-- The inverse of `Bundle.Pullback.totalSpaceHomeomorph` lifts to the first component. -/
+@[simp]
+theorem Bundle.Pullback.lift_totalSpaceHomeomorph_symm_apply (f : B' → B)
+    (w : Function.Pullback (π F E) f) : Pullback.lift f ((totalSpaceHomeomorph f).symm w) = w.fst :=
+  TotalSpace.mk_cast (F := F) w.property w.fst.snd
 
 omit [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace (TotalSpace F E)] in
 /-- The canonical lift sends the points of the total space of `f *ᵖ E` over `U` whose lift lies in

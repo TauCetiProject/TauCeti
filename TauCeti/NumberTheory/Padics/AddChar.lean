@@ -48,6 +48,8 @@ product of copies of `ℤ_p`. When both apply the two characters agree
   `PadicInt.binomialAddChar hz`.
 * `PadicInt.binomialAddChar_eq_addChar_of_value_at_one`: agreement with Mathlib's normed
   construction when both apply.
+* `PadicInt.addChar_of_value_at_one_mul_addChar_of_value_at_one`: the product of the characters
+  `χ_t` and `χ_w` is `χ_{(1 + t)(1 + w) - 1}`.
 
 ## References
 
@@ -132,6 +134,24 @@ theorem binomialAddChar_one (hz : PowerSeries.HasEval z) :
 theorem eq_binomialAddChar (hz : PowerSeries.HasEval z) {ψ : AddChar ℤ_[p] S}
     (hψ : Continuous ψ) (h₁ : ψ 1 = 1 + z) : ψ = binomialAddChar hz :=
   denseRange_natCast.addChar_eq_of_eval_one_eq hψ (continuous_binomialAddChar hz) (by simp [h₁])
+
+end PadicInt
+
+namespace PadicInt
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- **The product of two characters `χ_t χ_w` is the character `χ_{(1 + t)(1 + w) - 1}`**, the
+continuous character with value `(1 + t)(1 + w)` at `1`. -/
+theorem addChar_of_value_at_one_mul_addChar_of_value_at_one {A : Type*} [NormedCommRing A]
+    [Algebra ℤ_[p] A] [IsBoundedSMul ℤ_[p] A] [IsUltrametricDist A] [CompleteSpace A] {t w : A}
+    (ht : Tendsto (t ^ ·) atTop (𝓝 0)) (hw : Tendsto (w ^ ·) atTop (𝓝 0))
+    (htw : Tendsto (((1 + t) * (1 + w) - 1) ^ ·) atTop (𝓝 0)) :
+    (addChar_of_value_at_one t ht * addChar_of_value_at_one w hw : AddChar ℤ_[p] A) =
+      addChar_of_value_at_one ((1 + t) * (1 + w) - 1) htw :=
+  eq_addChar_of_value_at_one htw
+    ((continuous_addChar_of_value_at_one ht).mul (continuous_addChar_of_value_at_one hw))
+    (by rw [mul_apply, addChar_of_value_at_one_def, addChar_of_value_at_one_def]; ring)
 
 end PadicInt
 

@@ -18,9 +18,9 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Calculus.PowerGrowth
 import TauCeti.Analysis.Analytic.Order
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
-import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.MeasureTheory.Integral.PolarCoord
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
@@ -632,19 +632,17 @@ theorem monotoneOn_setIntegral_norm_deriv_sq_div_sq {U : Set ℂ} {u : ℂ → E
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] in
 /-- The area of the model branched cover `ζ ↦ ζ ^ m • c`, weighted by a radial cutoff:
-`∫_ℂ χ((|ζ| ^ m a)²) (m |ζ| ^ (m - 1) a)² = m π ∫₀^∞ χ` for `a > 0`. -/
-private theorem integral_model_branched_cover {χ : ℝ → ℝ} {m : ℕ} (hm : 1 ≤ m) {a : ℝ}
-    (ha : 0 < a) :
+`∫_ℂ χ((|ζ| ^ m a)²) (m |ζ| ^ (m - 1) a)² = m π ∫₀^∞ χ` for `a ≠ 0`. -/
+private theorem integral_model_branched_cover {χ : ℝ → ℝ} {m : ℕ} {a : ℝ} (ha : a ≠ 0) :
     ∫ ζ : ℂ, χ ((‖ζ‖ ^ m * a) ^ 2) * (m * ‖ζ‖ ^ (m - 1) * a) ^ 2 =
       m * π * ∫ s in Ioi 0, χ s := by
-  have h := integral_fun_norm_addHaar (volume : Measure ℂ)
-    (fun y ↦ χ ((y ^ m * a) ^ 2) * (m * y ^ (m - 1) * a) ^ 2)
-  simp only [Complex.finrank_real_complex, measureReal_def, Complex.volume_ball] at h
-  rw [h]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  rw [integral_fun_norm_complex fun y ↦ χ ((y ^ m * a) ^ 2) * (m * y ^ (m - 1) * a) ^ 2]
   have hsub := integral_comp_rpow_Ioi_of_pos (g := fun y ↦ χ (a ^ 2 * y))
     (p := 2 * m) (by positivity)
   rw [integral_comp_mul_left_Ioi _ 0 (by positivity), mul_zero] at hsub
-  have hcongr : ∫ y in Ioi (0 : ℝ), y ^ (2 - 1) • (χ ((y ^ m * a) ^ 2) *
+  have hcongr : ∫ y in Ioi (0 : ℝ), y • (χ ((y ^ m * a) ^ 2) *
       (m * y ^ (m - 1) * a) ^ 2) =
       (m * a ^ 2 / 2) * ∫ x in Ioi (0 : ℝ), ((2 * m : ℝ) * x ^ ((2 * m : ℝ) - 1)) •
         χ (a ^ 2 * x ^ (2 * m : ℝ)) := by
@@ -666,10 +664,8 @@ private theorem integral_model_branched_cover {χ : ℝ → ℝ} {m : ℕ} (hm :
     push_cast
     field_simp
   rw [hcongr, hsub]
-  simp only [smul_eq_mul, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal zero_le_one,
-    one_pow, one_mul, ENNReal.coe_toReal, NNReal.coe_real_pi]
+  simp only [smul_eq_mul]
   field_simp
-  ring
 
 /-- Near a point `z₀` at which `u - u z₀` vanishes to finite order `m`, a holomorphic `u` is
 `u z₀ + (z - z₀) ^ m • g z` with `g z₀ ≠ 0`, on a closed disc on which `g` and `g'` are
@@ -920,7 +916,7 @@ private theorem analyticOrderNatAt_mul_pi_mul_integral_le_integral_div_sq {U : S
   have hle := le_of_tendsto (tendsto_setIntegral_rescaledDensity hU hu hχ.continuous hχa hχ1 hK
     (ht.1.trans ht.2) hm (by positivity) hδ hball hgc hdgc hfac) hupper
   rwa [setIntegral_eq_integral_of_forall_compl_eq_zero
-    fun ζ hζ ↦ model_density_eq_zero hχ1 hm ha hζ, integral_model_branched_cover hm ha] at hle
+    fun ζ hζ ↦ model_density_eq_zero hχ1 hm ha hζ, integral_model_branched_cover ha.ne'] at hle
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] in
 /-- The smooth cutoffs `s ↦ smoothTransition ((1 - s) / ε)`, equal to `1` on `(-∞, 1 - ε]` and to

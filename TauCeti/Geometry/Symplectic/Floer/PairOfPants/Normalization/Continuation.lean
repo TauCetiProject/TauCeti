@@ -75,10 +75,12 @@ namespace Floer
 
 variable {M : Type*} {c : Puncture → ℝ → ℝ} {L : Puncture → ℝ}
 
-/-- Periodic normalizations `c_q` give target-independent Hamiltonians of the same period. -/
-theorem periodic_const_target {T : ℝ} (hc : ∀ q, Periodic (c q) T) (q : Puncture) :
-    Periodic (fun t (_ : M) ↦ c q t) T :=
-  fun t ↦ funext fun _ ↦ hc q t
+/-- A target-independent Hamiltonian placed at a puncture `q` is the target-independent family of
+its time function placed there. -/
+theorem pi_single_const_target (q : Puncture) (e : ℝ → ℝ) :
+    (Pi.single q (fun t (_ : M) ↦ e t) : Puncture → ℝ → M → ℝ) =
+      fun r t _ ↦ (Pi.single q e : Puncture → ℝ → ℝ) r t :=
+  funext fun r ↦ (Pi.apply_single (fun _ (e : ℝ → ℝ) t (_ : M) ↦ e t) (fun _ ↦ rfl) q e r).symm
 
 /-- Continuous periodic normalizations `c_q` give target-independent Hamiltonians with uniform
 bounds `B q`, as the energy identities take them. -/
@@ -87,19 +89,6 @@ theorem exists_forall_abs_le_const_target {T : ℝ} (hc : ∀ q, Periodic (c q) 
   choose B hB using fun q ↦ isBounded_iff_forall_norm_le.1
     ((hc q).isBounded_of_continuous hT (hcs q))
   exact ⟨B, fun q t _ ↦ hB q _ (mem_range_self t)⟩
-
-/-- `Cⁿ` normalizations `c_q` give `Cⁿ` target-independent Hamiltonians on a normed space. -/
-theorem contDiff_uncurry_const_target {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {n : WithTop ℕ∞} (hcs : ∀ q, ContDiff ℝ n (c q)) (q : Puncture) :
-    ContDiff ℝ n (uncurry fun t (_ : V) ↦ c q t) :=
-  (hcs q).comp contDiff_fst
-
-/-- `Cⁿ` normalizations `c_q` give `Cⁿ` target-independent Hamiltonians on a manifold `M`. -/
-theorem contMDiff_uncurry_const_target {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-    {n : WithTop ℕ∞} (hcs : ∀ q, ContDiff ℝ n (c q)) (q : Puncture) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry fun t (_ : M) ↦ c q t) :=
-  (hcs q).contMDiff.comp contMDiff_fst
 
 /-- The components of the perturbation between target-independent Hamiltonians, as functions of
 the domain point alone: their values at any target point `y`. -/
@@ -220,10 +209,14 @@ theorem hamiltonianCurvature_pairOfPantsContinuationPerturbation_add_const (ω :
             (fun q t (_ : M) ↦ d q t) L (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsContinuationPerturbation (fun q t (_ : M) ↦ c q t)
             (fun q t (_ : M) ↦ d q t) L (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
-  have hc' := periodic_const_target (M := M) hc
-  have hd' := periodic_const_target (M := M) hd
-  have hcs' := contMDiff_uncurry_const_target (I := I) (M := M) hcs
-  have hds' := contMDiff_uncurry_const_target (I := I) (M := M) hds
+  have hc' : ∀ q, Periodic (fun t (_ : M) ↦ c q t) 1 :=
+    fun q ↦ (hc q).comp (Function.const M)
+  have hd' : ∀ q, Periodic (fun t (_ : M) ↦ d q t) 1 :=
+    fun q ↦ (hd q).comp (Function.const M)
+  have hcs' : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ c q t) :=
+    fun q ↦ (hcs q).contMDiff.comp contMDiff_fst
+  have hds' : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry fun t (_ : M) ↦ d q t) :=
+    fun q ↦ (hds q).contMDiff.comp contMDiff_fst
   rw [pairOfPantsContinuationPerturbation_add_const_fun G H c d L x,
     pairOfPantsContinuationPerturbation_add_const_fun G H c d L x,
     hamiltonianCurvature_add_const ω
@@ -270,8 +263,9 @@ private theorem setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturba
   have hid := (SymplecticForm.isNondegenerate_constSmooth stdComplexSymplecticForm)
     |>.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation
     (G := fun q t (_ : ℂ) ↦ c q t) (H := fun q t (_ : ℂ) ↦ d q t) (L := L)
-    (periodic_const_target hc) (periodic_const_target hd) (contMDiff_uncurry_const_target hcs)
-    (contMDiff_uncurry_const_target hds) (u := fun _ ↦ (0 : ℂ)) contMDiffOn_const
+    (fun q ↦ (hc q).comp (Function.const _)) (fun q ↦ (hd q).comp (Function.const _))
+    (fun q ↦ (hcs q).contMDiff.comp contMDiff_fst)
+    (fun q ↦ (hds q).contMDiff.comp contMDiff_fst) (u := fun _ ↦ (0 : ℂ)) contMDiffOn_const
     (R := max 2 (∑ q, |L q| + 1)) (le_max_left _ _)
     fun q ↦ le_max_of_le_right (by
       linarith [le_abs_self (L q), Finset.single_le_sum (fun r _ ↦ abs_nonneg (L r))
@@ -356,8 +350,10 @@ theorem setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_add
   -- along `u` because it is along a constant map.
   have hk := (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation
     (G := fun q t (_ : M) ↦ c q t) (H := fun q t (_ : M) ↦ d q t) (L := L)
-    (periodic_const_target hc) (periodic_const_target hd) (contMDiff_uncurry_const_target hcs)
-    (contMDiff_uncurry_const_target hds) (u := fun _ ↦ u 0) continuousOn_const).congr_fun
+    (fun q ↦ (hc q).comp (Function.const _)) (fun q ↦ (hd q).comp (Function.const _))
+    (fun q ↦ (hcs q).contMDiff.comp contMDiff_fst)
+    (fun q ↦ (hds q).contMDiff.comp contMDiff_fst) (u := fun _ ↦ u 0)
+    continuousOn_const).congr_fun
     (fun z _ ↦ ω.hamiltonianCurvature_pairOfPantsContinuationPerturbation_const_target c d L z
       (u 0) (u z))
     isOpen_thricePuncturedSphereReal.measurableSet

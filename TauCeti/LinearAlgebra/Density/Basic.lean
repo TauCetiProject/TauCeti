@@ -24,7 +24,8 @@ used for orientation-free integration and density-valued test sections.
 
 Densities are transported along linear equivalences by `TauCeti.Density.map`, the analogue of
 `Orientation.map`; along an automorphism `f` the transport is scaling by `|det f|⁻¹`
-(`TauCeti.Density.map_eq_abs_det_inv_smul`).
+(`TauCeti.Density.map_eq_abs_det_inv_smul`). A density of degree `m` is read in an equal degree
+`m'` by Mathlib's `LinearEquiv.cast` (`TauCeti.Density.cast_apply`).
 
 The construction adapts Li Xuanji’s implementation in Tau Ceti PR #22145.
 
@@ -258,7 +259,16 @@ theorem map_apply_basis_map (e : V ≃ₗ[ℝ] V') (μ : Density V m) (b : Modul
 theorem map_eq_abs_det_inv_smul (f : V ≃ₗ[ℝ] V) (μ : Density V m) :
     map f μ = |LinearMap.det (f : V →ₗ[ℝ] V)|⁻¹ • μ := by
   ext v
-  rw [map_apply, smul_apply, smul_eq_mul, ← LinearEquiv.coe_coe, comp_apply,
+  rw [map_apply, smul_apply, smul_eq_mul, ← LinearEquiv.coe_toLinearMap, comp_apply,
     LinearEquiv.det_coe_symm, abs_inv]
+
+/-! ### Changes of degree -/
+
+/-- A density of degree `m` read in an equal degree `m'` through `LinearEquiv.cast`: its value on
+an `m'`-tuple `v` is its value on the `m`-tuple `v ∘ Fin.cast h`. -/
+theorem cast_apply {m' : ℕ} (h : m = m') (μ : Density V m) (v : Fin m' → V) :
+    LinearEquiv.cast (R := ℝ) (M := fun q ↦ Density V q) h μ v = μ (v ∘ Fin.cast h) := by
+  subst h
+  rw [LinearEquiv.cast_apply, cast_eq, Fin.cast_refl, Function.comp_id]
 
 end TauCeti.Density

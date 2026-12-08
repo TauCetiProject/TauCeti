@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Norm.Basic
 import TauCeti.Algebra.Group.PowerClassGroup.Card
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Finite
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The cokernel of the completed norm
