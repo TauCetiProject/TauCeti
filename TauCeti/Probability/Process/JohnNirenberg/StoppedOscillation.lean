@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Stopping
 import Mathlib.Order.Int.ConditionallyCompleteOrder
 import TauCeti.MeasureTheory.Function.LpSeminorm.GeometricTail
+import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -67,11 +68,6 @@ def StoppedOscillationBound (μ : Measure Ω) (F : Filtration ℤ m) (f : ℤ �
     (∀ ω ∈ A, (k : WithTop ℤ) ≤ τ ω) →
     μ (A ∩ {ω | ∃ j : ℤ, τ ω = j ∧ (a : ℝ≥0∞) < ‖f j ω - f (k - 1) ω‖ₑ}) ≤ η * μ A
 
-/-- The extended norm of a difference of adapted values is measurable at any later time. -/
-private theorem measurable_eNorm_sub (hf : StronglyAdapted F f) {n l i : ℤ} (hn : n ≤ i)
-    (hl : l ≤ i) : Measurable[F i] fun ω ↦ ‖f n ω - f l ω‖ₑ :=
-  (((hf n).mono (F.mono hn)).sub ((hf l).mono (F.mono hl))).eNorm
-
 /-- A stopped oscillation bound controls the running oscillation itself: test it with the first
 time the oscillation exceeds `a`. -/
 theorem StoppedOscillationBound.measure_inter_lt_iSup_le (hf : StronglyAdapted F f)
@@ -80,7 +76,7 @@ theorem StoppedOscillationBound.measure_inter_lt_iSup_le (hf : StronglyAdapted F
   set u : ℤ → Ω → ℝ≥0∞ := fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ
   have hτ : IsStoppingTime F (hittingAfter u (Ioi (a : ℝ≥0∞)) k) :=
     isStoppingTime_hittingAfter_int fun n hn ↦
-      measurableSet_lt measurable_const (measurable_eNorm_sub hf le_rfl (by omega))
+      measurableSet_lt measurable_const (hf.measurable_eNorm_sub_of_le le_rfl (by omega))
   refine le_trans (measure_mono ?_) (h k A hA _ hτ fun ω _ ↦ le_hittingAfter ω)
   rintro ω ⟨hωA, hω⟩
   simp only [mem_ofPred_eq, lt_iSup_iff, exists_prop] at hω
@@ -128,9 +124,9 @@ private theorem measurableSet_firstCrossing (hf : StronglyAdapted F f) {k : ℤ}
       tauto
     rw [hB]
     refine ((F.mono hkj _ hA).inter (measurableSet_lt measurable_const
-      (measurable_eNorm_sub hf le_rfl (by omega)))).inter
+      (hf.measurable_eNorm_sub_of_le le_rfl (by omega)))).inter
       (MeasurableSet.biInter (to_countable _) fun i hi ↦ ?_)
-    exact F.mono hi.2.le _ (measurableSet_le (measurable_eNorm_sub hf le_rfl (by grind))
+    exact F.mono hi.2.le _ (measurableSet_le (hf.measurable_eNorm_sub_of_le le_rfl (by grind))
       measurable_const)
   · have hB : firstCrossing f k t A j = ∅ := by
       ext ω
@@ -225,8 +221,8 @@ theorem StoppedOscillationBound.eLpNorm_restrict_iSup_le (hf : StronglyAdapted F
   have hA' : MeasurableSet A := F.le k _ hA
   have hM : Measurable fun ω ↦ ⨆ n ≥ k, ‖f n ω - f (k - 1) ω‖ₑ :=
     Measurable.iSup fun n ↦ Measurable.iSup fun _ ↦
-      (measurable_eNorm_sub hf (i := max n (k - 1)) (le_max_left _ _) (le_max_right _ _)).mono
-        (F.le _) le_rfl
+      (hf.measurable_eNorm_sub_of_le (i := max n (k - 1)) (le_max_left _ _)
+        (le_max_right _ _)).mono (F.le _) le_rfl
   refine (eLpNorm_le_of_measure_lt_add_le (η := η) hM.aemeasurable ha (fun t _ ↦ ?_) hp).trans ?_
   · rw [Measure.restrict_apply' hA', Measure.restrict_apply' hA', inter_comm, inter_comm _ A]
     exact h.measure_inter_add_lt_iSup_le hf hA t
@@ -278,7 +274,7 @@ private theorem measure_stopped_le_horizon (hf : StronglyAdapted F f)
     A ∩ {ω | τ ω = j} ∩ {ω | ((2 * a : ℝ≥0) : ℝ≥0∞) < ‖f j ω - f (k - 1) ω‖ₑ}
   have hC : ∀ j, k ≤ j → MeasurableSet[F j] (C j) := fun j hkj ↦
     ((F.mono hkj _ hA).inter (hτ.measurableSet_eq j)).inter
-      (measurableSet_lt measurable_const (measurable_eNorm_sub hf le_rfl (by omega)))
+      (measurableSet_lt measurable_const (hf.measurable_eNorm_sub_of_le le_rfl (by omega)))
   have hdisj : PairwiseDisjoint (↑(Finset.Ico k L) : Set ℤ) C := fun i _ j _ hij ↦
     disjoint_left.2 fun ω hi hj ↦ hij (WithTop.coe_injective (hi.1.2.symm.trans hj.1.2))
   calc μ (A ∩ {ω | ∃ j : ℤ, j ≤ L ∧ τ ω = j ∧

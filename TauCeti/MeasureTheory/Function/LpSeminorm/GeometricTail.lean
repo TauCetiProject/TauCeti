@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # `Lᵖ` bounds from a geometric tail recursion
@@ -19,8 +20,8 @@ the measure of the superlevel set by at most `η`:
 `μ {t + a < f} ≤ η μ {t < f}` for every `t > 0`.
 
 Iterating, `μ {j a < f} ≤ ηʲ μ {0 < f}` for every natural number `j`
-(`TauCeti.measure_natCast_mul_lt_le_pow_mul`). Since `f ≤ a ∑ⱼ 1_{j a < f}`, Minkowski's
-inequality for series gives, for `1 ≤ p`,
+(`TauCeti.measure_natCast_mul_lt_le_pow_mul`). Since `f ≤ a ∑ⱼ 1_{j a < f}`
+(`ENNReal.le_tsum_ite_natCast_mul_lt`), Minkowski's inequality for series gives, for `1 ≤ p`,
 
 `‖f‖_p ≤ a (1 - η^(1/p))⁻¹ μ {0 < f}^(1/p)`
 
@@ -82,37 +83,6 @@ theorem measure_natCast_mul_lt_le_pow_mul
   exact le_of_tendsto' (tendsto_measure_iUnion_atTop hS) fun n ↦
     hstep _ (ENNReal.inv_pos.2 (by finiteness))
 
-omit [MeasurableSpace α] in
-/-- A function with values in `[0, ∞]` is bounded by `a` times the number of natural `j` with
-`j a < f x`, for any `a > 0`. -/
-private theorem le_tsum_indicator_natCast_mul_lt (ha : 0 < a) (x : α) :
-    f x ≤ ∑' j : ℕ, {y | (j : ℝ≥0∞) * a < f y}.indicator (fun _ ↦ (a : ℝ≥0∞)) x := by
-  rcases eq_or_ne (f x) ∞ with hx | hx
-  · have hterm : ∀ j : ℕ, {y | (j : ℝ≥0∞) * a < f y}.indicator (fun _ ↦ (a : ℝ≥0∞)) x = a :=
-      fun j ↦ indicator_of_mem (by simp [hx, ENNReal.mul_lt_top]) _
-    simp only [hterm, ENNReal.tsum_const_eq_top_of_ne_zero (ENNReal.coe_ne_zero.2 ha.ne'),
-      le_top]
-  · -- Count the levels `j < ⌈f x / a⌉₊`; each is strictly below `f x`.
-    set y : ℝ≥0 := (f x).toNNReal / a
-    have hfx : f x = ((y * a : ℝ≥0) : ℝ≥0∞) := by
-      rw [div_mul_cancel₀ _ ha.ne', ENNReal.coe_toNNReal hx]
-    have hmem : ∀ j ∈ Finset.range ⌈y⌉₊,
-        {z | (j : ℝ≥0∞) * a < f z}.indicator (fun _ ↦ (a : ℝ≥0∞)) x = a := by
-      intro j hj
-      refine indicator_of_mem ?_ _
-      have hjy : (j : ℝ≥0) < y := Nat.lt_ceil.1 (Finset.mem_range.1 hj)
-      rw [mem_ofPred_eq, hfx]
-      exact_mod_cast mul_lt_mul_of_pos_right hjy ha
-    calc f x = ((y * a : ℝ≥0) : ℝ≥0∞) := hfx
-      _ ≤ ((⌈y⌉₊ * a : ℝ≥0) : ℝ≥0∞) := by
-          gcongr
-          exact Nat.le_ceil y
-      _ = ∑ j ∈ Finset.range ⌈y⌉₊,
-          {z | (j : ℝ≥0∞) * a < f z}.indicator (fun _ ↦ (a : ℝ≥0∞)) x := by
-          rw [Finset.sum_congr rfl hmem]
-          simp
-      _ ≤ _ := CompleteLattice.summable.sum_le_tsum _ fun _ _ ↦ zero_le
-
 /-- **`Lᵖ` bound from a geometric tail recursion.** Let `f` take values in `[0, ∞]`, and suppose
 that `μ {t + a < f} ≤ η μ {t < f}` for every `t > 0`, where `a > 0`. Then for `1 ≤ p`,
 `‖f‖_p ≤ a (1 - η^(1/p))⁻¹ μ {0 < f}^(1/p)`. The right side is infinite for `p = ∞`, and for
@@ -128,8 +98,12 @@ theorem eLpNorm_le_of_measure_lt_add_le (hf : AEMeasurable f μ) (ha : 0 < a)
       ≤ eLpNorm (fun x ↦ ∑' j, (T j).indicator (fun _ ↦ (a : ℝ≥0∞)) x) p μ := by
         refine eLpNorm_mono_eNorm hf.aestronglyMeasurable fun x ↦ ?_
         simp only [eNorm_eq_self]
-        exact (le_tsum_indicator_natCast_mul_lt ha x).trans (tsum_le_tsum fun j ↦
-          indicator_le_indicator_of_subset (subset_toMeasurable _ _) (fun _ ↦ zero_le) x)
+        refine (ENNReal.le_tsum_ite_natCast_mul_lt (ENNReal.coe_ne_zero.2 ha.ne') (f x)).trans
+          (tsum_le_tsum fun j ↦ ?_)
+        split_ifs with hj
+        · exact (indicator_of_mem (subset_toMeasurable μ {y | (j : ℝ≥0∞) * a < f y} hj)
+            fun _ ↦ (a : ℝ≥0∞)).ge
+        · exact zero_le
     _ ≤ ∑' j, (a : ℝ≥0∞) * μ (T j) ^ (1 / p.toReal) :=
         MeasureTheory.eLpNorm_tsum_indicator_const_le
           (fun j ↦ (measurableSet_toMeasurable _ _).nullMeasurableSet) _ hp
