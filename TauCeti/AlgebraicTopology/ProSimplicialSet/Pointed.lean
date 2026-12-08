@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Pro.Reindex
+public import TauCeti.CategoryTheory.Pro.ConstHom
 public import TauCeti.AlgebraicTopology.SimplicialSet.Pointed.Basic
-public import Mathlib.CategoryTheory.Limits.Final.Type
 
 /-!
 # Points of pro-simplicial sets
@@ -52,41 +51,58 @@ variable {I J : Type u} [SmallCategory I] [IsCofiltered I]
 /-- Compatible actual vertices of a cofiltered simplicial diagram. -/
 abbrev Vertices (F : I ⥤ SSet.{u}) := (F ⋙ SSet.evaluation.obj (op ⦋0⦌)).sections
 
+omit [IsCofiltered I] in
+/-- Transition maps carry a compatible vertex to the vertex at the target stage. -/
+@[simp]
+theorem Vertices.map_val {F : I ⥤ SSet.{u}} (x : Vertices F) {i j : I} (f : i ⟶ j) :
+    (F.map f).app (op ⦋0⦌) (x.val i) = x.val j :=
+  x.property f
+
 /-- The compatible vertices determined by a point of a presented pro-simplicial set. -/
 def verticesOfPoint (F : I ⥤ SSet.{u})
     (p : Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F) : Vertices F where
-  val i := SSet.yonedaEquiv (Pro.const.preimage (p ≫ Pro.π F i))
+  val i := SSet.yonedaEquiv ((Pro.constHomEquiv Δ[0] F p).val i)
   property {i j} f := by
-    have h : Pro.const.preimage (p ≫ Pro.π F i) ≫ F.map f =
-        Pro.const.preimage (p ≫ Pro.π F j) := by
-      apply Pro.const.map_injective
-      simp
-    exact (SSet.yonedaEquiv_comp _ _).symm.trans (congrArg SSet.yonedaEquiv h)
+    -- Evaluation of the diagram at degree zero computes to the component of its level map.
+    exact (SSet.yonedaEquiv_comp _ _).symm.trans
+      (congrArg SSet.yonedaEquiv ((Pro.constHomEquiv Δ[0] F p).property f))
+
+/-- The vertex of a pro-point at a stage is the Yoneda image of its stage map. -/
+-- Keep this unfolding explicit so simp retains the vertex naturality rules.
+theorem verticesOfPoint_val (F : I ⥤ SSet.{u})
+    (p : Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F) (i : I) :
+    (verticesOfPoint F p).val i = SSet.yonedaEquiv ((Pro.constHomEquiv Δ[0] F p).val i) := (rfl)
+
+/-- The vertices of a pro-point recover its stage projections. -/
+@[simp]
+theorem const_map_verticesOfPoint (F : I ⥤ SSet.{u})
+    (p : Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F) (i : I) :
+    Pro.const.map (SSet.const ((verticesOfPoint F p).val i)) = p ≫ Pro.π F i := by
+  rw [← SSet.yonedaEquiv_symm_zero]
+  simp only [verticesOfPoint_val, Pro.constHomEquiv_apply_val, Equiv.symm_apply_apply,
+    Functor.map_preimage]
 
 /-- Construct a point of the pro-object from compatible actual vertices. -/
 def pointOfVertices (F : I ⥤ SSet.{u}) (x : Vertices F) :
     Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F :=
-  Pro.lift
-    { pt := Pro.const.obj (Δ[0] : SSet.{u})
-      π :=
-        { app i := Pro.const.map (SSet.yonedaEquiv.symm (x.val i))
-          naturality i j f := by
-            dsimp
-            rw [Category.id_comp, ← Pro.const.map_comp, SSet.yonedaEquiv_symm_comp]
-            exact congrArg (fun z ↦ Pro.const.map (SSet.yonedaEquiv.symm z)) (x.property f).symm } }
+  (Pro.constHomEquiv Δ[0] F).symm
+    ⟨fun i ↦ SSet.yonedaEquiv.symm (x.val i), fun f ↦ by
+      exact (SSet.yonedaEquiv_symm_comp _ _).trans
+        (congrArg SSet.yonedaEquiv.symm (Vertices.map_val x f))⟩
 
 /-- The point constructed from a vertex family has the specified stage maps. -/
 @[reassoc (attr := simp)]
 theorem pointOfVertices_π (F : I ⥤ SSet.{u}) (x : Vertices F) (i : I) :
     pointOfVertices F x ≫ Pro.π F i =
       Pro.const.map (SSet.yonedaEquiv.symm (x.val i)) :=
-  Pro.lift_π _ i
+  Pro.constHomEquiv_symm_π _ _ _ i
 
 @[simp]
 theorem verticesOfPoint_pointOfVertices (F : I ⥤ SSet.{u}) (x : Vertices F) :
     verticesOfPoint F (pointOfVertices F x) = x := by
   ext i
-  simp only [verticesOfPoint, pointOfVertices_π, Functor.preimage_map, Equiv.apply_symm_apply]
+  simp only [verticesOfPoint_val, Pro.constHomEquiv_apply_val, pointOfVertices_π,
+    Functor.preimage_map, Equiv.apply_symm_apply]
 
 @[simp]
 theorem pointOfVertices_verticesOfPoint (F : I ⥤ SSet.{u})
@@ -94,7 +110,7 @@ theorem pointOfVertices_verticesOfPoint (F : I ⥤ SSet.{u})
     pointOfVertices F (verticesOfPoint F p) = p := by
   apply Pro.hom_ext
   intro i
-  simp [verticesOfPoint]
+  simp
 
 /-- A point of a presented pro-simplicial set is exactly a compatible family of vertices. -/
 def pointEquivVertices (F : I ⥤ SSet.{u}) :
@@ -120,7 +136,7 @@ theorem pointEquivVertices_symm_apply (F : I ⥤ SSet.{u}) (x : Vertices F) :
 theorem verticesOfPoint_const {X : SSet.{u}} (p : Δ[0] ⟶ X) (i : I) :
     (verticesOfPoint ((Functor.const I).obj X)
       (Pro.const.map p ≫ (Pro.mkConstIso X).inv)).val i = SSet.yonedaEquiv p := by
-  simp [verticesOfPoint, Pro.π_const]
+  simp only [verticesOfPoint_val, Pro.constHomEquiv_const]
 
 /-- Points are determined by their actual vertices at every stage. -/
 @[ext]
@@ -135,11 +151,7 @@ theorem verticesOfPoint_lim_map {F G : I ⥤ SSet.{u}} (a : F ⟶ G)
     (p : Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F) (i : I) :
     (verticesOfPoint G (p ≫ Pro.lim.map a)).val i =
       (a.app i).app _ ((verticesOfPoint F p).val i) := by
-  dsimp [verticesOfPoint]
-  rw [← SSet.yonedaEquiv_comp]
-  congr 1
-  apply Pro.const.map_injective
-  simp
+  simp only [verticesOfPoint_val, Pro.constHomEquiv_lim_map, SSet.yonedaEquiv_comp]
 
 /-- Reindexing a pro-point restricts its compatible vertex family. -/
 @[simp]
@@ -148,20 +160,43 @@ theorem verticesOfPoint_reindex (H : J ⥤ I) (F : I ⥤ SSet.{u})
     verticesOfPoint (H ⋙ F) (p ≫ Pro.reindex H F) =
       H.sectionsPrecomp (verticesOfPoint F p) := by
   ext j
-  simp [verticesOfPoint]
+  exact congrArg (fun x ↦ SSet.yonedaEquiv (x.val j)) (Pro.constHomEquiv_reindex Δ[0] H F p)
 
 /-- Compatible vertices turn an unpointed diagram into a diagram of pointed simplicial sets. -/
-def pointedDiagram (F : I ⥤ SSet.{u}) (x : Vertices F) : I ⥤ PointedSSet.{u} where
-  obj i := Under.mk (SSet.yonedaEquiv.symm (x.val i))
-  map f := Under.homMk (F.map f) (by
-    dsimp
+-- Expose the levels so their pointing maps can be compared without equality transports.
+@[expose]
+def pointedDiagram (F : I ⥤ SSet.{u}) (x : Vertices F) : I ⥤ PointedSSet.{u} :=
+  F.toUnder Δ[0] (fun i ↦ SSet.yonedaEquiv.symm (x.val i)) (fun f ↦ by
     rw [SSet.yonedaEquiv_symm_comp]
-    exact congrArg SSet.yonedaEquiv.symm (x.property f))
+    exact congrArg SSet.yonedaEquiv.symm (Vertices.map_val x f))
 
 omit [IsCofiltered I] in
+/-- The underlying simplicial set at a stage of the pointed diagram. -/
 @[simp]
-theorem pointedDiagram_comp_forget (F : I ⥤ SSet.{u}) (x : Vertices F) :
-    pointedDiagram F x ⋙ Under.forget (Δ[0] : SSet.{u}) = F := (rfl)
+theorem pointedDiagram_obj_right (F : I ⥤ SSet.{u}) (x : Vertices F) (i : I) :
+    ((pointedDiagram F x).obj i).right = F.obj i := (rfl)
+
+omit [IsCofiltered I] in
+/-- The pointing at a stage is the map corresponding to its chosen vertex. -/
+@[simp]
+theorem pointedDiagram_obj_hom (F : I ⥤ SSet.{u}) (x : Vertices F) (i : I) :
+    ((pointedDiagram F x).obj i).hom = SSet.yonedaEquiv.symm (x.val i) := (rfl)
+
+omit [IsCofiltered I] in
+/-- The maps of the pointed diagram have the original level maps underneath. -/
+@[simp]
+theorem pointedDiagram_map_right (F : I ⥤ SSet.{u}) (x : Vertices F) {i j : I} (f : i ⟶ j) :
+    ((pointedDiagram F x).map f).right = F.map f := (rfl)
+
+omit [IsCofiltered I] in
+/-- The degree-zero basepoint of each level is the specified compatible vertex. -/
+@[simp]
+theorem pointedDiagram_obj_point (F : I ⥤ SSet.{u}) (x : Vertices F) (i : I) :
+    PointedSSet.point ((pointedDiagram F x).obj i) (op ⦋0⦌) = x.val i := by
+  -- Identify the level as an undercategory object to use the public point computation.
+  change PointedSSet.point (Under.mk (SSet.yonedaEquiv.symm (x.val i))) _ = _
+  rw [PointedSSet.point_mk, SSet.yonedaEquiv_symm_zero]
+  simp
 
 /-- The pointed pro-simplicial set presented by a diagram and compatible vertices. -/
 -- Expose the underlying pro-object so based maps can be typed without equality transports.
@@ -179,15 +214,24 @@ theorem mkPointed_right (F : I ⥤ SSet.{u}) (x : Vertices F) :
 theorem mkPointed_hom (F : I ⥤ SSet.{u}) (x : Vertices F) :
     (mkPointed F x).hom = pointOfVertices F x := (rfl)
 
+/-- An existing point gives the pointed presentation associated to its compatible vertices. -/
+@[simp]
+theorem mkPointed_verticesOfPoint (F : I ⥤ SSet.{u})
+    (p : Pro.const.obj (Δ[0] : SSet.{u}) ⟶ Pro.mk F) :
+    mkPointed F (verticesOfPoint F p) = Under.mk p := by
+  simp [mkPointed]
+
 /-- Restricting compatible vertices along an initial index functor gives an isomorphic
 pointed pro-simplicial set. -/
 def reindexPointedIso (H : J ⥤ I) [H.Initial] (F : I ⥤ SSet.{u}) (x : Vertices F) :
     mkPointed F x ≅ mkPointed (H ⋙ F) (H.sectionsPrecomp x) := by
   let e : Pro.mk F ≅ Pro.mk (H ⋙ F) := asIso (Pro.reindex H F)
-  exact Under.isoMk e (by
-    apply (pointEquivVertices (H ⋙ F)).injective
-    simp only [pointEquivVertices, Equiv.coe_fn_mk, mkPointed, Under.mk_hom, e, asIso_hom,
-      verticesOfPoint_reindex, verticesOfPoint_pointOfVertices])
+  have h : pointOfVertices F x ≫ Pro.reindex H F =
+      pointOfVertices (H ⋙ F) (H.sectionsPrecomp x) := by
+    apply point_ext
+    intro j
+    simp only [verticesOfPoint_reindex, verticesOfPoint_pointOfVertices]
+  exact Under.isoMk e h
 
 /-- The pointed reindexing comparison has the ordinary reindexing map underneath. -/
 @[simp]

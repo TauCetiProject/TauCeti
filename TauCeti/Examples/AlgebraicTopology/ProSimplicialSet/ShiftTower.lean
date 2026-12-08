@@ -63,7 +63,7 @@ theorem natShiftTower_map_vertex {i j : ℕᵒᵖ} (f : i ⟶ j) (n : ℕ) :
   nerveMap_app_nerveEquiv_symm _ n
 
 /-- Each level of the shift tower is connected. -/
-instance natShiftTower_isConnected (i : ℕᵒᵖ) : (natShiftTower.obj i).IsConnected where
+instance isConnected_natShiftTower_obj (i : ℕᵒᵖ) : (natShiftTower.obj i).IsConnected where
   allEq a b := by
     induction a using SSet.π₀.rec with | mk a =>
     induction b using SSet.π₀.rec with | mk b =>
@@ -77,11 +77,8 @@ instance natShiftTower_isConnected (i : ℕᵒᵖ) : (natShiftTower.obj i).IsCon
 theorem not_nonempty_natShiftTower_vertices : ¬ Nonempty (Vertices natShiftTower) := by
   rintro ⟨x⟩
   let n : ℕ := nerveEquiv (C := ℕ) (x.val (op 0)) + 1
-  have h := x.property (homOfLE (Nat.zero_le n)).op
+  have h := Vertices.map_val x (homOfLE (Nat.zero_le n)).op
   obtain ⟨a, ha⟩ := (nerveEquiv (C := ℕ)).symm.surjective (x.val (op n))
-  -- Unpack evaluation in the section equation to use the degree-zero transition formula.
-  change (natShiftTower.map (homOfLE (Nat.zero_le n)).op).app (op ⦋0⦌)
-    (x.val (op n)) = x.val (op 0) at h
   rw [← ha, natShiftTower_map_vertex] at h
   have := congrArg nerveEquiv h
   simp only [Equiv.apply_symm_apply, Nat.sub_zero] at this
