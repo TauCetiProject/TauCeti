@@ -118,8 +118,8 @@ private theorem isMinOn_iff_ae_eq_of_eq_integral_add {Y : Ω → EuclideanSpace 
   · intro h
     have hle := h k ⟨hk, hkY⟩
     rw [hJ f hf hfY, hJ k hk hkY] at hle
-    simp only [sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      integral_zero, zero_add, add_le_iff_nonpos_left] at hle
+    simp only [sub_self, norm_zero, zero_pow two_ne_zero, integral_zero, zero_add,
+      add_le_iff_nonpos_left] at hle
     exact le_antisymm hle (integral_nonneg fun _ ↦ by positivity)
   · intro h g ⟨hg, hgY⟩
     rw [hJ f hf hfY, hJ g hg hgY, h, zero_add, le_add_iff_nonneg_left]
@@ -141,10 +141,9 @@ private theorem integral_norm_noisyScore_add_sq (hX : HasLaw X μ₀ P)
     (memLp_const (0 : EuclideanSpace ℝ ι))
   have hneg (ω : Ω) : ‖(-s⁻¹ * s) • noisyScore μ₀ c s (c • X ω + s • Z ω) + -s⁻¹ • Z ω‖ =
       ‖noisyScore μ₀ c s (c • X ω + s • Z ω) + s⁻¹ • Z ω‖ := by
-    rw [← norm_neg]
+    rw [neg_mul, inv_mul_cancel₀ hs, ← norm_neg]
     congr 1
-    simp [inv_mul_cancel₀ hs]
-    abel
+    module
   simp only [hneg, zero_sub, zero_add, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
     integral_const_mul, hZ₂] at h
   field_simp at h ⊢
