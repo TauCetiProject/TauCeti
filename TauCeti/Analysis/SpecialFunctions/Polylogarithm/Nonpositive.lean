@@ -20,7 +20,7 @@ This identity holds even at the totalised value at 1. Its differential recurrenc
 comes from the Euler operator `z d/dz`. The identity `Aᵣ(1) = r!` gives the exact
 leading coefficient at the pole and shows that no nonpositive weight is continuous at 1.
 These formulas describe the functions on the whole punctured plane, not just on a slit domain.
-The first two weights give `polylog_neg_one` (`Li₋₁(z) = z / (1 - z)²`, which checks the Euler
+The first negative weight gives `polylog_neg_one` (`Li₋₁(z) = z / (1 - z)²`, which checks the Euler
 operator convention) and two rational values of it.
 
 ## References
@@ -115,7 +115,7 @@ vanish. -/
     polylog (-1) z = z / (1 - z) ^ 2 := by
   simpa using polylog_neg_nat_eq_div 1 z
 
-/-- The first negative weight at one half agrees with its Euler derivative. -/
+/-- The first negative weight at one half: `Li₋₁(1/2) = 2`. -/
 theorem polylog_neg_one_half : polylog (-1) (1 / 2) = 2 := by
   norm_num
 

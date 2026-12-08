@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.FDeriv.CompInv
 
 /-!
 # Derivatives of inverse natural powers and of precomposition by inversion
@@ -40,12 +41,9 @@ theorem hasDerivAt_inv_pow (k : ℕ) {x : 𝕜} (hx : x ≠ 0) :
 at `x⁻¹`, also when `u` is not differentiable at `x⁻¹`, where both derivatives are `0`. -/
 theorem deriv_comp_inv (u : 𝕜 → F) {x : 𝕜} (hx : x ≠ 0) :
     deriv (fun y ↦ u y⁻¹) x = (-(x ^ 2)⁻¹) • deriv u x⁻¹ := by
-  by_cases hu : DifferentiableAt 𝕜 u x⁻¹
-  · exact (hu.hasDerivAt.scomp x (hasDerivAt_inv hx)).deriv
-  · have hv : ¬DifferentiableAt 𝕜 (fun y ↦ u y⁻¹) x := fun hv ↦ hu <| by
-      have hinv : DifferentiableAt 𝕜 (fun y : 𝕜 ↦ y⁻¹) x⁻¹ := differentiableAt_inv (inv_ne_zero hx)
-      rw [← inv_inv x] at hv
-      simpa [Function.comp_def] using hv.comp x⁻¹ hinv
-    simp [deriv_zero_of_not_differentiableAt hu, deriv_zero_of_not_differentiableAt hv]
+  have h := (fderiv 𝕜 u x⁻¹).map_smul (-(x ^ 2)⁻¹) 1
+  rw [smul_eq_mul, mul_one] at h
+  rw [← fderiv_apply_one_eq_deriv, fderiv_comp_inv_apply (𝕜 := 𝕜) hx, mul_one, h,
+    fderiv_apply_one_eq_deriv]
 
 end TauCeti
