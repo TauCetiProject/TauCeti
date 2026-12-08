@@ -133,13 +133,8 @@ def extendScalars : SmoothCenter.{w} A G →+* SmoothCenter.{w} B G where
   map_zero' := by ext; rfl
   map_add' z z' := by
     ext W x
-    -- The full subcategory `SmoothRep B G` has no lemma for the `hom` of a sum, so the sum is
-    -- moved through the additive inclusion functor `ι`, as in `SmoothCenter.scalar`.
-    rw [CatCenter.app_add]
-    simp only [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom, IntertwiningMap.coe_add,
-      Pi.add_apply]
-    simp only [ObjectProperty.ι_map, extendScalarsFun_app_hom_hom_apply, CatCenter.app_add]
-    simp only [← ObjectProperty.ι_map, Functor.map_add, Rep.add_hom, IntertwiningMap.coe_add]
+    simp only [CatCenter.app_add, SmoothRep.add_hom, Rep.add_hom, IntertwiningMap.coe_add,
+      Pi.add_apply, extendScalarsFun_app_hom_hom_apply]
     -- The two sums are taken in the carrier of `W` and of `W` read over `A`, which agree.
     exact Pi.add_apply _ _ x
 
@@ -176,10 +171,8 @@ theorem extendScalars_extendScalars (C : Type*) [CommRing C] [Algebra A C] [Alge
   have h (y : ((SmoothRep.restrictScalars A).obj W).obj) :
       (z.app ((SmoothRep.restrictScalars B ⋙ SmoothRep.restrictScalars A).obj W)).hom.hom y =
         (z.app ((SmoothRep.restrictScalars A).obj W)).hom.hom y := by
-    have h := congr($(z.naturality ((SmoothRep.restrictScalarsComp A B C).inv.app W)).hom.hom y)
-    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-      Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
-      SmoothRep.restrictScalarsComp_inv_app_hom, Rep.restrictScalarsComp_inv_app_hom_apply,
+    have h := naturality_apply z ((SmoothRep.restrictScalarsComp A B C).inv.app W) y
+    rw [SmoothRep.restrictScalarsComp_inv_app_hom, Rep.restrictScalarsComp_inv_app_hom_apply,
       Rep.restrictScalarsComp_inv_app_hom_apply] at h
     exact h
   exact (extendScalars_app_hom_hom_apply z ((SmoothRep.restrictScalars B).obj W) x).trans (h x)
@@ -196,10 +189,8 @@ theorem extendScalars_comp (C : Type*) [CommRing C] [Algebra A C] [Algebra B C]
 theorem extendScalars_self_apply (z : SmoothCenter.{w} A G) : extendScalars A z = z := by
   ext W x
   -- The inverse component `W ⟶ W` of `restrictScalarsId` is the identity.
-  have h := congr($(z.naturality ((SmoothRep.restrictScalarsId A).inv.app W)).hom.hom x)
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
-    SmoothRep.restrictScalarsId_inv_app_hom, Rep.restrictScalarsId_inv_app_hom_apply,
+  have h := naturality_apply z ((SmoothRep.restrictScalarsId A).inv.app W) x
+  rw [SmoothRep.restrictScalarsId_inv_app_hom, Rep.restrictScalarsId_inv_app_hom_apply,
     Rep.restrictScalarsId_inv_app_hom_apply] at h
   rw [extendScalars_app_hom_hom_apply]
   exact h
@@ -222,10 +213,8 @@ theorem extendScalars_app_extendScalars_obj_tmul (z : SmoothCenter.{max v w} A G
   -- The unit `v ↦ 1 ⊗ v` of base change is a morphism `V → B ⊗_A V` over `A`.
   have hunit : ((extendScalars B z).app ((SmoothRep.extendScalars B).obj V)).hom.hom
       ((1 : B) ⊗ₜ[A] x) = (1 : B) ⊗ₜ[A] (z.app V).hom.hom x := by
-    have h := congr($(z.naturality ((SmoothRep.extendRestrictScalarsAdj A B).unit.app V)).hom.hom x)
-    rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-      Rep.hom_comp, Rep.hom_comp, IntertwiningMap.comp_apply, IntertwiningMap.comp_apply,
-      SmoothRep.extendRestrictScalarsAdj_unit_app_hom,
+    have h := naturality_apply z ((SmoothRep.extendRestrictScalarsAdj A B).unit.app V) x
+    rw [SmoothRep.extendRestrictScalarsAdj_unit_app_hom,
       Rep.extendRestrictScalarsAdj_unit_app_hom_apply,
       Rep.extendRestrictScalarsAdj_unit_app_hom_apply] at h
     rw [extendScalars_app_hom_hom_apply]
@@ -267,11 +256,7 @@ theorem extendScalars_app_ofMulAction_single (z : SmoothCenter.{max u v} A G) (K
       simp
   -- `extendScalars B z` commutes with the isomorphism `B ⊗_A A[G ⧸ K] ≅ B[G ⧸ K]` and acts on
   -- `B ⊗_A A[G ⧸ K]` as `id ⊗ z`.
-  have h := congr($((extendScalars B z).naturality e.hom).hom.hom
-    ((1 : B) ⊗ₜ[A] MonoidAlgebra.single x 1))
-  simp only [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp,
-    IntertwiningMap.comp_apply] at h
-  rw [hx, map_smul, h, extendScalars_app_extendScalars_obj_tmul, hmap]
+  rw [hx, map_smul, naturality_apply, extendScalars_app_extendScalars_obj_tmul, hmap]
 
 /-- **Coefficient change at a level**: the component at `K` of `extendScalars B z`, as an element
 of the Hecke algebra `Fun_G(G ⧸ K × G ⧸ K, B)`, is the coefficient change
