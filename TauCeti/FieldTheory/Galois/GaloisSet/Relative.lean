@@ -130,8 +130,9 @@ theorem fixedField_map_stabilizer (χ : RelativeGaloisSet L m) (i : Fin m) :
   set e := L.fixingSubgroupEquivAbsoluteGaloisGroup
   set φ := L.separableClosureAlgEquiv
   have hstab (σ : SeparableClosure L ≃ₐ[L] SeparableClosure L) :
-      σ ∈ MulAction.stabilizer _ i ↔ e.symm σ ∈ MulAction.stabilizer L.fixingSubgroup i :=
-    Iff.rfl
+      σ ∈ MulAction.stabilizer _ i ↔ e.symm σ ∈ MulAction.stabilizer L.fixingSubgroup i := by
+    simp only [MulAction.mem_stabilizer_iff, GaloisSet.smul_def, smul_def, equivGaloisSet_val_apply,
+      e]
   ext x
   rw [IntermediateField.mem_restrictScalars, IntermediateField.mem_map,
     IntermediateField.mem_fixedField_iff]

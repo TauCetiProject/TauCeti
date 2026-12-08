@@ -88,11 +88,13 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-! ### Transport from `SeparableClosure K` to the separable closure of a finite base
 
-Throughout, `F` is a finite extension of `K` with an embedding into `SeparableClosure K` (assumed
-unramified over `K` once discriminants enter), and `Φ` identifies the separable closure of `F` with
-`SeparableClosure K` over `F`. An intermediate field `E` of `SeparableClosure K / F` is then read
-over `K` as `E.restrictScalars K`, and over `F` inside the separable closure of `F` as its image
-under `Φ.symm`. -/
+Throughout, `F` is a finite extension of `K` with an embedding into `SeparableClosure K`, and `Φ`
+identifies the separable closure of `F` with `SeparableClosure K` over `F`. The tower law for
+discriminant exponents holds over any such `F`; `F` is assumed unramified over `K` only from the
+weight factorization `one_div_natCard_residueField_pow_discriminantExponent_restrictScalars` on.
+An intermediate field `E` of `SeparableClosure K / F` is then read over `K` as
+`E.restrictScalars K`, and over `F` inside the separable closure of `F` as its image under
+`Φ.symm`. -/
 
 section Transport
 
