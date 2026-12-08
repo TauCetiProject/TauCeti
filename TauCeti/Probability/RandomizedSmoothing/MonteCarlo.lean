@@ -26,8 +26,10 @@ This file proves the guarantee of that procedure. The hit count has law `Bin(N, 
 the coverage of the Clopper–Pearson bound. Hence the procedure returns a false certificate with
 probability at most `α` (`measureReal_certifyFailure_le`). The same bound holds when `A` is
 selected from a second, independent sample (`measureReal_prod_certifyFailure_le`), by Fubini's
-theorem. Finally, every returned radius is at most `σ Φ⁻¹ (α ^ (1 / N))`, the radius after `N`
-hits in `N` samples (`quantile_cpLower_le_quantile_rpow`).
+theorem. Finally, for `σ ≥ 0` every returned radius is at most `σ Φ⁻¹ (α ^ (1 / N))`, the radius
+after `N` hits in `N` samples, since the Gaussian quantile of the bound is at most that of
+`α ^ (1 / N)` (`quantile_cpLower_le_quantile_rpow`, in
+`TauCeti/Probability/RandomizedSmoothing/ClopperPearson.lean`).
 
 ## Main definitions
 
@@ -42,8 +44,6 @@ hits in `N` samples (`quantile_cpLower_le_quantile_rpow`).
   has probability at most `α`.
 * `TauCeti.Probability.RandomizedSmoothing.measureReal_prod_certifyFailure_le`: the same, with
   the class selected from an independent sample.
-* `TauCeti.Probability.RandomizedSmoothing.quantile_cpLower_le_quantile_rpow`: the largest
-  radius the procedure can return.
 
 ## References
 
@@ -101,26 +101,6 @@ theorem hitCount_const_of_ne (σ : ℝ) {a c : ι} (h : a ≠ c) (x : E) (ω : F
     hitCount σ (fun _ => a) x c ω = 0 := by
   simp [hitCount_def, h]
 
-/-! ### The largest certifiable radius -/
-
-/-- **The largest certifiable radius.** For `α ∈ [0, 1)` and a count `k ≤ N` whose
-Clopper–Pearson bound is positive, the `μ`-quantile of that bound is at most the `μ`-quantile of
-`α ^ (1 / N)`, the bound after `N` successes in `N` trials. For `μ` the standard Gaussian law
-and `k` the hit count, multiplying by `σ ≥ 0` shows that every radius `σ Φ⁻¹ q` returned by the
-procedure with `N` samples is at most `σ Φ⁻¹ (α ^ (1 / N))`. Since the bound is at most
-`α ^ (1 / N)` (`cpLower_le_rpow`), no radius is returned when `α ^ (1 / N) ≤ 1 / 2`. -/
-theorem quantile_cpLower_le_quantile_rpow (μ : Measure ℝ) {k : ℕ} (hα : α ∈ Ico 0 1)
-    (hkN : k ≤ N) (h : 0 < cpLower α N k) :
-    μ.quantile (cpLower α N k) ≤ μ.quantile (α ^ ((1 : ℝ) / N)) := by
-  have hle := cpLower_le_rpow hα.1 hkN
-  -- With no trials the bound is `0`, so `N ≥ 1` and `α ^ (1 / N) < 1`.
-  have hN : 0 < N := Nat.pos_of_ne_zero fun hN => by
-    subst hN
-    rw [Nat.le_zero.1 hkN, cpLower_zero hα.2] at h
-    exact h.false
-  have hlt : α ^ ((1 : ℝ) / N) < 1 := Real.rpow_lt_one hα.1 hα.2 (by positivity)
-  exact Measure.monotoneOn_quantile μ ⟨h, cpLower_lt_one hα.2 hkN⟩ ⟨h.trans_le hle, hlt⟩ hle
-
 /-! ### The failure event -/
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E]
@@ -134,6 +114,7 @@ def certifyFailure (σ : ℝ) (C : E → ι) (x : E) (A : ι) (α : ℝ) (N : �
     ¬ SmoothCertified σ C x A (σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω)))}
 
 /-- Membership in the failure event. -/
+@[simp]
 theorem mem_certifyFailure_iff {ω : Fin N → E} :
     ω ∈ certifyFailure σ C x A α N ↔ 1 / 2 < cpLower α N (hitCount σ C x A ω) ∧
       ¬ SmoothCertified σ C x A
