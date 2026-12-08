@@ -96,12 +96,19 @@ theorem commute_of_isOfFinOrder_of_forall_exists_mul_eq [IsDomain D] [Finite K]
       add_mem' := S.add_mem
       zero_mem' := S.zero_mem
       neg_mem' := S.neg_mem }
-  -- `T` and `S` have the same carrier.
-  have : Finite T := hfin
-  have hvT : v ∈ T := Submodule.subset_span ⟨1, pow_one v⟩
+  have hT : (T : Set D) = S := by
+    simp only [T, Subring.coe_set_mk, Subsemiring.coe_set_mk, Submonoid.coe_set_mk,
+      Subsemigroup.coe_set_mk]
+  have : Finite T := by
+    rw [← SetLike.coe_sort_coe, hT, SetLike.coe_sort_coe]
+    exact hfin
+  have hvT : v ∈ T := by
+    rw [← SetLike.mem_coe, hT, SetLike.mem_coe]
+    exact Submodule.subset_span ⟨1, pow_one v⟩
   have hkT : k ∈ T := by
     have := S.smul_mem (⟨k, hk⟩ : K) (Submodule.subset_span ⟨0, pow_zero v⟩)
-    rwa [Subring.smul_def, smul_eq_mul, mul_one] at this
+    rw [Subring.smul_def, smul_eq_mul, mul_one] at this
+    rwa [← SetLike.mem_coe, hT, SetLike.mem_coe]
   exact congrArg Subtype.val ((Finite.isDomain_to_isField T).mul_comm ⟨v, hvT⟩ ⟨k, hkT⟩)
 
 end Subring

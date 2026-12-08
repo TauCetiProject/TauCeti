@@ -113,14 +113,19 @@ private lemma exists_finite_subring {D : Type*} [Ring D] (p : ℕ) [NeZero p] [C
   have : Module.Finite (ZMod p) A.toSubmodule :=
     Module.Finite.iff_fg.mpr hint.fg_adjoin_singleton
   have hfin : Finite A.toSubmodule := Module.finite_of_finite (ZMod p)
-  -- `A.toSubring` and `A.toSubmodule` have the carrier of `A`, so `hfin` and membership in `A`
-  -- transfer to `A.toSubring` by unfolding.
-  refine ⟨A.toSubring, hfin, Algebra.subset_adjoin rfl,
-    fun k hk => (Algebra.commute_of_mem_adjoin_self hk).symm, ?_⟩
+  have hfin' : Finite A.toSubring := by
+    rw [← SetLike.coe_sort_coe, Subalgebra.coe_toSubring, ← Subalgebra.coe_toSubmodule,
+      SetLike.coe_sort_coe]
+    exact hfin
+  refine ⟨A.toSubring, hfin', Subalgebra.mem_toSubring.mpr (Algebra.subset_adjoin rfl),
+    fun k hk => (Algebra.commute_of_mem_adjoin_self (Subalgebra.mem_toSubring.mp hk)).symm, ?_⟩
   intro v c hc hvu k hk
+  rw [Subalgebra.mem_toSubring] at hk
   induction hk using Algebra.adjoin_induction with
   | mem x hx => rw [Set.mem_singleton_iff.mp hx]; exact ⟨c, hc, hvu⟩
-  | algebraMap r => exact ⟨algebraMap _ _ r, A.algebraMap_mem r, (Algebra.commutes r v).symm⟩
+  | algebraMap r =>
+    exact ⟨algebraMap _ _ r, Subalgebra.mem_toSubring.mpr (A.algebraMap_mem r),
+      (Algebra.commutes r v).symm⟩
   | add x y _ _ hx hy =>
     obtain ⟨x', hx', ex⟩ := hx
     obtain ⟨y', hy', ey⟩ := hy

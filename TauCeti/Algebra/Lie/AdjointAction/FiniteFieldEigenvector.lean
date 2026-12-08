@@ -69,17 +69,27 @@ theorem exists_ne_zero_mul_sub_mul_eq_mul {D K : Type*} [Ring D] [Field K]
   have hδ : δ ^ Fintype.card K = δ := by
     rw [hcard, ← TauCeti.LieAlgebra.ad_pow_expChar_pow p u k, ← hcard,
       ← Nat.card_eq_fintype_card, hq]
+  have hL : ∀ a, L a = LinearMap.mulLeft ℤ a := fun a => LinearMap.ext fun y => by
+    simp only [L, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.coe_lmul_eq_mul,
+      LinearMap.mul_apply', LinearMap.mulLeft_apply]
   have hcomm : ∀ c, Commute ((L.comp ι) c) δ := fun c => by
-    rw [hδL]
-    exact ((hu c).map L).sub_right (LinearMap.commute_mulLeft_right (ι c) u)
+    have h := (hu c).map L
+    rw [hL, hL] at h
+    rw [RingHom.comp_apply, hL, hδL]
+    exact h.sub_right (LinearMap.commute_mulLeft_right (ι c) u)
   let φ : K[X] →+* Module.End ℤ D := eval₂RingHom' (L.comp ι) δ hcomm
-  have hφ : ∀ y, φ X y = u * y - y * u := fun y => by simp [φ, hδL]
+  have hφX : φ X = δ := by simp only [φ, eval₂RingHom'_apply, eval₂_X]
+  have hφ : ∀ y, φ X y = u * y - y * u := fun y => by
+    rw [hφX, hδL, LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply]
+  have hφC : ∀ c y, φ (C c) y = ι c * y := fun c y => by
+    simp only [φ, eval₂RingHom'_apply, eval₂_C, RingHom.comp_apply, hL,
+      LinearMap.mulLeft_apply]
   have hfac : (X : K[X]) * ∏ c ∈ Finset.univ.erase 0, (X - C c) = X ^ Fintype.card K - X := by
     rw [← TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X,
       ← Finset.mul_prod_erase _ _ (Finset.mem_univ (0 : K)), C_0, sub_zero]
   have hprod : φ (∏ c ∈ Finset.univ.erase 0, (X - C c)) (u * x - x * u) = 0 := by
     rw [← hφ, ← mul_apply_eq_comp, ← map_mul, mul_comm, hfac]
-    simp [φ, hδ]
+    rw [map_sub, map_pow, hφX, hδ, sub_self, LinearMap.zero_apply]
   -- Some factor `δ - c`, `c ≠ 0`, of the product is not injective.
   obtain ⟨c, hc, y, hy, hcy⟩ :
       ∃ c ∈ Finset.univ.erase 0, ∃ y : D, y ≠ 0 ∧ φ (X - C c) y = 0 := by
@@ -92,6 +102,6 @@ theorem exists_ne_zero_mul_sub_mul_eq_mul {D K : Type*} [Ring D] [Field K]
           by_contra fun h => hne c hc y h hy
     exact sub_ne_zero.mpr hx (hinj (hprod.trans (map_zero _).symm))
   refine ⟨c, Finset.ne_of_mem_erase hc, y, hy, ?_⟩
-  simpa [φ, hδL, L, sub_eq_zero] using hcy
+  rwa [map_sub, LinearMap.sub_apply, hφ, hφC, sub_eq_zero] at hcy
 
 end TauCeti
