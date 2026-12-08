@@ -6,22 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
-public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Generating based charts and toric frames
 
 A based chart in a division algebra is generating if its canonical map from the skew
-field of fractions is surjective. A lattice isomorphism preserving the integral
-forms identifies the two skew fields, sending each normalized monomial to the
-monomial with transported exponent. Consequently a generating chart in a fixed
-skew field is obtained from its canonical chart by an ambient automorphism and
-such a lattice isomorphism. The automorphism is unique for a fixed choice of
-lattice isomorphism.
+field of fractions is surjective. Via `BasedChart.oreLocalizationCongr`, a generating
+chart in a fixed skew field is obtained from its canonical chart by an ambient
+automorphism and a form-preserving lattice isomorphism; the automorphism is unique for a
+fixed choice of lattice isomorphism.
 
-When the parameter has infinite order, the monomial formula itself forces
-preservation of the integral forms. This gives the toric-frame criterion at the
-generic parameter.
+When the parameter has infinite order, `BasedChart.form_eq_of_map_monomial` recovers
+preservation of the integral forms from the monomial formula, giving the toric-frame
+criterion at the generic parameter.
 
 ## References
 
@@ -34,28 +31,6 @@ public section
 open nonZeroDivisors OreLocalization
 
 namespace TauCeti.BasedChart
-
-section
-
-variable {R L L' B D : Type*} [CommSemiring R] [AddCommGroup L] [AddCommGroup L']
-  [Semiring B] [Algebra R B] [Semiring D] [Algebra R D] {u : Rˣ}
-  {Λ : LinearMap.BilinForm ℤ L} {Λ' : LinearMap.BilinForm ℤ L'}
-
-/-- At an infinite-order parameter, an algebra map transporting the monomials of one based
-chart to another along an additive map forces the bilinear forms to agree on transported
-exponents. -/
-theorem form_eq_of_map_monomial (M : BasedChart u Λ D) (N : BasedChart u Λ' B)
-    (hu : ¬ IsOfFinOrder u) (e : L →+ L') (f : B →ₐ[R] D)
-    (hf : ∀ a, f (N.monomial (e a) : B) = M.monomial a) (a b : L) :
-    Λ' (e a) (e b) = Λ a b := by
-  apply injective_zpow_iff_not_isOfFinOrder.mpr hu
-  apply Units.ext
-  apply M.algebraMap_injective
-  have h := congrArg f (N.val_monomial_mul (e a) (e b))
-  simp only [map_mul, f.commutes, ← e.map_add, hf, M.val_monomial_mul, Algebra.smul_def] at h
-  exact ((M.monomial (a + b)).mul_left_inj.mp h).symm
-
-end
 
 variable {R L L' D : Type*} [CommRing R] [IsDomain R]
   [AddCommGroup L] [Module.IsTorsionFree ℤ L] [AddCommGroup L'] [Module.IsTorsionFree ℤ L']
@@ -126,47 +101,10 @@ theorem isGenerating_oreLocalization :
     (oreLocalization u Λ).IsGenerating :=
   (oreLocalization u Λ).isGenerating_of_algEquiv AlgEquiv.refl fun _ ↦ rfl
 
-variable (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b)
-
-/-- A form-preserving lattice isomorphism induces an equivalence of the skew fields
-of fractions of the two based tori. -/
-noncomputable def oreLocalizationCongr
-    (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b) : F ≃ₐ[R] F' := by
-  have heSymm (a b : L') : Λ (e.symm a) (e.symm b) = Λ' a b := by
-    simpa only [e.apply_symm_apply] using (he (e.symm a) (e.symm b)).symm
-  let f := ((oreLocalization u Λ').reindex e.symm heSymm).liftOreLocalization
-  let g := ((oreLocalization u Λ).reindex e he).liftOreLocalization
-  refine AlgEquiv.ofAlgHom f g ?_ ?_ <;> apply OreLocalization.algHom_ext <;>
-    apply QuantumTorus.algHom_ext <;> intro a <;> simp [f, g]
-
-/-- The induced fraction equivalence transports normalized monomials by the lattice map. -/
-@[simp↓]
-theorem oreLocalizationCongr_monomial (a : L) :
-    oreLocalizationCongr (u := u) e he ((oreLocalization u Λ).monomial a : F) =
-      (oreLocalization u Λ').monomial (e a) := by
-  simp [oreLocalizationCongr]
-
-/-- The inverse fraction equivalence transports normalized monomials by the inverse lattice map. -/
-@[simp↓]
-theorem oreLocalizationCongr_symm_monomial (a : L') :
-    (oreLocalizationCongr (u := u) e he).symm ((oreLocalization u Λ').monomial a : F') =
-      (oreLocalization u Λ).monomial (e.symm a) := by
-  apply (oreLocalizationCongr (u := u) e he).injective
-  simp
-
-/-- The canonical fraction map of a reindexed chart uses the inverse fraction equivalence. -/
-theorem liftOreLocalization_reindex (M : BasedChart u Λ D) :
-    (M.reindex e he).liftOreLocalization =
-      M.liftOreLocalization.comp (oreLocalizationCongr (u := u) e he).symm.toAlgHom := by
-  symm
-  apply (M.reindex e he).eq_liftOreLocalization
-  intro a
-  rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, oreLocalizationCongr_symm_monomial]
-  simp
-
 /-- Reindexing a chart by a lattice isomorphism preserves generation. -/
 @[simp]
-theorem isGenerating_reindex (M : BasedChart u Λ D) :
+theorem isGenerating_reindex (e : L ≃ₗ[ℤ] L') (he : ∀ a b, Λ' (e a) (e b) = Λ a b)
+    (M : BasedChart u Λ D) :
     (M.reindex e he).IsGenerating ↔ M.IsGenerating := by
   simp only [isGenerating_iff, liftOreLocalization_reindex, AlgHom.coe_comp]
   exact Function.Surjective.of_comp_iff _ (oreLocalizationCongr (u := u) e he).symm.surjective
