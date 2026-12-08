@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
+import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
@@ -58,6 +59,7 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `|r ^ n|`.
 * `MeasureTheory.Measure.lintegral_comp_homothety`: the same law for the homothety of ratio `r`
   about any centre.
+* `MeasureTheory.Measure.integral_comp_homothety`: the Bochner counterpart, for every ratio `r`.
 * `MeasureTheory.Measure.setLIntegral_comp_add_smul`: the same law for the affine map
   `y ↦ c + r • y`, on the preimage of any set.
 * `MeasureTheory.Measure.setLIntegral_comp_sub_smul`: the same law for `y ↦ x - r • y`, on any
@@ -124,6 +126,17 @@ theorem lintegral_comp_homothety (g : E → ℝ≥0∞) (x : E) {r : ℝ} (hr : 
   simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
   rw [lintegral_sub_right_eq_self (fun z => g (r • z + x)) x,
     lintegral_comp_smul μ (fun z => g (z + x)) hr, lintegral_add_right_eq_self]
+
+/-- **Homothety scaling of the Bochner integral.** Precomposing with the homothety of ratio `r`
+about any centre `x` rescales a Bochner integral against an additive Haar measure by
+`|(r ^ n)⁻¹|`, where `n` is the dimension of the ambient space. As for
+`MeasureTheory.Measure.integral_comp_smul`, `g` need not be integrable and `r` may be `0`. -/
+theorem integral_comp_homothety {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (x : E) (r : ℝ) :
+    ∫ y, g (AffineMap.homothety x r y) ∂μ = |(r ^ finrank ℝ E)⁻¹| • ∫ y, g y ∂μ := by
+  simp only [AffineMap.homothety_apply, vsub_eq_sub, vadd_eq_add]
+  rw [integral_sub_right_eq_self (fun z => g (r • z + x)) x,
+    integral_comp_smul μ (fun z => g (z + x)) r, integral_add_right_eq_self]
 
 /-- **Affine scaling of a set lower Lebesgue integral.** Precomposing with `y ↦ c + r • y`,
 `r ≠ 0`, and integrating over the preimage of a set `s` gives `|(r ^ n)⁻¹|` times the integral over
