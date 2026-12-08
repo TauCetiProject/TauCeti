@@ -90,8 +90,7 @@ private theorem setOf_infinite_inter_subset (n : ℕ) :
   exact q.edges_subset_edgeSet he
 
 /-- The percolation probability is at most `2d (2d - 1) ^ n p ^ (n + 1)` for every `n`, with the
-truncated subtraction of `ℕ` in `2d - 1`: an infinite open cluster of the origin contains a
-self-avoiding walk of length `n + 1` with all its edges open. -/
+truncated subtraction of `ℕ` in `2d - 1`. -/
 theorem percolationProb_le_mul_pow (d n : ℕ) (p : I) :
     percolationProb d p ≤ (2 * d * (2 * d - 1) ^ n : ℕ) * (p : ℝ) ^ (n + 1) := by
   have hA : _ ≤ ((2 * d * (2 * d - 1) ^ n : ℕ) : ℕ∞) :=

@@ -37,8 +37,8 @@ steps form a path of length `n`.
 
 ## References
 
-* G. Grimmett, *Probability on Graphs*, 2nd ed., Cambridge University Press, 2018, Section 3.1,
-  inequality (3.5).
+* G. Grimmett, *Probability on Graphs*, 2nd ed., Cambridge University Press, 2018, inequality
+  (3.5), p. 41.
 -/
 
 public section
@@ -166,8 +166,7 @@ theorem encard_setOf_isPath_length_le {k : ℕ} (hdeg : ∀ v, (G.neighborSet v)
         simpa [encard_neighborSet] using hdeg x
 
 /-- If the connected component of `x` is infinite and the ball of radius `n` around `x` is
-finite, then some path of length `n` starts at `x`: the first `n` steps of a shortest path from `x`
-to a vertex of the component outside the ball. -/
+finite, then some path of length `n` starts at `x`. -/
 theorem exists_isPath_length_eq_of_infinite_supp {x : V} {n : ℕ}
     (hball : (G.ball x n).Finite) (h : (G.connectedComponentMk x).supp.Infinite) :
     ∃ q : Σ y, G.Walk x y, q.2.IsPath ∧ q.2.length = n := by
