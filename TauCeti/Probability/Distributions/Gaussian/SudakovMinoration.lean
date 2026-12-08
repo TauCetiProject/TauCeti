@@ -67,10 +67,10 @@ theorem Matrix.PosSemidef.sudakov_minoration [Nonempty ι] {S : Matrix ι ι ℝ
     rw [sqrt_le_left (by norm_num)]
     norm_num
   -- Since `110 √2 ≤ 110 * 709 / 500 < 156`, we have `ε / 156 ≤ |ε| / (110 √2) = σ / 110`.
-  have hεσ : ε / 156 ≤ σ / 110 := by
-    rw [hσ_def, div_div, div_le_div_iff₀ (by norm_num) (by positivity)]
-    linarith [mul_nonneg (sub_nonneg.2 (le_abs_self ε)) (sqrt_nonneg 2),
-      mul_nonneg (abs_nonneg ε) (sub_nonneg.2 hsqrt2), abs_nonneg ε]
+  have hεσ : ε / 156 ≤ σ / 110 :=
+    calc ε / 156 ≤ |ε| / 156 := by gcongr; exact le_abs_self ε
+      _ ≤ |ε| / (110 * √2) := by gcongr; linarith
+      _ = σ / 110 := by rw [hσ_def]; ring
   calc ε * √(Real.log (Fintype.card ι)) / 156
         = ε / 156 * √(Real.log (Fintype.card ι)) := by ring
     _ ≤ σ / 110 * √(Real.log (Fintype.card ι)) := mul_le_mul_of_nonneg_right hεσ hL

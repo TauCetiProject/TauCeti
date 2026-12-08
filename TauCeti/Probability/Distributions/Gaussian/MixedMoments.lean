@@ -188,7 +188,8 @@ theorem integral_inner_stdGaussian (x : E) : (∫ y, ⟪x, y⟫_ℝ ∂stdGaussi
 theorem integral_abs_inner_stdGaussian (x : E) :
     (∫ y, |(⟪x, y⟫_ℝ)| ∂stdGaussian E) = Real.sqrt (2 / Real.pi) * ‖x‖ := by
   have hsqrt : Real.sqrt (2 * ‖x‖ ^ 2 / Real.pi) = Real.sqrt (2 / Real.pi) * ‖x‖ := by
-    rw [mul_div_right_comm, Real.sqrt_mul (by positivity), Real.sqrt_sq (norm_nonneg x)]
+    rw [show 2 * ‖x‖ ^ 2 / Real.pi = 2 / Real.pi * ‖x‖ ^ 2 by ring,
+      Real.sqrt_mul (by positivity), Real.sqrt_sq (norm_nonneg x)]
   simp_rw [real_inner_comm _ x]
   rw [← integral_map (f := fun t : ℝ ↦ |t|) (by fun_prop) (by fun_prop), map_inner_stdGaussian,
     integral_abs_gaussianReal]

@@ -210,9 +210,10 @@ theorem eq_multivariateGaussian_covMatrix [Fintype ι] [DecidableEq ι]
 /-- Each coordinate of a Gaussian vector in `EuclideanSpace ℝ ι` is integrable. This applies in
 particular to `multivariateGaussian m S` and to `stdGaussian (EuclideanSpace ℝ ι)`. -/
 theorem integrable_eval_of_isGaussian [Finite ι] {μ : Measure (EuclideanSpace ℝ ι)}
-    [IsGaussian μ] (i : ι) : Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) μ :=
+    [IsGaussian μ] (i : ι) : Integrable (fun x : EuclideanSpace ℝ ι ↦ x i) μ := by
   have := Fintype.ofFinite ι
-  (EuclideanSpace.proj (𝕜 := ℝ) i).integrable_comp IsGaussian.integrable_id
+  simpa only [EuclideanSpace.coe_proj, PiLp.proj_apply, id_eq] using
+    (EuclideanSpace.proj (𝕜 := ℝ) i).integrable_comp IsGaussian.integrable_id
 
 /-- Each coordinate of a multivariate Gaussian has as mean the corresponding coordinate of the
 mean parameter. No hypothesis on the covariance parameter is needed. -/

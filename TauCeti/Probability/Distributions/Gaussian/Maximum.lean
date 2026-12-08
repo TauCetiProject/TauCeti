@@ -226,8 +226,10 @@ theorem inv_sqrt_pi_le_integral_sup'_stdGaussian [Nontrivial ι] :
   have habs : ∫ x, |x i - x j| ∂μ = 2 * (√π)⁻¹ := by
     have h := integral_abs_inner_stdGaussian v
     simp only [v, inner_sub_left, EuclideanSpace.inner_single_left, map_one, one_mul] at h
-    rw [h, hv, sqrt_div' 2 pi_pos.le, div_mul_eq_mul_div, mul_self_sqrt zero_le_two,
-      div_eq_mul_inv]
+    rw [h, hv, sqrt_div' 2 pi_pos.le]
+    -- Clearing denominators leaves `√2 ^ 2 = 2`.
+    field_simp
+    exact sq_sqrt zero_le_two
   have hi := integrable_eval_of_isGaussian (μ := μ) i
   have hj := integrable_eval_of_isGaussian (μ := μ) j
   have hd : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x i - x j|) μ := (hi.sub hj).abs
