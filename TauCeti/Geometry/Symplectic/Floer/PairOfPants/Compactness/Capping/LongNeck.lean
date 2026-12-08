@@ -78,7 +78,8 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   `#Z * δ ≤ E` and `#Z' * δ ≤ E`.
 
 The bubbles at the points of `Z` and `Z'`, the Floer cylinders that break off along the neck and the
-regularity of the limits are not treated here.
+regularity of the limits are not treated here; the Floer cylinders along the neck are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Neck`.
 
 ## References
 
