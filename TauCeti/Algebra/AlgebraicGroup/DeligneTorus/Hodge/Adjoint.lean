@@ -41,6 +41,24 @@ noncomputable def adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) (p q
   letI := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
   hodgeComponent 𝔤 p q
 
+/-- The adjoint Hodge component is the Hodge component for the restricted adjoint comodule. -/
+theorem adjointHodgeComponent_def (h : H ⟶ CommHopfAlgCat.of ℝ S) (p q : ℤ) :
+    adjointHodgeComponent h p q =
+      (letI := Derivation.adjointComodule (R := ℝ) (H := H)
+       letI := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
+       hodgeComponent 𝔤 p q) :=
+  (rfl)
+
+/-- Complex conjugation exchanges the two indices of an adjoint Hodge component. -/
+@[simp]
+theorem map_conj_adjointHodgeComponent (h : H ⟶ CommHopfAlgCat.of ℝ S) (p q : ℤ) :
+    (adjointHodgeComponent h p q).map (Hodge.complexificationConjugation 𝔤).toEquiv.toLinearMap =
+      adjointHodgeComponent h q p := by
+  let := Derivation.adjointComodule (R := ℝ) (H := H)
+  let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
+  rw [adjointHodgeComponent_def, adjointHodgeComponent_def]
+  exact map_conj_hodgeComponent p q
+
 private theorem adjoint_endOfPoint_eq (h : H ⟶ CommHopfAlgCat.of ℝ S)
     (A : CommAlgCat ℝ) (s : HopfAlgebra.points (H := S) A) (v : A ⊗[ℝ] 𝔤) :
     (letI := Derivation.adjointComodule (R := ℝ) (H := H)
@@ -56,10 +74,14 @@ point of the complex split torus. -/
 theorem mem_adjointHodgeComponent_iff (h : H ⟶ CommHopfAlgCat.of ℝ S)
     {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤} :
     v ∈ adjointHodgeComponent h p q ↔
-      let A := CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
-      let ι := LinearMap.rTensor 𝔤 (IsScalarTower.toAlgHom ℝ ℂ A).toLinearMap
-      (Derivation.adjointActionHom A (h.mapPointsFunctor.app A splittingPoint)).val (ι v) =
-        MonoidAlgebra.single (Multiplicative.ofAdd (-p, -q)) (1 : ℂ) • ι v := by
+      (Derivation.adjointActionHom _ (h.mapPointsFunctor.app
+          (CommAlgCat.of ℝ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))) splittingPoint)).val
+          (LinearMap.rTensor 𝔤
+            (IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap v) =
+        MonoidAlgebra.single (Multiplicative.ofAdd (-p, -q)) (1 : ℂ) •
+          LinearMap.rTensor 𝔤
+            (IsScalarTower.toAlgHom ℝ ℂ (MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))).toLinearMap
+            v := by
   let := Derivation.adjointComodule (R := ℝ) (H := H)
   let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
   unfold adjointHodgeComponent
@@ -72,13 +94,14 @@ theorem mem_adjointHodgeComponent_iff (h : H ⟶ CommHopfAlgCat.of ℝ S)
 /-- A Deligne torus point acts on an adjoint Hodge vector by the split character
 `(-p,-q)`, after extending scalars to the point's value algebra. -/
 theorem adjointActionHom_of_mem_adjointHodgeComponent
-    (h : H ⟶ CommHopfAlgCat.of ℝ S) {R : Type} [CommRing R] [Algebra ℂ R]
+    (h : H ⟶ CommHopfAlgCat.of ℝ S) {R : Type*} [CommRing R] [Algebra ℂ R]
     (s : WithConv (S →ₐ[ℝ] R)) {p q : ℤ} {v : ℂ ⊗[ℝ] 𝔤}
     (hv : v ∈ adjointHodgeComponent h p q) :
-    let A := CommAlgCat.of ℝ R
-    let ι := LinearMap.rTensor 𝔤 (IsScalarTower.toAlgHom ℝ ℂ R).toLinearMap
-    (Derivation.adjointActionHom A (h.mapPointsFunctor.app A s)).val (ι v) =
-      (characterGroup R (.ofAdd (-p, -q)) s : R) • ι v := by
+    (Derivation.adjointActionHom (CommAlgCat.of ℝ R)
+        (h.mapPointsFunctor.app (CommAlgCat.of ℝ R) s)).val
+        (LinearMap.rTensor 𝔤 (IsScalarTower.toAlgHom ℝ ℂ R).toLinearMap v) =
+      (characterGroup R (.ofAdd (-p, -q)) s : R) •
+        LinearMap.rTensor 𝔤 (IsScalarTower.toAlgHom ℝ ℂ R).toLinearMap v := by
   let := Derivation.adjointComodule (R := ℝ) (H := H)
   let := Comodule.Corestrict (M := 𝔤) h.hom.toCoalgHom
   unfold adjointHodgeComponent at hv
@@ -123,7 +146,6 @@ theorem map_adjointHodgeComponent_innerConjugationIso (h : H ⟶ CommHopfAlgCat.
   obtain ⟨v, rfl⟩ := e.surjective w
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, mem_adjointHodgeComponent_iff,
     mem_adjointHodgeComponent_iff]
-  dsimp only
   rw [hcomp, hnat, hcomm]
   rw [← (Derivation.adjointActionHom A t).val.map_smul]
   exact (Derivation.adjointActionHom A t).toLinearEquiv.injective.eq_iff.symm
