@@ -153,8 +153,7 @@ is `X * Yᴴ = 0`, then `‖X + Y‖² ≤ ‖X‖² + ‖Y‖²` in the Euclide
 theorem l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero {m : Type*} [Fintype m]
     {X Y : Matrix m n 𝕜} (hXY : X * Yᴴ = 0) : ‖X + Y‖ ^ 2 ≤ ‖X‖ ^ 2 + ‖Y‖ ^ 2 := by
   classical
-  have hYX : Y * Xᴴ = 0 := by rw [← conjTranspose_conjTranspose (Y * Xᴴ), conjTranspose_mul,
-    conjTranspose_conjTranspose, hXY, conjTranspose_zero]
+  have hYX : Y * Xᴴ = 0 := by simpa using congrArg conjTranspose hXY
   have h : (X + Y) * (X + Y)ᴴ = X * Xᴴ + Y * Yᴴ := by
     rw [conjTranspose_add, Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, hXY, hYX, add_zero,
       zero_add]

@@ -172,8 +172,7 @@ theorem sub_truncSVD_mul_conjTranspose_truncSVD (A : Matrix m n 𝕜) (k : ℕ) 
     rw [toEuclideanLin_truncSVD, toLpLin_mul_same, ← coe_toEuclideanCLM_eq_toEuclideanLin Q,
       StarAlgEquiv.apply_symm_apply]
   have hQh : Qᴴ = Q := hQ.isSelfAdjoint
-  rw [hAQ, conjTranspose_mul, hQh, ← Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_assoc A Q Q,
-    hQ.isIdempotentElem.eq, sub_self, Matrix.zero_mul]
+  simp [hAQ, hQh, Matrix.sub_mul, Matrix.mul_assoc, ← Matrix.mul_assoc Q, hQ.isIdempotentElem.eq]
 
 /-- From the number of columns on, the truncated singular value expansion is `A` itself. -/
 @[simp]

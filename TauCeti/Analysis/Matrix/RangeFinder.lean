@@ -76,21 +76,18 @@ variable [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 private theorem sub_mul_mul_rangeProj_eq [Fintype l] {A B : Matrix m n 𝕜} {Ω : Matrix n l 𝕜}
     {R : Matrix l n 𝕜} (hR : B * Ω * R = B) :
     A - A * Ω * (R * rangeProj Bᴴ) = (A - B) - (A - B) * Ω * R * rangeProj Bᴴ := by
-  have hBQ : B * rangeProj Bᴴ = B := by
-    simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_rangeProj] using
-      congrArg conjTranspose (rangeProj_mul_self Bᴴ)
   have hA : A * Ω * (R * rangeProj Bᴴ) = B + (A - B) * Ω * R * rangeProj Bᴴ := by
     conv_lhs => rw [← add_sub_cancel B A]
-    simp only [Matrix.add_mul, ← Matrix.mul_assoc, hR, hBQ]
+    simp only [Matrix.add_mul, ← Matrix.mul_assoc, hR, mul_rangeProj_conjTranspose]
   rw [hA]
   abel
 
 /-- If the rows of `A - B` are orthogonal to those of `B`, they are orthogonal to those of every
-`F * Q`, with `Q` the projector onto the row space of `B`. -/
-private theorem sub_mul_conjTranspose_mul_rangeProj {A B : Matrix m n 𝕜}
-    (hB : (A - B) * Bᴴ = 0) (F : Matrix m n 𝕜) : (A - B) * (F * rangeProj Bᴴ)ᴴ = 0 := by
-  rw [conjTranspose_mul, conjTranspose_rangeProj, ← Matrix.mul_assoc,
-    (mul_rangeProj_eq_zero_iff _ _).2 hB, Matrix.zero_mul]
+`-(F * Q)`, with `Q` the projector onto the row space of `B`. -/
+private theorem sub_mul_conjTranspose_neg_mul_rangeProj {A B : Matrix m n 𝕜}
+    (hB : (A - B) * Bᴴ = 0) (F : Matrix m n 𝕜) : (A - B) * (-(F * rangeProj Bᴴ))ᴴ = 0 := by
+  rw [conjTranspose_neg, conjTranspose_mul, conjTranspose_rangeProj, Matrix.mul_neg,
+    ← Matrix.mul_assoc, (mul_rangeProj_eq_zero_iff _ _).2 hB, Matrix.zero_mul, neg_zero]
 
 end Orthogonal
 
@@ -117,13 +114,12 @@ theorem rangeFinder_error_le_of_mul_conjTranspose_eq_zero {A B : Matrix m n 𝕜
     ‖A - rangeProj (A * Ω) * A‖ ^ 2 ≤ ‖A - B‖ ^ 2 + ‖(A - B) * Ω * R‖ ^ 2 := by
   have h := l2_opNorm_sub_rangeProj_mul_le A (A * Ω) (R * rangeProj Bᴴ)
   rw [sub_mul_mul_rangeProj_eq hR] at h
-  have horth : (A - B) * (-((A - B) * Ω * R * rangeProj Bᴴ))ᴴ = 0 := by
-    rw [conjTranspose_neg, Matrix.mul_neg, sub_mul_conjTranspose_mul_rangeProj hB, neg_zero]
   calc ‖A - rangeProj (A * Ω) * A‖ ^ 2
       ≤ ‖A - B - (A - B) * Ω * R * rangeProj Bᴴ‖ ^ 2 := by gcongr
     _ ≤ ‖A - B‖ ^ 2 + ‖(A - B) * Ω * R * rangeProj Bᴴ‖ ^ 2 := by
       rw [sub_eq_add_neg (A - B)]
-      simpa only [norm_neg] using l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero horth
+      simpa only [norm_neg] using l2_opNorm_add_sq_le_of_mul_conjTranspose_eq_zero
+        (sub_mul_conjTranspose_neg_mul_rangeProj hB _)
     _ ≤ ‖A - B‖ ^ 2 + ‖(A - B) * Ω * R‖ ^ 2 := by
       gcongr
       exact (isStarProjection_rangeProj _).l2_opNorm_mul_le_right _
@@ -172,13 +168,12 @@ theorem rangeFinder_error_le_frobenius_of_mul_conjTranspose_eq_zero {A B : Matri
   classical
   have h := frobenius_norm_sub_rangeProj_mul_le A (A * Ω) (R * rangeProj Bᴴ)
   rw [sub_mul_mul_rangeProj_eq hR] at h
-  have horth : (A - B) * (-((A - B) * Ω * R * rangeProj Bᴴ))ᴴ = 0 := by
-    rw [conjTranspose_neg, Matrix.mul_neg, sub_mul_conjTranspose_mul_rangeProj hB, neg_zero]
   calc ‖A - rangeProj (A * Ω) * A‖ ^ 2
       ≤ ‖A - B - (A - B) * Ω * R * rangeProj Bᴴ‖ ^ 2 := by gcongr
     _ = ‖A - B‖ ^ 2 + ‖(A - B) * Ω * R * rangeProj Bᴴ‖ ^ 2 := by
       rw [sub_eq_add_neg (A - B)]
-      simpa only [norm_neg] using frobenius_norm_add_sq_of_mul_conjTranspose_eq_zero horth
+      simpa only [norm_neg] using frobenius_norm_add_sq_of_mul_conjTranspose_eq_zero
+        (sub_mul_conjTranspose_neg_mul_rangeProj hB _)
     _ ≤ ‖A - B‖ ^ 2 + ‖(A - B) * Ω * R‖ ^ 2 := by
       gcongr
       exact (isStarProjection_rangeProj _).frobenius_norm_mul_le_right _

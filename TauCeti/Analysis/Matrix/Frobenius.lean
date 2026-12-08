@@ -286,10 +286,9 @@ theorem frobenius_inner_eq_trace_conjTranspose_mul (A B : Matrix m n 𝕜) :
 is `X * Yᴴ = 0`, then `‖X + Y‖² = ‖X‖² + ‖Y‖²` in the Frobenius norm. -/
 theorem frobenius_norm_add_sq_of_mul_conjTranspose_eq_zero {X Y : Matrix m n 𝕜}
     (hXY : X * Yᴴ = 0) : ‖X + Y‖ ^ 2 = ‖X‖ ^ 2 + ‖Y‖ ^ 2 := by
+  have hYX : Y * Xᴴ = 0 := by simpa using congrArg conjTranspose hXY
   have h : ⟪X, Y⟫_𝕜 = 0 := by
-    rw [frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm, ← conjTranspose_conjTranspose
-      (Y * Xᴴ), conjTranspose_mul, conjTranspose_conjTranspose, hXY, conjTranspose_zero,
-      trace_zero]
+    rw [frobenius_inner_eq_trace_conjTranspose_mul, trace_mul_comm, hYX, trace_zero]
   simpa only [sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero X Y h
 
 /-- The real part of the trace of `Mᴴ * M` is the squared Frobenius norm of `M`. -/

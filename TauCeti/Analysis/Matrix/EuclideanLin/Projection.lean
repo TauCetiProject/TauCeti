@@ -13,9 +13,9 @@ import Mathlib.Analysis.Normed.Lp.Matrix
 
 For a rectangular matrix `B` over `ℝ` or `ℂ` (any `RCLike` field), the orthogonal projector
 `Matrix.rangeProj B` onto the span of the columns of `B` in Euclidean space is a star projection
-(self-adjoint and idempotent) with `rangeProj B * B = B`, and it factors through `B` as
-`rangeProj B = B * M`. A matrix `E` annihilates `rangeProj B` from the left exactly when it
-annihilates `B`.
+(self-adjoint and idempotent) with `rangeProj B * B = B` and `B * rangeProj Bᴴ = B`, and it
+factors through `B` as `rangeProj B = B * M`. A matrix `E` annihilates `rangeProj B` from the
+left exactly when it annihilates `B`.
 
 ## Main definitions
 
@@ -28,6 +28,8 @@ annihilates `B`.
   onto the range of `B`.
 * `Matrix.isStarProjection_rangeProj`: `rangeProj B` is a star projection.
 * `Matrix.rangeProj_mul_self`: `rangeProj B * B = B`.
+* `Matrix.exists_rangeProj_eq_mul`: `rangeProj B = B * M` for some `M`.
+* `Matrix.mul_rangeProj_conjTranspose`: `B * rangeProj Bᴴ = B`.
 * `Matrix.mul_rangeProj_eq_zero_iff`: `E * rangeProj B = 0 ↔ E * B = 0`.
 * `Matrix.exists_isStarProjection_mul_eq_self_and_eq_mul`: the column-space projector of `B`, a
   star projection `P` with `P * B = B` and `P = B * M` for some `M`.
@@ -78,35 +80,45 @@ theorem rangeProj_mul_self (B : Matrix n m 𝕜) : rangeProj B * B = B := by
     ContinuousLinearMap.coe_coe,
     Submodule.starProjection_eq_self_iff.2 (LinearMap.mem_range_self _ v)]
 
+/-- The column-space projector of `B` factors through `B`: `rangeProj B = B * M` for some `M`,
+the matrix of a linear section of `B` over its range `K` composed with the orthogonal projection
+onto `K`. -/
+theorem exists_rangeProj_eq_mul (B : Matrix n m 𝕜) : ∃ M : Matrix m n 𝕜, rangeProj B = B * M := by
+  set f := toEuclideanLin B
+  set K : Submodule 𝕜 (EuclideanSpace 𝕜 n) := LinearMap.range f
+  -- A linear section `s` of `f` over its range `K`.
+  obtain ⟨s, hs⟩ := f.rangeRestrict.exists_rightInverse_of_surjective f.range_rangeRestrict
+  refine ⟨toEuclideanLin.symm (s ∘ₗ K.orthogonalProjectionOnto.toLinearMap),
+    toEuclideanLin.injective (LinearMap.ext fun v => ?_)⟩
+  have h := congrArg Subtype.val (LinearMap.congr_fun hs (K.orthogonalProjectionOnto v))
+  rw [toLpLin_mul_same, toEuclideanLin_rangeProj, LinearEquiv.apply_symm_apply]
+  simpa using h.symm
+
+/-- The column-space projector of `Bᴴ`, the projector onto the row space of `B`, fixes `B` from
+the right. -/
+@[simp]
+theorem mul_rangeProj_conjTranspose (B : Matrix n m 𝕜) : B * rangeProj Bᴴ = B := by
+  simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_rangeProj] using
+    congrArg conjTranspose (rangeProj_mul_self Bᴴ)
+
 /-- A matrix annihilates the column-space projector of `B` from the left exactly when it
 annihilates `B`. -/
 theorem mul_rangeProj_eq_zero_iff {p : Type*} (E : Matrix p n 𝕜)
     (B : Matrix n m 𝕜) : E * rangeProj B = 0 ↔ E * B = 0 := by
   refine ⟨fun h ↦ by rw [← rangeProj_mul_self B, ← Matrix.mul_assoc, h, Matrix.zero_mul],
-    fun h ↦ toEuclideanLin.injective (LinearMap.ext fun v ↦ ?_)⟩
-  obtain ⟨w, hw⟩ := LinearMap.mem_range.1
-    ((LinearMap.range (toEuclideanLin B)).starProjection_apply_mem v)
-  rw [toLpLin_mul_same, LinearMap.comp_apply, toEuclideanLin_rangeProj,
-    ContinuousLinearMap.coe_coe, ← hw, ← LinearMap.comp_apply, ← toLpLin_mul_same, h, map_zero,
-    LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
+    fun h ↦ ?_⟩
+  obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul B
+  rw [hM, ← Matrix.mul_assoc, h, Matrix.zero_mul]
 
 end RangeProj
 
 /-- **The orthogonal projector onto the column space of `B`**: a star projection `P` with
-`P * B = B` and `P = B * M` for some `M`. It is `Matrix.rangeProj B`, and `M` is the matrix of a
-linear section of `B` over its range `K` composed with the orthogonal projection onto `K`. -/
+`P * B = B` and `P = B * M` for some `M`. It is `Matrix.rangeProj B`
+(`Matrix.exists_rangeProj_eq_mul`). -/
 theorem exists_isStarProjection_mul_eq_self_and_eq_mul (B : Matrix n m 𝕜) :
     ∃ P : Matrix n n 𝕜, ∃ M : Matrix m n 𝕜, IsStarProjection P ∧ P * B = B ∧ P = B * M := by
   classical
-  set f := toEuclideanLin B
-  set K : Submodule 𝕜 (EuclideanSpace 𝕜 n) := LinearMap.range f
-  -- A linear section `s` of `f` over its range `K`.
-  obtain ⟨s, hs⟩ := f.rangeRestrict.exists_rightInverse_of_surjective f.range_rangeRestrict
-  refine ⟨rangeProj B, toEuclideanLin.symm (s ∘ₗ K.orthogonalProjectionOnto.toLinearMap),
-    isStarProjection_rangeProj B, rangeProj_mul_self B, toEuclideanLin.injective ?_⟩
-  refine LinearMap.ext fun v => ?_
-  have h := congrArg Subtype.val (LinearMap.congr_fun hs (K.orthogonalProjectionOnto v))
-  rw [toLpLin_mul_same, toEuclideanLin_rangeProj, LinearEquiv.apply_symm_apply]
-  simpa using h.symm
+  obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul B
+  exact ⟨rangeProj B, M, isStarProjection_rangeProj B, rangeProj_mul_self B, hM⟩
 
 end Matrix
