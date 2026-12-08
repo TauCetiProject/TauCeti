@@ -49,11 +49,11 @@ namespace TauCeti.periodPDEnvelope
 variable (p : ℕ) [Fact p.Prime] (A : Type*) [CommRing A] [Algebra ℤ_[p] A] (ξ : A)
   {E : Type*} [Semiring E]
 
-/-- Ring maps from the principal envelope into a ring with no factorial torsion are determined
-by their restrictions to the base ring. -/
-theorem ringHom_ext (hE : ∀ n : ℕ, IsSMulRegular E (n ! : E))
-    {f g : periodPDEnvelope p A ξ →+* E}
-    (h : ∀ a : A, f (algebraMap A _ a) = g (algebraMap A _ a)) : f = g := by
+/-- Ring maps from the principal envelope are determined by their restrictions to the base ring
+and their values on the divided powers `ξ ^ n / n!`. -/
+theorem ringHom_ext' {f g : periodPDEnvelope p A ξ →+* E}
+    (h : ∀ a : A, f (algebraMap A _ a) = g (algebraMap A _ a))
+    (hdp : ∀ n : ℕ, f (dp p A ξ n) = g (dp p A ξ n)) : f = g := by
   ext x
   have hx : x ∈ Algebra.adjoin A (Set.range (dp p A ξ)) := by
     rw [adjoin_range_dp]
@@ -61,14 +61,21 @@ theorem ringHom_ext (hE : ∀ n : ℕ, IsSMulRegular E (n ! : E))
   induction hx using Algebra.adjoin_induction with
   | mem y hy =>
     obtain ⟨n, rfl⟩ := hy
-    apply hE n
-    have he (k : periodPDEnvelope p A ξ →+* E) :
-        (n ! : E) * k (dp p A ξ n) = k (algebraMap A _ ξ) ^ n := by
-      rw [← map_natCast k, ← map_mul, factorial_mul_dp, map_pow]
-    exact (he f).trans ((congrArg (· ^ n) (h ξ)).trans (he g).symm)
+    exact hdp n
   | algebraMap a => exact h a
   | add x y _ _ hx hy => simp only [map_add, hx, hy]
   | mul x y _ _ hx hy => simp only [map_mul, hx, hy]
+
+/-- Ring maps from the principal envelope into a ring with no factorial torsion are determined
+by their restrictions to the base ring. -/
+theorem ringHom_ext (hE : ∀ n : ℕ, IsSMulRegular E (n ! : E))
+    {f g : periodPDEnvelope p A ξ →+* E}
+    (h : ∀ a : A, f (algebraMap A _ a) = g (algebraMap A _ a)) : f = g := by
+  refine ringHom_ext' p A ξ h fun n ↦ hE n ?_
+  have he (k : periodPDEnvelope p A ξ →+* E) :
+      (n ! : E) * k (dp p A ξ n) = k (algebraMap A _ ξ) ^ n := by
+    rw [← map_natCast k, ← map_mul, factorial_mul_dp, map_pow]
+  exact (he f).trans ((congrArg (· ^ n) (h ξ)).trans (he g).symm)
 
 end TauCeti.periodPDEnvelope
 

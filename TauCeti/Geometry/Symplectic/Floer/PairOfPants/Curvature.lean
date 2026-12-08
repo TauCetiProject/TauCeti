@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Rectangle
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Group.Integral
@@ -665,13 +666,11 @@ theorem sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturba
   have hsub (q : Puncture) : endChart q '' endStrip q ⊆ thricePuncturedSphereReal := by
     rintro _ ⟨ζ, hζ, rfl⟩
     exact endChart_mem_thricePuncturedSphereReal (endSign_mul_pos_of_mem_endStrip hζ).le
-  have hmeas (q : Puncture) : MeasurableSet (endChart q '' endStrip q) :=
-    measurable_image_of_fderivWithin (measurableSet_endStrip q)
-      (fun ζ _ ↦ (hasFDerivAt_endChart q ζ).hasFDerivWithinAt) (injOn_endChart q)
   -- The curvature is supported in the images of the strips of the ends.
   rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
       isOpen_thricePuncturedSphereReal.measurableSet (iUnion_subset hsub) fun z hz ↦ ?_,
-    integral_iUnion_fintype hmeas pairwise_disjoint_image_endChart fun q ↦ hR.mono_set (hsub q)]
+    integral_iUnion_fintype measurableSet_image_endChart_endStrip pairwise_disjoint_image_endChart
+      fun q ↦ hR.mono_set (hsub q)]
   · exact Finset.sum_le_sum fun q _ ↦
       endSign_mul_integral_le_setIntegral_image_endChart ω hH hHs (hh q) (hhH q) hu
   · have hlt (q : Puncture) : (positiveEndCoord q z).1 < 1 := by

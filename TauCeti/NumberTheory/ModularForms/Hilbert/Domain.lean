@@ -31,7 +31,8 @@ The projections `entry` and `det₀` have formulas for the identity, products, i
 scalar matrices. The determinant is nonzero (`det₀_ne_zero`) and totally positive
 (`isTotallyPositive_det₀`). At each infinite place `InfinitePlace.det_toGLReal` computes the
 determinant of an invertible matrix, and `det_toGLReal` expresses the subgroup formula via `det₀`.
-The coordinate equation is `smul_apply`, holomorphy is `mdifferentiable_const_smul`,
+The coordinate equation is `smul_apply`, the Möbius denominators at each place form a cocycle
+(`denom_toGLReal_mul`), holomorphy is `mdifferentiable_const_smul`,
 and `forall_smul_eq_self_iff` characterizes the kernel.
 -/
 
@@ -204,6 +205,15 @@ theorem im_smul_apply (g : gl2Pos F) (z : UpperHalfSpace F) (w : InfinitePlace F
       Complex.normSq (UpperHalfPlane.denom (w.toGLReal g.val) (z w)) := by
   rw [smul_apply, UpperHalfPlane.im_smul_eq_div_normSq, abs_of_pos (det_toGLReal_pos g w),
     det_toGLReal]
+
+/-- The Möbius denominator at a place is a cocycle for the action on the Hilbert upper
+half-space. -/
+theorem denom_toGLReal_mul (g h : gl2Pos F) (z : UpperHalfSpace F) (w : InfinitePlace F) :
+    UpperHalfPlane.denom (w.toGLReal (g * h).val) (z w) =
+      UpperHalfPlane.denom (w.toGLReal g.val) ((h • z) w) *
+        UpperHalfPlane.denom (w.toGLReal h.val) (z w) := by
+  rw [Subgroup.coe_mul, map_mul, UpperHalfPlane.denom_cocycle _ _ (z w).im_ne_zero,
+    coe_smul_apply]
 
 instance : ContinuousConstSMul (gl2Pos F) (UpperHalfSpace F) where
   continuous_const_smul g := continuous_pi fun w ↦ by

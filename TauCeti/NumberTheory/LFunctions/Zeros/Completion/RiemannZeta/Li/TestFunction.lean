@@ -5,13 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Normed.Field.Lemmas
 
 /-!
 # Li test functions
 
 We define `liTestFunction` and compute its values at index zero and input one, as well as
 its behavior under conjugation and under the reflection `s ↦ 1 - conj s` used in Li pairings.
+Both `liTestFunction n` and its reflection `s ↦ conj (liTestFunction k (1 - conj s))` decay like
+`1 / ‖s‖` at infinity (`TauCeti.LFunctions.isBigO_liTestFunction`,
+`TauCeti.LFunctions.isBigO_conj_liTestFunction_one_sub_conj`).
 
 ## References
 
@@ -21,6 +28,7 @@ its behavior under conjugation and under the reflection `s ↦ 1 - conj s` used 
 
 public section
 
+open Asymptotics Bornology Filter
 open scoped ComplexConjugate
 
 namespace TauCeti.LFunctions
@@ -63,5 +71,29 @@ theorem conj_liTestFunction_one_sub_conj (n : ℕ) {s : ℂ} (hs : s ≠ 1) :
     conj (liTestFunction n (1 - conj s)) = 1 - (s / (s - 1)) ^ n := by
   rw [← liTestFunction_conj, map_sub, map_one, Complex.conj_conj,
     liTestFunction_one_sub n hs]
+
+/-- Li's test function `Gₙ` decays like `1 / ‖s‖` at infinity. -/
+theorem isBigO_liTestFunction (n : ℕ) :
+    liTestFunction n =O[cobounded ℂ] fun s ↦ s⁻¹ := by
+  have hφ : DifferentiableAt ℂ (fun z : ℂ ↦ 1 - (1 - z) ^ n) 0 := by fun_prop
+  refine (hφ.isBigO_sub.comp_tendsto tendsto_inv₀_cobounded).congr (fun s ↦ ?_) fun s ↦ ?_ <;>
+    simp [liTestFunction_def]
+
+/-- The reflected test function `conj (Gₖ(1 - conj s))` decays like `1 / ‖s‖` at infinity. -/
+theorem isBigO_conj_liTestFunction_one_sub_conj (k : ℕ) :
+    (fun s ↦ conj (liTestFunction k (1 - conj s))) =O[cobounded ℂ] fun s ↦ s⁻¹ := by
+  -- Away from `0` and `1` the function is `ψ (s⁻¹)` with `ψ z = 1 - ((1 - z)⁻¹) ^ k`.
+  have hψ : DifferentiableAt ℂ (fun z : ℂ ↦ 1 - ((1 - z)⁻¹) ^ k) 0 :=
+    (((differentiableAt_const _).sub differentiableAt_id).inv (by simp)).pow k
+      |>.const_sub 1
+  have h : (fun s : ℂ ↦ 1 - ((1 - s⁻¹)⁻¹) ^ k) =O[cobounded ℂ] fun s ↦ s⁻¹ := by
+    simpa [Function.comp_def] using hψ.isBigO_sub.comp_tendsto tendsto_inv₀_cobounded
+  refine h.congr' ?_ EventuallyEq.rfl
+  filter_upwards [eventually_cobounded_le_norm (E := ℂ) 2] with s hs
+  have h0 : s ≠ 0 := by rintro rfl; norm_num at hs
+  have h1 : s ≠ 1 := by rintro rfl; norm_num at hs
+  rw [conj_liTestFunction_one_sub_conj k h1]
+  congr 2
+  field_simp
 
 end TauCeti.LFunctions

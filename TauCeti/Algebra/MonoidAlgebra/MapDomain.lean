@@ -43,6 +43,9 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.mapDomain_commute_single`: the image of `mapDomain f` commutes with `single n r`
   when the values of `f` commute with `n` and `r` is central, with additive form
   `AddMonoidAlgebra.mapDomain_commute_single`.
+* `MonoidAlgebra.mapDomain_commute`: over a commutative coefficient semiring, the image of
+  `mapDomain f` is central when the values of `f` are, with additive form
+  `AddMonoidAlgebra.mapDomain_commute`.
 * `MonoidHom.singleSMulLinearMap`: for `ι : M →* N` and `n` commuting with the image of `ι`, the
   action of `single n 1` on an `R[N]`-module on which `R[M]` acts through `mapDomain ι`, as an
   `R[M]`-linear endomorphism.
@@ -129,6 +132,25 @@ theorem mapDomain_commute_single [Mul N] {f : M → N} {n : N} {r : R} (hm : ∀
   | zero => rw [mapDomain_zero]; exact Commute.zero_left _
   | add x y hx hy => rw [mapDomain_add]; exact hx.add_left hy
   | single m s => rw [mapDomain_single]; exact single_commute_single (hm m) (hr s)
+
+section Commute
+
+variable {S : Type*} [CommSemiring S]
+
+/-- Over a commutative coefficient semiring, the image of `mapDomain f` is central when every
+value of `f` is central: it is a sum of monomials `single (f m) s`, each central by
+`MonoidAlgebra.single_commute`. -/
+@[to_additive (dont_translate := S) mapDomain_commute
+/-- Over a commutative coefficient semiring, the image of `mapDomain f` is central when every
+value of `f` is additively central. -/]
+theorem mapDomain_commute [Mul N] {f : M → N} (hf : ∀ m n, Commute (f m) n)
+    (x : MonoidAlgebra S M) (y : MonoidAlgebra S N) : Commute (mapDomain f x) y := by
+  induction x using induction_linear with
+  | zero => rw [mapDomain_zero]; exact Commute.zero_left _
+  | add x z hx hz => rw [mapDomain_add]; exact hx.add_left hz
+  | single m s => rw [mapDomain_single]; exact single_commute (hf m) (Commute.all s) y
+
+end Commute
 
 section SingleSMul
 

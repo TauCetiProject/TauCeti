@@ -17,17 +17,24 @@ Let `V → M` be a smooth real vector bundle of finite rank over a finite-dimens
 boundaryless Lindelöf manifold. A smooth section `ε` of the dual bundle `V* = Hom(V, ℝ)` contracts a
 distributional section `T` of `V` to the scalar distribution `⟨T, ε⟩`
 (`TauCeti.BundleDistribution.mapCLM`). This file proves that a distributional section is determined
-by all these contractions (`TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`).
+by all these contractions (`TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`). Likewise a
+functional on the plain tests of `V`, without density factor, is determined by its values on the
+tests `φ s` for scalar tests `φ` and smooth sections `s` of `V`
+(`TauCeti.BundleTest.eq_of_forall_smulSectionCLM_eq`), that is by its contractions
+`φ ↦ T (φ s)` (`TauCeti.BundleTest.smulSectionDualCLM`).
 
 Near each point, in a cut-off frame `eⱼ = ψ t⁻¹ bⱼ` with dual frame `εʲ = ψ bⱼ* ∘ t`, a dual-density
 test `τ` supported where `ψ = 1` is `∑ⱼ τ(eⱼ) εʲ`, so `T τ` is a sum of values of the contractions
-`⟨T, εʲ⟩`. Distributional sections agreeing on the tests supported in each member of an open cover
-are equal (`TauCeti.BundleTest.eq_of_forall_tsupport_subset`).
+`⟨T, εʲ⟩`. Dually a test `τ` of `V` supported there is `∑ⱼ εʲ(τ) eⱼ`. Functionals agreeing on the
+tests supported in each member of an open cover are equal
+(`TauCeti.BundleTest.eq_of_forall_tsupport_subset`).
 
 ## Main declarations
 
 * `TauCeti.BundleDistribution.eq_of_forall_mapCLM_eq`: a distributional section of `V` is
   determined by its contractions with the smooth sections of `V*`.
+* `TauCeti.BundleTest.eq_of_forall_smulSectionCLM_eq`: a functional on the tests of `V` is
+  determined by its values on the tests `φ s`.
 
 ## References
 
@@ -40,7 +47,7 @@ public section
 noncomputable section
 
 open Bundle Set TopologicalSpace
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold Topology CompactConvergenceCLM
 
 namespace TauCeti.BundleDistribution
 
@@ -103,3 +110,46 @@ theorem eq_of_forall_mapCLM_eq {S T : BundleDistribution I M F V}
   rwa [mapCLM_apply, mapCLM_apply] at hj
 
 end TauCeti.BundleDistribution
+
+namespace TauCeti.BundleTest
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {U : Type*} [AddCommGroup U] [Module ℝ U] [TopologicalSpace U]
+
+/-- **A functional on the tests of `V` is determined by its contractions** with the smooth sections
+of `V`: if `S (φ s) = T (φ s)` for all smooth sections `s` of `V` and all compactly supported smooth
+functions `φ`, then `S = T`. -/
+theorem eq_of_forall_smulSectionCLM_eq {S T : BundleTest I F V →L_c[ℝ] U}
+    (h : ∀ s : Cₛ^∞⟮I; F, V⟯, ∀ φ : BundleTest I ℝ (Trivial M ℝ),
+      S (smulSectionCLM s φ) = T (smulSectionCLM s φ)) :
+    S = T := by
+  -- The sets where the cutoffs of the frame cutoffs are `1` cover `M`.
+  refine eq_of_forall_tsupport_subset
+    (U := fun d : FrameCutoff I F V ↦ ⟨interior {x | d.cutoff x = 1}, isOpen_interior⟩)
+    (top_le_iff.1 fun y _ ↦ Opens.mem_iSup.2 (FrameCutoff.exists_mem_interior F V y))
+    fun d τ hτ ↦ ?_
+  -- The cut-off dual frame `εⁱ` is a smooth bundle map from `V` to the trivial line bundle.
+  have hε (i : Fin (Module.finrank ℝ F)) : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, ℝ)) ∞
+      (fun p : TotalSpace F V ↦
+        (⟨p.proj, (d.dualFrame i p.proj).toLinearMap p.snd⟩ : TotalSpace ℝ (Trivial M ℝ))) :=
+    ((d.contMDiff_dualFrame i).comp (Bundle.contMDiff_proj _)).clm_bundle_apply contMDiff_id
+  -- Where the cutoff is `1`, the test `τ` is `∑ᵢ εⁱ(τ) eᵢ` for the cut-off frame `eᵢ`.
+  have hτ1 : ∀ x, τ x ≠ 0 → d.cutoff x = 1 := fun x hx ↦ interior_subset (hτ (subset_closure hx))
+  have hsum : τ = ∑ i, smulSectionCLM (d.frame i)
+      (mapCLM (fun x ↦ (d.dualFrame i x).toLinearMap) (hε i) τ) := by
+    refine BundleTest.ext fun x ↦ ?_
+    simp only [BundleTest.sum_apply, smulSectionCLM_apply, mapCLM_apply,
+      ContinuousLinearMap.coe_coe, d.sum_dualFrame_smul_frame]
+    by_cases hx : τ x = 0
+    · rw [hx, smul_zero]
+    · rw [hτ1 x hx, one_pow, one_smul]
+  rw [hsum, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ h _ _
+
+end TauCeti.BundleTest

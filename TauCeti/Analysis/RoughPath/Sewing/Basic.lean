@@ -40,7 +40,8 @@ additive.
 * `TauCeti.dyadicNode`: the nodes `s + k (t - s) / 2 ^ n` of that partition, with
   `TauCeti.dyadicNode_succ` (consecutive nodes are `(t - s) / 2 ^ n` apart) and
   `TauCeti.dyadicNode_mem_Icc` (for `k ≤ 2 ^ n` they lie in `[s, t]`).
-* `TauCeti.sewing`: the limit of the dyadic sums.
+* `TauCeti.sewing`: the limit of the dyadic sums; `TauCeti.sewing_add` and
+  `TauCeti.sewing_smul` give linearity in the germ when the dyadic sums converge.
 * `TauCeti.HasPartitionLimit`: Riemann sums along partitions converge as the mesh tends to zero;
   for `s ≤ t`, `TauCeti.HasPartitionLimit.tendsto_dyadicSum` and
   `TauCeti.HasPartitionLimit.sewing_eq`: a partition limit is the limit of the dyadic sums, so it is
@@ -117,6 +118,29 @@ def sewing [TopologicalSpace E] (Ξ : ℝ → ℝ → E) (s t : ℝ) : E :=
 theorem sewing_def [TopologicalSpace E] (Ξ : ℝ → ℝ → E) (s t : ℝ) :
     sewing Ξ s t = limUnder atTop (dyadicSum Ξ s t) := by
   rw [sewing]
+
+/-- Sewing preserves addition of germs when both sequences of dyadic sums converge at `s, t`. -/
+theorem sewing_add [TopologicalSpace E] [T2Space E] [ContinuousAdd E]
+    {Ξ Ψ : ℝ → ℝ → E} {s t : ℝ}
+    (hΞ : Tendsto (dyadicSum Ξ s t) atTop (𝓝 (sewing Ξ s t)))
+    (hΨ : Tendsto (dyadicSum Ψ s t) atTop (𝓝 (sewing Ψ s t))) :
+    sewing (Ξ + Ψ) s t = sewing Ξ s t + sewing Ψ s t := by
+  have hsum : Tendsto (dyadicSum (Ξ + Ψ) s t) atTop (𝓝 (sewing Ξ s t + sewing Ψ s t)) := by
+    refine (hΞ.add hΨ).congr fun n ↦ ?_
+    simp only [dyadicSum_def, Pi.add_apply, sum_add_distrib]
+  rw [sewing_def (Ξ + Ψ)]
+  exact hsum.limUnder_eq
+
+/-- Sewing commutes with scalar multiplication of a germ when its dyadic sums converge at `s, t`. -/
+theorem sewing_smul {R : Type*} [DistribSMul R E] [TopologicalSpace E] [T2Space E]
+    [ContinuousConstSMul R E] {Ξ : ℝ → ℝ → E} {s t : ℝ} (c : R)
+    (hΞ : Tendsto (dyadicSum Ξ s t) atTop (𝓝 (sewing Ξ s t))) :
+    sewing (c • Ξ) s t = c • sewing Ξ s t := by
+  have hsum : Tendsto (dyadicSum (c • Ξ) s t) atTop (𝓝 (c • sewing Ξ s t)) := by
+    refine (hΞ.const_smul c).congr fun n ↦ ?_
+    simp only [dyadicSum_def, Pi.smul_apply, smul_sum]
+  rw [sewing_def (c • Ξ)]
+  exact hsum.limUnder_eq
 
 end Dyadic
 

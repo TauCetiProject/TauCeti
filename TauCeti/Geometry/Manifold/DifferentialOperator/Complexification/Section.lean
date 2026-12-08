@@ -18,6 +18,9 @@ At every regularity level, complexification preserves the order filtration of di
 operators. The key identity is that commutators with real functions commute with
 complexification. For a complex multiplier, decompose it into its real part plus `i` times its
 imaginary part and use complex linearity of the commutator in the multiplier.
+
+If the complexified operator has a finite-dimensional kernel, so does the original one
+(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`).
 -/
 
 public noncomputable section
@@ -111,6 +114,18 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
     imaginaryPartLinearMap I G r' W (complexifyLinearMap D s) =
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
+
+/-- If the complexification of a section operator has a finite-dimensional kernel, so does the
+operator: `s ↦ 1 ⊗ s` embeds `ker D` into `ker D_ℂ`, injectively since the real part of `1 ⊗ s`
+is `s`. -/
+theorem finiteDimensional_ker_of_complexifyLinearMap {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    (h : FiniteDimensional ℝ ((LinearMap.ker (complexifyLinearMap D)).restrictScalars ℝ)) :
+    FiniteDimensional ℝ (LinearMap.ker D) := by
+  refine Module.Finite.of_injective ((oneTmulLinearMap I F r V).restrict
+    (q := (LinearMap.ker (complexifyLinearMap D)).restrictScalars ℝ) fun s hs ↦ ?_) ?_
+  · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
+  · intro s t hst
+    simpa using congrArg (realPartLinearMap I F r V ∘ Subtype.val) hst
 
 /-- Complexification commutes with composition of section operators. -/
 theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]

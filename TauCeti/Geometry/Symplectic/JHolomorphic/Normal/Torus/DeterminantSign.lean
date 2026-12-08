@@ -318,8 +318,8 @@ theorem map_detLineCongr_torusCanonicalDetLineOrientation
     (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
     (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
     (torusFrameSobolevEquiv A p he he₀) (torusFrameZeroOneEquiv A p he he₀)
-    (torusFrameSobolevEquiv_almostComplexStructure he he₀ hp_top)
-    (torusFrameZeroOneEquiv_almostComplexStructure he he₀ hp_top)
+    (torusFrameSobolevEquiv_almostComplexStructure he he₀)
+    (torusFrameZeroOneEquiv_almostComplexStructure he he₀)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν contMDiff_const hν's
       contMDiff_const he he₀ hν' (fun x ↦ by rw [zero_mul, zero_div]) hp_top)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ'

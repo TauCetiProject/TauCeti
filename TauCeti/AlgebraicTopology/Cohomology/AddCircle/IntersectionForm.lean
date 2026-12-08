@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle
+public import TauCeti.AlgebraicTopology.Cohomology.AddCircle.Cap
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coefficients
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.AddCircle
@@ -47,10 +48,24 @@ homeomorphism `X ≅ (ℝ / Tℤ) × Y` carries the fundamental class of `X` to 
 no class of square `-1`. When `N` is moreover connected with finite-dimensional real cohomology,
 the real cup pairing of `(ℝ / Tℤ) × N` against `[X]_ℝ` has `b₂⁺ = b₁(N)` by the results above.
 
+**Cross classes.** Let `N` be a closed oriented three-manifold and give `X = (ℝ / Tℤ) × N` the
+product orientation, with integral fundamental class `[ℝ / Tℤ] × [N]`. The Poincaré dual in `X`
+of a class `pr₂^* ψ` pulled back from `N` is the cross product of the circle with the Poincaré
+dual of `ψ` in `N`, with the plus sign of cross and cap:
+`PD_X(pr₂^* ψ) = [ℝ / Tℤ] × PD_N(ψ)` (`TauCeti.HomologicalOrientation.`
+`uliftIntHomologyIso_hom_secondPoincareDualEquiv_singularCohomologyMap_snd_addCircle_prod`).
+Since Poincaré duality on `N` is onto `H₁(N; ℤ)`, every cross class `[ℝ / Tℤ] × c` is such a
+Poincaré dual, and pairing it with a second cross class `[ℝ / Tℤ] × c'` evaluates `pr₂^* ψ` on
+`[ℝ / Tℤ] × c'`, which vanishes because the projection to `N` kills that class. So the summand
+`[ℝ / Tℤ] × H₁(N; ℤ)` of `H₂(X; ℤ)` is isotropic for the intersection form
+(`TauCeti.HomologicalOrientation.`
+`intersectionForm_eq_zero_of_eq_singularHomologyCrossBilinear_addCircle_prod`).
+
 ## References
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 3.3, Theorem 3.30 and Proposition 3.38.
+  Section 3.3, Theorem 3.30 and Proposition 3.38, and Section 3.B (cross products and their cap
+  products).
 -/
 
 public section
@@ -174,5 +189,95 @@ theorem even_intersectionForm_self_addCircle_prod (oN : HomologicalOrientation N
   rw [TopCat.ofHom_id, CategoryTheory.Functor.map_id, ModuleCat.id_apply]
 
 end Even
+
+/-! ### Cross classes -/
+
+section Cross
+
+open AlgebraicTopology
+
+-- The cohomology of `ModuleCat ℤ` carries two `ℤ`-linear structures, that of a category of modules
+-- and that of a preadditive category; the cap and cup products use the first.
+attribute [local instance 1100] ModuleCat.instLinear
+
+variable {T : ℝ} [Fact (0 < T)] {N F : Type} [TopologicalSpace N] [T2Space N] [CompactSpace N]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [ChartedSpace F N]
+  [ChartedSpace (ℝ × F) (AddCircle T × N)] (oN : HomologicalOrientation N F 3)
+  (hN : finrank ℝ F = 3)
+
+/-- **The Poincaré dual of a pulled-back class on `(ℝ / Tℤ) × N`.** For a closed oriented
+three-manifold `N`, give `(ℝ / Tℤ) × N` the product of the orientation of the circle whose
+fundamental class is the circuit class `[ℝ / Tℤ]` with the orientation `oN` of `N`. For every
+`ψ ∈ H²(N; ℤ)`, the Poincaré dual of `pr₂^* ψ`, read with chain coefficients `ℤ`, is the cross
+product `[ℝ / Tℤ] × PD_N(ψ)` of the circuit class with the Poincaré dual `[N] ⌢ ψ` of `ψ` in `N`. -/
+theorem uliftIntHomologyIso_hom_secondPoincareDualEquiv_singularCohomologyMap_snd_addCircle_prod
+    (ψ : (TopCat.of N).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) :
+    (uliftIntHomologyIso (TopCat.of (AddCircle T × N)) 2).hom.hom
+        ((HomologicalOrientation.prod (by simp)
+          ((-AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+            oN).secondPoincareDualEquiv (by rw [finrank_prod, hN]; simp) rfl
+          (TopCat.singularCohomologyMap
+            (TopCat.ofHom (ContinuousMap.snd : C(AddCircle T × N, N))) 2 ψ)) =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle T)) (TopCat.of N) 1 1 2 rfl
+        (AddCircle.fundamentalClass T)
+        ((TopCat.of N).singularCapLinearMap ℤ (p := 2) (q := 1) rfl (oN.intFundamentalClass hN)
+          ψ) := by
+  rw [uliftIntHomologyIso_hom_secondPoincareDualEquiv, poincareDualEquiv_apply]
+  -- The fundamental class of the product is `[ℝ / Tℤ] × [N]`.
+  have hX := AddCircle.map_prodMap_intFundamentalClass_prod T oN hN (ContinuousMap.id N)
+  -- By definition of the cartesian monoidal structure of `TopCat`, built from
+  -- `TopCat.prodBinaryFan`, `TopCat.of (AddCircle T) ⊗ TopCat.of N` is
+  -- `TopCat.of (AddCircle T × N)`, so the product of the two identities is its identity.
+  have hid : (TopCat.ofHom ((ContinuousMap.id (AddCircle T)).prodMap (ContinuousMap.id N)) :
+      TopCat.of (AddCircle T × N) ⟶ TopCat.of (AddCircle T) ⊗ TopCat.of N) = 𝟙 _ := rfl
+  rw [hid, TopCat.ofHom_id, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
+    ModuleCat.id_apply, ModuleCat.id_apply] at hX
+  have hcap := TopCat.singularCapLinearMap_singularHomologyCross_singularCohomologyMap_snd_addCircle
+    (p := T) (TopCat.of N) (j := 2) (q := 1) (m := 2) (n := 4) rfl rfl (oN.intFundamentalClass hN) ψ
+  rw [even_two.neg_one_pow, one_smul] at hcap
+  rw [hX]
+  -- `hcap` is stated on `TopCat.of (AddCircle T) ⊗ TopCat.of N` with its cartesian projection;
+  -- by definition of the cartesian monoidal structure of `TopCat` these are
+  -- `TopCat.of (AddCircle T × N)` and `TopCat.ofHom ContinuousMap.snd`, so it closes the goal once
+  -- both cross products are unfolded.
+  exact (congrArg (fun z ↦ (TopCat.of (AddCircle T) ⊗ TopCat.of N).singularCapLinearMap ℤ
+      (p := 2) (q := 2) rfl z (TopCat.singularCohomologyMap
+        (CartesianMonoidalCategory.snd (TopCat.of (AddCircle T)) (TopCat.of N)) 2 ψ))
+    (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 3 4 rfl _ _)).trans
+      (hcap.trans (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 1 1 2 rfl _ _).symm)
+
+/-- **The cross summand of `H₂((ℝ / Tℤ) × N; ℤ)` is isotropic.** For a closed oriented
+three-manifold `N` and the product orientation of `(ℝ / Tℤ) × N` of
+`TauCeti.HomologicalOrientation.`
+`uliftIntHomologyIso_hom_secondPoincareDualEquiv_singularCohomologyMap_snd_addCircle_prod`, any two
+classes `x` and `y` of `H₂((ℝ / Tℤ) × N; ℤ)` which, read with chain coefficients `ℤ`, are
+cross products `[ℝ / Tℤ] × c` and `[ℝ / Tℤ] × c'` with classes of `H₁(N; ℤ)` have intersection
+number `x · y = 0`. In particular every such class has square zero. -/
+theorem intersectionForm_eq_zero_of_eq_singularHomologyCrossBilinear_addCircle_prod
+    {x y : secondHomology (AddCircle T × N)}
+    {c c' : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of N)}
+    (hx : (uliftIntHomologyIso (TopCat.of (AddCircle T × N)) 2).hom.hom x =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle T)) (TopCat.of N) 1 1 2 rfl
+        (AddCircle.fundamentalClass T) c)
+    (hy : (uliftIntHomologyIso (TopCat.of (AddCircle T × N)) 2).hom.hom y =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle T)) (TopCat.of N) 1 1 2 rfl
+        (AddCircle.fundamentalClass T) c') :
+    (HomologicalOrientation.prod (by simp)
+      ((-AddCircle.orientation T).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1))
+        oN).intersectionForm (by rw [finrank_prod, hN]; simp) rfl x y = 0 := by
+  -- `c` is the Poincaré dual in `N` of a class `ψ`, so `x` is the Poincaré dual of `pr₂^* ψ`.
+  obtain ⟨ψ, rfl⟩ := (oN.bijective_singularCapLinearMap_intFundamentalClass hN
+    (p := 2) (q := 1) rfl).2 c
+  obtain rfl := (uliftIntHomologyIso (TopCat.of (AddCircle T × N)) 2).toLinearEquiv.injective
+    (hx.trans
+      (uliftIntHomologyIso_hom_secondPoincareDualEquiv_singularCohomologyMap_snd_addCircle_prod
+        oN hN ψ).symm)
+  -- So `x · y = ⟨pr₂^* ψ, [ℝ / Tℤ] × c'⟩`, which vanishes since `pr₂` kills `[ℝ / Tℤ] × c'`.
+  rw [intersectionForm_secondPoincareDualEquiv_left, hy]
+  exact TopCat.singularKronecker_singularCohomologyMap_snd_singularHomologyCrossBilinear_eq_zero
+    (n := 2) rfl one_ne_zero ψ _ c'
+
+end Cross
 
 end TauCeti.HomologicalOrientation

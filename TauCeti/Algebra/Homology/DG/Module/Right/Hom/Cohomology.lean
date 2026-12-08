@@ -119,6 +119,16 @@ theorem cohomologyMap_mk (f : DGRightModuleHom hM hN) (z : hM.cycles) :
     f.cohomologyMap (Submodule.Quotient.mk z) = Submodule.Quotient.mk (f.cyclesMap z) :=
   (rfl)
 
+/-- Cohomology maps are linear over the ground ring. -/
+theorem cohomologyMap_smul (f : DGRightModuleHom hM hN) (r : R) (x : hM.Cohomology) :
+    f.cohomologyMap (r • x) = r • f.cohomologyMap x := by
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  rw [← Submodule.Quotient.mk_smul, cohomologyMap_mk, cohomologyMap_mk,
+    ← Submodule.Quotient.mk_smul]
+  congr 1
+  ext1
+  simp
+
 /-- Taking cohomology preserves the identity module map. -/
 @[simp]
 theorem cohomologyMap_id : (DGRightModuleHom.id hM).cohomologyMap = LinearMap.id := by

@@ -104,7 +104,7 @@ theorem mholomorphicHull_circle_compl_singleton (p : ℂ) (r : ℝ) :
     mholomorphicHull 𝓘(ℂ)
       {z : (⟨{p}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ) | dist (z : ℂ) p = r} =
       {z : (⟨{p}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ) | dist (z : ℂ) p = r} := by
-  refine Subset.antisymm (fun z hz ↦ ?_) subset_mholomorphicHull
+  refine Subset.antisymm (fun z hz ↦ ?_) ((mholomorphicHull 𝓘(ℂ)).le_closure _)
   have h := mholomorphicHull_subset_annulus_compl_singleton p
     (K := {z : (⟨{p}ᶜ, isOpen_compl_singleton⟩ : Opens ℂ) | dist (z : ℂ) p = r})
     (fun _ hw ↦ le_of_eq hw.symm) (fun _ hw ↦ le_of_eq hw) hz

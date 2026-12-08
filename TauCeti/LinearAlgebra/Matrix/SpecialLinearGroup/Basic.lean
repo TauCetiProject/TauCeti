@@ -290,6 +290,21 @@ theorem vecMul_map_inv_vecMul_map {A R : Type*} [CommRing A] [Ring R] {n : Type*
   rw [← vecMul_map_mul, inv_mul_cancel, coe_one,
     Matrix.map_one _ (map_zero _) (map_one _), vecMul_one]
 
+/-- Right multiplication by an integral determinant-one matrix preserves nonintegrality of
+row vectors over any ring: a vector outside the image of integer casting remains outside it. -/
+theorem vecMul_map_ne_intCast {R : Type*} [Ring R] {n : Type*} [Fintype n]
+    [DecidableEq n] (γ : SpecialLinearGroup n ℤ) {r : n → R}
+    (hr : ∀ s : n → ℤ, r ≠ fun i ↦ (s i : R)) (s : n → ℤ) :
+    r ᵥ* (γ : Matrix n n ℤ).map (Int.castRingHom R) ≠ fun i ↦ (s i : R) := by
+  intro hs
+  apply hr (s ᵥ* ((γ⁻¹ : SpecialLinearGroup n ℤ) : Matrix n n ℤ))
+  have h := congrArg
+    (fun v ↦ v ᵥ* ((γ⁻¹ : SpecialLinearGroup n ℤ) : Matrix n n ℤ).map (Int.castRingHom R)) hs
+  have hcancel := vecMul_map_inv_vecMul_map (Int.castRingHom R) r γ⁻¹
+  rw [inv_inv] at hcancel
+  rw [hcancel] at h
+  exact h.trans (funext fun j ↦ ((Int.castRingHom R).map_vecMul _ s j).symm)
+
 /-- For `γ = [a, b; c, d] ∈ SL₂(ℤ)`, the bottom row of `γ⁻¹` is `(-c, a)`: its `n`-th multiple,
 cast to any commutative ring `R`, is `n • ((0, 1) ᵥ* γ⁻¹)`. -/
 theorem intCast_comp_vecCons_eq_zsmul_vecMul_inv {R : Type*} [CommRing R] (γ : SL(2, ℤ))
@@ -489,6 +504,11 @@ theorem toGL_neg {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
   Units.ext <| by simp only [coe_GL_coe_matrix, coe_neg, Units.val_neg]
 
 variable {R : Type*} [CommRing R]
+
+/-- The lower-left entry of `g * h⁻¹` is the determinant of the bottom rows of `g` and `h`. -/
+theorem mul_inv_apply_one_zero (g h : SL(2, R)) :
+    (g * h⁻¹) 1 0 = g 1 0 * h 1 1 - g 1 1 * h 1 0 := by
+  simp [coe_mul, Matrix.mul_apply, Fin.sum_univ_two, SL2_inv_expl, sub_eq_add_neg]
 
 /-- The top-left-entry rescaling is invariant under changing a lift by a central element. -/
 theorem zero_zero_smul_eq_of_div_mem_center {g g' : SL(2, R)}

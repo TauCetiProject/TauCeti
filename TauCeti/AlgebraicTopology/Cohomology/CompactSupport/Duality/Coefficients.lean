@@ -37,7 +37,12 @@ cap product with `[M]_k` is the integral duality isomorphism between the compari
 Over a field `k` this makes the cup pairing `(α, β) ↦ ⟨α ⌣ β, [M]_k⟩` of `Hᵖ(M; k)` with
 `H^q(M; k)` nondegenerate
 (`TauCeti.HomologicalOrientation.nondegenerate_singularCupPairing_fundamentalClassOver`),
-by the duality between cap products and the cup pairing over a field. For an ordered field and
+by the duality between cap products and the cup pairing over a field. In a middle degree `p` with
+`p + p = n` and `p` odd, and with `2 ≠ 0` in `k`, the cup pairing on `Hᵖ(M; k)` is moreover
+alternating, so `Hᵖ(M; k)` and `Hₚ(M; k)` have even dimension
+(`TauCeti.HomologicalOrientation.even_finrank_singularCohomology_of_odd`,
+`TauCeti.HomologicalOrientation.even_finrank_singularHomology_of_odd`). For `n = 2` this is the
+evenness of the first Betti number of a closed oriented surface. For an ordered field and
 `n = 2p + d + 1` with `p + d + 1` even, this discharges the nondegeneracy hypothesis of the
 computation of the indices of inertia of the cup pairing on `Sᵈ⁺¹ × M` against `[Sᵈ⁺¹] × [M]_k`:
 both are `dim Hᵖ(M; k)`
@@ -157,6 +162,34 @@ theorem nondegenerate_singularCupPairing_fundamentalClassOver [CompactSpace M] {
       (o.bijective_singularCapLinearMap_fundamentalClassOver hn k h).1,
     ((TopCat.of M).separatingRight_singularCupPairing_iff k h (by omega) _).2
       (o.bijective_singularCapLinearMap_fundamentalClassOver hn k (by omega)).1⟩
+
+include o hn in
+variable (k) in
+/-- **The middle cohomology of odd degree of a closed oriented manifold has even dimension.** For
+a compact Hausdorff manifold `M` of dimension `n = 2p` with a homological orientation, `p` odd and
+a field `k` with `2 ≠ 0`, the cup pairing on `Hᵖ(M; k)` against `[M]_k` is alternating and
+nondegenerate, so `finrank k Hᵖ(M; k)` is even. For `n = 2` this is the evenness of the first
+Betti number of a closed oriented surface. In characteristic two the cup pairing need not be
+alternating and this argument does not apply, although the conclusion still holds there for an
+oriented manifold, by the integral universal coefficient theorem. -/
+theorem even_finrank_singularCohomology_of_odd [CompactSpace M] (h2 : (2 : k) ≠ 0) {p : ℕ}
+    (hp : Odd p) (h : p + p = n) :
+    Even (finrank k ((TopCat.of M).singularCohomology (𝟙_ (ModuleCat k)) k (𝟙_ (ModuleCat k)) p)) :=
+  (TopCat.of M).even_finrank_singularCohomology_of_injective_singularCapLinearMap k h2 hp h _
+    (o.bijective_singularCapLinearMap_fundamentalClassOver hn k h).1
+
+include o hn in
+variable (k) in
+/-- **The middle homology of odd degree of a closed oriented manifold has even dimension.** For
+a compact Hausdorff manifold `M` of dimension `n = 2p` with a homological orientation, `p` odd and
+a field `k` with `2 ≠ 0`, `finrank k Hₚ(M; k)` is even. For `n = 2` this is the evenness of the
+first Betti number of a closed oriented surface. -/
+theorem even_finrank_singularHomology_of_odd [CompactSpace M] (h2 : (2 : k) ≠ 0) {p : ℕ}
+    (hp : Odd p) (h : p + p = n) :
+    Even (finrank k
+      (((singularHomologyFunctor (ModuleCat k) p).obj (𝟙_ (ModuleCat k))).obj (TopCat.of M))) :=
+  (TopCat.of M).even_finrank_singularHomology_of_injective_singularCapLinearMap k h2 hp h _
+    (o.bijective_singularCapLinearMap_fundamentalClassOver hn k h).1
 
 /-- **The fundamental class over a field is nonzero** on a nonempty compact oriented manifold: a
 nonzero class of `H⁰(M; k)`, such as the constant function `1`, pairs nontrivially with some class

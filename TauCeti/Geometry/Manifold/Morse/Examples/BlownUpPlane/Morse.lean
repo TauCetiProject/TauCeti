@@ -10,9 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.CWModel.Lacunary
 public import TauCeti.Geometry.Manifold.Morse.Perfect
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
 import Mathlib.Geometry.Manifold.Algebra.Structures
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
-import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # The invariant height on the blown-up plane is a perfect Morse function
@@ -39,13 +36,15 @@ exactly the four fixed points of the circle action
 | `([0 : 0 : 1], [0 : 1])` | `1 + ε` | `4` |
 
 where `E = {[0 : 1 : 0]} × ℂP¹` is the exceptional sphere. The two poles of `E` are thus
-nondegenerate critical points of the same index `2`. This is an input of the classical observation,
-not formalized here, that the height admits no invariant Morse–Smale metric: the gradient of the
-height for an invariant metric is tangent to `E`, so its gradient lines inside `E` join two
-critical points of equal index. All the Morse indices are even, so the height is nevertheless a
-perfect Morse function (`TauCeti.isPerfectMorse_projectiveBlownUpPlaneHeight`), and in each degree
-`n` the homology `Hₙ(B; R)` is the coproduct of one copy of `R` for each critical point of index
-`n`, for coefficients `R` in any abelian category with coproducts, such as `ℤ`
+nondegenerate critical points of the same index `2`. This is an input of the classical observation
+that the height admits no invariant Morse–Smale metric: the flow of a pseudo-gradient invariant
+under the half turn of the circle action preserves `E`
+(`TauCeti.coe_flow_mem_blownUpPlaneExceptionalSphere`), so its orbits inside `E` join two critical
+points of equal index (`TauCeti.not_isMorseSmale_projectiveBlownUpPlaneHeight`). All the Morse
+indices are even, so the height is nevertheless a perfect Morse function
+(`TauCeti.isPerfectMorse_projectiveBlownUpPlaneHeight`), and in each degree `n` the homology
+`Hₙ(B; R)` is the coproduct of one copy of `R` for each critical point of index `n`, for
+coefficients `R` in any abelian category with coproducts, such as `ℤ`
 (`TauCeti.nonempty_singularHomology_iso_sigma_projectiveBlownUpPlaneHeight`). In particular the
 second Betti number of `B` is `2` (`TauCeti.bettiNumber_projectiveBlownUpPlane_two`), one more than
 that of `ℂP²`.
@@ -134,12 +133,24 @@ theorem projectiveBlownUpPlaneHeight_mk {z : Fin 3 → ℂ} {w : Fin 2 → ℂ} 
 plane: it is the restriction of a smooth function on `ℂP² × ℂP¹`. -/
 theorem contMDiff_projectiveBlownUpPlaneHeight (ε : ℝ) {r : ℕ∞ω} :
     ContMDiff 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ) r (projectiveBlownUpPlaneHeight ε) := by
-  have hval : ContMDiff 𝓘(ℝ, ℂ × ℂ) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) r
-      (Subtype.val : projectiveBlownUpPlane → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) := by
-    simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-      (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiff.restrictScalars ℝ
+  have hval := (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real r).contMDiff
   exact ((contMDiff_projectiveMomentFunction _).comp (contMDiff_fst.comp hval)).add
     (contMDiff_const.mul ((contMDiff_projectiveMomentFunction _).comp (contMDiff_snd.comp hval)))
+
+/-- **The height is invariant under the circle action.** -/
+@[simp]
+theorem projectiveBlownUpPlaneHeight_projectiveBlownUpPlaneCircleDiffeomorph (t : ℝ)
+    (x : projectiveBlownUpPlane) :
+    projectiveBlownUpPlaneHeight ε (projectiveBlownUpPlaneCircleDiffeomorph t x) =
+      projectiveBlownUpPlaneHeight ε x := by
+  obtain ⟨⟨x₁, x₂⟩, hx⟩ := x
+  induction x₁ using Projectivization.ind with | h z hz =>
+  induction x₂ using Projectivization.ind with | h w hw =>
+  rw [projectiveBlownUpPlaneHeight_mk, projectiveBlownUpPlaneHeight_eq
+    (blownUpPlaneCircleAction_fst_ne_zero t hz) (blownUpPlaneCircleAction_snd_ne_zero t hw)
+    (by rw [coe_projectiveBlownUpPlaneCircleDiffeomorph_apply,
+      projectiveBlownUpPlaneCircleAction_mk]),
+    blownUpPlaneHeight_circleAction]
 
 /-! ### The height in the charts at the four fixed points -/
 

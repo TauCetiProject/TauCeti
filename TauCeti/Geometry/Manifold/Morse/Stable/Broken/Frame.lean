@@ -315,7 +315,7 @@ theorem tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame {f' : M → ℝ}
         (hY.unstableFrame φ (y n))) l
       (𝓝 ((mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX.flow a) y₀).comp (hY.unstableFrame φ y₀))) :=
   (hY.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf'
-    ((contMDiffAt_toChart_comp_flow ha).of_le (by norm_cast)) hy₀).tendsto.comp
+    (contMDiffAt_one_toChart_comp_flow ha) hy₀).tendsto.comp
       (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)
 
 /-- **Unstable frames near a broken trajectory (the λ-lemma on frames).** Let `y₀` be a point of
@@ -409,8 +409,8 @@ theorem tendsto_stableNormal_comp_of_broken {y₀ z₀ : M} {a b : ℝ}
   have hlim := (isBoundedBilinearMap_comp.continuous.tendsto _).comp
     (tendsto_const_nhds (x := N) |>.prodMk_nhds
       (tendsto_exp_smul_mvfderiv_comp_flow_comp hφr ha hb
-        ((contMDiffAt_toChart_comp_flow ((hX.mem_linearForwardTimes φq).1 hc₀).1).of_le
-          (by norm_cast)) hy hL hT hcross hz))
+        (contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hc₀) hy hL hT hcross
+          hz))
   rw [stableNormal_eq_comp_mvfderiv hφq hc₀, ContinuousLinearMap.comp_assoc]
   refine hlim.congr' ?_
   filter_upwards [hyq, hz.eventually hc] with n hyn hcn

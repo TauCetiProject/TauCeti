@@ -42,6 +42,7 @@ automorphisms of `K_{f(L/K)} / K` that extend to `L`.
 * `IntermediateField.finrank_div_inertiaDegree_pos`: on a finite subextension, `[L : K] / f(L/K)`
   is positive.
 * `IntermediateField.unramifiedExtension_inertiaDegree_le`: `K_{f(L/K)} ≤ L` for finite `L`.
+* `IntermediateField.unramifiedExtension_le_of_inertiaDegree_eq`: `K_f ≤ L` when `f(L/K) = f ≠ 0`.
 * `IntermediateField.inf_maximalUnramifiedExtension`: `L ∩ K^{ur} = K_{f(L/K)}` for finite `L`;
   `IntermediateField.inf_maximalUnramifiedExtension_eq_bot_iff`: it is `K` exactly when `L` is
   totally ramified.
@@ -254,6 +255,16 @@ theorem unramifiedExtension_inertiaDegree_le (L : IntermediateField K (Separable
   rw [unramifiedExtension_eq_adjoin_simple TauCeti.inertiaDegree_pos.ne'
     (hζ.map_of_injective L.val.injective), adjoin_simple_le_iff]
   exact ζ.property
+
+/-- A subextension `L` of nonzero residue degree `f` contains the canonical unramified extension of
+degree `f`: a nonzero residue degree forces `L` to be finite. -/
+theorem unramifiedExtension_le_of_inertiaDegree_eq (L : IntermediateField K (SeparableClosure K))
+    {f : ℕ} (hf : f ≠ 0) (h : L.inertiaDegree = f) :
+    unramifiedExtension K (SeparableClosure K) f ≤ L := by
+  have : Module.Finite K L := by
+    by_contra h'
+    exact hf (h ▸ L.inertiaDegree_eq_zero_iff.2 h')
+  exact h ▸ L.unramifiedExtension_inertiaDegree_le
 
 /-- The unramified part of a finite subextension is the canonical unramified extension of
 its residue degree. No normality hypothesis on `L/K` is required. -/

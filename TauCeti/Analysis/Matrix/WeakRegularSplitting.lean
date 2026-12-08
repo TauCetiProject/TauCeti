@@ -35,6 +35,7 @@ one, `A⁻¹ = 1/3` is nonnegative while the spectral radius of `M⁻¹ * N` is 
 * `Matrix.spectralRadius_inv_mul_lt_one_iff_of_weakRegular`: for a weak regular splitting
   `A = M - N`, the spectral radius of `M⁻¹ * N` over `ℂ` is less than one if and only if `A` is
   invertible with entrywise nonnegative inverse.
+* `Matrix.spectralRadius_inv_mul_lt_one_iff`: the same criterion for a regular splitting.
 
 ## References
 
@@ -99,5 +100,14 @@ theorem spectralRadius_inv_mul_lt_one_iff_of_weakRegular {A M N : Matrix ι ι �
       exact Finset.sum_pos' (fun k _ ↦ hz k) ⟨j, Finset.mem_univ j, (hz j).lt_of_ne' hj⟩
     rw [← hGw, hpair] at hpos
     nlinarith [dotProduct_nonneg_of_nonneg hy hw]
+
+/-- **Regular splittings.** Let `A = M - N` with `M` invertible, `M⁻¹` entrywise nonnegative and
+`N` entrywise nonnegative. Then the spectral radius of `M⁻¹ * N`, viewed as a complex matrix, is
+less than one if and only if `A` is invertible with entrywise nonnegative inverse. -/
+theorem spectralRadius_inv_mul_lt_one_iff {A M N : Matrix ι ι ℝ} (hAMN : A = M - N)
+    (hM : IsUnit M) (hMinv : ∀ i j, 0 ≤ M⁻¹ i j) (hN : ∀ i j, 0 ≤ N i j) :
+    spectralRadius ℂ ((M⁻¹ * N).map ((↑) : ℝ → ℂ)) < 1 ↔ IsUnit A ∧ ∀ i j, 0 ≤ A⁻¹ i j :=
+  spectralRadius_inv_mul_lt_one_iff_of_weakRegular hAMN hM hMinv fun i j ↦
+    Finset.sum_nonneg fun k _ ↦ mul_nonneg (hMinv i k) (hN k j)
 
 end Matrix

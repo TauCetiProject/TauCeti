@@ -39,12 +39,19 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.down_neg`, `IsRounding.up_neg`: `RD (-x) = -RU x` and `RU (-x) = -RD x`.
 * `IsRounding.faithful`: `RD x ≤ x ≤ RU x`, and every rounding function takes the value
   `RD x` or `RU x`.
+* `IsRounding.le_down_of_mem`, `IsRounding.up_le_of_mem`: the maximality of `RD x` and the
+  minimality of `RU x` among the numbers of the format.
+* `IsRounding.exists_down_eq_coe`, `IsRounding.exists_up_eq_coe`: within `[-Ω, Ω]` the directed
+  roundings take values in the numbers of the format.
+* `IsRounding.down_eq_up_iff`: `RD x = RU x` exactly when `x` is a number of the format.
 
 ## References
 
 * J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., §2.2.1, pp. 22–23,
   §2.2.2, pp. 24–25, Property 2.1, p. 25.
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1996, §2.1, p. 42.
+* S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*, Acta
+  Numerica 19 (2010), (4.2), p. 308.
 
 The definitions of `extendedNumbers` and `IsRounding` and the monotonicity and exactness proofs
 are adapted from `NASC/FloatingPoint/Basic.lean` of
@@ -131,6 +138,15 @@ theorem mem_extendedNumbers_iff {y : EReal} :
 /-- The extended numbers form a finite set. -/
 theorem finite_extendedNumbers : F.extendedNumbers.Finite :=
   (F.finite_numbers.image _).union (Set.toFinite _)
+
+/-- An extended number bounded below and above by reals is a number of the format. -/
+theorem exists_mem_numbers_of_mem_extendedNumbers {y : EReal} (hy : y ∈ F.extendedNumbers)
+    {a b : ℝ} (ha : (a : EReal) ≤ y) (hb : y ≤ (b : EReal)) :
+    ∃ x ∈ F.numbers, (x : EReal) = y := by
+  rcases (F.mem_extendedNumbers_iff).1 hy with h | rfl | rfl
+  · exact h
+  · exact ((EReal.bot_lt_coe a).not_ge ha).elim
+  · exact ((EReal.coe_lt_top b).not_ge hb).elim
 
 /-- The defining property of a round-to-nearest function. -/
 theorem isRoundToNearest_iff {rnd : ℝ → ℝ} :
@@ -332,6 +348,28 @@ theorem down_le {rd : ℝ → EReal} (hd : F.IsRounding .down rd) (x : ℝ) : rd
 theorem le_up {ru : ℝ → EReal} (hu : F.IsRounding .up ru) (x : ℝ) : (x : EReal) ≤ ru x :=
   (hu x).1.2
 
+/-- Rounding down is at least every number of the format not above the input. -/
+theorem le_down_of_mem {rd : ℝ → EReal} (hd : F.IsRounding .down rd) {x y : ℝ}
+    (hy : y ∈ F.numbers) (hyx : y ≤ x) : (y : EReal) ≤ rd x :=
+  (hd x).2 ⟨(F.coe_mem_extendedNumbers_iff).2 hy, EReal.coe_le_coe_iff.2 hyx⟩
+
+/-- Rounding up is at most every number of the format not below the input. -/
+theorem up_le_of_mem {ru : ℝ → EReal} (hu : F.IsRounding .up ru) {x y : ℝ}
+    (hy : y ∈ F.numbers) (hxy : x ≤ y) : ru x ≤ (y : EReal) :=
+  (hu x).2 ⟨(F.coe_mem_extendedNumbers_iff).2 hy, EReal.coe_le_coe_iff.2 hxy⟩
+
+/-- Rounding down an input `x ≥ -Ω` gives a number of the format (no overflow to `⊥`). -/
+theorem exists_down_eq_coe {rd : ℝ → EReal} (hd : F.IsRounding .down rd) {x : ℝ}
+    (hx : -F.maxFinite ≤ x) : ∃ l ∈ F.numbers, (l : EReal) = rd x :=
+  F.exists_mem_numbers_of_mem_extendedNumbers (hd.mem_extendedNumbers x)
+    (hd.le_down_of_mem F.isLeast_numbers.1 hx) (hd.down_le x)
+
+/-- Rounding up an input `x ≤ Ω` gives a number of the format (no overflow to `⊤`). -/
+theorem exists_up_eq_coe {ru : ℝ → EReal} (hu : F.IsRounding .up ru) {x : ℝ}
+    (hx : x ≤ F.maxFinite) : ∃ r ∈ F.numbers, (r : EReal) = ru x :=
+  F.exists_mem_numbers_of_mem_extendedNumbers (hu.mem_extendedNumbers x) (hu.le_up x)
+    (hu.up_le_of_mem F.maxFinite_mem_numbers hx)
+
 /-- Every rounding function fixes every number of the format. -/
 theorem eq_coe_of_mem (h : F.IsRounding mode rnd) {x : ℝ} (hx : x ∈ F.numbers) :
     rnd x = (x : EReal) := by
@@ -417,6 +455,15 @@ theorem faithful (h : F.IsRounding mode rnd) {rd ru : ℝ → EReal} (hd : F.IsR
       rcases le_total 0 x with hx | hx
       · exact Or.inl (h.towardZero_eq_down hd hx)
       · exact Or.inr (h.towardZero_eq_up hu hx)
+
+/-- **Exactness of the directed roundings.** For every real `z`, `RD z = RU z` exactly when `z`
+is a number of the format (Rump 2010, (4.2), p. 308). -/
+theorem down_eq_up_iff {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
+    (hu : F.IsRounding .up ru) (z : ℝ) : rd z = ru z ↔ z ∈ F.numbers := by
+  refine ⟨fun h ↦ ?_, fun hz ↦ by rw [hd.eq_coe_of_mem hz, hu.eq_coe_of_mem hz]⟩
+  -- `RD z ≤ z ≤ RU z = RD z` forces `RD z = z`, an extended number
+  have hz : rd z = (z : EReal) := (hd.down_le z).antisymm (h ▸ hu.le_up z)
+  simpa only [hz, coe_mem_extendedNumbers_iff] using hd.mem_extendedNumbers z
 
 end IsRounding
 

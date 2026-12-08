@@ -80,7 +80,10 @@ permutation fixing every point except possibly one is the identity
 nontrivial (`Equiv.Perm.IsSwap.nontrivial`, `Equiv.Perm.IsSwap.two_le_card`). A transposition is
 an involution (`Equiv.Perm.IsSwap.mul_self_eq_one`). A nontrivial permutation of a finite linear
 order moves some element strictly upward and some element strictly downward
-(`Equiv.Perm.exists_lt_apply_of_ne_one`, `Equiv.Perm.exists_apply_lt_of_ne_one`).
+(`Equiv.Perm.exists_lt_apply_of_ne_one`, `Equiv.Perm.exists_apply_lt_of_ne_one`), and for any two
+distinct elements `i ≠ j` of a linear order, either `σ` or `σ * Equiv.swap i j` preserves their
+order (`Equiv.Perm.lt_or_mul_swap_lt`), with `(σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j)`
+(`Equiv.Perm.mul_swap_inv`).
 -/
 
 public section
@@ -966,5 +969,16 @@ theorem exists_apply_lt_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ 
 theorem exists_lt_apply_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ : Perm α}
     (hσ : σ ≠ 1) : ∃ x, x < σ x :=
   exists_apply_lt_of_ne_one (α := αᵒᵈ) hσ
+
+/-- For any permutation `σ` of a linear order and distinct `i ≠ j`, either `σ i < σ j` or
+`(σ * Equiv.swap i j) i < (σ * Equiv.swap i j) j`. -/
+theorem lt_or_mul_swap_lt {α : Type*} [LinearOrder α] (σ : Perm α) {i j : α} (h : i ≠ j) :
+    σ i < σ j ∨ (σ * Equiv.swap i j) i < (σ * Equiv.swap i j) j :=
+  (σ.injective.ne h).lt_or_gt.imp id fun hlt ↦ by simpa using hlt
+
+/-- The inverse of `σ * Equiv.swap i j` equals `σ⁻¹ * Equiv.swap (σ i) (σ j)`. -/
+theorem mul_swap_inv {α : Type*} [DecidableEq α] (σ : Perm α) (i j : α) :
+    (σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j) := by
+  rw [Equiv.mul_swap_eq_swap_mul, mul_inv_rev, Equiv.swap_inv]
 
 end Equiv.Perm

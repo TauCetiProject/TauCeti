@@ -97,6 +97,20 @@ lemma mul_mem_doubleCoset_iff_right {H : Set G} {K : Subgroup G} {b : G} (hb : b
     exact mem_doubleCoset.mpr ⟨x, hx, y * c, K.mul_mem hy hc, by simp only [mul_assoc]⟩
   exact ⟨fun h ↦ by simpa using key (K.inv_mem hb) h, key hb⟩
 
+/-- **Double coset membership is invariant under simultaneous left multiplication by a central
+element.** -/
+lemma mul_mem_doubleCoset_mul_iff_of_mem_center {c : G} (hc : c ∈ Subgroup.center G)
+    {H K : Set G} {a x : G} :
+    c * x ∈ doubleCoset (c * a) H K ↔ x ∈ doubleCoset a H K := by
+  have hcomm := Subgroup.mem_center_iff.mp hc
+  simp only [mem_doubleCoset]
+  refine ⟨?_, ?_⟩
+  · rintro ⟨h, hh, k, hk, hEq⟩
+    refine ⟨h, hh, k, hk, mul_left_cancel (a := c) ?_⟩
+    simpa only [← mul_assoc, ← hcomm h] using hEq
+  · rintro ⟨h, hh, k, hk, rfl⟩
+    exact ⟨h, hh, k, hk, by simp only [← mul_assoc, hcomm h]⟩
+
 /-- **A double coset is invariant under right translation by the right subgroup**: for `c ∈ K`,
 `(H a K) c = H a K`. -/
 lemma op_smul_doubleCoset_of_mem {H : Set G} {K : Subgroup G} {c : G} (hc : c ∈ K) (a : G) :

@@ -93,7 +93,8 @@ theorem finrank_gelfandGraev
       UpperUnitriangularGroup.IsRegularChar χ}) :
     Module.finrank k (gelfandGraev χ) =
       ∏ i ∈ Finset.range (n + 1), (Nat.card F ^ (i + 1) - 1) := by
-  rw [gelfandGraev_def, finrank_indFDRep_ofLinearCharacter, index_upperUnitriangularGroup]
+  rw [gelfandGraev_def, finrank_indFDRep_ofLinearCharacter, index_upperUnitriangularGroup,
+    Fintype.card_fin]
 
 /-- The degree of the Gelfand–Graev representation is the prime-to-`p` part `|GLₙ₊₁(F)|ₚ′` of the
 order of `GLₙ₊₁(F)`, where `p` is the characteristic of `F`: the order is `q ^ (n + 1).choose 2`

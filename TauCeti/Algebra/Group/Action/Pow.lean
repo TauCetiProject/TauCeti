@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Group.Action.Defs
+public import Mathlib.Algebra.Group.TypeTags.Basic
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+import Mathlib.Algebra.Group.Int.TypeTags
 import Mathlib.Data.Nat.Find
 import TauCeti.GroupTheory.Perm.Basic
 
@@ -129,6 +131,14 @@ theorem apply_zpow_smul {G H α β : Type*} [Group G] [Group H] [MulAction G α]
   -- the powers.
   rw [← map_zpow, ← map_zpow] at this
   simpa only [MulAction.toPermHom_apply, MulAction.toPerm_apply] using this
+
+/-- A map intertwining the actions of the generator of `Multiplicative ℤ`
+intertwines the actions of every element. -/
+theorem apply_smul_of_apply_ofAdd_one_smul {α β : Type*}
+    [MulAction (Multiplicative ℤ) α] [MulAction (Multiplicative ℤ) β] {f : α → β}
+    (h : ∀ x, f (Multiplicative.ofAdd (1 : ℤ) • x) = Multiplicative.ofAdd (1 : ℤ) • f x)
+    (j : Multiplicative ℤ) (x : α) : f (j • x) = j • f x := by
+  simpa only [← Int.ofAdd_mul, one_mul, ofAdd_toAdd] using apply_zpow_smul h j.toAdd x
 
 /-- **Products along a path of translates.** Along a path `a 0, …, a n` in which the step `i` is
 carried back by `g i` to the translate of the previous point by `l`, `g i • a (i + 1) = l • a i`,

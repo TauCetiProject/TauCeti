@@ -89,6 +89,13 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   Cartesian squares (`TauCeti.isPullback_specFractionRingIsoFunctionField`).
 * `TauCeti.isIso_fromSpecStalk_genericPoint_spec`: the generic point of the spectrum of a field is
   an isomorphism.
+
+## References
+
+The formulas for germs of global functions on `Spec R` and pullback along `Spec.map` follow
+`QPainleve/AlgebraicGeometry/OrderOfVanishing/Base.lean` and
+`QPainleve/AlgebraicGeometry/Scheme/FunctionField.lean`, respectively, from QPainleve
+(https://github.com/q-painleve-lean/QPainleve, Apache-2.0).
 -/
 
 public section
@@ -424,6 +431,28 @@ noncomputable instance algebraFunctionFieldSpec : Algebra R (Spec (.of R)).funct
 `R`-algebra to any chosen fraction field `K` of `R` (`IsLocalization.algEquiv`). -/
 instance isFractionRing_functionField_spec : IsFractionRing R (Spec (.of R)).functionField :=
   functionField_isFractionRing_of_affine (.of R)
+
+/-- The image of `r ∈ R` in the function field of `Spec R` is the germ at the generic point of the
+global function `r`. -/
+lemma germToFunctionField_ΓSpecIso_inv (r : R) :
+    (Spec (.of R)).germToFunctionField ⊤ ((Scheme.ΓSpecIso (.of R)).inv r) =
+      algebraMap R (Spec (.of R)).functionField r := by
+  rw [Scheme.ΓSpecIso_inv]
+  exact StructureSheaf.algebraMap_germ_apply ⊤ (genericPoint (Spec (.of R))) trivial r
+
+/-- For a ring homomorphism `φ : R →+* R'` of domains with `Spec φ` dominant, the pullback of
+rational functions along `Spec φ` extends `φ` to the fraction fields: it sends the image of `r`
+in `K(Spec R)` to the image of `φ r` in `K(Spec R')`. -/
+@[simp]
+lemma functionFieldMap_specMap_algebraMap {R' : Type u} [CommRing R'] [IsDomain R']
+    (φ : R →+* R') [IsDominant (Spec.map (CommRingCat.ofHom φ))] (r : R) :
+    (Spec.map (CommRingCat.ofHom φ)).functionFieldMap
+        (algebraMap R (Spec (.of R)).functionField r) =
+      algebraMap R' (Spec (.of R')).functionField (φ r) := by
+  have h := (Spec.map (CommRingCat.ofHom φ)).SpecMap_functionFieldMap_fromSpecStalk
+  rw [Spec.fromSpecStalk_eq, Spec.fromSpecStalk_eq, ← Spec.map_comp, ← Spec.map_comp,
+    Spec.map_inj] at h
+  exact ConcreteCategory.congr_hom h r
 
 /-- The spectrum of a chosen fraction field `K` of a domain `R` is isomorphic to the spectrum of
 the function field of `Spec R`, over `Spec R`

@@ -50,7 +50,8 @@ specializes to one of its points. For the maximal ideal of a local ring, whose z
 closed point, this is Mathlib's `IsLocalRing.closedPoint_mem_iff`.
 
 For a localization away from `r`, `PrimeSpectrum` is preconnected precisely when the basic open
-set `D(r)` is preconnected.
+set `D(r)` is preconnected. The set of all prime ideals that do not contain a subset `s` is the
+complement `(zeroLocus s)ᶜ` (`PrimeSpectrum.eq_compl_zeroLocus_of_iff_exists_notMem`).
 -/
 
 public section
@@ -246,5 +247,14 @@ theorem preconnectedSpace_iff_isPreconnected_basicOpen (S : Type*) [CommSemiring
   have hind := (localization_away_isOpenEmbedding S r).isInducing
   rw [preconnectedSpace_iff_univ, ← hind.isPreconnected_image, Set.image_univ,
     localization_away_comap_range S r]
+
+/-- The set of all prime ideals of a commutative semiring `R` that do not contain a subset
+`s : Set R` is the complement of `zeroLocus s`. -/
+theorem eq_compl_zeroLocus_of_iff_exists_notMem (s : Set R) {z : Set (PrimeSpectrum R)}
+    (hz : ∀ 𝔭 : PrimeSpectrum R, 𝔭 ∈ z ↔ ∃ b ∈ s, b ∉ 𝔭.asIdeal) :
+    z = (zeroLocus s)ᶜ := by
+  ext 𝔭
+  rw [hz, Set.mem_compl_iff, mem_zeroLocus, Set.not_subset]
+  simp only [SetLike.mem_coe]
 
 end PrimeSpectrum

@@ -60,6 +60,9 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   corresponding range subtype vertex;
 * `SimpleGraph.Iso.card_filter_dart_fst_apply` — automorphisms preserve the number of darts at a
   vertex with an automorphism-invariant property;
+* `SimpleGraph.Iso.nonempty_iso_of_iso_induce_compl_singleton` — two graphs are isomorphic once
+  their vertex-deleted subgraphs at a common vertex `v` are isomorphic by an isomorphism matching
+  the neighbours of `v`;
 * `SimpleGraph.nonempty_iso_of_forall_iso` — a graph is isomorphic to `G` once every relabelled
   copy of it on another vertex type is;
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_singleton`,
@@ -199,9 +202,15 @@ noncomputable def isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G �
   .ofBijective f hf fun _ _ => f.map_adj_iff_of_injective hf.injective
 
 /-- The automorphism `f.isoOfBijective hf` acts on vertices as `f`. -/
-@[simp]
+@[simp, grind =]
 theorem coe_isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
     (hf : Function.Bijective f) : ⇑(f.isoOfBijective hf) = f :=
+  (rfl)
+
+/-- The automorphism `f.isoOfBijective hf` maps a vertex `x` to `f x`. -/
+@[grind =]
+theorem isoOfBijective_apply {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) (x : V) : f.isoOfBijective hf x = f x :=
   (rfl)
 
 end Hom
@@ -337,6 +346,30 @@ theorem card_filter_dart_fst_apply [Fintype V] [DecidableRel G.Adj] [DecidableEq
     #{d : G.Dart | d.fst = φ x ∧ P d} = #{d : G.Dart | d.fst = x ∧ P d} := by
   refine (card_equiv (MulAction.toPerm φ) fun d => ?_).symm
   simp [hP]
+
+/-- If an isomorphism `ψ` between the vertex-deleted subgraphs of `G` and `H` at the same vertex
+`v` matches the neighbours of `v`, that is each vertex `x ≠ v` is adjacent to `v` in `G` exactly
+when `ψ x` is adjacent to `v` in `H`, then `G` and `H` are isomorphic. -/
+theorem nonempty_iso_of_iso_induce_compl_singleton {G H : SimpleGraph V} {v : V}
+    (ψ : G.induce ({v}ᶜ : Set V) ≃g H.induce ({v}ᶜ : Set V))
+    (h : ∀ x : ({v}ᶜ : Set V), G.Adj v x ↔ H.Adj v (ψ x)) : Nonempty (G ≃g H) := by
+  classical
+  -- Extend `ψ` by the identity on `{v}`, the complement of the vertex set it permutes.
+  let σ : Equiv.Perm V := Equiv.Perm.ofSubtype ψ.toEquiv
+  have hσv : σ v = v := Equiv.Perm.ofSubtype_apply_of_not_mem _ (by simp)
+  have hσ (x : ({v}ᶜ : Set V)) : σ x = ψ x := Equiv.Perm.ofSubtype_apply_coe _ x
+  refine ⟨⟨σ, fun {a b} => ?_⟩⟩
+  by_cases ha : a = v <;> by_cases hb : b = v
+  · subst ha hb
+    simp
+  · subst ha
+    rw [hσv, hσ ⟨b, hb⟩]
+    exact (h ⟨b, hb⟩).symm
+  · subst hb
+    rw [hσv, hσ ⟨a, ha⟩, G.adj_comm, H.adj_comm]
+    exact (h ⟨a, ha⟩).symm
+  · rw [hσ ⟨a, ha⟩, hσ ⟨b, hb⟩]
+    simpa only [induce_adj] using ψ.map_adj_iff (v := ⟨a, ha⟩) (w := ⟨b, hb⟩)
 
 end Iso
 

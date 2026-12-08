@@ -32,12 +32,13 @@ for `k ≥ 4`.
 These are the homological facts behind the first part of Proposition 5.11 of
 Barraud--Damian--Humilière--Oancea. In the paper's argument, the map
 `i_{Q*} : H_*(Q; i_Q^*𝓕) → H_*(𝓛₀Q; 𝓕)`, for the DG local system `𝓕 = C_*(Ω𝓛₀Q)`, is
-identified with the map `H_*(Ω²Q) → H_*(pt)`, whose kernel is `H~_*(Ω²Q)`; that identification is
-not formalized here, so the results of this file are statements about `H~₀(Ω²Q)` rather than about
-`ker i_{Q*}`. The kernel of the corresponding inclusion of total spaces of path fibrations is
-computed in `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConstantLoopKernel`. The case of the
-sphere `S²` is `TauCeti.MooreLoopSpace.doubleReducedHomology₀SphereIso`, with the homotopy groups
-of spheres.
+identified with the map `H_*(Ω²Q) → H_*(pt)`, whose kernel is `H~_*(Ω²Q)`. The results of this
+file are statements about `H~₀(Ω²Q)`; for the direct map of a Brown model, the identification of
+`ker i_{Q*}` with `H~_*(Ω²Q)` is
+`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`. The kernel of the
+corresponding inclusion of total spaces of path fibrations is computed in
+`TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConstantLoopKernel`. The case of the sphere `S²` is
+`TauCeti.MooreLoopSpace.doubleReducedHomology₀SphereIso`, with the homotopy groups of spheres.
 
 Both the fixed-interval double loop space `Ω (Ω X x) (Path.refl x)` and the double Moore loop
 space `MooreLoopSpace (MooreLoopSpace X x) 1` are treated. The statements with coefficients in a
@@ -183,8 +184,8 @@ theorem exists_injective_loopSpaceReducedHomology₀ (x : X) [Nontrivial (π_ 1 
 /-- **The degree-zero homological input to Proposition 5.11 of Barraud--Damian--Humilière--Oancea
 (case `k = 2`).** If `π₂(X, x)` is nontrivial, the reduced zeroth homology of the double loop
 space with coefficients in `R`, the kernel of `H₀(Ω²X; R) → H₀(pt; R)`, contains a copy of `R`; for
-`R = ℤ` this is an infinite cyclic subgroup. The identification of this kernel with `ker i_{Q*}` is
-not formalized here. -/
+`R = ℤ` this is an infinite cyclic subgroup. This kernel is identified with `ker i_{Q*}` in degree
+zero by `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`. -/
 theorem exists_injective_doubleLoopSpaceReducedHomology₀ (x : X) [Nontrivial (π_ 2 X x)] :
     ∃ f : R →ₗ[R] (reducedSingularHomologyFunctor (ModuleCat.of R R) 0).obj
         (TopCat.of (Ω (Ω X x) (Path.refl x))),

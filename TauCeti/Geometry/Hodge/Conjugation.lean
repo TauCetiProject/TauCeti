@@ -9,8 +9,9 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.LinearAlgebra.Complex.Conjugation
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Basic.Complex.ConjZPow
@@ -43,6 +44,7 @@ models.
 * `TauCeti.Hodge.Conjugation.tensorProduct_toEquiv_tmul`: its action on pure tensors.
 * `TauCeti.Hodge.Conjugation.internalHom`: conjugation on the space of complex-linear maps,
   acting by conjugating the input and output.
+* `TauCeti.Hodge.Conjugation.pi`: the product of a family of conjugations, acting coordinatewise.
 * `TauCeti.Hodge.Conjugation.conjFiltration`: the conjugate of a complex filtration.
 * `TauCeti.Hodge.concreteLatticeConj`: conjugation on the tensor model `ℂ ⊗[ℤ] V`.
 * `TauCeti.Hodge.latticeConj`: conjugation on an abstract complex base-change model.
@@ -293,6 +295,24 @@ theorem internalHom_toEquiv_eq_self_iff (ω₁ : Conjugation W₁) (ω₂ : Conj
   · rw [internalHom_toEquiv_apply_apply, h, apply_apply]
 
 end InternalHom
+
+section Pi
+
+variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module ℂ (W i)]
+
+/-- The product of a family of conjugations, acting coordinatewise on the product of the complex
+vector spaces. -/
+def pi (ω : ∀ i, Conjugation (W i)) : Conjugation (∀ i, W i) where
+  toEquiv := LinearEquiv.piCongrRightₛₗ fun i ↦ (ω i).toEquiv
+  involutive x := funext fun i ↦ by simp
+
+/-- The product conjugation acts coordinatewise. -/
+@[simp]
+theorem pi_toEquiv_apply (ω : ∀ i, Conjugation (W i)) (x : ∀ i, W i) (i : ι) :
+    (pi ω).toEquiv x i = (ω i).toEquiv (x i) :=
+  LinearEquiv.piCongrRightₛₗ_apply _ x i
+
+end Pi
 
 /-- Mapping a complex subspace twice by a conjugation returns the original subspace. -/
 @[simp]

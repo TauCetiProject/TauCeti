@@ -38,6 +38,8 @@ squares to zero.
 * `TauCeti.ChainHypercube.ofTotal`: the hypercube whose arrows are the components of a
   square-zero endomorphism of `Π S, C S` that does not decrease the vertex.
 * `TauCeti.ChainHypercube.vertexDifferential`: the direct sum of the vertex differentials.
+* The negative `-H` of a hypercube `H`, with the arrows `-D_{S,T}`
+  (`TauCeti.ChainHypercube.arrow_neg`).
 
 ## Main results
 
@@ -355,3 +357,37 @@ theorem proj_comp_total_sub_vertexDifferential_comp_single_of_ne {R : Type*} [Se
 end ChainHypercube
 
 end TauCeti
+
+/-! ### The negative of a hypercube -/
+
+namespace TauCeti.ChainHypercube
+
+variable {R ι : Type*} [Semiring R] [Fintype ι] {C : Finset ι → Type*} [∀ S, AddCommGroup (C S)]
+  [∀ S, Module R (C S)]
+
+/-- The **negative** of a hypercube has the arrows `-D_{S,T}`. The hypercube relation is
+quadratic in the arrows, so they satisfy it again. Its vertex complexes are those of the
+hypercube with the differentials negated. -/
+instance : Neg (ChainHypercube R C) where
+  neg H :=
+    { arrow S T := -H.arrow S T
+      arrow_eq_zero S T h := by rw [H.arrow_eq_zero h, neg_zero]
+      sum_arrow_comp_arrow_of_subset S T h := by
+        simpa only [LinearMap.neg_comp, LinearMap.comp_neg, neg_neg] using
+          H.sum_arrow_comp_arrow_of_subset h }
+
+@[simp]
+theorem arrow_neg (H : ChainHypercube R C) (S T : Finset ι) : (-H).arrow S T = -H.arrow S T :=
+  (rfl)
+
+/-- The total differential of the negative of a hypercube is the negative of its total
+differential. -/
+@[simp]
+theorem total_neg (H : ChainHypercube R C) : (-H).total = -H.total := by
+  ext x T
+  simp [Finset.sum_neg_distrib]
+
+instance : InvolutiveNeg (ChainHypercube R C) where
+  neg_neg H := ChainHypercube.ext <| funext₂ fun S T ↦ by simp
+
+end TauCeti.ChainHypercube

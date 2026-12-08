@@ -457,6 +457,13 @@ theorem inf_normalizer_le_centralizer_of_inf_eq_bot {Z U : Subgroup G}
   exact and_congr ((mem_normalizer_iff (H := Z)).mp (hUZ hu) g)
     ((mem_normalizer_iff (H := normalizer (U : Set G))).mp (le_normalizer (le_normalizer hu)) g)
 
+/-- **A normal subgroup meeting the commutator subgroup trivially is central**: its commutators
+with the whole group lie both in it and in the commutator subgroup. -/
+theorem _root_.Subgroup.le_center_of_inf_commutator_eq_bot [N.Normal]
+    (h : N ⊓ _root_.commutator G = ⊥) : N ≤ center G := by
+  rw [← commutator_top_right_eq_bot_iff_le_center, eq_bot_iff, ← h]
+  exact le_inf ((commutator_le_inf N ⊤).trans inf_le_left) (commutator_mono le_top le_top)
+
 /-- The images of `a` and `b` under a homomorphism `f` into a monoid commute exactly when the
 commutator `⁅a, b⁆` lies in the kernel of `f`.  For `f` the quotient map this is
 `QuotientGroup.commute_mk_iff`; the target need not be a group, since `f` lands in its units. -/

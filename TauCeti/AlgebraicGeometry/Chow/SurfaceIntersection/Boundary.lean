@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Content
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Ample
@@ -62,6 +63,9 @@ when `Y` is nonzero.
   `δ ∈ R_∂^⊥`.
 * `Chow.classIntersectionForm_self_nonpos_of_mem_boundaryLattice`: Zariski's lemma, the
   intersection form is negative semidefinite on `R_∂` when `Y` is effective and `δ ∈ R_∂^⊥`.
+* `Chow.classIntersectionNumber_primeDivisorClass_self_eq_zero_iff_of_mem_support`: in that
+  situation a component of `Y` has square zero exactly when it meets every other component
+  trivially.
 * `Chow.isPreconnected_biUnion_closure_iff_reflTransGen`: the support of `Y` is connected exactly
   when the graph of positive intersections between its components is.
 * `Chow.primeIntersectionMatrix_mulVec_eq_zero_iff` and
@@ -319,6 +323,39 @@ theorem classIntersectionForm_self_nonpos_of_mem_boundaryLattice
     (primeIntersectionMatrix_mulVec_eq_zero k hdim hY)
     (vecMul_primeIntersectionMatrix_eq_zero k hdim hY) c
 
+/-- **Components of square zero.** Let `Y = Σᵢ mᵢ Dᵢ` be an effective Weil divisor on an integral
+projective scheme of dimension at most two with factorial local rings, and suppose that `Y` meets
+each of its components trivially, that is that its class lies in `R_∂^⊥`. Then a component
+`D` of `Y` has `D · D = 0` exactly when it meets every other component of `Y` trivially. Otherwise
+`D · D < 0`, by `classIntersectionForm_self_nonpos_of_mem_boundaryLattice`. -/
+theorem classIntersectionNumber_primeDivisorClass_self_eq_zero_iff_of_mem_support
+    (hdim : topologicalKrullDim X ≤ 2) {Y : SchemeWeilDivisor X} (hY₀ : 0 ≤ Y)
+    (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
+      (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
+    {η : CodimensionOnePoint X} (hη : η ∈ Y.support) :
+    classIntersectionNumber k X (LineBundleClass.primeDivisorClass η)
+        (LineBundleClass.primeDivisorClass η) = 0 ↔
+      ∀ ξ ∈ Y.support, ξ ≠ η → classIntersectionNumber k X (LineBundleClass.primeDivisorClass ξ)
+        (LineBundleClass.primeDivisorClass η) = 0 := by
+  classical
+  have h := (mem_orthogonal_boundaryLattice_iff k hdim).mp hY η hη
+  rw [classIntersectionNumber_comm, classIntersectionNumber_weilToLineBundleClassHom_left k hdim,
+    Finsupp.sum, ← Finset.add_sum_erase _ _ hη] at h
+  have hterm : ∀ ξ ∈ Y.support.erase η, 0 ≤ Y ξ * classIntersectionNumber k X
+      (LineBundleClass.primeDivisorClass ξ) (LineBundleClass.primeDivisorClass η) :=
+    fun ξ hξ ↦ mul_nonneg (hY₀ ξ)
+      (classIntersectionNumber_primeDivisorClass_nonneg_of_ne k hdim (Finset.ne_of_mem_erase hξ))
+  constructor
+  · intro h0 ξ hξ hne
+    rw [h0, mul_zero, zero_add, Finset.sum_eq_zero_iff_of_nonneg hterm] at h
+    exact (mul_eq_zero.mp (h ξ (Finset.mem_erase.mpr ⟨hne, hξ⟩))).resolve_left
+      ((hY₀ ξ).lt_of_ne' (Finsupp.mem_support_iff.mp hξ)).ne'
+  · intro h0
+    rw [Finset.sum_eq_zero fun ξ hξ ↦ by
+      rw [h0 ξ (Finset.mem_of_mem_erase hξ) (Finset.ne_of_mem_erase hξ), mul_zero],
+      add_zero] at h
+    exact (mul_eq_zero.mp h).resolve_left (Finsupp.mem_support_iff.mp hη)
+
 /-- **Zariski's lemma for a connected boundary, equality case.** In the situation of
 `classIntersectionForm_self_nonpos_of_mem_boundaryLattice`, suppose moreover that the graph on
 the components of `Y` with an edge between `Dᵢ ≠ Dⱼ` whenever `Dᵢ · Dⱼ > 0` is connected. Then an
@@ -460,23 +497,18 @@ theorem boundaryLattice_inf_orthogonal_eq_span (hdim : topologicalKrullDim X ≤
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
     (hconn : _root_.IsPreconnected (⋃ η ∈ Y.support, closure {(η : X)})) :
     boundaryLattice Y ⊓ (classIntersectionForm k hdim).orthogonal (boundaryLattice Y) =
-      ℤ ∙ ∑ η : Y.support, (Y η / Y.support.gcd Y) •
+      ℤ ∙ ∑ η : Y.support, Y.primPart η •
         Additive.ofMul (LineBundleClass.primeDivisorClass η.val) := by
   -- The integral relations orthogonal to `R_∂` are the multiples of `(mᵢ / g)`.
   have hspan (c : Y.support → ℤ) :
       ∑ η, c η • Additive.ofMul (LineBundleClass.primeDivisorClass η.val) ∈
           (classIntersectionForm k hdim).orthogonal (boundaryLattice Y) ↔
-        c ∈ ℤ ∙ fun η : Y.support ↦ Y η / Y.support.gcd Y := by
+        c ∈ ℤ ∙ fun η : Y.support ↦ Y.primPart η := by
     rcases isEmpty_or_nonempty Y.support with _ | ⟨⟨η₀⟩⟩
     · simp [Subsingleton.elim c 0]
-    have hg : Finset.univ.gcd (fun η : Y.support ↦ Y η) = Y.support.gcd Y := by
-      classical
-      rw [Finset.univ_eq_attach]
-      exact (Finset.gcd_image (f := Y) (g := Subtype.val) _).symm.trans
-        (by rw [Finset.attach_image_val])
-    rw [sum_mem_orthogonal_boundaryLattice_iff k hdim hY₀ hY hconn, ← hg]
-    exact forall_mul_eq_iff_mem_span_div_gcd (fun η : Y.support ↦ Y η)
-      ⟨η₀, Finsupp.mem_support_iff.mp η₀.property⟩ c
+    rw [sum_mem_orthogonal_boundaryLattice_iff k hdim hY₀ hY hconn]
+    exact WeilDivisor.forall_mul_eq_iff_mem_span_primPart
+      (Finsupp.support_nonempty_iff.mp ⟨η₀.val, η₀.property⟩) c
   refine le_antisymm (fun x ⟨hx₁, hx₂⟩ ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
     ⟨mem_boundaryLattice_iff.mpr ⟨_, rfl⟩, (hspan _).mpr (Submodule.mem_span_singleton_self _)⟩)
   obtain ⟨c, rfl⟩ := mem_boundaryLattice_iff.mp hx₁
@@ -491,12 +523,12 @@ theorem boundaryLattice_inf_orthogonal_eq_span_weilToLineBundleClassHom
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
     (hconn : _root_.IsPreconnected (⋃ η ∈ Y.support, closure {(η : X)}))
-    (hgcd : Y.support.gcd Y = 1) :
+    (hgcd : Y.content = 1) :
     boundaryLattice Y ⊓ (classIntersectionForm k hdim).orthogonal (boundaryLattice Y) =
       ℤ ∙ Scheme.CartierDivisor.weilToLineBundleClassHom X Y := by
-  rw [boundaryLattice_inf_orthogonal_eq_span k hdim hY₀ hY hconn, hgcd,
+  rw [boundaryLattice_inf_orthogonal_eq_span k hdim hY₀ hY hconn,
     LineBundleClass.weilToLineBundleClassHom_eq_sum]
-  simp only [Int.ediv_one]
+  simp only [WeilDivisor.primPart_apply, hgcd, Int.ediv_one]
 
 /-- **The components of a connected boundary are linearly independent in the Picard group.** Let
 `Y` be an effective Weil divisor with preconnected support on an integral projective surface over

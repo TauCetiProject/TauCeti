@@ -10,6 +10,7 @@ public import Mathlib.Data.Rat.Defs
 public import TauCeti.LowDimTopology.Plumbing.SpinC
 public import TauCeti.LowDimTopology.Plumbing.Weight.Sublevel
 import Mathlib.Algebra.Order.Field.Basic
+import Mathlib.Data.Rat.Floor
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -43,6 +44,12 @@ first Chern class of a spin^c structure on `X`, and `k²` is its rational square
 relating the squares of the covectors of one spin^c orbit `[k] = k + 2 Q ℤ^V` to the weight
 function.
 
+**Squares on a negative-definite plumbing.** Writing `u = adj Q k`, so that `Q u = det Q • k`,
+gives `(det Q)² k² = u · Q u`. On a negative-definite plumbing this is at most zero, so `k² ≤ 0`
+(`IsNegativeDefinite.covectorSquare_nonpos`), and since `k ↦ adj Q k` is injective, only finitely
+many integral covectors have square above a given bound
+(`IsNegativeDefinite.finite_setOfPred_le_covectorSquare`).
+
 **The maximal square in an orbit.** On a negative-definite plumbing the weight `χ_k` attains its
 minimum `m_k` (`TauCeti.PlumbingGraph.sInfCharacteristicWeight`). By the identity above, the
 largest square of a covector of `[k]` is `k² - 8 m_k`, attained at `k + 2 Q l` for a minimizer `l`
@@ -70,6 +77,9 @@ identification belongs to Heegaard Floer theory and is not made here.
 * `TauCeti.PlumbingGraph.covectorSquare_add_two_mulVec`:
   `(k + 2 Q l)² = k² + 4 (⟨k, l⟩ + l · Q l)`.
 * `TauCeti.PlumbingGraph.covectorSquare_add_two_mulVec_eq_sub`: `(k + 2 Q l)² = k² - 8 χ_k(l)`.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.covectorSquare_nonpos`: `k² ≤ 0`.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_setOfPred_le_covectorSquare`: finitely many
+  covectors have square at least `c`.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.isGreatest_covectorSquare`: the largest square in
   the orbit of `k` is `k² - 8 m_k`.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.isGreatest_latticeCorrectionTerm`: the lattice
@@ -220,9 +230,47 @@ theorem IsSpinCEquivalent.exists_covectorSquare_eq_sub (hQ : P.intersectionMatri
   obtain ⟨l, hl⟩ := (P.isSpinCEquivalent_iff k k').1 hk
   exact ⟨l, by rw [← hl, P.addTwoMulVec_val, P.covectorSquare_add_two_mulVec_eq_sub hQ]⟩
 
-/-! ### The maximal square in a spin^c orbit -/
+/-! ### Squares on a negative-definite plumbing -/
+
+/-- For a nonsingular intersection matrix, `(det Q)² k²` is the self-pairing of the integral
+vector `adj Q k`. -/
+private theorem det_sq_mul_covectorSquare (hQ : P.intersectionMatrix.det ≠ 0) (k : V → ℤ) :
+    (P.intersectionMatrix.det : ℚ) ^ 2 * P.covectorSquare k =
+      P.intersectionForm (P.intersectionMatrix.adjugate *ᵥ k)
+        (P.intersectionMatrix.adjugate *ᵥ k) := by
+  have hQ' : (P.intersectionMatrix.det : ℚ) ≠ 0 := by exact_mod_cast hQ
+  rw [P.intersectionForm_adjugate_mulVec_right k, covectorSquare_eq_div_det]
+  push_cast [dotProduct]
+  field_simp [hQ']
 
 variable {P}
+
+/-- **Squares are nonpositive on a negative-definite plumbing**: `k² ≤ 0` for every integral
+covector `k`. -/
+theorem IsNegativeDefinite.covectorSquare_nonpos (h : P.IsNegativeDefinite) (k : V → ℤ) :
+    P.covectorSquare k ≤ 0 := by
+  have hQ : (P.intersectionMatrix.det : ℚ) ≠ 0 := by exact_mod_cast h.det_intersectionMatrix_ne_zero
+  have hle : (P.intersectionMatrix.det : ℚ) ^ 2 * P.covectorSquare k ≤ 0 := by
+    rw [P.det_sq_mul_covectorSquare h.det_intersectionMatrix_ne_zero]
+    exact_mod_cast h.intersectionForm_self_nonpos _
+  exact nonpos_of_mul_nonpos_right hle (by positivity)
+
+/-- **Finitely many covectors have square above a bound.** On a negative-definite plumbing, only
+finitely many integral covectors `k` have `c ≤ k²`. -/
+theorem IsNegativeDefinite.finite_setOfPred_le_covectorSquare (h : P.IsNegativeDefinite) (c : ℚ) :
+    {k : V → ℤ | c ≤ P.covectorSquare k}.Finite := by
+  have hQ := h.det_intersectionMatrix_ne_zero
+  -- `k ↦ adj Q k` is injective, since `det (adj Q) = (det Q) ^ (|V| - 1) ≠ 0`, and it carries
+  -- the covectors with `c ≤ k²` to lattice points with self-pairing at least `(det Q)² c`.
+  have hinj : Function.Injective (P.intersectionMatrix.adjugate *ᵥ ·) :=
+    mulVec_injective_of_det_ne_zero (by rw [det_adjugate]; exact pow_ne_zero _ hQ)
+  refine ((h.finite_setOfPred_le_intersectionForm_self
+    (Int.ceil ((P.intersectionMatrix.det : ℚ) ^ 2 * c))).preimage hinj.injOn).subset fun k hk => ?_
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hk ⊢
+  rw [Int.ceil_le, ← P.det_sq_mul_covectorSquare hQ]
+  exact mul_le_mul_of_nonneg_left hk (sq_nonneg _)
+
+/-! ### The maximal square in a spin^c orbit -/
 
 /-- **The largest square in a spin^c orbit.** On a negative-definite plumbing, the squares of the
 characteristic covectors spin^c equivalent to `k` have the greatest element `k² - 8 m_k`, where

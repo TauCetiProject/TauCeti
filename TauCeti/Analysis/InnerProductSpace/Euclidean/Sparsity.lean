@@ -250,6 +250,21 @@ theorem restrictedL1Norm_inter_eq_of_forall_notMem [DecidableEq ι]
 
 variable [Fintype ι]
 
+/-- Every vector is a difference `z - x`, where `x` is its negated truncation to `S` and
+`z` its truncation to `Sᶜ`. Their full `ℓ¹` norms are the restricted norms of the original
+vector, and `x` has zero restricted norm off `S`. -/
+theorem exists_sub_eq_and_restrictedL1Norm_eq [DecidableEq ι]
+    (v : EuclideanSpace ℝ ι) (S : Finset ι) :
+    ∃ x z : EuclideanSpace ℝ ι, z - x = v ∧
+      x.restrictedL1Norm univ = v.restrictedL1Norm S ∧
+      z.restrictedL1Norm univ = v.restrictedL1Norm Sᶜ ∧ x.restrictedL1Norm Sᶜ = 0 := by
+  refine ⟨-WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp v)),
+    WithLp.toLp 2 (((Sᶜ : Finset ι) : Set ι).indicator (WithLp.ofLp v)), ?_, ?_⟩
+  · ext j
+    by_cases hj : j ∈ S <;> simp [hj]
+  · simp only [restrictedL1Norm_neg, restrictedL1Norm_toLp_indicator, univ_inter]
+    simp
+
 /-- A vector is the sum of its truncations to the fibres of a map `ℓ : ι → ℕ` with values
 below `N`. -/
 theorem sum_toLp_indicator_fiber (x : EuclideanSpace ℝ ι) {ℓ : ι → ℕ} {N : ℕ}

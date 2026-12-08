@@ -658,6 +658,26 @@ theorem euclideanZerothOrderCoeff_sub
   ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by
     simp [sub_mul]
 
+/-- The second-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanSecondOrderCoeff_zero :
+    euclideanSecondOrderCoeff
+      (0 : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
+
+/-- The first-order coefficient field of the zero coefficients vanishes. -/
+@[simp]
+theorem euclideanFirstOrderCoeff_zero :
+    euclideanFirstOrderCoeff (0 : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
+
+omit [DecidableEq ι] in
+/-- The zeroth-order coefficient field of the zero coefficient vanishes. -/
+@[simp]
+theorem euclideanZerothOrderCoeff_zero :
+    euclideanZerothOrderCoeff (0 : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ ht) = 0 :=
+  ext fun _ ↦ ContinuousLinearMap.ext fun _ ↦ by simp
+
 /-- Reading the second-order coefficient field at a lower order reads its scalar coefficients at
 that order. -/
 @[simp]

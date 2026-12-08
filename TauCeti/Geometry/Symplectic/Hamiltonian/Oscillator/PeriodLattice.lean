@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Arnold
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.ActionAngle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 public import TauCeti.LinearAlgebra.Matrix.TransposeLattice
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
@@ -72,6 +73,8 @@ lattice without the transpose, is not the period lattice.
 
 ## Main results
 
+* `TauCeti.isProperMap_oscillatorEnergies`: for positive masses and nonzero frequencies the
+  energies are a proper map.
 * `TauCeti.isRegularPoint_oscillatorEnergies_iff`,
   `TauCeti.isIntegrableSystem_oscillatorEnergies`: the energies form an integrable system, regular
   exactly where no phase plane coordinate pair vanishes.
@@ -198,6 +201,52 @@ theorem oscillatorEnergies_pos_iff {i : ι} (hm : 0 < m i) (hν : ν i ≠ 0) {x
     by_contra! h0
     simp [h0.1, h0.2] at h
   · rintro (hq | hp) <;> positivity
+
+omit [Fintype ι] in
+/-- A coordinate of a state is bounded by its energy: `mᵢ νᵢ² qᵢ² / 2 ≤ Eᵢ` and
+`pᵢ² / (2 mᵢ) ≤ Eᵢ`, so `qᵢ² ≤ 2 Eᵢ / (mᵢ νᵢ²)` and `pᵢ² ≤ 2 mᵢ Eᵢ`. -/
+private theorem sq_le_of_oscillatorEnergies_le {i : ι} (hm : 0 < m i) (hν : ν i ≠ 0)
+    {x : 𝕍 × 𝕍} {R : ℝ} (hR : oscillatorEnergies m ν x i ≤ R) :
+    x.1 i ^ 2 ≤ 2 * R / (m i * ν i ^ 2) ∧ x.2 i ^ 2 ≤ 2 * m i * R := by
+  rw [oscillatorEnergies_apply, oscillatorHamiltonian_apply] at hR
+  have hq : 0 ≤ m i * ν i ^ 2 * x.1 i ^ 2 / 2 := by positivity
+  have hp : 0 ≤ x.2 i ^ 2 / (2 * m i) := by positivity
+  have hmν : 0 < m i * ν i ^ 2 := by positivity
+  refine ⟨(le_div_iff₀ hmν).2 ?_, ?_⟩
+  · linarith
+  · have h : x.2 i ^ 2 / (2 * m i) ≤ R := by linarith
+    rw [div_le_iff₀ (by positivity)] at h
+    linarith
+
+omit [Fintype ι] in
+/-- **The energies of uncoupled oscillators are proper.** For positive masses and nonzero
+frequencies, the states whose energies lie in a compact set form a compact set: bounded energies
+bound every position and every momentum. -/
+theorem isProperMap_oscillatorEnergies [Finite ι] (hm : ∀ i, 0 < m i) (hν : ∀ i, ν i ≠ 0) :
+    IsProperMap (oscillatorEnergies m ν) := by
+  have := Fintype.ofFinite ι
+  have hc : Continuous (oscillatorEnergies m ν) := (contDiff_oscillatorEnergies m ν).continuous
+  refine isProperMap_iff_isCompact_preimage.2 ⟨hc, fun K hK ↦ ?_⟩
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  refine Metric.isCompact_of_isClosed_isBounded (hK.isClosed.preimage hc)
+    ((Metric.isBounded_closedBall (x := 0) (r := √(∑ i, 2 * R / (m i * ν i ^ 2)) +
+      √(∑ i, 2 * m i * R))).subset fun x hx ↦ ?_)
+  -- Every energy of `x` is at most `R`, so each coordinate is bounded.
+  have hE (i : ι) : oscillatorEnergies m ν x i ≤ R :=
+    (le_abs_self _).trans ((norm_le_pi_norm (oscillatorEnergies m ν x) i).trans
+      (mem_closedBall_zero_iff.1 (hR hx)))
+  have hb (i : ι) := sq_le_of_oscillatorEnergies_le (hm i) (hν i) (hE i)
+  have h₁ : ‖x.1‖ ≤ √(∑ i, 2 * R / (m i * ν i ^ 2)) :=
+    (le_abs_self _).trans (Real.abs_le_sqrt (by
+      rw [EuclideanSpace.norm_sq_eq]
+      exact Finset.sum_le_sum fun i _ ↦ by simpa using (hb i).1))
+  have h₂ : ‖x.2‖ ≤ √(∑ i, 2 * m i * R) :=
+    (le_abs_self _).trans (Real.abs_le_sqrt (by
+      rw [EuclideanSpace.norm_sq_eq]
+      exact Finset.sum_le_sum fun i _ ↦ by simpa using (hb i).2))
+  rw [mem_closedBall_zero_iff, norm_prod_le_iff]
+  exact ⟨h₁.trans (le_add_of_nonneg_right (Real.sqrt_nonneg _)),
+    h₂.trans (le_add_of_nonneg_left (Real.sqrt_nonneg _))⟩
 
 /-! ### Regular points and integrability -/
 

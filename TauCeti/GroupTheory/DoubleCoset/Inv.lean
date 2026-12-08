@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
@@ -22,6 +23,8 @@ indexed by right cosets is matched with one indexed by left cosets.
 
 * `DoubleCoset.doubleCoset_inv`: as sets, `(Γ₁ g Γ₂)⁻¹ = Γ₂ g⁻¹ Γ₁`.
 * `DoubleCoset.inv_mem_doubleCoset_inv_iff`: its membership form.
+* `DoubleCoset.indicator_doubleCoset_star_inv`: the conjugate-inversion of the indicator
+  function of `Γ₁ g Γ₂`, valued in a star semiring, is the indicator function of `Γ₂ g⁻¹ Γ₁`.
 -/
 
 public section
@@ -51,5 +54,24 @@ in simp normal form and `simpNF` rejects it. Apply it by name. -/
 lemma inv_mem_doubleCoset_inv_iff {Γ₁ Γ₂ : Subgroup G} {g x : G} :
     x⁻¹ ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁ ↔ x ∈ doubleCoset g (Γ₁ : Set G) Γ₂ := by
   rw [← doubleCoset_inv, Set.mem_inv, inv_inv]
+
+/-- The conjugate-inversion of the indicator function of a double coset `Γ₁ g Γ₂`, valued in a
+star semiring `A`, is the indicator function of the double coset `Γ₂ g⁻¹ Γ₁`: inversion exchanges
+the flanking subgroups. -/
+theorem indicator_doubleCoset_star_inv {A : Type*} [Semiring A] [StarRing A]
+    (Γ₁ Γ₂ : Subgroup G) (g : G) :
+    (fun x ↦ star ((doubleCoset g (Γ₁ : Set G) Γ₂).indicator (1 : G → A) x⁻¹)) =
+      (doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁).indicator (1 : G → A) := by
+  classical
+  funext x
+  have hmem : x⁻¹ ∈ doubleCoset g (Γ₁ : Set G) Γ₂ ↔
+      x ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁ := by
+    have h := inv_mem_doubleCoset_inv_iff (Γ₁ := Γ₂) (Γ₂ := Γ₁) (g := g⁻¹) (x := x)
+    simpa using h
+  by_cases hx : x ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁
+  · rw [Set.indicator_of_mem (hmem.2 hx), Set.indicator_of_mem hx]
+    simp
+  · rw [Set.indicator_of_notMem (fun h ↦ hx (hmem.1 h)), Set.indicator_of_notMem hx]
+    simp
 
 end DoubleCoset

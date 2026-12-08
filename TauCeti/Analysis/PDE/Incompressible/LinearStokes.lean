@@ -241,6 +241,12 @@ theorem gradientForm_self_nonneg (u : SolenoidalW1p E 2 μ) : 0 ≤ gradientForm
   rw [gradientForm_apply_self]
   positivity
 
+/-- For a path `u` in `L²(ν; H¹_σ(E))`, the energy `t ↦ ∫ ‖∇u t‖²` is integrable. -/
+theorem _root_.MeasureTheory.MemLp.integrable_gradientForm_self {α : Type*} [MeasurableSpace α]
+    {ν : Measure α} {u : α → SolenoidalW1p E 2 μ} (hu : MemLp u 2 ν) :
+    Integrable (fun t ↦ gradientForm μ (u t) (u t)) ν :=
+  ((gradientForm μ).comp_memLp' hu).integrable_apply hu
+
 open scoped Distributions in
 /-- Against an element `φ'` of `H¹_σ(E)` whose weak derivative is the class of the derivative of a
 test field `φ`, the gradient form is `∫ ⟪∇u, ∇φ⟫`. -/
@@ -532,7 +538,7 @@ theorem norm_sq_add_two_mul_integral_eq (h : IsLinearStokesSolution ν f F a b u
   have hid := HasWeakLineDerivOn.norm_sq_sub_norm_sq_eq_of_gelfandDual_add
     (h.hasWeakLineDerivOn_gelfandDual hf hF) h.memLp hd hPf hw hae hs ht
   have hD : IntegrableOn (fun r ↦ ν * gradientForm μ (u r) (u r)) (Ioo a b) :=
-    (((gradientForm μ).comp_memLp' h.memLp).integrable_apply h.memLp).const_mul ν
+    h.memLp.integrable_gradientForm_self.const_mul ν
   have hFu : IntegrableOn (fun r ↦ divergenceL μ (F r) (u r)) (Ioo a b) :=
     ((divergenceL μ).comp_memLp' hF).integrable_apply h.memLp
   have hfw : IntegrableOn (fun r ↦ ⟪f r, w r⟫_ℝ) (Ioo a b) := integrableOn_inner hf hw
@@ -558,7 +564,7 @@ private theorem norm_sq_add_mul_integral_le (hν : 0 < ν) (h : IsLinearStokesSo
   have ha : a ∈ Icc a b := ⟨le_rfl, ht.1.trans ht.2⟩
   have htb : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
   have hD : IntegrableOn (fun r ↦ gradientForm μ (u r) (u r)) (Ioo a b) :=
-    ((gradientForm μ).comp_memLp' h.memLp).integrable_apply h.memLp
+    h.memLp.integrable_gradientForm_self
   have hdiv : IntegrableOn (fun r ↦ divergenceL μ (F r) (u r)) (Ioo a b) :=
     ((divergenceL μ).comp_memLp' hF).integrable_apply h.memLp
   have hK := integrableOn_integral_sq_hilbertSchmidtNorm hF

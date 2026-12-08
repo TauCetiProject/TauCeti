@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PrimitiveUntilt.Basic
-public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta
+public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
 
 /-!
 # The untilt of the tilt along the kernel of `θ`

@@ -366,15 +366,14 @@ theorem exists_isDomainBetween_joinBasepoints_iff [Finite Basepoint]
   have := Fintype.ofFinite Basepoint
   refine ⟨fun ⟨D, hD⟩ => ⟨_, (isDomainBetween_mapRegion_iff _ _ _).1 hD⟩, fun ⟨D, hD⟩ => ?_⟩
   -- the combination of the component domains with the multiplicities of `D` at the basepoints
-  set E := ∑ z, D (H.basepoint z) • H.alphaComponentDomain (H.basepoint z) with hE
+  set E := ∑ z, D (H.basepoint z) • H.alphaComponentDomain (H.basepoint z)
   have hEz (z : Basepoint) : E (H.basepoint z) = D (H.basepoint z) :=
     H.sum_smul_alphaComponentDomain_basepoint_apply_basepoint (ι := id) hz D z
-  have hEself : H.IsDomainBetween y y E := by
-    refine (H.isDomainBetween_self_iff_sub_sum_smul_mem_periodicDomains hz).2 ?_
-    simp only [hEz, ← hE, sub_self, zero_mem]
-  obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_iff (D := D + -E).2 fun z z' => by
+  obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_iff (D := D - E).2 fun z z' => by
     simp [hEz]
-  exact ⟨D', (isDomainBetween_mapRegion_iff _ _ _).2 (hD' ▸ hD.add hEself.neg)⟩
+  exact ⟨D', (isDomainBetween_mapRegion_iff _ _ _).2
+    (hD' ▸ hD.sub_sum_smul_of_mem_periodicDomains_unpointed
+      (fun z _ => H.alphaComponentDomain_mem_periodicDomains_unpointed _) _)⟩
 
 /-! ### Maslov indices -/
 
