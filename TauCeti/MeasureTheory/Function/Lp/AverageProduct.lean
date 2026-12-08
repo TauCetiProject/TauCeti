@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Averaging on a probability product
@@ -72,39 +73,39 @@ def Lp.averageProduct : Lp E p (μ.prod ν) →L[𝕜] Lp E p μ := by
     simpa only [one_mul, L, LinearMap.coe_mk, AddHom.coe_mk, A] using
       norm_toLp_integral_prod_right_le f
 
+-- The continuous linear map retains the `toLp` application used in its construction.
+private theorem averageProduct_apply (f : Lp E p (μ.prod ν)) :
+    Lp.averageProduct 𝕜 f =
+      ((Lp.memLp f).integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν) := rfl
+
 /-- The averaged function is represented almost everywhere by the Bochner integral of the slice. -/
 theorem Lp.coeFn_averageProduct (f : Lp E p (μ.prod ν)) :
     ⇑(averageProduct 𝕜 f) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν := by
+  rw [averageProduct_apply]
   exact ((Lp.memLp f).integral_prod_right Fact.out).coeFn_toLp
 
 /-- Averaging an element constructed from an `Lᵖ` function takes its slice integrals. -/
-theorem Lp.averageProduct_toLp {f : α × β → E} (hf : MemLp f p (μ.prod ν)) :
+@[simp] theorem Lp.averageProduct_toLp {f : α × β → E} (hf : MemLp f p (μ.prod ν)) :
     averageProduct 𝕜 (hf.toLp f) =
       (hf.integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν) := by
   apply Lp.ext
   exact ((coeFn_averageProduct 𝕜 (hf.toLp f)).trans hf.coeFn_toLp.integral_prod_right).trans
     (hf.integral_prod_right Fact.out).coeFn_toLp.symm
 
-/-- For a complete value space, averaging a function pulled back from the first factor
-recovers the original function. -/
-theorem Lp.averageProduct_toLp_comp_fst [CompleteSpace E] {f : α → E} (hf : MemLp f p μ) :
-    averageProduct 𝕜 ((hf.comp_measurePreserving (measurePreserving_fst (ν := ν))).toLp
-      (f ∘ Prod.fst)) = hf.toLp f := by
-  apply Lp.ext
-  rw [averageProduct_toLp]
-  refine (MemLp.coeFn_toLp _).trans ?_
-  refine EventuallyEq.trans ?_ hf.coeFn_toLp.symm
-  exact Eventually.of_forall fun x ↦ by
-    simp only [Function.comp_apply, integral_const, probReal_univ, one_smul]
+/-- The probability-factor averaging map is contractive on each input. -/
+theorem Lp.norm_averageProduct_le (f : Lp E p (μ.prod ν)) :
+    ‖Lp.averageProduct 𝕜 f‖ ≤ ‖f‖ := by
+  rw [averageProduct_apply]
+  exact norm_toLp_integral_prod_right_le f
 
 /-- The probability-factor averaging operator has norm at most one. -/
 theorem Lp.opNorm_averageProduct_le :
     ‖(averageProduct 𝕜 : Lp E p (μ.prod ν) →L[𝕜] Lp E p μ)‖ ≤ 1 := by
-  unfold averageProduct
-  exact LinearMap.mkContinuous_norm_le _ zero_le_one _
+  exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
+    simpa only [one_mul] using norm_averageProduct_le 𝕜 f
 
 /-- Averaging is a left inverse of pullback along the first projection. -/
-theorem Lp.averageProduct_compMeasurePreserving_fst [CompleteSpace E] (f : Lp E p μ) :
+@[simp] theorem Lp.averageProduct_compMeasurePreserving_fst [CompleteSpace E] (f : Lp E p μ) :
     averageProduct 𝕜 (compMeasurePreserving Prod.fst (measurePreserving_fst (ν := ν)) f) = f := by
   apply Lp.ext
   exact ((coeFn_averageProduct 𝕜 _).trans

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Prod.Basic
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import Mathlib.MeasureTheory.Function.L2Space
@@ -349,12 +349,18 @@ theorem eLpNorm_integral_prod_right_le [IsProbabilityMeasure ν] [NormedSpace �
   simpa only [measure_univ, ENNReal.one_rpow, one_mul] using
     eLpNorm_integral_prod_right_le_mul_rpow_measure_univ hp hf
 
-/-- The probability-factor slice integrals of an `Lᵖ` function lie in `Lᵖ` on the first factor
-for `1 ≤ p`. -/
-theorem MemLp.integral_prod_right [IsProbabilityMeasure ν] [NormedSpace ℝ E]
+/-- Slice integrals along a finite second factor preserve `Lᵖ` membership for `1 ≤ p`. -/
+theorem MemLp.integral_prod_right [IsFiniteMeasure ν] [NormedSpace ℝ E]
     {p : ℝ≥0∞} (hf : MemLp f p (μ.prod ν)) (hp : 1 ≤ p) :
-    MemLp (fun x ↦ ∫ y, f (x, y) ∂ν) p μ :=
-  memLp_iff.2 ((eLpNorm_integral_prod_right_le hp hf.aestronglyMeasurable).trans_lt
-    hf.eLpNorm_lt_top)
+    MemLp (fun x ↦ ∫ y, f (x, y) ∂ν) p μ := by
+  refine memLp_iff.2 ((eLpNorm_integral_prod_right_le_mul_rpow_measure_univ hp
+    hf.aestronglyMeasurable).trans_lt (ENNReal.mul_lt_top ?_ hf.eLpNorm_lt_top))
+  have hr : 1 / p.toReal ≤ 1 := by
+    rcases eq_or_ne p ∞ with rfl | hp'
+    · simp
+    · have hp'' : 1 ≤ p.toReal := by
+        simpa only [ENNReal.toReal_one] using ENNReal.toReal_mono hp' hp
+      exact div_le_one_of_le₀ hp'' (zero_le_one.trans hp'')
+  exact ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hr) (measure_ne_top ν _)
 
 end MeasureTheory
