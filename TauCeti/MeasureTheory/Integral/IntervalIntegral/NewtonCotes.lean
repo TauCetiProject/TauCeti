@@ -94,9 +94,9 @@ private theorem eval_basis_rev {n : ℕ} (hn : 0 < n) (i : Fin (n + 1)) (y : ℝ
   simp only [Lagrange.basis, eval_prod, Lagrange.basisDivisor, eval_mul, eval_C, eval_sub, eval_X]
   refine Finset.prod_nbij' Fin.rev Fin.rev (by simp [Fin.rev_eq_iff]) (by simp [Fin.rev_eq_iff])
     (by simp) (by simp) fun j _ => ?_
-  rw [rev_div_natCast hn, rev_div_natCast hn,
-    show 1 - (i : ℝ) / n - (j : ℝ) / n = -((i : ℝ) / n - (1 - (j : ℝ) / n)) by ring,
-    show 1 - y - (j : ℝ) / n = -(y - (1 - (j : ℝ) / n)) by ring, inv_neg, neg_mul_neg]
+  rw [rev_div_natCast hn, rev_div_natCast hn, ← neg_neg ((i : ℝ) / n - (1 - (j : ℝ) / n)),
+    inv_neg]
+  ring
 
 /-- The closed Newton–Cotes rule integrates every polynomial of degree at most `n` exactly over
 `[0, 1]`. -/
@@ -132,14 +132,18 @@ theorem sum_newtonCotesWeight (n : ℕ) : ∑ i, newtonCotesWeight n i = 1 := by
 theorem integral_eq_sum_newtonCotesWeight_of_even {n : ℕ} (hn : 0 < n) (he : Even n) {p : ℝ[X]}
     (hp : p.natDegree ≤ n + 1) :
     ∫ y in (0 : ℝ)..1, p.eval y = ∑ i, newtonCotesWeight n i * p.eval ((i : ℝ) / n) := by
-  -- Split off the odd power `r = (X - 1/2)^(n+1)`, on which both sides vanish.
+  -- Divide `p` by the monic odd power `r = (X - 1/2)^(n+1)`, on which both sides vanish.
   set r : ℝ[X] := (X - C (1 / 2 : ℝ)) ^ (n + 1) with hr
   have hodd : Odd (n + 1) := he.add_one
+  have hr_monic : r.Monic := by
+    rw [hr]
+    exact (monic_X_sub_C _).pow _
+  have hr_deg : r.natDegree = n + 1 := by
+    rw [hr, (monic_X_sub_C _).natDegree_pow, natDegree_X_sub_C, mul_one]
   have hr_int : ∫ y in (0 : ℝ)..1, r.eval y = 0 := by
     simp only [hr, eval_pow, eval_sub, eval_X, eval_C]
-    rw [intervalIntegral.integral_comp_sub_right (fun x => x ^ (n + 1)), integral_pow,
-      show (0 : ℝ) - 1 / 2 = -(1 - 1 / 2) by norm_num, hodd.add_one.neg_pow, sub_self,
-      zero_div]
+    rw [intervalIntegral.integral_comp_sub_right (fun x => x ^ (n + 1)), integral_pow]
+    norm_num [hodd.add_one.neg_pow]
   have hr_sum : ∑ i, newtonCotesWeight n i * r.eval ((i : ℝ) / n) = 0 := by
     have h := Equiv.sum_comp Fin.revPerm fun i : Fin (n + 1) => newtonCotesWeight n i *
       r.eval ((i : ℝ) / n)
@@ -150,25 +154,20 @@ theorem integral_eq_sum_newtonCotesWeight_of_even {n : ℕ} (hn : 0 < n) (he : E
     simp only [Fin.revPerm_apply, newtonCotesWeight_rev, rev_div_natCast hn, hneg, mul_neg,
       Finset.sum_neg_distrib] at h
     linarith
-  have hq : (p - C (p.coeff (n + 1)) * r).natDegree ≤ n := by
-    have hr_deg : r.natDegree = n + 1 := by
-      rw [hr, (monic_X_sub_C _).natDegree_pow, natDegree_X_sub_C, mul_one]
-    have hr_lead : r.coeff (n + 1) = 1 :=
-      hr_deg ▸ ((monic_X_sub_C _).pow _ : r.Monic).coeff_natDegree
-    rw [natDegree_le_iff_coeff_eq_zero]
-    intro N hN
-    rw [coeff_sub, coeff_C_mul]
-    rcases (Nat.lt_iff_add_one_le.mp hN).eq_or_lt with h | hN'
-    · rw [← h, hr_lead, mul_one, sub_self]
-    · rw [coeff_eq_zero_of_natDegree_lt (hp.trans_lt hN'),
-        coeff_eq_zero_of_natDegree_lt (hr_deg.trans_lt hN'), mul_zero, sub_zero]
-  have key := integral_eq_sum_newtonCotesWeight_of_natDegree_le hq
-  simp only [eval_sub, eval_mul, eval_C] at key
-  rw [intervalIntegral.integral_sub ((Polynomial.continuous p).intervalIntegrable _ _)
-    (((Polynomial.continuous r).const_mul _).intervalIntegrable _ _),
-    intervalIntegral.integral_const_mul, hr_int, mul_zero, sub_zero] at key
-  rw [key]
-  simp_rw [mul_sub, Finset.sum_sub_distrib, mul_left_comm _ (p.coeff (n + 1)), ← Finset.mul_sum,
-    hr_sum, mul_zero, sub_zero]
+  -- The remainder has degree at most `n` and the quotient is a constant.
+  have hr_ne_one : r ≠ 1 := fun h => by simp [h] at hr_deg
+  have hrem : (p %ₘ r).natDegree ≤ n := by
+    have := natDegree_modByMonic_lt p hr_monic hr_ne_one
+    omega
+  have hk : p /ₘ r = C ((p /ₘ r).coeff 0) :=
+    eq_C_of_natDegree_eq_zero (by rw [natDegree_divByMonic p hr_monic, hr_deg]; omega)
+  obtain ⟨q, k, hq, rfl⟩ : ∃ q k, q.natDegree ≤ n ∧ p = q + r * C k :=
+    ⟨_, _, hrem, by rw [← hk, modByMonic_add_div]⟩
+  simp only [eval_add, eval_mul, eval_C, mul_add, Finset.sum_add_distrib]
+  rw [intervalIntegral.integral_add ((Polynomial.continuous q).intervalIntegrable _ _)
+    (((Polynomial.continuous r).mul_const _).intervalIntegrable _ _),
+    intervalIntegral.integral_mul_const, hr_int, zero_mul, add_zero,
+    integral_eq_sum_newtonCotesWeight_of_natDegree_le hq]
+  simp_rw [← mul_assoc, ← Finset.sum_mul, hr_sum, zero_mul, add_zero]
 
 end TauCeti
