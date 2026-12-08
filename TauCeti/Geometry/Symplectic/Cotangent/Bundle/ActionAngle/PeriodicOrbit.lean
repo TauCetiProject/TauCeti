@@ -9,8 +9,6 @@ public import Mathlib.Topology.Covering.FundamentalGroupCircle
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian
 public import TauCeti.Topology.Homotopy.AddCircle
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -147,17 +145,15 @@ theorem pathIntegral_sub_integral_of_isMIntegralCurve {h : (ι → ℝ) → ℝ}
       (liouvilleForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)).val (γ t)
         (fun _ ↦ Manifold.curveVelocity ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
           𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) γ t) = ∑ j, I j * v j := by
-    have hline : HasDerivAt (fun t : ℝ ↦ (θ + t • v, I)) (v, 0) t := by
-      simpa using HasDerivAt.prodMk (((hasDerivAt_id t).smul_const v).const_add θ)
-        (hasDerivAt_const t I)
-    have hκ := (contMDiff_actionAngleCover (ι := ι) p (θ + t • v, I)).mdifferentiableAt (by simp)
     subst hγeq
-    -- The velocity of the orbit is the image of `(v, 0)` under the differential of `κ`.
+    -- The velocity of the orbit is `X_H`, the image of `(v, 0)` under the differential of `κ`.
     have hvel : Manifold.curveVelocity ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
         𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) (fun t ↦ actionAngleCover p (θ + t • v, I)) t =
         mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod
           𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) (actionAngleCover p) (θ + t • v, I) (v, 0) :=
-      hκ.curveVelocity_comp_mfderiv hline
+      ((Manifold.isMIntegralCurve_iff_curveVelocity_eq.1 hγ) t).2.trans
+        (hamiltonianVectorField_comp_torusActions_actionAngleCover p (x := (θ + t • v, I))
+          ((hh.differentiable (by norm_num)) I))
     -- So `λ` on the velocity is the pullback `κ^* λ = ∑ j, I_j dθ_j` on `(v, 0)`.
     calc _ = mpullback 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
             ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
