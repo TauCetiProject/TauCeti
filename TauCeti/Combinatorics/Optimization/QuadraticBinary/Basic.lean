@@ -229,6 +229,12 @@ theorem ising_def (J : Matrix ι ι ℝ) (h : ι → ℝ) (x : ι → Bool) :
 theorem qubo_zero (x : ι → Bool) : qubo (0 : Matrix ι ι ℝ) x = 0 := by
   simp [qubo_def]
 
+/-- A single matrix entry contributes its corresponding binary monomial to the QUBO. -/
+@[simp]
+theorem qubo_single [DecidableEq ι] (i j : ι) (c : ℝ) (x : ι → Bool) :
+    qubo (Matrix.single i j c) x = c * bit x i * bit x j := by
+  simp [qubo_def, Matrix.single_apply, ite_and, ite_mul]
+
 @[simp]
 theorem qubo_add (Q₁ Q₂ : Matrix ι ι ℝ) (x : ι → Bool) :
     qubo (Q₁ + Q₂) x = qubo Q₁ x + qubo Q₂ x := by

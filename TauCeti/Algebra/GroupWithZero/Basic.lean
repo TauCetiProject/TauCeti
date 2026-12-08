@@ -38,6 +38,13 @@ public section
 
 namespace TauCeti
 
+/-- The binary set `{0, 1}` is closed under multiplication. -/
+theorem mul_mem_zero_one {M : Type*} [MulZeroOneClass M] {a b : M}
+    (ha : a ∈ ({0, 1} : Set M)) (hb : b ∈ ({0, 1} : Set M)) :
+    a * b ∈ ({0, 1} : Set M) := by
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb ⊢
+  rcases ha with rfl | rfl <;> simp [hb]
+
 /-- In a reduced commutative monoid with zero, if `a` kills `b ^ k` then `a` kills `b`. -/
 theorem mul_eq_zero_of_mul_pow_eq_zero {M : Type*} [CommMonoidWithZero M] [IsReduced M]
     {a b : M} {k : ℕ} (h : a * b ^ k = 0) : a * b = 0 :=
