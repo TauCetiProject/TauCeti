@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.ValuationSubring
+public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
 
 Let `O : ValuationSubring F` be a valuation subring of a field `F`, and let
 `K = HeckeRing.GLn.integralGL O F n` be the subgroup of `O`-integral matrices in `GL n F`.
-Combining Cartan diagonalization over `O` (`ValuationSubring.exists_mul_diagonal_mul`) with
-inverse transpose (`Matrix.GeneralLinearGroup.inverseTranspose`), we establish:
+Combining the symmetrizing right factor over a valuation pair
+(`Subring.IsValuationPair.exists_isSymm_mul_map`) with inverse transpose
+(`Matrix.GeneralLinearGroup.inverseTranspose`), we establish:
 
 * `ValuationSubring.exists_inverseTranspose_inv_eq`: every `g : GL n F` satisfies
   `inverseTranspose g⁻¹ = inverseTranspose k * g * k` for some `k ∈ integralGL O F n`.
@@ -57,23 +59,18 @@ For every `g ∈ GL n F`, there is `k ∈ integralGL O F n` such that `gᵀ = (k
 theorem exists_inverseTranspose_inv_eq {n : Type u} [Fintype n] [DecidableEq n] {F : Type*}
     [Field F] (O : ValuationSubring F) (g : GL n F) :
     ∃ k ∈ integralGL O F n, inverseTranspose g⁻¹ = inverseTranspose k * g * k := by
-  obtain ⟨k₀, l₀, d, h_smith⟩ := O.exists_mul_diagonal_mul g.val
-  set k : GL n F := GeneralLinearGroup.map (algebraMap O F) k₀
-  set l : GL n F := GeneralLinearGroup.map (algebraMap O F) l₀
-  have hk : k ∈ integralGL O F n := ⟨k₀, rfl⟩
-  have hl : l ∈ integralGL O F n := ⟨l₀, rfl⟩
-  refine ⟨l⁻¹ * (transposeMulEquiv n k).unop,
-    Subgroup.mul_mem _ (Subgroup.inv_mem _ hl) (transposeMulEquiv_mem_integralGL hk), Units.ext ?_⟩
-  simp only [map_mul, unop_transposeMulEquiv_eq_inverseTranspose_inv,
-    inverseTranspose_inverseTranspose, Units.val_mul, coe_inverseTranspose, inv_inv, h_smith,
-    transpose_mul, diagonal_transpose, Matrix.mul_assoc]
-  have hcancel : (k⁻¹).val * (k.val * (diagonal d * (l.val * ((l⁻¹).val * k.valᵀ)))) =
-      diagonal d * k.valᵀ := by
-    calc (k⁻¹).val * (k.val * (diagonal d * (l.val * ((l⁻¹).val * k.valᵀ))))
-        = ((k⁻¹).val * k.val) * (diagonal d * ((l.val * (l⁻¹).val) * k.valᵀ)) := by
-            simp only [Matrix.mul_assoc]
-      _ = diagonal d * k.valᵀ := by simp
-  rw [hcancel]
+  obtain ⟨k, hk⟩ := O.isValuationPair_toSubring.exists_isSymm_mul_map g.val
+  refine ⟨GeneralLinearGroup.map (algebraMap O F) k, ⟨k, rfl⟩, ?_⟩
+  -- `hk` is about `O.toSubring.subtype`, which is `algebraMap O F` by definition (and
+  -- `↥O.toSubring` is `↥O`), so it is the symmetry of the matrix of `g * k`
+  have hk' : ((g * GeneralLinearGroup.map (algebraMap O F) k : GL n F) : Matrix n n F).IsSymm := by
+    rw [Units.val_mul]
+    exact hk
+  -- `g * k` is symmetric, that is `kᵀ * gᵀ = g * k`
+  have h := inverseTranspose_inv_eq_iff_isSymm.mpr hk'
+  rw [_root_.mul_inv_rev, map_mul] at h
+  rw [mul_assoc, ← h, ← mul_assoc, ← map_mul]
+  simp
 
 /-- For every `g ∈ GL n F`, `inverseTranspose g⁻¹` lies in the double coset
 `integralGL O F n * g * integralGL O F n`. -/
