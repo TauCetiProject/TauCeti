@@ -226,6 +226,25 @@ theorem monomial_inv_mul_mul_mem_subalgebra (M : BasedChart u Λ B) {N : S} (b :
     Subalgebra.smul_mem _ (M.monomial_mem_subalgebra ha) ((u ^ (Λ a b - Λ b a) : Rˣ) : R)
 
 omit [AddSubmonoidClass S L] in
+/-- Conjugation by the inverse of `M(a)` preserves left divisibility by `M(b)` with
+quotient in the subalgebra of `N`. -/
+theorem monomial_inv_mul_conj_mem_subalgebra (M : BasedChart u Λ B) {N : S} (a b : L)
+    {v : B} (hv : (↑(M.monomial b)⁻¹ : B) * v ∈ M.subalgebra N) :
+    (↑(M.monomial b)⁻¹ : B) * ((↑(M.monomial a)⁻¹ : B) * v * M.monomial a) ∈
+      M.subalgebra N := by
+  let x := M.monomial a
+  let z := M.monomial b
+  let r : R := ↑(u ^ (Λ b a - Λ a b))
+  have hcomm : (z : B) * x = r • ((x : B) * z) :=
+    M.val_monomial_mul_monomial_eq_smul_mul_sub b a
+  have heq : (↑z⁻¹ : B) * ((↑x⁻¹ : B) * v * x) =
+      r • ((↑x⁻¹ : B) * ((↑z⁻¹ : B) * v) * x) := by
+    apply (x * z).mul_right_inj.mp
+    rw [Units.val_mul, mul_smul_comm, ← smul_mul_assoc, ← hcomm]
+    simp only [mul_assoc, Units.mul_inv_cancel_left]
+  exact heq.symm ▸ (M.subalgebra N).smul_mem (M.monomial_inv_mul_mul_mem_subalgebra a hv) r
+
+omit [AddSubmonoidClass S L] in
 /-- Conjugation by a unit commuting with the monomials of `N` up to scalar units maps the
 subalgebra of `N` into itself. -/
 private theorem mul_mul_inv_mem_subalgebra_of_forall_exists (M : BasedChart u Λ B) {N : S}

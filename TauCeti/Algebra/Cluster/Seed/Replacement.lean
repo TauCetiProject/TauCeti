@@ -334,30 +334,6 @@ private theorem first_exchange_defect (p : Seed (CoefficientSystem.trivial R) ro
       inv_mul_exchangeTerm_mul_coordinate_mem p hp (Finset.mem_range.mp hl)
 
 omit [DecidableEq K] in
-private theorem inv_mul_conj_coordinate_mem (p : Seed (CoefficientSystem.trivial R) row u D)
-    {S : Type*} [SetLike S (I →₀ ℤ)] {N : S}
-    {i j : I} {v : D}
-    (hv : (p.chart.monomial (Finsupp.single j 1) : D)⁻¹ * v ∈ p.chart.subalgebra N) :
-    let x := (p.chart.monomial (Finsupp.single i 1) : D)
-    let z := (p.chart.monomial (Finsupp.single j 1) : D)
-    z⁻¹ * (x⁻¹ * v * x) ∈ p.chart.subalgebra N := by
-  dsimp only
-  set x := (p.chart.monomial (Finsupp.single i 1) : D)
-  set z := (p.chart.monomial (Finsupp.single j 1) : D)
-  set r : R := ↑(u ^ (2 * p.form (-Finsupp.single i 1) (Finsupp.single j 1)))
-  have hz : z ≠ 0 := Units.ne_zero _
-  have hcomm : x⁻¹ * z = r • (z * x⁻¹) := by
-    simpa only [x, z, r, p.chart.val_monomial_inv p.isAlt] using
-      p.chart.val_monomial_mul_monomial_eq_smul_mul p.isAlt (-Finsupp.single i 1)
-        (Finsupp.single j 1)
-  have hid : z⁻¹ * (x⁻¹ * v * x) = r • (x⁻¹ * (z⁻¹ * v) * x) := by
-    conv_lhs => rw [← mul_inv_cancel_left₀ hz v, ← mul_assoc x⁻¹ z, hcomm]
-    simp only [smul_mul_assoc, mul_smul_comm, mul_assoc, inv_mul_cancel_left₀ hz]
-  rw [hid]
-  exact Subalgebra.smul_mem _
-    (p.chart.val_monomial_inv_mul_mul_mem_subalgebra (Finsupp.single i 1) hv) r
-
-omit [DecidableEq K] in
 private theorem inv_mul_power_defect_mem (p : Seed (CoefficientSystem.trivial R) row u D)
     (hp : 0 < p.state.dividedColumn j (row k)) (n : ℕ) :
     let x := (p.chart.monomial (Finsupp.single (row k) 1) : D)
@@ -387,7 +363,11 @@ private theorem inv_mul_power_defect_mem (p : Seed (CoefficientSystem.trivial R)
   | zero => simp
   | succ n ih =>
     rw [shift, shift]
-    have hn := inv_mul_conj_coordinate_mem p (i := row k) ih
+    have hn : z⁻¹ * (x⁻¹ * (y ^ n * x ^ n - g ^ n * x ^ n) * x) ∈ P := by
+      simpa only [Units.val_inv_eq_inv_val] using p.chart.monomial_inv_mul_conj_mem_subalgebra
+        (N := pairHalfspace row k j) (Finsupp.single (row k) 1) (Finsupp.single (row j) 1)
+        (v := y ^ n * x ^ n - g ^ n * x ^ n)
+        (by simpa only [Units.val_inv_eq_inv_val] using ih)
     have hzE : z⁻¹ * (y * x) * z ∈ P :=
       p.chart.val_monomial_inv_mul_mul_mem_subalgebra (Finsupp.single (row j) 1) he
     have hstep : z⁻¹ * (y * x * (x⁻¹ * (y ^ n * x ^ n) * x) -
@@ -572,10 +552,12 @@ theorem IsMutation.exchangeElement_mem_of_matrix_row_pos (h : p.IsMutation k q)
   have hP : (p.chart.subalgebra (pairHalfspace row k j)).toSubring ≤ Subring.closure (insert z C) :=
     p.chart.toSubring_subalgebra_le_closure_coordinate p.isAlt (pairHalfspace row k j)
       (pairLattice row k j) (row j) (fun _ ha ↦ ha.2)
-      (fun _ ha i hij hi ↦
-        ⟨by simp [show i ≠ row k from fun h ↦ hi.ne' (h ▸ ha.1)], by simp [hij]⟩)
-      (fun _ ha i hij hi ↦
-        ⟨by simp [show i ≠ row k from fun h ↦ hi.ne (h ▸ ha.1)], by simp [hij]⟩)
+      (fun _ ha i hij hi ↦ by
+        have hik : i ≠ row k := fun heq ↦ hi.ne' (heq ▸ ha.1)
+        exact ⟨by simp [hik], by simp [hij]⟩)
+      (fun _ ha i hij hi ↦ by
+        have hik : i ≠ row k := fun heq ↦ hi.ne (heq ▸ ha.1)
+        exact ⟨by simp [hik], by simp [hij]⟩)
   obtain ⟨φ, c, d, hdata⟩ := exists_replacementCoefficients h hjk hp
   -- Use the full coefficient range, so the endpoint term is included in the replacement sum.
   apply ClusterReplacement.mem_of_mul_eq_add_sum (C := C.toSubring) (H := H.toSubring)
