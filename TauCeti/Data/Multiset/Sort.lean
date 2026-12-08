@@ -84,4 +84,12 @@ theorem reverse_sort_ge {β : Type*} [LinearOrder β] (s : Multiset β) :
   ((eq_sort_iff _).2 ⟨List.pairwise_reverse.2 (pairwise_sort _ _), by
     rw [coe_reverse, sort_eq]⟩)
 
+/-- Mapping an increasing sort by a monotone function gives the increasing sort of the image. -/
+theorem map_sort_of_monotone {β : Type*} [LinearOrder α] [LinearOrder β]
+    (s : Multiset α) {f : α → β} (hf : Monotone f) :
+    (s.sort (· ≤ ·)).map f = (s.map f).sort (· ≤ ·) :=
+  (eq_sort_iff _).2 ⟨List.pairwise_map.2
+    ((pairwise_sort s (· ≤ ·)).imp (fun {a b} (h : a ≤ b) ↦ hf h)), by
+      rw [← map_coe, sort_eq]⟩
+
 end Multiset
