@@ -151,17 +151,13 @@ theorem range_le_positivePart {B : Type*} [Semiring B] [Algebra R B]
     (hspan : (⨆ p, 𝒜 p) = ⊤) (hneg : ∀ p < 0, 𝒜 p = ⊥)
     {f : A →ₗ[R] B} (hf : ∀ {p : ℤ} {a : A}, a ∈ 𝒜 p → f a ∈ ℬ (p + n)) :
     LinearMap.range f ≤ positivePart ℬ := by
-  have htop : (⊤ : Submodule R A) ≤ (positivePart ℬ).comap f := by
-    rw [← hspan]
-    refine iSup_le fun p a ha ↦ ?_
-    change f a ∈ positivePart ℬ
-    by_cases hp : p < 0
-    · rw [hneg p hp] at ha
-      have ha0 : a = 0 := (Submodule.mem_bot R).1 ha
-      simp [ha0]
-    · exact mem_positivePart_of_mem (by omega) (hf ha)
-  rintro b ⟨a, rfl⟩
-  exact htop (Submodule.mem_top)
+  rw [LinearMap.range_le_iff_comap, eq_top_iff, ← hspan]
+  refine iSup_le fun p a ha ↦ Submodule.mem_comap.2 ?_
+  by_cases hp : p < 0
+  · have ha0 := (Submodule.eq_bot_iff _).1 (hneg p hp) a ha
+    simp only [ha0, map_zero]
+    exact zero_mem _
+  · exact mem_positivePart_of_mem (by omega) (hf ha)
 
 /-- An algebra map carrying the positive part into the positive part carries the decomposables
 `A⁺ · A⁺` into the decomposables, as needed to induce a map on indecomposables. -/
