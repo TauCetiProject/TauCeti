@@ -199,10 +199,23 @@ lemma hurewicz_def (p : RelGenLoop (Fin n) X) :
       TopPair.singularHomologyMap (toCubeBoundaryPairHom p) R (n + 1) :=
   (rfl)
 
+/-- Homotopies through maps of the same pair preserve the relative Hurewicz class,
+without any condition on the basepoint followed during the homotopy. -/
+theorem hurewicz_eq_of_homotopicWith {b : X.pair.snd}
+    {p : RelGenLoop (Fin n) X} {q : RelGenLoop (Fin n) ⟨X.pair, b⟩}
+    (h : (p : C(I × (I^(Fin n)), X.pair.fst)).HomotopicWith q
+      fun f ↦ Set.MapsTo f (Cube.prodBoundary (Fin n)) (Set.range X.pair.map)) :
+    hurewicz R p = hurewicz R q := by
+  have hmaps := singularHomologyMap_cubeBoundaryPairHom_eq R h
+    (mapsTo_comp_cubeSplitHomeomorph p) (mapsTo_comp_cubeSplitHomeomorph q) (n + 1)
+  rw [hurewicz_def, hurewicz_def, toCubeBoundaryPairHom_def, toCubeBoundaryPairHom_def, hmaps]
+
 /-- Homotopic relative cubes have the same relative Hurewicz class. -/
 theorem hurewicz_eq_of_homotopic {p q : RelGenLoop (Fin n) X} (h : Homotopic p q) :
     hurewicz R p = hurewicz R q := by
-  rw [hurewicz_def, hurewicz_def, singularHomologyMap_toCubeBoundaryPairHom_eq R h]
+  obtain ⟨F⟩ := homotopic_iff.1 h
+  exact hurewicz_eq_of_homotopicWith R (b := X.basepoint)
+    ⟨{ toHomotopy := F.toHomotopy, prop' := fun t ↦ mapsTo_prodBoundary (F.prop' t) }⟩
 
 /-- **Naturality of the relative Hurewicz class**: for a morphism of based pairs `f`, the relative
 Hurewicz class of `f ∘ p` is the image of that of `p` under
@@ -473,13 +486,12 @@ theorem RelGenLoop.HomotopyAlong.hurewicz_eq {γ : Path X.basepoint b}
     {p : RelGenLoop (Fin n) X} {q : RelGenLoop (Fin n) ⟨X.pair, b⟩}
     (h : RelGenLoop.HomotopyAlong γ p q) :
     RelGenLoop.hurewicz R p = RelGenLoop.hurewicz R q := by
-  have hmaps := singularHomologyMap_cubeBoundaryPairHom_eq R h.homotopicWith
-    (RelGenLoop.mapsTo_comp_cubeSplitHomeomorph p)
-    (RelGenLoop.mapsTo_comp_cubeSplitHomeomorph q) (n + 1)
-  rw [RelGenLoop.hurewicz_def, RelGenLoop.hurewicz_def,
-    RelGenLoop.toCubeBoundaryPairHom_def, RelGenLoop.toCubeBoundaryPairHom_def, hmaps]
+  exact RelGenLoop.hurewicz_eq_of_homotopicWith R h.homotopicWith
 
-/-- Relative Hurewicz is unchanged by transporting a class along a path in the subspace. -/
+/-- Relative Hurewicz is unchanged by transporting a class along a path in the subspace.
+The native collar construction RelGenLoop.collarHomotopyAlong connects a cube to its
+transported representative through maps of the pair. -/
+@[simp]
 theorem RelHomotopyGroup.hurewicz_transport (γ : Path X.basepoint b)
     (a : RelHomotopyGroup (Fin n) X) :
     RelHomotopyGroup.hurewicz R n (RelHomotopyGroup.transport γ a) =
