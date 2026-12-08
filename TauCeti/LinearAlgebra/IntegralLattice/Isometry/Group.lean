@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.SpecialLinearGroup
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
+public import TauCeti.LinearAlgebra.IntegralLattice.OrthogonalGroup
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.LinearAlgebra.Determinant.Basic
@@ -52,6 +53,8 @@ at most one `SO(L)` is trivial, and in rank one `O(L) = {±1}`.
 * `TauCeti.IntegralLattice.Isometry.toIsometryGroup`: a self-isometry as an element of the isometry
   group of the rational form, with partial inverse
   `TauCeti.IntegralLattice.Isometry.ofIsometryGroup`.
+* `TauCeti.IntegralLattice.Isometry.toOrthogonalGroup`: a self-isometry as an element of the
+  orthogonal group of the rational norm form.
 * `TauCeti.IntegralLattice.Isometry.reductionHom`: the action of `O(L)` on `L / d L`, and
   `TauCeti.IntegralLattice.Isometry.congruenceSubgroup`: its kernel.
 * `TauCeti.IntegralLattice.Isometry.conjMulEquiv`: conjugation by an isometry `L ≅ M`, as a group
@@ -429,6 +432,23 @@ theorem toIsometryGroup_apply (g : Isometry L L) (x : V) :
 theorem toIsometryGroup_injective (L : IntegralLattice V) :
     Function.Injective (toIsometryGroup L) := fun g h hgh ↦
   Isometry.ext fun x ↦ by simpa using LinearEquiv.congr_fun (congrArg Subtype.val hgh) x
+
+/-- A self-isometry of `L`, as an element of the orthogonal group of the rational norm form
+`L.norm`: the isometry group of the rational form, identified with that orthogonal group by
+`TauCeti.IntegralLattice.orthogonalGroup_norm`. -/
+noncomputable def toOrthogonalGroup (L : IntegralLattice V) :
+    Isometry L L →* QuadraticMap.orthogonalGroup L.norm :=
+  (MulEquiv.subgroupCongr (orthogonalGroup_norm L).symm).toMonoidHom.comp (toIsometryGroup L)
+
+@[simp]
+theorem toOrthogonalGroup_apply (g : Isometry L L) (x : V) :
+    (toOrthogonalGroup L g : V ≃ₗ[ℚ] V) x = g x := by
+  simp [toOrthogonalGroup]
+
+theorem toOrthogonalGroup_injective (L : IntegralLattice V) :
+    Function.Injective (toOrthogonalGroup L) := fun g h hgh ↦
+  Isometry.ext fun x ↦ by
+    simpa using LinearEquiv.congr_fun (congrArg Subtype.val hgh) x
 
 /-- A rational isometry of `L` which, together with its inverse, maps the carrier into itself is an
 isometry of `L`. -/
