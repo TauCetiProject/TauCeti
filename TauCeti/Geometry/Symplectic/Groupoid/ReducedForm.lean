@@ -404,9 +404,7 @@ theorem eval₂_reducedForm_mfderiv (h : σ.IsMultiplicativeAction Ω I μ)
   let := IsLieGroupoidAction.isotropyQuotientChartedSpace I J hξ
   have := IsLieGroupoidAction.isManifold_fiber I J hξ
   have := IsLieGroupoidAction.isManifold_isotropyQuotient I J hξ
-  rw [← SmoothForm.eval₂_mpullback _
-      (IsLieGroupoidAction.isSubmersion_quotientMk_isotropy I J hξ).contMDiff,
-    mpullback_quotientMk_reducedForm, SmoothForm.eval₂_mpullback]
+  exact (SmoothTwoForm.eval₂_descendedForm_mfderiv z v w).trans (SmoothForm.eval₂_mpullback ..)
 
 /-- **The reduced form is symplectic.** For a nondegenerate multiplicative form `Ω` on the arrows
 and a symplectic form `σ` multiplicative for the action, the reduced form on the isotropy quotient
