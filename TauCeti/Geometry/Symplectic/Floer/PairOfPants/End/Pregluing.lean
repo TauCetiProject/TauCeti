@@ -214,15 +214,9 @@ theorem preglueEnd_apply_eq_of_apply_eq {u' : ℝ × ℝ → V}
   rw [preglueEnd_def, preglueEnd_def]
   split_ifs
   · -- The pre-glued map reads `u` only at the point itself, through the end chart.
-    have h₁ := preglue_sub x (u ∘ positiveEndChart q) v R
-      (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
-        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)
-    have h₂ := preglue_sub x (u' ∘ positiveEndChart q) v R
-      (q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
-        q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im)
+    refine preglue_apply_eq_of_apply_eq ?_
     simp only [Function.comp_apply, Prod.mk_add_mk, sub_add_cancel, add_zero,
-      positiveEndChart_endSign_mul_endCoord hz, h] at h₁ h₂
-    exact sub_left_injective (h₁.trans h₂.symm)
+      positiveEndChart_endSign_mul_endCoord hz, h]
   · exact h
 
 /-- Near a point other than the center of the end `q`, the pre-glued pair of pants only depends on

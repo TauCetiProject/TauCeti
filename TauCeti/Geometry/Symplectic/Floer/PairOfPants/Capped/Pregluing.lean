@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Error
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Chart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck
 
 /-!
 # Pre-gluing PSS planes into the ends of a pair of pants
@@ -30,11 +31,11 @@ that its error is exponentially small in `L²`, for a symplectic vector space ta
   `TauCeti.Floer.preglueEnd`. A point of `S` lies beyond the height `0` of at most one end, so on
   each end it is the pair of pants pre-glued at that end alone
   (`TauCeti.Floer.preglueEnds_positiveEndChart`,
-  `TauCeti.Floer.preglueEnds_eventuallyEq_preglueEnd`): `u` up to the height `R - 1`, the orbit
-  on the neck `[R - 1, R + 1]`, and the translate `v_q(s - 2R, t)` beyond `R + 1`. It is `u`
-  wherever every signed longitudinal coordinate is at most `R - 1`
-  (`TauCeti.Floer.preglueEnds_of_forall_le`), and it is `Cⁿ` on `S` when its pieces are
-  (`TauCeti.Floer.contDiffOn_preglueEnds`).
+  `TauCeti.Floer.preglueEnds_eventuallyEq_preglueEnd`): `u` up to the height `R - 1`,
+  interpolating through the orbit `x_q` on the neck `[R - 1, R + 1]`, and the translate
+  `v_q(s - 2R, t)` beyond `R + 1`. It is `u` wherever every signed longitudinal coordinate is at
+  most `R - 1` (`TauCeti.Floer.preglueEnds_of_forall_le`), and it is `Cⁿ` on `S` when its pieces
+  are (`TauCeti.Floer.contDiffOn_preglueEnds`).
 * **The matching neck length.** In the positive end chart `φ'_q` translated by `L + 4`, the capped
   datum with neck length `L` is the datum of the negative PSS plane with Hamiltonian `H'_q` in its
   end coordinates (`TauCeti.Floer.perturbationPullback_positiveEndChart_add_cappedPerturbation`).
@@ -76,9 +77,6 @@ the Newton iteration correcting it to a solution, are not treated here.
 * `TauCeti.Floer.preglueEnds_comp_positiveEndChart_add_eventuallyEq`: beyond the neck of `q`, the
   pre-glued map read in the positive end chart translated by `2R` is `v q`.
 * `TauCeti.Floer.contDiffOn_preglueEnds`: the pre-glued map is smooth on `S`.
-* `isComplexLinearMap_perturbedFDeriv_cappedPerturbation_of_comp_positiveEndChart_add`, in the
-  namespace `TauCeti.SymplecticForm`: a map whose reading in the translated end chart solves the
-  equation of the PSS plane solves the capped Floer equation.
 * `TauCeti.SymplecticForm.exists_eventually_memLp_and_eLpNorm_floerOperator_preglueEnds_le`: the
   capped pre-gluing error is exponentially small in `L²`.
 
@@ -254,50 +252,6 @@ private theorem floerOperator_preglueEnds_eq_zero_of_forall_lt (ω : SymplecticF
         simp only [cappedPerturbation_eq_smul_pairOfPantsPerturbation hle, one_smul])]
   exact (ω.floerOperator_eq_zero_iff _ _ _ u z).1 (huF z hz)
 
-/-- **Capped solutions from the PSS plane pieces.** Let `w` be differentiable at the image of
-`y = (s, t)` with `s + L ≥ -2` under the positive end chart of `q` translated by `L + 4`. If the
-translated map `w ∘ φ'_q(· + (L + 4, 0))` solves at `y` the Floer equation of the negative PSS
-plane with Hamiltonian `H'_q = positiveEndHamiltonian H q`, read in the end coordinates of the
-plane, then `w` solves at the image of `y` the Floer equation of the capped perturbation with neck
-length `L`. This is the converse of the reading of capped solutions on the PSS plane pieces in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck`. -/
-theorem isComplexLinearMap_perturbedFDeriv_cappedPerturbation_of_comp_positiveEndChart_add
-    (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) {q : Puncture} {L : ℝ}
-    {J : AlmostComplexStructure V} {w : ℝ × ℝ → V} {y : ℝ × ℝ} (hy : -2 ≤ y.1 + L)
-    (hw : DifferentiableAt ℝ w (positiveEndChart q (y + (L + 4, 0))))
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
-      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
-      (PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I)
-      (fun y ↦ w (positiveEndChart q (y + (L + 4, 0)))) y : ℝ × ℝ →ₗ[ℝ] V)) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J (ω.perturbedFDeriv
-      (fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y 1)
-      (fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y Complex.I) w
-      (positiveEndChart q (y + (L + 4, 0))) : ℝ × ℝ →ₗ[ℝ] V) := by
-  have hψ := hasFDerivAt_positiveEndChart_add q (L + 4, 0) y
-  have hK := differentiableAt_cappedPerturbation_apply hH hHs 1 L
-    (positiveEndChart q (y + (L + 4, 0))) (w (positiveEndChart q (y + (L + 4, 0))))
-  have key := ω.perturbedFDeriv_perturbationPullback
-    (Ks := fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y 1)
-    (Kt := fun z y ↦ cappedPerturbation 1 L H (Complex.equivRealProdCLM.symm z) y Complex.I)
-    hψ.differentiableAt hw (hK 1) (hK Complex.I)
-  -- The pulled-back capped datum at `y` is the datum of the negative plane.
-  rw [ω.perturbedFDeriv_congr (Ks' := PSSPlane.negative.endComponent (positiveEndHamiltonian H q) 1)
-    (Kt' := PSSPlane.negative.endComponent (positiveEndHamiltonian H q) Complex.I) _
-    (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation (hH q) hy,
-      equivRealProdCLM_symm_stdComplexLineReal, one_mul])
-    (funext fun x ↦ by rw [perturbationPullback_positiveEndChart_add_cappedPerturbation (hH q) hy,
-      equivRealProdCLM_symm_stdComplexLineImag, one_mul])] at key
-  -- The derivative of the chart is a complex-linear surjection, along which complex linearity
-  -- descends.
-  have hsurj : Surjective (fderiv ℝ (positiveEndChart q) (y + (L + 4, 0)) : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) :=
-    ((Module.End.isUnit_iff _).1 ((LinearMap.isUnit_iff_isUnit_det _).2
-      (isUnit_iff_ne_zero.2 (det_fderiv_positiveEndChart_pos q _).ne'))).2
-  simp only [Function.comp_def] at key
-  rw [key, hψ.fderiv, ContinuousLinearMap.toLinearMap_comp] at h
-  exact (isComplexLinearMap_comp_iff_of_surjective
-    (isComplexLinearMap_fderiv_positiveEndChart q _) hsurj).1 h
-
 /-- **Beyond the necks the capped pre-gluing error vanishes.** At a point `z` of `S` with signed
 longitudinal coordinate `s_q > R + 1` on the end `q`, the pair of pants pre-glued at all three ends
 is near `z` the translate `v_q(s - 2R, t)` read through the positive end chart of `q`. Translated by
@@ -388,7 +342,7 @@ private theorem positiveEndChartScale_smul_floerOperator_preglueEnds (ω : Sympl
   have h := ω.floerOperator_comp_of_chart (contDiff_uncurry_positiveEndHamiltonian (hHs q))
     ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
     (isComplexLinearMap_fderiv_positiveEndChart q ζ) (fderiv_positiveEndChart_ne_zero q ζ) hJζ
-    (funext fun y ↦ by rw [hpull, stdComplexLineReal_eq, zero_mul]; rfl)
+    (funext fun y ↦ by rw [hpull, stdComplexLineReal_eq, zero_mul, Pi.zero_apply])
     (funext fun y ↦ by rw [hpull, stdComplexLineImag_eq, one_mul]) hwd
   rw [stdComplexLineReal_eq, hJζ] at h
   exact positiveEndChartScale_smul_eq_scaledEndError ω q h
