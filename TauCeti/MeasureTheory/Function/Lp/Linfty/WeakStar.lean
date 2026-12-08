@@ -20,8 +20,8 @@ coefficients of differential equations to a limit.
   `∫ₛ uᵢ → ∫ₛ v` on every set of finite measure and eventually `uᵢ ∈ [a, b]` almost everywhere,
   then `v ∈ [a, b]` almost everywhere.
 * **Weak-* times strong convergence**
-  (`MeasureTheory.tendsto_integral_mul_of_tendsto_eLpNorm_sub`): if `|uᵢ| ≤ C` eventually,
-  `∫ uᵢ g → ∫ v g` and `gᵢ → g` in `L¹`, then `∫ uᵢ gᵢ → ∫ v g`.
+  (`MeasureTheory.tendsto_integral_mul_of_tendsto_integral_mul_of_tendsto_eLpNorm`): if
+  `|uᵢ| ≤ C` eventually, `∫ uᵢ g → ∫ v g` and `gᵢ → g` in `L¹`, then `∫ uᵢ gᵢ → ∫ v g`.
 * **Compactness** (`MeasureTheory.exists_subseq_tendsto_integral_mul_of_ae_mem_Icc`): on a
   separable σ-finite measure space, a sequence of functions with values almost everywhere in
   `[a, b]` has a subsequence `u ∘ φ` and a limit `v` with values almost everywhere in `[a, b]`
@@ -96,8 +96,8 @@ theorem ae_mem_Icc_of_tendsto_setIntegral [SigmaFinite μ] {ι : Type*} {l : Fil
 almost everywhere and `∫ uᵢ g → ∫ v g` for one integrable `g`, then `∫ uᵢ gᵢ → ∫ v g` for every
 family `gᵢ → g` in `L¹`. For a fixed multiplier this is
 `MeasureTheory.tendsto_integral_mul_of_tendsto_eLpNorm`. -/
-theorem tendsto_integral_mul_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι}
-    {u : ι → α → ℝ} {v : α → ℝ} {C : ℝ}
+theorem tendsto_integral_mul_of_tendsto_integral_mul_of_tendsto_eLpNorm {ι : Type*}
+    {l : Filter ι} {u : ι → α → ℝ} {v : α → ℝ} {C : ℝ}
     (hu : ∀ᶠ i in l, AEStronglyMeasurable (u i) μ ∧ ∀ᵐ x ∂μ, |u i x| ≤ C)
     {g : ι → α → ℝ} {g₀ : α → ℝ} (hg₀ : Integrable g₀ μ)
     (hlim : Tendsto (fun i => ∫ x, u i x * g₀ x ∂μ) l (𝓝 (∫ x, v x * g₀ x ∂μ)))
@@ -157,8 +157,8 @@ theorem exists_subseq_tendsto_integral_mul_of_ae_mem_Icc [SigmaFinite μ] [IsSep
       integral_congr_ae ((Integrable.coeFn_toL1 hg).mono fun x hx => by simp only [hx])
     simpa only [hcongr] using hH (hg.toL1 g)
   refine ⟨H, φ, hφ, Lp.aestronglyMeasurable H, ?_, fun g g₀ hg₀ hg =>
-    tendsto_integral_mul_of_tendsto_eLpNorm_sub (Eventually.of_forall fun k => ⟨hu _, habs _⟩)
-      hg₀ (hweak g₀ hg₀) hg⟩
+    tendsto_integral_mul_of_tendsto_integral_mul_of_tendsto_eLpNorm
+      (Eventually.of_forall fun k => ⟨hu _, habs _⟩) hg₀ (hweak g₀ hg₀) hg⟩
   -- Testing against indicators of sets of finite measure keeps the interval bounds.
   refine ae_mem_Icc_of_tendsto_setIntegral (l := atTop) (u := fun k => u (φ k))
     (Eventually.of_forall fun k => ⟨hu _, hab _⟩)

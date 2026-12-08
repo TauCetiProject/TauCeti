@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.Dual.ClusterPt
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.UniformConvex
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Normed.Module.WeakDual.SeqCompact
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.PiL2
@@ -369,6 +370,29 @@ theorem integral_dualEquiv_symm_mul (hq_top : q ≠ ∞) (Λ : StrongDual 𝕜 (
     (f : Lp 𝕜 q μ) : ∫ x, (dualEquiv 𝕜 μ p q hq_top).symm Λ x * f x ∂μ = Λ f := by
   rw [← dualEquiv_apply hq_top, LinearIsometryEquiv.apply_symm_apply]
 
+open NNReal in
+/-- A function with `‖u‖_p ≤ C` gives a functional `ψ ↦ ∫ u ψ` on `Lᵠ` of norm at most `C`; when
+the bound fails, the zero functional still has norm at most `C`. -/
+private theorem exists_norm_le_and_apply_eq (hq_top : q ≠ ∞) (u : α → ℝ) (C : ℝ≥0) :
+    ∃ Λ : StrongDual ℝ (Lp ℝ q μ), ‖Λ‖ ≤ C ∧
+      (eLpNorm u p μ ≤ C → ∀ ψ : Lp ℝ q μ, Λ ψ = ∫ x, u x * ψ x ∂μ) := by
+  by_cases hu : eLpNorm u p μ ≤ C
+  · have hmem : MemLp u p μ := memLp_iff.2 (hu.trans_lt ENNReal.coe_lt_top)
+    refine ⟨dualEquiv ℝ μ p q hq_top (hmem.toLp u), ?_, fun _ ψ => ?_⟩
+    · rw [LinearIsometryEquiv.norm_map, Lp.norm_toLp]
+      exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg (by rwa [ENNReal.ofReal_coe_nnreal])
+    · rw [dualEquiv_apply]
+      exact integral_congr_ae (hmem.coeFn_toLp.mono fun x hx => by simp only [hx])
+  · exact ⟨0, by simp, fun h => absurd h hu⟩
+
+omit [SigmaFinite μ] [Fact (1 ≤ p)] in
+open NNReal in
+/-- The `Lᵖ` seminorm of an element of `Lᵖ` is bounded by any real bound on its norm. -/
+private theorem eLpNorm_le_of_norm_le {H : Lp ℝ p μ} {C : ℝ≥0} (hH : ‖H‖ ≤ C) :
+    eLpNorm H p μ ≤ C := by
+  rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top H), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal hH
+
 open Filter Topology NNReal in
 /-- Bounded families in `Lᵖ`, `1 < p ≤ ∞`, have weak-* limits along ultrafilters: if
 `‖u i‖_p ≤ C` eventually along an ultrafilter `U`, there is `H ∈ Lᵖ` with `‖H‖_p ≤ C` and
@@ -380,65 +404,37 @@ theorem exists_tendsto_integral_mul_of_eventually_eLpNorm_le {ι : Type*} (hq_to
     ∃ H : Lp ℝ p μ, eLpNorm H p μ ≤ C ∧ ∀ ψ : Lp ℝ q μ,
       Tendsto (fun i => ∫ x, u i x * ψ x ∂μ) U (𝓝 (∫ x, H x * ψ x ∂μ)) := by
   -- The functionals `ψ ↦ ∫ u i ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`.
-  let Λ : ι → StrongDual ℝ (Lp ℝ q μ) := fun i =>
-    if hi : eLpNorm (u i) p μ ≤ C then
-      dualEquiv ℝ μ p q hq_top (MemLp.toLp (u i) (memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)))
-    else 0
-  have hΛnorm (i : ι) : ‖Λ i‖ ≤ C := by
-    by_cases hi : eLpNorm (u i) p μ ≤ C
-    · simp only [Λ, hi, ↓reduceDIte, LinearIsometryEquiv.norm_map]
-      rw [Lp.norm_toLp]
-      exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg (by rwa [ENNReal.ofReal_coe_nnreal])
-    · simp [Λ, hi]
-  have hΛ : ∀ᶠ i in (U : Filter ι), ∀ ψ : Lp ℝ q μ, Λ i ψ = ∫ x, u i x * ψ x ∂μ := by
-    filter_upwards [hu] with i hi ψ
-    simp only [Λ, hi, ↓reduceDIte, dualEquiv_apply]
-    exact integral_congr_ae ((memLp_iff.2 (hi.trans_lt ENNReal.coe_lt_top)).coeFn_toLp.mono
-      fun x hx => by simp only [hx])
+  choose Λ hΛnorm hΛ using fun i => exists_norm_le_and_apply_eq (μ := μ) (p := p) hq_top (u i) C
   -- A weak-* limit, by Banach–Alaoglu, is integration against some `H ∈ Lᵖ`.
   obtain ⟨Λ₀, hΛ₀, hUΛ₀⟩ := U.exists_tendsto_toWeakDual Λ (Eventually.of_forall hΛnorm)
   set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm Λ₀
-  refine ⟨H, ?_, fun ψ => ?_⟩
-  · have h₁ : ‖H‖ ≤ C := by simpa [H] using hΛ₀
-    rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top H), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal h₁
-  · rw [integral_dualEquiv_symm_mul hq_top]
-    exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
-      (hΛ.mono fun i hi => hi ψ)
+  refine ⟨H, eLpNorm_le_of_norm_le (by simpa [H] using hΛ₀), fun ψ => ?_⟩
+  rw [integral_dualEquiv_symm_mul hq_top]
+  exact (((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hUΛ₀).congr'
+    (hu.mono fun i hi => hΛ i hi ψ)
 
 open Filter Topology NNReal in
 /-- **Sequential Banach–Alaoglu theorem for `(Lᵠ)⋆ = Lᵖ`.** On a separable σ-finite measure space,
 sequences bounded in `Lᵖ`, `1 < p ≤ ∞`, have weak-* convergent subsequences: if `‖u k‖_p ≤ C` for
 every `k`, there are a strictly increasing `φ` and `H ∈ Lᵖ` with `‖H‖_p ≤ C` and
 `∫ u (φ k) ψ → ∫ H ψ` for every `ψ` in the conjugate space `Lᵠ`, `q < ∞`. Separability of `μ`
-makes `Lᵠ` separable, so that the closed balls of its dual are weak-* sequentially compact. -/
+makes `Lᵠ` separable, so that `TauCeti.exists_strictMono_tendsto_apply_of_isSeparable` gives a
+pointwise convergent subsequence of the functionals `ψ ↦ ∫ u k ψ`. -/
 theorem exists_subseq_tendsto_integral_mul_of_eLpNorm_le [MeasureTheory.IsSeparable μ]
     (hq_top : q ≠ ∞) {u : ℕ → α → ℝ} (C : ℝ≥0) (hu : ∀ k, eLpNorm (u k) p μ ≤ C) :
     ∃ H : Lp ℝ p μ, ∃ φ : ℕ → ℕ, StrictMono φ ∧ eLpNorm H p μ ≤ C ∧ ∀ ψ : Lp ℝ q μ,
       Tendsto (fun k => ∫ x, u (φ k) x * ψ x ∂μ) atTop (𝓝 (∫ x, H x * ψ x ∂μ)) := by
   have : Fact (q ≠ ∞) := ⟨hq_top⟩
-  have hmem (k : ℕ) : MemLp (u k) p μ := memLp_iff.2 ((hu k).trans_lt ENNReal.coe_lt_top)
   -- The functionals `ψ ↦ ∫ u k ψ` lie in the ball of radius `C` of `(Lᵠ)⋆`.
-  let Λ : ℕ → StrongDual ℝ (Lp ℝ q μ) := fun k => dualEquiv ℝ μ p q hq_top ((hmem k).toLp (u k))
-  have hΛ (k : ℕ) (ψ : Lp ℝ q μ) : Λ k ψ = ∫ x, u k x * ψ x ∂μ := by
-    simp only [Λ, dualEquiv_apply]
-    exact integral_congr_ae ((hmem k).coeFn_toLp.mono fun x hx => by simp only [hx])
-  have hΛball (k : ℕ) : StrongDual.toWeakDual (Λ k) ∈
-      WeakDual.toStrongDual ⁻¹' Metric.closedBall (0 : StrongDual ℝ (Lp ℝ q μ)) C := by
-    simp only [Set.mem_preimage, StrongDual.toStrongDual_toWeakDual, mem_closedBall_zero_iff, Λ,
-      LinearIsometryEquiv.norm_map, Lp.norm_toLp]
-    exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg
-      (by rw [ENNReal.ofReal_coe_nnreal]; exact hu k)
-  -- A weak-* limit, by sequential Banach–Alaoglu, is integration against some `H ∈ Lᵖ`.
-  obtain ⟨Λ₀, hΛ₀, φ, hφ, hlim⟩ := WeakDual.isSeqCompact_closedBall ℝ (Lp ℝ q μ) 0 C hΛball
-  set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm (WeakDual.toStrongDual Λ₀)
-  refine ⟨H, φ, hφ, ?_, fun ψ => ?_⟩
-  · have h₁ : ‖H‖ ≤ C := by simpa [H] using hΛ₀
-    rw [← ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top H), ← Lp.norm_def, ← ENNReal.ofReal_coe_nnreal]
-    exact ENNReal.ofReal_le_ofReal h₁
-  · rw [integral_dualEquiv_symm_mul hq_top]
-    simp_rw [← hΛ]
-    exact ((WeakDual.continuous_eval continuous_id ψ).tendsto _).comp hlim
+  choose Λ hΛnorm hΛ using fun k => exists_norm_le_and_apply_eq (μ := μ) (p := p) hq_top (u k) C
+  -- `Lᵠ` is separable, so a subsequence converges pointwise to some `W = ∫ H ·`.
+  obtain ⟨φ, hφ, W, hW, hlim⟩ := TauCeti.exists_strictMono_tendsto_apply_of_isSeparable hΛnorm
+    (TopologicalSpace.isSeparable_univ_iff.2 inferInstance)
+  set H : Lp ℝ p μ := (dualEquiv ℝ μ p q hq_top).symm W
+  refine ⟨H, φ, hφ, eLpNorm_le_of_norm_le (by simpa [H] using hW), fun ψ => ?_⟩
+  rw [integral_dualEquiv_symm_mul hq_top]
+  simpa only [hΛ _ (hu _)] using
+    hlim ψ (Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_univ ψ)))
 
 /-- **Representation of functionals on `(Lᵠ)ᶥ`.** Let `b` be a finite orthonormal basis of a real
 inner product space `E`. A continuous functional `Λ` on `(Lᵠ)ᶥ` is `g ↦ ∑ᵢ ∫ ⟪H, bᵢ⟫ gᵢ` for a
