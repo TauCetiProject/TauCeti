@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.Apollonius
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -150,7 +151,9 @@ theorem heunLocal_eq_div_sub_one (hγ : ∀ n : ℕ, γ ≠ -n) {z : ℂ} (hz : 
   have hDeq := setOf_norm_lt_and_norm_div_sub_one_lt (min_le_left 1 ‖a‖) (min 1 ‖a / (a - 1)‖)
   have hDconv : Convex ℝ D := by
     rw [hD, hDeq]
-    exact (convex_ball 0 _).inter (convex_setOf_norm_sub_lt_mul_norm_sub (min_le_left _ _) 0 1)
+    exact (convex_ball 0 _).inter (by
+      simpa only [sub_zero] using
+        convex_setOf_norm_sub_lt_mul_norm_sub (E := ℂ) (min_le_left _ _) 0 1)
   have hDopen : IsOpen D := by
     rw [hD, hDeq]
     exact isOpen_ball.inter (isOpen_lt (by fun_prop) (by fun_prop))
