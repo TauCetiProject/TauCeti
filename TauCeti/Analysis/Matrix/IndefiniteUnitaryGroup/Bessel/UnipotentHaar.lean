@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.FreeEntries
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BesselInclusion
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.LevelDilation
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
@@ -65,9 +66,6 @@ on `U`. For `N = 1` and an s-finite left invariant measure `μ` on `G₁`, the m
 * `TauCeti.isHaarMeasure_besselU0Volume`, `TauCeti.isMulRightInvariant_besselU0Volume`,
   `TauCeti.isInvInvariant_besselU0Volume`: `μ⁰` is a left Haar measure that is right invariant and
   invariant under inversion.
-* `TauCeti.hasOrbitCutoff_unitaryGroupOf_splitGram_of_isClosed`: the action of a closed subgroup
-  of `G_N` on `G_N` by left multiplication has an orbit cutoff for every nonzero s-finite right
-  invariant measure finite on compact sets.
 * `TauCeti.hasOrbitCutoff_besselU0Volume`: the action of `U⁰` on `G_N` by left multiplication has
   an orbit cutoff for `μ⁰`.
 * `TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`,
@@ -113,40 +111,6 @@ public section
 open Matrix MeasureTheory Measure
 
 namespace TauCeti
-
-/-! ### Orbit cutoffs for closed subgroups of `G_N` -/
-
-section Cutoff
-
-variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
-
-/-- **Closed subgroups of `G_N` act with orbit cutoffs.** Let `H` be a closed subgroup of the
-unitary group `G_N` of the split form, for `N ≠ 0`, and `ν` a nonzero s-finite right invariant
-measure on `H`, finite on compact sets. Then the action of `H` on `G_N` by left multiplication has
-an orbit cutoff for `ν`: a measurable `β : G_N → ℝ≥0∞` with `∫⁻ h, β (h • y) ∂ν = 1` for every
-`y`. The action is proper, as `H` is closed in `G_N`, and `G_N` is σ-compact, being closed in the
-matrices. -/
-theorem hasOrbitCutoff_unitaryGroupOf_splitGram_of_isClosed
-    {H : Subgroup (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
-    [IsClosed (H : Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))]
-    [MeasurableSpace H] [BorelSpace H] (ν : Measure H) [SFinite ν] [ν.IsMulRightInvariant]
-    [IsFiniteMeasureOnCompacts ν] [NeZero ν]
-    [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
-    [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))] :
-    HasOrbitCutoff ν (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) := by
-  have hG := unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_splitGram ϱ (isUnit_middleGram (κ := κ) (NeZero.ne N).isUnit))
-  have := hG.sigmaCompactSpace
-  -- a cutoff for the Borel σ-algebra of `G_N` is measurable for any finer σ-algebra
-  have hb : @HasOrbitCutoff _ _ ν _ (borel (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
-      _ := by
-    let _ : MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) := borel _
-    have : BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) := ⟨rfl⟩
-    exact hasOrbitCutoff_of_properSMul
-  obtain ⟨β, hβ, hβ_one⟩ := hb.exists_isOrbitCutoff
-  exact ⟨β, hβ.mono OpensMeasurableSpace.borel_le le_rfl, hβ_one⟩
-
-end Cutoff
 
 section BesselU0
 
@@ -226,7 +190,7 @@ instance hasOrbitCutoff_besselU0Volume
     [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))] :
     HasOrbitCutoff (besselU0Volume ϱ κ N)
       (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-  hasOrbitCutoff_unitaryGroupOf_splitGram_of_isClosed _
+  Subgroup.hasOrbitCutoff_of_isClosed _
 
 end BesselU0
 
@@ -234,37 +198,8 @@ end BesselU0
 
 section BesselU
 
-variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
-
-/-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, is locally
-compact, being closed in the matrices. -/
-instance locallyCompactSpace_unitaryGroupOf_splitGram [NeZero N] :
-    LocallyCompactSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    (isUnit_splitGram ϱ (isUnit_middleGram (κ := κ) (NeZero.ne N).isUnit))).locallyCompactSpace
-
-/-- The unipotent Bessel group `U` is locally compact, being closed in `G_N`. -/
-instance locallyCompactSpace_besselU [NeZero N] :
-    LocallyCompactSpace (besselU ϱ (middleGram (κ := κ) N)) :=
-  (isClosed_besselU (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal.locallyCompactSpace
-
-variable (ϱ N) in
-/-- The embedding `ι` of `U(κ)` into `G_N` is continuous. -/
-@[fun_prop]
-theorem continuous_splitInclusion : Continuous (splitInclusion (κ := κ) ϱ N) := by
-  have h_mat : Continuous fun h : unitaryGroup κ ℂ ↦
-      ((splitInclusion ϱ N h : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by
-    simp only [coe_splitInclusion]
-    fun_prop
-  refine Topology.IsInducing.subtypeVal.continuous_iff.2 (Units.continuous_iff.2 ⟨h_mat, ?_⟩)
-  -- `ι(h)⁻¹ = ι(h⁻¹)`
-  refine (h_mat.comp continuous_inv).congr fun h ↦ ?_
-  rw [Function.comp_apply, map_inv]
-  -- the inverse in the subgroup `unitaryGroupOf` is the inverse in `GL`
-  rfl
-
-variable [NeZero N] [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
+variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
+  [MeasurableSpace (besselU ϱ (middleGram (κ := κ) N))]
   [BorelSpace (besselU ϱ (middleGram (κ := κ) N))]
   (ν : Measure (besselU ϱ (middleGram (κ := κ) N))) [ν.IsHaarMeasure]
 
@@ -299,25 +234,7 @@ instance isMulRightInvariant_of_isHaarMeasure_besselU : ν.IsMulRightInvariant :
     exists_levelDilation (ϱ := ϱ) (middleGram (κ := κ) N) (le_max_left 1 ‖mat u‖)
   have hT : ((max 1 ‖mat u‖ : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (one_pos.trans_le (le_max_left _ _)).ne'
-  have h_conj (v : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) (i j : BesselIndex ϱ κ) :
-      mat (d⁻¹ * v * d) i j =
-        ((max 1 ‖mat u‖ : ℝ) : ℂ) ^ ((splitLevel i : ℤ) - splitLevel j) * mat v i j := by
-    have h_mat : mat (d⁻¹ * v * d) = (((d : GL (BesselIndex ϱ κ) ℂ)⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
-        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) * mat v * (d : GL (BesselIndex ϱ κ) ℂ) := by
-      simp [mat]
-    rw [h_mat]
-    exact hd_entry _ i j
-  -- `d⁻¹ v d` agrees with `1` below the levels exactly when `v` does.
-  have hd : d ∈ Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) : Set _) := by
-    refine Subgroup.mem_normalizer_iff''.2 fun v ↦ ?_
-    simp only [mem_besselU_iff_forall_le]
-    refine forall₂_congr fun i j ↦ imp_congr_right fun hij ↦ ?_
-    -- the entries of `v` and `d⁻¹ v d` are those of their matrices `mat v` and `mat (d⁻¹ v d)`
-    change mat v i j = _ ↔ mat (d⁻¹ * v * d) i j = _
-    rw [h_conj]
-    rcases eq_or_ne i j with rfl | hne
-    · simp
-    · simp [one_apply_ne hne, zpow_ne_zero _ hT]
+  have hd := mem_normalizer_besselU_of_forall_inv_mul_mul_apply hT hd_entry
   refine ⟨d, hd, (Subgroup.mem_normalizer_iff''.1 hd u).1 hu, fun i j ↦ ?_⟩
   -- the entries of `d⁻¹ u d` are bounded by its norm
   have h_le : ‖mat u‖ / max 1 ‖mat u‖ ≤ 1 :=
@@ -360,7 +277,7 @@ instance hasOrbitCutoff_of_isHaarMeasure_besselU
     [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
     [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))] :
     HasOrbitCutoff ν (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
-  hasOrbitCutoff_unitaryGroupOf_splitGram_of_isClosed ν
+  Subgroup.hasOrbitCutoff_of_isClosed ν
 
 end BesselU
 
