@@ -24,7 +24,7 @@ For `m ≥ 1` the action on fibres is the **base** Galois set `TauCeti.WreathGal
 `i` has its image in the same fibre (`TauCeti.WreathGaloisSet.fst_val_apply`). For `m = 1`
 the base is the whole wreath Galois set (`TauCeti.WreathGaloisSet.baseEquiv`, since
 `S_1 ≀ S_n = S_n`), and for `n = 1` so is the action on the only fibre
-(`TauCeti.WreathGaloisSet.fibreEquiv`, since `S_m ≀ S_1 = S_m`).
+(`TauCeti.WreathGaloisSet.fiberEquiv`, since `S_m ≀ S_1 = S_m`).
 
 Only a field structure on `K` is needed here; valuations enter when assigning the counting
 function of these actions.
@@ -110,6 +110,14 @@ section Base
 
 variable [NeZero m]
 
+/-- If `σ * τ = 1`, following `τ` and then `σ` on fibres returns every fibre to itself. -/
+private theorem fst_val_apply_fst_val_apply (ρ : WreathGaloisSet K m n)
+    {σ τ : Gal(SeparableClosure K/K)} (h : σ * τ = 1) (i : Fin n) :
+    (ρ.val σ ((ρ.val τ (i, 0)).1, 0)).1 = i := by
+  rw [ρ.fst_val_apply_eq σ (x := ((ρ.val τ (i, 0)).1, 0)) (y := ρ.val τ (i, 0)) rfl,
+    ← Equiv.Perm.mul_apply, ← map_mul, h]
+  simp
+
 /-- The **base** of a wreath Galois set: the Galois set of size `n` by which it permutes the
 fibres, sending `i` to the first coordinate of the image of `(i, 0)`. Its kernel contains the
 kernel of the wreath Galois set, so it is open. -/
@@ -118,17 +126,8 @@ def base (ρ : WreathGaloisSet K m n) : GaloisSet K n where
     { toFun σ :=
         { toFun i := (ρ.val σ (i, 0)).1
           invFun i := (ρ.val σ⁻¹ (i, 0)).1
-          left_inv i := by
-            dsimp only
-            refine (ρ.fst_val_apply_eq σ⁻¹ (x := ((ρ.val σ (i, 0)).1, 0))
-              (y := ρ.val σ (i, 0)) rfl).trans ?_
-            rw [← Equiv.Perm.mul_apply, ← map_mul, inv_mul_cancel, map_one, Equiv.Perm.one_apply]
-          right_inv i := by
-            dsimp only
-            refine (ρ.fst_val_apply_eq σ (x := ((ρ.val σ⁻¹ (i, 0)).1, 0))
-              (y := ρ.val σ⁻¹ (i, 0)) rfl).trans ?_
-            rw [← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one,
-              Equiv.Perm.one_apply] }
+          left_inv := ρ.fst_val_apply_fst_val_apply (inv_mul_cancel σ)
+          right_inv := ρ.fst_val_apply_fst_val_apply (mul_inv_cancel σ) }
       map_one' := Equiv.ext fun i ↦ by simp
       map_mul' σ τ := Equiv.ext fun i ↦ by
         simp only [map_mul, Equiv.Perm.mul_apply, Equiv.coe_fn_mk]
@@ -195,7 +194,7 @@ theorem base_baseEquiv_symm (τ : GaloisSet K n) : (baseEquiv.symm τ).base = τ
 
 /-- For `n = 1` there is a single fibre and `S_m ≀ S_1 = S_m`: a wreath Galois set is its action
 on that fibre, and every Galois set of size `m` arises. -/
-def fibreEquiv : WreathGaloisSet K m 1 ≃ GaloisSet K m where
+def fiberEquiv : WreathGaloisSet K m 1 ≃ GaloisSet K m where
   toFun ρ :=
     ⟨(Equiv.uniqueProd (Fin m) (Fin 1)).permCongrHom.toMonoidHom.comp ρ.val, by
       rw [MonoidHom.ker_comp_of_injective _ _ (MulEquiv.injective _)]
@@ -215,17 +214,17 @@ def fibreEquiv : WreathGaloisSet K m 1 ≃ GaloisSet K m where
 /-- The Galois set corresponding to a wreath Galois set with `n = 1` is its action on the second
 coordinate. -/
 @[simp]
-theorem fibreEquiv_val_apply (ρ : WreathGaloisSet K m 1) (σ : Gal(SeparableClosure K/K))
-    (j : Fin m) : (fibreEquiv ρ).val σ j = (ρ.val σ (0, j)).2 := by
-  simp [fibreEquiv, Equiv.permCongr_apply, Subsingleton.elim default (0 : Fin 1)]
+theorem fiberEquiv_val_apply (ρ : WreathGaloisSet K m 1) (σ : Gal(SeparableClosure K/K))
+    (j : Fin m) : (fiberEquiv ρ).val σ j = (ρ.val σ (0, j)).2 := by
+  simp [fiberEquiv, Equiv.permCongr_apply, Subsingleton.elim default (0 : Fin 1)]
 
 /-- The wreath Galois set with `n = 1` corresponding to a Galois set acts on the second
 coordinate. -/
 @[simp]
-theorem fibreEquiv_symm_val_apply (τ : GaloisSet K m) (σ : Gal(SeparableClosure K/K))
-    (x : Fin 1 × Fin m) : (fibreEquiv.symm τ).val σ x = (x.1, τ.val σ x.2) := by
+theorem fiberEquiv_symm_val_apply (τ : GaloisSet K m) (σ : Gal(SeparableClosure K/K))
+    (x : Fin 1 × Fin m) : (fiberEquiv.symm τ).val σ x = (x.1, τ.val σ x.2) := by
   refine Prod.ext (Subsingleton.elim _ _) ?_
-  simp [fibreEquiv, Equiv.permCongr_apply]
+  simp [fiberEquiv, Equiv.permCongr_apply]
 
 end WreathGaloisSet
 

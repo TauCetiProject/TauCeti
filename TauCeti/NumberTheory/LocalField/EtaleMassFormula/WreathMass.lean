@@ -96,11 +96,11 @@ theorem discriminantExponent_eq_base (ρ : WreathGaloisSet K 1 n) :
     fun σ x ↦ fst_val_apply ρ σ x
 
 /-- For `n = 1`, `Prod.snd` identifies the action with the action on the only fibre, so the
-discriminant exponent is that of `fibreEquiv ρ`. -/
-theorem discriminantExponent_eq_fibreEquiv (ρ : WreathGaloisSet K m 1) :
-    ρ.discriminantExponent = (fibreEquiv ρ).discriminantExponent := by
+discriminant exponent is that of `fiberEquiv ρ`. -/
+theorem discriminantExponent_eq_fiberEquiv (ρ : WreathGaloisSet K m 1) :
+    ρ.discriminantExponent = (fiberEquiv ρ).discriminantExponent := by
   let := ρ.mulAction
-  let := (fibreEquiv ρ).mulAction
+  let := (fiberEquiv ρ).mulAction
   rw [discriminantExponent_def, GaloisSet.discriminantExponent_def]
   refine orbitDiscriminantExponent_eq_of_equiv K (Equiv.uniqueProd (Fin m) (Fin 1))
     fun σ ⟨i, j⟩ ↦ ?_
@@ -134,21 +134,21 @@ end WreathGaloisSet
 base. -/
 theorem WreathGaloisSet.conductor_eq_base (ρ : WreathGaloisSet K 1 n) :
     ρ.conductor = ρ.base.discriminantExponent := by
-  rw [conductor_def, discriminantExponent_eq_base, Nat.sub_self, zero_mul, Nat.sub_zero]
+  simp [conductor_def, discriminantExponent_eq_base]
 
 /-- For `n = 1` the base has weight zero, so the counting function of a wreath Galois set is the
 discriminant exponent of its action on the only fibre. -/
-theorem WreathGaloisSet.conductor_eq_fibreEquiv [NeZero m] (ρ : WreathGaloisSet K m 1) :
-    ρ.conductor = (fibreEquiv ρ).discriminantExponent := by
-  rw [conductor_def, discriminantExponent_eq_fibreEquiv,
-    GaloisSet.discriminantExponent_of_subsingleton ρ.base, mul_zero, Nat.sub_zero]
+theorem WreathGaloisSet.conductor_eq_fiberEquiv [NeZero m] (ρ : WreathGaloisSet K m 1) :
+    ρ.conductor = (fiberEquiv ρ).discriminantExponent := by
+  simp [conductor_def, discriminantExponent_eq_fiberEquiv]
 
 variable (K) in
 /-- The **wreath mass** `W_{m,n}(K) = (1 / ((m!)^n n!)) ∑_ρ q ^ (-c(ρ))` of a nonarchimedean local
 field `K`, summed over the wreath Galois sets for `S_m ≀ S_n`, where `q` is the residue cardinality
-of `K` and `c` the counting function. This is Kedlaya's total mass of `(K, S_m ≀ S_n)`
-([Kedlaya 2007, Def. 2.2]), which divides by the order `(m!)^n n!` of the group; [Wood 2008] does
-not divide. -/
+of `K` and `c` Wood's counting function. It uses Kedlaya's normalization
+([Kedlaya 2007, Def. 2.2]), dividing by the order `|S_m ≀ S_n| = (m!)^n n!` of the group, which
+[Wood 2008] does not divide by. Since `c` is an Artin conductor only for `m = 2`, it agrees with
+Kedlaya's total mass of `(K, W(B_n))` for `m = 2` ([Kedlaya 2007, Lemma 8.4]). -/
 def wreathMass (m n : ℕ) [NeZero m] : ℝ≥0∞ :=
   ((m.factorial : ℝ≥0∞) ^ n * n.factorial)⁻¹ *
     ∑' ρ : WreathGaloisSet K m n, 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.conductor
@@ -174,8 +174,7 @@ variable (K) in
 wreath mass for `m = 1` is the étale mass, `W_{1,n}(K) = M_n(K)`. -/
 @[simp]
 theorem wreathMass_one_left (n : ℕ) : wreathMass K 1 n = etaleMass K n := by
-  rw [wreathMass_def, etaleMass_def, Nat.factorial_one, Nat.cast_one, one_pow, one_mul,
-    ← WreathGaloisSet.baseEquiv.tsum_eq]
+  rw [wreathMass_def, etaleMass_def, ← WreathGaloisSet.baseEquiv.tsum_eq]
   simp [WreathGaloisSet.conductor_eq_base]
 
 variable (K) in
@@ -183,8 +182,7 @@ variable (K) in
 wreath mass for `n = 1` is the étale mass, `W_{m,1}(K) = M_m(K)`. -/
 @[simp]
 theorem wreathMass_one_right (m : ℕ) [NeZero m] : wreathMass K m 1 = etaleMass K m := by
-  rw [wreathMass_def, etaleMass_def, pow_one, Nat.factorial_one, Nat.cast_one, mul_one,
-    ← WreathGaloisSet.fibreEquiv.tsum_eq]
-  simp [WreathGaloisSet.conductor_eq_fibreEquiv]
+  rw [wreathMass_def, etaleMass_def, ← WreathGaloisSet.fiberEquiv.tsum_eq]
+  simp [WreathGaloisSet.conductor_eq_fiberEquiv]
 
 end TauCeti
