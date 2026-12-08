@@ -141,7 +141,7 @@ theorem ringClassArtinEquiv_picClass_smul (J : integralIdealsPrimeTo O.conductor
       O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨ha,
         top_le_iff.mp (hcop ▸ sup_le_sup_right Ideal.mul_le_right _)⟩
     have h1 : (⟨p * a, hI⟩ : integralIdealsPrimeTo O.conductorModulus) = ⟨p, hp'⟩ * ⟨a, ha'⟩ :=
-      rfl
+      (Submonoid.mk_mul_mk _ _ _ hp' ha').symm
     have h2 : (⟨σ • (p * a), O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ ⟨_, hI⟩⟩ :
         integralIdealsPrimeTo O.conductorModulus) =
           ⟨σ • p, O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ ⟨p, hp'⟩⟩ *
