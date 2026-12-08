@@ -320,6 +320,17 @@ private theorem ofSigmaFamily_fst_apply (F : ∀ k, Σ s, Path (a s) (b k))
     (hF : Function.Bijective fun k ↦ (F k).1) (k : ι) : (ofSigmaFamily F hF).1 k = (F k).1 :=
   rfl
 
+/-- The paths of `ofSigmaFamily F hF` are those of `F`, so the weights agree. This is the
+second-component apply lemma in the form used below. A bare `(ofSigmaFamily F hF).2 k = (F k).2`
+is no use to `rw` or `simp`: the types of its sides agree only definitionally (through the sources
+`(ofSigmaFamily F hF).1 k` and `(F k).1`), so rewriting under `Path.weight` leaves a term that is
+not type-correct. -/
+private theorem prod_weight_ofSigmaFamily [Fintype ι] [CommMonoid R]
+    (w : ∀ {x y : V}, (x ⟶ y) → R) (F : ∀ k, Σ s, Path (a s) (b k))
+    (hF : Function.Bijective fun k ↦ (F k).1) :
+    ∏ k, ((ofSigmaFamily F hF).2 k).weight w = ∏ k, (F k).2.weight w :=
+  rfl
+
 private theorem ofSigmaFamily_toSigmaFamily (x : Σ σ : Perm ι, ∀ k, Path (a (σ k)) (b k))
     (hx : Function.Bijective fun k ↦ (toSigmaFamily x k).1) :
     ofSigmaFamily (toSigmaFamily x) hx = x :=
@@ -340,7 +351,8 @@ private theorem sum_sign_smul_prod_weight_eq_zero [CommRing R] [Fintype ι] [Lin
       x ∈ univ.sigma (fun σ : Perm ι ↦ {P : ∀ k, Path (a (σ k)) (b k) | ¬IsVertexDisjoint P}) ↔
         ¬Pairwise fun k l ↦ (toSigmaFamily x k).2.vertices.Disjoint
           (toSigmaFamily x l).2.vertices := by
-    simp only [mem_sigma, mem_univ, mem_filter, true_and, isVertexDisjoint_iff, toSigmaFamily]
+    simp only [mem_sigma, mem_univ, mem_filter, true_and, isVertexDisjoint_iff,
+      toSigmaFamily_apply]
   have hbij (x : Σ σ : Perm ι, ∀ k, Path (a (σ k)) (b k))
       (hx : ¬Pairwise fun k l ↦ (toSigmaFamily x k).2.vertices.Disjoint
         (toSigmaFamily x l).2.vertices) :
@@ -355,8 +367,7 @@ private theorem sum_sign_smul_prod_weight_eq_zero [CommRing R] [Fintype ι] [Lin
     have hσ : (ofSigmaFamily _ (hbij x ((hmem x).1 hx))).1 = x.1 * swap i j :=
       Equiv.ext fun k ↦ by simpa [Perm.mul_apply] using congrFun hsrc k
     have hw := hE.prod_weight w
-    simp only [ofSigmaFamily] at hσ hw ⊢
-    rw [hw, hσ]
+    rw [prod_weight_ofSigmaFamily, hw, hσ]
     simp [Perm.sign_mul, Perm.sign_swap hij]
   · intro x hx _ hfix
     obtain ⟨i, j, hij, hsrc⟩ := (isExchange_exchange (toSigmaFamily x) ((hmem x).1 hx)).exists_swap
