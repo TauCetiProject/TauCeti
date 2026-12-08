@@ -44,6 +44,8 @@ depends on the number `d` of bits in which `x` and `y` differ.
 
 ## Main results
 
+* `TauCeti.mixer_apply_eq_ite`, `TauCeti.mixer_apply_self`: the mixer is the adjacency matrix of
+  the hypercube, with zero diagonal.
 * `TauCeti.mixer_mulVec_mixerEigenbasis`, `TauCeti.hasEigenvector_mixer`: the vector of `S` is an
   eigenvector with eigenvalue `n - 2 |S|`.
 * `TauCeti.star_mixerEigenbasis_dotProduct`: the eigenbasis is orthogonal.
@@ -113,23 +115,32 @@ theorem mixer_mulVec (v : (ι → Bool) → ℂ) : mixer ι *ᵥ v = fun x ↦ �
 theorem mixer_apply (x y : ι → Bool) : mixer ι x y = #{i | bitFlip i x = y} := by
   simp [mixer_def, Matrix.sum_apply, pauliX_apply]
 
+/-- The entry of the mixer at `(x, y)` is `1` when `x` and `y` differ in exactly one bit and `0`
+otherwise: the mixer is the adjacency matrix of the hypercube. -/
+theorem mixer_apply_eq_ite (x y : ι → Bool) :
+    mixer ι x y = if #{i | x i ≠ y i} = 1 then 1 else 0 := by
+  have h (i : ι) : bitFlip i x = y ↔ ({j | x j ≠ y j} : Finset ι) = {i} := by
+    simp only [funext_iff, Finset.ext_iff, bitFlip_apply, Function.update_apply, mem_filter,
+      mem_univ, true_and, mem_singleton]
+    refine forall_congr' fun j ↦ ?_
+    rcases eq_or_ne j i with rfl | hj <;> cases x j <;> cases y j <;> simp [*]
+  rw [mixer_apply, filter_congr fun i _ ↦ h i]
+  split_ifs with hd
+  · obtain ⟨k, hk⟩ := card_eq_one.mp hd
+    simp [hk, filter_eq]
+  · simp only [Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff, mem_univ, true_implies]
+    exact fun i hi ↦ hd (by rw [hi, card_singleton])
+
+/-- The mixer has zero diagonal. -/
+@[simp]
+theorem mixer_apply_self (x : ι → Bool) : mixer ι x x = 0 := by
+  simp [mixer_apply_eq_ite]
+
 /-- The mixer is Hermitian. -/
 theorem isHermitian_mixer : (mixer ι).IsHermitian := by
   simp only [IsHermitian, mixer_def, conjTranspose_sum, (isHermitian_pauliX _).eq]
 
 /-! ### The eigenbasis -/
-
-omit [Fintype ι] in
-/-- Flipping bit `i` multiplies the product of the spins over `S` by `-1` if `i ∈ S`, and leaves
-it unchanged otherwise. -/
-private theorem prod_spin_bitFlip (S : Finset ι) (i : ι) (x : ι → Bool) :
-    ∏ j ∈ S, (spin (bitFlip i x) j : ℂ) = (if i ∈ S then -1 else 1) * ∏ j ∈ S, (spin x j : ℂ) := by
-  by_cases hi : i ∈ S
-  · rw [← mul_prod_erase S _ hi, ← mul_prod_erase S _ hi, spin_bitFlip_self,
-      prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_erase hj)]]
-    simp [hi]
-  · simp only [hi, ↓reduceIte, one_mul]
-    exact prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_of_not_mem hj hi)]
 
 /-- Summing `-c` over the qubits of `S` and `c` over the others gives `(n - 2 |S|) c`. -/
 private theorem sum_ite_mem_neg (S : Finset ι) (c : ℂ) :
@@ -199,8 +210,10 @@ theorem mixer_mulVec_mixerEigenbasis (S : Finset ι) :
     mixer ι *ᵥ mixerEigenbasis ι S =
       ((Fintype.card ι : ℂ) - 2 * #S) • mixerEigenbasis ι S := by
   ext x
-  simp only [mixer_mulVec, mixerEigenbasis_apply, prod_spin_bitFlip, ← sum_mul, Pi.smul_apply,
-    smul_eq_mul]
+  have h (i : ι) : ∏ j ∈ S, (spin (bitFlip i x) j : ℂ) =
+      (if i ∈ S then -1 else 1) * ∏ j ∈ S, (spin x j : ℂ) := by
+    simpa [apply_ite] using congr(($(prod_spin_bitFlip S i x) : ℂ))
+  simp only [mixer_mulVec, mixerEigenbasis_apply, h, ← sum_mul, Pi.smul_apply, smul_eq_mul]
   rw [sum_ite_mem_neg S 1, mul_one]
 
 private theorem mulVecLin_mixer_mixerEigenbasis (S : Finset ι) :
