@@ -36,7 +36,7 @@ with the tube and along maps of the ambient space, using no smooth structure.
 
   If moreover `ĝ` covers a map `g' : B' → B` of the bases, the Gysin maps satisfy
 
-  `g^* i_!(a) = i'_!(g'^* a)` for the Thom class `ĝ^* u` of `E'`
+  `g^* i_!(a) = i'_!(g'^* a)`, where `i'_!` is the Gysin map of the pulled-back class `ĝ^* u`
   (`TauCeti.singularCohomologyMap_tubeGysinMap_of_comp_eq`).
 
   This is the form in which tubes enter the transverse base change formula of Gysin maps: for a
@@ -113,14 +113,15 @@ theorem mapsTo_zeroSectionCompl_of_comp_eq (hΦf : ∀ b, Φ (zeroSection F E b)
   subst hx
   exact hv' ⟨b, (hΦf b).symm⟩
 
-/-- The map of pairs of a tube is the map of pairs induced by the tube. -/
-private theorem tubePairMap_eq_ofSubsetMap (hΦ : Function.Injective Φ)
-    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) :
-    tubePairMap F E Φ hΦ hΦf = TopPair.ofSubsetMap (X := TopCat.of (TotalSpace F E))
-      (Y := TopCat.of X) (TopCat.ofHom Φ) (mapsTo_zeroSectionCompl_compl_range hΦ hΦf) :=
-  TopPair.hom_ext_of_fst _ (by
-    rw [tubePairMap_fst, TopPair.ofSubsetMap_fst]
-    exact TopCat.ext fun v ↦ tubeHom_apply F E v)
+/-- A homotopy through injective maps restricting to `f` on the zero section carries, at every
+time, the nonzero vectors off `f(B)`. -/
+private theorem homotopy_apply_notMem_range {Φ₀ Φ₁ : C(TotalSpace F E, X)} (H : Φ₀.Homotopy Φ₁)
+    (hH : ∀ t, Function.Injective (H.curry t)) (hHf : ∀ t b, H (t, zeroSection F E b) = f b)
+    (t : unitInterval) {v : TotalSpace F E} (hv : v ∈ zeroSectionCompl F E) :
+    H (t, v) ∉ range f := by
+  rw [← ContinuousMap.Homotopy.curry_apply]
+  exact mapsTo_zeroSectionCompl_compl_range (hH t)
+    (fun b ↦ (H.curry_apply t _).trans (hHf t b)) hv
 
 end Pair
 
@@ -163,7 +164,7 @@ theorem tubeExtension_eq_of_homotopy_of_injective (hΦ₀ : IsOpenEmbedding Φ�
     (n : ℕ) :
     tubeExtension R k M F E hΦ₀ hΦ₀f hf n = tubeExtension R k M F E hΦ₁ hΦ₁f hf n :=
   tubeExtension_eq_of_homotopy R k M hΦ₀ hΦ₀f hΦ₁ hΦ₁f hf H
-    (fun t _ hv ↦ mapsTo_zeroSectionCompl_compl_range (Φ := H.curry t) (hH t) (hHf t) hv) n
+    (fun t _ ↦ homotopy_apply_notMem_range H hH hHf t) n
 
 end Homotopy
 
@@ -293,11 +294,11 @@ theorem tubeExtension_eq_of_comp_eq {Φ' : C(TotalSpace F' E', X)} {f' : C(B', X
       tubeExtension R k M F' E' hΦ' hΦ'f' hf' n
         (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ĝ)
           (mapsTo_zeroSectionCompl_of_comp_eq (g := ContinuousMap.id X) hΦf hΦ'.injective hΦ'f'
-            (fun _ hy hx ↦ hy (hff' hx)) hΦĝ)) n u) := by
+            (fun _ hy hx ↦ hy (hff' hx)) (hΦĝ.trans (ContinuousMap.id_comp _).symm))) n u) := by
   rw [← singularCohomologyMap_tubeExtension_of_comp_eq R k M hΦ hΦf hf hΦ' hΦ'f' hf'
-    (g := ContinuousMap.id X) (fun _ hy hx ↦ hy (hff' hx)) hΦĝ u, TopCat.ofHom_id,
-    TopCat.singularCohomologyMap_id]
-  rfl
+    (g := ContinuousMap.id X) (fun _ hy hx ↦ hy (hff' hx))
+    (hΦĝ.trans (ContinuousMap.id_comp _).symm) u, TopCat.ofHom_id,
+    TopCat.singularCohomologyMap_id, CategoryTheory.id_apply]
 
 end BaseChange
 
@@ -336,7 +337,7 @@ theorem tubeGysinMap_eq_of_homotopy_of_injective (hΦ₀ : IsOpenEmbedding Φ₀
     (n p m : ℕ) (h : p + n = m) :
     tubeGysinMap F E M hΦ₀ hΦ₀f hf n p m h = tubeGysinMap F E M hΦ₁ hΦ₁f hf n p m h :=
   tubeGysinMap_eq_of_homotopy hΦ₀ hΦ₀f hΦ₁ hΦ₁f hf H
-    (fun t _ hv ↦ mapsTo_zeroSectionCompl_compl_range (Φ := H.curry t) (hH t) (hHf t) hv) n p m h
+    (fun t _ ↦ homotopy_apply_notMem_range H hH hHf t) n p m h
 
 end Homotopy
 

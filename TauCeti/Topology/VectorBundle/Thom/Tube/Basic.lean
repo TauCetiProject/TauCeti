@@ -139,6 +139,13 @@ theorem tubePairMap_fst (hΦ : Function.Injective Φ) (hΦf : ∀ b, Φ (zeroSec
     TopPair.Hom.fst (tubePairMap F E Φ hΦ hΦf) = tubeHom F E Φ :=
   TopPair.ofSubsetMap_fst _ _
 
+/-- The map of pairs of a tube is the map of pairs induced by the tube. -/
+theorem tubePairMap_eq_ofSubsetMap (hΦ : Function.Injective Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) :
+    tubePairMap F E Φ hΦ hΦf = TopPair.ofSubsetMap (X := TopCat.of (TotalSpace F E))
+      (Y := TopCat.of X) (TopCat.ofHom Φ) (mapsTo_zeroSectionCompl_compl_range hΦ hΦf) :=
+  (rfl)
+
 /-- **Excision onto a tube.** For an open embedding `Φ : E → X` restricting on the zero section
 to a map `f` with closed image, the map of pairs `(E, E₀) ⟶ (X, X ∖ f(B))` induces isomorphisms
 on relative singular cohomology. -/
