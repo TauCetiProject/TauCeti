@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.Index
 public import TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Section
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Index
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Index
+
+import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 
 /-!
 # The index along the homotopy from the Atiyah–Hitchin–Singer operator to `δ_ω`
@@ -48,11 +51,29 @@ complexified (`ContMDiffSection.complexifyLinearMap`), acting on the sections of
   (`TauCeti.SeibergWitten.index_deformationHomotopySection`). In particular `δ_ω` and `δ₀` have the
   same index.
 
+With the index `b₁ - b₀ - b₂⁺` of `δ₀`
+(`TauCeti.SeibergWitten.index_asdDeformationOperator`), every `δ_t` on smooth forms has index
+`b₁ - b₀ - b₂⁺` (`TauCeti.SeibergWitten.index_deformationHomotopy`), and so does Taubes's
+operator `δ_ω` (`TauCeti.SeibergWitten.index_complexDeformationOperator`). Since `δ_ω` is
+complex linear, its kernel and cokernel are complex vector spaces, and its index is even
+(`TauCeti.IsComplexLinearMap.even_index`). Hence on a closed four-manifold carrying an almost
+complex structure compatible with the metric and the orientation, the index of `δ₀` is even
+(`TauCeti.SeibergWitten.even_index_asdDeformationOperator`): on a connected such manifold
+`1 - b₁ + b₂⁺` is even
+(`TauCeti.SeibergWitten.even_one_sub_finrank_deRhamCohomology_one_add_finrank`), the parity that
+makes `(1 - b₁ + b₂⁺) / 2` the exponent of the sign of charge conjugation.
+
 ## Main results
 
 * `TauCeti.SeibergWitten.isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopySection`:
   every complexified `δ_t` is an elliptic classical pseudodifferential operator of order `1`.
 * `TauCeti.SeibergWitten.index_deformationHomotopySection`: the index of `δ_t` is the index of `δ₀`.
+* `TauCeti.SeibergWitten.index_deformationHomotopy`,
+  `TauCeti.SeibergWitten.index_complexDeformationOperator`: the index of `δ_t` and of `δ_ω` on
+  smooth forms is `b₁ - b₀ - b₂⁺`.
+* `TauCeti.SeibergWitten.even_index_asdDeformationOperator`,
+  `TauCeti.SeibergWitten.even_one_sub_finrank_deRhamCohomology_one_add_finrank`: the index of `δ₀`
+  is even, and `1 - b₁ + b₂⁺` is even on a connected manifold.
 
 ## References
 
@@ -144,6 +165,59 @@ theorem index_deformationHomotopySection [CompactSpace M] (t : ℝ) :
     (deformationHomotopySection o J hJo t).index = (asdDeformationSection o).index := by
   have h := index_complexifyLinearMap_deformationHomotopySection o J hJo t
   simpa using h
+
+/-! ### The index in terms of Betti numbers -/
+
+/-- **The index of `δ_t` is `b₁ - b₀ - b₂⁺`.** On a closed oriented Riemannian four-manifold with a
+compatible almost complex structure, every operator `δ_t = (1 - t) δ₀ + t δ_ω` on smooth forms has
+index the first Betti number minus the zeroth Betti number minus the dimension of the space of
+harmonic self-dual two-forms. -/
+theorem index_deformationHomotopy [CompactSpace M] (t : ℝ) :
+    (deformationHomotopy o J hJo t).index =
+      finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) -
+        finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) -
+        finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
+          (SmoothForm.selfDualForms o).subtype) := by
+  have h : deformationHomotopySection o J hJo t =
+      deformationOperatorSection o (deformationHomotopy o J hJo t) :=
+    LinearMap.ext fun s ↦ by simp
+  rw [← index_deformationOperatorSection o, ← h, index_deformationHomotopySection,
+    index_asdDeformationSection]
+
+/-- **The index of `δ_ω` is `b₁ - b₀ - b₂⁺`.** On a closed oriented Riemannian four-manifold with a
+compatible almost complex structure, Taubes's complex-linear operator `δ_ω` on smooth forms has the
+index `b₁ - b₀ - b₂⁺` of `δ₀`. -/
+theorem index_complexDeformationOperator [CompactSpace M] :
+    (complexDeformationOperator o J hJo).index =
+      finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) -
+        finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 0) -
+        finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
+          (SmoothForm.selfDualForms o).subtype) := by
+  rw [← deformationHomotopy_one o J hJo, index_deformationHomotopy]
+
+include J hJo in
+/-- **The index of `δ₀` is even** on a closed oriented Riemannian four-manifold carrying an almost
+complex structure compatible with the metric and the orientation: it is the index of the
+complex-linear operator `δ_ω`, whose kernel and cokernel are complex vector spaces. -/
+theorem even_index_asdDeformationOperator [CompactSpace M] :
+    Even (asdDeformationOperator o).index := by
+  have h := (isComplexLinearMap_complexDeformationOperator o J hJo).even_index
+  rwa [index_complexDeformationOperator, ← index_asdDeformationOperator] at h
+
+include J hJo in
+/-- **`1 - b₁ + b₂⁺` is even** on a closed connected oriented Riemannian four-manifold carrying an
+almost complex structure compatible with the metric and the orientation, where `b₂⁺` is the
+dimension of the space of harmonic self-dual two-forms. -/
+theorem even_one_sub_finrank_deRhamCohomology_one_add_finrank [CompactSpace M]
+    [ConnectedSpace M] :
+    Even (1 - finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M 1) +
+      finrank ℝ ((harmonicForms o (show 2 + 2 = 2 + 2 from rfl)).comap
+        (SmoothForm.selfDualForms o).subtype) : ℤ) := by
+  have h := even_index_asdDeformationOperator o J hJo
+  rw [index_asdDeformationOperator, finrank_deRhamCohomology_zero, Nat.cast_one] at h
+  -- `1 - b₁ + b₂⁺` is minus the index `b₁ - 1 - b₂⁺`.
+  convert h.neg using 1
+  ring
 
 end SeibergWitten
 
