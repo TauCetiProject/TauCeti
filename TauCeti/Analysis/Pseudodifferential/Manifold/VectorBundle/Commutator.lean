@@ -143,6 +143,26 @@ noncomputable section
 open Bundle
 open scoped ContDiff Manifold
 
+namespace Bundle.Trivialization
+
+variable {R B F : Type*} {E : B → Type*} [NontriviallyNormedField R] [∀ x, AddCommMonoid (E x)]
+  [∀ x, Module R (E x)] [NormedAddCommGroup F] [NormedSpace R F] [TopologicalSpace B]
+  [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
+
+/-- **Commuting fibre endomorphisms, read in a frame.** If two endomorphisms `f` and `g` of the
+fibre `E x` commute, then so do their readings `t ∘ f ∘ t⁻¹` and `t ∘ g ∘ t⁻¹` in a trivialization
+`t` of `E` over `x`. -/
+theorem continuousLinearMapAt_symm_comm_of_commute (t : Trivialization F (π F E)) [t.IsLinear R]
+    {x : B} {f g : E x →ₗ[R] E x} (hfg : Commute f g) (hx : x ∈ t.baseSet) (v : F) :
+    t.continuousLinearMapAt R x (f (t.symm x (t.continuousLinearMapAt R x (g (t.symm x v))))) =
+      t.continuousLinearMapAt R x
+        (g (t.symm x (t.continuousLinearMapAt R x (f (t.symm x v))))) := by
+  have hst (w : E x) : t.symm x (t.continuousLinearMapAt R x w) = w := by
+    rw [← t.symmL_apply (R := R) hx, t.symmL_continuousLinearMapAt hx]
+  rw [hst, hst, ← mul_apply_eq_comp, hfg.eq, mul_apply_eq_comp]
+
+end Bundle.Trivialization
+
 namespace TauCeti
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -374,23 +394,6 @@ variable [FiniteDimensional ℂ V] {m' : ℝ}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (t : Trivialization V (π V E)) [MemTrivializationAtlas t] (hE : e.source ⊆ t.baseSet)
 
-/-- **Commuting principal symbols, read in a frame.** At a covector `ξ ∈ T*ₓM` where the principal
-symbols of `P` and `Q` commute, their readings `t ∘ σ(x, ξ) ∘ t⁻¹` in a frame `t` of `E` over
-`x` commute as well. -/
-theorem continuousLinearMapAt_sectionClassicalPrincipalSymbol_symm_comm {m : ℝ} {x : M}
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ}
-    (hPQ : Commute (sectionClassicalPrincipalSymbol m' P x ξ)
-      (sectionClassicalPrincipalSymbol m Q x ξ)) (hx : x ∈ t.baseSet) (v : V) :
-    t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m' P x ξ
-        (t.symm x (t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m Q x ξ
-          (t.symm x v))))) =
-      t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m Q x ξ
-        (t.symm x (t.continuousLinearMapAt ℂ x (sectionClassicalPrincipalSymbol m' P x ξ
-          (t.symm x v))))) := by
-  have hst (w : E x) : t.symm x (t.continuousLinearMapAt ℂ x w) = w := by
-    rw [← t.symmL_apply (R := ℂ) hx, t.symmL_continuousLinearMapAt hx]
-  rw [hst, hst, ← mul_apply_eq_comp, hPQ.eq, mul_apply_eq_comp]
-
 /-- The principal symbols of the chart symbols of two operators with commuting principal symbols
 commute. -/
 private theorem principal_comp_eq_of_quantizeSchwartzValue_eq {m : ℝ}
@@ -420,7 +423,7 @@ private theorem principal_comp_eq_of_quantizeSchwartzValue_eq {m : ℝ}
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hQ hE hb hx,
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hP hE ha hx,
       t.symm_apply_smul hxE, map_smul]
-    rw [continuousLinearMapAt_sectionClassicalPrincipalSymbol_symm_comm t (hPQ _ _) hxE,
+    rw [t.continuousLinearMapAt_symm_comm_of_commute (hPQ _ _) hxE,
       smul_comm]
   · -- Off the chart, both chart symbols vanish.
     have hzero {k : ℝ} (c : ClassicalSymbol n V V k) {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]

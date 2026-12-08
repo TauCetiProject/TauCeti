@@ -55,7 +55,7 @@ commute everywhere, and the Euclidean commutator formula gives a classical symbo
 `m' + m - 1` whose principal symbol is the displayed one for `χ a` and `χ b`. Its value at `(y, η)`
 is the one for `a` and `b`, because `χ = 1` near `y`. Finally the principal symbol of `⁅P, Q⁆` is
 read off its compression by `φ`
-(`TauCeti.sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem`).
+(`TauCeti.smul_sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem`).
 
 ## Main results
 
@@ -111,7 +111,7 @@ private theorem comp_coefficient_principal_comm
   ext v
   simp only [ContinuousLinearMap.comp_apply, ha.coefficient_principal_apply hP hy,
     hb.coefficient_principal_apply hQ hy, t.symmL_apply hz]
-  exact continuousLinearMapAt_sectionClassicalPrincipalSymbol_symm_comm t (hPQ _ _) hz v
+  exact t.continuousLinearMapAt_symm_comm_of_commute (hPQ _ _) hz v
 
 /-- **The localized commutator.** Let `χ` be equal to `1` near the support of `φ`, and let `c₀`
 be a classical symbol of order `m' + m - 1` whose inclusion is the commutator symbol
@@ -242,7 +242,7 @@ theorem HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_lie_apply
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
       (m' + m - 1 - 1) (smul_lie_comp_smul_sub_sectionChartQuantization_mem hP hQ ha hb hχ hc₀)
   -- Read the principal symbol of `⁅P, Q⁆` off this compression.
-  have h := sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem
+  have h := smul_sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem
     ((lie_mem_sectionClassicalPseudodifferentialOperators_sub_one_iff hP hQ).2 hPQ) hφE hφE hlie hz
     ((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm y)))
     (t.symmL ℂ (e.symm y) v)

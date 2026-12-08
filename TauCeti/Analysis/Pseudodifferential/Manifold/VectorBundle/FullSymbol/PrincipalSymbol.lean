@@ -37,7 +37,7 @@ full symbols in different charts and frames are related by the transformation la
 principal symbol.
 
 Both follow from a statement about one compression
-(`TauCeti.sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem`): if `φ P ψ`
+(`TauCeti.smul_sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem`): if `φ P ψ`
 differs from the chart quantization of `a` by cutoffs `φ`, `ψ` by an operator of order `m - 1`,
 then `φ(e x) ψ(e x) σ_m(P)(x, ξ) = φ(e x) ψ(e x) t'⁻¹ₓ ∘ σ(a)(e x, η) ∘ tₓ`. The principal symbol of
 `φ P ψ` is `φ(e x) ψ(e x) σ_m(P)(x, ξ)` (`TauCeti.sectionClassicalPrincipalSymbol_smul_left`,
@@ -48,8 +48,8 @@ differing by order `m - 1` have the same principal symbol of order `m`.
 
 ## Main results
 
-* `TauCeti.sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem`: the principal
-  symbol of an operator from that of one chart symbol of a compression.
+* `TauCeti.smul_sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem`: the principal
+  symbol of an operator, times the cutoffs, from that of one chart symbol of a compression.
 * `TauCeti.HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_apply`: the principal symbol
   of an operator from the principal symbol of a full symbol.
 * `TauCeti.HasSectionChartFullSymbol.coefficient_principal_apply`: the principal symbol of a full
@@ -94,7 +94,7 @@ by an operator of order `m - 1`. Then at every point `x` of the chart source and
 `ξ ∈ T*ₓM`, with `η` the frequency dual to `ξ ∘ (de_x)⁻¹`,
 
 `φ(e x) ψ(e x) σ_m(P)(x, ξ) = φ(e x) ψ(e x) t'⁻¹ₓ ∘ σ(a)(e x, η) ∘ tₓ`. -/
-theorem sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem
+theorem smul_sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t'.baseSet)
     (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) {a : ClassicalSymbol n V W m}
@@ -146,7 +146,7 @@ theorem HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_apply
   -- Compress by a cutoff `φ` equal to `1` near `e x`.
   obtain ⟨φ, hφ⟩ := TestFunction.exists_eventually_eq_one_nhds (Ω := ⟨e.target, e.open_target⟩)
     (n := ⊤) (e.map_source hx)
-  have h := sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem hP
+  have h := smul_sectionClassicalPrincipalSymbol_apply_of_smul_comp_comp_smul_sub_mem hP
     ((e.symm_image_tsupport_subset_source φ).trans hF)
     ((e.symm_image_tsupport_subset_source φ).trans hE)
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
