@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Int.Defs
 public import Mathlib.Data.Matrix.Mul
 
 /-!
