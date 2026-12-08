@@ -41,6 +41,10 @@ multiplier cocycle for the associated left action `g • θ = circleAct g⁻¹ �
 ## Main results
 
 * `TauCeti.SU11.circleAct_one`, `TauCeti.SU11.circleAct_mul`: `circleAct` is a right action.
+* `TauCeti.SU11.continuous_uncurry_circleAct`,
+  `TauCeti.SU11.continuous_uncurry_principalMultiplier`: the action and the multiplier are jointly
+  continuous in `g` and `θ`, so the left action is a continuous action
+  (`TauCeti.SU11.circleContinuousSMul`).
 * `TauCeti.SU11.map_circleAct_haar`: the pushforward of Haar probability under `circleAct g` has
   density `|a - b e^{iθ}|⁻²`.
 * `TauCeti.SU11.principalAction_one`, `TauCeti.SU11.principalAction_mul`: the principal-series
@@ -217,17 +221,35 @@ scoped instance circleMulAction : MulAction SU11 𝕋 where
 theorem circleMulAction_smul (g : SU11) (θ : 𝕋) : g • θ = circleAct g⁻¹ θ :=
   (rfl)
 
+/-- The denominator `b e^{iθ} + conj a` is jointly continuous in `g` and `θ`. -/
+theorem continuous_circleDenominator_fourier :
+    Continuous fun p : SU11 × 𝕋 ↦ circleDenominator p.1 (AddCircle.fourier 1 p.2) := by
+  simp only [circleDenominator_def]
+  fun_prop
+
+/-- The fractional linear image of `e^{iθ}` is jointly continuous in `g` and `θ`. -/
+theorem continuous_diskAct_fourier :
+    Continuous fun p : SU11 × 𝕋 ↦ diskAct p.1 (AddCircle.fourier 1 p.2) := by
+  simp only [diskAct_def]
+  exact Continuous.div (by fun_prop) continuous_circleDenominator_fourier
+    fun p ↦ circleDenominator_fourier_ne_zero p.1 p.2
+
+/-- The right action `circleAct` is jointly continuous in `g` and `θ`. -/
+theorem continuous_uncurry_circleAct : Continuous (Function.uncurry circleAct) := by
+  rw [Function.uncurry_def, funext fun p : SU11 × 𝕋 ↦ circleAct_def p.1 p.2,
+    continuous_iff_continuousAt]
+  intro p
+  refine (continuousAt_arg_coe_angle ?_).comp continuous_diskAct_fourier.continuousAt
+  exact norm_ne_zero_iff.1 (by rw [norm_diskAct_fourier p.1 p.2]; exact one_ne_zero)
+
 /-- Each map `circleAct g` of the circle is continuous. -/
-theorem continuous_circleAct (g : SU11) : Continuous (circleAct g) := by
-  have hM : Continuous fun θ : 𝕋 ↦ diskAct g (AddCircle.fourier 1 θ) := by
-    simp only [diskAct_def, circleDenominator_def]
-    have hf := (AddCircle.fourier (T := 2 * π) 1).continuous
-    exact (hf.const_mul _ |>.add continuous_const).div (hf.const_mul _ |>.add continuous_const)
-      fun θ ↦ circleDenominator_fourier_ne_zero g θ
-  rw [funext (circleAct_def g), continuous_iff_continuousAt]
-  intro θ
-  refine (continuousAt_arg_coe_angle ?_).comp hM.continuousAt
-  exact norm_ne_zero_iff.1 (by rw [norm_diskAct_fourier g θ]; exact one_ne_zero)
+theorem continuous_circleAct (g : SU11) : Continuous (circleAct g) :=
+  continuous_uncurry_circleAct.comp (Continuous.prodMk_right g)
+
+/-- The left action `g • θ = circleAct g⁻¹ θ` of `SU(1,1)` on the circle is jointly
+continuous. -/
+scoped instance circleContinuousSMul : ContinuousSMul SU11 𝕋 :=
+  ⟨continuous_uncurry_circleAct.comp (continuous_fst.inv.prodMk continuous_snd)⟩
 
 /-! ### The Poisson density -/
 
@@ -343,6 +365,24 @@ theorem principalMultiplier_def (τ : ℂ) (e : Fin 2) (g : SU11) (θ : 𝕋) :
       let u := circleDenominator g (AddCircle.fourier 1 θ)
       ((‖u‖ : ℂ) ^ (2 * τ)) * (u / (‖u‖ : ℂ)) ^ (e : ℕ) :=
   (rfl)
+
+/-- The principal-series multiplier is jointly continuous in `g` and `θ`. -/
+theorem continuous_uncurry_principalMultiplier (τ : ℂ) (e : Fin 2) :
+    Continuous (Function.uncurry (principalMultiplier τ e)) := by
+  have hu := continuous_circleDenominator_fourier
+  have hn : Continuous fun p : SU11 × 𝕋 ↦
+      (‖circleDenominator p.1 (AddCircle.fourier 1 p.2)‖ : ℂ) :=
+    Complex.continuous_ofReal.comp hu.norm
+  have hpos (p : SU11 × 𝕋) : 0 < ‖circleDenominator p.1 (AddCircle.fourier 1 p.2)‖ :=
+    norm_pos_iff.2 (circleDenominator_fourier_ne_zero p.1 p.2)
+  rw [Function.uncurry_def, funext fun p : SU11 × 𝕋 ↦ principalMultiplier_def τ e p.1 p.2]
+  exact (hn.cpow continuous_const fun p ↦ Complex.ofReal_mem_slitPlane.2 (hpos p)).mul
+    ((hu.div hn fun p ↦ Complex.ofReal_ne_zero.2 (hpos p).ne').pow _)
+
+/-- For each `g`, the principal-series multiplier is continuous on the circle. -/
+theorem continuous_principalMultiplier (τ : ℂ) (e : Fin 2) (g : SU11) :
+    Continuous (principalMultiplier τ e g) :=
+  (continuous_uncurry_principalMultiplier τ e).comp (Continuous.prodMk_right g)
 
 /-- The principal-series multiplier of the identity is `1`. -/
 @[simp]
