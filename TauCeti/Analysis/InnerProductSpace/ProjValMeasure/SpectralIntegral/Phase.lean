@@ -89,11 +89,12 @@ theorem integral_phase_mem_spectralIntegral_norm_domain_iff (P : ProjValMeasure 
     (P.spectralIntegral (fun t => (‖f t‖ : ℂ)) hn).domain ↔
       x ∈ (P.spectralIntegral
         ((fun t => (‖f t‖ : ℂ)) * (u : X → ℂ)) (hn.mul u.measurable)).domain at h
-  have hb := P.spectralIntegral_coe_boundedBorelFunction u
   have hp := spectralIntegral_norm_mul_phase P hf
   rw [hp] at h
-  simpa only [LinearPMap.congr_fun hb hx (by trivial), LinearMap.toPMap_apply,
-    ContinuousLinearMap.coe_coe] using h
+  have hv : P.spectralIntegral u u.measurable ⟨x, hx⟩ = P.integral u x :=
+    P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
+      (g := u) (x := x) u.measurable (Filter.EventuallyEq.refl _)
+  simpa only [hv] using h
 
 /-- Bounded phase after modulus recovers the original integral on its full domain. -/
 theorem integral_phase_apply_spectralIntegral_norm_apply (P : ProjValMeasure X H)
@@ -127,14 +128,18 @@ theorem spectralIntegral_norm_apply_integral_phase_apply (P : ProjValMeasure X H
   let u := BoundedBorelFunction.phase hf
   have hb := P.spectralIntegral_coe_boundedBorelFunction u
   have hx : (x : H) ∈ (P.spectralIntegral u u.measurable).domain := by rw [hb]; trivial
-  have hv := LinearPMap.congr_fun hb hx (by trivial)
+  have hv : P.spectralIntegral u u.measurable ⟨x, hx⟩ = P.integral u x :=
+    P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
+      (g := u) (x := (x : H)) u.measurable (Filter.EventuallyEq.refl _)
+  have hn : Measurable (fun t => (‖f t‖ : ℂ)) :=
+    Complex.measurable_ofReal.comp hf.norm
   have ha : P.spectralIntegral u u.measurable ⟨x, hx⟩ ∈
       (P.spectralIntegral (fun t => (‖f t‖ : ℂ))
         (Complex.measurable_ofReal.comp hf.norm)).domain := by
     rw [hv]
     exact (P.integral_phase_mem_spectralIntegral_norm_domain_iff hf x).2 x.property
   have h := P.spectralIntegral_apply_spectralIntegral_apply
-    (Complex.measurable_ofReal.comp hf.norm) u.measurable ⟨x, hx⟩ ha
+    hn u.measurable ⟨x, hx⟩ ha
   have hp := spectralIntegral_norm_mul_phase P hf
   simpa only [hv] using h.trans (LinearPMap.congr_fun hp _ x.property)
 
