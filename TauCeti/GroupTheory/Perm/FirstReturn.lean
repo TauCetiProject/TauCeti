@@ -57,10 +57,8 @@ variable {α β : Type*} [Finite α] [Finite β] (σ : Perm (α ⊕ β))
 /-- The iterates of `σ` starting in the left summand return to it: after `orderOf σ` steps they are
 back at the start. -/
 theorem exists_pos_isLeft_pow_apply_inl (a : α) :
-    ∃ k, 0 < k ∧ ((σ ^ k) (.inl a)).isLeft := by
-  refine ⟨orderOf σ, orderOf_pos σ, ?_⟩
-  rw [pow_orderOf_eq_one]
-  rfl
+    ∃ k, 0 < k ∧ ((σ ^ k) (.inl a)).isLeft :=
+  ⟨orderOf σ, orderOf_pos σ, by simp [pow_orderOf_eq_one]⟩
 
 /-- The **first return time** of `a` to the left summand: the least `k > 0` such that
 `σ ^ k` carries `Sum.inl a` into `α`. -/
@@ -106,7 +104,7 @@ private theorem firstReturnInlFun_injective : Injective σ.firstReturnInlFun := 
     rcases Nat.eq_zero_or_pos (σ.returnTimeInl b - σ.returnTimeInl a) with h0 | hpos
     · rw [h0, pow_zero, one_apply] at hb
       exact Sum.inl_injective hb
-    · exact absurd (hb ▸ rfl) (σ.not_isLeft_pow_apply_of_lt hpos
+    · exact absurd (by rw [← hb]; simp) (σ.not_isLeft_pow_apply_of_lt hpos
         (Nat.sub_lt (σ.returnTimeInl_pos b) (σ.returnTimeInl_pos a)))
   intro a b hab
   rcases le_total (σ.returnTimeInl a) (σ.returnTimeInl b) with h | h

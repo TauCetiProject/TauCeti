@@ -79,6 +79,8 @@ the curves of an actual glued surface.
 * `TauCeti.BorderedHeegaardRegionSystem.IsPointCovered`: every region lies beside a segment
   starting at an intersection point.
 * `TauCeti.BorderedHeegaardRegionSystem.GlueRegion`: the regions of the glued diagram.
+* `TauCeti.BorderedHeegaardRegionSystem.GlueRegion.lift`: the function on the glued regions given by
+  functions on the regions of `H₁` and of `H₂` agreeing across the boundary.
 * `TauCeti.BorderedHeegaardRegionSystem.glueAlphaNodeNext`: the successor along the glued
   `α`-curves, through the boundary nodes.
 * `TauCeti.BorderedHeegaardRegionSystem.glue`: the closed Heegaard diagram `H₁ ∪ H₂`.
@@ -113,12 +115,6 @@ namespace BorderedHeegaardRegionSystem
 open Equiv
 
 variable {g n : ℕ} {Arc AlphaCircle Point Region : Type*}
-
-/-- The arcs of a bordered diagram are finite: their ends are the finitely many points of the
-boundary. -/
-theorem finite_arc (H : BorderedHeegaardRegionSystem g n Arc AlphaCircle Point Region) :
-    Finite Arc :=
-  Finite.of_injective _ (H.arcEnd.injective.comp Sum.inl_injective)
 
 /-- Every region of `H` lies beside an `α`- or a `β`-segment starting at an intersection point.
 This is what a region of the closed diagram obtained by gluing needs
@@ -180,6 +176,48 @@ theorem exists_glueRegionLeft_or_exists_glueRegionRight (x : GlueRegion H₁ H�
   | mk x => rcases x with r | r
             · exact .inl ⟨r, rfl⟩
             · exact .inr ⟨r, rfl⟩
+
+instance [Finite Region₁] [Finite Region₂] : Finite (GlueRegion H₁ H₂) :=
+  Quot.finite _
+
+noncomputable instance [Fintype Region₁] [Fintype Region₂] : Fintype (GlueRegion H₁ H₂) :=
+  Fintype.ofFinite _
+
+noncomputable instance : DecidableEq (GlueRegion H₁ H₂) :=
+  Classical.decEq _
+
+/-- A function on the glued regions from functions on the regions of `H₁` and of `H₂` that agree
+on the two sides of each interval of the boundary. -/
+def GlueRegion.lift {γ : Type*} (f₁ : Region₁ → γ) (f₂ : Region₂ → γ)
+    (h : ∀ i, f₁ (H₁.borderRegion i) = f₂ (H₂.borderRegion i.rev)) : GlueRegion H₁ H₂ → γ :=
+  Quot.lift (Sum.elim f₁ f₂) fun _ _ ⟨i, hx, hy⟩ => by rw [hx, hy]; exact h i
+
+section Lift
+
+variable {H₁ H₂} {γ : Type*} {f₁ : Region₁ → γ} {f₂ : Region₂ → γ}
+  {h : ∀ i, f₁ (H₁.borderRegion i) = f₂ (H₂.borderRegion i.rev)}
+
+@[simp]
+theorem GlueRegion.lift_glueRegionLeft (r : Region₁) :
+    GlueRegion.lift H₁ H₂ f₁ f₂ h (glueRegionLeft H₁ H₂ r) = f₁ r :=
+  (rfl)
+
+@[simp]
+theorem GlueRegion.lift_glueRegionRight (r : Region₂) :
+    GlueRegion.lift H₁ H₂ f₁ f₂ h (glueRegionRight H₁ H₂ r) = f₂ r :=
+  (rfl)
+
+end Lift
+
+/-- A pair of functions on the regions of `H₁` and of `H₂` comes from a function on the glued
+regions exactly when the two agree on the two sides of each interval of the boundary. -/
+theorem exists_comp_glueRegionLeft_eq_and_comp_glueRegionRight_eq_iff {γ : Type*}
+    {f₁ : Region₁ → γ} {f₂ : Region₂ → γ} :
+    (∃ f : GlueRegion H₁ H₂ → γ, f ∘ glueRegionLeft H₁ H₂ = f₁ ∧ f ∘ glueRegionRight H₁ H₂ = f₂) ↔
+      ∀ i, f₁ (H₁.borderRegion i) = f₂ (H₂.borderRegion i.rev) := by
+  refine ⟨?_, fun h => ⟨GlueRegion.lift H₁ H₂ f₁ f₂ h, rfl, rfl⟩⟩
+  rintro ⟨f, rfl, rfl⟩ i
+  exact congrArg f (glueRegionLeft_borderRegion H₁ H₂ i)
 
 /-- Two functions on the glued regions agreeing on the regions of `H₁` and of `H₂` are equal. -/
 theorem funext_glueRegion {γ : Type*} {f f' : GlueRegion H₁ H₂ → γ}
@@ -309,28 +347,6 @@ theorem glueNodeCurve_glueNodeRight (w : Point₂ ⊕ Arc) :
       BorderedHeegaardIntersectionSystem.glueCurveRight (H₂.alphaCurve w) := by
   rcases w with p | a <;> simp [glueNodeCurve]
 
-/-- The successor along `H₁` is a cycle on the nodes of `H₁` on each glued curve. -/
-theorem isCycleOn_alphaNext_glueCurveLeft (c : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) :
-    H₁.alphaNext.IsCycleOn
-      {w | BorderedHeegaardIntersectionSystem.glueCurveLeft (H₁.alphaCurve w) = c} := by
-  by_cases h : ∃ c', BorderedHeegaardIntersectionSystem.glueCurveLeft c' = c
-  · obtain ⟨c', rfl⟩ := h
-    simp_rw [BorderedHeegaardIntersectionSystem.glueCurveLeft_injective.eq_iff]
-    exact H₁.alphaNext_isCycleOn_alphaCurve c'
-  · convert Perm.isCycleOn_empty using 1
-    exact Set.eq_empty_of_forall_notMem fun w hw => h ⟨_, hw⟩
-
-/-- The successor along `H₂` is a cycle on the nodes of `H₂` on each glued curve. -/
-theorem isCycleOn_alphaNext_glueCurveRight (c : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) :
-    H₂.alphaNext.IsCycleOn
-      {w | BorderedHeegaardIntersectionSystem.glueCurveRight (H₂.alphaCurve w) = c} := by
-  by_cases h : ∃ c', BorderedHeegaardIntersectionSystem.glueCurveRight c' = c
-  · obtain ⟨c', rfl⟩ := h
-    simp_rw [BorderedHeegaardIntersectionSystem.glueCurveRight_injective.eq_iff]
-    exact H₂.alphaNext_isCycleOn_alphaCurve c'
-  · convert Perm.isCycleOn_empty using 1
-    exact Set.eq_empty_of_forall_notMem fun w hw => h ⟨_, hw⟩
-
 /-- The nodes on a glued curve are the nodes of `H₁` and of `H₂` on it. -/
 theorem setOf_glueNodeCurve_eq (c : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) :
     {u | glueNodeCurve H₁ H₂ u = c} =
@@ -367,16 +383,18 @@ theorem glueNodeCurve_pieceAlphaNext (u : (Point₁ ⊕ Point₂) ⊕ (Arc ⊕ A
 theorem isCycleOn_pieceAlphaNext_image_glueNodeLeft (c : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) :
     (pieceAlphaNext H₁ H₂).IsCycleOn (glueNodeLeft ''
       {w | BorderedHeegaardIntersectionSystem.glueCurveLeft (H₁.alphaCurve w) = c}) := by
-  have := ((isCycleOn_alphaNext_glueCurveLeft (H₁ := H₁) c).sumCongr_inl H₂.alphaNext).permCongr
-    (Equiv.sumSumSumComm Point₁ Arc Point₂ Arc)
+  have := ((H₁.alphaNext_isCycleOn_of_injective
+    BorderedHeegaardIntersectionSystem.glueCurveLeft_injective c).sumCongr_inl
+      H₂.alphaNext).permCongr (Equiv.sumSumSumComm Point₁ Arc Point₂ Arc)
   rwa [Set.image_image] at this
 
 /-- The successors along the two diagrams are cycles on the nodes of `H₂` on each glued curve. -/
 theorem isCycleOn_pieceAlphaNext_image_glueNodeRight (c : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) :
     (pieceAlphaNext H₁ H₂).IsCycleOn (glueNodeRight ''
       {w | BorderedHeegaardIntersectionSystem.glueCurveRight (H₂.alphaCurve w) = c}) := by
-  have := ((isCycleOn_alphaNext_glueCurveRight (H₂ := H₂) c).sumCongr_inr H₁.alphaNext).permCongr
-    (Equiv.sumSumSumComm Point₁ Arc Point₂ Arc)
+  have := ((H₂.alphaNext_isCycleOn_of_injective
+    BorderedHeegaardIntersectionSystem.glueCurveRight_injective c).sumCongr_inr
+      H₁.alphaNext).permCongr (Equiv.sumSumSumComm Point₁ Arc Point₂ Arc)
   rwa [Set.image_image] at this
 
 /-- On an `α`-circle of either diagram, which carries no boundary node, the glued successor is the
@@ -396,21 +414,15 @@ private theorem isCycleOn_glueAlphaNodeNext_inl (c : AlphaCircle₁ ⊕ AlphaCir
   rw [setOf_glueNodeCurve_eq]
   rcases c with c | c
   · have h₂ : {w | BorderedHeegaardIntersectionSystem.glueCurveRight (H₂.alphaCurve w) =
-        (.inl (.inl c) : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc)} = ∅ := by
-      ext w
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      rcases w with p | a
-      · rw [alphaCurve_inl]; rcases H₂.alpha p with b | b <;> simp
-      · simp
+        (.inl (.inl c) : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc)} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun w => by
+        rw [Set.mem_ofPred_eq]; rcases H₂.alphaCurve w with b | b <;> simp
     rw [h₂, Set.image_empty, Set.union_empty]
     exact isCycleOn_pieceAlphaNext_image_glueNodeLeft (.inl (.inl c))
   · have h₁ : {w | BorderedHeegaardIntersectionSystem.glueCurveLeft (H₁.alphaCurve w) =
-        (.inl (.inr c) : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc)} = ∅ := by
-      ext w
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      rcases w with p | a
-      · rw [alphaCurve_inl]; rcases H₁.alpha p with b | b <;> simp
-      · simp
+        (.inl (.inr c) : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc)} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun w => by
+        rw [Set.mem_ofPred_eq]; rcases H₁.alphaCurve w with b | b <;> simp
     rw [h₁, Set.image_empty, Set.empty_union]
     exact isCycleOn_pieceAlphaNext_image_glueNodeRight (.inl (.inr c))
 
@@ -446,9 +458,7 @@ private theorem isCycleOn_glueAlphaNodeNext_inr [Finite Point₁] [Finite Point�
     rw [glueNodeRight_inr, Equiv.swap_apply_right]; simp
 
 /-- **The glued `α`-curves are cycles.** The successor through the boundary nodes is one cycle on
-the nodes of each glued curve: on an `α`-circle of either diagram it is the successor of that
-diagram, and on the glued circle of an arc the exchange of the two boundary nodes merges the
-cycles of the arc in `H₁` and in `H₂`. -/
+the nodes of each glued `α`-curve. -/
 theorem isCycleOn_glueAlphaNodeNext [Finite Point₁] [Finite Point₂]
     (c : (AlphaCircle₁ ⊕ AlphaCircle₂) ⊕ Arc) :
     (glueAlphaNodeNext H₁ H₂).IsCycleOn {u | glueNodeCurve H₁ H₂ u = c} := by
@@ -465,34 +475,40 @@ variable {H₁ H₂}
 
 variable (H₁ H₂) in
 /-- The glued region to the left of the `α`-segment starting at a node of the glued curves. -/
-def glueAlphaLeftNode : (Point₁ ⊕ Point₂) ⊕ (Arc ⊕ Arc) → GlueRegion H₁ H₂ :=
-  Sum.elim
-    (Sum.elim (fun p => glueRegionLeft H₁ H₂ (H₁.alphaLeft (.inl p)))
-      (fun p => glueRegionRight H₁ H₂ (H₂.alphaLeft (.inl p))))
-    (Sum.elim (fun a => glueRegionLeft H₁ H₂ (H₁.alphaLeft (.inr a)))
-      (fun a => glueRegionRight H₁ H₂ (H₂.alphaLeft (.inr a))))
+def glueAlphaLeftNode : (Point₁ ⊕ Point₂) ⊕ (Arc ⊕ Arc) → GlueRegion H₁ H₂
+  | .inl (.inl p) => glueRegionLeft H₁ H₂ (H₁.alphaLeft (.inl p))
+  | .inl (.inr p) => glueRegionRight H₁ H₂ (H₂.alphaLeft (.inl p))
+  | .inr (.inl a) => glueRegionLeft H₁ H₂ (H₁.alphaLeft (.inr a))
+  | .inr (.inr a) => glueRegionRight H₁ H₂ (H₂.alphaLeft (.inr a))
 
 variable (H₁ H₂) in
 /-- The glued region to the right of the `α`-segment starting at a node of the glued curves. -/
-def glueAlphaRightNode : (Point₁ ⊕ Point₂) ⊕ (Arc ⊕ Arc) → GlueRegion H₁ H₂ :=
-  Sum.elim
-    (Sum.elim (fun p => glueRegionLeft H₁ H₂ (H₁.alphaRight (.inl p)))
-      (fun p => glueRegionRight H₁ H₂ (H₂.alphaRight (.inl p))))
-    (Sum.elim (fun a => glueRegionLeft H₁ H₂ (H₁.alphaRight (.inr a)))
-      (fun a => glueRegionRight H₁ H₂ (H₂.alphaRight (.inr a))))
+def glueAlphaRightNode : (Point₁ ⊕ Point₂) ⊕ (Arc ⊕ Arc) → GlueRegion H₁ H₂
+  | .inl (.inl p) => glueRegionLeft H₁ H₂ (H₁.alphaRight (.inl p))
+  | .inl (.inr p) => glueRegionRight H₁ H₂ (H₂.alphaRight (.inl p))
+  | .inr (.inl a) => glueRegionLeft H₁ H₂ (H₁.alphaRight (.inr a))
+  | .inr (.inr a) => glueRegionRight H₁ H₂ (H₂.alphaRight (.inr a))
 
+attribute [simp] glueAlphaLeftNode.eq_1 glueAlphaLeftNode.eq_2 glueAlphaLeftNode.eq_3
+  glueAlphaLeftNode.eq_4 glueAlphaRightNode.eq_1 glueAlphaRightNode.eq_2 glueAlphaRightNode.eq_3
+  glueAlphaRightNode.eq_4
+
+@[simp]
 theorem glueAlphaLeftNode_glueNodeLeft (w : Point₁ ⊕ Arc) :
     glueAlphaLeftNode H₁ H₂ (glueNodeLeft w) = glueRegionLeft H₁ H₂ (H₁.alphaLeft w) := by
   rcases w with p | a <;> rfl
 
+@[simp]
 theorem glueAlphaLeftNode_glueNodeRight (w : Point₂ ⊕ Arc) :
     glueAlphaLeftNode H₁ H₂ (glueNodeRight w) = glueRegionRight H₁ H₂ (H₂.alphaLeft w) := by
   rcases w with p | a <;> rfl
 
+@[simp]
 theorem glueAlphaRightNode_glueNodeLeft (w : Point₁ ⊕ Arc) :
     glueAlphaRightNode H₁ H₂ (glueNodeLeft w) = glueRegionLeft H₁ H₂ (H₁.alphaRight w) := by
   rcases w with p | a <;> rfl
 
+@[simp]
 theorem glueAlphaRightNode_glueNodeRight (w : Point₂ ⊕ Arc) :
     glueAlphaRightNode H₁ H₂ (glueNodeRight w) = glueRegionRight H₁ H₂ (H₂.alphaRight w) := by
   rcases w with p | a <;> rfl
@@ -504,12 +520,10 @@ theorem glueAlphaLeftNode_inr_eq (hopp : IsOppositeBoundary H₁ H₂) (b : Arc 
     glueAlphaLeftNode H₁ H₂ (.inr b) =
       glueAlphaLeftNode H₁ H₂ ((glueAlphaNodeNext H₁ H₂).symm (.inr b)) := by
   rcases b with a | a
-  · rw [glueAlphaNodeNext_symm_inr_inl, glueAlphaLeftNode_glueNodeRight, H₂.alphaLeft_symm_inr]
-    rw [← glueNodeLeft_inr, glueAlphaLeftNode_glueNodeLeft, H₁.alphaLeft_inr,
-      glueRegionLeft_borderRegion, hopp (.inr a), Fin.rev_castSucc, Sum.swap_inr]
-  · rw [glueAlphaNodeNext_symm_inr_inr, glueAlphaLeftNode_glueNodeLeft, H₁.alphaLeft_symm_inr]
-    rw [← glueNodeRight_inr, glueAlphaLeftNode_glueNodeRight, H₂.alphaLeft_inr,
-      glueRegionLeft_borderRegion, hopp (.inl a), Fin.rev_succ, Sum.swap_inl]
+  · simp [glueAlphaNodeNext_symm_inr_inl, H₁.alphaLeft_inr, H₂.alphaLeft_symm_inr,
+      glueRegionLeft_borderRegion, hopp (.inr a), Fin.rev_castSucc]
+  · simp [glueAlphaNodeNext_symm_inr_inr, H₁.alphaLeft_symm_inr, H₂.alphaLeft_inr,
+      glueRegionLeft_borderRegion, hopp (.inl a), Fin.rev_succ]
 
 /-- The same as `TauCeti.BorderedHeegaardRegionSystem.glueAlphaLeftNode_inr_eq` for the regions to
 the right. -/
@@ -517,14 +531,10 @@ theorem glueAlphaRightNode_inr_eq (hopp : IsOppositeBoundary H₁ H₂) (b : Arc
     glueAlphaRightNode H₁ H₂ (.inr b) =
       glueAlphaRightNode H₁ H₂ ((glueAlphaNodeNext H₁ H₂).symm (.inr b)) := by
   rcases b with a | a
-  · rw [glueAlphaNodeNext_symm_inr_inl, glueAlphaRightNode_glueNodeRight,
-      H₂.alphaRight_symm_inr]
-    rw [← glueNodeLeft_inr, glueAlphaRightNode_glueNodeLeft, H₁.alphaRight_inr,
-      glueRegionLeft_borderRegion, hopp (.inr a), Fin.rev_succ, Sum.swap_inr]
-  · rw [glueAlphaNodeNext_symm_inr_inr, glueAlphaRightNode_glueNodeLeft,
-      H₁.alphaRight_symm_inr]
-    rw [← glueNodeRight_inr, glueAlphaRightNode_glueNodeRight, H₂.alphaRight_inr,
-      glueRegionLeft_borderRegion, hopp (.inl a), Fin.rev_castSucc, Sum.swap_inl]
+  · simp [glueAlphaNodeNext_symm_inr_inl, H₁.alphaRight_inr, H₂.alphaRight_symm_inr,
+      glueRegionLeft_borderRegion, hopp (.inr a), Fin.rev_succ]
+  · simp [glueAlphaNodeNext_symm_inr_inr, H₁.alphaRight_symm_inr, H₂.alphaRight_inr,
+      glueRegionLeft_borderRegion, hopp (.inl a), Fin.rev_castSucc]
 
 end Labels
 
@@ -614,18 +624,10 @@ theorem isCrossingCompatible_glueAlphaNext (hopp : IsOppositeBoundary H₁ H₂)
   rw [HeegaardRegionSystem.isCrossingCompatible_iff, glueAlphaLeftNode_glueAlphaNext_symm hopp,
     glueAlphaRightNode_glueAlphaNext_symm hopp]
   rcases x with p | p
-  · rw [glueAlphaNodeNext_symm_inl_inl, ← glueNodeLeft_inl, glueAlphaLeftNode_glueNodeLeft,
-      glueAlphaRightNode_glueNodeLeft, glueAlphaLeftNode_glueNodeLeft,
-      glueAlphaRightNode_glueNodeLeft]
-    rcases HeegaardRegionSystem.isCrossingCompatible_iff.mp (H₁.crossingCompatible p) with h | h
-    · exact .inl ⟨by simp [h.1], by simp [h.2.1], by simp [h.2.2.1], by simp [h.2.2.2]⟩
-    · exact .inr ⟨by simp [h.1], by simp [h.2.1], by simp [h.2.2.1], by simp [h.2.2.2]⟩
-  · rw [glueAlphaNodeNext_symm_inl_inr, ← glueNodeRight_inl, glueAlphaLeftNode_glueNodeRight,
-      glueAlphaRightNode_glueNodeRight, glueAlphaLeftNode_glueNodeRight,
-      glueAlphaRightNode_glueNodeRight]
-    rcases HeegaardRegionSystem.isCrossingCompatible_iff.mp (H₂.crossingCompatible p) with h | h
-    · exact .inl ⟨by simp [h.1], by simp [h.2.1], by simp [h.2.2.1], by simp [h.2.2.2]⟩
-    · exact .inr ⟨by simp [h.1], by simp [h.2.1], by simp [h.2.2.1], by simp [h.2.2.2]⟩
+  · rcases HeegaardRegionSystem.isCrossingCompatible_iff.mp (H₁.crossingCompatible p) with h | h <;>
+      simp [glueAlphaNodeNext_symm_inl_inl, h]
+  · rcases HeegaardRegionSystem.isCrossingCompatible_iff.mp (H₂.crossingCompatible p) with h | h <;>
+      simp [glueAlphaNodeNext_symm_inl_inr, h]
 
 end Glue
 
@@ -789,13 +791,9 @@ theorem glue_alphaArcBoundary_alphaBoundary_inl (D : GlueRegion H₁ H₂ → �
     (glue H₁ H₂ e hopp h₁ h₂).alphaArcBoundary ((glue H₁ H₂ e hopp h₁ h₂).alphaBoundary D)
         (.inl p) =
       H₁.alphaArcBoundary (H₁.alphaBoundary (D ∘ glueRegionLeft H₁ H₂)) (.inl p) := by
-  simp only [HeegaardRegionSystem.alphaArcBoundary_apply, HeegaardRegionSystem.alphaBoundary_apply,
-    alphaArcBoundary_apply, alphaBoundary_apply, Function.comp_apply, glue_alphaNext,
-    glue_alphaLeft, glue_alphaRight]
-  rw [glueAlphaLeftNode_glueAlphaNext_symm hopp, glueAlphaRightNode_glueAlphaNext_symm hopp,
-    glueAlphaNodeNext_symm_inl_inl, ← glueNodeLeft_inl, glueAlphaLeftNode_glueNodeLeft,
-    glueAlphaRightNode_glueNodeLeft, glueAlphaLeftNode_glueNodeLeft,
-    glueAlphaRightNode_glueNodeLeft]
+  simp [HeegaardRegionSystem.alphaArcBoundary_apply, HeegaardRegionSystem.alphaBoundary_apply,
+    glueAlphaLeftNode_glueAlphaNext_symm hopp, glueAlphaRightNode_glueAlphaNext_symm hopp,
+    glueAlphaNodeNext_symm_inl_inl]
 
 /-- At an intersection point of `H₂`, the boundary of the `α`-part of the boundary of a glued
 domain is that of its restriction to `H₂`. -/
@@ -803,13 +801,9 @@ theorem glue_alphaArcBoundary_alphaBoundary_inr (D : GlueRegion H₁ H₂ → �
     (glue H₁ H₂ e hopp h₁ h₂).alphaArcBoundary ((glue H₁ H₂ e hopp h₁ h₂).alphaBoundary D)
         (.inr p) =
       H₂.alphaArcBoundary (H₂.alphaBoundary (D ∘ glueRegionRight H₁ H₂)) (.inl p) := by
-  simp only [HeegaardRegionSystem.alphaArcBoundary_apply, HeegaardRegionSystem.alphaBoundary_apply,
-    alphaArcBoundary_apply, alphaBoundary_apply, Function.comp_apply, glue_alphaNext,
-    glue_alphaLeft, glue_alphaRight]
-  rw [glueAlphaLeftNode_glueAlphaNext_symm hopp, glueAlphaRightNode_glueAlphaNext_symm hopp,
-    glueAlphaNodeNext_symm_inl_inr, ← glueNodeRight_inl, glueAlphaLeftNode_glueNodeRight,
-    glueAlphaRightNode_glueNodeRight, glueAlphaLeftNode_glueNodeRight,
-    glueAlphaRightNode_glueNodeRight]
+  simp [HeegaardRegionSystem.alphaArcBoundary_apply, HeegaardRegionSystem.alphaBoundary_apply,
+    glueAlphaLeftNode_glueAlphaNext_symm hopp, glueAlphaRightNode_glueAlphaNext_symm hopp,
+    glueAlphaNodeNext_symm_inl_inr]
 
 /-- At an intersection point of `H₁`, the boundary of the `β`-part of the boundary of a glued
 domain is that of its restriction to `H₁`. -/
@@ -842,10 +836,7 @@ theorem mem_periodicDomains_glue_iff {D : GlueRegion H₁ H₂ → ℤ} :
   tauto
 
 /-- **Lipshitz–Ozsváth–Thurston, Lemma 4.33.** Gluing a provincially admissible bordered diagram
-`H₁` to an admissible one `H₂` gives a weakly admissible closed diagram. A nonnegative periodic
-domain restricts to a nonnegative periodic domain of `H₂`, which vanishes; so its restriction to
-`H₁` vanishes along the boundary, and is a nonnegative provincial periodic domain, which vanishes
-as well. -/
+`H₁` to an admissible one `H₂` gives a weakly admissible closed diagram. -/
 theorem weaklyAdmissible_glue_of_provinciallyAdmissible_of_admissible
     (hA₁ : H₁.ProvinciallyAdmissible) (hA₂ : H₂.Admissible) :
     (glue H₁ H₂ e hopp h₁ h₂).WeaklyAdmissible := by
@@ -853,12 +844,10 @@ theorem weaklyAdmissible_glue_of_provinciallyAdmissible_of_admissible
   intro P hP hnn
   obtain ⟨hP₁, hP₂⟩ := mem_periodicDomains_glue_iff.mp hP
   have hz₂ : P ∘ glueRegionRight H₁ H₂ = 0 := H₂.admissible_iff.mp hA₂ _ hP₂ fun r => hnn _
-  have hz₁ : P ∘ glueRegionLeft H₁ H₂ = 0 := by
-    refine H₁.provinciallyAdmissible_iff.mp hA₁ _ ?_ fun r => hnn _
-    rw [mem_provincialPeriodicDomains_iff_forall_borderRegion]
-    refine ⟨fun i => ?_, (H₁.mem_periodicDomains_iff.mp hP₁).2⟩
-    rw [Function.comp_apply, glueRegionLeft_borderRegion]
-    exact congrFun hz₂ _
+  have hz₁ : P ∘ glueRegionLeft H₁ H₂ = 0 :=
+    hA₁.eq_zero_of_forall_borderRegion hP₁ (fun r => hnn _) fun i => by
+      rw [Function.comp_apply, glueRegionLeft_borderRegion]
+      exact congrFun hz₂ _
   exact funext_glueRegion H₁ H₂ (fun r => congrFun hz₁ r) (fun r => congrFun hz₂ r)
 
 /-- **Lipshitz–Ozsváth–Thurston, Lemma 4.33**, with the roles exchanged: gluing an admissible
@@ -871,12 +860,10 @@ theorem weaklyAdmissible_glue_of_admissible_of_provinciallyAdmissible
   intro P hP hnn
   obtain ⟨hP₁, hP₂⟩ := mem_periodicDomains_glue_iff.mp hP
   have hz₁ : P ∘ glueRegionLeft H₁ H₂ = 0 := H₁.admissible_iff.mp hA₁ _ hP₁ fun r => hnn _
-  have hz₂ : P ∘ glueRegionRight H₁ H₂ = 0 := by
-    refine H₂.provinciallyAdmissible_iff.mp hA₂ _ ?_ fun r => hnn _
-    rw [mem_provincialPeriodicDomains_iff_forall_borderRegion]
-    refine ⟨fun i => ?_, (H₂.mem_periodicDomains_iff.mp hP₂).2⟩
-    rw [Function.comp_apply, ← Fin.rev_rev i, ← glueRegionLeft_borderRegion]
-    exact congrFun hz₁ _
+  have hz₂ : P ∘ glueRegionRight H₁ H₂ = 0 :=
+    hA₂.eq_zero_of_forall_borderRegion hP₂ (fun r => hnn _) fun i => by
+      rw [Function.comp_apply, ← Fin.rev_rev i, ← glueRegionLeft_borderRegion]
+      exact congrFun hz₁ _
   exact funext_glueRegion H₁ H₂ (fun r => congrFun hz₁ r) (fun r => congrFun hz₂ r)
 
 end Domains
