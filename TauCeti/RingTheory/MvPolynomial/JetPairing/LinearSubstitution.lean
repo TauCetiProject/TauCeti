@@ -21,7 +21,9 @@ It uses the chain rule `Matrix.pderiv_subst_toMvPolynomial` and the adjunction
 `MvPolynomial.jetPairing_mul_X`. As corollaries, `MvPolynomial.jetPairing_linearSubst` gives the
 same adjointness for the square change of variables `MvPolynomial.linearSubst` between
 polynomials, and `MvPolynomial.jetPairing_mvPolynomialMulLeft` gives the corresponding adjointness
-for left multiplication on a generic matrix of variables (`Matrix.mvPolynomialMulLeft`).
+for left multiplication on a generic matrix of variables (`Matrix.mvPolynomialMulLeft`). The first
+uses `MvPolynomial.aeval_toMvPolynomial_eq_linearSubst`, which identifies substituting the rows of
+a square matrix as linear forms with `MvPolynomial.linearSubst`.
 
 The identity corresponds to `New.jet_subst_linearSeries` as used in
 `New.norm_jet_columnDetProd_subst` in `grh/src/New/Derivatives/Divisibility/Count.lean` of
@@ -61,17 +63,20 @@ theorem jetPairing_subst_toMvPolynomial {σ τ R : Type*} [CommRing R] [Fintype 
     simp only [Matrix.transpose_apply, map_sum, map_smul, hp, mul_smul_comm, LinearMap.sum_apply,
       LinearMap.smul_apply, jetPairing_mul_X]
 
+/-- Substituting the rows of a square matrix `M` as linear forms is the linear change of
+variables `MvPolynomial.linearSubst M`. -/
+theorem aeval_toMvPolynomial_eq_linearSubst {σ R : Type*} [CommSemiring R] [Fintype σ]
+    (M : Matrix σ σ R) :
+    aeval M.toMvPolynomial = linearSubst M :=
+  algHom_ext fun i ↦ by simp [M.toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
+
 /-- The change of variables `Xᵢ ↦ ∑ⱼ Aᵢⱼ Xⱼ` is adjoint in the jet pairing to the change of
 variables with the transposed matrix. -/
 theorem jetPairing_linearSubst {σ R : Type*} [CommRing R] [Fintype σ]
     (p : MvPolynomial σ R) (A : Matrix σ σ R) (q : MvPolynomial σ R) :
     jetPairing p ((linearSubst A q : MvPolynomial σ R) : MvPowerSeries σ R) =
       jetPairing (linearSubst A.transpose p) (q : MvPowerSeries σ R) := by
-  have h_aeval (M : Matrix σ σ R) (r : MvPolynomial σ R) :
-      aeval M.toMvPolynomial r = linearSubst M r := by
-    congr 1
-    exact algHom_ext fun i ↦ by simp [M.toMvPolynomial_eq_sum_smul_X, smul_eq_C_mul]
-  simpa only [MvPowerSeries.subst_coe_eq_coe_aeval, h_aeval] using
+  simpa only [MvPowerSeries.subst_coe_eq_coe_aeval, aeval_toMvPolynomial_eq_linearSubst] using
     jetPairing_subst_toMvPolynomial p A (q : MvPowerSeries σ R)
 
 /-- Left-multiplying a generic matrix of variables by `g` is adjoint in the jet pairing to
