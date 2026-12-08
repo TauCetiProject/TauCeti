@@ -19,8 +19,9 @@ ratio `ν_γ(y)` of the volumes of the projections of `γ f` and `f` to `y V₋`
 
 If the flags of `f` and `γ f` share vectors from index `j` on, with leading coefficients of norm
 one (`TauCeti.BesselNormOnePairOccursFrom`), then `ν_γ(y)` can be computed on the subframe
-`e₀, …, e_{i-1}, z`, `i = min r j`, in any basis `ω` of `y V₋ ∩ I^⊥`, `I = A ∩ γ A`, `A` the span of
-the `e_a` (`TauCeti.IsBesselNegativeBasis.besselFrameVolumeRatio_eq`).
+`e₀, …, e_{i-1}, z`, `i = min r j`, in any family `ω` of vectors of `y V₋ ∩ I^⊥`, `I = A ∩ γ A`,
+`A` the span of the `e_a`, that pairs perfectly with the subframe
+(`TauCeti.IsBesselNegativeBasis.besselFrameVolumeRatio_eq`).
 
 ## Main definitions and results
 
@@ -93,11 +94,14 @@ variable {r i : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 local notation "G" => unitaryGroupOf J
 
-/-- The columns of `ω` form a basis of `y V₋ ∩ I^⊥` adapted to the subframe
-`e₀, …, e_{i-1}, z`, where `V₋` is the `-1` eigenspace of `J`, `I = A ∩ γ A` and `A` is the span of
-the `e_a`: they lie in `y V₋`, they are orthogonal for `J` to every vector of `A` that is the image
-under `γ` of a combination of the frame, and their products with the subframe form an invertible
-matrix. -/
+/-- The columns of `ω` are vectors of `y V₋ ∩ I^⊥` adapted to the subframe `e₀, …, e_{i-1}, z`,
+where `V₋` is the `-1` eigenspace of `J`, `I = A ∩ γ A` and `A` is the span of the `e_a`: they lie
+in `y V₋`, they are orthogonal for `J` to every vector of `A` that is the image under `γ` of a
+combination of the frame, and their products with the subframe form an invertible matrix. The last
+condition makes the columns linearly independent. The predicate does not require them to span
+`y V₋ ∩ I^⊥`: they are meant as a basis of it when norm-one pairs occur for `γ` from `j` and
+`i = min r j`, as in `IsBesselNegativeBasis.besselFrameVolumeRatio_eq`, but that theorem uses only
+the three conditions. -/
 structure IsBesselNegativeBasis (hi : i ≤ r) (γ y : G)
     (ω : Matrix (BesselIndex r κ) (Fin (i + 1)) ℂ) : Prop where
   /-- The columns of `y⁻¹ ω` lie in `V₋`. -/
@@ -133,7 +137,7 @@ lemma exists_eq_one_sub_splitGram_mul_submatrix {m : Type*} {W : Matrix (BesselI
     simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.sum_univ_castSucc, hb]
 
 /-- **The volume ratio modulo the shared vectors.** Let `γ, y` be isometries of `J`, let norm-one
-pairs occur for `γ` from `j` and put `i = min r j`. Let the columns of `ω` form a basis of
+pairs occur for `γ` from `j` and put `i = min r j`. Let the columns of `ω` be vectors of
 `y V₋ ∩ I^⊥` adapted to the subframe `e₀, …, e_{i-1}, z` (`IsBesselNegativeBasis`). Then the volume
 ratio `besselFrameVolumeRatio γ y` is the modulus of the determinant of the products of `ω` with
 `γ e₀, …, γ e_{i-1}, γ z`, divided by that of the products of `ω` with `e₀, …, e_{i-1}, z`. -/

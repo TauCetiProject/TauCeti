@@ -15,8 +15,8 @@ public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 Let `N` be a square matrix over a normed field, indexed by a linearly ordered type, and let
 `e : m → n` pick out some of the basis vectors. Suppose that `q` is a left inverse of the
 inclusion `e` (`q.submatrix id e = 1`) and that for every index `b` outside the range of `e`
-there are vectors `x'` and `x = N x'` in the kernel of `q` with last nonzero coefficient at `b`,
-those of `x` and `x'` having the same norm. Then `‖det N‖ = ‖det (q * N.submatrix id e)‖`
+`N` maps a vector `x'` to a vector `x = N x'` in the kernel of `q`, where `x` and `x'` have last
+nonzero coefficient at `b`, of the same norm. Then `‖det N‖ = ‖det (q * N.submatrix id e)‖`
 (`Matrix.norm_det_eq_norm_det_mul_submatrix`): the determinant of `N` can be computed on the
 columns `e` alone, modulo the vectors that `N` maps into the kernel of `q`.
 
