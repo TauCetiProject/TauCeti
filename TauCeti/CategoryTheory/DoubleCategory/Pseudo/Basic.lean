@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Pseudo double categories: data, axioms, frame transport, and globular cells
@@ -528,6 +528,32 @@ theorem comp_assoc {a b : D} {m n p q : Loose a b}
     Globular.comp (Globular.comp α β) γ = Globular.comp α (Globular.comp β γ) :=
   PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
 
+/-- Associativity when a globular composite is followed by an arbitrary framed cell. -/
+@[simp]
+theorem comp_vcomp {a b c d : D} {m n p : Loose a b} {q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Globular n p) (γ : Cell p q f g) :
+    vcomp (Globular.comp α β) γ (Category.id_comp _) (Category.id_comp _) =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
+/-- Associativity when an arbitrary framed cell is followed by a globular composite. -/
+theorem vcomp_comp {a b c d : D} {m : Loose a b} {n p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) (β : Globular n p) (γ : Globular p q) :
+    vcomp α (Globular.comp β γ) (Category.comp_id _) (Category.comp_id _) =
+      vcomp (vcomp α β (Category.comp_id _) (Category.comp_id _)) γ
+        (Category.comp_id _) (Category.comp_id _) :=
+  (PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _).symm
+
+/-- Associativity for a framed cell between two globular cells. -/
+theorem vcomp_assoc {a b c d : D} {m n : Loose a b} {p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Cell n p f g) (γ : Globular p q) :
+    vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ
+        (Category.comp_id _) (Category.comp_id _) =
+      vcomp α (vcomp β γ (Category.comp_id _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
 @[simp]
 theorem whiskerLeft_id {a b c : D} (m : Loose a b) (n : Loose b c) :
     Globular.whiskerLeft m (Globular.id n) = Globular.id (m ⊙ n) := by
@@ -669,5 +695,21 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
   Globular.comp_def α β
 
 end LooseHom
+
+namespace PseudoDoubleCategory
+
+/-- A naturality square with equality globular sides commutes exactly when its cells agree
+heterogeneously. -/
+theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] {a b c d : D}
+    {m m' : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+    (hm : m = m') (hn : n = n') (α : Cell m n f g) (β : Cell m' n' f g) :
+    vcomp α (eqToHom (C := LooseHom c d) hn) (Category.comp_id f) (Category.comp_id g) =
+      vcomp (eqToHom (C := LooseHom a b) hm) β (Category.id_comp f) (Category.id_comp g) ↔
+      α ≍ β := by
+  subst hm hn
+  simp [eqToHom_refl]
+
+end PseudoDoubleCategory
 
 end TauCeti
