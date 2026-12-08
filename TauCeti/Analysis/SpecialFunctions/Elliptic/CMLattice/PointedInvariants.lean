@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
 import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
@@ -15,10 +16,11 @@ import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 
 For a normalised pointed lattice `(Λ, t, a₁)`, the cubic equation `4 ℘(t)³ - g₂ ℘(t) - g₃ = 0`
 at the point of order two `t` expresses `g₃` through `g₂` and `℘(t)`, and the normalisation
-expresses `g₂` and `℘(t)` through `a₁²`. So `a₁²` determines `(g₂, g₃)`, hence the lattice `Λ`
-by the classification of lattices by their invariants, and then `t` modulo `Λ`, since `℘(t)`
-determines `t` up to sign modulo `Λ` and `t ≡ -t`. In particular two normalised pointed
-lattices with the same `a₁²` have the same area. No complex multiplication is needed.
+expresses `g₂` and `℘(t)` through `a₁²` (`IsNormalizedPointed.twelve_mul_g₂`,
+`IsNormalizedPointed.two_hundred_sixteen_mul_g₃`). So `a₁²` determines `(g₂, g₃)`, hence the
+lattice `Λ` by the classification of lattices by their invariants, and then `t` modulo `Λ`,
+since `℘(t)` determines `t` up to sign modulo `Λ` and `t ≡ -t`. In particular two normalised
+pointed lattices with the same `a₁²` have the same area. No complex multiplication is needed.
 
 ## Main results
 
@@ -31,7 +33,9 @@ lattices with the same `a₁²` have the same area. No complex multiplication is
 The area statement is `New.CMLattice.area_eq_of_a₁_eq` in
 `grh/src/New/Derivatives/Vacuum/Scale.lean` (commit `72fead1`) in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean); here it is derived from the
-classification of lattices by `(g₂, g₃)` and the cubic at a point of order two.
+classification of lattices by `(g₂, g₃)` and the formulas for `g₂` and `g₃` through `a₁`. The
+statements and proof plan follow @sqrt-of-2,
+[Tau Ceti PR #51072](https://github.com/TauCetiProject/TauCeti/pull/51072).
 -/
 
 public section
@@ -39,21 +43,6 @@ public section
 namespace PeriodPair.IsNormalizedPointed
 
 variable {L L' : PeriodPair} {t t' a₁ a₁' : ℂ}
-
-/-- For a normalised pointed lattice, `g₂ = (a₁²)² / 12 - 4`. -/
-theorem g₂_eq_of_a₁ (h : L.IsNormalizedPointed t a₁) : L.g₂ = (a₁ ^ 2) ^ 2 / 12 - 4 := by
-  rw [h.g₂_eq, h.a₁_sq]
-  ring
-
-/-- For a normalised pointed lattice, `g₃ = a₁² / 3 - (a₁²)³ / 216`: the cubic
-`4 ℘(t)³ - g₂ ℘(t) - g₃ = 0` at the point of order two `t`, with `g₂` and `℘(t)` written
-through `a₁²`. -/
-theorem g₃_eq_of_a₁ (h : L.IsNormalizedPointed t a₁) :
-    L.g₃ = a₁ ^ 2 / 3 - (a₁ ^ 2) ^ 3 / 216 := by
-  have hc := L.weierstrassP_cubic_eq_zero h.notMem h.two_mul_mem
-  rw [h.g₂_eq] at hc
-  rw [h.a₁_sq]
-  linear_combination -hc
 
 /-- The square `a₁²` determines the lattice and the point of order two modulo the lattice:
 `a₁² = a₁'²` exactly when `Λ = Λ'` and `t - t' ∈ Λ`. -/
@@ -63,7 +52,12 @@ theorem a₁_sq_eq_iff_lattice_eq_and_sub_mem (h : L.IsNormalizedPointed t a₁)
   constructor
   · intro ha
     have hl : L.lattice = L'.lattice := lattice_eq_iff_g₂_eq_and_g₃_eq.mpr
-      ⟨by rw [h.g₂_eq_of_a₁, h'.g₂_eq_of_a₁, ha], by rw [h.g₃_eq_of_a₁, h'.g₃_eq_of_a₁, ha]⟩
+      ⟨mul_left_cancel₀ (by norm_num : (12 : ℂ) ≠ 0) (by
+          rw [h.twelve_mul_g₂, h'.twelve_mul_g₂, show a₁ ^ 4 = (a₁ ^ 2) ^ 2 by ring,
+            show a₁' ^ 4 = (a₁' ^ 2) ^ 2 by ring, ha]),
+        mul_left_cancel₀ (by norm_num : (216 : ℂ) ≠ 0) (by
+          rw [h.two_hundred_sixteen_mul_g₃, h'.two_hundred_sixteen_mul_g₃,
+            show a₁ ^ 6 = (a₁ ^ 2) ^ 3 by ring, show a₁' ^ 6 = (a₁' ^ 2) ^ 3 by ring, ha])⟩
     have hnot : t' ∉ L.lattice := hl ▸ h'.notMem
     have hp : ℘[L] t = ℘[L] t' := by
       rw [h.a₁_sq, h'.a₁_sq, ← congrFun (weierstrassP_eq_of_lattice_eq hl) t'] at ha
