@@ -3,6 +3,9 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+
+/- Adapted from an earlier unpublished formalization by The Tau Ceti contributors. -/
+
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.HomogeneousRelations
@@ -13,9 +16,6 @@ public import TauCeti.RingTheory.GradedAlgebra.Koszul.HomogeneousRelations
 The first-letter presentation determines a linear lift on each homogeneous piece.
 To extend the lift by one degree, the only ambiguities are quadratic relations followed
 by shorter suffixes. These vanish in the quadratic quotient, by associativity.
-
-Adapted from the earlier unpublished DGAInfinity §11.2 formalization by
-The Tau Ceti contributors.
 -/
 
 public noncomputable section
@@ -47,7 +47,7 @@ private def prependLetter {p : ℤ} (f : G.piece p →ₗ[k] Q) (hs : baseLinear
     G.firstLetterStrand p →ₗ[k] Q :=
   BalancedTensorProduct.lift ((LinearMap.mul k Q).compl₁₂ G.quadraticCoverGenerator f)
     (fun s v a => by
-      change G.quadraticCoverGenerator (op s • v) * f a = G.quadraticCoverGenerator v * f (s • a)
+      simp only [LinearMap.compl₁₂_apply, LinearMap.mul_apply']
       rw [RelativeQuadraticAlgebra.ι_op_smul, hs, mul_assoc])
 
 private theorem prefix_tmul {p : ℤ} (f : G.piece p →ₗ[k] Q) (hs : baseLinear G f)
@@ -66,7 +66,6 @@ private theorem prefix_append {p : ℤ} {f : G.piece p →ₗ[k] Q}
       G.quadraticCoverMk (RelativeTensorAlgebra.ι₂ k S₀ V₁ w) * f a := by
   induction w using BalancedTensorProduct.induction_on with
   | ht v u =>
-    change prependLetter G g hg (G.appendQuadraticSuffix a (G.firstLetterTmul v u)) = _
     rw [G.appendQuadraticSuffix_tmul, prefix_tmul]
     have hm : u.val * a.val ∈ G.piece (p + 1) := by
       simpa only [add_comm 1 p] using SetLike.mul_mem_graded u.prop a.prop
@@ -86,10 +85,8 @@ private theorem next_baseLinear {p : ℤ} {g : G.piece p →ₗ[k] Q}
     have he : s • G.firstLetterMul p (G.firstLetterTmul v b) =
         G.firstLetterMul p (G.firstLetterTmul (s • v) b) := by
       apply Subtype.ext
-      change s.val * (G.firstLetterMul p (G.firstLetterTmul v b)).val = _
-      rw [G.firstLetterMul_tmul, G.firstLetterMul_tmul]
+      simp only [G.coe_pieceLeftModule_smul, G.firstLetterMul_tmul]
       exact (mul_assoc _ _ _).symm
-    change j (s • G.firstLetterMul p (G.firstLetterTmul v b)) = _
     rw [he, hc, RelativeQuadraticAlgebra.ι_smul, mul_assoc, hc]
   | ha x y hx hy => simp only [map_add, smul_add, hx, hy, mul_add]
 
@@ -104,9 +101,10 @@ private def adjacentZero : Adjacent G 0 where
   upper := G.quadraticCoverGenerator
   upper_base := RelativeQuadraticAlgebra.ι_smul G.degreeTwoRelations
   extendsLower v a := by
+    -- Expose the integer zero index so instance search finds the opposite base action.
     change S₀ at a
     have he : G.firstLetterMul 0 (G.firstLetterTmul v a) = op a • v :=
-      Subtype.ext (G.firstLetterMul_tmul v a)
+      Subtype.ext ((G.firstLetterMul_tmul v a).trans (G.coe_pieceRightModule_smul a v).symm)
     exact (congrArg G.quadraticCoverGenerator he).trans
       (RelativeQuadraticAlgebra.ι_op_smul G.degreeTwoRelations a v)
 
@@ -118,29 +116,35 @@ private theorem prefix_kills {p : ℕ} {f : G.piece (p : ℤ) →ₗ[k] Q}
     {g : G.piece ((p : ℤ) + 1) →ₗ[k] Q} (hg : baseLinear G g) (hc : compatible G f g)
     (h : G.IsRightKoszul) :
     LinearMap.ker (G.firstLetterMul ((p : ℤ) + 1)) ≤ LinearMap.ker (prependLetter G g hg) := by
-  rw [h.firstLetterKer_eq_span_append, Submodule.span_le]
+  rw [h.ker_firstLetterMul_eq_span_appendQuadraticSuffix, Submodule.span_le]
   rintro _ ⟨w, a, hw, rfl⟩
-  change prependLetter G g hg (G.appendQuadraticSuffix a w) = 0
+  refine LinearMap.mem_ker.mpr ?_
   rw [prefix_append G hg hc]
   have hz : G.quadraticCoverMk (RelativeTensorAlgebra.ι₂ k S₀ V₁ w) = 0 :=
     RelativeQuadraticAlgebra.mk_ι₂_eq_zero G.degreeTwoRelations hw
   rw [hz, zero_mul]
 
 private def adjacentSucc (h : G.IsRightKoszul)
-    {n : ℕ} (d : Adjacent G n) : Adjacent G (n + 1) := by
+    {n : ℕ} (d : Adjacent G n) : Adjacent G (n + 1) :=
   let m := G.firstLetterMul ((n : ℤ) + 1)
-  have hm : Function.Surjective m := h.firstLetterMul_surjective (n + 1)
+  let hm : Function.Surjective m := h.firstLetterMul_surjective (n + 1)
   let φ := prependLetter G d.upper d.upper_base
-  have hk := prefix_kills G d.upper_base d.extendsLower h
+  let hk := prefix_kills G d.upper_base d.extendsLower h
   let j := m.liftOfSurjective hm ⟨φ, hk⟩
-  have hc : compatible G d.upper j := fun v a =>
+  let hc : compatible G d.upper j := fun v a =>
     (LinearMap.equivOfSurjective_apply hm hk).trans (prefix_tmul G _ _ v a)
-  exact ⟨d.upper, j, next_baseLinear G hc hm, hc⟩
+  { lower := d.upper
+    upper := j
+    upper_base := next_baseLinear G hc hm
+    extendsLower := hc }
 
 private def adjacent (h : G.IsRightKoszul) :
     (n : ℕ) → Adjacent G n
   | 0 => adjacentZero G
   | n + 1 => adjacentSucc G h (adjacent h n)
+
+private theorem adjacent_succ_lower (h : G.IsRightKoszul) (n : ℕ) :
+    (adjacent G h (n + 1)).lower = (adjacent G h n).upper := rfl
 
 variable {G}
 
@@ -149,18 +153,18 @@ def IsRightKoszul.quadraticWordLift (h : G.IsRightKoszul)
     (n : ℕ) : G.piece (n : ℤ) →ₗ[k] Q := (adjacent G h n).lower
 
 /-- The lift in degree zero is the base map. -/
-theorem IsRightKoszul.quadraticWordLift_zero (h : G.IsRightKoszul) :
+@[simp] theorem IsRightKoszul.quadraticWordLift_zero (h : G.IsRightKoszul) :
     h.quadraticWordLift 0 = G.quadraticCoverBase.toLinearMap := by
   simp only [quadraticWordLift, adjacent, adjacentZero]
 
+-- Omit the bundled linear-map type from the simp key, as for firstLetterInclusion_tmul.
 /-- Lifting a homogeneous product removes its first letter in the displayed multiplication order. -/
-theorem IsRightKoszul.quadraticWordLift_mul (h : G.IsRightKoszul)
+@[simp] theorem IsRightKoszul.quadraticWordLift_mul (h : G.IsRightKoszul)
     (n : ℕ) (v : V₁) (a : G.piece (n : ℤ)) :
-    h.quadraticWordLift (n + 1) (G.firstLetterMul n (G.firstLetterTmul v a)) =
-      G.quadraticCoverGenerator v * h.quadraticWordLift n a :=
-  by
-    simpa only [quadraticWordLift, adjacent, adjacentSucc] using
-      (adjacent G h n).extendsLower v a
+    DFunLike.coe (F := no_index (_)) (h.quadraticWordLift (n + 1))
+        (G.firstLetterMul n (G.firstLetterTmul v a)) =
+      G.quadraticCoverGenerator v * h.quadraticWordLift n a := by
+  simpa only [quadraticWordLift, adjacent_succ_lower] using (adjacent G h n).extendsLower v a
 
 /-- Each homogeneous lift intertwines the left action of the possibly noncentral base. -/
 theorem IsRightKoszul.quadraticWordLift_base (h : G.IsRightKoszul)
@@ -169,6 +173,6 @@ theorem IsRightKoszul.quadraticWordLift_base (h : G.IsRightKoszul)
   cases n with
   | zero => exact G.quadraticCoverBase.map_mul s a
   | succ n =>
-    simpa only [quadraticWordLift, adjacent, adjacentSucc] using (adjacent G h n).upper_base s a
+    simpa only [quadraticWordLift, adjacent_succ_lower] using (adjacent G h n).upper_base s a
 
 end TauCeti.InternalGrading

@@ -3,6 +3,9 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+
+/- Adapted from an earlier unpublished formalization by The Tau Ceti contributors. -/
+
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.FirstPresentation
@@ -12,12 +15,14 @@ public import TauCeti.Algebra.DirectSum.Component
 /-!
 # Homogeneous reduction of the first-letter syzygies
 
-In suffix degree `n + 1`, the multiplication kernel is spanned over the ground ring by
-quadratic relations followed by degree-`n` suffixes. Projection onto the suffix degree
-splits the inclusion of each balanced strand.
+For a right Koszul grading, the multiplication kernel in suffix degree `p + 1` is spanned
+over the ground ring by quadratic relations followed by degree-`p` suffixes. Projection onto
+the suffix degree splits the inclusion of each balanced strand.
 
-Adapted from the earlier unpublished DGAInfinity §11.2 formalization by
-The Tau Ceti contributors.
+## References
+
+* A. Beilinson, V. Ginzburg and W. Soergel, *Koszul duality patterns in representation theory*,
+  J. Amer. Math. Soc. 9 (1996), 473–527, Corollary 2.3.3.
 -/
 
 public noncomputable section
@@ -46,24 +51,31 @@ def firstLetterProjection (p : ℤ) : G.firstLetterModule →ₗ[k] G.firstLette
       simp only [homogeneousProj_apply]
       exact Subtype.ext (DirectSum.coe_decompose_mul_of_left_mem_zero G.piece s.prop))
 
+-- Omit bundled linear-map types from the simp keys, as for firstLetterInclusion_tmul.
+/-- Projection of a pure first-letter tensor projects its suffix. -/
+@[simp] theorem firstLetterProjection_tensor (p : ℤ) (v : V₁) (a : A) :
+    DFunLike.coe (F := no_index (_)) (G.firstLetterProjection p) (G.firstLetterTensor v a) =
+      BalancedTensorProduct.tmul k S₀ v (homogeneousProj G.piece p a) := by
+  rw [firstLetterProjection, G.firstLetterTensor_eq_tmul, BalancedTensorProduct.map_tmul,
+    LinearMap.id_apply]
+
+-- The bundled intermediate carrier is the projection's domain and the inclusion's codomain.
+-- Omit both occurrences from the simp key so it can match across imports.
 /-- Including a strand and projecting back is the identity. -/
 @[simp] theorem firstLetterProjection_inclusion (p : ℤ) (z : G.firstLetterStrand p) :
-    G.firstLetterProjection p (G.firstLetterInclusion p z) = z := by
+    DFunLike.coe (F := no_index (_)) (α := no_index (_)) (G.firstLetterProjection p)
+      (DFunLike.coe (F := no_index (_)) (β := no_index (_)) (G.firstLetterInclusion p) z) = z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht v a =>
-    rw [show G.firstLetterInclusion p (BalancedTensorProduct.tmul k S₀ v a) =
-      G.firstLetterTensor v a.val from G.firstLetterInclusion_tmul p v a]
-    have hp : homogeneousProj G.piece p a.val = a :=
-      homogeneousProj_apply_of_mem G.piece a.prop
-    rw [firstLetterProjection, G.firstLetterTensor_eq_tmul, BalancedTensorProduct.map_tmul, hp]
-    rfl
+    rw [G.firstLetterInclusion_tmul, G.firstLetterProjection_tensor,
+      homogeneousProj_apply_of_mem G.piece a.prop]
   | ha x y hx hy => simp only [map_add, hx, hy]
 
 private def appendLetter {p : ℤ} (a : G.piece p) : V₁ →ₗ[k] G.piece (p + 1) :=
   (((LinearMap.mul k A).flip a.val).comp (G.piece 1).subtype).codRestrict _
     (fun x => by
-      change x.val * a.val ∈ G.piece (p + 1)
-      simpa only [add_comm 1 p] using SetLike.mul_mem_graded x.prop a.prop)
+      simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.flip_apply,
+        LinearMap.mul_apply', add_comm 1 p] using SetLike.mul_mem_graded x.prop a.prop)
 
 /-- Append the homogeneous suffix on the right of the second letter of a balanced pair. -/
 def appendQuadraticSuffix {p : ℤ} (a : G.piece p) :
@@ -73,32 +85,32 @@ def appendQuadraticSuffix {p : ℤ} (a : G.piece p) :
 
 /-- A quadratic pair followed by a suffix has that suffix on its second factor. -/
 @[simp] theorem appendQuadraticSuffix_tmul {p : ℤ} (a : G.piece p) (v w : V₁) :
-    G.appendQuadraticSuffix a (G.firstLetterTmul v w) =
+    DFunLike.coe (F := no_index (_)) (G.appendQuadraticSuffix a) (G.firstLetterTmul v w) =
       G.firstLetterTmul v ⟨w.val * a.val, by
         simpa only [add_comm 1 p] using SetLike.mul_mem_graded w.prop a.prop⟩ :=
   BalancedTensorProduct.map_tmul ..
 
 /-- Appending in a strand agrees with the outer right action on the induced module. -/
-theorem firstLetterInclusion_append {p : ℤ} (a : G.piece p) (z : G.firstLetterStrand 1) :
+theorem firstLetterInclusion_appendQuadraticSuffix {p : ℤ} (a : G.piece p)
+    (z : G.firstLetterStrand 1) :
     G.firstLetterInclusion (p + 1) (G.appendQuadraticSuffix a z) =
       op a.val • G.firstLetterInclusion 1 z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht v w =>
-    change G.firstLetterInclusion _ (G.appendQuadraticSuffix a (G.firstLetterTmul v w)) = _
-    rw [G.appendQuadraticSuffix_tmul, G.firstLetterInclusion_tmul, G.firstLetterInclusion_tmul]
-    exact (G.smul_firstLetterTensor v a.val w.val).symm
+    simp only [G.appendQuadraticSuffix_tmul a v w, G.firstLetterInclusion_tmul,
+      G.smul_firstLetterTensor]
   | ha x y hx hy => simp only [map_add, smul_add, hx, hy]
 
 private theorem inclusion_mem_ker_iff (p : ℤ) (w : G.firstLetterStrand p) :
     G.firstLetterInclusion p w ∈ LinearMap.ker G.firstPresentationMap.hom ↔
       G.firstLetterMul p w = 0 := by
   rw [LinearMap.mem_ker, rightPositiveIdealModule.ext_iff, G.firstPresentationMap_inclusion]
-  change (G.firstLetterMul p w).val = (0 : G.piece (p + 1)).val ↔ _
-  exact Subtype.val_injective.eq_iff
+  simpa only [Submodule.coe_zero, MulOpposite.unop_zero] using
+    (Submodule.coe_eq_zero (x := G.firstLetterMul p w))
 
 /-- All homogeneous first-letter syzygies are the ground-linear span of actual degree-two
 relations followed by homogeneous suffixes of the required degree. -/
-theorem IsRightKoszul.firstLetterKer_eq_span_append
+theorem IsRightKoszul.ker_firstLetterMul_eq_span_appendQuadraticSuffix
     {G : InternalGrading k A ℤ} [GradedAlgebra G.piece] (h : G.IsRightKoszul) (p : ℤ) :
     LinearMap.ker (G.firstLetterMul (p + 1)) =
       Submodule.span k {z | ∃ (w : G.firstLetterStrand 1) (a : G.piece p),
@@ -112,29 +124,27 @@ theorem IsRightKoszul.firstLetterKer_eq_span_append
   · let t : L := ⟨G.firstLetterInclusion _ z, (inclusion_mem_ker_iff G _ z).2 hz⟩
     have ht : t ∈ L.grading.piece (p + 2) := by
       apply (mem_ker_piece _ _).2
-      rw [show p + 2 = (p + 1) + 1 by omega, G.firstLetterModule_piece]
+      rw [← one_add_one_eq_two, ← add_assoc, G.firstLetterModule_piece]
       exact ⟨z, rfl⟩
     rw [hL.piece_add_eq_smul G.opposite.piece] at ht
     suffices he : G.firstLetterProjection _ t.val ∈ U by
-      change G.firstLetterProjection _ (G.firstLetterInclusion _ z) ∈ U at he
-      rwa [G.firstLetterProjection_inclusion] at he
+      simpa only [t, G.firstLetterProjection_inclusion] using he
     refine Submodule.smul_induction_on ht (fun b hb l hl => ?_) (fun x y hx hy => ?_)
     · let a : G.piece p := ⟨b.unop, (G.mem_opposite_piece_iff _ _).1 hb⟩
       have hl' := (mem_ker_piece _ _).1 hl
-      change l.val ∈ G.firstLetterModule.grading.piece (1 + 1) at hl'
-      rw [G.firstLetterModule_piece] at hl'
+      rw [← one_add_one_eq_two, G.firstLetterModule_piece] at hl'
       obtain ⟨w, hw⟩ := hl'
       have hr : w ∈ G.degreeTwoRelations := (G.mem_degreeTwoRelations_iff w).2
         ((inclusion_mem_ker_iff G 1 w).1 (hw ▸ l.prop))
-      change G.firstLetterProjection (p + 1) (op a.val • l.val) ∈ U
-      rw [← hw, ← G.firstLetterInclusion_append, G.firstLetterProjection_inclusion]
+      have ha : op a.val = b := op_unop b
+      rw [Submodule.coe_smul, ← ha, ← hw, ← G.firstLetterInclusion_appendQuadraticSuffix,
+        G.firstLetterProjection_inclusion]
       exact Submodule.subset_span ⟨w, a, hr, rfl⟩
-    · change G.firstLetterProjection _ (x.val + y.val) ∈ U
-      rw [map_add]
+    · rw [Submodule.coe_add, map_add]
       exact U.add_mem hx hy
   · rintro _ ⟨w, a, hw, rfl⟩
     apply (inclusion_mem_ker_iff G _ _).1
-    rw [G.firstLetterInclusion_append]
+    rw [G.firstLetterInclusion_appendQuadraticSuffix]
     exact Submodule.smul_mem _ _ ((inclusion_mem_ker_iff G 1 w).2
       ((G.mem_degreeTwoRelations_iff w).1 hw))
 
