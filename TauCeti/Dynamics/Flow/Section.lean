@@ -83,21 +83,11 @@ structure IsSection (S : Set X) (ε : ℝ) : Prop where
 
 variable {φ} {S : Set X} {ε : ℝ}
 
-/-- The image of the flow box map of `S` is the flow box `image2 φ (Ioo (-ε) ε) S`. -/
-private theorem range_flowBoxMap :
-    range (fun p : Ioo (-ε) ε × S ↦ φ (p.1 : ℝ) (p.2 : X)) = image2 φ (Ioo (-ε) ε) S := by
-  ext y
-  constructor
-  · rintro ⟨⟨t, s⟩, rfl⟩
-    exact ⟨t, t.property, s, s.property, rfl⟩
-  · rintro ⟨t, ht, s, hs, rfl⟩
-    exact ⟨(⟨t, ht⟩, ⟨s, hs⟩), rfl⟩
-
 namespace IsSection
 
 /-- The flow box of a section is open. -/
 theorem isOpen_image2 (h : φ.IsSection S ε) : IsOpen (image2 φ (Ioo (-ε) ε) S) :=
-  range_flowBoxMap (φ := φ) ▸ h.isOpenEmbedding.isOpen_range
+  image2_eq_range φ _ _ ▸ h.isOpenEmbedding.isOpen_range
 
 /-- A point of a section of length `ε` does not return to itself at any nonzero time of absolute
 value less than `ε`. In particular a fixed point lies on no section. -/
@@ -124,7 +114,7 @@ theorem exists_continuousOn_hittingTime (h : φ.IsSection S ε) :
     simp only [τ, hy, ↓reduceDIte]
   have hfe : ∀ y (hy : y ∈ range f), f (e.symm ⟨y, hy⟩) = y := fun y hy ↦
     congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩)
-  rw [← range_flowBoxMap]
+  rw [image2_eq_range]
   refine ⟨τ, ?_, fun y hy ↦ ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict]
     exact Continuous.congr (by fun_prop : Continuous fun y : range f ↦ -((e.symm y).1 : ℝ))
