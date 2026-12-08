@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
+public import TauCeti.Data.Option.Iterate
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
 /-!
@@ -38,12 +39,19 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 ## Main definitions
 
 * `TauCeti.KashiwaraCrystal D B`: a crystal structure over `D` on the type `B`.
+* `TauCeti.KashiwaraCrystal.dual`: the reversed crystal `B^∨`, exchanging `e` with `f`, `ε` with `φ`
+  and negating weights.
+* `TauCeti.KashiwaraCrystal.eIter`, `TauCeti.KashiwaraCrystal.fIter`: iterated root operators.
 * `TauCeti.KashiwaraCrystal.transport`: the transport of a crystal along a bijection.
 * `TauCeti.KashiwaraCrystal.ofWeight`: the one-element crystal `T_λ = {t_λ}` of weight `λ`, with
   `εᵢ = φᵢ = −∞` and `eᵢ = fᵢ = 0`.
 * `TauCeti.KashiwaraCrystal.elementary`: the elementary crystal `Bᵢ = {bᵢ(n) : n ∈ ℤ}`, with
   `wt bᵢ(n) = n αᵢ`, `εᵢ bᵢ(n) = −n`, `φᵢ bᵢ(n) = n`, `eᵢ bᵢ(n) = bᵢ(n + 1)` and
   `fᵢ bᵢ(n) = bᵢ(n − 1)`, and `εⱼ = φⱼ = −∞`, `eⱼ = fⱼ = 0` for `j ≠ i`.
+* `TauCeti.KashiwaraCrystal.rankOneString`: the seminormal rank-one string crystal `B(n)` of
+  length `n`.
+* `TauCeti.KashiwaraCrystal.ofIsEmpty`: a crystal over an empty index set with a prescribed weight
+  map.
 
 ## Main results
 
@@ -55,10 +63,12 @@ determined by `wt`, `eᵢ` and `εᵢ`.
   `TauCeti.KashiwaraCrystal.f_eq_none_of_φ_eq_bot`: the root operators vanish where `φᵢ = −∞`.
 * `TauCeti.KashiwaraCrystal.e_ne_some_self`, `TauCeti.KashiwaraCrystal.f_ne_some_self`: no root
   operator fixes an element.
+* `TauCeti.KashiwaraCrystal.fIter_eq_some_iff`, `TauCeti.KashiwaraCrystal.wt_of_eIter_eq_some`,
+  `TauCeti.KashiwaraCrystal.ε_of_eIter_eq_some`: iterated root-operator identities.
 
 ## References
 
-* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.2, (7.1)–(7.5), and
+* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.2, §7.4, (7.1)–(7.5), and
   Examples 7.3–7.4.
 -/
 
@@ -172,6 +182,156 @@ theorem ext {c d : KashiwaraCrystal D B} (hwt : c.wt = d.wt) (he : c.e = d.e) (h
   simp_all
 
 end Basic
+
+/-! ### The reversed (dual) crystal -/
+
+section Dual
+
+variable (c : KashiwaraCrystal D B)
+
+/-- The **reversed crystal** `B^∨` (Banff §7.4): the same underlying type with raising and
+lowering operators and `ε` and `φ` exchanged, and weights negated. -/
+def dual : KashiwaraCrystal D B where
+  wt x := -c.wt x
+  e := c.f
+  f := c.e
+  ε := c.φ
+  φ := c.ε
+  φ_eq_ε_add i x := by
+    rw [c.φ_eq_ε_add, map_neg, LinearMap.neg_apply, add_assoc, ← WithBot.coe_add, add_neg_cancel,
+      WithBot.coe_zero, add_zero]
+  f_eq_some_iff := c.e_eq_some_iff
+  wt_of_e_eq_some hf := by rw [c.wt_of_f_eq_some hf, neg_sub, sub_eq_neg_add]
+  ε_of_e_eq_some hf := c.φ_of_f_eq_some hf
+  e_eq_none_of_ε_eq_bot hbot := c.f_eq_none_of_φ_eq_bot hbot
+
+@[simp]
+theorem dual_wt (x : B) : c.dual.wt x = -c.wt x := (rfl)
+
+@[simp]
+theorem dual_e : c.dual.e = c.f := (rfl)
+
+@[simp]
+theorem dual_f : c.dual.f = c.e := (rfl)
+
+@[simp]
+theorem dual_ε : c.dual.ε = c.φ := (rfl)
+
+@[simp]
+theorem dual_φ : c.dual.φ = c.ε := (rfl)
+
+@[simp]
+theorem dual_dual : c.dual.dual = c :=
+  ext (funext fun _ => by simp) rfl rfl
+
+end Dual
+
+/-! ### Iterated operators -/
+
+section Iter
+
+variable (c : KashiwaraCrystal D B)
+
+/-- The `n`-fold raising operator `e i ^ n`, as a partial map. -/
+def eIter (i : ι) : ℕ → B → Option B := Option.iterate (c.e i)
+
+/-- The `n`-fold lowering operator `f i ^ n`, as a partial map. -/
+def fIter (i : ι) : ℕ → B → Option B := Option.iterate (c.f i)
+
+variable {i : ι} {n : ℕ} {x y : B}
+
+@[simp]
+theorem eIter_zero (x : B) : c.eIter i 0 x = some x :=
+  Option.iterate_zero (c.e i) x
+
+theorem eIter_succ (n : ℕ) (x : B) : c.eIter i (n + 1) x = (c.e i x).bind (c.eIter i n) :=
+  Option.iterate_succ (c.e i) n x
+
+@[simp]
+theorem fIter_zero (x : B) : c.fIter i 0 x = some x :=
+  Option.iterate_zero (c.f i) x
+
+theorem fIter_succ (n : ℕ) (x : B) : c.fIter i (n + 1) x = (c.f i x).bind (c.fIter i n) :=
+  Option.iterate_succ (c.f i) n x
+
+@[simp]
+theorem eIter_one (x : B) : c.eIter i 1 x = c.e i x :=
+  Option.iterate_one (c.e i) x
+
+@[simp]
+theorem fIter_one (x : B) : c.fIter i 1 x = c.f i x :=
+  Option.iterate_one (c.f i) x
+
+theorem eIter_add (m n : ℕ) (x : B) :
+    c.eIter i (m + n) x = (c.eIter i m x).bind (c.eIter i n) :=
+  Option.iterate_add (c.e i) m n x
+
+theorem fIter_add (m n : ℕ) (x : B) :
+    c.fIter i (m + n) x = (c.fIter i m x).bind (c.fIter i n) :=
+  Option.iterate_add (c.f i) m n x
+
+theorem eIter_succ' (n : ℕ) (x : B) : c.eIter i (n + 1) x = (c.eIter i n x).bind (c.e i) :=
+  Option.iterate_succ' (c.e i) n x
+
+theorem fIter_succ' (n : ℕ) (x : B) : c.fIter i (n + 1) x = (c.fIter i n x).bind (c.f i) :=
+  Option.iterate_succ' (c.f i) n x
+
+@[simp]
+theorem dual_eIter : c.dual.eIter = c.fIter :=
+  funext fun _ => by simp only [eIter, fIter, dual_e]
+
+@[simp]
+theorem dual_fIter : c.dual.fIter = c.eIter :=
+  funext fun _ => by simp only [eIter, fIter, dual_f]
+
+/-- Iterated raising and lowering are partial inverses. -/
+theorem fIter_eq_some_iff : c.fIter i n x = some y ↔ c.eIter i n y = some x := by
+  induction n generalizing x y with
+  | zero => simp [eq_comm]
+  | succ n ih =>
+    simp only [fIter_succ, eIter_succ', Option.bind_eq_some_iff, ih, c.f_eq_some_iff]
+    exact ⟨fun ⟨z, hz, hy⟩ => ⟨z, hy, hz⟩, fun ⟨z, hy, hz⟩ => ⟨z, hz, hy⟩⟩
+
+/-- Raising `n` times adds `n` copies of the simple root to the weight. -/
+theorem wt_of_eIter_eq_some (he : c.eIter i n x = some y) : c.wt y = c.wt x + n • D.root i := by
+  induction n generalizing x with
+  | zero => simp_all
+  | succ n ih =>
+    rw [eIter_succ, Option.bind_eq_some_iff] at he
+    obtain ⟨z, hz, hzx⟩ := he
+    rw [ih hzx, c.wt_of_e_eq_some hz, succ_nsmul', add_assoc]
+
+/-- Lowering `n` times subtracts `n` copies of the simple root from the weight. -/
+theorem wt_of_fIter_eq_some (hf : c.fIter i n x = some y) : c.wt y = c.wt x - n • D.root i :=
+  eq_sub_of_add_eq (c.wt_of_eIter_eq_some (c.fIter_eq_some_iff.mp hf)).symm
+
+/-- Raising `n` times decreases `ε i` by `n`. -/
+theorem ε_of_eIter_eq_some (he : c.eIter i n x = some y) :
+    c.ε i y + ((n : ℤ) : WithBot ℤ) = c.ε i x := by
+  induction n generalizing x with
+  | zero => simp_all
+  | succ n ih =>
+    rw [eIter_succ, Option.bind_eq_some_iff] at he
+    obtain ⟨z, hz, hzx⟩ := he
+    rw [← c.ε_of_e_eq_some hz, ← ih hzx, add_assoc]
+    norm_cast
+
+/-- Raising `n` times increases `φ i` by `n`. -/
+theorem φ_of_eIter_eq_some (he : c.eIter i n x = some y) :
+    c.φ i y = c.φ i x + ((n : ℤ) : WithBot ℤ) := by
+  simpa using (c.dual.ε_of_eIter_eq_some (by simpa using c.fIter_eq_some_iff.mpr he)).symm
+
+/-- Lowering `n` times increases `ε i` by `n`. -/
+theorem ε_of_fIter_eq_some (hf : c.fIter i n x = some y) :
+    c.ε i y = c.ε i x + ((n : ℤ) : WithBot ℤ) :=
+  (c.ε_of_eIter_eq_some (c.fIter_eq_some_iff.mp hf)).symm
+
+/-- Lowering `n` times decreases `φ i` by `n`. -/
+theorem φ_of_fIter_eq_some (hf : c.fIter i n x = some y) :
+    c.φ i y + ((n : ℤ) : WithBot ℤ) = c.φ i x :=
+  (c.φ_of_eIter_eq_some (c.fIter_eq_some_iff.mp hf)).symm
+
+end Iter
 
 /-! ### Transport along a bijection -/
 
@@ -342,6 +502,110 @@ theorem elementary_φ_of_ne (hj : j ≠ i) (n : ℤ) : (elementary D i).φ j n =
   simp [elementary, hj]
 
 end Elementary
+
+/-! ### Rank-one string crystals `B(n)` -/
+
+section RankOneString
+
+/-- The rank-one seminormal crystal string `B(n)` of length `n` starting at a weight `λ` with
+`⟨λ, h⟩ = n`. -/
+def rankOneString [Unique ι] (D : CartanDatum ι X Y) (n : ℕ) (lam : X)
+    (hlam : D.pairing lam (D.coroot default) = n) : KashiwaraCrystal D (Fin (n + 1)) where
+  wt k := lam - (k : ℕ) • D.root default
+  e _ k := if hk : 0 < (k : ℕ) then some ⟨k - 1, by omega⟩ else none
+  f _ k := if hk : (k : ℕ) < n then some ⟨k + 1, by omega⟩ else none
+  ε _ k := ((k : ℤ) : WithBot ℤ)
+  φ _ k := (((n - k : ℕ) : ℤ) : WithBot ℤ)
+  φ_eq_ε_add i k := by
+    rw [Unique.eq_default i]
+    simp only [map_sub, map_nsmul, LinearMap.sub_apply, LinearMap.smul_apply, hlam,
+      D.pairing_root_coroot_self default, nsmul_eq_mul, ← WithBot.coe_add, WithBot.coe_inj]
+    omega
+  f_eq_some_iff {_ x y} := by
+    split_ifs with h1 h2
+    · simp only [Option.some.injEq, Fin.ext_iff]
+      omega
+    · simp only [Option.some.injEq, iff_false]
+      intro hxy
+      have := congrArg Fin.val hxy
+      dsimp at this
+      omega
+    · simp only [Option.some.injEq, false_iff]
+      intro hxy
+      have := congrArg Fin.val hxy
+      dsimp at this
+      omega
+    · simp
+  wt_of_e_eq_some {i x y} he := by
+    rw [Unique.eq_default i]
+    split_ifs at he with hk
+    cases he
+    have hk1 : (x : ℕ) = (x : ℕ) - 1 + 1 := by omega
+    conv_rhs => rw [hk1, add_nsmul, one_nsmul, sub_add_eq_sub_sub, sub_add_cancel]
+  ε_of_e_eq_some {_ x y} he := by
+    split_ifs at he with hk
+    cases he
+    dsimp
+    norm_cast
+    omega
+  e_eq_none_of_ε_eq_bot {_ x} hbot := absurd hbot WithBot.coe_ne_bot
+
+@[simp]
+theorem rankOneString_wt [Unique ι] (D : CartanDatum ι X Y) (n : ℕ) (lam : X)
+    (hlam : D.pairing lam (D.coroot default) = n) (k : Fin (n + 1)) :
+    (rankOneString D n lam hlam).wt k = lam - (k : ℕ) • D.root default := (rfl)
+
+@[simp]
+theorem rankOneString_e [Unique ι] (D : CartanDatum ι X Y) (n : ℕ) (lam : X)
+    (hlam : D.pairing lam (D.coroot default) = n) (i : ι) (k : Fin (n + 1)) :
+    (rankOneString D n lam hlam).e i k =
+      if hk : 0 < (k : ℕ) then some ⟨k - 1, by omega⟩ else none := (rfl)
+
+@[simp]
+theorem rankOneString_f [Unique ι] (D : CartanDatum ι X Y) (n : ℕ) (lam : X)
+    (hlam : D.pairing lam (D.coroot default) = n) (i : ι) (k : Fin (n + 1)) :
+    (rankOneString D n lam hlam).f i k =
+      if hk : (k : ℕ) < n then some ⟨k + 1, by omega⟩ else none := (rfl)
+
+@[simp]
+theorem rankOneString_ε [Unique ι] (D : CartanDatum ι X Y) (n : ℕ) (lam : X)
+    (hlam : D.pairing lam (D.coroot default) = n) (i : ι) (k : Fin (n + 1)) :
+    (rankOneString D n lam hlam).ε i k = ((k : ℤ) : WithBot ℤ) := (rfl)
+
+@[simp]
+theorem rankOneString_φ [Unique ι] (D : CartanDatum ι X Y) (n : ℕ) (lam : X)
+    (hlam : D.pairing lam (D.coroot default) = n) (i : ι) (k : Fin (n + 1)) :
+    (rankOneString D n lam hlam).φ i k = (((n - k : ℕ) : ℤ) : WithBot ℤ) := (rfl)
+
+end RankOneString
+
+/-! ### Empty index set -/
+
+section Empty
+
+/-- Over an empty index set, any weight map `wt : B → X` defines a crystal. -/
+def ofIsEmpty [IsEmpty ι] (D : CartanDatum ι X Y) (wt : B → X) : KashiwaraCrystal D B where
+  wt := wt
+  e i := isEmptyElim i
+  f i := isEmptyElim i
+  ε i := isEmptyElim i
+  φ i := isEmptyElim i
+  φ_eq_ε_add i := isEmptyElim i
+  f_eq_some_iff {i} := isEmptyElim i
+  wt_of_e_eq_some {i} := isEmptyElim i
+  ε_of_e_eq_some {i} := isEmptyElim i
+  e_eq_none_of_ε_eq_bot {i} := isEmptyElim i
+
+@[simp]
+theorem ofIsEmpty_wt [IsEmpty ι] (D : CartanDatum ι X Y) (wt : B → X) :
+    (ofIsEmpty D wt).wt = wt := (rfl)
+
+/-- Over an empty index set, a crystal is determined by its weight map. -/
+theorem ext_of_isEmpty [IsEmpty ι] {c d : KashiwaraCrystal D B} (hwt : c.wt = d.wt) :
+    c = d :=
+  ext hwt (funext fun i => isEmptyElim i) (funext fun i => isEmptyElim i)
+
+end Empty
 
 end KashiwaraCrystal
 

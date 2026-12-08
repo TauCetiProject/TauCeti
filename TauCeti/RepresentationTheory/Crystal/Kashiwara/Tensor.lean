@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Basic
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.Order.SuccPred.WithBot
+import TauCeti.Algebra.Order.WithBot
 
 /-!
 # Tensor products of Kashiwara crystals
@@ -39,20 +40,34 @@ on the left factor.
 ## Main definitions
 
 * `TauCeti.KashiwaraCrystal.tensor`: the tensor product of two crystals.
+* `TauCeti.KashiwaraCrystal.dualTensor`: the reversal isomorphism
+  `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨`.
+* `TauCeti.KashiwaraCrystal.Hom.tensor`, `TauCeti.KashiwaraCrystal.Iso.tensor`: functoriality of
+  the tensor product on morphisms and isomorphisms.
+* `TauCeti.KashiwaraCrystal.tensorAssoc`: the associator `(B₁ ⊗ B₂) ⊗ B₃ ≅ B₁ ⊗ (B₂ ⊗ B₃)`.
+* `TauCeti.KashiwaraCrystal.ofWeightTensor`, `TauCeti.KashiwaraCrystal.tensorOfWeightZero`,
+  `TauCeti.KashiwaraCrystal.ofWeightZeroTensor`: `T_λ ⊗ T_μ ≅ T_(λ+μ)` and `T₀` neutrality.
 
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.tensor_e_of_le`, `TauCeti.KashiwaraCrystal.tensor_e_of_lt`,
   `TauCeti.KashiwaraCrystal.tensor_f_of_lt`, `TauCeti.KashiwaraCrystal.tensor_f_of_le`: the
   tensor product rule on each side of the tie.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: preservation of seminormality.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.tensor_e_eq_none_iff`,
+  `TauCeti.KashiwaraCrystal.IsSeminormal.tensor_f_eq_none_iff`: Banff Lemma 4.1.
+* `TauCeti.KashiwaraCrystal.Hom.IsStrict.tensor`,
+  `TauCeti.KashiwaraCrystal.Hom.IsEmbedding.tensor`: preservation of strictness and embeddings.
 * `TauCeti.KashiwaraCrystal.tensor_assoc`: associativity of the tensor product.
 * `TauCeti.KashiwaraCrystal.tensor_ofWeight_ε`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_φ`,
   `TauCeti.KashiwaraCrystal.tensor_ofWeight_e`, `TauCeti.KashiwaraCrystal.tensor_ofWeight_f`:
   the crystal `B ⊗ T_λ`.
+* `TauCeti.KashiwaraCrystal.rankOneString_one_tensor_tie`: explicit tie-rule check on
+  `B(1) ⊗ B(1)`.
 
 ## References
 
-* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.3 and Lemma 7.1.
+* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §4.3, §7.3–7.4, and Lemma 7.1.
 -/
 
 public section
@@ -323,6 +338,397 @@ theorem tensor_ofWeight_f : (c.tensor (ofWeight D μ)).f i (x, u) = (c.f i x).ma
   · exact tensor_f_of_lt (by simpa [bot_lt_iff_ne_bot] using h)
 
 end OfWeight
+
+/-! ### Reversal of the tensor product -/
+
+section DualTensor
+
+variable (c : KashiwaraCrystal D B₁) (d : KashiwaraCrystal D B₂)
+
+/-- The **reversal isomorphism** `(B₁ ⊗ B₂)^∨ ≅ B₂^∨ ⊗ B₁^∨` (Banff §7.4). -/
+def dualTensor : Iso (c.tensor d).dual (d.dual.tensor c.dual) where
+  toEquiv := Equiv.prodComm B₁ B₂
+  wt_toFun x := by simp [add_comm]
+  ε_toFun i x := by
+    obtain ⟨x₁, x₂⟩ := x
+    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
+    simp only [dual_ε, tensor_φ, tensor_ε, dual_wt, map_neg, LinearMap.neg_apply, neg_neg,
+      max_comm]
+  e_toFun i x := by
+    obtain ⟨x₁, x₂⟩ := x
+    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
+    simp only [dual_e]
+    by_cases hle : c.φ i x₁ ≤ d.ε i x₂
+    · rw [tensor_e_of_le (c := d.dual) (d := c.dual) (by simpa using hle), tensor_f_of_le hle]
+      simp [Option.map_map, Function.comp_def]
+    · have hlt := lt_of_not_ge hle
+      rw [tensor_e_of_lt (c := d.dual) (d := c.dual) (by simpa using hlt), tensor_f_of_lt hlt]
+      simp [Option.map_map, Function.comp_def]
+
+@[simp]
+theorem dualTensor_apply (x : B₁ × B₂) : c.dualTensor d x = x.swap := (rfl)
+
+@[simp]
+theorem dualTensor_symm_apply (x : B₂ × B₁) : (c.dualTensor d).symm x = x.swap := by
+  simp [Iso.symm_apply, dualTensor, Equiv.prodComm_symm]
+
+end DualTensor
+
+/-! ### Seminormality of tensor products and Banff Lemma 4.1 -/
+
+section Seminormal
+
+private theorem IsSeminormal.tensor_ε_eq_zero_iff {c : KashiwaraCrystal D B₁}
+    {d : KashiwaraCrystal D B₂} (hc : c.IsSeminormal) (hd : d.IsSeminormal)
+    (i : ι) (x : B₁ × B₂) :
+    (c.tensor d).ε i x = 0 ↔ (c.tensor d).e i x = none := by
+  obtain ⟨x₁, x₂⟩ := x
+  have hε1 := hc.ε_nonneg i x₁
+  have hφ1 := hc.φ_nonneg i x₁
+  simp only [tensor_ε, tensor_e]
+  split_ifs with hle
+  · have hsub : d.ε i x₂ + ((-D.pairing (c.wt x₁) (D.coroot i) : ℤ) : WithBot ℤ) ≤ c.ε i x₁ :=
+      WithBot.add_neg_le_iff_le_add.mpr (c.φ_eq_ε_add i x₁ ▸ hle)
+    rw [max_eq_left hsub, Option.map_eq_none_iff, ← hc.ε_eq_zero_iff]
+  · have hlt := not_le.mp hle
+    constructor
+    · intro hmax
+      have hlt0 : (0 : WithBot ℤ) <
+          max (c.ε i x₁) (d.ε i x₂ + ((-D.pairing (c.wt x₁) (D.coroot i) : ℤ) : WithBot ℤ)) :=
+        lt_max_of_lt_right
+          (lt_of_le_of_lt hε1 (WithBot.lt_add_neg_iff_add_lt.mpr (c.φ_eq_ε_add i x₁ ▸ hlt)))
+      exact absurd hmax hlt0.ne'
+    · intro hnone
+      rw [Option.map_eq_none_iff, ← hd.ε_eq_zero_iff] at hnone
+      rw [hnone] at hlt
+      exact absurd hlt hφ1.not_gt
+
+/-- The tensor product of two seminormal crystals is seminormal. -/
+theorem IsSeminormal.tensor {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
+    (hc : c.IsSeminormal) (hd : d.IsSeminormal) : (c.tensor d).IsSeminormal where
+  ε_nonneg i x := le_max_of_le_left (hc.ε_nonneg i x.1)
+  φ_nonneg i x := le_max_of_le_right (hd.φ_nonneg i x.2)
+  ε_eq_zero_iff := IsSeminormal.tensor_ε_eq_zero_iff hc hd
+  φ_eq_zero_iff i x := by
+    rw [← dual_ε, ← (c.dualTensor d).ε_apply i x,
+      hd.dual.tensor_ε_eq_zero_iff hc.dual i (c.dualTensor d x),
+      (c.dualTensor d).e_apply i x, Option.map_eq_none_iff, dual_e]
+
+/-- **Banff Lemma 4.1 (raising)**: for seminormal crystals `B₁, B₂`, `e i (b₁ ⊗ b₂) = 0` iff
+`e i b₁ = 0` and `εᵢ(b₂) ≤ φᵢ(b₁)`. -/
+theorem IsSeminormal.tensor_e_eq_none_iff {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
+    (hc : c.IsSeminormal) (hd : d.IsSeminormal) (i : ι) (x₁ : B₁) (x₂ : B₂) :
+    (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
+  by_cases hle : d.ε i x₂ ≤ c.φ i x₁
+  · simp [tensor_e_of_le hle, hle]
+  · have hlt : c.φ i x₁ < d.ε i x₂ := not_le.mp hle
+    have hne : d.e i x₂ ≠ none :=
+      mt (hd.ε_eq_zero_iff i x₂).mpr (lt_of_le_of_lt (hc.φ_nonneg i x₁) hlt).ne'
+    simp [tensor_e_of_lt hlt, hne, hle]
+
+/-- **Banff Lemma 4.1 (lowering)**: for seminormal crystals `B₁, B₂`, `f i (b₁ ⊗ b₂) = 0` iff
+`f i b₂ = 0` and `φᵢ(b₁) ≤ εᵢ(b₂)`. -/
+theorem IsSeminormal.tensor_f_eq_none_iff {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
+    (hc : c.IsSeminormal) (hd : d.IsSeminormal) (i : ι) (x₁ : B₁) (x₂ : B₂) :
+    (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
+  rw [← Option.map_eq_none_iff (f := c.dualTensor d), ← dual_e, ← (c.dualTensor d).e_apply]
+  simpa [dualTensor_apply] using hd.dual.tensor_e_eq_none_iff hc.dual i x₂ x₁
+
+end Seminormal
+
+/-! ### Functoriality of the tensor product -/
+
+section Functoriality
+
+variable {B₄ B₅ B₆ : Type*}
+  {c : KashiwaraCrystal D B₁} {c' : KashiwaraCrystal D B₂} {c'' : KashiwaraCrystal D B₃}
+  {d : KashiwaraCrystal D B₄} {d' : KashiwaraCrystal D B₅} {d'' : KashiwaraCrystal D B₆}
+
+/-- The tensor product `ψ ⊗ χ` of two crystal morphisms, acting factorwise and returning `none`
+whenever either factor does. -/
+def Hom.tensor (ψ : Hom c c') (χ : Hom d d') : Hom (c.tensor d) (c'.tensor d') where
+  toFun x := (ψ x.1).bind fun y₁ => (χ x.2).map (y₁, ·)
+  wt_of_eq_some := fun hxy => by
+    rw [Option.bind_eq_some_iff] at hxy
+    obtain ⟨y₁, hy₁, hy₂⟩ := hxy
+    rw [Option.map_eq_some_iff] at hy₂
+    obtain ⟨y₂, hy₂, rfl⟩ := hy₂
+    simp [ψ.wt_of_eq_some hy₁, χ.wt_of_eq_some hy₂]
+  ε_of_eq_some i := fun hxy => by
+    rw [Option.bind_eq_some_iff] at hxy
+    obtain ⟨y₁, hy₁, hy₂⟩ := hxy
+    rw [Option.map_eq_some_iff] at hy₂
+    obtain ⟨y₂, hy₂, rfl⟩ := hy₂
+    simp [ψ.ε_of_eq_some i hy₁, χ.ε_of_eq_some i hy₂, ψ.wt_of_eq_some hy₁]
+  e_of_eq_some i := fun {x x' y y'} hxy he hxy' => by
+    rw [Option.bind_eq_some_iff] at hxy hxy'
+    obtain ⟨y₁, hy₁, h2⟩ := hxy
+    rw [Option.map_eq_some_iff] at h2
+    obtain ⟨y₂, hy₂, rfl⟩ := h2
+    obtain ⟨y₁', hy₁', h2'⟩ := hxy'
+    rw [Option.map_eq_some_iff] at h2'
+    obtain ⟨y₂', hy₂', rfl⟩ := h2'
+    obtain ⟨x₁, x₂⟩ := x
+    obtain ⟨x₁', x₂'⟩ := x'
+    rw [tensor_e] at he
+    simp only [tensor_e, χ.ε_of_eq_some i hy₂, ψ.φ_of_eq_some i hy₁]
+    split_ifs at he with hle
+    · obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.1 he
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
+      have hy₂eq : y₂' = y₂ := Option.some.inj (hy₂'.symm.trans hy₂)
+      subst hy₂eq
+      rw [ite_eq_left hle, ψ.e_of_eq_some i hy₁ hz hy₁', Option.map_some]
+    · obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.1 he
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
+      have hy₁eq : y₁' = y₁ := Option.some.inj (hy₁'.symm.trans hy₁)
+      subst hy₁eq
+      rw [ite_eq_right hle, χ.e_of_eq_some i hy₂ hz hy₂', Option.map_some]
+
+@[simp]
+theorem Hom.tensor_apply (ψ : Hom c c') (χ : Hom d d') (x : B₁ × B₄) :
+    ψ.tensor χ x = (ψ x.1).bind fun y₁ => (χ x.2).map (y₁, ·) := (rfl)
+
+@[simp]
+theorem Hom.tensor_id :
+    (Hom.id c).tensor (Hom.id d) = Hom.id (c.tensor d) :=
+  Hom.ext fun _ => by simp
+
+theorem Hom.tensor_comp (ψ : Hom c c') (ψ' : Hom c' c'') (χ : Hom d d') (χ' : Hom d' d'') :
+    (ψ'.comp ψ).tensor (χ'.comp χ) = (ψ'.tensor χ').comp (ψ.tensor χ) := by
+  ext ⟨x₁, x₂⟩
+  cases h1 : ψ x₁ <;> cases h2 : χ x₂ <;> simp [h1, h2]
+
+private theorem Hom.IsStrict.tensor_e {ψ : Hom c c'} {χ : Hom d d'}
+    (hψ : ψ.IsStrict) (hχ : χ.IsStrict) (i : ι) (x : B₁ × B₄) :
+    (ψ.tensor χ x).bind ((c'.tensor d').e i) = ((c.tensor d).e i x).bind (ψ.tensor χ) := by
+  obtain ⟨x₁, x₂⟩ := x
+  have h1e := hψ.e_bind i x₁
+  have h2e := hχ.e_bind i x₂
+  rw [KashiwaraCrystal.tensor_e]
+  cases h1 : ψ x₁ with
+  | none =>
+    simp only [tensor_apply, h1]
+    split_ifs
+    · cases he : c.e i x₁ with
+      | none => simp
+      | some z =>
+        have hz : ψ z = none := by simpa [h1, he] using h1e.symm
+        simp [hz]
+    · cases he : d.e i x₂ <;> simp [h1]
+  | some y₁ =>
+    cases h2 : χ x₂ with
+    | none =>
+      simp only [tensor_apply, h2]
+      split_ifs
+      · cases he : c.e i x₁ <;> simp [h2]
+      · cases he : d.e i x₂ with
+        | none => simp
+        | some z =>
+          have hz : χ z = none := by simpa [h2, he] using h2e.symm
+          simp [hz]
+    | some y₂ =>
+      simp only [tensor_apply, h1, h2, Option.bind_some, Option.map_some,
+        KashiwaraCrystal.tensor_e, χ.ε_of_eq_some i h2, ψ.φ_of_eq_some i h1]
+      split_ifs
+      · simp only [h1, Option.bind_some] at h1e
+        rw [h1e]
+        cases he : c.e i x₁ with
+        | none => simp
+        | some z => cases hψz : ψ z <;> simp [hψz, h2]
+      · simp only [h2, Option.bind_some] at h2e
+        rw [h2e]
+        cases he : d.e i x₂ with
+        | none => simp
+        | some z => cases hχz : χ z <;> simp [hχz, h1]
+
+private theorem Hom.tensor_map_swap (ψ : Hom c c') (χ : Hom d d') (x : B₁ × B₄) :
+    (ψ.tensor χ x).map Prod.swap = (χ.dual.tensor ψ.dual) x.swap := by
+  cases h1 : ψ x.1 <;> cases h2 : χ x.2 <;> simp [Hom.tensor_apply, h1, h2]
+
+private theorem tensor_f_map_swap (c : KashiwaraCrystal D B₁) (d : KashiwaraCrystal D B₂)
+    (i : ι) (y : B₁ × B₂) :
+    ((c.tensor d).f i y).map Prod.swap = (d.dual.tensor c.dual).e i y.swap := by
+  rw [show (Prod.swap : B₁ × B₂ → B₂ × B₁) = c.dualTensor d from
+    funext fun z => (c.dualTensor_apply d z).symm]
+  simpa [dualTensor_apply] using ((c.dualTensor d).e_apply i y).symm
+
+private theorem Hom.IsStrict.tensor_f {ψ : Hom c c'} {χ : Hom d d'}
+    (hψ : ψ.IsStrict) (hχ : χ.IsStrict) (i : ι) (x : B₁ × B₄) :
+    (ψ.tensor χ x).bind ((c'.tensor d').f i) = ((c.tensor d).f i x).bind (ψ.tensor χ) := by
+  apply Option.map_injective Prod.swap_injective
+  rw [Option.map_bind, Option.map_bind]
+  dsimp only [Function.comp_def]
+  have hL : ((ψ.tensor χ x).bind fun y => ((c'.tensor d').f i y).map Prod.swap) =
+      ((χ.dual.tensor ψ.dual) x.swap).bind ((d'.dual.tensor c'.dual).e i) := by
+    simp_rw [tensor_f_map_swap, ← Hom.tensor_map_swap]
+    cases ψ.tensor χ x <;> simp
+  have hR : (((c.tensor d).f i x).bind fun y => (ψ.tensor χ y).map Prod.swap) =
+      ((d.dual.tensor c.dual).e i x.swap).bind (χ.dual.tensor ψ.dual) := by
+    simp_rw [Hom.tensor_map_swap, ← tensor_f_map_swap]
+    cases (c.tensor d).f i x <;> simp
+  rw [hL, hR]
+  exact Hom.IsStrict.tensor_e hχ.dual hψ.dual i x.swap
+
+/-- The tensor product of two strict crystal morphisms is strict. -/
+theorem Hom.IsStrict.tensor {ψ : Hom c c'} {χ : Hom d d'}
+    (hψ : ψ.IsStrict) (hχ : χ.IsStrict) : (ψ.tensor χ).IsStrict :=
+  ⟨Hom.IsStrict.tensor_e hψ hχ, Hom.IsStrict.tensor_f hψ hχ⟩
+
+/-- The tensor product of two crystal embeddings is an embedding. -/
+theorem Hom.IsEmbedding.tensor {ψ : Hom c c'} {χ : Hom d d'}
+    (hψ : ψ.IsEmbedding) (hχ : χ.IsEmbedding) : (ψ.tensor χ).IsEmbedding := by
+  rw [Hom.isEmbedding_iff] at hψ hχ ⊢
+  refine ⟨fun ⟨x₁, x₂⟩ => ?_, fun ⟨x₁, x₂⟩ ⟨y₁, y₂⟩ heq => ?_⟩
+  · simp only [Hom.tensor_apply]
+    obtain ⟨z₁, hz₁⟩ := Option.ne_none_iff_exists'.mp (hψ.1 x₁)
+    obtain ⟨z₂, hz₂⟩ := Option.ne_none_iff_exists'.mp (hχ.1 x₂)
+    simp [hz₁, hz₂]
+  · obtain ⟨z₁, hz₁⟩ := Option.ne_none_iff_exists'.mp (hψ.1 x₁)
+    obtain ⟨z₂, hz₂⟩ := Option.ne_none_iff_exists'.mp (hχ.1 x₂)
+    obtain ⟨w₁, hw₁⟩ := Option.ne_none_iff_exists'.mp (hψ.1 y₁)
+    obtain ⟨w₂, hw₂⟩ := Option.ne_none_iff_exists'.mp (hχ.1 y₂)
+    simp only [Hom.tensor_apply, hz₁, hz₂, hw₁, hw₂, Option.bind_some, Option.map_some,
+      Option.some.injEq, Prod.mk.injEq] at heq
+    ext
+    · exact hψ.2 (hz₁.trans (congrArg some heq.1) |>.trans hw₁.symm)
+    · exact hχ.2 (hz₂.trans (congrArg some heq.2) |>.trans hw₂.symm)
+
+/-- The tensor product `ψ ⊗ χ` of two crystal isomorphisms. -/
+def Iso.tensor (ψ : Iso c c') (χ : Iso d d') : Iso (c.tensor d) (c'.tensor d') where
+  toEquiv := Equiv.prodCongr ψ.toEquiv χ.toEquiv
+  wt_toFun x := by simp
+  ε_toFun i x := by simp
+  e_toFun i x := by
+    obtain ⟨x₁, x₂⟩ := x
+    simp only [Equiv.toFun_as_coe, Equiv.prodCongr_apply, Prod.map_apply, Iso.coe_toEquiv,
+      tensor_e, ε_apply, φ_apply]
+    split_ifs <;> simp [Option.map_map, Function.comp_def]
+
+@[simp]
+theorem Iso.tensor_apply (ψ : Iso c c') (χ : Iso d d') (x : B₁ × B₄) :
+    ψ.tensor χ x = (ψ x.1, χ x.2) := (rfl)
+
+@[simp]
+theorem Iso.tensor_toHom (ψ : Iso c c') (χ : Iso d d') :
+    (ψ.tensor χ).toHom = ψ.toHom.tensor χ.toHom :=
+  Hom.ext fun _ => by simp
+
+end Functoriality
+
+/-! ### Associativity isomorphism -/
+
+section AssocIso
+
+variable (c₁ : KashiwaraCrystal D B₁) (c₂ : KashiwaraCrystal D B₂) (c₃ : KashiwaraCrystal D B₃)
+
+/-- The **associator** `(B₁ ⊗ B₂) ⊗ B₃ ≅ B₁ ⊗ (B₂ ⊗ B₃)` of crystals (Banff Lemma 7.1). -/
+def tensorAssoc : Iso ((c₁.tensor c₂).tensor c₃) (c₁.tensor (c₂.tensor c₃)) where
+  toEquiv := Equiv.prodAssoc B₁ B₂ B₃
+  wt_toFun x := by simp [add_assoc]
+  ε_toFun i x := by
+    have h := congrArg (fun c => c.ε i x) (tensor_assoc c₁ c₂ c₃)
+    simpa [transport_ε] using h.symm
+  e_toFun i x := by
+    have h := congrArg (Option.map (Equiv.prodAssoc B₁ B₂ B₃)) (c₁.tensor_tensor_e c₂ c₃ i x)
+    simpa [Option.map_map, Function.comp_def] using h.symm
+
+@[simp]
+theorem tensorAssoc_apply (x : (B₁ × B₂) × B₃) :
+    c₁.tensorAssoc c₂ c₃ x = (x.1.1, x.1.2, x.2) := (rfl)
+
+@[simp]
+theorem tensorAssoc_symm_apply (x : B₁ × B₂ × B₃) :
+    (c₁.tensorAssoc c₂ c₃).symm x = ((x.1, x.2.1), x.2.2) := by
+  simp [Iso.symm_apply, tensorAssoc, Equiv.prodAssoc_symm_apply]
+
+end AssocIso
+
+/-! ### Tensor product isomorphisms with `T_λ` and `B(1) ⊗ B(1)` -/
+
+section OfWeightIso
+
+/-- Tensoring `T_λ` with `T_μ` is isomorphic to `T_(λ+μ)`. -/
+def ofWeightTensor (D : CartanDatum ι X Y) (lam mu : X) :
+    Iso ((ofWeight D lam).tensor (ofWeight D mu)) (ofWeight D (lam + mu)) where
+  toEquiv := Equiv.prodPUnit Unit
+  wt_toFun _ := by simp
+  ε_toFun _ _ := by simp
+  e_toFun _ _ := by rw [tensor_e]; simp
+
+@[simp]
+theorem ofWeightTensor_apply (D : CartanDatum ι X Y) (lam mu : X) (x : Unit × Unit) :
+    ofWeightTensor D lam mu x = () := (rfl)
+
+@[simp]
+theorem ofWeightTensor_symm_apply (D : CartanDatum ι X Y) (lam mu : X) (u : Unit) :
+    (ofWeightTensor D lam mu).symm u = ((), ()) := (rfl)
+
+/-- `T₀` is a right unit for the tensor product. -/
+def tensorOfWeightZero (c : KashiwaraCrystal D B₁) : Iso (c.tensor (ofWeight D 0)) c where
+  toEquiv := Equiv.prodPUnit B₁
+  wt_toFun _ := by simp
+  ε_toFun _ _ := by simp
+  e_toFun _ _ := by rw [tensor_e]; simp [Option.map_map, Function.comp_def]
+
+@[simp]
+theorem tensorOfWeightZero_apply (c : KashiwaraCrystal D B₁) (x : B₁ × Unit) :
+    c.tensorOfWeightZero x = x.1 := (rfl)
+
+@[simp]
+theorem tensorOfWeightZero_symm_apply (c : KashiwaraCrystal D B₁) (x : B₁) :
+    c.tensorOfWeightZero.symm x = (x, ()) := by
+  simp [Iso.symm_apply, tensorOfWeightZero]
+
+/-- `T₀` is a left unit for the tensor product. -/
+def ofWeightZeroTensor (c : KashiwaraCrystal D B₁) : Iso ((ofWeight D 0).tensor c) c where
+  toEquiv := Equiv.punitProd B₁
+  wt_toFun _ := by simp
+  ε_toFun _ _ := by simp
+  e_toFun i x := by
+    obtain ⟨u, x₁⟩ := x
+    dsimp only [Equiv.punitProd]
+    rw [tensor_e]
+    simp only [ofWeight_φ]
+    split_ifs with hbot
+    · simp [c.e_eq_none_of_ε_eq_bot (le_bot_iff.mp hbot)]
+    · simp [Option.map_map, Function.comp_def]
+
+@[simp]
+theorem ofWeightZeroTensor_apply (c : KashiwaraCrystal D B₁) (x : Unit × B₁) :
+    c.ofWeightZeroTensor x = x.2 := (rfl)
+
+@[simp]
+theorem ofWeightZeroTensor_symm_apply (c : KashiwaraCrystal D B₁) (x : B₁) :
+    c.ofWeightZeroTensor.symm x = ((), x) := by
+  simp [Iso.symm_apply, ofWeightZeroTensor]
+
+/-- Explicit verification of Kashiwara's tie convention on `B(1) ⊗ B(1)`:
+`f default (0, 0) = (1, 0)`, `f default (1, 0) = (1, 1)` (the tie `φ default 1 = 0 = ε default 0`
+lowers on the right), and `e default (0, 1) = 0` (the tie `φ default 0 = 1 = ε default 1` raises on
+the left). -/
+theorem rankOneString_one_tensor_tie [Unique ι] (D : CartanDatum ι X Y) (lam : X)
+    (hlam : D.pairing lam (D.coroot default) = 1) :
+    ((rankOneString D 1 lam hlam).tensor (rankOneString D 1 lam hlam)).f default (0, 0) =
+        some (1, 0) ∧
+      ((rankOneString D 1 lam hlam).tensor (rankOneString D 1 lam hlam)).f default (1, 0) =
+        some (1, 1) ∧
+      ((rankOneString D 1 lam hlam).tensor (rankOneString D 1 lam hlam)).e default (0, 1) =
+        none := by
+  refine ⟨?_, ?_, ?_⟩
+  · have hlt : (rankOneString D 1 lam hlam).ε default 0 <
+        (rankOneString D 1 lam hlam).φ default 0 := by
+      simp
+    simp [tensor_f_of_lt hlt]
+  · have hle : (rankOneString D 1 lam hlam).φ default 1 ≤
+        (rankOneString D 1 lam hlam).ε default 0 := by
+      simp
+    simp [tensor_f_of_le hle]
+  · have hle : (rankOneString D 1 lam hlam).ε default 1 ≤
+        (rankOneString D 1 lam hlam).φ default 0 := by
+      simp
+    simp [tensor_e_of_le hle]
+
+end OfWeightIso
 
 end KashiwaraCrystal
 

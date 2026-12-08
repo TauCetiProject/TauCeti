@@ -5,45 +5,46 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Crystal.Abstract.Basic
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 
 /-!
-# Morphisms, embeddings, and isomorphisms of abstract crystals
+# Morphisms, embeddings, and isomorphisms of Kashiwara crystals
 
-This file develops morphisms and isomorphisms of abstract crystals over `(α, h)` (Kashiwara,
-Banff §7.2, §7.6):
+This file develops morphisms and isomorphisms of Kashiwara crystals over a Cartan datum `D`
+(Kashiwara, Banff §7.2, §7.6):
 
-* `TauCeti.AbstractCrystal.Hom`: morphisms `B ∪ {0} → B' ∪ {0}` sending `0` to `0`, preserving `wt`,
-  `ε`, and `φ` at defined values, and commuting with defined `e` and `f` transitions;
-* `TauCeti.AbstractCrystal.Hom.IsStrict`: strict morphisms commuting everywhere on `B ∪ {0}` with
+* `TauCeti.KashiwaraCrystal.Hom`: morphisms `B ∪ {0} → B' ∪ {0}` sending `0` to `0`, preserving
+  `wt`, `ε`, and `φ` at defined values, and commuting with defined `e` and `f` transitions;
+* `TauCeti.KashiwaraCrystal.Hom.IsStrict`: strict morphisms commuting everywhere on `B ∪ {0}` with
   both `e i` and `f i`, hence with iterated root operators `eIter` and `fIter`;
-* `TauCeti.AbstractCrystal.Hom.IsEmbedding`: injective morphisms on `B ∪ {0}`;
-* `TauCeti.AbstractCrystal.Iso`: crystal isomorphisms, together with `Iso.ofBijective` (bijective
-  strict morphisms are isomorphisms) and `Iso.ofBijectiveOfMapE` (bijective maps between
-  seminormal crystals preserving `wt` and commuting with `e` are isomorphisms).
+* `TauCeti.KashiwaraCrystal.Hom.IsEmbedding`: injective morphisms on `B ∪ {0}`;
+* `TauCeti.KashiwaraCrystal.Iso`: crystal isomorphisms, including `transportIso`,
+  `Iso.ofBijective` (bijective strict morphisms are isomorphisms), and `Iso.ofBijectiveOfMapE`
+  (bijective maps between seminormal crystals preserving `wt` and commuting with `e` are
+  isomorphisms).
 
 ## References
 
-* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.2, §7.6.
+* M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.2, (7.6)–(7.9), and §7.6.
 -/
 
 public section
 
 namespace TauCeti
 
-namespace AbstractCrystal
+namespace KashiwaraCrystal
 
-universe u v x₁ x₂ x₃
+universe u v w x₁ x₂ x₃
 
-variable {ι : Type u} {X : Type v} [AddCommGroup X] {α : ι → X} {h : ι → X →ₗ[ℤ] ℤ}
-  {B : Type x₁} {B' : Type x₂} {B'' : Type x₃}
+variable {ι : Type u} {X : Type v} {Y : Type w} [AddCommGroup X] [AddCommGroup Y]
+  {D : CartanDatum ι X Y} {B : Type x₁} {B' : Type x₂} {B'' : Type x₃}
 
 /-! ### Morphisms, strict morphisms, embeddings, and isomorphisms -/
 
-/-- A **morphism** of abstract crystals `B ∪ {0} → B' ∪ {0}` sending `0` to `0` (Banff §7.2,
+/-- A **morphism** of Kashiwara crystals `B ∪ {0} → B' ∪ {0}` sending `0` to `0` (Banff §7.2,
 (7.6)–(7.9)): a map `B → Option B'` preserving weights and `ε` (hence `φ`) at defined values, and
 commuting with defined raising (hence lowering) transitions. -/
-structure Hom (c : AbstractCrystal α h B) (d : AbstractCrystal α h B') where
+structure Hom (c : KashiwaraCrystal D B) (d : KashiwaraCrystal D B') where
   /-- The underlying map `B → Option B'`, with `none` representing `0`. -/
   toFun : B → Option B'
   /-- Defined values preserve weights. -/
@@ -56,7 +57,7 @@ structure Hom (c : AbstractCrystal α h B) (d : AbstractCrystal α h B') where
 
 namespace Hom
 
-variable {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'} {d' : AbstractCrystal α h B''}
+variable {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'} {d' : KashiwaraCrystal D B''}
 
 instance : FunLike (Hom c d) B (Option B') where
   coe := toFun
@@ -76,7 +77,7 @@ variable (ψ : Hom c d) (i : ι)
 
 /-- Defined values preserve `φ i`. -/
 theorem φ_of_eq_some {x : B} {y : B'} (hxy : ψ x = some y) : d.φ i y = c.φ i x := by
-  rw [d.φ_eq, c.φ_eq, ψ.wt_of_eq_some hxy, ψ.ε_of_eq_some i hxy]
+  rw [d.φ_eq_ε_add, c.φ_eq_ε_add, ψ.wt_of_eq_some hxy, ψ.ε_of_eq_some i hxy]
 
 /-- Defined lowering transitions commute with a morphism. -/
 theorem f_of_eq_some {x x' : B} {y y' : B'} (hxy : ψ x = some y) (hf : c.f i x = some x')
@@ -122,7 +123,7 @@ theorem comp_id : ψ.comp (Hom.id c) = ψ :=
 theorem id_comp : (Hom.id d).comp ψ = ψ :=
   ext fun _ => by simp
 
-theorem comp_assoc {B''' : Type*} {d'' : AbstractCrystal α h B'''} (θ : Hom d' d'')
+theorem comp_assoc {B''' : Type*} {d'' : KashiwaraCrystal D B'''} (θ : Hom d' d'')
     (χ : Hom d d') : (θ.comp χ).comp ψ = θ.comp (χ.comp ψ) :=
   ext fun _ => by simp [Option.bind_assoc]
 
@@ -144,7 +145,7 @@ structure IsStrict (ψ : Hom c d) : Prop where
   /-- Commutation with `f i` on `B ∪ {0}`. -/
   f_bind (i : ι) (x : B) : (ψ x).bind (d.f i) = (c.f i x).bind ψ
 
-theorem isStrict_id (c : AbstractCrystal α h B) : (Hom.id c).IsStrict :=
+theorem isStrict_id (c : KashiwaraCrystal D B) : (Hom.id c).IsStrict :=
   ⟨fun i x => by simp, fun i x => by simp⟩
 
 theorem IsStrict.dual {ψ : Hom c d} (hψ : ψ.IsStrict) : ψ.dual.IsStrict :=
@@ -182,6 +183,7 @@ theorem IsStrict.fIter_bind (hψ : ψ.IsStrict) (i : ι) (n : ℕ) (x : B) :
 
 /-- A morphism `ψ : Hom c d` is an **embedding** (Banff §7.2) when the induced map
 `B ∪ {0} → B' ∪ {0}` is injective, equivalently `∀ x, ψ x ≠ none` and `Function.Injective ψ`. -/
+@[expose]
 def IsEmbedding (ψ : Hom c d) : Prop :=
   Function.Injective (fun o : Option B => o.bind ψ)
 
@@ -204,7 +206,7 @@ theorem isEmbedding_iff (ψ : Hom c d) :
       | none => exact (hne x₁ (by simpa using ho)).elim
       | some x₂ => exact congrArg some (hinj (by simpa using ho))
 
-theorem isEmbedding_id (c : AbstractCrystal α h B) : (Hom.id c).IsEmbedding :=
+theorem isEmbedding_id (c : KashiwaraCrystal D B) : (Hom.id c).IsEmbedding :=
   (isEmbedding_iff _).mpr ⟨fun _ => Option.some_ne_none _, fun _ _ eq => Option.some.inj eq⟩
 
 theorem IsEmbedding.comp {χ : Hom d d'} (hχ : χ.IsEmbedding) (hψ : ψ.IsEmbedding) :
@@ -229,11 +231,6 @@ def totalMap (ψ : Hom c d) (hψ : ∀ x, (ψ x).isSome) (x : B) : B' :=
 theorem some_totalMap (ψ : Hom c d) (hψ : ∀ x, (ψ x).isSome) (x : B) :
     some (ψ.totalMap hψ x) = ψ x :=
   Option.some_get (hψ x)
-
-/-- A morphism whose `Option`-extension is injective is an embedding. -/
-theorem IsEmbedding.of_bind_injective {ψ : Hom c d}
-    (hinj : Function.Injective (fun o : Option B => o.bind ψ)) : ψ.IsEmbedding :=
-  hinj
 
 /-- Every crystal embedding is defined everywhere on `B`. -/
 theorem IsEmbedding.isSome {ψ : Hom c d} (hψ : ψ.IsEmbedding) (x : B) : (ψ x).isSome :=
@@ -262,10 +259,9 @@ theorem IsStrict.e_totalMap {ψ : Hom c d} (hstrict : ψ.IsStrict) (hψ : ∀ x,
 /-- A morphism whose `Option`-extension is bijective has a bijective `totalMap`. -/
 theorem bijective_totalMap (ψ : Hom c d)
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) :
-    Function.Bijective
-      (ψ.totalMap (IsEmbedding.isSome (IsEmbedding.of_bind_injective hbij.injective))) := by
-  have hψ : ∀ x, (ψ x).isSome := IsEmbedding.isSome (IsEmbedding.of_bind_injective hbij.injective)
-  obtain ⟨_, hinj⟩ := (isEmbedding_iff ψ).mp (IsEmbedding.of_bind_injective hbij.injective)
+    Function.Bijective (ψ.totalMap (IsEmbedding.isSome hbij.injective)) := by
+  have hψ : ∀ x, (ψ x).isSome := IsEmbedding.isSome hbij.injective
+  obtain ⟨_, hinj⟩ := (isEmbedding_iff ψ).mp hbij.injective
   refine ⟨fun x₁ x₂ hx => hinj ?_, fun y => ?_⟩
   · rw [← ψ.some_totalMap hψ x₁, ← ψ.some_totalMap hψ x₂, hx]
   · obtain ⟨o, ho⟩ := hbij.surjective (some y)
@@ -277,9 +273,9 @@ end TotalMap
 
 end Hom
 
-/-- An **isomorphism** of abstract crystals (Banff §7.2): a bijection `B ≃ B'` preserving `wt`
+/-- An **isomorphism** of Kashiwara crystals (Banff §7.2): a bijection `B ≃ B'` preserving `wt`
 and `ε` (hence `φ`) and commuting with `e` (hence `f`). -/
-structure Iso (c : AbstractCrystal α h B) (d : AbstractCrystal α h B') extends B ≃ B' where
+structure Iso (c : KashiwaraCrystal D B) (d : KashiwaraCrystal D B') extends B ≃ B' where
   /-- An isomorphism preserves weights. -/
   wt_toFun (x : B) : d.wt (toFun x) = c.wt x
   /-- An isomorphism preserves `ε i`. -/
@@ -289,7 +285,7 @@ structure Iso (c : AbstractCrystal α h B) (d : AbstractCrystal α h B') extends
 
 namespace Iso
 
-variable {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'} {d' : AbstractCrystal α h B''}
+variable {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'} {d' : KashiwaraCrystal D B''}
 
 instance : EquivLike (Iso c d) B B' where
   coe ψ := ψ.toFun
@@ -325,7 +321,7 @@ theorem e_apply : d.e i (ψ x) = (c.e i x).map ψ := ψ.e_toFun i x
 
 @[simp]
 theorem φ_apply : d.φ i (ψ x) = c.φ i x := by
-  rw [d.φ_eq, c.φ_eq, ψ.wt_apply, ψ.ε_apply]
+  rw [d.φ_eq_ε_add, c.φ_eq_ε_add, ψ.wt_apply, ψ.ε_apply]
 
 @[simp]
 theorem f_apply : d.f i (ψ x) = (c.f i x).map ψ := by
@@ -346,6 +342,16 @@ theorem f_apply : d.f i (ψ x) = (c.f i x).map ψ := by
   | some x' =>
     rw [Option.map_some, d.f_eq_some_iff, ψ.e_apply, c.f_eq_some_iff.mp hf, Option.map_some]
 
+/-- An isomorphism of crystals is also an isomorphism of the reversed crystals. -/
+def dual : Iso c.dual d.dual where
+  toEquiv := ψ.toEquiv
+  wt_toFun x := by simp
+  ε_toFun i x := by simp
+  e_toFun i x := by simp
+
+@[simp]
+theorem dual_apply : ψ.dual x = ψ x := (rfl)
+
 @[simp]
 theorem eIter_apply (n : ℕ) : d.eIter i n (ψ x) = (c.eIter i n x).map ψ := by
   induction n generalizing x with
@@ -356,11 +362,8 @@ theorem eIter_apply (n : ℕ) : d.eIter i n (ψ x) = (c.eIter i n x).map ψ := b
 
 @[simp]
 theorem fIter_apply (n : ℕ) : d.fIter i n (ψ x) = (c.fIter i n x).map ψ := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-    rw [fIter_succ, fIter_succ, f_apply]
-    cases c.f i x <;> simp [ih]
+  have h := ψ.dual.eIter_apply i x n
+  simpa [Option.map_eq_bind] using h
 
 /-- View an isomorphism as a crystal morphism. -/
 def toHom : Hom c d where
@@ -380,6 +383,10 @@ theorem toHom_isStrict : ψ.toHom.IsStrict :=
 theorem toHom_isEmbedding : ψ.toHom.IsEmbedding :=
   (Hom.isEmbedding_iff _).mpr ⟨fun _ => Option.some_ne_none _,
     fun _ _ eq => ψ.toEquiv.injective (Option.some.inj eq)⟩
+
+@[simp]
+theorem dual_toHom : ψ.dual.toHom = ψ.toHom.dual :=
+  Hom.ext fun _ => rfl
 
 variable (c) in
 /-- The identity crystal isomorphism. -/
@@ -447,51 +454,52 @@ theorem self_trans_symm : ψ.trans ψ.symm = Iso.refl c := ext fun _ => by simp
 @[simp]
 theorem symm_trans_self : ψ.symm.trans ψ = Iso.refl d := ext fun _ => by simp
 
-/-- An isomorphism of crystals is also an isomorphism of the reversed crystals. -/
-def dual : Iso c.dual d.dual where
-  toEquiv := ψ.toEquiv
+end Iso
+
+/-- The crystal isomorphism from `c` to its transport along a bijection `σ : B ≃ B'`. -/
+def transportIso (c : KashiwaraCrystal D B) (σ : B ≃ B') : Iso c (c.transport σ) where
+  toEquiv := σ
   wt_toFun x := by simp
   ε_toFun i x := by simp
   e_toFun i x := by simp
 
 @[simp]
-theorem dual_apply : ψ.dual x = ψ x := (rfl)
+theorem transportIso_apply (c : KashiwaraCrystal D B) (σ : B ≃ B') (x : B) :
+    c.transportIso σ x = σ x := (rfl)
 
 @[simp]
-theorem dual_toHom : ψ.dual.toHom = ψ.toHom.dual :=
-  Hom.ext fun _ => rfl
+theorem transportIso_symm_apply (c : KashiwaraCrystal D B) (σ : B ≃ B') (y : B') :
+    (c.transportIso σ).symm y = σ.symm y := (rfl)
 
-end Iso
-
-/-- A strict morphism of abstract crystals that is bijective on `B ∪ {0}` is an isomorphism. -/
-noncomputable def Iso.ofBijective {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+/-- A strict morphism of Kashiwara crystals that is bijective on `B ∪ {0}` is an isomorphism. -/
+noncomputable def Iso.ofBijective {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'}
     (ψ : Hom c d) (hstrict : ψ.IsStrict)
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) : Iso c d where
   toEquiv := Equiv.ofBijective
-    (ψ.totalMap (Hom.IsEmbedding.isSome (Hom.IsEmbedding.of_bind_injective hbij.injective)))
+    (ψ.totalMap (Hom.IsEmbedding.isSome hbij.injective))
     (ψ.bijective_totalMap hbij)
   wt_toFun := ψ.wt_totalMap _
   ε_toFun := ψ.ε_totalMap _
   e_toFun := hstrict.e_totalMap _
 
-theorem Iso.ofBijective_toEquiv {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+theorem Iso.ofBijective_toEquiv {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'}
     (ψ : Hom c d) (hstrict : ψ.IsStrict)
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) :
     (Iso.ofBijective ψ hstrict hbij).toEquiv =
       Equiv.ofBijective
-        (ψ.totalMap (Hom.IsEmbedding.isSome (Hom.IsEmbedding.of_bind_injective hbij.injective)))
-        (ψ.bijective_totalMap hbij) := by
-  rfl
+        (ψ.totalMap (Hom.IsEmbedding.isSome hbij.injective))
+        (ψ.bijective_totalMap hbij) :=
+  (rfl)
 
 @[simp]
-theorem Iso.ofBijective_apply {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+theorem Iso.ofBijective_apply {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'}
     (ψ : Hom c d) (hstrict : ψ.IsStrict)
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) (x : B) :
     some (Iso.ofBijective ψ hstrict hbij x) = ψ x := by
   rw [← Iso.coe_toEquiv, Iso.ofBijective_toEquiv, Equiv.ofBijective_apply, Hom.some_totalMap]
 
 @[simp]
-theorem Iso.ofBijective_toHom {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+theorem Iso.ofBijective_toHom {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'}
     (ψ : Hom c d) (hstrict : ψ.IsStrict)
     (hbij : Function.Bijective (fun o : Option B => o.bind ψ)) :
     (Iso.ofBijective ψ hstrict hbij).toHom = ψ :=
@@ -501,7 +509,7 @@ theorem Iso.ofBijective_toHom {c : AbstractCrystal α h B} {d : AbstractCrystal 
 
 namespace IsSeminormal
 
-variable {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+variable {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'}
 
 /-- A map between seminormal crystals commuting with `e i` preserves `ε i`. -/
 theorem ε_apply_eq_of_e_map (hc : c.IsSeminormal) (hd : d.IsSeminormal) {i : ι} {g : B → B'}
@@ -532,7 +540,7 @@ theorem ε_apply_eq_of_e_map (hc : c.IsSeminormal) (hd : d.IsSeminormal) {i : ι
 theorem φ_apply_eq_of_e_map (hc : c.IsSeminormal) (hd : d.IsSeminormal) {i : ι} {g : B → B'}
     (x : B) (hwt : d.wt (g x) = c.wt x) (hg : ∀ x, d.e i (g x) = (c.e i x).map g) :
     d.φ i (g x) = c.φ i x := by
-  rw [d.φ_eq, c.φ_eq, hwt, hc.ε_apply_eq_of_e_map hd hg x]
+  rw [d.φ_eq_ε_add, c.φ_eq_ε_add, hwt, hc.ε_apply_eq_of_e_map hd hg x]
 
 /-- A map between seminormal crystals preserving weights and commuting with `e i` commutes with
 `f i`. -/
@@ -575,7 +583,7 @@ end IsSeminormal
 
 /-- A bijective map between seminormal crystals preserving weights and commuting with `e` is an
 isomorphism. -/
-noncomputable def Iso.ofBijectiveOfMapE {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+noncomputable def Iso.ofBijectiveOfMapE {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'}
     (hc : c.IsSeminormal) (hd : d.IsSeminormal) (g : B → B')
     (hbij : Function.Bijective g) (hwt : ∀ x, d.wt (g x) = c.wt x)
     (hg : ∀ i x, d.e i (g x) = (c.e i x).map g) : Iso c d where
@@ -585,13 +593,13 @@ noncomputable def Iso.ofBijectiveOfMapE {c : AbstractCrystal α h B} {d : Abstra
   e_toFun i x := hg i x
 
 @[simp]
-theorem Iso.ofBijectiveOfMapE_apply {c : AbstractCrystal α h B} {d : AbstractCrystal α h B'}
+theorem Iso.ofBijectiveOfMapE_apply {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'}
     (hc : c.IsSeminormal) (hd : d.IsSeminormal) (g : B → B')
     (hbij : Function.Bijective g) (hwt : ∀ x, d.wt (g x) = c.wt x)
     (hg : ∀ i x, d.e i (g x) = (c.e i x).map g) (x : B) :
     Iso.ofBijectiveOfMapE hc hd g hbij hwt hg x = g x :=
   Equiv.ofBijective_apply g hbij x
 
-end AbstractCrystal
+end KashiwaraCrystal
 
 end TauCeti
