@@ -156,9 +156,9 @@ theorem hasManifoldBirthDeathCriticalPointsOn_of_isManifoldNondegenerateCritical
   -- A critical point of the family read in the preferred chart is a critical point on `M`.
   have hcrit
       (hc : fderiv ℝ (fun y ↦ f z.1 ((extChartAt I z.2).symm y)) (extChartAt I z.2 z.2) = 0) :
-      z.2 ∈ criticalPoints I (f z.1) := by
-    rw [mem_criticalPoints, mvfderiv_eq_fderiv_comp_extChartAt_symm, Function.comp_def]
-    exact hc
+      z.2 ∈ criticalPoints I (f z.1) :=
+    mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero.mpr
+      (by simpa only [Function.comp_def] using hc)
   refine hasBirthDeathCriticalPointsOn_of_isNondegenerateCriticalPoint ?_ ?_ <;>
     simp only [mem_singleton_iff, forall_eq] <;> intro hc
   · exact (hf z hz (hcrit hc)).contDiffAt_comp_prodMap_extend_symm
