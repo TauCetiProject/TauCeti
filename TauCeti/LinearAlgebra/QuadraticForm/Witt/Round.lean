@@ -268,7 +268,7 @@ theorem prod_neg_smul_tfae [FiniteDimensional K V] [Nontrivial V] {ρ : Quadrati
       rw [← neg_one_smul K ρ, ← neg_one_mul, ← smul_smul]
       exact (hρ a h).smul _
     exact ((Equivalent.refl ρ).prod hneg).trans
-      (QuadraticForm.prod_neg_equivalent_dualProd_of_nondegenerate hρn)
+      (ρ.prod_neg_equivalent_dualProd_of_nondegenerate hρn)
   tfae_have 2 → 1 := fun h => by
     rw [h.anisotropic_iff]
     obtain ⟨v, hv⟩ := exists_ne (0 : V)

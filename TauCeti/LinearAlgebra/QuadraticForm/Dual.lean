@@ -167,7 +167,7 @@ on a free module identifies `M` with its dual, then `Q ⊥ -Q` is isometric to t
 
 This upgrades Mathlib's isometry `QuadraticForm.toDualProd`, which needs `2` to be invertible, to
 an isometry equivalence in every characteristic, when `M` is free and `polarBilin` is bijective. -/
-theorem prod_neg_equivalent_dualProd {Q : QuadraticForm R M}
+theorem prod_neg_equivalent_dualProd (Q : QuadraticForm R M)
     (hQ : Function.Bijective Q.polarBilin) :
     (Q.prod (-Q)).Equivalent (dualProd R M) := by
   -- Choose a bilinear form `B` with `B x x = Q x`, which exists on a free module even when `2` is
@@ -203,9 +203,9 @@ end Ring
 nondegenerate polar form: `Q ⊥ -Q` is isometric to the hyperbolic form on `Module.Dual K V × V`.
 No assumption on the characteristic of `K` is needed. -/
 theorem prod_neg_equivalent_dualProd_of_nondegenerate {K V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
+    [Module K V] [FiniteDimensional K V] (Q : QuadraticForm K V)
     (hQ : Q.polarBilin.Nondegenerate) :
     (Q.prod (-Q)).Equivalent (dualProd K V) :=
-  prod_neg_equivalent_dualProd (LinearMap.BilinForm.toDual Q.polarBilin hQ).bijective
+  Q.prod_neg_equivalent_dualProd (LinearMap.BilinForm.toDual Q.polarBilin hQ).bijective
 
 end QuadraticForm
