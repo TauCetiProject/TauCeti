@@ -154,10 +154,10 @@ omit hm₁ hm₂ hx hne hmin₁ hmin₂ in
 `s \ T` is the product of the values on the two lattices of noncrossing partitions. -/
 private theorem mu_bot_splitPartition {T : Finset α} (hT : T.Nonempty) (hTs : T ⊆ s)
     (hconv : ∀ a ∈ T, ∀ c ∈ T, ∀ b ∈ s, a < b → b < c → b ∈ T) (hsT : (s \ T).Nonempty) :
-    mu 𝕜 ⊥ (⟨splitPartition s T hT hTs, isNoncrossing_splitPartition hconv⟩ :
+    mu 𝕜 ⊥ (⟨splitPartition s T, isNoncrossing_splitPartition hconv⟩ :
         NoncrossingPartition s) =
       mu 𝕜 (⊥ : NoncrossingPartition T) ⊤ * mu 𝕜 (⊥ : NoncrossingPartition (s \ T)) ⊤ := by
-  rw [mu_bot_eq_prod_mu, parts_splitPartition,
+  rw [mu_bot_eq_prod_mu, parts_splitPartition, inter_eq_right.2 hTs,
     erase_eq_of_notMem (by simp [hT.ne_empty.symm, hsT.ne_empty.symm]),
     prod_pair fun h : T = s \ T => ?_]
   obtain ⟨t, ht⟩ := hT
@@ -196,12 +196,12 @@ private theorem sum_erase_top_mu_bot (hpair : {m₁, m₂} ⊆ s) (hmin₁ : ∀
   -- sends `x` to the last position of its part through `m₂`.
   symm
   refine sum_bij'
-    (fun y hy => ⟨splitPartition s _ (nonempty_of_ne_empty (ne_empty_of_mem (hC hy))) (hCs y),
+    (fun y _ => ⟨splitPartition s _,
       isNoncrossing_splitPartition (Finset.convex_filter_erase_le hmin₁ y)⟩)
     (fun x _ => (x.val.part m₂).max' ⟨m₂, x.val.mem_part_self.2 hm₂s⟩)
     (fun y hy => ?_) (fun x hx => ?_) (fun y hy => ?_) (fun x hx => ?_) (fun y hy => ?_)
   · -- The split partition joins with the atom to the top, and is not the top itself.
-    exact splitPartition_mem_erase_top_sup_pairPartition hpair _ (hCs y)
+    exact splitPartition_mem_erase_top_sup_pairPartition hpair
       (Finset.convex_filter_erase_le hmin₁ y) (hm₂C hy) (hm₁C y)
   · -- The last position of the part through `m₂` is not `m₁`.
     obtain ⟨_, hne⟩ := hX x hx
@@ -210,7 +210,7 @@ private theorem sum_erase_top_mu_bot (hpair : {m₁, m₂} ⊆ s) (hmin₁ : ∀
     exact (x.val.mem_part_iff_part_eq_part hm₁ hm₂s).1 (h ▸ hmax)
   · -- The last position of the split-off part is `y`.
     dsimp only
-    simp only [part_splitPartition_of_mem (hm₂C hy)]
+    simp only [part_splitPartition_of_mem hm₂s (hm₂C hy), inter_eq_right.2 (hCs y)]
     exact le_antisymm (max'_le _ _ _ fun z hz => (mem_filter.1 hz).2) (le_max' _ _ (hC hy))
   · -- A partition `x` is the split at the last position of its part through `m₂`.
     obtain ⟨hu, hne⟩ := hX x hx
@@ -218,14 +218,16 @@ private theorem sum_erase_top_mu_bot (hpair : {m₁, m₂} ⊆ s) (hmin₁ : ∀
     refine Subtype.ext (Finpartition.ext_of_part fun z hz => ?_)
     dsimp only
     by_cases hzC : z ∈ x.val.part m₂
-    · rw [part_splitPartition_of_mem (hCx.symm ▸ hzC), hCx,
+    · rw [part_splitPartition_of_mem hz (hCx.symm ▸ hzC), hCx,
+        inter_eq_right.2 (x.val.part_subset m₂),
         (x.val.mem_part_iff_part_eq_part hz hm₂s).1 hzC]
     · rw [part_splitPartition_of_notMem hz (hCx.symm ▸ hzC), hCx,
         ← x.val.part_eq_sdiff_part hu hne,
         (x.val.mem_part_iff_part_eq_part hz hm₁).1
           ((mem_union.1 (hu.symm ▸ hz)).resolve_right hzC)]
   · -- The Möbius function at the split partition is a product over its two parts.
-    exact (mu_bot_splitPartition _ (hCs y) (Finset.convex_filter_erase_le hmin₁ y)
+    exact (mu_bot_splitPartition (nonempty_of_ne_empty (ne_empty_of_mem (hC hy))) (hCs y)
+      (Finset.convex_filter_erase_le hmin₁ y)
       (nonempty_of_ne_empty (ne_empty_of_mem (mem_sdiff.2 ⟨hm₁, hm₁C y⟩)))).symm
 
 end Recurrence

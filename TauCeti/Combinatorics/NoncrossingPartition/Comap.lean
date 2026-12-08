@@ -163,9 +163,9 @@ theorem mem_part_union_part_of_sup_comap_bot_eq_top (hf : MonotoneOn f s) {i j :
     rcases mem_insert.1 hu with rfl | hu
     exacts [hi, (mem_singleton.1 hu) ▸ hj]
   have hji : (Finpartition.pairPartition s i j hpair).part j =
-      (Finpartition.pairPartition s i j hpair).part i :=
-    ((Finpartition.pairPartition s i j hpair).mem_part_iff_part_eq_part hj hi).1 (by
-      rw [Finpartition.part_pairPartition]; exact mem_insert_of_mem (mem_singleton_self j))
+      (Finpartition.pairPartition s i j hpair).part i := by
+    rw [Finpartition.part_pairPartition_of_mem (mem_insert_of_mem (mem_singleton_self j)),
+      Finpartition.part_pairPartition_of_mem (mem_insert_self i _)]
   -- The fibres of `f` lie in the parts of `pairPartition s i j`.
   have hσ : comap hf ⊥ ≤ (⟨Finpartition.pairPartition s i j hpair,
       Finpartition.isNoncrossing_pairPartition hpair⟩ : NoncrossingPartition s) := by
@@ -182,8 +182,10 @@ theorem mem_part_union_part_of_sup_comap_bot_eq_top (hf : MonotoneOn f s) {i j :
     have hmem : ∀ {u}, u = i ∨ u = j →
         u ∈ (Finpartition.pairPartition s i j hpair).part i := by
       rintro u (rfl | rfl)
-      · rw [Finpartition.part_pairPartition]; exact mem_insert_self _ _
-      · rw [Finpartition.part_pairPartition]; exact mem_insert_of_mem (mem_singleton_self _)
+      · rw [Finpartition.part_pairPartition_of_mem (mem_insert_self _ _)]
+        exact mem_insert_self _ _
+      · rw [Finpartition.part_pairPartition_of_mem (mem_insert_self _ _)]
+        exact mem_insert_of_mem (mem_singleton_self _)
     have hxi : (Finpartition.pairPartition s i j hpair).part x =
         (Finpartition.pairPartition s i j hpair).part i := by
       rcases hx' with rfl | rfl

@@ -428,19 +428,19 @@ theorem isNoncrossing_pairPartition {i j : α} (hij : {i, j} ⊆ s) :
     (eq_pair_of_mem_parts_pairPartition hB ha hc (hab.trans hbc).ne).trans
       (eq_pair_of_mem_parts_pairPartition hC hb hd (hbc.trans hcd).ne).symm
 
-/-- Splitting off a part `C` that contains every position of `s` between two of its elements
+/-- Splitting off a subset `C` that contains every position of `s` between two of its elements
 gives a noncrossing partition. -/
-theorem isNoncrossing_splitPartition {C : Finset α} {hC : C.Nonempty} {hCs : C ⊆ s}
+theorem isNoncrossing_splitPartition {C : Finset α}
     (hconv : ∀ a ∈ C, ∀ c ∈ C, ∀ b ∈ s, a < b → b < c → b ∈ C) :
-    (splitPartition s C hC hCs).IsNoncrossing := by
+    (splitPartition s C).IsNoncrossing := by
   refine isNoncrossing_iff_part.2 fun a ha b hb c hc d hd hab hbc hcd => ?_
   by_cases haC : a ∈ C <;> by_cases hbC : b ∈ C
-  · rw [part_splitPartition_of_mem haC, part_splitPartition_of_mem hbC]
-  · rw [part_splitPartition_of_mem haC] at hc
-    exact absurd (hconv a haC c hc b hb hab hbc) hbC
-  · rw [part_splitPartition_of_mem hbC] at hd
+  · rw [part_splitPartition_of_mem ha haC, part_splitPartition_of_mem hb hbC]
+  · rw [part_splitPartition_of_mem ha haC] at hc
+    exact absurd (hconv a haC c (mem_inter.1 hc).2 b hb hab hbc) hbC
+  · rw [part_splitPartition_of_mem hb hbC] at hd
     rw [part_splitPartition_of_notMem ha haC] at hc
-    exact absurd (hconv b hbC d hd c (mem_sdiff.1 hc).1 hbc hcd) (mem_sdiff.1 hc).2
+    exact absurd (hconv b hbC d (mem_inter.1 hd).2 c (mem_sdiff.1 hc).1 hbc hcd) (mem_sdiff.1 hc).2
   · rw [part_splitPartition_of_notMem ha haC, part_splitPartition_of_notMem hb hbC]
 
 end Finpartition
@@ -603,8 +603,9 @@ theorem sup_pairPartition_eq_top_of_union_eq {i j : α} (hij : {i, j} ⊆ s)
   have hi : i ∈ s := hij (mem_insert_self i _)
   have hj : j ∈ s := hij (mem_insert_of_mem (mem_singleton_self j))
   set R := x ⊔ ⟨pairPartition s i j hij, isNoncrossing_pairPartition hij⟩
-  have hjR : j ∈ R.val.part i := Finpartition.part_mono (le_sup_right : _ ≤ R) i
-    (by rw [part_pairPartition]; exact mem_insert_of_mem (mem_singleton_self j))
+  have hjR : j ∈ R.val.part i := Finpartition.part_mono (le_sup_right : _ ≤ R) i (by
+    rw [part_pairPartition_of_mem (mem_insert_self i _)]
+    exact mem_insert_of_mem (mem_singleton_self j))
   have hsR : s ⊆ R.val.part i := calc
     s = x.val.part i ∪ x.val.part j := hx.symm
     _ ⊆ R.val.part i ∪ R.val.part j := union_subset_union
@@ -681,29 +682,28 @@ theorem part_union_eq_of_sup_pairPartition_eq_top {m₁ m₂ : α} (hpair : {m�
   rwa [hu] at hpart
 
 open Finpartition in
-/-- Splitting off a nonempty subset `T` of `s` that is convex relative to `s` (every position of
-`s` strictly between two elements of `T` lies in `T`), contains `m₂` and omits `m₁`, gives a
-noncrossing partition other than the partition into one part, whose join with the part
-`{m₁, m₂}` is the partition into one part. -/
+/-- Splitting off a subset `T` that is convex relative to `s` (every position of `s` strictly
+between two elements of `T` lies in `T`), contains `m₂` and omits `m₁`, gives a noncrossing
+partition other than the coarsest partition `⊤`, whose join with the pair partition `{m₁, m₂}` is
+`⊤`. -/
 theorem splitPartition_mem_erase_top_sup_pairPartition {m₁ m₂ : α} (hpair : {m₁, m₂} ⊆ s)
-    {T : Finset α} (hT : T.Nonempty) (hTs : T ⊆ s)
-    (hconv : ∀ a ∈ T, ∀ c ∈ T, ∀ b ∈ s, a < b → b < c → b ∈ T) (hm₂T : m₂ ∈ T)
+    {T : Finset α} (hconv : ∀ a ∈ T, ∀ c ∈ T, ∀ b ∈ s, a < b → b < c → b ∈ T) (hm₂T : m₂ ∈ T)
     (hm₁T : m₁ ∉ T) :
-    (⟨splitPartition s T hT hTs, isNoncrossing_splitPartition hconv⟩ : NoncrossingPartition s) ∈
+    (⟨splitPartition s T, isNoncrossing_splitPartition hconv⟩ : NoncrossingPartition s) ∈
       ({x | x ⊔ ⟨pairPartition s m₁ m₂ hpair, isNoncrossing_pairPartition hpair⟩ = ⊤} :
         Finset (NoncrossingPartition s)).erase ⊤ := by
   have hm₁ : m₁ ∈ s := hpair (mem_insert_self _ _)
+  have hm₂ : m₂ ∈ s := hpair (mem_insert_of_mem (mem_singleton_self _))
   rw [mem_erase, mem_filter]
   refine ⟨fun h => ?_, mem_univ _, sup_pairPartition_eq_top_of_union_eq hpair _ ?_⟩
   swap
   · dsimp only
-    rw [part_splitPartition_of_mem hm₂T, part_splitPartition_of_notMem hm₁ hm₁T]
-    exact sdiff_union_of_subset hTs
+    rw [part_splitPartition_of_mem hm₂ hm₂T, part_splitPartition_of_notMem hm₁ hm₁T]
+    exact sdiff_union_inter s T
   have h₁ := congrArg (fun P : NoncrossingPartition s => P.val.part m₁) h
   dsimp only at h₁
   rw [part_splitPartition_of_notMem hm₁ hm₁T, coe_top, Finpartition.part_top hm₁] at h₁
-  obtain ⟨t, ht⟩ := hT
-  exact (mem_sdiff.1 (h₁.symm ▸ hTs ht : t ∈ s \ T)).2 ht
+  exact (mem_sdiff.1 (h₁.symm ▸ hm₂ : m₂ ∈ s \ T)).2 hm₂T
 
 end NoncrossingPartition
 

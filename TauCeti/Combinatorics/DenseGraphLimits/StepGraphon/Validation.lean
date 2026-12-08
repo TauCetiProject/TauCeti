@@ -83,11 +83,11 @@ def adjacency : Graphon (Fin 3) weights :=
   split <;> simp
 
 /-- The coarse partition `{{2}, {0, 1}}`, splitting off the null atom. -/
-def coarse : Finpartition (univ : Set (Fin 3)) := Finpartition.bipartition {2}
+def coarse : Finpartition (univ : Set (Fin 3)) := Finpartition.splitPartition univ {2}
 
 /-- The fine partition into singletons, refining `coarse`. -/
 def fine : Finpartition (univ : Set (Fin 3)) :=
-  coarse ⊓ Finpartition.bipartition {0}
+  coarse ⊓ Finpartition.splitPartition univ {0}
 
 /-- The block average of `adjacency` over `coarse`. -/
 def coarseAvg : Graphon (Fin 3) weights :=
@@ -107,9 +107,9 @@ private theorem integral_weights_prod (f : Fin 3 × Fin 3 → ℝ) :
 /-- The parts of `coarse` are `{2}` and its complement. -/
 theorem coarse_parts : coarse.parts = {{2}, {2}ᶜ} := by
   classical
-  rw [coarse, Finpartition.parts_bipartition]
+  rw [coarse, Finpartition.parts_splitPartition]
   have h : ({2}ᶜ : Set (Fin 3)) ≠ ∅ := Set.Nonempty.ne_empty ⟨0, by simp⟩
-  simp [Ne.symm h]
+  simp [← Set.compl_eq_univ_sdiff, Ne.symm h]
 
 /-- The parts of `fine` are the three singletons. -/
 theorem fine_parts : fine.parts = {{0}, {1}, {2}} := by
@@ -117,8 +117,8 @@ theorem fine_parts : fine.parts = {{0}, {1}, {2}} := by
   have h02 : ({2} : Set (Fin 3)) ∩ {0} = ∅ := by ext x; fin_cases x <;> simp
   have h1 : ({2}ᶜ : Set (Fin 3)) ∩ {0}ᶜ = {1} := by ext x; fin_cases x <;> simp
   have hn : ({0}ᶜ : Set (Fin 3)) ≠ ∅ := Set.Nonempty.ne_empty ⟨1, by simp⟩
-  rw [fine, Finpartition.parts_inf, coarse_parts, Finpartition.parts_bipartition]
-  simp [Finset.product_eq_biUnion, h1, h02, Ne.symm hn,
+  rw [fine, Finpartition.parts_inf, coarse_parts, Finpartition.parts_splitPartition]
+  simp [← Set.compl_eq_univ_sdiff, Finset.product_eq_biUnion, h1, h02, Ne.symm hn,
     Finset.erase_insert_of_ne, Finset.insert_comm, Finset.pair_comm]
 
 private theorem stepGraphonAvg_adjacency_apply
