@@ -35,12 +35,10 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   (e : ∀ a b, F.mapFunctor a b ≅ M a b)
 
 /-- The transported whole unit comparison. -/
-@[expose]
 def homwiseMapId (a : B) : (M a a).obj (𝟙 a) ≅ 𝟙 (F.obj a) :=
   ((e a a).app (𝟙 a)).symm ≪≫ F.mapId a
 
 /-- The transported whole composition comparison, with right then left whiskering. -/
-@[expose]
 def homwiseMapComp {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
     (M a c).obj (f ≫ g) ≅ (M a b).obj f ≫ (M b c).obj g :=
   ((e a c).app (f ≫ g)).symm ≪≫ F.mapComp f g ≪≫
@@ -58,6 +56,22 @@ theorem homwiseMapComp_hom {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
     (F.homwiseMapComp M e f g).hom =
       (e a c).inv.app (f ≫ g) ≫ (F.mapComp f g).hom ≫
         (e a b).hom.app f ▷ F.map g ≫ (M a b).obj f ◁ (e b c).hom.app g := rfl
+
+/-- The inverse unit comparison first applies the native inverse, then the local component. -/
+@[simp]
+theorem homwiseMapId_inv (a : B) :
+    (F.homwiseMapId M e a).inv = (F.mapId a).inv ≫ (e a a).hom.app (𝟙 a) := rfl
+
+/-- The inverse transported compositor reverses its four comparison components. -/
+@[simp]
+theorem homwiseMapComp_inv {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (F.homwiseMapComp M e f g).inv =
+      (M a b).obj f ◁ (e b c).inv.app g ≫
+        (e a b).inv.app f ▷ F.map g ≫ (F.mapComp f g).inv ≫
+          (e a c).hom.app (f ≫ g) := by
+  unfold homwiseMapComp
+  dsimp only [Iso.trans, Iso.symm, whiskerLeftIso, whiskerRightIso]
+  simp only [Category.assoc]
 
 /-- Left naturality of the transported compositor. -/
 @[reassoc]
@@ -148,7 +162,6 @@ theorem homwiseMapComp_associator {a b c d : B}
     associator_naturality_middle_assoc, associator_naturality_right]
 
 /-- Replace all local functors by naturally isomorphic ones, retaining weak coherence. -/
-@[expose]
 def transportOfHomIso : B ⥤ᵖ C :=
   Pseudofunctor.mkOfOplax
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors F.obj M
@@ -161,5 +174,47 @@ def transportOfHomIso : B ⥤ᵖ C :=
       map₂_rightUnitor := F.homwiseMapId_rightUnitor M e }
     { mapIdIso := F.homwiseMapId M e
       mapCompIso := F.homwiseMapComp M e }
+
+/-- Local transport retains the prescribed object map. -/
+@[simp]
+theorem transportOfHomIso_obj (a : B) :
+    (F.transportOfHomIso M e).obj a = F.obj a := by
+  unfold transportOfHomIso
+  rfl
+
+/-- The transported arrow map is the prescribed local functor's object map. -/
+@[simp]
+theorem transportOfHomIso_map {a b : B} (f : a ⟶ b) :
+    (F.transportOfHomIso M e).map f = (M a b).obj f := by
+  unfold transportOfHomIso
+  rfl
+
+/-- The transported two-cell map is the prescribed local functor's morphism map. -/
+@[simp]
+theorem transportOfHomIso_map₂ {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
+    (F.transportOfHomIso M e).map₂ η = (M a b).map η := by
+  unfold transportOfHomIso
+  rfl
+
+/-- The complete local hom-functor is the prescribed replacement functor. -/
+@[simp]
+theorem transportOfHomIso_mapFunctor (a b : B) :
+    (F.transportOfHomIso M e).mapFunctor a b = M a b := by
+  unfold transportOfHomIso
+  rfl
+
+/-- Transport has the complete specified unit comparison, including its inverse. -/
+@[simp]
+theorem transportOfHomIso_mapId (a : B) :
+    (F.transportOfHomIso M e).mapId a = F.homwiseMapId M e a := by
+  unfold transportOfHomIso
+  rfl
+
+/-- Transport has the complete specified compositor, including all local components. -/
+@[simp]
+theorem transportOfHomIso_mapComp {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (F.transportOfHomIso M e).mapComp f g = F.homwiseMapComp M e f g := by
+  unfold transportOfHomIso
+  rfl
 
 end CategoryTheory.Pseudofunctor
