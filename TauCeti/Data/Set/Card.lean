@@ -116,7 +116,12 @@ The preimage of a finite set `S` with finite fibres is counted fibrewise as
 
 The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
 `Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
-`Finset.set_encard_biUnion_le`.
+`Finset.set_encard_biUnion_le`. Applied to the partition of a type into the fibres of a map to a
+finite type, it counts the type fibrewise in `ℕ∞` (`ENat.card_eq_sum_encard_fiberwise`), the
+extended analogue of Mathlib's `Finset.card_eq_sum_card_fiberwise`; this needs no finiteness of
+the source, since both sides are `⊤` when it is infinite. The degree sum of a graph is of this
+form: the darts of a graph are partitioned by their sources, and the marks of a marked curve by the
+components carrying them.
 
 When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
 element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
@@ -667,6 +672,16 @@ theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
         simp [Nat.card_eq_fintype_card, mul_comm]
 
 end Finset
+
+/-- **Counting by fibres in `ℕ∞`.** For a map `f : α → β` to a finite type, the extended number of
+elements of `α` is the sum over `b : β` of the extended numbers of elements of the fibres
+`{a | f a = b}`. Unlike `Finset.card_eq_sum_card_fiberwise`, this needs no finiteness of `α`: both
+sides are `⊤` when `α` is infinite. -/
+theorem ENat.card_eq_sum_encard_fiberwise {α β : Type*} [Fintype β] (f : α → β) :
+    ENat.card α = ∑ b, {a | f a = b}.encard := by
+  rw [← Finset.set_encard_biUnion _ fun b _ b' _ hbb' =>
+    Set.disjoint_left.2 fun a (ha : f a = b) (ha' : f a = b') => hbb' (ha.symm.trans ha')]
+  simp [Set.iUnion_ofPred]
 
 /-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
 then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the
