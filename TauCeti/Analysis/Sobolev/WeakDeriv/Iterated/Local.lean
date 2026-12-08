@@ -16,14 +16,22 @@ import TauCeti.MeasureTheory.Function.Gluing
 
 A single iterated weak directional derivative can be checked on an open cover, without assuming
 that intermediate weak derivatives exist. In a finite-dimensional Borel domain, local derivative
-candidates then glue uniquely up to almost-everywhere equality. These facts allow local Sobolev
-conditions of arbitrary order to be tested on relatively compact subdomains. A globally locally
-`Lᵖ` derivative exists exactly when an `Lᵖ` derivative exists on each such subdomain, without
+candidates then glue to a function on the ambient space that is a weak derivative on the union of
+the cover; it is unique almost everywhere with respect to the measure restricted to that union.
+These facts allow local Sobolev conditions of arbitrary order to be tested on relatively compact
+subdomains. A single ambient-space representative that is a weak derivative on `Ω` and is locally
+`Lᵖ` on `Ω` exists exactly when an `Lᵖ` derivative exists on each such subdomain, without
 requiring compatible local candidates or intermediate derivatives.
 
 The open-cover test uses the partition-of-unity localization of additive maps on test functions,
 `AddMonoidHom.eq_zero_of_locally_vanishing`. Gluing uses
 `TauCeti.exists_ae_eq_restrict_iSup_of_local` and uniqueness of iterated weak derivatives.
+
+## Attribution
+
+The proof of `TauCeti.hasWeakIteratedLineDerivOn_iff_locally` generalizes the earlier proof of
+`TauCeti.hasWeakLineDerivOn_iff_locally` in `TauCeti.Analysis.Sobolev.WeakDeriv.Local` from one
+direction to an arbitrary tuple of directions; the first-order theorem is now derived from it.
 
 ## References
 
@@ -85,11 +93,9 @@ theorem hasWeakIteratedLineDerivOn_iff_locally :
     exact sub_eq_zero.1 ((hT φ).symm.trans (DFunLike.congr_fun hzero φ))
   · obtain ⟨V, hxV, hV⟩ := h x hx
     refine ⟨V, V.isOpen, hxV, fun φ hφ ↦ ?_⟩
-    rw [hT]
-    have hi := hV.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul
-      (⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩ : 𝓓(V, ℝ))
-    simpa only [TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv, TestFunction.coe_mk] using
-      sub_eq_zero.2 hi
+    simp_rw [hT, TestFunction.iteratedLineDerivOp_apply_eq_iteratedFDeriv, sub_eq_zero]
+    exact (hasWeakIteratedLineDerivOn_iff hV.locallyIntegrableOn hV.locallyIntegrableOn_deriv).1 hV
+      φ φ.contDiff φ.hasCompactSupport hφ
 
 /-- An iterated weak derivative is detected on every member of an arbitrary open cover,
 including the empty cover when the codomain is complete. -/
@@ -98,8 +104,7 @@ theorem hasWeakIteratedLineDerivOn_iSup_iff {ι : Sort*} (V : ι → Opens E) :
       ∀ i, HasWeakIteratedLineDerivOn μ (V i) u u' v := by
   refine ⟨fun h i ↦ h.mono (le_iSup V i), fun h ↦ ?_⟩
   refine hasWeakIteratedLineDerivOn_iff_locally.2 fun x hx ↦ ?_
-  obtain ⟨i, hxi⟩ : ∃ i, x ∈ V i := by
-    simpa only [← SetLike.mem_coe, Opens.coe_iSup, mem_iUnion] using hx
+  obtain ⟨i, hxi⟩ := Opens.mem_iSup.1 hx
   exact ⟨V i, hxi, h i⟩
 
 end Locality
@@ -116,9 +121,10 @@ theorem exists_hasWeakIteratedLineDerivOn_iSup [FiniteDimensional ℝ E] [BorelS
     (fun h hΩ ↦ h.mono hΩ) (fun h h' ↦ h.ae_eq h') (fun h hw ↦ h.congr_ae_deriv hw)
     (fun V _ h ↦ (hasWeakIteratedLineDerivOn_iSup_iff V).2 h) V w h
 
-/-- A locally `Lᵖ` iterated weak derivative exists globally exactly when an `Lᵖ` derivative
-exists on every relatively compact open subdomain. No intermediate derivatives are required,
-and the local candidates need not be specified compatibly. -/
+/-- One ambient-space representative that is an iterated weak derivative on `Ω` and is locally
+`Lᵖ` on `Ω` exists exactly when an `Lᵖ` derivative exists on every relatively compact open
+subdomain. No intermediate derivatives are required, and the local candidates need not be
+specified compatibly. -/
 theorem exists_memLpLoc_hasWeakIteratedLineDerivOn_iff [FiniteDimensional ℝ E] [BorelSpace E]
     {p : ℝ≥0∞} (v : Fin n → E) :
     (∃ g : E → F, MemLpLoc p Ω g μ ∧ HasWeakIteratedLineDerivOn μ Ω u g v) ↔
@@ -141,8 +147,7 @@ theorem exists_memLpLoc_hasWeakIteratedLineDerivOn_iff [FiniteDimensional ℝ E]
     have hcover : (⨆ x, V x) = Ω := by
       apply le_antisymm
       · exact iSup_le fun x ↦ subset_closure.trans (hVΩ x)
-      · intro x hx
-        exact (le_iSup V ⟨x, hx⟩) (hxV ⟨x, hx⟩)
+      · exact fun x hx ↦ Opens.mem_iSup.2 ⟨⟨x, hx⟩, hxV ⟨x, hx⟩⟩
     obtain ⟨G, hG, hGg⟩ := exists_hasWeakIteratedLineDerivOn_iSup V g hD
     have hLp : MemLpLoc p (⨆ x, V x : Opens E) G μ := (memLpLoc_iSup_iff V).2 fun x ↦
       (hg x).memLpLoc.congr_ae (hGg x).symm

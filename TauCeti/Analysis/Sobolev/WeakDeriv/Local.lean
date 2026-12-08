@@ -151,13 +151,8 @@ assumption also covers the empty indexed family. -/
 theorem hasWeakLineDerivOn_iSup_iff {ι : Sort*} (V : ι → Opens E) :
     HasWeakLineDerivOn μ (⨆ i, V i) u u' v ↔
       ∀ i, HasWeakLineDerivOn μ (V i) u u' v := by
-  constructor
-  · exact fun h i ↦ h.mono (le_iSup V i)
-  · intro h
-    refine hasWeakLineDerivOn_iff_locally.2 fun x hx ↦ ?_
-    obtain ⟨i, hxi⟩ : ∃ i, x ∈ V i := by
-      simpa only [← SetLike.mem_coe, Opens.coe_iSup, mem_iUnion] using hx
-    exact ⟨V i, hxi, h i⟩
+  simpa only [hasWeakIteratedLineDerivOn_one_iff] using
+    hasWeakIteratedLineDerivOn_iSup_iff (μ := μ) (u := u) (u' := u') (v := fun _ : Fin 1 ↦ v) V
 
 /-- Weak Fréchet derivatives are local on arbitrary unions of open sets, including the empty
 union when the codomain is complete. -/
@@ -178,11 +173,10 @@ from uniqueness of weak derivatives. The cover may be uncountable or empty. -/
 theorem exists_hasWeakLineDerivOn_iSup {ι : Type*} (V : ι → Opens E) (w : ι → E → F)
     (h : ∀ i, HasWeakLineDerivOn μ (V i) u (w i) v) :
     ∃ u' : E → F, HasWeakLineDerivOn μ (⨆ i, V i) u u' v ∧
-      ∀ i, u' =ᵐ[μ.restrict (V i)] w i :=
-  exists_ae_eq_restrict_iSup_of_local (fun Ω w ↦ HasWeakLineDerivOn μ Ω u w v)
-    (fun h hΩ ↦ h.mono hΩ)
-    (fun h h' ↦ h.ae_eq h') (fun h hw ↦ h.congr_ae_deriv hw)
-    (fun V _ h ↦ (hasWeakLineDerivOn_iSup_iff V).2 h) V w h
+      ∀ i, u' =ᵐ[μ.restrict (V i)] w i := by
+  simpa only [hasWeakIteratedLineDerivOn_one_iff] using
+    exists_hasWeakIteratedLineDerivOn_iSup (u := u) (v := fun _ : Fin 1 ↦ v) V w
+      fun i ↦ (hasWeakIteratedLineDerivOn_one_iff _).2 (h i)
 
 /-- Local weak Fréchet derivatives of the same function glue along any open cover. The glued
 field agrees almost everywhere with each local field; overlap compatibility follows from
