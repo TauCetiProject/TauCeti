@@ -11,9 +11,10 @@ public import TauCeti.RingTheory.GradedAlgebra.PositivePart.BaseChange
 /-!
 # Determinant lines of the homogeneous indecomposables
 
-For a `ℤ`-graded algebra `A`, the degree-`p` indecomposables `Qᵖ(A)` are `Aᵖ` modulo the span of
-the products `Aⁱ · Aʲ` with `i, j > 0` and `i + j = p`
-(`TauCeti.Indecomposables.homogeneousSubmodule`). Their determinant line is the top exterior power
+For a `ℤ`-graded algebra `A`, the degree-`p` indecomposables `Qᵖ(A)` are the degree-`p` part of
+`A⁺ ⧸ A⁺ · A⁺` (`TauCeti.Indecomposables.homogeneousSubmodule`): for `p > 0` this is `Aᵖ`
+modulo the span of the products `Aⁱ · Aʲ` with `i, j > 0` and `i + j = p`, and for `p ≤ 0` it is
+zero. Their determinant line is the top exterior power
 `det Qᵖ(A) = ⋀^{dim Qᵖ(A)} Qᵖ(A)` (`TauCeti.detLine`) of this quotient itself, not of a
 complement of the decomposables nor of all of `Aᵖ`: for the exterior algebra `Λ(x₃, x₅)` the
 degree-`8` part is spanned by `x₃x₅`, but `Q⁸ = 0` and its determinant line is the scalars.
@@ -40,8 +41,8 @@ are the scalars and the identification sends the empty generator `1 ⊗ 1` to th
 
 ## Main results
 
-* `TauCeti.Indecomposables.finrank_homogeneousSubmodule_of_nonpos`: `Qᵖ(A) = 0` for `p ≤ 0`.
-* `TauCeti.Indecomposables.coe_homogeneousDetLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`: the value
+* `TauCeti.Indecomposables.homogeneousDetLineBaseChangeEquiv_tmul_ιMulti`,
+  `TauCeti.Indecomposables.coe_homogeneousDetLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti`: the value
   of the base-change isomorphism on exterior products of classes.
 * `TauCeti.Indecomposables.detLineEquivOfFinrankEqZero_homogeneousDetLineBaseChangeEquiv_tmul`:
   in dimension zero it preserves the empty generator.
@@ -65,13 +66,6 @@ namespace TauCeti.Indecomposables
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Submodule R A}
   [GradedAlgebra 𝒜]
 
-/-- The indecomposables vanish in degrees `p ≤ 0`, so there the determinant line of `Qᵖ(A)` is the
-scalars (`TauCeti.detLineEquivOfFinrankEqZero`), with the empty exterior product as generator. -/
-theorem finrank_homogeneousSubmodule_of_nonpos [Nontrivial R] {p : ℤ} (hp : p ≤ 0) :
-    finrank R (homogeneousSubmodule 𝒜 p) = 0 := by
-  rw [homogeneousSubmodule_eq_bot hp]
-  exact finrank_zero_of_subsingleton
-
 variable (S : Type*) [CommRing S] [Algebra R S] [StrongRankCondition R] [StrongRankCondition S]
 
 /-- **The determinant line of the degree-`p` indecomposables commutes with extension of
@@ -90,6 +84,21 @@ def homogeneousDetLineBaseChangeEquiv (p : ℤ) [Module.Free R (homogeneousSubmo
 variable {S}
 
 /-- `TauCeti.Indecomposables.homogeneousDetLineBaseChangeEquiv` sends `s ⊗ (x₁ ∧ ⋯ ∧ xₙ)` to
+`s • y₁ ∧ ⋯ ∧ yₙ`, where `yᵢ` is the image of `1 ⊗ xᵢ` under `S ⊗[R] Qᵖ(A) ≃ Qᵖ(S ⊗[R] A)`. -/
+@[simp]
+theorem homogeneousDetLineBaseChangeEquiv_tmul_ιMulti {p : ℤ}
+    [Module.Free R (homogeneousSubmodule 𝒜 p)] (s : S)
+    (v : Fin (finrank R (homogeneousSubmodule 𝒜 p)) → homogeneousSubmodule 𝒜 p) :
+    homogeneousDetLineBaseChangeEquiv (𝒜 := 𝒜) S p (s ⊗ₜ[R] exteriorPower.ιMulti R _ v) =
+      s • exteriorPower.ιMulti S _
+        ((fun i => homogeneousBaseChangeEquiv S p ((1 : S) ⊗ₜ[R] v i)) ∘
+          Fin.cast
+            ((homogeneousBaseChangeEquiv S p).finrank_eq.symm.trans finrank_baseChange)) := by
+  rw [homogeneousDetLineBaseChangeEquiv, LinearEquiv.trans_apply,
+    detLineBaseChangeEquiv_tmul_ιMulti, map_smul, LinearEquiv.detLineCongr_ιMulti]
+  simp only [Function.comp_def, Fin.cast_cast]
+
+/-- `TauCeti.Indecomposables.homogeneousDetLineBaseChangeEquiv` sends `s ⊗ (x₁ ∧ ⋯ ∧ xₙ)` to
 `s • y₁ ∧ ⋯ ∧ yₙ`, where `yᵢ` is the image of `1 ⊗ xᵢ` under
 `S ⊗[R] Qᵖ(A) ≃ Qᵖ(S ⊗[R] A)`; on classes, `[a] ↦ [1 ⊗ a]`. The element of the determinant line is
 given in the exterior algebra, as an exterior product indexed by any `Fin n`. -/
@@ -103,8 +112,7 @@ theorem coe_homogeneousDetLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti {p : ℤ}
         homogeneousBaseChangeEquiv S p ((1 : S) ⊗ₜ[R] v i) := by
   rw [homogeneousDetLineBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_detLineCongr,
     coe_detLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti s hx, map_smul,
-    ExteriorAlgebra.map_apply_ιMulti]
-  rfl
+    ExteriorAlgebra.map_apply_ιMulti, LinearEquiv.coe_toLinearMap, Function.comp_def]
 
 /-- **Extension of scalars preserves the empty generator**: when `Qᵖ(A) = 0`, so that both
 determinant lines are identified with the scalars by `TauCeti.detLineEquivOfFinrankEqZero`,
@@ -120,7 +128,7 @@ theorem detLineEquivOfFinrankEqZero_homogeneousDetLineBaseChangeEquiv_tmul {p : 
   have key := LinearMap.detLineEquivOfFinrankEqZero_detLineMap
     (homogeneousBaseChangeEquiv S p).toLinearMap (homogeneousBaseChangeEquiv S p).finrank_eq h₀ h'
     (detLineBaseChangeEquiv S _ (s ⊗ₜ[R] x))
-  rw [LinearEquiv.toLinearMap_detLineMap, LinearEquiv.coe_toLinearMap] at key
+  rw [LinearEquiv.detLineMap_toLinearMap, LinearEquiv.coe_toLinearMap] at key
   rw [homogeneousDetLineBaseChangeEquiv, LinearEquiv.trans_apply, key,
     detLineEquivOfFinrankEqZero_detLineBaseChangeEquiv_tmul h h₀]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
@@ -82,7 +83,8 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   `p`; `TauCeti.positivePart_mul_positivePart_le`: `A⁺ · A⁺ ≤ A⁺`.
 * `TauCeti.Indecomposables.isInternal_homogeneousSubmodule`: `Q(A)` is the internal direct sum
   of the degree-`p` indecomposables `Qᵖ(A)`, which vanish for `p ≤ 0`
-  (`TauCeti.Indecomposables.homogeneousSubmodule_eq_bot`).
+  (`TauCeti.Indecomposables.homogeneousSubmodule_eq_bot`,
+  `TauCeti.Indecomposables.finrank_homogeneousSubmodule_of_nonpos`).
 * `TauCeti.Indecomposables.map_homogeneousSubmodule_le`: a linear map raising degrees by `n`
   carries `Qᵖ(A)` into `Qᵖ⁺ⁿ(B)`; `TauCeti.Indecomposables.homogeneousMap_id` and
   `TauCeti.Indecomposables.homogeneousMap_comp`: functoriality of the maps induced by graded
@@ -528,6 +530,12 @@ theorem homogeneousSubmodule_eq_bot {p : ℤ} (hp : p ≤ 0) : homogeneousSubmod
   rw [InternalGrading.mem_submodule_piece, InternalGrading.ofDecomposition_piece] at ha
   rw [Submodule.mem_bot, ← Submodule.coe_eq_zero, ← DirectSum.decompose_of_mem_same 𝒜 ha]
   exact mem_positivePart_iff.1 a.property p hp
+
+/-- The indecomposables have rank zero in degrees `p ≤ 0`. -/
+theorem finrank_homogeneousSubmodule_of_nonpos [Nontrivial R] {p : ℤ} (hp : p ≤ 0) :
+    Module.finrank R (homogeneousSubmodule 𝒜 p) = 0 := by
+  rw [homogeneousSubmodule_eq_bot hp]
+  exact Module.finrank_zero_of_subsingleton
 
 /-- For `p > 0`, the kernel of the class map `Aᵖ → Q(A)` is the decomposables of degree `p`. -/
 theorem ker_mk_comp_inclusion {p : ℤ} (hp : 0 < p) :
