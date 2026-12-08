@@ -682,8 +682,7 @@ theorem Subgroup.stabilizer_conjNormal_injective {G X : Type*} [Group G] [MulAct
     Subtype.ext (eq_of_smul_eq_smul (α := X) fun y ↦ ?_)
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype] at hh
   obtain ⟨n, rfl⟩ := exists_smul_eq N x y
-  have hcomm : (h : G) * n = n * h := by
-    have hc := congrArg (fun f : MulAut N ↦ ((f n : N) : G)) hh
-    simpa only [MulAut.conjNormal_apply, MulAut.one_apply, mul_inv_eq_iff_eq_mul] using hc
+  have hcomm : (h : G) * n = n * h :=
+    (Subgroup.mem_centralizer_iff.1 ((MulAut.ker_conjNormal N).le hh) n n.property).symm
   rw [OneMemClass.coe_one, subgroup_smul_def, ← mul_smul, hcomm, mul_smul,
     mem_stabilizer_iff.mp h.property, one_smul]
