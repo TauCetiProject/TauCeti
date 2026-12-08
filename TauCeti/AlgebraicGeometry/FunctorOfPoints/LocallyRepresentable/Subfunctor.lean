@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.LocallyRepresentable.Bas
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Zariski
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Sheaf
+import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 import TauCeti.CategoryTheory.Sites.Subsheaf
 import TauCeti.CategoryTheory.Subfunctor.Representable
 
@@ -38,8 +39,6 @@ of `F` on a closed subfunctor are affine charts of it.
 * `TauCeti.FunctorOfPoints.IsOpenSubfunctor.isLocallyRepresentable`,
   `TauCeti.FunctorOfPoints.IsClosedSubfunctor.isLocallyRepresentable`: open and closed subfunctors
   of FOP schemes are FOP schemes.
-* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.isRepresentable`: a closed subfunctor of a
-  representable functor is representable.
 * `TauCeti.FunctorOfPoints.IsOpenImmersion.isLocallyRepresentable`,
   `TauCeti.FunctorOfPoints.IsClosedImmersion.isLocallyRepresentable`: the source of an open or
   closed immersion into a FOP scheme is a FOP scheme.
@@ -81,13 +80,11 @@ theorem IsLocallyRepresentable.of_jointlySurjectiveZariski {ι : Type u} {U : ι
     -- Along an arrow `g` on which `x` lands in some `U i`, the cover of `U i` by the `V i k`
     -- refines to a covering sieve on which `x` lands in their images.
     refine (zariskiTopology R).transitive (hcov A x) _ fun B g hg ↦ ?_
-    rw [mem_sieveOfSection_iff, iSup_obj, Set.mem_iUnion] at hg
-    obtain ⟨i, hi⟩ := hg
+    obtain ⟨i, hi⟩ := (mem_sieveOfSection_iSup_iff _ _).1 hg
     refine (zariskiTopology R).superset_covering (fun C h hh ↦ ?_)
       ((jointlySurjectiveZariski_iff_sieveOfSection _).1 (hVc i) B.unop ⟨_, hi⟩)
-    rw [mem_sieveOfSection_iff, iSup_obj, Set.mem_iUnion] at hh
-    obtain ⟨k, hk⟩ := hh
-    rw [Sieve.pullback_apply, mem_sieveOfSection_iff, iSup_obj, Set.mem_iUnion]
+    obtain ⟨k, hk⟩ := (mem_sieveOfSection_iSup_iff _ _).1 hh
+    rw [Sieve.pullback_apply, mem_sieveOfSection_iSup_iff]
     exact ⟨⟨i, k⟩, _, hk, by simp [op_comp]⟩
 
 /-! ### Open subfunctors -/
@@ -107,8 +104,8 @@ theorem isLocallyRepresentable_openSubfunctor (A : CommAlgCat.{u} R) (I : Ideal 
     rintro B ⟨φ, hφ⟩
     refine (zariskiTopology R).superset_covering (fun C g hg ↦ ?_)
       (sieveOfSection_iSup_openSubfunctor_mem_zariskiTopology hφ)
-    rw [mem_sieveOfSection_iff, iSup_obj, Set.mem_iUnion] at hg ⊢
-    exact hg
+    obtain ⟨f, hf⟩ := (mem_sieveOfSection_iSup_iff _ _).1 hg
+    exact (mem_sieveOfSection_iSup_iff _ _).2 ⟨f, by rwa [preimage_obj, Set.mem_preimage]⟩
 
 /-- An open subfunctor of a representable functor is a FOP scheme: at the universal point it is an
 affine open `D(I)`. -/
@@ -134,18 +131,6 @@ theorem IsOpenSubfunctor.isLocallyRepresentable {G : Subfunctor F} (hG : IsOpenS
 
 /-! ### Closed subfunctors -/
 
-/-- A closed subfunctor of a representable functor is representable: if `F` is represented by
-`A`, the subfunctor is represented by a quotient `A ⧸ I`. -/
-theorem IsClosedSubfunctor.isRepresentable [F.IsRepresentable] {G : Subfunctor F}
-    (hG : IsClosedSubfunctor G) : G.toFunctor.IsRepresentable := by
-  obtain ⟨I, hI⟩ :=
-    (isClosedSubfunctor_iff_preimage G).1 hG F.reprX.unop (yonedaEquiv F.reprW.hom)
-  rw [Equiv.symm_apply_apply] at hI
-  have : (G.preimage F.reprW.hom).toFunctor.IsRepresentable := by
-    rw [hI]
-    exact isRepresentable_of_natIso _ (closedSubfunctorIso _ I)
-  exact isRepresentable_of_natIso _ (asIso (G.fromPreimage F.reprW.hom))
-
 /-- A closed subfunctor of a FOP scheme is a FOP scheme. -/
 theorem IsClosedSubfunctor.isLocallyRepresentable {G : Subfunctor F} (hG : IsClosedSubfunctor G)
     (hF : IsLocallyRepresentable F) : IsLocallyRepresentable G.toFunctor where
@@ -156,7 +141,12 @@ theorem IsClosedSubfunctor.isLocallyRepresentable {G : Subfunctor F} (hG : IsClo
     refine ⟨ι, fun i ↦ (U i).preimage G.ι, fun i ↦ (hUo i).preimage _, fun i ↦ ?_,
       hUc.preimage G.ι⟩
     have := hUr i
-    have := (hG.preimage (U i).ι).isRepresentable
+    -- The trace of `G` on the chart `U i` is a closed subfunctor of a representable functor, so
+    -- its inclusion is relatively representable with representable target.
+    have := (Functor.relativelyRepresentable.yoneda_iff_isRepresentable
+      ((G.preimage (U i).ι).ι ≫ (U i).toFunctor.reprW.inv)).1 <|
+        (yoneda.relativelyRepresentable).comp_mem _ _ (hG.preimage (U i).ι).relativelyRepresentable
+          (Functor.relativelyRepresentable.of_isIso _ _)
     exact isRepresentable_of_natIso _ (preimageιIso rfl ≪≫ (preimageιIso (inf_comm _ _)).symm)
 
 /-! ### Immersions -/

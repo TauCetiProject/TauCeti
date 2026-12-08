@@ -263,9 +263,9 @@ theorem JointlySurjectiveZariski.preimage {ι : Type*} {U : ι → Subfunctor F}
   rw [jointlySurjectiveZariski_iff_sieveOfSection] at hU ⊢
   intro A x
   refine (zariskiTopology R).superset_covering (fun B g hg ↦ ?_) (hU A (p.app _ x))
-  rw [Subfunctor.mem_sieveOfSection_iff, Subfunctor.iSup_obj, Set.mem_iUnion] at hg ⊢
-  obtain ⟨i, hi⟩ := hg
-  exact ⟨i, by rwa [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply]⟩
+  obtain ⟨i, hi⟩ := (Subfunctor.mem_sieveOfSection_iSup_iff _ _).1 hg
+  exact (Subfunctor.mem_sieveOfSection_iSup_iff _ _).2
+    ⟨i, by rwa [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.naturality_apply]⟩
 
 /-! ### Checks on the affine line -/
 
