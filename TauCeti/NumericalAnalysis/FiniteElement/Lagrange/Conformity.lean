@@ -23,10 +23,10 @@ second-order elliptic problems.
 The Sobolev functions on an open set `Ω` represented by Lagrange functions form the submodule
 `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p` of `W^{1,p}(Ω)`, and those of `W^{1,p}_0(Ω)` form
 `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`. Both are finite-dimensional, so the Galerkin
-problem in them is a square linear system. On the open mesh domain a Lagrange function is
-determined by its values almost everywhere, because its cell polynomials are determined on the
-nonempty interiors of the cells, and its Sobolev version gives a linear equivalence between the
-Lagrange space and `lagrangeSubmoduleW1p`.
+problem in them is a square linear system. Since a Lagrange function is determined by its values
+almost everywhere on the open mesh domain
+(`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`), its Sobolev version gives a linear
+equivalence between the Lagrange space and `lagrangeSubmoduleW1p`.
 
 ## Main results
 
@@ -37,8 +37,6 @@ Lagrange space and `lagrangeSubmoduleW1p`.
 * `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`, `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p0`:
   the Lagrange finite element functions in `W^{1,p}(Ω)` and in `W^{1,p}_0(Ω)`, both
   finite-dimensional.
-* `TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`: Lagrange functions agreeing almost
-  everywhere on the open mesh domain are equal.
 * `TauCeti.SimplicialMesh.lagrangeEquivW1p`: the linear equivalence between the Lagrange space
   and `lagrangeSubmoduleW1p` of the open mesh domain, so that at positive degree the dimension of
   `lagrangeSubmoduleW1p` is the number of global nodes
@@ -72,31 +70,6 @@ theorem exists_lipschitzOnWith_of_mem_lagrangeSpace (hf : f ∈ M.lagrangeSpace 
   obtain ⟨q, hq, hfq⟩ := (M.mem_lagrangeSpace_iff.mp hf).2 i
   exact (contDiff_of_mem_polynomialsDegLE hq).contDiffOn.congr hfq
 
-/-- Two Lagrange functions that agree almost everywhere on the open mesh domain, for a measure
-that charges every nonempty open set, are equal. -/
-theorem eq_of_ae_eq_of_mem_lagrangeSpace {μ : Measure (EuclideanSpace ℝ (Fin d))}
-    [μ.IsOpenPosMeasure] (hf : f ∈ M.lagrangeSpace k) (hg : g ∈ M.lagrangeSpace k)
-    (hfg : f =ᵐ[μ.restrict M.domainOpens] g) : f = g := by
-  have hsub := sub_mem hf hg
-  rw [← sub_eq_zero]
-  funext x
-  by_cases hx : x ∈ M.domain
-  · obtain ⟨i, hi⟩ := M.mem_domain.mp hx
-    obtain ⟨q, hq, hq_eq⟩ := (M.mem_lagrangeSpace_iff.mp hsub).2 i
-    -- The cell polynomial of `f - g` vanishes almost everywhere on the nonempty open interior of
-    -- the cell, so it is the zero polynomial.
-    have hae : q =ᵐ[μ.restrict (interior (M.cell i).closedInterior)] 0 := by
-      have h := ae_restrict_of_ae_restrict_of_subset
-        (M.interior_closedInterior_subset_domainOpens i) (hfg.sub_eq.symm)
-      filter_upwards [h, ae_restrict_mem measurableSet_interior] with y hy hyi
-      rw [← hq_eq (interior_subset hyi)]
-      exact hy.symm
-    have hq0 : q = 0 := eq_of_mem_polynomialsDegLE_of_ae_eq_isOpen hq
-      (zero_mem (polynomialsDegLE (Fin d) 0)) isOpen_interior
-      ((M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin) hae
-    rw [hq_eq hi, hq0]
-  · exact (M.mem_lagrangeSpace_iff.mp hsub).1 hx
-
 variable {Ω : Opens (EuclideanSpace ℝ (Fin d))} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **Conformity of the Lagrange space in `W^{1,p}`.** A Lagrange function is the value of an
@@ -119,6 +92,21 @@ theorem exists_W1p0_of_mem_lagrangeSpace (hp : p ≠ ∞) (hf : f ∈ M.lagrange
   obtain ⟨K, hK⟩ := M.exists_lipschitzOnWith_of_mem_lagrangeSpace hf
   exact M.exists_W1p0_of_lipschitzOnWith hp hK h0
 
+/-- If the values of two Sobolev functions are almost everywhere `v` and `v'`, the value of their
+sum is almost everywhere `v + v'`. -/
+private theorem value_add_ae_of_ae_eq {u w : W1p volume Ω p} {v v' : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hu : W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v)
+    (hw : W1p.value w =ᵐ[volume.restrict (Ω : Set _)] v') :
+    W1p.value (u + w) =ᵐ[volume.restrict (Ω : Set _)] v + v' :=
+  (W1p.value_add_ae u w).trans (hu.add hw)
+
+/-- If the value of a Sobolev function is almost everywhere `v`, the value of its multiple by `c`
+is almost everywhere `c • v`. -/
+private theorem value_smul_ae_of_ae_eq (c : ℝ) {u : W1p volume Ω p}
+    {v : EuclideanSpace ℝ (Fin d) → ℝ} (hu : W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v) :
+    W1p.value (c • u) =ᵐ[volume.restrict (Ω : Set _)] c • v :=
+  (W1p.value_smul_ae c u).trans (hu.const_smul c)
+
 variable (k Ω p)
 
 /-- The Lagrange finite element functions in `W^{1,p}(Ω)`: the Sobolev functions on `Ω` whose
@@ -128,10 +116,10 @@ def lagrangeSubmoduleW1p : Submodule ℝ (W1p volume Ω p) where
   zero_mem' := ⟨0, zero_mem _, W1p.value_zero_ae⟩
   add_mem' := by
     rintro u w ⟨v, hv, huv⟩ ⟨v', hv', hwv⟩
-    exact ⟨v + v', add_mem hv hv', (W1p.value_add_ae u w).trans (huv.add hwv)⟩
+    exact ⟨v + v', add_mem hv hv', value_add_ae_of_ae_eq huv hwv⟩
   smul_mem' := by
     rintro c u ⟨v, hv, huv⟩
-    exact ⟨c • v, Submodule.smul_mem _ c hv, (W1p.value_smul_ae c u).trans (huv.const_smul c)⟩
+    exact ⟨c • v, Submodule.smul_mem _ c hv, value_smul_ae_of_ae_eq c huv⟩
 
 /-- The Lagrange finite element functions in `W^{1,p}_0(Ω)`: the elements of `W^{1,p}_0(Ω)`
 lying in `TauCeti.SimplicialMesh.lagrangeSubmoduleW1p`. -/
@@ -165,11 +153,11 @@ instance finiteDimensional_lagrangeSubmoduleW1p :
   let G : Submodule ℝ (M.lagrangeSpace k × W1p volume Ω p) :=
     { carrier := {x | W1p.value x.2 =ᵐ[volume.restrict (Ω : Set _)] (x.1 : _ → ℝ)}
       zero_mem' := W1p.value_zero_ae
-      add_mem' := fun {x y} hx hy => (W1p.value_add_ae x.2 y.2).trans (hx.add hy)
-      smul_mem' := fun c x hx => (W1p.value_smul_ae c x.2).trans (hx.const_smul c) }
+      add_mem' := fun hx hy => value_add_ae_of_ae_eq hx hy
+      smul_mem' := fun c _ hx => value_smul_ae_of_ae_eq c hx }
   have hinj : Function.Injective ((LinearMap.fst ℝ _ _).comp G.subtype) := fun x y hxy => by
-    have h1 : x.val.1 = y.val.1 := hxy
-    refine Subtype.ext (Prod.ext h1 (W1p.value_injective (Lp.ext ?_)))
+    have h1 : x.val.1 = y.val.1 := by simpa using hxy
+    refine Subtype.ext (Prod.ext h1 (W1p.ext_value_ae ?_))
     have hx : W1p.value x.val.2 =ᵐ[volume.restrict (Ω : Set _)] (x.val.1 : _ → ℝ) := x.property
     have hy : W1p.value y.val.2 =ᵐ[volume.restrict (Ω : Set _)] (y.val.1 : _ → ℝ) := y.property
     rw [h1] at hx
@@ -188,42 +176,42 @@ instance finiteDimensional_lagrangeSubmoduleW1p0 :
     fun _ _ h => Subtype.ext (Subtype.ext (congrArg (fun u : M.lagrangeSubmoduleW1p k Ω p =>
       (u : W1p volume Ω p)) h))
 
+variable (p) in
+/-- The Sobolev version of a Lagrange function: an element of `W^{1,p}` of the open mesh domain
+whose value is almost everywhere the function; bundled as
+`TauCeti.SimplicialMesh.lagrangeEquivW1p`. -/
+private def lagrangeW1p (v : M.lagrangeSpace k) : W1p volume M.domainOpens p :=
+  (M.exists_W1p_of_mem_lagrangeSpace v.property).choose
+
+private theorem value_lagrangeW1p_ae (v : M.lagrangeSpace k) :
+    W1p.value (M.lagrangeW1p p v) =ᵐ[volume.restrict M.domainOpens] v :=
+  (M.exists_W1p_of_mem_lagrangeSpace v.property).choose_spec.1
+
+private theorem gradient_lagrangeW1p_ae (v : M.lagrangeSpace k) :
+    W1p.gradient (M.lagrangeW1p p v) =ᵐ[volume.restrict M.domainOpens] ∇ (v : _ → ℝ) :=
+  (M.exists_W1p_of_mem_lagrangeSpace v.property).choose_spec.2
+
 variable (k p) in
-/-- The Sobolev version of a Lagrange function, as a linear map into `lagrangeSubmoduleW1p` of the
-open mesh domain; bundled as `TauCeti.SimplicialMesh.lagrangeEquivW1p`. -/
+/-- `TauCeti.SimplicialMesh.lagrangeW1p` as a linear map into `lagrangeSubmoduleW1p` of the open
+mesh domain. -/
 private def lagrangeToW1p :
     M.lagrangeSpace k →ₗ[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p where
-  toFun v := ⟨(M.exists_W1p_of_mem_lagrangeSpace (p := p) v.property).choose, v, v.property,
-    (M.exists_W1p_of_mem_lagrangeSpace v.property).choose_spec.1⟩
-  map_add' v w := by
-    refine Subtype.ext (W1p.value_injective (Lp.ext ?_))
-    simp only [Submodule.coe_add]
-    exact (M.exists_W1p_of_mem_lagrangeSpace (v + w).property).choose_spec.1.trans
-      (((M.exists_W1p_of_mem_lagrangeSpace v.property).choose_spec.1.add
-        (M.exists_W1p_of_mem_lagrangeSpace w.property).choose_spec.1).symm.trans
-          (W1p.value_add_ae _ _).symm)
-  map_smul' c v := by
-    refine Subtype.ext (W1p.value_injective (Lp.ext ?_))
-    simp only [Submodule.coe_smul, RingHom.id_apply]
-    exact (M.exists_W1p_of_mem_lagrangeSpace (c • v).property).choose_spec.1.trans
-      (((M.exists_W1p_of_mem_lagrangeSpace v.property).choose_spec.1.const_smul c).symm.trans
-        (W1p.value_smul_ae c _).symm)
-
-private theorem value_lagrangeToW1p_ae (v : M.lagrangeSpace k) :
-    W1p.value (M.lagrangeToW1p k p v : W1p volume M.domainOpens p)
-      =ᵐ[volume.restrict M.domainOpens] v :=
-  (M.exists_W1p_of_mem_lagrangeSpace v.property).choose_spec.1
+  toFun v := ⟨M.lagrangeW1p p v, v, v.property, M.value_lagrangeW1p_ae v⟩
+  map_add' v w := Subtype.ext <| W1p.ext_value_ae <| (M.value_lagrangeW1p_ae (v + w)).trans
+    (value_add_ae_of_ae_eq (M.value_lagrangeW1p_ae v) (M.value_lagrangeW1p_ae w)).symm
+  map_smul' c v := Subtype.ext <| W1p.ext_value_ae <| (M.value_lagrangeW1p_ae (c • v)).trans
+    (value_smul_ae_of_ae_eq c (M.value_lagrangeW1p_ae v)).symm
 
 private theorem lagrangeToW1p_bijective : Function.Bijective (M.lagrangeToW1p k p) := by
   refine ⟨fun v w h => Subtype.ext (M.eq_of_ae_eq_of_mem_lagrangeSpace (μ := volume) v.property
     w.property ?_),
     fun u => ?_⟩
-  · have hv := M.value_lagrangeToW1p_ae (p := p) v
-    rw [h] at hv
-    exact hv.symm.trans (M.value_lagrangeToW1p_ae w)
+  · have hv := M.value_lagrangeW1p_ae (p := p) v
+    rw [show M.lagrangeW1p p v = M.lagrangeW1p p w from congrArg Subtype.val h] at hv
+    exact hv.symm.trans (M.value_lagrangeW1p_ae w)
   · obtain ⟨v, hv, huv⟩ := u.property
-    exact ⟨⟨v, hv⟩, Subtype.ext (W1p.value_injective (Lp.ext
-      ((M.value_lagrangeToW1p_ae ⟨v, hv⟩).trans huv.symm)))⟩
+    exact ⟨⟨v, hv⟩,
+      Subtype.ext (W1p.ext_value_ae ((M.value_lagrangeW1p_ae ⟨v, hv⟩).trans huv.symm))⟩
 
 variable (k p) in
 /-- **The Sobolev version of a Lagrange function**, as a linear equivalence between the Lagrange
@@ -238,7 +226,7 @@ theorem value_lagrangeEquivW1p_ae (v : M.lagrangeSpace k) :
     W1p.value (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p)
       =ᵐ[volume.restrict M.domainOpens] v := by
   rw [lagrangeEquivW1p, LinearEquiv.ofBijective_apply]
-  exact M.value_lagrangeToW1p_ae v
+  exact M.value_lagrangeW1p_ae v
 
 /-- The weak gradient of the Sobolev version of a Lagrange function is its classical gradient,
 almost everywhere on the open mesh domain. -/
@@ -246,7 +234,7 @@ theorem gradient_lagrangeEquivW1p_ae (v : M.lagrangeSpace k) :
     W1p.gradient (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p)
       =ᵐ[volume.restrict M.domainOpens] ∇ (v : EuclideanSpace ℝ (Fin d) → ℝ) := by
   rw [lagrangeEquivW1p, LinearEquiv.ofBijective_apply]
-  exact (M.exists_W1p_of_mem_lagrangeSpace v.property).choose_spec.2
+  exact M.gradient_lagrangeW1p_ae v
 
 /-- The Sobolev version of a Lagrange function `v` is the element of `W^{1,p}` of the open mesh
 domain whose value is almost everywhere `v`. -/
@@ -254,7 +242,7 @@ theorem coe_lagrangeEquivW1p_eq_iff (v : M.lagrangeSpace k) (u : W1p volume M.do
     (M.lagrangeEquivW1p k p v : W1p volume M.domainOpens p) = u ↔
       W1p.value u =ᵐ[volume.restrict M.domainOpens] v := by
   refine ⟨fun h => h ▸ M.value_lagrangeEquivW1p_ae v, fun h => ?_⟩
-  exact W1p.value_injective (Lp.ext ((M.value_lagrangeEquivW1p_ae v).trans h.symm))
+  exact W1p.ext_value_ae ((M.value_lagrangeEquivW1p_ae v).trans h.symm)
 
 /-- For `p < ∞`, the Sobolev version of a Lagrange function vanishing on the frontier of the mesh
 region lies in `W^{1,p}_0` of the open mesh domain. -/

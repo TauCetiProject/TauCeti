@@ -981,6 +981,11 @@ theorem W1p.ext_value_ae_top {u v : W1p mu (⊤ : Opens E) p}
     (hvalue : W1p.value u =ᵐ[mu] W1p.value v) : u = v :=
   W1p.ext_value (Lp.ext (by rwa [Measure.ae_restrict_coe_opens_top]))
 
+/-- Two Sobolev functions are equal when their values agree almost everywhere on `Ω`. -/
+theorem W1p.ext_value_ae {u v : W1p mu Omega p}
+    (hvalue : W1p.value u =ᵐ[mu.restrict Omega] W1p.value v) : u = v :=
+  W1p.ext_value (Lp.ext hvalue)
+
 /-- The `Lᵖ` value projection of `W^{1,p}(Ω)` is injective. -/
 theorem W1p.value_injective :
     Function.Injective (W1p.value (mu := mu) (Omega := Omega) (p := p)) :=
