@@ -73,7 +73,7 @@ The character need not be primitive: `(-12 / ·)` is induced from `(-3 / ·)`.
 * `TauCeti.neg_one_pow_div_two_mul_modEq_one`, `TauCeti.not_isSquare_neg_one_pow_div_two_mul`:
   `n* ≡ 1 (mod 4)` for odd `n`, and `n*` is not a square when `n` is not, so `n*` is a nonsquare
   discriminant.
-* `TauCeti.kroneckerSym_four_mul_left_of_odd`, `TauCeti.kroneckerSym_four_mul_left_of_even`:
+* `TauCeti.kroneckerSym_four_mul_left_of_odd`, `TauCeti.kroneckerSym_four_mul_left_eq_zero_of_even`:
   `(4 a / b) = (a / b)` at odd `b`, and `(4 a / b) = 0` at even `b`.
 * `TauCeti.two_mul_ite_kroneckerSym_eq`: `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)` for
   natural numbers `D` and `n`, which turns a sum of `(D / n)` over the discriminants
@@ -576,7 +576,7 @@ theorem kroneckerSym_eq_zero_of_two_dvd {D m : ℤ} (hD : 2 ∣ D) (hm : 2 ∣ m
     norm_num at this
 
 /-- At an even denominator `b`, the Kronecker symbol `(4 a / b)` vanishes. -/
-theorem kroneckerSym_four_mul_left_of_even (a : ℤ) {b : ℤ} (hb : Even b) :
+theorem kroneckerSym_four_mul_left_eq_zero_of_even (a : ℤ) {b : ℤ} (hb : Even b) :
     kroneckerSym (4 * a) b = 0 :=
   kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) (even_iff_two_dvd.mp hb)
 
@@ -588,8 +588,8 @@ theorem two_mul_ite_kroneckerSym_eq (D n : ℕ) :
       kroneckerSym (4 * n) D + kroneckerSym (-4 * n) D := by
   rcases Nat.even_or_odd D with hD | hD
   · have h2 : Even (D : ℤ) := (Int.even_natCast D).mpr hD
-    rw [kroneckerSym_four_mul_left_of_even _ h2, neg_mul, neg_mul_eq_mul_neg,
-      kroneckerSym_four_mul_left_of_even _ h2,
+    rw [kroneckerSym_four_mul_left_eq_zero_of_even _ h2, neg_mul, neg_mul_eq_mul_neg,
+      kroneckerSym_four_mul_left_eq_zero_of_even _ h2,
       ite_eq_right_iff.mpr fun h ↦ absurd (even_iff_two_dvd.mp hD) (by omega)]
     simp
   · have hDo : Odd (D : ℤ) := by exact_mod_cast hD
@@ -905,7 +905,7 @@ theorem conductor_kroneckerChar_eq_natAbs_of_prime [NeZero (2 : R)] (hp : D.natA
     rw [kroneckerChar_apply, kroneckerSym_eq_jacobiSym_natAbs hD4,
       ← jacobiSym.legendreSym.to_jacobiSym, (legendreSym.eq_neg_one_iff _).mpr (by
         simpa using hc), Int.cast_neg, Int.cast_one]
-  have hc0 : IsUnit c := (isUnit_iff_ne_zero).mpr fun h ↦ hc (h ▸ IsSquare.zero)
+  have hc0 : IsUnit c := (isUnit_iff_ne_zero).mpr (ne_zero_of_not_isSquare hc)
   rw [h1, MulChar.one_apply hc0, eq_comm, neg_eq_iff_add_eq_zero, one_add_one_eq_two] at hval
   exact two_ne_zero hval
 

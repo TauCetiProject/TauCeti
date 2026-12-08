@@ -99,7 +99,8 @@ private theorem abs_sum_four_mul_kroneckerSym_le {n : ℕ} (hn : ¬ IsSquare n) 
     |((∑ E ∈ Icc 1 (T / 4), kroneckerSym (4 * E) n : ℤ) : ℝ)| ≤
       Real.sqrt n * (1 + Real.log n) := by
   rcases Nat.even_or_odd n with he | ho
-  · rw [sum_eq_zero fun E _ ↦ kroneckerSym_four_mul_left_of_even _ ((Int.even_natCast n).mpr he)]
+  · rw [sum_eq_zero fun E _ ↦
+      kroneckerSym_four_mul_left_eq_zero_of_even _ ((Int.even_natCast n).mpr he)]
     simp only [Int.cast_zero, abs_zero]
     positivity
   rw [sum_congr rfl fun E _ ↦ by
@@ -213,7 +214,8 @@ theorem abs_sum_kroneckerSym_sq_sub_le {m : ℕ} (hm : m ≠ 0) (T : ℕ) :
   rcases Nat.even_or_odd m with he | ho
   · -- for even `m`, only `D ≡ 1 (mod 4)` contributes, and `φ(2m) = 2 φ(m)`
     have h2 : Even ((m : ℤ) ^ 2) := ((Int.even_natCast m).mpr he).pow_of_ne_zero two_ne_zero
-    rw [sum_eq_zero fun E _ ↦ kroneckerSym_four_mul_left_of_even _ h2, Int.cast_zero, zero_add]
+    rw [sum_eq_zero fun E _ ↦ kroneckerSym_four_mul_left_eq_zero_of_even _ h2, Int.cast_zero,
+      zero_add]
     rw [Nat.totient_mul_of_dvd (even_iff_two_dvd.mp he)] at hB
     push_cast at hB
     have : |2 * B - T * (2 * m.totient) / (2 * m)| = 2 * |B - T * m.totient / (2 * m)| := by

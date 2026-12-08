@@ -25,7 +25,7 @@ proofs.
 
 * `TauCeti.kroneckerLFunction_eq`: at a discriminant, `kroneckerLFunction D` is the `L`-function
   of the Kronecker character `χ_D`.
-* `TauCeti.kroneckerLFunction_of_not`: away from the discriminants, `kroneckerLFunction D`
+* `TauCeti.kroneckerLFunction_eq_zero_of_not`: away from the discriminants, `kroneckerLFunction D`
   vanishes.
 -/
 
@@ -52,7 +52,7 @@ theorem kroneckerLFunction_eq [NeZero D.natAbs] (hD : D ≡ 0 [ZMOD 4] ∨ D ≡
   dite_eq_left ⟨hD, hD₀⟩
 
 /-- Away from the discriminants, `kroneckerLFunction D` vanishes. -/
-theorem kroneckerLFunction_of_not (h : ¬ ((D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4]) ∧ D ≠ 0))
+theorem kroneckerLFunction_eq_zero_of_not (h : ¬ ((D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4]) ∧ D ≠ 0))
     (s : ℂ) : kroneckerLFunction D s = 0 :=
   dite_eq_right h
 
