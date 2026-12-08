@@ -80,6 +80,14 @@ theorem pointGaloisAction_smul_left (σ : L ≃ₐ[K] L)
     AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom]
   rfl
 
+/-- The Galois action commutes with postcomposition by a morphism of schemes over `K`. -/
+@[simp]
+theorem pointGaloisAction_smul_comp {Y : Over (Spec (.of K))} (σ : L ≃ₐ[K] L)
+    (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) (f : X ⟶ Y) :
+    (σ • x) ≫ f = σ • (x ≫ f) := by
+  rw [pointGaloisAction_smul, pointGaloisAction_smul]
+  exact Category.assoc _ _ _
+
 open scoped MonObj in
 /-- For a monoid object over `K`, the Galois action on `L`-valued points is by monoid
 homomorphisms, since precomposition preserves the pointwise product. -/

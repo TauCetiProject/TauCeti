@@ -93,7 +93,6 @@ theorem tateMap_tateModuleGaloisRepresentation (f : A ⟶ B)
   refine TateModule.ext fun n ↦ Subtype.ext ?_
   apply Additive.toMul.injective
   simp only [coe_proj_tateMap, coe_proj_tateModuleGaloisRepresentation,
-    Over.pointGaloisAction_smul]
-  exact Category.assoc _ _ _
+    Over.pointGaloisAction_smul_comp]
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
