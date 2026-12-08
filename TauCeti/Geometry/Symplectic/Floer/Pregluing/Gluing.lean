@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.DomainDependent
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Newton
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
