@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.DG.Module.Right.Category
 public import TauCeti.RingTheory.GradedAlgebra.Trivial
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
 # Ordinary modules as DG modules concentrated in degree zero
@@ -348,9 +349,8 @@ theorem leftDegreeZeroEquivalence_counitIso_hom_app
       ObjectProperty.homMk ((degreeZero R Aᵐᵒᵖ).map
         ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv (RingEquiv.opOp A).symm).counitIso.hom.app
           (forgetToRightModuleCat.obj M.obj)) ≫ (degreeZeroIso M.obj M.property).hom) := by
-  simp only [leftDegreeZeroEquivalence, Equivalence.trans_counitIso]
-  dsimp [degreeZeroEquivalence, degreeZeroToConcentrated]
-  simp only [Category.id_comp, Category.comp_id, ObjectProperty.isoMk_hom]
+  dsimp only [leftDegreeZeroEquivalence]
+  rw [Equivalence.trans_counit_app]
   -- Composition in the induced full subcategory keeps the underlying composite.
   rfl
 
@@ -364,9 +364,8 @@ theorem leftDegreeZeroEquivalence_counitIso_inv_app
       ObjectProperty.homMk ((degreeZeroIso M.obj M.property).inv ≫ (degreeZero R Aᵐᵒᵖ).map
         ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv (RingEquiv.opOp A).symm).counitIso.inv.app
           (forgetToRightModuleCat.obj M.obj))) := by
-  simp only [leftDegreeZeroEquivalence, Equivalence.trans_counitIso]
-  dsimp [degreeZeroEquivalence, degreeZeroToConcentrated]
-  simp only [Category.id_comp, Category.comp_id, ObjectProperty.isoMk_inv]
+  dsimp only [leftDegreeZeroEquivalence]
+  rw [Equivalence.trans_counitInv_app]
   -- Composition in the induced full subcategory keeps the underlying composite.
   rfl
 
