@@ -274,7 +274,9 @@ and `H₀, …, H_{d-1} ≥ 1` integers with `H₀ + ⋯ + H_{d-1} ≤ Y`. For l
 
   `‖∑_{X < n ≤ X + Y} e(f(n))‖ / Y ≤ B max(H₀^{-1/2}, …, H_{d-1}^{-1/2^d}, B^{-1/2^d} T^{1/2^d})`.
 
-Here `H` is indexed by `Fin d`, so `H r` carries the exponent `-1/2^{r+1}`. -/
+Here `H` is indexed by `Fin d`, so `H r` carries the exponent `-1/2^{r+1}`, and
+`TauCeti.fwdDiffList_ofFn_apply` expands `f_a x` as the inclusion–exclusion sum
+`∑_{J ⊆ {0, …, d-1}} (-1)^{d - |J|} f (x + ∑_{j ∈ J} a_j)`. -/
 theorem norm_intervalExpSum_div_le_fwdDiffList (f : ℝ → ℝ) (X Y : ℝ) {d : ℕ} (H : Fin d → ℕ)
     (hH : ∀ r, 1 ≤ H r) (hHY : ∑ r, (H r : ℝ) ≤ Y) :
     ‖intervalExpSum f (⌊X⌋ + 1) (X + Y)‖ / Y ≤
