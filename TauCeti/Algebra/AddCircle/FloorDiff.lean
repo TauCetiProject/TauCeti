@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AddCircle
+public import TauCeti.Algebra.AddCircle.Fract
+public import TauCeti.Data.ZMod.FinEquiv
 public import Mathlib.Algebra.Order.Floor.BigOperators
 
 /-!
@@ -22,9 +24,9 @@ For `c` prime to `r` it gives the distribution relation `∑_{b mod r} m_c(x + v
 ## Main declarations
 
 * `AddCircle.floorDiff`: the integer `m_c(x) = ⌊c⟨x⟩⌋ - ⌊c⟨-x⟩⌋`.
-* `AddCircle.coe_equivIco_one_apply_coe`: the representative in `[0, 1)` of the class of `a` is
-  `Int.fract a`.
-* `AddCircle.fract_intCast_mul_equivIco`: the fractional part of `c⟨x⟩` is `⟨c x⟩`.
+* `AddCircle.floorDiff_coe`: `m_c` of the class of `a` is
+  `⌊c * Int.fract a⌋ - ⌊c * Int.fract (-a)⌋`.
+* `AddCircle.floorDiff_neg`: `m_c(-x) = -m_c(x)`.
 * `AddCircle.intCast_floorDiff`: `m_c(x) = (c⟨x⟩ - ⟨c x⟩) - (c⟨-x⟩ - ⟨-c x⟩)`.
 * `AddCircle.sum_equivIco_add_toRatAddCircle`: Hermite's identity for the representatives of the
   translates `x + v b / r` in `ℚ/ℤ`.
@@ -41,7 +43,7 @@ and natural `c`; here `ℚ/ℤ` is `AddCircle (1 : ℚ)`, the points
 `b / r` come from `ZMod.toRatAddCircle`, and `c` is any integer.
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -54,28 +56,28 @@ in `AddCircle (1 : 𝕜)`. -/
 noncomputable def floorDiff (c : ℤ) (x : AddCircle (1 : 𝕜)) : ℤ :=
   ⌊c * (equivIco 1 0 x : 𝕜)⌋ - ⌊c * (equivIco 1 0 (-x) : 𝕜)⌋
 
-/-- The representative in `[0, 1)` of the class of `a` in `AddCircle (1 : 𝕜)` is `Int.fract a`. -/
-theorem coe_equivIco_one_apply_coe (a : 𝕜) :
-    (equivIco 1 0 (a : AddCircle (1 : 𝕜)) : 𝕜) = Int.fract a := by
-  rw [coe_equivIco_mk_apply, div_one, mul_one]
+/-- `m_c(x) = ⌊c⟨x⟩⌋ - ⌊c⟨-x⟩⌋`, where `⟨y⟩` is the representative of `y` in `[0, 1)`. -/
+theorem floorDiff_def (c : ℤ) (x : AddCircle (1 : 𝕜)) :
+    floorDiff c x = ⌊c * (equivIco 1 0 x : 𝕜)⌋ - ⌊c * (equivIco 1 0 (-x) : 𝕜)⌋ :=
+  (rfl)
 
-/-- The fractional part of `c` times the representative of `x` is the representative of `c • x`. -/
-theorem fract_intCast_mul_equivIco (c : ℤ) (x : AddCircle (1 : 𝕜)) :
-    Int.fract (c * (equivIco 1 0 x : 𝕜)) = equivIco 1 0 (c • x) := by
-  obtain ⟨a, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [← coe_zsmul, zsmul_eq_mul, coe_equivIco_one_apply_coe, coe_equivIco_one_apply_coe]
-  have h : (c : 𝕜) * Int.fract a = c * a - ((c * ⌊a⌋ : ℤ) : 𝕜) := by
-    rw [Int.fract]
-    push_cast
-    ring
-  rw [h, Int.fract_sub_intCast]
+/-- `m_c` of the class of `a` is `⌊c * Int.fract a⌋ - ⌊c * Int.fract (-a)⌋`. -/
+@[simp]
+theorem floorDiff_coe (c : ℤ) (a : 𝕜) :
+    floorDiff c (a : AddCircle (1 : 𝕜)) = ⌊c * Int.fract a⌋ - ⌊c * Int.fract (-a)⌋ := by
+  rw [floorDiff_def, ← coe_neg, coe_equivIco_one_apply_coe, coe_equivIco_one_apply_coe]
+
+/-- `m_c` is odd: `m_c(-x) = -m_c(x)`. -/
+@[simp]
+theorem floorDiff_neg (c : ℤ) (x : AddCircle (1 : 𝕜)) : floorDiff c (-x) = -floorDiff c x := by
+  rw [floorDiff_def, floorDiff_def, neg_neg, neg_sub]
 
 /-- `m_c(x) = (c⟨x⟩ - ⟨c x⟩) - (c⟨-x⟩ - ⟨-c x⟩)`, where `⟨y⟩` is the representative of `y` in
 `[0, 1)`. -/
 theorem intCast_floorDiff (c : ℤ) (x : AddCircle (1 : 𝕜)) :
     (floorDiff c x : 𝕜) = c * equivIco 1 0 x - equivIco 1 0 (c • x) -
       (c * equivIco 1 0 (-x) - equivIco 1 0 (-(c • x))) := by
-  rw [floorDiff, Int.cast_sub, ← smul_neg, ← fract_intCast_mul_equivIco,
+  rw [floorDiff_def, Int.cast_sub, ← smul_neg, ← fract_intCast_mul_equivIco,
     ← fract_intCast_mul_equivIco, Int.self_sub_fract, Int.self_sub_fract]
 
 /-- **Hermite's identity** in `ℚ/ℤ`: for a unit `v` modulo `r ≠ 0`, the representatives in `[0, 1)`
@@ -90,16 +92,11 @@ theorem sum_equivIco_add_toRatAddCircle {r : ℕ} [NeZero r] (x : AddCircle (1 :
   rw [Fintype.sum_equiv hv.unit.mulLeft (fun b ↦ (equivIco 1 0 ((a : AddCircle (1 : ℚ)) +
     ZMod.toRatAddCircle r (v * b)) : ℚ)) (fun b ↦ (equivIco 1 0 ((a : AddCircle (1 : ℚ)) +
     ZMod.toRatAddCircle r b) : ℚ)) fun _ ↦ by simp]
-  have hsum : ∑ b : ZMod r, ⌊a + (b.val : ℚ) / r⌋ = ∑ i ∈ range r, ⌊a + (i : ℚ) / r⌋ := by
-    rw [Finset.sum_range]
-    refine (Fintype.sum_bijective (fun i : Fin r ↦ ((i : ℕ) : ZMod r)) ?_ _ _ fun i ↦ ?_).symm
-    · refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fun i j h ↦ Fin.ext ?_, by simp⟩
-      simpa [ZMod.val_cast_of_lt i.isLt, ZMod.val_cast_of_lt j.isLt] using congrArg ZMod.val h
-    · simp [ZMod.val_cast_of_lt i.isLt]
   simp only [ZMod.toRatAddCircle_apply, ← coe_add, ← coe_nsmul, coe_equivIco_one_apply_coe,
     Int.fract, sum_sub_distrib, sum_add_distrib, sum_const, card_univ, ZMod.card, nsmul_eq_mul]
   -- The floors add up to `⌊r a⌋` by Mathlib's Hermite identity.
-  rw [← Int.cast_sum, hsum, Int.sum_floor_add_div]
+  rw [← Int.cast_sum, ZMod.sum_val_eq_sum_range fun i ↦ ⌊a + (i : ℚ) / r⌋,
+    Int.sum_floor_add_div]
   ring
 
 /-- **Distribution relation** for `m_c`: for `r ≠ 0`, an integer `c` prime to `r` and a unit `v`
