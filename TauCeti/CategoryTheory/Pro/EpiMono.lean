@@ -67,25 +67,18 @@ section General
 variable {C : Type u} [Category.{v} C] {I : Type v} [SmallCategory I] [IsCofiltered I]
 
 /-- The constant-object embedding preserves monomorphisms. -/
-instance mono_const_map {A B : C} (m : A ⟶ B) [Mono m] : Mono (const.map m) := by
-  refine ⟨fun {X} u v h ↦ ?_⟩
-  obtain ⟨J, _, _, V, ⟨e⟩⟩ := exists_nonempty_iso_mk X
-  rw [← cancel_epi e.inv]
-  obtain ⟨i, g, hg⟩ := exists_π_comp_const_map_eq V (e.inv ≫ u)
-  obtain ⟨i', g', hg'⟩ := exists_π_comp_const_map_eq V (e.inv ≫ v)
-  have hgg' : π V i ≫ const.map (g ≫ m) = π V i' ≫ const.map (g' ≫ m) := by
-    rw [const.map_comp, const.map_comp, ← Category.assoc, ← Category.assoc, hg, hg',
-      Category.assoc, Category.assoc, h]
-  obtain ⟨k, a, b, hab⟩ := (π_comp_const_map_eq_iff V _ _).1 hgg'
-  rw [← hg, ← hg']
-  exact (π_comp_const_map_eq_iff V g g').2
-    ⟨k, a, b, (cancel_mono m).1 (by rw [Category.assoc, Category.assoc, hab])⟩
+instance mono_const_map {A B : C} (m : A ⟶ B) [Mono m] : Mono (const.map m) :=
+  -- `const.map m` is `(Ind.yoneda.map m.op).op` (`const_map`), and `Ind.yoneda` preserves finite
+  -- colimits, hence epimorphisms.
+  inferInstanceAs (Mono (Ind.yoneda.map m.op).op)
 
 /-- **Levelwise monomorphisms are monomorphisms of pro-objects.** -/
-instance mono_lim_map {F G : I ⥤ C} (α : F ⟶ G) [∀ i, Mono (α.app i)] : Mono (lim.map α) := by
-  refine ⟨fun u v h ↦ hom_ext fun i ↦ ?_⟩
-  rw [← cancel_mono (const.map (α.app i)), Category.assoc, Category.assoc, ← lim_map_π,
-    reassoc_of% h]
+instance mono_lim_map {F G : I ⥤ C} (α : F ⟶ G) [∀ i, Mono (α.app i)] : Mono (lim.map α) :=
+  -- As in `lim_map_π`, `lim.map α` is the opposite of the colimit map of the levelwise
+  -- epimorphisms `Ind.yoneda.map (α.app i).op`.
+  have (i : Iᵒᵖ) : Epi ((Functor.whiskerRight (NatTrans.op α) Ind.yoneda).app i) :=
+    inferInstanceAs (Epi (Ind.yoneda.map (α.app i.unop).op))
+  inferInstanceAs (Mono (colimMap (Functor.whiskerRight (NatTrans.op α) Ind.yoneda)).op)
 
 /-- **Levelwise epimorphisms are epimorphisms of pro-objects.** -/
 instance epi_lim_map {F G : I ⥤ C} (α : F ⟶ G) [∀ i, Epi (α.app i)] : Epi (lim.map α) := by
