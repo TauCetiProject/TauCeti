@@ -64,6 +64,10 @@ the constant function `1`.
   `C t^(-m / 2) K_{2t}(x)`.
 * `TauCeti.exists_norm_iteratedFDeriv_heatKernel_mul_rpow_le`: the weighted bound by
   `C t^((α - m) / 2) K_{4t}(x)`.
+* `TauCeti.exists_norm_iteratedFDeriv_heatKernel_le_mul_heatKernel_Ioc`,
+  `TauCeti.exists_norm_iteratedFDeriv_heatKernel_le_Ioc` and
+  `TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc`: pointwise Gaussian domination,
+  uniform spatial bounds and uniform `L¹` bounds on the time interval `(t₀ / 2, 2 * t₀]`.
 * `TauCeti.exists_eventually_norm_iteratedFDeriv_heatKernel_mul_rpow_le`: weighted derivative
   bounds uniform in space for times near a positive time.
 * `TauCeti.integrable_norm_iteratedFDeriv_heatKernel_mul_rpow`: integrability of the weighted
@@ -327,6 +331,44 @@ theorem exists_norm_iteratedFDeriv_heatKernel_le_mul_rpow_mul_heatKernel (m : �
         rw [exp_neg_norm_sq_div_eq_mul_heatKernel ht, mul_rpow (by positivity) ht.le, ← hexp]
         ring
 
+/-- On the time interval `(t₀ / 2, 2 * t₀]`, each spatial derivative of the heat kernel is
+dominated by a fixed multiple of the heat kernel at time `4 * t₀`. -/
+theorem exists_norm_iteratedFDeriv_heatKernel_le_mul_heatKernel_Ioc {t₀ : ℝ} (ht₀ : 0 < t₀)
+    (m : ℕ) :
+    ∃ B, 0 ≤ B ∧ ∀ t, t₀ / 2 < t → t ≤ 2 * t₀ → ∀ x : E,
+      ‖iteratedFDeriv ℝ m (heatKernel t) x‖ ≤ B * heatKernel (4 * t₀) x := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_mul_rpow_mul_heatKernel (E := E) m
+  let d : ℝ := finrank ℝ E
+  refine ⟨C * (t₀ / 2) ^ (-(m : ℝ) / 2) * 4 ^ (d / 2), by positivity, fun t ht₁ ht₂ x ↦ ?_⟩
+  have ht : 0 < t := (half_pos ht₀).trans ht₁
+  have hp : t ^ (-(m : ℝ) / 2) ≤ (t₀ / 2) ^ (-(m : ℝ) / 2) :=
+    rpow_le_rpow_of_nonpos (half_pos ht₀) ht₁.le
+      (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Nat.cast_nonneg _)) (by positivity))
+  have hK : heatKernel (2 * t) x ≤ 4 ^ (d / 2) * heatKernel (4 * t₀) x := by
+    refine (heatKernel_le_mul_heatKernel (s := 2 * t) (s' := 4 * t₀) (by positivity)
+      (by linarith) x).trans ?_
+    have hratio : 4 * t₀ / (2 * t) ≤ 4 := (div_le_iff₀ (by positivity)).2 (by linarith)
+    exact mul_le_mul_of_nonneg_right (rpow_le_rpow (by positivity) hratio (by positivity))
+      (heatKernel_pos (by positivity) x).le
+  calc
+    ‖iteratedFDeriv ℝ m (heatKernel t) x‖ ≤ C * t ^ (-(m : ℝ) / 2) * heatKernel (2 * t) x :=
+      hC t ht x
+    _ ≤ C * (t₀ / 2) ^ (-(m : ℝ) / 2) * (4 ^ (d / 2) * heatKernel (4 * t₀) x) :=
+      mul_le_mul (mul_le_mul_of_nonneg_left hp hC₀.le) hK
+        (heatKernel_pos (by positivity) x).le (by positivity)
+    _ = _ := by ring
+
+/-- On the time interval `(t₀ / 2, 2 * t₀]`, the spatial derivatives of the heat kernel of a
+fixed order are uniformly bounded in space and time. -/
+theorem exists_norm_iteratedFDeriv_heatKernel_le_Ioc {t₀ : ℝ} (ht₀ : 0 < t₀) (m : ℕ) :
+    ∃ B, 0 ≤ B ∧ ∀ t, t₀ / 2 < t → t ≤ 2 * t₀ →
+      ∀ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ ≤ B := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_mul_heatKernel_Ioc (E := E) ht₀ m
+  exact ⟨_, by positivity, fun t ht₁ ht₂ x ↦ (hC t ht₁ ht₂ x).trans
+    (mul_le_mul_of_nonneg_left (heatKernel_le (by positivity) x) hC₀)⟩
+
 /-- **Scale-invariant weighted Gaussian bounds on the derivatives of the heat kernel.** For every
 order `m` and every `α ≥ 0` there is a constant `C > 0`, independent of the time, with
 `‖D^m K_t(x)‖ ‖x‖^α ≤ C t^((α - m)/2) K_{4t}(x)` for all `t > 0` and all `x`. -/
@@ -552,6 +594,22 @@ theorem exists_integral_norm_iteratedFDeriv_heatKernel_le (m : ℕ) :
     ∃ C, ∀ t, 0 < t → ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ ≤ C * t ^ (-(m : ℝ) / 2) := by
   obtain ⟨C, -, hC⟩ := exists_integral_norm_iteratedFDeriv_heatKernel_mul_rpow_le (E := E) m le_rfl
   exact ⟨C, fun t ht => by simpa using hC t ht⟩
+
+/-- On the time interval `(t₀ / 2, 2 * t₀]`, the spatial derivatives of the heat kernel of a
+fixed order have uniformly bounded `L¹` norms. -/
+theorem exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc {t₀ : ℝ} (ht₀ : 0 < t₀) (m : ℕ) :
+    ∃ B, 0 ≤ B ∧ ∀ t, t₀ / 2 < t → t ≤ 2 * t₀ →
+      ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ ≤ B := by
+  obtain ⟨B, hB₀, hB⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_mul_heatKernel_Ioc (E := E) ht₀ m
+  refine ⟨B, hB₀, fun t ht₁ ht₂ ↦ ?_⟩
+  have ht : 0 < t := (half_pos ht₀).trans ht₁
+  have h4t₀ : 0 < 4 * t₀ := by positivity
+  calc
+    ∫ x : E, ‖iteratedFDeriv ℝ m (heatKernel t) x‖ ≤ ∫ x : E, B * heatKernel (4 * t₀) x :=
+      integral_mono (integrable_iteratedFDeriv_heatKernel ht m).norm
+        ((integrable_heatKernel h4t₀).const_mul B) (hB t ht₁ ht₂)
+    _ = B := by rw [integral_const_mul, integral_heatKernel h4t₀, mul_one]
 
 /-- **The derivatives of the heat kernel have integral zero.** For every order `m ≥ 1` and every
 `t > 0`, `∫ D^m K_t = 0`. -/

@@ -49,10 +49,19 @@ pairs (`TauCeti.Geometry.Manifold.Morse.Boundary.Differential`).
   (`ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one` in the
   namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`).
 
+The count holds within each class of a locally constant labelling of the compactified space
+(`IsMorseSmale.finsum_mem_sep_brokenTrajectorySign_eq_zero_of_isLocallyConstant`), since the
+oriented count holds on each of its fibres. Labelling by the homotopy classes of the paths of the
+trajectories gives `∂² = 0` with local coefficients, in
+`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Differential`.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
+* `finsum_mem_sep_brokenTrajectorySign_eq_zero_of_isLocallyConstant`: for two separating levels,
+  the signs of the broken index-two trajectories in each class of a locally constant labelling of
+  the compactified space sum to zero.
 * `ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one`:
   the broken index-two trajectories of sign `-1` are as many as those of sign `1`.
 * `finsum_mem_brokenTrajectorySign_eq_zero`: the signs of the broken index-two trajectories between
@@ -305,8 +314,7 @@ private theorem exists_coordinate_of_mem_morseBrokenTrajectorySet {G : M → M �
   obtain ⟨κ, hlim, hev⟩ := exists_tendsto_atBot_and_eventually_mul_lt_iff h hf 𝔬 hind h₂₁ hG hc
     hxc
   obtain ⟨N, hN, δ, hδ, e, he⟩ :=
-    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap x.property
-      hxB
+    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf x hxB
   obtain ⟨V, ψ, hVo, hxV, hψc, hψi, hψ, hmin, hmax⟩ := exists_orientingCoordinate_of_tendsto_atBot
     (isOpen_setOf_fst_mem h hf hind hr₂ h₂₁ h₁p hgap) hxS hUref hN hδ e he
     (κ := fun w ↦ κ (w : M × M).1) (ε := (hX.brokenTrajectorySign 𝔬 p r c : ℝ)) (s := 1)
@@ -412,13 +420,20 @@ private theorem ncard_setOf_notMem_and_eq_ncard_sep
   exact ncard_sep_eq Subtype.val_injective (hX.injOn_levelPoint_morseBrokenTrajectorySet p r c₁ c₂)
     hB hiff
 
-/-- **The oriented count on two levels.** The broken index-two trajectories of sign `-1`, recorded
-by pairs where the orientation of the compactified space points out, are as many as those of
-sign `1`, where it points in. -/
-private theorem
-    ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one_of_levels :
-    {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = -1}.ncard =
-      {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = 1}.ncard := by
+/-- **The oriented count on two levels, in each class of a locally constant labelling.** Let `g`
+be a locally constant function on the compactified space of index-two trajectories, and `ℓ` a
+labelling of the broken trajectories that `g` reads off at the pairs recording them. Within each
+class of `ℓ`, the broken index-two trajectories of sign `-1`, recorded by pairs where the
+orientation of the compactified space points out, are as many as those of sign `1`, where it points
+in. -/
+private theorem ncard_sep_brokenTrajectorySign_and_eq_of_levels {α : Type*}
+    {g : closure (hX.morseTrajectoryPairs p r c₁ c₂) → α} (hg : IsLocallyConstant g)
+    {ℓ : criticalPoints 𝓘(ℝ, E) f × M × M → α}
+    (hℓ : ∀ c ∈ hX.morseBrokenTrajectorySet p r, ∀ x : closure (hX.morseTrajectoryPairs p r c₁ c₂),
+      (x : M × M) = (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2) → g x = ℓ c) (a : α) :
+    {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = -1 ∧ ℓ c = a}.ncard =
+      {c ∈ hX.morseBrokenTrajectorySet p r |
+        hX.brokenTrajectorySign 𝔬 p r c = 1 ∧ ℓ c = a}.ncard := by
   have : CompactSpace (closure (hX.morseTrajectoryPairs p r c₁ c₂)) :=
     isCompact_iff_compactSpace.1 isClosed_closure.isCompact
   have hdiff := h.closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap
@@ -427,7 +442,7 @@ private theorem
       (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂},
       ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
         (e ⟨0, left_mem_Ico.2 hε⟩ : closure (hX.morseTrajectoryPairs p r c₁ c₂)) = x := fun x hx ↦
-    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap x.property
+    h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf x
       (hdiff ▸ ⟨x.property, hx⟩)
   have hXm : ∀ x ∉ {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
       (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂},
@@ -441,19 +456,61 @@ private theorem
   have hsign := fun c (hc : c ∈ hX.morseBrokenTrajectorySet p r) ↦
     h.brokenTrajectorySign_eq_one_or_eq_neg_one hf (𝔬 := 𝔬) hc
   rw [← ncard_setOf_notMem_and_eq_ncard_sep h hf hind hr₂ h₂₁ h₁p hgap
-      (Pr := fun x ↦ IsLocalMax (φ x) x) fun x hx c hc hxc ↦ ?_,
+      (Pr := fun x ↦ IsLocalMax (φ x) x ∧ g x = a) fun x hx c hc hxc ↦ ?_,
     ← ncard_setOf_notMem_and_eq_ncard_sep h hf hind hr₂ h₂₁ h₁p hgap
-      (Pr := fun x ↦ IsLocalMin (φ x) x) fun x hx c hc hxc ↦ ?_]
-  · exact ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico
-      (Module.finrank_self ℝ) hBm hXm hφ
+      (Pr := fun x ↦ IsLocalMin (φ x) x ∧ g x = a) fun x hx c hc hxc ↦ ?_]
+  · exact
+      ncard_setOf_isLocalMax_and_eq_eq_ncard_setOf_isLocalMin_and_eq_of_forall_exists_homeomorph_Ico
+        (Module.finrank_self ℝ) hBm hXm hφ hg a
   · obtain ⟨hmin, hmax⟩ := hQ x c hc hxc
+    rw [hℓ c hc x hxc]
+    refine and_congr_left' ?_
     rcases hsign c hc with h' | h'
     · exact iff_of_true (hmin h') h'
     · exact iff_of_false ((hexact x hx).1 (hmax h')) (by rw [h']; decide)
   · obtain ⟨hmin, hmax⟩ := hQ x c hc hxc
+    rw [hℓ c hc x hxc]
+    refine and_congr_left' ?_
     rcases hsign c hc with h' | h'
     · exact iff_of_false ((hexact x hx).not.2 (not_not.2 (hmin h'))) (by rw [h']; decide)
     · exact iff_of_true (hmax h') h'
+
+/-- **The oriented count on two levels.** The broken index-two trajectories of sign `-1`, recorded
+by pairs where the orientation of the compactified space points out, are as many as those of
+sign `1`, where it points in. -/
+private theorem
+    ncard_sep_brokenTrajectorySign_eq_neg_one_eq_ncard_sep_brokenTrajectorySign_eq_one_of_levels :
+    {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = -1}.ncard =
+      {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = 1}.ncard := by
+  simpa using ncard_sep_brokenTrajectorySign_and_eq_of_levels h hf 𝔬 hind hr₂ h₂₁ h₁p hgap
+    (g := fun _ ↦ ()) (IsLocallyConstant.const ()) (ℓ := fun _ ↦ ()) (fun _ _ _ _ ↦ rfl) ()
+
+/-- **Broken index-two trajectories cancel with signs in each class of a locally constant
+labelling.** Let `ind p = ind r + 2`, and let the levels `f r < c₂ < c₁ < f p` separate every
+critical value strictly between `f r` and `f p` from `f r` and `f p`. Let `g` be a locally constant
+function on the compactified space of trajectories from `p` to `r` recorded on these levels, the
+closure of `TauCeti.IsAdaptedPseudoGradient.morseTrajectoryPairs`, and `ℓ` a labelling of the broken
+trajectories that `g` reads off at the pairs recording them. Then the signs of the broken
+trajectories with any given label sum to zero. With a constant labelling this is
+`finsum_mem_brokenTrajectorySign_eq_zero`; labelling a broken trajectory by the homotopy class of
+its path gives `∂² = 0` with local coefficients. -/
+theorem finsum_mem_sep_brokenTrajectorySign_eq_zero_of_isLocallyConstant {α : Type*}
+    {g : closure (hX.morseTrajectoryPairs p r c₁ c₂) → α} (hg : IsLocallyConstant g)
+    {ℓ : criticalPoints 𝓘(ℝ, E) f × M × M → α}
+    (hℓ : ∀ c ∈ hX.morseBrokenTrajectorySet p r, ∀ x : closure (hX.morseTrajectoryPairs p r c₁ c₂),
+      (x : M × M) = (hX.levelPoint c₁ c.2.1, hX.levelPoint c₂ c.2.2) → g x = ℓ c) (a : α) :
+    ∑ᶠ c ∈ {c ∈ hX.morseBrokenTrajectorySet p r | ℓ c = a}, hX.brokenTrajectorySign 𝔬 p r c =
+      0 := by
+  have hsep (s : ℤ) : {c ∈ {c ∈ hX.morseBrokenTrajectorySet p r | ℓ c = a} |
+      hX.brokenTrajectorySign 𝔬 p r c = s} =
+      {c ∈ hX.morseBrokenTrajectorySet p r | hX.brokenTrajectorySign 𝔬 p r c = s ∧ ℓ c = a} := by
+    ext c
+    simp only [mem_ofPred_eq]
+    tauto
+  rw [finsum_mem_eq_ncard_sub_ncard ((h.finite_morseBrokenTrajectorySet hf p r).subset
+      (sep_subset _ _)) fun c hc ↦ h.brokenTrajectorySign_eq_one_or_eq_neg_one hf hc.1,
+    hsep, hsep, ncard_sep_brokenTrajectorySign_and_eq_of_levels h hf 𝔬 hind hr₂ h₂₁ h₁p hgap hg hℓ,
+    sub_self]
 
 end Ends
 

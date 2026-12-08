@@ -6,13 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.MeasureTheory.Integral.Average
 
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
+-- Proof-only: Gaussian regularizations at Lebesgue values,
+-- `MeasureTheory.Integrable.tendsto_integral_gaussian_smul_of_tendsto_average_norm_sub`.
+import TauCeti.Analysis.SpecialFunctions.Gaussian.ApproximateIdentity
 
 /-!
-# Fourier inversion almost everywhere on `L¹`
+# Fourier inversion on `L¹` without continuity
 
 On a finite-dimensional real inner product space `V`, the inverse Fourier transform of an
 integrable function `v : V → E` is a bounded continuous function, and this map is injective on
@@ -22,18 +26,33 @@ latter is defined: if `𝓕⁻ v` is itself integrable, then `𝓕 (𝓕⁻ v) =
 Fourier inversion without any continuity hypothesis on `v`, in contrast to Mathlib's pointwise
 `MeasureTheory.Integrable.fourier_fourierInv_eq`.
 
+The inversion formula also holds pointwise at every *Lebesgue value*: if `f` and `𝓕 f` are
+integrable and the mean oscillation `⨍_{B(x, r)} ‖f - v‖` tends to zero as `r → 0⁺`, then
+`𝓕⁻ (𝓕 f) x = v`. The value `v` is prescribed rather than read off a representative of `f`. At a
+point of continuity `f x` is such a value, and by the Lebesgue differentiation theorem so is `f x`
+at almost every `x`.
+
 ## Main results
 
 * `MeasureTheory.Integrable.fourier_fourierInv_ae_eq`,
   `MeasureTheory.Integrable.fourierInv_fourier_ae_eq`: almost-everywhere Fourier inversion for an
   integrable function with integrable transform.
+* `MeasureTheory.Integrable.fourierInv_fourier_eq_of_tendsto_average_norm_sub`,
+  `MeasureTheory.Integrable.fourier_fourierInv_eq_of_tendsto_average_norm_sub`: Fourier inversion
+  at a Lebesgue value.
 
 ## References
 
-The proof tests against Schwartz functions, which Mathlib's Fourier transform maps onto
-themselves, and moves both transforms across the pairing by the self-duality
+The almost-everywhere proof tests against Schwartz functions, which Mathlib's Fourier transform
+maps onto themselves, and moves both transforms across the pairing by the self-duality
 `MeasureTheory.Integrable.integral_bilin_fourier_eq`, as in
 `MeasureTheory.Integrable.ae_eq_zero_of_fourier_eq_zero`.
+
+The pointwise inversion compares two limits of the Gaussian regularizations. Mathlib's
+`Real.tendsto_integral_gaussian_smul` identifies their limit with `𝓕⁻ (𝓕 f) x`, and
+`MeasureTheory.Integrable.tendsto_integral_gaussian_smul_of_tendsto_average_norm_sub` identifies
+it with the Lebesgue value. See also T. Hytönen, J. van Neerven, M. Veraar and L. Weis,
+*Analysis in Banach Spaces, Volume I*, Section 2.4.
 -/
 
 public section
@@ -77,3 +96,41 @@ theorem fourierInv_fourier_ae_eq (hf : Integrable f) (hf' : Integrable (𝓕 f))
   exact hf.fourier_fourierInv_ae_eq hinv
 
 end MeasureTheory.Integrable
+
+section LebesgueValue
+
+open Complex Filter Metric Module Topology
+open scoped ENNReal Real
+
+namespace MeasureTheory.Integrable
+
+/-- **Fourier inversion at Lebesgue values.** If `f` and its Fourier transform are integrable and
+`v` is a Lebesgue value of `f` at `x`, that is, the mean oscillation `⨍_{B(x, r)} ‖f - v‖` tends to
+zero as `r → 0⁺`, then `𝓕⁻ (𝓕 f) x = v`. No continuity of `f` is assumed; compare Mathlib's
+`MeasureTheory.Integrable.fourierInv_fourier_eq` at points of continuity. -/
+theorem fourierInv_fourier_eq_of_tendsto_average_norm_sub (hf : Integrable f)
+    (hf' : Integrable (𝓕 f)) {x : V} {v : E}
+    (hv : Tendsto (fun r => ⨍ y in ball x r, ‖f y - v‖) (𝓝[>] 0) (𝓝 0)) :
+    𝓕⁻ (𝓕 f) x = v := by
+  refine tendsto_nhds_unique (Real.tendsto_integral_gaussian_smul hf hf' x)
+    ((hf.tendsto_integral_gaussian_smul_of_tendsto_average_norm_sub hv).congr' ?_)
+  -- For `c > 0` the real Gaussian multiplier is Mathlib's complex one.
+  filter_upwards [Ioi_mem_atTop 0] with c (hc : 0 < c)
+  refine integral_congr_ae (.of_forall fun w ↦ ?_)
+  simp only [← coe_smul, ofReal_mul, ofReal_cpow (by positivity : 0 ≤ π * c), ofReal_exp,
+    ofReal_div, ofReal_natCast, ofReal_ofNat, ofReal_neg, ofReal_pow]
+
+/-- **Fourier inversion at Lebesgue values.** If `f` and its Fourier transform are integrable and
+`v` is a Lebesgue value of `f` at `x`, that is, the mean oscillation `⨍_{B(x, r)} ‖f - v‖` tends to
+zero as `r → 0⁺`, then `𝓕 (𝓕⁻ f) x = v`. Compare Mathlib's
+`MeasureTheory.Integrable.fourier_fourierInv_eq` at points of continuity. -/
+theorem fourier_fourierInv_eq_of_tendsto_average_norm_sub (hf : Integrable f)
+    (hf' : Integrable (𝓕 f)) {x : V} {v : E}
+    (hv : Tendsto (fun r => ⨍ y in ball x r, ‖f y - v‖) (𝓝[>] 0) (𝓝 0)) :
+    𝓕 (𝓕⁻ f) x = v := by
+  rw [Real.fourierInv_comm]
+  exact hf.fourierInv_fourier_eq_of_tendsto_average_norm_sub hf' hv
+
+end MeasureTheory.Integrable
+
+end LebesgueValue

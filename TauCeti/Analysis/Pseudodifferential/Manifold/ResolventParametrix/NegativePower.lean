@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 
 /-!
@@ -147,9 +147,10 @@ open ParameterSymbol in
 /-- **Seeley's resolvent parametrix on the Sobolev scale.** Let `D` be a real differential operator
 of order at most `2` on `M` whose geometric principal symbol is negative definite, `P` its
 complexification, `φᵢ` cutoffs in charts `eᵢ` whose readings on `M` add up to `1`, `ψᵢ`, `θᵢ`
-cutoffs as in `TauCeti.exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add`
-and `N ≥ 1`, and read the Sobolev spaces `H^r(M)` through the `φᵢ`. On every open set `Λ` of
-spectral parameters in a half plane `Re z ≤ r₀` as there, let `Qᵢ(z)` be the symbols `ψᵢ Bₙ,ᵢ(z)`
+cutoffs as in `TauCeti.exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add`,
+and read the Sobolev spaces `H^r(M)` through the `φᵢ`. On every open set `Λ` of spectral
+parameters in a half plane `Re z ≤ r₀` as there, and for every `N ≥ 1`, let `Qᵢ(z)` be the symbols
+`ψᵢ Bₙ,ᵢ(z)`
 of the local Seeley parametrices and `G(z) : H^r(M) → H^{r + 2}(M)` their chart quantization
 through the `φᵢ` and `θᵢ` (`TauCeti.chartSobolevQuantization`). Then there are symbols `Tᵢ(z)` of
 order `-N` with compact spatial support such that, with `V(z) : H^r(M) → H^{r + N}(M)` their chart
@@ -163,7 +164,7 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
     (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
-    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1) {N : ℕ} (hN : N ≠ 0) :
+    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1) :
     ∃ μ : ℝ, 0 < μ ∧ ∃ (k' : ι → (Fin n → ℕ) ⊕ Fin n → ℕ)
       (s' : ι → Finset ((Fin n → ℕ) ⊕ Fin n)) (v' : ∀ i α, Fin (k' i α) → CoordinateSpace n)
       (b' : ι → (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → ℂ →L[ℂ] ℂ)
@@ -176,8 +177,9 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
         (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
           (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (x, ξ)) ∧
       ∀ {r₀ : ℝ}, 8 * r₀ ≤ 1 → 4 * r₀ ≤ μ → ∀ Λ : Opens ℂ, (∀ z ∈ Λ, z.re ≤ r₀) →
-        ∃ (he' : ∀ i, (cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i) (hk' i) 0).IsElliptic)
-          (Q : ℂ → ι → Symbol n ℂ ℂ (0 + -2)) (hQ : ∀ z i, (Q z i).HasCompactSpatialSupport)
+        ∃ he' : ∀ i, (cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i) (hk' i) 0).IsElliptic,
+          ∀ {N : ℕ}, N ≠ 0 →
+          ∃ (Q : ℂ → ι → Symbol n ℂ ℂ (0 + -2)) (hQ : ∀ z i, (Q z i).HasCompactSpatialSupport)
           (T : ℂ → ι → Symbol n ℂ ℂ (-N)) (hT : ∀ z i, (T z i).HasCompactSpatialSupport),
           (∀ z i, Q z i = ((ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
             ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
@@ -194,9 +196,11 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
             1 + chartSobolevInclusion he φ (by simp) ∘L
               chartSobolevQuantization he φ θ ψ (T z) (hT z) r := by
   obtain ⟨μ, hμ, k', s', v', b', hb', hk', q, hq, hpq, heq, hR⟩ :=
-    exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add hD he hφ hφψ hθψ hN
+    exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add hD he hφ hφψ hθψ
   refine ⟨μ, hμ, k', s', v', b', hb', hk', q, hq, hpq, heq, fun h₁ h₂ Λ hΛ ↦ ?_⟩
-  obtain ⟨he', T, hTψ, hTb, -, hT⟩ := hR h₁ h₂ Λ hΛ
+  obtain ⟨he', hR⟩ := hR h₁ h₂ Λ hΛ
+  refine ⟨he', fun {N} hN ↦ ?_⟩
+  obtain ⟨T, hTψ, hTb, -, hT⟩ := hR hN
   set B : ι → ParameterSymbol n Λ ℂ ℂ (0 + -2) := fun i ↦
     (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
@@ -221,11 +225,9 @@ theorem exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_a
   set T' : ℂ → ι → Symbol n ℂ ℂ (-N) := fun z i ↦ if z ∈ Λ then T i z else 0 with hT'
   have hT'ψ (i : ι) (z : ℂ) (x : CoordinateSpace n) (hx : x ∉ tsupport (ψ i))
       (ξ : CoordinateSpace n) : (T' z i).coefficient (x, ξ) = 0 := by
-    by_cases hz : z ∈ Λ
-    · simp [hT', hz, hTψ i z hz x hx ξ]
-    · simp [hT', hz]
+    by_cases hz : z ∈ Λ <;> simp [hT', hz, hTψ i z, hx]
   have hTc (z : ℂ) (i : ι) : (T' z i).HasCompactSpatialSupport := hcs i (hT'ψ i z)
-  refine ⟨he', fun z i ↦ (B i).toSymbol z, hQ, T', hTc, fun z i ↦ rfl, fun r ↦ ?_, fun r ↦ ?_,
+  refine ⟨fun z i ↦ (B i).toSymbol z, hQ, T', hTc, fun z i ↦ rfl, fun r ↦ ?_, fun r ↦ ?_,
     fun r z hz ↦ ?_⟩
   · -- The operators `Op(Tᵢ(z))` are bounded uniformly in `z ∈ Λ`, by the seminorms of `Tᵢ(z)`.
     refine exists_forall_norm_chartSobolevQuantization_le he φ θ ψ hTc Kψ (fun z _ i ↦ hT'ψ i z)
@@ -265,12 +267,15 @@ cutoffs be as in
 `TauCeti.exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add`, let `μ` be a
 finite measure on the compact manifold `M` with a smooth positive density, and suppose that the
 realization `A` of `P` in `L²(M, μ)` with domain `H²(M)` is self-adjoint, strictly positive and has
-compact resolvent. Let `0 < σ < 1` and `s ≥ 0` with `2 s < N`. Then on an open set `Λ` of spectral
-parameters containing the closed negative real axis the local Seeley parametrices are defined, and
-with `G(z) : H⁰(M) → H²(M)` the chart quantization of their symbols `Qᵢ(z)`, read in `L²(M, μ)`,
-there is a bounded operator `S : L²(M, μ) → H^{2 s}(M)` with
+compact resolvent, and let `0 < σ < 1`. Then on an open set `Λ` of spectral parameters containing
+the closed negative real axis the local Seeley parametrices are defined, and for all `s ≥ 0` and
+`N > 2 s`, with `G(z) : H⁰(M) → H²(M)` the chart quantization of the symbols `Qᵢ(z)` of their first
+`N` terms, read in `L²(M, μ)`, there is a bounded operator `S : L²(M, μ) → H^{2 s}(M)` with
 
-`A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) G(-t) dt - S`. -/
+`A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) G(-t) dt - S`.
+
+The local operators of Laplace type whose parametrices are used, and the set `Λ`, are the same for
+all `s` and `N`. -/
 theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
@@ -286,7 +291,7 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
         (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2) u) (u : Lp ℂ 2 μ)))
     (hker : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
       (zero_le_two : (0 : ℝ) ≤ 2)).ker = ⊥)
-    {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (s : ℝ≥0) {N : ℕ} (hsN : (s : ℝ) * 2 < N) :
+    {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) :
     ∃ μ' : ℝ, 0 < μ' ∧ ∃ (k' : ι → (Fin n → ℕ) ⊕ Fin n → ℕ)
       (s' : ι → Finset ((Fin n → ℕ) ⊕ Fin n)) (v' : ∀ i α, Fin (k' i α) → CoordinateSpace n)
       (b' : ι → (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → ℂ →L[ℂ] ℂ)
@@ -299,8 +304,9 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
         (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
           (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (x, ξ)) ∧
       ∃ (Λ : Opens ℂ) (_ : ∀ t : ℝ, 0 ≤ t → -(t : ℂ) ∈ Λ)
-        (he' : ∀ i, (cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i) (hk' i) 0).IsElliptic)
-        (Q : ℂ → ι → Symbol n ℂ ℂ (0 + -2)) (hQ : ∀ z i, (Q z i).HasCompactSpatialSupport),
+        (he' : ∀ i, (cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i) (hk' i) 0).IsElliptic),
+        ∀ (s : ℝ≥0) {N : ℕ}, (s : ℝ) * 2 < N →
+        ∃ (Q : ℂ → ι → Symbol n ℂ ℂ (0 + -2)) (hQ : ∀ z i, (Q z i).HasCompactSpatialSupport),
         (∀ z i, Q z i = ((ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
           ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
             (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)).toSymbol z) ∧
@@ -312,10 +318,6 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
                 chartSobolevQuantization he φ θ φ (Q (-t)) (hQ (-t)) 0 ∘L
                   ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _))) -
               chartSobolevToLp μ he φ hμ hφ (by positivity) ∘L S := by
-  have hN : N ≠ 0 := by
-    rintro rfl
-    simp only [Nat.cast_zero] at hsN
-    linarith [s.coe_nonneg]
   set P := ContMDiffMap.complexifyLinearMap D.val
   have hP : P ∈ classicalPseudodifferentialOperators 2 :=
     complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property
@@ -325,7 +327,7 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
     rw [Nat.cast_ofNat] at h2
     exact isClassicalElliptic_iff.2 h2
   obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, hR⟩ :=
-    exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add he hD hφ hφψ hθψ hN
+    exists_chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_add he hD hφ hφψ hθψ
   -- The half plane `Re z < r₀` contains the closed negative real axis.
   set r₀ : ℝ := min (1 / 8) (μ' / 4)
   have hr₀ : 0 < r₀ := lt_min (by norm_num) (by positivity)
@@ -333,39 +335,21 @@ theorem exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantizati
   have hΛ (t : ℝ) (ht : 0 ≤ t) : -(t : ℂ) ∈ Λ := by
     simp only [Λ, Opens.mem_mk, mem_ofPred_eq, Complex.neg_re, Complex.ofReal_re]
     linarith
-  obtain ⟨he', Q, hQ, T, hT, hQdef, hTb, hcont, hid⟩ :=
-    hR (r₀ := r₀) (by linarith [min_le_left (1 / 8 : ℝ) (μ' / 4)])
-      (by linarith [min_le_right (1 / 8 : ℝ) (μ' / 4)]) Λ fun z hz ↦ hz.le
-  refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, Λ, hΛ, he', Q, hQ, hQdef, ?_⟩
+  obtain ⟨he', hR⟩ := hR (r₀ := r₀) (by linarith [min_le_left (1 / 8 : ℝ) (μ' / 4)])
+    (by linarith [min_le_right (1 / 8 : ℝ) (μ' / 4)]) Λ fun z hz ↦ hz.le
+  refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, Λ, hΛ, he', fun s N hsN ↦ ?_⟩
+  have hN : N ≠ 0 := by
+    rintro rfl
+    simp only [Nat.cast_zero] at hsN
+    linarith [s.coe_nonneg]
+  obtain ⟨Q, hQ, T, hT, hQdef, hTb, hcont, hid⟩ := hR hN
+  refine ⟨Q, hQ, hQdef, ?_⟩
   obtain ⟨C, hC⟩ := hTb 0
   exact hPe.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos hP hker s hσ hσ1
     (by norm_num : (2 : ℝ) ≤ 0 - (0 + -2)) (by norm_num)
     (by norm_num : (0 - -1 : ℝ) ≤ 0 - (0 + -2)) (by norm_num) (by linarith)
     (fun t ht ↦ hΛ t ht.le) (G := fun z ↦ chartSobolevQuantization he φ θ φ (Q z) (hQ z) 0)
     (V := fun z ↦ chartSobolevQuantization he φ θ ψ (T z) (hT z) 0) (hid 0) hC (hcont 0)
-
-/-- The continuous linear map `X ↦ T ∘ P ∘ X ∘ R ∘ E` on the operators `H⁰(ℝⁿ) → H^{r}(ℝⁿ)`, for
-`T` the inclusion `H^{r}(M) ⊆ L²(M, μ)`, `P` the pullback through `θᵢ`, `R` the reading through
-`ψᵢ` and `E` the isomorphism `L²(M, μ) ≃ H⁰(M)`: it turns an operator in the chart `eᵢ` into the
-`i`-th summand of a chart quantization, read in `L²(M, μ)`. -/
-private def chartSummandLpCLM (θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (i : ι)
-    {r : ℝ} (hr : 0 ≤ r) :
-    (BesselPotentialSpace (CoordinateSpace n) ℂ 0 2 →L[ℂ]
-      BesselPotentialSpace (CoordinateSpace n) ℂ r 2) →L[ℂ] Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ :=
-  (ContinuousLinearMap.compL ℂ _ _ _
-      (chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevPullback he φ (he i) (θ i) r)).comp
-    ((ContinuousLinearMap.compL ℂ _ _ _).flip (chartSobolevReading he φ (he i) (ψ i) 0 ∘L
-      ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _)))
-
-private theorem chartSummandLpCLM_apply (θ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
-    (i : ι) {r : ℝ} (hr : 0 ≤ r)
-    (X : BesselPotentialSpace (CoordinateSpace n) ℂ 0 2 →L[ℂ]
-      BesselPotentialSpace (CoordinateSpace n) ℂ r 2) :
-    chartSummandLpCLM hμ he hφ θ ψ i hr X =
-      (((chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevPullback he φ (he i) (θ i) r) ∘L X) ∘L
-        chartSobolevReading he φ (he i) (ψ i) 0) ∘L
-          ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _) :=
-  ContinuousLinearMap.ext fun _ ↦ rfl
 
 variable {Λ : Opens ℂ} (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) {m σ : ℝ} (hσ : σ < 1)
   (hm : m - 2 * σ + 2 < 0) (B : ι → ParameterSymbol n Λ ℂ ℂ m)
@@ -427,29 +411,20 @@ theorem chartSobolevToLp_comp_chartSobolevQuantization_balakrishnanIntegral :
       (fun i ↦ (hKt t i).inclusion (by linarith)) 0, ← ContinuousLinearMap.comp_assoc, hT]
   have hint (i : ι) :=
     (B i).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i) (hBK i) 0
-  -- Expand the chart quantizations into their chart summands.
+  -- Pass to the order `m'`; in each chart, this is then `quantizeSobolev_balakrishnanIntegral`.
   simp only [← ContinuousLinearMap.comp_assoc, hL, hR]
-  simp only [chartSobolevQuantization_def, ContinuousLinearMap.comp_finsetSum,
-    ContinuousLinearMap.finsetSum_comp, ← ContinuousLinearMap.comp_assoc,
-    ← chartSummandLpCLM_apply hμ he hφ θ ψ, Finset.smul_sum]
-  rw [integral_finsetSum, Finset.smul_sum]
-  · -- In each chart, this is `quantizeSobolev_balakrishnanIntegral`, and the chart summand map
-    -- commutes with the integral.
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [(B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) 0,
-      ContinuousLinearMap.map_smul_of_tower,
-      ← ContinuousLinearMap.integral_comp_comm _ (hint i)]
-    simp only [ContinuousLinearMap.map_smul_of_tower]
-  · exact fun i _ ↦ ((chartSummandLpCLM hμ he hφ θ ψ i h0).integrable_comp (hint i)).congr
-      (ae_of_all _ fun _ ↦ ContinuousLinearMap.map_smul_of_tower _ _ _)
+  simp only [ContinuousLinearMap.comp_assoc]
+  exact comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ 0 hint
+    (fun i ↦ (B i).quantizeSobolev_balakrishnanIntegral hΛ hσ hm hm' hm'0 (K i) (hBK i) 0) _ _
 
 open ParameterSymbol in
 /-- **The negative powers are chart quantizations of Seeley's symbol.** Let `D`, `P`, the charts,
 the cutoffs and the realization `A` of `P` in `L²(M, μ)` be as in
 `TauCeti.exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub`, so
-that `A` is self-adjoint, strictly positive and has compact resolvent, and let `0 < σ < 1` and
-`s ≥ 0` with `2 s < N`. Let `Bᵢ` be the parameter-dependent symbols `ψᵢ Bₙ,ᵢ` of the local Seeley
-parametrices, on an open set `Λ` of spectral parameters containing the closed negative real axis.
+that `A` is self-adjoint, strictly positive and has compact resolvent, and let `0 < σ < 1`. On an
+open set `Λ` of spectral parameters containing the closed negative real axis, chosen independently
+of `s` and `N`, let `s ≥ 0` and `N > 2 s`, and let `Bᵢ` be the parameter-dependent symbols
+`ψᵢ Bₙ,ᵢ` of the first `N` terms of the local Seeley parametrices.
 Their Balakrishnan integrals `B_σ(Bᵢ) = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) Bᵢ(-t) dt`
 (`TauCeti.ParameterSymbol.balakrishnanIntegral`), Seeley's symbols of `A^{-σ}` in the charts, are
 symbols of order `-2 σ`, and there is a bounded operator `S : L²(M, μ) → H^{2 s}(M)` with
@@ -474,7 +449,7 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
         (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2) u) (u : Lp ℂ 2 μ)))
     (hker : (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
       (zero_le_two : (0 : ℝ) ≤ 2)).ker = ⊥)
-    {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (s : ℝ≥0) {N : ℕ} (hsN : (s : ℝ) * 2 < N) :
+    {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) :
     ∃ μ' : ℝ, 0 < μ' ∧ ∃ (k' : ι → (Fin n → ℕ) ⊕ Fin n → ℕ)
       (s' : ι → Finset ((Fin n → ℕ) ⊕ Fin n)) (v' : ∀ i α, Fin (k' i α) → CoordinateSpace n)
       (b' : ι → (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → ℂ →L[ℂ] ℂ)
@@ -487,8 +462,8 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
         (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
           (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (x, ξ)) ∧
       ∃ (Λ : Opens ℂ) (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ)
-        (he' : ∀ i, (cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i) (hk' i) 0).IsElliptic)
-        (B : ι → ParameterSymbol n Λ ℂ ℂ (0 + -2)),
+        (he' : ∀ i, (cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i) (hk' i) 0).IsElliptic),
+        ∀ (s : ℝ≥0) {N : ℕ}, (s : ℝ) * 2 < N → ∃ B : ι → ParameterSymbol n Λ ℂ ℂ (0 + -2),
         (∀ i, B i = (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
           ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
             (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)) ∧
@@ -502,11 +477,13 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
                   (by exact_mod_cast hσ1) (by linarith [NNReal.coe_pos.2 hσ])) hB 0 ∘L
                 ((chartSobolevSpaceZeroEquivLp μ he φ hμ hφ).symm : Lp ℂ 2 μ →L[ℂ] _) -
               chartSobolevToLp μ he φ hμ hφ (by positivity) ∘L S := by
-  obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, Λ, hΛ, he', Q, hQ, hQB, S, hS⟩ :=
+  obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, Λ, hΛ, he', hR⟩ :=
     exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub hμ he hφ hD
-      hφψ hθψ hA h hpos hker hσ hσ1 s hsN
+      hφψ hθψ hA h hpos hker hσ hσ1
   have hΛ' (t : ℝ) (ht : t ≤ 0) : (t : ℂ) ∈ Λ := by
     simpa using hΛ (-t) (neg_nonneg.2 ht)
+  refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, Λ, hΛ', he', fun s N hsN ↦ ?_⟩
+  obtain ⟨Q, hQ, hQB, S, hS⟩ := hR s hsN
   set B : ι → ParameterSymbol n Λ ℂ ℂ (0 + -2) := fun i ↦
     (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ ℂ)
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
@@ -520,7 +497,7 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub
     · simp [hBdef, hz, image_eq_zero_of_notMem_tsupport hx]
     · exact (B i).coefficient_of_notMem _ hz
   obtain rfl : Q = fun z i ↦ (B i).toSymbol z := funext₂ hQB
-  refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, Λ, hΛ', he', B, fun i ↦ rfl,
+  refine ⟨B, fun i ↦ rfl,
     fun i ↦ (B i).hasCompactSpatialSupport_balakrishnanIntegral hΛ' _ _ (K i).isCompact (hBK i),
     S, ?_⟩
   rw [hS, chartSobolevToLp_comp_chartSobolevQuantization_balakrishnanIntegral hμ he (θ := θ)

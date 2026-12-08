@@ -43,6 +43,9 @@ volume charges every nonempty open set. The `L²` adjointness of the codifferent
   smooth forms is `∫ ⟨α x, β x⟩ d(vol_g)`, and
   `TauCeti.compactlySupportedForms.inner_toL2Form_ofCompactSpace` is the same for all smooth forms
   on a compact manifold.
+* `TauCeti.compactlySupportedForms.norm_toL2Form`: the `L²` norm of a compactly supported smooth
+  form is the `L²` norm of its pointwise Gram norm, which is finite
+  (`TauCeti.compactlySupportedForms.eLpNorm_toWithFiberMetric_ne_top`).
 * `TauCeti.compactlySupportedForms.toL2Form_injective`: distinct compactly supported smooth forms
   have distinct classes.
 
@@ -58,7 +61,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory
-open scoped Manifold ContDiff InnerProductSpace
+open scoped Manifold ContDiff InnerProductSpace ENNReal
 
 namespace TauCeti
 
@@ -162,6 +165,23 @@ theorem coeFn_toL2Form (α : compactlySupportedForms I M k) :
   filter_upwards [LpSection.coeFn_ofCompactlySupported (𝕜 := ℝ) (p := 2)
     (μ := riemannianVolume I M) (toContinuousSection I M k α)] with x hx
   rw [toL2Form_apply, hx, toContinuousSection_apply]
+
+/-- The `L²` norm of a compactly supported smooth form is the `L²` norm of its pointwise Gram
+norm. -/
+theorem norm_toL2Form (α : compactlySupportedForms I M k) :
+    ‖toL2Form I M k α‖ = (eLpNorm (fun x ↦ ‖WithFiberMetric.toWithFiberMetric (formMetric I M k) x
+      (α.val.val x)‖) 2 (riemannianVolume I M)).toReal := by
+  rw [toL2Form_apply, LpSection.norm_ofCompactlySupported]
+  simp only [toContinuousSection_apply]
+
+/-- The pointwise Gram norm of a compactly supported smooth form is square integrable. -/
+theorem eLpNorm_toWithFiberMetric_ne_top (α : compactlySupportedForms I M k) :
+    eLpNorm (fun x ↦ ‖WithFiberMetric.toWithFiberMetric (formMetric I M k) x (α.val.val x)‖) 2
+      (riemannianVolume I M) ≠ (∞ : ℝ≥0∞) := by
+  have h := ContMDiffSection.memLp_norm_of_mem_compactlySupported (p := 2)
+    (μ := riemannianVolume I M) (toContinuousSection I M k α).property
+  simp only [toContinuousSection_apply] at h
+  exact h.eLpNorm_ne_top
 
 /-- The `L²` inner product of compactly supported smooth forms is the integral of their
 pointwise Gram inner product against the Riemannian volume. -/

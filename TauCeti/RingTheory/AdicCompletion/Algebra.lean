@@ -166,6 +166,28 @@ theorem of_smul (fg : I.FG) {N : Type*} [AddCommGroup N] [Module (AdicCompletion
   simpa [add_smul, smul_eval, hx, (Submodule.Quotient.mk_eq_zero _).mpr hm] using
     val_smul_eq_evalₐ_smul I n d (Submodule.Quotient.mk m)
 
+/-- For a finitely generated ideal `I`, if two ring homomorphisms `R̂ → T` into a ring that is
+Hausdorff for an ideal `J` both carry `I R̂` into `J` and their multiples by `c : T` agree on the
+image of `R`, then `c * g x = c * h x` for every `x : R̂`. -/
+theorem mul_eq_of_comp_mul_eq {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T]
+    (fg : I.FG) {g h : AdicCompletion I R →+* T}
+    (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g)
+    (hh : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap h)
+    (c : T)
+    (H : ∀ y : R, c * g (algebraMap R (AdicCompletion I R) y) =
+      c * h (algebraMap R (AdicCompletion I R) y))
+    (x : AdicCompletion I R) : c * g x = c * h x := by
+  refine congrFun (IsHausdorff.funext' (f := fun z ↦ c * g z) (g := fun z ↦ c * h z) J
+    fun n z ↦ ?_) x
+  obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_map_pow fg n z
+  rw [Ideal.map_pow] at hy
+  have hdiff : c * g z - c * h z =
+      c * (g (z - algebraMap R _ y) - h (z - algebraMap R _ y)) := by
+    rw [map_sub, map_sub, mul_sub, mul_sub, mul_sub, H y, sub_sub_sub_cancel_right]
+  rw [Ideal.Quotient.eq, hdiff]
+  exact Ideal.mul_mem_left _ c <|
+    sub_mem (Ideal.map_mem_pow_of_le_comap g hg hy) (Ideal.map_mem_pow_of_le_comap h hh hy)
+
 /-- **Ring homomorphisms out of the adic completion are determined on `R`.** For a finitely
 generated ideal `I`, two ring homomorphisms `R̂ → T` into a ring that is Hausdorff for an ideal `J`,
 which both carry `I R̂` into `J` and agree on the image of `R`, are equal. -/
@@ -174,15 +196,10 @@ theorem ringHom_ext {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T] (fg
     (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g)
     (hh : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap h)
     (H : g.comp (algebraMap R (AdicCompletion I R)) = h.comp (algebraMap R (AdicCompletion I R))) :
-    g = h := by
-  refine RingHom.ext (congrFun (IsHausdorff.funext' J fun n x ↦ ?_))
-  obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_map_pow fg n x
-  rw [Ideal.map_pow] at hy
-  have hy' := RingHom.congr_fun H y
-  simp only [RingHom.comp_apply] at hy'
-  rw [Ideal.Quotient.eq, ← sub_add_cancel x (algebraMap R _ y), map_add, map_add, hy',
-    add_sub_add_right_eq_sub]
-  exact sub_mem (Ideal.map_mem_pow_of_le_comap g hg hy) (Ideal.map_mem_pow_of_le_comap h hh hy)
+    g = h :=
+  RingHom.ext fun x ↦ by
+    simpa only [one_mul] using mul_eq_of_comp_mul_eq fg hg hh 1
+      (fun y ↦ by simpa only [one_mul, RingHom.comp_apply] using RingHom.congr_fun H y) x
 
 /-- Any ring homomorphism `φ : R →+* T` into a `J`-adically complete ring `T` with `I.map φ ≤ J`
 extends to a ring homomorphism `AdicCompletion I R →+* T`. -/

@@ -34,6 +34,7 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.one_le_coe_of_two_le`: an exponent `2 ≤ q` in `ℝ≥0` satisfies `1 ≤ q` in `ℝ≥0∞`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`: for `0 < p ≤ q`, the exponent
   `1 / p.toReal - 1 / q.toReal` is nonnegative.
+* `ENNReal.one_div_toReal_inj`: on nonzero exponents, `s ↦ 1 / s.toReal` is injective.
 * `ENNReal.two_le_of_toReal_inv_le`: an exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`;
   conversely `ENNReal.toReal_inv_le_of_two_le`: an exponent `2 ≤ r` has `1 / r ≤ 1 / 2`.
 * `ENNReal.toReal_inv_eq_zero_iff`, `ENNReal.toReal_inv_eq_inv_natCast_iff`,
@@ -71,7 +72,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.two_add_four_div_natCast_eq`: the exponent `2 + 4 / n` equals `m` when `2 n + 4 = m n`.
 * `ENNReal.one_lt_one_add_two_div_natCast`, `ENNReal.one_add_two_div_natCast_ne_top`: the exponent
   `1 + 2 / d` lies in `(1, ∞)` for `d ≠ 0`.
-* `TauCeti.fact_one_le_four_ennreal`: `1 ≤ 4`, recorded as a `Fact` for use with `Lp` spaces.
+* `TauCeti.fact_one_le_four_ennreal`, `TauCeti.fact_one_le_six_ennreal`: `1 ≤ 4` and `1 ≤ 6`,
+  recorded as `Fact`s for use with `Lp` spaces.
 * `TauCeti.fact_one_le_two_add_four_div_natCast`, `TauCeti.fact_one_le_one_add_two_div_natCast`:
   `1 ≤ 2 + 4 / d` and `1 ≤ 1 + 2 / d`, recorded as `Fact`s for use with `Lp` spaces.
 * `ENNReal.inv_mul_inv_mul_cancel`: the Hölder exponent `(c * (p * c)⁻¹)⁻¹` of `c` factors in
@@ -157,6 +159,12 @@ theorem one_div_toReal_sub_one_div_toReal_nonneg {p q : ℝ≥0∞} (hp : p ≠ 
     0 ≤ 1 / p.toReal - 1 / q.toReal := by
   simpa only [one_div, toReal_inv, sub_nonneg] using
     toReal_mono (inv_ne_top.2 hp) (ENNReal.inv_le_inv.2 hpq)
+
+/-- On nonzero exponents, `s ↦ 1 / s.toReal` is injective (with `1 / ∞` read as `0`). -/
+theorem one_div_toReal_inj {s t : ℝ≥0∞} (hs : s ≠ 0) (ht : t ≠ 0) :
+    1 / s.toReal = 1 / t.toReal ↔ s = t := by
+  rw [one_div, one_div, ← toReal_inv, ← toReal_inv,
+    toReal_eq_toReal_iff' (inv_ne_top.2 hs) (inv_ne_top.2 ht), inv_inj]
 
 /-- An exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`. Along a Strichartz admissible
 pair this is the fact that the space exponent `r` lies on the `L^r` side of `L²`. -/
@@ -443,6 +451,9 @@ namespace TauCeti
 /-- `(1 : ℝ≥0∞) ≤ 4`, recorded as a `Fact` for use with `Lp` spaces. Compare Mathlib's
 `fact_one_le_two_ennreal`. -/
 instance fact_one_le_four_ennreal : Fact ((1 : ℝ≥0∞) ≤ 4) := ⟨by norm_num⟩
+
+/-- `(1 : ℝ≥0∞) ≤ 6`, recorded as a `Fact` for use with `Lp` spaces. -/
+instance fact_one_le_six_ennreal : Fact ((1 : ℝ≥0∞) ≤ 6) := ⟨by norm_num⟩
 
 /-- `1 ≤ 2 + 4 / d`, recorded as a `Fact` for use with `Lp` spaces. -/
 instance fact_one_le_two_add_four_div_natCast (n : ℕ) : Fact (1 ≤ 2 + 4 / (n : ℝ≥0∞)) :=

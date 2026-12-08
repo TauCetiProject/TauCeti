@@ -52,6 +52,9 @@ That last fact is what pins the constant `d⁻¹` in the first Schur orthogonali
 
 ## Main statements
 
+* `ContRepresentation.apply_averageOperator_apply`: applying a continuous linear map `φ` to
+  `averageOperator π hπ ρ hρ T v` is the Haar integral of `φ (ρ g⁻¹ (T (π g v)))`; that is, `φ`
+  passes through the integral defining the average.
 * `ContRepresentation.averageOperator_comp`: the average intertwines `π` with `ρ`.
 * `ContRepresentation.averageOperator_eq_self`: the average fixes an operator that already
   intertwines, so `averageOperator` is idempotent
@@ -67,6 +70,9 @@ That last fact is what pins the constant `d⁻¹` in the first Schur orthogonali
 * `ContRepresentation.schur_orthogonality_distinct`: **the second Schur orthogonality
   relation.** If there is no nonzero continuous intertwiner `π → ρ`, every matrix coefficient of `π`
   is `L²`-orthogonal to every matrix coefficient of `ρ`.
+* `ContRepresentation.integral_mul_eq_zero_of_forall_intertwiner_eq_zero`: the dual form of the
+  second Schur orthogonality relation for arbitrary continuous linear forms, with no inner product,
+  unitarity, or finite-dimensionality assumption.
 
 Schur's lemma itself is not used here: `schur_orthogonality_distinct` takes the vanishing of the
 intertwiner space as a hypothesis, which is precisely what Schur's lemma supplies for inequivalent
@@ -176,6 +182,15 @@ theorem averageOperator_apply (T : V →L[𝕜] W) (v : V) :
     averageOperator π hπ ρ hρ T v = ∫ g, ρ g⁻¹ (T (π g v)) ∂haarProb G := by
   rw [averageOperator_apply_eq_haarAverage, haarAverage_apply]
   simp only [conjOrbit_apply]
+
+/-- Applying a continuous linear map `φ` to `averageOperator π hπ ρ hρ T v` is the Haar integral
+of `φ (ρ g⁻¹ (T (π g v)))`; that is, `φ` passes through the integral defining the average. -/
+theorem apply_averageOperator_apply {U : Type*} [NormedAddCommGroup U] [NormedSpace 𝕜 U]
+    [NormedSpace ℝ U] [SMulCommClass ℝ 𝕜 U] [CompleteSpace U] (φ : W →L[𝕜] U)
+    (T : V →L[𝕜] W) (v : V) :
+    φ (averageOperator π hπ ρ hρ T v) = ∫ g, φ (ρ g⁻¹ (T (π g v))) ∂haarProb G := by
+  rw [averageOperator_apply_eq_haarAverage, ← φ.haarAverage_comp_comm (G := G), haarAverage_apply]
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, conjOrbit_apply]
 
 /-! ### Linearity in the averaged operator -/
 
@@ -437,8 +452,8 @@ variable (π : ContRepresentation 𝕜 G V) (hπ : ∀ v, Continuous fun g ↦ �
 integrand. -/
 theorem inner_averageOperator (T : V →L[𝕜] W) (v : V) (w : W) :
     ⟪w, averageOperator π hπ ρ hρ T v⟫_𝕜 = ∫ g, ⟪w, ρ g⁻¹ (T (π g v))⟫_𝕜 ∂haarProb G := by
-  rw [averageOperator_apply]
-  exact (integral_inner (integrable_continuousMap G (conjOrbit π hπ ρ hρ T v)) w).symm
+  simpa only [innerSL_apply_apply] using
+    apply_averageOperator_apply π hπ ρ hρ (innerSL 𝕜 w) T v
 
 /-- For a **unitary** `ρ` the inverse action can be moved to the other side of the inner product,
 which is the form the matrix-coefficient computation needs. -/
@@ -506,5 +521,37 @@ theorem schur_orthogonality_distinct (hunitary : IsUnitary ρ)
   simp
 
 end Orthogonality
+
+section DualOrthogonality
+
+variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup W] [NormedSpace 𝕜 W] [CompleteSpace W]
+
+/-- **Dual Schur orthogonality for representations with no nonzero intertwiners.** If every
+continuous intertwiner `π → ρ` is zero, then for any continuous linear forms `ℓ : V →L[𝕜] 𝕜`
+and `φ : W →L[𝕜] 𝕜` and any `b : W`, `c : V`,
+`∫ g, ℓ (π g c) * φ (ρ g⁻¹ b) ∂haarProb G = 0`.
+
+Neither inner products, unitarity, irreducibility, nor finite-dimensionality is assumed; Schur's
+lemma discharges `hdistinct` for inequivalent irreducibles in
+`ContRepresentation.integral_mul_eq_zero`. -/
+theorem integral_mul_eq_zero_of_forall_intertwiner_eq_zero (π : ContRepresentation 𝕜 G V)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (ρ : ContRepresentation 𝕜 G W)
+    (hρ : ∀ w, Continuous fun g ↦ ρ g w)
+    (hdistinct : ∀ f : ContIntertwiningMap π ρ, f.toContinuousLinearMap = 0)
+    (ℓ : V →L[𝕜] 𝕜) (φ : W →L[𝕜] 𝕜) (b : W) (c : V) :
+    ∫ g, ℓ (π g c) * φ (ρ g⁻¹ b) ∂haarProb G = 0 := by
+  let : NormedSpace ℝ W := NormedSpace.restrictScalars ℝ 𝕜 W
+  have hzero : averageOperator π hπ ρ hρ (ℓ.smulRight b) = 0 := by
+    simpa [toContinuousLinearMap_averageIntertwiner] using
+      hdistinct (averageIntertwiner π hπ ρ hρ (ℓ.smulRight b))
+  have h := congrArg (fun T : V →L[𝕜] W ↦ φ (T c)) hzero
+  rw [apply_averageOperator_apply] at h
+  simpa only [ContinuousLinearMap.smulRight_apply, map_smul, smul_eq_mul,
+    zero_apply, map_zero] using h
+
+end DualOrthogonality
 
 end ContRepresentation

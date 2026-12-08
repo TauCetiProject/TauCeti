@@ -82,6 +82,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {M : Type u} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
   {k : Type u} [Ring k] {R : ModuleCat.{u} k} {m : ℕ}
 
+/-- A diffeomorphism acts on singular homology by the map induced by its underlying continuous
+map. -/
+theorem singularHomologyAction_toHomeomorphHom_apply (φ : M ≃ₘ^n⟮I, I⟯ M)
+    (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) m).obj R).obj
+      (TopCat.of M)) :
+    Homeomorph.singularHomologyAction R m (toHomeomorphHom φ) x =
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) m).obj R).map
+        (TopCat.ofHom ⟨φ, φ.continuous⟩)).hom x := by
+  have hφ : φ.toHomeomorph.toContinuousMap = ⟨φ, φ.continuous⟩ :=
+    ContinuousMap.ext fun x ↦ by simp
+  rw [Homeomorph.singularHomologyAction_apply, toHomeomorphHom_apply, hφ]
+
 /-- **The factor swap acts nontrivially on homology.** If `M` is nonempty and has nontrivial
 singular homology `Hₘ(M; R)` in a positive degree `m`, the factor swap of `M × M` acts
 nontrivially on `Hₘ(M × M; R)`. -/

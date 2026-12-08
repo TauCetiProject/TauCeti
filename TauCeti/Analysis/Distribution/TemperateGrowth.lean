@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.Determinant
@@ -75,6 +76,8 @@ have temperate growth.
   give temperate growth.
 * `Function.HasTemperateGrowth.of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow`: symbol estimates
   give temperate growth.
+* `TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow`: the complex-valued Bessel potential
+  `x ↦ (1 + ‖x‖ ^ 2) ^ r` has temperate growth.
 * `Function.hasTemperateGrowth_one_add_norm_smul_sq_rpow`,
   `Function.hasTemperateGrowth_one_add_norm_sub_sq_rpow`: rescaled and translated Bessel potentials
   have temperate growth.
@@ -91,6 +94,10 @@ have temperate growth.
 * `Function.HasTemperateGrowth.basis_repr_fderiv_apply`: so do the coordinates of `Df(x) v` in a
   basis.
 * `Function.HasTemperateGrowth.prod`: finite products of functions of temperate growth.
+* `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
+  temperate growth has temperate growth.
+* `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr`: so does a polynomial in the
+  coordinates of a finite basis.
 * `ContinuousLinearEquiv.hasTemperateGrowth_comp_iff`: precomposing with a continuous linear
   equivalence preserves and reflects temperate growth.
 * `ContinuousLinearMap.hasTemperateGrowth_det`, `Function.HasTemperateGrowth.det_fderiv`: the
@@ -268,6 +275,31 @@ theorem prod {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R] {f : ι →
     simp only [Finset.prod_insert ha]
     exact (hf a (by simp)).mul (ih fun i hi ↦ hf i (by simp [hi]))
 
+/-- **Polynomials in functions of temperate growth have temperate growth.** If each `f i` has
+temperate growth, so does `x ↦ P(f₁ x, …, fₙ x)` for every polynomial `P` with coefficients in the
+target algebra. -/
+theorem mvPolynomial_eval {ι R : Type*} [NormedCommRing R] [NormedAlgebra ℝ R] {f : ι → E → R}
+    (hf : ∀ i, (f i).HasTemperateGrowth) (P : MvPolynomial ι R) :
+    (fun x ↦ MvPolynomial.eval (fun i ↦ f i x) P).HasTemperateGrowth := by
+  induction P using MvPolynomial.induction_on with
+  | C a =>
+    simp only [MvPolynomial.eval_C]
+    exact HasTemperateGrowth.const a
+  | add p q hp hq =>
+    simp only [map_add]
+    exact hp.fun_add hq
+  | mul_X p i hp =>
+    simp only [map_mul, MvPolynomial.eval_X]
+    exact hp.fun_mul (hf i)
+
+/-- A polynomial `x ↦ P(b.repr x)` in the coordinates of a finite basis `b` has temperate
+growth. -/
+theorem mvPolynomial_eval_basis_repr {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
+    (b : Module.Basis ι ℝ E) (P : MvPolynomial ι 𝕜) :
+    (fun x ↦ MvPolynomial.eval (fun i ↦ (b.repr x i : 𝕜)) P).HasTemperateGrowth :=
+  mvPolynomial_eval (fun i ↦ (RCLike.ofRealCLM (K := 𝕜)).hasTemperateGrowth.comp
+    (HasTemperateGrowth.id.basis_repr b i)) P
+
 /-- If `g ∘ f = id` with `g` of temperate growth, then `‖x‖` is bounded by a polynomial in
 `‖f x‖`. -/
 theorem exists_norm_le_of_leftInverse {g : F → E} (hg : g.HasTemperateGrowth)
@@ -372,6 +404,11 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 theorem hasTemperateGrowth_one_add_norm_smul_sq_rpow (c r : ℝ) :
     (fun x : H ↦ (1 + ‖c • x‖ ^ 2) ^ r).HasTemperateGrowth :=
   (hasTemperateGrowth_one_add_norm_sq_rpow H r).comp (by fun_prop)
+
+/-- The complex-valued Bessel potential `x ↦ (1 + ‖x‖ ^ 2) ^ r` has temperate growth. -/
+theorem _root_.TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow (r : ℝ) :
+    (fun x : H ↦ (((1 + ‖x‖ ^ 2) ^ r : ℝ) : ℂ)).HasTemperateGrowth :=
+  _root_.Complex.hasTemperateGrowth_ofReal.comp (hasTemperateGrowth_one_add_norm_sq_rpow H r)
 
 /-- The translated Bessel potential `y ↦ (1 + ‖x - y‖ ^ 2) ^ r` has temperate growth. -/
 theorem hasTemperateGrowth_one_add_norm_sub_sq_rpow (x : H) (r : ℝ) :

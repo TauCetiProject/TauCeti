@@ -77,10 +77,13 @@ with no condition on the lower parameters.
   maps on complex normed spaces.
 * `Complex.regularizedHGFun_of_zero_mem` — when `0 ∈ a`, `regularizedHGFun a b` is constant and
   equals `(b.map Gamma).prod⁻¹`.
+* `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
+  parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
-  combines both cases on the unit disk.
+  combines both cases on the unit disk, and
+  `Complex.radius_regularizedHGFunSeries_ge_one_of_card_le_add_one` bounds the radius below by `1`.
 * `Complex.regularizedHGFun_singleton_zero` — the binomial series
   `₁F₀(a; ; z) = (1 - z)^{-a}` on the unit disk.
 * `Complex.regularizedHGFunCoeff_one_left` — the coefficients `1 / ∏ᵢ Γ(bᵢ + n)` of
@@ -88,6 +91,8 @@ with no condition on the lower parameters.
   Kummer function `𝐌(1, b, z) = ∑ zⁿ / Γ(b + n)`) and `Complex.regularizedHGFunCoeff_one_pair`.
 * `Complex.hasSum_regularizedHGFun_one_pair` — the series
   `∑ₖ (−1)ᵏ (z/2)^{2k} / (Γ(k + b₁) Γ(k + b₂))` of `𝐅₁₂(b₁, b₂; −z²/4)`.
+* `Complex.regularizedHGFunCoeff_map_ofReal`, `Complex.regularizedHGFun_ofReal_im` — at real
+  parameters the coefficients are real, and so is the function at real arguments.
 * `Complex.sum_regularizedHGFunCoeff_zero_singleton_mul` and
   `Complex.hasSum_regularizedHGFun_zero_singleton_mul` — the Cauchy product series of
   `₀F₁(; a; z) ₀F₁(; b; z)`, absolutely convergent by
@@ -225,6 +230,14 @@ theorem summable_norm_regularizedHGFun_of_card_eq_add_one {a b : Multiset ℂ}
       rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
 
 /-- When there is at most one more upper than lower parameter, the regularized hypergeometric
+series has radius of convergence at least `1`. -/
+theorem radius_regularizedHGFunSeries_ge_one_of_card_le_add_one {a b : Multiset ℂ}
+    (h : a.card ≤ b.card + 1) : 1 ≤ (regularizedHGFunSeries a b).radius := by
+  rcases h.lt_or_eq with h | h
+  · simp [radius_regularizedHGFunSeries_eq_top (Nat.lt_succ_iff.mp h)]
+  · exact radius_regularizedHGFunSeries_ge_one h
+
+/-- When there is at most one more upper than lower parameter, the regularized hypergeometric
 series converges to `regularizedHGFun a b z` on the open unit disk `‖z‖ < 1`. -/
 theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
     (h : a.card ≤ b.card + 1) {z : ℂ} (hz : ‖z‖ < 1) :
@@ -232,6 +245,14 @@ theorem hasSum_regularizedHGFun_of_card_le_add_one {a b : Multiset ℂ}
   rcases h.lt_or_eq with h | h
   · exact hasSum_regularizedHGFun (Nat.lt_succ_iff.mp h) z
   · exact hasSum_regularizedHGFun_of_card_eq_add_one h hz
+
+/-- Adding an upper parameter `a₀` and a lower parameter `b₀` multiplies the `n`-th coefficient of
+the regularized hypergeometric series by `(a₀)ₙ / Γ(b₀ + n)`, for all parameters. -/
+theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (n : ℕ) :
+    regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n =
+      regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
+  simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
 
 /-- The shift relation raising a lower parameter, for the coefficients of the regularized
 hypergeometric series and all parameters: the `n`-th coefficient of `𝐅(a₁, 𝐚; b₀, 𝐛; ·)` is
@@ -590,12 +611,42 @@ theorem hasSum_ofReal_regularizedHGFun_zero_singleton (b y : ℝ) :
   push_cast [← Gamma_ofReal, regularizedHGFunCoeff_zero_singleton]
   ring
 
-/-- At real arguments, `₀F₁(; b; y)` is real. -/
+/-- At real parameters, the coefficients of the regularized hypergeometric series are real. -/
+theorem regularizedHGFunCoeff_map_ofReal (a b : Multiset ℝ) (n : ℕ) :
+    regularizedHGFunCoeff (a.map ofReal) (b.map ofReal) n =
+      (((a.map (ascPochhammer ℝ n).eval).prod /
+        (n ! * (b.map (Real.Gamma <| · + n)).prod) : ℝ) : ℂ) := by
+  simp only [regularizedHGFunCoeff, Multiset.map_map, Function.comp_def, ofReal_div, ofReal_mul,
+    ofReal_natCast]
+  congr 2
+  · rw [← ofRealHom_eq_coe, map_multiset_prod, Multiset.map_map]
+    refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
+    rw [← ascPochhammer_map ofRealHom n]
+    exact Polynomial.eval_map_apply (p := ascPochhammer ℝ n) ofRealHom x
+  · rw [← ofRealHom_eq_coe, map_multiset_prod, Multiset.map_map]
+    refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
+    simp [← Gamma_ofReal]
+
+/-- At real parameters and a real argument the regularized hypergeometric function is real. The
+parameters are complex numbers with vanishing imaginary parts, so that `simp` can discharge the
+hypotheses for literal parameter lists. Where the series does not converge, `regularizedHGFun`
+takes the junk value `0`. -/
 @[simp]
+theorem regularizedHGFun_ofReal_im {a b : Multiset ℂ} (ha : ∀ x ∈ a, x.im = 0)
+    (hb : ∀ x ∈ b, x.im = 0) (y : ℝ) : (regularizedHGFun a b y).im = 0 := by
+  -- Write each parameter list as the image of its real parts, so that the coefficients are real.
+  have hmap (s : Multiset ℂ) (hs : ∀ x ∈ s, x.im = 0) : (s.map re).map ofReal = s := by
+    rw [Multiset.map_map]
+    exact (Multiset.map_congr rfl fun x hx => ext (by simp) (by simp [hs x hx])).trans
+      (Multiset.map_id s)
+  rw [← hmap a ha, ← hmap b hb, regularizedHGFun_eq_tsum]
+  simp only [regularizedHGFunCoeff_map_ofReal, ← ofReal_pow, ← ofReal_mul, ← ofReal_tsum,
+    ofReal_im]
+
+/-- At real arguments, `₀F₁(; b; y)` is real. -/
 theorem regularizedHGFun_zero_singleton_ofReal_im (b y : ℝ) :
-    (regularizedHGFun 0 {(b : ℂ)} y).im = 0 := by
-  refine (hasSum_im (hasSum_ofReal_regularizedHGFun_zero_singleton b y)).unique ?_
-  simpa only [ofReal_im] using hasSum_zero
+    (regularizedHGFun 0 {(b : ℂ)} y).im = 0 :=
+  regularizedHGFun_ofReal_im (by simp) (by simp) y
 
 /-- At real arguments, `₀F₁(; b; y)` is the sum of the real series `∑ yⁿ / (n! Γ(b + n))`. -/
 theorem hasSum_regularizedHGFun_zero_singleton_ofReal_re (b y : ℝ) :

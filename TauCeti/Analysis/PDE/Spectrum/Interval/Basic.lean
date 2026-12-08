@@ -389,6 +389,30 @@ private theorem value_ne_zero_of_value_ae_eq (hab : a < b) {F : ℝ → ℝ} (hF
     simpa [lineEquiv_apply_zero] using this
   exact hFt (hIoo.closure hF continuous_const (by rwa [closure_Ioo hab.ne]))
 
+/-- A class whose value is the cosine mode `x ↦ cos (k π (x - a) / (b - a))` has nonzero value:
+the mode is `1` at `a`. -/
+theorem value_ne_zero_of_value_ae_eq_cos_intervalDomain (hab : a < b) {k : ℕ}
+    {u : W1p volume (intervalDomain a b) 2}
+    (hu : W1p.value u =ᵐ[volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))]
+      fun x => Real.cos (k * π * (x 0 - a) / (b - a))) :
+    W1p.value u ≠ 0 :=
+  value_ne_zero_of_value_ae_eq hab (F := fun t => Real.cos (k * π * (t - a) / (b - a)))
+    (by fun_prop) (left_mem_Icc.2 hab.le) (by simp) hu
+
+/-- A class whose value is the quarter-wave sine mode `x ↦ sin ((2k + 1) π (x - a) / (2 (b - a)))`
+has nonzero value: the mode is `sin (k π + π / 2) = ± 1` at `b`. -/
+theorem value_ne_zero_of_value_ae_eq_sin_two_mul_add_one_intervalDomain (hab : a < b) {k : ℕ}
+    {u : W1p volume (intervalDomain a b) 2}
+    (hu : W1p.value u =ᵐ[volume.restrict (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1)))]
+      fun x => Real.sin ((2 * k + 1) * π * (x 0 - a) / (2 * (b - a)))) :
+    W1p.value u ≠ 0 := by
+  refine value_ne_zero_of_value_ae_eq hab
+    (F := fun t => Real.sin ((2 * k + 1) * π * (t - a) / (2 * (b - a)))) (by fun_prop)
+    (right_mem_Icc.2 hab.le) ?_ hu
+  rw [show (2 * k + 1) * π * (b - a) / (2 * (b - a)) = k * π + π / 2 by
+    field_simp [(sub_pos.2 hab).ne'], Real.sin_add_pi_div_two, Real.cos_nat_mul_pi]
+  exact pow_ne_zero _ (by norm_num)
+
 /-- `(k π / (b - a))²` is a Dirichlet eigenvalue of `-Δ` on `(a, b)` for every `k ≥ 1`, with
 eigenfunction `x ↦ sin (k π (x - a) / (b - a))`. -/
 theorem isDirichletEigenvalue_laplacian_intervalDomain (hab : a < b) {k : ℕ} (hk : 0 < k) :
@@ -777,10 +801,8 @@ theorem exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_empty (hab : 
   choose w hwv hw using exists_value_ae_eq_cos_and_inner_gradient_eq hab
   refine exists_ne_zero_forall_inner_gradient_eq_iff_of_complete
     (fun (k : ℕ) (x : EuclideanSpace ℝ (Fin 1)) => Real.cos (k * π * (x 0 - a) / (b - a))) w hwv
-    (fun k => ?_) hw
+    (fun k => value_ne_zero_of_value_ae_eq_cos_intervalDomain hab (hwv k)) hw
     eq_zero_of_forall_setIntegral_mul_cos_eq_zero
-  exact value_ne_zero_of_value_ae_eq hab (F := fun t => Real.cos (k * π * (t - a) / (b - a)))
-    (by fun_prop) (left_mem_Icc.2 hab.le) (by simp) (hwv k)
 
 /-- **The weak mixed eigenvalues of `-Δ` on an interval with one Dirichlet endpoint.** With the
 Dirichlet part `Γ = {a}`, the weak mixed eigenvalues of `-Δ` on `(a, b)` are exactly the numbers
@@ -799,15 +821,9 @@ theorem exists_ne_zero_forall_inner_gradient_eq_iff_intervalDomain_left (hab : a
   choose w hwv hw using exists_value_ae_eq_sin_two_mul_add_one_and_inner_gradient_eq hab
   refine exists_ne_zero_forall_inner_gradient_eq_iff_of_complete
     (fun (k : ℕ) (x : EuclideanSpace ℝ (Fin 1)) =>
-      Real.sin ((2 * k + 1) * π * (x 0 - a) / (2 * (b - a)))) w hwv (fun k => ?_) hw
+      Real.sin ((2 * k + 1) * π * (x 0 - a) / (2 * (b - a)))) w hwv
+    (fun k => value_ne_zero_of_value_ae_eq_sin_two_mul_add_one_intervalDomain hab (hwv k)) hw
     eq_zero_of_forall_setIntegral_mul_sin_two_mul_add_one_eq_zero
-  -- At `b` the mode is `sin (k π + π / 2) = ± 1`.
-  refine value_ne_zero_of_value_ae_eq hab
-    (F := fun t => Real.sin ((2 * k + 1) * π * (t - a) / (2 * (b - a)))) (by fun_prop)
-    (right_mem_Icc.2 hab.le) ?_ (hwv k)
-  rw [show (2 * k + 1) * π * (b - a) / (2 * (b - a)) = k * π + π / 2 by
-    field_simp [(sub_pos.2 hab).ne'], Real.sin_add_pi_div_two, Real.cos_nat_mul_pi]
-  exact pow_ne_zero _ (by norm_num)
 
 /-- The least weak mixed eigenvalue of `-Δ` on `(a, b)` with the Dirichlet part `{a}` is
 `(π / (2 (b - a)))²`. It lies strictly between the least Neumann eigenvalue `0` and the least
@@ -967,8 +983,7 @@ theorem exists_value_ae_eq_cos_and_setIntegral_eq_zero_and_rayleigh_eq (hab : a 
     simpa only [Nat.cast_one, one_mul] using
       hw ⟨v, mem_w1pVanishingOnSubmodule_empty_intervalDomain ENNReal.ofNat_ne_top v⟩
   have hne : W1p.value (w : W1p volume (intervalDomain a b) 2) ≠ 0 :=
-    value_ne_zero_of_value_ae_eq hab (F := fun t => Real.cos (π * (t - a) / (b - a)))
-      (by fun_prop) (left_mem_Icc.2 hab.le) (by simp) hv
+    value_ne_zero_of_value_ae_eq_cos_intervalDomain hab hwv
   refine ⟨w, hv, hmean, ?_⟩
   rw [hnorm]
   field_simp [norm_ne_zero_iff.2 hne]
@@ -1082,9 +1097,8 @@ theorem exists_ne_zero_forall_energyFormH1_eq_iff_intervalDomain (hab : a < b) {
     rw [hx]
   · obtain ⟨u, hu, heq⟩ := exists_value_ae_eq_cos_and_energyFormH1_eq hab k
     -- The cosine mode equals `1` at `a`.
-    refine ⟨u, fun h0 => value_ne_zero_of_value_ae_eq hab
-      (F := fun t => Real.cos (k * π * (t - a) / (b - a))) (by fun_prop)
-      (left_mem_Icc.2 hab.le) (by simp) hu (by rw [h0, map_zero]), hkappa ▸ heq⟩
+    refine ⟨u, fun h0 => value_ne_zero_of_value_ae_eq_cos_intervalDomain hab hu
+      (by rw [h0, map_zero]), hkappa ▸ heq⟩
 
 /-- The first Neumann eigenvalue of `-Δ` on `(a, b)`, tested on `H¹(a, b)`, is `0`, the least
 element of the Neumann spectrum. An eigenfunction for it, a constant, is supplied by
