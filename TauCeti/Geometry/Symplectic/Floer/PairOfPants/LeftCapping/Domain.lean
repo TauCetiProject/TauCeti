@@ -56,9 +56,13 @@ the longitudinal coordinate of the end recentred at `c` on a neck `[a, b]`: it i
 neck of the recentred output end, both of the capped family and of the input-exchange family.
 The cutoff of the end `e` of the capped surface, `TauCeti.Floer.cappedEndCutoff c e a b`, is the
 cutoff `TauCeti.Floer.gluingCutoff 1 a b` of the pair of pants on the input end and the recentred
-cutoff on the output end. On the capped surface it is smooth
-(`TauCeti.Floer.contDiffOn_cappedEndCutoff`), `0` below the height `a` and `1` beyond the height
-`b` of its end (`TauCeti.Floer.cappedEndCutoff_eventuallyEq_zero`,
+cutoff on the output end; it is `ψ((σ - a) / (b - a))` for the longitudinal coordinate `σ` of its
+end (`TauCeti.Floer.cappedEndCutoff_apply`), so `0` up to the height `a` and `1` from the height
+`b` on (`TauCeti.Floer.cappedEndCutoff_eq_zero`, `TauCeti.Floer.cappedEndCutoff_eq_one`). The
+capped surface avoids the centre of the input end
+(`TauCeti.Floer.ne_endCenter_one_of_mem_cappedDomain`). On the capped surface the cutoff is smooth
+(`TauCeti.Floer.contDiffOn_cappedEndCutoff`), `0` near points below the height `a` and `1` near
+points beyond the height `b` of its end (`TauCeti.Floer.cappedEndCutoff_eventuallyEq_zero`,
 `TauCeti.Floer.cappedEndCutoff_eventuallyEq_one`), has derivative zero off the image of the neck
 (`TauCeti.Floer.fderiv_cappedEndCutoff_eq_zero_of_notMem_image`), is a function of `s` alone in the
 chart of its end (`TauCeti.Floer.cappedEndCutoff_comp_cappedEndChart`), and cuts a field into
@@ -416,13 +420,35 @@ theorem cappedEndCutoff_true : cappedEndCutoff c true = gluingCutoff one := (rfl
 @[simp]
 theorem cappedEndCutoff_false : cappedEndCutoff c false = recenteredCutoff c := (rfl)
 
+/-- The cutoff of the end `e` is `ψ((σ - a) / (b - a))` for the smooth transition function `ψ`
+and the longitudinal coordinate `σ = TauCeti.Floer.cappedEndCoord c e` of that end. -/
+theorem cappedEndCutoff_apply (c : ℝ) (e : Bool) (a b : ℝ) (z : ℝ × ℝ) :
+    cappedEndCutoff c e a b z =
+      Real.smoothTransition ((cappedEndCoord c e z - a) / (b - a)) := by
+  cases e
+  · rw [cappedEndCutoff_false, recenteredCutoff_apply, cappedEndCoord_false]
+  · rw [cappedEndCutoff_true, gluingCutoff_apply, cappedEndCoord_true]
+
 theorem cappedEndCutoff_mem_Icc (c : ℝ) (e : Bool) (a b : ℝ) (z : ℝ × ℝ) :
     cappedEndCutoff c e a b z ∈ Icc 0 1 := by
-  cases e
-  exacts [recenteredCutoff_mem_Icc c a b z, gluingCutoff_mem_Icc one a b z]
+  rw [cappedEndCutoff_apply]
+  exact ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
+
+/-- The cutoff of the end `e` is `0` up to the height `a` of that end. -/
+theorem cappedEndCutoff_eq_zero (e : Bool) {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
+    (h : cappedEndCoord c e z ≤ a) : cappedEndCutoff c e a b z = 0 := by
+  rw [cappedEndCutoff_apply]
+  exact Real.smoothTransition.zero_of_nonpos
+    (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
+
+/-- The cutoff of the end `e` is `1` from the height `b` of that end on. -/
+theorem cappedEndCutoff_eq_one (e : Bool) {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
+    (h : b ≤ cappedEndCoord c e z) : cappedEndCutoff c e a b z = 1 := by
+  rw [cappedEndCutoff_apply]
+  exact Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
 
 /-- The capped surface avoids the centre `1` of the input end. -/
-private theorem ne_endCenter_one_of_mem_cappedDomain {z : ℝ × ℝ} (hz : z ∈ cappedDomain) :
+theorem ne_endCenter_one_of_mem_cappedDomain {z : ℝ × ℝ} (hz : z ∈ cappedDomain) :
     Complex.equivRealProdCLM.symm z ≠ one.endCenter := by
   rw [endCenter_one]
   exact mem_cappedDomain.1 hz
@@ -433,10 +459,11 @@ theorem cappedEndCutoff_eventuallyEq_zero (e : Bool) {a b : ℝ} (ha : 0 ≤ a) 
     {z : ℝ × ℝ} (hz : z ∈ cappedDomain) (hza : cappedEndCoord c e z < a) :
     cappedEndCutoff c e a b =ᶠ[𝓝 z] 0 := by
   cases e
-  · exact recenteredCutoff_eventuallyEq_zero ha hab (by rwa [cappedEndCoord_false] at hza)
+  · rw [cappedEndCutoff_false]
+    exact recenteredCutoff_eventuallyEq_zero ha hab (by rwa [cappedEndCoord_false] at hza)
   · filter_upwards [(contDiffAt_cappedEndCoord_true (c := c) hz (n := 0)).continuousAt.eventually
       (Iio_mem_nhds hza)] with y hy
-    exact gluingCutoff_eq_zero hab hy.le
+    exact cappedEndCutoff_eq_zero true hab hy.le
 
 /-- The cutoff of each end is `1` near every point of the capped surface beyond the height `b ≥ 0`
 of that end. -/
@@ -444,25 +471,30 @@ theorem cappedEndCutoff_eventuallyEq_one (e : Bool) {a b : ℝ} (hb : 0 ≤ b) (
     {z : ℝ × ℝ} (hz : z ∈ cappedDomain) (hzb : b < cappedEndCoord c e z) :
     cappedEndCutoff c e a b =ᶠ[𝓝 z] 1 := by
   cases e
-  · exact recenteredCutoff_eventuallyEq_one hb hab (by rwa [cappedEndCoord_false] at hzb)
+  · rw [cappedEndCutoff_false]
+    exact recenteredCutoff_eventuallyEq_one hb hab (by rwa [cappedEndCoord_false] at hzb)
   · filter_upwards [(contDiffAt_cappedEndCoord_true (c := c) hz (n := 0)).continuousAt.eventually
       (Ioi_mem_nhds hzb)] with y hy
-    exact gluingCutoff_eq_one hab hy.le
+    exact cappedEndCutoff_eq_one true hab hy.le
 
 /-- The cutoff of each end is smooth on the capped surface, for a neck `[a, b]` with `a ≥ 0`. -/
 theorem contDiffOn_cappedEndCutoff (e : Bool) {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) {n : ℕ∞} :
     ContDiffOn ℝ n (cappedEndCutoff c e a b) cappedDomain := by
   cases e
-  · exact (contDiff_recenteredCutoff ha hab).contDiffOn
-  · exact contDiffOn_gluingCutoff one a b fun _ ↦ ne_endCenter_one_of_mem_cappedDomain
+  · rw [cappedEndCutoff_false]
+    exact (contDiff_recenteredCutoff ha hab).contDiffOn
+  · rw [cappedEndCutoff_true]
+    exact contDiffOn_gluingCutoff one a b fun _ ↦ ne_endCenter_one_of_mem_cappedDomain
 
 /-- The cutoff of each end read in the chart of that end is a function of `s` alone. -/
 theorem cappedEndCutoff_comp_cappedEndChart (c : ℝ) (e : Bool) (a b : ℝ) :
     cappedEndCutoff c e a b ∘ cappedEndChart c e =
       fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)) := by
   cases e
-  · exact recenteredCutoff_comp_cappedEndChart c a b
-  · exact gluingCutoff_comp_positiveEndChart one a b
+  · rw [cappedEndCutoff_false]
+    exact recenteredCutoff_comp_cappedEndChart c a b
+  · rw [cappedEndCutoff_true, cappedEndChart_true]
+    exact gluingCutoff_comp_positiveEndChart one a b
 
 /-- Off the image of the neck `[a, b] × [0, 1)`, `a ≥ 0`, under the chart of its end, the cutoff
 of each end has derivative zero on the capped surface. -/
@@ -471,8 +503,11 @@ theorem fderiv_cappedEndCutoff_eq_zero_of_notMem_image (e : Bool) {a b : ℝ} (h
     (hz' : z ∉ cappedEndChart c e '' (Icc a b ×ˢ Ico 0 1)) :
     fderiv ℝ (cappedEndCutoff c e a b) z = 0 := by
   cases e
-  · exact fderiv_recenteredCutoff_eq_zero_of_notMem_image ha hab hz'
-  · exact fderiv_gluingCutoff_eq_zero_of_notMem_image hab
+  · rw [cappedEndCutoff_false]
+    exact fderiv_recenteredCutoff_eq_zero_of_notMem_image ha hab hz'
+  · rw [cappedEndChart_true] at hz'
+    rw [cappedEndCutoff_true]
+    exact fderiv_gluingCutoff_eq_zero_of_notMem_image hab
       (ne_endCenter_one_of_mem_cappedDomain hz) hz'
 
 /-- The piece `f η` of a field `η` supported in the capped surface, cut by the cutoff `f` of the
@@ -482,8 +517,10 @@ theorem tsupport_cappedEndCutoff_smul_subset {M : Type*} [Zero M] [SMulWithZero 
     tsupport (fun z ↦ cappedEndCutoff c e a b z • η z) ⊆
       {z | z ∈ cappedDomain ∧ a ≤ cappedEndCoord c e z} := by
   cases e
-  · exact tsupport_recenteredCutoff_smul_subset ha hab hηS
-  · exact tsupport_gluingCutoff_smul_subset hab
+  · simp only [cappedEndCutoff_false, cappedEndCoord_false]
+    exact tsupport_recenteredCutoff_smul_subset ha hab hηS
+  · simp only [cappedEndCutoff_true, cappedEndCoord_true]
+    exact tsupport_gluingCutoff_smul_subset hab
       (fun _ ↦ ne_endCenter_one_of_mem_cappedDomain) hηS
 
 /-- The piece `(1 - f) η` of a field `η` supported in the capped surface, cut by the cutoff `f` of
@@ -494,8 +531,10 @@ theorem tsupport_one_sub_cappedEndCutoff_smul_subset {M : Type*} [Zero M] [SMulW
     tsupport (fun z ↦ (1 - cappedEndCutoff c e a b z) • η z) ⊆
       {z | z ∈ cappedDomain ∧ cappedEndCoord c e z ≤ b} := by
   cases e
-  · exact tsupport_one_sub_recenteredCutoff_smul_subset hb hab hηS
-  · exact tsupport_one_sub_gluingCutoff_smul_subset hab
+  · simp only [cappedEndCutoff_false, cappedEndCoord_false]
+    exact tsupport_one_sub_recenteredCutoff_smul_subset hb hab hηS
+  · simp only [cappedEndCutoff_true, cappedEndCoord_true]
+    exact tsupport_one_sub_gluingCutoff_smul_subset hab
       (fun _ ↦ ne_endCenter_one_of_mem_cappedDomain) hηS
 
 /-! ### The core of the capped surface -/

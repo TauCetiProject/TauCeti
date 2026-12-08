@@ -8,11 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Sobolev
-public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
 # The estimate of the formal adjoint along the capped input-exchange family pre-glued at its output
@@ -72,9 +72,6 @@ puncture `0` and the cylindrical weight of the capped surface.
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `adjointEnergy_cappedEndChart_le_of_tsupport_subset`: a covector field supported beyond a height
-  of one end of the capped surface has at most the energy of its pullback to the chart of that end
-  beyond the height `0`.
 * `sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain`:
   if `w` agrees with `u` near the part of the capped surface up to the height `b` of one end `e`,
   `D^*_u` satisfies the injectivity estimate with constant `C₀`, `D^*_w` controls with constant
@@ -170,7 +167,7 @@ omit [FiniteDimensional ℝ V] in
 end `e` of the capped surface, for `c ∈ [0, 1]`, vanishes on the core `Σ_T` and on the other end
 beyond the height `0`, so its energy is at most that of its pullback to the chart of `e` beyond the
 height `0`. -/
-theorem adjointEnergy_cappedEndChart_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V}
+private theorem adjointEnergy_cappedEndChart_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V}
     {w : ℝ × ℝ → V} (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
     (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) (e : Bool)
     {T : ℝ} (hT : 0 ≤ T) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ)

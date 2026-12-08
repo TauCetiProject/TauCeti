@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Adjoint
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
 # The capped input-exchange family pre-glued at its input end
@@ -115,7 +116,7 @@ private theorem contDiffOn_preglueEnd_one_cappedDomain {n : ℕ∞} {x : ℝ →
     ContDiffOn ℝ n (preglueEnd one x u v R) cappedDomain := by
   rw [← preglueAffineEnd_zero_one]
   exact contDiffOn_preglueAffineEnd one_ne_zero hx hxp hv hvp hR isOpen_cappedDomain
-    (fun z hz ↦ by simpa only [endCenter_one, mul_one, zero_add] using mem_cappedDomain.1 hz) hu
+    (fun z hz ↦ by simpa only [one_mul, zero_add] using ne_endCenter_one_of_mem_cappedDomain hz) hu
 
 /-! ### The pre-gluing error and the far-end estimate -/
 
@@ -429,8 +430,7 @@ theorem eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_ca
   refine sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain
     ω (fun z hz ↦ hJ' z hz _) (fun z hz ↦ hK z hz _ 1) (fun z hz ↦ hK z hz _ Complex.I) hw' hc₀ hc₁
     true hT (by linarith) (by linarith : R / 2 < R / 2 + 1) (by linarith) hC₀ hC₁ hneck
-    (fun z hz hzb ↦ preglueEnd_eventuallyEq_of_lt
-      (by rw [endCenter_one]; exact mem_cappedDomain.1 hz)
+    (fun z hz hzb ↦ preglueEnd_eventuallyEq_of_lt (ne_endCenter_one_of_mem_cappedDomain hz)
       (by rw [cappedEndCoord_true] at hzb; linarith)) hest
     (fun θ hθ hθc hθR ↦ ?_) hη hηc hηS
   -- The far estimate, against the weight `ρ⁻¹`.
@@ -438,7 +438,7 @@ theorem eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_ca
     cappedEndCoord_true (c := c) z ▸ (hθR hz).2
   rw [cappedEndChart_true]
   refine (hfarR hθ hθc fun z hz ↦ mem_endRegion.2
-    ⟨by rw [endCenter_one]; exact mem_cappedDomain.1 (hθR hz).1, hθR' z hz⟩).trans ?_
+    ⟨ne_endCenter_one_of_mem_cappedDomain (hθR hz).1, hθR' z hz⟩).trans ?_
   refine (mul_integral_norm_sub_one_sq_le_of_cappedDomain ω (fun z hz ↦ hJ' z hz _)
     (fun z hz ↦ hK z hz _ 1) (fun z hz ↦ hK z hz _ Complex.I) hw' (by linarith : 0 ≤ R / 2)
     (hθ.of_le one_le_two) hθc (fun z hz ↦ ⟨(hθR hz).1, hθR' z hz⟩) _).trans_eq ?_
