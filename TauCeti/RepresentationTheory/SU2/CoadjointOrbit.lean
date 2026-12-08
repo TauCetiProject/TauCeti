@@ -263,9 +263,19 @@ theorem forall_mem_torus_coadjointRepresentation_suTwoDualEquiv_eq_iff {p : Fin 
     have h0 := congrFun hp 0
     have h1 := congrFun hp 1
     simp only [mulVec, dotProduct, Fin.sum_univ_three, Complex.I_re, Complex.I_im] at h0 h1
-    simp at h0 h1
+    simp only [Fin.isValue, of_apply, cons_val', cons_val_zero, cons_val_fin_one, zero_mul,
+      cons_val_one, one_mul, zero_add, cons_val, add_zero, neg_mul] at h0 h1
+    -- The quarter turn sends `(p₀, p₁)` to `(p₁, -p₀)`, so both horizontal coordinates vanish.
+    have hp0 : p 0 = 0 := by linarith
+    have hp1 : p 1 = 0 := by linarith
     refine ⟨p 2, funext fun i ↦ ?_⟩
-    fin_cases i <;> simp <;> linarith
+    fin_cases i
+    · simp only [Fin.zero_eta, Fin.isValue, Pi.smul_apply, ne_eq, Fin.reduceEq, not_false_eq_true,
+        Pi.single_eq_of_ne, smul_eq_mul, mul_zero, hp0]
+    · simp only [Fin.mk_one, Fin.isValue, Pi.smul_apply, ne_eq, Fin.reduceEq, not_false_eq_true,
+        Pi.single_eq_of_ne, smul_eq_mul, mul_zero, hp1]
+    · simp only [Fin.reduceFinMk, Fin.isValue, Pi.smul_apply, Pi.single_eq_same, smul_eq_mul,
+        mul_one]
   · rintro ⟨c, rfl⟩ t ht
     rcases eq_or_ne c 0 with rfl | hc
     · simp
