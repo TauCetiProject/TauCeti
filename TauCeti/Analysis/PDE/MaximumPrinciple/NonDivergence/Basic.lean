@@ -624,15 +624,11 @@ theorem le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x))
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ m) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ m := by
-  intro x hx
-  rw [← hK.isClosed.closure_eq, closure_eq_interior_union_frontier] at hx
-  rcases hx with hx | hx
-  · exact le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen isOpen_interior
+    ∀ ⦃x⦄, x ∈ K → f x ≤ m :=
+  hK.isClosed.forall_mem_of_forall_mem_closure_interior
+    (le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier_of_isOpen isOpen_interior
       (hK.isBounded.subset interior_subset) hlam ha hb hc hm
-      (hcont.mono (closure_minimal interior_subset hK.isClosed)) hcd hsub
-      (fun _ hy ↦ hbdry (frontier_interior_subset hy)) (subset_closure hx)
-  · exact hbdry hx
+      (hcont.mono hK.isClosed.closure_interior_subset) hcd hsub) hbdry
 
 /-- **The weak minimum principle for elliptic operators in non-divergence form.** Under the
 hypotheses of `le_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv_le_frontier`, a supersolution
@@ -740,16 +736,12 @@ theorem le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ f) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x)
     (hbdry : ∀ ⦃x⦄, x ∈ frontier K → f x ≤ g x) :
-    ∀ ⦃x⦄, x ∈ K → f x ≤ g x := by
-  intro x hx
-  have hcl : closure (interior K) ⊆ K := closure_minimal interior_subset hK.isClosed
-  rw [← hK.isClosed.closure_eq, closure_eq_interior_union_frontier] at hx
-  rcases hx with hx | hx
-  · exact le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen
-      isOpen_interior (hK.isBounded.subset interior_subset) hlam ha hb hc (hfcont.mono hcl)
-      (hgcont.mono hcl) hfcd hgcd hL (fun _ hy ↦ hbdry (frontier_interior_subset hy))
-      (subset_closure hx)
-  · exact hbdry hx
+    ∀ ⦃x⦄, x ∈ K → f x ≤ g x :=
+  hK.isClosed.forall_mem_of_forall_mem_closure_interior
+    (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen isOpen_interior
+      (hK.isBounded.subset interior_subset) hlam ha hb hc
+      (hfcont.mono hK.isClosed.closure_interior_subset)
+      (hgcont.mono hK.isClosed.closure_interior_subset) hfcd hgcd hL) hbdry
 
 /-- **Uniqueness for the Dirichlet problem on a bounded open set.** With `L` as in
 `le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier_of_isOpen`, two functions that are
@@ -795,16 +787,11 @@ theorem eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier
         (EuclideanSpace.single j 1) + fderiv ℝ f x (b x) - c x * f x =
       ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single i 1)
         (EuclideanSpace.single j 1) + fderiv ℝ g x (b x) - c x * g x)
-    (hbdry : Set.EqOn f g (frontier K)) : Set.EqOn f g K := by
-  intro x hx
-  have hcl : closure (interior K) ⊆ K := closure_minimal interior_subset hK.isClosed
-  rw [← hK.isClosed.closure_eq, closure_eq_interior_union_frontier] at hx
-  rcases hx with hx | hx
-  · exact eqOn_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_eq_of_eqOn_frontier_of_isOpen
-      isOpen_interior (hK.isBounded.subset interior_subset) hlam ha hb hc (hfcont.mono hcl)
-      (hgcont.mono hcl) hfcd hgcd hL (fun _ hy ↦ hbdry (frontier_interior_subset hy))
-      (subset_closure hx)
-  · exact hbdry hx
+    (hbdry : Set.EqOn f g (frontier K)) : Set.EqOn f g K := fun _ hx ↦ le_antisymm
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier hK hlam ha hb hc hfcont
+    hgcont hfcd hgcd (fun _ hy ↦ (hL hy).ge) (fun _ hy ↦ (hbdry hy).le) hx)
+  (le_of_sum_mul_fderiv_fderiv_add_fderiv_sub_mul_le_of_le_frontier hK hlam ha hb hc hgcont
+    hfcont hgcd hfcd (fun _ hy ↦ (hL hy).le) (fun _ hy ↦ (hbdry hy).ge) hx)
 
 omit [Nonempty ι] in
 /-- The supersolution estimate for the comparison function `g = C - r exp (α ⟪e, ·⟫)` with
