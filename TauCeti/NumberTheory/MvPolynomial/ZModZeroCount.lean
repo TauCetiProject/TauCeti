@@ -311,8 +311,9 @@ private theorem aeval_add_of_mem_reduceKer [Fintype σ] (hk : k ≠ 0) (y : σ �
   rw [gradientPairing_apply, h]
 
 /-- Singularity modulo `p` only depends on the reduction modulo `p ^ k`, for `k ≥ 1`. -/
-private theorem isSingularMod_castHom_comp_iff (hk : k ≠ 0) (y : σ → ZMod (p ^ (k + 1))) :
-    Q.IsSingularMod p (reduceHom p k ∘ y) ↔ Q.IsSingularMod p y := by
+theorem isSingularMod_castHom_comp_iff (hk : k ≠ 0) (y : σ → ZMod (p ^ (k + 1))) :
+    Q.IsSingularMod p (ZMod.castHom (Dvd.intro_left p (pow_succ' p k).symm) (ZMod (p ^ k)) ∘ y) ↔
+      Q.IsSingularMod p y := by
   have hc (a : ZMod (p ^ (k + 1))) : ((reduceHom p k a).cast : ZMod p) = a.cast := by
     have := congr($(ZMod.castHom_comp (dvd_pow_self p hk)
       (Dvd.intro_left p (pow_succ' p k).symm)) a)
@@ -321,7 +322,7 @@ private theorem isSingularMod_castHom_comp_iff (hk : k ≠ 0) (y : σ → ZMod (
 
 /-- Singularity modulo `p` of a point modulo a multiple `n` of `p`, read off the reductions modulo
 `p` of the partial derivatives at that point. -/
-private theorem isSingularMod_iff_castHom {n : ℕ} (h : p ∣ n) (y : σ → ZMod n) :
+theorem isSingularMod_iff_castHom {n : ℕ} (h : p ∣ n) (y : σ → ZMod n) :
     Q.IsSingularMod p y ↔ ∀ j, ZMod.castHom h (ZMod p) (aeval y (pderiv j Q)) = 0 := by
   simp only [isSingularMod_iff, comp_aeval_apply_int, Function.comp_def, ZMod.castHom_apply]
 
