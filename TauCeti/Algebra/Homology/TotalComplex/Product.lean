@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Opposite
+public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.TotalComplexSymmetry
 public import Mathlib.CategoryTheory.Limits.Shapes.Countable
 public import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
@@ -46,6 +47,8 @@ the total complex of this bicomplex for the shape `c₁₂.symm`. Its signs are 
   and the extensionality lemma `HomologicalComplex₂.totalProduct.hom_ext`.
 * `HomologicalComplex₂.totalProduct_d_πTotalProduct`: the components of its differential.
 * `HomologicalComplex₂.totalProductFunctor`: the product total complex as an additive functor.
+* `HomologicalComplex₂.totalProductShortComplexSplitting`: product totalisation takes a splitting
+  in each bidegree to a splitting in each total degree.
 * `HomologicalComplex₂.totalProductFlipIso`: the isomorphism between the product total complexes
   of a bicomplex and of its flip, given by the signs of a `TotalComplexShapeSymmetry`.
 * `HomologicalComplex₂.hasTotal_of_hasCountableCoproducts`,
@@ -580,5 +583,38 @@ lemma totalFlipIso_hom_totalToTotalProduct :
         (fun h ↦ hpq (by simp_all)), smul_zero, smul_zero]
 
 end TensorSigns
+
+end HomologicalComplex₂
+
+namespace HomologicalComplex₂
+
+section ShortComplex
+
+variable {C : Type*} [Category* C] [Preadditive C] {I₁ I₂ I : Type*}
+  {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂} (c : ComplexShape I) [DecidableEq I]
+  [TotalComplexShape c₁.symm c₂.symm c.symm] (S : ShortComplex (HomologicalComplex₂ C c₁ c₂))
+  [S.X₁.HasTotalProduct c] [S.X₂.HasTotalProduct c] [S.X₃.HasTotalProduct c]
+
+/-- The short complex obtained by taking product total complexes. -/
+noncomputable abbrev totalProductShortComplex : ShortComplex (HomologicalComplex C c) :=
+  ShortComplex.mk (totalProduct.map S.f c) (totalProduct.map S.g c) (by
+    rw [← totalProduct.map_comp, S.zero, totalProduct.map_zero])
+
+/-- Product totalisation takes a splitting at each bidegree to a splitting in each total degree. -/
+noncomputable def totalProductShortComplexSplitting
+    (σ : ∀ i j, ((S.map (HomologicalComplex.eval _ c₁ i)).map
+      (HomologicalComplex.eval C c₂ j)).Splitting) (n : I) :
+    ((totalProductShortComplex c S).map (HomologicalComplex.eval C c n)).Splitting where
+  r := totalProductLift fun i j h ↦ S.X₂.πTotalProduct c i j n h ≫ (σ i j).r
+  s := totalProductLift fun i j h ↦ S.X₃.πTotalProduct c i j n h ≫ (σ i j).s
+  f_r := totalProduct.hom_ext fun i j h ↦ by
+    simpa using S.X₁.πTotalProduct c i j n h ≫= (σ i j).f_r
+  s_g := totalProduct.hom_ext fun i j h ↦ by
+    simpa using S.X₃.πTotalProduct c i j n h ≫= (σ i j).s_g
+  id := totalProduct.hom_ext fun i j h ↦ by
+    simpa [Preadditive.add_comp, Preadditive.comp_add] using
+      S.X₂.πTotalProduct c i j n h ≫= (σ i j).id
+
+end ShortComplex
 
 end HomologicalComplex₂
