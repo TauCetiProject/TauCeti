@@ -130,8 +130,9 @@ Dirac operator at `y` is `2 (K₂ + i K₃) c(e₀) u₀ + 2 (N₂ + i N₃) c(e
 minus `ω / 8` pairs with `e₀ ∧ e₁`, `e₀ ∧ e₂`, `e₀ ∧ e₃` to `N₁`, `-K₀`, `-K₁`, where
 `K = E⁻¹ (2 ∂bar σ)` at `z(y)` and `N = normalBaseCoupling (D_w Η)`
 (`flatDirac_familyNormalModel_normalizedVortex_eq`,
-`inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one` and its companions). So the
-corrected family solves the flat equations at `y` exactly when `K` and `N₁, N₂, N₃` vanish there
+`inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_zero_one` and its
+companions). So the corrected family solves the flat equations at `y` exactly when `K` and
+`N₁, N₂, N₃` vanish there
 (`flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eventuallyEq_gaugeVelocityCorrection`). When
 `∂bar σ = 0` at `w(y)` only `N` remains
 (`flatDirac_eq_zero_and_flatCurvature_eq_iff_of_dbar_eq_zero`): it involves the base derivative of
@@ -190,8 +191,9 @@ correction cut off in the normal direction as well.
   namespace `TauCeti.SeibergWitten`: the same holds at a point for every paired family whose slice
   agrees with the correction near that point.
 * `flatDirac_familyNormalModel_normalizedVortex_eq`,
-  `inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one` and its companions, in the
-  namespace `TauCeti.SeibergWitten`: the flat equations along the corrected moving vortices.
+  `inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_zero_one` and its
+  companions, in the namespace `TauCeti.SeibergWitten`: the flat equations along the corrected
+  moving vortices.
 * `flatDirac_eq_zero_and_flatCurvature_eq_iff_of_eventuallyEq_gaugeVelocityCorrection` and
   `flatDirac_eq_zero_and_flatCurvature_eq_iff_of_dbar_eq_zero`, in the namespace
   `TauCeti.SeibergWitten`: the corrected moving vortices solve the flat equations at a point
@@ -1096,7 +1098,7 @@ normalized vortices `Φ (w', z) = y_{σ w'} (z)` with a paired family `Η`, diff
 `(w(y), z(y))`, whose slice over `w = w(y)` agrees near `z(y)` with that of the gauge-velocity
 correction, the curvature side of the flat limiting equations on the pullback of `(Φ, Η)` minus
 `ω / 8` pairs with `e₀ ∧ e₁` at `y` to the component `N₁` of `N = normalBaseCoupling (D_w Η)`. -/
-theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_one
+theorem inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_zero_one
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
@@ -1122,7 +1124,7 @@ normalized vortices `Φ (w', z) = y_{σ w'} (z)` with a paired family `Η`, diff
 correction, the curvature side of the flat limiting equations on the pullback of `(Φ, Η)` minus
 `ω / 8` pairs with `e₀ ∧ e₂` at `y` to minus the component `K₀` of the kernel field
 `K = E⁻¹ (∂_s σ + i ∂_t σ)` at `z(y)`. -/
-theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_two
+theorem inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_zero_two
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
@@ -1151,7 +1153,7 @@ normalized vortices `Φ (w', z) = y_{σ w'} (z)` with a paired family `Η`, diff
 correction, the curvature side of the flat limiting equations on the pullback of `(Φ, Η)` minus
 `ω / 8` pairs with `e₀ ∧ e₃` at `y` to minus the component `K₁` of the kernel field
 `K = E⁻¹ (∂_s σ + i ∂_t σ)` at `z(y)`. -/
-theorem inner_flatCurvature_sub_familyNormalModel_normalizedVortex_zero_three
+theorem inner_flatCurvature_familyNormalModel_normalizedVortex_sub_kahlerForm_zero_three
     (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hu₀₁ : ‖u₀‖ = 1)
     (hσ : DifferentiableAt ℝ σ (baseCoord e y))
     (hΗ : DifferentiableAt ℝ Η (baseCoord e y, normalCoord e y))
