@@ -20,12 +20,14 @@ Let `A : Matrix n n R` be a state matrix and `b : n → R` an input vector over 
 `q ⬝ᵥ A ^ (N - 1) b = 1`. Ackermann's formula says that for every monic `χ` of degree `N` the
 row `f = -(q ᵥ* χ(A))` gives `charpoly (A + vecMulVec b f) = χ`.
 
-The proof needs no inverse. For every row `f`, the rows `q ᵥ* (A + vecMulVec b f) ^ j` and
-`q ᵥ* A ^ j` agree for `j < N`, and differ by `f` for `j = N`. So for a polynomial `p` of degree
-at most `N`, the row `q ᵥ* p(A + vecMulVec b f)` is `q ᵥ* p(A) + p.coeff N • f`. The rows
-`q ᵥ* A ^ j`, `j < N`, are linearly independent: a nonzero `p` of degree less than `N` has
-`q ⬝ᵥ (p(A) A ^ (N - 1 - deg p) b)` equal to the leading coefficient of `p`. With the
-Cayley-Hamilton theorem this identifies the characteristic polynomial.
+The proof needs no inverse. Under this hypothesis on `q`, for every row `f`, the rows
+`q ᵥ* (A + vecMulVec b f) ^ j` and `q ᵥ* A ^ j` agree for `j < N`, and differ by `f` for `j = N`.
+So for a polynomial `p` of degree at most `N`, the row `q ᵥ* p(A + vecMulVec b f)` is
+`q ᵥ* p(A) + p.coeff N • f`. The rows `q ᵥ* A ^ j`, `j < N`, are linearly independent: a
+nonzero `p` of degree less than `N` has `q ⬝ᵥ (p(A) A ^ (N - 1 - deg p) b)` equal to the
+leading coefficient of `p`. With the Cayley-Hamilton theorem this identifies the characteristic
+polynomial. These comparison lemmas hold over a commutative semiring; the statements about
+characteristic polynomials and controllability are over a commutative ring.
 
 When the pair `(A, b)` is controllable, the vectors `A ^ j b`, `j < N`, form a basis of `n → R`,
 and the last vector of the dual basis is such a `q`. This gives single-input pole placement: every
@@ -35,8 +37,8 @@ one row `f`.
 ## Main statements
 
 * `Matrix.vecMul_aeval_add_vecMulVec`: `q ᵥ* p(A + vecMulVec b f)` in terms of `q ᵥ* p(A)`.
-* `Matrix.eq_zero_of_vecMul_aeval_eq_zero`: the rows `q ᵥ* A ^ j`, `j ≤ d`, are linearly
-  independent.
+* `Matrix.eq_zero_of_vecMul_aeval_eq_zero`: if `q ⬝ᵥ A ^ i b = 0` for `i < d` and
+  `q ⬝ᵥ A ^ d b` is right regular, the rows `q ᵥ* A ^ j`, `j ≤ d`, are linearly independent.
 * `Matrix.charpoly_add_vecMulVec_neg_vecMul_aeval`: Ackermann's formula.
 * `Matrix.charpoly_add_vecMulVec_eq_iff`: under the same hypothesis on `q`, the row
   `-(q ᵥ* χ(A))` is the only row that gives the characteristic polynomial `χ`.
@@ -59,8 +61,11 @@ open Polynomial Module
 
 namespace Matrix
 
-variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
-  {A : Matrix n n R} {b q f : n → R}
+variable {R : Type*} {n : Type*} [Fintype n] [DecidableEq n]
+
+section CommSemiring
+
+variable [CommSemiring R] {A : Matrix n n R} {b q f : n → R}
 
 /-- One step of the comparison of `q ᵥ* (A + vecMulVec b f) ^ j` with `q ᵥ* A ^ j`. -/
 private theorem vecMul_add_vecMulVec_pow_succ_of_eq {j : ℕ}
@@ -126,6 +131,12 @@ theorem eq_zero_of_vecMul_aeval_eq_zero {d : ℕ} (h : ∀ i < d, q ⬝ᵥ (A ^ 
     at hpair
   exact hp0 (leadingCoeff_eq_zero.1 (hd.mul_right_eq_zero_iff.1 hpair.symm))
 
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R] {A : Matrix n n R} {b q f : n → R}
+
 /-- The hypothesis of Ackermann's formula on `q`, for a nonempty state space, in the form that
 the lemmas above use. -/
 private theorem exists_card_eq_succ_of_dotProduct_pow_mulVec_eq [Nonempty n]
@@ -189,6 +200,7 @@ theorem reachableSubspace_replicateCol (A : Matrix n n R) (b : n → R) :
   rw [← replicateCol_mulVec, range_mulVecLin]
   congr 1
   ext x
+  -- The column `(replicateCol Unit w).col ()` is `w` by definition of `col` and `replicateCol`.
   exact ⟨fun ⟨_, hy⟩ => hy.symm, fun hx => ⟨(), hx.symm⟩⟩
 
 /-- A controllable single-input pair `(A, b)` has a row `q` with `q ⬝ᵥ A ^ j b = 0` for
@@ -227,5 +239,7 @@ theorem existsUnique_charpoly_add_vecMulVec (A : Matrix n n R) (b : n → R)
   obtain ⟨q, hq⟩ := hc.exists_dotProduct_pow_mulVec_eq
   exact ⟨_, (charpoly_add_vecMulVec_eq_iff hq hχ hdeg).2 rfl,
     fun f hf => (charpoly_add_vecMulVec_eq_iff hq hχ hdeg).1 hf⟩
+
+end CommRing
 
 end Matrix
