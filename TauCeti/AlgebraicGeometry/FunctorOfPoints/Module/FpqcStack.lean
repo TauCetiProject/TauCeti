@@ -186,7 +186,9 @@ private lemma fpqcTopology_le_basicPrecoverage :
     rintro _ _ ⟨i⟩
     rw [Sieve.pullback_apply, ← op_comp, hgπ]
     exact hS i
-  · exact Function.bijective_id
+  · -- The product of the evaluations `Pi.evalAlgHom` is the identity of `∀ i, Bᵢ`, by
+    -- definition of `RingHom.pi`.
+    exact Function.bijective_id
 
 /-- **Fpqc descent of modules.** The module pseudofunctor on the affine test category
 `(CommAlgCat R)ᵒᵖ` is a stack for the algebraic fpqc topology: along every fpqc covering, modules

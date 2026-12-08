@@ -53,6 +53,8 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piRightHom_bijective_of_finitePresentation`: tensoring with a finitely presented
   module commutes with arbitrary products.
 * `TensorProduct.piLeft_tmul`: the image of a pure tensor under `TensorProduct.piLeft`.
+* `TensorProduct.equivPiOfBijective`: an isomorphism `R ≃ ∀ i, M i`, `r ↦ (r • b i)ᵢ`, onto a
+  finite product splits every `R`-module `N` as `∀ i, M i ⊗[R] N`, via `n ↦ (b i ⊗ n)ᵢ`.
 * `TensorProduct.piRightHom_injective`: tensoring with a projective module maps injectively into
   an arbitrary product of tensor products.
 * `TensorProduct.piScalarRight_one_tmul`: `1 ⊗ x` corresponds to `algebraMap R N ∘ x`.
@@ -104,6 +106,37 @@ variable [CommSemiring R] [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 theorem piLeft_tmul [Fintype ι] [DecidableEq ι] (x : ∀ i, M i) (n : N) :
     piLeft R N M (x ⊗ₜ n) = fun i ↦ x i ⊗ₜ n :=
   rfl
+
+variable (N) in
+/-- If `r ↦ (r • b i)ᵢ` is a bijection from `R` onto the finite product `∀ i, M i` (for instance
+`R → ∀ i, Bᵢ` with `b i = 1` for a decomposition of `R` as a finite product of rings `Bᵢ`), then
+every `R`-module `N` splits as `∀ i, M i ⊗[R] N`, via `n ↦ (b i ⊗ n)ᵢ`
+(`TensorProduct.equivPiOfBijective_apply`). It is the composite of `N ≃ R ⊗[R] N`, the
+isomorphism `R ≃ ∀ i, M i` and `TensorProduct.piLeft`. -/
+noncomputable def equivPiOfBijective [Finite ι] (b : ∀ i, M i)
+    (hb : Function.Bijective fun (r : R) i ↦ r • b i) : N ≃ₗ[R] ∀ i, M i ⊗[R] N :=
+  letI := Fintype.ofFinite ι
+  open scoped Classical in
+  (TensorProduct.lid R N).symm ≪≫ₗ
+    (LinearEquiv.ofBijective (LinearMap.pi fun i ↦ LinearMap.toSpanSingleton R (M i) (b i))
+      (by
+        have h : (fun (r : R) i ↦ r • b i) =
+            ⇑(LinearMap.pi fun i ↦ LinearMap.toSpanSingleton R (M i) (b i)) :=
+          funext fun r ↦ funext fun i ↦ (LinearMap.toSpanSingleton_apply R (M i) (b i) r).symm
+        exact h ▸ hb)).rTensor N ≪≫ₗ
+    piLeft R N M
+
+/-- Each component of `TensorProduct.equivPiOfBijective` sends `n` to `b i ⊗ₜ n`. -/
+@[simp]
+theorem equivPiOfBijective_apply [Finite ι] (b : ∀ i, M i)
+    (hb : Function.Bijective fun (r : R) i ↦ r • b i) (n : N) (i : ι) :
+    equivPiOfBijective N b hb n i = b i ⊗ₜ n := by
+  let := Fintype.ofFinite ι
+  classical
+  rw [equivPiOfBijective, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    TensorProduct.lid_symm_apply, LinearEquiv.rTensor_tmul, piLeft_tmul,
+    LinearEquiv.ofBijective_apply]
+  simp only [LinearMap.pi_apply, LinearMap.toSpanSingleton_apply, one_smul]
 
 /-- The comparison map `N ⊗[R] (∀ i, M i) → ∀ i, N ⊗[R] M i` is natural in `N`. -/
 theorem piRightHom_comp_rTensor (f : N →ₗ[R] N') :
