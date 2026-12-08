@@ -55,19 +55,18 @@ abbrev proj : (ℝ × ℝ) × ℝ →L[ℝ] ℝ × ℝ :=
   ContinuousLinearMap.fst ℝ (ℝ × ℝ) ℝ
 
 /-- The projection `(x, y, z) ↦ (x, y)` is surjective. -/
-theorem surjective_proj : Surjective proj :=
+theorem proj_surjective : Surjective proj :=
   fun b ↦ ⟨(b, 0), rfl⟩
 
 /-- The projection `(x, y, z) ↦ (x, y)` is a smooth submersion. -/
 theorem isSubmersion_proj : IsSubmersion 𝓘(ℝ, (ℝ × ℝ) × ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ proj :=
-  ContinuousLinearMap.isSubmersion_of_surjective surjective_proj (by simp)
+  ContinuousLinearMap.isSubmersion_of_surjective proj_surjective (by simp)
 
 /-- **The vertical vectors of `p` are the multiples of `∂_z`**: the kernel of the derivative of
 `p` at every point is the line `ℝ ∂_z`. -/
 theorem mem_ker_mfderiv_proj_iff (x : (ℝ × ℝ) × ℝ) (v : TangentSpace 𝓘(ℝ, (ℝ × ℝ) × ℝ) x) :
     v ∈ (mfderiv 𝓘(ℝ, (ℝ × ℝ) × ℝ) 𝓘(ℝ, ℝ × ℝ) proj x).ker ↔ ∃ c : ℝ, v = ((0, 0), c) := by
-  rw [LinearMap.mem_ker, proj.mfderiv_eq]
-  change v.1 = 0 ↔ _
+  rw [LinearMap.mem_ker, proj.mfderiv_eq, ContinuousLinearMap.coe_fst']
   exact ⟨fun hv ↦ ⟨v.2, Prod.ext hv rfl⟩, by rintro ⟨c, rfl⟩; rfl⟩
 
 /-! ### The form `dx ∧ dy` on `ℝ³` -/
@@ -81,6 +80,8 @@ theorem eval₂_dxWedgeDy (x : (ℝ × ℝ) × ℝ) (v w : TangentSpace 𝓘(ℝ
     dxWedgeDy.eval₂ x v w = v.1.1 * w.1.2 - v.1.2 * w.1.1 := by
   rw [dxWedgeDy, SmoothForm.eval₂_mpullback, proj.mfderiv_eq,
     eval₂_constSmooth_stdSymplecticForm]
+  -- `ContinuousLinearMap.coe_fst'` does not fire here: `proj` is applied as a map of tangent
+  -- spaces, which are `(ℝ × ℝ) × ℝ` and `ℝ × ℝ` only by definition of `TangentSpace`.
   rfl
 
 /-- **`dx ∧ dy` is basic for `p`**, being a pullback along it. -/
@@ -91,13 +92,13 @@ theorem isBasic_dxWedgeDy :
 
 /-- **`dx ∧ dy` descends to the area form of the plane.** -/
 theorem descendedForm_dxWedgeDy :
-    SmoothForm.descendedForm isSubmersion_proj surjective_proj dxWedgeDy isBasic_dxWedgeDy =
+    SmoothForm.descendedForm isSubmersion_proj proj_surjective dxWedgeDy isBasic_dxWedgeDy =
       (stdSymplecticForm (V := ℝ)).constSmooth :=
   (SmoothForm.eq_descendedForm_iff.mpr rfl).symm
 
 /-- **The descent of `dx ∧ dy` is symplectic.** -/
 theorem isSymplectic_descendedForm_dxWedgeDy :
-    SmoothTwoForm.IsSymplectic (SmoothForm.descendedForm isSubmersion_proj surjective_proj
+    SmoothTwoForm.IsSymplectic (SmoothForm.descendedForm isSubmersion_proj proj_surjective
       dxWedgeDy isBasic_dxWedgeDy) := by
   rw [descendedForm_dxWedgeDy]
   exact SymplecticForm.isSymplectic_constSmooth _
@@ -107,7 +108,7 @@ theorem ker_bilinFormAt_dxWedgeDy (x : (ℝ × ℝ) × ℝ) :
     LinearMap.ker (dxWedgeDy.bilinFormAt x) =
       (mfderiv 𝓘(ℝ, (ℝ × ℝ) × ℝ) 𝓘(ℝ, ℝ × ℝ) proj x).ker :=
   (SmoothTwoForm.isNondegenerate_descendedForm_iff (hf := isSubmersion_proj)
-    (hsurj := surjective_proj) (hσ := isBasic_dxWedgeDy)).mp
+    (hsurj := proj_surjective) (hσ := isBasic_dxWedgeDy)).mp
     isSymplectic_descendedForm_dxWedgeDy.isNondegenerate x
 
 /-! ### The form `z dx ∧ dy` on `ℝ³` -/
@@ -115,6 +116,11 @@ theorem ker_bilinFormAt_dxWedgeDy (x : (ℝ × ℝ) × ℝ) :
 /-- The height function `(x, y, z) ↦ z` on `ℝ³`. -/
 def height : C^∞⟮𝓘(ℝ, (ℝ × ℝ) × ℝ), (ℝ × ℝ) × ℝ; ℝ⟯ :=
   ⟨fun x ↦ x.2, (ContinuousLinearMap.snd ℝ (ℝ × ℝ) ℝ).contMDiff⟩
+
+/-- The height function evaluates as `(x, y, z) ↦ z`. -/
+@[simp]
+theorem height_apply (x : (ℝ × ℝ) × ℝ) : height x = x.2 :=
+  (rfl)
 
 /-- The two-form `z dx ∧ dy` on `ℝ³`. -/
 def zDxWedgeDy : SmoothTwoForm 𝓘(ℝ, (ℝ × ℝ) × ℝ) ((ℝ × ℝ) × ℝ) :=
@@ -125,8 +131,7 @@ theorem eval₂_zDxWedgeDy (x : (ℝ × ℝ) × ℝ) (v w : TangentSpace 𝓘(�
     zDxWedgeDy.eval₂ x v w = x.2 * (v.1.1 * w.1.2 - v.1.2 * w.1.1) := by
   rw [SmoothBundleForm.eval₂_apply, zDxWedgeDy, SmoothForm.coe_funSMulₗ]
   simp only [smul_apply, smul_eq_mul]
-  rw [← SmoothBundleForm.eval₂_apply, eval₂_dxWedgeDy]
-  rfl
+  rw [← SmoothBundleForm.eval₂_apply, eval₂_dxWedgeDy, height_apply]
 
 /-- **Every vertical vector, in particular `∂_z`, lies in the kernel of `z dx ∧ dy`**, at every
 point. -/
@@ -160,14 +165,14 @@ theorem not_isBasic_zDxWedgeDy :
     ((RoughForm.isBasic_iff.mp h (x := ((0, 0), 0)) (y := ((0, 0), 1)) rfl _ _ fun i ↦ ?_).trans
       (SmoothBundleForm.eval₂_apply _ _ _ _).symm)
   rw [proj.mfderiv_eq, proj.mfderiv_eq]
-  rfl
+  exact (tangentSpaceCast_self _).symm
 
 /-- **`z dx ∧ dy` descends to no form on `ℝ²`**: it is the pullback along `p` of no smooth
 two-form. -/
 theorem not_exists_mpullback_eq_zDxWedgeDy :
     ¬ ∃ β : SmoothTwoForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ),
       SmoothForm.mpullback proj isSubmersion_proj.contMDiff β = zDxWedgeDy := by
-  rw [isSubmersion_proj.exists_smoothForm_mpullback_eq_iff surjective_proj]
+  rw [isSubmersion_proj.exists_smoothForm_mpullback_eq_iff proj_surjective]
   exact not_isBasic_zDxWedgeDy
 
 /-- **`z dx ∧ dy` is not closed.** Along `p`, whose fibres are lines, a closed two-form whose kernel
