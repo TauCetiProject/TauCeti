@@ -63,7 +63,9 @@ theorem isBalanced_iff {q : S → S → ℝ≥0∞} {π : S → ℝ≥0∞} :
 
 omit [DecidableEq S] in
 /-- The **reversed rates** of `q` with respect to the weights `π`:
-`reverseRate q π j k = π k * q k j / π j`. -/
+`reverseRate q π j k = π k * q k j / π j`. The rates are the reversed jump rates only where
+`π j ≠ 0` and `π j ≠ ⊤`: by the conventions of `ℝ≥0∞`, the rate is `0` when `π j = ⊤`, and
+`⊤` when `π j = 0` and `π k * q k j ≠ 0`. -/
 noncomputable def reverseRate (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) : S → S → ℝ≥0∞ :=
   fun j k ↦ π k * q k j / π j
 
