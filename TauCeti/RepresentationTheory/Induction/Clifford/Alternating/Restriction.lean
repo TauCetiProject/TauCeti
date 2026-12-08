@@ -228,9 +228,11 @@ private theorem alternatingCoindEquivProd_intertwines
       simp [MulAut.conjNormal_apply, mul_assoc]
     -- Move the odd representative to the right; its conjugation inverts the character.
     simp only [Representation.coe_coind_apply, Representation.ofLinearCharacter_apply]
-    rw [hmul, f.property, Representation.ofLinearCharacter_apply,
-      χ.map_conjNormal_alternatingGroup_eq_inv hs]
-    rfl
+    rw [hmul]
+    have h := f.property (MulAut.conjNormal s g) s
+    rw [Representation.ofLinearCharacter_apply,
+      χ.map_conjNormal_alternatingGroup_eq_inv hs] at h
+    exact h
 
 end Coind
 
