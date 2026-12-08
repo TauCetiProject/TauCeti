@@ -42,7 +42,7 @@ These are the inputs to the oddness of two-dimensional Galois representations.
   `TauCeti.GaloisRep.IsComplexConjugation.orderOf_eq_two`: a complex conjugation is an involution
   of order exactly two.
 * `TauCeti.GaloisRep.IsComplexConjugation.inv_mul_mul`: the conjugate `σ⁻¹ c σ` of a complex
-  conjugation at `v` is one.
+  conjugation at `v` is again a complex conjugation at `v`.
 * `TauCeti.GaloisRep.IsComplexConjugation.isComplexConjugation_iff_isConj`: the complex
   conjugations at `v` are exactly the conjugates of any one of them.
 * `TauCeti.GaloisRep.IsComplexConjugation.localCyclotomicCharacter_eq_neg_one`: `χ_ℓ(c) = -1`.
