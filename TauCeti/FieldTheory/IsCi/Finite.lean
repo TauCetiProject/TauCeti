@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.IsCi.Basic
 import Mathlib.FieldTheory.ChevalleyWarning
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Finite fields are `C₁`
@@ -46,8 +47,8 @@ theorem isCi_one_of_finite : IsCi 1 K := by
     (f := f) (hf.totalDegree_le.trans_lt (by simpa using hN))
   -- The origin is a zero, so the zero set has at least `ringChar K ≥ 2` elements.
   let z : {x : Fin N → K // eval x f = 0} := ⟨0, by
-    rw [eval_zero, constantCoeff_eq]
-    exact hf.coeff_eq_zero (by simpa using hd.ne)⟩
+    rw [eval_zero]
+    exact hf.constantCoeff_eq_zero hd.ne'⟩
   have hcard : 1 < Fintype.card {x : Fin N → K // eval x f = 0} :=
     hp.trans (Nat.le_of_dvd (Fintype.card_pos_iff.mpr ⟨z⟩) hdvd)
   obtain ⟨x, hx⟩ := Fintype.exists_ne_of_one_lt_card hcard z

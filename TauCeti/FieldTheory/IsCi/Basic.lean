@@ -79,7 +79,7 @@ theorem IsCi.mono (hF : IsCi i F) (hij : i ≤ j) : IsCi j F :=
 theorem isCi_zero_of_isAlgClosed [IsAlgClosed F] : IsCi 0 F := by
   intro N d f hd hf hN
   obtain ⟨x, hx0, hx⟩ := exists_ne_zero_forall_aeval_eq_zero (K := F) (s := {f})
-    (by simpa using hN) (by simpa [constantCoeff_eq] using hf.coeff_eq_zero (by simpa using hd.ne))
+    (by simpa using hN) (by simpa using hf.constantCoeff_eq_zero hd.ne')
   exact ⟨x, hx0, by simpa [aeval_eq_eval] using hx f (Finset.mem_singleton_self f)⟩
 
 /-- A `C₀` field is algebraically closed. -/
