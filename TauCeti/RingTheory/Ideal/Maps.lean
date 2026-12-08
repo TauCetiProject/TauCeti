@@ -21,7 +21,9 @@ commutes with finite products of ideals. Pulling back along a ring homomorphism 
 pushing forward along the inverse, products and powers of ideals commute with pullback along a ring
 equivalence, a homomorphism of possibly noncommutative rings carrying `I` into `J` carries each
 power of `I` into the same power of `J`, the powers of the image of an ideal along a surjective
-homomorphism of possibly noncommutative rings lie in the image of its powers, and extension along a
+homomorphism of possibly noncommutative rings lie in the image of its powers, along a surjective
+homomorphism of commutative rings the preimage of a power of an ideal is the power of its preimage
+plus the kernel, and extension along a
 bijective ring homomorphism preserves and reflects primality. An endomorphism congruent to a power
 map modulo a radical ideal, such as a Frobenius lift, pulls that ideal back to itself, and a ring
 automorphism that does not fix an ideal moves some element modulo it. Extension
@@ -241,6 +243,13 @@ theorem pow_map_le_map_pow_of_surjective {R S F : Type*} [Semiring R] [Semiring 
     obtain ⟨b, hb, rfl⟩ := (mem_map_iff_of_surjective f hf).mp hs
     rw [← map_mul, Submodule.pow_succ]
     exact mem_map_of_mem f (mul_mem_mul ha hb)
+
+/-- Along a surjective homomorphism of commutative rings, the preimage of a power of an ideal is
+the same power of its preimage, enlarged by the kernel. -/
+theorem comap_pow_of_surjective {R S F : Type*} [CommRing R] [CommRing S] [FunLike F R S]
+    [RingHomClass F R S] {f : F} (hf : Function.Surjective f) (J : Ideal S) (n : ℕ) :
+    (J ^ n).comap f = J.comap f ^ n ⊔ RingHom.ker f := by
+  rw [← comap_map_of_surjective' f hf, Ideal.map_pow, map_comap_of_surjective f hf]
 
 /-- A ring endomorphism `φ` that is congruent modulo a radical ideal `P` to a power map
 `a ↦ a ^ q` with `q ≠ 0`, as a Frobenius lift is, has `φ⁻¹ P = P`. -/
