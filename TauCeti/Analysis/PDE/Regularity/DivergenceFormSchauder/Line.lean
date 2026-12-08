@@ -11,6 +11,7 @@ import TauCeti.Analysis.PDE.IntervalDomain
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.Topology.MetricSpace.Holder
 
@@ -419,7 +420,9 @@ theorem
   refine ⟨C * (c + 1), by positivity, ?_⟩
   intro Omega u a G f Ka KG x₀ r Mu h haK hGK hM hf hu hMu hr hball
   obtain ⟨hH, hsup⟩ := hmain h haK hGK hM hf hu hr hball
-  obtain ⟨hMu0, hU⟩ := rpow_neg_mul_sqrt_setIntegral_le (n := 0) hr hball hMu
+  have hMu0 : 0 ≤ Mu :=
+    nonneg_of_ae_restrict_abs_le (measure_ball_pos volume x₀ (by positivity)).ne' hMu
+  have hU := rpow_neg_mul_sqrt_setIntegral_le (n := 0) hr hball hMu
   -- The scaled `L²` term is at most `c M_u`; `Fin (0 + 1)` in `hU` reduces to `Fin 1`.
   have hU' : r ^ (-(1 / 2 : ℝ)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) ≤ c * Mu := by
     simpa only [c, Nat.cast_zero, zero_add] using hU

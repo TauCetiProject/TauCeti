@@ -707,7 +707,7 @@ theorem rpow_neg_mul_sqrt_setIntegral_le {Omega : Opens (EuclideanSpace ℝ (Fin
     {u : W1p volume Omega 2} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {r Mu : ℝ} (hr : 0 < r)
     (hball : ball x₀ (2 * r) ⊆ Omega)
     (hMu : ∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), |W1p.value u x| ≤ Mu) :
-    0 ≤ Mu ∧ r ^ (-(((n : ℝ) + 1) / 2)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) ≤
+    r ^ (-(((n : ℝ) + 1) / 2)) * √(∫ x in ball x₀ (2 * r), W1p.value u x ^ 2) ≤
       2 ^ (((n : ℝ) + 1) / 2) *
         √(volume.real (ball (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) * Mu := by
   have hr2 : (0 : ℝ) < 2 * r := by positivity
@@ -726,7 +726,7 @@ theorem rpow_neg_mul_sqrt_setIntegral_le {Omega : Opens (EuclideanSpace ℝ (Fin
       _ = _ := by rw [Real.sqrt_mul measureReal_nonneg, Real.sqrt_sq hMu0]
   rw [Measure.sqrt_addHaar_real_ball volume x₀ hr2, finrank_euclideanSpace_fin] at hsq
   push_cast at hsq
-  refine ⟨hMu0, (mul_le_mul_of_nonneg_left hsq (by positivity)).trans_eq ?_⟩
+  refine (mul_le_mul_of_nonneg_left hsq (by positivity)).trans_eq ?_
   have h1 : r ^ (-(((n : ℝ) + 1) / 2)) * r ^ (((n : ℝ) + 1) / 2) = 1 := by
     rw [← Real.rpow_add hr, neg_add_cancel, Real.rpow_zero]
   rw [Real.mul_rpow zero_le_two hr.le]
@@ -787,7 +787,9 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_
   refine ⟨C * (c + 1), by positivity, ?_⟩
   intro Omega u a G f Ka KG x₀ r Mu h haK hGK hM hf hu hMu hr hball
   obtain ⟨hH, hsup⟩ := hmain h haK hGK hM hf hu hr hball
-  obtain ⟨hMu0, hU⟩ := rpow_neg_mul_sqrt_setIntegral_le (n := n) hr hball hMu
+  have hMu0 : 0 ≤ Mu :=
+    nonneg_of_ae_restrict_abs_le (measure_ball_pos volume x₀ (by positivity)).ne' hMu
+  have hU := rpow_neg_mul_sqrt_setIntegral_le (n := n) hr hball hMu
   rw [← hc] at hU
   have h₂ : 0 ≤ r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
       (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal := by positivity
