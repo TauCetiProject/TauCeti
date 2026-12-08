@@ -301,8 +301,9 @@ theorem hasLaplace_logSummatory {a : ℕ → ℂ} {s F : ℂ}
   rw [h, ← hF.LSeries_eq]
   exact hF.LSeriesSummable.hasLaplace_summatory_comp_exp hs
 
-/-- For real coefficients, the Laplace transform of the complex-valued coercion of
-`logSummatory c` is the Dirichlet series sum divided by `s` when `0 < s.re`. -/
+/-- If the Dirichlet series of the real coefficients `c` sums to `F` at `s` with `0 < s.re`,
+the ordinary Laplace transform of the complex-valued coercion of `logSummatory c` at `s`
+is `F / s`. -/
 theorem hasLaplace_logSummatory_ofReal {c : ℕ → ℝ} {s F : ℂ}
     (hs : 0 < s.re) (hF : LSeriesHasSum (fun n ↦ (c n : ℂ)) s F) :
     HasLaplace (fun t ↦ Complex.ofReal (logSummatory c t)) s (F / s) := by
