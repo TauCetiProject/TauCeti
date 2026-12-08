@@ -389,17 +389,6 @@ private theorem sum_sign_smul_prod_weight_eq_zero [CommRing R] [Fintype ι] [Lin
       exact ofSigmaFamily_toSigmaFamily x hG
     exact key _ _ hback
 
-open Classical in
-/-- With finitely many families of paths, `disjointWeight` is the finite sum over the
-vertex-disjoint ones. -/
-private theorem disjointWeight_eq_sum_filter [AddCommMonoid R] [CommMonoid R] [Fintype ι]
-    (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) [Fintype (∀ k, Path (a k) (b k))] :
-    disjointWeight w a b =
-      ∑ P : ∀ k, Path (a k) (b k) with IsVertexDisjoint P, ∏ k, (P k).weight w := by
-  rw [disjointWeight_def, finsum_eq_sum_of_fintype]
-  exact (sum_subtype _ (fun P ↦ by simp)
-    fun P : ∀ k, Path (a k) (b k) ↦ ∏ k, (P k).weight w).symm
-
 /-- The Lindström–Gessel–Viennot lemma, for a linearly ordered index type. -/
 private theorem det_pathMatrix_of_linearOrder [CommRing R] [Fintype ι] [LinearOrder ι]
     (w : ∀ {x y : V}, (x ⟶ y) → R) (a b : ι → V) [∀ i j, Finite (Path (a i) (b j))] :

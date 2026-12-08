@@ -20,8 +20,8 @@ the arrows between consecutive entries of a list of vertices builds a path with 
 A path without repeated vertices splits in at most one way through a given vertex
 (`Quiver.Path.comp_inj_of_nodup`), and its two pieces share only that vertex
 (`Quiver.Path.eq_of_mem_vertices_of_mem_vertices`). Every path through a vertex satisfying a
-predicate splits at the last such vertex
-(`Quiver.Path.exists_eq_comp_and_forall_not_of_mem_vertices`).
+predicate splits through such a vertex `v` so that no vertex of the second piece other than `v`
+satisfies the predicate (`Quiver.Path.exists_eq_comp_and_forall_not_of_mem_vertices`).
 -/
 
 public section
@@ -82,8 +82,9 @@ theorem comp_inj_of_nodup {a b c : V} {p₁ q₁ : Path a b} {p₂ q₂ : Path b
   exact (List.Nodup.getElem_inj_iff hp).1 ((key p₁ p₂ hP (by simp [← hP])).trans
     (key q₁ q₂ h.symm (by simp [h])).symm)
 
-/-- **Splitting at the last vertex with a property.** If some vertex of `p` satisfies `P`, then
-`p` splits through a vertex `v` satisfying `P` such that no vertex after `v` satisfies `P`. -/
+/-- **Splitting at a vertex with a property.** If some vertex of `p` satisfies `P`, then `p`
+splits as `p₁.comp p₂` through a vertex `v` satisfying `P` such that no vertex of `p₂` other
+than `v` satisfies `P`. -/
 theorem exists_eq_comp_and_forall_not_of_mem_vertices (P : V → Prop) {a b : V} (p : Path a b)
     (h : ∃ u ∈ p.vertices, P u) :
     ∃ (v : V) (p₁ : Path a v) (p₂ : Path v b),
