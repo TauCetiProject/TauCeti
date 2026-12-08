@@ -28,6 +28,12 @@ it is a left inverse of the Frobenius, `ψ (F m) = m`. Morphisms of linearized F
 commute with `ψ`, and on the unit module `S`, whose Frobenius is `σ`, the operator `ψ` is `r`
 itself.
 
+If `F e = a • e` for a unit `a`, for instance for a basis vector of a module free of rank one, then
+`ψ (f • e) = r (a⁻¹ * f) • e`. The unit `a⁻¹` cannot be moved outside `r`, which is not `S`-linear:
+on `S = ℚ × ℚ` with `σ = r` the coordinate swap and `a = (2, 3)`, one has `r a⁻¹ = (1/3, 1/2)`
+while `a⁻¹ * r 1 = (1/2, 1/3)`. Replacing `e` by `b • e` for a unit `b` replaces `a` by
+`σ b * a * b⁻¹`, compatibly with this formula.
+
 ## Main definitions
 
 * `TauCeti.FrobeniusModuleCat.psi`: the operator `ψ` of a linearized Frobenius module.
@@ -42,6 +48,13 @@ itself.
 * `TauCeti.FrobeniusModuleCat.psi_smul`: `ψ (σ a • x) = a • ψ x`.
 * `TauCeti.FrobeniusModuleCat.map_psi`: morphisms commute with `ψ`.
 * `TauCeti.FrobeniusModuleCat.tensorUnit_psi_apply`: on the unit module, `ψ` is `r`.
+* `TauCeti.FrobeniusModuleCat.psi_smul_of_frobenius_eq_smul`: the rank-one formula: if
+  `F e = a • e` for a unit `a`, then `ψ (f • e) = r (a⁻¹ * f) • e`.
+* `TauCeti.FrobeniusModuleCat.psi_sum_smul_of_frobenius_eq_smul`: the same formula on a family of
+  vectors on which the Frobenius is diagonal.
+* `TauCeti.FrobeniusModuleCat.frobenius_units_smul_of_frobenius_eq_smul` and
+  `LinearMap.map_inv_mul_inv_mul_eq_inv_mul_map_inv_mul`: under `e ↦ b • e` the
+  coefficient `a` becomes `a' = σ b * a * b⁻¹`, and `r (a'⁻¹ * (b⁻¹ * f)) = b⁻¹ * r (a⁻¹ * f)`.
 
 ## References
 
@@ -125,4 +138,68 @@ theorem tensorUnit_psi_apply (x : S) : (𝟙_ (FrobeniusModuleCat σ)).psi r x =
   -- stated on the carrier rather than on `S`, so `mul_one` is applied through `congrArg`.
   exact (congrArg _ (mul_one x).symm).trans (h.trans (mul_one (r x)))
 
+section RankOne
+
+/-! ### The rank-one formula
+
+If `F e = a • e` for a unit `a`, then `f • e = (a⁻¹ * f) • F e`, so `ψ (f • e) = r (a⁻¹ * f) • e`.
+On a module free of rank one on `e` this computes `ψ` completely, and on a module with a basis on
+which the Frobenius is diagonal it computes `ψ` coordinatewise. The unit `a⁻¹` stays inside `r`:
+`r` is not `S`-linear, so `r (a⁻¹ * f)` differs from `a⁻¹ * r f` in general. Changing `e` to
+`b • e` for a unit `b` changes `a` to `σ b * a * b⁻¹` and the coordinate `f` to `b⁻¹ * f`, and the
+formula transforms accordingly. -/
+
+variable {M} {e : M.carrier} {a : Sˣ}
+
+/-- **The rank-one formula for `ψ`.** If `F e = a • e` for a unit `a`, then
+`ψ (f • e) = r (a⁻¹ * f) • e`. -/
+theorem psi_smul_of_frobenius_eq_smul (he : M.frobenius e = (a : S) • e) (f : S) :
+    M.psi r (f • e) = r ((↑a⁻¹ : S) * f) • e := by
+  have h : f • e = ((↑a⁻¹ : S) * f) • M.frobenius e := by
+    rw [he, smul_smul, mul_right_comm, Units.inv_mul, one_mul]
+  -- `f • e` lies in `M` rather than in its restriction of scalars along `σ`, the source of `ψ`;
+  -- the two carry the same additive structure only up to unfolding, so the steps are chained with
+  -- `trans` as in `psi_smul_frobenius`.
+  exact (congrArg (M.psi r) h).trans (psi_smul_frobenius r M _ e)
+
+/-- **The formula for `ψ` on a diagonal frame.** If `F (e i) = a i • e i` for units `a i`, then
+`ψ (∑ i ∈ s, f i • e i) = ∑ i ∈ s, r ((a i)⁻¹ * f i) • e i`. -/
+theorem psi_sum_smul_of_frobenius_eq_smul {ι : Type*} (s : Finset ι) {e : ι → M.carrier}
+    {a : ι → Sˣ} (he : ∀ i, M.frobenius (e i) = (a i : S) • e i) (f : ι → S) :
+    M.psi r (∑ i ∈ s, f i • e i) = ∑ i ∈ s, r ((↑(a i)⁻¹ : S) * f i) • e i :=
+  (map_sum (M.psi r).hom _ s).trans
+    (Finset.sum_congr rfl fun i _ ↦ psi_smul_of_frobenius_eq_smul r (he i) (f i))
+
+/-- If `F e = a • e`, then replacing `e` by `b • e` for a unit `b` replaces the Frobenius
+coefficient `a` by `σ b * a * b⁻¹`. -/
+theorem frobenius_units_smul_of_frobenius_eq_smul (he : M.frobenius e = (a : S) • e) (b : Sˣ) :
+    M.frobenius ((b : S) • e) = (σ b * a * (↑b⁻¹ : S)) • ((b : S) • e) := by
+  rw [M.frobenius.map_smulₛₗ, he]
+  simp [smul_smul, mul_assoc]
+
+end RankOne
+
 end TauCeti.FrobeniusModuleCat
+
+namespace LinearMap
+
+variable {S : Type u} [CommRing S] {σ : S →+* S}
+  (r : (ModuleCat.restrictScalars σ).obj (ModuleCat.of S S) →ₗ[S] S)
+
+/-- **Change of basis in the rank-one formula.** Replacing `e` by `b • e` for a unit `b` replaces
+the Frobenius coefficient `a` by `a' = σ b * a * b⁻¹`
+(`TauCeti.FrobeniusModuleCat.frobenius_units_smul_of_frobenius_eq_smul`) and the coordinate `f` of
+`f • e` by `b⁻¹ * f`. The rank-one formula transforms accordingly:
+`r (a'⁻¹ * (b⁻¹ * f)) = b⁻¹ * r (a⁻¹ * f)`. -/
+theorem map_inv_mul_inv_mul_eq_inv_mul_map_inv_mul {a a' : Sˣ} (b : Sˣ)
+    (ha' : (a' : S) = σ b * a * ↑b⁻¹) (f : S) :
+    r ((↑a'⁻¹ : S) * ((↑b⁻¹ : S) * f)) = (↑b⁻¹ : S) * r ((↑a⁻¹ : S) * f) := by
+  have h : (↑a'⁻¹ : S) * ((↑b⁻¹ : S) * f) = σ (↑b⁻¹ : S) * ((↑a⁻¹ : S) * f) := by
+    rw [Units.inv_mul_eq_iff_eq_mul, ha']
+    calc (↑b⁻¹ : S) * f = (↑b⁻¹ : S) * f * (σ (↑b * ↑b⁻¹ : S) * (↑a * ↑a⁻¹ : S)) := by simp
+      _ = σ b * a * ↑b⁻¹ * (σ (↑b⁻¹ : S) * ((↑a⁻¹ : S) * f)) := by rw [map_mul]; ring
+  rw [h]
+  -- `σ c * x` is, by definition, the action of `c` on the restriction of scalars of `S` along `σ`.
+  exact r.map_smul (↑b⁻¹ : S) ((↑a⁻¹ : S) * f)
+
+end LinearMap
