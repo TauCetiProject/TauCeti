@@ -118,11 +118,18 @@ noncomputable def ofInjective (A : (Fin r → 𝕜) →ₗ[𝕜] Fin N → 𝕜)
   ⟨A ∘ Pi.basisFun 𝕜 (Fin r),
     (Pi.basisFun 𝕜 (Fin r)).linearIndependent.map' A (LinearMap.ker_eq_bot.2 hA)⟩
 
+/-- The `i`th vector of the frame of an injective linear map `A` is the image under `A` of the
+`i`th standard basis vector. -/
+@[simp]
+theorem coe_ofInjective_apply {A : (Fin r → 𝕜) →ₗ[𝕜] Fin N → 𝕜} (hA : Function.Injective A)
+    (i : Fin r) : (ofInjective A hA).val i = A (Pi.single i 1) :=
+  congrArg A (Pi.basisFun_apply 𝕜 (Fin r) i)
+
 /-- The linear combinations of the frame of an injective linear map `A` recover `A`. -/
 @[simp]
 theorem linearCombination_ofInjective {A : (Fin r → 𝕜) →ₗ[𝕜] Fin N → 𝕜}
     (hA : Function.Injective A) : Fintype.linearCombination 𝕜 (ofInjective A hA).val = A :=
-  (Pi.basisFun 𝕜 (Fin r)).ext fun i ↦ by simp [ofInjective]
+  (Pi.basisFun 𝕜 (Fin r)).ext fun i ↦ by simp
 
 end finiteFullRankFrame
 
