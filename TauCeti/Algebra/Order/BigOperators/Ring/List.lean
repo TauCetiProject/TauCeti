@@ -26,7 +26,7 @@ variable {α R : Type*}
 of consecutive pairs times the sum of the squared increments of `f` along them, with repeated
 pairs counted with multiplicity. -/
 theorem sub_sq_le_length_consecutivePairs_mul_sum
-    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] (f : α → R) {l : List α} {a b : α}
+    [Ring R] [LinearOrder R] [IsStrictOrderedRing R] (f : α → R) {l : List α} {a b : α}
     (ha : l.head? = some a) (hb : l.getLast? = some b) :
     (f b - f a) ^ 2 ≤ (l.consecutivePairs.length : R) *
       (l.consecutivePairs.map (fun e => (f e.2 - f e.1) ^ 2)).sum := by
@@ -39,7 +39,7 @@ theorem sub_sq_le_length_consecutivePairs_mul_sum
 bound their total mass times the squared endpoint difference by the sum of each weight times
 the number of transitions times the sum of squared increments along its list. -/
 theorem sum_mul_sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum
-    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {ν : List α →₀ R}
+    [Ring R] [LinearOrder R] [IsStrictOrderedRing R] {ν : List α →₀ R}
     (f : α → R) {a b : α}
     (hpaths : ∀ l ∈ ν.support, l.head? = some a ∧ l.getLast? = some b ∧ 0 ≤ ν l) :
     ν.sum (fun _ r => r) * (f b - f a) ^ 2 ≤
@@ -56,7 +56,7 @@ theorem sum_mul_sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum
 joining the same endpoints, the squared endpoint difference is bounded by the sum of each
 weight times the number of transitions times the sum of squared increments along its list. -/
 theorem sub_sq_le_finsupp_sum_length_consecutivePairs_mul_sum
-    [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {ν : List α →₀ R}
+    [Ring R] [LinearOrder R] [IsStrictOrderedRing R] {ν : List α →₀ R}
     (f : α → R) {a b : α}
     (hpaths : ∀ l ∈ ν.support, l.head? = some a ∧ l.getLast? = some b ∧ 0 ≤ ν l)
     (hmass : ν.sum (fun _ r => r) = 1) :
