@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Ring.Subring.Center
 import Mathlib.RingTheory.LittleWedderburn
 import Mathlib.Data.Fintype.Option
 import Mathlib.Data.Fintype.Pigeonhole
@@ -21,8 +22,6 @@ Then every element of `D` is central.
 
 ## Main statements
 
-* `Units.val_mem_subringCenter_iff`: a unit of `D` is central in `D` if and only if it is central
-  in `Dˣ`.
 * `TauCeti.mem_center_of_finiteIndex`: if the center of `Dˣ` has finite index in `Dˣ`, then
   every element of `D` lies in the center of `D`.
 
@@ -43,13 +42,6 @@ public section
 namespace TauCeti
 
 variable {D : Type*} [DivisionRing D]
-
-/-- A unit of the division ring `D` lies in the center of `D` if and only if it lies in the
-center of the unit group `Dˣ`. -/
-theorem _root_.Units.val_mem_subringCenter_iff {u : Dˣ} :
-    (u : D) ∈ Subring.center D ↔ u ∈ Subgroup.center Dˣ := by
-  rw [← SetLike.mem_coe, ← SetLike.mem_coe (x := u), Subring.coe_center, Subgroup.coe_center,
-    Set.center_units_eq, Set.mem_preimage]
 
 /-- If the center of the unit group `Dˣ` has finite index in `Dˣ`, then every element of the
 division ring `D` is central. -/

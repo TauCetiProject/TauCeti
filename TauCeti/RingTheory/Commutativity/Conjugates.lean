@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Commutativity.CartanBrauerHua
 public import Mathlib.GroupTheory.GroupAction.ConjAct
+import TauCeti.Algebra.Ring.Subring.Center
 import TauCeti.RingTheory.Commutativity.CenterFiniteIndex
 
 /-!
