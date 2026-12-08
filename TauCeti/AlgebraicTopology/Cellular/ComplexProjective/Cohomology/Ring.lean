@@ -8,10 +8,10 @@ module
 public import TauCeti.Algebra.Module.Equiv.SpanSingleton
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Inclusion
+public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Orientation
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coefficients
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.TopHomology
-public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
+public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Divisible
 
 /-!
 # The cohomology ring of complex projective space
@@ -45,8 +45,9 @@ the products.
   (`TauCeti.ComplexProjectiveSpace.isIso_singularCohomologyMap_inclusion`). It is a ring
   homomorphism, so it carries the powers of a generator of `H²(CPⁿ⁺¹; k)` to the powers of a
   generator of `H²(CPⁿ; k)`, and generators to generators in degrees at most `2n`.
-* **Poincaré duality.** `CPⁿ` is a closed manifold with a homological orientation, since
-  `H₂ₙ(CPⁿ; ℤ) ≅ ℤ` is nonzero. Capping with its fundamental class over `k` is an isomorphism
+* **Poincaré duality.** `CPⁿ` is a closed manifold with a homological orientation
+  (`TauCeti.ComplexProjectiveSpace.nonempty_homologicalOrientation`), since `H₂ₙ(CPⁿ; ℤ) ≅ ℤ` is
+  nonzero. Capping with its fundamental class over `k` is an isomorphism
   `H²ⁱ(CPⁿ; k) → H₂ⱼ(CPⁿ; k)` for `i + j = n`
   (`TauCeti.HomologicalOrientation.bijective_singularCapLinearMap_fundamentalClassOver`), and
   `⟨x ⌣ y, [CPⁿ]⟩ = ⟨y, [CPⁿ] ⌢ x⟩`. If `x` and `y` are generators, `[CPⁿ] ⌢ x` generates
@@ -114,15 +115,6 @@ theorem exists_span_singleton_eq_top {i : ℕ} (hi : i ≤ n) :
       rw [LinearEquiv.apply_symm_apply]
       exact isUnit_one)⟩
 
-/-- The unit class `1 ∈ H⁰(CPⁿ; k)` generates `H⁰(CPⁿ; k)`, since `CPⁿ` is path connected. -/
-private theorem span_singularCohomologyZeroOne :
-    k ∙ (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyZeroOne (k := k) = ⊤ :=
-  (LinearEquiv.span_singleton_eq_top_iff_isUnit (singularCohomologyZeroEvalEquiv
-    (Classical.arbitrary (ComplexProjectiveSpace n)))).2 (by
-      rw [singularCohomologyZeroEvalEquiv_apply,
-        singularCohomologyZeroEval_singularCohomologyZeroOne]
-      exact isUnit_one)
-
 /-- Restriction along the inclusion `CPⁿ → CPⁿ⁺¹` carries a class of degree `2 i ≤ 2 n` to a
 generator exactly when the class is a generator. -/
 private theorem span_singularCohomologyMap_inclusion_eq_top_iff {i : ℕ} (hi : i ≤ n)
@@ -137,14 +129,6 @@ private theorem span_singularCohomologyMap_inclusion_eq_top_iff {i : ℕ} (hi : 
 
 /-! ### Poincaré duality -/
 
-/-- `CPⁿ` has a homological orientation: it is a compact connected manifold of dimension `2 n`
-whose top integral homology `H₂ₙ(CPⁿ; ℤ) ≅ ℤ` is nonzero. -/
-private theorem nonempty_homologicalOrientation (n : ℕ) (hn : finrank ℝ (Fin n → ℂ) = 2 * n) :
-    Nonempty (HomologicalOrientation (ComplexProjectiveSpace n) (Fin n → ℂ) (2 * n)) := by
-  rw [← nontrivial_singularHomology_iff_nonempty_homologicalOrientation hn]
-  exact (singularHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) (n := n) le_rfl).toLinearEquiv
-    |>.nontrivial_congr.2 inferInstance
-
 /-- **The cup product of generators of complementary degrees generates the top cohomology of
 `CPⁿ`**, a form of Poincaré duality over any commutative ring `k`: for `i + j = n`, if `x`
 generates `H²ⁱ(CPⁿ; k)` and `y` generates `H²ʲ(CPⁿ; k)`, then `x ⌣ y` generates
@@ -155,9 +139,8 @@ theorem span_singularCup_eq_top {i j : ℕ} {x : EvenCohomology k (i + j) i}
       (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm x y) = ⊤ := by
   set X := TopCat.of (ComplexProjectiveSpace (i + j))
   have hn : finrank ℝ (Fin (i + j) → ℂ) = 2 * (i + j) := by
-    rw [Module.finrank_pi_fintype]
-    simp [mul_comm]
-  obtain ⟨o⟩ := nonempty_homologicalOrientation (i + j) hn
+    rw [finrank_real_of_complex, finrank_fin_fun]
+  obtain ⟨o⟩ := nonempty_homologicalOrientation (i + j)
   set μ := o.fundamentalClassOver hn k
   have h : 2 * i + 2 * j = 2 * (i + j) := (mul_add 2 i j).symm
   -- Capping with `μ` is an isomorphism `H²ⁱ ≅ H₂ⱼ`, so `μ ⌢ x` generates `H₂ⱼ ≅ k`.
@@ -177,13 +160,12 @@ theorem span_singularCup_eq_top {i j : ℕ} {x : EvenCohomology k (i + j) i}
     have := (span_singleton_eq_top_iff_isUnit (n := i + j) (by omega)).1 hy
     rwa [singularCohomologyEquivSelf_apply] at this
   -- This pairing is the evaluation of `x ⌣ y` on `μ`, a linear form on `H²⁽ⁱ⁺ʲ⁾ ≅ k`.
-  rw [TopCat.singularCupPairing_apply] at hP
-  exact LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top
-    ({ toFun := fun z ↦ (X.singularKronecker k (2 * (i + j)) z).hom μ
-       map_add' := fun _ _ ↦ (by simp)
-       map_smul' := fun _ _ ↦ (by simp) } : EvenCohomology k (i + j) (i + j) →ₗ[k] k)
+  let ev := LinearMap.applyₗ μ ∘ₗ X.singularKroneckerDual (𝟙_ (ModuleCat.{0} k)) (2 * (i + j))
+  refine LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top ev
     (singularCohomologyEquivSelf k (ModuleCat.of k k) (i := i + j) le_rfl) (LinearEquiv.refl k k)
-    (Ideal.span_singleton_eq_top.2 hP)
+    (Ideal.span_singleton_eq_top.2 ?_)
+  rwa [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, TopCat.singularKroneckerDual_apply,
+    ← TopCat.singularCupPairing_apply]
 
 /-! ### The powers of a generator of `H²(CPⁿ; k)` -/
 
@@ -191,7 +173,7 @@ theorem span_singularCup_eq_top {i j : ℕ} {x : EvenCohomology k (i + j) i}
 private theorem span_of_one_pow_zero_apply (a : EvenCohomology k n 1) :
     k ∙ (of (EvenCohomology k n) 1 a ^ 0) 0 = ⊤ := by
   rw [pow_zero, TopCat.one_evenSingularCohomology, of_eq_same]
-  exact span_singularCohomologyZeroOne
+  exact span_singularCohomologyZeroOne_eq_top
 
 /-- Restricting along `CPⁿ → CPⁿ⁺¹` carries the power `aᵈ` of a class of degree two to the power
 of its restriction. -/
