@@ -16,8 +16,8 @@ import TauCeti.Topology.Order.OrderClosed
 # The collar of the boundary of the index-one Latour cells
 
 Let `f` be a Morse function on a compact boundaryless manifold `M`, `X` a Morse–Smale adapted
-pseudo-gradient, and record broken half-trajectories on countably many levels `c i` that avoid the
-critical values. The Latour cell `Ū(x)` of a critical point `x`, the compactified unstable manifold
+pseudo-gradient, and record broken half-trajectories on levels `c i` that avoid the critical
+values. The Latour cell `Ū(x)` of a critical point `x`, the compactified unstable manifold
 (`TauCeti.IsAdaptedPseudoGradient.morseLatourCell`), has the boundary `∂Ū(x)` of the broken
 half-trajectories that are not unbroken (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary`).
 Representing cell chain systems of fundamental classes
@@ -457,30 +457,21 @@ theorem finite_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one
 
 include h hf hc in
 /-- **The boundary of an index-one Latour cell is collared.** Under the Morse–Smale condition, for
-countably many levels avoiding the critical values and dense between the value at a critical point
-`x` of index `1` and those of the other critical points, the boundary `∂Ū(x)` of the Latour cell of
-`x` has a collar: an open embedding `∂Ū(x) × [0, 1) → Ū(x)` which is the inclusion at depth `0`.
-This is the collar hypothesis of
-`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units` for the critical points of
-index `1`. -/
-theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one [Countable ι]
+levels avoiding the critical values and dense between the value at a critical point `x` of index `1`
+and those of the other critical points, the boundary `∂Ū(x)` of the Latour cell of `x` has a collar:
+an open embedding `∂Ū(x) × [0, 1) → Ū(x)` which is the inclusion at depth `0`. This is the collar
+hypothesis of `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units` for the
+critical points of index `1`. -/
+theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one
     {x : criticalPoints 𝓘(ℝ, E) f} (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = 1)
     (hdense : ∀ y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c)) :
     IsCollared (Subtype.val : hX.morseLatourCellBoundary c x → hX.morseLatourCell c x) := by
-  -- The boundary is compact, as a finite union of closed faces of the compact cell.
-  have : CompactSpace (hX.morseLatourCell c x) := isCompact_iff_compactSpace.1 <|
-    h.isCompact_morseLatourCell hf
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) x
-  have : CompactSpace (hX.morseLatourCellBoundary c x) := by
-    have := hf.finite_criticalPoints.to_subtype
-    refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
-    rw [hX.morseLatourCellBoundary_eq_iUnion_range hc x hdense]
-    exact isClosed_iUnion_of_finite fun z ↦ h.isClosed_range_morseLatourCellComp hc hf x z
+  -- The boundary is finite, hence compact and discrete.
+  have := (h.finite_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc hind).to_subtype
   -- Brown's theorem assembles the local collars at the isolated boundary points.
   refine IsLocallyCollared.isCollared (isLocallyCollared_iff.2 fun b ↦ ?_) Subtype.val_injective
   obtain ⟨ψ, hψ, hψ0, hψb⟩ :=
     h.exists_isOpenEmbedding_of_mem_morseLatourCellBoundary hf hc hind hdense b
-  have := (h.finite_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc hind).to_subtype
   have : Unique ({b} : Set (hX.morseLatourCellBoundary c x)) := Set.uniqueSingleton b
   refine ⟨{b}, isOpen_discrete _, rfl, ψ ∘ Prod.snd,
     ⟨hψ.comp (Homeomorph.uniqueProd _ (Ico (0 : ℝ) 1)).isOpenEmbedding, fun u ↦ ?_⟩,
