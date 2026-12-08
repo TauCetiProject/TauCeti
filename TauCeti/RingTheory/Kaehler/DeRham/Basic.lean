@@ -25,10 +25,10 @@ satisfying the graded Leibniz rule
 `extDeriv R S (x * y) = extDeriv R S x * y + involute x * extDeriv R S y`.
 
 Equipped with the cohomological `ℤ`-grading
-`TauCeti.restrictScalarsIntegerGrading R S Ω[S⁄R]`, obtained by restricting scalars
-from `TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R]` to `R`, this makes `ExteriorAlgebra S Ω[S⁄R]`
-a differential graded `R`-algebra (`isDGAlgebra R S`), valid in arbitrary characteristic without
-smoothness or finiteness assumptions on `R → S`.
+`TauCeti.ExteriorAlgebra.restrictScalarsIntegerGrading R S Ω[S⁄R]`, obtained by restricting
+scalars from `TauCeti.ExteriorAlgebra.integerGrading S Ω[S⁄R]` to `R`, this makes
+`ExteriorAlgebra S Ω[S⁄R]` a differential graded `R`-algebra (`isDGAlgebra R S`), valid in
+arbitrary characteristic without smoothness or finiteness assumptions on `R → S`.
 
 We prove the universal property (`liftDGAlgHom`, `dgAlgHom_ext`) of the algebraic de Rham complex
 for `R`-algebra maps `f : S →ₐ[R] B` into a differential graded `R`-algebra `(B, ℬ, dB)` whose
@@ -293,13 +293,6 @@ theorem extDeriv_mul_of_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S�
     extDeriv R S (x * y) = extDeriv R S x * y + (-1 : S) ^ n • (x * extDeriv R S y) := by
   rw [extDeriv_mul, TauCeti.ExteriorAlgebra.involute_of_mem_exteriorPower hx, smul_mul_assoc]
 
-/-- The graded Leibniz rule for a homogeneous left factor of integer degree `p`. -/
-theorem extDeriv_mul_of_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
-    (hx : x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] p) (y : ExteriorAlgebra S Ω[S⁄R]) :
-    extDeriv R S (x * y) = extDeriv R S x * y + p.negOnePow • (x * extDeriv R S y) := by
-  rw [extDeriv_mul, ExteriorAlgebra.involute_of_mem_restrictScalarsIntegerGrading hx,
-    smul_mul_assoc]
-
 /-- `extDeriv R S` carries `⋀[S]^n Ω[S⁄R]` into `⋀[S]^(n + 1) Ω[S⁄R]`. -/
 theorem extDeriv_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}
     (hx : x ∈ ⋀[S]^n Ω[S⁄R]) : extDeriv R S x ∈ ⋀[S]^(n + 1) Ω[S⁄R] :=
@@ -311,18 +304,9 @@ theorem extDeriv_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra S Ω[S⁄R]}
 /-- `extDeriv R S` raises the integer degree by one. -/
 theorem extDeriv_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
     (hx : x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] p) :
-    extDeriv R S x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] (p + 1) :=
-  ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mpr <|
-    ExteriorAlgebra.liftTwistedDerivation_mem_integerGrading _ _ _ _ _ _ (r := 1)
-      (fun ω ↦ by
-        rw [involute_ι]
-        exact neg_mem (TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one ω))
-      (fun s ↦ TauCeti.ExteriorAlgebra.ι_mem_integerGrading_one _)
-      (fun ω ↦ by
-        rw [one_add_one_eq_two, ← Nat.cast_ofNat (n := 2),
-          TauCeti.ExteriorAlgebra.integerGrading_natCast]
-        exact extDerivOne_mem_exteriorPower_two R S ω)
-      (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp hx)
+    extDeriv R S x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] (p + 1) := by
+  simpa using ExteriorAlgebra.map_mem_integerGrading_of_map_mem_exteriorPower (extDeriv R S) 1
+    extDeriv_mem_exteriorPower (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_iff.mp hx)
 
 /-- `extDeriv R S` anticommutes with the grade involution on `ExteriorAlgebra S Ω[S⁄R]`. -/
 theorem extDeriv_involute (x : ExteriorAlgebra S Ω[S⁄R]) :
@@ -353,10 +337,15 @@ theorem extDeriv_comp_extDeriv : (extDeriv R S).comp (extDeriv R S) = 0 :=
 variable (R S) in
 /-- **The algebraic de Rham complex is a differential graded `R`-algebra.** -/
 theorem isDGAlgebra :
-    TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R S Ω[S⁄R]) (extDeriv R S) where
-  map_mem := extDeriv_mem_grading
-  sq_zero := extDeriv_extDeriv
-  leibniz := extDeriv_mul_of_mem_grading
+    TauCeti.IsDGAlgebra (restrictScalarsIntegerGrading R S Ω[S⁄R]) (extDeriv R S) :=
+  ExteriorAlgebra.isDGAlgebra_restrictScalarsIntegerGrading extDeriv_mem_exteriorPower
+    extDeriv_extDeriv extDeriv_mul
+
+/-- The graded Leibniz rule for a homogeneous left factor of integer degree `p`. -/
+theorem extDeriv_mul_of_mem_grading {p : ℤ} {x : ExteriorAlgebra S Ω[S⁄R]}
+    (hx : x ∈ restrictScalarsIntegerGrading R S Ω[S⁄R] p) (y : ExteriorAlgebra S Ω[S⁄R]) :
+    extDeriv R S (x * y) = extDeriv R S x * y + p.negOnePow • (x * extDeriv R S y) :=
+  (isDGAlgebra R S).leibniz hx y
 
 variable (R S) in
 /-- The algebraic exterior derivative is an exterior derivative extending the universal derivation
