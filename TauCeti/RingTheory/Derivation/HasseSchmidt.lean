@@ -92,7 +92,7 @@ structure HasseSchmidtDerivation (R A B : Type*) [CommSemiring R] [CommSemiring 
   /-- The components `D k : A → B` of the Hasse–Schmidt derivation. -/
   toFun : ℕ → A →ₗ[R] B
   zeroth_map_one' : toFun 0 1 = 1
-  map_mul' : ∀ k : ℕ, (k : ℕ∞) ≤ n → ∀ a b : A,
+  leibniz' : ∀ k : ℕ, (k : ℕ∞) ≤ n → ∀ a b : A,
     toFun k (a * b) = ∑ p ∈ Finset.antidiagonal k, toFun p.1 a * toFun p.2 b
   eq_zero_of_lt' : ∀ k : ℕ, n < k → toFun k = 0
 
@@ -126,7 +126,7 @@ theorem zeroth_map_one : D 0 1 = 1 :=
 /-- The **higher Leibniz rule** in degrees `k ≤ n`. -/
 theorem leibniz {k : ℕ} (hk : (k : ℕ∞) ≤ n) (a b : A) :
     D k (a * b) = ∑ p ∈ Finset.antidiagonal k, D p.1 a * D p.2 b :=
-  D.map_mul' k hk a b
+  D.leibniz' k hk a b
 
 /-- The components of index above the order vanish. -/
 theorem apply_eq_zero_of_lt {k : ℕ} (hk : n < k) : D k = 0 :=
@@ -201,7 +201,7 @@ truncation of jets. -/
 def restrict {n' : ℕ∞} (h : n' ≤ n) : HasseSchmidtDerivation R A B n' where
   toFun k := if (k : ℕ∞) ≤ n' then D k else 0
   zeroth_map_one' := by simp
-  map_mul' k hk a b := by
+  leibniz' k hk a b := by
     simp only [hk, ite_true, D.leibniz (hk.trans h)]
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have hp := Finset.mem_antidiagonal.1 hp
@@ -244,7 +244,7 @@ def compAlgHom {A' : Type*} [CommSemiring A'] [Algebra R A'] (f : A' →ₐ[R] A
     HasseSchmidtDerivation R A' B n where
   toFun k := D k ∘ₗ f.toLinearMap
   zeroth_map_one' := by simp
-  map_mul' k hk a b := by simp [D.leibniz hk]
+  leibniz' k hk a b := by simp [D.leibniz hk]
   eq_zero_of_lt' k hk := by rw [D.apply_eq_zero_of_lt hk, LinearMap.zero_comp]
 
 @[simp]
@@ -257,7 +257,7 @@ def _root_.AlgHom.compHasseSchmidtDerivation {B' : Type*} [CommRing B'] [Algebra
     (g : B →ₐ[R] B') (D : HasseSchmidtDerivation R A B n) : HasseSchmidtDerivation R A B' n where
   toFun k := g.toLinearMap ∘ₗ D k
   zeroth_map_one' := by simp
-  map_mul' k hk a b := by simp [D.leibniz hk]
+  leibniz' k hk a b := by simp [D.leibniz hk]
   eq_zero_of_lt' k hk := by rw [D.apply_eq_zero_of_lt hk, LinearMap.comp_zero]
 
 @[simp]
@@ -285,7 +285,7 @@ noncomputable def equivAlgHomPowerSeries :
   invFun φ :=
     { toFun k := (PowerSeries.coeff k).restrictScalars R ∘ₗ φ.toLinearMap
       zeroth_map_one' := by simp
-      map_mul' k _ a b := by simp [PowerSeries.coeff_mul]
+      leibniz' k _ a b := by simp [PowerSeries.coeff_mul]
       eq_zero_of_lt' k hk := absurd hk not_top_lt }
   left_inv D := HasseSchmidtDerivation.ext fun k a ↦ PowerSeries.coeff_mk k fun j ↦ D j a
   right_inv φ := AlgHom.ext fun a ↦ PowerSeries.ext fun k ↦
@@ -382,7 +382,7 @@ private noncomputable def ofAlgHomAdjoinRoot (φ : A →ₐ[R] AdjoinRoot (X ^ (
   zeroth_map_one' := by
     rw [coeffAlgHomAdjoinRoot_apply_of_eq_mk (p := 1) (by rw [map_one, map_one])]
     simp
-  map_mul' k hk a b := by
+  leibniz' k hk a b := by
     obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (φ a)
     obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective (φ b)
     have hk' : k < m + 1 := Nat.lt_succ_of_le (Nat.cast_le.1 hk)
@@ -504,7 +504,7 @@ infinite order from `R[X]` to itself. Its point `R[X] → R[X]⟦u⟧` sends `f`
 noncomputable def hasseDeriv : HasseSchmidtDerivation R R[X] R[X] ⊤ where
   toFun k := Polynomial.hasseDeriv k
   zeroth_map_one' := by simp
-  map_mul' k _ f g := Polynomial.hasseDeriv_mul k f g
+  leibniz' k _ f g := Polynomial.hasseDeriv_mul k f g
   eq_zero_of_lt' _ hk := absurd hk not_top_lt
 
 variable {R}
@@ -547,7 +547,7 @@ def _root_.Derivation.toHasseSchmidtDerivation (d : Derivation R A B) :
     | 1 => d.toLinearMap
     | _ + 2 => 0
   zeroth_map_one' := by simp
-  map_mul' k hk a b := by
+  leibniz' k hk a b := by
     obtain rfl | rfl : k = 0 ∨ k = 1 := by
       have : k ≤ 1 := by exact_mod_cast hk
       omega
