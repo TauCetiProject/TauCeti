@@ -30,10 +30,11 @@ namespace TauCeti.EndomorphismTorsionChecks
 theorem disjoint_ker_two_smul_torsionBy_nine :
     Disjoint (LinearMap.ker ((2 : ℤ) • 1 : Module.End ℤ (ZMod 9)))
       (Submodule.torsionBy ℤ (ZMod 9) 9) := by
+  -- `5` is the inverse of `2` modulo `9`, so `2 • (5 * x) = x`.
+  have h25 : (2 : ZMod 9) * 5 = 1 := by decide
   refine Module.End.disjoint_ker_torsionBy_of_codisjoint_range _ (codisjoint_iff.2 ?_)
   refine eq_top_iff.2 fun x _ ↦ Submodule.mem_sup_left ⟨5 * x, ?_⟩
-  rw [LinearMap.smul_apply, one_apply_eq_self, zsmul_eq_mul, ← mul_assoc,
-    show ((2 : ℤ) : ZMod 9) * 5 = 1 by decide, one_mul]
+  simp [zsmul_eq_mul, ← mul_assoc, h25]
 
 /-- On `ℤ/9` with `f = 0` and `n = 3`, the hypothesis `A = f(A) + 3A` fails, and so does the
 conclusion: the element `3` is killed by `f` and by `3`. -/

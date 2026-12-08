@@ -80,7 +80,8 @@ theorem disjoint_ker_torsionBySet_of_codisjoint_range (f : Module.End R M) {I : 
     have hm : e.symm m ∈ LinearMap.range f ⊔ I • ⊤ := by
       rw [codisjoint_iff.1 h]
       exact mem_top
-    simpa using hle hm
+    simpa only [mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      restrictScalars_mem] using hle hm
   -- Nakayama's lemma gives `s ≡ 1` modulo `J` that kills `M`.
   obtain ⟨s, hs1, hs⟩ :=
     exists_sub_one_mem_and_smul_eq_zero_of_fg_of_le_smul J ⊤ Module.Finite.fg_top hJ
@@ -91,7 +92,8 @@ theorem disjoint_ker_torsionBySet_of_codisjoint_range (f : Module.End R M) {I : 
     · rintro _ rfl
       simp [e, AEval'.X_smul_of, LinearMap.mem_ker.1 hfx]
     · simp [e, AEval.C_smul, ← map_smul, (mem_torsionBySet_iff _ x).1 hIx ⟨r, hr⟩]
-  have h1 : (s - 1) • e x = 0 := hJx hs1
+  have h1 : (s - 1) • e x = 0 := by
+    simpa only [LinearMap.toSpanSingleton_apply] using LinearMap.mem_ker.mp (hJx hs1)
   rwa [sub_smul, one_smul, hs _ mem_top, zero_sub, neg_eq_zero] at h1
 
 /-- **An endomorphism that is surjective modulo `r` is injective on the `r`-torsion.** If `f` is
