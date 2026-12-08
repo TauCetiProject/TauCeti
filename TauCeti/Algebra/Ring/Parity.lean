@@ -21,6 +21,8 @@ that a power of `-1` moves to the front of a product, that multiplying by a powe
 gives a sign `±1` exactly when the other factor is a sign, and that the signs of `(-a)^n` and
 `(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`.
 
+It records that a nonsquare is nonzero (`TauCeti.ne_zero_of_not_isSquare`), since `0 = 0 * 0`.
+
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
 `(2 : R) ≠ 0`.
@@ -87,6 +89,11 @@ theorem neg_pow_mul_neg_one_pow_sub_one (a : α) {n : ℕ} (hn : n ≠ 0) :
   rw [neg_pow', mul_assoc, ← pow_add, Odd.neg_one_pow ⟨n - 1, by omega⟩, mul_neg_one]
 
 end NegOnePow
+
+/-- A nonsquare is nonzero, since `0 = 0 * 0` is a square. -/
+theorem ne_zero_of_not_isSquare {α : Type*} [MulZeroClass α] {a : α} (ha : ¬IsSquare a) :
+    a ≠ 0 :=
+  fun h ↦ ha (h ▸ .zero)
 
 end TauCeti
 
