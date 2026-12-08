@@ -41,6 +41,8 @@ in the theory of chordal graphs.
   between their private parts append to a chordless walk.
 * `SimpleGraph.Walk.IsChordless.cycleGraph_isIndContained`: a chordless cycle of length `n` gives an
   induced copy of `cycleGraph n`.
+* `SimpleGraph.cycleGraph_isIndContained_iff` shows that for `n ≥ 3`, a graph contains an induced
+  copy of `cycleGraph n` exactly when it has a cycle of length `n` that spans an induced subgraph.
 
 ## Implementation notes
 
