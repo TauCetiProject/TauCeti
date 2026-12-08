@@ -112,7 +112,8 @@ theorem stratumBundleWeight_add_weylVector (ν : M) :
 @[simp]
 theorem stratumTorusWeight_stratumBundleWeight (h₀ : w₀ * w₀ = 1) (ν : M) :
     stratumTorusWeight P b w₀ w (stratumBundleWeight P b w₀ w ν) = ν := by
-  simp [stratumTorusWeight_def, smul_smul, ← mul_assoc, h₀, mul_assoc _ w₀ w₀]
+  have h₀' (v : P.weylGroup) : w₀ * (w₀ * v) = v := by rw [← mul_assoc, h₀, one_mul]
+  simp [stratumTorusWeight_def, smul_smul, mul_assoc, h₀']
 
 /-- **`κ_w` inverts `ν_w`**, for an involution `w₀`. -/
 @[simp]
