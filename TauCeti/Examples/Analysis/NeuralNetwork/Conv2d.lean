@@ -42,10 +42,7 @@ variable (W : Fin 1 → Fin 1 → Fin 2 → Fin 1 → ℝ)
 theorem conv2d_stride_two (x : Fin 1 → Fin 3 → Fin 1 → ℝ) :
     (conv2d 2 0 W x : Fin 1 → Fin 1 → Fin 1 → ℝ) 0 0 0 =
       W 0 0 0 0 * x 0 0 0 + W 0 0 1 0 * x 0 1 0 := by
-  rw [conv2d_apply, Fin.sum_univ_one, Fin.sum_univ_two, Fin.sum_univ_one, Fin.sum_univ_one]
-  congr 2
-  · exact padRead_coe x 0 0 0
-  · exact padRead_coe x 0 1 0
+  simp [conv2d_apply, Fin.sum_univ_two, Fin.sum_univ_three, padRead_eq_sum]
 
 /-- Its transposed convolution sends `y` to `(W₀ y, W₁ y, 0)`. -/
 theorem convTranspose2d_stride_two (y : Fin 1 → Fin 1 → Fin 1 → ℝ) :

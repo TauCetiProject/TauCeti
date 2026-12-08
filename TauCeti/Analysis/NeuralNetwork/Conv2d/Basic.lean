@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fin.Rev
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
@@ -39,8 +40,12 @@ depends on a size formula. The stride `0` is allowed; it repeats one window.
 
 * `TauCeti.conv2d_adjoint`: `⟨conv2d s p W x, y⟩ = ⟨x, convTranspose2d s p W y⟩`, where the
   pairing of two arrays of the same shape is the sum of the products of their entries.
-* `TauCeti.convTranspose2d_one`: with stride one and a `k × k` kernel, the transposed
-  convolution is the convolution with padding `k - 1 - p` of `flipTranspose W`.
+* `TauCeti.convTranspose2d_one`: with stride one, a `k × k` kernel and padding `p ≤ k - 1`, the
+  transposed convolution is the convolution with padding `k - 1 - p` of `flipTranspose W`.
+* `TauCeti.conv2d_add_left`, `TauCeti.conv2d_add_right`, `TauCeti.convTranspose2d_add_left`,
+  `TauCeti.convTranspose2d_add_right` and
+  their `zero` and `smul` companions: `conv2d s p W x` is additive and homogeneous in `W` and in
+  `x`, and `convTranspose2d s p W y` in `W` and in `y`.
 
 ## References
 
@@ -50,6 +55,19 @@ depends on a size formula. The stride `0` is allowed; it repeats one window.
   with `s - 1` zeros inserted, padded by `k - p - 1`; Relationship 9 is `convTranspose2d_one`.
 * I. Goodfellow, Y. Bengio and A. Courville, *Deep Learning*, MIT Press, 2016, §9.5,
   Eq. (9.13), for the unpadded strided layer.
+
+## Prior formalizations
+
+* B. Koonce, *Verified Deep Learning with Lean 4* (repository brettkoonce/lean4-mlir), proves on
+  `Fin` arrays the input gradient of the same-padded stride-one layer as the entries of `fderiv`
+  (`LeanMlir/Proofs/Architectures/CNN.lean`, `Proofs.conv2dHasVJP3_correct`) and the
+  flipped-kernel input gradient of the stride-2 layer for odd kernels
+  (`LeanMlir/Proofs/Architectures/ConvBackCertifiedTie.lean`,
+  `Proofs.flatConvStride2Back_eq_vjp_backward`), special cases of `conv2d_adjoint`.
+* TorchLean (repository lean-dojo/TorchLean, `TorchLean/NN/Op/Conv.lean`) proves the pairing
+  identity `TorchLean.Tensor.inner_conv_eq_inner_convBackwardInput` for its `r`-dimensional
+  convolution with stride, padding, dilation and groups, at the output size given by the size
+  formula.
 -/
 
 public section
@@ -106,6 +124,29 @@ theorem padRead_eq_sum [AddCommMonoid R] (x : Fin C → Fin h → Fin w → R) (
     rintro ⟨rfl, rfl⟩
     exact absurd ⟨⟨by omega, by omega⟩, by omega, by omega⟩ hmn
 
+/-- The zero-extended read is additive in the image. -/
+@[simp]
+theorem padRead_add [AddZeroClass R] (x x' : Fin C → Fin h → Fin w → R) :
+    padRead (x + x') = padRead x + padRead x' := by
+  ext c m n
+  simp only [padRead, Pi.add_apply]
+  split_ifs <;> simp
+
+/-- The zero-extended read of the zero image is zero. -/
+@[simp]
+theorem padRead_zero [Zero R] : padRead (0 : Fin C → Fin h → Fin w → R) = 0 := by
+  ext c m n
+  simp only [padRead, Pi.zero_apply]
+  split_ifs <;> rfl
+
+/-- The zero-extended read commutes with scalar multiplication of the image. -/
+@[simp]
+theorem padRead_smul {M : Type*} [Zero R] [SMulZeroClass M R] (r : M)
+    (x : Fin C → Fin h → Fin w → R) : padRead (r • x) = r • padRead x := by
+  ext c m n
+  simp only [padRead, Pi.smul_apply]
+  split_ifs <;> simp
+
 end PadRead
 
 /-! ### Zero-upsampling by the stride -/
@@ -143,6 +184,26 @@ channel `o` of `y`. -/
 @[simp]
 theorem upsampleRead_one (m n : ℤ) : upsampleRead 1 y o m n = padRead y o m n := by
   simp [upsampleRead, padRead_eq_sum]
+
+/-- Zero-upsampling is additive in the array. -/
+@[simp]
+theorem upsampleRead_add (y' : Fin O → Fin oh → Fin ow → R) :
+    upsampleRead s (y + y') = upsampleRead s y + upsampleRead s y' := by
+  ext o m n
+  simp only [upsampleRead_def, Pi.add_apply, ite_add_zero, sum_add_distrib]
+
+/-- Zero-upsampling of the zero array is zero. -/
+@[simp]
+theorem upsampleRead_zero : upsampleRead s (0 : Fin O → Fin oh → Fin ow → R) = 0 := by
+  ext o m n
+  simp [upsampleRead_def]
+
+/-- Zero-upsampling commutes with scalar multiplication of the array. -/
+@[simp]
+theorem upsampleRead_smul {M : Type*} [DistribSMul M R] (r : M) :
+    upsampleRead s (r • y) = r • upsampleRead s y := by
+  ext o m n
+  simp only [upsampleRead_def, Pi.smul_apply, smul_sum, smul_ite_zero]
 
 end UpsampleRead
 
@@ -221,6 +282,103 @@ theorem convTranspose2d_apply_eq_sum (y : Fin O → Fin oh → Fin ow → R) (c 
   have := b.isLt
   rw [flipTranspose_apply, Fin.revPerm_apply, Fin.revPerm_apply]
   congr 2 <;> omega
+
+/-! #### Linearity in the kernel and in the input -/
+
+/-- The convolution layer is additive in the kernel. -/
+@[simp]
+theorem conv2d_add_left (V : Fin O → Fin C → Fin kh → Fin kw → R)
+    (x : Fin C → Fin h → Fin w → R) :
+    (conv2d s p (W + V) x : Fin O → Fin oh → Fin ow → R) = conv2d s p W x + conv2d s p V x := by
+  ext o i j
+  simp only [conv2d_apply, Pi.add_apply, add_mul, sum_add_distrib]
+
+/-- The convolution layer is additive in the input. -/
+@[simp]
+theorem conv2d_add_right (x x' : Fin C → Fin h → Fin w → R) :
+    (conv2d s p W (x + x') : Fin O → Fin oh → Fin ow → R) = conv2d s p W x + conv2d s p W x' := by
+  ext o i j
+  simp only [conv2d_apply, padRead_add, Pi.add_apply, mul_add, sum_add_distrib]
+
+/-- The convolution layer with the zero kernel is zero. -/
+@[simp]
+theorem conv2d_zero_left (x : Fin C → Fin h → Fin w → R) :
+    (conv2d s p (0 : Fin O → Fin C → Fin kh → Fin kw → R) x : Fin O → Fin oh → Fin ow → R) = 0 := by
+  ext o i j
+  simp [conv2d_apply]
+
+/-- The convolution layer sends the zero image to zero. -/
+@[simp]
+theorem conv2d_zero_right :
+    (conv2d s p W (0 : Fin C → Fin h → Fin w → R) : Fin O → Fin oh → Fin ow → R) = 0 := by
+  ext o i j
+  simp [conv2d_apply]
+
+/-- The convolution layer commutes with scalar multiplication of the kernel. -/
+@[simp]
+theorem conv2d_smul_left {M : Type*} [DistribSMul M R] [IsScalarTower M R R] (r : M)
+    (x : Fin C → Fin h → Fin w → R) :
+    (conv2d s p (r • W) x : Fin O → Fin oh → Fin ow → R) = r • conv2d s p W x := by
+  ext o i j
+  simp only [conv2d_apply, Pi.smul_apply, smul_mul_assoc, smul_sum]
+
+/-- The convolution layer commutes with scalar multiplication of the input. -/
+@[simp]
+theorem conv2d_smul_right {M : Type*} [DistribSMul M R] [SMulCommClass M R R] (r : M)
+    (x : Fin C → Fin h → Fin w → R) :
+    (conv2d s p W (r • x) : Fin O → Fin oh → Fin ow → R) = r • conv2d s p W x := by
+  ext o i j
+  simp only [conv2d_apply, padRead_smul, Pi.smul_apply, mul_smul_comm, smul_sum]
+
+/-- The transposed convolution is additive in the kernel. -/
+@[simp]
+theorem convTranspose2d_add_left (V : Fin O → Fin C → Fin kh → Fin kw → R)
+    (y : Fin O → Fin oh → Fin ow → R) :
+    (convTranspose2d s p (W + V) y : Fin C → Fin h → Fin w → R) =
+      convTranspose2d s p W y + convTranspose2d s p V y := by
+  ext c u v
+  simp only [convTranspose2d_apply, flipTranspose_apply, Pi.add_apply, add_mul, sum_add_distrib]
+
+/-- The transposed convolution is additive in the array it is applied to. -/
+@[simp]
+theorem convTranspose2d_add_right (y y' : Fin O → Fin oh → Fin ow → R) :
+    (convTranspose2d s p W (y + y') : Fin C → Fin h → Fin w → R) =
+      convTranspose2d s p W y + convTranspose2d s p W y' := by
+  ext c u v
+  simp only [convTranspose2d_apply, upsampleRead_add, Pi.add_apply, mul_add, sum_add_distrib]
+
+/-- The transposed convolution with the zero kernel is zero. -/
+@[simp]
+theorem convTranspose2d_zero_left (y : Fin O → Fin oh → Fin ow → R) :
+    (convTranspose2d s p (0 : Fin O → Fin C → Fin kh → Fin kw → R) y :
+      Fin C → Fin h → Fin w → R) = 0 := by
+  ext c u v
+  simp [convTranspose2d_apply]
+
+/-- The transposed convolution sends the zero array to zero. -/
+@[simp]
+theorem convTranspose2d_zero_right :
+    (convTranspose2d s p W (0 : Fin O → Fin oh → Fin ow → R) : Fin C → Fin h → Fin w → R) = 0 := by
+  ext c u v
+  simp [convTranspose2d_apply]
+
+/-- The transposed convolution commutes with scalar multiplication of the kernel. -/
+@[simp]
+theorem convTranspose2d_smul_left {M : Type*} [DistribSMul M R] [IsScalarTower M R R] (r : M)
+    (y : Fin O → Fin oh → Fin ow → R) :
+    (convTranspose2d s p (r • W) y : Fin C → Fin h → Fin w → R) =
+      r • convTranspose2d s p W y := by
+  ext c u v
+  simp only [convTranspose2d_apply, flipTranspose_apply, Pi.smul_apply, smul_mul_assoc, smul_sum]
+
+/-- The transposed convolution commutes with scalar multiplication of the array it is applied to. -/
+@[simp]
+theorem convTranspose2d_smul_right {M : Type*} [DistribSMul M R] [SMulCommClass M R R] (r : M)
+    (y : Fin O → Fin oh → Fin ow → R) :
+    (convTranspose2d s p W (r • y) : Fin C → Fin h → Fin w → R) =
+      r • convTranspose2d s p W y := by
+  ext c u v
+  simp only [convTranspose2d_apply, upsampleRead_smul, Pi.smul_apply, mul_smul_comm, smul_sum]
 
 end Conv
 
