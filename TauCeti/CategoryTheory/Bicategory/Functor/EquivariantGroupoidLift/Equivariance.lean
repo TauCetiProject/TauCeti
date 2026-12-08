@@ -65,7 +65,7 @@ private lemma jointComp_hom_app_comp_source_return {p q : Γ} (g : p ⟶ q)
   simp only [Category.assoc]
   rw [← Functor.map_comp_assoc (N.transport g)
     ((N.transportCommIso (𝟙 p) (𝟙 _)).hom.app _), N.transportCommIso_id]
-  have ht := N.transportComp_left_unitality g (by simp)
+  have ht := N.transportComp_left_unitality g
   rw [← ht]
   simp only [Iso.inv_hom_id_app_assoc]
   rw [← Functor.map_comp, actComp_right_unitality]
@@ -83,7 +83,7 @@ private lemma jointComp_hom_app_comp_target_return {p q : Γ} (g : p ⟶ q)
   simp only [Category.assoc]
   -- The composite functor objects in the joint comparison reduce to the prescribed fibers.
   erw [N.transportId_hom_naturality_assoc]
-  have ht := N.transportComp_right_unitality g (by simp)
+  have ht := N.transportComp_right_unitality g
   rw [← ht]
   simp only [Iso.inv_hom_id_app_assoc]
   rw [← N.transportCommIso_hom_naturality, ← Functor.map_comp_assoc,

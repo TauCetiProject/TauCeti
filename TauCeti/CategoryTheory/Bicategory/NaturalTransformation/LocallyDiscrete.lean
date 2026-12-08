@@ -48,7 +48,10 @@ systems.
   the original pseudofunctor;
 * `CategoryTheory.Pseudofunctor.pullbackCompHom`, `CategoryTheory.Pseudofunctor.pullbackCompInv`:
   the strong transformations, with identity components, between the pullback along `f ⋙ g` and
-  the pullback along `g` and then along `f`.
+  the pullback along `g` and then along `f`;
+* `CategoryTheory.Pseudofunctor.restrictFiberPullback`: the strong transformation, with identity
+  components, comparing the strict fiber restriction of a pullback along `ψ × 𝟭` with the strict
+  fiber restriction at `ψ l`.
 
 ## References
 
@@ -283,6 +286,112 @@ def pullbackCompInv (f : Γ ⥤ Λ) (g : Λ ⥤ Λ') (F : LocallyDiscrete Λ' �
     rw [toPseudofunctor_comp_comp_mapComp]
     exact (StrongTrans.id
       (f.toPseudofunctor.comp (g.toPseudofunctor.comp F))).naturality_comp φ ψ
+
+/-! ### Comparing strict fiber restrictions under pullback -/
+
+private lemma restrictFiberPullback_naturality_id {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l (𝟙 a)) ≪≫ (λ_ _).symm).hom ≫
+        𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) ◁ ((F.restrictFiber (ψ.obj l)).mapId a).hom =
+      ((((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).mapId a).hom ▷
+          𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) ≫
+        (λ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).hom ≫ (ρ_ (𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩))).inv := by
+  have h {o : LocallyDiscrete (Γ × D)} {u₁ u₂ u₃ : o ⟶ o}
+      (e : F.map u₁ = F.map u₂) (η₁ : u₂ ⟶ 𝟙 o) (η₂ : u₁ ⟶ u₃) (η₃ : u₃ ⟶ 𝟙 o) :
+      (ρ_ (F.map u₁) ≪≫ eqToIso e ≪≫ (λ_ (F.map u₂)).symm).hom ≫
+          𝟙 (F.obj o) ◁ (F.map₂ η₁ ≫ (F.mapId o).hom) =
+        (F.map₂ η₂ ≫ F.map₂ η₃ ≫ (F.mapId o).hom) ▷ 𝟙 (F.obj o) ≫
+          (λ_ (𝟙 (F.obj o))).hom ≫ (ρ_ (𝟙 (F.obj o))).inv := by
+    obtain rfl := obj_ext_of_isDiscrete η₂
+    obtain rfl := obj_ext_of_isDiscrete η₃
+    obtain rfl := obj_ext_of_isDiscrete η₁
+    obtain rfl := Subsingleton.elim η₂ (𝟙 _)
+    obtain rfl := Subsingleton.elim η₃ η₁
+    simp
+  exact h _ _ _ _
+
+private lemma restrictFiberPullback_naturality_comp {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
+    {a b c : LocallyDiscrete D} (f : a ⟶ b) (g : b ⟶ c) :
+    (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l (f ≫ g)) ≪≫ (λ_ _).symm).hom ≫
+        𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) ◁ ((F.restrictFiber (ψ.obj l)).mapComp f g).hom =
+      ((((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).mapComp f g).hom ▷
+          𝟙 (F.obj ⟨(ψ.obj l, c.as)⟩) ≫
+        (α_ _ _ _).hom ≫
+          (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).map f ◁
+            (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l g) ≪≫ (λ_ _).symm).hom ≫
+          (α_ _ _ _).inv ≫
+            (ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm).hom ▷
+              (F.restrictFiber (ψ.obj l)).map g ≫
+            (α_ _ _ _).hom := by
+  have hmap {x y : LocallyDiscrete D} (k : x ⟶ y) :
+      (ψ.prod (𝟭 D)).toPseudofunctor.map ((Prod.sectR l D).toPseudofunctor.map k) =
+        (Prod.sectR (ψ.obj l) D).toPseudofunctor.map k := by
+    obtain ⟨k⟩ := k
+    exact congrArg Quiver.Hom.toLoc (Prod.hom_ext (ψ.map_id l) rfl)
+  have h {o₁ o₂ o₃ : LocallyDiscrete (Γ × D)} {u₁ u₂ u₃ : o₁ ⟶ o₃}
+      {f₁ f₂ : o₁ ⟶ o₂} {g₁ g₂ : o₂ ⟶ o₃}
+      (e₁ : F.map u₁ = F.map u₂) (e₂ : F.map f₁ = F.map f₂) (e₃ : F.map g₁ = F.map g₂)
+      (η₁ : u₂ ⟶ f₂ ≫ g₂) (η₂ : u₁ ⟶ u₃) (η₃ : u₃ ⟶ f₁ ≫ g₁)
+      (hf : f₁ = f₂) (hg : g₁ = g₂) :
+      (ρ_ (F.map u₁) ≪≫ eqToIso e₁ ≪≫ (λ_ (F.map u₂)).symm).hom ≫
+          𝟙 (F.obj o₁) ◁ (F.map₂ η₁ ≫ (F.mapComp f₂ g₂).hom) =
+        (F.map₂ η₂ ≫ F.map₂ η₃ ≫ (F.mapComp f₁ g₁).hom) ▷ 𝟙 (F.obj o₃) ≫
+          (α_ _ _ _).hom ≫
+            F.map f₁ ◁ (ρ_ (F.map g₁) ≪≫ eqToIso e₃ ≪≫ (λ_ (F.map g₂)).symm).hom ≫
+              (α_ _ _ _).inv ≫
+                (ρ_ (F.map f₁) ≪≫ eqToIso e₂ ≪≫ (λ_ (F.map f₂)).symm).hom ▷ F.map g₂ ≫
+                  (α_ _ _ _).hom := by
+    subst hf hg
+    obtain rfl := obj_ext_of_isDiscrete η₂
+    obtain rfl := obj_ext_of_isDiscrete η₃
+    obtain rfl := obj_ext_of_isDiscrete η₁
+    obtain rfl := Subsingleton.elim η₂ (𝟙 _)
+    obtain rfl := Subsingleton.elim η₃ η₁
+    simp
+  exact h _ _ _ _ _ _ (hmap f) (hmap g)
+
+/-- The comparison of the restriction to the strict fiber at `l` of the composite of `F` with
+`ψ × 𝟭 : Λ × D ⥤ Γ × D` with the restriction of `F` to the strict fiber at `ψ l`. The two
+restrictions have the same value `F (ψ l, d)` on objects, and their values
+`F (ψ.map (𝟙 l) ×ₘ f).toLoc` and `F (𝟙 (ψ l) ×ₘ f).toLoc` on arrows are equal by `ψ.map_id`. The
+components are identities, and the naturality isomorphisms are induced by these equalities and the
+unitors. -/
+-- The body is exposed so that the component of a composite with this transformation is
+-- definitionally the component of the other factor, as used by `EquivariantGroupoidLift.pullback`.
+@[expose] def restrictFiberPullback {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) :
+    StrongTrans (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l)
+      (F.restrictFiber (ψ.obj l)) where
+  app a := 𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩)
+  naturality f := ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm
+  naturality_naturality η := by
+    obtain rfl := LocallyDiscrete.eq_of_hom η
+    rw [Subsingleton.elim η (𝟙 _), PrelaxFunctor.map₂_id, PrelaxFunctor.map₂_id]
+    have key {X Y : B} {u v : X ⟶ Y} (h : u = v) :
+        𝟙 u ▷ 𝟙 Y ≫ (ρ_ u ≪≫ eqToIso h ≪≫ (λ_ v).symm).hom =
+          (ρ_ u ≪≫ eqToIso h ≪≫ (λ_ v).symm).hom ≫ 𝟙 X ◁ 𝟙 v := by
+      subst h; simp
+    exact key _
+  naturality_id a := by exact restrictFiberPullback_naturality_id F ψ l a
+  naturality_comp f g := by exact restrictFiberPullback_naturality_comp F ψ l f g
+
+/-- The components of `restrictFiberPullback` are identities. -/
+@[simp]
+lemma restrictFiberPullback_app {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ) (a : LocallyDiscrete D) :
+    (restrictFiberPullback F ψ l).app a = 𝟙 (F.obj ⟨(ψ.obj l, a.as)⟩) :=
+  rfl
+
+/-- The naturality isomorphisms of `restrictFiberPullback` are induced by
+`restrictFiber_comp_prod_map` and the unitors. -/
+@[simp]
+lemma restrictFiberPullback_naturality {D : Type*} [Category* D]
+    (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (ψ : Λ ⥤ Γ) (l : Λ)
+    {a b : LocallyDiscrete D} (f : a ⟶ b) :
+    (restrictFiberPullback F ψ l).naturality f =
+      ρ_ _ ≪≫ eqToIso (restrictFiber_comp_prod_map F ψ l f) ≪≫ (λ_ _).symm :=
+  rfl
 
 end CategoryTheory.Pseudofunctor
 
