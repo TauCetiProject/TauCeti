@@ -48,6 +48,7 @@ variable (R : Type*) [CommRing R] (n : ℕ) [NeZero n]
 
 /-- **The Adams operation commutes with the comultiplication**:
 `Δ(ψ_n f) = (ψ_n ⊗ ψ_n)(Δ f)`. -/
+@[simp]
 theorem comul_adams (x : SymmetricFunction R) :
     Coalgebra.comul (R := R) (adams R n x) =
       Algebra.TensorProduct.map (adams R n) (adams R n) (Coalgebra.comul (R := R) x) := by
@@ -56,15 +57,20 @@ theorem comul_adams (x : SymmetricFunction R) :
         (expand n).comp (splitSpecialization R d e) :=
     Algebra.TensorProduct.ext' fun x y => by simp
   refine ext_splitSpecialization R fun d => ?_
-  rw [← AlgHom.comp_apply, h, AlgHom.comp_apply, splitSpecialization_comul,
-    splitSpecialization_comul, specialization_adams, rename_expand]
+  have hd := AlgHom.congr_fun (h d d) (Coalgebra.comul (R := R) x)
+  simp only [AlgHom.comp_apply, splitSpecialization_comul, specialization_adams,
+    rename_expand] at hd ⊢
+  exact hd.symm
 
 /-- **The Adams operation commutes with the counit.** -/
 @[simp]
 theorem counit_adams (x : SymmetricFunction R) :
     Coalgebra.counit (R := R) (adams R n x) = Coalgebra.counit (R := R) x := by
+  -- in the empty alphabet, every polynomial is a constant, which `expand n` fixes
+  have h : expand n (specialization R 0 x) = specialization R 0 x := by
+    rw [eq_C_of_isEmpty (specialization R 0 x), expand_C]
   refine C_injective (Fin 0) R ?_
-  rw [C_counit, C_counit, specialization_adams, eq_C_of_isEmpty (specialization R 0 x), expand_C]
+  rw [C_counit, C_counit, specialization_adams, h]
 
 /-- **The Adams operation `ψ_n` as a morphism of bialgebras.** -/
 noncomputable def adamsBialgHom : SymmetricFunction R →ₐc[R] SymmetricFunction R :=

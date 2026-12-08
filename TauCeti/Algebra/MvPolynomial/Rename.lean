@@ -44,8 +44,9 @@ discarding `X a` and renaming back.
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
-* `TauCeti.aeval_snoc_zero_expand`: for `n ≠ 0`, setting the last variable to zero commutes with
-  the substitution `x_i ↦ x_iⁿ` of `MvPolynomial.expand n`.
+* `MvPolynomial.killCompl_expand`, `MvPolynomial.aeval_snoc_zero_expand`: for `n ≠ 0`, discarding
+  variables, in particular setting the last variable to zero, commutes with the substitution
+  `x_i ↦ x_iⁿ` of `MvPolynomial.expand n`.
 * `MvPolynomial.killCompl_eq_zero_iff_X_dvd`: when the range of the renaming is the complement of
   a single variable `X a`, discarding that variable kills exactly the multiples of `X a`.
 * `MvPolynomial.modMonomial_single_one_eq_rename_killCompl`: when the range of the renaming is the
@@ -132,6 +133,26 @@ theorem aeval_snoc_X_zero_eq_killCompl (n : ℕ) :
     exact Fin.castSucc_ne_last j hj
   | cast j =>
     rw [aeval_X, Fin.snoc_castSucc, ← rename_X Fin.castSucc j, killCompl_rename_app]
+
+/-- **Discarding variables commutes with `MvPolynomial.expand n`** for `n ≠ 0`: the variables
+outside the range of an injective renaming are set to zero, and `0 ^ n = 0`. -/
+theorem killCompl_expand (n : ℕ) [NeZero n] (p : MvPolynomial τ R) :
+    killCompl hf (expand n p) = expand n (killCompl hf p) := by
+  have h : (killCompl hf).comp (expand n) = (expand n).comp (killCompl (R := R) hf) :=
+    algHom_ext fun i => by
+      by_cases hi : i ∈ Set.range f
+      · obtain ⟨j, rfl⟩ := hi
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, expand_X, map_pow, ← rename_X f j,
+          killCompl_rename_app, expand_X]
+      · simp [killCompl_X_of_notMem_range hf hi, NeZero.ne n]
+  exact AlgHom.congr_fun h p
+
+/-- **Setting the last variable to zero commutes with `MvPolynomial.expand n`** for `n ≠ 0`, the
+case of `MvPolynomial.killCompl_expand` along `Fin.castSucc`. -/
+theorem aeval_snoc_zero_expand (n : ℕ) [NeZero n] {d : ℕ} (p : MvPolynomial (Fin (d + 1)) R) :
+    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (expand n p) =
+      expand n (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p) := by
+  rw [aeval_snoc_X_zero_eq_killCompl, killCompl_expand]
 
 /-- When the range of an injective renaming is the complement of a single variable `X a`,
 discarding the variables outside the range kills exactly the multiples of `X a`. -/
@@ -232,17 +253,5 @@ noncomputable instance renameRingHomInvPairSymm (e : σ ≃ τ) :
       ((MvPolynomial.renameEquiv R e).toRingEquiv :
         MvPolynomial σ R →+* MvPolynomial τ R) :=
   RingHomInvPair.of_ringEquiv_symm (MvPolynomial.renameEquiv R e).toRingEquiv
-
-variable {R} in
-open _root_.MvPolynomial in
-/-- **Setting the last variable to zero commutes with `MvPolynomial.expand n`** for `n ≠ 0`, since
-`0 ^ n = 0`. -/
-theorem aeval_snoc_zero_expand (n : ℕ) [NeZero n] {d : ℕ} (p : MvPolynomial (Fin (d + 1)) R) :
-    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (expand n p) =
-      expand n (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p) := by
-  rw [aeval_expand, expand_aeval]
-  congr 2
-  funext i
-  refine Fin.lastCases ?_ (fun i => ?_) i <;> simp [NeZero.ne n]
 
 end TauCeti

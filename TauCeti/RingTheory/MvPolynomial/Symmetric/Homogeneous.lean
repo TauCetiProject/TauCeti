@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Expand
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Defs
 
 /-!
 # The symmetric homogeneous polynomials of a fixed degree
@@ -138,8 +139,7 @@ theorem expand_mem_symmetricHomogeneousSubmodule {σ R : Type*} [CommSemiring R]
     {p : MvPolynomial σ R} (hp : p ∈ symmetricHomogeneousSubmodule σ R k) :
     MvPolynomial.expand n p ∈ symmetricHomogeneousSubmodule σ R (n * k) := by
   obtain ⟨hs, hh⟩ := mem_symmetricHomogeneousSubmodule.mp hp
-  exact mem_symmetricHomogeneousSubmodule.mpr
-    ⟨fun e => by rw [MvPolynomial.rename_expand, hs e], hh.expand n⟩
+  exact mem_symmetricHomogeneousSubmodule.mpr ⟨hs.expand n, hh.expand n⟩
 
 /-- **A product of elementary symmetric polynomials is symmetric and homogeneous**: for a
 partition `μ` of `n`, `e_μ = ∏ᵢ e_{μᵢ}` lies in `TauCeti.symmetricHomogeneousSubmodule σ R n`. -/

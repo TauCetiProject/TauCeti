@@ -57,7 +57,7 @@ private theorem map_adamsSign {S : Type*} [CommRing S] (f : R →+* S) (x : Symm
   induction x using DirectSum.induction_on with
   | zero => simp
   | of k x => simp [adamsSign_of]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 variable [NeZero n]
 
@@ -73,30 +73,27 @@ private theorem omega_adams_mul {f g : SymmetricFunction R} {k l : ℕ}
 private theorem omega_adams_of_stablePsum {m : ℕ} (hm : m ≠ 0) :
     omega R (adams R n (of _ m (stablePsum R hm))) =
       (-1) ^ ((n - 1) * m) * adams R n (omega R (of _ m (stablePsum R hm))) := by
-  rw [adams_of_stablePsum, omega_of_stablePsum, omega_of_stablePsum, map_mul,
-    adams_of_stablePsum, map_pow, map_neg, map_one, ← mul_assoc, ← pow_add]
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
-  congr 2
-  rw [Nat.add_sub_cancel]
-  ring
+  have he : (n - 1) * m + (m + 1) = n * m + 1 := by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne n)
+    rw [Nat.add_sub_cancel]
+    ring
+  simp only [adams_of_stablePsum, omega_of_stablePsum, map_mul, map_pow, map_neg, map_one,
+    ← mul_assoc, ← pow_add, he]
 
 /-- `ω(ψ_n p_μ) = (-1)^((n - 1) m) ψ_n(ω p_μ)` for a partition `μ` of `m`. -/
 private theorem omega_adams_of_stablePsumPart {m : ℕ} (μ : m.Partition) :
     omega R (adams R n (of _ m (stablePsumPart R μ))) =
       (-1) ^ ((n - 1) * m) * adams R n (omega R (of _ m (stablePsumPart R μ))) := by
-  have key (s : Multiset ℕ) (hs : ∀ i ∈ s, 0 < i) :
-      omega R (adams R n (s.pmap (fun i hi => of _ i
-          (stablePsum R (Nat.pos_iff_ne_zero.mp hi))) hs).prod) =
-        (-1) ^ ((n - 1) * s.sum) * adams R n (omega R (s.pmap (fun i hi => of _ i
-          (stablePsum R (Nat.pos_iff_ne_zero.mp hi))) hs).prod) := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih =>
-      simp only [Multiset.pmap_cons, Multiset.prod_cons, Multiset.sum_cons]
-      exact omega_adams_mul n (omega_adams_of_stablePsum n _)
-        (ih fun i hi => hs i (Multiset.mem_cons_of_mem hi))
-  have h := key μ.parts fun _ hi => μ.parts_pos hi
-  rwa [μ.parts_sum, ← of_stablePsumPart] at h
+  -- pair each factor `p_i` of `p_μ` with its degree `i`
+  have h := Multiset.prod_hom_rel μ.parts.attach
+    (r := fun f k => omega R (adams R n f) =
+      (-1) ^ ((n - 1) * Multiplicative.toAdd k) * adams R n (omega R f))
+    (f := fun i => of _ i.val (stablePsum R (Nat.pos_iff_ne_zero.mp (μ.parts_pos i.property))))
+    (g := fun i => Multiplicative.ofAdd i.val) (by simp)
+    fun _ _ _ h => omega_adams_mul n (omega_adams_of_stablePsum n _) h
+  beta_reduce at h
+  rw [Multiset.attach_map_val', ← ofAdd_multiset_prod, toAdd_ofAdd, μ.parts_sum] at h
+  rwa [of_stablePsumPart, Multiset.pmap_eq_map_attach]
 
 /-- To compare `ω ∘ ψ_n` with `ψ_n ∘ ω` twisted by the degree sign, it suffices to compare them on
 a basis. -/
@@ -132,8 +129,8 @@ private theorem omega_adams_eq_aux (x : SymmetricFunction R) :
   omega_adams_eq_of_basis n (schurBasis R) (fun μ => by
     have hμ : schurBasis R μ = map (Int.castRingHom R) (schurBasis ℤ μ) := by
       simp [schurBasis_apply]
-    rw [hμ, ← map_adams, ← map_omega, omega_adams_eq_int, ← map_adamsSign, ← map_omega,
-      map_adams]) x
+    have h := congrArg (map (Int.castRingHom R)) (omega_adams_eq_int n (schurBasis ℤ μ))
+    simpa only [map_omega, map_adams, map_adamsSign, ← hμ] using h) x
 
 /-- **`ω` commutes with the Adams operation `ψ_n` up to a sign**:
 `ω(ψ_n f) = (-1)^((n - 1) k) ψ_n(ω f)` for `f` of degree `k`. -/

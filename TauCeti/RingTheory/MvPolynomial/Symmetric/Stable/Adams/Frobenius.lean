@@ -36,24 +36,31 @@ open _root_.MvPolynomial
 
 namespace SymmetricFunction
 
+/-- A symmetric function over `ℤ` whose coordinates in a basis are all divisible by `p` is
+divisible by `p`. -/
+private theorem natCast_dvd_of_forall_dvd_repr {ι : Type*}
+    (b : Module.Basis ι ℤ (SymmetricFunction ℤ)) (p : ℕ) {y : SymmetricFunction ℤ}
+    (h : ∀ i, (p : ℤ) ∣ b.repr y i) : (p : SymmetricFunction ℤ) ∣ y := by
+  obtain ⟨c, hc⟩ : b.repr y ∈ Set.range (Finsupp.mapRange ((p : ℤ) * ·) (mul_zero _)) := by
+    rw [Finsupp.range_mapRange]
+    exact fun i => (h i).imp fun _ hi => hi.symm
+  have hpc : Finsupp.mapRange ((p : ℤ) * ·) (mul_zero _) c = (p : ℤ) • c :=
+    Finsupp.ext fun _ => rfl
+  refine ⟨b.repr.symm c, ?_⟩
+  rw [← b.repr.symm_apply_apply y, ← hc, hpc, map_smul, natCast_zsmul, nsmul_eq_mul]
+
 /-- **The Adams operation lifts Frobenius**: over `ℤ`, `ψ_p f - f^p` lies in `p Λ` for every prime
 `p` and every symmetric function `f`. -/
 theorem natCast_dvd_adams_sub_pow (p : ℕ) [Fact p.Prime] (x : SymmetricFunction ℤ) :
     (p : SymmetricFunction ℤ) ∣ adams ℤ p x - x ^ p := by
-  set y := adams ℤ p x - x ^ p
-  -- every monomial coordinate of `y` is a coefficient of `expand p f - f ^ p` in some alphabet
-  have h (μ : Σ k : ℕ, k.Partition) : (p : ℤ) ∣ (monomialBasis ℤ).repr y μ := by
-    obtain ⟨g, hg⟩ := MvPolynomial.natCast_dvd_expand_sub_pow p
-      (specialization ℤ μ.2.parts.card x)
-    rw [monomialBasis_repr_eq_coeff_specialization y μ le_rfl, map_sub, map_pow,
-      specialization_adams, hg, ← C_eq_natCast, coeff_C_mul]
-    exact dvd_mul_right _ _
-  choose c hc using h
-  refine ⟨∑ μ ∈ ((monomialBasis ℤ).repr y).support, c μ • monomialBasis ℤ μ, ?_⟩
-  conv_lhs => rw [← (monomialBasis ℤ).linearCombination_repr y]
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun μ _ => ?_
-  rw [hc, mul_smul, natCast_zsmul, nsmul_eq_mul]
+  refine natCast_dvd_of_forall_dvd_repr (monomialBasis ℤ) p fun μ => ?_
+  -- the monomial coordinate at `μ` is a coefficient of `expand p g - g ^ p` in some alphabet
+  set g := specialization ℤ μ.2.parts.card x
+  have hg : specialization ℤ μ.2.parts.card (adams ℤ p x - x ^ p) = expand p g - g ^ p := by
+    simp [g]
+  obtain ⟨q, hq⟩ := MvPolynomial.natCast_dvd_expand_sub_pow p g
+  rw [monomialBasis_repr_eq_coeff_specialization _ μ le_rfl, hg, hq, ← C_eq_natCast, coeff_C_mul]
+  exact dvd_mul_right _ _
 
 end SymmetricFunction
 

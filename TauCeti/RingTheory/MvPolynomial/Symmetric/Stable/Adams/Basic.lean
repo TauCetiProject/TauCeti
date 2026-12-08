@@ -18,6 +18,12 @@ over all degrees an algebra endomorphism `ψ_n` of the commutative semiring `Λ_
 functions over a commutative semiring `R`, the **Adams operation**. It is the operation
 `f ↦ f(x₀ⁿ, x₁ⁿ, …)` computed in every finite alphabet.
 
+Both stages follow the change of coefficients in
+`TauCeti/RingTheory/MvPolynomial/Symmetric/Stable/Map.lean`: the degreewise map is the instance of
+`TauCeti.stableSymmetricLift` for `expand n`, as `TauCeti.stableSymmetricMap` is for
+`MvPolynomial.map`, and the endomorphism of `Λ_R` is assembled from the degreewise maps and checked
+to be multiplicative in each finite alphabet, as `TauCeti.SymmetricFunction.map` is.
+
 The Adams operations form a monoid under composition, `ψ_1 = id` and `ψ_n ∘ ψ_m = ψ_(nm)`, they
 are injective, they send the power sum `p_m` to `p_(nm)` for `m > 0`, and they commute with
 changing the coefficients.
@@ -66,39 +72,21 @@ variable {R : Type*} [CommSemiring R]
 
 variable (n : ℕ) [NeZero n] {k : ℕ}
 
-variable (R) in
-/-- The compatible family of the expansions `x_i ↦ x_iⁿ` of the members of a compatible family. -/
-private noncomputable def stableSymmetricAdamsAux (x : stableSymmetricSubmodule R k) :
-    stableSymmetricSubmodule R (n * k) :=
-  ⟨fun d => ⟨expand n (stableSymmetricProj R k d x : MvPolynomial (Fin d) R),
-      expand_mem_symmetricHomogeneousSubmodule n (Subtype.prop _)⟩,
-    mem_stableSymmetricSubmodule.mpr fun d => by
-      rw [aeval_snoc_zero_expand, aeval_snoc_zero_stableSymmetricProj]⟩
-
-private theorem coe_stableSymmetricProj_stableSymmetricAdamsAux (d : ℕ)
-    (x : stableSymmetricSubmodule R k) :
-    (stableSymmetricProj R (n * k) d (stableSymmetricAdamsAux R n x) : MvPolynomial (Fin d) R) =
-      expand n (stableSymmetricProj R k d x : MvPolynomial (Fin d) R) := by
-  rw [stableSymmetricAdamsAux, stableSymmetricProj_mk]
-
 variable (R k) in
 /-- **The Adams operation `ψ_n` on the symmetric functions of degree `k`**, for `n ≠ 0`: the linear
 map to the symmetric functions of degree `n * k` applying the substitution `x_i ↦ x_iⁿ` of
 `MvPolynomial.expand n` to the member of a compatible family in each finite alphabet. -/
 noncomputable def stableSymmetricAdams :
-    stableSymmetricSubmodule R k →ₗ[R] stableSymmetricSubmodule R (n * k) where
-  toFun := stableSymmetricAdamsAux R n
-  map_add' x y := stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
-    simp [coe_stableSymmetricProj_stableSymmetricAdamsAux]
-  map_smul' r x := stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
-    simp [coe_stableSymmetricProj_stableSymmetricAdamsAux]
+    stableSymmetricSubmodule R k →ₗ[R] stableSymmetricSubmodule R (n * k) :=
+  stableSymmetricLift (fun _ => (expand n).toLinearMap)
+    (fun _ _ => expand_mem_symmetricHomogeneousSubmodule n) fun _ => aeval_snoc_zero_expand n
 
 /-- **The Adams operation is computed in each finite alphabet** by `MvPolynomial.expand n`. -/
 @[simp]
 theorem coe_stableSymmetricProj_stableSymmetricAdams (d : ℕ) (x : stableSymmetricSubmodule R k) :
     (stableSymmetricProj R (n * k) d (stableSymmetricAdams R n k x) : MvPolynomial (Fin d) R) =
       expand n (stableSymmetricProj R k d x : MvPolynomial (Fin d) R) :=
-  coe_stableSymmetricProj_stableSymmetricAdamsAux n d x
+  coe_stableSymmetricProj_stableSymmetricLift _ _ _ d x
 
 variable (R k) in
 /-- **The Adams operation `ψ_n` on the symmetric functions of degree `k` is injective**, since
@@ -135,14 +123,14 @@ private noncomputable def adamsLinearMap : SymmetricFunction R →ₗ[R] Symmetr
 
 private theorem adamsLinearMap_of (x : stableSymmetricSubmodule R k) :
     adamsLinearMap R n (of _ k x) = of _ (n * k) (stableSymmetricAdams R n k x) := by
-  rw [← lof_eq_of R, adamsLinearMap, toModule_lof, LinearMap.comp_apply, lof_eq_of]
+  simp only [adamsLinearMap, ← lof_eq_of R, toModule_lof, LinearMap.comp_apply]
 
 private theorem specialization_adamsLinearMap (d : ℕ) (x : SymmetricFunction R) :
     specialization R d (adamsLinearMap R n x) = expand n (specialization R d x) := by
   induction x using DirectSum.induction_on with
   | zero => simp
   | of k x => simp [adamsLinearMap_of, specialization_of]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 variable (R) in
 /-- **The Adams operation `ψ_n`** on the symmetric functions, for `n ≠ 0`: the algebra
