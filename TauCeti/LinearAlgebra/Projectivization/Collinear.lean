@@ -31,6 +31,8 @@ the classical configuration theorems rest.
   lies on the line through any two distinct points of the set.
 * `Projectivization.isCollinear_triple_iff_submodule_le_sup`: three points `x, y, z` with
   `x ≠ y` are collinear exactly when `z` lies on the line through `x` and `y`.
+* `Projectivization.mem_span_of_isCollinear_mk`: if the points of nonzero vectors `u, v, w` are
+  collinear and the first two are distinct, then `w` lies in the span of `u` and `v`.
 * `Projectivization.linearIndependent_iff_not_isCollinear_mk`: three nonzero vectors are linearly
   independent exactly when their points are not collinear.
 * `Projectivization.meet_unique`: two lines through distinct pairs of points, the four points
@@ -129,6 +131,14 @@ theorem isCollinear_mk_of_mem_span {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw
     submodule_mk, ← Submodule.span_insert, Submodule.span_singleton_le_iff_mem]
   exact ⟨Submodule.subset_span (by simp), Submodule.subset_span (by simp), h⟩
 
+/-- If the points given by nonzero vectors `u`, `v`, `w` are collinear and the first two are
+distinct, then `w` lies in the span of `u` and `v`. -/
+theorem mem_span_of_isCollinear_mk {u v w : V} {hu : u ≠ 0} {hv : v ≠ 0} {hw : w ≠ 0}
+    (huv : mk K u hu ≠ mk K v hv) (h : IsCollinear {mk K u hu, mk K v hv, mk K w hw}) :
+    w ∈ Submodule.span K {u, v} := by
+  rwa [isCollinear_triple_iff_submodule_le_sup huv, submodule_mk, submodule_mk, submodule_mk,
+    ← Submodule.span_insert, Submodule.span_singleton_le_iff_mem] at h
+
 /-- Three nonzero vectors are linearly independent exactly when their points are not
 collinear. -/
 theorem linearIndependent_iff_not_isCollinear_mk {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0)
@@ -138,9 +148,7 @@ theorem linearIndependent_iff_not_isCollinear_mk {u v w : V} (hu : u ≠ 0) (hv 
     ← independent_mk_iff_LinearIndependent hv hw, independent_pair_iff_ne]
   refine ⟨fun ⟨hvw, hu'⟩ h => hu' ?_, fun h => ⟨ne₂₃_of_not_isCollinear h, fun hu' => h ?_⟩⟩
   · rw [Set.insert_comm, Set.pair_comm] at h
-    rw [isCollinear_triple_iff_submodule_le_sup hvw, submodule_mk, submodule_mk, submodule_mk,
-      ← Submodule.span_insert, Submodule.span_singleton_le_iff_mem] at h
-    exact h
+    exact mem_span_of_isCollinear_mk hvw h
   · rw [Set.insert_comm, Set.pair_comm]
     exact isCollinear_mk_of_mem_span hv hw hu hu'
 

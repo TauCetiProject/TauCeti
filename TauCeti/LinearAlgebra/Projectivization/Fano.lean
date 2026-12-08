@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Projectivization.Collinear
+import Mathlib.Tactic.Module
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Fano's theorem on the diagonal points of a complete quadrangle
@@ -108,16 +110,13 @@ private theorem isCollinear_mk_add_iff {a b c : V} (hab : a + b ≠ 0) (hac : a 
       rw [ne_eq, mk_eq_mk_iff' K _ _ hab hac]
       rintro ⟨r, hr⟩
       have := hind (r - 1) (-1) r (by
-        rw [sub_smul, one_smul, neg_smul, one_smul, ← sub_eq_zero.2 hr, smul_add]
-        abel)
+        rw [← sub_eq_zero.2 hr]
+        match_scalars <;> noncomm_ring)
       exact one_ne_zero (neg_eq_zero.1 this.2.1)
-    rw [isCollinear_triple_iff_submodule_le_sup hne, submodule_mk, submodule_mk, submodule_mk,
-      ← Submodule.span_insert, Submodule.span_singleton_le_iff_mem, Submodule.mem_span_pair] at h
-    obtain ⟨r, s, hrs⟩ := h
+    obtain ⟨r, s, hrs⟩ := Submodule.mem_span_pair.1 (mem_span_of_isCollinear_mk hne h)
     obtain ⟨h₀, h₁, h₂⟩ := hind (r + s) (r - 1) (s - 1) (by
-      rw [add_smul, sub_smul, sub_smul, one_smul, one_smul, ← sub_eq_zero.2 hrs, smul_add,
-        smul_add]
-      abel)
+      rw [← sub_eq_zero.2 hrs]
+      match_scalars <;> noncomm_ring)
     rw [sub_eq_zero] at h₁ h₂
     rwa [h₁, h₂, one_add_one_eq_two] at h₀
   · intro h2
