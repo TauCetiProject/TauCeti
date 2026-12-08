@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.LinearAlgebra.Matrix.Metzler
+import TauCeti.Algebra.BigOperators.Finset.IteErase
+import TauCeti.Topology.Algebra.InfiniteSum.Indicator
 
 /-!
 # Balance equations for jump rates
@@ -32,8 +34,10 @@ is constructed here, and for unbounded rates balance need not describe one.
   `q` and for `q'`. Detailed balance (`isBalanced_of_detailedBalance`) is the case `q' = q`.
 * `TauCeti.Probability.isBalanced_iff_outRate_reverseRate`: for weights that are neither `0`
   nor `⊤`, `π` is balanced exactly when the reversed rates have the out-rates of `q`; then `π` is
-  balanced for the reversed rates (`isBalanced_reverseRate`, which needs only finite weights),
-  and reversing twice gives back `q` (`reverseRate_reverseRate`).
+  balanced for the reversed rates (`isBalanced_reverseRate`, which needs only finite weights,
+  because balance stops all flow into a state of weight `0`:
+  `IsBalanced.mul_eq_zero_of_eq_zero`), and reversing twice gives back `q`
+  (`reverseRate_reverseRate`).
 * `TauCeti.Probability.isBalanced_ofReal_iff_vecMul_eq_zero`: on a finite state space, for a
   Q-matrix `Q` and a nonnegative row vector `p`, balance of `p` for the rates `Q i j` (`i ≠ j`)
   is stationarity `p ᵥ* Q = 0`.
@@ -115,29 +119,33 @@ theorem IsBalanced.const_mul (hbal : IsBalanced q π) (c : ℝ≥0∞) :
   intro j
   simp_rw [mul_assoc, ← hbal j, ← ENNReal.tsum_mul_left, mul_ite, mul_zero]
 
+/-- At a state `i` of weight `0`, balance forces every flow `π j * q j i` into `i` to vanish. -/
+theorem IsBalanced.mul_eq_zero_of_eq_zero (hbal : IsBalanced q π) {i : S} (hi : π i = 0)
+    (j : S) : π j * q j i = 0 := by
+  obtain rfl | hji := eq_or_ne j i
+  · rw [hi, zero_mul]
+  · -- The flow into `i` is a sum of the flows `π j * q j i`, and it equals `π i * outRate q i = 0`.
+    have hflow := tsum_eq_zero_iff.1 ((hbal i).trans (by rw [hi, zero_mul])) j
+    simpa only [hji, ↓reduceIte] using hflow
+
 /-- **Kelly's reversal lemma.** If the rates `q'` have the out-rates of `q` and
 `π j * q j k = π k * q' k j` for all `j ≠ k`, then `π` is balanced for both `q` and `q'`. No
 positivity, finiteness or summability of the weights or the rates is needed. -/
 theorem isBalanced_of_reversed (hout : ∀ j, outRate q' j = outRate q j)
     (hrev : ∀ j k, j ≠ k → π j * q j k = π k * q' k j) :
     IsBalanced q π ∧ IsBalanced q' π := by
-  constructor
-  · intro j
-    have : ∀ i, (if i = j then 0 else π i * q i j) = π j * if i = j then 0 else q' j i := by
+  -- Balance for `q`; the hypotheses are symmetric in `q` and `q'`, which gives balance for `q'`.
+  have key {r r' : S → S → ℝ≥0∞} (hout' : ∀ j, outRate r' j = outRate r j)
+      (hrev' : ∀ j k, j ≠ k → π j * r j k = π k * r' k j) : IsBalanced r π := by
+    intro j
+    have : ∀ i, (if i = j then 0 else π i * r i j) = π j * if i = j then 0 else r' j i := by
       intro i
       split_ifs with hij
       · rw [mul_zero]
-      · rw [hrev i j hij]
+      · rw [hrev' i j hij]
     simp_rw [this]
-    rw [ENNReal.tsum_mul_left, ← hout, outRate_def]
-  · intro j
-    have : ∀ i, (if i = j then 0 else π i * q' i j) = π j * if i = j then 0 else q j i := by
-      intro i
-      split_ifs with hij
-      · rw [mul_zero]
-      · rw [hrev j i (Ne.symm hij)]
-    simp_rw [this]
-    rw [ENNReal.tsum_mul_left, hout, outRate_def]
+    rw [ENNReal.tsum_mul_left, ← hout', outRate_def]
+  exact ⟨key hout hrev, key (fun j ↦ (hout j).symm) fun j k hjk ↦ (hrev k j hjk.symm).symm⟩
 
 /-- Weights in **detailed balance**, `π j * q j k = π k * q k j` for `j ≠ k`, are balanced. -/
 theorem isBalanced_of_detailedBalance (h : ∀ j k, j ≠ k → π j * q j k = π k * q k j) :
@@ -177,10 +185,7 @@ theorem isBalanced_reverseRate (h : ∀ j, π j ≠ ⊤) (hbal : IsBalanced q π
       split_ifs with hij
       · rw [mul_zero]
       · by_cases hi : π i = 0
-        · have h0 : π j * q j i = 0 := by
-            simpa [Ne.symm hij] using
-              tsum_eq_zero_iff.1 ((hbal i).trans (by rw [hi, zero_mul])) j
-          rw [hi, zero_mul, h0]
+        · rw [hi, zero_mul, hbal.mul_eq_zero_of_eq_zero hi j]
         · exact mul_reverseRate hi (h i) j
     rw [tsum_congr hterm, ENNReal.tsum_mul_left, outRate_reverseRate, hbal j,
       mul_comm (π j) (outRate q j), ENNReal.mul_div_cancel_right hj (h j), outRate_def]
@@ -193,32 +198,16 @@ section QMatrix
 
 variable [Fintype S] [DecidableEq S]
 
-/-- The sum of a real function over the states `i ≠ j` is the full sum minus the term at `j`. -/
-private theorem sum_ite_eq_zero_eq_sub (f : S → ℝ) (j : S) :
-    (∑ i, if i = j then 0 else f i) = ∑ i, f i - f j := by
-  rw [← Finset.sum_erase_eq_sub (Finset.mem_univ j), ← Finset.filter_ne', Finset.sum_filter]
-  simp only [ne_eq, ite_not]
-
-/-- On a finite state space, a sum in `ℝ≥0∞` of real numbers over the states `i ≠ j`, all
-nonnegative, is the real sum. -/
-private theorem tsum_ite_ofReal {f : S → ℝ} {j : S} (hf : ∀ i, i ≠ j → 0 ≤ f i) :
-    (∑' i, if i = j then 0 else ENNReal.ofReal (f i)) =
-      ENNReal.ofReal (∑ i, if i = j then 0 else f i) := by
-  rw [tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ ?_]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    split_ifs
-    · rw [ENNReal.ofReal_zero]
-    · rfl
-  · split_ifs with h
-    exacts [le_rfl, hf i h]
-
 /-- For a Metzler matrix `B`, the out-rate of the rates `ENNReal.ofReal (B i j)` at `i` is the
 real sum `∑_{j ≠ i} B i j`. -/
 theorem outRate_ofReal {B : Matrix S S ℝ} (hB : B.IsMetzler) (i : S) :
     outRate (fun i j ↦ ENNReal.ofReal (B i j)) i =
       ENNReal.ofReal (∑ j, if j = i then 0 else B i j) := by
-  rw [outRate_def]
-  exact tsum_ite_ofReal fun j hj ↦ hB.apply_nonneg (Ne.symm hj)
+  have hB' (j : S) : 0 ≤ if j = i then 0 else B i j := by
+    split_ifs with hj
+    exacts [le_rfl, hB.apply_nonneg (Ne.symm hj)]
+  rw [outRate_def, tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun j _ ↦ hB' j]
+  simp_rw [apply_ite ENNReal.ofReal, ENNReal.ofReal_zero]
 
 /-- **Balance for a Q-matrix.** On a finite state space, for a Q-matrix `Q` and a nonnegative row
 vector `p`, the weights `ENNReal.ofReal (p i)` are balanced for the rates
@@ -229,20 +218,25 @@ theorem isBalanced_ofReal_iff_vecMul_eq_zero {Q : Matrix S S ℝ} (hQ : Q.IsQMat
       p ᵥ* Q = 0 := by
   rw [isBalanced_iff, funext_iff]
   refine forall_congr' fun j ↦ ?_
-  have hmul (i : S) : ENNReal.ofReal (p i) * ENNReal.ofReal (Q i j) =
-      ENNReal.ofReal (p i * Q i j) := (ENNReal.ofReal_mul (hp i)).symm
-  have hin : ∀ i, i ≠ j → 0 ≤ p i * Q i j := fun i hi ↦
-    mul_nonneg (hp i) (hQ.isMetzler.apply_nonneg hi)
-  have hout : (∑ k, if k = j then 0 else Q j k) = -Q j j := by
-    rw [sum_ite_eq_zero_eq_sub, hQ.sum_apply_eq_zero j, zero_sub]
-  simp_rw [hmul]
-  rw [tsum_ite_ofReal hin, outRate_ofReal hQ.isMetzler, hout, ← ENNReal.ofReal_mul (hp j),
-    ENNReal.ofReal_eq_ofReal_iff
-      (Finset.sum_nonneg fun i _ ↦ by split_ifs with hi; exacts [le_rfl, hin i hi])
-      (mul_nonneg (hp j) (neg_nonneg.2 (hQ.apply_self_nonpos j))),
-    sum_ite_eq_zero_eq_sub, Pi.zero_apply, mul_neg]
-  simp only [vecMul, dotProduct]
-  constructor <;> intro h <;> linarith
+  have hin (i : S) : 0 ≤ if i = j then 0 else p i * Q i j := by
+    split_ifs with hi
+    exacts [le_rfl, mul_nonneg (hp i) (hQ.isMetzler.apply_nonneg hi)]
+  -- The flow into `j` is `ENNReal.ofReal` of the real sum `∑_{i ≠ j} p i * Q i j`, and the flow
+  -- out of `j` is `ENNReal.ofReal (p j * -Q j j)`, as the row `j` of `Q` sums to `0`.
+  have hflowIn : (∑' i, if i = j then 0 else ENNReal.ofReal (p i) * ENNReal.ofReal (Q i j)) =
+      ENNReal.ofReal (∑ i, if i = j then 0 else p i * Q i j) := by
+    rw [tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hin i]
+    simp_rw [apply_ite ENNReal.ofReal, ENNReal.ofReal_zero, ENNReal.ofReal_mul (hp _)]
+  have hflowOut : ENNReal.ofReal (p j) * outRate (fun i j ↦ ENNReal.ofReal (Q i j)) j =
+      ENNReal.ofReal (p j * -Q j j) := by
+    rw [outRate_ofReal hQ.isMetzler, Finset.sum_ite_eq_sum_erase,
+      Finset.sum_erase_eq_sub (Finset.mem_univ j), hQ.sum_apply_eq_zero j, zero_sub,
+      ENNReal.ofReal_mul (hp j)]
+  rw [hflowIn, hflowOut, ENNReal.ofReal_eq_ofReal_iff (Finset.sum_nonneg fun i _ ↦ hin i)
+    (mul_nonneg (hp j) (neg_nonneg.2 (hQ.apply_self_nonpos j)))]
+  -- In `ℝ`, the flow in is `(p ᵥ* Q) j - p j * Q j j`, so balance at `j` is `(p ᵥ* Q) j = 0`.
+  rw [Finset.sum_ite_eq_sum_erase, Finset.sum_erase_eq_sub (Finset.mem_univ j), mul_neg,
+    sub_eq_neg_self, Pi.zero_apply, vecMul_apply_eq_sum]
 
 end QMatrix
 
@@ -286,17 +280,6 @@ private theorem indicator_mul_truncate {j : S} (hj : j ∈ A) (i : S) :
 
 variable [DecidableEq S]
 
-/-- For `j ∈ A`, a sum over the states `i ≠ j` splits into the parts inside and outside `A`; the
-outside part never meets `j`. -/
-private theorem tsum_ite_eq_add_compl {j : S} (hj : j ∈ A) (f : S → ℝ≥0∞) :
-    (∑' i, if i = j then 0 else f i) =
-      (∑' i, if i = j then 0 else A.indicator f i) + ∑' i, Aᶜ.indicator f i := by
-  rw [← tsum_add]
-  refine tsum_congr fun i ↦ ?_
-  split_ifs with hij
-  · rw [zero_add, Set.indicator_of_notMem (Set.notMem_compl_iff.2 (hij ▸ hj))]
-  · rw [Set.indicator_self_add_compl_apply]
-
 /-- **Truncation and partial balance.** Let `π` be balanced for `q`, and let the outflow
 `π j * outRate q j` be finite at every `j ∈ A`. Then the restriction of `π` to `A` is balanced
 for the rates truncated to `A` if and only if, at every `j ∈ A`, the flow from `j` out of `A`
@@ -313,10 +296,10 @@ theorem isBalanced_truncate_iff (hbal : IsBalanced q π)
     -- and out of `j` inside `A`, `b` and `d` the flows across the boundary of `A`. Truncated
     -- balance is `a = c` and partial balance is `d = b`; all four terms are finite.
     have hsplit := hbal j
-    rw [outRate_def, tsum_ite_eq_add_compl hj (fun i ↦ π i * q i j),
-      tsum_ite_eq_add_compl hj (q j), mul_add] at hsplit
+    rw [outRate_def, tsum_ite_eq_add_tsum_indicator_compl hj (fun i ↦ π i * q i j),
+      tsum_ite_eq_add_tsum_indicator_compl hj (q j), mul_add] at hsplit
     have hcd := hfin j hj
-    rw [outRate_def, tsum_ite_eq_add_compl hj (q j), mul_add] at hcd
+    rw [outRate_def, tsum_ite_eq_add_tsum_indicator_compl hj (q j), mul_add] at hcd
     simp_rw [indicator_mul_truncate hj]
     rw [Set.indicator_of_mem hj, outRate_def, truncate_apply_eq_indicator hj]
     constructor
@@ -333,14 +316,18 @@ theorem isBalanced_truncate_iff (hbal : IsBalanced q π)
 
 omit [DecidableEq S] in
 /-- Weights in detailed balance satisfy the partial balance equations across the boundary of any
-set of states, term by term. -/
+set `A` of states, term by term. They hold at every state `j`, not only at `j ∈ A`: the term
+`k = j` is the same on both sides. -/
 theorem partialBalance_of_detailedBalance (h : ∀ j k, j ≠ k → π j * q j k = π k * q k j)
-    {j : S} (hj : j ∈ A) :
+    (A : Set S) (j : S) :
     π j * ∑' k, Aᶜ.indicator (q j) k = ∑' k, Aᶜ.indicator (fun k ↦ π k * q k j) k := by
   rw [← ENNReal.tsum_mul_left]
   refine tsum_congr fun k ↦ ?_
   by_cases hk : k ∈ Aᶜ
-  · rw [Set.indicator_of_mem hk, Set.indicator_of_mem hk, h j k fun hjk ↦ hk (hjk ▸ hj)]
+  · rw [Set.indicator_of_mem hk, Set.indicator_of_mem hk]
+    obtain rfl | hjk := eq_or_ne j k
+    · rfl
+    · rw [h j k hjk]
   · rw [Set.indicator_of_notMem hk, Set.indicator_of_notMem hk, mul_zero]
 
 /-- The restriction of weights in detailed balance to a set `A` is balanced for the rates
