@@ -104,16 +104,16 @@ theorem le_pi_rpow_mul_norm_of_coe_eq_exp_neg_mul_cos_inner (v : ParabolicC2Hold
   have hdist : dist (0 : E) y = π / ‖ξ‖ := by
     rw [dist_zero_left, norm_smul, Real.norm_eq_abs, abs_of_pos (by positivity)]
     field_simp
-  have hH := ((timeDerivL v).holderWith_slabMk t).dist_le 0 y
-  rw [timeDerivL_slabMk_of_coe_eq_exp_neg_mul_cos_inner v hv,
-    timeDerivL_slabMk_of_coe_eq_exp_neg_mul_cos_inner v hv, inner_zero_right, hy, cos_zero,
-    cos_pi, hdist, coe_nnNorm, Real.dist_eq] at hH
-  -- `hH` reads `2 ‖ξ‖² exp (-a ‖ξ‖²) ≤ ‖∂ₜv‖ (π / ‖ξ‖)^α`.
-  have habs : |-‖ξ‖ ^ 2 * (exp (-(a * ‖ξ‖ ^ 2)) * 1) - -‖ξ‖ ^ 2 * (exp (-(a * ‖ξ‖ ^ 2)) * -1)| =
-      2 * ‖ξ‖ ^ 2 * exp (-(a * ‖ξ‖ ^ 2)) := by
-    rw [show -‖ξ‖ ^ 2 * (exp (-(a * ‖ξ‖ ^ 2)) * 1) - -‖ξ‖ ^ 2 * (exp (-(a * ‖ξ‖ ^ 2)) * -1) =
-      -(2 * ‖ξ‖ ^ 2 * exp (-(a * ‖ξ‖ ^ 2))) by ring, abs_neg, abs_of_pos (by positivity)]
-  rw [habs, div_rpow pi_pos.le hn.le] at hH
+  -- The Hölder bound on `∂ₜv` between `0` and `y` at time `a`.
+  have hH : 2 * ‖ξ‖ ^ 2 * exp (-(a * ‖ξ‖ ^ 2)) ≤
+      ‖timeDerivL v‖ * (π ^ (α : ℝ) / ‖ξ‖ ^ (α : ℝ)) := by
+    have h := ((timeDerivL v).holderWith_slabMk t).dist_le 0 y
+    simp only [timeDerivL_slabMk_of_coe_eq_exp_neg_mul_cos_inner v hv, inner_zero_right, hy,
+      cos_zero, cos_pi, hdist, coe_nnNorm, Real.dist_eq, div_rpow pi_pos.le hn.le] at h
+    refine le_of_eq_of_le ?_ h
+    rw [← abs_of_pos (by positivity : 0 < 2 * ‖ξ‖ ^ 2 * exp (-(a * ‖ξ‖ ^ 2))), ← abs_neg]
+    congr 1
+    ring
   have hpow : ‖ξ‖ ^ (2 + (α : ℝ)) = ‖ξ‖ ^ 2 * ‖ξ‖ ^ (α : ℝ) := by
     rw [rpow_add hn, rpow_two]
   calc 2 * exp (-(a * ‖ξ‖ ^ 2)) * ‖ξ‖ ^ (2 + (α : ℝ))
