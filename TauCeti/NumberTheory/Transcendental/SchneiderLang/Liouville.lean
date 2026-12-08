@@ -7,7 +7,9 @@ module
 
 public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.NumberTheory.Transcendental.Baker.MDeriv
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.NumberTheory.Height.Evaluation
 import TauCeti.NumberTheory.Height.FundamentalInequality
@@ -167,23 +169,6 @@ private theorem map_aeval_valuePoly {K : Type*} [Field K] (φ : K →+* ℂ)
   · simp [hτ]
   · simp [hy a v hτ]
 
-/-- A linear form `∑ k ∈ s, c k X (f k)` has degree at most one in every variable. -/
-private theorem degreeOf_sum_C_mul_X_le {ι κ : Type*} (s : Finset κ) (c : κ → ℤ) (f : κ → ι)
-    (q : ι) : degreeOf q (∑ k ∈ s, C (c k) * X (f k)) ≤ 1 := by
-  classical
-  refine (degreeOf_sum_le q s _).trans (Finset.sup_le fun k _ ↦ ?_)
-  refine (degreeOf_C_mul_le _ q _).trans ?_
-  rw [degreeOf_X]
-  split_ifs <;> simp
-
-/-- A linear form `∑ k ∈ s, c k X (f k)` has degree zero in a variable outside the `f k`. -/
-private theorem degreeOf_sum_C_mul_X_eq_zero {ι κ : Type*} (s : Finset κ) (c : κ → ℤ)
-    {f : κ → ι} {q : ι} (h : ∀ k, f k ≠ q) : degreeOf q (∑ k ∈ s, C (c k) * X (f k)) = 0 := by
-  classical
-  refine Nat.le_zero.1 ((degreeOf_sum_le q s _).trans (Finset.sup_le fun k _ ↦ ?_))
-  refine (degreeOf_C_mul_le _ q _).trans ?_
-  simp [degreeOf_X, (h k).symm]
-
 private theorem degreeOf_gPoly_le (σ τ s : Fin n → ℕ) (t : Fin d₁ → ℕ) (q : Var d₁ n)
     {dZ dW : ℕ} (hZ : ∀ v, degreeOf q (zPoly d₁ s v) ≤ dZ)
     (hW : ∀ v, degreeOf q (wPoly t v) ≤ dW) :
@@ -238,12 +223,6 @@ private theorem degreeOf_valuePoly_le {τ : Λ → Fin n → ℕ} {t : Λ → Fi
       Finset.sum_eq_single j (fun j' _ hj' ↦ by simp [Ne.symm hj']) (by simp)]
     simpa using Nat.mul_le_mul (ht a i) (hs j)
 
-private theorem l1Norm_sum_C_mul_X_le {ι κ : Type*} (s : Finset κ) (c : κ → ℕ) (f : κ → ι) :
-    (∑ k ∈ s, C (c k : ℤ) * X (f k) : MvPolynomial ι ℤ).l1Norm ≤ ∑ k ∈ s, (c k : ℝ) := by
-  refine (l1Norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
-  refine (l1Norm_mul_le _ _).trans ?_
-  rw [l1Norm_C, l1Norm_X, mul_one, Int.norm_natCast]
-
 private theorem l1Norm_aPoly_le (t : Fin d₁ → ℕ) (s : Fin n → ℕ) : (aPoly t s).l1Norm ≤ 1 := by
   refine (l1Norm_prod_le _ _).trans (prod_le_one₀ (fun _ _ ↦ l1Norm_nonneg _) fun i _ ↦ ?_)
   refine (l1Norm_prod_le _ _).trans (prod_le_one₀ (fun _ _ ↦ l1Norm_nonneg _) fun j _ ↦ ?_)
@@ -258,8 +237,10 @@ private theorem l1Norm_gPoly_le (σ τ s : Fin n → ℕ) (t : Fin d₁ → ℕ)
     (Nat.sum_range_choose_mul_descFactorial_mul_pow_mul_pow_le (σ v) (τ v)
       (A := ∑ j, (s j : ℝ)) (B := ∑ i, (t i : ℝ)) (by positivity) (by positivity)))
   refine Finset.sum_le_sum fun k _ ↦ ?_
-  have hZ : (zPoly d₁ s v).l1Norm ≤ ∑ j, (s j : ℝ) := l1Norm_sum_C_mul_X_le _ _ _
-  have hW : (wPoly t v).l1Norm ≤ ∑ i, (t i : ℝ) := l1Norm_sum_C_mul_X_le _ _ _
+  have hZ : (zPoly d₁ s v).l1Norm ≤ ∑ j, (s j : ℝ) :=
+    (l1Norm_sum_C_mul_X_le _ _ _).trans_eq (by simp only [Int.norm_natCast])
+  have hW : (wPoly t v).l1Norm ≤ ∑ i, (t i : ℝ) :=
+    (l1Norm_sum_C_mul_X_le _ _ _).trans_eq (by simp only [Int.norm_natCast])
   refine (l1Norm_mul_le _ _).trans ?_
   refine mul_le_mul ((l1Norm_mul_le _ _).trans (mul_le_mul ?_ ?_ (l1Norm_nonneg _)
     (by positivity))) ((l1Norm_pow_le _ _).trans (by gcongr; exact l1Norm_nonneg _))
@@ -440,18 +421,6 @@ private theorem exists_ne_zero_of_mDeriv_ne_zero {x : Fin d₁ → Fin n → ℂ
     simp [hp0]
   exact h0 (by rw [hF, mDeriv_zero_fun, Pi.zero_apply])
 
-/-- `log (1 + a b) ≤ log (1 + a) + log b` for `a ≥ 0` and `b ≥ 1`. -/
-private theorem log_one_add_mul_le {a b : ℝ} (ha : 0 ≤ a) (hb : 1 ≤ b) :
-    Real.log (1 + a * b) ≤ Real.log (1 + a) + Real.log b := by
-  rw [← Real.log_mul (by positivity) (by positivity)]
-  exact Real.log_le_log (by positivity) (by nlinarith)
-
-/-- `log (1 + a b' + c) ≤ log (1 + a) + log (b + c)` for `a, b', c ≥ 0` and `b' + 1 ≤ b`. -/
-private theorem log_one_add_mul_add_le {a b b' c : ℝ} (ha : 0 ≤ a) (hb' : 0 ≤ b') (hc : 0 ≤ c)
-    (hb : b' + 1 ≤ b) : Real.log (1 + a * b' + c) ≤ Real.log (1 + a) + Real.log (b + c) := by
-  rw [← Real.log_mul (by positivity) (by linarith)]
-  exact Real.log_le_log (by positivity) (by nlinarith)
-
 /-- A grid point `s` with `sⱼ < S₁` and a derivative order `σ`, not both zero, force `S₁ ≥ 1` and
 `S₁ + ‖σ‖ ≥ 2`. -/
 private theorem one_le_and_two_le_add_sum {σ s : Fin n → ℕ} {S₁ : ℕ} (hσs : ¬(σ = 0 ∧ s = 0))
@@ -572,10 +541,10 @@ theorem exists_le_log_norm_mDeriv {K : Type*} [Field K] [NumberField K] (φ : K 
   rw [neg_mul, neg_le_neg_iff]
   -- The three logarithms of the explicit bound.
   have hlogp := log_sum_abs_le_of_card_le p hp ha₀ hcard
-  have hlogT := log_one_add_mul_le (Nat.cast_nonneg d₁)
+  have hlogT := Real.log_one_add_mul_le (Nat.cast_nonneg d₁)
     (show (1 : ℝ) ≤ T₁ by exact_mod_cast one_le_two.trans hT₁)
   have hS1 : ((S₁ - 1 : ℕ) : ℝ) + 1 ≤ S₁ := by rw [Nat.cast_sub hS.1]; simp
-  have hlogS := log_one_add_mul_add_le (Nat.cast_nonneg n) (Nat.cast_nonneg _) hσ0 hS1
+  have hlogS := Real.log_one_add_mul_add_le (Nat.cast_nonneg n) (Nat.cast_nonneg _) hσ0 hS1
   rw [← hAdef, ← hXdef, ← hYdef, ← hZdef]
   simp only [Nat.cast_mul]
   exact le_const_mul_of_log_le hA (by positivity) (by positivity) (by positivity)
