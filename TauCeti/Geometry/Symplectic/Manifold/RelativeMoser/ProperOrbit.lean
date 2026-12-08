@@ -509,7 +509,7 @@ theorem exists_equivariant_partialDiffeomorph_apply_eq_of_properSMul [ProperSMul
     (fun g y hy ↦ by rw [hs₂] at hy ⊢; exact hsrcG V₂ g y hy)
     (by simpa using h₁ 1) (by simpa using h₂ 1) (hx₁ ▸ hnd)
     (fun a b ↦ by rw [hdA, hdA, hx₁, hx₂]; exact hA _ _)
-    (fun t ↦ BalancedProduct.fiberScaling K t) BalancedProduct.contMDiff_uncurry_fiberScaling
+    (fun t ↦ BalancedProduct.fiberScaling K t) BalancedProduct.contMDiff_fiberScaling_prod
     (fun y ↦ congrFun BalancedProduct.fiberScaling_one y)
     BalancedProduct.exists_fiberScaling_zero_eq_smul BalancedProduct.fiberScaling_smul
     (fun t ↦ BalancedProduct.fiberScaling_mk_zero t _)

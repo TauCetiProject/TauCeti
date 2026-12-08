@@ -26,7 +26,7 @@ is well defined because `K` acts linearly. It commutes with the action of `G`
 (`TauCeti.BalancedProduct.fiberScaling_mk_zero`), and for `t = 0` it retracts `G ×_K V` onto the
 zero section, the orbit of `[1, 0]` (`TauCeti.BalancedProduct.exists_fiberScaling_zero_eq_smul`).
 It is jointly smooth in the point and in `t`
-(`TauCeti.BalancedProduct.contMDiff_uncurry_fiberScaling`), since it lifts along local sections of
+(`TauCeti.BalancedProduct.contMDiff_fiberScaling_prod`), since it lifts along local sections of
 the submersion `G × V → G ×_K V` to `(g, v) ↦ (g, t • v)`.
 
 So `t ↦ fiberScaling t`, `t ∈ [0, 1]`, is a smooth `G`-equivariant homotopy from the retraction onto
@@ -135,7 +135,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **Fibre scaling is jointly smooth** in the point of `G ×_K V` and the scale `t`. Through a
 local section `s` of the submersion `G × V → G ×_K V` it reads `y ↦ [(s y).1, t • (s y).2]`. -/
-theorem contMDiff_uncurry_fiberScaling :
+theorem contMDiff_fiberScaling_prod :
     letI := rightTranslationChartedSpace K V I 𝓘(ℝ, V) F
     ContMDiff (𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × V)).prod 𝓘(ℝ, ℝ))
       𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × V)) ∞
