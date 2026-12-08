@@ -196,6 +196,18 @@ theorem tubeExtension_def (hΦ : Topology.IsOpenEmbedding Φ)
       (TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ).singularCohomologyπ R k M n :=
   (rfl)
 
+/-- The tubular extension of `u` is the image in absolute cohomology of the class of
+`(X, X ∖ f(B))` corresponding to `u` under the excision isomorphism of the tube. -/
+theorem tubeExtension_apply (hΦ : Topology.IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ}
+    (u : (thomPair F E).singularCohomology R k M n) :
+    tubeExtension R k M F E hΦ hΦf hf n u =
+      (TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ).singularCohomologyπ R k M n
+        ((tubeCohomologyIso R k M F E hΦ hΦf hf n).inv u) :=
+  -- Term mode: `tubeExtension` lands in the cohomology of `TopCat.of X`, the ambient space of
+  -- `(X, X ∖ f(B))` only after unfolding, so `rw [ConcreteCategory.comp_apply]` cannot match.
+  ConcreteCategory.comp_apply _ _ _
+
 /-- **The tubular extension of a class pulled back from `(X, X ∖ f(B))`** is the image of that
 class in absolute cohomology. -/
 @[simp]
