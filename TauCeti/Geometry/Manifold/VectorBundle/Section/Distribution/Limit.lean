@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution
 import Mathlib.Analysis.LocallyConvex.Barrelled
+import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
 
 /-!
 # Pointwise limits of continuous functionals on bundle tests

@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
 import TauCeti.Analysis.Distribution.TestFunction.WeakWhitney
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
-import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
 
 /-!
 # The fixed-compact inductive topology on bundle tests
@@ -35,13 +34,10 @@ extended test are the test function composed with the chart and multiplied by th
 transition matrix, and both operations are continuous in the weak Whitney topology on coefficient
 functions (`Bundle.Trivialization.continuous_frameCoordinates_chartTestSection_ofSupportedIn`).
 
-Each fixed-support stage is closed in the compact derivative topology of a covering frame system
-(`ContMDiffSection.isClosed_supportedIn`), being the closed submodule of sections vanishing off the
-support set (`ContMDiffSection.isClosed_vanishingOn`). The test topology is Hausdorff for a
-covering frame system, is independent of that frame cover, and on a compact base agrees with the
-compact derivative topology on all sections. In particular, taking the final topology does not
-discard the section values. Convergence in a single fixed-support stage implies convergence in the
-test topology.
+The topology is Hausdorff for a covering frame system, is independent of that frame cover,
+and on a compact base agrees with the compact derivative topology on all sections. In
+particular, taking the final topology does not discard the section values. Convergence in a
+single fixed-support stage implies convergence in the test topology.
 
 We reuse `TauCeti.finalLocallyConvexTopology`, rather than the final topology of topological
 spaces, so the test topology is a locally convex vector topology. No completeness or strict
@@ -54,37 +50,6 @@ open Bundle Set TopologicalSpace Topology
 open scoped ContDiff Manifold
 
 namespace ContMDiffSection
-
-section ClosedStage
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle 𝕜 F V]
-  {n : ℕ∞ω} [ContMDiffVectorBundle n F V I] [IsManifold I n M]
-  {ι : Type*} (e : ι → Trivialization F (π F V))
-  [∀ i, MemTrivializationAtlas (e i)]
-  (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet)
-
-/-- **The fixed-support stages are closed.** For the compact derivative topology of a covering
-frame system, the `C^n` sections whose closed support lies in a closed set `K` form a closed
-subspace: they are the sections vanishing at every point off `K`, and point evaluations are
-continuous. -/
-theorem isClosed_supportedIn (hcover : ∀ x, ∃ i, x ∈ U i) {K : Set M} (hK : IsClosed K) :
-    let _ := frameTopology (I := I) (n := n) e U hU
-    IsClosed (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) := by
-  let _ := frameTopology (I := I) (n := n) e U hU
-  have h : (supportedIn I F n V K : Set Cₛ^n⟮I; F, V⟯) = vanishingOn I F n V Kᶜ := by
-    ext s
-    simp [mem_vanishingOn, tsupport_subset_iff hK]
-  rw [h]
-  exact isClosed_vanishingOn e U hU hcover Kᶜ
-
-end ClosedStage
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
