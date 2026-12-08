@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Comodule
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Algebra.MvPolynomial.Funext
-import Mathlib.RingTheory.Localization.Away.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Centralizer.FinTwo
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
-import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.LinearAlgebra.Complex.MulLeft
 
 /-!
 # The Mumford–Tate group of an elliptic curve with complex multiplication
@@ -34,11 +34,10 @@ multiplication by `α` commutes with the action of `S`. The point is the reverse
 Write `L = ℚ[x, y][1/N]` for `N(x, y) = det (x • 1 + y • A)`, the norm form of `K` in the basis
 `(1, α)`. The matrix `x • 1 + y • A` is a point of `GL₂` over `L` commuting with `A`, and every
 point of `GL₂` over a `ℚ`-algebra `R` that commutes with `A` comes from a unique algebra map
-`L → R`: since multiplication by `α` is not a real scalar, the lower-left entry of `A` is nonzero,
-and a matrix commuting with `A` is determined by its first column
-(`TauCeti.eq_scalar_add_smul_of_commute_fin_two`). Applied to the generic point of the centralizer,
-this shows that a coordinate function on `GL₂` lies in the centralizer ideal as soon as it
-vanishes at `x • 1 + y • A`.
+`L → R`: since multiplication by `α` is not a real scalar, the lower-left entry of `A` is nonzero
+(`Complex.toMatrix_mulLeft_apply_ne_zero`), and a matrix commuting with `A` is determined by its
+first column. So the kernel of the point `x • 1 + y • A` is the centralizer ideal
+(`TauCeti.GeneralLinear.ker_pencilPoint`).
 
 Applied to the coefficient matrix of the representation, it factors the rational coordinate map
 `O(GL₂) → O(S)` of `h_b` through `L`, and the map `L → O(S)` is injective: at the real point
@@ -76,161 +75,19 @@ private noncomputable local instance : Algebra ℚ S := Algebra.compHom S (algeb
 
 private local instance : IsScalarTower ℚ ℝ S := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
 
-/-! ### Points of `GL₂` commuting with a rational matrix -/
-
-section Pencil
-
-variable (A : Matrix (Fin 2) (Fin 2) ℚ) {R R' : Type*} [CommRing R] [Algebra ℚ R] [CommRing R']
-  [Algebra ℚ R']
-
-/-- The matrix `x • 1 + y • A` over a `ℚ`-algebra. -/
-private noncomputable def pencil (x y : R) : Matrix (Fin 2) (Fin 2) R :=
-  Matrix.scalar (Fin 2) x + y • A.map (algebraMap ℚ R)
-
-private theorem map_pencil (f : R →ₐ[ℚ] R') (x y : R) :
-    (pencil A x y).map f = pencil A (f x) (f y) := by
-  ext i j
-  simp [pencil, Matrix.scalar_apply, Matrix.diagonal_apply, apply_ite f]
-
-/-- The coordinates `(x, y)` of a matrix `x • 1 + y • A` commuting with `A`, read off its first
-column. -/
-private noncomputable def pencilCoord (M : Matrix (Fin 2) (Fin 2) R) : Fin 2 → R :=
-  ![M 0 0 - algebraMap ℚ R (A 1 0)⁻¹ * M 1 0 * algebraMap ℚ R (A 0 0),
-    algebraMap ℚ R (A 1 0)⁻¹ * M 1 0]
-
-private theorem map_pencilCoord (f : R →ₐ[ℚ] R') (M : Matrix (Fin 2) (Fin 2) R) :
-    f ∘ pencilCoord A M = pencilCoord A (M.map f) := by
-  ext k
-  fin_cases k <;> simp [pencilCoord]
-
-private theorem pencil_pencilCoord (hA : A 1 0 ≠ 0) {M : Matrix (Fin 2) (Fin 2) R}
-    (hM : Commute (A.map (algebraMap ℚ R)) M) :
-    pencil A (pencilCoord A M 0) (pencilCoord A M 1) = M := by
-  have hu : algebraMap ℚ R (A 1 0)⁻¹ * (A.map (algebraMap ℚ R)) 1 0 = 1 := by
-    rw [Matrix.map_apply, ← map_mul, inv_mul_cancel₀ hA, map_one]
-  exact (eq_scalar_add_smul_of_commute_fin_two hu hM).symm
-
-private theorem pencilCoord_pencil (hA : A 1 0 ≠ 0) (v : Fin 2 → R) :
-    pencilCoord A (pencil A (v 0) (v 1)) = v := by
-  have h : algebraMap ℚ R (A 1 0)⁻¹ * algebraMap ℚ R (A 1 0) = 1 := by
-    rw [← map_mul, inv_mul_cancel₀ hA, map_one]
-  ext k
-  fin_cases k <;> simp [pencilCoord, pencil, Matrix.scalar_apply]
-  · linear_combination (-(v 1 * algebraMap ℚ R (A 0 0))) * h
-  · linear_combination v 1 * h
-
-/-- The norm form `N(x, y) = det (x • 1 + y • A)`. -/
-private noncomputable def normForm : MvPolynomial (Fin 2) ℚ :=
-  (pencil A (MvPolynomial.X 0) (MvPolynomial.X 1)).det
-
-/-- The coordinate ring `ℚ[x, y][1/N]` of the torus `{x • 1 + y • A}`. -/
-private abbrev PencilRing := Localization.Away (normForm A)
-
-private theorem isUnit_det_pencil :
-    IsUnit (pencil A (algebraMap (MvPolynomial (Fin 2) ℚ) (PencilRing A) (MvPolynomial.X 0))
-      (algebraMap (MvPolynomial (Fin 2) ℚ) (PencilRing A) (MvPolynomial.X 1))).det := by
-  have h := congrArg Matrix.det
-    (map_pencil A (IsScalarTower.toAlgHom ℚ (MvPolynomial (Fin 2) ℚ) (PencilRing A))
-      (MvPolynomial.X 0) (MvPolynomial.X 1))
-  simp only [IsScalarTower.coe_toAlgHom'] at h
-  rw [← h, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
-  exact IsLocalization.Away.algebraMap_isUnit (normForm A)
-
-/-- The point `x • 1 + y • A` of `GL₂` over `ℚ[x, y][1/N]`. -/
-private noncomputable def pencilPoint : coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] PencilRing A :=
-  (generalLinearToPoint (R := ℚ) 2
-    (Matrix.GeneralLinearGroup.mk'' _ (isUnit_det_pencil A))).ofConv
-
-variable {A}
-
-/-- The algebra map `ℚ[x, y][1/N] → R` attached to a point `ψ` of `GL₂` over `R` commuting
-with `A`: it sends `(x, y)` to the coordinates of `ψ`. -/
-private noncomputable def pencilLift (hA : A 1 0 ≠ 0)
-    (ψ : coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] R)
-    (hψ : Commute (A.map (algebraMap ℚ R)) ((genericMatrix ℚ 2).map ψ)) :
-    PencilRing A →ₐ[ℚ] R :=
-  IsLocalization.Away.liftAlgHom (normForm A)
-    (f := MvPolynomial.aeval (pencilCoord A ((genericMatrix ℚ 2).map ψ))) <| by
-      rw [normForm, AlgHom.map_det, AlgHom.mapMatrix_apply, map_pencil, MvPolynomial.aeval_X,
-        MvPolynomial.aeval_X, pencil_pencilCoord A hA hψ, ← AlgHom.mapMatrix_apply,
-        ← AlgHom.map_det]
-      exact (isUnit_det_genericMatrix ℚ 2).map ψ
-
-private theorem pencilLift_algebraMap (hA : A 1 0 ≠ 0)
-    (ψ : coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] R)
-    (hψ : Commute (A.map (algebraMap ℚ R)) ((genericMatrix ℚ 2).map ψ))
-    (p : MvPolynomial (Fin 2) ℚ) :
-    pencilLift hA ψ hψ (algebraMap _ _ p) =
-      MvPolynomial.aeval (pencilCoord A ((genericMatrix ℚ 2).map ψ)) p := by
-  rw [pencilLift, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq,
-    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-
-/-- **The point `x • 1 + y • A` is universal among points commuting with `A`**: a point `ψ` of
-`GL₂` commuting with `A` is the composite of `pencilPoint A` with `pencilLift hA ψ hψ`. -/
-private theorem pencilLift_comp_pencilPoint (hA : A 1 0 ≠ 0)
-    (ψ : coordinateHopfAlgebra ℚ 2 →ₐ[ℚ] R)
-    (hψ : Commute (A.map (algebraMap ℚ R)) ((genericMatrix ℚ 2).map ψ)) :
-    (pencilLift hA ψ hψ).comp (pencilPoint A) = ψ := by
-  refine coordinateHopfAlgebra_algHom_ext ℚ 2 fun i j ↦ ?_
-  have h := congrFun (congrFun (map_pencil A (pencilLift hA ψ hψ)
-    (algebraMap (MvPolynomial (Fin 2) ℚ) (PencilRing A) (MvPolynomial.X 0))
-    (algebraMap (MvPolynomial (Fin 2) ℚ) (PencilRing A) (MvPolynomial.X 1))) i) j
-  rw [pencilLift_algebraMap, pencilLift_algebraMap, MvPolynomial.aeval_X, MvPolynomial.aeval_X,
-    pencil_pencilCoord A hA hψ, Matrix.map_apply] at h
-  rw [AlgHom.comp_apply, pencilPoint, generalLinearToPoint_apply,
-    Matrix.GeneralLinearGroup.val_mk'', h, Matrix.map_apply, genericMatrix_apply]
-
-/-- A coordinate function on `GL₂` vanishing at `x • 1 + y • A` lies in the centralizer ideal
-of `A`. -/
-private theorem mem_centralizerHopfIdeal_of_pencilPoint_eq_zero (hA : A 1 0 ≠ 0)
-    {f : coordinateHopfAlgebra ℚ 2} (hf : pencilPoint A f = 0) :
-    f ∈ centralizerHopfIdeal (coordinateHopfAlgebra ℚ 2)
-      ((cotangentDualMatrixEquiv (k := ℚ) (n := 2)).symm A) := by
-  set I := (centralizerHopfIdeal (coordinateHopfAlgebra ℚ 2)
-    ((cotangentDualMatrixEquiv (k := ℚ) (n := 2)).symm A)).toIdeal
-  -- the generic point of the centralizer commutes with `A`
-  have hψ : Commute (A.map (algebraMap ℚ (coordinateHopfAlgebra ℚ 2 ⧸ I)))
-      ((genericMatrix ℚ 2).map (Ideal.Quotient.mkₐ ℚ I)) := by
-    have hA' : A.map (algebraMap ℚ (coordinateHopfAlgebra ℚ 2 ⧸ I)) =
-        (A.map (algebraMap ℚ (coordinateHopfAlgebra ℚ 2))).map (Ideal.Quotient.mkₐ ℚ I) := by
-      rw [Matrix.map_map]
-      ext i j
-      simp
-    rw [hA', Commute, SemiconjBy, ← sub_eq_zero, ← AlgHom.mapMatrix_apply,
-      ← AlgHom.mapMatrix_apply, ← map_mul, ← map_mul, ← map_sub]
-    ext i j
-    rw [AlgHom.mapMatrix_apply, Matrix.map_apply, Matrix.zero_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem, ← neg_mem_iff, ← Matrix.neg_apply, neg_sub]
-    exact HopfIdeal.mem_toIdeal.mpr (commutator_entry_mem_centralizerHopfIdeal A i j)
-  have h := congrArg (pencilLift hA _ hψ) hf
-  rw [← AlgHom.comp_apply, pencilLift_comp_pencilPoint, map_zero, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.eq_zero_iff_mem] at h
-  exact HopfIdeal.mem_toIdeal.mp h
-
-end Pencil
-
 /-! ### The Mumford–Tate group of a CM elliptic curve -/
 
 section Tautological
 
 variable (b : Module.Basis (Fin 2) ℝ ℂ) {α : ℂ} {A : Matrix (Fin 2) (Fin 2) ℚ}
 
-/-- If multiplication by a non-real `α` has matrix `A` in an `ℝ`-basis of `ℂ`, the lower-left
-entry of `A` is nonzero: otherwise `α` would act on the first basis vector by a real scalar. -/
+/-- If multiplication by a non-real `α` has rational matrix `A` in an `ℝ`-basis of `ℂ`, the
+lower-left entry of `A` is nonzero (`Complex.toMatrix_mulLeft_apply_ne_zero`). -/
 private theorem apply_one_zero_ne_zero (hα : α.im ≠ 0)
     (hA : A.map (algebraMap ℚ ℝ) = LinearMap.toMatrix b b (LinearMap.mulLeft ℝ α)) :
-    A 1 0 ≠ 0 := by
-  intro h0
-  have h10 : b.repr (α * b 0) 1 = 0 := by
-    have := congrFun (congrFun hA 1) 0
-    rw [Matrix.map_apply, h0, map_zero, LinearMap.toMatrix_apply, LinearMap.mulLeft_apply] at this
-    exact this.symm
-  have hsum := b.sum_repr (α * b 0)
-  rw [Fin.sum_univ_two, h10, zero_smul, add_zero, Complex.real_smul] at hsum
-  have hb0 : b 0 ≠ 0 := b.ne_zero 0
-  have hα' : α = (b.repr (α * b 0) 0 : ℂ) := mul_right_cancel₀ hb0 hsum.symm
-  apply hα
-  rw [hα', Complex.ofReal_im]
+    A 1 0 ≠ 0 := fun h ↦
+  Complex.toMatrix_mulLeft_apply_ne_zero b hα (i := 1) (j := 0) (by decide)
+    (by rw [← hA, Matrix.map_apply, h, map_zero])
 
 /-- The real point `z ∈ ℂˣ` of `S` sends the coefficient matrix of the tautological
 representation in the basis `b` to the matrix of multiplication by `z`. -/
@@ -241,9 +98,9 @@ private theorem map_coefficientMatrix_realPoint (z : ℂˣ) :
   let := tautologicalComodule
   rw [← Comodule.toMatrix_endOfPoint]
   ext i j
-  rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply, Module.Basis.baseChange_apply,
-    endOfPoint_real_tautologicalComodule, Module.Basis.baseChange_repr_tmul,
-    MulEquiv.apply_symm_apply, LinearMap.mulLeft_apply, smul_eq_mul, mul_one]
+  simp only [LinearMap.toMatrix_apply, Module.Basis.baseChange_apply,
+    endOfPoint_real_tautologicalComodule]
+  simp
 
 /-- The matrix of multiplication by `x + y α` is `x • 1 + y • A`. -/
 private theorem toMatrix_mulLeft_add_mul
@@ -319,7 +176,7 @@ private theorem injective_pencilLift_rationalCoordinateMap (hα : α.im ≠ 0)
       (commute_map_genericMatrix_rationalCoordinateMap b hA)) := by
   let := tautologicalComodule
   refine (injective_iff_map_eq_zero _).mpr fun ℓ hℓ ↦ ?_
-  obtain ⟨⟨p, s⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers (normForm A)) ℓ
+  obtain ⟨⟨p, s⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers (pencilNorm A)) ℓ
   dsimp only at hℓ ⊢
   suffices p = 0 by rw [this, IsLocalization.mk'_zero]
   -- `p` vanishes on the box `(ℝ \ {0})²`, so it is zero
@@ -355,8 +212,8 @@ theorem mumfordTateHopfIdeal_comoduleDeligneHom_eq_centralizerHopfIdeal (hα : �
     (centralizerHopfIdeal_le_mumfordTateHopfIdeal_comoduleDeligneHom _ _
       (map_mulLeft_comp_tautologicalComodule_coact α) _ hA)
   have hA0 := apply_one_zero_ne_zero b hα hA
-  refine mem_centralizerHopfIdeal_of_pencilPoint_eq_zero hA0 <|
-    injective_pencilLift_rationalCoordinateMap b hα hA ?_
+  rw [← HopfIdeal.mem_toIdeal, ← ker_pencilPoint A hA0, RingHom.mem_ker]
+  refine injective_pencilLift_rationalCoordinateMap b hα hA ?_
   rw [← AlgHom.comp_apply, pencilLift_comp_pencilPoint, map_zero, RingHom.toRatAlgHom_apply,
     rationalCoordinateMap_apply]
   exact mem_rationalCoordinateKernel.mp
