@@ -11,6 +11,8 @@ public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.RingTheory.GradedAlgebra.SubmoduleBlowup
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
@@ -230,7 +232,25 @@ section Chart
 
 open HomogeneousLocalization Finset
 
-variable {S : Finset B} (L : Type u) [CommRing L] [Algebra C L] [Algebra B L]
+variable {S : Finset B}
+
+/-- The product chart pulls back along evaluation at `T = 1` to the principal open of the
+product of its denominators. -/
+@[simp]
+theorem fromSpec_preimage_monomialProd (hF : Ideal.span F = ⊤) (hS : (S : Set B) ⊆ F) :
+    fromSpec C hF ⁻¹ᵁ Proj.basicOpen (gradedRing C F) (monomialProd C hS) =
+      PrimeSpectrum.basicOpen (∏ g ∈ S, g) := by
+  rcases S.eq_empty_or_nonempty with rfl | hS₀
+  · have h : monomialProd C hS = 1 := Subtype.ext (by simp)
+    rw [h, Proj.basicOpen_one, Scheme.Hom.preimage_top, prod_empty, PrimeSpectrum.basicOpen_one]
+    ext x
+    constructor <;> intro <;> trivial
+  rw [fromSpec, Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ hS₀.card_pos
+    (monomialProd_mem_gradedRing C hS)]
+  simpa only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    evalOne_monomialProd] using basicOpen_eq_of_affine (R := .of B) (∏ g ∈ S, g)
+
+variable (L : Type u) [CommRing L] [Algebra C L] [Algebra B L]
   [IsScalarTower C B L] [IsLocalization.Away (∏ g ∈ S, g) L]
 
 /-- **The affine charts of the blowup of a submodule.** For a nonempty finite subset `S ⊆ F` with
@@ -285,6 +305,48 @@ theorem basicOpenIsoSpec_hom_generator [DecidableEq B] (hS : (S : Set B) ⊆ F)
       Iso.inv_hom_id_assoc]
   rw [key]
   simpa using awayEquivFractionSubalgebra_symm_apply_of_mul_eq hS hf hf' hz
+
+/-- On a product chart of the blowup, the evaluation morphism is induced by the inclusion of
+the fraction subalgebra into the localization of the ambient ring. -/
+@[reassoc]
+theorem specMap_comp_fromSpec (hF : Ideal.span F = ⊤) (hS : (S : Set B) ⊆ F)
+    (hS₀ : S.Nonempty) :
+    Spec.map (CommRingCat.ofHom (algebraMap B L)) ≫ fromSpec C hF =
+      Spec.map (CommRingCat.ofHom (fractionSubalgebra C F S L).val.toRingHom) ≫
+        (basicOpenIsoSpec C L hS hS₀).inv ≫
+          (Proj.basicOpen (gradedRing C F) (monomialProd C hS)).ι := by
+  let φ := (coeffSubalgebra.evalOne fun n ↦ Submodule.span C F ^ n).toRingHom
+  have hφ : (HomogeneousIdeal.irrelevant (gradedRing C F)).toIdeal.map φ = ⊤ :=
+    map_evalOne_irrelevant C hF
+  have hl : (HomogeneousIdeal.irrelevant (gradedRing C F)).toIdeal.map
+      ((algebraMap B L).comp φ) = ⊤ := by
+    rw [← Ideal.map_map, hφ, Ideal.map_top]
+  have hcoords :
+      (Spec.map (CommRingCat.ofHom (algebraMap B L))).appTop.hom.comp
+          ((Scheme.ΓSpecIso (.of B)).inv.hom.comp φ) =
+        (Scheme.ΓSpecIso (.of L)).inv.hom.comp ((algebraMap B L).comp φ) := by
+    have h := (Scheme.ΓSpecIso_inv_naturality
+      (CommRingCat.ofHom (algebraMap B L))).symm
+    rw [← RingHom.comp_assoc, ← CommRingCat.hom_comp, h, CommRingCat.hom_comp,
+      CommRingCat.hom_ofHom, RingHom.comp_assoc]
+  have hu : IsUnit (((algebraMap B L).comp φ) (monomialProd C hS)) := by
+    simpa [φ] using IsLocalization.Away.algebraMap_isUnit (S := L) (∏ g ∈ S, g)
+  calc
+    _ = Proj.fromOfGlobalSections (gradedRing C F)
+        ((Scheme.ΓSpecIso (.of L)).inv.hom.comp ((algebraMap B L).comp φ))
+        (by rw [← Ideal.map_map, hl, Ideal.map_top]) := by
+      rw [fromSpec, Proj.fromOfGlobalSections_naturality]
+      congr 1
+    _ = _ := by
+      rw [Proj.fromOfGlobalSections_Spec_eq_awayLift _ hl hS₀.card_pos
+        (monomialProd_mem_gradedRing C hS) hu]
+      simp only [basicOpenIsoSpec, Iso.trans_inv, Functor.mapIso_inv, Iso.op_inv, Iso.symm_inv,
+        Scheme.Spec_map, Quiver.Hom.unop_op, Category.assoc, Proj.basicOpenIsoSpec_inv_ι]
+      rw [← Spec.map_comp_assoc]
+      congr 1
+      apply congrArg Spec.map
+      apply CommRingCat.hom_ext
+      exact (val_comp_awayEquivFractionSubalgebra (C := C) (L := L) hS).symm
 
 end Chart
 

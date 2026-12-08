@@ -474,6 +474,16 @@ private theorem coe_awayEquivFractionSubalgebra (hS : (S : Set B) ⊆ F)
     (↑(awayEquivFractionSubalgebra C L hS z) : L) = awayToLocalization C L hS z := by
   simp [awayEquivFractionSubalgebra]
 
+/-- The chart equivalence, followed by the inclusion into the ambient localization, is
+the homogeneous localization of evaluation at `T = 1`. -/
+theorem val_comp_awayEquivFractionSubalgebra (hS : (S : Set B) ⊆ F) :
+    (fractionSubalgebra C F S L).val.toRingHom.comp
+        (awayEquivFractionSubalgebra C L hS).toRingEquiv.toRingHom =
+      Away.lift (gradedRing C F) ((algebraMap B L).comp (coeffSubalgebra.evalOne _).toRingHom)
+        (by simpa using IsLocalization.Away.algebraMap_isUnit (S := L) (∏ g ∈ S, g)) := by
+  ext z
+  exact coe_awayEquivFractionSubalgebra hS z
+
 /-- The fraction `x/(t T^{#S})ⁿ`, for `x = b T^{n #S}` homogeneous of degree `n #S`, corresponds
 to the element `b/tⁿ` of `C[F/S]`. -/
 theorem algebraMap_pow_mul_awayEquivFractionSubalgebra_mk (hS : (S : Set B) ⊆ F) {n : ℕ}
