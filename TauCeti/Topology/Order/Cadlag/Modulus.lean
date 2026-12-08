@@ -55,6 +55,18 @@ section PseudoEMetric
 
 variable [PseudoEMetricSpace E] {f : ℝ≥0 → E} {δ T : ℝ≥0} {c : ℝ≥0∞}
 
+/-- A property of partition indices that fails at `0` and holds at `n` first holds at some
+`k + 1 ≤ n`: this locates the partition interval `[p k, p (k + 1))` where a threshold is crossed. -/
+private theorem exists_lt_not_and_succ {P : ℕ → Prop} {n : ℕ} (h0 : ¬P 0) (hn : P n) :
+    ∃ k < n, ¬P k ∧ P (k + 1) := by
+  induction n with
+  | zero => exact absurd hn h0
+  | succ n ih =>
+    by_cases hPn : P n
+    · obtain ⟨k, hk, hk'⟩ := ih hPn
+      exact ⟨k, hk.trans (lt_add_one n), hk'⟩
+    · exact ⟨n, lt_add_one n, hPn, hn⟩
+
 /-- The **càdlàg modulus** `w'(f, δ, T)` of Ethier and Kurtz: the infimum, over partitions
 `0 = p 0 < p 1 < ⋯ < p (n - 1) < T ≤ p n` whose consecutive points are more than `δ` apart, of the
 largest diameter of `f '' [p i, p (i + 1))`, `i < n`. The condition `p (n - 1) < T ≤ p n` forces
@@ -94,19 +106,15 @@ theorem monotone_cadlagModulus (f : ℝ≥0 → E) (T : ℝ≥0) :
 /-- The modulus is nondecreasing in the horizon `T` on `T > 0`. -/
 theorem monotoneOn_cadlagModulus (f : ℝ≥0 → E) (δ : ℝ≥0) :
     MonotoneOn (cadlagModulus f δ) (Ioi 0) := by
-  classical
   intro T hT T' _ hTT'
   simp only [cadlagModulus, le_iInf_iff]
   intro n p hp0 hgap _ hle
-  -- An admissible partition for `T'` stops at its first point `p k ≥ T` to give one for `T`.
-  have hex : ∃ k, T ≤ p k := ⟨n, hTT'.trans hle⟩
-  have hkn : Nat.find hex ≤ n := Nat.find_min' hex (hTT'.trans hle)
-  have hk0 : Nat.find hex ≠ 0 := fun h0 ↦ by
-    simpa [h0, hp0, (mem_Ioi.1 hT).ne'] using Nat.find_spec hex
+  -- An admissible partition for `T'` stops at its first point `p (k + 1) ≥ T` to give one for `T`.
+  obtain ⟨k, hkn, hk, hk'⟩ := exists_lt_not_and_succ (P := fun k ↦ T ≤ p k)
+    (by simpa [hp0] using (mem_Ioi.1 hT).ne') (hTT'.trans hle)
   refine (cadlagModulus_le hp0 (fun j hj ↦ hgap j (by omega))
-    (not_le.1 (Nat.find_min hex (by omega))) (Nat.find_spec hex)).trans ?_
-  exact iSup₂_le fun j hj ↦ le_iSup₂_of_le (f := fun j (_ : j < n) ↦
-    ediam (f '' Ico (p j) (p (j + 1)))) j (by omega) le_rfl
+    (by rwa [Nat.add_sub_cancel, ← not_le]) hk').trans ?_
+  exact biSup_mono fun j hj ↦ by omega
 
 /-- On a partition whose oscillations are all less than `c`, two values on the same interval are
 less than `c` apart. -/
@@ -130,23 +138,21 @@ theorem isCadlag_of_forall_cadlagModulus_zero_eq_zero [CompleteSpace E]
   · -- The interval `[p (k - 1), p k)` containing `t` is a right neighbourhood of `t`.
     refine EMetric.tendsto_nhds.2 fun ε hε ↦ ?_
     obtain ⟨n, p, hp0, -, -, hle, hosc⟩ := hfine (T := t + 1) (by positivity) hε
-    have hex : ∃ k, t < p k := ⟨n, (lt_add_one t).trans_le hle⟩
-    have hkn : Nat.find hex ≤ n := Nat.find_min' hex ((lt_add_one t).trans_le hle)
-    have hk0 : Nat.find hex ≠ 0 := fun h0 ↦ by simpa [h0, hp0] using Nat.find_spec hex
-    have hIco : Ico t (p (Nat.find hex)) ⊆
-        Ico (p (Nat.find hex - 1)) (p (Nat.find hex - 1 + 1)) := by
-      rw [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hk0)]
-      exact Ico_subset_Ico_left (not_lt.1 (Nat.find_min hex (by omega)))
-    filter_upwards [Ioo_mem_nhdsGT (Nat.find_spec hex)] with s hs
-    exact edist_lt_of_iSup_ediam_lt hosc (by omega) (hIco ⟨hs.1.le, hs.2⟩)
-      (hIco ⟨le_rfl, Nat.find_spec hex⟩)
+    obtain ⟨k, hkn, hk, hk'⟩ := exists_lt_not_and_succ (P := fun k ↦ t < p k)
+      (by simp [hp0]) ((lt_add_one t).trans_le hle)
+    have hIco : Ico t (p (k + 1)) ⊆ Ico (p k) (p (k + 1)) := Ico_subset_Ico_left (not_lt.1 hk)
+    filter_upwards [Ioo_mem_nhdsGT hk'] with s hs
+    exact edist_lt_of_iSup_ediam_lt hosc hkn (hIco ⟨hs.1.le, hs.2⟩) (hIco ⟨le_rfl, hk'⟩)
   · rcases eq_zero_or_pos t with rfl | ht
     · exact ⟨f 0, by simp⟩
     -- The values on the last interval `[p (n - 1), p n) ⊇ (p (n - 1), t)` form a Cauchy filter.
     have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
     refine cauchy_map_iff_exists_tendsto.1 (EMetric.cauchy_iff.2 ⟨(map_neBot).ne, fun ε hε ↦ ?_⟩)
     obtain ⟨n, p, hp0, -, hlt, hle, hosc⟩ := hfine ht hε
-    have hn : 0 < n := Nat.pos_of_ne_zero fun hn ↦ by subst hn; simp_all
+    -- `n = 0` would give `t ≤ p 0 = 0`.
+    have hn : 0 < n := Nat.pos_of_ne_zero fun hn ↦ by
+      subst hn
+      exact ht.not_ge (hle.trans_eq hp0)
     refine ⟨f '' Ioo (p (n - 1)) t, image_mem_map (Ioo_mem_nhdsLT hlt), ?_⟩
     rintro _ ⟨s, hs, rfl⟩ _ ⟨r, hr, rfl⟩
     have hIoo : Ioo (p (n - 1)) t ⊆ Ico (p (n - 1)) (p (n - 1 + 1)) := by
@@ -201,12 +207,13 @@ theorem _root_.IsCadlag.tendsto_cadlagModulus (hf : IsCadlag f) (hT : 0 < T) :
     (fun i hi ↦ hδ i (Finset.mem_range.2 hi)) ?_ ?_).trans (iSup₂_le fun i hi ↦ ?_)
   · rw [hq (by omega), ← hpT]
     exact hmono (Fin.mk_lt_mk.2 (by omega))
-  · rw [hq le_rfl, ← hpT]
-    rfl
+  · rw [hq le_rfl, ← hpT, ← Fin.last]
   · refine ediam_image_le_iff.2 fun s hs r' hr' ↦ ?_
     rw [hq hi.le, hq hi] at hs hr'
+    have hosci := hosc ⟨i, hi⟩
+    rw [Fin.castSucc_mk, Fin.succ_mk] at hosci
     rw [edist_dist]
-    exact (ENNReal.ofReal_le_ofReal (hosc ⟨i, hi⟩ s hs r' hr').le).trans hrε.le
+    exact (ENNReal.ofReal_le_ofReal (hosci s hs r' hr').le).trans hrε.le
 
 /-- **Càdlàg functions are characterised by their modulus.** For complete `E`, a function
 `f : ℝ≥0 → E` is càdlàg iff `w'(f, δ, T) → 0` as `δ ↓ 0` for every `T > 0`. -/
