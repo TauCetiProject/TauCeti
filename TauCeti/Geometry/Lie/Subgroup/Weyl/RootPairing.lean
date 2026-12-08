@@ -216,9 +216,9 @@ theorem IsMaximalTorus.closure_setOf_weylAdjointRepresentation_eq_coreflection_e
     exact ⟨c, hc, hcB, n, hn⟩
   · -- A reflection along a coroot orthogonal to `ker α_i` is the coreflection of `α_i`.
     rintro w ⟨i, c, hc, hcB, hw⟩
-    exact ⟨⟨α i, Or.inl (mem_range_self i)⟩,
-      hw.trans
-        (hD.coreflection_rootPairing_eq_reflection hBs hBp hB hV hα (Or.inl rfl) hc hcB).symm⟩
+    exact ⟨IsRootPlaneDecomposition.rootIndex i,
+      hw.trans (hD.coreflection_rootPairing_eq_reflection hBs hBp hB hV hα
+        (Or.inl (IsRootPlaneDecomposition.coe_rootIndex i)) hc hcB).symm⟩
 
 end Generation
 
