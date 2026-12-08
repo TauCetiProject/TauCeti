@@ -33,7 +33,10 @@ in that tower's CM field, while the auxiliary norm witness lives in the quadrati
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
 of [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1)
-(Apache 2.0, Copyright 2026 Anthropic, PBC).
+(Apache 2.0, Copyright 2026 Anthropic, PBC). The placewise size of the different,
+`AdmissibleData.apply_different_generator_mem_Icc`, follows `New.Data.hasLogBound_deltaE` in
+`grh/src/New/Derivatives/Field/ChosenPlaces.lean` of the same formalization, as in work of
+sqrt-of-2; it feeds the root-discriminant bound `x^10 ≤ rd_E ≤ x^12`.
 -/
 
 public noncomputable section
@@ -221,28 +224,29 @@ theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
       le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
     _ ≤ _ := D.d_mul_q₁_le_pow_twelve
 
+/-- The tower degree of admissible data is at most `x ^ 11 * (log b) ^ (1 / 5)`. -/
+theorem towerDeg_le_pow_mul_log_rpow (D : AdmissibleData P vacuumBound x) :
+    (towerDeg (22 * D.e) : ℝ) ≤ (x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ) := by
+  have hC : 64 ≤ P.constantBound vacuumBound :=
+    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
+  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by linarith only [hC, D.constant_le]
+  have hhi : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
+    rw [mul_pow, show (4 : ℝ) ^ 11 = 2 ^ 22 by norm_num]
+    exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
+  have hscale : log (x : ℝ) ^ 6 ≤ log (D.b : ℝ) :=
+    (pow_le_pow_left₀ (log_natCast_nonneg x) (log_le_log (Nat.cast_pos.mpr D.x_pos)
+      (Nat.cast_le.mpr D.x_le_x₁_and_x₁_le_b.1)) 6).trans D.log_x₁_pow_le
+  exact OneSidedBound.towerDeg_le_pow_mul_log_rpow hhi hscale hlog
+
 /-- At every infinite place `v` of the host, the cyclotomic different expression
 `u * Φ'_{q₁}(ζ) * √(-d)` has size between `x ^ 10` and `x ^ 12`, for every root of unity `u`.
-The bound holds for all admissible data, with no further largeness assumption on `x`. It
-takes over the placewise estimate of sqrt-of-2's TauCetiProject/TauCeti#48611, stated there
-under explicit cutoff hypotheses, here read off the data. -/
+The bound holds for all admissible data, with no further largeness assumption on `x`. -/
 theorem apply_different_generator_mem_Icc (D : AdmissibleData P vacuumBound x)
     (v : InfinitePlace (P.hostField (22 * D.e))) {u : P.hostField (22 * D.e)}
     (hu : IsOfFinOrder u) :
     v (u * (Polynomial.cyclotomic (P.q₁ (22 * D.e)) (P.hostField (22 * D.e))).derivative.eval
         (P.hostRoot (22 * D.e)) * algebraMap P.baseField _ P.baseRoot) ∈
       Icc ((x : ℝ) ^ 10) ((x : ℝ) ^ 12) := by
-  have hC : 64 ≤ P.constantBound vacuumBound :=
-    (le_max_left _ _).trans (P.max_le_constantBound vacuumBound)
-  have hlog : 10 ^ (7 : ℕ) ≤ log (log (D.b : ℝ)) := by linarith only [hC, D.constant_le]
-  obtain ⟨hlo, hhi⟩ := dyadicTower_bounds D.length_mem.1 D.length_mem.2
-  have hhi' : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
-    rw [mul_pow, show (4 : ℝ) ^ 11 = 2 ^ 22 by norm_num]
-    exact_mod_cast hhi
-  have hx : (1 : ℝ) ≤ x := by exact_mod_cast D.x_pos
-  have hscale : log (x : ℝ) ^ 6 ≤ log (D.b : ℝ) :=
-    (pow_le_pow_left₀ (log_nonneg hx) (log_le_log (by linarith)
-      (by exact_mod_cast D.x_le_x₁_and_x₁_le_b.1)) 6).trans D.log_x₁_pow_le
   have hroot := (P.isPrimitiveRoot_hostRoot (22 * D.e)).map_of_injective v.embedding.injective
   rw [P.q₁_def] at hroot
   have hbase : (algebraMap P.baseField (P.hostField (22 * D.e)) P.baseRoot) ^ 2 =
@@ -251,11 +255,12 @@ theorem apply_different_generator_mem_Icc (D : AdmissibleData P vacuumBound x)
     simp
   obtain ⟨A, hA, hsize, hAlog⟩ := v.embedding.exists_pos_norm_apply_cyclotomic_different_eq
     P.q₀_ne_zero (P.primeFactors_towerDeg_subset _) hu hroot hbase
+  have hlo : (x : ℝ) ^ 11 ≤ 2 ^ (22 * D.e) := by
+    exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).1
   have h := P.mul_sqrt_mem_Icc vacuumBound D.constant_le D.log_b_pow_le
-    ((show (x : ℝ) ^ 11 ≤ 2 ^ (22 * D.e) by exact_mod_cast hlo).trans
-      (show (2 : ℝ) ^ (22 * D.e) ≤ towerDeg (22 * D.e) by
-        exact_mod_cast two_pow_le_towerDeg _))
-    (towerDeg_le_pow_mul_log_rpow hhi' hscale hlog) hA
+    (hlo.trans (show (2 : ℝ) ^ (22 * D.e) ≤ towerDeg (22 * D.e) by
+      exact_mod_cast two_pow_le_towerDeg _))
+    D.towerDeg_le_pow_mul_log_rpow hA
     (hAlog.trans (P.sum_abs_log_norm_eval_cyclotomic_derivative_le_constantBound vacuumBound))
   rw [← InfinitePlace.norm_embedding_eq, P.q₁_def, hsize]
   simpa only [Int.cast_neg, Int.cast_natCast, abs_neg,
