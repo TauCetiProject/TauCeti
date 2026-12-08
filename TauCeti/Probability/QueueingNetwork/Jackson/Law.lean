@@ -107,10 +107,11 @@ theorem isProbabilityMeasure_jacksonLaw {α : Fin J → ℝ≥0} {φ : Fin J →
   rw [ENNReal.tsum_mul_right, ENNReal.mul_inv_cancel h0 htop]
 
 /-- **Jackson's theorem for open migration processes**, part (b). Let `φ j r ≠ 0` for `r ≥ 1`
-and let `α` solve the traffic equations. Then the point masses of the product-form law are
-balanced for the rates of the network. -/
+at every station with `α j ≠ 0`, and let `α` solve the traffic equations. Then the point masses
+of the product-form law are balanced for the rates of the network. If a station sum
+`∑_r nodeWeight α φ j r` is infinite, every point mass is `0` and the statement is trivial. -/
 theorem isBalanced_jacksonLaw {lam : Fin J → Fin J → ℝ≥0} {μ ν : Fin J → ℝ≥0}
-    {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0} (hφ : ∀ j r, 1 ≤ r → φ j r ≠ 0)
+    {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0} (hφ : ∀ j r, 1 ≤ r → α j ≠ 0 → φ j r ≠ 0)
     (htraffic : ∀ j, α j * (μ j + ∑ k ∈ univ.erase j, lam j k) =
       ν j + ∑ k ∈ univ.erase j, α k * lam k j) :
     IsBalanced (jacksonRate lam μ ν φ) fun n ↦ jacksonLaw α φ {n} := by

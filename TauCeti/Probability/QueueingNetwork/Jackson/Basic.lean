@@ -32,9 +32,10 @@ when `n j > 0`), and enters station `k` from outside at rate `ν k`. The service
 * `TauCeti.Probability.sum_mul_eq_sum_of_traffic`: a solution `α` of the traffic equations
   satisfies `∑_j α j * μ j = ∑_j ν j` (the exit flow equals the entry flow).
 * `TauCeti.Probability.isBalanced_jacksonWeight`: **Jackson's theorem**, part (a). Let
-  `φ j r ≠ 0` for `r ≥ 1` and let `α` solve the traffic equations
-  `α j (μ j + ∑_{k ≠ j} lam j k) = ν j + ∑_{k ≠ j} α k lam k j`. Then the product weights are
-  balanced for the rates of the network. No positivity of `α` and no irreducibility is assumed.
+  `φ j r ≠ 0` for `r ≥ 1` at every station with `α j ≠ 0`, and let `α` solve the traffic
+  equations `α j (μ j + ∑_{k ≠ j} lam j k) = ν j + ∑_{k ≠ j} α k lam k j`. Then the product
+  weights are balanced for the rates of the network. No positivity of `α` and no irreducibility
+  is assumed.
 * `TauCeti.Probability.reverseRate_jacksonRate`: if `φ j r ≠ 0` for `r ≥ 1` and `α j ≠ 0` for
   every `j`, the reversed rates of the network with respect to the product weights are the rates
   of the open migration process with routing `α k lam k j / α j`, exit rates `ν j / α j` and
@@ -87,22 +88,15 @@ theorem jacksonRate_def (lam : Fin J → Fin J → ℝ≥0) (μ ν : Fin J → �
 @[simp]
 theorem jacksonRate_self (lam : Fin J → Fin J → ℝ≥0) (μ ν : Fin J → ℝ≥0)
     (φ : Fin J → ℕ → ℝ≥0) (n : Fin J → ℕ) : jacksonRate lam μ ν φ n n = 0 := by
+  -- A state that changes the count at `k` to `v ≠ n k` is not `n`.
+  have key {g : Fin J → ℕ} {k : Fin J} {v : ℕ} (hv : v ≠ n k) : ¬n = update g k v :=
+    fun h ↦ hv (by simpa only [update_self] using (congrFun h k).symm)
   have h₁ (j k : Fin J) :
-      (j ≠ k ∧ 0 < n j ∧ n = update (update n j (n j - 1)) k (n k + 1)) ↔ False := by
-    refine iff_false_intro fun ⟨_, _, h⟩ ↦ ?_
-    have := congrFun h k
-    simp only [update_self] at this
-    omega
-  have h₂ (j : Fin J) : (0 < n j ∧ n = update n j (n j - 1)) ↔ False := by
-    refine iff_false_intro fun ⟨_, h⟩ ↦ ?_
-    have := congrFun h j
-    simp only [update_self] at this
-    omega
-  have h₃ (k : Fin J) : (n = update n k (n k + 1)) ↔ False := by
-    refine iff_false_intro fun h ↦ ?_
-    have := congrFun h k
-    simp only [update_self] at this
-    omega
+      ¬(j ≠ k ∧ 0 < n j ∧ n = update (update n j (n j - 1)) k (n k + 1)) :=
+    fun ⟨_, _, h⟩ ↦ key (by omega) h
+  have h₂ (j : Fin J) : ¬(0 < n j ∧ n = update n j (n j - 1)) :=
+    fun ⟨_, h⟩ ↦ key (by omega) h
+  have h₃ (k : Fin J) : ¬n = update n k (n k + 1) := key (by omega)
   simp only [jacksonRate_def, h₁, h₂, h₃, ite_false, sum_const_zero, add_zero]
 
 /-- The **weight of station `j` holding `n` customers**: `∏_{r = 1}^{n} α j / φ j r`. -/
@@ -144,12 +138,15 @@ private theorem jacksonWeight_update (α : Fin J → ℝ≥0) (φ : Fin J → �
     ← mul_prod_erase univ (fun i ↦ nodeWeight α φ i (update n j v i)) (mem_univ j), update_self]
   exact congrArg _ (prod_congr rfl fun i hi ↦ by rw [update_of_ne (ne_of_mem_erase hi)])
 
-/-- **The product weights shift by one customer**: if `φ j (n j + 1) ≠ 0`, then the weight of
-the state with one more customer at `j`, times the service rate `φ j (n j + 1)`, is the weight
-of `n` times `α j`. -/
+/-- **The product weights shift by one customer**: if `φ j (n j + 1) ≠ 0` or `α j = 0`, then
+the weight of the state with one more customer at `j`, times the service rate `φ j (n j + 1)`, is
+the weight of `n` times `α j`. -/
 theorem jacksonWeight_update_succ_mul {α : Fin J → ℝ≥0} {φ : Fin J → ℕ → ℝ≥0}
-    {n : Fin J → ℕ} {j : Fin J} (hφ : φ j (n j + 1) ≠ 0) :
+    {n : Fin J → ℕ} {j : Fin J} (hφ : α j ≠ 0 → φ j (n j + 1) ≠ 0) :
     jacksonWeight α φ (update n j (n j + 1)) * φ j (n j + 1) = jacksonWeight α φ n * α j := by
+  rcases eq_or_ne (α j) 0 with hα | hα
+  · simp [jacksonWeight_update, nodeWeight_succ, hα]
+  replace hφ := hφ hα
   have h : ((α j / φ j (n j + 1) : ℝ≥0) : ℝ≥0∞) * φ j (n j + 1) = α j := by
     rw [← ENNReal.coe_mul, div_mul_cancel₀ _ hφ]
   conv_rhs => rw [← update_eq_self j n]
@@ -159,7 +156,7 @@ theorem jacksonWeight_update_succ_mul {α : Fin J → ℝ≥0} {φ : Fin J → �
 /-- A state with a customer at `j`: its weight times `φ j (m j)` is the weight of the state with
 one customer fewer at `j`, times `α j`. -/
 private theorem jacksonWeight_mul_of_pos {α : Fin J → ℝ≥0} {φ : Fin J → ℕ → ℝ≥0}
-    (hφ : ∀ j r, 1 ≤ r → φ j r ≠ 0) {m : Fin J → ℕ} {j : Fin J} (hj : 0 < m j) :
+    (hφ : ∀ j r, 1 ≤ r → α j ≠ 0 → φ j r ≠ 0) {m : Fin J → ℕ} {j : Fin J} (hj : 0 < m j) :
     jacksonWeight α φ m * φ j (m j) = jacksonWeight α φ (update m j (m j - 1)) * α j := by
   have h := jacksonWeight_update_succ_mul (α := α) (n := update m j (m j - 1)) (j := j)
     (by rw [update_self]; exact hφ j _ (by omega))
@@ -174,13 +171,11 @@ private theorem move_iff {n m : Fin J → ℕ} {j k : Fin J} :
   · rintro ⟨hjk, hn, rfl⟩
     refine ⟨⟨hjk, by simp⟩, funext fun i ↦ ?_⟩
     simp only [update_apply]
-    split_ifs <;> simp_all
-    omega
+    split_ifs <;> grind
   · rintro ⟨⟨hjk, hm⟩, rfl⟩
     refine ⟨hjk, by simp, funext fun i ↦ ?_⟩
     simp only [update_apply]
-    split_ifs <;> simp_all
-    omega
+    split_ifs <;> grind
 
 /-- An exit from `j` leads from `n` to `m` exactly when `n` has one more customer at `j`. -/
 private theorem exit_iff {n m : Fin J → ℕ} {j : Fin J} :
@@ -189,12 +184,11 @@ private theorem exit_iff {n m : Fin J → ℕ} {j : Fin J} :
   · rintro ⟨hn, rfl⟩
     funext i
     simp only [update_apply]
-    split_ifs <;> simp_all
-    omega
+    split_ifs <;> grind
   · rintro rfl
     refine ⟨by simp, funext fun i ↦ ?_⟩
     simp only [update_apply]
-    split_ifs <;> simp_all
+    split_ifs <;> grind
 
 /-- An entry at `k` leads from `n` to `m` exactly when `n` has one customer fewer at `k`. -/
 private theorem entry_iff {n m : Fin J → ℕ} {k : Fin J} :
@@ -203,12 +197,11 @@ private theorem entry_iff {n m : Fin J → ℕ} {k : Fin J} :
   · rintro rfl
     refine ⟨by simp, funext fun i ↦ ?_⟩
     simp only [update_apply]
-    split_ifs <;> simp_all
+    split_ifs <;> grind
   · rintro ⟨hm, rfl⟩
     funext i
     simp only [update_apply]
-    split_ifs <;> simp_all
-    omega
+    split_ifs <;> grind
 
 /-- A sum over states of terms selected by `p ∧ n = x` has the one term at `x`, if `p` holds. -/
 private theorem tsum_ite_and_eq {α : Type*} {p : Prop} [Decidable p] {x : α}
@@ -218,12 +211,6 @@ private theorem tsum_ite_and_eq {α : Type*} {p : Prop} [Decidable p] {x : α}
   · rw [tsum_eq_single x fun n hn ↦ by simp [hn]]
     simp [hp]
   · simp [hp]
-
-/-- A sum over states of terms selected by `n = x` is the term at `x`. -/
-private theorem tsum_ite_eq_self {α : Type*} {x : α} {inst : ∀ n, Decidable (n = x)}
-    (f : α → ℝ≥0∞) : (∑' n, @ite _ (n = x) (inst n) (f n) 0) = f x := by
-  rw [tsum_eq_single x fun n hn ↦ by simp [hn]]
-  simp
 
 /-- The total rate out of a state of an open migration process. -/
 private theorem outRate_jacksonRate (lam : Fin J → Fin J → ℝ≥0) (μ ν : Fin J → ℝ≥0)
@@ -240,7 +227,7 @@ private theorem outRate_jacksonRate (lam : Fin J → Fin J → ℝ≥0) (μ ν :
   simp only [hself]
   simp only [jacksonRate_def, tsum_add,
     Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable, ← and_assoc, tsum_ite_and_eq,
-    tsum_ite_eq_self]
+    tsum_ite_eq]
   rw [← sum_add_distrib]
   congr 1
   refine sum_congr rfl fun j _ ↦ ?_
@@ -254,7 +241,7 @@ private theorem outRate_jacksonRate (lam : Fin J → Fin J → ℝ≥0) (μ ν :
 /-- The total flow into a state of an open migration process, written through the states with
 one customer fewer. -/
 private theorem tsum_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0} {μ ν : Fin J → ℝ≥0}
-    {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0} (hφ : ∀ j r, 1 ≤ r → φ j r ≠ 0)
+    {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0} (hφ : ∀ j r, 1 ≤ r → α j ≠ 0 → φ j r ≠ 0)
     (m : Fin J → ℕ) :
     (∑' n, if n = m then 0 else jacksonWeight α φ n * jacksonRate lam μ ν φ n m) =
       (∑ k, if 0 < m k then jacksonWeight α φ (update m k (m k - 1)) *
@@ -269,7 +256,7 @@ private theorem tsum_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0} {μ ν 
   simp only [jacksonRate_def, mul_add, mul_sum, mul_ite, mul_zero, tsum_add,
     Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
   simp only [move_iff, tsum_ite_and_eq]
-  simp only [exit_iff, tsum_ite_eq_self]
+  simp only [exit_iff, tsum_ite_eq]
   simp only [entry_iff, tsum_ite_and_eq]
   rw [sum_comm, add_right_comm, ← sum_add_distrib]
   congr 1
@@ -295,8 +282,8 @@ private theorem tsum_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0} {μ ν 
 /-- **The exit flow equals the entry flow.** If `α` solves the traffic equations
 `α j (μ j + ∑_{k ≠ j} lam j k) = ν j + ∑_{k ≠ j} α k lam k j`, then
 `∑_j α j * μ j = ∑_j ν j`. The data may lie in any semiring with right-cancellative addition. -/
-theorem sum_mul_eq_sum_of_traffic {R : Type*} [NonUnitalNonAssocSemiring R]
-    [IsRightCancelAdd R] {lam : Fin J → Fin J → R} {μ ν α : Fin J → R}
+theorem sum_mul_eq_sum_of_traffic {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [NonUnitalNonAssocSemiring R] [IsRightCancelAdd R] {lam : ι → ι → R} {μ ν α : ι → R}
     (htraffic : ∀ j, α j * (μ j + ∑ k ∈ univ.erase j, lam j k) =
       ν j + ∑ k ∈ univ.erase j, α k * lam k j) :
     ∑ j, α j * μ j = ∑ j, ν j := by
@@ -312,12 +299,12 @@ theorem sum_mul_eq_sum_of_traffic {R : Type*} [NonUnitalNonAssocSemiring R]
   exact add_right_cancel h
 
 /-- **Jackson's theorem for open migration processes**, part (a). Let `φ j r ≠ 0` for `r ≥ 1`
-and let `α` solve the traffic equations
+at every station with `α j ≠ 0`, and let `α` solve the traffic equations
 `α j (μ j + ∑_{k ≠ j} lam j k) = ν j + ∑_{k ≠ j} α k lam k j`. Then the product weights
 `jacksonWeight α φ` are balanced for the rates `jacksonRate lam μ ν φ`. The solution `α` may
 vanish at some stations. -/
 theorem isBalanced_jacksonWeight {lam : Fin J → Fin J → ℝ≥0} {μ ν : Fin J → ℝ≥0}
-    {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0} (hφ : ∀ j r, 1 ≤ r → φ j r ≠ 0)
+    {φ : Fin J → ℕ → ℝ≥0} {α : Fin J → ℝ≥0} (hφ : ∀ j r, 1 ≤ r → α j ≠ 0 → φ j r ≠ 0)
     (htraffic : ∀ j, α j * (μ j + ∑ k ∈ univ.erase j, lam j k) =
       ν j + ∑ k ∈ univ.erase j, α k * lam k j) :
     IsBalanced (jacksonRate lam μ ν φ) (jacksonWeight α φ) := by
@@ -377,9 +364,9 @@ private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0
     · refine sum_congr rfl fun j _ ↦ sum_congr rfl fun k _ ↦ mul_ite_eq_mul_ite
         (by rw [move_iff, ne_comm, and_assoc]) ?_
       rintro ⟨hjk, hm, rfl⟩
-      have e1 := jacksonWeight_mul_of_pos (α := α) hφ hm
+      have e1 := jacksonWeight_mul_of_pos (α := α) (fun j r hr _ ↦ hφ j r hr) hm
       have e2 := jacksonWeight_update_succ_mul (α := α) (n := update m j (m j - 1)) (j := k)
-        (by rw [update_of_ne hjk.symm]; exact hφ k _ (by omega))
+        (by rw [update_of_ne hjk.symm]; exact fun _ ↦ hφ k _ (by omega))
       rw [update_of_ne hjk.symm] at e2
       simp only [update_self, ENNReal.coe_mul]
       calc jacksonWeight α φ m * (lam j k * φ j (m j))
@@ -391,13 +378,14 @@ private theorem jacksonWeight_mul_jacksonRate {lam : Fin J → Fin J → ℝ≥0
             ring
     · refine sum_congr rfl fun j _ ↦ mul_ite_eq_mul_ite exit_iff ?_
       rintro ⟨hm, rfl⟩
-      rw [ENNReal.coe_mul, ENNReal.coe_mul, mul_left_comm, jacksonWeight_mul_of_pos hφ hm]
+      rw [ENNReal.coe_mul, ENNReal.coe_mul, mul_left_comm,
+        jacksonWeight_mul_of_pos (fun j r hr _ ↦ hφ j r hr) hm]
       ring
   · refine sum_congr rfl fun k _ ↦ mul_ite_eq_mul_ite entry_iff ?_
     rintro rfl
     simp only [update_self, ENNReal.coe_mul]
-    rw [mul_left_comm, jacksonWeight_update_succ_mul (hφ k _ (by omega)), mul_left_comm,
-      hdiv]
+    rw [mul_left_comm, jacksonWeight_update_succ_mul (α := α) fun _ ↦ hφ k _ (by omega),
+      mul_left_comm, hdiv]
 
 /-- **The reversed open network.** Let `φ j r ≠ 0` for `r ≥ 1` and `α j ≠ 0` for every `j`;
 no traffic equations are assumed. The reversed rates of the open migration process with respect
