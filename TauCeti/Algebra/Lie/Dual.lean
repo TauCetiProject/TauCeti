@@ -189,9 +189,9 @@ theorem separatingLeft_of_lieInvariant_of_ne_zero [LieModule.IsIrreducible R L M
     ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩
   have hf : f ≠ 0 := by simpa [f, Submodule.mk_eq_zero] using hB
   apply LinearMap.separatingLeft_iff_ker_eq_bot.mpr
-  rw [← LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom
-    ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩]
-  exact LinearMap.ker_eq_bot_of_injective (TauCeti.LieModule.injective_of_ne_zero hf)
+  apply LinearMap.ker_eq_bot_of_injective
+  simpa only [f, LieModule.coe_maxTrivLinearMapEquivLieModuleHom, Subtype.coe_mk] using
+    (TauCeti.LieModule.injective_of_ne_zero hf)
 
 /-- A nonzero invariant bilinear form on an irreducible Lie module is nondegenerate over
 any commutative ring, without finite-dimensionality. Apply domain Schur injectivity to the form
@@ -204,7 +204,9 @@ theorem nondegenerate_of_lieInvariant_of_ne_zero [LieModule.IsIrreducible R L M]
   apply separatingLeft_of_lieInvariant_of_ne_zero (TauCeti.LieAlgebra.lieInvariant_flip hBL)
   intro h
   apply hB
-  simpa only [LinearMap.flip_flip] using congrArg LinearMap.flip h
+  ext x y
+  simpa only [LinearMap.flip_apply, LinearMap.zero_apply] using
+    congrArg (fun F : LinearMap.BilinForm R M ↦ F y x) h
 
 end CommRing
 
@@ -262,8 +264,9 @@ theorem exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id
       LieModuleHom.congr_fun hc x
   calc
     Ψ x y = (f x) y := by
-      exact (congrFun (congrFun (_root_.LieModule.coe_maxTrivLinearMapEquivLieModuleHom
-        ⟨Ψ, (LinearMap.BilinForm.lieInvariant_iff Ψ).mp hΨ⟩) x) y).symm
+      exact (congrArg (fun q : Dual K M ↦ q y)
+        (congrFun (_root_.LieModule.coe_maxTrivLinearMapEquivLieModuleHom
+          ⟨Ψ, (LinearMap.BilinForm.lieInvariant_iff Ψ).mp hΨ⟩) x)).symm
     _ = B (e.symm (f x)) y := by simp [e]
     _ = B (c • x) y := congrArg (fun z ↦ B z y) hx
     _ = (c • B) x y := by simp
@@ -288,7 +291,8 @@ theorem flip_eq_smul_iff_restrict_of_lieInvariant_of_isIrreducible
     B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W := by
   have hB : B ≠ 0 := fun h0 ↦ hW (by
     ext x y
-    simp only [LinearMap.BilinForm.restrict_apply, h0, LinearMap.zero_apply])
+    simp only [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
+      h0, LinearMap.zero_apply])
   exact flip_eq_smul_iff_restrict_of_exists_eq_smul
     (exists_eq_smul_of_lieInvariant_of_isIrreducible hM hB hBL
       (TauCeti.LieAlgebra.lieInvariant_flip hBL)) W hW s
