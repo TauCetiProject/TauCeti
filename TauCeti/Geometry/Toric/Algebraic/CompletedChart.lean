@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Geometry.Toric.Algebraic.Boundary
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+import TauCeti.Algebra.Group.Submonoid.Membership
+import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
 # Completions of regular toric charts along the boundary
@@ -54,6 +56,9 @@ complete first, then invert `t`.
   many nonzero coefficients with a negative ray coordinate, which is why one denominator suffices.
 * `TauCeti.Toric.completedChartLaurentCoeff_mul`: multiplication in `Â_R[1/t]` is again the
   convolution of coefficient families.
+* `TauCeti.Toric.completedChartLaurentCoeff_algebraMap` and
+  `TauCeti.Toric.completedChartLaurentCoeff_one`: an element of `Â_R`, in particular `1`, keeps its
+  coefficients in `Â_R[1/t]`.
 
 The admissibility condition is finiteness outside every diagonal tail; it is not the condition
 defining the full power series ring. For `r = 1` and no torus directions every family is admitted,
@@ -442,6 +447,13 @@ private theorem laurentCoeff_of_not_exists {m : ℕ}
     laurentCoeff m x p = 0 := by
   simp [laurentCoeff, Function.extend_apply' _ _ _ hp]
 
+/-- A nonzero coefficient of `x / t^m` sits at a shifted exponent. -/
+private theorem exists_laurentShift_eq_of_laurentCoeff_ne_zero {m : ℕ}
+    {x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))}
+    {p : (ι →₀ ℤ) × Q} (h : laurentCoeff m x p ≠ 0) :
+    ∃ q, laurentShift m q = p :=
+  not_not.mp fun hp ↦ h (laurentCoeff_of_not_exists x hp)
+
 private theorem laurentCoeff_pow_mul (m k : ℕ)
     (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) :
     laurentCoeff (m + k) (completedBoundaryMonomial R ι Q ^ k * x) = laurentCoeff m x := by
@@ -469,6 +481,11 @@ private theorem laurentCoeff_eq_of_pow_mul_eq {m n : ℕ}
     laurentCoeff m x = laurentCoeff n y := by
   rw [← laurentCoeff_pow_mul m n x, h, add_comm, laurentCoeff_pow_mul]
 
+private theorem laurentCoeff_mul_pow (m k : ℕ)
+    (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) :
+    laurentCoeff (m + k) (x * completedBoundaryMonomial R ι Q ^ k) = laurentCoeff m x := by
+  rw [mul_comm, laurentCoeff_pow_mul]
+
 omit [Nonempty ι] in
 /-- The completion embeds into its localization at the boundary monomial: completing along the
 boundary and then inverting `t` loses nothing. -/
@@ -478,21 +495,13 @@ theorem algebraMap_localizationAway_completedBoundaryMonomial_injective :
   IsLocalization.injective _ <| Submonoid.powers_le.mpr
     isRegular_completedBoundaryMonomial.mem_nonZeroDivisors
 
-omit [Nonempty ι] in
-/-- Every element of the localization is `x / t^m` for some `x` in the completion. -/
-private theorem exists_mk'_eq (z : Localization.Away (completedBoundaryMonomial R ι Q)) :
-    ∃ (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q})
-      (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) (m : ℕ),
-        IsLocalization.mk' _ x (Submonoid.pow (completedBoundaryMonomial R ι Q) m) = z := by
-  obtain ⟨⟨x, ⟨_, m, rfl⟩⟩, rfl⟩ := IsLocalization.mk'_surjective
-    (Submonoid.powers (completedBoundaryMonomial R ι Q)) z
-  exact ⟨x, m, rfl⟩
-
 /-- The coefficients of an element of the localization, read off from any presentation
 `x / t^m` (`laurentCoeffAway_mk'`). -/
 private noncomputable def laurentCoeffAway
     (z : Localization.Away (completedBoundaryMonomial R ι Q)) : (ι →₀ ℤ) × Q → R :=
-  laurentCoeff (exists_mk'_eq z).choose_spec.choose (exists_mk'_eq z).choose
+  laurentCoeff
+    (IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z).choose_spec.choose
+    (IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z).choose
 
 private theorem laurentCoeffAway_mk' (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q})
       (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) (m : ℕ) :
@@ -500,21 +509,11 @@ private theorem laurentCoeffAway_mk' (x : AdicCompletion (Ideal.span {boundaryMo
       (Submonoid.pow (completedBoundaryMonomial R ι Q) m)) = laurentCoeff m x := by
   set z := IsLocalization.mk' (Localization.Away (completedBoundaryMonomial R ι Q)) x
       (Submonoid.pow (completedBoundaryMonomial R ι Q) m)
-  have hz := (exists_mk'_eq z).choose_spec.choose_spec
+  have hz := (IsLocalization.Away.exists_mk'_pow_eq
+    (completedBoundaryMonomial R ι Q) z).choose_spec.choose_spec
   rw [IsLocalization.mk'_eq_iff_eq] at hz
   exact laurentCoeff_eq_of_pow_mul_eq
     (algebraMap_localizationAway_completedBoundaryMonomial_injective hz)
-
-omit [Nonempty ι] in
-private theorem pow_mul_pow (m n : ℕ) :
-    Submonoid.pow (completedBoundaryMonomial R ι Q) m *
-      Submonoid.pow (completedBoundaryMonomial R ι Q) n =
-        Submonoid.pow (completedBoundaryMonomial R ι Q) (m + n) :=
-  Subtype.ext (pow_add _ m n).symm
-
-omit [Nonempty ι] in
-private theorem pow_zero_eq_one : Submonoid.pow (completedBoundaryMonomial R ι Q) 0 = 1 :=
-  Subtype.ext (pow_zero _)
 
 /-- The coefficient family of an element of the localization `Â_R[1/t]` of the completion of the
 regular chart `R[(ι →₀ ℕ) × Q]` along its boundary at the boundary monomial `t`, indexed by the
@@ -525,16 +524,16 @@ noncomputable def completedChartLaurentCoeff :
     Localization.Away (completedBoundaryMonomial R ι Q) →ₗ[R] ((ι →₀ ℤ) × Q → R) where
   toFun := laurentCoeffAway
   map_add' z w := by
-    obtain ⟨x, m, rfl⟩ := exists_mk'_eq z
-    obtain ⟨y, n, rfl⟩ := exists_mk'_eq w
-    rw [← IsLocalization.mk'_add, pow_mul_pow, laurentCoeffAway_mk', laurentCoeffAway_mk',
-      laurentCoeffAway_mk', map_add, Submonoid.pow_apply, Submonoid.pow_apply, mul_comm x,
-      mul_comm y, laurentCoeff_pow_mul, add_comm m n, laurentCoeff_pow_mul]
+    obtain ⟨x, m, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z
+    obtain ⟨y, n, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) w
+    rw [← IsLocalization.mk'_add, ← Submonoid.pow_add]
+    simp only [laurentCoeffAway_mk', map_add, Submonoid.pow_coe, laurentCoeff_mul_pow]
+    rw [add_comm m n, laurentCoeff_mul_pow]
   map_smul' r z := by
-    obtain ⟨x, m, rfl⟩ := exists_mk'_eq z
+    obtain ⟨x, m, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z
     rw [← algebraMap_smul (AdicCompletion (Ideal.span {boundaryMonomial R ι Q})
-      (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) r, IsLocalization.smul_mk', ← Algebra.smul_def,
-      laurentCoeffAway_mk', laurentCoeffAway_mk', map_smul, RingHom.id_apply]
+      (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) r, IsLocalization.smul_mk', ← Algebra.smul_def]
+    simp only [laurentCoeffAway_mk', map_smul, RingHom.id_apply]
 
 private theorem completedChartLaurentCoeff_mk'_eq_laurentCoeff
     (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q)))
@@ -545,17 +544,18 @@ private theorem completedChartLaurentCoeff_mk'_eq_laurentCoeff
   laurentCoeffAway_mk' x m
 
 /-- The coefficient of `x / t^m` at `(a - (m, …, m), b)` is the coefficient of `x` at `(a, b)`. -/
+@[simp]
 theorem completedChartLaurentCoeff_mk'
     (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q)))
-    (m : ℕ) (p : (ι →₀ ℕ) × Q) :
+    (m : ℕ) (a : ι →₀ ℕ) (b : Q) :
     completedChartLaurentCoeff (IsLocalization.mk'
       (Localization.Away (completedBoundaryMonomial R ι Q)) x
         (Submonoid.pow (completedBoundaryMonomial R ι Q) m))
-        (p.1.mapRange (↑) Nat.cast_zero - ∑ i, Finsupp.single i (m : ℤ), p.2) =
-      completedChartCoeff x p := by
+        (a.mapRange (↑) Nat.cast_zero - ∑ i, Finsupp.single i (m : ℤ), b) =
+      completedChartCoeff x (a, b) := by
   rw [completedChartLaurentCoeff_mk'_eq_laurentCoeff]
-  -- The exponent on the left is `laurentShift m p` by definition.
-  exact laurentCoeff_laurentShift m x p
+  -- The exponent on the left is `laurentShift m (a, b)` by definition.
+  exact laurentCoeff_laurentShift m x (a, b)
 
 /-- The coefficients of `x / t^m` vanish at every exponent with some `a_i < -m`. -/
 theorem completedChartLaurentCoeff_mk'_eq_zero_of_lt
@@ -571,16 +571,17 @@ theorem completedChartLaurentCoeff_mk'_eq_zero_of_lt
   omega
 
 /-- An element of the completion keeps its coefficients in the localization. -/
+@[simp]
 theorem completedChartLaurentCoeff_algebraMap
     (x : AdicCompletion (Ideal.span {boundaryMonomial R ι Q}) (AddMonoidAlgebra R ((ι →₀ ℕ) × Q)))
-    (p : (ι →₀ ℕ) × Q) :
+    (a : ι →₀ ℕ) (b : Q) :
     completedChartLaurentCoeff (algebraMap (AdicCompletion (Ideal.span {boundaryMonomial R ι Q})
       (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) (Localization.Away (completedBoundaryMonomial R ι Q)) x)
-        (p.1.mapRange (↑) Nat.cast_zero, p.2) =
-      completedChartCoeff x p := by
+        (a.mapRange (↑) Nat.cast_zero, b) =
+      completedChartCoeff x (a, b) := by
   rw [← IsLocalization.mk'_one (M := Submonoid.powers (completedBoundaryMonomial R ι Q))
-      (Localization.Away (completedBoundaryMonomial R ι Q)) x, ← pow_zero_eq_one,
-    ← completedChartLaurentCoeff_mk' x 0 p]
+      (Localization.Away (completedBoundaryMonomial R ι Q)) x, ← Submonoid.pow_zero,
+    ← completedChartLaurentCoeff_mk' x 0 a b]
   exact congrArg _ (Prod.ext (Finsupp.ext fun i ↦ by simp) rfl)
 
 /-- The coefficients of an element of the completion vanish in the localization at every
@@ -592,34 +593,51 @@ theorem completedChartLaurentCoeff_algebraMap_eq_zero_of_neg
       (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) (Localization.Away (completedBoundaryMonomial R ι Q)) x)
         p = 0 := by
   rw [← IsLocalization.mk'_one (M := Submonoid.powers (completedBoundaryMonomial R ι Q))
-      (Localization.Away (completedBoundaryMonomial R ι Q)) x, ← pow_zero_eq_one]
+      (Localization.Away (completedBoundaryMonomial R ι Q)) x, ← Submonoid.pow_zero]
   exact completedChartLaurentCoeff_mk'_eq_zero_of_lt x (m := 0) (by simpa using hp)
+
+/-- The unit of the localization has the coefficients of the unit of the Laurent monoid algebra. -/
+@[simp]
+theorem completedChartLaurentCoeff_one :
+    completedChartLaurentCoeff (1 : Localization.Away (completedBoundaryMonomial R ι Q)) =
+      (1 : AddMonoidAlgebra R ((ι →₀ ℤ) × Q)).coeff := by
+  rw [← map_one (algebraMap (AdicCompletion (Ideal.span {boundaryMonomial R ι Q})
+      (AddMonoidAlgebra R ((ι →₀ ℕ) × Q))) (Localization.Away (completedBoundaryMonomial R ι Q))),
+    ← IsLocalization.mk'_one (M := Submonoid.powers (completedBoundaryMonomial R ι Q)),
+    ← Submonoid.pow_zero, completedChartLaurentCoeff_mk'_eq_laurentCoeff]
+  have hzero : laurentShift 0 (0 : (ι →₀ ℕ) × Q) = 0 := Prod.ext (Finsupp.ext fun i ↦ by simp) rfl
+  funext p
+  simp only [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single]
+  by_cases hp : ∃ q, laurentShift 0 q = p
+  · obtain ⟨q, rfl⟩ := hp
+    rw [laurentCoeff_laurentShift, completedChartCoeff_one, AddMonoidAlgebra.one_def,
+      AddMonoidAlgebra.coeff_single, ← hzero, Finsupp.single_apply_left (laurentShift_injective 0)]
+  · rw [laurentCoeff_of_not_exists _ hp]
+    exact (Finsupp.single_eq_of_ne fun h ↦ hp ⟨0, hzero.trans h.symm⟩).symm
 
 /-- For each `h`, only finitely many coefficients of an element of the localization at exponents
 with some `a_i < h` are nonzero. -/
 theorem completedChartLaurentCoeff_mem_completedChartLaurentFamilies
     (z : Localization.Away (completedBoundaryMonomial R ι Q)) :
     completedChartLaurentCoeff z ∈ completedChartLaurentFamilies R ι Q := by
-  obtain ⟨x, m, rfl⟩ := exists_mk'_eq z
+  obtain ⟨x, m, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z
   rw [completedChartLaurentCoeff_mk'_eq_laurentCoeff]
   refine mem_completedChartLaurentFamilies_iff.mpr fun h ↦ ?_
   refine ((mem_completedChartFamilies_iff.mp (completedChartCoeff_mem_completedChartFamilies x)
     (h + m).toNat).image (laurentShift m)).subset ?_
   rintro p ⟨⟨i, hi⟩, hp⟩
-  by_cases hq : ∃ q, laurentShift m q = p
-  · obtain ⟨q, rfl⟩ := hq
-    rw [laurentCoeff_laurentShift] at hp
-    rw [laurentShift_fst_apply] at hi
-    exact ⟨q, ⟨⟨i, by omega⟩, hp⟩, rfl⟩
-  · exact (hp (laurentCoeff_of_not_exists x hq)).elim
+  obtain ⟨q, rfl⟩ := exists_laurentShift_eq_of_laurentCoeff_ne_zero hp
+  rw [laurentCoeff_laurentShift] at hp
+  rw [laurentShift_fst_apply] at hi
+  exact ⟨q, ⟨⟨i, by omega⟩, hp⟩, rfl⟩
 
 /-- An element of the localization is determined by its coefficients. -/
 theorem completedChartLaurentCoeff_injective :
     Function.Injective (completedChartLaurentCoeff (R := R) (ι := ι) (Q := Q)) := by
   refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  obtain ⟨x, m, rfl⟩ := exists_mk'_eq z
+  obtain ⟨x, m, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z
   have hx : x = 0 := completedChartCoeff_injective <| funext fun q ↦ by
-    rw [← completedChartLaurentCoeff_mk' x m q, hz, map_zero, Pi.zero_apply, Pi.zero_apply]
+    rw [← completedChartLaurentCoeff_mk' x m q.1 q.2, hz, map_zero, Pi.zero_apply, Pi.zero_apply]
   rw [hx, IsLocalization.mk'_zero]
 
 /-- Every admissible Laurent family is the coefficient family of an element of the localization:
@@ -708,14 +726,8 @@ private theorem finsum_laurentCoeff_mul_eq (m n : ℕ)
     · exact ((laurentShift_injective m).prodMap (laurentShift_injective n)).injOn
     · rintro ⟨q₁, q₂⟩ ⟨hq, hgq⟩
       -- A pair carrying a nonzero product has both exponents in the range of the shifts.
-      have h₁ : ∃ r, laurentShift m r = q₁ := by
-        by_contra h
-        exact hgq (by simp [g, laurentCoeff_of_not_exists x h])
-      have h₂ : ∃ r, laurentShift n r = q₂ := by
-        by_contra h
-        exact hgq (by simp [g, laurentCoeff_of_not_exists y h])
-      obtain ⟨r₁, rfl⟩ := h₁
-      obtain ⟨r₂, rfl⟩ := h₂
+      obtain ⟨r₁, rfl⟩ := exists_laurentShift_eq_of_laurentCoeff_ne_zero (left_ne_zero_of_mul hgq)
+      obtain ⟨r₂, rfl⟩ := exists_laurentShift_eq_of_laurentCoeff_ne_zero (right_ne_zero_of_mul hgq)
       refine ⟨(r₁, r₂), ⟨?_, ?_⟩, rfl⟩
       · rw [Set.mem_ofPred_eq, ← laurentShift_add]
         exact hq
@@ -732,9 +744,9 @@ theorem completedChartLaurentCoeff_mul (z w : Localization.Away (completedBounda
     completedChartLaurentCoeff (z * w) p =
       ∑ᶠ (q : ((ι →₀ ℤ) × Q) × ((ι →₀ ℤ) × Q)) (_ : q.1 + q.2 = p),
         completedChartLaurentCoeff z q.1 * completedChartLaurentCoeff w q.2 := by
-  obtain ⟨x, m, rfl⟩ := exists_mk'_eq z
-  obtain ⟨y, n, rfl⟩ := exists_mk'_eq w
-  rw [← IsLocalization.mk'_mul, pow_mul_pow, completedChartLaurentCoeff_mk'_eq_laurentCoeff,
+  obtain ⟨x, m, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) z
+  obtain ⟨y, n, rfl⟩ := IsLocalization.Away.exists_mk'_pow_eq (completedBoundaryMonomial R ι Q) w
+  rw [← IsLocalization.mk'_mul, ← Submonoid.pow_add, completedChartLaurentCoeff_mk'_eq_laurentCoeff,
     completedChartLaurentCoeff_mk'_eq_laurentCoeff, completedChartLaurentCoeff_mk'_eq_laurentCoeff,
     ← finsum_laurentCoeff_mul_eq]
   by_cases hp : ∃ q, laurentShift (m + n) q = p
