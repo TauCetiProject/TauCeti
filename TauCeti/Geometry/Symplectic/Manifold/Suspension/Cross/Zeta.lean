@@ -43,7 +43,7 @@ the class `[ℝ / ℤ] × [γ]` of the parametrized torus
 **Areas are time periods.** The area of `χ c` is the time period of `c`
 (`TauCeti.SmoothMappingTorus.suspensionAreaHom_circleCrossHom`): the vertical form `ω_v` has zero
 period on the cross summand, and the period of `ds ∧ dt` on `[ℝ / ℤ] × c` is `N(c)`
-(`SmoothMappingTorus.closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear`). So
+(`closedFormHomologyPeriod_wedgeTimeForm_singularHomologyCrossBilinear_fundamentalClass`). So
 `χ` is compatible with the two period homomorphisms, and pushing forward along it is a continuous
 ring map `Nov(K, H₁(Y_φ; ℤ), N) → Nov(K, H₂(X_φ; ℤ), area)` (`TauCeti.NovikovSeries.mapRingHom`).
 
@@ -61,11 +61,12 @@ When the `x i` are one point on each periodic orbit and `M` is compact, this is 
 `χ` of `exp (∑_{n > 0} ∑_{φ^[n] y = y} sgn det (1 - d(φ^[n])_y) / n · e^[γ_(y, n)])`, a sum over
 the fixed points of the iterates of `φ`
 (`SmoothMappingTorus.mapRingHom_configurationCountSeries_range_orbitTorus_eq_mapRingHom_exp`).
-In this form the count of `X_φ` is indexed by the classes of `H₁(Y_φ; ℤ)`, torsion included, as
-the zeta function of `φ` is.
+In this form the series of the count of `X_φ` is the pushforward along `χ` of a series indexed by
+the classes of `H₁(Y_φ; ℤ)`, torsion included, as the zeta function of `φ` is.
 
-The injectivity of `χ`, which would turn these identities of series into identities of the
-individual coefficients indexed by `H₁(Y_φ; ℤ)`, is not proved here, and neither is the comparison
+Reading the counts `Gr(A)` themselves by the classes of `H₁(Y_φ; ℤ)` still needs the injectivity
+of `χ`, which would turn these identities of series into identities of the individual
+coefficients; it is not proved here, and neither is the comparison
 of the labels of the orbit tori with the determinant signs of their twisted normal operators.
 
 ## Main definitions
@@ -121,13 +122,10 @@ torus (`TauCeti.SmoothMappingTorus.circleCrossHom_closedOrbitHomologyClass`). -/
 noncomputable def circleCrossHom :
     ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1 →+
       secondHomology (UnitAddCircle × SmoothMappingTorus φ) :=
-  AddMonoidHom.mk' (fun c ↦
-    -(uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).inv.hom
-      (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
-        (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1) c))
-    -- The cross product lands in the homology of the singular chains of the product, which is
-    -- the source of the coefficient isomorphism only up to unfolding, hence `erw`.
-    fun a b ↦ by erw [map_add, map_add, neg_add]; rfl
+  -(((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).inv.hom
+      |>.toAddMonoidHom).comp
+    (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
+      (TopCat.of (SmoothMappingTorus φ)) 1 1 2 rfl (AddCircle.fundamentalClass 1)).toAddMonoidHom)
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
   [SigmaCompactSpace M] in
@@ -193,9 +191,8 @@ theorem circleCrossHom_closedOrbitHomologyClass [I.Boundaryless] {d : ℕ} {x : 
       (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2)
       (embeddedCurveClass J (range (orbitTorus φ hx))),
     uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin hJ, circleCrossHom_apply,
-    orbitTorusHomologyClass_def]
-  -- As in the definition of `circleCrossHom`, the two homology modules agree only up to unfolding.
-  erw [map_neg]
+    ← orbitTorusHomologyClass_def]
+  exact (map_neg _ _).symm
 
 /-! ### The count of the orbit tori -/
 
