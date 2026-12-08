@@ -23,6 +23,9 @@ target.
 
 * `TauCeti.AlgebraicGeometry.IsModification f`: `f` is proper and an isomorphism over a dense open
   with dense preimage.
+* `TauCeti.AlgebraicGeometry.IsModification.partialIso f`: the partial isomorphism given by `f`
+  over such a dense open, with rational map that of `f`
+  (`TauCeti.AlgebraicGeometry.IsModification.toRationalMap_partialIso`).
 
 ## Main results
 
@@ -77,11 +80,46 @@ namespace IsModification
 instance (priority := 100) of_isIso (f : X ⟶ Y) [IsIso f] : IsModification f where
   exists_isIso_morphismRestrict := ⟨⊤, by simp, by simp, inferInstance⟩
 
+/-- The partial isomorphism of a modification `f : X ⟶ Y`: the restriction of `f` over a chosen
+dense open of `Y`, with dense preimage, over which `f` is an isomorphism. -/
+noncomputable def partialIso (f : X ⟶ Y) [hf : IsModification f] : X.PartialIso Y :=
+  have h := hf.exists_isIso_morphismRestrict.choose_spec
+  have := h.2.2
+  ⟨f ⁻¹ᵁ _, h.2.1, _, h.1, asIso (f ∣_ hf.exists_isIso_morphismRestrict.choose)⟩
+
+/-- The partial isomorphism of a modification `f` is `f` on its source. -/
+@[reassoc (attr := simp)]
+theorem partialIso_iso_hom_ι (f : X ⟶ Y) [IsModification f] :
+    (partialIso f).iso.hom ≫ (partialIso f).target.ι = (partialIso f).source.ι ≫ f :=
+  morphismRestrict_ι _ _
+
+/-- The partial isomorphism of a modification `f : X ⟶ Y` lies over every base `sY : Y ⟶ S` of
+`Y`, through `f ≫ sY` and `sY`. -/
+theorem partialIso_isOver (f : X ⟶ Y) [IsModification f] {S : Scheme.{u}} (sY : Y ⟶ S) :
+    (partialIso f).IsOver (f ≫ sY) sY :=
+  partialIso_iso_hom_ι_assoc f sY
+
+/-- The rational map of the partial isomorphism of a modification `f` is the rational map of
+`f`. -/
+@[simp]
+theorem toRationalMap_partialIso (f : X ⟶ Y) [IsModification f] :
+    (partialIso f).toRationalMap = f.toRationalMap := by
+  -- `f.toPartialMap` is this structure by definition; writing it out makes its domain `⊤`
+  -- syntactically, so that the restriction to the source can be computed
+  have e : f.toPartialMap = ⟨⊤, dense_univ, X.topIso.hom ≫ f⟩ := rfl
+  rw [Scheme.PartialIso.toRationalMap, Scheme.Hom.toRationalMap, e,
+    ← Scheme.PartialMap.restrict_toRationalMap
+    (⟨⊤, dense_univ, X.topIso.hom ≫ f⟩ : X.PartialMap Y) _ (partialIso f).dense_source le_top]
+  congr 1
+  refine Scheme.PartialMap.ext _ _ rfl ?_
+  simp only [Scheme.PartialIso.toPartialMap_hom, partialIso_iso_hom_ι,
+    Scheme.PartialMap.restrict_hom, Scheme.topIso_hom, Scheme.homOfLE_ι_assoc]
+  exact (X.isoOfEq_hom_ι_assoc _ f).symm
+
 /-- A modification `f : X ⟶ Y` is birational over `Y`: restricting `f` over a dense open of `Y`
 gives a partial isomorphism from `X` to `Y` lying over `Y`. -/
-theorem birationalOver (f : X ⟶ Y) [IsModification f] : Scheme.BirationalOver f (𝟙 Y) := by
-  obtain ⟨U, hU, hfU, _⟩ := exists_isIso_morphismRestrict (f := f)
-  simpa using f.birationalOver_of_isIso_morphismRestrict (𝟙 Y) U hU hfU
+theorem birationalOver (f : X ⟶ Y) [IsModification f] : Scheme.BirationalOver f (𝟙 Y) :=
+  ⟨partialIso f, by simpa using partialIso_isOver f (𝟙 Y)⟩
 
 /-- The source and target of a modification are birational. -/
 theorem birational (f : X ⟶ Y) [IsModification f] : X.Birational Y :=

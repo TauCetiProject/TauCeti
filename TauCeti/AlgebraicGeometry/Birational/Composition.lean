@@ -37,6 +37,8 @@ domain, is the partial map of its underlying morphism `F.hom`; the same holds fo
 * `AlgebraicGeometry.Scheme.PartialMap.compDomainRestrict`: the restriction of `f` to the domain of
   `f.comp g`, as a morphism into the domain of `g`, with `compDomainRestrict_hom` and
   `compDomainRestrict_ι`.
+* `AlgebraicGeometry.Scheme.Hom.homOfLE_toPartialMap_hom`: the partial map of a morphism `a`,
+  restricted to an open `U`, is `a` on `U`.
 * `AlgebraicGeometry.Scheme.PartialMap.comp_hom_eq_ι`: if `f.comp g` is the identity as a rational
   map, its underlying morphism is the inclusion of its domain.
 * `AlgebraicGeometry.Scheme.PartialMap.domain_ι_toPartialMap_comp` and
@@ -111,6 +113,16 @@ theorem compDomainRestrict_ι (F : X.PartialMap Y) [IsDominant F.hom] (G : Y.Par
   refine (Category.assoc _ _ _).trans ?_
   rw [morphismRestrict_ι]
   exact Opens.isoImage_ι_inv_ι_assoc _ _ _
+
+/-- The restriction of the partial map of a morphism `a : X ⟶ Y` to an open `U` is the restriction
+of `a` to `U`. -/
+@[reassoc]
+theorem _root_.AlgebraicGeometry.Scheme.Hom.homOfLE_toPartialMap_hom {X Y : Scheme.{u}}
+    (a : X ⟶ Y) {U : X.Opens}
+    (h : U ≤ a.toPartialMap.domain) : X.homOfLE h ≫ a.toPartialMap.hom = U.ι ≫ a :=
+  -- `a.toPartialMap` has domain `⊤` and morphism `X.topIso.hom ≫ a` by definition, so this is
+  -- `homOfLE_ι` up to unfolding, applied as a term
+  X.homOfLE_ι_assoc h a
 
 /-- **A composite that is the identity rational map is the inclusion of its domain.** If
 `F.comp G` is the identity as a rational map, its underlying morphism is the inclusion of its
