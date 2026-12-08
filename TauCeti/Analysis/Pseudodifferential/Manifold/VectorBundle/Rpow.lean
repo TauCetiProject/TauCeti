@@ -198,11 +198,10 @@ theorem sectionSymbolRpow_injective (z : ℝ) {x : M}
 omit hpos
 
 /-- **Homogeneity of the powers.** The real powers of a smooth homogeneous symbol `s` of degree `m`
-that is positive and injective at nonzero covectors satisfy `s(x, c ξ) ^ z = c ^ (m z) s(x, ξ) ^ z`
-for every `c > 0`, since `s(x, c ξ) = c ^ m s(x, ξ)`. -/
+satisfy `s(x, c ξ) ^ z = c ^ (m z) s(x, ξ) ^ z` for every `c > 0`, since
+`s(x, c ξ) = c ^ m s(x, ξ)`. Where `s(x, ξ)` is not positive, both sides are the junk value `0`. -/
 theorem sectionSymbolRpow_smul_covector [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E V E m)
-    (hpos : ∀ x ξ, ξ ≠ 0 → (s x ξ).IsPositive ∧ Function.Injective (s x ξ)) (z : ℝ) (x : M)
+    (hs : s ∈ sectionHomogeneousCotangentSymbols n V E V E m) (z : ℝ) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) {c : ℝ} (hc : 0 < c) :
     sectionSymbolRpow V s z x (c • ξ) = ((c ^ (m * z) : ℝ) : ℂ) • sectionSymbolRpow V s z x ξ := by
   have := VectorBundle.finiteDimensional ℂ V E x
@@ -211,10 +210,14 @@ theorem sectionSymbolRpow_smul_covector [T2Space M] [IsManifold 𝓘(ℝ, Coordi
   have hcξ : c • ξ ≠ 0 := smul_ne_zero hc.ne' hξ
   rw [sectionSymbolRpow_of_ne_zero z hcξ, sectionSymbolRpow_of_ne_zero z hξ,
     apply_smul_covector_of_mem_sectionHomogeneousCotangentSymbols hs x ξ hc, map_smul,
-    Complex.coe_smul, CFC.smul_rpow (Real.rpow_nonneg hc.le m) _ z
-      (isStrictlyPositive_toContinuousLinearMap hpos hξ).nonneg, ← Real.rpow_mul hc.le]
-  ext v
-  simp [Complex.coe_smul]
+    Complex.coe_smul, Complex.coe_smul, Real.rpow_mul hc.le]
+  set a := LinearMap.toContinuousLinearMap (s x ξ)
+  have hcm : 0 < c ^ m := Real.rpow_pos_of_pos hc m
+  by_cases ha : 0 ≤ a
+  · rw [CFC.smul_rpow hcm.le a z ha, ContinuousLinearMap.toLinearMap_smul]
+  have hca : ¬0 ≤ c ^ m • a := fun h ↦ ha <| by
+    simpa [smul_smul, inv_mul_cancel₀ hcm.ne'] using smul_nonneg (inv_nonneg.2 hcm.le) h
+  simp [CFC.rpow_def, cfc_apply_of_not_predicate _ ha, cfc_apply_of_not_predicate _ hca]
 
 /-! ### Smoothness of the real powers -/
 
@@ -413,7 +416,7 @@ theorem sectionSymbolRpow_mem_sectionHomogeneousCotangentSymbols
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) (z : ℝ) :
     sectionSymbolRpow V s z ∈ sectionHomogeneousCotangentSymbols n V E V E (m * z) :=
   mem_sectionHomogeneousCotangentSymbols_of_contDiffWithinAt (fun x ↦ by simp)
-    (fun x ξ _ hc ↦ sectionSymbolRpow_smul_covector hs hpos z x ξ hc)
+    (fun x ξ _ hc ↦ sectionSymbolRpow_smul_covector hs z x ξ hc)
     fun _ _ _ _ _ hg hgt v ℓ _ he _ hp hpg ↦
       contDiffWithinAt_sectionSymbolRpow_reading hs hpos hE z he hg hgt v ℓ hp hpg
 
