@@ -143,6 +143,7 @@ theorem IsBaseChange.tensorProduct {M' N' : Type*} [AddCommMonoid M'] [Module R 
 
 /-- The equivalence `hf.equiv : S ⊗[R] M ≃ₗ[S] N` of a base change `f` is the induced `S`-linear
 map `f.liftBaseChange S`, as in Mathlib's `IsTensorProduct.equiv_toLinearMap`. -/
+@[simp]
 theorem IsBaseChange.equiv_toLinearMap {f : M →ₗ[R] N} (hf : IsBaseChange S f) :
     hf.equiv.toLinearMap = f.liftBaseChange S := by
   ext
@@ -171,7 +172,7 @@ theorem IsBaseChange.bijective_iff_of_comp_eq {N' : Type*} [AddCommMonoid N'] [M
     Function.Bijective φ ↔ IsBaseChange S g := by
   have hcomp : φ ∘ₗ hf.equiv.toLinearMap = g.liftBaseChange S := by
     ext m
-    simp [hf.equiv_tmul, h]
+    simp [h]
   rw [IsBaseChange.iff_liftBaseChange_bijective, ← hcomp, LinearMap.coe_comp,
     LinearEquiv.coe_toLinearMap, Function.Bijective.of_comp_iff _ hf.equiv.bijective]
 
@@ -305,7 +306,7 @@ theorem span_image_eq_map_baseChange (hf : IsBaseChange R' f) (P : Submodule R M
     Submodule.span R' (f '' P) = (P.baseChange R').map hf.equiv.toLinearMap := by
   rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe, Set.image_image]
   congr 1
-  exact Set.image_congr fun m _ ↦ by simp [hf.equiv_tmul]
+  exact Set.image_congr fun m _ ↦ by simp
 
 end Span
 
