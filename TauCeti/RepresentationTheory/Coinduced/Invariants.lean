@@ -49,6 +49,8 @@ This is what identifies the compactly supported ones when `G` is a topological g
 
 * `Representation.mem_invariants_coind_comp_subtype_iff`: a coinduced function is `K`-invariant
   exactly when it is right `K`-invariant as a function on `G`.
+* `Representation.coindV_val_mul_mul_of_mem_invariants`: a `K`-invariant coinduced function takes
+  the value `σ h (f x)` at `h * x * k`.
 * `Representation.coindV_apply_mem_invariants_mackeySubgroup`: the value at `x` of a `K`-invariant
   coinduced function is fixed by `H ∩ x K x⁻¹`.
 * `Representation.coe_invariantsCoindEquiv_apply`, `Representation.invariantsCoindEquiv_symm_apply`:
@@ -85,6 +87,14 @@ theorem mem_invariants_coind_comp_subtype_iff {H' : Type*} [Group H'] (ρ : Repr
   refine mem_invariants_comp_subtype_iff.trans ⟨fun hf g k hk ↦ ?_, fun hf k hk ↦ ?_⟩
   · simpa [coind_apply_coe_apply] using congrArg (fun f ↦ f.val g) (mem_stabilizer.1 (hf hk))
   · exact mem_stabilizer.2 (Subtype.ext (funext fun g ↦ by simpa using hf g k hk))
+
+/-- The value of a `K`-invariant coinduced function at `h * x * k` (`h ∈ H`, `k ∈ K`) is
+`σ h (f x)`. -/
+theorem coindV_val_mul_mul_of_mem_invariants {f : σ.coindV H.subtype}
+    (hf : f ∈ invariants ((σ.coind H.subtype).comp K.subtype)) (h : H) (x : G) {k : G}
+    (hk : k ∈ K) : f.val (h * x * k) = σ h (f.val x) := by
+  rw [σ.mem_invariants_coind_comp_subtype_iff.1 hf _ _ hk]
+  simpa using f.property h x
 
 /-- **The value of a `K`-invariant coinduced function at `x` is fixed by `H ∩ x K x⁻¹`.** For
 `h = x k x⁻¹` in `H ∩ x K x⁻¹`, `σ h (f x) = f (h * x) = f (x * k) = f x`. -/
@@ -150,12 +160,11 @@ noncomputable def invariantsCoindEquiv (hc : ∀ q, DoubleCoset.mk H K (c q) = q
     refine Subtype.ext (Subtype.ext (funext fun g ↦ ?_))
     obtain ⟨h, hg⟩ := exists_mk_mul_eq_of_doubleCosetMk_eq (hc (DoubleCoset.mk H K g))
     rw [σ.invariantsCoindExtend_apply hc _ g hg]
-    -- `g = h * c q * k` for some `k ∈ K`, and `f` is right `K`-invariant.
-    have hk := σ.mem_invariants_coind_comp_subtype_iff.1 f.property (h * c (DoubleCoset.mk H K g))
-      _ (QuotientGroup.eq.1 hg)
-    rw [mul_inv_cancel_left] at hk
-    rw [hk]
-    simpa using (f.val.property h (c (DoubleCoset.mk H K g))).symm
+    -- `g = h * c q * k` with `k = (h * c q)⁻¹ * g ∈ K`.
+    have hfg := σ.coindV_val_mul_mul_of_mem_invariants f.property h (c (DoubleCoset.mk H K g))
+      (QuotientGroup.eq.1 hg)
+    rw [mul_inv_cancel_left] at hfg
+    exact hfg.symm
   right_inv w := funext fun q ↦ Subtype.ext <|
     (σ.invariantsCoindExtend_apply hc w (c q) (h := 1) (q := q) (by simp)).trans (by simp)
 
@@ -213,8 +222,7 @@ theorem invariantsCoindEquivOfMulEq_symm_apply_mul
   set f := (σ.invariantsCoindEquivOfMulEq K hHK).symm w
   have h1 : f.val.val 1 = w := by
     rw [← σ.coe_invariantsCoindEquivOfMulEq_apply hHK f, LinearEquiv.apply_symm_apply]
-  rw [σ.mem_invariants_coind_comp_subtype_iff.1 f.property _ _ hk, ← h1]
-  simpa using f.val.property h 1
+  simpa [h1] using σ.coindV_val_mul_mul_of_mem_invariants f.property h 1 hk
 
 /-! ### Support modulo `H` -/
 
@@ -235,9 +243,7 @@ theorem coindSupport_eq_biUnion (hc : ∀ q, DoubleCoset.mk H K (c q) = q)
     obtain ⟨h, hh, k, hk, e⟩ := DoubleCoset.eq.1 (hc (DoubleCoset.mk H K g))
     generalize DoubleCoset.mk H K g = q at e
     subst e
-    have hfg : f.val (h * c q * k) = σ ⟨h, hh⟩ (f.val (c q)) := by
-      rw [hK _ _ hk]
-      simpa using f.property ⟨h, hh⟩ (c q)
+    have hfg := σ.coindV_val_mul_mul_of_mem_invariants hf ⟨h, hh⟩ (c q) hk
     refine ⟨q, fun h0 ↦ hg (by rw [hfg, h0, map_zero]), k⁻¹, K.inv_mem hk, QuotientGroup.eq.2 ?_⟩
     simpa [mul_assoc] using hh
   · rintro ⟨q, hq, k, hk, rfl⟩
