@@ -81,6 +81,7 @@ theorem monomial_neg_natCast (n j k : ℕ) :
   simp [monomial_def]
 
 /-- The ordered monomial with index zero is `1`. -/
+@[simp]
 theorem monomial_zero : monomial q 0 = 1 := by
   simp [monomial_def]
 
@@ -390,7 +391,7 @@ private noncomputable def monomialEquiv (hq : q ≠ 0) : OqSL2 q ≃ₗ[ℂ] (�
   .ofLinearMap (LinearMap.applyₗ (Finsupp.single 0 1) ∘ₗ (regularRep hq).toLinearMap) (toAlg q)
     (Finsupp.lhom_ext fun x r => by simp [toAlg, regularRep_monomial hq])
     (LinearMap.ext fun x => by
-      simpa [toAlg, monomial_zero] using toAlg_regularRep hq x (Finsupp.single 0 1))
+      simpa [toAlg] using toAlg_regularRep hq x (Finsupp.single 0 1))
 
 /-- The inverse of `monomialEquiv` sends each basis vector to its monomial. -/
 private theorem monomialEquiv_symm_single (hq : q ≠ 0) (x : ℤ × ℕ × ℕ) :
@@ -415,6 +416,12 @@ theorem monomialBasis_apply (x : ℤ × ℕ × ℕ) : monomialBasis q x = monomi
 theorem monomialBasis_repr_monomial (x : ℤ × ℕ × ℕ) :
     (monomialBasis q).repr (monomial q x) = Finsupp.single x 1 := by
   rw [← monomialBasis_apply, Module.Basis.repr_self]
+
+/-- The coordinates of `1`, the ordered monomial with index zero, in
+`TauCeti.OqSL2.monomialBasis`. -/
+@[simp]
+theorem monomialBasis_repr_one : (monomialBasis q).repr 1 = Finsupp.single 0 1 := by
+  rw [← monomial_zero, monomialBasis_repr_monomial]
 
 /-- The ordered monomials of `OqSL2 q` are linearly independent for `q ≠ 0`. -/
 theorem linearIndependent_monomial : LinearIndependent ℂ (monomial q) := by
