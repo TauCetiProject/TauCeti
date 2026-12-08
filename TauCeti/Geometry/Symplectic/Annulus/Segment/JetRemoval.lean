@@ -14,19 +14,21 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.ContDiff.Indicator
+import TauCeti.Analysis.Calculus.ContDiff.Periodization
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
 # Removing the first-order jet of a map of the strip along a segment
 
-Let `h` be a `C¹` map of the plane fixing the segment `{0} × [0, 1]` pointwise and equal to the
-identity on the collars `ℝ × [0, δ]` and `ℝ × [1 - δ, 1]` of the strip `ℝ × [0, 1]`, such as the
-lift of a diffeomorphism of the closed annulus `(ℝ / ℤ) × [0, 1]` which is the identity near the
-boundary and fixes a radial arc. Along the segment its differential is lower triangular,
-`Dh (0, y) = [[b(y), 0], [c(y), 1]]`, and `b > 0` when the differential is invertible there. This
-file deforms `h` into a map tangent to the identity along the segment, without changing it near
-the boundary lines or away from the integer translates of the segment.
+Let `h` be a `C^(n + 1)` map of the plane, `n ≥ 1`, fixing the segment `{0} × [0, 1]` pointwise
+and equal to the identity on the collars `ℝ × [0, δ]` and `ℝ × [1 - δ, 1]` of the strip
+`ℝ × [0, 1]`, such as the lift of a diffeomorphism of the closed annulus `(ℝ / ℤ) × [0, 1]` which
+is the identity near the boundary and fixes a radial arc. Along the segment its differential is
+lower triangular, `Dh (0, y) = [[b(y), 0], [c(y), 1]]`, and `b > 0` when the differential is
+invertible there. This file deforms `h` into a map tangent to the identity along the segment,
+without changing it near the boundary lines or away from the integer translates of the segment.
 
 The deformation is `h ∘ K_t`, `t ∈ [0, 1]`, where `K_t = V_t ∘ S_t`
 (`TauCeti.stripSegmentJetCorrection α β P t`) is the composite of the two triangular maps
@@ -77,7 +79,7 @@ with `h ∘ K_1` tangent to the identity along the segment.
 * `TauCeti.exists_fderiv_zero_mk_apply_eq`: such `α`, `β > 0` exist, equal to `0` and `1` near
   the boundary lines.
 * `TauCeti.exists_stripSegmentJetCorrection_weight`: periodic weights with small values whose
-  derivative takes only values of a given profile.
+  derivative takes only values of the derivative of a given profile.
 * `TauCeti.exists_pos_forall_bijective_stripSegmentJetCorrection`: for a small weight and
   `t ∈ [0, 1]`, the map `K_t` is a bijection of the plane preserving the strip, with invertible
   differential.
@@ -349,8 +351,8 @@ theorem hasFDerivAt_stripSegmentJetCorrection_mk {x y : ℝ} (hα : Differentiab
   · ring
   · ring
 
-/-- **The segment jet correction removes the first-order jet.** Let `h` fix `(0, y)` and be
-differentiable there, with `Dh (0, y)` fixing the vertical unit vector `(0, 1)` and sending
+/-- **The segment jet correction removes the first-order jet.** Let `h` be differentiable at
+`(0, y)`, with `Dh (0, y)` fixing the vertical unit vector `(0, 1)` and sending
 `(β(y), α(y))` to the horizontal unit vector `(1, 0)`. Then `h ∘ K_1` is tangent to the identity at
 `(0, y)` for a weight with `P(0) = 0` and `P'(0) = 1`. -/
 theorem hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk {h : ℝ × ℝ → ℝ × ℝ} {y : ℝ}
@@ -376,27 +378,6 @@ theorem hasFDerivAt_comp_stripSegmentJetCorrection_one_zero_mk {h : ℝ × ℝ �
   ext <;> simp
 
 /-! ### The inverse horizontal jet -/
-
-/-- A function equal to `f` on `[0, 1]` and to `0` outside is `C^n` when `f` is `C^n` on `(0, 1)`
-and vanishes on the collars `[0, δ]` and `[1 - δ, 1]`. -/
-private theorem contDiff_ite_mem_Icc {n : WithTop ℕ∞} {f : ℝ → ℝ} {δ : ℝ} (hδ : 0 < δ)
-    (hf : ∀ y ∈ Ioo (0 : ℝ) 1, ContDiffAt ℝ n f y)
-    (h0 : ∀ y ∈ Icc (0 : ℝ) 1, y ≤ δ ∨ 1 - δ ≤ y → f y = 0) :
-    ContDiff ℝ n fun y ↦ if y ∈ Icc (0 : ℝ) 1 then f y else 0 := by
-  have hzero (y : ℝ) (hy : y ≤ δ ∨ 1 - δ ≤ y) : (if y ∈ Icc (0 : ℝ) 1 then f y else 0) = 0 := by
-    split_ifs with h
-    exacts [h0 y h hy, rfl]
-  refine contDiff_iff_contDiffAt.2 fun y₀ ↦ ?_
-  rcases lt_or_ge y₀ δ with hy₀ | hy₀
-  · exact contDiffAt_const.congr_of_eventuallyEq
-      (eventually_lt_nhds hy₀ |>.mono fun y hy ↦ hzero y (Or.inl hy.le))
-  rcases lt_or_ge (1 - δ) y₀ with hy₁ | hy₁
-  · exact contDiffAt_const.congr_of_eventuallyEq
-      (eventually_gt_nhds hy₁ |>.mono fun y hy ↦ hzero y (Or.inr hy.le))
-  · have hmem : y₀ ∈ Ioo (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
-    refine (hf y₀ hmem).congr_of_eventuallyEq ?_
-    filter_upwards [isOpen_Ioo.mem_nhds hmem] with y hy
-    simp only [Ioo_subset_Icc_self hy, ↓reduceIte]
 
 /-- A map fixing the segment `{0} × [0, 1]` pointwise has differential fixing its direction
 `(0, 1)` at the points of the segment where it is differentiable. -/
@@ -475,62 +456,43 @@ theorem exists_fderiv_zero_mk_apply_eq {n : WithTop ℕ∞} {h : ℝ × ℝ → 
   have hb (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) : 0 < (N y).1 := by
     rw [hN]
     exact fst_fderiv_zero_mk_apply_one_zero_pos (hh.of_le le_add_self) hseg hδ hcollar hinv hy
-  have hcd (f : ℝ × ℝ → ℝ) (hf : ContDiff ℝ n f) (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) :
-      ContDiffAt ℝ n (fun y ↦ f (N y) / (N y).1) y :=
-    (hf.comp hNc).contDiffAt.div hNc.fst.contDiffAt (hb y (Ioo_subset_Icc_self hy)).ne'
-  refine ⟨fun y ↦ if y ∈ Icc (0 : ℝ) 1 then -(N y).2 / (N y).1 else 0,
-    fun y ↦ 1 + if y ∈ Icc (0 : ℝ) 1 then 1 / (N y).1 - 1 else 0,
-    contDiff_ite_mem_Icc hδ (hcd (fun z ↦ -z.2) (by fun_prop)) fun y hy hyc ↦ by
-      simp [hN₁ y hy hyc],
-    contDiff_const.add (contDiff_ite_mem_Icc hδ (fun y hy ↦ (hcd (fun _ ↦ 1) contDiff_const y
-      hy).sub contDiffAt_const) fun y hy hyc ↦ by simp [hN₁ y hy hyc]),
-    fun y ↦ ?_, fun y hyc ↦ ?_, fun y hy ↦ ?_⟩
-  · dsimp only
-    split_ifs with hy
-    · have := hb y hy
-      simp only [add_sub_cancel]
-      positivity
-    · simp
-  · dsimp only
-    split_ifs with hy
-    · simp [hN₁ y hy hyc]
-    · simp
-  · simp only [hy, ↓reduceIte, add_sub_cancel]
-    have hb' := (hb y hy).ne'
-    rw [(fderiv ℝ h (0, y)).apply_mk_eq_smul_add_smul, hcol y hy, ← hN]
-    ext
-    · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul, mul_zero, add_zero]
-      field_simp
-    · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul, mul_one]
-      field_simp
-      ring
+  -- The column `M` equal to `N` on `[0, 1]` and to `(1, 0)` outside is still `C^n`.
+  obtain ⟨M, hM⟩ : ∃ M : ℝ → ℝ × ℝ,
+      ∀ y, M y = (1, 0) + (Ioo (0 : ℝ) 1).indicator (fun y ↦ N y - (1, 0)) y := ⟨_, fun _ ↦ rfl⟩
+  have hMc : ContDiff ℝ n M := by
+    rw [funext hM]
+    refine contDiff_const.add <| (hNc.sub contDiff_const).contDiffOn.contDiff_indicator_of_isClosed
+      isOpen_Ioo (isClosed_Icc (a := δ) (b := 1 - δ))
+      (fun y hy ↦ ⟨hδ.trans_le hy.1, hy.2.trans_lt (sub_lt_self 1 hδ)⟩) fun y ⟨hy, hNy⟩ ↦ ?_
+    by_contra hyK
+    rw [mem_Icc, not_and_or, not_le, not_le] at hyK
+    exact hNy (sub_eq_zero.2 (hN₁ y (Ioo_subset_Icc_self hy) (hyK.imp le_of_lt le_of_lt)))
+  have hMN (y : ℝ) (hy : y ∈ Icc (0 : ℝ) 1) : M y = N y := by
+    rw [hM, (indicator_apply_eq_self (f := fun y ↦ N y - (1, 0))).2 fun hy' ↦
+      sub_eq_zero.2 (hN₁ y hy ?_), add_sub_cancel]
+    by_contra! hc
+    exact hy' ⟨hδ.trans hc.1, hc.2.trans (sub_lt_self 1 hδ)⟩
+  have hM₁ (y : ℝ) (hyc : y ≤ δ ∨ 1 - δ ≤ y) : M y = (1, 0) := by
+    rw [hM, (indicator_apply_eq_zero (f := fun y ↦ N y - (1, 0))).2 fun hy ↦
+      sub_eq_zero.2 (hN₁ y (Ioo_subset_Icc_self hy) hyc), add_zero]
+  have hMb (y : ℝ) : 0 < (M y).1 := by
+    by_cases hy : y ∈ Ioo (0 : ℝ) 1
+    · exact hMN y (Ioo_subset_Icc_self hy) ▸ hb y (Ioo_subset_Icc_self hy)
+    · simp [hM, indicator_of_notMem hy]
+  refine ⟨fun y ↦ -(M y).2 / (M y).1, fun y ↦ 1 / (M y).1,
+    hMc.snd.neg.div hMc.fst fun y ↦ (hMb y).ne', contDiff_const.div hMc.fst fun y ↦ (hMb y).ne',
+    fun y ↦ one_div_pos.2 (hMb y), fun y hyc ↦ by simp [hM₁ y hyc], fun y hy ↦ ?_⟩
+  have hb' := (hb y hy).ne'
+  simp only [hMN y hy]
+  rw [(fderiv ℝ h (0, y)).apply_mk_eq_smul_add_smul, hcol y hy, ← hN]
+  ext
+  · simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul, mul_zero, add_zero]
+    field_simp
+  · simp only [Prod.snd_add, Prod.smul_snd, smul_eq_mul, mul_one]
+    field_simp
+    ring
 
 /-! ### Weights -/
-
-/-- Where a profile `w` vanishes at distance at least `R` from `0`, with `R ε < 1 / 2`, the
-periodic weight `x ↦ ε w((x - round x) / ε)` agrees near each `x₀` with the rescaled profile
-centred at the integer `round x₀`. -/
-private theorem eventuallyEq_mul_comp_sub_round {w : ℝ → ℝ} {R ε : ℝ} (hε : 0 < ε)
-    (hεR : R * ε < 1 / 2) (hwR : ∀ u : ℝ, R ≤ ‖u‖ → w u = 0) (x₀ : ℝ) :
-    (fun x ↦ ε * w ((x - round x) / ε)) =ᶠ[𝓝 x₀] fun x ↦ ε * w ((x - round x₀) / ε) := by
-  have hvan (u : ℝ) (hu : R * ε ≤ |u|) : w (u / ε) = 0 :=
-    hwR _ (by rw [Real.norm_eq_abs, abs_div, abs_of_pos hε, le_div_iff₀ hε]; linarith)
-  filter_upwards [Metric.ball_mem_nhds x₀ (sub_pos.2 hεR)] with x hx
-  rw [Metric.mem_ball, Real.dist_eq] at hx
-  by_cases hr : round x = round x₀
-  · simp [hr]
-  -- Otherwise `x` is close to a half-integer, where both expressions vanish.
-  have h1 : (1 : ℝ) ≤ |(round x : ℝ) - round x₀| := by
-    have : (1 : ℤ) ≤ |round x - round x₀| := Int.one_le_abs (sub_ne_zero.2 hr)
-    exact_mod_cast this
-  have h₁ := abs_sub_round x
-  have h₂ := abs_sub_round x₀
-  have h₃ := abs_sub_le (round x : ℝ) x (round x₀)
-  have h₄ := abs_sub_le x x₀ (round x₀)
-  rw [abs_sub_comm (round x : ℝ) x] at h₃
-  have hx₁ : R * ε ≤ |x - round x| := by linarith
-  have hx₂ : R * ε ≤ |x - round x₀| := by linarith
-  simp [hvan _ hx₁, hvan _ hx₂]
 
 /-- **Weights for the segment jet correction.** Let `w` be a smooth compactly supported profile
 with `w(0) = 0` and `w'(0) = 1`. For every bound `κ > 0` and every width `η > 0` there is a smooth
@@ -561,28 +523,25 @@ theorem exists_stripSegmentJetCorrection_weight {w : ℝ → ℝ} (hw : ContDiff
     have : ε ≤ κ / (W + 1) := min_le_right _ _
     calc ε * W ≤ κ / (W + 1) * W := by gcongr
       _ ≤ κ := by rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]; nlinarith
-  set P : ℝ → ℝ := fun x ↦ ε * w ((x - round x) / ε) with hP
-  have hloc := eventuallyEq_mul_comp_sub_round hε0
-    (hεR.trans_le (min_le_right η (1 / 2))) hwR
-  have hderiv (x₀ : ℝ) : HasDerivAt P (deriv w ((x₀ - round x₀) / ε)) x₀ := by
-    have hw' := (hw.differentiable (by simp) ((x₀ - round x₀) / ε)).hasDerivAt
-    have hg : HasDerivAt (fun x ↦ (x - round x₀) / ε) (1 / ε) x₀ :=
-      ((hasDerivAt_id' x₀).sub_const _).div_const ε
-    have := (hw'.comp x₀ hg).const_mul ε
-    rw [show ε * (deriv w ((x₀ - round x₀) / ε) * (1 / ε)) = deriv w ((x₀ - round x₀) / ε) by
-      field_simp] at this
-    exact this.congr_of_eventuallyEq (hloc x₀)
-  refine ⟨P, contDiff_iff_contDiffAt.2 fun x₀ ↦ ?_, fun x ↦ ?_, by simp [hP, hw0], ?_,
-    fun x ↦ ?_, fun x ↦ ⟨_, (hderiv x).deriv⟩, fun x hx ↦ ?_⟩
-  · exact (contDiffAt_const.mul (hw.contDiffAt.comp x₀
-      ((contDiffAt_id.sub contDiffAt_const).div_const ε))).congr_of_eventuallyEq (hloc x₀)
-  · simp [hP, round_add_one]
-  · simpa [hw1] using hderiv 0
-  · rw [hP, abs_mul, abs_of_pos hε0]
+  -- The weight is the periodization `P(x) = g(x - round x)` of `g(u) = ε w(u / ε)`.
+  set g : ℝ → ℝ := fun u ↦ ε * w (u / ε) with hg
+  have hr : R * ε < 1 / 2 := hεR.trans_le (min_le_right η (1 / 2))
+  have hgR (u : ℝ) (hu : R * ε ≤ |u|) : g u = 0 :=
+    mul_eq_zero_of_right _ (hwR _ (by rwa [Real.norm_eq_abs, abs_div, abs_of_pos hε0,
+      le_div_iff₀ hε0]))
+  have hg' (u : ℝ) : HasDerivAt g (deriv w (u / ε)) u := by
+    have := ((hw.differentiable (by simp) (u / ε)).hasDerivAt.comp u
+      ((hasDerivAt_id u).div_const ε)).const_mul ε
+    rwa [show ε * (deriv w (u / ε) * (1 / ε)) = deriv w (u / ε) by field_simp] at this
+  refine ⟨fun x ↦ g (x - round x),
+    contDiff_comp_sub_round (contDiff_const.mul (hw.comp (contDiff_id.div_const ε))) hr hgR,
+    fun x ↦ ?_, by simp [hg, hw0],
+    by simpa [hw1] using hasDerivAt_comp_sub_round (x₀ := 0) (hg' _) hr hgR,
+    fun x ↦ ?_, fun x ↦ ⟨_, (hasDerivAt_comp_sub_round (hg' _) hr hgR).deriv⟩,
+    fun x hx ↦ hgR _ (by linarith [min_le_left η (1 / 2)])⟩
+  · simp [round_add_one]
+  · rw [hg, abs_mul, abs_of_pos hε0]
     exact (mul_le_mul_of_nonneg_left (by simpa using hW _) hε0.le).trans hεW
-  · refine mul_eq_zero_of_right _ (hwR _ ?_)
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos hε0, le_div_iff₀ hε0]
-    linarith [min_le_left η (1 / 2)]
 
 /-! ### The segment jet correction is an isotopy of the strip -/
 
