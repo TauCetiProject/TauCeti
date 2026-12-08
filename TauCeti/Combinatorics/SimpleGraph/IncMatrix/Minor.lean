@@ -59,6 +59,23 @@ namespace SimpleGraph
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} {O : TauCeti.DoubledQuiver.Orientation G}
   {K : Type*} [CommRing K] {R : Finset V} {ι : Type*} [Fintype ι]
 
+omit [DecidableEq V] [Fintype ι] in
+/-- The extension by zero of `v` along the rows `e i` off `R` vanishes on `R`. -/
+private theorem extend_apply_of_mem (e : ι ≃ {x // x ∉ R}) (v : ι → K) {x : V} (hx : x ∈ R) :
+    Function.extend (fun i => (e i).val) v 0 x = 0 :=
+  Function.extend_apply' _ _ _ fun ⟨i, hi⟩ => (e i).property (hi ▸ hx)
+
+omit [DecidableEq V] [Fintype ι] in
+/-- The extension by zero of `v` along the rows `e i` off `R` reads `v` at `e i`. -/
+private theorem extend_apply_val (e : ι ≃ {x // x ∉ R}) (v : ι → K) (i : ι) :
+    Function.extend (fun i => (e i).val) v 0 (e i) = v i :=
+  (Subtype.val_injective.comp e.injective).extend_apply v 0 i
+
+omit [DecidableEq V] [Fintype ι] in
+/-- Every vertex off `R` is a row `e i`. -/
+private theorem exists_val_eq (e : ι ≃ {x // x ∉ R}) {x : V} (hx : x ∉ R) : ∃ i, (e i).val = x :=
+  ⟨e.symm ⟨x, hx⟩, by simp⟩
+
 /-- The entry of `v ᵥ* M`, for the minor `M` of `B` on the rows `e i` off `R` and the columns
 `g j`, is the difference along the dart `g j` of the extension of `v` by zero on `R`. -/
 private theorem vecMul_submatrix_orientedIncMatrix_apply (e : ι ≃ {x // x ∉ R})
@@ -67,16 +84,16 @@ private theorem vecMul_submatrix_orientedIncMatrix_apply (e : ι ≃ {x // x ∉
       Function.extend (fun i => (e i).val) v 0 (g j).val.fst -
         Function.extend (fun i => (e i).val) v 0 (g j).val.snd := by
   classical
-  have he : Function.Injective fun i => (e i).val := Subtype.val_injective.comp e.injective
   -- Off `R` the extension is read through `e`, and on `R` it vanishes.
   have hsum (x : V) :
       ∑ i, (if (e i).val = x then v i else 0) = Function.extend (fun i => (e i).val) v 0 x := by
     by_cases hx : x ∈ R
-    · rw [Function.extend_apply' _ _ _ fun ⟨i, hi⟩ => (e i).property (hi ▸ hx)]
+    · rw [extend_apply_of_mem e v hx]
       exact sum_eq_zero fun i _ => ite_eq_right fun hi : (e i).val = x => (e i).property (hi ▸ hx)
-    · obtain ⟨i, rfl⟩ : ∃ i, (e i).val = x := ⟨e.symm ⟨x, hx⟩, by simp⟩
-      rw [he.extend_apply, sum_eq_single i (fun i' _ hi' => ite_eq_right fun h => hi' (he h))
-        (by simp), ite_eq_left rfl]
+    · obtain ⟨i, rfl⟩ := exists_val_eq e hx
+      rw [extend_apply_val, sum_eq_single i
+        (fun i' _ hi' => ite_eq_right fun h => hi' (e.injective (Subtype.ext h))) (by simp),
+        ite_eq_left rfl]
   simp only [vecMul, dotProduct, submatrix_apply, orientedIncMatrix_apply, mul_sub, mul_ite,
     mul_one, mul_zero, sum_sub_distrib, ← hsum, eq_comm]
 
@@ -116,17 +133,14 @@ private theorem vecMul_indicator_eq_zero (e : ι ≃ {x // x ∉ R}) (g : ι →
       (G.orientedIncMatrix O K).submatrix (fun i => (e i).val) g = 0 := by
   classical
   set H := fromEdgeSet ((univ.image fun i => (g i).val.edge : Finset (Sym2 V)) : Set (Sym2 V))
-  have he : Function.Injective fun i => (e i).val := Subtype.val_injective.comp e.injective
   -- The extension by zero is the indicator of the vertices joined to `u`, as these avoid `R`.
   have hf (x : V) : Function.extend (fun i => (e i).val)
       (fun i => if H.Reachable u (e i) then (1 : K) else 0) 0 x =
         if H.Reachable u x then 1 else 0 := by
     by_cases hx : x ∈ R
-    · rw [Function.extend_apply' _ _ _ fun ⟨i, hi⟩ => (e i).property (hi ▸ hx),
-        ite_eq_right (hu x hx)]
-      rfl
-    · obtain ⟨i, rfl⟩ : ∃ i, (e i).val = x := ⟨e.symm ⟨x, hx⟩, by simp⟩
-      rw [he.extend_apply]
+    · rw [extend_apply_of_mem e _ hx, ite_eq_right (hu x hx)]
+    · obtain ⟨i, rfl⟩ := exists_val_eq e hx
+      rw [extend_apply_val]
   -- Each dart `g j` is an edge of `H`, so its two ends are joined to `u` together.
   have hdart (j : ι) : H.Adj (g j).val.fst (g j).val.snd :=
     (fromEdgeSet_adj _).2 ⟨by
@@ -152,9 +166,8 @@ private theorem card_image_add_card_eq_iff (e : ι ≃ {x // x ∉ R}) {g : ι �
     #(univ.image fun i => (g i).val.edge) + #R = Fintype.card V ↔ g.Injective := by
   classical
   have hι : Fintype.card ι + #R = Fintype.card V := by
-    rw [Fintype.card_congr e, Fintype.card_subtype_compl, Fintype.card_coe]
-    have := R.card_le_univ
-    omega
+    rw [Fintype.card_congr e, Fintype.card_subtype_compl, Fintype.card_coe,
+      Nat.sub_add_cancel R.card_le_univ]
   rw [← hι, add_left_inj, ← card_univ, card_image_iff, coe_univ, Set.injOn_univ]
   exact O.edge_injective.of_comp_iff g
 
@@ -166,7 +179,6 @@ private theorem det_submatrix_orientedIncMatrix_ne_zero_iff_of_isDomain [IsDomai
     (e : ι ≃ {x // x ∉ R}) (g : ι → O.carrier) :
     ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) g).det ≠ 0 ↔
       univ.image (fun i => (g i).val.edge) ∈ G.rootedForests R := by
-  have he : Function.Injective fun i => (e i).val := Subtype.val_injective.comp e.injective
   rw [mem_rootedForests_iff_card, card_image_add_card_eq_iff e]
   by_cases hg : g.Injective
   swap
@@ -189,9 +201,8 @@ private theorem det_submatrix_orientedIncMatrix_ne_zero_iff_of_isDomain [IsDomai
     rintro h ⟨v, hv, hM⟩
     refine hv (funext fun i => ?_)
     obtain ⟨r, hr, hir⟩ := h (e i)
-    rw [Pi.zero_apply, ← he.extend_apply v 0 i]
-    exact (extend_eq_of_reachable e g hM hir).trans
-      (Function.extend_apply' _ _ _ fun ⟨i', hi'⟩ => (e i').property (hi' ▸ hr))
+    rw [Pi.zero_apply, ← extend_apply_val e v i]
+    exact (extend_eq_of_reachable e g hM hir).trans (extend_apply_of_mem e v hr)
 
 /-- The minors of the oriented incidence matrix over `K` are the images of those over `ℤ`, and the
 latter are `0`, `1` or `-1`, the nonzero ones exactly on the forests rooted at `R`. -/

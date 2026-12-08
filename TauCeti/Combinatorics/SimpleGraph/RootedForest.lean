@@ -40,6 +40,9 @@ is invariant under isomorphism and monotone under adding edges.
 
 * `SimpleGraph.rootedForests_singleton`: the forests rooted at a single vertex are the spanning
   trees.
+* `SimpleGraph.isAcyclic_and_existsUnique_reachable_iff`: a finite graph is a forest in which every
+  vertex is joined to exactly one vertex of `R` exactly when every vertex is joined to some vertex
+  of `R` and it has `n - #R` edges.
 * `SimpleGraph.card_add_card_of_mem_rootedForests`: a forest rooted at `R` on `n` vertices has
   `n - #R` edges.
 * `SimpleGraph.mem_rootedForests_iff_card`: the forests rooted at `R` are the sets of `n - #R`
@@ -158,9 +161,10 @@ theorem numSpanningTrees_pos_iff : 0 < G.numSpanningTrees ↔ G.Connected := by
       ((Set.toFinite G.edgeSet).subset (edgeSet_mono hTG)).fintype
     exact card_pos.2 ⟨_, hT.edgeFinset_mem_spanningTrees hTG⟩
 
-/-- A finite graph is acyclic and joins every vertex to exactly one vertex of `R` exactly when it
-joins every vertex to some vertex of `R` and has `n - #R` edges, `n` the number of vertices. -/
-private theorem isAcyclic_and_existsUnique_iff [Finite V] (H : SimpleGraph V) (R : Finset V) :
+/-- **Forests with unique roots by counting.** A finite graph is acyclic and joins every vertex to
+exactly one vertex of `R` exactly when it joins every vertex to some vertex of `R` and has
+`n - #R` edges, `n` the number of vertices. -/
+theorem isAcyclic_and_existsUnique_reachable_iff [Finite V] (H : SimpleGraph V) (R : Finset V) :
     (H.IsAcyclic ∧ ∀ v, ∃! r, r ∈ R ∧ H.Reachable v r) ↔
       (∀ v, ∃ r ∈ R, H.Reachable v r) ∧ H.edgeSet.ncard + #R = Nat.card V := by
   -- Sending a root to its component is onto when every vertex reaches a root, and then the
@@ -197,7 +201,7 @@ private theorem isAcyclic_and_existsUnique_iff [Finite V] (H : SimpleGraph V) (R
 theorem card_add_card_of_mem_rootedForests [Fintype V] {R : Finset V} {F : Finset (Sym2 V)}
     (hF : F ∈ G.rootedForests R) : #F + #R = Fintype.card V := by
   rw [mem_rootedForests] at hF
-  have h := ((isAcyclic_and_existsUnique_iff _ R).1 hF.2).2
+  have h := ((isAcyclic_and_existsUnique_reachable_iff _ R).1 hF.2).2
   rwa [edgeSet_fromEdgeSet_of_subset fun e he => mem_edgeFinset.1 (hF.1 he), Set.ncard_coe_finset,
     Nat.card_eq_fintype_card] at h
 
@@ -208,7 +212,7 @@ theorem mem_rootedForests_iff_card [Fintype V] {R : Finset V} {F : Finset (Sym2 
       ∀ v, ∃ r ∈ R, (fromEdgeSet (F : Set (Sym2 V))).Reachable v r := by
   rw [mem_rootedForests, and_congr_right_iff]
   intro hF
-  rw [isAcyclic_and_existsUnique_iff, edgeSet_fromEdgeSet_of_subset fun e he =>
+  rw [isAcyclic_and_existsUnique_reachable_iff, edgeSet_fromEdgeSet_of_subset fun e he =>
     mem_edgeFinset.1 (hF he), Set.ncard_coe_finset, Nat.card_eq_fintype_card, and_comm]
 
 /-- A spanning tree of a graph on `n` vertices has `n - 1` edges. -/

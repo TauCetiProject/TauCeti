@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Data.List.OneDegenerateOrder
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+import TauCeti.Combinatorics.SimpleGraph.SpanningForest
 
 /-!
 # Paths and degrees in acyclic simple graphs
@@ -353,10 +353,9 @@ theorem card_le_ncard_edgeSet_add_card_connectedComponent {V : Type*} (G : Simpl
   cases finite_or_infinite V
   swap
   · simp
-  obtain ⟨F, hFG, hF, hFr⟩ := G.exists_isAcyclic_reachable_eq_le
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
   have h := hF.ncard_edgeSet_add_card_connectedComponent
-  rw [Nat.card_congr (F.connectedComponentEquivOfReachableEq hFr)] at h
-  have hE := Set.ncard_le_ncard (edgeSet_mono hFG) (Set.toFinite G.edgeSet)
+  have hE := Set.ncard_le_ncard (edgeSet_mono hF.le) G.edgeSet.toFinite
   omega
 
 /-- **Acyclicity by counting.** A finite graph with `n` vertices, `m` edges and `c` connected
@@ -365,11 +364,11 @@ theorem isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent {V : Type*} {G :
     [Finite V] : G.IsAcyclic ↔ G.edgeSet.ncard + Nat.card G.ConnectedComponent = Nat.card V := by
   refine ⟨IsAcyclic.ncard_edgeSet_add_card_connectedComponent, fun h => ?_⟩
   -- A spanning forest `F ≤ G` has the components of `G` and `n - c` edges, hence all edges of `G`.
-  obtain ⟨F, hFG, hF, hFr⟩ := G.exists_isAcyclic_reachable_eq_le
+  obtain ⟨F, hF⟩ := G.exists_isSpanningForest
   have hF' := hF.ncard_edgeSet_add_card_connectedComponent
-  rw [Nat.card_congr (F.connectedComponentEquivOfReachableEq hFr)] at hF'
   have hE : F.edgeSet = G.edgeSet :=
-    Set.eq_of_subset_of_ncard_le (edgeSet_mono hFG) (by omega) (Set.toFinite _)
-  rwa [← edgeSet_inj.1 hE]
+    Set.eq_of_subset_of_ncard_le (edgeSet_mono hF.le) (by omega) G.edgeSet.toFinite
+  rw [← edgeSet_inj.1 hE]
+  exact hF.isAcyclic
 
 end SimpleGraph
