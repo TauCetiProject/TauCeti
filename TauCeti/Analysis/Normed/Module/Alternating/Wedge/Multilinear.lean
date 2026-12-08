@@ -54,7 +54,10 @@ is replaced by `Lᵢ ∘ φᵢ`.
 * `ContinuousMultilinearMap.compContinuousLinearMap_multilinearWedge`: the wedge commutes with
   pullback along a continuous linear map.
 * `ContinuousMultilinearMap.add_multilinearWedge`,
-  `ContinuousMultilinearMap.smul_multilinearWedge`: linearity in the multilinear map.
+  `ContinuousMultilinearMap.smul_multilinearWedge`,
+  `ContinuousMultilinearMap.zero_multilinearWedge`,
+  `ContinuousMultilinearMap.neg_multilinearWedge`,
+  `ContinuousMultilinearMap.sub_multilinearWedge`: linearity in the multilinear map.
 
 ## References
 
@@ -236,5 +239,26 @@ theorem smul_multilinearWedge (c : ℝ) (f : ContinuousMultilinearMap ℝ V W)
     (c • f).multilinearWedge φ = c • f.multilinearWedge φ := by
   ext v
   simp only [multilinearWedge_apply, smul_apply, _root_.smul_apply, smul_sum, smul_comm c]
+
+/-- The wedge along the zero multilinear map vanishes. -/
+@[simp]
+theorem zero_multilinearWedge (φ : ∀ i, E [⋀^Fin (n i)]→L[ℝ] V i) :
+    (0 : ContinuousMultilinearMap ℝ V W).multilinearWedge φ = 0 := by
+  simpa using smul_multilinearWedge 0 (0 : ContinuousMultilinearMap ℝ V W) φ
+
+/-- The wedge along `-f` is the negative of the wedge along `f`. -/
+@[simp]
+theorem neg_multilinearWedge (f : ContinuousMultilinearMap ℝ V W)
+    (φ : ∀ i, E [⋀^Fin (n i)]→L[ℝ] V i) :
+    (-f).multilinearWedge φ = -f.multilinearWedge φ := by
+  simpa using smul_multilinearWedge (-1) f φ
+
+/-- The wedge is subtractive in the multilinear map: `(f - f')(φ₁ ∧ ⋯ ∧ φ_k)` is
+`f(φ₁ ∧ ⋯ ∧ φ_k) - f'(φ₁ ∧ ⋯ ∧ φ_k)`. -/
+@[simp]
+theorem sub_multilinearWedge (f f' : ContinuousMultilinearMap ℝ V W)
+    (φ : ∀ i, E [⋀^Fin (n i)]→L[ℝ] V i) :
+    (f - f').multilinearWedge φ = f.multilinearWedge φ - f'.multilinearWedge φ := by
+  rw [sub_eq_add_neg, add_multilinearWedge, neg_multilinearWedge, sub_eq_add_neg]
 
 end ContinuousMultilinearMap

@@ -11,11 +11,12 @@ public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
 /-!
 # Characteristic forms along `Ad`-invariant multilinear forms
 
-Let `G` be a compact matrix structure group with Lie algebra `𝔤`, and let `f` be a continuous
-multilinear map on `𝔤 × ⋯ × 𝔤` that is invariant under the adjoint action,
-`f(Ad(g) X₁, …, Ad(g) X_k) = f(X₁, …, X_k)` for every `g ∈ G`. For `𝔤`-valued forms `φᵢ`, the
-wedge `f(φ₁ ∧ ⋯ ∧ φ_k)` along `f` (`ContinuousMultilinearMap.multilinearWedge`) is unchanged when
-every `φᵢ` is replaced by `Ad(g) φᵢ`.
+Let `G` be a compact matrix structure group with Lie algebra `𝔤`, let `g ∈ G`, and let `f` be a
+continuous multilinear map on `𝔤 × ⋯ × 𝔤` that is invariant under the adjoint action of this `g`,
+`f(Ad(g) X₁, …, Ad(g) X_k) = f(X₁, …, X_k)`. For `𝔤`-valued forms `φᵢ`, the wedge
+`f(φ₁ ∧ ⋯ ∧ φ_k)` along `f` (`ContinuousMultilinearMap.multilinearWedge`) is unchanged when every
+`φᵢ` is replaced by `Ad(g) φᵢ`. So a form `f` invariant under `Ad(g)` for every `g ∈ G` gives a
+wedge invariant under the adjoint action of all of `G`.
 
 Under a gauge transformation `O` the curvature of a connection transforms by
 `F[O·A] = Ad(O) F[A]` (`TauCeti.connectionCurvature_gaugeAction`), pointwise by the adjoint action
@@ -24,14 +25,14 @@ form `f(F ∧ ⋯ ∧ F)` of a curvature form is gauge invariant; and its size i
 `‖f(F ∧ ⋯ ∧ F)‖ ≤ (2k)! / 2ᵏ ‖f‖ ‖F‖ᵏ`
 (`ContinuousMultilinearMap.norm_multilinearWedge_apply_le` with all degrees equal to two). These
 are the pointwise facts behind the characteristic numbers `∫ f(F ∧ ⋯ ∧ F)` of connections on
-`ℝ^{2k}`. The group need not be connected, so invariance under the whole group `G`, rather than
-under its Lie algebra, is assumed.
+`ℝ^{2k}`. The group need not be connected, so the invariance hypothesis is stated with group
+elements `Ad(g)`, rather than with the adjoint action of the Lie algebra.
 
 ## Main results
 
 * `TauCeti.CompactMatrixStructureGroup.multilinearWedge_Ad_compContinuousAlternatingMap`: the wedge
-  along an `Ad(G)`-invariant multilinear form is invariant under `Ad(g)` applied to the values of
-  the forms.
+  along a multilinear form invariant under `Ad(g)` is invariant under `Ad(g)` applied to the values
+  of the forms.
 
 ## References
 
