@@ -59,6 +59,12 @@ A polynomial over `K` vanishing at all the powers of a primitive `n`-th root of 
 extension field is divisible by `X ^ n - 1`, so it vanishes at every element `σ` of a `K`-algebra
 with `σ ^ n = 1`.
 
+A product over the `n`-th roots of unity is a product over the powers of a primitive one, and
+`∏_{μ ^ n = 1} (μ X - a) = (-1) ^ (n - 1) (X ^ n - a ^ n)` for `0 < n`, the homogeneous form of
+the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the product over the
+`n`-th roots of unity of `∏_{α ∈ s} (X - α)` evaluated at `μ X` into
+`∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
+
 ## Main results
 
 * `IsPrimitiveRoot.zpow_intUnits_injective`: the two signs give different powers of a primitive
@@ -111,6 +117,12 @@ with `σ ^ n = 1`.
   the powers of a primitive `n`-th root of unity is divisible by `X ^ n - 1`;
   `IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero`: it then vanishes at every `σ` with
   `σ ^ n = 1` in an algebra.
+* `IsPrimitiveRoot.prod_nthRootsFinset_eq_prod_range`: a product over the `n`-th roots of unity
+  is the product over `ζ ^ i` for `i < n`.
+* `IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C`: for `0 < n`,
+  `∏_{μ ^ n = 1} (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n))` in `R[X]`.
+* `IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp`: for `0 < n` and a multiset `s`,
+  `∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`.
 
 ## References
 
@@ -425,5 +437,54 @@ theorem _root_.IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero {K L A 
     (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : aeval σ p = 0 := by
   obtain ⟨q, rfl⟩ := hζ.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero hn hp
   simp [hσ]
+
+open Polynomial in
+/-- **Products over the `n`-th roots of unity.** If `ζ` is a primitive `n`-th root of unity in an
+integral domain `R`, a product over the `n`-th roots of unity in `R` is the product over the
+powers `ζ ^ i` with `i < n`. -/
+theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_eq_prod_range {M : Type*} [CommMonoid M]
+    {n : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ n) (f : R → M) :
+    ∏ μ ∈ nthRootsFinset n (1 : R), f μ = ∏ i ∈ Finset.range n, f (ζ ^ i) := by
+  classical
+  have hval : (nthRootsFinset n (1 : R)).val = nthRoots n 1 := by
+    rw [nthRootsFinset, Multiset.toFinset_val, hζ.nthRoots_one_nodup.dedup]
+  rw [Finset.prod_eq_multiset_prod, hval, hζ.nthRoots_eq (one_pow n), Multiset.map_map,
+    Finset.prod_eq_multiset_prod, Finset.range_val]
+  simp
+
+open Polynomial in
+/-- **Homogeneous factorization of `X ^ n - a ^ n`.** If `ζ` is a primitive `n`-th root of unity
+in an integral domain `R` and `0 < n`, then for every `a : R` the product of the linear
+polynomials `μ X - a` over the `n`-th roots of unity `μ` is `(-1) ^ (n - 1) (X ^ n - a ^ n)`. -/
+theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C {n : ℕ} {ζ : R}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (a : R) :
+    ∏ μ ∈ nthRootsFinset n (1 : R), (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n)) := by
+  -- Factor `Y ^ n - X ^ n` over `R[X]` and evaluate at `Y = a`.
+  have key := congrArg (eval (C a)) <| X_pow_sub_C_eq_prod (R := R[X])
+    (hζ.map_of_injective C_injective) hn (α := X) (a := X ^ n) rfl
+  simp only [eval_sub, eval_pow, eval_X, eval_C, eval_prod, ← map_pow] at key
+  rw [hζ.prod_nthRootsFinset_eq_prod_range]
+  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  have hneg : ∏ i ∈ Finset.range (k + 1), (C (ζ ^ i) * X - C a) =
+      (-1) ^ (k + 1) * ∏ i ∈ Finset.range (k + 1), (C a - C (ζ ^ i) * X) := by
+    simp_rw [← neg_sub (C a), Finset.prod_neg, Finset.card_range]
+  rw [hneg, ← key, map_pow, Nat.add_sub_cancel]
+  ring
+
+open Polynomial in
+/-- **The homogeneous factorization, root by root.** If `ζ` is a primitive `n`-th root of unity
+in an integral domain `R` and `0 < n`, then for every multiset `s` of elements of `R`,
+`∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`. Each
+`α ∈ s` contributes one factor `IsPrimitiveRoot.prod_nthRootsFinset_C_mul_X_sub_C`. -/
+theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp {n : ℕ} {ζ : R}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (s : Multiset R) :
+    ∏ μ ∈ nthRootsFinset n (1 : R), (s.map fun α ↦ X - C α).prod.comp (C μ * X) =
+      (-1) ^ ((n - 1) * Multiset.card s) * (s.map fun α ↦ X - C (α ^ n)).prod.comp (X ^ n) := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons α s ih =>
+    simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
+      Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hn, ih, Multiset.card_cons]
+    ring
 
 end TauCeti
