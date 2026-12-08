@@ -179,7 +179,11 @@ theorem algHom_ext {f g : NahmCoordinateRing k A ε →ₐ[k] S}
   refine IsLocalization.algHom_ext (Submonoid.powers (denominator k A ε)) ?_
   refine Ideal.Quotient.algHom_ext k ?_
   refine MvPolynomial.algHom_ext fun i ↦ ?_
-  simpa [val_coord_solution, Algebra.algHom] using h i
+  -- `IsLocalization.algHom_ext` is stated with the alias `Algebra.algHom`, while the apply lemma
+  -- `Algebra.algHom_apply` is stated with the aliased `IsScalarTower.toAlgHom`; the equation lemma
+  -- of the alias bridges the two.
+  simpa only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Algebra.algHom.eq_1,
+    Algebra.algHom_apply, val_coord_solution] using h i
 
 /-- The clearing polynomials vanish at a nondegenerate solution. -/
 private theorem aeval_eq_zero_of_mem_ideal (s : NondegenerateNahmSolution A ε S)
@@ -288,17 +292,32 @@ noncomputable def baseChange : S ⊗[k] NahmCoordinateRing k A ε ≃ₐ[S] Nahm
       ext i
       simp)
 
+/-- Base change sends `s ⊗ x` to `s` times the image of `x` under evaluation at the universal
+solution over `S`. -/
+theorem baseChange_tmul (s : S) (x : NahmCoordinateRing k A ε) :
+    baseChange k A ε S (s ⊗ₜ x) = s • eval k (solution S A ε) x := by
+  rw [baseChange, AlgEquiv.ofAlgHom_apply, Algebra.TensorProduct.lift_tmul, Algebra.smul_def]
+  rfl
+
+/-- The inverse of base change is evaluation at the image of the universal solution over `k` in
+`S ⊗[k] NahmCoordinateRing k A ε`. -/
+theorem baseChange_symm_apply (x : NahmCoordinateRing S A ε) :
+    (baseChange k A ε S).symm x =
+      eval S ((solution k A ε).map (Algebra.TensorProduct.includeRight (R := k) (A := S)
+        (B := NahmCoordinateRing k A ε)).toRingHom) x :=
+  (rfl)
+
 @[simp]
 theorem baseChange_tmul_coord (i : ι) :
     baseChange k A ε S (1 ⊗ₜ ((solution k A ε).coord i : NahmCoordinateRing k A ε)) =
       (solution S A ε).coord i := by
-  simp [baseChange]
+  rw [baseChange_tmul, one_smul, eval_coord]
 
 @[simp]
 theorem baseChange_symm_coord (i : ι) :
     (baseChange k A ε S).symm ((solution S A ε).coord i) =
       1 ⊗ₜ ((solution k A ε).coord i : NahmCoordinateRing k A ε) := by
-  simp [baseChange]
+  simp [baseChange_symm_apply]
 
 variable (k A ε) in
 /-- **Permutations of the coordinates.** A simultaneous permutation `e` of the rows and columns of
@@ -317,17 +336,30 @@ noncomputable def reindex (e : ι ≃ κ) :
       ext j
       simp)
 
+/-- The permutation isomorphism is evaluation at the permuted universal solution. -/
+theorem reindex_apply (e : ι ≃ κ)
+    (x : NahmCoordinateRing k (A.submatrix e.symm e.symm) (ε ∘ e.symm)) :
+    reindex k A ε e x = eval k (NondegenerateNahmSolution.reindex e (solution k A ε)) x :=
+  (rfl)
+
+/-- The inverse of the permutation isomorphism is evaluation at the universal solution for the
+permuted data, permuted back. -/
+theorem reindex_symm_apply (e : ι ≃ κ) (x : NahmCoordinateRing k A ε) :
+    (reindex k A ε e).symm x = eval k ((NondegenerateNahmSolution.reindex e).symm
+      (solution k (A.submatrix e.symm e.symm) (ε ∘ e.symm))) x :=
+  (rfl)
+
 @[simp]
 theorem reindex_coord (e : ι ≃ κ) (j : κ) :
     reindex k A ε e ((solution k (A.submatrix e.symm e.symm) (ε ∘ e.symm)).coord j) =
       (solution k A ε).coord (e.symm j) := by
-  simp [reindex]
+  simp [reindex_apply]
 
 @[simp]
 theorem reindex_symm_coord (e : ι ≃ κ) (i : ι) :
     (reindex k A ε e).symm ((solution k A ε).coord i) =
       (solution k (A.submatrix e.symm e.symm) (ε ∘ e.symm)).coord (e i) := by
-  simp [reindex]
+  simp [reindex_symm_apply]
 
 /-! ### Examples in rank one -/
 

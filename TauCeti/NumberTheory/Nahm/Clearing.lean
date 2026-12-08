@@ -189,27 +189,22 @@ theorem map_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T] [RingHo
 theorem map_det_nahmClearedMatrix {T F : Type*} [CommRing T] [FunLike F S T]
     [RingHomClass F S T] (f : F) (y : ι → S) :
     f (nahmClearedMatrix M d y).det = (nahmClearedMatrix M d (f ∘ y)).det := by
-  rw [← map_nahmClearedMatrix, ← RingHom.coe_coe f, RingHom.map_det]
-  rfl
+  rw [← map_nahmClearedMatrix, ← RingHom.coe_coe f, RingHom.map_det, RingHom.mapMatrix_apply]
 
 omit [Fintype ι] in
 /-- Evaluating the cleared matrix of the variables at `y` gives the cleared matrix of `y`. -/
 theorem map_aeval_nahmClearedMatrix_X (y : ι → S) :
     (nahmClearedMatrix M d (X : ι → MvPolynomial ι R)).map (aeval y) = nahmClearedMatrix M d y := by
-  rw [map_nahmClearedMatrix]
-  congr
-  funext i
-  exact aeval_X y i
+  simp [Function.comp_def]
 
 /-- Evaluating the determinant of the cleared matrix of the variables at `y` gives the determinant
 of the cleared matrix of `y`. -/
+@[simp]
 theorem aeval_det_nahmClearedMatrix_X (y : ι → S) :
     aeval y (nahmClearedMatrix M d (X : ι → MvPolynomial ι R)).det =
       (nahmClearedMatrix M d y).det := by
-  rw [map_det_nahmClearedMatrix]
-  congr
-  funext i
-  exact aeval_X y i
+  rw [map_det_nahmClearedMatrix, Function.comp_def]
+  simp
 
 /-- `Xⱼ ∂Pᵢ/∂Xⱼ` as a polynomial identity: the Euler operator applied to the clearing polynomial
 `Pᵢ`. -/
