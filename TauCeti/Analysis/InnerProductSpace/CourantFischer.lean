@@ -52,6 +52,10 @@ form domination and Weyl's perturbation bound.
   symmetric compression along a linear isometry.
 * `LinearMap.IsSymmetric.eigenvalues_mem_of_isometry`: the eigenvalues of such a compression lie
   in every order-connected set that contains the eigenvalues of the operator.
+* `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic` and
+  `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici`:
+  eigenvalue bounds for a compression onto a subspace that contains independent vectors from a
+  span of eigenvectors.
 
 ## References
 
@@ -670,6 +674,57 @@ theorem eigenvalues_mem_of_isometry (hT : T.IsSymmetric) (hS : S.IsSymmetric)
   exact I.Icc_subset (hI _) (hI _)
     ⟨hT.eigenvalues_le_eigenvalues_of_isometry' hS hE hF ι hST hmn k,
       hT.eigenvalues_le_eigenvalues_of_isometry hS hE hF ι hST hmn k⟩
+
+/-- **Compressions, lower bound.** Let `S` be the compression of the symmetric operator `T`
+along a linear isometry `ι`, and let `x` be a family whose members `x i`, `i ≤ j`, are linearly
+independent. If, for each `i ≤ j`, `x i` lies in the range of `ι` and in the span of the
+eigenvectors of `T` with index at most `l`, then `λ_l(T) ≤ λ_j(S)`. -/
+theorem eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic (hT : T.IsSymmetric)
+    (hS : S.IsSymmetric) (hE : finrank 𝕜 E = n) (hF : finrank 𝕜 F = m) (ι : F →ₗᵢ[𝕜] E)
+    (hST : ∀ x, ⟪S x, x⟫_𝕜 = ⟪T (ι x), ι x⟫_𝕜) {x : Fin m → E} {j : Fin m}
+    (hx : LinearIndependent 𝕜 (x ∘ ((↑) : Finset.Iic j → Fin m)))
+    (hxι : ∀ i ≤ j, x i ∈ LinearMap.range ι.toLinearMap) {l : Fin n}
+    (hxl : ∀ i ≤ j, x i ∈ (hT.eigenvectorBasis hE).spanIndices ↑(Finset.Iic l)) :
+    hT.eigenvalues hE l ≤ hS.eigenvalues hF j := by
+  have hU := ι.toLinearMap.card_le_finrank_comap_of_linearIndependent hx fun i ↦
+    ⟨hxι i (Finset.mem_Iic.1 i.property),
+      hxl i (Finset.mem_Iic.1 i.property)⟩
+  rw [Fintype.card_coe, Fin.card_Iic] at hU
+  obtain ⟨y, hyU, hy1, hyle⟩ :=
+    hS.exists_unit_vector_re_inner_le_eigenvalue_of_le_finrank hF j _ hU
+  have hT' := hT.le_re_inner_apply_self_of_mem_spanIndices hE
+    (fun s hs ↦ hT.eigenvalues_antitone hE (by simpa using hs)) (Submodule.mem_comap.1 hyU)
+  rw [LinearIsometry.coe_toLinearMap, ← hST, ι.norm_map, hy1, one_pow, mul_one] at hT'
+  exact hT'.trans hyle
+
+/-- **Compressions, upper bound.** Let `S` be the compression of the symmetric operator `T`
+along a linear isometry `ι`, and let `x` be a family whose members `x i`, `i ≥ j`, are linearly
+independent. If, for each `i ≥ j`, `x i` lies in the range of `ι` and in the span of the
+eigenvectors of `T` with index at least `l`, then `λ_j(S) ≤ λ_l(T)`. -/
+theorem eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici (hT : T.IsSymmetric)
+    (hS : S.IsSymmetric) (hE : finrank 𝕜 E = n) (hF : finrank 𝕜 F = m) (ι : F →ₗᵢ[𝕜] E)
+    (hST : ∀ x, ⟪S x, x⟫_𝕜 = ⟪T (ι x), ι x⟫_𝕜) {x : Fin m → E} {j : Fin m}
+    (hx : LinearIndependent 𝕜 (x ∘ ((↑) : Finset.Ici j → Fin m)))
+    (hxι : ∀ i ≥ j, x i ∈ LinearMap.range ι.toLinearMap) {l : Fin n}
+    (hxl : ∀ i ≥ j, x i ∈ (hT.eigenvectorBasis hE).spanIndices ↑(Finset.Ici l)) :
+    hS.eigenvalues hF j ≤ hT.eigenvalues hE l := by
+  have hU := ι.toLinearMap.card_le_finrank_comap_of_linearIndependent hx fun i ↦
+    ⟨hxι i (Finset.mem_Ici.1 i.property),
+      hxl i (Finset.mem_Ici.1 i.property)⟩
+  rw [Fintype.card_coe, Fin.card_Ici] at hU
+  obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (Submodule.inf_ne_bot_of_finrank_lt
+      (V := ((hT.eigenvectorBasis hE).spanIndices ↑(Finset.Ici l)).comap ι.toLinearMap)
+      (W := (hS.eigenvectorBasis hF).spanIndices ↑(Finset.Iic j)) (by
+        rw [(hS.eigenvectorBasis hF).finrank_spanIndices, Fin.card_Iic, hF]
+        omega))
+  have hT' := hT.re_inner_apply_self_le_of_mem_spanIndices hE
+    (fun s hs ↦ hT.eigenvalues_antitone hE (by simpa using hs))
+    (Submodule.mem_comap.1 (Submodule.mem_inf.1 hz).1)
+  have hS' := hS.le_re_inner_apply_self_of_mem_spanIndices hF
+    (fun s hs ↦ hS.eigenvalues_antitone hF (by simpa using hs)) (Submodule.mem_inf.1 hz).2
+  rw [LinearIsometry.coe_toLinearMap, ← hST, ι.norm_map] at hT'
+  exact le_of_mul_le_mul_right (hS'.trans hT') (pow_pos (norm_pos_iff.2 hz0) 2)
 
 end LinearMap.IsSymmetric
 

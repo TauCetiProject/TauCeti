@@ -36,7 +36,9 @@ Wielandt's principle for compressions replaces `∑ⱼ re ⟪T xⱼ, xⱼ⟫` by
 the `k`-tuples from an order-connected set `I` that contains the eigenvalues of `T`. The same two
 flags work. For the eigenvector flag, `x₀, …, xⱼ` lie in `Mⱼ`, so `λ_{iⱼ}(T) ≤ μⱼ`; for an
 arbitrary flag, the family `w` of the flag lemma has `wⱼ, …, w_{k-1}` in `Wⱼ`, so
-`μⱼ ≤ λ_{iⱼ}(T)`. Both bounds come from one dimension count in the domain of `ι`.
+`μⱼ ≤ λ_{iⱼ}(T)`. Both bounds are compression bounds of `CourantFischer.lean`
+(`LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic` and
+`LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici`).
 
 ## Main statements
 
@@ -44,9 +46,6 @@ arbitrary flag, the family `w` of the flag lemma has `wⱼ, …, w_{k-1}` in `W�
 * `LinearMap.IsSymmetric.wielandt_minimax`: Wielandt's minimax principle. The eigenvector flag
   attains the value, and every flag carries an orthonormal family at which the sum is at most
   the value.
-* `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic` and
-  `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici`: the
-  two eigenvalue bounds for a compression.
 * `LinearMap.IsSymmetric.wielandt_minimax_compression`: Wielandt's principle for compressions.
 
 ## References
@@ -146,82 +145,17 @@ end LinearMap.IsSymmetric
 
 /-! ### Wielandt's principle for compressions -/
 
-/-- If the members `x m`, `m ∈ s`, of a linearly independent family lie in the range of a linear
-map `f : V → W` and in a subspace `X`, and `dim V < #s + dim Y`, then `Y` has a nonzero vector `z`
-with `f z ∈ X`. -/
-private theorem exists_ne_zero_mem_of_mem_range_inf {K V W : Type*} [DivisionRing K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] [AddCommGroup W] [Module K W]
-    (f : V →ₗ[K] W) {k : ℕ} {x : Fin k → W} (hx : LinearIndependent K x) {s : Finset (Fin k)}
-    {X : Submodule K W} (hxX : ∀ m ∈ s, x m ∈ LinearMap.range f ⊓ X) {Y : Submodule K V}
-    (hdim : finrank K V < s.card + finrank K Y) :
-    ∃ z ∈ Y, z ≠ 0 ∧ f z ∈ X := by
-  -- The span of the `x m`, `m ∈ s`, has dimension `#s` and lies in `f (f⁻¹ X)`.
-  have hle : Submodule.span K (Set.range (x ∘ ((↑) : s → Fin k))) ≤ (X.comap f).map f := by
-    rw [Submodule.map_comap_eq]
-    exact Submodule.span_le.2 (by rintro _ ⟨m, rfl⟩; exact hxX m m.property)
-  have hcard := finrank_span_eq_card (hx.comp ((↑) : s → Fin k) Subtype.val_injective)
-  rw [Fintype.card_coe] at hcard
-  have hX := (Submodule.finrank_mono hle).trans (Submodule.finrank_map_le f (X.comap f))
-  obtain ⟨z, hz, hz0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (Submodule.inf_ne_bot_of_finrank_lt (V := X.comap f) (W := Y) (by omega))
-  exact ⟨z, (Submodule.mem_inf.1 hz).2, hz0, Submodule.mem_comap.1 (Submodule.mem_inf.1 hz).1⟩
-
 namespace LinearMap.IsSymmetric
 
 universe u
 
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
-  {n k : ℕ} {T : E →ₗ[𝕜] E} {S : F →ₗ[𝕜] F}
-
-/-- **Compressions, lower bound.** Let `S` be the compression of the symmetric operator `T`
-along a linear isometry `ι` from a space of dimension `k`, and let `x` be a linearly independent
-family. If, for each `m ≤ j`, `x m` lies in the range of `ι` and in the span of the eigenvectors
-of `T` with index at most `l`, then `λ_l(T) ≤ λ_j(S)`. -/
-theorem eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic (hT : T.IsSymmetric)
-    (hS : S.IsSymmetric) (hE : finrank 𝕜 E = n) (hF : finrank 𝕜 F = k) (ι : F →ₗᵢ[𝕜] E)
-    (hST : ∀ x, ⟪S x, x⟫_𝕜 = ⟪T (ι x), ι x⟫_𝕜) {x : Fin k → E} (hx : LinearIndependent 𝕜 x)
-    {j : Fin k} (hxι : ∀ m ≤ j, x m ∈ LinearMap.range ι.toLinearMap) {l : Fin n}
-    (hxl : ∀ m ≤ j, x m ∈ (hT.eigenvectorBasis hE).spanIndices ↑(Finset.Iic l)) :
-    hT.eigenvalues hE l ≤ hS.eigenvalues hF j := by
-  obtain ⟨z, hzY, hz0, hzX⟩ := exists_ne_zero_mem_of_mem_range_inf ι.toLinearMap hx
-    (s := Finset.Iic j) (fun m hm ↦ ⟨hxι m (Finset.mem_Iic.1 hm), hxl m (Finset.mem_Iic.1 hm)⟩)
-    (Y := (hS.eigenvectorBasis hF).spanIndices ↑(Finset.Ici j)) (by
-      rw [(hS.eigenvectorBasis hF).finrank_spanIndices, Fin.card_Iic, Fin.card_Ici, hF]
-      omega)
-  have hT' := hT.le_re_inner_apply_self_of_mem_spanIndices hE
-    (fun s hs ↦ hT.eigenvalues_antitone hE (by simpa using hs)) hzX
-  have hS' := hS.re_inner_apply_self_le_of_mem_spanIndices hF
-    (fun s hs ↦ hS.eigenvalues_antitone hF (by simpa using hs)) hzY
-  rw [LinearIsometry.coe_toLinearMap, ← hST, ι.norm_map] at hT'
-  exact le_of_mul_le_mul_right (hT'.trans hS') (pow_pos (norm_pos_iff.2 hz0) 2)
-
-/-- **Compressions, upper bound.** Let `S` be the compression of the symmetric operator `T`
-along a linear isometry `ι` from a space of dimension `k`, and let `x` be a linearly independent
-family. If, for each `m ≥ j`, `x m` lies in the range of `ι` and in the span of the eigenvectors
-of `T` with index at least `l`, then `λ_j(S) ≤ λ_l(T)`. -/
-theorem eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici (hT : T.IsSymmetric)
-    (hS : S.IsSymmetric) (hE : finrank 𝕜 E = n) (hF : finrank 𝕜 F = k) (ι : F →ₗᵢ[𝕜] E)
-    (hST : ∀ x, ⟪S x, x⟫_𝕜 = ⟪T (ι x), ι x⟫_𝕜) {x : Fin k → E} (hx : LinearIndependent 𝕜 x)
-    {j : Fin k} (hxι : ∀ m ≥ j, x m ∈ LinearMap.range ι.toLinearMap) {l : Fin n}
-    (hxl : ∀ m ≥ j, x m ∈ (hT.eigenvectorBasis hE).spanIndices ↑(Finset.Ici l)) :
-    hS.eigenvalues hF j ≤ hT.eigenvalues hE l := by
-  obtain ⟨z, hzY, hz0, hzX⟩ := exists_ne_zero_mem_of_mem_range_inf ι.toLinearMap hx
-    (s := Finset.Ici j) (fun m hm ↦ ⟨hxι m (Finset.mem_Ici.1 hm), hxl m (Finset.mem_Ici.1 hm)⟩)
-    (Y := (hS.eigenvectorBasis hF).spanIndices ↑(Finset.Iic j)) (by
-      rw [(hS.eigenvectorBasis hF).finrank_spanIndices, Fin.card_Iic, Fin.card_Ici, hF]
-      omega)
-  have hT' := hT.re_inner_apply_self_le_of_mem_spanIndices hE
-    (fun s hs ↦ hT.eigenvalues_antitone hE (by simpa using hs)) hzX
-  have hS' := hS.le_re_inner_apply_self_of_mem_spanIndices hF
-    (fun s hs ↦ hS.eigenvalues_antitone hF (by simpa using hs)) hzY
-  rw [LinearIsometry.coe_toLinearMap, ← hST, ι.norm_map] at hT'
-  exact le_of_mul_le_mul_right (hS'.trans hT') (pow_pos (norm_pos_iff.2 hz0) 2)
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {n k : ℕ} {T : E →ₗ[𝕜] E}
 
 /-- **Wielandt's principle for compressions.** Let `Φ` be monotone on the `k`-tuples from an
 order-connected set `I` that contains the eigenvalues of `T`. For indices `i 0 < ⋯ < i (k-1)`,
 `Φ (λ_{i 0}(T), …, λ_{i (k-1)}(T))` is the maximum over increasing flags `M` with
-`dim M j = i j + 1` of the minimum of `Φ (μ 0, …, μ (k-1))` over orthonormal `xⱼ ∈ M j`, where
+`dim M j = i j + 1` of the infimum of `Φ (μ 0, …, μ (k-1))` over orthonormal `xⱼ ∈ M j`, where
 `μ` lists the eigenvalues, in decreasing order, of a compression `S` of `T` along a linear
 isometry `ι` onto the span of the `xⱼ`. The eigenvector flag attains the value: `Φ (μ)` is at
 least it for every linearly independent family `xⱼ ∈ M j`. Every flag carries an orthonormal
@@ -255,7 +189,7 @@ theorem wielandt_minimax_compression (hT : T.IsSymmetric) (hn : finrank 𝕜 E =
   · refine hΦ hlam (Set.mem_univ_pi.2 fun j ↦
       hT.eigenvalues_mem_of_isometry hS hn hG ι hST hI j) fun j ↦
       hT.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Iic hS hn hG ι hST
-        hx (fun m _ ↦ hxι m) fun m hmj ↦ b.spanIndices_mono
+        (hx.comp _ Subtype.val_injective) (fun m _ ↦ hxι m) fun m hmj ↦ b.spanIndices_mono
           (Finset.coe_subset.2 (Finset.Iic_subset_Iic.2 (hi.monotone hmj))) (hxM m)
   -- For an arbitrary flag, compare with the flag `W j = span {b s | i j ≤ s}`.
   obtain ⟨v, w, hv, hw, hvM, hwW, hvw⟩ := TauCeti.exists_orthonormal_span_eq hn hi hM
@@ -270,7 +204,8 @@ theorem wielandt_minimax_compression (hT : T.IsSymmetric) (hn : finrank 𝕜 E =
   refine hΦ (Set.mem_univ_pi.2 fun j ↦
     hT.eigenvalues_mem_of_isometry hS hn hG ι hST hI j) hlam fun j ↦
     hT.eigenvalues_le_eigenvalues_of_isometry_of_mem_spanIndices_Ici hS hn hG ι hST
-      hw.linearIndependent (fun m _ ↦ hwι (Submodule.subset_span (Set.mem_range_self m)))
+      (hw.linearIndependent.comp _ Subtype.val_injective)
+      (fun m _ ↦ hwι (Submodule.subset_span (Set.mem_range_self m)))
       fun m hmj ↦ b.spanIndices_mono
         (Finset.coe_subset.2 (Finset.Ici_subset_Ici.2 (hi.monotone hmj))) (hwW m)
 

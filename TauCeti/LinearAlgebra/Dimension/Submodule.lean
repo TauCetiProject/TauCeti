@@ -66,7 +66,9 @@ The span `⨆ i ∈ t, M i` of finitely many finite-dimensional subspaces is fin
 the maps to a subspace `U` lowers the dimension of the span of their images by at most
 `#t (dim E - dim U)` (`TauCeti.finrank_biSup_range_le`). Adding the image
 of `A : V → W` to a subspace `F` adds `dim V - dim A⁻¹(F)` dimensions
-(`LinearMap.finrank_sup_range_add_finrank_comap`).
+(`LinearMap.finrank_sup_range_add_finrank_comap`). A linearly independent family of `k` vectors in
+`range f ⊓ X` makes the preimage of `X` under `f` at least `k`-dimensional
+(`LinearMap.card_le_finrank_comap_of_linearIndependent`).
 
 An increasing family `V` and a decreasing family `W` of `k` subspaces with
 `dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l` admit a `k`-dimensional subspace `U` meeting each `V j`
@@ -616,6 +618,19 @@ theorem finrank_sup_range_add_finrank_comap {K V W : Type*} [DivisionRing K] [Ad
   have h_sup := Submodule.finrank_sup_add_finrank_inf_eq F (range A)
   have h_rank := A.finrank_range_add_finrank_ker
   omega
+
+/-- If a linearly independent family `x : ι → W` lies in the range of `f : V → W` and in a
+subspace `X`, then the preimage of `X` under `f` has dimension at least the number of members
+of the family. -/
+theorem card_le_finrank_comap_of_linearIndependent {K V W ι : Type*} [DivisionRing K]
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] [AddCommGroup W] [Module K W]
+    [Fintype ι] (f : V →ₗ[K] W) {x : ι → W} (hx : LinearIndependent K x) {X : Submodule K W}
+    (hxX : ∀ i, x i ∈ range f ⊓ X) : Fintype.card ι ≤ finrank K (X.comap f) := by
+  have hle : Submodule.span K (Set.range x) ≤ (X.comap f).map f := by
+    rw [Submodule.map_comap_eq]
+    exact Submodule.span_le.2 (by rintro _ ⟨i, rfl⟩; exact hxX i)
+  rw [← finrank_span_eq_card hx]
+  exact (Submodule.finrank_mono hle).trans (Submodule.finrank_map_le f _)
 
 end LinearMap
 
