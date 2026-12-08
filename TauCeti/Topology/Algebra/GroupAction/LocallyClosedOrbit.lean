@@ -37,6 +37,7 @@ locally closed, so it is not an embedding.
 
 ## Main results
 
+* `TauCeti.range_eq_orbit`: the range of an equivariant map `G ⧸ H → X` is the orbit of `f [1]`.
 * `TauCeti.isEmbedding_of_isLocallyClosed_range`: an equivariant injection `G ⧸ H → X` with
   locally closed range is an embedding, for `G` σ-compact and `X` locally compact Hausdorff.
 * `TauCeti.isEmbedding_iff_isLocallyClosed_range`: for `G` also locally compact, it is an
@@ -58,8 +59,21 @@ open Set Function Topology MulAction
 
 namespace TauCeti
 
-variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X]
-  [MulAction G X] [ContinuousSMul G X] {H : Subgroup G} {f : G ⧸ H → X}
+variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} {f : G ⧸ H → X}
+
+/-- The range of a `G`-equivariant map `f : G ⧸ H → X` is the orbit of `f [1]`, since `f` sends
+the coset of `g` to `g • f [1]`. -/
+theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q) :
+    range f = orbit G (f (1 : G)) := by
+  have hmk (g : G) : f g = g • f (1 : G) := by
+    rw [← hsmul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
+  ext y
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨g, (hmk g).trans hg⟩⟩
+  rintro ⟨q, rfl⟩
+  induction q using QuotientGroup.induction_on with
+  | H g => exact ⟨g, (hmk g).symm⟩
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X] [ContinuousSMul G X]
 
 /-- **Locally closed orbits are embedded.** Let a σ-compact topological group `G` act continuously
 on a locally compact Hausdorff space `X`. An injective `G`-equivariant map `f : G ⧸ H → X` whose
@@ -71,18 +85,13 @@ theorem isEmbedding_of_isLocallyClosed_range [SigmaCompactSpace G] [LocallyCompa
     [T2Space X] (hf : Injective f) (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f q)
     (h : IsLocallyClosed (range f)) : IsEmbedding f := by
   set x := f (1 : G)
-  -- `f` sends the coset of `g` to `g • x`, so it is continuous and its range is the orbit of `x`.
+  -- `f` sends the coset of `g` to `g • x`, so it is continuous; its range is the orbit of `x`.
   have hmk (g : G) : f g = g • x := by
     rw [← hsmul, MulAction.Quotient.smul_coe, smul_eq_mul, mul_one]
   have hcont : Continuous f := (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 <| by
     rw [show f ∘ QuotientGroup.mk = fun g : G ↦ g • x from funext hmk]
     exact continuous_id.smul continuous_const
-  have hrange : range f = orbit G x := by
-    ext y
-    refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨g, (hmk g).trans hg⟩⟩
-    rintro ⟨q, rfl⟩
-    induction q using QuotientGroup.induction_on with
-    | H g => exact ⟨g, (hmk g).symm⟩
+  have hrange : range f = orbit G x := range_eq_orbit hsmul
   rw [hrange] at h
   have : LocallyCompactSpace (orbit G x) := h.locallyCompactSpace
   have : ContinuousSMul G (orbit G x) :=
@@ -116,10 +125,8 @@ closed. -/
 theorem isEmbedding_ofQuotientStabilizer_iff [LocallyCompactSpace G] [SigmaCompactSpace G]
     [LocallyCompactSpace X] [T2Space X] (x : X) :
     IsEmbedding (ofQuotientStabilizer G x) ↔ IsLocallyClosed (orbit G x) := by
-  have hrange : range (ofQuotientStabilizer G x) = orbit G x :=
-    (range_subset_iff.2 (ofQuotientStabilizer_mem_orbit G x)).antisymm
-      fun _ ⟨g, hg⟩ ↦ ⟨g, by rwa [ofQuotientStabilizer_mk]⟩
   rw [isEmbedding_iff_isLocallyClosed_range (injective_ofQuotientStabilizer G x)
-    (ofQuotientStabilizer_smul G x), hrange]
+    (ofQuotientStabilizer_smul G x), range_eq_orbit (ofQuotientStabilizer_smul G x),
+    ofQuotientStabilizer_mk, one_smul]
 
 end TauCeti
