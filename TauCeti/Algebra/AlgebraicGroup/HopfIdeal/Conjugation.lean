@@ -207,6 +207,21 @@ theorem conjugate_le_conjugate_iff (I J : HopfIdeal R H)
     simpa using h'
   · exact conjugate_mono g
 
+/-- If `I` lies below a rational conjugate of `N`, so does each rational conjugate of `I`. -/
+theorem exists_le_conjugate_conjugate {I N : HopfIdeal R H}
+    (h : ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a) (g : WithConv (H →ₐ[R] R)) :
+    ∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a := by
+  obtain ⟨a, ha⟩ := h
+  exact ⟨g * a, by simpa only [conjugate_mul] using conjugate_mono g ha⟩
+
+/-- Lying below some rational conjugate of `N` is invariant under conjugation. -/
+@[simp]
+theorem exists_le_conjugate_conjugate_iff (I N : HopfIdeal R H) (g : WithConv (H →ₐ[R] R)) :
+    (∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a) ↔
+      ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ exists_le_conjugate_conjugate h g⟩
+  simpa only [conjugate_inv_conjugate] using exists_le_conjugate_conjugate h g⁻¹
+
 /-- Conjugation preserves and reflects equality of Hopf ideals. -/
 @[simp]
 theorem conjugate_eq_conjugate_iff (I J : HopfIdeal R H)
@@ -340,7 +355,7 @@ theorem quotientConjugationEquiv_mul (I J K : HopfIdeal R H)
     I.quotientConjugationEquiv K (g * h) (by rw [hK, hJ, conjugate_mul]) =
       (J.quotientConjugationEquiv K g hK).trans (I.quotientConjugationEquiv J h hJ) := by
   apply BialgEquiv.toBialgHom_injective
-  simp only [BialgEquiv.toBialgHom_eq_coe, BialgEquiv.trans_toBialgHom]
+  simp only [BialgEquiv.trans_toBialgHom]
   ext q
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
   simp [HopfAlgebra.pointConjugationAlgHom_mul]
@@ -415,7 +430,7 @@ theorem mul_mul_inv_mem_conjugate_iff (I : HopfIdeal R H) (g x : WithConv (H →
         quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) (I.conjugate g) (CommAlgCat.of R R) ↔
       x ∈ quotientPointsSubgroup (_root_.CommHopfAlgCat.of R H) I (CommAlgCat.of R R) := by
   have h := mapDomain_pointConjugation_mem_conjugate_iff I g (CommAlgCat.of R R) x
-  rwa [BialgHom.mapDomain_apply, BialgEquiv.toBialgHom_eq_coe,
+  rwa [BialgHom.mapDomain_apply,
     HopfAlgebra.pointConjugationBialgEquiv_toAlgHom,
     HopfAlgebra.comp_pointConjugationAlgHom_self] at h
 

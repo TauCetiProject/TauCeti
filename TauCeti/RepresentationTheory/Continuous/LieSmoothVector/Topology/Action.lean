@@ -78,6 +78,16 @@ theorem wordAction_mul_lieSmoothVectorsAction {R : Type*} [Ring R] [Module R V]
     rw [wordAction_cons, wordAction_cons, mul_assoc, ih, lieSmoothVectorsDerivative_Ad, inv_inv]
     simp only [mul_assoc, ← mul_assoc (lieSmoothVectorsAction I π g) _ _, hinv, one_mul]
 
+/-- The word derivative of a translated vector equals the translation of the adjoint-transformed
+word derivative, as an ambient vector. -/
+theorem coe_wordAction_lieSmoothVectorsAction_apply {R : Type*} [Ring R] [Module R V]
+    [SMulCommClass ℝ R V] [ContinuousConstSMul R V] {π : ContRepresentation R G V} (g : G)
+    (X : ι → LeftInvariantDerivation I G) (w : List ι) (v : lieSmoothVectors I π) :
+    (wordAction I π X w (lieSmoothVectorsAction I π g v) : V) =
+      π g (wordAction I π (fun i ↦ Ad (I := I) g⁻¹ (X i)) w v : V) := by
+  rw [← mul_apply_eq_comp, wordAction_mul_lieSmoothVectorsAction, mul_apply_eq_comp,
+    coe_lieSmoothVectorsAction_apply]
+
 variable {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 V] [SMulCommClass ℝ 𝕜 V]
   {π : ContRepresentation 𝕜 G V} [Fintype ι]
 
@@ -89,8 +99,7 @@ theorem wordSeminorm_lieSmoothVectorsAction_le (X : ι → LeftInvariantDerivati
       C * wordSeminorm I π (fun i ↦ Ad (I := I) g⁻¹ (X i)) k v := by
   rw [wordSeminorm_apply, wordSeminorm_apply, Finset.mul_sum]
   refine Finset.sum_le_sum fun w _ ↦ ?_
-  rw [← mul_apply_eq_comp, wordAction_mul_lieSmoothVectorsAction, mul_apply_eq_comp,
-    coe_lieSmoothVectorsAction_apply]
+  rw [coe_wordAction_lieSmoothVectorsAction_apply]
   exact hC _
 
 namespace LieSmoothSpace
@@ -113,7 +122,7 @@ theorem continuous_lieSmoothVectorsAction {X : ι → LeftInvariantDerivation I 
     (Seminorm.IsBounded.of_real fun k ↦
       ⟨{k}, ‖L‖ * (1 + ∑ j, ∑ i, |c j i|) ^ k, fun v ↦ ?_⟩)
   simp only [Finset.sup_singleton, seminormFamily_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe, linearEquiv_apply, linearEquiv_symm_apply]
+    LinearEquiv.coe_toLinearMap, linearEquiv_apply, linearEquiv_symm_apply]
   refine (wordSeminorm_lieSmoothVectorsAction_le X k g
     (fun u ↦ by simpa only [L, ContinuousLinearMap.coe_restrictScalars'] using L.le_opNorm u)
     _).trans ?_

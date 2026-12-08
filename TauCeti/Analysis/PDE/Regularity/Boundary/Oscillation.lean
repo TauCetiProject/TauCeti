@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
 public import TauCeti.Analysis.PDE.Regularity.Oscillation
 public import TauCeti.Analysis.Sobolev.W1p.Truncation
+import TauCeti.Algebra.Order.Ring.MaxOneMul
 import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.Basic
 import TauCeti.Analysis.SpecificLimits.DecayIteration
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -51,9 +52,10 @@ The proof reduces the boundary estimate to the interior one.
   proportion `θ`, and gives `u ≤ (1 - δ) M + 2 E` on `Ω ∩ B(x₀, R/2)`
   (`TauCeti.PDE.exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff`).
 * **Iteration.** Along the radii `R / 4ʲ`, the datum term shrinks by the factor `4^(-(2 - n/r))`
-  at each step, so the bound decays like `qʲ` for a `q < 1` depending only on `δ` and `2 - n/r`,
-  which is a power `(ρ / R)^α`
+  at each step, so the bound decays like `qʲ` for every `q > max (1 - δ) 4^(-(2 - n/r))`, which is
+  a power `(ρ / R)^α` for every `α < min (log₄ (1 / (1 - δ))) (2 - n/r)`
   (`TauCeti.PDE.exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff`).
+  The exponent `log₄ (1 / (1 - δ))` does not depend on `r`.
 
 The exterior density hypothesis `θ |B(x₀, r)| ≤ |B(x₀, r) \ Ω|` for all small `r` is an
 exterior measure density condition at `x₀`. An exterior cone with vertex `x₀` gives it, with `θ`
@@ -122,12 +124,12 @@ private theorem mul_indicator_le_matrixBilinearForm_gradient
           (W1p.gradient u x) := by
   set up := W1p.posPart (p := 2) (mu := mu) (Omega := Omega) (by norm_num) u
   have hsmul : ⇑(W1p.gradient (ε • v)) =ᵐ[mu.restrict Omega] ε • ⇑(W1p.gradient v) := by
-    rw [← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+    rw [map_smul]
     exact Lp.coeFn_smul _ _
   have hgsub (w₁ w₂ : W1p mu Omega 2) :
       ⇑(W1p.gradient (w₁ - w₂)) =ᵐ[mu.restrict Omega]
         ⇑(W1p.gradient w₁) - ⇑(W1p.gradient w₂) := by
-    rw [W1p.gradient_sub]
+    rw [map_sub]
     exact Lp.coeFn_sub _ _
   filter_upwards [hgsub up (W1p.posPart (by norm_num) (up - ε • v)),
     hgsub up (ε • v), hsmul, W1p.gradient_posPart_ae (by norm_num) u,
@@ -524,12 +526,7 @@ private theorem energyFormH1_restrictL_sub_nonpos [Nonempty ι] {U : Opens (Eucl
   -- `g v₀` is integrable.
   have hext := coeFn_extendByZeroLpₗᵢ ℝ hUm.nullMeasurableSet (SetLike.coe_subset_coe.mpr hU)
     (W1p.value (v : W1p mu U 2))
-  have hvt : ∀ᵐ x ∂mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)),
-      0 ≤ W1p.value (W1p0.extendByZeroL hU v : W1p mu ⊤ 2) x := by
-    rw [W1p0.value_extendByZeroL]
-    filter_upwards [hext, ae_restrict_of_ae ((ae_restrict_iff' hUm).1 hv)] with x hx hxv
-    rw [hx]
-    exact indicator_apply_nonneg hxv
+  have hvt := W1p0.ae_nonneg_value_extendByZeroL hU hv
   have hint : Integrable (fun x => g x * W1p.value (W1p0.extendByZeroL hU v : W1p mu ⊤ 2) x)
       (mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
     have hind : Integrable ((U : Set (EuclideanSpace ℝ ι)).indicator
@@ -699,9 +696,10 @@ theorem mul_measureReal_ball_le_measureReal_setOf_le_zero {θ R : ℝ}
     exact h1 hxB hxc
 
 /-- **Reduction of the supremum at the boundary, with a right-hand side (De Giorgi).** Let `n ≥ 1`
-be the dimension, let `r > 1` with `r > n/2`, and fix a proportion `θ > 0`. There are
-`δ ∈ (0, 1)` and `K > 0`, depending only on `λ`, `Λ`, `θ`, `r`, the dimension and the
-normalization of the additive Haar measure `mu`, such that the following holds. Let `a` be
+be the dimension and fix a proportion `θ > 0`. There is `δ ∈ (0, 1)`, depending only on `λ`, `Λ`,
+`θ`, the dimension and the normalization of the additive Haar measure `mu`, and for every `r > 1`
+with `r > n/2` there is `K > 0`, depending only on these quantities and on `r`, such that the
+following holds. Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak
 subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f`, that is `a(u, v) ≤ ∫_Ω f v` for every nonnegative
 `v ∈ H¹₀(Ω)`, with `u ≤ 0` on `∂Ω` in the sense that `u⁺ ∈ H¹₀(Ω)`, and with
@@ -713,8 +711,9 @@ subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f`, that is `a(u, v) ≤ ∫_Ω f v`
 
 The ball `B(x₀, 2R)` need not lie in `Ω`, and no regularity of `∂Ω` is assumed. -/
 theorem exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff [Nonempty ι]
-    {r : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ δ K : ℝ, 0 < δ ∧ δ < 1 ∧ 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    {θ : ℝ} (hθ : 0 < θ) :
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -735,9 +734,10 @@ theorem exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff [
             ball x₀ (2 * R)))).toReal / lam := by
   obtain ⟨δ, hδ0, hδ1, hred⟩ :=
     exists_ae_value_le_sub_mul_sub (mu := mu) (lam := lam) (Lam := Lam) hθ
+  refine ⟨δ, hδ0, hδ1, fun {r} hr hrn => ?_⟩
   obtain ⟨C, hC, hsplit⟩ := exists_energyFormH1_restrictL_sub_nonpos_and_ae_abs_le (mu := mu)
     (lam := lam) (Lam := Lam) hr hrn
-  refine ⟨δ, 2 * C, hδ0, hδ1, by positivity, ?_⟩
+  refine ⟨2 * C, by positivity, ?_⟩
   intro Omega a f u x₀ R M h ha hf hboundary hu hR hle hθR
   have hlam := h.pos
   have hOm : MeasurableSet (Omega : Set (EuclideanSpace ℝ ι)) := Omega.isOpen.measurableSet
@@ -813,10 +813,11 @@ theorem exists_ae_value_le_mul_of_mul_measureReal_le_measureReal_ball_diff [None
         W1p.value u x ≤ (1 - δ) * M := by
   -- Any exponent `r > max 1 (n/2)` will do, for instance `r = n + 1`.
   have hn : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 Fintype.card_pos
-  obtain ⟨δ, K, hδ0, hδ1, -, hred⟩ :=
+  obtain ⟨δ, hδ0, hδ1, hred⟩ :=
     exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff (mu := mu)
-      (lam := lam) (Lam := Lam) (r := (Fintype.card ι : ℝ≥0) + 1)
-      (by rw [← NNReal.coe_lt_coe]; push_cast; linarith) (by push_cast; linarith) hθ
+      (lam := lam) (Lam := Lam) hθ
+  obtain ⟨K, -, hred⟩ := hred (r := (Fintype.card ι : ℝ≥0) + 1)
+    (by rw [← NNReal.coe_lt_coe]; push_cast; linarith) (by push_cast; linarith)
   refine ⟨δ, hδ0, hδ1, fun h ha hboundary hu hR hle hθR => ?_⟩
   simpa using hred (f := 0) h ha (MemLp.zero' ..) hboundary (fun v hv => by simpa using hu v hv) hR
     hle hθR
@@ -907,11 +908,10 @@ theorem exists_ae_abs_value_le_pow_mul_of_mul_measureReal_le_measureReal_ball_di
 
 /-- The discrete form of the decay at the boundary with a right-hand side: iterating the
 reduction of the supremum `u ≤ (1 - δ) M + K t^γ ‖f‖ / λ` from `B(x₀, 2t)` to `B(x₀, t/2)` along
-the radii `2t = R / 4ʲ` gives `u ≤ qʲ (M + D E)` on `Ω ∩ B(x₀, R / 4ʲ)`, where
-`E = K R^γ ‖f‖_{Lʳ(Ω ∩ B(x₀, R))} / λ`, `q₁ ≥ max (1 - δ) 4^(-γ)`, `q = (1 + q₁)/2` and
-`D = 2 / (1 - q₁)`. -/
-private theorem ae_value_le_pow_mul_add_of_forall_ae_value_le {r : ℝ≥0} {θ δ K q₁ : ℝ}
-    (hK : 0 < K) (hq₁δ : 1 - δ ≤ q₁) (hq₁ : q₁ < 1)
+the radii `2t = R / 4ʲ` gives `u ≤ qʲ (M + E / (q - q₁))` on `Ω ∩ B(x₀, R / 4ʲ)`, where
+`E = K R^γ ‖f‖_{Lʳ(Ω ∩ B(x₀, R))} / λ`, `q₁ ≥ max (1 - δ) 4^(-γ)` and `q > q₁`. -/
+private theorem ae_value_le_pow_mul_add_of_forall_ae_value_le {r : ℝ≥0} {θ δ K q₁ q : ℝ}
+    (hK : 0 < K) (hq₁δ : 1 - δ ≤ q₁) (hq₁q : q₁ < q)
     (hsq₁ : ((4 : ℝ) ^ (2 - (Fintype.card ι : ℝ) / r))⁻¹ ≤ q₁)
     (hγ : 0 < 2 - (Fintype.card ι : ℝ) / r)
     (hred : ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -947,10 +947,9 @@ private theorem ae_value_le_pow_mul_add_of_forall_ae_value_le {r : ℝ≥0} {θ 
       θ * mu.real (ball x₀ s) ≤ mu.real (ball x₀ s \ (Omega : Set (EuclideanSpace ℝ ι))))
     (j : ℕ) :
     ∀ᵐ x ∂mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (R / 4 ^ j)),
-      W1p.value u x ≤ ((1 + q₁) / 2) ^ j * (M + 2 / (1 - q₁) *
-        (K * R ^ (2 - (Fintype.card ι : ℝ) / r) *
+      W1p.value u x ≤ q ^ j * (M + K * R ^ (2 - (Fintype.card ι : ℝ) / r) *
           (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
-            ball x₀ R))).toReal / lam)) := by
+            ball x₀ R))).toReal / lam / (q - q₁)) := by
   set γ : ℝ := 2 - (Fintype.card ι : ℝ) / r
   set F : ℝ := (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
     ball x₀ R))).toReal
@@ -961,7 +960,7 @@ private theorem ae_value_le_pow_mul_add_of_forall_ae_value_le {r : ℝ≥0} {θ 
   | zero =>
     simp only [pow_zero, div_one, one_mul]
     filter_upwards [hle] with x hx
-    linarith [mul_nonneg (div_nonneg zero_le_two (sub_nonneg.2 hq₁.le)) hE]
+    linarith [div_nonneg hE (sub_nonneg.2 hq₁q.le)]
   | succ j ih =>
     -- One reduction step from `B(x₀, 2t)` to `B(x₀, t / 2)`, with `2t = R / 4ʲ`.
     set t := R / 4 ^ j / 2 with ht_def
@@ -977,7 +976,7 @@ private theorem ae_value_le_pow_mul_add_of_forall_ae_value_le {r : ℝ≥0} {θ 
       ht ih (hext t ht (by linarith))
     rw [ht2]
     filter_upwards [hstep] with x hx
-    refine hx.trans (one_sub_mul_pow_mul_add_le_pow_succ_mul j hq₁δ hq₁0 hq₁ hM hE ?_)
+    refine hx.trans (one_sub_mul_pow_mul_add_le_pow_succ_mul j hq₁δ hq₁0.le hq₁q hM hE ?_)
     -- The datum term on `B(x₀, 2t)` is at most `q₁ʲ E`.
     have hFt : (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
         ball x₀ (2 * t)))).toReal ≤ F :=
@@ -991,24 +990,41 @@ private theorem ae_value_le_pow_mul_add_of_forall_ae_value_le {r : ℝ≥0} {θ 
             _ ≤ R ^ γ * q₁ ^ j := h2t ▸ div_pow_rpow_le_rpow_mul_pow hR.le (by norm_num) hsq₁ j
       _ = q₁ ^ j * (K * R ^ γ * F / lam) := by ring
 
+/-- The bookkeeping at the end of the boundary decay: if `qʲ⁺¹ ≤ t`, then
+`qʲ (M + D K B) ≤ q⁻¹ max 1 (D K) t (M + B)`. -/
+private theorem pow_mul_add_mul_le {q t M D K B : ℝ} {j : ℕ} (hq : 0 < q) (hqt : q ^ (j + 1) ≤ t)
+    (hM : 0 ≤ M) (hD : 0 ≤ D) (hK : 0 ≤ K) (hB : 0 ≤ B) :
+    q ^ j * (M + D * K * B) ≤ q⁻¹ * max 1 (D * K) * t * (M + B) := by
+  calc q ^ j * (M + D * K * B) = q⁻¹ * q ^ (j + 1) * (M + D * K * B) := by
+        rw [pow_succ]
+        field_simp
+    _ ≤ q⁻¹ * t * (max 1 (D * K) * (M + B)) :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hqt (inv_nonneg.2 hq.le))
+          (add_mul_le_max_one_mul_add hM hB) (by positivity)
+          (mul_nonneg (inv_nonneg.2 hq.le) ((pow_nonneg hq.le _).trans hqt))
+    _ = _ := by ring
+
 /-- **Hölder decay at the boundary, with a right-hand side (De Giorgi).** Let `n ≥ 1` be the
-dimension, let `r > 1` with `r > n/2`, and fix a proportion `θ > 0`. There are `α > 0` and `C`,
-depending only on `λ`, `Λ`, `θ`, `r`, the dimension and the normalization of the additive Haar
-measure `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω`
-with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f` with
-`u⁺ ∈ H¹₀(Ω)` and `f ∈ Lʳ(Ω ∩ B(x₀, R))`. If `u ≤ M` almost everywhere on `Ω ∩ B(x₀, R)`, with
-`M ≥ 0`, and the complement of `Ω` fills the proportion `θ` of every ball `B(x₀, s)`,
-`0 < s ≤ R`, then for `0 < ρ ≤ R`
+dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending only on `λ`, `Λ`,
+`θ`, the dimension and the normalization of the additive Haar measure `mu`, with the following
+property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`,
+depending only on these quantities, such that the following holds. Let `a` be measurable and
+uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f` with `u⁺ ∈ H¹₀(Ω)` and `f ∈ Lʳ(Ω ∩ B(x₀, R))`. If `u ≤ M` almost everywhere on
+`Ω ∩ B(x₀, R)`, with `M ≥ 0`, and the complement of `Ω` fills the proportion `θ` of every ball
+`B(x₀, s)`, `0 < s ≤ R`, then for `0 < ρ ≤ R`
 
 `u ≤ C (ρ / R)^α (M + R^(2 - n/r) ‖f‖_{Lʳ(Ω ∩ B(x₀, R))} / λ)` almost everywhere on
 `Ω ∩ B(x₀, ρ)`.
 
-The datum enters with the Morrey gain `2 - n/r` of its exponent, and both sides scale in the
-same way under dilations about `x₀`. -/
+The exponent `α₀ = log₄ (1 / (1 - δ))` is that of the reduction of the supremum by the factor
+`1 - δ`, so the decay holds with every exponent below it and below the Morrey gain `2 - n/r` of
+the datum. Both sides scale in the same way under dilations about `x₀`. -/
 theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
-    [Nonempty ι] {r : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) {θ : ℝ}
-    (hθ : 0 < θ) :
-    ∃ α C : ℝ, 0 < α ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
+    α < α₀ → α < 2 - (Fintype.card ι : ℝ) / r →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M ρ : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -1027,25 +1043,25 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ba
         W1p.value u x ≤ C * (ρ / R) ^ α * (M + R ^ (2 - (Fintype.card ι : ℝ) / r) *
           (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
             ball x₀ R))).toReal / lam) := by
-  set γ : ℝ := 2 - (Fintype.card ι : ℝ) / r
-  have hγ : 0 < γ := by
-    have hr0 : (0 : ℝ) < r := by positivity
-    simp only [γ]
-    rw [sub_pos, div_lt_iff₀ hr0]
-    linarith
-  obtain ⟨δ, K, hδ0, hδ1, hK, hred⟩ :=
+  obtain ⟨δ, hδ0, hδ1, hred⟩ :=
     exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff (mu := mu)
-      (lam := lam) (Lam := Lam) hr hrn hθ
-  have hs : 1 < (4 : ℝ) ^ γ := Real.one_lt_rpow (by norm_num) hγ
-  set q₁ : ℝ := max (1 - δ) ((4 : ℝ) ^ γ)⁻¹
-  have hq₁ : q₁ < 1 := max_lt (by linarith) (inv_lt_one_of_one_lt₀ hs)
-  set q : ℝ := (1 + q₁) / 2
+      (lam := lam) (Lam := Lam) hθ
+  have h1δ : 0 < 1 - δ := sub_pos.2 hδ1
+  refine ⟨Real.logb 4 (1 - δ)⁻¹, Real.logb_pos (by norm_num) ((one_lt_inv₀ h1δ).2 (by linarith)),
+    fun {r} hr hrn {α} hα hαδ hαγ => ?_⟩
+  obtain ⟨K, hK, hred⟩ := hred hr hrn
+  set γ : ℝ := 2 - (Fintype.card ι : ℝ) / r
+  -- The ratio `q = 4^(-α)` of the geometric decay lies strictly above `q₁ = max (1 - δ) 4^(-γ)`.
+  set q : ℝ := ((4 : ℝ) ^ α)⁻¹
   have hq0 : 0 < q := by positivity
-  have hq1 : q < 1 := by simp only [q]; linarith
-  set D : ℝ := 2 / (1 - q₁)
-  set α : ℝ := Real.logb 4 q⁻¹
-  have hα : 0 < α := Real.logb_pos (by norm_num) ((one_lt_inv₀ hq0).2 hq1)
-  refine ⟨α, q⁻¹ * max 1 (D * K), hα, by positivity, ?_⟩
+  have hq1 : q < 1 := inv_lt_one_of_one_lt₀ (Real.one_lt_rpow (by norm_num) hα)
+  set q₁ : ℝ := max (1 - δ) ((4 : ℝ) ^ γ)⁻¹
+  have hq₁q : q₁ < q := max_one_sub_inv_rpow_lt_inv_rpow (by norm_num) h1δ hαδ hαγ
+  have hγ : 0 < γ := hα.trans hαγ
+  have hqα : Real.logb 4 q⁻¹ = α := by
+    rw [inv_inv, Real.logb_rpow (by norm_num) (by norm_num)]
+  set D : ℝ := (q - q₁)⁻¹
+  refine ⟨q⁻¹ * max 1 (D * K), by positivity, ?_⟩
   intro Omega a f u x₀ R M ρ h ha hf hboundary hu hρ hρR hM hle hext
   have hR : 0 < R := hρ.trans_le hρR
   have hlam := h.pos
@@ -1056,32 +1072,23 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ba
   have hρj : ρ ≤ R / 4 ^ j := by
     rw [le_div_iff₀ (by positivity), mul_comm]
     rwa [le_div_iff₀ hρ] at hj1
-  have hdisc := ae_value_le_pow_mul_add_of_forall_ae_value_le hK (le_max_left _ _) hq₁
+  have hdisc := ae_value_le_pow_mul_add_of_forall_ae_value_le hK (le_max_left _ _) hq₁q
     (le_max_right _ _) hγ hred h ha hf hboundary hu hR hM hle hext j
   filter_upwards [ae_restrict_of_ae_restrict_of_subset
     (inter_subset_inter_right _ (ball_subset_ball hρj)) hdisc] with x hx
   refine hx.trans ?_
-  have hpow : q ^ (j + 1) ≤ (ρ / R) ^ α :=
-    pow_le_div_rpow_logb (by norm_num) hq0 hq1.le hρ hR hj2.le
-  have hB : 0 ≤ R ^ γ * F / lam := by positivity
-  have hX : M + D * (K * R ^ γ * F / lam) ≤ max 1 (D * K) * (M + R ^ γ * F / lam) := by
-    calc M + D * (K * R ^ γ * F / lam) = M + D * K * (R ^ γ * F / lam) := by ring
-      _ ≤ max 1 (D * K) * M + max 1 (D * K) * (R ^ γ * F / lam) :=
-        add_le_add (le_mul_of_one_le_left hM (le_max_left _ _))
-          (mul_le_mul_of_nonneg_right (le_max_right _ _) hB)
-      _ = max 1 (D * K) * (M + R ^ γ * F / lam) := by ring
-  calc q ^ j * (M + D * (K * R ^ γ * F / lam))
-      = q⁻¹ * q ^ (j + 1) * (M + D * (K * R ^ γ * F / lam)) := by
-        rw [pow_succ]
-        field_simp
-    _ ≤ q⁻¹ * (ρ / R) ^ α * (max 1 (D * K) * (M + R ^ γ * F / lam)) := by gcongr
-    _ = q⁻¹ * max 1 (D * K) * (ρ / R) ^ α * (M + R ^ γ * F / lam) := by ring
+  have hE : K * R ^ γ * F / lam / (q - q₁) = D * K * (R ^ γ * F / lam) := by simp only [D]; ring
+  rw [hE]
+  exact pow_mul_add_mul_le hq0 (hqα ▸ pow_le_div_rpow_logb (by norm_num) hq0 hq1.le hρ hR hj2.le)
+    hM (inv_nonneg.2 (sub_nonneg.2 hq₁q.le)) hK.le (by positivity)
 
 /-- **Hölder decay of weak solutions at the boundary, with a right-hand side (De Giorgi).** Let
-`n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, and fix a proportion `θ > 0`. There are
-`α > 0` and `C`, depending only on `λ`, `Λ`, `θ`, `r`, the dimension and the normalization of the
-additive Haar measure `mu`, such that the following holds. Let `a` be measurable and uniformly
-elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹₀(Ω)` be a weak solution of
+`n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending
+only on `λ`, `Λ`, `θ`, the dimension and the normalization of the additive Haar measure `mu`, with
+the following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
+is `C > 0`, depending only on these quantities, such that the following holds. Let `a` be
+measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹₀(Ω)` be a weak
+solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`, with
 `f ∈ Lʳ(Ω ∩ B(x₀, R))`. If `|u| ≤ M` almost everywhere on `Ω ∩ B(x₀, R)` and the complement of
 `Ω` fills the proportion `θ` of every ball `B(x₀, s)`, `0 < s ≤ R`, then for `0 < ρ ≤ R`
@@ -1092,9 +1099,10 @@ elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹₀(Ω)` be a weak s
 This is the boundary half of the global Hölder estimate for the Dirichlet problem with zero
 boundary values (Gilbarg–Trudinger, Theorem 8.29). -/
 theorem exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
-    [Nonempty ι] {r : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) {θ : ℝ}
-    (hθ : 0 < θ) :
-    ∃ α C : ℝ, 0 < α ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
+    α < α₀ → α < 2 - (Fintype.card ι : ℝ) / r →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M ρ : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -1112,10 +1120,12 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureRea
         |W1p.value u x| ≤ C * (ρ / R) ^ α * (M + R ^ (2 - (Fintype.card ι : ℝ) / r) *
           (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
             ball x₀ R))).toReal / lam) := by
-  obtain ⟨α, C, hα, hC, hdecay⟩ :=
+  obtain ⟨α₀, hα₀, hdecay⟩ :=
     exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff (mu := mu)
-      (lam := lam) (Lam := Lam) hr hrn hθ
-  refine ⟨α, C, hα, hC, ?_⟩
+      (lam := lam) (Lam := Lam) hθ
+  refine ⟨α₀, hα₀, fun {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hdecay⟩ := hdecay hr hrn hα hαα₀ hαγ
+  refine ⟨C, hC, ?_⟩
   intro Omega a f u x₀ R M ρ h ha hf hu0 hu hρ hρR hle hext
   have hsub : (Omega : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ ρ ⊆
       (Omega : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ R :=

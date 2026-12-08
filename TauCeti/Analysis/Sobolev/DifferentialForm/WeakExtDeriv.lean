@@ -133,7 +133,7 @@ theorem HasWeakExtDerivOn.add {u₁ u₂ : V → Covector V k}
   refine ⟨h₁.locallyIntegrableOn.add h₂.locallyIntegrableOn,
     h₁.locallyIntegrableOn_deriv.add h₂.locallyIntegrableOn_deriv, ?_⟩
   intro φ v
-  simp only [Pi.add_apply, Covector.ofCovector_add, ContinuousAlternatingMap.add_apply, smul_add]
+  simp only [Pi.add_apply, Covector.ofCovector_add, add_apply, smul_add]
   rw [integral_add (h₁.integrable_testFunction φ v) (h₂.integrable_testFunction φ v),
     h₁.integral_testFunction, h₂.integral_testFunction]
   simp_rw [integral_add (h₁.integrable_lineDeriv_testFunction φ v _)
@@ -146,7 +146,7 @@ theorem HasWeakExtDerivOn.const_smul (h : HasWeakExtDerivOn μ Ω u w) (c : ℝ)
     HasWeakExtDerivOn μ Ω (c • u) (c • w) := by
   refine ⟨h.locallyIntegrableOn.smul c, h.locallyIntegrableOn_deriv.smul c, ?_⟩
   intro φ v
-  simp only [Pi.smul_apply, Covector.ofCovector_smul, ContinuousAlternatingMap.smul_apply,
+  simp only [Pi.smul_apply, Covector.ofCovector_smul, smul_apply,
     smul_comm (φ _) c, smul_comm (lineDeriv ℝ _ _ _) c]
   simp_rw [integral_smul, smul_comm ((-1 : ℝ) ^ _) c]
   rw [← Finset.smul_sum, ← smul_neg, h.integral_testFunction]

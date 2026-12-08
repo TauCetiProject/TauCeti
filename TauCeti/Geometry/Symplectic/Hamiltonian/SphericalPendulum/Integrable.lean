@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Basic
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 
 import TauCeti.Geometry.Symplectic.Hamiltonian.CentralForce
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The spherical pendulum is a completely integrable system

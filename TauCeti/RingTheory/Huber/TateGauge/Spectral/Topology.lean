@@ -311,7 +311,7 @@ theorem isTopologicallyNilpotent_toSpectralTop_iff {x : A} :
   obtain ⟨n, hn, hn0⟩ :=
     ((h.eventually_mem (basisSubgroup_mem_nhds ⟨u, hu⟩)).and (eventually_ne_atTop 0)).exists
   rw [SetLike.mem_coe, mem_basisSubgroup, ← map_pow, RingEquiv.symm_apply_apply] at hn
-  refine IsTopologicallyNilpotent.of_pow hn0 ?_
+  refine (isTopologicallyNilpotent_pow_iff hn0).mp ?_
   simpa using (IsPowerBounded.of_isTopologicallyNilpotent hu).isTopologicallyNilpotent_mul hn
 
 /-- **The spectral topology has the same pseudouniformisers as `A`.** -/

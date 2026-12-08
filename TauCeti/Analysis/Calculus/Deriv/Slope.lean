@@ -33,9 +33,11 @@ Trotter product formula.
 For a real function, a positive one-sided derivative at `a` fixes the sign of `f x - f a` for
 `x` near `a` on that side: if the right derivative at `a` is positive, then `f a < f x` for every
 `x > a` close to `a`, and if the left derivative at `a` is positive, then `f x < f a` for every
-`x < a` close to `a`. More globally, if `b f'` is positive on an interval containing `a` and `t`,
-then `f a < f t` when `b (t - a) > 0` and `f t < f a` when `b (t - a) < 0`; this needs only
-continuity of `f` on the interval and the derivative condition on its interior
+`x < a` close to `a`. Likewise, if `g` lies above its chord over `[0, 1]`, then its right
+derivative at `0` is at least the slope of that chord. More globally, if `b f'` is positive on an
+interval containing `a` and `t`, then `f a < f t` when `b (t - a) > 0` and `f t < f a` when
+`b (t - a) < 0`; this needs only continuity of `f` on the interval and the derivative condition
+on its interior
 (`TauCeti.lt_and_lt_of_hasDerivAt_of_mul_pos`).
 
 Comparing the slopes of two curves leaving a common point with the same right derivative shows
@@ -62,6 +64,8 @@ at `x`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
   makes `f` larger (smaller) than `f a` just to the right (left) of `a`.
+* `HasDerivWithinAt.sub_le_of_chord_le`: a function above its chord over `[0, 1]` has right
+  derivative at `0` at least the slope of the chord.
 * `HasDerivWithinAt.nonpos_of_mul_le_norm_sub`: two curves with the same right derivative at a
   common point do not separate linearly.
 * `HasDerivWithinAt.eventually_lt_of_neg`: `f t < f x` eventually for `t` to the right of `x`.
@@ -133,6 +137,16 @@ theorem HasDerivWithinAt.eventually_nhdsLT_lt_of_pos {f : ℝ → ℝ} {f' a : �
   filter_upwards [((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Iio).mp hf).eventually
     (lt_mem_nhds hf'), self_mem_nhdsWithin] with x hx hxa
   exact (slope_pos_iff_gt hxa).mp hx
+
+/-- If `g : ℝ → ℝ` lies above its chord over `[0, 1]`, that is, `(1 - t) g(0) + t A ≤ g(t)` for
+`t ∈ (0, 1)`, then its right derivative at `0` is at least the slope `A - g(0)` of the chord. -/
+theorem HasDerivWithinAt.sub_le_of_chord_le {g : ℝ → ℝ} {g' A : ℝ}
+    (hd : HasDerivWithinAt g g' (Ioi 0) 0)
+    (hc : ∀ t ∈ Ioo (0 : ℝ) 1, (1 - t) * g 0 + t * A ≤ g t) : A - g 0 ≤ g' := by
+  refine ge_of_tendsto ((hasDerivWithinAt_iff_tendsto_slope' self_notMem_Ioi).1 hd) ?_
+  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with t ht
+  rw [slope_def_field, sub_zero, le_div_iff₀ ht.1]
+  linarith [hc t ht]
 
 /-- Two curves leaving a common point with the same right derivative do not separate linearly:
 if `(s - t) * a ≤ ‖γ₁ s - γ₂ s‖` for all `s > t` close to `t`, then `a ≤ 0`. -/

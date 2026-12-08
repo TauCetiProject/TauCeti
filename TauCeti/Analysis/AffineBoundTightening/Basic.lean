@@ -19,6 +19,9 @@ the upper bound), and the public interval state `State n m = Interval (Coord n m
 global empty state `⊥` distinct from the unique nonempty zero-coordinate box when `n = m = 0`.
 
 It develops the characteristic API for:
+* `TauCeti.AffineBoundTightening.variableBox`: the closed box of the variable coordinates, its
+  nonemptiness, inclusion and equality criteria, and its description as the projection of the
+  joint box;
 * `TauCeti.AffineBoundTightening.pack`: packing raw endpoint pairs to `State n m`, sending ordered
   pairs to their `NonemptyInterval` and invalid pairs to `⊥`;
 * `TauCeti.AffineBoundTightening.Within`: reverse-lower / forward-upper endpoint containment,
@@ -72,6 +75,56 @@ theorem mem_variableBox {q : Raw n m} {x : Fin n → ℝ} :
     x ∈ variableBox q ↔ ∀ j, x j ∈ Icc (q.1 (.inl j)) (q.2 (.inl j)) := by
   simp only [variableBox, mem_Icc, Pi.le_def, forall_and]
 
+/-- The variable box is nonempty exactly when every variable coordinate has ordered endpoints. -/
+@[simp]
+theorem nonempty_variableBox {q : Raw n m} :
+    (variableBox q).Nonempty ↔ ∀ j, q.1 (.inl j) ≤ q.2 (.inl j) := by
+  rw [variableBox_def, nonempty_Icc, Pi.le_def]
+
+/-- The variable box is empty exactly when some variable coordinate has inverted endpoints. -/
+theorem variableBox_eq_empty_iff {q : Raw n m} :
+    variableBox q = ∅ ↔ ∃ j, q.2 (.inl j) < q.1 (.inl j) := by
+  rw [← not_nonempty_iff_eq_empty, nonempty_variableBox]
+  simp only [not_forall, not_le]
+
+/-- For ordered variable endpoints, inclusion of variable boxes is containment of the variable
+endpoints. -/
+theorem variableBox_subset_variableBox_iff {q r : Raw n m}
+    (hq : ∀ j, q.1 (.inl j) ≤ q.2 (.inl j)) :
+    variableBox q ⊆ variableBox r ↔
+      ∀ j, r.1 (.inl j) ≤ q.1 (.inl j) ∧ q.2 (.inl j) ≤ r.2 (.inl j) := by
+  rw [variableBox_def, variableBox_def, Icc_subset_Icc_iff (Pi.le_def.mpr hq), Pi.le_def,
+    Pi.le_def, forall_and]
+
+/-- For ordered variable endpoints, two raw tuples have the same variable box exactly when they
+have the same variable endpoints. -/
+theorem variableBox_eq_variableBox_iff {q r : Raw n m}
+    (hq : ∀ j, q.1 (.inl j) ≤ q.2 (.inl j)) :
+    variableBox q = variableBox r ↔
+      ∀ j, q.1 (.inl j) = r.1 (.inl j) ∧ q.2 (.inl j) = r.2 (.inl j) := by
+  rw [variableBox_def, variableBox_def, Icc_eq_Icc_iff (Pi.le_def.mpr hq), funext_iff,
+    funext_iff, forall_and]
+
+/-- Restricting a point of the joint box to its variable coordinates gives a point of the variable
+box. -/
+theorem comp_inl_mem_variableBox {q : Raw n m} {y : Coord n m → ℝ} (hy : y ∈ Icc q.1 q.2) :
+    y ∘ Sum.inl ∈ variableBox q :=
+  mem_variableBox.mpr fun j => ⟨hy.1 (.inl j), hy.2 (.inl j)⟩
+
+/-- When every row interval is ordered, the variable box is the projection of the joint box onto
+the variable coordinates. -/
+theorem image_comp_inl_Icc {q : Raw n m} (hrow : ∀ i, q.1 (.inr i) ≤ q.2 (.inr i)) :
+    (· ∘ Sum.inl) '' Icc q.1 q.2 = variableBox q := by
+  refine Subset.antisymm (image_subset_iff.mpr fun y hy => comp_inl_mem_variableBox hy)
+    fun x hx => ⟨Sum.elim x fun i => q.1 (.inr i), ⟨fun c => ?_, fun c => ?_⟩,
+      Sum.elim_comp_inl _ _⟩
+  · cases c with
+    | inl j => exact ((mem_variableBox.mp hx) j).1
+    | inr i => exact le_rfl
+  · cases c with
+    | inl j => exact ((mem_variableBox.mp hx) j).2
+    | inr i => exact hrow i
+
 /-! ### Endpoint containment -/
 
 /-- Endpoint containment: `q` lies within `r` when `r.1 ≤ q.1` and `q.2 ≤ r.2`, including for
@@ -119,6 +172,11 @@ theorem Within.Icc_subset {q r : Raw n m} (h : Within q r) : Icc q.1 q.2 ⊆ Icc
 theorem Icc_subset_Icc_iff_within {q r : Raw n m} (hq : q.1 ≤ q.2) :
     Icc q.1 q.2 ⊆ Icc r.1 r.2 ↔ Within q r :=
   Icc_subset_Icc_iff hq
+
+/-- Endpoint containment implies inclusion of the variable boxes. -/
+theorem Within.variableBox_subset {q r : Raw n m} (h : Within q r) :
+    variableBox q ⊆ variableBox r :=
+  Icc_subset_Icc (fun j => h.fst_le (.inl j)) (fun j => h.le_snd (.inl j))
 
 /-! ### Packing raw endpoints to public intervals -/
 
@@ -318,6 +376,39 @@ theorem zHi_of_nonpos {A : Matrix (Fin m) (Fin n) ℝ} {q : Raw n m} {i : Fin m}
 theorem zHi_of_zero {A : Matrix (Fin m) (Fin n) ℝ} {q : Raw n m} {i : Fin m} {j : Fin n}
     (h : A i j = 0) : zHi A q i j = 0 := by
   rw [zHi_of_nonneg h.ge, h, zero_mul]
+
+/-- Copying one coefficient and its variable endpoints preserves both signed products. -/
+theorem signedProducts_congr
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j)) :
+    zLo B r k j = zLo A q i j ∧ zHi B r k j = zHi A q i j := by
+  constructor
+  · simp only [zLo, hA, hl, hu]
+  · simp only [zHi, hA, hl, hu]
+
+/-- Negating one coefficient swaps and negates its signed product endpoints. -/
+theorem signedProducts_neg
+    {m' : ℕ} {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin m') (Fin n) ℝ}
+    {q : Raw n m} {r : Raw n m'} {i : Fin m} {k : Fin m'} {j : Fin n}
+    (hA : B k j = -A i j) (hl : r.1 (.inl j) = q.1 (.inl j))
+    (hu : r.2 (.inl j) = q.2 (.inl j)) :
+    zLo B r k j = -zHi A q i j ∧ zHi B r k j = -zLo A q i j := by
+  by_cases ha : 0 ≤ A i j
+  · have hb : B k j ≤ 0 := by
+      rw [hA]
+      exact neg_nonpos.mpr ha
+    constructor
+    · rw [zLo_of_nonpos hb, zHi_of_nonneg ha, hA, hu, neg_mul]
+    · rw [zHi_of_nonpos hb, zLo_of_nonneg ha, hA, hl, neg_mul]
+  · have ha' : A i j ≤ 0 := le_of_not_ge ha
+    have hb : 0 ≤ B k j := by
+      rw [hA]
+      exact neg_nonneg.mpr ha'
+    constructor
+    · rw [zLo_of_nonneg hb, zHi_of_nonpos ha', hA, hl, neg_mul]
+    · rw [zHi_of_nonneg hb, zLo_of_nonpos ha', hA, hu, neg_mul]
 
 /-- The zero matrix has zero signed lower products. -/
 @[simp]

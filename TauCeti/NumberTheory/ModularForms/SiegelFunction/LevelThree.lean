@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Basic
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
@@ -76,9 +77,7 @@ theorem siegelFunction_zero_third_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :
     siegelFunction ![0, 1 / 3] τ = √3 * I * (η (3 * τ) / η τ) := by
   have hη : η τ ≠ 0 := _root_.ModularForm.eta_ne_zero hτ
   have hq := norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩
-  have h3 : ((√3 : ℝ) : ℂ) ^ 2 = 3 := by
-    rw [← ofReal_pow, Real.sq_sqrt (by norm_num)]
-    norm_num
+  have h3 := sq_ofReal_sqrt_three
   -- `w = e^{2π i / 3} = -1/2 + (√3/2) i` and the phase `e^{-π i / 3} = 1/2 - (√3/2) i`.
   have hw : cexp (2 * π * I * (((0 : ℝ) : ℂ) * τ + ((1 / 3 : ℝ) : ℂ))) = -1 / 2 + √3 / 2 * I := by
     have harg : 2 * π * I * (((0 : ℝ) : ℂ) * τ + ((1 / 3 : ℝ) : ℂ)) =

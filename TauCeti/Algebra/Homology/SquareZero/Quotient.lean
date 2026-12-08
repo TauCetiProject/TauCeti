@@ -496,7 +496,7 @@ include he hf₁ hinj₁ hhom hexact₂ hπ₂e in
 /-- If `f₁ a + e b = 0` and `e ∘ h + h ∘ d = f₁ - f₂`, then `π₂ (h a + b)` is a cycle of `q₂`. -/
 theorem map_add_mem_ker_of_homotopy {a : M} {b : N} (hab : f₁ a + e b = 0) :
     π₂ (h a + b) ∈ ker q₂ := by
-  simpa only [comp_apply, snd_apply, LinearEquiv.coe_coe, LinearEquiv.skewProd_apply,
+  simpa only [comp_apply, snd_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.skewProd_apply,
     LinearEquiv.refl_apply, add_comm b] using
     map_mem_ker_of_comp_eq _ (comp_snd_comp_mappingCone hexact₂ hπ₂e)
       (map_mem_ker_of_comp_eq _ (refl_skewProd_refl_comp_mappingCone hhom)

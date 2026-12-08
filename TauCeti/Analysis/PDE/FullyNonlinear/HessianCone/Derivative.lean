@@ -17,6 +17,8 @@ function of the entries of `λ` other than `λᵢ`, is positive
 (`TauCeti.eval_update_zero_esymm_pos_of_mem_hessianCone`). Equivalently, the partial derivatives
 `∂ᵢ σ_{k+1} = σ_{k;i}` are positive on `Γ_{k+1}`
 (`TauCeti.eval_pderiv_esymm_pos_of_mem_hessianCone`).
+Consequently zeroing a coordinate sends `Γ_{k+1}` into `Γ_k`
+(`TauCeti.update_zero_mem_hessianCone`).
 
 The proof restricts `σ_{k+1}` to the line `λ + t eᵢ`, on which it is affine,
 `σ_{k+1}(λ + t eᵢ) = (λᵢ + t) σ_{k;i}(λ) + σ_{k+1;i}(λ)`. The coordinate vector `eᵢ` lies in the
@@ -96,5 +98,12 @@ theorem eval_pderiv_esymm_pos_of_mem_hessianCone {μ : Fin n → ℝ}
     0 < eval μ (pderiv i (esymm (Fin n) ℝ (k + 1))) := by
   rw [eval_pderiv_esymm_succ]
   exact eval_update_zero_esymm_pos_of_mem_hessianCone hμ i
+
+/-- Zeroing a coordinate sends `Γ_{k+1}` into `Γ_k`. -/
+theorem update_zero_mem_hessianCone {μ : Fin n → ℝ}
+    (hμ : μ ∈ hessianCone n (k + 1)) (i : Fin n) :
+    update μ i 0 ∈ hessianCone n k :=
+  mem_hessianCone.mpr fun _ hj ↦ eval_update_zero_esymm_pos_of_mem_hessianCone
+    (hessianCone_subset_hessianCone (Nat.succ_le_succ (mem_Icc.mp hj).2) hμ) i
 
 end TauCeti

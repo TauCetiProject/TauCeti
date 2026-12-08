@@ -61,10 +61,14 @@ positive root is a nonnegative integer combination of the simple coroots.
 * `TauCeti.bijOn_reflectionPerm_posRoots_diff_singleton` says a simple reflection permutes the
   positive roots other than its own simple root, and
   `TauCeti.sum_posRootsFinset_erase_comp_reflectionPerm` is the resulting reindexing rule for sums
-  over those roots. For a simple root `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`,
+  over those roots; `TauCeti.reflectionPerm_mem_negRoots_diff_singleton_iff` says it also preserves
+  the negative roots other than the negative of its simple root. For a simple root `αᵢ`, a
+  positive root `γ ≠ αᵢ` and `n > 0`,
   `TauCeti.mem_posRoots_of_root_eq_nsmul_reflectionPerm_self_add` and
   `TauCeti.ne_of_root_eq_nsmul_reflectionPerm_self_add` say a root `m(-αᵢ) + nγ` is positive and
-  different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent.
+  different from `αᵢ`, when `-αᵢ` and `γ` are linearly independent, and
+  `TauCeti.ne_of_root_eq_nsmul_add` says a root `mα + nγ` with `n > 0` is not `α`, when `α` and
+  `γ` are linearly independent.
 * `TauCeti.mem_support_iff_isPos_and_forall_ne_add` says the simple roots are exactly the
   indecomposable positive roots: those that are not the sum of two positive roots.
 * `RootPairing.Base.isPos_flip_iff` says a root is positive for a base exactly when its
@@ -301,6 +305,13 @@ lemma isPos_reflectionPerm_self_iff_mem_negRoots (i : ι) :
 lemma reflectionPerm_self_mem_posRoots_iff_mem_negRoots (i : ι) :
     P.reflectionPerm i i ∈ posRoots P b ↔ i ∈ negRoots P b := by
   exact (mem_posRoots P b _).trans (isPos_reflectionPerm_self_iff_mem_negRoots P b i)
+
+/-- The negative of a root `j` is a positive root other than `i` exactly when `j` is a negative
+root other than `-i`. -/
+lemma reflectionPerm_self_mem_posRoots_diff_singleton_iff (i j : ι) :
+    P.reflectionPerm j j ∈ posRoots P b \ {i} ↔ j ∈ negRoots P b \ {P.reflectionPerm i i} := by
+  rw [Set.mem_sdiff, Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_singleton_iff,
+    (reflectionPerm_self_involutive P).eq_iff, reflectionPerm_self_mem_posRoots_iff_mem_negRoots]
 
 /-- Neither set contains a root together with its negative. -/
 lemma reflectionPerm_self_notMem_posRoots {i : ι} (hi : i ∈ posRoots P b) :
@@ -897,6 +908,16 @@ theorem ne_of_root_eq_nsmul_reflectionPerm_self_add {i γ δ : ι}
       RootPairing.root_reflectionPerm_self, add_neg_cancel])
   exact hn.ne' (by exact_mod_cast h.2)
 
+variable {P} in
+/-- A root `mα + nγ` with `n > 0` is not `α`, when `α` and `γ` are linearly independent. -/
+theorem ne_of_root_eq_nsmul_add {i γ δ : ι} (hlin : LinearIndependent R ![P.root i, P.root γ])
+    {m n : ℕ} (hn : 0 < n) (hδ : P.root δ = m • P.root i + n • P.root γ) :
+    δ ≠ i := by
+  rintro rfl
+  have h := (LinearIndependent.pair_iff.mp hlin) ((m : R) - 1) n (by
+    rw [← sub_eq_zero.mpr hδ.symm]; module)
+  exact hn.ne' (by exact_mod_cast h.2)
+
 variable [Finite ι] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
 /-- A simple reflection preserves the set of positive roots other than its own simple root. Both
@@ -910,6 +931,20 @@ lemma reflectionPerm_mem_posRoots_diff_singleton_iff {i : ι} (hi : i ∈ b.supp
       by simpa using reflectionPerm_ne_of_mem_posRoots P b hi hkpos⟩
   refine ⟨fun h ↦ ?_, key j⟩
   simpa only [P.reflectionPerm_self i j] using key _ h
+
+/-- A simple reflection preserves the set of negative roots other than the negative of its own
+simple root: `sᵢ` commutes with negation, and negation exchanges these roots with the positive
+roots other than `αᵢ`. -/
+lemma reflectionPerm_mem_negRoots_diff_singleton_iff {i : ι} (hi : i ∈ b.support) (j : ι) :
+    P.reflectionPerm i j ∈ negRoots P b \ {P.reflectionPerm i i} ↔
+      j ∈ negRoots P b \ {P.reflectionPerm i i} := by
+  have hneg : P.reflectionPerm (P.reflectionPerm i j) (P.reflectionPerm i j) =
+      P.reflectionPerm i (P.reflectionPerm j j) :=
+    P.root.injective (by
+      simp only [RootPairing.root_reflectionPerm_self, RootPairing.root_reflectionPerm, map_neg])
+  rw [← reflectionPerm_self_mem_posRoots_diff_singleton_iff, hneg,
+    reflectionPerm_mem_posRoots_diff_singleton_iff P b hi,
+    reflectionPerm_self_mem_posRoots_diff_singleton_iff]
 
 variable {P b} in
 /-- A root `m(-αᵢ) + nγ`, for a simple root `αᵢ`, a positive root `γ ≠ αᵢ` and `n > 0`, is positive

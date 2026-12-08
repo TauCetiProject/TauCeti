@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 public import TauCeti.Algebra.HopfAlgebra.Integral.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -66,6 +67,14 @@ theorem isRightCointegral_def (φ : Module.Dual k H) :
 theorem isLeftCointegral_def (φ : Module.Dual k H) :
     IsLeftCointegral φ ↔ ∀ h,
       TensorProduct.rid k H (φ.lTensor H (Coalgebra.comul h)) = φ h • (1 : H) := Iff.rfl
+
+/-- Contracting the second factor of the coproduct against a left cointegral gives a scalar
+multiple of the unit. -/
+@[simp]
+theorem IsLeftCointegral.tensorComponent_comul {φ : Module.Dual k H} (hφ : IsLeftCointegral φ)
+    (h : H) : LinearMap.tensorComponent φ (Coalgebra.comul h) = φ h • (1 : H) := by
+  simpa only [LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    using (isLeftCointegral_def φ).mp hφ h
 
 /-- The right-cointegral equation in any finite representation of the coproduct. -/
 theorem IsRightCointegral.sum {φ : Module.Dual k H} (hφ : IsRightCointegral φ)
@@ -316,7 +325,7 @@ theorem isLeftCointegral_comp_opLinearEquiv_symm_iff (φ : Module.Dual k H) :
     (by simp only [MulOpposite.coe_opLinearEquiv_symm, MulOpposite.unop_one])
     (TensorProduct.comm k Hᵐᵒᵖ Hᵐᵒᵖ).toLinearMap (TensorProduct.comm k H H).toLinearMap
     (fun x ↦ by
-      simp only [LinearEquiv.coe_coe]
+      simp only [LinearEquiv.coe_toLinearMap]
       rw [MulOpposite.comul_opLinearEquiv_symm, TensorProduct.map_comm])
     φ
 
@@ -351,7 +360,7 @@ theorem isRightCointegral_comp_coopLinearEquiv_iff (φ : Module.Dual k H) :
     ((Coop.linearEquiv_apply (R := k) (1 : Coop H)).trans Coop.val_one)
     LinearMap.id (TensorProduct.comm k H H).toLinearMap
     (fun x ↦ by
-      simp only [LinearMap.id_apply, LinearEquiv.coe_coe, Coop.comul_linearEquiv,
+      simp only [LinearMap.id_apply, LinearEquiv.coe_toLinearMap, Coop.comul_linearEquiv,
         ← TensorProduct.map_comm]
       simp)
     φ

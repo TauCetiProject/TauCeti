@@ -43,16 +43,16 @@ variable (K L : Type*) [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 @[ext]
 structure NormOneTameCharacter (Q : Finset (HeightOneSpectrum (𝓞 L))) where
   /-- The continuous character of the kernel of the relative idele norm. -/
-  toContinuousMonoidHom : (ideleNormMap K L).toMonoidHom.ker →ₜ* Circle
+  toContinuousMonoidHom : normOneIdeles K L →ₜ* Circle
   /-- The character kills rational norm-one points, i.e. principal ideles in the norm kernel. -/
-  apply_principal (x : (ideleNormMap K L).toMonoidHom.ker)
+  apply_principal (x : normOneIdeles K L)
       (hx : x.val ∈ IdeleGroup.principalSubgroup (𝓞 L) L) : toContinuousMonoidHom x = 1
   /-- The characters of the residue-field units at the places in the fixed modulus. -/
   residueCharacter (w : Q) :
     (IsLocalRing.ResidueField (w.val.adicCompletionIntegers L))ˣ →* Circle
   /-- On integral ideles, the character is exactly the product of the specified residue
   characters, with no archimedean contribution. -/
-  apply_integral (x : (ideleNormMap K L).toMonoidHom.ker)
+  apply_integral (x : normOneIdeles K L)
       (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val ∈ integralUnits (𝓞 L) L) :
     toContinuousMonoidHom x = ∏ w : Q, residueCharacter w
       (w.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 L) L x.val, hx⟩)

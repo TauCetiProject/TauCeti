@@ -7,11 +7,20 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.CompactSupport
+import TauCeti.Analysis.Distribution.TestFunction.Translation
 
 /-!
-# Weak derivatives of convolutions with a singular kernel
+# Weak derivatives and convolutions
+
+For locally integrable `u` and `u'`, `u'` is the weak derivative of `u` in the direction `v` on the
+whole space exactly when `∂ᵥρ ⋆ u = ρ ⋆ u'` for every smooth compactly supported `ρ`
+(`TauCeti.hasWeakLineDerivOn_top_iff_convolution`), because the value of `ρ ⋆ u` at `x` is the
+pairing of `u` with the test function `t ↦ ρ (x - t)`.
+
+## Singular kernels
 
 Let `K` be a locally integrable kernel on a finite-dimensional real normed space with a locally
 integrable derivative `K'`, such as a fundamental solution, and suppose that integration by parts
@@ -36,10 +45,45 @@ public section
 namespace TauCeti
 
 open MeasureTheory Set TopologicalSpace ContinuousLinearMap
-open scoped Convolution ContDiff
+open scoped Convolution ContDiff Distributions
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [μ.IsNegInvariant]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+section WholeSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {v : E}
+
+/-- **Weak derivatives on the whole space through convolutions.** For locally integrable `u` and
+`u'`, `u'` is the weak derivative of `u` in the direction `v` on the whole space exactly when
+`∂ᵥρ ⋆ u = ρ ⋆ u'` for every smooth compactly supported function `ρ`. -/
+theorem hasWeakLineDerivOn_top_iff_convolution [CompleteSpace F] {u u' : E → F}
+    (hu : LocallyIntegrable u μ) (hu' : LocallyIntegrable u' μ) :
+    HasWeakLineDerivOn μ ⊤ u u' v ↔
+      ∀ ρ : E → ℝ, ContDiff ℝ ∞ ρ → HasCompactSupport ρ →
+        (fun x ↦ fderiv ℝ ρ x v) ⋆[lsmul ℝ ℝ, μ] u = ρ ⋆[lsmul ℝ ℝ, μ] u' := by
+  refine ⟨fun h ρ hρ hρc ↦ funext fun x ↦ ?_, fun h ↦ ?_⟩
+  · have := h.integral_lineDeriv_smul_eq_neg_integral_smul
+      (reflectTranslateTestFunction ρ x hρ hρc fun _ _ ↦ Opens.mem_top _)
+    simp only [lineDeriv_reflectTranslateTestFunction, reflectTranslateTestFunction_apply,
+      neg_smul, integral_neg, neg_inj] at this
+    simpa only [convolution_lsmul_swap] using this
+  · refine (hasWeakLineDerivOn_iff (hu.locallyIntegrableOn _) (hu'.locallyIntegrableOn _)).2
+      fun φ hφ hφc _ ↦ ?_
+    -- Evaluate the identity for the reflection `t ↦ φ (0 - t)` at the origin.
+    let ρ : 𝓓((⊤ : Opens E), ℝ) :=
+      reflectTranslateTestFunction φ 0 hφ hφc fun _ _ ↦ Opens.mem_top _
+    have := congrFun (h ρ ρ.contDiff ρ.hasCompactSupport) 0
+    simp only [ρ, convolution_lsmul_swap, fderiv_reflectTranslateTestFunction,
+      reflectTranslateTestFunction_apply, sub_sub_cancel, neg_apply, neg_smul,
+      integral_neg] at this
+    simp only [(hφ.differentiable (by simp) _).lineDeriv_eq_fderiv, ← this, neg_neg]
+
+end WholeSpace
+
+section SingularKernel
+
+variable [μ.IsNegInvariant]
 
 /-- **The weak derivative of the potential of a singular kernel.** Let `K` be locally integrable
 with locally integrable `K'`, and suppose `K'` is the derivative of `K` in the sense of
@@ -80,5 +124,7 @@ theorem hasWeakFDerivOn_convolution_of_forall_integral_fderiv_mul_sub {K : E →
         refine congrArg Neg.neg (integral_congr_ae ?_)
         filter_upwards [hU] with x hx
         rw [smul_eq_mul, hx]
+
+end SingularKernel
 
 end TauCeti

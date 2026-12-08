@@ -132,7 +132,6 @@ theorem nonempty_of_isPrimitiveRoot {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ
     (h₇ : IsPrimitiveRoot ζ₇ 7) (s : ι → ℤˣ) : Nonempty (FramedHermitianSpace E s) :=
   have ⟨ν, hν⟩ := exists_star_mul_self_eq_neg_one h₄ h₇
   ⟨signed E ((ν : FiniteAdeleRing.integralAdeles (𝓞 E) E) : 𝔸ᶠ[E])
-    (by rw [← coe_star_integralAdeles, ← Units.coe_star, ← Subalgebra.coe_mul, ← Units.val_mul,
-      hν, Units.val_neg, Units.val_one, Subalgebra.coe_neg, OneMemClass.coe_one]) s⟩
+    (coe_star_mul_self_eq_neg_one hν) s⟩
 
 end TauCeti.FramedHermitianSpace

@@ -49,22 +49,18 @@ namespace TauCeti.MonoidAlgebra
 
 variable {R M N : Type*} [Semiring R] [Group M] [Group N]
 
-/-- Regroup coefficients using `(q, m) ↦ p m * q.out⁻¹`, obtained by inverting the usual
-left-coset decomposition. -/
+/-- Regroup coefficients using `(q, m) ↦ p m * q.out⁻¹` (`MonoidHom.quotientRangeProdEquiv`),
+obtained by inverting the usual left-coset decomposition. -/
 private def cosetAddEquiv (p : M →* N) (hp : Function.Injective p) :
     ((N ⧸ p.range) →₀ R[M]) ≃+ R[N] :=
   (Finsupp.mapRange.addEquiv coeffAddEquiv).trans <|
     Finsupp.curryAddEquiv.symm.trans <|
-      (Finsupp.domCongr ((Equiv.prodCongr (Equiv.refl _)
-        ((Equiv.inv M).trans (MonoidHom.ofInjective hp).toEquiv)).trans
-          (Subgroup.groupEquivQuotientProdSubgroup.symm.trans (Equiv.inv N)))).trans
-            coeffAddEquiv.symm
+      (Finsupp.domCongr (p.quotientRangeProdEquiv hp)).trans coeffAddEquiv.symm
 
 private theorem cosetAddEquiv_single_single (p : M →* N) (hp : Function.Injective p)
     (q : N ⧸ p.range) (m : M) (r : R) :
     cosetAddEquiv p hp (Finsupp.single q (single m r)) = single (p m * q.out⁻¹) r := by
-  simp [cosetAddEquiv, Finsupp.curryAddEquiv, Finsupp.curryEquiv,
-    Subgroup.groupEquivQuotientProdSubgroup_symm_apply, MonoidHom.ofInjective_apply]
+  simp [cosetAddEquiv, Finsupp.curryAddEquiv, Finsupp.curryEquiv]
 
 private theorem cosetAddEquiv_single (p : M →* N) (hp : Function.Injective p)
     (q : N ⧸ p.range) (a : R[M]) :

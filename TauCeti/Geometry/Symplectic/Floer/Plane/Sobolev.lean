@@ -37,9 +37,14 @@ on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
 * **The weight on the end.** The Jacobian of the end lift is `4π² |φ|²`
   (`TauCeti.Floer.PSSPlane.det_fderiv_realChart_cylindricalEndLift`), and the weight times the
   Jacobian is at most `4π²`
-  (`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`).
+  (`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`),
+  and at least `2π²` on the part `ε s ≥ 0` of the end
+  (`two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift`, in the
+  namespace `TauCeti.Floer.PSSPlane`).
   Pointwise, `ρ(w)^(-1/2) ≤ 1 + |w|`
-  (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_le`).
+  (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_le`), hence `ρ(w)^(-1/2) ≤ 2 |w|` on the part
+  `ε s ≥ 2` of the end
+  (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm`).
 * **The realization of `D_u`.** Let `u` solve the Floer equation on the end for the perturbation
   `TauCeti.Floer.PSSPlane.perturbation` of a period-one Hamiltonian `H`, with values in a symplectic
   vector space. Its linearized operator `D_u ξ = ∂s ξ + J(z, u z) ∂t ξ + C(z) ξ`
@@ -48,12 +53,18 @@ on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
   the conformal jets carry the factor `ρ^(-1/2) ~ |w|`. Read in end coordinates, the operator
   at `φ(ζ)` is `a D_u - b J D_u` for `(a, b) = dφ (1, 0)`
   (`TauCeti.SymplecticForm.floerLinearization_comp_realChart_cylindricalEndLift`), so on constant
-  sections `C_end(ζ) = (a - b J) C(φ ζ)`, and since `a² + b² = 4π² |φ(ζ)|²`,
-  `2π |φ(ζ)| ‖C(φ ζ)‖ ≤ (1 + ‖J‖) ‖C_end(ζ)‖`
+  sections `C_end(ζ) = (a - b J) C(φ ζ)`
+  (`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply`), and
+  since `a² + b² = 4π² |φ(ζ)|²`, `2π |φ(ζ)| ‖C(φ ζ)‖ ≤ (1 + ‖J‖) ‖C_end(ζ)‖`
   (`TauCeti.SymplecticForm.mul_norm_floerLinearizationCoeff_cylindricalEndLift_le`). With
   `ρ^(-1/2) ≤ 2 |w|` on the end, the coefficient field of `D_u` on the conformal jets
   `(√ρ ξ, ∂s ξ, ∂t ξ)` is bounded where the end datum is
-  (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_cylindricalEndLift_le`). Hence, when far out
+  (`TauCeti.SymplecticForm.norm_floerConformalJetCoeff_cylindricalEndLift_le`). The same bounds
+  hold for the differences of the operators of two Hamiltonians with the same structures on the
+  end
+  (`mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_cylindricalEndLift_le`,
+  `mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_cylindricalEndLift_le`, in the
+  namespace `TauCeti.SymplecticForm`). Hence, when far out
   on the end `J` is a `C¹` family `J_q(t)` and `u` and its slice defect are bounded, the coefficient
   field is essentially bounded on the plane
   (`TauCeti.SymplecticForm.memLp_floerConformalJetCoeff_pssPlane`), and
@@ -153,6 +164,34 @@ theorem cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le (p : PS
     (by positivity)]
   nlinarith [sq_nonneg π, sq_nonneg ‖Complex.equivRealProdCLM.symm
     (realChart p.cylindricalEndLift ζ)‖]
+
+/-- On the part `ε s ≥ 2` of the end, the inverse square root of the cylindrical weight at the
+point `w = φ(ζ)` is at most `2 |w|`, since `|w| ≥ 1` there. -/
+theorem inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm (p : PSSPlane)
+    {ζ : ℝ × ℝ} (hζ : 2 ≤ p.endSign * ζ.1) :
+    (√(cylindricalWeight (realChart p.cylindricalEndLift ζ)))⁻¹ ≤
+      2 * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+  have hd1 : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift]
+    exact Real.one_le_exp (by nlinarith [Real.two_pi_pos])
+  linarith [inv_sqrt_cylindricalWeight_le (realChart p.cylindricalEndLift ζ)]
+
+/-- **The cylindrical weight on the end, from below.** On the part `ε s ≥ 0` of the end, the
+cylindrical weight times the Jacobian of the end lift is at least `2π²`: there `|w| ≥ 1`, and the
+area factor `4π² |w|² / (1 + |w|²)` of the conformal metric `ρ |dw|²` in the coordinates of the end
+increases to `4π²`. -/
+theorem two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift
+    (p : PSSPlane) {ζ : ℝ × ℝ} (hζ : 0 ≤ p.endSign * ζ.1) :
+    2 * π ^ 2 ≤ cylindricalWeight (realChart p.cylindricalEndLift ζ) *
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det := by
+  have hn : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift]
+    exact Real.one_le_exp (by positivity)
+  rw [det_fderiv_realChart_cylindricalEndLift, cylindricalWeight_apply, inv_mul_eq_div,
+    le_div_iff₀ (by positivity)]
+  set n := ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖
+  have h1 : 1 ≤ n ^ 2 := by nlinarith
+  nlinarith [mul_nonneg (sq_nonneg π) (sub_nonneg.2 h1)]
 
 /-! ### Comparing the weighted energy with the energies on a disc and on the end -/
 
@@ -260,6 +299,65 @@ open Floer Floer.PSSPlane ConformalSobolev ContinuousLinearMap
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {p : PSSPlane} {H : ℝ → V → ℝ}
 
+/-- The real derivative `(a, b) = dφ (1, 0)` of the end lift `φ` of a PSS plane at `ζ` satisfies
+`a² + b² = (2π |φ ζ|)²`, and `2π |φ ζ|` is positive. -/
+private theorem sq_add_sq_fderiv_realChart_cylindricalEndLift (p : PSSPlane) (ζ : ℝ × ℝ) :
+    (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 ^ 2 +
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 =
+      (2 * π * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖) ^ 2 ∧
+    0 < 2 * π * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+  constructor
+  · have hab : (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det =
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 ^ 2 +
+          (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 := by
+      rw [ContinuousLinearMap.det,
+        (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).det_eq_sq_add_sq,
+        ContinuousLinearMap.coe_coe]
+    rw [← hab, det_fderiv_realChart_cylindricalEndLift]
+  · have hne : Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ) ≠ 0 := by
+      rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
+      exact p.cylindricalEndLift_ne_zero _
+    exact mul_pos Real.two_pi_pos (norm_pos_iff.2 hne)
+
+/-- **The zeroth-order part of the linearized operator in end coordinates.** Let `u` solve the
+Floer equation for the perturbation of the PSS plane `p` at the point `w = φ(ζ)` of the end, with
+`ε s ≥ 2`, where `φ` is the end lift, and let each `H(t)` be `C²`. Then the zeroth-order part
+`C_end(ζ)` of the linearized operator of the end datum `H(t) dt` along `u ∘ φ`, with the
+structures `J ∘ φ`, is `a C(w) - b J C(w)`, where `C(w)` is the zeroth-order part in the coordinate
+of `ℂ`, `J = J(w, u w)` and `(a, b) = dφ (1, 0)`. -/
+theorem floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ∀ t, ContDiff ℝ 2 (H t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ p.endSign * ζ.1) (hu : DifferentiableAt ℝ u (realChart p.cylindricalEndLift ζ))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (realChart p.cylindricalEndLift ζ) (u (realChart p.cylindricalEndLift ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart p.cylindricalEndLift ζ) : ℝ × ℝ →ₗ[ℝ] V)) (v : V) :
+    ω.floerLinearizationCoeff
+        (fun ζ' y ↦ (J (realChart p.cylindricalEndLift ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun ζ' ↦ H ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ v =
+      (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 •
+          ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+            u (realChart p.cylindricalEndLift ζ) v -
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 •
+          J (realChart p.cylindricalEndLift ζ) (u (realChart p.cylindricalEndLift ζ))
+            (ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+              u (realChart p.cylindricalEndLift ζ) v) := by
+  -- On constant sections the two linearized operators are their zeroth-order parts, so the
+  -- end-coordinate identity `D_end = a D - b J D` becomes `C_end = (a - b J) C`.
+  have h := ω.floerLinearization_comp_realChart_cylindricalEndLift hH hHs (ξ := fun _ ↦ v) hζ hu
+    (differentiableAt_const v) hfl
+  have hc : (fun _ : ℝ × ℝ ↦ v) ∘ realChart p.cylindricalEndLift = fun _ ↦ v := rfl
+  rw [hc, floerLinearization_eq_add, floerLinearization_eq_add] at h
+  simpa only [fderiv_const_apply, FunLike.coe_zero, Pi.zero_apply, map_zero, zero_add,
+    Function.comp_apply] using h
+
 /-- **The zeroth-order part of the linearized operator on the end.** Let `u` solve the Floer
 equation for the perturbation of the PSS plane `p` at the point `w = φ(ζ)` of the end, with
 `ε s ≥ 2`, where `φ` is the end lift, and let each `H(t)` be `C²`. Then the zeroth-order part
@@ -286,39 +384,62 @@ theorem mul_norm_floerLinearizationCoeff_cylindricalEndLift_le (ω : SymplecticF
         ‖ω.floerLinearizationCoeff
           (fun ζ' y ↦ (J (realChart p.cylindricalEndLift ζ') y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun ζ' ↦ H ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ‖ := by
-  set w := realChart p.cylindricalEndLift ζ
-  set C := ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u w
-  set Ce := ω.floerLinearizationCoeff
-    (fun ζ' y ↦ (J (realChart p.cylindricalEndLift ζ') y).toLinearMap.toContinuousLinearMap)
-    (fun _ _ ↦ 0) (fun ζ' ↦ H ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ
-  set Jw := J w (u w)
-  set a := (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1
-  set b := (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2
-  set r := 2 * π * ‖Complex.equivRealProdCLM.symm w‖
-  -- On constant sections the two linearized operators are their zeroth-order parts, so the
-  -- end-coordinate identity `D_end = a D - b J D` becomes `C_end = (a - b J) C`.
-  have hid (v : V) : Ce v = a • C v - b • Jw (C v) := by
-    have h := ω.floerLinearization_comp_realChart_cylindricalEndLift hH hHs (ξ := fun _ ↦ v) hζ hu
-      (differentiableAt_const v) hfl
-    have hc : (fun _ : ℝ × ℝ ↦ v) ∘ realChart p.cylindricalEndLift = fun _ ↦ v := rfl
-    rw [hc, floerLinearization_eq_add, floerLinearization_eq_add] at h
-    simpa only [fderiv_const_apply, FunLike.coe_zero, Pi.zero_apply, map_zero, zero_add,
-      Function.comp_apply] using h
-  -- The Jacobian of the end lift is `a² + b² = (2π |w|)²`.
-  have hdet : a ^ 2 + b ^ 2 = r ^ 2 := by
-    have hab : (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det = a ^ 2 + b ^ 2 := by
-      rw [ContinuousLinearMap.det,
-        (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).det_eq_sq_add_sq,
-        ContinuousLinearMap.coe_coe]
-    rw [← hab, det_fderiv_realChart_cylindricalEndLift]
-  have hr : 0 < r := by
-    have hne : Complex.equivRealProdCLM.symm w ≠ 0 := by
-      rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
-      exact p.cylindricalEndLift_ne_zero _
-    exact mul_pos Real.two_pi_pos (norm_pos_iff.2 hne)
-  exact Jw.mul_opNorm_le_of_eq_smul_sub_smul hid hdet hr
+  -- The end coefficient is `(a - b J) C`, and `a² + b²` is `(2π |w|)²`.
+  obtain ⟨hdet, hr⟩ := sq_add_sq_fderiv_realChart_cylindricalEndLift p ζ
+  exact (J _ _).mul_opNorm_le_of_eq_smul_sub_smul
+    (ω.floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply hH hHs hζ hu hfl) hdet hr
+
+/-- **The zeroth-order parts of two PSS-plane perturbations on the end.** Let `u` solve the Floer
+equations for the perturbations of the PSS plane `p` given by two period-one Hamiltonians `H` and
+`H'`, with each `H(t)` and `H'(t)` of class `C²`, for the same structures `J` at the point
+`w = φ(ζ)` of the end, with `ε s ≥ 2`. Then the difference of the zeroth-order parts `C(w)` and
+`C'(w)` of the linearized operators in the coordinate of `ℂ` is controlled by the difference of the
+zeroth-order parts `C_end(ζ)` and `C'_end(ζ)` of the linearized operators of the end data
+`H(t) dt` and `H'(t) dt` along `u ∘ φ`, with the factor `2π |w|` of the end lift:
+`2π |w| ‖C(w) - C'(w)‖ ≤ (1 + ‖J(w, u w)‖) ‖C_end(ζ) - C'_end(ζ)‖`. -/
+theorem mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_cylindricalEndLift_le
+    (ω : SymplecticForm V) {H' : ℝ → V → ℝ} (hH : Periodic H 1) (hH' : Periodic H' 1)
+    (hHs : ∀ t, ContDiff ℝ 2 (H t)) (hHs' : ∀ t, ContDiff ℝ 2 (H' t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ p.endSign * ζ.1) (hu : DifferentiableAt ℝ u (realChart p.cylindricalEndLift ζ))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (realChart p.cylindricalEndLift ζ) (u (realChart p.cylindricalEndLift ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart p.cylindricalEndLift ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hfl' : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (realChart p.cylindricalEndLift ζ) (u (realChart p.cylindricalEndLift ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart p.cylindricalEndLift ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    2 * π * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ *
+        ‖ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+            u (realChart p.cylindricalEndLift ζ) -
+          ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I)
+            u (realChart p.cylindricalEndLift ζ)‖ ≤
+      (1 + ‖(J (realChart p.cylindricalEndLift ζ)
+          (u (realChart p.cylindricalEndLift ζ))).toLinearMap.toContinuousLinearMap‖) *
+        ‖ω.floerLinearizationCoeff
+            (fun ζ' y ↦ (J (realChart p.cylindricalEndLift ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ H ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ -
+          ω.floerLinearizationCoeff
+            (fun ζ' y ↦ (J (realChart p.cylindricalEndLift ζ') y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ H' ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ‖ := by
+  -- The end coefficients are `(a - b J) C` and `(a - b J) C'`, hence so is their difference; and
+  -- `a² + b²` is `(2π |w|)²`.
+  obtain ⟨hdet, hr⟩ := sq_add_sq_fderiv_realChart_cylindricalEndLift p ζ
+  refine (J _ _).mul_opNorm_le_of_eq_smul_sub_smul (fun v ↦ ?_) hdet hr
+  rw [sub_apply,
+    ω.floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply hH hHs hζ hu hfl v,
+    ω.floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply hH' hHs' hζ hu hfl' v,
+    sub_apply, map_sub, smul_sub, smul_sub]
+  abel
 
 /-- **The coefficient field on conformal jets on the end.** Let `u` solve the Floer equation for
 the perturbation of the PSS plane `p` at the point `w = φ(ζ)` of the end, with `ε s ≥ 2`, for a
@@ -346,18 +467,85 @@ theorem norm_floerConformalJetCoeff_cylindricalEndLift_le (ω : SymplecticForm V
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
       (realChart p.cylindricalEndLift ζ)‖ ≤ 1 + B + (1 + B) * B / π := by
   -- The zeroth-order part `C(w)` is at most `(1 + B) B / (2π d)` with `d = |w| ≥ 1`, and the
-  -- inverse square root of the weight is at most `1 + d ≤ 2 d`.
-  have hd1 : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
-    rw [norm_symm_realChart_cylindricalEndLift]
-    exact Real.one_le_exp (by nlinarith [Real.two_pi_pos])
-  have hρd := inv_sqrt_cylindricalWeight_le (realChart p.cylindricalEndLift ζ)
+  -- inverse square root of the weight is at most `2 d`.
   refine (ω.norm_floerConformalJetCoeff_le_of_norm_floerJetCoeff_comp_le
     (ρ := PSSPlane.cylindricalWeight) (by simp only [hJz]) hB
     (ω.mul_norm_floerLinearizationCoeff_cylindricalEndLift_le hH hHs hζ hu hfl) ?_
     (inv_nonneg.2 pi_pos.le)).trans_eq (by ring)
-  calc _ ≤ 1 + ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := hρd
-    _ ≤ 2 * ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by linarith
-    _ = _ := by field_simp
+  exact (p.inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm hζ).trans_eq
+    (by field_simp)
+
+/-- **Two PSS-plane perturbations on the end.** Let `(J, H)` and `(J', H')` be the data of the PSS
+plane `p` for two period-one Hamiltonians `H` and `H'`, with each `H(t)` and `H'(t)` of class `C²`,
+at the point `w = φ(ζ)` of the end, with `ε s ≥ 2`, and with the same structures
+`J(w, ·) = J'(w, ·) = J_q(t)` there. If `u` solves both Floer equations at `w`, the coefficient
+fields on the conformal jets of the cylindrical weight of the two linearized operators differ at
+`w` by at most `(1 + ‖J_q(t)(u w)‖) / π` times the difference of the zeroth-order parts `C_end`
+of the linearized operators of the end data `H(t) dt` and `H'(t) dt` along `u ∘ φ`, with the
+structures `J_q(t)`. -/
+theorem mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_cylindricalEndLift_le
+    (ω : SymplecticForm V) {H' : ℝ → V → ℝ} (hH : Periodic H 1) (hH' : Periodic H' 1)
+    (hHs : ∀ t, ContDiff ℝ 2 (H t)) (hHs' : ∀ t, ContDiff ℝ 2 (H' t))
+    {J J' : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
+    {u : ℝ × ℝ → V} {ζ : ℝ × ℝ} (hζ : 2 ≤ p.endSign * ζ.1)
+    (hJz : J (realChart p.cylindricalEndLift ζ) = Jq ζ.2)
+    (hJz' : J' (realChart p.cylindricalEndLift ζ) = Jq ζ.2)
+    (hu : DifferentiableAt ℝ u (realChart p.cylindricalEndLift ζ))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (realChart p.cylindricalEndLift ζ) (u (realChart p.cylindricalEndLift ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart p.cylindricalEndLift ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hfl' : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J' (realChart p.cylindricalEndLift ζ) (u (realChart p.cylindricalEndLift ζ)))
+      (ω.perturbedFDeriv
+        (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart p.cylindricalEndLift ζ) : ℝ × ℝ →ₗ[ℝ] V)) :
+    π * ‖ω.floerConformalJetCoeff PSSPlane.cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart p.cylindricalEndLift ζ) -
+      ω.floerConformalJetCoeff PSSPlane.cylindricalWeight
+        (fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ p.perturbation H' (Complex.equivRealProdCLM.symm z) x Complex.I) u
+        (realChart p.cylindricalEndLift ζ)‖ ≤
+      (1 + ‖(Jq ζ.2 (u (realChart p.cylindricalEndLift ζ))).toLinearMap.toContinuousLinearMap‖) *
+        ‖ω.floerLinearizationCoeff (fun ζ' y ↦ (Jq ζ'.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ H ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ -
+          ω.floerLinearizationCoeff (fun ζ' y ↦ (Jq ζ'.2 y).toLinearMap.toContinuousLinearMap)
+            (fun _ _ ↦ 0) (fun ζ' ↦ H' ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ‖ := by
+  set w := realChart p.cylindricalEndLift ζ
+  -- Both sets of data are read with the structures `J`, as `J' w = J w`.
+  have hJJ' : J' w = J w := hJz'.trans hJz.symm
+  rw [ω.floerConformalJetCoeff_congr_data _ u
+      (J := fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap)
+      (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (by simp only [hJJ']) rfl rfl]
+  rw [hJJ'] at hfl'
+  -- The end coefficients are read with the structures `J ∘ φ`, which are `J_q(t)` at `ζ`.
+  have hCe (G : ℝ → V → ℝ) :
+      ω.floerLinearizationCoeff
+          (fun ζ' y ↦ (J (realChart p.cylindricalEndLift ζ') y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun ζ' ↦ G ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ =
+        ω.floerLinearizationCoeff (fun ζ' y ↦ (Jq ζ'.2 y).toLinearMap.toContinuousLinearMap)
+          (fun _ _ ↦ 0) (fun ζ' ↦ G ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ :=
+    ω.floerLinearizationCoeff_congr_data _ (funext fun y ↦ congrArg
+      (fun J₀ : V → AlmostComplexStructure V ↦ (J₀ y).toLinearMap.toContinuousLinearMap) hJz)
+      rfl rfl
+  rw [← hCe H, ← hCe H', ← hJz]
+  -- On conformal jets only the zeroth-order parts differ, scaled by `ρ^(-1/2) ≤ 1 + |w| ≤ 2 |w|`.
+  have hρ := p.inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm hζ
+  refine le_trans ?_
+    (ω.mul_norm_floerLinearizationCoeff_sub_floerLinearizationCoeff_cylindricalEndLift_le hH hH'
+      hHs hHs' hζ hu hfl hfl')
+  calc π * ‖_‖ ≤ π * ((√(PSSPlane.cylindricalWeight w))⁻¹ * _) := by
+        gcongr
+        exact ω.norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_le _ _ _ _ _ _ _ _
+    _ ≤ π * (2 * ‖Complex.equivRealProdCLM.symm w‖ * _) := by gcongr
+    _ = _ := by ring
 
 /-- **The linearized operator of a PSS plane is bounded on `W^{1,2}`.** Let `H` be a jointly `C²`
 period-one Hamiltonian, let `u` be `C¹` on the plane, and let the almost complex structures

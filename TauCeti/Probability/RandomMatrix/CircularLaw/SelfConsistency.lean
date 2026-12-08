@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.ResolventTransform.WeakConvergence
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
@@ -242,32 +246,18 @@ theorem tendsto_mul_shiftedSingularValueResolventIm (r : ℝ) :
   field_simp [hη.ne']
   linear_combination -shiftedSingularValueResolventIm_mul_sub r hη.le
 
-/-- Probability laws whose resolvent transforms on the positive imaginary axis converge to
-purely imaginary values obeying the shifted equation have a weak limit. The hypothesis is
-given in residual form, and the normalized solution at infinity supplies tightness. -/
-theorem exists_tendsto_of_tendsto_resolventTransform_im_mul_sub (r : ℝ)
+/-- Probability laws whose resolvent transforms converge at each point `iη`, `η > 0`, of the
+imaginary axis to `i` times the shifted singular-value solution have a weak limit, whose transform
+on the positive imaginary axis is this solution. The normalized solution at infinity supplies
+tightness. -/
+theorem exists_tendsto_of_tendsto_resolventTransform_mul_I (r : ℝ)
     (μs : ℕ → ProbabilityMeasure ℝ)
-    (hre : ∀ η : ℝ, 0 < η →
-      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).re)
-        atTop (𝓝 0))
-    (hres : ∀ η : ℝ, 0 < η →
-      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im *
-        ((η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im) ^ 2 + r ^ 2) -
-        (η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im)) atTop (𝓝 0)) :
+    (haxis : ∀ η : ℝ, 0 < η →
+      Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (η * Complex.I)) atTop
+        (𝓝 (shiftedSingularValueResolventIm r η * Complex.I))) :
     ∃ μ : ProbabilityMeasure ℝ, Tendsto μs atTop (𝓝 μ) ∧ ∀ η : ℝ, 0 < η →
       resolventTransform (μ : Measure ℝ) (η * Complex.I) =
         shiftedSingularValueResolventIm r η * Complex.I := by
-  have haxis (η : ℝ) (hη : 0 < η) :
-      Tendsto (fun i ↦ resolventTransform (μs i : Measure ℝ) (η * Complex.I)) atTop
-        (𝓝 ((shiftedSingularValueResolventIm r η : ℂ) * Complex.I)) := by
-    have hpos i : 0 ≤ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im :=
-      (im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) (by simpa using hη)).le
-    have him := tendsto_nhds_shiftedSingularValueResolventIm_of_tendsto_mul_sub r hη
-      (.of_forall hpos) (hres η hη)
-    have hre' := Complex.continuous_ofReal.continuousAt.tendsto.comp (hre η hη)
-    have him' := Complex.continuous_ofReal.continuousAt.tendsto.comp him
-    simpa only [Function.comp_apply, Complex.re_add_im, Complex.ofReal_zero, zero_add]
-      using hre'.add (him'.mul_const Complex.I)
   let p (η : ℝ) : ℂ := (η : ℂ) * Complex.I
   have hp (η : ℝ) : (p η).im = η := by simp [p]
   let D := p '' Ioi (1 : ℝ)
@@ -298,6 +288,31 @@ theorem exists_tendsto_of_tendsto_resolventTransform_im_mul_sub (r : ℝ)
   exact ⟨μ, hμ, fun η hη ↦ tendsto_nhds_unique
     (ProbabilityMeasure.tendsto_resolventTransform_of_tendsto hμ (by simpa using hη.ne'))
     (haxis η hη)⟩
+
+/-- Probability laws whose resolvent transforms on the positive imaginary axis converge to
+purely imaginary values obeying the shifted equation have a weak limit. The hypothesis is
+given in residual form, and the normalized solution at infinity supplies tightness. -/
+theorem exists_tendsto_of_tendsto_resolventTransform_im_mul_sub (r : ℝ)
+    (μs : ℕ → ProbabilityMeasure ℝ)
+    (hre : ∀ η : ℝ, 0 < η →
+      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).re)
+        atTop (𝓝 0))
+    (hres : ∀ η : ℝ, 0 < η →
+      Tendsto (fun i ↦ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im *
+        ((η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im) ^ 2 + r ^ 2) -
+        (η + (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im)) atTop (𝓝 0)) :
+    ∃ μ : ProbabilityMeasure ℝ, Tendsto μs atTop (𝓝 μ) ∧ ∀ η : ℝ, 0 < η →
+      resolventTransform (μ : Measure ℝ) (η * Complex.I) =
+        shiftedSingularValueResolventIm r η * Complex.I := by
+  refine exists_tendsto_of_tendsto_resolventTransform_mul_I r μs fun η hη ↦ ?_
+  have hpos i : 0 ≤ (resolventTransform (μs i : Measure ℝ) (η * Complex.I)).im :=
+    (im_resolventTransform_pos (IsProbabilityMeasure.ne_zero _) (by simpa using hη)).le
+  have him := tendsto_nhds_shiftedSingularValueResolventIm_of_tendsto_mul_sub r hη
+    (.of_forall hpos) (hres η hη)
+  have hre' := Complex.continuous_ofReal.continuousAt.tendsto.comp (hre η hη)
+  have him' := Complex.continuous_ofReal.continuousAt.tendsto.comp him
+  simpa only [Function.comp_apply, Complex.re_add_im, Complex.ofReal_zero, zero_add]
+    using hre'.add (him'.mul_const Complex.I)
 
 private theorem sqrt_sub_le_shiftedSingularValueResolventIm (r : ℝ) {η : ℝ} (hη : 0 ≤ η) :
     √(1 - r ^ 2) - η ≤ shiftedSingularValueResolventIm r η := by
@@ -352,5 +367,72 @@ theorem tendsto_shiftedSingularValueResolventIm_nhdsGT_zero (r : ℝ) :
   have hhi := shiftedSingularValueResolventIm_le_sqrt_add r hη'.le hb''.2.le
   rw [Real.dist_eq, abs_lt]
   constructor <;> linarith
+
+/-- The imaginary-axis solution is continuous in the height, including at zero. -/
+theorem continuous_shiftedSingularValueResolventIm (r : ℝ) :
+    Continuous (shiftedSingularValueResolventIm r) := by
+  refine continuous_iff_continuousAt.2 fun t ↦ ?_
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · rw [ContinuousAt, shiftedSingularValueResolventIm_of_nonpos r ht.le]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Iio_mem_nhds ht] with s hs
+    exact (shiftedSingularValueResolventIm_of_nonpos r hs.le).symm
+  · refine continuousAt_iff_continuous_left'_right'.2 ⟨?_, ?_⟩
+    · rw [ContinuousWithinAt, shiftedSingularValueResolventIm_zero]
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with s hs
+      exact (shiftedSingularValueResolventIm_of_nonpos r (le_of_lt hs)).symm
+    · simpa only [ContinuousWithinAt, shiftedSingularValueResolventIm_zero] using
+        tendsto_shiftedSingularValueResolventIm_nhdsGT_zero r
+  · let u := shiftedSingularValueResolventIm r
+    apply tendsto_nhds_shiftedSingularValueResolventIm_of_tendsto_mul_sub r ht
+      (.of_forall (shiftedSingularValueResolventIm_nonneg r))
+    have hzero : Tendsto (fun s : ℝ ↦ t - s) (𝓝 t) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 t)).const_sub t
+    have hbounded : IsBoundedUnder (· ≤ ·) (𝓝 t) (norm ∘ fun s ↦ u s * (t + s + 2 * u s) - 1) := by
+      refine isBoundedUnder_of_eventually_le (a := 2 * t + 4) ?_
+      filter_upwards [Ioo_mem_nhds ht (lt_add_one t)] with s hs
+      have hu₀ := shiftedSingularValueResolventIm_nonneg r s
+      have hu₁ := shiftedSingularValueResolventIm_le_one r s
+      have hsum : 0 ≤ t + s + 2 * u s := by linarith [hs.1]
+      have hprod := mul_le_of_le_one_left hsum hu₁
+      simp only [Function.comp_apply, Real.norm_eq_abs, abs_le]
+      constructor <;> linarith [hs.2, mul_nonneg hu₀ hsum]
+    refine (hzero.zero_mul_isBoundedUnder_le hbounded).congr' ?_
+    filter_upwards [Ioi_mem_nhds ht] with s hs
+    linear_combination -(shiftedSingularValueResolventIm_mul_eq r (le_of_lt hs))
+
+/-- The imaginary-axis solution is differentiable at each positive height. -/
+theorem differentiableAt_shiftedSingularValueResolventIm (r : ℝ) {t : ℝ} (ht : 0 < t) :
+    DifferentiableAt ℝ (shiftedSingularValueResolventIm r) t := by
+  let u := shiftedSingularValueResolventIm r
+  -- The map `s ↦ s - s / (s² + r²)` is a local left inverse to `t ↦ t + u t`.
+  let g (s : ℝ) := s + u s
+  let x := g t
+  have hd : 1 < x ^ 2 + r ^ 2 := by
+    by_contra! h
+    have hm := shiftedSingularValueResolventIm_mul_eq r ht.le
+    have hle := mul_le_of_le_one_right (shiftedSingularValueResolventIm_nonneg r t) h
+    dsimp [x, g, u] at hle
+    linarith
+  have hsq : HasDerivAt (fun s : ℝ ↦ s ^ 2 + r ^ 2) (2 * x) x := by
+    have hp : HasDerivAt (fun s : ℝ ↦ s ^ 2) (2 * x) x := by simpa using hasDerivAt_pow 2 x
+    exact hp.add_const (r ^ 2)
+  have hderiv : HasDerivAt (fun s : ℝ ↦ s - s / (s ^ 2 + r ^ 2))
+      (1 - (x ^ 2 + r ^ 2 - x * (2 * x)) / (x ^ 2 + r ^ 2) ^ 2) x := by
+    simpa using (hasDerivAt_id' x).fun_sub
+      ((hasDerivAt_id' x).fun_div hsq (zero_lt_one.trans hd).ne')
+  have hpos : 0 < 1 - (x ^ 2 + r ^ 2 - x * (2 * x)) / (x ^ 2 + r ^ 2) ^ 2 := by
+    apply sub_pos.mpr ((div_lt_one (by positivity)).2 ?_)
+    nlinarith [mul_pos (sub_pos.mpr hd) (zero_lt_one.trans hd), sq_nonneg x]
+  have hg : ContinuousAt g t :=
+    continuousAt_id.add (continuous_shiftedSingularValueResolventIm r).continuousAt
+  have hg' := hderiv.of_local_left_inverse hg hpos.ne' (by
+    filter_upwards [Ioi_mem_nhds ht] with s hs
+    have heq : u s = (s + u s) / ((s + u s) ^ 2 + r ^ 2) :=
+      shiftedSingularValueResolventIm_eq_div r (le_of_lt hs)
+    dsimp only [g]
+    rw [← heq, add_sub_cancel_right])
+  simpa [g, id] using hg'.differentiableAt.sub differentiableAt_id
 
 end TauCeti

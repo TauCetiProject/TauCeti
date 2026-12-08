@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Basic
 import TauCeti.NumberTheory.LocalField.InertiaDegree
+import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # The absolute ramification index of a mixed-characteristic local field
@@ -33,6 +34,8 @@ The definition is confined to mixed characteristic by requiring an algebra struc
 
 ## Main results
 
+* `TauCeti.FinitePadicExtension.continuousSMul`: scalar multiplication by `ℚ_[p]` on a finite
+  extension is continuous.
 * `TauCeti.FinitePadicExtension.charZero`: a finite extension of `ℚ_[p]` has characteristic zero.
 * `TauCeti.absoluteRamificationIndex_pos`: the absolute ramification index is positive.
 * `TauCeti.absoluteRamificationIndex_eq_natCastValuation`: the absolute ramification index is
@@ -91,6 +94,13 @@ instance ofInstances (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
   toModuleFinite := inferInstance
   toValuativeExtension := inferInstance
 
+/-- Scalar multiplication by `ℚ_[p]` on a finite extension `K` is continuous, since the algebra
+map is. -/
+instance continuousSMul (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p] :
+    ContinuousSMul ℚ_[p] K :=
+  continuousSMul_of_algebraMap ℚ_[p] K (continuous_algebraMap_of_valuativeExtension ℚ_[p] K)
+
 /-- A finite extension of `ℚ_[p]` has characteristic zero. This is not an instance: `p` is not
 determined by `CharZero K`. -/
 theorem charZero (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
@@ -104,6 +114,13 @@ instance neZero_natCast (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace
     NeZero (p : K) :=
   have := charZero K p
   ⟨Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero⟩
+
+/-- A natural number not divisible by `p` is a unit in a finite extension of `ℚ_[p]`. -/
+theorem isUnit_natCast_of_not_dvd {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]
+    {n : ℕ} (hpn : ¬ p ∣ n) : IsUnit (n : K) :=
+  have := charZero K p
+  (Nat.cast_ne_zero.mpr (by rintro rfl; exact hpn (dvd_zero p)) : (n : K) ≠ 0).isUnit
 
 end FinitePadicExtension
 
@@ -127,6 +144,12 @@ ideal. -/
 theorem absoluteRamificationIndex_lt_sub_one_mul_of_lt {j : ℕ}
     (h : absoluteRamificationIndex K p < j) : absoluteRamificationIndex K p < (p - 1) * j :=
   h.trans_le <| Nat.le_mul_of_pos_left _ (Nat.sub_pos_of_lt (Fact.out : p.Prime).one_lt)
+
+/-- The depth `e + 1` satisfies the bound `e < (p - 1) * (e + 1)`, so it lies beyond the
+convergence threshold of the `p`-adic exponential and logarithm. -/
+theorem absoluteRamificationIndex_lt_sub_one_mul_succ :
+    absoluteRamificationIndex K p < (p - 1) * (absoluteRamificationIndex K p + 1) :=
+  absoluteRamificationIndex_lt_sub_one_mul_of_lt (Nat.lt_succ_self _)
 
 /-- In a finite extension `K/ℚ_[p]`, the normalized valuation of a nonzero natural number is the
 absolute ramification index times its `p`-adic valuation. -/
