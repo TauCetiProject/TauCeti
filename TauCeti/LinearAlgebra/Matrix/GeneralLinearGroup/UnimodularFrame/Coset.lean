@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Basic
-import TauCeti.Data.Matrix.Basic
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -46,14 +46,17 @@ theorem mem_range_map_of_unimodularFrames (hf : Function.Injective f)
     {A B : Matrix n k R} (hA : A ∈ unimodularFrames R n k) (hB : B ∈ unimodularFrames R n k)
     {g : GL k S} (h : A.map f * (g : Matrix k k S) = B.map f) :
     g ∈ (GeneralLinearGroup.map (n := k) f).range := by
+  -- a change of basis `c` from `P` to `Q` is recovered by a left inverse `N` of `P`
+  have recover {P Q : Matrix n k R} {N : Matrix k n R} (hN : N * P = 1) {c : Matrix k k S}
+      (hc : P.map f * c = Q.map f) : (N * Q).map f = c := by
+    rw [Matrix.map_mul, ← hc, ← Matrix.mul_assoc, N.map_mul_map_eq_one f hN, Matrix.one_mul]
   obtain ⟨L, hL⟩ := hA
   obtain ⟨M, hM⟩ := hB
-  have hg : (L * B).map f = (g : Matrix k k S) := by
-    rw [Matrix.map_mul, ← h, ← Matrix.mul_assoc, L.map_mul_map_eq_one f hL, Matrix.one_mul]
   have hinv : B.map f * ((g⁻¹ : GL k S) : Matrix k k S) = A.map f := by
-    rw [← h, Matrix.mul_assoc, g.mul_inv, Matrix.mul_one]
-  have hg' : (M * A).map f = ((g⁻¹ : GL k S) : Matrix k k S) := by
-    rw [Matrix.map_mul, ← hinv, ← Matrix.mul_assoc, M.map_mul_map_eq_one f hM, Matrix.one_mul]
+    rw [← h]
+    simp [Matrix.mul_assoc]
+  have hg := recover hL h
+  have hg' := recover hM hinv
   exact (GeneralLinearGroup.mem_range_map_iff_of_injective hf).2
     ⟨fun i j ↦ ⟨(L * B) i j, congrFun₂ hg i j⟩, fun i j ↦ ⟨(M * A) i j, congrFun₂ hg' i j⟩⟩
 
@@ -68,11 +71,11 @@ theorem exists_mem_unimodularFrames_mul_eq_map_iff_mk_eq_mk (hf : Function.Injec
   constructor
   · rintro ⟨B, hB, hB'⟩
     refine mem_range_map_of_unimodularFrames hf hA hB (g := g⁻¹ * g') ?_
-    rw [← hg, Units.val_mul, ← Matrix.mul_assoc, Matrix.mul_assoc X]
-    rw [g.mul_inv, Matrix.mul_one, hB']
+    rw [← hg, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel_left, hB']
   · rintro ⟨u, hu⟩
+    have hgu : g * GeneralLinearGroup.map f u = g' := by rw [hu, mul_inv_cancel_left]
     refine ⟨A * (u : Matrix k k R), mul_units_mem_unimodularFrames hA u, ?_⟩
-    rw [Matrix.map_mul, ← GeneralLinearGroup.val_map_apply, ← hg, Matrix.mul_assoc]
-    rw [← Units.val_mul, hu, mul_inv_cancel_left]
+    rw [← hgu, Units.val_mul, ← Matrix.mul_assoc, hg, Matrix.map_mul]
+    exact congrArg _ (GeneralLinearGroup.val_map_apply f u).symm
 
 end TauCeti

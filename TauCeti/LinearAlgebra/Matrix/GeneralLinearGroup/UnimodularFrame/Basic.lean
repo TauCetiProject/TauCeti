@@ -81,8 +81,7 @@ theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
     A * (u : Matrix k k R) ∈ unimodularFrames R n k := by
   obtain ⟨B, hB⟩ := hA
   exact ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB, Matrix.one_mul, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one]⟩
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB, Matrix.one_mul, Units.inv_mul]⟩
 
 variable [DecidableEq n]
 

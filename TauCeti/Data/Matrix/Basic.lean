@@ -19,8 +19,6 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv` and `Subring.m
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
-* `Matrix.map_mul_map_eq_one`: a left inverse of a rectangular matrix stays one after an entrywise
-  ring homomorphism.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
 * `Matrix.mul_eq_of_map_fst_of_map_snd`: a product of matrices over `A × B` is determined by its
@@ -61,12 +59,6 @@ theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAs
     (A - c • (1 : Matrix n n B)).map φ = A.map φ - φ c • (1 : Matrix n n C) := by
   ext i j
   by_cases h : i = j <;> simp [h]
-
-/-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
-theorem map_mul_map_eq_one {m n R S : Type*} [Fintype m] [DecidableEq n] [NonAssocSemiring R]
-    [NonAssocSemiring S] (B : Matrix n m R) {A : Matrix m n R} (f : R →+* S)
-    (h : B * A = 1) : B.map f * A.map f = 1 := by
-  rw [← Matrix.map_mul, h, Matrix.map_one f (map_zero f) (map_one f)]
 
 /-! ### Matrices over a product -/
 

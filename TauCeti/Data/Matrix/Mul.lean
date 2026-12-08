@@ -88,6 +88,7 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
+* `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
 * `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
@@ -365,20 +366,26 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
 
+omit [Fintype n] in
+/-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
+theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [FunLike F R S] [RingHomClass F R S] [Fintype m] (B : Matrix n m R) {A : Matrix m n R}
+    (f : F) (h : B * A = 1) : B.map f * A.map f = 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero f) (map_one f)]
+
 /-- If `U * V = 1` over a commutative semiring, then the entrywise images of the transposes
 multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/
 theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [CommSemiring R]
     [Semiring S] (f : R →+* S) {U V : Matrix n n R} (h : U * V = 1) :
-    Vᵀ.map f * Uᵀ.map f = 1 := by
-  rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
-    Matrix.map_one _ (map_zero f) (map_one f)]
+    Vᵀ.map f * Uᵀ.map f = 1 :=
+  Vᵀ.map_mul_map_eq_one f (by rw [← transpose_mul, h, transpose_one])
 
 /-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
 cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/
 theorem map_mulVec_map_mulVec_of_mul_eq_one {R S F m : Type*} [NonAssocSemiring R]
     [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
     {B : Matrix n m R} (hBA : B * A = 1) (z : n → S) : B.map f *ᵥ (A.map f *ᵥ z) = z := by
-  rw [mulVec_mulVec, ← Matrix.map_mul, hBA, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
+  rw [mulVec_mulVec, B.map_mul_map_eq_one f hBA, one_mulVec]
 
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/
