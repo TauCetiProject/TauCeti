@@ -245,7 +245,7 @@ private theorem quotientCharacterEquiv_symm (χ : H.pontryaginAnnihilator) :
 private theorem quotientCharacterEquiv_symm_apply_mk (χ : H.pontryaginAnnihilator) (x : G) :
     (quotientCharacterEquiv H).symm χ (x : G ⧸ H) = χ.val x := by
   rw [quotientCharacterEquiv_symm]
-  exact ContinuousMonoidHom.quotientLift_mk (ContinuousMonoidHom.ofClass χ.val) H _ x
+  exact ContinuousMonoidHom.quotientLift_mk _ H _ x
 
 open Set Filter Topology in
 private theorem continuous_quotientCharacterEquiv_symm_of_compactLifts
@@ -257,10 +257,7 @@ private theorem continuous_quotientCharacterEquiv_symm_of_compactLifts
   intro χ
   apply ContinuousMap.tendsto_nhds_compactOpen.mpr
   intro K hK U hU hχ
-  -- Forgetting the homomorphism structure preserves evaluation of the lifted character.
-  change MapsTo (⇑(ContinuousMonoidHom.ofClass
-    ((quotientCharacterEquiv H).symm χ)).toContinuousMap) K U at hχ
-  rw [ContinuousMonoidHom.coe_toContinuousMap, ContinuousMonoidHom.coe_ofClass] at hχ
+  simp only [ContinuousMonoidHom.coe_toContinuousMap] at hχ
   obtain ⟨L, hL, hcover⟩ := hcompact K hK
   let ψ := (quotientCharacterEquiv H).symm χ
   let M := L ∩ χ.val ⁻¹' (ψ '' K)
