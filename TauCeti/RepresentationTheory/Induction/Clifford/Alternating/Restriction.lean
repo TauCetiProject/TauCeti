@@ -236,7 +236,9 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
       apply LinearMap.ext
       intro x
       simp only [LinearMap.comp_apply]
-      simp [A, σ, FDRep.forget₂_ρ]
+      simp only [LinearEquiv.coe_coe, LinearEquiv.refl_apply, FDRep.forget₂_ρ]
+      dsimp only [A, σ]
+      rw [FDRep.of_ρ']
   let e₀ := ((indFDRepForgetEquiv A).trans
     (eA.ind (alternatingGroup α).subtype)).res (alternatingGroup α).subtype
   let e₁ := (Representation.indCoindEquiv σ).res (alternatingGroup α).subtype
@@ -252,11 +254,12 @@ theorem nonempty_iso_res_indFDRep_ofLinearCharacter_alternatingGroup
         (indFDRep A)).ρ).comp (alternatingGroup α).subtype := by
     rw [← FDRep.forget₂_ρ X]
     simp [X, Rep.res, FDRep.forget₂_ρ]
+    rfl
   let iX : X ≅ FDRep.ofShrink (σ.prod τ) :=
     e.toLinearEquiv.toFDRepIso fun g x ↦ by
-      simpa only [hX, Representation.Equiv.toLinearEquiv_apply,
-        Representation.Equiv.coe_toIntertwiningMap] using
-        Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
+      rw [hX, Representation.Equiv.toLinearEquiv_apply,
+        Representation.Equiv.coe_toIntertwiningMap]
+      exact Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
   let iA : FDRep.ofShrink σ ≅ A :=
     (FDRep.ofShrinkEquiv σ).toLinearEquiv.toFDRepIso fun g x ↦ by
       simpa only [A, FDRep.of_ρ', Representation.Equiv.toLinearEquiv_apply,
