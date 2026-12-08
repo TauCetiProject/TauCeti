@@ -31,6 +31,8 @@ nodes, as formulas for `|p(c)|`, `|p'(x i)|` and `|p'(x i) q(x i)|`, and bounds 
 the distances to the nodes.
 For the nodes `Q ^ i`, `0 ≤ i < n`, in a commutative ring it computes `p(0)` and `p'(1)`, the
 values that give the order of `GL_n` over a field with `Q` elements.
+For nodes `v 0, …, v n` symmetric about `0` the nodal polynomial is even or odd according to the
+parity of the number `n + 1` of nodes.
 Mapping coefficients along a ring homomorphism maps the nodes of nodal and Lagrange basis
 polynomials, so interpolation at real nodes can be computed over `ℂ`. Over a field the
 interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z` satisfies
@@ -90,6 +92,8 @@ interpolant `q` of the Cauchy kernel `x ↦ (x - z)⁻¹` at nodes other than `z
 * `Lagrange.eval_nodal_range_pow_at_zero` and `Lagrange.eval_derivative_nodal_range_pow_at_one`:
   for `p = ∏_{0 ≤ i < n} (X - Q ^ i)`, `p(0) = (-1) ^ n Q ^ binom(n, 2)`, and for `n = m + 1`,
   `p'(1) = (-1) ^ m ∏_{0 ≤ i < m} (Q ^ (i + 1) - 1)`.
+* `Lagrange.eval_neg_nodal_range_of_symm`: for nodes `v 0, …, v n` symmetric about `0`
+  (`v (n - j) = -v j`), `p(-c) = (-1) ^ (n + 1) p(c)`.
 * `Lagrange.sum_aeval_basis_mul_algebraMap_eval` and `Lagrange.sum_aeval_basis_mul_algebraMap_pow`:
   evaluating the Lagrange interpolation identity at an element `t` of a `K`-algebra `A`, and its
   monomial specialization `∑ i ∈ s, aeval t (basis s x i) * algebraMap K A (x i) ^ j = t ^ j`
@@ -404,6 +408,25 @@ theorem eval_derivative_nodal_range_pow_at_one (Q : R) (n : ℕ) :
     _ = _ := by rw [prod_mul_distrib, prod_const, card_range]
 
 end PowNodes
+
+section Symmetric
+
+variable {R : Type*} [CommRing R]
+
+/-- For nodes `v 0, …, v n` symmetric about `0`, that is `v (n - j) = -v j`, the nodal polynomial
+`p = ∏_{0 ≤ j ≤ n} (X - v j)` satisfies `p(-c) = (-1) ^ (n + 1) p(c)`: it is even when the number
+`n + 1` of nodes is even and odd when it is odd. -/
+theorem eval_neg_nodal_range_of_symm {n : ℕ} {v : ℕ → R} (hv : ∀ j ≤ n, v (n - j) = -v j)
+    (c : R) :
+    (nodal (range (n + 1)) v).eval (-c) = (-1) ^ (n + 1) * (nodal (range (n + 1)) v).eval c := by
+  have hreflect : ∏ j ∈ range (n + 1), (c - v (n - j)) = ∏ j ∈ range (n + 1), (c - v j) := by
+    simpa using prod_range_reflect (fun j ↦ c - v j) (n + 1)
+  have hneg := prod_neg (s := range (n + 1)) fun j ↦ c - v (n - j)
+  rw [card_range] at hneg
+  rw [eval_nodal, eval_nodal, ← hreflect, ← hneg]
+  exact prod_congr rfl fun j hj ↦ by rw [hv j (Nat.lt_succ_iff.mp (mem_range.mp hj))]; ring
+
+end Symmetric
 
 section Map
 
