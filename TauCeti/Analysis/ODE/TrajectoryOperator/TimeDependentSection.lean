@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.TrajectoryOperator.Section
+public import TauCeti.Analysis.ODE.TrajectoryOperator
+public import TauCeti.Analysis.Sobolev.GraphStep.ZeroAtInfty
+public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Topology.MetricSpace.Equicontinuity
+public import TauCeti.Analysis.Calculus.ContDiff.UniformOn
 import TauCeti.Analysis.Calculus.FDeriv.BoundedContinuousFunction
-import TauCeti.Analysis.Calculus.MeanValue.Family
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
 # The trajectory section of a time-dependent vector field
@@ -21,9 +26,10 @@ reference path. The **time-dependent trajectory section**
 `ξ ↦ ξ' - (V s (γ + ξ) - V s γ)`, that is `ξ ↦ (s ↦ ξ' s - (V s (γ s + ξ s) - V s (γ s)))`,
 
 from `W^{1,p}(ℝ, F)` to `Lᵖ(ℝ, F)`, `1 ≤ p < ∞`, with `ξ` evaluated through its continuous
-representative `TauCeti.WeakDerivStep.toZeroAtInfty`. It generalizes the trajectory section
-`TauCeti.WeakDerivStep.trajectorySection` of an autonomous field, which it recovers for a field
-independent of time (`TauCeti.WeakDerivStep.timeDependentTrajectorySection_const`).
+representative `TauCeti.WeakDerivStep.toZeroAtInfty`. The trajectory section
+`TauCeti.WeakDerivStep.trajectorySection` of an autonomous field, in
+`TauCeti.Analysis.ODE.TrajectoryOperator.Section`, is its case of a field independent of time, and
+its level sets, linearization and regularity are read off from the results here.
 
 Time dependence is what appears as soon as the trajectory equation is not read in one fixed linear
 chart. Along a reference path on a manifold, the charts or frames that trivialize the tangent
@@ -34,48 +40,61 @@ perturbation `Y` supported in a finite time window, are time-dependent from the 
 the edges of the flow trees that define the Morse cup product.
 
 The field is assumed jointly continuous and Lipschitz in space with a constant `K` independent of
-time, so that `V s (γ s + ξ s) - V s (γ s)` is measurable and bounded by `K ‖ξ s‖`. The results
-parallel those for the autonomous section:
+time, so that `V s (γ s + ξ s) - V s (γ s)` is measurable and bounded by `K ‖ξ s‖`. The section is
+then Lipschitz with constant `1 + K`
+(`TauCeti.WeakDerivStep.lipschitzWith_timeDependentTrajectorySection`). The three main results are:
 
 * **Level sets are trajectories**
   (`TauCeti.WeakDerivStep.timeDependentTrajectorySection_eq_iff_isIntegralCurve`). For a `C¹`
   reference path `γ`, the section takes the value `V s (γ s) - γ' s` at `ξ` exactly when `γ + ξ`
   is an integral curve of `V`, in the sense of Mathlib's `IsIntegralCurve`, which allows time
   dependence. When `γ` is itself an integral curve, the zeros are the trajectories near `γ`
-  (`TauCeti.WeakDerivStep.timeDependentTrajectorySection_eq_zero_iff`).
+  (`TauCeti.WeakDerivStep.timeDependentTrajectorySection_eq_zero_iff`). Both directions rest on
+  the identification of the weak derivative of `ξ` with the classical derivative of its continuous
+  representative (`TauCeti.WeakDerivStep.forall_hasDerivAt_toZeroAtInfty_iff`).
 * **The linearization is the trajectory operator**
   (`TauCeti.WeakDerivStep.hasStrictFDerivAt_timeDependentTrajectorySection`). If each `V s` is
   differentiable on a set `S` with derivative `V' s`, the family `V'` is uniformly equicontinuous
   on `S` (one modulus of continuity serves at all times), and `γ + ξ₀` stays a fixed distance
   inside `S`, then the section is strictly differentiable at `ξ₀`, with derivative the trajectory
   operator `ξ ↦ ξ' - V' s (γ s + ξ₀ s) ξ` of `TauCeti.WeakDerivStep.trajectoryOperator`.
+  Pointwise, the mean value inequality on balls around `γ + ξ₀` bounds the remainder by the
+  oscillation of `V'` times `‖ξ₁ - ξ₂‖`; the uniform bound on the continuous representative by the
+  Sobolev norm keeps all nearby paths inside these balls.
 * **Higher regularity**
-  (`TauCeti.WeakDerivStep.contDiffAt_timeDependentTrajectorySection`). The derivatives are bundled
-  into one map `V' : F → (ℝ →ᵇ (F →L[ℝ] F))`, `V' x s` the derivative of `V s` at `x`, into bounded
-  continuous families with the sup norm. If `V'` is uniformly `C^n` on `S`
-  (`TauCeti.UniformContDiffOn`), the section is `C^{n+1}` at every `ξ₀` with `γ + ξ₀` a fixed
-  distance inside `S`. The coefficient `s ↦ -V' (γ s + ξ s) s` of its derivative at `ξ` is the
-  superposition `f ↦ V' ∘ f` along the bounded continuous path `f = γ + ξ`, followed by the
-  diagonal `BoundedContinuousFunction.diagCLM`, `Φ ↦ (s ↦ Φ s s)`; both depend `Cⁿ` on `ξ`
-  (`BoundedContinuousFunction.contDiffAt_of_forall_apply_eq`). The bundling expresses the
-  uniformity in time that the superposition needs.
+  (`TauCeti.WeakDerivStep.contDiffAt_timeDependentTrajectorySection`). Let `γ` be continuous with
+  bounded range, let each `V s` have derivative `V' x s` at every point `x` of a set `S`, with the
+  derivatives bundled into one map `V' : F → (ℝ →ᵇ (F →L[ℝ] F))` that is uniformly `Cⁿ` on `S`
+  (`TauCeti.UniformContDiffOn`), and let `γ + ξ₀` stay a fixed distance inside `S`. Then the
+  section is `C^{n+1}` at `ξ₀`. The derivatives are bundled into bounded continuous families, with
+  the sup norm, because their regularity must hold uniformly in time.
+
+Strict differentiability is what the implicit function theorem needs: when the trajectory operator
+is moreover Fredholm and surjective, a neighbourhood of `ξ₀` in the level set of the section
+through `ξ₀` is homeomorphic to an open subset of `ℝ^n`, `n` the index, by a chart
+(`TauCeti.levelSetChartModel`).
 
 ## Main declarations
 
+* `TauCeti.WeakDerivStep.trajectorySectionOfMemLp`: the section `ξ ↦ ξ' - (V s (γ + ξ) - V s γ)`
+  for any field whose difference along every Sobolev path lies in `Lᵖ`, with its pointwise formula;
+  the time-dependent section and the autonomous sections are built from it.
 * `TauCeti.WeakDerivStep.timeDependentTrajectorySection`: the section
   `ξ ↦ ξ' - (V s (γ + ξ) - V s γ)`, with its pointwise formula
   `TauCeti.WeakDerivStep.timeDependentTrajectorySection_apply_ae`.
-* `TauCeti.WeakDerivStep.timeDependentTrajectorySection_const`: for a field independent of time
-  it is the autonomous `TauCeti.WeakDerivStep.trajectorySection`.
+* `TauCeti.WeakDerivStep.timeDependentTrajectorySection_congr`: it does not depend on the Lipschitz
+  constant used to construct it.
 * `TauCeti.WeakDerivStep.lipschitzWith_timeDependentTrajectorySection`: it is `(1 + K)`-Lipschitz.
 * `TauCeti.WeakDerivStep.timeDependentTrajectorySection_eq_iff_isIntegralCurve` and
   `TauCeti.WeakDerivStep.timeDependentTrajectorySection_eq_zero_iff`: its level sets are
   trajectories.
+* `TauCeti.WeakDerivStep.norm_timeDependentTrajectorySection_sub_sub_le`: a pointwise bound on the
+  first-order remainder of `V` bounds the first-order remainder of the section.
 * `TauCeti.WeakDerivStep.hasStrictFDerivAt_timeDependentTrajectorySection`: its strict derivative
   is the trajectory operator with coefficient `-V' s (γ s + ξ₀ s)`.
 * `TauCeti.WeakDerivStep.contDiffAt_timeDependentTrajectorySection` and
   `TauCeti.WeakDerivStep.contDiff_timeDependentTrajectorySection`: it is `C^{n+1}` when the
-  bundled derivative is uniformly `C^n`.
+  bundled derivative is uniformly `Cⁿ`.
 
 ## References
 
@@ -98,13 +117,15 @@ open scoped BoundedContinuousFunction ENNReal NNReal Topology ZeroAtInfty
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {V : ℝ → F → F} {K : ℝ≥0} {γ : ℝ → F}
 
-/-- For a jointly continuous time-dependent field `V` which is `K`-Lipschitz in space at every
-time, the difference `t ↦ V t (γ t + ξ t) - V t (γ t)` along a Sobolev path `ξ`, evaluated through
-its continuous representative, lies in `Lᵖ`. -/
-theorem memLp_apply_add_toZeroAtInfty_sub (hp : p ≠ ∞) (hV : ∀ t, LipschitzWith K (V t))
-    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
-    (ξ : WeakDerivStep volume ⊤ p
-      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+/-- For a jointly continuous time-dependent field `V` such that every `V t` is `K`-Lipschitz on a
+set `s` containing the paths `γ` and `γ + ξ`, the difference `t ↦ V t (γ t + ξ t) - V t (γ t)`
+along the Sobolev path `ξ`, evaluated through its continuous representative, lies in `Lᵖ`. -/
+theorem memLp_apply_add_toZeroAtInfty_sub_of_lipschitzOnWith (hp : p ≠ ∞)
+    (hVc : Continuous (Function.uncurry V)) {s : Set F} (hV : ∀ t, LipschitzOnWith K (V t) s)
+    (hγ : AEStronglyMeasurable γ volume)
+    {ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    (h₀ : ∀ t, γ t ∈ s) (h₁ : ∀ t, γ t + toZeroAtInfty (F := F) hp ξ t ∈ s) :
     MemLp (fun t ↦ V t (γ t + toZeroAtInfty (F := F) hp ξ t) - V t (γ t)) p
       (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
   refine (Lp.memLp (prev _ ξ)).of_le_mul (c := K) ?_ ?_
@@ -113,7 +134,81 @@ theorem memLp_apply_add_toZeroAtInfty_sub (hp : p ≠ ∞) (hV : ∀ t, Lipschit
       (hVc.comp_aestronglyMeasurable (aestronglyMeasurable_id.prodMk hγ))).restrict
   · filter_upwards [ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty (F := F) hp ξ)] with t ht
     rw [ht, ← dist_eq_norm]
-    exact ((hV t).dist_le_mul _ _).trans_eq (by rw [dist_self_add_left])
+    exact ((hV t).dist_le_mul _ (h₁ t) _ (h₀ t)).trans_eq (by rw [dist_self_add_left])
+
+/-- For a jointly continuous time-dependent field `V` which is `K`-Lipschitz in space at every
+time, the difference `t ↦ V t (γ t + ξ t) - V t (γ t)` along a Sobolev path `ξ`, evaluated through
+its continuous representative, lies in `Lᵖ`. -/
+theorem memLp_apply_add_toZeroAtInfty_sub (hp : p ≠ ∞) (hV : ∀ t, LipschitzWith K (V t))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume)
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    MemLp (fun t ↦ V t (γ t + toZeroAtInfty (F := F) hp ξ t) - V t (γ t)) p
+      (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
+  memLp_apply_add_toZeroAtInfty_sub_of_lipschitzOnWith hp hVc
+    (fun t ↦ (hV t).lipschitzOnWith (s := univ)) hγ (fun _ ↦ mem_univ _) fun _ ↦ mem_univ _
+
+/-- The section `ξ ↦ ξ' - (V s (γ + ξ) - V s γ)` from `W^{1,p}(ℝ, F)` to `Lᵖ(ℝ, F)`, for any
+time-dependent field `V` and reference path `γ` for which `t ↦ V t (γ t + ξ t) - V t (γ t)` lies in
+`Lᵖ` for every Sobolev path `ξ`, evaluated through its continuous representative. The
+time-dependent trajectory section `TauCeti.WeakDerivStep.timeDependentTrajectorySection`, and the
+trajectory sections `TauCeti.WeakDerivStep.trajectorySection` of a Lipschitz field and
+`TauCeti.WeakDerivStep.boundedTrajectorySection` of a locally Lipschitz field around a bounded path,
+are all of this form. -/
+def trajectorySectionOfMemLp (V : ℝ → F → F) (γ : ℝ → F) (hp : p ≠ ∞)
+    (hV : ∀ ξ : WeakDerivStep volume ⊤ p
+        (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
+      MemLp (fun s ↦ V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) p
+        (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
+  (ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _ (weakFDerivL _ ξ) - (hV ξ).toLp _
+
+/-- `TauCeti.WeakDerivStep.trajectorySectionOfMemLp` is the weak derivative, evaluated on the unit
+vector, minus the class of `s ↦ V s (γ s + ξ s) - V s (γ s)` in `Lᵖ`. -/
+theorem trajectorySectionOfMemLp_def (hp : p ≠ ∞)
+    (hV : ∀ ξ : WeakDerivStep volume ⊤ p
+        (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
+      MemLp (fun s ↦ V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) p
+        (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    trajectorySectionOfMemLp V γ hp hV ξ =
+      (ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _ (weakFDerivL _ ξ) - (hV ξ).toLp _ :=
+  (rfl)
+
+/-- The pointwise formula for `TauCeti.WeakDerivStep.trajectorySectionOfMemLp`: almost everywhere,
+its value at `ξ` is `ξ' s - (V s (γ s + ξ s) - V s (γ s))`. -/
+theorem trajectorySectionOfMemLp_apply_ae (hp : p ≠ ∞)
+    (hV : ∀ ξ : WeakDerivStep volume ⊤ p
+        (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
+      MemLp (fun s ↦ V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) p
+        (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    trajectorySectionOfMemLp V γ hp hV ξ =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
+      weakFDeriv _ ξ s 1 - (V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) := by
+  rw [trajectorySectionOfMemLp]
+  filter_upwards [Lp.coeFn_sub ((ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _
+      (weakFDerivL _ ξ)) ((hV ξ).toLp _),
+    (ContinuousLinearMap.apply ℝ F (1 : ℝ)).coeFn_compLpL (weakFDerivL _ ξ),
+    (hV ξ).coeFn_toLp] with s hs hd hN
+  rw [hs, Pi.sub_apply, hd, hN, weakFDerivL_apply, ContinuousLinearMap.apply_apply]
+
+/-- `TauCeti.WeakDerivStep.trajectorySectionOfMemLp` vanishes at the reference path. -/
+@[simp]
+theorem trajectorySectionOfMemLp_zero (hp : p ≠ ∞)
+    (hV : ∀ ξ : WeakDerivStep volume ⊤ p
+        (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))),
+      MemLp (fun s ↦ V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) p
+        (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) :
+    trajectorySectionOfMemLp V γ hp hV 0 = 0 := by
+  rw [trajectorySectionOfMemLp, map_zero, map_zero, zero_sub, neg_eq_zero]
+  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+  filter_upwards [(hV 0).coeFn_toLp] with s hs
+  rw [hs]
+  simp
 
 /-- **The time-dependent trajectory section** `ξ ↦ ξ' - (V s (γ + ξ) - V s γ)` of a jointly
 continuous field `V`, Lipschitz in space uniformly in time, around a reference path `γ`, from
@@ -125,8 +220,27 @@ def timeDependentTrajectorySection (V : ℝ → F → F) (γ : ℝ → F) (hV : 
     (ξ : WeakDerivStep volume ⊤ p
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
     Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
-  (ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _ (weakFDerivL _ ξ) -
-    (memLp_apply_add_toZeroAtInfty_sub hp hV hVc hγ ξ).toLp _
+  trajectorySectionOfMemLp V γ hp (memLp_apply_add_toZeroAtInfty_sub hp hV hVc hγ) ξ
+
+/-- The time-dependent trajectory section is the weak derivative, evaluated on the unit vector,
+minus the class of `s ↦ V s (γ s + ξ s) - V s (γ s)` in `Lᵖ`. -/
+theorem timeDependentTrajectorySection_def (hV : ∀ t, LipschitzWith K (V t))
+    (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume) (hp : p ≠ ∞)
+    (ξ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
+    timeDependentTrajectorySection V γ hV hVc hγ hp ξ =
+      (ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _ (weakFDerivL _ ξ) -
+        (memLp_apply_add_toZeroAtInfty_sub hp hV hVc hγ ξ).toLp _ :=
+  (rfl)
+
+/-- The time-dependent trajectory section does not depend on the Lipschitz constant of `V` used to
+construct it: sections built from two Lipschitz witnesses for the same field agree. -/
+theorem timeDependentTrajectorySection_congr {K₁ K₂ : ℝ≥0} (hV₁ : ∀ t, LipschitzWith K₁ (V t))
+    (hV₂ : ∀ t, LipschitzWith K₂ (V t)) (hVc : Continuous (Function.uncurry V))
+    (hγ : AEStronglyMeasurable γ volume) (hp : p ≠ ∞) :
+    timeDependentTrajectorySection V γ hV₁ hVc hγ hp =
+      timeDependentTrajectorySection V γ hV₂ hVc hγ hp :=
+  (rfl)
 
 /-- The pointwise formula for the time-dependent trajectory section: almost everywhere, its value
 at `ξ` is `ξ' s - (V s (γ s + ξ s) - V s (γ s))`. -/
@@ -136,36 +250,15 @@ theorem timeDependentTrajectorySection_apply_ae (hV : ∀ t, LipschitzWith K (V 
       (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))) :
     timeDependentTrajectorySection V γ hV hVc hγ hp ξ
       =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)] fun s ↦
-        weakFDeriv _ ξ s 1 - (V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) := by
-  rw [timeDependentTrajectorySection]
-  filter_upwards [Lp.coeFn_sub ((ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _
-      (weakFDerivL _ ξ)) ((memLp_apply_add_toZeroAtInfty_sub hp hV hVc hγ ξ).toLp _),
-    (ContinuousLinearMap.apply ℝ F (1 : ℝ)).coeFn_compLpL (weakFDerivL _ ξ),
-    (memLp_apply_add_toZeroAtInfty_sub hp hV hVc hγ ξ).coeFn_toLp] with s hs hd hN
-  rw [hs, Pi.sub_apply, hd, hN, weakFDerivL_apply, ContinuousLinearMap.apply_apply]
+        weakFDeriv _ ξ s 1 - (V s (γ s + toZeroAtInfty (F := F) hp ξ s) - V s (γ s)) :=
+  trajectorySectionOfMemLp_apply_ae hp _ ξ
 
 /-- The time-dependent trajectory section vanishes at the reference path. -/
 @[simp]
 theorem timeDependentTrajectorySection_zero (hV : ∀ t, LipschitzWith K (V t))
     (hVc : Continuous (Function.uncurry V)) (hγ : AEStronglyMeasurable γ volume) (hp : p ≠ ∞) :
-    timeDependentTrajectorySection V γ hV hVc hγ hp 0 = 0 := by
-  rw [timeDependentTrajectorySection, map_zero, map_zero, zero_sub, neg_eq_zero]
-  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
-  filter_upwards [(memLp_apply_add_toZeroAtInfty_sub hp hV hVc hγ 0).coeFn_toLp] with s hs
-  rw [hs]
-  simp
-
-/-- For a field independent of time, the time-dependent trajectory section is the autonomous
-trajectory section `TauCeti.WeakDerivStep.trajectorySection`. -/
-@[simp]
-theorem timeDependentTrajectorySection_const {V : F → F} (hV : LipschitzWith K V)
-    (hVc : Continuous (Function.uncurry fun _ : ℝ ↦ V)) (hγ : AEStronglyMeasurable γ volume)
-    (hp : p ≠ ∞) :
-    timeDependentTrajectorySection (fun _ ↦ V) γ (fun _ ↦ hV) hVc hγ hp =
-      trajectorySection V γ hV hγ hp := by
-  ext1 ξ
-  rw [trajectorySection_def]
-  rfl
+    timeDependentTrajectorySection V γ hV hVc hγ hp 0 = 0 :=
+  trajectorySectionOfMemLp_zero hp _
 
 /-- The time-dependent trajectory section is Lipschitz with constant `1 + K`: the derivative part
 is `1`-Lipschitz for the graph norm and the field part is `K`-Lipschitz. -/
@@ -179,23 +272,7 @@ theorem lipschitzWith_timeDependentTrajectorySection (hV : ∀ t, LipschitzWith 
       timeDependentTrajectorySection V γ hV hVc hγ hp ξ₂ =
       (ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _ (weakFDerivL _ (ξ₁ - ξ₂)) -
         ((hm ξ₁).toLp _ - (hm ξ₂).toLp _) := by
-    refine Lp.ext ?_
-    filter_upwards [Lp.coeFn_sub (timeDependentTrajectorySection V γ hV hVc hγ hp ξ₁)
-        (timeDependentTrajectorySection V γ hV hVc hγ hp ξ₂),
-      Lp.coeFn_sub ((ContinuousLinearMap.apply ℝ F (1 : ℝ)).compLpL p _
-        (weakFDerivL _ (ξ₁ - ξ₂))) ((hm ξ₁).toLp _ - (hm ξ₂).toLp _),
-      Lp.coeFn_sub ((hm ξ₁).toLp _) ((hm ξ₂).toLp _),
-      (ContinuousLinearMap.apply ℝ F (1 : ℝ)).coeFn_compLpL (weakFDerivL _ (ξ₁ - ξ₂)),
-      Lp.coeFn_sub (weakFDeriv _ ξ₁) (weakFDeriv _ ξ₂),
-      timeDependentTrajectorySection_apply_ae hV hVc hγ hp ξ₁,
-      timeDependentTrajectorySection_apply_ae hV hVc hγ hp ξ₂,
-      (hm ξ₁).coeFn_toLp, (hm ξ₂).coeFn_toLp] with t h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈ h₉
-    have hw : weakFDeriv _ (ξ₁ - ξ₂) = weakFDeriv _ ξ₁ - weakFDeriv _ ξ₂ := by
-      simp only [← weakFDerivL_apply, map_sub]
-    simp only [Pi.sub_apply] at h₁ h₂ h₃ h₅
-    simp only [h₁, h₂, h₃, h₄, h₆, h₇, h₈, h₉]
-    simp only [weakFDerivL_apply, hw, h₅, ContinuousLinearMap.apply_apply,
-      sub_apply]
+    rw [timeDependentTrajectorySection_def, timeDependentTrajectorySection_def, map_sub, map_sub]
     abel
   rw [NNReal.coe_add, NNReal.coe_one, add_mul, dist_eq_norm, dist_eq_norm, hS]
   refine norm_sub_le_of_le ?_ ?_
@@ -210,10 +287,8 @@ theorem lipschitzWith_timeDependentTrajectorySection (hV : ∀ t, LipschitzWith 
     filter_upwards [Lp.coeFn_sub ((hm ξ₁).toLp _) ((hm ξ₂).toLp _), (hm ξ₁).coeFn_toLp,
       (hm ξ₂).coeFn_toLp, ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty (F := F) hp (ξ₁ - ξ₂))]
       with s hs h₁ h₂ hd
-    have hz : toZeroAtInfty (F := F) hp (ξ₁ - ξ₂) =
-        toZeroAtInfty (F := F) hp ξ₁ - toZeroAtInfty (F := F) hp ξ₂ := map_sub _ _ _
-    simp only [hs, Pi.sub_apply, h₁, h₂, hd, hz, sub_sub_sub_cancel_right,
-      sub_apply]
+    simp only [hs, Pi.sub_apply, h₁, h₂, hd, map_sub (toZeroAtInfty (F := F) hp),
+      sub_sub_sub_cancel_right, sub_apply]
     exact ((hV s).norm_sub_le _ _).trans_eq (by rw [add_sub_add_left_eq_sub])
 
 /-- The time-dependent trajectory section is continuous. -/
@@ -305,9 +380,22 @@ private theorem norm_apply_sub_sub_le_of_norm_sub_lt {s : Set F} {V' : ℝ → F
     (h₂ : ‖a₂ - a₀‖ < r) :
     ‖V t (γ t + a₁ t) - V t (γ t + a₂ t) - V' t (γ t + a₀ t) (a₁ t - a₂ t)‖ ≤
       c * ‖a₁ t - a₂ t‖ := by
-  have h := hη t _ r hr hs _ (add_apply_mem_ball_add_apply h₁ t) _
-    (add_apply_mem_ball_add_apply h₂ t)
+  have h := hη t _ r hr hs _ (ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply h₁ t) _
+    (ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply h₂ t)
   rwa [add_sub_add_left_eq_sub] at h
+
+/-- Paths close to `ξ₀` in `W^{1,p}` have continuous representatives uniformly close to that of
+`ξ₀`. -/
+theorem norm_toZeroAtInfty_sub_lt (hp : p ≠ ∞)
+    {ξ ξ₀ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    {r : ℝ} (h : ‖ξ - ξ₀‖ < r / 2) :
+    ‖toZeroAtInfty (F := F) hp ξ - toZeroAtInfty (F := F) hp ξ₀‖ < r := by
+  have h2 : √2 < 2 := (Real.sqrt_lt' two_pos).2 (by norm_num)
+  rw [← map_sub]
+  calc ‖toZeroAtInfty (F := F) hp (ξ - ξ₀)‖ ≤ √2 * ‖ξ - ξ₀‖ :=
+        norm_toZeroAtInfty_le_sqrt_two_mul_norm hp _
+    _ < r := by nlinarith [norm_nonneg (ξ - ξ₀), Real.sqrt_nonneg 2]
 
 /-- The first-order remainder `S ξ₁ - S ξ₂ - D (ξ₁ - ξ₂)` of the time-dependent trajectory section
 `S`, for the trajectory operator `D` with coefficient `-V' t (γ t + ξ₀ t)`, is pointwise minus the
@@ -327,10 +415,6 @@ theorem timeDependentTrajectorySection_sub_sub_trajectoryOperator_ae
             V t (γ t + toZeroAtInfty (F := F) hp ξ₂ t) -
             V' t (γ t + toZeroAtInfty (F := F) hp ξ₀ t)
               (toZeroAtInfty (F := F) hp ξ₁ t - toZeroAtInfty (F := F) hp ξ₂ t)) := by
-  have hw : weakFDeriv _ (ξ₁ - ξ₂) = weakFDeriv _ ξ₁ - weakFDeriv _ ξ₂ := by
-    simp only [← weakFDerivL_apply, map_sub]
-  have hz : toZeroAtInfty (F := F) hp (ξ₁ - ξ₂) =
-      toZeroAtInfty (F := F) hp ξ₁ - toZeroAtInfty (F := F) hp ξ₂ := map_sub _ _ _
   filter_upwards [Lp.coeFn_sub (timeDependentTrajectorySection V γ hV hVc hγ hp ξ₁ -
       timeDependentTrajectorySection V γ hV hVc hγ hp ξ₂) (trajectoryOperator AL (ξ₁ - ξ₂)),
     Lp.coeFn_sub (timeDependentTrajectorySection V γ hV hVc hγ hp ξ₁)
@@ -341,8 +425,9 @@ theorem timeDependentTrajectorySection_sub_sub_trajectoryOperator_ae
     ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty (F := F) hp (ξ₁ - ξ₂)), hAL]
     with t h₀ h₁ h₂ h₃ h₄ h₅ h₆ h₇
   simp only [Pi.sub_apply] at h₀ h₁ h₅
-  simp only [h₀, h₁, h₂, h₃, h₄, hw, h₅, h₆, h₇, hz, sub_apply,
-    sub_apply, neg_apply]
+  simp only [← weakFDerivL_apply, map_sub (weakFDerivL _)] at h₄
+  simp only [h₀, h₁, h₂, h₃, h₄, weakFDerivL_apply, h₅, h₆, h₇,
+    map_sub (toZeroAtInfty (F := F) hp), sub_apply, neg_apply]
   abel
 
 /-- A pointwise bound by `c` on the first-order remainder of `V t` along the continuous
@@ -363,8 +448,6 @@ theorem norm_timeDependentTrajectorySection_sub_sub_le (hV : ∀ t, LipschitzWit
     ‖timeDependentTrajectorySection V γ hV hVc hγ hp ξ₁ -
       timeDependentTrajectorySection V γ hV hVc hγ hp ξ₂ - trajectoryOperator AL (ξ₁ - ξ₂)‖ ≤
         c * ‖ξ₁ - ξ₂‖ := by
-  have hz : toZeroAtInfty (F := F) hp (ξ₁ - ξ₂) =
-      toZeroAtInfty (F := F) hp ξ₁ - toZeroAtInfty (F := F) hp ξ₂ := map_sub _ _ _
   rw [← norm_neg]
   refine (Lp.norm_le_mul_norm_of_ae_le_mul (g := prev _ (ξ₁ - ξ₂)) ?_).trans
     (mul_le_mul_of_nonneg_left (norm_prev_le _ _) hc)
@@ -373,7 +456,7 @@ theorem norm_timeDependentTrajectorySection_sub_sub_le (hV : ∀ t, LipschitzWit
     timeDependentTrajectorySection_sub_sub_trajectoryOperator_ae hV hVc hγ hp
       (ξ₁ := ξ₁) (ξ₂ := ξ₂) hAL,
     ae_restrict_of_ae (prev_ae_eq_toZeroAtInfty (F := F) hp (ξ₁ - ξ₂))] with t hn hs hp'
-  simp only [hn, Pi.neg_apply, hs, neg_neg, hp', hz, sub_apply]
+  simp only [hn, Pi.neg_apply, hs, neg_neg, hp', map_sub (toZeroAtInfty (F := F) hp), sub_apply]
   exact h t
 
 /-- **The linearization of the time-dependent trajectory section is the trajectory operator.**
@@ -413,13 +496,39 @@ theorem hasStrictFDerivAt_timeDependentTrajectorySection (hV : ∀ t, LipschitzW
 
 /-! ### Higher regularity -/
 
+/-- For a continuous reference path `γ` with bounded range, `ξ ↦ γ + ξ` is a smooth map from
+`W^{1,p}(ℝ, F)` into bounded continuous paths: the sum of a constant and the Sobolev embedding. -/
+private theorem exists_contDiff_add_toZeroAtInfty (hγ : Continuous γ)
+    (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) :
+    ∃ ι : WeakDerivStep volume ⊤ p
+        (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)))) → ℝ →ᵇ F,
+      ContDiff ℝ ω ι ∧ ∀ ξ t, ι ξ t = γ t + toZeroAtInfty (F := F) hp ξ t := by
+  obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
+  exact ⟨fun ξ ↦ BoundedContinuousFunction.ofNormedAddCommGroup γ hγ C
+      (fun t ↦ hC _ (mem_range_self t)) + ZeroAtInftyContinuousMap.toBCFₗᵢ ℝ (toZeroAtInfty hp ξ),
+    contDiff_const.add ((ZeroAtInftyContinuousMap.toBCFₗᵢ ℝ).toContinuousLinearMap.comp
+      (toZeroAtInfty (F := F) hp)).contDiff, fun ξ t ↦ by simp⟩
+
+/-- Around a path `δ / 4`-close to `ξ₀` in `W^{1,p}`, balls of radius `δ / 2` lie in the balls of
+radius `δ` around `γ + ξ₀`. -/
+private theorem ball_add_toZeroAtInfty_subset (hp : p ≠ ∞)
+    {ξ ξ₀ : WeakDerivStep volume ⊤ p
+      (ContinuousLinearMap.id ℝ (Lp F p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))))}
+    {δ : ℝ} (hξ : ξ ∈ ball ξ₀ (δ / 4)) (t : ℝ) :
+    ball (γ t + toZeroAtInfty (F := F) hp ξ t) (δ / 2) ⊆
+      ball (γ t + toZeroAtInfty (F := F) hp ξ₀ t) δ := by
+  have hz := norm_toZeroAtInfty_sub_lt hp (r := δ / 2) (ξ := ξ) (ξ₀ := ξ₀)
+    (by rw [← dist_eq_norm]; linarith [mem_ball.1 hξ])
+  refine ball_subset_ball' ?_
+  linarith [mem_ball.1 (ZeroAtInftyContinuousMap.add_apply_mem_ball_add_apply (γ := γ) hz t)]
+
 /-- **The time-dependent trajectory section is `C^{n+1}`.** Let `γ` be a continuous reference path
 with bounded range, and let the derivatives of the maps `V t` be bundled into bounded continuous
 families `V' : F → (ℝ →ᵇ (F →L[ℝ] F))`: each `V t` has derivative `V' x t` at every point `x` of a
 set `s`. If `V'` is uniformly `C^n` on `s` (`TauCeti.UniformContDiffOn`) and `γ + ξ₀` stays at
-distance at least `δ > 0` from the complement of `s`, then the section is `C^{n+1}` at `ξ₀`.
-
-Near `ξ₀` the derivative at `ξ` is the trajectory operator with coefficient `-V' (γ t + ξ t) t`. -/
+distance at least `δ > 0` from the complement of `s`, then the section is `C^{n+1}` at `ξ₀`. The
+derivative at each nearby `ξ` is given by
+`TauCeti.WeakDerivStep.hasStrictFDerivAt_timeDependentTrajectorySection`. -/
 theorem contDiffAt_timeDependentTrajectorySection (hV : ∀ t, LipschitzWith K (V t))
     (hVc : Continuous (Function.uncurry V)) (hγ : Continuous γ)
     (hb : Bornology.IsBounded (range γ)) (hp : p ≠ ∞) {s : Set F} {n : ℕ}

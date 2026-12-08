@@ -37,7 +37,8 @@ once.
 * `TauCeti.UniformContDiffOn.mono` and `TauCeti.UniformContDiffOn.of_le`: shrinking the set and
   lowering the order. `TauCeti.UniformContDiffOn.congr`: the predicate depends only on the values
   of the function on a neighborhood of the set.
-* `TauCeti.UniformContDiffOn.neg`: negation preserves the predicate.
+* `TauCeti.UniformContDiffOn.neg` and `TauCeti.UniformContDiffOn.continuousLinearMap_comp`:
+  negation and postcomposition with a continuous linear map preserve the predicate.
 * `TauCeti.uniformContDiffOn_succ_iff_fderiv_of_isOpen`: on an open set, the derivative family is
   `fderiv`.
 * `ContDiffAt.exists_uniformContDiffOn_closedBall`: a function that is `C^n` at a point is
@@ -231,6 +232,36 @@ theorem UniformContDiffOn.neg {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
       fun x ↦ -G' x, fun x hx ↦ (hG' x hx).neg,
       ⟨C, fun x hx ↦ (norm_neg (G' x)).le.trans (hC x hx)⟩,
       uniformContDiffOn_neg_aux.{u, v, w} hG'n⟩
+
+private theorem uniformContDiffOn_continuousLinearMap_comp_aux {Y Z : Type (max u v)}
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] {G : X → Y}
+    (L : Y →L[𝕜] Z) {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
+    UniformContDiffOn 𝕜 n (fun x ↦ L (G x)) s := by
+  induction n generalizing Y Z with
+  | zero => exact L.uniformContinuous.comp_uniformContinuousOn h
+  | succ n ih =>
+    obtain ⟨hu, G', hG', ⟨C, hC⟩, hG'n⟩ := uniformContDiffOn_succ_iff.1 h
+    exact uniformContDiffOn_succ_iff.2 ⟨L.uniformContinuous.comp_uniformContinuousOn hu,
+      fun x ↦ L.comp (G' x), fun x hx ↦ L.hasFDerivAt.comp x (hG' x hx),
+      ⟨‖L‖ * C, fun x hx ↦ (L.opNorm_comp_le _).trans
+        (mul_le_mul_of_nonneg_left (hC x hx) (norm_nonneg _))⟩,
+      ih (ContinuousLinearMap.compL 𝕜 X Y Z L) hG'n⟩
+
+/-- A continuous linear map applied after a uniformly `C^n` function gives a uniformly `C^n`
+function. The two targets lie in the same universe. -/
+theorem UniformContDiffOn.continuousLinearMap_comp {Z : Type v} [NormedAddCommGroup Z]
+    [NormedSpace 𝕜 Z] (L : Y →L[𝕜] Z) {n : ℕ} (h : UniformContDiffOn 𝕜 n G s) :
+    UniformContDiffOn 𝕜 n (fun x ↦ L (G x)) s := by
+  cases n with
+  | zero => exact L.uniformContinuous.comp_uniformContinuousOn h
+  | succ n =>
+    obtain ⟨hu, G', hG', ⟨C, hC⟩, hG'n⟩ := uniformContDiffOn_succ_iff.1 h
+    exact uniformContDiffOn_succ_iff.2 ⟨L.uniformContinuous.comp_uniformContinuousOn hu,
+      fun x ↦ L.comp (G' x), fun x hx ↦ L.hasFDerivAt.comp x (hG' x hx),
+      ⟨‖L‖ * C, fun x hx ↦ (L.opNorm_comp_le _).trans
+        (mul_le_mul_of_nonneg_left (hC x hx) (norm_nonneg _))⟩,
+      uniformContDiffOn_continuousLinearMap_comp_aux.{u, v, w}
+        (ContinuousLinearMap.compL 𝕜 X Y Z L) hG'n⟩
 
 /-- **The derivative characterization of uniform regularity on an open set.** A function is
 uniformly `C^{n+1}` on an open set `s` if and only if it is differentiable and uniformly
