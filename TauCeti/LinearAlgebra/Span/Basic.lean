@@ -37,11 +37,12 @@ and a surjective semilinear map carries a spanning set to a spanning set
 (`Submodule.span_image_eq_top_of_surjective`).
 A family vanishing off the range of a map `e` spans the same submodule as its restriction along
 `e`. A property closed under `u + a • v` extends from a submodule `S` and a vector `x` to
-`S ⊔ (R ∙ x)`. The span of any countable set admits a spanning sequence indexed by `ℕ`
-(`Set.Countable.exists_span_range_eq_top`). When a generating set is closed under scalar
-multiplication, the additive subgroup underlying its span equals the additive subgroup it
-generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is injective, then
-`r ↦ r • x` identifies `R` with the line `R ∙ x`
+`S ⊔ (R ∙ x)`, and adjoining `x` or `y` to `S` gives the same submodule when `x - y ∈ S`
+(`Submodule.sup_span_singleton_eq_of_sub_mem`). The span of any countable set admits a spanning
+sequence indexed by `ℕ` (`Set.Countable.exists_span_range_eq_top`). When a generating set is
+closed under scalar multiplication, the additive subgroup underlying its span equals the additive
+subgroup it generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is
+injective, then `r ↦ r • x` identifies `R` with the line `R ∙ x`
 (`LinearEquiv.toSpanSingletonOfInjective`); for instance a non-zero-divisor `x` of a commutative
 ring identifies the ring with the principal ideal it generates. Dividing by such an `x` and then
 applying a ring homomorphism `σ` gives a `σ`-semilinear map `x R → R'`, `x a ↦ σ a`, whose values
@@ -117,6 +118,14 @@ theorem forall_mem_sup_span_singleton {R M : Type*} [Semiring R] [AddCommMonoid 
   obtain ⟨s, hs, _, ht, rfl⟩ := Submodule.mem_sup.mp hw
   obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp ht
   exact hlin s x a (hS s hs) hx
+
+/-- Adjoining `x` or `y` to a submodule `S` gives the same submodule when `x - y ∈ S`. -/
+theorem sup_span_singleton_eq_of_sub_mem {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {S : Submodule R M} {x y : M} (h : x - y ∈ S) : S ⊔ (R ∙ x) = S ⊔ (R ∙ y) := by
+  have key {a b : M} (hab : a - b ∈ S) : S ⊔ (R ∙ a) ≤ S ⊔ (R ∙ b) :=
+    sup_le le_sup_left <| (span_singleton_le_iff_mem _ _).2 <| sub_add_cancel a b ▸
+      add_mem (mem_sup_left hab) (mem_sup_right (mem_span_singleton_self b))
+  exact le_antisymm (key h) (key (neg_sub x y ▸ S.neg_mem h))
 
 /-- A vector outside the line `R ∙ v` is not cancelled by adding any multiple of `v`. -/
 theorem add_smul_ne_zero_of_notMem_span_singleton {R M : Type*} [Ring R] [AddCommGroup M]
