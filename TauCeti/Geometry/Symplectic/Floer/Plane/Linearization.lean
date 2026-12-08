@@ -196,6 +196,60 @@ theorem floerLinearization_comp_realChart_cylindricalEndLift (ω : SymplecticFor
     beta_reduce
     rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
+/-- **The zeroth-order part of the linearized operator on the end, off solutions.** Let `u` be
+differentiable at the point `φ(ζ)` of the end of the PSS plane `p`, with `ζ = (s, t)` and
+`ε s ≥ 2`, where `φ` is the end lift and `ε = p.endSign`, and let each `H(t)` be `C²` on `V`. Read
+in the end coordinates, the zeroth-order part of the linearized operator of the cylindrical datum
+`H(t) dt` along `u ∘ φ`, with the structures `J(φ(·), ·)`, is `a C - b J C - b (dJ(·)) F`, where
+`C` and `F` are the zeroth-order part of the linearized operator and the Floer operator in the
+coordinate of `ℂ` at `φ(ζ)`, `J = J(φ(ζ), u(φ(ζ)))`, `dJ` is the target derivative of
+`J(φ(ζ), ·)` and `(a, b) = dφ (1, 0)`. Where `u` solves the Floer equation, `F = 0`
+(`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply`). -/
+theorem floerLinearizationCoeff_comp_realChart_cylindricalEndLift_eq_sub (ω : SymplecticForm V)
+    {p : PSSPlane} {H : ℝ → V → ℝ} (hH : Periodic H 1) (hHs : ∀ t, ContDiff ℝ 2 (H t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ p.endSign * ζ.1) (hu : DifferentiableAt ℝ u (realChart p.cylindricalEndLift ζ)) :
+    ω.floerLinearizationCoeff
+        (fun ζ' y ↦ (J (realChart p.cylindricalEndLift ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun ζ' ↦ H ζ'.2) (u ∘ realChart p.cylindricalEndLift) ζ =
+      (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 •
+          ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+            u (realChart p.cylindricalEndLift ζ) -
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 •
+          ((J (realChart p.cylindricalEndLift ζ)
+              (u (realChart p.cylindricalEndLift ζ))).toLinearMap.toContinuousLinearMap.comp
+            (ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+              u (realChart p.cylindricalEndLift ζ))) -
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 •
+          (fderiv ℝ (fun y ↦
+              (J (realChart p.cylindricalEndLift ζ) y).toLinearMap.toContinuousLinearMap)
+            (u (realChart p.cylindricalEndLift ζ))).flip
+            (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+              u (realChart p.cylindricalEndLift ζ)) := by
+  set w := Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)
+  have hK (v : ℂ) := eventually_differentiableAt_perturbation (p := p) hHs w v
+    (u (realChart p.cylindricalEndLift ζ))
+  have hX (v : ℂ) := ω.differentiableAt_hamiltonianVectorField_pssPlanePerturbation (p := p) hHs
+    w v (u (realChart p.cylindricalEndLift ζ))
+  -- The zeroth-order part at `ζ` sees the pulled-back datum only at `ζ`, where it is the
+  -- cylindrical datum `H(t) dt`.
+  refine Eq.trans ?_ (ω.floerLinearizationCoeff_perturbationPullback_eq_sub
+    ((contDiff_realChart p.contDiff_cylindricalEndLift).differentiable one_ne_zero ζ)
+    (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)) hu (hK 1)
+    (hK Complex.I) (hX 1) (hX Complex.I))
+  refine ω.floerLinearizationCoeff_congr_data _ rfl ?_ ?_
+  · rw [perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal]
+  · rw [perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag p hH]
+    funext y
+    beta_reduce
+    rw [Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+
 /-- **The operator in end coordinates, pointwise.** Under the hypotheses of
 `floerLinearization_comp_realChart_cylindricalEndLift`, if moreover `‖J‖ ≤ B` at `φ(ζ)`, then the
 linearized operator read in end coordinates satisfies

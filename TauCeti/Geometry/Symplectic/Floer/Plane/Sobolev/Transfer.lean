@@ -148,6 +148,16 @@ theorem fderiv_realChart_positive_zero_one (ζ : ℝ × ℝ) :
     TauCeti.Complex.fderiv_realChart_apply (hasDerivAt_cylindricalEndLift_positive ζ)]
   simp [Complex.equivRealProdCLM_symm_apply, Complex.equivRealProdCLM_apply]
 
+/-- The derivative of the end lift `φ(s, t) = exp (2π (s + i t))` of the positive plane maps the
+unit longitudinal vector to `r (cos (2π t), sin (2π t))`, for the conformal scale `r` of `φ`. -/
+theorem fderiv_realChart_positive_one_zero (ζ : ℝ × ℝ) :
+    fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0) =
+      (endLiftScale ζ * Real.cos (2 * π * ζ.2), endLiftScale ζ * Real.sin (2 * π * ζ.2)) := by
+  rw [TauCeti.Complex.fderiv_realChart_apply (positive.hasDerivAt_cylindricalEndLift _),
+    endLiftScale_apply]
+  simp [cylindricalEndLift_def, Complex.equivRealProdCLM_symm_apply, Complex.exp_re,
+    Complex.exp_im, mul_assoc, mul_left_comm]
+
 /-- The squared conformal scale of the end lift is the squared norm of `dφ(ζ)(1, 0)`. -/
 theorem sq_endLiftScale_eq_sq_add_sq (ζ : ℝ × ℝ) :
     endLiftScale ζ ^ 2 =

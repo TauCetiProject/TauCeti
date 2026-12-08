@@ -789,6 +789,48 @@ theorem norm_le_two_mul_norm_transferCoeff_one {ρ : ℝ × ℝ → ℝ} {ζ : �
     rw [hc, norm_smul, Real.norm_eq_abs, abs_of_pos (by linarith)]
   nlinarith [norm_nonneg v.1, norm_nonneg c]
 
+/-- **The jet coefficient of the transfer with the cutoff `1` is onto** where `r √ρ(w) ≠ 0` at
+`w = φ(ζ)`, with conformal scale `r`: the value component is multiplied by `r √ρ(w)`, and the two
+derivative components are rotated by the unit tangent `(a, b) / r` of the chart, which the inverse
+rotation undoes. -/
+theorem surjective_transferCoeff_one {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ}
+    (hρ : Φ.scale ζ * √(ρ (Φ.chart ζ)) ≠ 0) :
+    Surjective (Φ.transferCoeff (V := V) ρ (fun _ ↦ 1) ζ) := by
+  set r := Φ.scale ζ with hr_def
+  set a := (fderiv ℝ Φ.chart ζ (1, 0)).1 with ha_def
+  set b := (fderiv ℝ Φ.chart ζ (1, 0)).2 with hb_def
+  have hab : (a / r) ^ 2 + (b / r) ^ 2 = 1 := by
+    rw [div_pow, div_pow, ← add_div, hr_def, Φ.sq_scale]
+    exact div_self (by rw [← Φ.sq_scale]; exact pow_ne_zero 2 (Φ.scale_pos ζ).ne')
+  intro v
+  refine ⟨((r * √(ρ (Φ.chart ζ)))⁻¹ • v.1, (a / r) • v.2.1 + (b / r) • v.2.2,
+    (a / r) • v.2.2 - (b / r) • v.2.1), ?_⟩
+  simp only [transferCoeff_apply, fderiv_const_apply, zero_apply, mul_zero, zero_smul, zero_add,
+    mul_one, one_mul, ← hr_def, ← ha_def, ← hb_def]
+  refine Prod.ext ?_ (Prod.ext ?_ ?_)
+  · rw [smul_smul, mul_inv_cancel₀ hρ, one_smul]
+  · linear_combination (norm := module) hab • v.2.1
+  · linear_combination (norm := module) hab • v.2.2
+
+/-- **Operators on jets through the transfer.** Where `r √ρ(w) ≥ 1` at `w = φ(ζ)`, with conformal
+scale `r`, an operator on jets has at most twice the norm of its composite with the jet coefficient
+of the transfer with the cutoff `1`, which is onto and loses at most a factor `2`
+(`TauCeti.ConformalBandChart.norm_le_two_mul_norm_transferCoeff_one`). -/
+theorem norm_le_two_mul_norm_comp_transferCoeff_one {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {ρ : ℝ × ℝ → ℝ} {ζ : ℝ × ℝ} (hρ : 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
+    (A : V × V × V →L[ℝ] W) :
+    ‖A‖ ≤ 2 * ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  obtain ⟨v', rfl⟩ := Φ.surjective_transferCoeff_one (zero_lt_one.trans_le hρ).ne' v
+  calc ‖A (Φ.transferCoeff ρ (fun _ ↦ 1) ζ v')‖
+      ≤ ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ * ‖v'‖ :=
+        (A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)).le_opNorm v'
+    _ ≤ ‖A.comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ)‖ *
+        (2 * ‖Φ.transferCoeff ρ (fun _ ↦ 1) ζ v'‖) := by
+        gcongr
+        exact Φ.norm_le_two_mul_norm_transferCoeff_one hρ v'
+    _ = _ := by ring
+
 /-- The jet coefficient of the transfer along a conformal band chart is continuous, for a `C¹`
 cutoff `β` such that `√ρ β` read in the chart is continuous. -/
 theorem continuous_transferCoeff {ρ β : ℝ × ℝ → ℝ} (hβ : ContDiff ℝ 1 β)
