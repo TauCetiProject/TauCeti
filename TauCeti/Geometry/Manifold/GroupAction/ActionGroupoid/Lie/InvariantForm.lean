@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
 public import TauCeti.Geometry.Manifold.Category.InvariantForm
 public import TauCeti.Geometry.Manifold.GroupAction.ActionGroupoid.Product
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.LinearAlgebra.Multilinear.AddVanishing
 
 /-!
@@ -83,10 +84,7 @@ private theorem mpullback_smul_apply (α : SmoothForm I X V k) (g : G) (x : X)
   rw [SmoothForm.mpullback_apply, SmoothForm.mpullback_apply]
   congr 1
   funext i
-  -- `mfderiv_fst` and `mfderiv_snd` give `ContinuousLinearMap.fst` and `snd` applied to `w i`,
-  -- which reduce by `rfl` to the components `(w i).1`, `(w i).2` used by `mfderiv_smul_apply`.
-  rw [mfderiv_smul_apply, map_add, mfderiv_fst, mfderiv_snd]
-  rfl
+  rw [mfderiv_smul_apply, map_add, mfderiv_fst_apply, mfderiv_snd_apply]
 
 /-- If the pullbacks of `α` along the projection `G × X → X` and along the action map agree, then
 every `g ∈ G` preserves `α`: pull both back along `y ↦ (g, y)`, whose composites with the
@@ -119,22 +117,20 @@ private theorem apply_eq_zero_of_mpullback_snd_eq {α : SmoothForm I X V k}
   have hw := congrArg (fun φ : SmoothForm (J.prod I) (G × X) V k ↦ φ.val (1, x) w) h
   rw [mpullback_smul_apply, mpullback_smul_eq_of_mpullback_snd_eq h,
     SmoothForm.mpullback_apply] at hw
-  -- Left translation by `1⁻¹` is the identity; the tangent spaces at `1⁻¹ * 1` and `1` are the
-  -- same model space, so the identity map closes the goal by `rfl`.
+  -- Left translation by `1⁻¹` is the identity.
   have hL (u : TangentSpace J (1 : G)) : mfderiv J J (fun g' : G ↦ (1 : G)⁻¹ * g') 1 u = u := by
     have hid : (fun g' : G ↦ (1 : G)⁻¹ * g') = id := funext fun g' ↦ by simp
     rw [hid, mfderiv_id]
-    rfl
-  -- The components of the test vectors; `ContinuousLinearMap.fst` and `snd` applied to a pair
-  -- reduce to its components by `rfl`.
+    exact ContinuousLinearMap.id_apply u
+  -- The components of the test vectors.
   have hfst (i : Fin k) : mfderiv (J.prod I) J Prod.fst ((1 : G), x) (w i) =
       (if i = j then ξ else 0 : TangentSpace J (1 : G)) := by
-    by_cases hi : i = j <;>
-      simp only [w, hi, ↓reduceIte, mfderiv_fst] <;> rfl
+    rw [mfderiv_fst_apply]
+    by_cases hi : i = j <;> simp only [w, hi, ↓reduceIte]
   have hsnd (i : Fin k) : mfderiv (J.prod I) I Prod.snd ((1 : G), x) (w i) =
       (if i = j then 0 else v i : TangentSpace I x) := by
-    by_cases hi : i = j <;>
-      simp only [w, hi, ↓reduceIte, mfderiv_snd] <;> rfl
+    rw [mfderiv_snd_apply]
+    by_cases hi : i = j <;> simp only [w, hi, ↓reduceIte]
   have h0 : fundamentalVectorField (I := J) (G := G) I (0 : TangentSpace J (1 : G)) x = 0 := by
     simp
   -- The pullback along the action map sees the arguments `v`, the pullback along the projection
@@ -204,7 +200,7 @@ theorem mpullback_objectDiffeomorph_mem_invariantForms_iff_forall_smul_and_apply
     ← SmoothForm.mpullback_mpullback _ _ e.contMDiff ContMDiffSMul.contMDiff_smul,
     ← mpullback_snd_eq_mpullback_smul_iff]
   -- Pullback along the diffeomorphism `e` is injective.
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  simpa using congrArg (SmoothForm.mpullback _ e.symm.contMDiff) h
+  exact (SmoothForm.mpullback_injective_of_rightInverse e.contMDiff e.symm.contMDiff
+    e.apply_symm_apply).eq_iff
 
 end TauCeti.ActionGroupoid
