@@ -31,7 +31,11 @@ namespace Matrix
 
 universe u
 
-variable {R : Type u} [Ring R] {n : ℕ}
+variable {R : Type u} {n : ℕ}
+
+section Zero
+
+variable [Zero R]
 
 /-- A matrix vanishes strictly below its `r`-th superdiagonal: its entries `M i j` with
 `j < i + r` are zero. This is the calculation behind
@@ -55,33 +59,37 @@ theorem VanishesBelow.zero (r : ℕ) :
   intro i j _
   rfl
 
-/-- Sums preserve the number of forced zero superdiagonals. -/
-theorem VanishesBelow.add {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M + N) := by
-  intro i j hij
-  simp [hM i j hij, hN i j hij]
-
-/-- Negation preserves the number of forced zero superdiagonals. -/
-theorem VanishesBelow.neg {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) : VanishesBelow r (-M) := by
-  intro i j hij
-  simp [hM i j hij]
-
-/-- Differences preserve the number of forced zero superdiagonals. -/
-theorem VanishesBelow.sub {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
-    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
-    VanishesBelow r (M - N) := by
-  simpa only [sub_eq_add_neg] using hM.add hN.neg
-
 /-- Vanishing below the `s`-th superdiagonal implies vanishing below the `r`-th for `r ≤ s`. -/
 theorem VanishesBelow.mono {r s : ℕ} {M : Matrix (Fin n) (Fin n) R}
     (hM : VanishesBelow s M) (hrs : r ≤ s) : VanishesBelow r M := by
   intro i j hij
   exact hM i j (by omega)
 
+end Zero
+
+/-- Sums preserve the number of forced zero superdiagonals. -/
+theorem VanishesBelow.add [AddZeroClass R] {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
+    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
+    VanishesBelow r (M + N) := by
+  intro i j hij
+  simp [hM i j hij, hN i j hij]
+
+/-- Negation preserves the number of forced zero superdiagonals. -/
+theorem VanishesBelow.neg [NegZeroClass R] {r : ℕ} {M : Matrix (Fin n) (Fin n) R}
+    (hM : VanishesBelow r M) : VanishesBelow r (-M) := by
+  intro i j hij
+  simp [hM i j hij]
+
+/-- Differences preserve the number of forced zero superdiagonals. -/
+theorem VanishesBelow.sub [SubNegZeroMonoid R] {r : ℕ} {M N : Matrix (Fin n) (Fin n) R}
+    (hM : VanishesBelow r M) (hN : VanishesBelow r N) :
+    VanishesBelow r (M - N) := by
+  intro i j hij
+  simp [hM i j hij, hN i j hij]
+
 /-- Products add the number of forced zero superdiagonals. -/
-theorem VanishesBelow.mul {r s : ℕ} {M N : Matrix (Fin n) (Fin n) R}
+theorem VanishesBelow.mul [NonUnitalNonAssocSemiring R] {r s : ℕ}
+    {M N : Matrix (Fin n) (Fin n) R}
     (hM : VanishesBelow r M) (hN : VanishesBelow s N) :
     VanishesBelow (r + s) (M * N) := by
   intro i j hij
@@ -94,7 +102,7 @@ theorem VanishesBelow.mul {r s : ℕ} {M N : Matrix (Fin n) (Fin n) R}
 
 /-- Right multiplication by an upper-triangular matrix preserves the number of forced zero
 superdiagonals. -/
-theorem VanishesBelow.mul_isUpperTriangular {r : ℕ}
+theorem VanishesBelow.mul_isUpperTriangular [NonUnitalNonAssocSemiring R] {r : ℕ}
     {M N : Matrix (Fin n) (Fin n) R} (hM : VanishesBelow r M)
     (hN : N.IsUpperTriangular) : VanishesBelow r (M * N) := by
   intro i j hij
