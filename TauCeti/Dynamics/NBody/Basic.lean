@@ -49,7 +49,7 @@ derivative within `s`, so on `s = {0, 1}` any two collision-free states form a s
   `dU/dt = Σ mⱼ ⟪x'ⱼ, newtonAccel m x j⟫`.
 * `TauCeti.NBody.totalMomentum_eq`, `TauCeti.NBody.energy_eq`,
   `TauCeti.NBody.angularMomentum_eq`: conservation of momentum (with the uniform motion of the
-  centre of mass), of energy and of angular momentum.
+  first moment `Σ mⱼ xⱼ`), of energy and of angular momentum.
 
 ## References
 
@@ -302,8 +302,8 @@ theorem hasDerivWithinAt_kineticEnergy (m : Fin n → ℝ) {v : ℝ → Fin n �
 variable {m : Fin n → ℝ} {x v : ℝ → Fin n → E} {s : Set ℝ}
 
 /-- **Conservation of momentum.** On an interval, the total momentum of a solution is constant,
-and the first moment `Σ mⱼ xⱼ` moves on a line at that velocity, so the centre of mass moves
-uniformly. -/
+and the first moment `Σ mⱼ xⱼ` moves on a line at that velocity, so, when the total mass is
+nonzero, the centre of mass moves uniformly. -/
 theorem totalMomentum_eq (h : IsSolutionOn m x v s) (hs : s.OrdConnected) {t₀ t : ℝ}
     (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     totalMomentum m (v t) = totalMomentum m (v t₀) ∧
@@ -348,16 +348,14 @@ theorem angularMomentum_eq (h : IsSolutionOn m x v s) (hs : s.OrdConnected) {t�
   have hx := hasDerivWithinAt_pi.1 (h.hasDerivWithinAt_pos τ hτ)
   have hv := hasDerivWithinAt_pi.1 (h.hasDerivWithinAt_vel τ hτ)
   have hL := HasDerivWithinAt.fun_sum (u := univ) fun j (_ : j ∈ univ) ↦
-    ((((hx j).inner ℝ (hasDerivWithinAt_const τ s a)).fun_mul
-      ((hv j).inner ℝ (hasDerivWithinAt_const τ s b))).fun_sub
-      (((hx j).inner ℝ (hasDerivWithinAt_const τ s b)).fun_mul
-      ((hv j).inner ℝ (hasDerivWithinAt_const τ s a)))).const_mul (m j)
+    ((hasFDerivAt_angularMomentum a b (x τ j, v τ j)).comp_hasDerivWithinAt τ
+      ((hx j).prodMk (hv j))).const_mul (m j)
   convert hL using 1
-  · ext τ
-    rw [angularMomentum_apply]
-  · rw [← angularMomentum_newtonAccel m (x τ) a b, angularMomentum_apply]
+  · ext σ
+    simp only [angularMomentum, Function.comp_apply]
+  · rw [← angularMomentum_newtonAccel m (x τ) a b, angularMomentum]
     refine sum_congr rfl fun j _ ↦ ?_
-    simp only [inner_zero_right, zero_add]
-    ring
+    rw [← (hasFDerivAt_angularMomentum a b _).fderiv, fderiv_angularMomentum_apply,
+      TauCeti.angularMomentum_apply (q := v τ j), mul_comm ⟪v τ j, a⟫, sub_self, zero_add]
 
 end TauCeti.NBody
