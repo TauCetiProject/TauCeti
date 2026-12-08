@@ -42,6 +42,10 @@ local inverse estimate `TauCeti.exists_inverse_estimate` from `L^∞`.
 
 ## Main results
 
+* `TauCeti.exists_bramble_hilbert_of_cellDiam_le`: the Bramble–Hilbert lemma on shape-regular
+  cells, for every order up to the top one.
+* `TauCeti.exists_abs_le_sum_seminorm_of_mem_closedInterior`: a uniform bound for continuous
+  representatives on the closed shape-regular cell.
 * `TauCeti.exists_seminorm_le_of_forall_abs_node_le`: the Sobolev seminorms of a polynomial on a
   shape-regular cell are bounded by its values at the Lagrange nodes.
 * `TauCeti.exists_lagrangeInterpolation_error_le`: the local interpolation error estimate.
@@ -132,9 +136,12 @@ private theorem diam_cellOpen_le {K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d
     ← Simplex.cellInball_def]
   exact hK
 
-/-- The continuous representative of `w ∈ W^{r,p}(int K)` above the critical exponent is bounded
-on the closed cell, uniformly over shape-regular cells, by the diameter-weighted seminorms. -/
-private theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r : ℕ)
+/-- **Uniform pointwise bound on the closed cell** for continuous representatives. Let
+`1 ≤ p ≤ ∞` and `d < r p`, or `p = 1` and `d ≤ r`. For every real `σ` there is `C ≥ 0` such that
+for every `d`-simplex `K` of `ℝᵈ` with `h_K ≤ σ ρ_K` and every `w ∈ W^{r,p}(int K)` represented
+by a function `g` continuous on the closed cell, every point `x` of the closed cell satisfies
+`|g x| ≤ C ∑_{j ≤ r} h_K ^ (j - d/p) |w|_{j,p}`. -/
+theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r : ℕ)
     (hsob : (d : ℝ≥0∞) < r * p ∨ (p = 1 ∧ d ≤ r)) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
       K.cellDiam ≤ σ * K.cellInball → ∀ (w : Wkp volume K.cellOpen p r)
@@ -153,8 +160,8 @@ private theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r :
   have hopen : K.cellOpen.carrier ⊆ g ⁻¹' {t | |t| ≤ |C| * S} := by
     intro y hy
     have h := hC K.cellOpen K.incenter K.inradius
-      (K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior) K.inradius_pos
-      (fun z hz ↦ K.starConvex_cellOpen hspan hz)
+      K.isBounded_cellOpen K.inradius_pos
+      (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
       (diam_cellOpen_le hK) w y hy
     rw [MeasureTheory.eqOn_preciseRepresentative_of_continuousOn K.cellOpen.isOpen
       (Lp.locallyIntegrableOn _ Fact.out) hw (hg.mono K.cellOpen_subset_closedInterior) hy,
@@ -165,9 +172,12 @@ private theorem exists_abs_le_sum_seminorm_of_mem_closedInterior (σ : ℝ) (r :
   exact closure_minimal (image_subset_iff.2 hopen)
     (isClosed_le continuous_abs continuous_const) (hg.image_closure ⟨x, hx, rfl⟩)
 
-/-- The Bramble–Hilbert lemma on shape-regular cells, for every order `j ≤ s + 1`: some
-polynomial `q_b` of degree at most `s` has `|u - q_b|_{j,p} ≤ C h_K ^ (s + 1 - j) |u|_{s+1,p}`. -/
-private theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
+/-- **The Bramble–Hilbert lemma on shape-regular cells**, for every order up to the top one. Let
+`1 ≤ p ≤ ∞`. For every real `σ` and every `s` there is `C ≥ 0` such that for every `d`-simplex
+`K` of `ℝᵈ` with `h_K ≤ σ ρ_K` and every `u ∈ W^{s+1,p}(int K)`, some polynomial `q_b` of degree
+at most `s` makes `u - q_b` represented by some `w ∈ W^{s+1,p}(int K)` with
+`|w|_{j,p} ≤ C h_K ^ (s + 1 - j) |u|_{s+1,p}` for every `j ≤ s + 1`. -/
+theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin d)) d,
       K.cellDiam ≤ σ * K.cellInball → ∀ u : Wkp volume K.cellOpen p (s + 1),
         ∃ qb ∈ polynomialsDegLE (Fin d) s, ∃ w : Wkp volume K.cellOpen p (s + 1),
@@ -178,10 +188,9 @@ private theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
   obtain ⟨C, hC⟩ := Wkp.exists_bramble_hilbert (μ := volume) (p := p) (ι := Fin d) s (2 * σ)
   refine ⟨max C 1, zero_le_one.trans (le_max_right _ _), fun K hK u ↦ ?_⟩
   have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) :=
-    K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior
+  have hb := K.isBounded_cellOpen
   obtain ⟨qb, hqb, w, hw, hwj⟩ := hC K.cellOpen K.incenter K.inradius hb K.inradius_pos
-    (fun z hz ↦ K.starConvex_cellOpen hspan hz)
+    (fun z hz ↦ K.convex_cellOpen.starConvex (K.ball_subset_cellOpen hspan hz))
     (diam_cellOpen_le hK) u
   refine ⟨qb, hqb, w, hw, fun j hj ↦ ?_⟩
   rcases hj.lt_or_eq with hj | rfl
@@ -197,6 +206,13 @@ private theorem exists_bramble_hilbert_of_cellDiam_le (σ : ℝ) (s : ℕ) :
   rw [hwP, Wkp.seminorm_sub_polynomialL hb s.lt_succ_self le_rfl, Nat.sub_self, pow_zero, mul_one]
   exact le_mul_of_one_le_left (apply_nonneg _ _) (le_max_right _ _)
 
+/-- Exponents of a positive real add along a chain: `h ^ (b - a) * h ^ (c - b) = h ^ (c - a)`. -/
+private theorem rpow_sub_mul_rpow_sub {h : ℝ} (hh : 0 < h) (a b c : ℝ) :
+    h ^ (b - a) * h ^ (c - b) = h ^ (c - a) := by
+  rw [← Real.rpow_add hh]
+  congr 1
+  ring
+
 /-- Summing the diameter-weighted bounds `h ^ (j - a) c_j` with `c_j ≤ C h ^ (s + 1 - j) t` over
 `j ≤ s + 1` gives `(s + 2) C h ^ (s + 1 - a) t`. -/
 private theorem sum_rpow_mul_le {h C t a : ℝ} (hh : 0 < h) {s : ℕ} {c : Fin (s + 2) → ℝ}
@@ -206,9 +222,9 @@ private theorem sum_rpow_mul_le {h C t a : ℝ} (hh : 0 < h) {s : ℕ} {c : Fin 
         Finset.sum_le_sum fun j _ ↦ by
           refine (mul_le_mul_of_nonneg_left (hc j) (Real.rpow_nonneg hh.le _)).trans_eq ?_
           have hpow : h ^ ((j : ℝ) - a) * h ^ (s + 1 - (j : ℕ)) = h ^ ((s + 1 : ℝ) - a) := by
-            rw [← Real.rpow_natCast, ← Real.rpow_add hh, Nat.cast_sub j.is_le]
+            rw [← Real.rpow_natCast, Nat.cast_sub j.is_le]
             push_cast
-            ring_nf
+            exact rpow_sub_mul_rpow_sub hh _ _ _
           rw [← hpow]
           ring
     _ = _ := by
@@ -244,8 +260,7 @@ theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 �
   obtain ⟨C₃, hC₃, hC₃K⟩ := exists_seminorm_le_of_forall_abs_node_le (d := d) (p := p) σ k m
   refine ⟨C₁ + C₃ * (C₂ * ((s + 2) * C₁)), by positivity, fun K hK u f q hf hu hq ↦ ?_⟩
   obtain ⟨hqk, hqn⟩ := K.isLagrangeInterpolant_iff.1 hq
-  have hb : Bornology.IsBounded (K.cellOpen : Set (EuclideanSpace ℝ (Fin d))) :=
-    K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior
+  have hb := K.isBounded_cellOpen
   have hh : 0 < K.cellDiam := K.cellDiam_pos
   set h := K.cellDiam
   set t := Wkp.seminorm (s + 1) (s + 1) le_rfl u
@@ -273,9 +288,9 @@ theorem exists_lagrangeInterpolation_error_le (σ : ℝ) {k r m : ℕ} (hk : 1 �
     simp
   have hpow :
       h ^ ((d : ℝ) / p.toReal - m) * h ^ ((s + 1 : ℝ) - d / p.toReal) = h ^ (s + 1 - m) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_add hh, Nat.cast_sub hm]
+    rw [← Real.rpow_natCast, Nat.cast_sub hm]
     push_cast
-    ring_nf
+    exact rpow_sub_mul_rpow_sub hh _ _ _
   calc _ ≤ Wkp.seminorm (s + 1) m hm w + Wkp.seminorm (s + 1) m hm (P (⟨q, hqk⟩ - ⟨qb, hqbk⟩)) :=
         map_sub_le_add _ _ _
     _ ≤ C₁ * h ^ (s + 1 - m) * t +

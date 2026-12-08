@@ -45,11 +45,12 @@ quantities attached to a single cell in finite element analysis:
   diameters of neighbouring cells of a shape-regular mesh.
 * `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
   open set. For a cell of positive dimension spanning the space it is the open simplex
-  (`Affine.Simplex.coe_cellOpen_eq_interior`); in a real inner product space it then contains the
-  inscribed ball, is star-shaped with respect to every point of it
-  (`Affine.Simplex.starConvex_cellOpen`), has the closed cell as closure and has diameter `h_K`
-  (`Affine.Simplex.closure_cellOpen`, `Affine.Simplex.diam_cellOpen`). These are the hypotheses
-  under which Sobolev estimates on star-shaped domains apply to the open cell.
+  (`Affine.Simplex.coe_cellOpen_eq_interior`). It is bounded and, in a real normed space, convex
+  (`Affine.Simplex.isBounded_cellOpen`, `Affine.Simplex.convex_cellOpen`); in a real inner product
+  space it then contains the inscribed ball (`Affine.Simplex.ball_subset_cellOpen`), so it is
+  star-shaped with respect to every point of that ball, has the closed cell as closure and has
+  diameter `h_K` (`Affine.Simplex.closure_cellOpen`, `Affine.Simplex.diam_cellOpen`). These are the
+  hypotheses under which Sobolev estimates on star-shaped domains apply to the open cell.
 
 A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
 (`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
@@ -316,12 +317,21 @@ theorem coe_cellOpen : (K.cellOpen : Set P) = interior K.closedInterior :=
 theorem cellOpen_subset_closedInterior : (K.cellOpen : Set P) ⊆ K.closedInterior :=
   interior_subset
 
+/-- The open cell is bounded. -/
+theorem isBounded_cellOpen : Bornology.IsBounded (K.cellOpen : Set P) :=
+  K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior
+
 /-- The open cell of a simplex of positive dimension spanning the space is its open simplex. -/
 theorem coe_cellOpen_eq_interior [NeZero n] (hK : affineSpan ℝ (range K.points) = ⊤) :
     (K.cellOpen : Set P) = K.interior :=
   K.interior_closedInterior hK
 
 end Metric
+
+/-- The open cell of a simplex in a real normed space is convex. -/
+theorem convex_cellOpen [NormedAddCommGroup V] [NormedSpace ℝ V] (K : Simplex ℝ V n) :
+    Convex ℝ (K.cellOpen : Set V) :=
+  K.convex_closedInterior.interior
 
 section Euclidean
 
@@ -399,12 +409,6 @@ include hK
 /-- A simplex spanning a real inner product space contains its inscribed ball in its open cell. -/
 theorem ball_subset_cellOpen : ball K.incenter K.inradius ⊆ K.cellOpen :=
   interior_maximal (K.ball_subset_and_starConvex hK).1 isOpen_ball
-
-/-- The open cell of a simplex spanning a real inner product space is star-shaped with respect
-to every point of the inscribed ball. -/
-theorem starConvex_cellOpen {y : V} (hy : y ∈ ball K.incenter K.inradius) :
-    StarConvex ℝ y (K.cellOpen : Set V) :=
-  K.convex_closedInterior.interior.starConvex (K.ball_subset_cellOpen hK hy)
 
 /-- The closure of the open cell of a simplex spanning a real inner product space is the closed
 simplex. -/
