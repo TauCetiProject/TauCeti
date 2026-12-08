@@ -332,7 +332,7 @@ variable {α β γ : Type*}
 
 /-- A bijection `e : α ≃ β` induces a bijection of the `k`-element subsets of `α` with those of
 `β`, given by `s ↦ s.map e`. -/
-@[expose] def finsetCardCongr (e : α ≃ β) (k : ℕ) :
+def finsetCardCongr (e : α ≃ β) (k : ℕ) :
     {s : Finset α | s.card = k} ≃ {s : Finset β | s.card = k} :=
   e.finsetCongr.subtypeEquiv fun s => by simp
 

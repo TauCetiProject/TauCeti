@@ -53,7 +53,7 @@ among them) are vertex- and arc-transitive.
   edges.
 * `TauCeti.isVertexTransitive_kneserGraph`, `TauCeti.isArcTransitive_kneserGraph`: for every
   ground type `α` and every `k`, `KG(α, k)` is vertex- and arc-transitive, already under the
-  permutations of `α` (`TauCeti.exists_kneserGraphIso_apply_eq`,
+  permutations of `α` (`Equiv.Perm.exists_finsetCardCongr_apply_eq`,
   `TauCeti.exists_kneserGraphIso_apply_eq_and_apply_eq`).
 
 ## References
@@ -334,20 +334,15 @@ theorem kneserGraphIso_trans (e : α ≃ β) (f : β ≃ γ) (k : ℕ) :
 /-- The inverse of the isomorphism induced by `e` is induced by `e.symm`. -/
 @[simp]
 theorem kneserGraphIso_symm (e : α ≃ β) (k : ℕ) :
-    (e.kneserGraphIso k).symm = e.symm.kneserGraphIso k :=
-  (rfl)
+    (e.kneserGraphIso k).symm = e.symm.kneserGraphIso k := by
+  ext A : 1
+  simp [RelIso.symm_apply_eq, Subtype.ext_iff, Finset.map_map]
 
 end Equiv
 
 namespace TauCeti
 
 variable {α : Type*} {k : ℕ}
-
-/-- Any `k`-subset of `α` is carried to any other by the automorphism of `KG(α, k)` induced by a
-permutation of `α`. -/
-theorem exists_kneserGraphIso_apply_eq (A B : {s : Finset α | s.card = k}) :
-    ∃ σ : Equiv.Perm α, σ.kneserGraphIso k A = B :=
-  Equiv.Perm.exists_finsetCardCongr_apply_eq A B
 
 /-- Any pair of disjoint `k`-subsets of `α` is carried to any other such pair by the automorphism
 of `KG(α, k)` induced by a permutation of `α`. -/
@@ -359,14 +354,14 @@ theorem exists_kneserGraphIso_apply_eq_and_apply_eq {A B A' B' : {s : Finset α 
   obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_and_map_eq (A.property.trans A'.property.symm)
     (B.property.trans B'.property.symm)
     (by simp [disjoint_iff_inter_eq_empty.1 hAB, disjoint_iff_inter_eq_empty.1 hAB'])
-  exact ⟨σ, Subtype.ext hA, Subtype.ext hB⟩
+  exact ⟨σ, Subtype.ext (by simpa using hA), Subtype.ext (by simpa using hB)⟩
 
 variable (α k) in
 /-- **Kneser graphs are vertex-transitive.** For every ground type `α` and every `k`, the
 automorphism group of `KG(α, k)` acts transitively on its vertices. -/
 theorem isVertexTransitive_kneserGraph : (kneserGraph α k).IsVertexTransitive :=
   isVertexTransitive_iff.2 fun A B =>
-    let ⟨σ, hσ⟩ := exists_kneserGraphIso_apply_eq A B
+    let ⟨σ, hσ⟩ := Equiv.Perm.exists_finsetCardCongr_apply_eq A B
     ⟨σ.kneserGraphIso k, hσ⟩
 
 variable (α k) in
