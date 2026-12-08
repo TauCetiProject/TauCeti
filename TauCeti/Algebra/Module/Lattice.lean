@@ -28,10 +28,12 @@ bases and ranks of full submodules to their ambient spaces. It also extends inte
 equivalences between full submodules to linear equivalences of their ambient modules, and proves
 that surjective linear maps preserve full lattices over fraction fields, as do finite
 products and translation by a group acting linearly over both scalar rings. Injective linear
-maps pull back full lattices over localizations of Noetherian commutative rings. Scalar extension
-of a free full lattice recovers its ambient module. Over a discrete valuation ring with maximal
-ideal `𝔪`, the maximal ideal and every nonzero scalar of the fraction field translate submodules as
-powers of a uniformizer do, so no homothety moves a submodule between `𝔪 N` and `N` to another
+maps pull back full lattices over localizations of Noetherian commutative rings. Over a ring
+inside a field, the span of a vector spanning the ambient space is a full lattice. Scalar
+extension of a free full lattice recovers its ambient module. Over a discrete valuation ring
+with maximal ideal `𝔪`, the maximal ideal and every nonzero scalar of the fraction field
+translate submodules as powers of a uniformizer do, so no homothety moves a submodule between
+`𝔪 N` and `N` to another
 one strictly between them, and a homothety moving `N` strictly inside itself moves it into `𝔪 N`.
 Over a principal ideal domain, a full lattice in a space of dimension at most two is spanned by two
 vectors. Finally, the stabilizer of a free full lattice `L` in the ambient
@@ -59,6 +61,8 @@ of `L`.
   of a bijective `g`.
 * `Submodule.isFullLattice_span`: the span of a finite set spanning the ambient module is a full
   lattice; `Module.Basis.isFullLattice_span_range` specializes this to the span of a finite basis.
+* `Submodule.isFullLattice_span_singleton`: over a ring inside a field `K`, the span of a vector
+  spanning over `K` is a full lattice.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
   linear map over a localization of a Noetherian commutative ring.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
@@ -681,6 +685,20 @@ instance _root_.Module.Basis.isFullLattice_span_range {ι : Type*} [Finite ι]
     (b : Module.Basis ι A V) :
     (span R (Set.range b)).IsFullLattice A :=
   isFullLattice_span (Set.finite_range b) b.span_eq
+
+variable (R) in
+/-- The `R`-span of a vector spanning a `K`-vector space is a full lattice, when `R → K` is
+injective. -/
+theorem isFullLattice_span_singleton {K : Type*} [Field K] [Algebra R K] [FaithfulSMul R K]
+    [Module K V] [IsScalarTower R K V] {v : V} (hv : span K {v} = ⊤) :
+    (span R {v}).IsFullLattice K := by
+  rcases eq_or_ne v 0 with rfl | hv0
+  · rw [span_zero_singleton] at hv
+    have : Subsingleton V := (subsingleton_iff K).mp (_root_.subsingleton_iff_bot_eq_top.mp hv)
+    exact IsFullLattice.of_subsingleton _
+  · let b : Basis Unit K V :=
+      .mk (v := fun _ => v) (LinearIndependent.of_subsingleton () hv0) (by simp [hv])
+    simpa only [b, Basis.coe_mk, Set.range_const] using IsFullLattice.span_range_basis (R := R) K b
 
 end Span
 
