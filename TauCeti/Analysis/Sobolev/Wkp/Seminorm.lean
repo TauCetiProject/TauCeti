@@ -58,6 +58,8 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
   `TauCeti.Wkp.norm_iteratedFDeriv_le_seminorm_exponent_top_of_contDiffOn`: classical
   identification, finite-exponent integral formula, and pointwise `L^∞` bounds for `C^j`
   representatives.
+* `TauCeti.Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn`: a `Cᵏ` function with bounded
+  derivatives is an element of `W^{k,∞}(Ω)` whose seminorms are bounded by those bounds.
 * `TauCeti.Wkp.seminorm_restrictL_le`, `TauCeti.Wkp.seminorm_ofExponentLEL_le`,
   `TauCeti.Wkp.seminorm_lineDerivL_le`: monotonicity under subdomain restriction, Hölder scaling
   `μ(Ω) ^ (1/p - 1/q)` under exponent lowering, and componentwise bound under directional
@@ -340,6 +342,21 @@ theorem seminorm_exponent_top_le_of_contDiffOn {j k : ℕ} (h : j ≤ k) (u : Wk
   refine Lp.norm_le_of_ae_bound_top hC ?_
   filter_upwards [hmem.coeFn_toLp, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
   exact hx ▸ hbound x hxΩ
+
+/-- **`Cᵏ` functions with bounded derivatives in `W^{k,∞}`, with their seminorms.** If `f` is `Cᵏ`
+on `Ω` and its derivatives of each order `l ≤ k` are bounded on `Ω` by `R l ≥ 0`, then `f`
+represents an element of `W^{k,∞}(Ω)` whose seminorm of each order `l` is at most `R l`. -/
+theorem exists_value_ae_eq_and_seminorm_le_of_contDiffOn (k : ℕ) {f : E → ℝ}
+    (hf : ContDiffOn ℝ k f Omega) {R : ℕ → ℝ} (hR : ∀ l ≤ k, 0 ≤ R l)
+    (hb : ∀ l ≤ k, ∀ x ∈ Omega, ‖iteratedFDeriv ℝ l f x‖ ≤ R l) :
+    ∃ u : Wkp mu Omega ∞ k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f ∧
+      ∀ l (hl : l ≤ k), seminorm k l hl u ≤ R l := by
+  obtain ⟨u, hu⟩ := exists_value_ae_eq_of_contDiffOn (mu := mu) (p := ∞) k hf fun l hl =>
+    memLp_top_of_bound ((ContinuousOn.continuousOn_iteratedFDeriv hf Omega.isOpen
+      (by exact_mod_cast hl)).aestronglyMeasurable Omega.isOpen.measurableSet) (R l)
+      ((ae_restrict_mem Omega.isOpen.measurableSet).mono (hb l hl))
+  exact ⟨u, hu, fun l hl => seminorm_exponent_top_le_of_contDiffOn hl u
+    (hf.of_le (by exact_mod_cast hl)) hu (hR l hl) (hb l hl)⟩
 
 /-- At exponent `p = ∞`, if `u ∈ W^{k,∞}(Ω)` is represented almost everywhere on `Ω` by a `C^j`
 function `f` with `j ≤ k`, then `‖iteratedFDeriv ℝ j f x₀‖ ≤ seminorm k j h u` at every point

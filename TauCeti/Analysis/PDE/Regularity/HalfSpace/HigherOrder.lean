@@ -66,6 +66,8 @@ The proof is by induction on `m`, the case `m = 0` being `H²` regularity up to 
   to `ν`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_halfSpace_of_contDiffOn`: the
   half-space case.
+* `TauCeti.PDE.UniformlyEllipticOn.le_sum_sum_inner_mul_inner_smul`: the coefficient
+  `⟪e, a e⟫` of the purely normal second derivative is at least `λ`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_mapsTo` and its half-space case
   `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_halfSpace`: `H³` regularity, the case
   `m = 1`, for coefficients whose first derivatives are Lipschitz.
@@ -122,6 +124,23 @@ private theorem exists_hasWeakLineDerivOn_tangential (hν : ν ≠ 0)
   obtain ⟨T, hT⟩ := ih G t ((isWeakSolutionDirichlet_iff _ _).2 hG)
   exact ⟨T, by rw [hU, hT]; exact ht⟩
 
+/-- **The coefficient of the purely normal second derivative.** For a unit vector `e` and `a`
+uniformly elliptic on `s` with lower constant `λ`, the coefficient
+`ρ = ∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` of `∂_e ∂_e u` in `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu` is at least `λ` on `s`. -/
+theorem UniformlyEllipticOn.le_sum_sum_inner_mul_inner_smul {s : Set (EuclideanSpace ℝ ι)}
+    {e : EuclideanSpace ℝ ι} (he : ‖e‖ = 1) (ha : UniformlyEllipticOn s a lam Lam)
+    {x : EuclideanSpace ℝ ι} (hx : x ∈ s) :
+    lam ≤ ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
+      ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j := by
+  -- `ρ(x) = ⟪e, a(x) e⟫ ≥ λ ‖e‖² = λ`.
+  have hrho : ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
+      ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j = matrixBilinearForm (a x) e e := by
+    rw [matrixBilinearForm_apply_eq_sum]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [EuclideanSpace.inner_basisFun_real, EuclideanSpace.inner_basisFun_real, smul_eq_mul]
+  rw [hrho, matrixBilinearForm_self]
+  simpa only [he, one_pow, mul_one] using ha.lower_bound hx e
+
 /-- For a unit vector `e`, the coefficient `ρ = ∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` of the purely normal
 second derivative has bounded derivatives along with the entries of `a`, and `λ ≤ ρ` on `Ω`. -/
 private theorem bddDerivOn_sum_inner_smul_and_le {e : EuclideanSpace ℝ ι} (he : ‖e‖ = 1)
@@ -131,17 +150,9 @@ private theorem bddDerivOn_sum_inner_smul_and_le {e : EuclideanSpace ℝ ι} (he
         ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j) (Omega : Set (EuclideanSpace ℝ ι)) ∧
       ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)),
         lam ≤ ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
-          ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j := by
-  refine ⟨BddDerivOn.sum Omega.isOpen fun i _ => BddDerivOn.sum Omega.isOpen fun j _ =>
-    (hbd i j).const_smul Omega.isOpen _, fun x hx => ?_⟩
-  -- `ρ(x) = ⟪e, a(x) e⟫ ≥ λ ‖e‖² = λ`.
-  have hrho : ∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
-      ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j = matrixBilinearForm (a x) e e := by
-    rw [matrixBilinearForm_apply_eq_sum]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    rw [EuclideanSpace.inner_basisFun_real, EuclideanSpace.inner_basisFun_real, smul_eq_mul]
-  rw [hrho, matrixBilinearForm_self]
-  simpa only [he, one_pow, mul_one] using ha.lower_bound hx e
+          ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j :=
+  ⟨BddDerivOn.sum Omega.isOpen fun i _ => BddDerivOn.sum Omega.isOpen fun j _ =>
+    (hbd i j).const_smul Omega.isOpen _, fun _ hx => ha.le_sum_sum_inner_mul_inner_smul he hx⟩
 
 /-- **The purely normal second derivative from the equation.** Let `e` be a unit vector, let `a`
 be uniformly elliptic on `Ω` with entries of class `C^{m+2}` with bounded derivatives, and let
