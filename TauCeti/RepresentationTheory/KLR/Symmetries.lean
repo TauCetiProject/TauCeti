@@ -495,6 +495,7 @@ theorem strandRevEquiv_strandRevEquiv (a : QuiverHeckeAlgebra P n) :
   simpa only [strandRevEquiv_symm] using (strandRevEquiv P n).symm_apply_apply a
 
 /-- Horizontal reflection commutes with reversal of the strand order. -/
+@[simp]
 theorem reverseOpEquiv_strandRevEquiv (a : QuiverHeckeAlgebra P n) :
     reverseOpEquiv P n (strandRevEquiv P n a) =
       op (strandRevEquiv P n (unop (reverseOpEquiv P n a))) := by
