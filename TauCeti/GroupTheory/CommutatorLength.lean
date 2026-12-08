@@ -18,7 +18,6 @@ of the commutator subgroup. The defining `sInf` is zero when no uniform bound ex
 Finiteness of the commutator subgroup suffices for attainment; the ambient group may be infinite.
 Consequently the zero and one characterizations below apply to every finite group.
 
-This advances FiniteGroupInvariants §4.1, excluding the order-96 classification theorem.
 -/
 
 public section
