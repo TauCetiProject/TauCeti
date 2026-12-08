@@ -63,8 +63,11 @@ Under the Morse–Smale condition and on countably many levels:
 With the unbroken trajectories and the unbroken half-trajectories as the interiors `O x y` and
 `W x`, the facts above are the hypotheses `hj`, `hκj`, `hU` and `hUκ` of
 `TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units` for the Latour cells, and
-`hUB` follows from the injectivity of the composition maps. Its remaining hypotheses are the
-charts and collars of the boundaries and the local generators, which are not proved here.
+`hUB` follows from the injectivity of the composition maps. The charts of the interiors are
+proved here as well. The local generators, the fundamental classes of the cells, and the assembly
+of the cell chain systems are in `TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing`.
+The remaining hypotheses are the charts of dimension `ind x - 1` and the collars of the boundaries
+`∂Ū(x)` of the cells of positive index, which are not proved here.
 
 ## Main results
 

@@ -306,8 +306,8 @@ theorem injective_homologyMap_cokernel_π_of_isCollared {X : TopCat.{u}} [T2Spac
 
 /-- A class `ν` of the relative cubical homology `Hₙ(X, B; k)` is a **fundamental class relative
 to `B`** when its image in the local homology `Hₙ(X, X ∖ {r}; k)` generates it at every point `r`
-outside `B`. When `X` is compact and `B` is a collared subspace with an `n`-manifold as its
-complement, there is exactly one if `1` is the only unit of `k`
+outside `B`. When `X` is a compact `T₁` space and `B` is a collared subspace with an `n`-manifold
+as its complement, there is exactly one if `1` is the only unit of `k`
 (`TauCeti.existsUnique_isFundamentalClassRel`). This is the relative analogue of
 `TauCeti.IsFundamentalClass`, read in cubical homology. -/
 def IsFundamentalClassRel {X : TopCat.{u}} {B : Set X} {n : ℕ}
