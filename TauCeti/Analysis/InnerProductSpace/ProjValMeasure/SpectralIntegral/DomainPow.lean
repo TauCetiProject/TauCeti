@@ -150,8 +150,10 @@ theorem norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
           _ = M ^ (k + 1) * ‖z‖ := by rw [pow_succ, mul_assoc]
     rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
     exact hpow n _
-  · have hC : {t : X | ‖f t‖ ≤ M} = ∅ :=
-      Set.eq_empty_iff_forall_not_mem.mpr fun t ht => hM ((norm_nonneg (f t)).trans ht)
+  · have hC : {t : X | ‖f t‖ ≤ M} = ∅ := by
+      ext t
+      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+      exact fun ht => hM ((norm_nonneg (f t)).trans ht)
     rw [P.domainPowAction_proj_norm_le_eq_pow_integral_truncate hf M n x]
     simp [hC, P.proj_empty]
 
@@ -182,3 +184,5 @@ theorem summable_norm_domainPowAction_proj_norm_le (P : ProjValMeasure X H)
         (div_nonneg (pow_nonneg (abs_nonneg r) n) (Nat.cast_nonneg _))
     _ = ((n.factorial : ℝ)⁻¹ * (|r| * |M|) ^ n) * ‖z‖ := by
       rw [div_eq_mul_inv, mul_pow]; ring
+
+end TauCeti.ProjValMeasure
