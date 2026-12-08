@@ -705,10 +705,8 @@ private theorem contDiffOn_rescaled_disc {P : Type*} [NormedAddCommGroup P] [Nor
   have hnear : ∀ᶠ p' in 𝓝 (e p), e.symm p' ∈ U :=
     (e.symm.continuous.tendsto' (e p) p (by simp)).eventually (hU.mem_nhds hp)
   obtain ⟨Ψ, hΨ, hΨeq⟩ := hV (fun p' ↦ Q (e.symm p')) (e p) ξ hξ
-    (hnear.mono fun p' hp' x hx ↦ by
-      have h := (hQs _ hp' x hx).comp (p', x)
-        ((e.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt
-      exact h)
+    (hnear.mono fun p' hp' x hx ↦ (hQs _ hp' x hx).comp (p', x)
+      ((e.symm.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt)
     (hnear.mono fun p' hp' ↦ hQ _ hp')
   -- Evaluating the Hölder fields at `z / t` is continuous linear.
   have hΨg := hΨ.comp (p, ξ) ((e.contDiff.comp contDiff_fst).prodMk contDiff_snd).contDiffAt
@@ -782,9 +780,8 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
   -- The rescaled coefficients only read `J` where it is `C^(n+2)`.
   obtain ⟨r, hr, t, ht, ht1, L, hL0, hQt, hQsub⟩ := exists_rescaled_beltrami_family
     (hJ.of_le (by exact_mod_cast le_add_self)) hJ0 hJJ
-    (s := {q | ContDiffAt ℝ (n + 2) (uncurry J) q}) (hJ.eventually fun h ↦ ENat.natCast_ne_top
-      (n + 2) (WithTop.coe_injective ((WithTop.coe_natCast (n + 2)).trans (by exact_mod_cast h))))
-    hη'
+    (s := {q | ContDiffAt ℝ (n + 2) (uncurry J) q})
+    (hJ.eventually (by exact_mod_cast ENat.natCast_ne_coe_top (n + 2))) hη'
   -- For each `p`, `Q_p` is bounded by `η`, so it has Beltrami discs, which rescale back.
   have hQη := fun p (hp : p ∈ closedBall p₀ r) ↦
     fderiv_bounds_mono hη'η (hQt p hp).2.2.1 (hQt p hp).2.2.2.1
@@ -835,10 +832,9 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
     exact contDiffOn_rescaled_disc e isOpen_ball ht
       (fun p hp x hx ↦ by
         obtain ⟨hs, -, hU⟩ := (hQt p (ball_subset_closedBall hp)).2.2.2.2 x hx
-        have hs' : ContDiffAt ℝ (n + 2) (uncurry J) (p, t • x) := hs
-        have h := (((analyticAt_cayleyCoord (𝕜 := ℝ) hU).contDiffAt.comp (p, t • x) hs').neg).comp
-          (p, x) (contDiff_fst.prodMk (contDiff_snd.const_smul t)).contDiffAt
-        exact h)
+        rw [Set.mem_ofPred_eq] at hs
+        exact (((analyticAt_cayleyCoord (𝕜 := ℝ) hU).contDiffAt.comp (p, t • x) hs).comp
+          (p, x) (contDiff_fst.prodMk (contDiff_snd.const_smul t)).contDiffAt).neg)
       (fun p hp ↦ ⟨(hQt p (ball_subset_closedBall hp)).1, (hQη p (ball_subset_closedBall hp)).1,
         (hQη p (ball_subset_closedBall hp)).2⟩)
       (fun Q' p' ξ' hξ' ↦ hsmooth Q' p' ξ' n hn hξ')
