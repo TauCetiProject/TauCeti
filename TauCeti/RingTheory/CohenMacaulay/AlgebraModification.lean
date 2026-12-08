@@ -173,18 +173,17 @@ def lift (f : T →ₐ[R] D) (d : ι → D) (h : f u = ∑ i, f (a i) * d i) :
 @[simp]
 theorem lift_mk (f : T →ₐ[R] D) (d : ι → D) (h : f u = ∑ i, f (a i) * d i)
     (p : MvPolynomial ι T) : lift f d h (mk a u p) = aevalTower f d p :=
-  (rfl)
+  (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (Ideal.Quotient.lift_mk _ _ _)
 
 @[simp]
 theorem lift_algebraMap (f : T →ₐ[R] D) (d : ι → D) (h : f u = ∑ i, f (a i) * d i) (t : T) :
     lift f d h (algebraMap T (AlgebraModification a u) t) = f t := by
-  rw [← mk_C]
-  exact aevalTower_C f d t
+  rw [← mk_C, lift_mk, aevalTower_C]
 
 @[simp]
 theorem lift_var (f : T →ₐ[R] D) (d : ι → D) (h : f u = ∑ i, f (a i) * d i) (i : ι) :
-    lift f d h (var a u i) = d i :=
-  aevalTower_X f d i
+    lift f d h (var a u i) = d i := by
+  rw [← mk_X, lift_mk, aevalTower_X]
 
 @[simp]
 theorem lift_comp_toAlgHom (f : T →ₐ[R] D) (d : ι → D) (h : f u = ∑ i, f (a i) * d i) :
@@ -301,8 +300,11 @@ theorem exists_comp_eq (hf : IsModificationSequence xs f) {D : Type w} [CommRing
       have hreg := hD.regular_mod_prev k hk
       rw [Ideal.smul_top_eq_map] at hreg
       refine mem_of_isSMulRegular_quotient_of_smul_mem hreg ?_
-      simpa [Ideal.map_map, Algebra.smul_def, -Ideal.map_ofList] using
-        Ideal.mem_map_of_mem (β : T' →+* D) hu
+      -- Push `hu` forward along `β`, using `β ∘ algebraMap R T' = algebraMap R D`.
+      have hβu := Ideal.mem_map_of_mem (β : T' →+* D) hu
+      rw [Ideal.map_map, AlgHom.comp_algebraMap] at hβu
+      rw [Submodule.restrictScalars_mem, Algebra.smul_def, ← β.commutes, ← map_mul]
+      exact hβu
     obtain ⟨γ, hγ⟩ := AlgebraModification.exists_comp_eq (R := R) (u := u)
         (a := fun j : Fin (xs.take k).length ↦ algebraMap R T' (xs.take k)[j]) β <| by
       simpa only [Ideal.ofList_eq_span_range_getElem, Ideal.map_span, ← Set.range_comp,
@@ -335,10 +337,7 @@ theorem finiteType (hf : IsModificationSequence xs f) : f.FiniteType := by
   induction hf with
   | refl => exact AlgHom.FiniteType.id R T
   | step _ _ _ _ _ ih =>
-    refine AlgHom.FiniteType.comp ?_ ih
-    rw [AlgHom.FiniteType, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom,
-      RingHom.finiteType_algebraMap]
-    infer_instance
+    exact AlgHom.FiniteType.comp (RingHom.finiteType_algebraMap.2 inferInstance) ih
 
 end IsModificationSequence
 
