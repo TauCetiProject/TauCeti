@@ -335,12 +335,6 @@ theorem exists_norm_jacobiTransform_le {α β : ℝ} (hα : -1 / 2 ≤ α) (hρ 
         gcongr
     _ = _ := mul_comm _ _
 
-/-- The Jacobi operator applied to any function is measurable. -/
-private theorem measurable_jacobiOperator (α β : ℝ) (u : ℝ → ℂ) :
-    Measurable (jacobiOperator α β u) := by
-  simp only [funext (jacobiOperator_ofReal α β u), funext Real.coth_eq_cosh_div_sinh]
-  exact (measurable_deriv _).add (by fun_prop)
-
 /-- On `0 < t ≤ R`, the first-order coefficient of the Jacobi operator times a quantity
 `0 ≤ x ≤ min (M t) M₁` is bounded independently of `t`: the pole `coth t ~ 1/t` is cancelled by
 `x ≤ M t`. -/
@@ -380,7 +374,7 @@ private theorem abs_jacobiCoeff_mul_le {α β t R x M M₁ : ℝ} (ht : t ∈ Io
 private theorem exists_norm_jacobiOperator_le (α β : ℝ) {f : ℝ → ℂ} (hf : ContDiff ℝ 2 f)
     (hf0 : deriv f 0 = 0) (R : ℝ) :
     ∃ B, ∀ t ∈ Ioc 0 R, ‖jacobiOperator α β f t‖ ≤ B := by
-  have hf1 : ContDiff ℝ 1 (deriv f) := (contDiff_succ_iff_deriv.mp hf).2.2
+  have hf1 : ContDiff ℝ 1 (deriv f) := hf.deriv'
   obtain ⟨M₂, hM₂⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn
     (hf1.continuous_deriv le_rfl).continuousOn
   obtain ⟨M₁, hM₁⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn
@@ -438,8 +432,8 @@ theorem hasDerivAt_jacobiWeight_mul_wronskian (α β : ℝ) {f g : ℝ → ℂ} 
   have hd (u : ℝ → ℂ) (hu : ContDiff ℝ 1 u) : HasDerivAt u (deriv u t) t :=
     ((hu.differentiable one_ne_zero) t).hasDerivAt
   refine ((hasDerivAt_jacobiWeight α β ht).ofReal_comp.mul
-    (((hd _ (contDiff_succ_iff_deriv.mp hf).2.2).mul (hd _ hg.of_succ)).sub
-      ((hd _ hf.of_succ).mul (hd _ (contDiff_succ_iff_deriv.mp hg).2.2)))) |>.congr_deriv ?_
+    (((hd _ hf.deriv').mul (hd _ hg.of_succ)).sub
+      ((hd _ hf.of_succ).mul (hd _ hg.deriv')))) |>.congr_deriv ?_
   rw [jacobiOperator_ofReal, jacobiOperator_ofReal, Pi.sub_apply, Pi.mul_apply, Pi.mul_apply]
   push_cast
   ring

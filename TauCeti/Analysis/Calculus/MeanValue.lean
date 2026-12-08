@@ -779,7 +779,7 @@ theorem exists_norm_sub_le_mul_max_uncurry {Γ : ℝ → ℝ → E} (hΓ : ContD
 `g'(0) = 0` satisfies `‖g'(t)‖ ≤ M t` on `[0, R]` for some constant `M`. -/
 theorem exists_norm_deriv_le_mul {g : ℝ → E} (hg : ContDiff ℝ 2 g) (h0 : deriv g 0 = 0)
     (R : ℝ) : ∃ M, ∀ t ∈ Icc 0 R, ‖deriv g t‖ ≤ M * t := by
-  have hg1 : ContDiff ℝ 1 (deriv g) := (contDiff_succ_iff_deriv.mp hg).2.2
+  have hg1 : ContDiff ℝ 1 (deriv g) := hg.deriv'
   obtain ⟨M, hM⟩ := (isCompact_Icc (a := 0) (b := R)).exists_bound_of_continuousOn
     (hg1.continuous_deriv le_rfl).continuousOn
   refine ⟨M, fun t ht => ?_⟩

@@ -65,6 +65,12 @@ theorem jacobiOperator_ofReal (α β : ℝ) (u : ℝ → ℂ) (t : ℝ) :
   push_cast
   ring
 
+/-- The Jacobi operator applied to any function is measurable. -/
+@[fun_prop]
+theorem measurable_jacobiOperator (α β : ℂ) (u : ℝ → ℂ) : Measurable (jacobiOperator α β u) := by
+  simp only [funext (jacobiOperator_def α β u), funext Real.coth_eq_cosh_div_sinh]
+  exact (measurable_deriv _).add (by fun_prop)
+
 /-- The Jacobi operator annihilates constants. -/
 @[simp]
 theorem jacobiOperator_const (α β k : ℂ) (t : ℝ) :
