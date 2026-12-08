@@ -194,7 +194,7 @@ variable {Γ : Type*} [Category* Γ] {D : Type*} [Category* D] {B : Type*} [Bica
 
 /-- The restriction of a pseudofunctor `F` out of `LocallyDiscrete (Γ × D)` to the strict fiber
 of the first projection at `p`, that is, its composite with `Prod.sectR p D`. Its value at `d : D`
-is `F.obj ⟨(p, d)⟩` and its value at `f : d₁ ⟶ d₂` is `F.map (𝟙 p ×ₘ f).toLoc`. -/
+is `F.obj ⟨(p, d)⟩` and its value at `f : d₁ ⟶ d₂` is `F.map (𝟙 p ×ₘ f.as).toLoc`. -/
 abbrev restrictFiber (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) : LocallyDiscrete D ⥤ᵖ B :=
   (Prod.sectR p D).toPseudofunctor.comp F
 
@@ -209,6 +209,11 @@ lemma restrictFiber_map (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ)
     (F.restrictFiber p).map f = F.map (𝟙 p ×ₘ f.as).toLoc :=
   rfl
 
+-- Not `@[simp]`: since `restrictFiber` is an `abbrev` for `Pseudofunctor.comp`, the `simpNF`
+-- linter rejects `@[simp]` here because `Pseudofunctor.comp_mapId` and
+-- `Functor.toPseudofunctor_mapId` (resp. `comp_mapComp` and `toPseudofunctor_mapComp`) already
+-- simplify the left-hand side; making `restrictFiber` a `def` breaks implicit-transparency
+-- matching with `whiskerLeft` on `(Prod.sectR p _).toPseudofunctor.comp F`.
 lemma restrictFiber_mapId (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ) (d : LocallyDiscrete D) :
     (F.restrictFiber p).mapId d = F.mapId' (𝟙 p ×ₘ 𝟙 d.as).toLoc :=
   comp_mapId_eq_mapId' ..
@@ -219,6 +224,18 @@ lemma restrictFiber_mapComp (F : LocallyDiscrete (Γ × D) ⥤ᵖ B) (p : Γ)
       F.mapComp' (𝟙 p ×ₘ f.as).toLoc (𝟙 p ×ₘ g.as).toLoc (𝟙 p ×ₘ (f.as ≫ g.as)).toLoc
         (by simp [← Quiver.Hom.comp_toLoc]) :=
   comp_mapComp_eq_mapComp' ..
+
+/-- Precomposing `ψ × 𝟭` with `Prod.sectR l D` agrees with `Prod.sectR (ψ.obj l) D` on arrows. -/
+lemma _root_.CategoryTheory.Prod.sectR_comp_prod_id_map {Λ : Type*} [Category* Λ] (ψ : Λ ⥤ Γ)
+    (l : Λ) {a b : D} (f : a ⟶ b) :
+    (Prod.sectR l D ⋙ ψ.prod (𝟭 D)).map f = (Prod.sectR (ψ.obj l) D).map f :=
+  Prod.hom_ext (ψ.map_id l) rfl
+
+/-- Precomposing `ψ × 𝟭` with `Prod.sectR l D` equals `Prod.sectR (ψ.obj l) D`. -/
+lemma _root_.CategoryTheory.Prod.sectR_comp_prod_id_eq {Λ : Type*} [Category* Λ] (ψ : Λ ⥤ Γ)
+    (l : Λ) :
+    Prod.sectR l D ⋙ ψ.prod (𝟭 D) = Prod.sectR (ψ.obj l) D :=
+  Functor.hext (fun _ ↦ rfl) (fun _ _ f ↦ heq_of_eq (Prod.sectR_comp_prod_id_map ψ l f))
 
 /-- The restriction to the strict fiber at `l` of the composite of `F` with `ψ × 𝟭` has the same
 values on objects as the restriction of `F` to the strict fiber at `ψ l`. -/
@@ -233,9 +250,8 @@ values on arrows as the restriction of `F` to the strict fiber at `ψ l`. -/
 lemma restrictFiber_comp_prod_map {Λ : Type*} [Category* Λ] (F : LocallyDiscrete (Γ × D) ⥤ᵖ B)
     (ψ : Λ ⥤ Γ) (l : Λ) {a b : LocallyDiscrete D} (f : a ⟶ b) :
     (((ψ.prod (𝟭 D)).toPseudofunctor.comp F).restrictFiber l).map f =
-      (F.restrictFiber (ψ.obj l)).map f := by
-  obtain ⟨f⟩ := f
-  exact congrArg F.map (congrArg Quiver.Hom.toLoc (Prod.hom_ext (ψ.map_id l) rfl))
+      (F.restrictFiber (ψ.obj l)).map f :=
+  congrArg F.map (congrArg Quiver.Hom.toLoc (Prod.sectR_comp_prod_id_map ψ l f.as))
 
 end RestrictFiber
 

@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Bicategory
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+
 /-!
 # Pullback of morphisms of equivariant lifts
 
@@ -47,31 +49,6 @@ variable {Γ : Type u₁} [Category.{v₁} Γ] {H : Type u₂} [Monoid H]
 
 namespace Hom
 
-/-- A fiber naturality square remains commutative after replacing its index by an equal
-one and inserting the corresponding `eqToIso` corrections. This isolates the equality
-transport caused by the indexing functor's `map_id` from the composite pseudofunctors. -/
-private lemma fiber_naturality_of_eq {I : Type v₁} {A B C : Cat.{v, w}}
-    (x y : I) (hxy : x = y)
-    (F : I → (A ⟶ A)) (G : I → (B ⟶ B)) (T : C ⟶ C)
-    (s : A ⟶ B) (e : A ⟶ C) (e' : B ⟶ C)
-    (m : s ≫ e' ⟶ e) (n : ∀ i, F i ≫ s ≅ s ≫ G i)
-    (c : F y ≫ e ⟶ e ≫ T) (c' : G y ≫ e' ⟶ e' ≫ T)
-    (hm : F y ◁ m ≫ c =
-      ((α_ _ _ _).inv ≫ (n y).hom ▷ e' ≫ (α_ _ _ _).hom ≫
-        s ◁ c' ≫ (α_ _ _ _).inv) ≫ m ▷ T) :
-    F x ◁ m ≫ ((α_ (F x) (𝟙 A) e).inv ≫
-      (ρ_ (F x) ≪≫ eqToIso (congrArg F hxy) ≪≫ (λ_ (F y)).symm).hom ▷ e ≫
-      (α_ (𝟙 A) (F y) e).hom ≫ 𝟙 A ◁ c ≫ (α_ (𝟙 A) e T).inv) =
-    ((α_ (F x) s (𝟙 B ≫ e')).inv ≫ (n x).hom ▷ (𝟙 B ≫ e') ≫
-      (α_ s (G x) (𝟙 B ≫ e')).hom ≫ s ◁
-        ((α_ (G x) (𝟙 B) e').inv ≫
-          (ρ_ (G x) ≪≫ eqToIso (congrArg G hxy) ≪≫ (λ_ (G y)).symm).hom ▷ e' ≫
-          (α_ (𝟙 B) (G y) e').hom ≫ 𝟙 B ◁ c' ≫ (α_ (𝟙 B) e' T).inv) ≫
-      (α_ s (𝟙 B ≫ e') T).inv) ≫ m ▷ T := by
-  subst hxy
-  ext X
-  simpa using congrArg (fun t ↦ t.toNatTrans.app X) hm
-
 /-- Pull back a morphism of equivariant lifts, retaining its prescribed-fiber comparison. -/
 -- Exposed so that the joint transformation and the endpoints of its fiber modification
 -- reduce to the native whiskering when stating component formulas.
@@ -84,20 +61,48 @@ private lemma fiber_naturality_of_eq {I : Type v₁} {A B C : Cat.{v, w}}
       obtain ⟨⟨⟩⟩ := a
       obtain ⟨⟨⟩⟩ := b
       obtain ⟨f⟩ := f
+      have hcomp (K : EquivariantGroupoidLift Γ actions) :
+          (((K.pullback ψ).comparison l).naturality f.toLoc).hom =
+            (α_ (K.joint.map (ψ.map (𝟙 l) ×ₘ f).toLoc) (𝟙 _)
+              ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)).inv ≫
+            (ρ_ (K.joint.map (ψ.map (𝟙 l) ×ₘ f).toLoc) ≪≫
+              eqToIso (Pseudofunctor.restrictFiber_comp_prod_map K.joint ψ l f.toLoc) ≪≫
+              (λ_ (K.joint.map (𝟙 (ψ.obj l) ×ₘ f).toLoc)).symm).hom ▷
+              ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩) ≫
+            (α_ (𝟙 _) (K.joint.map (𝟙 (ψ.obj l) ×ₘ f).toLoc)
+              ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)).hom ≫
+            𝟙 _ ◁ ((K.comparison (ψ.obj l)).naturality f.toLoc).hom ≫
+            (α_ (𝟙 _) ((K.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
+              ((actions (ψ.obj l)).map f.toLoc)).inv := by
+        refine (categoryStruct_comp_naturality_hom
+          (Pseudofunctor.restrictFiberPullback K.joint ψ l)
+          (K.comparison (ψ.obj l)) f.toLoc).trans ?_
+        rw [Pseudofunctor.restrictFiberPullback_naturality]
+        rfl
       simp only [isoApp_hom]
-      exact fiber_naturality_of_eq
+      refine (congrArg (_ ≫ ·) (hcomp L)).trans ?_
+      refine (Cat.pasting_rightUnitor_trans_leftUnitor_symm_eqToIso
         (x := ψ.map (𝟙 l)) (y := 𝟙 (ψ.obj l)) (hxy := ψ.map_id l)
         (F := fun x ↦ L.joint.map (x ×ₘ f).toLoc)
         (G := fun x ↦ L'.joint.map (x ×ₘ f).toLoc)
         (T := (actions (ψ.obj l)).map f.toLoc)
         (s := φ.joint.app ⟨(ψ.obj l, SingleObj.star H)⟩)
+        (s' := φ.joint.app ⟨(ψ.obj l, SingleObj.star H)⟩)
         (e := (L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
+        (e_ := (L.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
         (e' := (L'.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
+        (e'_ := (L'.comparison (ψ.obj l)).app ⟨SingleObj.star H⟩)
         (m := (φ.fiberIso (ψ.obj l)).hom.as.app ⟨SingleObj.star H⟩)
-        (n := fun x ↦ φ.joint.naturality (x ×ₘ f).toLoc)
+        (m' := (φ.fiberIso (ψ.obj l)).hom.as.app ⟨SingleObj.star H⟩)
+        (n := fun x ↦ (φ.joint.naturality (x ×ₘ f).toLoc).hom)
         (c := ((L.comparison (ψ.obj l)).naturality f.toLoc).hom)
         (c' := ((L'.comparison (ψ.obj l)).naturality f.toLoc).hom)
-        (hm := (φ.fiberIso (ψ.obj l)).hom.as.naturality f.toLoc))
+        (hm := (φ.fiberIso (ψ.obj l)).hom.as.naturality f.toLoc)).trans ?_
+      exact congrArg (· ≫ _) ((categoryStruct_comp_naturality_hom
+        ((Prod.sectR l (SingleObj H)).toPseudofunctor.whiskerLeft
+          ((ψ.prod (𝟭 (SingleObj H))).toPseudofunctor.whiskerLeft φ.joint))
+        ((L'.pullback ψ).comparison l) f.toLoc).trans
+        (congrArg (fun t ↦ _ ≫ _ ≫ _ ≫ _ ◁ t ≫ _) (hcomp L'))).symm)
 
 @[simp]
 lemma pullback_joint (φ : L.Hom L') (ψ : Λ ⥤ Γ) :
