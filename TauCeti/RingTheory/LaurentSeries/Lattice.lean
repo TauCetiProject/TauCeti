@@ -11,8 +11,10 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # The lattices `U_a` of Laurent series
@@ -286,6 +288,13 @@ theorem hasBasis_nhds_zero_lattice {K : Type*} [Field K] :
   rw [heq]
   exact Filter.hasBasis_iInf_principal fun a b ↦
     ⟨max a b, lattice_antitone (le_max_left a b), lattice_antitone (le_max_right a b)⟩
+
+/-- The valuation topology on the Laurent field is nonarchimedean, with a neighbourhood basis
+of zero formed by the lattices. -/
+instance instNonarchimedeanAddGroup {K : Type*} [Field K] : NonarchimedeanAddGroup K⸨X⸩ :=
+  have : IsLinearTopology K K⸨X⸩ :=
+    IsLinearTopology.mk_of_hasBasis K hasBasis_nhds_zero_lattice
+  IsLinearTopology.nonarchimedeanAddGroup K
 
 section Coefficients
 

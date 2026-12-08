@@ -70,7 +70,7 @@ private theorem tendsto_pow_zero_of_mem_lattice_succ (T : Module.End ℤ (ι →
   filter_upwards [eventually_ge_atTop (a - b).toNat] with n hn i
   exact lattice_antitone (by omega : a ≤ b + (n : ℤ)) (hg n i)
 
-private theorem bijective_sub_one_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
+private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩))
     (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
       ∀ i, T x i ∈ lattice K K (a + 1)) :
     Function.Bijective ⇑(T - 1) := by
@@ -83,14 +83,7 @@ private theorem bijective_sub_one_of_mem_lattice_succ (T : Module.End ℤ (ι �
       rw [pow_apply_eq_iterate]
       exact Function.iterate_fixed hfix n
     exact tendsto_nhds_unique tendsto_const_nhds (by simpa only [hpow] using ht x)
-  · let : NonarchimedeanAddGroup K⸨X⸩ := by
-      refine ⟨fun U hU ↦ ?_⟩
-      obtain ⟨a, -, ha⟩ := hasBasis_nhds_zero_lattice.mem_iff.mp hU
-      let L := (lattice K K a).toAddSubgroup
-      have hL : (L : Set K⸨X⸩) ∈ 𝓝 0 :=
-        hasBasis_nhds_zero_lattice.mem_of_mem trivial
-      exact ⟨⟨L, AddSubgroup.isOpen_of_mem_nhds L hL⟩, ha⟩
-    have hcont : Continuous T := by
+  · have hcont : Continuous T := by
       apply continuous_of_continuousAt_zero T
       rw [ContinuousAt, map_zero, tendsto_zero_iff_eventually_mem_lattice]
       intro a
@@ -105,11 +98,11 @@ private theorem bijective_sub_one_of_mem_lattice_succ (T : Module.End ℤ (ι �
 
 /-- If a positive iterate of a Laurent-series operator raises every lower bound on exponents,
 subtracting the identity from the operator gives a bijection. -/
-theorem bijective_sub_one_of_pow_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩)) (r : ℕ)
+theorem sub_one_bijective_of_pow_mem_lattice_succ (T : Module.End ℤ (ι → K⸨X⸩)) (r : ℕ)
     (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
       ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
     Function.Bijective ⇑(T - 1) := by
-  have h := bijective_sub_one_of_mem_lattice_succ (T ^ r) hT
+  have h := sub_one_bijective_of_mem_lattice_succ (T ^ r) hT
   constructor
   · intro x y hxy
     apply h.1
@@ -126,47 +119,54 @@ namespace Matrix
 
 open TauCeti.LaurentSeries
 
-variable {K ι : Type*} [Field K] [Fintype ι]
+variable {K ι : Type*} [Field K]
+
+private noncomputable def rescalePi (q : Kˣ) : (ι → K⸨X⸩) ≃+ (ι → K⸨X⸩) :=
+  AddEquiv.piCongrRight fun _ ↦ (rescale q).toAddEquiv
+
+@[simp]
+private theorem rescalePi_apply (q : Kˣ) (x : ι → K⸨X⸩) (i : ι) :
+    rescalePi q x i = rescale q (x i) := by
+  rw [rescalePi, AddEquiv.piCongrRight_apply]
+  -- The two equivalences use the same function field of `rescale q`.
+  rfl
+
+variable [Fintype ι]
 
 /-- A matrix with entries in `X K[[X]]`, followed in its argument by dilation, is a contracting
 Laurent-series operator. Subtracting the identity gives a bijection. -/
-theorem bijective_mulVec_rescale_sub (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
+theorem mulVec_rescale_sub_bijective (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
     (hB : ∀ i j, B i j ∈ lattice K K 1) :
     Function.Bijective (fun x : ι → K⸨X⸩ ↦ B *ᵥ (fun j ↦ rescale q (x j)) - x) := by
-  let σ : (ι → K⸨X⸩) ≃+ (ι → K⸨X⸩) :=
-    AddEquiv.piCongrRight fun _ ↦ (rescale q).toAddEquiv
   let T : Module.End ℤ (ι → K⸨X⸩) :=
-    (B.mulVecLin.toAddMonoidHom.comp σ.toAddMonoidHom).toIntLinearMap
+    (B.mulVecLin.toAddMonoidHom.comp (rescalePi q).toAddMonoidHom).toIntLinearMap
   have hT (a : ℤ) (x : ι → K⸨X⸩) (hx : ∀ i, x i ∈ lattice K K a) (i : ι) :
       T x i ∈ lattice K K (a + 1) := by
-    -- The additive endomorphism is the composite of the coordinate shift and matrix action.
-    change (B *ᵥ fun j ↦ rescale q (x j)) i ∈ lattice K K (a + 1)
-    rw [Matrix.mulVec, dotProduct, add_comm a 1]
+    simp only [T, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.comp_apply,
+      LinearMap.toAddMonoidHom_coe, AddEquiv.coe_toAddMonoidHom,
+      Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, add_comm a 1]
     refine Submodule.sum_mem _ fun j _ ↦ mul_mem_lattice (hB i j) ?_
-    simpa only [mem_lattice_iff_le_orderTop, orderTop_rescale] using
-      mem_lattice_iff_le_orderTop.mp (hx j)
-  exact bijective_sub_one_of_mem_lattice_succ T hT
+    simpa only [rescalePi_apply, mem_lattice_iff_le_orderTop, orderTop_rescale] using hx j
+  exact sub_one_bijective_of_mem_lattice_succ T hT
 
 /-- If the entries of `B` have positive order, the inhomogeneous equation
 `σ(x) - Bx = y` has a unique Laurent-series solution for every right-hand side. -/
-theorem bijective_rescale_sub_mulVec (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
+theorem rescale_sub_mulVec_bijective (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
     (hB : ∀ i j, B i j ∈ lattice K K 1) :
     Function.Bijective (fun x : ι → K⸨X⸩ ↦ (fun j ↦ rescale q (x j)) - B *ᵥ x) := by
-  let σ : (ι → K⸨X⸩) ≃+ (ι → K⸨X⸩) :=
-    AddEquiv.piCongrRight fun _ ↦ (rescale q).toAddEquiv
-  have hσ (x : ι → K⸨X⸩) (j : ι) : rescale q⁻¹ (σ x j) = x j := by
-    -- The coordinate equivalence acts by `rescale q` in each entry.
-    change rescale q⁻¹ (rescale q (x j)) = x j
-    rw [← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel, map_one, AlgEquiv.one_apply]
-  have h := (B.bijective_mulVec_rescale_sub q⁻¹ hB).comp σ.bijective
+  have hσ (x : ι → K⸨X⸩) (j : ι) : rescale q⁻¹ (rescalePi q x j) = x j := by
+    rw [rescalePi_apply, ← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel, map_one,
+      AlgEquiv.one_apply]
+  have h := (B.mulVec_rescale_sub_bijective q⁻¹ hB).comp
+    (rescalePi (ι := ι) q).bijective
   have hneg : Function.Bijective (fun x : ι → K⸨X⸩ ↦ -x) := neg_involutive.bijective
-  have hbij : Function.Bijective (fun x ↦ σ x - B *ᵥ x) := by
+  have hbij : Function.Bijective (fun x ↦ rescalePi q x - B *ᵥ x) := by
     simpa only [Function.comp_def, neg_sub, hσ] using hneg.comp h
-  exact hbij
+  simpa only [Pi.sub_def, rescalePi_apply] using hbij
 
 /-- The normalized formal block equation `σ(X) - A X B = Y` has a unique solution if
 `A` has entries of positive order and `B` has entries of nonnegative order. -/
-theorem bijective_rescale_map_sub_mul_mul {κ : Type*} [Fintype κ]
+theorem rescale_map_sub_mul_mul_bijective {κ : Type*} [Fintype κ]
     (A : Matrix ι ι K⸨X⸩) (B : Matrix κ κ K⸨X⸩) (q : Kˣ)
     (hA : ∀ i j, A i j ∈ lattice K K 1) (hB : ∀ i j, B i j ∈ lattice K K 0) :
     Function.Bijective (fun X : Matrix ι κ K⸨X⸩ ↦ X.map (rescale q) - A * X * B) := by
@@ -177,9 +177,8 @@ theorem bijective_rescale_map_sub_mul_mul {κ : Type*} [Fintype κ]
   have he (X : Matrix ι κ K⸨X⸩) :
       (X.map (rescale q) - A * X * B).vec =
         (fun j ↦ rescale q (X.vec j)) - (Bᵀ ⊗ₖ A) *ᵥ X.vec := by
-    rw [vec_sub, kronecker_mulVec_vec, transpose_transpose, vec_map]
-    rfl
-  have h := ((Bᵀ ⊗ₖ A).bijective_rescale_sub_mulVec q hK).comp
+    simp only [vec_sub, kronecker_mulVec_vec, transpose_transpose, vec_map, Function.comp_def]
+  have h := ((Bᵀ ⊗ₖ A).rescale_sub_mulVec_bijective q hK).comp
     (Matrix.vec_bijective (m := ι) (n := κ) (R := K⸨X⸩))
   constructor
   · intro X Z hXZ
