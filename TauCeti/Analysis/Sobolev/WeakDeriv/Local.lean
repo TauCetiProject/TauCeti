@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Topology.Separation.Regular
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.Gluing
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.MeasureTheory.Function.LpSeminorm.Ball
@@ -129,50 +129,9 @@ each point. Neither the measure nor the neighborhoods need be finite. -/
 theorem hasWeakLineDerivOn_iff_locally :
     HasWeakLineDerivOn μ Ω u u' v ↔
       ∀ x ∈ Ω, ∃ V : Opens E, x ∈ V ∧ HasWeakLineDerivOn μ V u u' v := by
-  constructor
-  · exact fun h x hx ↦ ⟨Ω, hx, h⟩
-  · intro h
-    have hu : LocallyIntegrableOn u Ω μ := by
-      intro x hx
-      obtain ⟨V, hxV, hV⟩ := h x hx
-      have hi := hV.locallyIntegrableOn x hxV
-      rw [V.isOpen.nhdsWithin_eq hxV] at hi
-      exact hi.filter_mono nhdsWithin_le_nhds
-    have hu' : LocallyIntegrableOn u' Ω μ := by
-      intro x hx
-      obtain ⟨V, hxV, hV⟩ := h x hx
-      have hi := hV.locallyIntegrableOn_deriv x hxV
-      rw [V.isOpen.nhdsWithin_eq hxV] at hi
-      exact hi.filter_mono nhdsWithin_le_nhds
-    by_cases hfd : FiniteDimensional ℝ E
-    swap
-    · -- Without finite dimension there are no nonzero test functions.
-      refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hu', fun φ ↦ ?_⟩
-      have hφ : (φ : E → ℝ) = 0 :=
-        (φ.hasCompactSupport.eq_zero_or_finiteDimensional ℝ φ.continuous).resolve_right hfd
-      simp [hφ]
-    let T : 𝓓(Ω, ℝ) →+ F := AddMonoidHom.ofClass (
-      (TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) μ u).comp
-        (TestFunction.lineDerivCLM ℝ v : 𝓓(Ω, ℝ) →L[ℝ] 𝓓(Ω, ℝ)) +
-      TestFunction.integralAgainstBilinCLM (ContinuousLinearMap.lsmul ℝ ℝ) μ u')
-    have hT (φ : 𝓓(Ω, ℝ)) : T φ =
-        (∫ x, lineDeriv ℝ (φ : E → ℝ) x v • u x ∂μ) +
-          ∫ x, (φ : E → ℝ) x • u' x ∂μ := by
-      simp only [T, AddMonoidHom.coe_ofClass, add_apply, ContinuousLinearMap.comp_apply,
-        TestFunction.integralAgainstBilinCLM_eq_integral hu,
-        TestFunction.integralAgainstBilinCLM_eq_integral hu',
-        ContinuousLinearMap.lsmul_apply, TestFunction.lineDerivCLM_apply_of_le le_top]
-    have hzero := AddMonoidHom.eq_zero_of_locally_vanishing
-      T fun x hx ↦ ?_
-    · refine hasWeakLineDerivOn_iff_testFunction.2 ⟨inferInstance, hu, hu', fun φ ↦ ?_⟩
-      apply eq_neg_iff_add_eq_zero.2
-      simpa only [← hT, AddMonoidHom.zero_apply] using DFunLike.congr_fun hzero φ
-    · obtain ⟨V, hxV, hV⟩ := h x hx
-      refine ⟨V, V.isOpen, hxV, fun φ hφ ↦ ?_⟩
-      let ψ : 𝓓(V, ℝ) := ⟨φ, φ.contDiff, φ.hasCompactSupport, hφ⟩
-      rw [hT]
-      exact eq_neg_iff_add_eq_zero.1
-        (hV.integral_lineDeriv_smul_eq_neg_integral_smul ψ)
+  simpa only [hasWeakIteratedLineDerivOn_one_iff] using
+    (hasWeakIteratedLineDerivOn_iff_locally (μ := μ) (Ω := Ω) (u := u) (u' := u')
+      (v := fun _ : Fin 1 ↦ v))
 
 /-- A fixed candidate weak Fréchet derivative can be checked near each point of its domain.
 This applies to arbitrary measures and complete real normed codomains. -/
