@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 import Mathlib.Logic.Equiv.Fintype
 
 /-!
 # Conjugating coordinate projectors by permutation matrices
 
-For a set `s` of coordinates, the coordinate projector `diagonal (s.indicator 1)` over a field has
-rank the cardinality of `s`. Two coordinate projectors of equal rank are therefore conjugate by a
+For a set `s` of coordinates, `diagonal (s.indicator 1)` is the coordinate projector onto `s`, over
+any semiring. Two coordinate projectors onto sets of the same cardinality are conjugate by a
 permutation matrix `permutationGL σ`
-(`TauCeti.exists_permutationGL_inv_mul_diagonal_indicator_mul`).
+(`TauCeti.exists_permutationGL_inv_mul_diagonal_indicator_mul`). Over a field the cardinality of
+`s` is the rank of its projector (`Matrix.rank_diagonal`), so this applies to projectors of equal
+rank.
 
 ## References
 
@@ -31,19 +32,19 @@ open Matrix
 
 namespace TauCeti
 
-variable {F n : Type*} [Field F] [Fintype n] [DecidableEq n]
+variable {k n : Type*} [Semiring k] [Fintype n] [DecidableEq n]
 
-/-- Two coordinate projectors of equal rank are conjugate by a permutation matrix:
-`P⁻¹ (diagonal (s.indicator 1)) P = diagonal (T.indicator 1)` for some `P = permutationGL σ`. -/
+/-- Two coordinate projectors onto sets of coordinates of the same cardinality are conjugate by a
+permutation matrix: `P⁻¹ (diagonal (s.indicator 1)) P = diagonal (T.indicator 1)` for some
+`P = permutationGL σ`. -/
 theorem exists_permutationGL_inv_mul_diagonal_indicator_mul {s T : Set n}
-    (h : (diagonal (s.indicator 1) : Matrix n n F).rank =
-      (diagonal (T.indicator 1) : Matrix n n F).rank) :
-    ∃ σ : Equiv.Perm n, (((permutationGL σ)⁻¹ : GL n F) : Matrix n n F) *
-      diagonal (s.indicator 1) * ((permutationGL σ : GL n F) : Matrix n n F) =
+    (h : Nat.card s = Nat.card T) :
+    ∃ σ : Equiv.Perm n, (((permutationGL σ)⁻¹ : GL n k) : Matrix n n k) *
+      diagonal (s.indicator 1) * ((permutationGL σ : GL n k) : Matrix n n k) =
         diagonal (T.indicator 1) := by
   classical
   have h_card : T.toFinset.card = s.toFinset.card := by
-    simpa [rank_diagonal, Set.indicator_apply, Fintype.card_subtype] using h.symm
+    simpa only [Nat.card_eq_card_toFinset] using h.symm
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_map_finset_eq _ _ h_card
   have h_mem (i : n) : σ i ∈ s ↔ i ∈ T := by
     rw [← Set.mem_toFinset, ← hσ, Finset.mem_map_equiv, Equiv.symm_apply_apply, Set.mem_toFinset]
