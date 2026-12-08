@@ -49,11 +49,11 @@ sequences when compact open subgroups of invertible pro-order are cofinal. -/
 theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
     {S : ShortComplex (SmoothRep.{max u w} k G)} (hS : S.ShortExact) :
     (S.map (smoothDualFunctor k G)).ShortExact := by
-  letI := (smoothDualAdjunction.{w} k G).leftAdjoint_preservesColimits
+  let := (smoothDualAdjunction.{w} k G).leftAdjoint_preservesColimits
   obtain ⟨hExact, hEpi⟩ :=
     (Functor.preservesFiniteColimits_iff_forall_exact_map_and_epi
       (smoothDualFunctor.{w} k G)).mp inferInstance S hS
-  letI := hEpi
+  let := hEpi
   apply (ShortComplex.shortExact_iff_unop _).mpr
   have hg : ((S.map (smoothDualFunctor k G)).unop.g).hom.hom =
       S.f.hom.hom.smoothDualMap := by
@@ -68,8 +68,8 @@ theorem shortExact_map_smoothDualFunctor (hG : HasCofinalUnitProOrder k G)
     exact S.f.hom.hom.smoothDualMap_surjective_of_injective
       ((mono_iff_injective S.f).mp hS.mono_f) hG
 
-/-- Over a field, the smooth dual preserves homology when compact open subgroups of invertible pro-order
-are cofinal. This supplies the standard exact-functor interface. -/
+/-- Over a field, the smooth dual preserves homology when compact open subgroups of invertible
+pro-order are cofinal. This supplies the standard exact-functor interface. -/
 theorem preservesHomology_smoothDualFunctor (hG : HasCofinalUnitProOrder k G) :
     (smoothDualFunctor.{w} k G).PreservesHomology :=
   ((Functor.exact_tfae (smoothDualFunctor.{w} k G)).out 1 3).mp
