@@ -46,6 +46,20 @@ to the model fibre `F`, through Mathlib's `Bundle.Trivialization.preimageSinglet
 def fiberIso (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) : p.fiber x ≅ F :=
   isoOfHomeo (t.preimageSingletonHomeomorph hx)
 
+/-- The fibre isomorphism of a trivialization `t` sends a point `y` of the fibre to the second
+coordinate of `t y`. -/
+@[simp]
+theorem fiberIso_hom_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet)
+    (y : p.fiber x) : (t.fiberIso hx).hom y = (t y.val).2 :=
+  (rfl)
+
+/-- The inverse of the fibre isomorphism of a trivialization `t` over `x` sends `f` to the point
+`t⁻¹(x, f)` of the fibre. -/
+@[simp]
+theorem coe_fiberIso_inv_apply (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet)
+    (f : F) : ((t.fiberIso hx).inv f).val = t.toOpenPartialHomeomorph.symm (x, f) :=
+  (rfl)
+
 /-- The inclusion `f ↦ t⁻¹(x, f)` of the model fibre `F` into `E` as the fibre of `p` over a point
 `x` of the base set of a trivialization `t` of `p`. -/
 def fiberInclusion (t : Bundle.Trivialization F p) {x : B} (hx : x ∈ t.baseSet) : F ⟶ E :=

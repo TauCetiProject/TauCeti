@@ -29,6 +29,15 @@ restriction between any two stages of the filtration
 the preimage of the base `D` has no odd cohomology, as when `D` is empty, then neither has any
 stage `p⁻¹(skeletonLT C n)` (`TauCeti.TopCat.isZero_singularCohomology_preimage_skeletonLT_of_odd`).
 
+Over a finite-dimensional CW complex `B`, the stage `p⁻¹(skeletonLT univ n)` is all of `E` for
+every large `n` (`TauCeti.TopCat.exists_preimage_skeletonLT_eq_univ`), and is then isomorphic to `E`
+through the inclusion (`TauCeti.TopCat.preimageIsoOfEqUniv`). So if `B` has no cells of odd
+dimension and the fibre over the centre of every cell has no odd cohomology, then `E` has no
+cohomology in odd degrees (`TauCeti.TopCat.isZero_singularCohomology_of_evenCells_of_odd`). If
+moreover `B` has exactly one zero-cell, the zero-skeleton is a point `b` and restriction
+`Hᵐ(E; M) ⟶ Hᵐ(p⁻¹(b); M)` to the fibre over it is surjective in every degree `m`
+(`TauCeti.TopCat.epi_singularCohomologyMap_fiberι_of_evenCells`).
+
 In the language of the cohomological Serre spectral sequence, the first page is concentrated in
 even total degrees, so the spectral sequence degenerates and every class of a fibre is the
 restriction of a class of the total space. The argument here uses only the exact sequences of the
@@ -44,6 +53,10 @@ torus spaces without odd cohomology.
   between stages is surjective in even degrees.
 * `TauCeti.TopCat.isZero_singularCohomology_preimage_skeletonLT_of_odd`: the stages have no odd
   cohomology.
+* `TauCeti.TopCat.isZero_singularCohomology_of_evenCells_of_odd`: over a finite-dimensional CW
+  complex with no odd cells, the total space has no odd cohomology.
+* `TauCeti.TopCat.epi_singularCohomologyMap_fiberι_of_evenCells`: if moreover the base has one
+  zero-cell, restriction to the fibre over it is surjective in every degree.
 
 ## References
 
@@ -174,6 +187,18 @@ theorem isZero_singularCohomology_preimage_skeletonLT_of_odd
         ((isZero_singularCohomology_preimageSkeletonPair_of_odd hp R k M hcell hfib n hm).eq_of_src
           _ _) (ih.eq_of_tgt _ _)
 
+omit [T2Space B] in
+/-- If the preimage `p⁻¹(S)` is all of `E`, it is isomorphic to `E` through the inclusion. -/
+def preimageIsoOfEqUniv {S : Set B} (h : p ⁻¹' S = univ) : _root_.TopCat.of (p ⁻¹' S) ≅ E :=
+  _root_.TopCat.isoOfHomeo ((Homeomorph.setCongr h).trans (Homeomorph.Set.univ E))
+
+omit [T2Space B] in
+/-- The isomorphism `TauCeti.TopCat.preimageIsoOfEqUniv` sends a point of `p⁻¹(S)` to itself. -/
+@[simp]
+theorem preimageIsoOfEqUniv_hom_apply {S : Set B} (h : p ⁻¹' S = univ)
+    (x : _root_.TopCat.of (p ⁻¹' S)) : (preimageIsoOfEqUniv h).hom x = x.val :=
+  (rfl)
+
 /-! ### A finite-dimensional base with one zero-cell -/
 
 section Univ
@@ -206,8 +231,7 @@ theorem isZero_singularCohomology_of_evenCells_of_odd
       infer_instance
     exact isZero_singularCohomology_of_isEmpty _ _ _ _ q
   exact (isZero_singularCohomology_preimage_skeletonLT_of_odd hp R k M hcell hfib hD N hm).of_iso
-    (asIso (_root_.TopCat.singularCohomologyMap (_root_.TopCat.isoOfHomeo
-      ((Homeomorph.setCongr (hN N le_rfl)).trans (Homeomorph.Set.univ E))).hom m))
+    (asIso (_root_.TopCat.singularCohomologyMap (preimageIsoOfEqUniv (hN N le_rfl)).hom m))
 
 include hp in
 /-- **Every fibre class over a zero-cell extends to the total space.** Let `p : E ⟶ B` be a Serre
@@ -238,10 +262,11 @@ theorem epi_singularCohomologyMap_fiberι_of_evenCells [Subsingleton (cell (univ
       _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
         (skeletonLT_mono (C := (univ : Set B))
           (Nat.cast_le.2 (by lia) : ((1 : ℕ) : ℕ∞) ≤ (N + 1 : ℕ))))) ≫
-      (_root_.TopCat.isoOfHomeo ((Homeomorph.setCongr hE).trans (Homeomorph.Set.univ E))).hom := by
+      (preimageIsoOfEqUniv hE).hom := by
     ext x
-    rw [TopCat.Hom.fiberι_apply]
-    rfl
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, preimageIsoOfEqUniv_hom_apply,
+      TopCat.Hom.fiberι_apply]
+    simp [Homeomorph.setCongr]
   have := epi_singularCohomologyMap_inclusion_preimage_skeletonLT_of_even hp R k M hcell hfib
     (by lia : 1 ≤ N + 1) hm
   rw [hfac, _root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp]
