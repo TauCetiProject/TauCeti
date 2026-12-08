@@ -40,7 +40,7 @@ factor is `1`. At `p = 2` and `n ≥ 2` the factor is `1/2`, since `ν₀(n, 2) 
 * `TauCeti.monicLocalFactor_of_le_one`, `TauCeti.monicEulerProduct_of_le_one`: in degrees `0` and
   `1` every factor, and hence the product, is `1`.
 * `TauCeti.monicLocalFactor_of_eq_two`: `λ_n(2) = 1/2` for `n ≥ 2`.
-* `TauCeti.monicLocalFactor_two_of_odd`: `λ₂(p) = 1 - 1/p²` for odd primes `p`.
+* `TauCeti.monicLocalFactor_quadratic_of_odd`: `λ₂(p) = 1 - 1/p²` for odd `p`.
 * `TauCeti.hasProd_monicLocalFactor_two`, `TauCeti.monicEulerProduct_two`: the factors `λ₂(p)`
   have convergent product `λ₂ = 4/π²`.
 
@@ -93,12 +93,12 @@ theorem monicLocalFactor_of_eq_two {n : ℕ} (hn : 2 ≤ n) {p : ℕ+} (hp : (p 
     monicProportion_one_eq_zero_of_eq_two hp, hp']
   norm_num
 
-/-- **The quadratic local factor at odd primes.** For an odd prime `p`, `λ₂(p) = 1 - 1/p²`: the
-discriminant of a monic quadratic over `ℤ_p` is a unit with probability `1 - 1/p` and has
+/-- **The quadratic local factor at odd moduli.** For odd `p`, `λ₂(p) = 1 - 1/p²`: the
+discriminant of a monic quadratic modulo `p` is a unit with probability `1 - 1/p` and has
 valuation exactly one with probability `p⁻¹ (1 - 1/p)`. -/
-theorem monicLocalFactor_two_of_odd {p : ℕ+} (hp : (p : ℕ).Prime) (hodd : Odd (p : ℕ)) :
+theorem monicLocalFactor_quadratic_of_odd {p : ℕ+} (hodd : Odd (p : ℕ)) :
     monicLocalFactor 2 p = 1 - 1 / (p : ℝ) ^ 2 := by
-  rw [monicLocalFactor_def, monicProportion_zero_eq_one_sub_one_div le_rfl hp,
+  rw [monicLocalFactor_def, monicProportion_quadratic_eq_one_sub_one_div_div_pow hodd,
     monicProportion_quadratic_eq_one_sub_one_div_div_pow hodd]
   have hp0 : (p : ℝ) ≠ 0 := by positivity
   field_simp
@@ -125,17 +125,17 @@ theorem monicEulerProduct_of_le_one {n : ℕ} (hn : n ≤ 1) : monicEulerProduct
 theorem hasProd_monicLocalFactor_two :
     HasProd (fun p : Nat.Primes ↦ monicLocalFactor 2 p) (4 / π ^ 2) := by
   -- `λ₂(p)` is `1 - 1/p²` times a correction factor that is `2/3` at `p = 2` and `1` elsewhere.
-  let two : Nat.Primes := ⟨2, Nat.prime_two⟩
+  set two : Nat.Primes := ⟨2, Nat.prime_two⟩ with htwo
   have hfactor (p : Nat.Primes) : monicLocalFactor 2 p =
       (1 - 1 / (p : ℝ) ^ 2) * (if p = two then 2 / 3 else 1) := by
     split_ifs with h
-    · subst h
-      rw [monicLocalFactor_of_eq_two le_rfl rfl]
-      norm_num [two]
+    · have hp2 : (p : ℕ) = 2 := by rw [h, htwo]
+      rw [monicLocalFactor_of_eq_two le_rfl (by rw [Nat.Primes.coe_pnat_nat, hp2]), hp2]
+      norm_num
     · have hp : ((p : ℕ+) : ℕ).Prime := by rw [Nat.Primes.coe_pnat_nat]; exact p.prop
       have hp2 : ((p : ℕ+) : ℕ) ≠ 2 := fun h' ↦
         h (Subtype.ext (by rwa [Nat.Primes.coe_pnat_nat] at h'))
-      rw [mul_one, monicLocalFactor_two_of_odd hp (hp.odd_of_ne_two hp2),
+      rw [mul_one, monicLocalFactor_quadratic_of_odd (hp.odd_of_ne_two hp2),
         Nat.Primes.coe_pnat_nat]
   have hcorr : HasProd (fun p : Nat.Primes ↦ if p = two then (2 / 3 : ℝ) else 1) (2 / 3) :=
     hasProd_ite_eq two _
