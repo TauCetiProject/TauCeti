@@ -39,6 +39,12 @@ variable {r : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 local notation "G" => unitaryGroupOf J
 
+/-- The split form `J` of the Bessel frame is an involution: `J * J = 1`. -/
+theorem splitGram_middleGram_one_mul_self : J * J = 1 := by
+  rw [splitGram_mul_splitGram]
+  ext (a | (k | u) | a) (b | (l | v) | b) <;>
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+
 /-- The volume of the projection of the Bessel frame onto the translate by `y` of the negative
 eigenspace, with the constant normalization obtained by projecting onto the rows of `1 - J`
 at the frame indices. -/
