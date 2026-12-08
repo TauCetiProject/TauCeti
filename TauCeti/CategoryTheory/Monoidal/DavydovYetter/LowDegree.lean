@@ -71,8 +71,8 @@ private theorem oneCochain_naturality_aux {A A' : D} (a : A ⟶ A') (t : A ⟶ A
     (h : a ≫ t' = t ≫ a) :
     𝟙_ D ◁ (a ⊗ₘ 𝟙 (𝟙_ D)) ≫ (λ_ (A' ⊗ 𝟙_ D)).hom ≫ t' ▷ 𝟙_ D ≫ (ρ_ (A' ⊗ 𝟙_ D)).inv =
       ((λ_ (A ⊗ 𝟙_ D)).hom ≫ t ▷ 𝟙_ D ≫ (ρ_ (A ⊗ 𝟙_ D)).inv) ≫ (a ⊗ₘ 𝟙 (𝟙_ D)) ▷ 𝟙_ D := by
-  rw [tensorHom_id, leftUnitor_naturality_assoc, ← comp_whiskerRight_assoc, h,
-    comp_whiskerRight_assoc, Category.assoc, Category.assoc, rightUnitor_inv_naturality]
+  rw [tensorHom_id, leftUnitor_naturality_assoc, ← comp_whiskerRight_assoc, h]
+  simp
 
 private theorem oneCochain_inv_naturality_aux {A A' : D} (a : A ⟶ A')
     (c : 𝟙_ D ⊗ (A ⊗ 𝟙_ D) ⟶ (A ⊗ 𝟙_ D) ⊗ 𝟙_ D) (c' : 𝟙_ D ⊗ (A' ⊗ 𝟙_ D) ⟶ (A' ⊗ 𝟙_ D) ⊗ 𝟙_ D)
@@ -80,9 +80,8 @@ private theorem oneCochain_inv_naturality_aux {A A' : D} (a : A ⟶ A')
     a ≫ (ρ_ A').inv ≫ (λ_ (A' ⊗ 𝟙_ D)).inv ≫ c' ≫ (ρ_ (A' ⊗ 𝟙_ D)).hom ≫ (ρ_ A').hom =
       ((ρ_ A).inv ≫ (λ_ (A ⊗ 𝟙_ D)).inv ≫ c ≫ (ρ_ (A ⊗ 𝟙_ D)).hom ≫ (ρ_ A).hom) ≫ a := by
   rw [tensorHom_id] at h
-  rw [rightUnitor_inv_naturality_assoc, leftUnitor_inv_naturality_assoc, reassoc_of% h,
-    rightUnitor_naturality_assoc, rightUnitor_naturality, Category.assoc, Category.assoc,
-    Category.assoc, Category.assoc]
+  rw [rightUnitor_inv_naturality_assoc, leftUnitor_inv_naturality_assoc, reassoc_of% h]
+  simp
 
 private theorem oneCochain_left_inv_aux {A : D} (t : A ⟶ A) :
     (ρ_ A).inv ≫ (λ_ (A ⊗ 𝟙_ D)).inv ≫ ((λ_ (A ⊗ 𝟙_ D)).hom ≫ t ▷ 𝟙_ D ≫ (ρ_ (A ⊗ 𝟙_ D)).inv) ≫
@@ -321,8 +320,9 @@ theorem davydovYetterComplex_d_one_two_eq_zero_iff (θ : F ⟶ F) :
     refine NatTrans.ext (funext fun x ↦ ?_)
     rw [davydovYetterComplex_d_one_two_app, (key (x 0) (x 1)).2 (h (x 0) (x 1)),
       Limits.zero_comp, Limits.comp_zero]
-    exact (NatTrans.app_zero (F := F.tensorPow 2 ⋙ tensorLeft (𝟙_ D))
-      (G := F.tensorPow 2 ⋙ tensorRight (𝟙_ D)) x).symm
+    -- The zero of the complex in degree `2` is the zero natural transformation, whose components
+    -- are zero by definition; `NatTrans.app_zero` does not apply syntactically to it.
+    rfl
 
 /-- A `1`-cochain corresponds to a derivation of `F` if and only if it is a cocycle. -/
 private theorem davydovYetterCochainOneEquiv_symm_mem_derivations_iff
@@ -340,6 +340,11 @@ private noncomputable def cyclesOneEquiv :
       (davydovYetterComplex_d_one_two_eq_zero_iff R F θ).2 hθ, LinearEquiv.symm_apply_apply _ _⟩⟩
     rintro ⟨c, hc, rfl⟩
     exact (davydovYetterCochainOneEquiv_symm_mem_derivations_iff R F c).2 hc
+
+private theorem cyclesOneEquiv_apply
+    (c : LinearMap.ker ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).sc' 0 1 2).g.hom) :
+    (cyclesOneEquiv R F c : F ⟶ F) = (davydovYetterCochainOneEquiv R F).symm c.val :=
+  LinearEquiv.ofSubmodules_apply _ _ c
 
 private theorem map_range_toCycles_cyclesOneEquiv :
     (LinearMap.range ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).sc' 0 1 2).moduleCatToCycles).map
@@ -382,20 +387,15 @@ theorem davydovYetterHomologyOneIso_hom_homologyπ_apply
       Submodule.Quotient.mk ⟨(davydovYetterCochainOneEquiv R F).symm
         (((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).iCycles 1).hom z),
         davydovYetterCochainOneEquiv_symm_iCycles_mem_derivations R F z⟩ := by
-  have h : (F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).homologyπ 1 ≫
-      (davydovYetterHomologyOneIso R F).hom =
-        ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).cyclesIsoSc' 0 1 2 (by simp) (by simp)).hom ≫
-        ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).sc' 0 1 2).moduleCatCyclesIso.hom ≫
-        ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).sc' 0 1 2).moduleCatLeftHomologyData.π ≫
-        (Submodule.Quotient.equiv _ _ (cyclesOneEquiv R F)
-          (map_range_toCycles_cyclesOneEquiv R F)).toModuleIso.hom := by
-    simp [davydovYetterHomologyOneIso]
-  rw [← ModuleCat.comp_apply, h]
-  simp only [ConcreteCategory.comp_apply]
-  -- The quotient map and `cyclesOneEquiv` compute on representatives; it remains to identify the
-  -- inclusion of the cycles.
-  refine congrArg Submodule.Quotient.mk
-    (Subtype.ext (congrArg (davydovYetterCochainOneEquiv R F).symm ?_))
+  rw [← ModuleCat.comp_apply, davydovYetterHomologyOneIso, Iso.trans_hom, Iso.trans_hom,
+    HomologicalComplex.π_homologyIsoSc'_hom_assoc, ShortComplex.π_moduleCatCyclesIso_hom_assoc]
+  simp only [ConcreteCategory.comp_apply, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom,
+    ShortComplex.moduleCatLeftHomologyData_π_hom, LinearEquiv.coe_toLinearMap]
+  rw [Submodule.mkQ_apply, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_toLinearMap]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  rw [cyclesOneEquiv_apply]
+  refine congrArg (davydovYetterCochainOneEquiv R F).symm ?_
   refine (ShortComplex.moduleCatCyclesIso_hom_i_apply _ _).trans ?_
   rw [← ConcreteCategory.comp_apply, HomologicalComplex.cyclesIsoSc'_hom_iCycles]
 
@@ -412,11 +412,12 @@ theorem davydovYetterComplex_d_zero_one_eq_zero
     (h : Function.Surjective (algebraMap R (End (𝟙_ D)))) :
     (F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).d 0 1 = 0 := by
   refine ModuleCat.hom_ext (LinearMap.ext fun c ↦ ?_)
+  rw [ModuleCat.hom_zero, LinearMap.zero_apply]
   obtain ⟨f, rfl⟩ := (davydovYetterCochainZeroEquiv R F).surjective c
-  rw [davydovYetterComplex_d_zero_one,
-    LinearMap.range_eq_bot.1 (range_innerDerivation_eq_bot R F h), LinearMap.zero_apply,
-    ZeroMemClass.coe_zero, map_zero, ModuleCat.hom_zero]
-  exact (LinearMap.zero_apply _).symm
+  have hf : innerDerivation R F f = 0 := by
+    simp [LinearMap.range_eq_bot.1 (range_innerDerivation_eq_bot R F h)]
+  rw [davydovYetterComplex_d_zero_one, hf, ZeroMemClass.coe_zero]
+  exact map_zero _
 
 /-- When every endomorphism of the tensor unit is a scalar, the first Davydov–Yetter cohomology of
 `F` with trivial coefficients is the module of derivations of `F`. -/
