@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Analysis.Fourier.MeanSquare
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
@@ -25,7 +26,9 @@ This file sets up the additive toolkit of the Hardy–Littlewood circle method o
   This is what turns a count of solutions of an additive equation into an integral over `[0, 1]`:
   `TauCeti.integral_sum_mul_expTwoPiI_pow_three_mul` writes the weighted count
   `∑_{n₁ + n₂ + n₃ = N} c(n₁) c(n₂) c(n₃)` over `n₁, n₂, n₃ ∈ s` as
-  `∫₀¹ (∑_{n ∈ s} c(n) e(nα))³ e(-Nα) dα`.
+  `∫₀¹ (∑_{n ∈ s} c(n) e(nα))³ e(-Nα) dα`. Parseval's identity
+  `TauCeti.integral_norm_sum_mul_expTwoPiI_sq` is the mean-square case,
+  `∫₀¹ |∑_{n ∈ s} c(n) e(nα)|² dα = ∑_{n ∈ s} |c(n)|²`.
 * `TauCeti.distInt α = ‖α‖ = |α - round α|`, the distance from `α` to the nearest integer. It is
   the norm of `α` in `UnitAddCircle` (`TauCeti.distInt_eq_norm`), hence `1`-periodic, even and at
   most `1 / 2`, equal to `|α|` exactly when `|α| ≤ 1 / 2` (`TauCeti.distInt_eq_abs_iff`), and it
@@ -200,6 +203,26 @@ theorem integral_sum_mul_expTwoPiI_pow_three_mul (s : Finset ℕ) (c : ℕ → �
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   simp only [sub_eq_zero, Nat.cast_inj]
   split_ifs <;> simp
+
+/-- **Parseval's identity** for a finite exponential sum on `ℝ / ℤ`: for a finite set `s` of
+integers and weights `c`, `∫₀¹ |∑_{n ∈ s} c(n) e(nα)|² dα = ∑_{n ∈ s} |c(n)|²`. -/
+theorem integral_norm_sum_mul_expTwoPiI_sq (s : Finset ℤ) (c : ℤ → ℂ) :
+    ∫ α in (0 : ℝ)..1, ‖∑ n ∈ s, c n * expTwoPiI (n * α)‖ ^ 2 = ∑ n ∈ s, ‖c n‖ ^ 2 := by
+  have hν : Set.InjOn (fun n : ℤ ↦ 2 * π * n) s := fun m _ n _ h ↦ by
+    simpa [Real.pi_ne_zero] using h
+  have hexp (n : ℤ) (t : ℝ) : Complex.exp (↑(2 * π * n) * t * I) = expTwoPiI (n * t) := by
+    rw [expTwoPiI_def]
+    push_cast
+    ring_nf
+  -- The boundary terms of the general mean-square identity cancel, since every frequency
+  -- `2πn` is a multiple of the period `2π`: each exponential takes the value `1` at both ends.
+  have hends (n : ℤ) : Complex.exp (↑(2 * π * n) * ((1 : ℝ) : ℂ) * I) =
+      Complex.exp (↑(2 * π * n) * ((0 : ℝ) : ℂ) * I) := by
+    rw [hexp, hexp, mul_one, mul_zero, expTwoPiI_intCast, expTwoPiI_zero]
+  have h := ofReal_intervalIntegral_norm_sum_mul_exp_sq s c (fun n : ℤ ↦ 2 * π * n) hν 0 1
+  simp only [hends, sub_self, zero_div, add_zero] at h
+  simp only [ofReal_one, ofReal_zero, sub_zero, one_mul, hexp] at h
+  exact_mod_cast h
 
 /-! ### The distance to the nearest integer -/
 
