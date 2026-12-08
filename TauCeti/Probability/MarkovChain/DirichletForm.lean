@@ -13,6 +13,7 @@ import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -524,9 +525,9 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
   set M := ⨆ x, π.real {x} / π'.real {x}
   have hππ' : π ≪ π' := by
     intro s hs
-    have h : s = ∅ := Set.eq_empty_iff_forall_not_mem.mpr fun x hx =>
-      hπ' x (measure_mono_null (Set.singleton_subset_iff.mpr hx) hs)
-    simp [h]
+    have h : s ⊆ ∅ := fun x hx =>
+      (hπ' x (measure_mono_null (Set.singleton_subset_iff.mpr hx) hs)).elim
+    exact measure_mono_null h (measure_empty)
   have hVar (f : S → ℝ) : Var[f; π] ≤ M * Var[f; π'] :=
     TauCeti.variance_le_mul_variance_of_measureReal_le
       (π.measureReal_singleton_le_iSup_div_mul π' hππ') f
