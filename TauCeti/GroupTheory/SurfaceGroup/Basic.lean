@@ -324,6 +324,22 @@ theorem orientableRelator_def (g m : ℕ) :
     orientableRelator g m =
       orientableWord (fun i ↦ of (.a i)) (fun i ↦ of (.b i)) fun j ↦ of (.peripheral j) := (rfl)
 
+/-- The `i`-th handle commutator `aᵢ⁻¹ bᵢ⁻¹ aᵢ bᵢ` of the relator of `S⁺(g, m)`, in the free group
+on its generators. -/
+def orientableHandle (g m : ℕ) (i : Fin g) : FreeGroup (OrientableGenerator g m) :=
+  (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i)
+
+theorem orientableHandle_def (g m : ℕ) (i : Fin g) :
+    orientableHandle g m i =
+      (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i) := (rfl)
+
+/-- The relator of `S⁺(g, m)` is the product of its handle commutators, followed by the
+peripheral generators. -/
+theorem orientableRelator_eq_prod_mul_prod (g m : ℕ) :
+    orientableRelator g m =
+      (List.ofFn (orientableHandle g m)).prod * (List.ofFn fun j ↦ of (.peripheral j)).prod :=
+  (rfl)
+
 /-- The relator `[a₁, b₁] ⋯ [a_g, b_g]` of the closed orientable surface group `S⁺(g, 0)` is a
 product of commutators. -/
 theorem orientableRelator_mem_commutator (g : ℕ) :

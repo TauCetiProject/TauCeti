@@ -161,6 +161,17 @@ theorem foxMap_mul (r s : FreeGroup X) (v : X → V) :
 theorem foxMap_one : foxMap ρ 1 = 0 :=
   LinearMap.ext fun v ↦ cocycles₁_map_one ((freeCocycleEquiv ρ).symm v)
 
+/-- **The product rule for Fox maps of a finite product**,
+`∂(r₀ ⋯ rₙ₋₁) = ∑ᵢ (r₀ ⋯ rᵢ₋₁) ∂rᵢ`. -/
+theorem foxMap_prod_ofFn {n : ℕ} (r : Fin n → FreeGroup X) (v : X → V) :
+    foxMap ρ (List.ofFn r).prod v =
+      ∑ i : Fin n, ρ ((List.ofFn r).take i).prod (foxMap ρ (r i) v) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.prod_cons, foxMap_mul, ih, Fin.sum_univ_succ, map_sum, add_comm]
+    simp
+
 /-- **The inverse rule for Fox maps**, `∂(r⁻¹) = -r⁻¹ ∂r`. -/
 theorem foxMap_inv (r : FreeGroup X) (v : X → V) :
     foxMap ρ r⁻¹ v = -ρ r⁻¹ (foxMap ρ r v) :=
@@ -251,6 +262,13 @@ noncomputable def presentedCocyclesEquiv : cocycles₁ (Rep.of ρ) ≃ₗ[k]
 @[simp]
 theorem coe_presentedCocyclesEquiv_apply (f : cocycles₁ (Rep.of ρ)) :
     (presentedCocyclesEquiv ρ f : X → V) = cocyclesEvalOf ρ f := (rfl)
+
+/-- The cocycle with generator values `v` takes the value `v x` at the generator `x`. -/
+@[simp]
+theorem presentedCocyclesEquiv_symm_apply_of
+    (v : ↥(⨅ r ∈ rels, LinearMap.ker (foxMap (ρ.comp (PresentedGroup.mk rels)) r))) (x : X) :
+    (presentedCocyclesEquiv ρ).symm v (PresentedGroup.of x) = (v : X → V) x :=
+  congrFun (congrArg Subtype.val ((presentedCocyclesEquiv ρ).apply_symm_apply v)) x
 
 end Presented
 
