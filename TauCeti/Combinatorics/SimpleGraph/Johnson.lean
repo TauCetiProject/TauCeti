@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Metric
+public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 import TauCeti.Data.Finset.Card
 import TauCeti.Data.Set.PowersetCard
@@ -30,7 +30,13 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
   exchanging one element of `s` for one element outside `s`.
 * `TauCeti.johnsonGraph_isRegularOfDegree`: for finite `α`, `J(|α|, k)` is regular of degree
   `k(|α| - k)`.
+* `TauCeti.card_filter_exists_eq_insert_erase`: for `A ⊆ t` and `B` disjoint from `t`, exactly
+  `|A| |B|` vertices arise from `t` by exchanging an element of `A` for an element of `B`.
 * `TauCeti.johnsonGraph_dist`: the distance of two `k`-subsets `s`, `t` is `k - |s ∩ t|`.
+* `TauCeti.johnsonGraph_preconnected`, `TauCeti.johnsonGraph_connected`: `J(|α|, k)` is
+  preconnected, and connected for finite `α` with `k ≤ |α|`.
+* `TauCeti.exists_johnsonGraph_dist_eq`, `TauCeti.johnsonGraph_diam`: every distance `i ≤ k` with
+  `i + k ≤ |α|` occurs, and the diameter is `min k (|α| - k)`.
 * `TauCeti.johnsonGraph_one_eq_kneserGraph`, `TauCeti.nonempty_iso_johnsonGraph_one`: `J(|α|, 1)`
   is `KG(α, 1)`, isomorphic to the complete graph on `α`.
 * `TauCeti.kneserGraph_two_eq_compl`: `KG(α, 2)` is the complement of `J(|α|, 2)`.
@@ -165,6 +171,43 @@ theorem johnsonGraph_dist (s t : {s : Finset α | s.card = k}) :
   have := le_card_inter_add_length q
   omega
 
+/-- `J(|α|, k)` is preconnected: any two `k`-subsets are joined by a walk. -/
+theorem johnsonGraph_preconnected : (johnsonGraph α k).Preconnected := fun s t ↦
+  (exists_walk_length_eq t _ s rfl).elim fun p _ ↦ p.reachable
+
+/-- **Counting neighbours by exchanges.** For a `k`-subset `t`, a set `A ⊆ t` and a set `B`
+disjoint from `t`, exactly `|A| |B|` vertices of `J(|α|, k)` arise from `t` by exchanging an
+element of `A` for an element of `B`. -/
+theorem card_filter_exists_eq_insert_erase [Fintype α] (t : {s : Finset α | s.card = k})
+    {A B : Finset α} (hA : A ⊆ t) (hB : Disjoint B t) :
+    #{u : {s : Finset α | s.card = k} | ∃ a ∈ A, ∃ b ∈ B,
+      (u : Finset α) = insert b ((t : Finset α).erase a)} = #A * #B := by
+  have ht : #(t : Finset α) = k := t.property
+  rw [← card_product]
+  symm
+  refine card_bij (fun p hp ↦ ⟨insert p.2 ((t : Finset α).erase p.1),
+      (card_insert_erase (hA (mem_product.1 hp).1)
+        (disjoint_left.1 hB (mem_product.1 hp).2)).trans ht⟩)
+    (fun p hp ↦ ?_) (fun p hp q hq h ↦ ?_) (fun u hu ↦ ?_)
+  · rw [mem_product] at hp
+    exact mem_filter.2 ⟨mem_univ _, _, hp.1, _, hp.2, rfl⟩
+  · rw [mem_product] at hp hq
+    have h' : insert p.2 ((t : Finset α).erase p.1) = insert q.2 ((t : Finset α).erase q.1) :=
+      congrArg Subtype.val h
+    have hpt := disjoint_left.1 hB hp.2
+    have hqt := disjoint_left.1 hB hq.2
+    have hb : p.2 = q.2 := by
+      have := h' ▸ mem_insert_self p.2 _
+      grind
+    have ha : p.1 = q.1 := by
+      by_contra hne
+      have := h' ▸ (mem_insert_of_mem (mem_erase.2 ⟨fun h ↦ hne h.symm, hA hq.1⟩) :
+        q.1 ∈ insert p.2 ((t : Finset α).erase p.1))
+      grind
+    exact Prod.ext ha hb
+  · obtain ⟨a, ha, b, hb, h⟩ := (mem_filter.1 hu).2
+    exact ⟨(a, b), mem_product.2 ⟨ha, hb⟩, Subtype.ext h.symm⟩
+
 variable (α k) in
 /-- **Degree in the Johnson graph.** `J(n, k)` is regular of degree `k(n - k)`: a neighbour of
 `s` is chosen by the element of `s` to drop and the element of its complement to add. -/
@@ -172,31 +215,71 @@ theorem johnsonGraph_isRegularOfDegree [Fintype α] :
     (johnsonGraph α k).IsRegularOfDegree (k * (Fintype.card α - k)) := by
   intro s
   have hs : #(s : Finset α) = k := s.property
-  have hcard : #((s : Finset α) ×ˢ (s : Finset α)ᶜ) = k * (Fintype.card α - k) := by
-    rw [card_product, card_compl, hs]
-  rw [← SimpleGraph.card_neighborFinset_eq_degree, ← hcard]
-  symm
-  refine card_bij (fun p hp ↦ ⟨insert p.2 ((s : Finset α).erase p.1),
-      (card_insert_erase (mem_product.1 hp).1 (mem_compl.1 (mem_product.1 hp).2)).trans hs⟩)
-    (fun p hp ↦ ?_) (fun p hp q hq h ↦ ?_) (fun t ht ↦ ?_)
-  · rw [mem_product, mem_compl] at hp
-    exact (SimpleGraph.mem_neighborFinset _ _ _).2
-      (johnsonGraph_adj_iff_exists.2 ⟨_, hp.1, _, hp.2, rfl⟩)
-  · rw [mem_product, mem_compl] at hp hq
-    have h' : insert p.2 ((s : Finset α).erase p.1) = insert q.2 ((s : Finset α).erase q.1) :=
-      congrArg Subtype.val h
-    have hb : p.2 = q.2 := by
-      have := h' ▸ mem_insert_self p.2 _
-      grind
-    have ha : p.1 = q.1 := by
-      by_contra hne
-      have := h' ▸ (mem_insert_of_mem (mem_erase.2 ⟨fun h ↦ hne h.symm, hq.1⟩) :
-        q.1 ∈ insert p.2 ((s : Finset α).erase p.1))
-      grind
-    exact Prod.ext ha hb
-  · obtain ⟨a, ha, b, hb, h⟩ :=
-      johnsonGraph_adj_iff_exists.1 ((SimpleGraph.mem_neighborFinset _ _ _).1 ht)
-    exact ⟨(a, b), mem_product.2 ⟨ha, mem_compl.2 hb⟩, Subtype.ext h.symm⟩
+  have h := card_filter_exists_eq_insert_erase s (subset_refl _) (B := (s : Finset α)ᶜ)
+    disjoint_compl_left
+  rw [card_compl, hs] at h
+  rw [← SimpleGraph.card_neighborFinset_eq_degree, ← h]
+  refine congrArg card (Finset.ext fun t ↦ ?_)
+  simp only [SimpleGraph.mem_neighborFinset, johnsonGraph_adj_iff_exists, mem_filter, mem_univ,
+    true_and, mem_compl]
+
+section Fintype
+
+variable [Fintype α]
+
+/-- For `k ≤ |α|`, `J(|α|, k)` is connected. -/
+theorem johnsonGraph_connected (hk : k ≤ Fintype.card α) : (johnsonGraph α k).Connected := by
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset α))
+    (by rw [card_univ]; exact hk : k ≤ #(univ : Finset α))
+  have : Nonempty {s : Finset α | s.card = k} := ⟨⟨s, hs⟩⟩
+  exact ⟨johnsonGraph_preconnected⟩
+
+/-- Two `k`-subsets at distance `i` exist in `J(|α|, k)` whenever `i ≤ k` and `i + k ≤ |α|`. -/
+theorem exists_johnsonGraph_dist_eq {i : ℕ} (hi : i ≤ k) (hik : i + k ≤ Fintype.card α) :
+    ∃ s t : {s : Finset α | s.card = k}, (johnsonGraph α k).dist s t = i := by
+  obtain ⟨s, -, hs⟩ := exists_subset_card_eq (s := (univ : Finset α))
+    (by rw [card_univ]; omega : k ≤ #(univ : Finset α))
+  obtain ⟨A, hA, hAc⟩ := exists_subset_card_eq (s := s) (hs ▸ hi)
+  obtain ⟨B, hB, hBc⟩ := exists_subset_card_eq (s := sᶜ) (by rw [card_compl, hs]; omega : i ≤ #sᶜ)
+  have hBs : Disjoint B s := disjoint_left.2 fun x hx ↦ mem_compl.1 (hB hx)
+  have hd : Disjoint (s \ A) B := (disjoint_of_subset_left sdiff_subset hBs.symm)
+  have hinter : s ∩ (s \ A ∪ B) = s \ A := by
+    rw [inter_union_distrib_left, inter_eq_right.2 sdiff_subset, (disjoint_iff_inter_eq_empty.1
+      hBs.symm), union_empty]
+  have hcard : #(s \ A) = k - i := by rw [card_sdiff_of_subset hA, hs, hAc]
+  have ht : #(s \ A ∪ B) = k := by
+    rw [card_union_of_disjoint hd, hcard, hBc]
+    omega
+  refine ⟨⟨s, hs⟩, ⟨s \ A ∪ B, ht⟩, ?_⟩
+  rw [johnsonGraph_dist]
+  simp only [hinter, hcard]
+  omega
+
+variable (α k) in
+/-- The diameter of `J(|α|, k)` is `min k (|α| - k)`. For `k > |α|` there are no `k`-subsets, and
+both sides are `0`. -/
+theorem johnsonGraph_diam : (johnsonGraph α k).diam = min k (Fintype.card α - k) := by
+  obtain hk | hk := le_or_gt k (Fintype.card α)
+  swap
+  · have : IsEmpty {s : Finset α | s.card = k} :=
+      ⟨fun s ↦ absurd (card_le_univ (s : Finset α)) (by rw [s.property]; omega)⟩
+    rw [SimpleGraph.diam_eq_zero.2 (Or.inr inferInstance)]
+    omega
+  have hconn := johnsonGraph_connected hk
+  have := hconn.nonempty
+  refine le_antisymm ?_ ?_
+  · obtain ⟨s, t, hst⟩ := (johnsonGraph α k).exists_dist_eq_diam
+    have hs : #(s : Finset α) = k := s.property
+    have ht : #(t : Finset α) = k := t.property
+    have hun := card_union_add_card_inter (s : Finset α) t
+    have hle := card_le_univ ((s : Finset α) ∪ t)
+    rw [← hst, johnsonGraph_dist]
+    omega
+  · obtain ⟨s, t, hst⟩ := exists_johnsonGraph_dist_eq (α := α) (k := k)
+      (min_le_left k (Fintype.card α - k)) (by omega)
+    exact hst ▸ SimpleGraph.dist_le_diam (SimpleGraph.connected_iff_ediam_ne_top.1 hconn)
+
+end Fintype
 
 variable (α) in
 /-- `J(|α|, 1)` is the Kneser graph `KG(α, 1)`: two distinct singletons are disjoint. -/
