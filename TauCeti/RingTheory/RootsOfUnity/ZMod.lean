@@ -55,6 +55,8 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
   monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
+* `IsPrimitiveRoot.exists_pow_eq_of_isUnit`: for `n ≠ 0`, every unit of `ZMod n` is a power of a
+  primitive root modulo `n`.
 * `IsPrimitiveRoot.coprime_of_natCast`: a primitive root `b` modulo `n ≠ 0` is prime to `n`.
 * `IsPrimitiveRoot.exists_pow_modEq_of_coprime`: every `c` prime to `n` is congruent to a power of
   a primitive root modulo `n`.
@@ -223,8 +225,9 @@ theorem pow_eq_pow_iff_natCast_eq {M : Type*} [CommMonoid M] {k : ℕ} {ζ : M}
     ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
   rw [(hζ.isOfFinOrder hk).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf, ZMod.natCast_eq_natCast_iff]
 
-/-- A primitive root modulo `n ≠ 0` has every unit of `ZMod n` as a power. -/
-private theorem exists_pow_eq_of_isUnit {n : ℕ} [NeZero n] {b x : ZMod n}
+/-- **A primitive root modulo `n` generates the units of `ZMod n`.** If `n ≠ 0` and `b` is a
+primitive `φ(n)`-th root of unity in `ZMod n`, every unit `x` of `ZMod n` is a power `b ^ k`. -/
+theorem exists_pow_eq_of_isUnit {n : ℕ} [NeZero n] {b x : ZMod n}
     (hb : IsPrimitiveRoot b n.totient) (hx : IsUnit x) : ∃ k : ℕ, b ^ k = x := by
   have hu := hb.isUnit (Nat.totient_pos.2 (NeZero.pos n)).ne'
   have htop : Subgroup.zpowers hu.unit = ⊤ :=
