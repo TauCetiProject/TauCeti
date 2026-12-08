@@ -27,8 +27,10 @@ compatible cocone into a cocone under `p` (through `SSet.coslice.isPullback_map_
 the map sending it to a cocone under the span of cone points are trivial fibrations, and trivial
 fibrations preserve and reflect initial vertices
 (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`). The lifting properties follow the join
-lifting argument of HTT §4.2.3: iterated coslices are compared with coslices of joins through
-`SSet.coslice.iteratedIso`, and restriction along the vertex of a span is anodyne.
+lifting argument of HTT §4.2.3: cocones under a span with initial source are pairs of cocones
+under its targets (`SSet.coslice.rlp_lift_map_horn₂₀`), and restriction along the vertex of a span
+is anodyne, so that relative coslice maps along it are trivial fibrations
+(`SSet.coslice.rlp_restrictionMap_of_anodyneExtensions`).
 
 ## Main definitions
 
@@ -37,13 +39,13 @@ lifting argument of HTT §4.2.3: iterated coslices are compared with coslices of
 * `SSet.coslice.ComparisonSpan.pointSpan`: the span of cone points, `Λ[2, 0] ⟶ X`.
 * `SSet.coslice.ComparisonSpan.cocones`: the compatible cocones, with the maps
   `SSet.coslice.ComparisonSpan.toCoslice` and `SSet.coslice.ComparisonSpan.toCoslicePointSpan`.
+  Its components are `SSet.coslice.ComparisonSpan.toLeft`, `SSet.coslice.ComparisonSpan.toSpan`
+  and `SSet.coslice.ComparisonSpan.toRight`; maps into it are built by
+  `SSet.coslice.ComparisonSpan.mkHom` and compared by
+  `SSet.coslice.ComparisonSpan.cocones_hom_ext`.
 
 ## Main results
 
-* `SSet.coslice.rlp_restrictionMap_of_anodyneExtensions`: relative coslice maps along anodyne
-  extensions are trivial fibrations for left fibrations.
-* `SSet.coslice.rlp_lift_map_horn₂₀`: cocones under a span with initial source are pairs of
-  cocones under its targets with a common cone point, up to a trivial fibration.
 * `SSet.coslice.ComparisonSpan.rlp_toCoslicePointSpan`,
   `SSet.coslice.ComparisonSpan.rlp_toCoslice`: the two comparison maps are trivial fibrations.
 * `SSet.coslice.ComparisonSpan.isColimit_toCoslice_iff`,
@@ -71,192 +73,6 @@ namespace SSet
 open modelCategoryQuillen
 
 namespace coslice
-
-variable {A B K L X Y S : SSet.{u}}
-
-/-- For a left fibration `p : X ⟶ S`, an anodyne extension `j : A ⟶ B` and a diagram
-`τ : B ⟶ X`, the relative coslice map `X_{τ/} ⟶ X_{j ≫ τ/} ×_{S_{j ≫ τ ≫ p/}} S_{τ ≫ p/}` is a
-trivial fibration: the pushout-join of `j` with a monomorphism is left anodyne. -/
-lemma rlp_restrictionMap_of_anodyneExtensions {j : A ⟶ B} (hj : anodyneExtensions j)
-    (p : X ⟶ S) [LeftFibration p] (τ : B ⟶ X) :
-    (monomorphisms SSet.{u}).rlp (restrictionMap j p τ) := by
-  intro M N i hi
-  have : Mono i := hi
-  have hw : join.map (𝟙 A) i ≫ join.map j (𝟙 N) = join.map j (𝟙 M) ≫ join.map (𝟙 B) i := by
-    simp [← join.map_comp]
-  exact (forall_hasLiftingProperty_restrictionMap_iff_of_isPushout j i p
-      (IsPushout.of_hasPushout _ _) (pushout.inl_desc _ _ hw) (pushout.inr_desc _ _ hw)).2
-    ((join.leftAnodyneExtensions_of_isPushout hj (IsPushout.of_hasPushout _ _)
-      (pushout.inl_desc _ _ hw) (pushout.inr_desc _ _ hw)).hasLiftingProperty p) τ
-
-/-- **Join lifting** (HTT, §4.2.3). Let `p : K ⟶ Y` be a diagram whose cocones form a trivial
-fibration over `Y`, such as an initial vertex, and let `c : K ⋆ L ⟶ Y` restrict to `p` on `K` and to
-`y` on `L`. Then restricting cocones under `c` to pairs of cocones under `p` and under `y` with the
-same cone point is a trivial fibration. -/
-lemma rlp_lift_map_inl_map_inr {p : K ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp (π p))
-    {y : L ⟶ Y} (c : K.join L ⟶ Y) (hl : join.inl K L ≫ c = p) (hr : join.inr K L ≫ c = y) :
-    (monomorphisms SSet.{u}).rlp
-      (pullback.lift (map (join.inl K L) (𝟙 Y) (by rw [Category.comp_id, hl]))
-        (map (join.inr K L) (𝟙 Y) (by rw [Category.comp_id, hr])) (by rw [map_π, map_π]) :
-          coslice c ⟶ pullback (π p) (π y)) := by
-  -- Write `c` as the cocone under `p` given by a map `q : L ⟶ Y_{p/}`, so that `y = q ≫ π p`.
-  obtain ⟨q, rfl⟩ : ∃ q : L ⟶ coslice p, (homEquiv q).val = c := ⟨homEquiv.symm ⟨c, hl⟩, by simp⟩
-  obtain rfl : q ≫ π p = y := by rw [comp_π, hr]
-  rw [← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp (iteratedIso q).hom]
-  convert rlp_monomorphisms_lift hp q using 1
-  apply pullback.hom_ext
-  · simp [iteratedIso_hom_map_inl]
-  · simp [iteratedIso_hom_map_inr]
-
-/-- Maps of coslices with equal underlying maps are equal. -/
-private lemma map_eq_map {L' K' C D : SSet.{u}} {p : K' ⟶ C} {q : L' ⟶ D} {i i' : L' ⟶ K'}
-    {g g' : C ⟶ D} (hi : i = i') (hg : g = g') (h : i ≫ p ≫ g = q) (h' : i' ≫ p ≫ g' = q) :
-    map i g h = map i' g' h' := by
-  subst hi hg
-  rfl
-
-/-- A composite of maps of coslices is the map of coslices induced by any maps equal to the
-composites of the underlying maps. -/
-private lemma map_comp_map_eq {L' K' M C D E : SSet.{u}} {p : K' ⟶ C} {q : L' ⟶ D} {r : M ⟶ E}
-    {i : L' ⟶ K'} {g : C ⟶ D} (h : i ≫ p ≫ g = q) {i' : M ⟶ L'} {g' : D ⟶ E}
-    (h' : i' ≫ q ≫ g' = r) {j : M ⟶ K'} {k : C ⟶ E} (hj : i' ≫ i = j) (hk : g ≫ g' = k)
-    (hjk : j ≫ p ≫ k = r) :
-    map i g h ≫ map i' g' h' = map j k hjk := by
-  rw [map_comp]
-  exact map_eq_map hj hk _ _
-
-/-- The span `Λ[2, 0]` is the pushout of two copies of `Δ[0] ⋆ Δ[0] ≅ Δ[1]` along their cone
-point. -/
-private lemma isPushout_horn₂₀_join :
-    IsPushout (join.inl (Δ[0] : SSet.{u}) Δ[0]) (join.inl Δ[0] Δ[0])
-      ((join.stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₁) ((join.stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₂) :=
-  horn₂₀.isPushout.of_iso (Iso.refl _) (join.stdSimplexIso 0 0).symm
-    (join.stdSimplexIso 0 0).symm (Iso.refl _)
-    (by simp [join.δ_one_comp_stdSimplexIso_inv]) (by simp [join.δ_one_comp_stdSimplexIso_inv])
-    (by simp) (by simp)
-
-/-- The inclusion of the cone point into `Δ[0] ⋆ Δ[0] ≅ Δ[1]` is the vertex `0`. -/
-private lemma inl_stdSimplexIso_hom :
-    join.inl (Δ[0] : SSet.{u}) Δ[0] ≫ (join.stdSimplexIso 0 0).hom = stdSimplex.δ 1 := by
-  rw [← join.δ_one_comp_stdSimplexIso_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-
-/-- The inclusion of the base into `Δ[0] ⋆ Δ[0] ≅ Δ[1]` is the vertex `1`. -/
-private lemma inr_stdSimplexIso_hom :
-    join.inr (Δ[0] : SSet.{u}) Δ[0] ≫ (join.stdSimplexIso 0 0).hom = stdSimplex.δ 0 := by
-  rw [← join.δ_zero_comp_stdSimplexIso_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-
-/-- **Lifting through a fibre product.** Let `S = E₁ ×_C E₂`, let `C ⟶ T` be a trivial fibration
-and, for `k = 1, 2`, let `E_k ⟶ C ×_T V_k` be a trivial fibration. Then the induced map
-`S ⟶ V₁ ×_T V₂` is a trivial fibration. -/
-private lemma rlp_lift_of_isPullback {S E₁ E₂ C T V₁ V₂ : SSet.{u}} {σ₁ : S ⟶ E₁} {σ₂ : S ⟶ E₂}
-    {m₁ : E₁ ⟶ C} {m₂ : E₂ ⟶ C} (hP : IsPullback σ₁ σ₂ m₁ m₂) {π₀ : C ⟶ T}
-    (h₀ : (monomorphisms SSet.{u}).rlp π₀) {n₁ : E₁ ⟶ V₁} {n₂ : E₂ ⟶ V₂} {w₁ : V₁ ⟶ T}
-    {w₂ : V₂ ⟶ T} (c₁ : m₁ ≫ π₀ = n₁ ≫ w₁) (c₂ : m₂ ≫ π₀ = n₂ ≫ w₂)
-    (h₁ : (monomorphisms SSet.{u}).rlp (pullback.lift m₁ n₁ c₁))
-    (h₂ : (monomorphisms SSet.{u}).rlp (pullback.lift m₂ n₂ c₂)) :
-    (monomorphisms SSet.{u}).rlp (pullback.lift (σ₁ ≫ n₁) (σ₂ ≫ n₂)
-      (by rw [Category.assoc, Category.assoc, ← c₁, ← c₂, hP.w_assoc]) : S ⟶ pullback w₁ w₂) := by
-  intro M N i hi
-  have := h₀ i hi
-  have := h₁ i hi
-  have := h₂ i hi
-  refine ⟨fun {a b} sq ↦ ⟨⟨?_⟩⟩⟩
-  have hb₁ := congrArg (· ≫ pullback.fst _ _) sq.w
-  have hb₂ := congrArg (· ≫ pullback.snd _ _) sq.w
-  simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd] at hb₁ hb₂
-  -- First lift the common image in `C`, then the two components.
-  have sq₀ : CommSq (a ≫ σ₁ ≫ m₁) i π₀ (b ≫ pullback.fst _ _ ≫ w₁) := ⟨by
-    simp only [Category.assoc]
-    rw [c₁, reassoc_of% hb₁]⟩
-  have sq₁ : CommSq (a ≫ σ₁) i (pullback.lift m₁ n₁ c₁)
-      (pullback.lift sq₀.lift (b ≫ pullback.fst _ _) (by rw [sq₀.fac_right, Category.assoc])) :=
-    ⟨pullback.hom_ext (by simp) (by simp [hb₁])⟩
-  have sq₂ : CommSq (a ≫ σ₂) i (pullback.lift m₂ n₂ c₂)
-      (pullback.lift sq₀.lift (b ≫ pullback.snd _ _)
-        (by rw [sq₀.fac_right, pullback.condition, Category.assoc])) :=
-    ⟨pullback.hom_ext (by simp [hP.w]) (by simp [hb₂])⟩
-  have e₁ := congrArg (· ≫ pullback.fst _ _) sq₁.fac_right
-  have e₂ := congrArg (· ≫ pullback.fst _ _) sq₂.fac_right
-  have e₁' := congrArg (· ≫ pullback.snd _ _) sq₁.fac_right
-  have e₂' := congrArg (· ≫ pullback.snd _ _) sq₂.fac_right
-  simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd] at e₁ e₂ e₁' e₂'
-  refine { l := hP.lift sq₁.lift sq₂.lift (e₁.trans e₂.symm), fac_left := ?_, fac_right := ?_ }
-  · apply hP.hom_ext
-    · rw [Category.assoc, hP.lift_fst, sq₁.fac_left]
-    · rw [Category.assoc, hP.lift_snd, sq₂.fac_left]
-  · apply pullback.hom_ext
-    · rw [Category.assoc, pullback.lift_fst, hP.lift_fst_assoc, e₁']
-    · rw [Category.assoc, pullback.lift_snd, hP.lift_snd_assoc, e₂']
-
-/-- **Cocones under a span with an initial source.** Let `s : Λ[2, 0] ⟶ Y` be a span whose source,
-the vertex `0`, is an initial vertex of `Y`. Then restricting cocones under `s` to pairs of
-cocones under its other two vertices `1` and `2` with the same cone point is a trivial
-fibration. -/
-theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
-    (hs : Y.IsInitialVertex (yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s))) :
-    (monomorphisms SSet.{u}).rlp (pullback.lift
-      (map (q := stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ ≫ s) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (𝟙 Y) (by simp))
-      (map (q := stdSimplex.δ 0 ≫ horn₂₀.ι₀₂ ≫ s) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂) (𝟙 Y) (by simp))
-      (by rw [map_π, map_π]) : coslice s ⟶ pullback (π (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ ≫ s))
-        (π (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂ ≫ s))) := by
-  set x : Δ[0] ⟶ Y := stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ s with hx_def
-  have hx : (monomorphisms SSet.{u}).rlp (π x) := by
-    rwa [isInitialVertex_iff_rlp_monomorphisms_π, Equiv.symm_apply_apply] at hs
-  -- The two edges of the span, as maps `c₁ c₂ : Δ[0] ⋆ Δ[0] ⟶ Λ[2, 0]` out of the vertex `0`.
-  set c₁ := (join.stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₁ with hc₁_def
-  set c₂ := (join.stdSimplexIso 0 0).hom ≫ horn₂₀.ι₀₂ with hc₂_def
-  have hl₁ : join.inl _ _ ≫ c₁ = stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ := by
-    rw [hc₁_def, reassoc_of% inl_stdSimplexIso_hom]
-  have hl₂ : join.inl _ _ ≫ c₂ = stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ := by
-    rw [hc₂_def, reassoc_of% inl_stdSimplexIso_hom, horn₂₀.isPushout.w]
-  have hr₁ : join.inr _ _ ≫ c₁ = stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ := by
-    rw [hc₁_def, reassoc_of% inr_stdSimplexIso_hom]
-  have hr₂ : join.inr _ _ ≫ c₂ = stdSimplex.δ 0 ≫ horn₂₀.ι₀₂ := by
-    rw [hc₂_def, reassoc_of% inr_stdSimplexIso_hom]
-  -- Cocones under `s` are pairs of cocones under its edges which agree on the vertex `0`, and
-  -- cocones under an edge out of the initial vertex `x` are cocones under its target.
-  have hP := isPullback_map_of_isPushout isPushout_horn₂₀_join (p := s) (pB := c₁ ≫ s)
-    (pD := c₂ ≫ s) (pA := x) (by rw [Category.comp_id]) (by rw [Category.comp_id])
-    (by rw [Category.comp_id, reassoc_of% hl₁]) (by rw [Category.comp_id, reassoc_of% hl₂])
-  let G₁ : coslice (c₁ ≫ s) ⟶ pullback (π x) (π (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ ≫ s)) :=
-    pullback.lift (map (join.inl _ _) (𝟙 Y) (by rw [Category.comp_id, reassoc_of% hl₁]))
-      (map (join.inr _ _) (𝟙 Y) (by rw [Category.comp_id, reassoc_of% hr₁]))
-      (by rw [map_π, map_π])
-  let G₂ : coslice (c₂ ≫ s) ⟶ pullback (π x) (π (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂ ≫ s)) :=
-    pullback.lift (map (join.inl _ _) (𝟙 Y) (by rw [Category.comp_id, reassoc_of% hl₂]))
-      (map (join.inr _ _) (𝟙 Y) (by rw [Category.comp_id, reassoc_of% hr₂]))
-      (by rw [map_π, map_π])
-  have F₁ : (monomorphisms SSet.{u}).rlp G₁ :=
-    rlp_lift_map_inl_map_inr hx (c₁ ≫ s) (by rw [reassoc_of% hl₁]) (by rw [reassoc_of% hr₁])
-  have F₂ : (monomorphisms SSet.{u}).rlp G₂ :=
-    rlp_lift_map_inl_map_inr hx (c₂ ≫ s) (by rw [reassoc_of% hl₂]) (by rw [reassoc_of% hr₂])
-  -- The restrictions of cocones under `s` to the vertices `1` and `2` factor through its edges.
-  have f₁ : (map c₁ (𝟙 Y) (by rw [Category.comp_id]) : coslice s ⟶ coslice (c₁ ≫ s)) ≫
-      map (join.inr _ _) (𝟙 Y) (by rw [Category.comp_id, reassoc_of% hr₁]) =
-      map (q := stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ ≫ s) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁) (𝟙 Y) (by simp) :=
-    map_comp_map_eq _ _ hr₁ (Category.id_comp _) _
-  have f₂ : (map c₂ (𝟙 Y) (by rw [Category.comp_id]) : coslice s ⟶ coslice (c₂ ≫ s)) ≫
-      map (join.inr _ _) (𝟙 Y) (by rw [Category.comp_id, reassoc_of% hr₂]) =
-      map (q := stdSimplex.δ 0 ≫ horn₂₀.ι₀₂ ≫ s) (stdSimplex.δ 0 ≫ horn₂₀.ι₀₂) (𝟙 Y) (by simp) :=
-    map_comp_map_eq _ _ hr₂ (Category.id_comp _) _
-  convert rlp_lift_of_isPullback hP hx ((map_π _ _ _).trans (map_π _ _ _).symm)
-    ((map_π _ _ _).trans (map_π _ _ _).symm) F₁ F₂ using 1
-  exact pullback.hom_ext (by rw [pullback.lift_fst, pullback.lift_fst, f₁])
-    (by rw [pullback.lift_snd, pullback.lift_snd, f₂])
-
-/-- The inclusion of a vertex into `Δ[1]` is anodyne: it is the horn `Λ[1, i]`. -/
-private lemma anodyneExtensions_δ (j : Fin 2) :
-    anodyneExtensions (stdSimplex.δ j : (Δ[0] : SSet.{u}) ⟶ Δ[1]) := by
-  have := horn.isIso_ι_one.{u} j.rev j (by fin_cases j <;> decide)
-  rw [← horn.ι_ι j.rev j (by fin_cases j <;> decide)]
-  exact anodyneExtensions.comp_mem _ _ (anodyneExtensions.of_isIso _)
-    (anodyneExtensions.horn_ι _)
-
-/-- The inclusion of the vertex `1` into the span `Λ[2, 0]` is anodyne. -/
-private lemma anodyneExtensions_vertex_one :
-    anodyneExtensions (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ : (Δ[0] : SSet.{u}) ⟶ Λ[2, 0]) :=
-  anodyneExtensions.comp_mem _ _ (anodyneExtensions_δ 0)
-    (anodyneExtensions.of_isPushout horn₂₀.isPushout (anodyneExtensions_δ 1))
 
 section ShapePushout
 
@@ -319,15 +135,15 @@ noncomputable abbrev cocones : SSet.{u} :=
   pullback (pullback.snd F.restrictLeft F.restrictOne ≫ F.restrictTwo) F.restrictRight
 
 /-- The edge out of `c_B` of a compatible cocone. -/
-private noncomputable def toLeft : F.cocones ⟶ coslice (yonedaEquiv.symm F.coconeLeft) :=
+noncomputable def toLeft : F.cocones ⟶ coslice (yonedaEquiv.symm F.coconeLeft) :=
   pullback.fst _ _ ≫ pullback.fst _ _
 
 /-- The cocone under the span of cocones of a compatible cocone. -/
-private noncomputable def toSpan : F.cocones ⟶ coslice F.span :=
+noncomputable def toSpan : F.cocones ⟶ coslice F.span :=
   pullback.fst _ _ ≫ pullback.snd _ _
 
 /-- The edge out of `c_D` of a compatible cocone. -/
-private noncomputable def toRight : F.cocones ⟶ coslice (yonedaEquiv.symm F.coconeRight) :=
+noncomputable def toRight : F.cocones ⟶ coslice (yonedaEquiv.symm F.coconeRight) :=
   pullback.snd _ _
 
 private lemma restrictLeft_π : F.restrictLeft ≫ π _ =
@@ -341,10 +157,16 @@ private lemma restrictRight_π :
 private lemma restrictOne_π : F.restrictOne ≫ π _ = F.restrictTwo ≫ π _ := by
   rw [restrictOne, restrictTwo, map_π, map_π]
 
-private lemma toLeft_restrictLeft : F.toLeft ≫ F.restrictLeft = F.toSpan ≫ F.restrictOne := by
+/-- The edge out of `c_B` and the cocone under the span of a compatible cocone agree on the
+vertex `1`. -/
+@[reassoc]
+lemma toLeft_restrictLeft : F.toLeft ≫ F.restrictLeft = F.toSpan ≫ F.restrictOne := by
   rw [toLeft, toSpan, Category.assoc, Category.assoc, pullback.condition]
 
-private lemma toRight_restrictRight : F.toRight ≫ F.restrictRight = F.toSpan ≫ F.restrictTwo := by
+/-- The edge out of `c_D` and the cocone under the span of a compatible cocone agree on the
+vertex `2`. -/
+@[reassoc]
+lemma toRight_restrictRight : F.toRight ≫ F.restrictRight = F.toSpan ≫ F.restrictTwo := by
   rw [toRight, toSpan, Category.assoc, ← pullback.condition]
 
 private lemma toLeft_π : F.toLeft ≫ π _ ≫ map t (𝟙 X) (by rw [Category.comp_id, sq.w_assoc]) =
@@ -373,13 +195,15 @@ noncomputable def toCoslice : F.cocones ⟶ coslice p :=
   (isPullback sq p).lift (F.toLeft ≫ π _) (F.toRight ≫ π _) (by
     simp only [Category.assoc, toLeft_π, toRight_π])
 
+/-- The glued cocone of a compatible cocone restricts on `B` to its cocone under `p|_B`. -/
 @[reassoc (attr := simp)]
-private lemma toCoslice_map_left :
+lemma toCoslice_map_left :
     F.toCoslice ≫ map r (𝟙 X) rfl = F.toLeft ≫ π _ :=
   (isPullback sq p).lift_fst _ _ _
 
+/-- The glued cocone of a compatible cocone restricts on `D` to its cocone under `p|_D`. -/
 @[reassoc (attr := simp)]
-private lemma toCoslice_map_right :
+lemma toCoslice_map_right :
     F.toCoslice ≫ map b (𝟙 X) rfl = F.toRight ≫ π _ :=
   (isPullback sq p).lift_snd _ _ _
 
@@ -410,34 +234,41 @@ private lemma restrictOne_map_π (h) :
   rw [restrictOne, map_comp, map_comp]
   exact map_eq_map (by simp) (by simp) _ _
 
-private lemma toSpan_map_π :
-    F.toSpan ≫ map (𝟙 _) (π (l ≫ b ≫ p)) (Category.id_comp _) = F.toCoslicePointSpan :=
-  rfl
+/-- The cocone under the span of cone points of a compatible cocone is the image of its cocone
+under the span of cocones. -/
+lemma toSpan_map_π :
+    F.toSpan ≫ map (𝟙 _) (π (l ≫ b ≫ p)) (Category.id_comp _) = F.toCoslicePointSpan := by
+  rw [toCoslicePointSpan]
 
 /-- A map to the compatible cocones, from its three components. -/
-private noncomputable def mkHom {Q : SSet.{u}} (x : Q ⟶ coslice (yonedaEquiv.symm F.coconeLeft))
+noncomputable def mkHom {Q : SSet.{u}} (x : Q ⟶ coslice (yonedaEquiv.symm F.coconeLeft))
     (σ : Q ⟶ coslice F.span) (y : Q ⟶ coslice (yonedaEquiv.symm F.coconeRight))
     (h₁ : σ ≫ F.restrictOne = x ≫ F.restrictLeft)
     (h₂ : σ ≫ F.restrictTwo = y ≫ F.restrictRight) :
     Q ⟶ F.cocones :=
   pullback.lift (pullback.lift x σ h₁.symm) y (by rw [pullback.lift_snd_assoc, h₂])
 
+/-- The edge out of `c_B` of `SSet.coslice.ComparisonSpan.mkHom` is its first component. -/
 @[reassoc (attr := simp)]
-private lemma mkHom_toLeft {Q : SSet.{u}} (x σ y h₁ h₂) :
+lemma mkHom_toLeft {Q : SSet.{u}} (x σ y h₁ h₂) :
     F.mkHom (Q := Q) x σ y h₁ h₂ ≫ F.toLeft = x := by
   simp [mkHom, toLeft]
 
+/-- The cocone under the span of `SSet.coslice.ComparisonSpan.mkHom` is its second
+component. -/
 @[reassoc (attr := simp)]
-private lemma mkHom_toSpan {Q : SSet.{u}} (x σ y h₁ h₂) :
+lemma mkHom_toSpan {Q : SSet.{u}} (x σ y h₁ h₂) :
     F.mkHom (Q := Q) x σ y h₁ h₂ ≫ F.toSpan = σ := by
   simp [mkHom, toSpan]
 
+/-- The edge out of `c_D` of `SSet.coslice.ComparisonSpan.mkHom` is its third component. -/
 @[reassoc (attr := simp)]
-private lemma mkHom_toRight {Q : SSet.{u}} (x σ y h₁ h₂) :
+lemma mkHom_toRight {Q : SSet.{u}} (x σ y h₁ h₂) :
     F.mkHom (Q := Q) x σ y h₁ h₂ ≫ F.toRight = y := by
   simp [mkHom, toRight]
 
-private lemma cocones_hom_ext {Q : SSet.{u}} {f g : Q ⟶ F.cocones}
+/-- Maps to the compatible cocones are determined by their three components. -/
+lemma cocones_hom_ext {Q : SSet.{u}} {f g : Q ⟶ F.cocones}
     (h₁ : f ≫ F.toLeft = g ≫ F.toLeft) (h₂ : f ≫ F.toSpan = g ≫ F.toSpan)
     (h₃ : f ≫ F.toRight = g ≫ F.toRight) : f = g :=
   pullback.hom_ext (pullback.hom_ext (by simpa [toLeft] using h₁) (by simpa [toSpan] using h₂))
@@ -459,7 +290,7 @@ private lemma rlp_lift_restrictOne [Quasicategory X] :
     pullback.hom_ext (by rw [pullback.lift_fst, restrictionMap_fst]; rfl)
       (by rw [pullback.lift_snd, restrictionMap_snd])
   rw [e]
-  exact rlp_restrictionMap_of_anodyneExtensions anodyneExtensions_vertex_one _ _
+  exact rlp_restrictionMap_of_anodyneExtensions anodyneExtensions_horn₂₀_vertex_one _ _
 
 /-- **Transfer of cocones to the span of cone points.** For `p` with values in a quasicategory and
 `A ⟶ D` a monomorphism, sending a compatible cocone to the cocone under the span of cone points is
@@ -548,12 +379,6 @@ theorem rlp_toCoslice (hL : coslice.IsColimit (r ≫ p) F.coconeLeft)
             fac_right := (isPullback sq p).hom_ext
               (by rw [Category.assoc, toCoslice_map_left, mkHom_toLeft_assoc, sq₁.fac_right])
               (by rw [Category.assoc, toCoslice_map_right, mkHom_toRight_assoc, sq₂.fac_right]) }⟩⟩
-
-/-- A trivial fibration is surjective on vertices. -/
-private lemma exists_app_eq_of_rlp {Y Z : SSet.{u}} {f : Y ⟶ Z}
-    (hf : (monomorphisms SSet.{u}).rlp f) (z : Z _⦋0⦌) : ∃ y, f.app _ y = z := by
-  have := isSplitEpi_of_rlp_monomorphisms hf
-  exact ⟨(section_ f).app _ z, congrArg (fun g ↦ g.app _ z) (IsSplitEpi.id f)⟩
 
 section Colimit
 
@@ -650,9 +475,10 @@ theorem exists_isColimit_iff_of_isPushout_boundary [Quasicategory X] {n : ℕ}
     {cA : (coslice (∂Δ[n].ι ≫ b ≫ p)) _⦋0⦌} (hB : coslice.IsColimit _ cB)
     (hD : coslice.IsColimit _ cD) (hA : coslice.IsColimit _ cA) :
     ∃ F : ComparisonSpan sq p, F.coconeLeft = cB ∧ F.coconeRight = cD ∧
+      yonedaEquiv (stdSimplex.δ 1 ≫ horn₂₀.ι₀₁ ≫ F.span) = cA ∧
       ((∃ c, coslice.IsColimit p c) ↔ ∃ c, coslice.IsColimit F.pointSpan c) := by
   obtain ⟨F, rfl, rfl, hF⟩ := ComparisonSpan.exists_of_isColimit sq p cB cD hA
-  exact ⟨F, rfl, rfl, F.exists_isColimit_iff hB hD (hF ▸ hA)⟩
+  exact ⟨F, rfl, rfl, hF, F.exists_isColimit_iff hB hD (hF ▸ hA)⟩
 
 end ShapePushout
 
