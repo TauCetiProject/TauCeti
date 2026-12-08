@@ -199,6 +199,7 @@ theorem isHomogeneous_cofactorForm {q d : ℕ} (p : Fin q → σ → A) {μ : Fi
 
 /-- The image of a cofactor form along a ring map `ρ` is the cofactor form at the images of the
 points. -/
+@[simp]
 theorem map_cofactorForm {B : Type*} [CommRing B] (ρ : A →+* B) {q : ℕ} (p : Fin q → σ → A)
     (μ : Fin (q + 1) → σ →₀ ℕ) : (cofactorForm p μ).map ρ = cofactorForm (fun s ↦ ρ ∘ p s) μ := by
   simp [cofactorForm, smul_eq_C_mul, RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map,
@@ -213,9 +214,15 @@ theorem eval_cofactorForm {q : ℕ} (p : Fin q → σ → A) (μ : Fin (q + 1) �
   rw [det_succ_row_zero]
   simp only [cofactorForm, map_sum, smul_eval]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [mul_rotate]
-  -- Definitionally, row `0` is at `vecCons x p 0 = x` and the minor at `vecCons x p s.succ = p s`.
-  rfl
+  -- Row `0` is at `vecCons x p 0 = x` and the minor is at the points `vecCons x p s.succ = p s`.
+  have h_row : of (fun s l ↦ eval (vecCons x p s) (monomial (μ l) 1)) 0 l =
+      eval x (monomial (μ l) 1) := by
+    simp
+  have h_minor : (of fun s l ↦ eval (vecCons x p s) (monomial (μ l) 1)).submatrix Fin.succ
+      l.succAbove = of fun s b ↦ eval (p s) (monomial (μ (l.succAbove b)) 1) := by
+    ext s b
+    simp
+  rw [h_row, h_minor, mul_rotate]
 
 /-- For distinct monomials `μ l`, the coefficient of `μ l` in the cofactor form is the signed minor
 of the other monomials at the points. -/
@@ -245,7 +252,7 @@ theorem IsCutOut.map_cofactorForm_mem [Finite σ] {ρ : A →+* k} {r i j : ℕ}
     ((isHomogeneous_cofactorForm _ hμ).map ρ)).mpr fun x ↦ ?_
   -- The value of the form at a point `x` is the minor at the points `x, a 0, a 1, …`.
   have h_pts : vecCons (ρ ∘ P x) (fun s ↦ ρ ∘ P (a s)) = fun s ↦ ρ ∘ P (vecCons x a s) :=
-    funext fun s ↦ Fin.cases rfl (fun _ ↦ rfl) s
+    funext fun s ↦ Fin.cases (by simp) (fun _ ↦ by simp) s
   rw [map_cofactorForm, eval_cofactorForm, h_pts]
   exact (hI.det_eq_zero_iff hj hμ).mpr h_dep (vecCons x a)
 
@@ -341,8 +348,10 @@ theorem IsCutOut.ncard_sdiff_reducedLeadingExponents_le [Finite σ] (φ : A →+
   -- the `e b` at the points `a`, which is nonzero.
   have h_coeff : (g.map φ).coeff m =
       (of fun s b ↦ eval (φ ∘ P (a s)) (monomial (e b : σ →₀ ℕ) 1)).det := by
-    simpa [g, μ] using
-      (map_cofactorForm φ (fun s ↦ P (a s)) μ ▸ coeff_cofactorForm _ hμ_inj 0 :)
+    have hm0 : (m : σ →₀ ℕ) = μ 0 := (cons_val_zero _ _).symm
+    rw [hm0, map_cofactorForm, coeff_cofactorForm _ hμ_inj 0, Fin.val_zero, pow_zero, mul_one]
+    refine congrArg det (ext fun s b ↦ ?_)
+    simp [μ]
   -- So the reduction has a leading exponent; it is leading, yet occurs in `g`, so is standard.
   have h_top : o.degree (g.map φ) ∈ (g.map φ).support :=
     o.degree_mem_support (ne_zero_iff.mpr ⟨m, h_coeff.trans_ne ha⟩)
