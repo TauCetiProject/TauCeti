@@ -76,12 +76,12 @@ theorem detLineEquivOfBijective_detLineFourTermEquiv_tmul (f : M →ₗ[K] N)
       rw [LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ (by rw [exteriorPower.ιMulti_apply_coe]),
         Fin.append_right_nil _ _ hcoker, TauCeti.ExteriorAlgebra.ιMulti_comp_cast,
         ← Function.comp_assoc, TauCeti.ExteriorAlgebra.ιMulti_comp_cast]
-      rfl)
+      simp only [Function.comp_def, LinearEquiv.ofBijective_apply])
     φ (ξ := ξ) (TauCeti.detLineEquivOfFinrankEqZero_ιMulti hcoker _)
   have hbij : f.detLineEquivOfBijective hf (exteriorPower.ιMulti K _ u ⊗ₜ ξ) = 1 :=
     (detLineEquivOfBijective_tmul_ιMulti hf u ξ ((range f).mkQ ∘ z)).trans
       (TauCeti.detLineEquivOfFinrankEqZero_ιMulti hcoker _)
-  rw [← smul_tmul', map_smul, map_smul, key, map_smul, hbij, map_smul, map_smul, smul_eq_mul,
-    smul_eq_mul, smul_eq_mul, mul_one]
+  rw [← smul_tmul']
+  simp only [map_smul, key, hbij, smul_eq_mul, mul_one]
 
 end LinearMap
