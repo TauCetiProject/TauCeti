@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Join.Indexed
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 import Mathlib.Analysis.Complex.Order
 import TauCeti.Data.Finsupp.Sigma
+import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.Complex.Polar
 
 /-!
@@ -165,8 +166,7 @@ private theorem skeletonWeight_of_eq {s : phamSkeleton k} {i : Fin n}
 private theorem norm_pow_eq_re_pow (s : phamSkeleton k) (i : Fin n) :
     ‖s.val.val i‖ ^ k i = (s.val.val i ^ k i).re := by
   rw [← norm_pow]
-  exact ((congrArg re (eq_coe_norm_of_nonneg (zero_le_pow_of_phamSkeleton s i))).trans
-    (ofReal_re _)).symm
+  exact (re_eq_norm.2 (zero_le_pow_of_phamSkeleton s i)).symm
 
 /-- Over each index, the weights of a skeleton point vanish away from the phase of its
 coordinate. -/
@@ -177,7 +177,7 @@ private theorem skeletonWeight_eq_zero_of_ne (hk : ∀ i, k i ≠ 0) (s : phamSk
   split_ifs with h
   · rcases eq_or_ne (s.val.val i) 0 with hz | hz
     · rw [hz, norm_zero, zero_pow (hk i)]
-    · exact absurd (rootsOfUnity_eq_of_ofReal_mul_eq_ofReal_mul (norm_ne_zero_iff.2 hz)
+    · exact absurd (rootsOfUnity.eq_of_mul_eq_mul_left (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz))
         (h.symm.trans h₀)) hζ
   · rfl
 
