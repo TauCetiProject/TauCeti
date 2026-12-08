@@ -11,9 +11,10 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Order.Filter.AtTopBot.Group
 import Mathlib.Order.Filter.AtTopBot.Interval
-import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 
@@ -50,12 +51,16 @@ over `ℕ` to ordinary ones.
 * `HasProd.prod_fin_mul_add_nat`, `HasSum.sum_fin_mul_add_nat`: the same grouping into blocks
   `n * M + r`, `r < M`, for a product or sum over the natural numbers.
 * `HasProd.prod_zmod_val_sub`, `HasSum.sum_zmod_val_sub`: the same on `ℤ`, with the blocks
-  `a - N * y` indexed by the least nonnegative representatives `a` of the residues modulo `N`.
-* `Multipliable.tprod_int_eq_prod_fin_tprod`, `Summable.tsum_int_eq_sum_fin_tsum`: a multipliable
-  (summable) family on `ℤ` factors (splits) into the product (sum) over the residues `r < M` of its
-  products (sums) over the classes `q * M + r`.
-* `Multipliable.tprod_int_eq_prod_zmod_tprod`, `Summable.tsum_int_eq_sum_zmod_tsum`: the same
-  split indexed by `ZMod M` via `ZMod.finEquiv`.
+  `r - N * y` indexed by the least nonnegative representatives `r` of the residues modulo `N`.
+* `TauCeti.hasProd_int_of_fin_mul_add`, `TauCeti.hasSum_int_of_fin_mul_add`,
+  `TauCeti.tprod_int_eq_prod_fin_tprod`, `TauCeti.tsum_int_eq_sum_fin_tsum`,
+  `TauCeti.tprod_int_eq_prod_zmod_tprod`, `TauCeti.tsum_int_eq_sum_zmod_tsum`: reassemble and
+  split an integer-indexed family into its residue classes modulo `M` (indexed by `Fin M` or
+  `ZMod M`) in any topological monoid with continuous multiplication (addition), given convergence
+  on each residue class.
+* `Multipliable.tprod_int_eq_prod_fin_tprod`, `Summable.tsum_int_eq_sum_fin_tsum`,
+  `Multipliable.tprod_int_eq_prod_zmod_tprod`, `Summable.tsum_int_eq_sum_zmod_tsum`: the
+  corollaries for a single multipliable (summable) family in a complete uniform group.
 * `TauCeti.tendsto_prod_Ioc_atBot_iff`, `TauCeti.tendsto_sum_Ioc_atBot_iff`,
   `TauCeti.tendsto_prod_Ioc_atTop_iff`, `TauCeti.tendsto_sum_Ioc_atTop_iff`: the partial products
   (sums) over `Ioc a c` as `a → -∞`, respectively `Ioc c b` as `b → ∞`, converge to `w` if and only
@@ -155,7 +160,7 @@ section ResidueClasses
 /-- **A product over the integers grouped into blocks of `M` consecutive factors**: if `f` has
 product `a`, then so does the family of block products `q ↦ ∏_{r < M} f (q * M + r)`. -/
 @[to_additive sum_fin_mul_add /-- **A sum over the integers grouped into blocks of `M` consecutive
-terms**: if `f` has sum `s`, then so does the family of block sums
+terms**: if `f` has sum `a`, then so does the family of block sums
 `q ↦ ∑_{r < M} f (q * M + r)`. -/]
 theorem HasProd.prod_fin_mul_add {E : Type*} [CommMonoid E] [TopologicalSpace E]
     {f : ℤ → E} {a : E} (hf : HasProd f a) (M : ℕ) [NeZero M] :
@@ -166,7 +171,7 @@ theorem HasProd.prod_fin_mul_add {E : Type*} [CommMonoid E] [TopologicalSpace E]
 /-- **A product over the natural numbers grouped into blocks of `M` consecutive factors**: if `f`
 has product `a`, then so does the family of block products `n ↦ ∏_{r < M} f (n * M + r)`. -/
 @[to_additive sum_fin_mul_add_nat /-- **A sum over the natural numbers grouped into blocks of `M`
-consecutive terms**: if `f` has sum `s`, then so does the family of block sums
+consecutive terms**: if `f` has sum `a`, then so does the family of block sums
 `n ↦ ∑_{r < M} f (n * M + r)`. -/]
 theorem HasProd.prod_fin_mul_add_nat {E : Type*} [CommMonoid E] [TopologicalSpace E]
     {f : ℕ → E} {a : E} (hf : HasProd f a) (M : ℕ) [NeZero M] :
@@ -178,7 +183,7 @@ theorem HasProd.prod_fin_mul_add_nat {E : Type*} [CommMonoid E] [TopologicalSpac
 product `a`, then so does the family of block products `y ↦ ∏_r f (r - N * y)`, where `r` runs
 over the least nonnegative representatives of the residues modulo `N`. -/
 @[to_additive /-- **A sum over the integers grouped into blocks of `N` consecutive
-terms**: if `f` has sum `s`, then so does the family of block sums `y ↦ ∑_r f (r - N * y)`, where
+terms**: if `f` has sum `a`, then so does the family of block sums `y ↦ ∑_r f (r - N * y)`, where
 `r` runs over the least nonnegative representatives of the residues modulo `N`. -/]
 theorem HasProd.prod_zmod_val_sub {E : Type*} [CommMonoid E] [TopologicalSpace E]
     {f : ℤ → E} {a : E} (hf : HasProd f a) (N : ℕ) [NeZero N] :
@@ -188,29 +193,75 @@ theorem HasProd.prod_zmod_val_sub {E : Type*} [CommMonoid E] [TopologicalSpace E
   refine Finset.prod_congr rfl fun r _ ↦ ?_
   simp [ZMod.val_natCast_of_lt r.isLt, sub_eq_neg_add, mul_comm]
 
+/-- **Reassembling a product over the integers from its residue classes modulo `M`**: if each
+residue class `q ↦ f (q * M + r)` has product `g r`, then `f` has product `∏ r : Fin M, g r`. -/
+@[to_additive hasSum_int_of_fin_mul_add /-- **Reassembling a sum over the integers from its residue
+classes modulo `M`**: if each residue class `q ↦ f (q * M + r)` has sum `g r`, then `f` has sum
+`∑ r : Fin M, g r`. -/]
+theorem TauCeti.hasProd_int_of_fin_mul_add {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] {f : ℤ → E} {M : ℕ} [NeZero M] {g : Fin M → E}
+    (hf : ∀ r : Fin M, HasProd (fun q : ℤ ↦ f (q * M + r)) (g r)) :
+    HasProd f (∏ r : Fin M, g r) := by
+  rw [← (Int.divModEquiv M).symm.hasProd_iff]
+  have hfiber (r : Fin M) :
+      HasProd (fun p : ℤ × Fin M ↦ if p.2 = r then f (p.1 * M + p.2) else 1) (g r) := by
+    have hinj : Function.Injective (fun q : ℤ ↦ (q, r)) := fun _ _ h ↦ (Prod.mk.inj h).1
+    have hoff : ∀ p ∉ Set.range (fun q : ℤ ↦ (q, r)),
+        (if p.2 = r then f (p.1 * M + p.2) else 1) = 1 := by
+      rintro ⟨q, r'⟩ hp
+      exact ite_eq_right fun h ↦ hp ⟨q, by subst h; rfl⟩
+    exact (hinj.hasProd_iff hoff).1 (by simpa [Function.comp_def] using hf r)
+  convert hasProd_prod (s := Finset.univ) fun r _ ↦ hfiber r using 1
+  ext ⟨q, r⟩
+  simp
+
+/-- **A product over the integers splits into its residue classes modulo `M`**: if each residue
+class `q ↦ f (q * M + r)` is multipliable, then
+`∏' n, f n = ∏ r : Fin M, ∏' q, f (q * M + r)`. -/
+@[to_additive /-- **A sum over the integers splits into its residue classes modulo `M`**: if each
+residue class `q ↦ f (q * M + r)` is summable, then
+`∑' n, f n = ∑ r : Fin M, ∑' q, f (q * M + r)`. -/]
+theorem TauCeti.tprod_int_eq_prod_fin_tprod {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] [T2Space E] {f : ℤ → E} {M : ℕ} [NeZero M]
+    (hf : ∀ r : Fin M, Multipliable fun q : ℤ ↦ f (q * M + r)) :
+    ∏' n, f n = ∏ r : Fin M, ∏' q : ℤ, f (q * M + r) :=
+  (hasProd_int_of_fin_mul_add fun r ↦ (hf r).hasProd).tprod_eq
+
+/-- A product over the integers whose residue classes modulo `M` are each multipliable splits into
+products over `ZMod M`, sampled at `q * M + r.val`. -/
+@[to_additive /-- A series over the integers whose residue classes modulo `M` are each summable
+splits into sums over `ZMod M`, sampled at `q * M + r.val`. -/]
+theorem TauCeti.tprod_int_eq_prod_zmod_tprod {E : Type*} [CommMonoid E] [TopologicalSpace E]
+    [ContinuousMul E] [T2Space E] {f : ℤ → E} {M : ℕ} [NeZero M]
+    (hf : ∀ r : ZMod M, Multipliable fun q : ℤ ↦ f (q * M + r.val)) :
+    ∏' n, f n = ∏ r : ZMod M, ∏' q : ℤ, f (q * M + r.val) := by
+  rw [TauCeti.tprod_int_eq_prod_fin_tprod (M := M) fun r ↦ by
+    simpa [ZMod.val_natCast_of_lt r.isLt] using hf (ZMod.finEquiv M r),
+    ← (ZMod.finEquiv M).toEquiv.prod_comp]
+  refine Finset.prod_congr rfl fun r _ ↦ ?_
+  simp [ZMod.val_natCast_of_lt r.isLt]
+
 /-- **A product over the integers splits into its residue classes modulo `M`**: for a multipliable
-family, `∏' n, f n = ∏_{r < M} ∏' q, f (q * M + r)`. -/
-@[to_additive /-- **A sum over the integers splits into its residue
-classes modulo `M`**: for a summable family, `∑' n, f n = ∑_{r < M} ∑' q, f (q * M + r)`. -/]
+family in a complete uniform group, `∏' n, f n = ∏_{r < M} ∏' q, f (q * M + r)`. -/
+@[to_additive /-- **A sum over the integers splits into its residue classes modulo `M`**: for a
+summable family in a complete uniform group, `∑' n, f n = ∑_{r < M} ∑' q, f (q * M + r)`. -/]
 theorem Multipliable.tprod_int_eq_prod_fin_tprod {E : Type*} [CommGroup E] [UniformSpace E]
     [IsUniformGroup E] [CompleteSpace E] [T0Space E] {f : ℤ → E} (hf : Multipliable f) (M : ℕ)
     [NeZero M] :
-    ∏' n, f n = ∏ r : Fin M, ∏' q : ℤ, f (q * M + r) := by
-  rw [← (hf.hasProd.prod_fin_mul_add M).tprod_eq]
-  refine Multipliable.tprod_finsetProd fun r _ ↦ hf.comp_injective fun a b h ↦ ?_
-  simpa [NeZero.ne M] using h
+    ∏' n, f n = ∏ r : Fin M, ∏' q : ℤ, f (q * M + r) :=
+  TauCeti.tprod_int_eq_prod_fin_tprod fun _ ↦
+    hf.comp_injective fun _ _ h ↦ by simpa [NeZero.ne M] using h
 
-/-- A multipliable integer-indexed product splits into products over the classes of `ZMod M`,
-sampled at `q * M + r.val` for each residue `r`. -/
-@[to_additive /-- A summable integer-indexed series splits into sums
+/-- A multipliable integer-indexed product in a complete uniform group splits into products over
+the classes of `ZMod M`, sampled at `q * M + r.val` for each residue `r`. -/
+@[to_additive /-- A summable integer-indexed series in a complete uniform group splits into sums
 over the classes of `ZMod M`, sampled at `q * M + r.val` for each residue `r`. -/]
 theorem Multipliable.tprod_int_eq_prod_zmod_tprod {E : Type*} [CommGroup E] [UniformSpace E]
     [IsUniformGroup E] [CompleteSpace E] [T0Space E] {f : ℤ → E} (hf : Multipliable f) (M : ℕ)
     [NeZero M] :
-    ∏' n, f n = ∏ r : ZMod M, ∏' q : ℤ, f (q * M + r.val) := by
-  rw [hf.tprod_int_eq_prod_fin_tprod M, ← (ZMod.finEquiv M).toEquiv.prod_comp]
-  refine Finset.prod_congr rfl fun r _ ↦ ?_
-  simp [ZMod.val_natCast_of_lt r.isLt]
+    ∏' n, f n = ∏ r : ZMod M, ∏' q : ℤ, f (q * M + r.val) :=
+  TauCeti.tprod_int_eq_prod_zmod_tprod fun _ ↦
+    hf.comp_injective fun _ _ h ↦ by simpa [NeZero.ne M] using h
 
 end ResidueClasses
 
@@ -228,26 +279,10 @@ theorem TauCeti.tendsto_prod_Ioc_atBot_iff {M : Type*} [CommMonoid M] [Topologic
     {f : ℤ → M} {c : ℤ} {w : M} :
     Tendsto (fun a : ℤ ↦ ∏ j ∈ Finset.Ioc a c, f j) atBot (𝓝 w) ↔
       Tendsto (fun n : ℕ ↦ ∏ k ∈ Finset.range n, f (c - k)) atTop (𝓝 w) := by
-  have hreind (n : ℕ) : ∏ j ∈ Finset.Ioc (c - n) c, f j = ∏ k ∈ Finset.range n, f (c - k) := by
-    rw [← Finset.Ico_add_one_add_one_eq_Ioc, Int.Ico_eq_finset_map, Finset.prod_map,
-      ← Finset.prod_range_reflect]
-    have hcard : (c + 1 - (c - n + 1)).toNat = n := by omega
-    rw [hcard]
-    refine Finset.prod_congr rfl fun k hk ↦ ?_
-    rw [Finset.mem_range] at hk
-    simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
-    congr 1
-    omega
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hsub : Tendsto (fun n : ℕ ↦ c - (n : ℤ)) atTop atBot :=
-      tendsto_atBot.2 fun a ↦ eventually_atTop.2 ⟨(c - a).toNat, fun n hn ↦ by omega⟩
-    exact (h.comp hsub).congr hreind
-  · have htoNat : Tendsto (fun a : ℤ ↦ (c - a).toNat) atBot atTop :=
-      tendsto_atTop.2 fun N ↦ (eventually_le_atBot (c - N)).mono fun a ha ↦ by omega
-    refine (h.comp htoNat).congr' ?_
-    filter_upwards [eventually_le_atBot c] with a ha
-    obtain ⟨n, rfl⟩ : ∃ n : ℕ, a = c - n := ⟨(c - a).toNat, by omega⟩
-    simpa [Int.toNat_natCast] using (hreind n).symm
+  rw [← (OrderIso.addLeft c).map_atBot, ← map_neg_atTop, ← Nat.map_cast_int_atTop,
+    Filter.map_map, Filter.map_map, tendsto_map'_iff]
+  simp only [Function.comp_def, OrderIso.addLeft_apply, ← sub_eq_add_neg,
+    Finset.prod_Ioc_sub_eq_prod_range]
 
 /-- **Partial products over right-infinite integer intervals.** The partial products
 `∏_{c < j ≤ b} f j` converge to `w` as `b → ∞` if and only if the partial products
@@ -259,25 +294,9 @@ theorem TauCeti.tendsto_prod_Ioc_atTop_iff {M : Type*} [CommMonoid M] [Topologic
     {f : ℤ → M} {c : ℤ} {w : M} :
     Tendsto (fun b : ℤ ↦ ∏ j ∈ Finset.Ioc c b, f j) atTop (𝓝 w) ↔
       Tendsto (fun n : ℕ ↦ ∏ k ∈ Finset.range n, f (c + k + 1)) atTop (𝓝 w) := by
-  have hreind (n : ℕ) :
-      ∏ j ∈ Finset.Ioc c (c + n), f j = ∏ k ∈ Finset.range n, f (c + k + 1) := by
-    rw [← Finset.Ico_add_one_add_one_eq_Ioc, Int.Ico_eq_finset_map, Finset.prod_map]
-    have hcard : (c + n + 1 - (c + 1)).toNat = n := by omega
-    rw [hcard]
-    refine Finset.prod_congr rfl fun k _ ↦ ?_
-    simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
-    congr 1
-    omega
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hadd : Tendsto (fun n : ℕ ↦ c + (n : ℤ)) atTop atTop :=
-      tendsto_atTop.2 fun b ↦ eventually_atTop.2 ⟨(b - c).toNat, fun n hn ↦ by omega⟩
-    exact (h.comp hadd).congr hreind
-  · have htoNat : Tendsto (fun b : ℤ ↦ (b - c).toNat) atTop atTop :=
-      tendsto_atTop.2 fun N ↦ (eventually_ge_atTop (c + N)).mono fun b hb ↦ by omega
-    refine (h.comp htoNat).congr' ?_
-    filter_upwards [eventually_ge_atTop c] with b hb
-    obtain ⟨n, rfl⟩ : ∃ n : ℕ, b = c + n := ⟨(b - c).toNat, by omega⟩
-    simpa [Int.toNat_natCast] using (hreind n).symm
+  rw [← (OrderIso.addLeft c).map_atTop, ← Nat.map_cast_int_atTop, Filter.map_map,
+    tendsto_map'_iff]
+  simp only [Function.comp_def, OrderIso.addLeft_apply, Finset.prod_Ioc_add_eq_prod_range]
 
 /-- **Two-sided partial products over a locally finite linear order.** If the partial products
 `∏_{a < j ≤ c} f j` converge to `v` as `a → -∞` and the partial products `∏_{c < j ≤ b} f j`
