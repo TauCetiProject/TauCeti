@@ -39,12 +39,14 @@ namespace ProbabilityTheory.Kernel
 variable {S : Type*} [MeasurableSpace S]
 
 /-- A list joining `x` to `y` whose consecutive transitions have positive conductance. -/
+@[expose]
 def IsChainPath (κ : Kernel S S) (π : Measure S) (x y : S) (l : List S) : Prop :=
   l.head? = some x ∧ l.getLast? = some y ∧
     l.IsChain (fun u v => 0 < π.real {u} * (κ u).real {v})
 
 /-- A finitely supported probability distribution on admissible paths for each charged target
 transition. No condition is imposed on pairs of zero target conductance. -/
+@[expose]
 def IsPathFlow (κ : Kernel S S) (π : Measure S) (κ' : Kernel S S) (π' : Measure S)
     (ν : S → S → List S →₀ ℝ) : Prop :=
   ∀ x y, 0 < π'.real {x} * (κ' x).real {y} →
@@ -53,6 +55,7 @@ def IsPathFlow (κ : Kernel S S) (π : Measure S) (κ' : Kernel S S) (π' : Meas
 
 /-- The length-weighted load of a directed edge, counting repeated passages with multiplicity.
 The source kernel is not needed to define the load. -/
+@[expose]
 noncomputable def edgeLoad [Fintype S] (κ' : Kernel S S) (π' : Measure S)
     (ν : S → S → List S →₀ ℝ) (z w : S) : ℝ := by
   classical
