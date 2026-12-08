@@ -21,7 +21,8 @@ hypothesis on `X` is needed to define them.
 
 This file defines both sheaves, also as sheaves of abelian groups, and computes their sections. It
 provides the Witt vector Frobenius
-`F : WO_X → WO_X`, the truncations `WO_X → WₙO_X` and `WₘO_X → WₙO_X`, the identification of the
+`F : WO_X → WO_X`, the truncations `WO_X → WₙO_X` and `WₘO_X → WₙO_X` (also as maps of sheaves of
+abelian groups), the identification of the
 tower and cone of `CategoryTheory.Sheaf.isLimitWittVectorCone p X.sheaf` with these sheaves and
 truncations (so that this limit statement, which is not restated here, exhibits `WO_X` as the limit
 of the `WₙO_X`), the identification of `W₁O_X` with `O_X`, and the comorphism `WO_Y → f_* WO_X`
@@ -37,6 +38,9 @@ induced by a morphism of schemes `f : X ⟶ Y`.
 * `AlgebraicGeometry.Scheme.wittVectorSheafFrobenius`,
   `AlgebraicGeometry.Scheme.wittVectorSheafTruncate`,
   `AlgebraicGeometry.Scheme.truncatedWittVectorSheafTruncate`: Frobenius and the truncations.
+* `AlgebraicGeometry.Scheme.wittVectorAddCommGrpSheafTruncate`,
+  `AlgebraicGeometry.Scheme.truncatedWittVectorAddCommGrpSheafTruncate`: the truncations as maps of
+  sheaves of abelian groups.
 * `AlgebraicGeometry.Scheme.wittVectorCone_sheaf_pt`,
   `AlgebraicGeometry.Scheme.wittVectorCone_sheaf_π_app`,
   `AlgebraicGeometry.Scheme.truncatedWittVectorTower_sheaf_obj`,
@@ -193,6 +197,33 @@ theorem truncatedWittVectorSheafTruncate_hom_app {m n : ℕ} (h : n ≤ m) (U : 
       (CommRingCat.truncatedWittVectorTruncate p h).app Γ(X, U) :=
   (rfl)
 
+/-- The truncation `WₘO_X → WₙO_X` for `n ≤ m`, as a map of sheaves of abelian groups. -/
+noncomputable def truncatedWittVectorAddCommGrpSheafTruncate {m n : ℕ} (h : n ≤ m) :
+    X.truncatedWittVectorAddCommGrpSheaf p m ⟶ X.truncatedWittVectorAddCommGrpSheaf p n :=
+  (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
+    (X.truncatedWittVectorSheafTruncate p h)
+
+/-- On sections over `U`, the truncation `WₘO_X → WₙO_X` is the truncation of `Wₘ(Γ(X, U))`. -/
+@[simp]
+theorem truncatedWittVectorAddCommGrpSheafTruncate_hom_app_apply {m n : ℕ} (h : n ≤ m)
+    (U : X.Opens) (x : TruncatedWittVector p m Γ(X, U)) :
+    (X.truncatedWittVectorAddCommGrpSheafTruncate p h).hom.app (op U) x =
+      TruncatedWittVector.truncate h x :=
+  (rfl)
+
+/-- The truncation `WO_X → WₙO_X`, as a map of sheaves of abelian groups. -/
+noncomputable def wittVectorAddCommGrpSheafTruncate (n : ℕ) :
+    X.wittVectorAddCommGrpSheaf p ⟶ X.truncatedWittVectorAddCommGrpSheaf p n :=
+  (sheafCompose _ (forget₂ CommRingCat.{u} RingCat.{u} ⋙ forget₂ RingCat AddCommGrpCat)).map
+    (X.wittVectorSheafTruncate p n)
+
+/-- On sections over `U`, the truncation `WO_X → WₙO_X` is the truncation of `W(Γ(X, U))`. -/
+@[simp]
+theorem wittVectorAddCommGrpSheafTruncate_hom_app_apply (n : ℕ) (U : X.Opens)
+    (x : WittVector p Γ(X, U)) :
+    (X.wittVectorAddCommGrpSheafTruncate p n).hom.app (op U) x = WittVector.truncate n x :=
+  (rfl)
+
 /-! ### `WO_X` as the limit of the `WₙO_X`
 
 For `𝒪 = O_X`, the tower `CategoryTheory.Sheaf.truncatedWittVectorTower p X.sheaf` and the cone
@@ -224,6 +255,40 @@ theorem wittVectorCone_sheaf_pt :
 theorem wittVectorCone_sheaf_π_app (n : ℕᵒᵖ) :
     (CategoryTheory.Sheaf.wittVectorCone p X.sheaf).π.app n = X.wittVectorSheafTruncate p n.unop :=
   (rfl)
+
+/-- The truncation `WₙO_X → WₙO_X` of sheaves of abelian groups is the identity: the image of the
+identity map of the tower `(WₙO_X)ₙ`. -/
+@[simp]
+theorem truncatedWittVectorAddCommGrpSheafTruncate_refl (n : ℕ) :
+    X.truncatedWittVectorAddCommGrpSheafTruncate p (le_refl n) = 𝟙 _ :=
+  -- the maps of the tower are the truncations (`truncatedWittVectorTower_sheaf_map`, by `rfl`)
+  (congrArg (sheafCompose _ _).map
+    ((CategoryTheory.Sheaf.truncatedWittVectorTower p X.sheaf).map_id (op n))).trans
+    ((sheafCompose _ _).map_id _)
+
+/-- The truncations `WₗO_X → WₘO_X → WₙO_X` of sheaves of abelian groups compose to the
+truncation `WₗO_X → WₙO_X`: the image of the composition law of the tower `(WₙO_X)ₙ`. -/
+@[reassoc (attr := simp)]
+theorem truncatedWittVectorAddCommGrpSheafTruncate_comp {l m n : ℕ} (h₁ : m ≤ l) (h₂ : n ≤ m) :
+    X.truncatedWittVectorAddCommGrpSheafTruncate p h₁ ≫
+        X.truncatedWittVectorAddCommGrpSheafTruncate p h₂ =
+      X.truncatedWittVectorAddCommGrpSheafTruncate p (h₂.trans h₁) :=
+  -- the maps of the tower are the truncations (`truncatedWittVectorTower_sheaf_map`, by `rfl`)
+  ((sheafCompose _ _).map_comp _ _).symm.trans (congrArg (sheafCompose _ _).map
+    ((CategoryTheory.Sheaf.truncatedWittVectorTower p X.sheaf).map_comp (homOfLE h₁).op
+      (homOfLE h₂).op).symm)
+
+/-- The truncations `WO_X → WₘO_X → WₙO_X` of sheaves of abelian groups compose to the truncation
+`WO_X → WₙO_X`: the image of the compatibility of the cone `WO_X` over the tower `(WₙO_X)ₙ`. -/
+@[reassoc (attr := simp)]
+theorem wittVectorAddCommGrpSheafTruncate_truncatedWittVectorAddCommGrpSheafTruncate {m n : ℕ}
+    (h : n ≤ m) :
+    X.wittVectorAddCommGrpSheafTruncate p m ≫ X.truncatedWittVectorAddCommGrpSheafTruncate p h =
+      X.wittVectorAddCommGrpSheafTruncate p n :=
+  -- the legs of the cone and the maps of the tower are the truncations
+  -- (`wittVectorCone_sheaf_π_app`, `truncatedWittVectorTower_sheaf_map`, by `rfl`)
+  ((sheafCompose _ _).map_comp _ _).symm.trans (congrArg (sheafCompose _ _).map
+    ((CategoryTheory.Sheaf.wittVectorCone p X.sheaf).w (homOfLE h).op))
 
 /-- Witt vectors of length one recover the structure sheaf: `W₁O_X ≅ O_X` by the zeroth Witt
 coordinate. -/

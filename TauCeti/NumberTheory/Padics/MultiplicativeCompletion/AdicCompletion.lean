@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Basic
-public import TauCeti.NumberTheory.Padics.PadicIntAdicCompletion
+public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 
 /-!
 # Multiplicative completion as adic completion

@@ -20,6 +20,8 @@ import TauCeti.Analysis.Complex.Conformal.Area
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Complex.Liouville
+import TauCeti.Analysis.Complex.RemovableSingularity
 
 /-!
 # Removable singularities of square-integrable holomorphic functions
@@ -57,6 +59,11 @@ point extends it across `q = 0`
   `L²` removable singularity theorem.**
 * `TauCeti.HolomorphicFunctions.exists_differentiableOn_eq_inv_sq_smul_comp_inv`: the version at
   infinity, for the `1`-form `G dw` read in the coordinate `q = w⁻¹`.
+* `TauCeti.HolomorphicFunctions.tendsto_cocompact_of_integrableOn_sq_norm_div_one_add_norm_sq`: a
+  holomorphic function near infinity, square-integrable for the weight `(1 + ‖w‖)⁻²`, tends to
+  `0` there.
+* `TauCeti.HolomorphicFunctions.eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq`: a
+  holomorphic function off a finite set, square-integrable for the weight `(1 + ‖w‖)⁻²`, vanishes.
 
 ## References
 
@@ -170,5 +177,92 @@ theorem exists_differentiableOn_eq_inv_sq_smul_comp_inv {G : ℂ → F} {T : ℝ
     differentiableOn_update_limUnder_of_integrableOn_sq_norm (ball_mem_nhds 0 (inv_pos.2 hT))
       hHd hHi, fun q _ hq ↦ ?_⟩
   rw [Function.update_of_ne hq]
+
+/-- **Decay at infinity in weighted `L²`.** If `G` is holomorphic on `|w| > T` and
+`‖G w‖² / (1 + ‖w‖)²` is integrable there, then `G` tends to `0` at infinity: the holomorphic
+`1`-form `w⁻¹ G dw`, square-integrable near infinity, extends across the point at infinity. -/
+theorem tendsto_cocompact_of_integrableOn_sq_norm_div_one_add_norm_sq {G : ℂ → F} {T : ℝ}
+    (hd : DifferentiableOn ℂ G {w | T < ‖w‖})
+    (hi : IntegrableOn (fun w ↦ ‖G w‖ ^ 2 / (1 + ‖w‖) ^ 2) {w | T < ‖w‖}) :
+    Tendsto G (cocompact ℂ) (𝓝 0) := by
+  set T' := max T 1
+  have hsub : {w : ℂ | T' < ‖w‖} ⊆ {w | T < ‖w‖} := fun w hw ↦ (le_max_left T 1).trans_lt hw
+  have hT1 {w : ℂ} (hw : T' < ‖w‖) : 1 < ‖w‖ := (le_max_right T 1).trans_lt hw
+  have hopen : IsOpen {w : ℂ | T' < ‖w‖} := isOpen_lt continuous_const continuous_norm
+  -- The coefficient `w⁻¹ G w` is square-integrable near infinity.
+  have hdG : DifferentiableOn ℂ (fun w ↦ w⁻¹ • G w) {w | T' < ‖w‖} := fun w hw ↦
+    ((differentiableAt_inv (norm_pos_iff.1 (zero_lt_one.trans (hT1 hw)))).smul
+      (hd.differentiableAt ((isOpen_lt continuous_const continuous_norm).mem_nhds
+        (hsub hw)))).differentiableWithinAt
+  have hiG : IntegrableOn (fun w ↦ ‖w⁻¹ • G w‖ ^ 2) {w | T' < ‖w‖} := by
+    refine ((hi.mono_set hsub).const_mul 4).mono'
+      ((hdG.continuousOn.norm.pow 2).aestronglyMeasurable hopen.measurableSet) ?_
+    refine (ae_restrict_iff' hopen.measurableSet).2 (Eventually.of_forall fun w hw ↦ ?_)
+    have hw1 := hT1 hw
+    rw [Real.norm_of_nonneg (by positivity), norm_smul, norm_inv, mul_pow, mul_div_assoc',
+      le_div_iff₀ (by positivity)]
+    have hw2 : (1 + ‖w‖) ^ 2 ≤ 4 * ‖w‖ ^ 2 := by nlinarith
+    calc (‖w‖⁻¹) ^ 2 * ‖G w‖ ^ 2 * (1 + ‖w‖) ^ 2
+        ≤ (‖w‖⁻¹) ^ 2 * ‖G w‖ ^ 2 * (4 * ‖w‖ ^ 2) := by gcongr
+      _ = 4 * ‖G w‖ ^ 2 := by field_simp
+  -- In the coordinate `q = w⁻¹` it extends across `0`, so `G w = w⁻¹ g w⁻¹` tends to `0`.
+  obtain ⟨g, hg, hgq⟩ := exists_differentiableOn_eq_inv_sq_smul_comp_inv hdG hiG
+  have hT0 : 0 < T'⁻¹ := inv_pos.2 (zero_lt_one.trans_le (le_max_right T 1))
+  have hgc : ContinuousAt g 0 := (hg.differentiableAt (ball_mem_nhds 0 hT0)).continuousAt
+  have hinv : Tendsto (fun w : ℂ ↦ w⁻¹) (cocompact ℂ) (𝓝 0) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    exact tendsto_inv₀_cobounded
+  refine (by simpa using hinv.smul (hgc.tendsto.comp hinv) :
+    Tendsto (fun w : ℂ ↦ w⁻¹ • g w⁻¹) (cocompact ℂ) (𝓝 0)).congr' ?_
+  filter_upwards [tendsto_norm_cocompact_atTop.eventually_gt_atTop T'] with w hw
+  have hw0 : w ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans (hT1 hw))
+  have hq : w⁻¹ ∈ ball (0 : ℂ) T'⁻¹ := by
+    rw [mem_ball, dist_zero_right, norm_inv]
+    exact inv_strictAnti₀ (zero_lt_one.trans_le (le_max_right T 1)) hw
+  rw [hgq w⁻¹ hq (inv_ne_zero hw0), inv_inv, smul_smul, smul_smul,
+    show w⁻¹ * (w⁻¹ ^ 2)⁻¹ * w⁻¹ = 1 by field_simp, one_smul, inv_inv]
+
+/-- **Liouville's theorem in weighted `L²` off a finite set.** If `f` is holomorphic off a finite
+set `S ⊆ ℂ` and `‖f w‖² / (1 + ‖w‖)²` is integrable there, then `f` vanishes off `S`. -/
+theorem eqOn_zero_of_integrableOn_sq_norm_div_one_add_norm_sq {S : Set ℂ} (hS : S.Finite)
+    (hd : DifferentiableOn ℂ f Sᶜ) (hi : IntegrableOn (fun w ↦ ‖f w‖ ^ 2 / (1 + ‖w‖) ^ 2) Sᶜ) :
+    EqOn f 0 Sᶜ := by
+  -- Every point of `S` is a removable singularity: near it the weight is bounded below.
+  have hrem (a : ℂ) (_ : a ∈ univ ∩ S) : ∃ g : ℂ → F, AnalyticAt ℂ g a ∧ f =ᶠ[𝓝[≠] a] g := by
+    have hnhds : (S \ {a})ᶜ ∈ 𝓝 a :=
+      (hS.sdiff (t := {a})).isClosed.compl_mem_nhds fun h ↦ h.2 rfl
+    obtain ⟨r, hr, hrS⟩ := Metric.mem_nhds_iff.1 (inter_mem hnhds (ball_mem_nhds a one_pos))
+    have hsub : ball a r \ {a} ⊆ Sᶜ := fun y hy hyS ↦ (hrS hy.1).1 ⟨hyS, hy.2⟩
+    have hm : MeasurableSet (ball a r \ {a}) := measurableSet_ball.diff (measurableSet_singleton a)
+    have hi' : IntegrableOn (fun z ↦ ‖f z‖ ^ 2) (ball a r \ {a}) := by
+      refine ((hi.mono_set hsub).const_mul ((2 + ‖a‖) ^ 2)).mono'
+        (((hd.mono hsub).continuousOn.norm.pow 2).aestronglyMeasurable hm) ?_
+      refine (ae_restrict_iff' hm).2 (Eventually.of_forall fun z hz ↦ ?_)
+      have hz1 : ‖z‖ ≤ ‖a‖ + 1 := by
+        have h := (hrS hz.1).2
+        rw [mem_ball, dist_eq_norm] at h
+        linarith [norm_le_norm_add_norm_sub' z a]
+      have hb : (1 + ‖z‖) ^ 2 ≤ (2 + ‖a‖) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
+      rw [Real.norm_of_nonneg (by positivity), mul_div_assoc', le_div_iff₀ (by positivity),
+        mul_comm ((2 + ‖a‖) ^ 2)]
+      exact mul_le_mul_of_nonneg_left hb (by positivity)
+    exact ⟨_, (differentiableOn_update_limUnder_of_integrableOn_sq_norm (ball_mem_nhds a hr)
+      (hd.mono hsub) hi').analyticAt (ball_mem_nhds a hr),
+      eventually_mem_nhdsWithin.mono fun y hy ↦ (Function.update_of_ne hy _ _).symm⟩
+  obtain ⟨h, hh, hfh⟩ := exists_differentiableOn_eqOn_of_analyticAt_nhdsNE
+    (Ω := univ) hS.compl_mem_codiscrete (hd.mono fun _ hz ↦ hz.2) hrem
+  -- Beyond a disc containing `S`, the extension agrees with `f`, so it tends to `0` at infinity.
+  obtain ⟨T, hT⟩ := hS.isBounded.subset_closedBall 0
+  have hTS : {w : ℂ | T < ‖w‖} ⊆ Sᶜ := fun w hw hwS ↦ by
+    have := hT hwS
+    rw [mem_closedBall, dist_zero_right] at this
+    exact (lt_irrefl _) (hw.trans_le this)
+  have hopen : IsOpen {w : ℂ | T < ‖w‖} := isOpen_lt continuous_const continuous_norm
+  have hlim := tendsto_cocompact_of_integrableOn_sq_norm_div_one_add_norm_sq
+    ((differentiableOn_univ.1 hh).differentiableOn)
+    ((hi.mono_set hTS).congr_fun (fun w hw ↦ by rw [← hfh ⟨mem_univ w, hTS hw⟩])
+      hopen.measurableSet)
+  exact fun w hw ↦ (hfh ⟨mem_univ w, hw⟩).trans
+    ((differentiableOn_univ.1 hh).apply_eq_of_tendsto_cocompact w hlim)
 
 end TauCeti.HolomorphicFunctions

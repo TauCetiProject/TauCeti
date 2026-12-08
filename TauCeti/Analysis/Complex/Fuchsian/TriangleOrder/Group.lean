@@ -32,7 +32,8 @@ Doubling `P` across a side whose ends have acute angles gives a side-paired quad
 satisfying the hypotheses of Poincaré's polygon theorem: its finite vertex cycles have angle sums
 `2π / m`, and the cycle transformations at its ideal vertices are parabolic. Hence:
 
-* `P.triangleGroup` is a cofinite Fuchsian group, and the double of `P` is a fundamental domain;
+* `P.triangleGroup` is a cofinite Fuchsian group, and the double of `P` is a fundamental domain,
+  so the covolume is twice the area `π (1 - 1 / p - 1 / q - 1 / r)` of `P`;
 * the abstract triangle group `Δ(p, q, r)` (`TauCeti.TriangleGroup`, with a cusp contributing no
   relation) maps isomorphically onto `P.triangleGroup`, by sending its generators to the vertex
   transformations: the presentation is faithful;
@@ -44,9 +45,13 @@ satisfying the hypotheses of Poincaré's polygon theorem: its finite vertex cycl
 
 * `ConvexPolygon.orderOf_vertexReflectionComp_of_interiorAngle_eq`: at a vertex with angle
   `π / m`, the vertex transformation has order `m`.
+* `ConvexPolygon.exists_rotate_locallyFinite_and_disjoint_doubleTriangle`: some relabelling of
+  the triangle has a double whose translates under the triangle group are locally finite, with
+  pairwise disjoint interiors.
 * `ConvexPolygon.isFundamentalDomain_triangleGroup_doubleTriangle`: the double of the triangle is
   a fundamental domain.
 * `ConvexPolygon.isCofinite_triangleGroup`: the triangle group is a cofinite Fuchsian group.
+* `ConvexPolygon.covolume_triangleGroup`: its covolume is `2π (1 - 1 / p - 1 / q - 1 / r)`.
 * `ConvexPolygon.triangleGroupEquiv`: the isomorphism `Δ(p, q, r) ≃* P.triangleGroup`.
 * `ConvexPolygon.natCard_stabilizer_triangleGroup`,
   `ConvexPolygon.natCard_ellipticOrbits_triangleGroup` and
@@ -162,10 +167,12 @@ private theorem interiorAngle_eq_pi_div_order (hp : P.interiorAngle 0 = p.angle)
   rw [← TriangleOrder.angle_eq_pi_div_order]
   fin_cases i <;> simpa
 
-/-- Some relabelling of a triangle with typed angles has acute angles at the ends of side `0`,
-and the translates of its double by the triangle group are locally finite, with pairwise disjoint
-interiors. -/
-private theorem exists_rotate_locallyFinite_and_disjoint_doubleTriangle
+/-- **The double of a triangle tiles its triangle group.** Some relabelling of a triangle with
+typed angles has acute angles at the ends of side `0`, and the translates of its double by the
+triangle group are locally finite, with pairwise disjoint interiors. Together with
+`doubleTriangleSidePairing_map_mem_triangleGroup`, this makes the double a fundamental polygon of
+the triangle group, to which the side-pairing results apply. -/
+theorem exists_rotate_locallyFinite_and_disjoint_doubleTriangle
     (hp : P.interiorAngle 0 = p.angle) (hq : P.interiorAngle 1 = q.angle)
     (hr : P.interiorAngle 2 = r.angle) :
     ∃ (k : Fin 3) (h₀ : (P.rotate k).interiorAngle 0 < π / 2)
@@ -202,6 +209,25 @@ theorem isCofinite_triangleGroup (hp : P.interiorAngle 0 = p.angle)
   rw [← P.triangleGroup_rotate k]
   exact ((P.rotate k).doubleTriangleSidePairing h₀ h₁).isCofinite
     doubleTriangleSidePairing_map_mem_triangleGroup hlf hdisj
+
+/-- **The covolume of a triangle group.** If the angles of `P` are given by a typed triple `p`,
+`q`, `r`, the triangle group of `P` has covolume `2π (1 - 1 / p - 1 / q - 1 / r)`, twice the area
+of `P`, a cusp contributing `0` to the sum of reciprocals. -/
+theorem covolume_triangleGroup (hp : P.interiorAngle 0 = p.angle)
+    (hq : P.interiorAngle 1 = q.angle) (hr : P.interiorAngle 2 = r.angle) :
+    covolume P.triangleGroup ℍ =
+      ENNReal.ofReal (2 * π * (1 - (p.reciprocal + q.reciprocal + r.reciprocal))) := by
+  obtain ⟨k, h₀, h₁, hlf, hdisj⟩ :=
+    exists_rotate_locallyFinite_and_disjoint_doubleTriangle hp hq hr
+  rw [← P.triangleGroup_rotate k, ((P.rotate k).doubleTriangleSidePairing h₀ h₁).covolume_eq
+    doubleTriangleSidePairing_map_mem_triangleGroup hlf hdisj]
+  have hsum := P.sum_interiorAngle_rotate k
+  rw [Fin.sum_univ_three, Fin.sum_univ_three, hp, hq, hr] at hsum
+  simp only [Fin.sum_univ_four, interiorAngle_doubleTriangle_zero,
+    interiorAngle_doubleTriangle_one, interiorAngle_doubleTriangle_two,
+    interiorAngle_doubleTriangle_three, TriangleOrder.angle_def] at hsum ⊢
+  congr 1
+  linear_combination -2 * hsum
 
 /-- **The orders of the vertex transformations.** If the angles of `P` are given by a typed
 triple, the transformation at a vertex has the order of the corresponding entry: `m` at an

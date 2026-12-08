@@ -126,6 +126,12 @@ theorem sum_weight (T : BoundedSSYT N μ) : ∑ i, weight T i = μ.card := by
   exact SemistandardYoungTableau.sum_content_eq_card fun c hc =>
     entry_lt T ((YoungDiagram.mem_cells _).mp hc)
 
+/-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
+`μ`. -/
+theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i ≤ μ.rowLen 0 := by
+  rw [weight_apply]
+  exact T.val.content_le_rowLen_zero i
+
 /-- **Boundedness is not an extra condition on a content extended by zero**: a letter outside the
 alphabet would have to occur in the content, where the extension puts a zero. -/
 private theorem lt_of_content_eq {T : _root_.SemistandardYoungTableau μ} {d : Fin N →₀ ℕ}
@@ -288,6 +294,13 @@ theorem degree_rowLenWeight_lt (h : N < μ.colLen 0) :
     ⟨(N, 0), (YoungDiagram.mem_cells _).mpr (YoungDiagram.mem_iff_lt_colLen.mpr h), ?_⟩)
   simp
 
+/-- For a shape no taller than the alphabet the row-length exponent records every row, so its
+degree is the number of cells. -/
+theorem degree_rowLenWeight (h : μ.colLen 0 ≤ N) : (rowLenWeight N μ).degree = μ.card := by
+  rw [Finsupp.degree_eq_sum]
+  simp only [rowLenWeight_apply]
+  rw [Fin.sum_univ_eq_sum_range fun i => μ.rowLen i, YoungDiagram.card_eq_sum_range_rowLen μ h]
+
 /-- **The coefficient of a Schur polynomial at the row lengths of its shape is `1`**: the
 highest-weight tableau, whose `i`-th row consists of `i`s, is the unique tableau of shape `μ`
 whose content is the row lengths of `μ`. -/
@@ -416,6 +429,16 @@ theorem partWeight_apply (ν : n.Partition) (x : σ) :
     partWeight σ ν x = (ofPartition ν).rowLen (Fintype.equivFin σ x) := by
   conv_lhs => rw [partWeight, ← (Fintype.equivFin σ).symm_apply_apply x]
   rw [Finsupp.mapDomain_apply_of_injective (Fintype.equivFin σ).symm.injective, rowLenWeight_apply]
+
+/-- **The letters naming no part of `ν` have weight `0` in `TauCeti.partWeight σ ν`**: when `ν` has
+at most as many parts as `σ` has letters, the parts of `ν` are recorded on the first letters of `σ`
+in the ordering `Fintype.equivFin σ`, and each later letter lies beyond the last row of `ν`. -/
+theorem partWeight_eq_zero_of_notMem_range {ν : n.Partition}
+    (hν : ν.parts.card ≤ Fintype.card σ) {x : σ}
+    (hx : x ∉ Set.range ((Fintype.equivFin σ).symm ∘ Fin.castLE hν)) : partWeight σ ν x = 0 := by
+  rw [partWeight_apply, YoungDiagram.rowLen_eq_zero_iff, YoungDiagram.colLen_zero_ofPartition]
+  by_contra h
+  exact hx ⟨⟨Fintype.equivFin σ x, not_le.mp h⟩, by simp⟩
 
 variable (μ ν : n.Partition)
 

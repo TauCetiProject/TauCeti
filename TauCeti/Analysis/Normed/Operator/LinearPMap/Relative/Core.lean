@@ -12,7 +12,16 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 /-!
 # Cores under relatively bounded perturbations
 
-Let `V` be relatively bounded with respect to a partial linear map `A` between normed spaces:
+Suppose that `T` is closed and relatively bounded with respect to `A`, a core
+`C` of `T` lies in the domain of `A`, and `D` is a core of `A`. Then `D` is a core of `T`
+(`LinearPMap.HasCore.transfer_of_isRelativelyBounded`). The target spaces of `A` and `T` need
+not agree. Approximation from `D` first recovers the graph over `C`; taking its closure then
+recovers the whole graph of `T`. The seminormed groups are modules over a commutative ring with
+continuous scalar multiplication. No density, completeness, norm separation or inner product
+assumption is needed, and the scalar ring need not be a normed field.
+
+As a special case, let `V` be relatively bounded with respect to a partial linear map `A`
+between seminormed modules:
 `dom A ⊆ dom V` and `‖V x‖ ≤ a ‖x‖ + b ‖A x‖` on `dom A`. If `S` is a core of `A` and `A + V`
 is closed, then `S` is a core of `A + V`
 (`LinearPMap.HasCore.add_of_isRelativelyBounded`). No condition on the constants is needed: if
@@ -26,6 +35,7 @@ of `A + V`.
 
 ## Main results
 
+* `LinearPMap.HasCore.transfer_of_isRelativelyBounded`: transfer a core through a graph bound.
 * `LinearPMap.HasCore.add_of_isRelativelyBounded`: cores of `A` are cores of a closed `A + V`.
 * `LinearPMap.HasCore.vadd_of_isClosed`: the same for a bounded perturbation written `T +ᵥ A`.
 -/
@@ -36,29 +46,41 @@ open Filter Topology
 
 namespace LinearPMap
 
-variable {𝕜 E F : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {A V : E →ₗ.[𝕜] F} {a b : ℝ}
+variable {R E F : Type*} [CommRing R] [TopologicalSpace R]
+  [SeminormedAddCommGroup E] [Module R E] [ContinuousSMul R E]
+  [SeminormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
+  {A V : E →ₗ.[R] F} {a b : ℝ}
+
+/-- **Transfer through a graph bound.** If `T` is closed and `A`-bounded, a core of `T` lies in
+the domain of `A`, and `D` is a core of `A`, then `D` is a core of `T`. -/
+theorem HasCore.transfer_of_isRelativelyBounded
+    {G : Type*} [SeminormedAddCommGroup G] [Module R G] [ContinuousSMul R G]
+    {T : E →ₗ.[R] G} {C D : Submodule R E}
+    (hD : A.HasCore D) (hC : T.HasCore C) (hCA : C ≤ A.domain)
+    (hAT : T.IsRelativelyBounded A a b) (hT : T.IsClosed) : T.HasCore D := by
+  refine (hT.hasCore_iff_graph_subset_closure (hD.le_domain.trans hAT.domain_le)).2 ?_
+  refine hC.graph_subset_of_isClosed isClosed_closure ?_
+  intro p hp
+  obtain ⟨x, hx₁, hx₂⟩ := (T.domRestrict C).mem_graph_iff.1 hp
+  obtain rfl : p = ((x : E), (T.domRestrict C) x) := Prod.ext hx₁.symm hx₂.symm
+  let xA : A.domain := ⟨x, hCA x.property.1⟩
+  obtain ⟨z, hzD, hfst, hsnd⟩ := hD.exists_seq_tendsto xA
+  have hTlim := hAT.tendsto_apply hfst hsnd
+  have hxT : (T.domRestrict C) x = T ⟨xA, hAT.domain_le xA.property⟩ :=
+    domRestrict_apply rfl
+  rw [hxT]
+  refine mem_closure_of_tendsto (hfst.prodMk_nhds hTlim) (.of_forall fun n ↦ ?_)
+  exact (T.domRestrict D).mem_graph_iff.2
+    ⟨⟨z n, hzD n, hAT.domain_le (z n).property⟩, rfl, domRestrict_apply rfl⟩
 
 /-- **Cores survive relatively bounded perturbations.** If `V` is relatively bounded with respect
 to `A`, `S` is a core of `A` and `A + V` is closed, then `S` is a core of `A + V`. -/
-theorem HasCore.add_of_isRelativelyBounded {S : Submodule 𝕜 E} (hS : A.HasCore S)
+theorem HasCore.add_of_isRelativelyBounded {S : Submodule R E} (hS : A.HasCore S)
     (hAV : V.IsRelativelyBounded A a b) (hT : (A + V).IsClosed) : (A + V).HasCore S := by
-  have hSle : S ≤ (A + V).domain := hAV.domain_add ▸ hS.le_domain
-  rw [hT.hasCore_iff_graph_subset_closure hSle]
-  intro p hp
-  obtain ⟨x, hx₁, hx₂⟩ := (A + V).mem_graph_iff.1 hp
-  obtain rfl : p = ((x : E), (A + V) x) := Prod.ext hx₁.symm hx₂.symm
-  have hxA : (x : E) ∈ A.domain := hAV.domain_add ▸ x.property
-  -- Approximate `(x, A x)` by points `(z n, A (z n))` with `z n ∈ S`.
-  obtain ⟨z, hzS, hfst, hsnd⟩ := hS.exists_seq_tendsto ⟨x, hxA⟩
-  have hzT (n : ℕ) : (z n : E) ∈ (A + V).domain := hAV.domain_add.ge (z n).property
-  have hVlim := hAV.tendsto_apply hfst hsnd
-  refine mem_closure_of_tendsto (f := fun n ↦ ((z n : E), (A + V) ⟨z n, hzT n⟩))
-    (hfst.prodMk_nhds ?_) (.of_forall fun n ↦ ((A + V).domRestrict S).mem_graph_iff.2
-      ⟨⟨z n, hzS n, hzT n⟩, rfl, domRestrict_apply rfl⟩)
-  have hx : (A + V) x = A ⟨x, hxA⟩ + V ⟨x, hAV.domain_le hxA⟩ := add_apply ..
-  rw [hx]
-  exact (hsnd.add hVlim).congr fun n ↦ (add_apply ..).symm
+  have hA : A.IsRelativelyBounded A 0 1 := ⟨le_rfl, fun x ↦ by simp⟩
+  have hcore : (A + V).HasCore A.domain := by
+    simpa only [hT.closure_eq, hAV.domain_add] using (A + V).closureHasCore
+  exact hS.transfer_of_isRelativelyBounded hcore le_rfl (hA.add hAV) hT
 
 section Bounded
 

@@ -70,6 +70,10 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   splits into the product of their same-position commutators when the cross terms commute and
   `c * a` commutes with `⁅b, d⁆`; `TauCeti.commutatorElement_mul_mul_of_mem_center` is the case of
   central right factors, which do not change the commutator.
+* `TauCeti.commutatorElement_mul_left_of_commute`: `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆` when `a`
+  commutes with `⁅b, c⁆`.
+* `TauCeti.commutatorElement_mul_left_eq_mul_of_mem_zpowers`: `⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`
+  when `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`.
 * `TauCeti.commutatorElement_assoc_of_commute`: associativity `⁅x, ⁅y, z⁆⁆ = ⁅⁅x, y⁆, z⁆` of
   nested commutators deduced from the Hall–Witt identity.
 * `Commute.mul_pow_eq_pow_mul_pow_mul_commutatorElement_pow_choose_two`: the binomial formula
@@ -117,6 +121,21 @@ theorem commutatorElement_mul_mul_eq_mul_of_commute {a b c d : G}
     commutatorElement_mul_left_eq_conj_mul, had.commutator_eq]
   simpa only [mul_one, one_mul, mul_inv_cancel, mul_inv_rev, mul_assoc] using
     congrArg (⁅a, c⁆ * ·) hcabd.mul_inv_cancel
+
+/-- If `a` commutes with `⁅b, c⁆`, then `⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆`. -/
+theorem commutatorElement_mul_left_of_commute {a b c : G} (h : Commute a ⁅b, c⁆) :
+    ⁅a * b, c⁆ = ⁅b, c⁆ * ⁅a, c⁆ := by
+  rw [commutatorElement_mul_left_eq_conj_mul, h.eq, mul_inv_cancel_right]
+
+/-- If `a` commutes with `u` and both `⁅a, h⁆` and `⁅b, h⁆` are powers of `u`, then
+`⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆`. So `a ↦ ⁅a, h⁆` is multiplicative on the elements that commute
+with `u` and whose commutator with `h` is a power of `u`. -/
+theorem commutatorElement_mul_left_eq_mul_of_mem_zpowers {u h a b : G} (hau : Commute a u)
+    (ha : ⁅a, h⁆ ∈ zpowers u) (hb : ⁅b, h⁆ ∈ zpowers u) : ⁅a * b, h⁆ = ⁅a, h⁆ * ⁅b, h⁆ := by
+  obtain ⟨i, hi⟩ := mem_zpowers_iff.mp ha
+  obtain ⟨j, hj⟩ := mem_zpowers_iff.mp hb
+  -- `a` commutes with `⁅b, h⁆ = u ^ j`, and the powers of `u` commute with each other.
+  rw [commutatorElement_mul_left_of_commute (hj ▸ hau.zpow_right j), ← hi, ← hj, zpow_mul_comm]
 
 /-- If `⁅a, b⁆ = e` and `e`, `b`, `c` commute pairwise, then conjugating `b` by `a` and multiplying
 by `c` gives `c * b * e`. -/
@@ -437,6 +456,13 @@ theorem inf_normalizer_le_centralizer_of_inf_eq_bot {Z U : Subgroup G}
   intro g
   exact and_congr ((mem_normalizer_iff (H := Z)).mp (hUZ hu) g)
     ((mem_normalizer_iff (H := normalizer (U : Set G))).mp (le_normalizer (le_normalizer hu)) g)
+
+/-- **A normal subgroup meeting the commutator subgroup trivially is central**: its commutators
+with the whole group lie both in it and in the commutator subgroup. -/
+theorem _root_.Subgroup.le_center_of_inf_commutator_eq_bot [N.Normal]
+    (h : N ⊓ _root_.commutator G = ⊥) : N ≤ center G := by
+  rw [← commutator_top_right_eq_bot_iff_le_center, eq_bot_iff, ← h]
+  exact le_inf ((commutator_le_inf N ⊤).trans inf_le_left) (commutator_mono le_top le_top)
 
 /-- The images of `a` and `b` under a homomorphism `f` into a monoid commute exactly when the
 commutator `⁅a, b⁆` lies in the kernel of `f`.  For `f` the quotient map this is

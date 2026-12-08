@@ -49,6 +49,8 @@ This shared descent abstracts the signature construction in
 * `TauCeti.MarkovBraid.componentCount_pos`, `TauCeti.MarkovBraid.componentCount_strandIncl`, and
   `TauCeti.MarkovBraid.componentCount_mul_sigma_inv_mul`: every braid closure has at least one
   component, an uncrossed strand adds one, and reversing a crossing sign preserves the count.
+* `TauCeti.MarkovBraid.neg_one_pow_componentCount_sub_one`: the number of components minus one
+  has the parity of the strand count minus one plus the exponent sum.
 * `TauCeti.MarkovBraid.componentCount_conj`, `TauCeti.MarkovBraid.componentCount_stabilize` and
   `TauCeti.MarkovBraid.componentCount_stabilizeInv`: each move separately preserves the number of
   components of the closure.
@@ -173,6 +175,26 @@ theorem componentCount_mul_sigma_inv_mul {n : ℕ} (b c : BraidGroup (n + 1)) (i
       componentCount ⟨n, b * sigma (n := n + 1) i * c⟩ := by
   unfold componentCount
   simp only [map_mul, map_inv, permHom_sigma, transposition_eq_swap, Equiv.swap_inv]
+
+/-- **The parity of the number of components.** For a braid on `n + 1` strands with exponent sum
+`w`, the closure has `c` components with `(-1) ^ (c - 1) = (-1) ^ (n + w)`. The strand permutation
+has `c` orbits on `n + 1` points, so its sign is `(-1) ^ (n + 1 - c)`, and its sign is also
+`(-1) ^ w` (`TauCeti.BraidGroup.sign_permHom`). -/
+theorem neg_one_pow_componentCount_sub_one (β : MarkovBraid) :
+    (-1 : ℤˣ) ^ (β.componentCount - 1) =
+      (-1) ^ β.predStrands * (-1) ^ Multiplicative.toAdd (ArtinGroup.exponentSum _ β.braid) := by
+  have hsign := sign_permHom β.braid
+  rw [Equiv.Perm.sign_eq_neg_one_pow_card_sub_orbitCount, Fintype.card_fin] at hsign
+  have hle := (permHom _ β.braid).orbitCount_le_card.trans_eq
+    (Nat.card_eq_fintype_card.trans (Fintype.card_fin _))
+  have hpos := componentCount_pos β
+  unfold componentCount at hpos ⊢
+  rw [← hsign, ← pow_add,
+    show β.predStrands + (β.predStrands + 1 - orbitCount (permHom _ β.braid)) =
+      (orbitCount (permHom _ β.braid) - 1) +
+        2 * (β.predStrands + 1 - orbitCount (permHom _ β.braid)) by omega,
+    pow_add, pow_mul]
+  simp
 
 end MarkovBraid
 

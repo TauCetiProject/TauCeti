@@ -55,6 +55,8 @@ nothing more.
 * `TauCeti.Octonion.trialityTrilinearForm`: the trace of a triple octonion product as a bundled
   trilinear form.
 * `TauCeti.Octonion.imaginary`: the imaginary octonions, the kernel of the trace.
+* `TauCeti.Octonion.linearEquivProdImaginary`: when `2` is invertible, the splitting
+  `𝕆 ≃ R × imaginary R`, `x ↦ (½ trace x, x - ½ trace x • 1)`.
 
 ## Main results
 
@@ -180,6 +182,9 @@ instance [Zero R] : Zero (Octonion R) := ⟨⟨0, 0, 0, 0⟩⟩
 @[simp] theorem zero_v [Zero R] : (0 : Octonion R).v = 0 := (rfl)
 @[simp] theorem zero_w [Zero R] : (0 : Octonion R).w = 0 := (rfl)
 
+/-- The octonion with all four entries zero is `0`. -/
+theorem mk_zero [Zero R] : (⟨0, 0, 0, 0⟩ : Octonion R) = 0 := (rfl)
+
 instance [Zero R] : Inhabited (Octonion R) := ⟨0⟩
 
 instance [Zero R] [One R] : One (Octonion R) := ⟨⟨1, 1, 0, 0⟩⟩
@@ -269,6 +274,57 @@ def linearEquivProd (S R : Type*) [Semiring S] [AddCommMonoid R] [Module S R] :
     (p : R × R × (Fin 3 → R) × (Fin 3 → R)) :
     (linearEquivProd S R).symm p = ⟨p.1, p.2.1, p.2.2.1, p.2.2.2⟩ := (rfl)
 
+section Coordinates
+
+variable (S) [Semiring S] [AddCommMonoid R] [Module S R]
+
+/-- The top-left entry `x.a` of a vector matrix, as a linear map. -/
+def aₗ : Octonion R →ₗ[S] R where
+  toFun := a
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The bottom-right entry `x.b` of a vector matrix, as a linear map. -/
+def bₗ : Octonion R →ₗ[S] R where
+  toFun := b
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The top-right vector entry `x.v` of a vector matrix, as a linear map. -/
+def vₗ : Octonion R →ₗ[S] Fin 3 → R where
+  toFun := v
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The bottom-left vector entry `x.w` of a vector matrix, as a linear map. -/
+def wₗ : Octonion R →ₗ[S] Fin 3 → R where
+  toFun := w
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+/-- The upper vector matrices `⟨0, 0, v, 0⟩`, as a linear map. -/
+def upperₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun v := ⟨0, 0, v, 0⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+/-- The lower vector matrices `⟨0, 0, 0, w⟩`, as a linear map. -/
+def lowerₗ : (Fin 3 → R) →ₗ[S] Octonion R where
+  toFun w := ⟨0, 0, 0, w⟩
+  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+variable {S}
+
+@[simp] theorem aₗ_apply (x : Octonion R) : aₗ S x = x.a := (rfl)
+@[simp] theorem bₗ_apply (x : Octonion R) : bₗ S x = x.b := (rfl)
+@[simp] theorem vₗ_apply (x : Octonion R) : vₗ S x = x.v := (rfl)
+@[simp] theorem wₗ_apply (x : Octonion R) : wₗ S x = x.w := (rfl)
+@[simp] theorem upperₗ_apply (v : Fin 3 → R) : upperₗ S v = ⟨0, 0, v, 0⟩ := (rfl)
+@[simp] theorem lowerₗ_apply (w : Fin 3 → R) : lowerₗ S w = ⟨0, 0, 0, w⟩ := (rfl)
+
+end Coordinates
+
 instance [Semiring R] : Module.Free R (Octonion R) :=
   Module.Free.of_equiv (linearEquivProd R R).symm
 
@@ -300,6 +356,48 @@ instance : Mul (Octonion R) :=
 
 @[simp] theorem mul_w (x y : Octonion R) :
     (x * y).w = y.a • x.w + x.b • y.w + x.v ⨯₃ y.v := (rfl)
+
+/-! ### Peirce products
+
+The products of the diagonal vector matrices `⟨a, b, 0, 0⟩`, the upper vector matrices
+`⟨0, 0, v, 0⟩` and the lower ones `⟨0, 0, 0, w⟩`. For the idempotent `e = ⟨1, 0, 0, 0⟩` they show
+that the upper and lower vector matrices are the two off-diagonal Peirce spaces of `e`: on the
+upper ones `e` acts by `1` on the left and `0` on the right, and on the lower ones the other way
+round. -/
+
+section Peirce
+
+variable (a b : R) (v v' w w' : Fin 3 → R)
+
+@[simp] theorem diag_mul_upper : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = a • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_diag : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = b • ⟨0, 0, v, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem diag_mul_lower : (⟨a, b, 0, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = b • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_diag : (⟨0, 0, 0, w⟩ : Octonion R) * ⟨a, b, 0, 0⟩ = a • ⟨0, 0, 0, w⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_lower :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = (v ⬝ᵥ w) • ⟨1, 0, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_upper :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = (w ⬝ᵥ v) • ⟨0, 1, 0, 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem upper_mul_upper :
+    (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+@[simp] theorem lower_mul_lower :
+    (⟨0, 0, 0, w⟩ : Octonion R) * ⟨0, 0, 0, w'⟩ = ⟨0, 0, -(w ⨯₃ w'), 0⟩ := by
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
+
+end Peirce
 
 /- The vector simp set. Dot and cross products are pushed through the linear combinations that make
 up an entry of a product — the dot product by Mathlib's bilinearity `simp` lemmas, the cross product
@@ -840,6 +938,66 @@ theorem mem_imaginary_iff_conj_eq_neg {x : Octonion R} : x ∈ imaginary R ↔ c
 /-- The trace is a surjection onto the base ring: it already is on the scalar diagonal. -/
 theorem trace_surjective : Function.Surjective (trace : Octonion R →ₗ[R] R) :=
   fun r => ⟨⟨r, 0, 0, 0⟩, by simp⟩
+
+section Splitting
+
+variable [Invertible (2 : R)]
+
+/-- The imaginary part `x - ½ trace x • 1` of an octonion has vanishing trace. -/
+private theorem sub_smul_one_mem_imaginary (x : Octonion R) :
+    x - (⅟2 * trace x) • (1 : Octonion R) ∈ imaginary R := by
+  rw [mem_imaginary, _root_.map_sub, _root_.map_smul, trace_one, smul_eq_mul, mul_comm (⅟2 : R),
+    invOf_mul_cancel_right, sub_self]
+
+/-- The scalar part of `c • 1 + y`, for `y` imaginary, is `c`. -/
+private theorem invOf_two_mul_trace_smul_one_add (c : R) {y : Octonion R}
+    (hy : y ∈ imaginary R) : ⅟2 * trace (c • (1 : Octonion R) + y) = c := by
+  rw [_root_.map_add, _root_.map_smul, trace_one, mem_imaginary.1 hy, add_zero, smul_eq_mul,
+    mul_comm c, invOf_mul_cancel_left]
+
+/-- **The splitting `𝕆 = R · 1 ⊕ imaginary R`** when `2` is invertible: an octonion `x` goes to
+its scalar part `½ trace x` and its imaginary part `x - ½ trace x • 1`. The inverse sends `(c, y)`
+to `c • 1 + y`. -/
+def linearEquivProdImaginary : Octonion R ≃ₗ[R] R × imaginary R where
+  toFun x := (⅟2 * trace x, ⟨x - (⅟2 * trace x) • 1, sub_smul_one_mem_imaginary x⟩)
+  invFun p := p.1 • 1 + p.2
+  map_add' x y := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_add, mul_add, Prod.fst_add]
+    · simp only [_root_.map_add, mul_add, add_smul, Prod.snd_add, Submodule.coe_add]
+      abel
+  map_smul' c x := by
+    refine Prod.ext ?_ (Subtype.ext ?_)
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_fst, RingHom.id_apply]
+      ring
+    · simp only [_root_.map_smul, smul_eq_mul, Prod.smul_snd, Submodule.coe_smul,
+        RingHom.id_apply, smul_sub, smul_smul]
+      rw [mul_left_comm]
+  left_inv x := add_sub_cancel _ x
+  right_inv p := by
+    obtain ⟨c, y, hy⟩ := p
+    refine Prod.ext (invOf_two_mul_trace_smul_one_add c hy) (Subtype.ext ?_)
+    simp only [invOf_two_mul_trace_smul_one_add c hy, add_sub_cancel_left]
+
+/-- The first component of the splitting is the scalar part `½ trace x`. -/
+@[simp]
+theorem linearEquivProdImaginary_apply_fst (x : Octonion R) :
+    (linearEquivProdImaginary x).1 = ⅟2 * trace x := by
+  simp [linearEquivProdImaginary]
+
+/-- The second component of the splitting is the imaginary part `x - ½ trace x • 1`. -/
+@[simp]
+theorem coe_linearEquivProdImaginary_apply_snd (x : Octonion R) :
+    ((linearEquivProdImaginary x).2 : Octonion R) = x - (⅟2 * trace x) • 1 := by
+  simp [linearEquivProdImaginary]
+
+/-- The inverse of the splitting reassembles `c • 1 + y`. -/
+@[simp]
+theorem linearEquivProdImaginary_symm_apply (p : R × imaginary R) :
+    linearEquivProdImaginary.symm p = p.1 • (1 : Octonion R) + p.2 := by
+  simp [linearEquivProdImaginary]
+
+end Splitting
 
 /-- The imaginary octonions are free on the entries `a`, `v`, `w`: a vanishing trace forces
 `b = -a`, so `⟨a, -a, v, w⟩ ↦ (a, v, w)` is an `R`-linear isomorphism. Private: it exists only to

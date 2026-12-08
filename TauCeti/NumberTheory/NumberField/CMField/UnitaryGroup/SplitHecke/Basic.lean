@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -116,9 +117,9 @@ theorem sphericalSubgroup_eq :
     exact ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 hk,
       ofSplitPlace_mem_supportedOn hw k⟩
   · rintro ⟨hK, hS⟩
-    obtain ⟨h, rfl⟩ : g ∈ Set.range (ofSplitPlace E ι w hw) := by
-      rw [range_ofSplitPlace]
-      exact fun u hu hu' ↦ mem_supportedOn_iff.1 hS u (by simp [hu, hu'])
+    have hg : g ∈ (ofSplitPlace E ι w hw).range := by
+      rwa [range_ofSplitPlace_eq_supportedOn hw]
+    obtain ⟨h, rfl⟩ := hg
     exact (ofSplitPlace_mem_sphericalSubgroup_iff hw).2
       ((ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).1 hK)
 
@@ -209,9 +210,8 @@ theorem weightSpace_le_splitSphericalVectors {S : Set (HeightOneSpectrum (𝓞 E
 theorem apply_ofSplitPlace_comm {g : finiteAdelicUnitaryGroup E ι}
     (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
     (x : GL ι (w.adicCompletion E)) (y : W) :
-    ρ g (ρ (ofSplitPlace E ι w hw x) y) = ρ (ofSplitPlace E ι w hw x) (ρ g y) := by
-  rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
-    mul_apply_eq_comp]
+    ρ g (ρ (ofSplitPlace E ι w hw x) y) = ρ (ofSplitPlace E ι w hw x) (ρ g y) :=
+  ((commute_ofSplitPlace hw hg x).map ρ).apply_apply y
 
 /-- A linear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` preserves vectors spherical at `w`. -/
 theorem map_mem_splitSphericalVectors {W' : Type*} [AddCommMonoid W'] [Module A W']

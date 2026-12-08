@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Smooth.Fiber
 public import Mathlib.RingTheory.Smooth.Flat
 public import TauCeti.RingTheory.Unramified.LocalRing
+import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.Flat.TorsionFree
+import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.RingTheory.Smooth.Fiber.Basic
 
 /-!
@@ -35,6 +37,11 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
 * `Algebra.IsEtaleAt.flat_localization`: the flatness half of the forward direction.
 * `Algebra.IsEtaleAt.of_flat_of_isUnramifiedAt`: the reverse direction, the pointwise form of
   Mathlib's `Algebra.IsEtaleAt.of_isUnramifiedAt_of_flat`.
+* `Algebra.isEtaleAt_of_formallyEtale_away_of_notMem`: if `S_f` is formally étale over `R`, then
+  `S` is étale over `R` at every prime not containing `f`.
+* `Algebra.isEtaleAt_localization_iff`: after localizing the base at a submonoid `M`, `Sₘ` is
+  étale over `Rₘ` at a prime `q` iff `S` is étale over `R` at `q ∩ S`, the étale counterpart
+  of `Algebra.isUnramifiedAt_localization_iff`.
 * `Algebra.IsEtaleAt.of_isUnramifiedAt_of_isDedekindDomain`: if `R_p` is a Dedekind domain, for
   instance a discrete valuation ring, and `S_q` is a domain but not a field, then flatness is
   automatic, so `S` is étale over `R` at `q` as soon as it is unramified there. This is the case of
@@ -114,5 +121,37 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_isDedekindDomain [FinitePresentation R S]
   have := FormallyUnramified.faithfulSMul_of_not_isField (R := Rp) hq
   have : Module.Flat R (Localization.AtPrime q) := .trans R Rp _
   exact .of_flat_of_isUnramifiedAt q
+
+/-- If `S_f` is formally étale over `R`, then `S` is étale over `R` at every prime not containing
+`f`. -/
+theorem isEtaleAt_of_formallyEtale_away_of_notMem {f : S} [FormallyEtale R (Localization.Away f)]
+    (q : Ideal S) [q.IsPrime] (hq : f ∉ q) : IsEtaleAt R q :=
+  mem_etaleLocus_iff.mp (basicOpen_subset_etaleLocus_iff.mpr ‹_›
+    ((PrimeSpectrum.mem_basicOpen _ ⟨q, ‹_›⟩).mpr hq))
+
+section Localization
+
+variable {Rₘ Sₘ : Type*} [CommRing Rₘ] [CommRing Sₘ] [Algebra R Rₘ] [Algebra S Sₘ]
+  [Algebra Rₘ Sₘ] [Algebra R Sₘ] [IsScalarTower R Rₘ Sₘ] [IsScalarTower R S Sₘ]
+
+/-- Let `Sₘ` be the localization of an `R`-algebra `S` at the image of a submonoid `M` of `R`,
+an algebra over the localization `Rₘ` of `R` at `M`. Then `Sₘ` is étale over `Rₘ` at a prime `q`
+if and only if `S` is étale over `R` at the prime `q ∩ S`. -/
+theorem isEtaleAt_localization_iff (M : Submonoid R) [IsLocalization M Rₘ]
+    [IsLocalization (algebraMapSubmonoid S M) Sₘ] (q : Ideal Sₘ) [q.IsPrime] :
+    IsEtaleAt Rₘ q ↔ IsEtaleAt R (q.under S) := by
+  -- The local ring of `Sₘ` at `q` is the local ring of `S` at `q ∩ S`, as an `S`-algebra.
+  have := IsLocalization.isLocalization_isLocalization_atPrime_isLocalization
+    (algebraMapSubmonoid S M) (Localization.AtPrime q) q
+  let e : Localization.AtPrime (q.under S) ≃ₐ[R] Localization.AtPrime q :=
+    (IsLocalization.algEquiv (q.under S).primeCompl _ _).restrictScalars R
+  have : FormallyEtale R Rₘ := .of_isLocalization M
+  refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
+  · have := FormallyEtale.comp R Rₘ (Localization.AtPrime q)
+    exact .of_equiv e.symm
+  · have : FormallyEtale R (Localization.AtPrime q) := .of_equiv e
+    exact FormallyEtale.localization_base M
+
+end Localization
 
 end Algebra

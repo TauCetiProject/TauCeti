@@ -15,26 +15,19 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 /-!
 # The canonical symmetric-power comparison on affine spectra
 
-For an arbitrary ring map `φ : R ⟶ S`, the canonical comparison
-`(Spec φ)^* (Symⁿ M) ⟶ Symⁿ ((Spec φ)^* M)` is invertible for every quasicoherent module
-sheaf `M` on `Spec R`. There are no flatness, finite-presentation or local-freeness hypotheses,
-and no assumption on the characteristic.
-
-The comparison is the mate of the pushforward map on sheafified symmetric tensors, not a
-separately chosen isomorphism. Under the affine identifications `tildeSymmetricPowerIso` and
-`tildeFunctorCompPullbackIso` it becomes the scalar-extension isomorphism
-`S ⊗_R Symⁿ M ≅ Symⁿ (S ⊗_R M)` of `RingHom.extendScalarsSymmetricPowerIso`
-(`pullback_tildeSymmetricPowerIso_hom`). The identification is checked on monomials, through the
-pullback and tilde adjunctions. This is the affine computation needed to check invertibility of
-the canonical comparison locally on schemes.
+For an arbitrary ring map `φ : R ⟶ S` and an associated sheaf `tilde M` on `Spec R`, the
+canonical comparison `(Spec φ)^* (Symⁿ M) ⟶ Symⁿ ((Spec φ)^* M)` is, under the affine
+identifications `tildeSymmetricPowerIso` and `tildeFunctorCompPullbackIso`, the scalar-extension
+isomorphism `S ⊗_R Symⁿ M ≅ Symⁿ (S ⊗_R M)` of `RingHom.extendScalarsSymmetricPowerIso`
+(`pullback_tildeSymmetricPowerIso_hom`). The comparison is the mate of the pushforward map on
+sheafified symmetric tensors, not a separately chosen isomorphism, and the identification is
+checked on monomials, through the pullback and tilde adjunctions.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.pullback_tildeSymmetricPowerIso_hom`: the canonical comparison on
   an associated sheaf is the scalar-extension isomorphism, and
-  `TauCeti.AlgebraicGeometry.pullbackSymmetricPowerComparison_tilde` solves for it;
-* `TauCeti.AlgebraicGeometry.isIso_pullbackSymmetricPowerComparison_of_spec`: it is invertible
-  on every quasicoherent sheaf on `Spec R`.
+  `TauCeti.AlgebraicGeometry.pullbackSymmetricPowerComparison_tilde` solves for it.
 
 ## References
 
@@ -240,25 +233,6 @@ theorem pullbackSymmetricPowerComparison_tilde (n : ℕ) (M : ModuleCat.{u} R) :
     ((Category.assoc _ _ _).trans (pullback_tildeSymmetricPowerIso_hom φ n M))
   exact h.trans ((Category.assoc _ _ _).trans
     (congrArg (_ ≫ ·) (Category.assoc _ _ _)))
-
-/-- The canonical symmetric-power pullback comparison is invertible for every quasicoherent sheaf
-on an affine spectrum and every ring map, including nonflat maps. -/
-instance isIso_pullbackSymmetricPowerComparison_of_spec (n : ℕ) (M : (Spec R).Modules)
-    [M.IsQuasicoherent] :
-    IsIso ((Scheme.Modules.pullbackSymmetricPowerComparison (Spec.map φ) n).app M) := by
-  let e := @asIso _ _ _ _ M.fromTildeΓ
-    (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent (R := R) M)
-  apply (NatTrans.isIso_app_iff_of_iso
-    (Scheme.Modules.pullbackSymmetricPowerComparison (Spec.map φ) n) e).mp
-  let N := moduleSpecΓFunctor.obj M
-  rw [pullbackSymmetricPowerComparison_tilde]
-  -- The composite is the forward map of the corresponding composite of isomorphisms.
-  exact Iso.isIso_hom ((Scheme.Modules.pullback (Spec.map φ)).mapIso
-    (tildeSymmetricPowerIso n N).symm ≪≫ (tildeFunctorCompPullbackIso φ).app (N.symmetricPower n) ≪≫
-    (tilde.functor S).mapIso (φ.hom.extendScalarsSymmetricPowerIso.{u, u, u} n N) ≪≫
-    tildeSymmetricPowerIso n ((ModuleCat.extendScalars φ.hom).obj N) ≪≫
-    (SheafOfModules.symmetricPower (Spec S).sheaf n).mapIso
-      ((tildeFunctorCompPullbackIso φ).app N).symm)
 
 end
 

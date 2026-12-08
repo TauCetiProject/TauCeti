@@ -12,7 +12,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 
 /-!
 # Discrete subgroups with compact coset space
@@ -33,6 +33,9 @@ Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose
 * **Compactness.** If `Γ` is compact, in particular finite, then `G` is compact
   (`Subgroup.compactSpace_of_compactSpace_subgroup`), as the projection `G → G ⧸ Γ` is proper.
   This uses neither discreteness nor local compactness.
+
+The compact-set lifting lemma `QuotientGroup.exists_isCompact_subset_image_mk` gives a compact set
+meeting every coset, used in `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`.
 
 Real homomorphisms are written multiplicatively, as `χ : Γ →* Multiplicative ℝ`, so that they
 apply to groups written multiplicatively.
@@ -115,8 +118,7 @@ theorem exists_isOpen_isCompact_forall_exists_mul_mem :
     ∃ U K : Set G, IsOpen U ∧ (1 : G) ∈ U ∧ IsCompact K ∧ U ⊆ K ∧
       ∀ g : G, ∃ γ ∈ Γ, g * γ ∈ U := by
   -- Some compact `L` meets every coset; thicken it by a compact neighbourhood `K₀` of `1`.
-  obtain ⟨L, hL, hLcov⟩ := (QuotientGroup.isOpenMap_coe (N := Γ)).exists_isCompact_subset_image
-    isCompact_univ (by simp [QuotientGroup.mk_surjective.range_eq])
+  obtain ⟨L, hL, hLcov⟩ := QuotientGroup.exists_isCompact_subset_image_mk (H := Γ) isCompact_univ
   obtain ⟨K₀, hK₀, hK₀1⟩ := exists_compact_mem_nhds (1 : G)
   have hV1 : (1 : G) ∈ interior K₀ := mem_interior_iff_mem_nhds.mpr hK₀1
   refine ⟨L * interior K₀ ∪ interior K₀, L * K₀ ∪ K₀,

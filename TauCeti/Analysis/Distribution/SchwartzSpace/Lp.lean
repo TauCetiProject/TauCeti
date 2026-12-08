@@ -8,12 +8,16 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Topology.ContinuousMap.Bounded.ZeroAtInfty
 
 /-!
@@ -37,7 +41,15 @@ by a smooth bump and taking a support-preserving smooth approximation produces a
 approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
 
 In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the `L²` inner product
-`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`).
+`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`). More generally,
+for `u ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on `𝓢(E, 𝕜)` for any
+`RCLike 𝕜` (`MeasureTheory.MemLp.continuous_integral_schwartzMap_smul`).
+
+Every classical derivative of a Schwartz function lies in `Lᵖ(μ)`
+(`SchwartzMap.memLp_iteratedFDeriv`), by the decay bounds of the Schwartz seminorms. Hence a
+function agreeing on an open set `Ω` with a real-linear combination `∑ⱼ Lⱼ ∘ Gⱼ` of Schwartz
+functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ Gⱼ‖_{Lᵖ}`
+(`SchwartzMap.lpNorm_iteratedFDeriv_restrict_le_sum`).
 
 ## Main declarations
 
@@ -53,6 +65,12 @@ In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ 
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
   `h ∈ L²` is the `L²` inner product.
+* `MeasureTheory.MemLp.continuous_integral_schwartzMap_smul`: for `u ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, the
+  pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions.
+* `SchwartzMap.memLp_iteratedFDeriv`: the derivatives of a Schwartz function are in `Lᵖ`.
+* `SchwartzMap.lpNorm_iteratedFDeriv_restrict_le_sum`: on an open set where a function agrees with
+  a real-linear combination `∑ⱼ Lⱼ ∘ Gⱼ` of Schwartz functions, its derivatives are bounded in `Lᵖ`
+  by those of the `Gⱼ`.
 
 ## References
 
@@ -217,5 +235,113 @@ product `⟪χ, h⟫`. -/
 theorem integral_inner_eq_inner_toLp (χ : 𝓢(E, F)) (h : Lp F 2 μ) :
     ∫ x, ⟪χ x, h x⟫ ∂μ = ⟪χ.toLp 2 μ, h⟫ :=
   (L2.toLp_inner_of_ae_eq (χ.memLp 2 μ) (EventuallyEq.refl _ _)).symm
+
+end SchwartzMap
+
+/-! ### Derivatives of Schwartz functions in `Lᵖ` -/
+
+namespace SchwartzMap
+
+section IteratedFDeriv
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] [SecondCountableTopology E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **The derivatives of a Schwartz function are in `Lᵖ`.** Every classical derivative of a
+Schwartz function lies in `Lᵖ(μ)` for every `p` and every measure `μ` of temperate growth. -/
+theorem memLp_iteratedFDeriv (u : 𝓢(E, F)) (i : ℕ) (p : ℝ≥0∞) (μ : Measure E := by volume_tac)
+    [hμ : μ.HasTemperateGrowth] :
+    MemLp (iteratedFDeriv ℝ i u) p μ := by
+  -- As for `SchwartzMap.eLpNorm_le_seminorm`, write `Dⁱ u = (1 + ‖x‖) ^ (-k) • (1 + ‖x‖) ^ k Dⁱ u`
+  -- with `(1 + ‖x‖) ^ (-k)` in `Lᵖ(μ)` and the second factor bounded.
+  obtain ⟨k, hk⟩ := hμ.exists_eLpNorm_lt_top p
+  have h_one_add (x : E) : 0 < 1 + ‖x‖ := lt_add_of_pos_of_le zero_lt_one (norm_nonneg x)
+  have hc : Continuous (iteratedFDeriv ℝ i u) :=
+    (u.smooth ⊤).continuous_iteratedFDeriv (by exact_mod_cast le_top)
+  have hf' : AEStronglyMeasurable (fun x : E ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) μ :=
+    ((continuous_const.add continuous_norm).pow k).smul hc |>.aestronglyMeasurable
+  refine memLp_iff.2 ?_
+  calc eLpNorm (iteratedFDeriv ℝ i u) p μ
+      = eLpNorm ((fun x : E ↦ (1 + ‖x‖) ^ (-k : ℝ)) •
+          fun x ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) p μ := by
+        refine congrArg (eLpNorm · p μ) (funext fun x ↦ ?_)
+        simp [(h_one_add x).ne']
+    _ ≤ eLpNorm (fun x ↦ (1 + ‖x‖) ^ (-k : ℝ)) p μ *
+          eLpNorm (fun x ↦ (1 + ‖x‖) ^ k • iteratedFDeriv ℝ i u x) ⊤ μ :=
+        eLpNorm_smul_le_eLpNorm_mul_eLpNorm_top p hf'
+    _ < ⊤ := by
+        refine ENNReal.mul_lt_top hk ?_
+        refine (memLp_top_of_bound hf' (2 ^ k *
+          (Finset.Iic (k, i)).sup (fun m ↦ SchwartzMap.seminorm ℝ m.1 m.2) u)
+          (ae_of_all μ fun x ↦ ?_)).eLpNorm_lt_top
+        rw [norm_smul, norm_pow, Real.norm_of_nonneg (h_one_add x).le]
+        exact one_add_le_sup_seminorm_apply (m := (k, i)) le_rfl le_rfl u x
+
+/-- **Derivatives of a function agreeing with combinations of Schwartz functions.** If a function
+`f` agrees on an open set `Ω` with a real-linear combination `∑ⱼ Lⱼ ∘ Gⱼ` of Schwartz functions,
+then for `1 ≤ p` each of its derivatives is bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ Gⱼ‖_{Lᵖ}`. -/
+theorem lpNorm_iteratedFDeriv_restrict_le_sum {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure E} [μ.HasTemperateGrowth]
+    {ι : Type*} [Fintype ι] {Ω : TopologicalSpace.Opens E} {f : E → F'} (G : ι → 𝓢(E, F))
+    (L : ι → F →L[ℝ] F') (hf : Set.EqOn f (fun y ↦ ∑ j, L j (G j y)) Ω) (a : ℕ) :
+    lpNorm (iteratedFDeriv ℝ a f) p (μ.restrict Ω) ≤
+      ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p μ := by
+  have hcoe (j : ι) : ⇑(postcompCLM (L j) (G j)) = L j ∘ G j :=
+    funext fun y ↦ postcompCLM_apply _ _ y
+  have hmem (j : ι) : MemLp (iteratedFDeriv ℝ a (L j ∘ G j)) p μ := by
+    rw [← hcoe]
+    exact memLp_iteratedFDeriv _ a p μ
+  have hD : iteratedFDeriv ℝ a (fun y ↦ ∑ j, (L j ∘ G j) y) = ∑ j, iteratedFDeriv ℝ a (L j ∘ G j) :=
+    iteratedFDeriv_sum fun j _ ↦
+      ((L j).contDiff.comp ((G j).smooth ⊤)).of_le (by exact_mod_cast le_top)
+  -- On the open set `Ω` the derivatives of `f` are those of the combination.
+  have hae : iteratedFDeriv ℝ a f =ᵐ[μ.restrict Ω]
+      iteratedFDeriv ℝ a (fun y ↦ ∑ j, (L j ∘ G j) y) := by
+    filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with y hy
+    exact ((Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds hy) hf).iteratedFDeriv ℝ a).eq_of_nhds
+  rw [lpNorm_congr_ae hae, hD]
+  calc lpNorm (∑ j, iteratedFDeriv ℝ a (L j ∘ G j)) p (μ.restrict Ω)
+      ≤ lpNorm (∑ j, iteratedFDeriv ℝ a (L j ∘ G j)) p μ :=
+        lpNorm_mono_measure (memLp_finsetSum' _ fun j _ ↦ hmem j) Measure.restrict_le_self
+    _ ≤ ∑ j, lpNorm (iteratedFDeriv ℝ a (L j ∘ G j)) p μ :=
+        lpNorm_sum_le (fun j _ ↦ hmem j) Fact.out
+    _ ≤ ∑ j, ‖L j‖ * lpNorm (iteratedFDeriv ℝ a (G j)) p μ :=
+        Finset.sum_le_sum fun j _ ↦ lpNorm_le_mul_lpNorm_of_ae_le_mul (hmem j).aestronglyMeasurable
+          (memLp_iteratedFDeriv (G j) a p μ) (ae_of_all _ fun y ↦
+            (L j).norm_iteratedFDeriv_comp_left ((G j).smooth ⊤).contDiffAt
+              (by exact_mod_cast le_top))
+
+end IteratedFDeriv
+
+/-! ### Pairing with `Lᵖ` functions -/
+
+section Pairing
+
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
+
+/-- **Pairing a Schwartz function with an `Lᵖ` function is continuous.** For `u ∈ Lᵖ(μ)`,
+`1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions. This generalises
+the construction of `MeasureTheory.Lp.toTemperedDistribution` from `ℂ` to any `RCLike 𝕜`, and
+from the class of `u` in `Lᵖ(μ)` to a function `u` with `MemLp u p μ`. -/
+theorem _root_.MeasureTheory.MemLp.continuous_integral_schwartzMap_smul {u : E → F}
+    (hu : MemLp u p μ) (hp : 1 ≤ p) : Continuous fun φ : 𝓢(E, 𝕜) ↦ ∫ x, φ x • u x ∂μ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simpa only [integral_of_not_completeSpace hF] using continuous_const
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have := ENNReal.HolderConjugate.inv_one_sub_inv' hp
+  have : Fact (1 ≤ (1 - p⁻¹)⁻¹) := by simp [fact_iff]
+  refine (((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.lpPairing μ p (1 - p⁻¹)⁻¹ (hu.toLp u)).comp
+    (toLpCLM 𝕜 𝕜 (1 - p⁻¹)⁻¹ μ)).continuous.congr fun φ ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, toLpCLM_apply,
+    ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.lsmul_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [hu.coeFn_toLp, φ.coeFn_toLp (1 - p⁻¹)⁻¹ μ] with x hux hφx
+  rw [hux, hφx]
+
+end Pairing
 
 end SchwartzMap

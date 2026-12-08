@@ -9,13 +9,15 @@ public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Distribution.Mass.Basic
+public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Subtype
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
@@ -40,6 +42,13 @@ evaluation on integrable forms (`Distribution.extendL1`).
   ambient space, as a `𝕜`-linear map.
 * `TestFunction.inner_ambientToLp` and `TestFunction.inner_ambientToLp_left`: the `L²(ν)` inner
   product with the class of a test function is the integral of the pointwise inner product.
+* `TestFunction.integral_inner_fderiv_apply_eq_inner_holderL`: the pairing `∫ ⟪v, (v·∇)φ⟫` of
+  `v ∈ L²(ν)` with a test field `φ` is `⟪v, M v⟫` for the pointwise application `M` of the class
+  of `Dφ` in `L^∞(ν)`.
+* `TestFunction.hasWeakFDerivOn_ambientToLp`: the class of a test function has as weak
+  derivative the class of its derivative.
+* `TestFunction.compLpL_ambientToLp_fderivCLM`: the column of that class in the direction `v` is
+  the class of `∂_v φ`.
 * `TestFunction.ambientToLp_restrict_injective`: a test function on `Ω` is determined by its class
   in `Lᵖ(μ|_Ω)` when `μ` charges every nonempty open set.
 * `TestFunction.indicatorToLp`: the class in `Lᵖ(μ)` of `1_A φ`, for a measurable set `A ⊆ Ω`.
@@ -48,13 +57,17 @@ evaluation on integrable forms (`Distribution.extendL1`).
 * `HasCompactSupport.exists_testFunction_eLpNorm_sub_le`: a continuous compactly supported
   function on `Ω` is an `Lᵖ(μ)` limit of test functions for `p < ∞`.
 * `TestFunction.denseRange_toLp`: test functions are dense in `Lᵖ(μ)` for `p < ∞`.
+* `TestFunction.denseRange_ambientToLp_restrict`: test functions on `Ω` are dense in `Lᵖ(μ|_Ω)`
+  for a regular measure `μ` on the ambient space and `p < ∞`;
+  `TestFunction.exists_seq_tendsto_eLpNorm_sub` is its sequential form for functions in
+  `Lᵖ(μ|_Ω)`.
 * `TestFunction.integrable_bilin_of_memLp`: a continuous bilinear map applied to a test function
   and an `Lᵖ` function is integrable.
 * `TestFunction.lpPairingCLM`: the integral of a continuous bilinear map applied to a test
   function and an `Lᵖ` function, as a continuous bilinear map.
 * `TestFunction.integrable_smul_of_memLp`: a test function times an `Lᵖ` function is integrable.
-* `TestFunction.integrable_laplacian_smul_of_memLp`: so is the Laplacian of a test function
-  times an `Lᵖ` function.
+* `TestFunction.integrable_laplacian_smul_of_memLp`: the Laplacian of a `C^n` test function,
+  `2 ≤ n`, times an `Lᵖ` function, `1 ≤ p`, is integrable.
 * `MeasureTheory.Lp.eq_zero_of_forall_integral_testFunction_smul_eq_zero`: an `Lᵖ` function on a
   finite-dimensional space whose pairings with all test functions vanish is zero.
 
@@ -310,12 +323,31 @@ theorem coeFn_ambientToLp (φ : 𝓓^{n}(Ω, F)) : ambientToLp 𝕜 p ν φ =ᵐ
   rw [ambientToLp_apply]
   exact MemLp.coeFn_toLp _
 
+/-- The `Lᵖ(ν)` distance from the class of a test function `φ` to `g` is the `Lᵖ(ν)` norm of
+`φ - g`. -/
+theorem norm_ambientToLp_sub (φ : 𝓓^{n}(Ω, F)) (g : Lp F p ν) :
+    ‖ambientToLp 𝕜 p ν φ - g‖ = (eLpNorm (⇑φ - ⇑g) p ν).toReal := by
+  rw [← dist_eq_norm, Lp.dist_def, eLpNorm_congr_ae ((coeFn_ambientToLp φ).sub .rfl)]
+
 /-- A representative of the class in `Lᵖ(ν)` of the derivative `fderivCLM ℝ n k φ` of a test
 function, for `k + 1 ≤ n`, agrees almost everywhere with `fderiv ℝ φ`. -/
 theorem coeFn_ambientToLp_fderivCLM {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{n}(Ω, F)) :
     ambientToLp ℝ p ν (fderivCLM ℝ n k φ) =ᵐ[ν] fun x ↦ fderiv ℝ (φ : E → F) x := by
   filter_upwards [coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := ν) (fderivCLM ℝ n k φ)] with x hx
   rw [hx, fderivCLM_apply_of_le φ hk]
+
+open scoped LineDeriv in
+/-- The class in `Lᵖ(ν)` of the directional derivative `∂_v φ` of a test function is the column in
+the direction `v` of the class of its derivative. -/
+theorem compLpL_ambientToLp_fderivCLM (φ : 𝓓(Ω, F)) (v : E) :
+    (ContinuousLinearMap.apply ℝ F v).compLpL p ν (ambientToLp ℝ p ν (fderivCLM ℝ ⊤ ⊤ φ)) =
+      ambientToLp ℝ p ν (∂_{v} φ) := by
+  refine Lp.ext ?_
+  filter_upwards [(ContinuousLinearMap.apply ℝ F v).coeFn_compLpL (p := p)
+      (ambientToLp ℝ p ν (fderivCLM ℝ ⊤ ⊤ φ)),
+    coeFn_ambientToLp_fderivCLM (p := p) (ν := ν) le_top φ,
+    coeFn_ambientToLp (𝕜 := ℝ) (p := p) (ν := ν) (∂_{v} φ)] with x h₁ h₂ h₃
+  rw [h₁, h₃, ContinuousLinearMap.apply_apply, h₂, lineDerivOp_apply_eq_fderiv]
 
 /-- **A test function is determined by its class in `Lᵖ(μ|_Ω)`**, for a measure `μ` charging
 every nonempty open set. -/
@@ -339,6 +371,16 @@ theorem norm_ambientToLp_sq (φ : 𝓓^{n}(Ω, F)) :
 
 end Ambient
 
+/-- **The class of a test function has a weak derivative**: on `Ω`, the class in `Lᵖ(ν)` of a test
+function `φ` has as weak derivative the class of its derivative `fderivCLM ℝ n k φ`, for
+`k + 1 ≤ n` and an additive Haar measure `ν` on a finite-dimensional space. -/
+theorem hasWeakFDerivOn_ambientToLp [FiniteDimensional ℝ E] [CompleteSpace F]
+    {ν : Measure E} [ν.IsAddHaarMeasure] {k : ℕ∞} (hk : k + 1 ≤ n) (φ : 𝓓^{n}(Ω, F)) :
+    TauCeti.HasWeakFDerivOn ν Ω (ambientToLp ℝ p ν φ) (ambientToLp ℝ p ν (fderivCLM ℝ n k φ)) :=
+  ((φ.contDiff.of_le (by exact_mod_cast le_add_self.trans hk)).contDiffOn.hasWeakFDerivOn_fderiv
+    |>.congr_ae (ae_restrict_of_ae (coeFn_ambientToLp φ).symm)).congr_ae_deriv
+    (ae_restrict_of_ae (coeFn_ambientToLp_fderivCLM hk φ).symm)
+
 /-- The `L²(ν)` inner product with the class of a test function is the integral of the pointwise
 inner product, over an `RCLike` field `𝕜`. -/
 theorem inner_ambientToLp {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
@@ -357,6 +399,22 @@ theorem inner_ambientToLp_left {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGrou
   rw [← inner_conj_symm, inner_ambientToLp, ← integral_conj]
   simp_rw [inner_conj_symm]
 
+/-- For a test field `φ` on an inner product space, the pairing `∫ ⟪v, (v·∇)φ⟫` is the quadratic
+form `⟪v, M v⟫` of the bounded operator `M v = (v·∇)φ` on `L²(ν)`, the pointwise application of the
+class of `Dφ` in `L^∞(ν)`. -/
+theorem integral_inner_fderiv_apply_eq_inner_holderL {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [MeasurableSpace H] [BorelSpace H] {ν : Measure H}
+    [IsFiniteMeasureOnCompacts ν] {U : Opens H} (φ : 𝓓(U, H)) (v : Lp H 2 ν) :
+    ∫ x, ⟪v x, fderiv ℝ (φ : H → H) x (v x)⟫_ℝ ∂ν =
+      ⟪v, (ContinuousLinearMap.id ℝ (H →L[ℝ] H)).holderL ν ∞ 2 2
+        (ambientToLp ℝ ∞ ν (fderivCLM ℝ ⊤ ⊤ φ)) v⟫_ℝ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(ContinuousLinearMap.id ℝ (H →L[ℝ] H)).coeFn_holder (r := 2)
+    (ambientToLp ℝ ∞ ν (fderivCLM ℝ ⊤ ⊤ φ)) v,
+    coeFn_ambientToLp_fderivCLM (p := ∞) (k := ⊤) le_top φ] with x h₁ h₂
+  rw [ContinuousLinearMap.holderL_apply_apply, h₁, ContinuousLinearMap.id_apply, h₂]
+
 /-- **Density of test functions in `Lᵖ`.** For `1 ≤ p < ∞` and a regular measure `μ` on an open
 set `Ω` of a finite-dimensional space, the classes of test functions are dense in `Lᵖ(μ; F)`. -/
 theorem denseRange_toLp [FiniteDimensional ℝ E] [CompleteSpace F] [μ.Regular] (hp : p ≠ ∞) :
@@ -372,6 +430,42 @@ theorem denseRange_toLp [FiniteDimensional ℝ E] [CompleteSpace F] [μ.Regular]
   rw [Metric.mem_closedEBall', ← Lp.toLp_coeFn f (Lp.memLp f), toLp_apply, Lp.edist_toLp_toLp,
     ← ENNReal.add_halves ε, ← sub_add_sub_cancel (⇑f) g]
   exact (eLpNorm_add_le Fact.out).trans (add_le_add hfg hφ)
+
+/-- **Density of test functions in `Lᵖ(μ|_Ω)`.** For `1 ≤ p < ∞` and a regular measure `μ` on a
+finite-dimensional space, the classes of test functions on an open set `Ω` are dense in
+`Lᵖ(μ|_Ω; F)`. -/
+theorem denseRange_ambientToLp_restrict [FiniteDimensional ℝ E] [CompleteSpace F] {μ : Measure E}
+    [μ.Regular] (hp : p ≠ ∞) :
+    DenseRange (ambientToLp ℝ p (μ.restrict Ω) : 𝓓^{n}(Ω, F) →L[ℝ] Lp F p (μ.restrict Ω)) := by
+  let ν : Measure Ω := μ.comap Subtype.val
+  have : ν.Regular := Measure.Regular.comap' μ Ω.isOpen.isOpenEmbedding_subtypeVal
+  let e : Lp F p (μ.restrict Ω) ≃ₗᵢ[ℝ] Lp F p ν :=
+    Lp.comapSubtypeEquivₗᵢ ℝ μ Ω.isOpen.measurableSet
+  have he (φ : 𝓓^{n}(Ω, F)) : e (ambientToLp ℝ p (μ.restrict Ω) φ) = toLp p ν φ := by
+    apply Lp.ext
+    exact (Lp.coeFn_comapSubtypeEquivₗᵢ Ω.isOpen.measurableSet _).trans
+      ((MeasurePreserving.quasiMeasurePreserving (measurePreserving_subtypeVal (μa := μ)
+        Ω.isOpen.measurableSet)).ae_eq_comp (coeFn_ambientToLp φ) |>.trans (coeFn_toLp φ).symm)
+  have h := e.symm.surjective.denseRange.comp (denseRange_toLp (n := n) (μ := ν) hp)
+    e.symm.continuous
+  convert h using 1
+  ext φ
+  rw [Function.comp_apply, ← he, e.symm_apply_apply]
+
+/-- **Sequential density of test functions in `Lᵖ(μ|_Ω)`.** For `1 ≤ p < ∞` and a regular
+measure `μ` on a finite-dimensional space, every function in `Lᵖ(μ|_Ω; F)` is the `Lᵖ(μ|_Ω)`
+limit of a sequence of test functions on the open set `Ω`. -/
+theorem exists_seq_tendsto_eLpNorm_sub [FiniteDimensional ℝ E] [CompleteSpace F] {μ : Measure E}
+    [μ.Regular] (hp : p ≠ ∞) {f : E → F} (hf : MemLp f p (μ.restrict Ω)) :
+    ∃ φ : ℕ → 𝓓^{n}(Ω, F),
+      Tendsto (fun k ↦ eLpNorm (⇑(φ k) - f) p (μ.restrict Ω)) atTop (nhds 0) := by
+  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1
+    (denseRange_ambientToLp_restrict (n := n) (F := F) (μ := μ) hp (hf.toLp f))
+  choose φ hφ using hu
+  refine ⟨φ, ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim).congr fun k ↦ ?_⟩
+  refine eLpNorm_congr_ae ?_
+  rw [← hφ k]
+  exact (coeFn_ambientToLp (φ k)).sub hf.coeFn_toLp
 
 /-- A continuous bilinear map applied to a test function and an `Lᵖ` function, `1 ≤ p`, is
 integrable, for a measure that is finite on compact sets. -/
@@ -442,12 +536,12 @@ theorem _root_.MeasureTheory.Lp.eq_zero_of_forall_integral_testFunction_smul_eq_
   exact h ⟨ψ, hψ, hψc, by simp⟩
 
 open Laplacian in
-/-- The Laplacian of a test function multiplied by an `Lᵖ` function, `1 ≤ p`, is integrable. -/
+/-- The Laplacian of a `C^n` test function, `2 ≤ n`, multiplied by an `Lᵖ` function, `1 ≤ p`, is
+integrable. -/
 theorem integrable_laplacian_smul_of_memLp {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {Ω : Opens E} {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓(Ω, ℝ)) {f : E → F}
-    (hf : MemLp f p ν) : Integrable (fun x ↦ Δ (φ : E → ℝ) x • f x) ν := by
-  simpa only [laplacianCLM_apply] using
-    (LineDeriv.laplacianCLM ℝ E (𝓓(Ω, ℝ)) φ).integrable_smul_of_memLp hf
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {Ω : Opens E} {ν : Measure E} [IsFiniteMeasureOnCompacts ν] (φ : 𝓓^{n}(Ω, ℝ)) (hn : 2 ≤ n)
+    {f : E → F} (hf : MemLp f p ν) : Integrable (fun x ↦ Δ (φ : E → ℝ) x • f x) ν :=
+  φ.integrable_laplacian_smul hn ((hf.locallyIntegrable Fact.out).locallyIntegrableOn Ω)
 
 end TestFunction

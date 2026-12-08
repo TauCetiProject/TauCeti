@@ -22,9 +22,10 @@ universally closed and locally of finite type over `S`. Then every `S`-rational 
 defined everywhere (`AlgebraicGeometry.Scheme.RationalMap.domain_eq_top_of_valuationRing`).
 
 At a point `x` of `X`, the rational map gives a morphism `Spec K(X) ⟶ Y` from the generic point,
-and `𝒪_{X,x}` is a valuation ring with fraction field `K(X)`. The existence part of the valuative
-criterion lifts this morphism to `Spec 𝒪_{X,x} ⟶ Y`, and the lift spreads out to a partial map
-defined at `x` which represents the same rational map.
+and whenever `𝒪_{X,x}` is a valuation ring with fraction field `K(X)`, the existence part of the
+valuative criterion lifts this morphism to `Spec 𝒪_{X,x} ⟶ Y`, and the lift spreads out to a
+partial map defined at `x` which represents the same rational map
+(`AlgebraicGeometry.Scheme.exists_partialMap_of_valuationRing`).
 
 When `Y` is moreover separated over `S`, these partial maps agree on the overlaps of their domains,
 since they agree on the generic point, which is dense; so they glue to a morphism. This gives the
@@ -52,6 +53,10 @@ specializes to each closed fibre.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.exists_partialMap_of_valuationRing`: for `X` integral over `S` and `Y`
+  universally closed and locally of finite type over `S`, for each point `x` of `X` whose local
+  ring is a valuation ring, any `S`-morphism `Spec K(X) ⟶ Y` extends to an `S`-partial map
+  defined at `x`.
 * `AlgebraicGeometry.Scheme.RationalMap.domain_eq_top_of_valuationRing`: an `S`-rational map from
   an integral scheme whose local rings are valuation rings to a universally closed `S`-scheme
   locally of finite type is defined everywhere.
@@ -102,62 +107,105 @@ theorem PartialMap.SpecMap_stalkSpecializes_fromSpecStalkOfMem [IrreducibleSpace
 
 /-! ### Rational maps into universally closed schemes -/
 
-section UniversallyClosed
-
-variable [X.Over S] [Y.Over S] [IsIntegral X] [UniversallyClosed (Y ↘ S)]
-  (hX : ∀ x : X, ValuationRing (X.presheaf.stalk x)) (φ : Spec X.functionField ⟶ Y)
-  (hφ : φ ≫ Y ↘ S = X.fromSpecStalk _ ≫ X ↘ S)
+section LocalExtension
 
 /-- The valuative square with `φ` on top and `Spec 𝒪_{X,x} ⟶ S` at the bottom. -/
-private noncomputable def valuativeSquare (x : X) : ValuativeCommSq (Y ↘ S) where
+private noncomputable def valuativeSquare (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    (φ : Spec X.functionField ⟶ Y) (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] : ValuativeCommSq sY where
   R := X.presheaf.stalk x
+  domain := inferInstanceAs (IsDomain (X.presheaf.stalk x))
+  valuationRing := ‹ValuationRing (X.presheaf.stalk x)›
   K := X.functionField
-  valuationRing := hX x
   i₁ := φ
-  i₂ := X.fromSpecStalk x ≫ X ↘ S
+  i₂ := X.fromSpecStalk x ≫ sX
   commSq := ⟨by
-    rw [hφ, ← SpecMap_stalkSpecializes_fromSpecStalk_assoc
-      ((genericPoint_spec X).specializes (Set.mem_univ x))]
-    -- the algebra map from a stalk to the function field is the specialization map
-    rfl⟩
+    rw [hφ, ← SpecMap_stalkSpecializes_fromSpecStalk_assoc (genericPoint_specializes x),
+      RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]⟩
 
 /-- The lift of `φ` to `Spec 𝒪_{X,x}` given by the existence part of the valuative criterion. -/
-private noncomputable def valuativeLift (x : X) : (valuativeSquare hX φ hφ x).commSq.LiftStruct :=
-  ((UniversallyClosed.eq_valuativeCriterion.le _ _ (Y ↘ S) ‹_›).1
-    (valuativeSquare hX φ hφ x)).exists_lift.some
+private noncomputable def valuativeLift (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] :
+    (valuativeSquare sX sY φ hφ x).commSq.LiftStruct :=
+  ((UniversallyClosed.eq_valuativeCriterion.le _ _ sY ‹_›).1
+    (valuativeSquare sX sY φ hφ x)).exists_lift.some
 
-private theorem valuativeLift_comp (x : X) :
-    (valuativeLift hX φ hφ x).l ≫ Y ↘ S = X.fromSpecStalk x ≫ X ↘ S :=
-  (valuativeLift hX φ hφ x).fac_right
+private theorem valuativeLift_comp (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] :
+    (valuativeLift sX sY φ hφ x).l ≫ sY = X.fromSpecStalk x ≫ sX :=
+  (valuativeLift sX sY φ hφ x).fac_right
 
-private theorem SpecMap_stalkSpecializes_valuativeLift (x : X) :
+private theorem SpecMap_stalkSpecializes_valuativeLift (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] :
     Spec.map (X.presheaf.stalkSpecializes (genericPoint_specializes x)) ≫
-      (valuativeLift hX φ hφ x).l = φ :=
-  (valuativeLift hX φ hφ x).fac_left
-
-variable [LocallyOfFiniteType (Y ↘ S)]
+      (valuativeLift sX sY φ hφ x).l = φ :=
+  (valuativeLift sX sY φ hφ x).fac_left
 
 /-- The valuative lift at `x`, spread out to a partial map defined at `x`. -/
-private noncomputable def localExtension (x : X) : X.PartialMap Y :=
-  PartialMap.ofFromSpecStalk (X ↘ S) (Y ↘ S) (valuativeLift hX φ hφ x).l
-    (valuativeLift_comp hX φ hφ x)
+private noncomputable def localExtension (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] [LocallyOfFiniteType sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] : X.PartialMap Y :=
+  PartialMap.ofFromSpecStalk sX sY (valuativeLift sX sY φ hφ x).l
+    (valuativeLift_comp sX sY φ hφ x)
 
-private theorem mem_domain_localExtension (x : X) : x ∈ (localExtension hX φ hφ x).domain :=
+private theorem mem_domain_localExtension (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] [LocallyOfFiniteType sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] :
+    x ∈ (localExtension sX sY φ hφ x).domain :=
   PartialMap.mem_domain_ofFromSpecStalk _ _ _ _
 
-private theorem localExtension_hom_comp (x : X) :
-    (localExtension hX φ hφ x).hom ≫ Y ↘ S = (localExtension hX φ hφ x).domain.ι ≫ X ↘ S :=
+private theorem localExtension_hom_comp (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] [LocallyOfFiniteType sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)] :
+    (localExtension sX sY φ hφ x).hom ≫ sY = (localExtension sX sY φ hφ x).domain.ι ≫ sX :=
   PartialMap.ofFromSpecStalk_comp _ _ _ _
 
 /-- At the generic point, the local extension at any point is `φ`. -/
-private theorem fromSpecStalkOfMem_localExtension (x : X)
-    (h : genericPoint X ∈ (localExtension hX φ hφ x).domain) :
-    (localExtension hX φ hφ x).fromSpecStalkOfMem h = φ := by
-  refine Eq.trans ?_ (SpecMap_stalkSpecializes_valuativeLift hX φ hφ x)
-  rw [← PartialMap.fromSpecStalkOfMem_ofFromSpecStalk (X ↘ S) (Y ↘ S) _
-    (valuativeLift_comp hX φ hφ x)]
-  exact ((localExtension hX φ hφ x).SpecMap_stalkSpecializes_fromSpecStalkOfMem
-    (mem_domain_localExtension hX φ hφ x)).symm
+private theorem fromSpecStalkOfMem_localExtension (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] [LocallyOfFiniteType sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX)
+    (x : X) [ValuationRing (X.presheaf.stalk x)]
+    (h : genericPoint X ∈ (localExtension sX sY φ hφ x).domain) :
+    (localExtension sX sY φ hφ x).fromSpecStalkOfMem h = φ := by
+  refine Eq.trans ?_ (SpecMap_stalkSpecializes_valuativeLift sX sY φ hφ x)
+  rw [← PartialMap.fromSpecStalkOfMem_ofFromSpecStalk sX sY _
+    (valuativeLift_comp sX sY φ hφ x)]
+  exact ((localExtension sX sY φ hφ x).SpecMap_stalkSpecializes_fromSpecStalkOfMem
+    (mem_domain_localExtension sX sY φ hφ x)).symm
+
+/-- **Local extension of a morphism from the generic point at a valuation-ring point**: let `X` be
+an integral scheme over `S` via `sX`, let `Y` be universally closed and locally of finite type over
+`S` via `sY`, and let `x : X` be a point whose local ring is a valuation ring. Then any
+`S`-morphism `φ : Spec K(X) ⟶ Y` extends to an `S`-partial map `X ⤏ Y` defined at `x`. -/
+theorem exists_partialMap_of_valuationRing (sX : X ⟶ S) (sY : Y ⟶ S) [IsIntegral X]
+    [UniversallyClosed sY] [LocallyOfFiniteType sY] (φ : Spec X.functionField ⟶ Y)
+    (hφ : φ ≫ sY = X.fromSpecStalk (genericPoint X) ≫ sX) (x : X)
+    [ValuationRing (X.presheaf.stalk x)] :
+    ∃ g : X.PartialMap Y, x ∈ g.domain ∧ g.IsOver sX sY ∧ g.fromFunctionField = φ :=
+  ⟨localExtension sX sY φ hφ x, mem_domain_localExtension sX sY φ hφ x,
+    ⟨localExtension_hom_comp sX sY φ hφ x⟩, fromSpecStalkOfMem_localExtension sX sY φ hφ x _⟩
+
+end LocalExtension
+
+section UniversallyClosed
+
+variable [X.Over S] [Y.Over S] [IsIntegral X] [UniversallyClosed (Y ↘ S)]
+  [LocallyOfFiniteType (Y ↘ S)]
+  (hX : ∀ x : X, ValuationRing (X.presheaf.stalk x)) (φ : Spec X.functionField ⟶ Y)
+  (hφ : φ ≫ Y ↘ S = X.fromSpecStalk _ ≫ X ↘ S)
+
+private noncomputable abbrev localExt (x : X) : X.PartialMap Y :=
+  haveI := hX x
+  localExtension (X ↘ S) (Y ↘ S) φ hφ x
 
 include hX in
 /-- **Rational maps from schemes with valuation rings as local rings into universally closed
@@ -166,11 +214,11 @@ schemes are defined everywhere**, in the form of the rational map spread out fro
 lift spreads out to a partial map defined at `x`. -/
 theorem RationalMap.domain_ofFunctionField_eq_top :
     (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).domain = ⊤ := by
-  refine eq_top_iff.mpr fun x _ ↦ RationalMap.mem_domain.mpr
-    ⟨localExtension hX φ hφ x, mem_domain_localExtension hX φ hφ x, ?_⟩
-  refine RationalMap.eq_of_fromFunctionField_eq _ _ ?_
-  rw [fromFunctionField_ofFunctionField, fromFunctionField_toRationalMap]
-  exact fromSpecStalkOfMem_localExtension hX φ hφ x _
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  have := hX x
+  obtain ⟨g, hx, _, hff⟩ := exists_partialMap_of_valuationRing (X ↘ S) (Y ↘ S) φ hφ x
+  refine RationalMap.mem_domain.mpr ⟨g, hx, RationalMap.eq_of_fromFunctionField_eq _ _ ?_⟩
+  rw [fromFunctionField_ofFunctionField, fromFunctionField_toRationalMap, hff]
 
 include hX in
 /-- **Rational maps from schemes with valuation rings as local rings into universally closed
@@ -190,30 +238,34 @@ theorem RationalMap.domain_eq_top_of_valuationRing (f : X ⤏ Y) [f.IsOver (X �
 /-! ### Extending morphisms from the generic point -/
 
 private theorem isOpenCover_domain_localExtension :
-    TopologicalSpace.IsOpenCover fun x ↦ (localExtension hX φ hφ x).domain :=
+    TopologicalSpace.IsOpenCover fun x ↦ (localExt hX φ hφ x).domain :=
   eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨x, mem_domain_localExtension hX φ hφ x⟩
+    ⟨x, haveI := hX x; mem_domain_localExtension (X ↘ S) (Y ↘ S) φ hφ x⟩
 
 variable [IsSeparated (Y ↘ S)]
 
 /-- Two local extensions agree on the overlap of their domains: they are equivalent partial maps,
 since both restrict to `φ` on the generic point, and `Y` is separated over `S`. -/
 private theorem localExtension_compat (x y : X) :
-    pullback.fst (localExtension hX φ hφ x).domain.ι (localExtension hX φ hφ y).domain.ι ≫
-        (localExtension hX φ hφ x).hom =
-      pullback.snd _ _ ≫ (localExtension hX φ hφ y).hom := by
-  set g := localExtension hX φ hφ x
-  set g' := localExtension hX φ hφ y
+    pullback.fst (localExt hX φ hφ x).domain.ι (localExt hX φ hφ y).domain.ι ≫
+        (localExt hX φ hφ x).hom =
+      pullback.snd _ _ ≫ (localExt hX φ hφ y).hom := by
+  have := hX x
+  have := hX y
+  set g := localExt hX φ hφ x
+  set g' := localExt hX φ hφ y
   have hη : genericPoint X ∈ g.domain :=
-    (genericPoint_specializes x).mem_open g.domain.is_open' (mem_domain_localExtension hX φ hφ x)
+    (genericPoint_specializes x).mem_open g.domain.is_open'
+      (mem_domain_localExtension (X ↘ S) (Y ↘ S) φ hφ x)
   have hη' : genericPoint X ∈ g'.domain :=
-    (genericPoint_specializes y).mem_open g'.domain.is_open' (mem_domain_localExtension hX φ hφ y)
-  have : g.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp hX φ hφ x⟩
-  have : g'.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp hX φ hφ y⟩
+    (genericPoint_specializes y).mem_open g'.domain.is_open'
+      (mem_domain_localExtension (X ↘ S) (Y ↘ S) φ hφ y)
+  have : g.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp (X ↘ S) (Y ↘ S) φ hφ x⟩
+  have : g'.IsOver (X ↘ S) (Y ↘ S) := ⟨localExtension_hom_comp (X ↘ S) (Y ↘ S) φ hφ y⟩
   have H := (PartialMap.equiv_iff_of_isSeparated (X ↘ S) (Y ↘ S)).mp
     (PartialMap.equiv_of_fromSpecStalkOfMem_eq g g' hη hη'
-      ((fromSpecStalkOfMem_localExtension hX φ hφ x hη).trans
-        (fromSpecStalkOfMem_localExtension hX φ hφ y hη').symm))
+      ((fromSpecStalkOfMem_localExtension (X ↘ S) (Y ↘ S) φ hφ x hη).trans
+        (fromSpecStalkOfMem_localExtension (X ↘ S) (Y ↘ S) φ hφ y hη').symm))
   rw [← cancel_epi (isPullback_opens_inf g.domain g'.domain).isoPullback.hom,
     IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
   exact H
@@ -225,12 +277,12 @@ extending an `S`-morphism `φ : Spec K(X) ⟶ Y` (`fromSpecStalk_homOfFunctionFi
 unique (`eq_homOfFunctionField_iff`). The base `S` need not be separated. -/
 noncomputable def homOfFunctionField : X ⟶ Y :=
   (X.openCoverOfIsOpenCover _ (isOpenCover_domain_localExtension hX φ hφ)).glueMorphisms
-    (fun x ↦ (localExtension hX φ hφ x).hom) (localExtension_compat hX φ hφ)
+    (fun x ↦ (localExt hX φ hφ x).hom) (localExtension_compat hX φ hφ)
 
 @[reassoc]
 private theorem ι_homOfFunctionField (x : X) :
-    (localExtension hX φ hφ x).domain.ι ≫ homOfFunctionField hX φ hφ =
-      (localExtension hX φ hφ x).hom :=
+    (localExt hX φ hφ x).domain.ι ≫ homOfFunctionField hX φ hφ =
+      (localExt hX φ hφ x).hom :=
   Cover.ι_glueMorphisms (X.openCoverOfIsOpenCover _ (isOpenCover_domain_localExtension hX φ hφ))
     _ _ x
 
@@ -238,17 +290,20 @@ private theorem ι_homOfFunctionField (x : X) :
 @[reassoc (attr := simp)]
 theorem fromSpecStalk_homOfFunctionField :
     X.fromSpecStalk (genericPoint X) ≫ homOfFunctionField hX φ hφ = φ := by
-  have hη := mem_domain_localExtension hX φ hφ (genericPoint X)
+  have := hX (genericPoint X)
+  have hη := mem_domain_localExtension (X ↘ S) (Y ↘ S) φ hφ (genericPoint X)
   rw [← Opens.fromSpecStalkOfMem_ι _ _ hη, Category.assoc, ι_homOfFunctionField]
-  exact fromSpecStalkOfMem_localExtension hX φ hφ _ hη
+  exact fromSpecStalkOfMem_localExtension (X ↘ S) (Y ↘ S) φ hφ _ hη
 
 /-- `homOfFunctionField` is a morphism over `S`. -/
 instance isOver_homOfFunctionField : (homOfFunctionField hX φ hφ).IsOver S := by
   rw [Hom.isOver_iff]
   refine (X.openCoverOfIsOpenCover _ (isOpenCover_domain_localExtension hX φ hφ)).hom_ext _ _
     fun x ↦ ?_
+  have := hX x
   -- the cover's inclusions are the inclusions of the domains of the local extensions
-  exact (ι_homOfFunctionField_assoc hX φ hφ x _).trans (localExtension_hom_comp hX φ hφ x)
+  exact (ι_homOfFunctionField_assoc hX φ hφ x _).trans
+    (localExtension_hom_comp (X ↘ S) (Y ↘ S) φ hφ x)
 
 /-- **The extension of a morphism from the generic point is unique**: an `S`-morphism `X ⟶ Y` is
 `homOfFunctionField hX φ hφ` exactly when it restricts to `φ` on the generic point. -/

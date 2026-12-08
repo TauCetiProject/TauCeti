@@ -52,7 +52,8 @@ the two sides.
   fixes `ξ_s`, the one-parameter subgroup of `ξ_s` commutes with `T`, and it lies in `T` because
   `T` is its own centralizer (`TauCeti.centralizer_unitaryTorus`)
   (`symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus`,
-  in the namespace `TauCeti`).
+  in the namespace `TauCeti`). As a point of that Lie subalgebra it is
+  `TauCeti.unitaryTorusLieSubalgebraPoint s`.
 * **The Weyl stabilizer is the stabilizer of `s` in `Sₙ`.** A normalizer element is a monomial
   matrix `diag(z) P`, whose row `k` has its single nonzero entry in the column `σ⁻¹ k`, where
   `σ` is its coordinate permutation. So it fixes `ξ_s` exactly when `s ∘ σ = s`
@@ -61,8 +62,17 @@ the two sides.
 The number of permutations with `s ∘ σ = s` is `∏_a m_a!` (`DomMulAct.stabilizer_card'`), and
 `[W : W_μ] |W_μ| = |W| = n!`.
 
+## Main definitions
+
+* `TauCeti.unitaryTorusLieSubalgebraPoint`: the point `i diag(s)` of the Lie algebra of the
+  diagonal torus, as a left-invariant derivation.
+
 ## Main results
 
+* `TauCeti.natCard_stabilizer_weylAdjointRepresentation_unitaryTorus`: the Weyl stabilizer of
+  `i diag(s)` has `∏_a m_a!` elements.
+* `TauCeti.stabilizer_weylAdjointRepresentation_unitaryTorus_eq_bot`: it is trivial when the
+  entries of `s` are distinct.
 * `TauCeti.eulerChar_quotient_stabilizer_unitaryTorusDualInclusion_comp_mul_prod`:
   `χ(O_s) ∏_a m_a! = n!`.
 * `TauCeti.eulerChar_quotient_stabilizer_unitaryTorusDualInclusion_comp_of_injective`: the full
@@ -126,6 +136,22 @@ theorem symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus
   rw [Lie.stabilizer_adjointRepresentation_eq_centralizer, Subgroup.mem_centralizer_iff] at hgξ
   exact (hgξ _ ⟨t, rfl⟩).symm
 
+/-- The point `i diag(s)` of the Lie algebra of the diagonal torus of `U(n)`, as a left-invariant
+derivation in the Lie subalgebra of the torus. -/
+def unitaryTorusLieSubalgebraPoint (s : ι → ℝ) :
+    (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix ι ι ℂ))
+      (unitaryTorus ι)).toSubmodule :=
+  ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
+
+@[simp]
+theorem coe_unitaryTorusLieSubalgebraPoint (s : ι → ℝ) :
+    (unitaryTorusLieSubalgebraPoint s :
+        LeftInvariantDerivation (Unitary.model (Matrix ι ι ℂ)) (unitary (Matrix ι ι ℂ))) =
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := Unitary.model (Matrix ι ι ℂ))
+        (G := unitary (Matrix ι ι ℂ)) BoundarylessManifold.isInteriorPoint).symm
+        ((unitaryLieAlgebraEquiv ι).symm (unitaryTorusLieMap ι s)) :=
+  (rfl)
+
 end Torus
 
 section Weyl
@@ -139,7 +165,7 @@ theorem mem_stabilizer_weylAdjointRepresentation_unitaryTorus_iff (s : Fin n →
     (w : (unitaryTorus (Fin n)).normalizerQuotient) :
     w ∈ ((unitaryTorus (Fin n)).weylAdjointRepresentation
         (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer
-        ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩ ↔
+        (unitaryTorusLieSubalgebraPoint s) ↔
       s ∘ unitaryTorusNormalizerQuotientMulEquivPerm w = s := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective w
   obtain ⟨z, σ, hg⟩ := mem_normalizer_unitaryTorus_iff.mp g.property
@@ -148,8 +174,8 @@ theorem mem_stabilizer_weylAdjointRepresentation_unitaryTorus_iff (s : Fin n →
     Subgroup.coe_weylAdjointRepresentation_mk_apply, unitaryTorusNormalizerQuotientMulEquivPerm_mk,
     hσ, ← Lie.mem_stabilizer_continuousAdjointRepresentation_iff,
     Lie.stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation,
-    LieEquiv.apply_symm_apply, mem_stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_iff,
-    hg]
+    coe_unitaryTorusLieSubalgebraPoint, LieEquiv.apply_symm_apply,
+    mem_stabilizer_adjointRepresentation_symm_unitaryTorusLieMap_iff, hg]
   simp_rw [coe_unitaryTorusHom_mul_permutationUnitary_apply]
   -- Row `k` of `diag(z) P` has its single nonzero entry `z k` in column `σ⁻¹ k`.
   refine ⟨fun h ↦ funext fun k ↦ ?_, fun h j k hjk ↦ ?_⟩
@@ -158,6 +184,31 @@ theorem mem_stabilizer_weylAdjointRepresentation_unitaryTorus_iff (s : Fin n →
   · rw [ite_eq_right_iff]
     rintro rfl
     exact (hjk (by simpa using congrFun h (σ⁻¹ j))).elim
+
+/-- **The order of the Weyl stabilizer of `i diag(s)`.** If the entries of `s ∈ ℝⁿ` take the
+distinct values `a` with multiplicities `m_a`, the stabilizer of `i diag(s)` in the Weyl group of
+`U(n)` has `∏_a m_a!` elements, those of the stabilizer of `s` in `Sₙ`. -/
+theorem natCard_stabilizer_weylAdjointRepresentation_unitaryTorus (s : Fin n → ℝ) :
+    Nat.card (((unitaryTorus (Fin n)).weylAdjointRepresentation
+        (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer
+        (unitaryTorusLieSubalgebraPoint s)) =
+      ∏ a ∈ Finset.univ.image s, (Fintype.card {j // s j = a}).factorial := by
+  rw [Nat.card_congr (unitaryTorusNormalizerQuotientMulEquivPerm.toEquiv.subtypeEquiv
+    (q := fun σ : Equiv.Perm (Fin n) ↦ s ∘ σ = s)
+    (mem_stabilizer_weylAdjointRepresentation_unitaryTorus_iff s)), Nat.card_eq_fintype_card,
+    DomMulAct.stabilizer_card']
+
+/-- **A regular element of the diagonal torus has trivial Weyl stabilizer.** If `s ∈ ℝⁿ` has
+distinct entries, only the identity of the Weyl group `Sₙ` of `U(n)` fixes `i diag(s)`. -/
+theorem stabilizer_weylAdjointRepresentation_unitaryTorus_eq_bot {s : Fin n → ℝ}
+    (hs : Function.Injective s) :
+    ((unitaryTorus (Fin n)).weylAdjointRepresentation
+        (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer
+        (unitaryTorusLieSubalgebraPoint s) = ⊥ := by
+  ext w
+  rw [mem_stabilizer_weylAdjointRepresentation_unitaryTorus_iff, Subgroup.mem_bot,
+    ← unitaryTorusNormalizerQuotientMulEquivPerm.map_eq_one_iff]
+  exact ⟨fun h ↦ Equiv.ext fun k ↦ hs (congrFun h k), fun h ↦ by simp [h]⟩
 
 /-- **The Euler characteristic of a coadjoint orbit of `U(n)`.** If the entries of `s ∈ ℝⁿ` take
 the distinct values `a` with multiplicities `m_a`, the coadjoint orbit of `U(n)` through
@@ -181,9 +232,7 @@ theorem eulerChar_quotient_stabilizer_unitaryTorusDualInclusion_comp_mul_prod (s
     Lie.exists_bilinForm_isInvariantForm_adjointRepresentation
       (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ)) (G := unitary (Matrix (Fin n) (Fin n) ℂ))
   -- Bott's theorem for the element `μ = i diag(s)` of the Lie algebra of the diagonal torus.
-  let μ : (Lie.lieSubalgebraOfSubgroup (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))
-      (unitaryTorus (Fin n))).toSubmodule :=
-    ⟨_, symm_symm_unitaryTorusLieMap_mem_lieSubalgebraOfSubgroup_unitaryTorus s⟩
+  let μ := unitaryTorusLieSubalgebraPoint (ι := Fin n) s
   -- The orbit in the statement is a quotient by a subgroup equal, not syntactically identical, to
   -- the one in Bott's theorem, and the `FiniteCWType` instance depends on the subgroup, so
   -- rewriting the quotient directly fails. We state Bott's theorem for every subgroup `K` equal
@@ -204,18 +253,12 @@ theorem eulerChar_quotient_stabilizer_unitaryTorusDualInclusion_comp_mul_prod (s
   rw [hχ _ (by
     rw [stabilizer_coadjointRepresentation_unitaryTorusDualInclusion_comp_eq,
       Lie.stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hBinv hsep,
-      LieEquiv.apply_symm_apply])]
+      coe_unitaryTorusLieSubalgebraPoint, LieEquiv.apply_symm_apply])]
   -- The Weyl stabilizer of `μ` is the stabilizer of `s` in `Sₙ`, with `∏_a m_a!` elements.
-  have hcard : Nat.card (((unitaryTorus (Fin n)).weylAdjointRepresentation
-      (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer μ) =
-      ∏ a ∈ Finset.univ.image s, (Fintype.card {j // s j = a}).factorial := by
-    rw [Nat.card_congr (unitaryTorusNormalizerQuotientMulEquivPerm.toEquiv.subtypeEquiv
-      (q := fun σ : Equiv.Perm (Fin n) ↦ s ∘ σ = s)
-      (mem_stabilizer_weylAdjointRepresentation_unitaryTorus_iff s)), Nat.card_eq_fintype_card,
-      DomMulAct.stabilizer_card']
   have hindex := (((unitaryTorus (Fin n)).weylAdjointRepresentation
     (I := Unitary.model (Matrix (Fin n) (Fin n) ℂ))).stabilizer μ).index_mul_card
-  rw [hcard, natCard_normalizerQuotient_unitaryTorus] at hindex
+  rw [natCard_stabilizer_weylAdjointRepresentation_unitaryTorus,
+    natCard_normalizerQuotient_unitaryTorus] at hindex
   exact_mod_cast hindex
 
 /-- **The Euler characteristic of the full flag manifold of `U(n)` is `n!`.** The coadjoint orbit

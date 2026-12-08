@@ -23,8 +23,9 @@ The length of `R/I` for a nonzero ideal of a discrete valuation ring is the expo
 maximal ideal in `I`, and `I` is the maximal ideal raised to that length. This is the local length
 calculation used for different ideals and for relative ideal norms.
 
-An ideal containing `x` has colength at most `v(x)`
-(`IsDiscreteValuationRing.length_quotient_le_addVal`).
+The quotient by `(x)` has length `v(x)`
+(`IsDiscreteValuationRing.length_quotient_span_singleton_eq_addVal`), and an ideal containing `x`
+has colength at most `v(x)` (`IsDiscreteValuationRing.length_quotient_le_addVal`).
 
 An element is squarefree exactly when the length of the quotient by its principal
 ideal (`Ring.ord`) is at most one. This detects reducedness of principal divisors at
@@ -73,6 +74,17 @@ theorem length_quotient_eq_multiplicity (I : Ideal R) (hI : I ≠ ⊥) :
   rw [← span_singleton_generator I, ← Ring.ord]
   exact (Ring.ord_eq_addVal _).trans
     (TauCeti.IsDiscreteValuationRing.addVal_eq_multiplicity_span_singleton hgen)
+
+/-- The quotient of a discrete valuation ring by a nonzero ideal has finite length. -/
+theorem length_quotient_ne_top (I : Ideal R) (hI : I ≠ ⊥) : Module.length R (R ⧸ I) ≠ ⊤ := by
+  rw [length_quotient_eq_multiplicity I hI]
+  exact ENat.natCast_ne_top _
+
+/-- The finite colength of a nonzero ideal in a discrete valuation ring is at least the colength
+of any larger ideal. -/
+theorem toNat_length_quotient_le_of_le {I J : Ideal R} (hI : I ≠ ⊥) (h : I ≤ J) :
+    (Module.length R (R ⧸ J)).toNat ≤ (Module.length R (R ⧸ I)).toNat :=
+  ENat.toNat_le_toNat (TauCeti.length_quotient_anti h) (I.length_quotient_ne_top hI)
 
 /-- A nonzero ideal `I` of a discrete valuation ring is the power of the maximal ideal whose
 exponent is the length of `R ⧸ I`. -/
@@ -223,6 +235,19 @@ theorem exists_matrix_span_range_row_eq {ι : Type*} [Finite ι] (R : Submodule 
   -- The rows are the basis vectors `b i`, which span `R`.
   rw [hrow, Set.range_comp, Submodule.span_image, b.span_eq]
   simp
+
+/-- The quotient by the principal ideal `(x)` has length the valuation of `x`, infinite for
+`x = 0`. This is `Ring.ord_eq_addVal` with `Ring.ord` unfolded. -/
+theorem length_quotient_span_singleton_eq_addVal (x : O) :
+    Module.length O (O ⧸ Ideal.span {x}) = addVal O x :=
+  Ring.ord_eq_addVal x
+
+/-- The quotient by `(x ^ n)` has `n` times the length of the quotient by `(x)`; over a discrete
+valuation ring no hypothesis on `x` is needed. -/
+theorem length_quotient_span_pow_eq (x : O) (n : ℕ) :
+    Module.length O (O ⧸ Ideal.span {x ^ n}) = n * Module.length O (O ⧸ Ideal.span {x}) := by
+  rw [length_quotient_span_singleton_eq_addVal, length_quotient_span_singleton_eq_addVal,
+    AddValuation.map_pow, nsmul_eq_mul]
 
 /-- An ideal containing `x` has colength at most the valuation of `x`. -/
 theorem length_quotient_le_addVal {J : Ideal O} {x : O} (hx : x ∈ J) :

@@ -653,6 +653,13 @@ lemma pullback_mk (f : X ⟶ Y) (L : InvertibleSheaf Y) :
     pullback f (mk L) = mk ((InvertibleSheaf.pullback f).obj L) :=
   lift_mk L
 
+/-- Line bundles with the same class have isomorphic underlying sheaves after pullback. -/
+lemma nonempty_iso_pullback_obj_of_mk_eq (f : X ⟶ Y) {L L' : InvertibleSheaf Y}
+    (h : mk L = mk L') :
+    Nonempty
+      (((InvertibleSheaf.pullback f).obj L).obj ≅ ((InvertibleSheaf.pullback f).obj L').obj) := by
+  rw [← mk_eq_mk_iff, ← pullback_mk, ← pullback_mk, h]
+
 /-- Pullback by the identity acts identically on line-bundle classes. -/
 @[simp]
 lemma pullback_id (a : LineBundleClass X) : pullback (𝟙 X) a = a := by

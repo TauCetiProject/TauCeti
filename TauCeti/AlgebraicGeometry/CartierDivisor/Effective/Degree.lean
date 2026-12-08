@@ -279,6 +279,22 @@ theorem eulerDegree_inv_of_isIntegral (a : LineBundleClass X) :
 
 end LineBundleClass
 
+/-- Degrees add under tensor product on an integral proper curve with finite-dimensional
+structure sheaf cohomology in degrees zero and one. -/
+@[simp]
+theorem InvertibleSheaf.eulerDegree_tensorProduct (A B : InvertibleSheaf X) :
+    (tensorProduct A B).eulerDegree k = A.eulerDegree k + B.eulerDegree k := by
+  simpa only [← LineBundleClass.mk_tensorProduct, LineBundleClass.eulerDegree_mk] using
+    LineBundleClass.eulerDegree_mul_of_isIntegral k (LineBundleClass.mk A) (LineBundleClass.mk B)
+
+/-- Dualizing a line bundle on an integral proper curve negates its degree when the structure
+sheaf cohomology in degrees zero and one is finite-dimensional. -/
+@[simp]
+theorem InvertibleSheaf.eulerDegree_dual (A : InvertibleSheaf X) :
+    A.dual.eulerDegree k = -A.eulerDegree k := by
+  simpa only [LineBundleClass.inv_mk, LineBundleClass.eulerDegree_mk] using
+    LineBundleClass.eulerDegree_inv_of_isIntegral k (LineBundleClass.mk A)
+
 end
 
 end AlgebraicGeometry

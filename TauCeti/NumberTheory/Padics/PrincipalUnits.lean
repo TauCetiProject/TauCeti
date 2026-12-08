@@ -16,7 +16,7 @@ public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!

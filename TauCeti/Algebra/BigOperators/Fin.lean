@@ -14,10 +14,11 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Max
 import Mathlib.Data.List.OfFn
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Sums and products over `Fin n`
@@ -32,10 +33,19 @@ faces splits as in the Leibniz rule for cup products (`Fin.sum_neg_one_pow_zsmul
 Summing a tuple on `Fin (k + 1)` with one index left out, over all choices of the omitted
 index, counts every entry `k` times (`Fin.sum_sum_succAbove`, multiplicatively
 `Fin.prod_prod_succAbove`).
+The sum `∑ₗ D l ∏_{l' ≠ l} A l'`, which replaces one entry of a product at a time, splits off its
+first index (`Fin.sum_mul_prod_erase_succ`).
 The equivalence omitting the last index also reindexes sums by the preceding indices, and a
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
 product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
+
+A product (or sum) over all subsets `s : Finset (Fin n)` splits into `∅` and nonempty subsets
+grouped by their maximum element `j : Fin n` (`Fin.prod_univ_finset_eq_mul_prod_insert_max`,
+`Fin.sum_univ_finset_eq_add_sum_insert_max`). Inserting a maximum cut `j : Fin n` above
+`t : Finset (Fin j.val)` preserves the first `t.card + 1` cut-set block sizes and appends a last
+block of size `n - j.val`, splitting the product (or sum) of any function of block sizes
+(`Fin.prod_card_filter_castSucc_lt_insert_max`, `Fin.sum_card_filter_castSucc_lt_insert_max`).
 
 Along a divisibility chain `d₀ ∣ d₁ ∣ ⋯`, the product of the first `k` entries divides the
 product of the entries at any `k` distinct positions. This is what makes the leading `k × k`
@@ -46,13 +56,17 @@ monoid each of them is at most the total. These are the facts about the dominanc
 exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
 
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
-product over the triples `Fin 3 → α` is the triple product over their three entries. A product
+product over the triples `Fin 3 → α` is the triple product over their three entries. More
+generally, a product over the tuples on `Fin (n + 1)` splits off their first entry
+(`Fintype.prod_piFinSucc`). A product
 (or sum) over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` reindexes as a double
 product (or sum) over `Finset.range R` and `Finset.range S` (`Fintype.prod_fin_prod_rev`,
 `Fintype.sum_fin_prod_rev`). A double sum over pairs of paths `Fin (i + 1) → X` and
 `Fin (j + 1) → X` meeting at an endpoint is a sum over the paths of length `i + j`
 (`Fin.sum_sum_ite_apply_last_eq_apply_zero`). A sum over the pairs `(a, b)` with `P a` and a fixed
-second entry `b` is the sum over the `a` with `P a`.
+second entry `b` is the sum over the `a` with `P a`. Appending zero columns to the rows of a
+nonempty family leaves the sum of the products of its columns unchanged
+(`Fin.sum_prod_append_zero`).
 
 Deleting the entry at position `p` of a tuple leaves its partial products up to `p` unchanged
 (`Fin.partialProd_removeNth_of_le`); in a group, the later partial products of the shortened tuple
@@ -99,6 +113,36 @@ theorem prod_univ_succAbove_eq_erase {M : Type*} [CommMonoid M] {n : ℕ}
     (∏ i : Fin n, f (j.succAbove i)) = ∏ i ∈ Finset.univ.erase j, f i := by
   classical
   simp only [univ_succAbove n j, Finset.erase_cons, Finset.prod_map, coe_succAboveEmb]
+
+/-- Splitting off the first index in `∑ₗ D l ∏_{l' ≠ l} A l'`, the sum over `l` of the product of
+`A` with its entry at `l` replaced by `D l`. -/
+theorem sum_mul_prod_erase_succ {R : Type*} [CommSemiring R] {n : ℕ} (A D : Fin (n + 1) → R) :
+    ∑ l, D l * ∏ l' ∈ Finset.univ.erase l, A l' =
+      A 0 * ∑ m : Fin n, D m.succ * ∏ m' ∈ Finset.univ.erase m, A m'.succ +
+        D 0 * ∏ m : Fin n, A m.succ := by
+  -- `D l ∏_{l' ≠ l} A l'` is the product of `A` with its value at `l` replaced by `D l`.
+  have hupd {n : ℕ} (A D : Fin n → R) (l : Fin n) :
+      D l * ∏ l' ∈ Finset.univ.erase l, A l' = ∏ l', Function.update A l (D l) l' := by
+    rw [Finset.prod_update_of_mem (Finset.mem_univ l), Finset.sdiff_singleton_eq_erase]
+  have h0 : ∏ l', Function.update A 0 (D 0) l' = D 0 * ∏ m : Fin n, A m.succ := by
+    rw [prod_univ_succ, Function.update_self]
+    exact congrArg (D 0 * ·)
+      (Finset.prod_congr rfl fun m _ ↦ Function.update_of_ne (succ_ne_zero m) _ _)
+  have hs (m : Fin n) : ∏ l', Function.update A m.succ (D m.succ) l' =
+      A 0 * ∏ m', Function.update (fun m' ↦ A m'.succ) m (D m.succ) m' := by
+    rw [prod_univ_succ, Function.update_of_ne (succ_ne_zero m).symm]
+    exact congrArg (A 0 * ·) (Finset.prod_congr rfl fun m' _ ↦
+      congrFun (Function.update_comp_eq_of_injective A (succ_injective n) m (D m.succ)) m')
+  calc ∑ l, D l * ∏ l' ∈ Finset.univ.erase l, A l'
+      = ∑ l, ∏ l', Function.update A l (D l) l' :=
+        Finset.sum_congr rfl fun l _ ↦ hupd A D l
+    _ = D 0 * ∏ m : Fin n, A m.succ +
+          ∑ m : Fin n, A 0 * ∏ m', Function.update (fun m' ↦ A m'.succ) m (D m.succ) m' := by
+        rw [sum_univ_succ, h0, Finset.sum_congr rfl fun m _ ↦ hs m]
+    _ = _ := by
+        rw [add_comm, ← Finset.mul_sum]
+        refine congrArg (· + _) (congrArg (A 0 * ·) (Finset.sum_congr rfl fun m _ ↦ ?_))
+        exact (hupd (fun m' ↦ A m'.succ) (fun m ↦ D m.succ) m).symm
 
 /-- Successive differences telescope to the endpoint difference. -/
 theorem sum_univ_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}
@@ -244,6 +288,17 @@ theorem sum_castLE_le_sum {M : Type*} [AddCommMonoid M] [Preorder M] [Canonicall
   calc ∑ j : Fin k, f (castLE hk j) = ∑ i ∈ Finset.univ.map (castLEEmb hk), f i := by simp
     _ ≤ ∑ i, f i := Finset.sum_le_sum_of_subset (Finset.subset_univ _)
 
+/-- Filtering a product over `Fin n` to indices `< k` equals the product over `Fin k` via
+`Fin.castLE`. -/
+theorem prod_ite_lt_eq_prod_castLE {M : Type*} [CommMonoid M] {n k : ℕ} (hk : k ≤ n)
+    (f : Fin n → M) :
+    ∏ i : Fin n, (if (i : ℕ) < k then f i else 1) = ∏ j : Fin k, f (castLE hk j) := by
+  rw [← Finset.prod_filter]
+  refine (Finset.prod_bij (fun j _ ↦ castLE hk j) (fun j _ ↦ by simp [j.isLt])
+    (fun _ _ _ _ h ↦ castLE_injective hk h)
+    (fun i hi ↦ ⟨⟨i.val, (Finset.mem_filter.mp hi).right⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun _ _ ↦ rfl)).symm
+
 /-- A product over the indices of `Fin (n + 1)` satisfying a predicate splits off the first
 index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` satisfying a predicate splits off the
@@ -261,6 +316,13 @@ theorem card_filter_append {α : Type*} {m n : ℕ} (x : Fin m → α) (y : Fin 
       (Finset.univ.filter fun i : Fin m ↦ p (x i)).card +
         (Finset.univ.filter fun i : Fin n ↦ p (y i)).card := by
   simp only [Finset.card_filter, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+
+/-- Appending `k` zero columns to the rows `v p` of a nonempty family leaves the sum of the
+products of the columns unchanged: each new column contributes the product `0`. -/
+theorem sum_prod_append_zero {ι R : Type*} [Fintype ι] [Nonempty ι] [CommSemiring R] {r k : ℕ}
+    (v : ι → Fin r → R) :
+    ∑ i : Fin (r + k), ∏ p, Fin.append (v p) (0 : Fin k → R) i = ∑ i, ∏ p, v p i := by
+  simp [Fin.sum_univ_add, Finset.prod_const, Fintype.card_ne_zero]
 
 /-- A product over the indices of `Fin (n + 1)` below `k.succ` splits off its first index. -/
 @[to_additive /-- A sum over the indices of `Fin (n + 1)` below `k.succ` splits off the first
@@ -379,6 +441,16 @@ theorem prod_finThreeArrow {α M : Type*} [Fintype α] [CommMonoid M] (f : (Fin 
     ∏ w, f w = ∏ p, ∏ q, ∏ r, f ![p, q, r] := by
   rw [← (Fin.consEquiv fun _ ↦ α).prod_comp, prod_prod_type]
   exact Finset.prod_congr rfl fun p _ ↦ prod_finTwoArrow fun v ↦ f (Fin.cons p v)
+
+/-- **A product over the tuples on `Fin (n + 1)`** is the product, over their first entry `a`, of
+the product over the tuples `v` on the remaining indices, at `Fin.cons a v`. -/
+@[to_additive /-- **A sum over the tuples on `Fin (n + 1)`** is the sum, over their first entry
+`a`, of the sum over the tuples `v` on the remaining indices, at `Fin.cons a v`. -/]
+theorem prod_piFinSucc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (α i)] {M : Type*}
+    [CommMonoid M] (f : (∀ i, α i) → M) :
+    ∏ w, f w = ∏ a : α 0, ∏ v : ∀ i : Fin n, α i.succ, f (Fin.cons a v) := by
+  rw [← (Fin.consEquiv α).prod_comp, prod_prod_type]
+  simp [Fin.consEquiv_apply]
 
 /-- Reindexing a product over `Fin R × Fin S` with reversed second coordinate `S - 1 - j` as a
 double product over `Finset.range R` and `Finset.range S`. -/
@@ -573,3 +645,59 @@ theorem sum_eq_card_nsmul_add_sum_card_filter_nsmul_sub {R : Type*} [AddCommGrou
         rw [← Finset.sum_filter, Finset.sum_const]
 
 end StrictMono
+
+namespace Fin
+
+/-- Splitting a product over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
+grouped by their maximum element `j : Fin n`. -/
+@[to_additive
+  /-- Splitting a sum over all subsets `s : Finset (Fin n)` into `s = ∅` and nonempty subsets
+  grouped by their maximum element `j : Fin n`. -/]
+theorem prod_univ_finset_eq_mul_prod_insert_max {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Finset (Fin n) → M) :
+    ∏ s : Finset (Fin n), f s =
+      f ∅ * ∏ j : Fin n, ∏ t : Finset (Fin j.val),
+        f (insert j (t.map (Fin.castLEEmb j.isLt.le))) := by
+  have h := Finset.prod_powerset_eq_mul_prod_insert_max (Finset.univ : Finset (Fin n)) f
+  rw [Finset.powerset_univ] at h
+  rw [h]; congr 1
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  symm
+  refine Finset.prod_bij (fun t _ ↦ t.map (Fin.castLEEmb j.isLt.le))
+    (fun t _ ↦ Finset.mem_powerset.mpr fun x hx ↦ ?_)
+    (fun _ _ _ _ heq ↦ Finset.map_injective _ heq) (fun s hs ↦ ?_) (fun _ _ ↦ rfl)
+  · obtain ⟨y, _, rfl⟩ := Finset.mem_map.mp hx
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      Fin.lt_def.mpr (by rw [Fin.castLEEmb_apply, Fin.val_castLE]; exact y.isLt)⟩
+  · refine ⟨Finset.univ.filter fun x : Fin j.val ↦ Fin.castLE j.isLt.le x ∈ s,
+      Finset.mem_univ _, ?_⟩
+    ext x
+    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Fin.castLEEmb_apply]
+    refine ⟨fun ⟨_, hy, hx⟩ ↦ hx ▸ hy, fun hxs ↦ ?_⟩
+    have hlt : x.val < j.val :=
+      Fin.lt_def.mp (Finset.mem_filter.mp (Finset.mem_powerset.mp hs hxs)).2
+    have hcast : Fin.castLE j.isLt.le ⟨x.val, hlt⟩ = x := Fin.ext (Fin.val_castLE _ _)
+    exact ⟨⟨x.val, hlt⟩, hcast.symm ▸ hxs, hcast⟩
+
+/-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the product of `f` evaluated on the
+cut-set block sizes of `s` in `Fin (n + 1)` equals the product of `f` on the cut-set block sizes
+of `t` in `Fin (j.val + 1)` multiplied by `f (n - j.val)`. -/
+@[to_additive
+  /-- With `s := insert j (t.map (Fin.castLEEmb j.isLt.le))`, the sum of `f` evaluated on the
+  cut-set block sizes of `s` in `Fin (n + 1)` equals the sum of `f` on the cut-set block sizes
+  of `t` in `Fin (j.val + 1)` plus `f (n - j.val)`. -/]
+theorem prod_card_filter_castSucc_lt_insert_max {M : Type*} [CommMonoid M]
+    {n : ℕ} (j : Fin n) (t : Finset (Fin j.val)) (f : ℕ → M) :
+    (∏ a ∈ Finset.range (t.card + 1),
+        f (Fintype.card {i : Fin (j.val + 1) // (t.filter (·.castSucc < i)).card = a})) *
+      f (n - j.val) =
+      ∏ a ∈ Finset.range ((insert j (t.map (Fin.castLEEmb j.isLt.le))).card + 1),
+        f (Fintype.card {i : Fin (n + 1) //
+          ((insert j (t.map (Fin.castLEEmb j.isLt.le))).filter (·.castSucc < i)).card = a}) := by
+  conv_rhs => rw [j.card_insert_map_castLEEmb, Finset.prod_range_succ]
+  congr 1
+  · refine Finset.prod_congr rfl fun a ha ↦ ?_
+    rw [j.card_filter_castSucc_lt_insert_max_of_le t (Nat.lt_succ_iff.mp (Finset.mem_range.mp ha))]
+  · rw [j.card_filter_castSucc_lt_insert_max_last]
+
+end Fin

@@ -33,8 +33,8 @@ the same charts as those of `V` and `V'`:
   (`TauCeti.FiniteBundleAtlas.tangentHom`), which needs no hypothesis because the preferred
   trivialization of the tangent bundle has the chart source as its base set.
 
-Joint atlases of two bundles exist on every compact Hausdorff manifold modelled on a locally
-compact space (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
+Joint atlases of two bundles exist on every compact Hausdorff manifold
+(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
 
 ## Main definitions
 

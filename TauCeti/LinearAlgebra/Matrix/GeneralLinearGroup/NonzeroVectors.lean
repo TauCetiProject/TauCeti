@@ -23,7 +23,8 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- Non-public: a faithful action stays faithful on a spanning invariant subset, inside the
 -- faithfulness proof.
 import TauCeti.GroupTheory.GroupAction.SubMulAction
--- Non-public: a right-linear map of coordinate vectors is a matrix, inside the transitivity proof.
+-- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
+-- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -137,7 +138,7 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
   -- `Matrix.mulVec` commutes with the right scalar action of `D`, so we work over `Dᵐᵒᵖ`. Extend
   -- the `Dᵐᵒᵖ`-linear isomorphism of the right lines through `v` and `w` sending `v` to `w` to an
   -- automorphism `f` of `n → D`, as in `Projectivization.linearEquiv_is_two_pretransitive` of
-  -- `Mathlib.LinearAlgebra.Projectivization.Action`, and take the matrices of `f` and `f.symm`.
+  -- `Mathlib.LinearAlgebra.Projectivization.Action`, and take the invertible matrix of `f`.
   obtain ⟨f, hf⟩ := Submodule.exists_linearEquiv_restrict_eq
     ((LinearEquiv.toSpanNonzeroSingleton Dᵐᵒᵖ _ v hv).symm.trans
       (LinearEquiv.toSpanNonzeroSingleton Dᵐᵒᵖ _ w hw))
@@ -145,16 +146,9 @@ theorem exists_smul_eq_of_ne_zero {v w : n → D} (hv : v ≠ 0) (hw : w ≠ 0) 
     have h1 : (LinearEquiv.toSpanNonzeroSingleton Dᵐᵒᵖ _ v hv).symm _ = 1 :=
       LinearEquiv.coord_self Dᵐᵒᵖ _ v hv
     simpa [h1] using (hf ⟨v, Submodule.mem_span_singleton_self v⟩).symm
-  -- A `Dᵐᵒᵖ`-linear automorphism `e` of `n → D` is `Matrix.mulVec` by the matrix whose `j`-th
-  -- column is `e eⱼ`.
-  have key (e : (n → D) ≃ₗ[Dᵐᵒᵖ] n → D) (x : n → D) :
-      Matrix.of (fun i j ↦ e (Pi.single j 1) i) *ᵥ x = e x :=
-    e.toLinearMap.of_apply_single_mulVec x
-  refine ⟨⟨.of fun i j ↦ f (Pi.single j 1) i, .of fun i j ↦ f.symm (Pi.single j 1) i,
-    Matrix.ext_of_mulVec_single fun j ↦ ?_, Matrix.ext_of_mulVec_single fun j ↦ ?_⟩, ?_⟩
-  · rw [← Matrix.mulVec_mulVec, key, key, f.apply_symm_apply, Matrix.one_mulVec]
-  · rw [← Matrix.mulVec_mulVec, key, key, f.symm_apply_apply, Matrix.one_mulVec]
-  · rw [Units.smul_def, Units.val_mk, Matrix.smul_eq_mulVec, key, hfv]
+  refine ⟨matrixLinearEquivOp.symm f, ?_⟩
+  rw [Units.smul_def, Matrix.smul_eq_mulVec, ← matrixLinearEquivOp_apply,
+    MulEquiv.apply_symm_apply, hfv]
 
 /-- The action of `GL n D` on the nonzero vectors of `n → D` is transitive. -/
 instance isPretransitive_nonzeroVectors : MulAction.IsPretransitive (GL n D) (nonzeroVectors n D) :=

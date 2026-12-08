@@ -28,9 +28,11 @@ real eigenvalues bounded away from `0` when the loop is nondegenerate.
 * **Symmetry.** For the real inner product of `H⁰`, `⟪A a, b⟫ = ⟪a, A b⟫` for `a, b ∈ H¹(F)`
   (`CircleSobolev.real_inner_I_smul_loopOperator_comm`), and shifting `S` by a real multiple of the
   constant loop `J₀` preserves infinitesimal symplecticity
-  (`CircleSobolev.im_inner_sub_smul_const_I_add_eq_zero`). The derivative term is symmetric by
-  integration by parts on the circle (`CircleSobolev.inner_derivative_inclusion`), since `J₀ d/dt`
-  multiplies the `n`-th Fourier coefficient by the real number `-2πn/T`. The zero-order term
+  (`CircleSobolev.im_inner_sub_smul_const_I_add_eq_zero`), as does passing along the segment
+  between two such loops (`CircleSobolev.im_inner_add_smul_sub_apply_add_eq_zero`). The
+  derivative term is symmetric by integration by parts on the circle
+  (`CircleSobolev.inner_derivative_inclusion`), since `J₀ d/dt` multiplies the `n`-th Fourier
+  coefficient by the real number `-2πn/T`. The zero-order term
   `-J₀ S_t` is a pointwise symmetric multiplication operator, and Parseval's identity
   (`CircleSobolev.real_inner_ofContinuousMap`) turns its inner products into integrals over the
   circle.
@@ -140,6 +142,23 @@ theorem inner_smul_apply_im_add_inner_smul_apply_im_eq_zero
     inner_smul_left, inner_smul_right, Complex.conj_ofReal, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, zero_mul, add_zero]
   linear_combination τ * hS t v w
+
+omit hT [FiniteDimensional ℂ F] in
+/-- The segment between two infinitesimally symplectic loops consists of infinitesimally
+symplectic loops: `S + μ (S' - S)` is infinitesimally symplectic for every real `μ`. -/
+theorem im_inner_add_smul_sub_apply_add_eq_zero {S' : C(AddCircle T, F →L[ℝ] F)}
+    (hS : ∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0)
+    (hS' : ∀ t v w, (inner ℂ (S' t v) w).im + (inner ℂ v (S' t w)).im = 0) (μ : ℝ) :
+    ∀ t v w, (inner ℂ ((S + μ • (S' - S)) t v) w).im +
+      (inner ℂ v ((S + μ • (S' - S)) t w)).im = 0 := by
+  intro t v w
+  have h := hS t v w
+  have h' := hS' t v w
+  simp only [ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.sub_apply,
+    add_apply, smul_apply, sub_apply, inner_add_left, inner_add_right, inner_sub_left,
+    inner_sub_right, ← Complex.coe_smul, inner_smul_left, inner_smul_right, Complex.conj_ofReal,
+    Complex.add_im, Complex.sub_im, Complex.im_ofReal_mul] at h h' ⊢
+  linear_combination (1 - μ) * h + μ * h'
 
 /-- **The orthonormal eigenbasis of the asymptotic operator at a nondegenerate loop.** Let every
 `S_t` be infinitesimally symplectic for `ω₀ = Im ⟪·, ·⟫`, and let `ζ ↦ ζ' - S ζ` be invertible

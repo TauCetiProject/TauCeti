@@ -490,6 +490,12 @@ theorem innerSL_heisenbergRep_vacuum : innerSL (heisenbergRep x vacuum) v = v x 
 theorem innerSL_vacuum : innerSL vacuum v = v 0 := by
   simpa using innerSL_heisenbergRep_vacuum v 0
 
+omit [SecondCountableTopology W] [μ.IsAddLeftInvariant] in
+/-- The vacuum vector takes the value `1` at `0`: a vacuum satisfies `e 0 = 1`. -/
+theorem vacuum_apply_zero : (vacuum : ReproducingModel β μ e) 0 = 1 := by
+  rw [vacuum_apply]
+  exact he.apply_zero
+
 /-- The reproducing property in the second argument: `⟨v, ϱ x e⟩ = conj (v x)`. -/
 theorem innerSL_heisenbergRep_vacuum_right : innerSL v (heisenbergRep x vacuum) = conj (v x) := by
   rw [← conj_innerSL, innerSL_heisenbergRep_vacuum]
