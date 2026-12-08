@@ -24,7 +24,8 @@ rather than a `Preorder`, matching the level of `Set.Finite.exists_maximal` and
 Every preorder supplies both instances.
 
 The file also records that a function strictly monotone on a chain is injective on it and reflects
-the order on it; these lemmas assume a partial order on the domain.
+the order on it; these lemmas assume a partial order on the domain. Finally, monotone Boolean
+functions on a finite chain are compared by the number of elements where they are false.
 
 ## Main results
 
@@ -33,6 +34,8 @@ the order on it; these lemmas assume a partial order on the domain.
 * `IsChain.decidableFinset`: being a chain for a decidable relation is decidable on finite sets.
 * `IsChain.injOn_of_strictMonoOn`: a strictly monotone function is injective on a chain.
 * `IsChain.le_iff_le_of_strictMonoOn`: a strictly monotone function reflects the order on a chain.
+* `IsChain.card_filter_eq_false_lt`: if the monotone Boolean function `f` is false and `g` is true
+  at some element of a finite chain, then `g` is false at fewer elements of the chain than `f`.
 * `Finset.exists_max_image_of_forall_comparable`: a nonempty finite set on which a function to a
   reflexive transitive order takes pairwise comparable values has a point where the value is
   greatest.
@@ -82,6 +85,21 @@ theorem IsChain.le_iff_le_of_strictMonoOn {α β : Type*} [PartialOrder α] [Pre
   · rcases hyx.lt_or_eq with hyx | rfl
     · exact absurd h (hf hy hx hyx).not_ge
     · exact le_rfl
+
+open Finset in
+/-- On a finite chain `c`, if `f` is false and `g` is true at some element, then the monotone
+function `g` is false at fewer elements of `c` than the monotone function `f`. -/
+theorem IsChain.card_filter_eq_false_lt {α : Type*} [Preorder α] {c : Finset α}
+    (hc : IsChain (· ≤ ·) (c : Set α)) {f g : α → Bool} (hf : Monotone f) (hg : Monotone g)
+    {x : α} (hx : x ∈ c) (hfx : f x = false) (hgx : g x = true) :
+    #{y ∈ c | g y = false} < #{y ∈ c | f y = false} := by
+  refine card_lt_card ⟨fun y hy ↦ ?_, fun h ↦ ?_⟩
+  · rw [mem_filter] at hy ⊢
+    refine ⟨hy.1, ?_⟩
+    rcases hc.total hy.1 hx with hyx | hxy
+    · simpa [hfx] using Bool.le_iff_imp.1 (hf hyx)
+    · simpa [hy.2] using Bool.le_iff_imp.1 (hg hxy) hgx
+  · simpa [hgx] using (mem_filter.1 (h (mem_filter.2 ⟨hx, hfx⟩))).2
 
 namespace Finset
 
