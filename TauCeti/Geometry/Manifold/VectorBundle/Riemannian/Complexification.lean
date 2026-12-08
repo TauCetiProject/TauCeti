@@ -71,6 +71,8 @@ with `L²` methods.
   complexification of `g`.
 * `Bundle.ContMDiffRiemannianMetric.re_inner_complexificationInnerProductSpace`: the real part of
   the Hermitian metric is the complexified metric.
+* `Bundle.ContMDiffRiemannianMetric.isContMDiffRiemannianBundle_rclikeToReal_complexification`:
+  with the real parts of the Hermitian metric, `ℂ ⊗ E` is a `C^n` Riemannian bundle.
 * `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexification`: the norm of the
   complexified metric is continuous on the total space.
 * `Bundle.ContMDiffRiemannianMetric.complexificationNormedAddCommGroup_norm_sq`:
@@ -354,6 +356,31 @@ theorem re_inner_complexificationInnerProductSpace (g : ContMDiffRiemannianMetri
     (Inner.inner ℂ v w).re = g.complexification.inner x v w := by
   rw [complexificationInnerProductSpace_inner_eq_complexification]
   simp
+
+/-- With the real parts `Re ⟪v, w⟫` of its Hermitian metric on the fibres
+(`InnerProductSpace.rclikeToReal`), the complexification of a bundle with a `C^n` Riemannian metric
+is a `C^n` Riemannian bundle, since these real parts are the complexified metric. -/
+theorem isContMDiffRiemannianBundle_rclikeToReal_complexification
+    (g : ContMDiffRiemannianMetric IB n F E) :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+    letI (x : B) : Module ℝ (ℂ ⊗[ℝ] E x) :=
+      (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] E x)).toModule
+    haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
+      instVectorBundleRealComplexification F E
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] E x)
+    IsContMDiffRiemannianBundle IB n (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
+  letI := fun x ↦ g.complexificationNormedAddCommGroup x
+  letI := fun x ↦ g.complexificationInnerProductSpace x
+  letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+  letI (x : B) : Module ℝ (ℂ ⊗[ℝ] E x) :=
+    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] E x)).toModule
+  haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
+    instVectorBundleRealComplexification F E
+  letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (ℂ ⊗[ℝ] E x)
+  ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun x v w ↦
+    (real_inner_eq_re_inner ℂ v w).trans (g.re_inner_complexificationInnerProductSpace x v w)⟩⟩
 
 /-- The norm of the complexified metric is continuous on the total space of the
 complexification. -/
