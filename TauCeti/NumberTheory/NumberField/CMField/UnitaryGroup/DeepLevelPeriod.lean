@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.BlockDiagonal
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel.OrthogonalSum
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Algebra.Group.Matrix
 
@@ -36,17 +34,6 @@ namespace TauCeti.adelicUnitaryGroup
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   {s : ι → ℤˣ} {t : κ → ℤˣ}
-
-/-- A principal level on an orthogonal sum pulls back to the product of the principal
-levels on the two summands. -/
-@[simp] theorem finitePart_sumHom_mem_principalUnitaryLevel_iff (N : Ideal (𝓞 E))
-    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E t) :
-    finitePart E _ (sumHom E s t (g, h)) ∈ principalUnitaryLevel E (ι ⊕ κ) N ↔
-      finitePart E s g ∈ principalUnitaryLevel E ι N ∧
-        finitePart E t h ∈ principalUnitaryLevel E κ N := by
-  simp only [principalUnitaryLevel_def, Subgroup.mem_subgroupOf,
-    ← FiniteAdeleRing.principalLevel_eq_map_ker, coe_finitePart, coe_sumHom,
-    FiniteAdeleRing.fromBlocksGL_mem_principalLevel_iff]
 
 variable (N : Ideal (𝓞 E))
   (x : adelicUnitaryGroup E s) (F : adelicUnitaryGroup E s → ℂ)
@@ -88,15 +75,11 @@ private theorem deepLevel_identity_term_eq_indicator
 variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
   (μ : Measure (infiniteAdelicUnitaryGroup E s)) [SFinite μ]
 
-local instance : SFinite (finiteAdelicUnitaryGroup.haar E ι) := by
-  let : SecondCountableTopology (finiteAdelicUnitaryGroup E ι) :=
-    Topology.IsInducing.subtypeVal.secondCountableTopology
-  infer_instance
-
 open Classical in
-/-- The unfolded identity integrand cut off by the larger principal level is absolutely
-integrable if its real section is integrable. The finite Haar factor is the restriction to
-the smaller principal level. -/
+/-- The unfolded identity integrand is absolutely integrable if its real section is integrable
+and `F` is right invariant under the smaller principal level along the real slice through `x`.
+The cutoff confines the finite component to that level; the measure uses the full finite Haar
+measure. -/
 theorem integrable_deepLevel_identity_term
     (hF : ∀ (r : infiniteAdelicUnitaryGroup E s) (k : finiteAdelicUnitaryGroup E ι),
       k ∈ principalUnitaryLevel E ι N →
@@ -112,15 +95,9 @@ theorem integrable_deepLevel_identity_term
   classical
   let S : Set (finiteAdelicUnitaryGroup E ι) := principalUnitaryLevel E ι N
   let ν := finiteAdelicUnitaryGroup.haar E ι
-  have : IsFiniteMeasure (ν.restrict S) := ⟨by
-    rw [Measure.restrict_apply_univ]
-    exact (measure_mono (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N)).trans_lt
-      (isCompact_integralAdelicUnitaryGroup E ι).measure_lt_top⟩
-  have hS : MeasurableSet S := by
-    rcases eq_or_ne N ⊥ with rfl | hN
-    · simpa only [S, principalUnitaryLevel_bot, Subgroup.coe_bot] using
-        (measurableSet_singleton (1 : finiteAdelicUnitaryGroup E ι))
-    · exact (isOpen_principalUnitaryLevel hN).measurableSet
+  have : IsFiniteMeasure (ν.restrict S) :=
+    isFiniteMeasure_restrict.mpr (ν.principalUnitaryLevel_lt_top N).ne
+  have hS : MeasurableSet S := measurableSet_principalUnitaryLevel N
   have hf := hB.comp_fst (ν.restrict S)
   rw [← Measure.restrict_univ (μ := μ), Measure.prod_restrict] at hf
   rw [deepLevel_identity_term_eq_indicator N x F B hF]
@@ -145,16 +122,11 @@ theorem integral_deepLevel_identity_term
           B (infinitePart E _ (sumHom E s t (ofInfinite E s r, 1))) ∂μ := by
   classical
   let S : Set (finiteAdelicUnitaryGroup E ι) := principalUnitaryLevel E ι N
-  have hS : MeasurableSet S := by
-    by_cases hN : N = ⊥
-    · dsimp only [S]
-      rw [hN, principalUnitaryLevel_bot, Subgroup.coe_bot]
-      exact measurableSet_singleton _
-    · exact (isOpen_principalUnitaryLevel hN).measurableSet
+  have hS : MeasurableSet S := measurableSet_principalUnitaryLevel N
   rw [deepLevel_identity_term_eq_indicator N x F B hF,
     integral_indicator (MeasurableSet.univ.prod hS), ← Measure.prod_restrict, Measure.restrict_univ]
   rw [integral_fun_fst (fun r ↦ F (x * ofInfinite E s r) *
     B (infinitePart E _ (sumHom E s t (ofInfinite E s r, 1)))),
-    measureReal_def, Measure.restrict_apply_univ, ← measureReal_def]
+    measureReal_restrict_apply_univ]
 
 end TauCeti.adelicUnitaryGroup

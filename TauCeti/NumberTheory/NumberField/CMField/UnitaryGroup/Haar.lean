@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.Countable
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
+public import TauCeti.Topology.Bases
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import TauCeti.MeasureTheory.Group.Measure
 
@@ -21,7 +22,7 @@ Let `E` be a CM field and `G_f = U(1_n)(𝔸_f)` its finite adelic unitary group
 (`TauCeti.integralAdelicUnitaryGroup`). The group `G_f` is locally compact, and it carries the
 Borel σ-algebra: the finite adeles are Polish, so are the matrices over them and their units
 `GL_n(𝔸_f)`, whose σ-algebra pulled back along `Units.val` is Borel (`Units.borelSpace`), and
-`G_f` is a subspace.
+`G_f` is a second-countable subspace, so its Haar measure is σ-finite.
 
 This file defines the left Haar measure `TauCeti.finiteAdelicUnitaryGroup.haar E ι` of `G_f`
 normalised by `vol(K₀) = 1`, and computes the volume of every level `K` (an open subgroup of
@@ -126,6 +127,14 @@ theorem haar_real_integralAdelicUnitaryGroup :
   simp [measureReal_def]
 
 end finiteAdelicUnitaryGroup
+
+/-- A principal level has finite measure for any measure finite on compact sets,
+in particular for the normalised Haar measure. -/
+theorem _root_.MeasureTheory.Measure.principalUnitaryLevel_lt_top
+    (μ : Measure (finiteAdelicUnitaryGroup E ι))
+    [IsFiniteMeasureOnCompacts μ] (N : Ideal (𝓞 E)) : μ (principalUnitaryLevel E ι N) < ⊤ :=
+  (measure_mono (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N)).trans_lt
+    (isCompact_integralAdelicUnitaryGroup E ι).measure_lt_top
 
 namespace IsUnitaryLevel
 

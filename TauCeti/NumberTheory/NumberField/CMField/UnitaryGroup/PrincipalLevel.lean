@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.NhdsBasis
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -70,7 +71,7 @@ formalization here is independent of that code.
 public section
 noncomputable section
 
-open IsDedekindDomain Matrix NumberField Topology
+open IsDedekindDomain Matrix MeasureTheory NumberField Topology
 open scoped NumberField.AdeleRing
 
 namespace TauCeti
@@ -171,6 +172,16 @@ theorem hasBasis_nhds_one_principalUnitaryLevel_natCast :
 theorem isOpen_principalUnitaryLevel {N : Ideal (𝓞 E)} (hN : N ≠ ⊥) :
     IsOpen (principalUnitaryLevel E ι N : Set (finiteAdelicUnitaryGroup E ι)) :=
   Subgroup.isOpen_of_mem_nhds _ ((hasBasis_nhds_one_principalUnitaryLevel E ι).mem_of_mem hN)
+
+/-- When open sets are measurable, every principal level is measurable, including the
+trivial level of the zero ideal. -/
+theorem measurableSet_principalUnitaryLevel [MeasurableSpace (finiteAdelicUnitaryGroup E ι)]
+    [OpensMeasurableSpace (finiteAdelicUnitaryGroup E ι)] (N : Ideal (𝓞 E)) :
+    MeasurableSet (principalUnitaryLevel E ι N : Set (finiteAdelicUnitaryGroup E ι)) := by
+  rcases eq_or_ne N ⊥ with rfl | hN
+  · rw [principalUnitaryLevel_bot, Subgroup.coe_bot]
+    exact measurableSet_singleton _
+  · exact (isOpen_principalUnitaryLevel hN).measurableSet
 
 /-- For `N ≠ ⊥`, the principal level `K(N)` is a level: an open subgroup of `G_f` contained in
 `K₀`. -/
