@@ -339,26 +339,10 @@ theorem surjective_aeval_of_one
 theorem ker_aeval_of_one
     {a : ModTwoCohomology N 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) :
     RingHom.ker (aeval (R := ZMod 2) (DirectSum.of (ModTwoCohomology N) 1 a)) =
-      Ideal.span {X ^ (N + 1)} := by
-  have hmon : (X ^ (N + 1) : (ZMod 2)[X]).Monic := monic_X_pow _
-  ext p
-  rw [RingHom.mem_ker, Ideal.mem_span_singleton]
-  constructor
-  · intro hp
-    rw [← modByMonic_eq_zero_iff_dvd hmon]
-    have hdeg : (p %ₘ X ^ (N + 1)).natDegree < N + 1 := by
-      simpa using natDegree_modByMonic_lt p hmon fun h ↦ by
-        simpa using congrArg natDegree h
-    have hr : aeval (DirectSum.of (ModTwoCohomology N) 1 a) (p %ₘ X ^ (N + 1)) = 0 := by
-      rw [modByMonic_eq_sub_mul_div p (X ^ (N + 1)), map_sub, map_mul, hp, aeval_X_pow,
-        of_one_pow_eq_zero a (Nat.lt_succ_self N), zero_mul, sub_zero]
-    ext d
-    rw [coeff_zero]
-    by_cases hd : d ≤ N
-    · exact DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero hr (of_one_pow_ne_zero ha hd)
-    · exact coeff_eq_zero_of_natDegree_lt (by omega)
-  · rintro ⟨q, rfl⟩
-    rw [map_mul, aeval_X_pow, of_one_pow_eq_zero a (Nat.lt_succ_self N), zero_mul]
+      Ideal.span {X ^ (N + 1)} :=
+  DirectSum.ker_aeval_of_one_eq_span (of_one_pow_eq_zero a (Nat.lt_succ_self N))
+    fun _ hd _ hc ↦ (smul_eq_zero.1 hc).resolve_right
+      (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha hd))
 
 /-- **The mod `2` cohomology ring of `RPᴺ` is a truncated polynomial ring** (Hatcher, Theorem 3.12):
 for a class `a` spanning `H¹(RPᴺ; 𝔽₂)` (for `N ≥ 1`, the nonzero class), evaluating polynomials at
