@@ -56,7 +56,12 @@ germ of the pullback of `r`, seen as a global section of `Spec R`. -/
 theorem stalkMap_toStalk_apply {X : LocallyRingedSpace.{u}} {R : CommRingCat.{u}}
     (g : X ⟶ Spec.locallyRingedSpaceObj R) (x : X) (r : R) :
     g.stalkMap x (StructureSheaf.toStalk R (g.base x) r) =
-      X.presheaf.Γgerm x (Γ.map g.op (toSpecΓ R r)) :=
-  stalkMap_germ_apply g ⊤ x (TopologicalSpace.Opens.mem_top _) _
+      X.presheaf.Γgerm x (Γ.map g.op (toSpecΓ R r)) := by
+  -- `toStalk R _ r` is the germ on `⊤` of `algebraMap R Γ(R, ⊤) r`, which is `toSpecΓ R r`.
+  have h : StructureSheaf.toStalk R (g.base x) r =
+      (Spec.locallyRingedSpaceObj R).presheaf.germ ⊤ (g.base x) trivial (toSpecΓ R r) :=
+    (StructureSheaf.algebraMap_germ_apply ⊤ _ trivial r).symm
+  rw [h]
+  exact stalkMap_germ_apply g ⊤ x (TopologicalSpace.Opens.mem_top _) _
 
 end AlgebraicGeometry.LocallyRingedSpace

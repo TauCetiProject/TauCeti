@@ -123,13 +123,17 @@ theorem comap_stalkMap_toSpecQuotient_maximalIdeal_pow (k : ℕ) :
     ULift.ringEquiv.symm.surjective.comp Ideal.Quotient.mk_surjective
   have hψ := stalkQuotientMap_surjective I x
   have : IsLocalHom (stalkQuotientMap I x) := .of_surjective _ hψ
+  -- On polynomials, the stalk map of the comparison sends a class to the stalk class of its germ.
+  have hcomp : ((toSpecQuotient I).left.stalkMap x).hom.comp ((algebraMap _ A).comp π) =
+      (stalkQuotientMap I x).comp (holomorphicGerm z) := RingHom.ext fun p ↦
+    -- `A` is the stalk of `Spec.locallyRingedSpaceObj` at `𝔭`, whose underlying sheaf is
+    -- `Spec.structureSheaf`, and `π p` is `ULift.up (Ideal.Quotient.mk I p)`.
+    (congrArg ((toSpecQuotient I).left.stalkMap x)
+      (StructureSheaf.stalkAlgebra_map _ 𝔭 (π p))).trans (stalkMap_toSpecQuotient_toStalk_mk I x p)
   have hB : (maximalIdeal _ ^ k).comap
       (((toSpecQuotient I).left.stalkMap x).hom.comp ((algebraMap _ A).comp π)) =
         RingHom.ker (MvPolynomial.eval z.val) ^ k ⊔ I := by
-    rw [show ((toSpecQuotient I).left.stalkMap x).hom.comp ((algebraMap _ A).comp π) =
-        (stalkQuotientMap I x).comp (holomorphicGerm z) from
-          RingHom.ext (stalkMap_toSpecQuotient_toStalk_mk I x),
-      ← Ideal.comap_comap, Ideal.comap_pow_of_surjective hψ, maximalIdeal_comap,
+    rw [hcomp, ← Ideal.comap_comap, Ideal.comap_pow_of_surjective hψ, maximalIdeal_comap,
       ker_stalkQuotientMap, comap_holomorphicGerm_maximalIdeal_pow_sup_stalkIdeal]
   -- The point `𝔭` is the ideal of polynomial classes vanishing at `z`.
   have h𝔭 : 𝔭.asIdeal.comap π = RingHom.ker (MvPolynomial.eval z.val) := by

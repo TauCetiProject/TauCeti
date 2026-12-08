@@ -21,7 +21,8 @@ Pullback along a map with a local analytic inverse, such as a chart, is an equiv
 (`stalkPullbackEquiv`), with evaluation and function-germ laws in both directions.
 It is in particular bijective (`stalkPullback_bijective`), as is pullback along a continuous
 linear equivalence (`ContinuousLinearEquiv.holomorphicStalkPullback_bijective`) and along the
-inclusion of the top open subset (`stalkPrecomp_subtypeVal_top_bijective`). For a boundaryless
+inclusion of the top open subset (`stalkPrecomp_subtypeVal_top_bijective`, packaged as the ring
+equivalence `stalkPrecompTopEquiv`). For a boundaryless
 model, `OpenPartialHomeomorph.holomorphicStalkEquivModelSpace` identifies a manifold stalk with a
 stalk on a continuously linearly equivalent model space using any analytic chart, and
 `OpenPartialHomeomorph.holomorphicStalkEquivFin` specializes this to `Fin d → ℂ` for a `C¹` chart;
@@ -251,6 +252,23 @@ theorem stalkPrecomp_subtypeVal_top_bijective (x : (⊤ : TopologicalSpace.Opens
   rw [← stalkPullback_eq_stalkPrecomp]
   exact stalkPullback_bijective _ (Eventually.of_forall fun y ↦ hg y)
     (Eventually.of_forall fun _ ↦ rfl) (Eventually.of_forall fun _ ↦ rfl)
+
+variable (I) in
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- Germs at `x` on `X` and on the top open subset `⊤ : Opens X` correspond under restriction
+along the inclusion. -/
+def stalkPrecompTopEquiv (x : (⊤ : TopologicalSpace.Opens X)) :
+    (holomorphicStructureSheaf I X).presheaf.stalk x.val ≃+*
+      (holomorphicStructureSheaf I (⊤ : TopologicalSpace.Opens X)).presheaf.stalk x :=
+  RingEquiv.ofBijective _ (stalkPrecomp_subtypeVal_top_bijective x)
+
+omit [TopologicalSpace Y] [ChartedSpace H' Y] in
+/-- The equivalence of germs on `X` and on `⊤ : Opens X` is pullback along the inclusion. -/
+theorem stalkPrecompTopEquiv_apply (x : (⊤ : TopologicalSpace.Opens X))
+    (s : (holomorphicStructureSheaf I X).presheaf.stalk x.val) :
+    stalkPrecompTopEquiv I x s =
+      stalkPrecomp I (⊤ : TopologicalSpace.Opens X) Subtype.val contMDiff_subtypeVal x s :=
+  (rfl)
 
 end TauCeti.holomorphicStructureSheaf
 

@@ -37,7 +37,8 @@ algebraic comparison `TauCeti.comap_pow_span_range_X` applies on the polynomial 
 
 The germs are taken in the holomorphic structure sheaf on the open set `⊤` of `ℂⁿ`, the ambient
 space of the affine analytic models (`Ideal.toComplexAnalyticSpace`); the Taylor series lives on
-`ℂⁿ` itself and is transported along the inclusion `⊤ → ℂⁿ`.
+`ℂⁿ` itself and is transported along the inclusion `⊤ → ℂⁿ`
+(`TauCeti.holomorphicStructureSheaf.stalkPrecompTopEquiv`).
 
 ## Main results
 
@@ -74,7 +75,7 @@ local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat)
 
 namespace TauCeti.ComplexAnalyticSpace
 
-open MvPolynomial
+open MvPolynomial holomorphicStructureSheaf
 
 private theorem contMDiff_eval (p : 𝒫) :
     ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ) ω (fun w ↦ eval w p) :=
@@ -87,32 +88,30 @@ variable (z : (⊤ : Opens (Fin n → ℂ)))
 local notation "𝒪ₓ" => TopCat.Presheaf.stalk (C := CommRingCat)
   (TopCat.Sheaf.presheaf (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) (Fin n → ℂ))) (Subtype.val z)
 
-/-- Germs at `z` on `ℂⁿ` and on the open set `⊤` correspond under restriction. -/
-private def topStalkEquiv : 𝒪ₓ ≃+* (𝒪).stalk z :=
-  RingEquiv.ofBijective _
-    (holomorphicStructureSheaf.stalkPrecomp_subtypeVal_top_bijective (I := 𝓘(ℂ, Fin n → ℂ))
-      (X := Fin n → ℂ) z)
-
 /-- The germ on `ℂⁿ` of the evaluation of a polynomial restricts to the germ of its holomorphic
 function on `⊤`. -/
-private theorem topStalkEquiv_germOfContMDiff (p : 𝒫) :
-    topStalkEquiv z (holomorphicStructureSheaf.germOfContMDiff _ (contMDiff_eval p) z.val) =
+private theorem stalkPrecompTopEquiv_germOfContMDiff (p : 𝒫) :
+    stalkPrecompTopEquiv 𝓘(ℂ, Fin n → ℂ) z (germOfContMDiff _ (contMDiff_eval p) z.val) =
       holomorphicGerm z p := by
+  rw [stalkPrecompTopEquiv_apply]
   refine (holomorphicStructureSheaf.stalkPrecomp_germOfContMDiff _ _ _ _ z).trans
     (holomorphicStructureSheaf.toFilterGerm_nhds_injective z ?_)
   rw [holomorphicStructureSheaf.toFilterGerm_germOfContMDiff, holomorphicGerm_apply]
   exact (p.toFilterGerm_germ_polynomialToHolomorphic z).symm
 
+/-- The Taylor series at `z` of germs on the open set `⊤`. -/
+private def taylorSeriesTop : (𝒪).stalk z →+* MvPowerSeries (Fin n) ℂ :=
+  (taylorSeries z.val).comp (stalkPrecompTopEquiv 𝓘(ℂ, Fin n → ℂ) z).symm.toRingHom
+
 /-- The Taylor series at `z` of polynomials. -/
 private def taylorSeriesAt : 𝒫 →+* MvPowerSeries (Fin n) ℂ :=
-  (holomorphicStructureSheaf.taylorSeries z.val).comp
-    ((topStalkEquiv z).symm.toRingHom.comp (holomorphicGerm z))
+  (taylorSeriesTop z).comp (holomorphicGerm z)
 
 private theorem coeff_taylorSeriesAt (p : 𝒫) (α : Fin n →₀ ℕ) :
     MvPowerSeries.coeff α (taylorSeriesAt z p) = mvTaylorCoeff (fun w ↦ eval w p) z.val α := by
-  rw [taylorSeriesAt, RingHom.comp_apply, RingHom.comp_apply, ← topStalkEquiv_germOfContMDiff,
-    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_apply,
-    holomorphicStructureSheaf.coeff_taylorSeries_germOfContMDiff]
+  rw [taylorSeriesAt, RingHom.comp_apply, taylorSeriesTop, RingHom.comp_apply,
+    ← stalkPrecompTopEquiv_germOfContMDiff, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    RingEquiv.symm_apply_apply, holomorphicStructureSheaf.coeff_taylorSeries_germOfContMDiff]
 
 private theorem taylorSeriesAt_comp_C : (taylorSeriesAt z).comp C = MvPowerSeries.C := by
   classical
@@ -136,19 +135,26 @@ private theorem taylorSeriesAt_X_sub_C (i : Fin n) :
   simp only [DFunLike.coe_fn_eq]
 
 /-- The powers of the maximal ideal of the germs at `z` on `⊤` correspond to those on `ℂⁿ`. -/
-private theorem comap_topStalkEquiv_symm_maximalIdeal_pow (k : ℕ) :
-    (IsLocalRing.maximalIdeal 𝒪ₓ ^ k).comap (topStalkEquiv z).symm.toRingHom =
+private theorem comap_stalkPrecompTopEquiv_symm_maximalIdeal_pow (k : ℕ) :
+    (IsLocalRing.maximalIdeal 𝒪ₓ ^ k).comap
+        (stalkPrecompTopEquiv 𝓘(ℂ, Fin n → ℂ) z).symm.toRingHom =
       IsLocalRing.maximalIdeal ((𝒪).stalk z) ^ k := by
   rw [RingEquiv.toRingHom_eq_coe, Ideal.comap_coe, Ideal.comap_symm, Ideal.map_pow,
     IsLocalRing.map_ringEquiv_maximalIdeal]
+
+/-- The preimage of the powers of the maximal ideal under the Taylor series of germs on `⊤`. -/
+private theorem comap_taylorSeriesTop_maximalIdeal_pow (k : ℕ) :
+    (IsLocalRing.maximalIdeal (MvPowerSeries (Fin n) ℂ) ^ k).comap (taylorSeriesTop z) =
+      IsLocalRing.maximalIdeal ((𝒪).stalk z) ^ k := by
+  rw [taylorSeriesTop, ← Ideal.comap_comap,
+    holomorphicStructureSheaf.comap_taylorSeries_maximalIdeal_pow,
+    comap_stalkPrecompTopEquiv_symm_maximalIdeal_pow]
 
 /-- The preimage of the powers of the maximal ideal under the Taylor series of polynomials. -/
 private theorem comap_taylorSeriesAt_maximalIdeal_pow (k : ℕ) :
     (IsLocalRing.maximalIdeal (MvPowerSeries (Fin n) ℂ) ^ k).comap (taylorSeriesAt z) =
       (IsLocalRing.maximalIdeal ((𝒪).stalk z) ^ k).comap (holomorphicGerm z) := by
-  rw [taylorSeriesAt, ← Ideal.comap_comap,
-    holomorphicStructureSheaf.comap_taylorSeries_maximalIdeal_pow,
-    ← Ideal.comap_comap, comap_topStalkEquiv_symm_maximalIdeal_pow]
+  rw [taylorSeriesAt, ← Ideal.comap_comap, comap_taylorSeriesTop_maximalIdeal_pow]
 
 /-- **Polynomial germs in the powers of the maximal ideal.** The germ at `z` of the holomorphic
 function of a polynomial lies in the `k`-th power of the maximal ideal of the holomorphic stalk
@@ -169,16 +175,13 @@ theorem mk_maximalIdeal_pow_comp_holomorphicGerm_surjective (k : ℕ) :
         (holomorphicGerm z)) := by
   intro y
   obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
-  obtain ⟨t, rfl⟩ := (topStalkEquiv z).surjective s
+  -- Approximate the Taylor series of `s` by that of a polynomial `p`.
   obtain ⟨p, hp⟩ := TauCeti.mk_pow_span_range_X_comp_surjective (taylorSeriesAt_comp_C z)
-    (taylorSeriesAt_X_sub_C z) k
-    (Ideal.Quotient.mk _ (holomorphicStructureSheaf.taylorSeries z.val t))
+    (taylorSeriesAt_X_sub_C z) k (Ideal.Quotient.mk _ (taylorSeriesTop z s))
   rw [RingHom.comp_apply, Ideal.Quotient.eq, ← MvPowerSeries.maximalIdeal_eq_span_range_X,
     taylorSeriesAt, RingHom.comp_apply, ← map_sub, ← Ideal.mem_comap,
-    holomorphicStructureSheaf.comap_taylorSeries_maximalIdeal_pow] at hp
-  refine ⟨p, Ideal.Quotient.eq.2 ?_⟩
-  rw [← comap_topStalkEquiv_symm_maximalIdeal_pow, Ideal.mem_comap, map_sub]
-  simpa using hp
+    comap_taylorSeriesTop_maximalIdeal_pow] at hp
+  exact ⟨p, Ideal.Quotient.eq.2 hp⟩
 
 variable (I : Ideal (MvPolynomial (Fin n) ℂ))
 
