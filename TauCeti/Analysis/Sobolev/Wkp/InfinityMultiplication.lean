@@ -67,7 +67,8 @@ quotient of `∂ᵢz - v ∂ᵢw` by `w`, one order lower.
 * `TauCeti.Wkp.exists_value_ae_eq_mul_top`: the product of an element of `W^{k,p}(Ω)` and one of
   `W^{k,∞}(Ω)` lies in `W^{k,p}(Ω)`; for `p = ∞`, `W^{k,∞}(Ω)` is closed under multiplication.
 * `TauCeti.Wkp.seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul`: the Leibniz estimate for
-  the seminorms of such a product.
+  the seminorms of such a product, and `TauCeti.Wkp.seminorm_le_of_value_ae_eq_mul`, its form for
+  constant bounds.
 * `TauCeti.Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le`: the seminorm estimate for
   division by a factor bounded below.
 * `TauCeti.Wkp.mulTopL`: multiplication on `W^{k,∞}(Ω)` as a bounded bilinear map, characterized
@@ -96,6 +97,23 @@ open Filter MeasureTheory TopologicalSpace
 open scoped ENNReal Topology InnerProductSpace
 
 namespace TauCeti
+
+/-- The sums of the Leibniz estimate with constant bounds: for `l ≤ k`, `n, Y ≥ 0` and any `j`,
+`n ^ (l + j) ∑_{s ≤ l} (l choose s) X Y ≤ (n + 1) ^ (k + j) 2 ^ k |X| Y`. -/
+theorem pow_mul_sum_choose_mul_le {n X Y : ℝ} (hn : 0 ≤ n) (hY : 0 ≤ Y) {j l k : ℕ}
+    (hl : l ≤ k) :
+    n ^ (l + j) * ∑ s ∈ Finset.range (l + 1), (l.choose s : ℝ) * X * Y ≤
+      (n + 1) ^ (k + j) * 2 ^ k * |X| * Y := by
+  rw [← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow,
+    Nat.cast_ofNat]
+  have hpow : n ^ (l + j) * 2 ^ l ≤ (n + 1) ^ (k + j) * 2 ^ k :=
+    mul_le_mul ((pow_le_pow_left₀ hn (by linarith) _).trans
+      (pow_le_pow_right₀ (by linarith) (by omega))) (pow_le_pow_right₀ one_le_two hl)
+      (by positivity) (by positivity)
+  calc n ^ (l + j) * (2 ^ l * X * Y) = n ^ (l + j) * 2 ^ l * X * Y := by ring
+    _ ≤ n ^ (l + j) * 2 ^ l * |X| * Y :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (le_abs_self X) (by positivity)) hY
+    _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow (abs_nonneg X)) hY
 
 namespace Wkp
 
@@ -272,6 +290,19 @@ theorem seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul {k j : ℕ} (hj : 
   · rw [seminorm_toOrderL]
     exact hB i hi
 
+/-- **The Leibniz estimate with constant bounds.** Let `z ∈ W^{k,p}(Ω)` be the product of
+`u ∈ W^{k,p}(Ω)` and `w ∈ W^{k,∞}(Ω)`. For `j ≤ k`, if the seminorms of `w` and `u` of every order
+`i ≤ j` are at most `X` and `Y ≥ 0`, then in dimension `n`,
+`|z|_{j,p} ≤ (n + 1) ^ k 2 ^ k |X| Y`. -/
+theorem seminorm_le_of_value_ae_eq_mul {k j : ℕ} (hj : j ≤ k) {u : Wkp mu Omega p k}
+    {w : Wkp mu Omega ∞ k} {z : Wkp mu Omega p k} {X Y : ℝ}
+    (hz : (value k z : E → ℝ) =ᵐ[mu.restrict Omega] fun x => value k u x * value k w x)
+    (hw : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) w ≤ X)
+    (hu : ∀ i (hi : i ≤ j), seminorm k i (hi.trans hj) u ≤ Y) (hY : 0 ≤ Y) :
+    seminorm k j hj z ≤ ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * |X| * Y :=
+  (seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul hj hz (A := fun _ => X)
+    (B := fun _ => Y) hw hu).trans (pow_mul_sum_choose_mul_le (j := 0) (Nat.cast_nonneg _) hY hj)
+
 /-! ### Dividing by a factor bounded below -/
 
 /-- At the level of values, dividing by a factor at least `λ > 0` divides the `Lᵖ` norm by at
@@ -304,41 +335,25 @@ private theorem seminorm_lineDerivL_le_of_value_ae_eq_mul {k : ℕ} {M C lam B :
     {d : E} (hd : ‖d‖ ≤ 1) :
     seminorm k k le_rfl (lineDerivL d k v) ≤
       C * (B * (1 + ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * |M| * C)) := by
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hn : 0 ≤ n := Nat.cast_nonneg _
   obtain ⟨z₁, hz₁⟩ := exists_value_ae_eq_mul_top k (lineDerivL d k v) (lowerOrder k w)
   obtain ⟨z₂, hz₂⟩ := exists_value_ae_eq_mul_top k (lowerOrder k v) (lineDerivL d k w)
   have hL := lineDerivL_eq_add_of_value_ae_eq_mul hz d hz₁ hz₂
   refine hdiv hz₁ fun l hl => ?_
   -- `|z₁|_l ≤ |∂_d z|_l + |v ∂_d w|_l`, and the Leibniz estimate bounds the second term.
-  have hz₂l := seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul hl hz₂
-    (A := fun _ => M * lam) (B := fun _ => C * B)
+  have hz₂l := seminorm_le_of_value_ae_eq_mul hl hz₂ (X := M * lam) (Y := C * B)
     (fun s hs => (seminorm_lineDerivL_le d _ w).trans
       ((mul_le_of_le_one_left (apply_nonneg _ _) hd).trans (hwM _ _ (by omega))))
-    (fun s hs => hlow s _)
-  have hsum : ∑ s ∈ Finset.range (l + 1), (l.choose s : ℝ) * (M * lam) * (C * B) =
-      2 ^ l * (M * lam) * (C * B) := by
-    rw [← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose,
-      Nat.cast_pow, Nat.cast_ofNat]
-  rw [hsum] at hz₂l
+    (fun s hs => hlow s _) (mul_nonneg hC hB)
+  rw [abs_mul, abs_of_pos hlam] at hz₂l
   have hz₁l : seminorm k l hl z₁ ≤ seminorm k l hl (lineDerivL d k z) + seminorm k l hl z₂ := by
     rw [show z₁ = lineDerivL d k z - z₂ by rw [hL, add_sub_cancel_right]]
     exact map_sub_le_add _ _ _
   have hdz := (seminorm_lineDerivL_le d hl z).trans
     ((mul_le_of_le_one_left (apply_nonneg _ _) hd).trans (hzB _ _))
-  have hpow : n ^ l * 2 ^ l ≤ (n + 1) ^ k * 2 ^ k :=
-    mul_le_mul ((pow_le_pow_left₀ hn (by linarith) l).trans
-      (pow_le_pow_right₀ (by linarith) hl)) (pow_le_pow_right₀ one_le_two hl)
-      (by positivity) (by positivity)
-  have hM : M * lam ≤ |M| * lam := mul_le_mul_of_nonneg_right (le_abs_self M) hlam.le
-  calc seminorm k l hl z₁ ≤ B * lam + n ^ l * (2 ^ l * (M * lam) * (C * B)) :=
+  calc seminorm k l hl z₁ ≤ B * lam +
+        ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * (|M| * lam) * (C * B) :=
         hz₁l.trans (add_le_add hdz hz₂l)
-    _ = B * lam + n ^ l * 2 ^ l * (M * lam) * (C * B) := by ring
-    _ ≤ B * lam + (n + 1) ^ k * 2 ^ k * (|M| * lam) * (C * B) := by
-        refine add_le_add_right (mul_le_mul_of_nonneg_right ?_ (mul_nonneg hC hB)) _
-        exact (mul_le_mul_of_nonneg_left hM (by positivity)).trans
-          (mul_le_mul_of_nonneg_right hpow (mul_nonneg (abs_nonneg M) hlam.le))
-    _ = B * (1 + (n + 1) ^ k * 2 ^ k * |M| * C) * lam := by ring
+    _ = B * (1 + ((Module.finrank ℝ E : ℝ) + 1) ^ k * 2 ^ k * |M| * C) * lam := by ring
 
 /-- **Dividing by a factor bounded below, with the Sobolev seminorms.** Fix the order `k` and a
 bound `M`. There is a constant `C`, depending only on the dimension `n`, on `k` and on `M`, with

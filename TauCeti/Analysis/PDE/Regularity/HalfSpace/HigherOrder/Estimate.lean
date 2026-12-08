@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
@@ -26,7 +26,8 @@ solution of the Dirichlet problem
 `-∂ᵢ(aⁱʲ ∂ⱼu) = F` in `Ω`, `u = 0` on `∂Ω`, with `F ∈ W^{m,2}(Ω)`,
 
 where `a` is uniformly elliptic with constants `λ ≤ Λ`, `K`-Lipschitz, and has entries of class
-`C^{m+1}` on `Ω`. Then `u ∈ H^{m+2}(Ω)`
+`C^{m+1}` on `Ω` whose derivatives of orders `2 ≤ l ≤ m + 1` are bounded on `Ω`. Then
+`u ∈ H^{m+2}(Ω)`
 (`TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_of_mapsTo_of_contDiffOn`). This file
 proves the accompanying estimate with a constant that depends on the coefficients only through
 their bounds (`TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo`, with the half-space
@@ -109,23 +110,6 @@ private def FlatHigherOrderEstimate (m : ℕ) (M C : ℝ) : Prop :=
     ∃ W : Wkp mu Omega 2 (m + 2), Wkp.value (m + 2) W = W1p.value (u : W1p mu Omega 2) ∧
       ∀ l (hl : l ≤ m + 2), Wkp.seminorm (m + 2) l hl W ≤ C * (D + ‖(u : W1p mu Omega 2)‖)
 
-/-- The Leibniz sums of the estimate: for `l ≤ k`,
-`n ^ (l + j) ∑_{s ≤ l} (l choose s) X Y ≤ (n + 1) ^ (k + j) 2 ^ k |X| Y` when `n, Y ≥ 0`. -/
-private theorem pow_mul_sum_choose_mul_le {n X Y : ℝ} (hn : 0 ≤ n) (hY : 0 ≤ Y) {j l k : ℕ}
-    (hl : l ≤ k) :
-    n ^ (l + j) * ∑ s ∈ Finset.range (l + 1), (l.choose s : ℝ) * X * Y ≤
-      (n + 1) ^ (k + j) * 2 ^ k * |X| * Y := by
-  rw [← Finset.sum_mul, ← Finset.sum_mul, ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow,
-    Nat.cast_ofNat]
-  have hpow : n ^ (l + j) * 2 ^ l ≤ (n + 1) ^ (k + j) * 2 ^ k :=
-    mul_le_mul ((pow_le_pow_left₀ hn (by linarith) _).trans
-      (pow_le_pow_right₀ (by linarith) (by omega))) (pow_le_pow_right₀ one_le_two hl)
-      (by positivity) (by positivity)
-  calc n ^ (l + j) * (2 ^ l * X * Y) = n ^ (l + j) * 2 ^ l * X * Y := by ring
-    _ ≤ n ^ (l + j) * 2 ^ l * |X| * Y :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (le_abs_self X) (by positivity)) hY
-    _ ≤ _ := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hpow (abs_nonneg X)) hY
-
 /-- The entries of a coefficient field satisfying the bounds of the estimate represent elements
 of `W^{m+1,∞}(Ω)` whose seminorms are all at most `M λ`: the entries are bounded by `Λ`, their
 first derivatives by the Lipschitz constant `K`, and the higher ones by hypothesis. -/
@@ -141,14 +125,9 @@ private theorem exists_wkp_top_coefficient {mu : Measure E} [mu.IsAddHaarMeasure
       (Wkp.value (m + 1) A : E → ℝ) =ᵐ[mu.restrict Omega] (fun x => a x i j) ∧
       ∀ l (hl : l ≤ m + 1), Wkp.seminorm (m + 1) l hl A ≤ M * lam := by
   refine Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn (m + 1)
-    (by exact_mod_cast hsmooth i j) (fun _ _ => ha.upper_nonneg.trans hΛ) fun l hl x hx => ?_
-  rcases l with _ | _ | l
-  · rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
-    exact (ha.abs_apply_le hx i j).trans hΛ
-  · rw [norm_iteratedFDeriv_one]
-    exact (norm_fderiv_le_of_lipschitzOn ℝ (Omega.isOpen.mem_nhds hx)
-      (lipschitzOnWith_apply_apply_of_matrixBilinearForm hK i j)).trans hKM
-  · exact hb i j (l + 2) (by omega) hl x hx
+    (by exact_mod_cast hsmooth i j) (fun _ _ => ha.upper_nonneg.trans hΛ) fun l hl x hx =>
+      (ha.norm_iteratedFDeriv_apply_apply_le_max Omega.isOpen hK hb i j hl hx).trans
+        (max_le (max_le hΛ hKM) le_rfl)
 
 /-- The base of the induction: the `H²` estimate up to the flat boundary. -/
 private theorem flatHigherOrderEstimate_zero (M : ℝ) :
@@ -184,27 +163,6 @@ private theorem flatHigherOrderEstimate_zero (M : ℝ) :
     _ ≤ (1 + c * (1 + |M|)) * (D + N) := by
         nlinarith [mul_nonneg hc hD, mul_nonneg (mul_nonneg hc (abs_nonneg M)) hD,
           mul_nonneg hc hN, mul_nonneg (mul_nonneg hc (abs_nonneg M)) hN]
-
-omit [DecidableEq ι] in
-/-- The `H¹` norm of a function with the value of `∂_τ U`, for `U ∈ W^{k+2,2}(Ω)` and `‖τ‖ ≤ 1`,
-is at most `|U|_{1,2} + |U|_{2,2}`. -/
-private theorem norm_le_of_value_eq_lineDerivL {mu : Measure E} [mu.IsAddHaarMeasure]
-    {Omega : Opens E} {k : ℕ} (U : Wkp mu Omega 2 (k + 2)) {τ : E} (hτ1 : ‖τ‖ ≤ 1)
-    {t : W1p mu Omega 2} (ht : W1p.value t = Wkp.value (k + 1) (Wkp.lineDerivL τ (k + 1) U)) :
-    ‖t‖ ≤ Wkp.seminorm (k + 2) 1 (by omega) U + Wkp.seminorm (k + 2) 2 (by omega) U := by
-  have h1 : (1 : ℕ) ≤ k + 1 := by omega
-  have htT : t = Wkp.toOrderL h1 (Wkp.lineDerivL τ (k + 1) U) := by
-    refine W1p.ext_value ?_
-    rw [ht, ← Wkp.value_one, Wkp.value_toOrderL]
-  have hτU : ∀ j (hj : j ≤ k + 1), Wkp.seminorm (k + 1) j hj (Wkp.lineDerivL τ (k + 1) U) ≤
-      Wkp.seminorm (k + 2) (j + 1) (by omega) U := fun j hj =>
-    (Wkp.seminorm_lineDerivL_le τ hj U).trans (mul_le_of_le_one_left (apply_nonneg _ _) hτ1)
-  rw [htT]
-  refine (Wkp.norm_le_sum_seminorm 1 _).trans ?_
-  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_zero]
-  simp only [Fin.val_zero, Fin.val_succ, zero_add, add_zero]
-  rw [Wkp.seminorm_toOrderL, Wkp.seminorm_toOrderL]
-  linarith [hτU 0 (by omega), hτU 1 h1]
 
 /-- **The tangential step.** Under the estimate of order `m` with constant `C ≥ 0`, let the data
 be of order `m + 1`, let `u` be the value of `U ∈ W^{m+3,2}(Ω)` whose seminorms of order at most
@@ -271,8 +229,9 @@ private theorem seminorm_lineDerivL_le_of_flatHigherOrderEstimate {m : ℕ} {M C
     Wkp.lineDerivL_eq_of_hasWeakLineDerivOn (by rw [hU, hT]; exact ht)
   -- `‖∂_τ u‖_{H¹} ≤ |U|_{1,2} + |U|_{2,2} ≤ 2 Q`.
   have ht2 : ‖(t : W1p mu Omega 2)‖ ≤ 2 * Q :=
-    (norm_le_of_value_eq_lineDerivL U hτ1 (by rw [hTU, hT])).trans
-      (by linarith [hQ 1 (by omega), hQ 2 (by omega)])
+    (Wkp.norm_le_of_value_eq_lineDerivL U τ (by rw [hTU, hT])).trans
+      ((mul_le_of_le_one_left (add_nonneg (apply_nonneg _ _) (apply_nonneg _ _)) hτ1).trans
+        (by linarith [hQ 1 (by omega), hQ 2 (by omega)]))
   intro l hl
   rw [hTU]
   refine (hTb l hl).trans (mul_le_mul_of_nonneg_left ?_ hC)
@@ -315,7 +274,7 @@ private theorem exists_wkp_top_rho {mu : Measure E} [mu.IsAddHaarMeasure] {Omega
   refine ⟨∑ i, ∑ j, c i j • A i j, hval, ?_, fun l hl => ?_⟩
   · filter_upwards [hval, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
     rw [hx]
-    exact ha.le_sum_sum_inner_mul_inner_smul he hxΩ
+    simpa only [he, one_pow, mul_one] using ha.le_sum_sum_inner_mul_inner_smul hxΩ e
   -- Each term is at most `M λ ≤ |M| λ`, and there are `n²` of them.
   have hterm : ∀ i j, Wkp.seminorm k l hl (c i j • A i j) ≤ |M| * lam := fun i j => by
     rw [map_smul_eq_mul]
@@ -329,23 +288,6 @@ private theorem exists_wkp_top_rho {mu : Measure E} [mu.IsAddHaarMeasure] {Omega
     _ ≤ ∑ _i : ι, ∑ _j : ι, |M| * lam := Finset.sum_le_sum fun i _ =>
         Finset.sum_le_sum fun j _ => hterm i j
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
-
-omit [DecidableEq ι] in
-/-- The Leibniz estimate in the form used below: if `z ∈ W^{k,2}(Ω)` is the product of `v` and
-`w ∈ W^{k,∞}(Ω)`, whose seminorms of order at most `l ≤ k` are at most `Y ≥ 0` and `X`, then
-`|z|_{l,2} ≤ (n + 1) ^ k 2 ^ k |X| Y`. -/
-private theorem seminorm_le_of_value_ae_eq_mul {mu : Measure E} [mu.IsAddHaarMeasure]
-    {Omega : Opens E} {k l : ℕ} (hl : l ≤ k) {v z : Wkp mu Omega 2 k} {w : Wkp mu Omega ∞ k}
-    {X Y : ℝ} (hz : (Wkp.value k z : E → ℝ) =ᵐ[mu.restrict Omega]
-      fun x => Wkp.value k v x * Wkp.value k w x)
-    (hw : ∀ s (hs : s ≤ l), Wkp.seminorm k s (hs.trans hl) w ≤ X)
-    (hv : ∀ s (hs : s ≤ l), Wkp.seminorm k s (hs.trans hl) v ≤ Y) (hY : 0 ≤ Y) :
-    Wkp.seminorm k l hl z ≤ ((Fintype.card ι : ℝ) + 1) ^ k * 2 ^ k * |X| * Y := by
-  have h := Wkp.seminorm_le_pow_mul_sum_choose_mul_of_value_ae_eq_mul hl hz
-    (A := fun _ => X) (B := fun _ => Y) hw hv
-  beta_reduce at h
-  rw [finrank_euclideanSpace] at h
-  exact h.trans (pow_mul_sum_choose_mul_le (j := 0) (Nat.cast_nonneg _) hY hl)
 
 omit [DecidableEq ι] in
 /-- The second derivatives `⟪e, y⟫ ∂_e T (P w) + ∂_w T (P y)` of the equation other than the
@@ -498,16 +440,16 @@ private theorem exists_value_ae_eq_mul_and_seminorm_le {m : ℕ} {M : ℝ} {mu :
       have hR0 : 0 ≤ R := (apply_nonneg _ _).trans (hR _
         (inner_starProjection_orthogonal_singleton_eq_zero ℝ e (b i))
         (((ℝ ∙ e)ᗮ.norm_starProjection_apply_le (b i)).trans (hb1 i)) 0 (Nat.zero_le _))
-      have h₁ := seminorm_le_of_value_ae_eq_mul hl (hY₁ i j) (X := M * lam) (Y := Q)
+      have h₁ := Wkp.seminorm_le_of_value_ae_eq_mul hl (hY₁ i j) (X := M * lam) (Y := Q)
         (fun s hs => (Wkp.seminorm_lineDerivL_le (b i) _ (A i j)).trans
           ((mul_le_of_le_one_left (apply_nonneg _ _) (hb1 i)).trans (hAb i j _ _)))
         (fun s hs => (Wkp.seminorm_lineDerivL_le (b j) _ U).trans
           ((mul_le_of_le_one_left (apply_nonneg _ _) (hb1 j)).trans (hQ _ _))) hQ0
-      have h₂ := seminorm_le_of_value_ae_eq_mul hl (hY₂ i j) (X := M * lam) (Y := 2 * R)
+      have h₂ := Wkp.seminorm_le_of_value_ae_eq_mul hl (hY₂ i j) (X := M * lam) (Y := 2 * R)
         (fun s hs => (Wkp.seminorm_lowerOrder _ (A i j)).trans_le (hAb i j _ _))
         (fun s hs => seminorm_smul_lineDerivL_add_lineDerivL_le he T hR (hb1 i) (hb1 j) _)
         (mul_nonneg zero_le_two hR0)
-      rw [hML] at h₁ h₂
+      rw [finrank_euclideanSpace, hML] at h₁ h₂
       linarith
   calc Wkp.seminorm (m + 1) l hl (-F + ∑ i, ∑ j, (-Y₁ i j + -Y₂ i j))
       ≤ Wkp.seminorm (m + 1) l hl F + ∑ i, ∑ j,
@@ -670,7 +612,7 @@ private theorem flatHigherOrderEstimate_succ {m : ℕ} {M C : ℝ} (hC : 0 ≤ C
   set CT : ℝ := C * (1 + κ₁ * C)
   set κ₂ : ℝ := n ^ 2 * (n + 1) ^ (m + 1) * 2 ^ (m + 1) * |M|
   obtain ⟨cd, hcd, hdiv⟩ :=
-    @Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le E _ _ _ _ _ (m + 1) (n ^ 2 * |M|)
+    Wkp.exists_forall_seminorm_le_of_value_ae_eq_mul_of_le («E» := E) (m + 1) (n ^ 2 * |M|)
   set CN : ℝ := cd * (1 + κ₂ * (C + 2 * CT))
   refine ⟨C + n * (n * (CN + CT) + CT), by positivity, ?_⟩
   intro mu _ Omega ν a lam Lam D K F u hν hΩc hΩ ha hK hsmooth hΛ hKM hb hF hu

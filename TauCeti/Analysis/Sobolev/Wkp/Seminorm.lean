@@ -67,7 +67,9 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
 * `TauCeti.Wkp.diam_rpow_mul_seminorm_ofExponentLEL_le`: on a bounded domain in dimension `n`, the
   diameter-weighted seminorms `(diam Ω) ^ (j - n/p) |u|_{j,p}` grow by at most the factor
   `μ(B(0, 1)) ^ (1/p - 1/q)` when the exponent is lowered from `q` to `p`.
-* `TauCeti.Wkp.norm_le_sum_seminorm`: the norm is at most the sum of the seminorms.
+* `TauCeti.Wkp.norm_le_sum_seminorm`: the norm is at most the sum of the seminorms;
+  `TauCeti.Wkp.norm_le_of_value_eq_lineDerivL`: the `W^{1,p}` norm of `∂_τ U` is at most
+  `‖τ‖ (|U|_{1,p} + |U|_{2,p})`.
 * `TauCeti.Wkp.norm_eq_sqrt_sum_seminorm_sq`, `TauCeti.Wkp.norm_le_sqrt_two_mul`,
   `TauCeti.Wkp.sqrt_le_sqrt_two_mul_norm`, `TauCeti.Wkp.tendsto_iff_forall_seminorm_sub`: exact
   `p = 2` identity, sharp `√2` norm comparisons for every `k` and `p`, and characterization of
@@ -421,6 +423,22 @@ theorem norm_le_sum_seminorm :
       refine (norm_le_norm_lowerOrder_add_norm_iteratedGradient k u).trans
         (add_le_add_left ((norm_le_sum_seminorm k (lowerOrder k u)).trans_eq ?_) _)
       exact Finset.sum_congr rfl fun j _ => seminorm_lowerOrder j.is_le u
+
+/-- **The `W^{1,p}` norm of a directional derivative.** If `t ∈ W^{1,p}(Ω)` has the value of the
+derivative `∂_τ U` of `U ∈ W^{k+2,p}(Ω)`, then `‖t‖ ≤ ‖τ‖ (|U|_{1,p} + |U|_{2,p})`. -/
+theorem norm_le_of_value_eq_lineDerivL {k : ℕ} (U : Wkp mu Omega p (k + 2)) (τ : E)
+    {t : W1p mu Omega p} (ht : W1p.value t = value (k + 1) (lineDerivL τ (k + 1) U)) :
+    ‖t‖ ≤ ‖τ‖ * (seminorm (k + 2) 1 (by omega) U + seminorm (k + 2) 2 (by omega) U) := by
+  have h1 : (1 : ℕ) ≤ k + 1 := by omega
+  have htT : t = toOrderL h1 (lineDerivL τ (k + 1) U) := by
+    refine W1p.ext_value ?_
+    rw [ht, ← value_one, value_toOrderL]
+  rw [htT]
+  refine (norm_le_sum_seminorm 1 _).trans ?_
+  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_zero]
+  simp only [Fin.val_zero, Fin.val_succ, zero_add, add_zero]
+  rw [seminorm_toOrderL, seminorm_toOrderL, mul_add]
+  exact add_le_add (seminorm_lineDerivL_le τ (Nat.zero_le _) U) (seminorm_lineDerivL_le τ h1 U)
 
 /-- For every order `k` and exponent `p`, the squared Sobolev norm is at most twice the sum of the
 squared seminorms. -/
