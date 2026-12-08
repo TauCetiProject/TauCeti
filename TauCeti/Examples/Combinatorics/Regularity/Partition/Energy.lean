@@ -21,9 +21,10 @@ blocks included, and the density of a part with itself is normalized by `|A|²`.
 * The path `0 - 1 - 2`, which is `K_{2,1}` with the parts `{0, 2}` and `{1}`, has weighted energy
   `4 / 9` over this bipartition: the two off-diagonal blocks have density `1` and weight `2 / 9`,
   and the diagonal blocks have density `0`. Its partition into singletons also has energy `4 / 9`,
-  as monotonicity under refinement allows. Mathlib's unweighted `Finpartition.energy`, which
-  averages the squared densities over the ordered pairs of distinct parts, drops from `1 / 2` to
-  `4 / 9` under the same refinement, so it is not monotone under arbitrary refinement.
+  as monotonicity under refinement allows. Mathlib's unweighted `Finpartition.energy`, which sums
+  the squared densities over the ordered pairs of distinct parts and divides by the square of the
+  number of parts, drops from `1 / 2` to `4 / 9` under the same refinement, so it is not monotone
+  under arbitrary refinement.
 * The triangle `K₃` has energy `4 / 9` over the partition into one part, whose density is `6 / 9`,
   and energy `2 / 3` over the partition into singletons, the proportion of ordered pairs of
   vertices that are adjacent. Summed over the nine ordered pairs of vertices, the densities between
