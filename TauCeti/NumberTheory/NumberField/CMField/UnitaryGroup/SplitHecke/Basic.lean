@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
@@ -56,6 +57,8 @@ which a subgroup integral at `w` and `conj w` acts through a character.
 
 * `TauCeti.finiteAdelicUnitaryGroup.sphericalSubgroup_eq`: `K_w` is `K₀` intersected with the
   elements supported on `{w, conj w}`.
+* `TauCeti.finiteAdelicUnitaryGroup.isHeckeTriple_integralGL_adicCompletionIntegers`: every
+  double coset of `GL_n(𝒪_w)` in `GL_n(E_w)` is a finite union of left cosets.
 * `Representation.splitHeckeOperator_eq`: `T_{w,j}` for any uniformizer.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
@@ -144,12 +147,26 @@ theorem sphericalSubgroup_conjPlace (hw' : w.conjPlace.conjPlace ≠ w.conjPlace
     sphericalSubgroup E ι w.conjPlace hw' = sphericalSubgroup E ι w hw := by
   rw [sphericalSubgroup_eq, sphericalSubgroup_eq, conjPlace_conjPlace, Set.pair_comm]
 
+/-- `𝒪_w` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `E_w` in
+which the lemmas on `GL_n` over a valued field are phrased. `w.adicCompletionIntegers E` is defined
+as that valuation subring, so the instance for `𝒪_w` applies by `inferInstanceAs`. -/
+instance compactSpace_valuationSubring_adicCompletion :
+    CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
+  inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
+
+/-- `GL_n(𝒪_w)` is a compact open subgroup of `GL_n(E_w)`, so every double coset of it is a finite
+union of left cosets. -/
+instance isHeckeTriple_integralGL_adicCompletionIntegers :
+    IsHeckeTriple (⊤ : Submonoid (GL ι (w.adicCompletion E)))
+      (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι)
+      (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι) :=
+  .top_of_isCompact_of_isOpen (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
+    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+
 /-- `K_w` is compact. -/
 theorem isCompact_sphericalSubgroup :
     IsCompact (sphericalSubgroup E ι w hw : Set (finiteAdelicUnitaryGroup E ι)) := by
   rw [sphericalSubgroup, Subgroup.coe_map]
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
   exact (Valued.isCompact_range_generalLinearGroup_map_valuationSubring (K := w.adicCompletion E)
     ι).image (continuous_ofSplitPlace hw)
 
@@ -275,22 +292,12 @@ theorem splitHeckeOperator_eq {ϖ : w.adicCompletionIntegers E} {π : (w.adicCom
   rw [splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def,
     doubleCoset_minusculeDiag_eq hϖ hπ hϖ₀ (by rfl)]
 
-/-- `T_{w,j}` is the double coset operator of an element of `GL_n(E_w)` (namely `η_j` for the
-chosen uniformizer) for `ρ ∘ ι_w` and `GL_n(𝒪_w)`. -/
-theorem exists_splitHeckeOperator_eq_doubleCosetOperator (j : ℕ) :
-    ∃ g : GL (Fin n) (w.adicCompletion E), ρ.splitHeckeOperator w hw j =
-      doubleCosetOperator (ρ.comp (ofSplitPlace E (Fin n) w hw))
-        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)) g :=
-  ⟨_, rfl⟩
-
 variable {ρ}
 
 /-- **`T_{w,j}` preserves the vectors spherical at `w`.** -/
 theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitSphericalVectors w hw)
     (j : ℕ) : ρ.splitHeckeOperator w hw j v ∈ ρ.splitSphericalVectors w hw := by
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv ⊢
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
   exact doubleCosetOperator_apply_mem_weightSpace
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _ hv
@@ -341,8 +348,6 @@ theorem map_splitHeckeOperator_apply {W' : Type*} [AddCommMonoid W'] [Module A W
     (j : ℕ) (v : W) :
     L (ρ.splitHeckeOperator w hw j v) = ρ'.splitHeckeOperator w hw j (L v) := by
   rw [splitHeckeOperator, splitHeckeOperator, doubleCosetOperator_def, doubleCosetOperator_def]
-  have : CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-    inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
   exact heckeOperator_apply_map (QuotientGroup.finite_support_indicator_doubleCoset
     (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
     (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _) L (fun x _ ↦ hL x) v
