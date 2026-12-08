@@ -146,19 +146,27 @@ private def crtUnits (h : q₁.Coprime q₂) : (ZMod (q₁ * q₂))ˣ ≃ (ZMod 
     ((Equiv.mulLeft (unitOfCoprime q₂ h.symm)⁻¹).prodCongr
       (Equiv.mulLeft (unitOfCoprime q₁ h)⁻¹))
 
+omit [NeZero q₁] [NeZero q₂] in
+/-- The first component of `crtUnits h w` is `q₂⁻¹` times the reduction of `w` modulo `q₁`. -/
+private theorem coe_crtUnits_fst (h : q₁.Coprime q₂) (w : (ZMod (q₁ * q₂))ˣ) :
+    ((crtUnits h w).1 : ZMod q₁) =
+      (q₂ : ZMod q₁)⁻¹ * castHom (Nat.dvd_mul_right q₁ q₂) (ZMod q₁) w := by
+  simp [crtUnits, MulEquiv.prodUnits, ← inv_coe_unit, chineseRemainder_apply_eq_castHom]
+
+omit [NeZero q₁] [NeZero q₂] in
+/-- The second component of `crtUnits h w` is `q₁⁻¹` times the reduction of `w` modulo `q₂`. -/
+private theorem coe_crtUnits_snd (h : q₁.Coprime q₂) (w : (ZMod (q₁ * q₂))ˣ) :
+    ((crtUnits h w).2 : ZMod q₂) =
+      (q₁ : ZMod q₂)⁻¹ * castHom (Nat.dvd_mul_left q₂ q₁) (ZMod q₂) w := by
+  simp [crtUnits, MulEquiv.prodUnits, ← inv_coe_unit, chineseRemainder_apply_eq_castHom]
+
 /-- `e(w m / (q₁ q₂)) = e(u m / q₁) e(v m / q₂)` for `(u, v) = crtUnits h w`. -/
 private theorem stdAddChar_mul_eq_mul_crtUnits (h : q₁.Coprime q₂) (w : (ZMod (q₁ * q₂))ˣ)
     (m : ℤ) : stdAddChar ((w : ZMod (q₁ * q₂)) * (m : ZMod (q₁ * q₂))) =
       stdAddChar (((crtUnits h w).1 : ZMod q₁) * (m : ZMod q₁)) *
         stdAddChar (((crtUnits h w).2 : ZMod q₂) * (m : ZMod q₂)) := by
-  simp only [crtUnits, MulEquiv.toEquiv_eq_coe, Equiv.trans_apply, MulEquiv.coe_toEquiv,
-    MulEquiv.trans_apply, Equiv.prodCongr_apply, Prod.map, Equiv.coe_mulLeft, Units.val_mul,
-    ← inv_coe_unit, coe_unitOfCoprime, MulEquiv.prodUnits, MulEquiv.coe_mk, Equiv.coe_fn_mk,
-    MonoidHom.prod_apply, Units.coe_map, MonoidHom.coe_fst, MonoidHom.coe_snd,
-    Units.coe_mapEquiv, RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv,
-    chineseRemainder_apply_eq_castHom]
-  rw [stdAddChar_eq_mul_of_coprime h, map_mul (castHom _ _), map_mul (castHom _ _), map_intCast,
-    map_intCast, mul_assoc, mul_assoc]
+  rw [coe_crtUnits_fst, coe_crtUnits_snd, stdAddChar_eq_mul_of_coprime h, map_mul (castHom _ _),
+    map_mul (castHom _ _), map_intCast, map_intCast, mul_assoc, mul_assoc]
 
 /-- **The Chinese remainder factorisation over coprime moduli.** For coprime `q₁` and `q₂`, the
 reduced fractions modulo `q₁ q₂` are the sums `u / q₁ + v / q₂` of reduced fractions, so the sum
@@ -192,7 +200,7 @@ private theorem card_div_mul_norm_sum_sq_le_sum_units_of_prime {p : ℕ} [NeZero
   have : Fact p.Prime := ⟨hp⟩
   refine (card_div_mul_norm_sum_sq_le_sum_ne_zero a s Ω ha).trans_eq ?_
   exact (sum_subtype _ (by simp) _).trans
-    (Fintype.sum_equiv unitsEquivNeZero.symm _ _ fun _ ↦ rfl)
+    (Fintype.sum_equiv unitsEquivNeZero.symm _ _ fun _ ↦ by simp [unitsEquivNeZero])
 
 /-- **Montgomery's inequality for a squarefree modulus.** Let the coefficients `a m` vanish
 whenever, for some prime `p ∣ q`, the residue of `m` modulo `p` lies in a set `Ω p` of forbidden
