@@ -210,6 +210,16 @@ theorem handleSlideAlphaNext_symm_inr_of_ne {q : {q // H.alpha q = .inr C}} (hq 
   · simp
   · simpa using hq
 
+/-- The predecessor along the new `α`-curves, on the nodes of the new diagram, where the copies
+of the points of `C` sit beside the old points. -/
+@[simp]
+theorem permCongr_handleSlideAlphaNext_symm_apply
+    (x : (Point ⊕ {q // H.alpha q = .inr C}) ⊕ Arc) :
+    ((Equiv.sumRightComm _ _ _).permCongr (H.handleSlideAlphaNext a c)).symm x =
+      Equiv.sumRightComm _ _ _
+        ((H.handleSlideAlphaNext a c).symm ((Equiv.sumRightComm _ _ _).symm x)) :=
+  (rfl)
+
 /-- The successor along the new `α`-curves stays on the curves: the copies lie on the slid curve
 through `a`. -/
 theorem sumElim_handleSlideAlphaNext (x : (Point ⊕ Arc) ⊕ {q // H.alpha q = .inr C}) :
@@ -691,13 +701,9 @@ private theorem IsHandleSlideArc.isCrossingCompatible_inl (p : Point) :
     have hp : p = H.betaNext.symm (H.circleNext C c) :=
       Sum.inl_injective (hpa.trans h.alphaNext_eq)
     obtain ⟨-, h₂, h₃, h₄⟩ := H.isPositiveCrossing_iff.1 (hp ▸ h.isPositiveCrossing_start)
-    rw [hpa, Equiv.symm_apply_apply] at h₂
-    rw [hpa] at h₃ h₄
-    rw [H.handleSlideBetaLeft_inl_of_inl_eq hpC hpa, hpa, handleSlideAlphaNext_symm_inl_alphaNext,
-      handleSlideAlphaLeft_inr_circleNext, handleSlideAlphaRight_inr, Equiv.symm_apply_apply,
-      handleSlideRightRegion_self, handleSlideAlphaLeft_inl,
-      H.handleSlideAlphaRight_inl_of_alphaCurve_ne (hpa ▸ hcurve)]
-    exact ⟨rfl, by rw [h₂], by rw [h₃], by rw [h₄]⟩
+    simp only [hpa, Equiv.symm_apply_apply] at h₂ h₃ h₄
+    simp [H.handleSlideBetaLeft_inl_of_inl_eq hpC hpa, hpa,
+      H.handleSlideAlphaRight_inl_of_alphaCurve_ne (hpa ▸ hcurve), h₂, h₃, h₄]
   · -- Any other old point keeps its corners.
     rw [H.handleSlideAlphaNext_symm_inl_of_ne hpa, handleSlideAlphaLeft_inl,
       handleSlideAlphaLeft_inl,
@@ -760,13 +766,7 @@ private theorem IsHandleSlideArc.isCrossingCompatible_inr (q : {q // H.alpha q =
     obtain ⟨-, h₂, -, h₄⟩ :=
       (HeegaardRegionSystem.isCrossingCompatible_iff.1 (H.crossingCompatible q)).resolve_left
         fun h' => hpos (H.isPositiveCrossing_iff.2 h')
-    rw [H.handleSlideBetaNext_symm_inr_of_not_isPositiveCrossing hpos,
-      H.handleSlideBetaLeft_inl_of_not_isPositiveCrossing q.property hpos,
-      H.handleSlideBetaRight_inl_of_not_isPositiveCrossing q.property hpos,
-      H.handleSlideBetaLeft_inr_of_not_isPositiveCrossing hpos,
-      H.handleSlideBetaRight_inr_of_not_isPositiveCrossing hpos,
-      H.handleSlideAlphaLeft_inr_of_ne hqσ, H.inl_circleNext_symm, h₂, h₄]
-    exact ⟨rfl, rfl, rfl, rfl⟩
+    simp [hpos, q.property, hqσ, h₂, h₄]
 
 /-- Every region of the new diagram lies on a side of a segment or of a `β`-arc, or beside the
 boundary: the old regions where they did before, or where their old side has moved, the strips along
@@ -861,12 +861,10 @@ noncomputable def handleSlide (h : H.IsHandleSlideArc a c) :
   alphaLeft_inr e := by simp [H.alphaLeft_inr]
   alphaRight_inr e := by simp [H.alphaRight_inr]
   alphaLeft_symm_inr e := by
-    simp only [Function.comp_apply, Equiv.permCongr_def, Equiv.symm_trans_apply, Equiv.symm_symm,
-      Equiv.symm_apply_apply]
+    rw [Function.comp_apply, permCongr_handleSlideAlphaNext_symm_apply, Equiv.symm_apply_apply]
     simp [H.handleSlideAlphaNext_symm_inl_of_ne (h.inr_ne_alphaNext e), H.alphaLeft_symm_inr]
   alphaRight_symm_inr e := by
-    simp only [Function.comp_apply, Equiv.permCongr_def, Equiv.symm_trans_apply, Equiv.symm_symm,
-      Equiv.symm_apply_apply]
+    rw [Function.comp_apply, permCongr_handleSlideAlphaNext_symm_apply, Equiv.symm_apply_apply]
     simp [H.handleSlideAlphaNext_symm_inl_of_ne (h.inr_ne_alphaNext e),
       H.handleSlideAlphaRight_inl_of_alphaCurve_ne (v := H.alphaNext.symm (.inr e)) (by simp),
       H.alphaRight_symm_inr]
