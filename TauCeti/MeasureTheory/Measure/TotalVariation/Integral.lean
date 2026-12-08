@@ -103,14 +103,11 @@ theorem abs_integral_sub_integral_le_mul_tvDist_div_two [IsFiniteMeasure μ]
   have hc (x : α) (hx : g x ∈ Icc a b) : ‖g x - (a + b) / 2‖ ≤ (b - a) / 2 := by
     rw [Real.norm_eq_abs, abs_le]
     constructor <;> linarith [hx.1, hx.2]
-  have hg (x : α) (hx : g x ∈ Icc a b) : ‖g x‖ ≤ |a| + |b| := by
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [hx.1, hx.2, neg_abs_le a, le_abs_self b, abs_nonneg a, abs_nonneg b]
   have hb := norm_integral_sub_integral_le_mul_tvDist (f := fun x => g x - (a + b) / 2)
     (hgμ.sub aestronglyMeasurable_const)
     (hgν.sub aestronglyMeasurable_const) (habμ.mono hc) (habν.mono hc)
-  rw [integral_sub (.of_bound hgμ _ (habμ.mono hg)) (integrable_const _),
-    integral_sub (.of_bound hgν _ (habν.mono hg)) (integrable_const _), integral_const,
+  rw [integral_sub (.of_mem_Icc a b hgμ.aemeasurable habμ) (integrable_const _),
+    integral_sub (.of_mem_Icc a b hgν.aemeasurable habν) (integrable_const _), integral_const,
     integral_const, measureReal_def, measureReal_def, h, sub_sub_sub_cancel_right,
     Real.norm_eq_abs] at hb
   calc |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ (b - a) / 2 * tvDist μ ν := hb

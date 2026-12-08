@@ -134,10 +134,7 @@ theorem IsCoupling.measureReal_ne_le_mul_tvDist_div_two_of_ae_le [PartialOrder �
   have hh (x : α) : h x ∈ Icc 0 (ℓ : ℝ) :=
     ⟨Nat.cast_nonneg _, Nat.cast_le.2 (ENat.toNat_le_of_le_natCast (hℓ x))⟩
   have hint {ρ : Measure α} [IsFiniteMeasure ρ] : Integrable h ρ :=
-    .of_bound (measurable_of_countable h).aestronglyMeasurable ℓ
-      (ae_of_all _ fun x => by
-        rw [Real.norm_eq_abs, abs_le]
-        constructor <;> linarith [(hh x).1, (hh x).2])
+    .of_mem_Icc 0 ℓ (measurable_of_countable h).aemeasurable (ae_of_all _ hh)
   -- Where the coordinates differ, the height increases by at least one.
   have hstep (z : α × α) (hz : z.1 ≤ z.2) :
       {z : α × α | z.1 ≠ z.2}.indicator 1 z ≤ h z.2 - h z.1 := by
