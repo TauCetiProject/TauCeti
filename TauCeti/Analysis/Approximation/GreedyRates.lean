@@ -41,7 +41,7 @@ with `d_m + ε`, and `ε → 0` gives it with `d_m`.
 
 * `TauCeti.prod_greedyError_sq_le`: the product inequality.
 * `TauCeti.greedyError_add_le_widths`: the shifted bound in terms of `σ_(N+1)` and `d_m`.
-* `TauCeti.greedyError_le_widths`: `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)` for `0 < m < k`.
+* `TauCeti.greedyError_le_widths`: `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)` for `0 < k` and `m ≤ k`.
 * `TauCeti.greedyError_two_mul_le`: `σ_(2n) ≤ γ⁻¹ √(2 d_0 d_n)` for bounded `K` and `γ > 0`.
 
 ## References
@@ -162,25 +162,24 @@ theorem prod_greedyError_sq_le {K : Set V} (hK : Bornology.IsBounded K) {γ : �
   obtain ⟨H, hH, hHK⟩ := exists_forall_infDist_lt_of_kolmogorovWidth_lt hK hc
   exact prod_greedyError_sq_le_of_forall_infDist_lt hK hγ hg N hmk hH hHK
 
-/-- The shifted width bound: for `0 < m < k`,
+/-- The shifted width bound: for `0 < k` and `m ≤ k`,
 `σ_(N+k) ≤ √2 γ⁻¹ σ_(N+1)^(m/k) d_m^((k-m)/k)`. This form permits iteration of the
 width estimate to transfer polynomial decay of widths to greedy errors. -/
 theorem greedyError_add_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ : ℝ} (hγ : 0 < γ)
-    {g : ℕ → V} (hg : IsWeakGreedy K γ g) (N : ℕ) {k m : ℕ} (hm : 0 < m) (hmk : m < k) :
+    {g : ℕ → V} (hg : IsWeakGreedy K γ g) (N : ℕ) {k m : ℕ} (hk : 0 < k) (hmk : m ≤ k) :
     greedyError K g (N + k) ≤ √2 * γ⁻¹ * (greedyError K g (N + 1) ^ ((m : ℝ) / k) *
       kolmogorovWidth K m ^ (((k : ℝ) - m) / k)) := by
-  have hk : 0 < k := hm.trans hmk
   have hdm := kolmogorovWidth_nonneg K m
   have hσ1_nonneg := greedyError_nonneg K g (N + 1)
   have hσ := greedyError_nonneg K g (N + k)
   -- Compare the last error with the whole product; binary entropy bounds its coefficient.
   have hprod := (greedyError_sq_pow_le_prod hK g N k).trans
-    (prod_greedyError_sq_le hK hγ hg N hmk.le)
+    (prod_greedyError_sq_le hK hγ hg N hmk)
   have hup : (greedyError K g (N + k) ^ 2) ^ k ≤
       γ⁻¹ ^ (2 * k) * (2 : ℝ) ^ k * greedyError K g (N + 1) ^ (2 * m) *
         kolmogorovWidth K m ^ (2 * (k - m)) := by
     refine hprod.trans ?_
-    have hcoef := div_pow_mul_div_sub_pow_le_two_pow hmk.le
+    have hcoef := div_pow_mul_div_sub_pow_le_two_pow hmk
     gcongr
   -- Take the positive (2k)-th root; the width powers simplify to the interpolation exponents.
   rw [← pow_mul] at hup
@@ -190,18 +189,18 @@ theorem greedyError_add_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ :
   rw [← Real.rpow_mul_natCast hσ1_nonneg, ← Real.rpow_mul_natCast hdm]
   have he1 : (m : ℝ) / k * (2 * k : ℕ) = (2 * m : ℕ) := by push_cast; field_simp
   have he2 : ((k : ℝ) - m) / k * (2 * k : ℕ) = (2 * (k - m) : ℕ) := by
-    simp only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sub hmk.le]
+    simp only [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sub hmk]
     field_simp
   rw [he1, he2, Real.rpow_natCast, Real.rpow_natCast]
   ring
 
 /-- **Widths control the weak greedy errors** (Cohen–DeVore, Corollary 8.4 (i), first form):
-for `0 < m < k`, `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)`. -/
+for `0 < k` and `m ≤ k`, `σ_k ≤ √2 γ⁻¹ d_0^(m/k) d_m^((k-m)/k)`. -/
 theorem greedyError_le_widths {K : Set V} (hK : Bornology.IsBounded K) {γ : ℝ} (hγ : 0 < γ)
-    {g : ℕ → V} (hg : IsWeakGreedy K γ g) {k m : ℕ} (hm : 0 < m) (hmk : m < k) :
+    {g : ℕ → V} (hg : IsWeakGreedy K γ g) {k m : ℕ} (hk : 0 < k) (hmk : m ≤ k) :
     greedyError K g k ≤ √2 * γ⁻¹ * (kolmogorovWidth K 0 ^ ((m : ℝ) / k) *
       kolmogorovWidth K m ^ (((k : ℝ) - m) / k)) := by
-  have h := greedyError_add_le_widths hK hγ hg 0 hm hmk
+  have h := greedyError_add_le_widths hK hγ hg 0 hk hmk
   simp only [zero_add] at h
   refine h.trans ?_
   have hσ1 : greedyError K g 1 ≤ kolmogorovWidth K 0 :=
@@ -227,7 +226,7 @@ theorem greedyError_two_mul_le {K : Set V} (hK : Bornology.IsBounded K) {γ : �
     have h0 : 0 ≤ γ * greedyError K g 0 := mul_nonneg hγ.le (greedyError_nonneg K g 0)
     rw [mul_zero]
     nlinarith
-  have h := greedyError_le_widths hK hγ hg hn (by omega : n < 2 * n)
+  have h := greedyError_le_widths hK hγ hg (by omega : 0 < 2 * n) (by omega : n ≤ 2 * n)
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
   have hhalf : (n : ℝ) / (2 * n) = 1 / 2 := by field_simp
   have hsub : (2 : ℝ) * n - n = n := by ring
