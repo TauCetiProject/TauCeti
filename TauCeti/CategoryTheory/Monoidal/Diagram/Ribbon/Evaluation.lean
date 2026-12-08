@@ -693,19 +693,41 @@ private theorem ribbonEvaluation_map_snake (I : S.couponSignature.Interpretation
     I.ribbonGeneratorMap (DualitySignature.FreeRigid.of c)
   exact heq_of_eq h
 
-/-- The common interpreted snake law for the actual chosen target exact pairing. -/
-private theorem ribbonEvaluation_map_snake_eq_id (I : S.couponSignature.Interpretation C)
-    (X Y : S.toDualitySignature.FreeRigid)
+/-- Interpret a transported source snake from its two public cup/cap equations. -/
+private theorem ribbonEvaluation_map_transported_snake_eq_id
+    (I : S.couponSignature.Interpretation C)
+    (p : RibbonPort S.Color) (X Y : S.toDualitySignature.FreeRigid)
     [ExactPairing (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y)]
-    (u : 𝟙_ S.toDualitySignature.FreeRigid ⟶ X ⊗ Y)
-    (v : Y ⊗ X ⟶ 𝟙_ S.toDualitySignature.FreeRigid)
-    (huM : I.ribbonEvaluation.map u ≍ η_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y))
-    (hvM : I.ribbonEvaluation.map v ≍ ε_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y)) :
-    I.ribbonEvaluation.map ((λ_ X).inv ≫ u ▷ X ≫ (α_ X Y X).hom ≫
-      X ◁ v ≫ (ρ_ X).hom) = 𝟙 (I.ribbonEvaluation.obj X) := by
+    (hx : (⟨S.wordObject [p]⟩ : S.toDualitySignature.FreeRigid) = X)
+    (hxy : (⟨S.wordObject [p, p.flip]⟩ : S.toDualitySignature.FreeRigid) = X ⊗ Y)
+    (hyx : (⟨S.wordObject [p.flip, p.flip.flip]⟩ : S.toDualitySignature.FreeRigid) = Y ⊗ X)
+    (hcup : I.ribbonEvaluation.map (S.cup p) ≍
+      η_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y))
+    (hcap : I.ribbonEvaluation.map (S.cap p.flip) ≍
+      ε_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y)) :
+    I.ribbonEvaluation.map (eqToHom hx ≫
+      ((λ_ X).inv ≫ (eqToHom S.mk_wordObject_nil.symm ≫ S.cup p ≫ eqToHom hxy) ▷ X ≫
+        (α_ X Y X).hom ≫ X ◁ (eqToHom hyx.symm ≫ S.cap p.flip ≫
+          eqToHom S.mk_wordObject_nil) ≫ (ρ_ X).hom) ≫ eqToHom hx.symm) =
+            𝟙 (I.ribbonEvaluation.obj (⟨S.wordObject [p]⟩ :
+              S.toDualitySignature.FreeRigid)) := by
+  let u : 𝟙_ S.toDualitySignature.FreeRigid ⟶ X ⊗ Y :=
+    eqToHom S.mk_wordObject_nil.symm ≫ S.cup p ≫ eqToHom hxy
+  let v : Y ⊗ X ⟶ 𝟙_ S.toDualitySignature.FreeRigid :=
+    eqToHom hyx.symm ≫ S.cap p.flip ≫ eqToHom S.mk_wordObject_nil
+  have huM : I.ribbonEvaluation.map u ≍
+      η_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y) := by
+    dsimp only [u]
+    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, eqToHom_map]
+    erw [eqToHom_map]
+    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans hcup
+  have hvM : I.ribbonEvaluation.map v ≍
+      ε_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y) := by
+    dsimp only [v]
+    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, eqToHom_map]
+    erw [eqToHom_map]
+    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans hcap
   have h := I.ribbonEvaluation_map_snake X Y u v
-  -- Native lift object computations already align these carriers; use the actual cup/cap
-  -- images once, rather than stripping the same boundary transports in two helpers.
   have hu : I.ribbonEvaluation.map u =
       η_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y) := eq_of_heq huM
   have hv : I.ribbonEvaluation.map v =
@@ -717,10 +739,15 @@ private theorem ribbonEvaluation_map_snake_eq_id (I : S.couponSignature.Interpre
           I.ribbonEvaluation.obj X ◁ ε_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y) ≫
             (ρ_ (I.ribbonEvaluation.obj X)).hom = 𝟙 (I.ribbonEvaluation.obj X) := by
     simp only [ExactPairing.evaluation_coevaluation_assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id]
-  exact h.trans ht
+  have hid := h.trans ht
+  erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp, eqToHom_map, hid]
+  erw [eqToHom_map]
+  let e := congrArg I.ribbonEvaluation.obj hx
+  exact eq_of_heq
+    (((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
+      ((eqToHom_heq_id_cod _ _ e).symm.trans (eqToHom_heq_id_dom _ _ e)))
 
 /-- The actual forward snake evaluates to the identity, by the chosen right exact pairing. -/
--- Normalize target word computations before forming the typed categorical identity.
 @[simp] theorem ribbonEvaluation_map_snakeForward (I : S.couponSignature.Interpretation C) (c :
   S.Color) :
     I.ribbonEvaluation.map (S.snakeForward c) =
@@ -728,51 +755,27 @@ private theorem ribbonEvaluation_map_snake_eq_id (I : S.couponSignature.Interpre
         S.toDualitySignature.FreeRigid)) := by
   let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
   let D : S.toDualitySignature.FreeRigid := Xᘁ
-  let u : 𝟙_ S.toDualitySignature.FreeRigid ⟶ X ⊗ D :=
-    eqToHom S.mk_wordObject_nil.symm ≫ S.cup (RibbonPort.forward c) ≫
-      eqToHom (S.mk_wordObject_forward_backward c)
-  let v : D ⊗ X ⟶ 𝟙_ S.toDualitySignature.FreeRigid :=
-    eqToHom (S.mk_wordObject_backward_forward c).symm ≫ S.cap (RibbonPort.backward c) ≫
-      eqToHom S.mk_wordObject_nil
-  have hcup := I.ribbonEvaluation_map_cup_forward c
-  have hcap := I.ribbonEvaluation_map_cap_backward c
-  have huM : I.ribbonEvaluation.map u ≍ (η_ (I.obj c) (I.obj c)ᘁ) := by
-    dsimp only [u]
-    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      eqToHom_map]
-    erw [eqToHom_map]
-    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
-          (I.ribbonEvaluation_obj_forward_backward c)).1 hcup)
-  have hvM : I.ribbonEvaluation.map v ≍ (ε_ (I.obj c) (I.obj c)ᘁ) := by
-    dsimp only [v]
-    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      eqToHom_map]
-    erw [eqToHom_map]
-    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_backward_forward c)
-          (I.ribbonEvaluation_obj_nil)).1 hcap)
   let : ExactPairing (I.ribbonEvaluation.obj (DualitySignature.FreeRigid.of c :
     S.toDualitySignature.FreeRigid))
       (I.ribbonEvaluation.obj ((DualitySignature.FreeRigid.of c :
         S.toDualitySignature.FreeRigid)ᘁ)) :=
     inferInstanceAs (ExactPairing (I.obj c) (I.obj c)ᘁ)
-  have hid := I.ribbonEvaluation_map_snake_eq_id X D u v huM hvM
-  have hn : I.ribbonEvaluation.map (S.snakeForward c) =
-      𝟙 (I.ribbonEvaluation.obj (⟨S.wordObject [RibbonPort.forward c]⟩ :
-        S.toDualitySignature.FreeRigid)) := by
-    rw [S.snakeForward_def]
-    simp only [RibbonPort.flip_forward]
-    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      eqToHom_map, hid]
-    let e := congrArg I.ribbonEvaluation.obj (S.mk_wordObject_forward c)
-    exact eq_of_heq
-      (((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
-        ((eqToHom_heq_id_cod _ _ e).symm.trans (eqToHom_heq_id_dom _ _ e)))
-  exact hn
+  rw [S.snakeForward_def]
+  simpa only [RibbonPort.flip_forward, RibbonPort.flip_backward] using
+    I.ribbonEvaluation_map_transported_snake_eq_id (RibbonPort.forward c) X D
+      (S.mk_wordObject_forward c)
+      (S.mk_wordObject_forward_backward c)
+      (S.mk_wordObject_backward_forward c)
+      (by exact
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
+          (I.ribbonEvaluation_obj_forward_backward c)).1
+          (I.ribbonEvaluation_map_cup_forward c)))
+      (by exact
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_backward_forward c)
+          (I.ribbonEvaluation_obj_nil)).1
+          (I.ribbonEvaluation_map_cap_backward c)))
 
 /-- The backward snake evaluates to the identity by the actual pivotal exact pairing. -/
--- The target boundary is the chosen right dual; no double dual is identified by definition.
 @[simp] theorem ribbonEvaluation_map_snakeBackward (I : S.couponSignature.Interpretation C) (c :
   S.Color) :
     I.ribbonEvaluation.map (S.snakeBackward c) =
@@ -780,49 +783,25 @@ private theorem ribbonEvaluation_map_snake_eq_id (I : S.couponSignature.Interpre
         S.toDualitySignature.FreeRigid)) := by
   let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
   let D : S.toDualitySignature.FreeRigid := Xᘁ
-  let u : 𝟙_ S.toDualitySignature.FreeRigid ⟶ D ⊗ X :=
-    eqToHom S.mk_wordObject_nil.symm ≫ S.cup (RibbonPort.backward c) ≫
-      eqToHom (S.mk_wordObject_backward_forward c)
-  let v : X ⊗ D ⟶ 𝟙_ S.toDualitySignature.FreeRigid :=
-    eqToHom (S.mk_wordObject_forward_backward c).symm ≫ S.cap (RibbonPort.forward c) ≫
-      eqToHom S.mk_wordObject_nil
-  have hcup := I.ribbonEvaluation_map_cup_backward c
-  have hcap := I.ribbonEvaluation_map_cap_forward c
-  have huM : I.ribbonEvaluation.map u ≍ (@coevaluation C _ _ (I.obj c)ᘁ (I.obj c)
-    (pivotalExactPairing (I.obj c))) := by
-    dsimp only [u]
-    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      eqToHom_map]
-    erw [eqToHom_map]
-    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
-          (I.ribbonEvaluation_obj_backward_forward c)).1 hcup)
-  have hvM : I.ribbonEvaluation.map v ≍ (@ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
-    (pivotalExactPairing (I.obj c))) := by
-    dsimp only [v]
-    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      eqToHom_map]
-    erw [eqToHom_map]
-    exact ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
-        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_forward_backward c)
-          (I.ribbonEvaluation_obj_nil)).1 hcap)
   let : ExactPairing (I.ribbonEvaluation.obj ((DualitySignature.FreeRigid.of c :
     S.toDualitySignature.FreeRigid)ᘁ))
       (I.ribbonEvaluation.obj (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)) :=
     pivotalExactPairing (I.obj c)
-  have hid := I.ribbonEvaluation_map_snake_eq_id D X u v huM hvM
-  have hn : I.ribbonEvaluation.map (S.snakeBackward c) =
-      𝟙 (I.ribbonEvaluation.obj (⟨S.wordObject [RibbonPort.backward c]⟩ :
-        S.toDualitySignature.FreeRigid)) := by
-    rw [S.snakeBackward_def]
-    simp only [RibbonPort.flip_backward]
-    erw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.map_comp,
-      eqToHom_map, hid]
-    let e := congrArg I.ribbonEvaluation.obj (S.mk_wordObject_backward c)
-    exact eq_of_heq
-      (((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).trans
-        ((eqToHom_heq_id_cod _ _ e).symm.trans (eqToHom_heq_id_dom _ _ e)))
-  exact hn
+  rw [S.snakeBackward_def]
+  simpa only [RibbonPort.flip_forward, RibbonPort.flip_backward] using
+    I.ribbonEvaluation_map_transported_snake_eq_id (RibbonPort.backward c) D X
+      (S.mk_wordObject_backward c)
+      (S.mk_wordObject_backward_forward c)
+      (S.mk_wordObject_forward_backward c)
+      (by exact
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_nil)
+          (I.ribbonEvaluation_obj_backward_forward c)).1
+          (I.ribbonEvaluation_map_cup_backward c)))
+      (by exact
+        ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_forward_backward c)
+          (I.ribbonEvaluation_obj_nil)).1
+          (I.ribbonEvaluation_map_cap_forward c)))
+
 
 /-- The actual interpreter maps juxtaposition through its complete word-boundary comparisons. -/
 theorem ribbonEvaluation_map_tensor (I : S.couponSignature.Interpretation C)
