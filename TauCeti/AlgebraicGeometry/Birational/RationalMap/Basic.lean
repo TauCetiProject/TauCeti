@@ -40,8 +40,6 @@ definition, and a rational map defined everywhere is the rational map of a morph
   `S`-rational map.
 * `AlgebraicGeometry.Scheme.Hom.domain_toRationalMap`: the rational map of a morphism is defined
   everywhere.
-* `AlgebraicGeometry.Scheme.Hom.homOfLE_toPartialMap_hom`: the partial map of a morphism `a`,
-  restricted to an open `U`, is `a` on `U`.
 * `AlgebraicGeometry.Scheme.PartialMap.hom_eq_homOfLE_comp_toPartialMap` and
   `AlgebraicGeometry.Scheme.RationalMap.representative_hom_eq`: for a reduced source and a
   separated target, any partial map representing a rational map, in particular its
@@ -104,15 +102,6 @@ theorem Hom.domain_toRationalMap (g : X ⟶ Y) : g.toRationalMap.domain = ⊤ :=
 /-- The domain of the representative `RationalMap.toPartialMap` is the domain of definition. -/
 theorem RationalMap.toPartialMap_domain [IsReduced X] [Y.IsSeparated] (f : X ⤏ Y) :
     f.toPartialMap.domain = f.domain := (rfl)
-
-/-- The restriction of the partial map of a morphism `a : X ⟶ Y` to an open `U` is the restriction
-of `a` to `U`. -/
-@[reassoc]
-theorem Hom.homOfLE_toPartialMap_hom (a : X ⟶ Y) {U : X.Opens}
-    (h : U ≤ a.toPartialMap.domain) : X.homOfLE h ≫ a.toPartialMap.hom = U.ι ≫ a :=
-  -- `a.toPartialMap` has domain `⊤` and morphism `X.topIso.hom ≫ a` by definition, so this is
-  -- `homOfLE_ι` up to unfolding, applied as a term
-  X.homOfLE_ι_assoc h a
 
 /-- A partial map from a reduced scheme to a separated scheme is the restriction to its domain of
 `toPartialMap` of its rational map. -/

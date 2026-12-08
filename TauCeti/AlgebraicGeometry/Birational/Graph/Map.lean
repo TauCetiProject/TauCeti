@@ -87,9 +87,10 @@ private theorem ker_graphLift_le_ker_graphι_comp_map (h : f'.compHom b = a.toRa
   have hsnd : (graphLift f' ≫ m) ≫ pullback.snd _ _ = f'.representative.hom ≫ b := by simp [m]
   refine ker_graphLift_le_of_comp_eq f (X'.homOfLE hW'') _
     (X'.homOfLE hWF ≫ PartialMap.compDomainRestrict a.toPartialMap f.representative) ?_ ?_
-  · rw [hfst, Category.assoc, PartialMap.compDomainRestrict_ι, homOfLE_homOfLE_assoc,
-      Hom.homOfLE_toPartialMap_hom]
-    exact X'.homOfLE_ι_assoc hW'' a
+  · rw [hfst, Category.assoc, PartialMap.compDomainRestrict_ι, homOfLE_homOfLE_assoc]
+    -- `a.toPartialMap` has domain `⊤` and morphism `X'.topIso.hom ≫ a` by definition, so both
+    -- sides are `homOfLE_ι` up to unfolding, applied as terms
+    exact (X'.homOfLE_ι_assoc hW'' a).trans (X'.homOfLE_ι_assoc _ a).symm
   · rw [hsnd]
     -- `e` is this identity, read through the same definitional equality of domains
     exact e.trans (Category.assoc _ _ _).symm

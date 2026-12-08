@@ -93,7 +93,7 @@ theorem normalizationLift_compHom (f : X ⤏ X) [f.IsDominant] :
     f.normalizationLift.compHom (X.fromSpecStalk (genericPoint X)).fromNormalization =
       (X.fromSpecStalk (genericPoint X)).fromNormalization.toRationalMap.comp f := by
   rw [normalizationLift_def]
-  exact IsModification.compHom_symm_conj _ f
+  exact IsModification.symm_conj_compHom _ f
 
 /-- **Characterization of the lift to the normalization**: `f^ν` is the unique dominant rational
 self-map `g` of the normalization `ν : X^ν ⟶ X` with `ν ∘ g = f ∘ ν`. -/
