@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Ideal.Span
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 
 import TauCeti.Algebra.Ring.Frobenius.Lift
 import TauCeti.Algebra.Ring.GeomSum
@@ -20,8 +21,9 @@ For an element `q` of a semiring and a natural number `n`, the `q`-integer
 defined as a sum rather than as the quotient `(q ^ n - 1) / (q - 1)`, which is meaningless at
 `q = 1` and wherever `q - 1` is a zero divisor; the identity `[n]_q * (q - 1) = q ^ n - 1` holds in
 every ring (`TauCeti.QCrys.qInteger_mul_sub_one`), and `[n]_1 = n`
-(`TauCeti.QCrys.qInteger_one_left`). In every ring, a difference of powers of `q` factors
-as `q ^ m - q ^ k = (1 - q) · q ^ m · [k - m]_q` for `m ≤ k`
+(`TauCeti.QCrys.qInteger_one_left`). The `q`-factorial is the product of the `q`-integers
+`[1]_q ⋯ [n]_q` (`TauCeti.QCrys.qFactorial_eq_prod_range_qInteger`). In every ring, a
+difference of powers of `q` factors as `q ^ m - q ^ k = (1 - q) · q ^ m · [k - m]_q` for `m ≤ k`
 (`TauCeti.QCrys.pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger`).
 
 If a ring endomorphism `φ` sends `q` to `q ^ p`, as the Frobenius lift of the `q`-de Rham prism
@@ -77,6 +79,12 @@ theorem map_qInteger {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F) (q
   simp [qInteger]
 
 end Semiring
+
+/-- The `q`-factorial `TauCeti.qFactorial` is the product of the `q`-integers:
+`[n]_q! = [1]_q [2]_q ⋯ [n]_q`. -/
+theorem qFactorial_eq_prod_range_qInteger [CommSemiring R] (q : R) (n : ℕ) :
+    qFactorial q n = ∏ m ∈ range n, qInteger q (m + 1) := by
+  simp only [qFactorial_def, qInteger_eq_sum]
 
 /-- If a ring endomorphism `φ` satisfies `φ(q) = q ^ p`, then
 `[p]_q · φ([p]_q) ⋯ φ^(r - 1)([p]_q) = [p ^ r]_q`. -/

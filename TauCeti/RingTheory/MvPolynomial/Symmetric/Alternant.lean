@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Determinant.Basic
+import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
@@ -338,17 +340,14 @@ theorem aeval_pow_alternant {n : ℕ} {A : Type*} [CommRing A] [Algebra R A] (q 
     (α : ℕ → ℕ) :
     aeval (fun i : Fin n => q ^ (i : ℕ)) (alternant (Fin n) R fun j => α j) =
       ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, (q ^ α j - q ^ α i) := by
-  rw [alternant_def, AlgHom.map_det, ← Matrix.det_transpose]
-  have hmat : Matrix.transpose ((aeval fun i : Fin n => q ^ (i : ℕ)).mapMatrix
-      (Matrix.of fun i j : Fin n => (X i : MvPolynomial (Fin n) R) ^ α j)) =
-        Matrix.vandermonde fun j : Fin n => q ^ α j := by
+  rw [← aeval_map_algebraMap A, map_alternant, aeval_eq_eval, eval_alternant,
+    ← Matrix.det_transpose]
+  have hmat : Matrix.transpose (Matrix.of fun i j : Fin n => (q ^ (i : ℕ)) ^ α j) =
+      Matrix.vandermonde fun j : Fin n => q ^ α j := by
     ext i j
     simp [Matrix.vandermonde_apply, ← pow_mul, mul_comm]
   rw [hmat, Matrix.det_vandermonde,
-    ← Fin.prod_univ_eq_prod_range (fun i => ∏ j ∈ Ico (i + 1) n, (q ^ α j - q ^ α i))]
-  refine prod_congr rfl fun i _ => ?_
-  rw [Ico_add_one_left_eq_Ioo, ← Fin.map_valEmbedding_Ioi, prod_map]
-  simp only [Fin.valEmbedding_apply]
+    Fin.prod_prod_Ioi_eq_prod_range_prod_Ico n fun i j => q ^ α j - q ^ α i]
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

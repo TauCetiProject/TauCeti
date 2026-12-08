@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.HookLength.BetaNumbers
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # The hook-content formula
@@ -104,18 +105,12 @@ private theorem prod_betaNumber_sub_eq_weylDimensionNumerator (n : ℕ) (μ : Yo
     (∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n,
         ((μ.betaNumber n i : ℤ) - (μ.betaNumber n j : ℤ)))
       = weylDimensionNumerator (weightOfShape n μ) := by
-  rw [weylDimensionNumerator_eq_prod_prod,
-    ← Fin.prod_univ_eq_prod_range
-      (fun i => ∏ j ∈ Ico (i + 1) n,
-        ((μ.betaNumber n i : ℤ) - (μ.betaNumber n j : ℤ))) n]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  have hIco : Finset.Ico ((i : ℕ) + 1) n = Finset.Ioo (i : ℕ) n := by
-    ext j; simp only [Finset.mem_Ico, Finset.mem_Ioo]; omega
-  rw [hIco, ← Fin.map_valEmbedding_Ioi, Finset.prod_map]
-  refine Finset.prod_congr rfl fun j hj => ?_
+  rw [weylDimensionNumerator_eq_prod_prod, ← Fin.prod_prod_Ioi_eq_prod_range_prod_Ico n
+    fun i j => (μ.betaNumber n i : ℤ) - (μ.betaNumber n j : ℤ)]
+  refine Finset.prod_congr rfl fun i _ => Finset.prod_congr rfl fun j hj => ?_
   have hij : (i : ℕ) < (j : ℕ) := Fin.lt_def.mp (Finset.mem_Ioi.mp hj)
   have _ : μ.rowLen j ≤ μ.rowLen i := μ.rowLen_anti _ _ hij.le
-  simp only [Fin.valEmbedding_apply, YoungDiagram.betaNumber_def, weightOfShape_apply]
+  simp only [YoungDiagram.betaNumber_def, weightOfShape_apply]
   omega
 
 /-! ### The hook-content formula -/

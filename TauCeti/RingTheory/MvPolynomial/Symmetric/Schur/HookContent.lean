@@ -82,10 +82,9 @@ private theorem aeval_pow_alternant_eq_mul_prod_qInteger {R A : Type*} [CommRing
       (∏ i ∈ range n, ∏ _j ∈ Ico (i + 1) n, (1 - q)) *
         q ^ (∑ i ∈ range n, ∑ j ∈ Ico (i + 1) n, α j) *
           ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger q (α i - α j) := by
-  rw [aeval_pow_alternant, ← prod_pow_eq_pow_sum, ← prod_mul_distrib, ← prod_mul_distrib]
-  refine prod_congr rfl fun i _ => ?_
-  rw [← prod_pow_eq_pow_sum, ← prod_mul_distrib, ← prod_mul_distrib]
-  refine prod_congr rfl fun j hj => ?_
+  rw [aeval_pow_alternant]
+  simp only [← prod_pow_eq_pow_sum, ← prod_mul_distrib]
+  refine prod_congr rfl fun i _ => prod_congr rfl fun j hj => ?_
   obtain ⟨hij, hjn⟩ := mem_Ico.mp hj
   exact pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger q (hα i j (by omega) hjn)
 
@@ -103,6 +102,12 @@ private theorem sum_sum_betaNumber (μ : YoungDiagram) {n : ℕ} (hμ : μ.colLe
   rw [hcells, range_eq_Ico, sum_Ico_Ico_comm']
   exact sum_congr rfl fun j _ => by simp [sum_const]
 
+/-- The product `∏_{i<j<n} [νᵢ - νⱼ]_q` of the `q`-integers of the differences of the
+beta-numbers `νᵢ` of a diagram `ν`. -/
+private def prodQIntegerBetaNumberSub {A : Type*} [CommSemiring A] (q : A) (n : ℕ)
+    (ν : YoungDiagram) : A :=
+  ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger q (ν.betaNumber n i - ν.betaNumber n j)
+
 /-- **The bialternant formula at `xᵢ = qⁱ` in `ℤ[q]`**, after cancelling the factors `1 - q` and
 the powers of `q` that the two Vandermonde products share: for a diagram with at most `n` rows,
 `s_μ(1, q, …, q^{n-1}) ∏_{i<j<n} [δᵢ - δⱼ]_q = q^{n(μ)} ∏_{i<j<n} [βᵢ - βⱼ]_q`, with `β` the
@@ -110,17 +115,12 @@ beta-numbers of `μ` and `δ` those of the empty diagram. -/
 private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_betaNumber_sub (n : ℕ)
     (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n) :
     aeval (fun i : Fin n => (Polynomial.X : Polynomial ℤ) ^ (i : ℕ)) (diagramSchurPoly n ℤ μ) *
-        ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger Polynomial.X
-          ((⊥ : YoungDiagram).betaNumber n i - (⊥ : YoungDiagram).betaNumber n j) =
-      Polynomial.X ^ (∑ c ∈ μ.cells, c.1) *
-        ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger Polynomial.X
-          (μ.betaNumber n i - μ.betaNumber n j) := by
+        prodQIntegerBetaNumberSub Polynomial.X n ⊥ =
+      Polynomial.X ^ (∑ c ∈ μ.cells, c.1) * prodQIntegerBetaNumberSub Polynomial.X n μ := by
   set q : Polynomial ℤ := Polynomial.X
   set E : Polynomial ℤ := ∏ i ∈ range n, ∏ _j ∈ Ico (i + 1) n, (1 - q)
   set S : ℕ := ∑ i ∈ range n, ∑ j ∈ Ico (i + 1) n, (⊥ : YoungDiagram).betaNumber n j
-  -- the products of `q`-integers along the beta-numbers of a diagram `ν`
-  set D : YoungDiagram → Polynomial ℤ := fun ν =>
-    ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger q (ν.betaNumber n i - ν.betaNumber n j)
+  set D : YoungDiagram → Polynomial ℤ := prodQIntegerBetaNumberSub q n
   have hanti : ∀ ν : YoungDiagram, ∀ i j, i < j → j < n → ν.betaNumber n j ≤ ν.betaNumber n i :=
     fun ν _ _ hij hj => (ν.betaNumber_lt_betaNumber hij hj).le
   -- the bialternant formula `s_μ a_δ = a_β`, with `δ` the beta-numbers of the empty diagram
@@ -154,25 +154,23 @@ private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_int (n
       Polynomial.X ^ (∑ c ∈ μ.cells, c.1) *
         ∏ c ∈ μ.cells, qInteger Polynomial.X (n + c.2 - c.1) := by
   set q : Polynomial ℤ := Polynomial.X
-  -- the products of `q`-integers along the beta-numbers of a diagram `ν`
-  set D : YoungDiagram → Polynomial ℤ := fun ν =>
-    ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger q (ν.betaNumber n i - ν.betaNumber n j)
+  set D : YoungDiagram → Polynomial ℤ := prodQIntegerBetaNumberSub q n
   -- the products `∏_i [νᵢ]_q!` of the `q`-factorials of the beta-numbers of `ν`
   set F : YoungDiagram → Polynomial ℤ := fun ν =>
     ∏ i ∈ range n, qFactorial q (ν.betaNumber n i)
   set H := ∏ c ∈ μ.cells, qInteger q (μ.hookLength c)
   set C := ∏ c ∈ μ.cells, qInteger q (n + c.2 - c.1)
   have hsD := aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_betaNumber_sub n μ hμ
-  have hfac (k : ℕ) : qFactorial q k = ∏ m ∈ range k, qInteger q (m + 1) := by
-    simp only [qFactorial_def, qInteger_eq_sum]
   -- the hook identities for `μ` and for the empty diagram, and the content identity
   have hhook : H * D μ = F μ := by
-    simpa only [F, hfac] using μ.prod_apply_hookLength_mul_prod_apply_betaNumber_sub (qInteger q) hμ
+    simpa only [D, F, prodQIntegerBetaNumberSub, qFactorial_eq_prod_range_qInteger] using
+      μ.prod_apply_hookLength_mul_prod_apply_betaNumber_sub (qInteger q) hμ
   have hbot : D ⊥ = F ⊥ := by
-    simpa [D, F, hfac] using (⊥ : YoungDiagram).prod_apply_hookLength_mul_prod_apply_betaNumber_sub
-      (qInteger q) (r := n) (by simp)
+    simpa [D, F, prodQIntegerBetaNumberSub, qFactorial_eq_prod_range_qInteger] using
+      (⊥ : YoungDiagram).prod_apply_hookLength_mul_prod_apply_betaNumber_sub (qInteger q) (r := n)
+        (by simp)
   have hcontent : C * F ⊥ = F μ := by
-    simpa only [F, hfac, YoungDiagram.betaNumber_bot] using
+    simpa only [F, qFactorial_eq_prod_range_qInteger, YoungDiagram.betaNumber_bot] using
       μ.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber hμ (qInteger q)
   -- cancel the nonzero product `F ⊥ = ∏_i [δᵢ]_q!`, each factor being `1` at `q = 0`
   have hF : F ⊥ ≠ 0 := prod_ne_zero_iff.mpr fun _ _ h0 => by
