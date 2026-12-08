@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.Imag
 public import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Polygon.SupportLine
 import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.Covering
 import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # The convex Schwarz--Christoffel polygon mapping theorem

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import TauCeti.LinearAlgebra.Complex.Determinant
 public import TauCeti.LinearAlgebra.Complex.Finrank
 public import TauCeti.LinearAlgebra.Complex.Module
+public import TauCeti.LinearAlgebra.Complex.Realification
 public import TauCeti.LinearAlgebra.Orientation.Prod
 
 /-!
@@ -58,8 +59,6 @@ The real module structure of `E` is an ambient one compatible with the complex s
 * `Module.Basis.complexToReal`: the real basis `(b i, I • b i)` underlying a complex basis `b`.
 * `TauCeti.complexOrientation`: the canonical real orientation of a complex vector space, indexed
   by `Fin (2 * finrank ℂ E)`.
-* `TauCeti.complexToRealFamily v`: the real family `(v₀, I • v₀, v₁, I • v₁, …)` underlying a
-  family `v` of vectors of a complex vector space, which for a complex basis is its real basis.
 
 ## Main results
 
@@ -75,6 +74,8 @@ The real module structure of `E` is an ambient one compatible with the complex s
   conjugate-linear automorphism has the sign of `(-1) ^ n`.
 * `TauCeti.reindex_complexOrientation_complex`: on `ℂ`, the canonical orientation is
   `Complex.orientation`.
+* `Complex.map_equivRealProdLm_orientation`: the real coordinates `z ↦ (Re z, Im z)` carry
+  `Complex.orientation` to the standard orientation of `ℝ × ℝ`.
 * `TauCeti.prod_complexOrientation`: the product of the canonical orientations of `E` and `F` is
   the canonical orientation of `E × F`.
 * `TauCeti.map_prodComm_prod_complexOrientation`: exchanging the factors carries the product of
@@ -132,6 +133,16 @@ theorem complexToReal_reindex (b : Basis ι ℂ E) (e : ι ≃ ι') :
     (b.reindex e).complexToReal = b.complexToReal.reindex (e.prodCongr (Equiv.refl _)) :=
   eq_of_apply_eq fun ⟨i, k⟩ ↦ by simp
 
+/-- The real family underlying a complex basis is its real basis `b.complexToReal`, listed as
+`(b₀, I • b₀, b₁, I • b₁, …)`. -/
+theorem coe_complexToReal_reindex_complexRealIndexEquiv {n : ℕ}
+    (b : Basis (Fin n) ℂ E) :
+    ⇑(b.complexToReal.reindex (TauCeti.complexRealIndexEquiv n)) =
+      TauCeti.complexToRealFamily ⇑b := by
+  funext j
+  obtain ⟨⟨i, k⟩, rfl⟩ := (TauCeti.complexRealIndexEquiv n).surjective j
+  simp
+
 variable [Fintype ι] [DecidableEq ι]
 
 /-- The real determinant between the real bases underlying two complex bases is the squared
@@ -142,9 +153,9 @@ theorem det_complexToReal (b c : Basis ι ℂ E) :
   set f : E ≃ₗ[ℂ] E := b.equiv c (Equiv.refl ι)
   have hc : c = b.map f := by simp [f, map_equiv]
   have hcR : ⇑c.complexToReal = (f.restrictScalars ℝ : E →ₗ[ℝ] E) ∘ b.complexToReal := by
-    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_coe]
+    rw [hc, complexToReal_map, coe_map, LinearEquiv.coe_toLinearMap]
   have hcC : ⇑c = (f : E →ₗ[ℂ] E) ∘ b := by
-    rw [hc, coe_map, LinearEquiv.coe_coe]
+    rw [hc, coe_map, LinearEquiv.coe_toLinearMap]
   rw [hcR, hcC]
   simp only [det_comp, det_self, mul_one]
   exact LinearMap.det_restrictScalars_eq_normSq _
@@ -161,24 +172,6 @@ namespace TauCeti
 
 variable (E : Type*) [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalarTower ℝ ℂ E]
   [FiniteDimensional ℂ E]
-
-/-- The index equivalence `Fin n × Fin 2 ≃ Fin (2 * n)` sending `(i, k)` to `2 * i + k`. It orders
-the real basis `b.complexToReal` as `(b₀, I • b₀, b₁, I • b₁, …)`. -/
-def complexRealIndexEquiv (n : ℕ) : Fin n × Fin 2 ≃ Fin (2 * n) :=
-  finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2))
-
-/-- The position of `(i, k)` under `complexRealIndexEquiv` is `2 * i + k`. -/
-@[simp]
-theorem complexRealIndexEquiv_apply_val (n : ℕ) (i : Fin n) (k : Fin 2) :
-    (complexRealIndexEquiv n (i, k) : ℕ) = 2 * i + k := by
-  simp [complexRealIndexEquiv, Nat.add_comm]
-
-/-- Casting along an equality of real dimensions commutes with `complexRealIndexEquiv`. -/
-@[simp]
-theorem cast_complexRealIndexEquiv {m n : ℕ} (h : 2 * m = 2 * n) (i : Fin m) (k : Fin 2) :
-    Fin.cast h (complexRealIndexEquiv m (i, k)) =
-      complexRealIndexEquiv n (Fin.cast (by omega) i, k) :=
-  Fin.ext (by simp)
 
 /-- The canonical real orientation of a finite-dimensional complex vector space `E`: the
 orientation of the real basis `(b₀, I • b₀, b₁, I • b₁, …)` for any complex basis `b` of `E`
@@ -214,65 +207,6 @@ theorem complexOrientation_eq_reindex {m : ℕ} (c : Basis (Fin m) ℂ E) (h : m
   simp
 
 end Module.Basis
-
-namespace TauCeti
-
-/-! ### The real family underlying a complex family -/
-
-section Family
-
-variable {E F : Type*} [AddCommGroup E] [Module ℂ E] [AddCommGroup F] [Module ℂ F] {m n : ℕ}
-
-/-- The real family `(v₀, I • v₀, v₁, I • v₁, …)` underlying a family `v` of `n` vectors of a
-complex vector space, in the order of `TauCeti.complexRealIndexEquiv`. For a complex basis `b` it is
-the real basis `b.complexToReal` in that order
-(`Module.Basis.coe_complexToReal_reindex_complexRealIndexEquiv`). -/
-noncomputable def complexToRealFamily (v : Fin n → E) : Fin (2 * n) → E := fun j ↦
-  Complex.basisOneI ((complexRealIndexEquiv n).symm j).2 • v ((complexRealIndexEquiv n).symm j).1
-
-/-- The entry of `TauCeti.complexToRealFamily v` at position `2 * i + k` is `v i` for `k = 0` and
-`I • v i` for `k = 1`. -/
-@[simp]
-theorem complexToRealFamily_complexRealIndexEquiv (v : Fin n → E) (i : Fin n) (k : Fin 2) :
-    complexToRealFamily v (complexRealIndexEquiv n (i, k)) = Complex.basisOneI k • v i := by
-  simp [complexToRealFamily]
-
-/-- The real family underlying a complex basis is its real basis `b.complexToReal`, listed as
-`(b₀, I • b₀, b₁, I • b₁, …)`. -/
-theorem _root_.Module.Basis.coe_complexToReal_reindex_complexRealIndexEquiv [Module ℝ E]
-    [IsScalarTower ℝ ℂ E] (b : Basis (Fin n) ℂ E) :
-    ⇑(b.complexToReal.reindex (complexRealIndexEquiv n)) = complexToRealFamily ⇑b := by
-  funext j
-  obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv n).surjective j
-  simp
-
-/-- Taking the underlying real family commutes with complex-linear maps. -/
-theorem complexToRealFamily_comp (f : E →ₗ[ℂ] F) (v : Fin n → E) :
-    complexToRealFamily (f ∘ v) = f ∘ complexToRealFamily v := by
-  funext j
-  simp [complexToRealFamily]
-
-/-- The real family underlying an appended family is the appended real families, up to the
-identification `2 * m + 2 * n = 2 * (m + n)` of index types. -/
-theorem append_complexToRealFamily (u : Fin m → E) (v : Fin n → E) :
-    Fin.append (complexToRealFamily u) (complexToRealFamily v) =
-      complexToRealFamily (Fin.append u v) ∘ Fin.cast (by ring) := by
-  funext j
-  refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) j
-  · obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv m).surjective j
-    rw [Fin.append_left, Function.comp_apply,
-      show Fin.cast _ (Fin.castAdd (2 * n) (complexRealIndexEquiv m (i, k))) =
-        complexRealIndexEquiv (m + n) (Fin.castAdd n i, k) from Fin.ext (by simp)]
-    simp
-  · obtain ⟨⟨i, k⟩, rfl⟩ := (complexRealIndexEquiv n).surjective j
-    rw [Fin.append_right, Function.comp_apply,
-      show Fin.cast _ (Fin.natAdd (2 * m) (complexRealIndexEquiv n (i, k))) =
-        complexRealIndexEquiv (m + n) (Fin.natAdd m i, k) from Fin.ext (by simp; ring)]
-    simp
-
-end Family
-
-end TauCeti
 
 namespace LinearEquiv
 
@@ -375,6 +309,25 @@ theorem reindex_complexOrientation_complex :
   rw [Equiv.trans_apply, Basis.reindex_apply, Equiv.symm_apply_apply, Basis.reindex_apply,
     Equiv.symm_apply_apply, hk]
   simp [b]
+
+end TauCeti
+
+namespace Complex
+
+/-- The real coordinates `z ↦ (Re z, Im z)` carry the standard orientation of `ℂ`, given by the
+basis `(1, I)`, to the orientation of `ℝ × ℝ` given by its standard basis `((1, 0), (0, 1))`. -/
+@[simp]
+theorem map_equivRealProdLm_orientation :
+    Orientation.map (Fin 2) Complex.equivRealProdLm Complex.orientation =
+      (Basis.finTwoProd ℝ).orientation := by
+  rw [Complex.orientation, ← Basis.orientation_map]
+  congr 1
+  ext i : 1
+  fin_cases i <;> simp
+
+end Complex
+
+namespace TauCeti
 
 /-! ### Products -/
 

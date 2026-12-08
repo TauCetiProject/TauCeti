@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.Analysis.Normed.Module.Finite.Dual
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # Basic instances for the `p`-adic numbers
@@ -35,11 +35,13 @@ by `r` on a set is bounded by `r` on its `ℤ_[p]`-span
 
 For a `ℚ_[p]`-algebra `K`, the composite structure map
 `TauCeti.padicIntAlgebraMap p K : ℤ_[p] →+* K` is injective when `K` is nontrivial, and continuous
-when the structure map `ℚ_[p] → K` is. For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
+when the structure map `ℚ_[p] → K` is; in a nontrivial `K` the prime `p` is nonzero
+(`TauCeti.natCast_p_ne_zero`). For a seminormed `ℚ_[p]`-algebra `K`, it scales norms
 by `‖(1 : K)‖` (`TauCeti.norm_padicIntAlgebraMap_eq_mul_norm_one`) and is bounded
 (`TauCeti.exists_norm_padicIntAlgebraMap_le`), and when `‖1‖ ≤ 1`
 (including the zero seminorm) it maps `ℤ_[p]` into the closed unit ball of `K`; when `‖1‖ = 1` it
-is an isometry (`TauCeti.isometry_padicIntAlgebraMap`), the norm of a natural number in `K` is its
+is an isometry (`TauCeti.isometry_padicIntAlgebraMap`; `PadicInt.norm_algebraMap` for the structure
+map of a compatible `ℤ_[p]`-algebra), the norm of a natural number in `K` is its
 `p`-adic norm (`TauCeti.norm_natCast_eq_norm_padic`), so `p` itself has norm `p⁻¹`
 (`TauCeti.norm_natCast_p`) and satisfies `(1 : ℝ) < p` (`TauCeti.one_lt_natCast_p`), any element
 of `K` is carried into the closed unit ball by some power of `p`
@@ -161,6 +163,11 @@ theorem continuous_padicIntAlgebraMap [TopologicalSpace K] (h : Continuous (alge
   rw [padicIntAlgebraMap_def, RingHom.coe_comp]
   exact h.comp PadicInt.isEmbedding_coe_ringHom.continuous
 
+/-- In a nontrivial `ℚ_p`-algebra, the prime `p` is nonzero. -/
+theorem natCast_p_ne_zero [Nontrivial K] : (p : K) ≠ 0 := by
+  rw [← map_natCast (algebraMap ℚ_[p] K)]
+  exact (map_ne_zero _).mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+
 end Algebra
 
 section NormedAlgebra
@@ -176,6 +183,14 @@ theorem norm_padicIntAlgebraMap_eq_mul_norm_one (a : ℤ_[p]) :
 theorem norm_padicIntAlgebraMap [NormOneClass K] (a : ℤ_[p]) :
     ‖padicIntAlgebraMap p K a‖ = ‖a‖ := by
   rw [norm_padicIntAlgebraMap_eq_mul_norm_one, norm_one, mul_one]
+
+/-- In a seminormed `ℚ_p`-algebra with `‖1‖ = 1`, the structure map `ℤ_p → K` of a compatible
+`ℤ_p`-algebra structure preserves norms. -/
+@[simp]
+theorem _root_.PadicInt.norm_algebraMap [NormOneClass K] [Algebra ℤ_[p] K]
+    [IsScalarTower ℤ_[p] ℚ_[p] K] (a : ℤ_[p]) : ‖algebraMap ℤ_[p] K a‖ = ‖a‖ := by
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] K, PadicInt.algebraMap_apply,
+    ← padicIntAlgebraMap_apply, norm_padicIntAlgebraMap]
 
 /-- In a seminormed `ℚ_p`-algebra, the structure map `ℤ_p → K` is bounded:
 `‖padicIntAlgebraMap p K a‖ ≤ ‖(1 : K)‖ * ‖a‖`. -/

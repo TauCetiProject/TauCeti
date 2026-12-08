@@ -135,9 +135,9 @@ structure IsPathInterpolation (ρ : X × X → C(I, X)) (U : Set (X × X)) : Pro
 /-- **Segments interpolate** between all pairs of points of a real topological vector space. -/
 theorem isPathInterpolation_segment {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
     [ContinuousAdd E] [ContinuousSMul ℝ E] :
-    IsPathInterpolation (fun p : E × E ↦ (Path.segment p.1 p.2 : C(I, E))) univ where
+    IsPathInterpolation (fun p : E × E ↦ (Path.segment p.1 p.2).toContinuousMap) univ where
   continuousOn := (ContinuousMap.continuous_of_continuous_uncurry _ (by
-    simp only [Function.uncurry_def, ContinuousMap.coe_mk, Path.segment_apply,
+    simp only [Function.uncurry_def, Path.coe_toContinuousMap, Path.segment_apply,
       AffineMap.lineMap_apply_module]
     fun_prop)).continuousOn
   apply_zero p _ := (Path.segment p.1 p.2).source

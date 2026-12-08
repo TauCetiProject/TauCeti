@@ -101,6 +101,14 @@ namespace DegreeZero
 @[simp] theorem val_comp {X Y Z : G.DegreeZero} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).val = f.val ≫ g.val := (rfl)
 
+/-- Degree-zero addition is the original addition. -/
+@[simp] theorem val_add {X Y : G.DegreeZero} (f g : X ⟶ Y) :
+    (f + g).val = f.val + g.val := (rfl)
+
+/-- Degree-zero scalar multiplication is the original scalar multiplication. -/
+@[simp] theorem val_smul {X Y : G.DegreeZero} (r : k) (f : X ⟶ Y) :
+    (r • f).val = r • f.val := (rfl)
+
 end DegreeZero
 
 /-- Selecting degree zero includes faithfully into the category of all morphisms. -/

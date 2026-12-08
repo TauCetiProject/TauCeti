@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
 public import TauCeti.NumberTheory.FrobeniusRiesz.SmallPrimeSplitting
 import TauCeti.Data.ZMod.OrderOf
-import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.FrobeniusRiesz.AuxiliaryPrimeSplitting
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Quadratic.Galois
@@ -53,22 +52,17 @@ theorem exists_quadraticSubfield_dyadicHost {N n : ℕ} [NeZero N] {L : Type*} [
   obtain ⟨r, -, hr⟩ := exists_mem_sq_eq_of_isPrimeDiscriminant (NeZero.pos N)
     (IsCyclotomicExtension.zeta_spec N ℚ L) (mem_adjoin_simple_self ℚ _) hD
     (by simpa using hQ p)
-  refine ⟨ℚ⟮r⟯, adjoin_simple_le_iff.2 ?_, ?_, ?_⟩
-  · apply (mem_dyadicHost_iff M Q h₂ hQ).2
-    intro u hu
-    let : Fact p.val.Prime := ⟨hp⟩
-    have hfix := (mem_fixingSubgroup_adjoin_sqrt_oddPrimeDiscriminant_iff hodd (hQ p) hr
-      ((galEquivZMod N L).symm u)).2 (by simpa only [MulEquiv.apply_symm_apply] using
-        ((mem_dyadicHostSubgroup_iff M Q h₂ hQ u).mp hu).2.2 p)
-    rw [IntermediateField.mem_fixingSubgroup_iff] at hfix
-    exact hfix r (mem_adjoin_simple_self ℚ r)
-  · apply TauCeti.IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare
-      (a := -(p.val : ℚ))
-    · simpa [oddPrimeDiscriminant_of_mod_four_eq_three hp₄] using hr
-    · exact not_isSquare_of_neg (neg_neg_of_pos (by exact_mod_cast hp.pos))
-  · rw [← oddPrimeDiscriminant_of_mod_four_eq_three hp₄]
-    exact discr_adjoin_singleton_eq_primeDiscriminant hD
-      (by simpa [primeDiscriminantRadicand_oddPrimeDiscriminant hodd] using hr)
+  refine ⟨ℚ⟮r⟯, adjoin_simple_le_iff.2 ?_,
+    finrank_adjoin_singleton_eq_two_and_discr_eq_neg hp hp₄
+      (by simpa [oddPrimeDiscriminant_of_mod_four_eq_three hp₄] using hr)⟩
+  apply (mem_dyadicHost_iff M Q h₂ hQ).2
+  intro u hu
+  let : Fact p.val.Prime := ⟨hp⟩
+  have hfix := (mem_fixingSubgroup_adjoin_sqrt_oddPrimeDiscriminant_iff hodd (hQ p) hr
+    ((galEquivZMod N L).symm u)).2 (by simpa only [MulEquiv.apply_symm_apply] using
+      ((mem_dyadicHostSubgroup_iff M Q h₂ hQ u).mp hu).2.2 p)
+  rw [IntermediateField.mem_fixingSubgroup_iff] at hfix
+  exact hfix r (mem_adjoin_simple_self ℚ r)
 
 /-- A dyadic host with an auxiliary prime is CM: it is a subfield of a cyclotomic CM field
 and contains an imaginary quadratic field. -/

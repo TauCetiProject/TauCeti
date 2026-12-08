@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.IntervalChart
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.PreAdicSpace
-public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
+public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.LocallyTate
 public import TauCeti.Analysis.SpecialFunctions.Pow.NNRat
 
 /-!
@@ -59,6 +59,9 @@ sheaf (`isSheaf_spaYPresheaf`).
   is a sheaf.
 * `TauCeti.FarguesFontaine.isLocallyAffinoid_spaXPreAdicSpace`: `𝒳` is locally affinoid.
 * `TauCeti.FarguesFontaine.isAdic_spaXPreAdicSpace`: `𝒳` is an adic space.
+* `TauCeti.FarguesFontaine.isAnalytic_spaYAdicSpace` and
+  `TauCeti.FarguesFontaine.isAnalytic_spaXAdicSpace`: `𝒴` and `𝒳` are analytic when `𝒪_𝒴` is a
+  sheaf, by the pointwise criterion on `𝒴` and the wandering-open cover of `𝒳`.
 * `TauCeti.FarguesFontaine.isColimitQuotientAdicCofork`: `𝒳` is the coequalizer of the identity
   and Frobenius on `𝒴` in `(Adic)`.
 
@@ -138,6 +141,19 @@ theorem spaYAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaYAdicSpace P hI h).obj = spaYPreAdicSpace P hI :=
   (rfl)
 
+variable {P} in
+/-- The adic space `𝒴` is analytic whenever `𝒪_𝒴` is a sheaf. -/
+theorem isAnalytic_spaYAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
+    (spaYAdicSpace P hI h).IsAnalytic := by
+  rw [AdicSpace.isAnalytic_iff_analyticPoints_eq_univ, spaYAdicSpace_obj, Set.eq_univ_iff_forall]
+  intro y
+  have hy : spaYInclusion p ϖ y ∈ (spaPreAdicSpace P hI).analyticPoints := by
+    rw [analyticPoints_presentationLimitPreAdicSpace]
+    exact Set.mem_preimage.mpr ((spaYInclusion_apply_val ϖ y).symm ▸
+      spaY_subset_spaAnalytic hI y.property)
+  exact PreAdicSpace.preimage_analyticPoints_subset
+    ((spaPreAdicSpace P hI).ofRestrict (isOpenEmbedding_spaYInclusion p ϖ)) hy
+
 /-! ### Sheafiness of `𝒪_𝒴` -/
 
 section IntervalRing
@@ -157,22 +173,16 @@ sheafy on each window (`isSheafy_spaYPreAdicSpace_restrict`), and hence a sheaf
 (`isSheaf_spaYPresheaf_of_isSheafy_restrict`). -/
 theorem isSheaf_spaYPresheaf (hv : v.Integers R) (hϖ : ϖ ≠ 0) (hϖ' : v (algebraMap R K ϖ) < 1) :
     (spaYPresheaf P ϖ).IsSheaf := by
-  have hϖ₀ : 0 < v (algebraMap R K ϖ) :=
-    pos_iff_ne_zero.mpr ((map_ne_zero v).mpr ((map_ne_zero_iff _ hv.hom_inj).mpr hϖ))
   -- the radius of `κ = q` is `v(ϖ) ^ (1 / q)`, which lies in `(0, 1)` for `q ≠ 0`
   have hρ {q : ℚ≥0} (hq : q ≠ 0) : v (algebraMap R K ϖ) ^ ((q : ℝ)⁻¹) ∈ Set.Ioo 0 1 :=
-    ⟨NNReal.rpow_pos hϖ₀,
-      NNReal.rpow_lt_one hϖ' (inv_pos.mpr (NNRat.cast_pos.mpr (pos_iff_ne_zero.mpr hq)))⟩
+    NNReal.rpow_inv_nnratCast_mem_Ioo ⟨hv.valuation_pos_iff_ne_zero.mpr hϖ, hϖ'⟩ hq
   have hp : (p : ℚ≥0) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
   refine isSheaf_spaYPresheaf_of_isSheafy_restrict P hI fun n ↦ ?_
   have hq : (p : ℚ≥0) ^ (-(n : ℤ)) ≠ 0 := zpow_ne_zero _ hp
   have hq' : (p : ℚ≥0) ^ (n : ℤ) ≠ 0 := zpow_ne_zero _ hp
-  have h₁₂ : v (algebraMap R K ϖ) ^ (((p : ℚ≥0) ^ (-(n : ℤ)) : ℚ≥0) : ℝ)⁻¹ ≤
-      v (algebraMap R K ϖ) ^ (((p : ℚ≥0) ^ (n : ℤ) : ℚ≥0) : ℝ)⁻¹ := by
-    refine NNReal.rpow_le_rpow_of_exponent_ge hϖ₀ hϖ'.le (inv_anti₀ ?_ ?_)
-    · exact NNRat.cast_pos.mpr (pos_iff_ne_zero.mpr hq)
-    · have h1 : (1 : ℚ≥0) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
-      exact_mod_cast (zpow_le_zpow_right₀ h1 (by omega : -(n : ℤ) ≤ n))
+  have h1 : (1 : ℚ≥0) ≤ p := by exact_mod_cast (Fact.out : p.Prime).one_lt.le
+  have h₁₂ := NNReal.rpow_inv_nnratCast_le_rpow_inv_nnratCast hϖ'.le hq
+    (zpow_le_zpow_right₀ h1 (by omega : -(n : ℤ) ≤ n))
   exact isSheafy_spaYPreAdicSpace_restrict hv hϖ hϖ' (hρ hq) (hρ hq') _
     (NNReal.rpow_inv_nnratCast_pow_num _ hq) (NNReal.rpow_inv_nnratCast_pow_num _ hq') h₁₂
     fun x ↦ (mem_spaYWindow_iff hI).mp x.property
@@ -188,24 +198,16 @@ open affinoid subspace of `𝒴` contained in a wandering open, and that image i
 subspace of `𝒳`, since the chart on a wandering open is an open immersion. -/
 theorem isLocallyAffinoid_spaXPreAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
     PreAdicSpace.isLocallyAffinoid (spaXPreAdicSpace P hI h) := by
-  intro x
-  obtain ⟨y, rfl⟩ := (isOpenQuotientMap_quotientMap hI).surjective x
-  obtain ⟨V, hV, hy⟩ := exists_wandering_open_mem hI y
-  let f := (spaYPreAdicSpace P hI).ofRestrict V.isOpenEmbedding ≫ quotientPreAdicHom P hI h
-  -- on points the projection is `quotientMap`: the base of `quotientPresheafedHom` is the
-  -- abbreviation `quotientTopHom`, the bundled `quotientMap`
-  have hq : (quotientPreAdicHom P hI h).toHom.base y = quotientMap hI y := by
-    rw [quotientPreAdicHom_toHom]
-    rfl
-  have : PreAdicSpace.IsOpenImmersion f := isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h hV
-  -- an open affinoid neighbourhood of `y` in `V`, read in the restriction of `𝒳` along the chart
-  obtain ⟨W, hW, hyW⟩ := ObjectProperty.prop_of_iso PreAdicSpace.isLocallyAffinoid
-    (PreAdicSpace.IsOpenImmersion.isoRestrict f)
-    (PreAdicSpace.isLocallyAffinoid_restrict V.isOpenEmbedding
-      (isLocallyAffinoid_spaYPreAdicSpace P hI)) ⟨y, hy⟩
-  exact ⟨_, (PreAdicSpace.mem_propOpens_restrict_iff _ f.isOpenEmbedding PreAdicSpace.isAffinoid
-    W).mp hW,
-    ⟨y, hy⟩, hyW, hq⟩
+  choose V y himm hbase using exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h
+  let U (x : spaXPreAdicSpace P hI h) :=
+    (spaYPreAdicSpace P hI).restrict (V x).isOpenEmbedding
+  let f (x : spaXPreAdicSpace P hI h) : U x ⟶ spaXPreAdicSpace P hI h :=
+    (spaYPreAdicSpace P hI).ofRestrict (V x).isOpenEmbedding ≫ quotientPreAdicHom P hI h
+  let (x : spaXPreAdicSpace P hI h) : PreAdicSpace.IsOpenImmersion (f x) := himm x
+  exact PreAdicSpace.isLocallyAffinoid_of_jointly_surjective f
+    (fun x ↦ PreAdicSpace.isLocallyAffinoid_restrict (V x).isOpenEmbedding
+      (isLocallyAffinoid_spaYPreAdicSpace P hI))
+    (fun x ↦ ⟨x, y x, hbase x⟩)
 
 /-- **`𝒳 = 𝒴 / φ^ℤ` is an adic space** when `𝒪_𝒴` is a sheaf: it is sheafy
 (`isSheafy_spaXPreAdicSpace`) and locally affinoid (`isLocallyAffinoid_spaXPreAdicSpace`). -/
@@ -231,6 +233,23 @@ end SpaXAdicDef
 theorem spaXAdicSpace_obj (h : (spaYPresheaf P ϖ).IsSheaf) :
     (spaXAdicSpace P hI h).obj = spaXPreAdicSpace P hI h :=
   (rfl)
+
+/-- The quotient `𝒳` is analytic when `𝒪_𝒴` is a sheaf and `R` is perfect of characteristic `p`. -/
+theorem isAnalytic_spaXAdicSpace (h : (spaYPresheaf P ϖ).IsSheaf) :
+    (spaXAdicSpace P hI h).IsAnalytic := by
+  classical
+  choose V y himm hbase using exists_isOpenImmersion_ofRestrict_comp_quotientPreAdicHom h
+  let U (x : spaXPreAdicSpace P hI h) := (spaYAdicSpace P hI h).restrict (V x)
+  let f (x : spaXPreAdicSpace P hI h) : U x ⟶ spaXAdicSpace P hI h :=
+    ObjectProperty.homMk
+      ((spaYPreAdicSpace P hI).ofRestrict (V x).isOpenEmbedding ≫ quotientPreAdicHom P hI h)
+  let (x : spaXPreAdicSpace P hI h) : PreAdicSpace.IsOpenImmersion (f x).hom := himm x
+  exact AdicSpace.IsAnalytic.of_jointly_surjective f
+    (fun x ↦ by
+      let W : TopologicalSpace.Opens (spaYAdicSpace P hI h).obj := V x
+      exact AdicSpace.IsAnalytic.of_isOpenImmersion
+        ((spaYAdicSpace P hI h).ofRestrict W) (isAnalytic_spaYAdicSpace hI h))
+    (fun x ↦ ⟨x, y x, hbase x⟩)
 
 variable (P hI) in
 /-- **Witt Frobenius as an endomorphism of the adic space `𝒴`**: the morphism of pre-adic spaces

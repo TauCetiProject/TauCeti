@@ -45,6 +45,8 @@ the set closed, `TauCeti.w1p0Submodule_subset_of_isClosed` finishes.
 The estimate is stated for an arbitrary target exponent `q` and constant `C` in
 `TauCeti.W1p.eLpNorm_value_le_of_forall_testFunction`, so that any Gagliardo--Nirenberg--Sobolev
 variant proved for test functions transfers to `W^{1,p}_0(Ω)` by supplying it as a hypothesis.
+Interpolation inequalities `‖u‖_q ≤ C ‖u‖_p ^ a ‖∇u‖_p ^ b` transfer in the same way
+(`TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction`).
 
 ## The boundary condition is load-bearing
 
@@ -58,7 +60,8 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   `TauCeti.W1p.integral_value_sq_le_of_eLpNorm_le`: exponent and support estimates used with a
   Sobolev inequality.
 * `TauCeti.toReal_inv_add_inv_eq_inv`: the exponent relation `1/p⋆ + 1/n = 1/p` of `W^{1,p}`
-  read in `ℝ`. The relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`), `n ≥ 2`
+  read in `ℝ`, with converse `TauCeti.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv`. The
+  relation forces `n ≠ 0` (`TauCeti.ne_zero_of_inv_add_inv_eq_inv`), `n ≥ 2`
   when `p ≥ 1` and `p⋆` is finite (`TauCeti.two_le_of_inv_add_inv_eq_inv`) and `p ≠ ∞`
   (`TauCeti.ne_top_of_inv_add_inv_eq_inv`), and
   multiplying by `n` gives `n/p⋆ + 1 = n/p`
@@ -71,8 +74,13 @@ is exactly what rules this out, and it is carried as an explicit hypothesis thro
   (`TauCeti.exists_holderConjugate_sub_one_mul_eq`). Conversely, every `p < n` has a finite
   Sobolev conjugate (`TauCeti.exists_inv_add_inv_eq_inv_of_lt`).
 
-* `TauCeti.W1p.eLpNorm_value_le_of_forall_testFunction`: the transfer principle, from an
-  estimate on test functions to the same estimate on `W^{1,p}_0(Ω)`.
+* `TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction`: the transfer
+  principle, from an interpolation inequality on test functions to the same inequality on
+  `W^{1,p}_0(Ω)`, and `TauCeti.W1p.eLpNorm_value_le_of_forall_testFunction`, its case of an
+  estimate by the gradient alone.
+* `TauCeti.W1p0.toLpL`: the inclusion `W^{1,p}_0(Ω) →L[ℝ] L^r(Ω)` defined by an estimate
+  `‖u‖_r ≤ C ‖u‖_{W^{1,p}}`, identified with the function itself by `TauCeti.W1p0.coeFn_toLpL` and
+  bounded by `C` in `TauCeti.W1p0.norm_toLpL_le`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_enorm_gradient`: the Gagliardo--Nirenberg--Sobolev
   inequality on `W^{1,p}_0(Ω)` at the critical exponent `p⋆`.
 * `TauCeti.norm_testFunctionLp_le_mul_norm_gradientTestFunctionLp`: the same inequality between
@@ -204,36 +212,30 @@ theorem W1p.integral_value_sq_le_of_eLpNorm_le {q : ℝ≥0∞} (hq : 2 ≤ q) {
 
 /-! ### Transferring an estimate from test functions to `W^{1,p}_0(Ω)` -/
 
-/-- The jets whose value has `L^q` norm at most `C` times the `Lᵖ` norm of their gradient form a
-**closed** set, for any exponent `q` and constant `C`.
+/-- The jets whose value has `L^q` norm at most a continuous function `Φ` of the jet, for instance
+a product of powers of `‖u‖_p` and `‖∇u‖_p`, form a **closed** set, for any exponent `q`.
 
 Unlike the equal-exponent case, `u ↦ ‖u‖_q` is not continuous on `W^{1,p}(Ω)` when `q ≠ p`, so
 this is not a matter of composing continuous maps. It is instead the lower semicontinuity of
 `‖·‖_q`: convergence in `W^{1,p}(Ω)` forces convergence in measure of the values, an
 almost-everywhere convergent subsequence, and then Fatou's lemma. -/
-theorem W1p.isClosed_setOf_eLpNorm_value_le (q : ENNReal) (C : ℝ≥0) :
+theorem W1p.isClosed_setOf_eLpNorm_value_le (q : ENNReal) {Φ : W1p mu Omega p → ℝ≥0∞}
+    (hΦ : Continuous Φ) :
     IsClosed {u : W1p mu Omega p |
-      eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤ C * ‖W1p.gradient u‖ₑ} := by
+      eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤ Φ u} := by
   refine IsSeqClosed.isClosed fun v u hv hvu => ?_
   have hvalue : Tendsto (fun k => W1p.value (v k)) atTop (𝓝 (W1p.value u)) := by
-    simpa only [W1p.valueL_apply, Function.comp_def] using
-      ((map_continuous (W1p.valueL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
-  have hgradient : Tendsto (fun k => W1p.gradient (v k)) atTop (𝓝 (W1p.gradient u)) := by
-    simpa only [W1p.gradientL_apply, Function.comp_def] using
-      ((map_continuous (W1p.gradientL (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
-  have hbound : Tendsto (fun k => (C : ℝ≥0∞) * ‖W1p.gradient (v k)‖ₑ) atTop
-      (𝓝 ((C : ℝ≥0∞) * ‖W1p.gradient u‖ₑ)) :=
-    ENNReal.Tendsto.const_mul ((continuous_eNorm.tendsto _).comp hgradient)
-      (Or.inr ENNReal.coe_ne_top)
+    simpa only [Function.comp_def] using
+      ((map_continuous (W1p.value (mu := mu) (Omega := Omega) (p := p))).tendsto u).comp hvu
   obtain ⟨ns, hns, hae⟩ :=
     (tendstoInMeasure_of_tendsto_Lp hvalue).exists_seq_tendsto_ae
   calc eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega)
       ≤ atTop.liminf fun i => eLpNorm (W1p.value (v (ns i)) : E → ℝ) q (mu.restrict Omega) :=
         Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ => Lp.aestronglyMeasurable _) _
           (Lp.aestronglyMeasurable _) hae
-    _ ≤ atTop.liminf fun i => (C : ℝ≥0∞) * ‖W1p.gradient (v (ns i))‖ₑ :=
+    _ ≤ atTop.liminf fun i => Φ (v (ns i)) :=
         liminf_le_liminf (.of_forall fun i => hv (ns i))
-    _ = (C : ℝ≥0∞) * ‖W1p.gradient u‖ₑ := (hbound.comp hns.tendsto_atTop).liminf_eq
+    _ = Φ u := (((hΦ.tendsto u).comp hvu).comp hns.tendsto_atTop).liminf_eq
 
 end AnyDimension
 
@@ -243,29 +245,55 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ENNReal} [Fact (1 ≤ p)]
 
-/-- **Transfer of a Sobolev estimate to `W^{1,p}_0(Ω)`.** If every test function on `Ω` satisfies
-`‖φ‖_q ≤ C ‖Dφ‖_p`, then so does every `u ∈ W^{1,p}_0(Ω)`.
+/-- **Transfer of an interpolation inequality to `W^{1,p}_0(Ω)`.** If every test function on `Ω`
+satisfies `‖φ‖_q ≤ C ‖φ‖_p ^ a ‖Dφ‖_p ^ b`, where `a, b ≥ 0`, then so does every
+`u ∈ W^{1,p}_0(Ω)`.
 
 Only the closedness of the estimate is used, so the hypothesis may be any
 Gagliardo--Nirenberg--Sobolev variant available for test functions; the target exponent `q` is
-unrelated to `p`. Both norms in the hypothesis are taken with respect to the ambient measure,
+unrelated to `p`. The norms in the hypothesis are taken with respect to the ambient measure,
 which is harmless for a test function because it vanishes outside `Ω`. -/
-theorem W1p.eLpNorm_value_le_of_forall_testFunction {q : ENNReal} {C : ℝ≥0}
-    (h : ∀ phi : 𝓓(Omega, ℝ),
-      eLpNorm (phi : E → ℝ) q mu ≤ C * eLpNorm (fderiv ℝ (phi : E → ℝ)) p mu)
+theorem W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction {q : ENNReal} {C : ℝ≥0}
+    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+    (h : ∀ phi : 𝓓(Omega, ℝ), eLpNorm (phi : E → ℝ) q mu ≤
+      C * eLpNorm (phi : E → ℝ) p mu ^ a * eLpNorm (fderiv ℝ (phi : E → ℝ)) p mu ^ b)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
-    eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤ C * ‖W1p.gradient u‖ₑ := by
-  refine w1p0Submodule_subset_of_isClosed (W1p.isClosed_setOf_eLpNorm_value_le q C)
+    eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤
+      C * ‖W1p.value u‖ₑ ^ a * ‖W1p.gradient u‖ₑ ^ b := by
+  have hΦ : Continuous fun u : W1p mu Omega p =>
+      (C : ℝ≥0∞) * ‖W1p.value u‖ₑ ^ a * ‖W1p.gradient u‖ₑ ^ b := by
+    have hv : Continuous fun u : W1p mu Omega p => ‖W1p.value u‖ₑ ^ a := by
+      simpa only [Function.comp_def] using ENNReal.continuous_rpow_const.comp
+        (W1p.value (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
+    have hg : Continuous fun u : W1p mu Omega p => ‖W1p.gradient u‖ₑ ^ b := by
+      simpa only [Function.comp_def] using ENNReal.continuous_rpow_const.comp
+        (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).continuous.eNorm
+    exact ((ENNReal.continuous_const_mul ENNReal.coe_ne_top).comp hv).ennreal_mul hg
+      (fun _ => .inr (ENNReal.rpow_ne_top_of_nonneg hb eNorm_ne_top))
+      (fun _ => .inr (ENNReal.mul_ne_top ENNReal.coe_ne_top
+        (ENNReal.rpow_ne_top_of_nonneg ha eNorm_ne_top)))
+  refine w1p0Submodule_subset_of_isClosed (W1p.isClosed_setOf_eLpNorm_value_le q hΦ)
     (fun phi => ?_) hu
-  have hvalue : eLpNorm (W1p.value (W1p.ofTestFunctionₗ mu Omega p phi) : E → ℝ) q
-      (mu.restrict Omega) = eLpNorm (phi : E → ℝ) q mu := by
+  have hvalue (r : ℝ≥0∞) : eLpNorm (W1p.value (W1p.ofTestFunctionₗ mu Omega p phi) : E → ℝ) r
+      (mu.restrict Omega) = eLpNorm (phi : E → ℝ) r mu := by
     rw [W1p.value_ofTestFunctionₗ, eLpNorm_congr_ae (testFunctionLp_apply_ae p phi),
       eLpNorm_restrict_eq_of_support_subset phi.aestronglyMeasurable
         ((subset_tsupport _).trans phi.tsupport_subset)]
   have hgradient : ‖W1p.gradient (W1p.ofTestFunctionₗ mu Omega p phi)‖ₑ =
       eLpNorm (fderiv ℝ (phi : E → ℝ)) p mu := by
     rw [W1p.gradient_ofTestFunctionₗ, enorm_gradientTestFunctionLp_eq_eLpNorm_fderiv]
-  simpa only [Set.mem_ofPred_eq, hvalue, hgradient] using h phi
+  simpa only [Set.mem_ofPred_eq, Lp.eNorm_def (W1p.value _), hvalue, hgradient] using h phi
+
+/-- **Transfer of a Sobolev estimate to `W^{1,p}_0(Ω)`.** If every test function on `Ω` satisfies
+`‖φ‖_q ≤ C ‖Dφ‖_p`, then so does every `u ∈ W^{1,p}_0(Ω)`. This is the case `a = 0`, `b = 1` of
+`TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction`. -/
+theorem W1p.eLpNorm_value_le_of_forall_testFunction {q : ENNReal} {C : ℝ≥0}
+    (h : ∀ phi : 𝓓(Omega, ℝ),
+      eLpNorm (phi : E → ℝ) q mu ≤ C * eLpNorm (fderiv ℝ (phi : E → ℝ)) p mu)
+    {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
+    eLpNorm (W1p.value u : E → ℝ) q (mu.restrict Omega) ≤ C * ‖W1p.gradient u‖ₑ := by
+  simpa using W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction (q := q) (C := C)
+    le_rfl zero_le_one (by simpa using h) hu
 
 end TestFunctionTransfer
 
@@ -308,6 +336,19 @@ theorem toReal_inv_add_inv_eq_inv {n : ℕ} (hp : p ≠ 0) (hexp : pstar⁻¹ + 
   rwa [ENNReal.toReal_add (ne_top_of_le_ne_top hpinv (hexp ▸ le_self_add))
     (ne_top_of_le_ne_top hpinv (hexp ▸ le_add_self)), ENNReal.toReal_inv, ENNReal.toReal_inv,
     ENNReal.toReal_natCast, ENNReal.toReal_inv] at this
+
+variable {p pstar : ENNReal} in
+/-- The exponent relation `1/p⋆ + 1/n = 1/p` in `ℝ≥0∞` from its reading in `ℝ`, the converse of
+`TauCeti.toReal_inv_add_inv_eq_inv`. Here `p⋆ = ∞` is allowed, since then both sides use
+`ENNReal.toReal ∞ = 0`. -/
+theorem inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv {n : ℕ} (hpstar : pstar ≠ 0) (hp : p ≠ 0)
+    (hn : n ≠ 0) (h : pstar.toReal⁻¹ + (n : ℝ)⁻¹ = p.toReal⁻¹) :
+    pstar⁻¹ + (n : ℝ≥0∞)⁻¹ = p⁻¹ := by
+  have hpstar' : pstar⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 hpstar
+  have hn' : (n : ℝ≥0∞)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 hn)
+  rwa [← ENNReal.toReal_eq_toReal_iff' (ENNReal.add_ne_top.2 ⟨hpstar', hn'⟩)
+    (ENNReal.inv_ne_top.2 hp), ENNReal.toReal_add hpstar' hn', ENNReal.toReal_inv,
+    ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
 variable {p pstar : ENNReal} in
 /-- A Sobolev exponent `p⋆` with `1/p⋆ + 1/n = 1/p` exists only in positive dimension `n`. -/
@@ -548,14 +589,14 @@ private def W1p0.toLpₗ {r : ℝ≥0∞}
     refine MemLp.toLp_congr _ _ ?_
     have hvalue : W1p.value ((u : W1p mu Omega p) + (v : W1p mu Omega p)) =
         W1p.value (u : W1p mu Omega p) + W1p.value (v : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_add]
+      simp only [map_add]
     simp only [Submodule.coe_add, hvalue]
     exact Lp.coeFn_add _ _
   map_smul' c u := by
     rw [← MemLp.toLp_const_smul]
     refine MemLp.toLp_congr _ _ ?_
     have hvalue : W1p.value (c • (u : W1p mu Omega p)) = c • W1p.value (u : W1p mu Omega p) := by
-      simp only [← W1p.valueL_apply, map_smul]
+      simp only [map_smul]
     simp only [RingHom.id_apply, Submodule.coe_smul, hvalue]
     exact Lp.coeFn_smul _ _
 
@@ -564,6 +605,40 @@ private theorem W1p0.toLpₗ_apply {r : ℝ≥0∞}
       (mu.restrict Omega)) (u : W1p0 mu Omega p) :
     W1p0.toLpₗ hm u = (hm u).toLp _ :=
   (rfl)
+
+/-- If every `u ∈ W^{1,p}_0(Ω)` satisfies `‖u‖_{L^r(Ω)} ≤ C ‖u‖_{W^{1,p}(Ω)}`, the inclusion
+`W^{1,p}_0(Ω) ⊆ L^r(Ω)` is a continuous linear map. It sends `u` to its own class in `L^r(Ω)`
+(`TauCeti.W1p0.coeFn_toLpL`). -/
+def W1p0.toLpL {r : ℝ≥0∞} [Fact (1 ≤ r)] {C : ℝ≥0}
+    (h : ∀ u : W1p0 mu Omega p,
+      eLpNorm (W1p.value (u : W1p mu Omega p) : E → ℝ) r (mu.restrict Omega) ≤
+        C * ‖(u : W1p mu Omega p)‖ₑ) :
+    W1p0 mu Omega p →L[ℝ] Lp ℝ r (mu.restrict Omega) :=
+  (W1p0.toLpₗ fun u => memLp_iff.2 ((h u).trans_lt (by finiteness))).mkContinuous C fun u => by
+    rw [W1p0.toLpₗ_apply, Lp.norm_toLp]
+    simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm, Submodule.norm_coe] using
+      ENNReal.toReal_mono (by finiteness) (h u)
+
+/-- The inclusion `TauCeti.W1p0.toLpL` of `W^{1,p}_0(Ω)` into `L^r(Ω)` does not change the
+function. -/
+theorem W1p0.coeFn_toLpL {r : ℝ≥0∞} [Fact (1 ≤ r)] {C : ℝ≥0}
+    (h : ∀ u : W1p0 mu Omega p,
+      eLpNorm (W1p.value (u : W1p mu Omega p) : E → ℝ) r (mu.restrict Omega) ≤
+        C * ‖(u : W1p mu Omega p)‖ₑ)
+    (u : W1p0 mu Omega p) :
+    W1p0.toLpL h u =ᵐ[mu.restrict Omega] (W1p.value (u : W1p mu Omega p) : E → ℝ) := by
+  rw [W1p0.toLpL, LinearMap.mkContinuous_apply, W1p0.toLpₗ_apply]
+  exact MemLp.coeFn_toLp _
+
+/-- The inclusion `TauCeti.W1p0.toLpL` of `W^{1,p}_0(Ω)` into `L^r(Ω)` is bounded by the constant
+of the estimate it is built from. -/
+theorem W1p0.norm_toLpL_le {r : ℝ≥0∞} [Fact (1 ≤ r)] {C : ℝ≥0}
+    (h : ∀ u : W1p0 mu Omega p,
+      eLpNorm (W1p.value (u : W1p mu Omega p) : E → ℝ) r (mu.restrict Omega) ≤
+        C * ‖(u : W1p mu Omega p)‖ₑ) :
+    ‖W1p0.toLpL h‖ ≤ C := by
+  rw [W1p0.toLpL]
+  exact LinearMap.mkContinuous_norm_le _ C.coe_nonneg _
 
 /-- The **Sobolev embedding** `W^{1,p}_0(Ω) → L^{p⋆}(Ω)` as a linear map, before recording its
 boundedness.  It sends a Sobolev function to its own `L^{p⋆}` class, so the underlying function is
@@ -699,15 +774,8 @@ def W1p0.lpEmbeddingL (hpstar : pstar ≠ ∞) (hexp : pstar⁻¹ + (finrank ℝ
     letI := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
     W1p0 (volume : Measure E) Omega p →L[ℝ] Lp ℝ q (volume.restrict (Omega : Set E)) := by
   letI := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
-  have hm (u : W1p0 (volume : Measure E) Omega p) :=
-    W1p.memLp_value_of_mem_w1p0Submodule_of_mem_Icc hpstar hexp hq
-      ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
-  refine (W1p0.toLpₗ hm).mkContinuous (max 1 (sobolevConst (finrank ℝ E) p.toReal)) fun u => ?_
-  rw [W1p0.toLpₗ_apply, Lp.norm_toLp]
-  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm, NNReal.coe_max,
-    NNReal.coe_one, Submodule.norm_coe] using ENNReal.toReal_mono (by finiteness)
-      (W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq
-        ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property))
+  exact W1p0.toLpL fun u => W1p.eLpNorm_value_le_max_mul_enorm hpstar hexp hq
+    ((ClosedSubmodule.mem_toSubmodule_iff _ _).1 u.property)
 
 /-- The embedding `TauCeti.W1p0.lpEmbeddingL` does not change the function: the image of `u` in
 `L^q(Ω)` is `u` itself. -/
@@ -717,8 +785,8 @@ theorem W1p0.coeFn_lpEmbeddingL (hpstar : pstar ≠ ∞)
     W1p0.lpEmbeddingL hpstar hexp hq u =ᵐ[volume.restrict Omega]
       (W1p.value (u : W1p volume Omega p) : E → ℝ) := by
   let _ := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
-  rw [W1p0.lpEmbeddingL, LinearMap.mkContinuous_apply, W1p0.toLpₗ_apply]
-  exact MemLp.coeFn_toLp _
+  rw [W1p0.lpEmbeddingL]
+  exact W1p0.coeFn_toLpL _ u
 
 /-- The image of `u` under `TauCeti.W1p0.lpEmbeddingL` is bounded in `L^q(Ω)` by
 `max(1, C(n, p))` times the graph norm of `u`, with `C(n, p) = TauCeti.sobolevConst n p`. -/
@@ -729,7 +797,6 @@ theorem W1p0.norm_lpEmbeddingL_le (hpstar : pstar ≠ ∞)
       max 1 (sobolevConst (finrank ℝ E) p.toReal) * ‖u‖ := by
   let _ := Fact.mk ((Fact.out : (1 : ℝ≥0∞) ≤ p).trans hq.1)
   rw [W1p0.lpEmbeddingL]
-  exact ContinuousLinearMap.le_of_opNorm_le _
-    (LinearMap.mkContinuous_norm_le _ (by positivity) _) u
+  exact_mod_cast ContinuousLinearMap.le_of_opNorm_le _ (W1p0.norm_toLpL_le _) u
 
 end TauCeti

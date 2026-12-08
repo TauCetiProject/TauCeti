@@ -133,8 +133,7 @@ theorem sphereCoords_injective : Function.Injective sphereCoords := by
 
 /-- `sphereCoords` is continuous. -/
 theorem continuous_sphereCoords : Continuous sphereCoords := by
-  have hc : Continuous (equivProjectivization ℂ) := by
-    simpa using (diffeomorphProjectivization ℂ 0).continuous
+  have hc := continuous_equivProjectivization (𝕜 := ℂ)
   exact (LinearMap.continuous_of_finiteDimensional pauliCoord).comp
     ((continuous_const.mul (continuous_hermitianProjector.comp hc)).sub continuous_const)
 

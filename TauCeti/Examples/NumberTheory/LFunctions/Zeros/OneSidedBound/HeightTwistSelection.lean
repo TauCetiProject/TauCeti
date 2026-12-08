@@ -19,7 +19,7 @@ These examples exercise `TauCeti.OneSidedBound.LFunction_ne_zero_of_primeRemaind
 * **Height bound:** one count at height `H` covers a point with `|Im ρ| ≤ H`, including the edge
   of the box, even with coefficient `2` in the remainder bound.
 * **Principal pole:** the trivial character is covered away from `s = 1`.
-* **Parameter moduli:** use the class `q / 2 - 1` at `q = 18480 N` and `β > 1/2`.
+* **Parameter moduli:** use the class `q / 2 - 1` at `q = 1680 N` and `β > 1/2`.
   The all-level criterion combines the hypotheses at every parameter modulus to exclude zeros
   right of `1/2` for all Dirichlet L-functions.
 -/
@@ -76,25 +76,26 @@ example {q : ℕ} [NeZero q] {a : ZMod q} (ha : IsUnit a) {β B : ℝ} {ρ : ℂ
     (1 : DirichletCharacter ℂ q).LFunction ρ ≠ 0 :=
   LFunction_ne_zero_of_primeRemainder_le_of_density ha 1 hβ hρ le_rfl (.inl hρ₁) ⟨B, hB, hcount⟩ hR
 
--- At the modulus `q = 18480 N` the class `q / 2 - 1` is reduced, and `β > 1/2` is admissible.
-example (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ (18480 * N)) {β B : ℝ} {ρ : ℂ}
+-- At the modulus `q = 1680 N` the class `q / 2 - 1` is reduced, and `β > 1/2` is admissible.
+example (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ (1680 * N)) {β B : ℝ} {ρ : ℂ}
     (hβ : 1 / 2 < β) (hρ : β < ρ.re) (hreg : ρ ≠ 1 ∨ χ ≠ 1) (hB : B < 1)
     (hcount : (fun x : ℝ ↦ ({d ∈ quadraticTwistBadPrimes
-      ((18480 * N / 2 - 1 : ℕ) : ZMod (18480 * N)) β |ρ.im| | (d : ℝ) ≤ x}.ncard : ℝ))
+      ((1680 * N / 2 - 1 : ℕ) : ZMod (1680 * N)) β |ρ.im| | (d : ℝ) ≤ x}.ncard : ℝ))
       =O[atTop] (· ^ B))
-    (hR : ∀ {d : ℕ} [Fact d.Prime], (d : ZMod (18480 * N)) = (18480 * N / 2 - 1 : ℕ) → Odd d →
-      ∃ C : ℝ, ∀ᶠ y : ℝ in atTop, primeRemainder d (18480 * N) y ≤ C * y ^ (β - 1)) :
+    (hR : ∀ {d : ℕ} [Fact d.Prime], (d : ZMod (1680 * N)) = (1680 * N / 2 - 1 : ℕ) → Odd d →
+      ∃ C : ℝ, ∀ᶠ y : ℝ in atTop, primeRemainder d (1680 * N) y ≤ C * y ^ (β - 1)) :
     χ.LFunction ρ ≠ 0 :=
   LFunction_ne_zero_of_primeRemainder_le_of_density ((ZMod.isUnit_iff_coprime _ _).mpr
-      (coprime_div_two_sub_one_of_dvd (NeZero.ne _) (dvd_mul_right _ _)))
+      (Nat.coprime_div_two_sub_one_of_four_dvd (NeZero.ne _) ((by norm_num : 4 ∣ 1680).trans
+        (dvd_mul_right _ _))))
     χ (by linarith) hρ le_rfl hreg ⟨B, hB, hcount⟩ hR
 
 -- Hypotheses at every parameter modulus and every `β > 1/2` exclude all zeros right of `1/2`.
 example
-    (hcount : ∀ (q₀ : ℕ) [NeZero q₀], 18480 ∣ q₀ → ∀ β : ℝ, 1 / 2 < β → ∀ H : ℝ, ∃ B : ℝ, B < 1 ∧
+    (hcount : ∀ (q₀ : ℕ) [NeZero q₀], 1680 ∣ q₀ → ∀ β : ℝ, 1 / 2 < β → ∀ H : ℝ, ∃ B : ℝ, B < 1 ∧
       (fun x : ℝ ↦ ({d ∈ quadraticTwistBadPrimes ((q₀ / 2 - 1 : ℕ) : ZMod q₀) β H |
         (d : ℝ) ≤ x}.ncard : ℝ)) =O[atTop] (· ^ B))
-    (hR : ∀ (q₀ : ℕ) [NeZero q₀], 18480 ∣ q₀ → ∀ β : ℝ, 1 / 2 < β → ∀ {d : ℕ} [Fact d.Prime],
+    (hR : ∀ (q₀ : ℕ) [NeZero q₀], 1680 ∣ q₀ → ∀ β : ℝ, 1 / 2 < β → ∀ {d : ℕ} [Fact d.Prime],
       (d : ZMod q₀) = (q₀ / 2 - 1 : ℕ) → Odd d →
         ∀ᶠ y : ℝ in atTop, primeRemainder d q₀ y ≤ y ^ (β - 1)) :
     ∀ (N : ℕ) [NeZero N] (χ : DirichletCharacter ℂ N), ZeroFreeRightOf (1 / 2) χ.LFunction := by

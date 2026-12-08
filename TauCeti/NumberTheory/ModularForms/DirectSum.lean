@@ -61,7 +61,7 @@ namespace SlashInvariantForm
 
 /-- Pointwise evaluation of a graded sum of slash-invariant forms as a function `ℍ → ℂ`. -/
 def evalDirectSum : (⨁ k : ℤ, SlashInvariantForm Γ k) →+ (ℍ → ℂ) :=
-  DirectSum.toAddMonoid fun k ↦ FunLike.coeAddMonoidHom (SlashInvariantForm Γ k) ℍ ℂ
+  DirectSum.toAddMonoid fun k ↦ FunLike.coeAddMonoidHom (SlashInvariantForm Γ k) ℍ (fun _ ↦ ℂ)
 
 @[simp]
 theorem evalDirectSum_of (k : ℤ) (f : SlashInvariantForm Γ k) :
@@ -160,7 +160,7 @@ theorem coeLinearMap_apply [Γ.HasDetOne] (k : ℤ) (f : ModularForm Γ k) :
 `ℍ → ℂ`. -/
 def evalDirectSum [Γ.HasDetPlusMinusOne] :
     (⨁ k : ℤ, ModularForm Γ k) →+* (ℍ → ℂ) :=
-  DirectSum.toSemiring (fun k ↦ FunLike.coeAddMonoidHom (ModularForm Γ k) ℍ ℂ)
+  DirectSum.toSemiring (fun k ↦ FunLike.coeAddMonoidHom (ModularForm Γ k) ℍ (fun _ ↦ ℂ))
     rfl (fun _ _ ↦ rfl)
 
 @[simp]

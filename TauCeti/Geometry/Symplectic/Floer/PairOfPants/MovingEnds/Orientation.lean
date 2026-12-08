@@ -567,106 +567,6 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_eq_
 
 /-! ### Paths of data and maps -/
 
-/-- **Moving the maps of a path on a sphere with moving input ends is moving its data.** Let
-`μ ↦ (J_μ, K_{s,μ}, K_{t,μ})` be a path of data on the sphere minus the centers and `d` a family of
-maps, jointly `C⁵`, with every `d(μ, ·)` vanishing near every point beyond `s = 2` of every end.
-Along `u`, the data read at the target point moved by `d(μ, z)`, with `K_t` corrected by
-`-ω(∂t d(μ, z), ·)`, have the operators of the original data along `u + d(μ, ·)`
-(`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). Beyond `s = 2`
-on every end they are the original data, hence the end data. They are `C³` (with `C⁴` Hamiltonians)
-along `u` when the original data are along `u + d(μ, ·)`. These are the end, regularity and operator
-hypotheses of `detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr` on the
-moved path. -/
-private theorem movingEnds_moved (ω : SymplecticForm V) {H : ι → ℝ → V → ℝ}
-    {Hout : ℝ → V → ℝ} {Je : ι → ℝ → V → AlmostComplexStructure V}
-    {Jout : ℝ → V → AlmostComplexStructure V} {J : ℝ × (ℝ × ℝ) → V → AlmostComplexStructure V}
-    {Ks Kt : ℝ × (ℝ × ℝ) → V → ℝ} {u : ℝ × ℝ → V} {d : ℝ × (ℝ × ℝ) → V} {I : Set ℝ}
-    (hJeq : ∀ μ ∈ I, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
-      J (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
-    (hJoutq : ∀ μ ∈ I, ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (μ, positiveEndChart inf ζ) = Jout ζ.2)
-    (hK : ∀ μ ∈ I, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
-      Ks (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
-          puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm
-            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
-        Kt (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
-          puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm
-            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y Complex.I)
-    (hKout : ∀ μ ∈ I, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
-      Ks (μ, positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a H Hout
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
-        Kt (μ, positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a H Hout
-          (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I)
-    (hd : ∀ μ ∈ I, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 5 d (μ, z))
-    (hd₀ : ∀ μ ∈ I, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
-      (fun w ↦ d (μ, w)) =ᶠ[𝓝 (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)] 0)
-    (hd₀out : ∀ μ ∈ I, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
-      (fun w ↦ d (μ, w)) =ᶠ[𝓝 (positiveEndChart inf ζ)] 0)
-    (hJ : ∀ μ ∈ I, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 3 (fun p : (ℝ × (ℝ × ℝ)) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-        ((μ, z), u z + d (μ, z)))
-    (hKs : ∀ μ ∈ I, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 4 (uncurry Ks) ((μ, z), u z + d (μ, z)))
-    (hKt : ∀ μ ∈ I, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 4 (uncurry Kt) ((μ, z), u z + d (μ, z)))
-    (hu : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ContDiffAt ℝ 3 u z) :
-    (∀ μ ∈ I, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
-      movedAlmostComplex J d (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
-        Je i ζ.2) ∧
-    (∀ μ ∈ I, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
-      movedAlmostComplex J d (μ, positiveEndChart inf ζ) = Jout ζ.2) ∧
-    (∀ μ ∈ I, ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
-      movedHamiltonian Ks d (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
-          (fun y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm
-            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
-        movedTimeHamiltonian ω Kt d
-          (μ, realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
-          fun y ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm
-            (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y Complex.I) ∧
-    (∀ μ ∈ I, ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
-      movedHamiltonian Ks d (μ, positiveEndChart inf ζ) = (fun y ↦
-          puncturedSpherePerturbation c a H Hout
-            (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
-        movedTimeHamiltonian ω Kt d (μ, positiveEndChart inf ζ) = fun y ↦
-          puncturedSpherePerturbation c a H Hout
-            (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I) ∧
-    (∀ μ ∈ I, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 3 (fun p : (ℝ × (ℝ × ℝ)) × V ↦
-        (movedAlmostComplex J d p.1 p.2).toLinearMap.toContinuousLinearMap) ((μ, z), u z)) ∧
-    (∀ μ ∈ I, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 4 (uncurry (movedHamiltonian Ks d)) ((μ, z), u z)) ∧
-    (∀ μ ∈ I, ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
-      ContDiffAt ℝ 4 (uncurry (movedTimeHamiltonian ω Kt d)) ((μ, z), u z)) ∧
-    (∀ μ ∈ I, ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-        (movingEndsWeight c) (fun z y ↦ (J (μ, z) y).toLinearMap.toContinuousLinearMap)
-        (fun z ↦ Ks (μ, z)) (fun z ↦ Kt (μ, z)) (fun w ↦ u w + d (μ, w)) =
-      ω.floerConformalSobolevOperator {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
-        (movingEndsWeight c)
-        (fun z y ↦ (movedAlmostComplex J d (μ, z) y).toLinearMap.toContinuousLinearMap)
-        (fun z ↦ movedHamiltonian Ks d (μ, z)) (fun z ↦ movedTimeHamiltonian ω Kt d (μ, z)) u) := by
-  refine ⟨fun μ hμ i ζ hζ ↦ ?_, fun μ hμ ζ hζ ↦ ?_, fun μ hμ i ζ hζ ↦ ?_, fun μ hμ ζ hζ ↦ ?_,
-    fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ z hz ↦ ?_, fun μ hμ ↦ ?_⟩
-  · rw [movedAlmostComplex_eq_of_eq_zero J (hd₀ μ hμ i ζ hζ).eq_of_nhds, hJeq μ hμ i ζ hζ]
-  · rw [movedAlmostComplex_eq_of_eq_zero J (hd₀out μ hμ ζ hζ).eq_of_nhds, hJoutq μ hμ ζ hζ]
-  · rw [movedHamiltonian_eq_of_eq_zero Ks (hd₀ μ hμ i ζ hζ).eq_of_nhds,
-      ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt (hd₀ μ hμ i ζ hζ)]
-    exact hK μ hμ i ζ hζ
-  · rw [movedHamiltonian_eq_of_eq_zero Ks (hd₀out μ hμ ζ hζ).eq_of_nhds,
-      ω.movedTimeHamiltonian_eq_of_eventuallyEq_zero Kt (hd₀out μ hμ ζ hζ)]
-    exact hKout μ hμ ζ hζ
-  · exact contDiffAt_movedAlmostComplex (hJ μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
-  · exact contDiffAt_movedHamiltonian (hKs μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
-  · exact ω.contDiffAt_movedTimeHamiltonian (hKt μ hμ z hz) ((hd μ hμ z hz).of_le (by norm_num))
-  · -- Along `u + d(μ, ·)` the operator is that of the moved data along `u`.
-    refine ω.floerConformalSobolevOperator_fun_add_eq_moved
-      (isWeight_movingEndsWeight c).isOpen.measurableSet _ _ _ μ
-      (fun z hz ↦ (hu z hz).differentiableAt (by norm_num))
-      (fun z hz ↦ ((hd μ hμ z hz).comp z (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt
-        (by norm_num)) fun z hz ↦ ?_
-    exact ((((hKt μ hμ z hz).comp (u z + d (μ, z))
-      (contDiffAt_const.prodMk contDiffAt_id)).eventually (by simp)).mono
-        fun y hy ↦ hy.differentiableAt (by norm_num))
-
 /-- **Orientation transport on spheres with moving input ends depends only on the endpoints of the
 path of data and maps.** Let the centers, scales, end Hamiltonians, orbits and end structures be
 as in `detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr`, and let `u` be
@@ -822,10 +722,13 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_fun
         Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJa, hKsa, hKta, hda])) =
       Module.Ray.map (LinearMap.detLineCongrOfEq (by simp only [hJb, hKsb, hKtb, hdb])) ∘
         detLineOrientationTransport a₀ b₀ hT₁ hFr₁ := by
+  have hu' z hz := (hu z hz).differentiableAt (by norm_num)
   obtain ⟨hJeq₁', hJoutq₁', hK₁', hKout₁', hJ₁', hKs₁', hKt₁', heq₁⟩ :=
-    movingEnds_moved ω hJeq₁ hJoutq₁ hK₁ hKout₁ hd₁ hd₁₀ hd₁₀out hJ₁ hKs₁ hKt₁ hu
+    floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData ω (n := 3) hJeq₁ hJoutq₁
+      hK₁ hKout₁ hd₁ hd₁₀ hd₁₀out hJ₁ hKs₁ hKt₁ hu'
   obtain ⟨hJeq₂', hJoutq₂', hK₂', hKout₂', hJ₂', hKs₂', hKt₂', heq₂⟩ :=
-    movingEnds_moved ω hJeq₂ hJoutq₂ hK₂ hKout₂ hd₂ hd₂₀ hd₂₀out hJ₂ hKs₂ hKt₂ hu
+    floerConformalSobolevOperator_movingEnds_fun_add_eq_moved_and_endData ω (n := 3) hJeq₂ hJoutq₂
+      hK₂ hKout₂ hd₂ hd₂₀ hd₂₀out hJ₂ hKs₂ hKt₂ hu'
   -- Along `u`, transport along the two moved paths of data agrees.
   have key := detLineOrientationTransport_floerConformalSobolevOperator_movingEnds_congr ω hH hHs
     hHout hHouts ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx

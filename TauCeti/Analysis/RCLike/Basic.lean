@@ -13,9 +13,12 @@ public import Mathlib.Analysis.RCLike.Basic
 ## Main results
 
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
+* `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
+* `RCLike.re_eq_norm`: a scalar has real part equal to its norm exactly when it is nonnegative.
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
 * `TauCeti.RCLike.mem_unitary_iff_norm_eq_one`: a scalar is unitary exactly when it has norm `1`.
+* `RCLike.div_conj_eq_div_norm_sq`: division by the conjugate squares the normalized scalar.
 * `RCLike.star_inv_norm_smul_mul_self`, `RCLike.star_inv_norm_smul_mul`,
   `RCLike.star_mul_inv_norm_smul`: the phase `ω = ‖z‖⁻¹ • z` of a nonzero scalar `z` satisfies
   `conj ω * ω = 1` and `conj ω * z = conj z * ω = ‖z‖`.
@@ -36,21 +39,39 @@ public import Mathlib.Analysis.RCLike.Basic
   `re (((σ : K) - ρ)⁻¹)` over real points `ρ ∈ S` with `0 < σ - re ρ ≤ D`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
-* `RCLike.reCLM_comp_ofRealCLM`: taking the real part of a cast real number gives it back, as
-  continuous `ℝ`-linear maps.
+* `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
+  real number gives it back, and taking its imaginary part gives zero, as continuous `ℝ`-linear
+  maps.
 * `RCLike.ext_of_re_eq_of_re_I_mul_eq`: two scalars in `K` with equal real parts before and after
   multiplying by `RCLike.I` are equal (uniformly over `ℝ` and `ℂ`).
 * `RCLike.apply_eq_of_re_eq_of_re_I_smul_eq`: the `I`-test equating `f v` and `g v` for `K`-action
   homomorphisms from real-part equalities at `v` and `RCLike.I • v`.
+* `RCLike.eNorm_ofReal`: a real number cast to `K` keeps its extended norm.
+* `RCLike.eNorm_ofReal_inv_toReal`: for a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has
+  extended norm `a⁻¹`, the factor rescaling an element of finite nonzero extended norm `a` to
+  extended norm `1`.
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace RCLike
 
 open ComplexConjugate
 
 variable {K : Type*} [RCLike K]
+
+/-- A real number cast to `K` has the same extended norm as in `ℝ`: the cast form of
+`eNorm_algebraMap'`, for `norm_cast` and the `rclike_simps` set. -/
+@[rclike_simps, norm_cast]
+theorem eNorm_ofReal (r : ℝ) : ‖(r : K)‖ₑ = ‖r‖ₑ :=
+  eNorm_algebraMap' K r
+
+/-- For a nonzero `a : ℝ≥0∞`, the scalar `a.toReal⁻¹` has extended norm `a⁻¹`; at `a = ∞` both
+sides vanish. -/
+theorem eNorm_ofReal_inv_toReal {a : ℝ≥0∞} (h₀ : a ≠ 0) : ‖((a.toReal⁻¹ : ℝ) : K)‖ₑ = a⁻¹ := by
+  rw [eNorm_ofReal, ← ENNReal.toReal_inv, Real.eNorm_toReal (ENNReal.inv_ne_top.2 h₀)]
 
 /-- The norm of a scalar is at most the sum of the absolute values of its real and imaginary
 parts. -/
@@ -69,6 +90,31 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=
   conj_eq_iff_re.mp (conj_eq_iff_im.mpr h)
+
+section ComplexOrder
+
+open scoped ComplexOrder
+
+/-- A nonnegative scalar is the image of its real part. -/
+theorem re_eq_self_of_nonneg {z : K} (hz : 0 ≤ z) : (re z : K) = z :=
+  re_eq_self_of_im_eq_zero (nonneg_iff.1 hz).2
+
+/-- A scalar has real part equal to its norm exactly when it is nonnegative: the `RCLike`
+counterpart of `Complex.re_eq_norm`. -/
+@[simp]
+theorem re_eq_norm {z : K} : re z = ‖z‖ ↔ 0 ≤ z := by
+  refine ⟨fun h => ?_, fun hz => (congrArg re (norm_of_nonneg' hz)).symm.trans (ofReal_re _)⟩
+  rw [norm_le_re_iff_eq_norm.1 h.ge]
+  exact ofReal_nonneg.2 (norm_nonneg z)
+
+end ComplexOrder
+
+/-- Division by the conjugate squares the normalized scalar `z / ‖z‖`, including at zero. -/
+theorem div_conj_eq_div_norm_sq (z : K) : z / conj z = (z / (‖z‖ : K)) ^ 2 := by
+  by_cases hz : z = 0
+  · simp [hz]
+  · rw [div_pow, ← RCLike.mul_conj]
+    field_simp
 
 /-- The phase `ω = z / |z|` of a nonzero scalar `z` has `conj ω * ω = 1`. -/
 theorem star_inv_norm_smul_mul_self {z : K} (hz : z ≠ 0) :
@@ -108,7 +154,7 @@ theorem continuousSMul_of_continuousConstSMul {M : Type*} [AddCommMonoid M] [Top
 theorem re_mem_Ioo_of_mem_ball {z z₀ : K} {δ : ℝ} (hz : z ∈ Metric.ball z₀ δ) :
     re z ∈ Set.Ioo (re z₀ - δ) (re z₀ + δ) := by
   simpa only [Real.ball_eq_Ioo, NNReal.coe_one, one_mul] using
-    lipschitzWith_re.mapsTo_ball one_ne_zero z₀ δ hz
+    lipschitzWith_one_re.mapsTo_ball one_ne_zero z₀ δ hz
 
 /-- Off the real axis, the real part of `z⁻¹` is at most `(2 * |im z|)⁻¹`. -/
 theorem inv_re_le_two_mul_abs_im_inv {z : K} (hz : im z ≠ 0) :
@@ -185,6 +231,12 @@ theorem apply_eq_of_re_eq_of_re_I_smul_eq {V F G : Type*} [SMul K V]
 /-- Taking the real part of a cast real number gives it back, as continuous `ℝ`-linear maps. -/
 @[simp]
 theorem reCLM_comp_ofRealCLM : (reCLM (K := K)).comp ofRealCLM = ContinuousLinearMap.id ℝ ℝ := by
+  ext
+  simp
+
+/-- Taking the imaginary part of a cast real number gives zero, as continuous `ℝ`-linear maps. -/
+@[simp]
+theorem imCLM_comp_ofRealCLM : (imCLM (K := K)).comp ofRealCLM = 0 := by
   ext
   simp
 

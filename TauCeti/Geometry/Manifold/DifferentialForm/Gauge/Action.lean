@@ -275,7 +275,7 @@ theorem mrightMaurerCartan_mul (g h : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ
       ((g : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp) (x := x))
       ((h : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯).contMDiff.mdifferentiableAt (by simp)))
     simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul] at hd
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
       mrightMaurerCartan_val, gaugeConj_val, Units.val_mul, mul_inv_rev, ContMDiffMap.coe_mul]
     rw [hd]
     simp only [Pi.mul_apply, ← ContMDiffMap.coe_evalUnitsHom_apply, map_inv, add_mul, mul_assoc,
@@ -295,11 +295,11 @@ theorem mextDerivₗ_mrightMaurerCartan (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), �
     conv_lhs => rw [mrightMaurerCartan, SmoothForm.coe_wedgeWith,
       SmoothForm.mextDeriv_wedgeWith_apply_one_zero, mextDerivₗ_apply,
       SmoothForm.mextDeriv_mextDeriv]
-    simp only [Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    simp only [Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
       SmoothForm.wedgeWith_apply_one_one, sub_apply, ContinuousLinearMap.mul_apply',
       ContinuousLinearMap.flip_apply, mrightMaurerCartan_val, SmoothForm.coe_ofFunction,
       mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_inv_apply,
-      ContinuousAlternatingMap.coe_zero, RoughForm.ofFunction_apply, Pi.zero_apply, zero_mul,
+      FunLike.coe_zero, RoughForm.ofFunction_apply, Pi.zero_apply, zero_mul,
       zero_sub, Matrix.cons_val_fin_one, mul_neg, sub_neg_eq_add, mul_assoc]
     module
 
@@ -313,7 +313,7 @@ theorem mextDerivₗ_gaugeConj (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) 
     conv_lhs => rw [gaugeConj_eq, SmoothForm.coe_wedgeWith,
       SmoothForm.mextDeriv_wedgeWith_apply_one_zero, SmoothForm.coe_wedgeWith,
       SmoothForm.mextDeriv_wedgeWith_apply_one_zero]
-    simp only [Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
+    simp only [Submodule.coe_add, Pi.add_apply, _root_.add_apply,
       SmoothForm.wedgeWith_apply_one_one, RoughForm.wedgeWith_apply_zero_right, gaugeConj_val,
       sub_apply, ContinuousLinearMap.mul_apply', ContinuousLinearMap.flip_apply,
       mrightMaurerCartan_val, SmoothForm.coe_ofFunction,
@@ -345,7 +345,7 @@ theorem mgaugeAction_val (g : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) (A : S
         mvfderiv I (g : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x (v 0) *
           ((g⁻¹ : (C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯)ˣ) : C^∞⟮I, M; 𝓘(ℝ, 𝔸), 𝔸⟯) x := by
   simp only [mgaugeAction_def, Submodule.coe_sub, Pi.sub_apply,
-    ContinuousAlternatingMap.sub_apply, gaugeConj_val, mrightMaurerCartan_val]
+    _root_.sub_apply, gaugeConj_val, mrightMaurerCartan_val]
 
 /-- The identity gauge transformation acts trivially. -/
 @[simp]

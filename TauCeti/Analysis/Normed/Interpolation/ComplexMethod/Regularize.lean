@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
+public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 public import TauCeti.Analysis.Normed.Interpolation.Regular
 import Mathlib.Analysis.Normed.Group.Submodule
 import TauCeti.Analysis.Normed.Operator.LinearIsometry

@@ -212,7 +212,7 @@ private theorem norm_actLinearMap (g : SL(2, ℝ)) (u : discreteSeriesSpace n) :
     ‖actLinearMap n g u‖ = ‖u‖ := by
   rw [actLinearMap_apply, actFun, norm_of,
     eLpNorm_discreteSeriesFun g (differentiableOn_representative_upperHalfPlane u),
-    ← Submodule.norm_coe, Lp.norm_def, eLpNorm_congr_ae (coeFn_ae_eq_representative u)]
+    eLpNorm_representative, ENNReal.toReal_ofReal (norm_nonneg u)]
 
 /-- The identity acts trivially on `A²_n`. -/
 private theorem actLinearMap_one (u : discreteSeriesSpace n) : actLinearMap n 1 u = u :=

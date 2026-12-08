@@ -36,8 +36,10 @@ minimal norm dominates every spatial norm.
   `rTensorCP_comp`, `lTensorCP_id`, `lTensorCP_comp`, `mapCP_id`, `mapCP_comp`).
 * `TauCeti.MinTensorProduct.map_rTensorCP_apply`: a map on the right commutes with the tensor
   extension of a completely positive map on the left.
-* `TauCeti.MinTensorProduct.tendsto_rTensorCP_apply_of_contracting`: pointwise norm convergence
-  to the identity is preserved by tensoring completely positive contractions.
+* `TauCeti.MinTensorProduct.tendsto_rTensorCP_apply`: pointwise norm convergence of completely
+  positive contractions is preserved by tensoring with a fixed C*-algebra.
+* `TauCeti.MinTensorProduct.rTensorCP_toCompletelyPositiveLinearMap_apply`: on star homomorphisms,
+  `rTensorCP` is the tensor product map `TauCeti.MinTensorProduct.map`.
 
 ## References
 
@@ -124,7 +126,7 @@ theorem minTensorNorm_rTensor_le (φ : A →CP A') (x : A ⊗[ℂ] B) :
       ‖φ.toContinuousLinearMap‖ * minTensorNorm A B x := by
   obtain ⟨H, _, _, _, ι, hι, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation A'
   obtain ⟨F, _, _, _, ρ, hρ, -⟩ := CStarAlgebra.exists_faithful_nondegenerate_representation B
-  let ψ : A →CP (H →L[ℂ] H) := (ι : A' →CP (H →L[ℂ] H)).comp φ
+  let ψ : A →CP (H →L[ℂ] H) := (CompletelyPositiveMap.ofClass ι).comp φ
   have hψ : ‖ψ.toContinuousLinearMap‖ ≤ ‖φ.toContinuousLinearMap‖ :=
     ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun a ↦ by
       rw [CompletelyPositiveMap.toContinuousLinearMap_apply, CompletelyPositiveMap.comp_apply]
@@ -223,17 +225,16 @@ theorem map_rTensorCP_apply (φ : A →CP A') (f : B →⋆ₙₐ[ℂ] B')
     simp [left, right]
   simpa [left, right] using congrArg (fun F : MinTensorProduct A B →L[ℂ] _ ↦ F x) h
 
-/-- A net of completely positive contractions converging pointwise in norm to the identity
-still converges pointwise in norm after tensoring with a fixed C*-algebra. -/
-theorem tendsto_rTensorCP_apply_of_contracting {ι : Type*} {l : Filter ι}
-    {φ : ι → A →CP A} (hbound : ∀ i a, ‖φ i a‖ ≤ ‖a‖)
-    (hφ : ∀ a, Tendsto (fun i ↦ φ i a) l (𝓝 a)) (x : MinTensorProduct A B) :
-    Tendsto (fun i ↦ rTensorCP B (φ i) x) l (𝓝 x) := by
-  refine ContinuousLinearMap.tendsto_apply_of_dense denseRange_of (g := .id ℂ _) (C := 1)
+/-- A net of completely positive contractions converging pointwise in norm to a completely positive
+map `ψ` still converges pointwise in norm to `ψ ⊗ id` after tensoring with a fixed C*-algebra. -/
+theorem tendsto_rTensorCP_apply {ι : Type*} {l : Filter ι} {φ : ι → A →CP A'} {ψ : A →CP A'}
+    (hbound : ∀ i a, ‖φ i a‖ ≤ ‖a‖) (hφ : ∀ a, Tendsto (fun i ↦ φ i a) l (𝓝 (ψ a)))
+    (x : MinTensorProduct A B) :
+    Tendsto (fun i ↦ rTensorCP B (φ i) x) l (𝓝 (rTensorCP B ψ x)) := by
+  refine ContinuousLinearMap.tendsto_apply_of_dense denseRange_of (g := rTensorCP B ψ) (C := 1)
     (Eventually.of_forall fun i ↦ (norm_rTensorCP_le _).trans
       (ContinuousLinearMap.opNorm_le_bound _ zero_le_one (by simpa using hbound i))) ?_ x
   rintro _ ⟨z, rfl⟩
-  simp only [ContinuousLinearMap.id_apply]
   induction z using TensorProduct.inductionOn with
   | tmul a b =>
     simp only [rTensorCP_of_tmul]
@@ -247,6 +248,18 @@ theorem tendsto_rTensorCP_apply_of_contracting {ι : Type*} {l : Filter ι}
       (norm_nonneg _)).trans_lt hi
   | add z₁ z₂ h₁ h₂ =>
     simpa only [map_add] using h₁.add h₂
+
+/-- On a star homomorphism, viewed as a completely positive map, `rTensorCP` is the minimal
+tensor product map `π ⊗ id`. -/
+@[simp]
+theorem rTensorCP_toCompletelyPositiveLinearMap_apply (π : A →⋆ₙₐ[ℂ] A')
+    (x : MinTensorProduct A B) :
+    rTensorCP B (CompletelyPositiveMap.ofClass π) x =
+      map π (.id ℂ B) x := by
+  have h : rTensorCP B (CompletelyPositiveMap.ofClass π) =
+      (map π (.id ℂ B)).toContinuousLinearMap :=
+    continuousLinearMap_ext fun a b ↦ by simp
+  simpa using congrArg (fun F : MinTensorProduct A B →L[ℂ] _ ↦ F x) h
 
 end RTensor
 
@@ -348,7 +361,7 @@ theorem mapCP_comp (φ' : A' →CP A'') (ψ' : B' →CP B'') (φ : A →CP A') (
 @[simp]
 theorem mapCP_toCompletelyPositiveLinearMap_apply (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B')
     (u : MinTensorProduct A B) :
-    mapCP (φ : A →CP A') (ψ : B →CP B') u = map φ ψ u := by
+    mapCP (CompletelyPositiveMap.ofClass φ) (CompletelyPositiveMap.ofClass ψ) u = map φ ψ u := by
   refine induction_on u (isClosed_eq (map_continuous _) (map_continuous _)) fun x ↦ ?_
   rw [mapCP_of, map_of]
   congr 1
