@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Morse.Bott.TrajectorySpace
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Trajectories of a lifted pseudo-gradient are base trajectories times the fibre
@@ -328,8 +329,6 @@ theorem exists_orbitQuotient_homeomorph_prod (hX : IsBottAdaptedPseudoGradient f
     ha (s := (⋃ p ∈ ({a} : Set B), hX.flow.unstableSet p) ∩
       (⋃ q ∈ ({b} : Set B), hX.flow.stableSet q) ∩ {y | f y = c})
     fun y hy ↦ by simpa using hy.1.1
-  -- `Homeomorph.setCongr` is built from `Set.equivOfEq`, which keeps the underlying point.
-  have hsc (w) : ((Homeomorph.setCongr hslice w : ↥(π ⁻¹' _)) : Z) = w := (rfl)
   refine ⟨ΦZ.trans ((Homeomorph.setCongr hslice).trans
     (Φ.trans (ΦB.symm.prodCongr (Homeomorph.refl _)))), fun z y hzy ↦ ?_, fun γ ↦ ?_⟩
   · -- The slice point `w` of the trajectory through `z` is `φ_t z` for some `t`.
@@ -339,12 +338,12 @@ theorem exists_orbitQuotient_homeomorph_prod (hX : IsBottAdaptedPseudoGradient f
       exact (Flow.orbitRelOn_apply _ _).1 (Quotient.exact h.symm)
     simp only [Homeomorph.trans_apply, Homeomorph.coe_prodCongr, Prod.map_fst, hΦB]
     refine Quotient.sound ((Flow.orbitRelOn_apply _ _).2 ⟨t, ?_⟩)
-    rw [(hΦ _).1, hsc, ← hzy, ← ht, hX.apply_flow hY hπ hYX]
+    rw [(hΦ _).1, Homeomorph.setCongr_apply, ← hzy, ← ht, hX.apply_flow hY hπ hYX]
   · -- Both components are read at the slice point `w` of `γ`.
     obtain ⟨w, rfl⟩ := ΦZ.symm.surjective γ
     simp only [Homeomorph.trans_apply, Homeomorph.apply_symm_apply, Homeomorph.coe_prodCongr,
       Prod.map_snd, Homeomorph.refl_apply, id_eq]
-    rw [(hΦ _).2, hΦZ, trajectorySource_mk, hsc]
+    rw [(hΦ _).2, hΦZ, trajectorySource_mk, Homeomorph.setCongr_apply]
 
 /-! ### The trivial bundle -/
 
