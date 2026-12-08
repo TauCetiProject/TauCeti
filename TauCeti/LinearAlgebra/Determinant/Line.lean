@@ -96,6 +96,8 @@ determinant of its matrix in these bases times the exterior product of `b'`
   `LinearEquiv.detLineMap_toLinearMap`: for an isomorphism it is `LinearEquiv.detLineCongr`.
 * `LinearMap.detLineMap_eq_det_toMatrix_smul`: the determinant of the matrix of `f` is the scalar
   by which `det f` relates exterior products of bases.
+* `LinearMap.detLineMap_apply_eq_det_smul`: an endomorphism acts on the determinant line by its
+  determinant.
 * `LinearMap.detLineMap_bijective_iff`: for finite-dimensional spaces over a field, `det f` is
   bijective iff `f` is.
 * `LinearEquiv.detLineCongr_refl`, `LinearEquiv.detLineCongr_trans`,
@@ -286,6 +288,15 @@ theorem detLineMap_eq_det_toMatrix_smul {n : ℕ} (f : V →ₗ[R] W) (h : finra
   rw [coe_detLineMap_of_coe_eq_ιMulti f h hx, Submodule.coe_smul, hy, h', Basis.det_apply,
     LinearMap.toMatrix_eq_basisToMatrix]
 
+/-- An endomorphism of a free module acts on its determinant line by multiplication by its
+determinant. -/
+theorem detLineMap_apply_eq_det_smul [Module.Free R V] (f : V →ₗ[R] V)
+    (h : finrank R V = finrank R V) (x : detLine R V) :
+    f.detLineMap h x = LinearMap.det f • x := by
+  refine Subtype.ext ?_
+  rw [coe_detLineMap, ← exteriorPower.coe_map, LinearMap.map_exteriorPower_finrank_eq_det_smul]
+  simp
+
 end LinearMap
 
 namespace LinearEquiv
@@ -368,9 +379,7 @@ theorem detLineCongr_symm (e : V ≃ₗ[R] W) : (detLineCongr e).symm = detLineC
 determinant. -/
 theorem detLineCongr_apply_eq_det_smul [Module.Free R V] (e : V ≃ₗ[R] V) (x : detLine R V) :
     detLineCongr e x = LinearMap.det (e : V →ₗ[R] V) • x := by
-  refine Subtype.ext ?_
-  rw [coe_detLineCongr, ← exteriorPower.coe_map, LinearMap.map_exteriorPower_finrank_eq_det_smul]
-  simp
+  rw [coe_detLineCongr_eq_detLineMap, LinearMap.detLineMap_apply_eq_det_smul]
 
 /-- **Changing an isomorphism of determinant lines.** Two isomorphisms `e e' : V ≃ W` out of a free
 module induce isomorphisms of determinant lines, tensored on the right with any module `X`, which
