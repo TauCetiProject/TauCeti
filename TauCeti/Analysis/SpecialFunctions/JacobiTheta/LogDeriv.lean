@@ -75,6 +75,7 @@ both series converge absolutely and locally uniformly.
   same statements for the logarithmic derivative of the cosine product
   `∏_{k ≥ 0} (1 - 2 b Qᵏ cos 2z + b² Q²ᵏ)`, for `‖Q‖ < 1`; the Fourier series in the strip
   `‖b‖ e^{2|Im z|} < 1`.
+* `TauCeti.hasProd_tprod_cos`: the cosine product converges unconditionally for `‖Q‖ < 1`.
 
 ## References
 
@@ -335,6 +336,13 @@ private theorem tprod_cos_eq_zero {z : ℂ} {k : ℕ}
     (hk : 1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2 = 0) :
     ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2) = 0 :=
   tprod_of_exists_eq_zero ⟨k, hk⟩
+
+/-- For `‖Q‖ < 1` the cosine product `∏_{k ≥ 0} (1 - 2 b Qᵏ cos 2w + b² Q²ᵏ)` converges
+unconditionally at every `w`. -/
+theorem hasProd_tprod_cos (hQ : ‖Q‖ < 1) (w : ℂ) :
+    HasProd (fun k : ℕ ↦ 1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2)
+      (∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2)) :=
+  (hasProdLocallyUniformlyOn_cos hQ).hasProd (mem_univ w)
 
 end CosProduct
 
