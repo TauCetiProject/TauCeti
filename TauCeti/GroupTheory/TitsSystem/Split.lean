@@ -160,12 +160,6 @@ theorem isIrreducible_comap_iff :
     (S.comap e).IsIrreducible ↔ S.IsIrreducible :=
   S.toTitsSystem.isIrreducible_comap_iff e.toMonoidHom _
 
-/-- The normal core `⋂ x e⁻¹(B) x⁻¹` of the `B` subgroup of the pullback is the preimage of the
-normal core `⋂ g B g⁻¹` of `B`. -/
-theorem normalCore_comap_subgroupB :
-    (S.comap e).subgroupB.normalCore = S.subgroupB.normalCore.comap e.toMonoidHom :=
-  TitsSystem.normalCore_comap_subgroupB _ _ _
-
 /-- The `U` subgroup of the pullback is trivial exactly when `U` is. -/
 theorem comap_subgroupU_eq_bot_iff : (S.comap e).subgroupU = ⊥ ↔ S.subgroupU = ⊥ := by
   rw [comap_subgroupU, Subgroup.comap_equiv_eq_map_symm',
@@ -176,8 +170,9 @@ trivially in the pullback exactly when it does in the original split Tits system
 theorem normalCore_comap_subgroupB_inf_comap_subgroupU_eq_bot_iff :
     (S.comap e).subgroupB.normalCore ⊓ (S.comap e).subgroupU = ⊥ ↔
       S.subgroupB.normalCore ⊓ S.subgroupU = ⊥ := by
-  rw [normalCore_comap_subgroupB, comap_subgroupU, ← Subgroup.comap_inf,
-    Subgroup.comap_equiv_eq_map_symm', Subgroup.map_eq_bot_iff_of_injective _ e.symm.injective]
+  rw [comap_toTitsSystem, TitsSystem.normalCore_comap_subgroupB, comap_subgroupU,
+    ← Subgroup.comap_inf, Subgroup.comap_equiv_eq_map_symm',
+    Subgroup.map_eq_bot_iff_of_injective _ e.symm.injective]
 
 /-! ### Simplicity -/
 

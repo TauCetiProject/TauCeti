@@ -167,14 +167,10 @@ theorem comap_upperUnitriangularGroup_sup_diagonalTorus {n : ℕ} :
   · rw [UpperTriangularGroup.mem_comap_toGL_iff,
       ← (SpecialLinearGroup.mem_diagonalTorus_iff.mp hg).diagonal_diag]
     exact Matrix.blockTriangular_diagonal _
-  · let b : (upperTriangularGroup (Fin n) A).comap SpecialLinearGroup.toGL := ⟨g, hg⟩
-    have hu : (b * (diagonalProjection b)⁻¹).val ∈
-        (upperUnitriangularGroup (Fin n) A).comap SpecialLinearGroup.toGL :=
-      Subgroup.mem_comap.mpr ((diagonalProjection_eq_one_iff _).mp (by simp))
-    have hd : (diagonalProjection b).val ∈ SpecialLinearGroup.diagonalTorus A n :=
-      SpecialLinearGroup.mem_diagonalTorus_iff.mpr
-        ((diagonalProjection_eq_self_iff _).mp (diagonalProjection_idempotent b))
-    simpa [b] using Subgroup.mul_mem_sup hu hd
+  · obtain ⟨⟨u, d⟩, hu, hd, hprod⟩ := (existsUnique_unipotent_mul_diagonal ⟨g, hg⟩).exists
+    rw [← show (u * d).val = g from congrArg Subtype.val hprod]
+    exact Subgroup.mul_mem_sup (Subgroup.mem_comap.mpr hu)
+      (SpecialLinearGroup.mem_diagonalTorus_iff.mpr hd)
 
 /-- The upper-unitriangular subgroup of `SL_n(A)` meets the diagonal torus trivially: diagonal
 projection is trivial on the former and fixes the latter. -/

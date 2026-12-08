@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Perm.AdjacentSwapCommute
+public import TauCeti.GroupTheory.Perm.AdjacentSwap.Commute
 public import TauCeti.GroupTheory.TitsSystem.Coxeter
 
 /-!

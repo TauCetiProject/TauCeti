@@ -133,9 +133,11 @@ theorem mem_splitTitsSystemOfA_subgroupU_iff {x : (ofA r q hv).FixedPoints} :
 
 /-- **The Weyl group of the split Tits system on the Steinberg fixed points of `A_r(q)` is
 irreducible**: it is the symmetric group on `r + 1` letters. -/
-theorem isIrreducible_splitTitsSystemOfA : (splitTitsSystemOfA r q hv hq).IsIrreducible :=
+theorem isIrreducible_splitTitsSystemOfA : (splitTitsSystemOfA r q hv hq).IsIrreducible := by
   have := nontrivial_units_galoisField r q hv hq
-  (SplitTitsSystem.isIrreducible_comap_iff _ _).mpr (isIrreducible_slSplitTitsSystem _ _)
+  rw [splitTitsSystemOfA_def, SplitTitsSystem.isIrreducible_comap_iff,
+    slSplitTitsSystem_toTitsSystem]
+  exact isIrreducible_slTitsSystem _ _
 
 /-- **On the Steinberg fixed points of `A_r(q)`, the normal core `Z = ⋂ h B h⁻¹` of `B` meets `U`
 trivially.** -/

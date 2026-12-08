@@ -34,7 +34,8 @@ on the Tits system in Tits's simplicity criterion
 * `TauCeti.slSplitTitsSystem`: the standard split Tits system of `SLₙ₊₁(k)`.
 * `TauCeti.mem_slSplitTitsSystem_subgroupU_iff`: its `U` consists of the upper-unitriangular
   matrices.
-* `TauCeti.isIrreducible_slSplitTitsSystem`: its Weyl group is irreducible.
+* `TauCeti.slSplitTitsSystem_toTitsSystem`: its underlying Tits system is the standard one, whose
+  Weyl group is irreducible by `TauCeti.isIrreducible_slTitsSystem`.
 * `TauCeti.normalCore_inf_slSplitTitsSystem_subgroupU`: the normal core of `B` meets `U`
   trivially.
 * `TauCeti.slSplitTitsSystem_subgroupU_ne_bot`: `U` is nontrivial when there are at least two
@@ -108,10 +109,6 @@ theorem mem_slSplitTitsSystem_subgroupU_iff {g : SpecialLinearGroup (Fin (n + 1)
   rw [slSplitTitsSystem_subgroupU, Subgroup.mem_comap, UpperUnitriangularGroup.mem_iff,
     SpecialLinearGroup.coe_GL_coe_matrix]
 
-/-- **The Weyl group of the standard split Tits system of `SLₙ₊₁(k)` is irreducible.** -/
-theorem isIrreducible_slSplitTitsSystem : (slSplitTitsSystem k n).IsIrreducible :=
-  isIrreducible_slTitsSystem k n
-
 /-- **In the standard split Tits system of `SLₙ₊₁(k)`, the normal core `Z = ⋂ g B g⁻¹` of `B`
 meets `U` trivially**: the matrices in `Z` are diagonal. -/
 theorem normalCore_inf_slSplitTitsSystem_subgroupU :
@@ -134,11 +131,7 @@ theorem slSplitTitsSystem_subgroupU_ne_bot (hn : n ≠ 0) :
       ← UpperUnitriangularGroup.coe_transvection h0 (1 : k)]
     exact (UpperUnitriangularGroup.transvection h0 (1 : k)).property
   rw [h, Subgroup.mem_bot] at hmem
-  have hentry := congrArg
-    (fun g : GL (Fin (n + 1)) k ↦ (g : Matrix (Fin (n + 1)) (Fin (n + 1)) k) 0 (Fin.last n))
-    ((toGL_transvection_eq_transvectionUnit h0.ne (1 : k)).symm.trans
-      (congrArg SpecialLinearGroup.toGL hmem))
-  simp [coe_transvectionUnit_apply_same, h0.ne] at hentry
+  exact one_ne_zero ((SpecialLinearGroup.transvection_eq_one_iff h0.ne).mp hmem)
 
 end
 
