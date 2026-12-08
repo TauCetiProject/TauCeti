@@ -18,12 +18,12 @@ An invariant bilinear form on `TauCeti.Sl2Std K n` has reflection sign `(-1)^n` 
 `(n.factorial : K)` is regular. The result includes the zero form and degree zero and is stated
 over an arbitrary commutative ring, without a field or algebraic-closure assumption.
 
-`LinearMap.BilinForm.descFactorial_mul_apply_basis_rev_of_lieInvariant` states
+`LinearMap.BilinForm.descFactorial_mul_apply_sl2StdBasis_rev_of_lieInvariant` states
 `n.descFactorial i * B(vᵢ, vₙ₋ᵢ) = (-1)^i * i! * B(v₀, vₙ)`.
-`LinearMap.BilinForm.factorial_mul_apply_basis_rev_of_lieInvariant` gives the corresponding identity
+`LinearMap.BilinForm.factorial_mul_apply_sl2StdBasis_rev_of_lieInvariant` gives the corresponding identity
 with `n!` on the left. Both hold without regularity hypotheses, including when factorials vanish.
 Under factorial regularity, the form vanishes away from the antidiagonal and satisfies
-`LinearMap.BilinForm.flip_eq_neg_one_pow_smul_of_lieInvariant`.
+`LinearMap.BilinForm.flip_eq_neg_one_pow_smul_of_lieInvariant_sl2Std`.
 Degree one includes characteristic two.
 
 The regularity hypothesis cannot be omitted in general: in characteristic three, the degree-five
@@ -49,7 +49,7 @@ include hB
 
 /-- For an invariant form, `n.descFactorial i * B(vᵢ, vₙ₋ᵢ) = (-1)^i * i! * B(v₀, vₙ)`
 over every commutative ring, without a characteristic or scalar-regularity hypothesis. -/
-theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
+theorem descFactorial_mul_apply_sl2StdBasis_rev_of_lieInvariant (i : Fin (n + 1)) :
     (n.descFactorial (i : ℕ) : K) * B (basis K n i) (basis K n i.rev) =
       (-1 : K) ^ (i : ℕ) * ((i : ℕ).factorial : K) *
         B (basis K n 0) (basis K n (Fin.last n)) := by
@@ -69,11 +69,11 @@ theorem descFactorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
 
 /-- This computes `n!` times each antidiagonal entry of any invariant form.
 The identity remains valid when the factorial vanishes or is a zero divisor. -/
-theorem factorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
+theorem factorial_mul_apply_sl2StdBasis_rev_of_lieInvariant (i : Fin (n + 1)) :
     (n.factorial : K) * B (basis K n i) (basis K n i.rev) =
       (-1 : K) ^ (i : ℕ) * ((i : ℕ).factorial : K) * ((n - (i : ℕ)).factorial : K) *
         B (basis K n 0) (basis K n (Fin.last n)) := by
-  have h := descFactorial_mul_apply_basis_rev_of_lieInvariant B hB i
+  have h := descFactorial_mul_apply_sl2StdBasis_rev_of_lieInvariant B hB i
   have hfac := congrArg (fun a : ℕ ↦ (a : K))
     (Nat.factorial_mul_descFactorial (Nat.le_of_lt_succ i.isLt))
   simp only [Nat.cast_mul] at hfac
@@ -82,7 +82,7 @@ theorem factorial_mul_apply_basis_rev_of_lieInvariant (i : Fin (n + 1)) :
 
 /-- An invariant form vanishes at an entry whose Cartan eigenvalue sum is regular. -/
 @[simp]
-theorem apply_basis_eq_zero_of_lieInvariant_of_isRegular (i j : Fin (n + 1))
+theorem apply_sl2StdBasis_eq_zero_of_lieInvariant_of_isRegular (i j : Fin (n + 1))
     (hreg : IsRegular ((2 : K) * ((n : K) - (i : ℕ) - (j : ℕ)))) :
     B (basis K n i) (basis K n j) = 0 := by
   have h := hB (slFinTwoBasis K 2) (basis K n i) (basis K n j)
@@ -94,7 +94,7 @@ theorem apply_basis_eq_zero_of_lieInvariant_of_isRegular (i j : Fin (n + 1))
 
 /-- Away from the antidiagonal, an invariant form vanishes when the factorial is regular. -/
 @[simp]
-theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
+theorem apply_sl2StdBasis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
     (i j : Fin (n + 1)) (hij : (i : ℕ) + (j : ℕ) ≠ n) :
     B (basis K n i) (basis K n j) = 0 := by
   rcases Nat.lt_or_ge n 2 with hsmall | hlarge
@@ -125,7 +125,7 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
       · have hindex : (⟨1, by decide⟩ : Fin 2) = Fin.last 1 := by apply Fin.ext; simp
         rw [hindex]
         exact hf1
-  · apply apply_basis_eq_zero_of_lieInvariant_of_isRegular B hB i j
+  · apply apply_sl2StdBasis_eq_zero_of_lieInvariant_of_isRegular B hB i j
     have htwo : IsRegular (2 : K) :=
       isRegular_natCast_of_dvd (Nat.dvd_factorial (by decide) hlarge) hreg
     -- The sum of the two truncated differences is the natural absolute index gap.
@@ -148,7 +148,7 @@ theorem apply_basis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
 
 /-- An invariant bilinear form on `V(n)` has reflection sign `(-1)^n` under regularity of `n!`.
 The zero form and degree zero are included, without field or algebraic-closure hypotheses. -/
-theorem flip_eq_neg_one_pow_smul_of_lieInvariant (hreg : IsRegular (n.factorial : K)) :
+theorem flip_eq_neg_one_pow_smul_of_lieInvariant_sl2Std (hreg : IsRegular (n.factorial : K)) :
     B.flip = (-1 : K) ^ n • B := by
   apply ext_basis (b := basis K n)
   intro i j
@@ -156,8 +156,8 @@ theorem flip_eq_neg_one_pow_smul_of_lieInvariant (hreg : IsRegular (n.factorial 
   by_cases hij : j = i.rev
   · subst j
     apply hreg.left
-    have hi := factorial_mul_apply_basis_rev_of_lieInvariant B hB i
-    have hr := factorial_mul_apply_basis_rev_of_lieInvariant B hB i.rev
+    have hi := factorial_mul_apply_sl2StdBasis_rev_of_lieInvariant B hB i
+    have hr := factorial_mul_apply_sl2StdBasis_rev_of_lieInvariant B hB i.rev
     have hival : (i : ℕ) ≤ n := Nat.le_of_lt_succ i.isLt
     simp only [Fin.rev_rev, Fin.val_rev, Nat.add_sub_add_right,
       Nat.sub_sub_self hival] at hr
@@ -181,7 +181,7 @@ theorem flip_eq_neg_one_pow_smul_of_lieInvariant (hreg : IsRegular (n.factorial 
       apply Fin.ext
       have := i.add_rev_cast
       omega
-    rw [apply_basis_eq_zero_of_lieInvariant B hB hreg i j hoff,
-      apply_basis_eq_zero_of_lieInvariant B hB hreg j i (by omega), mul_zero]
+    rw [apply_sl2StdBasis_eq_zero_of_lieInvariant B hB hreg i j hoff,
+      apply_sl2StdBasis_eq_zero_of_lieInvariant B hB hreg j i (by omega), mul_zero]
 
 end LinearMap.BilinForm
