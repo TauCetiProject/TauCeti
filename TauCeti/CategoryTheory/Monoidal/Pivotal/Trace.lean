@@ -135,6 +135,15 @@ theorem rightTrace_eq_pivotalIsoApp {X : C} (f : X ⟶ X) :
       η_ X Xᘁ ≫ f ▷ Xᘁ ≫ (pivotalIsoApp X).hom ▷ Xᘁ ≫ ε_ (Xᘁ : C) ((Xᘁ : C)ᘁ : C) := by
   rw [rightTrace_def, pivotalExactPairing_evaluation]
 
+/-- The right trace on a right-dual object, using the pivotal pairing with the original
+object. This compares the two actual pairings used by a reversed oriented closure. -/
+theorem rightTrace_rightDual_eq_pivotalPairing {X : C} (g : Xᘁ ⟶ Xᘁ) :
+    rightTrace g =
+      @coevaluation C _ _ Xᘁ X (pivotalExactPairing X) ≫ g ▷ X ≫ ε_ X Xᘁ := by
+  rw [rightTrace_eq_pivotalIsoApp, pivotalIsoApp_rightDual,
+    rightAdjointMate_comp_evaluation, pivotalExactPairing_coevaluation, Category.assoc]
+  rw [whisker_exchange_assoc]
+
 /-- **Cyclicity of the left trace**: `leftTrace (f ≫ g) = leftTrace (g ≫ f)`. -/
 theorem leftTrace_comm {X Y : C} (f : X ⟶ Y) (g : Y ⟶ X) :
     leftTrace (f ≫ g) = leftTrace (g ≫ f) := by
