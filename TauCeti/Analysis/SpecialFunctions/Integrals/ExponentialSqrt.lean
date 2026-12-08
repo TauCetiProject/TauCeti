@@ -12,17 +12,27 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 /-!
 # Exponential tails with a square-root exponent
 
-Polynomials in `v` are dominated by `exp (c √v)` for every `c > 0`. The tail of
-`exp (-c √v)` is an exponential times a linear factor in `√v`, hence at most
-`4 / c² · exp (-(c / 2) √v)`. With `v = log t`, this evaluates the tail of the majorant
-`t⁻¹ exp (-c √(log t))` for the error term in the classical prime number theorem, which is
-integrable on `(1, ∞)`.
+Polynomials in `v` are dominated by `exp (c √v)` for every `c > 0`. The square-root
+exponential `exp (-c √v)` is integrable on the positive ray, and its tail is an exponential
+times a linear factor in `√v`, hence at most `4 / c² · exp (-(c / 2) √v)`. With `v = log t`,
+this evaluates the tail of the majorant `t⁻¹ exp (-c √(log t))` for the error term in the
+classical prime number theorem, which is integrable on `(1, ∞)`.
 -/
 
 public section
 
 open Filter MeasureTheory Real Set
 open scoped Topology
+
+namespace Real
+
+/-- The square-root exponential `exp (-r √v)` is integrable on the positive ray. -/
+theorem integrableOn_Ioi_exp_neg_mul_sqrt {r : ℝ} (hr : 0 < r) :
+    IntegrableOn (fun v : ℝ ↦ exp (-r * √v)) (Ioi 0) := by
+  simpa [sqrt_eq_rpow] using integrableOn_rpow_mul_exp_neg_mul_rpow (s := 0) (p := 1 / 2)
+    (by norm_num) (by norm_num) hr
+
+end Real
 
 namespace TauCeti
 
@@ -95,10 +105,7 @@ theorem integral_Ioi_exp_neg_mul_sqrt_le {c V : ℝ} (hc : 0 < c) (hV : 0 ≤ V)
 `(1, ∞)`. -/
 theorem integrableOn_inv_mul_exp_neg_mul_sqrt_log {c : ℝ} (hc : 0 < c) :
     IntegrableOn (fun t : ℝ ↦ t⁻¹ * exp (-c * √(log t))) (Ioi 1) := by
-  have h₀ : IntegrableOn (fun v : ℝ ↦ exp (-c * √v)) (Ioi 0) := by
-    simpa only [← sqrt_eq_rpow, rpow_zero, one_mul, neg_mul] using
-      integrableOn_rpow_mul_exp_neg_mul_rpow (p := (1 / 2 : ℝ)) (s := 0) (by norm_num)
-        (by norm_num) hc
+  have h₀ := integrableOn_Ioi_exp_neg_mul_sqrt hc
   rw [← log_one] at h₀
   exact (integrableOn_comp_log_Ioi _ zero_lt_one).mpr h₀
 

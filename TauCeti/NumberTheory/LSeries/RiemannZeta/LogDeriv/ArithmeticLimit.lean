@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Integrals.ExponentialSqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.NumberTheory.Chebyshev.DeLaValleePoussin
+import TauCeti.NumberTheory.LSeries.Deriv
 import TauCeti.NumberTheory.LSeries.CompensatedSummatoryMellin
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Taylor
 import TauCeti.NumberTheory.LSeries.Twist
@@ -256,11 +257,7 @@ private theorem ofReal_vonMangoldt_mul_log_pow_div (j : ℕ) :
     (fun m ↦ ((Λ m * Real.log m ^ j / m : ℝ) : ℂ)) =
       fun m ↦ LSeries.logMul^[j] ↗Λ m * (m : ℂ) ^ (-1 : ℂ) := by
   funext m
-  have h : LSeries.logMul^[j] ↗Λ m = (Real.log m : ℂ) ^ j * Λ m := by
-    induction j with
-    | zero => simp
-    | succ j ih => rw [Function.iterate_succ_apply', LSeries.logMul, ih, Complex.natCast_log]; ring
-  rw [h, Complex.cpow_neg_one]
+  rw [LSeries.logMul_iterate_apply, Complex.cpow_neg_one]
   push_cast
   ring
 
@@ -312,22 +309,14 @@ private theorem ofReal_eq_of_abs_sum_vonMangoldt_mul_log_pow_div_sub_le {j : ℕ
   have hsum : ∀ᶠ u : ℝ in 𝓝[>] 0,
       LSeriesSummable (fun m ↦ ((Λ m * Real.log m ^ j / m : ℝ) : ℂ)) (u : ℂ) := by
     filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    have hΛ : LSeries.abscissaOfAbsConv ↗Λ ≤ 1 :=
-      LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable' fun y hy ↦
-        LSeriesSummable_vonMangoldt (by rw [Complex.ofReal_re]; exact_mod_cast hy)
-    have habs : LSeries.abscissaOfAbsConv (LSeries.logMul^[j] ↗Λ) < (1 + (u : ℂ)).re := by
-      rw [LSeries.abscissaOfAbsConv_logPowMul]
-      refine hΛ.trans_lt ?_
-      rw [Complex.add_re, Complex.one_re, Complex.ofReal_re]
-      exact_mod_cast lt_add_of_pos_right 1 hu
     rw [ofReal_vonMangoldt_mul_log_pow_div]
     exact (TauCeti.LSeries.LSeriesSummable_mul_natCast_cpow_neg_iff _ 1 u).mpr
-      (add_comm (u : ℂ) 1 ▸ LSeriesSummable_of_abscissaOfAbsConv_lt_re habs)
+      (add_comm (u : ℂ) 1 ▸ LSeriesSummable_logPowMul_vonMangoldt j (by simpa using hu))
   have hE' : IntegrableOn
       (fun t : ℝ ↦ (((S t - Real.log t ^ (j + 1) / (j + 1) - A) / t : ℝ) : ℂ)) (Ioi 1) :=
     hE.ofReal
   have hlim := TauCeti.LSeries.tendsto_sub_factorial_div_pow_of_integrable_summatory_error j
-    (A : ℂ) hsum (hE'.congr_fun (fun t _ ↦ by simp only [S]; push_cast; rfl) measurableSet_Ioi)
+    (A : ℂ) hsum (hE'.congr_fun (fun t _ ↦ by simp only [S]; push_cast; ring) measurableSet_Ioi)
   exact tendsto_nhds_unique hlim (tendsto_LSeries_vonMangoldt_mul_log_pow_div_sub j)
 
 /-! ### Main results -/

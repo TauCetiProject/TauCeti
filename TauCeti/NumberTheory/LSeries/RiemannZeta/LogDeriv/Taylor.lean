@@ -23,6 +23,8 @@ splits it into the pole part `j! / (s − 1)^(j + 1)` and `(−1)^j` times the `
 
 ## Main results
 
+* `TauCeti.LSeriesSummable_logPowMul_vonMangoldt`: the Dirichlet series of `Λ(n) (log n)^j`
+  converges absolutely for `Re s > 1`.
 * `TauCeti.LSeries_logPowMul_vonMangoldt_eq`: for `Re s > 1`,
   `∑ Λ(n) (log n)^j n^(−s) = j! / (s − 1)^(j + 1) − (−1)^j (ζ₁′/ζ₁)^(j)(s)`.
 -/
@@ -33,6 +35,16 @@ open ArithmeticFunction
 open scoped LSeries.notation
 
 namespace TauCeti
+
+/-- The Dirichlet series of `Λ(n) (log n)^j` converges absolutely for `Re s > 1`. -/
+theorem LSeriesSummable_logPowMul_vonMangoldt (j : ℕ) {s : ℂ} (hs : 1 < s.re) :
+    LSeriesSummable (LSeries.logMul^[j] ↗Λ) s := by
+  refine LSeriesSummable_of_abscissaOfAbsConv_lt_re ?_
+  rw [LSeries.abscissaOfAbsConv_logPowMul]
+  have hΛ : LSeries.abscissaOfAbsConv ↗Λ ≤ (1 : ℝ) :=
+    LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable' fun y hy ↦
+      LSeriesSummable_vonMangoldt (by rw [Complex.ofReal_re]; exact_mod_cast hy)
+  exact hΛ.trans_lt (by exact_mod_cast hs)
 
 /-- For `Re s > 1`, the Dirichlet series of `Λ(n) (log n)^j` is `j! / (s - 1)^(j + 1)` minus
 `(-1)^j` times the `j`th derivative of `ζ₁′/ζ₁` at `s`. This is the level-one case of the
