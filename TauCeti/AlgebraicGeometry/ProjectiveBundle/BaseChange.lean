@@ -194,11 +194,7 @@ instance isIso_pullbackHomTwistingSheafHom (m : ℤ) :
     IsIso (pullbackHomTwistingSheafHom g F m) := by
   have e₁ : IsIso (((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F)).hom.hom.hom
       1) :=
-    ⟨((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F)).inv.hom.hom 1,
-      congrArg (fun φ ↦ φ.hom.hom 1)
-        ((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F)).hom_inv_id,
-      congrArg (fun φ ↦ φ.hom.hom 1)
-        ((ObjectProperty.ι _).mapIso (pullbackGradedSymmetricAlgebraIso g F)).inv_hom_id⟩
+    inferInstanceAs (IsIso ((pullbackGradedSymmetricAlgebraIso g F).hom.hom.hom.hom 1))
   have e₂ : IsIso (CommMon.relativeProjTwistingSheafMap
       (A := ((gradedSymmetricAlgebra X).obj ((QuasicoherentSheaf.pullback g).obj F)).obj)
       (B := ((GradedQuasicoherentAlgebra.pullback g).obj ((gradedSymmetricAlgebra Y).obj F)).obj)
