@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.FiberBundle.Prod
 public import TauCeti.Topology.VectorBundle.Projectivization.Map
 public import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
 
@@ -207,14 +208,16 @@ theorem lineFstNeZero_union_lineSndNeZero :
 /-- The lines with a nonzero first component form an open subset of `P(E₁ ⊕ E₂)`: the first
 component is continuous on total spaces. -/
 theorem isOpen_lineFstNeZero : IsOpen (lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V) :=
-  (isOpen_setOf_apply_rep_ne_zero (V := V) (F' := F₁) (φ := fstMap (𝕜 := 𝕜) (E₁ := E₁) E₂)
-    (HermitianSum.continuous_totalSpaceMk_fst F₂) :)
+  (isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₁)
+    (φ := fstMap (𝕜 := 𝕜) (E₁ := E₁) E₂)
+    (by exact FiberBundle.Prod.continuous_totalSpaceFst) :)
 
 /-- The lines with a nonzero second component form an open subset of `P(E₁ ⊕ E₂)`: the second
 component is continuous on total spaces. -/
 theorem isOpen_lineSndNeZero : IsOpen (lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V) :=
-  (isOpen_setOf_apply_rep_ne_zero (V := V) (F' := F₂) (φ := sndMap (𝕜 := 𝕜) (E₂ := E₂) E₁)
-    (HermitianSum.continuous_totalSpaceMk_snd F₁) :)
+  (isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₂)
+    (φ := sndMap (𝕜 := 𝕜) (E₂ := E₂) E₁)
+    (by exact FiberBundle.Prod.continuous_totalSpaceSnd) :)
 
 /-- The image under `v ↦ (v, 0)` of the representative of `y` lies on the line `inl y`. -/
 private theorem inl_rep_mem_tautologicalLine
@@ -300,7 +303,7 @@ theorem continuous_lineFst : Continuous (lineFst (𝕜 := 𝕜) (F₁ := F₁) (
     (E₂ := E₂) (V := V) V₁) :=
   (continuous_lineOf_apply_rep (V' := V₁) (T := Unit) (t := fun _ ↦ ())
     (φ := fun _ ↦ fstMap (𝕜 := 𝕜) (E₁ := E₁) E₂)
-    ((HermitianSum.continuous_totalSpaceMk_fst F₂).comp continuous_snd) continuous_const
+    (by exact FiberBundle.Prod.continuous_totalSpaceFst.comp continuous_snd) continuous_const
     continuous_subtypeVal fun y : lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ y.property :)
 
 /-- The retraction onto `P(E₂)` is continuous: the second component is continuous on total
@@ -309,7 +312,7 @@ theorem continuous_lineSnd : Continuous (lineSnd (𝕜 := 𝕜) (F₁ := F₁) (
     (E₂ := E₂) (V := V) V₂) :=
   (continuous_lineOf_apply_rep (V' := V₂) (T := Unit) (t := fun _ ↦ ())
     (φ := fun _ ↦ sndMap (𝕜 := 𝕜) (E₂ := E₂) E₁)
-    ((HermitianSum.continuous_totalSpaceMk_snd F₁).comp continuous_snd) continuous_const
+    (by exact FiberBundle.Prod.continuous_totalSpaceSnd.comp continuous_snd) continuous_const
     continuous_subtypeVal fun y : lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ y.property :)
 
 /-- The fibrewise linear map `(v, w) ↦ (a v, c w)` of `E₁ ⊕ E₂`. For `a = 1` it deforms the lines
@@ -334,10 +337,10 @@ private theorem continuous_scale :
   (FiberBundle.Prod.isInducing_diag F₁ E₁ F₂ E₂).continuous_iff.2
     (((TauCeti.VectorBundle.continuous_smul 𝕜 F₁ E₁).comp
       ((continuous_fst.comp continuous_fst).prodMk
-        ((HermitianSum.continuous_totalSpaceMk_fst F₂).comp continuous_snd))).prodMk
+        (FiberBundle.Prod.continuous_totalSpaceFst.comp continuous_snd))).prodMk
     ((TauCeti.VectorBundle.continuous_smul 𝕜 F₂ E₂).comp
       ((continuous_snd.comp continuous_fst).prodMk
-        ((HermitianSum.continuous_totalSpaceMk_snd F₁).comp continuous_snd))))
+        (FiberBundle.Prod.continuous_totalSpaceSnd.comp continuous_snd))))
 
 omit [TopologicalSpace B] in
 private theorem scale_one_left_ne_zero {b : B} (c : 𝕜) {w : HermitianSum 𝕜 E₁ E₂ b}

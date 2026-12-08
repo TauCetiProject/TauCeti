@@ -41,9 +41,7 @@ in `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.DirectSum`.
 * `TauCeti.HermitianSum.inl`, `TauCeti.HermitianSum.inr`: the isometric inclusions `v ↦ (v, 0)`
   and `v ↦ (0, v)` of the fibres of the summands, continuous on total spaces
   (`TauCeti.HermitianSum.continuous_totalSpaceMk_inl`,
-  `TauCeti.HermitianSum.continuous_totalSpaceMk_inr`); the projections onto the summands are
-  continuous on total spaces too (`TauCeti.HermitianSum.continuous_totalSpaceMk_fst`,
-  `TauCeti.HermitianSum.continuous_totalSpaceMk_snd`).
+  `TauCeti.HermitianSum.continuous_totalSpaceMk_inr`).
 
 ## Main results
 
@@ -300,33 +298,6 @@ theorem continuous_totalSpaceMk_inr :
       (FiberBundle.continuous_proj V₂ E₂)).prodMk continuous_id)
 
 end Inclusion
-
-/-! ### The projections onto the summands -/
-
-section Projection
-
-variable [RCLike 𝕜] [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace 𝕜 (E₁ x)]
-  [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace 𝕜 (E₂ x)]
-  {V₁ : Type*} {V₂ : Type*}
-  [TopologicalSpace (TotalSpace V₁ E₁)] [TopologicalSpace (TotalSpace V₂ E₂)]
-
-variable (V₂) in
-/-- The projection `(v, w) ↦ v` of `HermitianSum 𝕜 E₁ E₂` onto `E₁` is continuous on total spaces:
-the total space carries the topology induced by the two projections. -/
-theorem continuous_totalSpaceMk_fst :
-    Continuous fun v : TotalSpace (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) ↦
-      TotalSpace.mk' V₁ v.proj (toProd v.proj v.snd).1 :=
-  continuous_fst.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous
-
-variable (V₁) in
-/-- The projection `(v, w) ↦ w` of `HermitianSum 𝕜 E₁ E₂` onto `E₂` is continuous on total spaces:
-the total space carries the topology induced by the two projections. -/
-theorem continuous_totalSpaceMk_snd :
-    Continuous fun v : TotalSpace (V₁ × V₂) (HermitianSum 𝕜 E₁ E₂) ↦
-      TotalSpace.mk' V₂ v.proj (toProd v.proj v.snd).2 :=
-  continuous_snd.comp (FiberBundle.Prod.isInducing_diag V₁ E₁ V₂ E₂).continuous
-
-end Projection
 
 /-! ### Complex bundles as real bundles -/
 
