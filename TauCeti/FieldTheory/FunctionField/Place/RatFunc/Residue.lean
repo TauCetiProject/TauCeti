@@ -27,6 +27,8 @@ norm of the residue of a polynomial `r` is the norm of `r` in `k[X] / (q)`, whic
   `Res(q, f.num) / Res(q, f.denom)`.
 * `TauCeti.Place.coe_normResidueOrOne_infty`: at the place at infinity, the local factor of a
   function of degree `0` is the leading coefficient of its numerator.
+* `TauCeti.Place.normResidueOrOne_infty_map_algebraMap`: at the place at infinity, the local factor
+  of a nonzero constant is the constant itself.
 -/
 
 public section
@@ -94,6 +96,14 @@ theorem coe_normResidueOrOne_infty {f : (RatFunc k)ˣ} (hf : (f : RatFunc k).int
     residue_infty_eq_algebraMap_leadingCoeff
       (x := ⟨f, (infty k).mem_integers_iff_ord_nonneg.2 hord.ge⟩) hf,
     Algebra.norm_algebraMap, ← degree_eq_finrank, degree_infty, pow_one]
+
+/-- **The local factor of a constant at infinity is the constant itself**, the residue field at
+infinity being `k`. -/
+theorem normResidueOrOne_infty_map_algebraMap (c : kˣ) :
+    (infty k).normResidueOrOne (Units.map (algebraMap k (RatFunc k) : k →* RatFunc k) c) = c := by
+  ext
+  rw [coe_normResidueOrOne_infty (by simp)]
+  simp
 
 end Place
 

@@ -46,6 +46,8 @@ not consume one — so the guarantee is recorded here rather than in the signatu
   are named after `TauCeti.Algebra.coe_normUnits`, the adjacent lemma of the same shape.
 * `TauCeti.Place.normResidueOrOne_of_ord_eq_zero` and
   `TauCeti.Place.normResidueOrOne_of_ord_ne_zero`: the two branches of the total extension.
+* `TauCeti.Place.normUnits_residueUnit_eq_normResidueOrOne`: the norm of the residue of a unit at
+  `P` is its total local factor.
 * `TauCeti.Place.ord_mul_eq_zero`, `ord_inv_eq_zero` and `ord_div_eq_zero`
   (in `Place/Basic.lean`): admissibility is a subgroup condition on `Fˣ`. They are public because
   `residueUnit` carries its admissibility proof as an argument, so a law about `f * g`, `f⁻¹` or
@@ -164,6 +166,12 @@ noncomputable def normResidueOrOne (P : Place k F) (f : Fˣ) : kˣ :=
 theorem normResidueOrOne_of_ord_eq_zero {P : Place k F} {f : Fˣ} (hf : P.ord (f : F) = 0) :
     P.normResidueOrOne f = P.normResidue f hf := by
   simp [normResidueOrOne, hf]
+
+/-- The norm of the residue of a function that is a unit at `P` is its total local factor. -/
+theorem normUnits_residueUnit_eq_normResidueOrOne {P : Place k F} {f : Fˣ}
+    (hf : P.ord (f : F) = 0) :
+    Algebra.normUnits k (P.residueUnit f hf) = P.normResidueOrOne f :=
+  (normResidueOrOne_of_ord_eq_zero hf).symm
 
 /-- Where `f` is not a unit at `P`, the total local factor is the neutral value `1`. -/
 @[simp]

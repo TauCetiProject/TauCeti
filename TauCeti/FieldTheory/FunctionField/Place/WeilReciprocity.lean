@@ -32,16 +32,15 @@ irreducible polynomials, which generate `k(x)ˣ`; it is proved there as
 
 ## Main results
 
-* `TauCeti.Place.normResidueOrOne_tameUnit`: the local factor written with the tame unit
-  `Valuation.tameUnit` of the valuation of `P` and `TauCeti.Place.normResidueOrOne` is the norm of
-  the tame value.
 * `TauCeti.Place.finite_mulSupport_normUnits_tameValue`: only finitely many factors differ from
   `1`.
 * `TauCeti.Place.finprod_normUnits_tameValue_mul_left`,
   `TauCeti.Place.finprod_normUnits_tameValue_mul_right` and
   `TauCeti.Place.finprod_normUnits_tameValue_swap`: the product is bimultiplicative and inverts
   when the two functions are swapped.
-* `TauCeti.Place.finprod_normUnits_tameValue_algebraMap_left`: reciprocity against a constant.
+* `TauCeti.Place.finprod_normUnits_tameValue_map_algebraMap_left`,
+  `TauCeti.Place.finprod_normUnits_tameValue_map_algebraMap_right`: reciprocity against a
+  constant.
 * `TauCeti.Place.finprod_normUnits_tameValue_self`: reciprocity for `f = g`.
 
 ## References
@@ -54,16 +53,6 @@ public section
 namespace TauCeti.Place
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K]
-
-/-- The norm of the tame value of `f` and `g` at `P` is the local factor of the tame unit
-`Valuation.tameUnit` of the valuation of `P`, a function of order zero at `P`. -/
-theorem normResidueOrOne_tameUnit (P : Place k K) (f g : Kˣ) :
-    P.normResidueOrOne (P.valuation.tameUnit f g) = Algebra.normUnits k (P.tameValue f g) := by
-  rw [normResidueOrOne_of_ord_eq_zero
-    (by rw [← ord_valuation]; exact Valuation.ord_tameUnit _ f g)]
-  ext
-  rw [coe_normResidue, Algebra.coe_normUnits, residueUnit_eq_map_unitGroupToResidueFieldUnits,
-    tameValue_def, Valuation.tameSymbol_def]
 
 /-- **The normed tame values have finite support**: at every place where `f` and `g` both have
 order zero the tame value is `1`, and on an algebraic function field there are only finitely many
@@ -104,7 +93,7 @@ theorem finprod_normUnits_tameValue_swap (f g : Kˣ) :
 /-- **Weil reciprocity against a constant.** For `c ∈ kˣ` the tame value of `c` and `g` at `P` is
 `c ^ ord_P g`, whose norm is `c ^ (deg P · ord_P g)`, so the product of the normed tame values is
 `c ^ deg (div g) = 1` by the product formula. -/
-theorem finprod_normUnits_tameValue_algebraMap_left (hK : IsFunctionField k K) (c : kˣ)
+theorem finprod_normUnits_tameValue_map_algebraMap_left (hK : IsFunctionField k K) (c : kˣ)
     (g : Kˣ) :
     ∏ᶠ P : Place k K,
       Algebra.normUnits k (P.tameValue (Units.map (algebraMap k K : k →* K) c) g) = 1 := by
@@ -125,6 +114,16 @@ theorem finprod_normUnits_tameValue_algebraMap_left (hK : IsFunctionField k K) (
       fun P hP ↦ Finsupp.mem_support_iff.2 fun h ↦ Function.mem_mulSupport.1 hP (by simp [h]),
     ← hsum, ← Divisor.degree_eq_sum_support, Divisor.degree_principal, zpow_zero]
 
+/-- **Weil reciprocity against a constant**, with the constant on the right: swapping the two
+functions inverts the product, which is `1` by
+`TauCeti.Place.finprod_normUnits_tameValue_map_algebraMap_left`. -/
+theorem finprod_normUnits_tameValue_map_algebraMap_right (hK : IsFunctionField k K) (f : Kˣ)
+    (c : kˣ) :
+    ∏ᶠ P : Place k K,
+      Algebra.normUnits k (P.tameValue f (Units.map (algebraMap k K : k →* K) c)) = 1 := by
+  rw [finprod_normUnits_tameValue_swap, finprod_normUnits_tameValue_map_algebraMap_left hK,
+    inv_one]
+
 /-- **Weil reciprocity for a function and itself.** The tame value of `f` and `f` at `P` is
 `(-1) ^ ord_P f`, the tame value of the constant `-1` and `f`. -/
 theorem finprod_normUnits_tameValue_self (hK : IsFunctionField k K) (f : Kˣ) :
@@ -133,6 +132,6 @@ theorem finprod_normUnits_tameValue_self (hK : IsFunctionField k K) (f : Kˣ) :
       P.tameValue f f = P.tameValue (Units.map (algebraMap k K : k →* K) (-1)) f := by
     rw [tameValue_self, Units.map_neg_one, tameValue_neg_one_left]
   simp_rw [h]
-  exact finprod_normUnits_tameValue_algebraMap_left hK (-1) f
+  exact finprod_normUnits_tameValue_map_algebraMap_left hK (-1) f
 
 end TauCeti.Place

@@ -24,9 +24,9 @@ reciprocity on `ℙ¹` (Weibel, *K-book*, III.6.5.3).
 The product is bimultiplicative in `f` and `g`
 (`TauCeti.Place.finprod_normUnits_tameValue_mul_left`), so it suffices to check the identity on
 generators of `k(x)ˣ`: the nonzero constants and the monic irreducible polynomials
-(`TauCeti.RatFunc.closure_range_unitsMap_union_monic_irreducible_eq_top`). Constants are
-handled on every function field by the product formula
-(`TauCeti.Place.finprod_normUnits_tameValue_algebraMap_left`), and so is `{q, q}`
+(`TauCeti.RatFunc.closure_unitsGenerators_eq_top`). Constants are handled on every function field
+by the product formula (`TauCeti.Place.finprod_normUnits_tameValue_map_algebraMap_left` and
+`TauCeti.Place.finprod_normUnits_tameValue_map_algebraMap_right`), and so is `{q, q}`
 (`TauCeti.Place.finprod_normUnits_tameValue_self`). For distinct monic irreducible polynomials `q`
 and `r` of degrees `m` and `n` only three places contribute. At `P_q` the tame value is the inverse
 of the residue of `r`, whose norm is the resultant `Res(q, r)`; at `P_r` it is the residue of `q`,
@@ -102,9 +102,9 @@ private theorem coe_normUnits_tameValue_adicOfIrreducible {q r : k[X]} (hq : q.M
     exact fun h ↦ hqi.not_isUnit (isUnit_of_dvd_one h)
   have hr := ord_adicOfIrreducible_polyUnit hqi hri hqr
   rw [tameValue_of_ord_eq_one_of_ord_eq_zero _ (ord_adicOfIrreducible_polyUnit_self hqi) hr,
-    map_inv, Units.val_inv_eq_inv_val, Algebra.coe_normUnits, ← coe_normResidue,
-    ← normResidueOrOne_of_ord_eq_zero hr, coe_normResidueOrOne_adicOfIrreducible hqi hq hnum hden,
-    RatFunc.coe_polyUnit, RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
+    map_inv, normUnits_residueUnit_eq_normResidueOrOne, Units.val_inv_eq_inv_val,
+    coe_normResidueOrOne_adicOfIrreducible hqi hq hnum hden, RatFunc.coe_polyUnit,
+    RatFunc.num_algebraMap, RatFunc.denom_algebraMap]
   simp
 
 /-- The local factor of `{q, r}` at infinity is `(-1) ^ (deg q · deg r)`, for `q` and `r` monic:
@@ -116,25 +116,22 @@ private theorem coe_normUnits_tameValue_infty {q r : k[X]} (hq : q.Monic) (hr : 
       (infty k).ord ((RatFunc.polyUnit s hs : (RatFunc k)ˣ) : RatFunc k) =
         -(s.natDegree : ℤ) := by
     rw [RatFunc.coe_polyUnit, ord_infty, RatFunc.intDegree_polynomial]
-  have hu : RatFunc.polyUnit q hq.ne_zero ^ (-(r.natDegree : ℤ)) *
-      RatFunc.polyUnit r hr.ne_zero ^ (-(-(q.natDegree : ℤ))) =
-        RatFunc.polyUnit (r ^ q.natDegree) (hr.pow _).ne_zero /
-          RatFunc.polyUnit (q ^ r.natDegree) (hq.pow _).ne_zero := by
+  -- the tame unit is `(-1) ^ (deg q · deg r) · r ^ deg q / q ^ deg r`
+  have htame : (infty k).valuation.tameUnit (RatFunc.polyUnit q hq.ne_zero)
+      (RatFunc.polyUnit r hr.ne_zero) = (-1) ^ ((q.natDegree * r.natDegree : ℕ) : ℤ) *
+        (RatFunc.polyUnit (r ^ q.natDegree) (hr.pow _).ne_zero /
+          RatFunc.polyUnit (q ^ r.natDegree) (hq.pow _).ne_zero) := by
+    rw [Valuation.tameUnit_def, ord_valuation, ord_valuation, ord_inf, ord_inf]
     ext
-    simp [zpow_neg, div_eq_mul_inv, mul_comm]
+    simp [zpow_neg, div_eq_mul_inv, mul_comm, mul_left_comm]
   obtain ⟨hord, hone⟩ := ord_infty_polyUnit_div_polyUnit_eq_zero_and_normResidueOrOne_eq_one
     (hr.pow q.natDegree) (hq.pow r.natDegree) (by rw [hr.natDegree_pow, hq.natDegree_pow, mul_comm])
-  -- the residue field at infinity is `k`, so the norm of `-1` is `-1`
-  have hneg : ((infty k).normResidueOrOne (-1 : (RatFunc k)ˣ) : k) = -1 := by
-    have h : (-1 : (infty k).ResidueField) = algebraMap k _ (-1) := by simp
-    rw [normResidueOrOne_of_ord_eq_zero (by simp [ord_neg]), coe_normResidue, residueUnit_neg_one,
-      Units.val_neg, Units.val_one, h, Algebra.norm_algebraMap, ← degree_eq_finrank, degree_infty,
-      pow_one]
-  rw [← normResidueOrOne_tameUnit, Valuation.tameUnit_def, ord_valuation, ord_valuation,
-    ord_inf, ord_inf, mul_assoc, hu,
+  have hneg : (infty k).normResidueOrOne (-1) = -1 := by
+    simpa using normResidueOrOne_infty_map_algebraMap (k := k) (-1)
+  rw [← normResidueOrOne_tameUnit, htame,
     normResidueOrOne_mul (ord_zpow_eq_zero (by simp [ord_neg]) _) hord, hone, mul_one,
-    normResidueOrOne_zpow, Units.val_zpow_eq_zpow_val, hneg, neg_mul_neg, ← Nat.cast_mul,
-    zpow_natCast]
+    normResidueOrOne_zpow, hneg, zpow_natCast]
+  simp
 
 /-- Only the places of `q` and `r` and the place at infinity contribute to the product of the
 normed tame values of two irreducible polynomials. -/
@@ -197,28 +194,21 @@ theorem finprod_normUnits_tameValue_ratFunc (f g : (RatFunc k)ˣ) :
     MonoidHom.mk' (fun g ↦ ∏ᶠ P : Place k (RatFunc k), Algebra.normUnits k (P.tameValue f g))
       fun g₁ g₂ ↦ finprod_normUnits_tameValue_mul_right hK f g₁ g₂
   -- by bimultiplicativity it suffices to check the generators of `k(x)ˣ`
-  have hgen {s t : (RatFunc k)ˣ}
-      (hs : s ∈ Set.range (Units.map (algebraMap k (RatFunc k) : k →* RatFunc k)) ∪
-        {u | ∃ (q : k[X]) (hq : q.Monic), Irreducible q ∧ u = RatFunc.polyUnit q hq.ne_zero})
-      (ht : t ∈ Set.range (Units.map (algebraMap k (RatFunc k) : k →* RatFunc k)) ∪
-        {u | ∃ (q : k[X]) (hq : q.Monic), Irreducible q ∧ u = RatFunc.polyUnit q hq.ne_zero}) :
+  have hgen {s t : (RatFunc k)ˣ} (hs : s ∈ RatFunc.unitsGenerators k)
+      (ht : t ∈ RatFunc.unitsGenerators k) :
       ∏ᶠ P : Place k (RatFunc k), Algebra.normUnits k (P.tameValue s t) = 1 := by
-    rcases hs with ⟨c, rfl⟩ | ⟨q, hq, hqi, rfl⟩
-    · exact finprod_normUnits_tameValue_algebraMap_left hK c t
-    rcases ht with ⟨c, rfl⟩ | ⟨r, hr, hri, rfl⟩
-    · rw [finprod_normUnits_tameValue_swap, finprod_normUnits_tameValue_algebraMap_left hK,
-        inv_one]
+    rcases RatFunc.mem_unitsGenerators.1 hs with ⟨c, rfl⟩ | ⟨q, hq, hqi, rfl⟩
+    · exact finprod_normUnits_tameValue_map_algebraMap_left hK c t
+    rcases RatFunc.mem_unitsGenerators.1 ht with ⟨c, rfl⟩ | ⟨r, hr, hri, rfl⟩
+    · exact finprod_normUnits_tameValue_map_algebraMap_right hK _ c
     by_cases hqr : Associated q r
     · obtain rfl := eq_of_monic_of_associated hq hr hqr
       exact finprod_normUnits_tameValue_self hK _
     · exact finprod_normUnits_tameValue_polyUnit hq hqi hr hri hqr
-  have hright : ∀ s ∈ Set.range (Units.map (algebraMap k (RatFunc k) : k →* RatFunc k)) ∪
-      {u | ∃ (q : k[X]) (hq : q.Monic), Irreducible q ∧ u = RatFunc.polyUnit q hq.ne_zero},
-      right s = 1 := fun s hs ↦
-    MonoidHom.eq_of_eqOn_dense RatFunc.closure_range_unitsMap_union_monic_irreducible_eq_top
-      fun t ht ↦ hgen hs ht
+  have hright : ∀ s ∈ RatFunc.unitsGenerators k, right s = 1 := fun s hs ↦
+    MonoidHom.eq_of_eqOn_dense RatFunc.closure_unitsGenerators_eq_top fun t ht ↦ hgen hs ht
   exact DFunLike.congr_fun (MonoidHom.eq_of_eqOn_dense (f := left g) (g := 1)
-    RatFunc.closure_range_unitsMap_union_monic_irreducible_eq_top
+    RatFunc.closure_unitsGenerators_eq_top
     fun s hs ↦ DFunLike.congr_fun (hright s hs) g) f
 
 end TauCeti.Place
