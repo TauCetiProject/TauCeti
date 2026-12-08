@@ -16,7 +16,9 @@ The ends `Z ⊗ {0}` and `Z ⊗ {1}` of the cylinder `Z ⊗ Δ[1]` are anodyne e
 `Z ⊗ Λ[1, 0]` and `Z ⊗ Λ[1, 1]`, and the product of `Z` with a horn inclusion is anodyne. So a
 homotopy into the base of a Kan fibration lifts, starting from a lift of either of its ends.
 More precisely, the start is left anodyne (`SSet.leftAnodyneExtensions_ι₀`) and the end is right
-anodyne (`SSet.rightAnodyneExtensions_ι₁`).
+anodyne (`SSet.rightAnodyneExtensions_ι₁`). Likewise the vertices of `Δ[1]` are anodyne
+(`SSet.anodyneExtensions_δ`), and hence so is the vertex `1` of the span `Λ[2, 0]`
+(`SSet.anodyneExtensions_horn₂₀_vertex_one`).
 
 More generally, a left (resp. right) fibration has the covering homotopy extension property at
 the start (resp. end) with respect to every monomorphism `i : A ⟶ B`
@@ -110,6 +112,20 @@ lemma anodyneExtensions_ι₀ (Z : SSet.{u}) : anodyneExtensions (ι₀ : Z ⟶ 
 /-- The end `Z ⊗ {1}` of the cylinder `Z ⊗ Δ[1]` is an anodyne extension. -/
 lemma anodyneExtensions_ι₁ (Z : SSet.{u}) : anodyneExtensions (ι₁ : Z ⟶ Z ⊗ Δ[1]) :=
   rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_ι₁ Z)
+
+/-- The inclusion of a vertex into `Δ[1]` is anodyne: it is the horn `Λ[1, j.rev]`. -/
+lemma anodyneExtensions_δ (j : Fin 2) :
+    anodyneExtensions (stdSimplex.δ j : (Δ[0] : SSet.{u}) ⟶ Δ[1]) := by
+  have := horn.isIso_ι_one.{u} j.rev j (by fin_cases j <;> decide)
+  rw [← horn.ι_ι j.rev j (by fin_cases j <;> decide)]
+  exact anodyneExtensions.comp_mem _ _ (anodyneExtensions.of_isIso _)
+    (anodyneExtensions.horn_ι _)
+
+/-- The inclusion of the vertex `1` into the span `Λ[2, 0]` is anodyne. -/
+lemma anodyneExtensions_horn₂₀_vertex_one :
+    anodyneExtensions (stdSimplex.δ 0 ≫ horn₂₀.ι₀₁ : (Δ[0] : SSet.{u}) ⟶ Λ[2, 0]) :=
+  anodyneExtensions.comp_mem _ _ (anodyneExtensions_δ 0)
+    (anodyneExtensions.of_isPushout horn₂₀.isPushout (anodyneExtensions_δ 1))
 
 /-- The covering homotopy extension property of `p : X ⟶ Y` when it lifts against the
 pushout-product of `i : A ⟶ B` with the horn `Λ[1, k]`: a homotopy `H : B ⊗ Δ[1] ⟶ Y` lifts
