@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.TangentSpace
 public import Mathlib.RingTheory.TensorProduct.Basic
-import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.LinearAlgebra.Dimension.DivisionRing
 
 /-!
 # The action of endomorphisms on the tangent space
@@ -21,13 +22,15 @@ endomorphism algebra `End0 A = ℚ ⊗[ℤ] End A`, so endomorphisms up to isoge
 
 Consequently `T₀A` is a module over every division `K`-algebra `D` acting unitally through
 `K ⊗[ℤ] End A`, and the tower law shows that the `K`-dimension of `D` divides the dimension of
-`T₀A`, which is the dimension of `A` (`AbelianVariety.finrank_tangentSpace_eq_dim`). Over `ℚ` this
+`T₀A`, which is the dimension of `A` (`AbelianVariety.finrank_tangentSpace_eq_dim`); the linear
+algebra is `AlgHom.finrank_dvd_finrank`. Over `ℚ` this
 says that the degree of a division algebra acting on `A` up to isogeny divides `dim A`. In
 characteristic `p` the rational algebra `End0 A` cannot act on the nonzero `K`-vector space `T₀A`,
 since `p` is zero there, and the statement concerns `K ⊗[ℤ] End A` instead.
 
 ## Main declarations
 
+* `AbelianVariety.tangentSpaceMap_mulBy_apply`: `[n]` acts on the tangent space as `n`.
 * `AbelianVariety.End.tangentSpaceRingHom`: the ring homomorphism `End A →+* Module.End K T₀A`.
 * `AbelianVariety.End.tangentSpaceAlgHom`: its `K`-linear extension
   `K ⊗[ℤ] End A →ₐ[K] Module.End K T₀A`.
@@ -52,6 +55,13 @@ universe u
 namespace AbelianVariety
 
 variable {K : Type u} [Field K]
+
+/-- Multiplication by `n` acts on the tangent space at the identity as multiplication by `n`. -/
+@[simp]
+lemma tangentSpaceMap_mulBy_apply (A : AbelianVariety K) (n : ℤ) (v : A.TangentSpace) :
+    tangentSpaceMap (mulBy A n) v = n • v := by
+  rw [mulBy_eq_zpow, tangentSpaceMap_zpow, tangentSpaceMap_id, LinearMap.smul_apply,
+    LinearMap.id_apply]
 
 namespace End
 
@@ -93,14 +103,8 @@ If a division `K`-algebra `D` maps unitally into the endomorphisms of `A` with c
 `K = ℚ` the map is a unital action `D →ₐ[ℚ] End0 A` of `D` by endomorphisms up to isogeny. -/
 theorem finrank_dvd_finrank_tangentSpace (A : AbelianVariety K) {D : Type*} [DivisionRing D]
     [Algebra K D] (ι : D →ₐ[K] K ⊗[ℤ] End A) :
-    Module.finrank K D ∣ Module.finrank K A.TangentSpace := by
-  let ρ : D →ₐ[K] Module.End K A.TangentSpace := (End.tangentSpaceAlgHom A).comp ι
-  let : Module D A.TangentSpace := Module.compHom A.TangentSpace ρ.toRingHom
-  -- Under `Module.compHom`, the action of `d : D` on `T₀A` is by definition application of
-  -- `ρ d`, so the scalar tower law is the `K`-linearity of `ρ`.
-  have : IsScalarTower K D A.TangentSpace :=
-    ⟨fun k d v ↦ LinearMap.congr_fun (map_smul ρ k d) v⟩
-  exact Module.finrank_dvd_finrank_right K D A.TangentSpace
+    Module.finrank K D ∣ Module.finrank K A.TangentSpace :=
+  ((End.tangentSpaceAlgHom A).comp ι).finrank_dvd_finrank
 
 end AbelianVariety
 

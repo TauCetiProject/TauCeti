@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
 
 /-!
@@ -32,7 +31,6 @@ the two factors give a right inverse, and both sides have dimension `dim A + dim
   differentials of the inclusions of the factors.
 * `AbelianVariety.tangentSpaceMap_mul`: `d(f * g) = df + dg`, with the consequences
   `tangentSpaceMap_inv`, `tangentSpaceMap_div` and `tangentSpaceMap_zpow`.
-* `AbelianVariety.tangentSpaceMap_mulBy_apply`: `[n]` acts on the tangent space as `n`.
 
 ## References
 
@@ -55,17 +53,6 @@ open scoped Hom
 
 variable {K : Type u} [Field K]
 
-/-- The differential of a composite, applied to a tangent vector. -/
-lemma tangentSpaceMap_comp_apply {A B C : AbelianVariety K} (f : A ⟶ B) (g : B ⟶ C)
-    (v : A.TangentSpace) : tangentSpaceMap (f ≫ g) v = tangentSpaceMap g (tangentSpaceMap f v) := by
-  rw [tangentSpaceMap_comp, LinearMap.comp_apply]
-
-/-- The trivial abelian variety has zero tangent space, since it has dimension `0`. -/
-instance subsingleton_tangentSpace_trivial : Subsingleton (trivial K).TangentSpace := by
-  have h := finrank_tangentSpace_eq_dim (trivial K)
-  rw [dim_trivial] at h
-  exact Module.finrank_zero_iff.mp (by exact_mod_cast h)
-
 /-- The constant homomorphism, the identity element of the group `A ⟶ B`, has zero differential:
 it factors through the trivial abelian variety. -/
 @[simp]
@@ -74,17 +61,22 @@ lemma tangentSpaceMap_one (A B : AbelianVariety K) : tangentSpaceMap (1 : A ⟶ 
   rw [← toTrivial_comp_fromTrivial, tangentSpaceMap_comp_apply,
     Subsingleton.elim (tangentSpaceMap (toTrivial A) v) 0, map_zero, LinearMap.zero_apply]
 
-/-- The tangent space of a product has the sum of the dimensions of the factors. -/
+/-- The differential of the first projection undoes the differential of a pairing. -/
 @[simp]
-lemma finrank_tangentSpace_prod (A B : AbelianVariety K) :
-    Module.finrank K (prod A B).TangentSpace =
-      Module.finrank K A.TangentSpace + Module.finrank K B.TangentSpace := by
-  have h := finrank_tangentSpace_eq_dim (prod A B)
-  rw [dim_prod, ← finrank_tangentSpace_eq_dim A, ← finrank_tangentSpace_eq_dim B] at h
-  exact_mod_cast h
+lemma tangentSpaceMap_fst_tangentSpaceMap_lift {A B C : AbelianVariety K} (f : C ⟶ A)
+    (g : C ⟶ B) (v : C.TangentSpace) :
+    tangentSpaceMap (prod.fst A B) (tangentSpaceMap (prod.lift f g) v) = tangentSpaceMap f v := by
+  rw [← tangentSpaceMap_comp_apply, prod.lift_fst]
 
-/-- The differentials of the projections of a product, followed by the differentials of the
-inclusions of the two factors, recover the tangent vector of each factor. -/
+/-- The differential of the second projection undoes the differential of a pairing. -/
+@[simp]
+lemma tangentSpaceMap_snd_tangentSpaceMap_lift {A B C : AbelianVariety K} (f : C ⟶ A)
+    (g : C ⟶ B) (v : C.TangentSpace) :
+    tangentSpaceMap (prod.snd A B) (tangentSpaceMap (prod.lift f g) v) = tangentSpaceMap g v := by
+  rw [← tangentSpaceMap_comp_apply, prod.lift_snd]
+
+/-- The differentials of the inclusions of the two factors, followed by the differentials of the
+projections, recover the tangent vector of each factor. -/
 private lemma tangentSpaceMap_prod_inl_inr (A B : AbelianVariety K) (v : A.TangentSpace)
     (w : B.TangentSpace) :
     ((tangentSpaceMap (prod.fst A B)).prod (tangentSpaceMap (prod.snd A B)))
@@ -124,8 +116,7 @@ lemma tangentSpaceProdEquiv_tangentSpaceMap_lift {A B C : AbelianVariety K} (f :
     (g : C ⟶ B) (v : C.TangentSpace) :
     tangentSpaceProdEquiv A B (tangentSpaceMap (prod.lift f g) v) =
       (tangentSpaceMap f v, tangentSpaceMap g v) := by
-  rw [tangentSpaceProdEquiv_apply, ← tangentSpaceMap_comp_apply, ← tangentSpaceMap_comp_apply,
-    prod.lift_fst, prod.lift_snd]
+  simp
 
 /-- The differential of the group law `prod.fst * prod.snd : A × A ⟶ A` is addition of the two
 components. -/
@@ -180,13 +171,6 @@ lemma tangentSpaceMap_div {A B : AbelianVariety K} (f g : A ⟶ B) :
 lemma tangentSpaceMap_zpow {A B : AbelianVariety K} (f : A ⟶ B) (n : ℤ) :
     tangentSpaceMap (f ^ n) = n • tangentSpaceMap f :=
   map_zsmul (tangentSpaceMapAddHom A B) n (Additive.ofMul f)
-
-/-- Multiplication by `n` acts on the tangent space at the identity as multiplication by `n`. -/
-@[simp]
-lemma tangentSpaceMap_mulBy_apply (A : AbelianVariety K) (n : ℤ) (v : A.TangentSpace) :
-    tangentSpaceMap (mulBy A n) v = n • v := by
-  rw [mulBy_eq_zpow, tangentSpaceMap_zpow, tangentSpaceMap_id, LinearMap.smul_apply,
-    LinearMap.id_apply]
 
 end AbelianVariety
 
