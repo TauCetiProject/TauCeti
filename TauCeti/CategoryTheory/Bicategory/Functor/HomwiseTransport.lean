@@ -77,77 +77,13 @@ theorem homwiseMapComp_inv {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
           (e a c).hom.app (f ≫ g) := by
   unfold homwiseMapComp
   dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
+  -- The local natural isomorphism is indexed by mapFunctor, while the native
+  -- compositor is indexed by map. Expose their definitionally equal endpoints
+  -- before the category simplifier reassociates the inverse fourfold composite.
   change (((M a b).obj f ◁ (e b c).inv.app g ≫
     (e a b).inv.app f ▷ F.map g) ≫ (F.mapComp f g).inv) ≫
       (e a c).hom.app (f ≫ g) = _
   simp only [Category.assoc]
-
-/-- Normalize the local functor indices once for all five transport equations. -/
-private lemma homwiseTransportCoherence :
-    (∀ {a b c : B} {f f' : a ⟶ b} (η : f ⟶ f') (g : b ⟶ c),
-      (M a c).map (η ▷ g) ≫ (F.homwiseMapComp M e f' g).hom =
-        (F.homwiseMapComp M e f g).hom ≫ (M a b).map η ▷ (M b c).obj g) ∧
-    (∀ {a b c : B} (f : a ⟶ b) {g g' : b ⟶ c} (η : g ⟶ g'),
-      (M a c).map (f ◁ η) ≫ (F.homwiseMapComp M e f g').hom =
-        (F.homwiseMapComp M e f g).hom ≫ (M a b).obj f ◁ (M b c).map η) ∧
-    (∀ {a b : B} (f : a ⟶ b), (M a b).map (λ_ f).hom =
-      (F.homwiseMapComp M e (𝟙 a) f).hom ≫
-        (F.homwiseMapId M e a).hom ▷ (M a b).obj f ≫ (λ_ ((M a b).obj f)).hom) ∧
-    (∀ {a b : B} (f : a ⟶ b), (M a b).map (ρ_ f).hom =
-      (F.homwiseMapComp M e f (𝟙 b)).hom ≫
-        (M a b).obj f ◁ (F.homwiseMapId M e b).hom ≫ (ρ_ ((M a b).obj f)).hom) ∧
-    (∀ {a b c d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d),
-      (M a d).map (α_ f g h).hom ≫ (F.homwiseMapComp M e f (g ≫ h)).hom ≫
-        (M a b).obj f ◁ (F.homwiseMapComp M e g h).hom =
-      (F.homwiseMapComp M e (f ≫ g) h).hom ≫
-        (F.homwiseMapComp M e f g).hom ▷ (M c d).obj h ≫
-          (α_ ((M a b).obj f) ((M b c).obj g) ((M c d).obj h)).hom) := by
-  simp only [homwiseMapComp_hom, homwiseMapId_hom]
-  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro a b c f f' η g
-    have hn := (e a c).inv.naturality (η ▷ g)
-    have he := (e a b).hom.naturality η
-    simp only [← Category.assoc, hn]
-    simp only [Category.assoc, F.map₂_whisker_right, Iso.inv_hom_id_assoc]
-    simp only [← comp_whiskerRight_assoc, he]
-    simpa only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc] using
-      congrArg (fun δ => (e a c).inv.app (f ≫ g) ≫
-        (F.mapComp f g).hom ≫ (e a b).hom.app f ▷ F.map g ≫ δ)
-        (whisker_exchange ((M a b).map η) ((e b c).hom.app g)).symm
-  · intro a b c f g g' η
-    have hn := (e a c).inv.naturality (f ◁ η)
-    have he := (e b c).hom.naturality η
-    simp only [← Category.assoc, hn]
-    simp only [Category.assoc, F.map₂_whisker_left, Iso.inv_hom_id_assoc]
-    simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he]
-  · intro a b f
-    have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
-    simp only [hn, F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
-    simp only [← whisker_exchange_assoc]
-    simp only [← comp_whiskerRight_assoc, Iso.hom_inv_id_app_assoc]
-    simp only [whisker_exchange_assoc, leftUnitor_naturality]
-  · intro a b f
-    have hn := (NatIso.naturality_1 (e a b) (ρ_ f).hom).symm
-    simp only [hn, F.map₂_right_unitor, Category.assoc]
-    simp only [← whisker_exchange_assoc]
-    simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
-    simp only [rightUnitor_naturality]
-  · intro a b c d f g h
-    have hn := (e a d).inv.naturality (α_ f g h).hom
-    simp only [← Category.assoc, hn]
-    simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight]
-    simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
-    simp only [whiskerLeft_comp, Category.assoc]
-    simp only [← whisker_exchange_assoc ((e a b).hom.app f) (F.mapComp g h).hom]
-    simp only [F.map₂_associator, Category.assoc, Iso.inv_hom_id_assoc,
-      whiskerLeft_inv_hom_assoc]
-    simp only [whisker_exchange_assoc ((e a c).inv.app (f ≫ g)) ((e c d).hom.app h)]
-    simp only [← comp_whiskerRight_assoc, Iso.hom_inv_id_app, id_whiskerRight,
-      Category.id_comp]
-    simp only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc,
-      associator_naturality_left_assoc, associator_naturality_middle_assoc,
-      associator_naturality_right]
 
 /-- Left naturality of the transported compositor. -/
 @[reassoc]
@@ -155,7 +91,21 @@ theorem homwiseMapComp_naturality_left {a b c : B} {f f' : a ⟶ b}
     (η : f ⟶ f') (g : b ⟶ c) :
     (M a c).map (η ▷ g) ≫ (F.homwiseMapComp M e f' g).hom =
       (F.homwiseMapComp M e f g).hom ≫ (M a b).map η ▷ (M b c).obj g := by
-  exact (homwiseTransportCoherence F M e).1 η g
+  simp only [homwiseMapComp_hom]
+  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
+  -- Move the composite component through the source cell by naturality.
+  have hn := (e a c).inv.naturality (η ▷ g)
+  have he := (e a b).hom.naturality η
+  simp only [← Category.assoc, hn]
+  simp only [Category.assoc, F.map₂_whisker_right, Iso.inv_hom_id_assoc]
+  simp only [← comp_whiskerRight_assoc, he]
+  -- The remaining square exchanges the cell with the second local component.
+  simp only [comp_whiskerRight, Category.assoc]
+  have hex : (M a b).obj f ◁ (e b c).hom.app g ≫
+      (M a b).map η ▷ (M b c).obj g =
+      (M a b).map η ▷ F.map g ≫ (M a b).obj f' ◁ (e b c).hom.app g :=
+    whisker_exchange _ _
+  rw [← hex]
 
 /-- Right naturality of the transported compositor. -/
 @[reassoc]
@@ -163,7 +113,14 @@ theorem homwiseMapComp_naturality_right {a b c : B} (f : a ⟶ b)
     {g g' : b ⟶ c} (η : g ⟶ g') :
     (M a c).map (f ◁ η) ≫ (F.homwiseMapComp M e f g').hom =
       (F.homwiseMapComp M e f g).hom ≫ (M a b).obj f ◁ (M b c).map η := by
-  exact (homwiseTransportCoherence F M e).2.1 f η
+  simp only [homwiseMapComp_hom]
+  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
+  -- Naturality moves the source cell past the composite and second components.
+  have hn := (e a c).inv.naturality (f ◁ η)
+  have he := (e b c).hom.naturality η
+  simp only [← Category.assoc, hn]
+  simp only [Category.assoc, F.map₂_whisker_left, Iso.inv_hom_id_assoc]
+  simp only [whisker_exchange_assoc, ← whiskerLeft_comp, he]
 
 /-- Transport respects the weak left-unitor equation. -/
 theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
@@ -171,7 +128,15 @@ theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
       (F.homwiseMapComp M e (𝟙 a) f).hom ≫
         (F.homwiseMapId M e a).hom ▷ (M a b).obj f ≫
           (λ_ ((M a b).obj f)).hom := by
-  exact (homwiseTransportCoherence F M e).2.2.1 f
+  simp only [homwiseMapComp_hom, homwiseMapId_hom]
+  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
+  -- Transport the source unitor, then cancel the two unit components.
+  have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
+  simp only [hn, F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
+  simp only [← whisker_exchange_assoc]
+  simp only [← comp_whiskerRight_assoc, Iso.hom_inv_id_app_assoc]
+  -- The target unitor is natural in the surviving local component.
+  simp only [whisker_exchange_assoc, leftUnitor_naturality]
 
 /-- Transport respects the weak right-unitor equation. -/
 theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
@@ -179,7 +144,14 @@ theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
       (F.homwiseMapComp M e f (𝟙 b)).hom ≫
         (M a b).obj f ◁ (F.homwiseMapId M e b).hom ≫
           (ρ_ ((M a b).obj f)).hom := by
-  exact (homwiseTransportCoherence F M e).2.2.2.1 f
+  simp only [homwiseMapComp_hom, homwiseMapId_hom]
+  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
+  -- Transport the source unitor and cancel the two unit components.
+  have hn := (NatIso.naturality_1 (e a b) (ρ_ f).hom).symm
+  simp only [hn, F.map₂_right_unitor, Category.assoc]
+  simp only [← whisker_exchange_assoc]
+  simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
+  simp only [rightUnitor_naturality]
 
 /-- Transport respects the weak associator equation for three composable arrows. -/
 theorem homwiseMapComp_associator {a b c d : B}
@@ -189,9 +161,30 @@ theorem homwiseMapComp_associator {a b c d : B}
       (F.homwiseMapComp M e (f ≫ g) h).hom ≫
         (F.homwiseMapComp M e f g).hom ▷ (M c d).obj h ≫
           (α_ ((M a b).obj f) ((M b c).obj g) ((M c d).obj h)).hom := by
-  exact (homwiseTransportCoherence F M e).2.2.2.2 f g h
+  simp only [homwiseMapComp_hom]
+  dsimp only [PrelaxFunctor.mapFunctor] at e ⊢
+  -- Move the composite local component through the source associator.
+  have hn := (e a d).inv.naturality (α_ f g h).hom
+  simp only [← Category.assoc, hn]
+  simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight]
+  -- Cancel the middle local isomorphism and expose the native compositor.
+  simp only [← whiskerLeft_comp_assoc, Iso.hom_inv_id_app_assoc]
+  simp only [whiskerLeft_comp, Category.assoc]
+  simp only [← whisker_exchange_assoc ((e a b).hom.app f) (F.mapComp g h).hom]
+  -- Apply the native pseudofunctor associator equation and cancel its comparisons.
+  simp only [F.map₂_associator, Category.assoc, Iso.inv_hom_id_assoc,
+    whiskerLeft_inv_hom_assoc]
+  -- Exchange disjoint components to cancel the other composite isomorphism.
+  simp only [whisker_exchange_assoc ((e a c).inv.app (f ≫ g)) ((e c d).hom.app h)]
+  simp only [← comp_whiskerRight_assoc, Iso.hom_inv_id_app, id_whiskerRight,
+    Category.id_comp]
+  -- Naturality in each slot identifies the remaining target associator.
+  simp only [comp_whiskerRight, Category.assoc, whisker_exchange_assoc,
+    associator_naturality_left_assoc, associator_naturality_middle_assoc,
+    associator_naturality_right]
 
 /-- Replace all local functors by naturally isomorphic ones, retaining weak coherence. -/
+@[expose]
 def transportOfHomIso : B ⥤ᵖ C :=
   Pseudofunctor.mkOfOplax
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors F.obj M
@@ -215,36 +208,51 @@ theorem transportOfHomIso_obj (a : B) :
 /-- The transported arrow map is the prescribed local functor's object map. -/
 @[simp]
 theorem transportOfHomIso_map {a b : B} (f : a ⟶ b) :
-    (F.transportOfHomIso M e).map f ≍ (M a b).obj f := by
+    (F.transportOfHomIso M e).map f = (M a b).obj f := by
   unfold transportOfHomIso
   rfl
 
 /-- The transported two-cell map is the prescribed local functor's morphism map. -/
 @[simp]
 theorem transportOfHomIso_map₂ {a b : B} {f g : a ⟶ b} (η : f ⟶ g) :
-    (F.transportOfHomIso M e).map₂ η ≍ (M a b).map η := by
+    (F.transportOfHomIso M e).map₂ η = (M a b).map η := by
   unfold transportOfHomIso
   rfl
 
 /-- The complete local hom-functor is the prescribed replacement functor. -/
 @[simp]
 theorem transportOfHomIso_mapFunctor (a b : B) :
-    (F.transportOfHomIso M e).mapFunctor a b ≍ M a b := by
+    (F.transportOfHomIso M e).mapFunctor a b = M a b := by
   unfold transportOfHomIso
   rfl
 
 /-- Transport has the complete specified unit comparison, including its inverse. -/
 @[simp]
 theorem transportOfHomIso_mapId (a : B) :
-    (F.transportOfHomIso M e).mapId a ≍ F.homwiseMapId M e a := by
+    (F.transportOfHomIso M e).mapId a = F.homwiseMapId M e a := by
   unfold transportOfHomIso
   rfl
 
 /-- Transport has the complete specified compositor, including all local components. -/
 @[simp]
 theorem transportOfHomIso_mapComp {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
-    (F.transportOfHomIso M e).mapComp f g ≍ F.homwiseMapComp M e f g := by
+    (F.transportOfHomIso M e).mapComp f g = F.homwiseMapComp M e f g := by
   unfold transportOfHomIso
   rfl
+
+/-- The transported unit morphism is the inverse local component followed by the unit. -/
+@[simp]
+theorem transportOfHomIso_mapId_hom (a : B) :
+    ((F.transportOfHomIso M e).mapId a).hom =
+      (e a a).inv.app (𝟙 a) ≫ (F.mapId a).hom := by
+  rw [F.transportOfHomIso_mapId M e a, F.homwiseMapId_hom M e a]
+
+/-- The transported compositor morphism displays all four local comparison components. -/
+@[simp]
+theorem transportOfHomIso_mapComp_hom {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((F.transportOfHomIso M e).mapComp f g).hom =
+      (e a c).inv.app (f ≫ g) ≫ (F.mapComp f g).hom ≫
+        (e a b).hom.app f ▷ F.map g ≫ (M a b).obj f ◁ (e b c).hom.app g := by
+  rw [F.transportOfHomIso_mapComp M e f g, F.homwiseMapComp_hom M e f g]
 
 end CategoryTheory.Pseudofunctor
