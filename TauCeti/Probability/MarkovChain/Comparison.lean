@@ -202,20 +202,21 @@ private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
     _ = _ := by simp only [F, edgeLoad, Finset.mul_sum]
 
 /-- **Comparison by paths.** An admissible flow whose load is at most `B` times each positive
-source conductance bounds the target Dirichlet form by `B` times the source form. This holds for
-arbitrary kernels and measures and for every real `B`, including degenerate negative bounds. -/
+source conductance between distinct states bounds the target Dirichlet form by `B` times the
+source form. This holds for arbitrary kernels and measures and for every real `B`, including
+degenerate negative bounds. -/
 theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure S}
     {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π κ' π' ν) {B : ℝ}
-    (hB : ∀ z w, 0 < π.real {z} * (κ z).real {w} →
+    (hB : ∀ z w, z ≠ w → 0 < π.real {z} * (κ z).real {w} →
       edgeLoad κ' π' ν z w ≤ B * (π.real {z} * (κ z).real {w})) (f : S → ℝ) :
     κ'.dirichletForm π' f ≤ B * κ.dirichletForm π f := by
   classical
-  have hbound (z w : S) : edgeLoad κ' π' ν z w ≤
+  have hbound (z w : S) (hne : z ≠ w) : edgeLoad κ' π' ν z w ≤
       B * (π.real {z} * (κ z).real {w}) := by
     by_cases hzw : π.real {z} * (κ z).real {w} = 0
     · rw [edgeLoad_eq_zero_of_isChain
         (fun x y hxy l hl => ((hν x y hxy).1 l hl).1.2.2) hzw, hzw, mul_zero]
-    · exact hB z w (lt_of_le_of_ne (by positivity) (Ne.symm hzw))
+    · exact hB z w hne (lt_of_le_of_ne (by positivity) (Ne.symm hzw))
   have hroute : (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} * (f y - f x) ^ 2) ≤
       ∑ z, ∑ w, (f w - f z) ^ 2 * edgeLoad κ' π' ν z w := by
     rw [← sum_path_energy_eq]
@@ -240,8 +241,10 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
       B * (∑ z, ∑ w, π.real {z} * (κ z).real {w} * (f w - f z) ^ 2) := by
     simp only [Finset.mul_sum]
     refine Finset.sum_le_sum fun z _ => Finset.sum_le_sum fun w _ => ?_
-    simpa only [mul_assoc, mul_left_comm, mul_comm] using
-      mul_le_mul_of_nonneg_left (hbound z w) (sq_nonneg (f w - f z))
+    by_cases heq : z = w
+    · simp [heq]
+    · simpa only [mul_assoc, mul_left_comm, mul_comm] using
+        mul_le_mul_of_nonneg_left (hbound z w heq) (sq_nonneg (f w - f z))
   have h := hroute.trans hload
   rw [henergy κ' π', henergy κ π] at h
   nlinarith
