@@ -114,7 +114,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra Module _root_.LieModule
+open _root_.LieAlgebra Module _root_.LieModule
 
 universe u v w
 
