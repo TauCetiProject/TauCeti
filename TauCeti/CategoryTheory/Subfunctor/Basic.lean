@@ -52,7 +52,8 @@ lemma mem_whiskerLeft_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : S
   Iff.rfl
 
 /-- Restricting `U.toFunctor` along `φ` is naturally isomorphic to `(U.whiskerLeft φ).toFunctor`.
-Inside this module the two functors are definitionally equal, so the isomorphism is `Iso.refl _`. -/
+Use this to transport between the two functors in modules where they are not definitionally
+equal. -/
 def whiskerLeftToFunctorIso {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F) :
     φ ⋙ U.toFunctor ≅ (U.whiskerLeft φ).toFunctor :=
   Iso.refl _

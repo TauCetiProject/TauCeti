@@ -40,6 +40,9 @@ under finite intersections, and under restriction along a functor `φ : C' ⥤ C
 they contain every point, so every coefficient functor has Zariski descent when all the rings
 `ι A` are local (`CategoryTheory.hasZariskiDescent_of_isLocalRing`). A coefficient functor with
 partitions vanishes on objects whose ring is zero (`CategoryTheory.HasPartitions.subsingleton`).
+Furthermore, a cover of `Spec B` by basic opens `D(a i)` makes the supremum of the basic-open
+subfunctors `TauCeti.CommAlgCat.basicOpen g (a i)` Zariski-locally everything
+(`TauCeti.CommAlgCat.isZariskiLocallyTop_iSup_basicOpen`).
 
 ## References
 
