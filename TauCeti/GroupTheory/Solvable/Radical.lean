@@ -117,7 +117,7 @@ instance isSolvable_solvableRadical [IsMulFG (solvableRadical G)] :
     (f := fun N : Subgroup G ↦ (N : Set G)) hn supClosed_normal_isSolvable.directedOn hs
   have hRN : solvableRadical G ≤ N := by
     rw [← hS]
-    exact closure_le.mpr hSN
+    exact (closure_le N).mpr hSN
   let := hN.2
   exact Group.isSolvable_of_isSolvable_injective
     (f := inclusion hRN) (inclusion_injective hRN)
