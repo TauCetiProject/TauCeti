@@ -21,6 +21,9 @@ the parameters of the forms need not be units.
   one-fold Pfister forms.
 * `TauCeti.twoFoldPfister_smul_equivalent_iff` characterizes similarity factors for
   two-fold Pfister forms.
+* `TauCeti.sumFourSquares_smul_equivalent_iff`: the sum of four squares `⟨1, 1, 1, 1⟩`, the
+  two-fold Pfister form `⟨⟨-1, -1⟩⟩`, has as similarity factors exactly the units that are sums
+  of four squares.
 
 ## References
 
@@ -91,5 +94,17 @@ theorem twoFoldPfister_smul_equivalent_iff (a b : R) (c : Rˣ) :
       (e ((u : ℍ[R,a,b]) * e.symm x)) =
     (c : R) * weightedSumSquares R ![1, -a, -b, a * b] x
   rw [e.map_app, QuaternionAlgebra.normForm_mul, hu, e.symm.map_app]
+
+/-- A unit is a similarity factor of the sum of four squares `⟨1, 1, 1, 1⟩` exactly when it is a
+sum of four squares. This is `TauCeti.twoFoldPfister_smul_equivalent_iff` for `a = b = -1`. -/
+@[simp]
+theorem sumFourSquares_smul_equivalent_iff (c : Rˣ) :
+    ((c : R) • weightedSumSquares R fun _ : Fin 4 ↦ (1 : R)).Equivalent
+      (weightedSumSquares R fun _ : Fin 4 ↦ (1 : R)) ↔
+        c ∈ unitValueSet (weightedSumSquares R fun _ : Fin 4 ↦ (1 : R)) := by
+  have hone : (![1, -(-1), -(-1), (-1) * (-1)] : Fin 4 → R) = fun _ ↦ 1 := by
+    funext i
+    fin_cases i <;> simp
+  simpa only [hone] using twoFoldPfister_smul_equivalent_iff (-1 : R) (-1) c
 
 end TauCeti
