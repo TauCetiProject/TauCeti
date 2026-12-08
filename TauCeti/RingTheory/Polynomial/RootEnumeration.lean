@@ -22,22 +22,24 @@ Resolvents, discriminants and the elementary symmetric functions of the roots ar
 from such a listing, and two facts are implicit whenever the roots are indexed by a finite set of
 the size of the degree. Both are stated here.
 
-* *Splitting.* If `ι` has at least as many elements as the degree of the image of `f` in `L`
-  (in particular, if it has at least `f.natDegree` elements), then `f` splits in `L`. The finite
-  indexing is not available before this: a listing of all roots of a polynomial that does not
-  split in `L` has fewer entries than its degree.
-* *Separability.* Over any domain `L`, an enumeration is injective if and only if the multiset of
-  mapped roots has no repetitions. When `L` is a field and the image of `f` in `L` is nonzero,
-  such an enumeration with at least as many entries as the degree of that image is injective if and
+* *Splitting.* If `x : ι → L` is a root enumeration of `f` and `ι` has at least as many elements
+  as the degree of the image of `f` in `L` (in particular, if it has at least `f.natDegree`
+  elements), then the image of `f` in `L` splits. A polynomial whose image in `L` does not split
+  can still have a root enumeration in `L`, but any such enumeration has strictly fewer entries
+  than the degree of that image.
+* *Separability.* Over any domain `L`, a root enumeration is injective if and only if the multiset
+  of mapped roots has no repetitions. When `L` is a field and the image of `f` in `L` is nonzero,
+  a root enumeration with at least as many entries as the degree of that image is injective if and
   only if the image of `f` in `L` is separable; over a base field `K`, for a nonzero `g` and any
-  domain `K`-algebra `L`, this is the separability of `g` itself. Without separability a listing
-  repeats a root, and a permutation of the indices is then no longer determined by the permutation
-  of the roots that it induces.
+  domain `K`-algebra `L`, a root enumeration with at least `g.natDegree` entries is injective if
+  and only if `g` is separable. For a nonzero polynomial with a full-degree root enumeration,
+  inseparability forces the listing to repeat a root, so a permutation of the indices is no longer
+  determined by the permutation of the roots that it induces.
 
-Conversely, a polynomial that splits in `L` has a root enumeration indexed by any finite type
-whose size is the degree of the image of `f` in `L`. Reading Vieta's formulas through an
-enumeration expresses the elementary symmetric polynomials evaluated at `x` through the
-coefficients of `f`.
+Conversely, a polynomial whose image in `L` splits has a root enumeration indexed by any finite
+type whose size is the degree of the image of `f` in `L`. Reading Vieta's formulas through a
+full-degree enumeration expresses the elementary symmetric polynomials evaluated at `x` through
+the coefficients of `f`.
 
 Any injective family of roots of `f` in `L` with at least as many entries as the degree of the
 image of `f` in `L` (in particular, a numbering of the distinct root set by `Fin f.natDegree`) is
@@ -77,24 +79,25 @@ zero.
 * `Polynomial.isRootEnumeration_rootEnumeration`,
   `Polynomial.isRootEnumeration_rootEnumeration_of_splits`,
   `Polynomial.Monic.isRootEnumeration_rootEnumeration`: the chosen family
-  `Polynomial.rootEnumeration f L ι` is a root enumeration whenever one exists, in particular for
-  a split polynomial or for a monic polynomial of degree `Fintype.card ι` in an algebraically
-  closed field.
+  `Polynomial.rootEnumeration f L ι` is a root enumeration whenever one exists, in particular when
+  the image of `f` in `L` splits and has degree `Fintype.card ι`, or for a monic polynomial of
+  degree `Fintype.card ι` in an algebraically closed field.
 * `Polynomial.IsRootEnumeration.injective_iff_nodup_roots`: an enumeration is injective if and only
   if the mapped root multiset has no repetitions.
 * `Polynomial.IsRootEnumeration.injective_iff_separable`: over a base field, an enumeration in any
   domain of the roots of a nonzero `g` with at least `g.natDegree` entries is injective if and only
   if `g` is separable.
 * `Polynomial.IsRootEnumeration.injective_iff_separable_map`: an enumeration in a field `E` with
-  as many entries as the degree of the nonzero image of `f` in `E` is injective if and only if
-  that image is separable.
+  at least as many entries as the degree of the nonzero image of `f` in `E` is injective if and
+  only if that image is separable.
 * `Polynomial.IsRootEnumeration.range_eq_rootSet`: the entries of an enumeration are the roots.
 * `Polynomial.IsRootEnumeration.aeval_eq_zero`: every entry of an enumeration is a root.
 * `Polynomial.IsRootEnumeration.eq_C_mul_prod_X_sub_C`: an enumeration with enough entries
   gives a complete linear factorization of the mapped polynomial.
 * `Polynomial.IsRootEnumeration.leadingCoeff_map_mul_aeval_esymm_eq_coeff`,
   `Polynomial.IsRootEnumeration.aeval_esymm_eq_coeff`: Vieta's formulas, read through an
-  enumeration of the roots of a polynomial (and in particular a monic polynomial).
+  enumeration with at least as many entries as the mapped degree (and, for a monic polynomial, at
+  least `f.natDegree` entries).
 -/
 
 public section
@@ -225,24 +228,6 @@ theorem injective_iff_nodup_roots (hx : IsRootEnumeration f x) :
     Function.Injective x ↔ (f.map (algebraMap R L)).roots.Nodup := by
   rw [isRootEnumeration_iff.mp hx, Multiset.nodup_map_iff_inj_on univ.nodup]
   simp [Function.Injective]
-
-/-- **An enumeration is injective exactly when the polynomial is separable**, over a base field:
-if `x` enumerates in any domain `L` the roots of a nonzero polynomial `g` over `K` and has at least
-`g.natDegree` entries, then `x` is injective if and only if `g` is separable. -/
-theorem injective_iff_separable {K : Type*} [Field K] [Algebra K L] {g : K[X]}
-    (hx : IsRootEnumeration g x) (hdeg : g.natDegree ≤ Fintype.card ι) (hg : g ≠ 0) :
-    Function.Injective x ↔ g.Separable := by
-  let j : L →+* FractionRing L := algebraMap L (FractionRing L)
-  have hj : Function.Injective j := IsFractionRing.injective L (FractionRing L)
-  have hsplit : (g.map (algebraMap K L)).Splits := hx.splits (natDegree_map_le.trans hdeg)
-  have hroots : (g.map (j.comp (algebraMap K L))).roots = univ.val.map (j ∘ x) := by
-    rw [← Polynomial.map_map, hsplit.roots_map_of_injective hj, isRootEnumeration_iff.mp hx,
-      Multiset.map_map]
-  rw [← separable_map (j.comp (algebraMap K L)),
-    ← nodup_roots_iff_of_splits (map_ne_zero hg)
-      (by rw [← Polynomial.map_map]; exact hsplit.map j),
-    hroots, Multiset.nodup_map_iff_inj_on univ.nodup]
-  simp [Function.Injective, hj.eq_iff]
 
 end IsRootEnumeration
 
@@ -411,6 +396,20 @@ theorem IsRootEnumeration.injective_iff_separable_map (hy : IsRootEnumeration f 
     (hf : f.map (algebraMap R E) ≠ 0) :
     Function.Injective y ↔ (f.map (algebraMap R E)).Separable :=
   hy.injective_iff_nodup_roots.trans (nodup_roots_iff_of_splits hf (hy.splits hdeg))
+
+/-- **An enumeration is injective exactly when the polynomial is separable**, over a base field:
+if `x` enumerates in any domain `L` the roots of a nonzero polynomial `g` over `K` and has at least
+`g.natDegree` entries, then `x` is injective if and only if `g` is separable. -/
+theorem IsRootEnumeration.injective_iff_separable {K L : Type*} [Field K] [CommRing L] [IsDomain L]
+    [Algebra K L] {g : K[X]} {x : ι → L} (hx : IsRootEnumeration g x)
+    (hdeg : g.natDegree ≤ Fintype.card ι) (hg : g ≠ 0) :
+    Function.Injective x ↔ g.Separable := by
+  have hj : Function.Injective (IsScalarTower.toAlgHom K L (FractionRing L)) :=
+    IsFractionRing.injective L (FractionRing L)
+  have hx' := hx.map (natDegree_map_le.trans hdeg) (IsScalarTower.toAlgHom K L (FractionRing L)) hj
+  exact (hj.of_comp_iff x).symm.trans
+    ((hx'.injective_iff_separable_map (natDegree_map_le.trans hdeg) (map_ne_zero hg)).trans
+      (separable_map _))
 
 end Field
 
