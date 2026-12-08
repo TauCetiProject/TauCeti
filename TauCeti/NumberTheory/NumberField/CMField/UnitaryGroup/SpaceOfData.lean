@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.Model
 public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
+import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
 # The Banach space of data of a hermitian space
@@ -268,9 +269,8 @@ theorem innerSL_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f f' :
     ReproducingModel.innerSL (W.finHeisenbergOp s z f) (W.finHeisenbergOp s z f') =
       ReproducingModel.innerSL f f' := by
   simp only [finHeisenbergOp_apply, map_smulₛₗ, smul_apply, smul_eq_mul, dataHeisenbergRep_eq,
-    ReproducingModel.innerSL_heisenbergRep, ← mul_assoc, ← Circle.coe_inv_eq_conj,
-    RingHom.id_apply]
-  rw [← Circle.coe_mul, mul_inv_cancel, Circle.coe_one, one_mul]
+    ReproducingModel.innerSL_heisenbergRep, ← mul_assoc, RingHom.id_apply,
+    Circle.coe_mul_conj_self, one_mul]
 
 /-- **The finite Heisenberg operators represent `Ôⁿ`**: `ϱ_f(x) ϱ_f(y) = ϱ_f(x + y)` for integral
 vectors `x` and `y`. -/
@@ -312,8 +312,7 @@ theorem innerSL_finHeisenbergOp_dataVacuum (s : n → ℤˣ) (y : n → 𝔸ᶠ[
   rw [finHeisenbergOp_apply, map_smulₛₗ, smul_apply, smul_eq_mul,
     innerSL_dataHeisenbergRep_dataVacuum, hval]
   split_ifs with hy
-  · rw [W.finiteVacuum_of_mem hy, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul, inv_mul_cancel,
-      Circle.coe_one]
+  · rw [W.finiteVacuum_of_mem hy, Circle.conj_coe_mul_self]
   · rw [W.finiteVacuum_of_notMem hy, mul_zero]
 
 /-- The vacuum is fixed by the finite Heisenberg operators of integral vectors:

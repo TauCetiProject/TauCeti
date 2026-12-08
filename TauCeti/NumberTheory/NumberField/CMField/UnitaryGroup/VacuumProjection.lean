@@ -256,9 +256,9 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
   have hx : W.dataHeisenbergRep s (W.coordEquiv (y, z)) (W.dataVacuum s) =
       (((W.semichar z)⁻¹ : Circle) : ℂ) • W.dataHeisenbergRep s (W.realVec y)
         (W.finHeisenbergOp s z (W.dataVacuum s)) := by
-    rw [finHeisenbergOp_apply, map_smul, smul_smul, ← Circle.coe_mul,
-      inv_mul_cancel, Circle.coe_one, one_smul, HeisenbergDatum.Representation.apply_apply,
-      adelicHeisenbergDatum_realVec_finVec, one_smul, realVec_add_finVec]
+    simp only [finHeisenbergOp_apply, map_smul, smul_smul, ← Circle.coe_mul, inv_mul_cancel,
+      Circle.coe_one, one_smul, HeisenbergDatum.Representation.apply_apply,
+      adelicHeisenbergDatum_realVec_finVec, realVec_add_finVec]
   have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
     rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
