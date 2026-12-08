@@ -103,18 +103,6 @@ theorem IsMeanRepresentation.kMethodENorm_le (hu : C.IsMeanRepresentation u x)
     ∫⁻ r in Ioc 0 t, ‖C.interFst (u r)‖ₑ ∂multHaar
   let Q := fun t ↦ ENNReal.ofReal (t ^ (1 - θ)) *
     ∫⁻ r in Ici t, ‖C.interSnd (u r)‖ₑ ∂multHaar
-  have hfst : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ‖C.interFst (u r)‖ₑ) p multHaar =
-      C.meanENormFst θ p u := by
-    simp_rw [← ofReal_norm, ← ENNReal.ofReal_mul' (norm_nonneg _)]
-    rw [meanENormFst_def]
-    exact eLpNorm_ofReal (fun r ↦ r ^ (-θ) * ‖C.interFst (u r)‖)
-      (ae_pos_multHaar.mono fun r hr ↦ by positivity)
-  have hsnd : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (1 - θ)) * ‖C.interSnd (u r)‖ₑ) p multHaar =
-      C.meanENormSnd θ p u := by
-    simp_rw [← ofReal_norm, ← ENNReal.ofReal_mul' (norm_nonneg _)]
-    rw [meanENormSnd_def]
-    exact eLpNorm_ofReal (fun r ↦ r ^ (1 - θ) * ‖C.interSnd (u r)‖)
-      (ae_pos_multHaar.mono fun r hr ↦ by positivity)
   calc C.kMethodENorm θ p x ≤ eLpNorm (P + Q) p multHaar := by
         rw [kMethodENorm_def]
         apply eLpNorm_mono_eNorm_ae (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x)
@@ -133,10 +121,10 @@ theorem IsMeanRepresentation.kMethodENorm_le (hu : C.IsMeanRepresentation u x)
       exact add_le_add
         ((eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ.1 hp
           (C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).eNorm).trans_eq
-            (congrArg (ENNReal.ofReal θ⁻¹ * ·) hfst))
+            (congrArg (ENNReal.ofReal θ⁻¹ * ·) (meanENormFst_eq_eLpNorm_eNorm θ p u).symm))
         ((eLpNorm_rpow_mul_setLIntegral_Ici_multHaar_le (sub_pos.2 hθ.2) hp
           (C.interSnd.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).eNorm).trans_eq
-            (congrArg (ENNReal.ofReal (1 - θ)⁻¹ * ·) hsnd))
+            (congrArg (ENNReal.ofReal (1 - θ)⁻¹ * ·) (meanENormSnd_eq_eLpNorm_eNorm θ p u).symm))
 
 /-- The K-method norm is controlled by the diagonal second mean, uniformly over all
 `1 ≤ p ≤ ∞`, with constant `θ⁻¹ + (1 - θ)⁻¹`. -/
