@@ -57,7 +57,7 @@ The statements follow B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-
 `DLMF/Mathieu/Basic/Properties.lean` (`DLMF.Mathieu.IsMathieuSolution.comp_add_pi`,
 `comp_add_half_pi`, `mathieuWI_add_pi`, `mathieuWI_pi_sub_one`, `mathieuWI_half_pi_neg_q` and
 their companions) and `DLMF/Mathieu/Basic/Floquet.lean` (`DLMF.Mathieu.mathieuWI_pi_neg_q`). The
-proofs here expand the quarter-period translate of a solution in the basic solutions with
+proofs here expand the half-period translate (by `π / 2`) of a solution in the basic solutions with
 parameters `a`, `-q`.
 -/
 
