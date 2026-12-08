@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Optimization.TrustRegion.CauchyPoint
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
@@ -65,6 +66,12 @@ noncomputable def trRatio (f : E → ℝ) (B : E →L[ℝ] E) (x p : E) : ℝ :=
 theorem trRatio_def (f : E → ℝ) (B : E →L[ℝ] E) (x p : E) :
     trRatio f B x p = (f x - f (x + p)) / -trModel (∇ f x) B p := by
   rw [trRatio]
+
+/-- The ratio is `0` when the predicted reduction vanishes. -/
+@[simp]
+theorem trRatio_of_trModel_eq_zero {f : E → ℝ} {B : E →L[ℝ] E} {x p : E}
+    (h : trModel (∇ f x) B p = 0) : trRatio f B x p = 0 := by
+  rw [trRatio_def, h, neg_zero, div_zero]
 
 /-- **The ratio of a short step.** If the predicted reduction is positive and `f` agrees with its
 first-order Taylor polynomial at `x` up to `K / 2 * ‖p‖ ^ 2` at `x + p`, then the ratio differs
@@ -128,6 +135,17 @@ namespace IsTrustRegionRun
 
 variable {f : E → ℝ} {B : ℕ → E →L[ℝ] E} {Δmax η c₁ γ : ℝ} {x p : ℕ → E} {Δ : ℕ → ℝ}
 
+/-- **The radius update.** At each step of a trust-region run the radius is divided by `4`, which
+happens only for a ratio below `1/4`, doubled up to `Δmax`, or kept. -/
+theorem radius_succ_eq_or (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p Δ) (k : ℕ) :
+    (trRatio f (B k) (x k) (p k) < 1 / 4 ∧ Δ (k + 1) = Δ k / 4) ∨
+      Δ (k + 1) = min (2 * Δ k) Δmax ∨ Δ (k + 1) = Δ k := by
+  by_cases hs : trRatio f (B k) (x k) (p k) < 1 / 4
+  · exact .inl ⟨hs, hrun.shrink k hs⟩
+  by_cases he : 3 / 4 < trRatio f (B k) (x k) (p k) ∧ ‖p k‖ = Δ k
+  · exact .inr (.inl (hrun.expand k he.1 he.2))
+  · exact .inr (.inr (hrun.keep k (not_lt.1 hs) he))
+
 /-- Every radius of a trust-region run is positive and at most `Δmax`. -/
 theorem radius_mem_Ioc (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p Δ) (k : ℕ) :
     Δ k ∈ Ioc 0 Δmax := by
@@ -135,35 +153,28 @@ theorem radius_mem_Ioc (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p Δ) (k 
   | zero => exact ⟨hrun.radius_pos, hrun.radius_le⟩
   | succ k ih =>
     obtain ⟨h0, h1⟩ := ih
-    by_cases hs : trRatio f (B k) (x k) (p k) < 1 / 4
-    · rw [hrun.shrink k hs]
-      constructor <;> linarith
-    by_cases he : 3 / 4 < trRatio f (B k) (x k) (p k) ∧ ‖p k‖ = Δ k
-    · rw [hrun.expand k he.1 he.2]
-      exact ⟨lt_min (by linarith) (h0.trans_le h1), min_le_right _ _⟩
-    · rw [hrun.keep k (not_lt.1 hs) he]
-      exact ⟨h0, h1⟩
+    rcases hrun.radius_succ_eq_or k with ⟨-, h⟩ | h | h <;> rw [h]
+    · constructor <;> linarith
+    · exact ⟨lt_min (by linarith) (h0.trans_le h1), min_le_right _ _⟩
+    · exact ⟨h0, h1⟩
 
 /-- The radius of a trust-region run shrinks by at most a factor of `4` at each step. -/
 theorem div_four_le_radius_succ (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p Δ) (k : ℕ) :
     Δ k / 4 ≤ Δ (k + 1) := by
   obtain ⟨h0, h1⟩ := hrun.radius_mem_Ioc k
-  by_cases hs : trRatio f (B k) (x k) (p k) < 1 / 4
-  · rw [hrun.shrink k hs]
-  by_cases he : 3 / 4 < trRatio f (B k) (x k) (p k) ∧ ‖p k‖ = Δ k
-  · rw [hrun.expand k he.1 he.2]
-    exact le_min (by linarith) (by linarith)
-  · rw [hrun.keep k (not_lt.1 hs) he]
-    linarith
+  rcases hrun.radius_succ_eq_or k with ⟨-, h⟩ | h | h <;> rw [h]
+  · exact le_min (by linarith) (by linarith)
+  · linarith
 
 /-- A step whose ratio is at least `1/4` does not shrink the radius. -/
 theorem radius_le_radius_succ (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p Δ) {k : ℕ}
     (hρ : 1 / 4 ≤ trRatio f (B k) (x k) (p k)) : Δ k ≤ Δ (k + 1) := by
   obtain ⟨h0, h1⟩ := hrun.radius_mem_Ioc k
-  by_cases he : 3 / 4 < trRatio f (B k) (x k) (p k) ∧ ‖p k‖ = Δ k
-  · rw [hrun.expand k he.1 he.2]
+  rcases hrun.radius_succ_eq_or k with ⟨hs, -⟩ | h | h
+  · exact absurd hρ (not_le.2 hs)
+  · rw [h]
     exact le_min (by linarith) h1
-  · rw [hrun.keep k hρ he]
+  · rw [h]
 
 /-- **The decrease of an accepted step.** For `0 ≤ η` and `0 ≤ c₁`, an accepted step whose ratio
 is at least `t ≥ 0` decreases `f` by at least `t` times `c₁` times the Cauchy decrease. -/
@@ -177,7 +188,7 @@ theorem mul_le_sub_apply_succ (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p 
     (mul_nonneg hc₁ (cauchyBound_nonneg _ _ (hrun.radius_mem_Ioc k).1.le)).trans hcb
   rcases hm0.eq_or_lt with hm0 | hm0
   · -- A vanishing predicted reduction gives the ratio `0 ≤ η`, so the step is not accepted.
-    rw [trRatio_def, ← hm0, div_zero] at hηρ
+    rw [trRatio_of_trModel_eq_zero (neg_eq_zero.1 hm0.symm)] at hηρ
     linarith
   rw [hrun.accept k hηρ, ← div_mul_cancel₀ (f (x k) - f (x k + p k)) hm0.ne', ← trRatio_def]
   calc t * (c₁ * cauchyBound (∇ f (x k)) (B k) (Δ k))
@@ -195,29 +206,6 @@ theorem antitone_apply (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p Δ) (h�
       linarith
 
 /-! ### Global convergence -/
-
-/-- The two-sided Taylor bound `|f (x + p) - f x - ⟪∇ f x, p⟫| ≤ K / 2 * ‖p‖ ^ 2` for `f`
-differentiable on the segment from `x` to `x + p` with `K`-Lipschitz gradient there, by the
-descent lemma applied to `f` and to `-f`. -/
-private theorem abs_sub_sub_inner_le {f : E → ℝ} {K : ℝ≥0} {x p : E}
-    (hf : ∀ y ∈ segment ℝ x (x + p), DifferentiableAt ℝ f y)
-    (hK : LipschitzOnWith K (∇ f) (segment ℝ x (x + p))) :
-    |f (x + p) - f x - ⟪∇ f x, p⟫_ℝ| ≤ K / 2 * ‖p‖ ^ 2 := by
-  have hx : x ∈ segment ℝ x (x + p) := left_mem_segment ℝ x (x + p)
-  have hD : ∀ y ∈ segment ℝ x (x + p),
-      ‖InnerProductSpace.toDual ℝ E (∇ f y) - InnerProductSpace.toDual ℝ E (∇ f x)‖ ≤
-        K * ‖y - x‖ := fun y hy ↦ by
-    rw [← map_sub, LinearIsometryEquiv.norm_map]
-    exact hK.norm_sub_le hy hx
-  have hup := le_add_apply_add_of_norm_sub_le
-    (fun y hy ↦ (hf y hy).hasGradientAt.hasFDerivAt.hasFDerivWithinAt) hD
-  have hlo := le_add_apply_add_of_norm_sub_le (f := -f)
-    (D := fun y ↦ -InnerProductSpace.toDual ℝ E (∇ f y))
-    (fun y hy ↦ (hf y hy).hasGradientAt.hasFDerivAt.neg.hasFDerivWithinAt)
-    fun y hy ↦ by rw [neg_sub_neg, norm_sub_rev]; exact hD y hy
-  simp only [InnerProductSpace.toDual_apply_apply, Pi.neg_apply, neg_apply] at hup hlo
-  rw [abs_le]
-  constructor <;> linarith
 
 omit [CompleteSpace E] in
 /-- A lower bound `ε ≤ ‖g‖` on the gradient and a bound `‖B‖ ≤ β` on the model Hessian bound the
@@ -256,8 +244,16 @@ private theorem exists_half_le_trRatio (hrun : IsTrustRegionRun f B Δmax η c�
       (ball_subset_thickening hxS R₀)
     rw [mem_ball, dist_eq_norm, add_sub_cancel_left]
     nlinarith
-  have htay := abs_sub_sub_inner_le
-    (fun y hy ↦ hdiff.differentiableAt (isOpen_thickening.mem_nhds (hseg hy))) (hlip.mono hseg)
+  -- The two-sided descent lemma for the derivatives `toDual (∇ f y)` bounds the Taylor residual.
+  have htay : |f (x k + p k) - f (x k) - ⟪∇ f (x k), p k⟫_ℝ| ≤ K / 2 * ‖p k‖ ^ 2 := by
+    have hd : ∀ y ∈ segment ℝ (x k) (x k + p k), DifferentiableAt ℝ f y := fun y hy ↦
+      hdiff.differentiableAt (isOpen_thickening.mem_nhds (hseg hy))
+    have h := abs_sub_sub_apply_le_of_norm_sub_le (f := f)
+      (D := fun y ↦ InnerProductSpace.toDual ℝ E (∇ f y))
+      (fun y hy ↦ (hd y hy).hasGradientAt.hasFDerivAt.hasFDerivWithinAt) fun y hy ↦ by
+        rw [← map_sub, LinearIsometryEquiv.norm_map]
+        exact (hlip.mono hseg).norm_sub_le hy (left_mem_segment ℝ _ _)
+    simpa only [InnerProductSpace.toDual_apply_apply] using h
   -- The predicted reduction is at least `c₁ ε Δ k / 2`.
   have hcb : c₁ * (ε / 2 * Δ k) ≤ -trModel (∇ f (x k)) (B k) (p k) := by
     refine le_trans ?_ (le_neg.1 (hrun.model_decrease k))
@@ -352,18 +348,6 @@ theorem frequently_norm_gradient_lt (hrun : IsTrustRegionRun f B Δmax η c₁ �
   rw [lt_div_iff₀' (hrun.radius_mem_Ioc (max M N)).1] at hj
   linarith
 
-/-- `min w b ≤ min u b + min v b` for `w ≤ u + v` with `u`, `v` and `b` nonnegative. -/
-private theorem min_le_min_add_min {u v w b : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) (hb : 0 ≤ b)
-    (hw : w ≤ u + v) : min w b ≤ min u b + min v b := by
-  rcases le_total b u with hbu | hub
-  · rw [min_eq_right hbu]
-    linarith [min_le_right w b, le_min hv hb]
-  rcases le_total b v with hbv | hvb
-  · rw [min_eq_right hbv]
-    linarith [min_le_right w b, le_min hu hb]
-  · rw [min_eq_left hub, min_eq_left hvb]
-    linarith [min_le_left w b]
-
 /-- While the gradient has norm at least `ε` from `x m` to `x (m + j - 1)`, `f` decreases from
 `x m` to `x (m + j)` by at least a fixed multiple of `min (‖x (m + j) - x m‖ / (|γ| + 1)) b`:
 each accepted step decreases `f` by at least `η c₁ ε / 2` times the minimum of its length over
@@ -378,7 +362,7 @@ private theorem mul_min_le_sub (hrun : IsTrustRegionRun f B Δmax η c₁ γ x p
       min (‖x (k + 1) - x k‖ / (|γ| + 1)) (ε / (|β| + 1)) ≤ f (x k) - f (x (k + 1)) := by
     intro k hk
     rcases le_or_gt (trRatio f (B k) (x k) (p k)) η with hρ | hρ
-    · rw [hrun.reject k hρ, sub_self, norm_zero, zero_div, min_eq_left hb, mul_zero, sub_self]
+    · simp [hrun.reject k hρ, min_eq_left hb]
     refine le_trans ?_ (hrun.mul_le_sub_apply_succ hη hc₁ hη hρ.le hρ)
     rw [hrun.accept k hρ, add_sub_cancel_left]
     calc η * c₁ * (ε / 2) * min (‖p k‖ / (|γ| + 1)) (ε / (|β| + 1))
