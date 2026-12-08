@@ -509,12 +509,13 @@ theorem spectralGap_lazyKernel [MeasurableSingletonClass S] :
     ← spectralGap_def, inv_mul_eq_div]
 
 /-- **Comparison of spectral gaps.** Let `π` be invariant for the Markov kernel `κ`, and let `π'`
-be a probability measure charging every state. If `E'(f) ≤ a E(f)` for every `f`, where `E` and
+be a probability measure with `π` absolutely continuous with respect to `π'`.
+If `E'(f) ≤ a E(f)` for every `f`, where `E` and
 `E'` are the Dirichlet forms of `(κ, π)` and `(κ', π')`, then
 `γ' ≤ (max_x π {x} / π' {x}) · a · γ`. -/
 theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarkovKernel κ]
     [IsProbabilityMeasure π] (hπ : κ.Invariant π) {κ' : Kernel S S} {π' : Measure S}
-    [IsProbabilityMeasure π'] (hπ' : ∀ x, π' {x} ≠ 0) {a : ℝ}
+    [IsProbabilityMeasure π'] (hππ' : π ≪ π') {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm π' f ≤ a * κ.dirichletForm π f) :
     κ'.spectralGap π' ≤ (⨆ x, π.real {x} / π'.real {x}) * a * κ.spectralGap π := by
   rcases le_or_gt 0 a with ha | ha
@@ -523,11 +524,6 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
     rw [spectralGap_eq_zero_of_forall_dirichletForm_eq_zero hform,
       spectralGap_eq_zero_of_forall_dirichletForm_eq_zero hform', mul_zero]
   set M := ⨆ x, π.real {x} / π'.real {x}
-  have hππ' : π ≪ π' := by
-    intro s hs
-    have h : s ⊆ ∅ := fun x hx =>
-      (hπ' x (measure_mono_null (Set.singleton_subset_iff.mpr hx) hs)).elim
-    exact measure_mono_null h (measure_empty)
   have hVar (f : S → ℝ) : Var[f; π] ≤ M * Var[f; π'] :=
     TauCeti.variance_le_mul_variance_of_measureReal_le
       (π.measureReal_singleton_le_iSup_div_mul π' hππ') f
