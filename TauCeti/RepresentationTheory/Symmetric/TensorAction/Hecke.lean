@@ -20,7 +20,8 @@ integral orbit matrices and changes of coefficients to tensor space.
 
 Open the scope `TauCeti.TensorWord` to use the inverse-precomposition action on words. The
 action is scoped because functions also carry pointwise actions in other contexts. The
-comparisons accept any finite tensor-factor index and any module basis.
+comparisons accept any finite tensor-factor index `ι` and any module basis indexed by `κ`
+with finite word type `ι → κ` (in particular, any finite basis).
 `FiniteStabilizerOrbits` is the finiteness typeclass required to define the Hecke algebra.
 For the standard word basis, open the scope and supply its witness locally:
 

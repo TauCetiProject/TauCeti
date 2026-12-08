@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 
 /-!
@@ -289,12 +290,14 @@ namespace TensorWord
 
 /-- Place permutations act on words by inverse precomposition. -/
 scoped instance mulAction (ι κ : Type*) : MulAction (Equiv.Perm ι) (ι → κ) :=
-  MulAction.compHom (M := DomMulAct (Equiv.Perm ι)) _ (MulEquiv.inv' _).toMonoidHom
+  arrowAction
 
 /-- The letter at a given place of a permuted word. -/
 @[simp]
 theorem smul_apply {ι κ : Type*} (σ : Equiv.Perm ι) (I : ι → κ) (t : ι) :
-    (σ • I) t = I (σ.symm t) := (rfl)
+    (σ • I) t = I (σ.symm t) := by
+  simpa only [Equiv.Perm.smul_def, Equiv.Perm.inv_def] using
+    arrowAction_smul_apply σ I t
 
 end TensorWord
 
