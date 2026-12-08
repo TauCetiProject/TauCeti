@@ -290,9 +290,8 @@ variable [I.Boundaryless] [T2Space M]
 /-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
 theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     IsGeodesicCurveOn I (fun t : ℝ ↦ riemannianExp I M p (t • v)) (Icc 0 1) :=
-  ((isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn.mono
-    (uniqueDiffOn_Icc zero_lt_one) fun _ ht ↦ h.mem_geodesicInterval hv ht.1 ht.2).congr
-      fun t _ ↦ riemannianExp_smul p v t
+  Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc zero_lt_one
+    (h.mem_geodesicInterval hv le_rfl zero_le_one) (h.mem_geodesicInterval hv zero_le_one le_rfl)
 
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=

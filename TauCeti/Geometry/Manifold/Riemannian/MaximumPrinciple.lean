@@ -56,9 +56,8 @@ part of the curvature of large-parameter Seiberg–Witten solutions.
 
 * `TauCeti.Manifold.laplaceBeltrami_nonpos_of_isLocalMax`,
   `TauCeti.Manifold.laplaceBeltrami_nonneg_of_isLocalMin`: the sign of `Δ` at local extrema.
-* `TauCeti.Manifold.hessian_self_le_of_eventuallyLE_of_eq`,
-  `TauCeti.Manifold.laplaceBeltrami_le_of_eventuallyLE_of_eq`: a function touching another
-  from above has larger diagonal Hessian and Laplace–Beltrami operator at contact.
+* `TauCeti.Manifold.hessian_self_le_of_eventuallyLE_of_eq`: a function touching another from
+  above has larger diagonal Hessian at contact.
 * `TauCeti.Manifold.laplaceBeltrami_add_mul_nonpos_of_isLocalMax`: `Δ f + k Δ g ≤ 0` at a local
   maximum of `f + k g`.
 * `TauCeti.Manifold.exists_forall_ge_and_laplaceBeltrami_nonpos`,
@@ -169,20 +168,6 @@ theorem hessian_self_le_of_eventuallyLE_of_eq {g : M → ℝ}
     (hg.eventually_mdifferentiableAt two_ne_zero) (hf.eventually_mdifferentiableAt two_ne_zero)
     (mdifferentiableAt_mgradient hg) (mdifferentiableAt_mgradient hf)] at hh
   exact sub_nonneg.mp hh
-
-/-- If `g` touches `f` from above at an interior point, its Laplace–Beltrami operator is larger. -/
-theorem laplaceBeltrami_le_of_eventuallyLE_of_eq {g : M → ℝ}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (hg : ContMDiffAt I 𝓘(ℝ) 2 g x) (hx : I.IsInteriorPoint x)
-    (hle : ∀ᶠ y in 𝓝 x, f y ≤ g y)
-    (heq : f x = g x) : laplaceBeltrami I f x ≤ laplaceBeltrami I g x := by
-  have hmax : IsLocalMax (f - g) x := by
-    filter_upwards [hle] with y hy
-    simpa only [Pi.sub_apply, heq, sub_self] using sub_nonpos.mpr hy
-  have hsub : ContMDiffAt I 𝓘(ℝ) 2 (f - g) x := hf.sub hg
-  have hadd := laplaceBeltrami_add_of_contMDiffAt I hsub hg
-  rw [sub_add_cancel] at hadd
-  have hΔ := laplaceBeltrami_nonpos_of_isLocalMax hsub hx hmax
-  linarith
 
 /-- On a compact boundaryless Riemannian manifold, a `C²` function attains its maximum at a point
 where its Laplace–Beltrami operator `Δ = div ∘ grad` is nonpositive. -/

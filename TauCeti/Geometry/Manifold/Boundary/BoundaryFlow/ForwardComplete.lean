@@ -31,12 +31,10 @@ cannot arrive at a boundary point at which the field points strictly inward
 boundary point with the outward velocity `-v (γ t)`, which
 `TauCeti.not_isOutwardPointing_curveVelocityWithin_Ici` excludes.
 
-The existence statement follows the uniform-time argument for compact manifolds without boundary
-(Lee, Lemma 9.15 and Theorem 9.16). By compactness one positive time `ε` serves every point
-(`TauCeti.exists_pos_forall_exists_isMIntegralCurveOn_Ico_of_isOutwardPointing_neg`), and attaching
-curves of length `ε / 2` end to end gives forward curves of every length. Integral curves through
-boundary points are unique (`IsMIntegralCurveOn.eqOn_of_isPreconnected`), so these curves are
-compatible and assemble into the forward flow.
+Both flows are read off from the global forward integral curves `TauCeti.forwardIntegralCurve` of
+`TauCeti/Geometry/Manifold/Boundary/BoundaryFlow/Global.lean`, which carry out the uniform-time
+argument for compact manifolds without boundary (Lee, Lemma 9.15 and Theorem 9.16) and the
+injectivity of the backward flow-out.
 
 ## Main results
 
@@ -102,44 +100,6 @@ namespace TauCeti
 
 variable [IsManifold (𝓡∂ (n + 1)) ∞ M] {v : (x : M) → TangentSpace (𝓡∂ (n + 1)) x}
 
-/-- On a compact manifold, the forward integral curves of an inward field exist through every
-point for every length of time. -/
-private theorem exists_isMIntegralCurveOn_Icc [CompactSpace M]
-    (hv : ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)).tangent ∞
-      (fun x ↦ (⟨x, v x⟩ : TangentBundle (𝓡∂ (n + 1)) M)))
-    (hin : ∀ a ∈ (𝓡∂ (n + 1)).boundary M, IsOutwardPointing a (-v a)) (T : ℝ) (x : M) :
-    ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Icc 0 T) := by
-  obtain ⟨ε, hε, hloc⟩ :=
-    exists_pos_forall_exists_isMIntegralCurveOn_Ico_of_isOutwardPointing_neg hv hin
-  replace hloc (x : M) : ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ico 0 ε) :=
-    (hloc x).imp fun _ h ↦ ⟨h.1, h.2.1⟩
-  -- Curves of length `k * (ε / 2)`, by attaching a curve of length `ε / 2` at the end point.
-  have hstep (k : ℕ) (x : M) :
-      ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Icc 0 (k * (ε / 2))) := by
-    induction k generalizing x with
-    | zero =>
-      obtain ⟨γ, hγ0, hγ⟩ := hloc x
-      exact ⟨γ, hγ0, hγ.mono fun t ht ↦ ⟨ht.1, ht.2.trans_lt (by simpa using hε)⟩⟩
-    | succ k ih =>
-      obtain ⟨γ, hγ0, hγ⟩ := ih x
-      set L := (k : ℝ) * (ε / 2)
-      have hL0 : 0 ≤ L := by positivity
-      obtain ⟨c, hc0, hc⟩ := hloc (γ L)
-      classical
-      refine ⟨fun t ↦ if t ≤ L then γ t else c (t + -L), by simp [hL0, hγ0], ?_⟩
-      rw [show ((k + 1 : ℕ) : ℝ) * (ε / 2) = L + ε / 2 by push_cast; ring,
-        ← Icc_union_Icc_eq_Icc hL0 (by linarith)]
-      refine IsMIntegralCurveOn.union_of_isClosed ?_ ?_ isClosed_Icc isClosed_Icc
-      · exact hγ.congr fun t ht ↦ by simp [ht.2]
-      · refine ((hc.comp_add (-L)).mono fun t ht ↦ ⟨by linarith [ht.1], by linarith [ht.2]⟩).congr
-          fun t ht ↦ ?_
-        rcases ht.1.lt_or_eq with h | h
-        · simp [not_le.2 h]
-        · simp [← h, hc0]
-  obtain ⟨k, hk⟩ := exists_nat_ge (T / (ε / 2))
-  obtain ⟨γ, hγ0, hγ⟩ := hstep k x
-  exact ⟨γ, hγ0, hγ.mono (Icc_subset_Icc_right ((div_le_iff₀ (by positivity)).mp hk))⟩
-
 /-- **The forward flow of an inward field.** Let `v` be a smooth vector field on a compact
 Hausdorff manifold modeled on `𝓡∂ (n + 1)`, pointing inward at every boundary point. Then there is
 a family `Φ x t` such that for every `x` the curve `t ↦ Φ x t` starts at `x`, is an integral curve
@@ -152,38 +112,11 @@ theorem exists_forwardFlow [CompactSpace M] [T2Space M]
     (hin : ∀ a ∈ (𝓡∂ (n + 1)).boundary M, IsOutwardPointing a (-v a)) :
     ∃ Φ : M → ℝ → M, ∀ x, Φ x 0 = x ∧ IsMIntegralCurveOn (Φ x) v (Ici 0) ∧
       (∀ t, 0 < t → Φ x t ∈ (𝓡∂ (n + 1)).interior M) ∧
-      ∀ t, 0 ≤ t → ∀ u, 0 ≤ u → Φ x (t + u) = Φ (Φ x t) u := by
-  have hv1 (y : M) : CMDiffAt 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle (𝓡∂ (n + 1)) M)) y :=
-    (hv y).of_le (by simp)
-  choose γ hγ0 hγ using fun (x : M) (k : ℕ) ↦ exists_isMIntegralCurveOn_Icc hv hin k x
-  -- The curve on `[0, k]` from `x` extends the curves on the shorter intervals.
-  have hagree (x : M) {k l : ℕ} (hkl : k ≤ l) : EqOn (γ x k) (γ x l) (Icc 0 k) :=
-    (hγ x k).eqOn_of_isPreconnected ((hγ x l).mono (Icc_subset_Icc_right (by exact_mod_cast hkl)))
-      isPreconnected_Icc (left_mem_Icc.2 (Nat.cast_nonneg k)) (fun t _ ↦ hv1 _)
-      ((hγ0 x k).trans (hγ0 x l).symm)
-  -- At time `t`, read the flow on the curve of length `⌈t⌉`.
-  let Φ : M → ℝ → M := fun x t ↦ γ x ⌈t⌉₊ t
-  have hΦ (x : M) (k : ℕ) : EqOn (Φ x) (γ x k) (Icc 0 k) := fun t ht ↦
-    hagree x (Nat.ceil_le.2 ht.2) ⟨ht.1, Nat.le_ceil t⟩
-  have hΦ0 (x : M) : Φ x 0 = x := by simp [Φ, hγ0]
-  have hΦc (x : M) : IsMIntegralCurveOn (Φ x) v (Ici 0) := by
-    intro t ht
-    -- Near `t`, the flow is the curve of length `⌈t⌉ + 1`.
-    have htk : t < ((⌈t⌉₊ + 1 : ℕ) : ℝ) := (Nat.le_ceil t).trans_lt (by push_cast; linarith)
-    have hmem : Icc 0 ((⌈t⌉₊ + 1 : ℕ) : ℝ) ∈ 𝓝[Ici 0] t := by
-      rw [← Ici_inter_Iic]
-      exact inter_mem_nhdsWithin _ (Iic_mem_nhds htk)
-    exact (((hγ x _).congr (hΦ x _)) t ⟨ht, htk.le⟩).mono_of_mem_nhdsWithin hmem
-  refine ⟨Φ, fun x ↦ ⟨hΦ0 x, hΦc x, fun t ht ↦ ?_, fun t ht u hu ↦ ?_⟩⟩
-  · exact (hΦc x).apply_mem_interior_of_isOutwardPointing_neg ht.le
-      (nhdsWithin_le_nhds (Ici_mem_nhds ht)) hin
-  · -- Both sides are integral curves on `[0, ∞)` with the same value at `u = 0`.
-    have hshift : IsMIntegralCurveOn (Φ x ∘ (· + t)) v (Ici 0) :=
-      ((hΦc x).comp_add t).mono fun r hr ↦ add_nonneg hr ht
-    have h := hshift.eqOn_of_isPreconnected (hΦc (Φ x t)) isPreconnected_Ici (mem_Ici.2 le_rfl)
-      (fun r _ ↦ hv1 _) (by simp [hΦ0]) hu
-    rw [add_comm]
-    exact h
+      ∀ t, 0 ≤ t → ∀ u, 0 ≤ u → Φ x (t + u) = Φ (Φ x t) u :=
+  ⟨forwardIntegralCurve v, fun x ↦ ⟨forwardIntegralCurve_zero v x,
+    isMIntegralCurveOn_forwardIntegralCurve_of_isOutwardPointing_neg hv hin x,
+    fun _ ht ↦ forwardIntegralCurve_mem_interior_of_isOutwardPointing_neg hv hin x ht,
+    fun _ ht _ hu ↦ (forwardIntegralCurve_add_of_isOutwardPointing_neg hv hin x ht hu).symm⟩⟩
 
 /-- **The backward flow of an outward field.** Let `V` be a smooth vector field on a compact
 Hausdorff manifold modeled on `𝓡∂ (n + 1)`, pointing outward at every boundary point. Then there
@@ -196,25 +129,16 @@ theorem IsOutwardPointingField.exists_backwardFlow [CompactSpace M] [T2Space M]
     ∃ Φ : M → ℝ → M, (∀ x, Φ x 0 = x ∧ IsMIntegralCurveOn (Φ x) V (Iic 0) ∧
       (∀ t, t < 0 → Φ x t ∈ (𝓡∂ (n + 1)).interior M) ∧
       ∀ t, t ≤ 0 → ∀ u, u ≤ 0 → Φ x (t + u) = Φ (Φ x t) u) ∧
-      InjOn (fun p : M × ℝ ↦ Φ p.1 p.2) ((𝓡∂ (n + 1)).boundary M ×ˢ Iic 0) := by
-  have hv : ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)).tangent ∞
-      (fun x ↦ (⟨x, (-V) x⟩ : TangentBundle (𝓡∂ (n + 1)) M)) :=
-    fun x ↦ (hV.contMDiff x).neg_section
-  obtain ⟨Ψ, hΨ⟩ := exists_forwardFlow hv fun a ha ↦ by simpa using hV.isOutwardPointing ha
-  -- The forward flow-out of the boundary along `-V` is injective.
-  have hinj := injOn_flowOut_boundary (W := univ) (Φ := Ψ) (hv.of_le (by simp))
-    fun x _ t _ _ ↦ ⟨fun _ _ ↦ mem_univ _, (hΨ x).1, (hΨ x).2.1.mono Icc_subset_Ici_self,
-      (hΨ x).2.2.1 t⟩
-  refine ⟨fun x t ↦ Ψ x (-t), fun x ↦ ⟨by simpa using (hΨ x).1, ?_,
-    fun t ht ↦ (hΨ x).2.2.1 (-t) (neg_pos.2 ht), fun t ht u hu ↦ ?_⟩, ?_⟩
-  · simpa using (hΨ x).2.1.comp_neg
-  · simp only [neg_add]
-    exact (hΨ x).2.2.2 (-t) (neg_nonneg.2 ht) (-u) (neg_nonneg.2 hu)
-  · rintro ⟨x, a⟩ ⟨hx, ha⟩ ⟨y, b⟩ ⟨hy, hb⟩ h
-    have h' := @hinj (x, -a) ⟨mem_univ _, hx, neg_nonneg.2 ha⟩ (y, -b)
-      ⟨mem_univ _, hy, neg_nonneg.2 hb⟩ h
-    simp only [Prod.mk.injEq, neg_inj] at h'
-    rw [h'.1, h'.2]
+      InjOn (fun p : M × ℝ ↦ Φ p.1 p.2) ((𝓡∂ (n + 1)).boundary M ×ˢ Iic 0) :=
+  ⟨fun x t ↦ forwardIntegralCurve (-V) x (-t), fun x ↦ ⟨by simp [forwardIntegralCurve_zero],
+    hV.isMIntegralCurveOn_Iic_forwardIntegralCurve_neg x,
+    fun _ ht ↦ hV.forwardIntegralCurve_neg_mem_interior x ht,
+    fun t ht u hu ↦ by
+      change forwardIntegralCurve (-V) x (-(t + u)) =
+        forwardIntegralCurve (-V) (forwardIntegralCurve (-V) x (-t)) (-u)
+      rw [neg_add, ← forwardIntegralCurve_add_of_isOutwardPointing_neg hV.contMDiff_neg
+        hV.isOutwardPointing_neg_neg x (neg_nonneg.2 ht) (neg_nonneg.2 hu)]⟩,
+    hV.injOn_forwardIntegralCurve_neg⟩
 
 end TauCeti
 
