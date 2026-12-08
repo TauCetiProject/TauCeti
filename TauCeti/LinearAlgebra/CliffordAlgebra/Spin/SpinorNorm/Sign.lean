@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Invertible
 public import TauCeti.Algebra.Order.Ring.Units
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Pin.Range
 
