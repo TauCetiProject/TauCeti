@@ -165,7 +165,8 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R
 on a free module identifies `M` with its dual, then `Q ⊥ -Q` is isometric to the hyperbolic form
 `(f, x) ↦ f x` on `Module.Dual R M × M`.
 
-This generalizes `QuadraticForm.toDualProd`, which needs `2` to be invertible. -/
+This upgrades Mathlib's isometry `QuadraticForm.toDualProd`, which needs `2` to be invertible, to
+an isometry equivalence in every characteristic, when `M` is free and `polarBilin` is bijective. -/
 theorem prod_neg_equivalent_dualProd {Q : QuadraticForm R M}
     (hQ : Function.Bijective Q.polarBilin) :
     (Q.prod (-Q)).Equivalent (dualProd R M) := by
