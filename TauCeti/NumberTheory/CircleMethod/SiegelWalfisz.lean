@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Chebyshev.ResidueClass
+public import TauCeti.NumberTheory.Chebyshev.SiegelWalfisz
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
 public import TauCeti.NumberTheory.CircleMethod.RamanujanSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Data.ZMod.Count
 import TauCeti.NumberTheory.PrimeFactors.Bounds
 
 /-!
@@ -59,22 +60,6 @@ open scoped Real ArithmeticFunction.Moebius
 
 namespace TauCeti
 
-/-- The Siegel–Walfisz theorem with a logarithmic saving, as a proposition: for all `A, B > 0`
-there is `C` such that `|ψ(x; q, a) - x / φ(q)| ≤ C x / (log x)^A` for all real `x ≥ 2`, all
-`1 ≤ q ≤ (log x)^B` and all units `a` of `ZMod q`. The constant depends only on `A` and `B`. -/
-def SiegelWalfiszBound : Prop :=
-  ∀ A B : ℝ, 0 < A → 0 < B → ∃ C : ℝ, ∀ (x : ℝ) (q : ℕ) (a : ZMod q),
-    2 ≤ x → 1 ≤ q → (q : ℝ) ≤ Real.log x ^ B → IsUnit a →
-      |psiAP q a x - x / q.totient| ≤ C * x / Real.log x ^ A
-
-/-- At a rational `m / q`, the additive character `e` is the standard additive character
-`ZMod.toCircle` of `ZMod q` at the residue of `m`. -/
-theorem expTwoPiI_intCast_div (q : ℕ) [NeZero q] (m : ℤ) :
-    expTwoPiI (m / q) = ZMod.toCircle (m : ZMod q) := by
-  rw [ZMod.toCircle_intCast, expTwoPiI_def]
-  push_cast
-  ring_nf
-
 /-- **Exponential sums over primes at a rational.** For every integer `a`, modulus `q ≥ 1` and
 `x ≥ 1`, the sum `∑_{n ≤ x} Λ(n) e(an/q)` differs from `∑_{b ∈ (ℤ/qℤ)ˣ} ψ(x; q, b) e(ab/q)` by
 at most `log q · log x / log 2`: only the prime powers `n ≤ x` sharing a prime factor with `q` are
@@ -86,8 +71,7 @@ theorem norm_sum_vonMangoldt_mul_expTwoPiI_sub_sum_psiAP_le (q : ℕ) [NeZero q]
       Real.log q * Real.log x / Real.log 2 := by
   have hw (n : ℕ) :
       (ZMod.toCircle ((a : ZMod q) * (n : ZMod q)) : ℂ) = expTwoPiI (a * n / q) := by
-    rw [show (a : ℝ) * n / q = ((a * n : ℤ) : ℝ) / q by push_cast; ring, expTwoPiI_intCast_div,
-      Int.cast_mul, Int.cast_natCast]
+    simpa only [Int.cast_mul, Int.cast_natCast] using (expTwoPiI_intCast_div q (a * n)).symm
   have h := norm_sum_vonMangoldt_smul_sub_sum_psiAP_smul_le
     (f := fun b : ZMod q ↦ (ZMod.toCircle ((a : ZMod q) * b) : ℂ))
     (fun b _ ↦ (Circle.norm_coe _).le) hx
@@ -112,12 +96,8 @@ theorem norm_sum_vonMangoldt_mul_expTwoPiI_sub_le_of_abs_psiAP_sub_le (q : ℕ) 
     rw [← mul_sum, he, ← ramanujanSum_eq_sum_isUnit, ramanujanSum_of_gcd_eq_one ha]
     push_cast
     ring
-  -- There are `φ(q)` reduced classes: count them as the terms of `c_q(0) = φ(q)`.
   have hcard : (#{b : ZMod q | IsUnit b} : ℝ) = q.totient := by
-    have h := (ramanujanSum_eq_sum_isUnit q 0).symm.trans (ramanujanSum_zero_right q)
-    simp only [Int.cast_zero, zero_mul, AddChar.map_zero_eq_one, Circle.coe_one, sum_const,
-      nsmul_eq_mul, mul_one] at h
-    exact_mod_cast h
+    exact_mod_cast ZMod.card_filter_isUnit q
   have hunits : ‖∑ b : ZMod q with IsUnit b,
       ((psiAP q b x - x / q.totient : ℝ) : ℂ) * e b‖ ≤ q.totient * E := by
     refine (norm_sum_le _ _).trans <| (sum_le_sum fun b hb ↦ ?_).trans_eq
@@ -146,7 +126,7 @@ theorem SiegelWalfiszBound.exists_norm_sum_vonMangoldt_mul_expTwoPiI_sub_le
       Int.gcd a q = 1 →
         ‖∑ n ∈ Ioc 0 ⌊x⌋₊, (Λ n : ℂ) * expTwoPiI (a * n / q) - μ q / q.totient * x‖ ≤
           C * x / Real.log x ^ A := by
-  obtain ⟨C₀, hC₀⟩ := hSW (A + B) B (by linarith) hB
+  obtain ⟨C₀, hC₀⟩ := siegelWalfiszBound_def.mp hSW (A + B) B (by linarith) hB
   set K : ℝ := (A + B + 1) ^ (A + B + 1)
   refine ⟨C₀ + K / Real.log 2, fun x q a hx hq hqB ha ↦ ?_⟩
   have : NeZero q := ⟨by omega⟩
