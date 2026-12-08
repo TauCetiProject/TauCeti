@@ -852,10 +852,10 @@ noncomputable def handleSlide (h : H.IsHandleSlideArc a c) :
   alphaLeft_inr e := by simp [H.alphaLeft_inr]
   alphaRight_inr e := by simp [H.alphaRight_inr]
   alphaLeft_symm_inr e := by
-    rw [Function.comp_apply, Equiv.permCongr_apply_symm, Equiv.symm_apply_apply]
+    rw [Function.comp_apply, Equiv.symm_permCongr_apply, Equiv.symm_apply_apply]
     simp [H.handleSlideAlphaNext_symm_inl_of_ne (h.inr_ne_alphaNext e), H.alphaLeft_symm_inr]
   alphaRight_symm_inr e := by
-    rw [Function.comp_apply, Equiv.permCongr_apply_symm, Equiv.symm_apply_apply]
+    rw [Function.comp_apply, Equiv.symm_permCongr_apply, Equiv.symm_apply_apply]
     simp [H.handleSlideAlphaNext_symm_inl_of_ne (h.inr_ne_alphaNext e),
       H.handleSlideAlphaRight_inl_of_alphaCurve_ne (v := H.alphaNext.symm (.inr e)) (by simp),
       H.alphaRight_symm_inr]

@@ -54,7 +54,7 @@ variable {α β : Type*}
 
 /-- The inverse of a transported permutation, evaluated at a point. -/
 @[simp]
-theorem permCongr_apply_symm (e : α ≃ β) (p : Perm α) (x : β) :
+theorem symm_permCongr_apply (e : α ≃ β) (p : Perm α) (x : β) :
     (e.permCongr p).symm x = e (p.symm (e.symm x)) :=
   (rfl)
 
