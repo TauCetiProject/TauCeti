@@ -254,7 +254,8 @@ private theorem iIsOrtho.sum_stdAddChar_dotProduct_toMatrix_map_mulVec_eq {N : T
         (√2 : ℂ) ^ (n * (k + 1)) *
           ((χ₈ (PadicInt.toZModPow 3 (B.toMatrix c).det) : ℤ) : ℂ) ^ (k + 1) *
             stdAddChar (PadicInt.toZModPow 3 (B (∑ i, c i) (∑ i, c i))) := by
-    rw [hc.det_toMatrix, hc.apply_sum_sum, hc.toMatrix_eq_diagonal]
+    rw [hc.det_toMatrix, B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hc i j hij,
+      hc.toMatrix_eq_diagonal]
     simpa only [Fintype.card_fin] using sum_stdAddChar_dotProduct_diagonal_map_mulVec_eq hk hcu
   rw [sum_addChar_dotProduct_toMatrix_map_mulVec_eq B c e, hcsum,
     det_toMatrix_eq_det_sq_mul_det e c]

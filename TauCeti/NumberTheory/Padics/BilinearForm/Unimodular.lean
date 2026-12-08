@@ -135,7 +135,7 @@ theorem IsSymm.four_dvd_det_toMatrix_sub_one_sub_apply_self_add_card (hB : B.IsS
   obtain ⟨r, hr⟩ := hw'.eight_dvd_apply_self_sub_apply_self hc.isSymm
     (hc.isCharacteristic_sum PadicInt.two_dvd_sq_sub_self)
   have hD1 : D (w, 1) (w, 1) = B w w + 1 := by simp [D, prod_apply]
-  rw [hc.apply_sum_sum, hD1] at hr
+  rw [D.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hc i j hij, hD1] at hr
   -- The determinants in `e` and in `c` differ by the square of a unit.
   obtain ⟨s, hs⟩ := PadicInt.eight_dvd_sq_sub_one_of_isUnit (c.isUnit_det e)
   rw [Basis.det_apply] at hs
@@ -220,7 +220,7 @@ theorem iIsOrtho.toZModPow_three_apply_self_eq_sum {ι : Type*} [Fintype ι]
   have : B.IsPerfPair := c.isPerfPair_of_isUnit_det c B (hc.isUnit_det_toMatrix hcu)
   have h8 := hw.eight_dvd_apply_self_sub_apply_self hc.isSymm
     (hc.isCharacteristic_sum PadicInt.two_dvd_sq_sub_self)
-  rw [hc.apply_sum_sum] at h8
+  rw [B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hc i j hij] at h8
   simpa [map_sum] using PadicInt.eight_dvd_sub_iff_toZModPow_three_eq.mp h8
 
 end LinearMap.BilinForm

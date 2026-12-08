@@ -279,7 +279,9 @@ theorem Equivalent.eight_dvd_sum_apply_self_sub_sum_apply_self {C : BilinForm R 
     exact iIsOrtho_def.mp hc j k hjk
   have key := (hb.isCharacteristic_sum h2).eight_dvd_apply_self_sub_apply_self hb.isSymm
     (hc'.isCharacteristic_sum h2)
-  rwa [hb.apply_sum_sum, hc'.apply_sum_sum, Finset.sum_congr rfl fun j _ ↦ hc'apply j j] at key
+  rwa [B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hb i j hij,
+    B.apply_sum_sum fun i _ j _ hij ↦ iIsOrtho_def.mp hc' i j hij,
+    Finset.sum_congr rfl fun j _ ↦ hc'apply j j] at key
 
 end Orthogonal
 
