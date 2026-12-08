@@ -97,9 +97,7 @@ theorem motionSphericalFunction_inr_mul (n : ℕ) (lam : ℂ)
     (k : Matrix.specialOrthogonalGroup (Fin n) ℝ) (g : MotionGroup n) :
     motionSphericalFunction n lam (SemidirectProduct.inr k * g) =
       motionSphericalFunction n lam g := by
-  rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.mul_left_toAdd,
-    SemidirectProduct.left_inr, SemidirectProduct.right_inr, toAdd_one, zero_add,
-    Matrix.specialUnitaryGroup.norm_toEuclideanLin]
+  simp [motionSphericalFunction_def]
 
 /-- `φ_λ(g k) = φ_λ(g)` for a rotation `k`. -/
 @[simp]
@@ -107,8 +105,7 @@ theorem motionSphericalFunction_mul_inr (n : ℕ) (lam : ℂ) (g : MotionGroup n
     (k : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
     motionSphericalFunction n lam (g * SemidirectProduct.inr k) =
       motionSphericalFunction n lam g := by
-  rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.mul_left_toAdd,
-    SemidirectProduct.left_inr, toAdd_one, map_zero, add_zero]
+  simp [motionSphericalFunction_def]
 
 /-- `φ_λ(1) = 1` for `n ≥ 1`. -/
 @[simp]

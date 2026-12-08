@@ -144,7 +144,8 @@ theorem norm_besselZonal_le_exp (n : ℕ) (lam : ℂ) (r : ℝ) :
     (Filter.Eventually.of_forall fun ξ => ?_)).trans_eq (by simp)
   have hξ : |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| ≤ |r| := by
     simpa [ha] using abs_real_inner_le_norm a (ξ : EuclideanSpace ℝ (Fin n))
-  rw [Complex.norm_exp, Real.exp_le_exp, Complex.re_mul_ofReal, Complex.I_mul_re, neg_mul]
+  rw [mul_comm I lam, mul_right_comm lam I, Complex.norm_exp_mul_I,
+    Complex.im_mul_ofReal, Real.exp_le_exp]
   calc -(lam.im * ⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ)
       ≤ |lam.im| * |⟪a, (ξ : EuclideanSpace ℝ (Fin n))⟫_ℝ| := by
         rw [← abs_mul]
