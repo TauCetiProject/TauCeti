@@ -50,6 +50,7 @@ its properness over `Spec R` follows. The chart at infinity reduces to the finit
 public section
 
 open scoped _root_.IntermediateField
+open _root_.TauCeti.IntermediateField.algebraAdjoinAdjoin
 open Algebra
 
 namespace TauCeti.AlgebraicGeometry.projectiveLineNormalization
@@ -65,7 +66,7 @@ Japanese domain (for instance a Nagata domain) with fraction field `K`, `u` is t
 `R` and `B` is finitely generated over `K(u)`: the chart ring `A₀` is a finite `R[u]`-module. -/
 theorem finite_finiteChart_of_isJapanese [Ring.IsJapanese R] (hu : Transcendental R (u : B))
     [EssFiniteType K⟮(u : B)⟯ B] : Module.Finite (adjoin R {(u : B)}) (finiteChart R u) :=
-  IsIntegralClosure.finite_adjoin_of_isJapanese K hu _
+  IsIntegralClosure.finite_adjoin_of_isJapanese K hu B _
 
 /-- **The normalization of `ℙ¹_R` is finite over the chart at infinity** when `R` is a Noetherian
 Japanese domain (for instance a Nagata domain) with fraction field `K`, `u` is transcendental over
@@ -76,7 +77,7 @@ theorem finite_infinityChart_of_isJapanese [Ring.IsJapanese R] (hu : Transcenden
   -- `K⟮u⁻¹⟯ = K⟮u⟯` by `TauCeti.IntermediateField.adjoin_simple_inv`.
   have h : K⟮((u⁻¹ : Bˣ) : B)⟯ = K⟮(u : B)⟯ := by simp
   have : EssFiniteType K⟮((u⁻¹ : Bˣ) : B)⟯ B := h ▸ ‹_›
-  IsIntegralClosure.finite_adjoin_of_isJapanese K (by simpa using hu.inv) _
+  IsIntegralClosure.finite_adjoin_of_isJapanese K (by simpa using hu.inv) B _
 
 /-- **The normalization of `ℙ¹_R` is finite over the finite chart** when `R` is a Noetherian
 integrally closed domain with fraction field `K`, `u` is transcendental over `R` and `B` is a
@@ -84,7 +85,7 @@ finite separable extension of `K(u)`: the chart ring `A₀` is a finite `R[u]`-m
 theorem finite_finiteChart_of_isSeparable [IsIntegrallyClosed R] (hu : Transcendental R (u : B))
     [FiniteDimensional K⟮(u : B)⟯ B] [Algebra.IsSeparable K⟮(u : B)⟯ B] :
     Module.Finite (adjoin R {(u : B)}) (finiteChart R u) :=
-  IsIntegralClosure.finite_adjoin_of_isSeparable K hu _
+  IsIntegralClosure.finite_adjoin_of_isSeparable K hu B _
 
 /-- **The normalization of `ℙ¹_R` is finite over the chart at infinity** when `R` is a Noetherian
 integrally closed domain with fraction field `K`, `u` is transcendental over `R` and `B` is a
@@ -97,6 +98,6 @@ theorem finite_infinityChart_of_isSeparable [IsIntegrallyClosed R]
   have h : K⟮((u⁻¹ : Bˣ) : B)⟯ = K⟮(u : B)⟯ := by simp
   have : FiniteDimensional K⟮((u⁻¹ : Bˣ) : B)⟯ B := h ▸ ‹_›
   have : Algebra.IsSeparable K⟮((u⁻¹ : Bˣ) : B)⟯ B := h ▸ ‹_›
-  IsIntegralClosure.finite_adjoin_of_isSeparable K (by simpa using hu.inv) _
+  IsIntegralClosure.finite_adjoin_of_isSeparable K (by simpa using hu.inv) B _
 
 end TauCeti.AlgebraicGeometry.projectiveLineNormalization
