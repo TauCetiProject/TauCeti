@@ -27,9 +27,9 @@ Without boundary every differential operator `P` has a density transpose `Pᵗ`,
 (`LinearMap.sectionPrincipalSymbol_densityTranspose_apply_apply`). The transpose is the operator
 through which `P` acts on distributional sections of `V`; unlike the formal adjoint
 (`LinearMap.IsFormalAdjoint.sectionPrincipalSymbol_eq_smul_adjoint`) it involves no fibre metric and
-no measure, and its principal symbol involves none either. The sign `(-1) ^ m` disappears in the
-Fourier convention, where an operator of order `m` has symbol `i ^ m σ_geom`: there the identity
-reads `σ_F(Pᵗ)(ξ) = σ_F(P)(-ξ)ᵗ`.
+no measure, and its principal symbol involves none either. By homogeneity of degree `m`, the
+identity reads `σ_geom(Pᵗ)(ξ) = σ_geom(P)(-ξ)ᵗ`, which is Hörmander's form and does not depend on
+the symbol convention.
 
 The proof reads the symbols off the iterated commutators. With `ξ = df_x`, the `m`-fold commutator
 `[⋯[P, f], …, f]` is an operator of order zero whose fibre map at `x` is `m!` times
@@ -101,9 +101,7 @@ theorem IsDensityTranspose.sectionPrincipalSymbol_apply_apply
   have hPs := tsupport_differentialOperators_section_apply_subset P.property
   have hQs := tsupport_differentialOperators_section_apply_subset Q.property
   have hC := (h.smulCommutator_pow hPs hQs f m).apply_apply_eq_of_mem_differentialOperators_zero
-    (smulCommutator_pow_mem_differentialOperators (m := 0) (by simp [P.property]) f)
-    (tsupport_differentialOperators_section_apply_subset
-      (smulCommutator_pow_mem_differentialOperators (m := 0) (by simp [Q.property]) (-f))) s σ x
+    (smulCommutator_pow_mem_differentialOperators (m := 0) (by simp [P.property]) f) s σ x
   -- The symbol of `Q` at `df_x` is `(-1) ^ m` times its symbol at `d(-f)_x = -df_x`.
   have hQ : sectionPrincipalSymbol I hx Q (mvfderiv I f x) =
       (-1 : ℝ) ^ m • sectionPrincipalSymbol I hx Q (mvfderiv I (-f : C^∞⟮I, M; ℝ⟯) x) := by

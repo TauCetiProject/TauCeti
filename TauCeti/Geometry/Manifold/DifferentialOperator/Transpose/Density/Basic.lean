@@ -60,10 +60,11 @@ product: `∫ (v ↦ g(t, v) ρ)(s) = ∫ g(t, s) dV`
 isomorphisms a formal adjoint of `P` for `g`, `h` and `dV`, a differential operator of order at
 most `m` (`LinearMap.formalAdjoint_riemannianVolume_mem_differentialOperators`), becomes a density
 transpose of `P`. The same identification reduces uniqueness to the fundamental lemma for sections
-(`ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`). Conversely, it turns a density
-transpose into a formal adjoint, so the pointwise description of formal adjoints of operators of
-order zero (`LinearMap.IsFormalAdjoint.inner_apply_eq_of_mem_differentialOperators_zero`) gives
-that of density transposes.
+(`ContMDiffSection.eq_zero_of_forall_integral_inner_eq_zero`). Conversely, after a cutoff by a
+bump function, it turns a density transpose into a formal adjoint, so the pointwise description of
+formal adjoints of operators of order zero
+(`LinearMap.IsFormalAdjoint.inner_apply_eq_of_mem_differentialOperators_zero`) gives that of
+density transposes.
 
 ## Main definitions
 
@@ -77,10 +78,14 @@ that of density transposes.
 * `LinearMap.IsDensityTranspose.unique`: density transposes are unique.
 * `LinearMap.IsDensityTranspose.comp`, `LinearMap.densityTranspose_comp`: density transposition
   reverses composition.
+* `ContMDiffSection.integrableDensity_apply_apply`: the pairing `σ(t)` of a smooth section with a
+  smooth dual-density section is integrable when one of them has compact support.
 * `LinearMap.IsDensityTranspose.add`, `.sub`, `.neg`, `.smul`, `.zero`: the algebra of density
   transposes; sums and differences need operators that do not enlarge supports.
-* `LinearMap.isDensityTranspose_lsmul`: multiplication by a smooth function is its own density
-  transpose.
+  `LinearMap.densityTranspose_neg`, `LinearMap.densityTranspose_smul` and
+  `LinearMap.densityTranspose_zero` are the corresponding equations for `densityTranspose`.
+* `LinearMap.isDensityTranspose_lsmul`, `LinearMap.densityTranspose_lsmul`: multiplication by a
+  smooth function is its own density transpose.
 * `LinearMap.IsDensityTranspose.smulCommutator`, `LinearMap.IsDensityTranspose.smulCommutator_pow`:
   the density transpose of `[P, a]` is `-[Q, a]`, and that of the `j`-fold commutator
   `[⋯[P, a], …, a]` is `[⋯[Q, -a], …, -a]`.
@@ -194,18 +199,16 @@ section Algebra
 
 omit [FiberBundle F V] [VectorBundle ℝ F V] in
 /-- The pairing `x ↦ σ x (t x)` of a smooth section `t` of `W` with a smooth section `σ` of its
-dual-density bundle is an integrable density when `t` or `σ` has compact support. -/
-private theorem integrableDensity_apply_apply_section (t : Cₛ^∞⟮I; F', W⟯)
+dual-density bundle `Hom(W, |Λ|)` is an integrable density when `t` or `σ` has compact support. -/
+theorem _root_.ContMDiffSection.integrableDensity_apply_apply (t : Cₛ^∞⟮I; F', W⟯)
     (σ : Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯)
     (h : IsCompact t.tsupport ∨ IsCompact σ.tsupport) :
     IntegrableDensity (fun x ↦ σ x (t x)) := by
   refine RoughDensity.integrableDensity_of_contMDiff_section
     (σ.contMDiff.clm_bundle_apply t.contMDiff) ?_
   rcases h with h | h
-  · exact h.of_isClosed_subset (isClosed_tsupport _) <| closure_minimal
-      (fun x hx ↦ t.mem_tsupport_of_ne_zero fun ht ↦ hx <| by
-        -- The zero of the density line is that of `Density E (finrank ℝ E)`, by definition.
-        simp only [ht, map_zero]; rfl) t.isClosed_tsupport
+  · exact h.of_isClosed_subset (isClosed_tsupport _)
+      (t.tsupport_clm_apply_subset (G := Density E (Module.finrank ℝ E)) _)
   · exact h.of_isClosed_subset (isClosed_tsupport _) (σ.closure_clm_section_apply_ne_zero_subset t)
 
 /-- If `P` does not enlarge supports, then the density `σ(P s)` is integrable whenever `s` or `σ`
@@ -214,7 +217,7 @@ theorem integrableDensity_apply_apply_left (hP : ∀ s, (P s).tsupport ⊆ s.tsu
     {s : Cₛ^∞⟮I; F, V⟯} {σ : Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯}
     (hsσ : IsCompact s.tsupport ∨ IsCompact σ.tsupport) :
     IntegrableDensity (fun x ↦ σ x (P s x)) :=
-  integrableDensity_apply_apply_section (P s) σ
+  (P s).integrableDensity_apply_apply σ
     (hsσ.imp_left (·.of_isClosed_subset (P s).isClosed_tsupport (hP s)))
 
 /-- If `Q` does not enlarge supports, then the density `(Q σ)(s)` is integrable whenever `s` or
@@ -223,7 +226,7 @@ theorem integrableDensity_apply_apply_right (hQ : ∀ σ, (Q σ).tsupport ⊆ σ
     {s : Cₛ^∞⟮I; F, V⟯} {σ : Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯}
     (hsσ : IsCompact s.tsupport ∨ IsCompact σ.tsupport) :
     IntegrableDensity (fun x ↦ Q σ x (s x)) :=
-  integrableDensity_apply_apply_section s (Q σ)
+  s.integrableDensity_apply_apply (Q σ)
     (hsσ.imp_right (·.of_isClosed_subset (Q σ).isClosed_tsupport (hQ σ)))
 
 /-- The zero operator is a density transpose of the zero operator. -/
@@ -296,8 +299,7 @@ theorem isDensityTranspose_lsmul (a : C^∞⟮I, M; ℝ⟯) :
 
 /-- **The density transpose of a commutator.** If `Q` is a density transpose of `P` and neither
 enlarges supports, then `-[Q, a]` is a density transpose of the commutator `[P, a]` with
-multiplication by `a`: multiplication operators are their own density transposes and density
-transposition reverses compositions. -/
+multiplication by `a`. -/
 theorem IsDensityTranspose.smulCommutator (h : P.IsDensityTranspose Q)
     (hPs : ∀ s, (P s).tsupport ⊆ s.tsupport) (hQs : ∀ σ, (Q σ).tsupport ⊆ σ.tsupport)
     (a : C^∞⟮I, M; ℝ⟯) :
@@ -437,11 +439,11 @@ private theorem isDensityTranspose_of_isFormalAdjoint (gV : ContMDiffRiemannianM
 omit [ContMDiffVectorBundle ∞ F V I] [T2Space M] in
 /-- Conversely, under the identifications of `V` and `W` with their dual-density bundles by fibre
 metrics and the Riemannian density, a density transpose `Q` of `P`, read on the copies of `V` and
-`W` carrying the metrics, is a formal adjoint of `P` for the Riemannian volume, provided neither
-operator enlarges supports. -/
+`W` carrying the metrics, is a formal adjoint of `P` for the Riemannian volume, provided `P` does
+not enlarge supports and `Q` preserves compact supports. -/
 private theorem isFormalAdjoint_of_isDensityTranspose (gV : ContMDiffRiemannianMetric I ∞ F V)
     (gW : ContMDiffRiemannianMetric I ∞ F' W) (hP : ∀ s, (P s).tsupport ⊆ s.tsupport)
-    (hQ : ∀ σ, (Q σ).tsupport ⊆ σ.tsupport) (h : P.IsDensityTranspose Q) :
+    (hQ : ∀ σ, IsCompact σ.tsupport → IsCompact (Q σ).tsupport) (h : P.IsDensityTranspose Q) :
     ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
         gW.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
       (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
@@ -464,8 +466,9 @@ private theorem isFormalAdjoint_of_isDensityTranspose (gV : ContMDiffRiemannianM
   have hst' : IsCompact s.tsupport ∨ IsCompact t.tsupport := by
     simpa [eV, eW, WithFiberMetric.tsupport_contMDiffSectionEquiv] using hst
   set u := ΦV.symm (Q (ΦW t))
-  have hu : u.tsupport ⊆ t.tsupport := by
-    simpa [u, ΦV, ΦW, tsupport_dualDensitySectionEquiv_symm] using hQ (ΦW t)
+  have hu (ht : IsCompact t.tsupport) : IsCompact u.tsupport := by
+    simpa [u, ΦV, tsupport_dualDensitySectionEquiv_symm] using
+      hQ (ΦW t) (by simpa [ΦW, tsupport_dualDensitySectionEquiv] using ht)
   simp only [comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   -- Both sides are `∫ σ(P s) = ∫ (Q σ)(s)` for `σ = g_W(t, ·) ρ`, written as integrals of inner
   -- products against the Riemannian volume.
@@ -479,18 +482,19 @@ private theorem isFormalAdjoint_of_isDensityTranspose (gV : ContMDiffRiemannianM
           LinearEquiv.apply_symm_apply]
     _ = ∫ x, ⟪eV s x, eV u x⟫ ∂riemannianVolume I M := by
         rw [integralDensity_dualDensitySectionEquiv_riemannianDensitySection gV
-          (hst'.symm.imp_left (·.of_isClosed_subset u.isClosed_tsupport hu))]
+          (hst'.symm.imp_left hu)]
         exact integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
 
 omit [ContMDiffVectorBundle ∞ F V I] in
 /-- Through fibre metrics and the Riemannian density, a density transpose of an operator of order
-zero is a pointwise transpose: it is a formal adjoint, read on the copies of `V` and `W` carrying
-the metrics, and formal adjoints of operators of order zero are pointwise adjoints. -/
+zero that preserves compact supports is a pointwise transpose: it is a formal adjoint, read on the
+copies of `V` and `W` carrying the metrics, and formal adjoints of operators of order zero are
+pointwise adjoints. -/
 private theorem IsDensityTranspose.apply_apply_eq_of_contMDiffRiemannianMetric
     (gV : ContMDiffRiemannianMetric I ∞ F V) (gW : ContMDiffRiemannianMetric I ∞ F' W)
     (h : P.IsDensityTranspose Q)
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ 0)
-    (hQ : ∀ σ, (Q σ).tsupport ⊆ σ.tsupport) (s : Cₛ^∞⟮I; F, V⟯)
+    (hQ : ∀ σ, IsCompact σ.tsupport → IsCompact (Q σ).tsupport) (s : Cₛ^∞⟮I; F, V⟯)
     (σ : Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯) (x : M) :
     σ x (P s x) = Q σ x (s x) := by
   -- `P` read on the copies of `V` and `W` carrying the metrics still has order zero.
@@ -579,25 +583,84 @@ theorem IsDensityTranspose.densityTranspose_eq_iff (h : P.IsDensityTranspose Q) 
   rw [h.densityTranspose_eq]
   exact ⟨fun h' ↦ h' ▸ h, h.unique⟩
 
+/-- The density transpose of the zero operator is zero. -/
+@[simp]
+theorem densityTranspose_zero :
+    (0 : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯).densityTranspose = 0 :=
+  IsDensityTranspose.zero.densityTranspose_eq
+
+/-- Density transposition commutes with negation. -/
+@[simp]
+theorem densityTranspose_neg : (-P).densityTranspose = -P.densityTranspose := by
+  by_cases h : ∃ Q, P.IsDensityTranspose Q
+  · obtain ⟨Q, h⟩ := h
+    rw [h.densityTranspose_eq, h.neg.densityTranspose_eq]
+  · have h' : ¬∃ Q, (-P).IsDensityTranspose Q := fun ⟨Q, hQ⟩ ↦ h ⟨-Q, by simpa using hQ.neg⟩
+    rw [densityTranspose_eq_zero_of_not_exists h, densityTranspose_eq_zero_of_not_exists h',
+      neg_zero]
+
+/-- Density transposition commutes with scalar multiplication. -/
+@[simp]
+theorem densityTranspose_smul (c : ℝ) : (c • P).densityTranspose = c • P.densityTranspose := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  by_cases h : ∃ Q, P.IsDensityTranspose Q
+  · obtain ⟨Q, h⟩ := h
+    rw [h.densityTranspose_eq, (h.smul c).densityTranspose_eq]
+  · have h' : ¬∃ Q, (c • P).IsDensityTranspose Q := fun ⟨Q, hQ⟩ ↦
+      h ⟨c⁻¹ • Q, by simpa [smul_smul, hc] using hQ.smul c⁻¹⟩
+    rw [densityTranspose_eq_zero_of_not_exists h, densityTranspose_eq_zero_of_not_exists h',
+      smul_zero]
+
+/-- Multiplication by a smooth function is its own density transpose. -/
+@[simp]
+theorem densityTranspose_lsmul (a : C^∞⟮I, M; ℝ⟯) :
+    (Algebra.lsmul ℝ ℝ Cₛ^∞⟮I; F, V⟯ a).densityTranspose =
+      Algebra.lsmul ℝ ℝ Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ a :=
+  (isDensityTranspose_lsmul a).densityTranspose_eq
+
 /-- **Density transposes of operators of order zero are pointwise transposes.** If `P` is a
 differential operator of order zero, that is a `C^∞(M)`-linear map, and `Q` is a density transpose
-of `P` that does not enlarge supports, then `σ x (P s x) = (Q σ) x (s x)` for all smooth sections
-`s` of `V` and `σ` of `Hom(W, |Λ|)` and every point `x`. -/
+of `P`, then `σ x (P s x) = (Q σ) x (s x)` for all smooth sections `s` of `V` and `σ` of
+`Hom(W, |Λ|)` and every point `x`. -/
 theorem IsDensityTranspose.apply_apply_eq_of_mem_differentialOperators_zero
     [FiniteDimensional ℝ F'] [ContMDiffVectorBundle ∞ F' W I] (h : P.IsDensityTranspose Q)
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ 0)
-    (hQ : ∀ σ, (Q σ).tsupport ⊆ σ.tsupport) (s : Cₛ^∞⟮I; F, V⟯)
-    (σ : Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯) (x : M) :
-    σ x (P s x) = Q σ x (s x) := by
+    (s : Cₛ^∞⟮I; F, V⟯) (σ : Cₛ^∞⟮I; F' →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] DensityBundle I M x⟯)
+    (x : M) : σ x (P s x) = Q σ x (s x) := by
+  -- Cut off by a smooth bump function `χ` equal to `1` at `x`: `P ∘ χ` has order zero and the
+  -- density transpose `χ ∘ Q`, which sends every section to one with compact support.
+  let χb : SmoothBumpFunction I x := Classical.arbitrary _
+  let χ : C^∞⟮I, M; ℝ⟯ := ⟨χb, χb.contMDiff⟩
+  have hχs (s : Cₛ^∞⟮I; F, V⟯) : IsCompact (χ • s).tsupport :=
+    ContMDiffSection.mem_compactlySupported.1 <|
+      ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport χ
+        χb.hasCompactSupport s
+  have hχσ (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯) :
+      IsCompact (χ • σ).tsupport :=
+    ContMDiffSection.mem_compactlySupported.1 <|
+      ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport χ
+        χb.hasCompactSupport σ
+  have h' : (P ∘ₗ Algebra.lsmul ℝ ℝ Cₛ^∞⟮I; F, V⟯ χ).IsDensityTranspose
+      (Algebra.lsmul ℝ ℝ Cₛ^∞⟮I; F →L[ℝ] ℝ, fun x ↦ V x →L[ℝ] DensityBundle I M x⟯ χ ∘ₗ Q) :=
+    fun s σ _ ↦ (h (χ • s) σ (.inl (hχs s))).trans <|
+      congrArg integralDensity <| funext fun y ↦ by simp
+  have hP' : P ∘ₗ Algebra.lsmul ℝ ℝ Cₛ^∞⟮I; F, V⟯ χ ∈
+      differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ 0 := by
+    simpa using comp_mem_differentialOperators hP (Algebra.lsmul_mem_differentialOperators_zero χ)
   have := VectorBundle.isTopologicalAddGroup ℝ F V
   have := VectorBundle.continuousSMul ℝ F V
   have := VectorBundle.isTopologicalAddGroup ℝ F' W
   have := VectorBundle.continuousSMul ℝ F' W
   obtain ⟨gV⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := F) (E := V)
   obtain ⟨gW⟩ := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := F') (E := W)
-  refine of_forall_riemannianBundle (I := I) (M := M) fun {_ _} ↦ ?_
-  borelize M
-  exact IsDensityTranspose.apply_apply_eq_of_contMDiffRiemannianMetric gV gW h hP hQ s σ x
+  have key : σ x (P (χ • s) x) = χ x • Q σ x (s x) := by
+    refine of_forall_riemannianBundle (I := I) (M := M) fun {_ _} ↦ ?_
+    borelize M
+    simpa using IsDensityTranspose.apply_apply_eq_of_contMDiffRiemannianMetric gV gW h' hP'
+      (fun σ _ ↦ by simpa using hχσ (Q σ)) s σ x
+  rw [mem_differentialOperators_zero_iff.1 hP χ s, ContMDiffSection.smul_apply] at key
+  simpa [χ, χb.eq_one] using key
 
 variable [I.Boundaryless] [FiniteDimensional ℝ F'] [ContMDiffVectorBundle ∞ F' W I]
 
