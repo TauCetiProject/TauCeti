@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Eigenvalue.QRIteration
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -55,8 +56,6 @@ nonsingular or `H` is unreduced, the step is Hermitian tridiagonal
   eigenvalue shift the last row of the step is `(0, …, 0, k)`.
 * `Matrix.IsUnreducedHessenberg.isUnreducedHessenberg_submatrix_castSucc_shiftedQRStep`: the
   leading block of order `n` of the step is unreduced Hessenberg, for every shift.
-* `Matrix.IsHermitian.shiftedQRStep`: a shifted QR step with unitary `Q` of a Hermitian matrix is
-  Hermitian.
 
 ## References
 
@@ -70,18 +69,6 @@ public section
 namespace Matrix
 
 variable {K : Type*} [Field K] {n : ℕ}
-
-/-- Extending a vector by a last coordinate `0` drops the last column from the product. -/
-private theorem mulVec_snoc_zero {m : Type*} (A : Matrix m (Fin (n + 1)) K) (v : Fin n → K) :
-    A *ᵥ Fin.snoc v 0 = A.submatrix id Fin.castSucc *ᵥ v := by
-  ext i
-  simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
-
-/-- Reindexing the rows of a matrix by `e` reindexes the entries of its product with a vector. -/
-private theorem submatrix_mulVec_apply {l m o p : Type*} [Fintype p] (A : Matrix m o K)
-    (e : l → m) (f : p → o) (v : p → K) (i : l) :
-    (A.submatrix e f *ᵥ v) i = (A.submatrix id f *ᵥ v) (e i) :=
-  rfl
 
 /-- In a factorization `M = Q * R` of an unreduced Hessenberg matrix `M` of order `n + 1` with
 `R` upper triangular, the diagonal entries `R j j` with `j < n` are nonzero. The factor `Q` is
@@ -274,17 +261,5 @@ theorem IsUnreducedHessenberg.isUnreducedHessenberg_submatrix_castSucc_shiftedQR
     have := hH.shiftedQRStep_apply_succ_castSucc_ne_zero k hR hQR j.castSucc
     rw [Fin.succ_castSucc] at this
     exact this (hd j.succ)
-
-/-- A shifted QR step `R * Q + k • 1` from `H - k • 1 = Q * R` with `Q` unitary is Hermitian
-when `H` is. When the step is also upper Hessenberg (for instance by
-`Matrix.IsUpperHessenberg.shiftedQRStep` or
-`Matrix.IsUnreducedHessenberg.isUpperHessenberg_shiftedQRStep`), it is therefore Hermitian
-tridiagonal by `Matrix.IsHermitian.isTridiagonal_of_isUpperHessenberg`. -/
-theorem IsHermitian.shiftedQRStep {m α : Type*} [Fintype m] [DecidableEq m] [CommRing α]
-    [StarRing α] {H Q R : Matrix m m α} (hH : H.IsHermitian) (k : α)
-    (hQ : Q ∈ unitary (Matrix m m α)) (hQR : H - k • 1 = Q * R) :
-    (R * Q + k • 1).IsHermitian := by
-  rw [TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul k hQ hQR]
-  exact isHermitian_conjTranspose_mul_mul Q hH
 
 end Matrix

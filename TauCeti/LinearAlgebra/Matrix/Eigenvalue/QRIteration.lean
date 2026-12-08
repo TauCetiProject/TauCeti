@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 
 /-!
 # The QR algorithm as an exact iteration of unitary similarities
@@ -49,6 +50,8 @@ needs commutative entries.
   `B k = star (P k) * B 0 * P k` by the accumulated product.
 * `TauCeti.shiftedQRStep_eq_conjTranspose_mul_mul`: a shifted QR step `R * Q + s • 1` from
   `H - s • 1 = Q * R` with unitary `Q` is the unitary similarity `Qᴴ * H * Q`.
+* `Matrix.IsHermitian.shiftedQRStep`: a shifted QR step with unitary `Q` of a Hermitian matrix is
+  Hermitian.
 * `TauCeti.IsShiftedQRIteration.eq_conjTranspose_mul_mul`: `B k = (P k)ᴴ * A * P k`.
 * `TauCeti.IsShiftedQRIteration.accumulatedR_sub_smul_one_eq_mul`:
   `(A - s (k - 1) • 1) * ⋯ * (A - s 0 • 1) = P k * U k`.
@@ -167,6 +170,17 @@ theorem shiftedQRStep_eq_conjTranspose_mul_mul {H Q R : Matrix n n α} (s : α)
   have hR : R = Qᴴ * (H - s • 1) := by
     rw [hQR, ← Matrix.mul_assoc, hs, Matrix.one_mul]
   simp [hR, Matrix.mul_sub, Matrix.sub_mul, hs]
+
+/-- A shifted QR step `R * Q + k • 1` from `H - k • 1 = Q * R` with `Q` unitary is Hermitian
+when `H` is. When the step is also upper Hessenberg (for instance by
+`Matrix.IsUpperHessenberg.shiftedQRStep` or
+`Matrix.IsUnreducedHessenberg.isUpperHessenberg_shiftedQRStep`), it is therefore Hermitian
+tridiagonal by `Matrix.IsHermitian.isTridiagonal_of_isUpperHessenberg`. -/
+theorem _root_.Matrix.IsHermitian.shiftedQRStep {H Q R : Matrix n n α} (hH : H.IsHermitian)
+    (k : α) (hQ : Q ∈ unitary (Matrix n n α)) (hQR : H - k • 1 = Q * R) :
+    (R * Q + k • 1).IsHermitian := by
+  rw [shiftedQRStep_eq_conjTranspose_mul_mul k hQ hQR]
+  exact isHermitian_conjTranspose_mul_mul Q hH
 
 end Step
 
