@@ -97,6 +97,7 @@ def testFunctionEquiv :
 
 /-- **The identification keeps the values.** At a point `y` of `Ω`, the test function of a test
 form `s` takes the value of the form of `s` at `y`. -/
+@[simp]
 theorem testFunctionEquiv_apply (s : TestForm 𝓘(ℝ, E) Ω k) {y : E} (hy : y ∈ Ω) :
     testFunctionEquiv Ω k s y = formEquiv s ⟨y, hy⟩ := by
   have hy' : y ∈ (ι).target := by rwa [PartialDiffeomorph.subtypeVal_target]
