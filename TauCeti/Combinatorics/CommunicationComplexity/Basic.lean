@@ -25,7 +25,8 @@ reached, so both players know it and the last bit sent counts.
 The communication complexity `D(f)` of `f : X → Y → Bool` is the infimum of the depths of the
 protocols that compute `f`. When `X` or `Y` is finite, some protocol computes `f` and `D(f)` is
 the least depth of such a protocol. When no protocol computes `f`, the convention `sInf ∅ = 0`
-gives `D(f) = 0`; this happens for the equality of natural numbers.
+gives the value `D(f) = 0`, so the statements about `D(f)` assume that some protocol computes
+`f` or that `X` or `Y` is finite.
 
 ## Main definitions
 
@@ -43,6 +44,8 @@ gives `D(f) = 0`; this happens for the equality of natural numbers.
   depth at least `D(f)`.
 * `TauCeti.CommunicationComplexity.Protocol.exists_eval_eq_and_depth_eq_commComplexity`: if some
   protocol computes `f`, then some protocol of depth exactly `D(f)` computes `f`.
+* `TauCeti.CommunicationComplexity.commComplexity_le_iff`: if some protocol computes `f`, then
+  `D(f) ≤ d` exactly when some protocol of depth at most `d` computes `f`.
 * `TauCeti.CommunicationComplexity.commComplexity_le`: for finite `X`,
   `D(f) ≤ ⌈log₂ |X|⌉ + 1`, by the protocol in which Alice sends her input and Bob sends the
   answer; `TauCeti.CommunicationComplexity.commComplexity_le_right` is the same bound for
@@ -219,6 +222,15 @@ theorem Protocol.exists_eval_eq_and_depth_eq_commComplexity {f : X → Y → Boo
     (∀ x y, p.eval x y = f x y) ∧ p.depth ≤ d}) ⟨p₀.depth, p₀, hp₀, le_rfl⟩
   exact ⟨p, hp, le_antisymm hd (commComplexity_le_depth p hp)⟩
 
+/-- If some protocol computes `f`, then `D(f) ≤ d` exactly when some protocol of depth at most
+`d` computes `f`. -/
+theorem commComplexity_le_iff {f : X → Y → Bool}
+    (h : ∃ p : Protocol X Y Bool, ∀ x y, p.eval x y = f x y) {d : ℕ} :
+    commComplexity f ≤ d ↔ ∃ p : Protocol X Y Bool, (∀ x y, p.eval x y = f x y) ∧ p.depth ≤ d := by
+  refine ⟨fun hd => ?_, fun ⟨p, hp, hd⟩ => (commComplexity_le_depth p hp).trans hd⟩
+  obtain ⟨p, hp, hpd⟩ := exists_eval_eq_and_depth_eq_commComplexity h
+  exact ⟨p, hp, hpd.trans_le hd⟩
+
 /-- The communication complexity of a constant function is `0`. -/
 @[simp]
 theorem commComplexity_const (b : Bool) : commComplexity (fun (_ : X) (_ : Y) => b) = 0 :=
@@ -229,13 +241,13 @@ theorem commComplexity_const (b : Bool) : commComplexity (fun (_ : X) (_ : Y) =>
 theorem commComplexity_eq_zero_iff {f : X → Y → Bool}
     (h : ∃ p : Protocol X Y Bool, ∀ x y, p.eval x y = f x y) :
     commComplexity f = 0 ↔ ∃ b, ∀ x y, f x y = b := by
+  rw [← Nat.le_zero, commComplexity_le_iff h]
   constructor
-  · intro h0
-    obtain ⟨p, hp, hd⟩ := exists_eval_eq_and_depth_eq_commComplexity h
-    obtain ⟨b, rfl⟩ := depth_eq_zero_iff.1 (hd.trans h0)
+  · rintro ⟨p, hp, hd⟩
+    obtain ⟨b, rfl⟩ := depth_eq_zero_iff.1 (Nat.le_zero.1 hd)
     exact ⟨b, fun x y => (hp x y).symm.trans (eval_leaf b x y)⟩
   · rintro ⟨b, hb⟩
-    exact Nat.le_zero.1 <| commComplexity_le_depth (leaf b) fun x y => (hb x y).symm
+    exact ⟨leaf b, fun x y => (hb x y).symm, (depth_leaf b).le⟩
 
 /-- Exchanging the roles of Alice and Bob does not change the communication complexity. -/
 @[simp]

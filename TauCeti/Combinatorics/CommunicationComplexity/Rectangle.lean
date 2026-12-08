@@ -25,6 +25,7 @@ transcript form a partition of `X × Y` into at most `2 ^ d` monochromatic recta
 
 ## Main statements
 
+* `TauCeti.CommunicationComplexity.isMonoRectangle_iff`: the unfolding of `IsMonoRectangle`.
 * `TauCeti.CommunicationComplexity.isMonoRectangle_product_iff`: `A ×ˢ B` is a monochromatic
   rectangle of `f` exactly when `f` is constant on it.
 * `TauCeti.CommunicationComplexity.Protocol.exists_finpartition_isMonoRectangle`: for finite `X`
@@ -52,12 +53,21 @@ variable {X Y : Type*}
 def IsMonoRectangle (f : X → Y → Bool) (R : Finset (X × Y)) : Prop :=
   (∃ (A : Finset X) (B : Finset Y), R = A ×ˢ B) ∧ ∃ b : Bool, ∀ q ∈ R, f q.1 q.2 = b
 
+/-- `R` is a monochromatic rectangle of `f` exactly when it is a product `A ×ˢ B` and `f` takes
+a single value on it. -/
+theorem isMonoRectangle_iff {f : X → Y → Bool} {R : Finset (X × Y)} :
+    IsMonoRectangle f R ↔
+      (∃ (A : Finset X) (B : Finset Y), R = A ×ˢ B) ∧ ∃ b : Bool, ∀ q ∈ R, f q.1 q.2 = b :=
+  Iff.rfl
+
 /-- The product `A ×ˢ B` is a monochromatic rectangle of `f` exactly when `f` takes a single
 value on it. -/
 theorem isMonoRectangle_product_iff {f : X → Y → Bool} {A : Finset X} {B : Finset Y} :
-    IsMonoRectangle f (A ×ˢ B) ↔ ∃ b, ∀ x ∈ A, ∀ y ∈ B, f x y = b :=
-  ⟨fun ⟨_, b, hb⟩ => ⟨b, fun x hx y hy => hb (x, y) (mem_product.2 ⟨hx, hy⟩)⟩,
-    fun ⟨b, hb⟩ => ⟨⟨A, B, rfl⟩, b, fun _ hq => hb _ (mem_product.1 hq).1 _ (mem_product.1 hq).2⟩⟩
+    IsMonoRectangle f (A ×ˢ B) ↔ ∃ b, ∀ x ∈ A, ∀ y ∈ B, f x y = b := by
+  rw [isMonoRectangle_iff]
+  exact ⟨fun ⟨_, b, hb⟩ => ⟨b, fun x hx y hy => hb (x, y) (mem_product.2 ⟨hx, hy⟩)⟩,
+    fun ⟨b, hb⟩ =>
+      ⟨⟨A, B, rfl⟩, b, fun _ hq => hb _ (mem_product.1 hq).1 _ (mem_product.1 hq).2⟩⟩
 
 /-- The leaves of a protocol of depth `d` with outputs in `Bool` partition `X × Y` into at
 most `2 ^ d` nonempty rectangles on each of which the output is constant. -/
@@ -75,7 +85,8 @@ theorem Protocol.exists_finpartition_isMonoRectangle [Fintype X] [Fintype Y] [De
     calc _ ≤ ((univ.image t).image fun s => univ.filter fun b => s = t b).card := by
           refine card_le_card fun R hR => ?_
           obtain ⟨a, -, rfl⟩ := mem_image.1 hR
-          exact mem_image.2 ⟨t a, mem_image_of_mem t (mem_univ a), filter_congr fun _ _ => Iff.rfl⟩
+          exact mem_image.2
+            ⟨t a, mem_image_of_mem t (mem_univ a), filter_congr fun _ _ => Setoid.ker_def⟩
       _ ≤ 2 ^ p.depth := card_image_le.trans (p.card_image_transcript_le univ)
   · simp only [Finpartition.ofSetoid, Finpartition.ofSetSetoid_parts, mem_image, mem_univ,
       true_and]
