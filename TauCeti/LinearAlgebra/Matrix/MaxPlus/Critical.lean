@@ -253,25 +253,23 @@ theorem kleenePlus_apply_self_eq_zero_iff (h0 : IsGreatest A.cycleMeans 0) (i : 
 A function `x` with `A u v + x v ≤ x u` for all `u` and `v` is a potential: a column of the Kleene
 plus is one when closed walks have nonpositive weight (`Matrix.apply_add_kleenePlus_le`). -/
 
-variable {x : n → WithBot R}
-
-omit [Fintype n] [DecidableEq n] in
-/-- If the maximum cycle mean is `0`, a potential is saturated along every critical arc. -/
-private theorem apply_add_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
-    (hx : ∀ u v, A u v + x v ≤ x u) {u v : n} (huv : A.IsCriticalArc u v) :
-    A u v + x v = x u := by
+/-- If the maximum cycle mean is `0`, every column of the Kleene plus is saturated along every
+critical arc: `A u v + kleenePlus A v r = kleenePlus A u r`. -/
+private theorem apply_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0) (r : n)
+    {u v : n} (huv : A.IsCriticalArc u v) : A u v + kleenePlus A v r = kleenePlus A u r := by
   obtain ⟨k, c, hc, t, rfl, rfl⟩ := huv
-  exact A.apply_add_eq_of_cycleWeight_eq_zero
-    ((isCriticalCycle_iff_cycleWeight_eq_zero h0 c).mp hc) (fun _ ↦ hx _ _) t
+  exact A.apply_add_eq_of_cycleWeight_eq_zero (x := fun l ↦ kleenePlus A l r)
+    ((isCriticalCycle_iff_cycleWeight_eq_zero h0 c).mp hc)
+    (fun _ ↦ A.apply_add_kleenePlus_le (mpPow_succ_apply_self_nonpos h0.2) _ _ r) t
 
-omit [Fintype n] [DecidableEq n] in
 /-- If the maximum cycle mean is `0`, the weight of a walk of critical arcs is the change of a
-potential between its ends. -/
-private theorem walkWeight_add_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
-    (hx : ∀ u v, A u v + x v ≤ x u) {k : ℕ} (p : Fin (k + 1) → n)
+column of the Kleene plus between its ends. -/
+private theorem walkWeight_add_kleenePlus_eq_of_isCriticalArc (h0 : IsGreatest A.cycleMeans 0)
+    (r : n) {k : ℕ} (p : Fin (k + 1) → n)
     (hp : ∀ t : Fin k, A.IsCriticalArc (p t.castSucc) (p t.succ)) :
-    A.walkWeight p + x (p (Fin.last k)) = x (p 0) :=
-  A.walkWeight_add_eq_of_forall_add_eq x p fun t ↦ apply_add_eq_of_isCriticalArc h0 hx (hp t)
+    A.walkWeight p + kleenePlus A (p (Fin.last k)) r = kleenePlus A (p 0) r :=
+  A.walkWeight_add_eq_of_forall_add_eq (fun l ↦ kleenePlus A l r) p
+    fun t ↦ apply_add_kleenePlus_eq_of_isCriticalArc h0 r (hp t)
 
 omit [Fintype n] [DecidableEq n] in
 /-- If the maximum cycle mean is `0`, every closed walk of critical arcs has weight `0`. -/
@@ -280,7 +278,6 @@ theorem cycleWeight_eq_zero_of_isCriticalArc [Finite n] (h0 : IsGreatest A.cycle
     A.cycleWeight c = 0 := by
   classical
   have := Fintype.ofFinite n
-  have hx (u v : n) := A.apply_add_kleenePlus_le (mpPow_succ_apply_self_nonpos h0.2) u v (c 0)
   have hx0 : kleenePlus A (c 0) (c 0) = 0 :=
     (kleenePlus_apply_self_eq_zero_iff h0 _).mpr ⟨_, hc 0⟩
   -- The column at `c 0` is finite along `c`, by saturation of the critical arcs.
@@ -288,12 +285,12 @@ theorem cycleWeight_eq_zero_of_isCriticalArc [Finite n] (h0 : IsGreatest A.cycle
     induction t using Fin.induction with
     | zero => simp [hx0]
     | succ t ih =>
-      rw [← apply_add_eq_of_isCriticalArc h0 hx (hc _), Fin.coeSucc_eq_succ] at ih
+      rw [← apply_add_kleenePlus_eq_of_isCriticalArc h0 (c 0) (hc _), Fin.coeSucc_eq_succ] at ih
       exact (WithBot.add_ne_bot.mp ih).2
   simpa using A.cycleWeight_eq_of_saturated (μ := 0) (x := fun l ↦ kleenePlus A l (c 0)) c hfin
     fun t ↦ by
       rw [WithBot.coe_zero, zero_add]
-      exact apply_add_eq_of_isCriticalArc h0 hx (hc t)
+      exact apply_add_kleenePlus_eq_of_isCriticalArc h0 (c 0) (hc t)
 
 end Normalized
 
@@ -318,13 +315,11 @@ theorem walkWeight_eq_of_isCriticalArc [Finite n] (h0 : IsGreatest A.cycleMeans 
     A.walkWeight p = A.walkWeight q := by
   classical
   have := Fintype.ofFinite n
-  have hx (u v : n) :=
-    A.apply_add_kleenePlus_le (mpPow_succ_apply_self_nonpos h0.2) u v (p (Fin.last k))
   by_cases hr : A.IsCriticalNode (p (Fin.last k))
   · -- Both weights are the value at the first node of the column at the last node.
     have hr0 := (kleenePlus_apply_self_eq_zero_iff h0 _).mpr hr
-    have hpw := walkWeight_add_eq_of_isCriticalArc h0 hx p hp
-    have hqw := walkWeight_add_eq_of_isCriticalArc h0 hx q hq
+    have hpw := walkWeight_add_kleenePlus_eq_of_isCriticalArc h0 (p (Fin.last k)) p hp
+    have hqw := walkWeight_add_kleenePlus_eq_of_isCriticalArc h0 (p (Fin.last k)) q hq
     rw [hr0, add_zero] at hpw
     rw [← hlast, hr0, add_zero] at hqw
     rw [hpw, hqw, h₀]
@@ -356,14 +351,13 @@ theorem kleenePlus_col_eq_of_reflTransGen (h0 : IsGreatest A.cycleMeans 0) {i j 
     kleenePlus A l j = kleenePlus A l i + kleenePlus A i j := by
   have hA := mpPow_succ_apply_self_nonpos h0.2
   have hii := (kleenePlus_apply_self_eq_zero_iff h0 i).mpr hi
-  have hx (u v : n) := A.apply_add_kleenePlus_le hA u v i
   -- Along the walk of critical arcs, `A⁺ i j + A⁺ j i` stays nonnegative.
   have key : 0 ≤ kleenePlus A i j + kleenePlus A j i := by
     induction hij with
     | refl => simp [hii]
     | @tail j m _ hjm ih =>
       refine ih.trans ?_
-      rw [← apply_add_eq_of_isCriticalArc h0 hx hjm, ← add_assoc]
+      rw [← apply_add_kleenePlus_eq_of_isCriticalArc h0 i hjm, ← add_assoc]
       gcongr
       exact le_trans (by gcongr; exact A.self_le_kleenePlus j m)
         (A.kleenePlus_add_kleenePlus_le hA i j m)

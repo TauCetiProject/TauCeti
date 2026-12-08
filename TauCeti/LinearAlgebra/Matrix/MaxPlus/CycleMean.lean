@@ -77,13 +77,13 @@ variable [AddCommMonoid R]
 
 /-- If `A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t)` along a closed walk `c` of finite weight
 and `x` is finite at one vertex of `c`, then `x` is finite at every vertex of `c`. -/
-theorem apply_ne_bot_of_cycleWeight_ne_bot [LinearOrder R] (A : Matrix n n (WithBot R))
+theorem apply_ne_bot_of_cycleWeight_ne_bot [LE R] (A : Matrix n n (WithBot R))
     {x : n → WithBot R} {k : ℕ} {c : Fin (k + 1) → n} (hc : A.cycleWeight c ≠ ⊥)
     (hle : ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t)) {s : Fin (k + 1)}
     (hs : x (c s) ≠ ⊥) (t : Fin (k + 1)) : x (c t) ≠ ⊥ := by
   have hback (u : Fin (k + 1)) (hu : x (c (u + s + 1)) ≠ ⊥) : x (c (u + s)) ≠ ⊥ :=
-    ne_bot_of_le_ne_bot
-      (WithBot.add_ne_bot.mpr ⟨(A.cycleWeight_ne_bot_iff c).mp hc (u + s), hu⟩) (hle _)
+    fun h ↦ WithBot.add_ne_bot.mpr ⟨(A.cycleWeight_ne_bot_iff c).mp hc (u + s), hu⟩
+      (WithBot.le_bot_iff.mp (le_of_le_of_eq (hle (u + s)) h))
   -- Go backwards around the walk rotated to start at `s`.
   have key (u : Fin (k + 1)) : x (c (u + s)) ≠ ⊥ := by
     induction u using Fin.reverseInduction with
@@ -93,7 +93,7 @@ theorem apply_ne_bot_of_cycleWeight_ne_bot [LinearOrder R] (A : Matrix n n (With
 
 /-- If `A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t)` along a closed walk `c` of weight `0`, then
 each of these inequalities is an equality. -/
-theorem apply_add_eq_of_cycleWeight_eq_zero [LinearOrder R] [IsOrderedCancelAddMonoid R]
+theorem apply_add_eq_of_cycleWeight_eq_zero [PartialOrder R] [IsOrderedCancelAddMonoid R]
     (A : Matrix n n (WithBot R)) {x : n → WithBot R} {k : ℕ} {c : Fin (k + 1) → n}
     (hc : A.cycleWeight c = 0) (hle : ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) ≤ x (c t))
     (t : Fin (k + 1)) : A (c t) (c (t + 1)) + x (c (t + 1)) = x (c t) := by

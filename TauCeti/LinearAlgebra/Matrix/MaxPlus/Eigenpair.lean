@@ -99,7 +99,6 @@ private theorem IsEigenpair.exists_saturated_walk_of_ne_bot (h : A.IsEigenpair Œ
       simpa only [finRotate_apply] using (Function.iterate_finRotate f s hk t).symm
     simpa only [hstep] using hf (f^[t.val] s)
 
-
 /-- From every coordinate `l` of an eigenvector, a walk of positive length along which the
 eigenvector equations hold with equality leads to a closed walk along which they hold with
 equality too, the eigenvector being finite on that closed walk. When `x l = ‚ä•`, the walk first
