@@ -277,12 +277,12 @@ theorem exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann
   apply (ContinuousLinearEquiv.unitsEquiv ℝ E (hTu a (mem_ball_self hr)).unit).injective
   simpa only [ContinuousLinearEquiv.unitsEquiv_apply, IsUnit.unit_spec, map_zero] using hA.symm
 
-/-- On a connected open set, the derivative germ of a nonconstant smooth pseudoholomorphic curve
+/-- On a connected open set, the derivative germ of a nonconstant `C^1` pseudoholomorphic curve
 does not vanish at any point, by unique continuation. -/
 theorem not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann
     {Ω : Opens ℂ} {W : Set E} {u : ℂ → E} {J : E → E →L[ℝ] E}
-    (hu : ContDiffOn ℝ ∞ u Ω) (huW : MapsTo u Ω W)
-    (hJ : ContDiffOn ℝ ∞ J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
+    (hu : ContDiffOn ℝ 1 u Ω) (huW : MapsTo u Ω W)
+    (hJ : ContDiffOn ℝ 1 J W) (hJ₂ : ∀ z ∈ Ω, ∀ v, J (u z) (J (u z) v) = -v)
     (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j J u z = 0)
     {a : ℂ} (ha : a ∈ Ω) (hΩc : IsPreconnected (Ω : Set ℂ))
     (hne : ∃ z ∈ Ω, ∃ w ∈ Ω, u z ≠ u w) :
@@ -293,13 +293,12 @@ theorem not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann
   have hdf : ∀ᶠ z in 𝓝 a, fderiv ℝ u z = 0 := by
     filter_upwards [Ω.isOpen.mem_nhds ha, hzero] with z hz h
     exact (ContinuousLinearMap.eq_zero_iff_apply_one_eq_zero_of_apply_I_eq (K := ℂ) (hCR z hz)).2 h
-  have hA : ContDiffOn ℝ 1 (fun z ↦ J (u z)) Ω := (hJ.of_le (by simp)).comp
-    (hu.of_le (by simp)) huW
+  have hA : ContDiffOn ℝ 1 (fun z ↦ J (u z)) Ω := hJ.comp hu huW
   have hAA (z : ℂ) (hz : z ∈ Ω) : J (u z) ∘L J (u z) = -ContinuousLinearMap.id ℝ E := by
     ext v
     exact hJ₂ z hz v
   have hconst := eqOn_const_of_cauchyRiemann_of_eventually_fderiv_eq_zero Ω.isOpen hΩc hA hAA
-    (hu.of_le (by simp)) hCR ha hdf
+    hu hCR ha hdf
   obtain ⟨z, hz, w, hw, hzw⟩ := hne
   exact hzw ((hconst hz).trans (hconst hw).symm)
 
@@ -321,8 +320,8 @@ theorem exists_positiveOrder_holomorphicFactor_fderiv_of_nonconstant_cauchyRiema
       0 < analyticOrderNatAt σ a ∧ ∃ G : ℂ → E, AnalyticAt ℂ G a ∧ G a ≠ 0 ∧
         σ =ᶠ[𝓝 a] fun z ↦ (z - a) ^ analyticOrderNatAt σ a • G z :=
   exists_positiveOrder_holomorphicFactor_fderiv_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha hcrit
-    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann hu huW hJ hJ₂ hhol ha
-      hΩc hne)
+    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann (hu.of_le (by simp))
+      huW (hJ.of_le (by simp)) hJ₂ hhol ha hΩc hne)
 
 /-- **The leading factor of the derivative of a pseudoholomorphic curve.** Near a point `a` at
 which the derivative germ of a smooth pseudoholomorphic curve `u` is nonzero, the derivative
@@ -396,7 +395,7 @@ theorem exists_fderiv_eq_comp_lsmul_sub_pow_of_nonconstant_cauchyRiemann
       (∀ z ∈ ball a r, J (u z) ∘L F z = F z ∘L j) ∧
       ∀ z ∈ ball a r, fderiv ℝ u z = F z ∘L lsmul ℝ ℂ ((z - a) ^ k) :=
   exists_fderiv_eq_comp_lsmul_sub_pow_of_cauchyRiemann hu hW huW hJ hJ₂ hhol ha
-    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann hu huW hJ hJ₂ hhol ha
-      hΩc hne)
+    (not_eventually_fderiv_apply_one_eq_zero_of_nonconstant_cauchyRiemann (hu.of_le (by simp))
+      huW (hJ.of_le (by simp)) hJ₂ hhol ha hΩc hne)
 
 end TauCeti

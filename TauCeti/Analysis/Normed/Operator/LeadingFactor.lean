@@ -20,7 +20,7 @@ point of order `k`.
 Off `a`, the exponent `k` and the leading value `F a` of such a factorization are unique
 (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`); this is the analogue for
 precomposition of `ContinuousAt.eq_and_eq_of_eventuallyEq_sub_zpow_smul`. The proof cancels
-nonzero multipliers (`TauCeti.eq_comp_lsmul_of_comp_lsmul_eq`), and precomposing with a
+nonzero multipliers (`ContinuousLinearMap.eq_comp_lsmul_of_comp_lsmul_eq`), and precomposing with a
 nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`).
 
 ## References
@@ -48,10 +48,6 @@ theorem range_comp_lsmul (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c ≠ 0) :
   refine LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr fun w ↦ ⟨c⁻¹ * w, ?_⟩)
   simp [hc]
 
-end ContinuousLinearMap
-
-namespace TauCeti
-
 /-- Cancelling a nonzero multiplier `c` from `F ∘ c = G ∘ (c * d)`, for linear maps `F` and `G`
 out of `𝕜'`, leaves `F = G ∘ d`. -/
 theorem eq_comp_lsmul_of_comp_lsmul_eq {F G : 𝕜' →L[𝕜] V} {c d : 𝕜'}
@@ -64,7 +60,7 @@ theorem eq_comp_lsmul_of_comp_lsmul_eq {F G : 𝕜' →L[𝕜] V} {c d : 𝕜'}
   congr 1
   field_simp
 
-end TauCeti
+end ContinuousLinearMap
 
 /-- Two factorizations `F z ∘ (z - a) ^ m` and `G z ∘ (z - a) ^ n` off `a` of the same family of
 linear maps out of `𝕜'`, with `F` and `G` continuous and nonzero at `a`, have the same exponent
@@ -81,7 +77,7 @@ theorem ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow {a : 𝕜'} [(
   -- Off `a`, cancelling `(z - a) ^ m` gives `F z = G z ∘ (z - a) ^ (n - m)`.
   have hcancel : ∀ᶠ z in 𝓝[≠] a, F z = G z ∘L lsmul 𝕜 𝕜' ((z - a) ^ (n - m)) := by
     filter_upwards [hLF, hLG, self_mem_nhdsWithin] with z hzF hzG hz
-    refine TauCeti.eq_comp_lsmul_of_comp_lsmul_eq (pow_ne_zero m (sub_ne_zero.mpr hz)) ?_
+    refine eq_comp_lsmul_of_comp_lsmul_eq (pow_ne_zero m (sub_ne_zero.mpr hz)) ?_
     rw [← pow_add, Nat.add_sub_cancel' hmn, ← hzF, hzG]
   have hlim : Tendsto (fun z ↦ G z ∘L lsmul 𝕜 𝕜' ((z - a) ^ (n - m))) (𝓝[≠] a) (𝓝 (F a)) :=
     (hF.tendsto.mono_left nhdsWithin_le_nhds).congr' hcancel
