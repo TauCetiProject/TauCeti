@@ -166,6 +166,7 @@ def sphereHeightCellChainSystem : CellChainSystem (hX.morseLatourCellComp hc) S 
 
 /-- The chain of the Latour cell of the south pole is the point chain of the trivial
 half-trajectory at the south pole. -/
+@[simp]
 theorem sphereHeightCellChainSystem_chain_self :
     (hX.sphereHeightCellChainSystem hc hdense hq S).chain q =
       cubicalChainPoint _ R (hX.morseLatourCellBase c q) := by

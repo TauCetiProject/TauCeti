@@ -623,6 +623,7 @@ theorem cubicalChainSumMap_mul_cubicalChainPoint {G : Type*} [Monoid G] [Topolog
 
 /-- **Pairing with a point chain on the right is a push-forward**: the pairing of `f` of a chain `a`
 with the point chain `[y]` is the push-forward of `a` along `x ↦ f (x, y)`. -/
+@[simp]
 theorem cubicalChainSumPairing_cubicalChainPoint_right (f : C(X × Y, Z))
     (a : normalizedCubicalChainAlgebra X R) (y : Y) :
     cubicalChainSumPairing R f a (cubicalChainPoint Y R y) =
@@ -637,6 +638,7 @@ theorem cubicalChainSumPairing_cubicalChainPoint_right (f : C(X × Y, Z))
 
 /-- **Pairing with a point chain on the left is a push-forward**: the pairing of `f` of the point
 chain `[x]` with a chain `b` is the push-forward of `b` along `y ↦ f (x, y)`. -/
+@[simp]
 theorem cubicalChainSumPairing_cubicalChainPoint_left (f : C(X × Y, Z)) (x : X)
     (b : normalizedCubicalChainAlgebra Y R) :
     cubicalChainSumPairing R f (cubicalChainPoint X R x) b =
