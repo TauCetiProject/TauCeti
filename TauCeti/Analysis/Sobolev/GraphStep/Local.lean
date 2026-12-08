@@ -68,8 +68,7 @@ theorem memW1pLoc_iff_forall_memWkp_one [FiniteDimensional ℝ E] [BorelSpace E]
   -- The empty subdomain retains the completeness requirement even when `Ω` is empty.
   have := (h ⊥ (by simp) (by simp)).completeSpace
   refine memW1pLoc_iff_locally.2 fun x hx => ?_
-  obtain ⟨W, hxW, hWΩ, hWc⟩ := Opens.exists_between_and_isCompact_closure
-    isCompact_singleton (singleton_subset_iff.2 hx)
-  exact ⟨W, hxW rfl, subset_closure.trans hWΩ, (h W hWc hWΩ).memW1pLoc le_rfl⟩
+  obtain ⟨W, hxW, hWΩ, hWc⟩ := Opens.exists_mem_and_isCompact_closure hx
+  exact ⟨W, hxW, subset_closure.trans hWΩ, (h W hWc hWΩ).memW1pLoc le_rfl⟩
 
 end TauCeti

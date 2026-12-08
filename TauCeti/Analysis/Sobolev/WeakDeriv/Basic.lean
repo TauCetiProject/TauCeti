@@ -873,7 +873,11 @@ theorem _root_.Module.Basis.hasWeakFDerivOn_sum_smulRight {ι : Type*} [Fintype 
   classical
   apply b.hasWeakFDerivOn_of_forall hu
   intro i
-  simpa [b.coord_apply, b.repr_self, Finsupp.single_apply] using hg i
+  have h : ∀ x, (∑ j, (b.coord j).toContinuousLinearMap.smulRight (g j x)) (b i) =
+      g i x := by
+    intro x
+    simp [b.coord_apply, b.repr_self, Finsupp.single_apply]
+  simpa only [h] using hg i
 
 end Basis
 
