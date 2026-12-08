@@ -53,10 +53,6 @@ circle bundle with a unitary connection, lifts to a connection form on a princip
   and its image is `SO(n) × U(1)`.
 * `CliffordAlgebra.spinCGroup.isLocalDiffeomorph_realToOrthogonalProdDetSmooth`: it is a smooth
   local diffeomorphism.
-* `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_lie`: its differential
-  `spinᶜ(n) ≃ o(n) × u(1)` preserves brackets.
-* `CliffordAlgebra.spinCGroup.realToOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`: the
-  inverse sends `(0, v)` to the tangent vector `v / 2` of the central circle.
 
 ## References
 
@@ -181,80 +177,5 @@ theorem coe_realToOrthogonalProdDetGroupLieAlgebraEquiv :
         GroupLieAlgebra IC G →L[ℝ] GroupLieAlgebra IO (EuclideanOrthogonal(n) × Circle)) =
       (realToOrthogonalProdDetSmooth n hQ : G →* _).groupLieAlgebraMap IC IO :=
   MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _
-
-/-- **`spinᶜ(n) ≃ o(n) × u(1)` preserves brackets**, as the differential at the identity of the
-smooth homomorphism `[s, z] ↦ (π(s), z²)`. -/
-theorem realToOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupLieAlgebra IC G) :
-    realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ⁅a, b⁆ =
-      ⁅realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ a,
-        realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ b⁆ :=
-  (realToOrthogonalProdDetSmooth n hQ).groupLieAlgebraEquivOfIsLocalDiffeomorphAt_lie _ _ a b
-
-/-- The `o(n)`-component of `spinᶜ(n) ≃ o(n) × u(1)` preserves brackets. -/
-theorem fst_realToOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupLieAlgebra IC G) :
-    (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ⁅a, b⁆).1 =
-      ⁅Prod.fst (α := GroupLieAlgebra
-            (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-            EuclideanOrthogonal(n))
-          (β := GroupLieAlgebra (𝓡 1) Circle) (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ a),
-        Prod.fst (α := GroupLieAlgebra
-            (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-            EuclideanOrthogonal(n))
-          (β := GroupLieAlgebra (𝓡 1) Circle)
-          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ b)⁆ :=
-  (congrArg Prod.fst (realToOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b)).trans
-    (GroupLieAlgebra.fst_lie _ _)
-
-/-- The `u(1)`-component of `spinᶜ(n) ≃ o(n) × u(1)` preserves brackets. -/
-theorem snd_realToOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupLieAlgebra IC G) :
-    (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ ⁅a, b⁆).2 =
-      ⁅Prod.snd (α := GroupLieAlgebra
-            (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-            EuclideanOrthogonal(n))
-          (β := GroupLieAlgebra (𝓡 1) Circle) (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ a),
-        Prod.snd (α := GroupLieAlgebra
-            (Unitary.model (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)))
-            EuclideanOrthogonal(n))
-          (β := GroupLieAlgebra (𝓡 1) Circle)
-          (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ b)⁆ :=
-  (congrArg Prod.snd (realToOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b)).trans
-    (GroupLieAlgebra.snd_lie _ _)
-
-/-- **The central circle in `spinᶜ(n) ≃ o(n) × u(1)`.** The differential of
-`[s, z] ↦ (π(s), z²) : Spinᶜ(n) → O(n) × U(1)` sends the tangent vector `v` of the central circle
-`[1, z]` to `(0, 2 v)`: the central circle has trivial rotation part and determinant `z²`. -/
-theorem realToOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle
-    (v : GroupLieAlgebra (𝓡 1) Circle) :
-    realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ
-        ((ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC v) =
-      (0, (2 : ℝ) • v) := by
-  have hι : MDifferentiableAt (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) 1 :=
-    (contMDiff_realOfCircle n hQ 1).mdifferentiableAt (by simp)
-  have hφ : MDifferentiableAt IC IO (realToOrthogonalProdDetSmooth n hQ :
-      G →* EuclideanOrthogonal(n) × Circle) 1 :=
-    (isLocalDiffeomorph_realToOrthogonalProdDetSmooth n hQ 1).mdifferentiableAt (by simp)
-  have hcomp : ⇑((realToOrthogonalProdDetSmooth n hQ : G →* _).comp
-      (ofCircle (realCliffordForm n 0) hQ)) =
-        fun z : Circle ↦ ((1 : EuclideanOrthogonal(n)), z ^ 2) := by
-    funext z
-    simp [det_ofCircle]
-  rw [← ContinuousLinearEquiv.coe_coe, coe_realToOrthogonalProdDetGroupLieAlgebraEquiv,
-    ← ContinuousLinearMap.comp_apply, ← MonoidHom.groupLieAlgebraMap_comp _ _ hφ hι,
-    MonoidHom.groupLieAlgebraMap_apply, hcomp, mfderiv_prodMk mdifferentiableAt_const
-      ((contMDiff_pow (I := 𝓡 1) (n := ∞) 2).mdifferentiableAt (by simp)), mfderiv_const]
-  exact Prod.ext rfl (GroupLieAlgebra.mfderiv_sq_one_apply v)
-
-/-- **The inverse of `spinᶜ(n) ≃ o(n) × u(1)` on `u(1)`.** An infinitesimal change `v` of the
-determinant character lifts to the central circle with half its size: `(0, v)` corresponds to the
-tangent vector `v / 2` of the central circle `[1, z]`. -/
-theorem realToOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod
-    (v : GroupLieAlgebra (𝓡 1) Circle) :
-    (realToOrthogonalProdDetGroupLieAlgebraEquiv n hQ).symm (0, v) =
-      (ofCircle (realCliffordForm n 0) hQ).groupLieAlgebraMap (𝓡 1) IC ((2 : ℝ)⁻¹ • v) := by
-  refine (ContinuousLinearEquiv.symm_apply_eq _).2 ?_
-  rw [realToOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle,
-    smul_inv_smul₀ two_ne_zero]
-  -- The two zeros are those of the tangent Lie algebra of `O(n)` and of its model space.
-  rfl
 
 end CliffordAlgebra.spinCGroup
