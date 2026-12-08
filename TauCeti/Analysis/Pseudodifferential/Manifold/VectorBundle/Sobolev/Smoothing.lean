@@ -37,7 +37,7 @@ quantization of an asymptotic expansion of its symbol.
 ## The argument
 
 An operator between bundles has order `-∞` exactly when it is properly supported, which every
-operator on a compact manifold is (`TauCeti.isSectionProperlySupported_of_compactSpace`), and all
+operator on a compact manifold is (`TauCeti.IsSectionProperlySupported.of_compactSpace`), and all
 its matrix entries `f ↦ χ₀ ℓ(t'₀ (P (f ψ₀ t₀⁻¹ v)))` in cut-off frames have order `-∞`
 (`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry`). Each entry gains
 every Sobolev order on the scalar Sobolev spaces of the charts of `F`: multiplying a function by
@@ -109,7 +109,7 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_forall_norm_sectionCh
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he' φ hφ
   -- Every matrix entry gains every order on the scalar Sobolev spaces of the charts `e'ⱼ`.
   refine mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry.2
-    ⟨isSectionProperlySupported_of_compactSpace P, fun t₀ _ ψ₀ hψ₀ v t'₀ _ χ₀ hχ₀ ℓ ↦
+    ⟨.of_compactSpace P, fun t₀ _ ψ₀ hψ₀ v t'₀ _ χ₀ hχ₀ ℓ ↦
       mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le hφ fun s ↦ ?_⟩
   set σ := t₀.cutoffFrameSection ψ₀ hψ₀ v
   obtain ⟨C₁, hC₁⟩ :=
