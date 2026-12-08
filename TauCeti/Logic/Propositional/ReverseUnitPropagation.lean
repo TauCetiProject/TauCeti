@@ -31,8 +31,8 @@ def IsRUP (S : Set (Clause V)) (C : Clause V) : Prop :=
 /-- Reverse unit propagation is unit refutation after adjoining the negated literals. -/
 theorem isRUP_def (S : Set (Clause V)) (C : Clause V) :
     IsRUP S C ↔
-      UnitDerivable (S ∪ (fun l ↦ ({l.negate} : Clause V)) '' (C : Set (Literal V))) ∅ :=
-  (rfl)
+      UnitDerivable (S ∪ (fun l ↦ ({l.negate} : Clause V)) '' (C : Set (Literal V))) ∅ := by
+  rfl
 
 variable {S T : Set (Clause V)} {C D : Clause V}
 
