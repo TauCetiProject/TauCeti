@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jin-Cheng Guu
+-/
+module
+
+public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
+
+/-!
+# Transporting pseudofunctor structure along local natural isomorphisms
+
+Keep the object map of a pseudofunctor and replace each hom-category functor by
+a naturally isomorphic functor. Its unit and composition comparisons transport
+along the components of these local isomorphisms. The construction retains all
+weak source and target associators and unitors.
+
+This is the generic transport needed to exchange the two tensor-arrow normal
+forms in a cubical tensor pseudofunctor. No monoidal or strictness assumption is
+used in the construction itself.
+-/
+
+public section
+
+namespace CategoryTheory.Pseudofunctor
+
+open Bicategory
+
+universe w₁ w₂ v₁ v₂ u₁ u₂
+
+variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
+  {C : Type u₂} [Bicategory.{w₂, v₂} C]
+  (F : B ⥤ᵖ C)
+  (M : (a b : B) → (a ⟶ b) ⥤ (F.obj a ⟶ F.obj b))
+  (e : ∀ a b, F.mapFunctor a b ≅ M a b)
+
+/-- The transported whole unit comparison. -/
+@[expose]
+def homwiseMapId (a : B) : (M a a).obj (𝟙 a) ≅ 𝟙 (F.obj a) :=
+  ((e a a).app (𝟙 a)).symm ≪≫ F.mapId a
+
+/-- The transported whole composition comparison, with right then left whiskering. -/
+@[expose]
+def homwiseMapComp {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (M a c).obj (f ≫ g) ≅ (M a b).obj f ≫ (M b c).obj g :=
+  ((e a c).app (f ≫ g)).symm ≪≫ F.mapComp f g ≪≫
+    whiskerRightIso ((e a b).app f) (F.map g) ≪≫
+      whiskerLeftIso ((M a b).obj f) ((e b c).app g)
+
+/-- Left naturality of the transported compositor. -/
+@[reassoc]
+theorem homwiseMapComp_naturality_left {a b c : B} {f f' : a ⟶ b}
+    (η : f ⟶ f') (g : b ⟶ c) :
+    (M a c).map (η ▷ g) ≫ (F.homwiseMapComp M e f' g).hom =
+      (F.homwiseMapComp M e f g).hom ≫ (M a b).map η ▷ (M b c).obj g := by
+  dsimp [homwiseMapComp]
+  rw [(e a c).inv.naturality_assoc]
+  erw [F.toOplax.mapComp_naturality_left_assoc]
+  rw [← comp_whiskerRight_assoc]
+  erw [(e a b).hom.naturality]
+  rw [comp_whiskerRight_assoc, whisker_exchange_assoc]
+
+/-- Right naturality of the transported compositor. -/
+@[reassoc]
+theorem homwiseMapComp_naturality_right {a b c : B} (f : a ⟶ b)
+    {g g' : b ⟶ c} (η : g ⟶ g') :
+    (M a c).map (f ◁ η) ≫ (F.homwiseMapComp M e f g').hom =
+      (F.homwiseMapComp M e f g).hom ≫ (M a b).obj f ◁ (M b c).map η := by
+  dsimp [homwiseMapComp]
+  rw [(e a c).inv.naturality_assoc]
+  erw [F.toOplax.mapComp_naturality_right_assoc]
+  rw [← whisker_exchange_assoc, ← whiskerLeft_comp_assoc]
+  erw [(e b c).hom.naturality]
+  rw [whiskerLeft_comp_assoc]
+
+/-- Transport respects the weak left-unitor equation. -/
+theorem homwiseMapId_leftUnitor {a b : B} (f : a ⟶ b) :
+    (M a b).map (λ_ f).hom =
+      (F.homwiseMapComp M e (𝟙 a) f).hom ≫
+        (F.homwiseMapId M e a).hom ▷ (M a b).obj f ≫
+          (λ_ ((M a b).obj f)).hom := by
+  rw [← NatIso.naturality_1 (e a b) (λ_ f).hom]
+  dsimp [homwiseMapComp, homwiseMapId]
+  rw [F.map₂_left_unitor]
+  simp only [Category.assoc, comp_whiskerRight, whiskerLeft_comp]
+  rw [whisker_exchange_assoc, ← comp_whiskerRight_assoc]
+  simp only [Iso.hom_inv_id_app, id_whiskerRight, Category.id_comp]
+  rw [← whisker_exchange_assoc, leftUnitor_naturality_assoc]
+
+/-- Transport respects the weak right-unitor equation. -/
+theorem homwiseMapId_rightUnitor {a b : B} (f : a ⟶ b) :
+    (M a b).map (ρ_ f).hom =
+      (F.homwiseMapComp M e f (𝟙 b)).hom ≫
+        (M a b).obj f ◁ (F.homwiseMapId M e b).hom ≫
+          (ρ_ ((M a b).obj f)).hom := by
+  rw [← NatIso.naturality_1 (e a b) (ρ_ f).hom]
+  dsimp [homwiseMapComp, homwiseMapId]
+  rw [F.map₂_right_unitor]
+  simp only [Category.assoc, ← whiskerLeft_comp, Iso.hom_inv_id_app_assoc]
+  rw [whisker_exchange_assoc, rightUnitor_naturality_assoc]
+
+/-- Transport respects the weak associator equation for three composable arrows. -/
+theorem homwiseMapComp_associator {a b c d : B}
+    (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (M a d).map (α_ f g h).hom ≫ (F.homwiseMapComp M e f (g ≫ h)).hom ≫
+        (M a b).obj f ◁ (F.homwiseMapComp M e g h).hom =
+      (F.homwiseMapComp M e (f ≫ g) h).hom ≫
+        (F.homwiseMapComp M e f g).hom ▷ (M c d).obj h ≫
+          (α_ ((M a b).obj f) ((M b c).obj g) ((M c d).obj h)).hom := by
+  dsimp [homwiseMapComp]
+  rw [(e a d).inv.naturality_assoc]
+  simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight]
+  rw [Iso.hom_inv_id_app_assoc]
+  erw [F.toOplax.map₂_associator_assoc]
+  simp only [Category.assoc, whisker_exchange_assoc,
+    ← comp_whiskerRight_assoc, ← whiskerLeft_comp_assoc,
+    Iso.hom_inv_id_app_assoc, associator_naturality_left_assoc,
+    associator_naturality_middle_assoc, associator_naturality_right_assoc]
+
+/-- Replace all local functors by naturally isomorphic ones, retaining weak coherence. -/
+@[expose]
+def transportOfHomIso : B ⥤ᵖ C :=
+  Pseudofunctor.mkOfOplax
+    { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors F.obj M
+      mapId := fun a => (F.homwiseMapId M e a).hom
+      mapComp := fun f g => (F.homwiseMapComp M e f g).hom
+      mapComp_naturality_left := F.homwiseMapComp_naturality_left M e
+      mapComp_naturality_right := F.homwiseMapComp_naturality_right M e
+      map₂_associator := F.homwiseMapComp_associator M e
+      map₂_leftUnitor := F.homwiseMapId_leftUnitor M e
+      map₂_rightUnitor := F.homwiseMapId_rightUnitor M e }
+    { mapIdIso := F.homwiseMapId M e
+      mapCompIso := F.homwiseMapComp M e }
+
+end CategoryTheory.Pseudofunctor
