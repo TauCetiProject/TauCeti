@@ -282,13 +282,9 @@ theorem coeff_minusCoefficient (hfin : (H.minusDomains χ x y).Finite) (k : ℕ)
 with multiplicity zero at the basepoints are those counted by the hat differential. -/
 theorem coeff_zero_minusCoefficient (hfin : (H.minusDomains χ x y).Finite) :
     (H.minusCoefficient χ x y).coeff 0 = H.hatCoefficient χ x y := by
-  rw [coeff_minusCoefficient hfin, hatCoefficient_def, hatDomains_eq_setOf_mem_minusDomains]
-  congr 3
-  ext D
-  refine and_congr_right fun hD => ?_
-  rw [Nat.cast_zero, Finset.sum_eq_zero_iff_of_nonneg (f := fun z => D (H.basepoint z))
-    fun z _ => basepoint_nonneg_of_mem_minusDomains hD z]
-  simp
+  rw [hatCoefficient_def, hatDomains_eq_setOf_mem_minusDomains]
+  exact coeff_zero_finsum_mem_X_pow_sum_toNat hfin _
+    fun _ hD => basepoint_nonneg_of_mem_minusDomains hD
 
 /-- When infinitely many domains are counted, the minus coefficient is `0`. -/
 theorem minusCoefficient_eq_zero_of_infinite (h : (H.minusDomains χ x y).Infinite) :
@@ -304,13 +300,9 @@ theorem minusCoefficient_eq_zero_of_minusDomains_eq_empty (h : H.minusDomains χ
 domain from `x` to `y` with total multiplicity `k` at the basepoints. -/
 theorem exists_mem_minusDomains_of_coeff_minusCoefficient_ne_zero {k : ℕ}
     (h : (H.minusCoefficient χ x y).coeff k ≠ 0) :
-    ∃ D ∈ H.minusDomains χ x y, ∑ z, D (H.basepoint z) = k := by
-  by_cases hfin : (H.minusDomains χ x y).Finite
-  · rw [coeff_minusCoefficient hfin] at h
-    exact Set.nonempty_of_ncard_ne_zero
-      (s := {D ∈ H.minusDomains χ x y | ∑ z, D (H.basepoint z) = k})
-      fun h0 => h (by rw [h0, Nat.cast_zero])
-  · simp [minusCoefficient_eq_zero_of_infinite hfin] at h
+    ∃ D ∈ H.minusDomains χ x y, ∑ z, D (H.basepoint z) = k :=
+  exists_mem_of_coeff_finsum_mem_X_pow_toNat_ne_zero _
+    (fun _ hD => sum_basepoint_nonneg_of_mem_minusDomains hD) h
 
 /-- When the relative Maslov grading is normalized, as in a singly pointed diagram of a closed
 surface of genus `n`

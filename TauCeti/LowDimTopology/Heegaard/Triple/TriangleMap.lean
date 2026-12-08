@@ -366,14 +366,9 @@ theorem coeff_minusTriangleCoefficient (hfin : (T.minusTriangleDomains χ x y w)
 counted domains with multiplicity zero at the basepoints are those counted by the hat map. -/
 theorem coeff_zero_minusTriangleCoefficient (hfin : (T.minusTriangleDomains χ x y w).Finite) :
     (T.minusTriangleCoefficient χ x y w).coeff 0 = T.hatTriangleCoefficient χ x y w := by
-  rw [coeff_minusTriangleCoefficient hfin, hatTriangleCoefficient_def,
-    hatTriangleDomains_eq_setOf_mem_minusTriangleDomains]
-  congr 3
-  ext D
-  refine and_congr_right fun hD => ?_
-  rw [Nat.cast_zero, Finset.sum_eq_zero_iff_of_nonneg (f := fun z => D (T.basepoint z))
-    fun z _ => basepoint_nonneg_of_mem_minusTriangleDomains hD z]
-  simp
+  rw [hatTriangleCoefficient_def, hatTriangleDomains_eq_setOf_mem_minusTriangleDomains]
+  exact coeff_zero_finsum_mem_X_pow_sum_toNat hfin _
+    fun _ hD => basepoint_nonneg_of_mem_minusTriangleDomains hD
 
 /-- When infinitely many domains are counted, the minus triangle coefficient is `0`. -/
 theorem minusTriangleCoefficient_eq_zero_of_infinite
@@ -389,13 +384,9 @@ theorem minusTriangleCoefficient_eq_zero_of_minusTriangleDomains_eq_empty
 with total multiplicity `k` at the basepoints. -/
 theorem exists_mem_minusTriangleDomains_of_coeff_minusTriangleCoefficient_ne_zero {k : ℕ}
     (h : (T.minusTriangleCoefficient χ x y w).coeff k ≠ 0) :
-    ∃ D ∈ T.minusTriangleDomains χ x y w, ∑ z, D (T.basepoint z) = k := by
-  by_cases hfin : (T.minusTriangleDomains χ x y w).Finite
-  · rw [coeff_minusTriangleCoefficient hfin] at h
-    exact Set.nonempty_of_ncard_ne_zero
-      (s := {D ∈ T.minusTriangleDomains χ x y w | ∑ z, D (T.basepoint z) = k})
-      fun h0 => h (by rw [h0, Nat.cast_zero])
-  · simp [minusTriangleCoefficient_eq_zero_of_infinite hfin] at h
+    ∃ D ∈ T.minusTriangleDomains χ x y w, ∑ z, D (T.basepoint z) = k :=
+  exists_mem_of_coeff_finsum_mem_X_pow_toNat_ne_zero _
+    (fun _ hD => sum_basepoint_nonneg_of_mem_minusTriangleDomains hD) h
 
 end Coefficient
 
