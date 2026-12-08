@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicTopology.Singular.MinimalGenus
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.FundamentalClass
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
-import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Complex.Analytic
+import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
@@ -346,13 +346,11 @@ theorem nonempty (hS : IsEmbeddedPseudoholomorphicImage J S) : S.Nonempty :=
   hS.isConnected.nonempty
 
 /-- An embedded pseudoholomorphic image is infinite: it is the injective image of a nonempty
-Riemann surface, which has no isolated points. -/
+Riemann surface, which has infinitely many points. -/
 theorem infinite (hS : IsEmbeddedPseudoholomorphicImage J S) : S.Infinite := by
   obtain ⟨C, rfl⟩ := hS
-  have : PerfectSpace C.carrier := ChartedSpace.perfectSpace (H := ℂ)
-  obtain ⟨x⟩ := (inferInstance : Nonempty C.carrier)
-  exact (infinite_of_mem_nhds x Filter.univ_mem).image C.injective.injOn |>.mono
-    (image_subset_range _ _)
+  have := infinite_of_nontrivial_model (E := ℂ) (X := C.carrier)
+  exact Set.infinite_range_of_injective C.injective
 
 /-- An embedded pseudoholomorphic image in a Hausdorff manifold is closed. -/
 theorem isClosed [T2Space X] (hS : IsEmbeddedPseudoholomorphicImage J S) : IsClosed S :=
