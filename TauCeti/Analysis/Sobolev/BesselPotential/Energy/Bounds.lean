@@ -65,7 +65,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem eq_zero_of_besselEnergy_eq_zero {s : ℝ} (hs : 0 ≤ s) {f : Lp X 2 (volume : Measure E)}
     (h : besselEnergy s f = 0) : f = 0 := by
   have h₀ := besselEnergy_mono hs f
-  rw [h, nonpos_iff_eq_zero, Lp.besselEnergy_zero, pow_eq_zero_iff two_ne_zero] at h₀
+  rw [h, nonpos_iff_eq_zero, Lp.besselEnergy_zero_left, pow_eq_zero_iff two_ne_zero] at h₀
   exact eNorm_eq_zero.1 h₀
 
 /-! ### The `H²` energy and the Laplacian -/
@@ -101,8 +101,8 @@ theorem besselEnergy_two_le [FiniteDimensional ℝ X] {f g : Lp X 2 (volume : Me
     besselEnergy 2 f ≤ 2 * ‖f‖ₑ ^ 2 + ENNReal.ofReal (2 / (2 * π) ^ 4) * ‖g‖ₑ ^ 2 := by
   have hF := (Lp.laplacian_toTemperedDistribution_eq_iff _ _).1
     (laplacian_compLpₗᵢ_complexificationOfRealₗᵢ_eq hD hfg)
-  rw [← Lp.besselEnergy_zero f, ← Lp.besselEnergy_zero g, besselEnergy_def, besselEnergy_def,
-    besselEnergy_def, ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
+  rw [← Lp.besselEnergy_zero_left f, ← Lp.besselEnergy_zero_left g, besselEnergy_def,
+    besselEnergy_def, besselEnergy_def, ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_add_left' (by fun_prop)]
   refine lintegral_mono_ae ?_
   filter_upwards [hF] with ξ hξ

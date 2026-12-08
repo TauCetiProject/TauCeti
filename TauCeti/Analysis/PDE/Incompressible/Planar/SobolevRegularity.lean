@@ -229,8 +229,8 @@ private theorem exists_bound_one_two {u₀ : (solenoidalLp E 2 (volume : Measure
     rw [zero_add] at h₁'
     refine ⟨le_trans ?_ le_self_add, ne_top_of_le_ne_top (by finiteness)
       (besselEnergy_two_le (SolenoidalW1p.hasWeakFDerivOn (u r)) h₃)⟩
-    rw [h₁', Lp.besselEnergy_zero]
-    simp only [Lp.besselEnergy_zero, B₁]
+    rw [h₁', Lp.besselEnergy_zero_left]
+    simp only [Lp.besselEnergy_zero_left, B₁]
     gcongr
     refine (Finset.sum_le_card_nsmul _ _ (K ^ 2) fun i _ ↦ ?_).trans_eq (by
       rw [Finset.card_univ, nsmul_eq_mul])

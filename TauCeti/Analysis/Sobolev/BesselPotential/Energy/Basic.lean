@@ -76,15 +76,19 @@ variable {E : Type*} [NormedAddCommGroup E]
 def gaussBesselSymbol (s : ℝ) (n : ℕ) (ξ : E) : ℝ :=
   (1 + ‖ξ‖ ^ 2) ^ (s / 2) * exp (-(‖ξ‖ ^ 2 / (n + 1)))
 
+theorem gaussBesselSymbol_def (s : ℝ) (n : ℕ) (ξ : E) :
+    gaussBesselSymbol s n ξ = (1 + ‖ξ‖ ^ 2) ^ (s / 2) * exp (-(‖ξ‖ ^ 2 / (n + 1))) :=
+  (rfl)
+
 theorem gaussBesselSymbol_nonneg (s : ℝ) (n : ℕ) (ξ : E) :
     0 ≤ gaussBesselSymbol s n ξ := by
-  unfold gaussBesselSymbol
+  rw [gaussBesselSymbol_def]
   positivity
 
 /-- The symbol is even. -/
 theorem gaussBesselSymbol_neg (s : ℝ) (n : ℕ) (ξ : E) :
     gaussBesselSymbol s n (-ξ) = gaussBesselSymbol s n ξ := by
-  simp only [gaussBesselSymbol, norm_neg]
+  simp only [gaussBesselSymbol_def, norm_neg]
 
 /-- The squared symbols are at most the weight `(1 + ‖ξ‖²)^s`. -/
 theorem gaussBesselSymbol_sq_le (s : ℝ) (n : ℕ) (ξ : E) :
@@ -95,7 +99,7 @@ theorem gaussBesselSymbol_sq_le (s : ℝ) (n : ℕ) (ξ : E) :
     linarith)
   calc gaussBesselSymbol s n ξ ^ 2
       ≤ ((1 + ‖ξ‖ ^ 2) ^ (s / 2)) ^ 2 := by
-        rw [gaussBesselSymbol]
+        rw [gaussBesselSymbol_def]
         gcongr
         exact mul_le_of_le_one_right h₀ h₁
     _ = (1 + ‖ξ‖ ^ 2) ^ s := rpow_div_two_sq (by positivity) s
@@ -104,15 +108,15 @@ theorem gaussBesselSymbol_sq_le (s : ℝ) (n : ℕ) (ξ : E) :
 @[fun_prop]
 theorem continuous_gaussBesselSymbol (s : ℝ) (n : ℕ) :
     Continuous (gaussBesselSymbol (E := E) s n) := by
-  unfold gaussBesselSymbol
+  refine Continuous.congr ?_ fun ξ ↦ (gaussBesselSymbol_def s n ξ).symm
   exact (Continuous.rpow_const (f := fun ξ : E ↦ 1 + ‖ξ‖ ^ 2) (by fun_prop)
     fun ξ ↦ Or.inl (by positivity)).mul (by fun_prop)
 
 /-- The symbols increase with `n`. -/
-theorem gaussBesselSymbol_mono (s : ℝ) (ξ : E) :
+theorem monotone_gaussBesselSymbol (s : ℝ) (ξ : E) :
     Monotone fun n : ℕ ↦ gaussBesselSymbol s n ξ := by
   intro m n hmn
-  simp only [gaussBesselSymbol]
+  simp only [gaussBesselSymbol_def]
   gcongr
 
 /-- The squared symbols, as extended reals, increase with `n`. -/
@@ -121,7 +125,7 @@ theorem monotone_ofReal_gaussBesselSymbol_sq (s : ℝ) (ξ : E) :
   dsimp only
   gcongr
   · exact gaussBesselSymbol_nonneg s m ξ
-  · exact gaussBesselSymbol_mono s ξ hmn
+  · exact monotone_gaussBesselSymbol s ξ hmn
 
 /-- The squared symbols tend to the weight `(1 + ‖ξ‖²)^s`. -/
 theorem tendsto_gaussBesselSymbol_sq (s : ℝ) (ξ : E) :
@@ -155,7 +159,7 @@ theorem gaussBesselSchwartz_apply (s : ℝ) (n : ℕ) (ξ : E) :
     gaussBesselSchwartz s n ξ = (gaussBesselSymbol s n ξ : ℂ) := by
   have hg : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by fun_prop
   rw [gaussBesselSchwartz, SchwartzMap.smulLeftCLM_apply_apply hg,
-    SchwartzMap.gaussian_apply, gaussBesselSymbol, smul_eq_mul, Complex.ofReal_mul,
+    SchwartzMap.gaussian_apply, gaussBesselSymbol_def, smul_eq_mul, Complex.ofReal_mul,
     Complex.ofReal_exp]
   congr 2
   push_cast
@@ -235,7 +239,8 @@ theorem besselEnergy_def (s : ℝ) (f : Lp X 2 (volume : Measure E)) :
   (rfl)
 
 /-- The `H⁰` energy is the squared `L²` norm. -/
-theorem _root_.MeasureTheory.Lp.besselEnergy_zero (f : Lp X 2 (volume : Measure E)) :
+@[simp]
+theorem _root_.MeasureTheory.Lp.besselEnergy_zero_left (f : Lp X 2 (volume : Measure E)) :
     besselEnergy 0 f = ‖f‖ₑ ^ 2 := by
   rw [besselEnergy_def,
     ← LinearIsometry.eNorm_map ((WithLp.complexificationOfRealₗᵢ X).compLpₗᵢ 2 volume) f,
