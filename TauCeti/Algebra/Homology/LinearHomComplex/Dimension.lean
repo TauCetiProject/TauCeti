@@ -94,11 +94,10 @@ theorem linearHomComplexCoevaluation_comp_linearHomComplexRightEvaluation
   apply HomologicalComplex.tensorUnit_hom_ext
   apply (ConcreteCategory.bijective_of_isIso
     (HomologicalComplex.singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{v} R))).hom).1
-  rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
-    linearHomComplexCoevaluation_f_zero_apply b S hS]
-  rw [HomologicalComplex.zsmul_f_apply, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    HomologicalComplex.id_f, ModuleCat.hom_id, LinearMap.id_apply, map_zsmul, Iso.inv_hom_id_apply]
-  simp only [map_sum]
+  simp only [HomologicalComplex.comp_f, HomologicalComplex.zsmul_f_apply, HomologicalComplex.id_f,
+    ModuleCat.hom_comp, ModuleCat.hom_zsmul, ModuleCat.hom_id, LinearMap.comp_apply,
+    LinearMap.smul_apply, LinearMap.id_apply, linearHomComplexCoevaluation_f_zero_apply b S hS,
+    map_zsmul, Iso.inv_hom_id_apply, map_sum]
   refine (Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun i _ =>
     singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply V (b p i) _).trans ?_
   simp only [LinearEquiv.apply_symm_apply, Module.Basis.coord_apply, Module.Basis.repr_self,

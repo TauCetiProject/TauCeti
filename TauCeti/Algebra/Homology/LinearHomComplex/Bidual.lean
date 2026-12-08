@@ -286,9 +286,8 @@ theorem linearDualXEquiv_positiveBidualIso_hom_f_apply (n : ℤ) {p q : ℤ} (h'
     (x : K.X p) (f : (linearDual R K).X q) :
     linearDualXEquiv (linearDual R K) h' (((positiveBidualIso K n).hom.f p).hom x) f =
       (n + p).negOnePow • linearDualXEquiv K (by omega) f x := by
-  rw [positiveBidualIso_hom, Units.smul_def, HomologicalComplex.zsmul_f_apply, ModuleCat.hom_zsmul,
-    LinearMap.smul_apply, map_zsmul, LinearMap.smul_apply, linearDualXEquiv_bidualHom_f_apply,
-    Units.smul_def, Units.smul_def, smul_smul, Int.negOnePow_add, Units.val_mul]
+  simpa [positiveBidualIso_hom, Int.negOnePow_add, mul_smul] using
+    linearDualXEquiv_bidualHom_f_apply h' x f
 
 end Positive
 
