@@ -35,10 +35,6 @@ variable {R I J K : Type*} [CommSemiring R] {row : K ↪ I}
 
 local notation "zMon" => groupAlgebraUnit R
 
-private theorem nsmul_negPart_add_nsmul (a : J →₀ ℤ) (n : ℕ) :
-    n • a⁻ + n • a = n • a⁺ := by
-  rw [← nsmul_add, add_comm a⁻, ← sub_eq_iff_eq_add.mp (posPart_sub_negPart a)]
-
 variable [Finite J] (d : ExchangeData R (row.trans (Function.Embedding.inl : I ↪ I ⊕ J)))
 
 /-- The frozen part of a divided column, for the distinguished right summand of the rows. -/
@@ -96,7 +92,9 @@ theorem coeff_absorbFrozen_polynomial (k : K) (l : ℕ) :
         l • (d.frozenDividedColumn k)⁺ +
           ((d.polynomial k).degree - l) • (d.frozenDividedColumn k)⁻ := by
       conv_lhs =>
-        rw [← Nat.sub_add_cancel hl, add_nsmul, add_assoc, nsmul_negPart_add_nsmul, add_comm]
+        rw [← Nat.sub_add_cancel hl, add_nsmul, add_assoc, ← nsmul_add,
+          add_comm _ (d.frozenDividedColumn k), ← sub_eq_iff_eq_add.mp (posPart_sub_negPart _),
+          add_comm]
     rw [← hexp]
     simp [absorbFrozen_polynomial, single_pow, coe_algebraMap, single_mul_single]
   · have hlt := Nat.lt_of_not_ge hl
@@ -118,8 +116,8 @@ theorem leadingUnit_absorbFrozen_polynomial (k : K) :
     (d.absorbFrozen.polynomial k).leadingUnit =
       zMon ((d.polynomial k).degree • (d.frozenDividedColumn k)⁺) *
         Units.map (MonoidWithZeroHom.toMonoidHom φ) (d.polynomial k).leadingUnit := by
-  rw [← nsmul_negPart_add_nsmul, groupAlgebraUnit_add]
-  simp [absorbFrozen_polynomial, groupAlgebraUnit_def, ofAdd_nsmul, mul_assoc]
+  ext
+  simp [coeff_absorbFrozen_polynomial, coe_algebraMap, single_mul_single]
 
 /-- The exchange exponent splits into its retained part and the monomial absorbed into the
 coefficient. -/
@@ -202,8 +200,9 @@ theorem absorbFrozen_mutation_polynomial_self (c : CoefficientSystem R S) (k : K
   have hscale : zMon ((d.polynomial k).degree • (d.frozenDividedColumn k)⁺) =
       zMon ((d.polynomial k).degree • (d.frozenDividedColumn k)⁻) *
         zMon (d.frozenDividedColumn k) ^ (d.polynomial k).degree := by
-    rw [← nsmul_negPart_add_nsmul, groupAlgebraUnit_add]
-    simp [groupAlgebraUnit_def, ofAdd_nsmul]
+    have h := d.leadingUnit_absorbFrozen_polynomial k
+    rw [absorbFrozen_polynomial] at h
+    simpa [← mul_assoc] using h.symm
   simp [absorbFrozen_polynomial, ExchangePolynomial.reverse_dilate, ← groupAlgebraUnit_neg, hscale]
 
 /-- The dilation in the smaller matrix includes exactly the shift of the frozen column. -/
