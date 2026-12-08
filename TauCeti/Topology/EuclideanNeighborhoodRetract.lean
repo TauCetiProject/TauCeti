@@ -206,12 +206,14 @@ theorem coe_transIsOpenEmbedding_incl_apply (ρ : NeighborhoodRetraction X E) {j
     (hj : IsOpenEmbedding j) (x : X) : ((ρ.transIsOpenEmbedding hj).incl x : E') = j (ρ.incl x) :=
   (rfl)
 
+/-- The moved retraction at `j z` is the original retraction at `z`; membership of `z` in the
+original neighbourhood follows from injectivity of `j`. -/
 @[simp]
-theorem transIsOpenEmbedding_retract_apply (ρ : NeighborhoodRetraction X E) {j : E → E'}
-    (hj : IsOpenEmbedding j) (w : (ρ.transIsOpenEmbedding hj).nhd) :
-    (ρ.transIsOpenEmbedding hj).retract w =
-      ρ.retract ((hj.isEmbedding.homeomorphImage ρ.nhd).symm w) :=
-  (rfl)
+theorem transIsOpenEmbedding_retract_mk (ρ : NeighborhoodRetraction X E) {j : E → E'}
+    (hj : IsOpenEmbedding j) {z : E} (h : j z ∈ (ρ.transIsOpenEmbedding hj).nhd) :
+    (ρ.transIsOpenEmbedding hj).retract ⟨j z, h⟩ = ρ.retract ⟨z, hj.injective.mem_set_image.1 h⟩ :=
+  congrArg ρ.retract <| (hj.isEmbedding.homeomorphImage ρ.nhd).symm_apply_eq.2 <|
+    Subtype.ext rfl
 
 /-- The restriction of a neighbourhood retraction of `X` to an open subset `V ⊆ X`, with the
 neighbourhood `ρ.preimage V`. -/
