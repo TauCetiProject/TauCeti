@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Globular
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
 
 /-!
@@ -16,7 +17,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Implicit.CellEquiv
 The left-adjoint and right-adjoint path double categories have the same chosen composites:
 horizontal composition in the ambient bicategory, and composition of specified adjunctions
 vertically. The comparison cells for the right-adjoint structure are the mates of those for
-the left-adjoint structure. Mapping globular isomorphisms gives their inverses as well as
+the left-adjoint structure, with the horizontal comparisons given explicitly by unitors via
+`mateEquiv_adjunction_id`. Mapping globular isomorphisms gives their inverses as well as
 their forward cells, including for the nullary comparisons between empty paths and singleton
 identity generators.
 
@@ -149,6 +151,92 @@ theorem horizontalRepresentation_mulIso_inv {a b c : B} (f : a ⟶ b) (g : b ⟶
     ((horizontalRepresentation B).mulIso f g).inv.cell =
       (matesDoubleIso B).hom.map
         ((leftAdjointDoubleCategory.horizontalRepresentation B).mulIso f g).inv.cell := (rfl)
+
+/-- The chosen nullary horizontal comparison in `rightAdjointDoubleCategory` evaluates to
+the left and inverse right unitors on `𝟙 a`. -/
+theorem horizontalRepresentation_unitIso_hom_eq (a : B) :
+    ((horizontalRepresentation B).unitIso a).hom.cell =
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  rw [horizontalRepresentation_unitIso_hom]
+  dsimp only [leftAdjointDoubleCategory.horizontalRepresentation,
+    Functor.FullyFaithful.preimageIso]
+  erw [leftAdjointDoubleCategory.fullyFaithfulHorizontalEvaluation_preimage_cell,
+    mates_map_horizontalCellEquiv_symm, horizontalCellEquiv_symm_apply,
+    Iso.refl_hom, Category.id_comp]
+  rfl
+
+/-- The inverse nullary horizontal comparison evaluates to the same unitors on `𝟙 a`. -/
+theorem horizontalRepresentation_unitIso_inv_eq (a : B) :
+    ((horizontalRepresentation B).unitIso a).inv.cell =
+      (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
+  rw [horizontalRepresentation_unitIso_inv]
+  dsimp only [leftAdjointDoubleCategory.horizontalRepresentation,
+    Functor.FullyFaithful.preimageIso]
+  erw [leftAdjointDoubleCategory.fullyFaithfulHorizontalEvaluation_preimage_cell,
+    mates_map_horizontalCellEquiv_symm, horizontalCellEquiv_symm_apply,
+    Iso.refl_inv, Category.id_comp]
+  rfl
+
+/-- The chosen binary horizontal comparison in `rightAdjointDoubleCategory` evaluates to
+the left and inverse right unitors on `f ≫ g`. -/
+theorem horizontalRepresentation_mulIso_hom_eq {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((horizontalRepresentation B).mulIso f g).hom.cell =
+      (λ_ (f ≫ g)).hom ≫ (ρ_ (f ≫ g)).inv := by
+  rw [horizontalRepresentation_mulIso_hom]
+  dsimp only [leftAdjointDoubleCategory.horizontalRepresentation,
+    Functor.FullyFaithful.preimageIso]
+  erw [leftAdjointDoubleCategory.fullyFaithfulHorizontalEvaluation_preimage_cell,
+    mates_map_horizontalCellEquiv_symm, horizontalCellEquiv_symm_apply,
+    Iso.refl_hom, Category.id_comp]
+  rfl
+
+/-- The inverse binary horizontal comparison evaluates to the same unitors on `f ≫ g`. -/
+theorem horizontalRepresentation_mulIso_inv_eq {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    ((horizontalRepresentation B).mulIso f g).inv.cell =
+      (λ_ (f ≫ g)).hom ≫ (ρ_ (f ≫ g)).inv := by
+  rw [horizontalRepresentation_mulIso_inv]
+  dsimp only [leftAdjointDoubleCategory.horizontalRepresentation,
+    Functor.FullyFaithful.preimageIso]
+  erw [leftAdjointDoubleCategory.fullyFaithfulHorizontalEvaluation_preimage_cell,
+    mates_map_horizontalCellEquiv_symm, horizontalCellEquiv_symm_apply,
+    Iso.refl_inv, Category.id_comp]
+  rfl
+
+/-- The chosen nullary comparison evaluates to the identity 2-cell of `𝟙 a`. -/
+@[simp]
+theorem horizontalEvaluation_unitIso_hom (a : B) :
+    (horizontalEvaluation B a a).map ((horizontalRepresentation B).unitIso a).hom =
+      𝟙 (𝟙 a) := by
+  rw [horizontalEvaluation_map, horizontalCellEquiv_apply,
+    horizontalRepresentation_unitIso_hom_eq]
+  erw [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id]
+
+/-- The inverse nullary comparison evaluates to the identity 2-cell of `𝟙 a`. -/
+@[simp]
+theorem horizontalEvaluation_unitIso_inv (a : B) :
+    (horizontalEvaluation B a a).map ((horizontalRepresentation B).unitIso a).inv =
+      𝟙 (𝟙 a) := by
+  rw [horizontalEvaluation_map, horizontalCellEquiv_apply,
+    horizontalRepresentation_unitIso_inv_eq]
+  erw [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id]
+
+/-- The chosen binary comparison evaluates to the identity 2-cell of `f ≫ g`. -/
+@[simp]
+theorem horizontalEvaluation_mulIso_hom {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (horizontalEvaluation B a c).map ((horizontalRepresentation B).mulIso f g).hom =
+      𝟙 (f ≫ g) := by
+  rw [horizontalEvaluation_map, horizontalCellEquiv_apply,
+    horizontalRepresentation_mulIso_hom_eq]
+  erw [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id]
+
+/-- The inverse binary comparison evaluates to the identity 2-cell of `f ≫ g`. -/
+@[simp]
+theorem horizontalEvaluation_mulIso_inv {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
+    (horizontalEvaluation B a c).map ((horizontalRepresentation B).mulIso f g).inv =
+      𝟙 (f ≫ g) := by
+  rw [horizontalEvaluation_map, horizontalCellEquiv_apply,
+    horizontalRepresentation_mulIso_inv_eq]
+  erw [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id]
 
 /-- The vertical nullary comparison uses the full specified identity adjunction. -/
 @[simp]
