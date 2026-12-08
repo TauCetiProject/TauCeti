@@ -85,6 +85,7 @@ variable {X} {T : LocallyDiscrete AlgebraicGeometry.Scheme.{u}ᵒᵖ}
 
 /-- A morphism `(x, x', φ) ⟶ (y, y', ψ)` in a fibre of the inertia is a pair of morphisms
 `a : x ⟶ y` and `b : x' ⟶ y'` intertwining each of the two isomorphisms. -/
+@[reassoc]
 lemma hom_w_apply {k l : (inertia X).toSchPseudofunctor.obj T} (m : k ⟶ l)
     (i : ULift.{u} (Fin 2)) : m.fst ≫ l.iso.hom i = k.iso.hom i ≫ m.snd :=
   congrFun m.w i
@@ -171,6 +172,16 @@ lemma map_obj_iso_hom_apply (i : ULift.{u} (Fin 2)) :
   -- The two sides differ in how the fibre of the product of copies of `X` is presented.
   rfl
 
+/-- The inverse isomorphisms of the image of `(x, x', φ)` under `inertia.map f` are the
+`f (φ i)⁻¹`. -/
+@[simp]
+lemma map_obj_iso_inv_apply (i : ULift.{u} (Fin 2)) :
+    (((map f).app T).toFunctor.obj k).iso.inv i = (f.app T).toFunctor.map (k.iso.inv i) :=
+  -- The `i`-th components of the two isomorphisms have the same `hom` by
+  -- `map_obj_iso_hom_apply`, hence the same `inv`.
+  congrArg Iso.inv (Iso.ext (α := Pi.isoApp (((map f).app T).toFunctor.obj k).iso i)
+    (β := (f.app T).toFunctor.mapIso (Pi.isoApp k.iso i)) (map_obj_iso_hom_apply f T k i))
+
 @[simp]
 lemma map_map_fst {k l : (inertia X).toSchPseudofunctor.obj T} (m : k ⟶ l) :
     (((map f).app T).toFunctor.map m).fst = (f.app T).toFunctor.map m.fst :=
@@ -182,11 +193,22 @@ lemma map_map_snd {k l : (inertia X).toSchPseudofunctor.obj T} (m : k ⟶ l) :
   (rfl)
 
 /-- The morphism of inertias induced by `f` lies over `f`. -/
-@[expose]
 def mapCompπ :
     (map f ≫ π Y : (inertia X).toSchPseudofunctor ⟶ Y.toSchPseudofunctor) ≅
       (π X ≫ f : (inertia X).toSchPseudofunctor ⟶ Y.toSchPseudofunctor) :=
   Stack.twoFiberProduct.liftCompFst.{u + 1, u} (diagonal Y) (diagonal Y) _ _ (mapIso f)
+
+/-- The components of `inertia.mapCompπ f` are identities. -/
+@[simp]
+lemma mapCompπ_hom_as_app_toNatTrans_app :
+    ((mapCompπ f).hom.as.app T).toNatTrans.app k = 𝟙 ((f.app T).toFunctor.obj k.fst) :=
+  (rfl)
+
+/-- The components of the inverse of `inertia.mapCompπ f` are identities. -/
+@[simp]
+lemma mapCompπ_inv_as_app_toNatTrans_app :
+    ((mapCompπ f).inv.as.app T).toNatTrans.app k = 𝟙 ((f.app T).toFunctor.obj k.fst) :=
+  (rfl)
 
 /-! ### Comparison with the base change of the inertia -/
 
@@ -235,6 +257,32 @@ def toTwoFiberProductCompSnd :
         (inertia X).toSchPseudofunctor ⟶ X.toSchPseudofunctor) ≅ π X :=
   Stack.twoFiberProduct.liftCompSnd.{u + 1, u} (π Y) f (map f) (π X) (mapCompπ f)
 
+/-- The components of `inertia.toTwoFiberProductCompFst f` are identities. -/
+@[simp]
+lemma toTwoFiberProductCompFst_hom_as_app_toNatTrans_app :
+    ((toTwoFiberProductCompFst f).hom.as.app T).toNatTrans.app k =
+      𝟙 (((map f).app T).toFunctor.obj k) :=
+  (rfl)
+
+/-- The components of the inverse of `inertia.toTwoFiberProductCompFst f` are identities. -/
+@[simp]
+lemma toTwoFiberProductCompFst_inv_as_app_toNatTrans_app :
+    ((toTwoFiberProductCompFst f).inv.as.app T).toNatTrans.app k =
+      𝟙 (((map f).app T).toFunctor.obj k) :=
+  (rfl)
+
+/-- The components of `inertia.toTwoFiberProductCompSnd f` are identities. -/
+@[simp]
+lemma toTwoFiberProductCompSnd_hom_as_app_toNatTrans_app :
+    ((toTwoFiberProductCompSnd f).hom.as.app T).toNatTrans.app k = 𝟙 k.fst :=
+  (rfl)
+
+/-- The components of the inverse of `inertia.toTwoFiberProductCompSnd f` are identities. -/
+@[simp]
+lemma toTwoFiberProductCompSnd_inv_as_app_toNatTrans_app :
+    ((toTwoFiberProductCompSnd f).inv.as.app T).toNatTrans.app k = 𝟙 k.fst :=
+  (rfl)
+
 /-- Over a scheme where `f` is faithful, so is the comparison `I_X ⟶ I_Y ×_Y X`. -/
 instance faithful_toTwoFiberProduct_app [(f.app T).toFunctor.Faithful] :
     ((toTwoFiberProduct f).app T).toFunctor.Faithful where
@@ -242,11 +290,11 @@ instance faithful_toTwoFiberProduct_app [(f.app T).toFunctor.Faithful] :
     CategoricalPullback.hom_ext (congrArg (fun m ↦ m.snd) h)
       ((f.app T).toFunctor.map_injective (congrArg (fun m ↦ m.fst.snd) h))
 
-/-- Over a scheme where `f` is fully faithful, the comparison `I_X ⟶ I_Y ×_Y X` is full: a
-morphism `((a, b), c)` of images has `a = f c`, and is the image of `(c, f⁻¹ b)`. -/
+/-- Over a scheme where `f` is fully faithful, the comparison `I_X ⟶ I_Y ×_Y X` is full. -/
 instance full_toTwoFiberProduct_app [(f.app T).toFunctor.Full] [(f.app T).toFunctor.Faithful] :
     ((toTwoFiberProduct f).app T).toFunctor.Full where
   map_surjective {k l} m := by
+    -- A morphism `((a, b), c)` of images has `a = f c`, and is the image of `(c, f⁻¹ b)`.
     -- Destructuring removes the projections from objects of the inertia, whose fibres are
     -- categorical pullbacks only after unfolding.
     obtain ⟨x, x', φ⟩ := k
@@ -257,23 +305,30 @@ instance full_toTwoFiberProduct_app [(f.app T).toFunctor.Full] [(f.app T).toFunc
     obtain rfl : a = (f.app T).toFunctor.map c := by simpa using h
     have hw (i : ULift.{u} (Fin 2)) :
         (f.app T).toFunctor.map c ≫ (f.app T).toFunctor.map (ψ.hom i) =
-          (f.app T).toFunctor.map (φ.hom i) ≫ b :=
-      (congrArg ((f.app T).toFunctor.map c ≫ ·) (map_obj_iso_hom_apply f T ⟨y, y', ψ⟩ i).symm).trans
-        ((congrFun w₁ i).trans (congrArg (· ≫ b) (map_obj_iso_hom_apply f T ⟨x, x', φ⟩ i)))
+          (f.app T).toFunctor.map (φ.hom i) ≫ b := by
+      -- `w₁` at `i`, once the components of `Δ_Y` and of composites in the product of copies of
+      -- `Y` are evaluated, which holds only definitionally.
+      have h₁ : (f.app T).toFunctor.map c ≫ (((map f).app T).toFunctor.obj ⟨y, y', ψ⟩).iso.hom i =
+          (((map f).app T).toFunctor.obj ⟨x, x', φ⟩).iso.hom i ≫ b := congrFun w₁ i
+      rwa [map_obj_iso_hom_apply f T ⟨y, y', ψ⟩ i, map_obj_iso_hom_apply f T ⟨x, x', φ⟩ i] at h₁
     refine ⟨homMk c ((f.app T).toFunctor.preimage b) fun i ↦
       (f.app T).toFunctor.map_injective ?_, ?_⟩
-    · exact ((f.app T).toFunctor.map_comp _ _).trans ((hw i).trans
+    · -- The composites are taken in the fibre of `X` only after unfolding the diagonal, so `rw`
+      -- and `simp` find no `Functor.map_comp` redex here, and it is applied as a term: the goal is
+      -- `hw i` with `b` replaced by `f (f⁻¹ b)`.
+      exact ((f.app T).toFunctor.map_comp _ _).trans ((hw i).trans
         ((congrArg (_ ≫ ·) ((f.app T).toFunctor.map_preimage b).symm).trans
           ((f.app T).toFunctor.map_comp _ _).symm))
     · exact CategoricalPullback.hom_ext
         (CategoricalPullback.hom_ext rfl ((f.app T).toFunctor.map_preimage b)) rfl
 
 /-- Over a scheme where `f` is fully faithful, the comparison `I_X ⟶ I_Y ×_Y X` is essentially
-surjective: `((y, y', ψ), x, θ : y ≅ f x)` is isomorphic to the image of `(x, x, φ)`, where
-`f (φ i) = θ⁻¹ ≫ ψ i ≫ ψ 0⁻¹ ≫ θ`. -/
+surjective. -/
 instance essSurj_toTwoFiberProduct_app [(f.app T).toFunctor.Full]
     [(f.app T).toFunctor.Faithful] : ((toTwoFiberProduct f).app T).toFunctor.EssSurj where
   mem_essImage z := by
+    -- `((y, y', ψ), x, θ : y ≅ f x)` is isomorphic to the image of `(x, x, φ)`, where
+    -- `f (φ i) = θ⁻¹ ≫ ψ i ≫ ψ 0⁻¹ ≫ θ`.
     obtain ⟨⟨y, y', ψ⟩, x, θ⟩ := z
     let θ' : y ≅ (f.app T).toFunctor.obj x := θ
     let ψ' (i : ULift.{u} (Fin 2)) : y ≅ y' := Pi.isoApp ψ i
