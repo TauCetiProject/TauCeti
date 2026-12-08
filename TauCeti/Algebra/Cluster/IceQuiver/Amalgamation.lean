@@ -20,7 +20,8 @@ The mutable vertices of the amalgamation are the disjoint union of the mutable v
 factors. Its full matrix is the sum of the whole factor matrices extended by zero. The resulting
 matrix is integral in every mutable row and column, so `WeightedIceQuiver.ofFullMatrix` gives a
 weighted ice quiver. Its extended exchange-matrix columns are precisely the corresponding
-factor columns extended by zero. Neither the vertex sets nor the mutable sets need be finite.
+factor columns extended by zero, and mutation at a mutable vertex of one factor commutes with
+amalgamation. Neither the vertex sets nor the mutable sets need be finite.
 
 This is the weighted quiver amalgamation of Fock and Goncharov, *Cluster X-varieties,
 amalgamation, and Poisson–Lie groups*, §2.2.
@@ -107,6 +108,28 @@ private theorem sum_extendByZero_apply_col (i : J) (a : A) (k : K a) :
     rintro ⟨i, hi⟩
     exact hd a b hba.symm k i hi.symm
   · simp
+
+private theorem sum_erase_fullMatrix_extendByZero_row [DecidableEq A]
+    (a : A) (k : K a) (v : J) :
+    (∑ b ∈ Finset.univ.erase a, (q b).fullMatrix.extendByZero (e b) (e b))
+      (e a (row a k)) v = 0 := by
+  classical
+  simp only [Matrix.sum_apply]
+  refine Finset.sum_eq_zero fun b hb ↦
+    (q b).fullMatrix.extendByZero_apply_of_notMem_range_left (e b) (e b) ?_ v
+  rintro ⟨u, hu⟩
+  exact hd a b (Finset.ne_of_mem_erase hb).symm k u hu.symm
+
+private theorem sum_erase_fullMatrix_extendByZero_col [DecidableEq A]
+    (a : A) (u : J) (k : K a) :
+    (∑ b ∈ Finset.univ.erase a, (q b).fullMatrix.extendByZero (e b) (e b))
+      u (e a (row a k)) = 0 := by
+  classical
+  simp only [Matrix.sum_apply]
+  refine Finset.sum_eq_zero fun b hb ↦
+    (q b).fullMatrix.extendByZero_apply_of_notMem_range_right (e b) (e b) u ?_
+  rintro ⟨v, hv⟩
+  exact hd a b (Finset.ne_of_mem_erase hb).symm k v hv.symm
 
 variable (s : J → ℤ) (hs : ∀ j, 0 < s j)
   (hw : ∀ a i, s (e a i) = (q a).weight i)
@@ -232,6 +255,80 @@ theorem amalgamate_matrix_of_notMem_range {j : J} (a : A)
 theorem amalgamate_symmetrizer (a : A) (k : K a) :
     (amalgamate row e hd q s hs hw).symmetrizer ⟨a, k⟩ = (q a).symmetrizer k := by
   rw [amalgamate, ofFullMatrix_symmetrizer, amalgamateRow_apply, hw, weight_row]
+
+omit hw in
+private theorem fullMatrix_amalgamate_update_mutation [DecidableEq A]
+    (a : A) [DecidableEq (I a)] (k : K a) (i j : J)
+    (hw' : ∀ b x, s (e b x) = (Function.update q a ((q a).mutation k) b).weight x) :
+    (amalgamate row e hd (Function.update q a ((q a).mutation k)) s hs hw').fullMatrix i j =
+      ((q a).mutation k).fullMatrix.extendByZero (e a) (e a) i j +
+        (∑ b ∈ Finset.univ.erase a, (q b).fullMatrix.extendByZero (e b) (e b)) i j := by
+  classical
+  rw [fullMatrix_amalgamate, ← Finset.add_sum_erase _ _ (Finset.mem_univ a), Matrix.add_apply]
+  congr 1
+  · simp
+  · simp only [Matrix.sum_apply]
+    refine Finset.sum_congr rfl fun b hb ↦ ?_
+    simp [Finset.ne_of_mem_erase hb]
+
+private theorem fullMatrix_mutation_amalgamate_apply [DecidableEq A] [DecidableEq J]
+    (a : A) [DecidableEq (I a)] (k : K a) (i j : J)
+    (hw' : ∀ b x, s (e b x) = (Function.update q a ((q a).mutation k) b).weight x) :
+    ((amalgamate row e hd q s hs hw).mutation ⟨a, k⟩).fullMatrix i j =
+      (amalgamate row e hd (Function.update q a ((q a).mutation k)) s hs hw').fullMatrix i j := by
+  classical
+  set m := e a (row a k)
+  set R : Matrix J J ℚ := ∑ b ∈ Finset.univ.erase a, (q b).fullMatrix.extendByZero (e b) (e b)
+  have hM (u v : J) : (amalgamate row e hd q s hs hw).fullMatrix u v =
+      (q a).fullMatrix.extendByZero (e a) (e a) u v + R u v := by
+    rw [fullMatrix_amalgamate, ← Finset.add_sum_erase _ _ (Finset.mem_univ a), Matrix.add_apply]
+  rw [fullMatrix_amalgamate_update_mutation row e hd q s hs a k i j hw',
+    fullMatrix_mutation_apply, amalgamateRow_apply]
+  by_cases him : i = m ∨ j = m
+  · have hRij : R i j = 0 := by
+      rcases him with rfl | rfl
+      · exact sum_erase_fullMatrix_extendByZero_row row e hd q a k j
+      · exact sum_erase_fullMatrix_extendByZero_col row e hd q a i k
+    rw [ite_eq_left him, hM i j, hRij, add_zero]
+    have hRij' : (∑ b ∈ Finset.univ.erase a, (q b).fullMatrix.extendByZero (e b) (e b)) i j = 0 :=
+      hRij
+    rw [hRij', add_zero]
+    by_cases hi : i ∈ Set.range (e a) <;> by_cases hj : j ∈ Set.range (e a)
+    · obtain ⟨i', rfl⟩ := hi
+      obtain ⟨j', rfl⟩ := hj
+      have h' : i' = row a k ∨ j' = row a k := by simpa [m, (e a).injective.eq_iff] using him
+      simp [matrixMutation_apply, h']
+    · simp [hj]
+    · simp [hi]
+    · simp [hi]
+  · have hRim : R i m = 0 := sum_erase_fullMatrix_extendByZero_col row e hd q a i k
+    have hRmj : R m j = 0 := sum_erase_fullMatrix_extendByZero_row row e hd q a k j
+    rw [ite_eq_right him, hM i j, hM i m, hM m j, hRim, hRmj, add_zero, add_zero]
+    by_cases hi : i ∈ Set.range (e a) <;> by_cases hj : j ∈ Set.range (e a)
+    · obtain ⟨i', rfl⟩ := hi
+      obtain ⟨j', rfl⟩ := hj
+      have hi' : i' ≠ row a k := fun h ↦ him (Or.inl (by simp [m, h]))
+      have hj' : j' ≠ row a k := fun h ↦ him (Or.inr (by simp [m, h]))
+      simp only [Matrix.extendByZero_apply, m, fullMatrix_mutation_apply_of_ne _ k hi' hj', R,
+        add_sub_right_comm, add_right_comm]
+    · simp [R, hj]
+    · simp [R, hi]
+    · simp [R, hi]
+
+/-- Mutating an amalgamated weighted ice quiver at a mutable vertex of factor `a` equals
+mutating factor `a` first and then amalgamating with the remaining factors unchanged. -/
+theorem mutation_amalgamate [DecidableEq A] [DecidableEq J] (a : A) [DecidableEq (I a)]
+    (k : K a) :
+    (amalgamate row e hd q s hs hw).mutation ⟨a, k⟩ =
+      amalgamate row e hd (Function.update q a ((q a).mutation k)) s hs
+        (fun b i ↦ by
+          by_cases hba : b = a
+          · subst hba
+            simp [hw]
+          · simp [hba, hw]) := by
+  apply ext_weight_fullMatrix (by simp)
+  ext i j
+  exact fullMatrix_mutation_amalgamate_apply row e hd q s hs hw a k i j _
 
 end Finite
 
