@@ -50,7 +50,7 @@ theorem hCompHom_cell (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
     (D.hCompHom σp σq).cell = D.hComp σp.cell σq.cell := (rfl)
 
 @[simp]
-theorem hCompHom_id (p : Edge H a b) (q : Edge H b c) :
+theorem id_hCompHom_id (p : Edge H a b) (q : Edge H b c) :
     D.hCompHom (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) =
       𝟙 (⟨edgeComp H p q⟩ : D.HorizontalGlobular a c) :=
   D.hCompFunctor.map_id (⟨p⟩, ⟨q⟩)
@@ -66,13 +66,13 @@ theorem hCompHom_comp {p'' : Edge H a b} {q'' : Edge H b c}
   simp [D.interchange]
 
 /-- Pasting with an identity on the right is right whiskering of horizontal globular cells. -/
-theorem hCompHom_id_right (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩) (q : Edge H b c) :
+theorem hCompHom_id (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩) (q : Edge H b c) :
     D.hCompHom σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) = (D.hWhiskerRight q).map σp := by
   apply HorizontalGlobular.hom_ext
   simp
 
 /-- Pasting with an identity on the left is left whiskering of horizontal globular cells. -/
-theorem hCompHom_id_left (p : Edge H a b) (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+theorem id_hCompHom (p : Edge H a b) (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
     D.hCompHom (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) σq = (D.hWhiskerLeft p).map σq := by
   apply HorizontalGlobular.hom_ext
   simp

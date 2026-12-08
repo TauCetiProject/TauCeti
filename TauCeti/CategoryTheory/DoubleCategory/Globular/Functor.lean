@@ -156,8 +156,8 @@ theorem map_prependLeft (τ : (⟨l'⟩ : D₁.VerticalGlobular a c) ⟶ ⟨l⟩
     F.map (D₁.prependLeft τ α) =
       D₂.prependLeft ((F.verticalGlobularFunctor a c).map τ) (F.map α) := by
   rw [D₁.prependLeft_eq_transpose_prependTop]
-  erw [D₂.prependLeft_eq_transpose_prependTop]
-  exact F.transpose.map_prependTop τ α
+  exact (F.transpose.map_prependTop τ α).trans
+    (D₂.prependLeft_eq_transpose_prependTop ((F.verticalGlobularFunctor a c).map τ) (F.map α)).symm
 
 /-- Mapping a square commutes with appending a vertical globular cell on the right. -/
 @[simp]
@@ -165,40 +165,45 @@ theorem map_appendRight (τ : (⟨r⟩ : D₁.VerticalGlobular b d) ⟶ ⟨r'⟩
     F.map (D₁.appendRight τ α) =
       D₂.appendRight ((F.verticalGlobularFunctor b d).map τ) (F.map α) := by
   rw [D₁.appendRight_eq_transpose_appendBottom]
-  erw [D₂.appendRight_eq_transpose_appendBottom]
-  exact F.transpose.map_appendBottom τ α
+  exact (F.transpose.map_appendBottom τ α).trans
+    (D₂.appendRight_eq_transpose_appendBottom
+      ((F.verticalGlobularFunctor b d).map τ) (F.map α)).symm
 
 /-- Mapping a square commutes with changing its top boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeTop (e : D₁.HorizontalIso p p') (α : D₁.Cell p q l r) :
     F.map (D₁.changeTop e α) =
       D₂.changeTop ((F.horizontalGlobularFunctor a b).mapIso e) (F.map α) := by
-  erw [D₁.changeTop_eq_prependTop, D₂.changeTop_eq_prependTop]
-  exact F.map_prependTop e.inv α
+  rw [D₁.changeTop_eq_prependTop]
+  exact (F.map_prependTop e.inv α).trans
+    (D₂.changeTop_eq_prependTop ((F.horizontalGlobularFunctor a b).mapIso e) (F.map α)).symm
 
 /-- Mapping a square commutes with changing its bottom boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeBottom (e : D₁.HorizontalIso q q') (α : D₁.Cell p q l r) :
     F.map (D₁.changeBottom e α) =
       D₂.changeBottom ((F.horizontalGlobularFunctor c d).mapIso e) (F.map α) := by
-  erw [D₁.changeBottom_eq_appendBottom, D₂.changeBottom_eq_appendBottom]
-  exact F.map_appendBottom e.hom α
+  rw [D₁.changeBottom_eq_appendBottom]
+  exact (F.map_appendBottom e.hom α).trans
+    (D₂.changeBottom_eq_appendBottom ((F.horizontalGlobularFunctor c d).mapIso e) (F.map α)).symm
 
 /-- Mapping a square commutes with changing its left boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeLeft (e : D₁.VerticalIso l l') (α : D₁.Cell p q l r) :
     F.map (D₁.changeLeft e α) =
       D₂.changeLeft ((F.verticalGlobularFunctor a c).mapIso e) (F.map α) := by
-  erw [D₁.changeLeft_eq_prependLeft, D₂.changeLeft_eq_prependLeft]
-  exact F.map_prependLeft e.inv α
+  rw [D₁.changeLeft_eq_prependLeft]
+  exact (F.map_prependLeft e.inv α).trans
+    (D₂.changeLeft_eq_prependLeft ((F.verticalGlobularFunctor a c).mapIso e) (F.map α)).symm
 
 /-- Mapping a square commutes with changing its right boundary by a globular isomorphism. -/
 @[simp]
 theorem map_changeRight (e : D₁.VerticalIso r r') (α : D₁.Cell p q l r) :
     F.map (D₁.changeRight e α) =
       D₂.changeRight ((F.verticalGlobularFunctor b d).mapIso e) (F.map α) := by
-  erw [D₁.changeRight_eq_appendRight, D₂.changeRight_eq_appendRight]
-  exact F.map_appendRight e.hom α
+  rw [D₁.changeRight_eq_appendRight]
+  exact (F.map_appendRight e.hom α).trans
+    (D₂.changeRight_eq_appendRight ((F.verticalGlobularFunctor b d).mapIso e) (F.map α)).symm
 
 end BoundaryChange
 
