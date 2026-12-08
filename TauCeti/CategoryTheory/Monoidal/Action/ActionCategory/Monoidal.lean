@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Braided.Prod
 public import TauCeti.CategoryTheory.Monoidal.Braided.TensorMu
 public import TauCeti.CategoryTheory.Monoidal.Action.ActionCategory.Basic
 
@@ -26,7 +27,8 @@ which Quillen's group completion compares `S` with `S⁻¹S`.
   to define the tensor product.
 * The associator and unitors are the images of those of `S × S` under the inclusion
   `S × S ⥤ S⁻¹S`, which is therefore a strict monoidal functor.
-* If `S` is symmetric, so is `S⁻¹S`, with the image of the componentwise symmetry of `S × S`.
+* If `S` is symmetric, so is `S⁻¹S`, with the image of the componentwise symmetry of `S × S`
+  (`TauCeti.prodSymmetric`); the inclusion `S × S ⥤ S⁻¹S` is then a braided functor.
   Its naturality uses that `tensorμ` commutes with the braiding, which needs the symmetry
   (`TauCeti.tensorμ_comp_braiding`).
 
@@ -37,7 +39,8 @@ which Quillen's group completion compares `S` with `S⁻¹S`.
 * `TauCeti.MonoidalActionCategory.locTensorHom`: the tensor product of morphisms of `S⁻¹S`,
   defined on representatives; it is the `⊗ₘ` of the monoidal structure.
 * The instances `MonoidalCategory (Loc S S)` for braided `S` and `SymmetricCategory (Loc S S)`
-  for symmetric `S`, and the instance making `inclusion S (S × S) : S × S ⥤ S⁻¹S` monoidal.
+  for symmetric `S`, and the instances making `inclusion S (S × S) : S × S ⥤ S⁻¹S` monoidal,
+  and braided for symmetric `S`.
 
 ## Main results
 
@@ -316,55 +319,56 @@ symmetry of `S × S` under the inclusion. This is the naturality, in both variab
 symmetry of `S⁻¹S` defined below. -/
 lemma loc_tensorHom_comp_inclusion_map_braiding {x x' y y' : Loc S S} (f : x ⟶ x')
     (g : y ⟶ y') :
-    (f ⊗ₘ g) ≫ (inclusion S (S × S)).map ((β_ x'.of.1 y'.of.1).prod (β_ x'.of.2 y'.of.2)).hom =
-      (inclusion S (S × S)).map ((β_ x.of.1 y.of.1).prod (β_ x.of.2 y.of.2)).hom ≫ (g ⊗ₘ f) := by
+    (f ⊗ₘ g) ≫ (inclusion S (S × S)).map (β_ x'.of y'.of).hom =
+      (inclusion S (S × S)).map (β_ x.of y.of).hom ≫ (g ⊗ₘ f) := by
   induction f using hom_induction with | homMk t φ => ?_
   induction g using hom_induction with | homMk t' ψ => ?_
   simp only [loc_homMk_tensorHom_homMk, homMk_comp_inclusion_map, inclusion_map_comp_homMk]
   refine (loc_homMk_eq_homMk_iff _ _).2 ⟨β_ _ _, ?_, ?_⟩ <;> simp_loc_factors <;>
+    simp only [prodBraided_braiding, Iso.prod_hom] <;>
   exact braiding_whiskerRight_comp_whiskerLeft_braiding_comp_tensorμ _ _
 
 /-- The symmetry of `S⁻¹S`: the image of the componentwise symmetry
-`(a, b) ⊗ (a', b') ≅ (a', b') ⊗ (a, b)` of `S × S`. -/
+`(a, b) ⊗ (a', b') ≅ (a', b') ⊗ (a, b)` of `S × S` (`TauCeti.prodSymmetric`). -/
 instance : SymmetricCategory (Loc S S) where
-  braiding x y := (inclusion S (S × S)).mapIso ((β_ x.of.1 y.of.1).prod (β_ x.of.2 y.of.2))
+  braiding x y := (inclusion S (S × S)).mapIso (β_ x.of y.of)
   braiding_naturality_right x _ _ g := loc_tensorHom_comp_inclusion_map_braiding (𝟙 x) g
   braiding_naturality_left f z := loc_tensorHom_comp_inclusion_map_braiding f (𝟙 z)
   hexagon_forward x y z := by
     simp only [loc_associator_hom, Functor.mapIso_hom, loc_whiskerLeft_def, loc_whiskerRight_def,
       id_eq_inclusion_map, inclusion_map_tensorHom_inclusion_map, ← Functor.map_comp]
-    refine congrArg _ (Prod.hom_ext ?_ ?_) <;>
-    simp only [prodMonoidal_associator, Iso.prod_hom, prod_comp, tensorHom_id,
-      prodMonoidal_whiskerRight, id_tensorHom, prodMonoidal_whiskerLeft] <;>
-    exact BraidedCategory.hexagon_forward _ _ _
+    exact congrArg _ (by
+      rw [tensorHom_id, id_tensorHom]; exact BraidedCategory.hexagon_forward _ _ _)
   hexagon_reverse x y z := by
     simp only [loc_associator_inv, Functor.mapIso_hom, loc_whiskerLeft_def, loc_whiskerRight_def,
       id_eq_inclusion_map, inclusion_map_tensorHom_inclusion_map, ← Functor.map_comp]
-    refine congrArg _ (Prod.hom_ext ?_ ?_) <;>
-    simp only [prodMonoidal_associator, Iso.prod_inv, Iso.prod_hom, prod_comp, id_tensorHom,
-      prodMonoidal_whiskerLeft, tensorHom_id, prodMonoidal_whiskerRight] <;>
-    exact BraidedCategory.hexagon_reverse _ _ _
+    exact congrArg _ (by
+      rw [tensorHom_id, id_tensorHom]; exact BraidedCategory.hexagon_reverse _ _ _)
   symmetry x y := by
     simp only [Functor.mapIso_hom, ← Functor.map_comp, id_eq_inclusion_map]
-    -- the remaining identities `𝟙 (x.of.i ⊗ y.of.i) = 𝟙 (x ⊗ y).of.i` hold by definition of `⊗`
-    refine congrArg _ (Prod.hom_ext ?_ ?_) <;>
-    simp only [Iso.prod_hom, prod_comp, SymmetricCategory.symmetry, prod_id_fst, prod_id_snd] <;>
-    rfl
+    -- `(x ⊗ y).of` is `x.of ⊗ y.of` by definition of `⊗`
+    exact congrArg _ (SymmetricCategory.symmetry x.of y.of)
 
 /-- The symmetry of `S⁻¹S` is the image of the componentwise symmetry of `S × S`. -/
 @[simp]
 lemma loc_braiding_hom (x y : Loc S S) :
-    (β_ x y).hom =
-      (inclusion S (S × S)).map (Prod.mkHom (β_ x.of.1 y.of.1).hom (β_ x.of.2 y.of.2).hom) :=
+    (β_ x y).hom = (inclusion S (S × S)).map (β_ x.of y.of).hom :=
   (rfl)
 
 /-- The inverse symmetry of `S⁻¹S` is the image of the componentwise inverse symmetry of
 `S × S`. -/
 @[simp]
 lemma loc_braiding_inv (x y : Loc S S) :
-    (β_ x y).inv =
-      (inclusion S (S × S)).map (Prod.mkHom (β_ x.of.1 y.of.1).inv (β_ x.of.2 y.of.2).inv) :=
+    (β_ x y).inv = (inclusion S (S × S)).map (β_ x.of y.of).inv :=
   (rfl)
+
+variable (S) in
+/-- The inclusion `S × S ⥤ S⁻¹S` is a strict symmetric monoidal functor. -/
+instance : (inclusion S (S × S)).Braided where
+  braided x y := by
+    simp only [inclusion_μ, Category.id_comp, Category.comp_id, loc_braiding_hom]
+    -- `((inclusion S (S × S)).obj x).of` is `x` by definition of the inclusion
+    rfl
 
 end Symmetric
 
