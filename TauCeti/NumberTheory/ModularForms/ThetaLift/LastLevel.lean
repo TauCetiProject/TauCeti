@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 import Mathlib.Algebra.BigOperators.Pi
 
 /-!
@@ -53,6 +53,7 @@ membership in the last level. -/
       ∀ w ∈ Q, (residueProj E ι w g).val.BlockTriangular b := by
   rw [lastLevel, coe_mem_residueLevel_iff, Subgroup.mem_pi]
   simp only [Set.mem_univ, true_implies, Sum.forall, residuePi_apply]
+  -- Reduce each place and its dependent subgroup together so the membership simp lemmas match.
   change ((∀ w : C, residueProj E ι w.val g ∈ (⊥ : Subgroup _)) ∧
     ∀ w : Q, residueProj E ι w.val g ∈ blockTriangularGroup _ b) ↔ _
   simp only [Subgroup.mem_bot, mem_blockTriangularGroup_iff, Subtype.forall]
@@ -91,17 +92,16 @@ subgroup. -/
 def lastLevelResidue {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β} (w : Q) :
     lastLevel C Q b →* blockTriangularGroup (IsLocalRing.ResidueField
       (w.val.adicCompletionIntegers E)) b :=
-  ((residueProj E ι w.val).comp (Subgroup.inclusion (H := lastLevel C Q b) (by
-    rw [lastLevel]
-    exact residueLevel_le_integralAdelicUnitaryGroup _ _ _ _))).codRestrict _ fun g ↦
+  ((residueProj E ι w.val).comp (Subgroup.inclusion
+    (isUnitaryLevel_lastLevel C Q b).le_integralAdelicUnitaryGroup)).codRestrict _ fun g ↦
       mem_blockTriangularGroup_iff.mpr ((coe_mem_lastLevel_iff.mp g.property).2 w.val w.property)
 
 /-- The underlying general linear matrix is the ordinary residue matrix at the twist place. -/
 @[simp] theorem coe_lastLevelResidue_apply {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β}
     (w : Q) (g : lastLevel C Q b) : (lastLevelResidue w g : GL ι _) =
-      residueProj E ι w.val (Subgroup.inclusion (H := lastLevel C Q b) (by
-        rw [lastLevel]
-        exact residueLevel_le_integralAdelicUnitaryGroup _ _ _ _) g) := (rfl)
+      residueProj E ι w.val
+        (Subgroup.inclusion (isUnitaryLevel_lastLevel C Q b).le_integralAdelicUnitaryGroup g) :=
+  (rfl)
 
 /-- The last-level character evaluates the supplied residue characters on the diagonal block
 unit determinants. Only blocks in `s` are used. Chosen places can be omitted from the product
@@ -115,7 +115,7 @@ def lastLevelChar {A : Type*} [CommMonoid A]
       ((BlockTriangularGroup.diagBlock b a.val).comp (lastLevelResidue w)))
 
 /-- The value of the last-level character is a product over the twist places and selected blocks. -/
-theorem lastLevelChar_apply {A : Type*} [CommMonoid A]
+@[simp] theorem lastLevelChar_apply {A : Type*} [CommMonoid A]
     {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β} (s : Finset β)
     (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A)
     (g : lastLevel C Q b) :
@@ -130,7 +130,7 @@ theorem lastLevelChar_apply {A : Type*} [CommMonoid A]
       s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A) :
     lastLevelChar (C := C) (b := b) s χ = 1 := by
   ext g
-  simp [lastLevelChar_apply]
+  simp
 
 /-- A last-level point that is principal at every twist prime has character value one. -/
 theorem lastLevelChar_eq_one_of_mem_principalUnitaryLevel {A : Type*} [CommMonoid A]
@@ -143,12 +143,14 @@ theorem lastLevelChar_eq_one_of_mem_principalUnitaryLevel {A : Type*} [CommMonoi
       residueLevel E ι (fun w : Q ↦ w.val) ⊥ :=
     principalUnitaryLevel_le_residueLevel (w := fun w : Q ↦ w.val)
       (fun w ↦ hN w.val w.property) hg
-  obtain ⟨hg₀, hred⟩ := mem_residueLevel_iff.mp hgQ
+  have hred : residuePi E ι (fun w : Q ↦ w.val)
+      (Subgroup.inclusion (isUnitaryLevel_lastLevel C Q b).le_integralAdelicUnitaryGroup g) ∈
+        (⊥ : Subgroup _) :=
+    coe_mem_residueLevel_iff.mp (by simpa only [Subgroup.coe_inclusion] using hgQ)
   have hw (w : Q) : lastLevelResidue w g = 1 := by
     apply Subtype.ext
     rw [coe_lastLevelResidue_apply, OneMemClass.coe_one]
-    change residueProj E ι w.val ⟨↑g, hg₀⟩ = 1
     simpa only [residuePi_apply, Pi.one_apply] using congrFun (Subgroup.mem_bot.mp hred) w
-  simp [lastLevelChar_apply, hw]
+  simp [hw]
 
 end TauCeti.ThetaLift
