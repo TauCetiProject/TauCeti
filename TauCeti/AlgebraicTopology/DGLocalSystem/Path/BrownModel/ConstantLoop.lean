@@ -468,15 +468,17 @@ def kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv :
     ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem R
         (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0)) ≃ₗ[R]
       ({a : π_ 2 Q x // a ≠ 1} →₀ R) :=
+  -- The isomorphism for `n = 0` is stated in degree `-(0 : ℕ)`, which is `0` by definition.
   (kernelHomologyMapDirectMapConstContractibleLoopIso Q x M N ν hk_mem hk 0 ≪≫
       doubleLoopSpaceReducedHomology₀Iso (ModuleCat.of R R) x).toLinearEquiv.trans
     (ModuleCat.coprodLinearEquivFinsupp (ModuleCat.of R R) _)
 
 /-- The class of the kernel of `i_{Q*}` in degree zero given by the value `r` at the class of a
 nontrivial double loop `γ` under
-`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv` is
-`r • ([γ] - [1])` in `H₀(Ω²Q; R)`, read through
-`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`. -/
+`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv` is, read in
+`H₀(Ω²Q; R)` through `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`, the
+image of `r` under the difference `[γ] - [1]` of the classes of the points `γ` and `1`, that is
+`r • ([γ] - [1])`. -/
 theorem kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv_symm_single
     (γ : Ω (Ω Q x) (Path.refl x)) (h : zerothHomotopyDoubleLoopSpaceEquiv x (.mk γ) ≠ 1) (r : R) :
     (reducedSingularHomologyι (ModuleCat.of R R) 0).app (TopCat.of (Ω (Ω Q x) (Path.refl x)))

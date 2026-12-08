@@ -179,7 +179,7 @@ theorem finrank_kernel_homologyMap_directMap_constContractibleLoop_mooreSpace_ze
       rw [ne_eq, ne_eq, not_iff_not]
       exact ((homotopyGroupTwoAddEquiv x).map_eq_zero_iff.trans ofMul_eq_zero).symm
   rw [Cardinal.mk_congr h, Cardinal.mk_fintype]
-  rfl
+  exact_mod_cast (by decide : Fintype.card {z : ZMod 3 // z ≠ 0} = 2)
 
 end MooreSpace
 
