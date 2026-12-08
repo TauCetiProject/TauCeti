@@ -120,36 +120,17 @@ theorem ringClassArtinEquiv_picClass_smul (J : integralIdealsPrimeTo O.conductor
     ringClassArtinEquiv O (O.picClass ⟨σ • (J : Ideal (𝓞 K)),
         O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ J⟩) =
       RingEquiv.algAutCongr (σ : K ≃+* K) τ hτ (ringClassArtinEquiv O (O.picClass J)) := by
-  -- Both sides are multiplicative in `J`; factor `J` into primes.
-  obtain ⟨I, hI⟩ := J
-  induction I using UniqueFactorizationMonoid.induction_on_prime with
-  | h₁ => exact absurd rfl (O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp hI).1
-  | h₂ u hu =>
-    obtain rfl := Ideal.isUnit_iff.mp hu
-    have h1 : (⟨⊤, hI⟩ : integralIdealsPrimeTo O.conductorModulus) = 1 :=
-      Subtype.ext Ideal.one_eq_top.symm
-    have h2 : (⟨σ • ⊤, O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ ⟨⊤, hI⟩⟩ :
-        integralIdealsPrimeTo O.conductorModulus) = 1 :=
-      Subtype.ext (by simp [Ideal.one_eq_top])
-    simp only [h1, h2, map_one]
-  | h₃ a p ha hp ih =>
-    obtain ⟨-, hcop⟩ := O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp hI
-    have hp' : p ∈ integralIdealsPrimeTo O.conductorModulus :=
-      O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨hp.ne_zero,
-        top_le_iff.mp (hcop ▸ sup_le_sup_right Ideal.mul_le_left _)⟩
-    have ha' : a ∈ integralIdealsPrimeTo O.conductorModulus :=
-      O.mem_integralIdealsPrimeTo_conductorModulus_iff.mpr ⟨ha,
-        top_le_iff.mp (hcop ▸ sup_le_sup_right Ideal.mul_le_right _)⟩
-    have h1 : (⟨p * a, hI⟩ : integralIdealsPrimeTo O.conductorModulus) = ⟨p, hp'⟩ * ⟨a, ha'⟩ :=
-      (Submonoid.mk_mul_mk _ _ _ hp' ha').symm
-    have h2 : (⟨σ • (p * a), O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ ⟨_, hI⟩⟩ :
-        integralIdealsPrimeTo O.conductorModulus) =
-          ⟨σ • p, O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ ⟨p, hp'⟩⟩ *
-            ⟨σ • a, O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ ⟨a, ha'⟩⟩ :=
-      Subtype.ext (smul_mul' σ p a)
-    simp only [h1, h2, map_mul, ih ha',
-      ringClassArtinEquiv_picClass_smul_of_isPrime hσ hτ ⟨p, hp'⟩
-        ((Ideal.prime_iff_isPrime hp.ne_zero).mp hp)]
+  -- Both sides are monoid homomorphisms in `J`, so it suffices to compare them on primes.
+  let smulHom : integralIdealsPrimeTo O.conductorModulus →*
+      integralIdealsPrimeTo O.conductorModulus :=
+    MonoidHom.restrict (f := MulDistribMulAction.toMonoidHom (Ideal (𝓞 K)) σ)
+      fun J hJ ↦ O.smul_mem_integralIdealsPrimeTo_conductorModulus σ hσ ⟨J, hJ⟩
+  have h := NumberFieldArithmetic.integralIdealsAway_hom_ext
+    (f := (ringClassArtinEquiv O).toMonoidHom.comp (O.picClass.comp smulHom))
+    (g := (RingEquiv.algAutCongr (σ : K ≃+* K) τ hτ).toMonoidHom.comp
+      ((ringClassArtinEquiv O).toMonoidHom.comp O.picClass))
+    fun v hv ↦ ringClassArtinEquiv_picClass_smul_of_isPrime hσ hτ ⟨v.asIdeal, hv⟩ v.isPrime
+  exact DFunLike.congr_fun h J
 
 end Equivariance
 
