@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.EventualCoeff
 public import TauCeti.RingTheory.HahnSeries.Map
+public import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
 
 /-!
 # Convergence of formal Laurent series

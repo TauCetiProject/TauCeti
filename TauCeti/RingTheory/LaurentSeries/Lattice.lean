@@ -11,12 +11,9 @@ public import Mathlib.RingTheory.LaurentSeries
 public import Mathlib.Topology.Algebra.FilterBasis
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
-public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 import Mathlib.Data.Fintype.Order
-import Mathlib.Topology.Algebra.Nonarchimedean.Bases
 import TauCeti.RingTheory.LaurentSeries.Multiplication
-import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # The lattices `U_a` of Laurent series
@@ -310,13 +307,6 @@ theorem tendsto_zero_iff_eventually_mem_lattice {K ι α : Type*} [Field K] [Fin
   simp only [tendsto_pi_nhds, Pi.zero_apply, hasBasis_nhds_zero_lattice.tendsto_right_iff,
     true_implies, SetLike.mem_coe, Filter.eventually_all]
   exact forall_comm
-
-/-- The valuation topology on the Laurent field is nonarchimedean, with a neighbourhood basis
-of zero formed by the lattices. -/
-instance instNonarchimedeanAddGroup {K : Type*} [Field K] : NonarchimedeanAddGroup K⸨X⸩ :=
-  letI : NonarchimedeanRing K⸨X⸩ :=
-    (Valued.v : Valuation K⸨X⸩ (WithZero (Multiplicative ℤ))).subgroups_basis.nonarchimedean
-  NonarchimedeanRing.to_nonarchimedeanAddGroup _
 
 section Coefficients
 

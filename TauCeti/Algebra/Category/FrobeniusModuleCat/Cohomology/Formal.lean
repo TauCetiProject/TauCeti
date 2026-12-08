@@ -43,8 +43,10 @@ theorem frobeniusSubOne_bijective_of_iterate_mem_lattice_succ [Finite ι]
     (h : ∀ (a : ℤ) (x : M.carrier), (∀ i, b.equivFun x i ∈ lattice K K a) →
       ∀ i, b.equivFun (M.frobenius^[r] x) i ∈ lattice K K (a + 1)) :
     Function.Bijective M.frobeniusSubOne := by
-  have hd : (fun x ↦ M.frobenius x - x) = ⇑M.frobeniusSubOne :=
-    (funext M.frobeniusSubOne_apply).symm
+  have hd : ⇑(M.frobenius.toAddMonoidHom - AddMonoidHom.id M.carrier) = ⇑M.frobeniusSubOne := by
+    funext x
+    simp only [AddMonoidHom.sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
+      frobeniusSubOne_apply]
   rw [← hd]
   exact M.frobenius.toAddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ b r h
 
@@ -61,13 +63,15 @@ theorem frobeniusSubOne_bijective_of_inverse_iterate_mem_lattice_succ [Finite ι
     (h : ∀ (a : ℤ) (x : N.carrier), (∀ i, b.equivFun x i ∈ lattice K K a) →
       ∀ i, b.equivFun (N.frobeniusEquiv.symm^[r] x) i ∈ lattice K K (a + 1)) :
     Function.Bijective N.frobeniusSubOne := by
-  let F := N.frobeniusEquiv.symm.toAddEquiv.toAddMonoidHom
-  have hinv := F.sub_id_bijective_of_iterate_mem_lattice_succ b r h
-  have hd : (fun x : N.carrier ↦ -(F (N.frobeniusEquiv x) - N.frobeniusEquiv x)) =
+  let F := N.frobeniusEquiv.symm.toLinearMap.toAddMonoidHom
+  have hF : ⇑F = ⇑N.frobeniusEquiv.symm := by
+    simp only [F, LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
+  have hinv := F.sub_id_bijective_of_iterate_mem_lattice_succ b r (by simpa only [hF] using h)
+  have hd : (fun x ↦ -((F - AddMonoidHom.id N.carrier) (N.frobeniusEquiv x))) =
       ⇑N.frobeniusSubOne := by
     funext x
-    have hF : F (N.frobeniusEquiv x) = x := N.frobeniusEquiv.symm_apply_apply x
-    rw [hF, neg_sub, frobeniusEquiv_apply, frobeniusSubOne_apply]
+    rw [AddMonoidHom.sub_apply, AddMonoidHom.id_apply, hF, LinearEquiv.symm_apply_apply, neg_sub,
+      frobeniusEquiv_apply, frobeniusSubOne_apply]
   have hneg : Function.Bijective (fun x : N.carrier ↦ -x) := neg_involutive.bijective
   rw [← hd]
   exact hneg.comp (hinv.comp N.frobeniusEquiv.bijective)
@@ -92,11 +96,12 @@ theorem frobeniusSubOne_bijective_of_systemMatrix_mem_lattice
     rw [frobeniusSubOne_apply, map_sub]
     congr 1
     exact N.repr_frobenius b x
-  suffices Function.Bijective (e ∘ N.frobeniusSubOne) by
-    simpa [Function.comp_def] using e.symm.bijective.comp this
+  apply (Function.Bijective.of_comp_iff' e.bijective _).mp
   rcases h with h | h
-  · have hleft : Function.Bijective (fun x : ι → K⸨X⸩ ↦ A⁻¹.val *ᵥ x) :=
-      (Matrix.GeneralLinearGroup.toLin A⁻¹).toLinearEquiv.bijective
+  · have hleft : Function.Bijective (fun x : ι → K⸨X⸩ ↦ A⁻¹.val *ᵥ x) := by
+      simpa only [LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+        Matrix.GeneralLinearGroup.coe_toLin, Matrix.coe_mulVecLin] using
+        (Matrix.GeneralLinearGroup.toLin A⁻¹).toLinearEquiv.bijective
     have hmul : A⁻¹.val * A.val = 1 := A.inv_val
     have hbij := hleft.comp ((A.val.rescale_sub_mulVec_bijective q h).comp e.bijective)
     simpa only [Function.comp_def, Matrix.mulVec_sub, Matrix.mulVec_mulVec, hmul,

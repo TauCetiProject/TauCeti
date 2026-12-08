@@ -63,6 +63,11 @@ private theorem sub_one_bijective_of_mem_lattice_succ (T : Module.End ℤ (ι �
     intro a
     filter_upwards [(tendsto_zero_iff_eventually_mem_lattice.mp tendsto_id) (a - 1)] with x hx
     simpa only [sub_add_cancel] using hT (a - 1) x hx
+  have hdiff : ⇑(T.toAddMonoidHom - AddMonoidHom.id (ι → K⸨X⸩)) = ⇑(T - 1) := by
+    funext x
+    simp only [AddMonoidHom.sub_apply, LinearMap.toAddMonoidHom_coe, AddMonoidHom.id_apply,
+      LinearMap.sub_apply, one_apply_eq_self]
+  rw [← hdiff]
   exact T.toAddMonoidHom.sub_id_bijective_of_tendsto_iterate_zero hcont fun x ↦ by
     simpa only [LinearMap.toAddMonoidHom_coe, pow_apply_eq_iterate] using
       tendsto_pow_zero_of_mem_lattice_succ T hT x
@@ -83,7 +88,7 @@ theorem _root_.AddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ
     (F : V →+ V) (b : Basis ι K⸨X⸩ V) (r : ℕ)
     (h : ∀ (a : ℤ) (x : V), (∀ i, b.equivFun x i ∈ lattice K K a) →
       ∀ i, b.equivFun (F^[r] x) i ∈ lattice K K (a + 1)) :
-    Function.Bijective (fun x ↦ F x - x) := by
+    Function.Bijective ⇑(F - AddMonoidHom.id V) := by
   let e : V ≃ₗ[ℤ] (ι → K⸨X⸩) := b.equivFun.restrictScalars ℤ
   let U : Module.End ℤ V := F.toIntLinearMap
   let T := e.conjRingEquiv U
@@ -97,13 +102,17 @@ theorem _root_.AddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ
     rw [← (e.conjRingEquiv).map_pow]
     simpa only [LinearEquiv.conjRingEquiv_apply_apply, pow_apply_eq_iterate, hU, he] using
       h a (e.symm x) hx' i
-  have hbij := e.symm.bijective.comp ((T.sub_one_bijective_of_pow_mem_lattice_succ r hT).comp
-    e.bijective)
-  have hdiff : (fun x ↦ e.symm ((T - 1) (e x))) = (fun x ↦ F x - x) := by
+  have hunit := (Module.End.isUnit_iff (T - 1)).mpr
+    (T.sub_one_bijective_of_pow_mem_lattice_succ r hT)
+  have hunit' : IsUnit (U - 1) := by
+    simpa only [T, map_sub, map_one, RingEquiv.symm_apply_apply] using
+      hunit.map e.conjRingEquiv.symm
+  have hdiff : ⇑(U - 1) = ⇑(F - AddMonoidHom.id V) := by
     funext x
-    simp only [T, LinearMap.sub_apply, one_apply_eq_self, map_sub,
-      LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply, hU]
-  simpa only [Function.comp_def, hdiff] using hbij
+    simp only [LinearMap.sub_apply, one_apply_eq_self, hU, AddMonoidHom.sub_apply,
+      AddMonoidHom.id_apply]
+  rw [← hdiff]
+  exact (Module.End.isUnit_iff _).mp hunit'
 
 end TauCeti.LaurentSeries
 
@@ -146,16 +155,16 @@ theorem mulVec_rescale_sub_bijective (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
 theorem rescale_sub_mulVec_bijective (B : Matrix ι ι K⸨X⸩) (q : Kˣ)
     (hB : ∀ i j, B i j ∈ lattice K K 1) :
     Function.Bijective (fun x : ι → K⸨X⸩ ↦ (fun j ↦ rescale q (x j)) - B *ᵥ x) := by
-  let σ : (ι → K⸨X⸩) ≃+ (ι → K⸨X⸩) :=
-    AddEquiv.piCongrRight fun _ ↦ ((rescale q : K⸨X⸩ ≃+* K⸨X⸩) : K⸨X⸩ ≃+ K⸨X⸩)
-  have hσ (x : ι → K⸨X⸩) : σ x = fun j ↦ rescale q (x j) := by
-    funext j
-    simp only [σ, AddEquiv.piCongrRight_apply, RingEquiv.coe_toAddEquiv, AlgEquiv.coe_toRingEquiv]
-  have h := (B.mulVec_rescale_sub_bijective q⁻¹ hB).comp σ.bijective
+  have hσ : Function.Bijective (Pi.map fun _ : ι ↦ rescale q) :=
+    Function.Bijective.piMap fun _ ↦ (rescale q).bijective
+  have hmap (x : ι → K⸨X⸩) :
+      Pi.map (fun _ : ι ↦ rescale q) x = fun j ↦ rescale q (x j) :=
+    funext (Pi.map_apply _ x)
+  have h := (B.mulVec_rescale_sub_bijective q⁻¹ hB).comp hσ
   have hneg : Function.Bijective (fun x : ι → K⸨X⸩ ↦ -x) := neg_involutive.bijective
   have hinv (x : ι → K⸨X⸩) (j : ι) : rescale q⁻¹ (rescale q (x j)) = x j := by
     rw [map_inv, AlgEquiv.coe_inv, AlgEquiv.symm_apply_apply]
-  simpa only [Function.comp_def, neg_sub, hσ, hinv] using hneg.comp h
+  simpa only [Function.comp_def, hmap, neg_sub, hinv] using hneg.comp h
 
 /-- The normalized formal block equation `σ(X) - A X B = Y` has a unique solution if
 `A` has entries of positive order and `B` has entries of nonnegative order. -/
