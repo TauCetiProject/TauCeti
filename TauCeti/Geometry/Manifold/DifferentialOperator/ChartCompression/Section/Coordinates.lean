@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Se
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalFrameCoeff
@@ -476,11 +477,8 @@ theorem continuousLinearMapAt_sectionPrincipalSymbol_eq_sum_mfderiv_symm [Finite
       ∑ α ∈ piAntidiag univ m,
         (∏ i, (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)) (b i) ^ α i) • c α v := by
   -- `ξ` is the covector `ξ ∘ d(e⁻¹)` on the model space read through the differential of `e`.
-  have hξ : (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)).comp
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x) = ξ := by
-    ext w
-    exact congr_arg ξ congr($((mdifferentiable_of_mem_maximalAtlas
-      (IsManifold.maximalAtlas_subset_of_le (by simp) he)).symm_comp_deriv hx) w)
+  have hξ := (mdifferentiable_of_mem_maximalAtlas
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he)).comp_mfderiv_symm_comp_mfderiv hx ξ
   have h := e.continuousLinearMapAt_sectionPrincipalSymbol_comp_mfderiv_eq_sum he tV hV tW hW b P
     hx hc (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)) v
   rwa [hξ] at h

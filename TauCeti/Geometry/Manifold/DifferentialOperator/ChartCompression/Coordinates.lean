@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Ba
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 
 /-!
 # Differential operators on a manifold in local coordinates
@@ -236,23 +237,25 @@ theorem eq_of_forall_sum_mul_iteratedFDeriv_comp_symm_eq {x : M} (hx : x ∈ e.s
     b.smoothCoord j - algebraMap ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ (b.smoothCoord j y)
   have hdt (i j : Fin n) : lineDerivation ℝ (b i) (t j) = if j = i then 1 else 0 := by
     simp [t, b.lineDerivation_smoothCoord]
-  have ht (j : Fin n) : t j y = 0 := by simp [t]
+  have ht (j : Fin n) : ContMDiffMap.evalAlgHom y (t j) = 0 := by simp [t]
   -- Its chart pullback, cut off near `x`, has `∂^α` equal to `β!` at `y` for `α = β` and to
-  -- `0` otherwise, since it is the monomial itself near `y`.
+  -- `0` otherwise.
   have hmono (c : (Fin n → ℕ) → ℝ) :
       ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
           c α * iteratedFDeriv ℝ (∑ i, α i)
             ((e.cutoffPullback he θ (∏ j, t j ^ β j) : M → ℝ) ∘ e.symm) y
             (b ∘ multiIndexWord α) =
         c β * ((∏ j, (β j)! : ℕ) : ℝ) := by
-    have hloc : (e.cutoffPullback he θ (∏ j, t j ^ β j) : M → ℝ) ∘ e.symm =ᶠ[𝓝 y]
-        ((∏ j, t j ^ β j : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) : E → ℝ) := by
-      filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
-      rw [Function.comp_apply, cutoffPullback_apply_of_mem he _ _ (e.map_target hz),
-        e.right_inv hz, hθz, one_mul]
-    simp only [(hloc.iteratedFDeriv ℝ _).eq_of_nhds,
-      ← multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord]
-    exact sum_mul_multiIndexDeriv_prod_pow_apply _ hdt ht c hβ
+    have hα (α : Fin n → ℕ) :
+        iteratedFDeriv ℝ (∑ i, α i)
+            ((e.cutoffPullback he θ (∏ j, t j ^ β j) : M → ℝ) ∘ e.symm) y
+            (b ∘ multiIndexWord α) =
+          if α = β then ((∏ j, (β j)! : ℕ) : ℝ) else 0 := by
+      rw [((e.cutoffPullback_comp_symm_eventuallyEq he hy hθ _).iteratedFDeriv ℝ _).eq_of_nhds,
+        ← multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord, ← ContMDiffMap.evalAlgHom_apply,
+        apply_multiIndexDeriv_prod_pow _ _ _ hdt ht]
+    simp only [hα, mul_ite, mul_zero]
+    simp [Finset.sum_ite_eq', Finset.mem_piAntidiag, Nat.lt_succ_iff.2 hβ]
   have hβ' := h (e.cutoffPullback he θ (∏ j, t j ^ β j))
   rw [hmono, hmono] at hβ'
   exact mul_right_cancel₀ (by positivity) hβ'
@@ -292,14 +295,10 @@ theorem smoothPrincipalSymbol_comp_mfderiv_eq_sum {m : ℕ}
         ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
           c α * multiIndexDeriv (fun i ↦ lineDerivation ℝ (b i))
             (fun i j ↦ commute_lineDerivation (b i) (b j)) α g (e x) := by
-    have hloc : (e.cutoffPullback he θ g : M → ℝ) ∘ e.symm =ᶠ[𝓝 (e x)] g := by
-      filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
-      rw [Function.comp_apply, cutoffPullback_apply_of_mem he _ _ (e.map_target hz),
-        e.right_inv hz, hθz, one_mul]
     rw [chartCompressionDifferentialOperators_apply, hθ.self_of_nhds, one_mul, e.left_inv hx, hc]
     refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun α _ ↦ ?_
     rw [multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord,
-      (hloc.iteratedFDeriv ℝ _).eq_of_nhds]
+      ((e.cutoffPullback_comp_symm_eventuallyEq he hy hθ g).iteratedFDeriv ℝ _).eq_of_nhds]
   -- So is its principal symbol, which is that of `D` read through the chart.
   have h := e.smoothPrincipalSymbol_chartCompressionDifferentialOperators he θ θ D hy η
   rw [b.smoothPrincipalSymbol_eq_sum_of_forall_apply_eq_sum _ hC, hθ.self_of_nhds, one_mul,
@@ -324,11 +323,8 @@ theorem smoothPrincipalSymbol_eq_sum_mfderiv_symm {m : ℕ}
       ∑ α ∈ piAntidiag univ m,
         c α * ∏ i, (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)) (b i) ^ α i := by
   -- `ξ` is the covector `ξ ∘ d(e⁻¹)` on the model space read through the differential of `e`.
-  have hξ : (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x)).comp
-      (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e x) = ξ := by
-    ext w
-    exact congr_arg ξ congr($((mdifferentiable_of_mem_maximalAtlas
-      (IsManifold.maximalAtlas_subset_of_le (by simp) he)).symm_comp_deriv hx) w)
+  have hξ := (mdifferentiable_of_mem_maximalAtlas
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he)).comp_mfderiv_symm_comp_mfderiv hx ξ
   have h := e.smoothPrincipalSymbol_comp_mfderiv_eq_sum he b D hx hc
     (ξ ∘L mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e.symm (e x))
   rwa [hξ] at h

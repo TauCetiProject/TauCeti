@@ -273,6 +273,15 @@ theorem cutoffPullback_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, �
   filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hθ] with x' hx' hθx'
   rw [cutoffPullback_apply_of_mem he _ _ hx', Function.comp_apply, hθx', Pi.one_apply, one_mul]
 
+/-- Near a point `y` of the chart target such that the cutoff `θ` is `1` near `y`, the pullback
+`(θ g) ∘ e` read through the chart is `g`. -/
+theorem cutoffPullback_comp_symm_eventuallyEq {θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {y : E}
+    (hy : y ∈ e.target) (hθ : (θ : E → ℝ) =ᶠ[𝓝 y] 1) (g : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+    (e.cutoffPullback he θ g : M → ℝ) ∘ e.symm =ᶠ[𝓝 y] g := by
+  filter_upwards [e.open_target.mem_nhds hy, hθ] with z hz hθz
+  rw [Function.comp_apply, cutoffPullback_apply_of_mem he _ _ (e.map_target hz), e.right_inv hz,
+    hθz, Pi.one_apply, one_mul]
+
 omit [T2Space M] in
 /-- Near a point `y` such that the cutoff `θ` is `1` near `y`, the pushforward `θ · (h ∘ e⁻¹)` is
 `h ∘ e⁻¹`. -/
