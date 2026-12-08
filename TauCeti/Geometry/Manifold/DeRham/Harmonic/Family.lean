@@ -17,12 +17,13 @@ Let `M` be a compact oriented Riemannian manifold without boundary, modelled on 
 the time-dependent family of its slices `σ_t = ι_t^* σ`, with velocities the slices `∂_t σ_t` of
 its time derivative (`TauCeti.SmoothForm.timeDeriv`).
 
-The harmonic projection `H` (`TauCeti.harmonicProjection`) commutes with the time derivative. The
-form `H φ` is determined by the pairings `∫_M ⟨φ, θ⟩ dvol` with the harmonic forms `θ`
+The harmonic projections `H σ_t` (`TauCeti.harmonicProjection`) are constant in `t` exactly when
+every velocity has zero harmonic projection. The form `H φ` is determined by the pairings
+`∫_M ⟨φ, θ⟩ dvol` with the harmonic forms `θ`
 (`TauCeti.harmonicProjection_eq_harmonicProjection_iff`), and differentiating under the integral
 sign gives `d/dt ∫_M ⟨σ_t, θ⟩ dvol = ∫_M ⟨∂_t σ_t, θ⟩ dvol`
-(`TauCeti.SmoothForm.hasDerivAt_integral_alternatingFormInner_mpullback_prodMk`). So the harmonic
-projections `H σ_t` do not depend on `t` exactly when every velocity has zero harmonic projection
+(`TauCeti.SmoothForm.hasDerivAt_integral_alternatingFormInner_mpullback_prodMk`). So the pairings
+of `H σ_t` with harmonic forms are constant in `t` exactly when those of `H (∂_t σ_t)` vanish
 (`TauCeti.harmonicProjection_mpullback_prodMk_timeDeriv_eq_zero_iff`).
 
 For a family of closed forms, `H σ_t` is the harmonic representative of the de Rham class of
@@ -86,9 +87,10 @@ local instance instIsContinuousRiemannianBundleTangentSpaceHarmonicFamily :
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
 
-/-- **The harmonic projection commutes with the time derivative.** For a smooth form `σ` on
-`ℝ × M`, the harmonic projections `H σ_t` of its slices do not depend on `t` if and only if every
-velocity `∂_t σ_t` has zero harmonic projection. -/
+/-- **The harmonic projections of a family are constant exactly when its velocities have zero
+harmonic projection.** For a smooth form `σ` on `ℝ × M`, the harmonic projections `H σ_t` of its
+slices do not depend on `t` if and only if every velocity `∂_t σ_t` has zero harmonic
+projection. -/
 theorem harmonicProjection_mpullback_prodMk_timeDeriv_eq_zero_iff {l' : ℕ}
     (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + l' = m)
     (σ : SmoothForm (𝓘(ℝ, ℝ).prod 𝓘(ℝ, CoordinateSpace n)) (ℝ × M) ℝ (k + 1)) :

@@ -93,6 +93,8 @@ theorem ContMDiffWithinAt.alternatingFormInner_bundle
       (t : powersetCard (Fin (Module.finrank ℝ F)) k) :
       ContMDiffWithinAt IN 𝓘(ℝ) n
         (fun p ↦ γ p (fun i ↦ v (powersetCard.ofFinEmbEquiv.symm t i) (b p))) s x :=
+    -- The values lie in the fibre `ℝ`, which unification cannot read back as the fibre `E₂ (b p)`
+    -- of a bundle, so the trivial line bundle over `M` is named.
     (contMDiffWithinAt_totalSpace_iff.1
       (ContMDiffWithinAt.continuousAlternatingMap_bundle_apply (E₂ := Bundle.Trivial M ℝ) hγ
         (fun i ↦ hv (powersetCard.ofFinEmbEquiv.symm t i)))).2

@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Analysis.Calculus.ParametricIntegral
+import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 
 /-!
@@ -32,8 +32,8 @@ under the integral sign: for every finite measure `μ` on a compact `M`,
 `d/dt ∫_M ⟨σ_t, θ⟩ dμ = ∫_M ⟨∂_t σ_t, θ⟩ dμ`
 
 (`TauCeti.SmoothForm.hasDerivAt_integral_alternatingFormInner_mpullback_prodMk`). With the
-Riemannian volume as `μ` this is the derivative of the `L²` pairing of the slices with `θ`, which is
-how a time derivative passes through the harmonic projection of the slices.
+Riemannian volume as `μ` this is the derivative of the `L²` pairing of the slices with `θ`, through
+which the harmonic projections of the slices are compared with those of the velocities.
 
 ## Main results
 
@@ -48,7 +48,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory Metric Set
+open Bundle MeasureTheory Set
 open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothForm
@@ -67,11 +67,10 @@ theorem continuous_alternatingFormInner_mpullback_prodMk {EN HN N : Type*} [Norm
     Continuous fun p : N × M ↦ alternatingFormInner (TangentSpace I p.2) k
       ((mpullback (Prod.mk p.1) (contMDiff_const.prodMk contMDiff_id) σ).val p.2)
       ((mpullback (Prod.mk p.1) (contMDiff_const.prodMk contMDiff_id) τ).val p.2) := by
-  have : IsManifold I ((0 : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  -- `ContMDiff.alternatingFormInner_bundle` is applied at `n = 0`, so it needs a `C⁰` Riemannian
+  -- bundle; a continuous metric is one, but by a theorem rather than an instance.
   have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
     IsContinuousRiemannianBundle.toIsContMDiffZero
-  let : ContMDiffVectorBundle 0 E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
   exact ((σ.contMDiff_mpullback_prodMk.of_le (m := 0) zero_le).alternatingFormInner_bundle
     (τ.contMDiff_mpullback_prodMk.of_le (m := 0) zero_le)).continuous
 
@@ -100,22 +99,18 @@ theorem hasDerivAt_integral_alternatingFormInner_mpullback_prodMk [MeasurableSpa
       (∫ x, alternatingFormInner (TangentSpace I x) k
         ((mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) σ.timeDeriv).val x)
         (θ.val x) ∂μ) t := by
-  have hG := continuous_alternatingFormInner_mpullback_prodMk_left σ θ
-  have hG' := continuous_alternatingFormInner_mpullback_prodMk_left σ.timeDeriv θ
-  -- The velocity pairing is bounded on the compact set `[t - 1, t + 1] × M`.
-  obtain ⟨C, hC⟩ := ((isCompact_closedBall t 1).prod isCompact_univ).exists_bound_of_continuousOn
-    hG'.continuousOn
-  have hmeas (u : ℝ) : AEStronglyMeasurable (fun x : M ↦ alternatingFormInner (TangentSpace I x) k
-      ((mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) σ).val x) (θ.val x)) μ :=
-    (hG.comp (Continuous.prodMk_right u)).aestronglyMeasurable
-  obtain ⟨C₀, hC₀⟩ := isCompact_univ.exists_bound_of_continuousOn
-    (hG.comp (Continuous.prodMk_right t)).continuousOn
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ ↦ C)
-    (ball_mem_nhds t one_pos) (Filter.Eventually.of_forall hmeas)
-    (Integrable.of_bound (hmeas t) C₀ (Filter.Eventually.of_forall fun x ↦ hC₀ x (mem_univ x)))
-    (hG'.comp (Continuous.prodMk_right t)).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun x u hu ↦ hC (u, x) ⟨ball_subset_closedBall hu, mem_univ x⟩)
-    (integrable_const C) (Filter.Eventually.of_forall fun x u _ ↦ ?_)).2
+  -- The slices and velocities pair continuously with `θ` on the compact `M`, so the integral can be
+  -- differentiated under the integral sign with the whole of `M` as the fixed compact support.
+  -- Unifying the integrands with the goal is higher-order, so the derivative family `D₁` is named
+  -- and the result is elaborated first and then checked against the goal by `(· :)`.
+  refine (hasDerivAt_integral_of_compact_support (μ := μ) (t₀ := t) (U := univ) (K := univ)
+    Filter.univ_mem isCompact_univ
+    (fun u _ ↦ (continuous_alternatingFormInner_mpullback_prodMk_left σ θ).comp
+      (Continuous.prodMk_right u))
+    (D₁ := fun u x ↦ alternatingFormInner (TangentSpace I x) k
+        ((mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) σ.timeDeriv).val x) (θ.val x))
+    (continuous_alternatingFormInner_mpullback_prodMk_left σ.timeDeriv θ).continuousOn
+    (fun u _ x ↦ ?_) (by simp) :)
   -- Pointwise, pairing with `θ x` is a linear functional on the finite-dimensional fibre, so it
   -- carries the velocity of the slices at `x` to the velocity of the pairing.
   have h := (LinearMap.toContinuousLinearMap
