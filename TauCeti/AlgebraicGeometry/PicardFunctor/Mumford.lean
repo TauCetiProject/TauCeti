@@ -211,9 +211,7 @@ theorem mumfordPicardMap_app_tensorProduct (L M : InvertibleSheaf G.left) {T : O
         (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) *
         (mumfordPicardMap M).app (op T) ⟨a⟩ := by
   apply toLineBundleClass_injective_baseChangeUnit (G := G) T
-  refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul
-    (s := baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)
-    ((mumfordPicardMap L).app (op T) ⟨a⟩) ((mumfordPicardMap M).app (op T) ⟨a⟩)).symm
+  refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).symm
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback,
     LineBundleClass.mk_tensorProduct, map_mul, LineBundleClass.pullback_mul]
 
@@ -227,9 +225,7 @@ theorem mumfordPicardMap_app_mul {L : InvertibleSheaf G.left}
         (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) *
         (mumfordPicardMap L).app (op T) ⟨b⟩ := by
   apply toLineBundleClass_injective_baseChangeUnit (G := G) T
-  refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul
-    (s := baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)
-    ((mumfordPicardMap L).app (op T) ⟨a⟩) ((mumfordPicardMap L).app (op T) ⟨b⟩)).symm
+  refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).symm
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
     LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd, comp_mul,
     hL.pairing_mul_left]

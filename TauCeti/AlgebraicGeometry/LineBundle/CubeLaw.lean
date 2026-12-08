@@ -16,10 +16,11 @@ class of line bundles on `G`. Write `x^*c` for the pullback of `c` along a `T`-p
 The class `c` satisfies the **cube law** (`LineBundleClass.CubeLaw`) if for every `T` over `S` and
 all `T`-points `x`, `y`, `z`,
 `(x y z)^*c · x^*c · y^*c · z^*c = (x y)^*c · (x z)^*c · (y z)^*c · 1^*c`;
-additively, the normalized alternating sum of the pullbacks of `c` along the seven nonempty partial
-sums of `x + y + z` vanishes. The theorem of the cube asserts that every class on an abelian scheme
-satisfies the cube law. This file develops the consequences of the cube law that hold for every
-monoid or group scheme, so that they apply to an abelian scheme once the cube theorem is known.
+additively, the alternating sum of the pullbacks of `c` along the seven nonempty partial sums of
+`x + y + z`, minus the pullback `1^*c` along the unit, vanishes. The theorem of the cube asserts
+that every class on an abelian scheme satisfies the cube law. This file develops the consequences
+of the cube law that hold for every monoid or group scheme, so that they apply to an abelian scheme
+once the cube theorem is known.
 
 * The cube law is equivalent to the multiplicativity of the pairing
   `⟨x, y⟩_c = (x y)^*c · (x^*c)⁻¹ · (y^*c)⁻¹ · 1^*c` of `TauCeti.AlgebraicGeometry.LineBundleClass`
@@ -28,8 +29,8 @@ monoid or group scheme, so that they apply to an abelian scheme once the cube th
   triple of points of `G ×ₛ G ×ₛ G` (`LineBundleClass.cubeLaw_iff_universal`).
 * The classes satisfying the cube law form a subgroup containing the classes pulled back from `S`,
   and the cube law is preserved by pullback along homomorphisms.
-* On a group scheme, translating `c` by a section of `G` does not change its pairing
-  (`LineBundleClass.CubeLaw.pairing_pullback_leftTranslation`).
+* On a group scheme, translating a class `c` satisfying the cube law by a section of `G` does not
+  change its pairing (`LineBundleClass.CubeLaw.pairing_pullback_leftTranslation`).
 * **Integer multiplication.** On a group scheme, `(xⁿ)^*c = 1^*c · (x^*c / 1^*c)ⁿ ·
   ⟨x, x⟩_c^{n(n-1)/2}` for every integer `n` (`LineBundleClass.CubeLaw.pullback_zpow`). For the
   identity point and a class trivial along the unit section this is
@@ -66,8 +67,9 @@ variable [MonObj G]
 
 /-- A line bundle class `c` on a monoid object `G` of `Over S` satisfies the **cube law** if
 `(x y z)^*c · x^*c · y^*c · z^*c = (x y)^*c · (x z)^*c · (y z)^*c · 1^*c` for every `T` over `S`
-and all `T`-points `x`, `y` and `z`. Additively, the normalized alternating sum of the pullbacks of
-`c` along the seven nonempty partial sums of `x + y + z` vanishes. -/
+and all `T`-points `x`, `y` and `z`. Additively, the alternating sum of the pullbacks of `c` along
+the seven nonempty partial sums of `x + y + z`, minus the pullback `1^*c` along the unit, vanishes.
+-/
 def CubeLaw (c : LineBundleClass G.left) : Prop :=
   ∀ (T : Over S) (x y z : T ⟶ G),
     pullback (x * y * z).left c * pullback x.left c * pullback y.left c * pullback z.left c =
@@ -135,6 +137,7 @@ theorem pairing_mul_right (hc : CubeLaw c) {T : Over S} (x y z : T ⟶ G) :
   (cubeLaw_iff_pairing_mul_right c).mp hc T x y z
 
 /-- The trivial class satisfies the cube law. -/
+@[simp]
 lemma one : CubeLaw (1 : LineBundleClass G.left) := fun T x y z ↦ by
   simp only [pullback_one, _root_.mul_one]
 
@@ -150,6 +153,7 @@ lemma inv (hc : CubeLaw c) : CubeLaw c⁻¹ := fun T x y z ↦ by
   simp only [pullback_inv, ← mul_inv, hc T x y z]
 
 /-- A class pulled back from the base satisfies the cube law. -/
+@[simp]
 lemma pullback_hom (N : LineBundleClass S) : CubeLaw (pullback G.hom N) := fun T x y z ↦ by
   simp only [pullback_comp, Over.w]
 
@@ -166,6 +170,11 @@ end Monoid
 
 section Group
 
+/-- The triangular-number recurrence `n (n + 1) / 2 = n (n - 1) / 2 + n` behind the integer
+multiplication formulas. -/
+private lemma mul_add_one_ediv_two (n : ℤ) : n * (n + 1) / 2 = n * (n - 1) / 2 + n := by
+  rw [show n * (n + 1) = n * (n - 1) + n * 2 by ring, Int.add_mul_ediv_right _ _ two_ne_zero]
+
 variable [GrpObj G] {c : LineBundleClass G.left}
 
 namespace CubeLaw
@@ -176,11 +185,9 @@ theorem pairing_pullback_leftTranslation (hc : CubeLaw c) (a : 𝟙_ (Over S) �
     (x y : T ⟶ G) :
     pairing (LineBundleClass.pullback (leftTranslation a).hom.left c) x y = pairing c x y := by
   have h := hc T (toUnit T ≫ a) x y
-  rw [pairing_eq_div, pairing_eq_div, pullback_comp, pullback_comp, pullback_comp,
-    pullback_comp, ← Over.comp_left, ← Over.comp_left, ← Over.comp_left, ← Over.comp_left,
-    comp_leftTranslation_hom, comp_leftTranslation_hom, comp_leftTranslation_hom,
-    comp_leftTranslation_hom, _root_.mul_one, ← _root_.mul_assoc (toUnit T ≫ a) x y,
-    div_eq_div_iff_mul_eq_mul]
+  simp only [pairing_eq_div, pullback_comp, ← Over.comp_left, comp_leftTranslation_hom,
+    _root_.mul_one]
+  rw [← _root_.mul_assoc (toUnit T ≫ a) x y, div_eq_div_iff_mul_eq_mul]
   exact (by ac_rfl : _ = _).trans (h.trans (by ac_rfl))
 
 /-- Under the cube law, `⟨xⁿ, z⟩_c = ⟨x, z⟩_cⁿ` for every integer `n`. -/
@@ -199,10 +206,7 @@ theorem pairing_self (hc : CubeLaw c) {T : Over S} (x : T ⟶ G) :
     pairing c x x = pullback x.left c * pullback x⁻¹.left c / pullback (1 : T ⟶ G).left c ^ 2 := by
   have h := hc.pairing_zpow_right x x (-1)
   rw [zpow_neg_one, zpow_neg_one, pairing_eq_div, mul_inv_cancel] at h
-  rw [← inv_inv (pairing c x x), ← h]
-  apply Additive.ofMul.injective
-  simp only [ofMul_inv, ofMul_div, ofMul_mul, ofMul_pow]
-  abel
+  rw [← inv_inv (pairing c x x), ← h, inv_div, pow_two]
 
 /-- **Integer multiplication under the cube law.** For a `T`-point `x` of a group scheme and every
 integer `n`, `(xⁿ)^*c = 1^*c · (x^*c / 1^*c)ⁿ · ⟨x, x⟩_c^{n(n-1)/2}`. -/
@@ -223,8 +227,7 @@ theorem pullback_zpow (hc : CubeLaw c) {T : Over S} (x : T ⟶ G) (n : ℤ) :
     abel
   -- The exponent of `P` satisfies `(m + 1) m / 2 = m (m - 1) / 2 + m`.
   have hexp (m : ℤ) : (m + 1) * (m + 1 - 1) / 2 = m * (m - 1) / 2 + m := by
-    rw [show (m + 1) * (m + 1 - 1) = m * (m - 1) + m * 2 by ring,
-      Int.add_mul_ediv_right _ _ two_ne_zero]
+    rw [add_sub_cancel_right, mul_comm, mul_add_one_ediv_two]
   have hstep (m : ℤ) : pullback (x ^ m).left c = e * b ^ m * P ^ (m * (m - 1) / 2) ↔
       pullback (x ^ (m + 1)).left c = e * b ^ (m + 1) * P ^ ((m + 1) * (m + 1 - 1) / 2) := by
     rw [hrec, hexp, zpow_add_one, zpow_add, ← mul_left_inj (b * P ^ m)]
@@ -243,10 +246,8 @@ theorem pullback_zpow_id (hc : CubeLaw c) (he : pullback η[G].left c = 1) (n : 
   have h1 : pullback (1 : G ⟶ G).left c = 1 := by
     rw [Hom.one_def, Over.comp_left, ← pullback_comp, he, pullback_one]
   have hinv : (𝟙 G)⁻¹ = ι[G] := by rw [Hom.inv_def, Category.id_comp]
-  have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
-    rw [show n * (n + 1) = n * (n - 1) + n * 2 by ring, Int.add_mul_ediv_right _ _ two_ne_zero,
-      add_comm]
-  rw [hc.pullback_zpow, hc.pairing_self, h1, hinv, Over.id_left, pullback_id, hexp, zpow_add]
+  rw [hc.pullback_zpow, hc.pairing_self, h1, hinv, Over.id_left, pullback_id,
+    mul_add_one_ediv_two, add_comm (n * (n - 1) / 2) n, zpow_add]
   simp only [one_pow, div_one, _root_.one_mul, mul_zpow, _root_.mul_assoc]
 
 /-- Under the cube law, a symmetric class trivial along the unit section satisfies
@@ -255,7 +256,7 @@ theorem pullback_zpow_id_eq_zpow_sq (hc : CubeLaw c) (he : pullback η[G].left c
     (hsymm : pullback ι[G].left c = c) (n : ℤ) :
     pullback (𝟙 G ^ n).left c = c ^ (n ^ 2) := by
   have hexp : n * (n + 1) / 2 + n * (n - 1) / 2 = n ^ 2 := by
-    rw [show n * (n + 1) = n * (n - 1) + n * 2 by ring, Int.add_mul_ediv_right _ _ two_ne_zero]
+    rw [mul_add_one_ediv_two]
     have := Int.ediv_mul_cancel (Int.even_mul_pred_self n).two_dvd
     linear_combination this
   rw [hc.pullback_zpow_id he, hsymm, ← zpow_add, hexp]
@@ -266,8 +267,7 @@ theorem pullback_zpow_id_eq_zpow (hc : CubeLaw c) (he : pullback η[G].left c = 
     (hanti : pullback ι[G].left c = c⁻¹) (n : ℤ) :
     pullback (𝟙 G ^ n).left c = c ^ n := by
   have hexp : n * (n + 1) / 2 - n * (n - 1) / 2 = n := by
-    rw [show n * (n + 1) = n * (n - 1) + n * 2 by ring, Int.add_mul_ediv_right _ _ two_ne_zero]
-    ring
+    rw [mul_add_one_ediv_two, add_sub_cancel_left]
   rw [hc.pullback_zpow_id he, hanti, inv_zpow', ← zpow_add, ← sub_eq_add_neg, hexp]
 
 end CubeLaw
