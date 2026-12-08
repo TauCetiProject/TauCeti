@@ -57,6 +57,8 @@ the gcd with the derivative as the number of distinct roots.
   are those of the factors together.
 * `Polynomial.aroots_prod_toFinset`: the distinct roots of a finite product of polynomials whose
   base changes to `E` are nonzero are those of the factors together.
+* `Polynomial.exists_mem_aroots_of_degree_pos`: a polynomial of positive degree has a root in
+  every algebraically closed field into which its coefficients embed.
 * `Polynomial.Separable.pairwiseDisjoint_rootSet`: the factors of a separable product have
   pairwise disjoint root sets.
 * `Polynomial.rootSet_divByMonic_X_sub_C`: if `f a = 0` and `f' a ≠ 0` in `E`, then the roots of
@@ -151,6 +153,15 @@ theorem aroots_prod_toFinset [DecidableEq E] {ι : Type*} (s : Finset ι)
     Finset.prod_ne_zero_iff.2 hf, ne_eq, not_false_eq_true, true_and, map_prod,
     Finset.prod_eq_zero_iff]
   exact ⟨fun ⟨k, hk, h⟩ ↦ ⟨k, hk, hf k hk, h⟩, fun ⟨k, hk, _, h⟩ ↦ ⟨k, hk, h⟩⟩
+
+/-- A polynomial of positive degree has a root in every algebraically closed field `Ω` into which
+its coefficient ring embeds. -/
+theorem exists_mem_aroots_of_degree_pos {Ω : Type*} [Field Ω] [IsAlgClosed Ω] [Algebra F Ω]
+    [FaithfulSMul F Ω] (hf : 0 < f.degree) : ∃ α : Ω, α ∈ f.aroots Ω := by
+  obtain ⟨α, hα⟩ := IsAlgClosed.exists_aeval_eq_zero Ω f hf.ne'
+  refine ⟨α, mem_aroots'.2 ⟨?_, hα⟩⟩
+  exact (Polynomial.map_ne_zero_iff (FaithfulSMul.algebraMap_injective F Ω)).2
+    (ne_zero_of_degree_gt hf)
 
 /-- The factors of a separable product have pairwise disjoint root sets: a common root of two
 factors would be a repeated root of the product. Together with `Polynomial.rootSet_prod`, the
