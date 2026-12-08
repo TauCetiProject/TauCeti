@@ -47,7 +47,8 @@ variable {R : Type u} {A : Type v} {B : Type w}
 private instance centerPreimageRing : Ring ((Subalgebra.center R B).comap π) :=
   inferInstanceAs (Ring ((Subring.center B).comap π.toRingHom))
 
-/-- Commuting specializations have an ambient divided commutator. -/
+/-- If every specialization-kernel element is a left multiple of `h`, the
+commutator of lifts with commuting specializations is a left multiple of `h`. -/
 theorem exists_mul_eq_commutator_of_commute_map (h : A)
     (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
     (x y : A) (hxy : Commute (π x) (π y)) :
@@ -253,12 +254,9 @@ private theorem centralBracketValue_swap (b c : Subalgebra.center R B) :
   rw [centralBracketValue_map π h hπ hcentral hregular hkernel,
     centralBracketValue_map π h hπ hcentral hregular hkernel]
   apply Subtype.ext
-  rw [show ((-((centerSpecialization π hπ)
-      ((centerPreimageDivided π h hπ hcentral hregular hkernel) y x)) :
-        Subalgebra.center R B) : B) =
-      -((centerSpecialization π hπ)
-        ((centerPreimageDivided π h hπ hcentral hregular hkernel) y x) : B) from
-    map_neg (Subalgebra.center R B).val _]
+  have hneg (z : Subalgebra.center R B) : ((-z : Subalgebra.center R B) : B) = -(z : B) := by
+    simpa only [Subalgebra.coe_val] using map_neg (Subalgebra.center R B).val z
+  rw [hneg]
   rw [(centerSpecialization_coe π hπ), (centerSpecialization_coe π hπ), (centerPreimageDivided_swap
     π h hπ hcentral hregular hkernel), map_neg]
 
@@ -382,6 +380,14 @@ noncomputable def centerDividedCommutator (h : A) (hπ : Function.Surjective π)
     (centralBracketValue_add_right π h hπ hcentral hregular hkernel)
     (centralBracketValue_smul_right π h hπ hcentral hregular hkernel)
 
+private theorem centerDividedCommutator_apply (h : A) (hπ : Function.Surjective π)
+    (hcentral : h ∈ Subalgebra.center R A) (hregular : IsLeftRegular h)
+    (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
+    (b c : Subalgebra.center R B) :
+    centerDividedCommutator π h hπ hcentral hregular hkernel b c =
+      centralBracketValue π h hπ hcentral hregular hkernel b c := by
+  simp only [centerDividedCommutator, LinearMap.mk₂_apply]
+
 private theorem centerDividedCommutator_specialize (h : A) (hπ : Function.Surjective π)
     (hcentral : h ∈ Subalgebra.center R A) (hregular : IsLeftRegular h)
     (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
@@ -389,9 +395,11 @@ private theorem centerDividedCommutator_specialize (h : A) (hπ : Function.Surje
     centerDividedCommutator π h hπ hcentral hregular hkernel
         (centerSpecialization π hπ x) (centerSpecialization π hπ y) =
       centerSpecialization π hπ (centerPreimageDivided π h hπ hcentral hregular hkernel x y) := by
+  simp only [centerDividedCommutator_apply]
   exact centralBracketValue_map π h hπ hcentral hregular hkernel x y
 
-/-- Any ambient equation dividing the commutator computes the specialized bracket. -/
+/-- If both lifts have central specializations and `h * q = x * y - y * x`,
+the bracket of their specializations has underlying value `π q`. -/
 theorem centerDividedCommutator_apply_of_commutator_eq (h : A) (hπ : Function.Surjective π)
     (hcentral : h ∈ Subalgebra.center R A)
     (hregular : IsLeftRegular h)
@@ -440,6 +448,7 @@ theorem centerDividedCommutator_self (h : A) (hπ : Function.Surjective π)
     (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
     (b : Subalgebra.center R B) : centerDividedCommutator π h hπ hcentral hregular hkernel b b =
       0 := by
+  simp only [centerDividedCommutator_apply]
   exact centralBracketValue_self π h hπ hcentral hregular hkernel
     (TauCeti.Algebra.dividedCommutator_self R ((Subalgebra.center R B).comap π)
       (centerParameter π h hπ hcentral) (centerParameter_leftRegular π h hπ hcentral hregular)
@@ -453,6 +462,7 @@ theorem centerDividedCommutator_swap (h : A) (hπ : Function.Surjective π)
     (b c : Subalgebra.center R B) :
     centerDividedCommutator π h hπ hcentral hregular hkernel b c =
       -centerDividedCommutator π h hπ hcentral hregular hkernel c b := by
+  simp only [centerDividedCommutator_apply]
   exact centralBracketValue_swap π h hπ hcentral hregular hkernel b c
 
 /-- The center bracket satisfies the Leibniz rule in its second input. -/
@@ -464,6 +474,7 @@ theorem centerDividedCommutator_mul_right (h : A) (hπ : Function.Surjective π)
     centerDividedCommutator π h hπ hcentral hregular hkernel b (c * d) =
       c * centerDividedCommutator π h hπ hcentral hregular hkernel b d +
         centerDividedCommutator π h hπ hcentral hregular hkernel b c * d := by
+  simp only [centerDividedCommutator_apply]
   apply centralBracketValue_mul_right π h hπ hcentral hregular hkernel
   intro x y z
   exact TauCeti.Algebra.dividedCommutator_mul_right R ((Subalgebra.center R B).comap π)
@@ -498,6 +509,7 @@ theorem centerDividedCommutator_jacobi (h : A) (hπ : Function.Surjective π)
         (centerDividedCommutator π h hπ hcentral hregular hkernel c d) b +
       centerDividedCommutator π h hπ hcentral hregular hkernel
         (centerDividedCommutator π h hπ hcentral hregular hkernel d b) c = 0 := by
+  simp only [centerDividedCommutator_apply]
   apply centralBracketValue_jacobi π h hπ hcentral hregular hkernel
   intro x y z
   exact TauCeti.Algebra.dividedCommutator_jacobi R ((Subalgebra.center R B).comap π)
@@ -515,6 +527,7 @@ theorem centerDividedCommutator_algebraMap_left (h : A) (hπ : Function.Surjecti
     (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
     (r : R) (b : Subalgebra.center R B) :
     centerDividedCommutator π h hπ hcentral hregular hkernel (algebraMap R _ r) b = 0 := by
+  simp only [centerDividedCommutator_apply]
   exact centralBracketValue_algebraMap_left π h hπ hcentral hregular hkernel
     (TauCeti.Algebra.dividedCommutator_algebraMap_left R ((Subalgebra.center R B).comap π)
       (centerParameter π h hπ hcentral) (centerParameter_leftRegular π h hπ hcentral hregular)
