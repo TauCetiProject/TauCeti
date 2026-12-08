@@ -49,7 +49,7 @@ strong `L¹` bound. Balls are taken in the sup distance, so that they are cubes.
 are carried to the Euclidean balls of a finite-dimensional inner product space, for operators whose
 kernel also satisfies the size estimate, in
 `TauCeti.MeasureTheory.Integral.CalderonZygmund.InnerProductSpace`
-(`ContinuousLinearMap.exists_eLpNorm_smul_sub_le_of_norm_sub_le_mul_rpow`).
+(`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`).
 
 ## The pointwise estimate
 
