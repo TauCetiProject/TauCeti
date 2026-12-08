@@ -46,7 +46,7 @@ multiplicative, is treated in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Reynold
   projection onto the fixed subcomodule is the Reynolds operator.
 * `TauCeti.Coalgebra.IsLinearlyReductive.ker_reynolds`: its kernel is the sum of the simple
   subcomodules that are not fixed.
-* `TauCeti.Coalgebra.IsLinearlyReductive.isCompl_fixedSubcomodule_sSup_isAtom` and
+* `TauCeti.Coalgebra.IsLinearlyReductive.isCompl_fixedSubcomodule_sSup_isAtom_not_le` and
   `TauCeti.Coalgebra.IsLinearlyReductive.reynolds_eq_projection`: the fixed subcomodule and the
   sum of the simple subcomodules that are not fixed are complementary, and the Reynolds operator
   is the projection onto the first along the second.
@@ -217,7 +217,7 @@ variable (M : Type w) [AddCommGroup M] [Module k M] [Comodule k H M]
 include hH in
 /-- Over a linearly reductive bialgebra, the invariants of a comodule and the sum of its simple
 subcomodules that are not fixed are complementary. -/
-theorem isCompl_fixedSubcomodule_sSup_isAtom :
+theorem isCompl_fixedSubcomodule_sSup_isAtom_not_le :
     IsCompl (fixedSubcomodule k H M).toSubmodule
       (sSup {S : Subcomodule k H M | IsAtom S ∧ ¬ S ≤ fixedSubcomodule k H M}).toSubmodule := by
   rw [← hH.ker_reynolds, Hom.ker_toSubmodule]
@@ -228,7 +228,7 @@ subcomodules that are not fixed. -/
 theorem reynolds_eq_projection :
     hH.reynolds M = Subcomodule.projection (fixedSubcomodule k H M)
       (sSup {S : Subcomodule k H M | IsAtom S ∧ ¬ S ≤ fixedSubcomodule k H M})
-      (hH.isCompl_fixedSubcomodule_sSup_isAtom M) :=
+      (hH.isCompl_fixedSubcomodule_sSup_isAtom_not_le M) :=
   (hH.eq_reynolds ⟨fun m ↦ Subcomodule.projection_apply_mem _ m,
     fun _ hm ↦ Subcomodule.projection_apply_of_mem_left _ hm⟩).symm
 
