@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
+import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
 # Distribution schemes and perfectly private secret sharing
@@ -144,16 +146,10 @@ theorem realizes_iff {𝒜 : Set (Finset P)} :
 
 /-! ### Random strings of positive probability -/
 
-/-- A set of random strings of positive probability contains a random string of positive
-probability. -/
-private theorem exists_mem_law_singleton_ne_zero {A : Set D.Rand} (hA : D.law A ≠ 0) :
-    ∃ r ∈ A, D.law {r} ≠ 0 := by
-  by_contra! h
-  exact hA ((measure_null_iff_singleton A.to_countable).2 h)
-
 /-- Some random string has positive probability. -/
 theorem exists_law_singleton_ne_zero (D : DistributionScheme P S) : ∃ r, D.law {r} ≠ 0 := by
-  obtain ⟨r, -, hr⟩ := exists_mem_law_singleton_ne_zero (D := D) (A := Set.univ) (by simp)
+  obtain ⟨r, -, hr⟩ := exists_mem_measure_singleton_ne_zero Set.countable_univ (μ := D.law)
+    (by simp)
   exact ⟨r, hr⟩
 
 /-! ### Correctness -/
@@ -231,7 +227,7 @@ theorem IsPrivateOn.exists_sharesOn_eq (hT : D.IsPrivateOn T) {s₁ : S} {r₁ :
   have hpos : D.law {r | D.sharesOn T s₂ r = D.sharesOn T s₁ r₁} ≠ 0 := by
     rw [← hT s₁ s₂]
     exact fun h0 => hr₁ (measure_mono_null (by simp) h0)
-  obtain ⟨r₂, hr₂eq, hr₂⟩ := exists_mem_law_singleton_ne_zero hpos
+  obtain ⟨r₂, hr₂eq, hr₂⟩ := exists_mem_measure_singleton_ne_zero (Set.toFinite _).countable hpos
   exact ⟨r₂, hr₂, hr₂eq⟩
 
 /-! ### Correct and private sets -/
@@ -354,6 +350,24 @@ private theorem measure_preimage_singleton_inter_sharesOn (hRv : HasLaw Rv D.law
     (Set.toFinite _).measurableSet, ← hRv.map_eq,
     Measure.map_apply₀ hRv.aemeasurable (Set.toFinite _).measurableSet.nullMeasurableSet]
 
+/-- If the secret is independent of the random string, privacy on `T` makes the probability that
+the shares of `T` are `v` equal to the probability that the shares of any fixed secret `s`
+are `v`. -/
+private theorem IsPrivateOn.measure_sharesOn_eq [Countable S] (hT : D.IsPrivateOn T)
+    (hSv : Measurable Sv) (hRv : HasLaw Rv D.law μ) (hind : IndepFun Sv Rv μ) (s : S)
+    (v : (i : T) → D.Share i) :
+    μ {ω | D.sharesOn T (Sv ω) (Rv ω) = v} = D.law {r | D.sharesOn T s r = v} := by
+  have : IsProbabilityMeasure μ := hRv.isProbabilityMeasure_iff.2 inferInstance
+  -- Split the event along the fibres `Sv ⁻¹' {s'}` of the secret, and use privacy on each.
+  calc μ {ω | D.sharesOn T (Sv ω) (Rv ω) = v}
+      = ∑' s', μ ({ω | D.sharesOn T (Sv ω) (Rv ω) = v} ∩ Sv ⁻¹' {s'}) :=
+        (tsum_measure_inter_preimage_singleton hSv _).symm
+    _ = ∑' s', μ (Sv ⁻¹' {s'}) * D.law {r | D.sharesOn T s r = v} := tsum_congr fun s' => by
+        rw [Set.inter_comm, measure_preimage_singleton_inter_sharesOn hRv hind, hT s' s]
+    _ = D.law {r | D.sharesOn T s r = v} := by
+        rw [ENNReal.tsum_mul_right, tsum_measure_preimage_singleton_eq_measure_univ hSv,
+          measure_univ, one_mul]
+
 variable [∀ i, MeasurableSpace (D.Share i)] [∀ i, MeasurableSingletonClass (D.Share i)]
 
 /-- The joint law of the secret and the shares of `T`, at a point, is the probability that the
@@ -365,7 +379,7 @@ private theorem map_prodMk_sharesOn_singleton (hX : AEMeasurable
       μ (Sv ⁻¹' {s} ∩ {ω | D.sharesOn T (Sv ω) (Rv ω) = v}) := by
   rw [Measure.map_apply₀ (hSv.aemeasurable.prodMk hX) (measurableSet_singleton _).nullMeasurableSet,
     ← Set.singleton_prod_singleton, Set.mk_preimage_prod]
-  rfl
+  simp only [Set.preimage, Set.mem_singleton_iff]
 
 /-- The product of the laws of the secret and of the shares of `T`, at a point, is the product of
 the probabilities that the secret and the shares take these values. -/
@@ -377,35 +391,7 @@ private theorem prod_map_sharesOn_singleton (hX : AEMeasurable
   rw [← Set.singleton_prod_singleton, Measure.prod_prod,
     Measure.map_apply hSv (measurableSet_singleton _),
     Measure.map_apply₀ hX (measurableSet_singleton _).nullMeasurableSet]
-  rfl
-
-/-- If the secret is independent of the random string, privacy on `T` makes the probability that
-the shares of `T` are `v` equal to the probability that the shares of any fixed secret `s`
-are `v`. -/
-private theorem IsPrivateOn.measure_sharesOn_eq [Countable S] (hT : D.IsPrivateOn T)
-    (hSv : Measurable Sv) (hRv : HasLaw Rv D.law μ) (hind : IndepFun Sv Rv μ)
-    (hX : AEMeasurable (fun ω => D.sharesOn T (Sv ω) (Rv ω)) μ) (s : S)
-    (v : (i : T) → D.Share i) :
-    μ {ω | D.sharesOn T (Sv ω) (Rv ω) = v} = D.law {r | D.sharesOn T s r = v} := by
-  have : IsProbabilityMeasure μ := hRv.isProbabilityMeasure_iff.2 inferInstance
-  have hSs : ∀ s', MeasurableSet (Sv ⁻¹' {s'}) := fun s' => hSv (measurableSet_singleton s')
-  have hdisj : Pairwise fun s₁ s₂ : S => Disjoint (Sv ⁻¹' {s₁}) (Sv ⁻¹' {s₂}) := fun s₁ s₂ hs =>
-    (Set.disjoint_singleton.2 hs).preimage Sv
-  -- Split the event along the fibres `Sv ⁻¹' {s'}` of the secret, and use privacy on each.
-  calc μ {ω | D.sharesOn T (Sv ω) (Rv ω) = v}
-      = ∑' s', μ (Sv ⁻¹' {s'} ∩ {ω | D.sharesOn T (Sv ω) (Rv ω) = v}) := by
-        have hX' : NullMeasurableSet {ω | D.sharesOn T (Sv ω) (Rv ω) = v} μ :=
-          hX.nullMeasurable (measurableSet_singleton v)
-        rw [← measure_iUnion₀ (fun s₁ s₂ hs => ((hdisj hs).mono Set.inter_subset_left
-            Set.inter_subset_left).aedisjoint) fun s' => (hSs s').nullMeasurableSet.inter hX',
-          ← Set.iUnion_inter, ← Set.preimage_iUnion, Set.iUnion_of_singleton]
-        simp
-    _ = ∑' s', μ (Sv ⁻¹' {s'}) * D.law {r | D.sharesOn T s r = v} := tsum_congr fun s' => by
-        rw [measure_preimage_singleton_inter_sharesOn hRv hind, hT s' s]
-    _ = D.law {r | D.sharesOn T s r = v} := by
-        rw [ENNReal.tsum_mul_right, ← measure_iUnion hdisj hSs, ← Set.preimage_iUnion,
-          Set.iUnion_of_singleton]
-        simp
+  simp only [Set.preimage, Set.mem_singleton_iff]
 
 /-- If the secret is independent of the random string, privacy on `T` makes the secret
 independent of the shares of `T`. -/
@@ -419,7 +405,7 @@ theorem IsPrivateOn.indepFun [Countable S] (hT : D.IsPrivateOn T) (hSv : Measura
   rw [indepFun_iff_map_prod_eq_prod_map_map hSv.aemeasurable hX, Measure.ext_iff_singleton]
   rintro ⟨s, v⟩
   rw [map_prodMk_sharesOn_singleton hX hSv, prod_map_sharesOn_singleton hX hSv,
-    measure_preimage_singleton_inter_sharesOn hRv hind, hT.measure_sharesOn_eq hSv hRv hind hX s]
+    measure_preimage_singleton_inter_sharesOn hRv hind, hT.measure_sharesOn_eq hSv hRv hind s]
 
 /-- If the secret is independent of the random string and takes every value with positive
 probability, independence of the secret and the shares of `T` makes the scheme private on `T`. -/
