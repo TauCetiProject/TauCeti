@@ -112,14 +112,20 @@ precomposed with the corresponding source projection, including all comparisons.
 theorem prod_comp_fst (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
     (F.prod G).comp (Bicategory.Prod.fst C E).toPseudofunctor =
       (Bicategory.Prod.fst B D).toPseudofunctor.comp F := by
+  -- The object and hom-functor data agree definitionally. Constructor congruence
+  -- isolates the two comparison fields; coherence proofs agree by proof irrelevance.
   change Pseudofunctor.mk _ _ _ _ _ _ _ _ = Pseudofunctor.mk _ _ _ _ _ _ _ _
   congr 1
   · funext a
     apply Iso.ext
+    -- At this hom-category, native composition and the strict projection's
+    -- identity comparison reduce to these components; map₂_id then cancels them.
     change (F.mapId a.1).hom ≫ 𝟙 _ = F.map₂ (𝟙 (𝟙 a.1)) ≫ (F.mapId a.1).hom
     simp
   · funext a b c f g
     apply Iso.ext
+    -- Native composition and projection comparisons have the displayed identity
+    -- components after fixing both product arrows in the same hom-category.
     change (F.mapComp f.1 g.1).hom ≫ 𝟙 _ =
       F.map₂ (𝟙 (f.1 ≫ g.1)) ≫ (F.mapComp f.1 g.1).hom
     simp
@@ -130,14 +136,20 @@ precomposed with the corresponding source projection, including all comparisons.
 theorem prod_comp_snd (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
     (F.prod G).comp (Bicategory.Prod.snd C E).toPseudofunctor =
       (Bicategory.Prod.snd B D).toPseudofunctor.comp G := by
+  -- The object and hom-functor data agree definitionally. Constructor congruence
+  -- isolates the two comparison fields; coherence proofs agree by proof irrelevance.
   change Pseudofunctor.mk _ _ _ _ _ _ _ _ = Pseudofunctor.mk _ _ _ _ _ _ _ _
   congr 1
   · funext a
     apply Iso.ext
+    -- At this hom-category, native composition and the strict projection's
+    -- identity comparison reduce to these components; map₂_id then cancels them.
     change (G.mapId a.2).hom ≫ 𝟙 _ = G.map₂ (𝟙 (𝟙 a.2)) ≫ (G.mapId a.2).hom
     simp
   · funext a b c f g
     apply Iso.ext
+    -- Native composition and projection comparisons have the displayed identity
+    -- components after fixing both product arrows in the same hom-category.
     change (G.mapComp f.2 g.2).hom ≫ 𝟙 _ =
       G.map₂ (𝟙 (f.2 ≫ g.2)) ≫ (G.mapComp f.2 g.2).hom
     simp
@@ -145,7 +157,7 @@ theorem prod_comp_snd (F : Pseudofunctor B C) (G : Pseudofunctor D E) :
 /-- Composition of product pseudofunctors is the product of the composites,
 including their identity and composition comparison isomorphisms. -/
 @[simp]
-theorem comp_prod {J : Type u₅} [Bicategory.{w₅, v₅} J]
+theorem prod_comp_prod {J : Type u₅} [Bicategory.{w₅, v₅} J]
     {K : Type u₆} [Bicategory.{w₆, v₆} K]
     (F : Pseudofunctor B C) (G : Pseudofunctor D E)
     (H : Pseudofunctor C J) (I : Pseudofunctor E K) :
