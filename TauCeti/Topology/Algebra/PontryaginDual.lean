@@ -257,7 +257,7 @@ private theorem continuous_quotientCharacterEquiv_symm_of_compactLifts
   intro χ
   apply ContinuousMap.tendsto_nhds_compactOpen.mpr
   intro K hK U hU hχ
-  simp only [ContinuousMonoidHom.coe_toContinuousMap] at hχ
+  -- The compact-open hypothesis already elaborates to evaluation of the lifted character.
   obtain ⟨L, hL, hcover⟩ := hcompact K hK
   let ψ := (quotientCharacterEquiv H).symm χ
   let M := L ∩ χ.val ⁻¹' (ψ '' K)
