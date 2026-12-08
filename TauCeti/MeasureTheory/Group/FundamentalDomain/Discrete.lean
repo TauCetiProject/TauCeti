@@ -22,6 +22,8 @@ measure `μ` that is finite on compact sets.
 
 * `Subgroup.exists_isFundamentalDomain_mul_left`: a measurable fundamental domain for the left
   action of a discrete subgroup, for every measure.
+* `Subgroup.hasFundamentalDomain_mul_left`: the same in the form of the class
+  `HasFundamentalDomain Λ T μ`.
 * `Subgroup.exists_isFundamentalDomain_measure_lt_top`: a measurable fundamental domain of finite
   measure when the quotient is compact and the invariant measure is finite on compact sets.
 
@@ -64,6 +66,13 @@ theorem exists_isFundamentalDomain_mul_left [MeasurableSpace T] [OpensMeasurable
   obtain ⟨D, hDm, -, hD⟩ :=
     exists_isFundamentalDomain_of_properlyDiscontinuousSMul (G := Λ) μ (by simp [hfree])
   exact ⟨D, hDm, hD⟩
+
+/-- A discrete subgroup `Λ` of a second countable locally compact Hausdorff group `T` has a
+fundamental domain for its left action on `T`, for every measure: the class
+`HasFundamentalDomain`, as `Subgroup.hasFundamentalDomain_op` gives it for the right action. -/
+theorem hasFundamentalDomain_mul_left [MeasurableSpace T] [OpensMeasurableSpace T]
+    (μ : Measure T) : HasFundamentalDomain Λ T μ :=
+  ⟨(Λ.exists_isFundamentalDomain_mul_left μ).imp fun _ ↦ And.right⟩
 
 variable [CompactSpace (MulAction.orbitRel.Quotient Λ T)]
 
