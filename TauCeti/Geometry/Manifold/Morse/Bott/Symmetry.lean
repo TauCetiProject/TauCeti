@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.TrajectorySpace
-import TauCeti.Geometry.Manifold.Flow.Related
+import TauCeti.Geometry.Manifold.Morse.Bott.Bundle.Transversality
 import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 
 /-!
@@ -16,10 +16,12 @@ Let `X` be a pseudo-gradient adapted to `f` in the Morse–Bott sense
 (`TauCeti.IsBottAdaptedPseudoGradient`) on a compact boundaryless manifold `M`, and let `C` and `D`
 be pieces of the critical set. A *symmetry* of `X` is a differentiable map `σ : M → M` with
 `dσ (X y) = X (σ y)`. It commutes with the flow of `X`, so it carries the backward and forward
-endpoints of an orbit to those of its image, and, when it maps `C` and `D` into themselves, it
-preserves `W^u(C) ∩ W^s(D)` and induces a continuous map `trajectoryMap` of the space `𝓜(C, D)`
-of unparametrized trajectories, compatible with the source and target maps. The declarations named
-in this docstring are in the namespace `TauCeti.IsBottAdaptedPseudoGradient`.
+endpoints of an orbit to those of its image (the case `Y = X`, `π = σ` of `apply_flow`,
+`apply_unstableEndpoint` and `apply_stableEndpoint` in `Bott/Bundle/Transversality`), and, when it
+maps `C` and `D` into themselves, it preserves `W^u(C) ∩ W^s(D)` and induces a continuous map
+`trajectoryMap` of the space `𝓜(C, D)` of unparametrized trajectories, compatible with the source
+and target maps. The declarations named in this docstring are in the namespace
+`TauCeti.IsBottAdaptedPseudoGradient`.
 
 If moreover `σ` preserves `f` and `C`, `D` are disjoint, then `σ` fixes the class of a trajectory
 only if it fixes the trajectory pointwise (`trajectoryMap_mk_eq_mk_iff`): a time translate `Φ_t y`
@@ -57,9 +59,8 @@ point. Consequently:
 
 ## Main results
 
-* `apply_flow_of_mfderiv_eq`: a symmetry commutes with the flow.
-* `apply_unstableEndpoint_of_mfderiv_eq`, `apply_stableEndpoint_of_mfderiv_eq`: it commutes with
-  the endpoint maps.
+* `mapsTo_biUnion_unstableSet`, `mapsTo_biUnion_stableSet`: a symmetry mapping `s` into `t` maps
+  the unstable and stable sets of `s` into those of `t`.
 * `trajectoryMap_mk_eq_mk_iff`: an `f`-invariant symmetry fixes the class of a trajectory exactly
   when it fixes the trajectory.
 * `eq_empty_of_isTotallyDisconnected` and its consequences listed above.
@@ -98,42 +99,19 @@ variable {σ : M → M} (hσ : MDifferentiable 𝓘(ℝ, E) 𝓘(ℝ, E) σ)
   (hσX : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ y (X y) = X (σ y))
 include hX hσ hσX
 
-/-- **A symmetry of the pseudo-gradient commutes with its flow**: if `dσ (X y) = X (σ y)` for every
-`y`, then `σ (Φ_t y) = Φ_t (σ y)`. -/
-theorem apply_flow_of_mfderiv_eq (t : ℝ) (y : M) : σ (hX.flow t y) = hX.flow t (σ y) := by
-  rw [hX.flow_apply, hX.flow_apply, ← flowOf_apply, ← flowOf_apply]
-  exact hσ.apply_flowOf (hX.contMDiff.of_le (by simp)) hσX
-    (hX.isCompleteVectorField.mem_flowDomain t y)
-
-/-- **A symmetry of the pseudo-gradient commutes with the backward endpoint map.** -/
-theorem apply_unstableEndpoint_of_mfderiv_eq (y : M) :
-    σ (hX.unstableEndpoint y) = hX.unstableEndpoint (σ y) := by
-  refine tendsto_nhds_unique ?_ (hX.tendsto_flow_unstableEndpoint (σ y))
-  refine ((hσ.continuous.tendsto _).comp (hX.tendsto_flow_unstableEndpoint y)).congr fun t ↦ ?_
-  rw [comp_apply, hX.apply_flow_of_mfderiv_eq hσ hσX]
-
-/-- **A symmetry of the pseudo-gradient commutes with the forward endpoint map.** -/
-theorem apply_stableEndpoint_of_mfderiv_eq (y : M) :
-    σ (hX.stableEndpoint y) = hX.stableEndpoint (σ y) := by
-  refine tendsto_nhds_unique ?_ (hX.tendsto_flow_stableEndpoint (σ y))
-  refine ((hσ.continuous.tendsto _).comp (hX.tendsto_flow_stableEndpoint y)).congr fun t ↦ ?_
-  rw [comp_apply, hX.apply_flow_of_mfderiv_eq hσ hσX]
-
 /-- A symmetry of the pseudo-gradient mapping `s` into `t` maps the unstable set of `s` into that
 of `t`. -/
 theorem mapsTo_biUnion_unstableSet (hst : MapsTo σ s t) :
-    MapsTo σ (⋃ p ∈ s, hX.flow.unstableSet p) (⋃ p ∈ t, hX.flow.unstableSet p) := fun y hy ↦ by
-  rw [hX.mem_biUnion_unstableSet_iff] at hy ⊢
-  rw [← hX.apply_unstableEndpoint_of_mfderiv_eq hσ hσX]
-  exact hst hy
+    MapsTo σ (⋃ p ∈ s, hX.flow.unstableSet p) (⋃ p ∈ t, hX.flow.unstableSet p) := by
+  rw [mapsTo_iff_subset_preimage, ← hX.biUnion_unstableSet_preimage hX hσ hσX]
+  exact biUnion_subset_biUnion_left hst
 
 /-- A symmetry of the pseudo-gradient mapping `s` into `t` maps the stable set of `s` into that of
 `t`. -/
 theorem mapsTo_biUnion_stableSet (hst : MapsTo σ s t) :
-    MapsTo σ (⋃ p ∈ s, hX.flow.stableSet p) (⋃ p ∈ t, hX.flow.stableSet p) := fun y hy ↦ by
-  rw [hX.mem_biUnion_stableSet_iff] at hy ⊢
-  rw [← hX.apply_stableEndpoint_of_mfderiv_eq hσ hσX]
-  exact hst hy
+    MapsTo σ (⋃ p ∈ s, hX.flow.stableSet p) (⋃ p ∈ t, hX.flow.stableSet p) := by
+  rw [mapsTo_iff_subset_preimage, ← hX.biUnion_stableSet_preimage hX hσ hσX]
+  exact biUnion_subset_biUnion_left hst
 
 variable (hσC : MapsTo σ C C) (hσD : MapsTo σ D D)
 
@@ -152,7 +130,7 @@ noncomputable def trajectoryMap :
       (hX.mapsTo_biUnion_stableSet hσ hσX hσD)) y.property⟩)
     fun x y hxy ↦ by
       obtain ⟨t, ht⟩ := (Flow.orbitRelOn_apply x y).1 hxy
-      exact (Flow.orbitRelOn_apply _ _).2 ⟨t, by rw [← hX.apply_flow_of_mfderiv_eq hσ hσX, ht]⟩
+      exact (Flow.orbitRelOn_apply _ _).2 ⟨t, by rw [← hX.apply_flow hX hσ hσX, ht]⟩
 
 /-- The symmetry sends the class of the trajectory through `y` to the class of the trajectory
 through `σ y`. -/
@@ -171,7 +149,7 @@ theorem trajectorySource_trajectoryMap (γ : Quotient (hX.flow.orbitRelOn
     hX.trajectorySource C D (hX.trajectoryMap hσ hσX hσC hσD γ) =
       σ (hX.trajectorySource C D γ) := by
   induction γ using Quotient.inductionOn with
-  | h y => simp [hX.apply_unstableEndpoint_of_mfderiv_eq hσ hσX]
+  | h y => simp [hX.apply_unstableEndpoint hX hσ hσX]
 
 /-- The target of the image of a trajectory under a symmetry is the image of its target. -/
 @[simp]
@@ -180,7 +158,7 @@ theorem trajectoryTarget_trajectoryMap (γ : Quotient (hX.flow.orbitRelOn
     hX.trajectoryTarget C D (hX.trajectoryMap hσ hσX hσC hσD γ) =
       σ (hX.trajectoryTarget C D γ) := by
   induction γ using Quotient.inductionOn with
-  | h y => simp [hX.apply_stableEndpoint_of_mfderiv_eq hσ hσX]
+  | h y => simp [hX.apply_stableEndpoint hX hσ hσX]
 
 /-- The map of trajectory spaces induced by a symmetry is continuous for the quotient
 topologies. -/
@@ -298,11 +276,13 @@ theorem setOf_apply_eq_trajectorySource_eq_empty (hGC : ∀ g : G, ∀ p ∈ C, 
   exact hx
 
 include hGd hGX hGf hfix hCD in
-/-- **The target map drops rank on a fibre product with a fixed input.** If the symmetries fix `C`
-and `D` pointwise, then for every map `ι : S → M` and every point `x` of the fibre product
-`{(a, γ) | ι a = source γ}`, the set of points of the fibre product with the same input point and
-the same target as `x` is not totally disconnected: it contains the orbit of `x`, a preconnected
-set with more than one point. -/
+/-- **The fibres of the target map on a fibre product with a fixed input are not totally
+disconnected.** If the symmetries fix `C` and `D` pointwise, then for every map `ι : S → M` and
+every point `x` of the fibre product `{(a, γ) | ι a = source γ}`, the set of points of the fibre
+product with the same input point and the same target as `x` is not totally disconnected: it
+contains the orbit of `x`, a preconnected set with more than one point. This is a topological form
+of the statement that the target map drops rank on this fibre product; no smooth structure is
+used. -/
 theorem not_isTotallyDisconnected_setOf_fst_eq_and_trajectoryTarget_eq
     (hGC : ∀ g : G, ∀ p ∈ C, g • p = p) (hGD : ∀ g : G, ∀ q ∈ D, g • q = q) {S : Type*}
     [TopologicalSpace S] (ι : S → M) {x : S × Quotient (hX.flow.orbitRelOn

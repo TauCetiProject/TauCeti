@@ -138,8 +138,11 @@ variable [CompactSpace B] [T2Space B] [CompactSpace Z] [T2Space Z]
 
 section Flow
 
-variable (hX : IsBottAdaptedPseudoGradient f X) (hY : IsBottAdaptedPseudoGradient (f ∘ π) Y)
-  (hπ : MDifferentiable 𝓘(ℝ, F) 𝓘(ℝ, E) π)
+/-! The lemmas of this section only use that `Y` is adapted to some function `g` on `Z`, not
+necessarily `f ∘ π`; for instance they apply to a symmetry `π : B → B` of `X` with `Y = X`. -/
+
+variable {g : Z → ℝ} (hX : IsBottAdaptedPseudoGradient f X)
+  (hY : IsBottAdaptedPseudoGradient g Y) (hπ : MDifferentiable 𝓘(ℝ, F) 𝓘(ℝ, E) π)
   (hYX : ∀ z, mfderiv 𝓘(ℝ, F) 𝓘(ℝ, E) π z (Y z) = X (π z))
 include hX hY hπ hYX
 
