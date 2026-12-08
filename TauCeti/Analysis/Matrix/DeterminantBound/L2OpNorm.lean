@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
 public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Matrix.ConditionNumber
 
 /-!
 # The determinant and the `ℓ²` operator norm
@@ -18,14 +19,12 @@ operator norm: by Hadamard's inequality it is at most the product of the Euclide
 rows, and each row has Euclidean norm at most the operator norm. In positive dimension, one
 operator-norm factor can be replaced by the least singular value. Hadamard's inequality also
 bounds the variation of the determinant and its squared norm. A positive lower bound on the
-determinant norm also gives an upper bound on the inverse operator norm, which is the reciprocal
-of the least singular value.
+determinant norm also gives an upper bound on the inverse operator norm, through its expression
+as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_minimalStretch`).
 
 ## Main results
 
 * `Matrix.norm_det_le_l2_opNorm_pow`: `‖det A‖ ≤ ‖A‖ ^ |n|` for the scoped `ℓ²` operator norm.
-* `Matrix.l2_opNorm_inv_eq_inv_minimalStretch`: the inverse norm is the reciprocal of the least
-  singular value.
 * `Matrix.l2_opNorm_inv_le_of_le_norm_det`: an inverse norm bound in terms of the determinant
   norm.
 * `Matrix.norm_det_sub_le_l2_opNorm` and `Matrix.abs_norm_det_sq_sub_le_l2_opNorm`: perturbation
@@ -78,35 +77,6 @@ theorem div_le_singularValues_card_sub_one_of_le_norm_det (A : Matrix n n 𝕜)
   · rw [div_le_iff₀ hR, mul_comm]
     exact hdet.trans ((A.norm_det_le_l2_opNorm_pow_mul_singularValues hn).trans
       (mul_le_mul_of_nonneg_right hnorm hs))
-
-/-- The Euclidean operator norm of the matrix inverse is the reciprocal of the minimal
-stretch, the least singular value. This also holds for singular matrices, whose nonsingular
-inverse is defined to be zero and whose minimal stretch is zero, and for empty matrices, where
-both sides are zero. -/
-theorem l2_opNorm_inv_eq_inv_minimalStretch (A : Matrix n n 𝕜) :
-    ‖A⁻¹‖ = A.toEuclideanLin.minimalStretch⁻¹ := by
-  rcases isEmpty_or_nonempty n with hn | hn
-  · rw [norm_of_subsingleton A⁻¹, A.toEuclideanLin.minimalStretch_of_subsingleton, _root_.inv_zero]
-  by_cases hdet : IsUnit A.det
-  · let e : EuclideanSpace 𝕜 n ≃ₗ[𝕜] EuclideanSpace 𝕜 n :=
-      LinearEquiv.ofLinearMap A.toEuclideanLin (A⁻¹).toEuclideanLin
-        (by rw [← toLpLin_mul_same 2, A.mul_nonsing_inv hdet, toLpLin_one])
-        (by rw [← toLpLin_mul_same 2, A.nonsing_inv_mul hdet, toLpLin_one])
-    have he : (e : EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 n) = A.toEuclideanLin := by
-      simp only [e, LinearEquiv.toLinearMap_ofLinearMap]
-    have hinv : LinearMap.toContinuousLinearMap (e.symm : EuclideanSpace 𝕜 n →ₗ[𝕜] _) =
-        toEuclideanCLM (n := n) (𝕜 := 𝕜) A⁻¹ := by
-      apply ContinuousLinearMap.coe_injective
-      rw [LinearMap.coe_toContinuousLinearMap, coe_toEuclideanCLM_eq_toEuclideanLin]
-      simp only [e, LinearEquiv.symm_ofLinearMap, LinearEquiv.toLinearMap_ofLinearMap]
-    have h := LinearMap.minimalStretch_mul_norm_symm e
-    rw [he, hinv, l2_opNorm_toEuclideanCLM] at h
-    exact eq_inv_of_mul_eq_one_right h
-  · have hinj : ¬Function.Injective A.toEuclideanLin := by
-      rw [injective_toEuclideanLin_iff, mulVec_injective_iff_isUnit, isUnit_iff_isUnit_det]
-      exact hdet
-    rw [A.nonsing_inv_apply_not_isUnit hdet, norm_zero,
-      A.toEuclideanLin.minimalStretch_eq_zero_of_not_injective hinj, _root_.inv_zero]
 
 /-- Given a positive lower bound `d` on the determinant norm, the inverse Euclidean operator
 norm is at most `‖A‖ ^ (card n - 1) / d`. -/
