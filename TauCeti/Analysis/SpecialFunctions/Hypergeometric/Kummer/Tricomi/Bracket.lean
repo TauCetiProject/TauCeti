@@ -47,6 +47,8 @@ second transformation `U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)` (DLMF 13.2
   `F(a - b + 1, 2 - b, w) = -e^{(b - 1) w} F(a, b, w)`.
 * `Complex.kummerUBracket_zero_left` — `F(0, b, w) = sin(πb) / π`, so that
   `(π / sin πb) F(0, b, w) = 1` for `b ∉ ℤ` (DLMF 13.6.3, `U(0, b, z) = 1`).
+* `Complex.kummerUBracket_add_one` — `F(a, a + 1, w) = -e^{-aw} sin(πa) / π`, so that
+  `(π / sin πb) F(a, b, w) = e^{-aw}` at `b = a + 1 ∉ ℤ` (DLMF 13.6.4, `U(a, a + 1, z) = z^{-a}`).
 
 ## References
 
@@ -215,5 +217,18 @@ theorem kummerUBracket_zero_left (b w : ℂ) : kummerUBracket 0 b w = sin (π * 
   have hM : regularizedHGFun {0} {b} (exp w) = (Gamma b)⁻¹ := by
     simp [regularizedHGFun_of_zero_mem]
   simp [kummerUBracket_def, hM, neg_add_eq_sub, div_eq_mul_inv, inv_Gamma_mul_inv_Gamma_one_sub]
+
+/-- At `b = a + 1`, Tricomi's bracket is `F(a, a + 1, w) = -e^{-aw} sin(πa) / π` for all complex
+`a` and `w`: its first term has the factor `1 / Γ(0) = 0`, and in the second `𝐌(0, 1 - a, ·)` is
+the constant `1 / Γ(1 - a)`. Since `sin π(a + 1) = -sin πa`, this is `U(a, a + 1, z) = z^{-a}`
+(DLMF 13.6.4). -/
+theorem kummerUBracket_add_one (a w : ℂ) :
+    kummerUBracket a (a + 1) w = -(exp (-(a * w)) * sin (π * a) / π) := by
+  have hM : regularizedHGFun {0} {1 - a} (exp w) = (Gamma (1 - a))⁻¹ := by
+    simp [regularizedHGFun_of_zero_mem]
+  rw [kummerUBracket_def, show a - (a + 1) + 1 = 0 by ring, show (2 : ℂ) - (a + 1) = 1 - a by ring,
+    show (1 : ℂ) - (a + 1) = -a by ring, Gamma_zero, div_zero, zero_sub, hM, neg_mul, mul_div_assoc,
+    mul_div_assoc, div_eq_mul_inv (Gamma (1 - a))⁻¹, mul_comm (Gamma (1 - a))⁻¹,
+    inv_Gamma_mul_inv_Gamma_one_sub]
 
 end Complex

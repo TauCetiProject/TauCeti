@@ -40,11 +40,14 @@ logarithmic plane given by `Complex.kummerULog`; it is entire in `(κ, μ, w)`, 
 * `Complex.whittakerWLog_log`, `Complex.whittakerW_exp`: the principal sheet of the logarithmic
   plane is the principal branch;
 * `Complex.kummerULog_eq_exp_mul_whittakerWLog`, `Complex.kummerU_eq_exp_mul_cpow_mul_whittakerW`:
-  the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`.
+  the inverse relation DLMF 13.14.5, `U(a, b, z) = e^{z/2} z^{−b/2} W_{b/2−a, b/2−½}(z)`;
+* `Complex.whittakerW_sub_half`, `Complex.whittakerW_half_sub` and their logarithmic-plane forms:
+  the elementary cases DLMF 13.18.2, `W_{κ,κ−½}(z) = W_{κ,½−κ}(z) = e^{−z/2} z^κ`.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §13.14, <https://dlmf.nist.gov/13.14>.
+* NIST Digital Library of Mathematical Functions, §13.14, <https://dlmf.nist.gov/13.14>, and
+  13.18.2, <https://dlmf.nist.gov/13.18.E2>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, §11.1.
 -/
 
@@ -161,5 +164,35 @@ theorem kummerU_eq_exp_mul_cpow_mul_whittakerW (a b : ℂ) {z : ℂ} (hz : z ≠
     cpow_def_of_ne_zero hz]
   congr 3
   ring
+
+/-! ### Elementary cases -/
+
+/-- **DLMF 13.18.2** on the logarithmic plane, `μ = κ − ½`: `W_{κ,κ−½}(e^w) = e^{−e^w/2} e^{κw}`.
+Here Tricomi's function is `U(0, 2κ, ·) = 1`. -/
+theorem whittakerWLog_sub_half (κ w : ℂ) :
+    whittakerWLog κ (κ - 1 / 2) w = cexp (-cexp w / 2) * cexp (κ * w) := by
+  rw [whittakerWLog_def, show 1 / 2 + (κ - 1 / 2) - κ = 0 by ring, kummerULog_zero_left, mul_one,
+    show 1 / 2 + (κ - 1 / 2) = κ by ring]
+
+/-- **DLMF 13.18.2** on the logarithmic plane, `μ = ½ − κ`: `W_{κ,½−κ}(e^w) = e^{−e^w/2} e^{κw}`.
+Here Tricomi's function is `U(a, a + 1, e^w) = e^{−aw}` with `a = 1 − 2κ`. -/
+theorem whittakerWLog_half_sub (κ w : ℂ) :
+    whittakerWLog κ (1 / 2 - κ) w = cexp (-cexp w / 2) * cexp (κ * w) := by
+  rw [whittakerWLog_def, show 1 / 2 + (1 / 2 - κ) - κ = 1 - 2 * κ by ring,
+    show 1 + 2 * (1 / 2 - κ) = 1 - 2 * κ + 1 by ring, kummerULog_add_one, mul_assoc,
+    ← Complex.exp_add]
+  congr 2
+  ring
+
+/-- **DLMF 13.18.2**, `μ = κ − ½`: `W_{κ,κ−½}(z) = e^{−z/2} z^κ`, for all `κ` and `z`. -/
+theorem whittakerW_sub_half (κ z : ℂ) : whittakerW κ (κ - 1 / 2) z = cexp (-z / 2) * z ^ κ := by
+  rw [whittakerW_def, show 1 / 2 + (κ - 1 / 2) - κ = 0 by ring, kummerU_zero_left, mul_one,
+    show 1 / 2 + (κ - 1 / 2) = κ by ring]
+
+/-- **DLMF 13.18.2**, `μ = ½ − κ`: `W_{κ,½−κ}(z) = e^{−z/2} z^κ`, for `z ≠ 0` and all `κ`. -/
+theorem whittakerW_half_sub (κ : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    whittakerW κ (1 / 2 - κ) z = cexp (-z / 2) * z ^ κ := by
+  rw [← whittakerWLog_log _ _ hz, whittakerWLog_half_sub, exp_log hz, cpow_def_of_ne_zero hz,
+    mul_comm (log z)]
 
 end Complex
