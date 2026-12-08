@@ -21,6 +21,11 @@ set is finite and `V` is a noetherian module over a commutative ring `A`, the ch
 space and `K`-invariants are noetherian (and hence finitely generated) over `A`. Over a field
 with finite-dimensional `V`, the dimension is at most the number of classes times `dim V`.
 
+More generally, `Representation.isNoetherian_of_forall_notMem_exists_mul_mem` shows that a module
+`M` embedded in the functions `G → V` that are coinduced, vanish on a set `D` and are right
+`K`-invariant is noetherian when every `g ∉ D` lies in one of finitely many double cosets
+`φ(H) * r i * K`.
+
 No topology, finiteness of stabilizers, or injectivity of `φ` is required. In particular the
 result applies before imposing smoothness on coinduced functions, and hence to spaces of smooth
 algebraic modular forms of character level.
@@ -33,6 +38,11 @@ algebraic modular forms of character level.
   `grh/src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean`
   (`New.finite_levelSpace_smoothFormRep`). The finiteness statement follows this source;
   the proof here uses Mathlib's coinduction and the existing character weight spaces.
+* `Representation.isNoetherian_of_forall_notMem_exists_mul_mem` generalizes the finiteness step
+  of `New.trace_eq_weighted_sum` in `src/Lib/Shimura/TraceFormula/DefiniteTrace.lean` of the
+  community Riemann hypothesis repository
+  (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`,
+  Apache 2.0, descending from grh-lean).
 -/
 
 public section
@@ -64,6 +74,39 @@ instance isNoetherian_invariants_coind (K : Subgroup G)
   infer_instance
 
 end Noetherian
+
+section Separating
+
+open Function LinearMap
+
+variable {A H G V M I : Type*} [CommRing A] [Group H] [Group G] [AddCommGroup V] [Module A V]
+  [AddCommMonoid M] [Module A M] {φ : H →* G} {ρ : Representation A H V} {K : Subgroup G}
+  {D : Set G}
+
+/-- Let `ι : M → (G → V)` be injective, with every `ι ψ` equivariant along `φ`, zero on `D` and
+right `K`-invariant, and let `V` be a noetherian `A`-module. If every `g ∉ D` lies in one of
+finitely many double cosets `φ(H) * r i * K`, then `M` is noetherian (hence finitely
+generated). -/
+theorem isNoetherian_of_forall_notMem_exists_mul_mem [Finite I] [IsNoetherian A V]
+    (ι : M →ₗ[A] G → V) (hι_injective : Injective ι)
+    (hι : ∀ ψ : M,
+      ι ψ ∈ coindV φ ρ ∧ (∀ g ∈ D, ι ψ g = 0) ∧ ∀ g, ∀ k ∈ K, ι ψ (g * k) = ι ψ g)
+    (r : I → G) (hr : ∀ g ∉ D, ∃ (i : I) (h : H), g⁻¹ * (φ h * r i) ∈ K) :
+    IsNoetherian A M := by
+  -- `ψ` is determined by its values at the points `r i`
+  refine isNoetherian_of_injective (LinearMap.pi fun i ↦ proj (r i) ∘ₗ ι)
+    fun ψ₁ ψ₂ hψ ↦ hι_injective (funext fun g ↦ ?_)
+  by_cases hg : g ∈ D
+  · rw [(hι ψ₁).2.1 g hg, (hι ψ₂).2.1 g hg]
+  obtain ⟨i, h, hk⟩ := hr g hg
+  -- with `k := g⁻¹ * (φ h * r i) ∈ K`, the value at `g = (φ h * r i) * k⁻¹` comes from `r i`
+  have h_eval (ψ : M) : ι ψ g = ρ h (ι ψ (r i)) := by
+    obtain ⟨equivariant, -, invariant⟩ := hι ψ
+    rw [← invariant g _ hk, mul_inv_cancel_left, equivariant]
+  have h_ri : ι ψ₁ (r i) = ι ψ₂ (r i) := by simpa using congrFun hψ i
+  rw [h_eval, h_eval, h_ri]
+
+end Separating
 
 section Dimension
 
