@@ -567,8 +567,9 @@ theorem Embedding.adjEigenvalues_le (f : H ↪g G) (i : Fin (Fintype.card W)) :
 /-- The largest adjacency eigenvalue of an induced subgraph is at most the largest adjacency
 eigenvalue of the ambient graph. -/
 theorem Embedding.largestEigenvalue_le [Nonempty V] [Nonempty W] (f : H ↪g G) :
-    H.largestEigenvalue ≤ G.largestEigenvalue :=
-  f.adjEigenvalues_le ⟨0, Fintype.card_pos⟩
+    H.largestEigenvalue ≤ G.largestEigenvalue := by
+  rw [H.largestEigenvalue_def, G.largestEigenvalue_def]
+  exact f.adjEigenvalues_le ⟨0, Fintype.card_pos⟩
 
 /-- The `i`-th largest adjacency eigenvalue of an induced subgraph is at least the eigenvalue
 of index `i + (|V| - |W|)` in the ambient graph's decreasing list. -/
