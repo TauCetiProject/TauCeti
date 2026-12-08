@@ -31,9 +31,9 @@ Consequently:
 * the first component of the inverse is the projection to `B`
   (`TopCat.fst_singularHomologyAddCircleProdEquiv_symm_apply`);
 * crossing with the circuit class, `c ↦ [ℝ / pℤ] × c`, is injective
-  (`TopCat.injective_singularHomologyCrossBilinear_fundamentalClass`);
+  (`TopCat.injective_singularHomologyCrossBilinear_addCircleFundamentalClass`);
 * its image consists of the classes whose projection to `B` vanishes
-  (`TopCat.mem_range_singularHomologyCrossBilinear_fundamentalClass_iff`).
+  (`TopCat.mem_range_singularHomologyCrossBilinear_addCircleFundamentalClass_iff`).
 
 For a mapping torus `B = Y_φ` and `n = 1`, the cross map `H₁(Y_φ; ℤ) → H₂((ℝ / pℤ) × Y_φ; ℤ)`,
 which sends the class of a closed orbit to the class of its orbit torus, is therefore injective,
@@ -68,10 +68,6 @@ private lemma bijective_coprod_singularHomologyMap_singularHomologyCrossBilinear
         (AddCircle.fundamentalClass p))) := by
   obtain ⟨e, he⟩ := AddCircle.exists_iso_sphere p
   let h : (sphere.{0} 1 × B) ≃ₜ (AddCircle p × B) := (homeoOfIso e).prodCongr (Homeomorph.refl B)
-  have hh : Function.Bijective (ContinuousMap.singularHomologyMap ℤ (1 + n) h.toContinuousMap) :=
-    Function.bijective_iff_has_inverse.2 ⟨ContinuousMap.singularHomologyMap ℤ (1 + n)
-      h.symm.toContinuousMap, h.singularHomologyMap_symm_apply_apply,
-        h.singularHomologyMap_apply_symm_apply⟩
   have hcomp : LinearMap.coprod
       (ContinuousMap.singularHomologyMap ℤ (1 + n)
         ((ContinuousMap.const B s₀).prodMk (ContinuousMap.id B)))
@@ -87,7 +83,10 @@ private lemma bijective_coprod_singularHomologyMap_singularHomologyCrossBilinear
       ext b
       · exact (ConcreteCategory.congr_hom e.inv_hom_id s₀).symm
       · rfl
-    · have he' : ContinuousMap.singularHomologyMap ℤ 1 e.hom.hom
+    · -- `he` is stated through the singular homology functor with coefficients `𝟙_ (ModuleCat ℤ)`,
+      -- which is `ModuleCat.of ℤ ℤ` by definition, so it is the statement for the induced map
+      -- (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`, proved by `rfl`)
+      have he' : ContinuousMap.singularHomologyMap ℤ 1 e.hom.hom
           (singularHomologyTopCatSphereGenerator ℤ 0) = AddCircle.fundamentalClass p := he
       have hnat := singularHomologyCrossBilinear_naturality ℤ e.hom (𝟙 (of B)) 1 n (1 + n) rfl
         (singularHomologyTopCatSphereGenerator ℤ 0) x
@@ -96,7 +95,8 @@ private lemma bijective_coprod_singularHomologyMap_singularHomologyCrossBilinear
         LinearMap.coprod_apply, map_zero, zero_add, singularHomologySphereProdMap_apply]
       exact hnat.symm
   rw [hcomp]
-  exact hh.comp (bijective_singularHomologySphereProdMap ℤ B _ n)
+  exact (h.toHomotopyEquiv.bijective_singularHomologyMap ℤ (1 + n)).comp
+    (bijective_singularHomologySphereProdMap ℤ B _ n)
 
 /-- **The Künneth splitting of `H_{1+n}((ℝ / pℤ) × B; ℤ)`**: for a point `s₀` of the circle, the
 map `(a, c) ↦ (s₀, ·)_* a + [ℝ / pℤ] × c` is an isomorphism
@@ -142,7 +142,7 @@ theorem fst_singularHomologyAddCircleProdEquiv_symm_apply (s₀ : AddCircle p) {
 /-- **Crossing with the circuit class is injective**: `c ↦ [ℝ / pℤ] × c` is an injective map
 `Hₙ(B; ℤ) → H_{1+n}((ℝ / pℤ) × B; ℤ)`, torsion classes included. For a mapping torus `B = Y_φ` and
 `n = 1` this is the injectivity of the cross map `H₁(Y_φ; ℤ) → H₂((ℝ / pℤ) × Y_φ; ℤ)`. -/
-theorem injective_singularHomologyCrossBilinear_fundamentalClass (n : ℕ) :
+theorem injective_singularHomologyCrossBilinear_addCircleFundamentalClass (n : ℕ) :
     Function.Injective (singularHomologyCrossBilinear ℤ (of (AddCircle p)) (of B) 1 n (1 + n) rfl
       (AddCircle.fundamentalClass p)) := by
   have key (c : ((singularChains ℤ).obj (of B)).homology n) :
@@ -158,7 +158,7 @@ variable {B} in
 /-- **The cross products with the circuit class are the classes killed by the projection**: a
 class of `H_{1+n}((ℝ / pℤ) × B; ℤ)` is `[ℝ / pℤ] × c` for some `c ∈ Hₙ(B; ℤ)` exactly when its image
 in `H_{1+n}(B; ℤ)` vanishes. -/
-theorem mem_range_singularHomologyCrossBilinear_fundamentalClass_iff {n : ℕ}
+theorem mem_range_singularHomologyCrossBilinear_addCircleFundamentalClass_iff {n : ℕ}
     (y : ((singularChains ℤ).obj (of (AddCircle p × B))).homology (1 + n)) :
     y ∈ LinearMap.range (singularHomologyCrossBilinear ℤ (of (AddCircle p)) (of B) 1 n (1 + n) rfl
         (AddCircle.fundamentalClass p)) ↔

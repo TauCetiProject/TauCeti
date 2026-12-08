@@ -342,9 +342,12 @@ theorem injective_singularHomologyCrossBilinear_singularHomologyTopCatSphereGene
       ((singularChains k).obj (sphere.{w} (d + 1))).homology (d + 1) ⊗[k]
         ((singularChains k).obj (of B)).homology n) =
       singularHomologyTopCatSphereGenerator k d ⊗ₜ[k] c' :=
-    (ModuleCat.mono_iff_injective _).1 inferInstance
-      ((ModuleCat.mono_iff_injective _).1 inferInstance
-        ((ModuleCat.mono_iff_injective _).1 inferInstance h))
+    -- peel off, from the outside in, the unitor map (an isomorphism), the Künneth map (an
+    -- isomorphism by flatness, `TopCat.isIso_singularHomologyKunneth_of_flat`) and the summand
+    -- inclusion `GradedObject.Monoidal.ιTensorObj` of a coproduct; each is mono, so injective
+    have hu := (ModuleCat.mono_iff_injective _).1 inferInstance h
+    have hK := (ModuleCat.mono_iff_injective _).1 inferInstance hu
+    (ModuleCat.mono_iff_injective _).1 inferInstance hK
   have key : ∀ x : ((singularChains k).obj (of B)).homology n,
       TensorProduct.lid k _ (TensorProduct.map f LinearMap.id
         ((singularHomologyTopCatSphereGenerator k d :
@@ -370,6 +373,8 @@ private lemma singularHomologyCrossBilinear_mem_range_singularHomologySphereProd
     -- through the projection to `B` followed by the slice at `x₀`
     obtain rfl : q = d + 1 + n := by omega
     let c : sphere.{w} (d + 1) ⟶ sphere.{w} (d + 1) := ofHom (ContinuousMap.const _ x₀)
+    -- the functor statement with coefficients `ModuleCat.of k k` is by definition the statement
+    -- for the induced map (`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`)
     have hc : ContinuousMap.singularHomologyMap k 0 c.hom a = a :=
       congrArg (fun φ ↦ φ.hom a) (singularHomology₀_map_eq_id_of_pathConnectedSpace
         (C := ModuleCat.{w} k) (ModuleCat.of k k) c)
