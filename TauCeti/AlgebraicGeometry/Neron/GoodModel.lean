@@ -11,13 +11,14 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 /-!
 # Good reduction of abelian varieties
 
-Let `R` be a commutative ring with an algebra structure over a field `K`; in the arithmetic
-application `R` is a discrete valuation ring with fraction field `K`, or the local ring of a
-Dedekind scheme at a closed point. An abelian variety `A` over `K` has **good reduction** over `R`
+Let `K` be a field that is an algebra over a commutative ring `R`; in the arithmetic application
+`R` is a discrete valuation ring with fraction field `K`, or the local ring of a Dedekind scheme at
+a closed point. An abelian variety `A` over `K` has **good reduction** over `R`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.HasGoodModel`) when it extends to an abelian scheme
 over `Spec R`: there is an abelian scheme `𝒜` over `Spec R`, that is, a group scheme whose structure
 morphism is proper and smooth with geometrically connected fibres, together with an isomorphism
-over `Spec K` between the generic fibre `𝒜 ×_{Spec R} Spec K` and `A`.
+over `Spec K` between the base change `𝒜 ×_{Spec R} Spec K` and `A`. When `R` is a domain with
+fraction field `K`, this base change is the generic fibre of `𝒜`.
 
 Over a discrete valuation ring such an abelian scheme is the Néron model of `A`
 (Bosch–Lütkebohmert–Raynaud, §1.2, Proposition 8), so this is the predicate that separates good
@@ -38,8 +39,8 @@ abelian scheme, the projective model of the equation over `Spec R`
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.AbelianVariety.hasGoodModel_iff`: unbundled form of the predicate, as
-  a smooth proper group object of `Over (Spec R)` with geometrically connected fibres whose generic
-  fibre is isomorphic to `A`.
+  a smooth proper group object of `Over (Spec R)` with geometrically connected fibres whose base
+  change to `Spec K` is isomorphic to `A`.
 * `TauCeti.AlgebraicGeometry.AbelianVariety.HasGoodModel.of_iso` and
   `TauCeti.AlgebraicGeometry.AbelianVariety.hasGoodModel_congr`: the predicate is invariant under
   isomorphisms of the underlying schemes over `Spec K`, in particular under isomorphisms of abelian
@@ -65,15 +66,16 @@ variable {K : Type u} [Field K] (R : Type u) [CommRing R] [Algebra R K]
 
 /-- **Good reduction of an abelian variety.** An abelian variety `A` over a field `K` has good
 reduction over a ring `R` with `Algebra R K` when it extends to an abelian scheme over `Spec R`:
-there is an abelian scheme `𝒜` over `Spec R` whose generic fibre, the pullback of `𝒜` along
-`Spec K ⟶ Spec R`, is isomorphic over `Spec K` to `A`. -/
+there is an abelian scheme `𝒜` over `Spec R` whose base change to `Spec K`, the pullback of `𝒜`
+along `Spec K ⟶ Spec R`, is isomorphic over `Spec K` to `A`. When `R` is a domain with fraction
+field `K`, this base change is the generic fibre of `𝒜`. -/
 def HasGoodModel (A : AbelianVariety K) : Prop :=
   ∃ 𝒜 : AbelianScheme (Spec (.of R)),
     Nonempty ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).obj 𝒜.toOver ≅
       A.toOver)
 
-/-- The defining property of good reduction: an abelian scheme over `Spec R` with a marked generic
-fibre. -/
+/-- The defining property of good reduction: an abelian scheme over `Spec R` whose base change to
+`Spec K` is isomorphic to `A`. -/
 theorem hasGoodModel_def (A : AbelianVariety K) :
     A.HasGoodModel R ↔ ∃ 𝒜 : AbelianScheme (Spec (.of R)),
       Nonempty ((Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).obj 𝒜.toOver ≅
@@ -83,7 +85,7 @@ theorem hasGoodModel_def (A : AbelianVariety K) :
 /-- **Unbundled form of good reduction.** An abelian variety `A` over `K` has good reduction over
 `R` exactly when there is an object `X` of `Over (Spec R)` whose structure morphism is smooth,
 proper and has geometrically connected fibres, which carries a group-object structure, and whose
-generic fibre is isomorphic to `A` over `Spec K`. -/
+base change to `Spec K` is isomorphic to `A` over `Spec K`. -/
 theorem hasGoodModel_iff (A : AbelianVariety K) :
     A.HasGoodModel R ↔ ∃ X : Over (Spec (.of R)),
       Smooth X.hom ∧ IsProper X.hom ∧ GeometricallyConnected X.hom ∧ Nonempty (GrpObj X) ∧

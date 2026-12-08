@@ -66,12 +66,11 @@ open CategoryTheory TauCeti.AlgebraicGeometry
 
 universe u
 
-/-- **An elliptic curve over a ring extends its generic fibre.** Let `W` be an elliptic Weierstrass
-curve over a commutative ring `R` and `K` a field with `Algebra R K`. The elliptic curve
-`W.map (algebraMap R K)` over `K` has good reduction over `R`: the abelian scheme
-`W.toAbelianScheme` over `Spec R` has generic fibre the projective model of
-`W.map (algebraMap R K)`, through the base change isomorphism `toAbelianSchemeBaseChangeIso`, which
-respects the group laws. -/
+/-- **An elliptic curve over a ring gives good reduction of its extension to a field.** Let `W` be
+an elliptic Weierstrass curve over a commutative ring `R` and `K` a field with `Algebra R K`. The
+elliptic curve `W.map (algebraMap R K)` over `K` has good reduction over `R`: the base change of
+the abelian scheme `W.toAbelianScheme` to `Spec K` is isomorphic over `Spec K` to the projective
+model of `W.map (algebraMap R K)`. -/
 theorem hasGoodModel_toAbelianVariety_map {R : Type u} [CommRing R] {K : Type u} [Field K]
     [Algebra R K] (W : WeierstrassCurve R) [W.IsElliptic] :
     (W.map (algebraMap R K)).toAbelianVariety.HasGoodModel R :=
@@ -96,8 +95,7 @@ theorem hasGoodModel_toAbelianVariety (R : Type u) [CommRing R] [IsDomain R]
 
 /-- **Good reduction in the sense of abelian schemes does not depend on the equation.** For an
 admissible change of variables `C` over `K`, the elliptic curves of `C • W` and of `W` have good
-reduction over `R` simultaneously: the change of variables identifies their projective models
-over `Spec K` (`projModelVariableChangeIso`). -/
+reduction over `R` simultaneously. -/
 theorem variableChange_hasGoodModel_toAbelianVariety_iff {R : Type u} [CommRing R] {K : Type u}
     [Field K] [Algebra R K] (W : WeierstrassCurve K) [W.IsElliptic] (C : VariableChange K) :
     (C • W).toAbelianVariety.HasGoodModel R ↔ W.toAbelianVariety.HasGoodModel R := by

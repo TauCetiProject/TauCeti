@@ -22,6 +22,8 @@ therefore an abelian scheme over `Spec R`, `W.toAbelianScheme`, whose zero secti
 
 Extending the coefficients of `W` along a ring homomorphism `f : R →+* R'` corresponds to base
 change of this abelian scheme along `Spec f` (`WeierstrassCurve.toAbelianSchemeBaseChangeIso`).
+Over a field, the abelian scheme of `W` is the abelian variety `W.toAbelianVariety`
+(`WeierstrassCurve.toAbelianSchemeIsoOfAbelianVariety`).
 
 In particular, an elliptic Weierstrass curve over the fraction field `K` of a ring `R` whose
 equation has coefficients in `R` and discriminant a unit of `R` extends to an abelian scheme over
@@ -34,6 +36,9 @@ equation has coefficients in `R` and discriminant a unit of `R` extends to an ab
 * `WeierstrassCurve.toAbelianSchemeBaseChangeIso W f`: the isomorphism of abelian schemes over
   `Spec R'` between `(W.map f).toAbelianScheme` and the base change of `W.toAbelianScheme` along
   `Spec f`.
+* `WeierstrassCurve.toAbelianSchemeIsoOfAbelianVariety V`: over a field `K`, the isomorphism of
+  abelian schemes over `Spec K` between `V.toAbelianScheme` and the abelian scheme of the abelian
+  variety `V.toAbelianVariety`.
 
 ## Main results
 
@@ -106,44 +111,61 @@ base change of the abelian scheme of `W` along `Spec f`. Its underlying isomorph
 is the base change isomorphism `projModelOverBaseChangeIso` of projective models
 (`WeierstrassCurve.toOverHom_toAbelianSchemeBaseChangeIso_hom`). -/
 noncomputable def toAbelianSchemeBaseChangeIso :
-    (W.map f).toAbelianScheme ≅ W.toAbelianScheme.baseChange (Spec.map (CommRingCat.ofHom f)) where
-  hom := AbelianScheme.homMk (W.projModelOverBaseChangeIso f).hom
-    (W.isMonHom_projModelOverBaseChangeIso_hom f).one_hom
-    (W.isMonHom_projModelOverBaseChangeIso_hom f).mul_hom
-  -- The group laws `homMk` expects are those of the abelian schemes, which agree with the ones in
-  -- the `IsMonHom` instances only after unfolding, so the instances are passed as terms.
-  inv := AbelianScheme.homMk (W.projModelOverBaseChangeIso f).inv
-    (inferInstance : IsMonHom (W.projModelOverBaseChangeIso f).inv).one_hom
-    (inferInstance : IsMonHom (W.projModelOverBaseChangeIso f).inv).mul_hom
-  hom_inv_id := AbelianScheme.toOverHom_injective <| (AbelianScheme.toOverHom_comp _ _).trans <|
-    (congrArg₂ (· ≫ ·) (AbelianScheme.toOverHom_homMk _ _ _)
-      (AbelianScheme.toOverHom_homMk _ _ _)).trans <|
-        (W.projModelOverBaseChangeIso f).hom_inv_id.trans
-          (AbelianScheme.toOverHom_id (W.map f).toAbelianScheme).symm
-  inv_hom_id := AbelianScheme.toOverHom_injective <| (AbelianScheme.toOverHom_comp _ _).trans <|
-    (congrArg₂ (· ≫ ·) (AbelianScheme.toOverHom_homMk _ _ _)
-      (AbelianScheme.toOverHom_homMk _ _ _)).trans <|
-        (W.projModelOverBaseChangeIso f).inv_hom_id.trans
-          (AbelianScheme.toOverHom_id (W.toAbelianScheme.baseChange _)).symm
+    (W.map f).toAbelianScheme ≅ W.toAbelianScheme.baseChange (Spec.map (CommRingCat.ofHom f)) :=
+  -- The group laws `isoMk` expects are those of the abelian schemes, which agree with the ones in
+  -- the `IsMonHom` instance only after unfolding, so the instance is passed as a term.
+  @AbelianScheme.isoMk _ _ _ (W.projModelOverBaseChangeIso f)
+    (W.isMonHom_projModelOverBaseChangeIso_hom f)
 
 /-- The isomorphism over `Spec R'` underlying `toAbelianSchemeBaseChangeIso` is the base change
 isomorphism `projModelOverBaseChangeIso` of projective models. -/
 @[simp]
 theorem toOverHom_toAbelianSchemeBaseChangeIso_hom :
     AbelianScheme.toOverHom (W.toAbelianSchemeBaseChangeIso f).hom =
-      (W.projModelOverBaseChangeIso f).hom := by
-  rw [toAbelianSchemeBaseChangeIso]
-  exact AbelianScheme.toOverHom_homMk _ _ _
+      (W.projModelOverBaseChangeIso f).hom :=
+  @AbelianScheme.toOverHom_isoMk_hom _ _ _ _ (W.isMonHom_projModelOverBaseChangeIso_hom f)
 
 /-- The inverse of `toAbelianSchemeBaseChangeIso` is, over `Spec R'`, the inverse of the base
 change isomorphism `projModelOverBaseChangeIso` of projective models. -/
 @[simp]
 theorem toOverHom_toAbelianSchemeBaseChangeIso_inv :
     AbelianScheme.toOverHom (W.toAbelianSchemeBaseChangeIso f).inv =
-      (W.projModelOverBaseChangeIso f).inv := by
-  rw [toAbelianSchemeBaseChangeIso]
-  exact AbelianScheme.toOverHom_homMk _ _ _
+      (W.projModelOverBaseChangeIso f).inv :=
+  @AbelianScheme.toOverHom_isoMk_inv _ _ _ _ (W.isMonHom_projModelOverBaseChangeIso_hom f)
 
 end BaseChange
+
+section Field
+
+variable {K : Type u} [Field K] (V : WeierstrassCurve K) [V.IsElliptic]
+
+/-- **Over a field, the abelian scheme of an elliptic curve is its abelian variety.** For an
+elliptic Weierstrass curve `V` over a field `K`, the abelian scheme `V.toAbelianScheme` over
+`Spec K` is isomorphic to the abelian scheme of the abelian variety `V.toAbelianVariety`. Its
+underlying isomorphism over `Spec K` is the identity of the projective model of `V`
+(`WeierstrassCurve.toOverHom_toAbelianSchemeIsoOfAbelianVariety_hom`). -/
+noncomputable def toAbelianSchemeIsoOfAbelianVariety :
+    V.toAbelianScheme ≅ AbelianScheme.ofAbelianVariety V.toAbelianVariety :=
+  -- As for `toAbelianSchemeBaseChangeIso`, the `IsMonHom` instance is passed as a term.
+  @AbelianScheme.isoMk _ _ _ (eqToIso V.toAbelianVariety_toOver.symm)
+    V.isMonHom_eqToHom_toAbelianVariety_toOver_symm
+
+/-- The isomorphism over `Spec K` underlying `toAbelianSchemeIsoOfAbelianVariety` is the transport
+isomorphism of `toAbelianVariety_toOver`. -/
+@[simp]
+theorem toOverHom_toAbelianSchemeIsoOfAbelianVariety_hom :
+    AbelianScheme.toOverHom V.toAbelianSchemeIsoOfAbelianVariety.hom =
+      eqToHom V.toAbelianVariety_toOver.symm :=
+  @AbelianScheme.toOverHom_isoMk_hom _ _ _ _ V.isMonHom_eqToHom_toAbelianVariety_toOver_symm
+
+/-- The inverse of `toAbelianSchemeIsoOfAbelianVariety` is, over `Spec K`, the transport
+isomorphism of `toAbelianVariety_toOver`. -/
+@[simp]
+theorem toOverHom_toAbelianSchemeIsoOfAbelianVariety_inv :
+    AbelianScheme.toOverHom V.toAbelianSchemeIsoOfAbelianVariety.inv =
+      eqToHom V.toAbelianVariety_toOver :=
+  @AbelianScheme.toOverHom_isoMk_inv _ _ _ _ V.isMonHom_eqToHom_toAbelianVariety_toOver_symm
+
+end Field
 
 end WeierstrassCurve
