@@ -448,7 +448,8 @@ lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h 
   rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
   rw [Rep.indFunctorSubgroupOfCompEqIso_hom_app_hom_apply_mk]
   rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
-  simp only [Rep.indFunctor_obj, Rep.indMap_subgroupOfEquivOfLe_hom_apply_mk_one]
+  simp only [Rep.indFunctor_obj]
+  exact Rep.indMap_subgroupOfEquivOfLe_hom_apply_mk_one.{u, v, z} h A ((t : G) * g) a
 
 /-- The inverse of induction in stages through `S ≤ T ≤ G` inserts the identity as the inner
 group coordinate. -/
