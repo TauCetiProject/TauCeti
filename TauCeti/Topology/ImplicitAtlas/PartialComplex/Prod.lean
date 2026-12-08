@@ -29,11 +29,9 @@ support `Z_(K₁ × K₂)` to `Z_(K₁) × Z_(K₂)`, so its inverse is a map of
 `(D¹ × D², (D¹ ∖ Z_(K₁)) × D² ∪ D¹ × (D² ∖ Z_(K₂))) ⟶ (D, D ∖ Z_(K₁ × K₂))`
 
 (`TauCeti.ImplicitAtlas.Core.deformationPairProd`). Splitting an element of `Γ_B` into its two
-parts is an isomorphism `Γ_B ≃ Γ₁_(B₁) × Γ₂_(B₂)` (`MulEquiv.piFinsetSum`), whose two components
-are the projections `TauCeti.ImplicitAtlas.isotropyProdFst` and
-`TauCeti.ImplicitAtlas.isotropyProdSnd`, and the map of pairs intertwines the action of `g ∈ Γ_B`
-on `D` with the product of the actions of its two parts on `D¹` and `D²`
-(`TauCeti.ImplicitAtlas.Core.deformationPairProd_smul`).
+parts is an isomorphism `Γ_B ≃ Γ₁_(B₁) × Γ₂_(B₂)` (`MulEquiv.piFinsetSum`), and the map of pairs
+intertwines the action of `g ∈ Γ_B` on `D` with the product of the actions of its two parts on `D¹`
+and `D²` (`TauCeti.ImplicitAtlas.Core.deformationPairProd_smul`).
 
 So for actions `L₁`, `L₂` and `L` of `Γ₁_(B₁)`, `Γ₂_(B₂)` and `Γ_B` on coefficient objects, and a
 coefficient map `c : L₁ ⊗ L₂ ⟶ L` equivariant along the two projections, the shuffle map of the
@@ -50,8 +48,6 @@ before they are placed in cochain degrees.
 
 ## Main definitions
 
-* `TauCeti.ImplicitAtlas.isotropyProdFst`, `TauCeti.ImplicitAtlas.isotropyProdSnd`: the
-  projections `Γ_B → Γ₁_(B₁)` and `Γ_B → Γ₂_(B₂)`.
 * `TauCeti.ImplicitAtlas.Core.deformationPairProd`: the identification of the product of the
   deformation pairs of the factors with the deformation pair of the product atlas.
 * `TauCeti.ImplicitAtlas.Core.deformationInvariantShuffle`: the shuffle product of the invariant
@@ -81,49 +77,6 @@ open Finset (toLeft_subset_toLeft toRight_subset_toRight)
 universe u v
 
 namespace TauCeti.ImplicitAtlas
-
-section Isotropy
-
-variable {A₁ A₂ : Type*} (Γ₁ : A₁ → Type v) (Γ₂ : A₂ → Type v) [∀ a, Group (Γ₁ a)]
-  [∀ b, Group (Γ₂ b)] (B : Finset (A₁ ⊕ A₂))
-
-/-- The left part `Γ_B → Γ₁_(B₁)` of an element of the isotropy group of a finite set `B` of charts
-of a product atlas, through the splitting `Γ_B ≃ Γ₁_(B₁) × Γ₂_(B₂)` (`Equiv.piFinsetSum`). -/
-def isotropyProdFst :
-    ((α : B) → Sum.elim Γ₁ Γ₂ α) →* ((a : B.toLeft) → Γ₁ a) where
-  toFun g := ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).1
-  map_one' := (rfl)
-  map_mul' _ _ := (rfl)
-
-/-- The right part `Γ_B → Γ₂_(B₂)` of an element of the isotropy group of a finite set `B` of
-charts of a product atlas, through the splitting `Γ_B ≃ Γ₁_(B₁) × Γ₂_(B₂)`
-(`Equiv.piFinsetSum`). -/
-def isotropyProdSnd :
-    ((α : B) → Sum.elim Γ₁ Γ₂ α) →* ((b : B.toRight) → Γ₂ b) where
-  toFun g := ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).2
-  map_one' := (rfl)
-  map_mul' _ _ := (rfl)
-
-variable {Γ₁ Γ₂ B}
-
-@[simp]
-theorem isotropyProdFst_apply (g : (α : B) → Sum.elim Γ₁ Γ₂ α) :
-    isotropyProdFst Γ₁ Γ₂ B g = ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).1 :=
-  (rfl)
-
-@[simp]
-theorem isotropyProdSnd_apply (g : (α : B) → Sum.elim Γ₁ Γ₂ α) :
-    isotropyProdSnd Γ₁ Γ₂ B g = ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).2 :=
-  (rfl)
-
-/-- An element of `Γ_B` is glued from its left and right parts. -/
-theorem piFinsetSum_symm_isotropyProdFst_isotropyProdSnd (g : (α : B) → Sum.elim Γ₁ Γ₂ α) :
-    (Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight).symm
-      (isotropyProdFst Γ₁ Γ₂ B g, isotropyProdSnd Γ₁ Γ₂ B g) = g := by
-  rw [isotropyProdFst_apply, isotropyProdSnd_apply]
-  exact (Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight).symm_apply_apply g
-
-end Isotropy
 
 namespace Core
 
@@ -182,28 +135,40 @@ theorem deformationPairProd_fst_apply
       (𝒜₁.deformationSpaceProdHomeomorph 𝒜₂ I hJB).symm p :=
   TopPair.ofSubsetMap_fst_apply _ _ p
 
-/-- **The identification of the deformation pairs is equivariant**: an element `g ∈ Γ_B` acts on
-the deformation space `D_(I,J,B)` of the product atlas as its left part `g₁ ∈ Γ₁_(B₁)` and its right
-part `g₂ ∈ Γ₂_(B₂)` act on the product of the deformation spaces of the factors
-(`TauCeti.ImplicitAtlas.Core.deformationSpaceProdHomeomorph_deformationAction`). -/
-theorem deformationPairProd_smul (g : (α : B) → Sum.elim Γ₁ Γ₂ α)
+/-- **The identification of the deformation pairs is equivariant**: elements `g₁ ∈ Γ₁_(B₁)` and
+`g₂ ∈ Γ₂_(B₂)` act on the product of the deformation spaces of the factors as the element of `Γ_B`
+glued from them (`MulEquiv.piFinsetSum`) acts on the deformation space `D_(I,J,B)` of the product
+atlas (`TauCeti.ImplicitAtlas.Core.deformationSpaceProdHomeomorph_deformationAction`). -/
+theorem deformationPairProd_smul (g₁ : (a : B.toLeft) → Γ₁ a) (g₂ : (b : B.toRight) → Γ₂ b)
     (x : 𝒜₁.deformationSpace I.toLeft (toLeft_subset_toLeft hJB))
     (y : 𝒜₂.deformationSpace I.toRight (toRight_subset_toRight hJB)) :
-    TopPair.Hom.fst (𝒜₁.deformationPairProd 𝒜₂ I hJB K₁ K₂)
-        (isotropyProdFst Γ₁ Γ₂ B g • x, isotropyProdSnd Γ₁ Γ₂ B g • y) =
+    TopPair.Hom.fst (𝒜₁.deformationPairProd 𝒜₂ I hJB K₁ K₂) (g₁ • x, g₂ • y) =
       TopPair.Hom.fst (((𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂)).map
-          (X := SingleObj.star _) (Y := SingleObj.star _) g)
+          (X := SingleObj.star _) (Y := SingleObj.star _)
+          ((MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight).symm (g₁, g₂)))
         (TopPair.Hom.fst (𝒜₁.deformationPairProd 𝒜₂ I hJB K₁ K₂) (x, y)) := by
   -- The elements `(g₁ • x, g₂ • y)` and `(x, y)` of `D¹ × D²` are points of the product of the
   -- underlying spaces of the pairs, so the maps are applied by `Eq.trans` rather than `rw`.
   refine (deformationPairProd_fst_apply 𝒜₁ 𝒜₂ I hJB K₁ K₂ _).trans (Eq.trans ?_
     ((congrArg _ (deformationPairProd_fst_apply 𝒜₁ 𝒜₂ I hJB K₁ K₂ (x, y))).trans
-      ((𝒜₁.prod 𝒜₂).deformationPairFunctor_map_fst_apply I hJB (K₁ ×ˢ K₂) g _)).symm)
-  -- Split both sides; the element `g` is glued from its two parts.
+      ((𝒜₁.prod 𝒜₂).deformationPairFunctor_map_fst_apply I hJB (K₁ ×ˢ K₂) _ _)).symm)
+  -- Split both sides.
   refine (𝒜₁.deformationSpaceProdHomeomorph 𝒜₂ I hJB).injective ?_
-  rw [Homeomorph.apply_symm_apply, ← piFinsetSum_symm_isotropyProdFst_isotropyProdSnd g,
-    deformationSpaceProdHomeomorph_deformationAction, Homeomorph.apply_symm_apply]
-  rfl
+  rw [Homeomorph.apply_symm_apply, MulEquiv.coe_piFinsetSum_symm,
+    deformationSpaceProdHomeomorph_deformationAction, Homeomorph.apply_symm_apply,
+    deformationSpace_smul_def, deformationSpace_smul_def]
+
+/-- The deformation pair functor is `TopPair.ofSubsetActionFunctor`, which is how
+`TopPair.invariantShufflePair` takes its factors, so the limit of the invariant chains of a
+deformation pair also exists in that form. -/
+private theorem hasLimit_diagonalChainAction_ofSubsetActionFunctor {C : Type*} [Category* C]
+    [Preadditive C] [HasCoproducts.{u} C] (I' : Finset A₁) {J' B' : Finset A₁} (h : J' ⊆ B')
+    (K : Set X₁) (L : SingleObj ((a : B') → Γ₁ a) ⥤ C)
+    [HasLimit (TopPair.diagonalChainAction L (𝒜₁.deformationPairFunctor I' h K))] :
+    HasLimit (TopPair.diagonalChainAction L (TopPair.ofSubsetActionFunctor
+      (TopCat.of (𝒜₁.deformationSpace I' h)) _ (𝒜₁.deformationSupport I' h K)ᶜ
+      fun g p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp)) :=
+  ‹_›
 
 section Shuffle
 
@@ -215,8 +180,10 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   (L : SingleObj ((α : B) → Sum.elim Γ₁ Γ₂ α) ⥤ C)
   {c : L₁.obj (SingleObj.star _) ⊗ L₂.obj (SingleObj.star _) ⟶ L.obj (SingleObj.star _)}
   (hc : ∀ g : (α : B) → Sum.elim Γ₁ Γ₂ α,
-    (L₁.map (X := SingleObj.star _) (Y := SingleObj.star _) (isotropyProdFst Γ₁ Γ₂ B g) ⊗ₘ
-      L₂.map (X := SingleObj.star _) (Y := SingleObj.star _) (isotropyProdSnd Γ₁ Γ₂ B g)) ≫ c =
+    (L₁.map (X := SingleObj.star _) (Y := SingleObj.star _)
+        ((MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).1 ⊗ₘ
+      L₂.map (X := SingleObj.star _) (Y := SingleObj.star _)
+        ((MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight) g).2) ≫ c =
     c ≫ L.map (X := SingleObj.star _) (Y := SingleObj.star _) g)
   [HasLimit (TopPair.diagonalChainAction L₁
     (𝒜₁.deformationPairFunctor I.toLeft (toLeft_subset_toLeft hJB) K₁))]
@@ -228,7 +195,7 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
 /-- **The shuffle product of the invariant chains of the deformation pairs** of a product atlas
 (Pardon, Definition 6.3.2): for actions `L₁`, `L₂` and `L` of `Γ₁_(B₁)`, `Γ₂_(B₂)` and `Γ_B` on
 coefficient objects and a coefficient map `c : L₁ ⊗ L₂ ⟶ L` equivariant along the projections
-`Γ_B → Γ₁_(B₁)` and `Γ_B → Γ₂_(B₂)`, the chain map
+`Γ_B → Γ₁_(B₁)` and `Γ_B → Γ₂_(B₂)` (the components of `MulEquiv.piFinsetSum`), the chain map
 
 `C(D¹, D¹ ∖ Z_(K₁); L₁)^(Γ₁_(B₁)) ⊗ C(D², D² ∖ Z_(K₂); L₂)^(Γ₂_(B₂)) ⟶
   C(D, D ∖ Z_(K₁ × K₂); L)^(Γ_B)`
@@ -243,22 +210,27 @@ def deformationInvariantShuffle :
         (𝒜₂.deformationPairFunctor I.toRight (toRight_subset_toRight hJB) K₂)) ⟶
       limit (TopPair.diagonalChainAction L
         ((𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂))) :=
-  -- The deformation pairs are actions on pairs of subsets (`TopPair.ofSubsetActionFunctor`), which
-  -- is how the shuffle product of invariant chains takes its factors; their limits are restated in
-  -- that form.
-  haveI : HasLimit (TopPair.diagonalChainAction L₁ (TopPair.ofSubsetActionFunctor
-      (TopCat.of (𝒜₁.deformationSpace I.toLeft (toLeft_subset_toLeft hJB))) _
-      (𝒜₁.deformationSupport I.toLeft (toLeft_subset_toLeft hJB) K₁)ᶜ
-      fun g p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp)) := ‹_›
-  haveI : HasLimit (TopPair.diagonalChainAction L₂ (TopPair.ofSubsetActionFunctor
-      (TopCat.of (𝒜₂.deformationSpace I.toRight (toRight_subset_toRight hJB))) _
-      (𝒜₂.deformationSupport I.toRight (toRight_subset_toRight hJB) K₂)ᶜ
-      fun g p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp)) := ‹_›
+  haveI := hasLimit_diagonalChainAction_ofSubsetActionFunctor 𝒜₁ I.toLeft
+    (toLeft_subset_toLeft hJB) K₁ L₁
+  haveI := hasLimit_diagonalChainAction_ofSubsetActionFunctor 𝒜₂ I.toRight
+    (toRight_subset_toRight hJB) K₂ L₂
+  -- The projections are the components of `MulEquiv.piFinsetSum`, so `hc` applies to them as
+  -- stated, and the element glued from the two parts of `g` is `g` (`MulEquiv.symm_apply_apply`).
+  -- As `Sum.elim Γ₁ Γ₂ (.inl a)` is `Γ₁ a` only up to unfolding, `rw` cannot rewrite the
+  -- projections, so they are matched by unification.
   TopPair.invariantShufflePair
     (fun g p hp ↦ (deformationAction_mem_deformationSupport_iff (K := K₁) g p).not.2 hp)
     (fun g p hp ↦ (deformationAction_mem_deformationSupport_iff (K := K₂) g p).not.2 hp) L
-    ((𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂)) hc
-    (𝒜₁.deformationPairProd_smul 𝒜₂ I hJB K₁ K₂)
+    ((𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB (K₁ ×ˢ K₂))
+    (φ₁ := (MonoidHom.fst _ _).comp
+      (MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight).toMonoidHom)
+    (φ₂ := (MonoidHom.snd _ _).comp
+      (MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight).toMonoidHom)
+    hc fun g x y ↦ (𝒜₁.deformationPairProd_smul 𝒜₂ I hJB K₁ K₂ _ _ x y).trans
+      (congrArg (fun g' ↦ TopPair.Hom.fst (((𝒜₁.prod 𝒜₂).deformationPairFunctor I hJB
+          (K₁ ×ˢ K₂)).map (X := SingleObj.star _) (Y := SingleObj.star _) g')
+        (TopPair.Hom.fst (𝒜₁.deformationPairProd 𝒜₂ I hJB K₁ K₂) (x, y)))
+        ((MulEquiv.piFinsetSum (Sum.elim Γ₁ Γ₂) B B.toLeft B.toRight).symm_apply_apply g))
 
 /-- **The shuffle product of the invariant chains of the deformation pairs, read in the relative
 chain complexes**: the inclusion of the `Γ_B`-invariant chains after
@@ -278,16 +250,11 @@ theorem deformationInvariantShuffle_π :
           (P := 𝒜₂.deformationPairFunctor I.toRight (toRight_subset_toRight hJB) K₂)
           (SingleObj.star _)))) ≫
         TopPair.shufflePairMap _ _ c (𝒜₁.deformationPairProd 𝒜₂ I hJB K₁ K₂) := by
-  -- The limits are restated as in `TauCeti.ImplicitAtlas.Core.deformationInvariantShuffle`.
-  have : HasLimit (TopPair.diagonalChainAction L₁ (TopPair.ofSubsetActionFunctor
-      (TopCat.of (𝒜₁.deformationSpace I.toLeft (toLeft_subset_toLeft hJB))) _
-      (𝒜₁.deformationSupport I.toLeft (toLeft_subset_toLeft hJB) K₁)ᶜ
-      fun g p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp)) := ‹_›
-  have : HasLimit (TopPair.diagonalChainAction L₂ (TopPair.ofSubsetActionFunctor
-      (TopCat.of (𝒜₂.deformationSpace I.toRight (toRight_subset_toRight hJB))) _
-      (𝒜₂.deformationSupport I.toRight (toRight_subset_toRight hJB) K₂)ᶜ
-      fun g p hp ↦ (deformationAction_mem_deformationSupport_iff g p).not.2 hp)) := ‹_›
-  exact TopPair.invariantShufflePair_π _ _ _ _ hc _
+  have := hasLimit_diagonalChainAction_ofSubsetActionFunctor 𝒜₁ I.toLeft
+    (toLeft_subset_toLeft hJB) K₁ L₁
+  have := hasLimit_diagonalChainAction_ofSubsetActionFunctor 𝒜₂ I.toRight
+    (toRight_subset_toRight hJB) K₂ L₂
+  exact TopPair.invariantShufflePair_π _ _ _ _ _ _
 
 end Shuffle
 

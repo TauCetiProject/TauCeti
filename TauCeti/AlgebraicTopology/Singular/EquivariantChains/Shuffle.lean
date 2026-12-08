@@ -227,9 +227,11 @@ theorem shufflePairMap_diagonalChainAction_map
     hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun p ↦ by
       rw [Hom.fst_comp, Hom.fst_comp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
         ofSubsetMap_fst_apply]
-      -- The product of the two actions sends `p` to `(φ₁ g • p.1, φ₂ g • p.2)`
-      -- (`TopCat.tensor_apply`).
-      exact hm g p.1 p.2)
+      -- The product of the two actions sends `p` to `(φ₁ g • p.1, φ₂ g • p.2)`: this is
+      -- `TopCat.tensor_apply`, applied by `congrArg` since `p` is a point of the pair, whose
+      -- underlying space is `X₁ ⊗ X₂` only up to unfolding.
+      exact (congrArg (ConcreteCategory.hom (Hom.fst m)) (TopCat.tensor_apply _ _ p)).trans
+        (hm g p.1 p.2))
   have hm' := (singularChainComplexMap_comp _ _ _).symm.trans
     ((congrArg (fun f ↦ singularChainComplexMap f (L.obj (SingleObj.star G))) hmg).trans
       (singularChainComplexMap_comp _ _ _))
