@@ -59,7 +59,9 @@ composition maps of the trajectory spaces
 cell of `x` is in the image of the composition map at its first break
 (`exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in `IsAdaptedPseudoGradient`), so
 when the levels are dense between the critical values, the boundary is exactly the union of their
-images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). These are the
+images (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBoundary_eq_iUnion_range`). Every critical
+point `x` carries the **trivial half-trajectory** `(x, (x)ᵢ)`, which stays at `x`, as a point of
+its Latour cell (`TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`). These are the
 spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain system
 (`TauCeti.CellChainSystem`), and the decomposition of the boundary of `U x` into the faces
 `L(x, y) × U y` along which its gluing condition is checked. How these faces fit together is
@@ -76,6 +78,8 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
   boundaries.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp`: the composition maps of the Latour cells,
   indexed by the critical points.
+* `TauCeti.IsAdaptedPseudoGradient.morseLatourCellBase`: the trivial half-trajectory at a
+  critical point, as a point of its Latour cell.
 
 ## Main results
 
@@ -564,6 +568,28 @@ theorem morseLatourCellBoundary_eq_iUnion_range (x : criticalPoints 𝓘(ℝ, E)
   exact mem_iUnion.2 ⟨z, (a, b), h⟩
 
 end Comp
+
+/-! ### The trivial half-trajectory -/
+
+section Base
+
+variable (c : ι → ℝ)
+
+/-- **The trivial half-trajectory at a critical point** `x`, which stays at `x`: the end `x` with
+every record equal to `x`, as an unbroken point of the Latour cell of `x`. -/
+def morseLatourCellBase (x : criticalPoints 𝓘(ℝ, E) f) : hX.morseLatourCell c x :=
+  ⟨((x : M), fun _ ↦ (x : M)),
+    hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property)
+      (hX.mem_morseUnstableRecords.2 ⟨hX.mem_unstableSet_self x.property,
+        fun i ↦ (hX.upperLevelPoint_of_le i.property.le).symm⟩)⟩
+
+/-- The trivial half-trajectory at `x` ends at `x`, with every record equal to `x`. -/
+@[simp]
+theorem coe_morseLatourCellBase (x : criticalPoints 𝓘(ℝ, E) f) :
+    (hX.morseLatourCellBase c x : M × (c ⁻¹' Iio (f x) → M)) = ((x : M), fun _ ↦ (x : M)) :=
+  (rfl)
+
+end Base
 
 end IsAdaptedPseudoGradient
 
