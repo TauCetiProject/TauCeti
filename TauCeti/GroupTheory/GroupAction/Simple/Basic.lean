@@ -21,7 +21,7 @@ generator, and for a faithful transitive action of prime degree, are special cas
 
 A nontrivial normal subgroup must act transitively, so its order is divisible by `p`. The
 group-theoretic criterion
-`TauCeti.isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_forall_prime_dvd_natCard`
+`TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard_of_forall_pow_eq_one`
 then applies: the index of such a subgroup is coprime to `p`, forcing the chosen elements into it,
 and normal generation forces the subgroup to be the whole group.
 -/
@@ -35,16 +35,16 @@ open _root_.MulAction TauCeti.MulAction
 /-- In a faithful quasi-primitive action, a prime divisor `p` of the degree that occurs only once
 in the group order forces simplicity when a set of elements whose `p`-th power is `1` normally
 generates. -/
-theorem isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_prime_dvd_card
+theorem isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card_of_forall_pow_eq_one
     {G X : Type*} [Group G] [Nontrivial G]
     [MulAction G X] [FaithfulSMul G X] [IsQuasiPreprimitive G X]
-    {p : ℕ} (hp : p.Prime) (hdegree : p ∣ Nat.card X) (hcard : ¬ p ^ 2 ∣ Nat.card G)
-    {s : Set G} (hs : ∀ x ∈ s, x ^ p = 1)
-    (hgen : Subgroup.normalClosure s = ⊤) : IsSimpleGroup G := by
+    {p : ℕ} (hp : p.Prime) {s : Set G} (hgen : Subgroup.normalClosure s = ⊤)
+    (hdegree : p ∣ Nat.card X) (hcard : ¬ p ^ 2 ∣ Nat.card G)
+    (hs : ∀ x ∈ s, x ^ p = 1) : IsSimpleGroup G := by
   -- A nontrivial normal subgroup acts transitively, so its order is divisible by `p`.
   refine
-    isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_forall_prime_dvd_natCard hp hcard
-      (fun N _ hN ↦ ?_) hs hgen
+    isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard_of_forall_pow_eq_one hp hcard
+      hgen (fun N _ hN ↦ ?_) hs
   have : IsPretransitive N X := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot N hN
   have : Nontrivial X := nontrivial_of_fixedPoints_ne_univ (fixedPoints_ne_univ_of_ne_bot hN)
   exact hdegree.trans (natCard_dvd_natCard_of_isPretransitive N)
@@ -57,8 +57,8 @@ theorem isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card
     {p : ℕ} (hp : p.Prime) (hdegree : p ∣ Nat.card X) (hcard : ¬ p ^ 2 ∣ Nat.card G)
     (a : G) (ha : a ^ p = 1)
     (hgen : Subgroup.normalClosure ({a} : Set G) = ⊤) : IsSimpleGroup G :=
-  isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_prime_dvd_card hp hdegree hcard
-    (Set.forall_mem_singleton.mpr ha) hgen
+  isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card_of_forall_pow_eq_one hp hgen hdegree
+    hcard (Set.forall_mem_singleton.mpr ha)
 
 /-- If `G` acts faithfully and transitively on a set of prime size `p` with `p ^ 2` not dividing
 `|G|`, and an element `a` with `a ^ p = 1` normally generates `G`, then `G` is simple. -/

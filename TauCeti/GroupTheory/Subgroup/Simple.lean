@@ -39,7 +39,7 @@ local analysis of a simple group through the normalizers of its subgroups.
   subgroup.
 * `IsMulTorsion.isSimpleGroup_of_isConj_of_normalClosure_eq_top`: the certificate form, where the
   elements of prime order are covered up to conjugacy by a set of normal generators.
-* `TauCeti.isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_forall_prime_dvd_natCard`:
+* `TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard_of_forall_pow_eq_one`:
   a normally generating set of elements whose `p`-th power is `1` suffices when the prime `p`
   divides the order of every nontrivial normal subgroup and `p ^ 2` does not divide the group
   order.
@@ -125,10 +125,11 @@ namespace TauCeti
 a prime whose square does not divide the order of `G`, and suppose that `p` divides the order of
 every nontrivial normal subgroup of `G`. If a set of elements whose `p`-th power is `1` generates
 `G` as a normal subgroup, then `G` is simple. -/
-theorem isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_forall_prime_dvd_natCard
+theorem isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard_of_forall_pow_eq_one
     [Nontrivial G] {p : ℕ} (hp : p.Prime) (hcard : ¬ p ^ 2 ∣ Nat.card G)
+    {s : Set G} (hgen : normalClosure s = ⊤)
     (hdvd : ∀ (N : Subgroup G) [N.Normal], N ≠ ⊥ → p ∣ Nat.card N)
-    {s : Set G} (hs : ∀ x ∈ s, x ^ p = 1) (hgen : normalClosure s = ⊤) : IsSimpleGroup G := by
+    (hs : ∀ x ∈ s, x ^ p = 1) : IsSimpleGroup G := by
   refine ⟨fun N _ ↦ or_iff_not_imp_left.mpr fun hN ↦ ?_⟩
   -- The order of `N` is divisible by `p`, so its index is not, and `N` contains `s`.
   exact top_unique (hgen ▸ normalClosure_le_normal fun x hx ↦
@@ -142,7 +143,7 @@ theorem isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard [Nontr
     {p : ℕ} (hp : p.Prime) (hcard : ¬ p ^ 2 ∣ Nat.card G)
     (hdvd : ∀ (N : Subgroup G) [N.Normal], N ≠ ⊥ → p ∣ Nat.card N)
     (a : G) (ha : a ^ p = 1) (hgen : normalClosure ({a} : Set G) = ⊤) : IsSimpleGroup G :=
-  isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_forall_prime_dvd_natCard hp hcard
-    hdvd (Set.forall_mem_singleton.mpr ha) hgen
+  isSimpleGroup_of_normalClosure_eq_top_of_forall_prime_dvd_natCard_of_forall_pow_eq_one hp hcard
+    hgen hdvd (Set.forall_mem_singleton.mpr ha)
 
 end TauCeti

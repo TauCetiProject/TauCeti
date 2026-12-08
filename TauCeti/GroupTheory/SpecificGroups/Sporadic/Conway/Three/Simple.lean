@@ -20,7 +20,7 @@ Its action on the `276 = 2² * 3 * 23` points is faithful, and primitive because
 (`TauCeti.Sporadic.card_Co3`). A nontrivial normal subgroup of a primitive group acts
 transitively, so its order is divisible by `23`, and then its index is not: it contains every
 element whose `23`-rd power is `1`. So the model is simple as soon as such elements generate it
-(`TauCeti.isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_prime_dvd_card`).
+(`TauCeti.isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card_of_forall_pow_eq_one`).
 
 With `a` and `b` the two ATLAS generators, of orders `3` and `4`, and
 
@@ -113,8 +113,8 @@ end Co3
 instance isSimpleGroup_Co3 : IsSimpleGroup Co3 := by
   have hp : Nat.Prime 23 := by decide
   have hcard : ¬ 23 ^ 2 ∣ Nat.card Co3 := by rw [card_Co3]; norm_num
-  exact isSimpleGroup_of_forall_pow_eq_one_of_normalClosure_eq_top_of_prime_dvd_card
-    (X := Fin 276) hp (by simp) hcard Co3.pow_eq_one_of_mem_generators
-    (eq_top_mono Subgroup.closure_le_normalClosure Co3.closure_generators)
+  exact isSimpleGroup_of_normalClosure_eq_top_of_prime_dvd_card_of_forall_pow_eq_one
+    (X := Fin 276) hp (eq_top_mono Subgroup.closure_le_normalClosure Co3.closure_generators)
+    (by simp) hcard Co3.pow_eq_one_of_mem_generators
 
 end TauCeti.Sporadic
