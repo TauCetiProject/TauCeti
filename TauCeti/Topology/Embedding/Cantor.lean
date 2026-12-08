@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Topology.Separation.Regular
 public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.Topology.InductiveDimension.Functions
 
 /-!
 # Embeddings into Cantor space
 
 A topological space embeds into `ℕ → Bool` precisely when it is T₀, second countable,
 and zero dimensional. Empty spaces are included.
+
+The clopen-coordinate continuity proof follows Mathlib's `Nobeling.isClosedEmbedding`.
 -/
 
 public section
@@ -21,15 +24,7 @@ open Set Filter Topology TopologicalSpace
 
 namespace TauCeti
 
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- Zero dimensionality pulls back along a topology inducing map. -/
-theorem zeroDimensionalSpace_of_isInducing [ZeroDimensionalSpace Y] {f : X → Y}
-    (hf : IsInducing f) : ZeroDimensionalSpace X := by
-  refine ZeroDimensionalSpace.of_isTopologicalBasis ?_
-    (hf.isTopologicalBasis (isTopologicalBasis_isClopen (X := Y)))
-  rintro _ ⟨s, hs, rfl⟩
-  exact hs.preimage hf.continuous
+variable {X : Type*} [TopologicalSpace X]
 
 /-- A second countable zero dimensional space has a sequence of clopens forming a basis. -/
 theorem exists_seq_clopen_basis [SecondCountableTopology X] [ZeroDimensionalSpace X] :
@@ -97,7 +92,8 @@ theorem exists_isEmbedding_cantor_iff :
   constructor
   · rintro ⟨f, hf⟩
     exact ⟨hf.t0Space, hf.secondCountableTopology,
-      zeroDimensionalSpace_of_isInducing hf.isInducing⟩
+      hf.isInducing.hasSmallInductiveDimensionLT
+        (inferInstance : ZeroDimensionalSpace (ℕ → Bool))⟩
   · rintro ⟨h0, h2, hz⟩
     let := h0
     let := h2
