@@ -477,18 +477,6 @@ theorem ker_addBasepointTwistedRetraction :
 
 end Retraction
 
-/-- Two chains of the diagram with an added basepoint are equal if they agree at the generators
-`(y, 0)` and at the generators `(y, 1)`. -/
-private theorem ext_addBasepointGenerator {M : Type*} [Zero M]
-    {c c' : (H.addBasepoint r₀).Generator →₀ M}
-    (h0 : ∀ y, c (H.addBasepointGenerator r₀ y 0) = c' (H.addBasepointGenerator r₀ y 0))
-    (h1 : ∀ y, c (H.addBasepointGenerator r₀ y 1) = c' (H.addBasepointGenerator r₀ y 1)) :
-    c = c' := by
-  refine Finsupp.ext fun g => ?_
-  obtain ⟨⟨y, k⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g
-  obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
-  exacts [h0 y, h1 y]
-
 section Homology
 
 variable [Fintype Point]

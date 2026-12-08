@@ -35,7 +35,8 @@ The lens space has no periodic domains, so the derived change of coefficients of
 (`TauCeti.HeegaardRegionSystem.homologyMap_augmentationChainMap_addBasepoint_lensSpace_injective`),
 and the Bockstein map onto it is surjective
 (`TauCeti.HeegaardRegionSystem.twistedHatBockstein_addBasepoint_lensSpace_surjective`). For `S³`
-the hat homology `𝔽₂²` is the reduced twisted homology `𝔽₂` together with the `Tor₁` term `𝔽₂`.
+one expects the hat homology `𝔽₂²` to be the reduced twisted homology `𝔽₂` together with the `Tor₁`
+term `𝔽₂`; these dimensions are not computed here.
 
 ## Main results
 
@@ -80,14 +81,14 @@ theorem twistedHatDifferential_addBasepoint_lensSpace_apply
       MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains))
     (y : (lensSpace p q s).Generator) (k : Fin 2) :
     ((lensSpace p q s).addBasepoint s).twistedHatDifferential
-        (r.addBasepoint (Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩))
+        (r.addBasepoint mem_range_basepoint_lensSpace)
         (addBasepointEuler 1 s) c ((lensSpace p q s).addBasepointGenerator s y k) =
       if k = 1 then c ((lensSpace p q s).addBasepointGenerator s y 0) *
         (1 + single (Multiplicative.ofAdd
           ((lensSpace p q s).addBasepointPeriodicDomainsEquiv s (0, 1))) 1)
       else 0 := by
-  rw [twistedHatDifferential_addBasepoint_apply _ _ _
-    (fun _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz)]
+  rw [twistedHatDifferential_addBasepoint_apply _ _ y
+    (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1 · y)]
   simp [twistedHatCoefficient_eq_zero_of_hatDomains_eq_empty (hatDomains_lensSpace _ _)]
 
 /-- **The cycles of the twisted hat complex of a lens space with an added basepoint** are the
@@ -96,7 +97,7 @@ theorem twistedHatDifferential_addBasepoint_lensSpace_eq_zero_iff
     (c : ((lensSpace p q s).addBasepoint s).Generator →₀
       MonoidAlgebra (ZMod 2) (Multiplicative ((lensSpace p q s).addBasepoint s).periodicDomains)) :
     ((lensSpace p q s).addBasepoint s).twistedHatDifferential
-        (r.addBasepoint (Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩))
+        (r.addBasepoint mem_range_basepoint_lensSpace)
         (addBasepointEuler 1 s) c = 0 ↔
       ∀ x, c ((lensSpace p q s).addBasepointGenerator s x 0) = 0 := by
   constructor
@@ -125,23 +126,23 @@ theorem twistedHatDifferential_lensSpace_comp_self_eq_zero :
       0 := by
   simp
 
-/-- **The extra hat classes of the twice-pointed diagram of a lens space are `Tor₁` classes.** After
-adding a basepoint to the genus-one diagram of `L(p, q)`, every twisted class is the Bockstein of a
-hat class (`TauCeti.HeegaardRegionSystem.twistedHatBockstein_addBasepoint_surjective`). For
-`L(1, 1) = S³` the twisted homology is `𝔽₂[t, t⁻¹] ⧸ (1 + t) = 𝔽₂`, its reduction along `t ↦ 1`
-gives one of the two hat classes, and the Bockstein map identifies the other with
-`Tor₁(𝔽₂[t, t⁻¹] ⧸ (1 + t), 𝔽₂) = 𝔽₂`. -/
+/-- **Every twisted class of the twice-pointed diagram of a lens space is the Bockstein of a hat
+class.** After adding a basepoint to the genus-one diagram of `L(p, q)`, the Bockstein map from the
+hat homology to the twisted homology is surjective
+(`TauCeti.HeegaardRegionSystem.twistedHatBockstein_addBasepoint_surjective`). Under
+`TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso` this Bockstein map is the map to `Tor₁`
+(`TauCeti.HeegaardRegionSystem.addBasepointTwistedTorOneIso_toLinearEquiv_twistedHatTorOneMap`). -/
 theorem twistedHatBockstein_addBasepoint_lensSpace_surjective :
     Function.Surjective (twistedHatBockstein
       (zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff.mpr
         periodicDomains_lensSpace)
       ((lensSpace p q s).addBasepointPeriodicDomainsEquiv_zero_one_ne_zero s)
       ((lensSpace p q s).twistedHatDifferential_addBasepoint_comp_self_eq_zero (r := r) (χ := 1)
-        (Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩)
-        (fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz)
+        mem_range_basepoint_lensSpace
+        (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
         (twistedHatDifferential_lensSpace_comp_self_eq_zero r))) :=
-  twistedHatBockstein_addBasepoint_surjective (Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩)
-    (fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz)
+  twistedHatBockstein_addBasepoint_surjective mem_range_basepoint_lensSpace
+    (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
     (twistedHatDifferential_lensSpace_comp_self_eq_zero r) periodicDomains_lensSpace
 
 /-- **The reduction `t ↦ 1` is injective on the twisted homology of the twice-pointed diagram of a
@@ -153,18 +154,17 @@ theorem homologyMap_augmentationChainMap_addBasepoint_lensSpace_injective :
     Function.Injective
       (LinearMap.homologyMap ((lensSpace p q s).addBasepoint s).augmentationChainMap
         ((lensSpace p q s).twistedHatDifferential_addBasepoint_comp_self_eq_zero (r := r) (χ := 1)
-          (Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩)
-          (fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz)
+          mem_range_basepoint_lensSpace
+          (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
           (twistedHatDifferential_lensSpace_comp_self_eq_zero r))
         (hatDifferential_comp_self_eq_zero_of_twisted
           ((lensSpace p q s).twistedHatDifferential_addBasepoint_comp_self_eq_zero (r := r) (χ := 1)
-            (Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩)
-            (fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz)
+            mem_range_basepoint_lensSpace
+            (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
             (twistedHatDifferential_lensSpace_comp_self_eq_zero r)))
         augmentationChainMap_comp_twistedHatDifferential) :=
-  homologyMap_augmentationChainMap_addBasepoint_injective
-    (Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩)
-    (fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz)
+  homologyMap_augmentationChainMap_addBasepoint_injective mem_range_basepoint_lensSpace
+    (eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace 1)
     (twistedHatDifferential_lensSpace_comp_self_eq_zero r) periodicDomains_lensSpace
 
 end HeegaardRegionSystem

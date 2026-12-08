@@ -165,11 +165,9 @@ private theorem addBasepointChainProdEquiv_symm_zero_mem_ker
         ((H.addBasepoint r₀).twistedHatDifferential (r.addBasepoint hr₀)
           (addBasepointEuler χ r₀)) := by
   rw [LinearMap.mem_ker]
-  refine (H.addBasepointChainProdEquiv r₀).injective (Prod.ext (Finsupp.ext fun y => ?_)
-    (Finsupp.ext fun y => ?_))
+  refine H.ext_addBasepointGenerator r₀ (fun y => ?_) (fun y => ?_)
   · simp [twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y)]
-  · simp only [addBasepointChainProdEquiv_apply_snd,
-      twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y),
+  · simp only [twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y),
       addBasepointChainProdEquiv_symm_apply_one, addBasepointChainProdEquiv_symm_apply_zero,
       Finsupp.mapRange_apply, ← map_mul, ← map_sum, ← twistedHatDifferential_apply_eq_sum,
       LinearMap.mem_ker.mp hz]
@@ -208,8 +206,7 @@ theorem homologyMap_augmentationChainMap_addBasepointTwistedHomologyEquiv_symm
     simp
   rw [hsymm, LinearMap.homologyMap_homologyπ]
   congr 2
-  refine (H.addBasepointChainProdEquiv r₀).injective (Prod.ext (Finsupp.ext fun y => ?_)
-    (Finsupp.ext fun y => ?_)) <;>
+  refine H.ext_addBasepointGenerator r₀ (fun y => ?_) (fun y => ?_) <;>
   simp
 
 omit hr₀ h₀ hd in
@@ -271,8 +268,7 @@ theorem homologyMap_augmentationChainMap_addBasepointTwistedHomologyEquiv_twiste
       (addBasepointEuler χ r₀) b =
         (1 + single (Multiplicative.ofAdd (H.addBasepointPeriodicDomainsEquiv r₀ (0, 1)))
           (1 : ZMod 2)) • a := by
-    refine (H.addBasepointChainProdEquiv r₀).injective (Prod.ext (Finsupp.ext fun y => ?_)
-      (Finsupp.ext fun y => ?_))
+    refine H.ext_addBasepointGenerator r₀ (fun y => ?_) (fun y => ?_)
     · simpa [b, a, twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y), coe_algebraMap]
         using sum_algebraMap_mul_addBasepointTwistedRingHom_eq_zero (r₀ := r₀) (r := r) hper hc₀ y
     · simpa [b, a, twistedHatDifferential_addBasepoint_apply H hr₀ y (h₀ · y), coe_algebraMap,
@@ -287,6 +283,7 @@ theorem homologyMap_augmentationChainMap_addBasepointTwistedHomologyEquiv_twiste
       (addBasepointEuler χ r₀)) := by
     rw [LinearMap.mem_ker]
     refine (isSMulRegular_one_add_single (ofAdd_eq_one.not.mpr hP) (1 : ZMod 2)).finsupp ?_
+    -- `IsSMulRegular.finsupp` leaves the beta-redex `(fun x => u • x) _ = (fun x => u • x) 0`.
     beta_reduce
     rw [smul_zero, ← map_smul, ← hab, ← LinearMap.comp_apply,
       H.twistedHatDifferential_addBasepoint_comp_self_eq_zero hr₀ h₀ hd, LinearMap.zero_apply]

@@ -392,6 +392,18 @@ theorem addBasepointGeneratorEquiv_symm_apply (x : H.Generator) (k : Fin 2) :
     (H.addBasepointGeneratorEquiv r₀).symm (H.addBasepointGenerator r₀ x k) = (x, k) :=
   (H.addBasepointGeneratorEquiv r₀).symm_apply_eq.mpr rfl
 
+/-- Two chains of the diagram with an added basepoint are equal if they agree at the generators
+`(y, 0)` and at the generators `(y, 1)`. -/
+theorem ext_addBasepointGenerator {M : Type*} [Zero M]
+    {c c' : (H.addBasepoint r₀).Generator →₀ M}
+    (h0 : ∀ y, c (H.addBasepointGenerator r₀ y 0) = c' (H.addBasepointGenerator r₀ y 0))
+    (h1 : ∀ y, c (H.addBasepointGenerator r₀ y 1) = c' (H.addBasepointGenerator r₀ y 1)) :
+    c = c' := by
+  refine Finsupp.ext fun g => ?_
+  obtain ⟨⟨y, k⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g
+  obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
+  exacts [h0 y, h1 y]
+
 variable {R : Type*} [Semiring R]
 
 /-- The splitting of the chains of the diagram with an added basepoint, with coefficients in a
