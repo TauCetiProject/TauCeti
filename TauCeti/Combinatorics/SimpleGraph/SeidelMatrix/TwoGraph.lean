@@ -9,8 +9,10 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.TwoGraph
+import Mathlib.Algebra.Module.Torsion.Pi
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
 /-!
 # Regular two-graphs and the Seidel matrix
@@ -26,20 +28,26 @@ vertices lying in exactly `a` odd triples, exactly when `S * S = (n - 1) I + (n 
 two-graph is regular of some degree exactly when the real Seidel matrix is annihilated by a
 quadratic `(S - ρ₁ I) (S - ρ₂ I)`, that is, when it has at most two distinct eigenvalues. For
 `n ≥ 2` the two numbers `ρ₁` and `ρ₂` are then exactly the eigenvalues of `S`, with
-`ρ₁ + ρ₂ = n - 2 - 2a` and `ρ₁ ρ₂ = 1 - n`.
+`ρ₁ + ρ₂ = n - 2 - 2a` and `ρ₁ ρ₂ = 1 - n`. Since `1 - n < 0`, over `ℝ` (or any ordered ring) they
+are distinct, so `S` has exactly two eigenvalues.
 
 ## Main results
 
 * `SimpleGraph.seidelMatrix_mul_self_apply_self`, `SimpleGraph.seidelMatrix_mul_self_apply_of_ne`:
   the entries of `S * S` in terms of `n` and the numbers of odd triples through pairs.
+* `SimpleGraph.seidelMatrix_mul_self_apply_eq_mul_iff`: for distinct `u` and `v`,
+  `(S * S) u v = c * S u v` exactly when `c = n - 2 - 2 a(u, v)`.
 * `SimpleGraph.isRegularTwoGraph_oddTripleSet_iff_seidelMatrix_mul_self_eq`: the two-graph of `G`
   is regular of degree `a` exactly when `S * S = (n - 1) I + (n - 2 - 2a) S`.
 * `SimpleGraph.add_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero`,
   `SimpleGraph.mul_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero`: if
   `(S - ρ₁ I) (S - ρ₂ I) = 0`, then `ρ₁ + ρ₂ = n - 2 - 2 a(u, v)` for all distinct `u`, `v`, and
   `ρ₁ ρ₂ = 1 - n` when there is a vertex.
+* `SimpleGraph.seidelMatrix_ne_smul_one`: for `n ≥ 2`, `S` is not a multiple of the identity.
 * `SimpleGraph.hasEigenvalue_toLin'_seidelMatrix_iff`: for `n ≥ 2`, the eigenvalues of a Seidel
   matrix annihilated by `(S - ρ₁ I) (S - ρ₂ I)` are exactly `ρ₁` and `ρ₂`.
+* `SimpleGraph.ne_of_seidelMatrix_sub_smul_one_mul_eq_zero`: over an ordered ring, for `n ≥ 2`,
+  `ρ₁ ≠ ρ₂`, so these are two distinct eigenvalues.
 * `SimpleGraph.exists_isRegularTwoGraph_oddTripleSet_iff`: the two-graph of `G` is regular of some
   degree exactly when `(S - ρ₁ I) (S - ρ₂ I) = 0` for some real numbers `ρ₁`, `ρ₂`.
 
@@ -72,9 +80,8 @@ theorem seidelMatrix_mul_self_apply_self (v : V) :
     · simp [hwv]
     · rw [← G.isSymm_seidelMatrix R |>.apply w v]
       simp [hwv, G.seidelMatrix_apply_mul_self_of_ne R (Ne.symm hwv)]
-  rw [Matrix.mul_apply, Finset.sum_congr rfl fun w _ ↦ h w, Finset.sum_boole, Finset.filter_ne',
-    Finset.card_erase_of_mem (Finset.mem_univ v), Finset.card_univ,
-    Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨v⟩), Nat.cast_one]
+  rw [Matrix.mul_apply, Finset.sum_congr rfl fun w _ ↦ h w, Finset.sum_boole]
+  simp [Finset.filter_ne', Nat.cast_sub (Fintype.card_pos_iff.mpr ⟨v⟩)]
 
 omit [Fintype V] in
 /-- For a third vertex `w`, the product `S u w * S w v` is `S u v` or `-S u v` according as
@@ -109,13 +116,30 @@ theorem seidelMatrix_mul_self_apply_of_ne {u v : V} (huv : u ≠ v) :
     simp
   have hn : 2 ≤ Fintype.card V := by
     simpa [Finset.card_pair huv] using Finset.card_le_univ ({u, v} : Finset V)
-  rw [Matrix.mul_apply,
-    Finset.sum_congr rfl fun w _ ↦ seidelMatrix_apply_mul_seidelMatrix_apply R G huv w,
-    ← Finset.sum_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_boole, Finset.sum_boole,
-    hcard, G.ncard_sep_oddTripleSet_mem_and_mem huv, Nat.cast_sub hn]
-  norm_num
+  simp only [Matrix.mul_apply, seidelMatrix_apply_mul_seidelMatrix_apply R G huv,
+    ← Finset.sum_mul, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_boole, hcard,
+    G.ncard_sep_oddTripleSet_mem_and_mem huv, Nat.cast_sub hn, Nat.cast_ofNat]
+
+/-- For distinct vertices `u` and `v` of a graph on `n` vertices, the entry of the square of the
+Seidel matrix at `(u, v)` is `c * S u v` exactly when `c = n - 2 - 2 a`, where `a` is the number of
+odd triples containing `u` and `v`. -/
+theorem seidelMatrix_mul_self_apply_eq_mul_iff {u v : V} (huv : u ≠ v) {c : R} :
+    (G.seidelMatrix R * G.seidelMatrix R) u v = c * G.seidelMatrix R u v ↔
+      c = (Fintype.card V : R) - 2 - 2 * {t ∈ G.oddTripleSet | u ∈ t ∧ v ∈ t}.ncard := by
+  rw [seidelMatrix_mul_self_apply_of_ne R G huv,
+    (G.isUnit_seidelMatrix_apply_of_ne R huv).mul_left_inj, eq_comm]
 
 variable {R G}
+
+/-- On at least two vertices, a Seidel matrix is not a multiple of the identity: its entries off
+the diagonal are units. -/
+theorem seidelMatrix_ne_smul_one [Nontrivial R] (hn : 1 < Fintype.card V) (ρ : R) :
+    G.seidelMatrix R ≠ ρ • 1 := by
+  obtain ⟨u, v, huv⟩ := Fintype.one_lt_card_iff.mp hn
+  intro h
+  have huv' := congr($h u v)
+  rw [Matrix.smul_apply, Matrix.one_apply_ne huv, smul_zero] at huv'
+  exact (G.isUnit_seidelMatrix_apply_of_ne R huv).ne_zero huv'
 
 /-- If the two-graph of a graph on `n` vertices is regular of degree `a`, then its Seidel matrix
 satisfies `S * S = (n - 1) I + (n - 2 - 2a) S`. -/
@@ -140,12 +164,9 @@ theorem isRegularTwoGraph_oddTripleSet_iff_seidelMatrix_mul_self_eq [CharZero R]
   refine ⟨seidelMatrix_mul_self_eq_of_isRegularTwoGraph,
     fun h ↦ TauCeti.isRegularTwoGraph_iff.mpr fun u v huv ↦ ?_⟩
   have huv' := congr($h u v)
-  rw [seidelMatrix_mul_self_apply_of_ne R G huv] at huv'
   simp only [Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply_ne huv, smul_eq_mul,
-    mul_zero, zero_add] at huv'
-  have h2 := congr($huv' * G.seidelMatrix R u v)
-  simp only [mul_assoc, G.seidelMatrix_apply_mul_self_of_ne R huv, mul_one, sub_right_inj] at h2
-  have h2' : 2 * {t ∈ G.oddTripleSet | u ∈ t ∧ v ∈ t}.ncard = 2 * a := by exact_mod_cast h2
+    mul_zero, zero_add, seidelMatrix_mul_self_apply_eq_mul_iff R G huv, sub_right_inj] at huv'
+  have h2 : 2 * a = 2 * {t ∈ G.oddTripleSet | u ∈ t ∧ v ∈ t}.ncard := by exact_mod_cast huv'
   omega
 
 end Ring
@@ -154,35 +175,16 @@ section CommRing
 
 variable {R G} [CommRing R] {ρ₁ ρ₂ : R}
 
-/-- Expansion of `(S - ρ₁ I) (S - ρ₂ I)` for the Seidel matrix `S`. -/
-private theorem seidelMatrix_sub_smul_one_mul_sub_smul_one (ρ₁ ρ₂ : R) :
-    (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) =
-      G.seidelMatrix R * G.seidelMatrix R - (ρ₁ + ρ₂) • G.seidelMatrix R + (ρ₁ * ρ₂) • 1 := by
-  simp only [sub_mul, mul_sub, Matrix.smul_mul, Matrix.mul_smul, one_mul, mul_one, smul_smul,
-    add_smul, mul_comm ρ₂ ρ₁]
-  abel
-
-/-- A Seidel matrix annihilated by `(S - ρ₁ I) (S - ρ₂ I)` satisfies
-`S * S = (ρ₁ + ρ₂) S - ρ₁ ρ₂ I`. -/
-private theorem seidelMatrix_mul_self_eq_of_sub_smul_one_mul_eq_zero
-    (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) :
-    G.seidelMatrix R * G.seidelMatrix R = (ρ₁ + ρ₂) • G.seidelMatrix R - (ρ₁ * ρ₂) • 1 := by
-  rw [seidelMatrix_sub_smul_one_mul_sub_smul_one] at h
-  rw [← sub_eq_zero, ← h]
-  abel
-
 /-- If the Seidel matrix of a graph on `n` vertices is annihilated by `(S - ρ₁ I) (S - ρ₂ I)`, then
 `ρ₁ + ρ₂ = n - 2 - 2 a` for any two distinct vertices `u` and `v`, where `a` is the number of odd
-triples containing them. In particular the two-graph of odd triples is then regular. -/
+triples containing them. When `2` is cancellable in `R`, as over `ℝ`, it follows that the two-graph
+of odd triples is regular; see `exists_isRegularTwoGraph_oddTripleSet_iff`. -/
 theorem add_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) {u v : V} (huv : u ≠ v) :
     ρ₁ + ρ₂ = (Fintype.card V : R) - 2 - 2 * {t ∈ G.oddTripleSet | u ∈ t ∧ v ∈ t}.ncard := by
-  have huv' := congr($(seidelMatrix_mul_self_eq_of_sub_smul_one_mul_eq_zero h) u v)
-  rw [seidelMatrix_mul_self_apply_of_ne R G huv] at huv'
-  simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_ne huv, smul_eq_mul,
-    mul_zero, sub_zero] at huv'
-  have h2 := congr($huv' * G.seidelMatrix R u v)
-  simpa only [mul_assoc, G.seidelMatrix_apply_mul_self_of_ne R huv, mul_one] using h2.symm
+  have huv' := congr($(TauCeti.sub_smul_one_mul_sub_smul_one_eq_zero_iff.mp h) u v)
+  simpa only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply_ne huv, smul_eq_mul,
+    mul_zero, sub_zero, seidelMatrix_mul_self_apply_eq_mul_iff R G huv] using huv'
 
 /-- If the Seidel matrix of a graph on `n ≥ 1` vertices is annihilated by
 `(S - ρ₁ I) (S - ρ₂ I)`, then `ρ₁ ρ₂ = 1 - n`. -/
@@ -190,7 +192,7 @@ theorem mul_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero [Nonempty V]
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) :
     ρ₁ * ρ₂ = 1 - Fintype.card V := by
   obtain ⟨v⟩ := ‹Nonempty V›
-  have hv := congr($(seidelMatrix_mul_self_eq_of_sub_smul_one_mul_eq_zero h) v v)
+  have hv := congr($(TauCeti.sub_smul_one_mul_sub_smul_one_eq_zero_iff.mp h) v v)
   simp only [seidelMatrix_mul_self_apply_self, Matrix.sub_apply, Matrix.smul_apply,
     seidelMatrix_apply_self, Matrix.one_apply_eq, smul_eq_mul, mul_one] at hv
   linear_combination hv
@@ -201,41 +203,25 @@ multiple of the identity. -/
 theorem hasEigenvalue_toLin'_seidelMatrix_iff [IsDomain R] (hn : 1 < Fintype.card V)
     (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) {θ : R} :
     Module.End.HasEigenvalue (toLin' (G.seidelMatrix R)) θ ↔ θ = ρ₁ ∨ θ = ρ₂ := by
-  have hcomm : (G.seidelMatrix R - ρ₂ • 1) * (G.seidelMatrix R - ρ₁ • 1) =
-      (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) := by
-    rw [seidelMatrix_sub_smul_one_mul_sub_smul_one, seidelMatrix_sub_smul_one_mul_sub_smul_one,
-      add_comm ρ₂, mul_comm ρ₂]
-  -- If `ρ` is not an eigenvalue, then `S - ρ I` is injective, so `(S - ρ I) (S - ρ' I) = 0`
-  -- forces `S = ρ' I`, which fails at an entry off the diagonal.
-  have key {ρ ρ' : R} (h : (G.seidelMatrix R - ρ • 1) * (G.seidelMatrix R - ρ' • 1) = 0) :
-      Module.End.HasEigenvalue (toLin' (G.seidelMatrix R)) ρ := by
-    obtain ⟨u, v, huv⟩ := Fintype.one_lt_card_iff.mp hn
-    by_contra hρ
-    have hker (y : V → R) (hy : (G.seidelMatrix R - ρ • 1) *ᵥ y = 0) : y = 0 := by
-      have hy' : y ∈ Module.End.eigenspace (toLin' (G.seidelMatrix R)) ρ := by
-        rw [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply]
-        rwa [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_zero] at hy
-      rwa [not_not.mp (Module.End.hasEigenvalue_iff.not.mp hρ), Submodule.mem_bot] at hy'
-    have hcol := hker ((G.seidelMatrix R - ρ' • 1) *ᵥ Pi.single v 1) (by
-      rw [mulVec_mulVec, h, zero_mulVec])
-    have huv' := congr_fun hcol u
-    simp only [mulVec_single_one, col_apply, Matrix.sub_apply, Matrix.smul_apply,
-      Matrix.one_apply_ne huv, smul_zero, sub_zero, Pi.zero_apply] at huv'
-    exact (G.isUnit_seidelMatrix_apply_of_ne R huv).ne_zero huv'
-  refine ⟨fun hθ ↦ ?_, ?_⟩
-  · obtain ⟨y, hy⟩ := hθ.exists_hasEigenvector
-    have hSy : G.seidelMatrix R *ᵥ y = θ • y := by
-      rw [← mulVecLin_apply, ← toLin'_apply']
-      exact hy.apply_eq_smul
-    have hsub (ρ : R) : (G.seidelMatrix R - ρ • 1) *ᵥ y = (θ - ρ) • y := by
-      rw [sub_mulVec, smul_mulVec, one_mulVec, hSy, sub_smul]
-    have hzero := congr($h *ᵥ y)
-    rw [← mulVec_mulVec, hsub, mulVec_smul, hsub, zero_mulVec, smul_smul,
-      smul_eq_zero_iff_left hy.2, mul_eq_zero, sub_eq_zero, sub_eq_zero] at hzero
-    exact hzero.symm
-  · rintro (rfl | rfl)
-    · exact key h
-    · exact key (hcomm.trans h)
+  have hS : toLin' (G.seidelMatrix R) = toLinAlgEquiv' (G.seidelMatrix R) := rfl
+  have hne (ρ : R) : toLin' (G.seidelMatrix R) ≠ ρ • 1 := by
+    rw [hS, ← map_one toLinAlgEquiv', ← map_smul, Ne, toLinAlgEquiv'.injective.eq_iff]
+    exact G.seidelMatrix_ne_smul_one hn ρ
+  refine Module.End.hasEigenvalue_iff_of_sub_smul_one_mul_eq_zero ?_ (hne ρ₁) (hne ρ₂)
+  rw [hS, ← map_one toLinAlgEquiv', ← map_smul, ← map_smul, ← map_sub, ← map_sub, ← map_mul, h,
+    map_zero]
+
+/-- Over an ordered ring, a Seidel matrix on at least two vertices annihilated by
+`(S - ρ₁ I) (S - ρ₂ I)` has `ρ₁ ≠ ρ₂`, since `ρ₁ ρ₂ = 1 - n < 0`. Together with
+`hasEigenvalue_toLin'_seidelMatrix_iff`, it then has exactly two distinct eigenvalues. -/
+theorem ne_of_seidelMatrix_sub_smul_one_mul_eq_zero [LinearOrder R] [IsStrictOrderedRing R]
+    (hn : 1 < Fintype.card V)
+    (h : (G.seidelMatrix R - ρ₁ • 1) * (G.seidelMatrix R - ρ₂ • 1) = 0) : ρ₁ ≠ ρ₂ := by
+  rintro rfl
+  have : Nonempty V := Fintype.card_pos_iff.mp (by omega)
+  have h1 := mul_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero h
+  have hn' : (1 : R) < Fintype.card V := by exact_mod_cast hn
+  nlinarith [mul_self_nonneg ρ₁]
 
 end CommRing
 
@@ -256,7 +242,7 @@ theorem exists_isRegularTwoGraph_oddTripleSet_iff :
     set r := √(b ^ 2 + 4 * ((Fintype.card V : ℝ) - 1))
     have hr := Real.sq_sqrt hD
     refine ⟨(b + r) / 2, (b - r) / 2, ?_⟩
-    rw [seidelMatrix_sub_smul_one_mul_sub_smul_one,
+    rw [TauCeti.sub_smul_one_mul_sub_smul_one,
       seidelMatrix_mul_self_eq_of_isRegularTwoGraph ha,
       show (b + r) / 2 + (b - r) / 2 = b by ring,
       show (b + r) / 2 * ((b - r) / 2) = 1 - Fintype.card V by linear_combination -hr / 4]
