@@ -38,7 +38,7 @@ The construction has three steps.
   extends the displacement `f - id`, which has period one in `x` on `S`, to a `Cⁿ` map on the
   plane, and periodizing in `x` (`TauCeti.exists_contDiff_eqOn_prod_univ_of_periodic`) makes the
   extension periodic everywhere. So the extension `Φ = id + u` of `f` commutes with the deck
-  translation on the whole plane.
+  translation on the whole plane (`TauCeti.exists_contDiff_add_eqOn_univ_prod_Icc`).
 * *Invertible differential.* Differentiating `g ∘ f = id` and `f ∘ g = id` within `S`, which has
   unique derivatives (`HasFDerivWithinAt.isInvertible_of_invOn`), shows that the differential of
   `Φ` is invertible at every point of `S`. Invertibility is an open condition, so it holds on a
@@ -59,6 +59,9 @@ hypothesis on which the strict annulus fixed-point theorem is to be stated.
 
 ## Main results
 
+* `TauCeti.exists_contDiff_add_eqOn_univ_prod_Icc`: a map smooth on the strip and commuting with
+  the deck translation there extends to a smooth map of the plane commuting with every deck
+  translation.
 * `TauCeti.exists_openPartialHomeomorph_eqOn_univ_prod_Icc`: the collar extension of a
   diffeomorphism of the closed strip commuting with the deck translation.
 * `TauCeti.exists_isPoincareBirkhoffLift_eqOn_univ_prod_Icc`: the collar extension of a twist map
@@ -117,7 +120,7 @@ private theorem add_neg_floor_mem {p : ℝ × ℝ} (hp : p.2 ∈ Icc (-1 : ℝ) 
 
 /-- A map `Cⁿ` on the strip `ℝ × [0, 1]` and commuting with the deck translation there agrees on
 the strip with `p ↦ p + u p` for a `Cⁿ` map `u` of period one in `x` on the whole plane. -/
-private theorem exists_contDiff_add_eqOn {n : ℕ∞} {f : ℝ × ℝ → ℝ × ℝ}
+theorem exists_contDiff_add_eqOn_univ_prod_Icc {n : ℕ∞} {f : ℝ × ℝ → ℝ × ℝ}
     (hf : ContDiffOn ℝ n f (univ ×ˢ Icc 0 1))
     (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, f (p + (1, 0)) = f p + (1, 0)) :
     ∃ u : ℝ × ℝ → ℝ × ℝ, ContDiff ℝ n u ∧ EqOn (fun p ↦ p + u p) f (univ ×ˢ Icc 0 1) ∧
@@ -240,7 +243,7 @@ theorem exists_openPartialHomeomorph_eqOn_univ_prod_Icc {n : ℕ∞} (hn : 1 ≤
       ContDiffOn ℝ n F F.source ∧ ContDiffOn ℝ n F.symm F.target ∧
       EqOn F f (univ ×ˢ Icc 0 1) ∧ EqOn F.symm g (univ ×ˢ Icc 0 1) ∧
       ∀ p ∈ F.source, F (p + (1, 0)) = F p + (1, 0) := by
-  obtain ⟨u, hu, huf, huper⟩ := exists_contDiff_add_eqOn hf hdeck
+  obtain ⟨u, hu, huf, huper⟩ := exists_contDiff_add_eqOn_univ_prod_Icc hf hdeck
   set Φ : ℝ × ℝ → ℝ × ℝ := fun p ↦ p + u p with hΦdef
   have hΦ : ContDiff ℝ n Φ := contDiff_id.add hu
   have hΦ₁ : ContDiff ℝ 1 Φ := hΦ.of_le (by exact_mod_cast hn)
