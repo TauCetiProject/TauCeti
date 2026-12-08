@@ -502,18 +502,10 @@ variable (R M) in
 degree.** -/
 theorem subsingleton_cohomology_of_contractibleSpace [CompactSpace X] [ContractibleSpace X]
     {n : ℕ} (hn : n ≠ 0) : Subsingleton (cohomology R X M n) := by
-  obtain ⟨x₀, h⟩ := id_nullhomotopic X
+  -- `X` is homotopy equivalent to a point, whose cohomology of degree `n` is trivial.
+  obtain ⟨e⟩ := ContractibleSpace.hequiv X PUnit.{u + 1}
   have := subsingleton_cohomology (R := R) (M := M) (X := PUnit.{u + 1}) hn
-  refine subsingleton_of_forall_eq 0 fun c ↦ ?_
-  -- The identity is homotopic to the constant map at `x₀`, which factors through a point, whose
-  -- cohomology of degree `n` is trivial.
-  have h0 : (cohomologyMap R M (ContinuousMap.const PUnit x₀) n).hom c = 0 :=
-    Subsingleton.elim _ _
-  calc c = (cohomologyMap R M (ContinuousMap.id X) n).hom c := by
-        rw [cohomologyMap_id, ConcreteCategory.id_apply]
-    _ = 0 := by
-        rw [cohomologyMap_eq_of_homotopic R M h, ← ContinuousMap.const_comp x₀
-          (ContinuousMap.const X PUnit.unit), cohomologyMap_comp_apply, h0, map_zero]
+  exact (cohomologyIsoOfHomotopyEquiv R M e n).toLinearEquiv.symm.toEquiv.subsingleton
 
 end Homotopy
 
