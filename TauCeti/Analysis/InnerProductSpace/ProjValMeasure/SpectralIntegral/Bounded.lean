@@ -144,50 +144,6 @@ theorem norm_spectralIntegral_le_of_proj_norm_gt_eq_zero
       simpa using hy
     simp only [hz (P.spectralIntegral f hf x), hz (x : H), norm_zero, mul_zero, le_refl]
 
-private theorem proj_norm_window_eq_zero_of_uniform_bound
-    (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {M a b : ℝ}
-    (hM : 0 ≤ M) (ha : M < a)
-    (hbound : ∀ x : (P.spectralIntegral f hf).domain,
-      ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖) :
-    P.proj {t | a ≤ ‖f t‖ ∧ ‖f t‖ ≤ b}
-      ((measurableSet_le measurable_const hf.norm).inter
-        (measurableSet_le hf.norm measurable_const)) = 0 := by
-  let B := {t | a ≤ ‖f t‖ ∧ ‖f t‖ ≤ b}
-  have hB : MeasurableSet B := (measurableSet_le measurable_const hf.norm).inter
-    (measurableSet_le hf.norm measurable_const)
-  ext x
-  let y := P.proj B hB x
-  have hy : y ∈ (P.spectralIntegral f hf).domain :=
-    P.proj_mem_spectralIntegral_domain_of_bound hf hB
-      (Filter.Eventually.of_forall fun t ht => ht.2)
-  have hint : MeasureTheory.Integrable (fun t => ‖f t‖ ^ 2) (P.diag y) :=
-    (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf y).1 hy
-  have hae : ∀ᵐ t ∂P.diag y, a ^ 2 ≤ ‖f t‖ ^ 2 := by
-    rw [show P.diag y = (P.diag x).restrict B from P.diag_proj B hB x]
-    filter_upwards [MeasureTheory.ae_restrict_mem hB] with t ht
-    exact pow_le_pow_left₀ (hM.trans ha.le) ht.1 2
-  have hlower : a ^ 2 * ‖y‖ ^ 2 ≤ ‖P.spectralIntegral f hf ⟨y, hy⟩‖ ^ 2 := by
-    rw [P.norm_sq_spectralIntegral_apply hf]
-    calc
-      a ^ 2 * ‖y‖ ^ 2 = ∫ t, a ^ 2 ∂P.diag y := by
-        simp only [MeasureTheory.integral_const, smul_eq_mul, P.diag_real_univ]
-        ring
-      _ ≤ ∫ t, ‖f t‖ ^ 2 ∂P.diag y :=
-        MeasureTheory.integral_mono_ae (MeasureTheory.integrable_const _) hint hae
-  have hupper : ‖P.spectralIntegral f hf ⟨y, hy⟩‖ ^ 2 ≤ M ^ 2 * ‖y‖ ^ 2 := by
-    simpa only [mul_pow] using
-      pow_le_pow_left₀ (norm_nonneg _) (hbound ⟨y, hy⟩) 2
-  have hz : y = 0 := by
-    by_contra hne
-    have hpos : 0 < ‖y‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hne)
-    have hsquare : a ^ 2 ≤ M ^ 2 := by
-      by_contra hnot
-      have hdiff : 0 < a ^ 2 - M ^ 2 := sub_pos.mpr (lt_of_not_ge hnot)
-      have hprod := mul_pos hdiff hpos
-      nlinarith [hlower.trans hupper]
-    nlinarith
-  exact hz
-
 private theorem all_eq_zero_of_negative_uniform_bound
     (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {M : ℝ} (hM : M < 0)
     (hbound : ∀ x : (P.spectralIntegral f hf).domain,
@@ -207,6 +163,57 @@ private theorem all_eq_zero_of_negative_uniform_bound
   have hx := closure_mono hsub (P.dense_spectralIntegral_domain hf x)
   simpa only [isClosed_singleton.closure_eq, Set.mem_singleton_iff] using hx
 
+private theorem proj_norm_window_eq_zero_of_uniform_bound
+    (P : ProjValMeasure X H) {f : X → ℂ} (hf : Measurable f) {M a b : ℝ}
+    (ha : M < a)
+    (hbound : ∀ x : (P.spectralIntegral f hf).domain,
+      ‖P.spectralIntegral f hf x‖ ≤ M * ‖(x : H)‖) :
+    P.proj {t | a ≤ ‖f t‖ ∧ ‖f t‖ ≤ b}
+      ((measurableSet_le measurable_const hf.norm).inter
+        (measurableSet_le hf.norm measurable_const)) = 0 := by
+  by_cases hM : 0 ≤ M
+  · let B := {t | a ≤ ‖f t‖ ∧ ‖f t‖ ≤ b}
+    have hB : MeasurableSet B := (measurableSet_le measurable_const hf.norm).inter
+      (measurableSet_le hf.norm measurable_const)
+    ext x
+    let y := P.proj B hB x
+    have hy : y ∈ (P.spectralIntegral f hf).domain :=
+      P.proj_mem_spectralIntegral_domain_of_bound hf hB
+        (Filter.Eventually.of_forall fun t ht => ht.2)
+    have hint : MeasureTheory.Integrable (fun t => ‖f t‖ ^ 2) (P.diag y) :=
+      (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf y).1 hy
+    have hae : ∀ᵐ t ∂P.diag y, a ^ 2 ≤ ‖f t‖ ^ 2 := by
+      rw [show P.diag y = (P.diag x).restrict B from P.diag_proj B hB x]
+      filter_upwards [MeasureTheory.ae_restrict_mem hB] with t ht
+      exact pow_le_pow_left₀ (hM.trans ha.le) ht.1 2
+    have hlower : a ^ 2 * ‖y‖ ^ 2 ≤ ‖P.spectralIntegral f hf ⟨y, hy⟩‖ ^ 2 := by
+      rw [P.norm_sq_spectralIntegral_apply hf]
+      calc
+        a ^ 2 * ‖y‖ ^ 2 = ∫ _, a ^ 2 ∂P.diag y := by
+          simp only [MeasureTheory.integral_const, smul_eq_mul, P.diag_real_univ]
+          ring
+        _ ≤ ∫ t, ‖f t‖ ^ 2 ∂P.diag y :=
+          MeasureTheory.integral_mono_ae (MeasureTheory.integrable_const _) hint hae
+    have hupper : ‖P.spectralIntegral f hf ⟨y, hy⟩‖ ^ 2 ≤ M ^ 2 * ‖y‖ ^ 2 := by
+      simpa only [mul_pow] using
+        pow_le_pow_left₀ (norm_nonneg _) (hbound ⟨y, hy⟩) 2
+    have hz : y = 0 := by
+      by_contra hne
+      have hpos : 0 < ‖y‖ ^ 2 := sq_pos_of_pos (norm_pos_iff.mpr hne)
+      have hsquare : a ^ 2 ≤ M ^ 2 := by
+        by_contra hnot
+        have hdiff : 0 < a ^ 2 - M ^ 2 := sub_pos.mpr (lt_of_not_ge hnot)
+        have hprod := mul_pos hdiff hpos
+        nlinarith [hlower.trans hupper]
+      nlinarith
+    exact hz
+  · have hz := P.all_eq_zero_of_negative_uniform_bound hf (lt_of_not_ge hM) hbound
+    ext x
+    simpa only [zero_apply] using
+      hz (P.proj {t | a ≤ ‖f t‖ ∧ ‖f t‖ ≤ b}
+        ((measurableSet_le measurable_const hf.norm).inter
+          (measurableSet_le hf.norm measurable_const)) x)
+
 /-- A uniform action bound on the original maximal domain is equivalent to nullity
 of the norm superlevel, for every real threshold. -/
 theorem norm_spectralIntegral_le_iff_proj_norm_gt_eq_zero
@@ -223,7 +230,7 @@ theorem norm_spectralIntegral_le_iff_proj_norm_gt_eq_zero
         (measurableSet_le measurable_const hf.norm).inter
           (measurableSet_le hf.norm measurable_const)
       have hnull (i : ℕ × ℕ) : P.proj (B i) (hB i) = 0 := by
-        apply P.proj_norm_window_eq_zero_of_uniform_bound hf hM _ hbound
+        apply P.proj_norm_window_eq_zero_of_uniform_bound hf _ hbound
         have hpos : 0 < 1 / ((i.1 : ℝ) + 1) := by positivity
         linarith
       have hunion : (⋃ i : ℕ × ℕ, B i) = {t | M < ‖f t‖} := by
