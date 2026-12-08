@@ -350,24 +350,20 @@ theorem manifoldMorseIndex_orbitMap_unitaryGroupTorusPoint_add_two_mul_length_of
           (unitary (Matrix (Fin n) (Fin n) ℂ))).orbitMap ν y (unitaryGroupTorusPoint x)) y +
         2 * (permCoxeterSystem n).length σ =
       n * (n - 1) := by
-  rw [manifoldMorseIndex_orbitMap_unitaryGroupTorusPoint_eq_two_mul_card hy,
-    permCoxeterSystem_length_eq_card_inversion, ← mul_add]
-  -- For `a < b`, `x_a - x_b < 0`, so the sign condition says that `σ` does not invert `a, b`; the
+  -- For `a < b`, `x_a - x_b < 0`, so the sign condition says that `σ` keeps `a, b` in order; the
   -- pairs that `σ` keeps in order and those it inverts make up all `n.choose 2` pairs `a < b`.
-  have hfilter : (Finset.univ.filter fun p : Fin n × Fin n ↦
-      p.1 < p.2 ∧ 0 < ((s ∘ σ) p.1 - (s ∘ σ) p.2) * (x p.1 - x p.2)) =
-      (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2).filter
-        fun p ↦ ¬ σ p.2 < σ p.1 := by
-    rw [Finset.filter_filter]
-    refine Finset.filter_congr fun p _ ↦ and_congr_right fun hp ↦ ?_
+  have hfilter : #{p : Fin n × Fin n |
+      p.1 < p.2 ∧ 0 < ((s ∘ σ) p.1 - (s ∘ σ) p.2) * (x p.1 - x p.2)} =
+      #{p : Fin n × Fin n | p.1 < p.2 ∧ σ p.1 < σ p.2} := by
+    refine congrArg Finset.card (Finset.filter_congr fun p _ ↦ and_congr_right fun hp ↦ ?_)
     rw [← neg_mul_neg, mul_pos_iff_of_pos_right (neg_pos.mpr (sub_neg.mpr (hx hp))), neg_pos,
-      Function.comp_apply, Function.comp_apply, sub_neg, hs.lt_iff_lt, not_lt]
-    exact ⟨le_of_lt, fun h ↦ lt_of_le_of_ne h (σ.injective.ne hp.ne)⟩
-  have hinv : (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 ∧ σ p.2 < σ p.1) =
-      (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2).filter fun p ↦ σ p.2 < σ p.1 := by
-    rw [Finset.filter_filter]
-  rw [hfilter, hinv, add_comm, Finset.card_filter_add_card_filter_not,
-    Fintype.card_product_filter_lt, Fintype.card_fin, Nat.choose_two_right,
+      Function.comp_apply, Function.comp_apply, sub_neg, hs.lt_iff_lt]
+  -- Every permutation is a minimal coset representative for the trivial stabilizer of `id`.
+  have h := card_filter_lt_and_lt_add_permCoxeterSystem_length (w := σ) monotone_id
+    ((isMinimalCosetRep_levelParabolicSet_iff monotone_id).mpr fun _ _ h e ↦ absurd e h.ne)
+  simp only [id] at h
+  rw [manifoldMorseIndex_orbitMap_unitaryGroupTorusPoint_eq_two_mul_card hy, hfilter, ← mul_add,
+    h, Fintype.card_product_filter_lt, Fintype.card_fin, Nat.choose_two_right,
     Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd]
 
 /-- **Critical points of a regular height on the full flag manifold of `U(n)`, by index.** Let
