@@ -130,8 +130,8 @@ omit [FiniteDimensional ℝ E] [TopologicalSpace G] [I.Boundaryless] [LieGroup I
 `M₁` and `M₂`, equivariant on an invariant open set `W` of both sources, along which `Ψ^* σ₂` and
 `Φ₁^* σ₁` agree. Then `Ψ ∘ Φ₁⁻¹`, restricted to `Φ₁(W)`, is an equivariant partial diffeomorphism
 pulling `σ₂` back to `σ₁`, whose differential at `Φ₁ y` is `dΨ_y ∘ (dΦ₁_y)⁻¹`. -/
-private theorem exists_partialDiffeomorph_symm_trans {σ₁ : SmoothTwoForm I₁ M₁}
-    {σ₂ : SmoothTwoForm I₂ M₂} (Φ₁ : PartialDiffeomorph J I₁ Y M₁ ∞)
+theorem exists_equivariant_partialDiffeomorph_eval₂_eq_of_eval₂_eq_on
+    {σ₁ : SmoothTwoForm I₁ M₁} {σ₂ : SmoothTwoForm I₂ M₂} (Φ₁ : PartialDiffeomorph J I₁ Y M₁ ∞)
     (Ψ : PartialDiffeomorph J I₂ Y M₂ ∞) {W : Set Y} (hW : IsOpen W)
     (hW₁ : W ⊆ Φ₁.source) (hWΨ : W ⊆ Ψ.source)
     (hWG : ∀ (g : G), ∀ y ∈ W, g • y ∈ W ∧ Φ₁ (g • y) = g • Φ₁ y ∧ Ψ (g • y) = g • Ψ y)
@@ -345,10 +345,11 @@ theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology Y]
   set W := (⟨Ψ.source ∩ Φ₁.source, Ψ.open_source.inter Φ₁.open_source⟩ : Opens Y).invariantCore G
   have hW {y} (hy : y ∈ W) : y ∈ Ψ.source ∧ y ∈ Φ₁.source := Opens.invariantCore_le G _ hy
   have hy₀W : y₀ ∈ W := Opens.mem_invariantCore.2 fun g ↦ ⟨(hΨ0 g).1, h₁ g⟩
-  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ := exists_partialDiffeomorph_symm_trans (σ₁ := σ₁)
-    (σ₂ := σ₂) Φ₁ Ψ W.isOpen (fun y hy ↦ (hW hy).2) (fun y hy ↦ (hW hy).1)
-    (fun g y hy ↦ ⟨Opens.smul_mem_invariantCore hy g, hΦ₁G g y, (hΨG g y (hW hy).1).2⟩)
-    (fun y hy a b ↦ (hΨσ y (hW hy).1 a b).trans (SmoothForm.eval₂_mpullback _ _ _ _ _ _)) hy₀W
+  obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ :=
+    exists_equivariant_partialDiffeomorph_eval₂_eq_of_eval₂_eq_on (σ₁ := σ₁) (σ₂ := σ₂) Φ₁ Ψ
+      W.isOpen (fun y hy ↦ (hW hy).2) (fun y hy ↦ (hW hy).1)
+      (fun g y hy ↦ ⟨Opens.smul_mem_invariantCore hy g, hΦ₁G g y, (hΨG g y (hW hy).1).2⟩)
+      (fun y hy a b ↦ (hΨσ y (hW hy).1 a b).trans (SmoothForm.eval₂_mpullback _ _ _ _ _ _)) hy₀W
   have h0 := hΨ0 1
   rw [one_smul] at h0
   exact ⟨Φ, hx, hΦx.trans h0.2.1, hΦG, hΦσ, fun a ↦ (hΦd a).trans (h0.2.2 a)⟩
