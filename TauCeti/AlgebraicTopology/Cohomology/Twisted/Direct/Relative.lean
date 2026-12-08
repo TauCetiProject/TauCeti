@@ -162,13 +162,13 @@ lemma directCohomologyδ_comp_directCohomologyπ (n m : ℕ) (h : n + 1 = m := b
     P.directCohomologyδ L n m h ≫ P.directCohomologyπ L m = 0 :=
   (P.shortExact_directCochainComplexShortComplex L).δ_comp n m (by simpa)
 
-/-- Exactness at relative directCohomology: `Hⁿ(A; L|A) ⟶ Hᵐ(X, A; L) ⟶ Hᵐ(X; L)` is exact for
+/-- Exactness at relative cohomology: `Hⁿ(A; L|A) ⟶ Hᵐ(X, A; L) ⟶ Hᵐ(X; L)` is exact for
 `n + 1 = m`. -/
 lemma directCohomology_exact_relative (n m : ℕ) (h : n + 1 = m := by lia) :
     (ShortComplex.mk _ _ (P.directCohomologyδ_comp_directCohomologyπ L n m h)).Exact :=
   (P.shortExact_directCochainComplexShortComplex L).homology_exact₁ n m (by simpa)
 
-/-- Exactness at absolute directCohomology: `Hⁿ(X, A; L) ⟶ Hⁿ(X; L) ⟶ Hⁿ(A; L|A)` is exact. -/
+/-- Exactness at absolute cohomology: `Hⁿ(X, A; L) ⟶ Hⁿ(X; L) ⟶ Hⁿ(A; L|A)` is exact. -/
 lemma directCohomology_exact_space (n : ℕ) :
     (ShortComplex.mk _ _ (P.directCohomologyπ_comp_cohomologyPullback L n)).Exact := by
   refine ShortComplex.exact_of_iso ?_
