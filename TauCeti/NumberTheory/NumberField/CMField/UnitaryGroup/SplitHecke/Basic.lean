@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.Commensurated
+public import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
@@ -57,8 +57,6 @@ which a subgroup integral at `w` and `conj w` acts through a character.
 
 * `TauCeti.finiteAdelicUnitaryGroup.sphericalSubgroup_eq`: `K_w` is `K₀` intersected with the
   elements supported on `{w, conj w}`.
-* `TauCeti.finiteAdelicUnitaryGroup.isHeckeTriple_integralGL_adicCompletionIntegers`: every
-  double coset of `GL_n(𝒪_w)` in `GL_n(E_w)` is a finite union of left cosets.
 * `Representation.splitHeckeOperator_eq`: `T_{w,j}` for any uniformizer.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
@@ -146,22 +144,6 @@ theorem sphericalSubgroup_le_integralAdelicUnitaryGroup :
 theorem sphericalSubgroup_conjPlace (hw' : w.conjPlace.conjPlace ≠ w.conjPlace) :
     sphericalSubgroup E ι w.conjPlace hw' = sphericalSubgroup E ι w hw := by
   rw [sphericalSubgroup_eq, sphericalSubgroup_eq, conjPlace_conjPlace, Set.pair_comm]
-
-/-- `𝒪_w` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `E_w` in
-which the lemmas on `GL_n` over a valued field are phrased. `w.adicCompletionIntegers E` is defined
-as that valuation subring, so the instance for `𝒪_w` applies by `inferInstanceAs`. -/
-instance compactSpace_valuationSubring_adicCompletion :
-    CompactSpace (Valued.v (R := w.adicCompletion E)).valuationSubring :=
-  inferInstanceAs (CompactSpace (w.adicCompletionIntegers E))
-
-/-- `GL_n(𝒪_w)` is a compact open subgroup of `GL_n(E_w)`, so every double coset of it is a finite
-union of left cosets. -/
-instance isHeckeTriple_integralGL_adicCompletionIntegers :
-    IsHeckeTriple (⊤ : Submonoid (GL ι (w.adicCompletion E)))
-      (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι)
-      (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι) :=
-  .top_of_isCompact_of_isOpen (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
 
 /-- `K_w` is compact. -/
 theorem isCompact_sphericalSubgroup :
