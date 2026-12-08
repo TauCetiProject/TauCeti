@@ -24,6 +24,9 @@ form domination and Weyl's perturbation bound.
 
 * `LinearMap.IsSymmetric.re_inner_apply_self_eq_sum_eigenvalues_mul_sq`:
   diagonal expansion of the Rayleigh form in an eigenbasis.
+* `LinearMap.IsSymmetric.re_inner_apply_self_le_eigenvalues_zero_mul_norm_sq` and
+  `LinearMap.IsSymmetric.eigenvalues_last_mul_norm_sq_le_re_inner_apply_self`:
+  the upper and lower Rayleigh bounds for arbitrary vectors.
 * `LinearMap.sq_norm_apply_eq_sum_of_eigenbasis`:
   diagonal expansion of `‖T x‖²` in an eigenbasis.
 * `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis` and
@@ -216,6 +219,23 @@ theorem le_re_inner_apply_self_of_mem_spanIndices
   exact le_re_inner_of_eigenbasis T
     (hT.eigenvectorBasis hn) (hT.apply_eigenvectorBasis hn) hc hx
 
+/-- **Rayleigh bound by the largest eigenvalue.** For every vector `x`,
+`re ⟪T x, x⟫ ≤ λ₀ ‖x‖²`, where `λ₀` is the largest eigenvalue of `T`. -/
+theorem re_inner_apply_self_le_eigenvalues_zero_mul_norm_sq (hT : T.IsSymmetric)
+    (hn : finrank 𝕜 E = n) (h0 : 0 < n) (x : E) :
+    RCLike.re ⟪T x, x⟫_𝕜 ≤ hT.eigenvalues hn ⟨0, h0⟩ * ‖x‖ ^ 2 := by
+  exact hT.re_inner_apply_self_le_of_mem_spanIndices hn (s := Set.univ)
+    (fun i _ ↦ hT.eigenvalues_antitone hn (Fin.le_iff_val_le_val.mpr (Nat.zero_le i.val))) (by simp)
+
+/-- **Rayleigh bound by the smallest eigenvalue.** For every vector `x`,
+`λₙ₋₁ ‖x‖² ≤ re ⟪T x, x⟫`, where `λₙ₋₁` is the smallest eigenvalue of `T`. -/
+theorem eigenvalues_last_mul_norm_sq_le_re_inner_apply_self (hT : T.IsSymmetric)
+    (hn : finrank 𝕜 E = n) (h0 : 0 < n) (x : E) :
+    hT.eigenvalues hn ⟨n - 1, by omega⟩ * ‖x‖ ^ 2 ≤ RCLike.re ⟪T x, x⟫_𝕜 := by
+  exact hT.le_re_inner_apply_self_of_mem_spanIndices hn (s := Set.univ)
+    (fun i _ ↦ hT.eigenvalues_antitone hn
+      (Fin.le_iff_val_le_val.mpr (Nat.le_sub_one_of_lt i.isLt))) (by simp)
+
 /-! ### Discrete Courant–Fischer directional bounds -/
 
 /-- **Courant–Fischer, upper direction.** On any subspace `V` of dimension
@@ -309,24 +329,9 @@ theorem eigenvalues_eq_iSup_iInf_re_inner
   -- Uniform Rayleigh lower bound: every unit vector has quadratic form at least
   -- the smallest eigenvalue; this bounds every inner infimum below.
   set m : Fin n := ⟨n - 1, by omega⟩
-  have hray : ∀ x : E, ‖x‖ = 1 →
+  have hray (x : E) (hx : ‖x‖ = 1) :
       hT.eigenvalues hn m ≤ RCLike.re ⟪T x, x⟫_𝕜 := by
-    intro x hx
-    rw [hT.re_inner_apply_self_eq_sum_eigenvalues_mul_sq hn x,
-      -- states the goal with the definition unfolded, in the shape the next step needs;
-      -- there is no `_apply` lemma to rewrite with here.
-      show hT.eigenvalues hn m = ∑ i : Fin n,
-          hT.eigenvalues hn m * ‖(hT.eigenvectorBasis hn).repr x i‖ ^ 2 by
-        rw [← Finset.mul_sum, sum_sq_norm_repr_eq_sq_norm, hx]; ring]
-    refine Finset.sum_le_sum fun i _ => ?_
-    refine mul_le_mul_of_nonneg_right
-      (hT.eigenvalues_antitone hn ?_) (sq_nonneg _)
-    rw [Fin.le_def]
-    -- states the goal with the definition unfolded, in the shape the next step needs;
-    -- there is no `_apply` lemma to rewrite with here.
-    change (i : ℕ) ≤ n - 1
-    have := i.isLt
-    omega
+    simpa [hx] using hT.eigenvalues_last_mul_norm_sq_le_re_inner_apply_self hn hn0 x
   have hbddB : ∀ V : {V : Submodule 𝕜 E // finrank 𝕜 V = (k : ℕ) + 1},
       BddBelow (Set.range fun x : {x : E // x ∈ (V : Submodule 𝕜 E) ∧ ‖x‖ = 1} =>
         RCLike.re ⟪T (x : E), (x : E)⟫_𝕜) := by
