@@ -9,7 +9,6 @@ public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Polish
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Circle.Arc
-import Mathlib.Logic.Embedding.Set
 
 /-!
 # Topology of Pontryagin duals
@@ -322,9 +321,8 @@ theorem pontryaginDualQuotientEquivAnnihilator_symm_apply_mk
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L)
     (χ : H.pontryaginAnnihilator) (x : G) :
     (H.pontryaginDualQuotientEquivAnnihilator hcompact).symm χ (x : G ⧸ H) = χ.val x := by
-  exact (congrArg (fun ψ : PontryaginDual (G ⧸ H) ↦ ψ (x : G ⧸ H))
-    (congrFun (pontryaginDualQuotientEquivAnnihilator_symm_coe H hcompact) χ)).trans
-      (quotientCharacterEquiv_symm_apply_mk H χ x)
+  rw [pontryaginDualQuotientEquivAnnihilator_symm_coe]
+  exact quotientCharacterEquiv_symm_apply_mk H χ x
 
 end Quotient
 
@@ -335,11 +333,14 @@ any compact-lifting or closedness assumption. -/
 theorem range_pontryaginDualMap_quotientMk :
     Set.range (PontryaginDual.map (quotientMkContinuousMonoidHom H)) =
       (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
-  have h := Equiv.asEmbedding_range (quotientCharacterEquiv H)
-  -- The embedding of a subtype equivalence is its forward map followed by subtype inclusion.
-  change Set.range (fun χ ↦ (quotientCharacterEquiv H χ : PontryaginDual G)) =
-    (H.pontryaginAnnihilator : Set (PontryaginDual G)) at h
-  simpa only [quotientCharacterEquiv_coe] using h
+  apply Set.ext
+  intro χ
+  constructor
+  · rintro ⟨ψ, rfl⟩
+    exact quotientCharacterEquiv_coe H ψ ▸ (quotientCharacterEquiv H ψ).2
+  · intro h
+    exact ⟨(quotientCharacterEquiv H).symm ⟨χ, h⟩, by
+      rw [← quotientCharacterEquiv_coe, Equiv.apply_symm_apply]⟩
 
 /-- Quotient precomposition is a closed embedding when each compact subset of the quotient
 is contained in the image of a compact subset of the source. -/
