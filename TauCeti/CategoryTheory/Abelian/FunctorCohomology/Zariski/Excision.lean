@@ -10,14 +10,17 @@ public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
+import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Category.Grp.Abelian
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.CategoryTheory.Abelian.FunctorCategory
+import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import TauCeti.Algebra.Homology.Ext.Coproduct
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.FunctorCategory
 
 /-!
 # Zariski excision for functor cohomology and the finite Leray–Hirsch property
@@ -104,7 +107,7 @@ theorem isZariskiLocallyZero_iff (N : C ⥤ AddCommGrpCat.{w}) :
 
 /-- If the quotient map `N(c) ⟶ N(c) ⧸ zariskiLocallyZeroSubgroup ι N c` is zero for every `c`,
 then `N` is Zariski-locally zero. -/
-theorem isZariskiLocallyZero_of_forall_mk'_eq_zero {N : C ⥤ AddCommGrpCat.{w}}
+private theorem isZariskiLocallyZero_of_forall_mk'_eq_zero {N : C ⥤ AddCommGrpCat.{w}}
     (h : ∀ c, AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι N c)) = 0) :
     IsZariskiLocallyZero ι N := by
   rw [isZariskiLocallyZero_iff]
@@ -139,7 +142,7 @@ theorem IsZariskiLocallyZero.whiskerLeft {ι : C ⥤ CommRingCat.{w'}}
   exact ⟨a, ha, fun d' f hf ↦ h (g.obj d') (g.map f) hf⟩
 
 /-- A coproduct of Zariski-locally zero functors is Zariski-locally zero. -/
-theorem IsZariskiLocallyZero.coproduct {J : Type w} {M : J → C ⥤ AddCommGrpCat.{w}}
+theorem isZariskiLocallyZero_coproduct {J : Type w} {M : J → C ⥤ AddCommGrpCat.{w}}
     [HasCoproduct M] (hM : ∀ j, IsZariskiLocallyZero ι (M j)) :
     IsZariskiLocallyZero ι (∐ M) :=
   isZariskiLocallyZero_of_forall_mk'_eq_zero ι fun c ↦ by
@@ -258,7 +261,6 @@ theorem exists_epi_coproduct_cokernel_of_isZariskiLocallyZero {N : C ⥤ AddComm
 in every degree `n`. -/
 theorem subsingleton_ext_of_isZariskiLocallyZero
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
-    [EnoughInjectives (C ⥤ AddCommGrpCat.{max u v w})]
     {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
     {N : C ⥤ AddCommGrpCat.{max u v w}} (hN : IsZariskiLocallyZero ι N) (n : ℕ) :
     Subsingleton (Ext.{t} N F n) := by
@@ -267,14 +269,14 @@ theorem subsingleton_ext_of_isZariskiLocallyZero
     obtain ⟨J, c, U, π, hπ, hU⟩ := exists_epi_coproduct_cokernel_of_isZariskiLocallyZero ι hN
     let Q (j : J) := cokernel (Functor.whiskerRight (U j).ι AddCommGrpCat.free)
     have hP_zero : IsZariskiLocallyZero ι (∐ Q) :=
-      IsZariskiLocallyZero.coproduct ι fun j ↦ isZariskiLocallyZero_cokernel_free ι (hU j)
+      isZariskiLocallyZero_coproduct ι fun j ↦ isZariskiLocallyZero_cokernel_free ι (hU j)
     have hK_zero : IsZariskiLocallyZero ι (kernel π) := hP_zero.of_mono (kernel.ι π)
     have hQ_sub (j : J) : Subsingleton (Ext.{t} (Q j) F n) := by
       have : (uliftCoyoneda.{max u w}.obj (Opposite.op (c j))).IsCorepresentable :=
         (Functor.corepresentableByUliftFunctorEquiv.symm
           (Functor.CorepresentableBy.coyoneda (Opposite.op (c j)))).isCorepresentable
       exact (Subfunctor.isDenseFor_iff_forall_subsingleton_ext (U j)).mp
-        (hF.isDenseFor (U j) (hU j)) (𝟙 _) n
+        (hF (U j) (hU j)) (𝟙 _) n
     have : Subsingleton (Ext.{t} (ShortComplex.kernelSequence π).X₂ F n) :=
       (Ext.coproductAddEquiv (colimit.isColimit (Discrete.functor Q)) F n).injective.subsingleton
     have hS := TauCeti.kernelSequence_shortExact π
@@ -286,7 +288,6 @@ theorem subsingleton_ext_of_isZariskiLocallyZero
 `Ext`-equivalence for every coefficient functor `F` with Zariski descent. -/
 theorem isExtEquivFor_of_isZariskiLocallyZero
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
-    [EnoughInjectives (C ⥤ AddCommGrpCat.{max u v w})]
     {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
     {M N : C ⥤ AddCommGrpCat.{max u v w}} (α : M ⟶ N)
     (hker : IsZariskiLocallyZero ι (kernel α))
@@ -488,7 +489,6 @@ theorem isZariskiLocallyZero_kernel_relFreeMap (ι : C ⥤ CommRingCat.{w'})
 is an `Ext`-equivalence for every coefficient functor `F` with Zariski descent. -/
 theorem isExtEquivFor_relFreeMap_of_isZariskiLocallyTop (ι : C ⥤ CommRingCat.{w'})
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
-    [EnoughInjectives (C ⥤ AddCommGrpCat.{max u v w})]
     {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
     {E Y : C ⥤ Type (max u v w)} (u : E ⟶ Y) (U : Subfunctor Y)
     (hsurj : (Subfunctor.range u ⊔ U).IsZariskiLocallyTop ι)
@@ -505,9 +505,7 @@ and `F` has Zariski descent along `g ⋙ ι`, then `IsFiniteLerayHirsch` holds f
 theorem Abelian.TotalExt.isFiniteLerayHirsch_relFree_iff_of_isZariskiLocallyTop
     {C' : Type u'} [Category.{v'} C'] (g : C' ⥤ C) (ι : C ⥤ CommRingCat.{w'})
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v u' v' w})]
-    [EnoughInjectives (C ⥤ AddCommGrpCat.{max u v u' v' w})]
     [HasExt.{t'} (C' ⥤ AddCommGrpCat.{max u v u' v' w})]
-    [EnoughInjectives (C' ⥤ AddCommGrpCat.{max u v u' v' w})]
     {I : Type uI} {L : C ⥤ AddCommGrpCat.{max u v u' v' w}}
     {F : C' ⥤ AddCommGrpCat.{max u v u' v' w}}
     (hL : HasZariskiDescent.{t} ι L)

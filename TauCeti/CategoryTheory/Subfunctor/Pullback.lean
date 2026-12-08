@@ -54,17 +54,18 @@ set-valued functors. -/
 @[expose]
 def NatTrans.kernelPair {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
     J ⥤ Type w where
-  obj c := {p : E.obj c × E.obj c // u.app c p.fst = u.app c p.snd}
+  obj c := Types.PullbackObj (u.app c) (u.app c)
   map f := TypeCat.ofHom fun p ↦ ⟨(E.map f p.val.fst, E.map f p.val.snd), by
     have h₁ := NatTrans.naturality_apply u f p.val.fst
     have h₂ := NatTrans.naturality_apply u f p.val.snd
     rw [h₁, h₂, p.property]⟩
 
-/-- The objects of the kernel pair `u.kernelPair` are pairs with the same image under `u`. -/
+/-- The objects of the kernel pair `u.kernelPair` are the explicit type pullbacks
+`Types.PullbackObj (u.app c) (u.app c)`. -/
 @[simp]
 lemma NatTrans.kernelPair_obj {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
     (c : J) :
-    u.kernelPair.obj c = {p : E.obj c × E.obj c // u.app c p.fst = u.app c p.snd} :=
+    u.kernelPair.obj c = Types.PullbackObj (u.app c) (u.app c) :=
   rfl
 
 /-- The action of `u.kernelPair` on morphisms applies `E.map` componentwise. -/

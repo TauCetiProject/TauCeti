@@ -105,7 +105,7 @@ noncomputable def Subfunctor.relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : 
     rw [hcomp, Functor.whiskerRight_comp, Category.assoc, cokernel.condition, comp_zero]
 
 /-- Compatibility of `Subfunctor.relFreeMap` with the cokernel projections. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma Subfunctor.cokernel_π_relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
     cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free) ≫
         Subfunctor.relFreeMap u U =
