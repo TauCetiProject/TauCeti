@@ -33,8 +33,12 @@ theorem list_prod_comp_eq_smul_comp_list_prod (F : V →ₗ[R] W) (l : List ι)
   | nil => simp [Module.End.one_eq_id]
   | cons i l ih =>
     simp only [List.map_cons, List.prod_cons, Module.End.mul_eq_comp]
-    rw [comp_assoc, ih (fun j hj ↦ h j (List.mem_cons_of_mem _ hj)), comp_smul, ← comp_assoc,
-      h i List.mem_cons_self, smul_comp, smul_smul, mul_comm (c i), comp_assoc]
+    have htail := ih (fun j hj ↦ h j (List.mem_cons_of_mem _ hj))
+    calc
+      _ = (l.map c).prod • (((A i).comp F).comp (l.map T).prod) := by
+        simp [comp_assoc, htail, comp_smul]
+      _ = _ := by
+        simp [h i List.mem_cons_self, smul_comp, smul_smul, comp_assoc, mul_comm]
 
 /-- A scaled transfer identity for one operator transfers its powers with the corresponding
 power of the clearing scalar. -/

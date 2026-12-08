@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Intertwining
+public import Mathlib.RepresentationTheory.Basic
 
 /-!
 # Postcomposition by group-algebra actions

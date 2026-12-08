@@ -7,18 +7,19 @@ module
 
 public import Mathlib.RepresentationTheory.Intertwining
 import TauCeti.LinearAlgebra.LinearMap.TransferProduct
-import TauCeti.RepresentationTheory.Intertwining.ActionOnLinearMaps
 import TauCeti.RepresentationTheory.Intertwining.Semilinear
+import TauCeti.RepresentationTheory.LinHom.AsAlgebraHom
 
 /-!
-# Moving marked Hecke products into the last datum of a lift
+# Ordered products of scaled transfers into an intertwining map
 
-Single-prime Hecke transfers express cleared source operators in terms of sums of target
-translations. When the last lift is equivariant in its datum, these combinations act on the
-last datum alone; the previous lifts are unchanged. The order of the marked operators is
-retained in the changed datum, and taking a power multiplies the clearing exponent.
+For an intertwining map into `Representation.linHom` with trivial source representation,
+ordered products of group-algebra elements act by postcomposition. The transfer identity
+below moves the corresponding scaled source operators into the argument of the intertwiner,
+without changing the map precomposed with its value.
 
-The transfer corresponds to `New.Data.IsWeakChainDatum.exists_lift_eq_chain_scaledHeckeOperator`
+For theta lifts this moves marked Hecke products into the last datum of a chain. The transfer
+corresponds to `New.Data.IsWeakChainDatum.exists_lift_eq_chain_scaledHeckeOperator`
 in [lsernau/grh-lean, `New/UpperBound/Divisibility/ValuationAtNonSplitPrimes.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Divisibility/ValuationAtNonSplitPrimes.lean
@@ -26,17 +27,14 @@ in [lsernau/grh-lean, `New/UpperBound/Divisibility/ValuationAtNonSplitPrimes.lea
 
 public section
 
-namespace TauCeti
+namespace Representation.IntertwiningMap
 
-open LinearMap
-
-/-- Suppose the last lift `K` is equivariant for the action on its datum by `ω` and the
-translations on its output by `τ`. If each marked source operator `T i` transfers through the
-chain with clearing exponent `ν i` and target combination `a i`, then the `m`th power of the
-ordered product of scaled source operators `p ^ g i • T i` transfers to the `m`th power of
-the product of `p ^ g i • a i`, applied to the last datum. The prefix `C` is unchanged. The
-identity holds without cancelling `p`, so it works over an integral coefficient ring. -/
-theorem transfer_marked_hecke_products
+/-- If each source operator `T i` transfers across `(K d).comp C` with clearing scalar
+`p ^ ν i` and group-algebra element `a i`, then the `m`th power of the ordered product of
+`p ^ g i • T i` transfers to the `m`th power of the product of `p ^ g i • a i` acting on `d`.
+The total clearing exponent is the sum of the `ν i` multiplied by `m`. In the marked Hecke
+application this changes the last lift's datum `d` while leaving the prefix `C` unchanged. -/
+theorem apply_asAlgebraHom_pow_comp_eq_pow_smul_comp_pow
     {R G D U V W ι : Type*} [CommSemiring R] [Group G]
     [AddCommMonoid D] [Module R D] [AddCommMonoid U] [Module R U]
     [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
@@ -51,7 +49,7 @@ theorem transfer_marked_hecke_products
   let F := (K d).comp C
   let A (i : ι) := τ.asAlgebraHom (p ^ g i • a i)
   have hA (i : ι) (hi : i ∈ l) : (A i).comp F = p ^ ν i • F.comp (p ^ g i • T i) := by
-    simp only [A, map_smul, smul_comp, F, h i hi, comp_smul, smul_smul]
+    simp only [A, map_smul, LinearMap.smul_comp, F, h i hi, LinearMap.comp_smul, smul_smul]
     rw [mul_comm]
   have hprod := F.list_prod_comp_eq_smul_comp_list_prod l
     (fun i ↦ p ^ g i • T i) A (fun i ↦ p ^ ν i) hA
@@ -63,9 +61,9 @@ theorem transfer_marked_hecke_products
   have hK (b : MonoidAlgebra R G) : K (ω.asAlgebraHom b d) = (τ.asAlgebraHom b).comp (K d) := by
     have hb := K.toLinearMap.map_asAlgebraHom_apply_of_intertwines (σ := RingHom.id R)
       (ρ := ω) (τ := (1 : Representation R G V).linHom τ)
-      (Representation.IntertwiningMap.isIntertwining ω _ K) b d
+      K.isIntertwining b d
     simpa using hb
-  rw [hK, comp_assoc, map_pow, map_list_prod, List.map_map]
+  rw [hK, LinearMap.comp_assoc, map_pow, map_list_prod, List.map_map]
   simpa only [A, F, Function.comp_def, hscalar, ← pow_mul] using hpow
 
-end TauCeti
+end Representation.IntertwiningMap
