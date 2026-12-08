@@ -40,10 +40,10 @@ of the opposite convention, with the ends exchanged.
 
 * `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator_reflectLIE`: `D_B ∘ R = -R ∘ D_A`.
 * `TauCeti.WeakDerivStep.familyDomainTrajectoryOperator_eq_comp_reflectLIE`: `D_B = (-R) ∘ D_A ∘ R`.
-* `TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_reflect_iff`,
-  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_reflect`,
-  `TauCeti.WeakDerivStep.isInvertible_familyDomainTrajectoryOperator_reflect_iff`,
-  `TauCeti.WeakDerivStep.surjective_familyDomainTrajectoryOperator_reflect_iff`: the Fredholm
+* `TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_iff_of_reflect`,
+  `TauCeti.WeakDerivStep.index_familyDomainTrajectoryOperator_eq_of_reflect`,
+  `TauCeti.WeakDerivStep.isInvertible_familyDomainTrajectoryOperator_iff_of_reflect`,
+  `TauCeti.WeakDerivStep.surjective_familyDomainTrajectoryOperator_iff_of_reflect`: the Fredholm
   property, the index, invertibility and surjectivity agree for `D_A` and `D_B`.
 
 ## References
@@ -108,7 +108,7 @@ theorem familyDomainTrajectoryOperator_eq_comp_reflectLIE
 /-- **Reflection preserves the Fredholm property.** For a point reflection `r(s) = c - s` mapping
 `Ω` onto itself and `B(s) = -A(c - s)` for almost every `s`, the operator `∂ₛ + B(s)` is Fredholm
 exactly when `∂ₛ + A(s)` is. -/
-theorem isFredholm_familyDomainTrajectoryOperator_reflect_iff
+theorem isFredholm_familyDomainTrajectoryOperator_iff_of_reflect
     (hB : ∀ᵐ s ∂(mu.restrict Omega), B s = -A (c - s)) :
     (familyDomainTrajectoryOperator (p := p) ι B).IsFredholm ↔
       (familyDomainTrajectoryOperator (p := p) ι A).IsFredholm := by
@@ -118,7 +118,7 @@ theorem isFredholm_familyDomainTrajectoryOperator_reflect_iff
 /-- **Reflection preserves the index.** For a point reflection `r(s) = c - s` mapping `Ω` onto
 itself and `B(s) = -A(c - s)` for almost every `s`, the operators `∂ₛ + B(s)` and `∂ₛ + A(s)` have
 the same index. -/
-theorem index_familyDomainTrajectoryOperator_reflect
+theorem index_familyDomainTrajectoryOperator_eq_of_reflect
     (hB : ∀ᵐ s ∂(mu.restrict Omega), B s = -A (c - s)) :
     (familyDomainTrajectoryOperator (p := p) ι B).index =
       (familyDomainTrajectoryOperator (p := p) ι A).index := by
@@ -128,7 +128,7 @@ theorem index_familyDomainTrajectoryOperator_reflect
 /-- **Reflection preserves invertibility.** For a point reflection `r(s) = c - s` mapping `Ω` onto
 itself and `B(s) = -A(c - s)` for almost every `s`, the operator `∂ₛ + B(s)` is invertible
 exactly when `∂ₛ + A(s)` is. -/
-theorem isInvertible_familyDomainTrajectoryOperator_reflect_iff
+theorem isInvertible_familyDomainTrajectoryOperator_iff_of_reflect
     (hB : ∀ᵐ s ∂(mu.restrict Omega), B s = -A (c - s)) :
     (familyDomainTrajectoryOperator (p := p) ι B).IsInvertible ↔
       (familyDomainTrajectoryOperator (p := p) ι A).IsInvertible := by
@@ -138,7 +138,7 @@ theorem isInvertible_familyDomainTrajectoryOperator_reflect_iff
 /-- **Reflection preserves surjectivity.** For a point reflection `r(s) = c - s` mapping `Ω` onto
 itself and `B(s) = -A(c - s)` for almost every `s`, the operator `∂ₛ + B(s)` is onto exactly when
 `∂ₛ + A(s)` is. -/
-theorem surjective_familyDomainTrajectoryOperator_reflect_iff
+theorem surjective_familyDomainTrajectoryOperator_iff_of_reflect
     (hB : ∀ᵐ s ∂(mu.restrict Omega), B s = -A (c - s)) :
     Function.Surjective (familyDomainTrajectoryOperator (p := p) ι B) ↔
       Function.Surjective (familyDomainTrajectoryOperator (p := p) ι A) := by
