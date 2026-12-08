@@ -163,42 +163,34 @@ theorem mpullback_prodVectorField_symm_apply (hn : n ≠ 0) {w : B × N} (hw : w
     ((he.contMDiffAt (e.open_source.mem_nhds hws)).mdifferentiableAt hn)
     ((he'.contMDiffAt (e.open_target.mem_nhds hw)).mdifferentiableAt hn) _).symm
 
+/-! ### Smoothness of the pullback of `(X, 0)` -/
+
+include he he' in
+/-- The pullback of `(X, 0)` by a trivialization which is `C^n` with `C^n` inverse is `C^m` on its
+source when `X` is `C^m` and `m + 1 ≤ n`. -/
+theorem contMDiffOn_mpullback_prodVectorField [CompleteSpace F] [IsManifold 𝓘(𝕜, E) 1 B]
+    [IsManifold 𝓘(𝕜, E') 1 N] [IsManifold 𝓘(𝕜, F) 1 Z] {m : WithTop ℕ∞} (hmn : m + 1 ≤ n)
+    (hX : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent m (fun b ↦ (⟨b, X b⟩ : TangentBundle 𝓘(𝕜, E) B))) :
+    ContMDiffOn 𝓘(𝕜, F) 𝓘(𝕜, F).tangent m
+      (fun z ↦ (⟨z, VectorField.mpullback 𝓘(𝕜, F) 𝓘(𝕜, E × E') e
+        (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(𝕜, E') y)) z⟩ :
+          TangentBundle 𝓘(𝕜, F) Z)) e.source := fun z hz ↦ by
+  have hn : n ≠ 0 := (zero_lt_one.trans_le (le_add_self.trans hmn)).ne'
+  exact (ContMDiffAt.mpullback_vectorField_preimage
+    (Manifold.contMDiff_prodVectorField_chartedSpaceProd hX
+      (contMDiff_zeroSection 𝕜 (TangentSpace 𝓘(𝕜, E'))) (e z))
+    (he.contMDiffAt (e.open_source.mem_nhds hz))
+    (isInvertible_mfderiv_of_contMDiffOn he he' hn hz) hmn).contMDiffWithinAt
+
 end Bundle.Trivialization
 
-/-! ### Smoothness of the pullback of `(X, 0)` -/
+/-! ### Gluing the local lifts -/
 
 variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup E']
   [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {B N Z : Type*} [TopologicalSpace B] [ChartedSpace E B] [TopologicalSpace N]
   [ChartedSpace E' N] [TopologicalSpace Z] [ChartedSpace F Z]
   {proj : Z → B} {X : (b : B) → TangentSpace 𝓘(ℝ, E) b}
-
-namespace Bundle.Trivialization
-
-variable {e : Trivialization N proj}
-  (he : ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, E × E') ∞ e e.source)
-  (he' : ContMDiffOn 𝓘(ℝ, E × E') 𝓘(ℝ, F) ∞ e.toOpenPartialHomeomorph.symm e.target)
-
-variable [IsManifold 𝓘(ℝ, E) ∞ B] [IsManifold 𝓘(ℝ, E') ∞ N] [IsManifold 𝓘(ℝ, F) ∞ Z]
-
-include he he' in
-/-- The pullback of `(X, 0)` by a smooth trivialization with smooth inverse is smooth on its source
-when `X` is smooth. -/
-theorem contMDiffOn_mpullback_prodVectorField [CompleteSpace F]
-    (hX : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞ (fun b ↦ (⟨b, X b⟩ : TangentBundle 𝓘(ℝ, E) B))) :
-    ContMDiffOn 𝓘(ℝ, F) 𝓘(ℝ, F).tangent ∞
-      (fun z ↦ (⟨z, VectorField.mpullback 𝓘(ℝ, F) 𝓘(ℝ, E × E') e
-        (Manifold.prodVectorField X (0 : (y : N) → TangentSpace 𝓘(ℝ, E') y)) z⟩ :
-          TangentBundle 𝓘(ℝ, F) Z)) e.source := fun z hz ↦
-  (ContMDiffAt.mpullback_vectorField_preimage
-    (Manifold.contMDiff_prodVectorField_chartedSpaceProd hX
-      (contMDiff_zeroSection ℝ (TangentSpace 𝓘(ℝ, E'))) (e z))
-    (he.contMDiffAt (e.open_source.mem_nhds hz))
-    (isInvertible_mfderiv_of_contMDiffOn he he' (by simp) hz) (by simp)).contMDiffWithinAt
-
-end Bundle.Trivialization
-
-/-! ### Gluing the local lifts -/
 
 namespace TauCeti
 
@@ -254,7 +246,7 @@ theorem exists_contMDiff_lift_eq_mpullback_prodVectorField [FiniteDimensional �
       (hS.subset (sep_subset _ _)).isClosed_biUnion fun a _ ↦ hKc a
     refine ⟨(e b).source ∩ proj ⁻¹' (⋃ a ∈ {a ∈ S | a ≠ b}, K a)ᶜ,
       ((e b).open_source.inter (hKc'.isOpen_compl.preimage hπc)).mem_nhds ⟨hb.1, ?_⟩,
-      L b, ((e b).contMDiffOn_mpullback_prodVectorField (he b) (he' b) hX).mono
+      L b, ((e b).contMDiffOn_mpullback_prodVectorField (he b) (he' b) (by simp) hX).mono
         inter_subset_left,
       fun z hz ↦ ⟨(e b).mfderiv_proj_mpullback_prodVectorField (he b) (he' b) (by simp) hz.1,
         fun a ha hza ↦ ?_⟩⟩
