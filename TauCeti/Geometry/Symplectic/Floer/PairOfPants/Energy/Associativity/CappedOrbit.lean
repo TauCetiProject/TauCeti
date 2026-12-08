@@ -101,8 +101,7 @@ open scoped Topology
 namespace TauCeti.Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
-  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
-  {L : ℝ}
+  {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] {L : ℝ}
 
 /-- **The area of a member `τ ≤ 0` of the associativity family through the caps of its ends.**
 For `τ ≤ 0` and `L > 4` the configuration of input ends of the associativity family is that of
@@ -116,8 +115,8 @@ terms at any loops `x i` of the inputs and `xout` of the output, is the asymptot
 of the inputs minus that of the output, capped by the cap glued from `D₀`, `D₁` and `D` along `u`.
 -/
 theorem setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpos
-    (ω : SmoothTwoForm I M) (hL : 4 < L) {τ : ℝ} (hτ : τ ≤ 0) (H : Fin 3 → ℝ → M → ℝ)
-    (Hout : ℝ → M → ℝ) {u : ℝ × ℝ → M}
+    [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (hL : 4 < L) {τ : ℝ} (hτ : τ ≤ 0)
+    (H : Fin 3 → ℝ → M → ℝ) (Hout : ℝ → M → ℝ) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
@@ -176,8 +175,8 @@ its seam with the cap of the receiving input carried through the neck. Then the 
 asymptotic capped actions of the inputs minus that of the output, capped by the cap glued from
 `D₀`, `D₁` and `D` along `u`. -/
 theorem setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_one_le
-    (ω : SmoothTwoForm I M) (hL : 4 < L) {τ : ℝ} (hτ : 1 ≤ τ) (H : Fin 3 → ℝ → M → ℝ)
-    (Hout : ℝ → M → ℝ) {u : ℝ × ℝ → M}
+    [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (hL : 4 < L) {τ : ℝ} (hτ : 1 ≤ τ)
+    (H : Fin 3 → ℝ → M → ℝ) (Hout : ℝ → M → ℝ) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
     (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
