@@ -61,12 +61,13 @@ private theorem abs_coulombEnergyCoeff_add_two_mul_le {ε A : ℝ} {ℓ k : ℕ}
   have hε := abs_nonneg ε
   have hA : 0 ≤ A := nonneg_of_mul_nonneg_left
     ((mul_nonneg (abs_nonneg _) (Nat.cast_nonneg _)).trans h₀) (by positivity)
+  have hden : (0 : ℝ) ≤ ((k : ℝ) + 2) * (k + 2 * ℓ + 3) := by positivity
+  have hrec_eq : ((k : ℝ) + 2) * (k + 2 * ℓ + 3) * coulombEnergyCoeff ε ℓ (k + 2) =
+      -(2 * coulombEnergyCoeff ε ℓ (k + 1) + ε * coulombEnergyCoeff ε ℓ k) := by
+    linear_combination coulombEnergyCoeff_recurrence ε ℓ k
   have hrec : ((k : ℝ) + 2) * (k + 2 * ℓ + 3) * |coulombEnergyCoeff ε ℓ (k + 2)| ≤
       2 * |coulombEnergyCoeff ε ℓ (k + 1)| + |ε| * |coulombEnergyCoeff ε ℓ k| := by
-    rw [← abs_of_nonneg (show (0 : ℝ) ≤ ((k : ℝ) + 2) * (k + 2 * ℓ + 3) by positivity), ← abs_mul,
-      show ((k : ℝ) + 2) * (k + 2 * ℓ + 3) * coulombEnergyCoeff ε ℓ (k + 2) =
-        -(2 * coulombEnergyCoeff ε ℓ (k + 1) + ε * coulombEnergyCoeff ε ℓ k) by
-        linear_combination coulombEnergyCoeff_recurrence ε ℓ k, abs_neg]
+    rw [← abs_of_nonneg hden, ← abs_mul, hrec_eq, abs_neg]
     exact (abs_add_le _ _).trans_eq (by rw [abs_mul, abs_mul, abs_two])
   have hfac : (((k + 1)! : ℕ) : ℝ) = (k + 1) * k ! := by
     rw [Nat.factorial_succ]
@@ -75,7 +76,8 @@ private theorem abs_coulombEnergyCoeff_add_two_mul_le {ε A : ℝ} {ℓ k : ℕ}
   have hc : 2 * (2 + |ε|) + |ε| * (k + 1) ≤ (k + 2) * (2 + |ε|) ^ 2 := by
     nlinarith [mul_nonneg hε (Nat.cast_nonneg (α := ℝ) k), mul_nonneg hε hε,
       mul_nonneg (mul_nonneg hε hε) (Nat.cast_nonneg (α := ℝ) k)]
-  refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < k + 2 by positivity)
+  have hk : (0 : ℝ) < k + 2 := by positivity
+  refine le_of_mul_le_mul_left ?_ hk
   calc ((k : ℝ) + 2) * (|coulombEnergyCoeff ε ℓ (k + 2)| * (k + 1)! * (k + 2 * ℓ + 3))
       = ((k : ℝ) + 2) * (k + 2 * ℓ + 3) * |coulombEnergyCoeff ε ℓ (k + 2)| * (k + 1)! := by ring
     _ ≤ (2 * |coulombEnergyCoeff ε ℓ (k + 1)| + |ε| * |coulombEnergyCoeff ε ℓ k|) * (k + 1)! := by
@@ -97,36 +99,12 @@ private theorem coulombEnergyCoeff_zero_pos (ε : ℝ) (ℓ : ℕ) : 0 < coulomb
 /-- `|α₁| (ℓ + 1) = α₀`. -/
 private theorem abs_coulombEnergyCoeff_one_mul (ε : ℝ) (ℓ : ℕ) :
     |coulombEnergyCoeff ε ℓ 1| * ((ℓ : ℝ) + 1) = coulombEnergyCoeff ε ℓ 0 := by
-  rw [← abs_of_pos (show (0 : ℝ) < (ℓ : ℝ) + 1 by positivity), ← abs_mul, mul_comm,
+  have hℓ : (0 : ℝ) < (ℓ : ℝ) + 1 := by positivity
+  rw [← abs_of_pos hℓ, ← abs_mul, mul_comm,
     coulombEnergyCoeff_one_mul, abs_neg, abs_of_pos (coulombEnergyCoeff_zero_pos ε ℓ)]
 
-/-- `|α_k| k! ≤ α₀ (2 + |ε|)^k`, uniformly in `ℓ`. -/
-private theorem abs_coulombEnergyCoeff_mul_factorial_le (ε : ℝ) (ℓ k : ℕ) :
-    |coulombEnergyCoeff ε ℓ k| * k ! ≤ coulombEnergyCoeff ε ℓ 0 * (2 + |ε|) ^ k := by
-  have hA := coulombEnergyCoeff_zero_pos ε ℓ
-  induction k using Nat.twoStepInduction with
-  | zero => rw [abs_of_pos hA, Nat.factorial_zero, Nat.cast_one, pow_zero]
-  | one =>
-    rw [Nat.factorial_one, Nat.cast_one, mul_one, pow_one]
-    calc |coulombEnergyCoeff ε ℓ 1| ≤ |coulombEnergyCoeff ε ℓ 1| * ((ℓ : ℝ) + 1) :=
-          le_mul_of_one_le_right (abs_nonneg _) (by linarith [Nat.cast_nonneg (α := ℝ) ℓ])
-      _ = coulombEnergyCoeff ε ℓ 0 := abs_coulombEnergyCoeff_one_mul ε ℓ
-      _ ≤ coulombEnergyCoeff ε ℓ 0 * (2 + |ε|) :=
-          le_mul_of_one_le_right hA.le (by linarith [abs_nonneg ε])
-  | more k ih₀ ih₁ =>
-    have hfac : (((k + 2)! : ℕ) : ℝ) ≤ (k + 1)! * ((k : ℝ) + 2 * ℓ + 3) := by
-      rw [Nat.factorial_succ (k + 1), Nat.cast_mul, mul_comm]
-      refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
-      push_cast
-      linarith [Nat.cast_nonneg (α := ℝ) ℓ]
-    calc |coulombEnergyCoeff ε ℓ (k + 2)| * (k + 2)!
-        ≤ |coulombEnergyCoeff ε ℓ (k + 2)| * ((k + 1)! * ((k : ℝ) + 2 * ℓ + 3)) :=
-          mul_le_mul_of_nonneg_left hfac (abs_nonneg _)
-      _ = |coulombEnergyCoeff ε ℓ (k + 2)| * (k + 1)! * (k + 2 * ℓ + 3) := by ring
-      _ ≤ _ := abs_coulombEnergyCoeff_add_two_mul_le ih₀ ih₁
-
-/-- `|α_{k+1}| k! (ℓ + 1) ≤ α₀ (2 + |ε|)^{k+1}`: the coefficients after the first are smaller than
-`α₀` by a factor `ℓ + 1`. -/
+/-- `|α_{k+1}| ≤ α₀ (2 + |ε|)^{k+1}/(k! (ℓ + 1))`: the factor `1/(ℓ + 1)` is explicit,
+with the dependence on `ε` and `k` retained. -/
 private theorem abs_coulombEnergyCoeff_succ_mul_le (ε : ℝ) (ℓ k : ℕ) :
     |coulombEnergyCoeff ε ℓ (k + 1)| * k ! * (ℓ + 1) ≤
       coulombEnergyCoeff ε ℓ 0 * (2 + |ε|) ^ (k + 1) := by
@@ -136,13 +114,13 @@ private theorem abs_coulombEnergyCoeff_succ_mul_le (ε : ℝ) (ℓ k : ℕ) :
       abs_coulombEnergyCoeff_one_mul]
     exact le_mul_of_one_le_right hA.le (by linarith [abs_nonneg ε])
   · refine le_trans ?_ (abs_coulombEnergyCoeff_add_two_mul_le
-      (abs_coulombEnergyCoeff_mul_factorial_le ε ℓ k)
-      (abs_coulombEnergyCoeff_mul_factorial_le ε ℓ (k + 1)))
+      ((le_div_iff₀ (by positivity)).mp (abs_coulombEnergyCoeff_le ε ℓ k))
+      ((le_div_iff₀ (by positivity)).mp (abs_coulombEnergyCoeff_le ε ℓ (k + 1))))
     exact mul_le_mul_of_nonneg_left
       (by linarith [Nat.cast_nonneg (α := ℝ) ℓ, Nat.cast_nonneg (α := ℝ) k]) (by positivity)
 
 /-- The regular Coulomb function differs from its leading term `(2r)^{ℓ+1}/(2ℓ + 1)!` by at most
-that term times `c|r| e^{c|r|}/(ℓ + 1)`, with `c = 2 + |ε|`. -/
+the absolute value of that term times `c|r| e^{c|r|}/(ℓ + 1)`, with `c = 2 + |ε|`. -/
 theorem abs_coulombEnergyF_sub_le (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
     |coulombEnergyF ε ℓ r - (2 * r) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ)| ≤
       (2 * |r|) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) *
@@ -169,10 +147,11 @@ theorem abs_coulombEnergyF_sub_le (ε : ℝ) (ℓ : ℕ) (r : ℝ) :
           field_simp
           ring
   rw [Real.norm_eq_abs] at hb
-  rw [show coulombEnergyF ε ℓ r - (2 * r) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) =
-      r ^ (ℓ + 1) * (∑' k : ℕ, coulombEnergyCoeff ε ℓ k * r ^ k - coulombEnergyCoeff ε ℓ 0) by
+  have htail : coulombEnergyF ε ℓ r - (2 * r) ^ (ℓ + 1) / ((2 * ℓ + 1)! : ℝ) =
+      r ^ (ℓ + 1) * (∑' k : ℕ, coulombEnergyCoeff ε ℓ k * r ^ k - coulombEnergyCoeff ε ℓ 0) := by
     rw [coulombEnergyF_def, coulombEnergyCoeff_zero, mul_pow]
-    ring, abs_mul, abs_pow]
+    ring
+  rw [htail, abs_mul, abs_pow]
   refine (mul_le_mul_of_nonneg_left hb (by positivity)).trans_eq ?_
   rw [coulombEnergyCoeff_zero, mul_pow]
   ring
