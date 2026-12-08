@@ -34,14 +34,14 @@ The largest part of a partition is `ν.parts.sup`, which is `0` for the empty pa
 
 ## Main results
 
-* `Nat.Partition.card_filter_card_parts_eq_card_filter_sup_eq`: conjugation shows that as many
-  partitions of `n` have `j` parts as have largest part `j`.
-* `Nat.Partition.card_filter_forall_lt_card_parts_eq`: lowering every part by `u` identifies the
-  partitions of `n + u j` into `j` parts larger than `u` with the partitions of `n` into `j` parts.
+* `Nat.Partition.card_filter_forall_lt_card_parts_eq_card_filter_card_parts_eq`: lowering every
+  part by `u` identifies the partitions of `n + u j` into `j` parts larger than `u` with the
+  partitions of `n` into `j` parts.
 * `Nat.Partition.card_restricted_lt_eq_sum_card_filter_sup_eq`: the count of partitions of `m`
   with every part larger than `u`, as a sum over the largest part.
-* `Nat.Partition.hasSum_mk_card_filter_sup_eq_mul_X_pow` and
-  `Nat.Partition.tprod_eq_tsum_mk_card_filter_sup_eq_mul_X_pow`: the generating-function form.
+* `Nat.Partition.hasSum_powerSeriesMk_card_restricted_lt` and
+  `Nat.Partition.tprod_eq_tsum_powerSeriesMk_card_filter_sup_eq_mul_X_pow`: the
+  generating-function form.
 
 ## References
 
@@ -63,61 +63,16 @@ theorem card_filter_sup_eq_eq_zero {n j : ℕ} (h : n < j) :
   have : ν.parts.sup ≤ n := Multiset.sup_le.2 fun _ hi ↦ ν.le_of_mem_parts hi
   omega
 
-/-- **Conjugation exchanges the number of parts with the largest part**: as many partitions of `n`
-have exactly `j` parts as have largest part `j`. -/
-theorem card_filter_card_parts_eq_card_filter_sup_eq (n j : ℕ) :
-    #{ν : n.Partition | Multiset.card ν.parts = j} = #{ν : n.Partition | ν.parts.sup = j} := by
-  refine card_nbij' conjugate conjugate (fun ν hν ↦ ?_) (fun ν hν ↦ ?_)
-    (fun ν _ ↦ conjugate_conjugate ν) (fun ν _ ↦ conjugate_conjugate ν)
-  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
-    rw [sup_conjugate_parts, hν]
-  · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hν ⊢
-    rw [card_conjugate_parts, hν]
-
 /-- **Lowering every part by `u`** identifies the partitions of `n + u j` into `j` parts, all larger
 than `u`, with the partitions of `n` into `j` parts. -/
-theorem card_filter_forall_lt_card_parts_eq (u n j : ℕ) :
+theorem card_filter_forall_lt_card_parts_eq_card_filter_card_parts_eq (u n j : ℕ) :
     #{μ : (n + u * j).Partition | (∀ a ∈ μ.parts, u < a) ∧ Multiset.card μ.parts = j} =
       #{ν : n.Partition | Multiset.card ν.parts = j} := by
-  have sum_map_add (s : Multiset ℕ) : (s.map (· + u)).sum = s.sum + u * Multiset.card s := by
-    rw [Multiset.sum_map_add, Multiset.map_id', Multiset.map_const', Multiset.sum_replicate,
-      smul_eq_mul, Nat.mul_comm]
-  -- Every part of `μ` exceeds `u`, so lowering the parts by `u` is undone by raising them.
-  have map_add_map_sub {s : Multiset ℕ} (hs : ∀ a ∈ s, u < a) :
-      (s.map (· - u)).map (· + u) = s := by
-    rw [Multiset.map_map]
-    refine (Multiset.map_congr rfl fun a ha ↦ ?_).trans (Multiset.map_id' _)
-    have := hs a ha
-    simp only [Function.comp_apply]
-    omega
-  refine card_bij'
-    (fun μ hμ ↦ ⟨μ.parts.map (· - u), fun hi ↦ ?pos, ?sum⟩)
-    (fun ν hν ↦ ⟨ν.parts.map (· + u), fun hi ↦ ?pos', ?sum'⟩) ?mem ?mem' ?inv ?inv'
-  case pos =>
-    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hi
-    have := (mem_filter.1 hμ).2.1 a ha
-    omega
-  case pos' =>
-    obtain ⟨a, ha, rfl⟩ := Multiset.mem_map.1 hi
-    have := ν.parts_pos ha
-    omega
-  case sum =>
-    have h := congrArg Multiset.sum (map_add_map_sub (mem_filter.1 hμ).2.1)
-    rw [sum_map_add, Multiset.card_map, (mem_filter.1 hμ).2.2, μ.parts_sum] at h
-    omega
-  case sum' => rw [sum_map_add, ν.parts_sum, (mem_filter.1 hν).2]
-  case mem => exact fun μ hμ ↦ mem_filter.2 ⟨mem_univ _, by simpa using (mem_filter.1 hμ).2.2⟩
-  case mem' =>
-    intro ν hν
-    refine mem_filter.2 ⟨mem_univ _, fun a ha ↦ ?_, by simpa using (mem_filter.1 hν).2⟩
-    obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.1 ha
-    have := ν.parts_pos hb
-    omega
-  case inv => exact fun μ hμ ↦ Nat.Partition.ext (map_add_map_sub (mem_filter.1 hμ).2.1)
-  case inv' =>
-    intro ν _
-    ext1
-    simp [Multiset.map_map]
+  have h := card_filter_forall_add_lt_eq_card_filter_forall_lt j 0 u n (fun _ ↦ True) fun _ ↦ .rfl
+  simp only [true_and, zero_add] at h
+  convert h using 2 <;> ext ν <;> simp only [mem_filter, mem_univ, true_and]
+  · exact and_comm
+  · exact (and_iff_left fun _ ↦ ν.parts_pos).symm
 
 /-- The parts of a partition into `j` parts, all larger than `u`, sum to at least `(u + 1) j`, so
 no partition of `m < (u + 1) j` has this shape. -/
@@ -125,9 +80,7 @@ theorem card_filter_forall_lt_card_parts_eq_eq_zero {u m j : ℕ} (h : m < (u + 
     #{μ : m.Partition | (∀ a ∈ μ.parts, u < a) ∧ Multiset.card μ.parts = j} = 0 := by
   rw [Finset.card_eq_zero, filter_eq_empty_iff]
   rintro μ - ⟨hu, rfl⟩
-  have := Multiset.card_nsmul_le_sum (s := μ.parts) (a := u + 1) hu
-  rw [μ.parts_sum, smul_eq_mul, Nat.mul_comm] at this
-  exact lt_irrefl _ (h.trans_le this)
+  exact lt_irrefl _ (h.trans_le (μ.add_one_mul_card_parts_le hu))
 
 /-- **Partitions with large parts by largest part.** The partitions of `m` with every part larger
 than `u` are counted by the partitions of `m - u j` with largest part `j`, summed over `j`. In the
@@ -142,7 +95,7 @@ theorem card_restricted_lt_eq_sum_card_filter_sup_eq (u m : ℕ) :
   rw [restricted, filter_filter]
   rcases le_or_gt (u * j) m with h | h
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
-    rw [card_filter_forall_lt_card_parts_eq, Nat.add_sub_cancel,
+    rw [card_filter_forall_lt_card_parts_eq_card_filter_card_parts_eq, Nat.add_sub_cancel,
       card_filter_card_parts_eq_card_filter_sup_eq]
   · have hj : 0 < j := Nat.pos_of_ne_zero fun hj ↦ by simp [hj] at h
     rw [card_filter_forall_lt_card_parts_eq_eq_zero (h.trans_le (by gcongr; omega)),
@@ -156,7 +109,7 @@ variable (R : Type*) [TopologicalSpace R]
 /-- **Generating function of partitions with large parts by largest part.** The generating
 function of the partitions with every part larger than `u` is
 `∑_{n ≥ 0} f_n(X) X ^ (u n)`, where `f_n(X) = ∑_N #{ν ⊢ N : the largest part of ν is n} X ^ N`. -/
-theorem hasSum_mk_card_filter_sup_eq_mul_X_pow [Semiring R] (u : ℕ) :
+theorem hasSum_powerSeriesMk_card_restricted_lt [Semiring R] (u : ℕ) :
     HasSum
       (fun n ↦ PowerSeries.mk (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : R)) * X ^ (u * n))
       (PowerSeries.mk fun m ↦ (#(restricted m (u < ·)) : R)) := by
@@ -182,12 +135,12 @@ theorem hasSum_mk_card_filter_sup_eq_mul_X_pow [Semiring R] (u : ℕ) :
 `f_n(X) = ∑_N #{ν ⊢ N : the largest part of ν is n} X ^ N`. The inverse `(1 - X ^ j)⁻¹` is
 written as the geometric series `∑_k X ^ (j k)`, as in
 `Nat.Partition.powerSeriesMk_card_restricted_eq_tprod`. -/
-theorem tprod_eq_tsum_mk_card_filter_sup_eq_mul_X_pow [CommSemiring R] [T2Space R]
+theorem tprod_eq_tsum_powerSeriesMk_card_filter_sup_eq_mul_X_pow [CommSemiring R] [T2Space R]
     [IsTopologicalSemiring R] (u : ℕ) :
     ∏' i, (if u < i + 1 then ∑' k, (X : R⟦X⟧) ^ ((i + 1) * k) else 1) =
       ∑' n, PowerSeries.mk (fun N ↦ (#{ν : N.Partition | ν.parts.sup = n} : R)) *
         X ^ (u * n) := by
   rw [← powerSeriesMk_card_restricted_eq_tprod,
-    (hasSum_mk_card_filter_sup_eq_mul_X_pow R u).tsum_eq]
+    (hasSum_powerSeriesMk_card_restricted_lt R u).tsum_eq]
 
 end Nat.Partition
