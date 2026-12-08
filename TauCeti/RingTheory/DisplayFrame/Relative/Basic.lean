@@ -39,9 +39,9 @@ As for frames, the image of `σ₁` generating `S` gives a unique *frame constan
 For a unit `u` of `S'`, a *`u`-homomorphism* `(S, I, σ, σ₁) → (S', I', σ', σ₁')` is an `O`-algebra
 map `α : S → S'` with `α I ⊆ I'`, `α ∘ σ = σ' ∘ α` and `u * α (σ₁ a) = σ₁' (α a)` for `a ∈ I`
 (`TauCeti.RelativeDisplayFrame.Hom`); it is *strict* when `u = 1`. It carries the frame constant
-`θ` to `u * θ'` (`TauCeti.RelativeDisplayFrame.Hom.map_constant`), and a `v`-homomorphism after a
-`u`-homomorphism `α` is a `v * α u`-homomorphism (`TauCeti.RelativeDisplayFrame.Hom.comp`); since
-`α 1 = 1`, strict homomorphisms compose to strict ones
+`θ` to `u * θ'` (`TauCeti.RelativeDisplayFrame.Hom.map_constant`), and a `v`-homomorphism `β`
+after a `u`-homomorphism is a `v * β u`-homomorphism (`TauCeti.RelativeDisplayFrame.Hom.comp`);
+since `β 1 = 1`, strict homomorphisms compose to strict ones
 (`TauCeti.RelativeDisplayFrame.Hom.compStrict`). A homomorphism can be re-indexed along an equality
 of units (`TauCeti.RelativeDisplayFrame.Hom.copyUnit`), and up to this re-indexing composition is
 unital and associative; strict composition is unital and associative on the nose
@@ -277,7 +277,7 @@ def comp (g : Hom F' F'' v) (f : Hom F F' u) :
 theorem comp_apply (g : Hom F' F'' v) (f : Hom F F' u) (s : S) : g.comp f s = g (f s) :=
   (rfl)
 
-/-- Composition with the identity on the right, up to the unit `u * α 1 = u`. -/
+/-- Composition with the identity on the right, up to the unit `u * f 1 = u`. -/
 @[simp]
 theorem comp_id (f : Hom F F' u) : (f.comp (Hom.id F)).copyUnit (by simp) = f :=
   (rfl)
