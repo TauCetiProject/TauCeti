@@ -88,13 +88,6 @@ local instance contactElementDoubleCoverTwoPiPos : Fact (0 < 2 * π) := ⟨two_p
 
 /-! ### The contact form on `ℝ² × AddCircle (2π)` -/
 
-/-- A translation of `ℝ² × ℝ` has derivative the identity. -/
-private theorem mfderiv_add_const_apply (c p : (ℝ × ℝ) × ℝ)
-    (v : TangentSpace 𝓘(ℝ, (ℝ × ℝ) × ℝ) p) :
-    mfderiv 𝓘(ℝ, (ℝ × ℝ) × ℝ) 𝓘(ℝ, (ℝ × ℝ) × ℝ) (· + c) p v = v := by
-  rw [mfderiv_eq_fderiv, fderiv_add_const, fderiv_fun_id]
-  rfl
-
 /-- The translation of `ℝ² × ℝ` by `2π k` in the angle `τ`. -/
 private def periodVec (k : ℤ) : (ℝ × ℝ) × ℝ := (0, k * (2 * π))
 
@@ -119,8 +112,10 @@ private theorem exists_mpullback_eq_contactElementForm :
     simp only [zsmul_eq_mul] at hk
     simp only [periodVec, Prod.snd_add]
     linarith
-  · rw [SmoothForm.coe_mpullback, mpullback_apply_one, mfderiv_add_const_apply,
-      contactElementForm_apply p v]
+  · rw [SmoothForm.coe_mpullback, mpullback_apply_one,
+      ((hasFDerivAt_add_const_iff (f := fun x ↦ x) (periodVec k)).2
+        (hasFDerivAt_id p)).hasMFDerivAt.mfderiv, contactElementForm_apply p v]
+    -- The derivative of the translation is the identity, which leaves `v` unchanged.
     refine (contactElementForm_apply (p + periodVec k) v).trans ?_
     simp [periodVec, cos_add_int_mul_two_pi, sin_add_int_mul_two_pi]
 
@@ -238,9 +233,7 @@ theorem mfderiv_contactElementDoubleCover (z : (ℝ × ℝ) × AddCircle (2 * π
     (AddCircle.hasMFDerivAt_coverMap two_pi_mem_zmultiples_pi z.2).mdifferentiableAt, mfderiv_id,
     AddCircle.mfderiv_coverMap]
   -- The product tangent model is `(ℝ × ℝ) × ℝ`; both factor derivatives are identities.
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  exact Prod.ext (ContinuousLinearMap.id_apply (R₁ := ℝ) (v.1 : ℝ × ℝ))
-    (ContinuousLinearMap.id_apply (R₁ := ℝ) (v.2 : ℝ))
+  exact ContinuousLinearMap.coe_injective LinearMap.prodMap_id
 
 /-- The differential of the double cover sends each tangent vector to itself, the tangent spaces
 of both circles being read in their charts. -/
@@ -302,6 +295,13 @@ theorem contactElementDeck_contactElementDeck (z : (ℝ × ℝ) × AddCircle (2 
   rw [contactElementDeck_apply, contactElementDeck_apply, add_assoc, ← AddCircle.coe_add,
     show π + π = 2 * π by ring, AddCircle.coe_period, add_zero]
 
+/-- The deck involution is its own inverse. -/
+@[simp]
+theorem contactElementDeck_symm : contactElementDeck.symm = contactElementDeck :=
+  Diffeomorph.ext fun z ↦ by
+    rw [← contactElementDeck_contactElementDeck (contactElementDeck.symm z),
+      Diffeomorph.apply_symm_apply]
+
 /-- The deck involution lies over the double cover. -/
 @[simp]
 theorem contactElementDoubleCover_contactElementDeck (z : (ℝ × ℝ) × AddCircle (2 * π)) :
@@ -349,21 +349,13 @@ in its charts. -/
 theorem mfderiv_contactElementDeck (z : (ℝ × ℝ) × AddCircle (2 * π)) :
     mfderiv (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ)) contactElementDeck z =
       ContinuousLinearMap.id ℝ ((ℝ × ℝ) × ℝ) := by
-  obtain ⟨q, θ⟩ := z
-  induction θ using QuotientAddGroup.induction_on with | H τ => ?_
-  have hadd : HasMFDerivAt 𝓘(ℝ) 𝓘(ℝ) (· + ((π : ℝ) : AddCircle (2 * π)))
-      (τ : AddCircle (2 * π)) (ContinuousLinearMap.id ℝ ℝ) :=
-    AddCircle.hasMFDerivAt_of_comp_coe_eq (f := (· + π))
-      (funext fun t ↦ (AddCircle.coe_add (2 * π) t π).symm) ((hasFDerivAt_id τ).add_const π)
   -- As a map, the deck involution is the product of the identity and the translation by `π`.
   have hdeck : ⇑contactElementDeck =
       Prod.map id (· + ((π : ℝ) : AddCircle (2 * π))) := funext contactElementDeck_apply
-  rw [hdeck, mfderiv_prodMap mdifferentiableAt_id hadd.mdifferentiableAt, mfderiv_id,
-    hadd.mfderiv]
+  rw [hdeck, mfderiv_prodMap mdifferentiableAt_id mdifferentiableAt_add_right, mfderiv_id,
+    AddCircle.mfderiv_add_right]
   -- The product tangent model is `(ℝ × ℝ) × ℝ`; both factor derivatives are identities.
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  exact Prod.ext (ContinuousLinearMap.id_apply (R₁ := ℝ) (v.1 : ℝ × ℝ))
-    (ContinuousLinearMap.id_apply (R₁ := ℝ) (v.2 : ℝ))
+  exact ContinuousLinearMap.coe_injective LinearMap.prodMap_id
 
 /-- The differential of the deck involution sends each tangent vector to itself, the tangent
 spaces of the circle being read in its charts. -/
