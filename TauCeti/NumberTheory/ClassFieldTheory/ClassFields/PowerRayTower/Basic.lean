@@ -68,7 +68,7 @@ and under the Artin identifications it is the coordinatewise transition map of r
 
 public noncomputable section
 
-open IntermediateField NumberField TauCeti.GlobalNumberFields
+open IntermediateField IsDedekindDomain NumberField TauCeti.GlobalNumberFields
 
 namespace TauCeti.ClassFieldTheory
 
@@ -94,6 +94,24 @@ theorem rayTowerModulus_succ (𝔣 : Modulus K) (n : ℕ) :
     rayTowerModulus p 𝔣 (n + 1) = Modulus.spanNat K p * rayTowerModulus p 𝔣 n := by
   ext <;> simp [rayTowerModulus_def, pow_succ', ← Ideal.span_singleton_mul_span_singleton,
     mul_assoc]
+
+/-- The modulus `pⁿ 𝔣` has the infinite part of `𝔣`. -/
+@[simp]
+theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
+    (rayTowerModulus p 𝔣 n).infinitePart = 𝔣.infinitePart := by
+  rw [rayTowerModulus_def, Modulus.mul_infinitePart, Modulus.spanNat_infinitePart]
+  classical
+  exact Finset.empty_union 𝔣.infinitePart
+
+/-- The exponent of a finite place `v` in `pⁿ 𝔣` is `n` times its exponent in `(p)` plus its
+exponent in `𝔣`. -/
+theorem rayTowerModulus_exponent (𝔣 : Modulus K) (n : ℕ) (v : HeightOneSpectrum (𝓞 K)) :
+    (rayTowerModulus p 𝔣 n).exponent v = n * (Modulus.spanNat K p).exponent v + 𝔣.exponent v := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [rayTowerModulus_succ, Modulus.exponent_mul, ih]
+    ring
 
 /-- `pᵐ 𝔣` divides `pⁿ 𝔣` for `m ≤ n`. -/
 theorem rayTowerModulus_dvd_rayTowerModulus (𝔣 : Modulus K) {m n : ℕ} (h : m ≤ n) :
