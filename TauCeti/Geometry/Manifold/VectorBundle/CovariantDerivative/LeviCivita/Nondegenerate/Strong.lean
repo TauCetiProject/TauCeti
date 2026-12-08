@@ -174,14 +174,6 @@ theorem apply_eventuallyEq_chartMetric (Y Z : Π x : M, TangentSpace I x) {a : M
   exact ((g.chartMetric_extChartAt_apply hy _ _).trans
     (congrArg₂ (fun a b ↦ g y a b) (hrep Y) (hrep Z))).symm
 
-/-- The chart metric at `a` is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, within `range I` at the
-chart image of any point of the chart domain. -/
-private theorem contDiffWithinAt_chartMetric {a : M} {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
-    (hx : x ∈ (extChartAt I a).source) :
-    ContDiffWithinAt ℝ n (g.chartMetric a) (range I) (extChartAt I a x) :=
-  g.chartMetric_ofLE hnk a ▸ ((g.ofLE hnk).contDiffOn_chartMetric a _
-    ((extChartAt I a).map_source hx)).mono_of_mem_nhdsWithin (extChartAt_target_mem_nhdsWithin' hx)
-
 /-- **The product rule in the chart at `a`.** At a point `x` of the domain of the extended chart
 at `a`, let `T` be the trivialization of the tangent bundle at `a` over `x`, `G` the chart metric
 at `a`, and `Vₐ`, `Wₐ` the representatives of `V`, `W` in the chart, differentiable within
@@ -331,17 +323,6 @@ private theorem christoffelSecondKindWithin_chartMetric_comm (hx : x ∈ (extCha
     ((extChartAt I a).map_source hx))) (extChartAt_target_subset_range a
     ((extChartAt I a).map_source hx)) (g.eventually_isSymm_chartMetric hx) u w
 
-/-- The metric at a point `x` of the chart domain is the chart metric at `a` on the coordinates of
-the vectors in the trivialization at `a`. -/
-private theorem apply_eq_chartMetric (hx : x ∈ (extChartAt I a).source) (p q : TangentSpace I x) :
-    g x p q = g.chartMetric a (extChartAt I a x)
-      ((trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x p)
-      ((trivializationAt E (TangentSpace I) a).continuousLinearMapAt ℝ x q) := by
-  have hxb : x ∈ (trivializationAt E (TangentSpace I) a).baseSet := by simpa using hx
-  rw [g.chartMetric_extChartAt_apply hx, ← Trivialization.symmL_apply (R := ℝ) _ hxb,
-    ← Trivialization.symmL_apply (R := ℝ) _ hxb, Trivialization.symmL_continuousLinearMapAt _ hxb,
-    Trivialization.symmL_continuousLinearMapAt _ hxb]
-
 /-- The chart formula is torsion free at `x`: its antisymmetrization is the Lie bracket of the
 representatives in the chart at `a`. -/
 private theorem chartFormula_sub [CompleteSpace E] (hx : x ∈ (extChartAt I a).source)
@@ -392,7 +373,8 @@ private theorem mvfderiv_apply_eq_chartFormula (hk : 1 ≤ k) (hg : g.IsStrong)
       map_add, map_add, add_apply, christoffelSecondKindWithin_chartMetric_comm hx p u,
       christoffelSecondKindWithin_chartMetric_comm hx q u]
     ring
-  rw [hprod, apply_eq_chartMetric hx, apply_eq_chartMetric hx,
+  rw [hprod, g.apply_eq_chartMetric_continuousLinearMapAt hx,
+    g.apply_eq_chartMetric_continuousLinearMapAt hx,
     continuousLinearMapAt_chartFormula hx, continuousLinearMapAt_chartFormula hx,
     continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm _ hx,
     continuousLinearMapAt_trivializationAt_eq_mpullbackWithin_extChartAt_symm _ hx]
