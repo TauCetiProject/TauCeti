@@ -195,12 +195,19 @@ theorem affineMSE_zero_eq_of_integral_eq_zero {ε : T → Ω → ℝ} (hε : IsS
     rw [integral_finsetSum _ fun i _ ↦ hI i]
     simp only [integral_const_mul]
   have hSS : ∫ ω, (∑ i, w i * ε (x i) ω) ^ 2 ∂P = w ⬝ᵥ obsCov P ε x *ᵥ w := by
-    simp only [sq, hmul _ hS, dotProduct, mulVec, obsCov_apply, hcov _ (hc _)]
-    refine Finset.sum_congr rfl fun i _ ↦ congrArg (w i * ·) ?_
-    rw [integral_congr_ae (.of_forall fun ω ↦ mul_comm (ε (x i) ω) _), hmul _ (hY i)]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [mul_comm]
-    exact congrArg (· * w j) (integral_congr_ae (.of_forall fun ω ↦ mul_comm _ _))
+    have hI (i j : ι) : Integrable (fun ω ↦ w i * w j * (ε (x i) ω * ε (x j) ω)) P :=
+      ((hY i).integrable_mul (hY j)).const_mul _
+    calc
+      _ = ∫ ω, ∑ i, ∑ j, w i * w j * (ε (x i) ω * ε (x j) ω) ∂P := by
+        congr 1
+        ext ω
+        rw [sq, Finset.sum_mul]
+        simp [Finset.mul_sum, mul_mul_mul_comm]
+      _ = ∑ i, ∑ j, w i * w j * ∫ ω, ε (x i) ω * ε (x j) ω ∂P := by
+        rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hI i j]
+        simp_rw [integral_finsetSum _ fun j _ ↦ hI _ j, integral_const_mul]
+      _ = _ := by
+        simp [dotProduct, mulVec, hcov _ (hc _), Finset.mul_sum, mul_assoc, mul_comm]
   have hXX : Integrable (fun ω ↦ ε x₀ ω ^ 2) P := hX.integrable_sq
   have hSX : Integrable (fun ω ↦ 2 * ((∑ i, w i * ε (x i) ω) * ε x₀ ω)) P :=
     (hS.integrable_mul hX).const_mul 2

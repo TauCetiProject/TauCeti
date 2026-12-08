@@ -95,6 +95,26 @@ theorem isMinOn_dotProduct_mulVec_sub_iff (hK : K.PosSemidef) (F : Matrix ι κ 
       simpa only [star_trivial] using hK.dotProduct_mulVec_nonneg (v - w)
     linarith
 
+/-- The kernel of a symmetric bordered matrix with positive semidefinite leading block
+consists of vectors whose components are annihilated separately by `K`, `F` and `Fᵀ`. -/
+theorem fromBlocks_mulVec_eq_zero_iff (hK : K.PosSemidef) (F : Matrix ι κ ℝ)
+    (u : ι → ℝ) (m : κ → ℝ) :
+    fromBlocks K F Fᵀ 0 *ᵥ Sum.elim u m = 0 ↔
+      K *ᵥ u = 0 ∧ F *ᵥ m = 0 ∧ Fᵀ *ᵥ u = 0 := by
+  constructor
+  · intro h
+    have hl : K *ᵥ u + F *ᵥ m = 0 := by
+      simpa [fromBlocks_mulVec] using congrArg (fun v ↦ v ∘ Sum.inl) h
+    have hr : Fᵀ *ᵥ u = 0 := by
+      simpa [fromBlocks_mulVec] using congrArg (fun v ↦ v ∘ Sum.inr) h
+    have huF : u ⬝ᵥ F *ᵥ m = 0 := by
+      rw [← dotProduct_transpose_mulVec, hr, dotProduct_zero]
+    have hu : K *ᵥ u = 0 := hK.dotProduct_mulVec_zero_iff.1 (by
+      simpa [dotProduct_add, huF] using congrArg (u ⬝ᵥ ·) hl)
+    exact ⟨hu, by simpa [hu] using hl, hr⟩
+  · rintro ⟨hu, hm, hr⟩
+    simp [fromBlocks_mulVec, hu, hm, hr]
+
 /-- **Solvability of the bordered system**: for a real positive semidefinite matrix `K`, the
 system `K w + F μ = k`, `Fᵀ w = f₀` has a solution whenever `k` is in the range of `K` and `f₀`
 in the range of `Fᵀ`, whatever the ranks of `K` and `F`. -/
@@ -108,19 +128,15 @@ theorem exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq (hK : K.PosSemidef)
   obtain ⟨y, hy⟩ := (mem_range_mulVecLin_iff_forall_vecMul_eq_zero (fromBlocks K F Fᵀ 0)
     (Sum.elim (K *ᵥ v₀) (Fᵀ *ᵥ w₀))).2 fun d hd ↦ by
       rw [← mulVec_transpose] at hd
-      rw [fromBlocks_transpose, transpose_transpose, transpose_zero, hKt, fromBlocks_mulVec,
-        zero_mulVec, add_zero] at hd
-      have hl : K *ᵥ (d ∘ Sum.inl) + F *ᵥ (d ∘ Sum.inr) = 0 :=
-        funext fun i ↦ congrFun hd (Sum.inl i)
-      have hr : Fᵀ *ᵥ (d ∘ Sum.inl) = 0 := funext fun j ↦ congrFun hd (Sum.inr j)
-      have huF : (d ∘ Sum.inl) ⬝ᵥ F *ᵥ (d ∘ Sum.inr) = 0 := by
-        rw [← dotProduct_transpose_mulVec, hr, dotProduct_zero]
-      have hu : K *ᵥ (d ∘ Sum.inl) = 0 := hK.dotProduct_mulVec_zero_iff.1 (by
-        have h := congrArg ((d ∘ Sum.inl) ⬝ᵥ ·) hl
-        simpa only [star_trivial, dotProduct_add, huF, add_zero, dotProduct_zero] using h)
-      have hm : F *ᵥ (d ∘ Sum.inr) = 0 := by rwa [hu, zero_add] at hl
-      rw [← Sum.elim_comp_inl_inr d, sumElim_dotProduct_sumElim, ← dotProduct_transpose_mulVec,
-        hKt, hu, dotProduct_zero, dotProduct_transpose_mulVec, hm, dotProduct_zero, add_zero]
+      have hB : (fromBlocks K F Fᵀ 0)ᵀ = fromBlocks K F Fᵀ 0 := by
+        simp [fromBlocks_transpose, hKt]
+      rw [hB, ← Sum.elim_comp_inl_inr d] at hd
+      obtain ⟨hu, hm, _⟩ := (hK.fromBlocks_mulVec_eq_zero_iff F _ _).1 hd
+      rw [← Sum.elim_comp_inl_inr d, sumElim_dotProduct_sumElim]
+      have horth : (d ∘ Sum.inl) ⬝ᵥ K *ᵥ v₀ = 0 := by
+        rw [← dotProduct_transpose_mulVec]
+        simp [hKt, hu]
+      simp [horth, dotProduct_transpose_mulVec, hm]
   rw [mulVecLin_apply, fromBlocks_mulVec, zero_mulVec, add_zero, Sum.elim_eq_iff] at hy
   exact ⟨y ∘ Sum.inl, y ∘ Sum.inr, hy⟩
 
