@@ -70,7 +70,8 @@ basic example on which the dyadic decomposition can be computed exactly.
   of dyadic frequency `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn` is its own block `Δ_{j+1}`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume`: the
   homogeneous blocks of the constant `1` vanish.
-* `TemperedDistribution.isVanishingOn_fourier_fourierInv_delta`: the spectrum of `𝓕⁻ δ_ξ` is `{ξ}`.
+* `TemperedDistribution.isVanishingOn_fourier_fourierInv_delta`: the spectrum of `𝓕⁻ δ_ξ` is
+  contained in `{ξ}`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierInv_delta`: the homogeneous blocks
   `Pⱼ e_ξ = ψⱼ(ξ) e_ξ`, `j ∈ ℤ`, and
   `TemperedDistribution.homogeneousLittlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le`: a
@@ -140,7 +141,7 @@ theorem homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume (j : ℤ) 
   have h0 : ψ 0 = 0 := image_eq_zero_of_notMem_tsupport fun h ↦ hψ h rfl
   simpa [SchwartzMap.integral_fourier_eq] using h0
 
-/-- **The spectrum of a plane wave is its frequency.** The Fourier transform of the plane wave
+/-- **The spectrum of a plane wave lies at its frequency.** The Fourier transform of the plane wave
 `𝓕⁻ δ_ξ` vanishes on every set that does not contain `ξ`. -/
 theorem isVanishingOn_fourier_fourierInv_delta {ξ : E} {s : Set E} (hξ : ξ ∉ s) :
     Distribution.IsVanishingOn (𝓕 (𝓕⁻ (delta ξ)) : 𝓢'(E, ℂ)) s := by
