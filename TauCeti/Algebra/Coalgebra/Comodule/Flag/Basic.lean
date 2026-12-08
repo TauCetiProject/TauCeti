@@ -83,7 +83,7 @@ theorem exists_flag_separating {R M ι : Type*} [CommRing R] [Nontrivial R]
   have hbr' : cb b ∈ bas.flag i.succ := (hsame _).mp har'
   have hzero {j : ι} (hj : cb j ∉ bas.flag i.castSucc) {z : M} (hz : z ∈ bas.flag i.castSucc) :
       cb.repr z j = 0 :=
-    repr_eq_zero_of_mem_of_notMem cb (hcoord _) hj hz
+    cb.mem_span_image_iff_repr_eq_zero.mp (hcoord _ ▸ hz) j hj
   rw [bas.flag_succ] at har' hbr'
   obtain ⟨va, hva, ua, hua, hsum_a⟩ := Submodule.mem_sup.mp har'
   obtain ⟨vb, hvb, ub, hub, hsum_b⟩ := Submodule.mem_sup.mp hbr'
