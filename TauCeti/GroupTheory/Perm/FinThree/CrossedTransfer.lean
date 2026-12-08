@@ -119,9 +119,8 @@ in the order-`3` group `A₃` the coboundary value `(swap • m) / m` equals `m`
 private theorem swap_smul_div_self_alternatingGroup_fin_three (a : Fin 3)
     (m : alternatingGroup (Fin 3)) :
     (Equiv.swap (a + 1) (a + 2) : Equiv.Perm (Fin 3)) • m / m = m := by
-  have hs : Equiv.swap (a + 1) (a + 2) ∉ alternatingGroup (Fin 3) := by
-    rw [Equiv.Perm.mem_alternatingGroup, Equiv.Perm.sign_swap (by revert a; decide)]
-    decide
+  have hs : Equiv.swap (a + 1) (a + 2) ∉ alternatingGroup (Fin 3) :=
+    Equiv.Perm.swap_notMem_alternatingGroup _ _ (by revert a; decide)
   have hsmul : (Equiv.swap (a + 1) (a + 2) : Equiv.Perm (Fin 3)) • m = m⁻¹ := by
     have hconj : (Equiv.swap (a + 1) (a + 2) : Equiv.Perm (Fin 3)) • m =
         MulAut.conjNormal (Equiv.swap (a + 1) (a + 2)) m :=

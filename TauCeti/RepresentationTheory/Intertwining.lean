@@ -397,6 +397,29 @@ variable {A G V : Type*} [Semiring A] [Monoid G] [AddCommMonoid V] [Module A V]
 theorem refl_symm : (Equiv.refl ρ).symm = Equiv.refl ρ :=
   (rfl)
 
+/-- Equality of actions transports the reflexive representation equivalence. -/
+noncomputable def ofEq {ρ σ : Representation A G V} (h : ρ = σ) : Equiv ρ σ := by
+  cases h
+  exact Equiv.refl ρ
+
+/-- Equality transport acts as the identity on vectors. -/
+@[simp]
+theorem ofEq_apply {ρ σ : Representation A G V} (h : ρ = σ) (x : V) : ofEq h x = x := by
+  cases h
+  rfl
+
+/-- Transport along reflexive equality is the reflexive equivalence. -/
+@[simp]
+theorem ofEq_rfl : ofEq (rfl : ρ = ρ) = Equiv.refl ρ :=
+  (rfl)
+
+/-- The linear equivalence underlying equality transport is the identity. -/
+@[simp]
+theorem toLinearEquiv_ofEq {ρ σ : Representation A G V} (h : ρ = σ) :
+    (ofEq h).toLinearEquiv = LinearEquiv.refl A V := by
+  cases h
+  rfl
+
 end Refl
 
 section Product

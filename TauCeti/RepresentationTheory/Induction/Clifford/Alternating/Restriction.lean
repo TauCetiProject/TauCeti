@@ -46,17 +46,6 @@ universe u v
 
 variable {k : Type u} {α : Type v} [DecidableEq α] [Fintype α]
 
-private theorem swap_notMem_alternatingGroup (i j : α) (hij : i ≠ j) :
-    Equiv.swap i j ∉ alternatingGroup α := by
-  simp [Equiv.Perm.mem_alternatingGroup, hij]
-
-private theorem mul_swap_mem_alternatingGroup_of_notMem
-    (i j : α) (hij : i ≠ j) (g : Equiv.Perm α) (hg : g ∉ alternatingGroup α) :
-    g * Equiv.swap i j ∈ alternatingGroup α := by
-  let : Nontrivial α := ⟨⟨i, j, hij⟩⟩
-  exact (Subgroup.mul_mem_iff_of_index_two alternatingGroup.index_eq_two).mpr
-    (iff_of_false hg (swap_notMem_alternatingGroup i j hij))
-
 section Character
 
 variable [Field k] [Nontrivial α]
@@ -71,7 +60,7 @@ theorem character_indFDRep_ofLinearCharacter_alternatingGroup
   classical
   obtain ⟨i, j, hij⟩ := exists_pair_ne α
   let s := Equiv.swap i j
-  have hs : s ∉ alternatingGroup α := swap_notMem_alternatingGroup i j hij
+  have hs : s ∉ alternatingGroup α := Equiv.Perm.swap_notMem_alternatingGroup i j hij
   have hsinv : s⁻¹ ∉ alternatingGroup α := by simpa using hs
   have hnormal : (alternatingGroup α).Normal := inferInstance
   have hconj : s⁻¹ * (g : Equiv.Perm α) * s ∈ alternatingGroup α := by
@@ -111,7 +100,7 @@ private noncomputable def alternatingCoindProdInvFun
   classical
   exact fun g ↦ if hg : g ∈ alternatingGroup α then (χ ⟨g, hg⟩ : k) * x.1
     else (χ ⟨g * Equiv.swap i j,
-      mul_swap_mem_alternatingGroup_of_notMem i j hij g hg⟩ : k) * x.2
+      Equiv.Perm.mul_swap_mem_alternatingGroup_of_notMem i j hij g hg⟩ : k) * x.2
 
 private theorem alternatingCoindProdInvFun_apply_of_mem
     (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) (x : k × k)
@@ -125,7 +114,7 @@ private theorem alternatingCoindProdInvFun_apply_of_notMem
     (g : Equiv.Perm α) (hg : g ∉ alternatingGroup α) :
     alternatingCoindProdInvFun χ i j hij x g =
       (χ ⟨g * Equiv.swap i j,
-        mul_swap_mem_alternatingGroup_of_notMem i j hij g hg⟩ : k) * x.2 := by
+        Equiv.Perm.mul_swap_mem_alternatingGroup_of_notMem i j hij g hg⟩ : k) * x.2 := by
   classical
   simp [alternatingCoindProdInvFun, hg]
 
@@ -153,9 +142,9 @@ private noncomputable def alternatingCoindProdInv
             alternatingCoindProdInvFun_apply_of_notMem χ i j hij x g hg]
           simp only [Representation.ofLinearCharacter_apply]
           have hgs : g * s ∈ alternatingGroup α :=
-            mul_swap_mem_alternatingGroup_of_notMem i j hij g hg
+            Equiv.Perm.mul_swap_mem_alternatingGroup_of_notMem i j hij g hg
           have hngs : (alternatingGroup α).subtype n * g * s ∈ alternatingGroup α :=
-            mul_swap_mem_alternatingGroup_of_notMem i j hij _ hmul
+            Equiv.Perm.mul_swap_mem_alternatingGroup_of_notMem i j hij _ hmul
           have he : (⟨(alternatingGroup α).subtype n * g * s, hngs⟩ : alternatingGroup α) =
               n * ⟨g * s, hgs⟩ := Subtype.ext (mul_assoc _ _ _)
           rw [he, map_mul, Units.val_mul, mul_assoc]⟩
@@ -171,7 +160,7 @@ private noncomputable def alternatingCoindEquivProd
       (Representation.ofLinearCharacter χ) ≃ₗ[k] k × k := by
   classical
   let s := Equiv.swap i j
-  have hs : s ∉ alternatingGroup α := swap_notMem_alternatingGroup i j hij
+  have hs : s ∉ alternatingGroup α := Equiv.Perm.swap_notMem_alternatingGroup i j hij
   exact
     { toFun := fun f ↦ (f 1, f s)
       map_add' := fun _ _ ↦ rfl
@@ -187,7 +176,7 @@ private noncomputable def alternatingCoindEquivProd
             (f.property ⟨g, hg⟩ 1).symm
         · rw [alternatingCoindProdInvFun_apply_of_notMem χ i j hij _ g hg]
           have hgs : g * s ∈ alternatingGroup α :=
-            mul_swap_mem_alternatingGroup_of_notMem i j hij g hg
+            Equiv.Perm.mul_swap_mem_alternatingGroup_of_notMem i j hij g hg
           simpa [Representation.ofLinearCharacter_apply, s, mul_assoc] using
             (f.property ⟨g * s, hgs⟩ s).symm
       right_inv := fun x ↦ by
@@ -218,7 +207,7 @@ private theorem alternatingCoindEquivProd_intertwines
         (alternatingCoindEquivProd χ i j hij f) := by
   classical
   let s := Equiv.swap i j
-  have hs : s ∉ alternatingGroup α := swap_notMem_alternatingGroup i j hij
+  have hs : s ∉ alternatingGroup α := Equiv.Perm.swap_notMem_alternatingGroup i j hij
   simp only [alternatingCoindEquivProd_apply, Representation.prod_apply_apply]
   apply Prod.ext
   · simpa [Representation.coe_coind_apply, Representation.ofLinearCharacter_apply] using

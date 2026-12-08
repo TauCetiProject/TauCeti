@@ -616,17 +616,25 @@ noncomputable def _root_.LinearEquiv.toFDRepIso {R : Type u} {G : Type v} [CommR
   Action.mkIso e.toFGModuleCatIso fun g =>
     FGModuleCat.hom_ext (by simpa using LinearMap.ext (he g))
 
-/-- Equality of two actions transports the native reflexive representation equivalence. -/
-noncomputable def _root_.Representation.Equiv.ofEq {R : Type*} {G : Type*}
-    [Semiring R] [Monoid G] {V : Type*} [AddCommMonoid V] [Module R V]
-    {ρ σ : Representation R G V} (h : ρ = σ) : Representation.Equiv ρ σ := by
-  cases h
-  exact Representation.Equiv.refl ρ
-
 /-- An equivalence of the actions carried by two FDRep objects gives an isomorphism. -/
 noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type v}
     [CommRing R] [Monoid G] {X Y : FDRep R G} (e : Representation.Equiv X.ρ Y.ρ) : X ≅ Y :=
   e.toLinearEquiv.toFDRepIso fun g x ↦
     Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
+
+/-- Reading the FDRep isomorphism recovers the given representation equivalence. -/
+@[simp]
+theorem _root_.FDRep.isoToEquiv_toFDRepIso {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {X Y : FDRep R G} (e : Representation.Equiv X.ρ Y.ρ) :
+    FDRep.isoToEquiv e.toFDRepIso = e := by
+  ext x
+  rfl
+
+/-- The homomorphism of the FDRep isomorphism applies the original equivalence. -/
+@[simp]
+theorem _root_.Representation.Equiv.toFDRepIso_hom_apply {R : Type u} {G : Type v}
+    [CommRing R] [Monoid G] {X Y : FDRep R G} (e : Representation.Equiv X.ρ Y.ρ) (x : X) :
+    e.toFDRepIso.hom.hom.hom x = e x :=
+  (rfl)
 
 end TauCeti

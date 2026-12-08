@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.ArtinCoefficient
 public import TauCeti.GroupTheory.Perm.FinThree.Subgroup
 import Mathlib.Data.Finite.Perm
+import TauCeti.GroupTheory.Perm.AlternatingCharacter
 
 /-!
 # Artin coefficients of the symmetric group on three points
@@ -46,9 +47,8 @@ theorem artinCoeff_stabilizer_perm_fin_three (a : Fin 3) :
       Equiv.swap (a + 1) (a + 2) ∉ (⊥ : Subgroup (Equiv.Perm (Fin 3))) := by
     simp only [Subgroup.mem_bot]
     decide
-  have halt : ∀ a : Fin 3, Equiv.swap (a + 1) (a + 2) ∉ alternatingGroup (Fin 3) := by
-    simp only [Equiv.Perm.mem_alternatingGroup]
-    decide
+  have halt : ∀ a : Fin 3, Equiv.swap (a + 1) (a + 2) ∉ alternatingGroup (Fin 3) :=
+    fun a => Equiv.Perm.swap_notMem_alternatingGroup _ _ (by revert a; decide)
   classical
   have h := sum_artinCoeff_of_mem (Equiv.swap (a + 1) (a + 2))
   simp only [finsum_eq_if, Subgroup.finsum_fin_three, artinCoeff_top_perm_fin_three,
