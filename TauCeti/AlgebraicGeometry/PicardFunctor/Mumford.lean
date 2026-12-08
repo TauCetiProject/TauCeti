@@ -28,6 +28,7 @@ For an abelian variety this is the family underlying the map to the dual abelian
 ## References
 
 * B. Conrad, *Polarizations*, Example 2.2.
+* G. Faltings and C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter I, §1.
 -/
 
 public section

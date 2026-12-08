@@ -52,6 +52,7 @@ represented.
 ## References
 
 * S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Section 8.1.
+* G. Faltings and C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter I, §1.
 * S. Kleiman, *The Picard scheme*, in *Fundamental Algebraic Geometry: Grothendieck's FGA
   Explained*, Section 9.2.
 -/
