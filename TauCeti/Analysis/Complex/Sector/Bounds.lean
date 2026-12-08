@@ -15,13 +15,16 @@ import TauCeti.Analysis.Complex.NormSq
 
 For a complex number `s` and a real `t`, the norm of the translate `s + t` satisfies
 `√c * (‖s‖ + t) ≤ ‖s + t‖` whenever `(2c - 1) ‖s‖ ≤ re s` and `c ≤ 1`
-(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`). For `0 ≤ c` this sharpens
-`c * (‖s‖ + t) ≤ ‖s + t‖` (`Complex.mul_norm_add_le_norm_add_ofReal`). More sharply,
+(`Complex.sqrt_mul_norm_add_le_norm_add_ofReal`). For `0 ≤ c`, the bound
+`c * (‖s‖ + t) ≤ ‖s + t‖` holds for every real `t`
+(`Complex.mul_norm_add_le_norm_add_ofReal`), and when `‖s‖ + t ≥ 0` the `√c` form is the sharper
+one. More sharply,
 `cos (arg z / 2) * (‖z‖ + t) ≤ ‖z + t‖` for every `z : ℂ` and `t : ℝ`, and on the closed sector
 `|arg z| ≤ π - δ` with `0 ≤ δ` the sharp constant is `sin (δ / 2)`
-(`Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`), strengthening the squared
-constant `(1 - cos δ) / 2 = sin (δ / 2) ^ 2`
-(`Complex.mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`); for `0 < δ` and `t ≥ 0` this bounds the
+(`Complex.sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`). The squared constant
+`(1 - cos δ) / 2 = sin (δ / 2) ^ 2` gives a bound for every real `t`
+(`Complex.mul_norm_add_le_norm_add_ofReal_of_abs_arg_le`), which the `sin (δ / 2)` form
+strengthens when `‖z‖ + t ≥ 0`; for `0 < δ` and `t ≥ 0` this bounds the
 reciprocal, `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`
 (`TauCeti.inv_norm_add_ofReal_le_of_abs_arg_le`), using `0 < sin (δ / 2)`
 (`TauCeti.sin_half_pos_of_abs_arg_le`). For `z` in the sector
