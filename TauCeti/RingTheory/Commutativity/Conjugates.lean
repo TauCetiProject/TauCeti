@@ -27,7 +27,7 @@ subring that every inner automorphism carries into itself, so by the Cartan–Br
 (`Subfield.cartan_brauer_hua`) it lies in the center. So a unit that fixes each element of `S`
 is central, and the center of `Dˣ` contains the kernel of the action of `Dˣ` on the finite set
 `S`. This kernel has finite index, so `D` is commutative by
-`Subring.mem_center_of_finiteIndex`. This contradicts the choice of `a`.
+`TauCeti.mem_center_of_finiteIndex`. This contradicts the choice of `a`.
 
 ## References
 
@@ -98,6 +98,6 @@ theorem infinite_conjugates_of_notMem_center (ha : a ∉ Subring.center D) :
     refine Set.subset_center_units ?_
     rwa [Set.mem_preimage, ← Subring.coe_center, SetLike.mem_coe]
   have : (Subgroup.center Dˣ).FiniteIndex := Subgroup.finiteIndex_of_le hker
-  exact ha (Subring.mem_center_of_finiteIndex a)
+  exact ha (mem_center_of_finiteIndex a)
 
 end TauCeti
