@@ -46,7 +46,8 @@ theorem addHaar_image_prodMap_id_neg (X : Set (E × F)) :
   have hR : (R : (E × F) →ₗ[ℝ] (E × F)) =
       LinearMap.prodMap LinearMap.id ((-1 : ℝ) • LinearMap.id) :=
     LinearMap.ext fun _ ↦ by simp [R]
-  have himage : Prod.map id Neg.neg '' X = R '' X := image_congr fun _ _ ↦ rfl
+  have himage : Prod.map id Neg.neg '' X = R '' X :=
+    image_congr fun _ _ ↦ by simp [R, Prod.map_apply']
   rw [himage, addHaar_image_continuousLinearEquiv, hR, LinearMap.det_prodMap, LinearMap.det_smul,
     LinearMap.det_id, LinearMap.det_id]
   simp

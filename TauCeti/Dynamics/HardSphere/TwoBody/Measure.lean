@@ -78,13 +78,6 @@ theorem mapsTo_twoBodyMap {ε s : ℝ} (hs : 0 ≤ s) :
     MapsTo (fun p : E × E ↦ twoBodyMap ε s p.1 p.2) {p | ε ≤ ‖p.1‖} {p | ε ≤ ‖p.1‖} :=
   fun _ hp ↦ le_norm_twoBodyMap_fst hp hs
 
-/-- Free transport over a fixed time is injective. -/
-private theorem eq_of_add_smul_eq {s : ℝ} {p p' : E × E}
-    (h : (p.1 + s • p.2, p.2) = (p'.1 + s • p'.2, p'.2)) : p = p' := by
-  obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
-  rw [h₂, add_left_inj] at h₁
-  exact Prod.ext h₁ h₂
-
 /-- At a grazing contact state, `‖a‖ = ε` and `⟪a, u⟫ = 0`, the time reversal `ℛ B_s ℛ` of the
 two-body map is a left inverse of `B_s`. -/
 private theorem twoBodyMapReverse_twoBodyMap_of_grazing {ε s : ℝ} {p : E × E}
@@ -119,7 +112,7 @@ theorem injOn_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) :
   rcases lt_or_ge s 0 with hs | hs
   · intro p hp p' hp' h
     simp only [twoBodyMap_of_neg hε hs hp.1, twoBodyMap_of_neg hε hs hp'.1] at h
-    exact eq_of_add_smul_eq h
+    exact (s • ContinuousLinearMap.id ℝ E).shearEquiv.injective (by simpa using h)
   -- Off the outgoing contact states, the time reversal `ℛ B_s ℛ` is a left inverse of `B_s`.
   have hinv {p : E × E} (hp : ε ≤ ‖p.1‖) (hin : ¬ (‖p.1‖ = ε ∧ ⟪p.1, p.2⟫_ℝ < 0))
       (ho : ¬ (‖p.1‖ = ε ∧ 0 < ⟪p.1, p.2⟫_ℝ)) :
@@ -134,7 +127,7 @@ theorem injOn_twoBodyMap {ε s : ℝ} (hε : 0 ≤ ε) :
   by_cases ho : ‖p.1‖ = ε ∧ 0 < ⟪p.1, p.2⟫_ℝ <;> by_cases ho' : ‖p'.1‖ = ε ∧ 0 < ⟪p'.1, p'.2⟫_ℝ
   · -- Two outgoing contact states move freely, so their images determine them.
     rw [twoBodyMap_of_inner_nonneg ho.2.le, twoBodyMap_of_inner_nonneg ho'.2.le] at h
-    exact eq_of_add_smul_eq h
+    exact (s • ContinuousLinearMap.id ℝ E).shearEquiv.injective (by simpa using h)
   · -- The reversal sends the image of an outgoing contact state to an incoming one.
     have hp'' := twoBodyMapReverse_twoBodyMap_of_outgoing hs ho.1 ho.2
     rw [h, hinv hp'.1 hp'.2 ho'] at hp''
@@ -171,6 +164,7 @@ theorem measurableSet_hasCollisionBy (ε s : ℝ) :
       (measurableSet_le (measurable_collisionTime ε) measurable_const))
 
 /-- The two-body map at a fixed time is measurable. -/
+@[fun_prop]
 theorem measurable_twoBodyMap (ε s : ℝ) :
     Measurable fun p : E × E ↦ twoBodyMap ε s p.1 p.2 := by
   classical

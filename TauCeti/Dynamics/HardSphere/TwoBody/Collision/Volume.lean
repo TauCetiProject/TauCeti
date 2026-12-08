@@ -45,26 +45,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- The collision time is a measurable function of the relative state. -/
+@[fun_prop]
 theorem measurable_collisionTime (ε : ℝ) :
     Measurable fun p : E × E ↦ collisionTime ε p.1 p.2 := by
-  simp only [collisionTime_def]
-  exact ((continuous_fst.inner continuous_snd).neg.sub
-    (contDiff_collisionDiscriminant (n := 0) ε).continuous.sqrt).measurable.div
-    (continuous_snd.norm.pow 2).measurable
+  simp only [collisionTime_def, collisionDiscriminant_def]
+  fun_prop
 
 /-- The collision map is measurable. -/
+@[fun_prop]
 theorem measurable_collisionMap (ε : ℝ) : Measurable (collisionMap (E := E) ε) := by
-  have hτ := measurable_collisionTime (E := E) ε
-  have hq : Measurable fun p : E × E ↦ collisionPoint ε p.1 p.2 := by
-    simp only [collisionPoint_def]
-    exact measurable_fst.add (hτ.smul measurable_snd)
+  rw [funext (collisionMap_def ε)]
   -- The reflection in the hyperplane orthogonal to `q` is `x ↦ x - (2 ⟪q, x⟫ / ‖q‖²) q`.
-  have hR : Measurable fun p : E × E ↦ (ℝ ∙ collisionPoint ε p.1 p.2)ᗮ.reflection p.2 := by
-    simp only [reflection_orthogonal_singleton_apply_div_norm_sq]
-    exact measurable_snd.sub ((measurable_const.mul ((hq.inner measurable_snd).div
-      (hq.norm.pow_const 2))).smul hq)
-  rw [show collisionMap (E := E) ε = _ from funext (collisionMap_def ε)]
-  exact (measurable_fst.add (hτ.smul (measurable_snd.sub hR))).prodMk hR
+  simp only [reflection_orthogonal_singleton_apply_div_norm_sq, collisionPoint_def]
+  fun_prop
 
 /-- **The collision map preserves volume**: for every additive Haar measure `μ` on `E × E` and
 every null-measurable set `s` on which the reduced discriminant is positive,
