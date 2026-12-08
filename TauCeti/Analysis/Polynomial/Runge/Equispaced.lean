@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.Polynomial.Runge.Basic
-public import TauCeti.Analysis.Polynomial.Runge.EquispacedNode
+public import TauCeti.Analysis.Polynomial.EquispacedNode
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SumIntegralComparisons
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.Interval
