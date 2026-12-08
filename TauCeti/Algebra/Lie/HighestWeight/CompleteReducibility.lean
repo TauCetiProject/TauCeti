@@ -16,10 +16,12 @@ import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.Killing.BaseChange
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.Algebra.Lie.HighestWeight.Existence
+import TauCeti.Algebra.Lie.HighestWeight.Module
 import TauCeti.Algebra.Lie.HighestWeight.Separation
 import TauCeti.Algebra.Lie.HighestWeight.Trivial
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.Algebra.Lie.Submodule.Decomposition
+import TauCeti.Algebra.Lie.Submodule.Atom
 import TauCeti.Algebra.Lie.Quotient
 
 /-!
