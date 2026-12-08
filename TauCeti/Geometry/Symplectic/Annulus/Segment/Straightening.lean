@@ -12,19 +12,15 @@ public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.Deriv.Support
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.Normed.Operator.Prod
 import Mathlib.Topology.Instances.Int
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UnitInterval
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.ContDiff.Round
+import TauCeti.Analysis.Calculus.CutoffStraightening
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Topology.Algebra.Order.Round
 import TauCeti.Topology.Instances.Real.Strip
 
 /-!
@@ -45,8 +41,8 @@ of the segments. Here `χ` is a `C¹` cut-off profile with compact support and v
 `ε > 0` is a width and `x - round x` is the signed distance from `x` to the nearest integer, so the
 weight `t χ((x - round x) / ε)` is `1`-periodic in `x` and, for `ε` small, smooth. The map `H_t` is
 the convex combination `(1 - λ) h + λ id` with this weight `λ`, so `H_0 = h`, `H_t = h` wherever
-the weight vanishes, `H_1 = id` wherever it is `1`, and `H_t` fixes every point that `h` fixes, in
-particular the segments, the boundary lines and any collar on which `h` is already the identity.
+the weight vanishes, `H_1 = id` wherever it is `1`, and `H_t` fixes every point that `h` fixes:
+the segments, and the boundary lines or a collar of them wherever `h` is the identity there.
 
 Unlike the boundary lines `y = 0` and `y = 1` of the strip, treated by
 `TauCeti.exists_pos_forall_injOn_stripCollarStraightening`, the segments lie inside the strip, so
@@ -145,8 +141,8 @@ theorem stripSegmentStraightening_one_of_eq_one {p : ℝ × ℝ}
     (hp : χ ((p.1 - round p.1) / ε) = 1) : stripSegmentStraightening h χ ε 1 p = p := by
   simp [stripSegmentStraightening_apply, hp]
 
-/-- The segment straightening fixes every point that the map fixes: the segments, the boundary
-lines of the strip and every collar on which the map is the identity. -/
+/-- The segment straightening fixes every point that the map fixes, for instance the segments,
+or the boundary lines of the strip when the map fixes them. -/
 theorem stripSegmentStraightening_of_apply_eq {p : ℝ × ℝ} (hp : h p = p) :
     stripSegmentStraightening h χ ε t p = p := by
   simp [stripSegmentStraightening_apply, hp]
@@ -161,48 +157,6 @@ theorem stripSegmentStraightening_add_int
     add_sub_add_right_eq_sub]
   abel
 
-/-! ### Smoothness of the weight -/
-
-/-- Rounding is locally constant at a point which is not halfway between two integers. -/
-private theorem eventually_round_eq {x : ℝ} (hx : |x - round x| < 1 / 2) :
-    ∀ᶠ x' in 𝓝 x, round x' = round x := by
-  have hmem : x ∈ Ioo ((round x : ℝ) - 1 / 2) (round x + 1 / 2) := by
-    rw [abs_lt] at hx
-    constructor <;> linarith
-  filter_upwards [isOpen_Ioo.mem_nhds hmem] with x' hx'
-  exact round_eq_iff.2 ⟨hx'.1.le, hx'.2⟩
-
-/-- If `χ` vanishes outside `(-R, R)` and every integer lies at distance at least `a > R ε` from
-`x`, the weight `χ((x' - round x') / ε)` vanishes for `x'` near `x`. -/
-private theorem eventually_weight_eq_zero {R a x : ℝ} (hχR : ∀ u, R ≤ |u| → χ u = 0)
-    (hε : 0 < ε) (hRa : R * ε < a) (hx : ∀ j : ℤ, a ≤ |x - j|) :
-    ∀ᶠ x' in 𝓝 x, χ ((x' - round x') / ε) = 0 := by
-  filter_upwards [Metric.ball_mem_nhds x (sub_pos.2 hRa)] with x' hx'
-  rw [Metric.mem_ball, Real.dist_eq] at hx'
-  refine hχR _ ?_
-  rw [abs_div, abs_of_pos hε, le_div_iff₀ hε]
-  have h₁ := hx (round x')
-  have h₂ : |x - round x'| ≤ |x - x'| + |x' - round x'| := abs_sub_le _ _ _
-  rw [abs_sub_comm x x'] at h₂
-  linarith
-
-/-- The `1`-periodic weight `x ↦ χ((x - round x) / ε)` is as smooth as `χ` once `χ` vanishes
-outside `(-R, R)` with `R ε < 1 / 2`: near a half-integer it vanishes, elsewhere rounding is
-locally constant. -/
-private theorem contDiff_weight {n : WithTop ℕ∞} {R : ℝ} (hχ : ContDiff ℝ n χ)
-    (hχR : ∀ u, R ≤ |u| → χ u = 0) (hε : 0 < ε) (hRε : R * ε < 1 / 2) :
-    ContDiff ℝ n fun x : ℝ ↦ χ ((x - round x) / ε) := by
-  refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
-  rcases lt_or_ge |x - round x| (1 / 2) with hx | hx
-  · have heq : (fun x' : ℝ ↦ χ ((x' - round x') / ε)) =ᶠ[𝓝 x]
-        fun x' ↦ χ ((x' - round x) / ε) := by
-      filter_upwards [eventually_round_eq hx] with x' hx'
-      rw [hx']
-    exact (hχ.comp ((contDiff_id.sub contDiff_const).div_const ε)).contDiffAt.congr_of_eventuallyEq
-      heq
-  · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
-      (eventually_weight_eq_zero hχR hε hRε fun j ↦ hx.trans (round_le x j))
-
 /-- The segment straightening of a jointly `C^n` family of maps `F s`, at times given by a `C^n`
 function `σ`, is `C^n` jointly in the parameter and the point when the profile is, provided the
 profile vanishes outside `(-R, R)` and the width satisfies `0 < ε` and `R ε < 1 / 2`. For `F`
@@ -213,7 +167,8 @@ theorem contDiff_stripSegmentStraightening {n : WithTop ℕ∞} {F : ℝ → ℝ
     ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ stripSegmentStraightening (F q.1) χ ε (σ q.1) q.2 := by
   simp only [stripSegmentStraightening_apply]
   exact contDiff_snd.add ((contDiff_const.sub ((hσ.comp contDiff_fst).mul
-    ((contDiff_weight hχ hχR hε hRε).comp contDiff_snd.fst))).smul (hF.sub contDiff_snd))
+    ((contDiff_comp_sub_round_div hχ hχR hε hRε).comp contDiff_snd.fst))).smul
+    (hF.sub contDiff_snd))
 
 /-- At a fixed width and time, the segment straightening of a `C^n` map with a `C^n` profile
 vanishing outside `(-R, R)` is `C^n` when `0 < ε` and `R ε < 1 / 2`. -/
@@ -259,20 +214,15 @@ private theorem norm_sub_le_mul_abs_fst (hh : ContDiff ℝ 1 h)
     (hκ : ∀ p : ℝ × ℝ, |p.1| < η → p.2 ∈ Icc (0 : ℝ) 1 →
       ‖fderiv ℝ h p - ContinuousLinearMap.id ℝ (ℝ × ℝ)‖ ≤ κ)
     {p : ℝ × ℝ} (hp : |p.1| < η) (hp₂ : p.2 ∈ Icc (0 : ℝ) 1) : ‖h p - p‖ ≤ κ * |p.1| := by
-  have hband : Convex ℝ (Ioo (-η) η ×ˢ Icc (0 : ℝ) 1) := (convex_Ioo _ _).prod (convex_Icc _ _)
   have hmem : ∀ q : ℝ × ℝ, q ∈ Ioo (-η) η ×ˢ Icc (0 : ℝ) 1 ↔ |q.1| < η ∧ q.2 ∈ Icc (0 : ℝ) 1 :=
     fun q ↦ by simp [abs_lt]
-  have hd : ∀ q, HasFDerivAt (fun q ↦ h q - q)
-      (fderiv ℝ h q - ContinuousLinearMap.id ℝ (ℝ × ℝ)) q :=
-    fun q ↦ (hh.differentiable one_ne_zero q).hasFDerivAt.sub (hasFDerivAt_id q)
   have hη : 0 < η := (abs_nonneg _).trans_lt hp
-  have h₀ : ((0, p.2) : ℝ × ℝ) ∈ Ioo (-η) η ×ˢ Icc (0 : ℝ) 1 :=
-    (hmem _).2 ⟨by simpa using hη, hp₂⟩
-  have := hband.norm_image_sub_le_of_norm_fderiv_le (fun q _ ↦ (hd q).differentiableAt)
-    (fun q hq ↦ by rw [(hd q).fderiv]; exact hκ q ((hmem q).1 hq).1 ((hmem q).1 hq).2) h₀
-    ((hmem p).2 ⟨hp, hp₂⟩)
+  have := ((convex_Ioo (-η) η).prod (convex_Icc (0 : ℝ) 1)).norm_sub_le_of_norm_fderiv_sub_id_le
+    (fun q _ ↦ hh.differentiable one_ne_zero q)
+    (fun q hq ↦ hκ q ((hmem q).1 hq).1 ((hmem q).1 hq).2)
+    ((hmem (0, p.2)).2 ⟨by simpa using hη, hp₂⟩) ((hmem p).2 ⟨hp, hp₂⟩) (hseg p.2 hp₂)
   have hp' : p - (0, p.2) = (p.1, 0) := by ext <;> simp
-  simpa [hseg p.2 hp₂, hp', Prod.norm_def] using this
+  simpa [hp', Prod.norm_def] using this
 
 /-- Near a point with `|x| < 1 / 2`, the nearest integer is `0`, so the segment straightening is
 given by the weight `χ(x / ε)`. -/
@@ -283,33 +233,6 @@ private theorem stripSegmentStraightening_eventuallyEq {p : ℝ × ℝ} (hp : |p
   have hp' : |p.1 - round p.1| < 1 / 2 := by simpa [hr] using hp
   filter_upwards [(continuous_fst.tendsto p).eventually (eventually_round_eq hp')] with q hq
   simp [stripSegmentStraightening_apply, hq, hr]
-
-/-- The derivative of `H_t - id` near the segment `{0} × [0, 1]`, bounded by the two terms of the
-product rule. -/
-private theorem exists_hasFDerivAt_sub_id (hh : ContDiff ℝ 1 h) (hχ : ContDiff ℝ 1 χ)
-    {p : ℝ × ℝ} (hp : |p.1| < 1 / 2) :
-    ∃ D : (ℝ × ℝ) →L[ℝ] ℝ × ℝ,
-      HasFDerivAt (fun q ↦ stripSegmentStraightening h χ ε t q - q) D p ∧
-      ‖D‖ ≤ |1 - t * χ (p.1 / ε)| * ‖fderiv ℝ h p - ContinuousLinearMap.id ℝ (ℝ × ℝ)‖ +
-        |t| * |deriv χ (p.1 / ε)| * |ε|⁻¹ * ‖h p - p‖ := by
-  set fst := ContinuousLinearMap.fst ℝ ℝ ℝ
-  have h₁ : HasFDerivAt (fun q : ℝ × ℝ ↦ q.1 / ε) (ε⁻¹ • fst) p :=
-    (hasFDerivAt_fst.mul_const ε⁻¹).congr_of_eventuallyEq
-      (Eventually.of_forall fun q ↦ div_eq_mul_inv _ _)
-  have h₂ := (((hχ.differentiable one_ne_zero (p.1 / ε)).hasDerivAt.comp_hasFDerivAt p
-    h₁).const_mul t).const_sub 1
-  have h₃ := (hh.differentiable one_ne_zero p).hasFDerivAt.sub (hasFDerivAt_id p)
-  refine ⟨_, (h₂.smul h₃).congr_of_eventuallyEq ?_, ?_⟩
-  · filter_upwards [stripSegmentStraightening_eventuallyEq (h := h) (χ := χ) (ε := ε) (t := t)
-      hp] with q hq
-    simp [hq, comp_apply]
-  · have hs : ‖fst‖ ≤ 1 := ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ
-    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-    · simp [norm_smul]
-    · simp only [ContinuousLinearMap.norm_smulRight_apply, norm_neg, norm_smul,
-        Real.norm_eq_abs, abs_inv, mul_assoc, Pi.sub_apply, id_eq]
-      gcongr
-      exact mul_le_of_le_one_left (norm_nonneg _) hs
 
 /-- Translating a point by minus its nearest integer conjugates the segment straightening of a map
 commuting with the deck translations. -/
@@ -334,85 +257,52 @@ section Band
 variable {B η κ : ℝ}
 
 /-- On a band `(-η, η) × [0, 1]`, `η ≤ 1 / 2`, on which the derivative of `h` is within `κ` of the
-identity, the derivative of `H_t - id` is at most `κ (1 + B)`, where `B` bounds `|u| |χ'(u)|`. The
-factor `1 / ε` of the derivative of `χ(x / ε)` is compensated by the bound `κ |x|` on the
-displacement `h p - p`. -/
-private theorem exists_hasFDerivAt_sub_id_norm_le (hh : ContDiff ℝ 1 h) (hχ : ContDiff ℝ 1 χ)
-    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y)) (hχ01 : ∀ u, χ u ∈ Icc (0 : ℝ) 1)
-    (hB : ∀ u, |u| * |deriv χ u| ≤ B) (hη : η ≤ 1 / 2)
+identity, `H_t` is differentiable with derivative within `κ (1 + B)` of the identity, where `B`
+bounds `|u| |χ'(u)|`. There the nearest integer is `0`, and the factor `1 / ε` of the derivative
+of `χ(x / ε)` is compensated by the bound `κ |x|` on the displacement `h p - p`. -/
+private theorem differentiableAt_and_norm_fderiv_stripSegmentStraightening_sub_id_le
+    (hh : ContDiff ℝ 1 h) (hχ : ContDiff ℝ 1 χ) (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y))
+    (hχ01 : ∀ u, χ u ∈ Icc (0 : ℝ) 1) (hB : ∀ u, |u| * |deriv χ u| ≤ B) (hη : η ≤ 1 / 2)
     (hκ : ∀ p : ℝ × ℝ, |p.1| < η → p.2 ∈ Icc (0 : ℝ) 1 →
       ‖fderiv ℝ h p - ContinuousLinearMap.id ℝ (ℝ × ℝ)‖ ≤ κ)
     (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ} (hp : |p.1| < η) (hp₂ : p.2 ∈ Icc (0 : ℝ) 1) :
-    ∃ D : (ℝ × ℝ) →L[ℝ] ℝ × ℝ,
-      HasFDerivAt (fun q ↦ stripSegmentStraightening h χ ε t q - q) D p ∧ ‖D‖ ≤ κ * (1 + B) := by
-  obtain ⟨D, hD, hDle⟩ := exists_hasFDerivAt_sub_id (ε := ε) (t := t) hh hχ (hp.trans_le hη)
-  refine ⟨D, hD, hDle.trans ?_⟩
-  have hdisp := norm_sub_le_mul_abs_fst hh hseg hκ hp hp₂
-  have hκ0 : 0 ≤ κ := (norm_nonneg _).trans (hκ p hp hp₂)
-  have hu : |deriv χ (p.1 / ε)| * |ε|⁻¹ * |p.1| ≤ B := by
-    calc |deriv χ (p.1 / ε)| * |ε|⁻¹ * |p.1| = |p.1 / ε| * |deriv χ (p.1 / ε)| := by
-          rw [abs_div]; ring
-      _ ≤ B := hB _
-  have ht1 : |t| ≤ 1 := by rw [abs_of_nonneg ht.1]; exact ht.2
-  calc |1 - t * χ (p.1 / ε)| * ‖fderiv ℝ h p - ContinuousLinearMap.id ℝ (ℝ × ℝ)‖ +
-        |t| * |deriv χ (p.1 / ε)| * |ε|⁻¹ * ‖h p - p‖
-      ≤ 1 * κ + 1 * |deriv χ (p.1 / ε)| * |ε|⁻¹ * (κ * |p.1|) := by
-        gcongr
-        · have hw := Icc.one_sub_mem (unitInterval.mul_mem ht (hχ01 (p.1 / ε)))
-          exact (abs_of_nonneg hw.1).trans_le hw.2
-        · exact hκ p hp hp₂
-    _ = κ + κ * (|deriv χ (p.1 / ε)| * |ε|⁻¹ * |p.1|) := by ring
-    _ ≤ κ * (1 + B) := by nlinarith
+    DifferentiableAt ℝ (stripSegmentStraightening h χ ε t) p ∧
+      ‖fderiv ℝ (stripSegmentStraightening h χ ε t) p - ContinuousLinearMap.id ℝ (ℝ × ℝ)‖ ≤
+        κ * (1 + B) := by
+  have heq := stripSegmentStraightening_eventuallyEq (h := h) (χ := χ) (ε := ε) (t := t)
+    (hp.trans_le hη)
+  have hG : ContDiff ℝ 1 fun q : ℝ × ℝ ↦ q + (1 - t * χ (q.1 / ε)) • (h q - q) :=
+    contDiff_id.add ((contDiff_const.sub (contDiff_const.mul
+      (hχ.comp (contDiff_fst.div_const ε)))).smul (hh.sub contDiff_id))
+  refine ⟨(hG.differentiable one_ne_zero p).congr_of_eventuallyEq heq, ?_⟩
+  rw [heq.fderiv_eq]
+  exact norm_fderiv_cutoff_perturbation_comp_div_sub_id_le (ℓ := ContinuousLinearMap.fst ℝ ℝ ℝ)
+    (hh.differentiable one_ne_zero p) (hχ.differentiable one_ne_zero _)
+    (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ) (hχ01 _) (hB _) ht (hκ p hp hp₂)
+    (norm_sub_le_mul_abs_fst hh hseg hκ hp hp₂)
 
 /-- Let the derivative of `h` be within `κ` of the identity on the band `(-η, η) × [0, 1]`,
 `η ≤ 1 / 2`, with `κ (1 + B) ≤ 1 / 2` where `B` bounds `|u| |χ'(u)|`. Then `H_t` is injective on
-the band, since `H_t - id` is `1 / 2`-Lipschitz there. -/
-private theorem injOn_stripSegmentStraightening_band (hh : ContDiff ℝ 1 h) (hχ : ContDiff ℝ 1 χ)
-    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y)) (hχ01 : ∀ u, χ u ∈ Icc (0 : ℝ) 1)
-    (hB : ∀ u, |u| * |deriv χ u| ≤ B) (hη : η ≤ 1 / 2)
-    (hκ : ∀ p : ℝ × ℝ, |p.1| < η → p.2 ∈ Icc (0 : ℝ) 1 →
-      ‖fderiv ℝ h p - ContinuousLinearMap.id ℝ (ℝ × ℝ)‖ ≤ κ)
-    (hκB : κ * (1 + B) ≤ 1 / 2) (ht : t ∈ Icc (0 : ℝ) 1) :
-    InjOn (stripSegmentStraightening h χ ε t) (Ioo (-η) η ×ˢ Icc 0 1) := by
-  have hmem : ∀ r : ℝ × ℝ, r ∈ Ioo (-η) η ×ˢ Icc (0 : ℝ) 1 → |r.1| < η ∧ r.2 ∈ Icc (0 : ℝ) 1 :=
-    fun r hr ↦ ⟨abs_lt.2 (mem_Ioo.1 hr.1), hr.2⟩
-  choose! D hDf hDle using fun (r : ℝ × ℝ) (hr : |r.1| < η ∧ r.2 ∈ Icc (0 : ℝ) 1) ↦
-    exists_hasFDerivAt_sub_id_norm_le (ε := ε) hh hχ hseg hχ01 hB hη hκ ht hr.1 hr.2
-  have hlip : LipschitzOnWith (1 / 2) (fun q ↦ stripSegmentStraightening h χ ε t q - q)
-      (Ioo (-η) η ×ˢ Icc (0 : ℝ) 1) :=
-    ((convex_Ioo (-η) η).prod (convex_Icc (0 : ℝ) 1)).lipschitzOnWith_of_nnNorm_hasFDerivWithin_le
-      (fun r hr ↦ (hDf r (hmem r hr)).hasFDerivWithinAt) fun r hr ↦ by
-        rw [← NNReal.coe_le_coe, coe_nnNorm]
-        simpa using (hDle r (hmem r hr)).trans hκB
-  have happ : ApproximatesLinearOn (stripSegmentStraightening h χ ε t)
-      ((ContinuousLinearEquiv.refl ℝ (ℝ × ℝ) : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ) : (ℝ × ℝ) →L[ℝ] ℝ × ℝ)
-      (Ioo (-η) η ×ˢ Icc 0 1) (1 / 2) := fun p hp q hq ↦ by
-    simpa [sub_sub_sub_comm] using hlip.norm_sub_le hp hq
-  exact happ.injOn (Or.inr (by norm_num))
-
-/-- Under the hypotheses of `injOn_stripSegmentStraightening_band`, the differential of `H_t` is
-invertible on the band `(-η, η) × [0, 1]`, being within `1 / 2` of the identity. -/
-private theorem isInvertible_fderiv_stripSegmentStraightening_band (hh : ContDiff ℝ 1 h)
+the band, with invertible differential there, since its derivative is within `1 / 2` of the
+identity. -/
+private theorem injOn_and_isInvertible_stripSegmentStraightening_band (hh : ContDiff ℝ 1 h)
     (hχ : ContDiff ℝ 1 χ) (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y))
     (hχ01 : ∀ u, χ u ∈ Icc (0 : ℝ) 1) (hB : ∀ u, |u| * |deriv χ u| ≤ B) (hη : η ≤ 1 / 2)
     (hκ : ∀ p : ℝ × ℝ, |p.1| < η → p.2 ∈ Icc (0 : ℝ) 1 →
       ‖fderiv ℝ h p - ContinuousLinearMap.id ℝ (ℝ × ℝ)‖ ≤ κ)
-    (hκB : κ * (1 + B) ≤ 1 / 2) (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ} (hp : |p.1| < η)
-    (hp₂ : p.2 ∈ Icc (0 : ℝ) 1) :
-    (fderiv ℝ (stripSegmentStraightening h χ ε t) p).IsInvertible := by
-  obtain ⟨D, hDp, hDle⟩ :=
-    exists_hasFDerivAt_sub_id_norm_le (ε := ε) hh hχ hseg hχ01 hB hη hκ ht hp hp₂
-  have hH : HasFDerivAt (stripSegmentStraightening h χ ε t)
-      (D + ContinuousLinearMap.id ℝ (ℝ × ℝ)) p :=
-    (hDp.add (hasFDerivAt_id p)).congr_of_eventuallyEq (Eventually.of_forall fun q ↦ by simp)
-  rw [hH.fderiv]
-  refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (ContinuousLinearEquiv.refl ℝ (ℝ × ℝ)) ?_
-  rw [← NNReal.coe_lt_coe]
-  simpa [ContinuousLinearMap.norm_id] using
-    (hDle.trans hκB).trans_lt (by norm_num : (1 / 2 : ℝ) < 1)
+    (hκB : κ * (1 + B) ≤ 1 / 2) (ht : t ∈ Icc (0 : ℝ) 1) :
+    InjOn (stripSegmentStraightening h χ ε t) (Ioo (-η) η ×ˢ Icc 0 1) ∧
+      ∀ p ∈ Ioo (-η) η ×ˢ Icc (0 : ℝ) 1,
+        (fderiv ℝ (stripSegmentStraightening h χ ε t) p).IsInvertible := by
+  have hd := fun (p : ℝ × ℝ) (hp : p ∈ Ioo (-η) η ×ˢ Icc (0 : ℝ) 1) ↦
+    differentiableAt_and_norm_fderiv_stripSegmentStraightening_sub_id_le (ε := ε) hh hχ hseg hχ01
+      hB hη hκ ht (abs_lt.2 (mem_Ioo.1 hp.1)) hp.2
+  exact ((convex_Ioo (-η) η).prod
+    (convex_Icc (0 : ℝ) 1)).injOn_and_isInvertible_of_norm_fderiv_sub_id_le
+    (by norm_num : (1 / 2 : ℝ) < 1) (fun p hp ↦ (hd p hp).1) fun p hp ↦ (hd p hp).2.trans hκB
 
-/-- Under the hypotheses of `injOn_stripSegmentStraightening_band`, `H_t` at most doubles the
-distance of a point of the band `(-η, η) × [0, 1]` to the line `x = 0`. -/
+/-- Under the hypotheses of `injOn_and_isInvertible_stripSegmentStraightening_band`, `H_t` at most
+doubles the distance of a point of the band `(-η, η) × [0, 1]` to the line `x = 0`. -/
 private theorem abs_fst_stripSegmentStraightening_le (hh : ContDiff ℝ 1 h)
     (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y)) (hχ01 : ∀ u, χ u ∈ Icc (0 : ℝ) 1)
     (hB0 : 0 ≤ B) (hκ : ∀ p : ℝ × ℝ, |p.1| < η → p.2 ∈ Icc (0 : ℝ) 1 →
@@ -420,22 +310,11 @@ private theorem abs_fst_stripSegmentStraightening_le (hh : ContDiff ℝ 1 h)
     (hκB : κ * (1 + B) ≤ 1 / 2) (ht : t ∈ Icc (0 : ℝ) 1) {p : ℝ × ℝ} (hp : |p.1| < η)
     (hp₂ : p.2 ∈ Icc (0 : ℝ) 1) :
     |(stripSegmentStraightening h χ ε t p).1| ≤ 2 * |p.1| := by
-  have hdisp := norm_sub_le_mul_abs_fst hh hseg hκ hp hp₂
   have hκ1 : κ ≤ 1 := by nlinarith [(norm_nonneg _).trans (hκ p hp hp₂)]
-  have hfst : |((1 - t * χ ((p.1 - round p.1) / ε)) • (h p - p)).1| ≤ |p.1| := by
-    rw [Prod.smul_fst, smul_eq_mul, abs_mul]
-    calc |1 - t * χ ((p.1 - round p.1) / ε)| * |(h p - p).1| ≤ 1 * (κ * |p.1|) := by
-          gcongr
-          · have hw := Icc.one_sub_mem (unitInterval.mul_mem ht (hχ01 ((p.1 - round p.1) / ε)))
-            exact (abs_of_nonneg hw.1).trans_le hw.2
-          · exact (norm_fst_le (h p - p)).trans hdisp
-      _ ≤ 1 * (1 * |p.1|) := by gcongr
-      _ = |p.1| := by ring
-  calc |(stripSegmentStraightening h χ ε t p).1|
-      ≤ |p.1| + |((1 - t * χ ((p.1 - round p.1) / ε)) • (h p - p)).1| := by
-        rw [stripSegmentStraightening_apply, Prod.fst_add]
-        exact abs_add_le _ _
-    _ ≤ 2 * |p.1| := by linarith
+  exact abs_apply_add_smul_le_two_mul (ℓ := ContinuousLinearMap.fst ℝ ℝ ℝ)
+    (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ) (abs_one_sub_mul_le_one ht (hχ01 _))
+    ((norm_sub_le_mul_abs_fst hh hseg hκ hp hp₂).trans
+      (mul_le_of_le_one_left (abs_nonneg _) hκ1))
 
 /-- Under the hypotheses of `abs_fst_stripSegmentStraightening_le`, with `η ≤ 1 / 2`, `H_t` at
 most doubles the distance of a point of the strip within `η` of its nearest integer `k` to the
@@ -454,7 +333,8 @@ private theorem abs_fst_stripSegmentStraightening_sub_round_le (hh : ContDiff �
   rw [stripSegmentStraightening_eq_add_round hper p, Prod.fst_add]
   simpa [sub_eq_add_neg] using this
 
-/-- Under the hypotheses of `injOn_stripSegmentStraightening_band`, with `η ≤ 1 / 4`, two points of
+/-- Under the hypotheses of `injOn_and_isInvertible_stripSegmentStraightening_band`, with
+`η ≤ 1 / 4`, two points of
 the strip within `η` of their nearest integers and with the same image under `H_t` are equal: they
 are near the same segment, and their translates into the band around `x = 0` have the same image.
 -/
@@ -492,14 +372,15 @@ private theorem eq_of_stripSegmentStraightening_eq_of_near (hh : ContDiff ℝ 1 
       ((round p.1 : ℝ), 0) := by
     rw [← stripSegmentStraightening_eq_add_round hper p, hpq,
       stripSegmentStraightening_eq_add_round hper q, hkj]
-  have := injOn_stripSegmentStraightening_band hh hχ hseg hχ01 hB (hη.trans (by norm_num)) hκ hκB
-    ht (add_neg_round_mem_band hp hpη) (add_neg_round_mem_band hq hqη) (add_right_cancel hpq')
+  have := (injOn_and_isInvertible_stripSegmentStraightening_band hh hχ hseg hχ01 hB
+    (hη.trans (by norm_num)) hκ hκB ht).1 (add_neg_round_mem_band hp hpη)
+    (add_neg_round_mem_band hq hqη) (add_right_cancel hpq')
   rw [hkj] at this
   exact add_right_cancel this
 
-/-- Under the hypotheses of `injOn_stripSegmentStraightening_band`, the differential of `H_t` is
-invertible at the points of the strip within `η` of their nearest integer: there it is the
-differential at the translate into the band around `x = 0`. -/
+/-- Under the hypotheses of `injOn_and_isInvertible_stripSegmentStraightening_band`, the
+differential of `H_t` is invertible at the points of the strip within `η` of their nearest integer:
+there it is the differential at the translate into the band around `x = 0`. -/
 private theorem isInvertible_fderiv_stripSegmentStraightening_near (hh : ContDiff ℝ 1 h)
     (hχ : ContDiff ℝ 1 χ) (hper : ∀ (p : ℝ × ℝ) (k : ℤ), h (p + ((k : ℝ), 0)) = h p + ((k : ℝ), 0))
     (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (0, y) = (0, y)) (hχ01 : ∀ u, χ u ∈ Icc (0 : ℝ) 1)
@@ -516,8 +397,8 @@ private theorem isInvertible_fderiv_stripSegmentStraightening_near (hh : ContDif
   rw [sub_add_cancel] at hper'
   rw [hper', show ((p.1 - round p.1, p.2) : ℝ × ℝ) = p + (((-round p.1 : ℤ) : ℝ), 0) by
     ext <;> simp [sub_eq_add_neg]]
-  exact isInvertible_fderiv_stripSegmentStraightening_band hh hχ hseg hχ01 hB hη hκ hκB ht
-    (abs_lt.2 hb.1) hb.2
+  exact (injOn_and_isInvertible_stripSegmentStraightening_band hh hχ hseg hχ01 hB hη hκ hκB ht).2 _
+    hb
 
 end Band
 
@@ -528,9 +409,7 @@ vanishing outside `(-R, R)`. -/
 private theorem abs_sub_round_lt_of_ne_zero {R x : ℝ} (hχR : ∀ u, R ≤ |u| → χ u = 0)
     (hε : 0 < ε) (hx : χ ((x - round x) / ε) ≠ 0) : |x - round x| < R * ε := by
   by_contra hle
-  refine hx (hχR _ ?_)
-  rw [abs_div, abs_of_pos hε, le_div_iff₀ hε]
-  exact not_lt.1 hle
+  exact hx (comp_div_eq_zero_of_mul_le_abs hχR hε (not_lt.1 hle))
 
 /-- At the points at distance at least `η ≥ R ε` from the nearest integer, the segment
 straightening is the map itself, for a profile vanishing outside `(-R, R)`. -/
@@ -547,8 +426,9 @@ private theorem isInvertible_fderiv_stripSegmentStraightening_far {R η : ℝ}
     (hpη : η ≤ |p.1 - round p.1|) (hinv : (fderiv ℝ h p).IsInvertible) :
     (fderiv ℝ (stripSegmentStraightening h χ ε t) p).IsInvertible := by
   have heq : stripSegmentStraightening h χ ε t =ᶠ[𝓝 p] h := by
-    filter_upwards [(continuous_fst.tendsto p).eventually (eventually_weight_eq_zero hχR hε hRη
-      fun j ↦ hpη.trans (round_le p.1 j))] with q hq
+    filter_upwards [(continuous_fst.tendsto p).eventually
+      (eventually_comp_sub_round_div_eq_zero hχR hε hRη fun j ↦ hpη.trans (round_le p.1 j))]
+      with q hq
     exact stripSegmentStraightening_of_eq_zero hq
   rwa [heq.fderiv_eq]
 
@@ -697,17 +577,7 @@ theorem exists_pos_forall_injOn_stripSegmentStraightening (hh : ContDiff ℝ 1 h
         (fderiv ℝ (stripSegmentStraightening h χ ε t) p).IsInvertible := by
   -- The constants of `injOn_stripSegmentStraightening_of_le`: `B` and `R` from the compact
   -- support of `χ`, then `κ`, the band width `η` and the separation `m`.
-  obtain ⟨B, hB⟩ :=
-    (continuous_id.mul (hχ.continuous_deriv le_rfl)).bounded_above_of_compact_support
-      hχc.deriv.mul_left
-  have hBu : ∀ u, |u| * |deriv χ u| ≤ B := fun u ↦ by simpa [abs_mul] using hB u
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
-  obtain ⟨R₀, hR₀⟩ := hχc.isCompact.isBounded.subset_closedBall 0
-  obtain ⟨R, hR, hχR⟩ : ∃ R > 0, ∀ u, R ≤ |u| → χ u = 0 :=
-    ⟨max R₀ 0 + 1, by positivity, fun u hu ↦ image_eq_zero_of_notMem_tsupport fun hu' ↦ by
-      have := hR₀ hu'
-      rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at this
-      linarith [le_max_left R₀ 0]⟩
+  obtain ⟨B, R, hB0, hR, hBu, hχR⟩ := exists_bound_of_hasCompactSupport hχ hχc
   obtain ⟨κ, hκ, hκB⟩ : ∃ κ > 0, κ * (1 + B) = 1 / 2 :=
     ⟨(2 * (1 + B))⁻¹, by positivity, by field_simp⟩
   obtain ⟨η₁, hη₁, hDh⟩ := exists_pos_forall_norm_fderiv_sub_id_lt hh hedge hκ
@@ -785,9 +655,7 @@ theorem exists_isotopy_eq_self_near_strip_segments {n : ℕ∞} (hn : 1 ≤ n) (
         (fun x ↦ stripSegmentStraightening_of_apply_eq (h₁ x))
         (mapsTo_stripSegmentStraightening hmaps hb01 ht) hinjt,
       fun p hp ↦ hinvt p hp (hinv p hp), fun p hp ↦ stripSegmentStraightening_of_eq_zero
-        (hb2 _ ?_)⟩
-    rw [abs_div, abs_of_pos hε, le_div_iff₀ hε]
-    linarith
+        (comp_div_eq_zero_of_mul_le_abs hb2 hε (by linarith))⟩
   · exact stripSegmentStraightening_one_of_eq_one
       (hb1 _ (by rwa [abs_div, abs_of_pos hε, div_le_one hε]))
 
