@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.Diam
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Data.Nat.Order.Lemmas
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -55,18 +56,6 @@ section PseudoEMetric
 
 variable [PseudoEMetricSpace E] {f : ℝ≥0 → E} {δ T : ℝ≥0} {c : ℝ≥0∞}
 
-/-- A property of partition indices that fails at `0` and holds at `n` first holds at some
-`k + 1 ≤ n`: this locates the partition interval `[p k, p (k + 1))` where a threshold is crossed. -/
-private theorem exists_lt_not_and_succ {P : ℕ → Prop} {n : ℕ} (h0 : ¬P 0) (hn : P n) :
-    ∃ k < n, ¬P k ∧ P (k + 1) := by
-  induction n with
-  | zero => exact absurd hn h0
-  | succ n ih =>
-    by_cases hPn : P n
-    · obtain ⟨k, hk, hk'⟩ := ih hPn
-      exact ⟨k, hk.trans (lt_add_one n), hk'⟩
-    · exact ⟨n, lt_add_one n, hPn, hn⟩
-
 /-- The **càdlàg modulus** `w'(f, δ, T)` of Ethier and Kurtz: the infimum, over partitions
 `0 = p 0 < p 1 < ⋯ < p (n - 1) < T ≤ p n` whose consecutive points are more than `δ` apart, of the
 largest diameter of `f '' [p i, p (i + 1))`, `i < n`. The condition `p (n - 1) < T ≤ p n` forces
@@ -110,7 +99,7 @@ theorem monotoneOn_cadlagModulus (f : ℝ≥0 → E) (δ : ℝ≥0) :
   simp only [cadlagModulus, le_iInf_iff]
   intro n p hp0 hgap _ hle
   -- An admissible partition for `T'` stops at its first point `p (k + 1) ≥ T` to give one for `T`.
-  obtain ⟨k, hkn, hk, hk'⟩ := exists_lt_not_and_succ (P := fun k ↦ T ≤ p k)
+  obtain ⟨k, hkn, hk, hk'⟩ := Nat.exists_lt_not_and_succ (P := fun k ↦ T ≤ p k)
     (by simpa [hp0] using (mem_Ioi.1 hT).ne') (hTT'.trans hle)
   refine (cadlagModulus_le hp0 (fun j hj ↦ hgap j (by omega))
     (by rwa [Nat.add_sub_cancel, ← not_le]) hk').trans ?_
@@ -138,7 +127,7 @@ theorem isCadlag_of_forall_cadlagModulus_zero_eq_zero [CompleteSpace E]
   · -- The interval `[p (k - 1), p k)` containing `t` is a right neighbourhood of `t`.
     refine EMetric.tendsto_nhds.2 fun ε hε ↦ ?_
     obtain ⟨n, p, hp0, -, -, hle, hosc⟩ := hfine (T := t + 1) (by positivity) hε
-    obtain ⟨k, hkn, hk, hk'⟩ := exists_lt_not_and_succ (P := fun k ↦ t < p k)
+    obtain ⟨k, hkn, hk, hk'⟩ := Nat.exists_lt_not_and_succ (P := fun k ↦ t < p k)
       (by simp [hp0]) ((lt_add_one t).trans_le hle)
     have hIco : Ico t (p (k + 1)) ⊆ Ico (p k) (p (k + 1)) := Ico_subset_Ico_left (not_lt.1 hk)
     filter_upwards [Ioo_mem_nhdsGT hk'] with s hs
