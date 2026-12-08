@@ -76,9 +76,9 @@ theorem apply_hyperbolicPlaneTorus [Monoid G] (he : Q e = 0) (hf : Q f = 0) (hef
     π (hyperbolicPlaneTorus Q he hf hef x) =
       π.comp (scalarSpecialCliffordGroup Q) x.1 *
         π.comp ((hyperbolicPlaneTorus Q he hf hef).comp (MonoidHom.inr Rˣ Rˣ)) x.2 := by
-  rw [← hyperbolicPlaneTorus_comp_inl he hf hef, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_mul, ← map_mul, MonoidHom.inl_apply,
-    MonoidHom.inr_apply, Prod.mk_mul_mk, mul_one, one_mul]
+  rw [← hyperbolicPlaneTorus_comp_inl he hf hef]
+  conv_lhs => rw [show x = (x.1, 1) * (1, x.2) by simp, map_mul, map_mul]
+  rfl
 
 /-! ### Cocharacters of the torus of a hyperbolic plane -/
 
@@ -132,9 +132,10 @@ theorem prod_specialCliffordGroupSplitTorusPair (he : Q e = 0) (hf : Q f = 0)
       π.comp (scalarSpecialCliffordGroup Q) := by
   rw [specialCliffordGroupSplitTorusPair_def, Multiset.prod_pair, mul_inv_cancel_left]
 
-/-- **The split-torus pair is the standard transfer**: it consists of the characters `π ∘ λ`, for
-`λ` running over the weights `ε₁` and `ε₀ - ε₁` of the standard representation of the dual group
-`GSO₂`, read as cocharacters of the torus of the hyperbolic plane. -/
+/-- **The split-torus pair is indexed by the standard weights of `GSO₂`**: it consists of the
+characters `π ∘ λ`, for `λ` running over the weights `ε₁` and `ε₀ - ε₁` of the standard
+representation of the dual group `GSO₂`, read as cocharacters of the torus of the hyperbolic
+plane. -/
 theorem specialCliffordGroupSplitTorusPair_eq_map_gsoStandardWeights (he : Q e = 0)
     (hf : Q f = 0) (hef : polar Q e f = 1) (π : specialCliffordGroup Q →* G) :
     specialCliffordGroupSplitTorusPair he hf hef π =
@@ -144,16 +145,15 @@ theorem specialCliffordGroupSplitTorusPair_eq_map_gsoStandardWeights (he : Q e =
   have hw : TauCeti.gsoStandardWeights 1 = {(Pi.single 0 1, 0), (-Pi.single 0 1, 1)} := by
     ext x
     simp [TauCeti.mem_gsoStandardWeights, Fin.exists_fin_one]
-  have hne : ((Pi.single 0 1, 0) : (Fin 1 → ℤ) × ℤ) ∉ ({(-Pi.single 0 1, 1)} : Finset _) := by
-    simp
-  rw [hw, Finset.insert_val_of_notMem hne, Finset.singleton_val, Multiset.map_cons,
+  rw [hw]
+  simp only [Finset.insert_val, Finset.singleton_val, Multiset.mem_singleton, Prod.mk.injEq,
+    zero_ne_one, and_false, not_false_eq_true, Multiset.ndinsert_of_notMem, Multiset.map_cons,
     Multiset.map_singleton, specialCliffordGroupSplitTorusPair_def, Multiset.insert_eq_cons]
   congr 2 <;> ext t
   · simp
   · rw [MonoidHom.comp_apply, hyperbolicPlaneCocharacter_apply,
-      apply_hyperbolicPlaneTorus he hf hef π, MonoidHom.mul_apply, MonoidHom.inv_apply]
-    simp only [Pi.neg_apply, Pi.single_eq_same, zpow_one, zpow_neg, map_inv]
-    exact mul_comm _ _
+      apply_hyperbolicPlaneTorus he hf hef π]
+    simp [-MonoidHom.coe_comp, mul_comm]
 
 /-- **The split-torus pair does not depend on the order of the hyperbolic pair**: swapping `e`
 and `f` replaces `σ` by `σ⁻¹ χ_π`, which exchanges the two characters of the pair. -/
@@ -167,8 +167,7 @@ theorem specialCliffordGroupSplitTorusPair_swap (he : Q e = 0) (hf : Q f = 0)
     MonoidHom.ext fun t => by
       rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.inr_apply,
         hyperbolicPlaneTorus_swap he hf hef hfe, apply_hyperbolicPlaneTorus he hf hef]
-      simp only [one_mul, map_inv, MonoidHom.mul_apply, MonoidHom.inv_apply]
-      exact mul_comm _ _
+      simp [-MonoidHom.coe_comp, mul_comm]
   rw [specialCliffordGroupSplitTorusPair_def, specialCliffordGroupSplitTorusPair_def, h,
     mul_inv_rev, inv_inv, inv_mul_cancel_comm, Multiset.pair_comm]
 
