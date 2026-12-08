@@ -145,14 +145,10 @@ private theorem lagAverage_succ (d : ℕ) (f : ℝ → ℝ) (X Y : ℝ) (H : Fin
   have hH0 : (0 : ℝ) < H 0 := by exact_mod_cast hH 0
   have hP : (0 : ℝ) < ∏ r, (Fin.tail H r : ℝ) :=
     prod_pos fun r _ ↦ by exact_mod_cast hH r.succ
-  -- the first difference `Δ_h` may be taken innermost, since differences commute
-  have hswap : ∀ l : List ℝ, fwdDiffList ((h : ℝ) :: l) f = fwdDiffList l (fwdDiff (h : ℝ) f) :=
-    fun l ↦ by
-      rw [← fwdDiffList_eq_of_perm (List.perm_append_singleton _ l), fwdDiffList_append,
-        fwdDiffList_cons, fwdDiffList_nil]
   have hend : ∀ s : ℝ, X + Y - (h + s) = X + (Y - h) - s := fun s ↦ by ring
+  -- the first difference `Δ_h` is taken innermost, since differences commute
   simp only [Equiv.toEmbedding_apply, Fin.consEquiv_apply, List.ofFn_succ, Fin.cons_zero,
-    Fin.cons_succ, Fin.sum_univ_succ, hswap, hend]
+    Fin.cons_succ, Fin.sum_univ_succ, fwdDiffList_cons_eq_fwdDiffList_fwdDiff, hend]
   simp only [Fin.tail_def] at hP ⊢
   field_simp
 
@@ -260,13 +256,9 @@ private theorem nestBound_le (d : ℕ) (H : Fin d → ℕ) {T : ℝ} (hT : 0 ≤
     have hs : 0 ≤ s := by positivity
     have hs2 : s ^ 2 = B ^ (-1 / 2 ^ d : ℝ) * T ^ (1 / 2 ^ d : ℝ) := by
       rw [mul_pow, hsq _ hB.le, hsq _ hT]
-    have hmax : max α s ^ 2 = max (α ^ 2) (s ^ 2) := by
-      rcases le_total α s with h | h
-      · rw [max_eq_right h, max_eq_right (pow_le_pow_left₀ hα h 2)]
-      · rw [max_eq_left h, max_eq_left (pow_le_pow_left₀ hs h 2)]
     simp only [nestBound]
     refine Real.sqrt_le_iff.mpr ⟨by positivity, ?_⟩
-    rw [mul_pow, hmax, hs2]
+    rw [mul_pow, max_pow_of_nonneg hα hs, hs2]
     have hkey := four_mul_add_four_mul_le_max (1 / (H 0 : ℝ)) (nestBound d H' T)
     rw [mul_one_div] at hkey
     refine hkey.trans (max_le ?_ ?_)

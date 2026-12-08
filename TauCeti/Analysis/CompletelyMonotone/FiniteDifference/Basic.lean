@@ -116,6 +116,13 @@ theorem fwdDiffList_eq_of_perm {l l' : List M} (h : l.Perm l') (f : M → G) :
       abel⟩
   exact h.foldr_eq f
 
+/-- The outermost difference of a mixed difference may instead be taken innermost, since
+differences commute. -/
+theorem fwdDiffList_cons_eq_fwdDiffList_fwdDiff (h : M) (l : List M) (f : M → G) :
+    fwdDiffList (h :: l) f = fwdDiffList l (fwdDiff h f) := by
+  rw [← fwdDiffList_eq_of_perm (List.perm_append_singleton h l), fwdDiffList_append,
+    fwdDiffList_cons, fwdDiffList_nil]
+
 /-- Along a constant list the mixed difference is the iterated single-step difference. -/
 theorem fwdDiffList_replicate (n : ℕ) (h : M) (f : M → G) :
     fwdDiffList (List.replicate n h) f = (fwdDiff h)^[n] f := by
