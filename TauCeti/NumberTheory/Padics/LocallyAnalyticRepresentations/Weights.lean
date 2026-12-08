@@ -61,7 +61,7 @@ namespace TauCeti
 
 section Shift
 
-variable {ι κ : Type*} [Fintype ι] [LinearOrder κ]
+variable {ι κ : Type*} [Fintype ι] [Preorder κ] [DecidableLT κ]
 
 /-- The shift `θ^P` of a parabolic with blocks given by `b : ι → κ`: its value at `i` is minus the
 number of indices in blocks strictly before the block of `i`, the strict rank
@@ -196,12 +196,9 @@ theorem inv_normAbsCharacter_zpow_mul_algebraicCharacter_sub
     (normAbsCharacter p L E)⁻¹ ^ c * algebraicCharacter ℚ_[p] L E (fun σ ↦ k σ - c) =
       algebraicCharacter ℚ_[p] L E k * (normUnitPartCharacter p L E)⁻¹ ^ c := by
   rw [normUnitPartCharacter_eq_mul_normAbsCharacter, ← algebraicCharacter_one hE]
-  refine MonoidHom.ext fun x ↦ ?_
-  simp only [MonoidHom.mul_apply, MonoidHom.zpow_apply, MonoidHom.inv_apply,
-    algebraicCharacter_apply, Pi.one_apply, zpow_one, zpow_sub, mul_zpow, inv_zpow, mul_inv,
-    Finset.prod_mul_distrib, Finset.prod_inv_distrib, Finset.prod_zpow]
-  rw [mul_left_comm]
-  exact congrArg (_ * ·) (mul_comm _ _)
+  refine MonoidHom.ext fun x ↦ Units.ext ?_
+  simp [algebraicCharacter_apply, zpow_sub, mul_zpow, Finset.prod_mul_distrib, Finset.prod_zpow]
+  ring
 
 /-- **`η z^λ = z^h (ε⁻¹ ∘ θ)`.** If `E` receives all `[L : ℚ_p]` embeddings of `L`, then for
 Hodge–Tate–Sen weights `h` and `λ = h - θ`, the characters `η z^λ` and `z^h (ε⁻¹ ∘ θ)` of the
