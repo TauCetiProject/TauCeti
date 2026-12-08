@@ -28,20 +28,13 @@ namespace TauCeti
 theorem natCard_setOf_orderOf_eq_zero (G : Type*) [LeftCancelMonoid G] :
     Nat.card {g : G // orderOf g = 0} = 0 := by
   classical
-  by_cases h : Nonempty {g : G // orderOf g = 0}
+  simp_rw [orderOf_eq_zero_iff]
+  by_cases h : Nonempty {g : G // ¬IsOfFinOrder g}
   · obtain ⟨⟨g, hg⟩⟩ := h
-    have hnot : ¬IsOfFinOrder g := orderOf_eq_zero_iff.mp hg
-    let f : ℕ → {g : G // orderOf g = 0} := fun k =>
-      ⟨g ^ (k + 1), orderOf_eq_zero_iff.mpr
-        (fun hk => hnot (hk.of_pow (Nat.succ_ne_zero k)))⟩
-    have hinj : Function.Injective (fun k : ℕ => g ^ k) :=
-      injective_pow_iff_not_isOfFinOrder.mpr hnot
-    have : Infinite {g : G // orderOf g = 0} := Infinite.of_injective f (by
-      intro i j hij
-      exact Nat.succ_injective (hinj (congrArg Subtype.val hij)))
+    have := (infinite_not_isOfFinOrder hg).to_subtype
     exact Nat.card_eq_zero_of_infinite
-  · have : IsEmpty {g : G // orderOf g = 0} := not_nonempty_iff.mp h
-    exact Nat.card_eq_zero.mpr (Or.inl inferInstance)
+  · have : IsEmpty {g : G // ¬IsOfFinOrder g} := not_nonempty_iff.mp h
+    exact Nat.card_of_isEmpty
 
 /-- Elements of positive finite order are counted equally in a monoid and its group of units. -/
 theorem natCard_setOf_orderOf_eq_natCard_units_of_pos (G : Type*) [Monoid G] {n : ℕ}
