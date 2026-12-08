@@ -476,36 +476,59 @@ theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/
 theorem jacobiMatrix_mulVec_apply_zero {n : ℕ} {w : ℕ → R} (hw : w n = 0) (h : 0 < n) :
     (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨0, h⟩ = b 0 * w 0 + a 0 * w 1 := by
-  simp only [Matrix.mulVec, dotProduct, jacobiMatrix_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ (if j = 0 then b 0 else if j = 0 + 1 then a 0 else
-    if 0 = j + 1 then c 0 else 0) * w j)]
-  have (j : ℕ) : (if j = 0 then b 0 else if j = 0 + 1 then a 0 else
-      if 0 = j + 1 then c 0 else 0) * w j =
-      (if j = 0 then b 0 * w j else 0) + (if j = 1 then a 0 * w j else 0) := by
-    split_ifs <;> first | omega | simp_all
-  simp only [this, sum_add_distrib, sum_ite_eq', mem_range, ite_eq_left h]
-  rcases (show 1 < n ∨ n = 1 by omega) with h₁ | rfl
-  · rw [ite_eq_left h₁]
-  · simp [hw]
+  rw [Matrix.mulVec, dotProduct, sum_fin_eq_sum_range]
+  -- Only the entries in columns `0` and `1` of row `0` survive.
+  trans ∑ j ∈ range n, ((if j = 0 then b 0 * w 0 else 0) + (if j = 1 then a 0 * w 1 else 0))
+  · refine sum_congr rfl fun j hj ↦ ?_
+    rw [dite_eq_left (mem_range.1 hj)]
+    obtain rfl | rfl | hj₂ : j = 0 ∨ j = 1 ∨ 1 < j := by omega
+    · rw [jacobiMatrix_apply_self]
+      simp
+    · rw [jacobiMatrix_apply_superdiag _ _ _ rfl]
+      simp
+    · rw [jacobiMatrix_apply_eq_zero _ _ _ (Or.inl hj₂)]
+      have hj₀ : j ≠ 0 := by omega
+      simp [hj₀, hj₂.ne']
+  · rw [sum_add_distrib, sum_ite_eq', sum_ite_eq', ite_eq_left (mem_range.2 h)]
+    -- The column `1` exists unless `n = 1`, when `w 1 = w n = 0`.
+    rcases (show 1 < n ∨ n = 1 by omega) with h₁ | rfl
+    · rw [ite_eq_left (mem_range.2 h₁)]
+    · simp [hw]
 
 /-- **Row `i + 1` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with
 `w n = 0`: `(J_n v)ᵢ₊₁ = cᵢ₊₁ wᵢ + bᵢ₊₁ wᵢ₊₁ + aᵢ₊₁ wᵢ₊₂`. -/
 theorem jacobiMatrix_mulVec_apply_succ {n i : ℕ} {w : ℕ → R} (hw : w n = 0) (h : i + 1 < n) :
     (jacobiMatrix a b c n *ᵥ fun j ↦ w j) ⟨i + 1, h⟩ =
       c (i + 1) * w i + b (i + 1) * w (i + 1) + a (i + 1) * w (i + 2) := by
-  simp only [Matrix.mulVec, dotProduct, jacobiMatrix_apply]
-  rw [Fin.sum_univ_eq_sum_range (fun j ↦ (if j = i + 1 then b (i + 1) else
-    if j = i + 1 + 1 then a (i + 1) else if i + 1 = j + 1 then c (i + 1) else 0) * w j)]
-  have (j : ℕ) : (if j = i + 1 then b (i + 1) else if j = i + 1 + 1 then a (i + 1) else
-      if i + 1 = j + 1 then c (i + 1) else 0) * w j =
-      (if j = i then c (i + 1) * w j else 0) + (if j = i + 1 then b (i + 1) * w j else 0) +
-        (if j = i + 2 then a (i + 1) * w j else 0) := by
-    split_ifs <;> first | omega | simp_all
-  simp only [this, sum_add_distrib, sum_ite_eq', mem_range, ite_eq_left h,
-    ite_eq_left (by omega : i < n)]
-  rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
-  · rw [ite_eq_left h₁]
-  · simp [hw]
+  rw [Matrix.mulVec, dotProduct, sum_fin_eq_sum_range]
+  -- Only the entries in columns `i`, `i + 1` and `i + 2` of row `i + 1` survive.
+  trans ∑ j ∈ range n, ((if j = i then c (i + 1) * w i else 0) +
+    (if j = i + 1 then b (i + 1) * w (i + 1) else 0) +
+    (if j = i + 2 then a (i + 1) * w (i + 2) else 0))
+  · refine sum_congr rfl fun j hj ↦ ?_
+    rw [dite_eq_left (mem_range.1 hj)]
+    obtain hji | rfl | rfl | rfl | hji : j < i ∨ j = i ∨ j = i + 1 ∨ j = i + 2 ∨ i + 2 < j := by
+      omega
+    · rw [jacobiMatrix_apply_eq_zero _ _ _ (Or.inr (by simp only; omega))]
+      have hj₁ : j ≠ i + 1 := by omega
+      have hj₂ : j ≠ i + 2 := by omega
+      simp [hji.ne, hj₁, hj₂]
+    · rw [jacobiMatrix_apply_subdiag _ _ _ rfl]
+      simp
+    · rw [jacobiMatrix_apply_self]
+      simp
+    · rw [jacobiMatrix_apply_superdiag _ _ _ rfl]
+      simp
+    · rw [jacobiMatrix_apply_eq_zero _ _ _ (Or.inl (by simp only; omega))]
+      have hj₀ : j ≠ i := by omega
+      have hj₁ : j ≠ i + 1 := by omega
+      simp [hji.ne', hj₀, hj₁]
+  · rw [sum_add_distrib, sum_add_distrib, sum_ite_eq', sum_ite_eq', sum_ite_eq',
+      ite_eq_left (mem_range.2 (by omega)), ite_eq_left (mem_range.2 h)]
+    -- The column `i + 2` exists unless `n = i + 2`, when `w (i + 2) = w n = 0`.
+    rcases (show i + 2 < n ∨ n = i + 2 by omega) with h₁ | rfl
+    · rw [ite_eq_left (mem_range.2 h₁)]
+    · simp [hw]
 
 variable [IsDomain R]
 
