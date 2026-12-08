@@ -50,8 +50,6 @@ theorem range_mul_laurentEval_inter (M : BasedChart u Λ B) (N : Submodule ℤ L
   let Λ₀ := Λ.restrict N
   let e := (M.subalgebra N).val.comp (M.submoduleEvalEquiv N).toAlgHom
   have he : Function.Injective e := Subtype.val_injective.comp (M.submoduleEvalEquiv N).injective
-  let F := laurentEval (QuantumTorus.monomialUnit u Λ₀ (p (0, 1))) f
-  let G := laurentEval (QuantumTorus.monomialUnit u Λ₀ (p (1, 0))) g
   have h := QuantumTorus.span_laurentEval_inf_span_laurentEval (u := u) (Λ := Λ₀) p hp
     (by simpa only [Λ₀, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hl)
     (by simpa only [Λ₀, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hr)
@@ -68,10 +66,8 @@ theorem range_mul_laurentEval_inter (M : BasedChart u Λ B) (N : Submodule ℤ L
       obtain ⟨z, rfl⟩ := (M.submoduleEvalEquiv N).surjective c
       exact ⟨z * a, Ideal.mem_span_singleton'.mpr ⟨z, rfl⟩, map_mul e z a⟩
   have hset := congrArg (fun J : Ideal (QuantumTorus R N u Λ₀) ↦ e '' (J : Set _)) h
-  have hFG : e '' (↑(Ideal.span {F} : Ideal _) ∩ ↑(Ideal.span {G} : Ideal _)) =
-      e '' (Ideal.span {F * G} : Set (QuantumTorus R N u Λ₀)) := hset
-  rw [Set.image_inter he, hmul, hmul, hmul, map_mul] at hFG
-  simpa only [e, F, G, Λ₀, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, Subalgebra.val_apply,
-    coe_submoduleEvalEquiv_laurentEval] using hFG
+  rw [Submodule.coe_inf, Set.image_inter he, hmul, hmul, hmul, map_mul] at hset
+  simpa only [e, Λ₀, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, Subalgebra.val_apply,
+    coe_submoduleEvalEquiv_laurentEval] using hset
 
 end TauCeti.BasedChart

@@ -57,8 +57,8 @@ private theorem separatedLaurentHom_single (p : ℤ × ℤ →+ L)
   let := centralMonoidAlgebra p.toMultiplicative hl hr
   simp only [separatedLaurentHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
     separatedLaurentEquiv_single, Subalgebra.val_apply]
-  rw [← algebraMap_centralMonoidAlgebra, algebraMap_centralMonoidAlgebra_single, monomial_def]
-  rfl
+  rw [← algebraMap_centralMonoidAlgebra, algebraMap_centralMonoidAlgebra_single, monomial_def,
+    AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd]
 
 private theorem separatedLaurentHom_C (p : ℤ × ℤ →+ L)
     (hl : ∀ a b, factorSet u Λ (p.toMultiplicative a) b = 1)

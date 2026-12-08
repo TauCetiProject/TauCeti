@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.Basic
 
+import TauCeti.Data.Finsupp.MapDomain
+
 /-!
 # Centers of twisted monoid algebras
 
@@ -305,26 +307,13 @@ theorem mem_range_centralMonoidAlgHom_iff {H : Type*} [Monoid H] (p : H →* G)
     (f : Subalgebra.center R (twistedMonoidAlgebra R G α)) :
     f ∈ Set.range (centralMonoidAlgHom p hl hr) ↔
       ∀ g ∉ Set.range p, (basis R G α).repr (f : twistedMonoidAlgebra R G α) g = 0 := by
-  classical
+  rw [← Finsupp.mem_range_mapDomain_iff' p]
   constructor
-  · rintro ⟨x, rfl⟩ g hg
-    rw [repr_centralMonoidAlgHom]
-    exact Finsupp.mapDomain_of_notMem_range x.coeff g hg
-  · intro hf
-    refine ⟨((basis R G α).repr (f : twistedMonoidAlgebra R G α)).sum fun g r ↦
-      if h : g ∈ Set.range p then MonoidAlgebra.single h.choose r else 0, Subtype.ext ?_⟩
-    change ((Subalgebra.center R (twistedMonoidAlgebra R G α)).val.comp
-      (centralMonoidAlgHom p hl hr)) _ = _
-    rw [Finsupp.sum, map_sum]
-    conv_rhs =>
-      rw [← (basis R G α).linearCombination_repr (f : twistedMonoidAlgebra R G α),
-        Finsupp.linearCombination_apply, Finsupp.sum]
-    refine Finset.sum_congr rfl fun g hg ↦ ?_
-    have hmem : g ∈ Set.range p := by
-      by_contra hnot
-      exact Finsupp.mem_support_iff.mp hg (hf g hnot)
-    simp only [hmem, ↓reduceDIte, AlgHom.comp_apply, Subalgebra.val_apply,
-      coe_centralMonoidAlgHom_single, hmem.choose_spec, basis_apply]
+  · rintro ⟨x, rfl⟩
+    exact ⟨x.coeff, (repr_centralMonoidAlgHom p hl hr x).symm⟩
+  · rintro ⟨v, hv⟩
+    refine ⟨MonoidAlgebra.ofCoeff v, Subtype.ext ((basis R G α).repr.injective ?_)⟩
+    rwa [repr_centralMonoidAlgHom, MonoidAlgebra.coeff_ofCoeff]
 
 /-- The central algebra map induced by `p` equips the twisted algebra with an algebra structure
 over `MonoidAlgebra R H`. -/
