@@ -47,6 +47,8 @@ The argument has three steps.
 * **The reduced vector field.** The amplitude of a trajectory on the center graph solves
   `β' = f(β)` with `f(b) = -ℓ (n (g b))` (`TauCeti.hasDerivAt_centerAmplitude`), and this `f`
   satisfies `f(0) = f'(0) = 0`, `f''(0) = -ℓ (D²n(0)(e, e))`.
+  So the amplitude solves the center equation with fold coefficient `κ = ℓ (D²n(0)(e, e)) / 2`
+  (`TauCeti.isCenterEquationSolution_centerAmplitude`).
 * **The fold bounds** (`TauCeti.isTheta_of_centerGraph`) combine the two.
 
 On the center graph, a trajectory whose amplitude is eventually zero is eventually the critical
@@ -190,11 +192,37 @@ private theorem clm_apply_clm_apply_eq_one_of_hasDerivAt {ι : E →L[ℝ] F}
   (ℓ.hasFDerivAt.comp_hasDerivAt 0 (ι.hasFDerivAt.comp_hasDerivAt 0 hg)).unique
     ((hasDerivAt_id 0).congr_of_eventuallyEq hℓg)
 
+/-- **The amplitude of a trajectory on a center graph solves the center equation.** Let
+`ι : E →L[ℝ] F`, let `A : E →ₗ[ℝ] F` be killed by `ℓ`, and let `n : E → F` vanish at `0` with
+derivative `N x` near `0`, where `N 0 = 0` and `N` has derivative `D` at `0`. Let `g` be a
+center graph: `g(0) = 0`, `ℓ (ι (g b)) = b` near `0`, with derivative `g'` near `0` and `g'`
+differentiable at `0`. Let `μ` be a trajectory, `ι μ' + A μ + n(μ) = 0` near `+∞`, which lies on
+the center graph, `μ = g (ℓ (ι μ))`, and tends to `0`. Then the amplitude `β = ℓ ∘ ι ∘ μ` solves
+the scalar center equation `β' = -κ β² + o(β²)` with derivative `β' = -ℓ (n (g β))` and fold
+coefficient `κ = ℓ (D (g' 0) (g' 0)) / 2`. -/
+theorem isCenterEquationSolution_centerAmplitude {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {μ μ' : ℝ → E}
+    {w : E} (hn : ∀ᶠ x in 𝓝 0, HasFDerivAt n (N x) x) (hn₀ : n 0 = 0) (hN₀ : N 0 = 0)
+    (hN : HasFDerivAt N D 0) (hg : ∀ᶠ b in 𝓝 0, HasDerivAt g (g' b) b)
+    (hg' : HasDerivAt g' w 0) (hg₀ : g 0 = 0) (hℓg : ∀ᶠ b in 𝓝 0, ℓ (ι (g b)) = b)
+    (hA : ∀ x, ℓ (A x) = 0) (hμ : ∀ᶠ s in atTop, HasDerivAt μ (μ' s) s)
+    (heq : ∀ᶠ s in atTop, ι (μ' s) + A (μ s) + n (μ s) = 0)
+    (hgr : ∀ᶠ s in atTop, μ s = g (ℓ (ι (μ s)))) (hlim : Tendsto μ atTop (𝓝 0)) :
+    IsCenterEquationSolution (ℓ (D (g' 0) (g' 0)) / 2) (fun s ↦ ℓ (ι (μ s)))
+      fun s ↦ -ℓ (n (g (ℓ (ι (μ s))))) := by
+  have hβ : Tendsto (fun s ↦ ℓ (ι (μ s))) atTop (𝓝 0) :=
+    ((ℓ.continuous.comp ι.continuous).tendsto' 0 0 (by simp)).comp hlim
+  have hf'' : HasDerivAt (fun b ↦ -ℓ (N (g b) (g' b))) (-(2 * (ℓ (D (g' 0) (g' 0)) / 2))) 0 := by
+    rw [mul_div_cancel₀ _ two_ne_zero]
+    exact hasDerivAt_neg_clm_comp_apply_comp (g'' := fun _ ↦ w) hN₀ hN hg.self_of_nhds hg' hg₀
+  exact isCenterEquationSolution_comp (hasDerivAt_neg_clm_comp_comp hn hg hg₀)
+    (by simp [hg₀, hn₀]) (by simp [hg₀, hN₀]) hf''
+    (hasDerivAt_centerAmplitude hA hμ heq hgr hℓg hβ) hβ
+
 /-- **The fold bounds.** Let `ι : E →L[ℝ] F`, let `A : E →ₗ[ℝ] F` be killed by `ℓ`, and let
 `n : E → F` vanish at `0` with derivative `N x` near `0`, where `N 0 = 0` and `N` has derivative
-`D` at `0`. Let `g` be a `C²` center graph: `g(0) = 0`, `ℓ (ι (g b)) = b` near `0`, with
-derivatives `g'` and `g''` near `0` and `g''` bounded near `0`, and suppose that the fold
-coefficient `ℓ (D (g' 0) (g' 0))` is positive.
+`D` at `0`. Let `g` be a twice-differentiable center graph: `g(0) = 0`, `ℓ (ι (g b)) = b` near
+`0`, with derivatives `g'` and `g''` near `0` and `g''` bounded near `0`, and suppose that
+`ℓ (D (g' 0) (g' 0))`, twice the fold coefficient `κ`, is positive.
 
 Let `μ` be a trajectory, `ι μ' + A μ + n(μ) = 0` near `+∞`, with derivatives `μ'` and `μ''` near
 `+∞`, which lies on the center graph, `μ = g (ℓ (ι μ))`, tends to `0` and is not eventually `0`.
@@ -212,23 +240,20 @@ theorem isTheta_of_centerGraph {ι : E →L[ℝ] F} {A : E →ₗ[ℝ] F} {μ μ
     μ =Θ[atTop] (fun s ↦ s⁻¹) ∧ μ' =Θ[atTop] (fun s ↦ (s ^ 2)⁻¹) ∧
       μ'' =Θ[atTop] fun s ↦ (s ^ 3)⁻¹ := by
   -- The amplitude `β = ℓ ∘ ι ∘ μ` solves the autonomous center equation `β' = f(β)`.
+  have hsol := isCenterEquationSolution_centerAmplitude hn hn₀ hN₀ hN hg hg'.self_of_nhds hg₀
+    hℓg hA hμ heq hgr hlim
   set β : ℝ → ℝ := fun s ↦ ℓ (ι (μ s))
   set f : ℝ → ℝ := fun b ↦ -ℓ (n (g b)) with hfdef
   set f' : ℝ → ℝ := fun b ↦ -ℓ (N (g b) (g' b)) with hf'def
-  have hβ : Tendsto β atTop (𝓝 0) :=
-    ((ℓ.continuous.comp ι.continuous).tendsto' 0 0 (by simp)).comp hlim
+  have hβ : Tendsto β atTop (𝓝 0) := hsol.tendsto
   have hne' : ¬β =ᶠ[atTop] 0 := fun h0 ↦ hne <| by
     filter_upwards [hgr, h0] with s hs h0s
     rw [hs, show ℓ (ι (μ s)) = 0 from h0s, hg₀, Pi.zero_apply]
-  have hβd : ∀ᶠ s in atTop, HasDerivAt β (f (β s)) s :=
-    hasDerivAt_centerAmplitude hA hμ heq hgr hℓg hβ
+  have hβd : ∀ᶠ s in atTop, HasDerivAt β (f (β s)) s := hsol.hasDerivAt
   have hf := hasDerivAt_neg_clm_comp_comp hn hg hg₀ (ℓ := ℓ)
   have hf'' : HasDerivAt f' (-(2 * (ℓ (D (g' 0) (g' 0)) / 2))) 0 := by
     rw [mul_div_cancel₀ _ two_ne_zero]
     exact hasDerivAt_neg_clm_comp_apply_comp hN₀ hN hg.self_of_nhds hg'.self_of_nhds hg₀
-  have hsol : IsCenterEquationSolution (ℓ (D (g' 0) (g' 0)) / 2) β fun s ↦ f (β s) :=
-    isCenterEquationSolution_comp hf (by simp [f, hg₀, hn₀]) (by simp [hg₀, hN₀]) hf'' hβd
-      hβ
   have hκ' : 0 < ℓ (D (g' 0) (g' 0)) / 2 := half_pos hκ
   have hv : g' 0 ≠ 0 := fun h0 ↦ by
     simpa [h0] using clm_apply_clm_apply_eq_one_of_hasDerivAt hg.self_of_nhds hℓg
