@@ -5,19 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Walk.PathCount
 public import TauCeti.Probability.Percolation.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Combinatorics.SimpleGraph.MooreBound
+import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
 # Self-avoiding walks and the lower bound on the critical probability
 
 A self-avoiding walk is a walk that visits no vertex twice, Mathlib's `SimpleGraph.Walk.IsPath`.
 Every point of `ℤ^d` has `2d` neighbours, so at most `2d (2d - 1) ^ (n - 1)` self-avoiding walks
-of length `n ≥ 1` start at a point `x` of `ℤ^d`, and at most `(2d - 1) ^ (n - 1)` of them have a
-prescribed second vertex. The subtraction `2d - 1` in these counts is the truncated subtraction of
-`ℕ`, which matters only for `d = 0`.
+of length `n ≥ 1` start at a point `x` of `ℤ^d`. This count is
+`TauCeti.latticeGraph_encard_setOf_isPath_length_le`. The subtraction `2d - 1` in it is the
+truncated subtraction of `ℕ`, which matters only for `d = 0`.
 
 If the open cluster of the origin is infinite, then some self-avoiding walk of length `n + 1` from
 the origin has all its `n + 1` distinct edges open. These edges are all open with probability
@@ -27,10 +26,6 @@ being taken in `ℝ`. For `d = 0` the left side is `-1`.
 
 ## Main results
 
-* `TauCeti.latticeGraph_encard_setOf_isPath_length_le`: for `n ≠ 0` at most
-  `2d (2d - 1) ^ (n - 1)` self-avoiding walks of length `n` start at `x`;
-* `TauCeti.latticeGraph_encard_setOf_isPath_length_getVert_one_le`: at most `(2d - 1) ^ (n - 1)`
-  of the self-avoiding walks of length `n` from `x` have second vertex `y`;
 * `TauCeti.percolationProb_le_mul_pow`: `θ(p) ≤ 2d (2d - 1) ^ n p ^ (n + 1)` for every `n`;
 * `TauCeti.percolationProb_eq_zero_of_mul_lt_one`: `θ(p) = 0` when `(2d - 1) p < 1`;
 * `TauCeti.one_div_le_criticalProb`: `1 / (2d - 1) ≤ p_c(d)`;
@@ -52,27 +47,6 @@ open scoped Finset
 namespace TauCeti
 
 variable {d : ℕ}
-
-/-- For `n ≠ 0`, at most `2d (2d - 1) ^ (n - 1)` self-avoiding walks of length `n` in `ℤ^d`
-start at `x`. In particular there are finitely many. -/
-theorem latticeGraph_encard_setOf_isPath_length_le (x : Fin d → ℤ) {n : ℕ} (hn : n ≠ 0) :
-    {q : Σ y, (latticeGraph d).Walk x y | q.2.IsPath ∧ q.2.length = n}.encard ≤
-      (2 * d * (2 * d - 1) ^ (n - 1) : ℕ) :=
-  encard_setOf_isPath_length_le (fun _ => by simp) x hn
-
-/-- At most `(2d - 1) ^ (n - 1)` self-avoiding walks of length `n` in `ℤ^d` start at `x` and have
-second vertex `y`. -/
-theorem latticeGraph_encard_setOf_isPath_length_getVert_one_le (x y : Fin d → ℤ) (n : ℕ) :
-    {q : Σ z, (latticeGraph d).Walk x z | q.2.IsPath ∧ q.2.length = n ∧ q.2.getVert 1 = y}.encard ≤
-      ((2 * d - 1) ^ (n - 1) : ℕ) :=
-  encard_setOf_isPath_length_getVert_one_le (fun _ => by simp) x y n
-
-/-- In a subgraph of `ℤ^d`, every ball of finite radius is finite. -/
-private theorem finite_ball_of_le_latticeGraph {G : SimpleGraph (Fin d → ℤ)}
-    (hle : G ≤ latticeGraph d) (x : Fin d → ℤ) (n : ℕ) : (G.ball x n).Finite :=
-  (Set.finite_of_encard_le_coe
-    (encard_ball_le_mooreBound (k := 2 * d) (fun _ => by simp) x n)).subset
-    fun _ hv => ((edist_anti hle).trans_lt hv).trans_le le_self_add
 
 /-- If the open cluster of the origin is infinite, then some self-avoiding walk of length `n` from
 the origin in `ℤ^d` has all its edges open. -/
