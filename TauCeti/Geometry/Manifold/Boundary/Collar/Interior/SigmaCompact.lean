@@ -16,12 +16,12 @@ is a homotopy equivalence. The boundary may be noncompact.
 
 ## Main definitions
 
-* `TauCeti.interiorHomotopyEquiv_of_sigmaCompact`: the interior inclusion as a homotopy
+* `TauCeti.interiorHomotopyEquivOfSigmaCompact`: the interior inclusion as a homotopy
   equivalence.
 
 ## Main results
 
-* `TauCeti.coe_interiorHomotopyEquiv_of_sigmaCompact`: its forward map is the inclusion.
+* `TauCeti.coe_interiorHomotopyEquivOfSigmaCompact`: its forward map is the inclusion.
 
 ## References
 
@@ -41,7 +41,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M]
 
 /-- The interior inclusion of a Hausdorff sigma-compact smooth manifold with boundary is a
 homotopy equivalence, without compactness of the boundary. -/
-def interiorHomotopyEquiv_of_sigmaCompact :
+def interiorHomotopyEquivOfSigmaCompact :
     ContinuousMap.HomotopyEquiv ((𝓡∂ (n + 1)).interior M) M := by
   let : SecondCountableTopology (EuclideanHalfSpace (n + 1)) :=
     inferInstanceAs (SecondCountableTopology
@@ -64,10 +64,10 @@ def interiorHomotopyEquiv_of_sigmaCompact :
 
 /-- The homotopy equivalence between the interior and the whole manifold is the inclusion. -/
 @[simp]
-theorem coe_interiorHomotopyEquiv_of_sigmaCompact :
-    ⇑(interiorHomotopyEquiv_of_sigmaCompact (n := n) (M := M)) = Subtype.val := by
+theorem coe_interiorHomotopyEquivOfSigmaCompact :
+    ⇑(interiorHomotopyEquivOfSigmaCompact (n := n) (M := M)) = Subtype.val := by
   funext x
-  simp only [interiorHomotopyEquiv_of_sigmaCompact, ContinuousMap.HomotopyEquiv.trans_apply,
+  simp only [interiorHomotopyEquivOfSigmaCompact, ContinuousMap.HomotopyEquiv.trans_apply,
     IsCollar.coe_complHomotopyEquivOfClosedRange]
   rfl
 
