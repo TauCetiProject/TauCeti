@@ -95,6 +95,10 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   then `(A *ᵥ v) i = A i i * v i`.
 * `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
   by the corresponding diagonal entry.
+* `Matrix.submatrix_mulVec_apply`: reindexing the rows of `A` by `e` reindexes the entries of
+  `A *ᵥ v` by `e`.
+* `Matrix.mulVec_snoc_zero`: `A *ᵥ Fin.snoc v 0` is the product of `v` with the submatrix of `A`
+  omitting its last column.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
@@ -206,6 +210,12 @@ theorem mulVec_comp_of_submatrix_eq {M : Matrix m n R} {e₁ : m → m} {e₂ : 
   conv_rhs => rw [← hM, ← hv]
   rw [submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
 
+/-- Reindexing the rows of a matrix by `e` reindexes the entries of its product with a vector. -/
+theorem submatrix_mulVec_apply {l o p : Type*} [Fintype p] (A : Matrix m o R) (e : l → m)
+    (f : p → o) (v : p → R) (i : l) :
+    (A.submatrix e f *ᵥ v) i = (A.submatrix id f *ᵥ v) (e i) :=
+  (rfl)
+
 /-- The image of a Cartesian product under a diagonal matrix is the product of the scaled sets. -/
 theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → Set R) :
     (diagonal d).mulVec '' Set.univ.pi s = Set.univ.pi fun i ↦ d i • s i := by
@@ -213,6 +223,12 @@ theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → S
     funext fun _ ↦ funext fun _ ↦ mulVec_diagonal ..
   rw [hdiag, Set.piMap_image_univ_pi]
   simp only [Set.image_smul]
+
+/-- Extending a vector by a last coordinate `0` drops the last column from the product. -/
+theorem mulVec_snoc_zero {k : ℕ} (A : Matrix m (Fin (k + 1)) R) (v : Fin k → R) :
+    A *ᵥ Fin.snoc v 0 = A.submatrix id Fin.castSucc *ᵥ v := by
+  ext i
+  simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 
 end NonUnitalNonAssocSemiring
 
