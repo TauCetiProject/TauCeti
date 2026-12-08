@@ -122,23 +122,25 @@ private lemma homwiseTransportCoherence :
   · intro a b f
     have hn := (NatIso.naturality_1 (e a b) (λ_ f).hom).symm
     simp only [hn, F.map₂_left_unitor, Category.assoc, comp_whiskerRight]
-    simp only [← whisker_exchange_assoc, hom_inv_whiskerRight_assoc] <;>
+    simp only [← whisker_exchange_assoc,
+      hom_inv_whiskerRight_assoc ((e a a).app (𝟙 a)) (F.map f)] <;>
       simp only [whisker_exchange_assoc, leftUnitor_naturality, Category.assoc]
   · intro a b f
     have hn := (NatIso.naturality_1 (e a b) (ρ_ f).hom).symm
     simp only [hn, F.map₂_right_unitor, Category.assoc]
-    simp only [← whisker_exchange_assoc, whiskerLeft_comp, whiskerLeft_hom_inv_assoc] <;>
+    simp only [← whisker_exchange_assoc, whiskerLeft_comp,
+      whiskerLeft_hom_inv_assoc ((M a b).obj f) ((e b b).app (𝟙 b))] <;>
       simp only [rightUnitor_naturality, Category.assoc]
   · intro a b c d f g h
     have hn := (e a d).inv.naturality (α_ f g h).hom
     simp only [← Category.assoc, hn]
     simp only [Category.assoc, whiskerLeft_comp, comp_whiskerRight,
-      whiskerLeft_hom_inv_assoc]
+      whiskerLeft_hom_inv_assoc ((M a b).obj f) ((e b d).app (g ≫ h))]
     simp only [← whisker_exchange_assoc ((e a b).hom.app f) (F.mapComp g h).hom,
       F.map₂_associator, Category.assoc, Iso.inv_hom_id_assoc,
       whiskerLeft_inv_hom_assoc]
     simp only [whisker_exchange_assoc ((e a c).inv.app (f ≫ g)) ((e c d).hom.app h),
-      hom_inv_whiskerRight_assoc]
+      hom_inv_whiskerRight_assoc ((e a c).app (f ≫ g)) (F.map h)]
     simp only [whisker_exchange_assoc (F.mapComp f g).hom ((e c d).hom.app h)]
     simp only [whisker_exchange_assoc, associator_naturality_left_assoc,
       associator_naturality_middle_assoc, associator_naturality_right]
