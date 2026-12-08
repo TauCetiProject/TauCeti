@@ -28,7 +28,7 @@ from the open subset `U = L (ψ (source))` of `ℝⁿ` (`TauCeti.MorseBottChart.
 It is an open embedding onto the source of the chart
 (`TauCeti.MorseBottChart.isOpenEmbedding_euclideanChart`,
 `TauCeti.MorseBottChart.range_euclideanChart`), it sends `0` to `x`, and in it `f` is the diagonal
-quadratic model `f x + ∑ᵢ wᵢ yᵢ² / 2` (`TauCeti.MorseBottChart.apply_euclideanChart`).
+quadratic model `f x + ∑ᵢ wᵢ yᵢ² / 2` (`TauCeti.MorseBottChart.eq_quadratic_euclideanChart`).
 
 When `φ` is a Morse chart and the metric of `M` is Euclidean in it
 (`TauCeti.MorseChart.IsEuclidean`), as for the standard metrics built in
@@ -49,7 +49,7 @@ harmonic oscillator of the quadratic model on Euclidean space.
 
 * `TauCeti.MorseBottChart.isOpenEmbedding_euclideanChart`: it is an open embedding onto the
   source.
-* `TauCeti.MorseBottChart.apply_euclideanChart`: `f` is the diagonal quadratic model in it.
+* `TauCeti.MorseBottChart.eq_quadratic_euclideanChart`: `f` is the diagonal quadratic model in it.
 * `TauCeti.MorseChart.isLocalRiemannianIsometry_euclideanChart_iff`: it is a local Riemannian
   isometry exactly when the metric is Euclidean in the Morse chart.
 * `IsCompact.exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_euclideanChart`: the
@@ -209,7 +209,7 @@ theorem range_euclideanChart : range φ.euclideanChart = φ.toChart.source :=
   (range_domRestrict _ _).trans φ.euclideanCoordChart.symm.image_source_eq_target
 
 /-- **The quadratic model in the Euclidean chart**: `f (φ y) = f x + ∑ᵢ wᵢ yᵢ² / 2`. -/
-theorem apply_euclideanChart (y : φ.euclideanChartDomain) :
+theorem eq_quadratic_euclideanChart (y : φ.euclideanChartDomain) :
     f (φ.euclideanChart y) = f x + diagonalQuadratic φ.weight (y : EuclideanSpace ℝ _).ofLp := by
   rw [φ.eq_quadratic _ (φ.euclideanChart_mem_source y), toChart_euclideanChart,
     euclideanCoord_symm_apply, LinearEquiv.apply_symm_apply, diagonalQuadratic_apply,
@@ -358,7 +358,7 @@ in `K`. Then there are a smooth Riemannian metric and Morse charts `φ c` at the
 in `K`, whose images have pairwise disjoint closures, such that every Euclidean chart
 `(φ c).euclideanChart`, from an open subset of `ℝⁿ` onto the source of `φ c`, is a local
 Riemannian isometry for this metric. In it `f` is the diagonal quadratic model
-(`TauCeti.MorseBottChart.apply_euclideanChart`). -/
+(`TauCeti.MorseBottChart.eq_quadratic_euclideanChart`). -/
 theorem _root_.IsCompact.exists_contMDiffRiemannianMetric_isLocalRiemannianIsometry_euclideanChart
     [T2Space M] [SigmaCompactSpace M] {K : Set M} (hK : IsCompact K)
     (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f)
