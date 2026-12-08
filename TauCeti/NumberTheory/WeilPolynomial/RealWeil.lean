@@ -103,5 +103,4 @@ theorem IsWeilSymmetric.isWeilPolynomial_iff (hq : 0 < q) (hP : IsWeilSymmetric 
   rw [hu', Complex.add_conj, Complex.ofReal_im, Complex.ofReal_re, abs_mul, abs_two, ← hz']
   exact ⟨rfl, mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm z) zero_le_two⟩
 
-
 end TauCeti
