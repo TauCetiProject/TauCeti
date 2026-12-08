@@ -15,7 +15,7 @@ import TauCeti.RepresentationTheory.OfMulAction
 /-!
 # Hecke algebras of permutation modules
 
-Let a group `G` act on a set `S` and let `A` be a commutative ring. The **permutation Hecke
+Let a group `G` act on a set `S` and let `A` be a commutative semiring. The **permutation Hecke
 module** `Fun_G(S × S, A)` consists of the functions `h : S × S → A` invariant under the diagonal
 action of `G` whose support is a finite union of `G`-orbits. When every orbit of every point
 stabilizer on `S` is finite (`TauCeti.FiniteStabilizerOrbits`), for instance when `G` is a
@@ -31,8 +31,8 @@ finitely many `G`-orbits, the diagonal indicator is the unit, and
 `TauCeti.PermutationHecke.toIntertwiningMapAlgEquiv` identifies `Fun_G(S × S, A)` with the algebra
 `End_G(A[S])` of these intertwining maps.
 
-No measure is used, so the construction works over every coefficient ring. The underlying
-Hecke module and its diagonal-orbit indicators are defined over any semiring.
+No measure is used, so the construction works over every commutative coefficient semiring.
+The underlying Hecke module and its diagonal-orbit indicators are defined over any semiring.
 
 ## Main declarations
 
@@ -107,7 +107,7 @@ theorem apply_smul (h : permutationHeckeModule G S A) (g : G) (x y : S) :
 
 /-! ### Rows and columns -/
 
-variable {A : Type*} [CommRing A]
+variable {A : Type*} [CommSemiring A]
 
 section Finiteness
 
@@ -276,8 +276,14 @@ theorem toIntertwiningMap_mul (h₁ h₂ : permutationHeckeModule G S A) :
   Representation.IntertwiningMap.ext <| LinearMap.ext fun f ↦ MonoidAlgebra.coeff_injective <| by
     simp [toEnd_mul]
 
+/-- The matrix product makes `Fun_G(S × S, A)` a non-unital semiring. -/
+instance instNonUnitalSemiringPermutationHeckeModule :
+    NonUnitalSemiring (permutationHeckeModule G S A) :=
+  (toEnd_injective G S A).nonUnitalSemiring _ (map_zero _) (map_add _) toEnd_mul
+    (fun _ _ ↦ by exact map_nsmul (toEnd G S A) _ _)
+
 /-- The matrix product makes `Fun_G(S × S, A)` a non-unital ring. -/
-instance instNonUnitalRingPermutationHeckeModule :
+instance instNonUnitalRingPermutationHeckeModule {A : Type*} [CommRing A] :
     NonUnitalRing (permutationHeckeModule G S A) :=
   (toEnd_injective G S A).nonUnitalRing _ (map_zero _) (map_add _) toEnd_mul
     (map_neg (toEnd G S A)) (map_sub (toEnd G S A))
@@ -332,7 +338,8 @@ theorem toEnd_one : toEnd G S A 1 = 1 := by
 instance instNatCastPermutationHeckeModule : NatCast (permutationHeckeModule G S A) where
   natCast n := n • 1
 
-instance instIntCastPermutationHeckeModule : IntCast (permutationHeckeModule G S A) where
+instance instIntCastPermutationHeckeModule {A : Type*} [CommRing A] :
+    IntCast (permutationHeckeModule G S A) where
   intCast n := n • 1
 
 instance instPowPermutationHeckeModule : Pow (permutationHeckeModule G S A) ℕ where
@@ -343,7 +350,8 @@ private theorem natCast_def (n : ℕ) : (n : permutationHeckeModule G S A) = n �
   (rfl)
 
 omit [FiniteStabilizerOrbits G S] in
-private theorem intCast_def (n : ℤ) : (n : permutationHeckeModule G S A) = n • 1 :=
+private theorem intCast_def {A : Type*} [CommRing A] (n : ℤ) :
+    (n : permutationHeckeModule G S A) = n • 1 :=
   (rfl)
 
 private theorem pow_zero_def (h : permutationHeckeModule G S A) : h ^ 0 = 1 :=
@@ -368,11 +376,17 @@ theorem toEnd_natCast (n : ℕ) : toEnd G S A (n : permutationHeckeModule G S A)
 
 /-- The action of an integer is multiplication by it. -/
 @[simp]
-theorem toEnd_intCast (n : ℤ) : toEnd G S A (n : permutationHeckeModule G S A) = n := by
+theorem toEnd_intCast {A : Type*} [CommRing A] (n : ℤ) :
+    toEnd G S A (n : permutationHeckeModule G S A) = n := by
   rw [intCast_def, map_zsmul, toEnd_one]
   exact zsmul_one (R := Module.End A (S →₀ A)) n
 
-instance instRingPermutationHeckeModule : Ring (permutationHeckeModule G S A) :=
+instance instSemiringPermutationHeckeModule : Semiring (permutationHeckeModule G S A) :=
+  (toEnd_injective G S A).semiring _ (map_zero _) toEnd_one (map_add _) toEnd_mul
+    (fun _ _ ↦ by exact map_nsmul (toEnd G S A) _ _) toEnd_pow toEnd_natCast
+
+instance instRingPermutationHeckeModule {A : Type*} [CommRing A] :
+    Ring (permutationHeckeModule G S A) :=
   (toEnd_injective G S A).ring _ (map_zero _) toEnd_one (map_add _) toEnd_mul
     (map_neg (toEnd G S A)) (map_sub (toEnd G S A))
     (fun _ _ ↦ by exact map_nsmul (toEnd G S A) _ _)

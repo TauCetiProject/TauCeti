@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.BaseChange
 # Scalar extension of permutation Hecke algebras
 
 For a group acting with finitely many orbits and finite stabilizer orbits, the permutation
-Hecke algebra commutes with arbitrary extension of the coefficient ring. The comparison sends
+Hecke algebra commutes with arbitrary extension of the coefficient semiring. The comparison sends
 `b ⊗ h` to the matrix with entries `b * algebraMap A B (h (x, y))`. In particular, permutation
 centralizers on finite free permutation modules commute with non-flat coefficient extensions.
 
@@ -35,7 +35,7 @@ open MulAction TensorProduct
 
 namespace TauCeti.PermutationHecke
 
-variable (G S A B : Type*) [Group G] [MulAction G S] [CommRing A] [CommRing B] [Algebra A B]
+variable (G S A B : Type*) [Group G] [MulAction G S] [CommSemiring A] [CommSemiring B] [Algebra A B]
 
 private def baseChangeLinearEquiv :
     B ⊗[A] permutationHeckeModule G S A ≃ₗ[B] permutationHeckeModule G S B :=
@@ -50,7 +50,7 @@ private theorem baseChangeLinearEquiv_tmul (b : B) (h : permutationHeckeModule G
 
 variable [FiniteStabilizerOrbits G S] [Finite (orbitRel.Quotient G S)]
 
-/-- Permutation Hecke algebras commute with arbitrary extension of the coefficient ring.
+/-- Permutation Hecke algebras commute with arbitrary extension of the coefficient semiring.
 The comparison extends each matrix entry along `A → B`. -/
 def baseChangeAlgEquiv :
     B ⊗[A] permutationHeckeModule G S A ≃ₐ[B] permutationHeckeModule G S B :=
@@ -70,6 +70,13 @@ theorem baseChangeAlgEquiv_tmul (b : B) (h : permutationHeckeModule G S A) :
   simpa only [baseChangeAlgEquiv,
     Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply] using
       baseChangeLinearEquiv_tmul G S A B b h
+
+/-- The inverse comparison sends a coefficient-extended kernel to its tensor with one. -/
+@[simp]
+theorem baseChangeAlgEquiv_symm_map (h : permutationHeckeModule G S A) :
+    (baseChangeAlgEquiv G S A B).symm (map (algebraMap A B) h) = 1 ⊗ₜ[A] h := by
+  apply (baseChangeAlgEquiv G S A B).injective
+  simp
 
 /-- The inverse comparison sends an orbit indicator to its scalar-extended integral indicator. -/
 @[simp]
@@ -95,16 +102,16 @@ def intertwiningMapBaseChangeAlgEquiv :
 variable {G S A B}
 
 /-- The endomorphism and Hecke comparisons commute on arbitrary scalar-extended kernels. -/
-@[simp]
+@[simp↓]
 theorem intertwiningMapBaseChangeAlgEquiv_map (z : B ⊗[A] permutationHeckeModule G S A) :
     intertwiningMapBaseChangeAlgEquiv G S A B
         (Algebra.TensorProduct.map (AlgHom.id B B)
           (toIntertwiningMapAlgEquiv G S A).toAlgHom z) =
       toIntertwiningMapAlgEquiv G S B (baseChangeAlgEquiv G S A B z) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul b h =>
-    simp [intertwiningMapBaseChangeAlgEquiv, -toIntertwiningMapAlgEquiv_apply]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  simp only [intertwiningMapBaseChangeAlgEquiv, AlgEquiv.trans_apply,
+    Algebra.TensorProduct.congr_apply, AlgEquiv.refl_toAlgHom]
+  rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_id_comp, AlgEquiv.symm_comp,
+    Algebra.TensorProduct.map_id, AlgHom.id_apply]
 
 /-- The inverse comparison sends a centralizer orbit matrix to its integral pure tensor. -/
 @[simp]
@@ -115,8 +122,9 @@ theorem intertwiningMapBaseChangeAlgEquiv_symm_orbitBasis
       1 ⊗ₜ[A] toIntertwiningMap G S A (orbitBasis G S A q) := by
   simp only [← toIntertwiningMapAlgEquiv_apply]
   apply (intertwiningMapBaseChangeAlgEquiv G S A B).injective
-  simpa using (intertwiningMapBaseChangeAlgEquiv_map
-    ((1 : B) ⊗ₜ[A] orbitBasis G S A q)).symm
+  simpa [-intertwiningMapBaseChangeAlgEquiv_map] using
+    (intertwiningMapBaseChangeAlgEquiv_map
+      ((1 : B) ⊗ₜ[A] orbitBasis G S A q)).symm
 
 /-- The equivariant endomorphism comparison extends every matrix coefficient, with the first
 index being the output and the second index the input. -/
@@ -127,7 +135,10 @@ theorem coeff_intertwiningMapBaseChangeAlgEquiv_tmul_apply_single (b : B)
     (intertwiningMapBaseChangeAlgEquiv G S A B (b ⊗ₜ f)
         (MonoidAlgebra.single y 1)).coeff x =
       b * algebraMap A B ((f (MonoidAlgebra.single y 1)).coeff x) := by
-  simp [intertwiningMapBaseChangeAlgEquiv, coeff_toIntertwiningMap_apply, toEnd_single]
+  have h := intertwiningMapBaseChangeAlgEquiv_map
+    (b ⊗ₜ[A] (toIntertwiningMapAlgEquiv G S A).symm f)
+  simpa [-intertwiningMapBaseChangeAlgEquiv_map] using
+    congrArg (fun k ↦ (k (MonoidAlgebra.single y 1)).coeff x) h
 
 /-- On a pure tensor, the centralizer comparison is ordinary base change conjugated by the
 canonical identification of the scalar-extended permutation representation. -/
@@ -136,10 +147,22 @@ theorem intertwiningMapBaseChangeAlgEquiv_tmul (b : B)
     intertwiningMapBaseChangeAlgEquiv G S A B (b ⊗ₜ f) =
       b • (baseChangeOfMulActionEquiv A B G S).toIntertwiningMap.comp
         ((f.baseChange B).comp (baseChangeOfMulActionEquiv A B G S).symm.toIntertwiningMap) := by
-  refine Representation.IntertwiningMap.ext <| MonoidAlgebra.lhom_ext' fun y ↦
-    LinearMap.ext_ring <| MonoidAlgebra.coeff_injective <| Finsupp.ext fun x ↦ ?_
-  simp [coeff_intertwiningMapBaseChangeAlgEquiv_tmul_apply_single,
+  apply (toIntertwiningMapAlgEquiv G S B).symm.injective
+  refine Subtype.ext (funext fun ⟨x, y⟩ ↦ ?_)
+  simp [toIntertwiningMapAlgEquiv_symm_apply,
+    coeff_intertwiningMapBaseChangeAlgEquiv_tmul_apply_single,
     baseChangeOfMulActionEquiv_symm_single,
     coeff_baseChangeOfMulActionEquiv_one_tmul]
+
+/-- The inverse centralizer comparison sends a conjugated base change to its tensor with one. -/
+@[simp]
+theorem intertwiningMapBaseChangeAlgEquiv_symm_baseChange
+    (f : (Representation.ofMulAction A G S).IntertwiningMap (Representation.ofMulAction A G S)) :
+    (intertwiningMapBaseChangeAlgEquiv G S A B).symm
+        ((baseChangeOfMulActionEquiv A B G S).toIntertwiningMap.comp
+          ((f.baseChange B).comp (baseChangeOfMulActionEquiv A B G S).symm.toIntertwiningMap)) =
+      1 ⊗ₜ[A] f := by
+  apply (intertwiningMapBaseChangeAlgEquiv G S A B).injective
+  simp [intertwiningMapBaseChangeAlgEquiv_tmul]
 
 end TauCeti.PermutationHecke

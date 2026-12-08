@@ -10,14 +10,14 @@ public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Basic
 /-!
 # Coefficient change for Hecke algebras of permutation modules
 
-Let `G` act on a set `S`, and let `f : A →+* B` be a homomorphism of commutative rings. Applying
+Let `G` act on a set `S`, and let `f : A →+* B` be a homomorphism of commutative semirings. Applying
 `f` to the values of a diagonally invariant function `h : S × S → A` whose support is a finite
 union of orbits gives such a function with values in `B`: this is the coefficient change
 `TauCeti.PermutationHecke.map f : Fun_G(S × S, A) → Fun_G(S × S, B)`. It is `f`-semilinear,
 functorial in `f`, multiplicative for the matrix product and unital, so it is a ring homomorphism
 `TauCeti.PermutationHecke.mapRingHom f` when `S` has finitely many orbits. It sends the indicator
 of an orbit to the indicator of the same orbit, and acts on columns by `Finsupp.mapRange`.
-The semilinear coefficient map and its functoriality already work over arbitrary semirings.
+The semilinear coefficient map and its functoriality work over arbitrary semirings.
 
 ## Main definitions
 
@@ -86,7 +86,7 @@ theorem map_map {C : Type*} [Semiring C] (g : B →+* C) (h : permutationHeckeMo
     map g (map f h) = map (g.comp f) h :=
   (rfl)
 
-variable {A B : Type*} [CommRing A] [CommRing B] (f : A →+* B)
+variable {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
   [FiniteStabilizerOrbits G S]
 
 /-- The columns of the coefficient change are the images of the columns. -/

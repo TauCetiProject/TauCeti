@@ -45,19 +45,20 @@ def orbitCoeffs : permutationHeckeModule G S A ≃ₗ[A]
     (orbitRel.Quotient G (S × S) →₀ A) where
   toFun h := Finsupp.ofSupportFinite
     (TauCeti.MulAction.orbitRelQuotientLift (h : S × S → A) (mem_iff.mp h.property).1) <| by
-    refine (mem_iff.mp h.property).2.subset ?_
-    intro q hq
-    induction q using Quotient.inductionOn with | h p => ?_
-    exact ⟨p, by simpa only [Function.mem_support,
-      TauCeti.MulAction.orbitRelQuotientLift_mk] using hq, rfl⟩
+    have hf := (mem_iff.mp h.property).2
+    rw [← TauCeti.MulAction.orbitRelQuotientLift_comp_mk
+      (hf := (mem_iff.mp h.property).1), Function.support_comp_eq_preimage,
+      Set.image_preimage_eq _ Quotient.mk_surjective] at hf
+    exact hf
   invFun c := ⟨fun p ↦ c ⟦p⟧, mem_iff.mpr ⟨fun g p ↦ by
     simp only [orbitRel.Quotient.quotient_smul_eq], by
-    refine c.support.finite_toSet.subset ?_
-    rintro q ⟨p, hp, rfl⟩
-    exact Finsupp.mem_support_iff.mpr hp⟩⟩
-  left_inv h := Subtype.ext (funext fun p ↦ TauCeti.MulAction.orbitRelQuotientLift_mk p)
-  right_inv c := Finsupp.ext fun q ↦
-    Quotient.inductionOn q fun p ↦ TauCeti.MulAction.orbitRelQuotientLift_mk p
+    simpa only [← Function.comp_def, Function.support_comp_eq_preimage,
+      Set.image_preimage_eq _ Quotient.mk_surjective] using
+      (Set.finite_coe_iff.mp c.hasFiniteSupport)⟩⟩
+  left_inv h := Subtype.ext (funext fun p ↦ by
+    simp only [Finsupp.ofSupportFinite_coe, TauCeti.MulAction.orbitRelQuotientLift_mk])
+  right_inv c := Finsupp.ext fun q ↦ Quotient.inductionOn q fun p ↦ by
+    simp only [Finsupp.ofSupportFinite_coe, TauCeti.MulAction.orbitRelQuotientLift_mk]
   map_add' _ _ := by
     ext q
     induction q using Quotient.inductionOn with | h p => ?_
@@ -72,13 +73,23 @@ variable {G S A}
 /-- Orbit coordinates can be evaluated at any representative. -/
 @[simp]
 theorem orbitCoeffs_apply_mk (h : permutationHeckeModule G S A) (p : S × S) :
-    orbitCoeffs G S A h ⟦p⟧ = (h : S × S → A) p :=
-  TauCeti.MulAction.orbitRelQuotientLift_mk p
+    orbitCoeffs G S A h ⟦p⟧ = (h : S × S → A) p := by
+  dsimp only [orbitCoeffs, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [Finsupp.ofSupportFinite_coe, TauCeti.MulAction.orbitRelQuotientLift_mk]
 
 /-- Recover a Hecke function by reading the coefficient of the orbit of its argument. -/
 @[simp]
 theorem orbitCoeffs_symm_apply (c : orbitRel.Quotient G (S × S) →₀ A) (p : S × S) :
     ((orbitCoeffs G S A).symm c : S × S → A) p = c ⟦p⟧ := (rfl)
+
+/-- Coefficient change acts pointwise on orbit coordinates. -/
+@[simp]
+theorem orbitCoeffs_map {B : Type*} [Semiring B] (f : A →+* B)
+    (h : permutationHeckeModule G S A) :
+    orbitCoeffs G S B (map f h) = (orbitCoeffs G S A h).mapRange f f.map_zero := by
+  ext q
+  induction q using Quotient.inductionOn with | h p => ?_
+  simp
 
 variable (G S A)
 
@@ -91,11 +102,6 @@ variable {G S A}
 /-- The orbit basis has the orbit-value coordinate map. -/
 @[simp]
 theorem orbitBasis_repr : (orbitBasis G S A).repr = orbitCoeffs G S A := (rfl)
-
-/-- The coordinate of a Hecke function at an orbit is its value at any point of that orbit. -/
-theorem orbitBasis_repr_mk (h : permutationHeckeModule G S A) (p : S × S) :
-    (orbitBasis G S A).repr h ⟦p⟧ = (h : S × S → A) p := by
-  simp
 
 open Classical in
 /-- A basis vector is the indicator of its diagonal orbit. -/
