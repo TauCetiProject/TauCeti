@@ -36,6 +36,8 @@ and both normal terms vanish.
 
 ## Main results
 
+* `MeasureTheory.Measure.pos_of_measure_setOf_not_exists_eq_add_mul_eq_zero`: a law on `ℝ`
+  carried by `b + hℤ` and by no `b' + h'ℤ` with `h' > h` has `h > 0`.
 * `MeasureTheory.Measure.hasMaximalSpanOne_map_floor_sub_div`: a law on `ℝ` with maximal span
   `h` on the coset `b + hℤ` is sent by `x ↦ ⌊(x - b) / h⌋` to an integer law of maximal span one.
 * `TauCeti.Probability.abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq`: if
@@ -63,7 +65,7 @@ variable {μ : Measure ℝ} {b h : ℝ}
 
 /-- A measure carried by `b + hℤ` and by no `b' + h'ℤ` with `h' > h` has `h > 0`: for `h < 0` the
 coset `b + (-h)ℤ` is the same as `b + hℤ`, and for `h = 0` the coset `b + ℤ` contains `b`. -/
-private theorem pos_of_measure_setOf_not_exists_eq_add_mul_eq_zero
+theorem pos_of_measure_setOf_not_exists_eq_add_mul_eq_zero
     (hcarrier : μ {x | ¬ ∃ j : ℤ, x = b + h * j} = 0)
     (hspan : ∀ b' h' : ℝ, h < h' → μ {x | ¬ ∃ j : ℤ, x = b' + h' * j} ≠ 0) : 0 < h := by
   by_contra! hh
