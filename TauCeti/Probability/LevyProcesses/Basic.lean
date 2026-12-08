@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.BrownianMotion.Basic
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Lévy processes
@@ -120,35 +121,11 @@ theorem affine (hX : IsLevyProcessInLaw X P) (b c : ℝ) :
       ring
     · rfl
   tendstoInMeasure t := by
-    refine tendstoInMeasure_iff_dist.2 fun ε hε ↦ ?_
-    -- Near `t` the drift moves by less than `ε / 2`, so a deviation `ε` of the affine image forces
-    -- a deviation `δ` of `X`.
-    set δ := ε / (2 * (|c| + 1))
-    have hδ : 0 < δ := by positivity
-    have hnear : ∀ᶠ s in 𝓝 t, |b| * dist s t < ε / 2 := by
-      have h : Tendsto (fun s : ℝ≥0 ↦ |b| * dist s t) (𝓝 t) (𝓝 (|b| * dist t t)) :=
-        tendsto_const_nhds.mul (tendsto_id.dist tendsto_const_nhds)
-      rw [dist_self, mul_zero] at h
-      exact h.eventually (gt_mem_nhds (by positivity))
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-      (tendstoInMeasure_iff_dist.1 (hX.tendstoInMeasure t) δ hδ) (.of_forall fun _ ↦ zero_le) ?_
-    filter_upwards [hnear] with s hs
-    refine measure_mono fun ω hω ↦ ?_
-    simp only [Set.mem_ofPred_eq] at hω ⊢
-    have hle : dist (b * s + c * X s ω) (b * t + c * X t ω) ≤
-        |b| * dist s t + |c| * dist (X s ω) (X t ω) := by
-      rw [Real.dist_eq, Real.dist_eq, NNReal.dist_eq, ← abs_mul, ← abs_mul]
-      exact (abs_add_le _ _).trans_eq' (by ring_nf)
-    by_contra! hlt
-    have : |c| * dist (X s ω) (X t ω) < ε / 2 :=
-      calc |c| * dist (X s ω) (X t ω) ≤ (|c| + 1) * dist (X s ω) (X t ω) := by
-            gcongr
-            linarith
-        _ < (|c| + 1) * δ := by gcongr
-        _ = ε / 2 := by
-          simp only [δ]
-          field_simp
-    linarith
+    -- The drift converges deterministically, and `c X s` converges in measure.
+    have hb : Tendsto (fun s : ℝ≥0 ↦ b * (s : ℝ)) (𝓝 t) (𝓝 (b * t)) :=
+      (continuous_const.mul NNReal.continuous_coe).tendsto t
+    simpa only [smul_eq_mul] using
+      hb.tendstoInMeasure_const.add ((hX.tendstoInMeasure t).const_smul c)
 
 end IsLevyProcessInLaw
 
