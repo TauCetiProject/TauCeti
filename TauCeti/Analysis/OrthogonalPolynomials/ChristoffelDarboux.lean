@@ -175,19 +175,20 @@ theorem cdKernel_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (
   rw [← mul_div_assoc, eq_div_iff (sub_ne_zero.2 hxy), mul_comm, sub_mul_cdKernel hμ hp]
 
 /-- The kernel `K_n(t, y)` as the value at `t` of a combination of `p_0, …, p_n`. -/
-theorem sum_div_mul_eval (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) (t y : ℝ) :
+theorem sum_eval_div_normSq_mul_eval (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n : ℕ) (t y : ℝ) :
     ∑ ℓ ∈ range (n + 1), (p ℓ).eval y / normSq μ p ℓ * (p ℓ).eval t = cdKernel μ p n t y := by
   rw [cdKernel_def]
   exact sum_congr rfl fun ℓ _ ↦ by ring
 
 /-- The Christoffel–Darboux identity as an identity of polynomials in the first variable. -/
-theorem X_sub_C_mul_sum_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
+theorem X_sub_C_mul_sum_C_eval_div_normSq_mul_eq (hμ : IsOrthogonalityMeasure μ)
+    (hp : IsOrthogonal μ p)
     (n : ℕ) (y : ℝ) :
     (X - C y) * ∑ ℓ ∈ range (n + 1), C ((p ℓ).eval y / normSq μ p ℓ) * p ℓ =
       C ((p n).leadingCoeff / (normSq μ p n * (p (n + 1)).leadingCoeff)) *
         (p (n + 1) * C ((p n).eval y) - p n * C ((p (n + 1)).eval y)) := by
   refine Polynomial.funext fun t ↦ ?_
-  simp only [eval_mul, eval_sub, eval_X, eval_C, eval_finsetSum, sum_div_mul_eval]
+  simp only [eval_mul, eval_sub, eval_X, eval_C, eval_finsetSum, sum_eval_div_normSq_mul_eval]
   exact sub_mul_cdKernel hμ hp n t y
 
 /-- **The confluent Christoffel–Darboux identity** (DLMF 18.2.13; Chihara, Ch. I, Theorem 4.6;
@@ -198,10 +199,11 @@ theorem cdKernel_self (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
       ((derivative (p (n + 1))).eval x * (p n).eval x -
         (derivative (p n)).eval x * (p (n + 1)).eval x) := by
   -- differentiate the polynomial identity and evaluate at `x`
-  have hd := congrArg (fun q : ℝ[X] ↦ (derivative q).eval x) (X_sub_C_mul_sum_eq hμ hp n x)
+  have hd := congrArg (fun q : ℝ[X] ↦ (derivative q).eval x)
+    (X_sub_C_mul_sum_C_eval_div_normSq_mul_eq hμ hp n x)
   simp only [derivative_mul, derivative_sub, derivative_X, derivative_C, sub_zero, eval_add,
     eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero,
-    one_mul, mul_zero, zero_add, eval_finsetSum, sum_div_mul_eval] at hd
+    one_mul, mul_zero, zero_add, eval_finsetSum, sum_eval_div_normSq_mul_eval] at hd
   exact hd
 
 /-- For an orthogonal system of a nonzero finite measure, `K_n(x, x) > 0`: the term `ℓ = 0` is
