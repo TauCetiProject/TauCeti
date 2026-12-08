@@ -20,7 +20,9 @@ Postcomposing a process `u` with a state-space map `f` pulls back the target set
 state space preserves the hitting time of a singleton. In discrete time, a process outside the
 target at time `m` hits it after time `m` exactly when it hits it after time `m + 1`
 (`MeasureTheory.hittingAfter_succ_of_notMem`), and likewise for hitting times before a horizon
-(`MeasureTheory.hittingBtwn_succ_of_notMem`).
+(`MeasureTheory.hittingBtwn_succ_of_notMem`). Stopping a process when its extended norm first
+exceeds a level `a` keeps the norm of every earlier stopped value at most `a` or equal to a later
+stopped value (`MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`).
 
 ## Main statements
 
@@ -31,9 +33,13 @@ target at time `m` hits it after time `m` exactly when it hits it after time `m 
 * `MeasureTheory.hittingAfter_succ_of_notMem`, `MeasureTheory.hittingBtwn_succ_of_notMem`:
   starting the search one step later does not change the hitting time of a set the process is
   not in.
+* `MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`: before the stopping horizon, the
+  process stopped at its first norm crossing of `a` is bounded by `a` or by its later value.
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace MeasureTheory
 
@@ -90,6 +96,27 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
   · exact iff_of_true ((hittingBtwn_le ω).trans hi) ((hittingBtwn_le ω).trans hi)
 
 end DiscreteTime
+
+section FirstCrossing
+
+variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrder ι] [ENorm E]
+
+/-- Stop `u` at the first time after `n` at which its extended norm exceeds `a`. Between `n`
+and any later time `k`, each stopped value has extended norm at most the maximum of `a` and the
+extended norm of the stopped value at `k`: before the crossing the norm is at most `a`, and from
+the crossing on the stopped process is constant. -/
+theorem eNorm_stoppedProcess_hittingAfter_le_max (u : ι → Ω → E) (a : ℝ≥0∞) {n j k : ι}
+    (hnj : n ≤ j) (hjk : j ≤ k) (ω : Ω) :
+    ‖stoppedProcess u (hittingAfter (fun i ω ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) j ω‖ₑ ≤
+      max a ‖stoppedProcess u (hittingAfter (fun i ω ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) k ω‖ₑ := by
+  set τ := hittingAfter (fun i ω ↦ ‖u i ω‖ₑ) (Set.Ioi a) n
+  rcases le_or_gt (τ ω) j with h | h
+  · rw [stoppedProcess_eq_of_ge h, stoppedProcess_eq_of_ge (h.trans (WithTop.coe_le_coe.2 hjk))]
+    exact le_max_right _ _
+  · rw [stoppedProcess_eq_of_le h.le]
+    exact (not_lt.1 (notMem_of_lt_hittingAfter h hnj)).trans (le_max_left _ _)
+
+end FirstCrossing
 
 end MeasureTheory
 

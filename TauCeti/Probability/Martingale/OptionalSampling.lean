@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.OptionalStopping
+import Mathlib.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Martingale.Basic
 
 /-!
-# Conditional optional sampling for supermartingales
+# Conditional optional sampling for supermartingales and norms of stopped martingales
 
 `MeasureTheory.Supermartingale.stoppedProcess` shows that stopping a real supermartingale
 at a stopping time preserves the supermartingale property for a sigma-finite filtration.
@@ -19,6 +20,9 @@ The bounds on the stopping time need only hold almost surely, and no sigma-finit
 assumption is needed.
 `MeasureTheory.IsStoppingTime.integrable_stoppedValue_of_ae_le` gives integrability
 of a stopped value using only integrability up to its almost-sure bound.
+`MeasureTheory.Martingale.setLIntegral_eNorm_stoppedValue_le` shows that, on every set of the
+stopped σ-algebra, the integrated norm of a Banach-valued martingale at a bounded stopping time
+is at most the integrated norm at the bound.
 -/
 
 public section
@@ -85,5 +89,22 @@ theorem IsStoppingTime.integrable_stoppedValue_of_ae_le {E : Type*} [NormedAddCo
   filter_upwards [hN] with ω hω
   rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
   exact congrArg (fun k ↦ u k ω) (min_eq_left (WithTop.untopA_le hω))
+
+/-- On a set `s` of the σ-algebra of a stopping time `τ` bounded by `n`, the integrated norm of a
+martingale at `τ` is at most its integrated norm at time `n`. -/
+theorem Martingale.setLIntegral_eNorm_stoppedValue_le {ι E : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [Countable ι] [Nonempty ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
+    {f : ι → Ω → E} {τ : Ω → WithTop ι} {n : ι} (hf : Martingale f ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) (hτ_le : ∀ ω, τ ω ≤ n)
+    [SigmaFinite (μ.trim (hτ.measurableSpace_le_of_le hτ_le))] {s : Set Ω}
+    (hs : MeasurableSet[hτ.measurableSpace] s) :
+    ∫⁻ ω in s, ‖stoppedValue f τ ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ := by
+  have hae := hf.stoppedValue_ae_eq_condExp_of_le_const hτ hτ_le
+  rw [setLIntegral_congr_fun_ae (hτ.measurableSpace_le_of_le hτ_le _ hs)
+      (hae.mono fun ω hω _ ↦ by rw [hω]),
+    ← ofReal_integral_norm_eq_lintegral_eNorm integrable_condExp.integrableOn,
+    ← ofReal_integral_norm_eq_lintegral_eNorm (hf.integrable n).integrableOn]
+  exact ENNReal.ofReal_le_ofReal (setIntegral_norm_condExp_le hs _)
 
 end MeasureTheory
