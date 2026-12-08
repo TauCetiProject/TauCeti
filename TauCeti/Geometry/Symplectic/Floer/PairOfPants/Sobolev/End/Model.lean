@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -43,7 +44,9 @@ contribute to a parametrix of `D_u` spliced from inverses of its end models.
   of the `L²` isometry `TauCeti.ConformalBandChart.lpEquiv` leaves `(a + b J) / r`, a rotation by
   the structure `J`. Where `u` does not solve the Floer equation, the two sides differ by at most
   `(1 + ‖J‖)² ‖dJ‖` times the Floer operator of the end datum along `u ∘ φ'_q`
-  (`SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le`).
+  (`SymplecticForm.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le`, the
+  comparison along any conformal band chart,
+  `SymplecticForm.norm_floerConformalJetCoeff_chart_comp_transferCoeff_sub_le`, for the end chart).
   The jet coefficient of the transfer with the cutoff `1` is invertible, with an inverse of norm at
   most `2` (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`), since
   `r √ρ ≥ 2π` on the end
@@ -570,84 +573,16 @@ theorem norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
           (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q)
           ζ‖ := by
-  have hr := positiveEndChartScale_pos q ζ
-  have hρ := sqrt_cylindricalWeight_positiveEndChart_pos q ζ
-  have hdet := sq_positiveEndChartScale_eq_sq_add_sq q ζ
-  have ha := abs_fst_fderiv_positiveEndChart_le q ζ
-  have hb := abs_snd_fderiv_positiveEndChart_le q ζ
   have hCe := ω.floerLinearizationCoeff_comp_positiveEndChart_eq_sub (J := J) hH hHs hζ hu
   rw [stdComplexLineReal] at hCe
-  set L := J (positiveEndChart q ζ) (u (positiveEndChart q ζ)) with hL_def
-  set a := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).1 with ha_def
-  set b := (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 with hb_def
-  set r := positiveEndChartScale q ζ with hr_def
-  set ρ := √(cylindricalWeight (positiveEndChart q ζ)) with hρ_def
-  set C := ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-    (positiveEndChart q ζ)
-  set F := ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-    (positiveEndChart q ζ)
-  set Fe := ω.floerOperator
-    (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-    (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q) ζ
-  set dJ := fderiv ℝ (fun y ↦ (J (positiveEndChart q ζ) y).toLinearMap.toContinuousLinearMap)
-    (u (positiveEndChart q ζ))
-  set ℓ := ‖L.toLinearMap.toContinuousLinearMap‖
-  -- Off solutions the difference is `r⁻¹ b (a + b J) (dJ(·) F)`, since `(a + b J) (a - b J) = r²`.
-  have hD (v : V × V × V) :
-      ((ω.floerConformalJetCoeff cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u
-          (positiveEndChart q ζ)).comp
-            ((positiveEndBandChart q).transferCoeff cylindricalWeight β ζ) -
-        (r⁻¹ • (a • ContinuousLinearMap.id ℝ V + b • L.toLinearMap.toContinuousLinearMap)).comp
-          (ω.floerJetCoeff
-            (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-            (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q)
-            ζ)) v = (r⁻¹ * b) • (a • dJ v.1 F + b • L (dJ v.1 F)) := by
-    have hCv := congrArg (fun A : V →L[ℝ] V ↦ A v.1) hCe
-    simp only [sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.flip_apply, LinearMap.coe_toContinuousLinearMap'] at hCv
-    simp only [sub_apply, ContinuousLinearMap.comp_apply, floerConformalJetCoeff_apply,
-      ConformalBandChart.transferCoeff_apply, positiveEndBandChart_chart,
-      positiveEndBandChart_scale, floerJetCoeff_apply, hβ, hdβ, Function.comp_apply, smul_apply,
-      add_apply, ContinuousLinearMap.id_apply, zero_apply, mul_zero, zero_smul, zero_add,
-      one_mul, mul_one, LinearMap.coe_toContinuousLinearMap', hCv, map_add, map_sub, map_smul]
-    simp only [← hL_def, ← ha_def, ← hb_def, ← hr_def, ← hρ_def, L.apply_apply, smul_smul]
-    -- The weight factor cancels, and `r⁻¹ (a² + b²) = r`.
-    rw [show ρ⁻¹ * (r * ρ) = r⁻¹ * (a ^ 2 + b ^ 2) by rw [← hdet]; field_simp]
-    module
-  -- The Floer operator in the coordinate of `ℂ` is `r⁻² (a + b J) F_end`.
-  have hF : r * ‖F‖ ≤ (1 + ℓ) * ‖Fe‖ :=
-    ω.positiveEndChartScale_mul_norm_floerOperator_le hH hHs hζ hu
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [hD]
-  have hX : ‖dJ v.1 F‖ ≤ ‖dJ‖ * ‖F‖ * ‖v‖ := by
-    calc ‖dJ v.1 F‖ ≤ ‖dJ v.1‖ * ‖F‖ := (dJ v.1).le_opNorm F
-      _ ≤ ‖dJ‖ * ‖v.1‖ * ‖F‖ := by gcongr; exact dJ.le_opNorm v.1
-      _ ≤ ‖dJ‖ * ‖v‖ * ‖F‖ := by gcongr; exact norm_fst_le v
-      _ = ‖dJ‖ * ‖F‖ * ‖v‖ := by ring
-  have hLX : ‖L (dJ v.1 F)‖ ≤ ℓ * ‖dJ v.1 F‖ :=
-    L.toLinearMap.toContinuousLinearMap.le_opNorm _
-  calc ‖(r⁻¹ * b) • (a • dJ v.1 F + b • L (dJ v.1 F))‖
-      ≤ (r⁻¹ * |b|) * (|a| * ‖dJ v.1 F‖ + |b| * (ℓ * ‖dJ v.1 F‖)) := by
-        rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_inv, abs_of_pos hr]
-        gcongr
-        refine (norm_add_le _ _).trans (add_le_add (by rw [norm_smul, Real.norm_eq_abs]) ?_)
-        rw [norm_smul, Real.norm_eq_abs]
-        gcongr
-    _ ≤ (r⁻¹ * r) * (r * ‖dJ v.1 F‖ + r * (ℓ * ‖dJ v.1 F‖)) := by gcongr
-    _ = (1 + ℓ) * (r * ‖dJ v.1 F‖) := by field_simp
-    _ ≤ (1 + ℓ) * (‖dJ‖ * (r * ‖F‖) * ‖v‖) := by
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        calc r * ‖dJ v.1 F‖ ≤ r * (‖dJ‖ * ‖F‖ * ‖v‖) := by gcongr
-          _ = ‖dJ‖ * (r * ‖F‖) * ‖v‖ := by ring
-    _ ≤ (1 + ℓ) * (‖dJ‖ * ((1 + ℓ) * ‖Fe‖) * ‖v‖) := by gcongr
-    _ = (1 + ℓ) ^ 2 * ‖dJ‖ * ‖Fe‖ * ‖v‖ := by ring
+  have hF := ω.positiveEndChartScale_mul_norm_floerOperator_le (J := J) hH hHs hζ hu
+  have hρ := Real.sqrt_pos.1 (sqrt_cylindricalWeight_positiveEndChart_pos q ζ)
+  -- Read everything through the end chart as a conformal band chart.
+  rw [← positiveEndBandChart_chart q] at hβ hdβ hCe hF hρ ⊢
+  rw [← positiveEndBandChart_scale q] at hF ⊢
+  rw [(positiveEndBandChart q).transferCoeff_eq_of_eq_one hβ hdβ]
+  exact ω.norm_floerConformalJetCoeff_chart_comp_transferCoeff_sub_le (positiveEndBandChart q)
+    (Je := fun ζ' ↦ J ((positiveEndBandChart q).chart ζ')) hρ rfl hCe hF
 
 /-- **Pointwise comparison with an end model.** Let the Floer data at the point `w = φ'_q(ζ)` of the
 end `q`, with `ζ = (s, t)` and `s ≥ 2`, be the structures `J_q(t)` and the pair-of-pants

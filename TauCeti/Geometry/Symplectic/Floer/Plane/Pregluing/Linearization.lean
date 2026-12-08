@@ -112,9 +112,9 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- **Comparing two rotated coefficient fields of the end datum.** The form of
 `TauCeti.norm_sub_le_of_comp_firstOrderJetCoeff` for the rotations of the end lift
-(`TauCeti.Floer.PSSPlane.norm_endRotation_comp_sub_comp_le`) and the coefficient fields on jets of
-the end datum `H(t) dt` along two maps `f` and `g`, at points `z` and `z'` with the same angular
-coordinate `t`. -/
+(`TauCeti.AlmostComplexStructure.norm_rotation_comp_sub_comp_le`) and the coefficient fields on
+jets of the end datum `H(t) dt` along two maps `f` and `g`, at points `z` and `z'` with the same
+angular coordinate `t`. -/
 private theorem norm_sub_le_of_floerJetCoeff (ω : SymplecticForm V) {H : ℝ → V → ℝ}
     {Je : ℝ → V → AlmostComplexStructure V} {f g : ℝ × ℝ → V} {z z' : ℝ × ℝ} (hz : z'.2 = z.2)
     {X Y : V × V × V →L[ℝ] V} {e e' η B : ℝ}
@@ -132,7 +132,12 @@ private theorem norm_sub_le_of_floerJetCoeff (ω : SymplecticForm V) {H : ℝ �
         (fun p ↦ H p.2) g z'‖ ≤ B) : ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η :=
   norm_sub_le_of_comp_firstOrderJetCoeff (J := (Je z.2 (f z)).toLinearMap.toContinuousLinearMap)
     (J' := (Je z.2 (g z')).toLinearMap.toContinuousLinearMap) (ω.floerJetCoeff_def _ _ _ _ _)
-    (by rw [floerJetCoeff_def, hz]) (norm_endRotation_comp_sub_comp_le _ _ z.2 _ _) hX hY hδ hη hB
+    (by rw [floerJetCoeff_def, hz])
+    (by
+      rw [endRotation_def, endRotation_def]
+      exact AlmostComplexStructure.norm_rotation_comp_sub_comp_le _ _
+        (Real.cos_sq_add_sin_sq _) _ _)
+    hX hY hδ hη hB
 
 /-- **The plane solves the end equation far out.** If beyond the height `T₀ ≥ 2` of the end lift `φ`
 the structures are `J_e(t)` and a `C¹` map `u` of the plane solves the Floer equation of the
@@ -804,7 +809,9 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     hM hN hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
     (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ endRotation_comp_endRotation_neg _ _)
+      (.of_forall fun ζ ↦ by
+        rw [endRotation_def, endRotation_def]
+        exact (Je _ _).rotation_comp_rotation_neg (Real.cos_sq_add_sin_sq _))
       (by rwa [floerSobolevOperator_def] at hQv)) B
   refine ⟨Cg, ?_⟩
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
