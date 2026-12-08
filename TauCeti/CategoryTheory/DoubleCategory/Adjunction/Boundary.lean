@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Globular
 
 /-!
-# Evaluating changes of square boundaries
+# Evaluating boundary actions and globular naturality under mates
 
-Replacing a path boundary through a globular isomorphism acts on the evaluated square
-by whiskering its evaluated component. Horizontal globular cells evaluate in the original
+Pasting a globular cell onto any of the four path boundaries of a square acts on the evaluated
+square by whiskering its evaluated component. Horizontal globular cells evaluate in the original
 hom-category; vertical globular cells evaluate as reversed conjugate pairs of specified
-adjunctions. These formulas connect boundary changes of path squares to naturality of mates
-in the ambient bicategory, including the comparison cells for identities and composites.
+adjunctions.
+
+For arbitrary (not necessarily invertible) horizontal globular 2-cells and conjugate pairs of
+adjunctions, taking mates commutes with these boundary actions in both directions of the mates
+double isomorphism. Specializing to globular isomorphisms recovers the boundary-change
+naturality formulas used for path-representation comparisons.
 
 ## References
 
@@ -25,7 +27,8 @@ in the ambient bicategory, including the comparison cells for identities and com
   Structures **34** (2026), article 26; Example 3.10.
 
 The proofs reuse Yuma Mizuno and Joël Riou's Mathlib mate correspondence and mixed
-square/conjugate pasting laws, together with the existing horizontal naturality lemmas.
+square/conjugate pasting laws, together with the existing horizontal and vertical globular
+evaluation lemmas.
 -/
 
 public section
@@ -41,16 +44,17 @@ variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
   {l l' : @Path B (adjunctionQuiver B) a c}
   {r r' : @Path B (adjunctionQuiver B) b d}
 
-/-- Evaluating a change of top boundary precomposes by the inverse comparison,
+/-- Evaluating a top-prepended horizontal globular cell precomposes by its evaluation,
 whiskered by the left adjoint of the evaluated right boundary. -/
 @[simp]
-theorem cellEquiv_changeTop (e : (leftAdjointDoubleCategory B).HorizontalIso p p')
+theorem cellEquiv_prependTop
+    (σ : (⟨p'⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨p⟩)
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p' q l r ((leftAdjointDoubleCategory B).changeTop e α) =
-      (horizontalEvaluation B a b).map e.inv ▷ r.evalAdjunction.l ≫ cellEquiv p q l r α := by
+    cellEquiv p' q l r ((leftAdjointDoubleCategory B).prependTop σ α) =
+      (horizontalEvaluation B a b).map σ ▷ r.evalAdjunction.l ≫ cellEquiv p q l r α := by
   rw [cellEquiv_apply, pathCellEquiv_apply,
-    (leftAdjointDoubleProjection B).map_changeTop]
-  erw [quintet.cellEquiv_changeTop]
+    (leftAdjointDoubleProjection B).map_prependTop]
+  erw [quintet.cellEquiv_prependTop]
   rw [cellEquiv_apply, pathCellEquiv_apply, horizontalEvaluation_map]
   simp only [Paths.evaluation_map₂]
   erw [Paths.whiskerRight_def, Path.whiskerRightEval_def]
@@ -65,16 +69,17 @@ theorem cellEquiv_changeTop (e : (leftAdjointDoubleCategory B).HorizontalIso p p
   erw [eqToHom_refl, Category.id_comp]
   rfl
 
-/-- Evaluating a change of bottom boundary postcomposes by the forward comparison,
+/-- Evaluating a bottom-appended horizontal globular cell postcomposes by its evaluation,
 whiskered by the evaluated left adjoint. -/
 @[simp]
-theorem cellEquiv_changeBottom (e : (leftAdjointDoubleCategory B).HorizontalIso q q')
+theorem cellEquiv_appendBottom
+    (σ : (⟨q⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular c d) ⟶ ⟨q'⟩)
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p q' l r ((leftAdjointDoubleCategory B).changeBottom e α) =
-      cellEquiv p q l r α ≫ l.evalAdjunction.l ◁ (horizontalEvaluation B c d).map e.hom := by
+    cellEquiv p q' l r ((leftAdjointDoubleCategory B).appendBottom σ α) =
+      cellEquiv p q l r α ≫ l.evalAdjunction.l ◁ (horizontalEvaluation B c d).map σ := by
   rw [cellEquiv_apply, pathCellEquiv_apply,
-    (leftAdjointDoubleProjection B).map_changeBottom]
-  erw [quintet.cellEquiv_changeBottom]
+    (leftAdjointDoubleProjection B).map_appendBottom]
+  erw [quintet.cellEquiv_appendBottom]
   rw [cellEquiv_apply, pathCellEquiv_apply, horizontalEvaluation_map]
   simp only [Paths.evaluation_map₂]
   erw [Paths.whiskerLeft_def, Path.whiskerLeftEval_def]
@@ -88,31 +93,32 @@ theorem cellEquiv_changeBottom (e : (leftAdjointDoubleCategory B).HorizontalIso 
   erw [Iso.inv_hom_id, Category.comp_id]
   rfl
 
-/-- A horizontal globular isomorphism evaluates to its hom flanked by the globular unitors. -/
-theorem cellEquiv_horizontalIso_hom {a b : B} {p q : Path a b}
-    (e : (leftAdjointDoubleCategory B).HorizontalIso p q) :
+/-- An arbitrary horizontal globular cell evaluates to its evaluated 2-cell flanked by the
+globular unitors. -/
+theorem cellEquiv_horizontalGlobular {a b : B} {p q : Path a b}
+    (σ : (⟨p⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨q⟩) :
     cellEquiv p q (@Path.nil B (adjunctionQuiver B) a)
-        (@Path.nil B (adjunctionQuiver B) b) e.hom.cell =
-      (ρ_ p.eval).hom ≫ (horizontalEvaluation B a b).map e.hom ≫ (λ_ q.eval).inv := by
-  have hcb : (leftAdjointDoubleCategory B).changeBottom e
-      ((leftAdjointDoubleCategory B).vId p) = e.hom.cell := by
-    rw [StrictDoubleCategory.changeBottom_def]
-    simp
-  rw [← hcb, cellEquiv_changeBottom, cellEquiv_vId]
+        (@Path.nil B (adjunctionQuiver B) b) σ.cell =
+      (ρ_ p.eval).hom ≫ (horizontalEvaluation B a b).map σ ≫ (λ_ q.eval).inv := by
+  have hcb : (leftAdjointDoubleCategory B).appendBottom σ
+      ((leftAdjointDoubleCategory B).vId p) = σ.cell :=
+    (leftAdjointDoubleCategory B).appendBottom_vId σ
+  rw [← hcb, cellEquiv_appendBottom, cellEquiv_vId]
   erw [Category.assoc, ← Bicategory.leftUnitor_inv_naturality]
   -- The nil adjunctions evaluate to identity adjunctions.
   rfl
 
-/-- Changing the left path postcomposes the evaluated square by the reversed left
-component of the inverse conjugate comparison. -/
+/-- Prepending a vertical globular cell on the left postcomposes the evaluated square by its
+reversed left component. -/
 @[simp]
-theorem cellEquiv_changeLeft (e : (leftAdjointDoubleCategory B).VerticalIso l l')
+theorem cellEquiv_prependLeft
+    (τ : (⟨l'⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a c) ⟶ ⟨l⟩)
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p q l' r ((leftAdjointDoubleCategory B).changeLeft e α) =
-      cellEquiv p q l r α ≫ verticalCellEquiv l' l e.inv.cell ▷ q.eval := by
+    cellEquiv p q l' r ((leftAdjointDoubleCategory B).prependLeft τ α) =
+      cellEquiv p q l r α ≫ verticalCellEquiv l' l τ.cell ▷ q.eval := by
   rw [cellEquiv_apply, pathCellEquiv_apply,
-    (leftAdjointDoubleProjection B).map_changeLeft]
-  erw [quintet.cellEquiv_changeLeft]
+    (leftAdjointDoubleProjection B).map_prependLeft]
+  erw [quintet.cellEquiv_prependLeft]
   rw [cellEquiv_apply, pathCellEquiv_apply]
   erw [verticalCellEquiv_projection]
   dsimp only [HorizontalGlobular.edge]
@@ -131,16 +137,17 @@ theorem cellEquiv_changeLeft (e : (leftAdjointDoubleCategory B).VerticalIso l l'
   erw [Iso.inv_hom_id, Category.comp_id]
   rfl
 
-/-- Changing the right path precomposes the evaluated square by the reversed left
-component of the forward conjugate comparison. -/
+/-- Appending a vertical globular cell on the right precomposes the evaluated square by its
+reversed left component. -/
 @[simp]
-theorem cellEquiv_changeRight (e : (leftAdjointDoubleCategory B).VerticalIso r r')
+theorem cellEquiv_appendRight
+    (τ : (⟨r⟩ : (leftAdjointDoubleCategory B).VerticalGlobular b d) ⟶ ⟨r'⟩)
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    cellEquiv p q l r' ((leftAdjointDoubleCategory B).changeRight e α) =
-      p.eval ◁ verticalCellEquiv r r' e.hom.cell ≫ cellEquiv p q l r α := by
+    cellEquiv p q l r' ((leftAdjointDoubleCategory B).appendRight τ α) =
+      p.eval ◁ verticalCellEquiv r r' τ.cell ≫ cellEquiv p q l r α := by
   rw [cellEquiv_apply, pathCellEquiv_apply,
-    (leftAdjointDoubleProjection B).map_changeRight]
-  erw [quintet.cellEquiv_changeRight]
+    (leftAdjointDoubleProjection B).map_appendRight]
+  erw [quintet.cellEquiv_appendRight]
   rw [cellEquiv_apply, pathCellEquiv_apply]
   erw [verticalCellEquiv_projection]
   dsimp only [HorizontalGlobular.edge]
@@ -158,6 +165,50 @@ theorem cellEquiv_changeRight (e : (leftAdjointDoubleCategory B).VerticalIso r r
     Category.assoc, Iso.inv_hom_id_assoc]
   rfl
 
+/-- Evaluating a change of top boundary precomposes by the inverse comparison,
+whiskered by the left adjoint of the evaluated right boundary. -/
+@[simp]
+theorem cellEquiv_changeTop (e : (leftAdjointDoubleCategory B).HorizontalIso p p')
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p' q l r ((leftAdjointDoubleCategory B).changeTop e α) =
+      (horizontalEvaluation B a b).map e.inv ▷ r.evalAdjunction.l ≫ cellEquiv p q l r α := by
+  rw [changeTop_eq_prependTop, cellEquiv_prependTop]
+
+/-- Evaluating a change of bottom boundary postcomposes by the forward comparison,
+whiskered by the evaluated left adjoint. -/
+@[simp]
+theorem cellEquiv_changeBottom (e : (leftAdjointDoubleCategory B).HorizontalIso q q')
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q' l r ((leftAdjointDoubleCategory B).changeBottom e α) =
+      cellEquiv p q l r α ≫ l.evalAdjunction.l ◁ (horizontalEvaluation B c d).map e.hom := by
+  rw [changeBottom_eq_appendBottom, cellEquiv_appendBottom]
+
+/-- A horizontal globular isomorphism evaluates to its hom flanked by the globular unitors. -/
+theorem cellEquiv_horizontalIso_hom {a b : B} {p q : Path a b}
+    (e : (leftAdjointDoubleCategory B).HorizontalIso p q) :
+    cellEquiv p q (@Path.nil B (adjunctionQuiver B) a)
+        (@Path.nil B (adjunctionQuiver B) b) e.hom.cell =
+      (ρ_ p.eval).hom ≫ (horizontalEvaluation B a b).map e.hom ≫ (λ_ q.eval).inv :=
+  cellEquiv_horizontalGlobular e.hom
+
+/-- Changing the left path postcomposes the evaluated square by the reversed left
+component of the inverse conjugate comparison. -/
+@[simp]
+theorem cellEquiv_changeLeft (e : (leftAdjointDoubleCategory B).VerticalIso l l')
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l' r ((leftAdjointDoubleCategory B).changeLeft e α) =
+      cellEquiv p q l r α ≫ verticalCellEquiv l' l e.inv.cell ▷ q.eval := by
+  rw [changeLeft_eq_prependLeft, cellEquiv_prependLeft]
+
+/-- Changing the right path precomposes the evaluated square by the reversed left
+component of the forward conjugate comparison. -/
+@[simp]
+theorem cellEquiv_changeRight (e : (leftAdjointDoubleCategory B).VerticalIso r r')
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l r' ((leftAdjointDoubleCategory B).changeRight e α) =
+      p.eval ◁ verticalCellEquiv r r' e.hom.cell ≫ cellEquiv p q l r α := by
+  rw [changeRight_eq_appendRight, cellEquiv_appendRight]
+
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 
 namespace TauCeti.Bicategory.rightAdjointDoubleCategory
@@ -170,6 +221,217 @@ variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
   {l l' : @Path B (adjunctionQuiver B) a c}
   {r r' : @Path B (adjunctionQuiver B) b d}
 
+/-- Taking mates sends a horizontal globular cell of `L(B)` to its evaluation flanked by the
+right-adjoint globular unitors. -/
+theorem mates_map_horizontalGlobular {a b : B} {p q : Path a b}
+    (σ : (⟨p⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨q⟩) :
+    (matesDoubleIso B).hom.map σ.cell =
+      (λ_ p.eval).hom ≫ (horizontalEvaluation B a b).map σ ≫ (ρ_ q.eval).inv := by
+  rw [mates_map]
+  erw [cellEquiv_horizontalGlobular]
+  -- The nil vertical boundaries evaluate to identity adjunctions.
+  exact mateEquiv_adjunction_id ((horizontalEvaluation B a b).map σ)
+
+/-- Taking the inverse mate of a right-adjoint horizontal globular cell and evaluating removes
+its flanking globular unitors. -/
+@[simp]
+theorem horizontalEvaluation_mates_inv_map {a b : B} {p q : Path a b}
+    (σ : (⟨p⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨q⟩) :
+    (horizontalEvaluation B a b).map
+        (((matesDoubleIso B).inv.horizontalGlobularFunctor a b).map σ) =
+      (λ_ p.eval).inv ≫ σ.cell ≫ (ρ_ q.eval).hom := by
+  have h := mates_map_horizontalGlobular
+    (⟨(matesDoubleIso B).inv.map σ.cell⟩ :
+      (⟨p⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨q⟩)
+  -- Unfold `matesDoubleIso` boundary maps so `mates_map_inv_map` cancels the round trip.
+  erw [mates_map_inv_map] at h
+  have hσ : (horizontalEvaluation B a b).map
+      (((matesDoubleIso B).inv.horizontalGlobularFunctor a b).map σ) =
+      (horizontalEvaluation B a b).map
+        (⟨(matesDoubleIso B).inv.map σ.cell⟩ :
+          (⟨p⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨q⟩) := by
+    -- The inverse mates functor is the identity on objects and paths.
+    rfl
+  -- Unfold `horizontalEvaluation` object wrappers so the flanking unitors cancel.
+  erw [← Iso.inv_comp_eq, Iso.eq_comp_inv, Category.assoc] at h
+  exact hσ.trans h.symm
+
+/-- Taking mates commutes with prepending an arbitrary horizontal globular cell on the top. -/
+theorem mates_map_prependTop
+    (σ : (⟨p'⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).prependTop σ α) =
+      l.evalAdjunction.r ◁ (horizontalEvaluation B a b).map σ ≫
+        (matesDoubleIso B).hom.map α := by
+  rw [mates_map, cellEquiv_prependTop]
+  erw [mates_map]
+  exact l.evalAdjunction.adj.mateEquiv_whiskerRight_comp r.evalAdjunction.adj _ _
+
+/-- Taking mates commutes with appending an arbitrary horizontal globular cell on the bottom. -/
+theorem mates_map_appendBottom
+    (σ : (⟨q⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).appendBottom σ α) =
+      (matesDoubleIso B).hom.map α ≫
+        (horizontalEvaluation B c d).map σ ▷ r.evalAdjunction.r := by
+  rw [mates_map, cellEquiv_appendBottom, mates_map]
+  exact l.evalAdjunction.adj.mateEquiv_comp_whiskerLeft r.evalAdjunction.adj _ _
+
+/-- Prepending a vertical globular cell on the left and taking mates precomposes by its
+conjugate right component, including its specified unit and counit. -/
+theorem mates_map_prependLeft
+    (τ : (⟨l'⟩ : (leftAdjointDoubleCategory B).VerticalGlobular a c) ⟶ ⟨l⟩)
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).prependLeft τ α) =
+      ((leftAdjointDoubleCategory.verticalEvaluation B a c).map τ).unop.τr ▷ p.eval ≫
+        (matesDoubleIso B).hom.map α := by
+  rw [mates_map, cellEquiv_prependLeft, mates_map]
+  erw [leftAdjointDoubleCategory.verticalEvaluation_map_τr, VerticalGlobular.homEquiv_apply]
+  exact conjugateEquiv_mateEquiv_vcomp l'.evalAdjunction.adj l.evalAdjunction.adj
+    r.evalAdjunction.adj (leftAdjointDoubleCategory.verticalCellEquiv l' l τ.cell)
+    (cellEquiv p q l r α)
+
+/-- Appending a vertical globular cell on the right and taking mates postcomposes by its
+conjugate right component. -/
+theorem mates_map_appendRight
+    (τ : (⟨r⟩ : (leftAdjointDoubleCategory B).VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).appendRight τ α) =
+      (matesDoubleIso B).hom.map α ≫
+        q.eval ◁ ((leftAdjointDoubleCategory.verticalEvaluation B b d).map τ).unop.τr := by
+  rw [mates_map, cellEquiv_appendRight, mates_map]
+  erw [leftAdjointDoubleCategory.verticalEvaluation_map_τr, VerticalGlobular.homEquiv_apply]
+  exact mateEquiv_conjugateEquiv_vcomp l.evalAdjunction.adj r.evalAdjunction.adj
+    r'.evalAdjunction.adj (cellEquiv p q l r α)
+    (leftAdjointDoubleCategory.verticalCellEquiv r r' τ.cell)
+
+/-- Prepending a horizontal globular cell on the top of a right-adjoint square removes its
+unitors and whiskers on the left by the evaluated left right-adjoint. -/
+theorem prependTop_eq
+    (σ : (⟨p'⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).prependTop σ β =
+      l.evalAdjunction.r ◁ ((λ_ p'.eval).inv ≫ σ.cell ≫ (ρ_ p.eval).hom) ≫ β := by
+  have h := congrArg (matesDoubleIso B).hom.map
+    (StrictDoubleFunctor.map_prependTop (matesDoubleIso B).inv σ β)
+  rw [mates_map_inv_map] at h
+  -- Unfold globular functor boundary wrappers before rewriting mates naturality.
+  erw [mates_map_prependTop, mates_map_inv_map, horizontalEvaluation_mates_inv_map] at h
+  exact h
+
+/-- Appending a horizontal globular cell on the bottom of a right-adjoint square removes its
+unitors and whiskers on the right by the evaluated right right-adjoint. -/
+theorem appendBottom_eq
+    (σ : (⟨q⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).appendBottom σ β =
+      β ≫ ((λ_ q.eval).inv ≫ σ.cell ≫ (ρ_ q'.eval).hom) ▷ r.evalAdjunction.r := by
+  have h := congrArg (matesDoubleIso B).hom.map
+    (StrictDoubleFunctor.map_appendBottom (matesDoubleIso B).inv σ β)
+  rw [mates_map_inv_map] at h
+  -- Unfold globular functor boundary wrappers before rewriting mates naturality.
+  erw [mates_map_appendBottom, mates_map_inv_map, horizontalEvaluation_mates_inv_map] at h
+  exact h
+
+/-- Prepending a vertical globular cell on the left of a right-adjoint square removes its
+unitors and precomposes by its right component whiskered on the top path. -/
+theorem prependLeft_eq
+    (τ : (⟨l'⟩ : (rightAdjointDoubleCategory B).VerticalGlobular a c) ⟶ ⟨l⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).prependLeft τ β =
+      rightAdjointDoubleCategory.verticalCellEquiv l' l τ.cell ▷ p.eval ≫ β := by
+  have h := congrArg (matesDoubleIso B).hom.map
+    (StrictDoubleFunctor.map_prependLeft (matesDoubleIso B).inv τ β)
+  rw [mates_map_inv_map] at h
+  -- Unfold globular functor boundary wrappers before rewriting mates naturality.
+  erw [mates_map_prependLeft, mates_map_inv_map] at h
+  exact h.trans (congrArg (fun x ↦ x ▷ p.eval ≫ β)
+    (rightAdjointDoubleCategory.verticalEvaluation_map_τr τ))
+
+/-- Appending a vertical globular cell on the right of a right-adjoint square removes its
+unitors and postcomposes by its right component whiskered on the bottom path. -/
+theorem appendRight_eq
+    (τ : (⟨r⟩ : (rightAdjointDoubleCategory B).VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    (rightAdjointDoubleCategory B).appendRight τ β =
+      β ≫ q.eval ◁ rightAdjointDoubleCategory.verticalCellEquiv r r' τ.cell := by
+  have h := congrArg (matesDoubleIso B).hom.map
+    (StrictDoubleFunctor.map_appendRight (matesDoubleIso B).inv τ β)
+  rw [mates_map_inv_map] at h
+  -- Unfold globular functor boundary wrappers before rewriting mates naturality.
+  erw [mates_map_appendRight, mates_map_inv_map] at h
+  exact h.trans (congrArg (fun x ↦ β ≫ q.eval ◁ x)
+    (rightAdjointDoubleCategory.verticalEvaluation_map_τr τ))
+
+/-- The inverse mates functor commutes with prepending a horizontal globular cell on the top. -/
+theorem cellEquiv_mates_inv_map_prependTop
+    (σ : (⟨p'⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p' q l r ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).prependTop σ β)) =
+      ((λ_ p'.eval).inv ≫ σ.cell ≫ (ρ_ p.eval).hom) ▷ r.evalAdjunction.l ≫
+        cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
+  rw [StrictDoubleFunctor.map_prependTop]
+  -- Unfold `matesDoubleIso` and globular functor boundary wrappers before rewriting evaluation.
+  erw [cellEquiv_prependTop, horizontalEvaluation_mates_inv_map]
+  rfl
+
+/-- The inverse mates functor commutes with appending a horizontal globular cell on the
+bottom. -/
+theorem cellEquiv_mates_inv_map_appendBottom
+    (σ : (⟨q⟩ : (rightAdjointDoubleCategory B).HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q' l r ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).appendBottom σ β)) =
+      cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫
+        l.evalAdjunction.l ◁ ((λ_ q.eval).inv ≫ σ.cell ≫ (ρ_ q'.eval).hom) := by
+  rw [StrictDoubleFunctor.map_appendBottom]
+  -- Unfold `matesDoubleIso` and globular functor boundary wrappers before rewriting evaluation.
+  erw [cellEquiv_appendBottom, horizontalEvaluation_mates_inv_map]
+  rfl
+
+/-- The inverse mates functor commutes with prepending a vertical globular cell on the left,
+acting by its inverse-conjugate left component. -/
+theorem cellEquiv_mates_inv_map_prependLeft
+    (τ : (⟨l'⟩ : (rightAdjointDoubleCategory B).VerticalGlobular a c) ⟶ ⟨l⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l' r ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).prependLeft τ β)) =
+      cellEquiv p q l r ((matesDoubleIso B).inv.map β) ≫
+        ((rightAdjointDoubleCategory.verticalEvaluation B a c).map τ).unop.τl ▷ q.eval := by
+  rw [StrictDoubleFunctor.map_prependLeft]
+  -- Unfold `matesDoubleIso` and `verticalEvaluation` boundary wrappers before rewriting.
+  dsimp only [rightAdjointDoubleCategory.verticalEvaluation,
+    StrictDoubleFunctor.verticalGlobularFunctor,
+    StrictDoubleFunctor.horizontalGlobularFunctor, StrictDoubleFunctor.transpose,
+    matesDoubleIso, StrictDoubleCategory.transportIso, StrictDoubleIso.ofCellEquiv]
+  rw [cellEquiv_prependLeft]
+  -- Unfold functor composition and `verticalEvaluation` to match the left conjugate component.
+  erw [Functor.comp_map, leftAdjointDoubleCategory.verticalEvaluation_map_τl,
+    VerticalGlobular.homEquiv_apply]
+  rfl
+
+/-- The inverse mates functor commutes with appending a vertical globular cell on the right,
+acting by its inverse-conjugate left component. -/
+theorem cellEquiv_mates_inv_map_appendRight
+    (τ : (⟨r⟩ : (rightAdjointDoubleCategory B).VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
+    cellEquiv p q l r' ((matesDoubleIso B).inv.map
+        ((rightAdjointDoubleCategory B).appendRight τ β)) =
+      p.eval ◁ ((rightAdjointDoubleCategory.verticalEvaluation B b d).map τ).unop.τl ≫
+        cellEquiv p q l r ((matesDoubleIso B).inv.map β) := by
+  rw [StrictDoubleFunctor.map_appendRight]
+  -- Unfold `matesDoubleIso` and `verticalEvaluation` boundary wrappers before rewriting.
+  dsimp only [rightAdjointDoubleCategory.verticalEvaluation,
+    StrictDoubleFunctor.verticalGlobularFunctor,
+    StrictDoubleFunctor.horizontalGlobularFunctor, StrictDoubleFunctor.transpose,
+    matesDoubleIso, StrictDoubleCategory.transportIso, StrictDoubleIso.ofCellEquiv]
+  rw [cellEquiv_appendRight]
+  -- Unfold functor composition and `verticalEvaluation` to match the left conjugate component.
+  erw [Functor.comp_map, leftAdjointDoubleCategory.verticalEvaluation_map_τl,
+    VerticalGlobular.homEquiv_apply]
+  rfl
+
 /-- Taking mates commutes with changing the top path: the inverse horizontal
 comparison is whiskered on the left by the evaluated right adjoint. -/
 theorem mates_map_changeTop (e : (leftAdjointDoubleCategory B).HorizontalIso p p')
@@ -177,9 +439,7 @@ theorem mates_map_changeTop (e : (leftAdjointDoubleCategory B).HorizontalIso p p
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).changeTop e α) =
       l.evalAdjunction.r ◁ (horizontalEvaluation B a b).map e.inv ≫
         (matesDoubleIso B).hom.map α := by
-  rw [mates_map, cellEquiv_changeTop]
-  erw [mates_map]
-  exact l.evalAdjunction.adj.mateEquiv_whiskerRight_comp r.evalAdjunction.adj _ _
+  rw [changeTop_eq_prependTop, mates_map_prependTop]
 
 /-- Taking mates commutes with changing the bottom path: the forward horizontal
 comparison is whiskered on the right by the evaluated right boundary's right adjoint. -/
@@ -188,20 +448,16 @@ theorem mates_map_changeBottom (e : (leftAdjointDoubleCategory B).HorizontalIso 
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).changeBottom e α) =
       (matesDoubleIso B).hom.map α ≫
         (horizontalEvaluation B c d).map e.hom ▷ r.evalAdjunction.r := by
-  rw [mates_map, cellEquiv_changeBottom, mates_map]
-  exact l.evalAdjunction.adj.mateEquiv_comp_whiskerLeft r.evalAdjunction.adj _ _
+  rw [changeBottom_eq_appendBottom, mates_map_appendBottom]
 
 /-- Changing the left adjunction path and taking mates uses the conjugate right
 component of the inverse vertical comparison, including its specified unit and counit. -/
 theorem mates_map_changeLeft (e : (leftAdjointDoubleCategory B).VerticalIso l l')
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).changeLeft e α) =
-      ((verticalEvaluation B a c).map e.inv).unop.τr ▷ p.eval ≫
+      ((leftAdjointDoubleCategory.verticalEvaluation B a c).map e.inv).unop.τr ▷ p.eval ≫
         (matesDoubleIso B).hom.map α := by
-  rw [mates_map, cellEquiv_changeLeft, mates_map]
-  erw [verticalEvaluation_map_τr, VerticalGlobular.homEquiv_apply]
-  exact conjugateEquiv_mateEquiv_vcomp l'.evalAdjunction.adj l.evalAdjunction.adj
-    r.evalAdjunction.adj (verticalCellEquiv l' l e.inv.cell) (cellEquiv p q l r α)
+  rw [changeLeft_eq_prependLeft, mates_map_prependLeft]
 
 /-- Changing the right adjunction path and taking mates uses the conjugate right
 component of the forward vertical comparison. -/
@@ -209,10 +465,7 @@ theorem mates_map_changeRight (e : (leftAdjointDoubleCategory B).VerticalIso r r
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
     (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory B).changeRight e α) =
       (matesDoubleIso B).hom.map α ≫
-        q.eval ◁ ((verticalEvaluation B b d).map e.hom).unop.τr := by
-  rw [mates_map, cellEquiv_changeRight, mates_map]
-  erw [verticalEvaluation_map_τr, VerticalGlobular.homEquiv_apply]
-  exact mateEquiv_conjugateEquiv_vcomp l.evalAdjunction.adj r.evalAdjunction.adj
-    r'.evalAdjunction.adj (cellEquiv p q l r α) (verticalCellEquiv r r' e.hom.cell)
+        q.eval ◁ ((leftAdjointDoubleCategory.verticalEvaluation B b d).map e.hom).unop.τr := by
+  rw [changeRight_eq_appendRight, mates_map_appendRight]
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory
