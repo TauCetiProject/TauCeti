@@ -33,13 +33,11 @@ variable {K : Type u} [Field K] {A B C : AbelianVariety K}
 /-- A homomorphism of abelian varieties is an isogeny exactly when the dimensions agree and
 its scheme-theoretic kernel is finite over the base field. -/
 theorem isIsogeny_iff_dim_eq_and_isFinite_kernel (f : A ⟶ B) :
-    IsIsogeny f ↔ A.dim = B.dim ∧ IsFinite (kernel (Hom.homMulEquiv A B f)).X.hom := by
-  let g := Hom.homMulEquiv A B f
-  have hg : g.hom.hom.left = Hom.toSchemeHom f :=
-    (toSchemeHom_eq_homMulEquiv f).symm
-  have hproper : IsProper g.hom.hom.left := hg ▸ isProper_toSchemeHom f
-  have hfin := Grp.isFinite_iff_isFinite_kernel g
-  rw [hg] at hfin
+    IsIsogeny f ↔ A.dim = B.dim ∧ IsFinite (kernel f.hom.hom).X.hom := by
+  have hproper := isProper_toSchemeHom f
+  rw [toSchemeHom_eq_hom_hom_hom_hom_left] at hproper
+  have hfin := Grp.isFinite_iff_isFinite_kernel f.hom.hom
+  rw [← toSchemeHom_eq_hom_hom_hom_hom_left] at hfin
   exact ⟨fun hf ↦ ⟨hf.dim_eq, hfin.mp hf.isFinite⟩, fun ⟨hdim, hk⟩ ↦
     have := hfin.mpr hk
     isIsogeny_of_isFinite f hdim.ge⟩
