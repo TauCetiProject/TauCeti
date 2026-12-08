@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.Overlap
 public import TauCeti.RepresentationTheory.Induction.ClassFunction
 import Mathlib.NumberTheory.NumberField.CMField
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Aut
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 
@@ -22,17 +23,20 @@ automorphisms `σ` of `ℂ` with `σ ∘ φ₀ ∈ {φ₀, conj ∘ φ₀}` form
 character `RingHom.conjPairSign φ₀` with values `±1`, trivial exactly on the automorphisms fixing
 `φ₀`. For a CM field `K` with maximal totally real subfield `K⁺`, the subgroup is the group of
 automorphisms fixing the real embedding `φ₀|_{K⁺}`
-(`RingHom.mem_conjPairStabilizer_iff_comp_algebraMap`), the image in `Aut(ℂ)` of the absolute
-Galois group of `K⁺`, and the character is the quadratic character `χ_{K/K⁺}`.
+(`RingHom.mem_conjPairStabilizer_iff_comp_algebraMap`), that is `Aut(ℂ/φ₀(K⁺))`, which surjects
+onto the absolute Galois group `Γ_{K⁺}` by restriction; the character factors through this
+restriction as the quadratic character `χ_{K/K⁺}`.
 
 Inducing this character to `Aut(ℂ)` counts the embeddings that `σ` fixes against those that it
 conjugates (`RingHom.two_mul_indClassFun_conjPairSign`): `2 Ind χ (σ) = fix(σ) - swap(σ)`, as
 soon as `Aut(ℂ)` acts transitively on the complex embeddings, which holds for every field
 algebraic over `ℚ` (`RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic`). Combined with the counting
 form `TauCeti.CMType.finsum_averageOverlap` of the average CM character, this expresses the average
-in terms of characters: for a CM field `K` of degree `2d`,
-`∑_Φ a⁰_Φ = 2^(d-1) (d + Ind_{K⁺}^ℚ χ_{K/K⁺})`, that is
-`(2d)⁻¹ ∑_Φ a⁰_Φ = 2^(d-2) (1 + d⁻¹ Ind_{K⁺}^ℚ χ_{K/K⁺})`, the sum running over all `2^d` CM types.
+in terms of characters: for a CM field `K` of degree `2d`, writing `Ind χ` for the induction of
+`χ` from the stabilizer to `Aut(ℂ)`, `∑_Φ a⁰_Φ = 2^(d-1) (d + Ind χ)` as functions on `Aut(ℂ)`,
+that is `(2d)⁻¹ ∑_Φ a⁰_Φ = 2^(d-2) (1 + d⁻¹ Ind χ)`, the sum running over all `2^d` CM types.
+Reading `Ind χ` as `Ind_{K⁺}^ℚ χ_{K/K⁺}` on `Γ_ℚ` needs the descent of these class functions
+from `Aut(ℂ)` to `Γ_ℚ`, which is not proved here.
 
 ## Main definitions
 
@@ -66,38 +70,7 @@ namespace RingHom
 
 variable {E : Type*} [CommRing E]
 
-/-! ### Composition with automorphisms of `ℂ` -/
-
-private theorem mul_comp (σ τ : RingAut ℂ) (φ : E →+* ℂ) :
-    ((σ * τ : RingAut ℂ) : ℂ →+* ℂ).comp φ = (σ : ℂ →+* ℂ).comp ((τ : ℂ →+* ℂ).comp φ) :=
-  RingHom.ext fun _ ↦ rfl
-
-private theorem one_comp (φ : E →+* ℂ) : ((1 : RingAut ℂ) : ℂ →+* ℂ).comp φ = φ :=
-  RingHom.ext fun _ ↦ rfl
-
-private theorem inv_comp_eq_iff (τ : RingAut ℂ) {φ ψ : E →+* ℂ} :
-    ((τ⁻¹ : RingAut ℂ) : ℂ →+* ℂ).comp φ = ψ ↔ φ = (τ : ℂ →+* ℂ).comp ψ := by
-  constructor
-  · rintro rfl
-    rw [← mul_comp, mul_inv_cancel, one_comp]
-  · rintro rfl
-    rw [← mul_comp, inv_mul_cancel, one_comp]
-
-private theorem comp_injective (τ : RingAut ℂ) :
-    Function.Injective fun φ : E →+* ℂ ↦ (τ : ℂ →+* ℂ).comp φ :=
-  fun _ _ h ↦ RingHom.ext fun x ↦ τ.injective (RingHom.congr_fun h x)
-
 variable [StarCompCommute E]
-
-private theorem comp_star (σ : RingAut ℂ) (φ : E →+* ℂ) :
-    (σ : ℂ →+* ℂ).comp (star φ) = star ((σ : ℂ →+* ℂ).comp φ) :=
-  (StarCompCommute.star_comp (σ : ℂ →+* ℂ) φ).symm
-
-/-- Composing with an automorphism of `ℂ` keeps an embedding non-real. -/
-private theorem star_comp_ne (τ : RingAut ℂ) {φ : E →+* ℂ} (hφ : star φ ≠ φ) :
-    star ((τ : ℂ →+* ℂ).comp φ) ≠ (τ : ℂ →+* ℂ).comp φ := by
-  rw [← comp_star]
-  exact (comp_injective τ).ne hφ
 
 /-! ### The stabilizer of a conjugate pair and its quadratic character -/
 
@@ -107,21 +80,21 @@ automorphisms fixing the restriction of `φ` to the maximal totally real subfiel
 (`RingHom.mem_conjPairStabilizer_iff_comp_algebraMap`). -/
 def conjPairStabilizer (φ : E →+* ℂ) : Subgroup (RingAut ℂ) where
   carrier := {σ | (σ : ℂ →+* ℂ).comp φ = φ ∨ (σ : ℂ →+* ℂ).comp φ = star φ}
-  one_mem' := Or.inl (one_comp φ)
+  one_mem' := Or.inl (RingAut.coe_one_comp φ)
   mul_mem' {σ τ} hσ hτ := by
-    simp only [Set.mem_ofPred_eq, mul_comp] at hσ hτ ⊢
+    simp only [Set.mem_ofPred_eq, RingAut.coe_mul_comp] at hσ hτ ⊢
     rcases hτ with hτ | hτ
     · rwa [hτ]
-    · rw [hτ, comp_star]
+    · rw [hτ, StarCompCommute.comp_star]
       rcases hσ with hσ | hσ
       · exact Or.inr (by rw [hσ])
       · exact Or.inl (by rw [hσ, star_star])
   inv_mem' {σ} hσ := by
     simp only [Set.mem_ofPred_eq] at hσ ⊢
     rcases hσ with hσ | hσ
-    · exact Or.inl ((inv_comp_eq_iff σ).mpr hσ.symm)
-    · refine Or.inr ((inv_comp_eq_iff σ).mpr ?_)
-      rw [comp_star, hσ, star_star]
+    · exact Or.inl ((RingAut.coe_inv_comp_eq_iff σ).mpr hσ.symm)
+    · refine Or.inr ((RingAut.coe_inv_comp_eq_iff σ).mpr ?_)
+      rw [StarCompCommute.comp_star, hσ, star_star]
 
 /-- An automorphism stabilizes the pair `{φ, conj ∘ φ}` when it sends `φ` into it. -/
 @[simp]
@@ -135,8 +108,8 @@ private theorem mk_eq_mk_iff {φ : E →+* ℂ} {τ τ' : RingAut ℂ} :
     (τ : RingAut ℂ ⧸ φ.conjPairStabilizer) = τ' ↔
       (τ' : ℂ →+* ℂ).comp φ = (τ : ℂ →+* ℂ).comp φ ∨
         (τ' : ℂ →+* ℂ).comp φ = star ((τ : ℂ →+* ℂ).comp φ) := by
-  rw [QuotientGroup.eq, mem_conjPairStabilizer, mul_comp, inv_comp_eq_iff, inv_comp_eq_iff,
-    comp_star]
+  rw [QuotientGroup.eq, mem_conjPairStabilizer, RingAut.coe_mul_comp, RingAut.coe_inv_comp_eq_iff,
+    RingAut.coe_inv_comp_eq_iff, StarCompCommute.comp_star]
 
 /-- Coset representatives of the stabilizer of `{φ, conj ∘ φ}` send `φ` to distinct embeddings. -/
 private theorem out_comp_injective (φ : E →+* ℂ) :
@@ -158,17 +131,17 @@ maximal totally real subfield `K⁺` it is the quadratic character `χ_{K/K⁺}`
 `φ(K)` inside the group fixing `φ(K⁺)`. -/
 noncomputable def conjPairSign (φ : E →+* ℂ) : φ.conjPairStabilizer →* ℤˣ where
   toFun σ := if ((σ : RingAut ℂ) : ℂ →+* ℂ).comp φ = φ then 1 else -1
-  map_one' := by simp [one_comp]
+  map_one' := by simp [RingAut.coe_one_comp]
   map_mul' := by
     rintro ⟨σ, hσ⟩ ⟨τ, hτ⟩
-    simp only [MulMemClass.mk_mul_mk, mul_comp]
+    simp only [MulMemClass.mk_mul_mk, RingAut.coe_mul_comp]
     rcases hτ with hτ | hτ
     · simp [hτ]
     · by_cases hφ : star φ = φ
       · simp [hτ, hφ]
       rcases hσ with hσ | hσ
-      · simp [hτ, hσ, comp_star, hφ]
-      · simp [hτ, hσ, comp_star, hφ]
+      · simp [hτ, hσ, StarCompCommute.comp_star, hφ]
+      · simp [hτ, hσ, StarCompCommute.comp_star, hφ]
 
 /-- The quadratic character is trivial exactly on the automorphisms fixing `φ`. -/
 @[simp]
@@ -198,7 +171,7 @@ private theorem signedCount_star {k : Type*} [Ring k] (σ : RingAut ℂ) (φ : E
       (if (σ : ℂ →+* ℂ).comp (star φ) = star (star φ) then 1 else 0) : k)) =
       (if (σ : ℂ →+* ℂ).comp φ = φ then 1 else 0) -
         (if (σ : ℂ →+* ℂ).comp φ = star φ then 1 else 0) := by
-  simp only [comp_star, star_inj, star_star]
+  simp only [StarCompCommute.comp_star, star_inj, star_star]
   rw [show (star ((σ : ℂ →+* ℂ).comp φ) = φ) ↔ ((σ : ℂ →+* ℂ).comp φ = star φ) from
     star_eq_iff_star_eq.trans eq_comm]
 
@@ -215,20 +188,20 @@ private theorem indTerm_conjPairSign {k : Type*} [Ring k] {φ : E →+* ℂ} (h�
   -- `τ⁻¹στ` sends `φ` to `ψ` exactly when `σ` sends `τ ∘ φ` to `τ ∘ ψ`.
   have key (ψ : E →+* ℂ) : ((τ⁻¹ * σ * τ : RingAut ℂ) : ℂ →+* ℂ).comp φ = ψ ↔
       (σ : ℂ →+* ℂ).comp ((τ : ℂ →+* ℂ).comp φ) = (τ : ℂ →+* ℂ).comp ψ := by
-    rw [mul_comp, mul_comp, inv_comp_eq_iff]
-  have hne := star_comp_ne τ hφ
+    rw [RingAut.coe_mul_comp, RingAut.coe_mul_comp, RingAut.coe_inv_comp_eq_iff]
+  have hne := StarCompCommute.star_comp_ne (τ : ℂ →+* ℂ) hφ
   rw [Function.indTerm_apply]
   by_cases h₁ : (σ : ℂ →+* ℂ).comp ((τ : ℂ →+* ℂ).comp φ) = (τ : ℂ →+* ℂ).comp φ
   · have hmem : τ⁻¹ * σ * τ ∈ φ.conjPairStabilizer := Or.inl ((key φ).mpr h₁)
     simp [hmem, h₁, Ne.symm hne, (conjPairSign_eq_one_iff (σ := ⟨_, hmem⟩)).mpr ((key φ).mpr h₁)]
   · by_cases h₂ : (σ : ℂ →+* ℂ).comp ((τ : ℂ →+* ℂ).comp φ) = star ((τ : ℂ →+* ℂ).comp φ)
     · have h₂' : ((τ⁻¹ * σ * τ : RingAut ℂ) : ℂ →+* ℂ).comp φ = star φ := by
-        rw [key, comp_star]
+        rw [key, StarCompCommute.comp_star]
         exact h₂
       have hmem : τ⁻¹ * σ * τ ∈ φ.conjPairStabilizer := Or.inr h₂'
       simp [hmem, h₂, hne, (conjPairSign_eq_neg_one_iff hφ (σ := ⟨_, hmem⟩)).mpr h₂']
     · have hmem : τ⁻¹ * σ * τ ∉ φ.conjPairStabilizer := by
-        rw [mem_conjPairStabilizer, key, key, comp_star]
+        rw [mem_conjPairStabilizer, key, key, StarCompCommute.comp_star]
         exact not_or.mpr ⟨h₁, h₂⟩
       simp [hmem, h₁, h₂]
 
@@ -253,7 +226,8 @@ theorem two_mul_indClassFun_conjPairSign {k : Type*} [Ring k] [_root_.Finite (E 
   -- exactly once.
   let e : (RingAut ℂ ⧸ φ₀.conjPairStabilizer) ⊕ (RingAut ℂ ⧸ φ₀.conjPairStabilizer) →
     E →+* ℂ := Sum.elim y (star ∘ y)
-  have hstar (t : RingAut ℂ ⧸ φ₀.conjPairStabilizer) : star (y t) ≠ y t := star_comp_ne t.out hφ₀
+  have hstar (t : RingAut ℂ ⧸ φ₀.conjPairStabilizer) : star (y t) ≠ y t :=
+    StarCompCommute.star_comp_ne _ hφ₀
   have hmk (t t' : RingAut ℂ ⧸ φ₀.conjPairStabilizer) (h : y t' = y t ∨ y t' = star (y t)) :
       t = t' := by
     rw [← QuotientGroup.out_eq' t, ← QuotientGroup.out_eq' t']
@@ -315,18 +289,21 @@ theorem mem_conjPairStabilizer_iff_comp_algebraMap {φ : K →+* ℂ} {σ : Ring
     rw [← RingHom.star_comp_right, hreal]
   · -- Two embeddings agreeing on `K⁺` differ by an element of `Gal(K/K⁺) = {1, conj}`.
     intro h
-    let : Algebra F ℂ := (φ.comp (algebraMap F K)).toAlgebra
-    let f : K →ₐ[F] ℂ := { φ with commutes' := fun _ ↦ rfl }
-    let g : K →ₐ[F] ℂ := { (σ : ℂ →+* ℂ).comp φ with commutes' := fun r ↦ RingHom.congr_fun h r }
-    obtain ⟨τ, hτ⟩ := f.exists_comp_eq_of_normal g
+    obtain ⟨τ, hτ⟩ :=
+      ComplexEmbedding.exists_comp_symm_eq_of_comp_eq (k := F) φ ((σ : ℂ →+* ℂ).comp φ) h.symm
     have hcard : Nat.card Gal(K/F) = 2 :=
       (Algebra.IsQuadraticExtension.finrank_eq_two F K) ▸ IsGalois.card_aut_eq_finrank F K
-    rcases eq_or_ne τ 1 with rfl | hτ1
-    · exact Or.inl (RingHom.ext fun x ↦ (AlgHom.congr_fun hτ x).symm)
-    · obtain rfl : τ = IsCMField.complexConj K :=
+    rw [← hτ]
+    rcases eq_or_ne τ.symm 1 with hτ1 | hτ1
+    · left
+      ext x
+      simp [hτ1]
+    · obtain hconj : τ.symm = IsCMField.complexConj K :=
         ((Nat.card_eq_two_iff' 1).mp hcard).unique hτ1 (IsCMField.complexConj_ne_one K)
-      exact Or.inr (RingHom.ext fun x ↦ (AlgHom.congr_fun hτ x).symm.trans
-        (IsCMField.complexEmbedding_complexConj K φ x))
+      right
+      ext x
+      simp only [hconj, RingHom.coe_comp, Function.comp_apply, RingHom.star_apply]
+      exact IsCMField.complexEmbedding_complexConj K φ x
 
 end IsCMField
 
@@ -349,7 +326,7 @@ theorem finsum_averageOverlap_eq_indClassFun [Finite (E →+* ℂ)] {d : ℕ}
         (d + φ₀.conjPairStabilizer.indClassFun (fun h ↦ ((φ₀.conjPairSign h : ℤ) : ℚ)) σ) := by
   have : Nonempty (CMType E) := nonempty_iff.mpr fun φ ↦ by
     obtain ⟨τ, rfl⟩ := htrans φ
-    exact RingHom.star_comp_ne τ hφ₀
+    exact StarCompCommute.star_comp_ne _ hφ₀
   rw [finsum_averageOverlap hd]
   linear_combination (-(2 : ℚ) ^ d / 4) *
     RingHom.two_mul_indClassFun_conjPairSign (k := ℚ) hφ₀ htrans σ
@@ -358,8 +335,9 @@ theorem finsum_averageOverlap_eq_indClassFun [Finite (E →+* ℂ)] {d : ℕ}
 embedding `φ₀`, the averaged overlaps of all `2^d` CM types of `K` sum to `2^(d-1) (d + Ind χ)`,
 where `χ` is the quadratic character of the stabilizer of `{φ₀, conj ∘ φ₀}`, the group of
 automorphisms of `ℂ` fixing `φ₀` on the maximal totally real subfield `K⁺`
-(`RingHom.mem_conjPairStabilizer_iff_comp_algebraMap`). Dividing by `2d` gives the identity
-`(2d)⁻¹ ∑_Φ a⁰_Φ = 2^(d-2) (1 + d⁻¹ Ind_{K⁺}^ℚ χ_{K/K⁺})`. -/
+(`RingHom.mem_conjPairStabilizer_iff_comp_algebraMap`) and `Ind χ` is induced from it to
+`Aut(ℂ)`. Dividing by `2d` gives `(2d)⁻¹ ∑_Φ a⁰_Φ = 2^(d-2) (1 + d⁻¹ Ind χ)`; its informal reading
+with `Ind_{K⁺}^ℚ χ_{K/K⁺}` on `Γ_ℚ` needs a descent from `Aut(ℂ)` that is not proved here. -/
 theorem finsum_averageOverlap_eq_indClassFun_of_isCMField {K : Type*} [Field K] [NumberField K]
     [NumberField.IsCMField K] {d : ℕ} (hd : Module.finrank ℚ K = 2 * d) (φ₀ : K →+* ℂ)
     (σ : RingAut ℂ) :
