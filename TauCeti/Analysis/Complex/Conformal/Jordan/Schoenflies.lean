@@ -231,15 +231,12 @@ theorem exists_homeomorph_comp_eq_of_continuous_injective
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ 2
   /- A homeomorphism `H` of the sphere carrying the great circle `vᗮ` onto the curve, for a point
   `v` off the curve. -/
-  have hrank : 2 < Module.rank ℝ E := by
-    rw [← Module.finrank_eq_rank, Fact.out (p := finrank ℝ E = 3)]
-    norm_num
-  obtain ⟨v, hv⟩ : ∃ v, v ∉ range γ := by
-    simpa [Surjective] using not_surjective_of_continuous_injective_circle_sphere hrank hγ hγi
   have hJ : IsJordanCurve (range γ) := by
     have h0 : IsJordanCurve (univ : Set (sphere (0 : ℂ) 1)) :=
       isJordanCurve_iff.2 ⟨(Homeomorph.Set.univ _).trans (sphereCircleHomeomorph 0 one_pos)⟩
     simpa [image_univ] using h0.image hγ.continuousOn hγi.injOn
+  obtain ⟨v, hv⟩ := hJ.exists_notMem_sphere
+    (Module.lt_rank_of_lt_finrank (by simp [Fact.out (p := finrank ℝ E = 3)]))
   obtain ⟨H, -, hH⟩ := hJ.exists_homeomorph_image_inner_eq_zero hv
   /- The plane `vᗮ`, parametrized isometrically by `ℂ`. -/
   let L₀ : ℂ ≃ₗᵢ[ℝ] (ℝ ∙ (v : E))ᗮ :=

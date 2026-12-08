@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fintype.Sort
 public import Mathlib.GroupTheory.Perm.Fin
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Order.Hom.PowersetCard
@@ -36,8 +37,9 @@ sums over two- or three-element sets. For instance, a finite linear order with `
 For `k + p = N`, the indices `k, …, N - 1` of `Fin N` form the `p`-subset `TauCeti.topBlock h`,
 built through `Set.powersetCard.ofFinEmbEquiv` from the order embedding `a ↦ k + a`. Its increasing
 enumeration is `a ↦ k + a`, an index lies in it exactly when it is at least `k`, and every other
-`p`-subset meets the first `k` indices. Transported along a bijection `σ : Fin N ≃ ι`, it is the
-only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
+`p`-subset meets the first `k` indices; its complement is the initial `k`-subset
+`0, …, k - 1` (`TauCeti.ofFinEmbEquiv_castLE_eq_compl_topBlock`). Transported along a bijection
+`σ : Fin N ≃ ι`, it is the only `p`-subset of `ι` whose elements `t` all satisfy `k ≤ σ⁻¹ t`.
 
 The shuffle of two disjoint fixed-cardinality subsets lists the increasing enumeration of the first
 followed by that of the second. Mapping along an order embedding (or order isomorphism) commutes
@@ -423,6 +425,45 @@ theorem sign_mul_sign_fin (S T : powersetCard (Fin m) r) :
     pow_add, pow_mul]
   simp
 
+/-- **The relative sign of two shuffles.** For `r`-subsets `S` and `T` of `Fin m`, the permutation
+of `Fin m` that compares the listing of `T` followed by `Tᶜ` with the listing of `S` followed by
+`Sᶜ` has sign `(-1) ^ (∑ S + ∑ T)`, the product of the shuffle signs of `S` and `T`. -/
+theorem _root_.TauCeti.sign_symm_trans_finSumEquivOfFinset {S T : _root_.Finset (Fin m)}
+    (hS : #S = r) (hT : #T = r) :
+    Equiv.Perm.sign ((finSumEquivOfFinset (n := m - r) hT
+        (by rw [card_compl, Fintype.card_fin, hT])).symm.trans
+        (finSumEquivOfFinset (n := m - r) hS (by rw [card_compl, Fintype.card_fin, hS]))) =
+      (-1) ^ (∑ i ∈ S, (i : ℕ) + ∑ j ∈ T, (j : ℕ)) := by
+  have hr : r + (m - r) = m := by
+    have := S.card_le_univ
+    rw [Fintype.card_fin, hS] at this
+    omega
+  have hS' : #Sᶜ = m - r := by rw [card_compl, Fintype.card_fin, hS]
+  have hT' : #Tᶜ = m - r := by rw [card_compl, Fintype.card_fin, hT]
+  set E := finSumFinEquiv.trans (finCongr hr)
+  -- Read through `E`, the shuffle listing an `r`-subset `U` followed by `Uᶜ` is a permutation of
+  -- `Fin m` whose sign is the shuffle sign `powersetCard.sign U`.
+  have hshuffle (U : _root_.Finset (Fin m)) (hU : #U = r) (hU' : #Uᶜ = m - r) :
+      Equiv.Perm.sign (E.symm.trans (finSumEquivOfFinset hU hU')) = powersetCard.sign ⟨U, hU⟩ := by
+    rw [TauCeti.sign_shuffle hr (finSumEquivOfFinset hU hU')
+      (by simpa only [Function.comp_def, finSumEquivOfFinset_inl] using
+        (U.orderEmbOfFin hU).strictMono)
+      (by simpa only [Function.comp_def, finSumEquivOfFinset_inr] using
+        (Uᶜ.orderEmbOfFin hU').strictMono),
+      sign_fin_eq_neg_one_pow_add]
+    simp only [finSumEquivOfFinset_inl, Fin.sum_univ_eq_sum_range (fun a : ℕ ↦ a),
+      _root_.Finset.sum_range_id]
+    -- Rewrite only the sum on the right; on the left, `U` occurs under `orderEmbOfFin`.
+    conv_rhs => rw [← U.map_orderEmbOfFin_univ hU, sum_map, RelEmbedding.coe_toEmbedding]
+  -- Precomposing both shuffles with `E.symm` makes them permutations of `Fin m`, and the common
+  -- indexing cancels in their relative permutation.
+  have hcomp : (finSumEquivOfFinset hT hT').symm.trans (finSumEquivOfFinset hS hS') =
+      (E.symm.trans (finSumEquivOfFinset hT hT')).symm.trans
+        (E.symm.trans (finSumEquivOfFinset hS hS')) := by
+    ext; simp
+  rw [hcomp, Equiv.Perm.sign_trans, Equiv.Perm.sign_symm, hshuffle S hS hS', hshuffle T hT hT']
+  exact sign_mul_sign_fin ⟨S, hS⟩ ⟨T, hT⟩
+
 end Fin
 
 end Set.powersetCard
@@ -477,5 +518,14 @@ theorem forall_le_symm_iff_eq_map_topBlock {ι : Type*} (σ : Fin N ≃ ι) {k :
     rw [Set.powersetCard.val_map] at ht
     obtain ⟨j, hj, rfl⟩ := Finset.mem_map.1 ht
     simpa using (mem_topBlock h).1 hj
+
+/-- The bottom `k`-block `{0, …, k - 1}` is the complement of the top `p`-block `{k, …, N - 1}`. -/
+theorem ofFinEmbEquiv_castLE_eq_compl_topBlock {k : ℕ} (h : k + p = N) :
+    Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) =
+      Set.powersetCard.compl (by rw [Fintype.card_fin]; exact h) (topBlock h) := by
+  refine SetLike.ext fun x ↦ ?_
+  simp only [Set.powersetCard.mem_compl, Set.powersetCard.mem_ofFinEmbEquiv_iff_mem_range,
+    mem_topBlock]
+  simp [Fin.castLEOrderEmb, Fin.range_castLE]
 
 end TauCeti

@@ -1,0 +1,155 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+
+/-!
+# Values and powers of the complex exponential at rational multiples of `π i`
+
+The values of the complex exponential at `±π i / 6`, `±π i / 3` and `±2 π i / 3` in Cartesian
+form, through `√3`, and the fact that `ω = exp (2 π i / 3)` and `ω⁻¹` are cube roots of unity.
+The squares and fourth powers of `exp (±π i / 4)` give the coefficients in rotations between
+Weber's equation and its oscillatory form.
+
+## Main results
+
+* `Complex.exp_pi_mul_I_div_four_sq`, `Complex.exp_neg_pi_mul_I_div_four_sq`:
+  `exp (±π i / 4) ^ 2 = ±i`;
+* `Complex.exp_pi_mul_I_div_four_pow_four`, `Complex.exp_neg_pi_mul_I_div_four_pow_four`:
+  `exp (±π i / 4) ^ 4 = -1`;
+* `Complex.exp_two_pi_mul_I_div_three`, `Complex.exp_neg_two_pi_mul_I_div_three`:
+  `exp (±2 π i / 3) = -1/2 ± (√3/2) i`;
+* `Complex.exp_pi_mul_I_div_three`, `Complex.exp_neg_pi_mul_I_div_three`:
+  `exp (±π i / 3) = 1/2 ± (√3/2) i`;
+* `Complex.exp_pi_mul_I_div_six`, `Complex.exp_neg_pi_mul_I_div_six`:
+  `exp (±π i / 6) = √3/2 ± i/2`;
+* `Complex.neg_exp_two_pi_mul_I_div_three`, `Complex.neg_exp_neg_two_pi_mul_I_div_three`:
+  `-exp (±2 π i / 3) = exp (∓π i / 3)`;
+* `Complex.exp_two_pi_mul_I_div_three_pow_three`,
+  `Complex.exp_neg_two_pi_mul_I_div_three_pow_three`: `exp (±2 π i / 3) ^ 3 = 1`;
+* `Complex.exp_pi_mul_I_div_three_pow_three`, `Complex.exp_neg_pi_mul_I_div_three_pow_three`:
+  `exp (±π i / 3) ^ 3 = -1`;
+* `Complex.exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three`:
+  `exp (2 π i / 3) exp (-2 π i / 3) = 1`;
+* `Complex.exp_two_pi_mul_I_div_three_sq`, `Complex.exp_neg_two_pi_mul_I_div_three_sq`:
+  `exp (±2 π i / 3) ^ 2 = exp (∓2 π i / 3)`.
+-/
+
+public section
+
+open scoped Real
+
+namespace Complex
+
+/-- `(e^{πi/4})² = i`. -/
+theorem exp_pi_mul_I_div_four_sq : cexp (π * I / 4) ^ 2 = I := by
+  rw [← exp_natCast_mul]
+  convert exp_pi_div_two_mul_I using 2
+  push_cast
+  ring
+
+/-- `(e^{−πi/4})² = −i`. -/
+theorem exp_neg_pi_mul_I_div_four_sq : cexp (-(π * I / 4)) ^ 2 = -I := by
+  rw [exp_neg, inv_pow, exp_pi_mul_I_div_four_sq, inv_I]
+
+/-- `(e^{πi/4})⁴ = −1`. -/
+theorem exp_pi_mul_I_div_four_pow_four : cexp (π * I / 4) ^ 4 = -1 := by
+  calc
+    cexp (π * I / 4) ^ 4 = (cexp (π * I / 4) ^ 2) ^ 2 := by ring
+    _ = -1 := by rw [exp_pi_mul_I_div_four_sq, I_sq]
+
+/-- `(e^{−πi/4})⁴ = −1`. -/
+theorem exp_neg_pi_mul_I_div_four_pow_four : cexp (-(π * I / 4)) ^ 4 = -1 := by
+  rw [exp_neg, inv_pow, exp_pi_mul_I_div_four_pow_four, inv_neg_one]
+
+/-- `ω = e^{2πi/3} = −1/2 + (√3/2) i`. -/
+theorem exp_two_pi_mul_I_div_three : cexp (2 * π * I / 3) = -1 / 2 + √3 / 2 * I := by
+  have h := exp_ofReal_mul_I (π - π / 3)
+  rw [Real.cos_pi_sub, Real.sin_pi_sub, Real.cos_pi_div_three, Real.sin_pi_div_three] at h
+  convert h using 2 <;> push_cast <;> ring
+
+/-- `ω⁻¹ = e^{−2πi/3} = −1/2 − (√3/2) i`. -/
+theorem exp_neg_two_pi_mul_I_div_three : cexp (-(2 * π * I / 3)) = -1 / 2 - √3 / 2 * I := by
+  have h := exp_ofReal_mul_I (-(π - π / 3))
+  rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_sub, Real.sin_pi_sub, Real.cos_pi_div_three,
+    Real.sin_pi_div_three] at h
+  convert h using 2 <;> push_cast <;> ring
+
+/-- `e^{πi/3} = 1/2 + (√3/2) i`. -/
+theorem exp_pi_mul_I_div_three : cexp (π * I / 3) = 1 / 2 + √3 / 2 * I := by
+  have h := exp_ofReal_mul_I (π / 3)
+  rw [Real.cos_pi_div_three, Real.sin_pi_div_three] at h
+  convert h using 2 <;> push_cast <;> ring
+
+/-- `e^{−πi/3} = 1/2 − (√3/2) i`. -/
+theorem exp_neg_pi_mul_I_div_three : cexp (-(π * I / 3)) = 1 / 2 - √3 / 2 * I := by
+  have h := exp_ofReal_mul_I (-(π / 3))
+  rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_div_three, Real.sin_pi_div_three] at h
+  convert h using 2 <;> push_cast <;> ring
+
+/-- `e^{πi/6} = √3/2 + i/2`. -/
+theorem exp_pi_mul_I_div_six : cexp (π * I / 6) = √3 / 2 + 1 / 2 * I := by
+  have h := exp_ofReal_mul_I (π / 6)
+  rw [Real.cos_pi_div_six, Real.sin_pi_div_six] at h
+  convert h using 2 <;> push_cast <;> ring
+
+/-- `e^{−πi/6} = √3/2 − i/2`. -/
+theorem exp_neg_pi_mul_I_div_six : cexp (-(π * I / 6)) = √3 / 2 - 1 / 2 * I := by
+  have h := exp_ofReal_mul_I (-(π / 6))
+  rw [Real.cos_neg, Real.sin_neg, Real.cos_pi_div_six, Real.sin_pi_div_six] at h
+  convert h using 2 <;> push_cast <;> ring
+
+/-- `−e^{2πi/3} = e^{−πi/3}`. -/
+theorem neg_exp_two_pi_mul_I_div_three : -cexp (2 * π * I / 3) = cexp (-(π * I / 3)) := by
+  rw [exp_two_pi_mul_I_div_three, exp_neg_pi_mul_I_div_three]
+  ring
+
+/-- `−e^{−2πi/3} = e^{πi/3}`. -/
+theorem neg_exp_neg_two_pi_mul_I_div_three : -cexp (-(2 * π * I / 3)) = cexp (π * I / 3) := by
+  rw [exp_neg_two_pi_mul_I_div_three, exp_pi_mul_I_div_three]
+  ring
+
+/-- `ω³ = 1` for `ω = e^{2πi/3}`. -/
+theorem exp_two_pi_mul_I_div_three_pow_three : cexp (2 * π * I / 3) ^ 3 = 1 := by
+  rw [← exp_natCast_mul]
+  convert exp_two_pi_mul_I using 2
+  push_cast
+  ring
+
+/-- `ω⁻³ = 1` for `ω = e^{2πi/3}`. -/
+theorem exp_neg_two_pi_mul_I_div_three_pow_three : cexp (-(2 * π * I / 3)) ^ 3 = 1 := by
+  rw [exp_neg, inv_pow, exp_two_pi_mul_I_div_three_pow_three, inv_one]
+
+/-- `(e^{πi/3})³ = −1`. -/
+theorem exp_pi_mul_I_div_three_pow_three : cexp (π * I / 3) ^ 3 = -1 := by
+  rw [← neg_exp_neg_two_pi_mul_I_div_three, neg_pow, exp_neg_two_pi_mul_I_div_three_pow_three]
+  norm_num
+
+/-- `(e^{−πi/3})³ = −1`. -/
+theorem exp_neg_pi_mul_I_div_three_pow_three : cexp (-(π * I / 3)) ^ 3 = -1 := by
+  rw [← neg_exp_two_pi_mul_I_div_three, neg_pow, exp_two_pi_mul_I_div_three_pow_three]
+  norm_num
+
+/-- `ω ω⁻¹ = 1` for `ω = e^{2πi/3}`: `e^{2πi/3} e^{−2πi/3} = 1`. -/
+theorem exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three :
+    cexp (2 * π * I / 3) * cexp (-(2 * π * I / 3)) = 1 := by
+  rw [← exp_add, add_neg_cancel, exp_zero]
+
+/-- `ω² = ω⁻¹` for `ω = e^{2πi/3}`: `(e^{2πi/3})² = e^{−2πi/3}`. -/
+theorem exp_two_pi_mul_I_div_three_sq : cexp (2 * π * I / 3) ^ 2 = cexp (-(2 * π * I / 3)) := by
+  linear_combination -cexp (2 * π * I / 3) ^ 2 *
+      exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three +
+    cexp (-(2 * π * I / 3)) * exp_two_pi_mul_I_div_three_pow_three
+
+/-- `ω⁻² = ω` for `ω = e^{2πi/3}`: `(e^{−2πi/3})² = e^{2πi/3}`. -/
+theorem exp_neg_two_pi_mul_I_div_three_sq :
+    cexp (-(2 * π * I / 3)) ^ 2 = cexp (2 * π * I / 3) := by
+  linear_combination -cexp (-(2 * π * I / 3)) ^ 2 *
+      exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three +
+    cexp (2 * π * I / 3) * exp_neg_two_pi_mul_I_div_three_pow_three
+
+end Complex

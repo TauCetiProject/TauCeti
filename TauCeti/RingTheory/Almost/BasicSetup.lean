@@ -529,9 +529,9 @@ theorem IsAlmostIso.exists_comp_eq_smul_id {f : M →ₗ[V] N} (hf : S.IsAlmostI
     ∃ g : N →ₗ[V] M, f ∘ₗ g = δ • LinearMap.id ∧ g ∘ₗ f = δ • LinearMap.id := by
   obtain ⟨hker, hcoker⟩ := isAlmostIso_iff.mp hf
   refine S.mul_induction_on hδ (fun b hb c hc ↦ ?_) fun x y hx hy ↦ ?_
-  · obtain ⟨g, hfg, hgf⟩ := f.exists_comp_eq_lsmul_of_mem_annihilator
-      (isAlmostZero_iff_le_annihilator.mp hker hc) (isAlmostZero_iff_le_annihilator.mp hcoker hb)
-    exact ⟨g, by rw [hfg]; ext; simp, by rw [hgf]; ext; simp⟩
+  · let g := f.scaledInverse (isAlmostZero_iff_le_annihilator.mp hker hc)
+      (isAlmostZero_iff_le_annihilator.mp hcoker hb)
+    exact ⟨g, by ext; simp [g], by ext; simp [g]⟩
   · obtain ⟨g₁, hg₁, hg₁'⟩ := hx
     obtain ⟨g₂, hg₂, hg₂'⟩ := hy
     exact ⟨g₁ + g₂, by rw [LinearMap.comp_add, hg₁, hg₂, add_smul],

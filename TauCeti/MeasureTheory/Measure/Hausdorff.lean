@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 import Mathlib.Topology.MetricSpace.Thickening
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Topology.MetricSpace.Antilipschitz
-import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # Hausdorff measure
@@ -17,9 +17,14 @@ import TauCeti.Topology.MetricSpace.Bounded
 Results on the `d`-dimensional Hausdorff measure `μH[d]`: it is counting measure in dimension
 zero, the fiber measures of a map continuous on a compact or σ-compact set are measurable, and
 countable covers by closed balls of small radii bound `μH[d]` from above. Inverse-Lipschitz
-control on a set gives a lower image-measure bound. Lipschitz and inverse-Lipschitz maps
+control on a set gives a lower image-measure bound. Lipschitz and inverse-Lipschitz maps compare
+`μH[d]` on an image with the push-forward of `μH[d]` on the parameter set, and hence `Lᵖ(μH[d])`
+norms of a function and of its pullback; these are the change-of-variables inequalities for
+surface integrals over images of a reference set. Lipschitz and inverse-Lipschitz maps
 transport a.e. assertions forward and backward respectively, giving null-set and a.e.
-equivalences for bi-Lipschitz parametrizations in every nonnegative real dimension.
+equivalences for bi-Lipschitz parametrizations in every nonnegative real dimension. A map that
+multiplies all distances by the same factor `K ≠ 0`, a similarity of ratio `K`, multiplies
+`μH[d]` by `K ^ d` for `d ≥ 0`.
 No measurability of the parameter set or its image is required for these transport results.
 
 ## Zero-dimensional Hausdorff measure
@@ -59,6 +64,17 @@ diameter at most `2 r`.
   `LipschitzOnWith.ae_hausdorffMeasure_image`: one-sided a.e. transport.
 * `LipschitzOnWith.hausdorffMeasure_image_eq_zero_iff` and
   `LipschitzOnWith.ae_hausdorffMeasure_image_iff`: bi-Lipschitz null-set and a.e. transport.
+* `LipschitzOnWith.hausdorffMeasure_image_lt_top`: a Lipschitz image of a bounded subset of a
+  finite-dimensional real normed space `E` has finite `μH[dim E]`.
+* `LipschitzOnWith.restrict_image_hausdorffMeasure_le` and
+  `AntilipschitzWith.map_restrict_hausdorffMeasure_le`: comparison of `μH[d]` on `f '' s` with
+  the push-forward of `μH[d]` on `s`, with factor `K ^ d` for a `K`-Lipschitz map and `L ^ d` in
+  the other direction for an `L`-inverse-Lipschitz one.
+* `LipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le` and
+  `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`: the resulting two-sided
+  comparison of `Lᵖ(μH[d])` norms of `g` on `f '' s` and of `g ∘ f` on `s`.
+* `TauCeti.hausdorffMeasure_image_of_edist_eq`: a map scaling all distances by `K ≠ 0` scales
+  `μH[d]` by `K ^ d` for `d ≥ 0`.
 * `TauCeti.hausdorffMeasure_zero_eq_count`: zero-dimensional Hausdorff measure is counting
   measure, and `TauCeti.hausdorffMeasure_zero_apply`: it gives `encard` on every set.
 * `IsCompact.measurable_hausdorffMeasure_inter_preimage`: fiber measures of a continuous map on a
@@ -109,6 +125,31 @@ theorem ae_hausdorffMeasure_of_image (hi : AntilipschitzWith L (s.domRestrict f)
     (s := s ∩ f ⁻¹' {y | ¬p y}) hd
   exact nonpos_iff_eq_zero.mp (hle.trans_eq (by rw [h, mul_zero]))
 
+/-- **Push-forward of Hausdorff measure under an inverse-Lipschitz map.** If `f` is
+`L`-inverse-Lipschitz on `s`, then the push-forward under `f` of `μH[d]` restricted to `s` is at
+most `L ^ d` times `μH[d]` restricted to `f '' s`, for every `d ≥ 0`. -/
+theorem map_restrict_hausdorffMeasure_le (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ}
+    (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) :
+    (μH[d].restrict s).map f ≤ ((L : ℝ≥0∞) ^ d) • (μH[d] : Measure Y).restrict (f '' s) := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [Measure.map_apply_of_aemeasurable hfm ht,
+    Measure.restrict_apply₀ (hfm.nullMeasurableSet_preimage ht), smul_apply, smul_eq_mul,
+    Measure.restrict_apply ht, ← Set.image_preimage_inter]
+  exact (hi.domRestrict_mono Set.inter_subset_right).le_hausdorffMeasure_image_of_domRestrict hd
+
+/-- **`Lᵖ` norms on the source of an inverse-Lipschitz map.** If `f` is `L`-inverse-Lipschitz on
+`s` and `d ≥ 0`, then for every `p` the `Lᵖ(μH[d])` norm of `g ∘ f` on `s` is at most
+`(L ^ d) ^ (1 / p)` times the `Lᵖ(μH[d])` norm of `g` on `f '' s`. -/
+theorem eLpNorm_comp_restrict_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] (hi : AntilipschitzWith L (s.domRestrict f)) {d : ℝ}
+    (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) {g : Y → ε}
+    (hg : AEStronglyMeasurable g ((μH[d].restrict s).map f)) (p : ℝ≥0∞) :
+    eLpNorm (g ∘ f) p (μH[d].restrict s) ≤
+      ((L : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm g p (μH[d].restrict (f '' s)) := by
+  rw [← eLpNorm_map_measure hg hfm]
+  exact (eLpNorm_mono_measure g (hi.map_restrict_hausdorffMeasure_le hfm hd)).trans
+    (eLpNorm_smul_measure_le _ _ _ _)
+
 end AntilipschitzWith
 
 namespace LipschitzOnWith
@@ -149,6 +190,42 @@ theorem ae_hausdorffMeasure_image_iff (hf : LipschitzOnWith K f s)
       ∀ᵐ x ∂(μH[d] : Measure X), x ∈ s → p (f x) := by
   exact ⟨hi.ae_hausdorffMeasure_of_image hd, hf.ae_hausdorffMeasure_image hd⟩
 
+/-- **Lipschitz images of bounded sets have finite Hausdorff measure in the source dimension.**
+If `f` is Lipschitz on a bounded subset `s` of a finite-dimensional real normed space `E`, then
+`f '' s` has finite `μH[dim E]`: the image measure is at most `K ^ dim E` times `μH[dim E] s`,
+which is finite since `μH[dim E]` is an additive Haar measure on `E`. -/
+theorem hausdorffMeasure_image_lt_top {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {f : E → Y} {s : Set E}
+    (hf : LipschitzOnWith K f s) (hs : Bornology.IsBounded s) :
+    μH[Module.finrank ℝ E] (f '' s) < ∞ :=
+  (hf.hausdorffMeasure_image_le (Nat.cast_nonneg _)).trans_lt
+    (ENNReal.mul_lt_top (by finiteness) hs.measure_lt_top)
+
+/-- **Hausdorff measure on a Lipschitz image.** If `f` is `K`-Lipschitz on `s`, then `μH[d]`
+restricted to `f '' s` is at most `K ^ d` times the push-forward under `f` of `μH[d]` restricted
+to `s`, for every `d ≥ 0`. No injectivity of `f` is needed. -/
+theorem restrict_image_hausdorffMeasure_le (hf : LipschitzOnWith K f s) {d : ℝ}
+    (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) :
+    (μH[d] : Measure Y).restrict (f '' s) ≤ ((K : ℝ≥0∞) ^ d) • (μH[d].restrict s).map f := by
+  refine Measure.le_iff.2 fun t ht ↦ ?_
+  rw [Measure.restrict_apply ht, smul_apply, smul_eq_mul,
+    Measure.map_apply_of_aemeasurable hfm ht, ← Set.image_preimage_inter]
+  exact ((hf.mono Set.inter_subset_right).hausdorffMeasure_image_le hd).trans
+    (mul_le_mul_right (Measure.le_restrict_apply _ _) _)
+
+/-- **`Lᵖ` norms on a Lipschitz image.** If `f` is `K`-Lipschitz on `s` and `d ≥ 0`, then for
+every `p` the `Lᵖ(μH[d])` norm of `g` on `f '' s` is at most `(K ^ d) ^ (1 / p)` times the
+`Lᵖ(μH[d])` norm of `g ∘ f` on `s`. No injectivity of `f` is needed. -/
+theorem eLpNorm_restrict_image_hausdorffMeasure_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] (hf : LipschitzOnWith K f s) {d : ℝ}
+    (hfm : AEMeasurable f (μH[d].restrict s)) (hd : 0 ≤ d) {g : Y → ε}
+    (hg : AEStronglyMeasurable g ((μH[d].restrict s).map f)) (p : ℝ≥0∞) :
+    eLpNorm g p (μH[d].restrict (f '' s)) ≤
+      ((K : ℝ≥0∞) ^ d) ^ (1 / p).toReal * eLpNorm (g ∘ f) p (μH[d].restrict s) := by
+  rw [← eLpNorm_map_measure hg hfm]
+  exact (eLpNorm_mono_measure g (hf.restrict_image_hausdorffMeasure_le hfm hd)).trans
+    (eLpNorm_smul_measure_le _ _ _ _)
+
 end LipschitzOnWith
 
 namespace TauCeti
@@ -179,6 +256,26 @@ theorem hausdorffMeasure_zero_apply {X : Type*} [EMetricSpace X] [MeasurableSpac
   rcases s.finite_or_infinite with hfin | hinf
   · exact count_apply hfin.measurableSet
   · rw [count_apply_infinite hinf, hinf.encard_eq, ENat.toENNReal_top]
+
+/-- A map multiplying every extended distance by the same factor `K ≠ 0` multiplies the
+`d`-dimensional Hausdorff measure of every set by `K ^ d`, for `d ≥ 0`. -/
+theorem hausdorffMeasure_image_of_edist_eq {X Y : Type*} [EMetricSpace X] [MeasurableSpace X]
+    [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y] {f : X → Y} {K : ℝ≥0}
+    (hK : K ≠ 0) (hf : ∀ x y, edist (f x) (f y) = K * edist x y) {d : ℝ} (hd : 0 ≤ d)
+    (s : Set X) : μH[d] (f '' s) = (K : ℝ≥0∞) ^ d * μH[d] s := by
+  have hlip : LipschitzWith K f := fun x y ↦ (hf x y).le
+  have hanti : AntilipschitzWith K⁻¹ f := fun x y ↦ by
+    rw [hf, ← mul_assoc]
+    simp [hK, ENNReal.inv_mul_cancel]
+  refine le_antisymm (hlip.hausdorffMeasure_image_le hd s) ?_
+  have hKd : (K : ℝ≥0∞) ^ d * ((K⁻¹ : ℝ≥0) : ℝ≥0∞) ^ d = 1 := by
+    rw [← ENNReal.mul_rpow_of_nonneg _ _ hd]
+    simp [hK, ENNReal.mul_inv_cancel]
+  calc (K : ℝ≥0∞) ^ d * μH[d] s
+      ≤ (K : ℝ≥0∞) ^ d * (((K⁻¹ : ℝ≥0) : ℝ≥0∞) ^ d * μH[d] (f '' s)) := by
+        gcongr
+        exact hanti.le_hausdorffMeasure_image hd s
+    _ = μH[d] (f '' s) := by rw [← mul_assoc, hKd, one_mul]
 
 end TauCeti
 
@@ -346,14 +443,17 @@ theorem hausdorffMeasure_le_of_forall_exists_closedBall_cover {X : Type u} [Metr
       ((le_tsum _ i).trans (hsum n))
   -- Instance argument of `hausdorffMeasure_le_liminf_tsum`.
   have : ∀ n, Countable (ι n) := hι
+  have hball : ∀ n i, ediam (closedBall (x n i) (r n i)) ≤ ENNReal.ofReal (2 * r n i) :=
+    fun n i => ediam_closedBall_le.trans_eq <| by
+      rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   calc μH[d] A ≤ liminf (fun n => ∑' i, ediam (closedBall (x n i) (r n i)) ^ d) atTop :=
         hausdorffMeasure_le_liminf_tsum d A _ hδ _
-          (Eventually.of_forall fun n i => (ediam_closedBall_le _ _).trans
+          (Eventually.of_forall fun n i => (hball n i).trans
             (ENNReal.ofReal_le_ofReal (by linarith [hrδ n i])))
           (Eventually.of_forall hA)
     _ ≤ liminf (fun n : ℕ => M + (n : ℝ≥0∞)⁻¹) atTop :=
         liminf_le_liminf (Eventually.of_forall fun n => (_root_.tsum_le_tsum fun i =>
-          ENNReal.rpow_le_rpow (ediam_closedBall_le _ _) hd).trans (hsum n))
+          ENNReal.rpow_le_rpow (hball n i) hd).trans (hsum n))
     _ = M := hlim.liminf_eq
 
 end TauCeti

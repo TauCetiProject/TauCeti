@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.AffineBoundTightening.Limit
+public import TauCeti.Analysis.AffineBoundTightening.LinearProgram
 
 /-!
 # Bound tightening for bounded original-coordinate models
@@ -14,7 +15,9 @@ For affine inequalities `A.mulVec x ≤ r` and finite variable bounds `l ≤ u`,
 `sourceInitial` initializes each row interval as the minimum of its lower image and
 its cap, up to that cap. Its enclosed graph points are exactly the points in the
 variable box that satisfy the affine inequalities. Extra restrictions and designated
-integer coordinates remain separate in `sourceSet`.
+integer coordinates remain separate in `sourceSet`, which is the intersection of the three
+restrictions; intersecting it with a further set, such as a variable box, adds that set to
+its extra restriction.
 
 If every actual public iterate is nonempty, `source_preservation` gives ordered
 limiting variable bounds inside the initial box, equality of the bounded original
@@ -91,6 +94,23 @@ theorem mem_sourceSet {A : Matrix (Fin m) (Fin n) ℝ} {r : Fin m → ℝ}
       A.mulVec x ≤ r ∧ x ∈ extra ∧ ∀ j ∈ integers, ∃ z : ℤ, x j = (z : ℝ) := by
   rfl
 
+/-- The original feasible set is the intersection of the affine, extra-set and designated-integer
+restrictions. -/
+theorem sourceSet_eq_inter (A : Matrix (Fin m) (Fin n) ℝ) (r : Fin m → ℝ)
+    (extra : Set (Fin n → ℝ)) (integers : Finset (Fin n)) :
+    sourceSet A r extra integers =
+      {x | A.mulVec x ≤ r} ∩ extra ∩ {x | ∀ j ∈ integers, ∃ z : ℤ, x j = (z : ℝ)} := by
+  ext x
+  simp only [mem_sourceSet, mem_inter_iff, mem_ofPred_eq, and_assoc]
+
+/-- Intersecting the original feasible set with a set `s` adds `s` to its extra restriction. -/
+theorem sourceSet_inter (A : Matrix (Fin m) (Fin n) ℝ) (r : Fin m → ℝ)
+    (extra : Set (Fin n → ℝ)) (integers : Finset (Fin n)) (s : Set (Fin n → ℝ)) :
+    sourceSet A r extra integers ∩ s = sourceSet A r (extra ∩ s) integers := by
+  ext x
+  simp only [mem_inter_iff, mem_sourceSet]
+  tauto
+
 /-- The variable box of the initialization is exactly the supplied initial box. -/
 @[simp]
 theorem variableBox_sourceInitial (A : Matrix (Fin m) (Fin n) ℝ) (r : Fin m → ℝ)
@@ -133,9 +153,7 @@ theorem variableBox_endpointLimit_subset {A : Matrix (Fin m) (Fin n) ℝ} {r : F
     {l u : Fin n → ℝ}
     (h : ∀ k, (publicRun A (sourceInitial A r l u) k : Set (Coord n m → ℝ)).Nonempty) :
     variableBox (endpointLimit A (sourceInitial A r l u)) ⊆ Icc l u := by
-  have hw := (actual_limit A (sourceInitial A r l u) h).2.1
-  rw [variableBox_def]
-  exact Icc_subset_Icc (fun j => hw.fst_le (.inl j)) (fun j => hw.le_snd (.inl j))
+  simpa using (actual_limit A (sourceInitial A r l u) h).2.1.variableBox_subset
 
 /-- The actual endpoint limit preserves the bounded original feasible set. -/
 theorem sourceSet_inter_variableBox_endpointLimit_eq {A : Matrix (Fin m) (Fin n) ℝ}
@@ -177,5 +195,41 @@ theorem source_preservation (A : Matrix (Fin m) (Fin n) ℝ) (r : Fin m → ℝ)
   rw [he]
 
 end
+
+end TauCeti.AffineBoundTightening
+
+/-!
+# Scalar infeasibility excludes bounded original feasible points
+
+The initialized affine graph of a bounded original feasible point gives a scalar-feasible
+singleton assignment. Consequently infeasibility of the scalar program rules out every
+original feasible point in the initial box, including any unchanged extra restrictions and
+integer coordinates. No nonempty-iteration or limit hypothesis is required. The implication
+is one-way: a feasible scalar program need not give an original feasible point.
+
+This is the bounded application of the joint singleton construction of Belotti, Cafieri,
+Lee and Liberti, *Feasibility-Based Bounds Tightening via Fixed Points*, COCOA 2010, §4.
+Compare their 2012 Proposition 4.2 for the distinct variable-width formulation. The scalar
+display corrections of the qualified joint construction are documented in `LinearProgram`.
+-/
+
+public section
+
+open Set
+
+namespace TauCeti.AffineBoundTightening
+
+variable {n m : ℕ}
+
+/-- Scalar-LP infeasibility at the source initialization excludes every original feasible point
+in the initial variable box, retaining arbitrary extra and designated-integer restrictions. -/
+theorem sourceSet_inter_initial_eq_empty (A : Matrix (Fin m) (Fin n) ℝ) (r : Fin m → ℝ)
+    (l u : Fin n → ℝ) (extra : Set (Fin n → ℝ)) (integers : Finset (Fin n))
+    (h : ¬ ∃ p, IsFeasible A (sourceInitial A r l u) p) :
+    sourceSet A r extra integers ∩ Icc l u = ∅ := by
+  apply Set.eq_empty_of_subset_empty
+  rw [← graph_preimage_Icc_eq_empty h]
+  intro x hx
+  exact (mem_sourceSet_inter_initial_iff.mp hx).2
 
 end TauCeti.AffineBoundTightening

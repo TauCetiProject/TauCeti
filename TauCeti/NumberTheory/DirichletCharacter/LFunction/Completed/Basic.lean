@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Meromorphic.Conj
 public import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
+import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
 
@@ -23,7 +24,10 @@ of Mathlib's Hurwitz decomposition cancel, so the completed function is Mathlib'
 completion `ZMod.completedLFunction₀`. The functions themselves are Mathlib's, without any change
 of representative. The conjugation comparison is asserted only away from the possible poles at zero
 and one. A character and its primitive character have the same gamma factor
-(`DirichletCharacter.gammaFactor_primitiveCharacter`). For a primitive nonprincipal character,
+(`DirichletCharacter.gammaFactor_primitiveCharacter`). The reciprocal of the gamma factor is
+entire, so along a differentiable map the gamma factor vanishes only at isolated points,
+provided the composed gamma factor is nonzero at some point
+(`DirichletCharacter.eventually_gammaFactor_comp_ne_zero`). For a primitive nonprincipal character,
 Mathlib's completed functional equation also gives the functional equation of the uncompleted
 `L`-function on `Re s < 1` (`DirichletCharacter.IsPrimitive.LFunction_eq_rootNumber_mul_cpow_mul`).
 
@@ -61,6 +65,19 @@ theorem gammaFactor_ne_zero_of_re_pos
     exact Gammaℝ_ne_zero_of_re_pos hs
   · rw [ho.gammaFactor_def]
     exact Gammaℝ_ne_zero_of_re_pos (by simpa using add_pos hs zero_lt_one)
+
+omit [NeZero N] in
+/-- **The archimedean factor along a differentiable map has isolated zeros.** If `e` is
+differentiable on `ℂ` and `χ.gammaFactor (e z₀) ≠ 0` at some point `z₀`, then near every point,
+off that point, `χ.gammaFactor ∘ e` does not vanish. Its zeros occur when `Gammaℝ (e z)` (for even
+`χ`) or `Gammaℝ (e z + 1)` (for odd `χ`) takes Mathlib's total value `0` at a pole. -/
+theorem eventually_gammaFactor_comp_ne_zero {e : ℂ → ℂ} (he : Differentiable ℂ e) {z₀ : ℂ}
+    (hz₀ : χ.gammaFactor (e z₀) ≠ 0) (s : ℂ) : ∀ᶠ z in 𝓝[≠] s, χ.gammaFactor (e z) ≠ 0 := by
+  have hφ : AnalyticOnNhd ℂ (fun z ↦ (χ.gammaFactor (e z))⁻¹) Set.univ := fun z _ ↦
+    ((differentiable_inv_gammaFactor χ).comp he).analyticAt z
+  filter_upwards [hφ.eventually_ne_zero_nhdsNE_of_preconnected isPreconnected_univ
+    (Set.mem_univ z₀) (inv_ne_zero hz₀) (Set.mem_univ s)] with z hz h₀
+  exact hz (by rw [h₀, inv_zero])
 
 omit [NeZero N] in
 /-- The archimedean factor is analytic on the positive half-plane. -/
@@ -166,15 +183,21 @@ theorem gammaFactor_inv_conj (s : ℂ) :
   split_ifs <;> simp [← Complex.Gammaℝ_conj]
 
 omit [NeZero N] in
+/-- Characters, possibly at different levels, with the same value at `-1` have the same
+archimedean gamma factor. -/
+theorem gammaFactor_eq_of_apply_neg_one_eq {M : ℕ} {χ : DirichletCharacter ℂ N}
+    {ψ : DirichletCharacter ℂ M} (h : χ (-1) = ψ (-1)) : χ.gammaFactor = ψ.gammaFactor := by
+  ext s
+  rcases ψ.even_or_odd with hψ | hψ
+  · rw [hψ.gammaFactor_def, Even.gammaFactor_def (h.trans hψ)]
+  · rw [hψ.gammaFactor_def, Odd.gammaFactor_def (h.trans hψ)]
+
+omit [NeZero N] in
 /-- A character and its primitive character have the same gamma factor, since they have the same
 value at `-1`. -/
 @[simp] theorem gammaFactor_primitiveCharacter (s : ℂ) :
-    χ.primitiveCharacter.gammaFactor s = χ.gammaFactor s := by
-  rcases χ.even_or_odd with hχ | hχ
-  · have hp : χ.primitiveCharacter.Even := by rwa [Even, primitiveCharacter_apply_neg_one]
-    rw [hp.gammaFactor_def, hχ.gammaFactor_def]
-  · have hp : χ.primitiveCharacter.Odd := by rwa [Odd, primitiveCharacter_apply_neg_one]
-    rw [hp.gammaFactor_def, hχ.gammaFactor_def]
+    χ.primitiveCharacter.gammaFactor s = χ.gammaFactor s :=
+  congrFun (gammaFactor_eq_of_apply_neg_one_eq (primitiveCharacter_apply_neg_one χ)) s
 
 /-- Conjugating the completed function gives the inverse character, away from its possible
 poles. This compares the actual continued functions, not raw series outside convergence. -/

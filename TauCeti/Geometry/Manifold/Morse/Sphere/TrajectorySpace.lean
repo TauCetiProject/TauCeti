@@ -22,7 +22,8 @@ compactified space of trajectories, for every `X` and every family `c` having so
 between `-1` and `1`.
 
 * No critical value lies strictly between `-1` and `1`, so every broken trajectory from `v` to `-v`
-  is unbroken, and the trajectory space has empty boundary
+  is unbroken, and the trajectory space has empty boundary; the same holds for every pair of
+  critical points
   (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty`).
 * Every point of height `a ∈ (-1, 1)` flows out of the north pole and into the south pole
   (`IsAdaptedPseudoGradient.unstableSet_inter_stableSet_inter_setOf_sphereHeight_eq` in
@@ -42,10 +43,16 @@ loops of `Sⁿ`.
 ## Main results
 
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty`: the
-  trajectory space from the north pole to the south pole has empty boundary.
+  trajectory space between any two critical points, such as the north and the south pole, has
+  empty boundary.
+* `IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty` in
+  `TauCeti`: in particular, the trajectory space from the north to the south pole has empty
+  boundary.
 * `TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_morseBrokenTrajectorySpace_sphereHeight`: given
   a level `c i₀` strictly between `-1` and `1`, it is homeomorphic to the unit sphere of `(ℝ ∙ v)ᗮ`,
   through the point of each trajectory on that level.
+* `TauCeti.IsAdaptedPseudoGradient.compactSpace_morseBrokenTrajectorySpace_sphereHeight`: hence it
+  is compact.
 
 ## References
 
@@ -82,15 +89,24 @@ private theorem sphereHeight_notMem_Ioo_of_mfderiv_eq_zero {x : sphere (0 : E) 1
     not_not]
   exact (mfderiv_sphereHeight_eq_zero_iff v x).1 hx
 
-/-- **The trajectory space from the north pole to the south pole has empty boundary.** No critical
-value of the height function lies strictly between `-1` and `1`, so every broken trajectory from
-`v` to `-v` is unbroken. -/
-theorem morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty :
+/-- **The trajectory spaces of the height function have empty boundary.** No critical value of the
+height function lies strictly between `-1` and `1`, so every broken trajectory between two
+critical points `x` and `y`, such as the north pole `v` and the south pole `-v`, is unbroken. -/
+theorem morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty {x y : sphere (0 : E) 1}
+    (hx : mfderiv (𝓡 n) 𝓘(ℝ) (sphereHeight v) x = 0)
+    (hy : mfderiv (𝓡 n) 𝓘(ℝ) (sphereHeight v) y = 0) :
+    hX.morseBrokenTrajectorySpaceBoundary c x y = ∅ :=
+  hX.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem hx hy fun _ hz hmem ↦
+    sphereHeight_notMem_Ioo_of_mfderiv_eq_zero hz
+      ⟨(sphereHeight_neg_self v).trans_lt ((neg_one_le_sphereHeight v y).trans_lt hmem.1),
+        hmem.2.trans_le ((sphereHeight_le_one v x).trans (sphereHeight_self v).ge)⟩
+
+/-- The trajectory space of the height function from the north pole to the south pole has empty
+boundary. -/
+@[simp]
+theorem morseBrokenTrajectorySpaceBoundary_sphereHeight_self_neg_eq_empty :
     hX.morseBrokenTrajectorySpaceBoundary c v (-v) = ∅ :=
-  hX.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem
-    ((mfderiv_sphereHeight_eq_zero_iff v v).2 (Or.inl rfl))
-    ((mfderiv_sphereHeight_eq_zero_iff v (-v)).2 (Or.inr rfl))
-    fun _ ↦ sphereHeight_notMem_Ioo_of_mfderiv_eq_zero
+  hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c (by simp) (by simp)
 
 /-- **The trajectory space of the height function is a sphere.** For every adapted pseudo-gradient
 `X` and every level `c i₀` of the family strictly between the heights `-1` and `1` of the poles,
@@ -120,6 +136,16 @@ theorem exists_homeomorph_morseBrokenTrajectorySpace_sphereHeight
   rw [Homeomorph.trans_apply, ← coe_latitudeHomeomorphParallel_apply v ha,
     Homeomorph.apply_symm_apply, Homeomorph.trans_apply, Homeomorph.setCongr_apply]
   exact hΦ w
+
+/-- **The trajectory space of the height function is compact**: as soon as some level of the
+family lies strictly between the heights of the poles, it is a sphere. -/
+theorem compactSpace_morseBrokenTrajectorySpace_sphereHeight
+    (hc : (c ⁻¹' Ioo (sphereHeight v (-v)) (sphereHeight v v)).Nonempty) :
+    CompactSpace (hX.morseBrokenTrajectorySpace c v (-v)) := by
+  obtain ⟨Φ, -⟩ := hX.exists_homeomorph_morseBrokenTrajectorySpace_sphereHeight c ⟨_, hc.some_mem⟩
+  have : CompactSpace (sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) := isCompact_iff_compactSpace.1
+    (isCompact_sphere _ _)
+  exact Φ.symm.compactSpace
 
 end IsAdaptedPseudoGradient
 

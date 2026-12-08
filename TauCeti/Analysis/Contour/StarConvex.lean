@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Contour.Argument.Cycle
 public import TauCeti.Analysis.Contour.Argument.CyclePV
 public import TauCeti.Analysis.Contour.Cauchy.HomologyFormula
 public import TauCeti.Analysis.Contour.Cycle.HungerbuhlerWasem
-public import TauCeti.Analysis.Contour.Cycle.Residue
 public import TauCeti.Analysis.Contour.Winding.StarConvex
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.StarConvex
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
@@ -34,8 +33,8 @@ in which star-shapedness of the domain discharges the null-homology hypothesis:
   `Metric.ball` case;
 * Cauchy's integral formula `n_z(γ) · f(z) = (2πi)⁻¹ ∮_γ f/(· − z)` in every derivative order, for
   a curve, and its `Metric.ball` case;
-* the classical residue theorem `∮_γ f = 2πi · Σ_s n_s(γ) · Res_s f` for poles off the curve, for a
-  curve and for a cycle;
+* the classical residue theorem `∮_γ f = 2πi · Σ_s n_s(γ) · Res_s f` for isolated singularities
+  off the curve, for a curve and for a cycle;
 * the argument principle, in the ordinary and the principal-value (zeros **on** the curve) forms,
   for a curve;
 * the Hungerbühler–Wasem generalized residue theorem in its unconditional simple-pole regime,
@@ -195,22 +194,22 @@ theorem cauchyIntegralFormula_ball {c : ℂ} {r : ℝ} {z : ℂ}
     Metric.isOpen_ball hf hγ hγr hclosed hoff
 
 /-- **The classical residue theorem on a star-shaped open set.** Let `Ω` be open and star-shaped
-about `x`, `S` a finite set, `f` holomorphic on `Ω ∖ S` and meromorphic at each point of `S` lying
-in `Ω`, and let `γ` be a closed absolutely continuous curve in `Ω` avoiding `S`. Then
+about `x`, `S` a finite set, `f` holomorphic on `Ω ∖ S` with values in a complex normed space, and
+let `γ` be a closed absolutely continuous curve in `Ω` avoiding `S`. Then
 
 `∫ t in a..b, γ' t • f (γ t) = 2πi · ∑_{s ∈ S} n_s(γ) · Res_s f`.
 
-Unlike `TauCeti.Contour.classicalResidueTheorem_circle`, the curve is arbitrary and the poles need
-not be enclosed: a pole in a component of the complement that `γ` does not wind around simply gets
-weight `0`. -/
-theorem classicalResidueTheorem_starConvex {S : Finset ℂ} (hstar : StarConvex ℝ x Ω)
+Unlike `TauCeti.Contour.classicalResidueTheorem_circle`, the curve is arbitrary and the points of
+`S` need not be enclosed: a point of `S` in a component of the complement that `γ` does not wind
+around simply gets weight `0`. -/
+theorem classicalResidueTheorem_starConvex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℂ → E} {S : Finset ℂ} (hstar : StarConvex ℝ x Ω)
     (hopen : IsOpen Ω) (hf : DifferentiableOn ℂ f (Ω \ (↑S : Set ℂ)))
-    (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
     (hγ : AbsolutelyContinuousOnInterval γ a b) (hγΩ : ∀ t ∈ uIcc a b, γ t ∈ Ω)
     (hclosed : γ a = γ b) (hoff : ∀ t ∈ uIcc a b, γ t ∉ (↑S : Set ℂ)) :
     ∫ t in a..b, deriv γ t • f (γ t)
-      = 2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber γ a b s * residue f s :=
-  classicalResidueTheorem_nullHomologous hopen hf hmero hγ hγΩ hclosed hoff
+      = (2 * (Real.pi : ℂ) * Complex.I) • ∑ s ∈ S, windingNumber γ a b s • residue f s :=
+  classicalResidueTheorem_nullHomologous hopen hf hγ hγΩ hclosed hoff
     (hγ.isNullHomologous_of_starConvex hstar hclosed hγΩ)
 
 /-- **The argument principle on a star-shaped open set.** For `f` analytic and non-vanishing on an
@@ -232,10 +231,11 @@ theorem argumentPrinciple_starConvex {S : Finset ℂ} {ord : ℂ → ℤ} (hstar
     (hγ.isNullHomologous_of_starConvex hstar hclosed hγΩ)
 
 /-- **The generalized residue theorem on a star-shaped open set, simple-pole regime.** Let `Ω` be
-open and star-shaped about `x`, `S` finite, `f` holomorphic on `Ω ∖ S` with at worst a simple
-pole at each point of `S` lying in `Ω` (a point of `S` outside `Ω` has winding number `0` and
-contributes nothing), and `γ` a closed piecewise-`C¹` immersion in `Ω` based off `S`. Then the
-Cauchy principal value of the contour integral is
+open and star-shaped about `x`, `S` finite, `f` holomorphic on `Ω ∖ S`, and `γ` a closed
+piecewise-`C¹` immersion in `Ω` based off `S`, along which `f` has at worst a simple pole at each
+point of `S` it meets (the other points of `S` in `Ω` may be isolated singularities of any kind,
+and a point of `S` outside `Ω` has winding number `0` and contributes nothing). Then the Cauchy
+principal value of the contour integral is
 
 `p.v. ∮_γ f = 2πi · ∑_{s ∈ S} n_s(γ) · Res_s f`,
 
@@ -247,8 +247,8 @@ theorem hungerbuhlerWasem_residueTheorem_of_simple_poles_starConvex {S : Finset 
     (hstar : StarConvex ℝ x Ω) (hopen : IsOpen Ω) (hγ_imm : IsPwC1ImmersionOn γ a b)
     (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
     (hγΩ : ∀ t ∈ uIcc a b, γ t ∈ Ω) (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ)))
-    (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
-    (h_simple : ∀ s ∈ S, s ∈ Ω → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    (hmero : ∀ s ∈ S, s ∈ γ '' uIcc a b → MeromorphicAt f s)
+    (h_simple : ∀ s ∈ S, s ∈ γ '' uIcc a b → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     HasCauchyPV γ a b f
       (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) :=
   hungerbuhlerWasem_residueTheorem_of_simple_poles hopen S γ a b hγ_imm hclosed hγa hγΩ hf
@@ -304,29 +304,30 @@ theorem cauchyTheorem_starConvex (hstar : StarConvex ℝ x Ω) (hopen : IsOpen �
   homologyCauchyTheorem hopen hCΩ hf (isNullHomologous_of_starConvex hstar hCΩ)
 
 /-- **The classical residue theorem for a cycle in a star-shaped open set.** For `f` holomorphic on
-`Ω ∖ S` and meromorphic at each point of `S` lying in the open, star-shaped `Ω`, and a contour
-cycle `C` in `Ω` whose trace avoids `S`,
+`Ω ∖ S`, with `Ω` open and star-shaped and `S` finite, and a contour cycle `C` in `Ω` whose trace
+avoids `S`,
 
 `∮_C f = 2πi · ∑_{s ∈ S} n_s(C) · Res_s f`. -/
-theorem classicalResidueTheorem_starConvex {S : Finset ℂ} (hstar : StarConvex ℝ x Ω)
+theorem classicalResidueTheorem_starConvex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f : ℂ → E} {S : Finset ℂ} (hstar : StarConvex ℝ x Ω)
     (hopen : IsOpen Ω) (hf : DifferentiableOn ℂ f (Ω \ (↑S : Set ℂ)))
-    (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
     (hCΩ : IsIn C Ω) (hoff : ∀ s ∈ S, s ∉ trace C) :
-    integral f C = 2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber s C * residue f s :=
-  TauCeti.Contour.Cycle.classicalResidueTheorem_nullHomologous hopen hf hmero hCΩ hoff
+    integral f C = (2 * (Real.pi : ℂ) * Complex.I) • ∑ s ∈ S, windingNumber s C • residue f s :=
+  TauCeti.Contour.Cycle.classicalResidueTheorem_nullHomologous hopen hf hCΩ hoff
     (isNullHomologous_of_starConvex hstar hCΩ)
 
 /-- **The generalized residue theorem for a cycle in a star-shaped open set, simple-pole regime.**
-Each curve of the cycle may run through the singularities, which are at worst simple poles; the
-Cauchy principal value of the cycle integral is the winding-weighted residue sum. Null-homology,
+Each curve of the cycle may run through the singularities, which are at worst simple poles where
+they lie on the trace and isolated singularities of any kind elsewhere; the Cauchy principal value
+of the cycle integral is the winding-weighted residue sum. Null-homology,
 condition (A′) and condition (B) are all discharged. -/
 theorem hungerbuhlerWasem_residueTheorem_of_simple_poles_starConvex {S : Finset ℂ}
     (hstar : StarConvex ℝ x Ω) (hopen : IsOpen Ω)
-    (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ))) (hmero : ∀ s ∈ S, s ∈ Ω → MeromorphicAt f s)
-    (hCΩ : IsIn C Ω)
+    (hf : DifferentiableOn ℂ f (Ω \ (S : Set ℂ)))
+    (hmero : ∀ s ∈ S, s ∈ trace C → MeromorphicAt f s) (hCΩ : IsIn C Ω)
     (h_imm : ∀ δ ∈ FreeAddCommGroup.support C, IsPwC1ImmersionOn (⇑δ) δ.a δ.b)
     (hbase : ∀ δ ∈ FreeAddCommGroup.support C, δ δ.a ∉ (S : Set ℂ))
-    (h_simple : ∀ s ∈ S, s ∈ Ω → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    (h_simple : ∀ s ∈ S, s ∈ trace C → ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
     HasCauchyPV C f
       (2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber s C * residue f s) :=
   hungerbuhlerWasem_residueTheorem_of_simple_poles hopen S hf hmero hCΩ h_imm hbase

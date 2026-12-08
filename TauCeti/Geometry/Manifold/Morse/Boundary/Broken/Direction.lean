@@ -130,8 +130,7 @@ theorem tendsto_exp_smul_negativeCoord_toChart_flow_of_broken (hf : IsMorse 𝓘
       ((φr.toChart.continuousAt ((hX.mem_linearBackwardTimes φr).1 hb).1).tendsto.comp
         (((hX.contMDiff_flow_apply (-b)).continuous.tendsto z₀).comp hz))
   have hya : ∀ᶠ n in l, hX.flow a (y n) ∈ φr.toChart.source :=
-    (((hX.contMDiff_flow_apply a).continuous.tendsto y₀).comp hy).eventually
-      (φr.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φr).1 ha).1)
+    hy.eventually (eventually_flow_mem_source_of_mem_linearForwardTimes ha)
   refine hcont.congr' ?_
   filter_upwards [hya,
     eventually_forall_linearFlow_mem_target_of_broken hφr hf hy₀r ha hz₀r hb hy hz,
@@ -271,9 +270,8 @@ theorem eventually_apply_negativeCoord_mvfderiv_unstableFrame_lt_zero_of_traject
     ∀ᶠ n in l, ℓ (φr.negativeCoord (mvfderiv 𝓘(ℝ, E) (φr.toChart ∘ hX.flow a) (y n)
       (hX.unstableFrame φp (y n) (v n)))) < 0 := by
   -- The derivative along the frame is continuous along `W^u(p)`, and so is its value at `vₙ`.
-  have hframe := (hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφp hf
-    ((contMDiffAt_toChart_comp_flow ((hX.mem_linearForwardTimes φr).1 ha).1).of_le
-      (by norm_cast)) hy₀).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hy, hyu⟩)
+  have hframe := tendsto_mvfderiv_toChart_comp_flow_comp_unstableFrame hφp hf hy₀
+    ((hX.mem_linearForwardTimes φr).1 ha).1 hy hyu
   have happ := (isBoundedBilinearMap_apply.continuous.tendsto _).comp (hframe.prodMk_nhds hv)
   have hlim := ((ℓ.comp φr.negativeCoord).continuous_of_finiteDimensional.tendsto _).comp happ
   have hneg := apply_negativeCoord_mfderiv_unstableFrame_lt_zero_of_trajectoryComparison_eq hφr hφq

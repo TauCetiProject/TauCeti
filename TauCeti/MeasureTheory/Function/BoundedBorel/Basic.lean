@@ -151,7 +151,7 @@ instance : IsPowApply ℕ (BoundedBorelFunction X) where
 @[simp] theorem coe_star (f : BoundedBorelFunction X) : ⇑(star f) = star ⇑f := (rfl)
 
 /-- Algebra scalars coerce to constant functions. -/
-@[simp] theorem coe_algebraMap (c : ℂ) :
+theorem coe_algebraMap (c : ℂ) :
     ⇑(algebraMap ℂ (BoundedBorelFunction X) c) = fun _ => c := (rfl)
 
 /-- Two symbols are equal when they agree at every point. -/
@@ -218,7 +218,7 @@ def ofFunction (f : X → ℂ) (hf : Measurable f)
     ofFunction f hf hbound x = f x := (rfl)
 
 /-- Evaluation of an algebra scalar is the constant scalar. -/
-@[simp] theorem algebraMap_apply (c : ℂ) (x : X) :
+theorem algebraMap_apply (c : ℂ) (x : X) :
     algebraMap ℂ (BoundedBorelFunction X) c x = c := (rfl)
 
 /-- Evaluation of the star operation is complex conjugation. -/

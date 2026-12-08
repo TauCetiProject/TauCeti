@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.MulSign
-public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Extension.FiberProd
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
+public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist.Free
 public import TauCeti.Topology.VectorBundle.SpinStructure.Orientation
 
 /-!
@@ -42,9 +42,12 @@ by `[([(p, l), a], l'), b] ↦ p • a ε b`, where `ε` is the sign with `l' = 
 uses that every sign squares to one.
 
 This is the action of the double covers of the base on the Spin structures inducing a fixed
-orientation of `V`. On paracompact Hausdorff bases the double covers are classified by
-`H¹(X; ℤ/2)`, and the action on equivalence classes of Spin structures is free and transitive;
-none of these statements is proved here.
+orientation of `V`. The stabilizer of every class is the class of the trivial double cover: the
+twist `s.twist L` is equivalent to `s` exactly when `L` has a global trivialization
+(`TauCeti.SpinStructure.nonempty_twist_equiv_self_iff`), because the kernel of `Spin(n) → SO(n)`
+is exactly `{±1}`. On paracompact Hausdorff bases the double covers are classified by
+`H¹(X; ℤ/2)`, and the action on equivalence classes of Spin structures is moreover transitive;
+these last statements are not proved here.
 
 ## Main definitions
 
@@ -59,6 +62,8 @@ none of these statements is proved here.
 * `TauCeti.SpinStructure.fiberOrientation_twist`, `TauCeti.SpinStructure.orientation_twist`: the
   twist induces the orientation induced by `s`.
 * `TauCeti.SpinStructure.twistTwistEquiv_toEquiv_inl`: the formula of the untwisting equivalence.
+* `TauCeti.SpinStructure.nonempty_twist_equiv_self_iff`: `s.twist L ≃ s` exactly when `L` is
+  trivial.
 
 ## References
 
@@ -89,12 +94,6 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {V : X → Type}
 /-- The cyclic group of order two, the kernel `{1, -1}` of `Spin(n) → SO(n)`. -/
 local notation "C₂" => Multiplicative (ZMod 2)
 
-/-- The vector action `Spin(n) → SO(n) ⊆ GL(ℝⁿ)` along which Spin structures lift the
-orthonormal frame bundle. -/
-local notation "ρS" => MonoidHom.comp
-  (Subgroup.subtype (QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)))
-  (spinToSpecialOrthogonal (realCliffordForm n 0))
-
 /-- The vector action of `Spin(n)` preserves the Euclidean norm of `ℝⁿ`. -/
 local notation "hn" => fun g v ↦
   CliffordAlgebra.norm_toLp_specialOrthogonalGroup_realCliffordForm_apply n
@@ -120,19 +119,8 @@ variable {L} (s : SpinStructure F V n)
 fibre the orientation induced by `s`. -/
 @[simp]
 theorem fiberOrientation_twist (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    (s.twist L).fiberOrientation o x = s.fiberOrientation o x := by
-  obtain ⟨z⟩ := (s.fiberProd C₂ L).nonempty_P x
-  set p := FiberProd.fst (P := s.P) (Q := L) z
-  have hf : (s.twist L).toFrame
-      ⟨x, Extend.inl (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-        (P := (s.fiberProd C₂ L).P) (FiberProd.mk p (FiberProd.snd (P := s.P) (Q := L) z))⟩ =
-      s.toFrame ⟨x, p⟩ :=
-    toFrame_twist_inl s _ _ _ _ _ x p _
-  have h := (s.twist L).toOrientationCover_toFrame o
-    ⟨x, Extend.inl (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-      (P := (s.fiberProd C₂ L).P) (FiberProd.mk p (FiberProd.snd (P := s.P) (Q := L) z))⟩
-  rw [hf, s.toOrientationCover_toFrame, VectorBundleOrientationCover.mk_eq_mk_iff] at h
-  exact h.symm
+    (s.twist L).fiberOrientation o x = s.fiberOrientation o x :=
+  OrthonormalFrameLift.fiberOrientation_twist s _ _ _ _ _ det_spinToSpecialOrthogonal_pos o x
 
 /-- **Twisting preserves the orientation**: the twist of `s` by `L` induces the orientation of `V`
 induced by `s`. -/
@@ -151,6 +139,31 @@ noncomputable abbrev twistTrivialEquiv : (s.twist (Bundle.Trivial X C₂)).Equiv
     (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
     (realCliffordSpinMulSign_comp_inl n)
 
+variable (L) in
+/-- **Twisting a Spin structure fixes it only by a trivial double cover**: the twist of a Spin
+structure `s` by a principal `ℤ/2`-bundle `L` is equivalent to `s` exactly when `L` is trivial,
+that is, has a global trivialization. This holds because the kernel of `Spin(n) → SO(n)` is
+exactly the central signs `{±1}`; it is the case `μ = realCliffordSpinMulSign n` of
+`TauCeti.OrthonormalFrameLift.nonempty_twist_equiv_self_iff`. -/
+theorem nonempty_twist_equiv_self_iff :
+    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization C₂ L) := by
+  have hι : (fun ε : C₂ ↦ realCliffordSpinMulSign n (1, ε)) =
+      (realCliffordSpinDoubleCoverZero n).inl :=
+    funext fun ε ↦ by rw [realCliffordSpinMulSign_apply, one_mul]
+  refine OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (realCliffordSpinMulSign n)
+    (continuous_realCliffordSpinMulSign n)
+    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
+    (realCliffordSpinMulSign_comp_inl n) (fun g hg ↦ ?_) ?_
+  · have hg' : g ∈ (realCliffordSpinDoubleCoverZero n).inl.range := by
+      rw [(realCliffordSpinDoubleCoverZero n).range_inl_eq_ker_rightHom,
+        realCliffordSpinDoubleCoverZero_rightHom]
+      exact OneMemClass.coe_eq_one.1 hg
+    obtain ⟨ε, rfl⟩ := hg'
+    exact ⟨ε, congrFun hι ε⟩
+  · rw [hι]
+    exact (continuous_of_discreteTopology.isClosedEmbedding
+      (realCliffordSpinDoubleCoverZero n).inl_injective).isEmbedding
+
 /-! ### Twisting twice -/
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F V] [VectorBundle ℝ F V] in
@@ -160,26 +173,6 @@ representatives. -/
 private noncomputable def untwist (x : X)
     (z : ((s.fiberProd C₂ L).fiberProd C₂ L).P x) : s.P x :=
   op ((realCliffordSpinDoubleCoverZero n).inl (division C₂ z.fst.snd z.snd)) • z.fst.fst
-
-/-- Multiplication by the central signs on the first factor lifts the double first projection
-along the vector action. -/
-private theorem comp_fst_comp_prodMap_eq :
-    (MonoidHom.comp ρS (MonoidHom.fst _ C₂)).comp
-        ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂)) =
-      (MonoidHom.comp ρS (MonoidHom.fst _ C₂)).comp (MonoidHom.fst _ C₂) :=
-  MonoidHom.ext fun g ↦ DFunLike.congr_fun
-    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) g.1
-
-/-- Multiplication by the central signs, applied twice, lifts the double first projection along
-the vector action. -/
-private theorem comp_comp_prodMap_eq :
-    MonoidHom.comp ρS ((realCliffordSpinMulSign n).comp
-        ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂))) =
-      (MonoidHom.comp ρS (MonoidHom.fst _ C₂)).comp (MonoidHom.fst _ C₂) :=
-  MonoidHom.ext fun g ↦
-    (DFunLike.congr_fun (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n)
-      ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂) g)).trans
-    (DFunLike.congr_fun (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) g.1)
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F V] [VectorBundle ℝ F V] in
 private theorem untwist_smul (x : X) (z : ((s.fiberProd C₂ L).fiberProd C₂ L).P x)
@@ -222,23 +215,10 @@ private theorem continuous_untwist :
 `l' = l • ε` (`TauCeti.SpinStructure.twistTwistEquiv_toEquiv_inl`). It holds because every sign
 squares to one. -/
 noncomputable def twistTwistEquiv : ((s.twist L).twist L).Equiv s :=
-  (((s.fiberProd C₂ L).extendFiberProdEquiv L (realCliffordSpinMulSign n)
-      (continuous_realCliffordSpinMulSign n)
-      (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc).symm.extend
-    (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc).trans <|
-  (((s.fiberProd C₂ L).fiberProd C₂ L).extendCompEquiv
-    (ρ' := MonoidHom.comp ρS (MonoidHom.fst _ C₂))
-    ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂))
-    ((continuous_realCliffordSpinMulSign n).prodMap continuous_id)
-    comp_fst_comp_prodMap_eq (fun k v ↦ hn k.1 v) (fun v ↦ (hc v).comp continuous_fst)
-    (realCliffordSpinMulSign n) (continuous_realCliffordSpinMulSign n)
-    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc).symm.trans <|
-  ((s.fiberProd C₂ L).fiberProd C₂ L).extendEquivOfEquivariant
-    ((realCliffordSpinMulSign n).comp ((realCliffordSpinMulSign n).prodMap (MonoidHom.id C₂)))
-    ((continuous_realCliffordSpinMulSign n).comp
-      ((continuous_realCliffordSpinMulSign n).prodMap continuous_id))
-    comp_comp_prodMap_eq hn hc s (untwist s) (untwist_smul s) (continuous_untwist s)
+  s.twistTwistEquivOfEquivariant (realCliffordSpinMulSign n)
+    (continuous_realCliffordSpinMulSign n)
+    (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc s (untwist s)
+    (untwist_smul s) (continuous_untwist s)
     (fun x _ ↦ s.toFrame_smul_of_map_eq_one (by simp) x _)
 
 /-- The untwisting equivalence `(s.twist L).twist L ≃ s` sends `[([(p, l), 1], l'), 1]` to
@@ -251,22 +231,8 @@ theorem twistTwistEquiv_toEquiv_inl (x : X) (p : s.P x) (l l' : L x) :
           (FiberProd.mk (Extend.inl (realCliffordSpinMulSign n)
             (continuous_realCliffordSpinMulSign n) (P := (s.fiberProd C₂ L).P)
             (FiberProd.mk p l)) l')) =
-      op ((realCliffordSpinDoubleCoverZero n).inl (division C₂ l l')) • p := by
-  -- `rw` and `simp` cannot see through the fibres of the iterated twist, so the values of the
-  -- three equivalences composed in `twistTwistEquiv` are computed one at a time and chained by
-  -- `TauCeti.OrthonormalFrameLift.Equiv.trans_toEquiv_apply_of_eq` and
-  -- `TauCeti.OrthonormalFrameLift.Equiv.symm_toEquiv_apply_of_eq`.
-  unfold twistTwistEquiv
-  apply Equiv.trans_toEquiv_apply_of_eq
-  · exact (Equiv.extend_toEquiv_inl _ _ _ _ _ _ x _).trans
-      (congrArg _ (Equiv.symm_toEquiv_apply_of_eq _
-        ((s.fiberProd C₂ L).extendFiberProdEquiv_toEquiv_inl L (realCliffordSpinMulSign n)
-          (continuous_realCliffordSpinMulSign n)
-          (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc x
-          (FiberProd.mk p l) l')))
-  apply Equiv.trans_toEquiv_apply_of_eq
-  · exact Equiv.symm_toEquiv_apply_of_eq _ (extendCompEquiv_toEquiv_inl ..)
-  · exact extendEquivOfEquivariant_toEquiv_inl ..
+      op ((realCliffordSpinDoubleCoverZero n).inl (division C₂ l l')) • p :=
+  twistTwistEquivOfEquivariant_toEquiv_inl ..
 
 end SpinStructure
 

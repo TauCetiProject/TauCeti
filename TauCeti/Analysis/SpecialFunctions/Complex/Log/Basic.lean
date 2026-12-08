@@ -21,15 +21,29 @@ by a perturbation `1 + u x` with `u → 0` shifts the argument by an amount tend
 sum of arguments eventually stays in `(-π, π]` and the principal logarithm splits locally as
 `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
 
+Where `log` is continuous within a set, it maps punctured neighbourhoods to punctured
+neighbourhoods. This supports identity theorems after lifting an accumulating set to logarithmic
+coordinates, including one-sided approaches to the branch cut.
+
 ## Main results
 
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
+* `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
+  the open upper half-plane or on the negative real axis.
+* `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
+  `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
 * `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
   `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
+* `Complex.exp_neg_natCast_mul_log_mul_pow`: `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0`, the
+  cancellation of `z ^ (-n)` against `z ^ n` written through the logarithm.
 * `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
+* `Complex.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
+  `Complex.log (t + z) - Complex.log t → 0` as the real variable `t → +∞`.
+* `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
+  `log` from punctured neighbourhoods to punctured neighbourhoods.
 -/
 
 public section
@@ -56,6 +70,13 @@ theorem log_div_of_re_pos {x y : ℂ} (hx : 0 < x.re) (hy : 0 < y.re) :
   exact (log_div_eq_sub_log_iff hx₀ hy₀).2 <|
     (arg_div_eq_sub_arg_iff hx₀ hy₀).1 (arg_div_of_re_pos hx hy)
 
+/-- The principal logarithm of `-z` is that of `z` minus `π I` exactly when the argument drops by
+`π`, that is, when `z` lies in the open upper half-plane or on the negative real axis. -/
+theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
+    log (-z) = log z - π * I ↔ 0 < z.im ∨ z.im = 0 ∧ z.re < 0 := by
+  rw [← arg_neg_eq_arg_sub_pi_iff, Complex.ext_iff]
+  simp [log_re, log_im]
+
 /-- Scalar reconstruction of `y : ℂ` relative to a nonzero base point `p₀ : ℂ`:
 `y = p₀ * (1 + (Complex.exp (-Complex.log p₀) * y - 1))`. -/
 theorem eq_mul_one_add_cexp_neg_log_mul_sub_one (p₀ : ℂ) (hp₀ : p₀ ≠ 0) (y : ℂ) :
@@ -63,6 +84,12 @@ theorem eq_mul_one_add_cexp_neg_log_mul_sub_one (p₀ : ℂ) (hp₀ : p₀ ≠ 0
   rw [exp_neg, exp_log hp₀]
   field_simp [hp₀]
   ring
+
+/-- `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0` and `n : ℕ`: `exp (-(n * log z))` is the
+inverse of `z ^ n`. -/
+theorem exp_neg_natCast_mul_log_mul_pow {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
+    exp (-(n * log z)) * z ^ n = 1 := by
+  rw [exp_neg, exp_natCast_mul, exp_log hz, inv_mul_cancel₀ (pow_ne_zero _ hz)]
 
 /-- Local branch law for the principal complex logarithm: when `p₀ ∈ Complex.slitPlane` and
 `u → 0` along `l`, eventually
@@ -89,4 +116,47 @@ theorem eventually_log_mul_one_add {α : Type*} {l : Filter α} (p₀ : ℂ)
   have hε2 : ε ≤ p₀.arg + π := min_le_right _ _
   exact ⟨by linarith, by linarith⟩
 
+/-- A fixed complex shift does not change the principal logarithm at `+∞`: for every `z : ℂ`,
+`log (t + z) - log t → 0` as the real variable `t → +∞`. -/
+theorem tendsto_log_ofReal_add_sub_log_ofReal (z : ℂ) :
+    Tendsto (fun t : ℝ ↦ log ((t : ℂ) + z) - log (t : ℂ)) atTop (𝓝 0) := by
+  have h₁ : Tendsto (fun t : ℝ ↦ 1 + z * (t : ℂ)⁻¹) atTop (𝓝 1) := by
+    simpa using (tendsto_inv_atTop_zero.ofReal.const_mul z).const_add 1
+  have h₂ : Tendsto (fun t : ℝ ↦ log (1 + z * (t : ℂ)⁻¹)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (continuousAt_clog one_mem_slitPlane).tendsto.comp h₁
+  refine h₂.congr' ?_
+  filter_upwards [eventually_gt_atTop 0, h₁.eventually_ne one_ne_zero] with t ht hne
+  -- factor out the positive real `t`, so that `log_ofReal_mul` splits the logarithm
+  have hfac : (t : ℂ) + z = t * (1 + z * (t : ℂ)⁻¹) := by
+    have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
+    field_simp
+  rw [hfac, log_ofReal_mul ht hne, ofReal_log ht.le]
+  ring
+
+open Set in
+/-- Where `log` is continuous within `S` at `z₀`, it maps `S ∖ {z₀}` near `z₀` to points near
+`log z₀` other than `log z₀`, since `exp ∘ log` is the identity on nonzero numbers. -/
+theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
+    (hS : ContinuousWithinAt log S z₀) : Tendsto log (𝓝[S ∩ {z₀}ᶜ] z₀) (𝓝[≠] (log z₀)) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨(hS.mono inter_subset_left).tendsto, ?_⟩
+  -- near `z₀` and off it, `z` avoids every given point, in particular `0` and `exp (log z₀)`
+  have hne (w : ℂ) : ∀ᶠ z in 𝓝[S ∩ {z₀}ᶜ] z₀, z ≠ w := by
+    rcases eq_or_ne w z₀ with rfl | hw
+    · exact eventually_nhdsWithin_of_forall fun z hz => mem_compl_singleton_iff.1 hz.2
+    · exact eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hw.symm)
+  filter_upwards [hne 0, hne (exp (log z₀))] with z hz0 hz
+  exact mem_compl_singleton_iff.2 fun hlog => hz (by rw [← hlog, exp_log hz0])
+
 end Complex
+
+namespace Real
+
+/-- For any real angle `θ`, the real part of `log (1 - exp (θ i))` is the logarithm of the
+chord length `|2 * sin (θ / 2)|`. The absolute value may be omitted by `Real.log_abs`.
+The identity includes the zero chord because `Real.log 0 = 0`. -/
+theorem re_log_one_sub_exp_ofReal_mul_I (θ : ℝ) :
+    (Complex.log (1 - Complex.exp (θ * Complex.I))).re = log (2 * sin (θ / 2)) := by
+  rw [Complex.log_re, norm_sub_rev, mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one,
+    Real.norm_eq_abs, log_abs]
+
+end Real

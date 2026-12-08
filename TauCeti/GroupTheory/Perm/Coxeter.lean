@@ -49,6 +49,8 @@ Iwahori–Hecke algebra is defined.
   descents are the reversed adjacent pairs of `σ` and of `σ⁻¹`.
 * `TauCeti.permCoxeterSystem_length_eq_card_inversion`: the Coxeter length is the number of
   inversions.
+* `TauCeti.card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length`: the pairs inverted by a
+  rearrangement `s ∘ σ` of a strictly sorted `s ∘ τ` number the Coxeter length of `τ⁻¹ * σ`.
 * `TauCeti.lengthPowHom_neg_one_permCoxeterSystem`: the length-parity character `w ↦ (-1) ^ ℓ(w)`
   is `Equiv.Perm.sign`.
 * `Equiv.Perm.permCoxeterSystem_length_decomposeFin'Symm`: inserting `i` at the first position
@@ -337,6 +339,18 @@ theorem permCoxeterSystem_length_eq_card_inversion (σ : Equiv.Perm (Fin n)) :
     rw [mul_transposition_mul_self] at hcard
     rw [hcard, ← ih _ hlen]
 
+/-- **Inversions of a rearrangement are a Coxeter length.** If `τ` sorts `s` strictly increasingly,
+the pairs `x < y` inverted by `s ∘ σ`, that is, with `s (σ y) < s (σ x)`, are the inversions of
+`τ⁻¹ * σ`, so their number is the Coxeter length of `τ⁻¹ * σ`. -/
+theorem card_filter_lt_and_comp_lt_eq_permCoxeterSystem_length {α : Type*} [LinearOrder α]
+    {s : Fin n → α} {τ : Equiv.Perm (Fin n)} (hτ : StrictMono (s ∘ τ)) (σ : Equiv.Perm (Fin n)) :
+    (Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2 ∧ s (σ p.2) < s (σ p.1)).card =
+      (permCoxeterSystem n).length (τ⁻¹ * σ) := by
+  rw [permCoxeterSystem_length_eq_card_inversion]
+  refine congrArg Finset.card (Finset.filter_congr fun p _ ↦ and_congr_right fun _ ↦ ?_)
+  rw [← hτ.lt_iff_lt]
+  simp
+
 /-- **The length-parity character of `TauCeti.permCoxeterSystem n` is `Equiv.Perm.sign`.** -/
 theorem lengthPowHom_neg_one_permCoxeterSystem (n : ℕ)
     (h : (-1 : ℤˣ) ^ 2 = 1 := by decide) :
@@ -345,6 +359,15 @@ theorem lengthPowHom_neg_one_permCoxeterSystem (n : ℕ)
     rw [CoxeterSystem.lengthPowHom_apply, (permCoxeterSystem n).length_simple, pow_one,
       permCoxeterSystem_simple, transposition_eq_swap,
       Equiv.Perm.sign_swap (strand_ne_strandSucc i)]
+
+/-- The parity of Coxeter length gives the sign of a permutation in any coefficient ring. -/
+theorem _root_.Equiv.Perm.neg_one_pow_length_permCoxeterSystem {R : Type*} [Ring R]
+    (w : Equiv.Perm (Fin n)) :
+    (-1 : R) ^ (permCoxeterSystem n).length w = ((Equiv.Perm.sign w : ℤ) : R) := by
+  have h := DFunLike.congr_fun (lengthPowHom_neg_one_permCoxeterSystem n) w
+  simpa only [CoxeterSystem.lengthPowHom_apply, Units.val_pow_eq_pow_val, Units.val_neg,
+    Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one] using
+    congrArg (fun u : ℤˣ ↦ ((u : ℤ) : R)) h
 
 /-! ### Coxeter elements -/
 

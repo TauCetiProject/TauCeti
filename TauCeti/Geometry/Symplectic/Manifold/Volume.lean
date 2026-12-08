@@ -138,7 +138,7 @@ theorem IsNondegenerate.volumeForm_apply_reindex (h : σ.IsNondegenerate) {x : M
   have hval := ContinuousAlternatingMap.wedgePow_apply_finProdFinEquiv (σ.val x) (m := n) b
     (fun i j ↦ by rw [hσ, hb.apply_fst_fst])
     (fun i j ↦ by rw [hσ, hb.apply_fst_snd])
-  rw [volumeForm_apply, ContinuousAlternatingMap.smul_apply, Basis.coe_reindex_finProdFinEquiv,
+  rw [volumeForm_apply, _root_.smul_apply, Basis.coe_reindex_finProdFinEquiv,
     hval, smul_eq_mul, inv_mul_cancel₀ (by positivity)]
 
 /-- **The volume criterion for nondegenerate two-forms.** On a manifold modelled on a space of
@@ -167,6 +167,13 @@ def IsNondegenerate.volumeOrientation [FiniteDimensional ℝ E] (h : σ.IsNondeg
     (hn : finrank ℝ E = 2 * n) : Manifold.Orientation I M (Fin (2 * n)) :=
   Manifold.Orientation.ofTopForm hn (σ.volumeForm n).val
     ((σ.volumeForm n).isSmoothForm.of_le bot_le) (h.volumeForm_apply_ne_zero hn)
+
+/-- The symplectic orientation is the orientation determined by the symplectic volume form. -/
+theorem IsNondegenerate.volumeOrientation_eq_ofTopForm [FiniteDimensional ℝ E]
+    (h : σ.IsNondegenerate) (hn : finrank ℝ E = 2 * n) :
+    h.volumeOrientation hn = Manifold.Orientation.ofTopForm hn (σ.volumeForm n).val
+      ((σ.volumeForm n).isSmoothForm.of_le bot_le) (h.volumeForm_apply_ne_zero hn) :=
+  (rfl)
 
 /-- A tangent basis is positive for the symplectic orientation exactly when the symplectic volume
 form is positive on it. -/

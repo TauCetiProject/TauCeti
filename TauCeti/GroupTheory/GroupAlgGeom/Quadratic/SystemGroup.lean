@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.QuotientGroup.Basic
 public import TauCeti.GroupTheory.GroupAlgGeom.CoefficientFree
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic
 public import TauCeti.GroupTheory.SurfaceGroup.LowGenus
 import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Surface
 import TauCeti.Logic.Equiv.Set

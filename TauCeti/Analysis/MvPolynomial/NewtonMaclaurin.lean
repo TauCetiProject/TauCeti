@@ -97,6 +97,13 @@ after `simp` has rewritten `Fintype.card (Fin n)` to `n`. -/
 theorem normalizedEsymm_card_fin {n : ℕ} (μ : Fin n → ℝ) : normalizedEsymm n μ = ∏ i, μ i := by
   simpa using normalizedEsymm_card μ
 
+/-- `S_k(1, …, 1) = 1` for `k ≤ n`, where `n` is the cardinality of `ι`. -/
+@[simp]
+theorem normalizedEsymm_one_right {k : ℕ} (hk : k ≤ Fintype.card ι) :
+    normalizedEsymm k (1 : ι → ℝ) = 1 := by
+  rw [normalizedEsymm, div_eq_one_iff_eq (by exact_mod_cast (Nat.choose_pos hk).ne')]
+  simp [esymm, card_powersetCard]
+
 private theorem normalizedEsymm_eq_esymm_div_choose (k : ℕ) (μ : ι → ℝ) :
     normalizedEsymm k μ =
       (univ.val.map μ).esymm k / (Multiset.card (univ.val.map μ)).choose k := by
@@ -211,6 +218,11 @@ theorem isOpen_hessianCone (n k : ℕ) : IsOpen (hessianCone n k) := by
 theorem hessianCone_subset_hessianCone {n k j : ℕ} (hjk : j ≤ k) :
     hessianCone n k ⊆ hessianCone n j := fun _ hμ ↦ mem_hessianCone.2 fun i hi ↦
   mem_hessianCone.1 hμ i (mem_Icc.2 ⟨(mem_Icc.1 hi).1, (mem_Icc.1 hi).2.trans hjk⟩)
+
+/-- `Γ_{max(k, p)}` is the intersection of `Γ_k` and `Γ_p`. -/
+theorem hessianCone_max_eq_inter (n k p : ℕ) :
+    hessianCone n (max k p) = hessianCone n k ∩ hessianCone n p :=
+  Antitone.map_sup (fun _ _ h ↦ hessianCone_subset_hessianCone h) k p
 
 /-- `Γ_1` is the half-space `σ_1 = λ_1 + ⋯ + λ_n > 0`. -/
 theorem hessianCone_one (n : ℕ) : hessianCone n 1 = {μ : Fin n → ℝ | 0 < ∑ i, μ i} := by

@@ -10,17 +10,22 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 /-!
 # Elementary nonvanishing in the rational function field
 
-This file records that `X - a` and the radicands `c X ^ a (X - 1) ^ b` with `c ≠ 0` are nonzero
-elements of `k(X)`, independently of the place theory of `k(X)`, and that a linear polynomial
-`c X + d` in `k(X)` over an integral domain vanishes exactly when both coefficients do.
+This file records, for an integral domain `K`, that `X - a` and the radicands
+`c X ^ a (X - 1) ^ b` with `c ≠ 0` are nonzero elements of `K(X)`, independently of the place
+theory of `K(X)`, and that a linear polynomial `c X + d` in `K(X)` vanishes exactly when both
+coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(X)`.
 
 ## Main results
 
-* `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `k(X)`.
+* `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
-  nonzero in `k(X)` for `c ≠ 0`.
-* `RatFunc.C_mul_X_add_C_ne_zero` and `RatFunc.C_mul_X_add_C_eq_zero_iff`: `c X + d` is nonzero in
-  `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
+  nonzero in `K(X)` for `c ≠ 0`.
+* `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`.
+* `TauCeti.RatFunc.C_mul_X_add_C_ne_zero` and `TauCeti.RatFunc.C_mul_X_add_C_eq_zero_iff`:
+  `c X + d` is nonzero in `K(X)` when `c` or `d` is, and it vanishes exactly when `c = d = 0`.
+* `TauCeti.RatFunc.X_sub_C_eq_C_neg_mul_one_sub_X_div_C` and
+  `TauCeti.RatFunc.one_sub_X_div_C_ne_zero`: `X - u = -u (1 - X/u)` for a unit `u` of `K`, and
+  `1 - X/u` is nonzero for every `u : K`.
 -/
 
 public section
@@ -29,43 +34,55 @@ namespace TauCeti.RatFunc
 
 open _root_.RatFunc
 
-variable {k : Type*} [Field k]
-
-/-- `X - a` is a nonzero element of `k(X)`. -/
-theorem X_sub_C_ne_zero (a : k) : (X - C a : RatFunc k) ≠ 0 := by
-  rw [← algebraMap_X, ← algebraMap_C, ← map_sub, Ne,
-    map_eq_zero_iff _ (IsFractionRing.injective (Polynomial k) (RatFunc k))]
-  exact Polynomial.X_sub_C_ne_zero a
-
-/-- `c X ^ a (X - 1) ^ b` is a nonzero element of `k(X)` for `c ≠ 0`. -/
-theorem algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero {c : k} (hc : c ≠ 0)
-    (a b : ℤ) : algebraMap k (RatFunc k) c * X ^ a * (X - 1) ^ b ≠ 0 :=
-  mul_ne_zero (mul_ne_zero ((map_ne_zero _).mpr hc) (zpow_ne_zero a X_ne_zero))
-    (zpow_ne_zero b (by simpa using X_sub_C_ne_zero (1 : k)))
-
-end TauCeti.RatFunc
-
-namespace RatFunc
-
 variable {K : Type*} [CommRing K] [IsDomain K]
 
-/-- A nonzero linear polynomial in `X`, read in `k(X)`, is nonzero. -/
-theorem C_mul_X_add_C_ne_zero {c d : K} (hcd : c ≠ 0 ∨ d ≠ 0) : C c * X + C d ≠ 0 := by
-  have hmap : C c * X + C d =
-      algebraMap (Polynomial K) (RatFunc K) (Polynomial.C c * Polynomial.X + Polynomial.C d) := by
-    rw [map_add, map_mul, algebraMap_C, algebraMap_C, algebraMap_X]
-  rw [hmap, Ne, map_eq_zero_iff _ (algebraMap_injective K)]
-  intro h0
-  have h1 : c = 0 := by simpa using congrArg (fun p : Polynomial K ↦ p.coeff 1) h0
-  have h0' : d = 0 := by simpa using congrArg (fun p : Polynomial K ↦ p.coeff 0) h0
-  rcases hcd with h | h
-  · exact h h1
-  · exact h h0'
+/-- `X - a` is a nonzero element of `K(X)`. -/
+theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
+  simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
 
-/-- A linear polynomial in `X`, read in `k(X)`, vanishes exactly when both coefficients do. -/
+/-- `c X ^ a (X - 1) ^ b` is a nonzero element of `K(X)` for `c ≠ 0`. -/
+theorem algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero {c : K} (hc : c ≠ 0)
+    (a b : ℤ) : algebraMap K (RatFunc K) c * X ^ a * (X - 1) ^ b ≠ 0 := by
+  have hX : (X : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (0 : K)
+  have hX1 : (X - 1 : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (1 : K)
+  have hc' : algebraMap K (RatFunc K) c ≠ 0 := by simpa using C_injective.ne hc
+  exact mul_ne_zero (mul_ne_zero hc' (zpow_ne_zero a hX)) (zpow_ne_zero b hX1)
+
+/-- A linear polynomial in `X`, read in `K(X)`, vanishes exactly when both coefficients do. -/
 theorem C_mul_X_add_C_eq_zero_iff {c d : K} : C c * X + C d = 0 ↔ c = 0 ∧ d = 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨hc, hd⟩ ↦ by simp [hc, hd]⟩
-  by_contra hne
-  exact C_mul_X_add_C_ne_zero (not_and_or.mp hne) h
+  rw [← algebraMap_C, ← algebraMap_C, ← algebraMap_X, ← map_mul, ← map_add,
+    map_eq_zero_iff _ (algebraMap_injective K)]
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hc, hd⟩ ↦ by simp [hc, hd]⟩
+  · simpa using congrArg (fun p : Polynomial K ↦ p.coeff 1) h
+  · simpa using congrArg (fun p : Polynomial K ↦ p.coeff 0) h
 
-end RatFunc
+/-- A nonzero linear polynomial in `X`, read in `K(X)`, is nonzero. -/
+theorem C_mul_X_add_C_ne_zero {c d : K} (hcd : c ≠ 0 ∨ d ≠ 0) : C c * X + C d ≠ 0 := by
+  rwa [Ne, C_mul_X_add_C_eq_zero_iff, not_and_or]
+
+/-- A nonzero polynomial `p`, as a unit of `K(X)`. -/
+noncomputable def polyUnit (p : Polynomial K) (hp : p ≠ 0) : (RatFunc K)ˣ :=
+  Units.mk0 (algebraMap (Polynomial K) (RatFunc K) p) (algebraMap_ne_zero hp)
+
+@[simp]
+theorem coe_polyUnit (p : Polynomial K) (hp : p ≠ 0) :
+    (polyUnit p hp : RatFunc K) = algebraMap (Polynomial K) (RatFunc K) p :=
+  Units.val_mk0 _
+
+/-- The function `X - u` is the constant `-u` times `1 - X/u`. -/
+theorem X_sub_C_eq_C_neg_mul_one_sub_X_div_C (u : Kˣ) :
+    (X - C (u : K) : RatFunc K) = C (-(u : K)) * (1 - X / C (u : K)) := by
+  have hu : C (u : K) ≠ 0 := C_injective.ne_iff' (map_zero _) |>.mpr u.ne_zero
+  rw [map_neg]
+  field_simp
+  ring
+
+/-- The function `1 - X/u` is nonzero. -/
+theorem one_sub_X_div_C_ne_zero (u : K) : (1 - X / C u : RatFunc K) ≠ 0 := by
+  intro h
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp at h
+  · rw [sub_eq_zero, eq_comm, div_eq_one_iff_eq (C_injective.ne_iff' (map_zero _) |>.mpr hu)] at h
+    exact X_sub_C_ne_zero u (sub_eq_zero.mpr h)
+
+end TauCeti.RatFunc

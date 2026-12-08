@@ -14,9 +14,11 @@ import TauCeti.Topology.PartitionOfUnity.Basic
 /-!
 # Regularity and partitions of unity for density integration
 
-Provides bundle-continuity lemmas for `RoughDensity.inChartAt`, integrability under continuous
-scalar multiplication (`IntegrableDensity.fun_smul`) and for continuous or `C^n` sections of
-`TauCeti.DensityBundle` (`RoughDensity.integrableDensity_of_continuous_section`,
+Provides bundle-continuity lemmas for `RoughDensity.inChartAt`, the change of the preferred frame
+of the density line between two charts (`DensityBundle.trivializationAt_apply_eq_abs_det_mul`),
+integrability under continuous scalar multiplication (`IntegrableDensity.fun_smul`) and for
+continuous or `C^n` sections of `TauCeti.DensityBundle`
+(`RoughDensity.integrableDensity_of_continuous_section`,
 `RoughDensity.integrableDensity_of_contMDiff_section`), and partition-of-unity decompositions
 (`integralDensity_eq_finsum_partitionOfUnity`).
 -/
@@ -88,6 +90,26 @@ theorem continuousOn_inChartAt_of_continuousOn_section [FiniteDimensional ℝ E]
   exact hmul.congr fun y _ ↦ RoughDensity.inChartAt_basis_change μ (finBasis ℝ E) b α y
 
 end RoughDensity
+
+/-- **The density frames of two charts differ by the Jacobian of the transition.** At a point `x`
+of the chart domains at `α` and `β`, the coordinates of a density `d` in the preferred frames of
+the density line at `α` and at `β` differ by the absolute determinant of the derivative of the
+chart transition `ext_β ∘ ext_α⁻¹`. -/
+theorem DensityBundle.trivializationAt_apply_eq_abs_det_mul [FiniteDimensional ℝ E]
+    [IsManifold I 1 M] {α β x : M} (hα : x ∈ (extChartAt I α).source)
+    (hβ : x ∈ (extChartAt I β).source) (d : DensityBundle I M x) :
+    (trivializationAt ℝ (DensityBundle I M) α ⟨x, d⟩).2 =
+      |(fderivWithin ℝ (extChartAt I β ∘ (extChartAt I α).symm) (range I)
+        (extChartAt I α x)).det| *
+        (trivializationAt ℝ (DensityBundle I M) β ⟨x, d⟩).2 := by
+  classical
+  -- The chart coefficients of a density section only see its value at the point.
+  let μ : (y : M) → DensityBundle I M y := Pi.single x d
+  have h := RoughDensity.inChartAt_changeChart (I := I) μ (finBasis ℝ E) hα hβ
+  rw [RoughDensity.inChartAt_finBasis_eq_trivializationAt μ α ((extChartAt I α).map_source hα),
+    RoughDensity.inChartAt_finBasis_eq_trivializationAt μ β ((extChartAt I β).map_source hβ),
+    (extChartAt I α).left_inv hα, (extChartAt I β).left_inv hβ] at h
+  simpa [μ] using h
 
 end BundleContinuity
 

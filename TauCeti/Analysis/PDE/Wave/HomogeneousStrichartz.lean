@@ -24,8 +24,9 @@ wave-admissible, `2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 < q < ∞`, and 
 **Strichartz estimates on the whole time line** with data in homogeneous Besov spaces, written
 through the blocks of the data:
 
-* `‖W₊(t) f‖_{L^q_t L^r_x} ≤ C ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂` in weak form, that is tested against
-  `G ∈ L^{q'}_t L^{r'}_x`, and the same estimate for the backward propagator `W₋(t) = W₊(-t)`;
+* `‖W₊(t) f‖_{L^q_t L^r_x} ≤ C ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂`, in mixed norm and in weak form, that is tested
+  against `G ∈ L^{q'}_t L^{r'}_x`, and the same estimates for the backward propagator
+  `W₋(t) = W₊(-t)`;
 * `‖cos(tD) f + D⁻¹ sin(tD) g‖_{L^q_t L^r_x} ≤ C (∑ⱼ 2^{jγ} ‖Pⱼ f‖₂ + ∑ⱼ 2^{j(γ - 1)} ‖Pⱼ g‖₂)`
   for the solution of the free wave equation `∂ₜ²u = Δu` with data `u(0) = f` and `∂ₜu(0) = g`,
   together with the estimates for `cos(tD)` and `D⁻¹ sin(tD)` separately. Every strong solution
@@ -45,7 +46,7 @@ covered.
 
 ## The argument
 
-For the half-wave propagator, the frequency-localized dual estimate
+For the half-wave propagator in weak form, the frequency-localized dual estimate
 (`ContDiffBump.exists_enorm_integral_halfWavePropagator_neg_littlewoodPaley_le`) bounds the blocks
 of `g = ∫ W₊(-t) G(t) dt`: since the blocks commute with the propagator,
 `Pₖ g = ∫ W₊(-t) Pₖ G(t) dt`, and `‖Pₖ g‖₂ ≤ C 2^{kγ} ‖G‖_{L^{q'}_t L^{r'}_x}` uniformly in `k`.
@@ -53,11 +54,13 @@ That is, `g ∈ \dot B^{-γ}_{2,∞}`. The pairing `∫ ⟪W₊(t) f, G(t)⟫ dt
 then bounded by the duality of the dyadic `ℓ¹` and `ℓ^∞` norms
 (`ContDiffBump.exists_enorm_inner_le_mul_tsum`).
 
-For `cos(tD)` and `D⁻¹ sin(tD)`, the frequency-localized mixed-norm estimates
-(`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le` and
+For the mixed-norm forms, the frequency-localized mixed-norm estimates for `W₊(t)`, `cos(tD)` and
+`D⁻¹ sin(tD)` (`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le`,
+`ContDiffBump.exists_eLpNorm_eLpNorm_waveCosPropagator_littlewoodPaley_le` and
 `ContDiffBump.exists_eLpNorm_eLpNorm_waveSinPropagator_littlewoodPaley_le`) are summed over the
-blocks by `ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`, and so are the estimates at the
-pairs `(∞, r)` for all three propagators. The duality argument does not apply
+blocks by Minkowski's inequality, `ContDiffBump.exists_eLpNorm_eLpNorm_le_mul_tsum`, and so are
+the estimates at the pairs `(∞, r)` for all three propagators. The estimate for `W₋(t)` follows by
+reversing time. The duality argument does not apply
 to `D⁻¹ sin(tD)` directly: its norm grows like `|t|`, so `∫ D⁻¹ sin(tD) G(t) dt` need not exist for
 integrable `G`. Strong solutions are identified with `cos(tD) u(0) + D⁻¹ sin(tD) ∂ₜu(0)` by
 Duhamel's formula
@@ -65,6 +68,9 @@ Duhamel's formula
 
 ## Main declarations
 
+* `ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum` and
+  `ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_neg_le_tsum`: the Strichartz estimates
+  for `W₊(t)` and `W₋(t)` with data in `\dot B^γ_{2,1}`, in mixed norm.
 * `ContDiffBump.exists_enorm_integral_inner_halfWavePropagator_le_tsum`: the Strichartz estimate
   for `W₊(t)` with data in `\dot B^γ_{2,1}`, in weak form.
 * `ContDiffBump.exists_enorm_integral_inner_halfWavePropagator_neg_le_tsum`: the same estimate for
@@ -207,6 +213,48 @@ private theorem exists_eLpNorm_eLpNorm_le_tsum_of_littlewoodPaley_le (hq : 2 < q
   exact φ.exists_eLpNorm_eLpNorm_le_tsum_of_littlewoodPaley_le_of_one_le
     (by exact_mod_cast one_le_two.trans hq.le) (one_le_two.trans hr2) σ T
     (fun x ↦ (hT x).aestronglyMeasurable) hloc
+
+/-- **The Strichartz estimate for the half-wave propagator with data in `\dot B^γ_{2,1}`.** Let `E`
+be nontrivial of dimension `n`, let `ψⱼ` be the Littlewood–Paley cutoffs built from `φ`, and let
+`Pⱼ` be the `L²` Fourier multiplier with symbol `ψⱼ`. Let `(q, r)` be wave-admissible,
+`2 / q + (n - 1) / r ≤ (n - 1) / 2`, with `2 < q < ∞`, the exponent `r = ∞` included, and let
+`γ = n / 2 - n / r - 1 / q`. There is `C` such that for every `f ∈ L²(E)`,
+
+`‖W₊(t) f‖_{L^q_t L^r_x} ≤ C ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂`. -/
+theorem exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum (hq : 2 < q)
+    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ f : Lp ℂ 2 (volume : Measure E),
+        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ t f) r volume) q volume ≤
+          C * ∑' j : ℤ, ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) *
+              ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ :=
+  φ.exists_eLpNorm_eLpNorm_le_tsum_of_littlewoodPaley_le hq hqr _ _
+    (continuous_phasePropagator_apply _) <|
+      φ.exists_eLpNorm_eLpNorm_halfWavePropagator_littlewoodPaley_le hq
+        (NNReal.HolderConjugate.conjExponent (one_lt_two.trans hq)).symm hqr
+
+/-- **The Strichartz estimate for the backward half-wave propagator with data in
+`\dot B^γ_{2,1}`.** Under the hypotheses of
+`ContDiffBump.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum`, for `W₋(t) = W₊(-t)` there is `C`
+such that for every `f ∈ L²(E)`,
+
+`‖W₊(-t) f‖_{L^q_t L^r_x} ≤ C ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂`. -/
+theorem exists_eLpNorm_eLpNorm_halfWavePropagator_neg_le_tsum (hq : 2 < q)
+    (hqr : 2 / (q : ℝ) + ((Module.finrank ℝ E : ℝ) - 1) * (r⁻¹).toReal ≤
+      ((Module.finrank ℝ E : ℝ) - 1) / 2) :
+    ∃ C : ℝ≥0, ∀ m : ℤ → Lp ℂ ∞ (volume : Measure E),
+      (∀ j, m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) →
+      ∀ f : Lp ℂ 2 (volume : Measure E),
+        eLpNorm (fun t ↦ eLpNorm (halfWavePropagator ℂ (-t) f) r volume) q volume ≤
+          C * ∑' j : ℤ, ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ E : ℝ) / 2 -
+            Module.finrank ℝ E * (r⁻¹).toReal - (q : ℝ)⁻¹)) *
+              ‖Lp.fourierMultiplierCLM ℂ (m j) f‖ₑ := by
+  obtain ⟨C, hC⟩ := φ.exists_eLpNorm_eLpNorm_halfWavePropagator_le_tsum hq hqr
+  exact ⟨C, fun m hm f ↦ ((continuous_phasePropagator_apply _ f).aestronglyMeasurable
+    |>.eLpNorm_eLpNorm_comp_neg).trans_le (hC m hm f)⟩
 
 /-- **The Strichartz estimate for `cos(tD)` with data in `\dot B^γ_{2,1}`.** Let `E` be nontrivial
 of dimension `n`, let `ψⱼ` be the Littlewood–Paley cutoffs built from `φ`, and let `Pⱼ` be the `L²`

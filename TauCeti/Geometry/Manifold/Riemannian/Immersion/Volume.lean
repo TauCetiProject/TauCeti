@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
@@ -205,7 +206,8 @@ theorem immersionVolume_comp_diffeomorph {k : ℕ}
     (o : Manifold.Orientation I' N (Fin k)) (Φ : N' ≃ₘ^∞⟮I'', I'⟯ N)
     (o' : Manifold.Orientation I'' N' (Fin k)) :
     immersionVolume g (f ∘ Φ) (hf.comp Φ.contMDiff)
-        (fun x ↦ (Φ.mfderiv_comp_diffeomorph_injective_iff (by simp)).2 (hinj (Φ x))) o' =
+        (fun x ↦ ((Φ.isLocalDiffeomorph x).injective_mfderiv_comp_iff (by simp)).2 (hinj (Φ x)))
+          o' =
       immersionVolume g f hf hinj o := by
   let oΦ : Manifold.Orientation I'' N' (Fin k) :=
     o.pullback (Φ.contMDiff.of_le (by simp)) (fun x ↦ Φ.isInvertible_mfderiv (by simp)) o'.card_eq
@@ -215,7 +217,7 @@ theorem immersionVolume_comp_diffeomorph {k : ℕ}
   rw [immersionVolume_congr_orientation g (f ∘ Φ) _ _ o' oΦ]
   set gN := g.pullback f hf hinj
   set gN' := g.pullback (f ∘ Φ) (hf.comp Φ.contMDiff)
-    (fun x ↦ (Φ.mfderiv_comp_diffeomorph_injective_iff (by simp)).2 (hinj (Φ x)))
+    (fun x ↦ ((Φ.isLocalDiffeomorph x).injective_mfderiv_comp_iff (by simp)).2 (hinj (Φ x)))
   let : RiemannianBundle (fun x : N ↦ TangentSpace I' x) := ⟨gN.toRiemannianMetric⟩
   let : RiemannianBundle (fun x : N' ↦ TangentSpace I'' x) := ⟨gN'.toRiemannianMetric⟩
   have hvol : mpullback I'' I' Φ (riemannianVolumeForm o) = riemannianVolumeForm oΦ :=

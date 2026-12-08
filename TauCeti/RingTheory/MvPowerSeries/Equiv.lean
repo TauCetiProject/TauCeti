@@ -31,8 +31,10 @@ identification of restricted series in two families of variables with iterated r
 ## Main results
 
 * `PowerSeries.coeff_toMvPowerSeries`: the coefficients of `w.toMvPowerSeries i`.
+* `PowerSeries.constantCoeff_toMvPowerSeries`: its constant coefficient.
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
+* `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
 * `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
   `MvPowerSeries.optionEquivLeft`.
 * `MvPowerSeries.sumAlgEquiv`: the algebra isomorphism
@@ -111,11 +113,26 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
     exact absurd (by simp [l₀, Finset.mem_finsuppAntidiag, Finsupp.univ_sum_single]) h
 
 omit [DecidableEq σ] in
+/-- A one-variable power series viewed in the single variable `i` keeps its constant
+coefficient. -/
+@[simp]
+theorem constantCoeff_toMvPowerSeries (i : σ) (w : PowerSeries R) :
+    MvPowerSeries.constantCoeff (w.toMvPowerSeries i) = constantCoeff w :=
+  MvPowerSeries.constantCoeff_rename _ w
+
+omit [DecidableEq σ] in
 /-- Base change commutes with viewing a one-variable series in a single variable `i`. -/
 @[simp]
 theorem map_toMvPowerSeries {S : Type*} [CommSemiring S] (φ : R →+* S) (i : σ) (w : PowerSeries R) :
     MvPowerSeries.map φ (w.toMvPowerSeries i) = (PowerSeries.map φ w).toMvPowerSeries i := by
   simp only [toMvPowerSeries_apply, PowerSeries.map, ← MvPowerSeries.rename_map]
+
+omit [DecidableEq σ] in
+/-- Viewing a one-variable power series in the only variable of `Unit` does nothing. -/
+@[simp]
+theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries i = w := by
+  rw [toMvPowerSeries_apply, Subsingleton.elim (fun _ ↦ i) id, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
 
 end PowerSeries
 
@@ -174,11 +191,9 @@ noncomputable def sumAlgEquiv :
   map_add' f g := by
     ext a b
     simp [coeff_coeff_sumEquiv]
-  commutes' r := by
-    classical
+  map_smul' r f := by
     ext a b
-    simp [coeff_coeff_sumEquiv, algebraMap_apply, coeff_C, apply_ite (coeff b), Finsupp.ext_iff,
-      Sum.forall, ite_and]
+    simp [coeff_coeff_sumEquiv]
 
 /-- The coefficients of `sumAlgEquiv`: the coefficient of `yᵇ` in the coefficient of `xᵃ` of the
 image of `f` is the coefficient of `xᵃ yᵇ` in `f`. -/

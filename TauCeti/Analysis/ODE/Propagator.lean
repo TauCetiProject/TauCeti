@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Order.Interval.Set.ProjIcc
 
 /-!
 # The propagator of a linear equation with an integrable coefficient
@@ -37,6 +38,7 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
 * `TauCeti.propagator_eq_one_add_integral`: the integral equation.
 * `TauCeti.propagator_apply_eq_add_integral`, `TauCeti.eq_propagator_apply`: `t ↦ N_P(t, s) y`
   solves `x t = y + ∫ r in s..t, P r (x r)`, and every continuous solution is of this form.
+  `TauCeti.eq_propagator_apply_of_hasDerivAt` is the same for differentiable solutions.
 * `TauCeti.propagator_self`, `TauCeti.propagator_comp_propagator`: `N_P(t, t) = 1` and the cocycle
   identity `N_P(t, r) N_P(r, s) = N_P(t, s)`, so that `N_P(t, s)` is invertible with inverse
   `N_P(s, t)` (`TauCeti.isUnit_propagator`, `TauCeti.ringInverse_propagator`).
@@ -45,10 +47,12 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
 * `TauCeti.norm_propagator_le_of_norm_le`: a domination `‖P r‖ ≤ m r` between `s` and `t` gives
   `‖N_P(t, s)‖ ≤ exp |∫ r in s..t, m r|`.
 * `TauCeti.continuousOn_propagator`: `(t, s) ↦ N_P(t, s)` is continuous on `[a, b]²` in the
-  operator norm.
+  operator norm, and on `ℝ × ℝ` for a locally integrable `P`
+  (`MeasureTheory.LocallyIntegrable.continuous_propagator`).
 * `TauCeti.absolutelyContinuousOnInterval_propagator_left`,
   `TauCeti.ae_hasDerivAt_propagator_left`: `t ↦ N_P(t, s)` is absolutely continuous, with
   derivative `P(t) N_P(t, s)` at almost every `t`.
+* `TauCeti.hasDerivAt_propagator_left`: for continuous `P`, this derivative exists at every `t`.
 * `TauCeti.absolutelyContinuousOnInterval_propagator_right`,
   `TauCeti.ae_hasDerivAt_propagator_right`: `s ↦ N_P(t, s)` is absolutely continuous, with
   derivative `-N_P(t, s) P(s)` at almost every `s`.
@@ -63,8 +67,15 @@ so that `N_P(t, s) y` is the value at `t` of the Carathéodory solution of `x' =
   propagators on `[a, b]²`.
 * `TauCeti.propagator_const`, `TauCeti.propagator_zero`: for a constant coefficient `A`,
   `N_P(t, s) = exp ((t - s) • A)`; for `P = 0`, `N_P(t, s) = 1`.
-* `TauCeti.propagator_const_eq_cosh_add_sinh`: for a constant coefficient `A` with `A² = a²`,
-  `a ≠ 0` real, `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A`.
+* `ContinuousOn.propagator_ofReal_smul_one`: for a real function `a` continuous between `s` and
+  `t`, the propagator of the scalar coefficient `a r • 1` is
+  `N_P(t, s) = exp (∫ r in s..t, a r) • 1`.
+* `TauCeti.propagator_const_eq_smul_one_add_smul`: for a constant coefficient `A` with `A² = μ`
+  scalar, `N_P(t, s) = f(t - s) + g(t - s) A` whenever `f' = μ g`, `g' = f`, `f 0 = 1`, `g 0 = 0`.
+  Hence `TauCeti.propagator_const_eq_cosh_add_sinh`: for `A² = a²` with `a ≠ 0` real,
+  `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A`; and
+  `TauCeti.propagator_const_eq_one_add_of_mul_self_eq_zero`: for `A² = 0`,
+  `N_P(t, s) = 1 + (t - s) A`.
 * `TauCeti.propagator_mul_mul`: for mutually inverse operators `C` and `C'`, the propagator of
   the conjugated coefficient `u ↦ C * P u * C'` is `C * N_P(t, s) * C'`.
 
@@ -341,6 +352,20 @@ theorem continuousOn_propagator (hP : IntegrableOn P (Icc a b)) :
     ((continuousOn_propagator_right hP ha).comp continuousOn_snd
       (fun q (hq : q ∈ Icc a b ×ˢ Icc a b) ↦ hq.2) p hp)
 
+/-- **Joint continuity for a locally integrable coefficient.** If `P` is locally integrable,
+`(t, s) ↦ N_P(t, s)` is continuous on `ℝ × ℝ` in the operator norm. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.continuous_propagator
+    (hP : LocallyIntegrable P) :
+    Continuous fun p : ℝ × ℝ ↦ propagator P p.1 p.2 := by
+  refine continuous_iff_continuousAt.2 fun p ↦ ?_
+  -- Work on a square `[a, b]²` that is a neighbourhood of `p`.
+  have hmem (u : ℝ) (hu₁ : min p.1 p.2 ≤ u) (hu₂ : u ≤ max p.1 p.2) :
+      Icc (min p.1 p.2 - 1) (max p.1 p.2 + 1) ∈ nhds u :=
+    Icc_mem_nhds (by linarith) (by linarith)
+  exact (continuousOn_propagator (hP.integrableOn_isCompact isCompact_Icc)).continuousAt
+    (prod_mem_nhds (hmem _ (min_le_left _ _) (le_max_left _ _))
+      (hmem _ (min_le_right _ _) (le_max_right _ _)))
+
 /-- **Differentiable solutions.** If `P` is integrable on `[a, b]`, `X s = 1` and `X` has
 derivative `P r ∘L X r` at every `r ∈ [a, b]`, then `N_P(t, s) = X t` for `s, t ∈ [a, b]`. -/
 theorem propagator_eq_of_hasDerivAt (hP : IntegrableOn P (Icc a b)) (hs : s ∈ Icc a b)
@@ -350,6 +375,18 @@ theorem propagator_eq_of_hasDerivAt (hP : IntegrableOn P (Icc a b)) (hs : s ∈ 
   refine propagator_eq_of_forall_mem_Icc hP hs ht hc fun r hr ↦ ?_
   rw [integral_eq_sub_of_hasDerivAt (fun u hu ↦ hX u (uIcc_subset_Icc hs hr hu))
     (hP.intervalIntegrable_clm_comp hc hs hr), hXs, add_sub_cancel]
+
+/-- **Differentiable solutions are given by the propagator.** If `P` is integrable on `[a, b]` and
+`x` has derivative `P r (x r)` at every `r ∈ [a, b]`, then `x t = N_P(t, s) (x s)` for
+`s, t ∈ [a, b]`. -/
+theorem eq_propagator_apply_of_hasDerivAt (hP : IntegrableOn P (Icc a b)) (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) {x : ℝ → E} (hx : ∀ r ∈ Icc a b, HasDerivAt x (P r (x r)) r) :
+    x t = propagator P t s (x s) := by
+  have hc : ContinuousOn x (Icc a b) := fun r hr ↦ (hx r hr).continuousAt.continuousWithinAt
+  refine eq_propagator_apply hP hs ht hc fun r hr ↦ ?_
+  rw [integral_eq_sub_of_hasDerivAt (fun u hu ↦ hx u (uIcc_subset_Icc hs hr hu))
+    ((hP.clm_apply_continuousOn hc isCompact_Icc).mono_set
+      (uIcc_subset_Icc hs hr)).intervalIntegrable, add_sub_cancel]
 
 /-- **Constant coefficients.** For a constant coefficient `A`,
 `N_P(t, s) = exp ((t - s) A)`. -/
@@ -367,32 +404,81 @@ theorem propagator_const (A : E →L[𝕜] E) (t s : ℝ) :
     ℝ).comp_hasDerivAt r hg
   simpa [Function.comp_def, ContinuousLinearMap.mul_def] using h
 
+/-- **Scalar coefficients.** For a real function `a` continuous on the interval between `s` and
+`t`, the propagator of the scalar coefficient `a r • 1` is
+`N_P(t, s) = exp (∫ r in s..t, a r) • 1`. -/
+theorem _root_.ContinuousOn.propagator_ofReal_smul_one {a : ℝ → ℝ}
+    (ha : ContinuousOn a (uIcc s t)) :
+    propagator (fun r ↦ (a r : 𝕜) • (1 : E →L[𝕜] E)) t s =
+      (Real.exp (∫ r in s..t, a r) : 𝕜) • 1 := by
+  -- Replace `a` by its continuous extension `a'` from `uIcc s t`, which has the same propagator
+  -- and the same integral from `s` to `t`.
+  set a' : ℝ → ℝ := IccExtend inf_le_sup fun r : uIcc s t ↦ a r
+  have ha' : Continuous a' := ha.domRestrict.Icc_extend'
+  have heq : EqOn a' a (uIcc s t) := eqOn_IccExtend inf_le_sup a
+  rw [propagator_congr_ae (Q := fun r ↦ (a' r : 𝕜) • (1 : E →L[𝕜] E))
+    (ae_of_all _ fun r hr ↦ by rw [heq (uIoc_subset_uIcc hr)]), ← integral_congr heq]
+  refine propagator_eq_of_hasDerivAt (a := min s t) (b := max s t)
+    (X := fun r ↦ (Real.exp (∫ u in s..r, a' u) : 𝕜) • 1)
+    (Continuous.integrableOn_Icc (by fun_prop))
+    ⟨min_le_left _ _, le_max_left _ _⟩ ⟨min_le_right _ _, le_max_right _ _⟩ (fun r _ ↦ ?_)
+    (by simp)
+  have he : HasDerivAt (fun r ↦ Real.exp (∫ u in s..r, a' u))
+      (Real.exp (∫ u in s..r, a' u) * a' r) r :=
+    (integral_hasDerivAt_right (ha'.intervalIntegrable _ _) (ha'.stronglyMeasurableAtFilter _ _)
+      ha'.continuousAt).exp
+  refine ((((RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt r he)).smul_const
+    (1 : E →L[𝕜] E)).congr_deriv ?_
+  simp only [RCLike.ofRealCLM_apply, RCLike.ofReal_mul,
+    ContinuousLinearMap.smul_comp, ContinuousLinearMap.one_def, ContinuousLinearMap.id_comp,
+    smul_smul, mul_comm]
+
+/-- **Constant coefficients squaring to a scalar.** If `A² = μ` and `f, g` solve `f' = μ g`,
+`g' = f` with `f 0 = 1` and `g 0 = 0`, then `N_P(t, s) = f(t - s) + g(t - s) A` for the constant
+coefficient `A`. -/
+theorem propagator_const_eq_smul_one_add_smul {A : E →L[𝕜] E} {μ : 𝕜} (hA : A * A = μ • 1)
+    {f g : ℝ → 𝕜} (hf : ∀ u, HasDerivAt f (μ * g u) u) (hg : ∀ u, HasDerivAt g (f u) u)
+    (hf0 : f 0 = 1) (hg0 : g 0 = 0) (t s : ℝ) :
+    propagator (fun _ ↦ A) t s = f (t - s) • 1 + g (t - s) • A := by
+  refine propagator_eq_of_hasDerivAt (a := min s t) (b := max s t)
+    (X := fun r ↦ f (r - s) • 1 + g (r - s) • A)
+    continuousOn_const.integrableOn_Icc ⟨min_le_left _ _, le_max_left _ _⟩
+    ⟨min_le_right _ _, le_max_right _ _⟩ (fun r _ ↦ ?_) (by simp [hf0, hg0])
+  -- `X' = μ g + f A = A X`, since `A² = μ`.
+  refine ((((hf _).comp_sub_const r s).smul_const _).add
+    (((hg _).comp_sub_const r s).smul_const _)).congr_deriv ?_
+  simp only [← ContinuousLinearMap.mul_def, mul_add, mul_smul_comm, mul_one, hA, smul_smul]
+  module
+
 /-- **Constant coefficients squaring to a positive scalar.** If `A² = a²` with `a ≠ 0` real,
 then `N_P(t, s) = cosh((t - s) a) + (sinh((t - s) a) / a) A` for the constant coefficient `A`. -/
 theorem propagator_const_eq_cosh_add_sinh {A : E →L[𝕜] E} {a : ℝ} (ha : a ≠ 0)
     (hA : A * A = (a : 𝕜) ^ 2 • 1) (t s : ℝ) :
     propagator (fun _ ↦ A) t s =
       (Real.cosh ((t - s) * a) : 𝕜) • 1 + (Real.sinh ((t - s) * a) / a : 𝕜) • A := by
-  refine propagator_eq_of_hasDerivAt (a := min s t) (b := max s t)
-    (X := fun r ↦ (Real.cosh ((r - s) * a) : 𝕜) • 1 + (Real.sinh ((r - s) * a) / a : 𝕜) • A)
-    continuousOn_const.integrableOn_Icc ⟨min_le_left _ _, le_max_left _ _⟩
-    ⟨min_le_right _ _, le_max_right _ _⟩ (fun r _ ↦ ?_) (by simp)
-  -- `X' = a sinh((r - s) a) + cosh((r - s) a) A = A X`, since `A² = a²`.
-  have ofReal_comp {f : ℝ → ℝ} {u : ℝ} (hf : HasDerivAt f u r) :
-      HasDerivAt (fun y ↦ (f y : 𝕜)) (u : 𝕜) r := by
+  have ofReal_comp {f : ℝ → ℝ} {u v : ℝ} (hf : HasDerivAt f v u) :
+      HasDerivAt (fun y ↦ (f y : 𝕜)) (v : 𝕜) u := by
     simpa [Function.comp_def] using!
-      (RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt r hf
-  have hlin : HasDerivAt (fun r : ℝ ↦ (r - s) * a) a r := by
-    simpa using ((hasDerivAt_id r).sub_const s).mul_const a
-  have hc : HasDerivAt (fun r : ℝ ↦ (Real.cosh ((r - s) * a) : 𝕜))
-      (Real.sinh ((r - s) * a) * a : 𝕜) r := by
-    simpa using ofReal_comp hlin.cosh
-  have hs : HasDerivAt (fun r : ℝ ↦ (Real.sinh ((r - s) * a) / a : 𝕜))
-      (Real.cosh ((r - s) * a) : 𝕜) r := by
-    simpa [ha] using ofReal_comp (hlin.sinh.div_const a)
-  refine ((hc.smul_const _).add (hs.smul_const _)).congr_deriv ?_
-  simp only [← ContinuousLinearMap.mul_def, mul_add, mul_smul_comm, mul_one, hA, smul_smul]
-  match_scalars <;> field_simp
+      (RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt u hf
+  have hlin (u : ℝ) : HasDerivAt (fun u : ℝ ↦ u * a) a u := by
+    simpa using (hasDerivAt_id u).mul_const a
+  refine propagator_const_eq_smul_one_add_smul hA (f := fun u ↦ (Real.cosh (u * a) : 𝕜))
+    (g := fun u ↦ (Real.sinh (u * a) / a : 𝕜)) (fun u ↦ ?_) (fun u ↦ ?_) (by simp) (by simp) t s
+  · -- `cosh' = a sinh = a² (sinh / a)`
+    convert ofReal_comp (hlin u).cosh using 1
+    push_cast
+    field_simp
+  · simpa [ha] using ofReal_comp ((hlin u).sinh.div_const a)
+
+/-- **Nilpotent constant coefficients.** If `A² = 0`, then `N_P(t, s) = 1 + (t - s) A` for the
+constant coefficient `A`. -/
+theorem propagator_const_eq_one_add_of_mul_self_eq_zero {A : E →L[𝕜] E} (hA : A * A = 0)
+    (t s : ℝ) :
+    propagator (fun _ ↦ A) t s = 1 + ((t - s : ℝ) : 𝕜) • A := by
+  rw [propagator_const_eq_smul_one_add_smul (μ := 0) (f := fun _ ↦ 1) (g := fun u ↦ (u : 𝕜))
+    (by rw [hA, zero_smul]) (fun u ↦ by simpa using hasDerivAt_const u (1 : 𝕜))
+    (fun u ↦ (RCLike.ofRealCLM (K := 𝕜)).hasDerivAt.congr_deriv (by simp)) rfl (by simp) t s,
+    one_smul]
 
 /-- **Conjugating the coefficient.** If `P` is integrable on `[a, b]`, `s, t ∈ [a, b]` and
 `C * C' = 1 = C' * C`, then the propagator of `u ↦ C * P u * C'` is `C * N_P(t, s) * C'`. -/
@@ -476,6 +562,28 @@ theorem ae_hasDerivAt_propagator_left (hP : IntegrableOn P (Icc a b)) (hs : s �
     hM integrableOn_zero (continuousOn_propagator_left hP hs) fun r hr ↦
       (propagator_eq_one_add_integral hP hs hr).trans (picard_mul P _ s r).symm] with t hd ht
   simpa [ContinuousLinearMap.mul_def] using hd ht
+
+/-- **The derivative in the final time, for a continuous coefficient.** If `P` is continuous,
+`t ↦ N_P(t, s)` has derivative `P(t) N_P(t, s)` at every time `t`. -/
+theorem hasDerivAt_propagator_left (hP : Continuous P) (s t : ℝ) :
+    HasDerivAt (fun r ↦ propagator P r s) (P t ∘L propagator P t s) t := by
+  set a := min s t - 1
+  set b := max s t + 1
+  have hPi : IntegrableOn P (Icc a b) := hP.integrableOn_Icc
+  have hs : s ∈ Ioo a b :=
+    ⟨(sub_one_lt _).trans_le (min_le_left s t), (le_max_left s t).trans_lt (lt_add_one _)⟩
+  have ht : t ∈ Ioo a b :=
+    ⟨(sub_one_lt _).trans_le (min_le_right s t), (le_max_right s t).trans_lt (lt_add_one _)⟩
+  have hc : ContinuousOn (fun u ↦ P u ∘L propagator P u s) (Icc a b) :=
+    hP.continuousOn.clm_comp (continuousOn_propagator_left hPi (Ioo_subset_Icc_self hs))
+  have hst : uIcc s t ⊆ Icc a b :=
+    uIcc_subset_Icc (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self ht)
+  have hd := integral_hasDerivAt_right (hc.mono hst).intervalIntegrable
+    ((hc.mono Ioo_subset_Icc_self).stronglyMeasurableAtFilter isOpen_Ioo t ht)
+    (hc.continuousAt (Icc_mem_nhds ht.1 ht.2))
+  refine (hd.const_add 1).congr_of_eventuallyEq ?_
+  filter_upwards [Ioo_mem_nhds ht.1 ht.2] with r hr using
+    propagator_eq_one_add_integral hPi (Ioo_subset_Icc_self hs) (Ioo_subset_Icc_self hr)
 
 /-- **The derivative in the initial time.** `s ↦ N_P(t, s)` has derivative `-N_P(t, s) P(s)` at
 almost every `s ∈ (a, b)`. -/

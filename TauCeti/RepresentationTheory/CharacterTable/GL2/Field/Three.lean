@@ -8,7 +8,7 @@ module
 -- `TauCeti.GL2CharacterTable`, `TauCeti.GL2CharacterParam` and their API.
 public import TauCeti.RepresentationTheory.CharacterTable.GL2.Table
 -- `TauCeti.conjClassesGLFinTwoEquiv` labels the columns of the table below.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyClasses
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 -- Non-public: conjugating the column representatives into the normal forms at which the four
 -- families of characters are evaluated.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm

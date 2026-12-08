@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 
 /-!
@@ -94,6 +94,36 @@ theorem norm_finiteAdeleRingExtension_le_one_iff (x : FiniteAdeleRing (𝓞 E) E
 theorem norm_finiteAdeleRingExtension_le_one_of_mem_integralAdeles {x : FiniteAdeleRing (𝓞 E) E}
     (hx : x ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) : ‖σ.finiteAdeleRingExtension p x‖ ≤ 1 :=
   (σ.norm_finiteAdeleRingExtension_le_one_iff p x).mpr (FiniteAdeleRing.mem_integralAdeles.mp hx _)
+
+/-- If `B * N` clears a finite adele and `N` is coprime to `p`, then `B` alone clears its
+image under the `p`-adic extension of `σ`. -/
+theorem norm_natCast_mul_finiteAdeleRingExtension_le_one_of_coprime
+    {x : FiniteAdeleRing (𝓞 E) E} {B N : ℕ} (hp : p.Coprime N)
+    (hx : (B : FiniteAdeleRing (𝓞 E) E) * N * x ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+    ‖(B : F) * σ.finiteAdeleRingExtension p x‖ ≤ 1 := by
+  have hN : ‖(N : F)‖ = 1 := by
+    rw [← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap']
+    exact Padic.norm_natCast_eq_one_iff.mpr hp
+  simpa only [map_mul, map_natCast, norm_mul, hN, mul_one] using
+    σ.norm_finiteAdeleRingExtension_le_one_of_mem_integralAdeles p hx
+
+/-- If `B * N` clears an idele and its inverse and `N` is coprime to `p`, then `B ^ |k|`
+clears the image of its `k`-th power under the `p`-adic extension of `σ`. -/
+theorem norm_pow_mul_finiteAdeleRingExtension_zpow_le_one
+    {u : (FiniteAdeleRing (𝓞 E) E)ˣ} {B N : ℕ} (hp : p.Coprime N)
+    (hu : (B : FiniteAdeleRing (𝓞 E) E) * N * ↑u ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    (hi : (B : FiniteAdeleRing (𝓞 E) E) * N * ↑u⁻¹ ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E)
+    (k : ℤ) : ‖(B : F) ^ k.natAbs * σ.finiteAdeleRingExtension p ↑(u ^ k)‖ ≤ 1 := by
+  have bound (v : (FiniteAdeleRing (𝓞 E) E)ˣ) (n : ℕ)
+      (hv : (B : FiniteAdeleRing (𝓞 E) E) * N * ↑v ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
+      ‖(B : F) ^ n * σ.finiteAdeleRingExtension p ↑(v ^ n)‖ ≤ 1 := by
+    have hbase := σ.norm_natCast_mul_finiteAdeleRingExtension_le_one_of_coprime p hp hv
+    simpa only [Units.val_pow_eq_pow_val, map_pow, norm_mul, norm_pow, mul_pow] using
+      pow_le_one₀ (norm_nonneg _) hbase (n := n)
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · simpa only [Int.natAbs_natCast, zpow_natCast] using bound u n hu
+  · simpa only [Int.natAbs_neg, Int.natAbs_natCast, zpow_neg, zpow_natCast, inv_pow] using
+      bound u⁻¹ n hi
 
 /-- Two finite adeles have images of equal norm under the extension of `σ` exactly when their
 components at the prime of `σ` have equal valuations. -/

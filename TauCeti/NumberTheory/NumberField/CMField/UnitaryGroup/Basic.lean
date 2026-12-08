@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
@@ -75,7 +76,10 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace`: the components of `g ∈ G_f` at a finite
-  place and at its conjugate.
+  place and at its conjugate; `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff`:
+  triviality at `conj w` is equivalent to triviality at `w`;
+  `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff`:
+  one of them is integral exactly when the other is.
 * `TauCeti.finiteAdelicUnitaryGroup.ext_proj`: an element of `G_f` is determined by its
   components at the finite places.
 * `TauCeti.mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL`: `K₀ = G_f ∩ GL_n(Ô)`;
@@ -111,6 +115,11 @@ components of `g ∈ G_f` at a place and at its conjugate, and the statement on 
 `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` and `src/Lib/Adelic/Unitary/GramMatrix.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
 formalization here is independent of that code.
+
+`TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -195,6 +204,16 @@ theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_inv (x :
     Units.coe_star, star_apply]
   exact FiniteAdeleRing.star_apply_conjPlace _ w
 
+/-- If `x ∈ GL_n(𝔸_f)` has component `1` at a finite place `w`, then `star x` has component `1` at
+the conjugate place `conj w`. -/
+theorem _root_.IsDedekindDomain.FiniteAdeleRing.map_proj_conjPlace_star_eq_one {x : GL ι 𝔸ᶠ[E]}
+    {w : HeightOneSpectrum (𝓞 E)}
+    (hx : GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) x = 1) :
+    GeneralLinearGroup.map (FiniteAdeleRing.proj E w.conjPlace :
+      _ →+* w.conjPlace.adicCompletion E) (star x) = 1 := by
+  rw [← _root_.inv_inj, ← map_inv, FiniteAdeleRing.map_proj_conjPlace_star_inv, hx, map_one,
+    map_one, inv_one]
+
 /-- **Components at conjugate places.** For `g ∈ G_f` and a finite place `w` with conjugate
 `conj w` (`conjPlace`), the component `g_{conj w}` is the inverse transpose of the image of `g_w`
 under the isomorphism `σ : E_w ≃ E_{conj w}` extending the conjugation of `E`:
@@ -222,6 +241,36 @@ theorem finiteAdelicUnitaryGroup.proj_conjPlace_apply (g : finiteAdelicUnitaryGr
         ((↑(finiteAdelicUnitaryGroup.proj E ι w g)⁻¹ : Matrix ι ι (w.adicCompletion E)) j i) := by
   rw [proj_conjPlace, GeneralLinearGroup.coe_inverseTranspose, transpose_apply, ← map_inv,
     GeneralLinearGroup.map_apply, RingHom.coe_coe]
+
+/-- **Integrality at conjugate places.** For `g ∈ G_f` and a finite place `w`, the component
+`g_{conj w}` lies in `GL_n(𝒪_{conj w})` exactly when `g_w` lies in `GL_n(𝒪_w)`. -/
+theorem finiteAdelicUnitaryGroup.proj_conjPlace_mem_range_iff (g : finiteAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι w.conjPlace g ∈
+        (GeneralLinearGroup.map (n := ι) (w.conjPlace.adicCompletionIntegers E).subtype).range ↔
+      finiteAdelicUnitaryGroup.proj E ι w g ∈
+        (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+  -- `ValuationSubring.subtype A` is by definition the inclusion of the subring `A.toSubring`.
+  have h := GeneralLinearGroup.map_mem_range_map_subtype_iff (n := ι)
+    (r := (w.adicCompletionIntegers E).toSubring)
+    (s := (w.conjPlace.adicCompletionIntegers E).toSubring)
+    (f := (adicCompletionCongr w w.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace w) :
+      w.adicCompletion E →+* w.conjPlace.adicCompletion E))
+    (fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff _)
+    (g := finiteAdelicUnitaryGroup.proj E ι w g)
+  rw [proj_conjPlace]
+  exact (GeneralLinearGroup.inverseTranspose_mem_range_map_subtype_iff _).trans h
+
+/-- An element of `G_f` has component `1` at `w.conjPlace` iff it has component `1` at `w`. -/
+@[simp]
+theorem finiteAdelicUnitaryGroup.proj_conjPlace_eq_one_iff (g : finiteAdelicUnitaryGroup E ι)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι w.conjPlace g = 1 ↔
+      finiteAdelicUnitaryGroup.proj E ι w g = 1 := by
+  have himp (u : HeightOneSpectrum (𝓞 E)) (h : proj E ι u g = 1) :
+      proj E ι u.conjPlace g = 1 := by
+    rw [proj_conjPlace, h, map_one, map_one]
+  exact ⟨fun h ↦ conjPlace_conjPlace w ▸ himp w.conjPlace h, himp w⟩
 
 /-- An element of `G_f` is determined by its components at the finite places. -/
 theorem finiteAdelicUnitaryGroup.ext_proj {g h : finiteAdelicUnitaryGroup E ι}
@@ -272,20 +321,9 @@ theorem mem_integralAdelicUnitaryGroup_iff_forall_place {g : finiteAdelicUnitary
     g ∈ integralAdelicUnitaryGroup E ι ↔ ∀ w : HeightOneSpectrum (𝓞 E),
       finiteAdelicUnitaryGroup.proj E ι w g ∈
         (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
-  -- Membership in `GL_n(𝒪_w)` is integrality of the entries of `g_w` and of `(g_w)⁻¹`; here
-  -- `ValuationSubring.subtype A` is by definition the inclusion of the subring `A.toSubring`.
-  have hS (w : HeightOneSpectrum (𝓞 E)) (h : GL ι (w.adicCompletion E)) :
-      h ∈ (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range ↔
-        (∀ i j, (h : Matrix ι ι _) i j ∈ w.adicCompletionIntegers E) ∧
-          ∀ i j, (↑h⁻¹ : Matrix ι ι _) i j ∈ w.adicCompletionIntegers E :=
-    GeneralLinearGroup.mem_range_map_subtype_iff (w.adicCompletionIntegers E).toSubring
-  simp only [hS, ← map_inv, finiteAdelicUnitaryGroup.proj_apply, InvMemClass.coe_inv]
-  refine ⟨fun hg w ↦ ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun h ↦ ?_⟩
-  · exact FiniteAdeleRing.mem_integralAdeles.1 (mem_integralAdelicUnitaryGroup_iff.1 hg i j) w
-  · exact FiniteAdeleRing.mem_integralAdeles.1
-      (mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hg) i j) w
-  · exact mem_integralAdelicUnitaryGroup_iff.2 fun i j ↦
-      FiniteAdeleRing.mem_integralAdeles.2 fun w ↦ (h w).1 i j
+  rw [mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL,
+    FiniteAdeleRing.mem_range_integralGL_iff_forall_place]
+  simp only [finiteAdelicUnitaryGroup.proj_eq_map]
 
 /-- The inclusion `integralGL : GL_n(Ô) → GL_n(𝔸_f)` commutes with conjugate transposition. -/
 theorem integralGL_star (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)) :
@@ -332,6 +370,91 @@ theorem coe_integralAdelicUnitaryGroupEquiv
     ((integralAdelicUnitaryGroupEquiv E ι h : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
       FiniteAdeleRing.integralGL E ι h :=
   (rfl)
+
+namespace integralAdelicUnitaryGroup
+
+open finiteAdelicUnitaryGroup
+
+variable (E ι) in
+/-- The **integral component** `K₀ → GL_n(𝒪_w)` at a finite place `w`: read `g ∈ K₀` in
+`GL_n(Ô)` via `integralAdelicUnitaryGroupEquiv`, then apply the entrywise projection
+`FiniteAdeleRing.integralProj : Ô → 𝒪_w`. -/
+def integralProj (w : HeightOneSpectrum (𝓞 E)) :
+    integralAdelicUnitaryGroup E ι →* GL ι (w.adicCompletionIntegers E) :=
+  (GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w)).comp
+    ((unitarySubgroup _).subtype.comp (integralAdelicUnitaryGroupEquiv E ι).symm.toMonoidHom)
+
+/-- On a unitary matrix over the integral adeles, the integral component is obtained by mapping
+its entries to the local integers. -/
+@[simp]
+theorem integralProj_integralAdelicUnitaryGroupEquiv (w : HeightOneSpectrum (𝓞 E))
+    (a : unitarySubgroup (GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))) :
+    integralProj E ι w (integralAdelicUnitaryGroupEquiv E ι a) =
+      GeneralLinearGroup.map (FiniteAdeleRing.integralProj E w) (a : GL ι _) := by
+  simp [integralProj]
+
+/-- The entries of the integral component of `g ∈ K₀` at `w` are the entries of `g` at `w`. -/
+@[simp]
+theorem coe_integralProj_apply (w : HeightOneSpectrum (𝓞 E))
+    (g : integralAdelicUnitaryGroup E ι) (i j : ι) :
+    ((integralProj E ι w g : Matrix ι ι (w.adicCompletionIntegers E)) i j :
+        w.adicCompletion E) =
+      (((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) i j w := by
+  obtain ⟨h, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective g
+  simp [integralProj, FiniteAdeleRing.integralGL_apply, FiniteAdeleRing.coe_integralProj_apply]
+
+/-- The integral component of `g ∈ K₀` at `w`, read in `GL_n(E_w)`, is the component `g_w`. -/
+@[simp]
+theorem map_subtype_integralProj (w : HeightOneSpectrum (𝓞 E))
+    (g : integralAdelicUnitaryGroup E ι) :
+    GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype (integralProj E ι w g) =
+      proj E ι w g :=
+  Units.ext <| Matrix.ext fun i j ↦ by
+    rw [GeneralLinearGroup.map_apply, ValuationSubring.coe_subtype, coe_integralProj_apply,
+      proj_apply]
+
+/-- The integral component of `g ∈ K₀` at `w` is the unique `k ∈ GL_n(𝒪_w)` whose image in
+`GL_n(E_w)` is the component `g_w`. -/
+theorem integralProj_eq_iff {w : HeightOneSpectrum (𝓞 E)} {g : integralAdelicUnitaryGroup E ι}
+    {k : GL ι (w.adicCompletionIntegers E)} :
+    integralProj E ι w g = k ↔
+      proj E ι w g = GeneralLinearGroup.map (w.adicCompletionIntegers E).subtype k := by
+  rw [← map_subtype_integralProj,
+    (GeneralLinearGroup.map_injective Subtype.val_injective).eq_iff, eq_comm]
+
+end integralAdelicUnitaryGroup
+
+/-- For an integral adelic matrix `y ∈ (integralGL E ι).range` commuting with its adjoint `star y`,
+the product `y * (star y)⁻¹` lies in `K₀`. -/
+def integralAdelicUnitaryGroup.ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
+    (hy : y ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hcomm : Commute y (star y)) : integralAdelicUnitaryGroup E ι :=
+  letI : IsStarNormal y := ⟨hcomm.symm⟩
+  ⟨⟨y * (star y)⁻¹, Unitary.mul_star_inv_mem y⟩, by
+    obtain ⟨h, rfl⟩ := hy
+    rw [mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL]
+    exact ⟨h * (star h)⁻¹, by rw [map_mul, map_inv, integralGL_star]⟩⟩
+
+/-- The underlying matrix in `GL_n(𝔸_f)` of `ofMulStarInv hy hcomm` is `y * (star y)⁻¹`. -/
+@[simp]
+theorem integralAdelicUnitaryGroup.coe_ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
+    (hy : y ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hcomm : Commute y (star y)) :
+    ((integralAdelicUnitaryGroup.ofMulStarInv hy hcomm : finiteAdelicUnitaryGroup E ι) :
+        GL ι 𝔸ᶠ[E]) =
+      y * (star y)⁻¹ :=
+  (rfl)
+
+/-- The component at `u` of `ofMulStarInv hy hcomm` is `y_u * (star y)_u⁻¹`. -/
+@[simp]
+theorem integralAdelicUnitaryGroup.proj_ofMulStarInv {y : GL ι 𝔸ᶠ[E]}
+    (hy : y ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range)
+    (hcomm : Commute y (star y)) (u : HeightOneSpectrum (𝓞 E)) :
+    finiteAdelicUnitaryGroup.proj E ι u (integralAdelicUnitaryGroup.ofMulStarInv hy hcomm) =
+      GeneralLinearGroup.map (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E) y *
+        (GeneralLinearGroup.map
+          (FiniteAdeleRing.proj E u : _ →+* u.adicCompletion E) (star y))⁻¹ := by
+  rw [finiteAdelicUnitaryGroup.proj_eq_map, coe_ofMulStarInv, map_mul, map_inv]
 
 variable (E ι) in
 /-- `K₀` is open in `G_f`: it is the preimage of `GL_n(Ô)`, which is open in `GL_n(𝔸_f)`. -/

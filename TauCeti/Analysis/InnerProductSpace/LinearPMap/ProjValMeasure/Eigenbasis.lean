@@ -21,6 +21,8 @@ spectral integral `(A.spectralPVM hA).integral`:
 
 * `LinearPMap.spectralPVM_integral_apply_of_apply_eq_smul`: on an eigenvector of `A` with real
   eigenvalue `r`, `(A.spectralPVM hA).integral g` acts as multiplication by `g r`.
+* `LinearPMap.spectralPVM_proj_apply_of_apply_eq_smul`: on such an eigenvector, the spectral
+  projection of a Borel set `B` acts as multiplication by `1_B(r)`.
 * `LinearPMap.spectralPVM_integral_eq_diagonal`: in any orthonormal eigenbasis of `A`,
   `(A.spectralPVM hA).integral g` is diagonal with entries `g (lam i)`.
 * `LinearPMap.spectralPVM_integral_apply_of_anticommute`: on an eigenvector of `A` with real
@@ -79,6 +81,14 @@ theorem spectralPVM_integral_apply_of_apply_eq_smul (hA : IsSelfAdjoint A)
   refine Filter.EventuallyEq.filter_mono ?_ (Measure.ae_smul_measure_le _)
   rw [Filter.EventuallyEq, ae_dirac_eq]
   simp
+
+/-- On an eigenvector `x` of a self-adjoint `A` with real eigenvalue `r`, the spectral projection
+of a Borel set `B` acts as multiplication by `1_B(r)`. -/
+theorem spectralPVM_proj_apply_of_apply_eq_smul (hA : IsSelfAdjoint A) {B : Set ℝ}
+    (hB : MeasurableSet B) (x : A.domain) {r : ℝ} (hx : A x = (r : ℂ) • (x : H)) :
+    (A.spectralPVM hA).proj B hB (x : H) = B.indicator (1 : ℝ → ℂ) r • (x : H) := by
+  rw [← ProjValMeasure.integral_indicator, spectralPVM_integral_apply_of_apply_eq_smul hA _ x hx]
+  simp [BoundedBorelFunction.indicator_apply]
 
 /-- Characterization of `(A.spectralPVM hA).integral` in any orthonormal eigenbasis of `A`. -/
 theorem spectralPVM_integral_eq_diagonal (hA : IsSelfAdjoint A)

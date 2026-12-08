@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 import Mathlib.Algebra.Category.ModuleCat.Ulift
@@ -13,6 +14,7 @@ import Mathlib.Algebra.Homology.Additive
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.Algebra.Homology.HomotopyCategory.HomComplex
 import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
+import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 
 /-!
@@ -116,6 +118,13 @@ noncomputable def gradedCochainComplexXEquiv (p : ℤ) :
     (gradedCochainComplex ℳ dM hdeg hsq).X p ≃ₗ[R] ℳ p :=
   (eqToIso (gradedCochainComplex_X p)).toLinearEquiv
 
+/-- The degree-`p` term of `gradedCochainComplex` is zero when `ℳ p` is. -/
+theorem subsingleton_gradedCochainComplex_X {p : ℤ} (hp : ℳ p = ⊥) :
+    Subsingleton ((gradedCochainComplex ℳ dM hdeg hsq).X p) :=
+  subsingleton_of_forall_eq 0 fun x ↦ (gradedCochainComplexXEquiv p).injective <| by
+    rw [map_zero, Subtype.ext_iff, ZeroMemClass.coe_zero]
+    exact (Submodule.mem_bot R).1 (hp.le (gradedCochainComplexXEquiv p x).property)
+
 /-- Under `gradedCochainComplexXEquiv`, the differential of `gradedCochainComplex` is `dM`. -/
 theorem gradedCochainComplexXEquiv_d (p : ℤ) (x : (gradedCochainComplex ℳ dM hdeg hsq).X p) :
     (gradedCochainComplexXEquiv (p + 1)
@@ -157,6 +166,27 @@ theorem gradedCochainComplex_d_eq_zero_iff {p q : ℤ} (hpq : p + 1 = q)
       dM (gradedCochainComplexXEquiv p x) = 0 := by
   rw [gradedCochainComplex_d_eq_iff hpq, map_zero, Submodule.coe_zero]
 
+/-- When `dM` is zero, so are all the differentials of `gradedCochainComplex`. -/
+theorem gradedCochainComplex_d_eq_zero_of_eq_zero (hdM : dM = 0) (p q : ℤ) :
+    (gradedCochainComplex ℳ dM hdeg hsq).d p q = 0 := by
+  by_cases hpq : p + 1 = q
+  · ext x
+    exact (gradedCochainComplex_d_eq_zero_iff hpq x).2 (by simp [hdM])
+  · exact (gradedCochainComplex ℳ dM hdeg hsq).shape p q hpq
+
+/-- A term `x` of degree `q` of `gradedCochainComplex` is a boundary as soon as its element of `M`
+is `dM v` for some `v : M`, homogeneous or not: when `ℳ` is a decomposition, the component of `v`
+of degree `p` is then a preimage. -/
+theorem mem_range_gradedCochainComplex_d_of_eq [DirectSum.Decomposition ℳ] {p q : ℤ}
+    (hpq : p + 1 = q) (x : (gradedCochainComplex ℳ dM hdeg hsq).X q) {v : M}
+    (hv : dM v = gradedCochainComplexXEquiv q x) :
+    x ∈ LinearMap.range ((gradedCochainComplex ℳ dM hdeg hsq).d p q).hom := by
+  subst hpq
+  refine ⟨(gradedCochainComplexXEquiv p).symm ⟨_, SetLike.coe_mem (DirectSum.decompose ℳ v p)⟩,
+    (gradedCochainComplexXEquiv (p + 1)).injective (Subtype.ext ?_)⟩
+  rw [gradedCochainComplexXEquiv_d, LinearEquiv.apply_symm_apply, hdeg.map_decompose, hv,
+    DirectSum.decompose_of_mem_same _ (SetLike.coe_mem _)]
+
 section Hom
 
 variable {N : Type uM} [AddCommGroup N] [Module R N]
@@ -180,7 +210,7 @@ noncomputable def gradedCochainComplexHom (f : M →ₗ[R] N)
       -- terms are the grading submodules themselves, so both sides are ambient values.
       dsimp [gradedCochainComplex, ModuleCat.hom_comp, LinearMap.comp_apply]
       simp only [CochainComplex.of_d]
-      exact hcomm p (gradedCochainComplexXEquiv p x))
+      exact (hcomm p (gradedCochainComplexXEquiv p x)).symm)
 
 /-- On a homogeneous element, the induced cochain map is the original linear map. -/
 @[simp]
@@ -486,8 +516,8 @@ noncomputable def gradedCochainComplexMap (f : M →ₗ[R] N)
     change ULift.{max uN uExtra} (ℳ i) at x
     simp only [CochainComplex.of_d]
     -- Unwrap the two `ULift` values and the restricted maps to apply `hcomm`.
-    change dN (f x.down.val) = f (dM x.down.val)
-    exact hcomm i x.down)
+    change f (dM x.down.val) = dN (f x.down.val)
+    exact (hcomm i x.down).symm)
 
 /-- On a homogeneous element, the induced cochain map is the original linear map. -/
 @[simp]

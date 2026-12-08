@@ -171,7 +171,7 @@ section Linearity
 /-- The integral of the zero form vanishes. -/
 @[simp]
 theorem integral_zero (σ : SmoothSimplex I M p) : σ.integral (0 : RoughForm I M F p) = 0 := by
-  simp only [integral, mpullbackWithin_zero, Pi.zero_apply]
+  simp only [integral, map_zero, Pi.zero_apply]
   -- `(0 : _ [⋀^Fin p]→L[ℝ] F) v` is `0` by definition of the zero alternating map, which `simp`
   -- does not normalise when the domain is a tangent space.
   exact MeasureTheory.integral_zero _ _
@@ -184,7 +184,7 @@ theorem integral_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 F] [
     σ.integral (c • φ) = c • σ.integral φ := by
   simp only [integral, mpullbackWithin_smul, Pi.smul_apply]
   -- `(c • ω x) v` is `c • ω x v` by definition of the scalar action on alternating maps; the
-  -- rewrite `ContinuousAlternatingMap.smul_apply` does not fire syntactically on tangent spaces.
+  -- rewrite `_root_.smul_apply` does not fire syntactically on tangent spaces.
   exact MeasureTheory.integral_smul c _
 
 /-- The integral over a smooth simplex respects negation of forms. -/
@@ -255,9 +255,9 @@ theorem integrableOn_mpullbackWithin (σ : SmoothSimplex I M p) {φ : RoughForm 
 theorem integral_add (σ : SmoothSimplex I M p) {φ ψ : RoughForm I M F p}
     (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ) :
     σ.integral (φ + ψ) = σ.integral φ + σ.integral ψ := by
-  simp only [integral, mpullbackWithin_add, Pi.add_apply]
+  simp only [integral, map_add, Pi.add_apply]
   -- `(ω x + η x) v` is `ω x v + η x v` by definition of addition of alternating maps; the rewrite
-  -- `ContinuousAlternatingMap.add_apply` does not fire syntactically on tangent spaces.
+  -- `_root_.add_apply` does not fire syntactically on tangent spaces.
   exact MeasureTheory.integral_add (σ.integrableOn_mpullbackWithin hφ σ.extension_coe)
     (σ.integrableOn_mpullbackWithin hψ σ.extension_coe)
 
