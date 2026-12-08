@@ -40,6 +40,11 @@ This file computes the index of these weighted realizations. All names below are
   Writing `CZ(A - c)` for `CZ(Ψ_c)`, the index is `CZ(A₊ - c₊) - CZ(A₋ - c₋)`: the
   Conley–Zehnder indices of the two ends are read at the shifted asymptotic operators. The ends
   may be degenerate; only the shifted ends need to be invertible.
+* **Crossing eigenvalues.** Moving the limits of the slope from `c±` to `c±'` changes the index by
+  the signed number of eigenvalues of `A₋` from `c₋` to `c₋'` plus that of `A₊` from `c₊'` to
+  `c₊`, counted with multiplicity
+  (`index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum`). All the comparisons
+  below are special cases.
 * **Decay and growth.** Every asymptotic operator has a spectral gap around `0`
   (`TauCeti.CircleSobolev.exists_pos_forall_isInvertible_I_smul_loopOperator_sub_smul`). For
   `ε₋ > 0` inside the gap of `A₋` and `ε₊ > 0` inside the gap of `A₊`, a decay weight on the
@@ -77,6 +82,8 @@ is not part of these statements.
 * `index_familyDomainTrajectoryOperator_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_sub`:
   the index of the weighted trajectory operator is the Conley–Zehnder difference of the shifted
   ends.
+* `index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum`: moving the limits of
+  the slope changes the index by the signed numbers of eigenvalues of the ends that are crossed.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_of_forall_isInvertible`: the weighted index
   does not depend on the weights within the spectral gaps of the ends.
 * `index_familyDomainTrajectoryOperator_sub_smul_eq_sub_finrank_atBot`,
@@ -180,9 +187,16 @@ section Weights
 
 variable {S : ℝ → C(AddCircle (1 : ℝ), F →L[ℝ] F)} {Sm Sp : C(AddCircle (1 : ℝ), F →L[ℝ] F)}
 
-/-- The weight-crossing formula for a path of loops: moving the limits of the slope changes the
-index by the signed eigenvalue counts of the asymptotic operators of the ends. -/
-private theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum
+/-- **The weight-crossing formula for a path of loops.** In the setting of
+`index_familyDomainTrajectoryOperator_I_smul_loopOperator_sub_smul_eq_conleyZehnderIndex_sub`,
+let `λ` and `λ'` be continuous slopes with limits `c₋, c₋'` at `-∞` and `c₊, c₊'` at `∞`, at which
+the shifts `A₋ - c₋ ι`, `A₋ - c₋' ι`, `A₊ - c₊ ι` and `A₊ - c₊' ι` of the asymptotic operators of
+the ends are invertible. Then the index of `u ↦ (ι ∘ u)' + (A(s) - λ'(s) ι) u` is that of
+`u ↦ (ι ∘ u)' + (A(s) - λ(s) ι) u` plus the signed number of eigenvalues of `A₋` crossed from
+`c₋` to `c₋'` and the signed number of eigenvalues of `A₊` crossed from `c₊'` to `c₊`, counted
+with multiplicity. This is the Lockhart–McOwen change of index across arbitrary weights; the ends
+may be degenerate and the crossed eigenvalues need not be `0`. -/
+theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum
     (hSc : Continuous S) (hbot : Tendsto S atBot (𝓝 Sm)) (htop : Tendsto S atTop (𝓝 Sp))
     (hSm : ∀ t v w, (⟪Sm t v, w⟫_ℂ).im + (⟪v, Sm t w⟫_ℂ).im = 0)
     (hSp : ∀ t v w, (⟪Sp t v, w⟫_ℂ).im + (⟪v, Sp t w⟫_ℂ).im = 0)
@@ -240,18 +254,13 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_of_forall_isInvertible
     (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL').index =
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) ι AL).index := by
   -- No eigenvalue lies strictly between the limits at either end, in either order.
-  have hz {S' : C(AddCircle (1 : ℝ), F →L[ℝ] F)} {a b : ℝ}
-      (hgap : ∀ c ∈ uIcc a b, (I • CircleSobolev.loopOperator 1 S' - c • ι).IsInvertible) :
-      ∑ᶠ c ∈ Ioo a b, (finrank ℝ (I • CircleSobolev.loopOperator 1 S' - c • ι).ker : ℤ) = 0 ∧
-        ∑ᶠ c ∈ Ioo b a, (finrank ℝ (I • CircleSobolev.loopOperator 1 S' - c • ι).ker : ℤ) = 0 :=
-    ⟨ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-        LinearMap.ker_eq_bot.2 (hgap c (Ioo_subset_Icc_self.trans Icc_subset_uIcc hc)).injective,
-      ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero fun c hc ↦
-        LinearMap.ker_eq_bot.2 (hgap c (Ioo_subset_Icc_self.trans Icc_subset_uIcc' hc)).injective⟩
   rw [index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum hSc hbot htop hSm hSp
       hlam hlam' hlbot hlbot' hltop hltop' (hgapm cbot left_mem_uIcc) (hgapm cbot' right_mem_uIcc)
       (hgapp ctop left_mem_uIcc) (hgapp ctop' right_mem_uIcc) hAL hAL',
-    (hz hgapm).1, (hz hgapm).2, (hz hgapp).1, (hz hgapp).2]
+    (ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hgapm).1,
+    (ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hgapm).2,
+    (ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hgapp).1,
+    (ContinuousLinearMap.finsum_mem_Ioo_finrank_ker_sub_smul_eq_zero_and_eq_zero hgapp).2]
   simp
 
 /-- The kernel of the asymptotic operator of a loop is the space of fixed vectors of its return
