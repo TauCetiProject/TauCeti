@@ -117,10 +117,10 @@ theorem hochschildDifferential_eq_zero_of_cochainsMap_eq_hochschildDifferential 
     hochschildDifferential R H M₁ (i + 1) x = 0 := by
   apply cochainsMap_injective hf (i + 2)
   have h := LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap f (i + 1)) x
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hx] at h
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hx,
+    hochschildDifferential_hochschildDifferential] at h
   rw [map_zero]
-  exact h.symm.trans
-    (LinearMap.congr_fun (hochschildDifferential_comp_hochschildDifferential R H M₂ i) y)
+  exact h.symm
 
 /-- In degree zero, the image of `x ∈ M₁ ⊗ H` is the differential of `y ∈ M₂` exactly when
 `(f ⊗ id) x = ρ(y) - y ⊗ 1`. -/

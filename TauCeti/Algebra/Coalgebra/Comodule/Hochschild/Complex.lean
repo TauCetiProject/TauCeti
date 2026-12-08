@@ -203,6 +203,13 @@ theorem hochschildDifferential_comp_hochschildDifferential (n : ℕ) :
   exact (ModuleCat.hom_comp _ _).symm.trans
     ((congrArg ModuleCat.Hom.hom h).trans ModuleCat.hom_zero)
 
+/-- The Hochschild differential squares to zero, on cochains. -/
+@[simp]
+theorem hochschildDifferential_hochschildDifferential (n : ℕ) (x : hochschildCochains R H M n) :
+    hochschildDifferential R H M (n + 1) (hochschildDifferential R H M n x) = 0 := by
+  rw [← LinearMap.comp_apply, hochschildDifferential_comp_hochschildDifferential,
+    LinearMap.zero_apply]
+
 /-- The Hochschild differential in degree zero is `m ↦ ρ(m) - m ⊗ 1`. -/
 @[simp]
 theorem hochschildDifferential_zero_apply (m : M) :
@@ -276,6 +283,13 @@ theorem exactAt_hochschildComplex_succ_iff (n : ℕ) :
     ShortComplex.moduleCat_exact_iff]
   dsimp only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']
   simp only [hochschildComplex_d]
-  exact Iff.rfl
+  -- The cocycle and the cochain are quantified over `(hochschildComplex R H M).X _`, which is
+  -- `hochschildCochains R H M _` only by unfolding (`hochschildComplex_X`), so `simp` does not
+  -- rewrite the applications with `ModuleCat.hom_ofHom` yet. Identify the terms first.
+  change (∀ z : hochschildCochains R H M (n + 1),
+    (ModuleCat.ofHom (hochschildDifferential R H M (n + 1))).hom z = 0 →
+      ∃ w : hochschildCochains R H M n,
+        (ModuleCat.ofHom (hochschildDifferential R H M n)).hom w = z) ↔ _
+  simp only [ModuleCat.hom_ofHom]
 
 end TauCeti.Comodule
