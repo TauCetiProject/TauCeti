@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction.Branch
-import TauCeti.Geometry.Manifold.Complex.Analytic
 
 /-!
 # The degree of a rational map of the Riemann sphere
@@ -23,15 +22,10 @@ contribute `q`, since `ℂ` is algebraically closed. The point `∞` lies in the
 `p > q`, with local multiplicity `p - q`. In all cases the sum is `max p q`. For a constant `r`
 both sides are `0`.
 
-As a holomorphic map, a rational map of the sphere is also smooth for the underlying real
-structure (`TauCeti.RiemannSurface.contMDiff_ratFuncEquiv`).
-
 ## Main results
 
 * `TauCeti.RiemannSurface.degree_ratFuncEquiv`: the degree of the rational map of `r` is
   `max (deg r.num) (deg r.denom)`.
-* `TauCeti.RiemannSurface.contMDiff_ratFuncEquiv`: a rational map of the sphere is smooth as a map
-  of real manifolds.
 
 ## References
 
@@ -94,10 +88,5 @@ theorem degree_ratFuncEquiv (r : RatFunc ℂ) :
     omega
   · rw [empty_union, himage]
     omega
-
-/-- A rational map of the Riemann sphere is smooth as a map of real manifolds. -/
-theorem contMDiff_ratFuncEquiv {n : WithTop ℕ∞} (r : RatFunc ℂ) :
-    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) n (ratFuncEquiv r) :=
-  (ratFuncEquiv r).mdifferentiable.contMDiff_real
 
 end TauCeti.RiemannSurface
