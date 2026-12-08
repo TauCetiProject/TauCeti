@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Fredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Pregluing.Adjoint
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 /-!
@@ -43,9 +42,12 @@ the input end and the translate of `v` beyond `R + 1`.
 * **Patching at a long neck of the input end.** As at the output end, the injectivity estimate
   along `w_R` on all of the capped surface is patched together from the estimate along `u` on the
   near part, where `w_R = u`, and the far-end estimate. A covector field `η` is cut as
-  `η = f η + (1 - f) η` by a cutoff `f` of the longitudinal coordinate of the input end, rising
-  from `0` to `1` on a neck `[a, b]`; the error of the cutoff is absorbed by a long neck through
-  the patching lemma of `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`, and beyond the
+  `η = f η + (1 - f) η` by the cutoff `f = TauCeti.Floer.cappedEndCutoff c true a b` of the
+  longitudinal coordinate of the input end, rising from `0` to `1` on a neck `[a, b]`; the error of
+  the cutoff is absorbed by a long neck through the patching lemma of the capped surface, stated
+  for either end
+  (`sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain`, in
+  the namespace `TauCeti.SymplecticForm`), and beyond the
   height `0` of the input end the weight `|z - 1|²` is at most `5 ρ⁻¹` for the cylindrical weight
   `ρ` of the capped surface (`TauCeti.Floer.norm_sub_one_sq_le_inv_cappedCylindricalWeight`). For
   `w_R` this gives the injectivity estimate with the constant `8 (C₀ + 320 π² Cv)`, which does not
@@ -61,8 +63,6 @@ In the namespace `TauCeti.SymplecticForm`:
   error at the input end.
 * `eventually_le_mul_integral_floerLinearizationAdjoint_cappedExchangePerturbation_preglueEnd`:
   the far-end estimate of the formal adjoint at the input end.
-* `sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain_one`:
-  patching the injectivity estimate at a long neck of the input end of the capped surface.
 * `eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_cappedExchange`: the
   injectivity estimate along `w_R`, with a constant independent of `R`.
 * `eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot_of_cappedExchange`:
@@ -104,6 +104,17 @@ private theorem equivRealProdCLM_symm_positiveEndChart_one_ne_one (ζ : ℝ × �
 section NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The pre-glued pair of pants at the input end is `Cⁿ` on the capped surface, which avoids the
+centre `1` of that end, if `u`, `x` and `v` are `Cⁿ`, `x` and `v` have period one in `t`, and
+`R ≥ 1`. -/
+private theorem contDiffOn_preglueEnd_one_cappedDomain {n : ℕ∞} {x : ℝ → V} {u v : ℝ × ℝ → V}
+    {R : ℝ} (hx : ContDiff ℝ n x) (hxp : Periodic x 1) (hv : ContDiff ℝ n v)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 1 ≤ R) (hu : ContDiffOn ℝ n u cappedDomain) :
+    ContDiffOn ℝ n (preglueEnd one x u v R) cappedDomain := by
+  rw [← preglueAffineEnd_zero_one]
+  exact contDiffOn_preglueAffineEnd one_ne_zero hx hxp hv hvp hR isOpen_cappedDomain
+    (fun z hz ↦ by simpa only [endCenter_one, mul_one, zero_add] using mem_cappedDomain.1 hz) hu
 
 /-! ### The pre-gluing error and the far-end estimate -/
 
@@ -291,236 +302,6 @@ theorem eventually_le_mul_integral_floerLinearizationAdjoint_cappedExchangePertu
   simp only [comp_def, realChart_zero_add_one_mul, preglueAffineEnd_zero_one] at h'
   simpa only [endCenter_one, mul_one, zero_add] using h'
 
-/-! ### A cutoff along the input end -/
-
-/-- The cutoff `ψ((s - a) / (b - a))` along the input end at `1`, for the smooth transition
-function `ψ` and the longitudinal coordinate `s` of that end: it is `0` where `s ≤ a` and `1` where
-`s ≥ b`. -/
-private noncomputable def inputCutoff (a b : ℝ) (z : ℝ × ℝ) : ℝ :=
-  Real.smoothTransition (((positiveEndCoord one z).1 - a) / (b - a))
-
-private theorem contDiffAt_fst_positiveEndCoord_one_of_mem {n : WithTop ℕ∞} {z : ℝ × ℝ}
-    (hz : z ∈ cappedDomain) : ContDiffAt ℝ n (fun w ↦ (positiveEndCoord one w).1) z :=
-  contDiffAt_fst_positiveEndCoord one (by rw [endCenter_one]; exact mem_cappedDomain.1 hz)
-
-private theorem hasFDerivAt_inputCutoff (a b : ℝ) {z : ℝ × ℝ} (hz : z ∈ cappedDomain) :
-    HasFDerivAt (inputCutoff a b)
-      (deriv Real.smoothTransition (((positiveEndCoord one z).1 - a) / (b - a)) •
-        (b - a)⁻¹ • fderiv ℝ (fun w ↦ (positiveEndCoord one w).1) z) z := by
-  have hs : HasFDerivAt (fun w ↦ (positiveEndCoord one w).1)
-      (fderiv ℝ (fun w ↦ (positiveEndCoord one w).1) z) z :=
-    ((contDiffAt_fst_positiveEndCoord_one_of_mem (n := 1) hz).differentiableAt
-      one_ne_zero).hasFDerivAt
-  convert ((hs.sub_const a).mul_const (b - a)⁻¹).smoothTransition using 1
-  · funext y
-    simp only [inputCutoff, div_eq_mul_inv]
-  · simp only [div_eq_mul_inv]
-
-private theorem contDiffOn_inputCutoff (a b : ℝ) {n : ℕ∞} :
-    ContDiffOn ℝ n (inputCutoff a b) cappedDomain := fun z hz ↦
-  (Real.smoothTransition.contDiff.contDiffAt.comp z
-    (((contDiffAt_fst_positiveEndCoord_one_of_mem hz).sub contDiffAt_const).div_const
-      _)).contDiffWithinAt
-
-private theorem inputCutoff_mem_Icc (a b : ℝ) (z : ℝ × ℝ) : inputCutoff a b z ∈ Icc 0 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-private theorem inputCutoff_eq_zero {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
-    (h : (positiveEndCoord one z).1 ≤ a) : inputCutoff a b z = 0 :=
-  Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith))
-
-private theorem inputCutoff_eq_one {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
-    (h : b ≤ (positiveEndCoord one z).1) : inputCutoff a b z = 1 :=
-  Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
-
-/-- Off the image under `φ'_1` of the neck `[a, b] × [0, 1)`, the cutoff has derivative zero on the
-capped surface. -/
-private theorem fderiv_inputCutoff_eq_zero_of_notMem_image {a b : ℝ} (hab : a < b) {z : ℝ × ℝ}
-    (hz : z ∈ cappedDomain) (hz' : z ∉ positiveEndChart one '' (Icc a b ×ˢ Ico 0 1)) :
-    fderiv ℝ (inputCutoff a b) z = 0 := by
-  rw [(hasFDerivAt_inputCutoff a b hz).fderiv]
-  by_cases h : (positiveEndCoord one z).1 ∈ Ioo a b
-  · exact absurd ⟨endBandCoord one z, ⟨by rw [endBandCoord_apply]; exact ⟨h.1.le, h.2.le⟩,
-      (endBandCoord_mem one z).2⟩, positiveEndChart_endBandCoord one
-        (by rw [endCenter_one]; exact mem_cappedDomain.1 hz)⟩ hz'
-  rw [mem_Ioo, not_and_or, not_lt, not_lt] at h
-  rcases h with h | h
-  · rw [Real.smoothTransition.deriv_of_nonpos
-      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
-  · rw [Real.smoothTransition.deriv_of_one_le
-      ((one_le_div (sub_pos.2 hab)).2 (sub_le_sub_right h a)), zero_smul]
-
-/-- The cutoff read in `φ'_1` is a function of `s` alone. -/
-private theorem inputCutoff_comp_positiveEndChart (a b : ℝ) :
-    inputCutoff a b ∘ positiveEndChart one =
-      fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)) := by
-  funext ζ
-  simp [inputCutoff, fst_positiveEndCoord_positiveEndChart]
-
-omit [FiniteDimensional ℝ V] in
-/-- The far piece `f η` of a field `η` supported in the capped surface is supported there beyond
-the height `a` of the input end. -/
-private theorem tsupport_inputCutoff_smul_subset {a b : ℝ} (hab : a < b)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ cappedDomain) :
-    tsupport (fun z ↦ inputCutoff a b z • η z) ⊆
-      {z | z ∈ cappedDomain ∧ a ≤ (positiveEndCoord one z).1} := by
-  intro z hz
-  have hzS := hηS (tsupport_smul_subset_right _ _ hz)
-  refine ⟨hzS, le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [(contDiffAt_fst_positiveEndCoord_one_of_mem (n := 0) hzS).continuousAt.eventually
-    (Iio_mem_nhds h)] with y hy
-  simp [inputCutoff_eq_zero hab (le_of_lt hy)]
-
-omit [FiniteDimensional ℝ V] in
-/-- The near piece `(1 - f) η` of a field `η` supported in the capped surface is supported there up
-to the height `b` of the input end. -/
-private theorem tsupport_one_sub_inputCutoff_smul_subset {a b : ℝ} (hab : a < b)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ cappedDomain) :
-    tsupport (fun z ↦ (1 - inputCutoff a b z) • η z) ⊆
-      {z | z ∈ cappedDomain ∧ (positiveEndCoord one z).1 ≤ b} := by
-  intro z hz
-  have hzS := hηS (tsupport_smul_subset_right _ _ hz)
-  refine ⟨hzS, le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [(contDiffAt_fst_positiveEndCoord_one_of_mem (n := 0) hzS).continuousAt.eventually
-    (Ioi_mem_nhds h)] with y hy
-  simp [inputCutoff_eq_one hab (le_of_lt hy)]
-
-/-! ### The patched estimate -/
-
-/-- **Patching along the cutoff at a long neck of the input end.** Let `(J, K_s, K_t)` be data on
-the capped surface with `J` `C¹` and `K_s`, `K_t` `C²` along a map `w` that is `C¹` there, and let
-`f` be the cutoff of the input end rising on the neck `[a, b]`, `0 ≤ T < a < b`, `c ∈ [0, 1]`. If
-the neck is long, `8 (C₀ + C₁) M² ≤ (b - a)²` for the supremum `M` of the derivative of the smooth
-transition function, and the energies in the charts `TauCeti.Floer.cappedEndChart c e`, with the
-core `Σ_T`, of the pieces `f η` and `(1 - f) η` of a `C¹` covector field `η` with compact support in
-the capped surface are at most `C₁` and `C₀` times `∫ ρ⁻¹ ‖D^*_w ·‖²`, then
-`E(η) ≤ 8 (C₀ + C₁) ∫ ρ⁻¹ ‖D^*_w η‖²`. -/
-private theorem adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationAdjoint_of_input
-    (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {w : ℝ × ℝ → V} (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hKs : ∀ z ∈ cappedDomain, ContDiffAt ℝ 2 (uncurry Ks) (z, w z))
-    (hKt : ∀ z ∈ cappedDomain, ContDiffAt ℝ 2 (uncurry Kt) (z, w z))
-    (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {T a b C₀ C₁ : ℝ} (hT : 0 ≤ T) (hTa : T < a) (hab : a < b) (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁)
-    (hneck : 8 * (C₀ + C₁) * (⨆ s, deriv Real.smoothTransition s) ^ 2 ≤ (b - a) ^ 2)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
-    (hηS : tsupport η ⊆ cappedDomain)
-    (hfar : adjointEnergy (cappedEndChart c) (cappedCore c T) J w T
-        (fun z ↦ inputCutoff a b z • η z) ≤
-      C₁ * ∫ z, (cappedCylindricalWeight z)⁻¹ *
-        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ inputCutoff a b z • η z) z‖ ^ 2)
-    (hnear : adjointEnergy (cappedEndChart c) (cappedCore c T) J w T
-        (fun z ↦ (1 - inputCutoff a b z) • η z) ≤
-      C₀ * ∫ z, (cappedCylindricalWeight z)⁻¹ *
-        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ (1 - inputCutoff a b z) • η z) z‖ ^ 2) :
-    adjointEnergy (cappedEndChart c) (cappedCore c T) J w T η ≤ 8 * (C₀ + C₁) *
-      ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
-  have ha : 0 < a := hT.trans_lt hTa
-  have hψ (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) : 0 < ζ.1 := ha.trans_le hζ.1.1
-  have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :
-      cappedEndChart c true ζ ∈ cappedDomain :=
-    cappedEndChart_mem_cappedDomain hc₀ hc₁ true (hψ ζ hζ)
-  exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω isOpen_cappedDomain
-    hJ hKs hKt hw (ρ := fun z ↦ (cappedCylindricalWeight z)⁻¹)
-    (continuousOn_inv_cappedCylindricalWeight.mono fun _ ↦ mem_cappedDomain.1)
-    (fun z ↦ inv_nonneg.2 (cappedCylindricalWeight_nonneg z)) (fun e ↦ contDiff_cappedEndChart e)
-    (isCompact_cappedCore c T)
-    (fun e _ hθ hθc hθS ↦ integrableOn_sobolevDensity_covectorPullback_cappedEndChart hJ hw hθ hθc
-      hθS e T)
-    rfl hTa hab hC₀ hC₁ hneck
-    ((injOn_cappedEndChart true).mono (prod_mono (subset_univ _) subset_rfl)) hψS
-    (fun ζ _ ↦ isComplexLinearMap_fderiv_cappedEndChart c true ζ)
-    (fun ζ hζ ↦ inv_pos.2
-      (isWeight_cappedCylindricalWeight.pos _ (mem_cappedDomain.1 (hψS ζ hζ))))
-    (fun ζ hζ ↦ inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart hc₀ hc₁ true (hψ ζ hζ).le)
-    (contDiffOn_inputCutoff a b) (fun z _ ↦ inputCutoff_mem_Icc a b z)
-    (by rw [cappedEndChart_true]; exact inputCutoff_comp_positiveEndChart a b)
-    (fun z hz hz' ↦ fderiv_inputCutoff_eq_zero_of_notMem_image hab hz
-      (by rwa [cappedEndChart_true] at hz'))
-    hη hηc hηS hfar hnear
-
-/-- **Patching the estimate of the formal adjoint at a long neck of the input end of the capped
-surface.** Let `(J, K_s, K_t)` be data on the capped surface `ℂ ∖ {1}` with `J` `C¹` and `K_s`,
-`K_t` `C²` along a map `w` that is `C¹` there, let `c ∈ [0, 1]`, and let `u` be a map that agrees
-with `w` near every point of the capped surface whose longitudinal coordinate on the input end at
-`1` is at most `b`. Suppose that
-
-* **along `u`** the formal adjoint satisfies the injectivity estimate
-  `E_u(η) ≤ C₀ ∫ ρ⁻¹ ‖D^*_u η‖²` for every `C²` covector field `η` with compact support in the
-  capped surface, where `E_u(η)` is the energy of `η` read beyond the height `T` in the charts
-  `TauCeti.Floer.cappedEndChart c e` of the two ends, as the `(0, 1)`-forms
-  `η' = η (φ ·) ∘ (a' + b' J)` (`TauCeti.Floer.covectorPullback`), plus the energy of `η` on the
-  core `Σ_T`, and `ρ` is the cylindrical weight of the capped surface;
-* **along `w`, far out on the input end**, every such `η` supported beyond the height `r` of the
-  input end satisfies
-  `∫_{(0, ∞) × [0, 1]} (‖∂s η'‖² + ‖∂t η'‖² + ‖η'‖²) ≤ C₁ ∫ ρ⁻¹ ‖D^*_w η‖²`, with `η'` read in the
-  positive end chart `φ'_1`.
-
-If `0 ≤ T < a < b`, `r < a` and the neck `[a, b]` is long, `8 (C₀ + C₁) M² ≤ (b - a)²` for the
-supremum `M` of the derivative of the smooth transition function, then `D^*_w` satisfies the
-injectivity estimate `E_w(η) ≤ 8 (C₀ + C₁) ∫ ρ⁻¹ ‖D^*_w η‖²` on all of the capped surface. -/
-theorem
-sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain_one
-    (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {u w : ℝ × ℝ → V} (hJ : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hKs : ∀ z ∈ cappedDomain, ContDiffAt ℝ 2 (uncurry Ks) (z, w z))
-    (hKt : ∀ z ∈ cappedDomain, ContDiffAt ℝ 2 (uncurry Kt) (z, w z))
-    (hw : ∀ z ∈ cappedDomain, ContDiffAt ℝ 1 w z) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {T r a b C₀ C₁ : ℝ} (hT : 0 ≤ T) (hTa : T < a) (hra : r < a) (hab : a < b)
-    (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁)
-    (hneck : 8 * (C₀ + C₁) * (⨆ s, deriv Real.smoothTransition s) ^ 2 ≤ (b - a) ^ 2)
-    (hwu : ∀ z ∈ cappedDomain, cappedEndCoord c true z ≤ b → w =ᶠ[𝓝 z] u)
-    (hu : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
-      tsupport η ⊆ cappedDomain →
-      (∑ e, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-          sobolevDensity (covectorPullback (cappedEndChart c e) J u η) ζ) +
-        ∫ z in cappedCore c T, sobolevDensity η z ≤
-      C₀ * ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2)
-    (hfar : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
-      tsupport η ⊆ {z | z ∈ cappedDomain ∧ r < cappedEndCoord c true z} →
-      ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
-          sobolevDensity (covectorPullback (cappedEndChart c true) J w η) ζ ≤
-        C₁ * ∫ z, (cappedCylindricalWeight z)⁻¹ *
-          ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2)
-    ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄ (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
-    (hηS : tsupport η ⊆ cappedDomain) :
-    (∑ e, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (cappedEndChart c e) J w η) ζ) +
-      ∫ z in cappedCore c T, sobolevDensity η z ≤
-    8 * (C₀ + C₁) *
-      ∫ z, (cappedCylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
-  -- The left side is the energy on the capped surface by definition.
-  rw [← adjointEnergy_def]
-  set f := inputCutoff a b
-  have hf : ContDiffOn ℝ 2 f cappedDomain := contDiffOn_inputCutoff a b
-  have hc (g : ℝ × ℝ → ℝ) : HasCompactSupport (fun z ↦ g z • η z) :=
-    hηc.mono' ((subset_tsupport _).trans (tsupport_smul_subset_right _ _))
-  -- The far piece `f η` lives beyond the height `a > r` of the input end.
-  have hfarA := tsupport_inputCutoff_smul_subset hab hηS
-  have hfarS : tsupport (fun z ↦ f z • η z) ⊆
-      {z | z ∈ cappedDomain ∧ r < cappedEndCoord c true z} := fun z hz ↦
-    ⟨(hfarA hz).1, by rw [cappedEndCoord_true]; exact hra.trans_le (hfarA hz).2⟩
-  -- The near piece `(1 - f) η` lives up to the height `b`, where `w = u`.
-  have hnearS := tsupport_one_sub_inputCutoff_smul_subset hab hηS
-  have h₁ : ContDiff ℝ 2 fun z ↦ f z • η z :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn
-      isOpen_cappedDomain hηS
-  have h₂ : ContDiff ℝ 2 fun z ↦ (1 - f z) • η z :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
-      (contDiffOn_const.sub hf) hη.contDiffOn isOpen_cappedDomain hηS
-  -- The estimate of the near piece along `u` is the same estimate along `w`.
-  have hnear := adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω
-    (cappedEndChart c) (cappedCore c T) J Ks Kt (fun z ↦ (cappedCylindricalWeight z)⁻¹) T C₀
-    (fun z hz ↦ hwu z (hnearS hz).1 (by rw [cappedEndCoord_true]; exact (hnearS hz).2))
-    ((adjointEnergy_def ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
-  exact adjointEnergy_cappedEndChart_le_mul_integral_floerLinearizationAdjoint_of_input ω hJ hKs
-    hKt hw hc₀ hc₁ hT hTa hab hC₀ hC₁ hneck (hη.of_le one_le_two) hηc hηS
-    ((adjointEnergy_cappedEndChart_le_of_tsupport_subset hJ hw hc₀ hc₁ true hT
-      (h₁.of_le one_le_two) (hc f)
-      fun z hz ↦ ⟨(hfarA hz).1, by
-        rw [cappedEndCoord_true]; exact hTa.trans_le (hfarA hz).2⟩).trans
-      (hfar h₁ (hc f) hfarS)) hnear
-
 /-! ### Along the capped input-exchange family -/
 
 /-- **From the weight `|z - 1|²` to the weight `ρ⁻¹`.** For a covector field `η` with compact
@@ -648,11 +429,8 @@ theorem eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_ca
   have hR8 : 8 ≤ R := ((le_max_right _ _).trans (le_max_left _ _)).trans hR
   have hRM : 2 * (√(8 * (C₀ + 320 * π ^ 2 * Cv)) * M) + 6 ≤ R := (le_max_right _ _).trans hR
   -- The pre-glued map is `C¹` on the capped surface, which avoids the centre `1` of the input end.
-  have hw₁ : ContDiffOn ℝ 1 (preglueEnd one x u v R) cappedDomain := by
-    rw [← preglueAffineEnd_zero_one]
-    exact contDiffOn_preglueAffineEnd one_ne_zero hx₁ hxp (hv.of_le one_le_two) hvp
-      (by linarith) isOpen_cappedDomain
-      (fun z hz ↦ by simpa only [endCenter_one, mul_one, zero_add] using mem_cappedDomain.1 hz) hu
+  have hw₁ : ContDiffOn ℝ 1 (preglueEnd one x u v R) cappedDomain :=
+    contDiffOn_preglueEnd_one_cappedDomain hx₁ hxp (hv.of_le one_le_two) hvp (by linarith) hu
   have hw' (z : ℝ × ℝ) (hz : z ∈ cappedDomain) : ContDiffAt ℝ 1 (preglueEnd one x u v R) z :=
     hw₁.contDiffAt (isOpen_cappedDomain.mem_nhds hz)
   have hJ' (z : ℝ × ℝ) (hz : z ∈ cappedDomain) (y : V) :
@@ -666,10 +444,9 @@ theorem eventually_sum_setIntegral_le_floerLinearizationAdjoint_preglueEnd_of_ca
           (√(8 * (C₀ + 320 * π ^ 2 * Cv)) * M) ^ 2 := by
           rw [mul_pow, Real.sq_sqrt (by positivity)]
       _ ≤ (R - 2 - (R / 2 + 1)) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
-  refine
-    sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain_one
+  refine sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_cappedDomain
     ω (fun z hz ↦ hJ' z hz _) (fun z hz ↦ hK z hz _ 1) (fun z hz ↦ hK z hz _ Complex.I) hw' hc₀ hc₁
-    hT (by linarith) (by linarith : R / 2 < R / 2 + 1) (by linarith) hC₀ hC₁ hneck
+    true hT (by linarith) (by linarith : R / 2 < R / 2 + 1) (by linarith) hC₀ hC₁ hneck
     (fun z hz hzb ↦ preglueEnd_eventuallyEq_of_lt
       (by rw [endCenter_one]; exact mem_cappedDomain.1 hz)
       (by rw [cappedEndCoord_true] at hzb; linarith)) hest
@@ -788,10 +565,8 @@ eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot_of_c
       hF (hv.of_le (by norm_num)) hvp hvF hκ hux hdux hvx hdvx hT hC₀ hCv hest hestv
   filter_upwards [hunif, eventually_ge_atTop 1] with R hR hR1 hM
   -- The pre-glued map is `C³` on the capped surface, which avoids the centre `1` of the input end.
-  have hw : ContDiffOn ℝ 3 (preglueEnd one x u v R) cappedDomain := by
-    rw [← preglueAffineEnd_zero_one]
-    exact contDiffOn_preglueAffineEnd one_ne_zero hx₃ hxp hv hvp hR1 isOpen_cappedDomain
-      (fun z hz ↦ by simpa only [endCenter_one, mul_one, zero_add] using mem_cappedDomain.1 hz) hu
+  have hw : ContDiffOn ℝ 3 (preglueEnd one x u v R) cappedDomain :=
+    contDiffOn_preglueEnd_one_cappedDomain hx₃ hxp hv hvp hR1 hu
   exact ω.orthogonal_range_floerConformalSobolevOperator_capped_eq_bot hc₀ hc₁
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
     (fun z hz ↦ contDiffAt_uncurry_cappedExchangePerturbation hH hHs hL c hz _ 1)
