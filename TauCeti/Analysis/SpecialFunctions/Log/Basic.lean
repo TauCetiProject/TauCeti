@@ -17,8 +17,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   logarithms within `log c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_one_add_mul_le` and `Real.log_one_add_mul_add_le`: `log (1 + a b)` and
-  `log (1 + a b' + c)` split as a sum of two logarithms, for nonnegative `a`, `b'`, `c`, `b ≥ 1`
-  and `b' + 1 ≤ b`.
+  `log (1 + a b' + c)` are bounded above by `log (1 + a) + log b` and
+  `log (1 + a) + log (b + c)`, for nonnegative `a`, `b'`, `c`, `b ≥ 1` and `b' + 1 ≤ b`.
 * `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
 * `NNReal.log_units_mul`: the logarithm of a product of units of `ℝ≥0` is the sum of the
   logarithms.
