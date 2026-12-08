@@ -40,6 +40,8 @@ abbrev inertia : StackInGroupoids.{u} :=
 namespace inertia
 
 /-- The forgetful morphism from the inertia to the original stack. -/
+-- The projection must compute in the dependent types of fibrewise inertia comparisons.
+@[expose]
 def π : (inertia X).Hom X :=
   Stack.twoFiberProduct.fst.{u + 1, u} (diagonal X) (diagonal X)
 
