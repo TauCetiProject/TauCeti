@@ -54,6 +54,9 @@ Since `U` is unitary and the `ψₙ` are orthonormal, `‖E_{mn}‖ ≤ 1`
 (`TauCeti.norm_hermiteMatrixElement_le_one`); at `y = z = 0` this is the inequality
 `(n!/m!)^{1/2} A^{(m-n)/2} e^{-A/2} |L_n^{(m-n)}(A)| ≤ 1` for `A ≥ 0` (`TauCeti.norm_laguerre_le`).
 
+The translated integral formula is `TauCeti.hermiteMatrixElement_eq_integral_sub`, and
+`TauCeti.continuous_hermiteMatrixElement` gives continuity in continuous coordinates.
+
 ## References
 
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
@@ -152,6 +155,14 @@ theorem hermiteMatrixElement_eq_sum (m n : ℕ) (x y z : ℝ) :
     field_simp
     simp only [β]
     ring
+
+/-- The Hermite matrix elements depend continuously on continuous coordinates. -/
+@[fun_prop]
+theorem continuous_hermiteMatrixElement {X : Type*} [TopologicalSpace X] (m n : ℕ)
+    {f g h : X → ℝ} (hf : Continuous f) (hg : Continuous g) (hh : Continuous h) :
+    Continuous fun a ↦ hermiteMatrixElement m n (f a) (g a) (h a) := by
+  simp only [hermiteMatrixElement_eq_sum]
+  fun_prop
 
 /-- The Gaussian integral `∫ e^{i(z + yu)} G_s(u) G_t(u + x) du`, which generates the Hermite matrix
 elements in both indices. -/
@@ -296,6 +307,19 @@ theorem hermiteMatrixElement_eq_integral (m n : ℕ) (x y z : ℝ) :
         (cexp (↑(z + y * u) * I) * hermiteFunction n (u + x)) := by
   rw [hermiteMatrixElement_eq_sum, ← integral_cexp_mul_hermiteFunction_mul_hermiteFunction]
   exact integral_congr_ae (Filter.Eventually.of_forall fun u ↦ by ring)
+
+/-- The Hermite matrix element with the Schrödinger operator moved to the first slot:
+`E_{mn}(x, y, z) = ∫ ψₙ(v) e^{i(z - yx + yv)} ψₘ(v - x) dv`. -/
+theorem hermiteMatrixElement_eq_integral_sub (m n : ℕ) (x y z : ℝ) :
+    hermiteMatrixElement m n x y z =
+      ∫ v : ℝ, (hermiteFunction n v : ℂ) *
+        (cexp (↑(z - y * x + y * v) * I) * hermiteFunction m (v - x)) := by
+  rw [hermiteMatrixElement_eq_integral, ← integral_sub_right_eq_self _ x]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
+  simp only [sub_add_cancel]
+  have hphase : z + y * (v - x) = z - y * x + y * v := by ring
+  rw [hphase]
+  ring
 
 /-- The Hermite matrix elements are bounded by `1`, as the matrix elements of a unitary operator
 between unit vectors. -/
