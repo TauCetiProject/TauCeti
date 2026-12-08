@@ -174,6 +174,14 @@ theorem sigmaMap_flagPoint_deleteComponent
   · rw [flagPoint_true, flagPoint_true, sndPoint_def, sndPoint_def]
     rfl
 
+/-- A flag point of the deleted data is a flag point of `d`. -/
+theorem sigmaMap_mem_flagPointSet_of_mem_flagPointSet_deleteComponent
+    {y : Σ i : {i // i ≠ v}, X i} (hy : y ∈ flagPointSet (d.deleteComponent v)) :
+    Sigma.map Subtype.val (fun _ ↦ id) y ∈ flagPointSet d := by
+  rw [flagPointSet_eq_range] at hy ⊢
+  obtain ⟨p, rfl⟩ := hy
+  exact ⟨_, (sigmaMap_flagPoint_deleteComponent p).symm⟩
+
 /-- **Deleting a component does not change the gluing of the other points.** Two points off
 `X v` are the two points of a flag pair of the deleted data exactly when they are the two points
 of a flag pair of `d`. -/
@@ -518,11 +526,10 @@ def Marking.contractTail (hm : {l | (m.point l).1 = v}.Subsingleton) :
     by_cases hl : (m.point l).1 = v
     · rw [collapse_of_fst_eq _ hl]
       exact attachPoint_notMem_flagPointSet_deleteComponent htail
-    · rw [flagPointSet_eq_range]
-      rintro ⟨p, hp⟩
-      have h := congrArg (Sigma.map Subtype.val fun _ ↦ id) hp
-      rw [sigmaMap_flagPoint_deleteComponent, sigmaMap_collapse_of_fst_ne _ hl] at h
-      exact m.point_notMem_flagPointSet l (by rw [flagPointSet_eq_range]; exact ⟨_, h⟩)
+    · intro h
+      have h' := sigmaMap_mem_flagPointSet_of_mem_flagPointSet_deleteComponent h
+      rw [sigmaMap_collapse_of_fst_ne _ hl] at h'
+      exact m.point_notMem_flagPointSet l h'
 
 variable (hm : {l | (m.point l).1 = v}.Subsingleton)
 
@@ -857,16 +864,14 @@ mark stays where it is. -/
 def Marking.contractBridge (hm : ∀ l, (m.point l).1 ≠ v) :
     Marking (d.contractBridge hbridge hp) L where
   point l := ⟨⟨(m.point l).1, hm l⟩, (m.point l).2⟩
-  point_injective l l' h := m.point_injective (by
-    simpa [Sigma.map] using congrArg (Sigma.map Subtype.val fun _ ↦ id) h)
+  point_injective l l' h := by
+    obtain ⟨h₁, h₂⟩ := Sigma.mk.inj_iff.mp h
+    exact m.point_injective (Sigma.ext (congrArg Subtype.val h₁) h₂)
   point_notMem_flagPointSet l := by
     rw [flagPointSet_selfClutch]
     rintro (h | h | h)
-    · rw [flagPointSet_eq_range] at h
-      obtain ⟨q, hq⟩ := h
-      have h' := congrArg (Sigma.map Subtype.val fun _ ↦ id) hq
-      rw [sigmaMap_flagPoint_deleteComponent] at h'
-      exact m.point_notMem_flagPointSet l (by rw [flagPointSet_eq_range]; exact ⟨_, h'⟩)
+    · exact m.point_notMem_flagPointSet l
+        (sigmaMap_mem_flagPointSet_of_mem_flagPointSet_deleteComponent h)
     all_goals
       have h' := congrArg (Sigma.map Subtype.val fun _ ↦ id) h
       rw [point_bridgeAttachMarking_inr, sigmaMap_bridgeAttachPoint] at h'
