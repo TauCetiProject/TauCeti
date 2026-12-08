@@ -53,11 +53,13 @@ isomorphically onto the cokernel `Lᵖ ⧸ range D`
   Fredholm pieces, stabilizers complementing their ranges make the sequence exact for every
   sufficiently long neck, with `Sᵢ ≃ coker Dᵢ`
   (`exists_forall_ge_exists_gluingPieceKerMap_bijective_of_isFredholm`).
-* **Splitting.** The kernel of `D_R` is `ker D₁ × ker D₂`, and its cokernel is
-  `coker D₁ × coker D₂`, through these maps exactly when `b_R` vanishes
-  (`TauCeti.StripSobolev.gluingPieceKerInclusion_surjective_iff`,
-  `TauCeti.StripSobolev.parameterToCoker_injective_iff_gluingPieceObstruction_eq_zero`,
-  `TauCeti.StripSobolev.gluingCokerEquiv`). In general `b_R` does not vanish. On the line, the
+* **Splitting.** Through these maps, the kernel of `D_R` is `ker D₁ × ker D₂` exactly when `b_R`
+  vanishes (`TauCeti.StripSobolev.gluingPieceKerInclusion_surjective_iff`). Likewise
+  `S₁ × S₂ → coker D_R` is injective, hence an isomorphism, exactly when `b_R` vanishes
+  (`TauCeti.StripSobolev.parameterToCoker_injective_iff_gluingPieceObstruction_eq_zero`). When
+  moreover the ranges of the stabilizers complement the ranges of the pieces, so that
+  `Sᵢ ≃ coker Dᵢ`, a vanishing `b_R` gives `coker D₁ × coker D₂ ≃ coker D_R`
+  (`TauCeti.StripSobolev.gluingCokerEquiv`). In general `b_R` does not vanish. On the line, the
   pieces `d/ds + tanh s` and `d/ds - tanh s` have kernel and cokernel of dimensions `(1, 0)` and
   `(0, 1)`, while their glued operators are invertible
   (`TauCeti.Analysis.ODE.TrajectoryOperator.Neck`); in the exact sequence of such a gluing, `b_R`
@@ -74,7 +76,8 @@ isomorphically onto the cokernel `Lᵖ ⧸ range D`
   `b_R : ker D₁ × ker D₂ → S₁ × S₂`.
 * `TauCeti.StripSobolev.gluingPieceKerInclusion`: the map `ker D_R → ker D₁ × ker D₂`.
 * `TauCeti.StripSobolev.gluingCokerEquiv`: the isomorphism
-  `coker D₁ × coker D₂ ≃ coker D_R` when `b_R` vanishes.
+  `coker D₁ × coker D₂ ≃ coker D_R` when `b_R` vanishes and the ranges of the stabilizers
+  complement the ranges of the pieces.
 
 ## Main results
 
