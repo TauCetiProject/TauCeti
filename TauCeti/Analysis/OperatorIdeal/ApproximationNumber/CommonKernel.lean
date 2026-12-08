@@ -47,9 +47,7 @@ theorem singularValue_le_nnnorm_comp_iInf_ker (T : E →L[𝕜] F) {n : ℕ}
     T.singularValue n ≤ ‖T ∘L (⨅ i, LinearMap.ker (L i : E →ₗ[𝕜] 𝕜)).subtypeL‖₊ := by
   set N : E →L[𝕜] (Fin n → 𝕜) := ContinuousLinearMap.pi L
   have hK : N.ker = ⨅ i, LinearMap.ker (L i : E →ₗ[𝕜] 𝕜) := by
-    ext x
-    simp only [N, ContinuousLinearMap.coe_pi, LinearMap.pi_apply, LinearMap.mem_ker,
-      Submodule.mem_iInf, funext_iff, Pi.zero_apply]
+    simpa only [N, ContinuousLinearMap.coe_pi] using LinearMap.ker_pi (fun i ↦ (L i).toLinearMap)
   rw [← hK]
   set c := ‖T ∘L N.ker.subtypeL‖₊
   obtain ⟨g, hg⟩ := N.rangeRestrict.exists_rightInverse_of_surjective (by simp)

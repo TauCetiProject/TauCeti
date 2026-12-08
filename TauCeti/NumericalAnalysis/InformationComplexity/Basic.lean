@@ -405,18 +405,19 @@ theorem initialError_closedBall {𝕜 𝕜₂ E G : Type*} [DenselyNormedField �
       simp only [Q, comp_apply, SeparationQuotient.mkCLM_apply, SeparationQuotient.norm_mk]
   have hbdd : BddAbove ((fun x ↦ ‖Q' x‖₊) '' closedBall 0 1) :=
     ⟨‖Q'‖₊, fun _ ⟨x, hx, h⟩ ↦ h ▸ Q'.unit_le_opNorm x (mem_closedBall_zero_iff.1 hx)⟩
+  have hmk (x : E) : ‖Q' (SeparationQuotient.mk x)‖₊ = ‖S x‖₊ := by
+    simp only [Q', SeparationQuotient.liftCLM_mk, Q, comp_apply,
+      SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk]
+  have hball (x : E) : SeparationQuotient.mk x ∈ closedBall (0 : SeparationQuotient E) 1 ↔
+      x ∈ closedBall 0 1 := by
+    simp only [mem_closedBall_zero_iff, SeparationQuotient.norm_mk]
   rw [← hnorm, ← Q'.sSup_unitClosedBall_eq_nnNorm, ENNReal.coe_sSup hbdd]
   simp only [iSup_image, initialError_def, eNorm_eq_nnNorm]
   apply le_antisymm
   · exact iSup₂_le fun x hx ↦ le_iSup₂_of_le (SeparationQuotient.mk x)
-      (by simpa only [mem_closedBall_zero_iff, SeparationQuotient.norm_mk] using hx)
-      (by simp only [Q', SeparationQuotient.liftCLM_mk, Q, comp_apply,
-        SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, le_refl])
+      ((hball x).2 hx) (by rw [hmk])
   · refine iSup₂_le fun x hx ↦ ?_
     obtain ⟨x, rfl⟩ := SeparationQuotient.surjective_mk x
-    exact le_iSup₂_of_le x
-      (by simpa only [mem_closedBall_zero_iff, SeparationQuotient.norm_mk] using hx)
-      (by simp only [Q', SeparationQuotient.liftCLM_mk, Q, comp_apply,
-        SeparationQuotient.mkCLM_apply, SeparationQuotient.nnNorm_mk, le_refl])
+    exact le_iSup₂_of_le x ((hball x).1 hx) (by rw [hmk])
 
 end ContinuousLinearMap
