@@ -14,7 +14,8 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 # Twisted lattices of level forms
 
 For lifts with values in spaces of level forms, put one copy of the coefficient Gram matrix at
-each double coset. At free levels this represents the class-sum inner product, and local
+each double coset. At free levels with unitary coefficient action this represents the class-sum
+inner product (`Representation.inner_levelFormsInnerProductCore_eq_doubleCosetClassSum`). Local
 integrality can be tested on the coefficient coordinates of the values of the lifts. At the
 trivial twist, the conjugated squared norm is the sum of the conjugated coefficient norms.
 
@@ -139,7 +140,6 @@ theorem normSqAt_ofClassSum (σ : ℂ ≃+* ℂ) (x : V) :
   simp only [normSqAt_def, ofClassSum_lift, ofClassSum_coord, ofClassSum_gram,
     Representation.levelFormsValueCoord_apply, Matrix.map_kronecker,
     Matrix.map_one _ (map_zero _) (map_one _), Matrix.dotProduct_one_kronecker_mulVec,
-    Complex.re_sum, Pi.star_apply]
-  rfl
+    Complex.re_sum, Pi.star_def]
 
 end TauCeti.TwistedLattice

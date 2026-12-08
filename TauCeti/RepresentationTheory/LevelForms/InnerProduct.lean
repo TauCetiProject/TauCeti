@@ -20,7 +20,7 @@ of the pairing in B. Gross, *Algebraic modular forms*, Israel J. Math. 113 (1999
 public section
 
 open MulOpposite
-open TauCeti (doubleCosetClassSum doubleCosetClassSum_eq_finsum mackeySubgroup)
+open TauCeti (doubleCosetClassSum mackeySubgroup)
 open scoped InnerProductSpace
 
 namespace Representation
@@ -51,7 +51,10 @@ noncomputable def levelFormsInnerProductCore : InnerProductSpace.Core 𝕜 (ρ.l
 @[simp] theorem inner_levelFormsInnerProductCore (f g : ρ.levelForms Γ) :
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
     letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
-    ⟪f, g⟫_𝕜 = ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_𝕜 := (rfl)
+    ⟪f, g⟫_𝕜 = ∑ q, ⟪(f : G → M) (c q), (g : G → M) (c q)⟫_𝕜 :=
+  -- The core conversions preserve the induced pairing definitionally. The `PiLp` pairing
+  -- is the sum of the coordinate pairings, and the evaluation map has coordinates `f (c q)`.
+  (rfl)
 
 /-- At a free level with unitary coefficient action, the unweighted inner product is the
 representative-independent class sum of the pointwise inner products. -/
@@ -63,10 +66,7 @@ theorem inner_levelFormsInnerProductCore_eq_doubleCosetClassSum
     letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
     ⟪f, g⟫_𝕜 = doubleCosetClassSum Γ J (fun a ↦ ⟪(f : G → M) a, (g : G → M) a⟫_𝕜) := by
   rw [ρ.inner_levelFormsInnerProductCore Γ c hc,
-    doubleCosetClassSum_eq_finsum (fun γ hγ a ↦ by simp only [levelForms_apply_mul_left _ hγ])
-      (fun u hu a ↦ by
-        rw [levelForms_apply_mul_right f ⟨u, hu⟩, levelForms_apply_mul_right g ⟨u, hu⟩, hρ]) c hc,
-    finsum_eq_sum_of_fintype]
+    ρ.doubleCosetClassSum_inner_eq_finsum Γ c hc hρ, finsum_eq_sum_of_fintype]
   simp only [hfree, Nat.cast_one, inv_one, one_smul]
 
 end Representation
