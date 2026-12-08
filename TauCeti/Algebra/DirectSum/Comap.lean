@@ -32,6 +32,8 @@ coordinate from `v`.
 ## Main results
 
 * `DirectSum.comap_apply`: the coordinate formula.
+* `DirectSum.comap_of`, `DirectSum.comap_of_of_ne`: on a single summand at `i`, the
+  `k`-coordinate is `φ k` applied to it when `h k = i`, and zero otherwise.
 * `DirectSum.comap_unique`: an additive map with the same values on single summands is
   `DirectSum.comap h hh φ`.
 * `DirectSum.support_comap_subset`: the support of the output lies over the support of the
@@ -74,6 +76,19 @@ theorem comap_apply (h : κ → ι) (hh : Tendsto h cofinite cofinite) (φ : ∀
     (x : ⨁ i, β i) (k : κ) : comap h hh φ x k = φ k (x (h k)) :=
   DFinsupp.ofSupportFinite_apply _ _ k
 
+/-- On a single summand `b` at `h k`, the `k`-coordinate of `DirectSum.comap h hh φ` is
+`φ k b`. -/
+theorem comap_of [DecidableEq ι] (h : κ → ι) (hh : Tendsto h cofinite cofinite)
+    (φ : ∀ k, β (h k) →+ γ k) (k : κ) (b : β (h k)) : comap h hh φ (of β (h k) b) k = φ k b := by
+  simp
+
+/-- On a single summand at `i`, the coordinate of `DirectSum.comap h hh φ` at an index `k` with
+`h k ≠ i` vanishes. -/
+theorem comap_of_of_ne [DecidableEq ι] (h : κ → ι) (hh : Tendsto h cofinite cofinite)
+    (φ : ∀ k, β (h k) →+ γ k) {i : ι} {k : κ} (hk : h k ≠ i) (b : β i) :
+    comap h hh φ (of β i b) k = 0 := by
+  simp [of_eq_of_ne _ _ _ hk]
+
 /-- **Uniqueness of the pullback.** An additive map `(⨁ i, β i) →+ ⨁ k, γ k` sending a single
 summand `b` at `h k` to a family with `k`-coordinate `φ k b`, and a single summand at `i` to a
 family vanishing at every `k` with `h k ≠ i`, is `DirectSum.comap h hh φ`. -/
@@ -85,8 +100,8 @@ theorem comap_unique [DecidableEq ι] {h : κ → ι} (hh : Tendsto h cofinite c
   refine addHom_ext fun i b ↦ DFinsupp.ext fun k ↦ ?_
   by_cases hk : h k = i
   · subst hk
-    simp [hG]
-  · simp [hG' i b k hk, of_eq_of_ne _ _ _ hk]
+    rw [hG, comap_of]
+  · rw [hG' i b k hk, comap_of_of_ne _ _ _ hk]
 
 /-- The support of `DirectSum.comap h hh φ x` lies in the preimage under `h` of the support
 of `x`. -/

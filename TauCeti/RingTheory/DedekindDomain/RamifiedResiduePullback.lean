@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.Algebra.DirectSum.Comap
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.Ramification
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.RingTheory.Flat.TorsionFree
 
@@ -25,10 +25,10 @@ the residue field extension, this is the restriction map between the residue ter
 localization sequences of `A` and `B` (Weibel, Remark III.6.3.1): a uniformizer at `v` has
 order `e(w/v)` at `w`, so the ramification index, not the residue degree, is the weight. The
 `K`-groups themselves are not used here; the construction and its laws hold for arbitrary
-families. What is proved here about the boundary is degree one, with residue groups `K₀ = ℤ`
-and the order of vanishing as boundary: for fraction fields `K` of `A` and `L` of `B`,
-`TauCeti.ramifiedResiduePullback_principalDivisor` says the weighted pullback of the divisor of
-`x : Kˣ` is the divisor of `x` in `L`.
+families. The degree-one case of the boundary square, with residue groups `K₀ = ℤ` and the
+order of vanishing as boundary, is `TauCeti.ramifiedResiduePullback_principalDivisor` in
+`TauCeti.AlgebraicGeometry.WeilDivisor.Dedekind.Ramification`: for fraction fields `K` of `A`
+and `L` of `B`, the weighted pullback of the divisor of `x : Kˣ` is the divisor of `x` in `L`.
 
 ## Main definitions
 
@@ -47,9 +47,6 @@ and the order of vanishing as boundary: for fraction fields `K` of `A` and `L` o
 * `TauCeti.ramifiedResiduePullback_id`: for the identity extension every weight is one.
 * `TauCeti.ramifiedResiduePullback_tower_apply`: in a tower the weights multiply and the residue
   restrictions compose.
-* `TauCeti.ramifiedResiduePullback_principalDivisor`: in degree one with integer coefficients
-  the map carries principal divisors of `K` to principal divisors of `L`, by
-  `TauCeti.AlgebraicGeometry.WeilDivisor.adicOrd_unitsMap_algebraMap`.
 
 ## References
 
@@ -92,16 +89,16 @@ restriction. -/
 theorem ramifiedResiduePullback_of [DecidableEq (HeightOneSpectrum A)]
     (res : ∀ w : HeightOneSpectrum B, M (w.under A) →+ N w)
     (w : HeightOneSpectrum B) (b : M (w.under A)) :
-    ramifiedResiduePullback res (of M (w.under A) b) w = w.asIdeal.ramificationIdx A • res w b := by
-  simp
+    ramifiedResiduePullback res (of M (w.under A) b) w = w.asIdeal.ramificationIdx A • res w b :=
+  comap_of _ _ _ w b
 
 /-- On a single summand at `v`, the coordinate of `TauCeti.ramifiedResiduePullback res` at a
 prime `w` not lying over `v` vanishes. -/
 theorem ramifiedResiduePullback_of_of_ne [DecidableEq (HeightOneSpectrum A)]
     (res : ∀ w : HeightOneSpectrum B, M (w.under A) →+ N w)
     {v : HeightOneSpectrum A} {w : HeightOneSpectrum B} (hw : w.under A ≠ v) (b : M v) :
-    ramifiedResiduePullback res (of M v b) w = 0 := by
-  simp [of_eq_of_ne _ _ _ hw]
+    ramifiedResiduePullback res (of M v b) w = 0 :=
+  comap_of_of_ne _ _ _ hw b
 
 /-- **Uniqueness of the ramification-weighted restriction.** An additive map with the
 single-summand values of `TauCeti.ramifiedResiduePullback_of` and
@@ -162,31 +159,5 @@ theorem ramifiedResiduePullback_tower_apply
   simp [Ideal.ramificationIdx_tower (R := A) (u.under B).asIdeal u.asIdeal, smul_smul, mul_comm]
 
 end Tower
-
-section Divisor
-
-open AlgebraicGeometry.WeilDivisor
-
-variable {A B : Type*} [CommRing A] [IsDedekindDomain A] [CommRing B] [IsDedekindDomain B]
-  [Algebra A B] [Algebra.IsIntegral A B] [Module.IsTorsionFree A B]
-  (K L : Type*) [Field K] [Field L] [Algebra A K] [IsFractionRing A K] [Algebra B L]
-  [IsFractionRing B L] [Algebra K L] [Algebra A L] [IsScalarTower A K L] [IsScalarTower A B L]
-
-/-- **The degree-one boundary square.** With integer coefficients and identity residue maps,
-`TauCeti.ramifiedResiduePullback` carries the principal divisor of a nonzero element `x` of `K`
-to the principal divisor of `x` in `L`: a uniformizer at `v` acquires order `e(w/v)` at each
-prime `w` over `v`. -/
-theorem ramifiedResiduePullback_principalDivisor (x : Kˣ) :
-    ramifiedResiduePullback (fun _ : HeightOneSpectrum B ↦ AddMonoidHom.id ℤ)
-        ((OrderSystem.ofDedekindDomain A K).principalDivisor (.ofMul x)).toDFinsupp =
-      ((OrderSystem.ofDedekindDomain B L).principalDivisor
-        (.ofMul (Units.map (algebraMap K L) x))).toDFinsupp := by
-  ext w
-  simp only [ramifiedResiduePullback_apply, Finsupp.toDFinsupp_coe, AddMonoidHom.id_apply,
-    ← coeff_eq_apply, OrderSystem.coeff_principalDivisor, OrderSystem.ofDedekindDomain_ord,
-    nsmul_eq_mul]
-  exact (adicOrd_unitsMap_algebraMap K L x w).symm
-
-end Divisor
 
 end TauCeti
