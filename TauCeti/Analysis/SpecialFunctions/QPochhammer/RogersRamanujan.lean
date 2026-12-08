@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
-public import TauCeti.Analysis.Analytic.TaylorSeries
-public import TauCeti.RingTheory.QCalculus.FormalProgression
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Complex.Taylor.Basic
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.Taylor
 import TauCeti.RingTheory.QCalculus.RogersRamanujan
 
 /-!
@@ -27,14 +28,12 @@ The identities are deduced from the formal ones over `ℂ`
 (`TauCeti.rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct`). Both sides are
 holomorphic on the unit disc, as locally uniform limits of their finite sums and products, and
 their Taylor series at `0` are the formal series, since Taylor coefficients pass to locally uniform
-limits. The product of the series with the residue product therefore has Taylor series `1`, and
+limits (for the products, `TauCeti.taylorSeries_prod_tprod_one_sub_pow_mul_pow`). The product of
+the series with the residue product therefore has Taylor series `1`, and
 the identity theorem extends this from a neighbourhood of `0` to the whole disc.
 
 ## Main results
 
-* `TauCeti.taylorSeries_qPochhammer`: the Taylor series of `(a; q)_n` for analytic `a` and `q`.
-* `TauCeti.taylorSeries_prod_tprod_one_sub_pow_mul_pow`: the Taylor series at `0` of
-  `∏_{r ∈ s} (z^r; z^d)_∞` is the formal residue product.
 * `TauCeti.hasSumLocallyUniformlyOn_rogersRamanujan`, `TauCeti.hasSum_rogersRamanujan`,
   `TauCeti.summable_norm_rogersRamanujan`: the first identity.
 * `TauCeti.hasSumLocallyUniformlyOn_rogersRamanujanTwo`, `TauCeti.hasSum_rogersRamanujanTwo`,
@@ -52,102 +51,7 @@ open Filter Finset Metric PowerSeries Topology
 
 namespace TauCeti
 
-section Taylor
-
-variable {𝕜 B : Type*} [NontriviallyNormedField 𝕜] [NormedCommRing B] [NormedAlgebra 𝕜 B]
-  {a q : 𝕜 → B} {z₀ : 𝕜}
-
-/-- A finite q-Pochhammer product of analytic functions is analytic. -/
-theorem _root_.AnalyticAt.qPochhammer (ha : AnalyticAt 𝕜 a z₀) (hq : AnalyticAt 𝕜 q z₀) (n : ℕ) :
-    AnalyticAt 𝕜 (fun z ↦ TauCeti.qPochhammer (a z) (q z) n) z₀ := by
-  induction n with
-  | zero => simpa using analyticAt_const
-  | succ n ih =>
-    simp only [qPochhammer_succ]
-    exact ih.mul (analyticAt_const.sub (ha.mul (hq.pow n)))
-
-/-- The Taylor series of the finite q-Pochhammer product `(a; q)_n` of analytic functions is the
-finite q-Pochhammer product of their Taylor series. -/
-theorem taylorSeries_qPochhammer (ha : AnalyticAt 𝕜 a z₀) (hq : AnalyticAt 𝕜 q z₀) (n : ℕ) :
-    taylorSeries (fun z ↦ qPochhammer (a z) (q z) n) z₀ =
-      qPochhammer (taylorSeries a z₀) (taylorSeries q z₀) n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hP := ha.qPochhammer hq n
-    have hf := ha.mul (hq.pow n)
-    have h₁ : AnalyticAt 𝕜 (fun _ : 𝕜 ↦ (1 : B)) z₀ := analyticAt_const
-    have h := taylorSeries_mul hP (h₁.sub hf)
-    have h₂ := taylorSeries_sub h₁ hf
-    have h₃ := taylorSeries_mul ha (hq.pow n)
-    have h₄ := taylorSeries_pow hq n
-    simp only [Pi.mul_def, Pi.sub_def, Pi.pow_def] at h h₂ h₃ h₄
-    simp only [qPochhammer_succ]
-    rw [h, h₂, h₃, h₄, ih, taylorSeries_const, map_one]
-
-end Taylor
-
 section Disc
-
-/-- On the open unit disc every positive power has norm less than one. -/
-private theorem norm_pow_lt_one_of_mem_ball {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) {d : ℕ}
-    (hd : d ≠ 0) : ‖z ^ d‖ < 1 := by
-  rw [norm_pow]
-  exact pow_lt_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz) hd
-
-private theorem taylorSeries_pow_id (r : ℕ) :
-    taylorSeries (fun z : ℂ ↦ z ^ r) 0 = X ^ r := by
-  have h := taylorSeries_pow (analyticAt_id (𝕜 := ℂ) (z := 0)) r
-  rw [Function.id_def, taylorSeries_id] at h
-  simpa [Pi.pow_def] using h
-
-/-- The finite products `(z^r; z^d)_N` converge to `(z^r; z^d)_∞` locally uniformly on the unit
-disc. -/
-private theorem tendstoLocallyUniformlyOn_qPochhammer_pow (r : ℕ) (d : ℕ+) :
-    TendstoLocallyUniformlyOn (fun N (z : ℂ) ↦ qPochhammer (z ^ r) (z ^ (d : ℕ)) N)
-      (fun z ↦ ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n)) atTop (ball 0 1) :=
-  tendstoLocallyUniformlyOn_qPochhammer isOpen_ball (by fun_prop) (by fun_prop)
-    fun _ hz ↦ norm_pow_lt_one_of_mem_ball hz d.ne_zero
-
-private theorem differentiable_qPochhammer_pow (r d N : ℕ) :
-    Differentiable ℂ fun z : ℂ ↦ qPochhammer (z ^ r) (z ^ d) N := fun _ ↦
-  (analyticAt_id.pow r |>.qPochhammer (analyticAt_id.pow d) N).differentiableAt
-
-/-- The single-progression product `(z^r; z^d)_∞` is holomorphic on the unit disc. -/
-private theorem differentiableOn_tprod_one_sub_pow_mul_pow (r : ℕ) (d : ℕ+) :
-    DifferentiableOn ℂ (fun z : ℂ ↦ ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n)) (ball 0 1) :=
-  (tendstoLocallyUniformlyOn_qPochhammer_pow r d).differentiableOn
-    (.of_forall fun N ↦ (differentiable_qPochhammer_pow r d N).differentiableOn) isOpen_ball
-
-private theorem taylorSeries_tprod_one_sub_pow_mul_pow (r : ℕ) (d : ℕ+) :
-    taylorSeries (fun z : ℂ ↦ ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n)) 0 =
-      formalQPochhammerResidueProduct ℂ {r} d := by
-  refine (tendstoLocallyUniformlyOn_qPochhammer_pow r d).taylorSeries_eq_of_eventually_coeff_eq
-    (.of_forall fun N ↦ (differentiable_qPochhammer_pow r d N).differentiableOn) isOpen_ball
-    (mem_ball_self one_pos) fun k ↦ ?_
-  filter_upwards [eventually_gt_atTop k] with N hN
-  rw [taylorSeries_qPochhammer (analyticAt_id.pow r) (analyticAt_id.pow _), taylorSeries_pow_id,
-    taylorSeries_pow_id, coeff_formalQPochhammerResidueProduct_eq_prod_qPochhammer {r} d
-      (hN.trans_le (Nat.le_mul_of_pos_left N d.pos)), prod_singleton]
-
-/-- The product `∏_{r ∈ s} (z^r; z^d)_∞` is holomorphic on the unit disc. -/
-private theorem differentiableOn_prod_tprod_one_sub_pow_mul_pow (s : Finset ℕ) (d : ℕ+) :
-    DifferentiableOn ℂ (fun z : ℂ ↦ ∏ r ∈ s, ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n))
-      (ball 0 1) :=
-  DifferentiableOn.fun_finsetProd fun r _ ↦ differentiableOn_tprod_one_sub_pow_mul_pow r d
-
-/-- **Taylor series of a residue product.** The Taylor series at `0` of the holomorphic function
-`∏_{r ∈ s} (z^r; z^d)_∞ = ∏_{r ∈ s} ∏_{n ≥ 0} (1 - z^(r + d n))` on the unit disc is the formal
-residue product `∏_{r ∈ s} ∏_{n ≥ 0} (1 - X^(r + d n))`. -/
-theorem taylorSeries_prod_tprod_one_sub_pow_mul_pow (s : Finset ℕ) (d : ℕ+) :
-    taylorSeries (fun z : ℂ ↦ ∏ r ∈ s, ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n)) 0 =
-      formalQPochhammerResidueProduct ℂ s d := by
-  have h := taylorSeries_prod s (f := fun r (z : ℂ) ↦ ∏' n : ℕ, (1 - z ^ r * (z ^ (d : ℕ)) ^ n))
-    (a := 0) fun r _ ↦ (differentiableOn_tprod_one_sub_pow_mul_pow r d).analyticAt
-      (isOpen_ball.mem_nhds (mem_ball_self one_pos))
-  simp only [Finset.prod_fn] at h
-  rw [h, ← prod_formalQPochhammerResidueProduct_singleton]
-  exact prod_congr rfl fun r _ ↦ taylorSeries_tprod_one_sub_pow_mul_pow r d
 
 /-- The `n`-th Rogers–Ramanujan term `z^(n² + l n) / (z; z)_n`. -/
 private noncomputable abbrev rrTerm (l n : ℕ) (z : ℂ) : ℂ :=
@@ -193,13 +97,9 @@ private theorem summable_norm_rrTerm (l : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
 private theorem hasSumLocallyUniformlyOn_rrTerm (l : ℕ) :
     HasSumLocallyUniformlyOn (rrTerm l) (fun z ↦ ∑' n, rrTerm l n z) (ball 0 1) := by
   refine hasSumLocallyUniformlyOn_of_forall_compact isOpen_ball fun S hSU hS ↦ ?_
-  obtain ⟨ρ, hρ₀, hρ₁, hρ⟩ : ∃ ρ : ℝ, 0 ≤ ρ ∧ ρ < 1 ∧ ∀ z ∈ S, ‖z‖ ≤ ρ := by
-    rcases S.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨0, le_rfl, one_pos, by simp⟩
-    obtain ⟨z₀, hz₀, hmax⟩ := hS.exists_isMaxOn hne continuous_norm.continuousOn
-    exact ⟨_, norm_nonneg _, mem_ball_zero_iff.mp (hSU hz₀), hmax⟩
-  exact HasSumUniformlyOn.of_norm_le_summable (summable_pow_sq_div_one_sub_pow hρ₀ hρ₁)
-    fun n z hz ↦ norm_rrTerm_le (hρ z hz) hρ₁ l n
+  obtain ⟨ρ, ⟨hρ₀, hρ₁⟩, hSρ⟩ := exists_pos_lt_subset_ball one_pos hS.isClosed hSU
+  exact HasSumUniformlyOn.of_norm_le_summable (summable_pow_sq_div_one_sub_pow hρ₀.le hρ₁)
+    fun n z hz ↦ norm_rrTerm_le (mem_ball_zero_iff.mp (hSρ hz)).le hρ₁ l n
 
 private theorem differentiableOn_rrTerm (l n : ℕ) : DifferentiableOn ℂ (rrTerm l n) (ball 0 1) := by
   intro z hz
@@ -275,7 +175,9 @@ private theorem prod_pair_tprod_one_sub_pow_mul_pow {a b : ℕ} (hab : a ≠ b) 
     (hq : q ∈ ball (0 : ℂ) 1) :
     ∏ r ∈ {a, b}, ∏' n : ℕ, (1 - q ^ r * (q ^ ((5 : ℕ+) : ℕ)) ^ n) =
       ∏' j : ℕ, (1 - q ^ (5 * j + a)) * (1 - q ^ (5 * j + b)) := by
-  have hq₅ : ‖q ^ 5‖ < 1 := norm_pow_lt_one_of_mem_ball hq (by norm_num)
+  have hq₅ : ‖q ^ 5‖ < 1 := by
+    rw [norm_pow]
+    exact pow_lt_one₀ (norm_nonneg q) (mem_ball_zero_iff.mp hq) (by norm_num)
   rw [prod_pair hab, PNat.val_ofNat, ← (multipliable_one_sub_mul_pow hq₅ _).tprod_mul
     (multipliable_one_sub_mul_pow hq₅ _)]
   exact tprod_congr fun j ↦ by ring
