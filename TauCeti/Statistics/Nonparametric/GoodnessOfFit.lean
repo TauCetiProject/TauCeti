@@ -132,6 +132,11 @@ theorem ksTwoSample_le_one (x : κ → ℝ) (y : κ' → ℝ) : ksTwoSample x y 
 theorem ksTwoSample_comm (x : κ → ℝ) (y : κ' → ℝ) : ksTwoSample x y = ksTwoSample y x := by
   simp only [ksTwoSample_def, abs_sub_comm]
 
+/-- The two-sample Kolmogorov–Smirnov statistic of a sample with itself is `0`. -/
+@[simp]
+theorem ksTwoSample_self (x : κ → ℝ) : ksTwoSample x x = 0 := by
+  simp [ksTwoSample_def]
+
 /-- The two-sample Kolmogorov–Smirnov statistic bounds the difference of the empirical
 distribution functions at every real point, not only at the rational ones: the empirical
 distribution functions are right continuous. -/
@@ -240,7 +245,7 @@ theorem map_cvmStatistic_pi (P : Measure ℝ) [IsProbabilityMeasure P] (hP : Con
 /-- For a probability law `P` without atoms, the law of the two-sample Kolmogorov–Smirnov
 statistic of two samples from `P` is its law for two samples from the uniform law on the open
 unit interval. -/
-private theorem map_ksTwoSample_pi_eq_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P]
+theorem map_ksTwoSample_pi_eq_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P]
     [NullSingletonClass P] :
     ((Measure.pi fun _ : κ ↦ P).prod (Measure.pi fun _ : κ' ↦ P)).map
         (fun z ↦ ksTwoSample z.1 z.2) =
