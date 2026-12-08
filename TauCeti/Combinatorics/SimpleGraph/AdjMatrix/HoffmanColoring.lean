@@ -188,9 +188,9 @@ private theorem sum_eigenvalues₀_classMatrix {α : Type*} [Fintype α] [Decida
 
 /-- Hoffman's bound for the number `m` of colour classes on which a top eigenvector does not
 vanish: a `k`-colourable graph satisfies `λ₁ + ∑_{n < j + m} λ_(j+1) ≤ 0` for some
-`m` with `0 < m ≤ min k n`. -/
+`m ≤ min k n`. -/
 private theorem exists_largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colorable k) :
-    ∃ m, 0 < m ∧ m ≤ k ∧ m ≤ Fintype.card V ∧
+    ∃ m, m ≤ k ∧ m ≤ Fintype.card V ∧
       G.largestEigenvalue + ∑ j ∈ univ.filter (fun j : Fin (Fintype.card V) ↦
           Fintype.card V < (j : ℕ) + m),
         G.adjEigenvalues j ≤ 0 := by
@@ -214,7 +214,7 @@ private theorem exists_largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colora
         exact Nat.lt_one_iff.mp hi)) hne
   have hsplit := sum_filter_add_sum_filter_not univ
     (fun i : Fin (Fintype.card {j // classNorm c u j ≠ 0}) ↦ 1 ≤ (i : ℕ)) μ
-  refine ⟨_, Fintype.card_pos, ?_, (TauCeti.interlaces_iff.mp hint).1, ?_⟩
+  refine ⟨_, ?_, (TauCeti.interlaces_iff.mp hint).1, ?_⟩
   · exact (Fintype.card_subtype_le _).trans_eq (Fintype.card_fin k)
   · simp only [Nat.lt_iff_add_one_le, adjEigenvalues_def]
     linarith
@@ -244,7 +244,7 @@ theorem largestEigenvalue_add_sum_nonpos {k : ℕ} (hk : G.Colorable k)
     G.largestEigenvalue + ∑ j ∈ univ.filter (fun j : Fin (Fintype.card V) ↦
         Fintype.card V < (j : ℕ) + k),
       G.adjEigenvalues j ≤ 0 := by
-  obtain ⟨m, -, hmk, hmn, hm⟩ := G.exists_largestEigenvalue_add_sum_nonpos hk
+  obtain ⟨m, hmk, hmn, hm⟩ := G.exists_largestEigenvalue_add_sum_nonpos hk
   have hsm := G.largestEigenvalue_add_sum_add_sum hmn
   have hsk := G.largestEigenvalue_add_sum_add_sum hkn
   -- Shortening `λ₂ + ⋯ + λ_(n-m+1)` from its small end to `λ₂ + ⋯ + λ_(n-k+1)` keeps it
