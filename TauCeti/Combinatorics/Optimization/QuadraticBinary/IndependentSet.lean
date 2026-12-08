@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.VertexCover
 import Mathlib.Data.Finset.CastCard
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
+import TauCeti.Data.Set.BoolIndicator
 
 /-!
 # Penalty formulations of maximum independent set and minimum vertex cover
@@ -106,12 +107,6 @@ private theorem qubo_eq_penalty (A B : ℝ) (x : ι → Bool) :
     qubo ((A / 2) • G.adjMatrix ℝ - B • 1) x = penalty G A B {i | x i = true} :=
   G.qubo_smul_adjMatrix_sub_smul_one A B x
 
-/-- The configuration of a finset `S` has `S` as its set of true vertices. -/
-private theorem filter_decide_mem (S : Finset ι) :
-    ({i | decide (i ∈ S) = true} : Finset ι) = S := by
-  ext i
-  simp
-
 /-- An independent set spans no edge, so its penalty is `-B` times its size. -/
 private theorem penalty_of_isIndepSet {A B : ℝ} {S : Finset ι} (hS : G.IsIndepSet (S : Set ι)) :
     penalty G A B S = -(B * #S) := by
@@ -139,8 +134,7 @@ private theorem exists_isIndepSet_subset_penalty_le {A B : ℝ} (hB : 0 ≤ B) (
   induction S using Finset.strongInduction with | H S ih =>
   by_cases hS : G.IsIndepSet (S : Set ι)
   · exact ⟨S, Subset.rfl, hS, le_rfl⟩
-  obtain ⟨v, hv, w, hw, -, hvw⟩ : ∃ v ∈ S, ∃ w ∈ S, v ≠ w ∧ G.Adj v w := by
-    simpa [isIndepSet_iff, Set.Pairwise] using hS
+  obtain ⟨v, hv, w, hw, hvw⟩ := G.exists_adj_of_not_isIndepSet hS
   obtain ⟨T, hTS, hT, hle⟩ := ih (S.erase v) (erase_ssubset hv)
   refine ⟨T, hTS.trans (erase_subset v S), hT, hle.trans ?_⟩
   linarith [G.penalty_erase_add_le (B := B) (hB.trans hBA) hv hw hvw]
@@ -177,14 +171,11 @@ theorem isMinOn_qubo_independentSet_iff {A B : ℝ} (hB : 0 < B) (hBA : B < A) (
   refine ⟨fun hx ↦ ?_, fun hx ↦ hx.isMinOn_qubo hB.le hBA.le⟩
   have hmin (S : Finset ι) : penalty G A B {i | x i = true} ≤ penalty G A B S := by
     have h := isMinOn_univ_iff.1 hx fun k ↦ decide (k ∈ S)
-    rwa [qubo_eq_penalty, qubo_eq_penalty, filter_decide_mem] at h
+    rwa [qubo_eq_penalty, qubo_eq_penalty, filter_decide_mem_eq] at h
   -- a minimizer spans no edge: deleting an end of an edge would lower the penalty
   have hindep : G.IsIndepSet ({i | x i = true} : Finset ι) := by
     by_contra hS
-    obtain ⟨v, hv, w, hw, -, hvw⟩ :
-        ∃ v ∈ ({i | x i = true} : Finset ι), ∃ w ∈ ({i | x i = true} : Finset ι),
-          v ≠ w ∧ G.Adj v w := by
-      simpa [isIndepSet_iff, Set.Pairwise] using hS
+    obtain ⟨v, hv, w, hw, hvw⟩ := G.exists_adj_of_not_isIndepSet hS
     linarith [hmin (({i | x i = true} : Finset ι).erase v),
       G.penalty_erase_add_le (B := B) (hB.trans hBA).le hv hw hvw]
   -- among independent sets, the penalty `-B * #T` is least for the largest ones
@@ -199,11 +190,11 @@ theorem isMinOn_qubo_independentSet_iff {A B : ℝ} (hB : 0 < B) (hBA : B < A) (
 theorem iInf_qubo_independentSet_eq_neg_mul_indepNum {A B : ℝ} (hB : 0 ≤ B) (hBA : B ≤ A) :
     ⨅ x, qubo ((A / 2) • G.adjMatrix ℝ - B • 1) x = -(B * G.indepNum) := by
   obtain ⟨S, hS⟩ := G.maximumIndepSet_exists
-  have hx : G.IsMaximumIndepSet {i | decide (i ∈ S) = true} := by rwa [filter_decide_mem]
+  have hx : G.IsMaximumIndepSet {i | decide (i ∈ S) = true} := by rwa [filter_decide_mem_eq]
   have hmin := isMinOn_univ_iff.1 (hx.isMinOn_qubo hB hBA)
   rw [le_antisymm (ciInf_le (Set.finite_range _).bddBelow _) (le_ciInf hmin), qubo_eq_penalty,
-    filter_decide_mem,
-    G.penalty_of_isIndepSet hS.isIndepSet, maximumIndepSet_card_eq_indepNum _ hS]
+    filter_decide_mem_eq, G.penalty_of_isIndepSet hS.isIndepSet,
+    maximumIndepSet_card_eq_indepNum _ hS]
 
 /-! ### Minimum vertex covers -/
 
