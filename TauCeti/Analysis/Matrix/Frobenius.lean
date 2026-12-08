@@ -74,6 +74,9 @@ and the inner product together.
 * `IsStarProjection.frobenius_norm_mul_le_left` and
   `IsStarProjection.frobenius_norm_mul_le_right` — left and right multiplication by a star
   projection do not increase the Frobenius norm.
+* `IsStarProjection.frobenius_norm_sq_eq_add` and
+  `IsStarProjection.frobenius_norm_sub_mul_sq_le` — Pythagoras for a star projection `P`,
+  `‖X‖² = ‖P * X‖² + ‖X - P * X‖²`, and `‖A - P * B‖² ≤ ‖A - P * A‖² + ‖A - B‖²`.
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
   norm, over any seminormed ring.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
@@ -686,6 +689,34 @@ theorem _root_.IsStarProjection.frobenius_norm_mul_le_right {P : Matrix n n 𝕜
     _ = ‖P * Xᴴ‖ := by rw [conjTranspose_mul, hP']
     _ ≤ ‖Xᴴ‖ := hP.frobenius_norm_mul_le_left Xᴴ
     _ = ‖X‖ := frobenius_norm_conjTranspose X
+
+/-- **Pythagoras for the Frobenius norm**: a star projection `P` splits a matrix `X` into the
+orthogonal parts `P * X` and `X - P * X`. -/
+theorem _root_.IsStarProjection.frobenius_norm_sq_eq_add {P : Matrix m m 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) :
+    ‖X‖ ^ 2 = ‖P * X‖ ^ 2 + ‖X - P * X‖ ^ 2 := by
+  have hP' : Pᴴ = P := hP.isSelfAdjoint
+  have h : (P * X)ᴴ * (P * X) + (X - P * X)ᴴ * (X - P * X) = Xᴴ * X := by
+    simp only [conjTranspose_sub, conjTranspose_mul, hP', Matrix.sub_mul, Matrix.mul_sub,
+      Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc P P X, hP.isIdempotentElem.eq]
+    abel
+  rw [← re_trace_conjTranspose_mul_self, ← re_trace_conjTranspose_mul_self,
+    ← re_trace_conjTranspose_mul_self, ← map_add, ← trace_add, h]
+
+/-- For a star projection `P`, the squared Frobenius distance from `A` to `P * B` is at most the
+squared distance from `A` to `P * A` plus the squared distance from `A` to `B`. -/
+theorem _root_.IsStarProjection.frobenius_norm_sub_mul_sq_le {P : Matrix m m 𝕜}
+    (hP : IsStarProjection P) (A B : Matrix m n 𝕜) :
+    ‖A - P * B‖ ^ 2 ≤ ‖A - P * A‖ ^ 2 + ‖A - B‖ ^ 2 := by
+  have h1 : P * (A - P * B) = P * (A - B) := by
+    rw [Matrix.mul_sub, Matrix.mul_sub, ← Matrix.mul_assoc, hP.isIdempotentElem.eq]
+  have h2 : A - P * B - P * (A - B) = A - P * A := by
+    rw [Matrix.mul_sub]
+    abel
+  rw [hP.frobenius_norm_sq_eq_add (A - P * B), h1, h2, add_comm]
+  gcongr
+  exact hP.frobenius_norm_mul_le_left _
 
 /-- The trace of a product is bounded by the product of the Frobenius norms of the factors, over
 any seminormed ring: the triangle inequality followed by the Cauchy–Schwarz inequality. -/
