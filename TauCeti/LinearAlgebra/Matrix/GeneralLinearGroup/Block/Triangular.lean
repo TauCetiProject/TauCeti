@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.LDU
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
@@ -58,9 +57,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
   Levi and parahoric subgroups are all of `GL n R`.
 * `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`: `g` maps the vectors with coordinates in `I` on
   `s` into those with coordinates in `I` on `t` exactly when `g_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
-* `TauCeti.parahoricSubgroup_eq_stabilizer_pi` and
-  `TauCeti.parahoricSubgroup_twoBlockLabel_eq_stabilizer`: a two-block parahoric subgroup modulo
-  `I` is the stabilizer of the vectors whose coordinates in the first block lie in `I`.
+* `TauCeti.parahoricSubgroup_eq_stabilizer_pi`: the parahoric subgroup modulo `I` of the labelling
+  `i ↦ decide (i ∉ s)` is the stabilizer of the vectors whose coordinates in `s` lie in `I`.
 
 ## References
 
@@ -264,11 +262,12 @@ end TauCeti
 
 For a set `s` of indices and an ideal `I`, write `L_s(I) = Submodule.pi s (fun _ ↦ I)` for the
 module of vectors in `Rⁿ` whose coordinates in `s` lie in `I`. The parahoric subgroup modulo `I`
-of the labelling that is `false` on `s` and `true` off `s` is the stabilizer of `L_s(I)`; for the
-two-block labelling `τ_r` and the maximal ideal `𝔪` of `W` this is the description of `P_{τ_r}(W)`
-as the stabilizer of `{v ∈ Wᵏ : v_b ∈ 𝔪 for b < r}` in the docstring of `New.ParahoricCosets` of
-grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). An
-earlier Tau Ceti proof over a discrete valuation ring, by reduction to the residue field, is
+of the labelling that is `false` on `s` and `true` off `s` is the stabilizer of `L_s(I)`; for
+`s = {b | b < r}` and the maximal ideal `𝔪` of `W` this is the description of `P_{τ_r}(W)`
+(`TauCeti.GeneralLinear.parahoricSubgroup_twoBlockLabel_eq_stabilizer`) as the stabilizer of
+`{v ∈ Wᵏ : v_b ∈ 𝔪 for b < r}` in the docstring of `New.ParahoricCosets` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). An earlier
+Tau Ceti proof over a discrete valuation ring, by reduction to the residue field, is
 `mem_stabilizer_standardResidueSubspace_iff` in Tau Ceti PR #51046 by sqrt-of-2; the proof here
 is direct, for any commutative ring and ideal. -/
 
@@ -292,8 +291,7 @@ theorem smul_pi_le_pi_iff (g : GL n R) {s t : Set n} {I : Ideal R} :
         rw [Pi.single_eq_of_ne (ne_of_mem_of_not_mem hc hb)]
         exact zero_mem _
     have := Submodule.mem_pi.mp (h (Submodule.smul_mem_pointwise_smul _ g _ hmem)) a ha
-    rw [Units.smul_def, Matrix.smul_eq_mulVec, mulVec_single_one, col_apply] at this
-    exact this
+    simpa [Units.smul_def, Matrix.smul_eq_mulVec] using this
   · -- `(g v)_a = ∑_b g_{ab} v_b`: `v_b ∈ I` for `b ∈ s`, and `g_{ab} ∈ I` for `a ∈ t`, `b ∉ s`.
     rintro h _ ⟨v, hv, rfl⟩
     refine Submodule.mem_pi.mpr fun a ha ↦ ?_
@@ -308,7 +306,12 @@ end Matrix.GeneralLinearGroup
 namespace TauCeti
 
 open scoped Pointwise
-open GeneralLinear
+
+/-- For the labelling `i ↦ decide (i ∉ s)`, the label of `a` is smaller than that of `b` exactly
+when `a ∈ s` and `b ∉ s`. -/
+theorem decide_notMem_lt_decide_notMem_iff {n : Type*} {s : Set n} [DecidablePred (· ∈ s)]
+    {a b : n} : decide (a ∉ s) < decide (b ∉ s) ↔ a ∈ s ∧ b ∉ s := by
+  simp [Bool.lt_iff]
 
 variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
@@ -321,28 +324,12 @@ theorem parahoricSubgroup_eq_stabilizer_pi {s : Set n} [DecidablePred (· ∈ s)
       g • Submodule.pi s (fun _ ↦ (I : Submodule R R)) ≤
         Submodule.pi s (fun _ ↦ (I : Submodule R R)) := by
     rw [mem_parahoricSubgroup, Matrix.GeneralLinearGroup.smul_pi_le_pi_iff]
-    refine ⟨fun h a ha b hb ↦ h a b (by simp [ha, hb]), fun h a b hab ↦ ?_⟩
-    -- `decide (a ∉ s) < decide (b ∉ s)` means `a ∈ s` and `b ∉ s`.
-    rw [Bool.lt_iff, decide_eq_false_iff_not, not_not, decide_eq_true_iff] at hab
-    exact h a hab.1 b hab.2
+    exact ⟨fun h a ha b hb ↦ h a b (decide_notMem_lt_decide_notMem_iff.mpr ⟨ha, hb⟩),
+      fun h a b hab ↦ h a (decide_notMem_lt_decide_notMem_iff.mp hab).1 b
+        (decide_notMem_lt_decide_notMem_iff.mp hab).2⟩
   ext g
   refine (key g).trans ⟨fun h ↦ Submodule.mem_stabilizer_iff_smul_le.mpr
     ⟨h, (key g⁻¹).mp (inv_mem ((key g).mpr h))⟩,
     fun h ↦ (Submodule.mem_stabilizer_iff_smul_le.mp h).1⟩
-
-/-- For the two-block labelling `τ_r`, the parahoric subgroup modulo `I` is the stabilizer of the
-module of vectors in `Rᵏ` whose coordinates below `r` lie in `I`; for `I` the maximal ideal `𝔪`
-of a local ring this module is `{v : v_b ∈ 𝔪 for b < r}`. -/
-theorem parahoricSubgroup_twoBlockLabel_eq_stabilizer {k r : ℕ} {I : Ideal R} :
-    parahoricSubgroup (twoBlockLabel r) I =
-      MulAction.stabilizer (GL (Fin k) R)
-        (Submodule.pi {b : Fin k | (b : ℕ) < r} fun _ ↦ (I : Submodule R R)) := by
-  rw [← parahoricSubgroup_eq_stabilizer_pi]
-  refine le_antisymm (parahoricSubgroup_le_of_lt_imp_lt (fun i j h ↦ ?_) I)
-    (parahoricSubgroup_le_of_lt_imp_lt (fun i j h ↦ ?_) I)
-  · rw [Bool.lt_iff, decide_eq_false_iff_not, not_not, decide_eq_true_iff] at h
-    exact (twoBlockLabel_lt_iff r i j).mpr ⟨h.1, not_lt.mp h.2⟩
-  · obtain ⟨hi, hj⟩ := (twoBlockLabel_lt_iff r i j).mp h
-    simp [hi, not_lt.mpr hj]
 
 end TauCeti
