@@ -380,7 +380,8 @@ theorem exists_singularHomologyMap_eq_degree_smul_orbitTorusHomologyClass
     exists_degree_pos_orbitTorus_comp_eq_of_integralTopForm_eq_zero hu ho hhol hS hV htame
       (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq hσc hμ
         hu h hi hu₂) hne hc hx hd
-  obtain ⟨s, hs, hcls⟩ := exists_singularHomologyMap_orbitTorus_comp_eq_smul (by simp) hx o hμ hv
+  obtain ⟨s, hs, hcls⟩ := exists_singularHomologyMap_orbitTorus_comp_eq_smul (by simp) hx o hμ
+    (hv.of_le (by simp))
   exact ⟨v, hv, rfl, hpos, ⟨s, hs, hcls⟩, harea⟩
 
 end Degree

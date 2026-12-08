@@ -19,7 +19,7 @@ Let `x` be a periodic point of period `d > 0` of a diffeomorphism `φ`, and let
 `[ℝ / ℤ] × [γ]` of the unit circle with the closed orbit `γ` through `x`
 (`TauCeti.SmoothMappingTorus.orbitTorusHomologyClass`). A map from a closed surface that factors
 through `τ` has as its integral class a multiple of that class, and the multiple is the mapping
-degree of the factor: if `v : C → (ℝ / ℤ) × (ℝ / dℤ)` is a smooth map from a compact connected
+degree of the factor: if `v : C → (ℝ / ℤ) × (ℝ / dℤ)` is a `C¹` map from a compact connected
 boundaryless oriented surface with an integral fundamental class `μ`, then
 
 `(τ ∘ v)_* μ = ± deg(v) • [ℝ / ℤ] × [γ]`,
@@ -62,10 +62,10 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {φ : M ≃ₘ^n⟮I, I⟯ M} {d : ℕ} {x : M}
   {E' H' C : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless] [TopologicalSpace C]
-  [ChartedSpace H' C] [IsManifold I' ∞ C] [T2Space C] [CompactSpace C] [ConnectedSpace C]
+  [ChartedSpace H' C] [IsManifold I' 1 C] [T2Space C] [CompactSpace C] [ConnectedSpace C]
 
 /-- **A closed surface covering an orbit torus has a multiple of its class.** Let `x` be a periodic
-point of period `d > 0`, and let `v` be a smooth map from a compact connected boundaryless surface
+point of period `d > 0`, and let `v` be a `C¹` map from a compact connected boundaryless surface
 `C`, with an orientation `o` and an integral fundamental class `μ`, to the parameter torus
 `(ℝ / ℤ) × (ℝ / dℤ)`, oriented as the product of the positive orientations of its circles. Then the
 composite of `v` with the orbit torus `τ` of `x` sends `μ` to `± deg(v)` times the orbit-torus
@@ -75,7 +75,7 @@ theorem exists_singularHomologyMap_orbitTorus_comp_eq_smul (hE' : finrank ℝ E'
     (o : Manifold.Orientation I' C (Fin 2))
     {μ : ((singularChains ℤ).obj (TopCat.of C)).homology 2}
     (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
-    {v : C → UnitAddCircle × AddCircle (d : ℝ)} (hv : ContMDiff I' (𝓘(ℝ).prod 𝓘(ℝ)) ∞ v) :
+    {v : C → UnitAddCircle × AddCircle (d : ℝ)} (hv : ContMDiff I' (𝓘(ℝ).prod 𝓘(ℝ)) 1 v) :
     ∃ s : ℤ, (s = 1 ∨ s = -1) ∧
       ContinuousMap.singularHomologyMap ℤ 2
           ⟨orbitTorus φ hx ∘ v, (continuous_orbitTorus hx).comp hv.continuous⟩ μ =
