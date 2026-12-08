@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.VectorField
 public import Mathlib.Analysis.ODE.Basic
+public import TauCeti.Analysis.Calculus.VectorField
 public import TauCeti.Dynamics.Flow.Variational
 public import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 
@@ -262,20 +262,17 @@ theorem timeDependentSuspension_timeDependentFlowBoxPushforward
     timeDependentSuspension (timeDependentFlowBoxPushforward hv τ₀ w) =
       VectorField.pullback ℝ (timeDependentFlowBox hv τ₀).symm (timeDependentSuspension w) := by
   funext q
+  obtain ⟨p, rfl⟩ := (timeDependentFlowBox hv τ₀).surjective q
   set D := timeDependentFlowBoxDiffeomorph hv τ₀ 0 (by simpa using hvs)
-  have h₁ := D.fderiv_symm_comp_fderiv one_ne_zero (D.symm q)
-  have h₂ := D.fderiv_comp_fderiv_symm one_ne_zero q
-  rw [Diffeomorph.apply_symm_apply] at h₁
+  have hd := D.differentiable one_ne_zero p
+  have hds := D.symm.differentiable one_ne_zero (D p)
   simp only [D, coe_timeDependentFlowBoxDiffeomorph, coe_timeDependentFlowBoxDiffeomorph_symm]
-    at h₁ h₂
-  let M : (ℝ × E) ≃L[ℝ] ℝ × E := .ofContinuousLinearMap
-    (fderiv ℝ (timeDependentFlowBox hv τ₀).symm q)
-    (fderiv ℝ (timeDependentFlowBox hv τ₀) ((timeDependentFlowBox hv τ₀).symm q)) h₁ h₂
-  rw [VectorField.pullback_eq_of_fderiv_eq (M := M)
-      (ContinuousLinearMap.ext fun _ ↦ by simp [M]),
-    ContinuousLinearEquiv.symm_ofContinuousLinearMap,
-    ContinuousLinearEquiv.coe_ofContinuousLinearMap,
-    fderiv_timeDependentFlowBox_timeDependentSuspension hvs, Homeomorph.apply_symm_apply]
+    at hd hds
+  have h := (timeDependentFlowBox hv τ₀).toOpenPartialHomeomorph.vectorFieldPullback_symm_apply
+    (timeDependentSuspension w) (mem_univ p) hd hds
+  simp only [Homeomorph.toOpenPartialHomeomorph_apply,
+    Homeomorph.toOpenPartialHomeomorph_symm_apply] at h
+  rw [h, fderiv_timeDependentFlowBox_timeDependentSuspension hvs]
 
 /-- **The flow box carries the integral curves of the suspension of `w` to those of its
 pushforward, and no others.** For a jointly `C¹` field `v`, a curve `γ` is an integral curve of
@@ -304,7 +301,8 @@ theorem isIntegralCurveOn_timeDependentFlowBox_comp_iff
 
 /-- The image under the flow box of an integral curve of the suspension of `w` is an integral
 curve of the suspension of its pushforward. -/
-theorem IsIntegralCurveOn.timeDependentFlowBox_comp (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2)
+theorem _root_.IsIntegralCurveOn.timeDependentFlowBox_comp
+    (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2)
     {w : ℝ → E → E} {γ : ℝ → ℝ × E} {s : Set ℝ}
     (hγ : IsIntegralCurveOn γ (fun _ ↦ timeDependentSuspension w) s) :
     IsIntegralCurveOn (timeDependentFlowBox hv τ₀ ∘ γ)
@@ -313,7 +311,7 @@ theorem IsIntegralCurveOn.timeDependentFlowBox_comp (hvs : ContDiff ℝ 1 fun p 
 
 /-- The image under the inverse flow box of an integral curve of the suspension of the pushforward
 of `w` is an integral curve of the suspension of `w`. -/
-theorem IsIntegralCurveOn.timeDependentFlowBox_symm_comp
+theorem _root_.IsIntegralCurveOn.timeDependentFlowBox_symm_comp
     (hvs : ContDiff ℝ 1 fun p : ℝ × E ↦ v p.1 p.2) {w : ℝ → E → E} {η : ℝ → ℝ × E} {s : Set ℝ}
     (hη : IsIntegralCurveOn η
       (fun _ ↦ timeDependentSuspension (timeDependentFlowBoxPushforward hv τ₀ w)) s) :
