@@ -42,7 +42,9 @@ transported vorticities. Their distribution and `Lᵖ` norms are conserved
 (`Orientation.map_eq_of_isFlowOn_convolution_biotSavartKernel`,
 `Orientation.eLpNorm_eq_of_isFlowOn_convolution_biotSavartKernel`). A Yudovich solution
 on `[a, b)` restricts to a Yudovich solution on every `[a, b')` with `b' ≤ b`
-(`Orientation.IsYudovichSolution.mono`).
+(`Orientation.IsYudovichSolution.mono`), and only depends on the initial vorticity up to null sets
+(`Orientation.IsYudovichSolution.congr`). Such solutions exist for every initial vorticity in
+`L¹ ∩ L^∞` (`TauCeti.Analysis.PDE.Incompressible.Yudovich.Existence`).
 
 ## References
 
@@ -113,6 +115,18 @@ theorem IsYudovichSolution.mono {b' : ℝ} (h : o.IsYudovichSolution ω₀ ω a 
       setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo
         (Ioo_subset_Ioo_right hb) fun t ht ↦ ?_]
     simp [fderiv_eq_zero_of_le hψs (not_lt.1 fun h' ↦ ht.2 ⟨ht.1.1, h'⟩)]
+
+/-- A Yudovich solution with initial vorticity `ω₀` is a Yudovich solution with every initial
+vorticity that agrees with `ω₀` almost everywhere. -/
+theorem IsYudovichSolution.congr {ω₀' : E → ℝ} (h : o.IsYudovichSolution ω₀ ω a b)
+    (h₀ : ω₀ =ᵐ[volume] ω₀') : o.IsYudovichSolution ω₀' ω a b where
+  aestronglyMeasurable := h.aestronglyMeasurable
+  exists_eLpNorm_le := h.exists_eLpNorm_le
+  integral_integral_mul_fderiv_add_integral_mul_eq_zero ψ hψ hψc hψs := by
+    have h₁ : ∫ x, ω₀ x * ψ (a, x) = ∫ x, ω₀' x * ψ (a, x) :=
+      integral_congr_ae (h₀.mono fun x hx ↦ by simp only [hx])
+    rw [← h₁]
+    exact h.integral_integral_mul_fderiv_add_integral_mul_eq_zero hψ hψc hψs
 
 variable (o)
 
