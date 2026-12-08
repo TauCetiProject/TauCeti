@@ -16,7 +16,8 @@ Distance to a span is the infimum of the errors of its finitely supported linear
 As the family and the point vary, this distance is upper semicontinuous, hence measurable.
 Continuity need not hold when the rank drops. For any finite linear combination, `‖c i‖` times
 the distance of `v i` from the span of the remaining vectors is bounded by `‖∑ j, c j • v j‖`.
-The distance from a point to any submodule is at most its norm (`Submodule.infDist_le_norm`).
+The distance from a point to any submodule is at most its norm (`Submodule.infDist_le_norm`), and
+it is absolutely homogeneous (`Submodule.infDist_smul`).
 -/
 
 public section
@@ -65,6 +66,25 @@ theorem _root_.Submodule.infDist_le_norm (W : Submodule 𝕜 E) (x : E) :
   simpa using infDist_le_dist_of_mem (x := x) W.zero_mem
 
 end Semiring
+
+/-- The distance to a submodule is absolutely homogeneous: the distance from `c • x` to `W` is
+`‖c‖` times the distance from `x` to `W`. -/
+theorem _root_.Submodule.infDist_smul [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
+    (W : Submodule 𝕜 E) (c : 𝕜) (x : E) :
+    infDist (c • x) (W : Set E) = ‖c‖ * infDist x (W : Set E) := by
+  have hW : (W : Set E).Nonempty := ⟨0, W.zero_mem⟩
+  -- One inequality for every nonzero scalar; the other follows by applying it to `c⁻¹`.
+  have hle {a : 𝕜} (ha : a ≠ 0) (y : E) :
+      infDist (a • y) (W : Set E) ≤ ‖a‖ * infDist y (W : Set E) := by
+    rw [← div_le_iff₀' (norm_pos_iff.mpr ha)]
+    refine (le_infDist hW).2 fun w hw ↦ ?_
+    rw [div_le_iff₀' (norm_pos_iff.mpr ha), ← dist_smul₀]
+    exact infDist_le_dist_of_mem (W.smul_mem a hw)
+  rcases eq_or_ne c 0 with rfl | hc
+  · rw [zero_smul, norm_zero, zero_mul, infDist_zero_of_mem W.zero_mem]
+  · refine le_antisymm (hle hc x) ?_
+    have h := hle (inv_ne_zero hc) (c • x)
+    rwa [inv_smul_smul₀ hc, norm_inv, ← div_eq_inv_mul, le_div_iff₀' (norm_pos_iff.mpr hc)] at h
 
 variable [NormedField 𝕜] [NormedSpace 𝕜 E]
 
