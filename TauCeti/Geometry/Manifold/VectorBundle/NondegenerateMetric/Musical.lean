@@ -36,6 +36,8 @@ For a Riemannian metric, the corresponding statement for the Riesz dual is
   linear isomorphism onto the continuous dual.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isOpen_setOf_isInvertible`: on a Banach model
   space, the points where the metric is strong form an open set.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isInvertible_chartMetric`: the metric read in a
+  chart is invertible wherever the metric is.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.flatEquiv`: the flat musical
   isomorphism of a strong metric, as a continuous linear equivalence.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.contMDiff_inverse`: on a Banach model
@@ -106,6 +108,24 @@ strong at all nearby points. -/
 theorem eventually_isInvertible [CompleteSpace E] {x : M} (hx : (g x).IsInvertible) :
     ∀ᶠ y in nhds x, (g y).IsInvertible :=
   g.isOpen_setOf_isInvertible.mem_nhds hx
+
+/-- The chart metric at a point `z` of the chart target is invertible when the metric is
+invertible at the corresponding point of the manifold: it is that metric value read through the
+linear isomorphism of the tangent-bundle trivialization. -/
+theorem isInvertible_chartMetric {a : M} {z : E} (hz : z ∈ (extChartAt I a).target)
+    (h : (g ((extChartAt I a).symm z)).IsInvertible) : (g.chartMetric a z).IsInvertible := by
+  have hy : (extChartAt I a).symm z ∈ (trivializationAt E (TangentSpace I) a).baseSet := by
+    simpa using (extChartAt I a).map_target hz
+  set e := (trivializationAt E (TangentSpace I) a).continuousLinearEquivAt ℝ _ hy
+  obtain ⟨φ, hφ⟩ := h
+  have he (u : E) : e.symm u = (trivializationAt E (TangentSpace I) a).symm _ u :=
+    congrFun (Trivialization.continuousLinearEquivAt_symm_apply ℝ _ _ hy) u
+  have hφ' (p : TangentSpace I ((extChartAt I a).symm z)) : φ p = g _ p := by rw [← hφ]; rfl
+  refine ⟨e.symm.trans (φ.trans (e.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))), ?_⟩
+  ext u w
+  rw [g.chartMetric_apply hz, ← he, ← he, ← hφ']
+  -- Both sides are `φ (e.symm u) (e.symm w)`, by the definitions of `trans` and `arrowCongr`.
+  rfl
 
 namespace IsStrong
 

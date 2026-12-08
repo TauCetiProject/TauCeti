@@ -408,10 +408,11 @@ theorem isSymm_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
   LinearMap.BilinForm.isSymm_iff.1 <|
     g.isSymm_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
 
-/-- Near the chart image of its centre, within `range I`, the chart metric is symmetric. -/
-theorem eventually_isSymm_chartMetric (x₀ : M) :
-    ∀ᶠ z in 𝓝[Set.range I] extChartAt I x₀ x₀, (g.chartMetric x₀ z).toBilinForm.IsSymm :=
-  Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin x₀) fun _ hz ↦
+/-- Near the chart image of any point of the chart domain, within `range I`, the chart metric is
+symmetric. -/
+theorem eventually_isSymm_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
+    ∀ᶠ z in 𝓝[Set.range I] extChartAt I x₀ y, (g.chartMetric x₀ z).toBilinForm.IsSymm :=
+  Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin' hy) fun _ hz ↦
     LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
 
 /-- The chart metric is nondegenerate at every point of the chart target. -/
