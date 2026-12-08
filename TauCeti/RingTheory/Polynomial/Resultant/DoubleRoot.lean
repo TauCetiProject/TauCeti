@@ -57,6 +57,8 @@ for every `h` for which the left-hand polynomial stays monic of degree `deg g + 
 * `Polynomial.Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr`: if a prime `p` divides `disc f`
   exactly once, the reduction of `f` modulo `p` is `(X - r) ^ 2 g` with `g` monic squarefree and
   `g(r) ≠ 0`.
+* `Polynomial.dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul`: for an odd prime `p`,
+  on that stratum `disc f` has valuation exactly one exactly when `p ^ 2 ∤ f(r)`.
 * `Polynomial.Monic.dvd_discr_and_not_sq_dvd_discr_iff`: for an odd prime `p`, `disc f` has
   valuation exactly one if and only if `f ≡ (X - r) ^ 2 g (mod p)` with `p ∤ g(r)`, `p ∤ disc g`
   and `p ^ 2 ∤ f(r)`.
@@ -264,6 +266,39 @@ theorem Monic.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr {f : ℤ[X]} (hf : f.Mon
   rw [(monic_X_sub_C r).natDegree_pow, natDegree_X_sub_C] at this
   omega
 
+/-- **Valuation one along the single-double-root stratum, without a degree hypothesis.** Let `p`
+be an odd prime and `f`, `g` monic integral polynomials with `f ≡ (X - r) ^ 2 g (mod p)`, where
+`p` divides neither `g(r)` nor `disc g`. Then the discriminant of `f` has `p`-adic valuation
+exactly one if and only if `p ^ 2` does not divide `f(r)`. -/
+theorem dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul {f g : ℤ[X]} {r : ℤ}
+    {p : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hf : f.Monic) (hg : g.Monic)
+    (hfg : C (p : ℤ) ∣ f - (X - C r) ^ 2 * g) (hgr : ¬ (p : ℤ) ∣ g.eval r)
+    (hdg : ¬ (p : ℤ) ∣ g.discr) :
+    ((p : ℤ) ∣ f.discr ∧ ¬ (p : ℤ) ^ 2 ∣ f.discr) ↔ ¬ (p : ℤ) ^ 2 ∣ f.eval r := by
+  set φ := Int.castRingHom (ZMod p)
+  -- Reducing modulo `p`, the degrees of the monic `f` and `(X - r) ^ 2 g` agree.
+  have hdeg : f.natDegree = g.natDegree + 2 := by
+    have : Fact p.Prime := ⟨hp⟩
+    obtain ⟨D, hD⟩ := hfg
+    have hmap : f.map φ = ((X - C r) ^ 2 * g).map φ := by
+      rw [← sub_eq_zero, ← Polynomial.map_sub, hD]
+      simp [φ]
+    rw [← hf.natDegree_map φ, hmap, (((monic_X_sub_C r).pow 2).mul hg).natDegree_map,
+      ((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
+      natDegree_X_sub_C]
+    ring
+  have hsq := sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hdeg hfg hgr hdg
+  refine ⟨fun h ↦ hsq.not.mp h.2, fun h ↦ ⟨?_, hsq.not.mpr h⟩⟩
+  -- `p` divides `f(r)`, hence `-4 f(r) g(r) ^ 3 disc g`, which is `disc f` modulo `p ^ 2`.
+  have hpZ : Prime (p : ℤ) := Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
+  have hpr : (p : ℤ) ∣ f.eval r := by simpa using eval_dvd (x := r) hfg
+  have hmod := hf.discr_modEq_of_dvd_sub_X_sub_C_sq_mul hg hdeg hfg
+    (hpZ.coprime_iff_not_dvd.mpr hgr).symm
+  have h₁ := (dvd_pow_self (p : ℤ) two_ne_zero).trans hmod.dvd
+  have h₂ : (p : ℤ) ∣ -4 * f.eval r * g.eval r ^ 3 * g.discr :=
+    ((hpr.mul_left _).mul_right _).mul_right _
+  simpa using dvd_sub h₂ h₁
+
 /-- **Discriminants of valuation exactly one.** Let `p` be an odd prime and `f` a monic integral
 polynomial. The discriminant of `f` has `p`-adic valuation exactly one if and only if
 `f ≡ (X - r) ^ 2 g (mod p)` for a monic integral `g` and an integer `r` such that `p` divides
@@ -275,50 +310,23 @@ theorem Monic.dvd_discr_and_not_sq_dvd_discr_iff {f : ℤ[X]} (hf : f.Monic) {p 
         ¬ (p : ℤ) ∣ g.eval r ∧ ¬ (p : ℤ) ∣ g.discr ∧ ¬ (p : ℤ) ^ 2 ∣ f.eval r := by
   have := Fact.mk hp
   set φ := Int.castRingHom (ZMod p)
-  constructor
-  · rintro ⟨hdvd, hsq⟩
-    obtain ⟨r, g', hg', hgsq, hgr, hfg⟩ := hf.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr hdvd hsq
-    obtain ⟨g, hgφ, hgdeg, hg⟩ := lifts_and_natDegree_eq_and_monic
-      ((mem_lifts _).mpr (map_surjective φ ZMod.intCast_surjective g')) hg'
-    have hrφ : φ (r.val : ℤ) = r := by simp [φ]
-    have hfg' : C (p : ℤ) ∣ f - (X - C (r.val : ℤ)) ^ 2 * g := by
-      obtain ⟨D, hD⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := f)
-        (G' := (X - C (r.val : ℤ)) ^ 2 * g) <| by
-        rw [hfg, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, hrφ, hgφ]
-      exact ⟨D, hD.symm⟩
-    have hgr' : ¬ (p : ℤ) ∣ g.eval (r.val : ℤ) := by
-      rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast φ, ← eval_map_apply, hgφ, hrφ]
-    have hgd : ¬ (p : ℤ) ∣ g.discr := by
-      rw [← hg.separable_map_zmod_iff_not_dvd_discr, hgφ, PerfectField.separable_iff_squarefree]
-      exact hgsq
-    have hdeg : f.natDegree = g.natDegree + 2 := by
-      rw [← hf.natDegree_map φ, hfg, ((monic_X_sub_C r).pow 2).natDegree_mul hg', hgdeg,
-        (monic_X_sub_C r).natDegree_pow, natDegree_X_sub_C]
-      ring
-    refine ⟨r.val, g, hg, hfg', hgr', hgd, fun h ↦ hsq ?_⟩
-    exact (sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hdeg hfg' hgr' hgd).mpr h
-  · rintro ⟨r, g, hg, hfg, hgr, hgd, hfr⟩
-    -- Reducing modulo `p`, the degrees of the monic `f` and `(X - r) ^ 2 g` agree.
-    have hdeg : f.natDegree = g.natDegree + 2 := by
-      obtain ⟨D, hD⟩ := hfg
-      have hmap : f.map φ = ((X - C r) ^ 2 * g).map φ := by
-        rw [← sub_eq_zero, ← Polynomial.map_sub, hD]
-        simp [φ]
-      rw [← hf.natDegree_map φ, hmap, (((monic_X_sub_C r).pow 2).mul hg).natDegree_map,
-        ((monic_X_sub_C r).pow 2).natDegree_mul hg, (monic_X_sub_C r).natDegree_pow,
-        natDegree_X_sub_C]
-      ring
-    refine ⟨?_, fun h ↦ hfr
-      ((sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hdeg hfg hgr hgd).mp h)⟩
-    -- `p` divides `f(r)`, hence `-4 f(r) g(r) ^ 3 disc g`, which is `disc f` modulo `p ^ 2`.
-    have hpr : (p : ℤ) ∣ f.eval r := by simpa using eval_dvd (x := r) hfg
-    have hmod := hf.discr_modEq_of_dvd_sub_X_sub_C_sq_mul hg hdeg hfg
-      ((Int.isCoprime_iff_gcd_eq_one.mpr ?_))
-    · have h₁ := (dvd_pow_self (p : ℤ) two_ne_zero).trans hmod.dvd
-      have h₂ : (p : ℤ) ∣ -4 * f.eval r * g.eval r ^ 3 * g.discr :=
-        ((hpr.mul_left _).mul_right _).mul_right _
-      simpa using dvd_sub h₂ h₁
-    · have hpZ : Prime (p : ℤ) := Int.prime_iff_natAbs_prime.mpr (by simpa using hp)
-      exact Int.isCoprime_iff_gcd_eq_one.mp ((hpZ.coprime_iff_not_dvd.mpr hgr).symm)
+  refine ⟨fun h ↦ ?_, fun ⟨r, g, hg, hfg, hgr, hgd, hfr⟩ ↦
+    (dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hfg hgr hgd).mpr hfr⟩
+  obtain ⟨r, g', hg', hgsq, hgr, hfg⟩ := hf.exists_map_eq_X_sub_C_sq_mul_of_dvd_discr h.1 h.2
+  obtain ⟨g, hgφ, -, hg⟩ := lifts_and_natDegree_eq_and_monic
+    ((mem_lifts _).mpr (map_surjective φ ZMod.intCast_surjective g')) hg'
+  have hrφ : φ (r.val : ℤ) = r := by simp [φ]
+  have hfg' : C (p : ℤ) ∣ f - (X - C (r.val : ℤ)) ^ 2 * g := by
+    obtain ⟨D, hD⟩ := exists_C_mul_eq_sub_of_map_zmod_eq (G := f)
+      (G' := (X - C (r.val : ℤ)) ^ 2 * g) <| by
+      rw [hfg, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, map_C, hrφ, hgφ]
+    exact ⟨D, hD.symm⟩
+  have hgr' : ¬ (p : ℤ) ∣ g.eval (r.val : ℤ) := by
+    rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← eq_intCast φ, ← eval_map_apply, hgφ, hrφ]
+  have hgd : ¬ (p : ℤ) ∣ g.discr := by
+    rw [← hg.separable_map_zmod_iff_not_dvd_discr, hgφ, PerfectField.separable_iff_squarefree]
+    exact hgsq
+  exact ⟨r.val, g, hg, hfg', hgr', hgd,
+    (dvd_discr_and_not_sq_dvd_discr_iff_of_dvd_sub_X_sub_C_sq_mul hp hp2 hf hg hfg' hgr' hgd).mp h⟩
 
 end Polynomial

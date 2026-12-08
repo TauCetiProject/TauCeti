@@ -9,10 +9,10 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.Data.ZMod.AddMulEquiv
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Map.ZMod
-import TauCeti.Data.ZMod.AddMulEquiv
 import TauCeti.RingTheory.Polynomial.Monic.Coprime
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
@@ -49,6 +49,8 @@ inclusion–exclusion over sets of irreducible factors in Ash, Brakenhoff and Za
 
 * `TauCeti.Polynomial.IsPMaximal p f`: `f` lies in no ideal `(p ^ 2, p * u, u ^ 2)` with `u`
   monic and irreducible modulo `p`.
+* `TauCeti.zmodSqPairEquiv p n`: tuples of `n` residues modulo `p ^ 2` as pairs of tuples of
+  residues modulo `p`, through `(a, b) ↦ a.val + p * b.val`.
 * `TauCeti.pMaximalProportion n p`: the proportion of tuples of `n` residues modulo `p ^ 2` whose
   monic polynomial, with the canonical lifts as lower coefficients, is `p`-maximal.
 
@@ -266,18 +268,32 @@ section Count
 
 variable {p : ℕ}
 
+/-- Tuples of `n` residues modulo `p ^ 2` as pairs `(a, b)` of tuples of residues modulo `p`: the
+residue in slot `i` is the class of `(a i).val + p * (b i).val`. -/
+noncomputable def zmodSqPairEquiv (p n : ℕ) [NeZero p] :
+    (Fin n → ZMod p) × (Fin n → ZMod p) ≃ (Fin n → ZMod (p ^ 2)) :=
+  (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ =>
+    (zmodAddMulEquiv p p).trans (ZMod.ringEquivCongr (sq p).symm).toEquiv)
+
+/-- The canonical representative of slot `i` of `TauCeti.zmodSqPairEquiv p n (a, b)` is
+`(a i).val + p * (b i).val`. -/
+@[simp]
+theorem val_zmodSqPairEquiv_apply [NeZero p] {n : ℕ} (ab : (Fin n → ZMod p) × (Fin n → ZMod p))
+    (i : Fin n) : (zmodSqPairEquiv p n ab i).val = (ab.1 i).val + p * (ab.2 i).val := by
+  simp [zmodSqPairEquiv, ZMod.ringEquivCongr_val]
+
 /-- The polynomial with lower coefficients `(a i).val + p * (b i).val` is the polynomial with lower
 coefficients `(a i).val` plus `p` times the polynomial of degree `< n` with coefficients
 `(b i).val`. -/
-private theorem monicOfCoeff_val_zmodAddMulEquiv [NeZero p] {n : ℕ} (a b : Fin n → ZMod p) :
-    Polynomial.monicOfCoeff
-        (fun i ↦ ((ZMod.ringEquivCongr (sq p).symm (zmodAddMulEquiv p p (a i, b i))).val : ℤ)) =
-      Polynomial.monicOfCoeff (fun i ↦ ((a i).val : ℤ)) +
-        C (p : ℤ) * ((degreeLTEquiv ℤ n).symm fun i ↦ ((b i).val : ℤ) : ℤ[X]) := by
-  have hc : (fun i ↦ ((ZMod.ringEquivCongr (sq p).symm (zmodAddMulEquiv p p (a i, b i))).val : ℤ)) =
-      (fun i ↦ ((a i).val : ℤ)) + (p : ℤ) • fun i ↦ ((b i).val : ℤ) := by
+theorem monicOfCoeff_val_zmodSqPairEquiv [NeZero p] {n : ℕ}
+    (ab : (Fin n → ZMod p) × (Fin n → ZMod p)) :
+    Polynomial.monicOfCoeff (fun i ↦ ((zmodSqPairEquiv p n ab i).val : ℤ)) =
+      Polynomial.monicOfCoeff (fun i ↦ ((ab.1 i).val : ℤ)) +
+        C (p : ℤ) * ((degreeLTEquiv ℤ n).symm fun i ↦ ((ab.2 i).val : ℤ) : ℤ[X]) := by
+  have hc : (fun i ↦ ((zmodSqPairEquiv p n ab i).val : ℤ)) =
+      (fun i ↦ ((ab.1 i).val : ℤ)) + (p : ℤ) • fun i ↦ ((ab.2 i).val : ℤ) := by
     ext i
-    simp [ZMod.ringEquivCongr_val]
+    simp
   rw [hc, Polynomial.monicOfCoeff_eq_X_pow_add, Polynomial.monicOfCoeff_eq_X_pow_add, map_add,
     map_smul, Submodule.coe_add, Submodule.coe_smul, smul_eq_C_mul]
   ring
@@ -344,9 +360,7 @@ private theorem natCard_isPMaximal (n : ℕ) :
       ∑ j ∈ Finset.range (n / 2 + 1), (Polynomial.monicCoprimePairs (ZMod p) j n).ncard *
         (monicSquarefreePolysOfDegree (ZMod p) (n - 2 * j)).ncard := by
   -- The residues modulo `p ^ 2` are the pairs of residues modulo `p`.
-  let Ψ : (Fin n → ZMod p) × (Fin n → ZMod p) ≃ (Fin n → ZMod (p ^ 2)) :=
-    (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun _ =>
-      (zmodAddMulEquiv p p).trans (ZMod.ringEquivCongr (sq p).symm).toEquiv)
+  let Ψ := zmodSqPairEquiv p n
   -- The fibre over a residue polynomial `e ^ 2 * d` modulo `p`.
   have hfib (x : Σ j : Fin (n / 2 + 1), {e : (ZMod p)[X] // e.Monic ∧ e.natDegree = j} ×
       monicSquarefreePolysOfDegree (ZMod p) (n - 2 * j)) :=
@@ -367,9 +381,7 @@ private theorem natCard_isPMaximal (n : ℕ) :
     (Equiv.subtypeProdEquivSigmaSubtype fun a b => Polynomial.IsPMaximal p
       (Polynomial.monicOfCoeff fun i ↦ ((Ψ (a, b) i).val : ℤ))).trans <|
     (Equiv.sigmaCongrRight fun a => Equiv.subtypeEquivRight fun b => by
-      simp only [Ψ, Equiv.trans_apply, Equiv.piCongrRight_apply, Pi.map_apply,
-        Equiv.arrowProdEquivProdArrow_symm_apply, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
-      rw [monicOfCoeff_val_zmodAddMulEquiv]).trans <|
+      rw [monicOfCoeff_val_zmodSqPairEquiv]).trans <|
     (Equiv.sigmaCongrLeft
       ((monicEquivDegreeLT n).trans (degreeLTEquiv (ZMod p) n).toEquiv)).symm.trans <|
     (Equiv.sigmaCongrLeft (sqMulSquarefreeEquiv n)).symm.trans <|

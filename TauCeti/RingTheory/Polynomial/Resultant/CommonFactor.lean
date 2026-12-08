@@ -79,6 +79,21 @@ private theorem monic_adaptedBasis [Nontrivial R] {k N : ℕ} {Φ : R[X]} (hΦ :
     simp only [adaptedBasis, Fin.addCases_right, Fin.val_natAdd]
     exact ⟨hΦ.mul (monic_X_pow _), by rw [hΦ.natDegree_mul (monic_X_pow _), natDegree_X_pow, hk]⟩
 
+/-- Dividing a polynomial of degree less than `deg Φ + N` by the monic `Φ` leaves a quotient of
+degree less than `N`. -/
+private theorem degree_divByMonic_lt_of_degree_lt [Nontrivial R] {q Φ : R[X]} {N : ℕ} (hΦ : Φ.Monic)
+    (hq : q.degree < (Φ.natDegree + N : ℕ)) : (q /ₘ Φ).degree < N := by
+  by_cases h0 : q /ₘ Φ = 0
+  · simp [h0]
+  have hq0 : q ≠ 0 := fun h ↦ h0 (by simp [h])
+  have h1 := (natDegree_lt_iff_degree_lt hq0).mpr hq
+  have hle : Φ.natDegree ≤ q.natDegree := by
+    by_contra hlt
+    exact h0 ((divByMonic_eq_zero_iff hΦ).mpr (degree_lt_degree (by omega)))
+  refine (natDegree_lt_iff_degree_lt h0).mp ?_
+  rw [natDegree_divByMonic _ hΦ]
+  omega
+
 /-- **Determinants and remainders modulo a monic polynomial.** Let `Φ` be monic of degree
 `k ≤ N` and let `q₀, …, q_(N-1)` be polynomials of degree less than `N` whose remainders modulo
 `Φ` are all divisible by `t`. Then `t ^ k` divides the determinant of the `N × N` matrix whose
@@ -94,23 +109,13 @@ theorem pow_natDegree_dvd_det_of_dvd_modByMonic {N : ℕ} {Φ : R[X]} (hΦ : Φ.
   -- The coordinates of `q j` in the adapted basis: remainder, then quotient, coefficients.
   set D : Matrix (Fin (k + N)) (Fin (k + N)) R := .of fun l j ↦
     Fin.addCases (fun a ↦ (q j %ₘ Φ).coeff a) (fun b ↦ (q j /ₘ Φ).coeff b) l
-  have hquot (j : Fin (k + N)) : (q j /ₘ Φ).degree < N := by
-    by_cases h0 : q j /ₘ Φ = 0
-    · simp [h0]
-    have hqj : q j ≠ 0 := fun h ↦ h0 (by simp [h])
-    have h1 := (natDegree_lt_iff_degree_lt hqj).mpr (hq j)
-    have hle : k ≤ (q j).natDegree := by
-      by_contra hlt
-      exact h0 ((divByMonic_eq_zero_iff hΦ).mpr (degree_lt_degree (by omega)))
-    refine (natDegree_lt_iff_degree_lt h0).mp ?_
-    rw [natDegree_divByMonic _ hΦ]
-    omega
   have hsum (j : Fin (k + N)) : ∑ l, C (D l j) * adaptedBasis Φ l = q j := by
     rw [Fin.sum_univ_add]
     simp only [D, adaptedBasis, Matrix.of_apply, Fin.addCases_left, Fin.addCases_right,
       mul_left_comm _ Φ, ← mul_sum]
     rw [sum_fin_C_mul_X_pow_coeff (degree_modByMonic_lt _ hΦ |>.trans_eq
-      (degree_eq_natDegree hΦ.ne_zero)), sum_fin_C_mul_X_pow_coeff (hquot j),
+      (degree_eq_natDegree hΦ.ne_zero)),
+      sum_fin_C_mul_X_pow_coeff (degree_divByMonic_lt_of_degree_lt hΦ (hq j)),
       modByMonic_add_div]
   have hBD : B * D = Matrix.of fun (i j : Fin (k + N)) ↦ (q j).coeff i := by
     ext i j
