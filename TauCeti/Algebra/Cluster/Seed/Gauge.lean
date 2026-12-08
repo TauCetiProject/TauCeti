@@ -347,18 +347,6 @@ private theorem mutationCharacter_dividedColumn_of_ne (s : Seed c row u B)
   group
   simp [zpow_neg, mul_assoc, mul_left_comm, mul_comm]
 
-private theorem exists_mutatedPolynomial_map_eq_of_ne {k j : K} (s : Seed c row u B)
-    (hj : j ≠ k) :
-    let H := (s.state.polynomial k).map c.toScalar
-    let G := (s.state.polynomial j).map c.toScalar
-    ∃ n : Rˣ, (((s.state.mutation c k).polynomial j).map c.toScalar) =
-      (G.dilate (H.dilationFactor (s.state.dividedColumn j (row k)))).scale n := by
-  dsimp only
-  rw [ExchangeData.mutation_polynomial, ExchangeData.mutatedPolynomial_of_ne _ _ hj,
-    CoefficientSystem.normalize_def, ExchangePolynomial.map_scale, ExchangePolynomial.map_dilate,
-    ExchangePolynomial.dilationFactor_map]
-  exact ⟨_, rfl⟩
-
 private theorem exists_mutation_polynomial_rescaling
     (hm : t.state.exchange.matrix = s.state.exchange.matrix)
     {χ : Multiplicative (I →₀ ℤ) →* Rˣ} {e : K → Rˣ}
@@ -382,13 +370,16 @@ private theorem exists_mutation_polynomial_rescaling
       inv_inv, ExchangePolynomial.scale_scale]
     exact ⟨_, rfl⟩
   · -- The character change on the new column compensates for the changed endpoint factors.
-    obtain ⟨n, hn⟩ := exists_mutatedPolynomial_map_eq_of_ne s hj
-    obtain ⟨m, hm'⟩ := exists_mutatedPolynomial_map_eq_of_ne t hj
-    rw [hm', hn, t.state.dividedColumn_congr hm (degree_eq_of_rescaling (hH j)), hH k, hH j,
+    rw [ExchangeData.mutation_polynomial, ExchangeData.mutation_polynomial,
+      t.state.map_mutatedPolynomial_of_ne c'.toScalar c' hj,
+      s.state.map_mutatedPolynomial_of_ne c.toScalar c hj,
+      t.state.dividedColumn_congr hm (degree_eq_of_rescaling (hH j)), hH k, hH j,
       mutationCharacter_dividedColumn_of_ne s χ _ hj]
     simp only [ExchangePolynomial.dilationFactor_scale, ExchangePolynomial.dilationFactor_dilate,
       ExchangePolynomial.dilate_scale, ExchangePolynomial.dilate_dilate,
       ExchangePolynomial.scale_scale, ExchangePolynomial.degree_map]
+    set m := Units.map c'.toScalar.toMonoidHom _
+    set n := Units.map c.toScalar.toMonoidHom _
     refine ⟨m * e j * n⁻¹, ?_⟩
     congr 1
     · congr 1

@@ -460,6 +460,21 @@ theorem valueAtOne_map {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem �
     (d.map f.toMonoidWithZeroHom).valueAtOne c' k = d.valueAtOne c k :=
   d.valueAtOne_map_of_toScalar_comp f.toScalar_comp k
 
+/-- Mapping a mutated exchange polynomial in a different direction along `ψ : 𝕂 →*₀ 𝕂'` dilates
+`(d.polynomial j).map ψ` by the dilation factor of `(d.polynomial k).map ψ` and scales by the
+image of the normalizer. -/
+theorem map_mutatedPolynomial_of_ne [DecidableEq K] (ψ : 𝕂 →*₀ 𝕂')
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k j : K} (hj : j ≠ k) :
+    (d.mutatedPolynomial c k j).map ψ =
+      (((d.polynomial j).map ψ).dilate
+        (((d.polynomial k).map ψ).dilationFactor (d.dividedColumn j (row k)))).scale
+        (Units.map ψ.toMonoidHom
+          (c.normalizer ((d.polynomial j).dilate
+            ((d.polynomial k).dilationFactor (d.dividedColumn j (row k)))))) := by
+  rw [mutatedPolynomial_of_ne c d hj, CoefficientSystem.normalize_def,
+    ExchangePolynomial.map_scale, ExchangePolynomial.map_dilate,
+    ExchangePolynomial.dilationFactor_map]
+
 /-- Homomorphisms of coefficient systems commute with state mutation. -/
 @[simp]
 theorem map_mutation [DecidableEq I] [DecidableEq K]
