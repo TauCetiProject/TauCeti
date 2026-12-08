@@ -299,6 +299,13 @@ theorem nahmSolution_nonneg (A : Matrix ι ι ℝ) (i : ι) : 0 ≤ nahmSolution
   · exact ((nahmEq_nahmSolution_of_existsUnique h).pos i).le
   · simp [nahmSolution_of_not_existsUnique h]
 
+/-- The coordinates of `TauCeti.nahmSolution A` are less than `1`, for every real matrix `A`: they
+lie in the open unit cube or are the junk value `0`. -/
+theorem nahmSolution_lt_one (A : Matrix ι ι ℝ) (i : ι) : nahmSolution A i < 1 := by
+  by_cases h : ∃! x, NahmEq A x
+  · exact (nahmEq_nahmSolution_of_existsUnique h).lt_one i
+  · simp [nahmSolution_of_not_existsUnique h]
+
 /-- When the unsigned Nahm equations of `A` have exactly one solution, a point solves them exactly
 when it is `TauCeti.nahmSolution A`. -/
 theorem nahmEq_iff_eq_nahmSolution_of_existsUnique (h : ∃! y, NahmEq A y) :
@@ -386,9 +393,8 @@ its nonnegative square root `φ⁻¹`, not `-φ⁻¹`. -/
 theorem positiveRootLift_two_nahmSolution_map_half :
     positiveRootLift 2 (nahmSolution (!![(1 / 2 : ℚ)].map ((↑) : ℚ → ℝ))) = fun _ ↦ φ⁻¹ := by
   rw [nahmSolution_map_half]
-  ext i
-  exact ((eq_positiveRootLift_iff (x := fun _ ↦ 1 - φ⁻¹) (i := i) two_ne_zero
-    (sub_nonneg.2 (inv_le_one_of_one_le₀ Real.one_lt_goldenRatio.le))
-    (inv_pos.2 Real.goldenRatio_pos).le).2 inv_goldenRatio_sq).symm
+  ext
+  simp only [positiveRootLift_apply]
+  rw [Nat.cast_ofNat, ← one_div (2 : ℝ), ← Real.sqrt_eq_rpow, sqrt_one_sub_inv_goldenRatio]
 
 end TauCeti

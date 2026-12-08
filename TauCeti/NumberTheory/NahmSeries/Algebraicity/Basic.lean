@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Pow.PositiveRootLift.Algebraicity
 public import TauCeti.NumberTheory.Nahm.Clearing
-public import TauCeti.NumberTheory.NahmSeries.PositiveSolution
+public import TauCeti.NumberTheory.NahmSeries.Equations
 import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
-# Algebraicity of the solutions of the Nahm equations of a rational matrix
+# Algebraicity of a given solution of the Nahm equations of a rational matrix
 
 Let `A` be a rational matrix and `x` a solution of the unsigned Nahm equations
 `1 - x i = ∏ j, x j ^ A i j` in the open unit cube. The equations involve rational powers. Choose
@@ -22,9 +23,8 @@ is `d (diag (1 - x) A + diag x) = d diag (1 - x) H` (`TauCeti.nahmClearedMatrix_
 Jacobian criterion `TauCeti.isIntegral_of_isUnit_det_nahmClearedMatrix` shows that every `y i`,
 and hence every `x i = y i ^ d`, is algebraic over `ℚ` (`TauCeti.NahmEq.isIntegral`); then so are
 the coordinates of every positive root lift of `x` (`TauCeti.NahmEq.isIntegral_positiveRootLift`).
-For `A` positive semidefinite over `ℝ` the matrix `H` is positive definite on the open unit cube
-(`TauCeti.posDef_nahmHessian_of_posSemidef`), so the coordinates of `TauCeti.nahmSolution`, the
-positive solution or the junk value `0`, are algebraic (`TauCeti.isIntegral_nahmSolution`).
+These statements are about a given solution and do not use the existence theory of the positive
+solution; its algebraicity is in `TauCeti.NumberTheory.NahmSeries.Algebraicity.PositiveSolution`.
 
 Some nondegeneracy is needed: for the indefinite matrix `((0, 1), (1, 0))` every point `(t, 1 - t)`
 with `0 < t < 1`, transcendental `t` included, solves the unsigned Nahm equations, and `H` is
@@ -36,9 +36,6 @@ singular there.
   which `H` is nonsingular has algebraic coordinates.
 * `TauCeti.NahmEq.isIntegral_positiveRootLift`: under the same hypotheses, so does its positive
   root lift `positiveRootLift d x`, for every `d`.
-* `TauCeti.isIntegral_nahmSolution`, `TauCeti.isIntegral_positiveRootLift_nahmSolution`: for a
-  rational matrix that is positive semidefinite over `ℝ`, the coordinates of `nahmSolution` and of
-  its positive root lifts are algebraic.
 
 ## References
 
@@ -99,26 +96,5 @@ theorem NahmEq.isIntegral_positiveRootLift [DecidableEq ι] (h : NahmEq (A.map (
     (hH : (nahmHessian (A.map ((↑) : ℚ → ℝ)) x).det ≠ 0) (d : ℕ) (i : ι) :
     IsIntegral ℚ (positiveRootLift d x i) :=
   TauCeti.isIntegral_positiveRootLift (h.isIntegral hH i) d
-
-/-- **The positive solution is algebraic.** For a rational matrix `A` that is positive
-semidefinite over `ℝ`, every coordinate of `TauCeti.nahmSolution A` is algebraic over `ℚ`: it is
-a coordinate of the unique solution of the unsigned Nahm equations of `A` when there is one, as
-for positive definite `A`, and the junk value `0` otherwise. -/
-theorem isIntegral_nahmSolution (hA : (A.map ((↑) : ℚ → ℝ)).PosSemidef) (i : ι) :
-    IsIntegral ℚ (nahmSolution (A.map ((↑) : ℚ → ℝ)) i) := by
-  classical
-  by_cases h : ∃! x, NahmEq (A.map ((↑) : ℚ → ℝ)) x
-  · have hx := nahmEq_nahmSolution_of_existsUnique h
-    exact hx.isIntegral (posDef_nahmHessian_of_posSemidef hA fun j ↦
-      ⟨hx.pos j, hx.lt_one j⟩).det_pos.ne' i
-  · rw [nahmSolution_of_not_existsUnique h]
-    exact isIntegral_zero
-
-/-- For a rational matrix `A` that is positive semidefinite over `ℝ` and every `d`, the coordinates
-of the positive root lift `positiveRootLift d (nahmSolution A)` are algebraic over `ℚ`. -/
-theorem isIntegral_positiveRootLift_nahmSolution (hA : (A.map ((↑) : ℚ → ℝ)).PosSemidef)
-    (d : ℕ) (i : ι) :
-    IsIntegral ℚ (positiveRootLift d (nahmSolution (A.map ((↑) : ℚ → ℝ))) i) :=
-  isIntegral_positiveRootLift (isIntegral_nahmSolution hA i) d
 
 end TauCeti

@@ -33,7 +33,8 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   `⌊φ⌋ = 1`, `Int.fract φ = φ - 1`, and `φ` is a fixed point of the Gauss map
   `x ↦ (Int.fract x)⁻¹`.
 * `TauCeti.aroots_X_sq_sub_X_sub_one`: the complex roots of `X² - X - 1` are `φ` and `ψ`.
-* `TauCeti.inv_goldenRatio_sq`: `φ⁻¹ ^ 2 = 1 - φ⁻¹`.
+* `TauCeti.inv_goldenRatio_sq`, `TauCeti.sqrt_one_sub_inv_goldenRatio`: `φ⁻¹ ^ 2 = 1 - φ⁻¹` and
+  `√(1 - φ⁻¹) = φ⁻¹`.
 * `TauCeti.inv_goldenRatio_eq_goldenRatio_sub_one`: `φ⁻¹ = φ - 1`.
 * `TauCeti.goldenEval_apply`: the evaluation at `φ` sends `a + b ω` to `a + b φ`.
 * `TauCeti.log_goldenRatio_lt_one_half`: `Real.log Real.goldenRatio < 1 / 2`.
@@ -56,6 +57,10 @@ open scoped goldenRatio
 theorem inv_goldenRatio_sq : φ⁻¹ ^ 2 = 1 - φ⁻¹ := by
   rw [Real.inv_goldenRatio, neg_sq, Real.goldenConj_sq]
   ring
+
+/-- The square root of `1 - φ⁻¹` is the inverse `φ⁻¹` of the golden ratio. -/
+theorem sqrt_one_sub_inv_goldenRatio : √(1 - φ⁻¹) = φ⁻¹ := by
+  rw [← inv_goldenRatio_sq, Real.sqrt_sq (inv_pos.2 Real.goldenRatio_pos).le]
 
 /-- The inverse of the golden ratio is `φ⁻¹ = φ - 1`. -/
 theorem inv_goldenRatio_eq_goldenRatio_sub_one : φ⁻¹ = φ - 1 := by

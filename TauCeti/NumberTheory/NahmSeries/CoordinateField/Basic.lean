@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Basic
-public import TauCeti.NumberTheory.NahmSeries.Algebraicity
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius
-import TauCeti.FieldTheory.IntermediateField.Quadratic
-import TauCeti.NumberTheory.Real.GoldenRatio
+public import TauCeti.NumberTheory.NahmSeries.Algebraicity.PositiveSolution
 
 /-!
 # The coordinate fields of the positive Nahm solution
@@ -50,15 +47,20 @@ powers `x i ^ (1 / d)`: for `d ≠ 0` the nonnegative `d`-th roots of the coordi
   and `d' ≠ 0`.
 * `TauCeti.coherentNahmField.gen_pow`, `TauCeti.coherentNahmField.one_sub_gen_pow_eq`: inside the
   coherent Nahm field, `y i ^ d = x i` for `d ≠ 0`, and the coherent equations hold when `x` is an
-  actual solution and `d A` is integral.
+  actual solution, `d ≠ 0` and `d A` is integral.
+* `TauCeti.nahmField.algHom_ext`, `TauCeti.coherentNahmField.algHom_ext`: `ℚ`-algebra maps out of
+  the coordinate fields are determined by their values on the generators.
+* `TauCeti.nahmField.gen_ne_zero`, `TauCeti.coherentNahmField.gen_ne_zero`: at an actual solution
+  the generators are nonzero; `TauCeti.nahmField.one_sub_gen_ne_zero`,
+  `TauCeti.coherentNahmField.one_sub_gen_pow_ne_zero`: `1 - x i` and, for `d ≠ 0`, `1 - y i ^ d`
+  are always nonzero.
 * `TauCeti.nahmField_of_not_existsUnique`, `TauCeti.coherentNahmField_of_not_existsUnique`: both
   fields are `ℚ` when the Nahm equations do not have exactly one solution.
 * `TauCeti.nahmField_reindex`, `TauCeti.coherentNahmField_reindex`: the coordinate fields do not
   depend on the order of the coordinates.
 
-The file closes with the examples `A = 1`, whose Nahm field is `ℚ`, and `A = 1 / 2`, whose
-positive solution is `1 - φ⁻¹ = φ⁻²` with nonnegative square root `φ⁻¹`; for `A = 1 / 2` the Nahm
-field and `coherentNahmField A 2` coincide and have degree two over `ℚ`.
+The file closes with the examples of rank zero and of `A = 1`, whose Nahm field is `ℚ`; the
+quadratic example `A = 1 / 2` is in `TauCeti.NumberTheory.NahmSeries.CoordinateField.Examples`.
 
 ## References
 
@@ -211,13 +213,60 @@ theorem coherentNahmField.one_sub_gen_pow_eq
     {M : Matrix ι ι ℤ} (hM : M.map ((↑) : ℤ → ℚ) = (d : ℚ) • A) (i : ι) :
     1 - coherentNahmField.gen A d i ^ d = ∏ j, coherentNahmField.gen A d j ^ M i j := by
   have hM' : M.map ((↑) : ℤ → ℝ) = (d : ℝ) • A.map ((↑) : ℚ → ℝ) := by
-    ext j k
-    simpa using congrArg ((↑) : ℚ → ℝ) (congrFun (congrFun hM j) k)
+    have h := congrArg (Matrix.map · ((↑) : ℚ → ℝ)) hM
+    simp only [Matrix.map_map, Matrix.map_smul' _ _ _ (Rat.cast_mul (α := ℝ)),
+      Rat.cast_natCast] at h
+    simpa [Function.comp_def] using h
   have h' := congrArg ((↑) : ℝ → ℂ) (h.one_sub_positiveRootLift_pow_eq hd hM' i)
   push_cast at h'
   ext
   push_cast
   exact h'
+
+/-- Two `ℚ`-algebra maps out of the Nahm field that agree on its generators are equal. -/
+theorem nahmField.algHom_ext {L : Type*} [Semiring L] [Algebra ℚ L]
+    ⦃f g : nahmField A →ₐ[ℚ] L⦄ (h : ∀ i, f (nahmField.gen A i) = g (nahmField.gen A i)) :
+    f = g :=
+  IntermediateField.algHom_ext_of_eq_adjoin ℚ (nahmField_def A) fun _ ⟨i, hi⟩ ↦ by
+    subst hi
+    exact h i
+
+/-- Two `ℚ`-algebra maps out of the coherent Nahm field that agree on its generators are equal. -/
+theorem coherentNahmField.algHom_ext {L : Type*} [Semiring L] [Algebra ℚ L]
+    ⦃f g : coherentNahmField A d →ₐ[ℚ] L⦄
+    (h : ∀ i, f (coherentNahmField.gen A d i) = g (coherentNahmField.gen A d i)) : f = g :=
+  IntermediateField.algHom_ext_of_eq_adjoin ℚ (coherentNahmField_def A d) fun _ ⟨i, hi⟩ ↦ by
+    subst hi
+    exact h i
+
+/-- At an actual solution the generators of the Nahm field are nonzero. -/
+theorem nahmField.gen_ne_zero
+    (h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ)))) (i : ι) :
+    nahmField.gen A i ≠ 0 := fun h0 ↦
+  (h.pos i).ne' (by simpa using congrArg ((↑) : nahmField A → ℂ) h0)
+
+/-- For the generators `x i` of the Nahm field, `1 - x i` is nonzero: the coordinates of the
+positive solution and of the junk value `0` are less than `1`. -/
+theorem nahmField.one_sub_gen_ne_zero (A : Matrix ι ι ℚ) (i : ι) : 1 - nahmField.gen A i ≠ 0 :=
+  fun h0 ↦ (sub_pos.2 (nahmSolution_lt_one _ i)).ne' <| by
+    have h1 := congrArg ((↑) : nahmField A → ℂ) h0
+    simp only [AddSubgroupClass.coe_sub, OneMemClass.coe_one, ZeroMemClass.coe_zero,
+      nahmField.coe_gen] at h1
+    exact_mod_cast h1
+
+/-- At an actual solution the generators of the coherent Nahm field are nonzero. -/
+theorem coherentNahmField.gen_ne_zero
+    (h : NahmEq (A.map ((↑) : ℚ → ℝ)) (nahmSolution (A.map ((↑) : ℚ → ℝ)))) (d : ℕ) (i : ι) :
+    coherentNahmField.gen A d i ≠ 0 := fun h0 ↦
+  (positiveRootLift_pos (h.pos i)).ne'
+    (by simpa using congrArg ((↑) : coherentNahmField A d → ℂ) h0)
+
+/-- For `d ≠ 0`, `1 - y i ^ d` is nonzero for the generators `y i` of the coherent Nahm field. -/
+theorem coherentNahmField.one_sub_gen_pow_ne_zero (A : Matrix ι ι ℚ) (hd : d ≠ 0) (i : ι) :
+    1 - coherentNahmField.gen A d i ^ d ≠ 0 := by
+  rw [coherentNahmField.gen_pow A hd i,
+    ← map_one (IntermediateField.inclusion (nahmField_le_coherentNahmField A hd)), ← map_sub]
+  exact (map_ne_zero _).2 (nahmField.one_sub_gen_ne_zero A i)
 
 /-- The Nahm field does not depend on the order of the coordinates: it is invariant under a
 simultaneous permutation of the rows and columns of `A`. -/
@@ -291,35 +340,5 @@ theorem nahmField_one [DecidableEq ι] : nahmField (1 : Matrix ι ι ℚ) = ⊥ 
   eq_bot_iff.2 <| nahmField_le_iff.2 fun i ↦ by
     rw [Matrix.map_one _ Rat.cast_zero Rat.cast_one, nahmSolution_one]
     exact IntermediateField.mem_bot.2 ⟨1 / 2, by simp⟩
-
-open scoped goldenRatio
-
-/-- For `A = 1 / 2` the coherent Nahm field for `d = 2` is the Nahm field: the positive root lift
-`y = φ⁻¹` and the positive solution `x = 1 - φ⁻¹` satisfy `y = 1 - x` and `x = y ^ 2`. -/
-theorem coherentNahmField_half_two :
-    coherentNahmField !![(1 / 2 : ℚ)] 2 = nahmField !![(1 / 2 : ℚ)] := by
-  -- `ℚ(1 - y) = ℚ(y)`, the change of generator `y ↦ (-1 * y + 1) / (0 * y + 1)`.
-  have h := IntermediateField.adjoin_simple_mul_add_div_mul_add (K := ℚ) ((φ⁻¹ : ℝ) : ℂ)
-    (a := -1) (b := 1) (c := 0) (d := 1) (by norm_num)
-  simp only [map_neg, map_one, map_zero, zero_mul, zero_add, div_one, neg_one_mul,
-    neg_add_eq_sub] at h
-  rw [coherentNahmField_def, nahmField_def, positiveRootLift_two_nahmSolution_map_half,
-    nahmSolution_map_half, Set.range_const, Set.range_const, Complex.ofReal_sub,
-    Complex.ofReal_one, h]
-
-/-- For `A = 1 / 2` the Nahm field has degree two over `ℚ`: it is generated by
-`3 - 2 (1 - φ⁻¹) = 2 φ - 1`, a square root of `5`. -/
-theorem finrank_nahmField_half : Module.finrank ℚ (nahmField !![(1 / 2 : ℚ)]) = 2 := by
-  -- `ℚ(x) = ℚ(3 - 2 x)`, the change of generator `x ↦ (-2 * x + 3) / (0 * x + 1)`.
-  have h := IntermediateField.adjoin_simple_mul_add_div_mul_add (K := ℚ) ((1 - φ⁻¹ : ℝ) : ℂ)
-    (a := -2) (b := 3) (c := 0) (d := 1) (by norm_num)
-  simp only [map_neg, map_ofNat, map_one, map_zero, zero_mul, zero_add, div_one] at h
-  rw [nahmField_def, nahmSolution_map_half, Set.range_const, ← h]
-  refine IntermediateField.finrank_adjoin_simple_eq_two_of_not_isSquare (a := 5) ?_
-    (by rw [Rat.isSquare_ofNat_iff]; exact Nat.prime_five.prime.not_isSquare)
-  -- `(3 - 2 (1 - φ⁻¹)) ^ 2 = 5`, as `φ⁻¹ ^ 2 = 1 - φ⁻¹`.
-  have h5 : (-2 * (1 - φ⁻¹) + 3) ^ 2 = (5 : ℝ) := by
-    linear_combination 4 * inv_goldenRatio_sq
-  simpa using congrArg ((↑) : ℝ → ℂ) h5
 
 end TauCeti
