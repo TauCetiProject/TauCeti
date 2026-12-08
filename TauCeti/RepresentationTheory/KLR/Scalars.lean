@@ -146,8 +146,8 @@ def polynomialFamilyMap :
     -- Commute each idempotent of the right factor past its polynomial, then cut the left factor.
     simp only [Finset.mul_sum, Pi.mul_apply, orderedProdEval_y_mul]
     refine Finset.sum_congr rfl fun i _ => ?_
-    have hg : Commute (e (P := P) i) (orderedProdEval y (g i)) :=
-      commute_e_orderedProdEval i id (g i)
+    have hg : Commute (e (P := P) i) (orderedProdEval y (g i)) := by
+      simpa only [id_eq] using commute_e_orderedProdEval i id (g i)
     rw [← hg.eq, ← mul_assoc, sum_mul_e_mul_e, mul_assoc, mul_assoc _ (e i), hg.eq]
   map_zero' := by simp
   map_add' f g := by simp [add_mul, Finset.sum_add_distrib]
@@ -168,13 +168,13 @@ theorem polynomialFamilyMap_mul_e (f : (Fin n → I) → MvPolynomial (Fin n) k)
 /-- Polynomial families commute with sequence idempotents. -/
 theorem commute_polynomialFamilyMap_e (f : (Fin n → I) → MvPolynomial (Fin n) k)
     (i : Fin n → I) : Commute (polynomialFamilyMap P n f) (e i) := by
+  have hcomm (j : Fin n → I) : Commute (e (P := P) i) (orderedProdEval y (f j)) := by
+    simpa only [id_eq] using commute_e_orderedProdEval i id (f j)
   refine (polynomialFamilyMap_mul_e f i).trans ?_
   rw [polynomialFamilyMap_apply, Finset.mul_sum, Finset.sum_eq_single i (fun j _ hj => by
-    rw [← mul_assoc, (show Commute (e i) (orderedProdEval y (f j)) from
-      commute_e_orderedProdEval i id (f j)).eq, mul_assoc, e_mul_e,
+    rw [← mul_assoc, (hcomm j).eq, mul_assoc, e_mul_e,
       ite_eq_right (Ne.symm hj), mul_zero]) (by simp),
-    ← mul_assoc, (show Commute (e i) (orderedProdEval y (f i)) from
-      commute_e_orderedProdEval i id (f i)).eq, mul_assoc, e_mul_e, ite_eq_left rfl]
+    ← mul_assoc, (hcomm i).eq, mul_assoc, e_mul_e, ite_eq_left rfl]
 
 /-- Cutting by a sequence idempotent on the left picks out the member of that sequence. -/
 @[simp]
