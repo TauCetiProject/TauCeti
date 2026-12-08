@@ -123,7 +123,9 @@ which `f` is integrable and `a` is bounded, the identity of set integrals holds 
 an `m`-measurable set on which both mixed pairings `B f v` and `B u k` of two σ-integrable functions
 and their relative conditional expectations are integrable, the twice-conditioned pairing `B u v`
 is integrable and all three pairings have the same integral
-(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). For nested σ-algebras `m₁ ≤ m` and `f`
+(`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). For Hilbert-valued `f`, the error `f - g` is
+orthogonal to every `m`-measurable function
+(`TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero`). For nested σ-algebras `m₁ ≤ m` and `f`
 σ-integrable with respect to `m₁`, conditioning on `m` and then on `m₁` is conditioning on `m₁`
 (`TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`).
 
@@ -162,6 +164,8 @@ is integrable and all three pairings have the same integral
   factor out of a bilinear map.
 * `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings and the twice-conditioned
   pairing have equal integrals.
+* `TauCeti.IsRelativeCondExp.integral_inner_sub_eq_zero`: the conditioning error is orthogonal
+  to `m`-measurable functions.
 * `TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`: the tower property.
 
 ## References
@@ -1232,6 +1236,37 @@ theorem setIntegral_bilin_eq [CompleteSpace F] (B : E →L[ℝ] F →L[ℝ] G)
 end IsRelativeCondExp
 
 end Bilinear
+
+section Inner
+
+open scoped InnerProductSpace
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+  [NormedSpace ℝ H] [IsScalarTower ℝ 𝕜 H] [CompleteSpace H] {m m0 : MeasurableSpace α}
+  {μ : Measure α} {hm : m ≤ m0} {f g a : α → H}
+
+/-- **Orthogonality of the conditioning error.** If `g` is a relative conditional expectation of
+a σ-integrable Hilbert-valued function `f` with respect to `m`, then `f - g` is orthogonal to
+every almost everywhere strongly `m`-measurable function `a`: `∫ ⟪a, f - g⟫ = 0`. Neither `a` nor
+the pairing needs to be integrable. -/
+theorem IsRelativeCondExp.integral_inner_sub_eq_zero (h : IsRelativeCondExp hm μ f g)
+    (hf : SigmaIntegrable m f μ) (ha : AEStronglyMeasurable[m] a μ) :
+    ∫ x, ⟪a x, f x - g x⟫_𝕜 ∂μ = 0 := by
+  by_cases hint : Integrable (fun x ↦ ⟪a x, f x - g x⟫_𝕜) μ
+  swap
+  · exact integral_undef hint
+  -- The error `f - g` has the relative conditional expectation `0`, which passes through the
+  -- real-bilinear inner product with the `m`-measurable factor `a`.
+  have hg := h.sigmaIntegrable
+  have h0 : IsRelativeCondExp hm μ (f - g) 0 := by
+    simpa only [sub_self] using h.sub (hg.isRelativeCondExp_self h.aestronglyMeasurable) hf hg
+  have hB := h0.bilin_of_aestronglyMeasurable_left
+    (isBoundedBilinearMap_inner (𝕜 := 𝕜) (E := H)).toContinuousLinearMap ha (hf.sub hg)
+  simpa only [Measure.restrict_univ, IsBoundedBilinearMap.toContinuousLinearMap_apply,
+    Pi.sub_apply, Pi.zero_apply, inner_zero_right, integral_zero] using
+    (hB.setIntegral_eq_of_integrableOn MeasurableSet.univ hint.integrableOn).symm
+
+end Inner
 
 section Tower
 
