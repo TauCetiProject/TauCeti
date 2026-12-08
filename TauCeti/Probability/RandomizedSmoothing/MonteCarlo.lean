@@ -27,7 +27,7 @@ the coverage of the Clopper–Pearson bound. Hence the procedure returns a false
 probability at most `α` (`measureReal_certifyFailure_le`). The same bound holds when `A` is
 selected from a second, independent sample (`measureReal_prod_certifyFailure_le`), by Fubini's
 theorem. Finally, every returned radius is at most `σ Φ⁻¹ (α ^ (1 / N))`, the radius after `N`
-hits in `N` samples (`mul_quantile_cpLower_hitCount_le`).
+hits in `N` samples (`quantile_cpLower_le_quantile_rpow`).
 
 ## Main definitions
 
@@ -42,8 +42,8 @@ hits in `N` samples (`mul_quantile_cpLower_hitCount_le`).
   has probability at most `α`.
 * `TauCeti.Probability.RandomizedSmoothing.measureReal_prod_certifyFailure_le`: the same, with
   the class selected from an independent sample.
-* `TauCeti.Probability.RandomizedSmoothing.mul_quantile_cpLower_hitCount_le`: the largest radius
-  the procedure can return.
+* `TauCeti.Probability.RandomizedSmoothing.quantile_cpLower_le_quantile_rpow`: the largest
+  radius the procedure can return.
 
 ## References
 
@@ -103,23 +103,23 @@ theorem hitCount_const_of_ne (σ : ℝ) {a c : ι} (h : a ≠ c) (x : E) (ω : F
 
 /-! ### The largest certifiable radius -/
 
-/-- **The largest certifiable radius.** For `σ ≥ 0` and `α ∈ [0, 1)`, every radius
-`σ Φ⁻¹ q` returned by the procedure with `N` samples, where `q > 1 / 2` is the
-Clopper–Pearson bound for the hit count, is at most `σ Φ⁻¹ (α ^ (1 / N))`. Since that bound is
-at most `α ^ (1 / N)` (`cpLower_le_rpow`), no radius is returned when `α ^ (1 / N) ≤ 1 / 2`. -/
-theorem mul_quantile_cpLower_hitCount_le (hσ : 0 ≤ σ) (hα : α ∈ Ico 0 1) (ω : Fin N → E)
-    (h : 1 / 2 < cpLower α N (hitCount σ C x A ω)) :
-    σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω)) ≤
-      σ * (gaussianReal 0 1).quantile (α ^ ((1 : ℝ) / N)) := by
-  have hle := cpLower_le_rpow hα.1 (hitCount_le σ C x A ω)
-  -- With no samples the bound is `0`, so `N ≥ 1` and `α ^ (1 / N) < 1`.
+/-- **The largest certifiable radius.** For `α ∈ [0, 1)` and a count `k ≤ N` whose
+Clopper–Pearson bound is positive, the `μ`-quantile of that bound is at most the `μ`-quantile of
+`α ^ (1 / N)`, the bound after `N` successes in `N` trials. For `μ` the standard Gaussian law
+and `k` the hit count, multiplying by `σ ≥ 0` shows that every radius `σ Φ⁻¹ q` returned by the
+procedure with `N` samples is at most `σ Φ⁻¹ (α ^ (1 / N))`. Since the bound is at most
+`α ^ (1 / N)` (`cpLower_le_rpow`), no radius is returned when `α ^ (1 / N) ≤ 1 / 2`. -/
+theorem quantile_cpLower_le_quantile_rpow (μ : Measure ℝ) {k : ℕ} (hα : α ∈ Ico 0 1)
+    (hkN : k ≤ N) (h : 0 < cpLower α N k) :
+    μ.quantile (cpLower α N k) ≤ μ.quantile (α ^ ((1 : ℝ) / N)) := by
+  have hle := cpLower_le_rpow hα.1 hkN
+  -- With no trials the bound is `0`, so `N ≥ 1` and `α ^ (1 / N) < 1`.
   have hN : 0 < N := Nat.pos_of_ne_zero fun hN => by
     subst hN
-    rw [Nat.le_zero.1 (hitCount_le σ C x A ω), cpLower_zero hα.2] at h
-    norm_num at h
+    rw [Nat.le_zero.1 hkN, cpLower_zero hα.2] at h
+    exact h.false
   have hlt : α ^ ((1 : ℝ) / N) < 1 := Real.rpow_lt_one hα.1 hα.2 (by positivity)
-  exact mul_le_mul_of_nonneg_left
-    (Measure.monotoneOn_quantile _ ⟨by linarith, by linarith⟩ ⟨by linarith, hlt⟩ hle) hσ
+  exact Measure.monotoneOn_quantile μ ⟨h, cpLower_lt_one hα.2 hkN⟩ ⟨h.trans_le hle, hlt⟩ hle
 
 /-! ### The failure event -/
 

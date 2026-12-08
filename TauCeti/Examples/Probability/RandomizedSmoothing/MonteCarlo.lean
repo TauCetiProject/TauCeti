@@ -83,7 +83,8 @@ example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (C : E → Fin k) (x : E) (A : Fin
     (h : 1 / 2 < cpLower (3 / 4) 1 (hitCount σ C x A ω)) :
     σ * (gaussianReal 0 1).quantile (cpLower (3 / 4) 1 (hitCount σ C x A ω)) ≤
       σ * (gaussianReal 0 1).quantile (3 / 4) := by
-  simpa using mul_quantile_cpLower_hitCount_le hσ ⟨by norm_num, by norm_num⟩ ω h
+  simpa using mul_le_mul_of_nonneg_left (quantile_cpLower_le_quantile_rpow (gaussianReal 0 1)
+    ⟨by norm_num, by norm_num⟩ (hitCount_le σ C x A ω) (by linarith)) hσ
 
 /- With one sample at level `1 / 2`, the bound is at most `1 / 2`, so no radius is returned. -/
 example {k : ℕ} (σ : ℝ) (C : E → Fin k) (x : E) (A : Fin k) (ω : Fin 1 → E) :
