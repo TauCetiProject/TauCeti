@@ -317,6 +317,11 @@ theorem unop_units_smul (G : InternalGrading R A ℤ) (u : ℤˣ) (a : GradedOpp
     unop G (u • a) = u • unop G a :=
   map_zsmul_unit (opLinearEquiv G).symm u a
 
+@[simp]
+theorem unop_sum (G : InternalGrading R A ℤ) {ι : Type*} (s : Finset ι)
+    (f : ι → GradedOpposite G) : unop G (∑ i ∈ s, f i) = ∑ i ∈ s, unop G (f i) :=
+  map_sum (opLinearEquiv G).symm f s
+
 end NonUnital
 
 section Unital
