@@ -21,9 +21,10 @@ import TauCeti.Algebra.Ring.SumsOfSquares
 Robinson's form
 `R(x, y, z) = x⁶ + y⁶ + z⁶ − (x⁴y² + x²y⁴ + x⁴z² + x²z⁴ + y⁴z² + y²z⁴) + 3x²y²z²`
 (`TauCeti.robinson`) is a form of degree `6` in three variables. It is nonnegative over every
-ordered ring (`TauCeti.eval_robinson_nonneg`): with `u = x²`, `v = y²`, `w = z²` it is Schur's
-expression `u (u − v)(u − w) + v (v − u)(v − w) + w (w − u)(w − v)`. But it is not a sum of
-squares of polynomials (`TauCeti.not_isSumSq_robinson`).
+linearly ordered commutative ring, such as `ℝ` (`TauCeti.eval_robinson_nonneg`): with `u = x²`,
+`v = y²`, `w = z²` it is Schur's expression
+`u (u − v)(u − w) + v (v − u)(v − w) + w (w − u)(w − v)`. But it is not a sum of squares of
+polynomials (`TauCeti.not_isSumSq_robinson`).
 
 The proof follows Robinson. `R` vanishes on the ten points
 `(1, ±1, ±1)`, `(1, ±1, 0)`, `(1, 0, ±1)` and `(0, 1, ±1)`. If `R = ∑ₖ qₖ²`, every `qₖ` is a form
