@@ -286,7 +286,8 @@ private lemma fdRepReductionObj_shortExact_of_latticeMaps
   let ψk := IntertwiningMap.equivLinearMapAsModule _ _ (ψ.baseChange k)
   have hφk_inj : Injective φk := by
     rw [IntertwiningMap.coe_equivLinearMapAsModule_baseChange]
-    exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ_surj φ.toLinearMap hφ_inj hφψ_ex k
+    exact LinearMap.lTensor_injective_of_exact_of_flat ψ.toLinearMap hψ_surj φ.toLinearMap
+      hφ_inj hφψ_ex k
   have hψk_surj : Surjective ψk := by
     rw [IntertwiningMap.coe_equivLinearMapAsModule_baseChange]
     exact LinearMap.lTensor_surjective k hψ_surj
