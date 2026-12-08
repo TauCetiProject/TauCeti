@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.AddSqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
 /-!
@@ -29,7 +29,8 @@ This file evaluates `₂F₁` in elementary terms on the open unit disk (DLMF 15
 with the principal logarithm, square root and power, and Mathlib's `Complex.arctan`. The first
 five are stated multiplied by the denominator of the elementary side, so that they hold at `z = 0`
 too, and then as quotients for `z ≠ 0`; at `z = 0` the hypergeometric function is `1`
-(`ordinaryHypergeometric_zero`). The last is first proved for the regularized function
+(`ordinaryHypergeometric_zero`). The last uses the regularized identity from
+`TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary` for the function
 `𝐅 = F / Γ(b)`, for which it holds for all `b`: `𝐅(a, b; b; z) = (1 - z) ^ (-a) / Γ(b)`. For
 `₂F₁` it needs `b` off the nonpositive integers: Mathlib's `₂F₁ (-m) b (-m) z` is the sum of the
 first `m + 1` terms of the binomial series of `(1 - z) ^ (-b)`.
@@ -47,8 +48,7 @@ and the fourth are the third and the fifth at `-i z` and `i z`.
 * `Complex.mul_ordinaryHypergeometric_one_half_one_three_halves_neg_sq`: DLMF 15.4.3.
 * `Complex.mul_ordinaryHypergeometric_one_half_one_half_three_halves_sq`: DLMF 15.4.4.
 * `Complex.mul_ordinaryHypergeometric_one_half_one_half_three_halves_neg_sq`: DLMF 15.4.5.
-* `Complex.regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma`,
-  `Complex.ordinaryHypergeometric_eq_one_sub_cpow_neg`: DLMF 15.4.6.
+* `Complex.ordinaryHypergeometric_eq_one_sub_cpow_neg`: DLMF 15.4.6.
 
 ## References
 
@@ -129,20 +129,6 @@ theorem ordinaryHypergeometric_one_half_one_three_halves_sq {z : ℂ} (hz : ‖z
     ₂F₁ (1 / 2 : ℂ) 1 (3 / 2) (z ^ 2) = log ((1 + z) / (1 - z)) / (2 * z) := by
   rw [eq_div_iff (mul_ne_zero two_ne_zero hz₀), mul_comm,
     two_mul_mul_ordinaryHypergeometric_one_half_one_three_halves_sq hz]
-
-/-- **DLMF 15.4.6** on the open unit disk, in regularized form, for all parameters:
-`𝐅(a, b; b; z) = (1 - z) ^ (-a) / Γ(b)`. At a nonpositive integer `b` both sides vanish. -/
-theorem regularizedGaussHGFun_eq_one_sub_cpow_neg_div_Gamma (a b : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
-    regularizedGaussHGFun a b b z = (1 - z) ^ (-a) / Gamma b := by
-  refine (hasSum_regularizedGaussHGFun a b b hz).unique ?_
-  have h := (hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a) hz).div_const
-    (Gamma b)
-  rw [one_div, ← cpow_neg] at h
-  convert h using 1
-  funext n
-  rw [coeff_regularizedGaussHGFunSeries, Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
-    div_eq_mul_inv _ (Gamma b), inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast b n]
-  ring
 
 /-- **DLMF 15.4.6** on the open unit disk: `F(a, b; b; z) = (1 - z) ^ (-a)` for `b` not a
 nonpositive integer. -/
