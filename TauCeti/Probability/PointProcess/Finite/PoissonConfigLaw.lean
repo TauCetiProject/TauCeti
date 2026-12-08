@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -41,6 +42,10 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   integrals over tuples.
 * `TauCeti.isProbabilityMeasure_poissonConfigLaw`: on a window of finite measure the Poisson law
   is a probability measure.
+* `TauCeti.ae_poissonConfigLaw_subset`: the Poisson law of the window `W` is carried by the
+  configurations of points of `W`.
+* `TauCeti.expNeg_mul_le_lintegral_poissonConfigLaw`: the empty configuration contributes
+  `e^{-μ(W)} f(∅)` to the lower integral of `f`.
 * `TauCeti.lintegral_pow_card_poissonConfigLaw`: the generating function of the number of points,
   `∫ β^{n(x)} = e^{(β - 1) μ(W)}`, for an intensity without atoms in `W`.
 
@@ -366,21 +371,69 @@ theorem poissonConfigLaw_of_measure_eq_zero (μ : Measure S) {W : Set S}
     poissonConfigLaw μ ∅ = Measure.dirac ∅ :=
   poissonConfigLaw_of_measure_eq_zero _ (by simp)
 
+/-- The set whose only element is the empty configuration is measurable. -/
+theorem measurableSet_singleton_empty_config :
+    MeasurableSet[configMeasurableSpace] ({∅} : Set (Finset S)) := by
+  apply measurableSet_configMeasurableSpace_iff.mpr
+  intro n
+  simp only [Set.preimage, Set.mem_singleton_iff, toConfig_eq_empty_iff]
+  by_cases hn : n = 0 <;> simp [hn]
+
 /-- The mass of the empty configuration is the negative exponential of the window mass. -/
 theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
     poissonConfigLaw μ W {∅} = ENNReal.expNeg (μ W) := by
-  have hs : MeasurableSet[configMeasurableSpace] ({∅} : Set (Finset S)) := by
-    apply measurableSet_configMeasurableSpace_iff.mpr
-    intro n
-    simp only [Set.preimage, Set.mem_singleton_iff, toConfig_eq_empty_iff]
-    by_cases hn : n = 0 <;> simp [hn]
-  rw [poissonConfigLaw_apply μ W hs, tsum_eq_single 0]
+  rw [poissonConfigLaw_apply μ W measurableSet_singleton_empty_config, tsum_eq_single 0]
   · simp [Set.preimage]
   · intro n hn
     have hempty : toConfig (S := S) (n := n) ⁻¹' ({∅} : Set (Finset S)) = ∅ := by
       ext x
       simp [hn]
     simp [hempty]
+
+/-- The lower integral of `f` against the Poisson law is at least the contribution
+`e^{-μ(W)} f(∅)` of the empty configuration, without a measurability assumption on `f`. -/
+theorem expNeg_mul_le_lintegral_poissonConfigLaw (μ : Measure S) (W : Set S)
+    (f : Finset S → ℝ≥0∞) :
+    ENNReal.expNeg (μ W) * f ∅ ≤ ∫⁻ x, f x ∂poissonConfigLaw μ W := by
+  rw [← poissonConfigLaw_singleton_empty μ W, mul_comm,
+    ← lintegral_indicator_const measurableSet_singleton_empty_config]
+  refine lintegral_mono fun x => ?_
+  by_cases hx : x = ∅ <;> simp [hx]
+
+/-- On a window of finite measure, a function that does not vanish at the empty configuration
+has positive lower integral against the Poisson law. -/
+theorem lintegral_poissonConfigLaw_pos {μ : Measure S} {W : Set S} (hW : μ W ≠ ∞)
+    {f : Finset S → ℝ≥0∞} (hf : f ∅ ≠ 0) : 0 < ∫⁻ x, f x ∂poissonConfigLaw μ W :=
+  (ENNReal.mul_pos (by simpa using hW) hf).trans_le
+    (expNeg_mul_le_lintegral_poissonConfigLaw μ W f)
+
+/-- The Poisson law of a null-measurable window `W` is carried by the configurations of points
+of `W`. -/
+theorem ae_poissonConfigLaw_subset {μ : Measure S} {W : Set S} (hW : NullMeasurableSet W μ) :
+    ∀ᵐ x : Finset S ∂poissonConfigLaw μ W, (x : Set S) ⊆ W := by
+  -- Replace `W` by a measurable subset `T` with the same restricted measure.
+  obtain ⟨T, hTW, hT, hTe⟩ := hW.exists_measurable_subset_ae_eq
+  have hP : poissonConfigLaw μ W = poissonConfigLaw μ T := by
+    rw [poissonConfigLaw_def, poissonConfigLaw_def, Measure.restrict_congr_set hTe,
+      measure_congr hTe]
+  have hpre (n : ℕ) : toConfig (n := n) ⁻¹' {x : Finset S | ¬(x : Set S) ⊆ T} =
+      (Set.pi Set.univ fun _ : Fin n => T)ᶜ := by
+    ext x
+    simp [Set.range_subset_iff]
+  have hs : MeasurableSet[configMeasurableSpace] {x : Finset S | ¬(x : Set S) ⊆ T} :=
+    measurableSet_configMeasurableSpace_iff.mpr fun n => by
+      rw [hpre]
+      exact (MeasurableSet.univ_pi fun _ => hT).compl
+  have h0 : poissonConfigLaw μ T {x : Finset S | ¬(x : Set S) ⊆ T} = 0 := by
+    rw [poissonConfigLaw_apply μ T hs]
+    refine tsum_eq_zero_iff.mpr fun n => mul_eq_zero_of_right _ ?_
+    rw [hpre]
+    have hae : ∀ᵐ x ∂Measure.pi fun _ : Fin n => μ.restrict T, ∀ i, x i ∈ T :=
+      Measure.ae_pi_of_ae fun _ => ae_restrict_mem hT
+    refine measure_mono_null (fun x hx => ?_) (ae_iff.mp hae)
+    exact fun hi : ∀ i, x i ∈ T => hx fun i _ => hi i
+  rw [hP]
+  exact (ae_iff.mpr h0).mono fun x hx => hx.trans hTW
 
 /-- The lower integral against the Poisson law is a weighted sum of lower integrals against
 the pushed-forward tuple measures, without a measurability assumption on `f`. -/
