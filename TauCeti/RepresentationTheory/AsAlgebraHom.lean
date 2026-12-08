@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.LinearAlgebra.End.Centralizer
 
 /-!
 # The monoid-algebra action of a representation
@@ -180,27 +181,35 @@ theorem mem_centralizer_range_asAlgebraHom_iff (ρ : Representation k G V) {x : 
 
 /-- Equivariant endomorphisms are the centralizer of the monoid-algebra action. -/
 noncomputable def intertwiningMapEquivCentralizer (ρ : Representation k G V) :
-    ρ.IntertwiningMap ρ ≃ₐ[k] Subalgebra.centralizer k (Set.range ρ.asAlgebraHom) where
-  toFun f := ⟨f.toLinearMap, (ρ.mem_centralizer_range_asAlgebraHom_iff).2
-    fun g ↦ f.isIntertwining' g⟩
-  invFun f := ⟨f.val, (ρ.mem_centralizer_range_asAlgebraHom_iff).1 f.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    ρ.IntertwiningMap ρ ≃ₐ[k] Subalgebra.centralizer k (Set.range ρ.asAlgebraHom) :=
+  (IntertwiningMap.equivAlgEnd ρ).trans
+    ((TauCeti.centralizerLsmulAlgEquivEnd (M := ρ.asModule) Set.univ
+      (Algebra.adjoin_univ k _)).symm.trans
+      (((ρ.asModuleEquiv.conjAlgEquiv k).subalgebraMap _).trans
+        (Subalgebra.equivOfEq _ _ (by
+          rw [AlgEquiv.map_centralizer, Set.image_univ, ← Set.range_comp]
+          refine congrArg (fun f : MonoidAlgebra k G → Module.End k V ↦
+            Subalgebra.centralizer k (Set.range f)) (funext fun a ↦ LinearMap.ext fun x ↦ ?_)
+          simp [LinearEquiv.conjAlgEquiv_apply, asModuleEquiv_map_smul]))))
 
 /-- The centralizer comparison preserves the underlying endomorphism. -/
 @[simp]
-theorem intertwiningMapEquivCentralizer_apply (ρ : Representation k G V)
+theorem val_intertwiningMapEquivCentralizer_apply (ρ : Representation k G V)
     (f : ρ.IntertwiningMap ρ) :
-    (ρ.intertwiningMapEquivCentralizer f).val = f.toLinearMap := (rfl)
+    (ρ.intertwiningMapEquivCentralizer f).val = f.toLinearMap := by
+  simp only [intertwiningMapEquivCentralizer, AlgEquiv.trans_apply,
+    Subalgebra.equivOfEq_apply, AlgEquiv.subalgebraMap_apply_coe,
+    TauCeti.centralizerLsmulAlgEquivEnd_symm_apply]
+  -- The remaining conjugation is through the identity type synonym `ρ.asModule`;
+  -- Mathlib's `equivAlgEnd` preserves the underlying function by construction.
+  rfl
 
 /-- The inverse centralizer comparison preserves the underlying endomorphism. -/
 @[simp]
-theorem intertwiningMapEquivCentralizer_symm_apply (ρ : Representation k G V)
+theorem toLinearMap_intertwiningMapEquivCentralizer_symm_apply (ρ : Representation k G V)
     (f : Subalgebra.centralizer k (Set.range ρ.asAlgebraHom)) :
-    (ρ.intertwiningMapEquivCentralizer.symm f).toLinearMap = f.val := (rfl)
+    (ρ.intertwiningMapEquivCentralizer.symm f).toLinearMap = f.val := by
+  rw [← val_intertwiningMapEquivCentralizer_apply, AlgEquiv.apply_symm_apply]
 
 /-- **The monoid-algebra action is natural in the monoid.** Acting by the transport of `x` along
 an isomorphism `e : G ≃* H` is acting by `x` through the representation pulled back along `e`. -/
@@ -288,19 +297,21 @@ noncomputable def Equiv.centralizerAlgEquiv {W : Type*} [AddCommMonoid W] [Modul
 
 /-- Transport of centralizers acts by conjugation on the underlying endomorphism. -/
 @[simp]
-theorem Equiv.centralizerAlgEquiv_apply {W : Type*} [AddCommMonoid W] [Module k W]
+theorem Equiv.val_centralizerAlgEquiv_apply {W : Type*} [AddCommMonoid W] [Module k W]
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ)
     (f : Subalgebra.centralizer k (Set.range ρ.asAlgebraHom)) :
-    (e.centralizerAlgEquiv f).val = e.toLinearEquiv.conjAlgEquiv k f.val := (rfl)
+    (e.centralizerAlgEquiv f).val = e.toLinearEquiv.conjAlgEquiv k f.val := by
+  simp only [Equiv.centralizerAlgEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.subalgebraMap_apply_coe]
 
 /-- The inverse transport of centralizers conjugates by the inverse linear equivalence. -/
 @[simp]
-theorem Equiv.centralizerAlgEquiv_symm_apply {W : Type*} [AddCommMonoid W] [Module k W]
+theorem Equiv.val_centralizerAlgEquiv_symm_apply {W : Type*} [AddCommMonoid W] [Module k W]
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ)
     (f : Subalgebra.centralizer k (Set.range σ.asAlgebraHom)) :
     (e.centralizerAlgEquiv.symm f).val = e.toLinearEquiv.symm.conjAlgEquiv k f.val := by
   apply (e.toLinearEquiv.conjAlgEquiv k).injective
-  rw [← Equiv.centralizerAlgEquiv_apply, AlgEquiv.apply_symm_apply,
+  rw [← Equiv.val_centralizerAlgEquiv_apply, AlgEquiv.apply_symm_apply,
     ← LinearEquiv.symm_conjAlgEquiv, AlgEquiv.apply_symm_apply]
 
 /-- An element `x ∈ k[G]` acts on the trivial representation as multiplication by its
