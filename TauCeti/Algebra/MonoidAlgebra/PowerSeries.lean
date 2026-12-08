@@ -136,11 +136,16 @@ theorem toPowerSeries_surjective [Finite M] : Function.Surjective (toPowerSeries
 monoid algebra of `M` over `A⟦X⟧` is the power-series ring over the monoid algebra `A[M]`, by
 collecting the coefficients of `Xⁿ` (`toPowerSeries`). It is the one-variable case
 `mvPowerSeriesAlgEquiv R A M Unit`. -/
-@[expose] noncomputable def powerSeriesAlgEquiv [Finite M] :
+noncomputable def powerSeriesAlgEquiv [Finite M] :
     MonoidAlgebra (PowerSeries A) M ≃ₐ[R] PowerSeries (MonoidAlgebra A M) :=
   mvPowerSeriesAlgEquiv R A M Unit
 
 variable [Finite M]
+
+/-- The isomorphism `A⟦X⟧[M] ≃ₐ[R] A[M]⟦X⟧` is the case `σ = Unit` of the multivariable one. -/
+theorem powerSeriesAlgEquiv_def :
+    powerSeriesAlgEquiv R A M = mvPowerSeriesAlgEquiv R A M Unit :=
+  (rfl)
 
 @[simp]
 theorem coe_powerSeriesAlgEquiv : ⇑(powerSeriesAlgEquiv R A M) = toPowerSeries R A M :=

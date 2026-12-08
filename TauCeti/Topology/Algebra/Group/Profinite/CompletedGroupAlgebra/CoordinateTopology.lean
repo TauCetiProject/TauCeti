@@ -93,7 +93,7 @@ coefficientwise topology on its power series, and the inverse-limit topology on 
 The finite group `C` may be noncommutative. -/
 theorem continuous_prodPowerSeriesCoordinate :
     Continuous (prodPowerSeriesCoordinate C hΓ hγ) := by
-  rw [prodPowerSeriesCoordinate_def]
+  rw [prodPowerSeriesCoordinate_def, MonoidAlgebra.powerSeriesAlgEquiv_def]
   exact continuous_mvPowerSeriesAlgEquiv_symm_trans C _ (continuous_powerSeriesCoordinate hΓ hγ)
 
 /-- The inverse product coordinate is continuous. Thus the algebraic identification with power
