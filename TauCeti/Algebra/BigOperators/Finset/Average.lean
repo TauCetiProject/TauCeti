@@ -27,7 +27,6 @@ independence assumptions.
 
 * `Finset.invOf_card_smul_sum_const`: `⅟#s • ∑ _i ∈ s, v = v`.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
-* `Fintype.expect_prod_type`: the mean over `α × β` is the iterated mean.
 * `Finset.expect_le_sup'`: the mean over a nonempty finset is at most its `Finset.sup'`.
 * `Fintype.expect_le_ciSup`: the mean of a nonempty finite family is at most its supremum.
 * `Finset.invOf_card_mul_sum_sub_sq`: the squared deviation as a double sum over any ring in which
@@ -58,11 +57,6 @@ theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [h : Invertible (Fintype.
 end Invertible
 
 section Expect
-
-/-- The mean over a product of finite types is the iterated mean. -/
-theorem Fintype.expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [AddCommMonoid N]
-    [Module ℚ≥0 N] (f : α × β → N) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
-  rw [← Finset.univ_product_univ, Finset.expect_product]
 
 /-- The mean over a nonempty finset in an ordered `ℚ≥0`-module with finite joins is at most its
 supremum. -/
