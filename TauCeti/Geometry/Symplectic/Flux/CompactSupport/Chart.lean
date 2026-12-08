@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Compactly supported Hamiltonian diffeomorphisms read in a symplectic chart
@@ -107,18 +108,14 @@ private theorem isMIntegralCurve_symm_hamiltonianFlow {X : (x : M) → TangentSp
     (hFt : tsupport F ⊆ κ.target) {K : ℝ≥0} (hX : LipschitzWith K (ω₀.hamiltonianVectorField F))
     {x : M} (hx : x ∈ κ.source) :
     IsMIntegralCurve (fun t ↦ κ.symm (ω₀.hamiltonianFlow F hX t (κ x))) X := by
-  intro s
-  set c : ℝ → V := fun t ↦ ω₀.hamiltonianFlow F hX t (κ x)
-  have hcs : c s ∈ κ.target := ω₀.mapsTo_hamiltonianFlow F hX hFt s (κ.map_source hx)
-  refine ((κ.symm.mdifferentiableAt (by simp) hcs).hasMFDerivAt.comp s
-    (hasMFDerivAt_iff_hasFDerivAt.2
-      (ω₀.hasDerivAt_hamiltonianFlow F hX (κ x) s).hasFDerivAt)).congr_mfderiv
-    (ContinuousLinearMap.ext_ring ?_)
-  -- Both sides are evaluated at `1`, where `toSpanSingleton` and `smulRight 1` are `1 • ·`; the
-  -- tangent spaces of `ℝ` and `V` are type synonyms, which block the `simp` lemmas for these.
-  change mfderiv 𝓘(ℝ, V) I κ.symm (c s) ((1 : ℝ) • ω₀.hamiltonianVectorField F (c s)) =
-    (1 : ℝ) • X (κ.symm (c s))
-  rw [one_smul, one_smul, hXF _ hcs]
+  have hcs (t : ℝ) : ω₀.hamiltonianFlow F hX t (κ x) ∈ κ.target :=
+    ω₀.mapsTo_hamiltonianFlow F hX hFt t (κ.map_source hx)
+  have hγ : IsMIntegralCurveOn (fun t ↦ ω₀.hamiltonianFlow F hX t (κ x))
+      (ω₀.hamiltonianVectorField F) univ :=
+    isMIntegralCurveOn_iff_isIntegralCurveOn.2 fun t _ ↦
+      (ω₀.hasDerivAt_hamiltonianFlow F hX (κ x) t).hasDerivWithinAt
+  exact isMIntegralCurve_iff_isMIntegralCurveOn.2 <| hγ.map_of_mfderiv_eq
+    (fun t _ ↦ κ.symm.mdifferentiableAt (by simp) (hcs t)) fun t _ ↦ (hXF _ (hcs t)).symm
 
 /-- **Compactly supported Hamiltonian flows in a symplectic chart.** Let `σ` be a symplectic form
 on a boundaryless Hausdorff manifold `M` and `κ` a partial diffeomorphism from `M` to a
@@ -140,8 +137,10 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow 
   -- The Hamiltonian `f = F ∘ κ`, extended by `0`, and its smooth complete vector field `X`.
   set f : M → ℝ := κ.source.indicator (F ∘ κ)
   have hfs : ContMDiff I 𝓘(ℝ) ∞ f := κ.contMDiff_indicator_comp hF.contMDiff hFc hFt
-  have htsupp : tsupport f ⊆ κ.symm '' tsupport F := κ.tsupport_indicator_comp_subset hFc hFt
-  have hfc : HasCompactSupport f := (κ.isCompact_symm_image_tsupport hFc hFt).of_isClosed_subset
+  have htsupp : tsupport f ⊆ κ.symm '' tsupport F :=
+    κ.toOpenPartialHomeomorph.tsupport_indicator_comp_subset_image hFc hFt
+  have hfc : HasCompactSupport f := IsCompact.of_isClosed_subset
+    (κ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport hFc hFt)
     (isClosed_tsupport f) htsupp
   have hfeq (x : M) (hx : x ∈ κ.source) : f =ᶠ[𝓝 x] F ∘ κ :=
     eventually_of_mem (κ.open_source.mem_nhds hx) fun y hy ↦ indicator_of_mem hy _

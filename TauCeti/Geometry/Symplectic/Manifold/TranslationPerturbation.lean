@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Geometry.Symplectic.Hamiltonian.TranslationPerturbation
 import TauCeti.Dynamics.PeriodicPts.LocalPerturbation
 import TauCeti.Data.Set.Function
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Hamiltonian perturbations in a chart making periodic points nondegenerate
@@ -151,8 +151,8 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
     obtain ⟨y, hy, rfl⟩ := hGW hz
     convert hy using 1
     exact κ.left_inv (hWκ hy)
-  refine ⟨Φ, hΦ, ψ, ⟨_, κ.isCompact_symm_image_tsupport hGc (hGW.trans hW't), hSW, hΦS⟩, hΦκ,
-    hψε, hψd, fun x hxK hfix ↦ ?_⟩
+  refine ⟨Φ, hΦ, ψ, ⟨_, κ.toOpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport
+    hGc (hGW.trans hW't), hSW, hΦS⟩, hΦκ, hψε, hψd, fun x hxK hfix ↦ ?_⟩
   -- On `W` the return map of `φ ∘ Φ` is `κ⁻¹ ∘ (F ∘ ψ) ∘ κ`, and `κ x` is a fixed point of `F ∘ ψ`.
   have hret' (y : M) (hy : y ∈ W) :=
     iterate_comp_apply_eq_symm_apply hk hWκ hφκ hret Φ.injective hSW hΦS hΦκ hy
