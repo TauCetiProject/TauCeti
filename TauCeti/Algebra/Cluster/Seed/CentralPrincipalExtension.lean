@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
 public import TauCeti.Algebra.Cluster.BasedChart.Specialization
-public import TauCeti.Algebra.Cluster.ExchangeData.PrincipalLift
+public import TauCeti.Algebra.Cluster.ExchangeData.DegreePrincipalExtension
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.LinearAlgebra.Matrix.FinsuppBilinForm
 
@@ -15,15 +15,15 @@ import Mathlib.Algebra.Algebra.Prod
 import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 
 /-!
-# Central principal lifts of seeds
+# Central principal extensions of seeds
 
 Adding one central frozen coordinate per mutable direction produces a seed with independent
 exchange columns. The enlarged form is the pullback of the original form by forgetting
 the new directions. When both seeds mutate at the same mutable label, the enlarged
 exchange data and form continue to restrict to those of the original seed.
 
-Specialization sends the added coordinates to one. It acts on the based torus of the lift
-by projecting the exponents and evaluating in the original chart.
+Specialization sends the added coordinates to one. It acts on the based torus of the
+extension by projecting the exponents and evaluating in the original chart.
 -/
 
 public section
@@ -72,37 +72,33 @@ theorem IsCentralFrozenExtension.commute_frozen_monomial (h : t.IsCentralFrozenE
   rw [Commute, SemiconjBy, t.chart.val_monomial_mul, t.chart.val_monomial_mul]
   simp [hleft, hright, add_comm]
 
-private theorem formMutation_fromBlocks_zero (M : Matrix (I ⊕ J) K ℤ) (Λ : Matrix I I ℤ)
-    (k : K) :
-    formMutation (row.trans Function.Embedding.inl) M (Matrix.fromBlocks Λ 0 0 0) k =
-      Matrix.fromBlocks
-        (formMutation row (M.submatrix (Function.Embedding.inl : I ↪ I ⊕ J) id) Λ k) 0 0 0 := by
-  let E := matrixMutationLeft (row.trans Function.Embedding.inl) M k 1
-  have he : E = Matrix.fromBlocks
-      (matrixMutationLeft row (M.submatrix (Function.Embedding.inl : I ↪ I ⊕ J) id) k 1)
-      0 (E.submatrix Sum.inr Sum.inl) 1 := by
-    ext (i | j) (i' | j')
-    · simp [E, matrixMutationLeft_apply, Matrix.one_apply]
-    · simp [E]
-    · rfl
-    · simp [E, Matrix.one_apply]
-  -- Use the block shape of the left mutation factor in the defining congruence.
-  calc
-    _ = E.transpose * Matrix.fromBlocks Λ 0 0 0 * E := formMutation_def ..
-    _ = _ := by
-      rw [he]
-      simp [Matrix.fromBlocks_transpose, Matrix.fromBlocks_multiply, formMutation_def]
+/-- Restricting the extended exchange matrix to the original rows recovers the original
+exchange matrix. -/
+theorem IsCentralFrozenExtension.submatrix_matrix_inl (h : t.IsCentralFrozenExtension s) :
+    t.state.exchange.matrix.submatrix Sum.inl id = s.state.exchange.matrix :=
+  (by
+    simpa [ExchangeData.restrictRows_exchange, ExchangeMatrix.submatrix_matrix] using
+      congrArg (fun d : ExchangeData 𝕂 row ↦ d.exchange.matrix) h.restrictRows_state :
+    t.state.exchange.matrix.submatrix (Function.Embedding.inl : I ↪ I ⊕ J) id =
+      s.state.exchange.matrix)
 
-/-- The weights agree because each is computed by pairing a column with its mutable
-coordinate, and the added directions pair to zero. -/
+/-- The original rows of the extended exchange matrix agree with the original matrix. -/
+theorem IsCentralFrozenExtension.matrix_inl (h : t.IsCentralFrozenExtension s)
+    (i : I) (k : K) :
+    t.state.exchange.matrix (Sum.inl i) k = s.state.exchange.matrix i k :=
+  congrFun (congrFun h.submatrix_matrix_inl i) k
+
+/-- A central frozen extension has the same exchange polynomials as the original seed. -/
+theorem IsCentralFrozenExtension.polynomial_eq (h : t.IsCentralFrozenExtension s) :
+    t.state.polynomial = s.state.polynomial := by
+  simpa using congrArg ExchangeData.polynomial h.restrictRows_state
+
+/-- A central frozen extension has the same compatibility weights as the original seed. -/
 theorem IsCentralFrozenExtension.weights_eq (h : t.IsCentralFrozenExtension s) :
     t.weights = s.weights := by
   funext k
-  have hm (i : I) : t.state.exchange.matrix (Sum.inl i) k = s.state.exchange.matrix i k := by
-    simpa [ExchangeData.restrictRows_exchange, ExchangeMatrix.submatrix_matrix] using
-      congrArg (fun d : ExchangeData 𝕂 row ↦ d.exchange.matrix i k) h.restrictRows_state
   rw [t.weights_apply, s.weights_apply, h.formMatrix_eq, Fintype.sum_sum_type]
-  simp [hm]
+  simp [h.matrix_inl]
 
 variable [DecidableEq K] in
 /-- Simultaneous mutations preserve the restriction of the exchange data and the pullback
@@ -113,12 +109,9 @@ theorem IsCentralFrozenExtension.mutation (h : t.IsCentralFrozenExtension s)
   refine ⟨?_, ?_⟩
   · rw [ht.state_eq, ExchangeData.restrictRows_mutation, h.restrictRows_state, hs.state_eq]
   · apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
-    have hm : t.state.exchange.matrix.submatrix (Function.Embedding.inl : I ↪ I ⊕ J) id =
-        s.state.exchange.matrix := by
-      simpa [ExchangeData.restrictRows_exchange, ExchangeMatrix.submatrix_matrix] using
-        congrArg (fun d : ExchangeData 𝕂 row ↦ d.exchange.matrix) h.restrictRows_state
     rw [← formMatrix_def, LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl, ← formMatrix_def,
-      ht.formMatrix_eq, h.formMatrix_eq, formMutation_fromBlocks_zero, hm, hs.formMatrix_eq]
+      ht.formMatrix_eq, h.formMatrix_eq, formMutation_fromBlocks_zero, h.submatrix_matrix_inl,
+      hs.formMatrix_eq]
 
 section Canonical
 
@@ -126,13 +119,13 @@ variable {R : Type*} [CommRing R] [IsDomain R]
   {c : CoefficientSystem 𝕂 R} {u : Rˣ} {B : Type*} [Semiring B] [Algebra R B]
   [Fintype K] [DecidableEq K]
 
-/-- The central principal lift in the skew fraction ring of its based torus.
+/-- The central principal extension in the skew fraction ring of its based torus.
 It uses the original polynomials and compatibility weights and extends the form
 by zero in each new frozen direction. -/
-noncomputable def centralPrincipalLift (s : Seed c row u B) :
+noncomputable def centralPrincipalExtension (s : Seed c row u B) :
     let T := QuantumTorus R (I ⊕ K →₀ ℤ) u (s.form.comp π π)
     Seed c (row.trans (Function.Embedding.inl : I ↪ I ⊕ K)) u (OreLocalization T⁰ T) where
-  state := s.state.centralPrincipalLift
+  state := s.state.degreePrincipalExtension
   isNormalized := by simpa [ExchangeData.isNormalized_iff] using s.isNormalized
   form := s.form.comp π π
   isAlt a := by rw [LinearMap.BilinForm.comp_apply]; exact s.isAlt _
@@ -143,27 +136,48 @@ noncomputable def centralPrincipalLift (s : Seed c row u B) :
     cases i with
     | inl i =>
       rw [LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl, Fintype.sum_sum_type]
-      simpa [ExchangeData.centralPrincipalLift_matrix] using
-        Matrix.isColumnCompatible_iff.mp s.compatibility k i
+      simpa using Matrix.isColumnCompatible_iff.mp s.compatibility k i
     | inr j =>
       rw [LinearMap.BilinForm.toMatrix_comp_lcomapDomain_inl]
       simp
   chart := BasedChart.oreLocalization u _
 
-/-- The canonical lift has the prescribed enlarged exchange data. -/
+/-- The canonical extension has the prescribed enlarged exchange data. -/
 @[simp]
-theorem centralPrincipalLift_state (s : Seed c row u B) :
-    s.centralPrincipalLift.state = s.state.centralPrincipalLift :=
+theorem centralPrincipalExtension_state (s : Seed c row u B) :
+    s.centralPrincipalExtension.state = s.state.degreePrincipalExtension :=
   (rfl)
 
-/-- The canonical principal lift is a central frozen extension. -/
-theorem isCentralFrozenExtension_centralPrincipalLift (s : Seed c row u B) :
-    s.centralPrincipalLift.IsCentralFrozenExtension s :=
-  ⟨s.state.restrictRows_centralPrincipalLift, rfl⟩
+/-- The canonical extension pulls back the original form along the original coordinates. -/
+@[simp]
+theorem centralPrincipalExtension_form (s : Seed c row u B) :
+    s.centralPrincipalExtension.form = s.form.comp π π :=
+  (rfl)
 
-/-- The frozen diagonal rules out zero columns in the canonical lift. -/
-theorem admissible_centralPrincipalLift (s : Seed c row u B) :
-    s.centralPrincipalLift.Admissible := by
+/-- The canonical extension keeps the compatibility weights of the original seed. -/
+@[simp]
+theorem centralPrincipalExtension_weights (s : Seed c row u B) :
+    s.centralPrincipalExtension.weights = s.weights :=
+  (rfl)
+
+/-- Each normalized monomial of the canonical extension is the Ore numerator of the
+corresponding quantum-torus monomial. -/
+@[simp]
+theorem val_centralPrincipalExtension_monomial (s : Seed c row u B) (a : I ⊕ K →₀ ℤ) :
+    (s.centralPrincipalExtension.chart.monomial a :
+      OreLocalization (QuantumTorus R (I ⊕ K →₀ ℤ) u (s.form.comp π π))⁰
+        (QuantumTorus R (I ⊕ K →₀ ℤ) u (s.form.comp π π))) =
+      OreLocalization.numeratorHom (QuantumTorus.monomial u (s.form.comp π π) a) :=
+  BasedChart.val_oreLocalization_monomial a
+
+/-- The canonical central principal extension is a central frozen extension. -/
+theorem isCentralFrozenExtension_centralPrincipalExtension (s : Seed c row u B) :
+    s.centralPrincipalExtension.IsCentralFrozenExtension s :=
+  ⟨s.state.restrictRows_degreePrincipalExtension, rfl⟩
+
+/-- The frozen diagonal rules out zero columns in the canonical extension. -/
+theorem admissible_centralPrincipalExtension (s : Seed c row u B) :
+    s.centralPrincipalExtension.Admissible := by
   rw [admissible_iff]
   intro k hk
   exact False.elim (s.state.degree_ne_zero_int k (by simpa using hk (Sum.inr k)))
@@ -171,6 +185,21 @@ theorem admissible_centralPrincipalLift (s : Seed c row u B) :
 end Canonical
 
 section Specialization
+
+/-- One simultaneous mutation step of an extended seed and an original seed in the same
+mutable direction, with the new extended coordinate lying in `S`. -/
+def SimultaneousMutationStep [DecidableEq K] (S : Set D)
+    (p q : Seed c (row.trans (Function.Embedding.inl : I ↪ I ⊕ J)) u D × Seed c row u B) :
+    Prop :=
+  ∃ k : K, p.1.IsMutation k q.1 ∧ p.2.IsMutation k q.2 ∧ p.1.exchangeElement k ∈ S
+
+/-- A simultaneous mutation step mutates both seeds in a common direction whose new extended
+coordinate lies in `S`. -/
+theorem simultaneousMutationStep_iff [DecidableEq K] {S : Set D}
+    {p q : Seed c (row.trans (Function.Embedding.inl : I ↪ I ⊕ J)) u D × Seed c row u B} :
+    SimultaneousMutationStep S p q ↔
+      ∃ k : K, p.1.IsMutation k q.1 ∧ p.2.IsMutation k q.2 ∧ p.1.exchangeElement k ∈ S :=
+  Iff.rfl
 
 variable {A : Type*} [Semiring A] [Algebra R A]
   (f : A →ₐ[R] D) (g : A →ₐ[R] B)
@@ -190,8 +219,6 @@ private theorem IsCentralFrozenExtension.exchangeNumerator_mem_range
   have hm (a : I ⊕ J →₀ ℤ) : (M.monomial a : D × B) =
       ((t.chart.monomial a : D), (s.chart.monomial (π a) : B)) := by
     simp [M, eval]
-  have hpol : t.state.polynomial = s.state.polynomial := by
-    simpa using congrArg ExchangeData.polynomial h.restrictRows_state
   have hexp (l : ℕ) : π (t.state.exchangeExponent k l) = s.state.exchangeExponent k l := by
     rw [Finsupp.lcomapDomain_apply]
     exact (ExchangeData.comapDomain_exchangeExponent_restrictRows
@@ -205,7 +232,7 @@ private theorem IsCentralFrozenExtension.exchangeNumerator_mem_range
           c.toScalar ((t.state.polynomial k).coeff l) •
             (M.monomial (t.state.exchangeExponent k l) : D × B)) * M.monomial e := by
     apply Prod.ext <;>
-      simp [exchangeElement_def, hm, e, Prod.fst_sum, Prod.snd_sum, hpol, hexp,
+      simp [exchangeElement_def, hm, e, Prod.fst_sum, Prod.snd_sum, h.polynomial_eq, hexp,
         Finsupp.lcomapDomain_apply]
   rw [hpair, Finset.sum_mul]
   refine (f.prod g).range.sum_mem fun l _ ↦ ?_
@@ -225,8 +252,7 @@ private theorem IsCentralFrozenExtension.exchangeNumerator_mem_range
 
 /-- Finite Laurent specialization commutes with one polynomial exchange. If all the current
 coordinates specialize and the common source algebra contains a representative of the next
-lifted coordinate, its specialization is the original exchange element. The original
-coordinate is a unit in the ambient algebra, so it can be cancelled there. -/
+extended coordinate, its specialization is the original exchange element. -/
 theorem IsCentralFrozenExtension.specialize_exchangeElement
     (h : t.IsCentralFrozenExtension s) (hf : Function.Injective f) (k : K)
     (hcoord : ∀ i : I ⊕ J, ∃ a : A,
@@ -250,7 +276,7 @@ theorem IsCentralFrozenExtension.specialize_exchangeElement
 
 variable [DecidableEq K] in
 /-- Specialization of the coordinates propagates through simultaneous mutation when the new
-lifted coordinate has a representative in the common source algebra. -/
+extended coordinate has a representative in the common source algebra. -/
 theorem IsCentralFrozenExtension.specialize_coordinates_of_mutation
     (h : t.IsCentralFrozenExtension s) (hf : Function.Injective f) {k : K}
     (ht : t.IsMutation k t') (hs : s.IsMutation k s')
@@ -279,22 +305,17 @@ theorem IsCentralFrozenExtension.specialize_coordinates_of_mutation
 variable [DecidableEq K] in
 /-- Along a simultaneous mutation path, every finite representative of an endpoint
 coordinate specializes to the corresponding original coordinate. At each step only the
-new lifted coordinate needs to lie in the range of the initial evaluation. -/
+new extended coordinate needs to lie in the range of the initial evaluation. -/
 theorem IsCentralFrozenExtension.specialize_coordinates_of_path
     (h : t.IsCentralFrozenExtension s) (hf : Function.Injective f)
     (hcoord : ∀ i : I ⊕ J, ∃ a : A,
       f a = (t.chart.monomial (Finsupp.single i 1) : D) ∧
         g a = (s.chart.monomial (π (Finsupp.single i 1)) : B))
-    (hw : Relation.ReflTransGen
-      (fun p q : _ × _ ↦ ∃ k : K,
-        p.1.IsMutation k q.1 ∧ p.2.IsMutation k q.2 ∧ p.1.exchangeElement k ∈ f.range)
-      (t, s) (t', s'))
+    (hw : Relation.ReflTransGen (SimultaneousMutationStep (f.range : Set D)) (t, s) (t', s'))
     (i : I ⊕ J) {a : A} (ha : f a = (t'.chart.monomial (Finsupp.single i 1) : D)) :
     g a = (s'.chart.monomial (π (Finsupp.single i 1)) : B) := by
-  have targets (q : _ × _) (hq : Relation.ReflTransGen
-      (fun p q : _ × _ ↦ ∃ k : K,
-        p.1.IsMutation k q.1 ∧ p.2.IsMutation k q.2 ∧ p.1.exchangeElement k ∈ f.range)
-      (t, s) q) :
+  have targets (q : _ × _)
+      (hq : Relation.ReflTransGen (SimultaneousMutationStep (f.range : Set D)) (t, s) q) :
       q.1.IsCentralFrozenExtension q.2 ∧
       ∀ j : I ⊕ J, ∃ b : A,
         f b = (q.1.chart.monomial (Finsupp.single j 1) : D) ∧

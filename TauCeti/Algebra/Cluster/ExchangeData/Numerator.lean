@@ -155,6 +155,19 @@ theorem exchangeExponent_reindex {I' K' : Type*} {row' : K' ↪ I'} [Finite I] [
   ext i'
   simp [exchangeExponent_apply, Equiv.symm_apply_eq, h]
 
+/-- Restricting an exchange exponent to the retained rows gives the exponent of the restricted
+datum. -/
+@[simp]
+theorem comapDomain_exchangeExponent_restrictRows {I' : Type*} [Finite I] [Finite I']
+    (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) (k : K) (l : ℕ) :
+    Finsupp.comapDomain e (d.exchangeExponent k l) e.injective.injOn =
+      (d.restrictRows e).exchangeExponent k l := by
+  classical
+  ext i
+  simp only [Finsupp.comapDomain_apply, exchangeExponent_apply,
+    restrictRows_dividedColumn, restrictRows_polynomial, Function.Embedding.trans_apply,
+    e.injective.eq_iff]
+
 end Exponents
 
 /-! ### Formal exchange monomials and numerators -/

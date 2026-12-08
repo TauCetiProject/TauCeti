@@ -583,6 +583,71 @@ theorem reindex_mutationWord [DecidableEq I] [DecidableEq I'] [DecidableEq K] [D
 
 end Reindex
 
+/-! ### Row restriction -/
+
+section RestrictRows
+
+variable {𝕂 : Type*} [CommMonoidWithZero 𝕂] {R : Type*} [CommSemiring R]
+  {I I' K : Type*} {row : K ↪ I}
+
+variable (e : I ↪ I') in
+/-- Restrict the rows of an exchange datum along an embedding containing all mutable rows.
+The coefficients and column labels are unchanged. -/
+def restrictRows (d : ExchangeData 𝕂 (row.trans e)) : ExchangeData 𝕂 row where
+  exchange := d.exchange.submatrix e id (by intro k; simp)
+  polynomial := d.polynomial
+  degree_dvd i k := by
+    simpa only [ExchangeMatrix.submatrix_matrix, Matrix.submatrix_apply, id_eq] using
+      d.degree_dvd (e i) k
+
+/-- Row restriction takes the corresponding submatrix. -/
+@[simp]
+theorem restrictRows_exchange (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) :
+    (d.restrictRows e).exchange = d.exchange.submatrix e id (by intro k; simp) :=
+  (rfl)
+
+/-- Row restriction leaves the exchange polynomials unchanged. -/
+@[simp]
+theorem restrictRows_polynomial (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) :
+    (d.restrictRows e).polynomial = d.polynomial :=
+  (rfl)
+
+/-- Dividing columns commutes with row restriction. -/
+@[simp]
+theorem restrictRows_dividedColumn (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))
+    (k : K) (i : I) : (d.restrictRows e).dividedColumn k i = d.dividedColumn k (e i) := by
+  simp [dividedColumn_def, ExchangeMatrix.submatrix_matrix]
+
+section Mutation
+
+variable [DecidableEq I] [DecidableEq I'] [DecidableEq K] {c : CoefficientSystem 𝕂 R}
+
+/-- Restricting rows which retain every mutable row commutes with polynomial mutation. -/
+@[simp]
+theorem restrictRows_mutation (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) (k : K) :
+    (d.mutation c k).restrictRows e = (d.restrictRows e).mutation c k := by
+  ext : 1
+  · simpa only [restrictRows_exchange, mutation_exchange, id_eq] using
+      d.exchange.submatrix_mutation (g := id) e.injective (by intro k; simp) k
+  · funext j
+    obtain rfl | hj := eq_or_ne j k
+    · simp
+    · simp [mutatedPolynomial_of_ne _ _ hj]
+
+/-- The upper blocks of all mutated exchange data can be computed without the added frozen
+rows. -/
+@[simp]
+theorem restrictRows_mutationWord (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))
+    (w : List K) :
+    (d.mutationWord c w).restrictRows e = (d.restrictRows e).mutationWord c w := by
+  induction w generalizing d with
+  | nil => simp
+  | cons k w ih => simp only [mutationWord_cons, ih, restrictRows_mutation]
+
+end Mutation
+
+end RestrictRows
+
 /-! ### Checks -/
 
 /-- For `H = 1 + T + T²` on a rank-one zero column over `𝔽₃`, the value `H(1)` vanishes. -/
