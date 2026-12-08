@@ -109,8 +109,8 @@ instance instFaithfulInducedBicategoryStrictPseudofunctorMapFunctor (F : C ⥤ B
   rw [inducedBicategoryStrictPseudofunctor_toPseudofunctor]
   infer_instance
 
-/-- The locally induced bicategory is strict because its generator operations are those of `C`
-and its locally faithful inclusion has equality comparisons into the strict bicategory `B`. -/
+/-- The locally induced bicategory is strict: its 1-morphism identities and composition
+come from `C`, and its associators and unitors are equality transports. -/
 instance instStrictInducedBicategory (F : C ⥤ B) :
     Bicategory.Strict F.toBicategoryInductionData.Obj := by
   let E := F.inducedBicategoryStrictPseudofunctor
