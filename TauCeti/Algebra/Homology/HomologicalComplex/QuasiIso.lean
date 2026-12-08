@@ -101,6 +101,22 @@ namespace HomologicalComplex
 variable {C : Type u} [Category.{v} C] [Abelian C] {I : Type*} (c : ComplexShape I)
 
 variable {c} in
+/-- Quasi-isomorphisms between the sources and targets of epimorphisms induce a
+quasi-isomorphism between their kernels. -/
+lemma quasiIso_kernel_map {K₁ L₁ K₂ L₂ : HomologicalComplex C c} (f₁ : K₁ ⟶ L₁)
+    (f₂ : K₂ ⟶ L₂) [Epi f₁] [Epi f₂] (a : K₁ ⟶ K₂) (b : L₁ ⟶ L₂)
+    (w : f₁ ≫ b = a ≫ f₂) [QuasiIso a] [QuasiIso b] :
+    QuasiIso (kernel.map f₁ f₂ a b w) :=
+  HomologySequence.quasiIso_τ₁
+    (S₁ := ShortComplex.kernelSequence f₁) (S₂ := ShortComplex.kernelSequence f₂)
+    { τ₁ := kernel.map f₁ f₂ a b w
+      τ₂ := a
+      τ₃ := b
+      comm₁₂ := kernel.lift_ι _ _ _
+      comm₂₃ := w.symm }
+    (TauCeti.kernelSequence_shortExact f₁) (TauCeti.kernelSequence_shortExact f₂) ‹_› ‹_›
+
+variable {c} in
 /-- **Quasi-isomorphisms of subcomplexes and ambient complexes induce a quasi-isomorphism of the
 quotients.** Given monomorphisms of complexes `f₁ : K₁ ⟶ L₁` and `f₂ : K₂ ⟶ L₂` and a commutative
 square of quasi-isomorphisms `a : K₁ ⟶ K₂`, `b : L₁ ⟶ L₂`, the induced map of cokernels is a
