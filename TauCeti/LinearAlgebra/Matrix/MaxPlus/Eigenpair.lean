@@ -19,7 +19,8 @@ satisfying the max-plus eigenvector equation. Every such eigenvalue is the mean 
 walk, without any irreducibility assumption on the matrix.
 
 At each finite coordinate, a maximizing arc leads to another finite coordinate. Following
-these arcs in the finite index set produces a closed walk. The eigenvector equations summed
+these arcs in the finite index set produces a walk that ends on a closed walk
+(`Matrix.IsEigenpair.exists_saturated_walk`). The eigenvector equations summed
 around that walk identify its mean with the eigenvalue.
 
 The `k`-th max-plus power acts on an eigenvector by adding `k` times the eigenvalue
@@ -67,6 +68,34 @@ theorem IsEigenpair.exists_saturating_entry (h : A.IsEigenpair μ x) {i : n} (hi
     rw [← hj, ← mpMulVec_apply, h.apply_eq]
   have hfinite : A i j + x j ≠ ⊥ := by rw [heq]; simpa using hi
   exact ⟨j, (WithBot.add_ne_bot.mp hfinite).2, (WithBot.add_ne_bot.mp hfinite).1, heq⟩
+
+/-- Following maximizing arcs from a finite coordinate `l` of an eigenvector gives a walk of
+positive length from `l` along which the eigenvector equations hold with equality, and which ends
+on a closed walk along which they hold with equality too, the eigenvector being finite on that
+closed walk. -/
+theorem IsEigenpair.exists_saturated_walk (h : A.IsEigenpair μ x) {l : n} (hl : x l ≠ ⊥) :
+    ∃ (N : ℕ) (w : Fin (N + 2) → n) (k : ℕ) (c : Fin (k + 1) → n),
+      w 0 = l ∧ w (Fin.last (N + 1)) = c 0 ∧
+      (∀ t : Fin (N + 1), A (w t.castSucc) (w t.succ) + x (w t.succ) = μ + x (w t.castSucc)) ∧
+      (∀ t, x (c t) ≠ ⊥) ∧ ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) = μ + x (c t) := by
+  classical
+  let S := {i // x i ≠ ⊥}
+  have hs (s : S) := h.exists_saturating_entry s.property
+  let f : S → S := fun s ↦ ⟨(hs s).choose, (hs s).choose_spec.1⟩
+  have hf (s : S) : A s (f s) + x (f s) = μ + x s := (hs s).choose_spec.2.2
+  let s₀ : S := ⟨l, hl⟩
+  have : Nonempty S := ⟨s₀⟩
+  obtain ⟨N, hN⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.card_pos (α := S)).ne'
+  let s : S := f^[N + 1] s₀
+  have hp : s ∈ Function.periodicPts f := Function.iterate_mem_periodicPts_of_card_le hN.le _
+  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero
+    (Function.minimalPeriod_pos_of_mem_periodicPts hp).ne'
+  refine ⟨N, fun t ↦ (f^[t.val] s₀).val, k, fun t ↦ (f^[t.val] s).val, rfl, rfl, fun t ↦ ?_,
+    fun t ↦ (f^[t.val] s).property, fun t ↦ ?_⟩
+  · simpa only [Fin.val_castSucc, Fin.val_succ, Function.iterate_succ_apply'] using hf _
+  · have hstep : f^[(t + 1).val] s = f (f^[t.val] s) := by
+      simpa only [finRotate_apply] using (Function.iterate_finRotate f s hk t).symm
+    simpa only [hstep] using hf (f^[t.val] s)
 
 end Eigenpair
 
@@ -120,23 +149,9 @@ variable {A : Matrix n n (WithBot R)} {μ : R} {x : n → WithBot R}
 /-- Every eigenvalue of a max-plus matrix over a finite index type is the mean of a closed
 walk of finite weight. The matrix need not be irreducible and may have entries `⊥`. -/
 theorem mem_cycleMeans_of_isEigenpair (h : A.IsEigenpair μ x) : μ ∈ A.cycleMeans := by
-  classical
-  let S := {i // x i ≠ ⊥}
   obtain ⟨i, hi⟩ := h.exists_ne_bot
-  have hs (s : S) := h.exists_saturating_entry s.property
-  let f : S → S := fun s ↦ ⟨(hs s).choose, (hs s).choose_spec.1⟩
-  have hf (s : S) : A s (f s) + x (f s) = μ + x s := (hs s).choose_spec.2.2
-  let s : S := f^[Nat.card S] ⟨i, hi⟩
-  have hp : s ∈ Function.periodicPts f := Function.iterate_mem_periodicPts_of_card_le le_rfl _
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero
-    (Function.minimalPeriod_pos_of_mem_periodicPts hp).ne'
-  let c : Fin (k + 1) → n := fun t ↦ (f^[t.val] s).val
-  rw [mem_cycleMeans_iff]
-  refine ⟨k, c, A.cycleWeight_eq_of_saturated c (fun t ↦ (f^[t.val] s).property) ?_⟩
-  intro t
-  have hstep : f^[(t + 1).val] s = f (f^[t.val] s) := by
-    simpa only [finRotate_apply] using (Function.iterate_finRotate f s hk t).symm
-  simpa only [c, hstep] using hf (f^[t.val] s)
+  obtain ⟨-, -, k, c, -, -, -, hcx, hc⟩ := h.exists_saturated_walk hi
+  exact (A.mem_cycleMeans_iff μ).mpr ⟨k, c, A.cycleWeight_eq_of_saturated c hcx hc⟩
 
 variable [IsOrderedAddMonoid R]
 

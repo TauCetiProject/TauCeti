@@ -7,8 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.MaxPlus.Eigenvalue
 import Mathlib.Algebra.Group.Fin.Basic
-import TauCeti.Dynamics.PeriodicPts.Finite
-import TauCeti.Dynamics.PeriodicPts.FinRotate
 
 /-!
 # The critical graph of a max-plus matrix
@@ -42,6 +40,9 @@ critical arcs with the same ends have the same weight.
 * `Matrix.isCriticalCycle_of_isCriticalArc`: a closed walk of critical arcs is critical.
 * `Matrix.walkWeight_eq_of_isCriticalArc`: if the maximum cycle mean is `0`, two walks of
   critical arcs with the same first and the same last node have the same weight.
+* `Matrix.eq_sup_kleenePlus_of_isEigenpair`: if the maximum cycle mean is `0`, every eigenvector
+  `x` for the eigenvalue `0` satisfies `x l = max_i (kleenePlus A l i + x i)`, `i` over the
+  critical nodes.
 * `Matrix.isEigenpair_kleenePlus_col`: if the maximum cycle mean is `0`, the column of the
   Kleene plus at a critical node is an eigenvector for the eigenvalue `0`.
 * `Matrix.kleenePlus_col_eq_of_reflTransGen`: if the maximum cycle mean is `0`, the columns of the
@@ -51,7 +52,7 @@ critical arcs with the same ends have the same weight.
 
 * F. Baccelli, G. Cohen, G. J. Olsder and J.-P. Quadrat, *Synchronization and Linearity: An
   Algebra for Discrete Event Systems*, Wiley, 1992, Definition 3.94, Theorem 3.96,
-  Corollary 3.97 and Theorem 3.101, pp. 143–146.
+  Corollary 3.97, Theorem 3.100 and Theorem 3.101, pp. 143–146.
 -/
 
 public section
@@ -116,6 +117,7 @@ noncomputable def spectralProjector (A : Matrix n n (WithBot R)) : Matrix n n (W
   of fun j l ↦ (univ.filter A.IsCriticalNode).sup fun i ↦ kleenePlus A j i + kleenePlus A i l
 
 open Classical in
+/-- The entry `(j, l)` of the spectral projector. -/
 theorem spectralProjector_apply (A : Matrix n n (WithBot R)) (j l : n) :
     spectralProjector A j l =
       (univ.filter A.IsCriticalNode).sup fun i ↦ kleenePlus A j i + kleenePlus A i l :=
@@ -419,38 +421,6 @@ theorem IsEigenpair.kleenePlus_apply_add_le (hx : A.IsEigenpair 0 x) (l i : n) :
   simp only [kleenePlus_apply, WithBot.finset_sup_add]
   exact Finset.sup_le fun k _ ↦ by simpa using hx.mpPow_apply_add_le k l i
 
-omit [DecidableEq n] [IsStrictOrderedRing R] in
-/-- Following maximizing arcs from a finite coordinate `l` of an eigenvector for `0` gives a walk
-of positive length from `l` that saturates the eigenvector inequalities and ends on a closed walk
-that saturates them too, the eigenvector being finite on that closed walk. -/
-private theorem IsEigenpair.exists_saturated_walk (hx : A.IsEigenpair 0 x) {l : n}
-    (hl : x l ≠ ⊥) :
-    ∃ (N : ℕ) (w : Fin (N + 2) → n) (k : ℕ) (c : Fin (k + 1) → n),
-      w 0 = l ∧ w (Fin.last (N + 1)) = c 0 ∧
-      (∀ t : Fin (N + 1), A (w t.castSucc) (w t.succ) + x (w t.succ) = x (w t.castSucc)) ∧
-      (∀ t, x (c t) ≠ ⊥) ∧ ∀ t, A (c t) (c (t + 1)) + x (c (t + 1)) = x (c t) := by
-  classical
-  let S := {i // x i ≠ ⊥}
-  have hs (s : S) := hx.exists_saturating_entry s.property
-  let f : S → S := fun s ↦ ⟨(hs s).choose, (hs s).choose_spec.1⟩
-  have hf (s : S) : A s (f s) + x (f s) = x s := by
-    have h : A s (f s) + x (f s) = (0 : R) + x s := (hs s).choose_spec.2.2
-    rwa [WithBot.coe_zero, zero_add] at h
-  let s₀ : S := ⟨l, hl⟩
-  have : Nonempty S := ⟨s₀⟩
-  obtain ⟨N, hN⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.card_pos (α := S)).ne'
-  let s : S := f^[N + 1] s₀
-  have hp : s ∈ Function.periodicPts f :=
-    Function.iterate_mem_periodicPts_of_card_le hN.le _
-  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero
-    (Function.minimalPeriod_pos_of_mem_periodicPts hp).ne'
-  refine ⟨N, fun t ↦ (f^[t.val] s₀).val, k, fun t ↦ (f^[t.val] s).val, rfl, rfl, fun t ↦ ?_,
-    fun t ↦ (f^[t.val] s).property, fun t ↦ ?_⟩
-  · simpa only [Fin.val_castSucc, Fin.val_succ, Function.iterate_succ_apply'] using hf _
-  · have hstep : f^[(t + 1).val] s = f (f^[t.val] s) := by
-      simpa only [finRotate_apply] using (Function.iterate_finRotate f s hk t).symm
-    simpa only [hstep] using hf (f^[t.val] s)
-
 open Classical in
 /-- **Eigenvectors are combinations of critical columns.** If the maximum cycle mean is `0`,
 every eigenvector `x` for the eigenvalue `0` is the max-plus combination
@@ -464,13 +434,12 @@ theorem eq_sup_kleenePlus_of_isEigenpair (h0 : IsGreatest A.cycleMeans 0)
   by_cases hl : x l = ⊥
   · simp [hl]
   obtain ⟨N, w, k, c, hw0, hwc, hw, hcx, hc⟩ := hx.exists_saturated_walk hl
+  simp only [WithBot.coe_zero, zero_add] at hw hc
   -- The closed walk `c` saturates the eigenvector inequalities, so it has weight `0`.
   have hcrit : A.IsCriticalNode (c 0) := by
     refine isCriticalNode_iff_exists_isCriticalCycle.mpr ⟨k, c, ?_, 0, rfl⟩
     rw [isCriticalCycle_iff_cycleWeight_eq_zero h0]
-    simpa using A.cycleWeight_eq_of_saturated (μ := 0) c hcx fun t ↦ by
-      rw [WithBot.coe_zero, zero_add]
-      exact hc t
+    simpa using A.cycleWeight_eq_of_saturated (μ := 0) c hcx fun t ↦ by simpa using hc t
   have hle := A.walkWeight_le_kleenePlus (mpPow_succ_apply_self_nonpos h0.2) (Nat.succ_pos N) w
   refine le_sup_of_le (b := c 0) (by simpa using hcrit) ?_
   rw [← hw0, ← A.walkWeight_add_eq_of_forall_add_eq x w hw, hwc]
