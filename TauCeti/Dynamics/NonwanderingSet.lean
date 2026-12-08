@@ -28,6 +28,8 @@ of non-wandering points and proves its basic properties.
   `Homeomorph.image_nonwanderingSet`: a homeomorphism maps it onto itself.
 * `Homeomorph.nonwanderingSet_symm`: a homeomorphism and its inverse have the same non-wandering
   set.
+* `Homeomorph.nonwanderingSet_symm_comp_comp`: the non-wandering set of a conjugate
+  `e⁻¹ ∘ g ∘ e` is the preimage under `e` of the non-wandering set of `g`.
 * `MeasureTheory.Conservative.nonwanderingSet_eq_univ` and
   `MeasureTheory.MeasurePreserving.nonwanderingSet_eq_univ`: if `f` is conservative for a measure
   that is positive on nonempty open sets, for instance if it preserves a finite measure of full
@@ -183,6 +185,16 @@ theorem preimage_nonwanderingSet (e : X ≃ₜ X) : e ⁻¹' nonwanderingSet e =
   calc e ⁻¹' nonwanderingSet e = e ⁻¹' (e '' nonwanderingSet e) := by
         rw [image_nonwanderingSet]
     _ = nonwanderingSet e := e.preimage_image _
+
+/-- Conjugating a self-map `g` by a homeomorphism `e` pulls back its non-wandering set: the
+non-wandering set of `e⁻¹ ∘ g ∘ e` is the preimage under `e` of the non-wandering set of `g`. -/
+theorem nonwanderingSet_symm_comp_comp {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
+    (g : Y → Y) : nonwanderingSet (e.symm ∘ g ∘ e) = e ⁻¹' nonwanderingSet g := by
+  refine Subset.antisymm (Semiconj.mapsTo_nonwanderingSet (fun x ↦ ?_) e.continuous)
+    fun x hx ↦ ?_
+  · simp
+  · simpa using Semiconj.mapsTo_nonwanderingSet (φ := e.symm) (f := e.symm ∘ g ∘ e)
+      (fun y ↦ by simp) e.symm.continuous hx
 
 end Homeomorph
 

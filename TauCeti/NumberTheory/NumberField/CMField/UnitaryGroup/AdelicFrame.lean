@@ -172,6 +172,14 @@ def gramForm : (ι → E) →ₛₗ[((complexConj E).restrictScalars ℚ).toRing
   simp only [gramForm, Matrix.toLinearMapₛₗ₂'_apply, dotProduct, mulVec, Finset.mul_sum,
     hconj, RingHom.id_apply, smul_eq_mul, Pi.star_apply, mul_comm, mul_left_comm]
 
+/-- Conjugating the Gram pairing swaps its arguments.
+
+Not `@[simp]`: `simp` rewrites `star` on `E` to `complexConj E`
+(`NumberField.IsCMField.star_eq_complexConj`), so the left-hand side is not in simp
+normal form and the `simpNF` linter rejects the attribute. -/
+theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
+  simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
+
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/
 def gramDual (L : Submodule (𝓞 E) (ι → E)) : Submodule (𝓞 E) (ι → E) :=
@@ -261,15 +269,6 @@ theorem coe_rationalEmbedding (γ : unitaryGroupOf V.gram) :
         V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ * V.frame.2) :=
   V.rationalEmbeddingGL_apply γ
 
-/-- The rational embedding is injective. -/
-theorem rationalEmbedding_injective : Function.Injective V.rationalEmbedding := by
-  intro γ δ h
-  have h₂ := congrArg (fun g ↦ (adelicUnitaryGroup.finitePart E s g : GL ι 𝔸ᶠ[E])) h
-  simp only [adelicUnitaryGroup.coe_finitePart, coe_rationalEmbedding, mul_left_inj,
-    mul_right_inj] at h₂
-  exact Subtype.ext (GeneralLinearGroup.map_injective
-    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)) h₂)
-
 /-- The **archimedean rational embedding** `γ ↦ x_∞⁻¹ γ x_∞` of `U(J)(E⁺)` in `G_∞(s)`: the
 archimedean component of the rational embedding. -/
 def infiniteRationalEmbedding : unitaryGroupOf V.gram →* infiniteAdelicUnitaryGroup E s :=
@@ -307,6 +306,20 @@ theorem coe_finiteRationalEmbedding (γ : unitaryGroupOf V.gram) :
       V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) γ * V.frame.2 := by
   rw [← finitePart_rationalEmbedding, adelicUnitaryGroup.coe_finitePart, coe_rationalEmbedding]
 
+/-- The finite component of the rational embedding is already injective. -/
+theorem finiteRationalEmbedding_injective : Function.Injective V.finiteRationalEmbedding := by
+  intro γ δ h
+  have h' := congrArg (fun u : finiteAdelicUnitaryGroup E ι ↦ (u : GL ι 𝔸ᶠ[E])) h
+  simp only [coe_finiteRationalEmbedding, mul_left_inj, mul_right_inj] at h'
+  exact Subtype.ext (GeneralLinearGroup.map_injective
+    (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)) h')
+
+/-- The rational embedding is injective. -/
+theorem rationalEmbedding_injective : Function.Injective V.rationalEmbedding := by
+  intro γ δ h
+  apply V.finiteRationalEmbedding_injective
+  simpa only [finitePart_rationalEmbedding] using congrArg (adelicUnitaryGroup.finitePart E s) h
+
 /-- The **rational points** `Γ_V` of a space with an adelic frame: the image of `U(J)(E⁺)` in the
 adelic unitary group `G(s)` under the rational embedding `γ ↦ x⁻¹ γ x`. -/
 def rationalPoints : Subgroup (adelicUnitaryGroup E s) :=
@@ -342,6 +355,36 @@ theorem mem_finiteRationalPoints_iff {g : finiteAdelicUnitaryGroup E ι} :
         (g : GL ι 𝔸ᶠ[E]) := by
   simp only [finiteRationalPoints_def, MonoidHom.mem_range, Subtype.ext_iff,
     coe_finiteRationalEmbedding]
+
+/-- The projection at any single finite place is faithful on the rational points of a framed
+Hermitian space. -/
+theorem injOn_proj_finiteRationalPoints (V : FramedHermitianSpace E s)
+    (w : HeightOneSpectrum (𝓞 E)) :
+    Set.InjOn (finiteAdelicUnitaryGroup.proj E ι w) V.finiteRationalPoints := by
+  intro a ha b hb hab
+  rw [V.finiteRationalPoints_def] at ha hb
+  obtain ⟨γ, rfl⟩ := ha
+  obtain ⟨δ, rfl⟩ := hb
+  let f : 𝔸ᶠ[E] →+* w.adicCompletion E := FiniteAdeleRing.proj E w
+  have hcomp : f.comp (algebraMap E 𝔸ᶠ[E]) = algebraMap E (w.adicCompletion E) :=
+    RingHom.ext fun x ↦ by
+      simp only [RingHom.comp_apply, f, RingHom.coe_coe, FiniteAdeleRing.proj_apply]
+      exact FiniteAdeleRing.algebraMap_apply (𝓞 E) E x w
+  have hproj (α : unitaryGroupOf V.gram) : finiteAdelicUnitaryGroup.proj E ι w
+      (V.finiteRationalEmbedding α) =
+      GeneralLinearGroup.map f V.frame.2⁻¹ *
+        GeneralLinearGroup.map (algebraMap E (w.adicCompletion E)) (α : GL ι E) *
+        GeneralLinearGroup.map f V.frame.2 := by
+    have he := finiteAdelicUnitaryGroup.proj_eq_map w (V.finiteRationalEmbedding α)
+    rw [coe_finiteRationalEmbedding] at he
+    rw [he]
+    simp only [map_mul, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp]
+    rw [hcomp]
+  rw [hproj, hproj] at hab
+  have hγδ : (γ : GL ι E) = δ :=
+    GeneralLinearGroup.map_injective (algebraMap E (w.adicCompletion E)).injective
+      (mul_left_cancel (mul_right_cancel hab))
+  exact congrArg V.finiteRationalEmbedding (Subtype.ext hγδ)
 
 /-! ### The lattice -/
 

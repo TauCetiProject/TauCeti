@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LocalFrame
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
@@ -47,14 +48,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {cov : (Π x : F, TangentSpace 𝓘(𝕜, F) x) →
     (Π x : F, TangentSpace 𝓘(𝕜, F) x →L[𝕜] TangentSpace 𝓘(𝕜, F) x)}
 
-/-- The tangent trivialization of the model space reads its fibres as the model space itself:
-`TangentBundle.symmL_model_space`, applied to a vector. -/
-private theorem symmL_trivializationAt_model_space (x y v : F) :
-    (trivializationAt F (TangentSpace 𝓘(𝕜, F)) x).symmL 𝕜 y v = v := by
-  rw [TangentBundle.symmL_model_space]
-  -- The identity of `F` applied to `v`, typed as a tangent vector.
-  rfl
-
 /-- The frame of the tangent trivialization of the model space differentiates a constant field
 to zero: its coefficients in the frame are constant. -/
 @[simp]
@@ -93,8 +86,8 @@ theorem christoffelMap_model_space [CompleteSpace 𝕜] [FiniteDimensional 𝕜 
     mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (differentiableAt_const v)
   have hc := covariantDerivative_eq_add_christoffelForm b hcov hx hv
   rw [frameCovariantDerivative_const_model_space b x x v, zero_add] at hc
-  rw [christoffelMap_apply b hcov, symmL_trivializationAt_model_space,
-    symmL_trivializationAt_model_space,
+  rw [christoffelMap_apply b hcov, trivializationAt_model_space_symmL,
+    trivializationAt_model_space_symmL,
     Bundle.Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 e hx]
   -- Name the constant field as in `hc`.
   change _ = cov C x u

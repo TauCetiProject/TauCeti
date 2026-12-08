@@ -61,8 +61,9 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
   diffeomorphism at every positive parameter.
 * `TauCeti.EuclideanHalfSpace.contMDiff_interiorEmbedding` and
   `TauCeti.EuclideanHalfSpace.contMDiffOn_interiorEmbedding_symm`: `interiorEmbedding` is smooth,
-  and so is its inverse on the open half-space, so charts of a boundaryless manifold followed by it
-  are smooth charts of interior points.
+  and so is its inverse on the open half-space
+  (`TauCeti.EuclideanHalfSpace.contMDiffOn_interiorEmbedding_symm_target`), so charts of a
+  boundaryless manifold followed by it are smooth charts of interior points.
 * `TauCeti.exists_isProductCollarChart_of_mem_boundary`: **every boundary point has a product
   collar chart.** This is the shrinking step.
 * `TauCeti.IsProductCollarChart.image_source_inter_boundary`: a product collar chart carries the
@@ -365,6 +366,16 @@ theorem contMDiffOn_interiorEmbedding_symm (n : ℕ) {k : WithTop ℕ∞} :
     fun y hy ↦ ?_)
   conv_lhs => rw [← hie y hy]
   exact (isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph_left_inv
+
+/-- The inverse of `interiorEmbedding` is `C^k` on the target of `interiorEmbedding` viewed as an
+open partial homeomorphism, which is the open half-space. -/
+theorem contMDiffOn_interiorEmbedding_symm_target (n : ℕ) {k : WithTop ℕ∞} :
+    ContMDiffOn (𝓡∂ (n + 1)) (𝓡 (n + 1)) k
+      ((isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph (interiorEmbedding n)).symm
+      ((isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
+        (interiorEmbedding n)).target := by
+  rw [IsOpenEmbedding.toOpenPartialHomeomorph_target, range_interiorEmbedding]
+  exact contMDiffOn_interiorEmbedding_symm n
 
 end EuclideanHalfSpace
 

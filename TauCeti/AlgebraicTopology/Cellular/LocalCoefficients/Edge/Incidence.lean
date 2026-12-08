@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.Boundary
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Chains
+public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Coproduct
 public import TauCeti.AlgebraicTopology.Singular.Twisted.DiskSphere
 
 /-!
@@ -38,6 +39,11 @@ whose homology is `H_p(B; H_q(F))`.
 ## Main results
 
 * `TauCeti.twistedZeroCellChain_eq_zero`: over a point of `X⁻¹` this class vanishes.
+* `TauCeti.ι_twistedCellularChainGroupIso_zero_inv`: over the centre of a `0`-cell this class is
+  the summand of the cell in the decomposition `TauCeti.twistedCellularChainGroupIso`.
+* `TauCeti.ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ`: the class of a
+  coefficient over a point of the `0`-skeleton, read with coefficients restricted from the
+  `1`-skeleton, is this class.
 * `TauCeti.twistedHomologyMap_characteristicCellPairMap_comp_twistedCellularDifferential_zero`:
   the cellular differential of a `1`-cell with local coefficients.
 * `TauCeti.map_characteristicCellMapIn_eq_cellPathIn`: the characteristic map of a `1`-cell into
@@ -110,9 +116,60 @@ lemma twistedZeroCellChain_eq_zero (y : skeletonObj C 1)
     (congrArg (_ ≫ ·) ((skeletonPair C 0).twistedHomologyMap_comp_twistedHomologyπ _ 0)))).trans ?_
   exact comp_zero
 
+/-- The class of a coefficient over the centre of `D⁰`, carried to `H₀(X⁰, X⁻¹; L)` by the maps of
+pairs whose composite is the characteristic map of the `0`-cell `k`, is the class of the coefficient
+over the image of the centre. -/
+private lemma ιTwistedHomology₀_comp_twistedHomologyπ_comp_twistedHomologyMap (k : cell C 0) :
+    ιTwistedHomology₀ _ (diskCenter 0) ≫
+        (diskBoundaryPair.{w} 0).twistedHomologyπ
+          ((LocalCoefficientSystem.pullback (TopPair.Hom.fst
+            (TopPair.sigmaι (fun _ : cell C 0 ↦ diskBoundaryPair.{w} 0) k)).hom).obj
+            ((LocalCoefficientSystem.pullback
+              (TopPair.Hom.fst (sigmaDiskBoundaryPairIso (cell C 0) 0).hom).hom).obj
+              ((LocalCoefficientSystem.pullback
+                (TopPair.Hom.fst (characteristicPairMap C 0)).hom).obj
+                (skeletonSystem C L (0 + 1))))) 0 ≫
+        TopPair.twistedHomologyMap (TopPair.sigmaι (fun _ ↦ diskBoundaryPair.{w} 0) k) _ 0 ≫
+        TopPair.twistedHomologyMap (sigmaDiskBoundaryPairIso (cell C 0) 0).hom _ 0 ≫
+        TopPair.twistedHomologyMap (characteristicPairMap C 0) (skeletonSystem C L (0 + 1)) 0 =
+      ιTwistedHomology₀ (skeletonSystem C L 1)
+          (TopPair.Hom.fst (characteristicPairMap C 0) (TopPair.Hom.fst
+            (sigmaDiskBoundaryPairIso (cell C 0) 0).hom (TopPair.Hom.fst
+              (TopPair.sigmaι (fun _ : cell C 0 ↦ diskBoundaryPair.{w} 0) k) (diskCenter 0)))) ≫
+        (skeletonPair C 0).twistedHomologyπ (skeletonSystem C L (0 + 1)) 0 := by
+  -- The pulled-back systems are typed on the ambient spaces of the pairs only up to unfolding, so
+  -- the goal is not type-correct at instance transparency and the naturality squares are applied
+  -- by `erw`.
+  erw [← TopPair.twistedHomologyπ_naturality_assoc,
+    ← TopPair.twistedHomologyπ_naturality_assoc, ← TopPair.twistedHomologyπ_naturality]
+  erw [ιTwistedHomology₀_homologyMap_assoc,
+    ιTwistedHomology₀_homologyMap_assoc,
+    ιTwistedHomology₀_homologyMap_assoc]
+  rfl
+
+/-- **The cellular chains in degree zero, on the summand of a `0`-cell.** On the summand of a
+`0`-cell `k`, the inverse of `TauCeti.twistedCellularChainGroupIso` is the class
+`TauCeti.twistedZeroCellChain` of a coefficient over the centre of `k`. -/
+@[reassoc]
+lemma ι_twistedCellularChainGroupIso_zero_inv (k : cell C 0) :
+    Sigma.ι (fun j : cell C 0 ↦ L.obj (FundamentalGroupoid.mk
+        ⟨map 0 j 0, openCell_subset_complex 0 j (map_zero_mem_openCell 0 j)⟩)) k ≫
+        (twistedCellularChainGroupIso C L 0).inv =
+      twistedZeroCellChain C L (zeroCellCenter C k) := by
+  rw [ι_twistedCellularChainGroupIso_inv, twistedHomologyDiskBoundaryPairIso_zero_inv,
+    twistedZeroCellChain_def]
+  -- The fibre transport of `TauCeti.ι_twistedCellularChainGroupIso_inv` is typed through
+  -- `openCell_subset_complex`, which blocks rewriting; the composites are matched by unification.
+  refine (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans
+    (ιTwistedHomology₀_comp_twistedHomologyπ_comp_twistedHomologyMap C L k))).trans
+      ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) ?_))
+  exact eqToHom_comp_ιTwistedHomology₀ _ (Subtype.ext
+    ((coe_characteristicPairMap_sigmaDiskBoundaryPairIso_diskCenter C 0 k).trans
+      (coe_zeroCellCenter k).symm).symm)
+
 /-- The class of a coefficient at a point of the `0`-skeleton, read with coefficients restricted
 from the `1`-skeleton, is its class with coefficients restricted from the complex. -/
-private lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
+lemma ιTwistedHomology₀_skeletonPair_subspaceSystem_comp_twistedHomologyπ
     (y : skeletonObj C 1) :
     ιTwistedHomology₀ ((skeletonPair C 1).subspaceSystem (skeletonSystem C L (1 + 1))) y ≫
         (skeletonPair C 0).twistedHomologyπ _ 0 ≫

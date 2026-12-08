@@ -16,9 +16,11 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 This file records closure of `MeasureTheory.NullSingletonClass` under the zero measure, finite
 addition, and scalar multiplication, characterizes when sums and scaled measures have null
 singletons, shows that Dirac measures never have null singletons, that measures without atoms on
-spaces with measurable singletons have null singletons, and that null singletons pass to absolutely
-continuous measures and that a measure carried by a countable set is mutually singular to every
-measure with null singletons, and proves that removing
+spaces with measurable singletons have null singletons, that null singletons pass to absolutely
+continuous measures, that a measure carried by a countable set is mutually singular to every
+measure with null singletons, and that an almost everywhere measurable map with countable fibres
+into a space with measurable singletons, in particular an injective one, preserves null
+singletons, and proves that removing
 countably many inputs changes the image of an arbitrary map only on a null set. Dually, a map
 injective on a set meets a countable set at a null set of points of that set.
 
@@ -104,6 +106,32 @@ singletons. -/
 theorem Measure.MutuallySingular.of_countable {μ ν : Measure α} {S : Set α} (hS : S.Countable)
     (hμ : μ Sᶜ = 0) [NullSingletonClass ν] : μ ⟂ₘ ν :=
   .mk hμ (hS.measure_zero ν) (by simp)
+
+/-- An almost everywhere measurable map with countable fibres into a space whose singletons are
+measurable sends a measure with null singletons to a measure with null singletons: each singleton
+has a countable preimage, which is null. -/
+theorem Measure.nullSingletonClass_map_of_countable_preimage {β : Type*} [MeasurableSpace β]
+    {μ : Measure α} [NullSingletonClass μ] {f : α → β}
+    [MeasurableSingletonClass β] (hf : AEMeasurable f μ) (hfib : ∀ y, (f ⁻¹' {y}).Countable) :
+    NullSingletonClass (Measure.map f μ) :=
+  ⟨fun y ↦ by
+    rw [Measure.map_apply_of_aemeasurable hf (measurableSet_singleton y)]
+    exact (hfib y).measure_zero μ⟩
+
+/-- An injective almost everywhere measurable map into a space whose singletons are measurable
+sends a measure with null singletons to a measure with null singletons: each singleton has an
+at-most-singleton preimage, which is null.
+
+Adapted from Cameron Freer's private `noAtoms_map_of_injective` in `Graphon/MeasureIso.lean` at
+commit `9f7be59fa754d260a544b4cfd83d6a5b94f7552e`:
+<https://github.com/cameronfreer/graphon/commit/9f7be59fa754d260a544b4cfd83d6a5b94f7552e>; the
+original work is copyright Cameron Freer and licensed under Apache 2.0, and it assumes `f` to be
+a measurable embedding, where the measurability and injectivity of `f` are separated here. -/
+theorem Measure.nullSingletonClass_map_of_injective {β : Type*} [MeasurableSpace β]
+    {μ : Measure α} [NullSingletonClass μ] {f : α → β}
+    [MeasurableSingletonClass β] (hf : AEMeasurable f μ) (hInj : Function.Injective f) :
+    NullSingletonClass (Measure.map f μ) :=
+  nullSingletonClass_map_of_countable_preimage hf fun y ↦ (Set.countable_singleton y).preimage hInj
 
 end MeasureTheory
 

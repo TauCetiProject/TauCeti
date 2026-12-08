@@ -33,6 +33,8 @@ variation.
   pseudometric space has bounded variation on its interval.
 * `AbsolutelyContinuousOnInterval.prodMk`: a pair of absolutely continuous curves is an absolutely
   continuous curve in the product.
+* `LocallyLipschitz.absolutelyContinuousOnInterval`: a locally Lipschitz curve is absolutely
+  continuous on every compact interval.
 -/
 
 public section
@@ -84,3 +86,10 @@ theorem prodMk {Y : Type*} [PseudoMetricSpace Y] {δ : ℝ → Y}
   exact max_le_add_of_nonneg dist_nonneg dist_nonneg
 
 end AbsolutelyContinuousOnInterval
+
+/-- A locally Lipschitz curve in a pseudometric space is absolutely continuous on every compact
+interval. -/
+theorem LocallyLipschitz.absolutelyContinuousOnInterval {X : Type*} [PseudoMetricSpace X]
+    {f : ℝ → X} (hf : LocallyLipschitz f) (a b : ℝ) : AbsolutelyContinuousOnInterval f a b :=
+  (hf.locallyLipschitzOn.exists_lipschitzOnWith_of_compact
+    isCompact_uIcc).choose_spec.absolutelyContinuousOnInterval

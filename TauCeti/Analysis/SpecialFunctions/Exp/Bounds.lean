@@ -50,6 +50,8 @@ is bounded on `x ≥ 0`.
   for `t ≥ 0`.
 * `TauCeti.min_one_div_two_le_one_sub_exp_neg`: `min 1 t / 2 ≤ 1 - exp (-t)` for `0 ≤ t`, and its
   half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
+* `Real.one_sub_exp_neg_pos`: `0 < 1 - exp (-a)` for `0 < a`, and
+  `Real.one_sub_mul_one_sub_exp_neg_pos`: `0 < 1 - p (1 - exp (-a))` for `0 ≤ a` and `p ≤ 1`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
@@ -279,6 +281,17 @@ theorem min_one_div_four_le_one_sub_exp_neg_half {u : ℝ} (hu : 0 ≤ u) :
   calc
     _ ≤ min 1 (u / 2) / 2 := by linarith
     _ ≤ _ := min_one_div_two_le_one_sub_exp_neg (by positivity)
+
+/-- For `a > 0`, `1 − exp (−a)` is positive. -/
+theorem _root_.Real.one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=
+  sub_pos.2 (exp_lt_one_iff.2 (neg_neg_of_pos ha))
+
+/-- For `a ≥ 0` and `p ≤ 1`, `1 − p (1 − exp (−a))` is positive: it equals
+`(1 − p) (1 − exp (−a)) + exp (−a)`. -/
+theorem _root_.Real.one_sub_mul_one_sub_exp_neg_pos {a p : ℝ} (ha : 0 ≤ a) (hp : p ≤ 1) :
+    0 < 1 - p * (1 - exp (-a)) := by
+  have hle : exp (-a) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 ha)
+  nlinarith [mul_nonneg (sub_nonneg.2 hp) (sub_nonneg.2 hle), exp_pos (-a)]
 
 /-- For `0 ≤ y` and `0 < ε`, the power `y ^ ε` reaches the level `exp (-t)` exactly when `y`
 reaches the level `exp (-(t / ε))`. -/

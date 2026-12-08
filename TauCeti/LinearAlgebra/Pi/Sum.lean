@@ -15,13 +15,18 @@ public import Mathlib.LinearAlgebra.Prod
 A product `Πₖ A k` over a disjoint union `S ⊕ T` is the product `(Πₛ A (inl s)) × (Πₜ A (inr t))`
 (`LinearEquiv.sumPiEquivProdPi`). Under this identification the inclusion of the coordinate
 `A (inl s)` of `Πₖ A k` is the inclusion of the coordinate `s` of the first factor, followed by the
-inclusion of the first factor of the product, and similarly for `inr`.
+inclusion of the first factor of the product, and similarly for `inr`. In the non-dependent case,
+the identification `LinearEquiv.sumArrowLequivProdArrow` of `S ⊕ T → M` with
+`(S → M) × (T → M)` sends `Sum.elim f g` to `(f, g)`.
 
 ## Main results
 
 * `LinearEquiv.sumPiEquivProdPi_symm_comp_inl_comp_single`,
   `LinearEquiv.sumPiEquivProdPi_symm_comp_inr_comp_single`: the coordinate inclusions of
   `Πₖ A k` through the two factors of the product.
+* `LinearEquiv.sumArrowLequivProdArrow_apply_sumElim`,
+  `LinearEquiv.sumArrowLequivProdArrow_symm_apply`: `LinearEquiv.sumArrowLequivProdArrow` and its
+  inverse in terms of `Sum.elim`.
 -/
 
 public section
@@ -58,5 +63,24 @@ theorem sumPiEquivProdPi_symm_comp_inr_comp_single (t : T) :
   · obtain rfl | h := eq_or_ne t' t
     · simp
     · simp [Pi.single_eq_of_ne h, Pi.single_eq_of_ne (Sum.inr_injective.ne h)]
+
+end LinearEquiv
+
+namespace LinearEquiv
+
+variable {R : Type*} [Semiring R] {S T M : Type*} [AddCommMonoid M] [Module R M]
+
+/-- The identification of `S ⊕ T → M` with `(S → M) × (T → M)` sends `Sum.elim f g` to `(f, g)`. -/
+@[simp]
+theorem sumArrowLequivProdArrow_apply_sumElim (f : S → M) (g : T → M) :
+    sumArrowLequivProdArrow S T R M (Sum.elim f g) = (f, g) := by
+  ext <;> simp
+
+/-- The inverse of the identification of `S ⊕ T → M` with `(S → M) × (T → M)` sends `(f, g)` to
+`Sum.elim f g`. -/
+@[simp]
+theorem sumArrowLequivProdArrow_symm_apply (f : S → M) (g : T → M) :
+    (sumArrowLequivProdArrow S T R M).symm (f, g) = Sum.elim f g := by
+  ext (s | t) <;> simp
 
 end LinearEquiv

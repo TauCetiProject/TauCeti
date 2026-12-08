@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.PDE.Vortex.Flux.Basic
 import TauCeti.Analysis.PDE.Vortex.ScalarEquation
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Analysis.Sobolev.Ladyzhenskaya
+import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz

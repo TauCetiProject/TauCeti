@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Ring.NonZeroDivisors
 
-import TauCeti.Algebra.Ring.FrobeniusLift
+import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
@@ -136,6 +136,12 @@ theorem aeval_ramifiedWittPolynomial {A : Type*} [CommRing A] [Algebra O A] (π 
     (x : ℕ → A) : aeval x (ramifiedWittPolynomial π q n) = ramifiedGhost π q n x := by
   simp [ramifiedWittPolynomial, ramifiedGhost_def]
 
+/-- The ramified ghost components of the variables are the ramified Witt polynomials. -/
+@[simp]
+theorem ramifiedGhost_X (π : O) (q n : ℕ) :
+    ramifiedGhost π q n X = ramifiedWittPolynomial π q n := by
+  rw [← aeval_ramifiedWittPolynomial, aeval_X_left_apply]
+
 end Polynomial
 
 section Dwork
@@ -185,7 +191,10 @@ theorem pow_succ_dvd_ramifiedGhost_sub_ramifiedGhost (hq : algebraMap O A π ∣
   refine dvd_sum fun i hi ↦ ?_
   have hi : i ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hi)
   rw [← mul_sub, show n + 1 = i + (n - i + 1) by omega, pow_add]
-  exact mul_dvd_mul_left _ (pow_succ_dvd_pow_pow_sub_pow_pow hq (h i hi) _)
+  refine mul_dvd_mul_left _ ?_
+  have hpow := (SModEq.sub_mem.mpr (Ideal.mem_span_singleton.mpr (h i hi))).pow_pow_add_one
+    (Ideal.mem_span_singleton.mpr hq) (n - i)
+  rwa [SModEq.sub_mem, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hpow
 
 /-- If `π ∣ q` and `σ` lifts `a ↦ a ^ q` modulo `π`, then every sequence of ghost components
 satisfies Dwork's congruence `w_{n+1}(x) ≡ σ (w_n(x))` modulo `π ^ (n + 1)`. -/

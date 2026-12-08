@@ -40,7 +40,10 @@ applies once its hypotheses are checked for the family.
   solution is nonnegative wherever the structures are tamed and the capped puncture `0` is a null
   set, so this bounds the energy over every part of the capped domain, which may contain the
   capped puncture: bubbling at the inserted plane is covered (in the same namespace,
-  `setIntegral_floerEnergyDensity_cappedExchangePerturbation_le`).
+  `setIntegral_floerEnergyDensity_cappedExchangePerturbation_le`). The solutions are not assumed
+  to have finite energy: for a solution with integrable symplectic area density whose end loops
+  converge pointwise, the energy density is integrable over `S` (in the same namespace,
+  `integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop`).
 * **The almost complex structures of the family.** For the structures
   `TauCeti.SmoothTwoForm.Compatible.cappedExchangeAlmostComplex` of the family, built from a
   compatible base structure and period-one `C²` end structures, the structures read in the charts
@@ -132,14 +135,17 @@ vector fields of the two components of `K_c` at most `L'` there. There is a thre
 the following property. Let `uₖ` be `C³` maps from the capped domain to `M` solving the Floer
 equation `(du - X_{K_{cₖ}})^{0,1} = 0` there for the structures `J_{cₖ}(z, u)`, with `cₖ ∈ C`,
 whose loops along the input end at `1` and along the output end recentred at `cₖ` converge
-pointwise to loops `x₁ₖ` and `x_∞ₖ`, whose Floer energy and symplectic area densities are
-integrable over `S = ℂ ∖ {0, 1}`, and whose topological energy
+pointwise to loops `x₁ₖ` and `x_∞ₖ`, whose symplectic area densities are integrable over
+`S = ℂ ∖ {0, 1}`, and whose topological energy
 `∫_S uₖ^*ω + ∫₀¹ H_1(t, x₁ₖ(t)) dt - ∫₀¹ H_∞(t, x_∞ₖ(t)) dt` is at most `A`, and let `Ω ⊆ D` be
-open. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the parameters `c_{φ n}` and a finite
-set `Z ⊆ Ω` with `#Z * δ ≤ A + (B_0 + (B_0 + B_1 + B_∞))` such that, along `φ`, every disc about a
-point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly bounded on
-every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous map `v`,
-locally uniformly after applying `e` and pointwise in `M`. -/
+open. Their Floer energy densities are then integrable over `S`
+(`IsNondegenerate.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop`),
+so no finite-energy hypothesis is needed. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of
+the parameters `c_{φ n}` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + (B_0 + (B_0 + B_1 + B_∞))`
+such that, along `φ`, every disc about a point of `Z` eventually carries energy at least `δ`, the
+energy densities are uniformly bounded on every compact subset of `Ω \ Z`, and the solutions
+converge on `Ω \ Z` to a continuous map `v`, locally uniformly after applying `e` and pointwise in
+`M`. -/
 theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_cappedExchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
@@ -173,10 +179,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -216,8 +218,14 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         hHs hL Complex.I α).mono
         (prod_mono inter_subset_right subset_rfl))
       (fun c hc z hz ↦ hJt c hc z (hD₁ z hz)) hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω c u x₁ xinf A hΩ hΩD hcC hu hfl hx₁ hxinf hint harea hA ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω c u x₁ xinf A hΩ hΩD hcC hu hfl hx₁ hxinf harea hA ↦ ?_⟩
   have hΩS₁ : Ω ⊆ S₁ := hΩD.trans hD₁
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      (((hu k).of_le (by norm_num)).mono fun _ hz ↦ hz.2) (hx₁ k) (hxinf k) (harea k)
+      (fun z hz ↦ hJt _ (hcC k) z hz.2 _) (fun z hz ↦ hfl k z hz.2)
   -- The pair of pants `S` has null complement, so `Ω` lies in `S` up to a null set.
   have hΩS : Ω ≤ᵐ[volume] thricePuncturedSphereReal := by
     filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz
@@ -284,10 +292,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x₁ k t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xinf k t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →

@@ -26,12 +26,20 @@ Reparametrizing `s ∈ ℝ` by `r ∈ (0, 1)` through the logit coordinate `s = 
 and closing up with the two limits gives a homotopy of loops whose base point moves, from `γ₀` to
 `γ₁` (`TauCeti.asymptoticLoopHomotopy`): its loop at time `r ∈ (0, 1)` is the loop of `w` at
 height `s = log (r / (1 - r))` (`TauCeti.asymptoticLoopHomotopy_apply_of_mem_Ioo`), and its loops
-at times `0` and `1` are `γ₀` and `γ₁`. The same logit coordinate reparametrizes a connecting
+at times `0` and `1` are `γ₀` and `γ₁`; these loops determine it
+(`TauCeti.eq_asymptoticLoopHomotopy`). The same logit coordinate reparametrizes a connecting
 trajectory of a flow into a path (`Flow.connectingPath`); here every height carries a whole loop.
 A free homotopy of loops is the form of a cylinder taken by the transport of caps of loops
 (`TauCeti.Floer.RawCap.transportAlong`), which is how the caps of a plane are obtained from its
 end loops (`TauCeti.Floer.PSSPlane.rawCap`). A stationary cylinder, all of whose loops are one
 loop `γ`, traces the constant homotopy of `γ` (`TauCeti.asymptoticLoopHomotopy_eq_refl`).
+
+For a family of cylinders `w μ`, continuous jointly in the member `μ` and the point, whose loops
+converge to their asymptotic loops locally uniformly in `μ`, the free homotopies of the members
+are continuous jointly in `μ` and the point of the square
+(`TauCeti.continuous_asymptoticLoopHomotopy_family`). This is how a moduli space of Floer
+cylinders or planes with fixed asymptotics becomes a deformation of free homotopies of loops,
+along which transported caps do not change.
 -/
 
 public section
@@ -76,74 +84,109 @@ private noncomputable def asymptoticLoopFun (p : I × I) : X :=
 
 variable {w γ₀ γ₁}
 
-/-- At an endpoint `a` of the unit interval, where the loops of `w` converge to the loop `γ` along
-the filter `l` of heights, the map of the square converges to the value of `γ`, provided that the
-logit coordinate tends to `l` at `a`. -/
-private theorem continuousAt_asymptoticLoopFun_of_endpoint {z : X} {γ : Path z z} {a : I}
-    {l : Filter ℝ} (hγ : ∀ t, asymptoticLoopFun w γ₀ γ₁ (a, t) = γ t)
-    (hne : ∀ᶠ r in 𝓝[{r : I | (r : ℝ) ≠ a}] a,
-      ∀ s, asymptoticLoopFun w γ₀ γ₁ (r, s) = w (logitCoord r, s))
-    (hl : Tendsto logitCoord (𝓝[{r | (r : ℝ) ≠ a}] a) l)
-    (hlim : ∀ t : I, Tendsto w (l ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (t : I) :
-    ContinuousAt (asymptoticLoopFun w γ₀ γ₁) (a, t) := by
-  -- Split the neighbourhoods of `(a, t)` into the edge `r = a` and its complement.
-  have hsplit : 𝓝 (a, t) = 𝓝[{p : I × I | (p.1 : ℝ) = a}] (a, t) ⊔
-      𝓝[{p : I × I | (p.1 : ℝ) ≠ a}] (a, t) := by
-    rw [← nhdsWithin_union, show {p : I × I | (p.1 : ℝ) = a} ∪ {p | (p.1 : ℝ) ≠ a} = univ from
-      eq_univ_of_forall fun p ↦ em _, nhdsWithin_univ]
-  rw [ContinuousAt, hγ, hsplit]
-  refine Tendsto.sup ?_ ?_
-  · -- On the edge the map is the loop `γ`.
-    refine (((γ.continuous.comp continuous_snd).tendsto (a, t)).mono_left
-      nhdsWithin_le_nhds).congr' (eventually_nhdsWithin_of_forall fun p hp ↦ ?_)
-    obtain ⟨r, s⟩ := p
-    rw [Function.comp_apply, ← hγ s]
-    congr 2
-    exact Subtype.ext hp.symm
-  · -- Off the edge it is the loop of `w` at a height tending to `l`.
-    have hfst : Tendsto Prod.fst (𝓝[{p : I × I | (p.1 : ℝ) ≠ a}] (a, t))
-        (𝓝[{r : I | (r : ℝ) ≠ a}] a) :=
-      tendsto_nhdsWithin_iff.2 ⟨(continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds,
-        eventually_nhdsWithin_of_forall fun p hp ↦ hp⟩
-    refine Tendsto.congr' ((hfst.eventually hne).mono fun p hp ↦ (hp p.2).symm)
-      ((hlim t).comp (Tendsto.prodMk (hl.comp hfst) ?_))
-    exact (continuous_subtypeVal.continuousAt.comp continuous_snd.continuousAt).mono_left
-        nhdsWithin_le_nhds
-
 private theorem asymptoticLoopFun_of_ne (r : I) (h₀ : (r : ℝ) ≠ 0) (h₁ : (r : ℝ) ≠ 1) (t : I) :
     asymptoticLoopFun w γ₀ γ₁ (r, t) = w (logitCoord r, t) := by
   simp [asymptoticLoopFun, h₀, h₁]
 
+section Family
+
+variable {Λ : Type*} [TopologicalSpace Λ]
+
+/-- At an endpoint `a` of the unit interval, where the loops of the members `w μ` of a family of
+cylinders converge to loops `γ μ` along the filter `l` of heights, locally uniformly in the
+member, the maps of the square converge to the value of `γ`, provided that the logit coordinate
+tends to `l` at `a`. -/
+private theorem continuousAt_asymptoticLoopFun_of_endpoint {x y z : Λ → X}
+    {w : Λ → ℝ × ℝ → X} {γ₀ : ∀ μ, Path (x μ) (x μ)} {γ₁ : ∀ μ, Path (y μ) (y μ)}
+    {γ : ∀ μ, Path (z μ) (z μ)} {a : I} {l : Filter ℝ}
+    (hγ : ∀ μ t, asymptoticLoopFun (w μ) (γ₀ μ) (γ₁ μ) (a, t) = γ μ t)
+    (hγc : Continuous fun q : Λ × I ↦ γ q.1 q.2)
+    (hne : ∀ᶠ r in 𝓝[{r : I | (r : ℝ) ≠ a}] a,
+      ∀ μ s, asymptoticLoopFun (w μ) (γ₀ μ) (γ₁ μ) (r, s) = w μ (logitCoord r, s))
+    (hl : Tendsto logitCoord (𝓝[{r | (r : ℝ) ≠ a}] a) l)
+    (hlim : ∀ μ (t : I), Tendsto (fun q : Λ × ℝ × ℝ ↦ w q.1 q.2) (𝓝 μ ×ˢ (l ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (γ μ t))) (μ : Λ) (t : I) :
+    ContinuousAt (fun q : Λ × I × I ↦ asymptoticLoopFun (w q.1) (γ₀ q.1) (γ₁ q.1) q.2)
+      (μ, a, t) := by
+  -- Split the neighbourhoods of `(μ, a, t)` into the edge `r = a` and its complement.
+  have hsplit : 𝓝 (μ, a, t) = 𝓝[{q : Λ × I × I | (q.2.1 : ℝ) = a}] (μ, a, t) ⊔
+      𝓝[{q : Λ × I × I | (q.2.1 : ℝ) ≠ a}] (μ, a, t) := by
+    rw [← nhdsWithin_union, show {q : Λ × I × I | (q.2.1 : ℝ) = a} ∪ {q | (q.2.1 : ℝ) ≠ a} =
+      univ from eq_univ_of_forall fun q ↦ em _, nhdsWithin_univ]
+  rw [ContinuousAt, hγ, hsplit]
+  refine Tendsto.sup ?_ ?_
+  · -- On the edge the maps are the loops `γ μ`.
+    refine ((hγc.comp (continuous_fst.prodMk continuous_snd.snd)).tendsto (μ, a, t) |>.mono_left
+      nhdsWithin_le_nhds).congr' (eventually_nhdsWithin_of_forall fun q hq ↦ ?_)
+    obtain ⟨ν, r, s⟩ := q
+    rw [Function.comp_apply, ← hγ ν s]
+    congr 2
+    exact Subtype.ext hq.symm
+  · -- Off the edge they are the loops of the members at a height tending to `l`.
+    have hfst : Tendsto (fun q : Λ × I × I ↦ q.2.1) (𝓝[{q : Λ × I × I | (q.2.1 : ℝ) ≠ a}]
+        (μ, a, t)) (𝓝[{r : I | (r : ℝ) ≠ a}] a) :=
+      tendsto_nhdsWithin_iff.2 ⟨(continuous_snd.fst.tendsto _).mono_left nhdsWithin_le_nhds,
+        eventually_nhdsWithin_of_forall fun q hq ↦ hq⟩
+    refine Tendsto.congr' ((hfst.eventually hne).mono fun q hq ↦ (hq q.1 q.2.2).symm)
+      ((hlim μ t).comp (Tendsto.prodMk ((continuous_fst.tendsto _).mono_left nhdsWithin_le_nhds)
+        (Tendsto.prodMk (hl.comp hfst) ?_)))
+    exact (continuous_subtypeVal.continuousAt.comp continuous_snd.snd.continuousAt).mono_left
+      nhdsWithin_le_nhds
+
+/-- **Joint continuity of the maps of the square of a family of cylinders.** For a family of
+cylinders `w μ`, continuous jointly in the member and the point, whose loops converge to loops
+`γ₀ μ` and `γ₁ μ` at `∓∞` locally uniformly in the member, the maps of the square underlying
+`TauCeti.asymptoticLoopHomotopy` are continuous jointly in the member and the point. -/
+private theorem continuous_asymptoticLoopFun_family {x y : Λ → X} {w : Λ → ℝ × ℝ → X}
+    {γ₀ : ∀ μ, Path (x μ) (x μ)} {γ₁ : ∀ μ, Path (y μ) (y μ)}
+    (hw : Continuous fun q : Λ × ℝ × ℝ ↦ w q.1 q.2)
+    (hγ₀ : Continuous fun q : Λ × I ↦ γ₀ q.1 q.2) (hγ₁ : Continuous fun q : Λ × I ↦ γ₁ q.1 q.2)
+    (h₀ : ∀ μ (t : I), Tendsto (fun q : Λ × ℝ × ℝ ↦ w q.1 q.2) (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (γ₀ μ t)))
+    (h₁ : ∀ μ (t : I), Tendsto (fun q : Λ × ℝ × ℝ ↦ w q.1 q.2) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (γ₁ μ t))) :
+    Continuous fun q : Λ × I × I ↦ asymptoticLoopFun (w q.1) (γ₀ q.1) (γ₁ q.1) q.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨μ, r, t⟩ ↦ ?_
+  by_cases hr₀ : (r : ℝ) = 0
+  · obtain rfl : r = 0 := Subtype.ext hr₀
+    refine continuousAt_asymptoticLoopFun_of_endpoint (fun _ _ ↦ by simp [asymptoticLoopFun])
+      hγ₀ ?_ tendsto_logitCoord_zero h₀ μ t
+    filter_upwards [self_mem_nhdsWithin, ((continuous_subtypeVal.tendsto (0 : I)).eventually_ne
+      (zero_ne_one' ℝ)).filter_mono nhdsWithin_le_nhds] with r' hr'₀ hr'₁
+    exact fun _ ↦ asymptoticLoopFun_of_ne r' hr'₀ hr'₁
+  by_cases hr₁ : (r : ℝ) = 1
+  · obtain rfl : r = 1 := Subtype.ext hr₁
+    refine continuousAt_asymptoticLoopFun_of_endpoint (fun _ _ ↦ by simp [asymptoticLoopFun])
+      hγ₁ ?_ tendsto_logitCoord_one h₁ μ t
+    filter_upwards [self_mem_nhdsWithin, ((continuous_subtypeVal.tendsto (1 : I)).eventually_ne
+      (one_ne_zero' ℝ)).filter_mono nhdsWithin_le_nhds] with r' hr'₁ hr'₀
+    exact fun _ ↦ asymptoticLoopFun_of_ne r' hr'₀ hr'₁
+  -- In the interior the maps are the loops of the members at the logit height, near `(r, t)`.
+  have hopen : IsOpen {q : Λ × I × I | 0 < (q.2.1 : ℝ) ∧ (q.2.1 : ℝ) < 1} :=
+    (isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_snd.fst)).inter
+      (isOpen_lt (continuous_subtypeVal.comp continuous_snd.fst) continuous_const)
+  have hmem : (μ, r, t) ∈ {q : Λ × I × I | 0 < (q.2.1 : ℝ) ∧ (q.2.1 : ℝ) < 1} :=
+    ⟨lt_of_le_of_ne r.property.1 (Ne.symm hr₀), lt_of_le_of_ne r.property.2 hr₁⟩
+  refine ContinuousAt.congr ?_ (Filter.eventuallyEq_of_mem (hopen.mem_nhds hmem)
+    fun q hq ↦ (asymptoticLoopFun_of_ne q.2.1 hq.1.ne' hq.2.ne q.2.2).symm)
+  have hlogit : ContinuousAt (fun q : Λ × I × I ↦ logitCoord q.2.1) (μ, r, t) :=
+    (continuousAt_logitCoord hmem.1 hmem.2).comp (f := fun q : Λ × I × I ↦ q.2.1)
+      continuous_snd.fst.continuousAt
+  exact hw.continuousAt.comp (continuous_fst.continuousAt.prodMk (hlogit.prodMk
+    (continuous_subtypeVal.continuousAt.comp continuous_snd.snd.continuousAt)))
+
+end Family
+
 private theorem continuous_asymptoticLoopFun (hw : Continuous w)
     (h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
     (h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))) :
-    Continuous (asymptoticLoopFun w γ₀ γ₁) := by
-  refine continuous_iff_continuousAt.2 fun ⟨r, t⟩ ↦ ?_
-  by_cases hr₀ : (r : ℝ) = 0
-  · obtain rfl : r = 0 := Subtype.ext hr₀
-    refine continuousAt_asymptoticLoopFun_of_endpoint (fun s ↦ by simp [asymptoticLoopFun]) ?_
-      tendsto_logitCoord_zero h₀ t
-    filter_upwards [self_mem_nhdsWithin, ((continuous_subtypeVal.tendsto (0 : I)).eventually_ne
-      (zero_ne_one' ℝ)).filter_mono nhdsWithin_le_nhds] with r' hr'₀ hr'₁
-    exact asymptoticLoopFun_of_ne r' hr'₀ hr'₁
-  by_cases hr₁ : (r : ℝ) = 1
-  · obtain rfl : r = 1 := Subtype.ext hr₁
-    refine continuousAt_asymptoticLoopFun_of_endpoint (fun s ↦ by simp [asymptoticLoopFun]) ?_
-      tendsto_logitCoord_one h₁ t
-    filter_upwards [self_mem_nhdsWithin, ((continuous_subtypeVal.tendsto (1 : I)).eventually_ne
-      (one_ne_zero' ℝ)).filter_mono nhdsWithin_le_nhds] with r' hr'₁ hr'₀
-    exact asymptoticLoopFun_of_ne r' hr'₀ hr'₁
-  -- In the interior the map is the loop of `w` at the logit height, near `(r, t)`.
-  have hopen : IsOpen {p : I × I | 0 < (p.1 : ℝ) ∧ (p.1 : ℝ) < 1} :=
-    (isOpen_lt continuous_const (continuous_subtypeVal.comp continuous_fst)).inter
-      (isOpen_lt (continuous_subtypeVal.comp continuous_fst) continuous_const)
-  have hmem : (r, t) ∈ {p : I × I | 0 < (p.1 : ℝ) ∧ (p.1 : ℝ) < 1} :=
-    ⟨lt_of_le_of_ne r.property.1 (Ne.symm hr₀), lt_of_le_of_ne r.property.2 hr₁⟩
-  refine ContinuousAt.congr ?_ (Filter.eventuallyEq_of_mem (hopen.mem_nhds hmem)
-    fun p hp ↦ (asymptoticLoopFun_of_ne p.1 hp.1.ne' hp.2.ne p.2).symm)
-  exact hw.continuousAt.comp ((((continuousAt_logitCoord hmem.1 hmem.2).comp
-    continuous_fst.continuousAt)).prodMk
-      (continuous_subtypeVal.continuousAt.comp continuous_snd.continuousAt))
+    Continuous (asymptoticLoopFun w γ₀ γ₁) :=
+  -- the constant family over a point
+  (continuous_asymptoticLoopFun_family (Λ := Unit) (w := fun _ ↦ w) (γ₀ := fun _ ↦ γ₀)
+    (γ₁ := fun _ ↦ γ₁) (hw.comp continuous_snd) (γ₀.continuous.comp continuous_snd)
+    (γ₁.continuous.comp continuous_snd) (fun _ t ↦ (h₀ t).comp tendsto_snd)
+    (fun _ t ↦ (h₁ t).comp tendsto_snd)).comp
+    ((continuous_const : Continuous fun _ : I × I ↦ ()).prodMk continuous_id)
 
 /-- **The free homotopy of loops traced by a cylinder with asymptotic loops.** Let
 `w : ℝ × ℝ → X` be continuous, with loops `t ↦ w (s, t)` on `[0, 1]`, converging to the loop `γ₀`
@@ -181,6 +224,57 @@ theorem asymptoticLoopHomotopy_apply_of_mem_Ioo (hw : Continuous w)
     (t : I) :
     asymptoticLoopHomotopy hw hloop h₀ h₁ (r, t) = w (Real.log (r / (1 - r)), t) := by
   rw [asymptoticLoopHomotopy_apply, asymptoticLoopFun_of_ne r hr.1.ne' hr.2.ne t, logitCoord]
+
+/-- **A characterization of `TauCeti.asymptoticLoopHomotopy`.** A free homotopy of loops from `γ₀`
+to `γ₁` whose loop at every time `r ∈ (0, 1)` is the loop of the cylinder at the height
+`log (r / (1 - r))` is the free homotopy traced by the cylinder. -/
+theorem eq_asymptoticLoopHomotopy (hw : Continuous w) (hloop : ∀ s, w (s, 0) = w (s, 1))
+    (h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    {F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1}
+    (hF : ∀ r t : I, (r : ℝ) ∈ Ioo 0 1 → F (r, t) = w (Real.log (r / (1 - r)), t)) :
+    F = asymptoticLoopHomotopy hw hloop h₀ h₁ := by
+  ext ⟨r, t⟩
+  rcases eq_or_ne r 0 with rfl | hr₀
+  · simp
+  rcases eq_or_ne r 1 with rfl | hr₁
+  · simp
+  have hr : (r : ℝ) ∈ Ioo 0 1 :=
+    ⟨unitInterval.pos_iff_ne_zero.2 hr₀, unitInterval.lt_one_iff_ne_one.2 hr₁⟩
+  rw [hF r t hr, asymptoticLoopHomotopy_apply_of_mem_Ioo hw hloop h₀ h₁ hr t]
+
+/-- **The free homotopies traced by a continuous family of cylinders depend continuously on the
+member.** Let `w μ` be cylinders, for `μ` in a topological space `Λ`, continuous jointly in `μ` and
+the point, whose loops converge to loops `γ₀ μ` as `s → -∞` and `γ₁ μ` as `s → +∞`, jointly with
+the angular coordinate and locally uniformly in `μ`, where `γ₀` and `γ₁` are continuous in `μ`
+and the angle. Then the free homotopies of loops `TauCeti.asymptoticLoopHomotopy` of the members
+are continuous jointly in `μ` and the point of the square. -/
+theorem continuous_asymptoticLoopHomotopy_family {Λ : Type*} [TopologicalSpace Λ]
+    {x y : Λ → X} {w : Λ → ℝ × ℝ → X} {γ₀ : ∀ μ, Path (x μ) (x μ)} {γ₁ : ∀ μ, Path (y μ) (y μ)}
+    (hw : ∀ μ, Continuous (w μ)) (hloop : ∀ μ s, w μ (s, 0) = w μ (s, 1))
+    (h₀ : ∀ μ (t : I), Tendsto (w μ) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ μ t)))
+    (h₁ : ∀ μ (t : I), Tendsto (w μ) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ μ t)))
+    (hW : Continuous fun q : Λ × ℝ × ℝ ↦ w q.1 q.2)
+    (hγ₀ : Continuous fun q : Λ × I ↦ γ₀ q.1 q.2) (hγ₁ : Continuous fun q : Λ × I ↦ γ₁ q.1 q.2)
+    (H₀ : ∀ μ (t : I), Tendsto (fun q : Λ × ℝ × ℝ ↦ w q.1 q.2) (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (γ₀ μ t)))
+    (H₁ : ∀ μ (t : I), Tendsto (fun q : Λ × ℝ × ℝ ↦ w q.1 q.2) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
+      (𝓝 (γ₁ μ t))) :
+    Continuous fun q : Λ × I × I ↦
+      asymptoticLoopHomotopy (hw q.1) (hloop q.1) (h₀ q.1) (h₁ q.1) q.2 :=
+  continuous_asymptoticLoopFun_family hW hγ₀ hγ₁ H₀ H₁
+
+/-- Equal cylinders trace equal free homotopies of loops, whatever the proofs of their
+hypotheses. -/
+theorem asymptoticLoopHomotopy_congr {w' : ℝ × ℝ → X} (h : w = w') {hw : Continuous w}
+    {hloop : ∀ s, w (s, 0) = w (s, 1)} {h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
+    {h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} {hw' : Continuous w'}
+    {hloop' : ∀ s, w' (s, 0) = w' (s, 1)}
+    {h₀' : ∀ t : I, Tendsto w' (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
+    {h₁' : ∀ t : I, Tendsto w' (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} :
+    asymptoticLoopHomotopy hw hloop h₀ h₁ = asymptoticLoopHomotopy hw' hloop' h₀' h₁' := by
+  subst h
+  rfl
 
 /-- **A stationary cylinder traces the constant homotopy.** If every loop of the cylinder is the
 loop `γ`, the free homotopy of loops it traces is the constant homotopy of `γ`. -/

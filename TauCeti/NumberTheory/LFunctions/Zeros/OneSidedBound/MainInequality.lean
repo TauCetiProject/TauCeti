@@ -79,15 +79,14 @@ theorem weightedRemainder_le_of_short_spanning_images
     obtain ⟨u, hu, he⟩ := himage j
     rw [← he]
     exact hnorm _ (e j).1.property u hu σ
-  have hcov := L.covolumeLE_sum_of_normSqAt_le hnorm'
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hcov
+  have hcov := L.covolumeLE_of_normSqAt_le hnorm'
+  rw [Fintype.card_fin] at hcov
   -- The index is charged once per translate, not once per vector of the basis.
-  have hidx := PrimePadicIso.indexLe_of_mem_biUnion (y := y) (L := L.integralVectors)
+  have hidx := PrimePadicIso.indexLe_card_mul (y := y) (L := L.integralVectors)
     (A := fun s ↦ f s '' short) t hindex fun j ↦
       Set.mem_iUnion₂.mpr ⟨(e j).1, (e j).1.property, himage j⟩
-  have hδ : (∑ _ ∈ t, (finrank ℂ U : ℝ) * (2 * A * log b ^ 3)) ≤
+  have hδ : (t.card : ℝ) * (finrank ℂ U * (2 * A * log b ^ 3)) ≤
       (finrank ℂ V : ℝ) * (10 * log (1 + 2 * b ^ 2) * (A * log b ^ 3)) := by
-    simp only [Finset.sum_const, nsmul_eq_mul]
     calc
       _ = ((t.card : ℝ) * finrank ℂ U) * (2 * A * log b ^ 3) := by ring
       _ ≤ (5 * log (1 + 2 * b ^ 2) * finrank ℂ V) * (2 * A * log b ^ 3) :=

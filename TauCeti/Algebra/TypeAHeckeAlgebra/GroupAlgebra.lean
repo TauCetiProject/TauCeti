@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Basis
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
+public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 
 /-!
 # Group-algebra specializations of the type-A Hecke algebra
@@ -22,6 +23,10 @@ the same generator convention, over every commutative ring, including characteri
 Consequently, at `q = q⁻¹`, `T_v * T_w = T_(v * w)` for all `v, w : W`, and algebra maps
 `TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V` correspond bijectively to `R`-linear
 representations of `W` (`TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv`).
+
+For the symmetric-group Coxeter system, complementation becomes the sign automorphism.
+The direct comparisons at `q` and `-q`, transported through the parameter sign twist,
+also differ by this sign automorphism.
 
 The construction uses the universal property of the Hecke presentation and the basis theorem.
 No finiteness, semisimplicity, or invertibility of the order of `W` is required. The Coxeter
@@ -228,5 +233,63 @@ theorem forall_comp_groupRepresentationEquiv_iff {V V' : Type*}
     ((basisTw q cs).ext (f₁ := (LinearMap.llcomp R V V V' f).comp φ.toLinearMap)
       (f₂ := (LinearMap.lcomp R V' f).comp ψ.toLinearMap)
       fun w ↦ by simpa [LinearMap.llcomp_apply', LinearMap.lcomp_apply'] using h w) x
+
+/-- At a group-algebra parameter `q = q⁻¹`, a linear map from a module over
+`TypeAHeckeAlgebra R q n` to a representation `ρ` of `W` intertwines the Hecke action with the
+action of the group algebra through `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv` as soon as it
+carries the action of each generator `T i` to the action of the simple reflection `cs.simple i`. -/
+theorem map_smul_eq_asAlgebraHom_groupAlgebraEquiv {M V : Type*} [AddCommMonoid M] [Module R M]
+    [Module (TypeAHeckeAlgebra R q n) M] [IsScalarTower R (TypeAHeckeAlgebra R q n) M]
+    [AddCommMonoid V] [Module R V] (hq : q = q⁻¹) (ρ : Representation R W V) (f : M →ₗ[R] V)
+    (h : ∀ i x, f (T q i • x) = ρ (cs.simple i) (f x)) (a : TypeAHeckeAlgebra R q n) (x : M) :
+    f (a • x) = ρ.asAlgebraHom (groupAlgebraEquiv cs hq a) (f x) := by
+  have ha : a ∈ Algebra.adjoin R (Set.range (T (n := n) q)) := by
+    rw [adjoin_range_T]
+    trivial
+  induction ha using Algebra.adjoin_induction generalizing x with
+  | mem a ha =>
+    obtain ⟨i, rfl⟩ := ha
+    rw [groupAlgebraEquiv_T, Representation.asAlgebraHom_single_one]
+    exact h i x
+  | algebraMap r =>
+    rw [algebraMap_smul, map_smul, AlgEquiv.commutes, AlgHom.commutes,
+      Module.algebraMap_end_apply]
+  | add a b _ _ ha hb =>
+    rw [add_smul, map_add, ha, hb, map_add, map_add, LinearMap.add_apply]
+  | mul a b _ _ ha hb =>
+    rw [mul_smul, ha, hb, map_mul, map_mul, mul_apply_eq_comp]
+
+/-- At a group-algebra parameter, the complement automorphism is the sign twist of
+the symmetric-group algebra. This comparison includes characteristic two. -/
+theorem groupAlgebraEquiv_complementEquiv (hq : q = q⁻¹)
+    (x : TypeAHeckeAlgebra R q n) :
+    groupAlgebraEquiv (permCoxeterSystem n) hq (complementEquiv q n x) =
+      signTwist R (Fin n) (groupAlgebraEquiv (permCoxeterSystem n) hq x) := by
+  have h : (groupAlgebraEquiv (permCoxeterSystem n) hq).toAlgHom.comp
+        (complementEquiv q n).toAlgHom =
+      (signTwist R (Fin n)).toAlgHom.comp
+        (groupAlgebraEquiv (permCoxeterSystem n) hq).toAlgHom := by
+    ext i
+    simp [← hq, permCoxeterSystem_simple, BraidGroup.transposition_eq_swap,
+      Equiv.Perm.sign_swap (BraidGroup.strand_ne_strandSucc i)]
+  exact DFunLike.congr_fun h x
+
+/-- The direct group-algebra specializations at `q` and `-q` differ by the sign twist
+when compared through `negEquiv`. In particular this specifies the sign in the
+comparison of the parameter `-1` with the parameter `1`. -/
+theorem groupAlgebraEquiv_negEquiv (hq : q = q⁻¹)
+    (x : TypeAHeckeAlgebra R q n) :
+    groupAlgebraEquiv (permCoxeterSystem n) (by simp only [inv_neg, ← hq])
+        (negEquiv R q n x) =
+      signTwist R (Fin n) (groupAlgebraEquiv (permCoxeterSystem n) hq x) := by
+  have hq' : -q = (-q)⁻¹ := by simp only [inv_neg, ← hq]
+  have h : (groupAlgebraEquiv (permCoxeterSystem n) hq').toAlgHom.comp
+        (negEquiv R q n).toAlgHom =
+      (signTwist R (Fin n)).toAlgHom.comp
+        (groupAlgebraEquiv (permCoxeterSystem n) hq).toAlgHom := by
+    ext i
+    simp [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap,
+      Equiv.Perm.sign_swap (BraidGroup.strand_ne_strandSucc i)]
+  exact DFunLike.congr_fun h x
 
 end TauCeti.TypeAHeckeAlgebra

@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Sites.EpiMono
 import Mathlib.Topology.Sheaves.AddCommGrpCat
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
+public import Mathlib.Algebra.Category.ModuleCat.Kernels
 
 /-!
 # Exactness of sheaves of abelian groups on a basis
@@ -22,7 +23,9 @@ topology (`TopCat.Sheaf.exact_of_isBasis`). Exactness of sheaves is exactness on
 sections over basic open neighbourhoods. The converse fails in general: exactness of sheaves only
 says that a section of `F₂` killed by `F₂ ⟶ F₃` comes from `F₁` locally. It does hold when
 `F₁ ⟶ F₂` is a monomorphism: then the sections of `F₁` over every open are exactly the sections of
-`F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`).
+`F₂` killed by `F₂ ⟶ F₃` (`TopCat.Sheaf.range_app_eq_ker_app`), and a map `F ⟶ F₂` is killed by
+`F₂ ⟶ F₃` exactly when its sections over every open are sections of `F₁`
+(`TopCat.Sheaf.comp_eq_zero_iff_range_le`).
 
 This is how a sheaf defined as the homology of a complex of sheaves is shown to vanish, for
 instance a higher direct image computed from an injective resolution: it suffices that the
@@ -35,6 +38,9 @@ sheaves valued in any concrete category satisfying the hypotheses of Mathlib's
 `CategoryTheory.Sheaf.isLocallySurjective_iff_epi'`, such as sets, abelian groups or modules.
 Conversely, a map of such sheaves which is surjective on the sections over the members of a basis
 is an epimorphism (`TopCat.Sheaf.epi_of_isBasis`).
+
+For sheaves of modules, a map `F ⟶ G` which is injective over every open, with image the kernel
+of `G ⟶ H` over every open, is a kernel of `G ⟶ H` (`TopCat.Sheaf.isLimitKernelForkOfApp`).
 
 ## References
 
@@ -96,6 +102,19 @@ theorem range_app_eq_ker_app (hS : S.Exact) [Mono S.f] (U : Opens X) :
   -- the zero morphism of sheaves has the zero map of abelian groups as its components
   rfl
 
+/-- In an exact sequence `F₁ ⟶ F₂ ⟶ F₃` of sheaves of abelian groups whose first map is a
+monomorphism, a map `F ⟶ F₂` is killed by `F₂ ⟶ F₃` exactly when, over every open, its sections
+are sections of `F₁`. This is the sectionwise way to lift a map through `F₁`, the kernel of
+`F₂ ⟶ F₃`. -/
+theorem comp_eq_zero_iff_range_le (hS : S.Exact) [Mono S.f]
+    {F : CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}} (f : F ⟶ S.X₂) :
+    f ≫ S.g = 0 ↔
+      ∀ U : Opens X, (f.hom.app (op U)).hom.range ≤ (S.f.hom.app (op U)).hom.range := by
+  simp_rw [range_app_eq_ker_app hS]
+  refine ⟨fun h U _ ⟨x, hx⟩ ↦ hx ▸ congr(($h).hom.app (op U) x), fun h ↦ ?_⟩
+  ext ⟨U⟩ x
+  exact h U ⟨x, rfl⟩
+
 end Abelian
 
 section ConcreteCategory
@@ -142,5 +161,30 @@ theorem epi_of_isBasis (hB : Opens.IsBasis B)
   exact (CategoryTheory.Sheaf.isLocallySurjective_iff_epi' _ π).1 this
 
 end ConcreteCategory
+
+section Modules
+
+variable {X : TopCat.{u}} {R : Type v'} [Ring R] {F G H : TopCat.Sheaf (ModuleCat.{w} R) X}
+
+/-- A map `f : F ⟶ G` of sheaves of modules with `f ≫ g = 0` is a kernel of `g : G ⟶ H` as soon
+as, over every open `U`, the map `F(U) → G(U)` is injective with image the kernel of
+`G(U) → H(U)`. Limits of sheaves are computed sectionwise, where this is
+`ModuleCat.isLimitKernelFork`. -/
+noncomputable def isLimitKernelForkOfApp (f : F ⟶ G) (g : G ⟶ H) (w : f ≫ g = 0)
+    (hex : ∀ U : Opens X, Function.Exact (f.hom.app (op U)) (g.hom.app (op U)))
+    (hinj : ∀ U : Opens X, Function.Injective (f.hom.app (op U))) :
+    IsLimit (KernelFork.ofι f w) := by
+  let T := sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat.{w} R)
+  apply isLimitOfReflects T
+  apply evaluationJointlyReflectsLimits
+  intro U
+  -- Select the functor-category zero instance explicitly across the presheaf wrapper.
+  letI := Functor.preservesZeroMorphisms_evaluation_obj (C := ModuleCat.{w} R) U
+  have : (T ⋙ (evaluation _ (ModuleCat.{w} R)).obj U).PreservesZeroMorphisms :=
+    Functor.preservesZeroMorphisms_comp T _
+  exact (KernelFork.isLimitMapConeEquiv (KernelFork.ofι f w) (T ⋙ (evaluation _ _).obj U)).symm <|
+    ModuleCat.isLimitKernelFork _ _ (hex U.unop) (hinj U.unop)
+
+end Modules
 
 end TopCat.Sheaf

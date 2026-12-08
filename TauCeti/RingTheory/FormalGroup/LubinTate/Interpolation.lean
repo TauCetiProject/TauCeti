@@ -14,6 +14,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.MvPowerSeries.Expand
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -77,6 +78,8 @@ series follow from the corresponding identities of linear forms.
   over `O` and over its fraction field.
 * `TauCeti.IsLubinTateSeries.map`: base change along a local homomorphism carries Lubin–Tate
   series to Lubin–Tate series as soon as it carries one of them to one.
+* `TauCeti.IsLubinTateSeries.map_of_irreducible`: the same transfer holds for a uniformizer of
+  a DVR without assuming the coefficient map is local.
 * `TauCeti.IsLubinTateInterpolant.subst`: substitution of solutions into a solution.
 * `TauCeti.IsLubinTateInterpolant.unique`: uniqueness of solutions.
 
@@ -147,6 +150,28 @@ theorem IsLubinTateSeries.map {O' : Type*} [CommRing O'] [IsLocalRing O'] (φ : 
     simpa [coeff_X_pow] using congrArg (coeff q) (hf'.map_residue.symm.trans (hred hf))
   refine ⟨?_, by rw [coeff_map, hg.coeff_one], hq ▸ hred hg⟩
   rw [PowerSeries.constantCoeff_map, hg.constantCoeff_eq_zero, map_zero]
+
+/-- A coefficient map from a DVR that carries one Lubin–Tate series for a uniformizer
+to a Lubin–Tate series also carries every series for that uniformizer and residue exponent. -/
+theorem IsLubinTateSeries.map_of_irreducible {R : Type*} [CommRing R] [IsDomain R]
+    [IsDiscreteValuationRing R] {π : R} {f g : PowerSeries R} (hπ : Irreducible π)
+    {S : Type*} [CommRing S] [IsLocalRing S] {q q' : ℕ}
+    (φ : R →+* S) (hg : IsLubinTateSeries π q g) (hf₀ : IsLubinTateSeries π q f)
+    (hf₁ : IsLubinTateSeries (φ π) q' (f.map φ)) :
+    IsLubinTateSeries (φ π) q' (g.map φ) := by
+  have hres : residue S (φ π) = if 1 = q' then 1 else 0 := by
+    simpa only [PowerSeries.coeff_map, hf₁.coeff_one, PowerSeries.coeff_X_pow] using
+      congrArg (PowerSeries.coeff 1) hf₁.map_residue
+  have hzero : residue S (φ π) = 0 := by
+    split at hres
+    · have hunit : IsUnit (1 - π) := isUnit_one_sub_self_of_mem_nonunits _ hπ.not_isUnit
+      have hne : residue S (φ (1 - π)) ≠ 0 :=
+        (residue_ne_zero_iff_isUnit _).2 (hunit.map φ)
+      exact (hne (by simp only [map_sub, map_one, hres, sub_self])).elim
+    · exact hres
+  have hnonunit : ¬ IsUnit (φ π) := fun hu ↦ (residue_ne_zero_iff_isUnit _).2 hu hzero
+  exact hg.map φ hf₀ hf₁ (hφ :=
+    TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map φ hπ hnonunit)
 
 /-- A *Lubin–Tate polynomial* for `π` and `q`: a monic polynomial which, as a power series, is a
 Lubin–Tate series for `π` and `q`. Its constant coefficient is `0`, its linear coefficient is
@@ -229,7 +254,8 @@ private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : c
       (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
   have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
-  have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
+  have hg := MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order he hg₀
+  simp only [toMvPowerSeries_eq_subst] at hg
   rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
     RingHom.id_apply] at hg
   rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, smul_eq_mul, ← subst_def, ← subst_def] at hf

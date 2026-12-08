@@ -46,7 +46,9 @@ of squares.
 * `QuadraticMap.weightedSumSquares_apply_single`, `QuadraticMap.isOrtho_weightedSumSquares_single`,
   and `QuadraticMap.isOrthoᵢ_associated_weightedSumSquares`: single-coordinate evaluation and
   orthogonality of distinct coordinate vectors and of the standard coordinate basis `Pi.basisFun`.
-* `QuadraticMap.weightedSumSquares_fin_two_apply`: evaluating a binary diagonal form.
+* `QuadraticMap.weightedSumSquares_fin_two_apply` and
+  `QuadraticMap.weightedSumSquares_fin_succ_ite_apply`: evaluating a binary diagonal form, and a
+  diagonal form on `R^(n+1)` with one weight on the first `n` coordinates and another on the last.
 * `QuadraticMap.weightedSumSquares_apply_three_single` and
   `QuadraticMap.not_anisotropic_weightedSumSquares_of_ternary_eq_zero`: evaluating a diagonal form
   on a linear combination of three distinct basis vectors, and deducing that a ternary solution with
@@ -278,6 +280,14 @@ theorem _root_.QuadraticMap.isOrtho_weightedSumSquares_single {S : Type*} [Monoi
 theorem _root_.QuadraticMap.weightedSumSquares_fin_two_apply (a b : R) (x : Fin 2 → R) :
     QuadraticMap.weightedSumSquares R ![a, b] x = a * (x 0 * x 0) + b * (x 1 * x 1) := by
   simp [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_two]
+
+/-- Evaluate a diagonal form on `R^(n+1)` with weight `a` on the first `n` coordinates and weight
+`b` on the last one. -/
+theorem _root_.QuadraticMap.weightedSumSquares_fin_succ_ite_apply {n : ℕ} (a b : R)
+    (x : Fin (n + 1) → R) :
+    QuadraticMap.weightedSumSquares R (fun i : Fin (n + 1) ↦ if (i : ℕ) < n then a else b) x =
+      a * ∑ j : Fin n, x j.castSucc ^ 2 + b * x (Fin.last n) ^ 2 := by
+  simp [QuadraticMap.weightedSumSquares_apply, Fin.sum_univ_castSucc, Finset.mul_sum, pow_two]
 
 /-- Evaluate a diagonal form on a linear combination of three distinct coordinate vectors. -/
 -- Apply before the generic `weightedSumSquares_apply` expansion.

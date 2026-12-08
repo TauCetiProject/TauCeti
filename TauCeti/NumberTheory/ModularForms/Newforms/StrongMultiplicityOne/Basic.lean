@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.EigenvectorVanishing
 public import TauCeti.NumberTheory.ModularForms.Newforms.Coefficient
-public import TauCeti.NumberTheory.ModularForms.Newforms.OldAtPrime
+public import TauCeti.NumberTheory.ModularForms.Newforms.Old.AtPrime
 public import TauCeti.NumberTheory.ModularForms.Newforms.PrimeDecomposition
 public import TauCeti.NumberTheory.ModularForms.Newforms.SupportAwayFromLevel
 
@@ -250,8 +250,7 @@ private theorem qExpansion_coeff_one_projection_levelRaise_eq_zero {L p q : ℕ}
   have hqLp : ¬q * (L / p) ∣ L := fun h ↦ hpq <| ((Nat.prime_dvd_prime_iff_eq hq hp).mp
     (Nat.dvd_of_mul_dvd_mul_right (Nat.pos_of_ne_zero (NeZero.ne (L / p)))
       (by rwa [Nat.mul_div_cancel' hpL]))).symm
-  rw [← CuspForm.levelRaiseₗ_apply, map_add, CuspForm.levelRaiseₗ_apply,
-    CuspForm.levelRaiseₗ_apply, map_add, Submodule.projection_apply_of_mem_right _
+  rw [CuspForm.levelRaise_add, map_add, Submodule.projection_apply_of_mem_right _
       (levelRaise_mem_cuspFormsOldAt_of_mem hpLp ha),
     Submodule.projection_apply_of_mem_left _ (levelRaise_mem_cuspFormsNewAt hq hpLp hqLp hb),
     zero_add, CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map _),

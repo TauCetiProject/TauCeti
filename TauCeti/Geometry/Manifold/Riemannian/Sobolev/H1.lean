@@ -63,6 +63,8 @@ against a smooth function `φ` it is `∫ w Δ⁺φ dV`, where `Δ⁺ = -Δ` is 
 * `TauCeti.Manifold.SobolevH1.toLp`: the value map `H¹(M) → L²(M)`, injective by
   `TauCeti.Manifold.SobolevH1.toLp_injective`, with dense range by
   `TauCeti.Manifold.SobolevH1.denseRange_toLp`.
+* `TauCeti.Manifold.SobolevH1.norm_toLp_ofSmooth_sq`: the squared `L²` norm of a smooth
+  function `u` is `∫ u² dV`.
 * `TauCeti.Manifold.SobolevH1.inner_ofSmooth_right`: Green's identity on `H¹(M)`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm`: the Dirichlet form.
 
@@ -412,6 +414,12 @@ theorem norm_toLp_ofSmooth_one_sq :
     ‖toLp (ofSmooth (1 : C^∞⟮I, M; ℝ⟯))‖ ^ 2 = riemannianTotalVolume I M := by
   rw [← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth]
   simp [riemannianTotalVolume_def]
+
+/-- The squared `L²` norm of a smooth function `u` is `∫ u² dV`. -/
+theorem norm_toLp_ofSmooth_sq (u : C^∞⟮I, M; ℝ⟯) :
+    ‖toLp (ofSmooth u)‖ ^ 2 = ∫ x, u x ^ 2 ∂riemannianVolume I M := by
+  rw [← real_inner_self_eq_norm_sq, inner_toLp_ofSmooth]
+  simp only [sq]
 
 /-! ### The Dirichlet form -/
 

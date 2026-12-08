@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding.Schwartz
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartReading
@@ -59,6 +59,9 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, the cutoff rule
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul`, and the comparison
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_eq_localOperatorCLM`.
+* `TauCeti.BundleTest.exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset`,
+  `TauCeti.BundleTest.exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero`: the
+  two halves of proper support for the action on bundle tests.
 * `TauCeti.BundleTest.sectionPseudodifferentialDualCLM`: its transpose on functionals on bundle
   tests, with `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply`, the identity, addition
   and composition rules `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_id`,
@@ -85,31 +88,6 @@ open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace Com
 namespace TauCeti
 
 variable {n : ℕ}
-
-section ChartCutoffs
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
-  [SigmaCompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  {V : Type*} [TopologicalSpace V] {E : M → Type*} [∀ x, TopologicalSpace (E x)]
-  [TopologicalSpace (TotalSpace V E)] [FiberBundle V E]
-  {W : Type*} [TopologicalSpace W] {F : M → Type*} [∀ x, TopologicalSpace (F x)]
-  [TopologicalSpace (TotalSpace W F)] [FiberBundle W F]
-
-/-- Chart cutoffs whose charts lie in the maximal atlas, with sources inside the base sets of the
-trivializations of `E` and of `F` at their points. -/
-private theorem exists_chartCutoffs :
-    ∃ A : ChartCutoffs 𝓘(ℝ, CoordinateSpace n) M ⊤ M,
-      (∀ x, A.chart x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) ∧
-      (∀ x, (A.chart x).source ⊆ (trivializationAt V E x).baseSet) ∧
-      ∀ x, (A.chart x).source ⊆ (trivializationAt W F x).baseSet := by
-  choose c hc hxc hcE hcF using fun x : M ↦
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
-  obtain ⟨A, rfl⟩ := ChartCutoffs.exists_chart_eq (n := ⊤) c
-    (fun x ↦ contMDiffOn_of_mem_maximalAtlas (hc x))
-    (fun x ↦ contMDiffOn_symm_of_mem_maximalAtlas (hc x)) hxc
-  exact ⟨A, hc, hcE, hcF⟩
-
-end ChartCutoffs
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -315,8 +293,15 @@ variable [SigmaCompactSpace M]
 tests. -/
 private theorem continuous_testLinearMap (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     Continuous (testLinearMap (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1) := by
-  obtain ⟨A, hA, hAE, hAF⟩ :=
-    exists_chartCutoffs (n := n) (M := M) (V := V) (E := E) (W := W) (F := F)
+  obtain ⟨A, hA, hAEF⟩ := ChartCutoffs.exists_mem_maximalAtlas_source_subset
+    (E := CoordinateSpace n) (n := ⊤)
+    (fun x ↦ (trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet)
+    fun x ↦ ⟨FiberBundle.mem_baseSet_trivializationAt' x,
+      FiberBundle.mem_baseSet_trivializationAt' x⟩
+  have hAE x : (A.chart x).source ⊆ (trivializationAt V E x).baseSet :=
+    (hAEF x).trans inter_subset_left
+  have hAF x : (A.chart x).source ⊆ (trivializationAt W F x).baseSet :=
+    (hAEF x).trans inter_subset_right
   set hP' := (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
   let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
     (fun x : M ↦ trivializationAt V E x) (fun x ↦ ⟨_, (trivializationAt V E x).open_baseSet⟩)
@@ -441,6 +426,35 @@ theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [No
       (sectionPseudodifferentialCLM R hR).comp (sectionPseudodifferentialCLM P hP) := by
   ext
   simp [sectionPseudodifferentialCLM, val_symm_testLinearMap]
+
+/-- **Pseudodifferential operators have compactly supported outputs.** For every compact `L ⊆ M`
+there is a compact `L' ⊆ M` containing the supports of the `P t` for all bundle tests `t` of `E`
+supported in `L`. -/
+theorem exists_isCompact_forall_tsupport_sectionPseudodifferentialCLM_subset
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {L : Set M} (hL : IsCompact L) :
+    ∃ L' : Set M, IsCompact L' ∧ ∀ t : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
+      closure {x | t x ≠ 0} ⊆ L → closure {x | sectionPseudodifferentialCLM P hP t x ≠ 0} ⊆ L' := by
+  obtain ⟨L', hL', hPL', -⟩ := isSectionProperlySupported_iff.1
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 L hL
+  refine ⟨L', hL', fun t ht ↦ ?_⟩
+  -- The coercion of a bundle test `t` to a section elaborates to
+  -- `((ofCompactlySupported _ V E).symm t).val`, so `ht` is a support bound for that section.
+  have := hPL' ((ofCompactlySupported _ V E).symm t).val (by rwa [ContMDiffSection.tsupport_def])
+  simpa [ContMDiffSection.tsupport_def] using this
+
+/-- **Pseudodifferential operators have finite propagation.** For every compact `K ⊆ M` there is a
+compact `K' ⊆ M` such that `P t` vanishes on `K` whenever the bundle test `t` of `E` vanishes near
+`K'`. -/
+theorem exists_isCompact_forall_sectionPseudodifferentialCLM_apply_eq_zero
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ ∀ t : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
+      (∀ᶠ y in 𝓝ˢ K', t y = 0) → ∀ x ∈ K, sectionPseudodifferentialCLM P hP t x = 0 := by
+  obtain ⟨K', hK', -, hPK'⟩ := isSectionProperlySupported_iff.1
+    (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1 K hK
+  refine ⟨K', hK', fun t ht x hx ↦ ?_⟩
+  rw [sectionPseudodifferentialCLM_apply]
+  -- `t y` elaborates to `((ofCompactlySupported _ V E).symm t).val y`, the section in `hPK'`.
+  exact hPK' _ ht x hx
 
 section Dual
 
