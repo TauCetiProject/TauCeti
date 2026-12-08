@@ -303,17 +303,6 @@ theorem relativeProjPullbackTwistingSheafHom_π {V : X.AffineZariskiSite}
     (fun f hV ↦ A.pullbackRelativeProjTwistingSheafChartHom_comp_transition g n f hV _)
     ⟨U, hV⟩).trans (A.pullbackRelativeProjTwistingSheafChartHom_eq g n _ hV)
 
-/-- The preimage in the relative `Proj` of `g^* A` of an open `V ≤ g⁻¹ U` lies in the preimage of
-the preimage of `U` in the relative `Proj` of `A`. -/
-theorem relativeProjToBase_preimage_le_relativeProjPullbackHom_preimage {V : X.Opens}
-    {U : Y.Opens} (hV : V ≤ g ⁻¹ᵁ U) :
-    ((pullback g).obj A).obj.relativeProjToBase ⁻¹ᵁ V ≤
-      relativeProjPullbackHom A g ⁻¹ᵁ A.obj.relativeProjToBase ⁻¹ᵁ U := by
-  intro x hx
-  have hx' : g (((pullback g).obj A).obj.relativeProjToBase x) ∈ U := hV hx
-  rwa [← Scheme.Hom.comp_apply, ← relativeProjPullbackHom_relativeProjToBase,
-    Scheme.Hom.comp_apply] at hx'
-
 /-- **The comparison of twisting sheaves sends `b / 1` to `g^* b / 1`.** For affine opens `U` of
 `Y` and `V ≤ g⁻¹ U` of `X` and `b ∈ Γ(Aⱼ, U)`, the comparison `h^* 𝒪_A(n) ⟶ 𝒪_{g^* A}(n)` sends
 the pullback of the section of `𝒪_A(n)` attached to `b` by the graded map, restricted to the

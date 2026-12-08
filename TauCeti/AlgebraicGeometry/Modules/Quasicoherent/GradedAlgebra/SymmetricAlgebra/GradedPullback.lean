@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Adjunction
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.Pullback
 
 /-!
@@ -33,6 +34,9 @@ a morphism of graded quasicoherent algebras whose direct sum is an isomorphism i
   inverse `Sym (g^* F) ⟶ g^* (Sym F)` of this isomorphism is the pullback of `F ≅ Sym¹ F`; as
   morphisms of module sheaves, this is
   `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback`.
+* `TauCeti.AlgebraicGeometry.pullbackGradedSymmetricAlgebraIso_hom_app_pullbackSectionsLE`: on
+  sections, the isomorphism `g^* (Sym F) ≅ Sym (g^* F)` sends the pullback of the image of a
+  section `s` of `F` in `Sym¹ F` to the image of the pullback of `s` in `Sym¹ (g^* F)`.
 
 ## References
 
@@ -191,6 +195,35 @@ theorem gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback :
     simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
     exact h
   exact key _ _ _ _ _ _ _ _ _ _ _ _ _ h
+
+/-- In degree one, the isomorphism `g^* (Sym F) ≅ Sym (g^* F)` sends the pullback of the image of a
+section `s` of `F` in `Sym¹ F` to the image of the pullback of `s` in `Sym¹ (g^* F)`. -/
+theorem pullbackGradedSymmetricAlgebraIso_hom_app_pullbackSectionsLE {V : X.Opens}
+    {U : Y.Opens} (hVU : V ≤ g ⁻¹ᵁ U) (s : Γ(F.obj, U)) :
+    ((pullbackGradedSymmetricAlgebraIso g F).hom.hom.hom.hom 1).app V
+      (Scheme.Modules.Hom.app
+        (eqToHom (pullback_obj_obj_X g ((gradedSymmetricAlgebra Y).obj F) 1).symm) V
+        (g.pullbackSectionsLE _ U V hVU ((gradedSymmetricAlgebraXOneIso F).inv.app U s))) =
+      (gradedSymmetricAlgebraXOneIso ((QuasicoherentSheaf.pullback g).obj F)).inv.app V
+        (Scheme.Modules.Hom.app (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) V
+          (g.pullbackSectionsLE F.obj U V hVU s)) := by
+  -- the inverse `Sym (g^* F) ⟶ g^* (Sym F)` sends the right-hand side to the section the
+  -- left-hand side is applied to
+  have hm := (eqToHom_comp_iff (QuasicoherentSheaf.pullback_obj_obj g F).symm _ _).mpr
+    (gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback g F)
+  have hs := (congr(Scheme.Modules.Hom.app $hm V (g.pullbackSectionsLE F.obj U V hVU s))).trans
+    (congrArg (Scheme.Modules.Hom.app
+      (eqToHom (pullback_obj_obj_X g ((gradedSymmetricAlgebra Y).obj F) 1).symm) V)
+      (Scheme.Hom.pullbackSectionsLE_naturality g F.obj U V hVU _ s))
+  refine (congrArg _ hs.symm).trans ?_
+  -- and the composite `Sym (g^* F) ⟶ g^* (Sym F) ⟶ Sym (g^* F)` is the identity
+  have hinv := congrArg (fun φ ↦ Scheme.Modules.Hom.app (φ.hom.hom.hom 1) V
+    ((gradedSymmetricAlgebraXOneIso ((QuasicoherentSheaf.pullback g).obj F)).inv.app V
+      (Scheme.Modules.Hom.app (eqToHom (QuasicoherentSheaf.pullback_obj_obj g F).symm) V
+        (g.pullbackSectionsLE F.obj U V hVU s))))
+    (pullbackGradedSymmetricAlgebraIso g F).inv_hom_id
+  rw [pullbackGradedSymmetricAlgebraIso_inv] at hinv
+  exact hinv
 
 /-- Taking the direct sum of `pullbackGradedSymmetricAlgebraIso` recovers the isomorphism
 `pullbackSymmetricAlgebraIso` of quasicoherent algebras, through the comparison
