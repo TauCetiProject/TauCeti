@@ -88,7 +88,7 @@ theorem reducedTransfer_def [Fintype n] [Fintype r] [DecidableEq r] (V W : Matri
 theorem reducedTransfer_eq [Fintype n] [Fintype r] [DecidableEq r] (V W : Matrix n r R)
     (E A : Matrix n n R) (B : Matrix n m R) (C : Matrix q n R) (s : R) :
     reducedTransfer V W E A B C s = C * V * (Wᵀ * (s • E - A) * V)⁻¹ * (Wᵀ * B) := by
-  rw [reducedTransfer_def, transferFunction_def, smul_sub_transpose_mul_mul]
+  rw [reducedTransfer_def, transferFunction_def, smul_sub_mul_mul]
 
 /-- Projecting with `V = W = 1` does not change the transfer function. -/
 @[simp]
@@ -114,7 +114,7 @@ theorem transferFunction_mulVec_eq_of_mem_range (V W : Matrix n r R) (E A : Matr
   -- The reduced pencil maps `x` to `Wᵀ B b`.
   have hx' : (s • (Wᵀ * E * V) - Wᵀ * A * V)⁻¹ *ᵥ ((Wᵀ * B) *ᵥ b) = x := by
     have h : (Wᵀ * B) *ᵥ b = (s • (Wᵀ * E * V) - Wᵀ * A * V) *ᵥ x := by
-      rw [smul_sub_transpose_mul_mul, ← mulVec_mulVec, hB]
+      rw [smul_sub_mul_mul, ← mulVec_mulVec, hB]
       simp only [mulVec_mulVec, Matrix.mul_assoc]
     rw [h, mulVec_mulVec, nonsing_inv_mul _ hKr, one_mulVec]
   calc transferFunction E A B C s *ᵥ b
@@ -140,7 +140,7 @@ theorem vecMul_transferFunction_eq_of_mem_range (V W : Matrix n r R) (E A : Matr
   -- The reduced pencil maps `y` to `lᵀ C V`.
   have hy' : (l ᵥ* (C * V)) ᵥ* (s • (Wᵀ * E * V) - Wᵀ * A * V)⁻¹ = y := by
     have h : l ᵥ* (C * V) = y ᵥ* (s • (Wᵀ * E * V) - Wᵀ * A * V) := by
-      rw [smul_sub_transpose_mul_mul, ← vecMul_vecMul, hC]
+      rw [smul_sub_mul_mul, ← vecMul_vecMul, hC]
       simp only [vecMul_vecMul, Matrix.mul_assoc]
     rw [h, vecMul_vecMul, mul_nonsing_inv _ hKr, vecMul_one]
   calc l ᵥ* transferFunction E A B C s
