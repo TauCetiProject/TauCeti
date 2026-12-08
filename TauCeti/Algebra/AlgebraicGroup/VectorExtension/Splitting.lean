@@ -81,12 +81,6 @@ variable {R : Type u} [CommRing R] {D E : _root_.CommHopfAlgCat.{u} R}
   {p : D ⟶ E} {i : E ⟶ _root_.CommHopfAlgCat.of R (SymmetricAlgebra R P)}
   (h : IsShortExact p i)
 
-/-- A group-scheme section of the quotient morphism is a section of the underlying algebra
-morphism. -/
-private theorem toAlgHom_comp_eq_id {σ : E ⟶ D} (hσ : p ≫ σ = 𝟙 D) :
-    σ.hom.toAlgHom.comp p.hom.toAlgHom = AlgHom.id R D :=
-  AlgHom.ext fun x ↦ congrArg (fun f : D ⟶ D ↦ f.hom x) hσ
-
 include h in
 /-- Two regular sections `s` and `t` of a vector extension differ by a regular one-cochain `a`
 with values in the kernel: `t(g) = a(g) s(g)` on the points `g` of the quotient over every
@@ -168,7 +162,8 @@ theorem exists_comp_eq_id_iff_exists_d_eq_vectorFactorSet (s : E →ₐ[R] D)
         Comodule.Cohomology.d R D (Module.Dual R P) 1 b = h.vectorFactorSet s hs := by
   refine ⟨fun ⟨σ, hσ⟩ ↦ ?_, fun ⟨b, hb⟩ ↦ ⟨_, h.comp_correctedVectorSection s hs
     (h.conjAct_vectorPointsExtension hconj s hs) b hb⟩⟩
-  obtain ⟨a, ha⟩ := h.exists_mapDomain_mul_eq_of_comp_eq_id hs (toAlgHom_comp_eq_id hσ)
+  obtain ⟨a, ha⟩ :=
+    h.exists_mapDomain_mul_eq_of_comp_eq_id hs (toAlgHom_comp_eq_id_of_comp_eq_id hσ)
   refine ⟨-a, ?_⟩
   rw [map_neg]
   exact neg_eq_of_add_eq_zero_left (h.vectorFactorSet_add_d_eq_zero hconj s hs σ a
@@ -183,11 +178,12 @@ theorem exists_d_eq_zero_of_comp_eq_id {σ τ : E ⟶ D} (hσ : p ≫ σ = 𝟙 
         BialgHom.mapDomain i.hom (AdditiveGroup.tensorPointsMulEquiv P A
             (Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) g.ofConv a))) *
           BialgHom.mapDomain σ.hom g = BialgHom.mapDomain τ.hom g := by
-  have hs := toAlgHom_comp_eq_id hσ
-  obtain ⟨a, ha⟩ := h.exists_mapDomain_mul_eq_of_comp_eq_id hs (toAlgHom_comp_eq_id hτ)
+  have hs := toAlgHom_comp_eq_id_of_comp_eq_id hσ
+  obtain ⟨a, ha⟩ :=
+    h.exists_mapDomain_mul_eq_of_comp_eq_id hs (toAlgHom_comp_eq_id_of_comp_eq_id hτ)
   -- The factor set of `σ` is `-d 0 = 0`, since `σ` is itself a group-scheme section.
   have hσ₀ := h.vectorFactorSet_add_d_eq_zero hconj _ hs σ 0 fun A g ↦ by
-    rw [map_zero, ofAdd_zero, map_one, map_one, one_mul, BialgHom.mapDomain_apply]
+    simp only [map_zero, ofAdd_zero, map_one, one_mul, BialgHom.mapDomain_apply σ.hom]
   have ha' (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :=
     (ha A g).trans (BialgHom.mapDomain_apply τ.hom g).symm
   have hτ₀ := h.vectorFactorSet_add_d_eq_zero hconj _ hs τ a ha'
@@ -228,8 +224,8 @@ theorem exists_mapDomain_eq_conj_of_comp_eq_id
         (Comodule.endOfPoint (Module.Dual R P) g.ofConv ((1 : A) ⊗ₜ[R] v))) *
           BialgHom.mapDomain σ.hom g := by
     have hpσ : BialgHom.mapDomain p.hom (BialgHom.mapDomain σ.hom g) = g := by
-      rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.comp_assoc,
-        toAlgHom_comp_eq_id hσ, AlgHom.comp_id, toConv_ofConv]
+      rw [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, hσ,
+        hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
     have hconjσ := hconj A (BialgHom.mapDomain σ.hom g) ((1 : A) ⊗ₜ[R] v)
     rw [hpσ] at hconjσ
     simp only [inl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← hconjσ]
@@ -237,10 +233,9 @@ theorem exists_mapDomain_eq_conj_of_comp_eq_id
   have hinv : (inl A (Multiplicative.ofAdd (-((1 : A) ⊗ₜ[R] v))))⁻¹ =
       inl A (Multiplicative.ofAdd ((1 : A) ⊗ₜ[R] v)) := by
     rw [← map_inv, ← ofAdd_neg, neg_neg]
-  rw [hx, hinv, hc, ← ha, Comodule.pointCochain_d_zero]
-  simp only [mul_assoc, mul_inv_cancel_left]
-  rw [← mul_assoc, ← map_mul, ← ofAdd_add, neg_add_eq_sub]
-  simp only [inl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  rw [hx, hinv, hc, ← ha, Comodule.pointCochain_d_zero, sub_eq_neg_add, ofAdd_add]
+  simp only [inl, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, map_mul]
+  group
 
 end Ring
 
