@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Locally uniform limits of translates along a strip
@@ -22,6 +23,11 @@ convergence is uniform on each window and the limit is continuous there
 `u i (r + s_i, t₀) = u i (r + s_i, t₁)` holding eventually passes to the limit
 (`TauCeti.apply_eq_apply_of_tendstoLocallyUniformlyOn_comp_add`), as for boundary conditions
 along the end.
+
+Shifting the parameter by a constant does not affect uniform convergence as the parameter tends
+to `+∞` or to `-∞` (`TauCeti.tendstoUniformlyOn_comp_add_const_atTop_iff`,
+`TauCeti.tendstoUniformlyOn_comp_add_const_atBot_iff`), as for the loops of a map along an end
+read from two different heights.
 
 This is the setting of translates along a cylindrical end, as for Floer cylinders: of a single
 map `u i = u`, or of a sequence of solutions translated along their necks.
@@ -75,5 +81,25 @@ theorem apply_eq_apply_of_tendstoLocallyUniformlyOn_comp_add [l.NeBot] [T2Space 
     (hv.tendsto_at ⟨mem_univ r, ht₁⟩)
   filter_upwards [hper] with i hi
   simpa using hi
+
+section Shift
+
+variable {G α : Type*} [AddCommGroup G] [PartialOrder G] [IsOrderedAddMonoid G] {Φ : G → α → γ}
+  {f : α → γ} {S : Set α}
+
+/-- Shifting the parameter by a constant `c` does not affect uniform convergence as the parameter
+tends to `+∞`. -/
+theorem tendstoUniformlyOn_comp_add_const_atTop_iff (c : G) :
+    TendstoUniformlyOn (fun s ↦ Φ (s + c)) f atTop S ↔ TendstoUniformlyOn Φ f atTop S := by
+  conv_rhs => rw [← (OrderIso.addRight c).map_atTop, tendstoUniformlyOn_map_iff]
+  simp only [OrderIso.addRight_apply]
+
+/-- Shifting the parameter by a constant `c` does not affect uniform convergence as the parameter
+tends to `-∞`. -/
+theorem tendstoUniformlyOn_comp_add_const_atBot_iff (c : G) :
+    TendstoUniformlyOn (fun s ↦ Φ (s + c)) f atBot S ↔ TendstoUniformlyOn Φ f atBot S :=
+  tendstoUniformlyOn_comp_add_const_atTop_iff (G := Gᵒᵈ) c
+
+end Shift
 
 end TauCeti
