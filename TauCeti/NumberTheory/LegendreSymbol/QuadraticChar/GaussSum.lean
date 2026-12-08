@@ -27,7 +27,9 @@ Let `F` be a finite field of odd characteristic, `χ` its quadratic character, r
 Grouping the terms of `S(c)` by `a = c x²`, which has `1 + χ(c a)` preimages `x`, turns the sum
 into `∑_a χ(c a) ψ(a)`, since `ψ` sums to zero. For `c ≠ 0`, multiplicativity of `χ` then gives
 `S(c) = χ(c) g(χ, ψ)` with the Gauss sum `g(χ, ψ)`. Thus `S(1) = g(χ, ψ)`, `S(c) = χ(c) S(1)`, and
-`S(1)² = χ(-1) q` with `q = #F`. The file also records `∑_a χ(a) ψ(a b) = χ(b) S(1)` for every `b`.
+`S(1)² = χ(-1) q` with `q = #F`. The file also records `∑_a χ(a) ψ(a b) = χ(b) S(1)` for every `b`,
+and the quadratic Gauss period: since twice the indicator of `χ(s) = 1` is `1 + χ(s) - [s = 0]`,
+twice the sum of `ψ` over the nonzero squares is `g(χ, ψ) - 1`, in every characteristic.
 
 These identities, together with `∑_x χ(c - x²) = -χ(-1)` for `c ≠ 0`
 (`TauCeti.sum_quadraticChar_sub_sq`), are the inputs of Ghosh and Sarnak's point counts on
@@ -46,6 +48,8 @@ For canonical quadratic Gauss sums over `ℂ`, `TauCeti.gauss_quadraticChar_zmod
   characteristic.
 * `TauCeti.quadraticExpSum_one_sq`: `S(1)² = χ(-1) q`.
 * `TauCeti.sum_quadraticChar_mul_addChar_mul`: `∑_a χ(a) ψ(a b) = χ(b) S(1)`.
+* `TauCeti.two_mul_sum_filter_quadraticChar_eq_one_addChar`: twice the sum of `ψ` over the
+  elements `s` with `χ(s) = 1` is `g(χ, ψ) - 1`.
 * `TauCeti.gauss_quadraticChar_zmod`: evaluation of the canonical quadratic Gauss sum over `ZMod p`
   for an odd prime `p`.
 * `TauCeti.gauss_quadraticChar`: evaluation of the canonical quadratic Gauss sum over any finite
@@ -147,6 +151,22 @@ theorem sum_quadraticChar_mul_addChar_mul (hF : ringChar F ≠ 2) {ψ : AddChar 
   simp only [AddChar.mulShift_apply, MulChar.ringHomComp_apply, eq_intCast] at h
   rw [quadraticExpSum_one_eq_gaussSum hF hψ, ← h]
   simp_rw [mul_comm b]
+
+/-- **The quadratic Gauss period.** For a nontrivial additive character `ψ` of a finite field with
+values in an integral domain `R`, twice the sum of `ψ` over the elements `s` with `χ(s) = 1`, the
+nonzero squares, is `g(χ, ψ) - 1`, with the quadratic character `χ` read in `R`. -/
+theorem two_mul_sum_filter_quadraticChar_eq_one_addChar {ψ : AddChar F R} (hψ : ψ ≠ 1) :
+    2 * ∑ s with quadraticChar F s = 1, ψ s =
+      gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ - 1 := by
+  -- Twice the indicator of `χ(s) = 1` is `1 + χ(s) - [s = 0]`, and `ψ` sums to zero.
+  have hterm (s : F) : 2 * (if quadraticChar F s = 1 then ψ s else 0) =
+      ψ s + quadraticChar F s * ψ s - if s = 0 then 1 else 0 := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simp
+    rcases quadraticChar_dichotomy hs with h | h <;> simp [h, hs, two_mul]
+  rw [sum_filter, mul_sum]
+  simp only [hterm, sum_sub_distrib, sum_add_distrib, AddChar.sum_eq_zero_of_ne_one hψ, zero_add,
+    sum_ite_eq', mem_univ, ite_true, gaussSum, MulChar.ringHomComp_apply, eq_intCast]
 
 end QuadraticExpSum
 
