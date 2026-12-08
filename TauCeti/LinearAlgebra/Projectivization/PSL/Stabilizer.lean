@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Projectivization.PSL.Stabilizer
 -- Non-public: `Matrix.GeneralLinearGroup.fin_two_smul` computes the action on `K²` entrywise.
 import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 -- Non-public: `TauCeti.mem_span_singleton_iff_fin_two` tests membership in a line of `K²`.
-import TauCeti.LinearAlgebra.Matrix.Commute
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The unipotent radical of a subspace, in `GL(ι, K)`
@@ -78,7 +78,7 @@ theorem mem_map_toGL_lineStab_span_singleton_iff {v : Fin 2 → K} (hv : v ≠ 0
   · rintro ⟨hgv, hdet⟩
     obtain ⟨A, rfl⟩ : g ∈ toGL.range := by rw [range_toGL_eq_ker_det]; exact hdet
     refine ⟨A, (mem_lineStab_iff _ _).2 fun w ↦ ?_, rfl⟩
-    have hdet' : (A : Matrix (Fin 2) (Fin 2) K).det = 1 := A.prop
+    have hdet' : (A : Matrix (Fin 2) (Fin 2) K).det = 1 := A.det_coe
     have e0 := congrFun hgv 0
     have e1 := congrFun hgv 1
     simp only [GeneralLinearGroup.fin_two_smul, coe_GL_coe_matrix, Matrix.cons_val_zero,

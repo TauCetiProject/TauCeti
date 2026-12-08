@@ -15,6 +15,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjectiveLine
 -- Non-public: `IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq` shows that the
 -- diagonal entries of a conjugate lie in `A`.
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+-- Non-public: `Submodule.smul_span_singleton` moves the line of `∞` by `σ`.
+import TauCeti.LinearAlgebra.Span.Basic
 -- Non-public: fractional ideals as additive subgroups.
 import TauCeti.RingTheory.FractionalIdeal.Basic
 
@@ -175,14 +177,17 @@ private theorem ker_diagConj (Γ : Subgroup (GL (Fin 2) K)) (c : ℙ K (Fin 2 �
   subst hσ
   ext γ
   have hc : (σ • mk K ![(1 : K), 0] (by simp)).submodule = σ • (K ∙ ![(1 : K), 0]) := by
-    rw [smul_mk, submodule_mk, ← Set.smul_set_singleton, Submodule.span_smul]
-    rfl
+    rw [smul_mk, submodule_mk]
+    exact (Submodule.smul_span_singleton σ _).symm
   rw [MonoidHom.mem_ker, diagConj, MonoidHom.comp_apply, ← MonoidHom.mem_ker,
     GL2Borel.mem_ker_diag_iff, Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf, hc,
     SpecialLinearGroup.map_toGL_lineStab_smul, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
     SpecialLinearGroup.mem_map_toGL_lineStab_infty_iff]
-  -- What is left is the definition of `diagConj` and of the inverse conjugation by `σ`.
-  exact exists_congr fun b ↦ by rw [Subtype.ext_iff, GL2Borel.coe_unipotentHom, eq_comm]; rfl
+  -- What is left is the definition of `diagConj` and of the inverse conjugation by `σ`. `smul_mk`
+  -- is excluded so that `simp` leaves alone the cusp in the type of `γ`.
+  exact exists_congr fun b ↦ by
+    rw [Subtype.ext_iff, GL2Borel.coe_unipotentHom, eq_comm, MonoidHom.codRestrict_apply]
+    simp [MulAut.smul_def, -smul_mk]
 
 /-- The index of the translations in a cusp stabilizer is the order of the image of `diagConj`. -/
 private theorem relIndex_eq_natCard_range_diagConj (Γ : Subgroup (GL (Fin 2) K))
