@@ -37,8 +37,8 @@ On a finite linear order:
   vector has a strictly larger weighted sum of squares.
 * `TauCeti.isotonicRegression_eq_iInf_iSup`: for nonnegative weights, the fit is also given by
   the min–max formula at every index of positive weight.
-* `TauCeti.isMinOn_isotonicRegression`: the three statements above together, for positive
-  weights.
+* `TauCeti.isMinOn_isotonicRegression`: monotonicity of the fit, uniqueness as a least-squares
+  minimizer, and equality with the min–max formula, for positive weights.
 * `TauCeti.sum_mul_isotonicRegression`: `∑ i, w i θ̂ i = ∑ i, w i y i`, for nonnegative weights.
 * `TauCeti.isotonicRegression_mono`: the fit is monotone in `y`, for nonnegative weights.
 * `TauCeti.isotonicRegression_add_const`: the fit commutes with adding a constant, for positive
@@ -321,10 +321,9 @@ private theorem exists_le_forall_mul_sum_le (hw : ∀ i, 0 ≤ w i) (hθ : Monot
     · simp [hj, hjb, not_le.1 hj, hjb.not_gt]
     · exact absurd (hθ (hb.trans (not_le.1 hjb).le)) hj
   have h4 : θ i * ∑ j ∈ Icc (min' _ ⟨i, hi⟩) b, w j ≤ ∑ j ∈ Icc (min' _ ⟨i, hi⟩) b, w j * θ j := by
-    rw [mul_sum]
-    refine sum_le_sum fun j hj ↦ ?_
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_left ((hmem j).1 (mem_Icc.1 hj).1) (hw j)
+    rw [mul_comm (θ i), sum_mul]
+    exact sum_le_sum fun j hj ↦
+      mul_le_mul_of_nonneg_left ((hmem j).1 (mem_Icc.1 hj).1) (hw j)
   have h5 : ∑ j ∈ Icc (min' _ ⟨i, hi⟩) b, w j * y j = ∑ j ∈ Icc (min' _ ⟨i, hi⟩) b, w j * θ j +
       ∑ j ∈ Icc (min' _ ⟨i, hi⟩) b, w j * (y j - θ j) := by
     rw [← sum_add_distrib]
@@ -336,39 +335,18 @@ weighted average of `y` over `[a, b₀]`, for every `a ≤ i`; stated without di
 private theorem exists_ge_forall_sum_le_mul (hw : ∀ i, 0 ≤ w i) (hθ : Monotone θ)
     (hvar : ∀ φ : ι → ℝ, Monotone φ → ∑ i, w i * (y i - θ i) * (φ i - θ i) ≤ 0) (i : ι) :
     ∃ b₀, i ≤ b₀ ∧ ∀ a ≤ i, ∑ j ∈ Icc a b₀, w j * y j ≤ θ i * ∑ j ∈ Icc a b₀, w j := by
-  classical
-  -- `b₀` is the last index of the sublevel set `{j | θ j ≤ θ i}`
-  have hi : i ∈ univ.filter fun j ↦ θ j ≤ θ i := by simp
-  have hb₀ := (mem_filter.1 (max'_mem _ ⟨i, hi⟩)).2
-  have hmem (j : ι) : j ≤ max' _ ⟨i, hi⟩ ↔ θ j ≤ θ i :=
-    ⟨fun h ↦ (hθ h).trans hb₀, fun h ↦ le_max' _ j (by simp [h])⟩
-  refine ⟨_, le_max' _ i hi, fun a ha ↦ ?_⟩
-  have h1 := sum_ite_mul_sub_nonpos_of_lt hθ hvar (fun j ↦ θ j ≤ θ i)
-    fun j k hj hk ↦ hj.trans_lt (not_le.1 hk)
-  have h2 := sum_ite_mul_sub_nonpos_of_upper hvar (fun j ↦ a ≤ j) fun j k hjk hj ↦ hj.trans hjk
-  have h3 := sum_mul_sub_eq_zero_of_forall_nonpos hvar
-  -- the residual over the block, by inclusion and exclusion
-  have key : ∑ j ∈ Icc a (max' _ ⟨i, hi⟩), w j * (y j - θ j) =
-      ∑ j, (if a ≤ j then w j * (y j - θ j) else 0) +
-      ∑ j, (if θ j ≤ θ i then w j * (y j - θ j) else 0) - ∑ j, w j * (y j - θ j) := by
-    rw [← sum_add_distrib, ← sum_sub_distrib, ← Fintype.sum_ite_mem]
-    refine sum_congr rfl fun j _ ↦ ?_
-    simp only [mem_Icc, hmem]
-    by_cases hj : θ j ≤ θ i <;> by_cases haj : a ≤ j
-    · simp [hj, haj]
-    · simp [hj, haj]
-    · simp [hj, haj]
-    · exact absurd (hθ ((not_le.1 haj).le.trans ha)) hj
-  have h4 : ∑ j ∈ Icc a (max' _ ⟨i, hi⟩), w j * θ j ≤ θ i * ∑ j ∈ Icc a (max' _ ⟨i, hi⟩), w j := by
-    rw [mul_sum]
-    refine sum_le_sum fun j hj ↦ ?_
-    rw [mul_comm (θ i)]
-    exact mul_le_mul_of_nonneg_left ((hmem j).1 (mem_Icc.1 hj).2) (hw j)
-  have h5 : ∑ j ∈ Icc a (max' _ ⟨i, hi⟩), w j * y j = ∑ j ∈ Icc a (max' _ ⟨i, hi⟩), w j * θ j +
-      ∑ j ∈ Icc a (max' _ ⟨i, hi⟩), w j * (y j - θ j) := by
-    rw [← sum_add_distrib]
-    exact sum_congr rfl fun j _ ↦ by ring
-  linarith
+  -- Reverse the index order and negate the data and fit to use the block-start inequality.
+  have hneg : Monotone (fun j : ιᵒᵈ ↦ -θ j) := fun _ _ h ↦ neg_le_neg (hθ h)
+  have hvar_neg (φ : ιᵒᵈ → ℝ) (hφ : Monotone φ) :
+      ∑ j, w j * (-y j - -θ j) * (φ j - -θ j) ≤ 0 := by
+    have h := hvar (fun j ↦ -φ j) (fun _ _ h ↦ neg_le_neg (hφ h))
+    refine (sum_congr rfl fun j _ ↦ ?_).trans_le h
+    ring
+  obtain ⟨b₀, hb₀, h⟩ := exists_le_forall_mul_sum_le (ι := ιᵒᵈ) hw hneg hvar_neg i
+  refine ⟨b₀, hb₀, fun a ha ↦ ?_⟩
+  -- Mathlib defines an interval in the dual order by swapping its endpoints.
+  have hblock : -θ i * ∑ j ∈ Icc a b₀, w j ≤ ∑ j ∈ Icc a b₀, w j * -y j := h a ha
+  simpa only [mul_neg, sum_neg_distrib, neg_mul, neg_le_neg_iff] using hblock
 
 /-- A monotone vector satisfying the variational inequality is given by the max–min formula and
 by the min–max formula at every index of positive weight, for nonnegative weights. -/
@@ -444,6 +422,14 @@ theorem sum_mul_sub_isotonicRegression_mul_sub_nonpos [Fintype ι] (hw : ∀ i, 
   · rw [← h0, zero_mul, zero_mul, zero_mul, zero_mul]
   · rw [(h i hpos).1]
 
+/-- A monotone vector satisfying the variational inequality agrees with the isotonic fit
+at every index of positive weight, for nonnegative weights. -/
+theorem isotonicRegression_eq_of_monotone_of_forall_nonpos [Fintype ι] (hw : ∀ i, 0 ≤ w i)
+    {θ : ι → ℝ} (hθ : Monotone θ)
+    (hvar : ∀ φ : ι → ℝ, Monotone φ → ∑ i, w i * (y i - θ i) * (φ i - θ i) ≤ 0)
+    {i : ι} (hi : 0 < w i) : isotonicRegression w y i = θ i :=
+  (isotonicRegression_eq_of_forall_nonpos hw hθ hvar hi).1
+
 /-- **The max–min and min–max formulas of the isotonic fit agree** at every index of positive
 weight, for nonnegative weights. -/
 theorem isotonicRegression_eq_iInf_iSup [Finite ι] (hw : ∀ i, 0 ≤ w i) (y : ι → ℝ) {i : ι}
@@ -499,7 +485,7 @@ theorem sum_mul_isotonicRegression [Fintype ι] (hw : ∀ i, 0 ≤ w i) (y : ι 
   linarith
 
 /-- **A monotone vector is its own isotonic fit**, for positive weights. -/
-theorem isotonicRegression_of_monotone (hw : ∀ i, 0 < w i) (hy : Monotone y) :
+@[simp] theorem isotonicRegression_of_monotone (hw : ∀ i, 0 < w i) (hy : Monotone y) :
     isotonicRegression w y = y := by
   funext i
   have hD (a b : ι) (hab : a ≤ b) : 0 < ∑ j ∈ Icc a b, w j :=
@@ -507,16 +493,12 @@ theorem isotonicRegression_of_monotone (hw : ∀ i, 0 < w i) (hy : Monotone y) :
   -- the average of a monotone `y` over `[a, b]` lies between `y a` and `y b`
   have hlo (a b : ι) (hab : a ≤ b) :
       y a ≤ (∑ j ∈ Icc a b, w j * y j) / ∑ j ∈ Icc a b, w j := by
-    rw [le_div_iff₀ (hD a b hab), mul_sum]
-    refine sum_le_sum fun j hj ↦ ?_
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_left (hy (mem_Icc.1 hj).1) (hw j).le
+    rw [le_div_iff₀ (hD a b hab), mul_comm (y a), sum_mul]
+    exact sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left (hy (mem_Icc.1 hj).1) (hw j).le
   have hhi (a b : ι) (hab : a ≤ b) :
       (∑ j ∈ Icc a b, w j * y j) / ∑ j ∈ Icc a b, w j ≤ y b := by
-    rw [div_le_iff₀ (hD a b hab), mul_sum]
-    refine sum_le_sum fun j hj ↦ ?_
-    rw [mul_comm (y b)]
-    exact mul_le_mul_of_nonneg_left (hy (mem_Icc.1 hj).2) (hw j).le
+    rw [div_le_iff₀ (hD a b hab), mul_comm (y b), sum_mul]
+    exact sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left (hy (mem_Icc.1 hj).2) (hw j).le
   rw [isotonicRegression_def]
   exact ciSup_ciInf_eq_of_forall_le_of_forall_le (i₀ := ⟨i, le_rfl⟩) (j₀ := ⟨i, le_rfl⟩)
     (fun a ↦ ⟨y a.val, Set.forall_mem_range.2 fun b ↦ hlo _ _ (a.property.trans b.property)⟩)

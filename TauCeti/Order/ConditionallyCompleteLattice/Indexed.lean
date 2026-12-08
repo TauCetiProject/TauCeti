@@ -16,9 +16,9 @@ a sequence bounded above decrease with `n` (`BddAbove.antitone_ciSup_add`). In a
 the boundedness hypothesis holds automatically.
 
 A family `f : ι → κ → α` with a saddle value `v`, that is, with `f i j₀ ≤ v` for all `i` and
-`v ≤ f i₀ j` for all `j`, has `⨆ i, ⨅ j, f i j = v`
-(`ciSup_ciInf_eq_of_forall_le_of_forall_le`) and `⨅ j, ⨆ i, f i j = v`
-(`ciInf_ciSup_eq_of_forall_le_of_forall_le`).
+`v ≤ f i₀ j` for all `j`, has `⨆ i, ⨅ j, f i j = v` when every row is bounded below
+(`TauCeti.ciSup_ciInf_eq_of_forall_le_of_forall_le`), and `⨅ j, ⨆ i, f i j = v` when every
+column is bounded above (`TauCeti.ciInf_ciSup_eq_of_forall_le_of_forall_le`).
 -/
 
 public section
@@ -39,7 +39,7 @@ theorem BddAbove.antitone_ciSup_add (hu : BddAbove (range u)) :
   ciSup_le fun k ↦ (le_ciSup (hu.mono (range_comp_subset_range (m + ·) u)) (n - m + k)).trans_eq'
     (congrArg u (show m + (n - m + k) = n + k by omega))
 
-section Saddle
+namespace TauCeti
 
 variable {ι κ : Type*} {f : ι → κ → α} {i₀ : ι} {j₀ : κ} {v : α}
 
@@ -61,4 +61,4 @@ theorem ciInf_ciSup_eq_of_forall_le_of_forall_le (hf : ∀ j, BddAbove (range fu
   have h (j : κ) : v ≤ ⨆ i, f i j := (hge j).trans (le_ciSup (hf j) i₀)
   exact le_antisymm (ciInf_le_of_le ⟨v, forall_mem_range.2 h⟩ j₀ (ciSup_le hle)) (le_ciInf h)
 
-end Saddle
+end TauCeti
