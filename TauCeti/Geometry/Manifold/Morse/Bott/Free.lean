@@ -36,8 +36,8 @@ contribute nothing in degree `n + 1`.
   in every degree `k` with `k + r j` odd, then `Hₙ(M; K)` vanishes for odd `n`, over any
   commutative ring
   (`TauCeti.IsMorseBottFamily.isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology`),
-  and is free for every `n`
-  (`TauCeti.IsMorseBottFamily.free_singularHomology_of_forall_isZero_twistedHomology_of_odd`).
+  and is free for every `n` (in the same namespace,
+  `free_singularHomology_of_forall_free_twistedHomology_of_forall_isZero_twistedHomology`).
 
 Neither condition can be dropped. On the real projective plane a Morse function with one critical
 point of each index `0, 1, 2` has pieces with free homology, but in degree `n = 1` the piece of
@@ -70,7 +70,8 @@ In the namespace `TauCeti.IsMorseBottFamily`:
 * `free_singularHomology_of_forall_free_twistedHomology`: freeness of the homology of a compact
   manifold.
 * `isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology` and
-  `free_singularHomology_of_forall_isZero_twistedHomology_of_odd`: the integral lacunary principle.
+  `free_singularHomology_of_forall_free_twistedHomology_of_forall_isZero_twistedHomology`:
+  the integral lacunary principle.
 
 ## References
 
@@ -335,8 +336,8 @@ of the piece. Let `K` be a principal ideal ring without zero divisors, for insta
 twisted homology group `Hₖ(S j; o(ν⁻ j) ⊗ K)` is free, and vanishes whenever `k + |κ j|` is odd,
 then `Hₙ(M; K)` is free for every `n` (and vanishes for odd `n`,
 `TauCeti.IsMorseBottFamily.isZero_singularHomology_of_odd_of_forall_isZero_twistedHomology`). -/
-theorem free_singularHomology_of_forall_isZero_twistedHomology_of_odd [CompactSpace M]
-    [NoZeroDivisors K] [IsPrincipalIdealRing K]
+theorem free_singularHomology_of_forall_free_twistedHomology_of_forall_isZero_twistedHomology
+    [CompactSpace M] [NoZeroDivisors K] [IsPrincipalIdealRing K]
     (hfree : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
         fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
       letI : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
