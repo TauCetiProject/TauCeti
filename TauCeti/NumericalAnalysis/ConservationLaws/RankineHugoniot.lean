@@ -13,6 +13,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # Weak solutions of conservation laws and the Rankine–Hugoniot condition
@@ -122,9 +124,9 @@ omit [NormedSpace ℝ E] in
 theorem locallyIntegrable_riemannData (a b : E) : LocallyIntegrable (riemannData a b) volume := by
   have h : riemannData a b = (Iio 0).indicator (fun _ ↦ a) + (Ici 0).indicator (fun _ ↦ b) := by
     funext x
-    rcases lt_or_ge x 0 with hx | hx
-    · simp [hx, hx.not_ge]
-    · simp [hx, hx.not_gt]
+    simpa only [riemannData_def, piecewise, mem_Iio, compl_Iio, Pi.add_apply] using
+      congrFun (indicator_add_compl_eq_piecewise
+        (s := Iio (0 : ℝ)) (fun _ ↦ a) (fun _ ↦ b)).symm x
   rw [h]
   exact ((locallyIntegrable_const a).indicator measurableSet_Iio).add
     ((locallyIntegrable_const b).indicator measurableSet_Ici)
@@ -135,26 +137,7 @@ variable {φ : ℝ × ℝ → ℝ}
 
 /-- The shear `(t, x) ↦ (t, x + s t)`, which moves the line `x = 0` to the line `x = s t`. -/
 private def shear (s : ℝ) : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
-  .ofContinuousLinearMap (.id ℝ (ℝ × ℝ) + s • (ContinuousLinearMap.inr ℝ ℝ ℝ).comp (.fst ℝ ℝ ℝ))
-    (.id ℝ (ℝ × ℝ) - s • (ContinuousLinearMap.inr ℝ ℝ ℝ).comp (.fst ℝ ℝ ℝ))
-    (by ext <;> simp) (by ext <;> simp)
-
-/-- Unfolds the shear. -/
-private theorem shear_apply (s : ℝ) (p : ℝ × ℝ) : shear s p = (p.1, p.2 + s * p.1) := by
-  ext <;> simp [shear]
-
-/-- The derivatives along the coordinate directions are those of the slices. -/
-private theorem deriv_slice (hφ : ContDiff ℝ 1 φ) (t x : ℝ) :
-    deriv (fun t ↦ φ (t, x)) t = fderiv ℝ φ (t, x) (1, 0) ∧
-      deriv (fun x ↦ φ (t, x)) x = fderiv ℝ φ (t, x) (0, 1) := by
-  have H := (hφ.differentiable one_ne_zero (t, x)).hasFDerivAt
-  have ht : HasDerivAt (fun y : ℝ ↦ (y, x)) (1, 0) t := by
-    simpa only [ContinuousLinearMap.inl_apply] using
-      (hasFDerivAt_prodMk_left (𝕜 := ℝ) t x).hasDerivAt
-  have hx : HasDerivAt (fun y : ℝ ↦ (t, y)) (0, 1) x := by
-    simpa only [ContinuousLinearMap.inr_apply] using
-      (hasFDerivAt_prodMk_right (𝕜 := ℝ) t x).hasDerivAt
-  exact ⟨(H.comp_hasDerivAt t ht).deriv, (H.comp_hasDerivAt x hx).deriv⟩
+  (ContinuousLinearEquiv.refl ℝ ℝ).skewProd (.refl ℝ ℝ) (s • ContinuousLinearMap.id ℝ ℝ)
 
 /-- A step `x ↦ g x • (l or r)`, against an integrable weight `g` on the half-plane `t > 0`, is
 integrable; here `g` is a partial derivative of a test function. -/
@@ -182,12 +165,10 @@ private theorem integral_stationaryJump_time (hφ : ContDiff ℝ 1 φ)
   · simp only [integral_of_not_completeSpace hE, neg_zero]
   rw [integral_integral_swap (integrable_fderiv_smul_step hφ hφs (1, 0) l r), ← integral_neg]
   refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
-  simp_rw [← (deriv_slice hφ _ x).1, integral_smul_const]
-  have htime : ContDiff ℝ 1 fun t ↦ φ (t, x) := hφ.comp (contDiff_id.prodMk contDiff_const)
-  have hsupp : HasCompactSupport fun t ↦ φ (t, x) :=
-    HasCompactSupport.intro (hφs.image continuous_fst) fun t ht ↦
-      image_eq_zero_of_notMem_tsupport fun h ↦ ht ⟨(t, x), h, rfl⟩
-  rw [hsupp.integral_Ioi_deriv_eq htime 0, neg_smul]
+  simp_rw [← (hasDerivAt_slice_left (hφ.differentiable one_ne_zero (_, x))).deriv,
+    integral_smul_const]
+  have htime : ContDiff ℝ 1 (fun t ↦ φ (t, x)) := hφ.comp (contDiff_prodMk_left x)
+  rw [(hφs.comp_prodMk_left x).integral_Ioi_deriv_eq htime 0, neg_smul]
 
 /-- The space derivative of the stationary jump pairs the jump `l - r` with the trace of the
 test function on `x = 0`. -/
@@ -197,25 +178,27 @@ private theorem integral_stationaryJump_space [CompleteSpace E] (hφ : ContDiff 
       (∫ t in Ioi 0, φ (t, 0)) • (l - r) := by
   rw [← integral_smul_const]
   refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-  have hgc : ContDiff ℝ 1 fun x ↦ φ (t, x) := hφ.comp (contDiff_const.prodMk contDiff_id)
-  have hgs : HasCompactSupport fun x ↦ φ (t, x) :=
-    HasCompactSupport.intro (hφs.image continuous_snd) fun x hx ↦
-      image_eq_zero_of_notMem_tsupport fun h ↦ hx ⟨(t, x), h, rfl⟩
+  have hgc : ContDiff ℝ 1 (fun x ↦ φ (t, x)) := hφ.comp (contDiff_prodMk_right t)
+  have hgs := hφs.comp_prodMk_right t
   have hgi : Integrable (deriv fun x ↦ φ (t, x)) :=
     (hgc.continuous_deriv le_rfl).integrable_of_hasCompactSupport hgs.deriv
-  have hsplit (x : ℝ) : deriv (fun x ↦ φ (t, x)) x • (if x < 0 then l else r) =
-      (Iio 0).indicator (fun x ↦ deriv (fun x ↦ φ (t, x)) x • l) x +
-        (Ici 0).indicator (fun x ↦ deriv (fun x ↦ φ (t, x)) x • r) x := by
-    rcases lt_or_ge x 0 with hx | hx
-    · simp [hx, hx.not_ge]
-    · simp [hx, hx.not_gt]
-  simp_rw [← (deriv_slice hφ t _).2, hsplit]
-  rw [integral_add ((hgi.smul_const l).indicator measurableSet_Iio)
-      ((hgi.smul_const r).indicator measurableSet_Ici), integral_indicator measurableSet_Iio,
-    integral_indicator measurableSet_Ici, integral_smul_const, integral_smul_const,
-    ← integral_Iic_eq_integral_Iio, integral_Ici_eq_integral_Ioi,
-    hgs.integral_Iic_deriv_eq hgc 0, hgs.integral_Ioi_deriv_eq hgc 0, neg_smul, smul_sub,
-    sub_eq_add_neg]
+  simp_rw [← (hasDerivAt_slice_right (hφ.differentiable one_ne_zero (t, _))).deriv,
+    smul_ite]
+  have hsplit : (∫ x, if x < 0 then deriv (fun x ↦ φ (t, x)) x • l
+      else deriv (fun x ↦ φ (t, x)) x • r) =
+      (∫ x in Iic 0, deriv (fun x ↦ φ (t, x)) x) • l +
+        (∫ x in Ioi 0, deriv (fun x ↦ φ (t, x)) x) • r := by
+    calc
+      _ = (∫ x in Iio 0, deriv (fun x ↦ φ (t, x)) x • l) +
+          ∫ x in Ici 0, deriv (fun x ↦ φ (t, x)) x • r := by
+        simpa only [piecewise, mem_Iio, compl_Iio] using
+          (integral_piecewise (s := Iio (0 : ℝ)) measurableSet_Iio
+            (hgi.smul_const l).integrableOn (hgi.smul_const r).integrableOn)
+      _ = _ := by
+        rw [integral_smul_const, integral_smul_const,
+          ← integral_Iic_eq_integral_Iio, integral_Ici_eq_integral_Ioi]
+  rw [hsplit, hgs.integral_Iic_deriv_eq hgc 0, hgs.integral_Ioi_deriv_eq hgc 0]
+  module
 
 /-- In the sheared coordinates the time derivative is the material derivative
 `∂ₜφ + s ∂ₓφ`, and the space derivative is unchanged. -/
@@ -223,8 +206,10 @@ private theorem fderiv_comp_shear (s t x : ℝ) :
     fderiv ℝ (φ ∘ shear s) (t, x) (1, 0) = fderiv ℝ φ (t, x + s * t) (1, 0) +
       s * fderiv ℝ φ (t, x + s * t) (0, 1) ∧
     fderiv ℝ (φ ∘ shear s) (t, x) (0, 1) = fderiv ℝ φ (t, x + s * t) (0, 1) := by
-  simp only [(shear s).comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, shear_apply, mul_one, mul_zero, zero_add, add_zero, and_true]
+  simp only [ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe, shear, ContinuousLinearEquiv.skewProd_apply,
+    ContinuousLinearEquiv.refl_apply, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+    mul_one, mul_zero, zero_add, add_zero, and_true]
   rw [show ((1 : ℝ), s) = ((1 : ℝ), (0 : ℝ)) + s • ((0 : ℝ), (1 : ℝ)) by ext <;> simp, map_add,
     map_smul, smul_eq_mul]
 
@@ -259,8 +244,8 @@ private theorem integral_jump_eq [CompleteSpace E] (hφ : ContDiff ℝ 1 φ)
   rw [integral_integral_add (integrable_fderiv_smul_step hψ hψs (1, 0) l r)
       (integrable_fderiv_smul_step hψ hψs (0, 1) (fl - s • l) (fr - s • r)),
     integral_stationaryJump_time hψ hψs, integral_stationaryJump_space hψ hψs]
-  have h₀ (x : ℝ) : ψ (0, x) = φ (0, x) := by simp [ψ, shear_apply]
-  have hs (t : ℝ) : ψ (t, 0) = φ (t, s * t) := by simp [ψ, shear_apply]
+  have h₀ (x : ℝ) : ψ (0, x) = φ (0, x) := by simp [ψ, shear]
+  have hs (t : ℝ) : ψ (t, 0) = φ (t, s * t) := by simp [ψ, shear]
   simp only [h₀, hs, smul_sub]
   abel
 
@@ -282,7 +267,9 @@ private theorem exists_integral_jump_pos (s : ℝ) :
   have hc : c 0 = 1 := c.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [c]))
   have hb : b 1 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self (by norm_num [b]))
   have he (t : ℝ) : (ψ ∘ shear (-s)) (t, s * t) = b t := by
-    simp only [Function.comp_apply, shear_apply, neg_mul, add_neg_cancel, ψ, hc, mul_one]
+    simp only [Function.comp_apply, shear, ContinuousLinearEquiv.skewProd_apply,
+      ContinuousLinearEquiv.refl_apply, smul_apply,
+      ContinuousLinearMap.id_apply, smul_eq_mul, neg_mul, add_neg_cancel, ψ, hc, mul_one]
   simp_rw [he]
   have hbi : Integrable b := b.continuous.integrable_of_hasCompactSupport b.hasCompactSupport
   rw [integral_pos_iff_support_of_nonneg b.nonneg' hbi.integrableOn,
