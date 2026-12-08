@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Topology.Algebra.Module.AddSMul
 
@@ -223,10 +224,8 @@ theorem continuousOn_outerUnitNormal_of_inter_eq (hU : IsOpen U) (hν : ν ≠ 0
     ContinuousOn Ω.outerUnitNormal (U ∩ frontier Ω) := by
   have hd : ∀ y ∈ U, DifferentiableAt ℝ γ y := fun y hy ↦
     (hγ.differentiableOn one_ne_zero y hy).differentiableAt (hU.mem_nhds hy)
-  have hgrad : ContinuousOn (∇ γ) U := by
-    refine ((toDual ℝ F).symm.continuous.comp_continuousOn
-      (hγ.continuousOn_fderiv_of_isOpen hU le_rfl)).congr fun y _ ↦ ?_
-    rw [Function.comp_apply, LinearIsometryEquiv.eq_symm_apply, toDual_gradient]
+  have hgrad : ContinuousOn (∇ γ) U :=
+    (hγ.gradient_of_isOpen hU (m := 0) (by norm_num)).continuousOn
   have hN : ContinuousOn (fun y ↦ ‖∇ γ y - ν‖⁻¹ • (∇ γ y - ν)) U :=
     ((hgrad.sub continuousOn_const).norm.inv₀ fun y _ ↦
       norm_ne_zero_iff.2 (gradient_sub_ne_zero hν hγν y)).smul
