@@ -262,6 +262,11 @@ theorem eval_holomorphicVectorFieldsEquiv_apply (X : holomorphicVectorFields) (z
   conv_rhs => rw [← holomorphicVectorFieldsEquiv.symm_apply_apply X]
   rw [coe_holomorphicVectorFieldsEquiv_symm_apply, polynomialVectorField_coe]
 
+/-- The holomorphic vector fields on the Riemann sphere form a finite-dimensional complex vector
+space. -/
+instance : FiniteDimensional ℂ holomorphicVectorFields :=
+  (holomorphicVectorFieldsEquiv.trans (degreeLTEquiv ℂ 3)).symm.finiteDimensional
+
 /-- The holomorphic vector fields on the Riemann sphere form a complex vector space of
 dimension `3`. -/
 theorem finrank_holomorphicVectorFields : Module.finrank ℂ holomorphicVectorFields = 3 := by

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Support
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Coordinate
 public import TauCeti.Analysis.Complex.RealChart
 
@@ -52,11 +53,14 @@ In the namespace `TauCeti.ThricePuncturedSphere`:
   `cylindricalEndLift_inf_mem_puncturedSphereTruncation`: the end pieces lie in `Σ_R`.
 * `exists_add_mul_cylindricalEndLift_eq`: the converse for the input ends; for the output end it
   is `Puncture.exists_cylindricalEndLift_inf_eq`.
-* `add_mul_cylindricalEndLift_ne`: a point with `s > 0` on an input end is no center.
+* `add_mul_cylindricalEndLift_ne`: a point with `s > 0` on an input end is no center, and
+  `equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne`: the same in real coordinates.
 * `realChart_add_mul_cylindricalEndLift_endCoord`: in real coordinates, every point away from the
   center of an input end is reached by its end lift at the end coordinate.
 * `norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub`: in real coordinates, the
   distance to the center along an input end.
+* `exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero` gives a height beyond
+  which a field supported away from the input center vanishes locally in its chart.
 * `isCompact_preimage_puncturedSphereTruncation`, `preimage_puncturedSphereTruncation_subset`: in
   real coordinates `Σ_R` is compact and avoids the centers.
 -/
@@ -153,7 +157,7 @@ at distance `‖a‖ exp (-2πs) / 2` from the center. -/
 theorem norm_add_mul_cylindricalEndLift_sub (c a z : ℂ) :
     ‖c + a * zero.cylindricalEndLift z - c‖ = ‖a‖ * Real.exp (-(2 * π * z.re)) / 2 := by
   have h := norm_cylindricalEndLift_sub_endCenter zero z
-  rw [endCenter_zero, sub_zero, endScale_zero] at h
+  rw [endRadius_def, endCenter_zero, sub_zero, endScale_zero] at h
   rw [add_sub_cancel_left, norm_mul, h]
   norm_num
   ring
@@ -213,7 +217,7 @@ theorem cylindricalEndLift_inf_mem_puncturedSphereTruncation
     (h₂ : z.re ≤ -1) :
     inf.cylindricalEndLift z ∈ puncturedSphereTruncation c a R := by
   have hd := norm_cylindricalEndLift_sub_endCenter inf z
-  rw [endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at hd
+  rw [endRadius_def, endCenter_inf, sub_zero, endScale_inf, Complex.norm_ofNat] at hd
   have hπ := Real.pi_pos
   have hlow : 2 * Real.exp (2 * π) ≤ ‖inf.cylindricalEndLift z‖ :=
     two_mul_exp_le_norm_cylindricalEndLift_inf (R := 1) (by linarith) |>.trans_eq' (by ring_nf)
@@ -320,6 +324,32 @@ theorem norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub (c a
   rw [equivRealProdCLM_symm_realChart, norm_add_mul_cylindricalEndLift_sub,
     Complex.equivRealProdCLM_symm_apply_re]
 
+/-- A field that vanishes near the center of an input chart vanishes locally throughout the
+chart beyond some height, since the chart approaches the center exponentially. -/
+theorem exists_forall_comp_realChart_add_mul_cylindricalEndLift_eventuallyEq_zero
+    {W : Type*} [Zero W]
+    {f : ℝ × ℝ → W} {c : ℂ} (a : ℂ) (hc : Complex.equivRealProdCLM c ∉ tsupport f) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N < ζ.1 →
+      f ∘ realChart (fun z ↦ c + a * zero.cylindricalEndLift z) =ᶠ[𝓝 ζ] 0 := by
+  have hzero := Complex.equivRealProdCLM.continuous.continuousAt.preimage_mem_nhds
+    (notMem_tsupport_iff_eventuallyEq.mp hc)
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hzero
+  have hexp : Tendsto (fun s : ℝ ↦ Real.exp (-(2 * π * s))) atTop (𝓝 0) :=
+    Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+      (tendsto_id.const_mul_atTop (show 0 < 2 * π by positivity)))
+  have hdist : Tendsto (fun s : ℝ ↦ ‖a‖ * Real.exp (-(2 * π * s)) / 2) atTop (𝓝 0) := by
+    simpa using (hexp.const_mul ‖a‖).div_const 2
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hdist.eventually_lt_const hr)
+  refine ⟨N, fun ζ hζ ↦ ?_⟩
+  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with w hw
+  let z := realChart (fun z ↦ c + a * zero.cylindricalEndLift z) w
+  have hz : Complex.equivRealProdCLM.symm z ∈ Metric.ball c r := by
+    rw [Metric.mem_ball, dist_eq_norm,
+      norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub]
+    exact hN _ hw.le
+  simpa only [mem_preimage, mem_ofPred_eq, ContinuousLinearEquiv.apply_symm_apply,
+    Function.comp_apply, Pi.zero_apply, z] using hball hz
+
 /-- The truncation of a sphere with moving input ends is compact in real coordinates. -/
 theorem isCompact_preimage_puncturedSphereTruncation (c a : ι → ℂ) (R : ℝ) :
     IsCompact (Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R) :=
@@ -331,5 +361,16 @@ theorem preimage_puncturedSphereTruncation_subset (ha : ∀ i, a i ≠ 0) (R : �
     Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} :=
   fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz
+
+/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint, then a point with `s > 0` of the
+chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of an input end with nonzero scale is not the
+center of any input end. -/
+theorem equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne
+    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {i : ι} (ha : a i ≠ 0)
+    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) (j : ι) :
+    Complex.equivRealProdCLM.symm
+      (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) ≠ c j := by
+  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
+  exact add_mul_cylindricalEndLift_ne hsep ha (by simpa using hζ) j
 
 end TauCeti.ThricePuncturedSphere

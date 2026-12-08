@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 public import TauCeti.Topology.Algebra.Star.SkewAdjoint
 import TauCeti.MeasureTheory.Constructions.Polish.Units

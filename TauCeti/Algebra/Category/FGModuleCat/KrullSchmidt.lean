@@ -28,7 +28,8 @@ morphisms `a j : X ⟶ W j` and `b j : W j ⟶ X` with `∑ j, a j ≫ b j = �
 biproducts in `FGModuleCat A`. By Fitting's lemma, a finitely generated indecomposable module of
 finite length has a local endomorphism ring (`FGModuleCat.isLocalRing_end_of_indecomposable`).
 Over any ring, a finitely generated module is indecomposable as a module exactly when it is an
-indecomposable object of `FGModuleCat A` (`FGModuleCat.indecomposable_obj_iff`).
+indecomposable object of `FGModuleCat A` (`FGModuleCat.indecomposable_obj_iff`); in particular,
+the regular module of a local ring is indecomposable (`FGModuleCat.indecomposable_self`).
 
 Over a left Artinian ring `A`, for instance an Artin algebra, finitely generated modules have finite
 length, so `mod A = FGModuleCat A` is a Krull-Schmidt category
@@ -95,6 +96,12 @@ theorem indecomposable_obj_iff (P : FGModuleCat.{w} A) :
       fun _ ↦ IsZero.of_full_of_faithful_of_isZero ι _,
     fun h ↦ ι.indecomposable_obj_of_map_bijective h
       ((ObjectProperty.fullyFaithfulι _).map_bijective P P)⟩
+
+variable (A) in
+/-- The regular module of a local ring is indecomposable in `mod A`. -/
+theorem indecomposable_self [IsLocalRing A] : Indecomposable (FGModuleCat.of A A) :=
+  (indecomposable_obj_iff _).mp ((TauCeti.indecomposable_iff_isIndecomposableModule _).mpr
+    (TauCeti.isIndecomposableModule_self A))
 
 open TauCeti in
 /-- **`mod A` is Krull-Schmidt over a left Artinian ring `A`**, for instance an Artin algebra: the

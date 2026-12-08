@@ -9,7 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
 public import TauCeti.Analysis.PDE.Strichartz.LittlewoodPaley
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.Order.Filter.AtTopBot.Interval
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Series
 
@@ -64,6 +64,9 @@ frequency-localized estimates bound the piece `T(·) Pⱼ u` by `K C 2^{jσ} ‖
   every `b`, it converges uniformly to a continuous limit.
 * `ContDiffBump.ae_ae_eq_apply_of_tendsto_eLpNorm_sub_sum_apply_block`: for `L²` data the sum is
   the evolution of `L²`.
+* `ContDiffBump.tendsto_eLpNorm_apply_block_sub`: the pieces `b ↦ T(b) Pⱼ u` of the series are
+  continuous for the `L^r` distance when the frequency-localized evolutions are, for data in every
+  `\dot B^σ_{2,q}`.
 
 ## References
 
@@ -150,19 +153,14 @@ theorem ae_ae_eq_apply_of_tendsto_eLpNorm_sub_sum_apply_block [Nontrivial V] {σ
   set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
     (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
-  -- The blocks of `u` are the `L²` blocks of `f`.
-  have hblock (j : ℤ) : u.block j = Lp.fourierMultiplierCLM F (m j) f :=
-    Lp.toTemperedDistribution_injective <| by
-      dsimp only
-      rw [TauCeti.HomogeneousBesovSpace.coe_block, hf,
-        homogeneousLittlewoodPaleyBlock_toTemperedDistribution φ (hm j)]
   have hL2 := φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm f
   filter_upwards [hU] with b hb
   -- Along the partial sums over `(-N, N]`, the series tends to `U(b)` in `L^r` and to `T(b) f` in
   -- `L²`.
   refine ae_eq_of_tendsto_eLpNorm_sub_sum_of_tendsto_sum hb (Finset.tendsto_Ioc_neg (R := ℤ))
     (((T b).continuous.tendsto f).comp hL2 |>.congr fun N ↦ ?_)
-  simp only [Function.comp_apply, map_sum, hblock]
+  simp only [Function.comp_apply, map_sum,
+    TauCeti.HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hf (hm _)]
 
 /-- The frequency-localized estimates of a single operator `A` bound `A Pⱼ u` by
 `K C 2^{jσ} ‖Pⱼ u‖₂`, with `K` depending only on `φ` and `σ`. This is the mixed-norm estimate
@@ -189,9 +187,10 @@ private theorem exists_forall_eLpNorm_apply_block_le {r : ℝ≥0∞} [Fact (1 �
   refine h.trans_eq ?_
   rw [← TauCeti.HomogeneousBesovSpace.ofReal_mul_eNorm_block, mul_assoc]
 
-/-- If each `b ↦ T(b) Pₖ x` is continuous for the `L^r` distance, so is `b ↦ T(b) Pⱼ u` for every
-`u ∈ \dot B^σ_{2,1}`, since the block `Pⱼ u` is reproduced by finitely many blocks. -/
-private theorem tendsto_eLpNorm_apply_block_sub {r : ℝ≥0∞} [Fact (1 ≤ r)] {β : Type*}
+/-- **The pieces of a dyadic series are continuous.** If each `b ↦ T(b) Pₖ x` is continuous for
+the `L^r` distance, so is `b ↦ T(b) Pⱼ u` for every `u ∈ \dot B^σ_{2,q}`, since the block `Pⱼ u`
+is reproduced by finitely many blocks. -/
+theorem tendsto_eLpNorm_apply_block_sub {r q : ℝ≥0∞} [Fact (1 ≤ r)] {β : Type*}
     [TopologicalSpace β] {σ : ℝ}
     (T : β → Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
     (hcont : ∀ (j : ℤ) (m : Lp ℂ ∞ (volume : Measure V)),
@@ -199,14 +198,14 @@ private theorem tendsto_eLpNorm_apply_block_sub {r : ℝ≥0∞} [Fact (1 ≤ r)
         ∀ (x : Lp F 2 (volume : Measure V)) (b₀ : β),
           Tendsto (fun b ↦ eLpNorm (⇑(T b (Lp.fourierMultiplierCLM F m x)) -
             ⇑(T b₀ (Lp.fourierMultiplierCLM F m x))) r volume) (𝓝 b₀) (𝓝 0))
-    (u : TauCeti.HomogeneousBesovSpace F φ σ 2 1) (j : ℤ) (b₀ : β) :
+    (u : TauCeti.HomogeneousBesovSpace F φ σ 2 q) (j : ℤ) (b₀ : β) :
     Tendsto (fun b ↦ eLpNorm (⇑(T b (u.block j)) - ⇑(T b₀ (u.block j))) r volume) (𝓝 b₀)
       (𝓝 0) := by
   set m : ℤ → Lp ℂ ∞ (volume : Measure V) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
     (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
   obtain ⟨L, hL⟩ := TauCeti.HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
-    (G := F) (s := σ) (q := 1) φ
+    (G := F) (s := σ) (q := q) φ
   set S := Finset.Ico (-(L : ℤ)) L
   set P : ℤ → Lp F 2 (volume : Measure V) := fun d ↦
     Lp.fourierMultiplierCLM F (m (d + j)) (u.block j)

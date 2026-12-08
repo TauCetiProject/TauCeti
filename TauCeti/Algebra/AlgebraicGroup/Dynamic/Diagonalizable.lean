@@ -67,7 +67,7 @@ theorem leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective (hπ : Function.Sur
     (ψ : X →* Multiplicative ℤ) :
     Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ) ≤ HopfIdeal.kerOfSurjective π hπ := by
   rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
-    BialgEquiv.toBialgHom_eq_coe, toMultiplicativeBialgEquiv_comp_cocharacter]
+    toMultiplicativeBialgEquiv_comp_cocharacter]
   exact BialgHom.centralizerHopfIdeal_comp_le_kerOfSurjective _ hπ _
 
 end Levi
@@ -87,7 +87,7 @@ theorem adjointWeightSpace_cocharacter (ψ : X →* Multiplicative ℤ) (n : ℤ
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ))
         (Multiplicative.ofAdd n) =
       ⨆ (χ) (_ : DiagonalizableGroup.pairing χ ψ = n), Derivation.adjointWeightSpace π χ := by
-  rw [BialgEquiv.toBialgHom_eq_coe, toMultiplicativeBialgEquiv_comp_cocharacter,
+  rw [toMultiplicativeBialgEquiv_comp_cocharacter,
     Derivation.adjointWeightSpace_mapDomainBialgHom_comp]
   refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
   rw [Set.mem_preimage, Set.mem_singleton_iff, DiagonalizableGroup.pairing_def]
@@ -163,7 +163,7 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule
     · rw [hq, BialgHom.comp_assoc]
       exact BialgHom.centralizerHopfIdeal_comp_le _ _
   rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
-    BialgEquiv.toBialgHom_eq_coe, toMultiplicativeBialgEquiv_comp_cocharacter, hZ,
+    toMultiplicativeBialgEquiv_comp_cocharacter, hZ,
     BialgHom.lieSubalgebra_centralizerHopfIdeal_mapDomainBialgHom_comp_toSubmodule]
   congr 1
   refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl

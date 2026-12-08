@@ -76,6 +76,8 @@ section.
   in a normed space are `C^n` in the parameter and the chart coordinate.
 * `TauCeti.continuousAt_comp_symmL_of_contMDiffOn`: covectors `ℓ y` on the fibres along a
   continuous map that are `C^n` in the frames are continuous in the frames.
+* `TauCeti.exists_mem_maximalAtlas_source_subset_baseSet`: a chart of the maximal atlas at a
+  point over which two fibre bundles are trivial.
 -/
 
 public noncomputable section
@@ -399,12 +401,21 @@ variable {𝕜 B F : Type*} {E : B → Type*} [NontriviallyNormedField 𝕜]
   (e : Trivialization F (π F E)) [MemTrivializationAtlas e]
 
 /-- **A `C^n` family of vectors of the model fibre, read through a trivialization, is a `C^n`
-section.** Over an open subset `U` of the base set of an atlas trivialization `e`, the section
+section.** Over any subset `U` of the base set of an atlas trivialization `e`, the section
 `x ↦ e.symm x (u x)` is `C^n` when `u` is. -/
-theorem contMDiffOn_section_symm {U : Set B} (hU : IsOpen U) (hUe : U ⊆ e.baseSet) {u : B → F}
+theorem contMDiffOn_section_symm {U : Set B} (hUe : U ⊆ e.baseSet) {u : B → F}
     (hu : ContMDiffOn IB 𝓘(𝕜, F) n u U) :
     ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symm x (u x))) U :=
-  (e.contMDiffOn_section_iff hU hUe).mpr (hu.congr fun x hx ↦ by simp [e.apply_mk_symm (hUe hx)])
+  (e.contMDiffOn_iff (fun _ hx ↦ e.mem_source.mpr (hUe hx))).mpr
+    ⟨contMDiffOn_id, hu.congr fun x hx ↦ by rw [e.apply_mk_symm (hUe hx)]⟩
+
+/-- A `C^n` family of model-fibre vectors, read through the linear inverse of an atlas
+trivialization, is a `C^n` section on any subset of its base set. -/
+theorem contMDiffOn_section_symmL {U : Set B} (hUe : U ⊆ e.baseSet)
+    {u : B → F} (hu : ContMDiffOn IB 𝓘(𝕜, F) n u U) :
+    ContMDiffOn IB (IB.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (e.symmL 𝕜 x (u x))) U :=
+  (e.contMDiffOn_section_symm hUe hu).congr fun x hx ↦ by
+    rw [e.symmL_apply (hUe hx)]
 
 /-- **A `C^n` family of vectors of the model fibre supported in the base set of a trivialization is
 a global `C^n` section.** If the topological support of `u` lies in the base set of an atlas
@@ -416,9 +427,7 @@ theorem contMDiff_section_symmL {u : B → F} (hu : ContMDiff IB 𝓘(𝕜, F) n
   refine contMDiff_of_locally_contMDiffOn fun x ↦ ?_
   by_cases hx : x ∈ e.baseSet
   · refine ⟨e.baseSet, e.open_baseSet, hx, ?_⟩
-    refine (e.contMDiffOn_section_symm e.open_baseSet subset_rfl hu.contMDiffOn).congr
-      fun y hy ↦ ?_
-    rw [e.symmL_apply hy]
+    exact e.contMDiffOn_section_symmL subset_rfl hu.contMDiffOn
   · -- Off the support of `u` the section is the zero section.
     refine ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl, fun h ↦ hx (hue h), ?_⟩
     refine (Bundle.contMDiff_zeroSection 𝕜 E).contMDiffOn.congr fun y hy ↦ ?_
@@ -464,6 +473,33 @@ theorem contDiffOn_trivialization_comp_chart_symm_of_contMDiff {s : ∀ x, V x}
     (e : Trivialization F (π F V)) [MemTrivializationAtlas e] :
     ContDiffOn 𝕜 n (fun y ↦ (e ⟨φ.symm y, s (φ.symm y)⟩).2) (φ.target ∩ φ.symm ⁻¹' e.baseSet) :=
   (e.contMDiffOn_section_baseSet_iff.1 hs.contMDiffOn).contDiffOn_comp_symm_of_mem_maximalAtlas hφ
+
+end TauCeti
+
+namespace TauCeti
+
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (n : WithTop ℕ∞) [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I n M]
+  (F₁ : Type*) [TopologicalSpace F₁] (E₁ : M → Type*) [TopologicalSpace (TotalSpace F₁ E₁)]
+  [∀ x, TopologicalSpace (E₁ x)] [FiberBundle F₁ E₁]
+  (F₂ : Type*) [TopologicalSpace F₂] (E₂ : M → Type*) [TopologicalSpace (TotalSpace F₂ E₂)]
+  [∀ x, TopologicalSpace (E₂ x)] [FiberBundle F₂ E₂]
+
+/-- **A chart over which two bundles are trivial.** At every point `x` of `M` there is a chart of
+the maximal `C^n` atlas whose source contains `x` and lies in the base sets of the preferred
+trivializations at `x` of two fibre bundles over `M`: restrict the preferred chart at `x` to the
+intersection of these base sets. -/
+theorem exists_mem_maximalAtlas_source_subset_baseSet (x : M) :
+    ∃ e ∈ IsManifold.maximalAtlas I n M, x ∈ e.source ∧
+      e.source ⊆ (trivializationAt F₁ E₁ x).baseSet ∧
+        e.source ⊆ (trivializationAt F₂ E₂ x).baseSet := by
+  have hopen :=
+    (trivializationAt F₁ E₁ x).open_baseSet.inter (trivializationAt F₂ E₂ x).open_baseSet
+  refine ⟨_, restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) hopen, ?_⟩
+  rw [OpenPartialHomeomorph.restr_source' _ _ hopen]
+  exact ⟨⟨mem_chart_source H x, FiberBundle.mem_baseSet_trivializationAt' x,
+    FiberBundle.mem_baseSet_trivializationAt' x⟩, fun _ hy ↦ hy.2.1, fun _ hy ↦ hy.2.2⟩
 
 end TauCeti
 

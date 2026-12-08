@@ -270,3 +270,26 @@ theorem toExteriorPower_pullback (e : V ≃ₗᵢ[ℝ] W) (α : Covector W k) :
 end Pullback
 end Covector
 end TauCeti
+
+namespace LinearIsometryEquiv
+
+open TauCeti
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+  [FiniteDimensional ℝ W]
+
+/-- Pulling alternating forms back along a linear isometric equivalence preserves their pointwise
+inner product. -/
+@[simp]
+theorem alternatingFormInner_compContinuousLinearMap (e : V ≃ₗᵢ[ℝ] W) {k : ℕ}
+    (α β : W [⋀^Fin k]→L[ℝ] ℝ) :
+    alternatingFormInner V k (α.compContinuousLinearMap e.toContinuousLinearMap)
+        (β.compContinuousLinearMap e.toContinuousLinearMap) =
+      alternatingFormInner W k α β := by
+  rw [← Covector.ofCovector_toCovector α, ← Covector.ofCovector_toCovector β,
+    ← Covector.ofCovector_pullback, ← Covector.ofCovector_pullback,
+    ← Covector.inner_eq_alternatingFormInner, ← Covector.inner_eq_alternatingFormInner,
+    LinearIsometryEquiv.inner_map_map]
+
+end LinearIsometryEquiv

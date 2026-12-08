@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.NonUnitalSubalgebra
-public import TauCeti.Analysis.CStarAlgebra.ApproximateUnit
+public import TauCeti.Analysis.CStarAlgebra.ApproximateUnit.Basic
 public import TauCeti.Analysis.Convex.Cone.Hereditary
 public import TauCeti.Order.Hereditary
 public import TauCeti.Topology.Algebra.NonUnitalStarAlgebra
@@ -17,6 +17,7 @@ import Mathlib.Analysis.CStarAlgebra.SpecialFunctions.PosPart
 import TauCeti.Algebra.Star.Polarization
 import TauCeti.Analysis.Normed.Module.CohenFactorization.Bimodule
 import TauCeti.Analysis.Normed.Ring.ApproximateUnit
+import TauCeti.Topology.Algebra.Star.SelfAdjoint
 
 /-!
 # Hereditary C⋆-subalgebras, closed left ideals, and hereditary cones
@@ -158,7 +159,7 @@ theorem isHereditary_of_star_mul_mul_mem (B : NonUnitalStarSubalgebra ℂ A)
       (TauCeti.CStarAlgebra.tendsto_mul_of_star_mul_self_le hsa hnorm hab
         (hl b hb).1).const_mul (star y)
   have hl' : Tendsto (· * (star y * y)) l (𝓝 (star y * y)) := by
-    simpa only [star_mul, star_star] using TauCeti.tendsto_mul_star_of_tendsto_mul hsa hr
+    simpa only [star_mul, star_star] using (TauCeti.tendsto_mul_star_iff_tendsto_mul hsa).2 hr
   -- The approximate unit is self-adjoint, so `e * (star y * y) * e = star e * (star y * y) * e`.
   exact hBc.mem_of_tendsto_mul
     ((hlB.and hsa).mono fun e he ↦ by
@@ -608,14 +609,18 @@ theorem exists_mul_eq_of_star_mul_self_mem (B : NonUnitalStarSubalgebra ℂ A)
   let ι : B →L[ℂ] A := B.toSubmodule.subtypeL
   let R : A →L[ℂ] B →L[ℂ] A := ((ContinuousLinearMap.mul ℂ A).flip.comp ι).flip
   have hR_assoc (z : A) (b₁ b₂ : B) : R (R z b₁) b₂ = R z (b₁ * b₂) := mul_assoc z b₁ b₂
-  have hx_mem :
-      x ∈ (Submodule.span ℂ (Set.range fun p : A × B => R p.1 p.2)).topologicalClosure := by
-    rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
-    refine closure_mono Submodule.subset_span ?_
-    exact mem_closure_of_tendsto (hl.tendsto_mul_of_star_mul_self_mem hx)
-      (Eventually.of_forall fun e => ⟨(x, e), rfl⟩)
+  have hR_flip (e : B) : R.flip e x = x * (e : A) := by
+    simp only [R, ι, ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.mul_apply']
+    exact congrArg (x * ·) (Submodule.subtypeL_apply B.toSubmodule e)
+  have hx_mem : x ∈ R.flip.essentialSubmodule :=
+    (R.flip.isClosed_essentialSubmodule).mem_of_tendsto
+      (hl.tendsto_mul_of_star_mul_self_mem hx)
+      (Eventually.of_forall fun e => by
+        rw [SetLike.mem_coe, ← hR_flip]
+        exact R.flip.apply_mem_essentialSubmodule e x)
   obtain ⟨b, y, hb_norm, hy_mem, hy_dist, hfac⟩ :=
-    ContinuousLinearMap.exists_apply_eq_of_mem_topologicalClosure_span_right R hR_assoc
+    ContinuousLinearMap.exists_apply_eq_of_mem_essentialSubmodule_right R hR_assoc
       hl.eventually_norm hl.tendsto_mul_left hx_mem hε
   exact ⟨b, b.property, y, hb_norm, hy_mem, hy_dist, hfac⟩
 

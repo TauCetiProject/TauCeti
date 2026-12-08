@@ -1,0 +1,77 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.NumberTheory.MahlerMeasure
+
+/-!
+# Monic integer polynomials with roots of bounded absolute value
+
+For a real number `r` and a natural number `n`, only finitely many monic polynomials in `ℤ[X]`
+of degree at most `n` have all their complex roots of absolute value at most `r`
+(`Polynomial.finite_monic_norm_aroots_le`). The Mahler measure of such a polynomial is the product
+of `max 1 ‖z‖` over its roots `z`, counted with multiplicity, so it is at most `max 1 r ^ n`, and
+Northcott's theorem for the Mahler measure (`Polynomial.finite_mahlerMeasure_le`) leaves finitely
+many candidates.
+
+The case of roots of absolute value exactly `r` (`Polynomial.finite_monic_norm_aroots_eq`) is the
+finiteness of Weil polynomials: with `r = q ^ (w / 2)` it says that there are only finitely many
+monic integer polynomials of bounded degree whose roots are Weil `q`-numbers of weight `w`. By
+Weil's bound, the characteristic polynomial of a Frobenius element at a place `v` of good
+reduction, acting on the Tate module of an abelian variety of dimension `g` over a number field,
+is such a polynomial of degree `2 g` with `r = (N v) ^ (1 / 2)`, so for fixed `g` and `v` it takes
+only finitely many values; this is the finiteness step in Faltings' proof that there are only
+finitely many isogeny classes of abelian varieties with good reduction outside a finite set of
+places.
+
+The degree must be bounded: every root of `X ^ n - 1` has absolute value `1`, for every `n`.
+
+## Main results
+
+* `Polynomial.finite_monic_norm_aroots_le`: finitely many monic integer polynomials of degree at
+  most `n` have all complex roots of absolute value at most `r`.
+* `Polynomial.finite_monic_norm_aroots_eq`: finitely many monic integer polynomials of degree at
+  most `n` have all complex roots of absolute value `r`.
+
+## References
+
+* G. Faltings, *Endlichkeitssätze für abelsche Varietäten über Zahlkörpern*, Invent. Math. 73
+  (1983), §6, proof of Satz 5.
+* J. S. Milne, *Abelian varieties*, course notes (2008), Chapter IV, proof of Theorem 3.10.
+-/
+
+public section
+
+namespace Polynomial
+
+/-- There are only finitely many monic integer polynomials of degree at most `n` all of whose
+complex roots have absolute value at most `r`. -/
+theorem finite_monic_norm_aroots_le (n : ℕ) (r : ℝ) :
+    {P : ℤ[X] | P.Monic ∧ P.natDegree ≤ n ∧ ∀ z ∈ P.aroots ℂ, ‖z‖ ≤ r}.Finite := by
+  refine (finite_mahlerMeasure_le n (max 1 r ^ n).toNNReal).subset ?_
+  rintro P ⟨hmon, hdeg, hroots⟩
+  rw [aroots_def, algebraMap_int_eq] at hroots
+  refine ⟨hdeg, ?_⟩
+  rw [Real.coe_toNNReal _ (by positivity), mahlerMeasure_eq_leadingCoeff_mul_prod_roots,
+    (hmon.map _).leadingCoeff, norm_one, one_mul]
+  -- Each root contributes a factor `max 1 ‖z‖ ≤ max 1 r`, and there are at most `n` roots.
+  calc ((P.map (Int.castRingHom ℂ)).roots.map fun z ↦ max 1 ‖z‖).prod
+      ≤ ((P.map (Int.castRingHom ℂ)).roots.map fun _ ↦ max 1 r).prod :=
+        Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ by positivity)
+          fun z hz ↦ max_le_max_left 1 (hroots z hz)
+    _ = max 1 r ^ Multiset.card (P.map (Int.castRingHom ℂ)).roots := by
+        rw [Multiset.map_const', Multiset.prod_replicate]
+    _ ≤ max 1 r ^ n :=
+        pow_le_pow_right₀ (le_max_left 1 r) ((card_roots' _).trans (natDegree_map_le.trans hdeg))
+
+/-- **Finiteness of Weil polynomials.** There are only finitely many monic integer polynomials of
+degree at most `n` all of whose complex roots have absolute value `r`. -/
+theorem finite_monic_norm_aroots_eq (n : ℕ) (r : ℝ) :
+    {P : ℤ[X] | P.Monic ∧ P.natDegree ≤ n ∧ ∀ z ∈ P.aroots ℂ, ‖z‖ = r}.Finite :=
+  (finite_monic_norm_aroots_le n r).subset fun _ ⟨hmon, hdeg, hroots⟩ ↦
+    ⟨hmon, hdeg, fun z hz ↦ (hroots z hz).le⟩
+
+end Polynomial

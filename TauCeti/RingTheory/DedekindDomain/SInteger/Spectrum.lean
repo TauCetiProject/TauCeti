@@ -210,10 +210,14 @@ lemma valuation_integerPrimeOverOfNotMem {v : HeightOneSpectrum R} (hv : v ∉ S
   -- the extended ideal *is* the prime above, so Mathlib's `ramificationIdx'_map_self_eq_one` gives
   -- the index directly
   have hone : (integerPrimeOverOfNotMem K S hv).asIdeal.ramificationIdx R = 1 := by
-    rw [← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal _ v.ne_bot,
-      integerPrimeOverOfNotMem_asIdeal]
-    exact Ideal.ramificationIdx'_map_self_eq_one (integer_map_asIdeal_ne_top K S hv)
-      (Ideal.map_ne_bot_of_ne_bot v.ne_bot)
+    have hmap : v.asIdeal.map (algebraMap R (S.integer K)) ≠ ⊥ :=
+      Ideal.map_ne_bot_of_ne_bot v.ne_bot
+    rw [Ideal.IsDedekindDomain.ramificationIdx_eq_normalizedFactors_count v.asIdeal _ hmap,
+      ← integerPrimeOverOfNotMem_asIdeal K S hv,
+      UniqueFactorizationMonoid.normalizedFactors_irreducible
+        (Ideal.prime_of_isPrime (integerPrimeOverOfNotMem K S hv).ne_bot
+          (integerPrimeOverOfNotMem K S hv).isPrime).irreducible]
+    simp
   rwa [hone, pow_one, Algebra.algebraMap_self, RingHom.id_apply, eq_comm] at h
 
 /-- The correspondence preserves valuations, phrased through the equivalence. Not a `simp` lemma:

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Bounded
+public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Group.Real
+import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -28,8 +30,12 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   map over a compact set is uniformly continuous there, in the fibre direction.
 * `IsCompact.exists_forall_norm_le_of_eventually_eq_zero`: a function continuous on `K × X`, with
   `K` compact, vanishing outside `K × L` for a compact `L ⊆ X`, is bounded on `K × X`.
+* `IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn`: a real function continuous and
+  positive on a compact set `K` satisfies `w ≤ Λ` and `1 ≤ Λ w` on `K`, for some `Λ ≥ 0`.
 * `TauCeti.exists_nonneg_forall_notMem_norm_lt`: in a compact space covered by open sets `U` and
   `V`, the coordinates of the points of `U` outside `V` are bounded.
+* `TauCeti.exists_isCompact_subset_mapsTo_affine`: small affine variations of a compact interval
+  path fit in one compact subset of its open spatial domain.
 * `TauCeti.eventually_principal_closedBall_prod_cocompact_iff`: a statement holds eventually
   along `𝓟 (closedBall 0 s) ×ˢ cocompact E` exactly when it holds on a region `‖p‖ ≤ s`,
   `‖z‖ ≥ R`.
@@ -37,6 +43,7 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   one point of `S` have norms tending to infinity has images of `S` in no fixed compact set.
 * `TauCeti.tendsto_comap_fst_cocompact_of_eq_zero`: a map on `ℝ × X` vanishing for `|s| > R`
   tends to zero as `|s| → ∞`, uniformly in the second coordinate.
+* `TauCeti.tendsto_abs_cocompact_atTop`: `|x|` tends to infinity along `cocompact ℝ`.
 -/
 
 public section
@@ -98,7 +105,57 @@ theorem IsCompact.exists_forall_norm_le_of_eventually_eq_zero {K : Set P} (hK : 
   · rw [show Y (t, x) = 0 from hsY (hLs hx), norm_zero]
     exact le_max_right _ _
 
+/-- A real function `w` that is continuous and positive on a compact set `K` is bounded above and
+away from zero there: there is `Λ ≥ 0` with `w ≤ Λ` and `1 ≤ Λ w` on `K`. -/
+theorem IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn {K : Set X} (hK : IsCompact K)
+    {w : X → ℝ} (hwc : ContinuousOn w K) (hwK : ∀ z ∈ K, 0 < w z) :
+    ∃ Λ, 0 ≤ Λ ∧ ∀ z ∈ K, w z ≤ Λ ∧ 1 ≤ Λ * w z := by
+  obtain ⟨Λ, hΛ⟩ := hK.exists_bound_of_continuousOn (hwc.add (hwc.inv₀ fun z hz ↦ (hwK z hz).ne'))
+  refine ⟨max Λ 0, le_max_right _ _, fun z hz ↦ ?_⟩
+  have hw := hwK z hz
+  have h : w z + (w z)⁻¹ ≤ max Λ 0 :=
+    (Real.le_norm_self _).trans ((hΛ z hz).trans (le_max_left Λ 0))
+  refine ⟨by linarith [inv_pos.2 hw], ?_⟩
+  rw [← inv_mul_cancel₀ hw.ne']
+  exact mul_le_mul_of_nonneg_right (by linarith) hw.le
+
 namespace TauCeti
+
+/-- An affine variation of a continuous path, for sufficiently small parameters, takes
+values in a compact subset of the open set containing the original path. -/
+theorem exists_isCompact_subset_mapsTo_affine {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b : ℝ} {U : Set E}
+    (hU : IsOpen U) (u η : ℝ → E) (hu : ContinuousOn u (Icc a b))
+    (hη : ContinuousOn η (Icc a b)) (huU : MapsTo u (Icc a b) U) :
+    ∃ K : Set E, IsCompact K ∧ K ⊆ U ∧ ∃ δ : ℝ, 0 < δ ∧ δ ≤ 1 ∧
+      ∀ ε : ℝ, |ε| < δ → MapsTo (fun s ↦ u s + ε • η s) (Icc a b) K := by
+  have hcompact := isCompact_Icc.image_of_continuousOn hu
+  obtain ⟨r, hr, hmargin⟩ := hcompact.exists_cthickening_subset_open hU
+    (image_subset_iff.mpr huU)
+  obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn hη
+  let C := max D 0
+  have hC : 0 ≤ C := le_max_right _ _
+  have hCp : 0 < C + 1 := by linarith only [hC]
+  let δ := min 1 (r / (C + 1))
+  have hδ : 0 < δ := lt_min zero_lt_one (div_pos hr hCp)
+  have hδr : δ * (C + 1) ≤ r := (le_div_iff₀ hCp).mp (min_le_right _ _)
+  let f : ℝ × ℝ → E := fun z ↦ u z.1 + z.2 • η z.1
+  let S := Icc a b ×ˢ Icc (-δ) δ
+  have hfst : MapsTo Prod.fst S (Icc a b) := fun _ hz ↦ hz.1
+  have hf : ContinuousOn f S :=
+    (hu.comp continuousOn_fst hfst).add
+      (continuousOn_snd.smul (hη.comp continuousOn_fst hfst))
+  refine ⟨f '' S, (isCompact_Icc.prod isCompact_Icc).image_of_continuousOn hf, ?_,
+    δ, hδ, min_le_left _ _, ?_⟩
+  · rintro _ ⟨⟨s, ε⟩, ⟨hs, hε⟩, rfl⟩
+    have hηbound : ‖η s‖ ≤ C := (hD s hs).trans (le_max_left _ _)
+    have hnorm : ‖ε • η s‖ ≤ r := by
+      rw [norm_smul, Real.norm_eq_abs]
+      have hmul := mul_le_mul (abs_le.mpr hε) hηbound (norm_nonneg _) hδ.le
+      nlinarith
+    apply hmargin (Metric.mem_cthickening_of_dist_le _ (u s) _ _ (mem_image_of_mem u hs) ?_)
+    simpa only [dist_eq_norm, add_sub_cancel_left, f] using hnorm
+  · exact fun ε hε s hs ↦ ⟨(s, ε), ⟨hs, abs_le.mp hε.le⟩, rfl⟩
 
 /-- In a compact space covered by open sets `U` and `V`, the points of `U` outside `V` have
 bounded coordinates in any homeomorphism `eU : U ≃ₜ H` with a seminormed group. -/
@@ -149,5 +206,9 @@ theorem tendsto_comap_fst_cocompact_of_eq_zero {X W : Type*} [Zero W] [Topologic
       fun s hs ↦ by rwa [Real.norm_eq_abs] at hs)
   filter_upwards [hev] with z hz
   exact (hR z hz).symm
+
+/-- The absolute value tends to infinity along the cocompact filter of `ℝ`. -/
+theorem tendsto_abs_cocompact_atTop : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop :=
+  tendsto_norm_cocompact_atTop.congr Real.norm_eq_abs
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
 public import TauCeti.AlgebraicGeometry.GroupScheme.MultiplicativeGroup
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+public import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 
 /-!
 # The Lang map of a commutative group scheme over a finite field
@@ -38,8 +39,11 @@ For the multiplicative group `𝔾_m` over `k`, whose points with values in `T` 
 `(q − 1)`-th power, and the kernel of the Lang map has as points the units `u` with
 `u ^ (q - 1) = 1`.
 
-For smooth connected `G` of finite type, Lang's theorem says moreover that `L` is surjective and
-a finite étale torsor under the finite group `G(k)`; that is not proved here.
+Two points of `G` with the same image under `L` differ by a unique point of its kernel: the square
+`ker L × G ⟶ G`, `(x, g) ↦ x · g`, over `L`, `L` is cartesian, so `G ×_{L, G, L} G ≅ ker L × G`
+and `L` is a pseudo-torsor under its kernel. It is a torsor once it is surjective: its
+surjectivity for geometrically connected `G` locally of finite presentation (Lang's theorem) is
+proved in `TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective`.
 
 ## Main definitions
 
@@ -52,6 +56,8 @@ a finite étale torsor under the finite group `G(k)`; that is not proved here.
 
 ## Main results
 
+* `TauCeti.GroupScheme.comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom`: on a point
+  `z : T ⟶ G`, the endomorphism `F ≫ ψ − id` is `(F_T ≫ z ≫ ψ) / z`.
 * `TauCeti.GroupScheme.comp_langMap_hom_hom_hom`: on a point `x : T ⟶ G`, the Lang map is
   `(F_T ≫ x) / x`.
 * `TauCeti.GroupScheme.langMap_naturality`: homomorphisms of commutative group schemes commute with
@@ -60,6 +66,8 @@ a finite étale torsor under the finite group `G(k)`; that is not proved here.
   the Lang map if and only if it is fixed by Frobenius.
 * `TauCeti.GroupScheme.langKernelRationalPointsMulEquiv`: the `k`-rational points of the kernel of
   the Lang map are the `k`-rational points of `G`.
+* `TauCeti.GroupScheme.isPullback_langMap`: the kernel pair of the Lang map is the product of the
+  kernel with `G`, through `(x, g) ↦ (x · g, g)`.
 * `TauCeti.GroupScheme.frobeniusNorm_comp_langMap` and
   `TauCeti.GroupScheme.langMap_comp_frobeniusNorm`: `N ∘ L = L ∘ N = F ^ n − 1`.
 * `TauCeti.GroupScheme.comp_frobeniusNorm_hom_hom_hom`: on a point `x : T ⟶ G`, the norm is the
@@ -115,11 +123,21 @@ theorem langMap_hom_hom_hom :
 
 variable {G}
 
+/-- **The endomorphism `F ≫ ψ − id` on points.** For an endomorphism `ψ` of `G` and a point
+`z : T ⟶ G` over `k`, the endomorphism `F ≫ ψ − id` of `G` sends `z` to the quotient of
+`F_T ≫ z ≫ ψ` by `z`, where `F_T` is the `q`-power Frobenius of `T`. The Lang map is the case
+`ψ = id` (`TauCeti.GroupScheme.comp_langMap_hom_hom_hom`). -/
+theorem comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom (ψ : G ⟶ G)
+    {T : Over (Spec (CommRingCat.of k))} (z : T ⟶ G.X) :
+    z ≫ (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom =
+      (qPowerFrobeniusOver k a ha T ≫ z ≫ ψ.hom.hom.hom) / z := by
+  simp [GrpObj.comp_div, reassoc_of% comp_qPowerFrobeniusOver]
+
 /-- **The Lang map on points.** For a point `x : T ⟶ G` over `k`, the Lang map sends `x` to the
 quotient of `F_T ≫ x` by `x`, where `F_T` is the `q`-power Frobenius of `T`. -/
 theorem comp_langMap_hom_hom_hom {T : Over (Spec (CommRingCat.of k))} (x : T ⟶ G.X) :
     x ≫ (langMap k a ha G).hom.hom.hom = (qPowerFrobeniusOver k a ha T ≫ x) / x := by
-  rw [langMap_hom_hom_hom, GrpObj.comp_div, comp_qPowerFrobeniusOver, Category.comp_id]
+  simpa [langMap_def] using comp_qPowerFrobeniusCommGrpHom_comp_sub_id_hom_hom_hom k a ha (𝟙 G) x
 
 /-- **Naturality of the Lang map.** Every homomorphism `φ : G ⟶ H` of commutative group schemes
 over `k` intertwines the Lang maps of `G` and `H`. For `φ` the `q`-power Frobenius of `G`, this
@@ -166,6 +184,20 @@ instance isCommMonObj_langKernel : IsCommMonObj (langKernel k a ha G).X :=
 theorem isPullback_langKernelι :
     IsPullback (langKernelι k a ha G) (toUnit _) (langMap k a ha G).hom.hom.hom η[G.X] :=
   isPullback_kernel_hom ((CommGrp.forget₂Grp _).map (langMap k a ha G))
+
+/-- **The Lang map is a pseudo-torsor under its kernel.** The square with upper map
+`(x, g) ↦ x · g` from the product of the kernel of the Lang map with `G`, left map the second
+projection, and right and lower maps the Lang map, is cartesian: `G ×_{L, G, L} G ≅ ker L × G`.
+When `G` is locally of finite presentation and geometrically connected, with
+`TauCeti.GroupScheme.surjective_langMap` and `TauCeti.GroupScheme.etale_langMap` the Lang map is
+an étale torsor under its kernel, the constant group `G(k)`
+(`TauCeti.GroupScheme.isIso_sigmaDesc_langKernelLift`), which is finite when `G` is of finite
+type (`TauCeti.GroupScheme.isFinite_langKernel`). -/
+theorem isPullback_langMap :
+    IsPullback ((fst (langKernel k a ha G).X G.X ≫ langKernelι k a ha G) * snd _ G.X)
+      (snd (langKernel k a ha G).X G.X) (langMap k a ha G).hom.hom.hom
+      (langMap k a ha G).hom.hom.hom :=
+  isPullback_mul_of_isPullback_one _ _ (isPullback_langKernelι k a ha G)
 
 variable {G}
 
@@ -315,6 +347,15 @@ theorem langMap_comp_frobeniusNorm (n : ℕ) :
   rw [langMap_eq_asHom, frobeniusNorm, ← End.mul_asHom, geom_sum_mul]
   simp
 
+/-- **Telescoping on the underlying morphisms.** The underlying morphism of the norm followed by
+that of the Lang map is the quotient of the `q ^ n`-power Frobenius of `G` by the identity of `G`,
+for the group law on points. -/
+@[reassoc]
+theorem frobeniusNorm_hom_hom_hom_comp_langMap_hom_hom_hom (n : ℕ) :
+    (frobeniusNorm k a ha G n).hom.hom.hom ≫ (langMap k a ha G).hom.hom.hom =
+      (End.of (qPowerFrobeniusOver k a ha G.X) ^ n).asHom / 𝟙 G.X := by
+  simpa using congrArg (fun f ↦ f.hom.hom.hom) (frobeniusNorm_comp_langMap k a ha G n)
+
 variable {G}
 
 /-- **The norm lands in the kernel of the Lang map.** If a point `x : T ⟶ G` over `k` is fixed by
@@ -324,10 +365,8 @@ theorem exists_comp_langKernelι_eq_comp_frobeniusNorm {T : Over (Spec (CommRing
     (x : T ⟶ G.X) (n : ℕ)
     (hx : (End.of (qPowerFrobeniusOver k a ha T) ^ n).asHom ≫ x = x) :
     ∃ y, y ≫ langKernelι k a ha G = x ≫ (frobeniusNorm k a ha G n).hom.hom.hom := by
-  have h : (frobeniusNorm k a ha G n).hom.hom.hom ≫ (langMap k a ha G).hom.hom.hom =
-      (End.of (qPowerFrobeniusOver k a ha G.X) ^ n).asHom / 𝟙 G.X := by
-    simpa using congrArg (fun f ↦ f.hom.hom.hom) (frobeniusNorm_comp_langMap k a ha G n)
-  rw [exists_comp_langKernelι_iff_comp_langMap, Category.assoc, h, GrpObj.comp_div,
+  rw [exists_comp_langKernelι_iff_comp_langMap, Category.assoc,
+    frobeniusNorm_hom_hom_hom_comp_langMap_hom_hom_hom, GrpObj.comp_div,
     comp_qPowerFrobeniusOver_pow, hx, Category.comp_id, div_self']
 
 end Norm

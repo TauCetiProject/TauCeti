@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ReturnMapPerturbation
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TranslationPerturbation
+import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Analysis.Calculus.FDeriv.Perturbation
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.Dynamics.PeriodicPts.LocalPerturbation

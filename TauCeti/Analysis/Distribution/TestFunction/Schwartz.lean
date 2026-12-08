@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import Mathlib.Analysis.Distribution.TestFunction
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.LocallyConvex.Bounded
 
 /-!
 # Test functions are Schwartz functions
@@ -35,19 +37,29 @@ compared with distributions on open sets.
   continuous linear map, with `TestFunction.coe_toSchwartzMapCLM`; it commutes with directional
   derivatives (`TestFunction.toSchwartzMapCLM_lineDerivOp`), also iterated
   (`TestFunction.toSchwartzMapCLM_iteratedLineDerivOp`), and with postcomposition by continuous
-  linear maps (`TestFunction.toSchwartzMapCLM_postcompCLM`).
+  linear maps (`TestFunction.toSchwartzMapCLM_postcompCLM`); postcomposition with an injective one
+  keeps the support (`TestFunction.tsupport_postcompCLM_toSchwartzMapCLM`), and continuous
+  `ℂ`-linear maps on `ℂ` evaluate on a real test function lifted to `ℂ` by
+  `TestFunction.clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM`.
 * `TestFunction.integral_bilinear_iteratedLineDerivOp_left_eq_neg_one_pow_smul_right`: iterated
   integration by parts `∫ L (∂^{m} u) φ = (-1) ^ k ∫ L u (∂^{m ∘ rev} φ)` for test functions,
   from the Schwartz-space identity.
 * `SchwartzMap.toTestFunction`: a compactly supported Schwartz function as a test function, sent
   back to itself by `TestFunction.toSchwartzMapCLM` (`SchwartzMap.toSchwartzMapCLM_toTestFunction`).
 * `TestFunction.smulSchwartzMap`: the product `ψ • u` of a real test function `ψ` and a Schwartz
-  function `u`, as a test function.
+  function `u`, as a test function. It depends continuously on `u`
+  (`TestFunction.smulSchwartzMapCLM`): by the Leibniz rule, the `i`-th derivative of `ψ • u` is
+  bounded by the first `i` derivatives of `u`, with constants given by the sup norms of the
+  derivatives of `ψ`. So an operator which is continuous on Schwartz space, followed by a cutoff,
+  lands continuously in the test functions on `Ω`.
 * `TestFunction.fourierSchwartzCLM`: the Fourier transform of test functions, as a continuous
   linear map into the Schwartz functions; so `ψ ↦ 𝓕 ψ η` is continuous
   (`TestFunction.continuous_fourier_apply`), and the Fourier transforms of the test functions of a
   compact set decay rapidly, uniformly
   (`TestFunction.exists_forall_one_add_norm_pow_mul_norm_fourier_le`).
+* `TestFunction.exists_forall_norm_iteratedFDeriv_le_of_isVonNBounded`: the derivatives of each
+  order of the members of a von Neumann bounded set of test functions are bounded uniformly, since
+  their supremum norms are Schwartz seminorms.
 
 ## References
 
@@ -116,11 +128,18 @@ theorem coe_toSchwartzMapCLM (f : 𝓓_{K}(E, F)) : ⇑(toSchwartzMapCLM 𝕜 f)
 /-- **Quantitative inclusion of test functions in Schwartz space.** On smooth functions supported
 in `K ⊆ closedBall 0 R`, the Schwartz seminorm of orders `k` and `l` is at most `R ^ k` times the
 sup norm of the `l`-th derivative. -/
-theorem seminorm_toSchwartzMapCLM_le {R : ℝ} (hR : 0 ≤ R) (hKR : ∀ x ∈ K, ‖x‖ ≤ R) (k l : ℕ)
+theorem seminorm_toSchwartzMapCLM_le {R : ℝ} (hKR : ∀ x ∈ K, ‖x‖ ≤ R) (k l : ℕ)
     (f : 𝓓_{K}(E, F)) :
-    SchwartzMap.seminorm 𝕜 k l (toSchwartzMapCLM 𝕜 f) ≤ R ^ k * N[𝕜]_{K, l} f :=
-  -- `toSchwartzMapCLM 𝕜 f` is `HasCompactSupport.toSchwartzMap` applied to `f` by definition.
-  seminorm_toSchwartzMap_le hR hKR k l f
+    SchwartzMap.seminorm 𝕜 k l (toSchwartzMapCLM 𝕜 f) ≤ R ^ k * N[𝕜]_{K, l} f := by
+  by_cases hK : ∃ x, x ∈ K
+  · obtain ⟨x, hx⟩ := hK
+    -- `toSchwartzMapCLM 𝕜 f` is `HasCompactSupport.toSchwartzMap` applied to `f` by definition.
+    exact seminorm_toSchwartzMap_le ((norm_nonneg x).trans (hKR x hx)) hKR k l f
+  · -- If `K` is empty, every `f` vanishes.
+    have hf : f = 0 := by
+      ext x
+      exact f.zero_on_compl fun hx ↦ hK ⟨x, hx⟩
+    simp [hf]
 
 end ContDiffMapSupportedIn
 
@@ -181,6 +200,26 @@ theorem toSchwartzMapCLM_postcompCLM {G : Type*} [NormedAddCommGroup G] [NormedS
   ext x
   simp
 
+/-- Postcomposing a test function, read as a Schwartz function, with an injective continuous
+linear map keeps its topological support. For instance, lifting a real test function to `ℂ`
+through `Complex.ofRealCLM` does. -/
+theorem tsupport_postcompCLM_toSchwartzMapCLM {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {L : F →L[ℝ] G} (hL : Function.Injective L) (φ : 𝓓(Ω, F)) :
+    tsupport ((toSchwartzMapCLM ℝ φ).postcompCLM L) = tsupport φ := by
+  have hcoe : ⇑((toSchwartzMapCLM ℝ φ).postcompCLM L) = L ∘ φ := by
+    ext x
+    simp
+  rw [hcoe]
+  exact tsupport_comp_eq (fun {_} ↦ map_eq_zero_iff L hL) φ
+
+/-- A continuous `ℂ`-linear map `k` on `ℂ`, applied to the lift `(ψ x : ℂ)` of a real test
+function `ψ` read as a Schwartz function, gives `ψ x` times its value at `1`. -/
+theorem clm_apply_postcompCLM_ofRealCLM_toSchwartzMapCLM {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] (k : ℂ →L[ℂ] G) (ψ : 𝓓(Ω, ℝ)) (x : E) :
+    k ((toSchwartzMapCLM ℝ ψ).postcompCLM Complex.ofRealCLM x) = ψ x • k 1 := by
+  rw [SchwartzMap.postcompCLM_apply, toSchwartzMapCLM_apply, Complex.ofRealCLM_apply,
+    ← Complex.coe_smul, ← map_smul, smul_eq_mul, mul_one]
+
 open MeasureTheory in
 /-- **Iterated integration by parts for test functions.** For a continuous bilinear map `L`,
 `∫ L (∂^{m} u) φ = (-1) ^ k ∫ L u (∂^{m ∘ rev} φ)`: the `k` derivatives move to `φ` in reverse
@@ -207,6 +246,49 @@ def smulSchwartzMap (ψ : 𝓓(Ω, ℝ)) (u : 𝓢(E, F)) : 𝓓(Ω, F) where
 theorem smulSchwartzMap_apply (ψ : 𝓓(Ω, ℝ)) (u : 𝓢(E, F)) (x : E) :
     ψ.smulSchwartzMap u x = ψ x • u x :=
   (rfl)
+
+/-- The product `ψ • u` of a test function `ψ` and a Schwartz function `u`, as a smooth function
+supported in the compact set `tsupport ψ`, depending continuously on `u`. -/
+private def smulSchwartzMapSupportedInCLM (ψ : 𝓓(Ω, ℝ)) :
+    𝓢(E, F) →L[ℝ] 𝓓_{⟨tsupport ψ, ψ.hasCompactSupport⟩}(E, F) :=
+  letI P : 𝓢(E, F) →ₗ[ℝ] 𝓓_{⟨tsupport ψ, ψ.hasCompactSupport⟩}(E, F) :=
+    { toFun u := ContDiffMapSupportedIn.of_support_subset (ψ.contDiff.smul (u.smooth ⊤))
+        ((Function.support_smul_subset_left _ _).trans (subset_tsupport _))
+      map_add' u v := ContDiffMapSupportedIn.ext fun x ↦ smul_add (ψ x) (u x) (v x)
+      map_smul' c u := ContDiffMapSupportedIn.ext fun x ↦ smul_comm (ψ x) c (u x) }
+  { toLinearMap := P
+    cont := by
+      -- Leibniz: the `i`-th derivative is controlled by the first `i` derivatives of `u`, with
+      -- constants given by bounds for the derivatives of `ψ`.
+      choose M hM using fun j : ℕ ↦
+        (ψ.contDiff.continuous_iteratedFDeriv (m := j) (mod_cast le_top)).norm
+          |>.bddAbove_range_of_hasCompactSupport (ψ.hasCompactSupport.iteratedFDeriv j).norm
+      refine WithSeminorms.continuous_of_isBounded (schwartz_withSeminorms ℝ E F)
+        (ContDiffMapSupportedIn.withSeminorms ..) _ (.of_real fun i ↦ ?_)
+      refine ⟨{0} ×ˢ Finset.range (i + 1), ∑ j ∈ Finset.range (i + 1), (i.choose j : ℝ) * |M j|,
+        fun u ↦ ((P u).seminorm_le_iff ℝ (mul_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity)
+          (apply_nonneg _ _)) i).2 fun _ x _ ↦ ?_⟩
+      refine TauCeti.norm_iteratedFDeriv_smul_le_of_forall_le ψ.contDiff (u.smooth ⊤) x
+        (mod_cast le_top) (fun j _ ↦ (hM j ⟨x, rfl⟩).trans (le_abs_self _)) fun j hj ↦ ?_
+      exact (SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ u j x).trans
+        (Seminorm.le_finset_sup_apply (p := schwartzSeminormFamily ℝ E F) (i := (0, j))
+          (Finset.mem_product.2 ⟨Finset.mem_singleton_self 0, Finset.mem_range.2 (by omega)⟩)) }
+
+/-- **Cutting off Schwartz functions.** The product `ψ • u` of a real test function `ψ` on `Ω`
+and a Schwartz function `u` (`TestFunction.smulSchwartzMap`), as a continuous linear map from
+Schwartz functions to test functions on `Ω`. -/
+def smulSchwartzMapCLM (ψ : 𝓓(Ω, ℝ)) : 𝓢(E, F) →L[ℝ] 𝓓(Ω, F) :=
+  (ofSupportedInCLM ℝ ψ.tsupport_subset).comp (smulSchwartzMapSupportedInCLM ψ)
+
+@[simp]
+theorem smulSchwartzMapCLM_apply (ψ : 𝓓(Ω, ℝ)) (u : 𝓢(E, F)) (x : E) :
+    smulSchwartzMapCLM ψ u x = ψ x • u x :=
+  (rfl)
+
+/-- The continuous linear map `smulSchwartzMapCLM ψ` is `TestFunction.smulSchwartzMap ψ`. -/
+theorem smulSchwartzMapCLM_eq_smulSchwartzMap (ψ : 𝓓(Ω, ℝ)) (u : 𝓢(E, F)) :
+    smulSchwartzMapCLM ψ u = ψ.smulSchwartzMap u :=
+  TestFunction.ext fun x ↦ by simp
 
 end TestFunction
 
@@ -281,5 +363,29 @@ theorem exists_forall_one_add_norm_pow_mul_norm_fourier_le {Q : Set 𝓓(Ω, F)}
     _ ≤ C := (Real.le_norm_self _).trans (hC ψ hψ)
 
 end Fourier
+
+variable {Ω : Opens E}
+
+/-- **The derivatives of a bounded set of test functions are uniformly bounded.** For a von
+Neumann bounded set `Q` of test functions on `Ω` (for instance a compact one) and an order `k`,
+there is `M ≥ 0` with `‖D^j φ x‖ ≤ M` for every `φ ∈ Q`, every `j ≤ k` and every point `x`: the
+supremum norms of the derivatives are continuous seminorms of the test functions, through the
+inclusion into the Schwartz space. -/
+theorem exists_forall_norm_iteratedFDeriv_le_of_isVonNBounded {Q : Set 𝓓(Ω, F)}
+    (hQ : Bornology.IsVonNBounded ℝ Q) (k : ℕ) :
+    ∃ M, 0 ≤ M ∧ ∀ φ ∈ Q, ∀ j ≤ k, ∀ x, ‖iteratedFDeriv ℝ j φ x‖ ≤ M := by
+  let σ : 𝓓(Ω, F) →L[ℝ] SchwartzMap E F := toSchwartzMapCLM ℝ
+  let r : Seminorm ℝ (SchwartzMap E F) := ∑ j ∈ Finset.range (k + 1), SchwartzMap.seminorm ℝ 0 j
+  have hr : Continuous r := Seminorm.continuous_finsetSum fun j _ ↦
+    (schwartz_withSeminorms ℝ E F).continuous_seminorm (0, j)
+  obtain ⟨M, hM⟩ := hQ.bddAbove_image_seminorm (p := r.comp σ.toLinearMap) (hr.comp σ.continuous)
+  refine ⟨max M 0, le_max_right _ _, fun φ hφ j hj x ↦ ?_⟩
+  calc ‖iteratedFDeriv ℝ j φ x‖ = ‖iteratedFDeriv ℝ j (σ φ) x‖ := by
+        rw [show (σ φ : E → F) = φ from coe_toSchwartzMapCLM φ]
+    _ ≤ SchwartzMap.seminorm ℝ 0 j (σ φ) := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ _ _ _
+    _ ≤ r (σ φ) := by
+        simp only [r, FunLike.coe_sum, Finset.sum_apply]
+        exact Finset.single_le_sum (fun i _ ↦ apply_nonneg _ _) (Finset.mem_range.2 (by omega))
+    _ ≤ max M 0 := (hM ⟨φ, hφ, rfl⟩).trans (le_max_left _ _)
 
 end TestFunction

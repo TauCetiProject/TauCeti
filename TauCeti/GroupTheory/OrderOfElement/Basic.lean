@@ -33,6 +33,10 @@ does nothing. In a group of order `N`, every `d`-th power is killed by the
 An element squaring to `1` only sees the parity of its exponent, so identities between products
 of powers of such elements reduce to congruences modulo `2` between the exponents.
 
+An element `x` of odd order `2 * r + 1` is the square of `x ^ (r + 1)`, so an element that is not a
+square has even order. In the unit group of a finite field this turns a quadratic nonresidue into
+an element of even multiplicative order.
+
 If conjugation by `s` raises an element `t` of finite order to a power `q`, then `q` is
 prime to the order of `t`, since conjugation preserves orders, and so `s` normalizes the cyclic
 subgroup `⟨t⟩`. This is the finite shadow of a relation `s t s⁻¹ = t ^ q`, such as the one between
@@ -54,19 +58,30 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   group into a commutative monoid to `Nat.card G` yields the trivial homomorphism.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
+* `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
+* `Nat.Coprime.dvd_orderOf_pow`, and its additive counterpart: a divisor of the order still
+  divides the order of a power with coprime exponent.
 * `IsOfFinOrder.dvd_orderOf_pow_iff`, and its additive counterpart: divisibility of the order of
   a power as non-divisibility of its exponent by a prime power at each prime of `f`.
 * `IsConj.orderOf_eq`, and its additive counterpart: conjugate elements of a monoid have the same
   order.
+* `Commute.eq_of_mul_eq_mul_of_coprime`: in a commuting factorisation `x = a * u` with
+  `a ^ m = 1`, `u ^ n = 1` and `m` prime to `n`, the factor `a` is determined by `x`, since it is
+  the power `x ^ k` for `k ≡ 1 [MOD m]`, `k ≡ 0 [MOD n]`.
 * `IsCoprime.orderOf_zpow`, and its additive counterpart: an integer exponent coprime to the order
   of `x` preserves it.
 * `QuotientGroup.orderOf_mk_dvd_iff_pow_mem`, and its additive counterpart: the order of the
   image of `g` in a quotient `G ⧸ K` divides `n` exactly when `g ^ n ∈ K`.
 * `Subgroup.mem_of_pow_mem_of_coprime_index`, and its additive counterpart: a normal subgroup
   contains `g` as soon as it contains a power of `g` with exponent coprime to its index.
+* `TauCeti.bijective_pow_of_prime_natCard`: in a group of prime order `p`, the powers
+  `j ↦ g ^ j.val` (`j : Fin p`) of any non-identity element `g` enumerate the group.
 * `TauCeti.mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd`: for a prime `p` whose square does not
   divide the order of the group, a normal subgroup of order divisible by `p` contains every
   element whose `p`-th power is `1`.
+* `Subgroup.eq_top_of_natCard_dvd_lcm_orderOf`, `AddSubgroup.eq_top_of_natCard_dvd_lcm_addOrderOf`:
+  in a finite group, a subgroup is the whole group when the `lcm` of the orders of some of its
+  elements is divisible by the order of the group.
 * `Subgroup.liftClass`, `AddSubgroup.liftClass`: the power `g ^ d` of `g` lying in a normal
   subgroup `K`, where `d` is the order of `g` in `G ⧸ K`; it is the least positive such power when
   `d` is positive, and `1` when the image of `g` has infinite order.
@@ -74,17 +89,27 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   cardinality `q`, the cast of `q - 1` is `-1`, a companion of Mathlib's `Nat.cast_card_eq_zero`.
 * `TauCeti.pow_pow_totient_eq_self`: `x ^ q ^ φ(n) = x` whenever `x ^ n = 1` and `q` is prime to
   `n`.
+* `TauCeti.exists_le_forall_pow_prime_pow_eq_self_of_coprime`: in a finite group, some power
+  `p ^ N`, with `N` as large as we like, fixes every element of order prime to `p`.
 * `TauCeti.pow_pow_div_gcd_eq_one`: `(x ^ d) ^ (n / gcd(n, d)) = 1` whenever `x ^ n = 1`, and its
   additive counterpart.
 * `TauCeti.eq_one_of_pow_ordCompl_eq_one`, `TauCeti.eq_of_pow_ordCompl_eq`: an element `x` with
   `x ^ n = 1` is determined by its powers `x ^ ordCompl[ℓ] n` at the primes `ℓ ∣ n`.
+* `TauCeti.isSquare_of_odd_orderOf`, `TauCeti.even_orderOf_of_not_isSquare`, and their additive
+  counterparts: an element of odd order is a square, so a non-square has even order.
 * `TauCeti.exists_forall_pow_ne_of_not_isOfFinOrder`, and its additive counterpart: an element `H`
   of infinite order has `H ^ k ≠ a` for all large `k`.
+* `TauCeti.zpow_injOn_Ico_orderOf`, and its additive counterpart: integer exponents in
+  `[0, orderOf x)` give distinct powers of `x`, the integer-exponent form of Mathlib's
+  `pow_injOn_Iio_orderOf`.
 * `TauCeti.mul_pow_eq_of_sq_eq_one`: in a commutative monoid, exponents of elements squaring to
   `1` only matter modulo `2`.
 * `TauCeti.coprime_orderOf_of_mul_mul_inv_eq_pow`,
   `TauCeti.mem_normalizer_zpowers_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` with `t` of
   finite order, then `q` is prime to the order of `t` and `s` normalizes `⟨t⟩`.
+* `TauCeti.lcm_erase_orderOf_eq_of_prod_eq_one`, `TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`:
+  if a finite family in a commutative monoid has product `1`, then leaving out one member does
+  not change the `lcm` of the orders.
 -/
 
 public section
@@ -125,6 +150,25 @@ theorem orderOf_eq_of_isRegular {M : Type*} [Monoid M] {a x y : M}
 
 end SemiconjBy
 
+/-- If the order of `x` divides a power of a prime `p`, and `x ^ (p ^ k) ≠ 1`, then
+`p ^ (k + 1)` divides the order of `x`. -/
+theorem Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one {M : Type*} [Monoid M] {p n k : ℕ}
+    (hp : p.Prime) {x : M} (horder : orderOf x ∣ p ^ n) (hne : x ^ (p ^ k) ≠ 1) :
+    p ^ (k + 1) ∣ orderOf x := by
+  obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow hp).mp horder
+  rw [ne_eq, ← orderOf_dvd_iff_pow_eq_one, hj, Nat.pow_dvd_pow_iff_le_right hp.one_lt] at hne
+  rw [hj]
+  exact pow_dvd_pow p (by omega)
+
+/-- A divisor of the order of `g` still divides the order of `g ^ k` if it is coprime to `k`. -/
+@[to_additive /-- A divisor of the additive order of `g` still divides the order of `k • g` if
+it is coprime to `k`. -/]
+theorem Nat.Coprime.dvd_orderOf_pow {G : Type*} [Monoid G] {g : G} {f k : ℕ}
+    (hk : f.Coprime k) (hf : f ∣ orderOf g) : f ∣ orderOf (g ^ k) := by
+  have h : orderOf g ∣ k * orderOf (g ^ k) :=
+    orderOf_dvd_of_pow_eq_one (by rw [pow_mul, pow_orderOf_eq_one])
+  exact hk.dvd_of_dvd_mul_left (hf.trans h)
+
 namespace IsOfFinOrder
 
 variable {G : Type*} [Monoid G]
@@ -162,6 +206,19 @@ theorem IsConj.orderOf_eq {G : Type*} [Monoid G] {a b : G} (h : IsConj a b) :
   orderOf_eq_orderOf_iff.2 fun n ↦ by
     rw [← isConj_one_right, ← isConj_one_right (a := b ^ n)]
     exact ⟨fun h' ↦ h'.trans (h.pow n), fun h' ↦ h'.trans (h.pow n).symm⟩
+
+/-- **Commuting factorisations with coprime exponents are unique.** If `a * u = b * v`, where
+`a` commutes with `u` and `b` with `v`, both `a` and `b` are killed by the `m`-th power map, both
+`u` and `v` by the `n`-th, and `m` is prime to `n`, then `a = b`. For `k ≡ 1 [MOD m]` and
+`k ≡ 0 [MOD n]`, both `a` and `b` are the `k`-th power of the common product. -/
+theorem Commute.eq_of_mul_eq_mul_of_coprime {M : Type*} [Monoid M] {a u b v : M} {m n : ℕ}
+    (hau : Commute a u) (hbv : Commute b v) (hmn : m.Coprime n) (ha : a ^ m = 1)
+    (hb : b ^ m = 1) (hu : u ^ n = 1) (hv : v ^ n = 1) (h : a * u = b * v) : a = b := by
+  obtain ⟨k, hk1, hk0⟩ := Nat.chineseRemainder hmn 1 0
+  have key {x y : M} (hxy : Commute x y) (hx : x ^ m = 1) (hy : y ^ n = 1) : (x * y) ^ k = x := by
+    rw [hxy.mul_pow, pow_eq_pow_of_modEq hk1 hx, pow_eq_pow_of_modEq hk0 hy, pow_one, pow_zero,
+      mul_one]
+  rw [← key hau ha hu, h, key hbv hb hv]
 
 /-- An integer exponent coprime to the order of `x` preserves it. This is Mathlib's
 `Nat.Coprime.orderOf_pow` for integer exponents. -/
@@ -201,6 +258,25 @@ theorem Subgroup.mem_of_pow_mem_of_coprime_index {G : Type*} [Group G] {K : Subg
     Nat.eq_one_of_dvd_coprimes hn (K.index_eq_card ▸ _root_.orderOf_dvd_natCard _)
       ((QuotientGroup.orderOf_mk_dvd_iff_pow_mem K g n).mpr hg)
   exact (QuotientGroup.eq_one_iff g).mp (orderOf_eq_one_iff.mp horder)
+
+/-- An element of a subgroup whose underlying element is conjugate to `g` has the order of `g`. -/
+@[to_additive /-- An element of an additive subgroup whose underlying element is additively
+conjugate to `g` has the additive order of `g`. -/]
+theorem Subgroup.orderOf_eq_of_coe_eq_conj {G : Type*} [Group G] {K : Subgroup G} {s : K}
+    {x g : G} (hs : (s : G) = x * g * x⁻¹) : orderOf s = orderOf g := by
+  rw [← Subgroup.orderOf_coe, hs]
+  exact ((SemiconjBy.conj_mk x g).orderOf_eq x).symm
+
+/-- In a finite group, a subgroup that contains elements `g j` (`j ∈ s`) whose orders have an
+`lcm` divisible by the order of the group is the whole group. -/
+@[to_additive /-- In a finite additive group, an additive subgroup that contains elements `g j`
+(`j ∈ s`) whose additive orders have an `lcm` divisible by the order of the group is the whole
+group. -/]
+theorem Subgroup.eq_top_of_natCard_dvd_lcm_orderOf {G ι : Type*} [Group G] [Finite G]
+    (H : Subgroup G) {s : Finset ι} {g : ι → G} (hg : ∀ j ∈ s, g j ∈ H)
+    (hG : Nat.card G ∣ s.lcm fun j => orderOf (g j)) : H = ⊤ :=
+  H.eq_top_of_card_eq (Nat.dvd_antisymm H.card_subgroup_dvd_card
+    (hG.trans (Finset.lcm_dvd fun j hj => H.orderOf_dvd_natCard (hg j hj))))
 
 namespace Subgroup
 
@@ -256,6 +332,25 @@ theorem pow_pow_totient_eq_self {M : Type*} [Monoid M] {q n : ℕ} (hq : q.Copri
     (hx : x ^ n = 1) : x ^ q ^ n.totient = x := by
   rw [pow_eq_pow_mod _ hx, Nat.ModEq.pow_totient hq, ← pow_eq_pow_mod _ hx, pow_one]
 
+/-- In a finite group, for every `n` there is `N ≥ n` such that `g ^ (p ^ N) = g` for every
+`g` of order coprime to the prime `p`. -/
+theorem exists_le_forall_pow_prime_pow_eq_self_of_coprime {G : Type*} [Group G] [Finite G]
+    {p : ℕ} (hp : p.Prime) (n : ℕ) :
+    ∃ N, n ≤ N ∧ ∀ g : G, (orderOf g).Coprime p → g ^ p ^ N = g := by
+  set m := ordCompl[p] (Nat.card G)
+  have hm0 : 0 < m := Nat.ordCompl_pos p Nat.card_pos.ne'
+  refine ⟨m.totient * n, Nat.le_mul_of_pos_left n (Nat.totient_pos.2 hm0), fun g hg ↦ ?_⟩
+  have hdvd : orderOf g ∣ m :=
+    (Nat.Coprime.dvd_of_dvd_mul_left
+      (hg.pow_right _)
+      (by rw [Nat.ordProj_mul_ordCompl_eq_self]; exact orderOf_dvd_natCard _))
+  -- Euler's theorem for the exponent `m` of the `p`-regular elements, iterated `n` times.
+  have h1 : g ^ p ^ m.totient = g := pow_pow_totient_eq_self
+    (Nat.coprime_ordCompl hp Nat.card_pos.ne') (orderOf_dvd_iff_pow_eq_one.1 hdvd)
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Nat.mul_succ, pow_add, pow_mul, ih, h1]
+
 /-- If `x ^ n = 1` in a monoid, then every power `x ^ d` is killed by the `(n / gcd(n, d))`-th
 power map: `(x ^ d) ^ (n / gcd(n, d)) = 1`. In a group of order `N` this applies with `n = N`
 (Mathlib's `pow_card_eq_one'`). -/
@@ -304,6 +399,23 @@ theorem mul_pow_eq_of_sq_eq_one {G : Type*} [CommMonoid G] {S u v w z : G}
   simp only [mul_pow, pow_add]
   ac_rfl
 
+/-- **An element of odd order is a square.** If `x ^ (2 * r + 1) = 1`, then
+`x = (x ^ (r + 1)) ^ 2`. -/
+@[to_additive /-- An element of odd additive order is even: if `(2 * r + 1) • x = 0`, then
+`x = (r + 1) • x + (r + 1) • x`. -/]
+theorem isSquare_of_odd_orderOf {M : Type*} [Monoid M] {x : M} (hx : Odd (orderOf x)) :
+    IsSquare x := by
+  obtain ⟨m, hm⟩ := exists_pow_eq_pow_two_mul (pow_orderOf_eq_one x) hx 1
+  rw [pow_one, pow_mul', sq] at hm
+  exact ⟨x ^ m, hm⟩
+
+/-- **A non-square has even order.** The order is `0`, which is even, when the element has
+infinite order. -/
+@[to_additive /-- An element that is not even has even additive order. -/]
+theorem even_orderOf_of_not_isSquare {M : Type*} [Monoid M] {x : M} (hx : ¬IsSquare x) :
+    Even (orderOf x) :=
+  Nat.not_odd_iff_even.1 fun h ↦ hx (isSquare_of_odd_orderOf h)
+
 /-- An element of infinite order has `H ^ k ≠ a` for all large `k`: the equation `H ^ k = a` holds
 for at most one `k`. -/
 @[to_additive]
@@ -313,6 +425,17 @@ theorem exists_forall_pow_ne_of_not_isOfFinOrder {G : Type*} [LeftCancelMonoid G
   exact Filter.eventually_atTop.1 (Nat.cofinite_eq_atTop ▸
     (injective_pow_iff_not_isOfFinOrder.2 hH).tendsto_cofinite.eventually
       (Filter.eventually_cofinite_ne a))
+
+/-- Integer exponents in `[0, orderOf x)` give distinct powers of `x`. This is Mathlib's
+`pow_injOn_Iio_orderOf` for integer exponents. -/
+@[to_additive /-- Integer coefficients in `[0, addOrderOf x)` give distinct multiples of `x`.
+This is Mathlib's `nsmul_injOn_Iio_addOrderOf` for integer coefficients. -/]
+theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
+    (Set.Ico 0 (orderOf x : ℤ)).InjOn (x ^ ·) := by
+  intro s hs t ht heq
+  rw [Set.mem_Ico] at hs ht
+  exact (sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (zpow_eq_zpow_iff_modEq.mp heq).dvd
+    (by rw [abs_lt]; omega))).symm
 
 /-- For a prime `p`, if `p ^ 2` does not divide the order of a group, then a normal subgroup
 whose order is divisible by `p` contains every element whose `p`-th power is `1`. -/
@@ -358,5 +481,42 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
     rw [hx', ← conj_zpow, inv_inv, hinv, zpow_mul, zpow_natCast]
 
 end Conj
+
+/-- In a group of prime order `p`, the powers `g ^ j` for `j : Fin p` of any non-identity element
+`g` enumerate the group. -/
+theorem bijective_pow_of_prime_natCard {G : Type*} [Group G] {p : ℕ}
+    (hp : p.Prime) (hcard : Nat.card G = p) {g : G} (hg : g ≠ 1) :
+    Function.Bijective (fun j : Fin p ↦ g ^ j.val) := by
+  have : Finite G := Nat.finite_of_card_ne_zero (hcard ▸ hp.ne_zero)
+  let : Fintype G := Fintype.ofFinite G
+  have hord : orderOf g = p :=
+    (hp.eq_one_or_self_of_dvd _ (hcard ▸ orderOf_dvd_natCard g)).resolve_left
+      (fun h ↦ hg (orderOf_eq_one_iff.mp h))
+  refine (Fintype.bijective_iff_injective_and_card _).mpr
+    ⟨fun a b hab ↦ Fin.ext (pow_injOn_Iio_orderOf (hord ▸ a.isLt) (hord ▸ b.isLt) hab), ?_⟩
+  rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, hcard]
+
+open Finset in
+/-- If a finite family in a commutative monoid has product `1`, then the `lcm` of the orders of
+all but one of its members is the `lcm` of all the orders. -/
+@[to_additive /-- If a finite family in an additive commutative monoid sums to `0`, then the `lcm`
+of the additive orders of all but one of its members is the `lcm` of all the additive orders. -/]
+theorem lcm_erase_orderOf_eq_of_prod_eq_one {G ι : Type*} [CommMonoid G] [DecidableEq ι]
+    {s : Finset ι} {x : ι → G} (hx : ∏ j ∈ s, x j = 1) (k : ι) :
+    (s.erase k).lcm (fun j => orderOf (x j)) = s.lcm fun j => orderOf (x j) := by
+  by_cases hks : k ∈ s
+  swap
+  · rw [erase_eq_of_notMem hks]
+  set L := (s.erase k).lcm fun j => orderOf (x j)
+  have hL : ∀ j ∈ s.erase k, x j ^ L = 1 := fun j hj =>
+    orderOf_dvd_iff_pow_eq_one.1 (dvd_lcm hj)
+  have hk : x k ^ L = 1 := by
+    rw [← mul_prod_erase _ _ hks] at hx
+    have := congrArg (· ^ L) hx
+    simpa only [mul_pow, ← prod_pow, prod_eq_one hL, mul_one, one_pow] using this
+  refine Nat.dvd_antisymm (lcm_mono (erase_subset k s)) (Finset.lcm_dvd fun j hj => ?_)
+  by_cases hjk : j = k
+  · exact hjk ▸ orderOf_dvd_of_pow_eq_one hk
+  · exact dvd_lcm (mem_erase.2 ⟨hjk, hj⟩)
 
 end TauCeti

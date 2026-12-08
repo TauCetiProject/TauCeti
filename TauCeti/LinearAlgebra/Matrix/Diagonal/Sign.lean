@@ -1,0 +1,129 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.Rank
+
+/-!
+# Signature bounds and reindexing for diagonal sign matrices
+
+For a sign vector `s : n → ℤˣ`, the diagonal matrix `Matrix.diagonal (fun i ↦ (s i : 𝕜))`
+represents an indefinite hermitian form of signature `(card (s ⁻¹' {1}), card (s ⁻¹' {-1}))`.
+Over any star-ordered field `𝕜`, the rank of an isotropic matrix `X` (`Xᴴ * diag(s) * X = 0`) is
+bounded above by the multiplicity of each sign `ε : ℤˣ`. Conversely, whenever each sign occurs at
+least `Fintype.card p` times in `s`, `diag(s)` reindexes to the block-diagonal form
+`diag(1_p, -1_p) ⊕ diag(s₀)`.
+
+## Main results
+
+* `TauCeti.rank_le_card_preimage_of_isotropic`: over a star-ordered field, the rank of a matrix
+  isotropic for `diag(s)` is at most `Fintype.card (s ⁻¹' {ε})` for either sign `ε : ℤˣ`.
+* `TauCeti.card_le_card_preimage_of_leftInv_of_isotropic`: a left-invertible `n × p` isotropic
+  matrix forces `Fintype.card p ≤ Fintype.card (s ⁻¹' {ε})` for both signs `ε : ℤˣ`.
+* `TauCeti.exists_equiv_comp_eq_sumElim_one_neg_one`: if each sign occurs at least
+  `Fintype.card p` times in `s : n → ℤˣ`, then `n` reindexes along `(p ⊕ p) ⊕ Fin m ≃ n` so that
+  `s ∘ e` is `1` on the first copy of `p`, `-1` on the second copy, and some `s₀` on `Fin m`.
+* `TauCeti.exists_submatrix_diagonal_eq_fromBlocks`: under the same multiplicity bound over any
+  ring `R`, `diag(s)` reindexes to `fromBlocks (fromBlocks 1 0 0 (-1)) 0 0 (diagonal s₀)`.
+
+## Provenance
+
+Adapted from `New.rank_le_card_preimage_of_isotropic` and `New.exists_equiv_hyperbolicSigns` in
+`src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+noncomputable section
+
+open Matrix Fintype
+
+namespace TauCeti
+
+open scoped Classical in
+/-- Over a star-ordered field `𝕜`, if a matrix `X` is isotropic for the diagonal sign matrix
+`diag(s)`, then its rank is at most the number of coordinates with sign `ε`, for either sign
+`ε : ℤˣ`. -/
+theorem rank_le_card_preimage_of_isotropic {𝕜 : Type*} [Field 𝕜] [PartialOrder 𝕜] [StarRing 𝕜]
+    [StarOrderedRing 𝕜] {n p : Type*} [Fintype n] [DecidableEq n] [Finite p] {s : n → ℤˣ}
+    {X : Matrix n p 𝕜} (hiso : Xᴴ * diagonal (fun i ↦ (s i : 𝕜)) * X = 0) (ε : ℤˣ) :
+    X.rank ≤ card (s ⁻¹' {ε}) := by
+  have := Fintype.ofFinite p
+  let d : n → 𝕜 := fun i ↦ (s i : 𝕜) + (ε : 𝕜)
+  have hd : diagonal d = diagonal (fun i ↦ (s i : 𝕜)) + (ε : 𝕜) • (1 : Matrix n n 𝕜) := by
+    ext i j
+    by_cases h : i = j <;> simp [d, h]
+  have hgram : Xᴴ * X = ((ε : 𝕜) • Xᴴ) * diagonal d * X := by
+    rw [hd]
+    rcases Int.units_eq_one_or ε with rfl | rfl <;>
+      simp [Matrix.mul_add, Matrix.add_mul, hiso]
+  have hsupp (i : n) (hi : d i ≠ 0) : i ∈ s ⁻¹' {ε} := by
+    rw [Set.mem_preimage, Set.mem_singleton_iff]
+    by_contra hne
+    exact hi (by simp [d, Int.units_ne_iff_eq_neg.mp hne])
+  calc X.rank
+      = (Xᴴ * X).rank := (Matrix.rank_conjTranspose_mul_self X).symm
+    _ = (((ε : 𝕜) • Xᴴ) * diagonal d * X).rank := by rw [hgram]
+    _ ≤ (diagonal d).rank := (Matrix.rank_mul_le_left _ _).trans (Matrix.rank_mul_le_right _ _)
+    _ = card {i : n // d i ≠ 0} := Matrix.rank_diagonal d
+    _ ≤ card (s ⁻¹' {ε}) := card_subtype_mono _ _ hsupp
+
+open scoped Classical in
+/-- Over a star-ordered field `𝕜`, if a left-invertible `n × p` matrix `X` is isotropic for
+`diag(s)`, then each sign `ε : ℤˣ` occurs at least `Fintype.card p` times in `s`. -/
+theorem card_le_card_preimage_of_leftInv_of_isotropic {𝕜 : Type*} [Field 𝕜] [PartialOrder 𝕜]
+    [StarRing 𝕜] [StarOrderedRing 𝕜] {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
+    [DecidableEq p] {s : n → ℤˣ} {X : Matrix n p 𝕜} (hX : ∃ L : Matrix p n 𝕜, L * X = 1)
+    (hiso : Xᴴ * diagonal (fun i ↦ (s i : 𝕜)) * X = 0) (ε : ℤˣ) :
+    card p ≤ card (s ⁻¹' {ε}) := by
+  obtain ⟨L, hL⟩ := hX
+  have hrank : card p ≤ X.rank := by
+    simpa [hL, Matrix.rank_one] using L.rank_mul_le_right X
+  exact hrank.trans (rank_le_card_preimage_of_isotropic hiso ε)
+
+open scoped Classical in
+/-- If each sign `ε : ℤˣ` occurs at least `Fintype.card p` times in `s : n → ℤˣ`, then `n` can be
+reindexed by `(p ⊕ p) ⊕ Fin m` so that `s` takes the value `1` on the first copy of `p`, `-1` on
+the second copy, and some sign function `s₀` on `Fin m`. -/
+theorem exists_equiv_comp_eq_sumElim_one_neg_one {n p : Type*} [Fintype n] [Fintype p]
+    {s : n → ℤˣ} (hcard : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
+    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n),
+      s ∘ e = Sum.elim (Sum.elim (fun _ ↦ 1) (fun _ ↦ -1)) s₀ := by
+  obtain ⟨f⟩ : Nonempty (p ↪ s ⁻¹' {1}) := Function.Embedding.nonempty_of_card_le (hcard 1)
+  obtain ⟨f'⟩ : Nonempty (p ↪ s ⁻¹' {-1}) := Function.Embedding.nonempty_of_card_le (hcard (-1))
+  have hf (i : p) : s (f i) = 1 ∧ s (f' i) = -1 := ⟨(f i).prop, (f' i).prop⟩
+  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f i) (fun i ↦ f' i)
+  have hφ : φ.Injective :=
+    (Subtype.val_injective.comp f.injective).sumElim (Subtype.val_injective.comp f'.injective)
+      fun i j heq ↦ by simpa [hf] using congrArg s heq
+  let e : (p ⊕ p) ⊕ Fin (card {a : n // a ∉ Set.range φ}) ≃ n :=
+    ((Equiv.ofInjective φ hφ).sumCongr (equivFin {a : n // a ∉ Set.range φ}).symm).trans
+      (Equiv.sumCompl (· ∈ Set.range φ))
+  refine ⟨_, fun i ↦ s (e (.inr i)), e, funext fun x ↦ ?_⟩
+  rcases x with (i | i) | i <;> simp [e, φ, hf]
+
+open scoped Classical in
+/-- If each sign `ε : ℤˣ` occurs at least `Fintype.card p` times in `s : n → ℤˣ`, then the
+diagonal sign matrix `diag(s)` reindexes to the block-diagonal form `diag(1_p, -1_p) ⊕ diag(s₀)`. -/
+theorem exists_submatrix_diagonal_eq_fromBlocks {R : Type*} [Ring R] {n p : Type*} [Fintype n]
+    [Fintype p] [DecidableEq n] [DecidableEq p] {s : n → ℤˣ}
+    (hcard : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
+    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n),
+      (diagonal (fun i ↦ (s i : R))).submatrix e e =
+        fromBlocks (fromBlocks 1 0 0 (-1)) 0 0 (diagonal (fun i ↦ (s₀ i : R))) := by
+  obtain ⟨m, s₀, e, hs⟩ := exists_equiv_comp_eq_sumElim_one_neg_one hcard
+  refine ⟨m, s₀, e, ?_⟩
+  rw [← Matrix.diagonal_one (n := p), Matrix.diagonal_neg, Matrix.fromBlocks_diagonal,
+    Matrix.fromBlocks_diagonal]
+  ext x y
+  by_cases hxy : x = y
+  · subst hxy
+    have hx := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : R)) (congrFun hs x)
+    rcases x with (i | i) | i <;> simpa using hx
+  · simp [hxy, e.injective.eq_iff]
+
+end TauCeti

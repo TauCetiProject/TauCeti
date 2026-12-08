@@ -45,6 +45,7 @@ variable {B₀ : Type*} [Bicategory B₀] [Strict B₀] {C : Type*} [Bicategory 
 /-- For a commutative square whose top and bottom edges are identities, the square isomorphism
 `F t ≫ F u ≅ F u ≫ F b` is the composite of the unit comparisons of the top and bottom edges with
 the unitors. -/
+@[to_app]
 lemma isoMapOfCommSq_hom_whiskerLeft_mapId' {X Y : B₀} {t : X ⟶ X} {u : X ⟶ Y} {b : Y ⟶ Y}
     (sq : CommSq t u u b) (ht : t = 𝟙 X) (hb : b = 𝟙 Y) :
     (F.isoMapOfCommSq sq).hom ≫ F.map u ◁ (F.mapId' b hb).hom =
@@ -90,6 +91,7 @@ lemma isoMapOfCommSq_hom_whiskerLeft_mapComp' {X₁ Y₁ Z₁ X₂ Y₂ Z₂ : B
 /-- For a commutative square whose left and right edges are identities, the square isomorphism
 `F t ≫ F r ≅ F l ≫ F t` is the composite of the unit comparisons of the left and right edges
 with the unitors. -/
+@[to_app]
 lemma isoMapOfCommSq_hom_whiskerRight_mapId' {X Y : B₀} {t : X ⟶ Y} {l : X ⟶ X} {r : Y ⟶ Y}
     (sq : CommSq t l r t) (hl : l = 𝟙 X) (hr : r = 𝟙 Y) :
     (F.isoMapOfCommSq sq).hom ≫ (F.mapId' l hl).hom ▷ F.map t =

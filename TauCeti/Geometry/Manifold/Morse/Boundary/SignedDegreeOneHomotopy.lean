@@ -248,6 +248,28 @@ theorem signedDegreeOneMap_eq_zero_of_slice_eq_empty
   signedDegreeOneMap_eq_zero_of_finsum_eq_zero hf₁ fun p q hind ↦ by
     rw [hS p q hind, finsum_mem_empty]
 
+/-- **Changing the signs at critical points conjugates the signed degree-one map.** If the signs
+`σ'` are the signs `σ` multiplied by `-1` at the sources in `S₀` and by `-1` at the targets in
+`S₁`, as when the orientations are reversed at these critical points, the signed degree-one map of
+`σ'` is that of `σ` composed on both sides with the involutions `Finsupp.signReversal` negating the
+coefficients on `S₀` and on `S₁`. -/
+theorem signedDegreeOneMap_eq_signReversal_comp (S₀ : Set (criticalPoints 𝓘(ℝ, E) f₀))
+    [DecidablePred (· ∈ S₀)] (S₁ : Set (criticalPoints 𝓘(ℝ, E) f₁)) [DecidablePred (· ∈ S₁)]
+    {σ' : criticalPoints 𝓘(ℝ, E) f₀ → criticalPoints 𝓘(ℝ, E) f₁ → α → ℤ}
+    (h : ∀ p q y, σ' p q y = (if p ∈ S₀ then -1 else 1) * (if q ∈ S₁ then -1 else 1) * σ p q y) :
+    signedDegreeOneMap S σ' hf₁ R =
+      (Finsupp.signReversal R S₁).toLinearMap ∘ₗ signedDegreeOneMap S σ hf₁ R ∘ₗ
+        (Finsupp.signReversal R S₀).toLinearMap :=
+  haveI := hf₁.finite_criticalPoints.to_subtype
+  Finsupp.intMatrixMap_eq_signReversal_comp _ S₀ S₁ fun p q ↦ by
+    by_cases hind : manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1
+    · rw [signedDegreeOneCoeff_of_morseIndex_eq_add_one hind,
+        signedDegreeOneCoeff_of_morseIndex_eq_add_one hind]
+      simp_rw [h]
+      by_cases hp : p ∈ S₀ <;> by_cases hq : q ∈ S₁ <;> simp [hp, hq, finsum_neg_distrib]
+    · rw [signedDegreeOneCoeff_eq_zero_of_morseIndex_ne_add_one hind,
+        signedDegreeOneCoeff_eq_zero_of_morseIndex_ne_add_one hind, mul_zero]
+
 end Definitions
 
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
@@ -447,8 +469,7 @@ theorem signedDegreeOneMap_signedMorseBoundary_single_apply (p : criticalPoints 
   · refine finsum_mem_congr (by ext; simp) fun x hx ↦ ?_
     obtain ⟨hpp', -⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
     rw [sourceBrokenDegreeOneSign_of_morseIndex_eq_add_one hpp', dite_eq_left hpp']
-  · rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpp', signedTrajectoryCount_def]
-    exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hpp']
+  · exact signedMorseBoundaryCoeff_eq_finsum_mem hpp'
 
 include h₁ in
 /-- **`∂₁ ∘ K` counts trajectories broken at the target with signs.** When the slices out of `p` to
@@ -484,8 +505,7 @@ theorem signedMorseBoundary_signedDegreeOneMap_single_apply (p : criticalPoints 
   · refine finsum_mem_congr (by ext; simp) fun x hx ↦ ?_
     obtain ⟨-, hq'q, -⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx
     rw [targetBrokenDegreeOneSign_of_morseIndex_eq_add_one hq'q, dite_eq_left hq'q]
-  · rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hq'q, signedTrajectoryCount_def]
-    exact finsum_mem_congr rfl fun _ _ ↦ by rw [dite_eq_left hq'q]
+  · exact signedMorseBoundaryCoeff_eq_finsum_mem hq'q
 
 include h₀ h₁ in
 /-- **The degree-one identity holds exactly when the broken trajectories account for it.** When

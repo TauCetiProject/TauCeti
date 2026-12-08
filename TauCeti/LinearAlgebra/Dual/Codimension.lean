@@ -37,6 +37,8 @@ exactly when `f` has index zero (`LinearMap.isLeast_finrank_ker_iff_index_eq_zer
   most the number of functionals, with equality exactly for linearly independent families.
 * `Module.Dual.natCast_finrank_quotient_iInf_ker_le_mk`: the cardinal form of this bound for an
   arbitrary family.
+* `Module.Dual.finrank_add_ncard_setOf_forall_eq_zero_le`: if finitely many functionals have
+  trivial common kernel, at most `card ι - dim W` of them vanish on a subspace `W`.
 * `Submodule.exists_linearIndependent_iInf_ker_eq` and `Submodule.isLeast_card_iInf_ker_eq`: a
   subspace of finite codimension `n` is the common kernel of `n` linearly independent
   functionals, and of no fewer.
@@ -101,6 +103,29 @@ theorem natCast_finrank_quotient_iInf_ker_le_mk (L : ι → Dual K V) :
     rw [Cardinal.mk_fintype]
     exact_mod_cast finrank_quotient_iInf_ker_le_card L
   · exact (Cardinal.natCast_lt_aleph0).le.trans (Cardinal.aleph0_le_mk ι)
+
+/-- If finitely many functionals `L k` are the coordinates of an injective map `V → K^ι`, then at
+most `card ι - dim W` of them vanish on a subspace `W`: the others are the coordinates of an
+injective map on `W`. -/
+theorem finrank_add_ncard_setOf_forall_eq_zero_le [Fintype ι] {L : ι → Dual K V}
+    (hL : Function.Injective (LinearMap.pi L)) (W : Submodule K V) :
+    finrank K W + {k | ∀ v ∈ W, L k v = 0}.ncard ≤ Fintype.card ι := by
+  classical
+  set S : Set ι := {k | ∀ v ∈ W, L k v = 0}
+  -- The functionals outside `S` restrict to an injective map on `W`.
+  set B : W →ₗ[K] ↥Sᶜ → K := (LinearMap.pi fun k : ↥Sᶜ ↦ L k) ∘ₗ W.subtype
+  have hB : Function.Injective B := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    rintro ⟨v, hv⟩ h0
+    refine Subtype.ext (hL (funext fun k ↦ ?_))
+    by_cases hk : k ∈ S
+    · exact (hk v hv).trans (map_zero (L k)).symm
+    · exact (congrFun h0 ⟨k, hk⟩).trans (map_zero (L k)).symm
+  have hle := LinearMap.finrank_le_finrank_of_injective hB
+  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_eq_nat_card, Nat.card_coe_set_eq] at hle
+  have hsum := Set.ncard_add_ncard_compl S
+  rw [Nat.card_eq_fintype_card] at hsum
+  omega
 
 end Module.Dual
 

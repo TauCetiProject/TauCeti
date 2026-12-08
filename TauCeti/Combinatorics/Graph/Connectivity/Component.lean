@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.Graph.Delete
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Order.Minimal
+public import TauCeti.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.OfSimpleGraph
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Trace
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 import Mathlib.Basic.Finite.Sum
 import Mathlib.SetTheory.Cardinal.Finite
@@ -37,6 +38,10 @@ elementary order API, follow Peter Nelson and Jun Kwon's Mathlib proposal
   `G.toSimpleGraph`.
 * `Graph.componentCount G` counts the components via `Nat.card`, so it is `0` if there are
   infinitely many; it is exact whenever there are finitely many components.
+* `Graph.restrictComponentColoringEquiv` identifies colourings of the components of a spanning
+  edge restriction with vertex colourings that are constant on the retained edges.
+* `Graph.natCard_colorings_eq_pow_componentCount` counts these vertex colourings when the
+  spanning edge restriction has finitely many components.
 * `Graph.ConnectedComponent.mapOfLE` maps native components along a subgraph inclusion.
 
 Component membership is described by the walk-based `Graph.Reachable`, which agrees with
@@ -356,6 +361,29 @@ theorem mem_vertexSet_connectedComponentOf_self {x : α} (hx : x ∈ V(G)) :
     x ∈ V((G.connectedComponentOf x hx).val) :=
   (mem_vertexSet_connectedComponentOf_iff hx).mpr (Reachable.refl hx)
 
+/-- An isolated actual vertex induces a connected component. Any loops at the vertex remain in
+the induced component. -/
+theorem _root_.SimpleGraph.IsIsolated.isConnectedComponentOf_induce_singleton
+    {x : V(G)} (hx : G.toSimpleGraph.IsIsolated x) :
+    (G.induce {(x : α)}).IsConnectedComponentOf G := by
+  have hV : V((G.connectedComponentOf x x.property).val) = {(x : α)} := by
+    ext y
+    rw [mem_vertexSet_connectedComponentOf_iff x.property, Set.mem_singleton_iff]
+    constructor
+    · intro hxy
+      by_contra hne
+      have hne' : x ≠ (⟨y, hxy.right_mem⟩ : V(G)) := by
+        intro h
+        exact hne (congrArg Subtype.val h).symm
+      exact (SimpleGraph.not_reachable_of_neighborSet_left_eq_empty hne'
+        hx.neighborSet_eq_empty) (toSimpleGraph_reachable_iff.mpr hxy)
+    · rintro rfl
+      exact Reachable.refl x.property
+  rw [← hV]
+  simpa only [connectedComponentOf, ConnectedComponent.coe_ofSimple,
+    connectedComponentSubgraph, vertexSet_induce] using
+    (G.connectedComponentOf x x.property).property
+
 /-- Two vertices have the same connected component exactly when they are reachable from each
 other. -/
 @[simp]
@@ -371,6 +399,53 @@ theorem connectedComponentOf_eq_connectedComponentOf_iff {x y : α} (hx : x ∈ 
 theorem ConnectedComponent.eq_connectedComponentOf {C : G.ConnectedComponent} {x : α}
     (hx : x ∈ V(C.val)) : C = G.connectedComponentOf x (C.property.le.vertexSet_mono hx) :=
   eq_of_mem_of_mem hx (mem_vertexSet_connectedComponentOf_self _)
+
+/-- The component of an actual vertex is the ambient graph induced on the vertices reachable
+from it. -/
+theorem connectedComponentOf_eq_induce_reachable {x : α} (hx : x ∈ V(G)) :
+    (G.connectedComponentOf x hx).val = G.induce {y | G.Reachable x y} := by
+  have hC : V((G.connectedComponentOf x hx).val) = {y | G.Reachable x y} := by
+    ext y
+    simpa only [Set.mem_ofPred_eq] using
+      (mem_vertexSet_connectedComponentOf_iff (y := y) hx)
+  calc
+    (G.connectedComponentOf x hx).val = G.induce V((G.connectedComponentOf x hx).val) :=
+      (G.connectedComponentOf x hx).property.isInducedSubgraph.eq_induce_vertexSet
+    _ = G.induce {y | G.Reachable x y} := congrArg (fun S ↦ G.induce S) hC
+
+/-! ### Isolated vertices -/
+
+/-- The connected component of an actual vertex isolated in the underlying simple graph is the
+graph induced on that vertex. In particular, the component retains every loop at the vertex. -/
+@[simp]
+theorem connectedComponentOf_eq_induce_singleton_of_isIsolated {x : α} (hx : x ∈ V(G))
+    (hxi : G.toSimpleGraph.IsIsolated ⟨x, hx⟩) :
+    (G.connectedComponentOf x hx).val = G.induce {x} := by
+  rw [connectedComponentOf_eq_induce_reachable hx]
+  simp_rw [reachable_iff_eq_of_isIsolated hx hxi, Set.ofPred_eq_eq_singleton']
+
+/-- For an actual vertex, the induced singleton is a connected component exactly when the vertex
+is isolated in the underlying simple graph. Loops are retained by the induced subgraph and ignored
+by the isolation predicate. -/
+@[simp]
+theorem isConnectedComponentOf_induce_singleton_iff_isIsolated {x : α} (hx : x ∈ V(G)) :
+    (G.induce {x}).IsConnectedComponentOf G ↔
+      G.toSimpleGraph.IsIsolated ⟨x, hx⟩ := by
+  constructor
+  · intro hC
+    apply SimpleGraph.IsIsolated.of_neighborSet_eq_empty
+    rw [Set.eq_empty_iff_forall_notMem]
+    intro y hy
+    rw [SimpleGraph.mem_neighborSet] at hy
+    have hy' : (y : α) ∈ V(G.induce {x}) :=
+      hC.isClosedSubgraph.mem_vertexSet_of_reachable
+        (by simp only [vertexSet_induce, Set.mem_singleton_iff])
+        (toSimpleGraph_reachable_iff.mp hy.reachable)
+    exact hy.ne' (Subtype.ext
+      (by simpa only [vertexSet_induce, Set.mem_singleton_iff] using hy'))
+  · intro hxi
+    rw [← connectedComponentOf_eq_induce_singleton_of_isIsolated hx hxi]
+    exact (G.connectedComponentOf x hx).property
 
 /-- A subgraph is a connected component exactly when it is induced on a component of the
 underlying simple graph. -/
@@ -477,6 +552,65 @@ theorem componentCount_eq_natCard_toSimpleGraph :
   rw [componentCount_def]
   exact Nat.card_congr G.connectedComponentEquiv
 
+/-- A colouring constant on the retained edges gives equal colours at adjacent vertices
+of the underlying simple graph of the spanning restriction. -/
+theorem eq_of_restrict_toSimpleGraph_adj (G : Graph α β) {A : Set E(G)} {C : Type*}
+    {σ : V(G) → C} (hσ : ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y)
+    {x y : V(G)} (hxy : (G.restrict (Subtype.val '' A)).toSimpleGraph.Adj x y) :
+    σ x = σ y := by
+  obtain ⟨e, he⟩ := hxy.2
+  rw [restrict_isLink] at he
+  obtain ⟨⟨f, hf, rfl⟩, hlink⟩ := he
+  exact hσ f hf x y hlink
+
+/-- Assigning colours to the components of a spanning edge restriction is equivalent to
+colouring all vertices so that each retained edge is monochromatic. The forward map
+gives each vertex the colour of its connected component. -/
+def restrictComponentColoringEquiv (G : Graph α β) (A : Set E(G)) (C : Type*) :
+    ((G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) ≃
+      { σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y } :=
+  (SimpleGraph.ConnectedComponent.funEquiv _ C).trans <| Equiv.subtypeEquivRight fun σ ↦
+    ⟨fun h e he x y hxy ↦ by
+      by_cases hne : x = y
+      · rw [hne]
+      · have hlink : (G.restrict (Subtype.val '' A)).IsLink e x y := by
+          rw [restrict_isLink]
+          exact ⟨⟨e, he, rfl⟩, hxy⟩
+        exact h (hlink.toSimpleGraph_adj fun heq ↦ hne (Subtype.ext heq)),
+     fun h _ _ hxy ↦ G.eq_of_restrict_toSimpleGraph_adj h hxy⟩
+
+/-- The colouring induced by a component colouring evaluates at the vertex's component. -/
+@[simp]
+theorem restrictComponentColoringEquiv_apply (G : Graph α β) (A : Set E(G)) {C : Type*}
+    (c : (G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) (x : V(G)) :
+    (G.restrictComponentColoringEquiv A C c).val x =
+      c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) := by
+  -- `Equiv.trans` and `Equiv.subtypeEquivRight` unfold to `funEquiv` on the underlying values.
+  exact SimpleGraph.ConnectedComponent.funEquiv_apply_coe _ c x
+
+/-- The inverse component colouring takes the original vertex colour at its component. -/
+@[simp]
+theorem restrictComponentColoringEquiv_symm_apply_connectedComponentMk
+    (G : Graph α β) (A : Set E(G)) {C : Type*}
+    (σ : {σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y})
+    (x : V(G)) :
+    (G.restrictComponentColoringEquiv A C).symm σ
+      ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) = σ.val x := by
+  -- `Equiv.trans` and `Equiv.subtypeEquivRight` unfold to `funEquiv` on the underlying values.
+  exact SimpleGraph.ConnectedComponent.funEquiv_symm_apply_mk _ _ x
+
+/-- If a spanning edge restriction has finitely many components, the number of vertex
+colourings that are monochromatic on its retained edges is the number of colours raised to
+the component count, with both cardinalities taken using `Nat.card`. -/
+theorem natCard_colorings_eq_pow_componentCount (G : Graph α β) (A : Set E(G)) (C : Type*)
+    [Finite (G.restrict (Subtype.val '' A)).ConnectedComponent] :
+    Nat.card {σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y} =
+      Nat.card C ^ (G.restrict (Subtype.val '' A)).componentCount := by
+  have : Finite (G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent :=
+    Finite.of_equiv _ (G.restrict (Subtype.val '' A)).connectedComponentEquiv
+  rw [← Nat.card_congr (G.restrictComponentColoringEquiv A C), Nat.card_fun,
+    componentCount_eq_natCard_toSimpleGraph]
+
 /-- The component count of a simple graph regarded as a multigraph is its usual number of
 connected components. -/
 theorem componentCount_ofSimpleGraph (H : SimpleGraph α) :
@@ -564,6 +698,24 @@ theorem ConnectedComponent.mapOfLE_eq_iff (hHG : H ≤ G) {C : H.ConnectedCompon
     obtain ⟨x, hx⟩ := C.property.nonempty
     exact ConnectedComponent.eq_of_mem_of_mem (C.mem_vertexSet_mapOfLE hHG hx) (h hx)
 
+/-- A component containing a vertex of a subgraph lies in the range of the component map along
+the subgraph inclusion. -/
+theorem ConnectedComponent.exists_mapOfLE_eq_of_mem (hHG : H ≤ G)
+    {C : G.ConnectedComponent} {x : α} (hxC : x ∈ V(C.val)) (hxH : x ∈ V(H)) :
+    ∃ D, ConnectedComponent.mapOfLE hHG D = C := by
+  refine ⟨H.connectedComponentOf x hxH, ?_⟩
+  rw [ConnectedComponent.mapOfLE_connectedComponentOf]
+  exact ConnectedComponent.eq_of_mem_of_mem
+    (mem_vertexSet_connectedComponentOf_self (hHG.vertexSet_mono hxH)) hxC
+
+/-- Mapping components along a spanning-subgraph inclusion is surjective. -/
+theorem ConnectedComponent.mapOfLE_surjective (hHG : H ≤s G) :
+    Function.Surjective (ConnectedComponent.mapOfLE hHG.le) := by
+  intro C
+  obtain ⟨x, hxC⟩ := C.property.nonempty
+  exact C.exists_mapOfLE_eq_of_mem hHG.le hxC
+    (hHG.vertexSet_eq.symm ▸ C.property.le.vertexSet_mono hxC)
+
 /-- If deleting a finite set of vertices leaves finitely many connected components, then the
 original graph also has finitely many connected components. -/
 theorem finite_connectedComponent_of_finite_deleteVerts (S : Set α) [Finite S]
@@ -584,11 +736,8 @@ theorem finite_connectedComponent_of_finite_deleteVerts (S : Set α) [Finite S]
     exact ConnectedComponent.eq_of_mem_of_mem
       (mem_vertexSet_connectedComponentOf_self hxG) hxC
   · have hx : x ∈ V(G.deleteVerts S) := by simp [hxG, hxS]
-    refine ⟨Sum.inr ((G.deleteVerts S).connectedComponentOf x hx), ?_⟩
-    simp only [f]
-    rw [ConnectedComponent.mapOfLE_connectedComponentOf]
-    exact ConnectedComponent.eq_of_mem_of_mem
-      (mem_vertexSet_connectedComponentOf_self hxG) hxC
+    obtain ⟨D, hD⟩ := C.exists_mapOfLE_eq_of_mem deleteVerts_le hxC hx
+    exact ⟨Sum.inr D, hD⟩
 
 /-! ### Basic examples -/
 

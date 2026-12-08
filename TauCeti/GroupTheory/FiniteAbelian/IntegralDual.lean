@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.Basis.Submodule
 import Mathlib.Data.DFinsupp.FiniteInfinite
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # The integral basis of the dual of a finitely generated abelian group
@@ -21,7 +22,7 @@ its values `f c₁, …, f c_n` at suitable elements `c₁, …, c_n` of `H`.
 
 Torsion elements of `H` contribute nothing: a homomorphism into a torsion-free group is determined
 by its values on the free part of a splitting `H ≃ ℤⁿ × T` with `T` finite
-(`AddMonoidHom.apply_eq_apply_symm_fst`,
+(`AddMonoidHom.apply_symm_zero_eq_zero`, `AddMonoidHom.apply_eq_apply_symm_fst`,
 `AddMonoidHom.apply_eq_sum_zsmul_of_addEquiv`). The basis vectors are the coordinate functionals
 of the free part of `H`, read through the structure theorem
 `AddCommGroup.equiv_free_prod_directSum_zmod`.
@@ -37,20 +38,22 @@ open Module Submodule
 
 namespace AddMonoidHom
 
+/-- If `e : H ≃+ F × T` splits `H` into a factor `F` and a finite group `T`, then a homomorphism
+`f` from `H` into an abelian group without torsion kills the `T`-factor. -/
+theorem apply_symm_zero_eq_zero {H F T G : Type*} [AddCommGroup H] [AddCommGroup F]
+    [AddCommGroup T] [Finite T] [AddCommGroup G] [HasUniqueDiv G] (e : H ≃+ F × T) (f : H →+ G)
+    (t : T) : f (e.symm (0, t)) = 0 :=
+  (f.isOfFinAddOrder ((e.symm.toAddMonoidHom.comp (AddMonoidHom.inr _ _)).isOfFinAddOrder
+    (isOfFinAddOrder_of_finite t))).eq_zero'
+
 /-- **A homomorphism into a torsion-free group only sees the free part.** If `e : H ≃+ F × T`
 splits `H` into a factor `F` and a finite group `T`, then a homomorphism `f` from `H` into an
 abelian group without torsion kills the `T`-component: `f x` only depends on the `F`-component of
 `e x`. -/
 theorem apply_eq_apply_symm_fst {H F T G : Type*} [AddCommGroup H] [AddCommGroup F]
     [AddCommGroup T] [Finite T] [AddCommGroup G] [HasUniqueDiv G] (e : H ≃+ F × T) (f : H →+ G)
-    (x : H) : f x = f (e.symm ((e x).1, 0)) := by
-  -- The torsion part of `x` is killed by `f`.
-  have htors : f (e.symm (0, (e x).2)) = 0 :=
-    (f.isOfFinAddOrder ((e.symm.toAddMonoidHom.comp (AddMonoidHom.inr _ _)).isOfFinAddOrder
-      (isOfFinAddOrder_of_finite (e x).2))).eq_zero'
-  have hx : x = e.symm ((e x).1, 0) + e.symm (0, (e x).2) := by
-    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add, AddEquiv.symm_apply_apply]
-  conv_lhs => rw [hx, map_add, htors, add_zero]
+    (x : H) : f x = f (e.symm ((e x).1, 0)) :=
+  f.apply_eq_apply_symm_fst_of_forall e (f.apply_symm_zero_eq_zero e) x
 
 /-- If `e : H ≃+ (Fin n →₀ ℤ) × T` splits `H` into a free part and a finite group `T`, as in the
 structure theorem `AddCommGroup.equiv_free_prod_directSum_zmod`, then a homomorphism `f` from `H`

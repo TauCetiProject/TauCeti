@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Dolbeault
 public import TauCeti.Topology.Sheaves.Cech.DegreeOne
 public import TauCeti.Topology.Sheaves.Cech.Functoriality
 public import TauCeti.Topology.Sheaves.Leray.Colimit
+public import TauCeti.Topology.Sheaves.SupportedCohomology.UnderlyingAbelian
 
 /-!
 # Coordinate discs are acyclic for the holomorphic structure sheaf
@@ -30,12 +31,18 @@ coefficients. It is carried to a coordinate disc by the general fact that the va
 identifies the structure sheaf of `Y` with the pushforward of that of `W`, and Čech cohomology
 transports along homeomorphisms by `TopCat.Hom.epi_cechCohomologyPullback`), and then passed to
 sheaf cohomology by `CategoryTheory.Sheaf.subsingleton_H'_one_of_isZero_cechCohomology_moduleCat`.
+The same argument, with the identity of an open subset of the plane, gives `H¹(W, 𝒪) = 0` for every
+open `W ⊆ ℂ`, both for the underlying abelian sheaf and for the cohomology computed in sheaves of
+complex vector spaces.
 
 ## Main results
 
 * `Homeomorph.subsingleton_H'_one_holomorphicStructureSheafModules_of_homeomorph`: an open `W` of a
   complex manifold biholomorphic to a complex manifold `Y` with Čech `H¹(Y, 𝒪) = 0` has
   `H¹(W, 𝒪) = 0`.
+* `TauCeti.subsingleton_H'_one_holomorphicStructureSheafModules_complex`: `H¹(W, 𝒪) = 0` for every
+  open `W ⊆ ℂ`, and `TauCeti.subsingleton_supportedModuleH_top_one_holomorphicStructureSheafModules`
+  for the same cohomology computed with complex vector space coefficients.
 * `TauCeti.subsingleton_H'_one_holomorphicStructureSheafModules_chart_eball`: `H¹(W, 𝒪) = 0` for a
   coordinate disc `W` of a Riemann surface.
 * `TauCeti.exists_mem_subset_subsingleton_H'_one_holomorphicStructureSheafModules`: such opens form
@@ -144,7 +151,7 @@ private def pushforwardIso : (holomorphicStructureSheafModules J Y).obj ≅
     apply holomorphicStructureSheafModules.ext
     intro x
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-      ModuleCat.hom_ofHom, LinearEquiv.coe_coe, TopCat.Presheaf.pushforward_obj_map,
+      ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap, TopCat.Presheaf.pushforward_obj_map,
       Functor.comp_map, Functor.op_map]
     -- both sides evaluate `g` at the image of `x` under `φ`
     exact (sectionsEquiv_apply hφ hφ' _ _ x).trans <| (map_apply J Y _ g _).trans <|
@@ -170,6 +177,24 @@ theorem _root_.Homeomorph.subsingleton_H'_one_holomorphicStructureSheafModules_o
     (h.of_epi (TopCat.Hom.cechCohomologyPullback (homeoHom φ) 1 (pushforwardIso hφ hφ').hom))
 
 end Homeomorph
+
+/-- **`H¹(W, 𝒪) = 0` on open subsets of the plane.** The sheaf cohomology `H¹(W, 𝒪)` of the
+holomorphic structure sheaf of `ℂ` vanishes on every open `W ⊆ ℂ`. -/
+theorem subsingleton_H'_one_holomorphicStructureSheafModules_complex (W : Opens (TopCat.of ℂ)) :
+    Subsingleton (Sheaf.H' ((sheafCompose _ (forget₂ (ModuleCat.{0} ℂ) AddCommGrpCat.{0})).obj
+      (holomorphicStructureSheafModules 𝓘(ℂ) ℂ)) 1 W) :=
+  (Homeomorph.refl W).subsingleton_H'_one_holomorphicStructureSheafModules_of_homeomorph
+    contMDiff_id contMDiff_id (isZero_cechCohomology_one_holomorphicStructureSheafModules W)
+
+/-- **`H¹(W, 𝒪) = 0` on open subsets of the plane, with module coefficients.** The degree one
+cohomology of the holomorphic structure sheaf of `ℂ` on an open `W ⊆ ℂ`, computed in sheaves of
+complex vector spaces as cohomology with supports in the whole plane, vanishes. -/
+instance subsingleton_supportedModuleH_top_one_holomorphicStructureSheafModules
+    (W : Opens (TopCat.of ℂ)) :
+    Subsingleton ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleH ⊤ W 1) :=
+  have := subsingleton_H'_one_holomorphicStructureSheafModules_complex W
+  ((holomorphicStructureSheafModules 𝓘(ℂ) ℂ).supportedModuleHForgetAddEquiv ⊤ W 1 |>.trans
+    (Sheaf.supportedHEquivOfSubset _ ⊤ (Set.subset_univ _) 1)).subsingleton
 
 section Chart
 
@@ -210,18 +235,17 @@ theorem exists_mem_subset_subsingleton_H'_one_holomorphicStructureSheafModules (
         (holomorphicStructureSheafModules 𝓘(ℂ) X)) 1 W) := by
   let e := chartAt ℂ x
   have hx : x ∈ e.source := mem_chart_source ℂ x
-  have hT : e '' (e.source ∩ N) ∈ 𝓝 (e x) :=
-    e.image_mem_nhds hx (Filter.inter_mem (e.open_source.mem_nhds hx) hN)
+  have hT : e.target ∩ e.symm ⁻¹' N ∈ 𝓝 (e x) :=
+    Filter.inter_mem (e.open_target.mem_nhds (e.map_source hx))
+      ((e.eventually_nhds' (· ∈ N) hx).2 hN)
   obtain ⟨R, hR, hRT⟩ := EMetric.mem_nhds_iff.1 hT
-  have hRe : Metric.eball (e x) R ⊆ e.target :=
-    hRT.trans ((Set.image_mono Set.inter_subset_left).trans e.image_source_eq_target.subset)
+  have hRe : Metric.eball (e x) R ⊆ e.target := hRT.trans Set.inter_subset_left
   refine ⟨⟨e.source ∩ e ⁻¹' Metric.eball (e x) R, e.isOpen_inter_preimage Metric.isOpen_eball⟩,
     ⟨hx, Metric.mem_eball_self hR⟩, ?_,
     subsingleton_H'_one_holomorphicStructureSheafModules_chart_eball
       (IsManifold.chart_mem_maximalAtlas x) hRe⟩
   rintro y ⟨hy, hyR⟩
-  obtain ⟨z, ⟨hz, hzN⟩, hzy⟩ := hRT hyR
-  rwa [← e.injOn hz hy hzy]
+  simpa only [Set.mem_preimage, e.left_inv hy] using (hRT hyR).2
 
 /-- **Finite acyclic covers.** On a compact Riemann surface, every open cover `V` is refined by a
 finite open cover `U` whose members have `H¹(U i, 𝒪) = 0`. Such a cover computes `H¹(X, 𝒪)` by the

@@ -31,8 +31,19 @@ simple functions defined piecewise on a measurable set (`MeasureTheory.SimpleFun
 and how products and stars act on constant simple functions
 (`MeasureTheory.SimpleFunc.const_mul_const`, `MeasureTheory.SimpleFunc.star_const`).
 
+Evaluating a family of strongly measurable functions at the values of a simple function gives a
+jointly strongly measurable function (`MeasureTheory.SimpleFunc.stronglyMeasurable_uncurry_comp`);
+this is how a simple function with values in a space of functions, such as `Lᵖ`, yields a jointly
+measurable function of two variables.
+
 A finite family of simple functions is one simple function into the product,
-`MeasureTheory.SimpleFunc.pi`.
+`MeasureTheory.SimpleFunc.pi`. On a space with measurable singletons, a function vanishing off a
+finite set is a simple function, `MeasureTheory.SimpleFunc.finsetIndicator`.
+
+Over `ℝ` or `ℂ`, a simple function `f` is the image of its scalar norm `‖f‖` under multiplication
+by its direction `f / ‖f‖`, a linear map that does not increase pointwise norms
+(`MeasureTheory.SimpleFunc.exists_linearMap_norm_apply_le`). This reduces bounds for operators on
+vector-valued simple functions to bounds for scalar ones.
 -/
 
 public section
@@ -66,6 +77,23 @@ theorem eq_sum_restrict_const [AddCommMonoid β] (u : SimpleFunc α β) :
     u = ∑ c ∈ u.range, (const α c).restrict (u ⁻¹' {c}) :=
   -- `u.map id` is `u` by definition of `SimpleFunc.map`.
   map_eq_sum_restrict_const u id
+
+/-- Evaluating a family of strongly measurable functions `φ c` at the values `c = u x` of a simple
+function `u` gives a jointly strongly measurable function `(x, y) ↦ φ (u x) y`. No measurable
+structure on the values of `u` is needed: `u` factors through its finite range, with the discrete
+measurable structure. -/
+theorem stronglyMeasurable_uncurry_comp {γ E : Type*} [MeasurableSpace γ] [TopologicalSpace E]
+    (u : SimpleFunc α β) {φ : β → γ → E} (hφ : ∀ c, StronglyMeasurable (φ c)) :
+    StronglyMeasurable (Function.uncurry (φ ∘ u)) := by
+  let : MeasurableSpace u.range := ⊤
+  have : MeasurableSingletonClass u.range := ⟨fun _ ↦ trivial⟩
+  have hu : Measurable fun x ↦ (⟨u x, u.mem_range_self x⟩ : u.range) :=
+    measurable_to_countable' fun c ↦ by
+      convert u.measurableSet_fiber c.val using 1
+      ext x
+      simp [Subtype.ext_iff]
+  exact (stronglyMeasurable_uncurry_of_countable (ι := u.range) fun c ↦ hφ c).comp_measurable
+    (hu.prodMap measurable_id)
 
 /-- If a simple function `u` lies in `Lᵖ` for some `0 < p < ∞`, the constant `c` restricted to the
 fibre `u ⁻¹' {c}` lies in every `L^q`. The codomain only needs a zero of extended norm `0`. -/
@@ -172,5 +200,49 @@ theorem coe_pi {ι : Type*} [Finite ι] {β : ι → Type*} (f : ∀ i, SimpleFu
 theorem pi_apply {ι : Type*} [Finite ι] {β : ι → Type*} (f : ∀ i, SimpleFunc α (β i)) (a : α) :
     pi f a = fun i ↦ f i a :=
   (rfl)
+
+/-- A function vanishing off a finite set `s`, the indicator of `s` of a function `c`, is a simple
+function on a space with measurable singletons. -/
+noncomputable def finsetIndicator [MeasurableSingletonClass α] [Zero β] (s : Finset α) (c : α → β) :
+    SimpleFunc α β where
+  toFun := (s : Set α).indicator c
+  measurableSet_fiber' b := by
+    -- On `s` the fibre is finite; off `s` it is everything or nothing.
+    rw [Set.indicator_preimage]
+    exact (s.finite_toSet.subset Set.inter_subset_right).measurableSet.union
+      ((MeasurableSet.const ((0 : β) = b)).diff s.finite_toSet.measurableSet)
+  finite_range' := ((s.finite_toSet.image c).insert 0).subset <| by
+    rintro _ ⟨x, rfl⟩
+    by_cases hx : x ∈ s
+    · simpa [hx] using Or.inr ⟨x, hx, rfl⟩
+    · simp [hx]
+
+/-- The simple function `finsetIndicator s c` is the indicator of `s` of `c`. -/
+@[simp]
+theorem coe_finsetIndicator [MeasurableSingletonClass α] [Zero β] (s : Finset α) (c : α → β) :
+    ⇑(finsetIndicator s c) = (s : Set α).indicator c :=
+  (rfl)
+
+/-- A simple function `f` is the image of the scalar simple function `‖f‖` under multiplication by
+its direction `f / ‖f‖`, a linear map from scalar simple functions that does not increase pointwise
+norms. -/
+theorem exists_linearMap_norm_apply_le (𝕜 : Type*) {X : Type*} [RCLike 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] (f : SimpleFunc α X) :
+    ∃ Ψ : SimpleFunc α 𝕜 →ₗ[𝕜] SimpleFunc α X, (∀ φ x, ‖Ψ φ x‖ ≤ ‖φ x‖) ∧
+      Ψ (f.map fun v ↦ (‖v‖ : 𝕜)) = f := by
+  let u : SimpleFunc α X := f.map fun v ↦ (‖v‖ : 𝕜)⁻¹ • v
+  refine ⟨{ toFun φ := (φ.pair u).map fun z ↦ z.1 • z.2
+            map_add' φ ψ := by ext x; simp [add_smul]
+            map_smul' a φ := by ext x; simp [smul_smul] }, fun φ x ↦ ?_, ?_⟩
+  · -- The direction `f / ‖f‖` has norm at most one.
+    have hu : ‖u x‖ ≤ 1 := by
+      rcases eq_or_ne (f x) 0 with h | h
+      · simp [u, h]
+      · simp [u, norm_smul, h]
+    simpa [norm_smul] using mul_le_of_le_one_right (norm_nonneg (φ x)) hu
+  · ext x
+    rcases eq_or_ne (f x) 0 with h | h
+    · simp [u, h]
+    · simp [u, smul_inv_smul₀ (RCLike.ofReal_ne_zero (K := 𝕜).2 (norm_ne_zero_iff.2 h))]
 
 end MeasureTheory.SimpleFunc

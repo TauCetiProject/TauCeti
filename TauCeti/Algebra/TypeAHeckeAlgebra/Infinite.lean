@@ -9,8 +9,11 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.Subalgebra.Prefix
+public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # The infinite type-A Hecke algebra and its finite stages
@@ -98,6 +101,10 @@ Markov traces are multiplicative; that they are injective, so embeddings, is
   the stages and span them.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.commute_shift_of_mem_stage`: disjoint blocks commute.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.algebraMap_injective`: the presentation does not collapse.
+* `TauCeti.InfiniteTypeAHeckeAlgebra.wenzlProjection_eq_one_sub_eigenprojection`,
+  `TauCeti.InfiniteTypeAHeckeAlgebra.isIdempotentElem_wenzlProjection` and
+  `TauCeti.InfiniteTypeAHeckeAlgebra.smul_T_eq_smul_one_sub_wenzlProjection_sub`: Wenzl's
+  projection `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T i)`, its idempotence and eigenvalue decomposition.
 
 ## References
 
@@ -331,6 +338,37 @@ theorem stage_le_iff {n : ℕ} {S : Subalgebra R (InfiniteTypeAHeckeAlgebra R q)
 /-- The stages increase with the number of strands. -/
 theorem stage_mono : Monotone (stage R q) :=
   fun _ _ hmn ↦ stage_le_iff.2 fun _ hi ↦ T_mem_stage (by omega)
+
+section RightStage
+
+open MulOpposite
+
+/-- Right multiplication by the preceding stage, expressed as an action of its opposite ring.
+Install this action locally when using the right coset basis or forming an induced module. -/
+noncomputable abbrev rightStageModule (n : ℕ) :
+    Module (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  Module.compHom _ (Subalgebra.inclusion (stage_mono n.le_succ)).toRingHom.op
+
+attribute [local instance] rightStageModule
+
+/-- The right action is multiplication by the included element of the preceding stage. -/
+@[simp]
+theorem rightStageModule_smul (n : ℕ) (b : (stage R q n)ᵐᵒᵖ)
+    (x : stage R q (n + 1)) :
+    b • x = x * Subalgebra.inclusion (stage_mono n.le_succ) (unop b) := (rfl)
+
+/-- Restriction of the right-stage action agrees with the coefficient-ring action. -/
+instance isScalarTower_rightStage (n : ℕ) :
+    IsScalarTower R (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  (AlgHom.op (Subalgebra.inclusion (stage_mono n.le_succ))).isScalarTower_compHom
+
+/-- Left multiplication by the larger stage commutes with the right action of the smaller one. -/
+instance smulCommClass_rightStage (n : ℕ) :
+    SMulCommClass (stage R q (n + 1)) (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  SMul.comp.smulCommClass' (α := stage R q (n + 1)) (β := stage R q (n + 1))
+    (Subalgebra.inclusion (stage_mono n.le_succ)).toRingHom.op
+
+end RightStage
 
 /-- On at most one strand there are no generators, so the stage consists of the scalars. -/
 theorem stage_eq_bot_of_le_one {n : ℕ} (h : n ≤ 1) : stage R q n = ⊥ := by
@@ -684,6 +722,52 @@ instance [Nontrivial R] : Nontrivial (InfiniteTypeAHeckeAlgebra R q) :=
   algebraMap_injective.nontrivial
 
 end Characters
+
+section WenzlProjection
+
+/-- **Comparison of Wenzl's projection with the native eigenprojection.** Let `u = 1 + q ^ 2`
+be a unit, so `q⁻¹ * u = q + q⁻¹`. Wenzl's projection `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T i)` equals
+`1 - P i`, where `P i = (q + q⁻¹)⁻¹ • (T i + q⁻¹)` is the `q`-eigenprojection of `T i`. -/
+theorem wenzlProjection_eq_one_sub_eigenprojection (u : Rˣ) (hu : (u : R) = 1 + (q : R) ^ 2)
+    (i : ℕ) :
+    (↑u⁻¹ : R) • (algebraMap R _ ((q : R) ^ 2) - (q : R) • T q i) =
+      1 - (↑(q⁻¹ * u)⁻¹ : R) • (T q i + algebraMap R _ (↑q⁻¹ : R)) := by
+  have hinv : (↑(q⁻¹ * u)⁻¹ : R) = (q : R) * ↑u⁻¹ := by
+    rw [mul_inv_rev, inv_inv, Units.val_mul, mul_comm]
+  have hu' : (↑u⁻¹ : R) * (1 + (q : R) ^ 2) = 1 := hu ▸ u.inv_mul
+  have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
+  rw [hinv]
+  simp only [Algebra.algebraMap_eq_smul_one, smul_sub, smul_add, smul_smul]
+  match_scalars
+  · linear_combination hu' + (↑u⁻¹ : R) * hq
+  · ring
+
+/-- Wenzl's projection `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T i)` is idempotent whenever `u = 1 + q ^ 2`
+is a unit, directly from the Hecke quadratic relation. -/
+theorem isIdempotentElem_wenzlProjection (u : Rˣ) (hu : (u : R) = 1 + (q : R) ^ 2) (i : ℕ) :
+    IsIdempotentElem ((↑u⁻¹ : R) • (algebraMap R _ ((q : R) ^ 2) - (q : R) • T q i)) := by
+  have hu' : (↑u⁻¹ : R) * (1 + (q : R) ^ 2) = 1 := hu ▸ u.inv_mul
+  have hq : (q : R) * ↑q⁻¹ = 1 := q.mul_inv
+  simp only [IsIdempotentElem, Algebra.algebraMap_eq_smul_one, sub_mul, mul_sub, smul_mul_assoc,
+    mul_smul_comm, smul_smul, one_mul, mul_one, T_mul_self, smul_add, smul_sub]
+  match_scalars
+  · linear_combination (q : R) ^ 2 * (↑u⁻¹ : R) * hu'
+  · linear_combination -(q : R) * (↑u⁻¹ : R) * hu' - (q : R) * (↑u⁻¹ : R) ^ 2 * hq
+
+/-- **Eigenvalue decomposition of Wenzl's generator `g i = q • T i`.** With `e_i^W` Wenzl's
+projection `(1 + q ^ 2)⁻¹ • (q ^ 2 - q • T i)`, `g i = q ^ 2 • (1 - e_i^W) - e_i^W`. -/
+theorem smul_T_eq_smul_one_sub_wenzlProjection_sub (u : Rˣ) (hu : (u : R) = 1 + (q : R) ^ 2)
+    (i : ℕ) :
+    (q : R) • T q i =
+      ((q : R) ^ 2) • (1 - (↑u⁻¹ : R) • (algebraMap R _ ((q : R) ^ 2) - (q : R) • T q i)) -
+        (↑u⁻¹ : R) • (algebraMap R _ ((q : R) ^ 2) - (q : R) • T q i) := by
+  have hu' : (↑u⁻¹ : R) * (1 + (q : R) ^ 2) = 1 := hu ▸ u.inv_mul
+  simp only [Algebra.algebraMap_eq_smul_one]
+  match_scalars
+  · linear_combination -(q : R) * hu'
+  · linear_combination (q : R) ^ 2 * hu'
+
+end WenzlProjection
 
 end InfiniteTypeAHeckeAlgebra
 

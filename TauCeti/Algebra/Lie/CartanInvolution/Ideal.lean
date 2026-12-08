@@ -169,7 +169,7 @@ theorem forall_apply_eq_iff_of_isAtom (hθ : θ.IsCartanInvolution) {I : LieIdea
   refine ⟨fun h x hx hx₀ ↦ ?_, fun h x hx ↦ ?_⟩
   · simpa [h x hx] using hθ.killingForm_apply_apply_neg hx₀
   · -- `x - θ x` lies in `I ∩ 𝔭`, where the Killing form is both negative and positive definite.
-    have hp : x - θ x ∈ θ.cartanP := mem_cartanP.mpr (by rw [map_sub, hθ.involutive x, neg_sub])
+    have hp : x - θ x ∈ θ.cartanP := sub_apply_mem_cartanP hθ.involutive x
     have hpI : x - θ x ∈ I := sub_mem hx (hθ.apply_mem_of_isAtom hI hx)
     by_contra hne
     have hne' : x - θ x ≠ 0 := sub_ne_zero.mpr (Ne.symm hne)

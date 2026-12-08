@@ -14,13 +14,17 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.LocallyConstant.Preconnected
 
 /-!
 # Mean value estimates
@@ -63,6 +67,10 @@ For a map whose derivative is `α`-Hölder with constant `H` on the closed ball 
 `x`, the linearization error at `x` of an increment between two points of that ball is at most
 `H R^α` times the increment (`TauCeti.norm_sub_sub_le_of_holderOnWith`).
 
+A map with derivative `f' x` at every point and `‖f' x‖ ≤ K` is `K`-Lipschitz
+(`TauCeti.lipschitzWith_of_norm_hasFDerivAt_le`), the `HasFDerivAt` form of Mathlib's
+`lipschitzWith_of_nnNorm_fderiv_le`.
+
 ## Integrating a little-o derivative bound
 
 If `f` is differentiable near `a` and `Df(x) = o(‖x - a‖ ^ r)` as `x → a`, where `r ≥ 0`, then
@@ -75,6 +83,13 @@ Mathlib's `sub_isBigO_norm_rpow_add_one_of_fderiv`.
 On a set that is not convex, the mean value inequality still bounds the increment of a function
 along any polygonal path inside the set by the derivative bound times the length of the path
 (`TauCeti.norm_image_sub_le_of_norm_fderiv_le_of_segment_subset`, for three segments).
+
+## Constancy on a relatively open part of a convex set
+
+A function whose derivative within `Ω ∩ s` vanishes, for `Ω` open and `s` convex, is constant on
+`Ω ∩ s` when that set is preconnected (`Convex.is_const_of_fderivWithin_inter_eq_zero`), since
+near each of its points `Ω ∩ s` is the convex set `ball ∩ s`. For `s` a closed half-space this is
+constancy up to the boundary of a half-disc.
 
 ## Space-time functions vanishing outside a time interval
 
@@ -121,12 +136,34 @@ projection and the derivative of a map kills `ker π` on a ball about `0`, then 
 only depends on the `π` component (`TauCeti.apply_proj_eq_of_fderiv_apply_eq_zero`), and a
 compactly supported differentiable map whose derivative kills a nonzero `v` everywhere is zero
 (`HasCompactSupport.eq_zero_of_fderiv_apply_eq_zero`).
+Over `ℝ`, if the derivative of a function in a direction `e` is a constant `c` along the
+segment from `x + a • e` to `x + b • e`, the function grows by `(b - a) • c` along it
+(`TauCeti.sub_eq_smul_of_fderiv_apply_eq`).
 
 ## Constancy from a vanishing derivative
 
 A function on a preconnected subset of `ℝ` whose derivative within the set vanishes is constant
 there (`IsPreconnected.eq_of_hasDerivWithinAt_zero`). A function `𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`,
 with zero derivative at every point is constant (`TauCeti.is_const_of_hasDerivAt_zero`).
+
+## Derivatives bounded away from zero
+
+A function on a convex subset of `ℝ` whose derivative is at least `C > 0` in absolute value
+increases with slope at least `C` throughout, or decreases with slope at least `C` throughout
+(`Convex.mul_sub_le_image_sub_or_of_le_abs_deriv`); by Darboux's theorem no continuity of the
+derivative is needed. A continuous function on `[a, b]` with slope at least `μ` is at least
+`μ |x - c|` in absolute value for some `c ∈ [a, b]` (`ContinuousOn.exists_mul_abs_sub_le_abs`).
+
+## Open-intersected convex sets
+
+Intersecting a convex set `C` with a non-convex open set `U` destroys global convexity while
+preserving local convexity on open balls inside `U`. A `C¹` map on `U ∩ C` is therefore still
+locally Lipschitz on `U ∩ C` (`Convex.locallyLipschitzOn_inter_of_contDiffOn`), and along any
+compact subset `K ⊆ U ∩ C` a map with a continuous family of within-derivatives on `U ∩ C`
+satisfies a uniform first-order Taylor remainder bound for nearby points in `C`
+(`Convex.exists_pos_norm_image_sub_sub_le_of_hasFDerivWithinAt_of_isCompact`, specialized to
+`fderivWithin` when `U ∩ C` has unique derivatives in
+`Convex.exists_pos_norm_image_sub_sub_fderivWithin_le_of_isCompact`).
 
 ## Signs from monotonicity on the real line
 
@@ -140,6 +177,8 @@ positive (negative) derivative on `(a, x)` satisfies `f a < f x` (`f x < f a`)
 point of `(a, ∞)`, stays nonpositive (negative) afterwards, then `L ≤ f x` on `[a, ∞)` (`L < f x`
 on `(a, ∞)`) (`TauCeti.le_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_nonpos`,
 `TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg`).
+A real function with a derivative monotone on `[a, ∞)` and bounded above at `+∞` has a
+nonpositive derivative on `[a, ∞)` (`TauCeti.nonpos_of_monotoneOn_of_isBoundedUnder`).
 `TauCeti.pos_of_hasDerivAt_mul_secant` propagates the sign of a function whose derivative is a
 positive weight times a function with the strict secant property `φ t < (t / s) φ s`.
 
@@ -161,6 +200,10 @@ into `b'` at the base point `a`; the second moves the base point of `y ↦ f (y 
 derivative `Df(y + b') - Df(y)` is at most `L ‖b'‖`, from `a'` to `a`. Both steps are Mathlib's
 mean value inequality `Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`. This is the estimate
 that makes a nonlinear coefficient `x ↦ J(u(x))` Lipschitz in the map `u` for Hölder norms.
+
+The Hölder counterpart for a common increment is
+`Convex.norm_image_sub_sub_sub_le_of_holderOnWith`: the bound is
+`K * dist x y ^ α * ‖v‖` on a convex set.
 
 ## The descent lemma
 
@@ -188,6 +231,12 @@ give the two-sided form: if `‖f' r‖ ≤ C |r - s| ^ n` on `[a, b]`, then
 `‖f u - f s‖ ≤ C |u - s| ^ (n + 1) / (n + 1)` for `s`, `u` in `[a, b]`
 (`TauCeti.norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow`). These integrate the bounds on the
 derivatives of Taylor residuals.
+
+## Coordinate increments on a product
+
+On a convex subset of `U × S`, a derivative bound `δ` bounds the increment between `x` and `y` by
+`δ (‖x.1 - y.1‖ + ‖x.2 - y.2‖)` (`Convex.norm_image_sub_le_of_norm_fderivWithin_le_prod`). This
+is the form of the nonlinear increment bounds in the Hadamard–Perron cone estimates.
 -/
 
 public section
@@ -395,6 +444,18 @@ theorem norm_sub_le_of_norm_fderiv_sub_id_le {c : E} {h : E → E} {r δ : ℝ}
   rw [hhc, sub_self, sub_zero] at this
   exact this.trans (mul_le_mul_of_nonneg_left (mem_closedBall_iff_norm.1 hx) hδ0)
 
+open scoped NNReal in
+/-- The mean value theorem: if `f` has derivative `f' x` at every point `x` and `‖f' x‖ ≤ K`, then
+`f` is `K`-Lipschitz. This is Mathlib's `lipschitzWith_of_nnNorm_fderiv_le`, stated with
+`HasFDerivAt` and a real-valued norm bound. -/
+theorem lipschitzWith_of_norm_hasFDerivAt_le {𝕜 E' F : Type*} [NontriviallyNormedField 𝕜]
+    [IsRCLikeNormedField 𝕜] [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {f : E' → F} {f' : E' → E' →L[𝕜] F} {K : ℝ≥0}
+    (hf : ∀ x, HasFDerivAt f (f' x) x) (hK : ∀ x, ‖f' x‖ ≤ K) : LipschitzWith K f :=
+  lipschitzWith_of_nnNorm_fderiv_le (fun x ↦ (hf x).differentiableAt) fun x ↦ by
+    rw [(hf x).fderiv]
+    exact NNReal.coe_le_coe.1 (hK x)
+
 open Metric in
 open scoped NNReal in
 /-- **The linearization error of a map with a Hölder derivative.** If on the closed ball of radius
@@ -480,21 +541,35 @@ the point leaves the support. -/
 theorem _root_.HasCompactSupport.eq_zero_of_fderiv_apply_eq_zero {g : F → G}
     (hc : HasCompactSupport g) (hg : Differentiable 𝕂 g) {v : F} (hv : v ≠ 0)
     (h0 : ∀ w, fderiv 𝕂 g w v = 0) (z : F) : g z = 0 := by
-  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall 0
-  set c : ℝ := (|R| + ‖z‖ + 1) / ‖v‖
+  -- Along the ray from `z` in the direction `v`, `g` is constant and leaves its support. The ray
+  -- is read with real scalars, `c • v = (c : 𝕂) • v`.
+  let : NormedSpace ℝ F := .restrictScalars ℝ 𝕂 F
+  obtain ⟨c, -, hc⟩ := hc.isCompact.isBounded.exists_pos_add_smul_notMem z (norm_ne_zero_iff.2 hv)
   have hconst := apply_add_eq_of_fderiv_apply_eq_zero (z := z) (v := (c : 𝕂) • v)
     (fun _ _ ↦ hg _) fun _ _ ↦ by rw [map_smul, h0, smul_zero]
   rw [← hconst]
-  refine image_eq_zero_of_notMem_tsupport fun hmem ↦ ?_
-  have hle := mem_closedBall_zero_iff.1 (hR hmem)
-  have hcv : ‖(c : 𝕂) • v‖ = |R| + ‖z‖ + 1 := by
-    rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hv)]
-  have hlow := norm_sub_norm_le ((c : 𝕂) • v) (-z)
-  rw [sub_neg_eq_add, norm_neg, hcv, add_comm ((c : 𝕂) • v)] at hlow
-  linarith [le_abs_self R]
+  exact image_eq_zero_of_notMem_tsupport hc
 
 end Direction
+
+/-- If `f` is differentiable at every point `x + s • e` with `s ∈ [a, b]` and its derivative in
+the direction `e` is the constant `c` there, then `f` grows by `(b - a) • c` from `x + a • e` to
+`x + b • e`. Unlike `TauCeti.apply_add_smul_eq_of_fderiv_apply_eq`, differentiability and the
+directional derivative are only assumed on the segment. -/
+theorem sub_eq_smul_of_fderiv_apply_eq {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {f : E → G} (x e : E) {a b : ℝ} {c : G} (hab : a ≤ b)
+    (hf : ∀ s ∈ Set.Icc a b, DifferentiableAt ℝ f (x + s • e) ∧ fderiv ℝ f (x + s • e) e = c) :
+    f (x + b • e) - f (x + a • e) = (b - a) • c := by
+  have hd : ∀ s ∈ Set.Icc a b, HasDerivAt (fun s ↦ f (x + s • e) - s • c) 0 s := fun s hs ↦ by
+    refine (((hf s hs).1.hasFDerivAt.comp_hasDerivAt s
+      (((hasDerivAt_id s).smul_const e).const_add x)).sub
+      ((hasDerivAt_id s).smul_const c)).congr_deriv ?_
+    simp [(hf s hs).2]
+  have h := constant_of_has_deriv_right_zero
+    (fun s hs ↦ (hd s hs).continuousAt.continuousWithinAt)
+    (fun s hs ↦ (hd s (Set.Ico_subset_Icc_self hs)).hasDerivWithinAt) b ⟨hab, le_rfl⟩
+  rw [sub_smul]
+  exact sub_eq_sub_iff_sub_eq_sub.1 h
 
 /-- **The mean value inequality along three segments.** If the segments `[x, p]`, `[p, q]` and
 `[q, y]` lie in a set `s` on which `g` is differentiable with derivative bounded by `L`, then
@@ -712,11 +787,166 @@ theorem eq_of_hasDerivWithinAt_zero (hs : IsPreconnected s)
 
 end IsPreconnected
 
+section SlopeBound
+
+/-- A function continuous on a convex set `D ⊆ ℝ` and differentiable on its interior, whose
+derivative is at least `C > 0` in absolute value there, increases with slope at least `C` on all of
+`D` or decreases with slope at least `C` on all of `D`. By Darboux's theorem the derivative cannot
+change sign. -/
+theorem Convex.mul_sub_le_image_sub_or_of_le_abs_deriv {D : Set ℝ} (hD : Convex ℝ D)
+    {f : ℝ → ℝ} (hf : ContinuousOn f D) (hf' : DifferentiableOn ℝ f (interior D)) {C : ℝ}
+    (hC : 0 < C) (hf'_ge : ∀ x ∈ interior D, C ≤ |deriv f x|) :
+    (∀ x ∈ D, ∀ y ∈ D, x ≤ y → C * (y - x) ≤ f y - f x) ∨
+      ∀ x ∈ D, ∀ y ∈ D, x ≤ y → C * (y - x) ≤ f x - f y := by
+  have hd : ∀ x ∈ interior D, HasDerivWithinAt f (deriv f x) (interior D) x := fun x hx ↦
+    (hf'.differentiableAt (isOpen_interior.mem_nhds hx)).hasDerivAt.hasDerivWithinAt
+  rcases hasDerivWithinAt_forall_lt_or_forall_gt_of_forall_ne hD.interior hd (m := 0)
+    fun x hx h ↦ (hf'_ge x hx).not_gt (by rwa [h, abs_zero]) with hneg | hpos
+  · refine .inr fun x hx y hy hxy ↦ ?_
+    have := hD.image_sub_le_mul_sub_of_deriv_le hf hf' (C := -C)
+      (fun z hz ↦ le_neg_of_le_neg ((hf'_ge z hz).trans_eq (abs_of_neg (hneg z hz)))) x hx y hy hxy
+    linarith
+  · exact .inl (hD.mul_sub_le_image_sub_of_le_deriv hf hf' fun z hz ↦
+      (hf'_ge z hz).trans_eq (abs_of_pos (hpos z hz)))
+
+/-- A continuous function on `[a, b]` with slope at least `μ` has a point `c ∈ [a, b]` with
+`μ |x - c| ≤ |u x|` throughout `[a, b]`: its zero if it has one, else an endpoint. -/
+theorem ContinuousOn.exists_mul_abs_sub_le_abs {u : ℝ → ℝ} {a b μ : ℝ}
+    (hu : ContinuousOn u (Icc a b)) (hab : a ≤ b)
+    (hinc : ∀ x ∈ Icc a b, ∀ y ∈ Icc a b, x ≤ y → μ * (y - x) ≤ u y - u x) :
+    ∃ c ∈ Icc a b, ∀ x ∈ Icc a b, μ * |x - c| ≤ |u x| := by
+  by_cases ha : 0 ≤ u a
+  · refine ⟨a, left_mem_Icc.2 hab, fun x hx ↦ ?_⟩
+    rw [abs_of_nonneg (sub_nonneg.2 hx.1)]
+    linarith [hinc a (left_mem_Icc.2 hab) x hx hx.1, le_abs_self (u x)]
+  by_cases hb : u b ≤ 0
+  · refine ⟨b, right_mem_Icc.2 hab, fun x hx ↦ ?_⟩
+    rw [abs_of_nonpos (sub_nonpos.2 hx.2)]
+    linarith [hinc x hx b (right_mem_Icc.2 hab) hx.2, neg_abs_le (u x)]
+  rw [not_le] at ha hb
+  obtain ⟨c, hc, hc0⟩ := intermediate_value_Icc hab hu ⟨ha.le, hb.le⟩
+  refine ⟨c, hc, fun x hx ↦ ?_⟩
+  rcases le_total c x with hcx | hxc
+  · rw [abs_of_nonneg (sub_nonneg.2 hcx)]
+    linarith [hinc c hc x hx hcx, le_abs_self (u x)]
+  · rw [abs_of_nonpos (sub_nonpos.2 hxc)]
+    linarith [hinc x hx c hc hxc, neg_abs_le (u x)]
+
+end SlopeBound
+
+namespace Convex
+
+variable {𝕜 E G : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [NormedAddCommGroup G]
+  [NormedSpace 𝕜 G] {f : E → G} {Ω s : Set E} {x y : E}
+
+open Metric Set in
+open scoped Topology in
+/-- **Constancy on a preconnected relatively open part of a convex set.** Let `Ω` be open and `s`
+convex, such as a closed half-space. A function on `Ω ∩ s` whose derivative within `Ω ∩ s`
+vanishes at every point is constant on `Ω ∩ s` when that set is preconnected. The convex case
+`Ω = univ` is Mathlib's `Convex.is_const_of_fderivWithin_eq_zero`. -/
+theorem is_const_of_fderivWithin_inter_eq_zero (hs : Convex ℝ s) (hΩ : IsOpen Ω)
+    (hc : IsPreconnected (Ω ∩ s)) (hf : DifferentiableOn 𝕜 f (Ω ∩ s))
+    (hf' : ∀ z ∈ Ω ∩ s, fderivWithin 𝕜 f (Ω ∩ s) z = 0) (hx : x ∈ Ω ∩ s) (hy : y ∈ Ω ∩ s) :
+    f x = f y := by
+  -- `f` is locally constant on `Ω ∩ s`, which agrees near each of its points with a convex set
+  have hloc : ∀ z ∈ Ω ∩ s, ∀ᶠ w in 𝓝[Ω ∩ s] z, f w = f z := by
+    intro z hz
+    obtain ⟨r, hr, hrΩ⟩ := isOpen_iff.1 hΩ z hz.1
+    have hset : ball z r ∩ s = (Ω ∩ s) ∩ ball z r :=
+      Set.ext fun w ↦ ⟨fun h ↦ ⟨⟨hrΩ h.1, h.2⟩, h.1⟩, fun h ↦ ⟨h.2, h.1.2⟩⟩
+    have hd : ∀ w ∈ ball z r ∩ s, fderivWithin 𝕜 f (ball z r ∩ s) w = 0 := fun w hw ↦ by
+      rw [hset, fderivWithin_inter (isOpen_ball.mem_nhds hw.1)]
+      exact hf' w ⟨hrΩ hw.1, hw.2⟩
+    have hconst : ∀ w ∈ ball z r ∩ s, f z = f w := fun w hw ↦
+      ((convex_ball z r).inter hs).is_const_of_fderivWithin_eq_zero
+        (hf.mono fun w hw ↦ ⟨hrΩ hw.1, hw.2⟩) hd ⟨mem_ball_self hr, hz.2⟩ hw
+    exact Filter.mem_of_superset (inter_mem_nhdsWithin _ (ball_mem_nhds z hr))
+      fun w hw ↦ (hconst w ⟨hw.2, hw.1.2⟩).symm
+  -- a locally constant map on a preconnected set is constant
+  exact hc.apply_eq_of_eventually_eq hloc hx hy
+
+end Convex
+
 /-- A function `f : 𝕜 → G`, `𝕜 = ℝ` or `𝕜 = ℂ`, with zero derivative at every point is constant.
 This is the `HasDerivAt` form of Mathlib's `is_const_of_deriv_eq_zero`. -/
 theorem TauCeti.is_const_of_hasDerivAt_zero {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGroup G]
     [NormedSpace 𝕜 G] {f : 𝕜 → G} (hf : ∀ t, HasDerivAt f 0 t) (t s : 𝕜) : f t = f s :=
   is_const_of_deriv_eq_zero (fun t ↦ (hf t).differentiableAt) (fun t ↦ (hf t).deriv) t s
+
+section OpenInterConvex
+
+open Filter Metric Set
+open scoped Topology
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- A `C¹` map on `U ∩ C`, where `U` is open and `C` is convex, is locally Lipschitz on `U ∩ C`. -/
+theorem Convex.locallyLipschitzOn_inter_of_contDiffOn {C U : Set E} (hC : Convex ℝ C)
+    (hU : IsOpen U) {f : E → F} (hf : ContDiffOn ℝ 1 f (U ∩ C)) :
+    LocallyLipschitzOn (U ∩ C) f := by
+  intro x hx
+  have hfC : ContDiffWithinAt ℝ 1 f C x :=
+    (contDiffWithinAt_inter (hU.mem_nhds hx.1)).mp (inter_comm U C ▸ hf x hx)
+  obtain ⟨K, t, ht, hLip⟩ := hfC.exists_lipschitzOnWith hC
+  obtain ⟨V, hV, hVt⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp ht
+  exact ⟨K, U ∩ t, mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr
+    ⟨U ∩ V, inter_mem (hU.mem_nhds hx.1) hV,
+      fun y ⟨⟨hyU, hyV⟩, _, hyC⟩ ↦ ⟨hyU, hVt ⟨hyV, hyC⟩⟩⟩, hLip.mono inter_subset_right⟩
+
+/-- **Uniform first-order Taylor bound on a compact subset of `U ∩ C`.** If `C` is convex, `U` is
+open, and `f` has a continuous family of derivatives `D` within `U ∩ C`, then for every compact
+subset `K ⊆ U ∩ C` and `η > 0` there is a uniform radius `ρ > 0` such that
+`‖f z₂ - f z₁ - D z₁ (z₂ - z₁)‖ ≤ η * ‖z₂ - z₁‖` for all `z₁ ∈ K` and `z₂ ∈ C` within
+distance `ρ` of `z₁`. -/
+theorem Convex.exists_pos_norm_image_sub_sub_le_of_hasFDerivWithinAt_of_isCompact
+    {C U K : Set E} (hC : Convex ℝ C) (hU : IsOpen U) {f : E → F} {D : E → E →L[ℝ] F}
+    (hf : ∀ z ∈ U ∩ C, HasFDerivWithinAt f (D z) (U ∩ C) z) (hD : ContinuousOn D (U ∩ C))
+    (hK : IsCompact K) (hKsub : K ⊆ U ∩ C) {η : ℝ} (hη : 0 < η) :
+    ∃ ρ > 0, ∀ z₁ ∈ K, ∀ z₂ ∈ C, dist z₂ z₁ < ρ →
+      ‖f z₂ - f z₁ - D z₁ (z₂ - z₁)‖ ≤ η * ‖z₂ - z₁‖ := by
+  have hloc (x : K) : ∃ r > 0, ball x.val (2 * r) ⊆ U ∧
+      ∀ z ∈ ball x.val (2 * r) ∩ C, ‖D z - D x.val‖ ≤ η / 2 := by
+    obtain ⟨r₁, hr₁, hsubU⟩ := Metric.isOpen_iff.mp hU x.val (hKsub x.property).1
+    obtain ⟨r₂, hr₂, hclose⟩ :=
+      Metric.continuousWithinAt_iff.mp (hD x.val (hKsub x.property)) (η / 2) (half_pos hη)
+    have hmin : 2 * (min r₁ r₂ / 3) ≤ min r₁ r₂ := by linarith [lt_min hr₁ hr₂]
+    refine ⟨min r₁ r₂ / 3, by positivity, (ball_subset_ball (hmin.trans (min_le_left _ _))).trans
+      hsubU, fun z hz ↦ ?_⟩
+    simpa [dist_eq_norm] using
+      (hclose ⟨hsubU (ball_subset_ball (hmin.trans (min_le_left _ _)) hz.1), hz.2⟩
+        (lt_of_lt_of_le hz.1 (hmin.trans (min_le_right _ _)))).le
+  choose r hr_pos hr_U hr_df using hloc
+  obtain ⟨F, hFcov⟩ := hK.elim_finite_subcover (fun x : K ↦ ball x.val (r x))
+    (fun _ ↦ isOpen_ball) fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self (hr_pos ⟨x, hx⟩)⟩
+  rcases F.eq_empty_or_nonempty with rfl | hFne
+  · exact ⟨1, zero_lt_one, fun _ hz₁ ↦ False.elim (by simpa using hFcov hz₁)⟩
+  refine ⟨F.inf' hFne r, (Finset.lt_inf'_iff hFne).mpr fun x _ ↦ hr_pos x,
+    fun z₁ hz₁ z₂ hz₂C hdist ↦ ?_⟩
+  obtain ⟨x, hxF, hz₁x⟩ := mem_iUnion₂.mp (hFcov hz₁)
+  have hsub : ball x.val (2 * r x) ∩ C ⊆ U ∩ C := fun _ hw ↦ ⟨hr_U x hw.1, hw.2⟩
+  exact ((convex_ball x.val (2 * r x)).inter hC).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+    (fun w hw ↦ (hf w (hsub hw)).mono hsub)
+    (fun w hw ↦ (norm_sub_le_norm_sub_add_norm_sub _ (D x.val) _).trans
+      (by rw [norm_sub_rev (D x.val)]; linarith [hr_df x w hw,
+        hr_df x z₁ ⟨ball_subset_ball (by linarith [hr_pos x]) hz₁x, (hKsub hz₁).2⟩]))
+    ⟨ball_subset_ball (by linarith [hr_pos x]) hz₁x, (hKsub hz₁).2⟩
+    ⟨by rw [mem_ball] at hz₁x ⊢; linarith [Finset.inf'_le r hxF, dist_triangle z₂ z₁ x.val], hz₂C⟩
+
+/-- **Uniform first-order Taylor bound for `fderivWithin` on a compact subset of `U ∩ C`.** -/
+theorem Convex.exists_pos_norm_image_sub_sub_fderivWithin_le_of_isCompact
+    {C U K : Set E} (hC : Convex ℝ C) (hU : IsOpen U) (hU_uniq : UniqueDiffOn ℝ (U ∩ C))
+    {f : E → F} (hf : ContDiffOn ℝ 1 f (U ∩ C)) (hK : IsCompact K) (hKsub : K ⊆ U ∩ C)
+    {η : ℝ} (hη : 0 < η) :
+    ∃ ρ > 0, ∀ z₁ ∈ K, ∀ z₂ ∈ C, dist z₂ z₁ < ρ →
+      ‖f z₂ - f z₁ - fderivWithin ℝ f (U ∩ C) z₁ (z₂ - z₁)‖ ≤ η * ‖z₂ - z₁‖ :=
+  hC.exists_pos_norm_image_sub_sub_le_of_hasFDerivWithinAt_of_isCompact hU
+    (fun _ hz ↦ (hf.differentiableOn one_ne_zero _ hz).hasFDerivWithinAt)
+    (hf.continuousOn_fderivWithin hU_uniq le_rfl) hK hKsub hη
+
+end OpenInterConvex
 
 namespace TauCeti
 
@@ -756,9 +986,7 @@ theorem lt_of_tendsto_atTop_of_hasDerivAt_neg (hfc : ContinuousOn f (Ici x))
 satisfies `f a < f x`. -/
 theorem lt_of_hasDerivAt_pos (hax : a < x) (hfc : ContinuousOn f (Icc a x))
     (hf : ∀ y ∈ Ioo a x, HasDerivAt f (f' y) y) (hf' : ∀ y ∈ Ioo a x, 0 < f' y) : f a < f x :=
-  strictMonoOn_of_hasDerivWithinAt_pos (convex_Icc a x) hfc
-    (fun y hy => (hf y (by simpa using hy)).hasDerivWithinAt)
-    (fun y hy => hf' y (by simpa using hy)) ⟨le_rfl, hax.le⟩ ⟨hax.le, le_rfl⟩ hax
+  strictMonoOn_Icc_of_hasDerivAt_pos hfc hf hf' (left_mem_Icc.2 hax.le) (right_mem_Icc.2 hax.le) hax
 
 /-- A real function continuous on `[a, x]`, `a < x`, with a negative derivative on `(a, x)`
 satisfies `f x < f a`. -/
@@ -806,6 +1034,34 @@ theorem lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg (hax : a < x)
       (fun y hy => hf y hy.1) fun y hy => ?_)
     by_contra! h
     exact (hf' y x hy.1 hy.2 h).not_gt hx
+
+/-- A real function with derivative `f'` at every point of `[a, ∞)`, where `f'` is monotone, and
+bounded above at `+∞` has `f' x ≤ 0` for every `x ≥ a`. -/
+theorem nonpos_of_monotoneOn_of_isBoundedUnder (hax : a ≤ x)
+    (hf : ∀ y, a ≤ y → HasDerivAt f (f' y) y) (hmono : MonotoneOn f' (Ici a))
+    (hbdd : IsBoundedUnder (· ≤ ·) atTop f) : f' x ≤ 0 := by
+  by_contra! hpos
+  -- Beyond `x` the graph of `f` lies above its tangent line at `x`, which tends to `+∞`.
+  have hmon : MonotoneOn (fun y => f y - f' x * y) (Ici x) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun y => f' y - f' x) (convex_Ici x)
+      (fun y hy => ((hf y (hax.trans hy)).continuousAt.sub
+        (continuousAt_id.const_mul _)).continuousWithinAt)
+      (fun y hy => by
+        rw [interior_Ici] at hy
+        exact ((hf y (hax.trans hy.le)).sub ((hasDerivAt_id y).const_mul (f' x))).hasDerivWithinAt
+          |>.congr_deriv (by ring))
+      (fun y hy => by
+        rw [interior_Ici] at hy
+        exact sub_nonneg.mpr (hmono (mem_Ici.mpr hax) (mem_Ici.mpr (hax.trans hy.le)) hy.le))
+  have htop : Tendsto f atTop atTop := by
+    refine tendsto_atTop_mono' _ ((eventually_ge_atTop x).mono fun y hy => ?_)
+      (tendsto_atTop_add_const_right _ (f x - f' x * x) (tendsto_id.const_mul_atTop hpos))
+    have := hmon (mem_Ici.mpr le_rfl) (mem_Ici.mpr hy) hy
+    simp only [id] at this ⊢
+    linarith
+  obtain ⟨C, hC⟩ := hbdd
+  obtain ⟨y, hyC, hy⟩ := ((eventually_map.mp hC).and (htop.eventually_gt_atTop C)).exists
+  exact (lt_irrefl _ (hy.trans_le hyC))
 
 /-- **Sign propagation for a secant-convex derivative.** Let `D(0) = 0` and
 `D′(y) = w(y) φ(y²)` with `w > 0`, where `φ(t) < (t/s) φ(s)` for `0 < t < s`. If `D(y) ≥ 0` at
@@ -877,6 +1133,36 @@ theorem Convex.norm_image_sub_sub_sub_le_of_norm_fderiv_le (hs : Convex ℝ s)
   calc _ = ‖(f (a + b) - f (a + b')) + ((f (a + b') - f a) - (f (a' + b') - f a'))‖ := by
         congr 1; abel
     _ ≤ _ := (norm_add_le _ _).trans (add_le_add hfirst hsecond)
+
+open scoped NNReal in
+/-- On a convex set, a Hölder bound on the derivative controls the second difference
+obtained by translating two base points by the same vector. -/
+theorem Convex.norm_image_sub_sub_sub_le_of_holderOnWith {U : Set E}
+    (hconv : Convex ℝ U) {f : E → G} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z)
+    {K α : ℝ≥0} (hDf : HolderOnWith K α (fderiv ℝ f) U) {x y v : E}
+    (hx : x ∈ U) (hy : y ∈ U) (hxv : x + v ∈ U) (hyv : y + v ∈ U) :
+    ‖(f (x + v) - f (y + v)) - (f x - f y)‖ ≤
+      (K : ℝ) * dist x y ^ (α : ℝ) * ‖v‖ := by
+  have hmem (z : E) (hz : z ∈ segment ℝ 0 v) : x + z ∈ U ∧ y + z ∈ U := by
+    constructor
+    · apply hconv.segment_subset hx hxv
+      simpa only [add_zero] using (mem_segment_translate ℝ x).2 hz
+    · apply hconv.segment_subset hy hyv
+      simpa only [add_zero] using (mem_segment_translate ℝ y).2 hz
+  have hder (z : E) (hz : z ∈ segment ℝ 0 v) :
+      HasFDerivWithinAt (fun w ↦ f (x + w) - f (y + w))
+        (fderiv ℝ f (x + z) - fderiv ℝ f (y + z)) (segment ℝ 0 v) z := by
+    have hfx := hf _ (hmem z hz).1
+    have hfy := hf _ (hmem z hz).2
+    exact ((hasFDerivAt_comp_add_left x).2 hfx.hasFDerivAt |>.sub
+      ((hasFDerivAt_comp_add_left y).2 hfy.hasFDerivAt)).hasFDerivWithinAt
+  have hb (z : E) (hz : z ∈ segment ℝ 0 v) :
+      ‖fderiv ℝ f (x + z) - fderiv ℝ f (y + z)‖ ≤ (K : ℝ) * dist x y ^ (α : ℝ) := by
+    simpa only [← dist_eq_norm, dist_add_right] using
+      hDf.dist_le (hmem z hz).1 (hmem z hz).2
+  simpa only [add_zero, sub_zero] using
+    (convex_segment (0 : E) v).norm_image_sub_le_of_norm_hasFDerivWithin_le hder hb
+      (left_mem_segment ℝ (0 : E) v) (right_mem_segment ℝ (0 : E) v)
 
 end SecondDifference
 
@@ -1005,3 +1291,24 @@ theorem norm_image_sub_le_of_norm_deriv_le_mul_abs_sub_pow {f f' : ℝ → E} {a
 end PolynomialMajorant
 
 end TauCeti
+
+namespace Convex
+
+/-- A derivative bound on a convex subset of a product bounds an increment by the sum of the
+two coordinate distances. -/
+theorem norm_image_sub_le_of_norm_fderivWithin_le_prod
+    {𝕜 U S V : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [NormedAddCommGroup U] [NormedSpace ℝ U] [NormedSpace 𝕜 U]
+    [NormedAddCommGroup S] [NormedSpace ℝ S] [NormedSpace 𝕜 S]
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {D : Set (U × S)} (hD : Convex ℝ D) {r : U × S → V}
+    (hr : DifferentiableOn 𝕜 r D) {δ : ℝ} (hderiv : ∀ z ∈ D, ‖fderivWithin 𝕜 r D z‖ ≤ δ)
+    {x y : U × S} (hx : x ∈ D) (hy : y ∈ D) :
+    ‖r x - r y‖ ≤ δ * (‖x.1 - y.1‖ + ‖x.2 - y.2‖) := by
+  have hδ := (norm_nonneg _).trans (hderiv x hx)
+  refine (hD.norm_image_sub_le_of_norm_fderivWithin_le hr hderiv hy hx).trans
+    (mul_le_mul_of_nonneg_left ?_ hδ)
+  rw [Prod.norm_def]
+  exact max_le (le_add_of_nonneg_right (norm_nonneg _)) (le_add_of_nonneg_left (norm_nonneg _))
+
+end Convex

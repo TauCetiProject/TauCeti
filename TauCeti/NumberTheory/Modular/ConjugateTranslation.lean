@@ -7,9 +7,6 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup
-public import Mathlib.NumberTheory.Modular
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 import TauCeti.NumberTheory.Modular.Relations
 
@@ -53,7 +50,7 @@ theorem _root_.Matrix.SpecialLinearGroup.coe_conj_T_zpow (γ : SL(2, ℤ)) (j : 
   fin_cases i <;> fin_cases k <;>
     simp [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
       ModularGroup.coe_T_zpow, adjugate_fin_two, Matrix.mul_apply, Fin.sum_univ_two] <;>
-    ring_nf <;> nlinarith [hdet]
+    grind
 
 /-- An element of `SL₂(ℤ)` with vanishing lower-left entry fixes the cusp `∞`, so it is a
 translation up to sign: `Tᵇ` when its diagonal entries are `1`, and `-T⁻ᵇ` when they are `-1`,
@@ -106,33 +103,17 @@ theorem ModularGroup.eq_of_conj_coe_T_zpow_eq {a c : ℤ} {g : PSL(2, ℤ)}
   have hpsl : ((γ * _root_.ModularGroup.T ^ a * γ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)) =
       ((_root_.ModularGroup.T ^ c : SL(2, ℤ)) : PSL(2, ℤ)) := by
     simpa [QuotientGroup.mk_mul, QuotientGroup.mk_inv, QuotientGroup.mk_zpow] using h
-  have hc0 : γ 1 0 = 0 := by
-    rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp hpsl with hmat | hmat
-    · have h10 := congr_fun (congr_fun
-        (congrArg (↑· : SL(2, ℤ) → Matrix (Fin 2) (Fin 2) ℤ) hmat) 1) 0
-      rw [_root_.ModularGroup.coe_T_zpow, γ.coe_conj_T_zpow] at h10
-      simp at h10
-      exact h10.resolve_left ha
-    · have h10 := congr_fun (congr_fun
-        (congrArg (↑· : SL(2, ℤ) → Matrix (Fin 2) (Fin 2) ℤ) hmat) 1) 0
-      rw [_root_.ModularGroup.coe_T_zpow, Matrix.SpecialLinearGroup.coe_neg,
-        γ.coe_conj_T_zpow] at h10
-      simp at h10
-      exact h10.resolve_left ha
-  have had : γ 0 0 * γ 1 1 = 1 := by
-    simpa only [det_fin_two, hc0, mul_zero, sub_zero] using γ.det_coe
-  have ha2 : γ 0 0 ^ 2 = 1 := by
-    rcases Int.eq_one_or_neg_one_of_mul_eq_one' had with ⟨h0, _⟩ | ⟨h0, _⟩ <;> simp [h0]
-  rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp hpsl with hmat | hmat
-  · have h01 := congr_fun (congr_fun
-      (congrArg (↑· : SL(2, ℤ) → Matrix (Fin 2) (Fin 2) ℤ) hmat) 0) 1
-    rw [_root_.ModularGroup.coe_T_zpow, γ.coe_conj_T_zpow, ha2, mul_one] at h01
-    simpa using h01.symm
-  · have h00 := congr_fun (congr_fun
-      (congrArg (↑· : SL(2, ℤ) → Matrix (Fin 2) (Fin 2) ℤ) hmat) 0) 0
-    rw [_root_.ModularGroup.coe_T_zpow, Matrix.SpecialLinearGroup.coe_neg,
-      γ.coe_conj_T_zpow, hc0] at h00
-    simp at h00
+  rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp hpsl with hmat | hmat <;>
+  · have h00 := congrArg (· 0 0) hmat
+    have h01 := congrArg (· 0 1) hmat
+    have h10 := congrArg (· 1 0) hmat
+    simp only [_root_.ModularGroup.coe_T_zpow, Matrix.SpecialLinearGroup.coe_neg,
+      γ.coe_conj_T_zpow, Matrix.neg_apply, of_apply, cons_val', cons_val_zero, cons_val_one,
+      cons_val_fin_one] at h00 h01 h10
+    have hc0 : γ 1 0 = 0 := by simpa [ha] using h10
+    have had : γ 0 0 * γ 1 1 = 1 := by
+      simpa only [det_fin_two, hc0, mul_zero, sub_zero] using γ.det_coe
+    grind [Int.isUnit_sq (.of_mul_eq_one _ had)]
 
 /-- If a conjugate of `⟨T ^ a⟩` in `PSL(2, ℤ)` is contained in `⟨T ^ b⟩`, then `b ∣ a`. -/
 theorem ModularGroup.dvd_of_conj_zpowers_coe_T_zpow_le {a b : ℤ} {g : ConjAct PSL(2, ℤ)}
@@ -155,30 +136,19 @@ theorem ModularGroup.index_zpowers_coe_T_zpow (k : ℤ) :
         PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Subgroup.zpowers ((_root_.ModularGroup.T : PSL(2, ℤ)) ^ k)))
       fun i j hij ↦ ?_
     obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (QuotientGroup.eq.mp hij)
-    have hconj : (_root_.ModularGroup.T ^ (i : ℤ) * _root_.ModularGroup.S)⁻¹ *
-        (_root_.ModularGroup.T ^ (j : ℤ) * _root_.ModularGroup.S) =
-        _root_.ModularGroup.S⁻¹ * _root_.ModularGroup.T ^ ((j : ℤ) - i) *
-          (_root_.ModularGroup.S⁻¹)⁻¹ := by
-      rw [_root_.mul_inv_rev, inv_inv, mul_assoc, ← mul_assoc (_root_.ModularGroup.T ^ (i : ℤ))⁻¹,
-        ← zpow_neg, ← zpow_add, sub_eq_neg_add, mul_assoc]
     have hpsl : ((_root_.ModularGroup.S⁻¹ * _root_.ModularGroup.T ^ ((j : ℤ) - i) *
         (_root_.ModularGroup.S⁻¹)⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)) =
         ((_root_.ModularGroup.T ^ (k * m) : SL(2, ℤ)) : PSL(2, ℤ)) := by
-      rw [← hconj, QuotientGroup.mk_mul, QuotientGroup.mk_inv, ← hm, ← zpow_mul,
-        QuotientGroup.mk_zpow]
-    have hS0 : (_root_.ModularGroup.S⁻¹ : SL(2, ℤ)) 0 0 = 0 := by decide
-    have hS1 : (_root_.ModularGroup.S⁻¹ : SL(2, ℤ)) 1 0 = -1 := by decide
-    rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp hpsl with hmat | hmat
-    · have h10 := congr_fun (congr_fun
-        (congrArg (↑· : SL(2, ℤ) → Matrix (Fin 2) (Fin 2) ℤ) hmat) 1) 0
-      rw [_root_.ModularGroup.coe_T_zpow, (_root_.ModularGroup.S⁻¹).coe_conj_T_zpow, hS1] at h10
-      simp at h10
+      simp only [_root_.zpow_mul, QuotientGroup.mk_zpow, hm, ← QuotientGroup.mk_inv,
+        ← QuotientGroup.mk_mul]
+      congr 1
+      group
+    rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp hpsl with hmat | hmat <;>
+    · have h10 := congrArg (· 1 0) hmat
+      simp only [_root_.ModularGroup.coe_T_zpow, Matrix.SpecialLinearGroup.coe_neg,
+        (_root_.ModularGroup.S⁻¹).coe_conj_T_zpow] at h10
+      simp [_root_.ModularGroup.coe_S] at h10
       omega
-    · have h00 := congr_fun (congr_fun
-        (congrArg (↑· : SL(2, ℤ) → Matrix (Fin 2) (Fin 2) ℤ) hmat) 0) 0
-      rw [_root_.ModularGroup.coe_T_zpow, Matrix.SpecialLinearGroup.coe_neg,
-        (_root_.ModularGroup.S⁻¹).coe_conj_T_zpow, hS0] at h00
-      simp at h00
   rw [Subgroup.index_eq_card]
   exact Nat.card_eq_zero_of_infinite
 

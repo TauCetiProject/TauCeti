@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Filtration.Basic
 public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
+public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Subobject.Lattice
 
 /-!
@@ -28,7 +29,8 @@ For a decreasing filtration indexed by `ℤᵒᵖ` the quotients `X / F^p` form 
 `p → ∞`, and completeness is the usual completeness of the filtration topology. Completeness
 implies separatedness (`CategoryTheory.FilteredObject.IsComplete.isSeparated`). A morphism of
 filtered objects is an isomorphism exactly when it is one on the underlying objects and on every
-step (`CategoryTheory.FilteredObject.isIso_iff`).
+step (`CategoryTheory.FilteredObject.isIso_iff`). In a preadditive category, multiplication by an
+integer `m` is a filtered endomorphism `CategoryTheory.FilteredObject.zsmulHom m F`.
 
 ## References
 
@@ -59,6 +61,26 @@ lemma isIso_iff {F G : FilteredObject C I} (f : F ⟶ G) :
     IsIso f ↔ IsIso f.hom ∧ ∀ i, IsIso (f.natTrans.app i) :=
   ⟨fun _ ↦ ⟨forget_map f ▸ Functor.map_isIso forget f, inferInstance⟩,
     fun ⟨_, _⟩ ↦ (isoMk (asIso f.hom) (fun i ↦ asIso (f.natTrans.app i))).isIso_hom⟩
+
+section Preadditive
+
+variable [Preadditive C]
+
+/-- Multiplication by an integer `m`, as a filtered endomorphism. -/
+noncomputable def zsmulHom (m : ℤ) (F : FilteredObject C I) : F ⟶ F :=
+  homMk (m • 𝟙 F.X) (fun _ ↦ m • 𝟙 _) fun _ ↦ by
+    simp [Preadditive.zsmul_comp, Preadditive.comp_zsmul]
+
+@[simp]
+lemma zsmulHom_hom (m : ℤ) (F : FilteredObject C I) : (zsmulHom m F).hom = m • 𝟙 F.X :=
+  homMk_hom _ _ _
+
+@[simp]
+lemma zsmulHom_natTrans_app (m : ℤ) (F : FilteredObject C I) (i : I) :
+    (zsmulHom m F).natTrans.app i = m • 𝟙 (F.filtration.obj i) :=
+  homMk_natTrans_app _ _ _ _
+
+end Preadditive
 
 variable (F : FilteredObject C I)
 

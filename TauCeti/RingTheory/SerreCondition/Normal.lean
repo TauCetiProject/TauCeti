@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 public import TauCeti.RingTheory.IntegralClosure.LocalRing
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Colon
+import TauCeti.RingTheory.Localization.Normal
 
 /-!
 # Serre's criterion for normality
@@ -258,8 +259,7 @@ theorem mem_range_algebraMap_of_forall_height_eq_one [IsIntegrallyClosed R]
   have : IsDomain R :=
     (IsFractionRing.isDomain_iff_isField (R := R) (K := K)).mpr (Field.toIsField K)
   have hS : Module.SatisfiesSerreS 2 R R := satisfiesSerreS_two_of_forall_isIntegrallyClosed
-    fun p _ ↦ ⟨inferInstance,
-      isIntegrallyClosed_of_isLocalization _ _ p.primeCompl_le_nonZeroDivisors⟩
+    (forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed R)
   -- write `z` as `a / b` and show `a ∈ (b)`
   obtain ⟨⟨a, ⟨b, hb⟩⟩, rfl⟩ := IsLocalization.mk'_surjective R⁰ z
   obtain ⟨r, hr⟩ := mem_span_singleton'.mp <|
@@ -276,5 +276,4 @@ end TauCeti
 example [IsDomain R] [IsIntegrallyClosed R] :
     Ring.SatisfiesSerreR 1 R ∧ Module.SatisfiesSerreS 2 R R :=
   TauCeti.forall_isDomain_and_isIntegrallyClosed_iff_satisfiesSerreR_one_and_satisfiesSerreS_two.1
-    fun p _ ↦ ⟨inferInstance,
-      isIntegrallyClosed_of_isLocalization _ p.primeCompl p.primeCompl_le_nonZeroDivisors⟩
+    (TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed R)
