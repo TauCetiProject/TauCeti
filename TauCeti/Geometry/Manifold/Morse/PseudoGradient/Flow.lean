@@ -201,16 +201,15 @@ theorem flow_apply_of_mfderiv_eq_zero {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(�
 
 /-- The orbit of a regular point consists of regular points: critical points are rest points. -/
 theorem mfderiv_flow_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) (t : ℝ) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.flow t y) ≠ 0 := fun h ↦ hy <| by
-  have := hX.flow_apply_of_mfderiv_eq_zero h (-t)
-  rw [← Flow.map_add, neg_add_cancel, Flow.map_zero_apply] at this
-  rwa [this]
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f (hX.flow t y) ≠ 0 :=
+  hX.isBottAdaptedPseudoGradient_flow ▸ hX.isBottAdaptedPseudoGradient.mfderiv_flow_ne_zero hy t
 
 /-- **`f` strictly decreases along the orbit of a regular point.** The orbit of a regular point
 of `f` consists of regular points, along which `f` strictly decreases. -/
 theorem strictAnti_flow_of_mfderiv_ne_zero {y : M} (hy : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y ≠ 0) :
     StrictAnti fun t ↦ f (hX.flow t y) :=
-  hX.strictAnti_comp (hX.isMIntegralCurve_flow y) (hX.mfderiv_flow_ne_zero hy)
+  hX.isBottAdaptedPseudoGradient_flow ▸
+    hX.isBottAdaptedPseudoGradient.strictAnti_flow_of_mfderiv_ne_zero hy
 
 /-- **A point of an orbit on the level of its start is the start.** If the orbit of `y` returns to
 the level of `y` at the time `t`, then `flow t y = y`: the orbit is constant at a critical point,
