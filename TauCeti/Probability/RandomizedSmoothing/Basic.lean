@@ -223,8 +223,9 @@ theorem smooth_indicator_setOf_inner_le {σ : ℝ} {u : E} (hu : ‖u‖ = 1) (b
     ext z
     simp only [mem_preimage, mem_ofPred_eq, inner_add_left, real_inner_smul_left,
       real_inner_smul_right]
-    rw [show |σ|⁻¹ * σ * ⟪z, u⟫ = σ * ⟪z, u⟫ / |σ| by ring,
-      div_le_div_iff_of_pos_right hσ']
+    -- Put the scaled inner product over `|σ|`, so both sides share the positive denominator.
+    have hdiv : |σ|⁻¹ * σ * ⟪z, u⟫ = σ * ⟪z, u⟫ / |σ| := by ring
+    rw [hdiv, div_le_div_iff_of_pos_right hσ']
     constructor <;> intro h <;> linarith
   have hnorm : ‖(|σ|⁻¹ * σ) • u‖ = 1 := by
     rw [norm_smul, hu, mul_one, Real.norm_eq_abs, abs_mul, abs_inv, abs_abs,

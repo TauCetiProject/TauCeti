@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Group.Indicator
 public import TauCeti.Probability.Distributions.Gaussian.Quantile
 public import TauCeti.Probability.RandomizedSmoothing.Basic
 
@@ -38,6 +39,8 @@ probability that is at least `p` at `x` stays above `Φ (Φ⁻¹ p - ‖δ‖ / 
   `(|σ| √(2π))⁻¹`-Lipschitz.
 * `TauCeti.Probability.RandomizedSmoothing.quantile_gaussianReal_smooth_indicator_setOf_inner_le`:
   the probit of a smoothed half-space indicator is affine.
+* `TauCeti.Probability.RandomizedSmoothing.hasDerivAt_smooth_indicator_setOf_inner_le_smul`: at
+  its boundary, a smoothed half-space indicator has derivative `-(|σ| √(2π))⁻¹` along the normal.
 * `TauCeti.Probability.RandomizedSmoothing.isLeast_lipschitzWith_quantile_gaussianReal_smooth`
   and `TauCeti.Probability.RandomizedSmoothing.isLeast_lipschitzWith_smooth`: both Lipschitz
   constants are sharp.
@@ -109,12 +112,6 @@ theorem lipschitzWith_smooth (hσ : σ ≠ 0) (hf : Measurable f) (h0 : ∀ z, 0
 
 /-! ### Half-space indicators and sharpness -/
 
-/-- The indicator of a set, with value one on it, takes values in `[0, 1]`. -/
-private theorem indicator_one_nonneg_and_le_one {α : Type*} (s : Set α) :
-    (∀ z, 0 ≤ s.indicator (1 : α → ℝ) z) ∧ ∀ z, s.indicator (1 : α → ℝ) z ≤ 1 :=
-  ⟨fun z => indicator_nonneg (fun _ _ => zero_le_one) z,
-    fun z => indicator_le_self' (fun _ _ => zero_le_one) z⟩
-
 /-- The probit of the smoothing at noise scale `σ ≠ 0` of the indicator of the closed
 half-space `{y | ⟪y, u⟫ ≤ b}` with unit normal `u` is the affine function
 `x ↦ (b - ⟪x, u⟫) / |σ|`. -/
@@ -123,6 +120,26 @@ theorem quantile_gaussianReal_smooth_indicator_setOf_inner_le {u : E} (hu : ‖u
     (gaussianReal 0 1).quantile (smooth σ ({y : E | ⟪y, u⟫ ≤ b}.indicator 1) x) =
       (b - ⟪x, u⟫) / |σ| := by
   rw [smooth_indicator_setOf_inner_le hu b hσ, quantile_cdf_gaussianReal 0 one_ne_zero]
+
+/-- At noise scale `σ ≠ 0`, the smoothing of the indicator of the closed half-space
+`{y | ⟪y, u⟫ ≤ b}` with unit normal `u` has derivative `-(|σ| √(2π))⁻¹` along `u` at the boundary
+point `b • u`: as a function of `s`, its value at `s • u` is `Φ ((b - s) / |σ|)`. -/
+theorem hasDerivAt_smooth_indicator_setOf_inner_le_smul {u : E} (hu : ‖u‖ = 1) (b : ℝ)
+    (hσ : σ ≠ 0) :
+    HasDerivAt (fun s : ℝ => smooth σ ({y : E | ⟪y, u⟫ ≤ b}.indicator 1) (s • u))
+      (-(|σ| * √(2 * π))⁻¹) b := by
+  have hline : (fun s : ℝ => smooth σ ({y : E | ⟪y, u⟫ ≤ b}.indicator 1) (s • u)) =
+      fun s => cdf (gaussianReal 0 1) ((b - s) / |σ|) := by
+    ext s
+    rw [smooth_indicator_setOf_inner_le hu b hσ, real_inner_smul_left,
+      real_inner_self_eq_norm_sq, hu, one_pow, mul_one]
+  rw [hline]
+  -- At `s = b` the standard Gaussian density is `(√(2π))⁻¹`, and the inner map has slope
+  -- `-|σ|⁻¹`.
+  refine ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero _).comp b
+    (((hasDerivAt_id' b).const_sub b).div_const _)).congr_deriv ?_
+  rw [sub_self, zero_div, gaussianPDFReal_self, NNReal.coe_one, mul_one, mul_inv]
+  ring
 
 /-- **The Lipschitz constant of the smoothed probit is sharp.** On a nontrivial space, `|σ|⁻¹` is
 the least constant `K` such that, for every `f` with values in `[0, 1]` whose smoothing at noise
@@ -136,8 +153,8 @@ theorem isLeast_lipschitzWith_quantile_gaussianReal_smooth [Nontrivial E] (hσ :
     fun K hK => ?_⟩
   obtain ⟨u, hu⟩ := exists_norm_eq E zero_le_one
   -- Along `u`, the probit of the smoothed half-space indicator moves by `|σ|⁻¹` per unit.
-  obtain ⟨h0, h1⟩ := indicator_one_nonneg_and_le_one {y : E | ⟪y, u⟫ ≤ 0}
-  have h := (hK _ h0 h1 (smooth_indicator_setOf_inner_le_mem_Ioo hu 0 hσ)).dist_le_mul u 0
+  have h := (hK _ (indicator_one_nonneg _) (indicator_one_le_one _)
+    (smooth_indicator_setOf_inner_le_mem_Ioo hu 0 hσ)).dist_le_mul u 0
   simp only [quantile_gaussianReal_smooth_indicator_setOf_inner_le hu 0 hσ, dist_zero_right, hu,
     real_inner_self_eq_norm_sq, inner_zero_left, mul_one, Real.dist_eq] at h
   rw [Real.toNNReal_le_iff_le_coe]
@@ -156,28 +173,16 @@ theorem isLeast_lipschitzWith_smooth [Nontrivial E] (hσ : σ ≠ 0) :
   set g : E → ℝ := {y : E | ⟪y, u⟫ ≤ 0}.indicator 1
   have hg := hK g ((measurable_const.indicator
       (measurableSet_le (by fun_prop) measurable_const)))
-    (indicator_one_nonneg_and_le_one _).1 (indicator_one_nonneg_and_le_one _).2
-  -- Along the line `s ↦ s • u`, the smoothing is `s ↦ Φ (-s / |σ|)` and is still `K`-Lipschitz.
-  have hline : (fun s : ℝ => smooth σ g (s • u)) = fun s => cdf (gaussianReal 0 1) (-s / |σ|) := by
-    ext s
-    rw [smooth_indicator_setOf_inner_le hu 0 hσ, real_inner_smul_left,
-      real_inner_self_eq_norm_sq, hu]
-    congr 1
-    ring
+    (indicator_one_nonneg _) (indicator_one_le_one _)
+  -- Along the line `s ↦ s • u` the smoothing is still `K`-Lipschitz, and at the boundary point
+  -- `s = 0` its derivative has absolute value `(|σ| √(2π))⁻¹`.
   have hlip : LipschitzWith K fun s : ℝ => smooth σ g (s • u) :=
     LipschitzWith.of_dist_le_mul fun s t => by
       refine (hg.dist_le_mul _ _).trans_eq ?_
       rw [dist_eq_norm, ← sub_smul, norm_smul, hu, mul_one, ← dist_eq_norm]
-  -- Its derivative at the boundary point `s = 0` has absolute value `(|σ| √(2π))⁻¹`.
-  -- There the standard Gaussian density is `(√(2π))⁻¹` and the inner map has slope `-|σ|⁻¹`.
-  have hderiv : HasDerivAt (fun s : ℝ => smooth σ g (s • u)) (-(|σ| * √(2 * π))⁻¹) 0 := by
-    rw [hline]
-    refine ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero _).comp 0
-      ((hasDerivAt_neg 0).div_const _)).congr_deriv ?_
-    rw [neg_zero, zero_div, gaussianPDFReal_self, NNReal.coe_one, mul_one, mul_inv]
-    ring
   have h := norm_deriv_le_of_lipschitz (x₀ := 0) hlip
-  rw [hderiv.deriv, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity)] at h
+  rw [(hasDerivAt_smooth_indicator_setOf_inner_le_smul hu 0 hσ).deriv, Real.norm_eq_abs, abs_neg,
+    abs_of_pos (by positivity)] at h
   rwa [Real.toNNReal_le_iff_le_coe]
 
 end TauCeti.Probability.RandomizedSmoothing
