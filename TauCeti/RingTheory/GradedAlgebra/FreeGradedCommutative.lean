@@ -411,24 +411,6 @@ theorem lift_x (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
     hx.lift b hb (x i) = b i := by
   rw [lift, AlgHom.ofLinearMap_apply, constr_x hx hb]
 
-/-- The graded universal property: over a commutative base ring in which 2 is invertible,
-assigning each source generator a target element of the same degree uniquely determines
-a graded algebra map into a graded-commutative target. -/
-theorem existsUnique_gradedAlgHom_apply_x_eq [GradedAlgebra 𝒜]
-    {ℬ : ℤ → Submodule K B} [GradedAlgebra ℬ] (hx : IsFreeGradedCommutative 𝒜 x deg)
-    (hBc : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
-    (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i)) :
-    ∃! L : 𝒜 →ₐᵍ[K] ℬ, ∀ i, L (x i) = b i := by
-  let L : 𝒜 →ₐᵍ[K] ℬ :=
-    .ofAdjoinRangeEqTop (hx.lift b fun i j ↦ hBc (hb i) (hb j)) hx.adjoin_range_eq_top hx.mem
-      fun i ↦ by simpa only [lift_x] using hb i
-  have hL (i : ι) : L (x i) = b i := by simp [L]
-  refine ⟨L, hL, ?_⟩
-  intro φ hφ
-  ext a
-  exact AlgHom.congr_fun (hx.algHom_ext (φ := φ.toAlgHom) (ψ := L.toAlgHom)
-    fun i ↦ (hφ i).trans (hL i).symm) a
-
 /-- `lift` sends the family of generators `x` to the family `b`. -/
 @[simp]
 theorem lift_comp_x (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
@@ -444,14 +426,37 @@ theorem lift_standardMonomial (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι 
     hx.lift b hb (standardMonomial x f) = standardMonomial b f := by
   rw [map_standardMonomial, lift_comp_x]
 
+/-- A signed-commuting assignment of generator images uniquely determines an algebra map.
+The target algebra need not be graded or graded-commutative. -/
+theorem existsUnique_algHom_apply_x_eq (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
+    (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) :
+    ∃! φ : A →ₐ[K] B, ∀ i, φ (x i) = b i :=
+  ⟨hx.lift b hb, hx.lift_x b hb, fun φ hφ =>
+    hx.algHom_ext fun i => by rw [hφ, lift_x]⟩
+
 /-- The universal property of the free graded-commutative algebra `ΛV`: when `2` is invertible in
 `K`, for a graded-commutative algebra `(B, ℬ)` and elements `b i ∈ ℬ (deg i)` there is a unique
 algebra map `ΛV → B` sending each generator `x i` to `b i`. -/
 theorem existsUnique_algHom (hx : IsFreeGradedCommutative 𝒜 x deg) (ℬ : ℤ → Submodule K B)
     (hB : ∀ {p q : ℤ} {a b : B}, a ∈ ℬ p → b ∈ ℬ q → a * b = (p * q).negOnePow • (b * a))
     (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i)) : ∃! φ : A →ₐ[K] B, ∀ i, φ (x i) = b i :=
-  ⟨hx.lift b fun i j => hB (hb i) (hb j), hx.lift_x b _, fun φ hφ =>
-    hx.algHom_ext fun i => by rw [hφ, lift_x]⟩
+  hx.existsUnique_algHom_apply_x_eq b fun i j => hB (hb i) (hb j)
+
+/-- A homogeneous signed-commuting assignment of generator images uniquely determines a
+ graded algebra map. Signed commutativity is required only of the assigned images. -/
+theorem existsUnique_gradedAlgHom_apply_x_eq [GradedAlgebra 𝒜]
+    {ℬ : ℤ → Submodule K B} [GradedAlgebra ℬ] (hx : IsFreeGradedCommutative 𝒜 x deg)
+    (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i))
+    (hbc : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) :
+    ∃! L : 𝒜 →ₐᵍ[K] ℬ, ∀ i, L (x i) = b i := by
+  obtain ⟨L, hL, huniq⟩ := hx.existsUnique_algHom_apply_x_eq b hbc
+  let G : 𝒜 →ₐᵍ[K] ℬ :=
+    .ofAdjoinRangeEqTop L hx.adjoin_range_eq_top hx.mem fun i ↦ hL i ▸ hb i
+  have hG (i : ι) : G (x i) = b i := by simpa [G] using hL i
+  refine ⟨G, hG, ?_⟩
+  intro φ hφ
+  ext a
+  exact AlgHom.congr_fun ((huniq φ.toAlgHom hφ).trans (huniq G.toAlgHom hG).symm) a
 
 section Indecomposables
 
