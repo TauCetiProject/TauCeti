@@ -11,6 +11,10 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.RingTheory.Binomial
 import Mathlib.Analysis.Analytic.ChangeOrigin
+import Mathlib.Analysis.Analytic.Order
+import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -29,7 +33,10 @@ nonpositive integer, `y = ₂F₁(a, b; c; ·)` solves **Gauss's hypergeometric 
 `ℂ`, this gives the iterated derivatives `(a)ₙ (b)ₙ / (c)ₙ` of `₂F₁(a, b; c; ·)` at `0`, and the
 equation on the open unit disc, and on the whole field when the series terminates. The equation
 is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) cₙ` for the coefficients
-`cₙ` of the series.
+`cₙ` of the series. Conversely, differentiating the equation `n` times at `0` shows that a
+solution analytic at `0` is determined by its value there, so it is a multiple of
+`₂F₁(a, b; c; ·)` near `0`; this is how identities between Gauss functions, such as the quadratic
+transformations, are proved.
 
 ## Main statements
 
@@ -58,6 +65,9 @@ is equivalent to the recurrence `(n + 1) (c + n) cₙ₊₁ = (a + n) (b + n) c�
   of convergence, with the special cases
   `TauCeti.ordinaryHypergeometric_gaussEquation_of_norm_lt_one` (the open unit disc) and
   `TauCeti.ordinaryHypergeometric_gaussEquation_of_neg_nat` (terminating series, everywhere).
+* `AnalyticAt.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation`: a solution of Gauss's
+  equation analytic at `0` is `w(0) ₂F₁(a, b; c; ·)` near `0`, when `c` is not a nonpositive
+  integer.
 * `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation`: Gauss's hypergeometric equation
   for the series as a formal power series, over any field of characteristic zero, and
   `TauCeti.mk_ordinaryHypergeometricCoefficient_gaussEquation_eulerOperator`: the same equation
@@ -348,6 +358,86 @@ theorem ordinaryHypergeometric_gaussEquation_of_neg_nat (a b c : 𝕂) {k : ℕ}
     exact eNorm_lt_top
   · rw [← neg_neg b, ← hb, ordinaryHypergeometric_radius_top_of_neg_nat₂]
     exact eNorm_lt_top
+
+open Filter
+open scoped Topology
+
+/-- The derivatives at `0` of a solution `w` of Gauss's hypergeometric equation that is analytic
+at `0` satisfy `(n + c) w⁽ⁿ⁺¹⁾(0) = (n + a) (n + b) w⁽ⁿ⁾(0)`. -/
+private theorem iteratedDeriv_succ_of_gaussEquation {a b c : 𝕂} {w : 𝕂 → 𝕂}
+    (hw : AnalyticAt 𝕂 w 0)
+    (h : ∀ᶠ x in 𝓝 0, x * (1 - x) * deriv (deriv w) x + (c - (a + b + 1) * x) * deriv w x -
+      a * b * w x = 0) (n : ℕ) :
+    (n + c) * iteratedDeriv (n + 1) w 0 = (n + a) * (n + b) * iteratedDeriv n w 0 := by
+  have e₁ : iteratedDeriv 1 w = deriv w := iteratedDeriv_one
+  have e₂ : iteratedDeriv 2 w = deriv (deriv w) := by rw [iteratedDeriv_succ, e₁]
+  have h₁ : AnalyticAt 𝕂 (iteratedDeriv 1 w) 0 := e₁ ▸ hw.deriv
+  have h₂ : AnalyticAt 𝕂 (iteratedDeriv 2 w) 0 := e₂ ▸ hw.deriv.deriv
+  -- Differentiate `n` times at `0` the left side of the equation, written with the factors
+  -- `x` and `x²` in the form `(x - 0) ^ p` of Leibniz's rule at a zero of a power.
+  set R : 𝕂 → 𝕂 := fun x => (x - 0) ^ 1 • iteratedDeriv 2 w x -
+    (x - 0) ^ 2 • iteratedDeriv 2 w x + c * iteratedDeriv 1 w x -
+    (a + b + 1) * ((x - 0) ^ 1 • iteratedDeriv 1 w x) - a * b * w x with hR
+  have hR0 : iteratedDeriv n R 0 = 0 := by
+    have hev : R =ᶠ[𝓝 0] fun _ => 0 := by
+      filter_upwards [h] with x hx
+      simp only [hR, e₁, e₂, sub_zero, pow_one, smul_eq_mul]
+      linear_combination hx
+    rw [hev.iteratedDeriv_eq, iteratedDeriv_const]
+    simp
+  rw [hR, iteratedDeriv_fun_sub, iteratedDeriv_fun_sub, iteratedDeriv_fun_add,
+    iteratedDeriv_fun_sub, iteratedDeriv_const_mul, iteratedDeriv_const_mul,
+    iteratedDeriv_const_mul, iteratedDeriv_pow_sub_smul_iteratedDeriv,
+    iteratedDeriv_pow_sub_smul_iteratedDeriv, iteratedDeriv_pow_sub_smul_iteratedDeriv,
+    iteratedDeriv_iteratedDeriv] at hR0
+  all_goals try exact (AnalyticAt.contDiffAt (by fun_prop)).of_le le_top
+  rcases n with _ | n
+  · simp at hR0 ⊢
+    linear_combination hR0
+  · simp only [Nat.descFactorial_one, Nat.succ_descFactorial_succ, Nat.descFactorial_zero,
+      nsmul_eq_mul, Nat.add_sub_cancel, show n + 1 + 2 - 1 = n + 2 by omega,
+      show n + 1 + 2 - 2 = n + 1 by omega] at hR0
+    push_cast at hR0 ⊢
+    linear_combination hR0
+
+/-- **The solution of Gauss's hypergeometric equation analytic at `0`.** If `c` is not a
+nonpositive integer and `w` is analytic at `0` and satisfies
+`x (1 - x) w'' + (c - (a + b + 1) x) w' - a b w = 0` (DLMF 15.10.1) near `0`, then
+`w = w(0) ₂F₁(a, b; c; ·)` near `0`. The exponents of the equation at `0` are `0` and `1 - c`, so
+for `c ∈ {0, -1, -2, …}` the statement fails: `x ^ (1 - c) ₂F₁(a - c + 1, b - c + 1; 2 - c; x)` is
+then a solution analytic at `0` that vanishes there. -/
+theorem _root_.AnalyticAt.eventuallyEq_mul_ordinaryHypergeometric_of_gaussEquation {a b c : 𝕂}
+    {w : 𝕂 → 𝕂} (hw : AnalyticAt 𝕂 w 0) (hc : ∀ k : ℕ, (k : 𝕂) ≠ -c)
+    (h : ∀ᶠ x in 𝓝 0, x * (1 - x) * deriv (deriv w) x + (c - (a + b + 1) * x) * deriv w x -
+      a * b * w x = 0) :
+    w =ᶠ[𝓝 0] fun x => w 0 * ₂F₁ a b c x := by
+  have hF : AnalyticAt 𝕂 (₂F₁ a b c : 𝕂 → 𝕂) 0 :=
+    analyticOnNhd_ordinaryHypergeometric 𝕂 a b c 0 (Metric.mem_ball_self one_pos)
+  have hFode : ∀ᶠ x in 𝓝 (0 : 𝕂), x * (1 - x) * deriv (deriv (₂F₁ a b c)) x +
+      (c - (a + b + 1) * x) * deriv (₂F₁ a b c) x - a * b * ₂F₁ a b c x = 0 := by
+    filter_upwards [Metric.ball_mem_nhds (0 : 𝕂) one_pos] with x hx
+    exact ordinaryHypergeometric_gaussEquation_of_norm_lt_one a b c hc (mem_ball_zero_iff.mp hx)
+  -- The derivatives at `0` of `w` and of `w(0) ₂F₁(a, b; c; ·)` satisfy the same first-order
+  -- recurrence with the same initial value, so they agree.
+  have hD (n : ℕ) : iteratedDeriv n w 0 = w 0 * iteratedDeriv n (₂F₁ a b c) 0 := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have hn : (n : 𝕂) + c ≠ 0 := fun h0 => hc n (by linear_combination h0)
+      apply mul_left_cancel₀ hn
+      rw [iteratedDeriv_succ_of_gaussEquation hw h n, mul_left_comm,
+        iteratedDeriv_succ_of_gaussEquation hF hFode n, ih]
+      ring
+  -- So `w - w(0) ₂F₁(a, b; c; ·)` vanishes to infinite order at `0`.
+  have hd : AnalyticAt 𝕂 (fun x => w x - w 0 * ₂F₁ a b c x) 0 := by fun_prop
+  have htop : analyticOrderAt (fun x => w x - w 0 * ₂F₁ a b c x) 0 = ⊤ := by
+    refine ENat.eq_top_iff_forall_ge.mpr fun n => ?_
+    refine (natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero hd).mpr fun i _ => ?_
+    rw [iteratedDeriv_fun_sub (hw.contDiffAt.of_le le_top)
+      (contDiffAt_const.mul (hF.contDiffAt.of_le le_top)),
+      iteratedDeriv_const_mul _ (hF.contDiffAt.of_le le_top), hD i, sub_self]
+  filter_upwards [analyticOrderAt_eq_top.mp htop] with x hx
+  exact sub_eq_zero.mp hx
 
 end Scalar
 
