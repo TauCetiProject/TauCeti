@@ -59,9 +59,10 @@ not claimed to have differential `A` along `i(Q)`.
 
 **The Levi condition along a segment.** If `A₀` and `A₁` both map `ξ x` into `ξ' y` and carry the
 Levi form of `ξ` at `x` to that of `ξ'` at `y` through the same map of contact lines, and the Levi
-form of `ξ'` vanishes on the values of `A₁ - A₀` on `ξ x`, then so does every combination
-`(1 - b) A₀ + b A₁` (`TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`). This is the
-convexity step for gluing first-order data along isotropic submanifolds by partitions of unity.
+form of `ξ'` vanishes on the values of `A₁ - A₀` on `ξ x`, then every combination
+`(1 - b) A₀ + b A₁` also carries the Levi form of `ξ` to that of `ξ'` through the same map
+(`TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`). This is the convexity step for
+gluing first-order data along isotropic submanifolds by partitions of unity.
 
 ## Main results
 
