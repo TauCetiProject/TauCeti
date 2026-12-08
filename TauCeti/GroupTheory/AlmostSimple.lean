@@ -38,7 +38,7 @@ hypothesis: every nontrivial normal subgroup of `G` contains `T`
 simple (`TauCeti.IsAlmostSimple.to_subgroup`), with socle `T`
 (`TauCeti.IsAlmostSimple.socle_subgroup`). Conjugation embeds `G` in `MulAut T`
 (`TauCeti.IsAlmostSimple.conjNormal_injective`), carrying `T` onto the inner automorphisms of `T`
-(`MulAut.map_conjNormal`).
+(`MulAut.map_conjNormal_self_eq_range_conj`).
 
 ## Main definitions
 
@@ -119,7 +119,7 @@ theorem isAlmostSimple_iff :
   · rintro ⟨S, _, hsimple, hcomm, hcent⟩
     refine ⟨S, inferInstance, hsimple, hcomm, MulAut.conjNormal, ?_, ?_⟩
     · exact (MonoidHom.ker_eq_bot_iff _).1 ((MulAut.ker_conjNormal S).trans hcent)
-    · exact (MulAut.map_conjNormal S).symm.le.trans (map_le_range _ _)
+    · exact (MulAut.map_conjNormal_self_eq_range_conj S).symm.le.trans (map_le_range _ _)
   · rintro ⟨S, _, _, hcomm, f, hf, hle⟩
     have hZ := IsSimpleGroup.center_eq_bot_of_not_isMulCommutative hcomm
     -- The preimage `T` of the inner automorphisms is the required simple normal subgroup.

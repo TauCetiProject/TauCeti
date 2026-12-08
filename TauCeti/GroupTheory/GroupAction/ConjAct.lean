@@ -71,7 +71,8 @@ value of `ρ`.
 * `MonoidHom.map_conjNormal_eq_of_inv_mul_mem`: composed with conjugation by `g`, such a
   homomorphism depends only on the coset `g N`.
 * `MulAut.ker_conjNormal`: the kernel of conjugation on a normal subgroup is its centralizer.
-* `MulAut.map_conjNormal`: conjugation carries a normal subgroup onto its inner automorphisms.
+* `MulAut.map_conjNormal_self_eq_range_conj`: conjugation carries a normal subgroup onto its
+  inner automorphisms.
 * `MulAut.conjNormal_pow_conjNormal_pow`: if `x ^ l ∈ N`, conjugating by `x ^ i` and then by
   `x ^ j` (`i j : Fin l`) agrees with conjugating by `x ^ (i + j)`, up to an inner automorphism of
   `N` by a power of `x ^ l`.
@@ -484,7 +485,8 @@ theorem conjNormal_comp_subtype :
   MonoidHom.ext fun _ ↦ conjNormal_val
 
 /-- **Conjugation carries a normal subgroup onto its inner automorphisms.** -/
-theorem map_conjNormal : N.map (conjNormal : G →* MulAut N) = (conj : N →* MulAut N).range := by
+theorem map_conjNormal_self_eq_range_conj :
+    N.map (conjNormal : G →* MulAut N) = (conj : N →* MulAut N).range := by
   rw [← conjNormal_comp_subtype, MonoidHom.range_comp, N.range_subtype]
 
 end ConjNormal
