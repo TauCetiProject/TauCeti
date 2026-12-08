@@ -668,14 +668,17 @@ theorem multichoose_inv_two {R : Type*} [DivisionRing R] [CharZero R] (n : ℕ) 
 
 /-- The multiset coefficients of a natural number are those of `Nat.multichoose`, cast to `R`;
 the analogue of `Ring.choose_natCast`. -/
-theorem multichoose_natCast {R : Type*} [NonAssocRing R] [Pow R ℕ] [NatPowAssoc R]
+theorem multichoose_natCast {R : Type*} [NonAssocSemiring R] [Pow R ℕ] [NatPowAssoc R]
     [BinomialRing R] (n k : ℕ) :
     _root_.Ring.multichoose (n : R) k = (n.multichoose k : R) := by
-  rcases n with _ | n
-  · rcases k with _ | k <;> simp
-  · rw [_root_.Ring.multichoose_eq, Nat.multichoose_eq,
-      show ((n + 1 : ℕ) : R) + k - 1 = ((n + k : ℕ) : R) by push_cast; abel,
-      _root_.Ring.choose_natCast, show n + 1 + k - 1 = n + k by omega]
+  induction n generalizing k with
+  | zero => rcases k with _ | k <;> simp
+  | succ n ihn =>
+    induction k with
+    | zero => simp
+    | succ k ihk =>
+      rw [Nat.cast_succ, _root_.Ring.multichoose_succ_succ, ← Nat.cast_succ, ihn, ihk,
+        Nat.multichoose_succ_succ, Nat.cast_add]
 
 /-! ## The coefficients of one -/
 
