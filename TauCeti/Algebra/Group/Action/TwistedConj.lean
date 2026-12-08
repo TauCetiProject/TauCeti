@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Algebra.Group.Action.Prod
 public import Mathlib.Algebra.Group.Equiv.Opposite
 public import Mathlib.Algebra.Group.Prod
+public import Mathlib.GroupTheory.GroupAction.Defs
 
 /-!
 # Twisted conjugation
@@ -38,6 +39,13 @@ gives the convention `y⁻¹ * δ * F y` for twisted conjugacy. -/
     letI := F.twistedConjAction.toSMul
     y • δ = y * δ * (F y)⁻¹ :=
   (mul_assoc _ _ _).symm
+
+/-- Membership in the stabilizer of `b` under twisted conjugation, the `F`-centralizer of `b`,
+is the equation `j * b * (F j)⁻¹ = b`. -/
+theorem mem_stabilizer_twistedConjAction_iff (F : G →* G) (b j : G) :
+    j ∈ @MulAction.stabilizer G G _ F.twistedConjAction b ↔ j * b * (F j)⁻¹ = b := by
+  let := F.twistedConjAction
+  rw [MulAction.mem_stabilizer_iff, twistedConjAction_smul]
 
 /-- The twisted conjugate of `b` by `g`: the `σ`-twisted action of `g⁻¹` on `b`. -/
 def twistedConjugate (σ : G →* G) (b g : G) : G :=

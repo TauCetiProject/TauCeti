@@ -76,13 +76,9 @@ theorem affineDeligneLusztigPoints_twistedConj_eq_smul (σ : H →* H) (I : Subg
 /-- Change of framing: left multiplication `gI ↦ hgI` identifies the point locus for `b` with
 the locus for the `σ`-conjugate `h * b * (σ h)⁻¹`. -/
 def twistedConjEquiv (σ : H →* H) (I : Subgroup H) (b w h : H) :
-    affineDeligneLusztigPoints σ I b w ≃ affineDeligneLusztigPoints σ I (h * b * (σ h)⁻¹) w where
-  toFun q :=
-    ⟨h • q.val, (smul_mem_affineDeligneLusztigPoints_twistedConj_iff σ I b w h _).2 q.property⟩
-  invFun q := ⟨h⁻¹ • q.val, (smul_mem_affineDeligneLusztigPoints_twistedConj_iff σ I b w h _).1
-    (by rw [smul_inv_smul]; exact q.property)⟩
-  left_inv q := Subtype.ext (inv_smul_smul h q.val)
-  right_inv q := Subtype.ext (smul_inv_smul h q.val)
+    affineDeligneLusztigPoints σ I b w ≃ affineDeligneLusztigPoints σ I (h * b * (σ h)⁻¹) w :=
+  (MulAction.toPerm h).subtypeEquiv fun q =>
+    (smul_mem_affineDeligneLusztigPoints_twistedConj_iff σ I b w h q).symm
 
 @[simp] theorem coe_twistedConjEquiv_apply (σ : H →* H) (I : Subgroup H) (b w h : H)
     (q : affineDeligneLusztigPoints σ I b w) :
@@ -100,11 +96,8 @@ theorem smul_mem_affineDeligneLusztigPoints_iff_of_mem_stabilizer {σ : H →* H
     {I : Subgroup H} {b j : H} (hj : j ∈ @MulAction.stabilizer H H _ σ.twistedConjAction b)
     (w : H) (q : H ⧸ I) :
     j • q ∈ affineDeligneLusztigPoints σ I b w ↔ q ∈ affineDeligneLusztigPoints σ I b w := by
-  let := σ.twistedConjAction
-  have hjb : j * b * (σ j)⁻¹ = b := by
-    rw [← σ.twistedConjAction_smul]
-    exact hj
-  rw [← smul_mem_affineDeligneLusztigPoints_twistedConj_iff σ I b w j q, hjb]
+  rw [← smul_mem_affineDeligneLusztigPoints_twistedConj_iff σ I b w j q,
+    (σ.mem_stabilizer_twistedConjAction_iff b j).1 hj]
 
 /-- The point locus for `b`, as a set stable under the `σ`-centralizer of `b` acting by left
 multiplication on `H ⧸ I`. For the loop group of a reductive group with Frobenius this is the
@@ -137,7 +130,7 @@ theorem exists_twistedConjugate_eq_of_nonempty {A : Type*} [Group A] {σ : H →
   obtain ⟨g, hg, -⟩ := mem_affineDeligneLusztigPoints_iff.mp hq
   obtain ⟨x, hx, y, hy, hxy⟩ := DoubleCoset.mem_doubleCoset.mp hg
   refine ⟨κ g, ?_⟩
-  rw [← MonoidHom.map_twistedConjugate κ hκ, hxy, map_mul, map_mul, (MonoidHom.mem_ker).mp (hI hx),
-    (MonoidHom.mem_ker).mp (hI hy), one_mul, mul_one]
+  rw [← MonoidHom.map_twistedConjugate κ hκ, hxy]
+  simp [(MonoidHom.mem_ker).mp (hI hx), (MonoidHom.mem_ker).mp (hI hy)]
 
 end TauCeti.ADLV
