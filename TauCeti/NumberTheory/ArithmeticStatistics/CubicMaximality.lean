@@ -10,7 +10,8 @@ public import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 public import TauCeti.RingTheory.IntegralOrder.LocalMaximality
 import Mathlib.Data.ZMod.Basic
 import TauCeti.Algebra.Polynomial.Cubic.Basic
-import TauCeti.Algebra.Regular.NatCast
+import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
 
 /-!
 # Davenport–Heilbronn sets and local cubic maximality
@@ -43,6 +44,11 @@ table in that basis puts the index form outside `Uₚ`.
   `⟨1, c 1, c 2⟩` is maximal at `p` iff the index form of the basis lies in `Uₚ`.
 * `Cubic.CubicAlgebra.isMaximalAt_iff_mem_davenportHeilbronnSet`: `R(f)` is maximal at `p` iff
   `f ∈ Uₚ`.
+* `Module.Basis.exists_basis_indexForm_dvd_of_not_isMaximalAt`: nonmaximal cubic rings have small
+  overrings; if `A` is not maximal at `p`, some basis `⟨1, c' 1, c' 2⟩` has index form divisible
+  by `p`, or with `p ^ 2 ∣ a` and `p ∣ b`.
+* `Cubic.CubicAlgebra.exists_ideal_of_dvd`, `Cubic.CubicAlgebra.exists_ideal_of_sq_dvd_a`: the
+  ideals `(p, ω, θ)` and `(p, ω)` of `R(f)` giving those overrings.
 
 ## References
 
@@ -169,15 +175,6 @@ private theorem exists_repr_mul_eq (hmul : J * J ≤ Ideal.span {(p : A)} * J) {
   obtain ⟨t, -, ht⟩ := Ideal.mem_span_singleton_mul.1 (hmul (Ideal.mul_mem_mul hx hy))
   exact ⟨t, fun i ↦ by rw [← ht, ← map_natCast (algebraMap ℤ A) p, repr_smul']⟩
 
-/-- An element of `A` with a coordinate equal to `1` is not divisible by a prime. -/
-private theorem notMem_span_natCast (hp : p.Prime) {x : A} {i : Fin 3} (hx : c.repr x i = 1) :
-    x ∉ Ideal.span {(p : A)} := by
-  intro hmem
-  obtain ⟨z, hz⟩ := Ideal.mem_span_singleton'.1 hmem
-  have h := c.repr_smul' i (p : ℤ) z
-  rw [map_natCast, mul_comm, hz, hx] at h
-  exact hp.ne_one (Nat.dvd_one.1 (Int.natCast_dvd_natCast.1 ⟨_, h⟩))
-
 variable {c} (hc : c 0 = 1)
 include hc
 
@@ -201,9 +198,9 @@ private theorem dvd_indexForm_of_mem (hmul : J * J ≤ Ideal.span {(p : A)} * J)
   exact ⟨key h1 h1 2, (key h1 h1 1).sub ((key h1 h2 2).mul_left 2),
     ((key h1 h2 1).mul_left 2).sub (key h2 h2 2), key h2 h2 1⟩
 
-/-- If `J ⊇ p A` satisfies `J * J ⊆ p J` and contains `c 1` and an element whose coordinate along
+/-- If `J ∋ p` satisfies `J * J ⊆ p J` and contains `c 1` and an element whose coordinate along
 `c 2` is prime to `p`, then `p` divides the index form of `c`. -/
-private theorem dvd_indexForm_of_not_dvd (hp : p.Prime) (hJ : Ideal.span {(p : A)} ≤ J)
+private theorem dvd_indexForm_of_not_dvd (hp : p.Prime) (hpJ : (p : A) ∈ J)
     (hmul : J * J ≤ Ideal.span {(p : A)} * J) (h1 : c 1 ∈ J) {y : A} (hy : y ∈ J)
     (hy2 : ¬ (p : ℤ) ∣ c.repr y 2) :
     (p : ℤ) ∣ c.indexForm.a ∧ (p : ℤ) ∣ c.indexForm.b ∧ (p : ℤ) ∣ c.indexForm.c ∧
@@ -211,16 +208,13 @@ private theorem dvd_indexForm_of_not_dvd (hp : p.Prime) (hJ : Ideal.span {(p : A
   obtain ⟨u, v, huv⟩ := ((Nat.prime_iff_prime_int.1 hp).coprime_iff_not_dvd).2 hy2
   -- `J` contains the translate `c 2 + σ` of `c 2`, for `σ = v y₀`
   have h2 : c 2 + ((v * c.repr y 0 : ℤ) : A) ∈ J := by
-    have hp' : (p : A) ∈ J := hJ (Ideal.mem_span_singleton_self _)
-    have huv' : (u : A) * p + v * (c.repr y 2 : A) = 1 := by
-      exact_mod_cast congrArg (Int.cast : ℤ → A) huv
     have key : c 2 + ((v * c.repr y 0 : ℤ) : A) =
         v * y - (v * c.repr y 1 : ℤ) * c 1 + u * c 2 * p := by
-      push_cast
-      linear_combination (-(v : A)) * eq_intCast_add hc y - c 2 * huv'
+      linear_combination (norm := (push_cast; ring1))
+        (-(v : A)) * eq_intCast_add hc y - c 2 * congrArg (Int.cast : ℤ → A) huv
     rw [key]
     exact J.add_mem (J.sub_mem (J.mul_mem_left _ hy) (J.mul_mem_left _ h1))
-      (J.mul_mem_left _ hp')
+      (J.mul_mem_left _ hpJ)
   -- translating `c 2` by a scalar does not change the index form
   obtain ⟨c', hc'0, hc'1, hc'2, hI⟩ := c.exists_basis_indexForm_eq_smul hc 1 0 (v * c.repr y 0)
   rw [one_smul] at hI
@@ -229,9 +223,9 @@ private theorem dvd_indexForm_of_not_dvd (hp : p.Prime) (hJ : Ideal.span {(p : A
   rw [hc'2]
   simpa [add_comm] using h2
 
-/-- If `J ⊇ p A` satisfies `J * J ⊆ p J` and contains `c 1`, then either `p` divides the index form
+/-- If `J ∋ p` satisfies `J * J ⊆ p J` and contains `c 1`, then either `p` divides the index form
 of `c`, or `p ^ 2 ∣ a` and `p ∣ b` for its first two coefficients. -/
-private theorem dvd_indexForm_or (hp : p.Prime) (hJ : Ideal.span {(p : A)} ≤ J)
+private theorem dvd_indexForm_or (hp : p.Prime) (hpJ : (p : A) ∈ J)
     (hmul : J * J ≤ Ideal.span {(p : A)} * J) (h1 : c 1 ∈ J) :
     ((p : ℤ) ∣ c.indexForm.a ∧ (p : ℤ) ∣ c.indexForm.b ∧ (p : ℤ) ∣ c.indexForm.c ∧
       (p : ℤ) ∣ c.indexForm.d) ∨ ((p : ℤ) ^ 2 ∣ c.indexForm.a ∧ (p : ℤ) ∣ c.indexForm.b) := by
@@ -239,11 +233,11 @@ private theorem dvd_indexForm_or (hp : p.Prime) (hJ : Ideal.span {(p : A)} ≤ J
   obtain ⟨t, ht, htJ⟩ := Ideal.mem_span_singleton_mul.1 (hmul (Ideal.mul_mem_mul h1 h1))
   by_cases ht2 : (p : ℤ) ∣ c.repr t 2
   swap
-  · exact .inl (dvd_indexForm_of_not_dvd hc hp hJ hmul h1 ht ht2)
+  · exact .inl (dvd_indexForm_of_not_dvd hc hp hpJ hmul h1 ht ht2)
   have hq : c 1 * c 2 ∈ J := J.mul_mem_right _ h1
   by_cases hq2 : (p : ℤ) ∣ c.repr (c 1 * c 2) 2
   swap
-  · exact .inl (dvd_indexForm_of_not_dvd hc hp hJ hmul h1 hq hq2)
+  · exact .inl (dvd_indexForm_of_not_dvd hc hp hpJ hmul h1 hq hq2)
   have e₁ := c.repr_smul' 1 (p : ℤ) t
   have e₂ := c.repr_smul' 2 (p : ℤ) t
   rw [map_natCast, htJ] at e₁ e₂
@@ -253,35 +247,12 @@ private theorem dvd_indexForm_or (hp : p.Prime) (hJ : Ideal.span {(p : A)} ≤ J
   simp only [dvd_neg, cubicForm_a, cubicForm_b]
   exact .inr ⟨⟨k, by rw [e₂, hk]; ring⟩, ⟨c.repr t 1 - 2 * l, by linear_combination e₁ - 2 * hl⟩⟩
 
-omit hc in
-/-- A vector of `ℤ²` that is nonzero modulo `p` is, up to a unit modulo `p`, congruent to the first
-row of a matrix in `GL₂(ℤ)`. -/
-private theorem exists_dvd_sub (hp : p.Prime) {z₁ z₂ : ℤ} (h : ¬ ((p : ℤ) ∣ z₁ ∧ (p : ℤ) ∣ z₂)) :
-    ∃ (g : GL (Fin 2) ℤ) (α : ℤ), (p : ℤ) ∣ α * z₁ - (g : Matrix (Fin 2) (Fin 2) ℤ) 0 0 ∧
-      (p : ℤ) ∣ α * z₂ - (g : Matrix (Fin 2) (Fin 2) ℤ) 0 1 := by
-  have hp' := Nat.prime_iff_prime_int.1 hp
-  by_cases h₁ : (p : ℤ) ∣ z₁
-  · obtain ⟨u, v, huv⟩ := hp'.coprime_iff_not_dvd.2 fun h₂ ↦ h ⟨h₁, h₂⟩
-    refine ⟨Matrix.GeneralLinearGroup.mk'' !![0, 1; 1, 0] (by simp [Matrix.det_fin_two]), v, ?_, ?_⟩
-    · simpa using h₁.mul_left v
-    · simp only [Matrix.GeneralLinearGroup.val_mk'', Matrix.of_apply, Matrix.cons_val',
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
-      exact ⟨-u, by linear_combination huv⟩
-  · obtain ⟨u, v, huv⟩ := hp'.coprime_iff_not_dvd.2 h₁
-    refine ⟨Matrix.GeneralLinearGroup.mk'' !![1, v * z₂; 0, 1] (by simp [Matrix.det_fin_two]), v,
-      ?_, ?_⟩
-    · simp only [Matrix.GeneralLinearGroup.val_mk'', Matrix.of_apply, Matrix.cons_val',
-        Matrix.cons_val_zero, Matrix.empty_val', Matrix.cons_val_fin_one]
-      exact ⟨-u, by linear_combination huv⟩
-    · simp
-
-/-- If `J ⊇ p A` satisfies `J * J ⊆ p J`, an element `u ∈ J` outside `p A` has a coordinate along
+/-- If `J ∋ p` satisfies `J * J ⊆ p J`, an element `u ∈ J` outside `p A` has a coordinate along
 `c 1` or `c 2` prime to `p`: otherwise `J` would contain an integer prime to `p`, hence `1`. -/
-private theorem not_dvd_and_dvd_of_notMem (hp : p.Prime) (hJ : Ideal.span {(p : A)} ≤ J)
+private theorem not_dvd_and_dvd_of_notMem (hp : p.Prime) (hpJ : (p : A) ∈ J)
     (hmul : J * J ≤ Ideal.span {(p : A)} * J) {u : A} (huJ : u ∈ J)
     (hu : u ∉ Ideal.span {(p : A)}) : ¬ ((p : ℤ) ∣ c.repr u 1 ∧ (p : ℤ) ∣ c.repr u 2) := by
   rintro ⟨⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩
-  have hp' : (p : A) ∈ J := hJ (Ideal.mem_span_singleton_self _)
   have hexp := eq_intCast_add hc u
   rw [hk₁, hk₂] at hexp
   push_cast at hexp
@@ -294,15 +265,14 @@ private theorem not_dvd_and_dvd_of_notMem (hp : p.Prime) (hJ : Ideal.span {(p : 
     ring
   obtain ⟨a, b, hab⟩ := (Nat.prime_iff_prime_int.1 hp).coprime_iff_not_dvd.2 h0
   have h1J : (1 : A) ∈ J := by
-    have hab' : (a : A) * p + b * (c.repr u 0 : A) = 1 := by
-      exact_mod_cast congrArg (Int.cast : ℤ → A) hab
     have : (1 : A) = a * p + b * u - b * p * (k₁ * c 1 + k₂ * c 2) := by
-      linear_combination -hab' - (b : A) * hexp
+      linear_combination (norm := (push_cast; ring1))
+        -congrArg (Int.cast : ℤ → A) hab - (b : A) * hexp
     rw [this]
-    exact J.sub_mem (J.add_mem (J.mul_mem_left _ hp') (J.mul_mem_left _ huJ))
-      (J.mul_mem_right _ (J.mul_mem_left _ hp'))
-  refine notMem_span_natCast c hp (x := 1) (i := 0)
-    (by rw [← hc, repr_self, Finsupp.single_eq_same]) ?_
+    exact J.sub_mem (J.add_mem (J.mul_mem_left _ hpJ) (J.mul_mem_left _ huJ))
+      (J.mul_mem_right _ (J.mul_mem_left _ hpJ))
+  refine c.notMem_span_algebraMap_of_repr_eq_one (Nat.prime_iff_prime_int.1 hp).not_isUnit
+    (x := 1) (i := 0) (by rw [← hc, repr_self, Finsupp.single_eq_same]) ?_
   simpa using Ideal.mul_le_left (hmul (Ideal.mul_mem_mul h1J h1J))
 
 /-- An ideal `J ⊋ p A` with `J * J ⊆ p J` forces the index form of `c` out of `Uₚ`: a vector of `J`
@@ -313,24 +283,21 @@ private theorem indexForm_notMem_davenportHeilbronnSet (hp : p.Prime)
   obtain ⟨u, huJ, hu⟩ := exists_mem_notMem_of_lt (lt_of_le_of_ne hJ (Ne.symm hne))
   have hp' : (p : A) ∈ J := hJ (Ideal.mem_span_singleton_self _)
   have hexp := eq_intCast_add hc u
-  have h12 := not_dvd_and_dvd_of_notMem hc hp hJ hmul huJ hu
+  have h12 := not_dvd_and_dvd_of_notMem hc hp hp' hmul huJ hu
   -- move `u` to the second vector of a new basis
-  obtain ⟨g, α, ⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ := exists_dvd_sub hp h12
+  obtain ⟨g, α, ⟨k₁, hk₁⟩, ⟨k₂, hk₂⟩⟩ := Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero
+    (Nat.prime_iff_prime_int.1 hp).irreducible h12
   obtain ⟨c', hc'0, hc'1, -, hI⟩ := c.exists_basis_indexForm_eq_smul hc g (α * c.repr u 0) 0
   rw [← smul_mem_davenportHeilbronnSet_iff g, ← hI]
   have h1 : c' 1 ∈ J := by
-    have hk₁' : (α : A) * c.repr u 1 - (g : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = p * k₁ := by
-      exact_mod_cast congrArg (Int.cast : ℤ → A) hk₁
-    have hk₂' : (α : A) * c.repr u 2 - (g : Matrix (Fin 2) (Fin 2) ℤ) 0 1 = p * k₂ := by
-      exact_mod_cast congrArg (Int.cast : ℤ → A) hk₂
     have : c' 1 = α * u - p * (k₁ * c 1 + k₂ * c 2) := by
       rw [hc'1, eq_intCast, zsmul_eq_mul, zsmul_eq_mul]
-      push_cast
-      linear_combination (-(α : A)) * hexp - c 1 * hk₁' - c 2 * hk₂'
+      linear_combination (norm := (push_cast; ring1)) (-(α : A)) * hexp -
+        c 1 * congrArg (Int.cast : ℤ → A) hk₁ - c 2 * congrArg (Int.cast : ℤ → A) hk₂
     rw [this]
     exact J.sub_mem (J.mul_mem_left _ huJ) (J.mul_mem_right _ hp')
   intro hmem
-  rcases dvd_indexForm_or hc'0 hp hJ hmul h1 with h | h
+  rcases dvd_indexForm_or hc'0 hp hp' hmul h1 with h | h
   · exact (mem_davenportHeilbronnSet_iff.1 hmem).1 h
   · exact (mem_davenportHeilbronnSet_iff.1 hmem).2 1 (by simpa using h)
 
@@ -343,7 +310,7 @@ variable {p : ℕ}
 open Module.Basis in
 /-- If `p ^ 2 ∣ a` and `p ∣ b`, the ideal `(p, ω)` of `R(f)` lies strictly above `p R(f)` and has
 `J * J ⊆ p J`: the lattice `ℤ + ℤ (ω / p) + ℤ θ` is an overring. -/
-private theorem exists_ideal_of_sq_dvd_a (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : ℤ) ^ 2 ∣ Q.a)
+theorem exists_ideal_of_sq_dvd_a (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : ℤ) ^ 2 ∣ Q.a)
     (hb : (p : ℤ) ∣ Q.b) : ∃ J : Ideal Q.CubicAlgebra, Ideal.span {(p : Q.CubicAlgebra)} ≤ J ∧
       J * J ≤ Ideal.span {(p : Q.CubicAlgebra)} * J ∧ J ≠ Ideal.span {(p : Q.CubicAlgebra)} := by
   obtain ⟨a, ha⟩ := ha
@@ -365,13 +332,15 @@ private theorem exists_ideal_of_sq_dvd_a (Q : Cubic ℤ) (hp : p.Prime) (ha : (p
       simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul]
       push_cast
       ring
-  · exact notMem_span_natCast (basis Q) hp (x := ω Q) (i := 1) (by simp [basis_repr])
-      (h ▸ Ideal.subset_span (by simp))
+  · refine (basis Q).notMem_span_algebraMap_of_repr_eq_one (Nat.prime_iff_prime_int.1 hp).not_isUnit
+      (x := ω Q) (i := 1) (by simp [basis_repr]) ?_
+    rw [map_natCast, ← h]
+    exact Ideal.subset_span (by simp)
 
 open Module.Basis in
 /-- If `p` divides every coefficient, the ideal `(p, ω, θ)` of `R(f)` lies strictly above `p R(f)`
 and has `J * J ⊆ p J`: the lattice `ℤ + ℤ (ω / p) + ℤ (θ / p)` is an overring. -/
-private theorem exists_ideal_of_dvd (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : ℤ) ∣ Q.a)
+theorem exists_ideal_of_dvd (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : ℤ) ∣ Q.a)
     (hb : (p : ℤ) ∣ Q.b) (hc : (p : ℤ) ∣ Q.c) (hd : (p : ℤ) ∣ Q.d) :
     ∃ J : Ideal Q.CubicAlgebra, Ideal.span {(p : Q.CubicAlgebra)} ≤ J ∧
       J * J ≤ Ideal.span {(p : Q.CubicAlgebra)} * J ∧ J ≠ Ideal.span {(p : Q.CubicAlgebra)} := by
@@ -417,8 +386,10 @@ private theorem exists_ideal_of_dvd (Q : Cubic ℤ) (hp : p.Prime) (ha : (p : �
       simp only [algebraMap_int_eq, eq_intCast, zsmul_eq_mul]
       push_cast
       ring
-  · exact notMem_span_natCast (basis Q) hp (x := ω Q) (i := 1) (by simp [basis_repr])
-      (h ▸ Ideal.subset_span (by simp))
+  · refine (basis Q).notMem_span_algebraMap_of_repr_eq_one (Nat.prime_iff_prime_int.1 hp).not_isUnit
+      (x := ω Q) (i := 1) (by simp [basis_repr]) ?_
+    rw [map_natCast, ← h]
+    exact Ideal.subset_span (by simp)
 
 /-- If `p` divides every coefficient of `f`, or `p ^ 2 ∣ a` and `p ∣ b`, then `R(f)` is not maximal
 at `p`. -/
@@ -428,9 +399,7 @@ private theorem not_isMaximalAt_of_dvd (Q : Cubic ℤ) (hp : p.Prime)
     ¬ IsMaximalAt (p : ℤ) Q.CubicAlgebra := by
   obtain ⟨J, hJ, hmul, hne⟩ := h.elim (fun ⟨ha, hb, hc, hd⟩ ↦ exists_ideal_of_dvd Q hp ha hb hc hd)
     fun ⟨ha, hb⟩ ↦ exists_ideal_of_sq_dvd_a Q hp ha hb
-  have : HasUniqueDiv Q.CubicAlgebra := Module.isTorsionFree_int_iff_hasUniqueDiv.1 inferInstance
-  rw [isMaximalAt_iff_forall_ideal (by simpa using TauCeti.natCast_mem_nonZeroDivisors hp.ne_zero)]
-  simp only [map_natCast]
+  rw [isMaximalAt_natCast_iff_forall_ideal hp.ne_zero]
   exact fun h ↦ hne (h J hJ hmul)
 
 end Cubic.CubicAlgebra
@@ -440,25 +409,31 @@ namespace Module.Basis
 variable {A : Type*} [CommRing A] {c : Basis (Fin 3) ℤ A} (hc : c 0 = 1) {p : ℕ}
 include hc
 
+/-- If the index form of a basis `c` with first vector `1` lies outside `davenportHeilbronnSet p`,
+some basis with first vector `1` has index form divisible by `p`, or with `p ^ 2 ∣ a` and `p ∣ b`:
+either `c` itself, or a basis realising a `GL₂(ℤ)`-translate of its index form. -/
+private theorem exists_basis_of_indexForm_notMem (h : c.indexForm ∉ davenportHeilbronnSet p) :
+    ∃ c' : Basis (Fin 3) ℤ A, c' 0 = 1 ∧
+      (((p : ℤ) ∣ c'.indexForm.a ∧ (p : ℤ) ∣ c'.indexForm.b ∧ (p : ℤ) ∣ c'.indexForm.c ∧
+        (p : ℤ) ∣ c'.indexForm.d) ∨
+        ((p : ℤ) ^ 2 ∣ c'.indexForm.a ∧ (p : ℤ) ∣ c'.indexForm.b)) := by
+  by_cases hall : (p : ℤ) ∣ c.indexForm.a ∧ (p : ℤ) ∣ c.indexForm.b ∧
+      (p : ℤ) ∣ c.indexForm.c ∧ (p : ℤ) ∣ c.indexForm.d
+  · exact ⟨c, hc, .inl hall⟩
+  have hg : ¬ ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • c.indexForm).a ∧
+      (p : ℤ) ∣ (g • c.indexForm).b) :=
+    fun hg ↦ h (mem_davenportHeilbronnSet_iff.2 ⟨hall, hg⟩)
+  push Not at hg
+  obtain ⟨g, hg⟩ := hg
+  obtain ⟨c', hc'0, -, -, hI⟩ := c.exists_basis_indexForm_eq_smul hc g 0 0
+  exact ⟨c', hc'0, .inr (hI ▸ hg)⟩
+
 /-- If the index form of a basis with first vector `1` lies outside `davenportHeilbronnSet p`,
 then `A` is not maximal at `p`. -/
 private theorem not_isMaximalAt_of_indexForm_notMem (hp : p.Prime)
     (h : c.indexForm ∉ davenportHeilbronnSet p) : ¬ IsMaximalAt (p : ℤ) A := by
   -- a basis `c'` with first vector `1` whose index form has `p ∣ f` or `p ^ 2 ∣ a`, `p ∣ b`
-  obtain ⟨c', hc'0, hI⟩ : ∃ c' : Basis (Fin 3) ℤ A, c' 0 = 1 ∧
-      (((p : ℤ) ∣ c'.indexForm.a ∧ (p : ℤ) ∣ c'.indexForm.b ∧ (p : ℤ) ∣ c'.indexForm.c ∧
-        (p : ℤ) ∣ c'.indexForm.d) ∨
-        ((p : ℤ) ^ 2 ∣ c'.indexForm.a ∧ (p : ℤ) ∣ c'.indexForm.b)) := by
-    by_cases hall : (p : ℤ) ∣ c.indexForm.a ∧ (p : ℤ) ∣ c.indexForm.b ∧
-        (p : ℤ) ∣ c.indexForm.c ∧ (p : ℤ) ∣ c.indexForm.d
-    · exact ⟨c, hc, .inl hall⟩
-    have hg : ¬ ∀ g : GL (Fin 2) ℤ, ¬ ((p : ℤ) ^ 2 ∣ (g • c.indexForm).a ∧
-        (p : ℤ) ∣ (g • c.indexForm).b) :=
-      fun hg ↦ h (mem_davenportHeilbronnSet_iff.2 ⟨hall, hg⟩)
-    push Not at hg
-    obtain ⟨g, hg⟩ := hg
-    obtain ⟨c', hc'0, -, -, hI⟩ := c.exists_basis_indexForm_eq_smul hc g 0 0
-    exact ⟨c', hc'0, .inr (hI ▸ hg)⟩
+  obtain ⟨c', hc'0, hI⟩ := exists_basis_of_indexForm_notMem hc h
   -- `A` is the cubic algebra of the form read off the normalization of `c'`
   have e := (c'.cubicNormalize hc'0).cubicAlgEquiv (c'.cubicNormalize_zero hc'0)
     (c'.cubicNormalize_one_mul_cubicNormalize_two hc'0)
@@ -478,11 +453,24 @@ theorem isMaximalAt_iff_indexForm_mem_davenportHeilbronnSet (hp : p.Prime) :
     fun h ↦ ?_⟩
   have := Module.Free.of_basis c
   have := Module.Finite.of_basis c
-  have : HasUniqueDiv A := Module.isTorsionFree_int_iff_hasUniqueDiv.1 inferInstance
-  rw [isMaximalAt_iff_forall_ideal (by simpa using TauCeti.natCast_mem_nonZeroDivisors hp.ne_zero)]
-  simp only [map_natCast]
+  rw [isMaximalAt_natCast_iff_forall_ideal hp.ne_zero]
   exact fun J hJ hmul ↦ by_contra fun hne ↦
     indexForm_notMem_davenportHeilbronnSet hc hp hJ hmul hne h
+
+/-- **Nonmaximal cubic rings have small overrings.** Let `A` be a commutative ring with a `ℤ`-basis
+`c` whose first vector is `1`, and `p` a prime. If `A` is not maximal at `p`, then `A` has a
+`ℤ`-basis `⟨1, c' 1, c' 2⟩` whose index form either has every coefficient divisible by `p`, or has
+`p ^ 2 ∣ a` and `p ∣ b`. In the cubic ring of that form, the ideals of
+`Cubic.CubicAlgebra.exists_ideal_of_dvd` and `Cubic.CubicAlgebra.exists_ideal_of_sq_dvd_a` give the
+overrings `ℤ + ℤ (ω / p) + ℤ (θ / p)` and `ℤ + ℤ (ω / p) + ℤ θ`. -/
+theorem exists_basis_indexForm_dvd_of_not_isMaximalAt (hp : p.Prime)
+    (h : ¬ IsMaximalAt (p : ℤ) A) :
+    ∃ c' : Basis (Fin 3) ℤ A, c' 0 = 1 ∧
+      (((p : ℤ) ∣ c'.indexForm.a ∧ (p : ℤ) ∣ c'.indexForm.b ∧ (p : ℤ) ∣ c'.indexForm.c ∧
+        (p : ℤ) ∣ c'.indexForm.d) ∨
+        ((p : ℤ) ^ 2 ∣ c'.indexForm.a ∧ (p : ℤ) ∣ c'.indexForm.b)) :=
+  exists_basis_of_indexForm_notMem hc
+    (mt (isMaximalAt_iff_indexForm_mem_davenportHeilbronnSet hc hp).2 h)
 
 end Module.Basis
 

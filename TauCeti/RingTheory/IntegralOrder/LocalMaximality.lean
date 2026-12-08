@@ -8,8 +8,10 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.IntegralOrder.Maximal
+import Mathlib.RingTheory.FractionalIdeal.Operations
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Algebra.NatCast
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.Localization.Defs
 
@@ -62,6 +64,8 @@ element of `E`, so it is maximal at every prime. Conversely, if `Λ ⊆ Γ` are 
 * `TauCeti.IntegralOrder.isMaximalAt_iff_forall_ideal`: for `O` finite over a noetherian `D` and
   `π` a nonzerodivisor on `O`, the ring `O` is maximal at `π` iff every ideal `J ⊇ π O` with
   `J * J ⊆ π J` is `π O`; such ideals `J` are the overrings `π⁻¹ J` of `O` with `π (π⁻¹ J) ⊆ O`.
+* `TauCeti.IntegralOrder.isMaximalAt_natCast_iff_forall_ideal`: the same criterion over `ℤ`, for
+  a ring finitely generated and torsion-free as an abelian group and `p ≠ 0`.
 * `TauCeti.IntegralOrder.isMaximalAt_iff_forall_isIntegral`: for a subring `Λ` of a commutative
   `ℚ`-algebra `E`, finitely generated as an abelian group, and `p ≠ 0`, maximality of `Λ` at `p`
   in terms of elements of `E`.
@@ -167,36 +171,6 @@ theorem isMaximalAt_ringOfIntegers (K : Type*) [Field K] [NumberField K] {p : �
     IsMaximalAt p (NumberField.RingOfIntegers K) :=
   isMaximalAt_of_isIntegrallyClosed (mem_nonZeroDivisors_of_ne_zero (by simpa using hp))
 
-/-- Elements of a `D`-finite subalgebra of `O[1/π]` have their denominators bounded by a single
-power of `π`. -/
-private theorem exists_pow_mul_mem_range
-    (B : Subalgebra O (Localization.Away (algebraMap D O π))) [Module.Finite D B] :
-    ∃ M : ℕ, ∀ x ∈ B,
-      algebraMap O (Localization.Away (algebraMap D O π)) (algebraMap D O π) ^ M * x ∈
-        Set.range (algebraMap O (Localization.Away (algebraMap D O π))) := by
-  set L := Localization.Away (algebraMap D O π)
-  set ι := algebraMap O L
-  -- every element of `O[1/π]` has some power of `π` as a denominator
-  have hk (x : L) : ∃ k : ℕ, ι (algebraMap D O π) ^ k * x ∈ Set.range ι := by
-    obtain ⟨⟨a, ⟨_, k, rfl⟩⟩, h⟩ := IsLocalization.surj (Submonoid.powers (algebraMap D O π)) x
-    exact ⟨k, a, by rw [← h, map_pow, mul_comm]⟩
-  choose k hk using hk
-  have : Module.Finite D (Subalgebra.toSubmodule (B.restrictScalars D)) := ‹_›
-  obtain ⟨F, hF⟩ := Module.Finite.iff_fg.1 this
-  refine ⟨F.sup k, fun x hx ↦ ?_⟩
-  -- the elements with denominator dividing `π ^ M` form a `D`-submodule containing `F`
-  let T : Submodule D L := (LinearMap.range (IsScalarTower.toAlgHom D O L).toLinearMap).comap
-    (LinearMap.mulLeft D (ι (algebraMap D O π) ^ F.sup k))
-  have hFT : Submodule.span D (F : Set L) ≤ T := by
-    refine Submodule.span_le.2 fun y hy ↦ ?_
-    obtain ⟨a, ha⟩ := hk y
-    refine ⟨algebraMap D O π ^ (F.sup k - k y) * a, ?_⟩
-    simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', LinearMap.mulLeft_apply]
-    rw [map_mul, map_pow, ha, ← mul_assoc, ← pow_add, Nat.sub_add_cancel (Finset.le_sup hy)]
-  have hxT : x ∈ T := hFT (by rw [hF]; exact hx)
-  obtain ⟨a, ha⟩ := hxT
-  exact ⟨a, ha⟩
-
 /-- The ideal of `O` attached to a `D`-finite overring `B ⊆ O[1/π]` whose elements all have
 denominator dividing `π ^ (n + 1)`: the `a ∈ O` with `a ∈ π O + π ^ (n + 1) B` inside `O[1/π]`. -/
 private def overringIdeal (B : Subalgebra O (Localization.Away (algebraMap D O π))) (n : ℕ) :
@@ -253,9 +227,9 @@ private theorem eq_span_of_isMaximalAt [IsNoetherianRing D] [Module.Finite D O]
   have hjB : (↑hu.unit⁻¹ : L) * ι j ∈ B :=
     ⟨j, hj, by rw [← mul_assoc, IsUnit.mul_val_inv, one_mul]⟩
   rw [hB] at hjB
-  obtain ⟨a, ha⟩ := Algebra.mem_bot.1 hjB
+  obtain ⟨a, ha : ι a = _⟩ := Algebra.mem_bot.1 hjB
   refine Ideal.mem_span_singleton'.2 ⟨a, hinj ?_⟩
-  rw [map_mul, mul_comm, show ι a = _ from ha, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
+  rw [map_mul, mul_comm, ha, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
 
 /-- `π O` is contained in `overringIdeal B n`. -/
 private theorem span_le_overringIdeal (B : Subalgebra O (Localization.Away (algebraMap D O π)))
@@ -295,10 +269,16 @@ private theorem isMaximalAt_of_forall_ideal (hπ : algebraMap D O π ∈ nonZero
   intro B hB
   set ι := algebraMap O (Localization.Away (algebraMap D O π))
   have hu : IsUnit (ι (algebraMap D O π)) := IsLocalization.Away.algebraMap_isUnit _
-  obtain ⟨M, hM⟩ := exists_pow_mul_mem_range B
+  -- `B` is a finite `O`-module, so a single power `π ^ M` clears all its denominators
+  have : Module.Finite O (Subalgebra.toSubmodule B) := .of_restrictScalars_finite D O B
+  obtain ⟨_, ⟨M, rfl⟩, hM⟩ := FractionalIdeal.isFractional_of_fg
+    (S := Submonoid.powers (algebraMap D O π)) (Module.Finite.iff_fg.1 this)
   classical
   -- the least exponent `m` with `π ^ m B ⊆ O`
-  have hex : ∃ m : ℕ, ∀ x ∈ B, ι (algebraMap D O π) ^ m * x ∈ Set.range ι := ⟨M, hM⟩
+  have hex : ∃ m : ℕ, ∀ x ∈ B, ι (algebraMap D O π) ^ m * x ∈ Set.range ι := by
+    refine ⟨M, fun x hx ↦ ?_⟩
+    obtain ⟨a, ha⟩ := hM x hx
+    exact ⟨a, by rw [ha, Algebra.smul_def, map_pow]⟩
   have hspec := Nat.find_spec hex
   refine eq_bot_iff.2 fun x hx ↦ Algebra.mem_bot.2 ?_
   cases hm : Nat.find hex with
@@ -329,6 +309,17 @@ theorem isMaximalAt_iff_forall_ideal [IsNoetherianRing D] [Module.Finite D O]
     IsMaximalAt π O ↔ ∀ J : Ideal O, Ideal.span {algebraMap D O π} ≤ J →
       J * J ≤ Ideal.span {algebraMap D O π} * J → J = Ideal.span {algebraMap D O π} :=
   ⟨fun h _ hJ hmul ↦ eq_span_of_isMaximalAt hπ h hJ hmul, isMaximalAt_of_forall_ideal hπ⟩
+
+/-- **Maximality at `p` in terms of ideals, over `ℤ`.** A commutative ring `A`, finitely generated
+and torsion-free as an abelian group, is maximal at `p ≠ 0` exactly when every ideal `J` with
+`p A ⊆ J` and `J * J ⊆ p J` equals `p A`. -/
+theorem isMaximalAt_natCast_iff_forall_ideal {A : Type*} [CommRing A] [Module.IsTorsionFree ℤ A]
+    [Module.Finite ℤ A] {p : ℕ} (hp : p ≠ 0) :
+    IsMaximalAt (p : ℤ) A ↔ ∀ J : Ideal A, Ideal.span {(p : A)} ≤ J →
+      J * J ≤ Ideal.span {(p : A)} * J → J = Ideal.span {(p : A)} := by
+  have : HasUniqueDiv A := Module.isTorsionFree_int_iff_hasUniqueDiv.1 inferInstance
+  rw [isMaximalAt_iff_forall_ideal (by simpa using TauCeti.natCast_mem_nonZeroDivisors hp)]
+  simp only [map_natCast]
 
 end Definition
 
