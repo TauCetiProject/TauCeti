@@ -428,8 +428,7 @@ private theorem exists_forall_toLex_mem_part_iff (c c' : α) :
   refine ⟨⟨splitPartition _ T, isNoncrossing_splitPartition hTconv⟩,
     fun x hx y hy b b' => ?_⟩
   by_cases hxT : c < x ∧ x ≤ c'
-  · rw [part_splitPartition_of_mem (toLex_mem_interlace.2 hx) ((hT hx b).2 hxT),
-      inter_eq_right.2 (filter_subset _ _), hT hy]
+  · rw [part_splitPartition_of_mem_of_subset (filter_subset _ _) ((hT hx b).2 hxT), hT hy]
     exact ⟨fun h => iff_of_true h hxT, fun h => h.2 hxT⟩
   · rw [part_splitPartition_of_notMem (toLex_mem_interlace.2 hx) (mt (hT hx b).1 hxT),
       mem_sdiff, hT hy]
