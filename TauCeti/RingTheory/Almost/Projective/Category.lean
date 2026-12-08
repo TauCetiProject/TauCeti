@@ -169,7 +169,7 @@ theorem _root_.TauCeti.Almost.BasicSetup.IsAlmostFiniteProjective.isInternallyPr
   let v' : (I →₀ V) →ₗ[V] N := v ∘ₗ e.toLinearMap
   have hcomp : v' ∘ₗ u' = ε • LinearMap.id := by
     ext x
-    simpa only [u', v', LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simpa only [u', v', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, LinearMap.smul_apply, LinearMap.id_apply] using
       LinearMap.congr_fun huv x
   refine ⟨I, (toAlmost S).map (ModuleCat.ofHom u'),

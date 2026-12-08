@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Incompressible.Vorticity
+public import TauCeti.Analysis.PDE.Incompressible.CircularFlow
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.PDE.Incompressible.CauchyFormula
 
 /-!
 # Checks: rigid rotation of the plane
@@ -20,11 +21,15 @@ On an oriented plane with rotation `J` by `π/2`, the rigid rotation `u x = J x`
 `ω = ∂₁u₂ − ∂₂u₁` for the counterclockwise rotation `(−x₂, x₁)`. The flow satisfies the hypotheses
 of the pressure Poisson equation `−Δp = trace ((∇u)²)`, and the two sides, computed independently,
 are both `−2`: the Laplacian of `‖x‖² / 2` is the dimension of the plane, and `J² = −1`.
+
+The flow map at time `t` is the rotation by the angle `t`
+(`Orientation.isFlowOn_rightAngleRotation`). The flow satisfies the hypotheses of the conservation
+of the scalar vorticity along trajectories.
 -/
 
 public section
 
-open Module
+open Module Set
 open scoped Gradient InnerProductSpace Laplacian
 
 namespace Orientation
@@ -36,13 +41,14 @@ local notation "J" => o.rightAngleRotation
 
 attribute [local instance] FiniteDimensional.of_fact_finrank_eq_two
 
+private theorem gradient_norm_sq_div_two (x : E) : ∇ (fun y : E ↦ (‖y‖ ^ 2 / 2 : ℝ)) x = x := by
+  simpa [div_eq_inv_mul] using TauCeti.gradient_mul_norm_sq_add (E := E) 1 0 x
+
 /-- **Rigid rotation solves the Euler equations.** The stationary velocity `u x = J x` with
 pressure `p x = ‖x‖² / 2` satisfies `∂ₜu + (u·∇)u + ∇p = 0` everywhere. -/
 theorem add_fderiv_rightAngleRotation_add_gradient_eq_zero (t : ℝ) (x : E) :
     deriv (fun _ : ℝ ↦ J x) t + fderiv ℝ J x (J x) + ∇ (fun y : E ↦ (‖y‖ ^ 2 / 2 : ℝ)) x = 0 := by
-  have hp : ∇ (fun y : E ↦ (‖y‖ ^ 2 / 2 : ℝ)) x = x := by
-    simpa [div_eq_inv_mul] using TauCeti.gradient_mul_norm_sq_add (E := E) 1 0 x
-  simp [LinearIsometryEquiv.fderiv, hp]
+  simp [LinearIsometryEquiv.fderiv, gradient_norm_sq_div_two]
 
 /-- The pressure Poisson equation `−Δp = trace ((∇u)²)` applies to the rigid rotation. -/
 example (x : E) :
@@ -73,5 +79,30 @@ example (x : E) :
   rw [LinearIsometryEquiv.fderiv, hJJ, ContinuousLinearMap.one_def,
     ContinuousLinearMap.toLinearMap_neg, map_neg, ContinuousLinearMap.coe_id, LinearMap.trace_id,
     (Fact.out : finrank ℝ E = 2), Nat.cast_ofNat]
+
+/-- **The flow of the rigid rotation.** The flow map at time `t` of the velocity `u x = J x` is the
+rotation by the angle `t`. This is the circular flow with constant angular velocity `1`. -/
+theorem isFlowOn_rightAngleRotation (b : ℝ) :
+    TauCeti.IsFlowOn (fun _ : ℝ ↦ J) (fun t x ↦ o.rotation (t : Real.Angle) x) 0 b := by
+  have h : o.circularFlow (fun _ ↦ 1) = J := by
+    ext x
+    simp [circularFlow_apply]
+  simpa [h] using o.isFlowOn_circularFlow (fun _ ↦ 1) 0 b
+
+/-- The scalar vorticity of the rigid rotation is constant along the trajectories, by Cauchy's
+formula. -/
+example {t b : ℝ} (ht : t ∈ Icc 0 b) (x : E) :
+    o.scalarVorticity J (o.rotation (t : Real.Angle) x) = o.scalarVorticity J x :=
+  o.scalarVorticity_flow_eq (u := fun _ ↦ J) (p := fun _ y ↦ (‖y‖ ^ 2 / 2 : ℝ)) (K := 1)
+    (o.isFlowOn_rightAngleRotation b) (fun _ _ ↦ (J).lipschitzWith) (fun _ _ ↦ (J).differentiable)
+    (by simpa only [LinearIsometryEquiv.fderiv] using continuousOn_const)
+    (fun _ _ ↦ ((contDiff_norm_sq ℝ).div_const 2).differentiable one_ne_zero)
+    (by simpa only [gradient_norm_sq_div_two] using continuousOn_snd)
+    (fun s _ y ↦ by
+      have h := o.add_fderiv_rightAngleRotation_add_gradient_eq_zero s y
+      rw [deriv_const, zero_add] at h
+      rw [h, neg_zero]
+      exact hasDerivWithinAt_const _ _ _)
+    (fun _ _ _ ↦ by rw [LinearIsometryEquiv.fderiv]; exact o.trace_rightAngleRotation) ht x
 
 end Orientation

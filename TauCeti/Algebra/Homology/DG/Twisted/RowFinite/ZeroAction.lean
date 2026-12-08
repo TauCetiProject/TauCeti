@@ -39,10 +39,14 @@ The chain maps evaluating a coefficient vector at a generator
 (`TauCeti.RowFiniteTwistingCocycle.coefficientSingle`) exhibit the twisted complex as a biproduct
 (`TauCeti.RowFiniteTwistingCocycle.coefficientBicone`, a bilimit by
 `TauCeti.RowFiniteTwistingCocycle.isBilimitCoefficientBicone`), which the additive cohomology
-functor preserves. The graded pieces of the index filtration split likewise, over the generators
-of a single index (`TauCeti.indexGradedPieceHomologyIso`,
-`TauCeti.rowFiniteIndexGradedPieceHomologyIso`); here the generators have arbitrary indices and
-the whole twisted complex splits, because the cocycle acts by zero.
+functor preserves. On a single generator `x` the biproduct has one summand, and the evaluation
+and the insertion at `x` are inverse isomorphisms between the twisted complex and the coefficient
+complex shifted by `ind x`
+(`TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplexIsoOfUnique`). The graded pieces of
+the index filtration split likewise, over the generators of a single index
+(`TauCeti.indexGradedPieceHomologyIso`, `TauCeti.rowFiniteIndexGradedPieceHomologyIso`); here the
+generators have arbitrary indices and the whole twisted complex splits, because the cocycle acts
+by zero.
 
 ## Main definitions
 
@@ -52,6 +56,8 @@ the whole twisted complex splits, because the cocycle acts by zero.
 * `TauCeti.RowFiniteTwistingCocycle.coefficientBicone`: the twisted complex as the biproduct of
   the shifted coefficients.
 * `TauCeti.RowFiniteTwistingCocycle.isBilimitCoefficientBicone`: this bicone is a bilimit.
+* `TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplexIsoOfUnique`: on a single generator,
+  the twisted complex is the shifted coefficient complex.
 * `TauCeti.RowFiniteTwistingCocycle.coefficientHomologyIsoOfForallOpSmulEqZero`: the cohomology of
   the twisted complex is the product of the shifted cohomologies of the coefficients.
 * `TauCeti.RowFiniteTwistingCocycle.coefficientHomologyEquivOfForallOpSmulEqZero`: the same, with
@@ -145,7 +151,7 @@ private theorem shiftedModuleComplexXEquiv_coefficientEvalX (x : P) (n : ℤ)
     (f : (m.coefficientCochainComplex hM).X n) :
     (shiftedModuleComplexXEquiv hM (ind x) n (m.coefficientEvalX hM x n f) : M) =
       (m.coefficientCochainComplexXEquiv hM n f : P →₀ M) x := by
-  simp only [coefficientEvalX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [coefficientEvalX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.apply_symm_apply]
   exact LinearMap.codRestrict_apply _ _ _
 
@@ -169,7 +175,8 @@ private theorem coefficientCochainComplexXEquiv_coefficientSingleX (x : P) (n : 
     (α : (shiftedModuleComplex.{uR, uA, uM, uP} hM (ind x)).X n) :
     (m.coefficientCochainComplexXEquiv hM n (m.coefficientSingleX hM x n α) : P →₀ M) =
       Finsupp.single x (shiftedModuleComplexXEquiv hM (ind x) n α : M) := by
-  simp only [coefficientSingleX, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [coefficientSingleX, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Function.comp_apply,
     LinearEquiv.apply_symm_apply]
   exact LinearMap.codRestrict_apply _ _ _
 
@@ -245,6 +252,32 @@ theorem sum_coefficientEval_comp_single [Fintype P] :
     (m.coefficientCochainComplexXEquiv hM n).injective (Subtype.ext ?_))
   ext y
   simp [HomologicalComplex.sum_f]
+
+/-- **The twisted complex on a single generator.** When there is exactly one generator `x`, the
+twisted complex of a cocycle acting by zero is the coefficient complex shifted by `ind x`: the
+evaluation and the insertion at `x` are mutually inverse. -/
+def coefficientCochainComplexIsoOfUnique [Unique P] :
+    m.coefficientCochainComplex hM ≅
+      shiftedModuleComplex.{uR, uA, uM, uP} hM (ind default) where
+  hom := coefficientEval hM hm default
+  inv := coefficientSingle hM hm default
+  hom_inv_id := by
+    simpa only [Fintype.sum_unique] using sum_coefficientEval_comp_single hM hm
+  inv_hom_id := coefficientSingle_comp_eval_self hM hm default
+
+/-- On a single generator, the identification with the shifted coefficient complex is the
+evaluation at the generator. -/
+@[simp]
+theorem coefficientCochainComplexIsoOfUnique_hom [Unique P] :
+    (coefficientCochainComplexIsoOfUnique hM hm).hom = coefficientEval hM hm default :=
+  (rfl)
+
+/-- On a single generator, the inverse identification with the shifted coefficient complex is the
+insertion at the generator. -/
+@[simp]
+theorem coefficientCochainComplexIsoOfUnique_inv [Unique P] :
+    (coefficientCochainComplexIsoOfUnique hM hm).inv = coefficientSingle hM hm default :=
+  (rfl)
 
 end EvalSingle
 

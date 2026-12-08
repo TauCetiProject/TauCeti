@@ -9,8 +9,11 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.Basis.Prod
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Biproducts of complexes of modules
@@ -29,11 +32,15 @@ identification, bases of `K.X i` and `L.X i` give the basis `HomologicalComplex.
 `(K ⊞ L).X i`, and bases of `K.homology i` and `L.homology i` give the basis
 `HomologicalComplex.biprodHomologyBasis` of `(K ⊞ L).homology i`, made of their images under the
 two biproduct inclusions; this is how a direct sum of based complexes is based on chains and on
-homology.
+homology. For complexes of vector spaces with finite-dimensional terms, the ranks of the
+differentials of `K ⊞ L` are the sums of those of `K` and `L`
+(`HomologicalComplex.finrank_range_biprod_d`).
 
 On elements, `biprod.lift` and `biprod.desc` act componentwise
-(`HomologicalComplex.biprod_desc_f_apply`, `HomologicalComplex.biprod_lift_f_apply`),
-which is how elements of the middle term of a Mayer–Vietoris sequence are handled.
+(`HomologicalComplex.biprod_desc_f_apply`, `HomologicalComplex.biprod_lift_f_apply`), and an
+element of a term of `K₁ ⊞ K₂` is the sum of the inclusions of its two components
+(`HomologicalComplex.biprod_inl_fst_add_inr_snd_f_apply`); this is how elements of the middle
+term of a Mayer–Vietoris sequence are handled.
 
 Along `ModuleCat.biprodIsoProd`, exactness of a short complex of modules through a biproduct
 `A ⊞ B`, with maps `biprod.lift f₁ f₂` into or `biprod.desc g₁ g₂` out of it, is exactness
@@ -255,6 +262,42 @@ end HomologyBasis
 
 end Basis
 
+/-! ### Ranks of the differentials of a biproduct -/
+
+section Finrank
+
+variable {F : Type*} [DivisionRing F] {K L : HomologicalComplex (ModuleCat.{v} F) c}
+
+/-- The differentials of a biproduct of complexes of vector spaces have images of dimension the sum
+of the dimensions of the images of the differentials of the two summands, when the terms of the
+summands in the source degree are finite-dimensional. -/
+theorem finrank_range_biprod_d (i j : ι) [Module.Finite F (K.X i)] [Module.Finite F (L.X i)] :
+    Module.finrank F (LinearMap.range ((K ⊞ L).d i j).hom) =
+      Module.finrank F (LinearMap.range (K.d i j).hom) +
+        Module.finrank F (LinearMap.range (L.d i j).hom) := by
+  let e (k : ι) := biprodXIso K L k ≪≫ ModuleCat.biprodIsoProd (K.X k) (L.X k)
+  -- Read in the product modules, the differential of `K ⊞ L` is the product of the differentials.
+  have hd : (K ⊞ L).d i j ≫ (e j).hom =
+      (e i).hom ≫ ModuleCat.ofHom (LinearMap.prodMap (K.d i j).hom (L.d i j).hom) := by
+    apply biprodX_ext_from
+    · rw [reassoc_of% (biprod.inl : K ⟶ K ⊞ L).comm i j,
+        inl_f_comp_biprodXIso_trans_biprodIsoProd_hom,
+        reassoc_of% inl_f_comp_biprodXIso_trans_biprodIsoProd_hom]
+      ext x <;> simp [map_zero]
+    · rw [reassoc_of% (biprod.inr : L ⟶ K ⊞ L).comm i j,
+        inr_f_comp_biprodXIso_trans_biprodIsoProd_hom,
+        reassoc_of% inr_f_comp_biprodXIso_trans_biprodIsoProd_hom]
+      ext x <;> simp [map_zero]
+  have hrange : (LinearMap.range ((K ⊞ L).d i j).hom).map (e j).toLinearEquiv.toLinearMap =
+      (LinearMap.range (K.d i j).hom).prod (LinearMap.range (L.d i j).hom) := by
+    rw [← LinearMap.range_comp, ← LinearMap.range_prodMap,
+      ← LinearMap.range_comp_of_range_eq_top _ (e i).toLinearEquiv.range]
+    exact congrArg (fun f ↦ LinearMap.range (ModuleCat.Hom.hom f)) hd
+  rw [← LinearEquiv.finrank_map_eq (e j).toLinearEquiv, hrange,
+    (Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
+
+end Finrank
+
 /-! ### Elements of biproducts of complexes of modules -/
 
 section Elements
@@ -277,6 +320,39 @@ theorem biprod_lift_f_apply (x : K.X i) :
       ((biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i).hom ((ψ₁.f i).hom x) +
         ((biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i).hom ((ψ₂.f i).hom x) := by
   simp [biprod.lift_eq]
+
+variable {i}
+
+/-- The first projection of `K₁ ⊞ K₂` inverts the first inclusion. -/
+@[simp]
+theorem biprod_inl_fst_f_apply (x : K₁.X i) :
+    (biprod.fst : K₁ ⊞ K₂ ⟶ K₁).f i ((biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i x) = x := by
+  rw [← ConcreteCategory.comp_apply, biprod_inl_fst_f, ConcreteCategory.id_apply]
+
+/-- The first projection of `K₁ ⊞ K₂` vanishes on the second summand. -/
+@[simp]
+theorem biprod_inr_fst_f_apply (y : K₂.X i) :
+    (biprod.fst : K₁ ⊞ K₂ ⟶ K₁).f i ((biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i y) = 0 := by
+  simp [← ConcreteCategory.comp_apply]
+
+/-- The second projection of `K₁ ⊞ K₂` vanishes on the first summand. -/
+@[simp]
+theorem biprod_inl_snd_f_apply (x : K₁.X i) :
+    (biprod.snd : K₁ ⊞ K₂ ⟶ K₂).f i ((biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i x) = 0 := by
+  simp [← ConcreteCategory.comp_apply]
+
+/-- The second projection of `K₁ ⊞ K₂` inverts the second inclusion. -/
+@[simp]
+theorem biprod_inr_snd_f_apply (y : K₂.X i) :
+    (biprod.snd : K₁ ⊞ K₂ ⟶ K₂).f i ((biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i y) = y := by
+  rw [← ConcreteCategory.comp_apply, biprod_inr_snd_f, ConcreteCategory.id_apply]
+
+/-- An element of a term of `K₁ ⊞ K₂` is the sum of the inclusions of its two components. -/
+theorem biprod_inl_fst_add_inr_snd_f_apply (x : (K₁ ⊞ K₂).X i) :
+    (biprod.inl : K₁ ⟶ K₁ ⊞ K₂).f i ((biprod.fst : K₁ ⊞ K₂ ⟶ K₁).f i x) +
+      (biprod.inr : K₂ ⟶ K₁ ⊞ K₂).f i ((biprod.snd : K₁ ⊞ K₂ ⟶ K₂).f i x) = x := by
+  simpa only [ModuleCat.hom_add, LinearMap.add_apply, ConcreteCategory.comp_apply,
+    ConcreteCategory.id_apply] using ConcreteCategory.congr_hom (biprod_total_f K₁ K₂ i) x
 
 end Elements
 

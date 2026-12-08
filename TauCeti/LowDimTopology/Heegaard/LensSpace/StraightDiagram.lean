@@ -48,7 +48,7 @@ class zero, and the whole curves `α` and `β` have classes `(1, 0)` and `(m, p)
 descends to an isomorphism from `CurveHomology` onto `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0), (m, p)⟩`
 (`TauCeti.HeegaardRegionSystem.lensSpaceCurveHomologyStraightEquiv`). By the Mayer–Vietoris
 sequence this quotient is the first homology of the represented lens space; that identification
-is not formalized here. Read in `ℤ/p` through
+is made in `TauCeti.LowDimTopology.Heegaard.LensSpace.FirstHomology`. Read in `ℤ/p` through
 `TauCeti.lensQuotientEquiv`, it is `-q⁻¹` times the identification
 `TauCeti.HeegaardRegionSystem.lensSpaceCurveHomologyEquiv` of the region system.
 
@@ -280,8 +280,8 @@ unit `q` of `ℤ/p`, the class of a cycle of `α ∪ β` in `H₁(T²) = ℤ²` 
 induces an isomorphism from the group `CurveHomology` of the lens space diagram onto
 `H₁(T²) / ⟨[α], [β]⟩ = ℤ² / ⟨(1, 0), (m, p)⟩`. It carries the classes `ε` of the region system to
 those of the straight diagram (`lensSpaceCurveHomologyStraightEquiv_epsilon`). The identification
-of this quotient with the first homology of the lens space, by the Mayer–Vietoris sequence, is not
-formalized here. -/
+of this quotient with the first homology of the lens space, by the Mayer–Vietoris sequence, is
+`TauCeti.HeegaardRegionSystem.lensSpaceCurveHomologySingularEquiv`. -/
 def lensSpaceCurveHomologyStraightEquiv (hm : (m : ZMod p) = q) :
     (lensSpace p q r).CurveHomology ≃+
       (Fin 2 → ℤ) ⧸ (Submodule.span ℤ {![1, 0], ![m, (p : ℤ)]}).toAddSubgroup :=

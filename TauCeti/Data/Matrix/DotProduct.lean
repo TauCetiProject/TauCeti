@@ -16,7 +16,7 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 # Dot product lemmas
 
 A nonnegative vector paired with strictly positive weights has dot product zero precisely when
-the vector is zero.
+the vector is zero, and strictly positive dot product when the vector is nonzero.
 
 Over an infinite integral domain, finitely many nonzero vectors are simultaneously paired
 nontrivially with a single vector: no finite union of the hyperplanes `v ⬝ᵥ w = 0` covers the whole
@@ -35,6 +35,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
+  domination of its matrix and the entrywise absolute values of its arguments.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
   `s` is the sum over `s`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
@@ -43,11 +45,19 @@ The dot product of a vector with the characteristic vector of a finset is its su
   integer vectors, is the cast of the integer value of the form.
 * `Matrix.indicator_one_dotProduct_one`, `Matrix.indicator_one_dotProduct_self`: the
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
+* `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
+  is the cardinality of the intersection of their finsets.
+* `Matrix.mul_dotProduct_mul`: the dot product of two product vectors on `m × n` factors as the
+  product of the dot products on `m` and `n`.
+* `TauCeti.dotProduct_pos`: the dot product of a strictly positive vector with a nonzero
+  nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
+* `TauCeti.dotProduct_ite_eq_zero_of_single_weight`: if a coefficient vector of a single weight
+  pairs to zero with `y`, so does its pairing with the part of `y` of every weight.
 * `Finset.exists_forall_dotProduct_ne_zero`: over an infinite domain, some vector has nonzero dot
   product with each of finitely many nonzero vectors.
 -/
@@ -91,6 +101,19 @@ theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
 
+/-- Entrywise domination of `|A i j|` by `B i j` bounds the absolute value of the bilinear form
+of `A` by the bilinear form of `B` on the entrywise absolute values of its arguments. -/
+theorem abs_dotProduct_mulVec_le_of_abs_le {R : Type*}
+    [Ring R] [LinearOrder R] [IsOrderedRing R] (A : Matrix m n R) {B : Matrix m n R}
+    (h : ∀ i j, |A i j| ≤ B i j) (x : m → R) (y : n → R) :
+    |x ⬝ᵥ (A *ᵥ y)| ≤ (fun i ↦ |x i|) ⬝ᵥ (B *ᵥ fun j ↦ |y j|) := by
+  simp only [dot_mulVec_eq_sum_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  simp only [abs_mul]
+  gcongr
+  exact h i j
+
 /-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
 over `s`. -/
 @[simp]
@@ -119,9 +142,33 @@ theorem indicator_one_dotProduct_self {R : Type*} [NonAssocSemiring R] (s : Fins
   classical
   simp [dotProduct, Set.indicator_apply]
 
+/-- The dot product of the characteristic vectors of `s` and `t` is the cardinality
+of `s ∩ t`. -/
+theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] [DecidableEq m]
+    (s t : Finset m) : (s : Set m).indicator 1 ⬝ᵥ (t : Set m).indicator (1 : m → R) =
+      #(s ∩ t) := by
+  rw [indicator_one_dotProduct]
+  simp [Set.indicator_apply]
+
+/-- The dot product of two product vectors on `m × n` factors as the product of the dot products
+on `m` and `n`. -/
+theorem mul_dotProduct_mul {R : Type*} [CommSemiring R] (a c : m → R) (b d : n → R) :
+    (fun p : m × n ↦ a p.1 * b p.2) ⬝ᵥ (fun p ↦ c p.1 * d p.2) = (a ⬝ᵥ c) * (b ⬝ᵥ d) := by
+  simp only [dotProduct, Fintype.sum_prod_type, Finset.sum_mul_sum]
+  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ mul_mul_mul_comm _ _ _ _
+
 end Matrix
 
 namespace TauCeti
+
+/-- The dot product of a vector with strictly positive entries and a nonzero nonnegative vector
+is strictly positive. -/
+theorem dotProduct_pos {n R : Type*} [Fintype n] [Semiring R] [PartialOrder R]
+    [IsStrictOrderedRing R] {v y : n → R} (hv : ∀ j, 0 < v j) (hy : 0 ≤ y) (hy0 : y ≠ 0) :
+    0 < v ⬝ᵥ y := by
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
+  exact Finset.sum_pos' (fun k _ => mul_nonneg (hv k).le (hy k))
+    ⟨j, Finset.mem_univ j, mul_pos (hv j) ((hy j).lt_of_ne' hj)⟩
 
 /-- For a vector `c` of strictly positive weights and a nonnegative vector `x`, the pairing
 `c ⬝ᵥ x` vanishes only when `x` does. -/
@@ -144,6 +191,21 @@ theorem sum_mul_sub_eq_dotProduct_sub {ι R : Type*} [Fintype ι] [NonAssocRing 
 theorem sum_mul_sub_eq_sub_dotProduct {ι R : Type*} [Fintype ι] [NonAssocRing R] {p : ι → R}
     (hp : ∑ i, p i = 1) (v : ι → R) (c : R) : ∑ i, p i * (c - v i) = c - p ⬝ᵥ v := by
   simp only [mul_sub, Finset.sum_sub_distrib, sum_mul_const_of_sum_eq_one hp, dotProduct]
+
+/-- Let `a` be a coefficient vector of a single weight `w` (`a d = 0` unless `u d = w`). If the
+combination of the `y d` with coefficients `a` vanishes, then so does its part of every weight
+`m`. -/
+theorem dotProduct_ite_eq_zero_of_single_weight {R s Λ : Type*}
+    [NonUnitalNonAssocSemiring R] [Fintype s] [DecidableEq Λ] (u : s → Λ) (y a : s → R) {w : Λ}
+    (hw : ∀ d, u d ≠ w → a d = 0) (hy : a ⬝ᵥ y = 0) (m : Λ) :
+    (a ⬝ᵥ fun d ↦ if u d = m then y d else 0) = 0 := by
+  simp only [dotProduct, mul_ite, mul_zero, ← Finset.sum_filter] at hy ⊢
+  -- Only the weight `w` contributes.
+  by_cases hm : m = w
+  · subst hm
+    rwa [Finset.sum_filter_of_ne fun d _ hd ↦ not_not.mp fun h ↦ hd (by rw [hw d h, zero_mul])]
+  · exact Finset.sum_eq_zero fun d hd ↦ by
+      rw [hw d ((Finset.mem_filter.mp hd).2 ▸ hm), zero_mul]
 
 end TauCeti
 

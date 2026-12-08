@@ -21,7 +21,7 @@ Delzant polytopes.
 
 * **Stabilizers.** If `μ(x) = β_ℝ^* y`, an element of `(ℝ / 2πℤ)^ι` fixes `x ∈ Z` exactly when its
   coordinates off the facets active at `y` vanish
-  (`TauCeti.Toric.vadd_eq_self_iff_of_forall_eq`).
+  (`TauCeti.Toric.vadd_eq_self_iff_of_forall_eq`, `TauCeti.Toric.stabilizer_eq_pi_of_forall_eq`).
 * **Pointwise criterion.** Over a vertex `y` of `Δ`, the kernel torus acts freely at `x` exactly
   when `y` is a smooth vertex, that is, the active normals form a basis of the lattice
   (`TauCeti.Toric.isSmoothVertex_iff_forall_eq_zero_of_vadd_eq_self`). This is
@@ -93,6 +93,17 @@ theorem vadd_eq_self_iff_of_forall_eq {x : delzantLevel i u c} {y : StrongDual �
   rw [← Subtype.coe_inj, coe_vadd_delzantLevel, torusRotation_apply_eq_self_iff,
     activeSet_eq_of_forall_eq hy]
   simp only [mem_ofPred_eq, not_and_or]
+
+/-- **The stabilizer of a point of the level.** If `μ(x) = β_ℝ^* y`, the stabilizer of `x` in
+`(ℝ / 2πℤ)^ι` is the subgroup of angles vanishing on the facets not active at `y`. -/
+theorem stabilizer_eq_pi_of_forall_eq {x : delzantLevel i u c} {y : StrongDual ℝ V}
+    (hy : ∀ j, ((x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι).1 j ^ 2 +
+      (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι).2 j ^ 2) / 2 + c j = y (i (u j))) :
+    AddAction.stabilizer (ι → AddCircle (2 * π)) x =
+      AddSubgroup.pi (activeSet (facetPairing i u) c y)ᶜ fun _ ↦ ⊥ := by
+  ext θ
+  rw [AddAction.mem_stabilizer_iff, vadd_eq_self_iff_of_forall_eq hy, AddSubgroup.mem_pi]
+  simp
 
 /-- **Freeness over a vertex.** Let `y` be a vertex of `Δ` and `x` a point of the level with
 `μ(x) = β_ℝ^* y`. Then `y` is a smooth vertex exactly when the only element of the kernel torus

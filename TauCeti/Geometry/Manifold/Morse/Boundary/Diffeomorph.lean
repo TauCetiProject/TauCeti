@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Naturality of the integral Morse boundary under diffeomorphisms
@@ -253,7 +254,7 @@ private theorem mfderiv_toChart_comp_flow_pullback_apply (t : ℝ) (y : M)
     (w : TangentSpace 𝓘(ℝ, E) y) :
     mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ((φ.pullback hf).toChart ∘ hX.flow t) y w =
       mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (φ.toChart ∘ hX'.flow t) (σ y) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ y w) := by
-  rw [toChart_comp_flow_pullback hf hX hX' hσX, σ.mfderiv_comp_diffeomorph (by simp),
+  rw [toChart_comp_flow_pullback hf hX hX' hσX, (σ.isLocalDiffeomorph y).mfderiv_comp (by simp),
     ContinuousLinearMap.comp_apply]
 
 variable (hφ : ∀ y ∈ φ.toChart.source,
@@ -315,7 +316,7 @@ theorem trajectoryComparison_pullback (hf' : IsMorse 𝓘(ℝ, E) f') {p q : M}
   refine ContinuousLinearMap.ext fun v ↦ ?_
   have hd (w : TangentSpace 𝓘(ℝ, E) y) :
       mvfderiv 𝓘(ℝ, E) f y w = mvfderiv 𝓘(ℝ, E) f' (σ y) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) σ y w) := by
-    rw [← hf, σ.mvfderiv_comp_diffeomorph (by simp), ContinuousLinearMap.comp_apply]
+    rw [← hf, (σ.isLocalDiffeomorph y).mvfderiv_comp (by simp), ContinuousLinearMap.comp_apply]
   rw [trajectoryComparison_apply, trajectoryComparison_apply, hd,
     stableNormal_pullback_apply hf hX hX' hσX hφq hy.2,
     mfderiv_unstableFrame_pullback hf hX hX' hσX hφp hf' hy.1]

@@ -78,8 +78,7 @@ theorem componentGroupConjugationMulEquiv_rationalComponentMap (I J : HopfIdeal 
     componentGroupConjugationMulEquiv I J g hJ
         (FiniteTypeCommHopfAlgCat.rationalComponentMap _ y) =
       FiniteTypeCommHopfAlgCat.rationalComponentMap _
-        (BialgHom.mapDomain (A := k) (I.quotientConjugationEquiv J g hJ : H ⧸ J.toIdeal →ₐc[k]
-          H ⧸ I.toIdeal) y) := by
+        (BialgHom.mapDomain (A := k) (I.quotientConjugationEquiv J g hJ).toBialgHom y) := by
   rw [componentGroupConjugationMulEquiv, FiniteTypeCommHopfAlgCat.mapComponentGroupMulEquiv_apply]
   exact FiniteTypeCommHopfAlgCat.mapComponentGroup_rationalComponentMap _ y
 

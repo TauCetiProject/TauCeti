@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Quotient
 public import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.Periodic
 
 /-!
 # Jacobi theta as a Dedekind eta quotient
@@ -106,10 +107,11 @@ theorem jacobiTheta_two_mul_eq_eta_div {τ : ℂ} (hτ : 0 < τ.im) :
   have h2τ : 0 < (2 * τ).im := by simpa using mul_pos two_pos hτ
   have h4τ : 0 < (4 * τ).im := by simpa using mul_pos (by norm_num : (0 : ℝ) < 4) hτ
   have hs : ‖s‖ < 1 := by
-    simpa [s, mul_assoc, mul_left_comm] using UpperHalfPlane.norm_exp_pi_I_lt_one h2τ
+    simpa [s, mul_assoc, mul_left_comm] using
+      TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr h2τ
   have hpi : π * I * (2 * τ) = 2 * π * I * τ := by ring
   have hs2 : cexp (2 * π * I * (2 * τ)) = s ^ 2 := by
-    simpa [s, hpi] using UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq (2 * τ)
+    simpa [s, hpi] using Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq (2 * τ)
   have hθ : jacobiTheta (2 * τ) =
       (∏' n : ℕ, (1 + s ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (s ^ 2) ^ (n + 1)) := by
     rw [jacobiTheta_eq_tprod h2τ, hpi, hs2]

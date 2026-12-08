@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.Lattice
+public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.Boundary
+public import TauCeti.Combinatorics.Tiling.Lozenge.Region.BoundaryConnected
 
 /-!
 # Flip connectivity of lozenge tilings
@@ -31,8 +33,10 @@ which agrees with both on `∂R`, and flips of tilings can be undone.
 
 The hypothesis that the two height functions agree on `∂R` is where the shape of `R` enters. For
 a finite simply connected region the boundary graph is connected and every tiling has a height
-function on `R`, whose values on `∂R` are then fixed by `R` up to an additive constant; this is how
-the result applies to all tilings of such a region.
+function on `R`, whose values on `∂R` are then fixed by `R` up to an additive constant. So any two
+tilings of a finite simply connected region are joined by finitely many flips. Simple connectivity
+cannot be dropped: the ring of twelve faces round a missing face has two tilings, and neither
+admits a flip, since no vertex has all six faces in the ring.
 
 ## Main statements
 
@@ -43,6 +47,8 @@ the result applies to all tilings of such a region.
   height functions on a finite region agreeing on `∂R` are joined by finitely many flips.
 * `TauCeti.IsHeightFunctionOn.ncard_tilingOfHeightOn_inter_edgesOfDir_eq`: these two tilings have
   the same number of lozenges of each type.
+* `TauCeti.IsSimplyConnectedRegion.reflTransGen_isFlip`: **flip connectivity of simply connected
+  regions**, any two tilings of a finite simply connected region are joined by finitely many flips.
 
 ## References
 
@@ -188,5 +194,22 @@ theorem ncard_tilingOfHeightOn_inter_edgesOfDir_eq (hR : R.Finite) (hH : IsHeigh
   hM.ncard_inter_edgesOfDir_eq_of_reflTransGen_isFlip (hH.reflTransGen_isFlip hR hH' hM hbd) k
 
 end IsHeightFunctionOn
+
+/-- **Flip connectivity of simply connected regions.** Any two tilings of a finite simply connected
+region are joined by finitely many flips. -/
+theorem IsSimplyConnectedRegion.reflTransGen_isFlip (hR : IsSimplyConnectedRegion R)
+    (hfin : R.Finite) {M M' : Set TriEdge} (hM : IsTiling R M) (hM' : IsTiling R M') :
+    ReflTransGen IsFlip M M' := by
+  -- Normalise the height functions of both tilings at a common boundary vertex, if there is one.
+  rcases (boundaryVertices R).eq_empty_or_nonempty with hbd | ⟨u₀, hu₀⟩
+  · obtain ⟨H, hH, rfl, -⟩ := hR.exists_isHeightFunctionOn hM.isFreeTiling 0 0
+    obtain ⟨H', hH', rfl, -⟩ := hR.exists_isHeightFunctionOn hM'.isFreeTiling 0 0
+    exact hH.reflTransGen_isFlip hfin hH' hM (by simp [hbd])
+  · obtain ⟨H, hH, rfl, hH₀⟩ := hR.exists_isHeightFunctionOn hM.isFreeTiling u₀ 0
+    obtain ⟨H', hH', rfl, hH'₀⟩ := hR.exists_isHeightFunctionOn hM'.isFreeTiling u₀ 0
+    exact hH.reflTransGen_isFlip hfin hH' hM <|
+      (hH.isTiling_tilingOfHeightOn_iff.1 hM).eqOn_boundaryVertices
+        (hR.preconnected_boundaryGraph hfin) (hH'.isTiling_tilingOfHeightOn_iff.1 hM') hu₀
+        (hH₀.trans hH'₀.symm)
 
 end TauCeti

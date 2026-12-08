@@ -220,9 +220,8 @@ theorem baseChangeBialgEquiv_tmul_apply_tmul (a b : K)
 theorem baseChangeBialgEquiv_naturality {H' : Type x} [Semiring H'] [Bialgebra k H']
     [Module.Finite k H'] [Module.Projective k H'] (f : H →ₐc[k] H') :
     (map K (Bialgebra.TensorProduct.map (BialgHom.id K K) f)).comp
-        (baseChangeBialgEquiv k K H') =
-      (baseChangeBialgEquiv k K H :
-        K ⊗[k] ConvolutionDual k H →ₐc[K] ConvolutionDual K (K ⊗[k] H)).comp
+        (baseChangeBialgEquiv k K H').toBialgHom =
+      (baseChangeBialgEquiv k K H).toBialgHom.comp
         (Bialgebra.TensorProduct.map (BialgHom.id K K) (map k f)) := by
   ext z x
   induction z using TensorProduct.inductionOn with

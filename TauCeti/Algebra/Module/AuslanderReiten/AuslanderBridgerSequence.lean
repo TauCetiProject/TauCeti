@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.Module.AuslanderReiten.Transpose
 public import TauCeti.LinearAlgebra.Dual.FiniteProjective
-public import TauCeti.LinearAlgebra.Dual.Opposite
+public import TauCeti.LinearAlgebra.Dual.Opposite.Basic
 public import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -254,7 +254,7 @@ private lemma extOneToModule_homBoundary' (hexact : Function.Exact p π)
       rangeDualToModule p π g.hom := by
   rw [homBoundary_apply]
   simp only [AuslanderReitenTranspose.extOneToModule, LinearMap.toAddMonoidHom_coe,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [homCokernelEquivExt_symm_comp_mk₀, Submodule.liftQ_apply, AddMonoidHom.coe_toIntLinearMap,
     AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, ModuleCat.homAddEquiv_apply]
 

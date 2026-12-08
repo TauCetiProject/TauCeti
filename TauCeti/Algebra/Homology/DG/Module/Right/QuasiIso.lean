@@ -218,26 +218,9 @@ theorem isQuasiIso_iff_bijective_homologyMap (f : DGRightModuleHom hM hN) :
     f.IsQuasiIso ↔ Function.Bijective (LinearMap.homologyMap (f.toLinearMap.restrictScalars R)
       (LinearMap.ext hM.sq_zero) (LinearMap.ext hN.sq_zero)
       (LinearMap.ext fun x ↦ (f.map_d x).symm)) := by
-  rw [← LinearMap.ker_le_range_mappingCone_iff, isQuasiIso_iff_forall_exists]
-  constructor
-  · rintro H ⟨x, y⟩ hxy
-    simp only [LinearMap.mem_ker, LinearMap.mappingCone_apply, LinearMap.restrictScalars_apply,
-      coe_toLinearMap, Prod.mk_eq_zero, neg_eq_zero] at hxy
-    obtain ⟨u, v, hu, hv⟩ := H x (-y) hxy.1 (by
-      rw [map_neg]
-      exact eq_neg_of_add_eq_zero_left hxy.2)
-    refine ⟨(-u, -v), ?_⟩
-    simp only [LinearMap.mappingCone_apply, LinearMap.restrictScalars_apply, coe_toLinearMap,
-      map_neg, neg_neg, hu, ← neg_add, hv]
-  · intro H x y hx hxy
-    have hxy' : (x, -y) ∈ LinearMap.ker (LinearMap.mappingCone dM dN
-        (f.toLinearMap.restrictScalars R)) := by
-      simp [LinearMap.mappingCone_apply, hx, hxy]
-    obtain ⟨⟨u, v⟩, huv⟩ := H hxy'
-    simp only [LinearMap.mappingCone_apply, LinearMap.restrictScalars_apply, coe_toLinearMap,
-      Prod.mk.injEq] at huv
-    exact ⟨-u, -v, by rw [map_neg, huv.1],
-      by rw [map_neg, map_neg, ← neg_add, huv.2, neg_neg]⟩
+  rw [← LinearMap.ker_le_range_mappingCone_iff,
+    LinearMap.ker_le_range_mappingCone_iff_forall_exists, isQuasiIso_iff_forall_exists]
+  simp only [LinearMap.restrictScalars_apply, coe_toLinearMap]
 
 /-- A morphism between DG right modules without nonzero elements is a quasi-isomorphism. -/
 theorem isQuasiIso_of_subsingleton [Subsingleton M] [Subsingleton N]

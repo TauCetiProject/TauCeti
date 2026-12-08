@@ -166,6 +166,12 @@ theorem externalProductBlock_add (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L
       add_apply, WithLp.add_snd]
     abel
 
+/-- The external product block is subtractive in the pair `(A, B)`. -/
+theorem externalProductBlock_sub (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L[𝕜] W₁) :
+    externalProductBlock (A - A') (B - B') =
+      externalProductBlock A B - externalProductBlock A' B' := by
+  rw [eq_sub_iff_add_eq, ← externalProductBlock_add, sub_add_cancel, sub_add_cancel]
+
 /-- The external product block is homogeneous in the pair `(A, B)` for real scalars, written in
 `𝕜`. It is not `𝕜`-homogeneous, since the adjoint is conjugate linear. -/
 theorem externalProductBlock_ofReal_smul (r : ℝ) (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) :
@@ -333,7 +339,7 @@ theorem coe_kerExternalProductBlockAdjointNegEquiv_symm_apply (A : V₀ →L[�
   simp only [kerExternalProductBlockAdjointNegEquiv, LinearEquiv.trans_symm,
     LinearEquiv.trans_apply, LinearEquiv.prodCongr_symm, LinearEquiv.prodCongr_apply,
     coe_kerExternalProductBlockEquiv_symm_apply, TensorProduct.congr_symm]
-  simp only [← LinearEquiv.coe_coe, TensorProduct.toLinearMap_congr, TensorProduct.map_map,
+  simp only [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr, TensorProduct.map_map,
     LinearEquiv.ofEq_symm, LinearEquiv.refl_symm, LinearEquiv.refl_toLinearMap, LinearMap.comp_id,
     Submodule.subtype_comp_ofEq]
 

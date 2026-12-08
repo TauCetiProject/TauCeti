@@ -25,6 +25,8 @@ multiplied onto an ordered monomial moves into position.
 
 In a commutative monoid, a product over the sorted list of a multiset, possibly filtered, is the
 product over the multiset itself.
+
+In a linear order, the decreasing sort of a multiset is the reverse of its increasing sort.
 -/
 
 public section
@@ -74,5 +76,12 @@ theorem prod_map_filter_sort {M : Type*} [CommMonoid M] (p : α → Prop) [Decid
     (g : α → M) (s : Multiset α) :
     (((s.sort r).filter p).map g).prod = ((s.filter p).map g).prod := by
   rw [← prod_coe, ← map_coe, ← filter_coe, sort_eq]
+
+/-- In a linear order, reversing the decreasing sort of a multiset gives its increasing sort. -/
+@[simp]
+theorem reverse_sort_ge {β : Type*} [LinearOrder β] (s : Multiset β) :
+    (s.sort (· ≥ ·)).reverse = s.sort :=
+  ((eq_sort_iff _).2 ⟨List.pairwise_reverse.2 (pairwise_sort _ _), by
+    rw [coe_reverse, sort_eq]⟩)
 
 end Multiset

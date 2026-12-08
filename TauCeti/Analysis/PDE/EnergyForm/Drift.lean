@@ -24,6 +24,11 @@ is needed, since `φ` has compact support in `Ω`. A lower-order energy form aga
 is the integral `∫_Ω (⟪b, ∇u⟫ + c u) φ` (`TauCeti.PDE.energyFormH1_zero_ofTestFunctionₗ`); for a
 constant drift `e` and two test functions it is `∫_Ω (∂_e f) g`
 (`TauCeti.PDE.energyFormH1_zero_const_ofTestFunctionₗ_ofTestFunctionₗ`).
+
+A constant drift `e` is divergence free, so the drift form is antisymmetric as soon as one of its
+two arguments vanishes on the boundary: `∫_Ω ⟪e, ∇v⟫ u = -∫_Ω ⟪e, ∇u⟫ v` for `v ∈ W^{1,2}_0(Ω)` and
+`u ∈ W^{1,2}(Ω)` (`TauCeti.PDE.energyFormH1_zero_const_eq_neg_of_mem_w1p0Submodule`), by density
+of the test functions in `W^{1,2}_0(Ω)`.
 -/
 
 public section
@@ -144,5 +149,33 @@ theorem energyFormH1_drift_ofTestFunctionₗ (hb : ContDiffOn ℝ ∞ b Omega) (
   rw [energyFormH1_drift_ofTestFunctionₗ_eq_integral hb,
     energyFormH1_neg_ofTestFunctionₗ_eq_integral hb, integral_sub hA hC,
     integral_sub (f := fun x ↦ -innerSL ℝ (W1p.gradient u x) (Φ x)) hB.neg hC, integral_neg, hkey]
+
+/-- **A constant drift is antisymmetric on `W^{1,2}_0(Ω) × W^{1,2}(Ω)`.** For a constant vector
+`e`, `v ∈ W^{1,2}_0(Ω)` and `u ∈ W^{1,2}(Ω)`, `∫_Ω ⟪e, ∇v⟫ u = -∫_Ω ⟪e, ∇u⟫ v`: the constant drift
+is divergence free, and `v` vanishes on the boundary. -/
+theorem energyFormH1_zero_const_eq_neg_of_mem_w1p0Submodule (e : EuclideanSpace ℝ ι)
+    {v : W1p mu Omega 2} (hv : v ∈ w1p0Submodule mu Omega 2) (u : W1p mu Omega 2) :
+    energyFormH1 0 (fun _ ↦ e) 0 v u = -energyFormH1 0 (fun _ ↦ e) 0 u v := by
+  have hcoeff : MemLp (fun x : EuclideanSpace ℝ ι ↦ energyIntegrand
+      ((0 : EuclideanSpace ℝ ι → Matrix ι ι ℝ) x) ((fun _ ↦ e) x)
+      ((0 : EuclideanSpace ℝ ι → ℝ) x)) ⊤ (mu.restrict Omega) := by
+    simpa only [Pi.zero_apply] using
+      memLp_top_const (μ := mu.restrict Omega) (energyIntegrand (0 : Matrix ι ι ℝ) e 0)
+  have hclosed : IsClosed {v : W1p mu Omega 2 |
+      energyFormH1 0 (fun _ ↦ e) 0 v u = -energyFormH1 0 (fun _ ↦ e) 0 u v} := by
+    simp only [← energyFormH1L_apply hcoeff]
+    exact isClosed_eq (by fun_prop) (by fun_prop)
+  refine w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) hv
+  rw [Set.mem_ofPred_eq]
+  rw [energyFormH1_drift_ofTestFunctionₗ contDiffOn_const]
+  have hc : (fun x : EuclideanSpace ℝ ι ↦ -LinearMap.trace ℝ (EuclideanSpace ℝ ι)
+      (fderiv ℝ (fun _ : EuclideanSpace ℝ ι ↦ e) x : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ ι)) =
+      (-1 : ℝ) • (0 : EuclideanSpace ℝ ι → ℝ) := by
+    ext x
+    simp
+  rw [hc, show (-fun _ : EuclideanSpace ℝ ι ↦ e) = (-1 : ℝ) • fun _ ↦ e by ext; simp,
+    show (0 : EuclideanSpace ℝ ι → Matrix ι ι ℝ) = (-1 : ℝ) • 0 by simp,
+    energyFormH1_smul_coefficients, smul_zero]
+  ring
 
 end TauCeti.PDE

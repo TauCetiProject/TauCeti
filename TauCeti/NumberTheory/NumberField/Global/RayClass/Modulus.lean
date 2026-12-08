@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Congruence
 public import Mathlib.RingTheory.DedekindDomain.SInteger
@@ -49,6 +50,8 @@ away from a finite set of primes.
 * `TauCeti.GlobalNumberFields.congruenceSubgroup`, `TauCeti.GlobalNumberFields.primeToSubgroup`,
   `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup`: the subgroups of `Kˣ` and `(𝓞 K)ˣ` these
   conditions define.
+* `TauCeti.GlobalNumberFields.unitsCongruenceTorsion`: the roots of unity congruent to one
+  modulo a modulus.
 * `TauCeti.GlobalNumberFields.unitsToPrimeToSubgroup`: the inclusion of `(𝓞 K)ˣ` into
   `primeToSubgroup 𝔪`.
 * `TauCeti.GlobalNumberFields.idealsPrimeTo`,
@@ -252,7 +255,8 @@ theorem mem_finitePart_of_forall_mem_pow_exponent (𝔪 : Modulus K) {y : 𝓞 K
   rw [← Ideal.iInf_maxPowDividing_eq 𝔪.finitePart_ne_zero, Submodule.mem_iInf]
   intro v
   -- `maxPowDividing` is, by definition, the prime power recorded by `exponent`.
-  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := rfl
+  have hmax : v.maxPowDividing 𝔪.finitePart = v.asIdeal ^ 𝔪.exponent v := by
+    rw [maxPowDividing, exponent_def, Ideal.count_associates_factors_eq_multiplicity]
   rw [hmax]
   by_cases hv : v.asIdeal ∣ 𝔪.finitePart
   · exact h v hv
@@ -267,14 +271,13 @@ Mathlib's `multiplicity`, which `Ideal.finprod_heightOneSpectrum_pow_multiplicit
 an ideal from its prime factors. -/
 theorem exponent_eq_multiplicity (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     𝔪.exponent v = multiplicity v.asIdeal 𝔪.finitePart := by
-  rw [exponent_def, Ideal.count_associates_factors_eq 𝔪.finitePart_ne_zero v.isPrime v.ne_bot,
-    v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_def, Ideal.count_associates_factors_eq_multiplicity]
 
 /-- **The exponent counts the prime in the factorization of the finite part**: it is the number of
 times `v` occurs in Mathlib's `normalizedFactors` of the finite part. -/
 theorem count_normalizedFactors_finitePart (𝔪 : Modulus K) (v : HeightOneSpectrum (𝓞 K)) :
     (UniqueFactorizationMonoid.normalizedFactors 𝔪.finitePart).count v.asIdeal = 𝔪.exponent v := by
-  rw [exponent_eq_multiplicity, v.count_normalizedFactors_eq_multiplicity 𝔪.finitePart_ne_bot]
+  rw [exponent_eq_multiplicity, Ideal.count_normalizedFactors_eq_multiplicity]
 
 /-- **Changing the exponent at one place.** For a modulus `𝔪`, a finite place `v` and `n : ℕ`,
 there is a modulus with the infinite part of `𝔪`, with exponent `n` at `v`, and with the exponents
@@ -573,6 +576,39 @@ def unitsCongruenceSubgroup (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
     u ∈ unitsCongruenceSubgroup 𝔪 ↔
       IsCongrOne 𝔪 (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) := Iff.rfl
 
+/-- The roots of unity congruent to one modulo `𝔪`. -/
+def unitsCongruenceTorsion (𝔪 : Modulus K) : Subgroup (𝓞 K)ˣ :=
+  unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K
+
+/-- The congruence torsion subgroup is the intersection of the congruence units and the roots of
+unity. -/
+theorem unitsCongruenceTorsion_def (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 = unitsCongruenceSubgroup 𝔪 ⊓ NumberField.Units.torsion K := (rfl)
+
+/-- A unit belongs to `unitsCongruenceTorsion 𝔪` if it is congruent to one modulo `𝔪` and
+is a root of unity. -/
+@[simp]
+theorem mem_unitsCongruenceTorsion {𝔪 : Modulus K} {u : (𝓞 K)ˣ} :
+    u ∈ unitsCongruenceTorsion 𝔪 ↔
+      u ∈ unitsCongruenceSubgroup 𝔪 ∧ u ∈ NumberField.Units.torsion K :=
+  Iff.rfl
+
+/-- Congruence roots of unity form a subgroup of all roots of unity. -/
+theorem unitsCongruenceTorsion_le_torsion (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_right
+
+/-- Congruence roots of unity form a subgroup of the congruence units. -/
+theorem unitsCongruenceTorsion_le_unitsCongruenceSubgroup (𝔪 : Modulus K) :
+    unitsCongruenceTorsion 𝔪 ≤ unitsCongruenceSubgroup 𝔪 := by
+  rw [unitsCongruenceTorsion_def]
+  exact inf_le_left
+
+/-- `unitsCongruenceTorsion 𝔪` is finite, being a subgroup of the roots of unity. -/
+instance (𝔪 : Modulus K) : Finite (unitsCongruenceTorsion 𝔪) :=
+  Finite.of_injective _ (Subgroup.inclusion_injective (unitsCongruenceTorsion_le_torsion 𝔪))
+
 /-- The image of an integer unit is a unit at every finite place, hence lies in
 `primeToSubgroup 𝔪`. -/
 theorem unitsMap_mem_primeToSubgroup (𝔪 : Modulus K) (u : (𝓞 K)ˣ) :
@@ -625,6 +661,11 @@ prime divides, and its infinite part is empty. -/
 @[simp] theorem unitsCongruenceSubgroup_one :
     unitsCongruenceSubgroup (Modulus.one K) = ⊤ := by
   rw [unitsCongruenceSubgroup, congruenceSubgroup_one, Subgroup.comap_top]
+
+/-- Every root of unity is congruent to one for the trivial modulus. -/
+@[simp] theorem unitsCongruenceTorsion_one :
+    unitsCongruenceTorsion (Modulus.one K) = NumberField.Units.torsion K := by
+  rw [unitsCongruenceTorsion_def, unitsCongruenceSubgroup_one, top_inf_eq]
 
 /-- **Congruence to one modulo the narrow modulus is total positivity.**  The finite part of
 `narrowModulus K` is the unit ideal, so only the sign conditions survive, and they are imposed at

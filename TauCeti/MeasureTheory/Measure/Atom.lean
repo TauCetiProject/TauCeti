@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Order.Filter.CountableSeparatingOn
 
+import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
 import TauCeti.MeasureTheory.Measure.ZeroOne
 
 /-!
@@ -44,9 +45,6 @@ atom while vanishing on every singleton.
 * `MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_smul` — a finite measure on a
   standard Borel space that is proportional to each of its restrictions is a multiple of a point
   mass;
-* `MeasureTheory.Measure.nullSingletonClass_map_of_injective` — an injective measurable map
-  into a space whose singletons are measurable preserves the property that singletons have
-  measure zero;
 * `MeasureTheory.Measure.noAtoms_map_of_comap_eq` — a map along which the σ-algebra of the
   target pulls back to the whole σ-algebra of the source sends a measure without atoms to a
   measure without atoms;
@@ -58,8 +56,13 @@ atom while vanishing on every singleton.
   `MeasureTheory.Measure.IsAtom.exists_measure_sdiff_singleton_eq_zero` — a finite-mass atom, in
   particular an atom on which the measure is σ-finite, of a measure on a countably separated
   space (such as `ℝ` with its Borel σ-algebra) is concentrated on one of its points;
-* `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a σ-finite measure on a countably
-  separated space with zero mass on every singleton has no atoms.
+* `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass_of_measure_ne_top`,
+  `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a measure on a countably separated
+  space with zero mass on every singleton has no finite-mass atoms, and in particular no atoms on
+  which the measure is σ-finite;
+* `TauCeti.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
+  sets of positive measure, such as atoms, cover the space and generate its σ-algebra, then every
+  set of finite measure lies in the union of countably many of them.
 -/
 
 public section
@@ -148,28 +151,6 @@ theorem _root_.MeasureTheory.Measure.exists_eq_smul_dirac_of_forall_restrict_eq_
   obtain ⟨z, hz⟩ := aemeasurable_id.exists_map_restrict_eq_smul_dirac_of_atom
     (measure_ne_top ν Set.univ) hatom
   exact ⟨z, by simpa using hz⟩
-
-/-- An injective measurable map into a space whose singletons are measurable sends a measure
-with null singletons to a measure with null singletons: each singleton has an at-most-singleton
-preimage, which is null.
-
-Adapted from Cameron Freer's private `noAtoms_map_of_injective` in `Graphon/MeasureIso.lean` at
-commit `9f7be59fa754d260a544b4cfd83d6a5b94f7552e`:
-<https://github.com/cameronfreer/graphon/commit/9f7be59fa754d260a544b4cfd83d6a5b94f7552e>; the
-original work is copyright Cameron Freer and licensed under Apache 2.0, and it assumes `f` to be
-a measurable embedding, where the measurability and injectivity of `f` are separated here. -/
-theorem _root_.MeasureTheory.Measure.nullSingletonClass_map_of_injective
-    {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} [NullSingletonClass μ] {f : α → β}
-    [MeasurableSingletonClass β] (hf : Measurable f) (hInj : Function.Injective f) :
-    NullSingletonClass (Measure.map f μ) := by
-  refine ⟨fun y => ?_⟩
-  rw [Measure.map_apply hf (measurableSet_singleton y)]
-  have hsub : (f ⁻¹' {y}).Subsingleton := by
-    intro a ha b hb
-    simp only [mem_preimage, mem_singleton_iff] at ha hb
-    exact hInj (ha.trans hb.symm)
-  exact hsub.measure_zero μ
 
 /-- A map `f` along which the σ-algebra of the target pulls back to the whole σ-algebra of the
 source sends a measure without atoms to a measure without atoms. An atom `s` of the image would
@@ -266,15 +247,60 @@ theorem IsAtom.exists_measure_sdiff_singleton_eq_zero [CountablySeparated X] {s 
     [SigmaFinite (μ.restrict s)] (hs : μ.IsAtom s) : ∃ x ∈ s, μ (s \ {x}) = 0 :=
   hs.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top hs.measure_ne_top
 
-/-- A σ-finite measure on a countably separated measurable space with zero mass on every singleton
-has no atoms. -/
-theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [SigmaFinite μ]
-    [NullSingletonClass μ] (s : Set X) : ¬ μ.IsAtom s := fun hs ↦ by
-  obtain ⟨x, -, hx⟩ := hs.exists_measure_sdiff_singleton_eq_zero
+/-- A measure on a countably separated measurable space with zero mass on every singleton has no
+finite-mass atoms. -/
+theorem not_isAtom_of_nullSingletonClass_of_measure_ne_top [CountablySeparated X]
+    [NullSingletonClass μ] {s : Set X} (hfin : μ s ≠ ∞) : ¬ μ.IsAtom s := fun hs ↦ by
+  obtain ⟨x, -, hx⟩ := hs.exists_measure_sdiff_singleton_eq_zero_of_measure_ne_top hfin
   exact hs.pos.ne'
     (measure_mono_null (subset_sdiff_union s {x}) (measure_union_null hx (measure_singleton x)))
 
+/-- A measure on a countably separated measurable space with zero mass on every singleton has no
+atoms on which the measure is σ-finite. -/
+theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [NullSingletonClass μ] (s : Set X)
+    [SigmaFinite (μ.restrict s)] : ¬ μ.IsAtom s := fun hs ↦
+  not_isAtom_of_nullSingletonClass_of_measure_ne_top hs.measure_ne_top hs
+
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+open Measure
+
+variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
+
+open Function in
+/-- **Atom partitions generating the σ-algebra.** Let pairwise disjoint measurable sets `Aᵢ` of
+positive measure cover `X` and generate its σ-algebra. Then every set of finite measure lies in the
+union of countably many of the `Aᵢ`, even if there are uncountably many of them: each set of the
+generated σ-algebra or its complement lies in countably many `Aᵢ`
+(`MeasurableSet.exists_countable_subset_biUnion_or_compl_subset_biUnion`), and a set of finite
+measure contains only countably many of the `Aᵢ`. -/
+theorem exists_countable_subset_biUnion_of_le_generateFrom {ι : Type*} {A : ι → Set X}
+    (hA : ∀ i, MeasurableSet (A i)) (hA0 : ∀ i, μ (A i) ≠ 0) (hd : Pairwise (Disjoint on A))
+    (hcov : ⋃ i, A i = univ) (hgen : ‹MeasurableSpace X› ≤ MeasurableSpace.generateFrom (range A))
+    {s : Set X} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) :
+    ∃ J : Set ι, J.Countable ∧ s ⊆ ⋃ i ∈ J, A i := by
+  obtain h | ⟨J, hJ, hJs⟩ :=
+    (hgen s hs).exists_countable_subset_biUnion_or_compl_subset_biUnion
+  · exact h
+  -- Only countably many `Aᵢ` meet `s` in positive measure; every `Aᵢ` with `i ∉ J` lies in `s`.
+  have hK := countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top μ (fun i ↦ (hA i).inter hs)
+    (fun i j hij ↦ (hd hij).mono inter_subset_left inter_subset_left)
+    (ne_top_of_le_ne_top hμs (measure_mono (iUnion_subset fun i ↦ inter_subset_right)))
+  refine ⟨J ∪ {i | 0 < μ (A i ∩ s)}, hJ.union hK, fun x _ ↦ ?_⟩
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hcov.symm ▸ mem_univ x : x ∈ ⋃ i, A i)
+  refine mem_biUnion ?_ hi
+  by_cases hiJ : i ∈ J
+  · exact .inl hiJ
+  have hAs : A i ⊆ s := fun y hy ↦ by_contra fun hys ↦ by
+    obtain ⟨j, hj, hyj⟩ := mem_iUnion₂.1 (hJs hys)
+    exact disjoint_left.1 (hd (by rintro rfl; exact hiJ hj)) hy hyj
+  refine .inr ?_
+  rw [mem_ofPred_eq, inter_eq_left.2 hAs]
+  exact pos_iff_ne_zero.2 (hA0 i)
+
+end TauCeti
 
 namespace MeasureTheory
 

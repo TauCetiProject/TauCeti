@@ -45,12 +45,19 @@ commutes with it; this is the reduction map used to define congruence level subg
 * `TauCeti.GSp.multiplier`: the similitude multiplier `GSp l R →* Rˣ`, for nonempty `l`.
 * `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier.
 * `TauCeti.GSp.map`: the morphism induced by a ring morphism of value rings.
+* `TauCeti.GSp.ofSymplecticGroup`: Mathlib's symplectic group, read into the similitude group.
 
 ## Main results
 
 * `TauCeti.GSp.mul_J_mul_transpose` and `TauCeti.GSp.transpose_mul_J_mul`: the defining
   identities `γ J γᵀ = c(γ) • J` and `γᵀ J γ = c(γ) • J`.
-* `TauCeti.GSp.ker_multiplier`: the kernel of the multiplier is the symplectic group.
+* `TauCeti.GSp.mem_iff_exists_smul`: an invertible matrix scaling `J` by any scalar is a
+  similitude; `TauCeti.GSp.mem_iff_mul_J_mul_transpose_eq_neg_apply_smul` reads that scalar off
+  an entry of `γ J γᵀ`.
+* `TauCeti.GSp.map_mem_iff`: along an injective ring morphism, similitudes are detected after
+  change of value ring.
+* `TauCeti.GSp.ker_multiplier`: the kernel of the multiplier is the symplectic group;
+  `TauCeti.GSp.range_ofSymplecticGroup` states the same for `TauCeti.GSp.ofSymplecticGroup`.
 * `TauCeti.GSp.multiplier_surjective`: the multiplier is surjective.
 * `TauCeti.GSp.det_eq_multiplier_pow`: `det γ = c(γ) ^ g`.
 * `TauCeti.GSp.eq_top_of_unique` and `TauCeti.GSp.multiplier_eq_det`: in genus one every
@@ -86,18 +93,7 @@ def GSp : Subgroup (GL (l ⊕ l) R) where
   one_mem' := ⟨1, by simp⟩
   inv_mem' := by
     rintro M ⟨c, hc⟩
-    refine ⟨c⁻¹, ?_⟩
-    set N : Matrix (l ⊕ l) (l ⊕ l) R := ((M⁻¹ : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R)
-    have hNM : N * (M : Matrix (l ⊕ l) (l ⊕ l) R) = 1 := Units.inv_mul M
-    calc N * J l R * Nᵀ = ((c⁻¹ : Rˣ) : R) • (N * ((c : R) • J l R) * Nᵀ) := by
-          rw [Matrix.mul_smul, Matrix.smul_mul, smul_smul, Units.inv_mul, one_smul]
-      _ = ((c⁻¹ : Rˣ) : R) •
-            ((N * (M : Matrix (l ⊕ l) (l ⊕ l) R)) * J l R *
-              (N * (M : Matrix (l ⊕ l) (l ⊕ l) R))ᵀ) := by
-          rw [← hc]
-          simp only [transpose_mul, Matrix.mul_assoc]
-      _ = ((c⁻¹ : Rˣ) : R) • J l R := by
-          rw [hNM, Matrix.one_mul, transpose_one, Matrix.mul_one]
+    exact ⟨c⁻¹, mul_J_mul_transpose_eq_inv_smul_of_mul_eq_one (Units.inv_mul M) hc⟩
 
 namespace GSp
 
@@ -126,10 +122,54 @@ theorem star_mem [StarRing R] [TrivialStar R] {M : GL (l ⊕ l) R} (hM : M ∈ G
   rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
     transpose_transpose, hc]
 
+/-- **Membership with a scalar multiplier**: an invertible matrix is a similitude as soon as it
+scales `J` by some scalar `d`, which is then automatically a unit when `l` is nonempty. -/
+theorem mem_iff_exists_smul {M : GL (l ⊕ l) R} :
+    M ∈ GSp l R ↔ ∃ d : R,
+      (M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ = d • J l R := by
+  refine ⟨fun ⟨c, hc⟩ ↦ ⟨c, hc⟩, fun ⟨d, hd⟩ ↦ ?_⟩
+  obtain _ | _ := isEmpty_or_nonempty l
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  -- Taking determinants, `d ^ (2g) * det J = (det γ) ^ 2 * det J`, and `det J` is a unit.
+  have hJ : IsUnit (J l R).det := .of_mul_eq_one _ (J_det_mul_J_det l R)
+  have hM : IsUnit (M : Matrix (l ⊕ l) (l ⊕ l) R).det :=
+    (Matrix.isUnit_iff_isUnit_det _).1 M.isUnit
+  have hpow : IsUnit (d ^ Fintype.card (l ⊕ l)) := by
+    have h := congrArg Matrix.det hd
+    rw [det_smul, det_mul, det_mul, det_transpose] at h
+    exact isUnit_of_mul_isUnit_left (h ▸ (hM.mul hJ).mul hM)
+  obtain ⟨u, hu⟩ := (isUnit_pow_iff Fintype.card_ne_zero).1 hpow
+  exact ⟨u, hu ▸ hd⟩
+
+/-- **Membership with the multiplier read off an entry**: an invertible matrix `γ` is a
+similitude exactly when `γ J γᵀ` is the multiple of `J` by minus its `(inl i, inr i)` entry. -/
+theorem mem_iff_mul_J_mul_transpose_eq_neg_apply_smul (i : l) {M : GL (l ⊕ l) R} :
+    M ∈ GSp l R ↔
+      (M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ =
+        (-((M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ)
+          (Sum.inl i) (Sum.inr i)) • J l R := by
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun hM ↦ mem_iff_exists_smul.2 ⟨_, hM⟩⟩
+  rw [hc]
+  simp [Matrix.J]
+
 variable (l R) in
 /-- Every symplectic matrix is a similitude, with multiplier `1`. -/
 theorem GLSymplectic_le_GSp : GLSymplectic l R ≤ GSp l R :=
   fun _ hM ↦ ⟨1, by rw [Units.val_one, one_smul]; exact GLSymplectic.mem_iff.1 hM⟩
+
+variable (l R) in
+/-- Mathlib's symplectic group, read into the similitude group: the corestriction of
+`TauCeti.GLSymplectic.ofSymplecticGroup` along `TauCeti.GSp.GLSymplectic_le_GSp`. -/
+def ofSymplecticGroup : Matrix.symplecticGroup l R →* GSp l R :=
+  (GLSymplectic.ofSymplecticGroup l R).codRestrict _ fun S ↦
+    GLSymplectic_le_GSp l R (GLSymplectic.ofSymplecticGroup_mem l R S)
+
+/-- A symplectic matrix, read into the similitude group, has itself as underlying matrix. -/
+@[simp]
+theorem coe_ofSymplecticGroup (S : Matrix.symplecticGroup l R) :
+    ((ofSymplecticGroup l R S : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) =
+      (S : Matrix (l ⊕ l) (l ⊕ l) R) :=
+  GLSymplectic.coe_ofSymplecticGroup l R S
 
 section Multiplier
 
@@ -193,6 +233,22 @@ theorem ker_multiplier :
     (multiplier l R).ker = (GLSymplectic l R).subgroupOf (GSp l R) := by
   ext M
   rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_GLSymplectic_iff]
+
+/-- A symplectic matrix, read into the similitude group, has multiplier `1`. -/
+@[simp]
+theorem multiplier_ofSymplecticGroup (S : Matrix.symplecticGroup l R) :
+    multiplier l R (ofSymplecticGroup l R S) = 1 :=
+  (mem_GLSymplectic_iff _).1 (GLSymplectic.ofSymplecticGroup_mem l R S)
+
+variable (l R) in
+/-- **The symplectic group is the kernel of the multiplier**: the image of Mathlib's symplectic
+group in the similitude group is the kernel of the multiplier. -/
+@[simp]
+theorem range_ofSymplecticGroup : (ofSymplecticGroup l R).range = (multiplier l R).ker := by
+  ext M
+  rw [MonoidHom.mem_range, MonoidHom.mem_ker, ← mem_GLSymplectic_iff,
+    ← GLSymplectic.range_ofSymplecticGroup, MonoidHom.mem_range]
+  exact ⟨fun ⟨S, hS⟩ ↦ ⟨S, congrArg Subtype.val hS⟩, fun ⟨S, hS⟩ ↦ ⟨S, Subtype.ext hS⟩⟩
 
 end Multiplier
 
@@ -271,6 +327,23 @@ theorem map_mem (f : R →+* S) {M : GL (l ⊕ l) R} (hM : M ∈ GSp l R) :
     Matrix.GeneralLinearGroup.map f M ∈ GSp l S := by
   obtain ⟨c, hc⟩ := hM
   exact ⟨Units.map (f : R →* S) c, map_mul_J_mul_transpose_map_eq_smul f hc⟩
+
+/-- **Similitudes are detected after an injective change of value ring**: for injective `f`, an
+invertible matrix over `R` is a similitude exactly when its image over `S` is. -/
+theorem map_mem_iff {f : R →+* S} (hf : Function.Injective f) {M : GL (l ⊕ l) R} :
+    Matrix.GeneralLinearGroup.map f M ∈ GSp l S ↔ M ∈ GSp l R := by
+  refine ⟨fun hM ↦ ?_, map_mem f⟩
+  obtain _ | ⟨⟨i⟩⟩ := isEmpty_or_nonempty l
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  -- Entrywise, `f` carries `γ J γᵀ` to the corresponding product over `S`.
+  have hN : ((M : Matrix (l ⊕ l) (l ⊕ l) R) * J l R * (M : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ).map f =
+      (Matrix.GeneralLinearGroup.map f M : Matrix (l ⊕ l) (l ⊕ l) S) * J l S *
+        (Matrix.GeneralLinearGroup.map f M : Matrix (l ⊕ l) (l ⊕ l) S)ᵀ := by
+    simp [Matrix.map_mul, Matrix.transpose_map]
+  rw [mem_iff_mul_J_mul_transpose_eq_neg_apply_smul i, ← hN] at hM
+  refine (mem_iff_mul_J_mul_transpose_eq_neg_apply_smul i).2 (Matrix.map_injective hf ?_)
+  dsimp only
+  rw [hM, Matrix.map_smul' _ _ _ (map_mul f), map_J, Matrix.map_apply, map_neg]
 
 variable (l) in
 /-- The group morphism between similitude groups induced by a ring morphism of value rings: the

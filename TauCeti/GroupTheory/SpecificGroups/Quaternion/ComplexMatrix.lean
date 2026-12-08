@@ -9,7 +9,10 @@ public import Mathlib.RepresentationTheory.Character
 public import TauCeti.Algebra.Quaternion.ComplexMatrix
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Hamilton
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Diagonal
+public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+public import TauCeti.RepresentationTheory.ScalarCommutator
 public import TauCeti.RepresentationTheory.SU2.BinaryDihedral
 
 /-!
@@ -20,18 +23,26 @@ in `SU(2)` (`TauCeti.SU2.binaryDihedralHom 2`): `i = a 1 ↦ !![√-1, 0; 0, -�
 `j = xa 0 ↦ !![0, 1; -1, 0]` and `k = xa 3 ↦ !![0, √-1; √-1, 0]`. In quaternion coordinates these
 are the matrices `Quaternion.toComplexMatrix` of the images of Hamilton's quaternions
 (`TauCeti.quaternionGroupTwoToQuaternion`).
-Its commutant is the scalars, and its character is `2` at `1`, `-2` at `-1 = a 2` and `0`
-elsewhere, so it is invariant under every automorphism of `Q₈`.
+Its commutant is the scalars, it is irreducible, and its character is `2` at `1`, `-2` at
+`-1 = a 2` and `0` elsewhere, so it is invariant under every automorphism of `Q₈`.
 
 ## Main definitions
 
 * `TauCeti.quaternionGroupTwoMatrix`: the representation as a homomorphism to `2 × 2` matrices.
 * `TauCeti.quaternionGroupTwoRep`: the representation on `Fin 2 → ℂ`.
+* `TauCeti.quaternionGroupTwoToSpecialLinear`: the embedding in `SL₂(ℂ)` obtained from
+  `Matrix.specialUnitaryGroup.toSL`.
 
 ## Main results
 
-* `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix`: its matrices in quaternion coordinates.
+* `TauCeti.quaternionGroupTwoMatrix_eq_toComplexMatrix` and
+  `TauCeti.toComplexEnd_quaternionGroupTwoToQuaternion`: its matrices and linear maps in
+  quaternion coordinates.
+* `QuaternionGroup.det_quaternionGroupTwoMatrix`: its matrices have determinant one.
+* `QuaternionGroup.quaternionGroupTwoRep_area`: the representation preserves the standard
+  alternating form on `ℂ²` by `Matrix.mulVec_area_fin_two`.
 * `TauCeti.exists_eq_algebraMap_of_commute_quaternionGroupTwoRep`: its commutant is the scalars.
+* `TauCeti.isIrreducible_quaternionGroupTwoRep`: it is irreducible.
 * `TauCeti.trace_quaternionGroupTwoMatrix`: its character values.
 * `TauCeti.character_quaternionGroupTwoRep_mulAut_apply`: its character is invariant under every
   automorphism of `Q₈`.
@@ -115,7 +126,48 @@ theorem quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :
 @[simp]
 theorem toMatrix'_quaternionGroupTwoRep (g : QuaternionGroup 2) :
     LinearMap.toMatrix' (quaternionGroupTwoRep g) = quaternionGroupTwoMatrix g := by
-  rw [quaternionGroupTwoRep_apply, LinearMap.toMatrix'_toLin']
+  rw [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.toMatrix'_mulVecLin]
+
+/-- `ρ(g)` is the image of the quaternion `quaternionGroupTwoToQuaternion g` under
+`Quaternion.toComplexEnd`. -/
+theorem toComplexEnd_quaternionGroupTwoToQuaternion (g : QuaternionGroup 2) :
+    Quaternion.toComplexEnd (quaternionGroupTwoToQuaternion g) = quaternionGroupTwoRep g := by
+  rw [Quaternion.toComplexEnd_apply, quaternionGroupTwoRep_apply,
+    quaternionGroupTwoMatrix_eq_toComplexMatrix]
+
+/-- The two-dimensional matrix representation of `QuaternionGroup 2` with codomain `SL₂(ℂ)`. -/
+noncomputable def quaternionGroupTwoToSpecialLinear :
+    QuaternionGroup 2 →* Matrix.SpecialLinearGroup (Fin 2) ℂ :=
+  Matrix.specialUnitaryGroup.toSL.comp (SU2.binaryDihedralHom 2)
+
+/-- Coercing the special linear representation to matrices recovers `quaternionGroupTwoMatrix`. -/
+@[simp]
+theorem _root_.QuaternionGroup.coe_quaternionGroupTwoToSpecialLinear (g : QuaternionGroup 2) :
+    (quaternionGroupTwoToSpecialLinear g : Matrix (Fin 2) (Fin 2) ℂ) =
+      quaternionGroupTwoMatrix g := by
+  rw [quaternionGroupTwoToSpecialLinear, MonoidHom.comp_apply, specialUnitaryGroup.coe_toSL,
+    quaternionGroupTwoMatrix_apply]
+
+/-- The special linear representation of `QuaternionGroup 2` is faithful. -/
+theorem quaternionGroupTwoToSpecialLinear_injective :
+    Function.Injective quaternionGroupTwoToSpecialLinear :=
+  Matrix.specialUnitaryGroup.toSL_injective.comp (SU2.binaryDihedralHom_injective 2)
+
+/-- Every matrix of `quaternionGroupTwoMatrix` has determinant one. -/
+@[simp]
+theorem _root_.QuaternionGroup.det_quaternionGroupTwoMatrix (g : QuaternionGroup 2) :
+    (quaternionGroupTwoMatrix g).det = 1 := by
+  simpa only [QuaternionGroup.coe_quaternionGroupTwoToSpecialLinear] using
+    (quaternionGroupTwoToSpecialLinear g).det_coe
+
+/-- The action of `quaternionGroupTwoRep` preserves the standard alternating form
+`(x, y) ↦ x 0 * y 1 - x 1 * y 0` on `Fin 2 → ℂ`. -/
+theorem _root_.QuaternionGroup.quaternionGroupTwoRep_area
+    (g : QuaternionGroup 2) (x y : Fin 2 → ℂ) :
+    quaternionGroupTwoRep g x 0 * quaternionGroupTwoRep g y 1 -
+      quaternionGroupTwoRep g x 1 * quaternionGroupTwoRep g y 0 = x 0 * y 1 - x 1 * y 0 := by
+  simp only [quaternionGroupTwoRep_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
+  rw [Matrix.mulVec_area_fin_two, QuaternionGroup.det_quaternionGroupTwoMatrix, one_mul]
 
 /-- A matrix commuting with `ρ(i)` and `ρ(j)` is a scalar. -/
 theorem exists_eq_smul_one_of_commute_quaternionGroupTwoMatrix {N : Matrix (Fin 2) (Fin 2) ℂ}
@@ -146,6 +198,17 @@ theorem exists_eq_algebraMap_of_commute_quaternionGroupTwoRep (f : Module.End �
   obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_quaternionGroupTwoMatrix (hc (a 1)) (hc (xa 0))
   refine ⟨c, LinearMap.toMatrix'.injective ?_⟩
   rw [hc, LinearMap.toMatrix'_algebraMap, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
+
+/-- **The two-dimensional representation of `Q₈` is irreducible**: `-1 = a 2` is a commutator and
+acts by `-1`, a primitive square root of unity. -/
+instance isIrreducible_quaternionGroupTwoRep : quaternionGroupTwoRep.IsIrreducible := by
+  have h := quaternionGroup_a_two_mul_mem_commutator (n := 2) 1
+  rw [mul_one] at h
+  refine Representation.isIrreducible_of_mem_commutator h (ζ := -1) ?_ ?_
+  · rw [Module.finrank_fin_fun]
+    exact IsPrimitiveRoot.neg_one 0 (by norm_num)
+  · ext v i
+    simp [quaternionGroupTwoRep_apply, quaternionGroupTwoMatrix_a_two]
 
 /-- The character of `quaternionGroupTwoRep` is the trace of `quaternionGroupTwoMatrix`. -/
 theorem character_quaternionGroupTwoRep_apply (g : QuaternionGroup 2) :

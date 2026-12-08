@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
 import TauCeti.Geometry.Diffeomorphism.Inversion
 import Mathlib.Topology.Algebra.Star.Unitary
 import TauCeti.Topology.Algebra.GroupAction.EquivariantSplitting
-import TauCeti.Topology.Homotopy.HomotopyEquiv
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 import TauCeti.Topology.Instances.Matrix
 
 /-!

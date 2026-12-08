@@ -9,7 +9,9 @@ public import TauCeti.Data.Int.Cast.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.Data.Finset.Card
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Fintype.Pigeonhole
+import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.GroupTheory.Perm.Fin
 import Mathlib.GroupTheory.Perm.ViaEmbedding
 import Mathlib.Tactic.Abel
@@ -42,10 +44,12 @@ permutations transported along injections with disjoint ranges, a fiber-preservi
 carrying one finite family to another with the same equality pattern
 (`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
-types, transport of cycle quotients along conjugating equivalences, and the factorization of an
-invariant function through a map on whose fibres the permutation is a single cycle, also stated
-for the difference `x ↦ c (σ⁻¹ x) - c x` (`Equiv.Perm.forall_comp_symm_sub_eq_zero_iff`), and a
-correction by a power of a cycle for a permutation commuting with it. The set of points on the
+types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
+cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
+equivalences, and the factorization of an invariant function through a map on whose fibres the
+permutation is a single cycle, also stated for the difference `x ↦ c (σ⁻¹ x) - c x`
+(`Equiv.Perm.forall_comp_symm_sub_eq_zero_iff`), and a correction by a power of a cycle for a
+permutation commuting with it. The set of points on the
 cycle through `x` has `Function.minimalPeriod σ x` elements, counted by `Set.ncard`
 (`Equiv.Perm.ncard_setOf_sameCycle`, and `Equiv.Perm.minimalPeriod_eq_natCard_of_forall_sameCycle`
 for a single cycle through every point). Points over distinct classes of the cycle quotient are
@@ -74,7 +78,12 @@ function along it equals the total increase (`Equiv.Perm.sum_tsub_comp_eq_sum_co
 permutation fixing every point except possibly one is the identity
 (`Equiv.Perm.eq_one_of_forall_ne_apply_eq_self`), and a type admitting a transposition is
 nontrivial (`Equiv.Perm.IsSwap.nontrivial`, `Equiv.Perm.IsSwap.two_le_card`). A transposition is
-an involution (`Equiv.Perm.IsSwap.mul_self_eq_one`).
+an involution (`Equiv.Perm.IsSwap.mul_self_eq_one`). A nontrivial permutation of a finite linear
+order moves some element strictly upward and some element strictly downward
+(`Equiv.Perm.exists_lt_apply_of_ne_one`, `Equiv.Perm.exists_apply_lt_of_ne_one`), and for any two
+distinct elements `i ≠ j` of a linear order, either `σ` or `σ * Equiv.swap i j` preserves their
+order (`Equiv.Perm.lt_or_mul_swap_lt`), with `(σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j)`
+(`Equiv.Perm.mul_swap_inv`).
 -/
 
 public section
@@ -199,6 +208,13 @@ theorem isCycleOn_swap_fiber {α β : Type*} [DecidableEq α] [Subsingleton β] 
   convert Equiv.Perm.isCycleOn_swap (a := a) (b := b) using 1
   ext p
   rcases hα p with rfl | rfl <;> simp [Subsingleton.elim (f _) i]
+
+/-- A permutation any two of whose points lie in the same cycle is one cycle on every fibre of a
+map to a subsingleton. -/
+theorem isCycleOn_fiber_of_forall_sameCycle {α β : Type*} [Subsingleton β]
+    {σ : Equiv.Perm α} (h : ∀ x y, σ.SameCycle x y) (f : α → β) (i : β) :
+    σ.IsCycleOn {p | f p = i} :=
+  ⟨σ.bijOn fun p => by simp [Subsingleton.elim (f _) (f p)], fun x _ y _ => h x y⟩
 
 end TauCeti
 
@@ -403,6 +419,26 @@ theorem IsCycleOn.permCongr {σ : Perm α} {β : Type*} (e : α ≃ β) {s : Set
     exact ⟨e y, ⟨y, hy, rfl⟩, by simp⟩
   · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     exact (sameCycle_permCongr σ e).2 (h.2 hx hy)
+
+/-- A permutation agreeing on `s` with a permutation that is one cycle on `s` is itself one cycle
+on `s`. -/
+theorem IsCycleOn.congr {σ τ : Perm α} {s : Set α} (h : σ.IsCycleOn s) (hστ : Set.EqOn σ τ s) :
+    τ.IsCycleOn s := by
+  replace hστ : Set.EqOn τ σ s := hστ.symm
+  have hmem : ∀ x, τ x ∈ s ↔ x ∈ s := by
+    intro x
+    refine ⟨fun hx => ?_, fun hx => hστ hx ▸ h.1.mapsTo hx⟩
+    obtain ⟨y, hy, hyx⟩ := h.1.surjOn hx
+    rw [← hστ hy] at hyx
+    exact τ.injective hyx ▸ hy
+  have hmemσ : ∀ x, σ x ∈ s ↔ x ∈ s := fun _ => h.apply_mem_iff
+  have heq : τ.subtypePerm hmem = σ.subtypePerm hmemσ := by
+    ext ⟨z, hz⟩
+    simpa using hστ hz
+  refine ⟨τ.bijOn hmem, fun x hx y hy => ?_⟩
+  have hxy := (sameCycle_subtypePerm (h := hmemσ) (x := ⟨x, hx⟩) (y := ⟨y, hy⟩)).mpr (h.2 hx hy)
+  rw [← heq] at hxy
+  exact sameCycle_subtypePerm.mp hxy
 
 open _root_.Finset in
 /-- A permutation of a finite type sends as many points from outside `p` into `p` as from
@@ -918,5 +954,31 @@ theorem IsSwap.two_le_card {α : Type*} [Fintype α] [DecidableEq α] {τ : Perm
     2 ≤ Fintype.card α := by
   have := hτ.nontrivial
   exact Fintype.one_lt_card
+
+/-- A nontrivial permutation of a finite linear order moves some element strictly downward. -/
+theorem exists_apply_lt_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ : Perm α}
+    (hσ : σ ≠ 1) : ∃ x, σ x < x := by
+  obtain ⟨x, hx⟩ : ∃ x, σ x ≠ x := by
+    by_contra! h
+    exact hσ (Perm.ext h)
+  obtain ⟨b, -, hb⟩ :=
+    Function.exists_apply_lt_of_mem_periodicPts (σ.injective.mem_periodicPts x) hx
+  exact ⟨b, hb⟩
+
+/-- A nontrivial permutation of a finite linear order moves some element strictly upward. -/
+theorem exists_lt_apply_of_ne_one {α : Type*} [LinearOrder α] [Finite α] {σ : Perm α}
+    (hσ : σ ≠ 1) : ∃ x, x < σ x :=
+  exists_apply_lt_of_ne_one (α := αᵒᵈ) hσ
+
+/-- For any permutation `σ` of a linear order and distinct `i ≠ j`, either `σ i < σ j` or
+`(σ * Equiv.swap i j) i < (σ * Equiv.swap i j) j`. -/
+theorem lt_or_mul_swap_lt {α : Type*} [LinearOrder α] (σ : Perm α) {i j : α} (h : i ≠ j) :
+    σ i < σ j ∨ (σ * Equiv.swap i j) i < (σ * Equiv.swap i j) j :=
+  (σ.injective.ne h).lt_or_gt.imp id fun hlt ↦ by simpa using hlt
+
+/-- The inverse of `σ * Equiv.swap i j` equals `σ⁻¹ * Equiv.swap (σ i) (σ j)`. -/
+theorem mul_swap_inv {α : Type*} [DecidableEq α] (σ : Perm α) (i j : α) :
+    (σ * Equiv.swap i j)⁻¹ = σ⁻¹ * Equiv.swap (σ i) (σ j) := by
+  rw [Equiv.mul_swap_eq_swap_mul, mul_inv_rev, Equiv.swap_inv]
 
 end Equiv.Perm

@@ -111,6 +111,11 @@ theorem id_toRingHom (P : Prism p A) : (Hom.id P).toRingHom = RingHom.id A :=
 theorem id_apply (P : Prism p A) (x : A) : Hom.id P x = x :=
   (rfl)
 
+/-- The identity map of a prism is the identity function. -/
+@[simp]
+theorem coe_id (P : Prism p A) : ⇑(Hom.id P) = id :=
+  (rfl)
+
 /-- The ring homomorphism underlying a composite is the composite. -/
 @[simp]
 theorem comp_toRingHom (g : Hom Q R) (f : Hom P Q) :

@@ -1,0 +1,53 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Claude
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Restrict
+
+/-!
+# Restrictions along an exhaustion
+
+A measure that is not almost everywhere constant stays so on some set of a countable directed
+family exhausting the space (`TauCeti.exists_forall_not_ae_eq_restrict_of_directed`). For
+instance, a probability measure on a metric space that is not a point mass is not almost surely
+constant on some closed ball about any given point. Truncation arguments use this to fix a bounded
+region on which a variable keeps positive variance.
+-/
+
+public section
+
+open MeasureTheory Set
+
+namespace TauCeti
+
+/-- **A measure that is not almost everywhere constant stays so on a large set.** If `μ` is not
+almost everywhere equal to a constant and `s` is a nonempty countable directed family of sets
+covering the space, then the restriction of `μ` to some `s i` is not almost everywhere equal to a
+constant. -/
+theorem exists_forall_not_ae_eq_restrict_of_directed {X ι : Type*} [MeasurableSpace X]
+    [Countable ι] [Nonempty ι] {μ : Measure X} {s : ι → Set X} (hs : Directed (· ⊆ ·) s)
+    (hcover : ⋃ i, s i = univ) (hμ : ∀ c, ¬∀ᵐ x ∂μ, x = c) :
+    ∃ i, ∀ c, ¬∀ᵐ x ∂μ.restrict (s i), x = c := by
+  by_contra! h
+  choose c hc using h
+  -- Some `s j` has positive mass, since otherwise `μ = 0` is almost everywhere constant.
+  obtain ⟨j, hj⟩ : ∃ j, μ.restrict (s j) ≠ 0 := by
+    by_contra! h0
+    refine hμ (c (Classical.arbitrary ι)) (ae_iff.2 (measure_mono_null (subset_univ _) ?_))
+    rw [← hcover]
+    exact measure_iUnion_null fun i ↦ by simpa using congrArg (· univ) (h0 i)
+  -- The constant on any set containing `s j` agrees with the one on `s j`.
+  have hcj : ∀ k, s j ⊆ s k → c k = c j := fun k hk ↦ by
+    have := ae_neBot.2 hj
+    obtain ⟨x, hx1, hx2⟩ := ((ae_restrict_of_ae_restrict_of_subset hk (hc k)).and (hc j)).exists
+    exact hx1.symm.trans hx2
+  refine hμ (c j) ?_
+  rw [← Measure.restrict_univ (μ := μ), ← hcover, ae_restrict_iUnion_iff]
+  intro i
+  obtain ⟨k, hik, hjk⟩ := hs i j
+  exact ae_restrict_of_ae_restrict_of_subset hik (hcj k hjk ▸ hc k)
+
+end TauCeti

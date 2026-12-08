@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.Analysis.LocallyConvex.Separation
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -53,6 +53,9 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
   `TauCeti.isMinOn_sub_of_mem_subdifferential_add_normalCone`);
   `TauCeti.zero_mem_subdifferential_add_normalCone_of_isMinOn` is the case `η = 0`.
 * `TauCeti.constraintIndicator_add_constraintIndicator`: `ι_C + ι_D = ι_{C ∩ D}`.
+* `TauCeti.convex_epigraph_constraintIndicator` and
+  `TauCeti.lowerSemicontinuous_constraintIndicator`: the indicator of a closed convex set is a
+  closed convex function, never `⊥`, to which the Fenchel–Moreau theorem applies.
 
 ## References
 
@@ -103,6 +106,56 @@ theorem coe_add_constraintIndicator (E : X → ℝ) (C : Set X) [DecidablePred (
 theorem constraintIndicator_add_constraintIndicator (C D : Set X) (v : X) :
     constraintIndicator C v + constraintIndicator D v = constraintIndicator (C ∩ D) v := by
   by_cases hC : v ∈ C <;> by_cases hD : v ∈ D <;> simp [hC, hD]
+
+/-- The indicator takes the value `⊤` exactly off the set. -/
+@[simp]
+theorem constraintIndicator_eq_top_iff {C : Set X} {v : X} :
+    constraintIndicator C v = ⊤ ↔ v ∉ C := by
+  by_cases hv : v ∈ C <;> simp [hv]
+
+/-- The indicator vanishes exactly on the set. -/
+@[simp]
+theorem constraintIndicator_eq_zero_iff {C : Set X} {v : X} :
+    constraintIndicator C v = 0 ↔ v ∈ C := by
+  by_cases hv : v ∈ C <;> simp [hv]
+
+/-- The indicator is nonpositive exactly on the set. -/
+@[simp]
+theorem constraintIndicator_nonpos_iff {C : Set X} {v : X} :
+    constraintIndicator C v ≤ 0 ↔ v ∈ C := by
+  by_cases hv : v ∈ C <;> simp [hv]
+
+/-- The indicator never takes the value `⊥`. -/
+theorem constraintIndicator_ne_bot (C : Set X) (v : X) : constraintIndicator C v ≠ ⊥ := by
+  by_cases hv : v ∈ C <;> simp [hv]
+
+/-- The indicator determines the set. -/
+theorem constraintIndicator_injective :
+    Function.Injective (constraintIndicator : Set X → X → EReal) := fun C D h ↦ by
+  ext v
+  simpa only [constraintIndicator_eq_top_iff, eq_iff_iff, not_iff_not] using
+    congrArg (· = ⊤) (congrFun h v)
+
+/-- The indicator of `C` is the indicator function of the complement with value `⊤`. -/
+theorem constraintIndicator_eq_indicator (C : Set X) :
+    constraintIndicator C = Cᶜ.indicator fun _ ↦ ⊤ := by
+  funext v
+  by_cases hv : v ∈ C <;> simp [hv]
+
+/-- The indicator of a closed set is lower semicontinuous. -/
+theorem lowerSemicontinuous_constraintIndicator [TopologicalSpace X] {C : Set X}
+    (hC : IsClosed C) : LowerSemicontinuous (constraintIndicator C) := by
+  rw [constraintIndicator_eq_indicator]
+  exact hC.isOpen_compl.lowerSemicontinuous_indicator le_top
+
+/-- The real epigraph of the indicator of `C` is `C ×ˢ [0, ∞)`, so it is convex when `C` is. -/
+theorem convex_epigraph_constraintIndicator [AddCommMonoid X] [Module ℝ X] {C : Set X}
+    (hC : Convex ℝ C) : Convex ℝ {p : X × ℝ | constraintIndicator C p.1 ≤ p.2} := by
+  have h : {p : X × ℝ | constraintIndicator C p.1 ≤ p.2} = C ×ˢ Ici 0 := by
+    ext ⟨v, r⟩
+    by_cases hv : v ∈ C <;> simp [hv]
+  rw [h]
+  exact hC.prod (convex_Ici 0)
 
 end Indicator
 

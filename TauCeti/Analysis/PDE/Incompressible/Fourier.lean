@@ -115,7 +115,7 @@ private theorem ae_inner_fourier_eq_zero {u : Lp E 2 (volume : Measure E)}
         ← mem_solenoidalLp_iff_integral_inner_eq_zero.1 hu ψ]
       refine integral_congr_ae (.of_forall fun x ↦ ?_)
       simp only [TestFunction.lineDerivOp_eq_lineDerivCLM ℝ,
-        TestFunction.lineDerivCLM_apply_eq_inner]
+        TestFunction.lineDerivCLM_apply_eq_inner _ le_top]
       rw [← b.sum_inner_mul_inner (u x)]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm (u x) (b i), mul_comm]
     simp only [sum_apply, lineDerivOp_component_apply u _ _ φ hφ, Finset.sum_neg_distrib,

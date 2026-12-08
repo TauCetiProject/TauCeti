@@ -110,6 +110,7 @@ private def unitaryLieAlgebraEquivIndefinite :
     unitaryLieAlgebra ι ≃ₗ⁅ℝ⁆ indefiniteUnitaryLieAlgebra ι Empty :=
   (reindexSumEmpty (ι := ι)).toLieEquiv.ofSubalgebras _ _ map_unitaryLieAlgebra
 
+omit [DecidableEq ι] in
 private theorem trace_reindexSumEmpty (X : Matrix ι ι ℂ) :
     (reindexSumEmpty X).trace = X.trace := by
   simp [reindexSumEmpty, Matrix.trace, Fintype.sum_sum_type]

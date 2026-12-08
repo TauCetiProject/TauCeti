@@ -12,6 +12,7 @@ import TauCeti.Algebra.Module.LocalizedModule.Map
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Localization
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Higher direct images of quasi-coherent modules
@@ -335,7 +336,7 @@ theorem higherDirectImageSectionsAddEquiv_top_smul (r : Γ(Y, ⊤))
     f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y) (f.appTop r • x) =
       r • f.higherDirectImageSectionsAddEquiv M n (isAffineOpen_top Y) x := by
   refine (f.higherDirectImageSectionsAddEquiv_smul M n (isAffineOpen_top Y) r x).trans ?_
-  rw [TopCat.Presheaf.map_apply_eq_self]
+  rw [Functor.map_apply_eq_self]
 
 /-- For a quasi-compact quasi-separated morphism `f : X ⟶ Y` over `Spec R` with affine target `Y`
 and a quasi-coherent `𝒪_X`-module `M`, the cohomology `Hⁿ(X, M)` is `R`-linearly equivalent to the
