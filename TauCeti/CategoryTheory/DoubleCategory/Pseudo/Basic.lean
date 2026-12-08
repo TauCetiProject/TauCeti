@@ -528,6 +528,32 @@ theorem comp_assoc {a b : D} {m n p q : Loose a b}
     Globular.comp (Globular.comp α β) γ = Globular.comp α (Globular.comp β γ) :=
   PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
 
+/-- Associativity when a globular composite is followed by an arbitrary framed cell. -/
+@[simp]
+theorem comp_vcomp {a b c d : D} {m n p : Loose a b} {q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Globular n p) (γ : Cell p q f g) :
+    vcomp (Globular.comp α β) γ (Category.id_comp _) (Category.id_comp _) =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
+/-- Associativity when an arbitrary framed cell is followed by a globular composite. -/
+theorem vcomp_comp {a b c d : D} {m : Loose a b} {n p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) (β : Globular n p) (γ : Globular p q) :
+    vcomp α (Globular.comp β γ) (Category.comp_id _) (Category.comp_id _) =
+      vcomp (vcomp α β (Category.comp_id _) (Category.comp_id _)) γ
+        (Category.comp_id _) (Category.comp_id _) :=
+  (PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _).symm
+
+/-- Associativity for a framed cell between two globular cells. -/
+theorem vcomp_assoc {a b c d : D} {m n : Loose a b} {p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Cell n p f g) (γ : Globular p q) :
+    vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ
+        (Category.comp_id _) (Category.comp_id _) =
+      vcomp α (vcomp β γ (Category.comp_id _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
 @[simp]
 theorem whiskerLeft_id {a b c : D} (m : Loose a b) (n : Loose b c) :
     Globular.whiskerLeft m (Globular.id n) = Globular.id (m ⊙ n) := by

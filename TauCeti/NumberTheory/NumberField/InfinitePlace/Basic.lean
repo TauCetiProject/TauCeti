@@ -46,6 +46,8 @@ absolute value on `ℚ`.
 * `NumberField.isUnramifiedAtInfinitePlaces_iff_isTotallyReal`: the resulting characterization.
 * `NumberField.InfinitePlace.realEmbedding`: the real embedding at a place of a totally real
   field.
+* `NumberField.InfinitePlace.exists_embedding_of_isReal_eq`: every ring homomorphism to `ℝ` is the
+  real embedding of a real place.
 * `NumberField.InfinitePlace.isRamified_maximalRealSubfield_iff`: a place ramifies over the
   maximal real subfield exactly when it is complex.
 * `NumberField.isTotallyReal_of_sq_ratCast_of_nonneg`: a nonnegative square generating the field
@@ -114,6 +116,15 @@ variable {K : Type*} [Field K]
 noncomputable abbrev InfinitePlace.realEmbedding [IsTotallyReal K] (w : InfinitePlace K) :
     K →+* ℝ :=
   embedding_of_isReal (IsTotallyReal.isReal w)
+
+/-- Every ring homomorphism `σ : K →+* ℝ` is the real embedding of a real infinite place: the
+place of `σ` followed by `ℝ → ℂ`. -/
+theorem InfinitePlace.exists_embedding_of_isReal_eq (σ : K →+* ℝ) :
+    ∃ (w : InfinitePlace K) (hw : w.IsReal), embedding_of_isReal hw = σ := by
+  have hφ : ComplexEmbedding.IsReal (Complex.ofRealHom.comp σ) :=
+    ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun x ↦ by simp)
+  exact ⟨mk _, isReal_iff.mpr (by rwa [embedding_mk_eq_of_isReal hφ]),
+    RingHom.ext fun x ↦ Complex.ofReal_injective (by simp [embedding_mk_eq_of_isReal hφ])⟩
 
 /-- A totally real field has no complex infinite places. -/
 instance IsTotallyReal.instIsEmptyIsComplex [IsTotallyReal K] :
