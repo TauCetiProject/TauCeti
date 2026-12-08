@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import TauCeti.LowDimTopology.Heegaard.Knot.CurveHomology
 public import Mathlib.GroupTheory.Torsion
-import Mathlib.Algebra.Group.Subgroup.ZPowers.Lemmas
 
 /-!
 # Seifert classes and the normalization of the Alexander grading
@@ -111,16 +110,6 @@ def IsSeifertClass (φ : H.KnotCurveHomology w z →+ ℤ) : Prop :=
 
 variable {H w z} {φ φ' : H.KnotCurveHomology w z →+ ℤ}
 
-/-- The sequence `ℤ → KnotCurveHomology w z → CurveHomology`, `k ↦ k μ`, is exact: the meridian
-spans the kernel of `toCurveHomology`. -/
-theorem KnotCurveHomology.exact_zmultiplesHom_toCurveHomology :
-    Function.Exact (zmultiplesHom _ (H.knotMeridian w z)).toIntLinearMap
-      (KnotCurveHomology.toCurveHomology H w z).toIntLinearMap := by
-  intro a
-  have := SetLike.ext_iff.mp (KnotCurveHomology.ker_toCurveHomology (H := H) (w := w) (z := z)) a
-  rw [AddMonoidHom.mem_ker, ← AddSubgroup.range_zmultiplesHom, AddMonoidHom.mem_range] at this
-  simpa using this
-
 /-- Unfold the definition of a Seifert class. -/
 theorem isSeifertClass_iff : H.IsSeifertClass w z φ ↔ φ (H.knotMeridian w z) = 1 :=
   Iff.rfl
@@ -198,6 +187,10 @@ noncomputable def knotCurveHomologyEquivProd (hφ : H.IsSeifertClass w z φ) :
 theorem knotCurveHomologyEquivProd_apply (hφ : H.IsSeifertClass w z φ)
     (a : H.KnotCurveHomology w z) :
     hφ.knotCurveHomologyEquivProd a = (φ a, KnotCurveHomology.toCurveHomology H w z a) :=
+  -- Mathlib has no apply lemma for `Function.Exact.splitInjectiveEquiv`, and `simp` cannot unfold
+  -- it past its dependent proof fields. Its forward map sends a retraction `l` to
+  -- `LinearEquiv.ofBijective (l.prod g) _`, whose application is `l.prod g` by the definitional
+  -- `LinearEquiv.ofBijective_apply`; `toAddEquiv` and `toIntLinearMap` keep the same function.
   (rfl)
 
 /-! ### Change of choice -/
