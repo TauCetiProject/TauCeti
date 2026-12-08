@@ -118,8 +118,9 @@ theorem continuousOn_reversedRate {Q : ℝ → Matrix S S ℝ} {p : ℝ → S �
 
 /-- The transition function of the reversed chain from reversed time `u` to reversed time `v`,
 given by Bayes' formula: its `(i, j)` entry is `p (T - v) j * P(T - v, T - u) j i / p (T - u) i`,
-where `P` is the propagator of `Q`. For `u ≤ v` it is the probability that the reversed chain is
-in `j` at reversed time `v` given that it is in `i` at reversed time `u`. -/
+where `P` is the propagator of `Q`. When `p` is the positive marginal law of a chain whose
+transition function is `propagator Q`, for `u ≤ v` this is the probability that the reversed chain
+is in `j` at reversed time `v` given that it is in `i` at reversed time `u`. -/
 noncomputable def reversedTransition (Q : ℝ → Matrix S S ℝ) (p : ℝ → S → ℝ) (T u v : ℝ) :
     Matrix S S ℝ :=
   fun i j ↦ p (T - v) j * propagator Q (T - v) (T - u) j i / p (T - u) i
