@@ -141,6 +141,10 @@ theorem coe_latticeChainMap_f_apply
         PlumbingChain W) =
       f (eqToHom (P.latticeChainComplex_X k q) c : PlumbingChain V) := by
   rw [P.latticeChainComplex_X_proof_eq_rfl k q, Q.latticeChainComplex_X_proof_eq_rfl l q]
+  -- In this file the components of `latticeChainComplex` are definitionally `ModuleCat.of` of the
+  -- degree parts, and the component of `ChainComplex.ofHom` is the restriction of `f`. Both
+  -- `eqToHom`s are of `rfl`, but `eqToHom_refl` does not fire, since the objects agree only up to
+  -- unfolding; `simp [latticeChainMap]` gets stuck at exactly these `eqToHom`s.
   rfl
 
 /-- The chain map of the identity of plumbing chains is the identity. -/

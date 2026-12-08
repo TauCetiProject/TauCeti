@@ -46,10 +46,12 @@ For a negative-definite plumbing this infimum is the minimal characteristic weig
 degree one is Neumann's first move and `blowUpVertex_degree_none` exhibits the new vertex as such,
 this is the first Neumann-invariance statement for the lattice-homology data.
 
-Lattice homology itself is not touched here; the file works one layer below, at the weight
-function that grades it. The weight identity and the equality locus `s ∈ {0, ε}` — the two
-exceptional multiplicities over a lattice point of `P` at which the blown-up weight is still the
-old weight — are also the combinatorial input an invariance proof for lattice homology needs.
+The weight formula also holds at an arbitrary lattice point `y` of the blow-up, whose exceptional
+multiplicity is `s = y none - y v`. For the exceptional value `ε = 2 m + 1`, the term
+`s * (s - 2 m - 1)` is convex in `s` and minimal, equal to `-m (m + 1)`, exactly at `s = m` and
+`s = m + 1`; so the blown-up weight is at least the old weight minus `m (m + 1) / 2`, at lattice
+points and on cubes. These bounds are the weight input of the blow-up invariance of lattice
+homology, proved in `TauCeti.LowDimTopology.Plumbing.BlowUp.Invariance`.
 
 ## Main results
 
@@ -59,10 +61,12 @@ old weight — are also the combinatorial input an invariance proof for lattice 
   agrees with the old one exactly at the exceptional multiplicities `s = 0` and `s = ε`, and
   `TauCeti.PlumbingGraph.characteristicWeight_le_blowUpCharacteristic`: for unit `ε`, elsewhere it
   is larger.
+* `TauCeti.PlumbingGraph.two_mul_characteristicWeight_blowUpVertex`: the weight formula at an
+  arbitrary lattice point of the blow-up.
 * `TauCeti.PlumbingGraph.characteristicWeight_le_blowUpVertex_add` and
-  `TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex`: for the exceptional value
-  `2 m + 1`, the blown-up weight is at least the old one minus `m (m + 1) / 2`, at lattice points
-  and on cubes.
+  `TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex_add`: for the exceptional
+  value `2 m + 1`, the blown-up weight is at least the old one minus `m (m + 1) / 2`, at lattice
+  points and on cubes.
 * `TauCeti.PlumbingGraph.sInfCharacteristicWeight_blowUpCharacteristic` and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_canonicalCharacteristic_blowUpVertex`: the
   infimum of the characteristic weights is unchanged by the blow-up move; for negative-definite
@@ -198,7 +202,7 @@ theorem characteristicWeight_le_blowUpVertex_add (k : P.characteristicVectors) (
 `m (m + 1) / 2`, for the characteristic covector with exceptional value `2 m + 1`; for the
 exceptional values `±1` it does not raise it. This includes cubes containing the exceptional
 direction. -/
-theorem characteristicWeight_dropNone_le_blowUpVertex (k : P.characteristicVectors) (m : ℤ)
+theorem characteristicWeight_dropNone_le_blowUpVertex_add (k : P.characteristicVectors) (m : ℤ)
     (C : PlumbingCube (Option V)) :
     PlumbingCube.characteristicWeight P k C.dropNone ≤
       PlumbingCube.characteristicWeight (P.blowUpVertex v)

@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Option
-public import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Order.SuccPred.Int
+public import TauCeti.Algebra.BigOperators.Intervals.ZModTwo
 public import TauCeti.LowDimTopology.Plumbing.BlowUp
 public import TauCeti.LowDimTopology.Plumbing.Cube.Boundary
 public import TauCeti.LowDimTopology.Plumbing.Cube.Option
@@ -71,51 +70,6 @@ namespace TauCeti
 namespace PlumbingCube
 
 variable {V : Type*} [DecidableEq V]
-
-/-! ### Sums over integer segments in characteristic two -/
-
-section Segment
-
-variable {M : Type*} [AddCommGroup M] [Module (ZMod 2) M]
-
--- Moving the right end of a segment by one changes the sum over it by the term at that end.
-private theorem sum_Ico_add_sum_Ico_add_one (g : ℤ → M) (a b : ℤ) :
-    ∑ j ∈ Finset.Ico (min a b) (max a b), g j +
-        ∑ j ∈ Finset.Ico (min a (b + 1)) (max a (b + 1)), g j = g b := by
-  rcases le_or_gt a b with h | h
-  · rw [min_eq_left h, max_eq_right h, min_eq_left (by omega), max_eq_right (by omega),
-      ← Finset.insert_Ico_right_eq_Ico_add_one h, Finset.sum_insert Finset.right_notMem_Ico,
-      add_left_comm, ZModModule.add_self, add_zero]
-  · rw [min_eq_right h.le, max_eq_left h.le, min_eq_right (by omega : b + 1 ≤ a),
-      max_eq_left (by omega : b + 1 ≤ a), ← Finset.insert_Ico_add_one_left_eq_Ico h,
-      Finset.sum_insert (by simp), add_assoc, ZModModule.add_self, add_zero]
-
--- Moving the left end of a segment by one changes the sum over it by the term at that end.
-private theorem sum_Ico_add_sum_Ico_add_one_left (g : ℤ → M) (a b : ℤ) :
-    ∑ j ∈ Finset.Ico (min a b) (max a b), g j +
-        ∑ j ∈ Finset.Ico (min (a + 1) b) (max (a + 1) b), g j = g a := by
-  rw [min_comm a, max_comm a, min_comm (a + 1), max_comm (a + 1)]
-  exact sum_Ico_add_sum_Ico_add_one g b a
-
--- Telescoping over a segment in characteristic two.
-private theorem sum_Ico_add_add_one_of_le (g : ℤ → M) {a b : ℤ} (h : a ≤ b) :
-    ∑ j ∈ Finset.Ico a b, (g j + g (j + 1)) = g a + g b := by
-  obtain ⟨n, rfl⟩ := Int.le.dest h
-  induction n with
-  | zero => simp [ZModModule.add_self]
-  | succ n ih =>
-    rw [Nat.cast_succ, ← add_assoc, ← Finset.insert_Ico_right_eq_Ico_add_one (by omega),
-      Finset.sum_insert Finset.right_notMem_Ico, ih (by omega), add_comm,
-      ZModModule.add_add_add_cancel]
-
--- Telescoping over the segment between two integers, in characteristic two.
-private theorem sum_Ico_add_add_one (g : ℤ → M) (a b : ℤ) :
-    ∑ j ∈ Finset.Ico (min a b) (max a b), (g j + g (j + 1)) = g a + g b := by
-  rcases le_total a b with h | h
-  · rw [min_eq_left h, max_eq_right h, sum_Ico_add_add_one_of_le g h]
-  · rw [min_eq_right h, max_eq_left h, sum_Ico_add_add_one_of_le g h, add_comm]
-
-end Segment
 
 /-! ### The projection -/
 
@@ -197,11 +151,11 @@ theorem dropNoneChain_comp_cubicalBoundary :
 /-- The projection preserves the dimension of cubes. -/
 theorem dimension_of_mem_support_dropNoneChain_single {C : PlumbingCube (Option V)}
     {D : PlumbingCube V} (hD : D ∈ (dropNoneChain V (Finsupp.single C 1)).support) :
-    D.dimension = C.dimension + 0 := by
+    D.dimension = C.dimension := by
   by_cases h : none ∈ C.directions
   · simp [dropNoneChain_single_of_none_mem h] at hD
   · rw [dropNoneChain_single_of_none_notMem h] at hD
-    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hD), add_zero,
+    rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hD),
       dimension_dropNone_of_none_notMem C h]
 
 /-! ### The section -/
@@ -255,7 +209,7 @@ theorem dropNoneChain_comp_blowUpSection (v : V) (c : ℤ) :
 /-- The section preserves the dimension of cubes. -/
 theorem dimension_of_mem_support_blowUpSection_single (v : V) (c : ℤ) {D : PlumbingCube V}
     {E : PlumbingCube (Option V)} (hE : E ∈ (blowUpSection v c (Finsupp.single D 1)).support) :
-    E.dimension = D.dimension + 0 := by
+    E.dimension = D.dimension := by
   classical
   rw [blowUpSection_single] at hE
   rcases Finset.mem_union.mp (Finsupp.support_add hE) with hE | hE
@@ -423,10 +377,26 @@ private theorem sum_faces_add_blowUpHomotopy_faces (v : V) (c : ℤ) {y : Option
   by_cases hwv : w = v
   · subst hwv
     simp only [↓reduceIte, add_right_comm _ (1 : ℤ) c]
-    exact sum_Ico_add_sum_Ico_add_one_left (fun j => Finsupp.single
+    exact Finset.sum_Ico_min_max_add_sum_Ico_min_max_add_one_left (fun j => Finsupp.single
       (⟨Function.update y none j + Pi.single (some w) 1, insert none (J.erase (some w))⟩ :
         PlumbingCube (Option V)) (1 : ZMod 2)) _ _
   · simp only [hwv, Ne.symm hwv, ↓reduceIte, add_zero, ZModModule.add_self]
+
+-- Summed over the old directions `a` of `(y, J)`, the faces of the strip and the strips of the
+-- faces of `(y, J)` leave only the cube at the section level in the direction `v`.
+private theorem sum_sum_faces_add_blowUpHomotopy_faces (v : V) (c : ℤ) {y : Option V → ℤ}
+    {J : Finset (Option V)} (h : none ∉ J) :
+    ∑ j ∈ Finset.Ico (min (y (some v) + c) (y none)) (max (y (some v) + c) (y none)),
+        ∑ a ∈ J, (Finsupp.single ⟨Function.update y none j, (insert none J).erase a⟩ (1 : ZMod 2) +
+          Finsupp.single ⟨Function.update y none j + Pi.single a 1, (insert none J).erase a⟩ 1) +
+      blowUpHomotopy v c (∑ a ∈ J, (Finsupp.single ⟨y, J.erase a⟩ 1 +
+        Finsupp.single ⟨y + Pi.single a 1, J.erase a⟩ 1)) =
+      ∑ a ∈ J, if a = some v then
+        Finsupp.single ⟨Function.update y none (y (some v) + c) + Pi.single (some v) 1,
+          insert none (J.erase (some v))⟩ 1 else 0 := by
+  rw [Finset.sum_comm, map_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun a ha => by
+    rw [map_add, sum_faces_add_blowUpHomotopy_faces v c h ha]
 
 /-- **The homotopy contracts the fibres of the projection onto the section:**
 `∂ H + H ∂ = id + σ π` over `𝔽₂`. -/
@@ -450,7 +420,7 @@ theorem cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary (v : V
         blowUpHomotopy_single_of_none_notMem v c (Finset.notMem_erase none J)]
       simp only [Pi.add_apply, Pi.single_eq_same, update_add_single_none, Finset.insert_erase h]
       simp only [Pi.single_apply, reduceCtorEq, ite_false, add_zero]
-      rw [sum_Ico_add_sum_Ico_add_one (fun j => Finsupp.single
+      rw [Finset.sum_Ico_min_max_add_sum_Ico_min_max_add_one_right (fun j => Finsupp.single
         (⟨Function.update y none j, J⟩ : PlumbingCube (Option V)) (1 : ZMod 2)),
         Function.update_eq_self]
     · have hn : none ∈ J.erase a := Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp ha).1.symm, h⟩
@@ -460,11 +430,16 @@ theorem cubicalBoundary_blowUpHomotopy_add_blowUpHomotopy_cubicalBoundary (v : V
       blowUpSection_single, dropNone_mk]
     simp only [cubicalBoundary_single, one_smul, faceSum_eq_sum, Finset.sum_insert h,
       Finset.erase_insert h, update_none_add_single_none]
-    rw [Finset.sum_add_distrib, sum_Ico_add_add_one (fun j => Finsupp.single
-        (⟨Function.update y none j, J⟩ : PlumbingCube (Option V)) (1 : ZMod 2)),
-      Function.update_eq_self, Finset.sum_comm, map_sum, add_assoc, ← Finset.sum_add_distrib,
-      Finset.sum_congr rfl fun a ha => by
-        rw [map_add, sum_faces_add_blowUpHomotopy_faces v c h ha], Finset.sum_ite_eq',
+    -- The two faces of the strip in the direction `none` telescope: what is left is the cube
+    -- `(y, J)` itself and the cube at the section level.
+    have hnone := Finset.sum_Ico_min_max_add_add_one (fun j => Finsupp.single
+      (⟨Function.update y none j, J⟩ : PlumbingCube (Option V)) (1 : ZMod 2)) (y (some v) + c)
+      (y none)
+    rw [Function.update_eq_self] at hnone
+    -- In the old directions, the faces of the strip cancel against the strips of the faces of
+    -- `(y, J)`, except for a single cube at the section level in the direction `v`.
+    rw [Finset.sum_add_distrib, hnone, add_assoc, sum_sum_faces_add_blowUpHomotopy_faces v c h,
+      Finset.sum_ite_eq',
       blowUpVertexEquiv_comp_some, Finset.map_some_eraseNone, Finset.erase_eq_of_notMem h]
     simp only [Finset.mem_eraseNone, insertNone_erase_eraseNone]
     abel

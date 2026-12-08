@@ -145,8 +145,8 @@ theorem liftCubicalMap_comp {κ κ' : ℤ}
 cube have no larger weight. -/
 theorem cubicalBoundary_single_mem_sublevelCubeChains (C : PlumbingCube V) :
     PlumbingCube.cubicalBoundary V (Finsupp.single C 1) ∈
-      P.sublevelCubeChains k (C.characteristicWeight P k + 0) := by
-  rw [add_zero, PlumbingCube.cubicalBoundary_single, one_smul]
+      P.sublevelCubeChains k (C.characteristicWeight P k) := by
+  rw [PlumbingCube.cubicalBoundary_single, one_smul]
   exact P.faceSum_mem_sublevelCubeChains k le_rfl
 
 /-- **The lattice differential is the lift of the cubical boundary**, without weight shift: the
@@ -170,9 +170,17 @@ theorem latticeDifferential_comp_liftCubicalMap {κ : ℤ}
     (hfd : f ∘ₗ PlumbingCube.cubicalBoundary V = PlumbingCube.cubicalBoundary W ∘ₗ f) :
     Q.latticeDifferential l ∘ₗ P.liftCubicalMap k Q l κ f =
       P.liftCubicalMap k Q l κ f ∘ₗ P.latticeDifferential k := by
-  rw [← liftCubicalMap_cubicalBoundary, ← liftCubicalMap_cubicalBoundary,
-    liftCubicalMap_comp hf cubicalBoundary_single_mem_sublevelCubeChains,
-    liftCubicalMap_comp cubicalBoundary_single_mem_sublevelCubeChains hf, hfd, zero_add, add_zero]
+  -- The cubical boundaries, in the form of the filtration hypothesis with shift `0`.
+  have hP : ∀ C : PlumbingCube V, PlumbingCube.cubicalBoundary V (Finsupp.single C 1) ∈
+      P.sublevelCubeChains k (C.characteristicWeight P k + 0) := fun C => by
+    rw [add_zero]
+    exact cubicalBoundary_single_mem_sublevelCubeChains C
+  have hQ : ∀ D : PlumbingCube W, PlumbingCube.cubicalBoundary W (Finsupp.single D 1) ∈
+      Q.sublevelCubeChains l (D.characteristicWeight Q l + 0) := fun D => by
+    rw [add_zero]
+    exact cubicalBoundary_single_mem_sublevelCubeChains D
+  rw [← liftCubicalMap_cubicalBoundary, ← liftCubicalMap_cubicalBoundary, liftCubicalMap_comp hf hQ,
+    liftCubicalMap_comp hP hf, hfd, zero_add, add_zero]
 
 /-- **The lift shifts cubical degrees as the cubical map does.** If `f` sends every cube of
 dimension `q` to a chain of cubes of dimension `q + r`, its lift sends chains of cubical degree `q`

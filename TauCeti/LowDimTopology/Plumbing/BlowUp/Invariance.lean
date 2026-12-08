@@ -28,7 +28,7 @@ of the projection this is a convex function of `s`, minimal, with value `-κ` fo
 `κ = m (m + 1) / 2`, exactly at the two multiplicities `m` and `m + 1`. Hence:
 
 * the cubical projection `TauCeti.PlumbingCube.dropNoneChain` raises weights by at most `κ`
-  (`TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex`);
+  (`TauCeti.PlumbingGraph.characteristicWeight_dropNone_le_blowUpVertex_add`);
 * the cubical section `TauCeti.PlumbingCube.blowUpSection v (m + 1)`, which lifts to the
   multiplicities `m` and `m + 1`, lowers weights by `κ`
   (`TauCeti.PlumbingGraph.blowUpSection_single_mem_sublevelCubeChains`);
@@ -69,7 +69,7 @@ namespace PlumbingGraph
 
 universe u
 
-open PlumbingCube
+open CategoryTheory PlumbingCube
 
 variable {V : Type u} [DecidableEq V] [Fintype V] (P : PlumbingGraph V) (v : V)
   (k : P.characteristicVectors) (m : ℤ)
@@ -146,6 +146,27 @@ theorem blowUpSection_single_mem_sublevelCubeChains (D : PlumbingCube V) :
         split_ifs <;> omega
     · exact zero_mem _
 
+omit [Fintype V] in
+-- At height `j` of the strip of a cube `(y, J)` without the direction `none`, between the section
+-- level `y v + c` and `y none`, the exceptional multiplicity of the vertex `y[none ↦ j] + E_T` lies
+-- between that of the section level and that of the vertex `y + E_{T - none}` of `(y, J)`.
+private theorem cubeVertex_none_sub_some_between {y : Option V → ℤ} {T : Finset (Option V)}
+    {c j : ℤ}
+    (hj : j ∈ Finset.Ico (min (y (some v) + c) (y none)) (max (y (some v) + c) (y none))) :
+    min (y (some v) + c - cubeVertex y (T.erase none) (some v))
+        (cubeVertex y (T.erase none) none - cubeVertex y (T.erase none) (some v)) ≤
+      cubeVertex (Function.update y none j) T none -
+        cubeVertex (Function.update y none j) T (some v) ∧
+    cubeVertex (Function.update y none j) T none -
+        cubeVertex (Function.update y none j) T (some v) ≤
+      max (y (some v) + c - cubeVertex y (T.erase none) (some v))
+        (cubeVertex y (T.erase none) none - cubeVertex y (T.erase none) (some v)) := by
+  have hj' := Finset.mem_Ico.mp hj
+  simp only [cubeVertex_apply, Function.update_self, Function.update_of_ne (Option.some_ne_none v),
+    Finset.mem_erase, ne_eq, not_true_eq_false, false_and, ↓reduceIte, reduceCtorEq,
+    not_false_eq_true, true_and]
+  split_ifs <;> omega
+
 /-- **The homotopy does not raise weights.** It sends a cube `C` of the blow-up into the sublevel
 set of the weight of `C`: along each fibre the weight is convex in the exceptional multiplicity and
 minimal at the section, so it is no larger between the section and `C` than at `C`. -/
@@ -154,12 +175,12 @@ theorem blowUpHomotopy_single_mem_sublevelCubeChains (C : PlumbingCube (Option V
       (P.blowUpVertex v).sublevelCubeChains
         (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m))
         (C.characteristicWeight (P.blowUpVertex v)
-          (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) + 0) := by
+          (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m))) := by
   obtain ⟨y, J⟩ := C
   by_cases h : none ∈ J
   · rw [blowUpHomotopy_single_of_none_mem v _ h]
     exact zero_mem _
-  rw [blowUpHomotopy_single_of_none_notMem v _ h, add_zero]
+  rw [blowUpHomotopy_single_of_none_notMem v _ h]
   refine Submodule.sum_mem _ fun j hj => single_mem_sublevelCubeChains ?_ 1
   rw [characteristicWeight_mk, characteristicWeight_mk]
   refine (P.blowUpVertex v).characteristicCubeWeight_le _ fun z hz => ?_
@@ -177,17 +198,9 @@ theorem blowUpHomotopy_single_mem_sublevelCubeChains (C : PlumbingCube (Option V
     funext w
     simp
   rw [hsome] at hw
-  have hj' := Finset.mem_Ico.mp hj
+  have hbetween := cubeVertex_none_sub_some_between v (T := T) hj
   have key := mul_sub_le_mul_sub_of_between m
-    (a := y (some v) + (m + 1) - cubeVertex y (T.erase none) (some v))
-    (b := cubeVertex y (T.erase none) none - cubeVertex y (T.erase none) (some v))
-    (s := cubeVertex (Function.update y none j) T none -
-      cubeVertex (Function.update y none j) T (some v))
-    (by simp only [cubeVertex_apply]; split_ifs <;> omega)
-    (by simp only [cubeVertex_apply, Function.update_self, Function.update_of_ne
-          (Option.some_ne_none v), Finset.mem_erase]; split_ifs <;> simp_all <;> omega)
-    (by simp only [cubeVertex_apply, Function.update_self, Function.update_of_ne
-          (Option.some_ne_none v), Finset.mem_erase]; split_ifs <;> simp_all <;> omega)
+    (by simp only [cubeVertex_apply]; split_ifs <;> omega) hbetween.1 hbetween.2
   simp only [cubeVertex_apply, Function.update_of_ne (Option.some_ne_none v)] at hw hw' key ⊢
   linarith
 
@@ -203,7 +216,8 @@ private theorem dropNoneChain_single_mem_sublevelCubeChains (C : PlumbingCube (O
   · rw [dropNoneChain_single_of_none_mem h]
     exact zero_mem _
   · rw [dropNoneChain_single_of_none_notMem h]
-    exact single_mem_sublevelCubeChains (P.characteristicWeight_dropNone_le_blowUpVertex v k m C) 1
+    exact single_mem_sublevelCubeChains
+      (P.characteristicWeight_dropNone_le_blowUpVertex_add v k m C) 1
 
 -- The projection, lifted to the lattice complexes.
 private noncomputable def blowUpProjection :
@@ -267,7 +281,22 @@ private theorem eq_blowUpChainHomotopy_add (x : PlumbingChain (Option V)) :
         (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m))
           (P.blowUpChainHomotopy v k m x) +
       P.blowUpInclusion v k m (P.blowUpProjection v k m x) := by
-  have hH := P.blowUpHomotopy_single_mem_sublevelCubeChains v k m
+  -- The homotopy and the cubical boundary, in the form of the filtration hypothesis with
+  -- shift `0`.
+  have hH : ∀ C : PlumbingCube (Option V), blowUpHomotopy v (m + 1) (Finsupp.single C 1) ∈
+      (P.blowUpVertex v).sublevelCubeChains
+        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m))
+        (C.characteristicWeight (P.blowUpVertex v)
+          (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) + 0) := fun C => by
+    rw [add_zero]
+    exact P.blowUpHomotopy_single_mem_sublevelCubeChains v k m C
+  have hB : ∀ C : PlumbingCube (Option V), cubicalBoundary (Option V) (Finsupp.single C 1) ∈
+      (P.blowUpVertex v).sublevelCubeChains
+        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m))
+        (C.characteristicWeight (P.blowUpVertex v)
+          (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) + 0) := fun C => by
+    rw [add_zero]
+    exact cubicalBoundary_single_mem_sublevelCubeChains C
   have h : (P.blowUpVertex v).latticeDifferential
         (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) ∘ₗ
           P.blowUpChainHomotopy v k m +
@@ -275,8 +304,7 @@ private theorem eq_blowUpChainHomotopy_add (x : PlumbingChain (Option V)) :
           (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) =
       LinearMap.id + P.blowUpInclusion v k m ∘ₗ P.blowUpProjection v k m := by
     rw [blowUpChainHomotopy, blowUpInclusion, blowUpProjection, ← liftCubicalMap_cubicalBoundary,
-      liftCubicalMap_comp hH cubicalBoundary_single_mem_sublevelCubeChains,
-      liftCubicalMap_comp cubicalBoundary_single_mem_sublevelCubeChains hH,
+      liftCubicalMap_comp hH hB, liftCubicalMap_comp hB hH,
       liftCubicalMap_comp (P.dropNoneChain_single_mem_sublevelCubeChains v k m)
         (P.blowUpSection_single_mem_sublevelCubeChains v k m), add_neg_cancel, add_zero,
       ← liftCubicalMap_add, ← liftCubicalMap_id, ← liftCubicalMap_add]
@@ -310,6 +338,42 @@ noncomputable def blowUpVertexHomotopyEquiv :
     rw [latticeChainMap_comp]
     simp only [P.blowUpProjection_comp_blowUpInclusion v k m]
     exact latticeChainMap_id)
+
+/-- The homotopy equivalence `TauCeti.PlumbingGraph.blowUpVertexHomotopyEquiv` is, in each cubical
+degree, the lift of the cubical projection `TauCeti.PlumbingCube.dropNoneChain` with weight shift
+`m (m + 1) / 2`. -/
+theorem coe_blowUpVertexHomotopyEquiv_hom_f_apply (q : ℕ)
+    (c : ((P.blowUpVertex v).latticeChainComplex
+      (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m))).X q) :
+    (eqToHom (P.latticeChainComplex_X k q) ((P.blowUpVertexHomotopyEquiv v k m).hom.f q c) :
+        PlumbingChain V) =
+      (P.blowUpVertex v).liftCubicalMap
+        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) P k (m * (m + 1) / 2)
+        (dropNoneChain V)
+        (eqToHom ((P.blowUpVertex v).latticeChainComplex_X _ q) c : PlumbingChain (Option V)) :=
+  coe_latticeChainMap_f_apply _ _ _ q c
+
+/-- The homotopy inverse of `TauCeti.PlumbingGraph.blowUpVertexHomotopyEquiv` is, in each cubical
+degree, the lift of the cubical section `TauCeti.PlumbingCube.blowUpSection v (m + 1)` with weight
+shift `-(m (m + 1) / 2)`. -/
+theorem coe_blowUpVertexHomotopyEquiv_inv_f_apply (q : ℕ) (c : (P.latticeChainComplex k).X q) :
+    (eqToHom ((P.blowUpVertex v).latticeChainComplex_X
+        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) q)
+        ((P.blowUpVertexHomotopyEquiv v k m).inv.f q c) : PlumbingChain (Option V)) =
+      P.liftCubicalMap k (P.blowUpVertex v)
+        (P.blowUpCharacteristic v k (2 * m + 1) (odd_two_mul_add_one m)) (-(m * (m + 1) / 2))
+        (blowUpSection v (m + 1)) (eqToHom (P.latticeChainComplex_X k q) c : PlumbingChain V) :=
+  coe_latticeChainMap_f_apply _ _ _ q c
+
+/-- The homotopy inverse of `TauCeti.PlumbingGraph.blowUpVertexHomotopyEquiv` is a right inverse on
+the nose: the section followed by the projection is the identity of the lattice complex of `P`. -/
+@[simp]
+theorem blowUpVertexHomotopyEquiv_inv_comp_hom :
+    (P.blowUpVertexHomotopyEquiv v k m).inv ≫ (P.blowUpVertexHomotopyEquiv v k m).hom =
+      𝟙 (P.latticeChainComplex k) := by
+  rw [blowUpVertexHomotopyEquiv, latticeChainMap_comp]
+  simp only [P.blowUpProjection_comp_blowUpInclusion v k m]
+  exact latticeChainMap_id
 
 /-- **Lattice homology is invariant under blowing up a vertex.** For every odd value `ε` on the
 exceptional class, the lattice homology of the blow-up of `P` at `v`, for the characteristic
