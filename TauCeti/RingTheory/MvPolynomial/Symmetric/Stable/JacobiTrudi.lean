@@ -23,7 +23,10 @@ for every `r` at least the number of parts (rows) of `μ` and every `r'` at leas
 and `h_m = e_m = 0` for `m < 0`; these are `TauCeti.SymmetricFunction.hsymmInt` and
 `TauCeti.SymmetricFunction.esymmInt`. Both identities follow from their versions in finitely many
 variables (`TauCeti.schurPoly_eq_det_hsymmInt` and `Nat.Partition.schurPoly_eq_det_esymmInt`),
-since a symmetric function is determined by its specializations to the alphabets `Fin d`.
+since a symmetric function is determined by its specializations to the alphabets `Fin d`.  In the
+same way, for a pair of diagrams `μ ≤ λ` the determinant `det (h_(λᵢ - μⱼ - i + j))` of the skew
+Jacobi--Trudi identity equals the determinant `det (e_(λᵗᵢ - μᵗⱼ - i + j))` of its dual form
+(`TauCeti.SymmetricFunction.det_skew_hsymmInt_eq_det_skew_esymmInt`).
 
 The algebra involution `ω` (`TauCeti.SymmetricFunction.omega`) exchanges `h_m` and `e_m` in every
 integer degree, so it carries the dual Jacobi--Trudi determinant of `μ` into the Jacobi--Trudi
@@ -50,6 +53,9 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
   `TauCeti.SymmetricFunction.of_stableSchur_eq_det_esymmInt_conjugate`,
   `TauCeti.SymmetricFunction.of_stableSchur_shapePartition_eq_det_esymmInt`: **the dual
   Jacobi--Trudi identity** `s_μ = det (e_(μᵗᵢ - i + j))` in `Λ_R`.
+* `TauCeti.SymmetricFunction.det_skew_hsymmInt_eq_det_skew_esymmInt`: for diagrams `μ` and `λ`,
+  `det (h_(λᵢ - μⱼ - i + j)) = det (e_(λᵗᵢ - μᵗⱼ - i + j))` in `Λ_R`, the determinants of the skew
+  Jacobi--Trudi identity and of its dual.
 * `TauCeti.SymmetricFunction.omega_hsymmInt`, `TauCeti.SymmetricFunction.omega_esymmInt`:
   `ω(h_m) = e_m` and `ω(e_m) = h_m` in every integer degree.
 * `TauCeti.SymmetricFunction.omega_of_stableSchur`: **`ω(s_μ) = s_(μᵗ)`**.
@@ -67,7 +73,7 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 3, (3.4), (3.5), and (3.8).
+  Section 3, (3.4), (3.5), and (3.8), and Section 5, (5.4) and (5.5).
 -/
 
 public section
@@ -256,6 +262,27 @@ theorem of_stableSchur_eq_det_esymmInt_conjugate (μ : n.Partition) {r : ℕ}
   congr 1
   ext i j : 1
   simp
+
+/-- **The skew `h`-determinant of the rows equals the skew `e`-determinant of the columns** in
+`Λ_R`: for Young diagrams `inner` and `outer` with at most `m` rows and at most `n` columns,
+`det (h_(λᵢ - μⱼ - i + j))_(i, j < m) = det (e_(λᵗᵢ - μᵗⱼ - i + j))_(i, j < n)`, where `λ` is
+`outer`, `μ` is `inner`, `λᵢ`, `μⱼ` are the row lengths and `λᵗᵢ`, `μᵗⱼ` the column lengths.  No
+containment `inner ≤ outer` is assumed.  For `inner ≤ outer` the left side is the skew
+Jacobi--Trudi determinant of the skew shape `outer / inner`. -/
+theorem det_skew_hsymmInt_eq_det_skew_esymmInt (inner outer : YoungDiagram) {m n : ℕ}
+    (him : inner.colLen 0 ≤ m) (hin : inner.rowLen 0 ≤ n) (hom : outer.colLen 0 ≤ m)
+    (hon : outer.rowLen 0 ≤ n) :
+    (Matrix.of fun i j : Fin m =>
+      hsymmInt R ((outer.rowLen i : ℤ) - inner.rowLen j - (i : ℕ) + (j : ℕ))).det =
+      (Matrix.of fun i j : Fin n =>
+        esymmInt R ((outer.colLen i : ℤ) - inner.colLen j - (i : ℕ) + (j : ℕ))).det :=
+  ext_specialization fun d => by
+    rw [AlgHom.map_det, AlgHom.map_det]
+    refine (congrArg Matrix.det ?_).trans
+      ((inner.det_skew_hsymmInt_eq_det_skew_esymmInt outer him hin hom hon).trans
+        (congrArg Matrix.det ?_)) <;>
+    · ext i j : 1
+      simp
 
 /-- **`ω(s_μ) = s_(μᵗ)`**: the involution `ω` sends the Schur function of a partition to the Schur
 function of the conjugate partition. -/
