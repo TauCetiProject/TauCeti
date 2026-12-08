@@ -92,24 +92,24 @@ theorem exists_eq_single_mul_ofPowerSeries [IsDomain R]
       u ∈ HopfAlgebra.congruenceSubgroup k k[T;T⁻¹] (Ideal.span {(X : R⟦X⟧) ^ 1}) ∧
         ((pointsMulEquiv g : (LaurentSeries R)ˣ) : LaurentSeries R) =
           single n (a : R) * ofPowerSeries ℤ R (pointsMulEquiv u : R⟦X⟧ˣ) := by
-  set x : LaurentSeries R := (pointsMulEquiv g).val
-  -- The leading coefficient `a` of `x` is the constant coefficient of its power series part.
-  have ha : IsUnit (x.coeff x.order) := TauCeti.LaurentSeries.isUnit_coeff_order _
-  set a : Rˣ := ha.unit
-  set q : R⟦X⟧ := PowerSeries.C ((a⁻¹ : Rˣ) : R) * x.powerSeriesPart
-  have hq : constantCoeff q = 1 := by
-    rw [map_mul, constantCoeff_C, ← coeff_zero_eq_constantCoeff_apply,
-      LaurentSeries.powerSeriesPart_coeff, Nat.cast_zero, add_zero]
-    exact a.inv_mul
-  have hqu : IsUnit q := isUnit_iff_constantCoeff.2 (hq ▸ isUnit_one)
-  refine ⟨a, x.order, pointsMulEquiv.symm hqu.unit, ?_, ?_⟩
-  · rw [mem_congruenceSubgroup_span_X_pow_iff, MulEquiv.apply_symm_apply, IsUnit.unit_spec]
-    have hq₁ : constantCoeff (q - 1) = 0 := by rw [map_sub, hq, map_one, sub_self]
+  -- Write the unit as `tⁿ v` with `v` a unit power series, and split off `a = v(0)`.
+  obtain ⟨v, hv⟩ := TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul (pointsMulEquiv g)
+  obtain ⟨a, ha⟩ : ∃ a : Rˣ, (a : R) = constantCoeff (v : R⟦X⟧) :=
+    ⟨Units.map (constantCoeff : R⟦X⟧ →+* R) v, rfl⟩
+  set q : R⟦X⟧ˣ := Units.map (C : R →+* R⟦X⟧) a⁻¹ * v
+  have hq : constantCoeff (q : R⟦X⟧) = 1 := by
+    rw [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, map_mul, constantCoeff_C, ← ha,
+      a.inv_mul]
+  refine ⟨a, ((pointsMulEquiv g : (LaurentSeries R)ˣ) : LaurentSeries R).order,
+    pointsMulEquiv.symm q, ?_, ?_⟩
+  · rw [mem_congruenceSubgroup_span_X_pow_iff, MulEquiv.apply_symm_apply]
+    have hq₁ : constantCoeff ((q : R⟦X⟧) - 1) = 0 := by rw [map_sub, hq, map_one, sub_self]
     obtain ⟨f, hf⟩ := X_dvd_iff.2 hq₁
     exact ⟨f, by rw [pow_one, ← hf, add_sub_cancel]⟩
-  · rw [MulEquiv.apply_symm_apply, hqu.unit_spec, map_mul, ofPowerSeries_C, HahnSeries.C_apply,
-      ← mul_assoc, single_mul_single, add_zero, a.mul_inv]
-    exact (LaurentSeries.single_order_mul_powerSeriesPart x).symm
+  · conv_lhs => rw [hv]
+    simp only [MulEquiv.apply_symm_apply, q, Units.val_mul, TauCeti.LaurentSeries.val_unitX_zpow,
+      Units.coe_map, MonoidHom.coe_ofClass, map_mul, ofPowerSeries_C, HahnSeries.C_apply,
+      ← mul_assoc, single_mul_single, add_zero, Units.mul_inv]
 
 variable (k) in
 /-- For nilpotent `ε`, the Laurent series `1 + ε t⁻¹` is a unit of `R⸨t⸩`, hence a loop of `𝔾ₘ`. -/
