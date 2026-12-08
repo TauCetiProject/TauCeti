@@ -243,17 +243,13 @@ theorem mapRingHom_orbitZeta_symm_congrDiffeotopy_eq_ofPowerSeries_fixedPointInd
           (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
             fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))) =
       ofPowerSeries (1 : ℤ) (by simp) ((⟨φ, φ.continuous⟩ : C(M, M)).fixedPointIndexZeta k) := by
-  set F := (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
-  -- The map `Y_ψ → Y_φ` lies over the circle, so it intertwines the integral time periods.
-  have hF : (intTimePeriodHom φ).comp (ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom =
-      intTimePeriodHom ψ :=
-    AddMonoidHom.ext fun c ↦ intTimePeriodHom_singularHomologyMap_of_forall_proj_eq F
-      (fun _ ↦ by simp [F]) c
   rw [← mapRingHom_orbitZeta_symm_congrDiffeotopy Φ hΦ
     (finite_ptsOfPeriod_of_forall_isNondegenerateUpToPeriod hnd ψ.continuous) hxd hd hrep k,
     ← RingHom.comp_apply, mapRingHom_comp]
-  convert mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta hxd hd hmin hrep k hnd
-    (Diffeotopy.continuousMap_homotopic_of_mul_final_eq Φ hΦ) using 3
+  simp only [intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy,
+    RingHomCompTriple.comp_eq]
+  exact mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta hxd hd hmin hrep k hnd
+    (Diffeotopy.continuousMap_homotopic_of_mul_final_eq Φ hΦ)
 
 include hxd hd hmin hrep in
 /-- **The specialization of the orbit zeta function of an isotopic perturbation, below a cutoff.**
@@ -274,26 +270,23 @@ theorem mapRingHom_orbitZeta_symm_congrDiffeotopy_sub_fixedPointIndexZeta_mem_pe
             fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))) -
         ofPowerSeries (1 : ℤ) (by simp) ((⟨φ, φ.continuous⟩ : C(M, M)).fixedPointIndexZeta k) ∈
       periodFiltration k (Int.castAddHom ℝ) (C + 1) := by
-  set F := (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap
   -- Only finitely many orbits have period at most `C`.
   have := (finite_setOf_le_of_finite_ptsOfPeriod
     (fun n hn hnC ↦ hnd.finite_ptsOfPeriod ψ.continuous hn hnC) (injective_of_existsUnique_iterate
       (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd).to_subtype
-  -- The map `Y_ψ → Y_φ` lies over the circle, so it intertwines the integral time periods.
-  have hF : (intTimePeriodHom φ).comp (ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom =
-      intTimePeriodHom ψ :=
-    AddMonoidHom.ext fun c ↦ intTimePeriodHom_singularHomologyMap_of_forall_proj_eq F
-      (fun _ ↦ by simp [F]) c
   have hmap := mapRingHom_orbitZeta (RingHom.id k)
-    (ContinuousMap.singularHomologyMap ℤ 1 F).toAddMonoidHom
+    (ContinuousMap.singularHomologyMap ℤ 1
+      (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap).toAddMonoidHom
     (exists_period_rescale_singularHomologyMap_symm_congrDiffeotopy Φ hΦ)
     (fun i : {i // d i ≤ C} ↦ timePeriodHom_closedOrbitHomologyClass_pos (hxd i) (hd i))
     (by simp [Filter.cofinite_eq_bot]) (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
       fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))
   simp only [Function.comp_def, LinearMap.toAddMonoidHom_coe] at hmap
   rw [← hmap, ← RingHom.comp_apply, mapRingHom_comp]
-  convert mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFiltration hxd hd
-    hmin hrep k hnd (Diffeotopy.continuousMap_homotopic_of_mul_final_eq Φ hΦ) using 4
+  simp only [intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy,
+    RingHomCompTriple.comp_eq]
+  exact mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFiltration hxd hd
+    hmin hrep k hnd (Diffeotopy.continuousMap_homotopic_of_mul_final_eq Φ hΦ)
 
 include hxd hd hmin hrep in
 /-- **The orbit zeta function of a perturbation when `H₁(Y_φ; ℤ) ≅ ℤ`.** Let `ψ ∘ Φ₁ = φ` for a

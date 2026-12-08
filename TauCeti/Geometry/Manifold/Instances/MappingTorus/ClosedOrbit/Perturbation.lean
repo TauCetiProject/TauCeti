@@ -164,6 +164,14 @@ theorem exists_period_rescale_singularHomologyMap_symm_congrDiffeotopy :
         c * timePeriodHom ψ h :=
   exists_period_rescale_singularHomologyMap_of_forall_proj_eq _ fun _ ↦ by simp
 
+/-- The inverse of the diffeomorphism `Y_φ ≃ Y_ψ` induced by a diffeotopy `Φ` with `ψ ∘ Φ₁ = φ`
+lies over the circle, so it intertwines the integral time periods of `ψ` and `φ`. -/
+theorem intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy :
+    (intTimePeriodHom φ).comp (ContinuousMap.singularHomologyMap ℤ 1
+      (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap).toAddMonoidHom =
+      intTimePeriodHom ψ :=
+  AddMonoidHom.ext <| intTimePeriodHom_singularHomologyMap_of_forall_proj_eq _ fun _ ↦ by simp
+
 variable {ι : Type*} {x : ι → M} {d : ι → ℕ}
   (hfin : ∀ n, 0 < n → (ptsOfPeriod ψ n).Finite) (hxd : ∀ i, IsPeriodicPt ψ (d i) (x i))
   (hd : ∀ i, 0 < d i) (hrep : ∀ y ∈ periodicPts ψ, ∃! i, ∃ j, (⇑ψ)^[j] (x i) = y)
