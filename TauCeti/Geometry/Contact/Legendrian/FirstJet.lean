@@ -877,9 +877,9 @@ private theorem exists_isModel [T2Space M] [SecondCountableTopology M] [Nonempty
   · -- First-order models form a convex set: a convex combination of two of them is one.
     rintro A₀ ⟨c₀, h₀⟩ A₁ ⟨c₁, h₁⟩ a b ha hb hab
     have h := isModel_sum hι (ρ := ![a, b]) (A := ![A₀, A₁]) (c := ![c₀, c₁])
-      (fun k ↦ by fin_cases k <;> assumption) (by simpa [Fin.sum_univ_two] using hab)
-      fun k ↦ by fin_cases k <;> assumption
-    exact ⟨_, by simpa [Fin.sum_univ_two] using h⟩
+      (fun k ↦ by fin_cases k <;> simpa) (by simpa [Fin.sum_univ_two] using hab)
+      fun k ↦ by fin_cases k <;> simpa
+    exact ⟨a * c₀ + b * c₁, by simpa [Fin.sum_univ_two] using h⟩
   · obtain ⟨U, hU, hqU, A, hA⟩ := exists_isModel_nhds hD ι hι hlam hlamc q₀
     exact ⟨U, hU, hqU, A, fun q hq ↦ (hA q hq).1, fun q hq ↦ (hA q hq).2⟩
 

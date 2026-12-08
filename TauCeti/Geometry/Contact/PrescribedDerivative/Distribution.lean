@@ -374,8 +374,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [SecondCountableTopo
 maps `T_x M → T_y N` mapping `ξ x` into `ξ' y` and carrying the Levi form of `ξ` at `x` to that of
 `ξ'` at `y` through a linear map `c` of contact lines. If the Levi form of `ξ'` vanishes on the
 values of `A₁ - A₀` on `ξ x`, then every combination `(1 - b) A₀ + b A₁` carries the Levi form in
-the same way: writing it as `A₀ + b (A₁ - A₀)`, the quadratic term in `b` vanishes by assumption,
-and the linear term vanishes because it does at `b = 1`. -/
+the same way. -/
 theorem distributionLeviForm_one_sub_smul_add_smul_apply [CompleteSpace E] [CompleteSpace F]
     {x : M} {y : N} {c : (TangentSpace I x ⧸ ξ x) →ₗ[ℝ] TangentSpace K y ⧸ ξ' y}
     {A₀ A₁ : TangentSpace I x →ₗ[ℝ] TangentSpace K y}
@@ -399,7 +398,8 @@ theorem distributionLeviForm_one_sub_smul_add_smul_apply [CompleteSpace E] [Comp
     Subtype.ext (by
       simp only [Submodule.coe_add, Submodule.coe_smul, LinearMap.add_apply, LinearMap.smul_apply]
       module)
-  -- The Levi condition for `A₁` makes the linear term vanish.
+  -- Expanding the Levi form on `A₀ + b (A₁ - A₀)`, the quadratic term in `b` vanishes by `hd`,
+  -- and the Levi condition for `A₁` (the case `b = 1`) makes the linear term vanish.
   have h := hL₁ u v (h₁ u) (h₁ v)
   rw [e₁ u, e₁ v, ← hL₀ u v (h₀ u) (h₀ v)] at h
   simp only [map_add, LinearMap.add_apply, hd, add_zero, add_assoc] at h

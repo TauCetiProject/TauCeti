@@ -113,10 +113,36 @@ variable {c : ∀ q, (TangentSpace I (i q) ⧸ ξ (i q)) →ₗ[ℝ] TangentSpac
   {q : Q} {A : TangentSpace I (i q) →L[ℝ] TangentSpace K (g q)}
 
 omit [IsManifold J ∞ Q] in
+/-- An admissible `A` at `q` satisfies `A ∘ d i_q = d g_q`. -/
+private theorem comp_mfderiv_of_mem_isotropicDataSet (hA : A ∈ isotropicDataSet J ξ ξ' i g c B q) :
+    A.comp (mfderiv J I i q) = mfderiv J K g q :=
+  hA.1
+
+omit [IsManifold J ∞ Q] in
+/-- An admissible `A` at `q` induces `c q` on contact lines. -/
+private theorem mkQ_apply_of_mem_isotropicDataSet (hA : A ∈ isotropicDataSet J ξ ξ' i g c B q)
+    (v : TangentSpace I (i q)) : (ξ' (g q)).mkQ (A v) = c q ((ξ (i q)).mkQ v) :=
+  hA.2.1 v
+
+omit [IsManifold J ∞ Q] in
+/-- An admissible `A` at `q` carries the Levi form of `ξ` to that of `ξ'` through `c q`. -/
+private theorem distributionLeviForm_mk_of_mem_isotropicDataSet
+    (hA : A ∈ isotropicDataSet J ξ ξ' i g c B q) (u v : ξ (i q)) (hu : A u ∈ ξ' (g q))
+    (hv : A v ∈ ξ' (g q)) :
+    distributionLeviForm ξ' (g q) ⟨A u, hu⟩ ⟨A v, hv⟩ = c q (distributionLeviForm ξ (i q) u v) :=
+  hA.2.2.1 u v hu hv
+
+omit [IsManifold J ∞ Q] in
+/-- An admissible `A` at `q` equals `B q` on the Levi orthogonal of the tangent image of `i`. -/
+private theorem apply_eq_of_mem_isotropicDataSet (hA : A ∈ isotropicDataSet J ξ ξ' i g c B q)
+    {v : TangentSpace I (i q)} (hv : v ∈ leviOrthogonal J ξ i q) : A v = B q v :=
+  hA.2.2.2 v hv
+
+omit [IsManifold J ∞ Q] in
 /-- An admissible `A` at `q` maps the contact hyperplane `ξ (i q)` into `ξ' (g q)`. -/
 private theorem apply_mem_of_mem_isotropicDataSet (hA : A ∈ isotropicDataSet J ξ ξ' i g c B q)
     {w : TangentSpace I (i q)} (hw : w ∈ ξ (i q)) : A w ∈ ξ' (g q) :=
-  Submodule.le_comap_of_mkQ_apply_eq hA.2.1 hw
+  Submodule.le_comap_of_mkQ_apply_eq (mkQ_apply_of_mem_isotropicDataSet hA) hw
 
 omit [IsManifold J ∞ Q] in
 /-- If `c q` is injective, an admissible `A` at `q` has `ξ (i q)` as the preimage of
@@ -124,7 +150,7 @@ omit [IsManifold J ∞ Q] in
 private theorem eq_comap_of_mem_isotropicDataSet (hc : Injective (c q))
     (hA : A ∈ isotropicDataSet J ξ ξ' i g c B q) :
     ξ (i q) = (ξ' (g q)).comap A.toLinearMap :=
-  Submodule.eq_comap_of_mkQ_apply_eq_of_injective hA.2.1 hc
+  Submodule.eq_comap_of_mkQ_apply_eq_of_injective (mkQ_apply_of_mem_isotropicDataSet hA) hc
 
 omit [IsManifold J ∞ Q] in
 /-- **Admissible data are invertible.** For a contact structure `ξ` and an injective `c q`, every
@@ -143,8 +169,10 @@ private theorem isInvertible_of_mem_isotropicDataSet (hξ : IsContactDistributio
   have hv0 : (⟨A v, hAv⟩ : ξ' (g q)) = 0 := Subtype.ext hv
   -- `v` is Levi-orthogonal to the whole contact hyperplane, so it vanishes.
   have hL : distributionLeviForm ξ (i q) ⟨v, hvξ⟩ = 0 := LinearMap.ext fun w ↦ hc <| by
-    rw [LinearMap.zero_apply, map_zero, ← hA.2.2.1 ⟨v, hvξ⟩ w hAv
-      (apply_mem_of_mem_isotropicDataSet hA w.property), hv0, map_zero, LinearMap.zero_apply]
+    rw [LinearMap.zero_apply, map_zero,
+      ← distributionLeviForm_mk_of_mem_isotropicDataSet hA ⟨v, hvξ⟩ w hAv
+        (apply_mem_of_mem_isotropicDataSet hA w.property),
+      hv0, map_zero, LinearMap.zero_apply]
   have h0 := (hξ.bijective_distributionLeviForm (i q)).injective (hL.trans (map_zero _).symm)
   exact congrArg Subtype.val h0
 
@@ -178,14 +206,17 @@ private theorem sub_apply_mem_range_mfderiv (hξ : IsContactDistribution I ∞ �
       have hl₀ := apply_mem_of_mem_isotropicDataSet hA₀ l.property
       have hl₁ := apply_mem_of_mem_isotropicDataSet hA₁ l.property
       have hBl : (⟨A₁ l, hl₁⟩ : ξ' (g q)) = ⟨A₀ l, hl₀⟩ :=
-        Subtype.ext ((hA₁.2.2.2 l hl).trans (hA₀.2.2.2 l hl).symm)
+        Subtype.ext ((apply_eq_of_mem_isotropicDataSet hA₁ hl).trans
+          (apply_eq_of_mem_isotropicDataSet hA₀ hl).symm)
       have hsub : (⟨A₀ x, hAxξ⟩ : ξ' (g q)) = ⟨A₁ w, h₁⟩ - ⟨A₀ w, h₀⟩ :=
         Subtype.ext hAx
-      rw [map_zero, ← hA₀.2.2.1 l ⟨x, hxξ⟩ hl₀ hAxξ, hsub, map_sub,
-        hA₀.2.2.1 l w hl₀ h₀, ← hBl, hA₁.2.2.1 l w hl₁ h₁, sub_self]
+      rw [map_zero, ← distributionLeviForm_mk_of_mem_isotropicDataSet hA₀ l ⟨x, hxξ⟩ hl₀ hAxξ,
+        hsub, map_sub, distributionLeviForm_mk_of_mem_isotropicDataSet hA₀ l w hl₀ h₀, ← hBl,
+        distributionLeviForm_mk_of_mem_isotropicDataSet hA₁ l w hl₁ h₁, sub_self]
   rw [ContinuousLinearMap.coe_coe, Submodule.coe_mk] at ht
   refine ⟨t, ?_⟩
-  rw [ContinuousLinearMap.coe_coe, ← hA₀.1, ContinuousLinearMap.comp_apply, ht, hAx]
+  rw [ContinuousLinearMap.coe_coe, ← comp_mfderiv_of_mem_isotropicDataSet hA₀,
+    ContinuousLinearMap.comp_apply, ht, hAx]
 
 /-- **Admissible data agreeing on the Levi orthogonal form a convex set.** Along an isotropic map
 `i` into a contact manifold and an isotropic map `g` of class `C²`, the conditions on first-order
@@ -202,17 +233,22 @@ private theorem convex_isotropicDataSet (hξ : IsContactDistribution I ∞ ξ)
   intro A₀ hA₀ A₁ hA₁ a b _ _ hab
   obtain rfl : a = 1 - b := by linarith
   refine ⟨?_, fun v ↦ ?_, fun u v hu hv ↦ ?_, fun v hv ↦ ?_⟩
-  · simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp, hA₀.1, hA₁.1]
+  · simp only [ContinuousLinearMap.add_comp, ContinuousLinearMap.smul_comp,
+      comp_mfderiv_of_mem_isotropicDataSet hA₀, comp_mfderiv_of_mem_isotropicDataSet hA₁]
     module
-  · simp only [add_apply, smul_apply, map_add, map_smul, hA₀.2.1, hA₁.2.1]
+  · simp only [add_apply, smul_apply, map_add, map_smul, mkQ_apply_of_mem_isotropicDataSet hA₀,
+      mkQ_apply_of_mem_isotropicDataSet hA₁]
     module
   swap
-  · simp only [add_apply, smul_apply, hA₀.2.2.2 v hv, hA₁.2.2.2 v hv]
+  · simp only [add_apply, smul_apply, apply_eq_of_mem_isotropicDataSet hA₀ hv,
+      apply_eq_of_mem_isotropicDataSet hA₁ hv]
     module
   -- `A₁ - A₀` takes values in the tangent image of `g`, on which the Levi form of `ξ'` vanishes.
   refine distributionLeviForm_one_sub_smul_add_smul_apply (A₀ := A₀.toLinearMap)
     (A₁ := A₁.toLinearMap) (fun w ↦ apply_mem_of_mem_isotropicDataSet hA₀ w.property)
-    (fun w ↦ apply_mem_of_mem_isotropicDataSet hA₁ w.property) hA₀.2.2.1 hA₁.2.2.1
+    (fun w ↦ apply_mem_of_mem_isotropicDataSet hA₁ w.property)
+    (distributionLeviForm_mk_of_mem_isotropicDataSet hA₀)
+    (distributionLeviForm_mk_of_mem_isotropicDataSet hA₁)
     (fun w w' _ _ ↦ ?_) b u v hu hv
   obtain ⟨k, hk⟩ := sub_apply_mem_range_mfderiv hξ hdim (hc q) hA₀ hA₁ w
   obtain ⟨k', hk'⟩ := sub_apply_mem_range_mfderiv hξ hdim (hc q) hA₀ hA₁ w'
@@ -229,8 +265,8 @@ private theorem distributionLeviForm_restrict_of_mem_isotropicDataSet
     distributionLeviForm ξ' (g q) (A.toLinearMap.restrict hAξ.le u)
         (A.toLinearMap.restrict hAξ.le v) =
       (ξ (i q)).mapQ (ξ' (g q)) A.toLinearMap hAξ.le (distributionLeviForm ξ (i q) u v) := by
-  rw [Submodule.mapQ_eq_of_mkQ_apply_eq hA.2.1]
-  exact hA.2.2.1 u v _ _
+  rw [Submodule.mapQ_eq_of_mkQ_apply_eq (mkQ_apply_of_mem_isotropicDataSet hA)]
+  exact distributionLeviForm_mk_of_mem_isotropicDataSet hA u v _ _
 
 /-! ### Gluing contact neighbourhood germs -/
 
@@ -284,7 +320,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local_leviOrthogonal
   have hAξ (q : Q) := eq_comap_of_mem_isotropicDataSet (hc q) (hAm q)
   exact i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ.isContMDiffDistribution hξ'
     (fun q ↦ hξ.bijective_distributionLeviForm (i q)) hg hgi hA
-    (fun q ↦ isInvertible_of_mem_isotropicDataSet hξ hdim (hc q) (hAm q)) (fun q ↦ (hAm q).1) hAξ
+    (fun q ↦ isInvertible_of_mem_isotropicDataSet hξ hdim (hc q) (hAm q))
+    (fun q ↦ comp_mfderiv_of_mem_isotropicDataSet (hAm q)) hAξ
     fun q u v ↦ distributionLeviForm_restrict_of_mem_isotropicDataSet (hAm q) (hAξ q) u v
 
 end SmoothEmbedding
