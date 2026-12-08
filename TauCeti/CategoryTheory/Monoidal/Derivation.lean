@@ -134,7 +134,9 @@ def innerDerivation : (𝟙_ D ⟶ 𝟙_ D) →ₗ[R] F.derivations R where
   toFun f := ⟨innerDerivationNatTrans F f, innerDerivationNatTrans_mem R F f⟩
   map_add' f g := by
     ext X
-    simp [innerDerivationNatTrans]
+    simp only [innerDerivationNatTrans, AddMemClass.mk_add_mk, NatTrans.app_add,
+      MonoidalPreadditive.whiskerLeft_add, MonoidalPreadditive.add_whiskerRight,
+      Preadditive.add_comp, Preadditive.comp_add]
     abel
   map_smul' r f := by
     ext X

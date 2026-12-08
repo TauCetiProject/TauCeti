@@ -248,7 +248,7 @@ theorem davydovYetterComplex_d_zero_one (f : 𝟙_ D ⟶ 𝟙_ D) :
     exact zeroCochain_cofaceLast_aux _ _
   simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul,
     ← sub_eq_add_neg, NatTrans.app_sub]
-  rw [show (1 : Fin 2) = Fin.last 1 from rfl, coface_last, coface_zero, h₀, h₁,
+  rw [show (1 : Fin 2) = Fin.last 1 by decide, coface_last, coface_zero, h₀, h₁,
     davydovYetterCochainOneEquiv_apply_app, innerDerivation_apply_app, sub_whiskerRight,
     Preadditive.sub_comp, Preadditive.comp_sub]
 
@@ -289,8 +289,8 @@ theorem davydovYetterComplex_d_one_two_app (θ : F ⟶ F) (x : Fin 2 → C) :
   rw [davydovYetterComplex_d_hom_apply, Fin.sum_univ_three]
   simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul, Fin.val_two,
     neg_one_sq, ← sub_eq_add_neg, NatTrans.app_add, NatTrans.app_sub]
-  rw [show (1 : Fin 3) = (0 : Fin 1).castSucc.succ from rfl, coface_castSucc_succ,
-    show (2 : Fin 3) = Fin.last 2 from rfl, coface_last, coface_zero, h₀, h₁, h₂]
+  rw [show (1 : Fin 3) = (0 : Fin 1).castSucc.succ by decide, coface_castSucc_succ,
+    show (2 : Fin 3) = Fin.last 2 by decide, coface_last, coface_zero, h₀, h₁, h₂]
   simp only [Preadditive.add_comp, Preadditive.sub_comp, Preadditive.comp_add,
     Preadditive.comp_sub]
   abel
@@ -324,6 +324,13 @@ theorem davydovYetterComplex_d_one_two_eq_zero_iff (θ : F ⟶ F) :
     exact (NatTrans.app_zero (F := F.tensorPow 2 ⋙ tensorLeft (𝟙_ D))
       (G := F.tensorPow 2 ⋙ tensorRight (𝟙_ D)) x).symm
 
+/-- A `1`-cochain corresponds to a derivation of `F` if and only if it is a cocycle. -/
+private theorem davydovYetterCochainOneEquiv_symm_mem_derivations_iff
+    (c : F.DavydovYetterCochain (𝟙_ F.RelativeCenter) (𝟙_ F.RelativeCenter) 1) :
+    (davydovYetterCochainOneEquiv R F).symm c ∈ F.derivations R ↔
+      ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).d 1 2).hom c = 0 := by
+  rw [← davydovYetterComplex_d_one_two_eq_zero_iff, LinearEquiv.apply_symm_apply]
+
 /-- The degree-`1` Davydov–Yetter cocycles with trivial coefficients are the derivations of `F`. -/
 private noncomputable def cyclesOneEquiv :
     LinearMap.ker ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).sc' 0 1 2).g.hom ≃ₗ[R]
@@ -332,9 +339,7 @@ private noncomputable def cyclesOneEquiv :
     refine ⟨?_, fun hθ ↦ ⟨davydovYetterCochainOneEquiv R F θ,
       (davydovYetterComplex_d_one_two_eq_zero_iff R F θ).2 hθ, LinearEquiv.symm_apply_apply _ _⟩⟩
     rintro ⟨c, hc, rfl⟩
-    rw [← davydovYetterComplex_d_one_two_eq_zero_iff]
-    exact (congrArg ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).d 1 2).hom
-      (LinearEquiv.apply_symm_apply _ c)).trans hc
+    exact (davydovYetterCochainOneEquiv_symm_mem_derivations_iff R F c).2 hc
 
 private theorem map_range_toCycles_cyclesOneEquiv :
     (LinearMap.range ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).sc' 0 1 2).moduleCatToCycles).map
@@ -364,12 +369,9 @@ theorem davydovYetterCochainOneEquiv_symm_iCycles_mem_derivations
     (z : (F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).cycles 1) :
     (davydovYetterCochainOneEquiv R F).symm
       (((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).iCycles 1).hom z) ∈ F.derivations R := by
-  rw [← davydovYetterComplex_d_one_two_eq_zero_iff]
-  refine (congrArg ((F.davydovYetterComplex R (𝟙_ _) (𝟙_ _)).d 1 2).hom
-    (LinearEquiv.apply_symm_apply _ _)).trans ?_
-  rw [← ModuleCat.comp_apply, HomologicalComplex.iCycles_d]
-  -- The zero morphism of `ModuleCat` is the zero linear map, which vanishes by definition.
-  rfl
+  refine (davydovYetterCochainOneEquiv_symm_mem_derivations_iff R F _).2 ?_
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, HomologicalComplex.iCycles_d,
+    ModuleCat.hom_zero, LinearMap.zero_apply]
 
 /-- The isomorphism `davydovYetterHomologyOneIso` sends the cohomology class of a cocycle to the
 class of the corresponding derivation. -/
