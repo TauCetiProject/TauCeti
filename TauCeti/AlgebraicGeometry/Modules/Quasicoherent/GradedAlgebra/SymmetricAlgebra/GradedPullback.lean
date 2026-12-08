@@ -33,7 +33,7 @@ a morphism of graded quasicoherent algebras whose direct sum is an isomorphism i
 * `TauCeti.AlgebraicGeometry.symmetricAlgebraPullbackToPullback_degreeOne`: in degree one, the
   inverse `Sym (g^* F) ⟶ g^* (Sym F)` of this isomorphism is the pullback of `F ≅ Sym¹ F`; as
   morphisms of module sheaves, this is
-  `TauCeti.AlgebraicGeometry.gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback`.
+  `gradedSymmetricAlgebraXOneIso_inv_comp_symmetricAlgebraPullbackToPullback`.
 * `TauCeti.AlgebraicGeometry.pullbackGradedSymmetricAlgebraIso_hom_app_pullbackSectionsLE`: on
   sections, the isomorphism `g^* (Sym F) ≅ Sym (g^* F)` sends the pullback of the image of a
   section `s` of `F` in `Sym¹ F` to the image of the pullback of `s` in `Sym¹ (g^* F)`.
@@ -168,7 +168,7 @@ theorem symmetricAlgebraPullbackToPullback_degreeOne :
 identification `g^* F ≅ Sym¹ (g^* F)` to the pullback of the identification `F ≅ Sym¹ F`, as
 morphisms of module sheaves. -/
 @[reassoc]
-theorem gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback :
+theorem gradedSymmetricAlgebraXOneIso_inv_comp_symmetricAlgebraPullbackToPullback :
     (gradedSymmetricAlgebraXOneIso ((QuasicoherentSheaf.pullback g).obj F)).inv ≫
         (symmetricAlgebraPullbackToPullback g F).hom.hom.hom 1 =
       eqToHom (QuasicoherentSheaf.pullback_obj_obj g F) ≫
@@ -210,7 +210,7 @@ theorem pullbackGradedSymmetricAlgebraIso_hom_app_pullbackSectionsLE {V : X.Open
   -- the inverse `Sym (g^* F) ⟶ g^* (Sym F)` sends the right-hand side to the section the
   -- left-hand side is applied to
   have hm := (eqToHom_comp_iff (QuasicoherentSheaf.pullback_obj_obj g F).symm _ _).mpr
-    (gradedSymmetricAlgebraXOneIso_inv_symmetricAlgebraPullbackToPullback g F)
+    (gradedSymmetricAlgebraXOneIso_inv_comp_symmetricAlgebraPullbackToPullback g F)
   have hs := (congr(Scheme.Modules.Hom.app $hm V (g.pullbackSectionsLE F.obj U V hVU s))).trans
     (congrArg (Scheme.Modules.Hom.app
       (eqToHom (pullback_obj_obj_X g ((gradedSymmetricAlgebra Y).obj F) 1).symm) V)
