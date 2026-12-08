@@ -38,7 +38,8 @@ recovered from positive semidefinite Hankel matrices.
   its sections are, iff the Riesz functional is nonnegative on squares.
 * `TauCeti.posSemidef_hankel_of_isSolution`: a solution of a linear recurrence of order `r` whose
   section of size `r` is positive semidefinite has a positive semidefinite infinite Hankel matrix;
-  `TauCeti.not_posDef_hankelMatrix_of_isSolution`: its section of size `r + 1` is singular.
+  `TauCeti.not_posDef_hankelMatrix_of_isSolution`: its section of size `r + 1` is not positive
+  definite.
 * `TauCeti.sq_rieszFunctional_mul_le_of_posSemidef_hankel`: the Cauchy–Schwarz inequality.
 * `TauCeti.rieszFunctional_mul_eq_zero_of_posSemidef_hankel`: the polynomials `p` with
   `L_m (p * p) = 0` satisfy `L_m (p * q) = 0` for every `q`, so they form an ideal.

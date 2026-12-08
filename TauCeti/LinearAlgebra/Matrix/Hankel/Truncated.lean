@@ -28,12 +28,11 @@ finitely many atoms, at most as many as the order of the recurrence.
 
 ## Main results
 
-* `TauCeti.exists_recurrence_of_rank_hankelMatrix_eq`: a flat Hankel section satisfies a linear
-  recurrence of order `k`.
 * `TauCeti.RepresentsUpTo.posDef_or_rank_hankelMatrix_eq`: the section of size `k + 1` of a
   sequence represented up to degree `2 k` is positive definite or flat.
-* `TauCeti.exists_atomic_of_posSemidef_hankelMatrix`: a positive semidefinite section of size
-  `k + 1` that is positive definite or flat is represented up to degree `2 k` by `rank H` atoms.
+* `TauCeti.exists_atomic_of_posDef_or_rank_hankelMatrix_eq`: a positive semidefinite section of
+  size `k + 1` that is positive definite or flat is represented up to degree `2 k` by `rank H`
+  atoms.
 * `TauCeti.exists_representsUpTo_iff`: the solution of the truncated Hamburger moment problem.
 * `TauCeti.RepresentsUpTo.exists_atomic`: a sequence represented up to degree `2 k` is
   represented up to degree `2 k` by `rank H` atoms.
@@ -53,49 +52,6 @@ open MeasureTheory Matrix
 namespace TauCeti
 
 variable {m : ℕ → ℝ} {k : ℕ}
-
-/-- **Flat Hankel sections are recursively generated.** If the Hankel section of size `k + 1` has
-the same rank as its leading section of size `k`, then its last column is a combination of the
-others: there is `φ` with `m (a + k) = ∑_{i<k} φᵢ m (a + i)` for every `a ≤ k`. -/
-theorem exists_recurrence_of_rank_hankelMatrix_eq {K : Type*} [Field K] {m : ℕ → K}
-    (h : (hankelMatrix m (k + 1)).rank = (hankelMatrix m k).rank) :
-    ∃ φ : Fin k → K, ∀ a ≤ k, m (a + k) = ∑ i, φ i * m (a + i) := by
-  set H := hankelMatrix m (k + 1)
-  set A := hankelMatrix m k
-  have hHv (v : Fin (k + 1) → K) (a : Fin (k + 1)) :
-      (H *ᵥ v) a = ∑ i : Fin k, m (a + i) * v i.castSucc + m (a + k) * v (Fin.last k) := by
-    simp [H, mulVec, dotProduct, hankelMatrix_apply, Fin.sum_univ_castSucc]
-  -- a kernel vector of `H` with nonzero last coordinate
-  obtain ⟨v, hv, hlast⟩ : ∃ v, H *ᵥ v = 0 ∧ v (Fin.last k) ≠ 0 := by
-    by_contra! hcon
-    -- otherwise, dropping the last coordinate embeds the kernel of `H` into that of `A`
-    let f : LinearMap.ker H.mulVecLin →ₗ[K] LinearMap.ker A.mulVecLin :=
-      ((LinearMap.funLeft K K Fin.castSucc).comp (LinearMap.ker H.mulVecLin).subtype).codRestrict
-        _ fun v => by
-          have hv : H *ᵥ v = 0 := v.property
-          ext a
-          have := congrFun hv a.castSucc
-          rw [hHv, hcon v hv, mul_zero, add_zero] at this
-          simpa [A, mulVec, dotProduct, hankelMatrix_apply, mul_comm] using this
-    have hf : Function.Injective f := by
-      refine (injective_iff_map_eq_zero f).mpr fun v hv0 => Subtype.ext (funext fun a => ?_)
-      induction a using Fin.lastCases with
-      | last => exact hcon v v.property
-      | cast i => exact congrFun (congrArg Subtype.val hv0) i
-    have h₀ := LinearMap.finrank_le_finrank_of_injective hf
-    have h₁ := LinearMap.finrank_range_add_finrank_ker H.mulVecLin
-    have h₂ := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-    rw [finrank_range_mulVecLin, Module.finrank_fin_fun] at h₁ h₂
-    omega
-  refine ⟨fun i => -(v (Fin.last k))⁻¹ * v i.castSucc, fun a ha => ?_⟩
-  have := congrFun hv ⟨a, by omega⟩
-  rw [hHv, Pi.zero_apply, Fin.val_mk] at this
-  rw [show ∑ i : Fin k, -(v (Fin.last k))⁻¹ * v i.castSucc * m (a + i) =
-      -(v (Fin.last k))⁻¹ * ∑ i : Fin k, m (a + i) * v i.castSucc by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring]
-  field_simp
-  linear_combination this
 
 /-- If `m` satisfies a linear recurrence `m (a + n) = ∑_{i<n} φᵢ m (a + i)` for `a + n ≤ d`, with
 `2 n ≤ d + 2` and a positive semidefinite section of size `n`, then `m` agrees up to index `d` with
@@ -126,8 +82,9 @@ private theorem exists_atomic_of_recurrence {n d : ℕ} (φ : Fin n → ℝ) (hn
     ext i j
     simp only [hankelMatrix_apply]
     exact hagree _ (by omega)
-  obtain ⟨s, w, hs, hw, hmk, hrank⟩ := exists_atomic_of_isSolution hE (by rwa [hH n hnd])
-  exact ⟨s, w, hs, hw, fun j hj => (hagree j hj).symm.trans (hmk j),
+  obtain ⟨s, w, hs, hw, hmk, hrank⟩ :=
+    exists_atomic_of_isSolution hE (by rw [hH E.order (by omega), hEn]; exact hm)
+  exact ⟨s, w, hEn ▸ hs, hw, fun j hj => (hagree j hj).symm.trans (hmk j),
     fun N hN => hH N hN ▸ hrank N⟩
 
 /-- **Sufficiency in the truncated Hamburger moment problem.** If the Hankel section of size
@@ -135,8 +92,8 @@ private theorem exists_atomic_of_recurrence {n d : ℕ} (φ : Fin n → ℝ) (hn
 section of size `k`, then there are a finite set `s` with exactly `rank (hankelMatrix m (k + 1))`
 points and weights `w` positive on `s` with `m j = ∑_{x ∈ s} w x * x ^ j` for every `j ≤ 2 k`.
 See Zalar, Proposition 2.1 and Theorem 2.4. -/
-theorem exists_atomic_of_posSemidef_hankelMatrix (hpsd : (hankelMatrix m (k + 1)).PosSemidef)
-    (h : (hankelMatrix m (k + 1)).PosDef ∨
+theorem exists_atomic_of_posDef_or_rank_hankelMatrix_eq
+    (hpsd : (hankelMatrix m (k + 1)).PosSemidef) (h : (hankelMatrix m (k + 1)).PosDef ∨
       (hankelMatrix m (k + 1)).rank = (hankelMatrix m k).rank) :
     ∃ (s : Finset ℝ) (w : ℝ → ℝ), s.card = (hankelMatrix m (k + 1)).rank ∧ (∀ x ∈ s, 0 < w x) ∧
       ∀ j ≤ 2 * k, m j = ∑ x ∈ s, w x * x ^ j := by
@@ -204,7 +161,7 @@ theorem exists_representsUpTo_iff :
         (hankelMatrix m (k + 1)).rank = (hankelMatrix m k).rank) := by
   refine ⟨fun ⟨μ, h⟩ => ⟨h.posSemidef_hankelMatrix, h.posDef_or_rank_hankelMatrix_eq⟩,
     fun ⟨hpsd, h⟩ => ?_⟩
-  obtain ⟨s, w, -, hw, hmk⟩ := exists_atomic_of_posSemidef_hankelMatrix hpsd h
+  obtain ⟨s, w, -, hw, hmk⟩ := exists_atomic_of_posDef_or_rank_hankelMatrix_eq hpsd h
   exact ⟨_, representsUpTo_iff.mpr fun j hj => by
     rw [hmk j hj]
     exact represents_iff.mp (represents_sum_smul_dirac s fun x hx => (hw x hx).le) j⟩
@@ -216,7 +173,7 @@ of that size and weights `w` positive on `s` with `m j = ∑_{x ∈ s} w x * x ^
 theorem RepresentsUpTo.exists_atomic {μ : Measure ℝ} (h : RepresentsUpTo μ m (2 * k)) :
     ∃ (s : Finset ℝ) (w : ℝ → ℝ), s.card = (hankelMatrix m (k + 1)).rank ∧ (∀ x ∈ s, 0 < w x) ∧
       ∀ j ≤ 2 * k, m j = ∑ x ∈ s, w x * x ^ j :=
-  exists_atomic_of_posSemidef_hankelMatrix h.posSemidef_hankelMatrix
+  exists_atomic_of_posDef_or_rank_hankelMatrix_eq h.posSemidef_hankelMatrix
     h.posDef_or_rank_hankelMatrix_eq
 
 /-! ### Checks -/
