@@ -39,7 +39,9 @@ require (`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`),
   (`TauCeti.IsAdaptedPseudoGradient.image_morseLatourCellComp_compl_prod_compl`).
 * The complement of the boundary, the unbroken half-trajectories, is a copy of the unstable
   manifold of `x`
-  (`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseLatourCellBoundary`).
+  (`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseLatourCellBoundary`), so for a
+  Morse function it is a manifold of dimension `ind x`
+  (`TauCeti.IsAdaptedPseudoGradient.nonempty_chartedSpace_compl_morseLatourCellBoundary`).
 
 Under the Morse–Smale condition and on countably many levels:
 
@@ -47,6 +49,8 @@ Under the Morse–Smale condition and on countably many levels:
   (`IsMorseSmale.closure_morseUnstableRecords`), so the faces are closed
   (`IsMorseSmale.isClosed_range_morseLatourCellComp`), and so is the boundary
   (`IsMorseSmale.isClosed_morseLatourCellBoundary`);
+* a cell of index `0` has empty boundary, since the Morse index drops at every break
+  (`IsMorseSmale.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero`);
 * concatenation at `z` is an open embedding of the product of the unbroken trajectories and the
   unbroken half-trajectories into the boundary
   (`IsMorseSmale.isOpenEmbedding_morseLatourCellComp_compl_prod_compl`);
@@ -75,8 +79,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   half-trajectories, the union of the interiors of the faces.
 * `exists_homeomorph_compl_morseLatourCellBoundary`: the unbroken half-trajectories form a copy of
   the unstable manifold.
+* `nonempty_chartedSpace_compl_morseLatourCellBoundary`: so they form a manifold of dimension
+  `ind x`.
 * `IsMorseSmale.isClosed_range_morseLatourCellComp`,
   `IsMorseSmale.isClosed_morseLatourCellBoundary`: the faces and the boundary are closed.
+* `IsMorseSmale.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero`,
+  `IsMorseSmale.isEmpty_morseLatourCellBoundary_of_manifoldMorseIndex_eq_zero`: a cell of index `0`
+  has empty boundary.
 * `IsMorseSmale.isOpenEmbedding_morseLatourCellComp_compl_prod_compl`: the interiors of the faces
   are open in the boundary.
 * `IsMorseSmale.dense_morseLatourCellFaceInterior`: they are dense in it.
@@ -202,6 +211,30 @@ theorem exists_homeomorph_compl_morseLatourCellBoundary (x : M) :
       continuous_invFun :=
         ((continuous_subtypeVal.comp Φ.symm.continuous).subtype_mk _).subtype_mk _ },
     fun w ↦ hΦ _⟩
+
+/-- **The unbroken half-trajectories form a manifold of dimension `ind x`.** The complement of the
+boundary of the Latour cell of a critical point `x` of a Morse function is a copy of the unstable
+manifold of `x` (`TauCeti.IsAdaptedPseudoGradient.exists_homeomorph_compl_morseLatourCellBoundary`),
+which is a manifold of dimension the Morse index of `x`
+(`TauCeti.IsAdaptedPseudoGradient.exists_unstableSet_isManifold`). -/
+theorem nonempty_chartedSpace_compl_morseLatourCellBoundary (hf : IsMorse 𝓘(ℝ, E) f)
+    (x : criticalPoints 𝓘(ℝ, E) f) :
+    Nonempty (ChartedSpace (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x)))
+      ↥(hX.morseLatourCellBoundary c x)ᶜ) := by
+  obtain ⟨L, hL, C, -⟩ :=
+    hX.exists_unstableSet_isManifold hf (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
+  obtain ⟨Φ, -⟩ := hX.exists_homeomorph_compl_morseLatourCellBoundary (c := c) (x : M)
+  -- Change the model of the unstable manifold from `L` to `ℝⁿ`, and carry its charts to the
+  -- unbroken half-trajectories.
+  let := C
+  have hdL : Module.finrank ℝ L =
+      Module.finrank ℝ (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) := by
+    rw [finrank_euclideanSpace_fin, hL]
+  let : ChartedSpace (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) L :=
+    (ContinuousLinearEquiv.ofFinrankEq hdL).toHomeomorph.symm.chartedSpace
+  let := ChartedSpace.comp (EuclideanSpace ℝ (Fin (manifoldMorseIndex 𝓘(ℝ, E) f x))) L
+    (hX.flow.unstableSet (x : M))
+  exact ⟨Φ.symm.chartedSpace⟩
 
 /-! ### The faces of the boundary -/
 
@@ -338,10 +371,29 @@ include h hf in
 theorem isClosed_range_morseLatourCellComp [Countable ι] (x z : criticalPoints 𝓘(ℝ, E) f) :
     IsClosed (range (hX.morseLatourCellComp hc x z)) := by
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z
-  have : CompactSpace (hX.morseLatourCell c z) := isCompact_iff_compactSpace.1 <|
-    h.isCompact_morseLatourCell hf
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) z
+  have := h.compactSpace_morseLatourCell hf
+    (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) z
   exact (isCompact_range (map_continuous _)).isClosed
+
+include h hf hc in
+/-- **A Latour cell of index zero has empty boundary.** Every broken half-trajectory leaving `x`
+first breaks at a critical point of smaller Morse index, and there is none below index `0`. -/
+theorem morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero
+    {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 0) :
+    hX.morseLatourCellBoundary c x = ∅ := by
+  refine eq_empty_of_forall_notMem fun w hw ↦ ?_
+  obtain ⟨z, a, -, -, -⟩ := hX.exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary hc hw
+  have := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
+  omega
+
+include h hf hc in
+/-- **A Latour cell of index zero has empty boundary**, as a type: the `IsEmpty` form of
+`morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero`. -/
+theorem isEmpty_morseLatourCellBoundary_of_manifoldMorseIndex_eq_zero
+    {x : criticalPoints 𝓘(ℝ, E) f} (hx : manifoldMorseIndex 𝓘(ℝ, E) f x = 0) :
+    IsEmpty (hX.morseLatourCellBoundary c x) := by
+  rw [h.morseLatourCellBoundary_eq_empty_of_manifoldMorseIndex_eq_zero hc hf hx]
+  infer_instance
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 

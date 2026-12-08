@@ -463,9 +463,9 @@ theorem IsMorseSmale.compactSpace_morseContinuationSpace [Countable ι]
     (hreg₀ : ∀ i y, f₀ y = c₀ i → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ y ≠ 0)
     (hreg₁ : ∀ i y, f₁ y = c₁ i → mfderiv 𝓘(ℝ, E') 𝓘(ℝ) f₁ y ≠ 0) (p : M) (r : M') :
     CompactSpace (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) := by
-  have := isCompact_iff_compactSpace.1 (h₀.isCompact_morseLatourCell hf₀ hreg₀ p)
-  have := isCompact_iff_compactSpace.1 ((h₁.neg hf₁).isCompact_morseLatourCell hf₁.neg
-    (c := -c₁) (fun i y hy ↦ mfderiv_neg_eq_zero_iff.not.2 (hreg₁ i y (neg_injective hy))) r)
+  have := h₀.compactSpace_morseLatourCell hf₀ hreg₀ p
+  have := (h₁.neg hf₁).compactSpace_morseLatourCell hf₁.neg (c := -c₁)
+    (fun i y hy ↦ mfderiv_neg_eq_zero_iff.not.2 (hreg₁ i y (neg_injective hy))) r
   refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
   exact isClosed_eq
     (φ.continuous.comp (continuous_fst.comp (continuous_subtypeVal.comp continuous_fst)))

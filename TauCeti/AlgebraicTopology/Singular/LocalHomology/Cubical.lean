@@ -293,6 +293,68 @@ theorem injective_homologyMap_cokernel_π_of_isCollared {X : TopCat.{u}} [T2Spac
     ((congrArg (TopPair.singularCubicalHomologyIso k _ n).inv.hom hab).trans
       (ConcreteCategory.congr_hom e b))
 
+/-! ### Fundamental classes relative to a subspace -/
+
+/-- A class `ν` of the relative cubical homology `Hₙ(X, B; k)` is a **fundamental class relative
+to `B`** when its image in the local homology `Hₙ(X, X ∖ {r}; k)` generates it at every point `r`
+outside `B`. When `X` is compact and `B` is a collared subspace with an `n`-manifold as its
+complement, there is exactly one if `1` is the only unit of `k`
+(`TauCeti.existsUnique_isFundamentalClassRel`). This is the relative analogue of
+`TauCeti.IsFundamentalClass`, read in cubical homology. -/
+def IsFundamentalClassRel {X : TopCat.{u}} {B : Set X} {n : ℕ}
+    (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) : Prop :=
+  ∀ r (hr : r ∉ B), (k ∙ (TopPair.singularHomologyMap
+    (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) (ModuleCat.of k k) n).hom
+      ((TopPair.singularCubicalHomologyIso k _ n).inv.hom ν)) = ⊤
+
+/-- Unfolding `TauCeti.IsFundamentalClassRel`: the image of `ν` generates the local homology at
+every point outside `B`. -/
+theorem isFundamentalClassRel_iff {X : TopCat.{u}} {B : Set X} {n : ℕ}
+    (ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n) :
+    IsFundamentalClassRel ν ↔ ∀ r (hr : r ∉ B), (k ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 X) (subset_compl_singleton_iff.2 hr)) (ModuleCat.of k k) n).hom
+        ((TopPair.singularCubicalHomologyIso k _ n).inv.hom ν)) = ⊤ :=
+  Iff.rfl
+
+/-- **Fundamental classes relative to the complement of a range**, read through the local homology
+restrictions: a class of `Hₙ(X, X ∖ j(N); k)` is a fundamental class relative to `X ∖ j(N)` exactly
+when its image in the local homology generates it at every point `j q`. -/
+theorem isFundamentalClassRel_compl_range_iff {X : TopCat.{u}} {N : Type*} {j : N → X} {n : ℕ}
+    (ν : ((TopPair.ofSubset (range j)ᶜ).cubicalChainComplex k).homology n) :
+    IsFundamentalClassRel ν ↔ ∀ q : N, (k ∙ localHomologyRestriction (ModuleCat.of k k)
+      (singleton_subset_iff.2 (mem_range_self q)) n
+        ((TopPair.singularCubicalHomologyIso k (TopPair.ofSubset (range j)ᶜ) n).inv.hom ν)) =
+      ⊤ := by
+  refine ⟨fun hν q ↦ ?_, fun hν r hr ↦ ?_⟩
+  · rw [localHomologyRestriction_def]
+    exact hν _ (not_not.2 (mem_range_self q))
+  · obtain ⟨q, rfl⟩ := not_not.1 hr
+    have := hν q
+    rwa [localHomologyRestriction_def] at this
+
+variable (k) in
+/-- **The fundamental class relative to a collared subspace when `1` is the only unit of the
+coefficients.** Let `X` be a compact `T₁` space and `B ⊆ X` a collared subspace whose complement
+is the range of an open embedding `ι : M → X` of an `n`-manifold `M` without boundary, as for a
+compact topological manifold with boundary `B`. With coefficients in a ring `k` whose only unit is
+`1`, such as `ZMod 2`, exactly one class of the relative cubical homology `Hₙ(X, B; k)` is a
+fundamental class relative to `B`. This is the cubical form of
+`TauCeti.existsUnique_span_localHomologyRestriction_range_eq_top`. -/
+theorem existsUnique_isFundamentalClassRel [IsDedekindFiniteMonoid k] [Subsingleton kˣ]
+    {X : TopCat.{u}} [T1Space X] [CompactSpace X] {M : Type u} [TopologicalSpace M] [T2Space M]
+    {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [ChartedSpace E M] {n : ℕ} (hn : finrank ℝ E = n) {ι : M → X} (hι : IsOpenEmbedding ι)
+    {B : Set X} (hιB : range ι = Bᶜ) (hB : IsCollared (Subtype.val : B → X)) :
+    ∃! ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n, IsFundamentalClassRel ν := by
+  obtain rfl : B = (range ι)ᶜ := by rw [hιB, compl_compl]
+  obtain ⟨γ, hγ, huniq⟩ := existsUnique_span_localHomologyRestriction_range_eq_top hn hι
+    (by rw [Subtype.range_coe, compl_compl]) k hB
+  refine ⟨(TopPair.singularCubicalHomologyIso k _ n).hom.hom γ,
+    (isFundamentalClassRel_compl_range_iff _).2 fun q ↦ ?_, fun ν hν ↦ ?_⟩
+  · rw [ModuleCat.inv_hom_apply]
+    exact hγ q
+  · rw [← huniq _ ((isFundamentalClassRel_compl_range_iff ν).1 hν), ModuleCat.hom_inv_apply]
+
 namespace HomologicalOrientation
 
 variable {X M : Type} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι : M → X}
