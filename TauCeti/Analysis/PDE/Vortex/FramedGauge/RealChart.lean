@@ -9,9 +9,9 @@ public import TauCeti.Analysis.PDE.Vortex.EquationMap
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.FieldTopology
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Sobolev
 public import TauCeti.Analysis.Sobolev.BesselPotential.Real
+public import TauCeti.MeasureTheory.Function.Lp.PiLp
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
-import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # The real chart of the framed vortex fields and the real vortex equation map
@@ -212,17 +212,25 @@ def continuousRepFieldLp (h : 0 ≤ s) :
       ((((inclusionLp h).restrictScalars ℝ).comp (realSubmodule ℂ h).subtypeL).comp
         (ContinuousLinearMap.proj j)))
 
+/-- The `j`-th coordinate of `continuousRepFieldLp h u` is the `L²` class of the real part of
+`u j`. -/
+@[simp]
+theorem piLpEquiv_continuousRepFieldLp_apply (u : Fin 4 → realSubmodule ℂ h) (j : Fin 4) :
+    Lp.piLpEquiv 2 ℝ (fun _ : Fin 4 ↦ ℝ) volume (continuousRepFieldLp h u) j =
+      reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ))) := by
+  simp [continuousRepFieldLp]
+
 /-- For `s > 1`, the `L²` class `continuousRepFieldLp h u` is represented by the field of
 continuous representatives of `u`. -/
 theorem coeFn_continuousRepFieldLp (hs : 1 < s) (u : Fin 4 → realSubmodule ℂ h) :
     continuousRepFieldLp h u =ᵐ[volume] continuousRepField u := by
-  filter_upwards [Lp.coeFn_piLpEquiv_symm (𝕜 := ℝ) (WithLp.toLp 2 fun j : Fin 4 ↦
-      reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ)))),
+  filter_upwards [ae_all_iff.2 fun j ↦ Lp.coeFn_piLpEquiv_apply (𝕜 := ℝ)
+      (continuousRepFieldLp h u) j,
     ae_all_iff.2 fun j ↦ (reCLM.coeFn_compLpL (μ := volume) (p := 2)
       (inclusionLp h (u j : H^{s}(ℂ)))).and (coeFn_inclusionLp_ae_eq_continuousRepField hs u j)]
     with z h₁ h₂
   ext j
-  simp [continuousRepFieldLp, h₁, (h₂ j).1, (h₂ j).2]
+  rw [← h₁ j, piLpEquiv_continuousRepFieldLp_apply, (h₂ j).1, (h₂ j).2, reCLM_apply, ofReal_re]
 
 /-- Real coordinates are determined by the `L²` class of their field of continuous
 representatives: `continuousRepFieldLp h` is injective, so the `L²` pairing it induces on
@@ -232,7 +240,7 @@ theorem continuousRepFieldLp_injective : Function.Injective (continuousRepFieldL
   funext j
   have hj : reCLM.compLpL 2 volume (inclusionLp h (u j : H^{s}(ℂ))) =
       reCLM.compLpL 2 volume (inclusionLp h (v j : H^{s}(ℂ))) := by
-    simpa [continuousRepFieldLp] using
+    simpa only [piLpEquiv_continuousRepFieldLp_apply] using
       congrArg (fun F ↦ Lp.piLpEquiv 2 ℝ (fun _ : Fin 4 ↦ ℝ) volume F j) huv
   have h₁ := reCLM.coeFn_compLpL (p := 2) (μ := volume) (inclusionLp h (u j : H^{s}(ℂ)))
   rw [hj] at h₁
