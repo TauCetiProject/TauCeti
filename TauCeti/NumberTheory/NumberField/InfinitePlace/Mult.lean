@@ -70,26 +70,6 @@ theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
 
 /-! ### Infinite places above a place of an arbitrary field -/
 
-/-- The complex embeddings inducing an infinite place `w` are its embedding and the conjugate of
-its embedding; these coincide exactly when `w` is real. -/
-theorem setOf_mk_eq (w : InfinitePlace L) :
-    {τ : L →+* ℂ | mk τ = w} = {w.embedding, ComplexEmbedding.conjugate w.embedding} := by
-  ext τ
-  have h := mk_eq_iff (φ := τ) (ψ := w.embedding)
-  rw [mk_embedding, ComplexEmbedding.conjugate, star_involutive.eq_iff] at h
-  simpa [eq_comm (b := star _)] using h
-
-/-- The product of `‖τ x‖` over the complex embeddings `τ` inducing an infinite place `w` is
-`w x ^ w.mult`. -/
-theorem finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace L) (x : L) :
-    ∏ᶠ τ ∈ {τ : L →+* ℂ | mk τ = w}, ‖τ x‖ = w x ^ w.mult := by
-  rw [setOf_mk_eq]
-  rcases w.isReal_or_isComplex with hw | hw
-  · rw [conjugate_embedding_eq_of_isReal hw, Set.pair_eq_singleton, finprod_mem_singleton,
-      norm_embedding_eq, hw.mult_eq_one, pow_one]
-  · rw [finprod_mem_pair fun h ↦ isComplex_iff.1 hw (ComplexEmbedding.isReal_iff.2 h.symm),
-      ComplexEmbedding.conjugate_coe_eq, Complex.norm_conj, norm_embedding_eq, hw.mult_eq_two, sq]
-
 /-- A complex embedding of `L` induces an infinite place over `v` exactly when its restriction
 to `K` induces `v`. -/
 theorem setOf_mk_comp_algebraMap_eq (v : InfinitePlace K) :
