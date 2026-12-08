@@ -20,10 +20,14 @@ generators and local classes of local singular homology, and the injectivity of 
 homology relative to a collared boundary, through the comparison isomorphisms between relative
 cubical and relative singular homology (`TopPair.singularCubicalHomologyIso`). The same
 comparison carries the relative fundamental class `[X, ∂X]` of an oriented manifold with collared
-boundary to integral relative cubical homology, where fundamental chains live.
+boundary to integral relative cubical homology, where fundamental chains live. It also defines
+fundamental classes relative to a subspace `B` of a space `X`: classes of the relative cubical
+homology `Hₙ(X, B; k)` generating the local homology at every point outside `B`.
 
 ## Main definitions
 
+* `TauCeti.IsFundamentalClassRel`: a class of `Hₙ(X, B; k)` is a fundamental class relative to
+  `B` when its image generates the local homology `Hₙ(X, X ∖ {r}; k)` at every point `r ∉ B`.
 * `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel`: the relative fundamental class
   `[X, ∂X]` of an oriented manifold with collared boundary, in integral relative cubical homology.
 
@@ -50,6 +54,11 @@ boundary to integral relative cubical homology, where fundamental chains live.
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
+* `TauCeti.isFundamentalClassRel_compl_range_iff`: a fundamental class relative to the complement
+  of a range `j(N)` is a class whose local homology restrictions generate at every point `j q`.
+* `TauCeti.existsUnique_isFundamentalClassRel`: exactly one class of `Hₙ(X, B; k)` is a fundamental
+  class relative to a collared subspace `B` of a compact `T₁` space whose complement is an
+  `n`-manifold, when `1` is the only unit of `k`.
 -/
 
 public section
