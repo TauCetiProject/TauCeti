@@ -16,9 +16,11 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -94,6 +96,12 @@ annulus carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli a
   block lies in its dyadic annulus.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub`: the
   blocks see a distribution only modulo distributions with spectrum at the origin.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm`
+  and `TemperedDistribution.sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn`: a
+  distribution with spectrum in the closed annulus `2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn` has no blocks
+  `Pₖ` with `k ∉ (a, b]` and is the sum of the others;
+  `TemperedDistribution.homogeneousLittlewoodPaleyBlock_eq_ite_of_isVanishingOn`: with spectrum in
+  `2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn` it is its own block `Pⱼ`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_compCLM_addRight`: the blocks commute
   with translations.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
@@ -275,6 +283,99 @@ theorem homogeneousLittlewoodPaleyBlock_eq_of_isVanishingOn_fourier_sub {u v : �
     homogeneousLittlewoodPaleyBlock F φ j u = homogeneousLittlewoodPaleyBlock F φ j v := by
   rw [← sub_eq_zero, ← map_sub]
   exact homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero φ h j
+
+/-- **Blocks off a dyadic annulus vanish.** If the Fourier transform of `u` vanishes where
+`‖ξ‖ < 2^a φ.rOut` and where `2^b φ.rIn < ‖ξ‖`, so that it is carried by the closed annulus
+`2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn`, then `Pₖ u = 0` unless `a < k ≤ b`: the other cutoffs meet the
+annulus at most on its boundary spheres. -/
+theorem homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm
+    {u : 𝓢'(E, F)} {a b k : ℤ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) {ξ | ‖ξ‖ < 2 ^ a * φ.rOut ∨ 2 ^ b * φ.rIn < ‖ξ‖})
+    (hk : k ∉ Finset.Ioc a b) : homogeneousLittlewoodPaleyBlock F φ k u = 0 := by
+  rcases le_or_gt k a with hka | hka
+  · -- The cutoff `ψₖ` lives in the closed ball of radius `2^k φ.rOut ≤ 2^a φ.rOut`.
+    refine homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn φ
+      (TemperedDistribution.isVanishingOn_closedBall_of_isVanishingOn_ball
+        (mul_pos (zpow_pos two_pos _) φ.rOut_pos)
+        (hu.mono fun _ h ↦ Or.inl (mem_ball_zero_iff.1 h))) <|
+      (φ.tsupport_littlewoodPaley_subset k).trans fun ξ hξ ↦ mem_closedBall_zero_iff.2 <|
+        hξ.2.trans (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two hka) φ.rOut_pos.le)
+  · -- The cutoff `ψₖ` lives where `2^b φ.rIn ≤ 2^{k-1} φ.rIn ≤ ‖ξ‖`.
+    have hbk : b < k := not_le.1 fun h ↦ hk (Finset.mem_Ioc.2 ⟨hka, h⟩)
+    refine homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn φ
+      (TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall
+        (mul_pos (zpow_pos two_pos _) φ.rIn_pos) (hu.mono fun _ h ↦ Or.inr <| by simpa using h)) <|
+      (φ.tsupport_littlewoodPaley_subset k).trans fun ξ hξ ↦ ?_
+    rw [Set.mem_compl_iff, mem_ball_zero_iff, not_lt]
+    exact (mul_le_mul_of_nonneg_right (zpow_le_zpow_right₀ one_le_two (by omega))
+      φ.rIn_pos.le).trans hξ.1
+
+/-- The case `a ≤ b` of
+`TemperedDistribution.sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn`. -/
+private theorem sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn_of_le
+    {u : 𝓢'(E, F)} {a b : ℤ} (hab : a ≤ b)
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) {ξ | ‖ξ‖ < 2 ^ a * φ.rOut ∨ 2 ^ b * φ.rIn < ‖ξ‖}) :
+    ∑ k ∈ Finset.Ioc a b, homogeneousLittlewoodPaleyBlock F φ k u = u := by
+  rw [← sum_apply, sum_homogeneousLittlewoodPaleyBlock_Ioc φ hab, sub_apply]
+  -- The truncation at scale `2^b` fixes `u`: `φ (2^{-b} ·) = 1` on the closed ball of radius
+  -- `2^b φ.rIn`, and `𝓕 u` vanishes off that ball.
+  have hb : fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ b)⁻¹ • ξ) : ℂ)) u = u := by
+    refine fourierMultiplierCLM_eq_self_of_isVanishingOn
+      (TemperedDistribution.isVanishingOn_compl_ball_of_isVanishingOn_compl_closedBall
+        (mul_pos (zpow_pos two_pos _) φ.rIn_pos) (hu.mono fun _ h ↦ Or.inr <| by simpa using h))
+      (φ.coe_lowPassSchwartz (zpow_ne_zero b two_ne_zero) ▸
+        (φ.lowPassSchwartz (zpow_ne_zero b two_ne_zero)).hasTemperateGrowth)
+      (closure_minimal (fun ξ hξ ↦ Set.mem_compl fun hball ↦ Function.mem_support.1 hξ ?_)
+        Metric.isOpen_ball.isClosed_compl)
+    have h : ‖((2 : ℝ) ^ b)⁻¹ • ξ‖ ≤ φ.rIn :=
+      (TauCeti.norm_inv_smul_le_iff (zpow_pos two_pos _)).2 (mem_ball_zero_iff.1 hball).le
+    simp [φ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 h)]
+  -- The truncation at scale `2^a` kills `u`: `φ (2^{-a} ·)` is supported in the closed ball of
+  -- radius `2^a φ.rOut`, where `𝓕 u` vanishes.
+  have ha : fourierMultiplierCLM F (fun ξ ↦ (φ (((2 : ℝ) ^ a)⁻¹ • ξ) : ℂ)) u = 0 := by
+    refine fourierMultiplierCLM_eq_zero_of_isVanishingOn
+      (TemperedDistribution.isVanishingOn_closedBall_of_isVanishingOn_ball
+        (mul_pos (zpow_pos two_pos _) φ.rOut_pos)
+        (hu.mono fun _ h ↦ Or.inl (mem_ball_zero_iff.1 h)))
+      (closure_minimal (fun ξ hξ ↦ mem_closedBall_zero_iff.2 <|
+        not_lt.1 fun h ↦ Function.mem_support.1 hξ ?_) Metric.isClosed_closedBall)
+    have h : φ.rOut ≤ dist (((2 : ℝ) ^ a)⁻¹ • ξ) 0 := by
+      rw [dist_zero_right]
+      exact (TauCeti.le_norm_inv_smul_iff (zpow_pos two_pos _)).2 h.le
+    simp [φ.zero_of_le_dist h]
+  rw [hb, ha, sub_zero]
+
+/-- **A distribution with spectrum in a dyadic annulus is the sum of the blocks meeting it.** If
+the Fourier transform of `u` is carried by the closed annulus `2^a φ.rOut ≤ ‖ξ‖ ≤ 2^b φ.rIn`, then
+`u = ∑_{a < k ≤ b} Pₖ u`. -/
+theorem sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn {u : 𝓢'(E, F)} {a b : ℤ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F)) {ξ | ‖ξ‖ < 2 ^ a * φ.rOut ∨ 2 ^ b * φ.rIn < ‖ξ‖}) :
+    ∑ k ∈ Finset.Ioc a b, homogeneousLittlewoodPaleyBlock F φ k u = u := by
+  rcases le_or_gt a b with hab | hba
+  · exact sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn_of_le φ hab hu
+  · -- For `b < a` the annulus is empty, and the case `b = a` shows that `u = 0`.
+    have h := sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn_of_le φ le_rfl
+      (hu.mono fun ξ hξ ↦ hξ.imp_right fun h ↦ lt_of_le_of_lt (mul_le_mul_of_nonneg_right
+        (zpow_le_zpow_right₀ one_le_two hba.le) φ.rIn_pos.le) h)
+    rw [Finset.Ioc_self, Finset.sum_empty] at h
+    rw [Finset.Ioc_eq_empty (not_lt.2 hba.le), Finset.sum_empty, ← h]
+
+/-- **A distribution with spectrum in one dyadic annulus is a single block.** If the Fourier
+transform of `u` is carried by the closed annulus `2^{j-1} φ.rOut ≤ ‖ξ‖ ≤ 2^j φ.rIn`, where the
+cutoff `ψⱼ` equals `1`, then `u` is its own block `Pⱼ u` and all its other blocks vanish. -/
+theorem homogeneousLittlewoodPaleyBlock_eq_ite_of_isVanishingOn {u : 𝓢'(E, F)} {j : ℤ}
+    (hu : IsVanishingOn (𝓕 u : 𝓢'(E, F))
+      {ξ | ‖ξ‖ < 2 ^ (j - 1) * φ.rOut ∨ 2 ^ j * φ.rIn < ‖ξ‖}) (k : ℤ) :
+    homogeneousLittlewoodPaleyBlock F φ k u = if k = j then u else 0 := by
+  split_ifs with hk
+  · have hIoc : Finset.Ioc (j - 1) j = {j} := by
+      ext i
+      simp only [Finset.mem_Ioc, Finset.mem_singleton]
+      omega
+    have h := sum_homogeneousLittlewoodPaleyBlock_Ioc_eq_self_of_isVanishingOn φ hu
+    rwa [hIoc, Finset.sum_singleton, ← hk] at h
+  · exact homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_norm_lt_or_lt_norm φ hu
+      (by simp only [Finset.mem_Ioc, not_and, not_le]; omega)
 
 /-- The composition of the homogeneous blocks of two bump functions is the Fourier multiplier by
 the product of the two cutoffs. -/
