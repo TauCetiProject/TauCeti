@@ -97,7 +97,7 @@ which nonzero factors cancel, weakening Mathlib's `MulChar.sum_eq_zero_of_ne_one
 By Dedekind's linear independence of characters (`linearIndependent_monoidHom`), distinct
 multiplicative characters of any commutative monoid `M` with values in a commutative ring without
 zero divisors are linearly independent as functions on `Mˣ`
-(`MulChar.linearIndependent_apply_units`).
+(`TauCeti.linearIndependent_mulChar_apply_units`).
 -/
 
 public section
@@ -391,11 +391,11 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
     simp [χ.map_nonunit ha']
 
 /-- A nontrivial character sums to zero over a finite unit group, with values in any commutative
-semiring in which nonzero factors cancel. This uses the unit-translation cancellation argument of
-Mathlib's `MulChar.sum_eq_zero_of_ne_one`. -/
+semiring in which nonzero factors cancel. -/
 theorem sum_apply_units_eq_zero_of_ne_one {F K : Type*} [CommMonoid F] [Fintype Fˣ]
     [CommSemiring K] [IsCancelMulZero K] {χ : MulChar F K} (hχ : χ ≠ 1) :
     ∑ t : Fˣ, χ (t : F) = 0 := by
+  -- Uses the unit-translation cancellation argument of Mathlib's `MulChar.sum_eq_zero_of_ne_one`.
   obtain ⟨b, hb⟩ := ne_one_iff.mp hχ
   refine eq_zero_of_mul_eq_self_left hb ?_
   simp only [Finset.mul_sum, ← map_mul, ← Units.val_mul]
@@ -460,11 +460,15 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
 
 end Transport
 
+end MulChar
+
+namespace TauCeti
+
 /-- **Dedekind linear independence for multiplicative characters.** Distinct multiplicative
 characters of a commutative monoid `M` with values in a commutative ring without zero divisors
 are linearly independent as functions on `Mˣ`. This lifts Mathlib's
 `linearIndependent_monoidHom` from `Mˣ →* R` to `MulChar M R`. -/
-theorem linearIndependent_apply_units (M R : Type*) [CommMonoid M] [CommRing R]
+theorem linearIndependent_mulChar_apply_units (M R : Type*) [CommMonoid M] [CommRing R]
     [NoZeroDivisors R] :
     LinearIndependent R (fun (χ : MulChar M R) (u : Mˣ) ↦ χ u) := by
   rcases subsingleton_or_nontrivial R with _ | _
@@ -472,6 +476,7 @@ theorem linearIndependent_apply_units (M R : Type*) [CommMonoid M] [CommRing R]
   have : IsDomain R := NoZeroDivisors.to_isDomain R
   exact (linearIndependent_monoidHom Mˣ R).comp
     (fun χ : MulChar M R ↦ (χ : M →* R).comp (Units.coeHom M))
-    (fun _ _ h ↦ MulChar.ext fun u ↦ DFunLike.congr_fun h u)
+    (fun _ _ h ↦ MulChar.ext fun u ↦ by
+      simpa only [MulChar.coe_comp_coeHom_apply] using DFunLike.congr_fun h u)
 
-end MulChar
+end TauCeti

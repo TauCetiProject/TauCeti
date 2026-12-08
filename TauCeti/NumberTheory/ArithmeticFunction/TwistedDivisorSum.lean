@@ -55,9 +55,9 @@ independence then follows from Artin's independence of characters
 
 At exponent zero the value at `p q` is `(psi x + phi x) (psi y + phi y)`, a sum of four
 characters of `(ZMod N)ˣ × (ZMod N)ˣ`. Dedekind's linear independence of characters
-(`MulChar.linearIndependent_apply_units`), applied in each variable, extracts the coefficient of
-`χ ⊗ χ'`; for `χ ≠ χ'` it is the coefficient of the unordered pair `{χ, χ'}`, and the pairs `{χ, χ}`
-follow.
+(`TauCeti.linearIndependent_mulChar_apply_units`), applied in each variable, extracts the
+coefficient of `χ ⊗ χ'`; for `χ ≠ χ'` it is the coefficient of the unordered pair `{χ, χ'}`, and
+the pairs `{χ, χ}` follow.
 
 The convention follows Diamond--Shurman, *A First Course in Modular Forms*, Chapter 4
 (especially Sections 4.5--4.8).
@@ -251,9 +251,10 @@ private theorem sum_mul_mul_eq_zero_of_affine {g a b c d : ι → R} {P₁ P₂ 
   simpa [sub_ne_zero.mpr hP] using hB
 
 omit [IsDomain R] in
-/-- Extracting the `χ ⊗ χ'`-coefficient of a vanishing combination of symmetrised character
-products `(psi i x + phi i x) * (psi i y + phi i y)` by Dedekind's linear independence of
-characters (`MulChar.linearIndependent_apply_units`). -/
+/-- If the weighted sum of symmetrised character products
+`∑ i ∈ s, g i * ((psi i x + phi i x) * (psi i y + phi i y))` vanishes on every pair of units
+`x, y : Mˣ`, then for every pair of characters `χ, χ' : MulChar M R` the multiplicity-weighted
+coefficient sum indexed by `(χ, χ')` is zero. -/
 private theorem sum_mul_eq_zero_of_forall_units {M : Type*} [CommMonoid M] [NoZeroDivisors R]
     [DecidableEq (MulChar M R)] {psi phi : ι → MulChar M R} {g : ι → R}
     (hunits : ∀ x y : Mˣ,
@@ -261,30 +262,20 @@ private theorem sum_mul_eq_zero_of_forall_units {M : Type*} [CommMonoid M] [NoZe
     (χ χ' : MulChar M R) :
     ∑ i ∈ s, g i * (((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0) *
       ((if psi i = χ' then 1 else 0) + if phi i = χ' then 1 else 0)) = 0 := by
-  have hli := MulChar.linearIndependent_apply_units M R
+  have hli := TauCeti.linearIndependent_mulChar_apply_units M R
   have hextract (f : ι → R) (hf : ∀ x : Mˣ, ∑ i ∈ s, f i * (psi i x + phi i x) = 0)
       (ρ : MulChar M R) :
       ∑ i ∈ s, f i * ((if psi i = ρ then 1 else 0) + if phi i = ρ then 1 else 0) = 0 := by
-    let t : Finset (MulChar M R) := insert ρ (s.image psi ∪ s.image phi)
-    refine linearIndependent_iff'.mp hli t
-      (fun τ ↦ ∑ i ∈ s, f i * ((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0)) ?_
-      ρ (Finset.mem_insert_self _ _)
-    ext x
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
-    calc ∑ τ ∈ t, (∑ i ∈ s, f i * ((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0)) *
-            τ x
-        = ∑ i ∈ s, ∑ τ ∈ t, f i * (((if psi i = τ then 1 else 0) + if phi i = τ then 1 else 0) *
-            τ x) := by
-          simp_rw [Finset.sum_mul, mul_assoc]
-          exact Finset.sum_comm
-      _ = ∑ i ∈ s, f i * (psi i x + phi i x) := by
-          refine Finset.sum_congr rfl fun i hi ↦ ?_
-          have hpsi : psi i ∈ t :=
-            Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hi))
-          have hphi : phi i ∈ t :=
-            Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hi))
-          simp [add_mul, mul_add, Finset.sum_add_distrib, hpsi, hphi]
-      _ = 0 := hf x
+    let v : MulChar M R →₀ R :=
+      ∑ i ∈ s, (Finsupp.single (psi i) (f i) + Finsupp.single (phi i) (f i))
+    have hv : v = 0 := hli.finsuppLinearCombination_injective <| by
+      ext x
+      simp only [v, map_sum, map_add, Finsupp.linearCombination_single, map_zero,
+        Finset.sum_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, ← mul_add]
+      exact hf x
+    have hρ := congrArg (fun u : MulChar M R →₀ R ↦ u ρ) hv
+    simpa only [v, Finset.sum_apply', Finsupp.add_apply, Finsupp.single_apply, Finsupp.zero_apply,
+      mul_add, mul_ite, mul_one, mul_zero] using hρ
   have hfirst (y : Mˣ) :
       ∑ i ∈ s, (g i * ((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0)) *
         (psi i y + phi i y) = 0 := by

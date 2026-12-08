@@ -121,8 +121,7 @@ theorem finrank_cuspForm_Gamma0_eq_sum_card_divisors_mul {N : ℕ} [NeZero N] (k
     finrank_cuspFormCharSpace_eq_sum_dite_card_divisors_mul k (1 : (ZMod N)ˣ →* ℂˣ)]
   refine Finset.sum_congr rfl fun M _ ↦ ?_
   have hdvd : DirichletCharacter.conductor (MulChar.ofUnitHom (1 : (ZMod N)ˣ →* ℂˣ)) ∣ M.val := by
-    rw [MulChar.ofUnitHom_eq, MulChar.equivToUnitHom_symm_one, DirichletCharacter.conductor_one]
-    exact one_dvd _
+    simp [DirichletCharacter.conductor_one]
   rw [dite_eq_left hdvd, DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom]
 
 /-! ### Möbius-inverted newspace dimension formulas -/
@@ -262,8 +261,7 @@ theorem natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_eq_sum_divisors {
   refine Finset.sum_congr rfl fun M hM ↦ ?_
   have : NeZero M := ⟨(Nat.pos_of_mem_divisors hM).ne'⟩
   have hdvd : DirichletCharacter.conductor (MulChar.ofUnitHom (1 : (ZMod N)ˣ →* ℂˣ)) ∣ M := by
-    rw [MulChar.ofUnitHom_eq, MulChar.equivToUnitHom_symm_one, DirichletCharacter.conductor_one]
-    exact one_dvd M
+    simp [DirichletCharacter.conductor_one]
   rw [dite_eq_left hdvd, DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom,
     (cuspFormCharSpaceOneEquiv M k).finrank_eq]
 

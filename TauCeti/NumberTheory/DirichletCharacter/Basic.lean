@@ -52,7 +52,7 @@ case the descent uses is `d = L N / p` with `p ∣ N` coprime to `L`, where the 
   a unit homomorphism modulo `M ∣ N` pulling back to `χ` modulo `N`, when the conductor of
   `MulChar.ofUnitHom χ` divides `M` (which follows automatically from the pullback when `N ≠ 0`),
   is uniquely the raise of the primitive character of `χ` to level `M`, together with the
-  level-zero conductor helper `DirichletCharacter.eq_zero_of_conductor_dvd` and the
+  level-zero conductor helper `DirichletCharacter.eq_zero_of_conductor_dvd_of_level_eq_zero` and the
   trivial-character specialisation
   `DirichletCharacter.changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom`.
 * `DirichletCharacter.factorsThroughEquiv`: the characters at level `N` factoring through
@@ -376,11 +376,11 @@ theorem changeLevel_primitiveCharacter_toUnitHom_comp_unitsMap {R : Type*}
   rw [← changeLevel_toUnitHom, ← changeLevel_trans, changeLevel_primitiveCharacter,
     MulChar.toUnitHom_eq, MulChar.ofUnitHom_eq, Equiv.apply_symm_apply]
 
-/-- If a character of level `0` has conductor dividing `M`, then `M = 0`, since its conductor is
-`0`. -/
-theorem eq_zero_of_conductor_dvd {R : Type*} [CommMonoidWithZero R] {M : ℕ}
-    {χ : DirichletCharacter R 0} (h : χ.conductor ∣ M) : M = 0 :=
-  Nat.eq_zero_of_zero_dvd ((conductor_eq_zero_iff_level_eq_zero (χ := χ)).mpr rfl ▸ h)
+/-- If a Dirichlet character of level `0` has conductor dividing `M`, then `M = 0`, since its
+conductor is `0`. -/
+theorem eq_zero_of_conductor_dvd_of_level_eq_zero {R : Type*} [CommMonoidWithZero R] {N M : ℕ}
+    (χ : DirichletCharacter R N) (hN : N = 0) (h : χ.conductor ∣ M) : M = 0 :=
+  Nat.eq_zero_of_zero_dvd ((conductor_eq_zero_iff_level_eq_zero (χ := χ)).mpr hN ▸ h)
 
 /-- At an intermediate divisor `M ∣ N` divisible by the conductor of `MulChar.ofUnitHom χ`, a unit
 homomorphism `ψ` modulo `M` that pulls back to `χ` modulo `N` equals the raise of the primitive
@@ -392,7 +392,7 @@ theorem eq_changeLevel_primitiveCharacter_toUnitHom_of_comp_unitsMap_eq {R : Typ
     ψ = (changeLevel hc (primitiveCharacter (MulChar.ofUnitHom χ))).toUnitHom := by
   have hsurj : Function.Surjective (ZMod.unitsMap hMN) := by
     obtain rfl | _ := eq_zero_or_neZero N
-    · obtain rfl := eq_zero_of_conductor_dvd hc
+    · obtain rfl := eq_zero_of_conductor_dvd_of_level_eq_zero (MulChar.ofUnitHom χ) rfl hc
       simpa only [ZMod.unitsMap_self, MonoidHom.coe_id] using Function.surjective_id
     · exact ZMod.unitsMap_surjective hMN
   exact (MonoidHom.cancel_right hsurj).mp <| by
@@ -424,7 +424,7 @@ theorem changeLevel_primitiveCharacter_ofUnitHom_one_toUnitHom {R : Type*}
   rw [MulChar.ofUnitHom_eq, MulChar.equivToUnitHom_symm_one]
   intro hdvd
   obtain rfl | _ := eq_zero_or_neZero N
-  · obtain rfl := eq_zero_of_conductor_dvd hdvd
+  · obtain rfl := (1 : DirichletCharacter R 0).eq_zero_of_conductor_dvd_of_level_eq_zero rfl hdvd
     rw [changeLevel_primitiveCharacter, MulChar.toUnitHom_one]
   · rw [primitiveCharacter_one, changeLevel_one, MulChar.toUnitHom_one]
 
