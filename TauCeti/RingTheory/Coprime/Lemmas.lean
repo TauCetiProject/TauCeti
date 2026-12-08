@@ -26,6 +26,9 @@ Multiplying a coprime pair by a common factor `y` preserves this: a common divis
 This is how a gcd decomposition `(g * e, g * s)` with `e` and `s` coprime determines `g` up to
 units.
 
+Coprimality passes to a positive `q` whose prime factors all divide `N`: since `q ∣ N ^ q`, an
+element coprime to `N` is coprime to `q`.
+
 Powers of distinct rational primes are pairwise coprime in any commutative ring, so divisibilities
 `p ^ e p ∣ z` at finitely many distinct primes combine to `∏ p ∈ P, p ^ e p ∣ z`. Mathlib's
 `Finset.prod_primes_dvd` gives only the squarefree product `∏ p ∈ P, p`. In particular a positive
@@ -35,6 +38,8 @@ integer `n` divides `z` in any commutative ring as soon as each prime power `p ^
 
 * `IsCoprime.dvd_of_dvd_mul_right_of_dvd_mul_right`: if `x` divides `y * a` and `y * b` with `a`
   and `b` coprime, then `x` divides `y`.
+* `IsCoprime.of_primeFactors_subset`: if every prime factor of `q > 0` divides `N`, an element
+  coprime to `N` is coprime to `q`.
 * `IsCoprime.mul_mul_add_sq_add_mul_add_sq`: if `a` and `b` are coprime, so are `a b (a + b)` and
   `a² + a b + b²`.
 * `Finset.prod_primes_pow_dvd`: prime powers dividing `z` combine to their product.
@@ -52,6 +57,20 @@ theorem IsCoprime.dvd_of_dvd_mul_right_of_dvd_mul_right {R : Type*} [CommSemirin
   calc x ∣ u * (y * a) + v * (y * b) := dvd_add (ha.mul_left u) (hb.mul_left v)
     _ = y * (u * a + v * b) := by ring
     _ = y := by rw [huv, mul_one]
+
+/-- **Coprimality passes to a number whose prime factors divide `N`**: if every prime factor of
+`q > 0` divides `N`, an element coprime to `N` is coprime to `q`, since `q ∣ N ^ q`. -/
+theorem IsCoprime.of_primeFactors_subset {R : Type*} [CommSemiring R] {a : R} {N q : ℕ}
+    (h : IsCoprime a (N : R)) (hq : 0 < q) (hqN : q.primeFactors ⊆ N.primeFactors) :
+    IsCoprime a (q : R) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · obtain rfl : q = 1 := (Nat.primeFactors_eq_empty.mp
+      (Finset.subset_empty.mp (by simpa using hqN))).resolve_left hq.ne'
+    simpa using isCoprime_one_right (x := a)
+  · have hdvd : ((q : ℕ) : R) ∣ ((N ^ q : ℕ) : R) :=
+      Nat.cast_dvd_cast ((Nat.dvd_pow_self_iff hq.ne' hN).mpr hqN)
+    rw [Nat.cast_pow] at hdvd
+    exact h.pow_right.of_isCoprime_of_dvd_right hdvd
 
 variable {R : Type*} [CommRing R] {a b : R}
 
