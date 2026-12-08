@@ -127,7 +127,7 @@ theorem commutatorPrefix_succ
 theorem commutatorPrefix_of_le
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ) {j : ℕ}
     (hj : g ≤ j) :
-    commutatorPrefix x j = commutatorProduct r g x := by
+    commutatorPrefix x j = commutatorProduct g x := by
   rw [commutatorPrefix, List.take_of_length_le (by simpa using hj), commutatorProduct_apply]
 
 /-! ### The linearization -/

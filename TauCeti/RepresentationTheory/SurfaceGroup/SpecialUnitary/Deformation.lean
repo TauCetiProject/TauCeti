@@ -190,8 +190,8 @@ theorem coe_commutatorProductLinearizationSpecialUnitary_commutatorProductCoboun
     (Y : specialUnitaryLieAlgebra (Fin r)) :
     (commutatorProductLinearizationSpecialUnitary x (commutatorProductCoboundary x Y) :
         Matrix (Fin r) (Fin r) ℂ) =
-      Y - (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) * Y *
-        star (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) := by
+      Y - (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) * Y *
+        star (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) := by
   rw [coe_commutatorProductLinearizationSpecialUnitary_apply, commutatorProductLinearization_apply]
   simp only [coe_fst_commutatorProductCoboundary_apply, coe_snd_commutatorProductCoboundary_apply]
   -- The `j`-th summand is `f j - f (j + 1)` for the conjugates `f n = pₙ Y pₙ⁻¹` by the prefix
@@ -215,11 +215,11 @@ theorem commutatorProductLinearizationSpecialUnitary_commutatorProductCoboundary
     {Y : specialUnitaryLieAlgebra (Fin r)} :
     commutatorProductLinearizationSpecialUnitary x (commutatorProductCoboundary x Y) = 0 ↔
       Commute (Y : Matrix (Fin r) (Fin r) ℂ)
-        (commutatorProduct r g x : Matrix (Fin r) (Fin r) ℂ) := by
+        (↑(commutatorProduct g x) : Matrix (Fin r) (Fin r) ℂ) := by
   rw [← Subtype.coe_inj,
     coe_commutatorProductLinearizationSpecialUnitary_commutatorProductCoboundary,
     ZeroMemClass.coe_zero, sub_eq_zero, eq_comm, ← commute_unitary_iff_star_right_conjugate
-      (specialUnitaryGroup_le_unitaryGroup (commutatorProduct r g x).property)]
+      (specialUnitaryGroup_le_unitaryGroup (commutatorProduct g x).property)]
   exact Commute.symm_iff
 
 /-- **The deformation complex is a complex on a twisted relation set**: if the commutator product

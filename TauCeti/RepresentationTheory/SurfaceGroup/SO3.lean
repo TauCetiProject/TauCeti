@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.GroupExtension.Commutator
+import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Center
 import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary.GenusOne
 
@@ -24,7 +25,7 @@ exactly when the holonomy lifts to `SU(2)`, that is, when the flat `SO(3)`-bundl
 sets `TauCeti.relationSet 2 1 g` and `TauCeti.relationSet 2 (-1) g`:
 
 * a tuple of `SO(3)` satisfies the surface relation exactly when it lies in one of the two classes
-  (`TauCeti.commutatorProductSO3_eq_one_iff`), and the classes are disjoint
+  (`TauCeti.commutatorProduct_eq_one_iff_mem_relationSetSO3`), and the classes are disjoint
   (`TauCeti.disjoint_relationSetSO3_one_neg_one`, an instance of `TauCeti.disjoint_relationSetSO3`
   for any two distinct classes);
 * membership can be tested on any lift (`TauCeti.toSO3Tuple_mem_relationSetSO3_iff`), two lifts
@@ -70,7 +71,6 @@ supported on the first pair, and the stabilizer of the image in `SO(3)` is isomo
 ## Main definitions
 
 * `TauCeti.toSO3Tuple`: the entrywise double cover `(SU(2) × SU(2))^g →* (SO(3) × SO(3))^g`.
-* `TauCeti.commutatorProductSO3`: the ordered commutator product of a tuple of `SO(3)`.
 * `TauCeti.relationSetSO3`: the image of `relationSet 2 ζ g` in `(SO(3) × SO(3))^g`.
 * `TauCeti.stabilizerCenterTwist`: the central twist by which lifts of stabilizer elements
   conjugate a tuple of `SU(2)`.
@@ -138,34 +138,12 @@ theorem toSO3Tuple_conjAct_smul (u : SU2) (x : Fin g → SU2 × SU2) :
 
 /-! ### The commutator product in `SO(3)` and the two classes -/
 
-/-- The ordered commutator product `(a₁, b₁, …, a_g, b_g) ↦ ⁅a₁, b₁⁆ ⋯ ⁅a_g, b_g⁆` in `SO(3)`.
-A tuple with product `1` is the holonomy of a flat `SO(3)`-connection on a closed oriented surface
-of genus `g`. -/
-def commutatorProductSO3 (g : ℕ) (y : Fin g → SO3 × SO3) : SO3 :=
-  (List.ofFn fun j ↦ ⁅(y j).1, (y j).2⁆).prod
-
-theorem commutatorProductSO3_def (y : Fin g → SO3 × SO3) :
-    commutatorProductSO3 g y = (List.ofFn fun j ↦ ⁅(y j).1, (y j).2⁆).prod :=
-  (rfl)
-
 /-- The double cover carries the commutator product of a tuple of `SU(2)` to the commutator
 product of its image. -/
 @[simp]
-theorem commutatorProductSO3_toSO3Tuple (x : Fin g → SU2 × SU2) :
-    commutatorProductSO3 g (toSO3Tuple g x) = SU2.toSO3 (commutatorProduct 2 g x) := by
-  rw [commutatorProductSO3_def, commutatorProduct_apply, map_list_prod, List.map_ofFn]
-  simp [Function.comp_def, map_commutatorElement]
-
-/-- Simultaneous conjugation in `SO(3)` commutes with the ordered commutator product. -/
-@[simp]
-theorem commutatorProductSO3_conjAct_smul (R : ConjAct SO3) (y : Fin g → SO3 × SO3) :
-    commutatorProductSO3 g (R • y) = R • commutatorProductSO3 g y := by
-  obtain ⟨x, rfl⟩ := toSO3Tuple_surjective g y
-  obtain ⟨u, hu⟩ := SU2.toSO3_surjective (ConjAct.ofConjAct R)
-  obtain rfl : ConjAct.toConjAct (SU2.toSO3 u) = R := by rw [hu, ConjAct.toConjAct_ofConjAct]
-  rw [← toSO3Tuple_conjAct_smul, commutatorProductSO3_toSO3Tuple, commutatorProductSO3_toSO3Tuple,
-    commutatorProduct_conjAct_smul]
-  simp [ConjAct.smul_def]
+theorem commutatorProduct_toSO3Tuple (x : Fin g → SU2 × SU2) :
+    commutatorProduct g (toSO3Tuple g x) = SU2.toSO3 (commutatorProduct g x) := by
+  rw [map_commutatorProduct, ← funext (toSO3Tuple_apply x)]
 
 /-- **The `SO(3)` relation set of class `ζ`.** The images under the double cover of the tuples of
 the twisted relation set `relationSet 2 ζ g`. For `ζ = 1` these are the holonomies of the flat
@@ -202,8 +180,8 @@ theorem mem_relationSetSO3_iff_forall {ζ : ℂ} {y : Fin g → SO3 × SO3} :
 relation `⁅a₁, b₁⁆ ⋯ ⁅a_g, b_g⁆ = 1` exactly when it lies in the class `w₂ = 0` or in the class
 `w₂ ≠ 0`: the commutator product of any lift to `SU(2)` lies in the kernel `{1, -1}` of the double
 cover. -/
-theorem commutatorProductSO3_eq_one_iff {y : Fin g → SO3 × SO3} :
-    commutatorProductSO3 g y = 1 ↔ y ∈ relationSetSO3 1 g ∨ y ∈ relationSetSO3 (-1) g := by
+theorem commutatorProduct_eq_one_iff_mem_relationSetSO3 {y : Fin g → SO3 × SO3} :
+    commutatorProduct g y = 1 ↔ y ∈ relationSetSO3 1 g ∨ y ∈ relationSetSO3 (-1) g := by
   obtain ⟨x, rfl⟩ := toSO3Tuple_surjective g y
   simp [SU2.toSO3_eq_one_iff]
 
@@ -236,56 +214,53 @@ section Stabilizer
 
 variable (x : Fin g → SU2 × SU2)
 
-/-- A lift of an element of the stabilizer of `toSO3Tuple g x` has central commutators with all
-entries of `x`. -/
-private theorem commutatorElement_mem_center {R : ConjAct SO3}
-    (hR : R ∈ MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) {u : SU2}
-    (hu : SU2.toSO3 u = ConjAct.ofConjAct R) (j : Fin g) :
-    ⁅u, (x j).1⁆ ∈ Subgroup.center SU2 ∧ ⁅u, (x j).2⁆ ∈ Subgroup.center SU2 := by
+/-- The double cover `SU(2) → SO(3)` as a central extension of `SO(3)` by `Z(SU(2))`. -/
+private noncomputable def doubleCover : GroupExtension (Subgroup.center SU2) SU2 SO3 :=
+  GroupExtension.ofMulEquivKer SU2.toSO3_surjective (MulEquiv.subgroupCongr SU2.ker_toSO3.symm)
+
+private theorem doubleCover_inl_apply (c : Subgroup.center SU2) : doubleCover.inl c = c := by
+  simp [doubleCover]
+
+private theorem doubleCover_rightHom_apply (a : SU2) : doubleCover.rightHom a = SU2.toSO3 a := by
+  simp [doubleCover]
+
+private theorem range_doubleCover_inl_le_center :
+    doubleCover.inl.range ≤ Subgroup.center SU2 := by
+  rintro _ ⟨c, rfl⟩
+  rw [doubleCover_inl_apply]
+  exact c.property
+
+/-- An element of the stabilizer of `toSO3Tuple g x` commutes with the images of all entries of
+`x`. -/
+private theorem commute_of_mem_stabilizer {R : ConjAct SO3}
+    (hR : R ∈ MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) (j : Fin g) :
+    Commute (ConjAct.ofConjAct R) (SU2.toSO3 (x j).1) ∧
+      Commute (ConjAct.ofConjAct R) (SU2.toSO3 (x j).2) := by
   have h := congrFun (MulAction.mem_stabilizer_iff.mp hR) j
   simp only [toSO3Tuple_apply, Pi.smul_apply, Prod.smul_mk, Prod.mk.injEq,
     ConjAct.smul_def] at h
-  rw [SU2.commutatorElement_mem_center_iff, SU2.commutatorElement_mem_center_iff, hu]
   exact ⟨mul_inv_eq_iff_eq_mul.mp h.1, mul_inv_eq_iff_eq_mul.mp h.2⟩
-
-/-- The chosen lift to `SU(2)` of an element of `ConjAct SO(3)`. -/
-private noncomputable def liftSU2 (R : ConjAct SO3) : SU2 :=
-  Function.surjInv SU2.toSO3_surjective (ConjAct.ofConjAct R)
-
-private theorem toSO3_liftSU2 (R : ConjAct SO3) : SU2.toSO3 (liftSU2 R) = ConjAct.ofConjAct R :=
-  Function.surjInv_eq SU2.toSO3_surjective _
 
 /-- **The central twist of a stabilizer element.** Let `R ∈ SO(3)` fix the image of a tuple
 `x = (A₁, B₁, …, A_g, B_g)` of `SU(2)` under simultaneous conjugation, and let `u ∈ SU(2)` lift
 `R`. Then `u` conjugates every entry `A` of `x` to `⁅u, A⁆ A`, and the commutators `⁅u, A⁆` are
 central and independent of the lift
-(`TauCeti.coe_fst_stabilizerCenterTwist_apply`, `TauCeti.coe_snd_stabilizerCenterTwist_apply`).
-This is the homomorphism `R ↦ (⁅u, A_j⁆, ⁅u, B_j⁆)_j` to the central-twist group, by which a lift
-of `R` acts on `x` (`TauCeti.conjAct_smul_eq_stabilizerCenterTwist`). -/
+(`TauCeti.coe_fst_stabilizerCenterTwist_apply`, `TauCeti.coe_snd_stabilizerCenterTwist_apply`):
+they are the lift commutators (`GroupExtension.liftCommutator`) of the central extension
+`SU(2) → SO(3)`. This is the homomorphism `R ↦ (⁅u, A_j⁆, ⁅u, B_j⁆)_j` to the central-twist group,
+by which a lift of `R` acts on `x` (`TauCeti.conjAct_smul_eq_stabilizerCenterTwist`). -/
 noncomputable def stabilizerCenterTwist :
     MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x) →*
       (Fin g → Subgroup.center SU2 × Subgroup.center SU2) where
   toFun R j :=
-    (⟨_, (commutatorElement_mem_center x R.property (toSO3_liftSU2 R) j).1⟩,
-      ⟨_, (commutatorElement_mem_center x R.property (toSO3_liftSU2 R) j).2⟩)
-  map_one' := by
-    have h := toSO3_liftSU2 1
-    rw [ConjAct.ofConjAct_one, ← map_one SU2.toSO3] at h
-    funext j
-    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;>
-      simp [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le h rfl]
-  map_mul' R S := by
-    have h : SU2.toSO3 (liftSU2 R * liftSU2 S) = SU2.toSO3 (liftSU2 (R * S : ConjAct SO3)) := by
-      rw [map_mul, toSO3_liftSU2, toSO3_liftSU2, toSO3_liftSU2, ConjAct.ofConjAct_mul]
-    have hmul {a : SU2} (ha : ⁅liftSU2 S, a⁆ ∈ Subgroup.center SU2) :
-        ⁅liftSU2 (R * S : ConjAct SO3), a⁆ = ⁅liftSU2 R, a⁆ * ⁅liftSU2 S, a⁆ := by
-      rw [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le h.symm rfl,
-        commutatorElement_mul_left_of_commute (Subgroup.mem_center_iff.mp ha _)]
-      exact (Subgroup.mem_center_iff.mp ha _).symm
-    funext j
-    refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-    · exact hmul (commutatorElement_mem_center x S.property (toSO3_liftSU2 S) j).1
-    · exact hmul (commutatorElement_mem_center x S.property (toSO3_liftSU2 S) j).2
+    (doubleCover.liftCommutator (commute_of_mem_stabilizer x R.property j).1,
+      doubleCover.liftCommutator (commute_of_mem_stabilizer x R.property j).2)
+  map_one' := funext fun _ ↦
+    Prod.ext (doubleCover.liftCommutator_one_left range_doubleCover_inl_le_center _)
+      (doubleCover.liftCommutator_one_left range_doubleCover_inl_le_center _)
+  map_mul' _ _ := funext fun _ ↦
+    Prod.ext (doubleCover.liftCommutator_mul_left range_doubleCover_inl_le_center _ _)
+      (doubleCover.liftCommutator_mul_left range_doubleCover_inl_le_center _ _)
 
 variable {x}
 
@@ -295,8 +270,11 @@ in `SO(3)` of a tuple `x` of `SU(2)` under simultaneous conjugation exactly when
 theorem toConjAct_toSO3_mem_stabilizer_toSO3Tuple_iff {u : SU2} :
     ConjAct.toConjAct (SU2.toSO3 u) ∈ MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x) ↔
       ∀ j, ⁅u, (x j).1⁆ ∈ Subgroup.center SU2 ∧ ⁅u, (x j).2⁆ ∈ Subgroup.center SU2 := by
-  refine ⟨fun hR ↦ commutatorElement_mem_center x hR (ConjAct.ofConjAct_toConjAct _).symm,
-    fun h ↦ ?_⟩
+  refine ⟨fun hR j ↦ ?_, fun h ↦ ?_⟩
+  · have hc := commute_of_mem_stabilizer x hR j
+    rw [ConjAct.ofConjAct_toConjAct] at hc
+    exact ⟨SU2.commutatorElement_mem_center_iff.mpr hc.1,
+      SU2.commutatorElement_mem_center_iff.mpr hc.2⟩
   have hfix {a : SU2} (ha : ⁅u, a⁆ ∈ Subgroup.center SU2) :
       SU2.toSO3 (u * a * u⁻¹) = SU2.toSO3 a := by
     rw [map_mul, map_mul, map_inv, (SU2.commutatorElement_mem_center_iff.mp ha).eq,
@@ -311,9 +289,9 @@ theorem coe_fst_stabilizerCenterTwist_apply
     (R : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) {u : SU2}
     (hu : SU2.toSO3 u = ConjAct.ofConjAct (R : ConjAct SO3)) (j : Fin g) :
     ((stabilizerCenterTwist x R j).1 : SU2) = ⁅u, (x j).1⁆ := by
-  rw [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le
-    (hu.trans (toSO3_liftSU2 _).symm) rfl]
-  rfl
+  rw [← doubleCover_inl_apply]
+  exact doubleCover.inl_liftCommutator range_doubleCover_inl_le_center _
+    ((doubleCover_rightHom_apply u).trans hu) (doubleCover_rightHom_apply _)
 
 /-- The second coordinates of the central twist of `R` are the commutators of any lift of `R`
 with the entries `B_j`. -/
@@ -321,9 +299,9 @@ theorem coe_snd_stabilizerCenterTwist_apply
     (R : MulAction.stabilizer (ConjAct SO3) (toSO3Tuple g x)) {u : SU2}
     (hu : SU2.toSO3 u = ConjAct.ofConjAct (R : ConjAct SO3)) (j : Fin g) :
     ((stabilizerCenterTwist x R j).2 : SU2) = ⁅u, (x j).2⁆ := by
-  rw [MonoidHom.commutatorElement_eq_of_ker_le_center SU2.ker_toSO3.le
-    (hu.trans (toSO3_liftSU2 _).symm) rfl]
-  rfl
+  rw [← doubleCover_inl_apply]
+  exact doubleCover.inl_liftCommutator range_doubleCover_inl_le_center _
+    ((doubleCover_rightHom_apply u).trans hu) (doubleCover_rightHom_apply _)
 
 /-- A lift `u` of an element `R` of the stabilizer of `toSO3Tuple g x` conjugates `x` to its
 central twist by `stabilizerCenterTwist x R`. -/

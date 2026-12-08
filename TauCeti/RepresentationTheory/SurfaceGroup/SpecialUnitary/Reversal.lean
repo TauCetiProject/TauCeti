@@ -100,7 +100,7 @@ end General
 @[simp]
 theorem commutatorProduct_reverseSwap {r g : ℕ}
     (x : Fin g → Matrix.specialUnitaryGroup (Fin r) ℂ × Matrix.specialUnitaryGroup (Fin r) ℂ) :
-    commutatorProduct r g (reverseSwap x) = (commutatorProduct r g x)⁻¹ := by
+    commutatorProduct g (reverseSwap x) = (commutatorProduct g x)⁻¹ := by
   simp only [commutatorProduct_apply]
   exact prod_ofFn_commutatorElement_reverseSwap x
 
