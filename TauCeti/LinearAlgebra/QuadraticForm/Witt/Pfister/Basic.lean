@@ -72,53 +72,6 @@ def pfisterForm : {n : ℕ} → (Fin n → Kˣ) → Fin (2 ^ n) → Kˣ
 theorem pfisterForm_zero (a : Fin 0 → Kˣ) : pfisterForm a = fun _ => 1 := by
   rfl
 
-/-- `⟨⟨a⟩⟩ = ⟨1, -a⟩`. -/
-@[simp]
-theorem pfisterForm_one (a : Kˣ) : pfisterForm ![a] = ![1, -a] := by
-  funext i
-  let ij := finProdFinEquiv.symm (Fin.cast (pow_succ 2 0) i)
-  -- The recursive definition of `pfisterForm` has no interface lemma for its successor branch;
-  -- this exposes that branch after naming the product index `ij`.
-  change 1 * ![1, -a] ij.2 = ![1, -a] i
-  have hij : ij.2 = i := by
-    apply Fin.ext
-    simp [ij]
-    omega
-  rw [hij]
-  simp
-
-/-- `⟨⟨a, b⟩⟩ = ⟨1, -a, -b, ab⟩`. -/
-@[simp]
-theorem pfisterForm_two (a b : Kˣ) : pfisterForm ![a, b] = ![1, -a, -b, a * b] := by
-  funext i
-  let ij := finProdFinEquiv.symm (Fin.cast (pow_succ 2 1) i)
-  -- The recursive definition of `pfisterForm` has no interface lemma for its successor branch;
-  -- this exposes that branch after naming the product index `ij`.
-  change pfisterForm (Fin.tail ![a, b]) ij.1 * ![1, -a] ij.2 =
-    ![1, -a, -b, a * b] i
-  have htail : Fin.tail ![a, b] = ![b] := by
-    funext j
-    fin_cases j
-    rfl
-  rw [htail, pfisterForm_one]
-  fin_cases i
-  · have hij : ij = ((0 : Fin 2), (0 : Fin 2)) := by
-      apply Prod.ext <;> apply Fin.ext <;> simp [ij]
-    rw [hij]
-    simp
-  · have hij : ij = ((0 : Fin 2), (1 : Fin 2)) := by
-      apply Prod.ext <;> apply Fin.ext <;> simp [ij]
-    rw [hij]
-    simp
-  · have hij : ij = ((1 : Fin 2), (0 : Fin 2)) := by
-      apply Prod.ext <;> apply Fin.ext <;> simp [ij]
-    rw [hij]
-    simp
-  · have hij : ij = ((1 : Fin 2), (1 : Fin 2)) := by
-      apply Prod.ext <;> apply Fin.ext <;> simp [ij]
-    rw [hij]
-    simp [mul_comm]
-
 /-- Splitting off the first slot: the weight at the index `2 k + j` of the pair `(k, j)` is the
 weight of the remaining slots at `k` times the weight `![1, -(a 0)] j` of the first slot. -/
 theorem pfisterForm_finProdFinTwoEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : Fin (2 ^ n))
@@ -127,6 +80,26 @@ theorem pfisterForm_finProdFinTwoEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : 
   have h : Fin.cast (pow_succ 2 n) (finProdFinTwoEquiv n (k, j)) = finProdFinEquiv (k, j) :=
     Fin.ext (by simp [finProdFinEquiv_apply_val])
   simp [pfisterForm, h]
+
+/-- `⟨⟨a⟩⟩ = ⟨1, -a⟩`. -/
+@[simp]
+theorem pfisterForm_one (a : Kˣ) : pfisterForm ![a] = ![1, -a] := by
+  funext i
+  obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv 0).surjective i
+  have hkj : finProdFinTwoEquiv 0 (k, j) = ⟨j + 2 * k, by omega⟩ :=
+    Fin.ext (finProdFinTwoEquiv_apply_val 0 (k, j))
+  rw [pfisterForm_finProdFinTwoEquiv, hkj]
+  fin_cases k; fin_cases j <;> simp
+
+/-- `⟨⟨a, b⟩⟩ = ⟨1, -a, -b, ab⟩`. -/
+@[simp]
+theorem pfisterForm_two (a b : Kˣ) : pfisterForm ![a, b] = ![1, -a, -b, a * b] := by
+  funext i
+  obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinTwoEquiv 1).surjective i
+  have hkj : finProdFinTwoEquiv 1 (k, j) = ⟨j + 2 * k, by omega⟩ :=
+    Fin.ext (finProdFinTwoEquiv_apply_val 1 (k, j))
+  rw [pfisterForm_finProdFinTwoEquiv, hkj]
+  fin_cases k <;> fin_cases j <;> simp [mul_comm]
 
 /-- The first diagonal weight of a Pfister form, indexed by the empty set of slots, is `1`. -/
 @[simp]
