@@ -82,17 +82,6 @@ namespace TauCeti
 variable {K : Type*} [DivisionSemiring K] [LinearOrder K] [IsStrictOrderedRing K] [FloorSemiring K]
   {τ s t B : K}
 
-/-- For `1 ≤ y`, twice the natural floor of `y` bounds `y` from above. -/
-theorem le_two_mul_natFloor {K : Type*} [Semiring K] [LinearOrder K]
-    [IsStrictOrderedRing K] [FloorSemiring K] {y : K} (hy : 1 ≤ y) :
-    y ≤ 2 * (⌊y⌋₊ : K) := by
-  have hf : (1 : K) ≤ (⌊y⌋₊ : K) := by
-    exact_mod_cast (Nat.one_le_floor_iff y).mpr hy
-  calc
-    y ≤ (⌊y⌋₊ : K) + 1 := (Nat.lt_floor_add_one y).le
-    _ ≤ (⌊y⌋₊ : K) + ⌊y⌋₊ := add_le_add_right hf _
-    _ = _ := (two_mul _).symm
-
 /-- The natural floor of a half-integer: `⌊N + 1/2⌋₊ = N`. -/
 @[simp]
 theorem natFloor_natCast_add_inv_two (N : ℕ) : ⌊(N : K) + 2⁻¹⌋₊ = N := by

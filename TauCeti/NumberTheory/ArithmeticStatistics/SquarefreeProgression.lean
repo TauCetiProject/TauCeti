@@ -10,12 +10,10 @@ public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.Set.Card
-import Mathlib.Analysis.PSeries
-import TauCeti.Algebra.Order.Floor.Semifield
-import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Int.CardIntervalMod
+import TauCeti.Data.Nat.Periodic.Card
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
-import TauCeti.NumberTheory.EulerProduct.Moebius
+import TauCeti.NumberTheory.LSeries.Moebius
 
 /-!
 # Squarefree integers in arithmetic progressions
@@ -36,18 +34,6 @@ open scoped BigOperators
 
 namespace TauCeti
 
-private theorem abs_tsum_coprimeMoebiusTerm_sub_sum_le (q T : ℕ) (hT : 0 < T) :
-    |(∑' d : ℕ, coprimeMoebiusTerm q d) -
-      ∑ d ∈ Finset.range (T + 1), coprimeMoebiusTerm q d| ≤ 1 / (T : ℝ) := by
-  have hg : Summable (fun n : ℕ ↦ 1 / (n : ℝ) ^ 2) :=
-    Real.summable_one_div_nat_pow.mpr one_lt_two
-  rw [← (summable_coprimeMoebiusTerm q).sum_add_tsum_nat_add (T + 1), add_sub_cancel_left]
-  have hgShift := (summable_nat_add_iff (T + 1)).mpr hg
-  refine (tsum_of_norm_bounded hgShift.hasSum
-    (fun k ↦ norm_coprimeMoebiusTerm_le q (k + (T + 1)))).trans ?_
-  simpa only [Nat.cast_add, Nat.cast_one, ← add_assoc] using
-    tsum_one_div_natCast_add_add_one_sq_le hT
-
 private noncomputable def residueInterval (q a : ℕ) (X : ℝ) : Finset ℕ :=
   (Finset.Ioc 0 ⌊X⌋₊).filter (fun n => n ≡ a [MOD q])
 
@@ -63,13 +49,13 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
         ((residueInterval q a X).filter (fun n => d ^ 2 ∣ n)).card -
       (X / q) * coprimeMoebiusTerm q d| ≤ 1 := by
   rcases eq_or_ne d 0 with rfl | hd
-  · simp [coprimeMoebiusTerm]
+  · simp
   by_cases hcop : d.Coprime q
   · have hY : 0 ≤ X / ((d ^ 2 : ℕ) : ℝ) := by positivity
     have hCard := Nat.card_Ioc_filter_modEq_filter_dvd (q := q) (a := a) (u := d ^ 2) (X := X)
     have he : (X / q) * coprimeMoebiusTerm q d =
         (ArithmeticFunction.moebius d : ℝ) * (X / ((d ^ 2 : ℕ) : ℝ) / q) := by
-      simp only [coprimeMoebiusTerm, ite_eq_left hcop, Nat.cast_pow]
+      simp only [coprimeMoebiusTerm_of_coprime hcop, Nat.cast_pow]
       ring
     rw [residueInterval, hCard, he, ← mul_sub]
     refine (ArithmeticFunction.abs_moebius_mul_le _ _).trans ?_
@@ -82,7 +68,7 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
         rw [Nat.coprime_iff_gcd_eq_one, hcong.gcd_eq]
         exact ha
       exact hcop (hn'.of_dvd_left ((dvd_pow_self d two_ne_zero).trans hdn))
-    simp [hEmpty, coprimeMoebiusTerm, hcop]
+    simp [hEmpty, hcop]
 
 private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Coprime q)
     {X : ℝ} (hX₀ : 0 ≤ X) :
@@ -94,10 +80,8 @@ private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Copri
   let D := Finset.range (T + 1)
   let S := residueInterval q a X
   let A : ℕ → ℝ := fun d => ((S.filter (fun n => d ^ 2 ∣ n)).card : ℝ)
-  have hS (n : ℕ) : n ∈ S ↔ 0 < n ∧ (n : ℝ) ≤ X ∧ n % q = a % q := by
-    exact mem_residueInterval hX₀
   have hDvd (n : ℕ) (hn : n ∈ S) (d : ℕ) (hd : d ^ 2 ∣ n) : d ≤ T := by
-    have hn' := (hS n).mp hn
+    have hn' := (mem_residueInterval hX₀).mp hn
     have hdn : d ^ 2 ≤ n := Nat.le_of_dvd hn'.1 hd
     have hdR : (d : ℝ) ^ 2 ≤ (n : ℝ) := by exact_mod_cast hdn
     exact (Nat.le_floor_iff (Real.sqrt_nonneg X)).mpr (Real.le_sqrt_of_sq_le (hdR.trans hn'.2.1))
@@ -132,7 +116,7 @@ private theorem div_mul_one_div_natFloor_sqrt_le_two_mul_sqrt {q : ℕ} (hq : 0 
   have hTpos : (0 : ℝ) < ⌊Real.sqrt X⌋₊ := by exact_mod_cast hT
   have hq₁ : (1 : ℝ) ≤ q := by exact_mod_cast Nat.succ_le_of_lt hq
   have hratio : Real.sqrt X / (⌊Real.sqrt X⌋₊ : ℝ) ≤ 2 :=
-    (div_le_iff₀ hTpos).mpr (le_two_mul_natFloor hsqrt)
+    (div_le_iff₀ hTpos).mpr (by linarith [Nat.div_two_lt_floor hsqrt])
   calc
     _ ≤ X * (1 / (⌊Real.sqrt X⌋₊ : ℝ)) :=
       mul_le_mul_of_nonneg_right (div_le_self hX₀ hq₁) (by positivity)
@@ -217,7 +201,7 @@ theorem abs_squarefree_residue_count_sub_le {q a : ℕ} (ha : a.Coprime q)
     positivity
   have hTail := abs_tsum_coprimeMoebiusTerm_sub_sum_le q 1 one_pos
   have hsum : ∑ d ∈ Finset.range (1 + 1), coprimeMoebiusTerm q d = 1 := by
-    simp [Finset.sum_range_succ, coprimeMoebiusTerm]
+    simp [Finset.sum_range_succ]
   rw [hsum, Nat.cast_one, div_one] at hTail
   have hSeries : |∑' d : ℕ, coprimeMoebiusTerm q d| ≤ 2 := by
     rw [abs_le] at hTail ⊢

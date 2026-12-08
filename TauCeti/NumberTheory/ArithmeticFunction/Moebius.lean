@@ -448,19 +448,9 @@ theorem sum_divisors_filter_sq_dvd_moebius [Ring R] (n : ℕ) :
     rw [hf, hm, hn, isMultiplicative_moebius.map_mul_of_coprime hmn, Int.cast_mul,
       (Int.cast_commute _ _).mul_pow]
 
-/-- The sum of `μ(d)` over divisors `d` of `n` with `d ^ 2 ∣ n` is the squarefree indicator.
-At `n = 0` the divisor finset is empty and the indicator is zero. -/
-theorem sum_divisors_filter_sq_dvd_moebius_eq_ite [AddCommGroupWithOne R] (n : ℕ) :
-    (∑ d ∈ n.divisors with d ^ 2 ∣ n, (μ d : R)) = if Squarefree n then 1 else 0 := by
-  have h : (∑ d ∈ n.divisors with d ^ 2 ∣ n, μ d) = if Squarefree n then (1 : ℤ) else 0 := by
-    simpa only [Int.cast_id, moebius_sq] using
-      sum_divisors_filter_sq_dvd_moebius (R := ℤ) n
-  simpa only [Int.cast_sum, apply_ite, Int.cast_one, Int.cast_zero] using
-    congrArg (Int.cast : ℤ → R) h
-
 /-- The squarefree indicator as a Möbius sum over a common cutoff containing all square
 divisors of the positive integer `n`. -/
-theorem sum_range_filter_sq_dvd_moebius_eq_ite [AddCommGroupWithOne R] {n L : ℕ}
+theorem sum_range_filter_sq_dvd_moebius_eq_ite [Ring R] {n L : ℕ}
     (hL : ∀ d : ℕ, d ^ 2 ∣ n → d ≤ L) :
     (∑ d ∈ Finset.range (L + 1) with d ^ 2 ∣ n, (μ d : R)) =
       if Squarefree n then 1 else 0 := by
@@ -473,7 +463,8 @@ theorem sum_range_filter_sq_dvd_moebius_eq_ite [AddCommGroupWithOne R] {n L : �
     simp only [Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
     exact ⟨fun hd ↦ ⟨⟨(dvd_pow_self d two_ne_zero).trans hd.2, hn⟩, hd.2⟩,
       fun hd ↦ ⟨Nat.lt_succ_of_le (hL d hd.2), hd.2⟩⟩
-  rw [hfilter, sum_divisors_filter_sq_dvd_moebius_eq_ite]
+  rw [hfilter, sum_divisors_filter_sq_dvd_moebius, ← Int.cast_pow, moebius_sq]
+  split_ifs <;> simp
 
 /-- **`μ² = ζ * μ_□`**: the convolution of `ζ` with the dilation of `μ` by squares is `μ²`,
 `(ζ * μ_□)(n) = ∑_{d² ∣ n} μ(d) = μ(n)²`, in any ring. -/
