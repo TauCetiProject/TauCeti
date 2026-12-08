@@ -180,7 +180,8 @@ theorem existsUnique_isDiscreteMixedSolution_iff [FiniteDimensional 𝕜 Vh] :
     -- `a(z, ·)` vanishes on `K_h`, so it agrees on `V_h` with `b(·, q)` for some `q ∈ Q_h`.
     obtain ⟨q, hq, hφ⟩ :=
       B.exists_mem_forall_apply_eq_of_forall_mem_discreteKernel Vh Qh
-        ((A z).toLinearMap ∘ₗ Vh.subtype) (fun v hv ↦ hAz v hv)
+        ((A z).toLinearMap ∘ₗ Vh.subtype) (fun v hv ↦ by
+          simpa only [LinearMap.comp_apply, coe_coe, Submodule.subtype_apply] using hAz v hv)
     refine (h0 z (-q) ⟨(mem_discreteKernel.1 hz).1, Qh.neg_mem hq, fun v hv ↦ ?_,
       fun q' hq' ↦ ?_⟩).1
     · have hφv : A z v = B v q := by simpa using hφ ⟨v, hv⟩
