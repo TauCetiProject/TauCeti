@@ -363,6 +363,16 @@ theorem eLpNorm_rpow_mul_comp_mul_left_multHaar (f : ℝ → ℝ) {c : ℝ} (hc 
     eLpNorm_comp_mul_left_multHaar (fun s ↦ s ^ a * f s) hc,
     Real.eNorm_of_nonneg (Real.rpow_nonneg hc.le _)]
 
+/-- Inverting the variable negates the exponent in a power-weighted `Lᵖ(dt / t)` norm. -/
+theorem eLpNorm_rpow_mul_comp_inv_multHaar (f : ℝ → ℝ) :
+    eLpNorm (fun t ↦ t ^ a * f t⁻¹) p multHaar =
+      eLpNorm (fun t ↦ t ^ (-a) * f t) p multHaar := by
+  have h : (fun t ↦ t ^ a * f t⁻¹) =ᵐ[multHaar]
+      (fun t ↦ t ^ (-a) * f t) ∘ Inv.inv := by
+    filter_upwards [ae_pos_multHaar] with t ht
+    simp [Real.inv_rpow ht.le, Real.rpow_neg ht.le]
+  rw [eLpNorm_congr_ae h, ← measurableEmbedding_inv.eLpNorm_map_measure, map_multHaar_inv]
+
 /-- For `p ≠ 0`, the power-weighted norm of `g` vanishes exactly when `g` vanishes almost
 everywhere for `dt / t`. -/
 theorem eLpNorm_rpow_mul_norm_eq_zero_iff_multHaar (hp : p ≠ 0) :
