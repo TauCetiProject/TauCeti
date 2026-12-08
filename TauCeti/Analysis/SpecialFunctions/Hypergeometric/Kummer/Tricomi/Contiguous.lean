@@ -166,8 +166,9 @@ private theorem kummerULog_sub_one_eq (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b �
 `L(a, b, w) - a L(a + 1, b, w) - L(a, b - 1, w) = 0`, for all `a`, `b` and `w`. -/
 theorem kummerULog_contiguous_upper_add_one_lower_sub_one (a b w : ℂ) :
     kummerULog a b w - a * kummerULog (a + 1) b w - kummerULog a (b - 1) w = 0 := by
-  refine eq_zero_of_forall_ne_intCast (f := fun b =>
-    kummerULog a b w - a * kummerULog (a + 1) b w - kummerULog a (b - 1) w) (by fun_prop) ?_ b
+  refine congrFun (eq_of_forall_ne_intCast (g := fun _ => 0) (f := fun b =>
+    kummerULog a b w - a * kummerULog (a + 1) b w - kummerULog a (b - 1) w)
+    (by fun_prop) continuous_const ?_) b
   intro c hc
   simp only [kummerULog_eq_div_sin _ hc, kummerULog_sub_one_eq a hc]
   linear_combination π / sin (π * c) *
@@ -178,9 +179,9 @@ theorem kummerULog_contiguous_upper_add_one_lower_sub_one (a b w : ℂ) :
 and `w`. -/
 theorem kummerULog_contiguous_upper_sub_one_lower_add_one (a b w : ℂ) :
     (b - a) * kummerULog a b w + kummerULog (a - 1) b w - exp w * kummerULog a (b + 1) w = 0 := by
-  refine eq_zero_of_forall_ne_intCast (f := fun b =>
+  refine congrFun (eq_of_forall_ne_intCast (g := fun _ => 0) (f := fun b =>
     (b - a) * kummerULog a b w + kummerULog (a - 1) b w - exp w * kummerULog a (b + 1) w)
-    (by fun_prop) ?_ b
+    (by fun_prop) continuous_const ?_) b
   intro c hc
   simp only [kummerULog_eq_div_sin _ hc, kummerULog_add_one_eq a hc]
   linear_combination π / sin (π * c) *
@@ -199,9 +200,9 @@ theorem hasDerivAt_kummerULog (a b w : ℂ) :
         ((hasDerivAt_const w c).prodMk (hasDerivAt_id w))).deriv.symm
   have hcf : Continuous (fderiv ℂ G) := hG.fderiv_of_finiteDimensional.continuous
   have hcont : Continuous fun c => fderiv ℂ G (c, w) (0, 1) := by fun_prop
-  have h := eq_zero_of_forall_ne_intCast (f := fun c =>
+  have h := congrFun (eq_of_forall_ne_intCast (g := fun _ => 0) (f := fun c =>
     fderiv ℂ G (c, w) (0, 1) + a * exp w * kummerULog (a + 1) (c + 1) w)
-    (hcont.add (by fun_prop)) ?_ b
+    (hcont.add (by fun_prop)) continuous_const ?_) b
   · have hd : DifferentiableAt ℂ (kummerULog a b) w := by fun_prop
     refine hd.hasDerivAt.congr_deriv ?_
     rw [← hderiv]
