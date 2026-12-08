@@ -19,22 +19,23 @@ the trace of a product of functions of `A` and of `B` is the double sum
 variables therefore lift to trace inequalities.
 
 * **The generalized Klein inequality** (`TauCeti.re_trace_sum_cfc_mul_cfc_nonneg`): if
-  `∑ᵢ fᵢ(a) gᵢ(h) ≥ 0` for `a ∈ spectrum ℝ A` and `h ∈ spectrum ℝ B`, then
-  `Tr ∑ᵢ fᵢ(A) gᵢ(B) ≥ 0`. This is in `TauCeti.Analysis.Matrix.FunctionalCalculus`.
-* **Klein's inequality with a derivative** (`TauCeti.re_trace_mul_cfc_deriv_le`): for `f`
-  convex on `I` with derivative `f'` within `I` at every point of the spectrum of `B`,
+  `∑ i ∈ s, fᵢ(a) gᵢ(h) ≥ 0` for `a ∈ spectrum ℝ A` and `h ∈ spectrum ℝ B`, then
+  `Tr (∑ i ∈ s, fᵢ(A) gᵢ(B)) ≥ 0`. This is in `TauCeti.Analysis.Matrix.FunctionalCalculus`.
+* **Klein's inequality with a derivative** (`ConvexOn.re_trace_mul_cfc_deriv_le`): for `f`
+  convex on `I`, Hermitian `A` and `B` with both spectra in `I`, and derivative `f'` within `I`
+  at every point of the spectrum of `B`,
   `Tr ((A - B) f'(B)) ≤ Tr (f(A) - f(B))`. It is the generalized Klein inequality for the four
   pairs `(f, 1)`, `(1, -f)`, `(-id, f')`, `(1, id · f')`, by the supporting-line inequality
   `f(h) + (a - h) f'(h) ≤ f(a)` (`ConvexOn.add_le_of_hasFDerivWithinAt`).
 
-Klein's inequality for the relative entropy, `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`, and its equality case are
+For positive semidefinite `ρ` and `σ`, Klein's inequality for the relative entropy,
+`Tr ρ - Tr σ ≤ D(ρ ‖ σ)`, and its equality case are
 `Matrix.PosSemidef.re_trace_sub_trace_le_relativeEntropy` and
 `Matrix.PosSemidef.relativeEntropy_eq_iff` in `TauCeti.Analysis.Matrix.Entropy`.
 
 ## Main results
 
-* `TauCeti.re_trace_sum_cfc_mul_cfc_nonneg`: the generalized Klein inequality.
-* `TauCeti.re_trace_mul_cfc_deriv_le`: Klein's inequality with a derivative.
+* `ConvexOn.re_trace_mul_cfc_deriv_le`: Klein's inequality with a derivative.
 
 ## References
 
@@ -54,7 +55,7 @@ open Matrix
 
 variable {ι 𝕜 : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι]
 
-namespace TauCeti
+namespace ConvexOn
 
 /-- **Klein's inequality with a derivative.** For `f` convex on `I` with derivative `f'` within
 `I` at every point of the spectrum of `B`, and Hermitian `A`, `B` with spectra in `I`,
@@ -64,21 +65,18 @@ theorem re_trace_mul_cfc_deriv_le {f f' : ℝ → ℝ} {I : Set ℝ} (hf : Conve
     (hA : A.IsHermitian)
     (hB : B.IsHermitian) (hAI : spectrum ℝ A ⊆ I) (hBI : spectrum ℝ B ⊆ I) :
     RCLike.re ((A - B) * cfc f' B).trace ≤ RCLike.re (cfc f A - cfc f B).trace := by
-  have key := re_trace_sum_cfc_mul_cfc_nonneg (A := A) (B := B)
+  have key := TauCeti.re_trace_sum_cfc_mul_cfc_nonneg (s := Finset.univ) (A := A) (B := B)
     (f := ![f, fun _ ↦ 1, fun x ↦ -x, fun _ ↦ 1]) (g := ![fun _ ↦ 1, fun x ↦ -f x, f',
       fun x ↦ x * f' x]) (fun a ha h hh ↦ by
-        simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
+        simp [Fin.sum_univ_four, Matrix.cons_val_two, Matrix.cons_val_three]
         -- The supporting-line inequality `f(h) + (a - h) f'(h) ≤ f(a)`.
         have hsup := hf.add_le_of_hasFDerivWithinAt (hBI hh) (hAI ha) (hd h hh).hasFDerivWithinAt
         rw [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul] at hsup
         linarith)
-  simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-    Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons] at key
-  rw [cfc_const_one ℝ A hA.isSelfAdjoint, cfc_const_one ℝ B hB.isSelfAdjoint,
+  simp [Fin.sum_univ_four, Matrix.cons_val_two, Matrix.cons_val_three,
+    cfc_const_one ℝ A hA.isSelfAdjoint, cfc_const_one ℝ B hB.isSelfAdjoint,
     cfc_neg_id A hA.isSelfAdjoint, cfc_neg f B, ← hB.mul_cfc] at key
   rw [sub_mul, trace_sub, map_sub, trace_sub, map_sub]
-  simp only [mul_one, one_mul, neg_mul, trace_add, trace_neg, map_add, map_neg] at key
   linarith
 
-end TauCeti
+end ConvexOn

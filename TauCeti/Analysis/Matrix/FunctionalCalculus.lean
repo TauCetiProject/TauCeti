@@ -428,16 +428,17 @@ variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 open Matrix
 open scoped InnerProductSpace
 
-/-- **The generalized Klein inequality.** If `∑ᵢ fᵢ(a) gᵢ(h) ≥ 0` for all `a ∈ spectrum ℝ A` and
-`h ∈ spectrum ℝ B`, then `Tr ∑ᵢ fᵢ(A) gᵢ(B) ≥ 0`. If `A` or `B` is not
-Hermitian, the functional calculus of it is `0` by convention and the trace is `0`.
+/-- **The generalized Klein inequality.** If `∑ i ∈ s, fᵢ(a) gᵢ(h) ≥ 0` for all
+`a ∈ spectrum ℝ A` and `h ∈ spectrum ℝ B`, then `Tr (∑ i ∈ s, fᵢ(A) gᵢ(B)) ≥ 0`.
+If `A` or `B` is not Hermitian, the functional calculus of it is `0` by convention and the
+trace is `0`.
 
 See J. A. Tropp, *An Introduction to Matrix Concentration Inequalities*, Proposition 8.3.4
 (p. 182). -/
-theorem re_trace_sum_cfc_mul_cfc_nonneg {κ : Type*} [Fintype κ] {f g : κ → ℝ → ℝ}
+theorem re_trace_sum_cfc_mul_cfc_nonneg {κ : Type*} {s : Finset κ} {f g : κ → ℝ → ℝ}
     {A B : Matrix n n 𝕜}
-    (hfg : ∀ a ∈ spectrum ℝ A, ∀ h ∈ spectrum ℝ B, 0 ≤ ∑ i, f i a * g i h) :
-    0 ≤ RCLike.re (∑ i, cfc (f i) A * cfc (g i) B).trace := by
+    (hfg : ∀ a ∈ spectrum ℝ A, ∀ h ∈ spectrum ℝ B, 0 ≤ ∑ i ∈ s, f i a * g i h) :
+    0 ≤ RCLike.re (∑ i ∈ s, cfc (f i) A * cfc (g i) B).trace := by
   by_cases hA : A.IsHermitian
   swap
   · simp [cfc_apply_of_not_predicate A (mt isHermitian_iff_isSelfAdjoint.2 hA)]

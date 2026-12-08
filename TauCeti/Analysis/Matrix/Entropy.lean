@@ -71,13 +71,14 @@ spin systems.
   `D(c • ρ ‖ c • σ) = c D(ρ ‖ σ)` for `c > 0`, when the references are positive definite;
 * `Matrix.PosSemidef.re_trace_sub_trace_le_relativeEntropy` — Klein's inequality: for positive
   semidefinite `ρ` and `σ`, `Tr ρ - Tr σ ≤ D(ρ ‖ σ)`;
-* `Matrix.IsHermitian.re_trace_mul_sub_sub_eq_sum` — the gap `D(ρ ‖ σ) - (Tr ρ - Tr σ)` under the
-  support condition as a double sum over pairs of eigenvalues, weighted by the overlaps of the
-  eigenvectors;
-* `Matrix.PosSemidef.relativeEntropy_eq_iff` — the equality case of Klein's inequality:
-  `D(ρ ‖ σ) = Tr ρ - Tr σ` only for `ρ = σ`;
-* `Matrix.PosSemidef.relativeEntropy_eq_zero_iff` — for `ρ` and `σ` of equal trace,
-  `D(ρ ‖ σ) = 0` only for `ρ = σ`;
+* `Matrix.IsHermitian.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum` — for Hermitian `ρ` and `σ`,
+  the real trace identity for `Re Tr (ρ (log ρ - log σ)) - (Re Tr ρ - Re Tr σ)` as a double sum
+  over pairs of eigenvalues, with weights `‖⟪uᵢ, vⱼ⟫‖²`. Under the support condition this is
+  the relative-entropy gap `D(ρ ‖ σ) - (Re Tr ρ - Re Tr σ)`;
+* `Matrix.PosSemidef.relativeEntropy_eq_iff` — for positive semidefinite `ρ` and `σ`, the equality
+  case of Klein's inequality: `D(ρ ‖ σ) = Tr ρ - Tr σ` only for `ρ = σ`;
+* `Matrix.PosSemidef.relativeEntropy_eq_zero_iff` — for positive semidefinite `ρ` and `σ` of
+  equal trace, `D(ρ ‖ σ) = 0` only for `ρ = σ`;
 * `Matrix.PosSemidef.relativeEntropy_nonneg` — positivity of the relative entropy of two positive
   semidefinite matrices of equal trace, in particular of two density matrices;
 * `Matrix.PosSemidef.vonNeumannEntropy_nonneg` and
@@ -312,7 +313,8 @@ theorem IsHermitian.re_trace_mul_cfc_log_sub_eq_sum (hρ : ρ.IsHermitian)
 /-- The gap in Klein's inequality as a double sum over eigenpairs: with eigenpairs `(aᵢ, uᵢ)` of
 `ρ` and `(bⱼ, vⱼ)` of `σ`, `Tr (ρ (log ρ - log σ)) - (Tr ρ - Tr σ)` is
 `∑ᵢ,ⱼ (aᵢ log aᵢ - aᵢ log bⱼ - (aᵢ - bⱼ)) ‖⟪uᵢ, vⱼ⟫‖²`. -/
-theorem IsHermitian.re_trace_mul_sub_sub_eq_sum (hρ : ρ.IsHermitian) (hσ : σ.IsHermitian) :
+theorem IsHermitian.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum (hρ : ρ.IsHermitian)
+    (hσ : σ.IsHermitian) :
     RCLike.re (ρ * (cfc Real.log ρ - cfc Real.log σ)).trace -
         (RCLike.re ρ.trace - RCLike.re σ.trace) =
       ∑ i, ∑ j, (hρ.eigenvalues i * Real.log (hρ.eigenvalues i) -
@@ -329,7 +331,8 @@ theorem IsHermitian.re_trace_mul_sub_sub_eq_sum (hρ : ρ.IsHermitian) (hσ : σ
   ring
 
 /-- Under the support condition, each term of the double sum
-`Matrix.IsHermitian.re_trace_mul_sub_sub_eq_sum` is nonnegative, by the scalar Klein inequality. -/
+`Matrix.IsHermitian.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum` is nonnegative, by the
+scalar Klein inequality. -/
 private theorem PosSemidef.mul_log_sub_mul_log_sub_mul_nonneg (hρ : ρ.PosSemidef)
     (hσ : σ.PosSemidef) (h : LinearMap.ker σ.mulVecLin ≤ LinearMap.ker ρ.mulVecLin) (i j : n) :
     0 ≤ (hρ.1.eigenvalues i * Real.log (hρ.1.eigenvalues i) -
@@ -352,7 +355,7 @@ theorem PosSemidef.re_trace_sub_trace_le_relativeEntropy (hρ : ρ.PosSemidef)
   · rw [relativeEntropy_of_not_ker_le h]
     exact le_top
   rw [relativeEntropy_of_ker_le h, EReal.coe_le_coe_iff, ← sub_nonneg, map_sub,
-    hρ.1.re_trace_mul_sub_sub_eq_sum hσ.1]
+    hρ.1.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum hσ.1]
   exact Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦
     hρ.mul_log_sub_mul_log_sub_mul_nonneg hσ h i j
 
@@ -373,12 +376,12 @@ theorem PosSemidef.relativeEntropy_eq_iff (hρ : ρ.PosSemidef) (hσ : σ.PosSem
     by_contra h
     exact EReal.coe_ne_top _ (heq.symm.trans (relativeEntropy_of_not_ker_le h))
   rw [relativeEntropy_of_ker_le hker, EReal.coe_eq_coe_iff] at heq
-  have hsum := hρ.1.re_trace_mul_sub_sub_eq_sum hσ.1
+  have hsum := hρ.1.re_trace_mul_cfc_log_sub_sub_re_trace_sub_eq_sum hσ.1
   rw [heq, sub_self, eq_comm] at hsum
   -- A sum of nonnegative terms vanishes only if every term does.
   have hterm := hρ.mul_log_sub_mul_log_sub_mul_nonneg hσ hker
   rw [Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ hterm i j] at hsum
-  refine hρ.1.eq_of_eigenvalues_eq hσ.1 fun i j hij ↦ ?_
+  refine hρ.1.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq hσ.1 fun i j hij ↦ ?_
   have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hterm i j).1 (hsum i
     (Finset.mem_univ _)) j (Finset.mem_univ _)
   rw [mul_eq_zero, or_iff_left (by simpa using hij)] at hzero

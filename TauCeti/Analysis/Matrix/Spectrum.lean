@@ -85,8 +85,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
-* `Matrix.IsHermitian.eq_of_eigenvalues_eq` — two Hermitian matrices are equal if every pair of
-  their eigenvectors with a nonzero overlap has equal eigenvalues;
+* `Matrix.IsHermitian.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq` — two Hermitian matrices
+  are equal if every pair of their eigenvectors with a nonzero overlap has equal eigenvalues;
 * `Matrix.PosSemidef.eigenvalues_mul_sum_inv_mul_le_one` — if `0 ≤ A ≤ B`, a unit eigenvector `u`
   of `A` with eigenvalue `a` satisfies `a ⟪u, B⁻¹ u⟫ ≤ 1` for the pseudo-inverse of `B`;
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary` — `Uᴴ B U` is the
@@ -396,21 +396,13 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
 
 /-- Two Hermitian matrices are equal if every pair of their eigenvectors with a nonzero overlap
 has equal eigenvalues. -/
-theorem eq_of_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
+theorem eq_of_forall_inner_ne_zero_imp_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
     (h : ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
       hA.eigenvalues i = hB.eigenvalues j) : A = B := by
-  refine toEuclideanLin.injective (hB.eigenvectorBasis.toBasis.ext fun j ↦ ?_)
-  simp only [OrthonormalBasis.coe_toBasis]
-  rw [hB.toEuclideanLin_eigenvectorBasis]
-  refine InnerProductSpace.ext_inner_left_basis hA.eigenvectorBasis.toBasis fun i ↦ ?_
-  simp only [OrthonormalBasis.coe_toBasis]
-  have hcoord := hA.eigenvectorBasis.repr_apply_of_eigenbasis A.toEuclideanLin
-    hA.toEuclideanLin_eigenvectorBasis (hB.eigenvectorBasis j) i
-  simp only [OrthonormalBasis.repr_apply_apply] at hcoord
-  rw [hcoord, inner_smul_right]
-  by_cases hij : ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 = 0
-  · simp [hij]
-  · rw [h i j hij]
+  apply toEuclideanLin.injective
+  exact hA.eigenvectorBasis.linearMap_eq_of_forall_inner_ne_zero_imp_eigenvalues_eq
+    hB.eigenvectorBasis hA.toEuclideanLin_eigenvectorBasis hB.toEuclideanLin_eigenvectorBasis
+    fun i j hij ↦ by rw [h i j hij]
 
 end Matrix.IsHermitian
 
