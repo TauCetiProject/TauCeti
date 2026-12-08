@@ -84,6 +84,9 @@ vanishes, the two faces of `[0, {v}]` coincide and cancel, and `[0, {v}]` is a c
   one-dimensional generator, with exponents `max(0, -f_K(v))` and `max(0, f_K(v))`.
 * `TauCeti.PlumbingGraph.covectorDifferential_mem_covectorOrbitPart`: the differential preserves
   the summand of each orbit.
+* `characteristicOrbit_covector_eq_of_covectorDifferentialOnGenerator_apply_ne_zero` (in the
+  namespace `TauCeti.PlumbingGraph`): a generator occurs in the differential of another only when
+  their covectors lie in the same orbit.
 * `TauCeti.PlumbingGraph.range_toCovectorChain`,
   `TauCeti.PlumbingGraph.toCovectorChain_injective`: the image of the comparison map is the
   summand of an orbit, and the map is injective when `det A ≠ 0`.
@@ -319,6 +322,19 @@ theorem covectorDifferential_mem_covectorOrbitPart {o : P.characteristicOrbits}
   rw [← range_toCovectorChain] at hc ⊢
   obtain ⟨b, rfl⟩ := hc
   exact ⟨P.latticeDifferential k b, (P.covectorDifferential_toCovectorChain k b).symm⟩
+
+/-- **The differential preserves the characteristic orbits.** If the generator `D` occurs in the
+differential of the generator `C`, then the covectors of `C` and `D` lie in the same orbit. -/
+theorem characteristicOrbit_covector_eq_of_covectorDifferentialOnGenerator_apply_ne_zero
+    {C D : P.CovectorCube} (h : P.covectorDifferentialOnGenerator C D ≠ 0) :
+    P.characteristicOrbit D.covector = P.characteristicOrbit C.covector := by
+  have hC : Finsupp.single C (1 : PlumbingCoefficient) ∈
+      P.covectorOrbitPart (P.characteristicOrbit C.covector) :=
+    P.mem_covectorOrbitPart_iff.mpr fun B hB => by
+      rw [Finset.mem_singleton.mp (Finsupp.support_single_subset hB)]
+  have hD := P.mem_covectorOrbitPart_iff.mp (P.covectorDifferential_mem_covectorOrbitPart hC) D
+  rw [covectorDifferential_single, one_smul] at hD
+  exact hD (Finsupp.mem_support_iff.mpr h)
 
 /-- **The comparison map is injective for a nondegenerate form.** When `det A ≠ 0`, distinct
 lattice points `x` give distinct covectors `k + 2 A x`. -/
