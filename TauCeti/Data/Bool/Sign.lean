@@ -41,6 +41,9 @@ namespace TauCeti
 def boolSign (b : Bool) : ℝ :=
   if b then -1 else 1
 
+theorem boolSign_def (b : Bool) : boolSign b = if b then -1 else 1 :=
+  (rfl)
+
 @[simp]
 theorem boolSign_true : boolSign true = -1 :=
   (rfl)
@@ -61,6 +64,7 @@ theorem boolSign_not (b : Bool) : boolSign (!b) = -boolSign b := by
   cases b <;> simp
 
 /-- The sign of an exclusive or is the product of the signs. -/
+@[simp]
 theorem boolSign_xor (a b : Bool) : boolSign (xor a b) = boolSign a * boolSign b := by
   cases a <;> cases b <;> simp
 

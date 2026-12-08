@@ -93,8 +93,8 @@ theorem bit_def (x : ι → Bool) (i : ι) : bit x i = if x i then 1 else 0 :=
 theorem spin_eq_boolSign (x : ι → Bool) (i : ι) : spin x i = boolSign (x i) :=
   (rfl)
 
-theorem spin_def (x : ι → Bool) (i : ι) : spin x i = if x i then -1 else 1 := by
-  cases h : x i <;> simp [spin_eq_boolSign, h]
+theorem spin_def (x : ι → Bool) (i : ι) : spin x i = if x i then -1 else 1 :=
+  boolSign_def (x i)
 
 @[simp]
 theorem bit_of_true {x : ι → Bool} {i : ι} (h : x i = true) : bit x i = 1 := by
