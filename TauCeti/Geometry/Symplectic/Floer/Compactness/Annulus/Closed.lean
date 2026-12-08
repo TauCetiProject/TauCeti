@@ -47,7 +47,8 @@ window.
 For pseudoholomorphic maps, where the energy density is scale invariant and no condition on `b`
 is imposed, these are the first steps of `TauCeti.Geometry.Symplectic.Floer.Compactness.Neck`.
 Here the outer radius is assumed small, as in the mean-value inequality for the perturbed
-equation.
+equation. They are the first steps of the neck estimates for Floer solutions in a closed manifold,
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Neck`.
 
 ## References
 

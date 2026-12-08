@@ -62,10 +62,10 @@ each other up to an additive constant
 `exists_forall_floerEnergyDensity_le_norm_fderiv_extChartAt_comp_sq`), so the energies over a part
 of the annulus bound each other up to its area, which is at most a multiple of `b²`.
 
-The estimates concern necks mapped into one chart. For pseudoholomorphic maps into a closed
-manifold, `TauCeti.Geometry.Symplectic.Floer.Compactness.Neck` shows by an induction on the outer
-radius that a neck of small energy is mapped into one chart, and then applies the corresponding
-estimates in that chart.
+The estimates concern necks mapped into one chart. In a closed manifold an induction on the outer
+radius shows that a neck of small energy is mapped into one chart, where these estimates apply:
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Annulus.Neck` for Floer solutions, and
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Neck` for pseudoholomorphic maps.
 
 ## References
 
