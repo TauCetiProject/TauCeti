@@ -18,7 +18,8 @@ Over a strictly ordered semiring, once some power `A ^ k` with `k > 0` of an ent
 square matrix `A` is strictly positive, every later power is strictly positive too: each row of `A`
 has a positive entry, so multiplying a strictly positive matrix by `A` on the left keeps it
 strictly positive. This is the form in which positivity propagates along the powers of a primitive
-matrix.
+matrix. Positive entries also chain: if `(A ^ a) i j` and `(A ^ b) j k` are positive, so is
+`(A ^ (a + b)) i k`, which is how closed walks are concatenated in the period of an index.
 
 If a product of matrices is nonzero, then the inner index type is nonempty and neither factor is
 zero. A submatrix of a product can be computed through part of the inner index, provided the
@@ -61,6 +62,9 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
 
 * `Matrix.pow_apply_pos_of_le`: if `A` is entrywise nonnegative and `A ^ k` is strictly positive
   for some `k > 0`, then so is `A ^ m` for every `m ≥ k`.
+* `Matrix.mul_apply_pos_of_pos`, `Matrix.pow_add_apply_pos`: for entrywise nonnegative matrices,
+  positive entries `A i j` and `B j k` give a positive entry `(A * B) i k`, and positive entries of
+  `A ^ a` and `A ^ b` chain to a positive entry of `A ^ (a + b)`.
 * `Matrix.nonempty_of_mul_ne_zero`, `Matrix.left_ne_zero_of_mul_ne_zero`,
   `Matrix.right_ne_zero_of_mul_ne_zero`: if a matrix product is nonzero, then the inner index type
   is nonempty and neither factor is zero.
@@ -156,6 +160,21 @@ theorem pow_apply_pos_of_le (hA : ∀ i j, 0 ≤ A i j) {k : ℕ} (hk : 0 < k)
     rw [pow_succ', Matrix.mul_apply]
     exact Finset.sum_pos' (fun l _ => mul_nonneg (hA i l) (ih l j).le)
       ⟨l, Finset.mem_univ l, mul_pos hl (ih l j)⟩
+
+/-- For entrywise nonnegative matrices, positive entries `A i j` and `B j k` give a positive entry
+`(A * B) i k`. -/
+theorem mul_apply_pos_of_pos {l m o : Type*} [Fintype m] {A : Matrix l m R} {B : Matrix m o R}
+    (hA : ∀ i j, 0 ≤ A i j) (hB : ∀ i j, 0 ≤ B i j) {i : l} {j : m} {k : o} (hij : 0 < A i j)
+    (hjk : 0 < B j k) : 0 < (A * B) i k :=
+  Finset.sum_pos' (fun l _ ↦ mul_nonneg (hA i l) (hB l k)) ⟨j, Finset.mem_univ j, mul_pos hij hjk⟩
+
+/-- For an entrywise nonnegative square matrix, positive entries `(A ^ a) i j` and `(A ^ b) j k`
+give a positive entry `(A ^ (a + b)) i k`: a walk of length `a` from `i` to `j` followed by one of
+length `b` from `j` to `k`. -/
+theorem pow_add_apply_pos (hA : ∀ i j, 0 ≤ A i j) {a b : ℕ} {i j k : n} (hij : 0 < (A ^ a) i j)
+    (hjk : 0 < (A ^ b) j k) : 0 < (A ^ (a + b)) i k := by
+  rw [pow_add]
+  exact mul_apply_pos_of_pos (pow_apply_nonneg hA a) (pow_apply_nonneg hA b) hij hjk
 
 end StrictOrderedSemiring
 
