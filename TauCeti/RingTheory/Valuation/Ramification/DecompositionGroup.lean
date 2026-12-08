@@ -198,6 +198,21 @@ theorem IsFrob.mul_iff {q q' : ℕ} {σ τ : Γ} (hσ : A.IsFrob Γ q σ) :
   · intro h
     exact ValuationSubring.IsFrob.mul Γ A hσ h
 
+/-- **The power law for Frobenius elements.** If `σ` is a Frobenius element for `q` at `A`,
+then `σ ^ k` is a Frobenius element for `q ^ k` at `A` for every `k : ℕ`. -/
+theorem IsFrob.pow {Γ : Type*} [Group Γ] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
+    {q : ℕ} {σ : Γ} (hσ : A.IsFrob Γ q σ) (k : ℕ) :
+    A.IsFrob Γ (q ^ k) (σ ^ k) := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero]
+    refine ⟨Subgroup.one_mem _, fun x _ ↦ ?_⟩
+    rw [one_smul, pow_one, sub_self]
+    exact A.nonunits.zero_mem
+  | succ k ih =>
+    rw [pow_succ, pow_succ]
+    exact ValuationSubring.IsFrob.mul Γ A ih hσ
+
 /-- **The inertia group of a place of `Ω`.** The inertia group `A.inertiaGroup Γ` is
 the subgroup of `Γ` formed by the Frobenius elements for `q = 1` at `A`: the elements
 of the decomposition group acting trivially on the residue field of `A`. -/

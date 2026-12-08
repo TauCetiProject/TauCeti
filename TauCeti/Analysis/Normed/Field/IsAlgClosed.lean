@@ -94,6 +94,35 @@ theorem of_isAlgClosed_of_denseRange {K L : Type*} [Field K] [NormedField L] [Co
   exact ⟨fun f ↦ by simpa only [Polynomial.map_map, RingEquiv.toRingHom_comp_symm_toRingHom,
     Polynomial.map_id] using (IsAlgClosed.splits (f.map e.symm.toRingHom)).map e.toRingHom⟩
 
+/-- In an algebraically closed normed field `K`, every `b` with `‖1 - b‖ < 1` has an `f`-th root
+`a` with `‖1 - a‖ < 1` for any `f ≠ 0`. -/
+theorem exists_root_norm_sub_lt_one {K : Type*} [NormedField K] [IsAlgClosed K] {b : K} {f : ℕ}
+    (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) : ∃ a : K, a ^ f = b ∧ ‖1 - a‖ < 1 := by
+  by_contra! hfar
+  set P : K[X] := X ^ f - C b
+  have hmonic : P.Monic := monic_X_pow_sub_C b hf
+  have hprod : P = (P.roots.map fun r ↦ X - C r).prod := by
+    simpa [hmonic.leadingCoeff] using
+      (Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C
+        (IsAlgClosed.splits P).natDegree_eq_card_roots.symm).symm
+  have heval : 1 - b = (P.roots.map fun r ↦ 1 - r).prod := by
+    have h1 := congrArg (Polynomial.eval 1) hprod
+    simpa [P, Polynomial.eval_multiset_prod, Multiset.map_map] using h1
+  have hnorm_ge : ∀ s : Multiset K, (∀ r ∈ s, 1 ≤ ‖1 - r‖) →
+      1 ≤ ‖(s.map fun r ↦ 1 - r).prod‖ := by
+    intro s hs
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      rw [Multiset.map_cons, Multiset.prod_cons, norm_mul]
+      exact one_le_mul_of_one_le_of_one_le (hs a (Multiset.mem_cons_self a s))
+        (ih fun r hr ↦ hs r (Multiset.mem_cons_of_mem hr))
+  have hnorm : 1 ≤ ‖1 - b‖ := by
+    rw [heval]
+    exact hnorm_ge P.roots fun r hr ↦
+      hfar r (sub_eq_zero.mp (by simpa [P] using (mem_roots hmonic.ne_zero).mp hr))
+  exact hb.not_ge hnorm
+
 end IsAlgClosed
 
 namespace UniformSpace.Completion

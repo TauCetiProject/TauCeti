@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+public import TauCeti.RingTheory.Perfectoid.Padic
+public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
 public import TauCeti.Topology.Algebra.UniformMulAction
 
@@ -203,6 +205,25 @@ theorem galoisEquiv_symm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     (galoisEquiv σ).symm = galoisEquiv σ⁻¹ := by
   ext a
   simp [galoisEquiv_symm_apply_coe]
+
+/-- The Galois action of `Gal(PadicAlgCl p / K)` on `PreTilt 𝓞_ℂ_[p] p` via `PreTilt.map`. -/
+@[instance_reducible]
+noncomputable def galoisPreTiltAction :
+    MulSemiringAction (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (PreTilt 𝓞_ℂ_[p] p) :=
+  MulSemiringAction.compHom (PreTilt 𝓞_ℂ_[p] p)
+    { toFun := fun s ↦ PreTilt.mapEquiv p (galoisEquiv s)
+      map_one' := RingEquiv.ext fun x ↦ by
+        simp [galoisEquiv_one]
+      map_mul' := fun s t ↦ RingEquiv.ext fun x ↦ by
+        simp [PreTilt.map_comp] }
+
+/-- The Galois action on `PreTilt 𝓞_ℂ_[p] p` acts by `PreTilt.map p (galoisEquiv s).toRingHom`. -/
+@[simp]
+theorem galoisPreTiltAction_smul_def (s : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    (x : PreTilt 𝓞_ℂ_[p] p) :
+    (galoisPreTiltAction (p := p) (K := K)).smul s x =
+      PreTilt.map p (galoisEquiv s).toRingHom x :=
+  PreTilt.mapEquiv_apply (galoisEquiv s) x
 
 /-- If `σ⁻¹` is a Frobenius for `p ^ n` on the valuation ring of `PadicAlgCl p`, then
 `σ⁻¹(a) - a ^ p ^ n ∈ maximalIdeal 𝓞_ℂ_[p]` for every `a : 𝓞_ℂ_[p]`. -/

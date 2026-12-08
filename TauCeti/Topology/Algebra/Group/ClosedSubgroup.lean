@@ -13,6 +13,8 @@ public import Mathlib.Topology.Algebra.Group.ClosedSubgroup
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 
+import Mathlib.GroupTheory.OrderOfElement
+
 /-!
 # Closed subgroups of topological groups
 
@@ -316,6 +318,26 @@ theorem isOpen_of_isClosed_of_pow_mem {g : G} (hg : DenseRange fun m : ℤ ↦ g
     IsOpen (U : Set G) :=
   have := finiteIndex_of_isClosed_of_pow_mem hg hU hn hgn
   U.isOpen_of_isClosed_of_finiteIndex hU
+
+/-- If `U` is an open normal finite-index subgroup of a topological group `G` and
+`g ∈ _root_.closure (Subgroup.zpowers a)`, then `(a ^ k)⁻¹ * g ∈ U` for some `k : ℕ`. -/
+theorem exists_nat_pow_inv_mul_mem_of_mem_closure_zpowers {a g : G} {U : Subgroup G}
+    [U.Normal] [U.FiniteIndex] (hU : IsOpen (U : Set G))
+    (hg : g ∈ _root_.closure (Subgroup.zpowers a : Set G)) :
+    ∃ k : ℕ, (a ^ k)⁻¹ * g ∈ U := by
+  obtain ⟨_, ⟨u, hu, rfl⟩, ⟨m, hm⟩⟩ := (_root_.mem_closure_iff.mp hg) _
+    ((Homeomorph.mulLeft g).isOpenMap _ hU) ⟨1, U.one_mem, mul_one _⟩
+  have : Finite (G ⧸ U) := Subgroup.finite_quotient_of_finiteIndex
+  let _ := Fintype.ofFinite (G ⧸ U)
+  set d : ℕ := Fintype.card (G ⧸ U)
+  have hd : (0 : ℤ) < d := Int.natCast_pos.mpr Fintype.card_pos
+  set k : ℕ := (m % (d : ℤ)).toNat
+  have hk : (k : ℤ) = m % (d : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg m hd.ne')
+  dsimp only at hm
+  have hpow : (QuotientGroup.mk (s := U) a) ^ k = QuotientGroup.mk (s := U) g := by
+    rw [← zpow_natCast, hk, zpow_mod_card, ← QuotientGroup.mk_zpow, hm, QuotientGroup.eq]
+    simpa [mul_inv_rev] using U.inv_mem hu
+  exact ⟨k, (QuotientGroup.eq (s := U)).mp hpow⟩
 
 end TopologicalGenerator
 
