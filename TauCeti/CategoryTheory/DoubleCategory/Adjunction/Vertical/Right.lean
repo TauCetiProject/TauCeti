@@ -176,37 +176,20 @@ theorem verticalPathEvaluation_map {a b : (rightAdjointDoubleCategory B).Vertica
 theorem verticalPathEvaluation_mapFunctor
     (a b : (rightAdjointDoubleCategory B).VerticalBicategory) :
     (verticalPathEvaluation B).mapFunctor a b = verticalEvaluation B a.obj b.obj := by
-  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) fun p q α ↦ ?_
+  refine CategoryTheory.Functor.hext (fun _ ↦ rfl) fun p q α ↦ ?_
   -- Both functors act on `α` via `(matesDoubleIso B).inv` and left-adjoint evaluation.
   have hmap : ((verticalPathEvaluation B).mapFunctor a b).map α =
       (verticalEvaluation B a.obj b.obj).map α := (rfl)
-  have h1 : (verticalEvaluation B a.obj b.obj).map α =
-      eqToHom (rfl : ((verticalPathEvaluation B).mapFunctor a b).obj p =
-        (verticalEvaluation B a.obj b.obj).obj p) ≫
-        (verticalEvaluation B a.obj b.obj).map α ≫
-        eqToHom (rfl : (verticalEvaluation B a.obj b.obj).obj q =
-          ((verticalPathEvaluation B).mapFunctor a b).obj q) :=
-    (Category.id_comp _).symm.trans (congrArg₂ (· ≫ ·) (eqToHom_refl _ rfl).symm
-      ((Category.comp_id _).symm.trans
-        (congrArg ((verticalEvaluation B a.obj b.obj).map α ≫ ·) (eqToHom_refl _ rfl).symm)))
-  exact hmap.trans h1
+  exact heq_of_eq hmap
 
 /-- The identity comparison of `verticalPathEvaluation` is the identity 2-isomorphism. -/
 @[simp]
 theorem verticalPathEvaluation_mapId
     (a : (rightAdjointDoubleCategory B).VerticalBicategory) :
-    (verticalPathEvaluation B).mapId a = Iso.refl _ := by
-  dsimp only [verticalPathEvaluation]
-  rw [Pseudofunctor.comp_mapId, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
-  apply Iso.ext
-  have hm : ((leftAdjointDoubleCategory.verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
-      (eqToIso (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_id a))).hom =
-      eqToHom (congrArg (leftAdjointDoubleCategory.verticalPathEvaluation B).map
-        (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_id a)) := by
-    rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
-  exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
-    ((Category.id_comp _).trans (congrArg Iso.hom
-      (leftAdjointDoubleCategory.verticalPathEvaluation_mapId B ⟨a.obj⟩))))
+    (verticalPathEvaluation B).mapId a = Iso.refl _ :=
+  eq_of_heq ((Pseudofunctor.comp_mapId_heq _ _
+    (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).mapId_eq_eqToIso a)).trans
+    (heq_of_eq (leftAdjointDoubleCategory.verticalPathEvaluation_mapId B ⟨a.obj⟩)))
 
 /-- The composition comparison of `verticalPathEvaluation` is the opposite inverse
 adjunction path comparison. -/
@@ -214,46 +197,25 @@ adjunction path comparison. -/
 theorem verticalPathEvaluation_mapComp
     {a b c : (rightAdjointDoubleCategory B).VerticalBicategory} (p : a ⟶ b) (q : b ⟶ c) :
     (verticalPathEvaluation B).mapComp p q =
-      (Path.evalAdjunctionComp p.edge q.edge).symm.op := by
-  dsimp only [verticalPathEvaluation]
-  rw [Pseudofunctor.comp_mapComp, StrictPseudofunctor.mapComp_eq_eqToIso]
-  apply Iso.ext
-  have hm : ((leftAdjointDoubleCategory.verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
-      (eqToIso (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_comp p q))).hom =
-      eqToHom (congrArg (leftAdjointDoubleCategory.verticalPathEvaluation B).map
-        (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).map_comp p q)) := by
-    rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
-  exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
-    ((Category.id_comp _).trans (congrArg Iso.hom
-      (leftAdjointDoubleCategory.verticalPathEvaluation_mapComp B _ _))))
+      (Path.evalAdjunctionComp p.edge q.edge).symm.op :=
+  eq_of_heq ((Pseudofunctor.comp_mapComp_heq _ _
+    (((matesDoubleIso B).inv.transpose.mapHorizontalBicategory).mapComp_eq_eqToIso p q)).trans
+    (heq_of_eq (leftAdjointDoubleCategory.verticalPathEvaluation_mapComp B _ _)))
 
 /-- Taking mates intertwines `verticalPathEvaluation` with left-adjoint path evaluation. -/
 @[simp]
 theorem mates_verticalPathEvaluation :
     (matesDoubleIso B).hom.transpose.mapHorizontalBicategory.toPseudofunctor.comp
       (verticalPathEvaluation B) =
-        leftAdjointDoubleCategory.verticalPathEvaluation B := by
-  refine Pseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
-    (fun α ↦ heq_of_eq (verticalEvaluation_mates_map B α)) (fun a ↦ heq_of_eq ?_)
-    (fun p q ↦ heq_of_eq ?_)
-  · rw [Pseudofunctor.comp_mapId, StrictlyUnitaryPseudofunctor.mapId_eq_eqToIso]
-    apply Iso.ext
-    have hm : ((verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
-        (eqToIso (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_id a))).hom =
-        eqToHom (congrArg (verticalPathEvaluation B).map
-          (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_id a)) := by
-      rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
-    exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
-      ((Category.id_comp _).trans (congrArg Iso.hom (verticalPathEvaluation_mapId B _))))
-  · rw [Pseudofunctor.comp_mapComp, StrictPseudofunctor.mapComp_eq_eqToIso]
-    apply Iso.ext
-    have hm : ((verticalPathEvaluation B).toPrelaxFunctor.map₂Iso
-        (eqToIso (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_comp p q))).hom =
-        eqToHom (congrArg (verticalPathEvaluation B).map
-          (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).map_comp p q)) := by
-      rw [PrelaxFunctor.map₂Iso_hom, eqToIso.hom, PrelaxFunctor.map₂_eqToHom]
-    exact (Iso.trans_hom _ _).trans ((congrArg (· ≫ _) (hm.trans (eqToHom_refl _ rfl))).trans
-      ((Category.id_comp _).trans (congrArg Iso.hom (verticalPathEvaluation_mapComp B _ _))))
+        leftAdjointDoubleCategory.verticalPathEvaluation B :=
+  Pseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl)
+    (fun α ↦ heq_of_eq (verticalEvaluation_mates_map B α))
+    (fun a ↦ (Pseudofunctor.comp_mapId_heq _ _
+      (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).mapId_eq_eqToIso a)).trans
+      (heq_of_eq (verticalPathEvaluation_mapId B _)))
+    (fun p q ↦ (Pseudofunctor.comp_mapComp_heq _ _
+      (((matesDoubleIso B).hom.transpose.mapHorizontalBicategory).mapComp_eq_eqToIso p q)).trans
+      (heq_of_eq (verticalPathEvaluation_mapComp B _ _)))
 
 /-- Evaluating the right-adjoint vertical nullary comparison gives the identity conjugate pair. -/
 @[simp]

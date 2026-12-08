@@ -12,7 +12,10 @@ public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 
 Pointwise heterogeneous extensionality (`CategoryTheory.Pseudofunctor.hext`) compares two
 pseudofunctors from their actions on objects, 1-morphisms, 2-morphisms, and comparison
-isomorphisms without manually transporting between equal endpoints.
+isomorphisms without manually transporting between equal endpoints. Companion lemmas
+`CategoryTheory.Pseudofunctor.comp_mapId_heq` and `CategoryTheory.Pseudofunctor.comp_mapComp_heq`
+simplify composite comparison isomorphisms when the first pseudofunctor's comparisons are
+equality isomorphisms.
 
 Local preimages through a locally fully faithful pseudofunctor preserve whiskering and
 coherence after inserting the pseudofunctor's comparison maps. These formulas supply the
@@ -22,7 +25,7 @@ identities for a strict 2-functor.
 
 public section
 
-universe w₁ w₂ v₁ v₂ u₁ u₂
+universe w₁ w₂ w₃ v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Pseudofunctor
 
@@ -55,6 +58,32 @@ theorem hext {F G : B ⥤ᵖ C}
     funext fun _ ↦ funext fun _ ↦ funext fun _ ↦ funext fun f ↦ funext fun g ↦
       eq_of_heq (h_mapComp f g)
   rfl
+
+/-- When the first pseudofunctor's identity comparison is an equality isomorphism, the
+composite's identity comparison is heterogeneously equal to the second's. -/
+theorem comp_mapId_heq {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) {a : B} {h : F.map (𝟙 a) = 𝟙 (F.obj a)}
+    (hId : F.mapId a = eqToIso h) :
+    HEq ((F.comp G).mapId a) (G.mapId (F.obj a)) := by
+  rw [Pseudofunctor.comp_mapId, hId, PrelaxFunctor.map₂Iso_eqToIso]
+  have cancel {x y z : G.obj (F.obj a) ⟶ G.obj (F.obj a)} (p : x = y) (e : y ≅ z) :
+      HEq (eqToIso p ≪≫ e) e := by
+    subst p
+    simp
+  exact cancel _ _
+
+/-- When the first pseudofunctor's composition comparison is an equality isomorphism, the
+composite's composition comparison is heterogeneously equal to the second's. -/
+theorem comp_mapComp_heq {D : Type u₃} [Bicategory.{w₃, v₃} D]
+    (F : B ⥤ᵖ C) (G : C ⥤ᵖ D) {a b c : B} {f : a ⟶ b} {g : b ⟶ c}
+    {h : F.map (f ≫ g) = F.map f ≫ F.map g} (hComp : F.mapComp f g = eqToIso h) :
+    HEq ((F.comp G).mapComp f g) (G.mapComp (F.map f) (F.map g)) := by
+  rw [Pseudofunctor.comp_mapComp, hComp, PrelaxFunctor.map₂Iso_eqToIso]
+  have cancel {x y z : G.obj (F.obj a) ⟶ G.obj (F.obj c)} (p : x = y) (e : y ≅ z) :
+      HEq (eqToIso p ≪≫ e) e := by
+    subst p
+    simp
+  exact cancel _ _
 
 variable (F : B ⥤ᵖ C) (hF : ∀ a b, (F.mapFunctor a b).FullyFaithful)
 
