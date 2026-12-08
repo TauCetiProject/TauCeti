@@ -426,7 +426,7 @@ theorem integrable_laplaceFundamentalSolution_sub_mul (hF : finrank ℝ F = 2 �
     (hball : ∀ x ∈ K, ∀ r, 0 < r → r ≤ R → σ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α))
     {φ : F → ℝ} (hφ : MemLp φ ∞ σ) (x : F) :
     Integrable (fun y ↦ laplaceFundamentalSolution F (x - y) * φ y) σ := by
-  have := isFiniteMeasure_of_measure_closedBall_le hK hσ ENNReal.coe_ne_top hR hball
+  have := hK.isFiniteMeasure_of_measure_closedBall_le hσ ENNReal.coe_ne_top hR hball
   obtain ⟨δ, hδ, hδ0⟩ := ((eventually_lintegral_enorm_sub_truncatedLaplace_mul_lt hF hσ hα hR
     hball hφ one_pos).and self_mem_nhdsWithin).exists
   have hdiff : Integrable (fun y ↦ (laplaceFundamentalSolution F (x - y) -
@@ -449,7 +449,7 @@ theorem continuous_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ 
     (hball : ∀ x ∈ K, ∀ r, 0 < r → r ≤ R → σ (closedBall x r) ≤ C * ENNReal.ofReal (r ^ α))
     {φ : F → ℝ} (hφ : MemLp φ ∞ σ) :
     Continuous (singleLayerPotential σ φ) := by
-  have := isFiniteMeasure_of_measure_closedBall_le hK hσ ENNReal.coe_ne_top hR hball
+  have := hK.isFiniteMeasure_of_measure_closedBall_le hσ ENNReal.coe_ne_top hR hball
   -- `S φ` is the uniform limit of the continuous potentials of the truncated kernels.
   refine TendstoUniformly.continuous (p := 𝓝[>] (0 : ℝ))
     (F := fun δ x ↦ ∫ y, truncatedLaplace δ (x - y) * φ y ∂σ) ?_
