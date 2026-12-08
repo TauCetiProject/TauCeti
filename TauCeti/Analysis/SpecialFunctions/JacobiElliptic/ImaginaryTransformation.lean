@@ -62,31 +62,10 @@ open scoped Real
 
 namespace TauCeti
 
-/-! ### The modulus and the quarter period -/
+/-! ### The quarter period -/
 
-/-- The principal square root `(-iτ)^{1/2}` of the theta inversion does not vanish for
-`τ ≠ 0`. -/
-private theorem neg_I_mul_cpow_half_ne_zero {τ : ℂ} (hτ : τ ≠ 0) : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
-  (cpow_ne_zero_iff_of_exponent_ne_zero (by norm_num)).2 (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ)
-
-/-- **The modulus at `-1/τ`**: `k(-1/τ) = k′(τ)`, for every `τ`. -/
-theorem thetaModulus_neg_inv (τ : ℂ) : thetaModulus (-1 / τ) = thetaComplModulus τ := by
-  rcases eq_or_ne τ 0 with rfl | hτ
-  · simp [thetaModulus_undef, thetaComplModulus_undef]
-  have hs := neg_I_mul_cpow_half_ne_zero hτ
-  rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaTwo_zero_neg_inv,
-    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 hs)]
-
-/-- **The complementary modulus at `-1/τ`**: `k′(-1/τ) = k(τ)`, for every `τ`. -/
-theorem thetaComplModulus_neg_inv (τ : ℂ) : thetaComplModulus (-1 / τ) = thetaModulus τ := by
-  rcases eq_or_ne τ 0 with rfl | hτ
-  · simp [thetaModulus_undef, thetaComplModulus_undef]
-  have hs := neg_I_mul_cpow_half_ne_zero hτ
-  rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaFour_zero_neg_inv,
-    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 hs)]
-
-/-- **The quarter period at `-1/τ`**: `K(-1/τ) = -iτ K(τ)`, which is the quarter period `K′` of
-the complementary modulus; for every `τ`. -/
+/-- **The quarter period at `-1/τ`**: `K(-1/τ) = -iτ K(τ)`, which is `K′(τ)`, the quarter period `K`
+of the complementary modulus `k′`; for every `τ`. -/
 theorem jacobiK_neg_inv (τ : ℂ) : jacobiK (-1 / τ) = -I * τ * jacobiK τ := by
   rw [jacobiK_def, jacobiK_def, jacobiThetaThree_zero_neg_inv, mul_pow, one_div, cpow_ofNat_inv_pow]
   ring
@@ -131,7 +110,9 @@ theorem nevilleTheta_c_I_mul (τ u : ℂ) : nevilleTheta .c τ (I * u) =
     cexp (I * u ^ 2 / (π * τ * jacobiThetaThree 0 τ ^ 4)) * nevilleTheta .n (-1 / τ) u := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [nevilleTheta_undef _ hτ, nevilleTheta_neg_inv_undef _ hτ, mul_zero]
-  have hs := neg_I_mul_cpow_half_ne_zero (τ := τ) (by rintro rfl; simp at hτ)
+  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl
+      (mul_ne_zero (neg_ne_zero.2 I_ne_zero) (by rintro rfl; simp at hτ)))
   have key := jacobiThetaTwo_neg_inv (I * u / jacobiThetaThree 0 τ ^ 2) τ
   rw [thetaArg_I_mul, jacobiThetaFour_neg, cexp_thetaArg_I_mul] at key
   rw [nevilleTheta_c, nevilleTheta_n, ← mul_div_assoc, ← key, jacobiThetaFour_zero_neg_inv,
@@ -143,7 +124,9 @@ theorem nevilleTheta_d_I_mul (τ u : ℂ) : nevilleTheta .d τ (I * u) =
     cexp (I * u ^ 2 / (π * τ * jacobiThetaThree 0 τ ^ 4)) * nevilleTheta .d (-1 / τ) u := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [nevilleTheta_undef _ hτ, nevilleTheta_neg_inv_undef _ hτ, mul_zero]
-  have hs := neg_I_mul_cpow_half_ne_zero (τ := τ) (by rintro rfl; simp at hτ)
+  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl
+      (mul_ne_zero (neg_ne_zero.2 I_ne_zero) (by rintro rfl; simp at hτ)))
   have key := jacobiThetaThree_neg_inv (I * u / jacobiThetaThree 0 τ ^ 2) τ
   rw [thetaArg_I_mul, jacobiThetaThree_neg, cexp_thetaArg_I_mul] at key
   rw [nevilleTheta_d, nevilleTheta_d, ← mul_div_assoc, ← key, jacobiThetaThree_zero_neg_inv,
@@ -155,7 +138,9 @@ theorem nevilleTheta_n_I_mul (τ u : ℂ) : nevilleTheta .n τ (I * u) =
     cexp (I * u ^ 2 / (π * τ * jacobiThetaThree 0 τ ^ 4)) * nevilleTheta .c (-1 / τ) u := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [nevilleTheta_undef _ hτ, nevilleTheta_neg_inv_undef _ hτ, mul_zero]
-  have hs := neg_I_mul_cpow_half_ne_zero (τ := τ) (by rintro rfl; simp at hτ)
+  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl
+      (mul_ne_zero (neg_ne_zero.2 I_ne_zero) (by rintro rfl; simp at hτ)))
   have key := jacobiThetaFour_neg_inv (I * u / jacobiThetaThree 0 τ ^ 2) τ
   rw [thetaArg_I_mul, jacobiThetaTwo_neg, cexp_thetaArg_I_mul] at key
   rw [nevilleTheta_n, nevilleTheta_c, ← mul_div_assoc, ← key, jacobiThetaTwo_zero_neg_inv,
@@ -167,7 +152,9 @@ theorem nevilleTheta_s_I_mul (τ u : ℂ) : nevilleTheta .s τ (I * u) =
     cexp (I * u ^ 2 / (π * τ * jacobiThetaThree 0 τ ^ 4)) * (I * nevilleTheta .s (-1 / τ) u) := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · rw [nevilleTheta_undef _ hτ, nevilleTheta_neg_inv_undef _ hτ, mul_zero, mul_zero]
-  have hs := neg_I_mul_cpow_half_ne_zero (τ := τ) (by rintro rfl; simp at hτ)
+  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl
+      (mul_ne_zero (neg_ne_zero.2 I_ne_zero) (by rintro rfl; simp at hτ)))
   have h1 := deriv_jacobiThetaOne_zero_ne_zero hτ
   have h3 := jacobiThetaThree_zero_ne_zero hτ
   have key := jacobiThetaOne_neg_inv (I * u / jacobiThetaThree 0 τ ^ 2) τ

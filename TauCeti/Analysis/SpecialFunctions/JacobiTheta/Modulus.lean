@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Inversion
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.RiemannFormula
 
@@ -29,6 +30,9 @@ The modulus and the complementary modulus attached to `τ` are the quotients of 
 * `TauCeti.thetaModulus_sq_add_thetaComplModulus_sq`: `k² + k′² = 1`.
 * `TauCeti.thetaModulus_ne_zero`, `TauCeti.thetaComplModulus_ne_zero`: `k ≠ 0` and `k′ ≠ 0` for
   `0 < τ.im`.
+
+* `TauCeti.thetaModulus_neg_inv`, `TauCeti.thetaComplModulus_neg_inv`: inversion interchanges
+  the modulus and complementary modulus.
 
 ## References
 
@@ -84,5 +88,23 @@ theorem thetaModulus_sq_add_thetaComplModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
   rw [thetaModulus_def, thetaComplModulus_def]
   field_simp
   linear_combination -(jacobiThetaThree_zero_pow_four τ)
+
+/-- **The modulus at `-1/τ`**: `k(-1/τ) = k′(τ)`, for every `τ`. -/
+theorem thetaModulus_neg_inv (τ : ℂ) : thetaModulus (-1 / τ) = thetaComplModulus τ := by
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · simp [thetaModulus_undef, thetaComplModulus_undef]
+  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ))
+  rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaTwo_zero_neg_inv,
+    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 hs)]
+
+/-- **The complementary modulus at `-1/τ`**: `k′(-1/τ) = k(τ)`, for every `τ`. -/
+theorem thetaComplModulus_neg_inv (τ : ℂ) : thetaComplModulus (-1 / τ) = thetaModulus τ := by
+  rcases eq_or_ne τ 0 with rfl | hτ
+  · simp [thetaModulus_undef, thetaComplModulus_undef]
+  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+    cpow_ne_zero_iff.mpr (Or.inl (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ))
+  rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaFour_zero_neg_inv,
+    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 hs)]
 
 end TauCeti
