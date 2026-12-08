@@ -122,12 +122,6 @@ theorem iwahoriCharacter_eq_of_modEq {m₁ m₂ m₁' m₂' : ℤ} (h₁ : m₁ 
   rw [zpow_eq_zpow_emod' m₁ (hu _), zpow_eq_zpow_emod' m₂ (hu _), h₁.eq, h₂.eq,
     ← zpow_eq_zpow_emod' m₁' (hu _), ← zpow_eq_zpow_emod' m₂' (hu _)]
 
-/-- A diagonal matrix with unit entries lies in the Iwahori subgroup. -/
-private theorem diagGL_mem_iwahori (t : Fin 2 → ℤ_[ℓ]ˣ) : diagGL t ∈ iwahori (Fin 2) ℤ_[ℓ] := by
-  rw [iwahori, mem_upperTriangularCongruenceSubgroup_iff]
-  intro i j hij
-  simp [diagGL_apply, hij.ne']
-
 /-- **Classification of Iwahori characters**: `χ_{m₁,m₂} = χ_{m₁',m₂'}` exactly when
 `m₁ ≡ m₁'` and `m₂ ≡ m₂'` modulo `ℓ - 1`. Thus the characters `χ_{m₁,m₂}` with `m₁, m₂` modulo
 `ℓ - 1` are `(ℓ - 1)²` distinct characters of `U₀(ℓ)`. -/
@@ -152,8 +146,10 @@ theorem iwahoriCharacter_eq_iwahoriCharacter_iff {m₁ m₂ m₁' m₂' : ℤ} :
     rw [← Units.val_zpow_eq_zpow_val, ← Units.val_zpow_eq_zpow_val, Units.val_inj,
       zpow_eq_zpow_iff_modEq, hv] at hn
     exact hn
-  have h₁ := congrArg (fun χ ↦ (χ ⟨_, diagGL_mem_iwahori ![hru.unit, 1]⟩ : k)) h
-  have h₂ := congrArg (fun χ ↦ (χ ⟨_, diagGL_mem_iwahori ![1, hru.unit]⟩ : k)) h
+  have h₁ := congrArg (fun χ ↦
+    (χ ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup ![hru.unit, 1]⟩ : k)) h
+  have h₂ := congrArg (fun χ ↦
+    (χ ⟨_, diagGL_mem_upperTriangularCongruenceSubgroup ![1, hru.unit]⟩ : k)) h
   exact ⟨key (by simpa [hr, v] using h₁), key (by simpa [hr, v] using h₂)⟩
 
 /-- `χ_{m₁,m₂}` equals `χ_{m₂,m₁}` exactly when `m₁ ≡ m₂` modulo `ℓ - 1`. -/
