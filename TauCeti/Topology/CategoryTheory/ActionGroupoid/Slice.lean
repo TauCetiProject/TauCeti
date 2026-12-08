@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Basic
+public import TauCeti.Topology.CategoryTheory.ActionGroupoid.Coarse
+public import TauCeti.Topology.CategoryTheory.Functor.IsomorphismClasses
+public import TauCeti.Topology.CategoryTheory.InducedCategory
+public import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Slice charts of topological action groupoids
@@ -28,17 +31,45 @@ any neighbourhood of `x`. This is the local isotropy chart
 `Γ|S ≅ G_x ⋉ S` of the action presentation `Γ = G ⋉ X` of `[X/G]`. Every label is retained,
 including elements of `G_x` that act trivially on `S`.
 
+For a group of positive dimension the open slice charts above do not exist, and the étale
+presentation of the orbit space is built from slices transverse to the orbits instead. Let
+`σ : X → M` be a map such that the *slice map* `Φ (h, y) = h • σ y` is a local homeomorphism
+`G × X → M`; for a locally free smooth action, `X` is a disjoint union of slices through the orbits
+and `σ` their inclusion. The pullback of `G ⋉ M` along `σ` is Mathlib's induced category
+`CategoryTheory.InducedCategory (ActionCategory G M) σ`: its objects are the points of `X`, and its
+arrows from `x` to `y` are the elements `g ∈ G` with `g • σ x = σ y`, all of them kept. An arrow
+from `x` to `y` labelled `g` is recorded by the pair `(g⁻¹, y)`, a point of `G × X` sent by the
+slice map to `σ x`. This identifies the total arrows of the pullback with the fibre product of the
+slice map and `σ`, and the source with the second projection of that fibre product, which is a local
+homeomorphism because the slice map is one (`IsLocalHomeomorph.pullback_snd`). So the source of the
+pullback is a local homeomorphism
+(`CategoryTheory.InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul`), although
+neither `G ⋉ M` nor `σ` is étale. If moreover every orbit meets the image of `σ`, the pullback
+presents the orbit space: the induced functor induces a homeomorphism of coarse spaces (in the
+namespace `CategoryTheory.InducedCategory`,
+`isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul`), and the coarse
+space of `G ⋉ M` is the orbit space by
+`TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses`. Here `σ` need not be open; what
+is open is `x ↦ [σ x]`, since the image of an open `V ⊆ X` in the orbit space is that of the open
+set `G • σ V`.
+
 ## Main results
 
 * `TauCeti.ActionGroupoid.isOpenEmbedding_inclusion_obj`: on objects, the inclusion of an open
   invariant subset is an open embedding.
 * `TauCeti.ActionGroupoid.isOpenEmbedding_inclusion_total`: for an open subgroup, the inclusion
   of an open invariant subset is an open embedding on total arrows.
+* `CategoryTheory.InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul`: the source
+  of the pullback of `G ⋉ M` along `σ` is a local homeomorphism when the slice map is.
+* `isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul`, in the namespace
+  `CategoryTheory.InducedCategory`: when every orbit meets the image of `σ`, the coarse space of
+  the pullback is that of `G ⋉ M`.
 
 ## References
 
 * I. Moerdijk, *Orbifolds as groupoids: an introduction*, Section 2.
-* I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Section 5.1.
+* I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Sections 5.1, 5.3 and
+  5.4.
 -/
 
 public section
@@ -76,3 +107,137 @@ theorem isOpenEmbedding_inclusion_total (hH : IsOpen (H : Set G)) (hS : IsOpen (
   exact isOpenEmbedding_mapTotal_map _ _ hH.isOpenEmbedding_subtypeVal hS.isOpenEmbedding_subtypeVal
 
 end TauCeti.ActionGroupoid
+
+namespace CategoryTheory.InducedCategory
+
+variable {G M X : Type*} [Group G] [MulAction G M] {σ : X → M}
+
+variable [TopologicalSpace G] [TopologicalSpace M] [TopologicalSpace X]
+
+/-- A map `σ` is continuous when its slice map `(h, y) ↦ h • σ y` is, being its restriction to
+`{1} × X`. -/
+private theorem continuous_of_continuous_smul (hΦ : Continuous fun p : G × X ↦ p.1 • σ p.2) :
+    Continuous σ := by
+  simpa only [Function.comp_def, id, one_smul] using
+    hΦ.comp ((continuous_const (y := (1 : G))).prodMk continuous_id)
+
+variable (σ) in
+/-- The total arrows of the pullback of `G ⋉ M` along `σ` are the fibre product of the slice map
+`(h, y) ↦ h • σ y` with `σ`: an arrow from `x` to `y` labelled `g` is recorded as
+`((g⁻¹, y), x)`. -/
+private def totalHomeomorphPullbackSMul [ContinuousInv G] (hσ : Continuous σ) :
+    Quiver.Total (InducedCategory (ActionCategory G M)
+        fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ≃ₜ
+      (fun p : G × X ↦ p.1 • σ p.2).Pullback σ where
+  toFun a := ⟨((a.hom.hom.hom⁻¹, a.right), a.left),
+    inv_smul_eq_iff.2 (ActionCategory.hom_smul a.hom.hom).symm⟩
+  invFun q := (totalHomeomorph _).symm
+    ⟨((ActionCategory.totalEquiv G M).symm (q.val.1.1⁻¹, σ q.val.2), (q.val.2, q.val.1.2)),
+      Prod.ext (ActionCategory.totalEquiv_symm_apply_left _)
+        ((ActionCategory.totalEquiv_symm_apply_right _).trans
+          (congrArg (ActionCategory.objEquiv G M) (inv_smul_eq_iff.2 q.property.symm)))⟩
+  left_inv a := by
+    refine (totalHomeomorph _).injective ?_
+    rw [Homeomorph.apply_symm_apply, totalHomeomorph_apply]
+    refine Subtype.ext (Prod.ext ?_ rfl)
+    rw [Equiv.symm_apply_eq]
+    simp only [inv_inv, ActionCategory.totalEquiv_apply]
+    rfl
+  right_inv q := by
+    have h := congrArg (fun p ↦ ActionCategory.totalEquiv G M p.val.1)
+      ((totalHomeomorph (fun x : X ↦ ActionCategory.objEquiv G M (σ x))).apply_symm_apply
+        ⟨((ActionCategory.totalEquiv G M).symm (q.val.1.1⁻¹, σ q.val.2), (q.val.2, q.val.1.2)),
+          Prod.ext (ActionCategory.totalEquiv_symm_apply_left _)
+            ((ActionCategory.totalEquiv_symm_apply_right _).trans
+              (congrArg (ActionCategory.objEquiv G M) (inv_smul_eq_iff.2 q.property.symm)))⟩)
+    simp only [totalHomeomorph_apply, Equiv.apply_symm_apply,
+      ActionCategory.totalEquiv_apply] at h
+    refine Subtype.ext (Prod.ext (Prod.ext ?_ ?_) ?_)
+    · exact inv_eq_iff_eq_inv.2 (Prod.ext_iff.1 h).1
+    · simp only [totalHomeomorph_symm_apply]
+    · simp only [totalHomeomorph_symm_apply]
+  continuous_toFun := by
+    have hl : Continuous fun a : Quiver.Total (InducedCategory (ActionCategory G M)
+        fun x : X ↦ ActionCategory.objEquiv G M (σ x)) ↦ a.hom.hom.hom :=
+      (TauCeti.ActionGroupoid.continuous_label G M).comp (continuous_mapTotal_inducedFunctor _)
+    exact (((hl.inv).prodMk (continuous_target _)).prodMk (continuous_source _)).subtype_mk _
+  continuous_invFun := by
+    have h₁ : Continuous fun q : (fun p : G × X ↦ p.1 • σ p.2).Pullback σ ↦ q.val.1 :=
+      continuous_fst.comp continuous_subtypeVal
+    have h₂ : Continuous fun q : (fun p : G × X ↦ p.1 • σ p.2).Pullback σ ↦ q.val.2 :=
+      continuous_snd.comp continuous_subtypeVal
+    have h₃ : Continuous fun q : (fun p : G × X ↦ p.1 • σ p.2).Pullback σ ↦
+        (ActionCategory.totalEquiv G M).symm (q.val.1.1⁻¹, σ q.val.2) := by
+      simpa only [Function.comp_def, Pi.inv_apply,
+        TauCeti.ActionGroupoid.arrowHomeomorph_symm_apply] using
+        (TauCeti.ActionGroupoid.arrowHomeomorph G M).symm.continuous.comp
+          ((continuous_fst.comp h₁).inv.prodMk (hσ.comp h₂))
+    exact (totalHomeomorph _).symm.continuous.comp
+      ((h₃.prodMk (h₂.prodMk (continuous_snd.comp h₁))).subtype_mk _)
+
+/-- **The source of the pullback of an action groupoid along a slice is a local homeomorphism.**
+If the slice map `(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M`, the source of the
+pullback of `G ⋉ M` along `σ` is a local homeomorphism. Near an arrow from `x` to `y` labelled `g`,
+the arrows out of points `x'` near `x` with label near `g` are unique, and depend continuously on
+`x'`: their label `g'` and target `y'` are read off the local inverse of the slice map at
+`(g⁻¹, y)`, as `σ x' = g'⁻¹ • σ y'`. -/
+theorem isLocalHomeomorph_source_of_isLocalHomeomorph_smul [ContinuousInv G]
+    (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2) :
+    IsLocalHomeomorph (Quiver.Total.left : Quiver.Total (InducedCategory (ActionCategory G M)
+      fun x : X ↦ ActionCategory.objEquiv G M (σ x)) → _) := by
+  have hσ := continuous_of_continuous_smul hΦ.continuous
+  exact (hΦ.pullback_snd hσ).comp (totalHomeomorphPullbackSMul σ hσ).isLocalHomeomorph
+
+end CategoryTheory.InducedCategory
+
+namespace CategoryTheory.InducedCategory
+
+universe u
+
+variable {G : Type*} {M X : Type u} [Group G] [MulAction G M] [TopologicalSpace G]
+  [TopologicalSpace M] [TopologicalSpace X] {σ : X → M}
+
+/-- **The pullback along a slice presents the orbit space.** If the slice map
+`(h, y) ↦ h • σ y` is a local homeomorphism `G × X → M`, `G` acts by homeomorphisms and every orbit
+meets the image of `σ`, the induced functor induces a homeomorphism from the coarse space of the
+pullback of `G ⋉ M` along `σ`, its space of isomorphism classes, onto that of `G ⋉ M`, whose points
+are the orbits of `G`. The map `x ↦ [σ x]` is open, since the image of an open `V ⊆ X` is the image
+of the open set `G • σ V` in the orbit space. -/
+theorem isHomeomorph_isomorphismClasses_map_inducedFunctor_of_isLocalHomeomorph_smul
+    [ContinuousConstSMul G M] (hΦ : IsLocalHomeomorph fun p : G × X ↦ p.1 • σ p.2)
+    (hsurj : ∀ y : M, ∃ g : G, ∃ x : X, g • σ x = y) :
+    IsHomeomorph (X := _root_.Quotient (isIsomorphicSetoid (InducedCategory (ActionCategory G M)
+        fun x : X ↦ ActionCategory.objEquiv G M (σ x))))
+      (Y := _root_.Quotient (isIsomorphicSetoid (ActionCategory G M)))
+      (isomorphismClasses.map
+        (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).toCatHom) := by
+  have hσ := continuous_of_continuous_smul hΦ.continuous
+  have hf : Continuous fun x : X ↦ ActionCategory.objEquiv G M (σ x) := by
+    simpa only [Function.comp_def, TauCeti.ActionGroupoid.objectHomeomorph_symm_apply] using
+      (TauCeti.ActionGroupoid.objectHomeomorph G M).symm.continuous.comp hσ
+  have : (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).EssSurj := ⟨fun y ↦ by
+    obtain ⟨g, x, hx⟩ := hsurj y.back
+    refine ⟨x, ?_⟩
+    rw [← ActionCategory.back_coe y]
+    exact Groupoid.isIsomorphic_iff_nonempty_hom.2 (ActionCategory.nonempty_hom_iff.2 ⟨g, hx⟩)⟩
+  refine (inducedFunctor _).isHomeomorph_isomorphismClasses_map hf fun V hV ↦ ?_
+  -- The image of `V` in the coarse space is the image of the open set `G • σ V` in the orbit space.
+  have h : (_root_.Quotient.mk (isIsomorphicSetoid (ActionCategory G M)) ∘
+      (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x)).obj) '' V =
+      TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses G M ''
+        (_root_.Quotient.mk (MulAction.orbitRel G M) ''
+          ((fun p : G × X ↦ p.1 • σ p.2) '' (Set.univ ×ˢ V))) := by
+    ext c
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨_, ⟨_, ⟨((1 : G), x), ⟨trivial, hx⟩, rfl⟩, rfl⟩, by simp⟩
+    · rintro ⟨_, ⟨_, ⟨⟨g, x⟩, ⟨-, hx⟩, rfl⟩, rfl⟩, rfl⟩
+      refine ⟨x, hx, ?_⟩
+      rw [TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses_mk]
+      exact _root_.Quotient.sound (Groupoid.isIsomorphic_iff_nonempty_hom.2
+        (ActionCategory.nonempty_hom_iff.2 ⟨g, rfl⟩))
+  rw [h]
+  exact (TauCeti.ActionGroupoid.orbitQuotientHomeomorphIsomorphismClasses G M).isOpenMap _
+    (MulAction.isOpenQuotientMap_quotientMk.isOpenMap _ (hΦ.isOpenMap _ (isOpen_univ.prod hV)))
+
+end CategoryTheory.InducedCategory
