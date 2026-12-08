@@ -54,6 +54,8 @@ regular case.
   factors are.
 * `QuadraticMap.orthogonal_polarBilin_eq_radical_of_isCompl`: the polar orthogonal complement of
   a radical complement is the radical.
+* `QuadraticMap.radical_restrict_eq_bot_of_isCompl_radical`: in every characteristic, a radical
+  complement has trivial radical.
 * `QuadraticMap.nondegenerate_restrict_of_isCompl_radical`: a radical complement is regular.
 * `QuadraticForm.exists_equivalent_zero_radical_prod`: a quadratic form splits
   as the zero form on its radical and a regular complement.
@@ -270,6 +272,25 @@ theorem orthogonal_polarBilin_eq_radical_of_isCompl [Invertible (2 : R)]
     LinearMap.BilinForm.orthogonal Q.polarBilin C = Q.radical := by
   rw [radical_eq_ker_polarBilin] at hC ⊢
   exact Q.isSymm_polarBilin.isRefl.orthogonal_eq_ker_of_sup_eq_top hC.symm.sup_eq_top
+
+/-- Restricting a quadratic map to a complement of its radical gives a map with trivial radical, in
+every characteristic. -/
+theorem radical_restrict_eq_bot_of_isCompl_radical (Q : QuadraticMap R M P) {C : Submodule R M}
+    (hC : IsCompl Q.radical C) : (Q.restrict C).radical = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun x hx ↦ Subtype.ext ?_
+  obtain ⟨hQx, hpx⟩ := mem_radical_iff.mp hx
+  -- `x` pairs trivially with `C` and, like every vector, with the radical, so with all of `M`.
+  have hx : (x : M) ∈ Q.radical := by
+    refine mem_radical_iff.mpr ⟨hQx, LinearMap.ext fun y ↦ ?_⟩
+    obtain ⟨r, hr, c, hc, rfl⟩ :=
+      Submodule.mem_sup.mp (hC.sup_eq_top ▸ Submodule.mem_top (x := y))
+    have h₁ : polar Q x r = 0 := by
+      rw [polar_comm]
+      exact LinearMap.congr_fun (mem_radical_iff.mp hr).2 x
+    have h₂ : polar Q x c = 0 := by
+      simpa [LinearMap.domRestrict₁₂_apply] using LinearMap.congr_fun hpx ⟨c, hc⟩
+    simp [polar_add_right, h₁, h₂]
+  simpa using hC.disjoint.le_bot ⟨hx, x.property⟩
 
 /-- Restricting a quadratic form to a complement of its radical gives a nondegenerate form. -/
 theorem nondegenerate_restrict_of_isCompl_radical [Invertible (2 : R)]

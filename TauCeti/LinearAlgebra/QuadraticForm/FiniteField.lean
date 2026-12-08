@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.FieldTheory.ChevalleyWarning
@@ -12,6 +13,7 @@ import Mathlib.FieldTheory.Finite.Extension
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
@@ -32,6 +34,13 @@ characteristic. Every diagonal binary form with unit weights `⟨a, b⟩` is lik
 `K`: in characteristic different from two it is nondegenerate, while in characteristic two every
 scalar is already a square.
 
+In characteristic two, isotropy also classifies the forms of odd regular rank. By the Witt
+decomposition a form of dimension `2 * m + 1` with trivial radical is `m ℍ ⊥ A` with `A`
+anisotropic; isotropy in dimension three bounds the dimension of `A` by two, parity makes it one,
+and since every scalar is a square, `A ≅ ⟨1⟩`. Splitting off the radical, any two forms with the
+same dimension and the same odd regular rank are isometric. When two is invertible the analogous
+statement holds only up to similarity.
+
 ## Main results
 
 * `QuadraticForm.not_anisotropic_of_finite`: every quadratic form on a space of dimension at least
@@ -47,6 +56,11 @@ scalar is already a square.
 * `QuadraticForm.represents_weightedSumSquares_two_of_finite` and
   `QuadraticForm.unitValueSet_weightedSumSquares_two_of_finite`: every binary diagonal form with
   unit weights over a finite field represents every scalar.
+* `QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite`: in characteristic two,
+  a form of dimension `2 * m + 1` with trivial radical is `m ℍ ⊥ ⟨1⟩`.
+* `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite`: in characteristic two, two forms of
+  the same dimension, with radicals of the same dimension and regular parts of odd rank, are
+  isometric.
 
 ## References
 
@@ -54,7 +68,8 @@ scalar is already a square.
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields*, Chapter II, §3, Theorem 3.3 and
   Chapter XI, §6, Example 6.2 (2).
 * R. Elman, N. Karpenko, A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
-  Example 7.21 (characteristic-free isotropy and binary norm forms).
+  Example 7.21 (characteristic-free isotropy and binary norm forms) and Theorem 8.5 (Witt
+  decomposition in every characteristic).
 -/
 
 public section
@@ -212,5 +227,72 @@ theorem unitValueSet_weightedSumSquares_two_of_finite
     unitValueSet (weightedSumSquares K ![(a : K), (b : K)]) = ⊤ :=
   eq_top_iff.mpr fun u _ ↦
     mem_unitValueSet.mpr (represents_weightedSumSquares_two_of_finite a b u)
+
+section CharTwo
+
+variable {K V V₁ V₂ : Type*} [Field K] [Finite K] [CharP K 2]
+  [AddCommGroup V] [Module K V] [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
+
+/-- **Odd-dimensional forms over a finite field of characteristic two.** A quadratic form of
+dimension `2 * m + 1` with trivial radical is isometric to the orthogonal sum of `m` hyperbolic
+planes `[0, 0]` and the square `t ↦ t ^ 2` on a line. -/
+theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite [FiniteDimensional K V]
+    {Q : QuadraticForm K V} (hQ : Q.radical = ⊥) {m : ℕ}
+    (hdim : Module.finrank K V = 2 * m + 1) :
+    Q.Equivalent
+      ((QuadraticMap.pi fun _ : Fin m ↦ TauCeti.binaryQuadraticForm K 0 0).prod
+        (QuadraticMap.sq : QuadraticForm K K)) := by
+  obtain ⟨m', W, hW, e⟩ := Q.exists_equivalent_pi_binaryQuadraticForm_zero_prod hQ
+  -- An anisotropic form over a finite field has dimension at most two, so `W` is a line.
+  have hW₂ : Module.finrank K W ≤ 2 :=
+    not_lt.mp fun h ↦ not_anisotropic_of_finite _ h hW
+  have hdim' : Module.finrank K V = 2 * m' + Module.finrank K W := by
+    rw [e.some.toLinearEquiv.finrank_eq]
+    simp [Module.finrank_prod, Module.finrank_pi_fintype, mul_comm]
+  have hW₁ : Module.finrank K W = 1 := by omega
+  obtain rfl : m' = m := by omega
+  -- The line `W` represents a nonzero square, hence represents `1`.
+  obtain ⟨w, hw⟩ := Module.finrank_pos_iff_exists_ne_zero.mp (hW₁ ▸ Nat.one_pos :
+    0 < Module.finrank K W)
+  have hQw : Q.restrict W w ≠ 0 := fun h ↦ hw (hW w h)
+  obtain ⟨s, hs⟩ := isSquare_of_charTwo' (Q.restrict W w)
+  have hs₀ : s ≠ 0 := by
+    rintro rfl
+    exact hQw (by simpa using hs)
+  have hrep : ((1 : K) • QuadraticMap.sq : QuadraticForm K K).IsRepresentedBy (Q.restrict W) :=
+    (isRepresentedBy_smul_sq_iff _ one_ne_zero).mpr <|
+      (represents_iff _ _).mpr <| Set.mem_range.mpr ⟨s⁻¹ • w, by
+        rw [QuadraticMap.map_smul, hs, smul_eq_mul]
+        field_simp⟩
+  rw [one_smul] at hrep
+  exact e.trans ((QuadraticMap.Equivalent.refl _).prod
+    (hrep.equivalent_of_finrank_eq (by rw [Module.finrank_self, hW₁])).symm)
+
+/-- **Forms of odd regular rank over a finite field of characteristic two.** Two quadratic forms on
+spaces of the same dimension, whose radicals have the same dimension and whose regular parts have
+odd rank, are isometric: each is the zero form on its radical plus the normal form of
+`QuadraticForm.equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite`. When two is invertible
+the forms are only similar (`QuadraticForm.exists_units_smul_equivalent_of_finrank_radical_eq`). -/
+theorem equivalent_of_finrank_radical_eq_of_finite [FiniteDimensional K V₁]
+    [FiniteDimensional K V₂] (Q₁ : QuadraticForm K V₁) (Q₂ : QuadraticForm K V₂)
+    (hdim : Module.finrank K V₁ = Module.finrank K V₂)
+    (hrad : Module.finrank K Q₁.radical = Module.finrank K Q₂.radical)
+    (hodd : Odd (Module.finrank K V₁ - Module.finrank K Q₁.radical)) : Q₁.Equivalent Q₂ := by
+  obtain ⟨m, hm⟩ := hodd
+  obtain ⟨C₁, hC₁⟩ := Q₁.radical.exists_isCompl
+  obtain ⟨C₂, hC₂⟩ := Q₂.radical.exists_isCompl
+  have h₁ := Submodule.finrank_add_eq_of_isCompl hC₁
+  have h₂ := Submodule.finrank_add_eq_of_isCompl hC₂
+  have e₁ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite
+    (Q₁.radical_restrict_eq_bot_of_isCompl_radical hC₁) (m := m) (by omega)
+  have e₂ := equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite
+    (Q₂.radical_restrict_eq_bot_of_isCompl_radical hC₂) (m := m) (by omega)
+  have hz : (0 : QuadraticForm K Q₁.radical).Equivalent (0 : QuadraticForm K Q₂.radical) :=
+    ⟨{ toLinearEquiv := LinearEquiv.ofFinrankEq _ _ hrad, map_app' := fun _ ↦ rfl }⟩
+  exact ⟨(QuadraticMap.IsometryEquiv.restrictProdRadicalOfIsCompl Q₁ C₁ hC₁).symm.trans
+    (((e₁.trans e₂.symm).prod hz).some.trans
+      (QuadraticMap.IsometryEquiv.restrictProdRadicalOfIsCompl Q₂ C₂ hC₂))⟩
+
+end CharTwo
 
 end QuadraticForm
