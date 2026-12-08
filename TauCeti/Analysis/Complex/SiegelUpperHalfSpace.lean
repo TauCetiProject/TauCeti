@@ -242,6 +242,19 @@ theorem siegelAction_def (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
     siegelAction M Ω = siegelNumerator M Ω * (siegelFactor M Ω)⁻¹ :=
   blockFractionalLinear_def _ _
 
+/-- The automorphy factor of a real block matrix is the generic automorphy factor
+`Matrix.blockDenom` of its complex image. -/
+theorem siegelFactor_eq_blockDenom (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
+    (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelFactor M Ω = blockDenom (M.map ((↑) : ℝ → ℂ)) Ω :=
+  (rfl)
+
+/-- The action of a real block matrix is the generic fractional linear map
+`Matrix.blockFractionalLinear` of its complex image. -/
+theorem siegelAction_eq_blockFractionalLinear (M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℝ)
+    (Ω : Matrix (Fin g) (Fin g) ℂ) :
+    siegelAction M Ω = blockFractionalLinear (M.map ((↑) : ℝ → ℂ)) Ω :=
+  (rfl)
+
 @[simp]
 theorem siegelNumerator_one (Ω : Matrix (Fin g) (Fin g) ℂ) : siegelNumerator 1 Ω = Ω := by
   rw [siegelNumerator, map_ofReal_one, blockNum_one]
