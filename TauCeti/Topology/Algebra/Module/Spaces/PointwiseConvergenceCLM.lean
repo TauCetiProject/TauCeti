@@ -19,7 +19,9 @@ computed pointwise (`PointwiseConvergenceCLM.continuousSMul`). Post-composition 
 as `postcomp E L f x = L (f x)` (`PointwiseConvergenceCLM.postcomp_apply_apply`), and
 post-composition by the identity is the identity (`PointwiseConvergenceCLM.postcomp_id`). For a
 basis `(e_j)` of a finite-dimensional codomain with coordinate functionals `(c_j)`, every map is
-`∑ⱼ e_j (c_j u)` (`PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord`). For
+`∑ⱼ e_j (c_j u)` (`PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord`), and for scalar
+values post-composition by `z ↦ z • c` is multiplication by `c`
+(`PointwiseConvergenceCLM.postcomp_toSpanSingleton_eq_smul`). For
 seminormed codomains, closure in the topology of pointwise convergence is characterized by
 simultaneous norm approximation on finite sets of vectors
 (`PointwiseConvergenceCLM.mem_closure_iff`,
@@ -112,6 +114,14 @@ theorem sum_postcomp_toSpanSingleton_coord {𝕜 E F ι : Type*} [NontriviallyNo
   ext x
   simp only [_root_.sum_apply, postcomp_apply_apply, ContinuousLinearMap.toSpanSingleton_apply]
   exact b.sum_repr (u x)
+
+/-- For scalar-valued maps, post-composition with `z ↦ z • c` is multiplication by `c`. -/
+theorem postcomp_toSpanSingleton_eq_smul {𝕜 E : Type*} [NormedField 𝕜] [AddCommGroup E]
+    [TopologicalSpace E] [Module 𝕜 E] (c : 𝕜) (u : E →Lₚₜ[𝕜] 𝕜) :
+    postcomp E (ContinuousLinearMap.toSpanSingleton 𝕜 c) u = c • u := by
+  ext x
+  rw [postcomp_apply_apply, ContinuousLinearMap.toSpanSingleton_apply, _root_.smul_apply,
+    smul_eq_mul, smul_eq_mul, mul_comm]
 
 end PointwiseConvergenceCLM
 
