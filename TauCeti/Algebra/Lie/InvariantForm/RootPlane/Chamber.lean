@@ -69,7 +69,8 @@ theorem salient_closedChamber_iff [Finite ι] (hD : IsRootPlaneDecomposition B t
   -- The centre lies in `t`, so it is trivial exactly when its part in `t` is.
   have hle := hD.center_le fun i h0 ↦ hX i (by rw [h0, LinearMap.zero_apply])
   refine ⟨fun h ↦ (LieSubmodule.eq_bot_iff _).mpr fun z hz ↦ ?_, fun h ↦ ?_⟩
-  · have hz' : (⟨z, hle hz⟩ : t) ∈ (center ℝ L).toSubmodule.comap t.subtype := hz
+  · have hz' : (⟨z, hle hz⟩ : t) ∈ (center ℝ L).toSubmodule.comap t.subtype :=
+      Submodule.mem_comap.mpr hz
     rw [h, Submodule.mem_bot] at hz'
     exact congrArg Subtype.val hz'
   · rw [h, LieSubmodule.bot_toSubmodule, Submodule.comap_bot, Submodule.ker_subtype]

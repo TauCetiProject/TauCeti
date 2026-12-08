@@ -12,6 +12,7 @@ import Mathlib.Data.Matrix.Basis
 import TauCeti.Algebra.Lie.IndefiniteUnitary
 import TauCeti.Algebra.Lie.InvariantForm.Positive
 import TauCeti.Algebra.Lie.Killing.Perfect
+import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 
 /-!
@@ -32,7 +33,14 @@ compact semisimple factor reads off, for `G = U(n)`:
 * it is negative semidefinite (`TauCeti.killingForm_unitaryLieAlgebra_self_nonpos`), with kernel
   exactly the centre (`TauCeti.killingForm_unitaryLieAlgebra_self_eq_zero_iff`): it vanishes at
   `X = i · 1`, where `2 n tr(X²) - 2 (tr X)² = -2 n² + 2 n² = 0`, and is negative at every
-  noncentral `X` (`TauCeti.killingForm_unitaryLieAlgebra_self_neg`).
+  noncentral `X` (`TauCeti.killingForm_unitaryLieAlgebra_self_neg`);
+* under the trace pairing `⟨H, X⟩ = -i tr(H X)` (`TauCeti.unitaryTracePairing`), the centre and
+  `𝔰𝔲(n)` are orthogonal: a Hermitian `H` pairs to zero with the centre exactly when it is
+  traceless (`TauCeti.unitaryTracePairing_mem_dualAnnihilator_center_iff`), and with `𝔰𝔲(n)`
+  exactly when it is a real scalar `c · 1`
+  (`TauCeti.unitaryTracePairing_mem_dualAnnihilator_derivedSeries_iff`). For the latter, if
+  `⟨H, ·⟩` vanishes on `𝔰𝔲(n)`, then `⟨H, [X, Y]⟩ = ⟨[H, X], Y⟩ = 0` for all `X, Y ∈ 𝔲(n)`, where
+  `[H, X]` is Hermitian, so `i H` is central.
 
 Reindexing along `ι ≃ ι ⊕ ∅` identifies `𝔲(n)` with the indefinite unitary Lie algebra `𝔲(n, 0)`,
 whose Killing form is `TauCeti.killingForm_indefiniteUnitaryLieAlgebra_apply`. Its trace-free part
@@ -64,6 +72,10 @@ the noncompact `SL(2, ℝ)`, the Killing form is positive at `diag(1, -1)`.
   `TauCeti.killingForm_unitaryLieAlgebra_self_eq_zero_iff`,
   `TauCeti.killingForm_unitaryLieAlgebra_self_neg`: the Killing form of `𝔲(n)` is negative
   semidefinite with kernel the centre.
+* `TauCeti.unitaryTracePairing_mem_dualAnnihilator_center_iff`,
+  `TauCeti.unitaryTracePairing_mem_dualAnnihilator_derivedSeries_iff`: the covectors vanishing on
+  the centre are the traceless Hermitian matrices, and those vanishing on `𝔰𝔲(n)` are the real
+  scalars.
 
 ## References
 
@@ -237,5 +249,84 @@ theorem isCompl_center_derivedSeries_one_unitaryLieAlgebra :
     (unitaryLieAlgebra ι).isSymm_reTraceForm.isRefl
     (unitaryLieAlgebra ι).posDef_reTraceForm.anisotropic
     lieInvariant_reTraceForm_unitaryLieAlgebra
+
+/-! ### The centre and the derived algebra under the trace pairing -/
+
+/-- **The trace pairing with a central element**: for `X = i s · 1` in the centre of `𝔲(n)`,
+`⟨H, X⟩ = -i tr(H (i s · 1)) = s tr H`. -/
+theorem unitaryTracePairing_apply_of_coe_eq_smul_one (H : selfAdjoint.submodule ℝ (Matrix ι ι ℂ))
+    {X : unitaryLieAlgebra ι} {s : ℝ} (hX : (X : Matrix ι ι ℂ) = ((s : ℂ) * I) • 1) :
+    unitaryTracePairing ι H X = s * ((H : Matrix ι ι ℂ).trace).re := by
+  rw [unitaryTracePairing_apply, hX, Matrix.mul_smul, Matrix.mul_one, trace_smul, smul_eq_mul,
+    show -I * ((s : ℂ) * I * (H : Matrix ι ι ℂ).trace) = s * (H : Matrix ι ι ℂ).trace by
+      linear_combination (-(s : ℂ) * (H : Matrix ι ι ℂ).trace) * I_sq, re_ofReal_mul]
+
+/-- **The covectors vanishing on the centre are the traceless Hermitian matrices.** A Hermitian
+matrix `H` pairs to zero with the centre `iℝ · 1` of `𝔲(n)` exactly when `tr H = 0`. So under the
+trace pairing the dual of `𝔰𝔲(n)` is the space of traceless Hermitian matrices. -/
+theorem unitaryTracePairing_mem_dualAnnihilator_center_iff
+    (H : selfAdjoint.submodule ℝ (Matrix ι ι ℂ)) :
+    unitaryTracePairing ι H ∈ (center ℝ (unitaryLieAlgebra ι)).toSubmodule.dualAnnihilator ↔
+      (H : Matrix ι ι ℂ).trace = 0 := by
+  rw [Submodule.mem_dualAnnihilator]
+  refine ⟨fun h ↦ ?_, fun h X hX ↦ ?_⟩
+  · -- Pair with the central element `i · 1`.
+    have hI : (((1 : ℝ) : ℂ) * I) • (1 : Matrix ι ι ℂ) ∈ unitaryLieAlgebra ι := by
+      simp [mem_unitaryLieAlgebra_iff]
+    have h1 := h ⟨_, hI⟩ (mem_center_of_coe_eq_smul_one rfl)
+    rw [unitaryTracePairing_apply_of_coe_eq_smul_one H rfl, one_mul] at h1
+    -- The trace of the Hermitian matrix `H` is real.
+    have hstar : star (H : Matrix ι ι ℂ).trace = (H : Matrix ι ι ℂ).trace := by
+      rw [← trace_conjTranspose,
+        (H.property : IsSelfAdjoint (H : Matrix ι ι ℂ)).isHermitian.eq]
+    exact Complex.ext h1 (conj_eq_iff_im.mp hstar)
+  · obtain ⟨s, hs⟩ := mem_center_unitaryLieAlgebra_iff.mp hX
+    rw [unitaryTracePairing_apply_of_coe_eq_smul_one H hs, h, zero_re, mul_zero]
+
+/-- **The covectors vanishing on `𝔰𝔲(n)` are the real scalar matrices.** A Hermitian matrix `H`
+pairs to zero with every element of the derived algebra `[𝔲(n), 𝔲(n)] = 𝔰𝔲(n)` exactly when
+`H = c · 1` for a real number `c`. So the centre `iℝ · 1` of `𝔲(n)`, read through the trace pairing
+as the line `ℝ · 1`, is orthogonal to `𝔰𝔲(n)`, and nothing else is. -/
+theorem unitaryTracePairing_mem_dualAnnihilator_derivedSeries_iff
+    (H : selfAdjoint.submodule ℝ (Matrix ι ι ℂ)) :
+    unitaryTracePairing ι H ∈
+        (derivedSeries ℝ (unitaryLieAlgebra ι) 1).toSubmodule.dualAnnihilator ↔
+      ∃ c : ℝ, (H : Matrix ι ι ℂ) = (c : ℂ) • 1 := by
+  rw [Submodule.mem_dualAnnihilator]
+  refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ X hX ↦ ?_⟩
+  · -- For `X ∈ 𝔲(n)`, `⟨[H, X], Y⟩ = ⟨H, [X, Y]⟩ = 0` for every `Y`, so `[H, X] = 0`.
+    have hH : (H : Matrix ι ι ℂ)ᴴ = H :=
+      (H.property : IsSelfAdjoint (H : Matrix ι ι ℂ)).isHermitian.eq
+    have hcomm (X : unitaryLieAlgebra ι) : (H : Matrix ι ι ℂ) * X = X * H := by
+      -- `[H, X]` is Hermitian, since `Xᴴ = -X`.
+      have hK : IsSelfAdjoint ((H : Matrix ι ι ℂ) * X - X * H) := by
+        simp only [IsSelfAdjoint, star_eq_conjTranspose, conjTranspose_sub, conjTranspose_mul, hH,
+          conjTranspose_coe_unitaryLieAlgebra, Matrix.neg_mul, Matrix.mul_neg]
+        abel
+      let K : selfAdjoint.submodule ℝ (Matrix ι ι ℂ) := ⟨_, hK⟩
+      have hK0 : unitaryTracePairing ι K = 0 := by
+        ext Y
+        have hY := h ⁅X, Y⁆ (lie_mem_derivedSeries_one X Y)
+        rw [unitaryTracePairing_apply] at hY
+        simp only [LieSubalgebra.coe_bracket, Ring.lie_def] at hY
+        rw [LinearMap.zero_apply, unitaryTracePairing_apply, ← hY]
+        -- `tr((H X - X H) Y) = tr(H (X Y - Y X))`, by cyclicity of the trace.
+        congr 2
+        simp only [K, Matrix.sub_mul, Matrix.mul_sub, trace_sub, Matrix.mul_assoc]
+        rw [trace_mul_comm (X : Matrix ι ι ℂ), Matrix.mul_assoc]
+      exact sub_eq_zero.mp
+        (congrArg Subtype.val ((map_eq_zero_iff _ unitaryTracePairing_injective).mp hK0))
+    -- So `i H` is central in `𝔲(n)`, hence `i H = i c · 1` for a real `c`.
+    have hiH : (unitaryLieAlgebraEquivSelfAdjoint ι).symm H ∈ center ℝ (unitaryLieAlgebra ι) := by
+      rw [LieModule.mem_maxTrivSubmodule]
+      intro Y
+      ext1
+      simp [LieSubalgebra.coe_bracket, Ring.lie_def, hcomm Y]
+    obtain ⟨c, hc⟩ := mem_center_unitaryLieAlgebra_iff.mp hiH
+    rw [coe_unitaryLieAlgebraEquivSelfAdjoint_symm_apply] at hc
+    refine ⟨c, (smul_right_inj I_ne_zero).mp ?_⟩
+    rw [hc, smul_smul, mul_comm]
+  · rw [unitaryTracePairing_apply, hc, Matrix.smul_mul, Matrix.one_mul, trace_smul,
+      (mem_derivedSeries_one_unitaryLieAlgebra_iff).mp hX, smul_zero, mul_zero, zero_re]
 
 end TauCeti
