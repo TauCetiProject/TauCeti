@@ -48,6 +48,7 @@ theorem upperBound_def (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range r
 
 /-- An algebra lies in the upper bound exactly when it lies in the initial chart
 and in every admitted neighbor's chart. -/
+@[simp]
 theorem le_upperBound_iff {A : Subalgebra R B} :
     A ≤ s.upperBound S ↔
       A ≤ s.chartAlgebra S ∧ ∀ k t, s.IsMutation k t → A ≤ t.chartAlgebra S := by
@@ -177,17 +178,24 @@ include hstep hlocal
 upper bounds across an edge of a total mutation family. -/
 theorem upperBound_eq_of_local (v : V) (k : K) :
     (seed (μ k v)).upperBound S = (seed v).upperBound S := by
-  have hstep2 (w : V) : seed (μ k (μ k w)) = seed w :=
-    (hstep k (μ k w)).eq (hstep k w).symm
-  have hle (w : V) : (seed w).upperBound S ≤ (seed (μ k w)).upperBound S := by
-    refine le_upperBound_iff.mpr ⟨(hstep k w).upperBound_le_chartAlgebra S, fun j t ht ↦ ?_⟩
-    rw [ht.eq (hstep j (μ k w))]
-    obtain rfl | hkj := eq_or_ne k j
-    · simpa only [hstep2 w] using (seed w).upperBound_le_chartAlgebra S
-    · exact (le_inf (le_inf ((seed w).upperBound_le_chartAlgebra S)
-        ((hstep k w).upperBound_le_chartAlgebra S))
-        ((hstep j w).upperBound_le_chartAlgebra S)).trans (hlocal w k j hkj)
-  exact le_antisymm (by simpa only [hstep2 v] using hle (μ k v)) (hle v)
+  -- Mutation is involutive on realized seeds, even if it is not involutive on the indices.
+  let step (j : K) (a : Set.range seed) :=
+    Set.rangeFactorization seed (μ j (Set.rangeSplitting seed a))
+  have hmutation (j : K) (a : Set.range seed) : a.val.IsMutation j (step j a).val := by
+    simpa only [step, Set.subtypeVal_rangeFactorization, Set.apply_rangeSplitting] using
+      hstep j (Set.rangeSplitting seed a)
+  have hstepOnRange (j : K) (w : V) :
+      step j (Set.rangeFactorization seed w) = Set.rangeFactorization seed (μ j w) :=
+    Subtype.ext ((hmutation j (Set.rangeFactorization seed w)).eq (hstep j w))
+  have hinvol (j : K) : Function.Involutive (step j) := fun a ↦
+    Subtype.ext ((hmutation j (step j a)).eq (hmutation j a).symm)
+  have h := Mutation.upperBound_mutation step (fun a ↦ a.val.chartAlgebra S) hinvol (by
+    intro a i j hij
+    obtain ⟨w, rfl⟩ := Set.rangeFactorization_surjective a
+    simpa only [hstepOnRange, Set.subtypeVal_rangeFactorization] using hlocal w i j hij)
+      (Set.rangeFactorization seed v) k
+  simpa only [← upperBound_eq_mutation_upperBound Subtype.val step hmutation S,
+    hstepOnRange, Set.subtypeVal_rangeFactorization] using h
 
 /-- The three-chart inclusions identify the seed upper bound with the intersection of the
 charts reached by all mutation words in the total family. -/
