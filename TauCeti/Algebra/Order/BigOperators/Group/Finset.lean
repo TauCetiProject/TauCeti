@@ -34,6 +34,8 @@ row per component has sum at most `b`.
   `∑ b ∈ s, N b * k b` of natural numbers.
 * `Finset.sum_range_card_le_sum`: the sum of a finset of naturals is at least the sum of the
   initial segment with the same cardinality.
+* `Finset.one_le_prod_of_subset_of_one_le_prod`, `Finset.sum_nonneg_of_subset_of_sum_nonneg`:
+  a nonnegative sum stays nonnegative when it drops terms that are at most each kept term.
 * `Finset.prod_univ_sup'`, `Finset.sum_univ_sup'`: `∏ i, (t i).sup' (f i)` is the maximum of
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
@@ -92,6 +94,21 @@ theorem sum_range_card_le_sum (s : Finset ℕ) : ∑ j ∈ range s.card, j ≤ �
     Nat.castOrderEmbedding_apply] at h
   apply Int.ofNat_le.mp
   simpa only [Nat.cast_sum] using h
+
+/-- If `s ⊆ t` and every term of `f` on `s` is at least every term on `t \ s`, then a product
+over `t` that is at least `1` stays at least `1` when it is restricted to `s`. -/
+@[to_additive sum_nonneg_of_subset_of_sum_nonneg /-- If `s ⊆ t` and every term of `f` on `s` is
+at least every term on `t \ s`, then a nonnegative sum over `t` stays nonnegative when it is
+restricted to `s`. -/]
+theorem one_le_prod_of_subset_of_one_le_prod {ι M : Type*} [CommMonoid M] [LinearOrder M]
+    [MulLeftMono M] {s t : Finset ι} {f : ι → M} (hst : s ⊆ t)
+    (hf : ∀ i ∈ s, ∀ j ∈ t, j ∉ s → f j ≤ f i) (ht : 1 ≤ ∏ i ∈ t, f i) :
+    1 ≤ ∏ i ∈ s, f i := by
+  by_cases h : ∀ j ∈ t, j ∉ s → f j ≤ 1
+  · exact ht.trans (prod_le_prod_of_subset_of_le_one hst h)
+  · push Not at h
+    obtain ⟨j, hjt, hjs, hfj⟩ := h
+    exact one_le_prod fun i hi ↦ hfj.le.trans (hf i hi j hjt hjs)
 
 section ProdSup
 
