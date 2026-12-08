@@ -83,6 +83,15 @@ theorem rees_map_eval_one : P.rees.map (Polynomial.evalRingHom 1) = P := by
   · funext i j h p q
     simp
 
+private theorem rees_exponent (i j : I) (p q : ℕ) :
+    2 * (A.symmetrizer i * edgeDegree A i j) -
+        (p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j)) =
+      2 * (A.symmetrizer i * edgeDegree A i j -
+        (p * A.symmetrizer i + q * A.symmetrizer j)) := by
+  rw [Nat.mul_sub_left_distrib]
+  congr 1
+  ring
+
 /-- For filtered parameters, the fibre at zero deletes precisely the terms below the
 leading weight. -/
 @[simp]
@@ -97,25 +106,16 @@ theorem IsFiltered.rees_map_eval_zero {P : Parameters A k} (hP : P.IsFiltered) :
       Polynomial.eval_C, Polynomial.eval_X, homogeneousPart_s]
     by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
         A.symmetrizer i * edgeDegree A i j
-    · have hd : 2 * (A.symmetrizer i * edgeDegree A i j) -
-          ((p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j)) = 0 := by
-        rw [show (p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j) =
-          2 * ((p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j) by ring, hw]
-        omega
-      simp [hw, hd]
+    · simp [hw, rees_exponent]
     · by_cases hs : P.s i j h p q = 0
       · simp [hs, hw]
       · have hb := (P.isFiltered_iff.mp hP) i j h p q hs
-        have hd : 0 < 2 * (A.symmetrizer i * edgeDegree A i j) -
-            ((p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j)) := by
-          rw [show (p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j) =
-            2 * ((p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j) by ring]
-          apply Nat.sub_pos_of_lt
-          have hlt : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j <
-              A.symmetrizer i * edgeDegree A i j :=
-            lt_of_le_of_ne (by nlinarith [hb]) hw
-          nlinarith [hlt]
-        simp [hw, Nat.ne_of_gt hd]
+        have hlt : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j <
+            A.symmetrizer i * edgeDegree A i j :=
+          lt_of_le_of_ne (by simpa only [mul_comm] using hb) hw
+        have hd : A.symmetrizer i * edgeDegree A i j -
+            ((p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j) ≠ 0 := by omega
+        simp [hw, rees_exponent, hd]
 
 /-- A homogeneous parameter family has constant deformation coefficients. -/
 @[simp]
@@ -128,12 +128,7 @@ theorem IsHomogeneous.rees_eq_map_C {P : Parameters A k} (hP : P.IsHomogeneous) 
     rw [rees_s, map_s]
     by_cases hw : (p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j =
         A.symmetrizer i * edgeDegree A i j
-    · have hd : 2 * (A.symmetrizer i * edgeDegree A i j) -
-          ((p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j)) = 0 := by
-        rw [show (p : ℕ) * (2 * A.symmetrizer i) + (q : ℕ) * (2 * A.symmetrizer j) =
-          2 * ((p : ℕ) * A.symmetrizer i + (q : ℕ) * A.symmetrizer j) by ring, hw]
-        omega
-      simp [hd]
+    · simp [rees_exponent, hw]
     · simp [hP.s_eq_zero i j h p q hw]
 
 /-- The deformation preserves the filteredness condition, even before assigning a grading
@@ -166,10 +161,9 @@ theorem Q_rees (i j : I) :
   · congr 1
     · conv_rhs => rw [C_mul_X_pow_eq_monomial, weightHomogenization_monomial]
       simp only [Finsupp.weight_single, Matrix.cons_val_zero, smul_eq_mul]
-      have hd : 2 * (A.symmetrizer i * edgeDegree A i j) -
-          edgeDegree A i j * (2 * A.symmetrizer i) = 0 := by
-        rw [show edgeDegree A i j * (2 * A.symmetrizer i) =
-          2 * (A.symmetrizer i * edgeDegree A i j) by ring, Nat.sub_self]
+      have hd := rees_exponent (A := A) i j (edgeDegree A i j) 0
+      simp only [zero_mul, add_zero, mul_comm (edgeDegree A i j) (A.symmetrizer i), Nat.sub_self,
+        mul_zero] at hd
       simp [hd, ← map_pow, ← map_mul, C_mul_X_pow_eq_monomial]
     · apply Finset.sum_congr rfl
       intro p _
@@ -177,14 +171,10 @@ theorem Q_rees (i j : I) :
       intro q _
       conv_rhs => rw [C_mul_X_pow_eq_monomial, ← monomial_add_single,
         weightHomogenization_monomial]
-      simp only [rees_s, coe_eval₂Hom, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X,
-        Polynomial.coe_mapRingHom, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
-        Polynomial.map_X, map_add, Finsupp.weight_single, Matrix.cons_val_zero,
-        Matrix.cons_val_one, smul_eq_mul]
-      rw [Polynomial.C_mul_X_pow_eq_monomial, ← Polynomial.C.map_pow,
-        Polynomial.monomial_mul_C, ← Polynomial.C.map_pow, Polynomial.monomial_mul_C]
-      congr 1
-      rw [C_mul_X_pow_eq_monomial, ← monomial_add_single]
+      simp only [rees_s, ← mul_assoc, C_mul_X_pow_eq_monomial, ← monomial_add_single]
+      simp [coe_eval₂Hom, Finsupp.prod, ← map_pow, ← map_prod,
+        Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_C,
+        monomial_eq, Finsupp.weight_single, mul_assoc]
   · conv_rhs => rw [C_mul_X_pow_eq_monomial, weightHomogenization_monomial]
     have hd : edgeDegree A j i * (2 * A.symmetrizer j) =
         2 * (A.symmetrizer i * edgeDegree A i j) := by
@@ -206,29 +196,30 @@ private theorem rees_braid_term (i j : I) (he : 0 < edgeDegree A i j)
   conv_rhs =>
     simp only [X_pow_eq_monomial, C_apply, monomial_mul_monomial, mul_one, zero_add]
     rw [weightHomogenization_monomial]
-  simp only [coe_eval₂Hom, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X,
-    Polynomial.coe_mapRingHom, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
-    Polynomial.map_X, map_add, Finsupp.weight_single, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_two, smul_eq_mul]
-  rw [Polynomial.C_mul_X_pow_eq_monomial, ← Polynomial.C.map_pow,
-    Polynomial.monomial_mul_C, ← Polynomial.C.map_pow, ← Polynomial.C.map_pow,
-    ← Polynomial.C.map_mul, Polynomial.monomial_mul_C]
-  have hp : p - 1 - a + a + 1 = p := by omega
-  have hd : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
-  congr 1
-  · have h₁ : p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j) =
-        q * (2 * A.symmetrizer j) + a * (2 * A.symmetrizer i) +
-          (p - 1 - a) * (2 * A.symmetrizer i) + 2 * A.symmetrizer i := by
-      nlinarith [congrArg (fun x => x * (2 * A.symmetrizer i)) hp]
-    have h₂ : 2 * (A.symmetrizer i * edgeDegree A i j) =
-        2 * (A.symmetrizer i * (edgeDegree A i j - 1)) + 2 * A.symmetrizer i := by
-      nlinarith [congrArg (fun x => x * (2 * A.symmetrizer i)) hd]
-    -- Both the quadratic degree and the monomial degree lose one outside-colour dot.
-    simp only [Nat.sub_sub] at *
+  simp only [X_pow_eq_monomial, C_apply, monomial_mul_monomial, mul_one, zero_add]
+  simp only [map_add, Finsupp.weight_single, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, smul_eq_mul]
+  have hexp : 2 * (A.symmetrizer i * edgeDegree A i j) -
+      (p * (2 * A.symmetrizer i) + q * (2 * A.symmetrizer j)) =
+      2 * (A.symmetrizer i * (edgeDegree A i j - 1)) -
+        (q * (2 * A.symmetrizer j) +
+          (a * (2 * A.symmetrizer i) + (p - 1 - a) * (2 * A.symmetrizer i))) := by
+    rw [rees_exponent]
+    have hp : p - 1 - a + a + 1 = p := by omega
+    have hd : edgeDegree A i j - 1 + 1 = edgeDegree A i j := by omega
+    have hw : q * (2 * A.symmetrizer j) +
+        (a * (2 * A.symmetrizer i) + (p - 1 - a) * (2 * A.symmetrizer i)) =
+        2 * (q * A.symmetrizer j + (a + (p - 1 - a)) * A.symmetrizer i) := by ring
+    rw [hw, ← Nat.mul_sub_left_distrib]
     congr 1
-    simp only [Matrix.head_cons, Matrix.tail_cons]
+    have h₁ := congrArg (fun x => x * A.symmetrizer i) hp
+    have h₂ := congrArg (fun x => A.symmetrizer i * x) hd
+    simp only [add_mul, mul_add, one_mul, mul_one] at h₁ h₂
+    -- Both the quadratic degree and the monomial degree lose one outside-colour dot.
+    simp only [add_mul, Nat.sub_sub] at h₁ ⊢
     omega
-  · simp only [X_pow_eq_monomial, C_apply, monomial_mul_monomial, mul_one, zero_add]
+  simp [hexp, coe_eval₂Hom, Finsupp.prod, ← map_pow, ← map_prod,
+    Polynomial.C_mul_X_pow_eq_monomial, Polynomial.monomial_mul_C, monomial_eq]
 
 /-- The braid polynomial deforms by weighted homogenization in its own degree, which is
 one outside-colour dot degree lower than the quadratic degree. -/
@@ -255,11 +246,11 @@ theorem braidPolynomial_rees (i j : I) :
     have ha' := Finset.mem_range.mp ha
     have ht := rees_braid_term (A := A) i j he (edgeDegree A i j) 0 a ha'
       (P.t i j h : k)
-    have hd : 2 * (A.symmetrizer i * edgeDegree A i j) -
-        edgeDegree A i j * (2 * A.symmetrizer i) = 0 := by
-      rw [show edgeDegree A i j * (2 * A.symmetrizer i) =
-        2 * (A.symmetrizer i * edgeDegree A i j) by ring, Nat.sub_self]
-    simpa [hd] using ht
+    have hd := rees_exponent (A := A) i j (edgeDegree A i j) 0
+    simp only [zero_mul, add_zero, mul_comm (edgeDegree A i j) (A.symmetrizer i), Nat.sub_self,
+      mul_zero] at hd
+    simpa only [zero_mul, add_zero, hd, pow_zero, mul_one, rees_t, Units.coe_map,
+      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] using ht
   · apply Finset.sum_congr rfl
     intro p _
     apply Finset.sum_congr rfl
