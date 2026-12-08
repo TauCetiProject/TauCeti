@@ -60,12 +60,13 @@ open set `O ⊇ D` on which `J` is tamed by `ω`, the neck estimates follow:
   its collars `a / 2 ≤ |w - w₀| ≤ 3a / 2` and `b / 2 ≤ |w - w₀| ≤ 3b / 2`.
 * **No energy lost in the necks, and the middles shrink**
   (`IsNondegenerate.exists_pos_forall_tendsto_setIntegral_annulus_of_tendsto`,
-  `IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto`). Along a filter, if
-  the energies of the collars and the outer radii tend to `0`, so do the energies of the necks,
-  and the images of their middles `2a ≤ |w - w₀| ≤ 3b / 4` have diameters tending to `0`. These
-  are the statements used in the bubbling analysis of Gromov–Floer compactness: no energy remains
-  in the necks between a bubble and its bubbling point, and the bubble is attached at the limit of
-  the necks.
+  `IsNondegenerate.exists_pos_forall_eventually_dist_lt_annulus_of_tendsto`). There is `δ > 0`
+  such that, along a filter, for annuli `a / 4 ≤ |w - w₀| ≤ 2b` with `0 < a ≤ b` and of energy
+  eventually less than `δ`, if the energies of the collars and the outer radii tend to `0`, so do
+  the energies of the necks, and the images of their middles `2a ≤ |w - w₀| ≤ 3b / 4` have
+  diameters tending to `0`. These are the statements used in the bubbling analysis of
+  Gromov–Floer compactness: no energy remains in the necks between a bubble and its bubbling
+  point, and the bubble is attached at the limit of the necks.
 
 The thresholds do not depend on the modulus `b / a`. The proofs go by contradiction through
 sequences of solutions with energies and outer radii tending to `0`

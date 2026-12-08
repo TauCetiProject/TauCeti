@@ -31,7 +31,7 @@ Let `J` and the Hamiltonian vector fields of `K_s` and `K_t`, read in the chart 
 an open set `W` of pairs `(z, y)` of a domain point and a chart coordinate, on which `J` is tamed by
 `ω`, and let `(z₀, y₀) ∈ W`. There is a radius `r > 0` such that the following hold for solutions
 on annuli which lie within `r` of `z₀` and are mapped to chart coordinates within `r` of `y₀`. Each
-statement remains true for every smaller radius, so the three may be used with a common one.
+statement remains true for every smaller radius, so the four may be used with a common one.
 
 * **Collar control**
   (`IsNondegenerate.exists_pos_exists_pos_exists_forall_setIntegral_annulus_le_inChartAt` in the
