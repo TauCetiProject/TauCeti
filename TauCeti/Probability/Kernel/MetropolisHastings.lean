@@ -9,7 +9,7 @@ public import Mathlib.Probability.Kernel.WithDensity
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity.Involutive
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -240,19 +240,6 @@ theorem isReversible_deterministicMetropolisHastings_iff (hf : Measurable f)
       rw [preimage_inter, hff.preimage A, inter_comm]
     rw [flow hA hB, flow hB hA, hpre, ← Measure.map_apply hf (hB.inter (hf hA)), h]
 
-/-- Pushing a density forward along an involution `f` that maps `lam` to `lam.withDensity j`
-composes the density with `f` and multiplies it by the Jacobian factor `j`. -/
-private theorem map_withDensity_of_involutive {lam : Measure X} {j φ : X → ℝ≥0∞}
-    (hf : Measurable f) (hff : Function.Involutive f) (hj : Measurable j)
-    (hlam : lam.map f = lam.withDensity j) (hφ : Measurable φ) :
-    (lam.withDensity φ).map f = lam.withDensity fun x ↦ j x * φ (f x) := by
-  calc (lam.withDensity φ).map f = (lam.withDensity ((φ ∘ f) ∘ f)).map f := by
-        rw [Function.comp_assoc, hff.comp_self, Function.comp_id]
-    _ = (lam.withDensity j).withDensity (φ ∘ f) := by
-        rw [Measure.map_withDensity_comp hf.aemeasurable (hφ.comp hf).aemeasurable, hlam]
-    _ = lam.withDensity fun x ↦ j x * φ (f x) :=
-        (MeasureTheory.withDensity_mul _ hj (hφ.comp hf)).symm
-
 /-- The Jacobian form of involutive Metropolis–Hastings, assuming that the Jacobian factors at
 `x` and `f x` multiply to one almost everywhere. -/
 private theorem isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one
@@ -269,7 +256,8 @@ private theorem isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one
     · rw [mul_min, mul_one, ENNReal.mul_div_cancel h0 (hp_top x)]
   rw [isReversible_deterministicMetropolisHastings_iff hf hff ha,
     ← MeasureTheory.withDensity_mul _ hp ha,
-    map_withDensity_of_involutive hf hff hj hlam (hp.mul ha)]
+    Measure.map_withDensity_of_involutive hf hff hj.aemeasurable hlam
+      (hp.mul ha).aemeasurable]
   refine MeasureTheory.withDensity_congr_ae ?_
   filter_upwards [hjj] with x hx
   simp only [Pi.mul_apply, hpa]
@@ -285,16 +273,9 @@ theorem isReversible_deterministicMetropolisHastings_of_map_eq_withDensity {lam 
     (hj : Measurable j) (hlam : lam.map f = lam.withDensity j) (hp : Measurable p)
     (hp_top : ∀ x, p x ≠ ∞) :
     (deterministicMetropolisHastings f fun x ↦ min 1 (p (f x) * j x / p x)).IsReversible
-      (lam.withDensity p) := by
-  refine isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one hf hff hj hlam ?_ hp
-    hp_top
-  -- Applying `f` twice gives back `lam`, so `lam.withDensity (j * j ∘ f) = lam`.
-  have h : lam.withDensity 1 = lam.withDensity fun x ↦ j x * j (f x) := by
-    rw [MeasureTheory.withDensity_one, ← map_withDensity_of_involutive hf hff hj hlam hj, ← hlam,
-      Measure.map_map hf hf, hff.comp_self, Measure.map_id]
-  filter_upwards [(withDensity_eq_iff_of_sigmaFinite aemeasurable_const (by fun_prop)).1 h]
-    with x hx
-  exact hx.symm
+      (lam.withDensity p) :=
+  isReversible_deterministicMetropolisHastings_of_ae_mul_eq_one hf hff hj hlam
+    (Measure.ae_mul_comp_eq_one_of_involutive hf hff hj.aemeasurable hlam) hp hp_top
 
 /-- **Involutive Metropolis–Hastings for a measure-preserving involution.** If a measurable
 involution `f` preserves `lam`, then for a measurable density `p` with finite values, accepting the
