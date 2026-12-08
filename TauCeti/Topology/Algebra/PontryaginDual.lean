@@ -160,7 +160,12 @@ theorem mem_pontryaginAnnihilator {H : Subgroup G} {χ : PontryaginDual G} :
 /-- A character belongs to the annihilator exactly when its kernel contains the subgroup. -/
 theorem mem_pontryaginAnnihilator_iff_le_ker {H : Subgroup G} {χ : PontryaginDual G} :
     χ ∈ H.pontryaginAnnihilator ↔ H ≤ (χ : G →* Circle).ker := by
-  simp only [mem_pontryaginAnnihilator, SetLike.le_def, MonoidHom.mem_ker]
+  rw [mem_pontryaginAnnihilator]
+  constructor
+  · intro h x hx
+    exact MonoidHom.mem_ker.mpr (h x hx)
+  · intro h x hx
+    exact MonoidHom.mem_ker.mp (h hx)
 
 open Set in
 /-- A character is trivial on a subgroup exactly when it maps the subgroup into the half
