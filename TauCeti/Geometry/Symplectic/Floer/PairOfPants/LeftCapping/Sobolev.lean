@@ -111,6 +111,13 @@ theorem cappedCylindricalWeight_nonneg (z : ℝ × ℝ) : 0 ≤ cappedCylindrica
   add_nonneg (inv_nonneg.2 ((Complex.normSq_nonneg _).trans (le_max_left _ _)))
     (inv_nonneg.2 (Complex.normSq_nonneg _))
 
+/-- The cylindrical weight of the capped surface is measurable on all of `ℝ × ℝ`, including the
+puncture `1`, where it takes the junk value of the inverse at `0`. -/
+@[fun_prop]
+theorem measurable_cappedCylindricalWeight : Measurable cappedCylindricalWeight := by
+  rw [funext cappedCylindricalWeight_apply]
+  fun_prop
+
 /-- The cylindrical weight of the capped surface is a conformal weight on `ℂ ∖ {1}`: it is
 continuous and positive there. -/
 theorem isWeight_cappedCylindricalWeight :
