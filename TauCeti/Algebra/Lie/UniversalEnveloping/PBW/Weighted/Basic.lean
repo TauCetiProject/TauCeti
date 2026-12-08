@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 public import TauCeti.Data.Finsupp.Weight
-public import TauCeti.Algebra.Lie.LowerCentralSeries
+public import TauCeti.Algebra.Lie.Filtration.AdaptedBasis
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!

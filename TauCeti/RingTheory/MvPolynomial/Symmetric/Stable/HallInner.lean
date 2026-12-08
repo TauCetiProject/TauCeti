@@ -65,6 +65,8 @@ such as `(3 s_(2) + 4 s_(1,1)) / 5`.
   inner product is positive definite.
 * `TauCeti.stableHallInner_self_eq_one_iff`, `TauCeti.SymmetricFunction.hallInner_self_eq_one_iff`:
   over `ℤ` the elements of norm one, in degree `n` and in all of `Λ_ℤ`, are the `± s_μ`.
+* `TauCeti.SymmetricFunction.hallInner_injective`: a symmetric function is determined by its Hall
+  inner products.
 
 ## References
 
@@ -255,6 +257,11 @@ theorem isSymm_hallInner : (hallInner R).IsSymm :=
 /-- **The Hall inner product on `Λ_R` is nondegenerate.** -/
 theorem nondegenerate_hallInner : (hallInner R).Nondegenerate :=
   Module.Basis.nondegenerate_toDual _
+
+/-- **A symmetric function is determined by its Hall inner products**: `x ↦ ⟨x, ·⟩` is injective,
+by nondegeneracy. -/
+theorem hallInner_injective : Function.Injective (hallInner R) :=
+  LinearMap.ker_eq_bot.mp nondegenerate_hallInner.ker_eq_bot
 
 /-- **The Hall inner product on `Λ_R` is positive definite over a linearly ordered ring**:
 `⟨x, x⟩`, the sum of the squares of the Schur coordinates of `x` in all degrees, is positive for

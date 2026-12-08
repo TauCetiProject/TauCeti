@@ -109,3 +109,28 @@ theorem ContDiffOn.exists_contDiff_hasCompactSupport_tendstoUniformlyOn_iterated
   refine ⟨g, L, hL, hLU, hg, fun k hk ↦ ?_⟩
   exact (hlim k hk).tendstoUniformlyOn.congr_right fun x hx ↦
     ((heq x hx).iteratedFDeriv ℝ k).eq_of_nhds
+
+/-- **`C¹` smoothing on a compact set.** On a compact subset of an open domain, a map which is `C¹`
+on the domain is within `ε` of a smooth map, both in value and in first derivative. -/
+theorem ContDiffOn.exists_contDiff_norm_sub_lt_and_norm_fderiv_sub_lt {U K : Set E}
+    (hf : ContDiffOn ℝ 1 f U) (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ g : E → F, ContDiff ℝ ∞ g ∧
+      ∀ x ∈ K, ‖g x - f x‖ < ε ∧ ‖fderiv ℝ g x - fderiv ℝ f x‖ < ε := by
+  obtain ⟨g, _, -, -, hg, hlim⟩ :=
+    hf.exists_contDiff_hasCompactSupport_tendstoUniformlyOn_iteratedFDeriv hU hK hKU
+  -- The derivatives of orders `0` and `1` are the value and the first derivative, up to the
+  -- isometries `continuousMultilinearCurryFin0` and `continuousMultilinearCurryFin1`.
+  have h0 (u : E → F) (x : E) :
+      iteratedFDeriv ℝ 0 u x = (continuousMultilinearCurryFin0 ℝ E F).symm (u x) := by
+    ext; simp
+  have h1 (u : E → F) (x : E) :
+      iteratedFDeriv ℝ 1 u x = (continuousMultilinearCurryFin1 ℝ E F).symm (fderiv ℝ u x) := by
+    ext m; simp
+  obtain ⟨n, hn0, hn1⟩ := ((Metric.tendstoUniformlyOn_iff.1 (hlim 0 (by simp)) ε hε).and
+    (Metric.tendstoUniformlyOn_iff.1 (hlim 1 (by simp)) ε hε)).exists
+  refine ⟨g n, (hg n).1, fun x hx ↦ ⟨?_, ?_⟩⟩
+  · have := hn0 x hx
+    rwa [h0, h0, LinearIsometryEquiv.dist_map, dist_comm, dist_eq_norm] at this
+  · have := hn1 x hx
+    rwa [h1, h1, LinearIsometryEquiv.dist_map, dist_comm, dist_eq_norm] at this

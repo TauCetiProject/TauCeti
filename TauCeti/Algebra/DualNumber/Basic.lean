@@ -16,6 +16,9 @@ import Mathlib.RingTheory.Finiteness.Prod
 /-!
 # Basic properties of dual numbers
 
+The dual numbers over a commutative semiring are a commutative semiring through a shortcut instance
+(`DualNumber.instCommSemiring`), which instance search finds even inside larger unification
+problems such as Laurent series over the dual numbers.
 A coordinatewise scalar action on dual numbers forms a scalar tower with multiplication whenever
 the action on the coefficients does, and it commutes with multiplication whenever the action on
 the coefficients does; the two laws lift separately. When the coordinatewise action is a module
@@ -39,6 +42,14 @@ their values on `1` and `ε`, while linear maps into them are determined by thei
 -/
 
 public section
+
+/-- The dual numbers over a commutative semiring form a commutative semiring. This is
+`TrivSqZeroExt.commSemiring` with its module and central-scalar arguments supplied once and for
+all: instance search does not supply them when `R[ε]` occurs inside a larger unification problem,
+for instance when `AlgHom.convGroupOfSemiring` is matched against the points of an affine group
+with values in Laurent series over `R[ε]`. -/
+instance DualNumber.instCommSemiring {R : Type*} [CommSemiring R] : CommSemiring (DualNumber R) :=
+  TrivSqZeroExt.commSemiring
 
 namespace TauCeti
 

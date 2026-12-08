@@ -45,6 +45,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.smoothAverage_apply_apply`, `Representation.apply_smoothAverage_apply`:
   `e_K (σ k v) = e_K v` and `σ k (e_K v) = e_K v`.
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
+* `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
+  an open subgroup `H` has zero relative norm over `H`.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps.
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
@@ -226,6 +228,16 @@ theorem ker_smoothAverage : LinearMap.ker (σ.smoothAverage hK) = Coinvariants.k
       Submodule.neg_mem _ (σ.smoothAverage_apply_sub_mem_ker hK v)
   · rintro _ ⟨⟨k, x⟩, rfl⟩
     simp
+
+include hK in
+/-- A vector fixed by an open subgroup `H` and lying in the span of the vectors `σ k x - x` has
+zero relative norm over `H`: the relative norm is `[K : H]` times the average, which vanishes. -/
+theorem relNorm_apply_eq_zero_of_mem_coinvariantsKer {H : Subgroup K} [Fintype (K ⧸ H)]
+    (hH : IsOpen (H : Set K)) {v : V} (hvH : H ≤ σ.stabilizer v) (hv : v ∈ Coinvariants.ker σ) :
+    relNorm σ H v = 0 := by
+  rw [← ker_smoothAverage σ hK, LinearMap.mem_ker,
+    σ.smoothAverage_apply_eq_relNorm hK hH hvH] at hv
+  exact (hK.isUnit_index hH).ringInverse.smul_eq_zero.1 hv
 
 /-- The averaging projector commutes with intertwining maps between smooth representations. -/
 theorem IntertwiningMap.map_smoothAverage {ρ : Representation A K W} [IsSmooth ρ]
