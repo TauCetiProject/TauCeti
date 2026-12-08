@@ -144,7 +144,7 @@ private theorem exists_smooth_approx_of_isCompact_closure (hu : HasWeakFDerivOn 
       simpa only [uext, indicator_of_mem hx, indicator_of_mem hy] using
         h x (hΩ'K hx) y (hΩ'K hy) hxy
     refine (ContDiffBump.tendstoUniformlyOn_normed_convolution
-      hφ hδ hUC huext.aestronglyMeasurable).congr_right fun x hx => ?_
+      hφ hδ hUC).congr_right fun x hx => ?_
     simp only [uext, indicator_of_mem (hSΩ' hx)]
   · -- `L¹(V)` convergence of the values and of the derivatives.
     exact tendsto_setLIntegral_enorm_normed_convolution_indicator_sub hφ huext.locallyIntegrable

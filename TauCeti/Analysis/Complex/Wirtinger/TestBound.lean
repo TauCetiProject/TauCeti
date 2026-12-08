@@ -144,7 +144,8 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
   have hWU : closure (W : Set ℂ) ⊆ U :=
     (closure_thickening_subset_cthickening (2 * δ) K).trans
       ((cthickening_mono (by dsimp [δ]; linarith) K).trans hRU)
-  obtain ⟨ρ, hρ, hshift⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hWc hWU
+  obtain ⟨ρ, hρ, hshift⟩ :=
+    ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hWc U.isOpen hWU
   obtain ⟨C, hC⟩ :=
     exists_eLpNorm_fderiv_le_eLpNorm_conjWirtingerDeriv_add_eLpNorm (F := F) hp hp_top
       (U := W) (K := Q) isOpen_thickening hK.cthickening hQW
@@ -160,7 +161,7 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
   have hbound (n : ℕ) : eLpNorm (fderiv ℝ (uε n)) p (volume.restrict Q) ≤
       C * (eLpNorm f p (volume.restrict U) + eLpNorm u p (volume.restrict U)) :=
     eLpNorm_fderiv_indicator_convolution_le hp_top hC hu hf h (ρ n)
-      isOpen_thickening.measurableSet (hshift n)
+      isOpen_thickening.measurableSet (fun x hx ↦ hshift n x (subset_closure hx))
   have hsmooth (n : ℕ) : ContDiff ℝ ∞ (uε n) :=
     (ρ n).contDiff_normed_convolution (hu₀.locallyIntegrable Fact.out)
   have htest (n : ℕ) : ‖∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • uε n z‖ₑ ≤
