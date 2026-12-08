@@ -61,7 +61,9 @@ central subalgebra provides. Transport of the center along an algebra equivalenc
 * `Subalgebra.finiteType_center_of_finite` proves that the center is finite type over a
   Noetherian base when the ambient algebra is module-finite over a finite-type central
   subalgebra. `Subalgebra.finite_over_center_and_finiteType_center_of_finite` combines this
-  with finiteness of the ambient algebra over the whole center.
+  with finiteness of the ambient algebra over the whole center, and
+  `Subalgebra.finite_over_center_and_finiteType_center_of_range` allows the finite-type
+  subalgebra to be supplied through its range.
 -/
 
 public section
@@ -181,6 +183,21 @@ theorem finite_over_center_and_finiteType_center_of_finite {R A : Type*}
     [Module.Finite S A] :
     Module.Finite (center R A) A ∧ Algebra.FiniteType R (center R A) :=
   ⟨finite_over_center_of_finite S, finiteType_center_of_finite S⟩
+
+universe w
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+  {B : Type w} [CommRing B] [Algebra R B]
+
+/-- Finiteness over the range of a finite-type algebra in the centre gives both finiteness
+conclusions over the full centre. The domain need not be a unital subalgebra of any larger
+categorical centre: this permits restriction to finitely many active Bernstein blocks. -/
+theorem finite_over_center_and_finiteType_center_of_range [IsNoetherianRing R]
+    (φ : B →ₐ[R] center R A) [Algebra.FiniteType R B] [Module.Finite φ.range A] :
+    Module.Finite (center R A) A ∧ Algebra.FiniteType R (center R A) := by
+  have : Algebra.FiniteType R φ.range :=
+    Algebra.FiniteType.of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
+  exact finite_over_center_and_finiteType_center_of_finite φ.range
 
 end Subalgebra
 

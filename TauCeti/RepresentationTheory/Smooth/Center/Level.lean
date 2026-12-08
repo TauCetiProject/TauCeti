@@ -175,10 +175,12 @@ theorem coe_levelCenterHecke (z : SmoothCenter.{max u v} A G) :
 theorem rightAction_levelCenterHecke (z : SmoothCenter.{max u v} A G)
     (v : invariants ((ofMulAction A G (G ⧸ (K : Subgroup G))).comp (K : Subgroup G).subtype)) :
     HeckeAlgebraLevel.rightAction (ofMulAction A G (G ⧸ (K : Subgroup G)))
-        (MulOpposite.op (levelCenterHecke K z : HeckeAlgebraLevel G (K : Subgroup G) A)) v =
+        (MulOpposite.op
+          ((PermutationHecke.toIntertwiningMapAlgEquiv G (G ⧸ (K : Subgroup G)) A).symm
+            (z.app (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))).hom.hom)) v =
       (z.app (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))).hom.hom v := by
-  rw [HeckeAlgebraLevel.coe_rightAction_apply_eq, coe_levelCenterHecke]
-  simp only [← PermutationHecke.toIntertwiningMapAlgEquiv_apply, coe_levelCenter]
+  rw [HeckeAlgebraLevel.coe_rightAction_apply_eq]
+  simp only [← PermutationHecke.toIntertwiningMapAlgEquiv_apply]
   have h := comp_levelCenter K z (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G))))
     (((ofMulAction A G (G ⧸ (K : Subgroup G))).ofMulActionQuotientMapEquiv
       (K : Subgroup G)).symm v)
