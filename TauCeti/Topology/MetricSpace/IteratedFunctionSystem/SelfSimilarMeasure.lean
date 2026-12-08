@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
+import TauCeti.Probability.ProbabilityMassFunction.Finite
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -190,11 +191,6 @@ variable [Fintype ι]
 private noncomputable def transfer (F : IFS ι X) (p : ι → ℝ≥0∞) (g : X → ℝ) (x : X) : ℝ :=
   ∑ i, (p i).toReal * g (F i x)
 
-/-- For weights summing to `1`, the real weights also sum to `1`. -/
-private theorem sum_toReal_eq_one (hp : ∑ i, p i = 1) : ∑ i, (p i).toReal = 1 := by
-  rw [← ENNReal.toReal_sum (ENNReal.sum_ne_top.1 (hp ▸ ENNReal.one_ne_top)), hp,
-    ENNReal.toReal_one]
-
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The transfer operator preserves the bound `|g| ≤ 1`. -/
 private theorem abs_transfer_le (hp : ∑ i, p i = 1) {g : X → ℝ} (hg : ∀ x, |g x| ≤ 1) (x : X) :
@@ -203,12 +199,13 @@ private theorem abs_transfer_le (hp : ∑ i, p i = 1) {g : X → ℝ} (hg : ∀ 
     _ ≤ ∑ i, (p i).toReal := Finset.sum_le_sum fun i _ ↦ by
         rw [abs_mul, ENNReal.abs_toReal]
         exact mul_le_of_le_one_right ENNReal.toReal_nonneg (hg _)
-    _ = 1 := sum_toReal_eq_one hp
+    _ = 1 := PMF.sum_toReal_eq_one (PMF.ofFintype p hp)
 
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The transfer operator multiplies Lipschitz constants by at most the largest ratio. -/
 private theorem lipschitzWith_transfer (hp : ∑ i, p i = 1) {K : ℝ≥0} {g : X → ℝ}
     (hg : LipschitzWith K g) : LipschitzWith (F.maxRatio * K) (transfer F p g) := by
+  have hp' : ∑ i, (p i).toReal = 1 := PMF.sum_toReal_eq_one (PMF.ofFintype p hp)
   refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
   calc dist (transfer F p g x) (transfer F p g y)
       = |∑ i, (p i).toReal * (g (F i x) - g (F i y))| := by
@@ -223,7 +220,7 @@ private theorem lipschitzWith_transfer (hp : ∑ i, p i = 1) {K : ℝ≥0} {g : 
               rw [mul_left_comm, ← mul_assoc]
               gcongr
               exact_mod_cast F.ratio_le_maxRatio i
-    _ = F.maxRatio * K * dist x y := by rw [← Finset.sum_mul, sum_toReal_eq_one hp, one_mul]
+    _ = F.maxRatio * K * dist x y := by rw [← Finset.sum_mul, hp', one_mul]
 
 /-- Against a self-similar probability measure, the transfer operator preserves the integral of
 a bounded continuous function. -/
@@ -336,8 +333,8 @@ theorem IsCodingMap.isSelfSimilarMeasure_map_infinitePi [TopologicalSpace ι] [M
     lintegral_fintype]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   -- Both sides are `ρ {i}` times the mass of `{η | F i (π η) ∈ A}`.
-  rw [mul_comm, Measure.map_apply hπm ((F.continuous i).measurable hA), preimage_preimage]
-  simp only [preimage, mem_ofPred_eq]
+  rw [mul_comm, Measure.map_apply hπm ((F.continuous i).measurable hA)]
+  simp only [preimage_preimage]
 
 /-- **Existence and uniqueness of the self-similar measure, given an attractor.** If `F` has an
 attractor and `p` is a family of weights summing to `1`, there is exactly one probability measure
