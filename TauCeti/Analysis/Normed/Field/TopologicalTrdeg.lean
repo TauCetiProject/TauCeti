@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Field.IsAlgClosed
 public import TauCeti.RingTheory.AlgebraicIndependent.Topological
 import Mathlib.FieldTheory.AlgebraicClosure
+import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -62,8 +63,7 @@ theorem dense_setOf_isAlgebraic_adjoin_iff {s : Set L} :
     have hsub : {y : L | IsAlgebraic (adjoin K s) y} ⊆ F := fun y hy ↦ by
       have hyF : IsAlgebraic F y := IsAlgebraic.tower_top_of_subalgebra_le
         (A := (adjoin K s).toSubalgebra) (B := F.toSubalgebra) (adjoin_le_iff.mpr hsF) hy
-      obtain ⟨x, rfl⟩ := minpoly.mem_range_of_degree_eq_one F y
-        (IsAlgClosed.degree_eq_one_of_irreducible F (minpoly.irreducible hyF.isIntegral))
+      obtain ⟨x, rfl⟩ := IsAlgClosed.isIntegral_iff_mem_range.mp hyF.isIntegral
       simp
     refine SetLike.coe_injective (Set.eq_univ_of_univ_subset ?_)
     rw [← hd.closure_eq]
