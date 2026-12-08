@@ -39,10 +39,10 @@ built into these spaces measures.
   (`TauCeti.timeEHolderNorm_div_two_rpow_time_eq_sqrt`); it stays bounded near `t = 0`.
 
 So the temporal seminorm of exponent `(1 + α) / 2` distinguishes `t ^ ((1 + α) / 2)` from `√t`; a
-definition of the order-one space without it would admit `√t`. The two temporal exponents are not
-interchangeable, and `√t` is what shows it: both maps have finite temporal `α / 2`-seminorm (`√t`
-because it lies in `C_b^{α,α/2}`), but only `t ^ ((1 + α) / 2)` has finite temporal
-`(1 + α) / 2`-seminorm.
+definition of the order-one space without it would admit `√t`. For `α > 0` the two temporal
+exponents are not interchangeable, and `√t` is what shows it: both maps have finite temporal
+`α / 2`-seminorm (`√t` because it lies in `C_b^{α,α/2}`), but only `t ^ ((1 + α) / 2)` has finite
+temporal `(1 + α) / 2`-seminorm. At `α = 0` the two exponents coincide, and so do the two maps.
 
 ## References
 
