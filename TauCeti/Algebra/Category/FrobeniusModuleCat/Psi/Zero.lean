@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Cohomology
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Psi.Basic
-public import TauCeti.LinearAlgebra.LinearMap.LeftInverse
+public import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # The `ψ = 0` decomposition of a linearized Frobenius module
@@ -20,8 +20,9 @@ since `F (a • m) = σ a • F m` and `ψ (σ a • x) = a • ψ x`, both are 
 applies to it, for instance the `ψ` complex `Module.End.psiComplex`.
 
 When `r 1 = 1`, `ψ` is a left inverse of `F`, so `M` is the direct sum of `F(M)` and the kernel
-`M^{ψ = 0}` of `ψ`, and `1 - F ∘ ψ` is the projection onto `M^{ψ = 0}` along `F(M)`
-(`LinearMap.projection_ker_range_of_leftInverse`).
+`M^{ψ = 0}` of `ψ` (`LinearMap.isCompl_range_ker_of_leftInverse`), and `1 - F ∘ ψ` is the
+projection onto `M^{ψ = 0}` along `F(M)` (`LinearMap.projection_ker_range_of_comp_eq_id` in
+`TauCeti.LinearAlgebra.Projection.LeftInverse`).
 
 ## Main definitions
 
