@@ -417,6 +417,18 @@ theorem finrank_weightedHomogeneousSubmodule_bidegreeWeight [Fintype ι] [Strong
   rw [Nat.card_congr (bidegreeExponentEquiv p q), Nat.card_prod, Nat.card_coe_set_eq,
     Nat.card_coe_set_eq, Finsupp.ncard_setOf_degree_eq, Finsupp.ncard_setOf_degree_eq]
 
+/-- The dimension of `H^{0,q}` is `multichoose n q`. -/
+theorem finrank_bidegreeHarmonic_zero_left [Fintype ι] [StrongRankCondition R] (q : ℕ) :
+    Module.finrank R (bidegreeHarmonic ι R 0 q) = (Fintype.card ι).multichoose q := by
+  rw [bidegreeHarmonic_zero_left, finrank_weightedHomogeneousSubmodule_bidegreeWeight,
+    Nat.multichoose_zero_right, one_mul]
+
+/-- The dimension of `H^{p,0}` is `multichoose n p`. -/
+theorem finrank_bidegreeHarmonic_zero_right [Fintype ι] [StrongRankCondition R] (p : ℕ) :
+    Module.finrank R (bidegreeHarmonic ι R p 0) = (Fintype.card ι).multichoose p := by
+  rw [bidegreeHarmonic_zero_right, finrank_weightedHomogeneousSubmodule_bidegreeWeight,
+    Nat.multichoose_zero_right, mul_one]
+
 variable {K : Type*} [Field K] [Fintype ι]
 
 instance (p q : ℕ) : FiniteDimensional K (bidegreeHarmonic ι K p q) :=
@@ -503,20 +515,6 @@ theorem finrank_bidegreeHarmonic_succ_succ (a b : ℕ) :
   rw [finrank_weightedHomogeneousSubmodule_bidegreeWeight,
     finrank_weightedHomogeneousSubmodule_bidegreeWeight] at h
   omega
-
-omit [CharZero K] in
-/-- The dimension of `H^{0,q}` is `multichoose n q`. -/
-theorem finrank_bidegreeHarmonic_zero_left (q : ℕ) :
-    Module.finrank K (bidegreeHarmonic ι K 0 q) = (Fintype.card ι).multichoose q := by
-  rw [bidegreeHarmonic_zero_left, finrank_weightedHomogeneousSubmodule_bidegreeWeight,
-    Nat.multichoose_zero_right, one_mul]
-
-omit [CharZero K] in
-/-- The dimension of `H^{p,0}` is `multichoose n p`. -/
-theorem finrank_bidegreeHarmonic_zero_right (p : ℕ) :
-    Module.finrank K (bidegreeHarmonic ι K p 0) = (Fintype.card ι).multichoose p := by
-  rw [bidegreeHarmonic_zero_right, finrank_weightedHomogeneousSubmodule_bidegreeWeight,
-    Nat.multichoose_zero_right, mul_one]
 
 /-- With at least one variable `zⱼ`, `dim H^{a,b}` plus `dim P^{a-1,b-1}` (read as `0` when
 `a = 0` or `b = 0`) is `dim P^{a,b}`. -/
