@@ -36,8 +36,8 @@ under the integral sign under the usual domination hypothesis.
 * `Real.fourier_const_smul`, `Real.fourier_neg`: `𝓕 (c • f) = c • 𝓕 f` and `𝓕 (-f) = -𝓕 f`;
   `Real.fourierInv_const_smul`: `𝓕⁻ (c • f) = c • 𝓕⁻ f`.
 * `Real.fourier_apply_zero`, `Real.fourierInv_apply_zero`: `𝓕 f 0 = ∫ f` and `𝓕⁻ f 0 = ∫ f`.
-* `Real.fourier_eq_zero_of_not_integrable`: the Fourier integral of a non-integrable function is
-  `0`.
+* `Real.fourier_eq_zero_of_not_integrable`, `Real.fourierInv_eq_zero_of_not_integrable`: the
+  Fourier integral and the inverse Fourier integral of a non-integrable function are `0`.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
   integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`: so is
   the inverse Fourier integral.
@@ -45,7 +45,8 @@ under the integral sign under the usual domination hypothesis.
   and `𝓕⁻ (φ ∘ f) = φ ∘ 𝓕⁻ f` for a continuous linear map `φ` and integrable `f`.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
   `𝐞 (φ ξ)` is integrable.
-* `TauCeti.eLpNorm_fourier_top_le`: `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
+* `TauCeti.enorm_fourier_apply_le_eLpNorm_one`, `TauCeti.eLpNorm_fourier_top_le`:
+  `‖𝓕 f w‖ₑ ≤ ‖f‖₁` and `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
 * `MeasureTheory.Integrable.integral_bilin_fourier_eq`,
   `MeasureTheory.Integrable.integral_bilin_fourierInv_eq`: the Fourier transform and its inverse
   are self-dual for a bounded bilinear pairing of two integrable functions.
@@ -221,16 +222,22 @@ namespace TauCeti
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
+/-- Every value of the Fourier integral is bounded by the `L¹` norm: `‖𝓕 f w‖ₑ ≤ ‖f‖₁`. No
+integrability is assumed; for a function outside `L¹` the Fourier integral vanishes. -/
+theorem enorm_fourier_apply_le_eLpNorm_one (f : V → E) (w : V) :
+    ‖𝓕 f w‖ₑ ≤ eLpNorm f 1 volume := by
+  by_cases hf : Integrable f
+  · rw [eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable, Real.fourier_eq]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans_eq ?_
+    simp only [Circle.eNorm_smul]
+  · simp [Real.fourier_eq_zero_of_not_integrable hf]
+
 /-- The Fourier integral is bounded from `L¹` to `L^∞` with norm at most one:
 `‖𝓕 f‖_∞ ≤ ‖f‖₁`. No integrability is assumed; for a function outside `L¹` the bound is trivial. -/
 theorem eLpNorm_fourier_top_le (f : V → E) : eLpNorm (𝓕 f) ∞ volume ≤ eLpNorm f 1 volume := by
   by_cases hf : Integrable f
-  · rw [eLpNorm_exponent_top hf.continuous_fourier.aestronglyMeasurable,
-      eLpNorm_one_eq_lintegral_eNorm hf.aestronglyMeasurable]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ fun ξ => ?_)
-    rw [Real.fourier_eq]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans_eq ?_
-    simp only [Circle.eNorm_smul]
+  · rw [eLpNorm_exponent_top hf.continuous_fourier.aestronglyMeasurable]
+    exact eLpNormEssSup_le_of_ae_eNorm_bound (ae_of_all _ (enorm_fourier_apply_le_eLpNorm_one f))
   · have h : eLpNorm f 1 volume = ∞ := by
       by_contra h
       exact hf (memLp_one_iff_integrable.1 (memLp_iff.2 (lt_top_iff_ne_top.2 h)))

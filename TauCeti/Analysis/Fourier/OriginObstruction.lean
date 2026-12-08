@@ -16,16 +16,19 @@ import TauCeti.Analysis.Fourier.Continuous
 /-!
 # Joint approximation in `Lᵖ ∩ 𝓕⁻¹(L¹)` near the origin
 
-On a finite-dimensional real inner product space `V`, a function `u` in the inverse Fourier image
-of `L¹` has a unique integrable datum `v` with `u = 𝓕⁻ v` almost everywhere, and is measured by
-the joint norm `‖u‖_p + ‖v‖₁`. This file shows that two natural classes of functions vanishing at
-the origin are far from jointly dense for this norm.
+On a finite-dimensional real inner product space `V` and for a complex Banach space `E`, a
+function `u : V → E` in the inverse Fourier image of `L¹` has an integrable datum `v` with
+`u = 𝓕⁻ v` almost everywhere, unique up to almost-everywhere equality, and is measured by the
+joint norm `‖u‖_p + ‖v‖₁`. This file shows that, for `E` nonzero, two natural classes are not
+jointly dense for this norm: continuous functions vanishing at a point (for every exponent `p`),
+and inverse transforms of data vanishing at the origin (for `p = 1`).
 
 * **Spatial functions vanishing at a point.** If a continuous `u` is almost everywhere `𝓕⁻ v`
   with `v` integrable, then `u = 𝓕⁻ v` everywhere, so `‖u x - 𝓕⁻ g x‖ ≤ ‖v - g‖₁` for every
   `g` (`TauCeti.enorm_sub_fourierInv_apply_le_eLpNorm_sub`). The value at a point is thus
-  controlled by the `L¹` distance of the Fourier data alone, and a joint limit of continuous
-  functions vanishing at `x` has `𝓕⁻ g x = 0`, whatever the exponent `p`
+  controlled by the `L¹` distance of the Fourier data alone, and vanishing at `x` is preserved
+  under `L¹` convergence of the Fourier data: a joint limit of continuous functions vanishing at
+  `x` has `𝓕⁻ g x = 0`, whatever the exponent `p`
   (`TauCeti.fourierInv_apply_eq_zero_of_tendsto_eLpNorm_sub`). At the origin `𝓕⁻ g 0 = ∫ g`.
 * **Inverse transforms of data vanishing at the origin, in `L¹`.** If `f` and `𝓕⁻ f` are
   integrable and `f` is continuous at the origin, Fourier inversion gives `∫ 𝓕⁻ f = f 0`
@@ -55,8 +58,8 @@ namespace TauCeti
 
 /-- **Inverse Fourier transforms of data vanishing at the origin have integral zero.** If `f` is
 continuous at the origin and vanishes there, then `∫ 𝓕⁻ f = 0`. No integrability or completeness
-is assumed: if `f` or `𝓕⁻ f` is not integrable, or `E` is not complete, the integral vanishes by
-convention. -/
+is assumed: if `f` is not integrable then `𝓕⁻ f = 0`, and if `𝓕⁻ f` is not integrable or `E` is
+not complete, the integral is zero by convention. -/
 theorem integral_fourierInv_eq_zero {f : V → E} (hc : ContinuousAt f 0) (h0 : f 0 = 0) :
     ∫ x, 𝓕⁻ f x = 0 := by
   by_cases hE : CompleteSpace E
@@ -105,20 +108,19 @@ theorem enorm_sub_fourierInv_apply_le_eLpNorm_sub {u v : V → E} (hu : Continuo
   · have hg : Integrable g := by simpa using hv.sub hvg'
     rw [(Continuous.ae_eq_iff_eq volume hu hv.continuous_fourierInv).1 huv,
       Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, ← Pi.sub_apply,
-      ← hv.fourier_sub hg, Real.fourier_eq, eLpNorm_one_eq_lintegral_eNorm hvg'.1]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans_eq ?_
-    simp only [Circle.eNorm_smul]
+      ← hv.fourier_sub hg]
+    exact enorm_fourier_apply_le_eLpNorm_one _ _
   · -- Otherwise `g` is not integrable either, and both inverse transforms vanish.
     have hg : ¬Integrable g := fun hg => hv (by simpa using hvg'.add hg)
     rw [Real.fourierInv_eq_zero_of_not_integrable hv] at huv
     have hu0 : u = 0 := (Continuous.ae_eq_iff_eq volume hu continuous_zero).1 huv
     simp [hu0, Real.fourierInv_eq_zero_of_not_integrable hg]
 
-/-- **Continuous functions vanishing at a point are not jointly dense.** Let `u i` be continuous
-functions vanishing at `x`, each almost everywhere the inverse Fourier transform of `v i`. If
-`v i → g` in `L¹`, then `𝓕⁻ g x = 0`. No convergence of `u i` is needed, so this obstructs
-joint approximation in `Lᵖ ∩ 𝓕⁻¹(L¹)` for every exponent `p`. At the origin the conclusion reads
-`∫ g = 0`. -/
+/-- **Vanishing at a point is preserved under convergence of the Fourier data.** Let `u i` be
+continuous functions vanishing at `x`, each almost everywhere the inverse Fourier transform of
+`v i`. If `v i → g` in `L¹`, then `𝓕⁻ g x = 0`. No convergence of `u i` is needed, so for a nonzero
+complex Banach target this obstructs joint approximation in `Lᵖ ∩ 𝓕⁻¹(L¹)` for every exponent `p`.
+At the origin the conclusion reads `∫ g = 0`. -/
 theorem fourierInv_apply_eq_zero_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} [l.NeBot]
     {u v : ι → V → E} {g : V → E} {x : V} (hu : ∀ i, Continuous (u i)) (hux : ∀ i, u i x = 0)
     (huv : ∀ i, u i =ᵐ[volume] 𝓕⁻ (v i))
