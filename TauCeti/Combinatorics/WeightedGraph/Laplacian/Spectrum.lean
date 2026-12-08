@@ -58,7 +58,7 @@ project `lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
 ## References
 
 * F. R. K. Chung, *Spectral Graph Theory*, CBMS Regional Conference Series in Mathematics 92,
-  American Mathematical Society, 1997, Lemma 1.7(i), (v), pp. 6–7.
+  American Mathematical Society, 1997, Lemma 1.7(ii), (v), pp. 6–7.
 * A. Grigor'yan, *Introduction to Analysis on Graphs*, University Lecture Series 71, American
   Mathematical Society, 2018, Theorem 2.7, p. 32.
 -/
@@ -218,8 +218,8 @@ theorem spectrum_normalizedLaplacian (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 <
 
 /-- **The largest eigenvalue of the normalized Laplacian.** For a weighted graph without loops
 and with positive degrees on `n` vertices, the largest eigenvalue of `𝓛` is at least
-`n / (n - 1)`: the smallest eigenvalue is `0`, and the other `n - 1` sum to the trace `n`. The
-hypotheses exclude `n = 1`, and for `n = 0` both sides are `0`. -/
+`n / (n - 1)` (Chung, Lemma 1.7(ii)). The hypotheses exclude `n = 1`, and for `n = 0` both
+sides are `0`. -/
 theorem card_div_le_iSup_eigenvalues_normalizedLaplacian {W : Matrix V V ℝ}
     (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 < degree W i) (hloop : ∀ i, W i i = 0) :
     (Fintype.card V : ℝ) / (Fintype.card V - 1) ≤

@@ -50,9 +50,6 @@ spectral relaxation of the normalized cut problem.
   and the spectral gap is at most `n / (n - 1)`; for `n ≥ 2` it is moreover an eigenvalue of
   `𝓛`, positive exactly when the graph of positive weights is connected.
 * `TauCeti.WeightedGraph.fiedlerValue_spec`: these five statements together.
-* `TauCeti.WeightedGraph.trace_normalizedLaplacian_eq_card`,
-  `TauCeti.WeightedGraph.card_div_le_iSup_eigenvalues_normalizedLaplacian`: without loops and
-  with positive degrees, `tr 𝓛 = n` and the largest eigenvalue of `𝓛` is at least `n / (n - 1)`.
 * `TauCeti.WeightedGraph.fiedlerValue_le_one`: two distinct vertices joined by no edge bound the
   spectral gap by `1`.
 
@@ -430,17 +427,6 @@ theorem fiedlerValue_pos_iff {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
     (posSemidef_normalizedLaplacian hW).eigenvalues₀_pos_iff,
     ← SimpleGraph.card_connectedComponent_eq_one_iff, Nat.card_eq_fintype_card, Fin.val_mk]
   constructor <;> intro h <;> omega
-
-/-- The trace `∑ᵢ (1 - Wᵢᵢ / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
-number of vertices; a vertex of degree `0` contributes `0`. -/
-theorem trace_normalizedLaplacian_le {W : Matrix V V ℝ} (hW : IsWeightedGraph W) :
-    (normalizedLaplacian W).trace ≤ Fintype.card V := by
-  rw [trace]
-  refine (sum_le_sum fun i _ ↦ (?_ : diag (normalizedLaplacian W) i ≤ 1)).trans_eq (by simp)
-  rcases (degree_nonneg (hW.nonneg i)).eq_or_lt with hd | hd
-  · simp [← hd]
-  rw [diag_apply, normalizedLaplacian_apply_self_of_nonneg hd.le, div_le_one hd]
-  linarith [hW.nonneg i i]
 
 /-- With positive degrees on `n` vertices, the spectral gap is at most `n / (n - 1)`: for
 `n ≥ 2` the `n - 1` eigenvalues of `𝓛` other than the smallest are at least the spectral gap,

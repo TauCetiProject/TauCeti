@@ -33,6 +33,12 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 ## Main results
 
+* `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
+  degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
+* `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
+  of a weighted graph is at most the number of vertices.
+* `TauCeti.WeightedGraph.trace_normalizedLaplacian_eq_card`: without loops and with positive
+  degrees, the trace of the normalized Laplacian equals the number of vertices.
 * `TauCeti.WeightedGraph.isHermitian_normalizedLaplacian`: the normalized Laplacian of a
   symmetric weight matrix is symmetric.
 * `SimpleGraph.laplacian_adjMatrix`: for a simple graph `G`, the Laplacian of its adjacency
@@ -250,6 +256,17 @@ theorem normalizedLaplacian_apply_self_of_nonneg {W : Matrix V V ℝ} {i : V}
     normalizedLaplacian W i i = (degree W i - W i i) / degree W i := by
   rw [normalizedLaplacian_apply, laplacian_apply_self, mul_right_comm, ← mul_inv,
     Real.mul_self_sqrt hd, mul_comm, ← div_eq_mul_inv]
+
+/-- The trace `∑ᵢ (1 - Wᵢᵢ / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
+number of vertices; a vertex of degree `0` contributes `0`. -/
+theorem trace_normalizedLaplacian_le {W : Matrix V V ℝ} (hW : IsWeightedGraph W) :
+    (normalizedLaplacian W).trace ≤ Fintype.card V := by
+  rw [trace]
+  refine (sum_le_sum fun i _ ↦ (?_ : diag (normalizedLaplacian W) i ≤ 1)).trans_eq (by simp)
+  rcases (degree_nonneg (hW.nonneg i)).eq_or_lt with hd | hd
+  · simp [diag_apply, normalizedLaplacian_apply, ← hd]
+  rw [diag_apply, normalizedLaplacian_apply_self_of_nonneg hd.le, div_le_one hd]
+  linarith [hW.nonneg i i]
 
 /-- Without loops and with positive degrees, every diagonal entry of the normalized Laplacian is
 `1`, so its trace is the number of vertices. -/
