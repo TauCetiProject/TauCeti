@@ -169,7 +169,7 @@ private theorem isPure_gradedPiece_map_prodMap_iff {n : ℤ} (h₁ : ∀ a, F₁
     exact (GradedPiece.mk_eq_zero_iff x).2 (Submodule.mem_prod.1 hz).1
   · induction z using Submodule.Quotient.induction_on with | _ y
     exact ⟨Submodule.Quotient.mk ⟨(0, y), Submodule.mem_prod.2 ⟨zero_mem _, y.property⟩⟩, by
-      rw [GradedPiece.map_mk]; rfl⟩
+      rw [GradedPiece.map_mk]; simp⟩
   · refine ⟨fun hz ↦ ?_, ?_⟩
     · induction z using Submodule.Quotient.induction_on with | _ x
       rw [GradedPiece.map_mk, GradedPiece.mk_eq_zero_iff] at hz

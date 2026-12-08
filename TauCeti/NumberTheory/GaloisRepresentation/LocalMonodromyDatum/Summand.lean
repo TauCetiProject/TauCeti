@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Purity
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.Prod
 
 /-!
 # Weight–monodromy purity of direct sums and stable direct summands
@@ -134,9 +135,7 @@ theorem isMonodromyOperator_prod_prodMap_iff :
   have hexp (hN₁ : IsNilpotent N₁) (hN₂ : IsNilpotent N₂) (σ : D.inertia) (a : E) :
       ρ₁.prod ρ₂ σ = IsNilpotent.exp (a • N₁.prodMap N₂) ↔
         ρ₁ σ = IsNilpotent.exp (a • N₁) ∧ ρ₂ σ = IsNilpotent.exp (a • N₂) := by
-    -- `ρ₁.prod ρ₂` acts by `prodMap` by definition; Mathlib states only the applied form
-    -- `Representation.prod_apply_apply`.
-    rw [show ρ₁.prod ρ₂ σ = (ρ₁ σ).prodMap (ρ₂ σ) from rfl, ← LinearMap.prodMap_smul,
+    rw [Representation.prod_apply, ← LinearMap.prodMap_smul,
       IsNilpotent.exp_prodMap (hN₁.smul a) (hN₂.smul a), LinearMap.prodMap_inj]
   constructor
   · rintro ⟨hN, U, hU, hρ⟩
@@ -162,13 +161,12 @@ theorem IsMonodromyOperator.exists_eq_prodMap (h : D.IsMonodromyOperator (ρ₁.
   have hu : IsNilpotent ((ρ₁ σ - 1).prodMap (ρ₂ σ - 1)) := by
     obtain ⟨n, hn⟩ := haN
     refine ⟨n, ?_⟩
-    rw [show (ρ₁ σ - 1).prodMap (ρ₂ σ - 1) = ρ₁.prod ρ₂ σ - 1 by ext <;> simp, hρ σ hσ]
+    rw [show (ρ₁ σ - 1).prodMap (ρ₂ σ - 1) = ρ₁.prod ρ₂ σ - 1 by
+      rw [Representation.prod_apply]; ext <;> simp, hρ σ hσ]
     exact IsNilpotent.pow_exp_sub_one_eq_zero hn
   obtain ⟨hu₁, hu₂⟩ := Module.End.isNilpotent_prodMap_iff.1 hu
   have hlog : a • N = (IsNilpotent.log (ρ₁ σ)).prodMap (IsNilpotent.log (ρ₂ σ)) := by
-    -- `ρ₁.prod ρ₂` acts by `prodMap` by definition, as in `isMonodromyOperator_prod_prodMap_iff`.
-    rw [← IsNilpotent.log_prodMap hu₁ hu₂, show (ρ₁ σ).prodMap (ρ₂ σ) = ρ₁.prod ρ₂ σ from rfl,
-      hρ σ hσ,
+    rw [← IsNilpotent.log_prodMap hu₁ hu₂, ← Representation.prod_apply, hρ σ hσ,
       IsNilpotent.log_exp haN]
   have hN : N = (a⁻¹ • IsNilpotent.log (ρ₁ σ)).prodMap (a⁻¹ • IsNilpotent.log (ρ₂ σ)) := by
     rw [LinearMap.prodMap_smul, ← hlog, smul_smul, inv_mul_cancel₀ ha, one_smul]
@@ -187,9 +185,8 @@ theorem isWeightMonodromyPure_prod_iff :
       IsGradedPure (D.q : ℝ) w (Module.End.monodromyFiltration (N₁.prodMap N₂)) (ρ₁.prod ρ₂ Φ) ↔
         IsGradedPure (D.q : ℝ) w N₁.monodromyFiltration (ρ₁ Φ) ∧
           IsGradedPure (D.q : ℝ) w N₂.monodromyFiltration (ρ₂ Φ) := by
-    -- `ρ₁.prod ρ₂` acts by `prodMap` by definition, as in `isMonodromyOperator_prod_prodMap_iff`.
-    rw [show ρ₁.prod ρ₂ Φ = (ρ₁ Φ).prodMap (ρ₂ Φ) from rfl,
-      funext (Module.End.monodromyFiltration_prodMap N₁ N₂), isGradedPure_prodMap_iff]
+    rw [Representation.prod_apply, funext (Module.End.monodromyFiltration_prodMap N₁ N₂),
+      isGradedPure_prodMap_iff]
   simp only [isWeightMonodromyPure_iff]
   constructor
   · rintro ⟨N, hN, hp⟩

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.RingTheory.Nilpotent.Log
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.RingTheory.Nilpotent.Pi
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.RingTheory.SimpleModule.Basic
@@ -51,7 +52,7 @@ public section
 
 namespace TauCeti
 
-open LinearMap Polynomial
+open _root_.LinearMap Polynomial
 
 section
 
@@ -79,16 +80,6 @@ theorem _root_.IsNilpotent.prodMap {f : Module.End K V} {g : Module.End K W}
   refine ⟨m + n, ?_⟩
   rw [Module.End.prodMap_pow, pow_add, hm, zero_mul, pow_add, hn, mul_zero,
     LinearMap.prodMap_zero]
-
-/-- Two componentwise products of linear maps agree exactly when their factors do. -/
-@[simp]
-theorem _root_.LinearMap.prodMap_inj {V' : Type*} {W' : Type*} [AddCommMonoid V'] [Module K V']
-    [AddCommMonoid W'] [Module K W'] {f f' : V →ₗ[K] V'} {g g' : W →ₗ[K] W'} :
-    f.prodMap g = f'.prodMap g' ↔ f = f' ∧ g = g' := by
-  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, LinearMap.ext fun y ↦ ?_⟩,
-    fun ⟨hf, hg⟩ ↦ hf ▸ hg ▸ rfl⟩
-  · simpa using congrArg Prod.fst (LinearMap.congr_fun h (x, 0))
-  · simpa using congrArg Prod.snd (LinearMap.congr_fun h (0, y))
 
 /-- A componentwise product of endomorphisms is nilpotent exactly when both factors are. -/
 @[simp]
