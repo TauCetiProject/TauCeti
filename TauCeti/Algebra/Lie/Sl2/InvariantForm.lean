@@ -93,6 +93,34 @@ theorem apply_sl2StdBasis_eq_zero_of_lieInvariant_of_isRegular (i j : Fin (n + 1
   simp only [mul_zero]
   linear_combination h
 
+/-- In degree one the two diagonal entries vanish, including in characteristic two. -/
+private theorem apply_sl2StdBasis_one_eq_zero_of_lieInvariant
+    (B : LinearMap.BilinForm K (Sl2Std K 1))
+    (hB : B.lieInvariant (SpecialLinear.sl (Fin 2) K))
+    (i j : Fin 2) (hij : (i : ℕ) + (j : ℕ) ≠ 1) :
+    B (basis K 1 i) (basis K 1 j) = 0 := by
+  have hr : raise K 1 (basis K 1 (Fin.last 1)) = basis K 1 0 := by
+    simpa [basisVector_eq_basis] using
+      (raise_basisVector (K := K) (n := 1) (i := 1) (by decide))
+  have hl : lower K 1 (basis K 1 0) = basis K 1 (Fin.last 1) := by
+    simpa [basisVector_eq_basis] using
+      (lower_basisVector (K := K) (n := 1) (i := 0))
+  have he := hB (slFinTwoBasis K 0) (basis K 1 (Fin.last 1)) (basis K 1 0)
+  have hf := hB (slFinTwoBasis K 1) (basis K 1 0) (basis K 1 (Fin.last 1))
+  have he0 : B (basis K 1 0) (basis K 1 0) = 0 := by
+    simpa only [lie_slFinTwoBasis_zero, hr, raise_basis_zero, map_zero, neg_zero] using he
+  have hf1 : B (basis K 1 (Fin.last 1)) (basis K 1 (Fin.last 1)) = 0 := by
+    simpa only [lie_slFinTwoBasis_one, hl, lower_basis_last, map_zero, neg_zero] using hf
+  fin_cases i <;> fin_cases j
+  · have hindex : (⟨0, by decide⟩ : Fin 2) = 0 := by apply Fin.ext; simp
+    rw [hindex]
+    exact he0
+  · exact (hij rfl).elim
+  · exact (hij rfl).elim
+  · have hindex : (⟨1, by decide⟩ : Fin 2) = Fin.last 1 := by apply Fin.ext; simp
+    rw [hindex]
+    exact hf1
+
 /-- Away from the antidiagonal, an invariant form vanishes when the factorial is regular. -/
 @[simp]
 theorem apply_sl2StdBasis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial : K))
@@ -101,33 +129,7 @@ theorem apply_sl2StdBasis_eq_zero_of_lieInvariant (hreg : IsRegular (n.factorial
   rcases Nat.lt_or_ge n 2 with hsmall | hlarge
   · interval_cases n
     · omega
-    · have hr : raise K 1 (basis K 1 (Fin.last 1)) = basis K 1 0 := by
-        simpa [basisVector_eq_basis] using
-          (raise_basisVector (K := K) (n := 1) (i := 1) (by decide))
-      have hl : lower K 1 (basis K 1 0) = basis K 1 (Fin.last 1) := by
-        simpa [basisVector_eq_basis] using
-          (lower_basisVector (K := K) (n := 1) (i := 0))
-      have he := hB (slFinTwoBasis K 0) (basis K 1 (Fin.last 1)) (basis K 1 0)
-      have hf := hB (slFinTwoBasis K 1) (basis K 1 0) (basis K 1 (Fin.last 1))
-      have he0 : B (basis K 1 0) (basis K 1 0) = 0 := by
-        simpa only [lie_slFinTwoBasis_zero, hr, raise_basis_zero, map_zero, neg_zero] using he
-      have hf1 : B (basis K 1 (Fin.last 1)) (basis K 1 (Fin.last 1)) = 0 := by
-        simpa only [lie_slFinTwoBasis_one, hl, lower_basis_last, map_zero, neg_zero] using hf
-      fin_cases i <;> fin_cases j
-      · have hindex : (⟨0, by decide⟩ : Fin 2) = 0 := by apply Fin.ext; simp
-        rw [hindex]
-        exact he0
-      · exfalso
-        apply hij
-        change (0 : ℕ) + 1 = 1
-        omega
-      · exfalso
-        apply hij
-        change (1 : ℕ) + 0 = 1
-        omega
-      · have hindex : (⟨1, by decide⟩ : Fin 2) = Fin.last 1 := by apply Fin.ext; simp
-        rw [hindex]
-        exact hf1
+    · exact apply_sl2StdBasis_one_eq_zero_of_lieInvariant B hB i j hij
   · apply apply_sl2StdBasis_eq_zero_of_lieInvariant_of_isRegular B hB i j
     have htwo : IsRegular (2 : K) :=
       isRegular_natCast_of_dvd (Nat.dvd_factorial (by decide) hlarge) hreg
