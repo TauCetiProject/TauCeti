@@ -66,6 +66,8 @@ product of the row symmetrizer and the column antisymmetrizer: `S(c) = b a`, `a�
 
 * `TauCeti.cauchyDecomposition_lof_tmul`: the decomposition on a pair of Weyl module vectors is the
   pairing `SymmetricPower.tmulTensorPower` followed by the identification with forms.
+* `TauCeti.coe_cauchyDecomposition_lof_tmul_of_eq_tprod`: on a pair of pure tensors `⨂ᵢ xᵢ` and
+  `⨂ᵢ yᵢ`, the decomposition is the form `Z ↦ ∏ᵢ xᵢᵀ Z yᵢ`.
 
 ## References
 
@@ -166,8 +168,8 @@ private theorem tmulTensorPower_youngSymmetrizer_tmul_mem_range (μ : d.Partitio
       algebraMap ℚ k ((d.factorial : ℚ) / finrank ℚ (spechtModule (R := ℚ) μ)) •
         P (Am c x ⊗ₜ y) := by
     rw [← tmulTensorPower_permTensorAction_tmul, ← mul_apply_eq_comp, ← map_mul,
-      μ.youngSymmetrizer_mul_self k, map_smul, LinearMap.smul_apply, ← TensorProduct.smul_tmul',
-      map_smul]
+      μ.youngSymmetrizer_mul_self k]
+    simp only [map_smul, LinearMap.smul_apply, ← TensorProduct.smul_tmul', P, Am, c]
   rw [← Submodule.smul_mem_iff _ hκ.ne_zero, ← h₃, ← h₂, ← h₁]
   exact ⟨DirectSum.lof k _ _ μ (⟨_, LinearMap.mem_range_self _ _⟩ ⊗ₜ
     ⟨_, LinearMap.mem_range_self _ _⟩), cauchyMap_lof_tmul _ _ _⟩
@@ -232,12 +234,17 @@ private theorem finrank_cauchySource :
   rw [(symmetricPowerExternalTensorStdEquivMatrixForms k m n d).toLinearEquiv.finrank_eq,
     finrank_directSum]
   simp_rw [Module.finrank_tensorProduct, hweyl]
+  have hsum : ∑ μ : {μ : d.Partition // ¬μ.parts.card ≤ min m n},
+      finrank k (weylModuleOfShape k m (YoungDiagram.ofPartition μ.val)).toSubmodule *
+        finrank k (weylModuleOfShape k n (YoungDiagram.ofPartition μ.val)).toSubmodule = 0 :=
+    Finset.sum_eq_zero fun μ _ => hzero _ μ.property
   apply Nat.cast_injective (R := k)
-  rw [hchar, Nat.cast_sum, ← Fintype.sum_subtype_add_sum_subtype (fun μ : d.Partition =>
-      μ.parts.card ≤ min m n),
-    Finset.sum_eq_zero (s := (Finset.univ : Finset {μ : d.Partition // ¬μ.parts.card ≤ min m n}))
-      fun μ _ => by rw [hzero _ μ.property, Nat.cast_zero], add_zero]
-  simp only [Nat.cast_mul]
+  rw [hchar, ← Fintype.sum_subtype_add_sum_subtype (fun μ : d.Partition =>
+    μ.parts.card ≤ min m n), hsum, add_zero]
+  push_cast
+  -- The two sides differ only in reading the Weyl modules through the underlying modules of
+  -- their `FDRep`s, which is definitional.
+  rfl
 
 /-- The pairing of the images of the Young symmetrizers is a linear equivalence onto
 `Sym^d(kᵐ ⊗ kⁿ)`. -/
@@ -293,7 +300,8 @@ are the direct sum over the partitions `μ` of `d` with at most `min m n` rows o
 tensor products `𝕊^μ(kᵐ) ⊗ 𝕊^μ(kⁿ)` of the Weyl modules of shape `μ`.
 
 The map sends `v ⊗ w` in the summand of `μ`, with `v = ⨂ᵢ vᵢ` and `w = ⨂ᵢ wᵢ` read in the
-tensor powers, to the form `Z ↦ ∏ᵢ vᵢᵀ Z wᵢ` (`TauCeti.cauchyDecomposition_lof_tmul`). -/
+tensor powers, to the form `Z ↦ ∏ᵢ vᵢᵀ Z wᵢ` (`TauCeti.cauchyDecomposition_lof_tmul`,
+`TauCeti.coe_cauchyDecomposition_lof_tmul_of_eq_tprod`). -/
 noncomputable def cauchyDecomposition :
     (Representation.directSum fun μ : {μ : d.Partition // μ.parts.card ≤ min m n} =>
       (weylRepOfShape k m (YoungDiagram.ofPartition μ.val)).externalTensor
@@ -322,6 +330,25 @@ theorem cauchyDecomposition_lof_tmul (μ : {μ : d.Partition // μ.parts.card �
             PiTensorProduct.reindex k (fun _ => Fin n → k)
               (finCongr (YoungDiagram.card_ofPartition μ.val)) w)) := by
   simp [cauchyDecomposition, cauchyDecompositionAll, cauchyLinearEquiv_apply, cauchyMap_lof_tmul]
+
+/-- **The Cauchy pairing on pure tensors.** When the two Weyl module vectors are pure tensors
+`v = ⨂ᵢ xᵢ` and `w = ⨂ᵢ yᵢ` of the tensor powers, the Cauchy decomposition sends `v ⊗ w` to the
+form `Z ↦ ∏ᵢ xᵢᵀ Z yᵢ`. -/
+theorem coe_cauchyDecomposition_lof_tmul_of_eq_tprod
+    (μ : {μ : d.Partition // μ.parts.card ≤ min m n})
+    (v : (weylModuleOfShape k m (YoungDiagram.ofPartition μ.val)).toSubmodule)
+    (w : (weylModuleOfShape k n (YoungDiagram.ofPartition μ.val)).toSubmodule)
+    {x : Fin (YoungDiagram.ofPartition μ.val).card → Fin m → k}
+    {y : Fin (YoungDiagram.ofPartition μ.val).card → Fin n → k}
+    (hv : (v : ⨂[k]^(YoungDiagram.ofPartition μ.val).card (Fin m → k)) = ⨂ₜ[k] i, x i)
+    (hw : (w : ⨂[k]^(YoungDiagram.ofPartition μ.val).card (Fin n → k)) = ⨂ₜ[k] i, y i) :
+    (cauchyDecomposition k m n d (DirectSum.lof k _ _ μ (v ⊗ₜ w)) :
+        MvPolynomial (Fin m × Fin n) k) =
+      ∏ i, ∑ a, ∑ b, MvPolynomial.C (x i a * y i b) * MvPolynomial.X (a, b) := by
+  simp only [cauchyDecomposition_lof_tmul, hv, hw, PiTensorProduct.reindex_tprod,
+    SymmetricPower.tmulTensorPower_tprod_tmul_tprod,
+    coe_symmetricPowerExternalTensorStdEquivMatrixForms_tprod_tmul]
+  exact Fintype.prod_equiv (finCongr (YoungDiagram.card_ofPartition μ.val)).symm _ _ fun _ => rfl
 
 end Cauchy
 

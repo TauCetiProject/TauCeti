@@ -109,15 +109,11 @@ theorem tmulTensorPower_asAlgebraHom_tmul (a : MonoidAlgebra R (Equiv.Perm ι))
     simp only [map_add, LinearMap.add_apply, TensorProduct.add_tmul, TensorProduct.tmul_add, ha,
       hb]
   | single σ r =>
-    have hy : y = PiTensorProduct.reindexRepresentation R N ι σ
-        (PiTensorProduct.reindexRepresentation R N ι σ⁻¹ y) := by
-      rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-    rw [MonoidAlgebra.antipode_single, Representation.asAlgebraHom_single,
-      Representation.asAlgebraHom_single, LinearMap.smul_apply, LinearMap.smul_apply,
-      ← TensorProduct.smul_tmul', TensorProduct.tmul_smul, map_smul, map_smul,
-      CommSemiring.antipode_eq_id, LinearMap.id_apply]
-    conv_lhs => rw [hy]
-    simp only [PiTensorProduct.reindexRepresentation_apply, LinearEquiv.coe_toLinearMap,
+    conv_lhs => rw [← (PiTensorProduct.reindexRepresentation R N ι).self_inv_apply σ y]
+    simp only [MonoidAlgebra.antipode_single, Representation.asAlgebraHom_single,
+      CommSemiring.antipode_eq_id, LinearMap.id_apply, LinearMap.smul_apply,
+      ← TensorProduct.smul_tmul', TensorProduct.tmul_smul, map_smul,
+      PiTensorProduct.reindexRepresentation_apply, LinearEquiv.coe_toLinearMap,
       tmulTensorPower_reindex_tmul_reindex]
 
 end SymmetricPower
