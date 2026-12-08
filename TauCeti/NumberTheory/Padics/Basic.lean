@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Module.Finite.Dual
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
@@ -77,6 +78,10 @@ instance instInvertibleTwoPadic (p : ℕ) [Fact (Nat.Prime p)] : Invertible (2 :
 /-- For a prime `p`, `(1 : ℝ) < (p : ℝ)`. -/
 theorem one_lt_natCast_p {p : ℕ} [Fact (Nat.Prime p)] : (1 : ℝ) < p :=
   Nat.one_lt_cast.mpr (Fact.out : p.Prime).one_lt
+
+/-- For a prime `p`, `(0 : ℝ) < (p : ℝ)`. -/
+theorem natCast_p_pos {p : ℕ} [Fact (Nat.Prime p)] : (0 : ℝ) < p :=
+  zero_lt_one.trans one_lt_natCast_p
 
 /-- The scalar action of `ℤ_[p]` on `ℚ_[p]` is multiplication by the inclusion, so it multiplies
 norms. This also provides the contractive action `IsBoundedSMul ℤ_[p] ℚ_[p]`. -/
@@ -289,6 +294,14 @@ theorem norm_inv_natCast_le (p : ℕ) [Fact (Nat.Prime p)] {K : Type*} [NormedDi
   exact inv_le_of_inv_le₀ (by positivity) (Padic.inv_natCast_le_norm_natCast n)
 
 end NormedAlgebra
+
+/-- In a seminormed ring with `‖1‖ = 1` and a contractive `ℤ_p`-action, a natural number has norm
+at most its `p`-adic norm. -/
+theorem norm_natCast_le_norm_natCast_padic {p : ℕ} [Fact (Nat.Prime p)] {K : Type*}
+    [SeminormedRing K] [NormOneClass K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K] (m : ℕ) :
+    ‖(m : K)‖ ≤ ‖(m : ℚ_[p])‖ := by
+  simpa [PadicInt.norm_def] using norm_algebraMap_le_of_norm_one_le_one (A := K) norm_one.le
+    (m : ℤ_[p])
 
 end TauCeti
 
