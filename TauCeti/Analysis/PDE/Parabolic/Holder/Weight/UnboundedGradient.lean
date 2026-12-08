@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Dual
+import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.Matrix.QuadraticBounds
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 
@@ -79,19 +80,6 @@ namespace PDE
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- `|∑ᵢⱼ Aᵢⱼ H(eᵢ, eⱼ)| ≤ (∑ᵢⱼ |Aᵢⱼ|) L` when every `|H(eᵢ, eⱼ)| ≤ L`. -/
-private theorem abs_sum_sum_mul_le (A : Matrix ι ι ℝ)
-    (H : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ) {L : ℝ}
-    (hH : ∀ i j, |H (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤ L) :
-    |∑ i, ∑ j, A i j * H (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)| ≤
-      (∑ i, ∑ j, |A i j|) * L := by
-  rw [Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [Finset.sum_mul]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  rw [abs_mul]
-  exact mul_le_mul_of_nonneg_left (hH i j) (abs_nonneg _)
-
 /-- **Lower bound for the conjugated potential.** Let `λ ‖ξ‖² ≤ ξᵀ A ξ` for every `ξ`, and let the
 second-derivative values satisfy `|H(eᵢ, eⱼ)| ≤ L`. Then the potential
 `c + ∑ᵢⱼ Aᵢⱼ (H(eᵢ, eⱼ) + φ(eᵢ) φ(eⱼ)) + φ(b)` of the operator with coefficients `A`, `b`, `c`
@@ -113,7 +101,7 @@ theorem mul_norm_sq_sub_le_add_sum_sum_mul_add_apply {A : Matrix ι ι ℝ} {lam
     have := (abs_le.1 ((Real.norm_eq_abs _).symm.trans_le (φ.le_opNorm b))).1
     linarith [mul_comm ‖φ‖ ‖b‖]
   simp only [mul_add, Finset.sum_add_distrib]
-  linarith [abs_sum_sum_mul_le A H hH]
+  linarith [A.abs_sum_sum_mul_apply_single_single_le_sum_abs_mul hH]
 
 /-- **Upper bound for the conjugated potential.** If the second-derivative values satisfy
 `|H(eᵢ, eⱼ)| ≤ L`, the potential `c + ∑ᵢⱼ Aᵢⱼ (H(eᵢ, eⱼ) + φ(eᵢ) φ(eⱼ)) + φ(b)` is at most
@@ -134,7 +122,7 @@ theorem add_sum_sum_mul_add_apply_le (A : Matrix ι ι ℝ) (b : EuclideanSpace 
     have := (abs_le.1 ((Real.norm_eq_abs _).symm.trans_le (φ.le_opNorm b))).2
     linarith [mul_comm ‖φ‖ ‖b‖]
   simp only [mul_add, Finset.sum_add_distrib]
-  linarith [abs_sum_sum_mul_le A H hH]
+  linarith [A.abs_sum_sum_mul_apply_single_single_le_sum_abs_mul hH]
 
 /-- **The conjugated potential is bounded exactly when the gradient is.** Let `A`, `b`, `c` be
 coefficients on `ℝⁿ` with `|Aᵢⱼ| ≤ K`, `‖b‖ ≤ K` and `|c| ≤ K`, uniformly elliptic with constant
@@ -202,7 +190,9 @@ theorem bddAbove_range_add_sum_sum_mul_add_fderiv_iff
 /-- **The partial derivatives of `ℓ` are not bounded Hölder functions when `∇ℓ` is unbounded.**
 If `‖∇ℓ‖` is unbounded on `ℝⁿ`, there are no `dℓ i` in the bounded Hölder space with
 `∂ᵢℓ = dℓ i`. So a weight `exp ℓ` with such a logarithm satisfies the hypotheses of none of the
-results on spatially weighted Hölder classes, which ask for these `dℓ i`. -/
+results on spatially weighted Hölder classes that ask for these `dℓ i` in
+`HolderSpace α (EuclideanSpace ℝ ι) ℝ`, such as those in `Weight/Estimate.lean` and
+`Weight/Solvability.lean`. -/
 theorem not_exists_holderSpace_forall_fderiv_eq {α : ℝ≥0} {ℓ : EuclideanSpace ℝ ι → ℝ}
     (hℓ : ¬BddAbove (range fun x ↦ ‖fderiv ℝ ℓ x‖)) :
     ¬∃ dℓ : ι → HolderSpace α (EuclideanSpace ℝ ι) ℝ,
@@ -216,25 +206,6 @@ theorem not_exists_holderSpace_forall_fderiv_eq {α : ℝ≥0} {ℓ : EuclideanS
   exact pow_le_pow_left₀ (abs_nonneg _) (HolderSpace.abs_apply_le_norm _ _) 2
 
 /-! ### The weight `exp ‖x‖²` -/
-
-omit [DecidableEq ι] in
-/-- On `ℝⁿ` with `n ≥ 1`, the gradient `2 x` of `‖x‖²` is unbounded. -/
-private theorem not_bddAbove_range_norm_fderiv_norm_sq [Nonempty ι] :
-    ¬BddAbove (range fun x : EuclideanSpace ℝ ι ↦
-      ‖fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) x‖) := by
-  rintro ⟨G, hG⟩
-  classical
-  have h := hG (mem_range_self ((|G| + 1) • EuclideanSpace.single (Classical.arbitrary ι) 1))
-  simp only [norm_fderiv_norm_sq, norm_smul, PiLp.norm_single, norm_one, mul_one,
-    Real.norm_eq_abs, abs_of_pos (by positivity : 0 < |G| + 1)] at h
-  linarith [le_abs_self G, abs_nonneg G]
-
-/-- The second partial derivatives of `‖x‖²` are `2 δᵢⱼ`, bounded by `2`. -/
-private theorem abs_fderiv_fderiv_norm_sq_single_le (x : EuclideanSpace ℝ ι) (i j : ι) :
-    |fderiv ℝ (fderiv ℝ fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) x (EuclideanSpace.single i 1)
-      (EuclideanSpace.single j 1)| ≤ 2 := by
-  rw [fderiv_fderiv_norm_sq_apply, EuclideanSpace.inner_single_left]
-  by_cases hij : i = j <;> simp [hij]
 
 /-- **The conjugated potential of the weight `exp ‖x‖²`.** Conjugating `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼ + ∂_b + c` by
 `exp ‖x‖²` gives the potential `c + 2 tr A + 4 xᵀ A x + 2 ⟪x, b⟫`. On the line with `A = a` this
@@ -322,9 +293,10 @@ theorem not_bddAbove_range_add_sum_sum_mul_add_sum_mul_norm_sq [Nonempty ι]
             fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) x (EuclideanSpace.single j 1)) +
         ∑ i, b i (slabMk x t) *
           fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ ‖y‖ ^ 2) x (EuclideanSpace.single i 1)) := by
-  rw [bddAbove_range_add_sum_sum_mul_add_sum_mul_iff a b c t hlam ha
-    (PDE.abs_fderiv_fderiv_norm_sq_single_le)]
-  exact PDE.not_bddAbove_range_norm_fderiv_norm_sq
+  rw [bddAbove_range_add_sum_sum_mul_add_sum_mul_iff a b c t hlam ha (L := 2) fun x i j ↦ by
+    simpa using abs_fderiv_fderiv_norm_sq_apply_le x (EuclideanSpace.single i (1 : ℝ))
+      (EuclideanSpace.single j 1)]
+  exact not_bddAbove_range_norm_fderiv_norm_sq
 
 end ParabolicC2HolderSpace
 
