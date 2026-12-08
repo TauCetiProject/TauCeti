@@ -39,6 +39,7 @@ of bound positions because the quantifier clauses act on formulas with one bound
 ## Main definitions
 
 * `FirstOrder.Language.Term.toHenkin`: the closed term of `L[[α]]` read off a term over `α`.
+* `FirstOrder.Language.Term.toHenkinBounded`: the same reading for a term with bound positions.
 * `FirstOrder.Language.BoundedFormula.toHenkin`: the Henkin sentence of a formula over `α`.
 
 ## Main results
@@ -105,6 +106,46 @@ theorem toHenkin_func {l : ℕ} (f : L.Functions l) (ts : Fin l → L.Term α) :
   simp only [toHenkin, constantsVarsEquivLeft_symm_apply, relabel, varsToConstants]
   -- Both function symbols are `Sum.inl f`, since `lhomWithConstants` is the inclusion of `L` as
   -- the left summand.
+  rfl
+
+/-- The Henkin reading of a term with free variables in `α` and `n` bound positions: each free
+variable `c` is read as the Henkin constant `L.con c` of `L[[α]]`, and the bound positions are
+kept. For `n = 0` this is `Term.toHenkin` (`Term.toHenkinBounded_relabel_sumInl`). -/
+def toHenkinBounded {n : ℕ} (t : L.Term (α ⊕ Fin n)) : L[[α]].Term (Empty ⊕ Fin n) :=
+  constantsVarsEquivLeft.symm (t.relabel (Sum.map Sum.inl id))
+
+/-- The Henkin reading of the free variable `c` is the Henkin constant `L.con c`. -/
+@[simp]
+theorem toHenkinBounded_var_inl {n : ℕ} (c : α) :
+    (var (Sum.inl c) : L.Term (α ⊕ Fin n)).toHenkinBounded = (L.con c).term := by
+  simp only [toHenkinBounded, constantsVarsEquivLeft_symm_apply, relabel, Sum.map_inl,
+    Equiv.sumAssoc_apply_inl_inl, varsToConstants]
+  -- `L.con c` is by definition the constant symbol `Sum.inr c` of `L[[α]]`.
+  rfl
+
+/-- The Henkin reading keeps the bound positions. -/
+@[simp]
+theorem toHenkinBounded_var_inr {n : ℕ} (i : Fin n) :
+    (var (Sum.inr i) : L.Term (α ⊕ Fin n)).toHenkinBounded = var (Sum.inr i) := by
+  simp only [toHenkinBounded, constantsVarsEquivLeft_symm_apply, relabel, Sum.map_inr,
+    Equiv.sumAssoc_apply_inr, varsToConstants, id_eq]
+
+/-- The Henkin reading of a function application applies the function symbol, as a symbol of
+`L[[α]]`, to the Henkin readings of the arguments. -/
+@[simp]
+theorem toHenkinBounded_func {n l : ℕ} (f : L.Functions l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    (func f ts).toHenkinBounded =
+      func ((L.lhomWithConstants α).onFunction f) fun i => (ts i).toHenkinBounded := by
+  simp only [toHenkinBounded, constantsVarsEquivLeft_symm_apply, relabel, varsToConstants]
+  -- Both function symbols are `Sum.inl f`, since `lhomWithConstants` is the inclusion of `L` as
+  -- the left summand.
+  rfl
+
+/-- On a term with no bound positions, the Henkin reading of bounded terms is `Term.toHenkin`. -/
+@[simp]
+theorem toHenkinBounded_relabel_sumInl (t : L.Term α) :
+    (t.relabel Sum.inl : L.Term (α ⊕ Fin 0)).toHenkinBounded = t.toHenkin := by
+  rw [toHenkinBounded, toHenkin, relabel_relabel]
   rfl
 
 /-- Every closed term of `L[[α]]` is the Henkin reading of a term with variables in `α`. -/
@@ -182,6 +223,31 @@ theorem toHenkin_formula {l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term α
   -- the left summand, and both term maps send `c` to the variable `Sum.inl (Sum.inl c)`.
   congr 1
 
+/-- The Henkin sentence of an equation of terms with bound positions is the equation of their
+Henkin readings. -/
+@[simp]
+theorem toHenkin_bdEqual (t₁ t₂ : L.Term (α ⊕ Fin n)) :
+    (t₁.bdEqual t₂).toHenkin = .equal t₁.toHenkinBounded t₂.toHenkinBounded := by
+  simp only [toHenkin, Term.bdEqual, toInf_equal, TauCeti.BoundedFormulaInf.subst_equal,
+    BoundedFormulaInf.constantsVarsEquiv_symm_equal, Term.toHenkinBounded, Term.relabel_eq_subst]
+  congr 1 <;> congr 2 <;> funext x <;> rcases x with a | i <;> rfl
+
+/-- The Henkin sentence of a relation atom over terms with bound positions applies the relation
+symbol, as a symbol of `L[[α]]`, to the Henkin readings of the terms. -/
+@[simp]
+theorem toHenkin_boundedFormula {l : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin n)) :
+    (R.boundedFormula ts).toHenkin =
+      .rel ((L.lhomWithConstants α).onRelation R) fun i => (ts i).toHenkinBounded := by
+  simp only [toHenkin, Relations.boundedFormula, toInf_rel, TauCeti.BoundedFormulaInf.subst_rel,
+    BoundedFormulaInf.constantsVarsEquiv_symm_rel, Term.toHenkinBounded, Term.relabel_eq_subst]
+  -- Both relation symbols are `Sum.inl R`, since `lhomWithConstants` is the inclusion of `L` as
+  -- the left summand.
+  congr 1
+  funext i
+  congr 2
+  funext x
+  rcases x with a | j <;> rfl
+
 /-- Distinct formulas have distinct Henkin sentences. -/
 theorem toHenkin_injective : Function.Injective (toHenkin : L.BoundedFormula α n → _) := by
   intro φ ψ h
@@ -211,6 +277,7 @@ theorem toHenkin_inst {k : ℕ} (φ : L.BoundedFormula α k) (ts : Fin k → L.T
 
 /-- The Henkin sentence of an instance at one term is the instance of the Henkin sentence at the
 Henkin reading of the term. -/
+@[simp]
 theorem toHenkin_inst₁ (φ : L.BoundedFormula α 1) (t : L.Term α) :
     (φ.inst ![t]).toHenkin = φ.toHenkin.inst t.toHenkin := by
   rw [toHenkin_inst, BoundedFormulaInf.inst_def]

@@ -249,8 +249,8 @@ private theorem eq_name_mem :
       intro ψ hψ
       rcases Finset.mem_insert.1 hψ with rfl | hψ
       · simp [hs]
-      · rw [subst_update_of_notMem _ (fun h => hc (by simp [Finset.mem_biUnion]; grind)),
-          subst_var]
+      · rw [subst_update_of_notMem _ fun h =>
+          hc (Finset.mem_union_left _ (Finset.mem_biUnion.2 ⟨ψ, hψ, h⟩)), subst_var]
         exact Finset.mem_insert_of_mem hψ) (by simp)
   exact ⟨.ref s d, by simp [hd', hd]⟩
 

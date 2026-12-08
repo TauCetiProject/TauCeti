@@ -24,7 +24,9 @@ the agreement transfers finitary instances to infinitary ones.
 The comparison rests on identities between the free-variable operations and the operations on
 bound positions, each proved by induction on formulas:
 
-* free substitution commutes with bound substitution (`subst_substBounds`), and with relabelling
+* free substitution commutes with bound substitution
+  (`TauCeti.BoundedFormulaInf.subst_substBounds`, in
+  `TauCeti/ModelTheory/Infinitary/Subst/Bounds.lean`), and with relabelling
   (`TauCeti.BoundedFormulaInf.relabel_subst_eq_subst_relabel`, in
   `TauCeti/ModelTheory/Infinitary/Substitution.lean`);
 * two relabellings compose to one, up to the reassociation `m' + (m + n) = (m' + m) + n` of the
@@ -43,8 +45,6 @@ bound positions, each proved by induction on formulas:
   substitution.
 * `TauCeti.BoundedFormulaInf.relabel_toFormula`: closing the opened positions is the identity.
 * `TauCeti.BoundedFormulaInf.relabel_relabel`: composition of relabellings.
-* `TauCeti.BoundedFormulaInf.subst_substBounds`: free substitution commutes with bound
-  substitution.
 
 ## References
 
@@ -64,50 +64,6 @@ namespace TauCeti.BoundedFormulaInf
 open FirstOrder.Language.BoundedFormulaInf
 
 variable {L : Language.{u, v}} {ι : Type uι} {α : Type uα} {β : Type uβ} {γ : Type uγ}
-
-/-! ### Free and bound substitution -/
-
-/-- Free substitution commutes with bound substitution: substituting `f` for the free variables
-after substituting `σ` for the bound positions substitutes `f` inside the terms of `σ`. -/
-theorem subst_substBounds : ∀ {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k))
-    (φ : L.BoundedFormulaInf ι α m) (f : α → L.Term β),
-    subst (substBounds σ φ) f =
-      substBounds
-        (fun i => (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr)))
-        (subst φ f) := by
-  have hterm {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (f : α → L.Term β) :
-      (fun x => (Sum.elim (Term.var ∘ Sum.inl) σ x).subst
-        (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) =
-      fun x => (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr) x).subst
-        (Sum.elim (Term.var ∘ Sum.inl)
-          fun i =>
-            (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) := by
-    funext x
-    rcases x with a | i
-    · simp [Term.relabel_eq_subst, Function.comp_def]
-    · simp
-  have hlift {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (f : α → L.Term β) :
-      (fun i =>
-          (liftSubst σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr))) =
-        liftSubst fun i =>
-          (σ i).subst (Sum.elim (Term.relabel Sum.inl ∘ f) (Term.var ∘ Sum.inr)) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i =>
-      simp only [liftSubst_castSucc, Term.subst_relabel, Term.relabel_subst]
-      congr 1
-      funext x
-      rcases x with a | j <;> simp [Term.relabel_relabel, Function.comp_def]
-  intro m k σ φ f
-  induction φ generalizing k with
-  | falsum => simp
-  | equal t₁ t₂ => simp only [substBounds_equal, subst_equal, Term.subst_subst, hterm]
-  | rel R ts => simp only [substBounds_rel, subst_rel, Term.subst_subst, hterm]
-  | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
-  | all φ ih => simp only [substBounds_all, subst_all, ih, hlift]
-  | iSup φs ih => simp [ih]
-  | iInf φs ih => simp [ih]
 
 /-! ### Relabelling -/
 
@@ -131,27 +87,19 @@ theorem relabel_relabel {m m' : ℕ} (g : α → β ⊕ Fin m) (g' : β → γ �
         · simp [BoundedFormula.relabelAux, hg, hg', Fin.ext_iff]
       · simp [BoundedFormula.relabelAux, hg, Fin.ext_iff]
     · simp [BoundedFormula.relabelAux, Fin.ext_iff]; omega
-  have hsnoc {n : ℕ} :
-      (Fin.snoc (fun i => (Fin.cast (Nat.add_assoc m' m n) i).castSucc)
-        (Fin.last (m' + (m + n))) : Fin (m' + m + n + 1) → Fin (m' + (m + n) + 1)) =
-        Fin.cast (Nat.add_assoc m' m (n + 1)) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp [Fin.ext_iff]; omega
-    | cast i => simp
   intro n φ
   induction φ with
   | falsum => simp
   | equal t₁ t₂ => simp [Term.relabel_relabel, hterm]
   | rel R ts => simp [Term.relabel_relabel, hterm]
   | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
-  | all φ ih => simp [ih, hsnoc]
+  | all φ ih => rw [relabel_all, relabel_all, relabel_all, mapBound_cast_all, ih]
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
 
-
 /-- Relabelling along `Sum.inl` adds no bound positions: it only renames the `n` positions as the
 `0 + n` positions of the result. -/
+@[simp]
 theorem relabel_sumInl : ∀ {n} (φ : L.BoundedFormulaInf ι α n),
     relabel (Sum.inl : α → α ⊕ Fin 0) φ =
       BoundedFormulaInf.mapBound (Fin.cast (Nat.zero_add n).symm) φ := by
@@ -161,25 +109,19 @@ theorem relabel_sumInl : ∀ {n} (φ : L.BoundedFormulaInf ι α n),
     congr 1
     funext i
     simp
-  have hsnoc {n : ℕ} :
-      (Fin.snoc (fun i => (Fin.cast (Nat.zero_add n).symm i).castSucc) (Fin.last (0 + n)) :
-        Fin (n + 1) → Fin (0 + n + 1)) = Fin.cast (Nat.zero_add (n + 1)).symm := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i => simp
   intro n φ
   induction φ with
   | falsum => simp
   | equal t₁ t₂ => simp [hterm]
   | rel R ts => simp [hterm]
   | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
-  | all φ ih => simp [ih, hsnoc]
+  | all φ ih => rw [relabel_all, mapBound_cast_all, ih]
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
 
 /-- Closing the opened bound positions of `toFormula φ` again, by relabelling the right summand of
 the free variables to bound positions, recovers `φ`. -/
+@[simp]
 theorem relabel_toFormula : ∀ {n} (φ : L.BoundedFormulaInf ι α n),
     relabel (id : α ⊕ Fin n → α ⊕ Fin n) (toFormula φ) = φ := by
   have hterm {n : ℕ} :
