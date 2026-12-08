@@ -111,13 +111,6 @@ lemma tangentSpaceProdEquiv_symm_apply (A B : AbelianVariety K)
       tangentSpaceMap (prod.lift (𝟙 A) 1) p.1 + tangentSpaceMap (prod.lift 1 (𝟙 B)) p.2 :=
   (LinearEquiv.symm_apply_eq _).mpr (tangentSpaceMap_prod_inl_inr A B p.1 p.2).symm
 
-/-- The differential of a pairing into a product is the pairing of the differentials. -/
-lemma tangentSpaceProdEquiv_tangentSpaceMap_lift {A B C : AbelianVariety K} (f : C ⟶ A)
-    (g : C ⟶ B) (v : C.TangentSpace) :
-    tangentSpaceProdEquiv A B (tangentSpaceMap (prod.lift f g) v) =
-      (tangentSpaceMap f v, tangentSpaceMap g v) := by
-  simp
-
 /-- The differential of the group law `prod.fst * prod.snd : A × A ⟶ A` is addition of the two
 components. -/
 lemma tangentSpaceMap_fst_mul_snd_apply (A : AbelianVariety K) (v : (prod A A).TangentSpace) :
