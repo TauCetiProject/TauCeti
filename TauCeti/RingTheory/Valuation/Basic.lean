@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.RingTheory.Valuation.Basic
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.Data.Fintype.Sort
 import TauCeti.Algebra.Ring.GeomSum
 
@@ -30,6 +32,8 @@ additive subgroup have the same class modulo it exactly when their difference li
   modulo `v.leAddSubgroup γ` in an additive subgroup `S` agree exactly when `v (a - b) ≤ γ`.
 * `Valuation.map_mul_mul_inv_le`: if `v a ≤ v b`, then `v (a * c * b⁻¹) ≤ v c`.
 * `Valuation.map_eq_one_of_pow_eq_one`: a root of unity of nonzero order has valuation `1`.
+* `Valuation.map_sub_one_pow_le_of_pow_eq_one`: a `p ^ n`-th root of unity `ζ`, `p` prime, has
+  `v (ζ - 1) ^ p ^ n ≤ v p`.
 
 The elements `x` with `v (x - 1) < 1`, those congruent to `1` modulo the maximal ideal of the
 valuation, have valuation `1` and are closed under products, inverses, quotients and powers. Two
@@ -52,6 +56,13 @@ equal (in particular, one is congruent to `1` only if it is `1`):
 * `Valuation.IsEquiv.monotone_valuation_comp_map_iff`,
   `Valuation.IsEquiv.strictMono_valuation_comp_map_iff`: invariance of monotonicity and strict
   monotonicity of valuation sequences under equivalent valuations.
+
+## Provenance
+
+`Valuation.map_sub_one_pow_le_of_pow_eq_one` is adapted from the lemma of the same name in
+`grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+stated there for valuations `ℂ → ℝ≥0`.
 -/
 
 public section
@@ -108,6 +119,25 @@ theorem map_mul_mul_inv_le {K Γ₀ : Type*} [DivisionRing K] [LinearOrderedComm
 /-- A root of unity of nonzero order has valuation `1`. -/
 theorem map_eq_one_of_pow_eq_one {z : R} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n = 1) : v z = 1 :=
   (pow_eq_one_iff_of_nonneg zero_le hn).mp (by rw [← map_pow, hz, map_one])
+
+/-- A `p ^ n`-th root of unity `ζ`, for a prime `p`, satisfies `v (ζ - 1) ^ p ^ n ≤ v p`. In
+particular, if `v p < 1` then `v (ζ - 1) < 1`, so `ζ` is congruent to `1` modulo the maximal
+ideal of the valuation ring. -/
+theorem map_sub_one_pow_le_of_pow_eq_one {p n : ℕ} (hp : p.Prime) {ζ : R} (hζ : ζ ^ p ^ n = 1) :
+    v (ζ - 1) ^ p ^ n ≤ v p := by
+  have hζ1 : v (ζ - 1) ≤ 1 := (v.map_sub ζ 1).trans
+    (by rw [v.map_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ, v.map_one, max_self])
+  -- the binomial theorem gives `ζ ^ p ^ n = 1 + (ζ - 1) ^ p ^ n + p * r` with `v r ≤ 1`
+  have hbin := (Commute.one_left (ζ - 1)).add_pow_prime_pow_eq' hp n
+  rw [add_sub_cancel, hζ, one_pow] at hbin
+  set r := ∑ k ∈ Finset.Ioo 0 (p ^ n), 1 ^ k * (ζ - 1) ^ (p ^ n - k) * ((p ^ n).choose k / p : ℕ)
+  have hr : v r ≤ 1 := v.map_sum_le fun k _ ↦ by
+    rw [v.map_mul, v.map_mul, one_pow, v.map_one, one_mul, v.map_pow]
+    exact mul_le_one' (pow_le_one' hζ1 _) (v.map_natCast_le_one _)
+  have hsum : (ζ - 1) ^ p ^ n + p * r = 0 := by
+    rw [← add_right_inj (1 : R), ← add_assoc, ← hbin, add_zero]
+  rw [← v.map_pow, eq_neg_of_add_eq_zero_left hsum, v.map_neg, v.map_mul]
+  exact mul_le_of_le_one_right' hr
 
 /-- An element congruent to `1` modulo the maximal ideal of `v` has valuation `1`. -/
 theorem map_eq_one_of_sub_one_lt_one {x : R} (hx : v (x - 1) < 1) : v x = 1 := by
