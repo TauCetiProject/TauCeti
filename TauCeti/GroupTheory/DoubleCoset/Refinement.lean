@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.DoubleCoset.Fiber
 public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import Mathlib.Tactic.Group
@@ -30,7 +31,9 @@ When every `Γ_x` lies in the normal core of `U'` in `U`, every fibre has `[U : 
 For quaternionic and other algebraic modular forms, `G` is the group of finite-adelic points, `Γ`
 the rational points and `U' ≤ U` compact open levels; then the formulas compute the class number
 at level `U'` from the classes at level `U` and their stabilisers `Γ_x`. The same fibres appear in
-orbit-space form in `TauCeti.GroupTheory.DoubleCoset.Fiber`, for the action of `U` on `G ⧸ Γ`.
+orbit-space form in `TauCeti.GroupTheory.DoubleCoset.Fiber`, for the action of `U` on `G ⧸ Γ`;
+the two counting formulas are carried over from there along
+`TauCeti.doubleCosetQuotientEquivOrbitRelQuotient`.
 
 ## Main definitions
 
@@ -166,23 +169,20 @@ theorem natCard_quotient_eq_finsum [U'.IsFiniteRelIndex U] (c : Quotient (Γ : S
     Nat.card (Quotient (Γ : Set G) U') =
       ∑ᶠ q, Nat.card
         (Quotient ((mackeySubgroup (c q)⁻¹ Γ U).subgroupOf U : Set U) (U'.subgroupOf U)) := by
-  have hfib (q : Quotient (Γ : Set G) U) :
-      Quotient ((mackeySubgroup (c q)⁻¹ Γ U).subgroupOf U : Set U) (U'.subgroupOf U) ≃
-        {p // quotientMapOfLERight Γ h p = q} :=
-    (quotientEquivFiberQuotientMapOfLERight Γ h (c q)).trans
-      (Equiv.subtypeEquivRight fun p ↦ by rw [hc q])
-  by_cases hfin : Finite (Quotient (Γ : Set G) U)
-  · have := Fintype.ofFinite (Quotient (Γ : Set G) U)
-    have := finite_fiber_quotientMapOfLERight Γ h
-    rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (quotientMapOfLERight Γ h)), Nat.card_sigma,
-      finsum_eq_sum_of_fintype]
-    exact Finset.sum_congr rfl fun q _ ↦ Nat.card_congr (hfib q).symm
-  · -- Both sides vanish: the refined class set is infinite, and every summand is positive.
-    have : Infinite (Quotient (Γ : Set G) U) := not_finite_iff_infinite.mp hfin
-    have : Infinite (Quotient (Γ : Set G) U') :=
-      .of_surjective _ (quotientMapOfLERight_surjective Γ h)
-    rw [Nat.card_eq_zero_of_infinite, finsum_of_infinite_support]
-    exact Set.infinite_univ.mono fun q _ ↦ Nat.card_pos.ne'
+  let e := doubleCosetQuotientEquivOrbitRelQuotient Γ U
+  rw [Nat.card_congr (doubleCosetQuotientEquivOrbitRelQuotient Γ U'),
+    natCard_orbitRelQuotient_eq_finsum h (fun q ↦ (((c (e.symm q))⁻¹ : G) : G ⧸ Γ)) fun q ↦ by
+      rw [← doubleCosetQuotientEquivOrbitRelQuotient_mk Γ U, hc, Equiv.apply_symm_apply],
+    ← finsum_comp_equiv e]
+  refine finsum_congr fun q ↦ ?_
+  -- Both summands count the fibre over `q`, in orbit-space and in double-coset form.
+  rw [Equiv.symm_apply_apply, ← card_fiber_orbitRel_map_eq_card_stabilizerOrbitRelQuotient h,
+    Nat.card_congr (quotientEquivFiberQuotientMapOfLERight Γ h (c q))]
+  refine Nat.card_congr
+    ((doubleCosetQuotientEquivOrbitRelQuotient Γ U').subtypeEquiv fun p ↦ ?_).symm
+  induction p using Quotient.inductionOn with | h g => ?_
+  rw [quotientMapOfLERight_apply_mk, doubleCosetQuotientEquivOrbitRelQuotient_mk,
+    TauCeti.Setoid.map_of_le_mk, orbitRel_mk_inv_eq_iff_doubleCoset_mk_eq]
 
 /-- If `Γ_x = U ∩ x⁻¹ Γ x` lies in the normal core of `U'` in `U`, so that it acts trivially on
 `U ⧸ U'`, the fibre of class-set refinement over `Γ x U` has `[U : U']` elements. -/
@@ -191,7 +191,7 @@ theorem natCard_fiber_quotientMapOfLERight_of_le_normalCore (x : G)
     Nat.card {q : Quotient (Γ : Set G) U' // quotientMapOfLERight Γ h q = mk Γ U x} =
       U'.relIndex U := by
   rw [← Nat.card_congr (quotientEquivFiberQuotientMapOfLERight Γ h x),
-    Nat.card_congr (quotientEquivOfLENormalCore hx), Subgroup.relIndex, Subgroup.index]
+    Nat.card_congr (quotientEquivOfLENormalCore hx), Subgroup.relIndex, Subgroup.index_eq_card]
 
 include h in
 /-- **The refined class number at a level where the stabilisers act trivially.** If every
@@ -201,31 +201,11 @@ include h in
 theorem natCard_quotient_eq_relIndex_mul
     (hΓ : ∀ x, (mackeySubgroup x⁻¹ Γ U).subgroupOf U ≤ (U'.subgroupOf U).normalCore) :
     Nat.card (Quotient (Γ : Set G) U') = U'.relIndex U * Nat.card (Quotient (Γ : Set G) U) := by
-  by_cases hfin : Finite (Quotient (Γ : Set G) U)
-  · have := Fintype.ofFinite (Quotient (Γ : Set G) U)
-    have hcard (q : Quotient (Γ : Set G) U) :
-        Nat.card {p // quotientMapOfLERight Γ h p = q} = U'.relIndex U := by
-      rw [← out_eq' q]
-      exact natCard_fiber_quotientMapOfLERight_of_le_normalCore Γ h _ (hΓ _)
-    by_cases hU : U'.IsFiniteRelIndex U
-    · have := finite_fiber_quotientMapOfLERight Γ h
-      rw [← Nat.card_congr (Equiv.sigmaFiberEquiv (quotientMapOfLERight Γ h)), Nat.card_sigma,
-        Finset.sum_congr rfl fun q _ ↦ hcard q, Finset.sum_const, Finset.card_univ, smul_eq_mul,
-        Nat.card_eq_fintype_card, mul_comm]
-    · -- The fibre over `Γ U` is nonempty with `Nat.card` equal to `[U : U'] = 0`, so it is
-      -- infinite, and so is the refined class set.
-      rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero, not_not] at hU
-      have h₁ := hcard (mk Γ U 1)
-      rw [hU, Nat.card_eq_zero] at h₁
-      have : Infinite {p // quotientMapOfLERight Γ h p = mk Γ U 1} :=
-        h₁.resolve_left (not_isEmpty_iff.mpr ⟨⟨mk Γ U' 1, quotientMapOfLERight_apply_mk Γ h 1⟩⟩)
-      have : Infinite (Quotient (Γ : Set G) U') :=
-        .of_injective (Subtype.val : {p // quotientMapOfLERight Γ h p = mk Γ U 1} → _)
-          Subtype.val_injective
-      rw [hU, zero_mul, Nat.card_eq_zero_of_infinite]
-  · have : Infinite (Quotient (Γ : Set G) U) := not_finite_iff_infinite.mp hfin
-    have : Infinite (Quotient (Γ : Set G) U') :=
-      .of_surjective _ (quotientMapOfLERight_surjective Γ h)
-    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite, mul_zero]
+  rw [Nat.card_congr (doubleCosetQuotientEquivOrbitRelQuotient Γ U'),
+    Nat.card_congr (doubleCosetQuotientEquivOrbitRelQuotient Γ U)]
+  refine natCard_orbitRelQuotient_eq_relIndex_mul h fun y ↦ ?_
+  induction y using QuotientGroup.induction_on with | H g => ?_
+  rw [stabilizer_eq_mackeySubgroup_subgroupOf]
+  simpa using hΓ g⁻¹
 
 end DoubleCoset
