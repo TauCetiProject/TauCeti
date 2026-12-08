@@ -199,7 +199,7 @@ positive probability. -/
 theorem IsGaltonWatson.measureReal_pos_pos (h : IsGaltonWatson ν Z μ)
     (hm : ν.offspringMean ≠ 0) (n : ℕ) : 0 < μ.real {ω | 0 < Z n ω} := by
   rw [h.measureReal_pos]
-  exact sub_pos.2 (iterate_pgf_zero_mem_Ico hm n).2
+  exact one_sub_iterate_pgf_zero_pos hm n
 
 /-- A Galton–Watson process dies out with probability `ν.extinctionProb`. -/
 theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :

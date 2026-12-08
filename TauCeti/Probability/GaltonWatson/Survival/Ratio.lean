@@ -81,17 +81,7 @@ private theorem tendsto_one_sub_iterate_pgf_zero_succ_div_of_offspringMean_zero
     (hm0 : ν.offspringMean = 0) :
     Tendsto (fun n ↦ (1 - (pgf id ν)^[n + 1] 0) / (1 - (pgf id ν)^[n] 0)) atTop
       (𝓝 ν.offspringMean.toReal) := by
-  have hint : ∫⁻ k : ℕ, (k : ℝ≥0∞) ∂ν = 0 := by
-    rw [← Measure.offspringMean_def, hm0]
-  have hae : ∀ᵐ k : ℕ ∂ν, k = 0 := by
-    filter_upwards [(lintegral_eq_zero_iff (by fun_prop)).1 hint] with k hk
-    simpa using hk
-  have hcompl : ν {0}ᶜ = 0 := by
-    apply measure_eq_zero_iff_ae_notMem.mpr
-    filter_upwards [hae] with k hk
-    simp [hk]
-  have hν0 : ν {0} = 1 := (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1 hcompl
-  have hν : ν = Measure.dirac 0 := Measure.eq_dirac_of_measure_singleton_eq_one hν0
+  have hν : ν = Measure.dirac 0 := Measure.eq_dirac_zero_of_offspringMean_eq_zero hm0
   have hpgf : pgf id ν = fun _ ↦ 1 := by
     rw [hν]
     funext z
