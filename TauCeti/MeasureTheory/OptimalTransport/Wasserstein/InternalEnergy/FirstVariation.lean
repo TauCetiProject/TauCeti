@@ -64,6 +64,8 @@ derivative `∫ tr (A x) dμ` at `0`.
   small `h`.
 * `TauCeti.hasDerivAt_toReal_boltzmannEntropy_map_add_smul_gradient`: its derivative at `0` is
   `-∫ Δψ dμ`.
+* `TauCeti.boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent`: a JKO step for the
+  Fokker–Planck energy has finite entropy.
 * `TauCeti.integral_inner_eq_mul_integral_laplacian_sub_of_mem_moreauYosidaResolvent` and
   `TauCeti.integral_inner_eq_mul_integral_laplacian_of_mem_moreauYosidaResolvent`: the
   Euler–Lagrange equations of the JKO step for the Fokker–Planck energy and for the entropy.
@@ -91,18 +93,6 @@ section Perturbation
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {ψ : E → ℝ}
 
-/-- The Hessian endomorphism `D∇ψ` of a compactly supported `C²` function is continuous,
-compactly supported and bounded. -/
-private theorem continuous_fderiv_gradient_and_exists_bound (hψ : ContDiff ℝ 2 ψ)
-    (hψc : HasCompactSupport ψ) :
-    Continuous (fderiv ℝ (∇ ψ)) ∧ HasCompactSupport (fderiv ℝ (∇ ψ)) ∧
-      ∃ L : ℝ≥0, ∀ x, ‖fderiv ℝ (∇ ψ) x‖ ≤ L := by
-  have hc : Continuous (fderiv ℝ (∇ ψ)) :=
-    (hψ.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
-  have hs : HasCompactSupport (fderiv ℝ (∇ ψ)) := hψc.gradient.fderiv ℝ
-  obtain ⟨C, hC⟩ := hc.bounded_above_of_compact_support hs
-  exact ⟨hc, hs, C.toNNReal, fun x ↦ (hC x).trans (Real.le_coe_toNNReal C)⟩
-
 variable [MeasureSpace E] [BorelSpace E]
 
 variable [(volume : Measure E).IsAddHaarMeasure]
@@ -117,7 +107,13 @@ theorem boltzmannEntropy_map_add_smul_gradient (hψ : ContDiff ℝ 2 ψ) (hψc :
     ∀ᶠ h in 𝓝 (0 : ℝ), boltzmannEntropy volume (μ.map fun x ↦ x + h • ∇ ψ x) =
       boltzmannEntropy volume μ -
         ((∫ x, Real.log |(1 + h • fderiv ℝ (∇ ψ) x).det| ∂μ : ℝ) : EReal) := by
-  obtain ⟨hDc, hDs, L, hL⟩ := continuous_fderiv_gradient_and_exists_bound hψ hψc
+  -- The Hessian endomorphism `D∇ψ` is continuous with compact support, hence bounded.
+  have hDc : Continuous (fderiv ℝ (∇ ψ)) :=
+    (hψ.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
+  have hDs : HasCompactSupport (fderiv ℝ (∇ ψ)) := hψc.gradient.fderiv ℝ
+  obtain ⟨L, hL⟩ : ∃ L : ℝ≥0, ∀ x, ‖fderiv ℝ (∇ ψ) x‖ ≤ L :=
+    let ⟨C, hC⟩ := hDc.bounded_above_of_compact_support hDs
+    ⟨C.toNNReal, fun x ↦ (hC x).trans (Real.le_coe_toNNReal C)⟩
   have hdiff : Differentiable ℝ (∇ ψ) :=
     (hψ.gradient_right (m := 1) (by norm_num)).differentiable one_ne_zero
   filter_upwards [Metric.ball_mem_nhds (0 : ℝ) (by positivity : (0 : ℝ) < 1 / (L + 1))] with h hh
@@ -169,7 +165,10 @@ theorem hasDerivAt_toReal_boltzmannEntropy_map_add_smul_gradient (hψ : ContDiff
     (hent : boltzmannEntropy volume μ ≠ ⊤) (hent' : boltzmannEntropy volume μ ≠ ⊥) :
     HasDerivAt (fun h : ℝ ↦ (boltzmannEntropy volume (μ.map fun x ↦ x + h • ∇ ψ x)).toReal)
       (-∫ x, Δ ψ x ∂μ) 0 := by
-  obtain ⟨hDc, hDs, L, hL⟩ := continuous_fderiv_gradient_and_exists_bound hψ hψc
+  have hDc : Continuous (fderiv ℝ (∇ ψ)) :=
+    (hψ.gradient_right (m := 1) (by norm_num)).continuous_fderiv one_ne_zero
+  have hDs : HasCompactSupport (fderiv ℝ (∇ ψ)) := hψc.gradient.fderiv ℝ
+  obtain ⟨L, hL⟩ := hDc.bounded_above_of_compact_support hDs
   -- Both integrands vanish off the compact support `K` of `D∇ψ`, so `μ` may be restricted to `K`.
   set K := tsupport (fderiv ℝ (∇ ψ))
   have : Fact (μ K < ⊤) := ⟨hDs.isCompact.measure_lt_top⟩
@@ -190,10 +189,13 @@ theorem hasDerivAt_toReal_boltzmannEntropy_map_add_smul_gradient (hψ : ContDiff
   rw [hh, hr, ← EReal.coe_sub, EReal.toReal_coe, setIntegral_eq_integral_of_forall_compl_eq_zero
     fun x hx ↦ by simp [hK x hx, ContinuousLinearMap.one_def, ContinuousLinearMap.det_id]]
 
-/-- A JKO step for the energy `ρ ↦ Ent ρ + ∫ V dρ`, with `V` integrable against every law of finite
-second moment, has finite entropy: the normalised restriction of `volume` to a ball has finite
-energy, so the penalized energy of the step is finite. -/
-private theorem boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent {V : E → ℝ} {C : ℝ}
+/-- **A JKO step has finite entropy.** Let `V` be a differentiable potential whose gradient grows
+at most linearly, `‖∇V x‖ ≤ C (1 + ‖x‖)`, so that `V` is integrable against every law of finite
+second moment. Every step `ν` of time step `τ > 0` of the Jordan–Kinderlehrer–Otto scheme for the
+energy `ρ ↦ Ent ρ + ∫ V dρ`, with the Boltzmann entropy relative to `volume`, has
+`Ent ν ≠ ⊤`: the normalised restriction of `volume` to a ball has finite energy, so the penalized
+energy of the step is finite. -/
+theorem boltzmannEntropy_ne_top_of_mem_moreauYosidaResolvent {V : E → ℝ} {C : ℝ}
     (hV : Differentiable ℝ V) (hV' : ∀ x, ‖∇ V x‖ ≤ C * (1 + ‖x‖)) {τ : ℝ≥0} (hτ : 0 < τ)
     {μ ν : WassersteinSpace 2 E}
     (hν : ν ∈ moreauYosidaResolvent (fun ρ : WassersteinSpace 2 E ↦

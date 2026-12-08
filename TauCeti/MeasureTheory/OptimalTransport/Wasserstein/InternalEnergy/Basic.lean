@@ -387,28 +387,6 @@ theorem boltzmannEntropy_eq_potentialEnergy_llr [SigmaFinite μ] [SigmaFinite m]
   rw [potentialEnergy_of_lintegral_ne_top hA, potentialEnergy_of_lintegral_ne_top (hpos ▸ hA),
     hpos, hneg]
 
-/-- **Rescaling the reference measure.** For a positive finite constant `c`, a σ-finite reference
-`m` and a finite measure `μ`, `Ent_{c • m}(μ) = Ent_m(μ) - μ(X) log c`, including the infinite
-values. -/
-theorem boltzmannEntropy_smul_left [SigmaFinite m] [IsFiniteMeasure μ] {c : ℝ≥0∞} (hc : c ≠ 0)
-    (hc_top : c ≠ ∞) :
-    boltzmannEntropy (c • m) μ =
-      boltzmannEntropy m μ - ((μ.real univ * Real.log c.toReal : ℝ) : EReal) := by
-  have : SigmaFinite (c • m) := by
-    rw [← ENNReal.coe_toNNReal hc_top, Measure.coe_nnreal_smul]
-    infer_instance
-  by_cases hac : μ ≪ m
-  swap
-  · have hac' : ¬ μ ≪ c • m := fun h ↦ hac (h.trans Measure.smul_absolutelyContinuous)
-    rw [boltzmannEntropy_of_not_absolutelyContinuous hac,
-      boltzmannEntropy_of_not_absolutelyContinuous hac', EReal.top_sub_coe]
-  have hac' : μ ≪ c • m := hac.trans (Measure.absolutelyContinuous_smul hc)
-  rw [boltzmannEntropy_eq_potentialEnergy_llr hac', boltzmannEntropy_eq_potentialEnergy_llr hac,
-    potentialEnergy_congr_ae (llr_smul_right hac c hc hc_top)]
-  simp_rw [sub_eq_add_neg]
-  rw [potentialEnergy_add_of_integrable (measurable_llr μ m).aestronglyMeasurable
-    (integrable_const _), integral_const, smul_eq_mul, mul_neg, EReal.coe_neg]
-
 /-- **Change of reference to a positive density.** If `g` is positive `m`-almost everywhere and
 `log g` is integrable against `μ`, then the entropy relative to the reference `g m` is
 `Ent_{g m}(μ) = Ent_m(μ) - ∫ log g dμ`, including the infinite values. Neither `m` nor `g m` needs
@@ -441,6 +419,17 @@ theorem boltzmannEntropy_withDensity_ofReal_left [SigmaFinite m] [SigmaFinite μ
     potentialEnergy_congr_ae hllr, potentialEnergy_add_of_integrable (W := fun x ↦ -Real.log (g x))
       (measurable_llr μ m).aestronglyMeasurable hgμ.neg, integral_neg, EReal.coe_neg,
     ← sub_eq_add_neg]
+
+/-- **Rescaling the reference measure.** For a positive finite constant `c`, a σ-finite reference
+`m` and a finite measure `μ`, `Ent_{c • m}(μ) = Ent_m(μ) - μ(X) log c`, including the infinite
+values. This is the constant-density case of `TauCeti.boltzmannEntropy_withDensity_ofReal_left`. -/
+theorem boltzmannEntropy_smul_left [SigmaFinite m] [IsFiniteMeasure μ] {c : ℝ≥0∞} (hc : c ≠ 0)
+    (hc_top : c ≠ ∞) :
+    boltzmannEntropy (c • m) μ =
+      boltzmannEntropy m μ - ((μ.real univ * Real.log c.toReal : ℝ) : EReal) := by
+  have h := boltzmannEntropy_withDensity_ofReal_left (m := m) (μ := μ) (g := fun _ ↦ c.toReal)
+    aemeasurable_const (.of_forall fun _ ↦ ENNReal.toReal_pos hc hc_top) (integrable_const _)
+  rwa [ENNReal.ofReal_toReal hc_top, withDensity_const, integral_const, smul_eq_mul] at h
 
 /-- **Change of reference for the Boltzmann entropy.** If `exp f` is integrable against `m`, so
 that the tilted measure `m.tilted f = Z⁻¹ exp(f) m` with `Z = ∫ exp f dm` is a finite reference
