@@ -48,13 +48,13 @@ deriving TypeName, Repr
 namespace DocTable
 
 /-- Whether the row is a Markdown table delimiter row such as {lit}`|---|:--:|`. -/
-meta def isDelimiterRow (cells : Array String) : Bool :=
+private meta def isDelimiterRow (cells : Array String) : Bool :=
   !cells.isEmpty && cells.all fun c =>
     let c := c.trimAscii.copy
     !c.isEmpty && c.any (· == '-') && c.all (fun ch => ch == '-' || ch == ':')
 
 /-- The alignment that a delimiter cell such as {lit}`:--:` specifies. -/
-meta def alignmentOf (cell : String) : String :=
+private meta def alignmentOf (cell : String) : String :=
   let c := cell.trimAscii.copy
   match c.startsWith ":", c.endsWith ":" with
   | true, true => "center"
@@ -67,7 +67,7 @@ Splits a table row into cells, returning each cell's byte range within the line.
 inline code, or escaped as {lit}`\|`, does not separate cells. The leading and trailing
 {lit}`|` are optional.
 -/
-meta def cellRanges (line : String) : Array (String.Pos.Raw × String.Pos.Raw) := Id.run do
+private meta def cellRanges (line : String) : Array (String.Pos.Raw × String.Pos.Raw) := Id.run do
   let mut bounds : Array String.Pos.Raw := #[]
   let mut p : String.Pos.Raw := 0
   let mut tick : Nat := 0 -- the length of the backtick run opening the current code span

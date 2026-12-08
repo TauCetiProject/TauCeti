@@ -3,7 +3,7 @@
 A module with the line `set_option doc.verso true` (at column 0, after the imports and before the
 module docstring) has its docstrings parsed as Verso rather than Markdown. Verso checks names, terms
 and references when the file is built, and doc-gen4 renders them as links with hovers. This guide
-collects the rules, with the mistakes that a pilot conversion of 18 modules ran into.
+collects the rules and the common mistakes.
 
 ## What the build checks, and what it does not
 
@@ -75,10 +75,8 @@ takes `{lean}` instead.
 * Escape a literal `*`, `_` or `[` in prose as `\*`, `\_` or `\[`, and a bracketed label such as
   `[Key]` as `\[Key\]`.
 * Links are `[text](url)`, or `` {url}`https://...` `` to show the URL itself.
-* Lines are at most 100 characters. Once the lakefile hands the limit from Mathlib's linter to
-  TauCetiTools' `long_lines.py`, a docstring line holding a single role or code span, with
-  surrounding punctuation, may be longer, since a role's code cannot be wrapped; so may a row of a
-  `table` block. Until then, write a name too long for its line as `{lit}`.
+* Lines are at most 100 characters. A role's code cannot be wrapped, so write a name too long for
+  its line as `{lit}`.
 
 ## Citations
 
