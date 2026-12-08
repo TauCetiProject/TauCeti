@@ -148,6 +148,14 @@ theorem standardMonomial_comp {κ : Type*} [LinearOrder κ] {e : κ → ι} (he 
   rw [standardMonomial, standardMonomial, ← toMultiset_map,
     ← Multiset.map_sort e _ (· ≤ ·) (· ≤ ·) fun _ _ _ _ => he.le_iff_le.symm, List.map_map]
 
+/-- Reindexing a monomial along a monotone map preserves its ordered product. -/
+theorem standardMonomial_mapDomain {κ : Type*} [LinearOrder κ]
+    (f : ι → κ) (hf : Monotone f) (y : κ → R) (v : ι →₀ ℕ) :
+    standardMonomial y (v.mapDomain f) = standardMonomial (y ∘ f) v := by
+  rw [standardMonomial_def, standardMonomial_def, ← Finsupp.toMultiset_map,
+    ← Multiset.map_sort_of_imp (· ≤ ·) (· ≤ ·) v.toMultiset
+      (fun _ _ _ _ h ↦ hf h), List.map_map]
+
 /-- A standard monomial in homogeneous elements `x i` of degrees `deg i` is homogeneous, of
 degree the weight `∑ᵢ f i • deg i` of its exponent vector. -/
 theorem standardMonomial_mem {x : ι → R} {M σ : Type*} [AddCommMonoid M] [SetLike σ R]
