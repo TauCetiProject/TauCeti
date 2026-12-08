@@ -86,6 +86,7 @@ theorem toLinearMap_apply [Module R M] [IsScalarTower R A M] (c : ModuleConnecti
     c.toLinearMap m = c m := (rfl)
 
 /-- A connection is linear over the base semiring. -/
+@[simp]
 theorem map_smul_of_tower [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) (r : R)
     (m : M) : c (r • m) = r • c m :=
   c.toLinearMap.map_smul r m

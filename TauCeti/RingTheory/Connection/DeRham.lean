@@ -19,8 +19,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Basic
 Let `d : A → Ω` be a derivation of a commutative `R`-algebra `A`, and let `D` be an exterior
 derivative on `⋀Ω = ExteriorAlgebra A Ω` extending it (`Derivation.IsExtDeriv`), such as the
 algebraic exterior derivative on Kähler forms or the exterior derivative on the universally finite
-forms of a dagger algebra. A connection `∇ : M → M ⊗ Ω` on an `A`-module `M` extends uniquely to
-the `R`-linear map
+forms of a dagger algebra. A connection `∇ : M → M ⊗ Ω` on an `A`-module `M` extends to the
+`R`-linear map
 
 `d∇ : M ⊗ ⋀Ω → M ⊗ ⋀Ω`, `d∇ (m ⊗ ξ) = ∇m ∧ ξ + m ⊗ D ξ`
 
