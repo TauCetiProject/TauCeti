@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.UnitaryGroupOf
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.GroupOf
 
 /-!
 # The open orbit of `U(diag ε)` on flags
@@ -53,7 +53,7 @@ lsernau/grh-lean), file `src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lea
 `New.exists_chart_exp_lowerLiePart_mul_borel`, `New.openOrbit_mem_nhds`, `New.isOpen_openOrbit`,
 `New.hasFDerivAt_unitary_factor_of_mem_openOrbit` and `New.mem_openOrbit_one`; the uniqueness
 `New.IsBorelMatrix.unitary_eq_of_mul_eq` is ported in
-`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/UpperTriangular/UnitaryGroupOf.lean`. There the
+`TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/UpperTriangular/Unitary/GroupOf.lean`. There the
 factors are matrices satisfying `New.IsBorelMatrix`; here they are elements of
 `TauCeti.Fock.unitaryGroup ε` and `TauCeti.blockTriangularGroup ℂ o`, the chart comes from
 `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`, and the unitary factor

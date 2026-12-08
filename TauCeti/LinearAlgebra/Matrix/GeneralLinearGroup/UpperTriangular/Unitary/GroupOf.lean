@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 /-!
 # Triangular elements of the unitary group of a diagonal form
 
-Let `o : n → α` be an injective order and `B = TauCeti.blockTriangularGroup K o` the group of
+Let `o : n → α` be an injective order and `B = TauCeti.blockTriangularGroup ℂ o` the group of
 invertible matrices upper triangular for `o`. For `w : n → ℂ` with nonzero entries, an element of
 `Matrix.unitaryGroupOf (diagonal w)` that lies in `B` is diagonal with entries of norm one. Hence
 a factorisation `g * b` of an invertible complex matrix, with `g` in `unitaryGroupOf (diagonal w)`
@@ -20,8 +20,6 @@ and `b` in `B` with positive diagonal entries, has a unique first factor.
 
 ## Main results
 
-* `TauCeti.val_inv_apply_self_of_mem_blockTriangularGroup`: the diagonal entries of the inverse
-  of an element of `B` are the inverses of its diagonal entries.
 * `TauCeti.apply_eq_zero_of_mem_unitaryGroupOf_of_mem_blockTriangularGroup`: an element of
   `unitaryGroupOf (diagonal w) ⊓ B` is diagonal.
 * `TauCeti.norm_apply_self_eq_one_of_mem_unitaryGroupOf_of_mem_blockTriangularGroup`: its
@@ -45,19 +43,7 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-variable {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {o : n → α}
-
-/-- For an injective order `o`, the diagonal entries of the inverse of an invertible matrix upper
-triangular for `o` are the inverses of its diagonal entries. -/
-theorem val_inv_apply_self_of_mem_blockTriangularGroup {K : Type*} [Field K] (ho : o.Injective)
-    {b : GL n K} (hb : b ∈ blockTriangularGroup K o) (i : n) :
-    (↑b⁻¹ : Matrix n n K) i i = ((b : Matrix n n K) i i)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_right ?_
-  rw [← (mem_blockTriangularGroup_iff.1 hb).mul_apply_self
-    (mem_blockTriangularGroup_iff.1 (inv_mem hb)) ho]
-  simp
-
-variable {w : n → ℂ}
+variable {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {o : n → α} {w : n → ℂ}
 
 /-- For an injective order `o` and `w` with nonzero entries, an element of
 `unitaryGroupOf (diagonal w)` that is upper triangular for `o` is diagonal. -/
