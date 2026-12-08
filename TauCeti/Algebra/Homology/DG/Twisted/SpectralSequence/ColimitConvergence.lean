@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.FirstPage
 public import TauCeti.Algebra.Homology.SpectralObject.PageHomology
 public import TauCeti.CategoryTheory.Limits.ColimitOfEpi
 import Mathlib.Data.Fintype.Order
+import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Vanishing
 
 /-!
 # Convergence of the colimit index spectral sequence under condition (B)
@@ -404,13 +405,6 @@ theorem indexPageXToAbutmentGradedNatTrans_app (r : ℤ) (hr : 3 ≤ r) (pq : �
       S.indexPageXToAbutmentGradedApp hM h𝒜 hHk r hr pq hrk i :=
   (rfl)
 
-/-- The components of `indexPageXToAbutmentGradedNatTrans` are epimorphisms. -/
-theorem epi_indexPageXToAbutmentGradedNatTrans_app (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (hrk : pq.1 + 2 * pq.2 + 3 < k₀ + r) (i : ι) :
-    Epi ((S.indexPageXToAbutmentGradedNatTrans hM h𝒜 hHk r hr pq hrk).app i) := by
-  rw [indexPageXToAbutmentGradedNatTrans_app]
-  exact S.epi_indexPageXToAbutmentGradedApp hM h𝒜 hHk r hr pq hrk i
-
 section Colimit
 
 variable [HasColimitsOfShape ι (ModuleCat.{max uP uM} R)]
@@ -534,23 +528,13 @@ noncomputable def isColimitIndexPageXAbutmentGradedCocone (r : ℤ) (hr : 3 ≤ 
       IsZero (((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r' (hr.trans hrr')).X
         (pq - (r', 1 - r')))) :
     IsColimit (Cocone.ofEpiFac (S.indexPageXToAbutmentGradedNatTrans hM h𝒜 hHk r hr pq hrk)
-      (S.epi_indexPageXToAbutmentGradedNatTrans_app hM h𝒜 hHk r hr pq hrk)
+      (fun i ↦ by
+        rw [indexPageXToAbutmentGradedNatTrans_app]
+        exact S.epi_indexPageXToAbutmentGradedApp hM h𝒜 hHk r hr pq hrk i)
       (S.indexAbutmentGradedToColimit hM h𝒜 hHk r hr pq hrk hsrc)
       (S.indexPageXToAbutmentGradedNatTrans_app_comp_indexAbutmentGradedToColimit hM h𝒜 hHk r hr
         pq hrk hsrc)) :=
   IsColimit.ofEpiFac _ _ _ _ (colimit.isColimit _)
-
-/-- The colimit spectral sequence vanishes at `pq` on every page `r ≥ 3` (its `E₂` on) when the
-direct limit of the classical homologies in coefficient degree `pq.1 + 2 * pq.2 + 1` vanishes in
-index `pq.2 + 1`. -/
-theorem isZero_colimit_indexSpectralSequenceFunctor_page_X_of_isZero_colimit (r : ℤ) (hr : 3 ≤ r)
-    (pq : ℤ × ℤ) (hcl : IsZero (colimit
-      (S.indexClassicalHomologyFunctor hM h𝒜 (pq.1 + 2 * pq.2 + 1) (pq.2 + 1)))) :
-    IsZero (((colimit (S.indexSpectralSequenceFunctor hM h𝒜)).page r hr).X pq) :=
-  (colimit (S.indexSpectralSequenceFunctor hM h𝒜)).isZero_page_X_of_le le_rfl
-    (hcl.of_iso
-      ((S.isColimitColimitSecondPageXCocone hM h𝒜 pq.1 pq.2).coconePointUniqueUpToIso
-        (colimit.isColimit _))) r hr
 
 /-- **Convergence of the colimit spectral sequence to the direct limit under condition (B)** (BDHO,
 Theorem 3.49(ii)). Suppose that the cohomology of the coefficients vanishes in degrees `< k₀` (in
