@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
 /-!
@@ -80,27 +81,13 @@ theorem exists_isPrime_comap_eq_of_surjective_comp {R R' Q R₂ : Type*} [CommRi
       ∃ P : Ideal R₂, P.IsPrime ∧ P.comap (algebraMap R R₂) = p := by
   by_cases hf : f ∈ p
   · left
-    set ψ := π.comp φ
-    have hsub : ∀ x y : R, ψ x = ψ y → x - y ∈ p := fun x y hxy ↦
-      (Ideal.radical_mono ((Ideal.span_singleton_le_iff_mem p).mpr hf) |>.trans
-        ‹p.IsPrime›.radical.le) <| hker <| by
-          rw [RingHom.mem_ker, sub_eq_add_neg, map_add, hxy, ← map_add, add_neg_cancel, map_zero]
-    have hprime : (p.map ψ).IsPrime := by
-      refine ⟨fun htop ↦ ‹p.IsPrime›.ne_top ((Ideal.eq_top_iff_one p).mpr ?_), fun {x y} hxy ↦ ?_⟩
-      · obtain ⟨a, ha, ha1⟩ :=
-          (Ideal.mem_map_iff_of_surjective ψ hsurj).mp (htop ▸ Submodule.mem_top)
-        simpa using p.add_mem ha (hsub 1 a (by rw [map_one, ha1]))
-      · obtain ⟨a, rfl⟩ := hsurj x
-        obtain ⟨b, rfl⟩ := hsurj y
-        obtain ⟨c, hc, hcab⟩ := (Ideal.mem_map_iff_of_surjective ψ hsurj).mp hxy
-        have hab : a * b ∈ p := by
-          simpa using p.add_mem hc (hsub (a * b) c (by rw [map_mul, hcab]))
-        exact (‹p.IsPrime›.mem_or_mem hab).imp (Ideal.mem_map_of_mem ψ) (Ideal.mem_map_of_mem ψ)
-    refine ⟨(p.map ψ).comap π, hprime.comap π, ?_⟩
-    rw [Ideal.comap_comap]
-    refine le_antisymm (fun x hx ↦ ?_) (Ideal.map_le_iff_le_comap.mp le_rfl)
-    obtain ⟨a, ha, hax⟩ := (Ideal.mem_map_iff_of_surjective ψ hsurj).mp hx
-    simpa using p.add_mem ha (hsub x a hax.symm)
+    have hkerp : RingHom.ker (π.comp φ) ≤ p := hker.trans <|
+      (Ideal.radical_mono ((Ideal.span_singleton_le_iff_mem p).mpr hf)).trans
+        ‹p.IsPrime›.radical.le
+    have hprime : (p.map (π.comp φ)).IsPrime :=
+      Ideal.isPrime_map_of_surjective hsurj hkerp
+    refine ⟨(p.map (π.comp φ)).comap π, hprime.comap π, ?_⟩
+    rw [Ideal.comap_comap, Ideal.comap_map_eq_sup_ker_of_surjective hsurj, sup_eq_left.mpr hkerp]
   · right
     have hd : Disjoint (Submonoid.powers f : Set R) p :=
       (Ideal.disjoint_powers_iff_notMem_of_isPrime f).mpr hf
