@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.Topology.Compactness.SigmaCompact
