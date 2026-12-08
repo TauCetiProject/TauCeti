@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 import Mathlib.NumberTheory.MahlerMeasure
+import TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure
 
 /-!
 # Weil `1`-polynomials are products of cyclotomic polynomials
@@ -42,9 +43,8 @@ theorem isWeilPolynomial_cyclotomic (n : ℕ) : IsWeilPolynomial 1 (cyclotomic n
   rcases eq_or_ne n 0 with rfl | hn
   · simp at hz
   have : NeZero n := ⟨hn⟩
-  rw [mem_aroots, aeval_def, eval₂_eq_eval_map, map_cyclotomic, ← IsRoot.def,
-    isRoot_cyclotomic_iff] at hz
-  rw [hz.2.norm'_eq_one hn, Nat.cast_one, Real.sqrt_one]
+  rw [aroots_def, map_cyclotomic, mem_roots (cyclotomic_ne_zero n ℂ), isRoot_cyclotomic_iff] at hz
+  rw [hz.norm'_eq_one hn, Nat.cast_one, Real.sqrt_one]
 
 /-- A product of cyclotomic polynomials is a Weil `1`-polynomial. -/
 theorem isWeilPolynomial_multiset_prod_cyclotomic (s : Multiset ℕ) :

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.Basic
-public import Mathlib.Analysis.Polynomial.MahlerMeasure
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.NumberTheory.WeilNumber.Embedding
 
@@ -24,10 +23,12 @@ in terms of the weight-one case of `IsWeilNumber`.
 
 Weil `q`-polynomials are closed under products (`IsWeilPolynomial.mul`,
 `isWeilPolynomial_multiset_prod`) and under passing to monic divisors in `ℤ[X]`
-(`IsWeilPolynomial.of_dvd`). The modulus is recovered from the constant term,
-`(P.coeff 0) ^ 2 = q ^ P.natDegree` (`IsWeilPolynomial.coeff_zero_sq`), so a Weil polynomial of
-positive degree determines `q` (`IsWeilPolynomial.unique`), and the Mahler measure of
-a Weil `q`-polynomial of degree `n` is `max 1 (√q) ^ n` (`IsWeilPolynomial.mahlerMeasure_map`).
+(`IsWeilPolynomial.of_dvd`). The norms of the complex roots, counted with multiplicity, are
+`P.natDegree` copies of `√q` (`IsWeilPolynomial.map_norm_roots_map`). Hence the modulus is
+recovered from the constant term, `(P.coeff 0) ^ 2 = q ^ P.natDegree`
+(`IsWeilPolynomial.coeff_zero_sq`), so a Weil polynomial of positive degree determines `q`
+(`IsWeilPolynomial.unique`). The Mahler measure is computed in
+`TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure`.
 For `q = 0` the Weil polynomials are exactly the powers of `X`
 (`isWeilPolynomial_zero_iff_exists_eq_X_pow`); the case `q = 1` is Kronecker's theorem, in
 `TauCeti.NumberTheory.WeilPolynomial.Cyclotomic`.
@@ -115,21 +116,15 @@ theorem IsWeilPolynomial.of_dvd {q : ℕ} {P Q : ℤ[X]} (hP : IsWeilPolynomial 
   rw [aroots_def] at hz ⊢
   exact Multiset.mem_of_le (roots.le_of_dvd ((hP.monic.map _).ne_zero) (map_dvd _ hQP)) hz
 
-/-- `IsWeilPolynomial.norm_eq_of_mem_aroots`, for the roots of the image of `P` in `ℂ[X]` under
-`Int.castRingHom`, the form in which Mathlib's Mahler measure API states its results. -/
-private theorem IsWeilPolynomial.norm_eq_of_mem_roots_map {q : ℕ} {P : ℤ[X]}
-    (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ (P.map (Int.castRingHom ℂ)).roots) :
-    ‖z‖ = Real.sqrt q :=
-  hP.norm_eq_of_mem_aroots (by rwa [aroots_def, algebraMap_int_eq])
-
-/-- The Mahler measure of a Weil `q`-polynomial of degree `n` is `max 1 (√q) ^ n`. -/
-theorem IsWeilPolynomial.mahlerMeasure_map {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) :
-    (P.map (Int.castRingHom ℂ)).mahlerMeasure = max 1 (Real.sqrt q) ^ P.natDegree := by
-  rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots,
-    Multiset.map_congr rfl fun z hz ↦ by rw [hP.norm_eq_of_mem_roots_map hz]]
-  simp [(hP.monic.map _).leadingCoeff,
-    IsAlgClosed.card_roots_map_eq_natDegree_of_injective P
-      (RingHom.injective_int (Int.castRingHom ℂ))]
+/-- The norms of the complex roots of a Weil `q`-polynomial `P`, counted with multiplicity, are
+`P.natDegree` copies of `Real.sqrt q`. -/
+theorem IsWeilPolynomial.map_norm_roots_map {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) :
+    (P.map (Int.castRingHom ℂ)).roots.map (‖·‖) =
+      Multiset.replicate P.natDegree (Real.sqrt q) := by
+  refine Multiset.eq_replicate.mpr ⟨by simp [IsAlgClosed.card_roots_map_eq_natDegree_of_injective
+    P (RingHom.injective_int (Int.castRingHom ℂ))], ?_⟩
+  simp only [Multiset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+  exact fun z hz ↦ hP.norm_eq_of_mem_aroots (by rwa [aroots_def, algebraMap_int_eq])
 
 /-- The square of the constant term of a Weil `q`-polynomial is `q ^ P.natDegree`. -/
 theorem IsWeilPolynomial.coeff_zero_sq {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) :
@@ -137,13 +132,11 @@ theorem IsWeilPolynomial.coeff_zero_sq {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolyno
   have hnorm : ‖(P.coeff 0 : ℂ)‖ = Real.sqrt q ^ P.natDegree := by
     have hmap : (P.coeff 0 : ℂ) = (P.map (Int.castRingHom ℂ)).coeff 0 := by simp [coeff_map]
     rw [hmap, (IsAlgClosed.splits _).coeff_zero_eq_prod_roots_of_monic (hP.monic.map _),
-      norm_mul, Multiset.norm_prod, Multiset.map_congr rfl fun z hz ↦
-        hP.norm_eq_of_mem_roots_map hz]
-    simp [IsAlgClosed.card_roots_map_eq_natDegree_of_injective P
-      (RingHom.injective_int (Int.castRingHom ℂ))]
+      norm_mul, Multiset.norm_prod, hP.map_norm_roots_map]
+    simp
   have hsq : ((P.coeff 0 : ℤ) : ℝ) ^ 2 = (q : ℝ) ^ P.natDegree := by
-    rw [← sq_abs, ← Complex.norm_intCast, hnorm, ← pow_mul, mul_comm, pow_mul,
-      Real.sq_sqrt q.cast_nonneg]
+    rw [← sq_abs, ← Complex.norm_intCast, hnorm, pow_right_comm]
+    simp
   exact_mod_cast hsq
 
 /-- A Weil polynomial of positive degree determines its modulus `q`. -/
@@ -158,9 +151,7 @@ theorem isWeilPolynomial_zero_iff_exists_eq_X_pow {P : ℤ[X]} :
   refine ⟨fun hP ↦ ⟨P.natDegree, ?_⟩, ?_⟩
   · have hroots : (P.map (Int.castRingHom ℂ)).roots =
         Multiset.replicate P.natDegree 0 := by
-      rw [Multiset.eq_replicate, IsAlgClosed.card_roots_map_eq_natDegree_of_injective _
-        (RingHom.injective_int _)]
-      exact ⟨rfl, fun z hz ↦ by simpa using hP.norm_eq_of_mem_roots_map hz⟩
+      simpa [Multiset.eq_replicate] using hP.map_norm_roots_map
     apply map_injective _ (RingHom.injective_int (Int.castRingHom ℂ))
     rw [(IsAlgClosed.splits _).eq_prod_roots_of_monic (hP.monic.map _), hroots]
     simp
