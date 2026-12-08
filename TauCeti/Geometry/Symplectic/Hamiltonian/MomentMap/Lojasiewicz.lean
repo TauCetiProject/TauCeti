@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lojasiewicz
 
 /-!
@@ -116,16 +117,11 @@ theorem exists_mul_abs_sub_rpow_le_norm_fderiv_comp_extChartAt_symm
     (T : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] V) (x₀ : M) :
     ∃ c > 0, ∀ᶠ x in 𝓝 x₀, c * |‖T (μ x)‖ ^ 2 - ‖T (μ x₀)‖ ^ 2| ^ (3 / 4 : ℝ) ≤
       ‖fderiv ℝ ((fun y ↦ ‖T (μ y)‖ ^ 2) ∘ (extChartAt I' x₀).symm) (extChartAt I' x₀ x)‖ := by
-  -- Read `T` as a continuous linear map on the continuous dual `𝔤*`.
-  set T' : StrongDual ℝ E →L[ℝ] V := LinearMap.toContinuousLinearMap
-    { toFun := fun ν ↦ T (ν : E →ₗ[ℝ] ℝ)
-      map_add' := fun a b ↦ map_add T (a : E →ₗ[ℝ] ℝ) b
-      map_smul' := fun c a ↦ map_smul T c (a : E →ₗ[ℝ] ℝ) }
-  -- `T'` applied to `μ y`, read in `𝔤*`, is `T (μ y)`.
-  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ := by
-    simp only [T', LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk, AddHom.coe_mk]
-    -- `𝔤` is the model space `E`, so `μ y` is a linear form on `E`.
-    exact congr_arg (‖T ·‖) (LinearMap.coe_toContinuousLinearMap (μ y))
+  -- Read `T` as a continuous linear map `T'` on the continuous dual `𝔤*`; `𝔤` is the model space
+  -- `E`, so `μ y` is a linear form on `E`.
+  set T' : StrongDual ℝ E →L[ℝ] V := LinearMap.compCoeStrongDual (F := E) T
+  have hT' (y : M) : ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ = ‖T (μ y)‖ :=
+    congr_arg (‖·‖) (T.compCoeStrongDual_toContinuousLinearMap (F := E) (μ y))
   simp only [← hT']
   set fM : M → ℝ := fun y ↦ ‖T' (LinearMap.toContinuousLinearMap (μ y))‖ ^ 2
   have hfM : ContMDiff I' 𝓘(ℝ) ∞ fM :=

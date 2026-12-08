@@ -15,22 +15,31 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.NormSq.Basic
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormSq
 
 /-!
-# Minimal degeneracy of the norm square of a torus moment map
+# Minimal degeneracy of the norm square of a torus moment map at a critical point
 
 Let a compact commutative Lie group `G`, such as a torus, act smoothly on a finite-dimensional
 symplectic manifold `(M, σ)` without boundary, preserving `σ`, with moment map `μ : M → 𝔤*`, and
 let `T : 𝔤* → V` be a linear map into a real inner product space, for instance an isometry for an
 inner product on `𝔤*`. The critical points of the norm square `f = ‖T ∘ μ‖²` are degenerate in
-general, but Kirwan showed that `f` is *minimally degenerate*: near each critical point `x₀` there
-is a submanifold `Σ` through `x₀` on which `f` is bounded below by `f x₀`, which contains every
-nearby critical point, and on which the critical points are exactly the points where this minimum is
-attained; and the tangent space of `Σ` at `x₀` is a maximal subspace on which the Hessian of `f` is
+general, but Kirwan showed that `f` is *minimally degenerate*: each component `C` of the critical
+set lies in a submanifold `Σ` on which `f` attains its minimum exactly along `C`, and whose
+tangent space at *every* point of `C` is a maximal subspace on which the Hessian of `f` is
 positive semidefinite. This is the local input to Kirwan's Morse theory of the norm-square
-stratification. This file proves it
-(`TauCeti.SmoothTwoForm.IsMomentMap.exists_minimizingManifold_norm_apply_sq`). The submanifold is
-cut out as `Σ = Ψ⁻¹ S` by a map `Ψ` into a Euclidean space, smooth at `x₀` with surjective
-differential there, and a linear subspace `S`; its tangent space at `x₀` is the preimage of `S`
-under the differential of `Ψ`, whose dimension is that of `M` minus the Morse index of `f` at `x₀`.
+stratification.
+
+This file proves the pointwise local form of this condition at a critical point `x₀`
+(`TauCeti.SmoothTwoForm.IsMomentMap.exists_minimizingManifold_norm_apply_sq`): there is a
+submanifold `Σ` through `x₀` on which, near `x₀`, `f` is bounded below by `f x₀`, which contains
+every nearby critical point, and on which the critical points are exactly the points where this
+minimum is attained; and the tangent space of `Σ` at `x₀` is a maximal subspace on which the
+Hessian of `f` at `x₀` is positive semidefinite. The maximality is proved at `x₀` only: the
+statement does not assert it at the other critical points of `Σ` near `x₀`, which Kirwan's
+condition along the whole critical set also requires.
+
+The submanifold is cut out as `Σ = Ψ⁻¹ S` by a map `Ψ` into a Euclidean space, smooth at `x₀`
+with surjective differential there, and a linear subspace `S`; its tangent space at `x₀` is the
+preimage of `S` under the differential of `Ψ`, whose dimension is that of `M` minus the Morse
+index of `f` at `x₀`.
 By `TauCeti.finrank_add_morseIndex_le`, applied to the Hessian in the preferred chart
 (`TauCeti.criticalHessian_apply_self`), no subspace of larger dimension carries a positive
 semidefinite critical Hessian.
@@ -101,13 +110,10 @@ private theorem exists_eventuallyEq_norm_add_sum_smul_sq_comp
   obtain ⟨n, F, β, ψ, -, hx₀, hψ0, hg, hgF, hrange, hvan⟩ :=
     h.exists_weightChart_comp_eq_weightMomentMap hσ hG x₀
   set m : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
-  -- Read `T` as a continuous linear map `T'` on the continuous dual `𝔤*`.
-  set T' : StrongDual ℝ E →L[ℝ] V :=
-    LinearMap.toContinuousLinearMap (T ∘ₗ ContinuousLinearMap.coeLM ℝ)
-  have hT' (y : M) : T' (m y) = T (μ y) := by
-    simp only [T', m, LinearMap.coe_toContinuousLinearMap']
-    -- `𝔤` is the model space `E`, so `μ y` is a linear form on `E`.
-    exact congr_arg T (LinearMap.coe_toContinuousLinearMap (μ y))
+  -- Read `T` as a continuous linear map `T'` on the continuous dual `𝔤*`; `𝔤` is the model space
+  -- `E`, so `μ y` is a linear form on `E`.
+  set T' : StrongDual ℝ E →L[ℝ] V := LinearMap.compCoeStrongDual (F := E) T
+  have hT' (y : M) : T' (m y) = T (μ y) := T.compCoeStrongDual_toContinuousLinearMap (F := E) (μ y)
   obtain ⟨W, hW, s, w, Φ, R, -, hΦ, hR, hpΦ⟩ :=
     exists_eventuallyEq_norm_sq_comp_of_comp_eq_weightMomentMap (by simp) hg hgF hrange hvan T'
   have hfun : (fun y ↦ ‖T (μ y)‖ ^ 2) ∘ ψ.symm = fun v ↦ ‖T' ((m ∘ ψ.symm) v)‖ ^ 2 :=
@@ -214,19 +220,23 @@ private theorem criticalHessian_nonneg_and_finrank_comap_add_manifoldMorseIndex
 
 end Chart
 
-/-- **Minimal degeneracy of the norm square of a torus moment map.** Let a compact commutative Lie
-group `G` act smoothly on a finite-dimensional symplectic manifold `(M, σ)` without boundary,
-preserving `σ`, with moment map `μ`, and let `T : 𝔤* → V` be a linear map into a real inner
-product space. Let `x₀` be a critical point of `f = ‖T ∘ μ‖²`. Then there are a map `Ψ` from `M`
-to a Euclidean space, smooth at `x₀` with surjective differential there, and a linear subspace `S`,
-such that the submanifold `Σ = Ψ⁻¹ S` through `x₀` satisfies:
+/-- **Minimal degeneracy of the norm square of a torus moment map at a critical point.** Let a
+compact commutative Lie group `G` act smoothly on a finite-dimensional symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and let `T : 𝔤* → V` be a linear
+map into a real inner product space. Let `x₀` be a critical point of `f = ‖T ∘ μ‖²`. Then there
+are a map `Ψ` from `M` to a Euclidean space, smooth at `x₀` with surjective differential there,
+and a linear subspace `S`, such that the submanifold `Σ = Ψ⁻¹ S` through `x₀` satisfies:
 
 * near `x₀`, `f` is bounded below by `f x₀` on `Σ`;
 * near `x₀`, the critical points of `f` are exactly the points of `Σ` where `f = f x₀`;
 * the critical Hessian of `f` at `x₀` is positive semidefinite on the tangent space
   `K = (dΨ_{x₀})⁻¹ S` of `Σ` at `x₀`;
 * `dim K + ind_{x₀} f = dim M`, so that `K` is a maximal subspace on which the critical Hessian is
-  positive semidefinite (`TauCeti.finrank_add_morseIndex_le`, read in the preferred chart). -/
+  positive semidefinite (`TauCeti.finrank_add_morseIndex_le`, read in the preferred chart).
+
+This is the pointwise form of Kirwan's minimal degeneracy at `x₀`: the last two conditions concern
+the tangent space of `Σ` and the critical Hessian at `x₀` only, not at the other critical points
+of `Σ` near `x₀`. -/
 theorem exists_minimizingManifold_norm_apply_sq
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
