@@ -21,8 +21,7 @@ Let `C` be a category and `F : C ⥤ AddCommGrpCat` a coefficient functor. A sub
 `ℤ[U] ⟶ ℤ[Y]` itself is then an equivalence for `F`, and density is stable under the usual
 operations.
 
-For `Y : C ⥤ Type w` in any universe, preimages of dense subfunctors are dense, and so are
-subfunctors containing everything.
+For `Y : C ⥤ Type w` in any universe, preimages of dense subfunctors are dense.
 The local-to-global statement, and the stability results deduced from it (`mono`, `inf`,
 `of_preimage_le`, `isExtEquivFor_homOfLe`, `trans` and `isExtEquivFor_of_fromPreimage`), assume
 that the functors and `F` take values in a universe containing `C` and its hom-sets,
@@ -56,7 +55,7 @@ induction on `n`.
 * [ShortProof]: `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6`, file
   `src/Lib/Cohomology/Etale/DenseSubfunctors.lean` (declarations
   `New.Variety.IsCohomDense.isCohomEquiv`, `New.Variety.IsCohomDense.preimage`,
-  `New.Variety.IsCohomDense.of_top_le`, `New.Variety.IsCohomDense.trans`,
+  `New.Variety.IsCohomDense.trans`,
   `New.Variety.IsCohomDense.mono`, `New.Variety.IsCohomDense.of_preimage_le`,
   `New.Variety.IsCohomDense.inf`, `New.Variety.isCohomEquiv_iff_range`,
   `New.Variety.IsCohomDense.isCohomEquiv_of_fromPreimage`); Apache 2.0, descended from `grh-lean`
@@ -149,7 +148,9 @@ subfunctors. -/
 private lemma LocalToGlobal.denseBelow_mono (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U W : Subfunctor Y} (hU : DenseBelow F n U) (hUW : U ≤ W) :
     DenseBelow F n W := fun R _ y ↦ by
-  have h_le : U.preimage y ≤ W.preimage y := fun d x hx ↦ hUW d hx
+  have h_le : U.preimage y ≤ W.preimage y := fun d ↦ by
+    rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj]
+    exact Set.preimage_mono (hUW d)
   refine (isExtEquivForBelow_iff_of_shortExact (W.preimage y).shortExact_free).1 ?_
   refine ((hL.isExtEquivForBelow_homOfLe h_le ((hU.preimage y).preimage _)).comp_iff_right _).1 ?_
   rw [← Functor.whiskerRight_comp, Subfunctor.homOfLe_ι]
@@ -160,7 +161,9 @@ private lemma LocalToGlobal.denseBelow_inf (hL : LocalToGlobal.{t} F n)
     {Y : C ⥤ Type (max u v w)} {U V : Subfunctor Y} (hU : DenseBelow F n U)
     (hV : DenseBelow F n V) : DenseBelow F n (U ⊓ V) := fun R _ y ↦ by
   refine (isExtEquivForBelow_iff_of_shortExact ((U ⊓ V).preimage y).shortExact_free).1 ?_
-  have h_le : (U ⊓ V).preimage y ≤ U.preimage y := fun d x hx ↦ hx.1
+  have h_le : (U ⊓ V).preimage y ≤ U.preimage y := by
+    rw [Subfunctor.preimage_inf]
+    exact inf_le_left
   -- inside `y⁻¹ U`, the intersection is the preimage of `y⁻¹ V`
   have hd : DenseBelow F n (((U ⊓ V).preimage y).preimage (U.preimage y).ι) := by
     rw [Subfunctor.preimage_inf, Subfunctor.preimage_ι_inf]
@@ -176,16 +179,6 @@ private abbrev coyo (c : C) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.
 private noncomputable abbrev coyoRepr (c : C) : (coyo.{w} c).CorepresentableBy c :=
   Functor.corepresentableByUliftFunctorEquiv.symm
     (Functor.CorepresentableBy.coyoneda (Opposite.op c))
-
-omit [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})] in
-/-- The morphism `ℤ[h_c] ⟶ N` corresponding to `s ∈ N(c)` sends the generator of `f : c ⟶ d` to
-`N(f)(s)`. -/
-private lemma freeHomAddEquiv_symm_app_freeMk (N : C ⥤ AddCommGrpCat.{max u v w}) {c : C}
-    (s : N.obj c) {d : C} (f : (coyo.{w} c).obj d) :
-    (((coyoRepr.{w} c).freeHomAddEquiv N).symm s).app d (AddCommGrpCat.freeMk f) =
-      N.map f.down s := by
-  rw [AddCommGrpCat.freeMk_eq_of, (coyoRepr.{w} c).freeHomAddEquiv_symm_apply_app_of]
-  simp [coyoRepr]
 
 /-- Given the local-to-global statement below `n`, the sections of `N` at `d` whose annihilator is
 dense below `n` form a subgroup. -/
@@ -214,7 +207,7 @@ private lemma denseBelow_annihilatorSubfunctor_sigma (hL : LocalToGlobal.{t} F n
       AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_zero,
       AddMonoidHom.zero_apply, AddCommGrpCat.hom_ofHom, comp_zero]
     exact (QuotientAddGroup.eq_zero_iff _).2
-      (hL.denseBelow_mono (hN j d x) (Functor.annihilatorSubfunctor_le_app (Sigma.ι N j) x))
+      (hL.denseBelow_mono (hN j d x) ((Sigma.ι N j).annihilatorSubfunctor_le_app x))
   exact (QuotientAddGroup.eq_zero_iff s).1 (congrArg (fun g ↦ g.hom s) h_mk)
 
 /-- If `U` is dense below `n`, the annihilator of every section of `ℤ[h_c] / ℤ[U]` is dense below
@@ -228,7 +221,7 @@ private lemma denseBelow_annihilatorSubfunctor_cokernel (hL : LocalToGlobal.{t} 
   let π : coyo.{w} c ⋙ AddCommGrpCat.free ⟶ Q := cokernel.π _
   let S := denseAnnihilatorSubgroup hL Q d
   obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (π.app d)).1 inferInstance s
-  refine (AddSubgroup.closure_le (K := S)).2 ?_ (AddCommGrpCat.mem_closure_range_freeMk _ z)
+  refine (AddSubgroup.closure_le (K := S)).2 ?_ (AddMonoidHom.mem_closure_range_freeMk _ z)
   rintro _ ⟨f, rfl⟩
   exact hL.denseBelow_mono (hU.preimage _) (U.preimage_le_annihilatorSubfunctor_cokernel f)
 
@@ -252,9 +245,8 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
   let q (j : J) : Q j ⟶ N :=
     cokernel.desc _ (((coyoRepr.{w} (c j)).freeHomAddEquiv N).symm (s j)) <| by
       refine AddCommGrpCat.free_natTrans_ext fun d f ↦ ?_
-      simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
-        Subfunctor.ι_app, NatTrans.app_zero, AddCommGrpCat.zero_apply]
-      rw [AddCommGrpCat.free_map_apply, freeHomAddEquiv_symm_app_freeMk]
+      rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
+        uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk, NatTrans.app_zero, AddCommGrpCat.zero_apply]
       exact (N.mem_annihilatorSubfunctor_iff _ _).1 (hUs j d f.prop)
   let p : (∐ Q) ⟶ N := Sigma.desc q
   have hιq (j : J) : Sigma.ι Q j ≫ p = q j := Sigma.ι_comp_desc q j
@@ -266,7 +258,7 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
     refine (AddSubgroup.closure_le (K := (p.app d).hom.range)).2 ?_ (hgen d x)
     rintro _ ⟨j, f, rfl⟩
     -- the class of `f` in the `j`-th summand maps to `N(f)(s j)`
-    have h := freeHomAddEquiv_symm_app_freeMk N (s j) (d := d) ⟨f⟩
+    have h := uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk.{max u w} N (s j) (d := d) ⟨f⟩
     rw [← hπq, ← hιq] at h
     simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
     exact ⟨_, h⟩
@@ -275,7 +267,7 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
     (subsingleton_ext_cokernel_congr (U j).preimage_id k).1 (hU j (𝟙 _) k hk)
   have hK : ∀ k < n, Subsingleton (Ext.{t} (kernel p) F k) := by
     refine hA _ fun d s ↦ ?_
-    rw [← Functor.annihilatorSubfunctor_app_of_mono (kernel.ι p)]
+    rw [← NatTrans.annihilatorSubfunctor_app_of_mono (kernel.ι p)]
     exact denseBelow_annihilatorSubfunctor_sigma hL Q
       (fun j ↦ denseBelow_annihilatorSubfunctor_cokernel hL ((hU j).of_le n.le_succ)) d _
   intro k hk
@@ -307,7 +299,7 @@ private lemma localToGlobal_and_subsingleton_ext (n : ℕ) :
         (fun y ↦ U.preimage (uliftCoyonedaEquiv.{max u w}.symm y.2)) (fun y ↦ hU.preimage _)
         (fun y ↦ U.preimage_le_annihilatorSubfunctor_cokernel y.2) fun d x ↦ ?_
       obtain ⟨z, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (π.app d)).1 inferInstance x
-      refine AddSubgroup.closure_mono ?_ (AddCommGrpCat.mem_closure_range_freeMk _ z)
+      refine AddSubgroup.closure_mono ?_ (AddMonoidHom.mem_closure_range_freeMk _ z)
       rintro _ ⟨y, rfl⟩
       exact ⟨⟨d, y⟩, 𝟙 d, by simp⟩
     · -- cover `N` by the classes of all its sections
@@ -339,12 +331,6 @@ lemma IsDenseFor.preimage {E Y : C ⥤ Type w} {U : Subfunctor Y} (h : U.IsDense
     (p : E ⟶ Y) : (U.preimage p).IsDenseFor.{t} F :=
   (isDenseFor_iff_forall_denseBelow _).2 fun n ↦
     ((isDenseFor_iff_forall_denseBelow U).1 h n).preimage p
-
-/-- A subfunctor containing the whole functor is dense. -/
-lemma isDenseFor_of_top_le {Y : C ⥤ Type w} {U : Subfunctor Y} (h : ⊤ ≤ U) :
-    U.IsDenseFor.{t} F := by
-  obtain rfl : U = ⊤ := top_unique h
-  exact isDenseFor_top Y
 
 end Calculus
 

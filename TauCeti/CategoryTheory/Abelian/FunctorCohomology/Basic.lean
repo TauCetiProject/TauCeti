@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Homology.Ext.Coproduct
 public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
-public import TauCeti.CategoryTheory.Subfunctor.Representable
+public import TauCeti.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -26,7 +26,9 @@ Mathlib's Ext groups of the abelian category `C ⥤ AddCommGrpCat`, and `Extⁿ(
 *cohomology of `Y` with coefficients in `F`*. Pull-back along `α : N' ⟶ N` is
 `(Ext.mk₀ α).precomp F _`, push-forward along `β : F ⟶ F'` is `(Ext.mk₀ β).postcomp N _`, and a
 subfunctor `U` of `V` gives the relative groups `Extⁿ(ℤ[V] / ℤ[U], F)`, with `ℤ[V] / ℤ[U]` the
-cokernel of the monomorphism `ℤ[U] ⟶ ℤ[V]` (`CategoryTheory.Subfunctor.shortExact_free`). Points
+cokernel of the monomorphism `ℤ[U] ⟶ ℤ[V]` (`CategoryTheory.Subfunctor.shortExact_free`), which
+sends the generator of a point of `U` to the generator of the same point of `V`
+(`CategoryTheory.Subfunctor.whiskerRight_ι_free_comp_app_freeMk`). Points
 of `U` vanish in `ℤ[V] / ℤ[U]` (`CategoryTheory.Subfunctor.cokernel_π_free_app_freeMk_of_mem`), so
 the class of a point `y` is annihilated by every map moving `y` into `U`
 (`CategoryTheory.Subfunctor.preimage_le_annihilatorSubfunctor_cokernel`). Whether a functor out of
@@ -44,7 +46,9 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   for `F`* if the inclusion of its image gives an equivalence for `F`.
 * `CategoryTheory.Functor.CorepresentableBy.freeHomAddEquiv`: the additive Yoneda lemma: if `Y`
   is corepresented by `A`, morphisms `ℤ[Y] ⟶ F` are the elements of `F(A)`. Hence `ℤ[Y]` is
-  projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`).
+  projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`). For
+  `uliftCoyoneda.obj (op c)`, the morphism attached to `s ∈ F(c)` sends the generator of
+  `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -84,14 +88,28 @@ lemma Subfunctor.shortExact_free {Y : C ⥤ Type w} (U : Subfunctor Y) :
       (cokernel.condition _)).ShortExact :=
   ShortComplex.ShortExact.mk' (ShortComplex.exact_cokernel _) inferInstance inferInstance
 
-/-- Equal subfunctors have the same relative cohomology. Rewriting along `A = B` directly fails,
-since the cokernel depends on an instance argument stated in terms of `A`. -/
+/-- If `A = B`, then `Extᵏ(ℤ[Y] / ℤ[A], F)` is a subsingleton exactly when `Extᵏ(ℤ[Y] / ℤ[B], F)`
+is: equality of subfunctors preserves the vanishing of relative Ext in each degree. Rewriting along
+`A = B` directly fails, since the cokernel depends on an instance argument stated in terms of
+`A`. -/
 lemma subsingleton_ext_cokernel_congr [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     {F : C ⥤ AddCommGrpCat.{w}} {Y : C ⥤ Type w} {A B : Subfunctor Y} (e : A = B) (k : ℕ) :
     Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight A.ι AddCommGrpCat.free)) F k) ↔
       Subsingleton (Ext.{t} (cokernel (Functor.whiskerRight B.ι AddCommGrpCat.free)) F k) := by
   subst e
   rfl
+
+/-- Precomposing `φ : ℤ[Y] ⟶ N` with the inclusion `ℤ[U] ⟶ ℤ[Y]` evaluates `φ` on the generator
+of the underlying point of `Y`. Not a `simp` lemma: `simp` first splits the composite by
+`NatTrans.comp_app`. -/
+lemma Subfunctor.whiskerRight_ι_free_comp_app_freeMk {Y : C ⥤ Type w} (U : Subfunctor Y)
+    {N : C ⥤ AddCommGrpCat.{w}} (φ : Y ⋙ AddCommGrpCat.free ⟶ N) {d : C} (x : U.obj d) :
+    (Functor.whiskerRight U.ι AddCommGrpCat.free ≫ φ).app d (AddCommGrpCat.freeMk x) =
+      φ.app d (AddCommGrpCat.freeMk x.val) := by
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply]
+  rw [AddCommGrpCat.free_map_apply]
+  -- `U.ι.app d x` is `x.val` once the morphism of types is unfolded
+  simp only [Subfunctor.ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
 
 /-- In the relative free abelian functor `ℤ[Y] / ℤ[U]`, the class of a point of `U` vanishes. -/
 lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subfunctor Y) {d : C}
@@ -100,10 +118,7 @@ lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subf
       (AddCommGrpCat.freeMk y) = 0 := by
   have hcond := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk ⟨y, hy⟩))
     (cokernel.condition (Functor.whiskerRight U.ι AddCommGrpCat.free))
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
-    Subfunctor.ι_app, NatTrans.app_zero, AddCommGrpCat.zero_apply] at hcond
-  rw [AddCommGrpCat.free_map_apply] at hcond
-  simpa only [TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using hcond
+  rwa [U.whiskerRight_ι_free_comp_app_freeMk] at hcond
 
 /-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
 `y` into `U`. -/
@@ -170,6 +185,17 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of {Y : C ⥤ Typ
     rw [← e.homEquiv_comp, Category.id_comp]
   rw [Equiv.symm_apply_apply, ← hf, hk]
   exact NatTrans.naturality_apply f k (FreeAddCommGroup.of (e.homEquiv (𝟙 A)))
+
+/-- For the corepresentation of `uliftCoyoneda.obj (op c)` by `c`, the morphism
+`ℤ[uliftCoyoneda.obj (op c)] ⟶ N` corresponding to `s ∈ N(c)` sends the generator of `f : c ⟶ d`
+to `N(f)(s)`. -/
+lemma uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk (N : C ⥤ AddCommGrpCat.{max w v}) {c : C}
+    (s : N.obj c) {d : C} (f : (uliftCoyoneda.{w}.obj (Opposite.op c)).obj d) :
+    (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
+        (Functor.CorepresentableBy.coyoneda (Opposite.op c))).freeHomAddEquiv N).symm s).app d
+        (AddCommGrpCat.freeMk f) = N.map f.down s := by
+  rw [AddCommGrpCat.freeMk_eq_of, Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of]
+  simp
 
 /-- The additive Yoneda bijection is natural in the coefficients. -/
 lemma Functor.CorepresentableBy.freeHomAddEquiv_comp {Y : C ⥤ Type w} {A : C}

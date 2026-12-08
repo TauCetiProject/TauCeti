@@ -150,8 +150,10 @@ section IsExtEquivForBelow
 variable {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜] (F : 𝒜)
 
 /-- A morphism `α : X' ⟶ X` is an *equivalence for* `F` *below degree* `n` if precomposition with
-`α` is injective on `Extᵏ(-, F)` for `k < n` and surjective for `k + 1 < n`: bijective below
-degree `n - 1`, and only injective in degree `n - 1`. For the first map `α` of a short exact
+`α` is injective on `Extᵏ(-, F)` for `k < n` and surjective for `k + 1 < n`. For `n > 0` this
+asks for bijectivity in every degree below `n - 1` and for injectivity in degree `n - 1`, where
+surjectivity is not required; for `n = 0` the condition is vacuous
+(`CategoryTheory.isExtEquivForBelow_zero`). For the first map `α` of a short exact
 sequence `0 ⟶ X' ⟶ X ⟶ X'' ⟶ 0`, this is exactly what the long exact sequence gives when
 `Extᵏ(X'', F)` vanishes for `k < n` (`CategoryTheory.isExtEquivForBelow_iff_of_shortExact`). -/
 def IsExtEquivForBelow (n : ℕ) {X X' : 𝒜} (α : X' ⟶ X) : Prop :=
@@ -166,6 +168,11 @@ lemma isExtEquivForBelow_iff (α : X' ⟶ X) :
       (∀ k < n, Function.Injective ((Ext.mk₀ α).precomp F (zero_add k))) ∧
         ∀ k, k + 1 < n → Function.Surjective ((Ext.mk₀ α).precomp F (zero_add k)) :=
   Iff.rfl
+
+/-- Every morphism is an equivalence for `F` below degree `0`. -/
+@[simp]
+lemma isExtEquivForBelow_zero (α : X' ⟶ X) : IsExtEquivForBelow.{t} F 0 α :=
+  ⟨fun k hk ↦ absurd hk k.not_lt_zero, fun k hk ↦ absurd hk (by lia)⟩
 
 /-- An equivalence for `F` below degree `n` is one below every smaller degree. -/
 lemma IsExtEquivForBelow.of_le {m : ℕ} {α : X' ⟶ X} (h : IsExtEquivForBelow F n α) (hm : m ≤ n) :

@@ -75,11 +75,15 @@ lemma annihilatorSubfunctor_neg (N : C ⥤ AddCommGrpCat.{w'}) {c : C} (s : N.ob
   ext d f
   simp only [mem_annihilatorSubfunctor_iff, _root_.map_neg, neg_eq_zero]
 
+end Functor
+
+namespace NatTrans
+
 /-- A map `p : N ⟶ N'` can only enlarge annihilators. -/
 lemma annihilatorSubfunctor_le_app {N N' : C ⥤ AddCommGrpCat.{w'}} (p : N ⟶ N') {c : C}
     (s : N.obj c) :
     N.annihilatorSubfunctor.{w} s ≤ N'.annihilatorSubfunctor (p.app c s) := fun d f hf ↦ by
-  simp only [mem_annihilatorSubfunctor_iff] at hf ⊢
+  simp only [Functor.mem_annihilatorSubfunctor_iff] at hf ⊢
   rw [← NatTrans.naturality_apply p f.down s, hf, _root_.map_zero]
 
 /-- A monomorphism `p : N ⟶ N'` preserves annihilators. -/
@@ -87,11 +91,11 @@ lemma annihilatorSubfunctor_le_app {N N' : C ⥤ AddCommGrpCat.{w'}} (p : N ⟶ 
 lemma annihilatorSubfunctor_app_of_mono {N N' : C ⥤ AddCommGrpCat.{w'}} (p : N ⟶ N') [Mono p]
     {c : C} (s : N.obj c) :
     N'.annihilatorSubfunctor.{w} (p.app c s) = N.annihilatorSubfunctor s := by
-  refine le_antisymm (fun d f hf ↦ ?_) (annihilatorSubfunctor_le_app p s)
-  simp only [mem_annihilatorSubfunctor_iff] at hf ⊢
+  refine le_antisymm (fun d f hf ↦ ?_) (p.annihilatorSubfunctor_le_app s)
+  simp only [Functor.mem_annihilatorSubfunctor_iff] at hf ⊢
   refine (AddCommGrpCat.mono_iff_injective (p.app d)).mp inferInstance ?_
   rw [NatTrans.naturality_apply p f.down s, hf, _root_.map_zero]
 
-end Functor
+end NatTrans
 
 end CategoryTheory
