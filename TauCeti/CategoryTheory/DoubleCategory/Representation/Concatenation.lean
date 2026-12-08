@@ -53,6 +53,9 @@ def repCompComparison (a b c : O) :
         (R.repFunctor b c ⋙ D.singletonFunctor b c) :=
     NatIso.prod (R.repComparison a b) (R.repComparison b c)
   let e := Functor.isoWhiskerRight e₀ (D.hCompFunctor ⋙ R.repFunctor a c)
+  -- The product of identity functors at the source acts as the identity.
+  -- The target compFunctor fixes its object map to mul, rather than rep of two singletons.
+  -- Its map is the same whiskered map; repackage components to use that functor record.
   NatIso.ofComponents (fun pq ↦ e.app pq) (by
     intro pq pq' α
     exact e.hom.naturality α)
@@ -73,13 +76,17 @@ theorem repCompIso_hom_hom {a b c : O}
       (R.repIso (p.edge.comp q.edge)).inv ≫
         (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom ≫
           (R.mulIso (R.rep p.edge) (R.rep q.edge)).hom := by
-  rw [D.hCompIso_def]
-  -- Evaluate the component of the whiskered product natural isomorphism.
-  dsimp only [repCompIso, repCompComparison, NatIso.ofComponents, Iso.app,
-    Functor.isoWhiskerRight, Functor.mapIso, Functor.whiskeringRight,
-    Functor.whiskerRight, NatIso.prod, NatTrans.prod, Functor.comp_map]
+  dsimp only [repCompIso, repCompComparison]
+  rw [Iso.app_hom]
+  -- The repackaged component has endpoints in compFunctor, rather than the whiskered functor.
+  erw [@NatIso.ofComponents_hom_app]
+  rw [Iso.app_hom]
+  rw [Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Functor.comp_map,
+    NatIso.prod_hom]
+  dsimp only [NatTrans.prod]
   rw [repComparison_hom_app, repComparison_hom_app]
-  erw [repFunctor_map_hom]
+  rw [repFunctor_map_hom]
+  rw [D.hCompIso_def]
   congr 2
   exact congrArg Iso.hom (R.repIso_cons_cons_nil _ _)
 
@@ -91,15 +98,14 @@ theorem repCompIso_inv_hom {a b c : O}
       (R.mulIso (R.rep p.edge) (R.rep q.edge)).inv ≫
         (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).inv ≫
           (R.repIso (p.edge.comp q.edge)).hom := by
-  rw [D.hCompIso_def]
-  -- Evaluate the inverse component of the same natural isomorphism.
-  dsimp only [repCompIso, repCompComparison, NatIso.ofComponents, Iso.app,
-    Functor.isoWhiskerRight, Functor.mapIso, Functor.whiskeringRight,
-    Functor.whiskerRight, NatIso.prod, NatTrans.prod, Functor.comp_map]
-  rw [repComparison_inv_app, repComparison_inv_app]
-  erw [repFunctor_map_hom]
-  congr 1
-  exact congrArg Iso.inv (R.repIso_cons_cons_nil _ _)
+  have h : (D.singletonFunctor a c).mapIso (R.repCompIso p q) =
+      (R.repIso (p.edge.comp q.edge)).symm ≪≫
+        D.hCompIso (R.repIso p.edge) (R.repIso q.edge) ≪≫
+          R.mulIso (R.rep p.edge) (R.rep q.edge) := by
+    apply Iso.ext
+    exact R.repCompIso_hom_hom p q
+  simpa only [Functor.mapIso_inv, inducedFunctor_map, Iso.trans_inv, Iso.symm_inv,
+    Category.assoc] using congrArg Iso.inv h
 
 @[simp]
 theorem repCompComparison_hom_app {a b c : O}
@@ -126,7 +132,8 @@ theorem repCompIso_singleton {a b c : O} (f : @Quiver.Hom O H a b)
   rw [R.repIso_cons_cons_nil f g, R.repIso_cons_nil f, R.repIso_cons_nil g,
     D.hCompIso_def]
   dsimp only [Functor.mapIso_hom, Iso.prod_hom, Iso.refl_hom]
-  erw [Iso.prod_hom, Iso.refl_hom, Iso.refl_hom, ← prod_id, D.hCompFunctor.map_id]
+  rw [Iso.prod_hom, Iso.refl_hom, Iso.refl_hom, ← prod_id, D.hCompFunctor.map_id]
+  -- hCompFunctor.obj uses path composition, whereas mulIso uses explicit cons paths.
   erw [Category.id_comp]
   exact (R.mulIso f g).inv_hom_id
 
@@ -142,13 +149,16 @@ theorem repCompIso_nil_singleton {a b : O} (f : @Quiver.Hom O H a b) :
   -- Compute only the empty and singleton paths, leaving the chosen comparisons intact.
   dsimp only [HorizontalGlobular.edge, Quiver.Hom.toPath, Quiver.Path.comp, rep, foldRep]
   rw [R.repIso_cons_nil f, R.repIso_nil a]
-  erw [Iso.symm_hom, BicategoryInductionData.leftUnitor_inv_hom]
+  rw [Iso.symm_hom, BicategoryInductionData.leftUnitor_inv_hom]
   dsimp only [inductionData, Iso.symm_inv]
+  -- unitIso uses edgeId and toPath; the computed comparison uses nil and cons.
   erw [D.hCompIso_refl_right]
   simp only [Iso.refl_inv, Category.id_comp,
     Bicategory.Strict.leftUnitor_eqToIso, eqToIso.inv]
-  -- Normalize the generator identity and the strict path unitor transport.
+  -- The path unitor transport is reflexive after reducing edgeId and toPath.
   erw [eqToHom_refl, Category.id_comp]
+  -- HorizontalBicategory right whiskering is hWhiskerRight.map, and the
+  -- generator bicategory identity is R.unit.
   rfl
 
 /-- Comparing a singleton followed by an empty path inserts the inverse right
@@ -163,19 +173,22 @@ theorem repCompIso_singleton_nil {a b : O} (f : @Quiver.Hom O H a b) :
   -- The right empty concatenation computes to the singleton path.
   dsimp only [HorizontalGlobular.edge, Quiver.Hom.toPath, Quiver.Path.comp, rep, foldRep]
   rw [R.repIso_cons_nil f, R.repIso_nil b]
-  erw [Iso.symm_hom, BicategoryInductionData.rightUnitor_inv_hom]
+  rw [Iso.symm_hom, BicategoryInductionData.rightUnitor_inv_hom]
   dsimp only [inductionData, Iso.symm_inv]
+  -- unitIso uses edgeId and toPath; the computed comparison uses nil and cons.
   erw [D.hCompIso_def]
   simp only [Iso.refl_inv, Category.id_comp, Functor.mapIso_hom,
     Bicategory.Strict.rightUnitor_eqToIso, eqToIso.inv]
-  -- Normalize the generator identity and the strict path unitor transport.
+  -- The path unitor transport is reflexive after reducing edgeId and toPath.
   erw [eqToHom_refl, Category.id_comp]
+  -- HorizontalBicategory left whiskering is hCompFunctor.map with an identity
+  -- first factor, and the generator bicategory identity is R.unit.
   rfl
 
 /-- The recursive comparison of a concatenation factors through the separate
 path reductions and the binary comparison. The correction between the two
 resulting generators is retained as an isomorphism. -/
-theorem repIso_concat {a b c : O} (p : D.HorizontalGlobular a b)
+theorem repIso_comp_trans_mapIso_repCompIso {a b c : O} (p : D.HorizontalGlobular a b)
     (q : D.HorizontalGlobular b c) :
     R.repIso (p.edge.comp q.edge) ≪≫
         (D.singletonFunctor a c).mapIso (R.repCompIso p q) =
@@ -183,7 +196,7 @@ theorem repIso_concat {a b c : O} (p : D.HorizontalGlobular a b)
         R.mulIso (R.rep p.edge) (R.rep q.edge) := by
   apply Iso.ext
   dsimp only [Iso.trans_hom]
-  erw [Functor.mapIso_hom, inducedFunctor_map]
+  rw [Functor.mapIso_hom, inducedFunctor_map]
   rw [repCompIso_hom_hom, Iso.hom_inv_id_assoc]
 
 /-- Splitting a three-generator path after its first arrow gives exactly the
@@ -194,6 +207,7 @@ theorem repCompIso_singleton_pair {a b c d : O} (f : @Quiver.Hom O H a b)
     R.repCompIso ⟨f.toPath⟩ ⟨g.toPath.cons h⟩ =
       @Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h := by
   apply (D.singletonFunctor a d).mapIso_injective
+  -- The induced associator uses bicategory composition; repCompIso uses rep and mul.
   erw [R.singletonFunctor_mapIso_associator f g h]
   apply Iso.ext
   dsimp only [Functor.mapIso_hom, singletonFunctor, inducedFunctor_map, Iso.trans_hom, Iso.symm_hom]
@@ -202,7 +216,9 @@ theorem repCompIso_singleton_pair {a b c d : O} (f : @Quiver.Hom O H a b)
   -- Normalize the explicit paths so both binary reductions have the same boundary.
   dsimp only [HorizontalGlobular.edge, Quiver.Hom.toPath, Quiver.Path.comp, rep, foldRep]
   rw [R.repIso_cons_cons_nil g h, R.repIso_cons_nil f]
+  -- mulIso uses composed toPath boundaries, whereas the computed path uses cons.
   erw [D.hCompIso_def, rightReductionIso_hom]
+  -- hWhiskerLeft.map in rightReductionIso is hCompFunctor.map with identity first factor.
   rfl
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation
