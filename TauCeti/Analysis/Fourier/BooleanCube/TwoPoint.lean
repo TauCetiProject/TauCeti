@@ -90,9 +90,12 @@ lemma twoPointNorm_comm (p a b : ℝ) : twoPointNorm p a b = twoPointNorm p b a 
 /-- The two-point norm is absolutely homogeneous. -/
 lemma twoPointNorm_mul_mul {p : ℝ} (hp : p ≠ 0) (c a b : ℝ) :
     twoPointNorm p (c * a) (c * b) = |c| * twoPointNorm p a b := by
-  rw [twoPointNorm_def, twoPointNorm_def, ← mul_add, ← mul_sub, abs_mul, abs_mul,
-    mul_rpow (abs_nonneg _) (abs_nonneg _), mul_rpow (abs_nonneg _) (abs_nonneg _), ← mul_add,
-    mul_div_assoc, mul_rpow (by positivity) (by positivity), rpow_rpow_inv (abs_nonneg _) hp]
+  have h : (|c * a + c * b| ^ p + |c * a - c * b| ^ p) / 2 =
+      |c| ^ p * ((|a + b| ^ p + |a - b| ^ p) / 2) := by
+    simp only [← mul_add, ← mul_sub, abs_mul, mul_rpow (abs_nonneg c) (abs_nonneg _)]
+    ring
+  rw [twoPointNorm_def, twoPointNorm_def, h, mul_rpow (by positivity) (by positivity),
+    rpow_rpow_inv (abs_nonneg c) hp]
 
 /-- The norm of a constant is its absolute value. -/
 @[simp] lemma twoPointNorm_zero_right {p : ℝ} (hp : p ≠ 0) (a : ℝ) : twoPointNorm p a 0 = |a| := by
@@ -183,16 +186,6 @@ terms. -/
 private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (hq : q ≤ 2)
     (hρ : ρ ^ 2 * (q - 1) ≤ p - 1) (hρ₁ : |ρ| ≤ 1) (hb : |b| < 1) (hρb : |ρ * b| < 1) :
     (((1 + ρ * b) ^ q + (1 - ρ * b) ^ q) / 2) ^ (p / q) ≤ ((1 + b) ^ p + (1 - b) ^ p) / 2 := by
-  -- The even part of the binomial series of `(1 + x) ^ a`.
-  have heven (a x : ℝ) (hx : |x| < 1) : HasSum
-      (fun n : ℕ ↦ Ring.choose a n * x ^ n * ((1 + (-1) ^ n) / 2))
-      (((1 + x) ^ a + (1 - x) ^ a) / 2) := by
-    have h := ((Real.hasSum_ringChoose_mul_pow a hx).add
-      (Real.hasSum_ringChoose_mul_pow a (x := -x) (by rwa [abs_neg]))).div_const 2
-    rw [← sub_eq_add_neg] at h
-    convert h using 2 with n
-    rw [neg_pow]
-    ring
   set θ := p / q
   have hθ0 : 0 ≤ θ := div_nonneg (by linarith) (by linarith)
   have hθ1 : θ ≤ 1 := (div_le_one (by linarith)).2 hpq
@@ -204,20 +197,17 @@ private lemma rpow_div_le_of_abs_lt {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p ≤
   -- Compare the two series term by term, after scaling the first by `θ` and adding `1 - θ` to
   -- its constant term.
   have hseries : θ * Mq + (1 - θ) ≤ ((1 + b) ^ p + (1 - b) ^ p) / 2 := by
-    refine hasSum_le (fun n ↦ ?_) (((heven q _ hρb).mul_left θ).add (hasSum_ite_eq 0 (1 - θ)))
-      (heven p b hb)
-    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
-    · rcases k with _ | k
-      · simp
-      · have hcoef := (choose_two_mul_add_two_le hp hpq hq (sq_nonneg ρ)
-          ((sq_le_one_iff_abs_le_one ρ).2 hρ₁) hρ k).2
-        have hb2 : 0 ≤ b ^ (2 * k + 2) := by
-          rw [pow_add, pow_mul]
-          positivity
-        have hsign : (1 + (-1 : ℝ) ^ (2 * (k + 1))) / 2 = 1 := by norm_num [pow_mul]
-        rw [hsign, ite_eq_right (by omega)]
-        linear_combination mul_le_mul_of_nonneg_right hcoef hb2
-    · simp [pow_succ, pow_mul]
+    refine hasSum_le (fun k ↦ ?_)
+      (((hasSum_ringChoose_two_mul_mul_pow_two_mul q hρb).mul_left θ).add
+        (hasSum_ite_eq 0 (1 - θ)))
+      (hasSum_ringChoose_two_mul_mul_pow_two_mul p hb)
+    rcases k with _ | k
+    · simp
+    · have hcoef := (choose_two_mul_add_two_le hp hpq hq (sq_nonneg ρ)
+        ((sq_le_one_iff_abs_le_one ρ).2 hρ₁) hρ k).2
+      have hb2 : 0 ≤ b ^ (2 * (k + 1)) := (even_two_mul (k + 1)).pow_nonneg b
+      rw [ite_eq_right k.succ_ne_zero, mul_pow, pow_mul ρ]
+      linear_combination mul_le_mul_of_nonneg_right hcoef hb2
   -- Bernoulli's inequality `(1 + t) ^ θ ≤ 1 + θ t` for `0 ≤ θ ≤ 1`.
   have hbern : Mq ^ θ ≤ 1 + θ * (Mq - 1) := by
     simpa using rpow_one_add_le_one_add_mul_self (s := Mq - 1) (by linarith) hθ0 hθ1
@@ -253,7 +243,9 @@ private lemma twoPointNorm_one_mul_le {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p �
     twoPointNorm q 1 (ρ * b) ≤ twoPointNorm p 1 b := by
   have hcont (s c : ℝ) (hs : 0 < s) : Continuous fun t : ℝ ↦ twoPointNorm s 1 (c * t) := by
     simp only [twoPointNorm_def]
-    fun_prop (disch := intros; right; positivity)
+    -- The side goals are the conditions `x ≠ 0 ∨ 0 < e` for the continuity of `x ↦ x ^ e`; the
+    -- exponents `e = s` and `e = s⁻¹` are positive.
+    fun_prop (disch := exact fun _ ↦ Or.inr (by positivity))
   have hlim (s c : ℝ) (hs : 0 < s) := ((hcont s c hs).tendsto 1).mono_left
     (nhdsWithin_le_nhds (s := Set.Iio 1))
   have h := le_of_tendsto_of_tendsto (hlim q (ρ * b) (by linarith)) (hlim p b (by linarith)) ?_
@@ -263,6 +255,22 @@ private lemma twoPointNorm_one_mul_le {p q ρ b : ℝ} (hp : 1 ≤ p) (hpq : p �
     refine twoPointNorm_one_mul_le_of_abs_lt hp hpq hq hq₁ hρ ?_
     rw [abs_mul, abs_of_pos ht.1]
     exact (mul_le_of_le_one_left ht.1.le hb).trans_lt ht.2
+
+/-- For `0 ≤ q`, the function `t ↦ (max t 0) ^ q` is monotone. -/
+private lemma monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ ↦ max t 0 ^ q :=
+  fun _ _ hst ↦ rpow_le_rpow (le_max_right _ _) (max_le_max hst le_rfl) hq
+
+/-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
+function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
+private lemma convexOn_max_zero_rpow {q : ℝ} (hq : 1 ≤ q) :
+    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q := by
+  have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
+    ext t
+    exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
+  refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
+    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
+  · exact convexOn_rpow hq
+  · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
 
 /-- For `|a| ≤ |b|` and `|ρ| ≤ 1`, the norm of `a + ρ b x` is at most that of `b + ρ a x`: the
 values `|a| + |ρ b|` and `||a| - |ρ b||` of the first function in absolute value are weakly
@@ -280,21 +288,11 @@ private lemma twoPointNorm_mul_le_twoPointNorm_mul_swap {q ρ a b : ℝ} (hq : 1
   have hry : r * y ≤ y := mul_le_of_le_one_left (hx.trans hab) hρ
   rw [twoPointNorm_def, twoPointNorm_def, abs_of_nonneg (by positivity : 0 ≤ x + r * y),
     abs_of_nonneg (by positivity : 0 ≤ y + r * x), abs_of_nonneg (by linarith : 0 ≤ y - r * x)]
-  -- Monotone convex transfer for `ψ t = (max t 0) ^ q`, which is `t ^ q` at the values here.
-  set ψ : ℝ → ℝ := fun t ↦ max t 0 ^ q
-  have hψ : Monotone ψ := fun s t hst ↦
-    rpow_le_rpow (le_max_right _ _) (max_le_max hst le_rfl) (by linarith)
-  have hψc : ConvexOn ℝ Set.univ ψ := by
-    have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
-      ext t
-      exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
-    refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
-      ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
-    · exact convexOn_rpow hq
-    · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
+  -- Monotone convex transfer for `t ↦ (max t 0) ^ q`, which is `t ^ q` at the values here.
   have h := sum_comp_le_of_prefixSum_le (a := ![x + r * y, |x - r * y|])
-    (b := ![y + r * x, y - r * x]) ?_ ?_ hψ hψc
-  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, ψ,
+    (b := ![y + r * x, y - r * x]) ?_ ?_ (monotone_max_zero_rpow (by linarith))
+    (convexOn_max_zero_rpow hq)
+  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
       max_eq_left (by positivity : 0 ≤ x + r * y), max_eq_left (abs_nonneg (x - r * y)),
       max_eq_left (by positivity : 0 ≤ y + r * x), max_eq_left (by linarith : 0 ≤ y - r * x)] at h
     gcongr
@@ -408,8 +406,7 @@ private lemma twoPointNorm_mul_le_of_two_le {p q ρ : ℝ} (hp : 2 ≤ p) (hpq :
     nlinarith
   · rw [div_le_iff₀ hp1]
     linarith
-  · rw [div_sub_one hp1.ne', div_sub_one hq1.ne', sub_sub_cancel, sub_sub_cancel, ← mul_div_assoc,
-      mul_one, div_le_div_iff₀ hp1 hq1, one_mul]
+  · field_simp
     linarith
 
 /-- **Bonami's two-point inequality.** For `p ≤ q` with `1 < q` and `ρ ^ 2 * (q - 1) ≤ p - 1`

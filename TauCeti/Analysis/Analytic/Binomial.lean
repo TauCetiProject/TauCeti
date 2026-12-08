@@ -62,6 +62,8 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
 * `Complex.summable_norm_and_hasSum_rescale_binomialSeries` — the rescaled formal binomial
   series converges absolutely to the principal complex power.
 * `Real.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) xⁿ = (1 + x) ^ a` for `|x| < 1`.
+* `Real.hasSum_ringChoose_two_mul_mul_pow_two_mul` — its even part,
+  `∑ₖ (a choose 2k) x²ᵏ = ((1 + x) ^ a + (1 - x) ^ a) / 2` for `|x| < 1`.
 * `Complex.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` on the open unit disk.
 * `TauCeti.differentiable_ringChoose` — the generalized binomial coefficient `Ring.choose r k` is
   an entire function of `r`.
@@ -331,6 +333,25 @@ theorem hasSum_ringChoose_mul_pow (a : ℝ) {x : ℝ} (hx : |x| < 1) :
       Real.norm_eq_abs])
   simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
     smul_eq_mul] using h
+
+/-- **The even part of the real binomial series**:
+`∑ₖ (a choose 2k) x²ᵏ = ((1 + x) ^ a + (1 - x) ^ a) / 2` for every real `a` and `|x| < 1`. -/
+theorem hasSum_ringChoose_two_mul_mul_pow_two_mul (a : ℝ) {x : ℝ} (hx : |x| < 1) :
+    HasSum (fun k : ℕ => Ring.choose a (2 * k) * x ^ (2 * k))
+      (((1 + x) ^ a + (1 - x) ^ a) / 2) := by
+  have h := ((hasSum_ringChoose_mul_pow a hx).add
+    (hasSum_ringChoose_mul_pow a (x := -x) (by rwa [abs_neg]))).div_const 2
+  rw [← sub_eq_add_neg] at h
+  -- The odd terms of `(1 + x) ^ a` and `(1 - x) ^ a` cancel.
+  rw [← (mul_right_injective₀ (two_ne_zero' ℕ)).hasSum_iff] at h
+  · convert h using 2 with k
+    rw [Function.comp_apply, (even_two_mul k).neg_pow]
+    ring
+  · intro n hn
+    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
+    · exact absurd ⟨k, rfl⟩ hn
+    · rw [(odd_two_mul_add_one k).neg_pow]
+      ring
 
 end Real
 
